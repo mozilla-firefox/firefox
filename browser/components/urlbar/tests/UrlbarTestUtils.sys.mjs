@@ -26,11 +26,14 @@ ChromeUtils.defineESModuleGetters(lazy, {
   NimbusFeatures: "resource://nimbus/ExperimentAPI.sys.mjs",
   NimbusTestUtils: "resource://testing-common/NimbusTestUtils.sys.mjs",
   PrivateBrowsingUtils: "resource://gre/modules/PrivateBrowsingUtils.sys.mjs",
+  ProvidersManager:
+    "moz-src:///browser/components/urlbar/UrlbarProvidersManager.sys.mjs",
   SearchService: "moz-src:///toolkit/components/search/SearchService.sys.mjs",
   TestUtils: "resource://testing-common/TestUtils.sys.mjs",
   UrlbarController:
     "moz-src:///browser/components/urlbar/UrlbarController.sys.mjs",
   UrlbarPrefs: "moz-src:///browser/components/urlbar/UrlbarPrefs.sys.mjs",
+  UrlbarResult: "chrome://browser/content/urlbar/UrlbarResult.mjs",
   UrlbarSearchUtils:
     "moz-src:///browser/components/urlbar/UrlbarSearchUtils.sys.mjs",
   setTimeout: "resource://gre/modules/Timer.sys.mjs",
@@ -105,6 +108,33 @@ class UrlbarInputTestUtils {
       this.EventUtils = null;
       this.SimpleTest = null;
     });
+  }
+
+  /**
+   * Registers a TestProvider that returns one URL result for empty searches,
+   * so the view opens on an empty string.
+   *
+   * @param {string} [sap]
+   *   The SAP to register the provider for.
+   */
+  registerZeroPrefixProvider(sap = "urlbar") {
+    let provider = new this.TestProvider({
+      priority: Infinity,
+      results: [
+        new lazy.UrlbarResult({
+          type: UrlbarUtils.RESULT_TYPE.URL,
+          source: UrlbarUtils.RESULT_SOURCE.OTHER_LOCAL,
+          payload: { url: "https://example.com/" },
+        }),
+      ],
+    });
+    provider.isActive = async context =>
+      !context.searchString && !context.searchMode;
+    let providersManager = lazy.ProvidersManager.getInstanceForSap(sap);
+    providersManager.registerProvider(provider);
+    this.registerCleanupFunction(() =>
+      providersManager.unregisterProvider(provider)
+    );
   }
 
   /**

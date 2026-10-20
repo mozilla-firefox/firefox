@@ -3,22 +3,8 @@
 
 "use strict";
 
-add_setup(async function () {
-  // The view is opened on an empty string here, which would otherwise leave it
-  // closed with no results.
-  let provider = new UrlbarTestUtils.TestProvider({
-    results: [
-      new UrlbarResult({
-        type: UrlbarUtils.RESULT_TYPE.URL,
-        source: UrlbarUtils.RESULT_SOURCE.HISTORY,
-        payload: { url: "https://example.com/" },
-      }),
-    ],
-    priority: Infinity,
-  });
-  let providersManager = ProvidersManager.getInstanceForSap("urlbar");
-  providersManager.registerProvider(provider);
-  registerCleanupFunction(() => providersManager.unregisterProvider(provider));
+add_setup(function () {
+  UrlbarTestUtils.registerZeroPrefixProvider();
 });
 
 add_task(async function toggle_readOnly() {
