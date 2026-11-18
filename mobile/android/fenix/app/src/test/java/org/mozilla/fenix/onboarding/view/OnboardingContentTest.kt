@@ -56,19 +56,7 @@ class OnboardingContentTest {
                 OnboardingContent(
                     pagesToDisplay = pages,
                     pagerState = pagerState,
-                    onMakeFirefoxDefaultClick = {},
-                    onMakeFirefoxDefaultSkipClick = {},
-                    onSignInButtonClick = {},
-                    onSignInSkipClick = {},
-                    onSyncPairingScanClick = {},
-                    onSyncPairingEmailClick = {},
-                    onSyncPairingSkipClick = {},
-                    termsOfServiceEventHandler = object : OnboardingTermsOfServiceEventHandler {},
-                    onAgreeAndConfirmTermsOfService = {},
-                    onMarketingOptInToggle = {},
-                    onMarketingDataLearnMoreClick = {},
-                    onMarketingDataContinueClick = {},
-                    onMarketingDataSkipClick = {},
+                    onAction = {},
                 )
             }
         }

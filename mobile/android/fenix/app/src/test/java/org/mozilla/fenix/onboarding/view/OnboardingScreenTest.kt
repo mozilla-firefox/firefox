@@ -119,6 +119,43 @@ class OnboardingScreenTest {
     }
 
     @Test
+    fun `GIVEN actions that complete the card WHEN advancesToNextPage is read THEN it returns true`() {
+        val actions =
+            listOf(
+                OnboardingAction.DefaultBrowser.SkipClicked,
+                OnboardingAction.SyncSignIn.SkipClicked,
+                OnboardingAction.SyncPairing.SkipClicked,
+                OnboardingAction.TermsOfService.AcceptClicked,
+                OnboardingAction.MarketingData.ContinueClicked(allowMarketingDataCollection = true),
+                OnboardingAction.MarketingData.SkipClicked,
+            )
+
+        actions.forEach { action ->
+            assertTrue("$action", action.advancesToNextPage)
+        }
+    }
+
+    @Test
+    fun `GIVEN actions handled outside the pager WHEN advancesToNextPage is read THEN it returns false`() {
+        val actions =
+            listOf(
+                OnboardingAction.DefaultBrowser.SetAsDefaultClicked,
+                OnboardingAction.SyncSignIn.SignInClicked,
+                OnboardingAction.SyncPairing.ScanClicked,
+                OnboardingAction.SyncPairing.EmailClicked,
+                OnboardingAction.TermsOfService.TermsOfServiceLinkClicked("url"),
+                OnboardingAction.TermsOfService.PrivacyNoticeLinkClicked("url"),
+                OnboardingAction.TermsOfService.ManagePrivacyPreferencesLinkClicked,
+                OnboardingAction.MarketingData.LearnMoreClicked,
+                OnboardingAction.MarketingData.OptInToggled(optIn = true),
+            )
+
+        actions.forEach { action ->
+            assertFalse("$action", action.advancesToNextPage)
+        }
+    }
+
+    @Test
     fun `GIVEN an authenticated account without a profile WHEN isAccountAuthenticated is called THEN it returns true`() {
         val syncState = SyncState(account = null, accountState = AccountState.Authenticated)
         assertTrue(isAccountAuthenticated(syncState))
@@ -134,5 +171,37 @@ class OnboardingScreenTest {
     fun `GIVEN an account with authentication problems WHEN isAccountAuthenticated is called THEN it returns false`() {
         val syncState = SyncState(account = null, accountState = AccountState.AuthenticationProblem)
         assertFalse(isAccountAuthenticated(syncState))
+    }
+
+    @Test
+    fun `GIVEN Firefox is the default browser WHEN set as default is clicked THEN it advances without dispatching the action`() {
+        val actions = mutableListOf<OnboardingAction>()
+        var scrollCount = 0
+
+        onCardAction(
+            action = OnboardingAction.DefaultBrowser.SetAsDefaultClicked,
+            isSetToDefault = true,
+            scrollToNextPageOrDismiss = { scrollCount++ },
+            onAction = { action -> actions += action },
+        )
+
+        assertEquals(1, scrollCount)
+        assertTrue(actions.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN Firefox is not the default browser WHEN set as default is clicked THEN it dispatches the action without advancing`() {
+        val actions = mutableListOf<OnboardingAction>()
+        var scrollCount = 0
+
+        onCardAction(
+            action = OnboardingAction.DefaultBrowser.SetAsDefaultClicked,
+            isSetToDefault = false,
+            scrollToNextPageOrDismiss = { scrollCount++ },
+            onAction = { action -> actions += action },
+        )
+
+        assertEquals(0, scrollCount)
+        assertEquals(listOf(OnboardingAction.DefaultBrowser.SetAsDefaultClicked), actions)
     }
 }
