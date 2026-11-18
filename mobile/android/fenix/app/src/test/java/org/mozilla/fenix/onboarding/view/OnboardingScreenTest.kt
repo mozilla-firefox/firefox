@@ -119,6 +119,43 @@ class OnboardingScreenTest {
     }
 
     @Test
+    fun `GIVEN actions that complete the card WHEN advancesToNextPage is read THEN it returns true`() {
+        val actions =
+            listOf(
+                OnboardingAction.DefaultBrowser.SkipClicked,
+                OnboardingAction.SyncSignIn.SkipClicked,
+                OnboardingAction.SyncPairing.SkipClicked,
+                OnboardingAction.TermsOfService.AcceptClicked,
+                OnboardingAction.MarketingData.ContinueClicked(allowMarketingDataCollection = true),
+                OnboardingAction.MarketingData.SkipClicked,
+            )
+
+        actions.forEach { action ->
+            assertTrue("$action", action.advancesToNextPage)
+        }
+    }
+
+    @Test
+    fun `GIVEN actions handled outside the pager WHEN advancesToNextPage is read THEN it returns false`() {
+        val actions =
+            listOf(
+                OnboardingAction.DefaultBrowser.SetAsDefaultClicked,
+                OnboardingAction.SyncSignIn.SignInClicked,
+                OnboardingAction.SyncPairing.ScanClicked,
+                OnboardingAction.SyncPairing.EmailClicked,
+                OnboardingAction.TermsOfService.TermsOfServiceLinkClicked("url"),
+                OnboardingAction.TermsOfService.PrivacyNoticeLinkClicked("url"),
+                OnboardingAction.TermsOfService.ManagePrivacyPreferencesLinkClicked,
+                OnboardingAction.MarketingData.LearnMoreClicked,
+                OnboardingAction.MarketingData.OptInToggled(optIn = true),
+            )
+
+        actions.forEach { action ->
+            assertFalse("$action", action.advancesToNextPage)
+        }
+    }
+
+    @Test
     fun `GIVEN an authenticated account without a profile WHEN isAccountAuthenticated is called THEN it returns true`() {
         val syncState = SyncState(account = null, accountState = AccountState.Authenticated)
         assertTrue(isAccountAuthenticated(syncState))
