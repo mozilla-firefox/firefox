@@ -31,6 +31,7 @@ class GLContextWGL final : public GLContext {
   virtual bool MakeCurrentImpl() const override;
   virtual bool IsCurrentImpl() const override;
   virtual bool IsDoubleBuffered() const override { return mIsDoubleBuffered; }
+  virtual bool IsStereo() const override { return mIsStereo; }
   virtual bool SwapBuffers() override;
   virtual void GetWSIInfo(nsCString* const out) const override;
 
@@ -51,6 +52,7 @@ class GLContextWGL final : public GLContext {
 
  public:
   bool mIsDoubleBuffered = false;
+  bool mIsStereo = false;
 };
 
 }  // namespace gl

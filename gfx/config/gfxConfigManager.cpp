@@ -47,7 +47,13 @@ void gfxConfigManager::Init() {
   EmplaceUserPref(StaticPrefs::GetPrefName_gfx_webrender_enable_angle(),
                   mWrAngleEnabled);
 #ifdef XP_WIN
-  mWrRequireAngle = StaticPrefs::gfx_webrender_require_angle_AtStartup();
+  if (StaticPrefs::gfx_stereoscopic_enabled_AtStartup() &&
+      !StaticPrefs::gfx_stereoscopic_packing_AtStartup()) {
+    // A quad-buffered window needs a stereoscopic pixel format through WGL.
+    mWrAngleEnabled = Some(false);
+  } else {
+    mWrRequireAngle = StaticPrefs::gfx_webrender_require_angle_AtStartup();
+  }
   mWrDCompWinEnabled = StaticPrefs::gfx_webrender_dcomp_win_enabled_AtStartup();
 #endif
 

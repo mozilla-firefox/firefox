@@ -10,6 +10,7 @@
 #include "mozilla/Preferences.h"
 #include "mozilla/ScopeExit.h"
 #include "mozilla/SharedLibrary.h"
+#include "mozilla/StaticPrefs_gfx.h"
 #include "mozilla/StaticPrefs_gl.h"
 #include "mozilla/StaticPtr.h"
 #include "mozilla/gfx/gfxVars.h"
@@ -362,6 +363,31 @@ static RefPtr<GLContext> CreateForWidget(const HWND window,
 
   int chosenFormat;
   UINT foundFormats = 0;
+  bool stereo = false;
+
+  if (isWebRender && StaticPrefs::gfx_stereoscopic_enabled_AtStartup() &&
+      !StaticPrefs::gfx_stereoscopic_packing_AtStartup()) {
+    const int kStereoAttribs[] = {LOCAL_WGL_DRAW_TO_WINDOW_ARB,
+                                  true,
+                                  LOCAL_WGL_SUPPORT_OPENGL_ARB,
+                                  true,
+                                  LOCAL_WGL_DOUBLE_BUFFER_ARB,
+                                  true,
+                                  LOCAL_WGL_STEREO_ARB,
+                                  true,
+                                  LOCAL_WGL_DEPTH_BITS_ARB,
+                                  24,
+                                  LOCAL_WGL_ACCELERATION_ARB,
+                                  LOCAL_WGL_FULL_ACCELERATION_ARB,
+                                  0};
+    if (wgl.mSymbols.fChoosePixelFormat(wgl.RootDc(), kStereoAttribs, nullptr,
+                                        1, &chosenFormat, &foundFormats) &&
+        foundFormats) {
+      stereo = true;
+    } else {
+      foundFormats = 0;
+    }
+  }
 
   if (!foundFormats) {
     const int kAttribs[] = {LOCAL_WGL_DRAW_TO_WINDOW_ARB,
@@ -441,6 +467,7 @@ static RefPtr<GLContext> CreateForWidget(const HWND window,
   const RefPtr<GLContextWGL> gl = new GLContextWGL({}, dc, context);
   cleanupDc.release();
   gl->mIsDoubleBuffered = true;
+  gl->mIsStereo = stereo;
   if (!gl->Init()) return nullptr;
 
   return gl;
