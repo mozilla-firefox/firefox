@@ -4,7 +4,10 @@
 
 #include "RendererOGL.h"
 
+#include <iterator>
+
 #include "GLContext.h"
+#include "MozFramebuffer.h"
 #include "base/task.h"
 #include "mozilla/Logging.h"
 #include "mozilla/StaticPrefs_gfx.h"
@@ -170,6 +173,81 @@ void RendererOGL::Update() {
   }
 }
 
+bool RendererOGL::RenderEyes(const LayoutDeviceIntSize& aSize,
+                             size_t aBufferAge, uint32_t aPacking,
+                             RendererStats* aOutStats,
+                             nsTArray<DeviceIntRect>* aDirtyRects,
+                             bool* aDidRasterize) {
+  gl::GLContext* gl = mCompositor->gl();
+  GLint window = 0;
+  if (aPacking) {
+    gl->fGetIntegerv(LOCAL_GL_FRAMEBUFFER_BINDING, &window);
+  }
+
+  bool rendered = true;
+  const WrStereoEye eyes[] = {WrStereoEye::Left, WrStereoEye::Right};
+  for (size_t i = 0; i < std::size(eyes) && rendered; i++) {
+    if (aPacking) {
+      // Each eye is rendered at the window size, then shrunk into its half.
+      UniquePtr<gl::MozFramebuffer>& eyeFramebuffer = mEyeFramebuffers[i];
+      if (!eyeFramebuffer || eyeFramebuffer->mSize != aSize.ToUnknownSize()) {
+        eyeFramebuffer = gl::MozFramebuffer::Create(
+            gl, aSize.ToUnknownSize(), 0, /* depth */ true, /* stencil */ true);
+        if (!eyeFramebuffer) {
+          rendered = false;
+          break;
+        }
+      }
+      gl->fBindFramebuffer(LOCAL_GL_FRAMEBUFFER, eyeFramebuffer->mFB);
+    } else {
+      mCompositor->SetStereoEye(eyes[i]);
+    }
+    wr_renderer_set_stereo_eye(mRenderer, eyes[i]);
+    aDirtyRects->Clear();
+    bool didRasterize = false;
+    rendered = wr_renderer_render(mRenderer, aSize.width, aSize.height,
+                                  aPacking ? 0 : aBufferAge, aOutStats,
+                                  aDirtyRects, &didRasterize);
+    *aDidRasterize = *aDidRasterize || didRasterize;
+  }
+  wr_renderer_set_stereo_eye(mRenderer, WrStereoEye::Both);
+
+  if (!aPacking) {
+    mCompositor->SetStereoEye(WrStereoEye::Both);
+    return rendered;
+  }
+
+  gl->fBindFramebuffer(LOCAL_GL_FRAMEBUFFER, window);
+  if (!rendered) {
+    return false;
+  }
+  aDirtyRects->Clear();
+  const int32_t width = aSize.width;
+  const int32_t height = aSize.height;
+  // WebRender can leave its last scissor rect enabled, which would clip the
+  // blits.
+  gl->fDisable(LOCAL_GL_SCISSOR_TEST);
+  const bool topLeftOrigin = mCompositor->SurfaceOriginIsTopLeft();
+  for (size_t i = 0; i < std::size(eyes); i++) {
+    gfx::IntRect dest(0, 0, width, height);
+    if (aPacking == 1) {
+      dest.width = i == 0 ? width / 2 : width - width / 2;
+      dest.x = i == 0 ? 0 : width / 2;
+    } else {
+      // The view of the left eye is at the top.
+      const bool atOrigin = (i == 0) == topLeftOrigin;
+      dest.height = atOrigin ? height / 2 : height - height / 2;
+      dest.y = atOrigin ? 0 : height / 2;
+    }
+    gl->fBindFramebuffer(LOCAL_GL_READ_FRAMEBUFFER, mEyeFramebuffers[i]->mFB);
+    gl->fBlitFramebuffer(0, 0, width, height, dest.x, dest.y, dest.XMost(),
+                         dest.YMost(), LOCAL_GL_COLOR_BUFFER_BIT,
+                         LOCAL_GL_LINEAR);
+  }
+  gl->fBindFramebuffer(LOCAL_GL_FRAMEBUFFER, window);
+  return true;
+}
+
 RenderedFrameId RendererOGL::UpdateAndRender(
     const Maybe<gfx::IntSize>& aReadbackSize,
     const Maybe<wr::ImageFormat>& aReadbackFormat,
@@ -258,9 +336,18 @@ RenderedFrameId RendererOGL::UpdateAndRender(
 
   nsTArray<DeviceIntRect> dirtyRects;
   bool didRasterize = false;
-  bool rendered =
-      wr_renderer_render(mRenderer, size.width, size.height, bufferAge,
-                         aOutStats, &dirtyRects, &didRasterize);
+  bool rendered;
+  const uint32_t packing =
+      StaticPrefs::gfx_stereoscopic_enabled_AtStartup()
+          ? StaticPrefs::gfx_stereoscopic_packing_AtStartup()
+          : 0;
+  if (present && (mCompositor->IsStereo() || (packing && mCompositor->gl()))) {
+    rendered = RenderEyes(size, bufferAge, packing, aOutStats, &dirtyRects,
+                          &didRasterize);
+  } else {
+    rendered = wr_renderer_render(mRenderer, size.width, size.height, bufferAge,
+                                  aOutStats, &dirtyRects, &didRasterize);
+  }
   FlushPipelineInfo();
 
   // Track whether any tiles were rasterized for reftest support.

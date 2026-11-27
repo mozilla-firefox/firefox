@@ -16,6 +16,7 @@
 #include "WindowSurfaceX11Image.h"
 #include "WindowSurfaceX11SHM.h"
 #include "mozilla/PodOperations.h"
+#include "mozilla/StaticPrefs_gfx.h"
 #include "mozilla/gfx/gfxVars.h"
 #include "mozilla/layers/CompositorBridgeChild.h"
 #include "nsWindow.h"
@@ -134,7 +135,14 @@ bool nsWindowX11::ConfigureX11GLVisual() {
   if (!haveVisual) {
     auto* display = GDK_DISPLAY_XDISPLAY(gtk_widget_get_display(mShell));
     int screenNumber = GDK_SCREEN_XNUMBER(screen);
-    haveVisual = GLContextGLX::FindVisual(display, screenNumber, &visualId);
+    if (StaticPrefs::gfx_stereoscopic_enabled_AtStartup() &&
+        !StaticPrefs::gfx_stereoscopic_packing_AtStartup()) {
+      haveVisual = GLContextGLX::FindVisual(display, screenNumber, &visualId,
+                                            /* aStereo */ true);
+    }
+    if (!haveVisual) {
+      haveVisual = GLContextGLX::FindVisual(display, screenNumber, &visualId);
+    }
   }
 
   GdkVisual* gdkVisual = nullptr;

@@ -19,7 +19,9 @@ class GLContextGLX : public GLContext {
       const GLContextDesc&, std::shared_ptr<gfx::XlibDisplay> display,
       GLXDrawable drawable, GLXFBConfig cfg, Drawable ownedPixmap = X11None);
 
-  static bool FindVisual(Display* display, int screen, int* const out_visualId);
+  // With aStereo, only looks for visuals that have a buffer for each eye.
+  static bool FindVisual(Display* display, int screen, int* const out_visualId,
+                         bool aStereo = false);
 
   // Finds a GLXFBConfig compatible with the provided window.
   static bool FindFBConfigForWindow(Display* display, int screen, Window window,
@@ -44,6 +46,7 @@ class GLContextGLX : public GLContext {
   Maybe<SymbolLoader> GetSymbolLoader() const override;
 
   bool IsDoubleBuffered() const override;
+  bool IsStereo() const override;
 
   bool SwapBuffers() override;
 
@@ -63,7 +66,7 @@ class GLContextGLX : public GLContext {
 
   GLContextGLX(const GLContextDesc&, std::shared_ptr<gfx::XlibDisplay> aDisplay,
                GLXDrawable aDrawable, GLXContext aContext, bool aDoubleBuffered,
-               Drawable aOwnedPixmap = X11None);
+               Drawable aOwnedPixmap = X11None, bool aStereo = false);
 
   const GLXContext mContext;
   const std::shared_ptr<gfx::XlibDisplay> mDisplay;
@@ -73,6 +76,7 @@ class GLContextGLX : public GLContext {
   // class is responsibility for freeing the drawables.
   const Drawable mOwnedPixmap;
   const bool mDoubleBuffered;
+  const bool mStereo;
 
   GLXLibrary* const mGLX;
 

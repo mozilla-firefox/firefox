@@ -35,6 +35,9 @@ class RenderCompositorOGL : public RenderCompositor {
   uint32_t GetMaxPartialPresentRects() override;
   size_t GetBufferAge() const override;
 
+  bool IsStereo() const override;
+  void SetStereoEye(wr::WrStereoEye aEye) override;
+
  protected:
   RefPtr<gl::GLContext> mGL;
   bool mIsEGL;

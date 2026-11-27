@@ -20,7 +20,8 @@ class DrawTarget;
 
 namespace gl {
 class GLContext;
-}
+class MozFramebuffer;
+}  // namespace gl
 
 namespace layers {
 class AndroidHardwareBuffer;
@@ -155,6 +156,13 @@ class RendererOGL {
    */
   bool DidPaintContent(const wr::WebRenderPipelineInfo* aFrameEpochs);
 
+  /// Renders the frame for each eye, into the back buffer of that eye of a
+  /// quad-buffered window, or into half of the window according to aPacking,
+  /// see gfx.stereoscopic.packing.
+  bool RenderEyes(const LayoutDeviceIntSize& aSize, size_t aBufferAge,
+                  uint32_t aPacking, RendererStats* aOutStats,
+                  nsTArray<DeviceIntRect>* aDirtyRects, bool* aDidRasterize);
+
 #ifdef MOZ_WIDGET_ANDROID
   // If mPendingScreenPixelsRequest is set, captures the pixels of the frame
   // that has just been rendered and resolves the request. Must be called after
@@ -165,6 +173,9 @@ class RendererOGL {
 
   RefPtr<RenderThread> mThread;
   UniquePtr<RenderCompositor> mCompositor;
+  // The views of the eyes, when packed in the window rather than drawn in the
+  // back buffers of a quad-buffered window.
+  UniquePtr<gl::MozFramebuffer> mEyeFramebuffers[2];
   UniquePtr<layers::CompositionRecorder> mCompositionRecorder;  // can be null
   wr::Renderer* mRenderer;
   layers::CompositorBridgeParent* mBridge;

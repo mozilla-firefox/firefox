@@ -8300,6 +8300,24 @@
   value: false
   mirror: once
 
+# Show each eye its own view of stereoscopic images and videos. The window is
+# quad-buffered when possible, which needs GLX on Linux and WGL on Windows
+# (where ANGLE is then not used). Otherwise, and with mono displays, the view
+# of the left eye is shown.
+- name: gfx.stereoscopic.enabled
+  type: bool
+  value: false
+  mirror: once
+
+# With gfx.stereoscopic.enabled, pack the views of both eyes in the window
+# rather than using a quad-buffered one, for displays that split them
+# themselves: 1 for side by side and 2 for top and bottom, each view at half
+# size. 0 for no packing.
+- name: gfx.stereoscopic.packing
+  type: uint32_t
+  value: 0
+  mirror: once
+
 # Log severe performance warnings to the error console and profiles.
 # This should be use to quickly find which slow paths are used by test cases.
 - name: gfx.perf-warnings.enabled

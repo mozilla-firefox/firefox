@@ -176,6 +176,14 @@ void gfxPlatformGtk::InitX11EGLConfig() {
     feature.ForceDisable(FeatureStatus::Broken, "glxtest could not use EGL",
                          "FEATURE_FAILURE_GLXTEST_NO_EGL"_ns);
   }
+
+  // EGL has no quad-buffered window surfaces, GLX is needed for them.
+  if (mIsX11Display && StaticPrefs::gfx_stereoscopic_enabled_AtStartup() &&
+      !StaticPrefs::gfx_stereoscopic_packing_AtStartup()) {
+    feature.ForceDisable(FeatureStatus::Unavailable,
+                         "Stereoscopic output requires GLX",
+                         "FEATURE_FAILURE_STEREOSCOPIC_GLX"_ns);
+  }
 #else
   feature.DisableByDefault(FeatureStatus::Unavailable, "X11 support missing",
                            "FEATURE_FAILURE_NO_X11"_ns);

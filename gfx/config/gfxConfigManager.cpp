@@ -279,6 +279,13 @@ void gfxConfigManager::ConfigureWebRender() {
                                        mFeatureWrDComp->GetFailureId());
   }
 
+  if (StaticPrefs::gfx_stereoscopic_enabled_AtStartup()) {
+    // The views of both eyes are drawn into the window, not into OS layers.
+    mFeatureWrCompositor->ForceDisable(FeatureStatus::Blocked,
+                                       "Stereoscopic output",
+                                       "FEATURE_FAILURE_STEREOSCOPIC"_ns);
+  }
+
   // Initialize WebRender partial present config.
   // Partial present applies to the window and to OS layer swapchains, but not
   // to the tiles of the native compositor.
@@ -286,6 +293,13 @@ void gfxConfigManager::ConfigureWebRender() {
                                 "User disabled via pref");
   if (mWrForcePartialPresent) {
     mFeatureWrPartial->UserForceEnable("Force enabled by pref");
+  }
+
+  if (StaticPrefs::gfx_stereoscopic_enabled_AtStartup()) {
+    // Each eye is drawn into the whole window, or a whole half of it.
+    mFeatureWrPartial->ForceDisable(FeatureStatus::Blocked,
+                                    "Stereoscopic output",
+                                    "FEATURE_FAILURE_STEREOSCOPIC"_ns);
   }
 
   ConfigureFromBlocklist(nsIGfxInfo::FEATURE_WEBRENDER_PARTIAL_PRESENT,

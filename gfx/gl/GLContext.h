@@ -324,6 +324,12 @@ class GLContext : public GenericAtomicRefCounted, public SupportsWeakPtr {
    */
   virtual bool IsDoubleBuffered() const { return false; }
 
+  /**
+   * If this context draws to a stereoscopic window, which has a back buffer for
+   * each eye, returns TRUE.
+   */
+  virtual bool IsStereo() const { return false; }
+
   virtual GLContextType GetContextType() const = 0;
 
   virtual bool IsCurrentImpl() const = 0;

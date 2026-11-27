@@ -117,4 +117,19 @@ size_t RenderCompositorOGL::GetBufferAge() const {
   return gl()->GetBufferAge();
 }
 
+bool RenderCompositorOGL::IsStereo() const { return mGL->IsStereo(); }
+
+void RenderCompositorOGL::SetStereoEye(wr::WrStereoEye aEye) {
+  if (!IsStereo()) {
+    return;
+  }
+  GLenum buffer = LOCAL_GL_BACK;
+  if (aEye == wr::WrStereoEye::Left) {
+    buffer = LOCAL_GL_BACK_LEFT;
+  } else if (aEye == wr::WrStereoEye::Right) {
+    buffer = LOCAL_GL_BACK_RIGHT;
+  }
+  mGL->fDrawBuffer(buffer);
+}
+
 }  // namespace mozilla::wr

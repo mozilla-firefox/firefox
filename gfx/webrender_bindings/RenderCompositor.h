@@ -232,6 +232,12 @@ class RenderCompositor {
   virtual void SetBufferDamageRegion(const wr::DeviceIntRect* aRects,
                                      size_t aNumRects) {}
 
+  // Whether the window has a back buffer for each eye of a stereoscopic
+  // display. The frame is then rendered once for each eye, with SetStereoEye()
+  // selecting the buffer that is drawn to.
+  virtual bool IsStereo() const { return false; }
+  virtual void SetStereoEye(wr::WrStereoEye aEye) {}
+
   // Whether the surface origin is top-left.
   virtual bool SurfaceOriginIsTopLeft() { return false; }
 

@@ -327,6 +327,12 @@ already_AddRefed<GLContextGLX> GLContextGLX::CreateGLContext(
     }
   }
 
+  int isStereo = 0;
+  if (glx.fGetFBConfigAttrib(*display, cfg, LOCAL_GLX_STEREO, &isStereo) !=
+      X11Success) {
+    isStereo = 0;
+  }
+
   if (!glx.HasCreateContextAttribs()) {
     NS_WARNING("Cannot create GLContextGLX without glxCreateContextAttribs");
     return nullptr;
@@ -342,8 +348,9 @@ already_AddRefed<GLContextGLX> GLContextGLX::CreateGLContext(
     const auto glxContext = glx.fCreateContextAttribs(
         *display, cfg, nullptr, X11True, terminated.data());
     if (!glxContext) return nullptr;
-    const RefPtr<GLContextGLX> ret = new GLContextGLX(
-        desc, display, drawable, glxContext, isDoubleBuffered, ownedPixmap);
+    const RefPtr<GLContextGLX> ret =
+        new GLContextGLX(desc, display, drawable, glxContext, isDoubleBuffered,
+                         ownedPixmap, isDoubleBuffered && isStereo);
 
     if (!ret->Init()) return nullptr;
 
@@ -495,6 +502,8 @@ Maybe<SymbolLoader> GLContextGLX::GetSymbolLoader() const {
 
 bool GLContextGLX::IsDoubleBuffered() const { return mDoubleBuffered; }
 
+bool GLContextGLX::IsStereo() const { return mStereo; }
+
 bool GLContextGLX::SwapBuffers() {
   if (!mDoubleBuffered) return false;
   mGLX->fSwapBuffers(*mDisplay, mDrawable);
@@ -546,13 +555,15 @@ bool GLContextGLX::RestoreDrawable() {
 GLContextGLX::GLContextGLX(const GLContextDesc& desc,
                            std::shared_ptr<XlibDisplay> aDisplay,
                            GLXDrawable aDrawable, GLXContext aContext,
-                           bool aDoubleBuffered, Drawable aOwnedPixmap)
+                           bool aDoubleBuffered, Drawable aOwnedPixmap,
+                           bool aStereo)
     : GLContext(desc, nullptr),
       mContext(aContext),
       mDisplay(std::move(aDisplay)),
       mDrawable(aDrawable),
       mOwnedPixmap(aOwnedPixmap),
       mDoubleBuffered(aDoubleBuffered),
+      mStereo(aStereo),
       mGLX(&sGLXLibrary) {}
 
 static bool AreCompatibleVisuals(Visual* one, Visual* two) {
@@ -695,7 +706,7 @@ static bool ChooseConfig(GLXLibrary* glx, Display* display, int screen,
 }
 
 bool GLContextGLX::FindVisual(Display* display, int screen,
-                              int* const out_visualId) {
+                              int* const out_visualId, bool aStereo) {
   if (!sGLXLibrary.EnsureInitialized(display)) {
     return false;
   }
@@ -732,29 +743,37 @@ bool GLContextGLX::FindVisual(Display* display, int screen,
 
   const int bpp = 32;
 
-  for (auto& cur : visualInfos) {
-    const auto fnConfigMatches = [&](const int pname, const int expected) {
-      int actual;
-      if (sGLXLibrary.fGetConfig(display, &cur, pname, &actual)) {
-        return false;
+  // Stereoscopic visuals are often only available without an X alpha channel,
+  // so accept them as a second choice, after the visuals that have one.
+  const int passes = aStereo ? 2 : 1;
+  for (int pass = 0; pass < passes; ++pass) {
+    const bool relaxed = pass > 0;
+    for (auto& cur : visualInfos) {
+      const auto fnConfigMatches = [&](const int pname, const int expected) {
+        int actual;
+        if (sGLXLibrary.fGetConfig(display, &cur, pname, &actual)) {
+          return false;
+        }
+        return actual == expected;
+      };
+
+      // Check if visual is compatible.
+      if ((cur.depth != bpp && !(relaxed && cur.depth == 24)) ||
+          cur.c_class != defaultVisualInfo->c_class) {
+        continue;
       }
-      return actual == expected;
-    };
 
-    // Check if visual is compatible.
-    if (cur.depth != bpp || cur.c_class != defaultVisualInfo->c_class) {
-      continue;
-    }
-
-    // Check if visual is compatible to GL requests.
-    if (fnConfigMatches(LOCAL_GLX_USE_GL, 1) &&
-        fnConfigMatches(LOCAL_GLX_DOUBLEBUFFER, 1) &&
-        fnConfigMatches(LOCAL_GLX_RED_SIZE, 8) &&
-        fnConfigMatches(LOCAL_GLX_GREEN_SIZE, 8) &&
-        fnConfigMatches(LOCAL_GLX_BLUE_SIZE, 8) &&
-        fnConfigMatches(LOCAL_GLX_ALPHA_SIZE, 8)) {
-      *out_visualId = cur.visualid;
-      return true;
+      // Check if visual is compatible to GL requests.
+      if (fnConfigMatches(LOCAL_GLX_USE_GL, 1) &&
+          fnConfigMatches(LOCAL_GLX_DOUBLEBUFFER, 1) &&
+          (!aStereo || fnConfigMatches(LOCAL_GLX_STEREO, 1)) &&
+          fnConfigMatches(LOCAL_GLX_RED_SIZE, 8) &&
+          fnConfigMatches(LOCAL_GLX_GREEN_SIZE, 8) &&
+          fnConfigMatches(LOCAL_GLX_BLUE_SIZE, 8) &&
+          (relaxed || fnConfigMatches(LOCAL_GLX_ALPHA_SIZE, 8))) {
+        *out_visualId = cur.visualid;
+        return true;
+      }
     }
   }
 
@@ -785,10 +804,23 @@ bool GLContextGLX::FindFBConfigForWindow(Display* display, int screen,
   const int webrenderAttribs[] = {LOCAL_GLX_ALPHA_SIZE,
                                   windowAttrs.depth == 32 ? 8 : 0,
                                   LOCAL_GLX_DOUBLEBUFFER, X11True, 0};
+  // The window may have a stereoscopic visual, which glXChooseFBConfig leaves
+  // out unless it is asked for explicitly.
+  const int stereoWebrenderAttribs[] = {LOCAL_GLX_ALPHA_SIZE,
+                                        windowAttrs.depth == 32 ? 8 : 0,
+                                        LOCAL_GLX_DOUBLEBUFFER,
+                                        X11True,
+                                        LOCAL_GLX_STEREO,
+                                        static_cast<int>(LOCAL_GLX_DONT_CARE),
+                                        0};
 
   if (aWebRender) {
-    cfgs = sGLXLibrary.fChooseFBConfig(display, screen, webrenderAttribs,
-                                       &numConfigs);
+    cfgs = sGLXLibrary.fChooseFBConfig(
+        display, screen,
+        StaticPrefs::gfx_stereoscopic_enabled_AtStartup()
+            ? stereoWebrenderAttribs
+            : webrenderAttribs,
+        &numConfigs);
   } else {
     cfgs = sGLXLibrary.fGetFBConfigs(display, screen, &numConfigs);
   }
