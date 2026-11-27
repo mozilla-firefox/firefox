@@ -8,6 +8,7 @@
 #include <stdint.h>
 
 #include "ErrorList.h"
+#include "ImageTypes.h"
 #include "mozilla/AlreadyAddRefed.h"
 #include "mozilla/Maybe.h"
 #include "mozilla/Result.h"
@@ -573,6 +574,16 @@ class H264 {
   // Returns the frame type. Returns I_FRAME if the sample is an IDR
   // (Instantaneous Decoding Refresh) Picture.
   static FrameType GetFrameType(const mozilla::MediaRawData* aSample);
+
+  // Returns the stereo mode that a frame packing arrangement SEI message of
+  // the sample signals, if it has one: frames with views side by side or top
+  // and bottom are stereoscopic, other arrangements and cancelled ones MONO.
+  static Maybe<StereoMode> GetFramePackingStereoMode(
+      const mozilla::MediaRawData* aSample);
+  // The same for the RBSP of an SEI NAL unit, which has the same syntax in
+  // H.265.
+  static Maybe<StereoMode> GetFramePackingStereoMode(
+      const mozilla::MediaByteBuffer* aSEI);
 
   /* From a NAL, extract the SVC temporal id, per H264 spec Annex G, 7.3.1.1 */
   static Result<int, nsresult> ExtractSVCTemporalId(const uint8_t* aData,

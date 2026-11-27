@@ -22,6 +22,7 @@
 #include "TimeUnits.h"
 #include "VPXDecoder.h"
 #include "mozilla/Span.h"
+#include "mozilla/StaticPrefs_gfx.h"
 #include "mozilla/StaticPrefs_media.h"
 #include "nsPrintfCString.h"
 
@@ -74,6 +75,7 @@ class MP4TrackDemuxer : public MediaTrackDemuxer,
       bool* aKeyframeFlagWasWrong = nullptr);
   void EnsureUpToDateIndex();
   void SetNextKeyFrameTime();
+  Maybe<StereoMode> ReadFramePackingStereoMode();
   RefPtr<MediaResource> mResource;
   RefPtr<ResourceStream> mStream;
   UniquePtr<TrackInfo> mInfo;
@@ -364,6 +366,28 @@ MP4TrackDemuxer::MP4TrackDemuxer(MediaResource* aResource,
       videoInfo->mDisplay.height = sps.GetDisplaySize().Height();
     }
   }
+
+  if (videoInfo && videoInfo->mStereoMode == StereoMode::MONO &&
+      (mType == kH264 || mType == kHEVC) &&
+      StaticPrefs::gfx_stereoscopic_enabled_AtStartup()) {
+    videoInfo->mStereoMode =
+        ReadFramePackingStereoMode().valueOr(StereoMode::MONO);
+  }
+}
+
+Maybe<StereoMode> MP4TrackDemuxer::ReadFramePackingStereoMode() {
+  SampleIterator iterator(mIndex);
+  auto result = iterator.GetNext();
+  if (result.isErr()) {
+    return Nothing();
+  }
+  RefPtr<MediaRawData> sample = result.unwrap();
+  if (!sample) {
+    return Nothing();
+  }
+  sample->mExtraData = mInfo->GetAsVideoInfo()->mExtraData;
+  return mType == kH264 ? H264::GetFramePackingStereoMode(sample)
+                        : H265::GetFramePackingStereoMode(sample);
 }
 
 UniquePtr<TrackInfo> MP4TrackDemuxer::GetInfo() const { return mInfo->Clone(); }

@@ -11,6 +11,8 @@
 #include <numeric>
 
 #include "AOMDecoder.h"
+#include "H264.h"
+#include "H265.h"
 #include "MediaDataDemuxer.h"
 #include "MediaResource.h"
 #include "NesteggPacketHolder.h"
@@ -25,6 +27,7 @@
 #include "mozilla/Maybe.h"
 #include "mozilla/SharedThreadPool.h"
 #include "mozilla/Sprintf.h"
+#include "mozilla/StaticPrefs_gfx.h"
 #include "nsAutoRef.h"
 #include "nsError.h"
 #include "prprf.h"  // leaving it for PR_vsnprintf()
@@ -1332,6 +1335,22 @@ WebMTrackDemuxer::WebMTrackDemuxer(WebMDemuxer* aParent,
     : mParent(aParent), mType(aType), mNeedKeyframe(true) {
   mInfo = mParent->GetTrackInfo(aType, aTrackNumber);
   MOZ_ASSERT(mInfo);
+
+  // Without a StereoMode element, H.264 and H.265 streams can tell that they
+  // are stereoscopic in the SEI messages of their keyframes.
+  VideoInfo* videoInfo = mInfo->GetAsVideoInfo();
+  const bool isH264 = mInfo->mMimeType.EqualsLiteral("video/avc");
+  if (videoInfo && videoInfo->mStereoMode == StereoMode::MONO &&
+      StaticPrefs::gfx_stereoscopic_enabled_AtStartup() &&
+      !mParent->IsMediaSource() &&
+      (isH264 || mInfo->mMimeType.EqualsLiteral("video/hevc")) &&
+      NS_SUCCEEDED(mParent->GetNextPacket(mType, &mSamples)) &&
+      mSamples.GetSize()) {
+    const MediaRawData* sample = mSamples.First();
+    videoInfo->mStereoMode = (isH264 ? H264::GetFramePackingStereoMode(sample)
+                                     : H265::GetFramePackingStereoMode(sample))
+                                 .valueOr(StereoMode::MONO);
+  }
 }
 
 WebMTrackDemuxer::~WebMTrackDemuxer() { mSamples.Reset(); }

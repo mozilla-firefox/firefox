@@ -1407,6 +1407,94 @@ bool H264::DecodeRecoverySEI(const mozilla::MediaByteBuffer* aSEI,
   return false;
 }
 
+/* static */
+Maybe<StereoMode> H264::GetFramePackingStereoMode(
+    const mozilla::MediaByteBuffer* aSEI) {
+  if (!aSEI) {
+    return Nothing();
+  }
+  // sei_rbsp() as per 7.3.2.3, until rbsp_trailing_bits().
+  BufferReader br(aSEI);
+  while (br.Remaining() > 1 ||
+         (br.Remaining() == 1 && br.PeekU8().unwrap() != 0x80)) {
+    uint32_t payloadType = 0;
+    uint32_t payloadSize = 0;
+    if (ReadSEIInt(br, payloadType).isErr() ||
+        ReadSEIInt(br, payloadSize).isErr()) {
+      return Nothing();
+    }
+    const uint8_t* p = br.Read(payloadSize);
+    if (!p) {
+      return Nothing();
+    }
+    if (payloadType != 45) {
+      continue;
+    }
+    // D.1.26 Frame packing arrangement SEI message syntax, which starts like
+    // the H.265 one of D.2.16.
+    BitReader payload(p, payloadSize * 8);
+    payload.ReadUE();         // frame_packing_arrangement_id
+    if (payload.ReadBit()) {  // frame_packing_arrangement_cancel_flag
+      return Some(StereoMode::MONO);
+    }
+    const uint32_t type = payload.ReadBits(7);
+    payload.ReadBit();  // quincunx_sampling_flag
+    // content_interpretation_type 2 means that the first constituent frame is
+    // the view of the right eye.
+    const bool rightFirst = payload.ReadBits(6) == 2;
+    switch (type) {
+      case 3:  // Side by side.
+        return Some(rightFirst ? StereoMode::RIGHT_LEFT
+                               : StereoMode::LEFT_RIGHT);
+      case 4:  // Top and bottom.
+        return Some(rightFirst ? StereoMode::BOTTOM_TOP
+                               : StereoMode::TOP_BOTTOM);
+      default:
+        return Some(StereoMode::MONO);
+    }
+  }
+  return Nothing();
+}
+
+/* static */
+Maybe<StereoMode> H264::GetFramePackingStereoMode(
+    const mozilla::MediaRawData* aSample) {
+  auto avcc = AVCCConfig::Parse(aSample);
+  if (avcc.isErr()) {
+    return Nothing();
+  }
+  const int nalLenSize = avcc.unwrap().NALUSize();
+  BufferReader reader(aSample->Data(), aSample->Size());
+  while (reader.Remaining() >= size_t(nalLenSize)) {
+    uint32_t nalLen = 0;
+    switch (nalLenSize) {
+      case 1:
+        nalLen = reader.ReadU8().unwrapOr(0);
+        break;
+      case 2:
+        nalLen = reader.ReadU16().unwrapOr(0);
+        break;
+      case 3:
+        nalLen = reader.ReadU24().unwrapOr(0);
+        break;
+      default:
+        nalLen = reader.ReadU32().unwrapOr(0);
+        break;
+    }
+    const uint8_t* p = nalLen ? reader.Read(nalLen) : nullptr;
+    if (!p) {
+      return Nothing();
+    }
+    if ((*p & 0x1f) == H264_NAL_SEI) {
+      RefPtr<mozilla::MediaByteBuffer> sei = DecodeNALUnit(p, nalLen);
+      if (Maybe<StereoMode> mode = GetFramePackingStereoMode(sei)) {
+        return mode;
+      }
+    }
+  }
+  return Nothing();
+}
+
 /*static */ already_AddRefed<mozilla::MediaByteBuffer> H264::CreateExtraData(
     uint8_t aProfile, uint8_t aConstraints, H264_LEVEL aLevel,
     const gfx::IntSize& aSize) {

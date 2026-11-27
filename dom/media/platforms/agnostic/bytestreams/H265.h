@@ -7,6 +7,7 @@
 
 #include <stdint.h>
 
+#include "ImageTypes.h"
 #include "mozilla/CheckedInt.h"
 #include "mozilla/Maybe.h"
 #include "mozilla/Result.h"
@@ -443,6 +444,11 @@ class H265 final {
   // Return true if the given sample is a keyframe. Return error if we can't
   // determine the result.
   static Result<bool, nsresult> IsKeyFrame(
+      const mozilla::MediaRawData* aSample);
+
+  // Returns the stereo mode that a frame packing arrangement SEI message of
+  // the sample signals, if it has one, like H264::GetFramePackingStereoMode.
+  static mozilla::Maybe<StereoMode> GetFramePackingStereoMode(
       const mozilla::MediaRawData* aSample);
 
   // Return true if the given sample is a random access point (IDR, CRA or

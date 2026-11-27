@@ -14,6 +14,7 @@
 #include "BufferReader.h"
 #include "ByteStreamsUtils.h"
 #include "ByteWriter.h"
+#include "H264.h"
 #include "MediaData.h"
 #include "MediaInfo.h"
 #include "mozilla/Span.h"
@@ -1964,6 +1965,20 @@ Result<bool, nsresult> H265::IsRandomAccessPoint(
     const mozilla::MediaRawData* aSample) {
   return SampleContainsNalu(
       aSample, [](const H265NALU& aNalu) { return aNalu.IsIRAP(); });
+}
+
+/* static */
+Maybe<StereoMode> H265::GetFramePackingStereoMode(
+    const mozilla::MediaRawData* aSample) {
+  Maybe<StereoMode> mode;
+  (void)SampleContainsNalu(aSample, [&](const H265NALU& aNalu) {
+    if (aNalu.mNalUnitType == H265NALU::NAL_TYPES::PREFIX_SEI_NUT) {
+      RefPtr<MediaByteBuffer> sei = DecodeNALUnit(aNalu.mNALU);
+      mode = H264::GetFramePackingStereoMode(sei);
+    }
+    return mode.isSome();
+  });
+  return mode;
 }
 
 #undef LOG
