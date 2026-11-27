@@ -380,9 +380,13 @@ static RefPtr<GLContext> CreateForWidget(const HWND window,
                                   LOCAL_WGL_ACCELERATION_ARB,
                                   LOCAL_WGL_FULL_ACCELERATION_ARB,
                                   0};
+    // Some implementations return a format without stereo when none has it.
+    PIXELFORMATDESCRIPTOR pfd{};
     if (wgl.mSymbols.fChoosePixelFormat(wgl.RootDc(), kStereoAttribs, nullptr,
                                         1, &chosenFormat, &foundFormats) &&
-        foundFormats) {
+        foundFormats &&
+        DescribePixelFormat(wgl.RootDc(), chosenFormat, sizeof(pfd), &pfd) &&
+        (pfd.dwFlags & PFD_STEREO)) {
       stereo = true;
     } else {
       foundFormats = 0;
