@@ -16,7 +16,11 @@
 #include "gfxPlatform.h"
 #include "imgFrame.h"
 #include "jerror.h"
+#include "mozilla/CheckedInt.h"
+#include "mozilla/EndianUtils.h"
+#include "mozilla/StaticPrefs_gfx.h"
 #include "mozilla/StaticPrefs_image.h"
+#include "mozilla/UniquePtrExtensions.h"
 #include "mozilla/gfx/Types.h"
 #include "nsCRT.h"
 #include "nspr.h"
@@ -81,6 +85,11 @@ nsJPEGDecoder::nsJPEGDecoder(RasterImage* aImage,
   mState = JPEG_HEADER;
   mReading = true;
   mImageData = nullptr;
+  mMightBeMPO = false;
+  mMPOColorSpace = JCS_UNKNOWN;
+  mMPOScaleDenom = 1;
+  mMPOOutputWidth = 0;
+  mMPOOutputHeight = 0;
 
   mBytesToSkip = 0;
   memset(&mInfo, 0, sizeof(jpeg_decompress_struct));
@@ -154,10 +163,18 @@ nsresult nsJPEGDecoder::InitInternal() {
     jpeg_save_markers(&mInfo, JPEG_APP0 + m, 0xFFFF);
   }
 
+  mMightBeMPO = StaticPrefs::gfx_stereoscopic_enabled_AtStartup() && !mIsPDF &&
+                bool(GetDecoderFlags() & DecoderFlags::STEREO_PAIRS);
+
   return NS_OK;
 }
 
 nsresult nsJPEGDecoder::FinishInternal() {
+  // Show what there is of a truncated MPO file.
+  if (mState == JPEG_MPO_BUFFERING && !DecodeMPOStereoPair()) {
+    return NS_ERROR_FAILURE;
+  }
+
   // If we're not in any sort of error case, force our state to JPEG_DONE.
   if ((mState != JPEG_DONE && mState != JPEG_SINK_NON_JPEG_TRAILER) &&
       (mState != JPEG_ERROR) && !IsMetadataDecode()) {
@@ -187,6 +204,12 @@ LexerTransition<nsJPEGDecoder::State> nsJPEGDecoder::ReadJPEGData(
     const char* aData, size_t aLength) {
   mSegment = reinterpret_cast<const JOCTET*>(aData);
   mSegmentLen = aLength;
+
+  if (mMightBeMPO && (mState == JPEG_HEADER || mState == JPEG_MPO_BUFFERING) &&
+      !mMPOData.append(mSegment, aLength)) {
+    mState = JPEG_ERROR;
+    return Transition::TerminateFailure();
+  }
 
   // Return here if there is a error within libjpeg.
   nsresult error_code;
@@ -257,17 +280,41 @@ LexerTransition<nsJPEGDecoder::State> nsJPEGDecoder::ReadJPEGData(
 
       // Post our size to the superclass
       EXIFData exif = ReadExifData();
-      PostSize(mInfo.image_width, mInfo.image_height, exif.orientation,
-               exif.resolution);
-      if (GetOrientation().IsIdentity()) {
-        if (Maybe<StereoViews> views = ReadJPSStereoViews()) {
-          PostStereoViews(*views);
+      if (mMightBeMPO) {
+        mMPO = ReadMPOStereoPair(exif.orientation);
+        if (!mMPO) {
+          mMightBeMPO = false;
+          mMPOData.clearAndFree();
+        }
+      }
+      if (mMPO) {
+        // The images are decoded side by side, and laid out at the size of
+        // one.
+        Resolution resolution = exif.resolution;
+        resolution.mX *= 2.0f;
+        PostSize(2 * mInfo.image_width, mInfo.image_height, exif.orientation,
+                 resolution);
+        const gfx::Rect first(0.0f, 0.0f, 0.5f, 1.0f);
+        const gfx::Rect second(0.5f, 0.0f, 0.5f, 1.0f);
+        StereoViews views = mMPO->mFirstImageIsLeft
+                                ? StereoViews{first, second}
+                                : StereoViews{second, first};
+        views.mViewScale = gfx::Size(2.0f, 1.0f);
+        views.mLaidOutAsOneView = true;
+        PostStereoViews(views);
+      } else {
+        PostSize(mInfo.image_width, mInfo.image_height, exif.orientation,
+                 exif.resolution);
+        if (GetOrientation().IsIdentity()) {
+          if (Maybe<StereoViews> views = ReadJPSStereoViews()) {
+            PostStereoViews(*views);
+          }
         }
       }
       if (WantsFrameCount()) {
         PostFrameCount(/* aFrameCount */ 1);
       }
-      if (mInfo.data_precision == 8 && !mInfo.arith_code) {
+      if (!mMPO && mInfo.data_precision == 8 && !mInfo.arith_code) {
         if (mInfo.jpeg_color_space == JCS_GRAYSCALE) {
           PostEmbeddableJPEGColorSpace(EmbeddableJPEGColorSpace::Grayscale);
         } else if (mInfo.jpeg_color_space == JCS_YCbCr) {
@@ -331,7 +378,7 @@ LexerTransition<nsJPEGDecoder::State> nsJPEGDecoder::ReadJPEGData(
             // end of the pipeline.
             inputType.emplace(outputType);
           } else if (profileSpace == icSigGrayData &&
-                     mInfo.jpeg_color_space == JCS_GRAYSCALE) {
+                     mInfo.jpeg_color_space == JCS_GRAYSCALE && !mMPO) {
             // We can only color manage gray profiles if the original color
             // space is grayscale. This means we must downscale after color
             // management since the downscaler assumes BGRA.
@@ -388,7 +435,8 @@ LexerTransition<nsJPEGDecoder::State> nsJPEGDecoder::ReadJPEGData(
           StaticPrefs::image_jpeg_dct_scaling_enabled()) {
         UnorientedIntSize targetSize =
             GetOrientation().ToUnoriented(OutputSize());
-        float widthRatio = float(mInfo.image_width) / float(targetSize.width);
+        float widthRatio =
+            float(mInfo.image_width * (mMPO ? 2 : 1)) / float(targetSize.width);
         float heightRatio =
             float(mInfo.image_height) / float(targetSize.height);
         float minRatio = std::min(widthRatio, heightRatio);
@@ -440,8 +488,9 @@ LexerTransition<nsJPEGDecoder::State> nsJPEGDecoder::ReadJPEGData(
         inFormat = mIsPDF ? SurfaceFormat::CMYK : SurfaceFormat::InvertedCMYK;
       }
 
-      OrientedIntSize pipeInputSize = GetOrientation().ToOriented(
-          UnorientedIntSize(mInfo.output_width, mInfo.output_height));
+      OrientedIntSize pipeInputSize =
+          GetOrientation().ToOriented(UnorientedIntSize(
+              mInfo.output_width * (mMPO ? 2 : 1), mInfo.output_height));
       Maybe<SurfacePipe> pipe = SurfacePipeFactory::CreateReorientSurfacePipe(
           this, pipeInputSize, OutputSize(), inFormat, SurfaceFormat::OS_RGBX,
           pipeTransform, GetOrientation(), SurfacePipeFlags());
@@ -458,6 +507,16 @@ LexerTransition<nsJPEGDecoder::State> nsJPEGDecoder::ReadJPEGData(
               ("        JPEGDecoderAccounting: nsJPEGDecoder::"
                "Write -- created image frame with %ux%u pixels",
                mInfo.image_width, mInfo.image_height));
+
+      if (mMPO) {
+        mMPOColorSpace = mInfo.out_color_space;
+        mMPOScaleDenom = mInfo.scale_denom;
+        mMPOOutputWidth = mInfo.output_width;
+        mMPOOutputHeight = mInfo.output_height;
+        jpeg_abort_decompress(&mInfo);
+        mState = JPEG_MPO_BUFFERING;
+        return DecodeMPOStereoPairIfRead();
+      }
 
       mState = JPEG_START_DECOMPRESS;
       [[fallthrough]];  // to start decompressing.
@@ -669,6 +728,9 @@ LexerTransition<nsJPEGDecoder::State> nsJPEGDecoder::ReadJPEGData(
 
       return Transition::TerminateSuccess();
 
+    case JPEG_MPO_BUFFERING:
+      return DecodeMPOStereoPairIfRead();
+
     case JPEG_ERROR:
       MOZ_ASSERT_UNREACHABLE(
           "Should stop getting data after entering state "
@@ -756,6 +818,275 @@ Maybe<StereoViews> nsJPEGDecoder::ReadJPSStereoViews() const {
     return Some(views);
   }
   return Nothing();
+}
+
+// Finds where the MP header of an MPO file starts, after the identifier of the
+// APP2 marker holding it, which the offsets of its index are relative to.
+static Maybe<size_t> FindMPHeader(Span<const uint8_t> aData) {
+  if (aData.Length() < 2 || aData[0] != 0xFF || aData[1] != 0xD8) {
+    return Nothing();
+  }
+  size_t pos = 2;
+  while (pos + 4 <= aData.Length()) {
+    if (aData[pos] != 0xFF) {
+      return Nothing();
+    }
+    const uint8_t marker = aData[pos + 1];
+    if (marker == 0xFF) {
+      // A fill byte.
+      pos++;
+      continue;
+    }
+    if (marker == 0xDA || marker == 0xD9) {
+      // The start of the image data, or its end.
+      return Nothing();
+    }
+    const size_t length = (size_t(aData[pos + 2]) << 8) | aData[pos + 3];
+    if (length < 2) {
+      return Nothing();
+    }
+    if (marker == 0xE2 && length >= 6 && pos + 8 <= aData.Length() &&
+        memcmp(&aData[pos + 4], "MPF", 4) == 0) {
+      return Some(pos + 8);
+    }
+    pos += 2 + length;
+  }
+  return Nothing();
+}
+
+// A stereoscopic MPO file (CIPA DC-007) starts with an image whose APP2 marker
+// holds an index of the images of the file. The first two are disparity
+// images, which their attributes number from left to right.
+Maybe<nsJPEGDecoder::MPOStereoPair> nsJPEGDecoder::ReadMPOStereoPair(
+    const Orientation& aOrientation) const {
+  if (!aOrientation.IsIdentity() || mInfo.data_precision != 8 ||
+      (mInfo.jpeg_color_space != JCS_YCbCr &&
+       mInfo.jpeg_color_space != JCS_GRAYSCALE &&
+       mInfo.jpeg_color_space != JCS_RGB)) {
+    return Nothing();
+  }
+
+  jpeg_saved_marker_ptr marker = mInfo.marker_list;
+  while (marker &&
+         (marker->marker != JPEG_APP0 + 2 || marker->data_length < 12 ||
+          memcmp(marker->data, "MPF", 4) != 0)) {
+    marker = marker->next;
+  }
+  if (!marker) {
+    return Nothing();
+  }
+
+  const uint8_t* header = marker->data + 4;
+  const uint32_t headerLength = marker->data_length - 4;
+  bool bigEndian;
+  if (memcmp(header, "MM\0*", 4) == 0) {
+    bigEndian = true;
+  } else if (memcmp(header, "II*\0", 4) == 0) {
+    bigEndian = false;
+  } else {
+    return Nothing();
+  }
+  auto read16 = [&](uint32_t aOffset) -> Maybe<uint16_t> {
+    if (aOffset > headerLength || headerLength - aOffset < 2) {
+      return Nothing();
+    }
+    return Some(bigEndian ? BigEndian::readUint16(header + aOffset)
+                          : LittleEndian::readUint16(header + aOffset));
+  };
+  auto read32 = [&](uint32_t aOffset) -> Maybe<uint32_t> {
+    if (aOffset > headerLength || headerLength - aOffset < 4) {
+      return Nothing();
+    }
+    return Some(bigEndian ? BigEndian::readUint32(header + aOffset)
+                          : LittleEndian::readUint32(header + aOffset));
+  };
+  // Calls aEntry with the tag and value of each entry of the IFD at aOffset,
+  // and returns the offset of the next IFD.
+  auto readIFD = [&](uint32_t aOffset, auto aEntry) -> Maybe<uint32_t> {
+    const Maybe<uint16_t> count = read16(aOffset);
+    if (!count) {
+      return Nothing();
+    }
+    for (uint32_t i = 0; i < *count; i++) {
+      const uint32_t entry = aOffset + 2 + 12 * i;
+      const Maybe<uint16_t> tag = read16(entry);
+      const Maybe<uint32_t> value = read32(entry + 8);
+      if (!tag || !value) {
+        return Nothing();
+      }
+      aEntry(*tag, *value);
+    }
+    return read32(aOffset + 2 + 12 * *count);
+  };
+
+  constexpr uint16_t kNumberOfImages = 0xB001;
+  constexpr uint16_t kMPEntry = 0xB002;
+  constexpr uint16_t kMPIndividualNum = 0xB101;
+  uint32_t numberOfImages = 0;
+  uint32_t entries = 0;
+  const Maybe<uint32_t> indexIFD = read32(4);
+  const Maybe<uint32_t> attributeIFD =
+      indexIFD ? readIFD(*indexIFD,
+                         [&](uint16_t aTag, uint32_t aValue) {
+                           if (aTag == kNumberOfImages) {
+                             numberOfImages = aValue;
+                           } else if (aTag == kMPEntry) {
+                             entries = aValue;
+                           }
+                         })
+               : Nothing();
+  if (!attributeIFD || numberOfImages < 2) {
+    return Nothing();
+  }
+
+  // Each entry is the attributes, the size and the offset of an image.
+  constexpr uint32_t kDisparityImage = 0x020002;
+  auto readEntry =
+      [&](uint32_t aIndex) -> Maybe<std::pair<uint32_t, uint32_t>> {
+    const uint32_t entry = entries + 16 * aIndex;
+    const Maybe<uint32_t> attributes = read32(entry);
+    const Maybe<uint32_t> size = read32(entry + 4);
+    const Maybe<uint32_t> offset = read32(entry + 8);
+    // The format must be JPEG.
+    if (!attributes || !size || !offset || *size == 0 ||
+        (*attributes & 0x07FFFFFF) != kDisparityImage) {
+      return Nothing();
+    }
+    return Some(std::make_pair(*size, *offset));
+  };
+  const auto firstEntry = readEntry(0);
+  const auto secondEntry = readEntry(1);
+  if (!firstEntry || !secondEntry || firstEntry->second != 0 ||
+      secondEntry->second == 0) {
+    return Nothing();
+  }
+
+  uint32_t firstNumber = 1;
+  if (*attributeIFD) {
+    (void)readIFD(*attributeIFD, [&](uint16_t aTag, uint32_t aValue) {
+      if (aTag == kMPIndividualNum) {
+        firstNumber = aValue;
+      }
+    });
+  }
+
+  const Maybe<size_t> mpHeader =
+      FindMPHeader(Span(mMPOData.begin(), mMPOData.length()));
+  if (!mpHeader) {
+    return Nothing();
+  }
+  const CheckedInt<size_t> secondStart =
+      CheckedInt<size_t>(*mpHeader) + secondEntry->second;
+  const CheckedInt<size_t> secondEnd = secondStart + secondEntry->first;
+  if (!secondEnd.isValid() || secondStart.value() <= *mpHeader) {
+    return Nothing();
+  }
+  return Some(MPOStereoPair{firstEntry->first, secondStart.value(),
+                            secondEnd.value(), firstNumber <= 1});
+}
+
+LexerTransition<nsJPEGDecoder::State>
+nsJPEGDecoder::DecodeMPOStereoPairIfRead() {
+  if (mMPOData.length() < mMPO->mSecondImageEnd) {
+    return Transition::ContinueUnbuffered(State::JPEG_DATA);
+  }
+  return DecodeMPOStereoPair() ? Transition::TerminateSuccess()
+                               : Transition::TerminateFailure();
+}
+
+bool nsJPEGDecoder::DecodeMPOImage(Span<const uint8_t> aData, uint32_t* aRows) {
+  struct jpeg_decompress_struct info;
+  struct jpeg_progress_mgr progress;
+  decoder_error_mgr err;
+  memset(&info, 0, sizeof(info));
+  memset(&progress, 0, sizeof(progress));
+  info.err = jpeg_std_error(&err.pub);
+  err.pub.error_exit = my_error_exit;
+  if (setjmp(err.setjmp_buffer)) {
+    jpeg_destroy_decompress(&info);
+    return false;
+  }
+
+  jpeg_create_decompress(&info);
+  info.mem->max_memory_to_use = static_cast<long>(
+      std::min<size_t>(SurfaceCache::MaximumCapacity(), LONG_MAX));
+  progress.progress_monitor = &progress_monitor;
+  info.progress = &progress;
+  jpeg_mem_src(&info, aData.Elements(), aData.Length());
+  jpeg_read_header(&info, TRUE);
+
+  info.out_color_space = mMPOColorSpace;
+  info.scale_num = 1;
+  info.scale_denom = mMPOScaleDenom;
+  info.dct_method = JDCT_ISLOW;
+  info.dither_mode = JDITHER_FS;
+  info.do_fancy_upsampling = TRUE;
+  info.enable_2pass_quant = FALSE;
+  info.do_block_smoothing = TRUE;
+  jpeg_calc_output_dimensions(&info);
+  if (info.output_width != mMPOOutputWidth ||
+      info.output_height != mMPOOutputHeight) {
+    jpeg_destroy_decompress(&info);
+    return false;
+  }
+
+  jpeg_start_decompress(&info);
+  while (info.output_scanline < info.output_height) {
+    JSAMPROW row = reinterpret_cast<JSAMPROW>(
+        aRows + size_t(info.output_scanline) * info.output_width);
+    if (jpeg_read_scanlines(&info, &row, 1) != 1) {
+      break;
+    }
+  }
+  jpeg_destroy_decompress(&info);
+  return true;
+}
+
+bool nsJPEGDecoder::DecodeMPOStereoPair() {
+  const size_t width = mMPOOutputWidth;
+  const CheckedInt<size_t> pixels =
+      CheckedInt<size_t>(width) * mMPOOutputHeight;
+  UniquePtr<uint32_t[]> first, second, row;
+  if (pixels.isValid()) {
+    first = MakeUniqueFallible<uint32_t[]>(pixels.value());
+    second = MakeUniqueFallible<uint32_t[]>(pixels.value());
+    row = MakeUniqueFallible<uint32_t[]>(2 * width);
+  }
+  const Span<const uint8_t> data(mMPOData.begin(), mMPOData.length());
+  if (!first || !second || !row ||
+      !DecodeMPOImage(data.To(std::min(mMPO->mFirstImageEnd, data.Length())),
+                      first.get())) {
+    mState = JPEG_ERROR;
+    return false;
+  }
+
+  // Without the second image, both eyes see the first one.
+  const uint32_t* secondRows = first.get();
+  if (mMPO->mSecondImageStart < data.Length() &&
+      DecodeMPOImage(
+          data.Subspan(mMPO->mSecondImageStart,
+                       std::min(mMPO->mSecondImageEnd, data.Length()) -
+                           mMPO->mSecondImageStart),
+          second.get())) {
+    secondRows = second.get();
+  }
+
+  for (size_t y = 0; y < mMPOOutputHeight; y++) {
+    memcpy(row.get(), first.get() + y * width, width * sizeof(uint32_t));
+    memcpy(row.get() + width, secondRows + y * width, width * sizeof(uint32_t));
+    if (mPipe.WriteBuffer(row.get()) != WriteState::NEED_MORE_DATA) {
+      break;
+    }
+  }
+  if (Maybe<SurfaceInvalidRect> invalidRect = mPipe.TakeInvalidRect()) {
+    PostInvalidation(invalidRect->mInputSpaceRect,
+                     Some(invalidRect->mOutputSpaceRect));
+  }
+
+  mMPOData.clearAndFree();
+  mState = JPEG_SINK_NON_JPEG_TRAILER;
+  NotifyDone();
+  return true;
 }
 
 void nsJPEGDecoder::NotifyDone() {

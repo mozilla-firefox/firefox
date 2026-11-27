@@ -16,6 +16,7 @@
 #undef INT32
 
 #include "Decoder.h"
+#include "mozilla/Vector.h"
 
 extern "C" {
 #include "jpeglib.h"
@@ -35,6 +36,7 @@ typedef enum {
   JPEG_START_DECOMPRESS,
   JPEG_DECOMPRESS_PROGRESSIVE,  // Output progressive pixels
   JPEG_DECOMPRESS_SEQUENTIAL,   // Output sequential pixels
+  JPEG_MPO_BUFFERING,           // Reading the rest of a stereoscopic MPO file
   JPEG_DONE,
   JPEG_SINK_NON_JPEG_TRAILER,  // Some image files have a
                                // non-JPEG trailer
@@ -45,6 +47,8 @@ class RasterImage;
 struct Orientation;
 
 class nsJPEGDecoder : public Decoder {
+  enum class State { JPEG_DATA, FINISHED_JPEG_DATA };
+
  public:
   virtual ~nsJPEGDecoder();
 
@@ -65,14 +69,26 @@ class nsJPEGDecoder : public Decoder {
   Maybe<StereoViews> ReadJPSStereoViews() const;
   WriteState OutputScanlines();
 
+  // The two images of a stereoscopic MPO file, as ranges of the file.
+  struct MPOStereoPair {
+    size_t mFirstImageEnd;
+    size_t mSecondImageStart;
+    size_t mSecondImageEnd;
+    bool mFirstImageIsLeft;
+  };
+  Maybe<MPOStereoPair> ReadMPOStereoPair(const Orientation& aOrientation) const;
+  LexerTransition<State> DecodeMPOStereoPairIfRead();
+  bool DecodeMPOStereoPair();
+  // Decodes one image of an MPO file into aRows, which have the output size of
+  // the first one.
+  bool DecodeMPOImage(Span<const uint8_t> aData, uint32_t* aRows);
+
  private:
   friend class DecoderFactory;
 
   // Decoders should only be instantiated via DecoderFactory.
   nsJPEGDecoder(RasterImage* aImage, Decoder::DecodeStyle aDecodeStyle,
                 bool aIsPDF = false);
-
-  enum class State { JPEG_DATA, FINISHED_JPEG_DATA };
 
   void FinishRow(uint32_t aLastSourceRow);
   LexerTransition<State> ReadJPEGData(const char* aData, size_t aLength);
@@ -103,6 +119,17 @@ class nsJPEGDecoder : public Decoder {
   uint32_t* mCMSLine;
 
   bool mReading;
+
+  // Whether the file may be a stereoscopic MPO file, whose two images are only
+  // decoded once mMPOData holds all of them, and are then shown side by side.
+  bool mMightBeMPO;
+  Maybe<MPOStereoPair> mMPO;
+  Vector<uint8_t> mMPOData;
+  // The output parameters of the first image, which the second one must match.
+  J_COLOR_SPACE mMPOColorSpace;
+  unsigned int mMPOScaleDenom;
+  JDIMENSION mMPOOutputWidth;
+  JDIMENSION mMPOOutputHeight;
 
   const Decoder::DecodeStyle mDecodeStyle;
   bool mIsPDF;
