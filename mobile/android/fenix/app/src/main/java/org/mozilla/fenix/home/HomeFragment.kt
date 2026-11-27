@@ -184,6 +184,7 @@ import org.mozilla.fenix.onboarding.OnboardingFragmentDirections
 import org.mozilla.fenix.onboarding.OnboardingReason
 import org.mozilla.fenix.onboarding.OnboardingTelemetryRecorder
 import org.mozilla.fenix.onboarding.continuous.ContinuousOnboardingFeature
+import org.mozilla.fenix.onboarding.continuous.ContinuousOnboardingMessagingBinding
 import org.mozilla.fenix.pbmlock.NavigationOrigin
 import org.mozilla.fenix.pbmlock.observePrivateModeLock
 import org.mozilla.fenix.perf.MarkersFragmentLifecycleCallbacks
@@ -305,7 +306,10 @@ class HomeFragment : Fragment(), UserInteractionHandler, OnLongPressedListener {
     private val topSitesBinding = ViewBoundFeatureWrapper<TopSitesBinding>()
     private val trackersBlockedFeature = ViewBoundFeatureWrapper<TrackersBlockedFeature>()
     private val ipProtectionWarningBinding = ViewBoundFeatureWrapper<IPProtectionWarningBinding>()
+    // Remove with ContinuousOnboardingFeature, bug 2099181.
     private val continuousOnboardingFeature = ViewBoundFeatureWrapper<ContinuousOnboardingFeature>()
+    // END
+    private val continuousOnboardingMessagingBinding = ViewBoundFeatureWrapper<ContinuousOnboardingMessagingBinding>()
 
     private var qrScanFenixFeature: ViewBoundFeatureWrapper<QrScanFenixFeature>? = ViewBoundFeatureWrapper()
     private val qrScanLauncher: ActivityResultLauncher<Intent> =
@@ -355,7 +359,10 @@ class HomeFragment : Fragment(), UserInteractionHandler, OnLongPressedListener {
 
     private val continuousOnboardingDefaultBrowserLauncher: ActivityResultLauncher<Intent> =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            // Remove with ContinuousOnboardingFeature, bug 2099181.
             continuousOnboardingFeature.get()?.onDefaultBrowserStepCompleted(result.resultCode)
+            // END
+            continuousOnboardingMessagingBinding.get()?.onSystemPromptResult(result.resultCode)
         }
 
     private val telemetryRecorder by lazy {
@@ -1643,9 +1650,34 @@ class HomeFragment : Fragment(), UserInteractionHandler, OnLongPressedListener {
     }
 
     private fun initContinuousOnboardingFeature() {
+        // Remove with ContinuousOnboardingFeature, bug 2099181.
         ContinuousOnboardingFeature.register(
             fragment = this,
             binding = continuousOnboardingFeature,
+            launcher = continuousOnboardingDefaultBrowserLauncher,
+            telemetryRecorder = telemetryRecorder,
+            navigateToSyncSignIn = {
+                findNavController()
+                    .nav(
+                        id = R.id.homeFragment,
+                        directions =
+                            OnboardingFragmentDirections.actionGlobalTurnOnSync(
+                                entrypoint = FenixFxAEntryPoint.NewUserOnboarding
+                            ),
+                    )
+            },
+            navigateToIpProtection = { promptDetails ->
+                IPProtectionBottomSheetFragment.showPrompt(
+                    fragment = this,
+                    surface = IPProtectionSurface.HOMEPAGE,
+                    promptDetails = promptDetails,
+                )
+            },
+        )
+        // END
+        ContinuousOnboardingMessagingBinding.register(
+            fragment = this,
+            wrapper = continuousOnboardingMessagingBinding,
             launcher = continuousOnboardingDefaultBrowserLauncher,
             telemetryRecorder = telemetryRecorder,
             navigateToSyncSignIn = {
