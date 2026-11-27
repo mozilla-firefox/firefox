@@ -4,6 +4,8 @@
 
 #include "MediaChangeMonitor.h"
 
+#include <algorithm>
+
 #include "AOMDecoder.h"
 #include "Adts.h"
 #include "AnnexB.h"
@@ -42,12 +44,20 @@ inline double GetPixelAspectRatio(const gfx::IntSize& aImage,
          (static_cast<double>(aDisplay.Height()) / aImage.Height());
 }
 
-// Returns the render size based on the PAR and the new image size.
-inline gfx::IntSize ApplyPixelAspectRatio(double aPixelAspectRatio,
-                                          const gfx::IntSize& aImage) {
+// Returns the render size based on the PAR and the new image size. The views of
+// a top and bottom stereoscopic pair keep their width.
+inline gfx::IntSize ApplyPixelAspectRatio(
+    double aPixelAspectRatio, const gfx::IntSize& aImage,
+    StereoMode aStereoMode = StereoMode::MONO) {
   // No need to apply PAR, or an invalid PAR.
   if (aPixelAspectRatio == 1.0 || MOZ_UNLIKELY(aPixelAspectRatio <= 0)) {
     return aImage;
+  }
+  if (aStereoMode == StereoMode::TOP_BOTTOM ||
+      aStereoMode == StereoMode::BOTTOM_TOP) {
+    return gfx::IntSize(
+        aImage.Width(),
+        std::max(static_cast<int32_t>(aImage.Height() / aPixelAspectRatio), 1));
   }
   double width = aImage.Width() * aPixelAspectRatio;
   // Ignore values that would cause overflow.
@@ -634,8 +644,8 @@ class VPXChangeMonitor : public MediaChangeMonitor::CodecChangeMonitor {
       mCurrentConfig.mDisplay = info.mDisplay;
       mPixelAspectRatio = GetPixelAspectRatio(info.mImage, info.mDisplay);
     } else {
-      mCurrentConfig.mDisplay =
-          ApplyPixelAspectRatio(mPixelAspectRatio, info.mImage);
+      mCurrentConfig.mDisplay = ApplyPixelAspectRatio(
+          mPixelAspectRatio, info.mImage, mCurrentConfig.mStereoMode);
     }
 
     mCurrentConfig.mColorDepth = gfx::ColorDepthForBitDepth(info.mBitDepth);
@@ -721,8 +731,8 @@ class AV1ChangeMonitor : public MediaChangeMonitor::CodecChangeMonitor {
     mCurrentConfig.mColorRange = aInfo.mColorSpace.mRange;
 
     if (mCurrentConfig.mImage != mInfo->mImage) {
-      gfx::IntSize newDisplay =
-          ApplyPixelAspectRatio(mPixelAspectRatio, aInfo.mImage);
+      gfx::IntSize newDisplay = ApplyPixelAspectRatio(
+          mPixelAspectRatio, aInfo.mImage, mCurrentConfig.mStereoMode);
       LOG("AV1ChangeMonitor detected a resolution change in-band, image "
           "({},{})->({},{}), display ({},{})->({},{} from PAR)",
           mCurrentConfig.mImage.Width(), mCurrentConfig.mImage.Height(),
