@@ -1664,6 +1664,10 @@ pub struct AvifContext {
     primary_item: Option<AvifItem>,
     /// Associated alpha channel for the primary item, if any
     alpha_item: Option<AvifItem>,
+    /// The other view of the stereo pair that the primary item belongs to, if any
+    stereo_view_item: Option<AvifItem>,
+    /// Whether the primary item is the left view of its stereo pair
+    pub primary_item_is_left_view: bool,
     /// If true, divide RGB values by the alpha value.
     /// See `prem` in MIAF (ISO 23000-22:2019) § 7.3.5.2
     pub premultiplied_alpha: bool,
@@ -1709,6 +1713,16 @@ impl AvifContext {
         self.alpha_item
             .as_ref()
             .map(|item| self.image_bits_per_channel(item.id))
+    }
+
+    pub fn stereo_view_item_is_present(&self) -> bool {
+        self.stereo_view_item.is_some()
+    }
+
+    pub fn stereo_view_item_coded_data(&self) -> Option<&[u8]> {
+        self.stereo_view_item
+            .as_ref()
+            .map(|item| self.item_as_slice(item))
     }
 
     fn image_bits_per_channel(&self, item_id: ItemId) -> Result<&[u8]> {
@@ -1861,6 +1875,7 @@ impl AvifContext {
 
 struct AvifMeta {
     item_references: TryVec<SingleItemTypeReferenceBox>,
+    stereo_pairs: TryVec<StereoPair>,
     item_properties: ItemPropertiesBox,
     /// Required for AvifImageType::Primary, but optional otherwise
     /// See HEIF (ISO/IEC 23008-12:2017) § 7.1, 10.2.1
@@ -2542,6 +2557,7 @@ pub fn read_avif<T: Read>(f: &mut T, strictness: ParseStrictness) -> Result<Avif
 
     let AvifMeta {
         item_references,
+        stereo_pairs,
         item_properties,
         primary_item_id,
         item_infos,
@@ -2579,10 +2595,28 @@ pub fn read_avif<T: Read>(f: &mut T, strictness: ParseStrictness) -> Result<Avif
         (None, false)
     };
 
+    let stereo_pair = primary_item_id.and_then(|primary_item_id| {
+        stereo_pairs.iter().find(|pair| {
+            pair.left != pair.right
+                && (pair.left == primary_item_id || pair.right == primary_item_id)
+        })
+    });
+    let primary_item_is_left_view =
+        stereo_pair.map_or(true, |pair| Some(pair.left) == primary_item_id);
+    let stereo_view_item_id = stereo_pair.map(|pair| {
+        if primary_item_is_left_view {
+            pair.right
+        } else {
+            pair.left
+        }
+    });
+
     debug!("primary_item_id: {primary_item_id:?}");
     debug!("alpha_item_id: {alpha_item_id:?}");
+    debug!("stereo_view_item_id: {stereo_view_item_id:?}");
     let mut primary_item = None;
     let mut alpha_item = None;
+    let mut stereo_view_item = None;
 
     // store data or record location of relevant items
     for (item_id, loc) in iloc_items {
@@ -2590,6 +2624,8 @@ pub fn read_avif<T: Read>(f: &mut T, strictness: ParseStrictness) -> Result<Avif
             &mut primary_item
         } else if Some(item_id) == alpha_item_id {
             &mut alpha_item
+        } else if Some(item_id) == stereo_view_item_id {
+            &mut stereo_view_item
         } else {
             continue;
         };
@@ -2779,12 +2815,39 @@ pub fn read_avif<T: Read>(f: &mut T, strictness: ParseStrictness) -> Result<Avif
     check_image_item(&mut primary_item)?;
     check_image_item(&mut alpha_item)?;
 
+    // The other view is only shown if it is an AV1 image of the size of the
+    // primary item.
+    if let (Some(primary), Some(view)) = (&primary_item, &stereo_view_item) {
+        let is_av1 = item_infos
+            .iter()
+            .any(|info| info.item_id == view.id && info.item_type == u32::from_be_bytes(*b"av01"));
+        let ispe = |id| match item_properties.get(id, BoxType::ImageSpatialExtentsProperty) {
+            Ok(Some(ItemProperty::ImageSpatialExtents(ispe))) => {
+                Some((ispe.image_width, ispe.image_height))
+            }
+            _ => None,
+        };
+        if !is_av1
+            || missing_property_for(Some(view.id), BoxType::AV1CodecConfigurationBox)
+            || item_properties.forbidden_items.contains(&view.id)
+            || ispe(view.id).is_none()
+            || ispe(view.id) != ispe(primary.id)
+        {
+            warn!("Not showing the stereo view item {:?}", view.id);
+            stereo_view_item = None;
+        }
+    } else {
+        stereo_view_item = None;
+    }
+
     Ok(AvifContext {
         strictness,
         media_storage,
         item_data_box,
         primary_item,
         alpha_item,
+        stereo_view_item,
+        primary_item_is_left_view,
         premultiplied_alpha,
         item_properties,
         major_brand,
@@ -2813,6 +2876,7 @@ fn read_avif_meta<T: Read + Offset>(
     let mut item_infos = None;
     let mut iloc_items = None;
     let mut item_references = None;
+    let mut stereo_pairs = TryVec::new();
     let mut item_properties = None;
     let mut item_data_box = None;
 
@@ -2865,6 +2929,9 @@ fn read_avif_meta<T: Read + Offset>(
                 }
                 item_references = Some(read_iref(&mut b)?);
             }
+            BoxType::GroupsListBox => {
+                stereo_pairs.append(&mut read_grpl(&mut b)?)?;
+            }
             BoxType::ItemPropertiesBox => {
                 if item_properties.is_some() {
                     return Status::IprpBadQuantity.into();
@@ -2892,6 +2959,7 @@ fn read_avif_meta<T: Read + Offset>(
     Ok(AvifMeta {
         item_properties: item_properties.unwrap_or_default(),
         item_references: item_references.unwrap_or_default(),
+        stereo_pairs,
         primary_item_id,
         item_infos: item_infos.unwrap_or_default(),
         iloc_items: iloc_items.unwrap_or_default(),
@@ -3037,6 +3105,37 @@ fn read_iref<T: Read>(src: &mut BMFFBox<T>) -> Result<TryVec<SingleItemTypeRefer
     trace!("read_iref -> {item_references:#?}");
 
     Ok(item_references)
+}
+
+/// The two image items of a stereo pair entity group.
+/// See HEIF (ISO/IEC 23008-12:2025) § 6.8.5
+#[derive(Debug)]
+struct StereoPair {
+    left: ItemId,
+    right: ItemId,
+}
+
+/// Parse a Groups List Box, keeping its stereo pair entity groups.
+/// See ISOBMFF (ISO 14496-12:2020) § 8.18.3
+fn read_grpl<T: Read>(src: &mut BMFFBox<T>) -> Result<TryVec<StereoPair>> {
+    let mut stereo_pairs = TryVec::new();
+    let mut iter = src.box_iter();
+    while let Some(mut b) = iter.next_box()? {
+        trace!("read_grpl parsing {:?} entity group", b.head.name);
+        if b.head.name == BoxType::StereoPairEntityGroupBox {
+            let _version = read_fullbox_extra(&mut b)?;
+            let _group_id = be_u32(&mut b)?;
+            // The first entity is the left view, the second the right one.
+            if be_u32(&mut b)? == 2 {
+                let left = ItemId(be_u32(&mut b)?);
+                let right = ItemId(be_u32(&mut b)?);
+                stereo_pairs.push(StereoPair { left, right })?;
+            }
+        }
+        skip_box_remain(&mut b)?;
+        check_parser_state!(b.content);
+    }
+    Ok(stereo_pairs)
 }
 
 /// Parse an Item Properties Box

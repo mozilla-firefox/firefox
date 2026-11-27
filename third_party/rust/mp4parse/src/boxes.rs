@@ -119,6 +119,8 @@ box_database!(
     HandlerBox                        0x6864_6c72, // "hdlr"
     MediaInformationBox               0x6d69_6e66, // "minf"
     ItemReferenceBox                  0x6972_6566, // "iref"
+    GroupsListBox                     0x6772_706c, // "grpl"
+    StereoPairEntityGroupBox          0x7374_6572, // "ster"
     ItemPropertiesBox                 0x6970_7270, // "iprp"
     ItemPropertyContainerBox          0x6970_636f, // "ipco"
     ItemPropertyAssociationBox        0x6970_6d61, // "ipma"

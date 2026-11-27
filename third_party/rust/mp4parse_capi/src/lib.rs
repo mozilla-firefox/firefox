@@ -413,6 +413,11 @@ pub struct Mp4parseAvifInfo {
     pub has_alpha_item: bool,
     /// Bit depth for the alpha item used by the `pitm`, or 0 if values are inconsistent.
     pub alpha_item_bit_depth: u8,
+    /// Whether the `pitm` item forms a stereo pair with another image item of
+    /// the same size, as a `ster` entity group signals.
+    pub has_stereo_view_item: bool,
+    /// Whether the `pitm` item is the left view of its stereo pair.
+    pub primary_item_is_left_view: bool,
 
     /// Whether there is a sequence. Can be true with no primary image.
     pub has_sequence: bool,
@@ -438,6 +443,8 @@ pub struct Mp4parseAvifImage {
     pub primary_image: Mp4parseByteData,
     /// If no alpha item exists, members' `.length` will be 0 and `.data` will be null
     pub alpha_image: Mp4parseByteData,
+    /// The other view of the stereo pair of the primary image, if any, as for `alpha_image`
+    pub stereo_view_image: Mp4parseByteData,
 }
 
 /// A unified interface for the parsers which have different contexts, but
@@ -1283,6 +1290,8 @@ fn mp4parse_avif_get_info_safe(context: &AvifContext) -> mp4parse::Result<Mp4par
         primary_item_bit_depth: 0,
         has_alpha_item: context.alpha_item_is_present(),
         alpha_item_bit_depth: 0,
+        has_stereo_view_item: context.stereo_view_item_is_present(),
+        primary_item_is_left_view: context.primary_item_is_left_view,
 
         has_sequence: false,
         loop_mode: Mp4parseAvifLoopMode::NoEdits,
@@ -1454,6 +1463,9 @@ pub fn mp4parse_avif_get_image_safe(
             context.primary_item_coded_data().unwrap_or(&[]),
         ),
         alpha_image: Mp4parseByteData::with_data(context.alpha_item_coded_data().unwrap_or(&[])),
+        stereo_view_image: Mp4parseByteData::with_data(
+            context.stereo_view_item_coded_data().unwrap_or(&[]),
+        ),
     })
 }
 
