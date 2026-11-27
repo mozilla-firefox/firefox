@@ -310,6 +310,10 @@ pub struct Mp4parseTrackVideoSampleInfo {
     /// True when a `clli` box was present. When false, `content_light_level` must not be read.
     pub has_content_light_level: bool,
     pub content_light_level: Mp4parseContentLightLevel,
+    /// Stereo mode from an `st3d` box (Spherical Video V2 RFC), 0 (monoscopic)
+    /// when there is none: 1 for the left eye's view above the right one's, 2
+    /// for the left eye's view on the left of the right one's.
+    pub stereo_mode: u8,
 }
 
 #[repr(C)]
@@ -1203,6 +1207,7 @@ fn mp4parse_get_track_video_info_safe(
                 max_pic_average_light_level: clli.max_pic_average_light_level,
             };
         }
+        sample_info.stereo_mode = video.stereo_mode.unwrap_or(0);
 
         video_sample_infos.push(sample_info)?;
     }

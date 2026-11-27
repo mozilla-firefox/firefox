@@ -125,6 +125,7 @@ box_database!(
     ColourInformationBox              0x636f_6c72, // "colr"
     MasteringDisplayColourVolumeBox   0x6d64_6376, // "mdcv"
     ContentLightLevelBox              0x636c_6c69, // "clli"
+    Stereoscopic3DBox                 0x7374_3364, // "st3d"
     ImageSpatialExtentsProperty       0x6973_7065, // "ispe"
     PixelAspectRatioBox               0x7061_7370, // "pasp"
     PixelInformationBox               0x7069_7869, // "pixi"

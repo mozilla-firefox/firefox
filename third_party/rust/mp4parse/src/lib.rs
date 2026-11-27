@@ -1219,6 +1219,10 @@ pub struct VideoSampleEntry {
     pub hdr_mastering_display: Option<MasteringDisplayColourVolume>,
     /// Content light level from the `clli` box (ISO 14496-12).
     pub hdr_content_light_level: Option<ContentLightLevel>,
+    /// Stereo mode from the `st3d` box (Spherical Video V2 RFC): 0 for
+    /// monoscopic, 1 for the left eye's view above the right one's, 2 for the
+    /// left eye's view on the left of the right one's.
+    pub stereo_mode: Option<u8>,
 }
 
 /// Represent a Video Partition Codec Configuration 'vpcC' box (aka vp9). The meaning of each
@@ -5794,6 +5798,7 @@ fn read_video_sample_entry<T: Read>(
     let mut colr_types_seen = TryVec::<FourCC>::new();
     let mut hdr_mastering_display = None;
     let mut hdr_content_light_level = None;
+    let mut stereo_mode = None;
     let mut protection_info = TryVec::new();
     let mut iter = src.box_iter();
     while let Some(mut b) = iter.next_box()? {
@@ -5949,6 +5954,15 @@ fn read_video_sample_entry<T: Read>(
                 debug!("Parsed clli box: {clli:?}");
                 hdr_content_light_level = Some(clli);
             }
+            BoxType::Stereoscopic3DBox => {
+                let (version, _) = read_fullbox_extra(&mut b)?;
+                let mode = b.read_u8()?;
+                debug!("Parsed st3d box: version {version}, stereo mode {mode}");
+                if version == 0 {
+                    stereo_mode = Some(mode);
+                }
+                skip_box_remain(&mut b)?;
+            }
             _ => {
                 debug!("Unsupported video codec, box {:?} found", b.head.name);
                 skip_box_content(&mut b)?;
@@ -5970,6 +5984,7 @@ fn read_video_sample_entry<T: Read>(
                 colour_info,
                 hdr_mastering_display,
                 hdr_content_light_level,
+                stereo_mode,
             })
         }),
     )
