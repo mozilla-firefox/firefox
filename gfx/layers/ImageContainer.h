@@ -585,6 +585,16 @@ class ImageContainer final : public SupportsThreadSafeWeakPtr<ImageContainer> {
     return mTransformHint;
   }
 
+  void SetStereoMode(StereoMode aStereoMode) {
+    RecursiveMutexAutoLock lock(mRecursiveMutex);
+    mStereoMode = aStereoMode;
+  }
+
+  StereoMode GetStereoMode() const {
+    RecursiveMutexAutoLock lock(mRecursiveMutex);
+    return mStereoMode;
+  }
+
   void SetRotation(VideoRotation aRotation) {
     MOZ_ASSERT(NS_IsMainThread());
     mRotation = aRotation;
@@ -734,6 +744,9 @@ class ImageContainer final : public SupportsThreadSafeWeakPtr<ImageContainer> {
   gfx::IntSize mScaleHint MOZ_GUARDED_BY(mRecursiveMutex);
 
   gfx::Matrix mTransformHint MOZ_GUARDED_BY(mRecursiveMutex);
+
+  // How the two views of a stereoscopic pair are packed in the images.
+  StereoMode mStereoMode MOZ_GUARDED_BY(mRecursiveMutex) = StereoMode::MONO;
 
   // Main thread only.
   VideoRotation mRotation;

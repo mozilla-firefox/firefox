@@ -741,6 +741,13 @@ void MediaDecoder::OnMetadataUpdate(TimedMetadata&& aMetadata) {
                    MediaDecoderEventVisibility::Observable);
 }
 
+static void UpdateStereoMode(layers::ImageContainer* aContainer,
+                             const MediaInfo& aInfo) {
+  if (aContainer && aInfo.HasVideo()) {
+    aContainer->SetStereoMode(aInfo.mVideo.mStereoMode);
+  }
+}
+
 void MediaDecoder::MetadataLoaded(
     UniquePtr<MediaInfo> aInfo, UniquePtr<MetadataTags> aTags,
     MediaDecoderEventVisibility aEventVisibility) {
@@ -755,6 +762,7 @@ void MediaDecoder::MetadataLoaded(
   mMediaSeekableOnlyInBufferedRanges =
       aInfo->mMediaSeekableOnlyInBufferedRanges;
   mInfo = std::move(aInfo);
+  UpdateStereoMode(GetImageContainer(), *mInfo);
 
   mTelemetryProbesReporter->OnMediaContentChanged(
       TelemetryProbesReporter::MediaInfoToMediaContent(*mInfo));
@@ -842,6 +850,7 @@ void MediaDecoder::FirstFrameLoaded(
       aInfo->HasVideo(), EnumValueToString(mPlayState), IsTransportSeekable());
 
   mInfo = std::move(aInfo);
+  UpdateStereoMode(GetImageContainer(), *mInfo);
   mTelemetryProbesReporter->OnMediaContentChanged(
       TelemetryProbesReporter::MediaInfoToMediaContent(*mInfo));
 

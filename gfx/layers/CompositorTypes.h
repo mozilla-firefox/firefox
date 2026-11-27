@@ -10,6 +10,7 @@
 
 #include <iosfwd>
 
+#include "ImageTypes.h"   // for StereoMode
 #include "LayersTypes.h"  // for LayersBackend, etc
 #include "mozilla/TypedEnumBits.h"
 #include "mozilla/gfx/Types.h"
@@ -99,15 +100,43 @@ enum class TextureFlags : uint32_t {
   WAIT_FOR_REMOTE_TEXTURE_OWNER = 1 << 24,
   // Buffer is allocated by buffer provider like Canvas2D
   ALLOC_BY_BUFFER_PROVIDER = 1 << 25,
+  // The texture holds the two views of a stereoscopic pair next to each other.
+  STEREO_SIDE_BY_SIDE = 1 << 26,
+  // The texture holds the two views of a stereoscopic pair one above the other.
+  STEREO_OVER_UNDER = 1 << 27,
+  // The view for the left eye is the right half (side by side) or the bottom
+  // half (over under) of the texture.
+  STEREO_LEFT_EYE_SECOND = 1 << 28,
 
   // OR union of all valid bits
-  ALL_BITS = (1 << 26) - 1,
+  ALL_BITS = (1 << 29) - 1,
   // the default flags
   DEFAULT = NO_FLAGS
 };
 MOZ_MAKE_ENUM_CLASS_BITWISE_OPERATORS(TextureFlags)
 
 std::ostream& operator<<(std::ostream& aStream, const TextureFlags& aFlags);
+
+static constexpr TextureFlags kStereoTextureFlags =
+    TextureFlags::STEREO_SIDE_BY_SIDE | TextureFlags::STEREO_OVER_UNDER |
+    TextureFlags::STEREO_LEFT_EYE_SECOND;
+
+static inline TextureFlags StereoModeToTextureFlags(StereoMode aStereoMode) {
+  switch (aStereoMode) {
+    case StereoMode::LEFT_RIGHT:
+      return TextureFlags::STEREO_SIDE_BY_SIDE;
+    case StereoMode::RIGHT_LEFT:
+      return TextureFlags::STEREO_SIDE_BY_SIDE |
+             TextureFlags::STEREO_LEFT_EYE_SECOND;
+    case StereoMode::TOP_BOTTOM:
+      return TextureFlags::STEREO_OVER_UNDER;
+    case StereoMode::BOTTOM_TOP:
+      return TextureFlags::STEREO_OVER_UNDER |
+             TextureFlags::STEREO_LEFT_EYE_SECOND;
+    default:
+      return TextureFlags::NO_FLAGS;
+  }
+}
 
 static inline bool TextureRequiresLocking(TextureFlags aFlags) {
   // If we're not double buffered, or uploading

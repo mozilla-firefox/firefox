@@ -239,6 +239,9 @@ class AsyncImagePipelineManager final {
     nsTArray<wr::ImageKey> mKeys;
     wr::DisplayListBuilder mDLBuilder;
     bool mVideoOverlayDisabled = false;
+    // The stereoscopic layout of mCurrentTexture the display list was built
+    // for, see TextureFlags::STEREO_SIDE_BY_SIDE.
+    TextureFlags mStereoFlags = TextureFlags::NO_FLAGS;
   };
 
   void ApplyAsyncImageForPipeline(const wr::Epoch& aEpoch,

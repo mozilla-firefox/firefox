@@ -9,6 +9,7 @@
 
 #include "CompositableHost.h"
 #include "gfxEnv.h"
+#include "mozilla/StaticPrefs_gfx.h"
 #include "mozilla/gfx/gfxVars.h"
 #include "mozilla/layers/AsyncImagePipelineOp.h"
 #include "mozilla/layers/CompositorThread.h"
@@ -437,6 +438,42 @@ void AsyncImagePipelineManager::ApplyAsyncImagesOfImageBridge(
   }
 }
 
+struct StereoView {
+  // The part of the texture holding the view of the left eye.
+  LayoutDeviceRect mLeftEye;
+  // Where the view of the right eye is relative to it, as a fraction of the
+  // texture size.
+  gfx::Point mRightEyeOffset;
+};
+
+static Maybe<StereoView> GetStereoView(TextureFlags aStereoFlags,
+                                       const LayoutDeviceRect& aRect,
+                                       bool aYFlip) {
+  const bool leftEyeSecond =
+      bool(aStereoFlags & TextureFlags::STEREO_LEFT_EYE_SECOND);
+  if (aStereoFlags & TextureFlags::STEREO_SIDE_BY_SIDE) {
+    LayoutDeviceRect leftEye = aRect;
+    leftEye.SetWidth(aRect.Width() / 2);
+    if (leftEyeSecond) {
+      leftEye.MoveByX(leftEye.Width());
+    }
+    return Some(
+        StereoView{leftEye, gfx::Point(leftEyeSecond ? -0.5f : 0.5f, 0.0f)});
+  }
+  if (aStereoFlags & TextureFlags::STEREO_OVER_UNDER) {
+    // The top of the picture is at the bottom of a flipped texture.
+    const bool leftEyeAtBottom = leftEyeSecond != aYFlip;
+    LayoutDeviceRect leftEye = aRect;
+    leftEye.SetHeight(aRect.Height() / 2);
+    if (leftEyeAtBottom) {
+      leftEye.MoveByY(leftEye.Height());
+    }
+    return Some(
+        StereoView{leftEye, gfx::Point(0.0f, leftEyeAtBottom ? -0.5f : 0.5f)});
+  }
+  return Nothing();
+}
+
 void AsyncImagePipelineManager::ApplyAsyncImageForPipeline(
     const wr::Epoch& aEpoch, const wr::PipelineId& aPipelineId,
     AsyncImagePipeline* aPipeline, TextureHost* aTexture,
@@ -446,9 +483,16 @@ void AsyncImagePipelineManager::ApplyAsyncImageForPipeline(
   auto op = UpdateImageKeys(aEpoch, aPipelineId, aPipeline, aTexture, keys,
                             aSceneBuilderTxn, aMaybeFastTxn);
 
+  TextureFlags stereoFlags = TextureFlags::NO_FLAGS;
+  if (aPipeline->mCurrentTexture &&
+      StaticPrefs::gfx_stereoscopic_enabled_AtStartup()) {
+    stereoFlags = aPipeline->mCurrentTexture->GetFlags() & kStereoTextureFlags;
+  }
+
   bool updateDisplayList =
       aPipeline->mInitialised &&
-      (aPipeline->mIsChanged || op == Some(TextureHost::ADD_IMAGE)) &&
+      (aPipeline->mIsChanged || op == Some(TextureHost::ADD_IMAGE) ||
+       aPipeline->mStereoFlags != stereoFlags) &&
       !!aPipeline->mCurrentTexture;
 
   if (!updateDisplayList) {
@@ -466,8 +510,19 @@ void AsyncImagePipelineManager::ApplyAsyncImageForPipeline(
   }
 
   aPipeline->mIsChanged = false;
+  aPipeline->mStereoFlags = stereoFlags;
   // A single image at integral coordinates: no normalization to be exact about.
   aPipeline->mDLBuilder.Begin(AppUnitsPerCSSPixel());
+
+  const LayoutDeviceRect textureRect(
+      0, 0, aPipeline->mCurrentTexture->GetSize().width,
+      aPipeline->mCurrentTexture->GetSize().height);
+  // Only the view of the left eye fills the video's frame, the compositor
+  // shows the view of the right eye in its place when drawing that eye.
+  const Maybe<StereoView> stereoView = GetStereoView(
+      stereoFlags, textureRect, aPipeline->mCurrentTexture->NeedsYFlip());
+  const LayoutDeviceRect viewRect =
+      stereoView ? stereoView->mLeftEye : textureRect;
 
   float opacity = 1.0f;
   wr::StackingContextParams params;
@@ -477,9 +532,7 @@ void AsyncImagePipelineManager::ApplyAsyncImageForPipeline(
   wr::WrComputedTransformData computedTransform;
   computedTransform.vertical_flip =
       aPipeline->mCurrentTexture && aPipeline->mCurrentTexture->NeedsYFlip();
-  computedTransform.scale_from = {
-      float(aPipeline->mCurrentTexture->GetSize().width),
-      float(aPipeline->mCurrentTexture->GetSize().height)};
+  computedTransform.scale_from = {viewRect.Width(), viewRect.Height()};
   computedTransform.rotation = aPipeline->mRotation;
 
   wr::WrSpatialId referenceFrameId = aPipeline->mDLBuilder.DefineComputedFrame(
@@ -494,8 +547,11 @@ void AsyncImagePipelineManager::ApplyAsyncImageForPipeline(
   spaceAndClipChainHelper.emplace(aPipeline->mDLBuilder, referenceFrameId);
 
   if (aPipeline->mCurrentTexture && !keys.IsEmpty()) {
-    LayoutDeviceRect rect(0, 0, aPipeline->mCurrentTexture->GetSize().width,
-                          aPipeline->mCurrentTexture->GetSize().height);
+    const LayoutDeviceRect rect = textureRect - viewRect.TopLeft();
+    const LayoutDeviceRect clip(LayoutDevicePoint(), viewRect.Size());
+    if (stereoView) {
+      aPipeline->mDLBuilder.SetRightEyeOffset(stereoView->mRightEyeOffset);
+    }
 
     if (aPipeline->mUseExternalImage) {
       MOZ_ASSERT(aPipeline->mCurrentTexture->AsWebRenderTextureHost());
@@ -513,14 +569,19 @@ void AsyncImagePipelineManager::ApplyAsyncImageForPipeline(
             TextureHost::PushDisplayItemFlag::SUPPORTS_EXTERNAL_BUFFER_TEXTURES;
       }
       aPipeline->mCurrentTexture->PushDisplayItems(
-          aPipeline->mDLBuilder, wr::ToLayoutRect(rect), wr::ToLayoutRect(rect),
+          aPipeline->mDLBuilder, wr::ToLayoutRect(rect), wr::ToLayoutRect(clip),
           aPipeline->mFilter, range_keys, flags);
       HoldExternalImage(aPipelineId, aEpoch, aPipeline->mCurrentTexture);
     } else {
       MOZ_ASSERT(keys.Length() == 1);
-      aPipeline->mDLBuilder.PushImage(wr::ToLayoutRect(rect),
-                                      wr::ToLayoutRect(rect), true, false,
-                                      aPipeline->mFilter, keys[0]);
+      aPipeline->mDLBuilder.PushImage(
+          wr::ToLayoutRect(rect), wr::ToLayoutRect(clip), true, false,
+          aPipeline->mFilter, keys[0], true, wr::ColorF{1.0f, 1.0f, 1.0f, 1.0f},
+          stereoView.isSome());
+    }
+
+    if (stereoView) {
+      aPipeline->mDLBuilder.SetRightEyeOffset(gfx::Point());
     }
   }
 

@@ -197,6 +197,8 @@ bool ImageClientSingle::UpdateImage(ImageContainer* aContainer) {
 
   nsTArray<Buffer> newBuffers;
   AutoTArray<CompositableForwarder::TimedTextureClient, 4> textures;
+  const TextureFlags stereoFlags =
+      StereoModeToTextureFlags(aContainer->GetStereoMode());
 
   for (auto& img : images) {
     Image* image = img.mImage;
@@ -227,6 +229,11 @@ bool ImageClientSingle::UpdateImage(ImageContainer* aContainer) {
 
     if (!texture) {
       return false;
+    }
+
+    if (stereoFlags != TextureFlags::NO_FLAGS &&
+        !texture->HasFlags(stereoFlags) && !texture->IsSharedWithCompositor()) {
+      texture->AddFlags(stereoFlags);
     }
 
     // We check if the texture's allocator is still open, since in between media
