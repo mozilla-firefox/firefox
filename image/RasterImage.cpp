@@ -33,6 +33,7 @@
 #include "mozilla/StaticPrefs_image.h"
 #include "mozilla/TimeStamp.h"
 #include "mozilla/gfx/2D.h"
+#include "mozilla/gfx/DataSurfaceHelpers.h"
 #include "mozilla/glean/ImageDecodersMetrics.h"
 #include "nsComponentManagerUtils.h"
 #include "nsError.h"
@@ -603,7 +604,27 @@ RasterImage::GetFrameAtSize(const IntSize& aSize, uint32_t aWhichFrame,
     return nullptr;
   }
 
-  return result.Surface()->GetSourceSurface();
+  RefPtr<SourceSurface> surface = result.Surface()->GetSourceSurface();
+  if (mLeftEyeOnly && surface) {
+    RefPtr<DataSourceSurface> data = surface->GetDataSurface();
+    if (!data) {
+      return nullptr;
+    }
+    const IntSize frameSize = data->GetSize();
+    const IntRect view =
+        RoundedToInt(gfx::Rect(mLeftEyeOnly->X() * frameSize.width,
+                               mLeftEyeOnly->Y() * frameSize.height,
+                               mLeftEyeOnly->Width() * frameSize.width,
+                               mLeftEyeOnly->Height() * frameSize.height))
+            .Intersect(IntRect(IntPoint(), frameSize));
+    RefPtr<DataSourceSurface> leftEye =
+        Factory::CreateDataSourceSurface(view.Size(), data->GetFormat());
+    if (!leftEye || !CopyRect(data, leftEye, view, IntPoint())) {
+      return nullptr;
+    }
+    return leftEye.forget();
+  }
+  return surface.forget();
 }
 
 NS_IMETHODIMP_(bool)
@@ -715,6 +736,9 @@ bool RasterImage::SetMetadata(const ImageMetadata& aMetadata,
     // Set the size and flag that we have it.
     mOrientation = orientation;
     mIsStereo = aMetadata.GetStereoViews().isSome();
+    if (mIsStereo && aMetadata.GetStereoViews()->mLaidOutAsOneView) {
+      mLeftEyeOnly = Some(aMetadata.GetStereoViews()->mLeftEye);
+    }
     mSize = metadataSize;
     mNativeSizes.Clear();
     for (const auto& nativeSize : aMetadata.GetNativeSizes()) {
@@ -1196,7 +1220,8 @@ void RasterImage::Decode(const OrientedIntSize& aSize, uint32_t aFlags,
   SurfaceCache::UnlockEntries(ImageKey(this));
 
   // Determine which flags we need to decode this image with.
-  DecoderFlags decoderFlags = DefaultDecoderFlags();
+  DecoderFlags decoderFlags =
+      DefaultDecoderFlags() | DecoderFlags::STEREO_PAIRS;
   if (aFlags & FLAG_ASYNC_NOTIFY) {
     decoderFlags |= DecoderFlags::ASYNC_NOTIFY;
   }
@@ -1280,7 +1305,8 @@ RasterImage::DecodeMetadata(uint32_t aFlags) {
 
   // Create a decoder.
   RefPtr<IDecodingTask> task = DecoderFactory::CreateMetadataDecoder(
-      mDecoderType, WrapNotNull(this), DefaultDecoderFlags(), mSourceBuffer);
+      mDecoderType, WrapNotNull(this),
+      DefaultDecoderFlags() | DecoderFlags::STEREO_PAIRS, mSourceBuffer);
 
   // Make sure DecoderFactory was able to create a decoder successfully.
   if (!task) {
@@ -1376,7 +1402,23 @@ ImgDrawResult RasterImage::DrawInternal(DrawableSurface&& aSurface,
   // adjust the drawing parameters accordingly.
   IntSize finalSize = aSurface->GetSize();
   bool couldRedecodeForBetterFrame = false;
-  if (finalSize != aSize.ToUnknownSize()) {
+  if (mLeftEyeOnly) {
+    // The view of the left eye is drawn at the size of the image.
+    const gfxRect view(mLeftEyeOnly->X() * finalSize.width,
+                       mLeftEyeOnly->Y() * finalSize.height,
+                       mLeftEyeOnly->Width() * finalSize.width,
+                       mLeftEyeOnly->Height() * finalSize.height);
+    gfx::MatrixScales scale(aSize.width / view.Width(),
+                            aSize.height / view.Height());
+    aContext->Multiply(
+        gfx::Matrix::Scaling(scale).PreTranslate(-view.X(), -view.Y()));
+    region.Scale(1.0 / scale.xScale, 1.0 / scale.yScale);
+    region.MoveBy(view.X(), view.Y());
+    const gfxRect restriction =
+        region.IsRestricted() ? region.Restriction().Intersect(view) : view;
+    region = ImageRegion::CreateWithSamplingRestriction(
+        region.Rect().Intersect(view), restriction, region.GetExtendMode());
+  } else if (finalSize != aSize.ToUnknownSize()) {
     gfx::MatrixScales scale(double(aSize.width) / finalSize.width,
                             double(aSize.height) / finalSize.height);
     aContext->Multiply(gfx::Matrix::Scaling(scale));

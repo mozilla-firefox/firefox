@@ -345,6 +345,11 @@ class RasterImage final : public ImageResource,
   /// Whether the image holds both views of a stereoscopic pair.
   bool mIsStereo = false;
 
+  // The part of the frames holding the view of the left eye, which is all that
+  // is drawn of images laid out at the size of one view, in fractions of their
+  // size.
+  Maybe<gfx::Rect> mLeftEyeOnly;
+
   // The resolution as specified in the image metadata, in dppx.
   Resolution mResolution;
 

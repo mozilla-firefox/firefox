@@ -719,6 +719,13 @@ ImgDrawResult nsImageRenderer::BuildWebRenderDisplayItems(
           aManager->LayerManager(), decodeSize, svgContext, region,
           containerFlags, getter_AddRefs(provider));
 
+      // Painted without WebRender, the images laid out at the size of one
+      // view of their stereoscopic pair only show the view of the left eye.
+      if (provider && provider->GetStereoViews() &&
+          provider->GetStereoViews()->mLaidOutAsOneView) {
+        return ImgDrawResult::NOT_SUPPORTED;
+      }
+
       Maybe<wr::ImageKey> key =
           aManager->CommandBuilder().CreateImageProviderKey(
               aItem.mFrame, aItem.mPerFrameKey, provider, drawResult,

@@ -38,6 +38,13 @@ enum class DecoderFlags : uint8_t {
    * are.
    */
   COUNT_FRAMES = 1 << 5,
+
+  /**
+   * Decode the two images of the stereoscopic pairs that are laid out at the
+   * size of one of them, side by side, for images able to show each eye its
+   * view.
+   */
+  STEREO_PAIRS = 1 << 6,
 };
 MOZ_MAKE_ENUM_CLASS_BITWISE_OPERATORS(DecoderFlags)
 

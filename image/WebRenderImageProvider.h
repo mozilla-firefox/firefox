@@ -33,6 +33,10 @@ struct StereoViews {
   // How much wider and taller than their pixels the views are meant to be
   // shown, for views stored at half resolution.
   gfx::Size mViewScale = gfx::Size(1.0f, 1.0f);
+  // Whether the image is laid out at the size of one view, as browsers that
+  // only show the first image of the file do. Drawn otherwise than for each
+  // eye, it then only shows the view of the left eye.
+  bool mLaidOutAsOneView = false;
 };
 
 class WebRenderImageProvider {
