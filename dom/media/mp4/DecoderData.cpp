@@ -4,8 +4,6 @@
 
 #include "DecoderData.h"
 
-#include <algorithm>
-
 #include "Adts.h"
 #include "AnnexB.h"
 #include "BufferReader.h"
@@ -349,16 +347,12 @@ MediaResult MP4VideoInfo::Update(const Mp4parseTrackInfo* track,
                        RESULT_DETAIL("MP4 track display size is invalid"));
   }
   mRotation = ToSupportedRotation(video->rotation);
-  // Both st3d layouts have the view of the left eye first. Each eye is shown
-  // its view at the track size halved along the packing direction, the
-  // display size FFmpeg writes for such tracks in Matroska.
+  // Both st3d layouts have the view of the left eye first.
   if (StaticPrefs::gfx_stereoscopic_enabled_AtStartup()) {
     if (video->sample_info[0].stereo_mode == 1) {
       mStereoMode = StereoMode::TOP_BOTTOM;
-      mDisplay.height = std::max(mDisplay.height / 2, 1);
     } else if (video->sample_info[0].stereo_mode == 2) {
       mStereoMode = StereoMode::LEFT_RIGHT;
-      mDisplay.width = std::max(mDisplay.width / 2, 1);
     }
   }
   Mp4parseByteData extraData = video->sample_info[0].extra_data;
