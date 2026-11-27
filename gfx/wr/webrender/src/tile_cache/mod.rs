@@ -2724,10 +2724,15 @@ impl TileCacheInstance {
                         prim_data.kind.color_depth != ColorDepth::Color8 || is_drm_source;
 
                     // HDR and DRM video should be promoted immediately rather than
-                    // spending the stability delay composited into content tiles.
+                    // spending the stability delay composited into content tiles,
+                    // as should stereoscopic video, whose right eye is only shown
+                    // its view once promoted.
+                    let is_stereo = prim_data.kind.right_eye_offset.x != 0.0 ||
+                        prim_data.kind.right_eye_offset.y != 0.0;
                     let apply_stability_delay =
                         frame_context.config.enable_yuv_overlay_stability &&
-                        !force_external_composition;
+                        !force_external_composition &&
+                        !is_stereo;
                     let allow_promotion = !apply_stability_delay || {
                         let stability = self.yuv_surface_stability
                             .entry(prim_uid)
