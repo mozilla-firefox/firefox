@@ -14,6 +14,7 @@ pub mod slice_builder;
 
 use api::{AlphaType, BorderRadius, ClipMode, ColorF, ColorU, ColorDepth, DebugFlags, ImageKey, ImageRendering};
 use api::{PropertyBinding, PropertyBindingId, PrimitiveFlags, YuvFormat, YuvRangedColorSpace};
+use api::key_types::VectorKey;
 use api::units::*;
 use crate::clip::{clamped_radius, ClipNodeId, ClipItemKind, ClipSpaceConversion, ClipChainInstance, ClipStore, intersect_rounded_rects};
 use crate::composite::{CompositorKind, CompositeState, CompositorSurfaceKind, ExternalSurfaceDescriptor};
@@ -1939,6 +1940,7 @@ impl TileCacheInstance {
         color_depth: ColorDepth,
         color_space: YuvRangedColorSpace,
         format: YuvFormat,
+        right_eye_offset: VectorKey,
         surface_kind: CompositorSurfaceKind,
     ) -> Result<CompositorSurfaceKind, SurfacePromotionFailure> {
         for &key in api_keys {
@@ -1977,6 +1979,7 @@ impl TileCacheInstance {
             composite_state,
             image_rendering,
             true,
+            right_eye_offset,
             surface_kind,
         )
     }
@@ -2001,6 +2004,7 @@ impl TileCacheInstance {
         gpu_buffer: &mut GpuBufferBuilderF,
         image_rendering: ImageRendering,
         is_opaque: bool,
+        right_eye_offset: VectorKey,
         surface_kind: CompositorSurfaceKind,
     ) -> Result<CompositorSurfaceKind, SurfacePromotionFailure> {
         let mut api_keys = [ImageKey::DUMMY; 3];
@@ -2040,6 +2044,7 @@ impl TileCacheInstance {
             composite_state,
             image_rendering,
             is_opaque,
+            right_eye_offset,
             surface_kind,
         )
     }
@@ -2065,6 +2070,7 @@ impl TileCacheInstance {
         composite_state: &mut CompositeState,
         image_rendering: ImageRendering,
         is_opaque: bool,
+        right_eye_offset: VectorKey,
         surface_kind: CompositorSurfaceKind,
     ) -> Result<CompositorSurfaceKind, SurfacePromotionFailure> {
         use SurfacePromotionFailure::*;
@@ -2308,6 +2314,7 @@ impl TileCacheInstance {
             update_params,
             external_image_id,
             draw_index,
+            right_eye_offset,
         };
 
         // If the surface is opaque, we can draw it an an underlay (which avoids
@@ -2609,8 +2616,12 @@ impl TileCacheInstance {
 
                 let mut promotion_result: Result<CompositorSurfaceKind, SurfacePromotionFailure> = Ok(CompositorSurfaceKind::Blit);
                 if image_key.common.flags.contains(PrimitiveFlags::PREFER_COMPOSITOR_SURFACE) {
-                    // DRM images should not wait for unrelated YUV images.
-                    if self.yuv_images_remaining > 0 && !is_drm_source {
+                    // DRM images should not wait for unrelated YUV images, nor
+                    // should stereoscopic images, which only show the view of
+                    // the right eye once promoted.
+                    let is_stereo = image_data.right_eye_offset.x != 0.0 ||
+                        image_data.right_eye_offset.y != 0.0;
+                    if self.yuv_images_remaining > 0 && !is_drm_source && !is_stereo {
                         promotion_result = Err(ImageWaitingOnYuvImage);
                     } else {
                         promotion_result = self.can_promote_to_surface(
@@ -2660,6 +2671,7 @@ impl TileCacheInstance {
                             gpu_buffer,
                             image_data.image_rendering,
                             is_opaque,
+                            image_data.right_eye_offset,
                             kind,
                         );
                     }
@@ -2817,6 +2829,7 @@ impl TileCacheInstance {
                             prim_data.kind.color_depth,
                             prim_data.kind.color_space.with_range(prim_data.kind.color_range),
                             prim_data.kind.format,
+                            prim_data.kind.right_eye_offset,
                             kind,
                         );
                     }

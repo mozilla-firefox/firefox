@@ -1641,6 +1641,10 @@ void DisplayListBuilder::PushConicGradient(
                             aAlphaMode, aTileSize, aTileSpacing);
 }
 
+void DisplayListBuilder::SetRightEyeOffset(const gfx::Point& aOffset) {
+  wr_dp_set_right_eye_offset(mWrState, aOffset.x, aOffset.y);
+}
+
 void DisplayListBuilder::PushImage(
     const wr::LayoutRect& aBounds, const wr::LayoutRect& aClip,
     bool aIsBackfaceVisible, bool aForceAntiAliasing,

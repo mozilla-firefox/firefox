@@ -343,9 +343,9 @@ impl Renderer {
                             // the frame render. To handle this, query the texture resolver for the
                             // UV rect if it's an external texture, otherwise use the default UV rect.
                             let uv_rects = [
-                                self.texture_resolver.get_uv_rect(&textures.input.colors[0], planes[0].uv_rect),
-                                self.texture_resolver.get_uv_rect(&textures.input.colors[1], planes[1].uv_rect),
-                                self.texture_resolver.get_uv_rect(&textures.input.colors[2], planes[2].uv_rect),
+                                self.stereo_uv_rect(surface.right_eye_offset, self.texture_resolver.get_uv_rect(&textures.input.colors[0], planes[0].uv_rect)),
+                                self.stereo_uv_rect(surface.right_eye_offset, self.texture_resolver.get_uv_rect(&textures.input.colors[1], planes[1].uv_rect)),
+                                self.stereo_uv_rect(surface.right_eye_offset, self.texture_resolver.get_uv_rect(&textures.input.colors[2], planes[2].uv_rect)),
                             ];
 
                             let instance = CompositeInstance::new_yuv(
@@ -372,7 +372,10 @@ impl Renderer {
                             )
                         },
                         ResolvedExternalSurfaceColorData::Rgb { ref plane, .. } => {
-                            let uv_rect = self.texture_resolver.get_uv_rect(&plane.texture, plane.uv_rect);
+                            let uv_rect = self.stereo_uv_rect(
+                                surface.right_eye_offset,
+                                self.texture_resolver.get_uv_rect(&plane.texture, plane.uv_rect),
+                            );
                             let instance = CompositeInstance::new_rgb(
                                 tile_rect,
                                 clip_rect,

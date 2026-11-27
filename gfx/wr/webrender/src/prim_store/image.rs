@@ -36,7 +36,7 @@ pub struct ImageCacheKey {
 // interning keys can reference it. The resolved `StretchSize` below (and its
 // frame-build `resolve`) stay here. Re-exported to keep existing references
 // working.
-pub use api::key_types::{StretchSizeKey, SubRectKey};
+pub use api::key_types::{StretchSizeKey, SubRectKey, VectorKey};
 
 #[cfg_attr(feature = "capture", derive(Serialize))]
 #[cfg_attr(feature = "replay", derive(Deserialize))]
@@ -85,6 +85,7 @@ pub struct ImageData {
     pub image_rendering: ImageRendering,
     pub alpha_type: AlphaType,
     pub sub_rect: Option<SubRectKey>,
+    pub right_eye_offset: VectorKey,
 }
 
 impl From<Image> for ImageData {
@@ -97,6 +98,7 @@ impl From<Image> for ImageData {
             image_rendering: image.image_rendering,
             alpha_type: image.alpha_type,
             sub_rect: image.sub_rect,
+            right_eye_offset: image.right_eye_offset,
         }
     }
 }
@@ -620,6 +622,7 @@ pub struct YuvImageData {
     pub color_space: YuvColorSpace,
     pub color_range: ColorRange,
     pub image_rendering: ImageRendering,
+    pub right_eye_offset: VectorKey,
 }
 
 impl From<YuvImage> for YuvImageData {
@@ -632,6 +635,7 @@ impl From<YuvImage> for YuvImageData {
             color_space: image.color_space,
             color_range: image.color_range,
             image_rendering: image.image_rendering,
+            right_eye_offset: image.right_eye_offset,
         }
     }
 }
@@ -708,8 +712,8 @@ fn test_struct_sizes() {
     //     test expectations and move on.
     // (b) You made a structure larger. This is not necessarily a problem, but should only
     //     be done with care, and after checking if talos performance regresses badly.
-    assert_eq!(mem::size_of::<Image>(), 56, "Image size changed");
-    assert_eq!(mem::size_of::<ImageTemplate>(), 104, "ImageTemplate size changed");
-    assert_eq!(mem::size_of::<YuvImage>(), 32, "YuvImage size changed");
-    assert_eq!(mem::size_of::<YuvImageTemplate>(), 104, "YuvImageTemplate size changed");
+    assert_eq!(mem::size_of::<Image>(), 64, "Image size changed");
+    assert_eq!(mem::size_of::<ImageTemplate>(), 112, "ImageTemplate size changed");
+    assert_eq!(mem::size_of::<YuvImage>(), 40, "YuvImage size changed");
+    assert_eq!(mem::size_of::<YuvImageTemplate>(), 112, "YuvImageTemplate size changed");
 }

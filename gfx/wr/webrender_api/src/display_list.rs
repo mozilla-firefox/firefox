@@ -34,7 +34,7 @@ use crate::interning::{self, DlDelta};
 use crate::path::Path;
 use crate::key_types::{
     EdgeMask, GlyphInstanceAu, GradientStopKey, NinePatchDescriptor, PointKey, PolygonKey,
-    PrimKeyCommonData, StretchSizeKey, SubRectKey,
+    PrimKeyCommonData, StretchSizeKey, SubRectKey, VectorKey,
 };
 use crate::prim_geometry::{
     apply_gradient_local_clip, conic_gradient_prim, image_stretch_size, linear_gradient_prim,
@@ -1165,6 +1165,8 @@ pub struct DisplayListBuilder {
     /// `Screen` base. Resolving here rather than in the scene builder means one
     /// stack instead of two that have to agree.
     raster_space_stack: Vec<di::RasterSpace>,
+    /// See `set_right_eye_offset`.
+    right_eye_offset: VectorKey,
     /// Everything the `push_*` functions intern. Deliberately *not* cleared
     /// by `reset`: retaining it across builds is what lets an unchanged item
     /// keep its handle and stay off the wire entirely. See
@@ -1263,6 +1265,7 @@ impl DisplayListBuilder {
             shadow_capture_keys: Vec::new(),
             pending_shadows: Vec::new(),
             raster_space_stack: vec![di::RasterSpace::Screen],
+            right_eye_offset: VectorKey { x: 0.0, y: 0.0 },
             interners: interning::DlInterners::default(),
         }
     }
@@ -1285,6 +1288,7 @@ impl DisplayListBuilder {
 
         self.raster_space_stack.clear();
         self.raster_space_stack.push(di::RasterSpace::Screen);
+        self.right_eye_offset = VectorKey { x: 0.0, y: 0.0 };
 
         // `interners` is intentionally left alone - see its declaration.
     }
@@ -1719,7 +1723,8 @@ impl DisplayListBuilder {
         key: ImageKey,
         color: ColorF,
     ) {
-        let (common, offset) = self.normalize_common(common);
+        let (mut common, offset) = self.normalize_common(common);
+        common.flags |= self.right_eye_offset_flags();
         let mut bounds = self.shift_rect(bounds, offset);
         // Resolved against the unsnapped rect, as the scene builder did.
         let stretch = stretch_size.resolve(&bounds);
@@ -1777,6 +1782,7 @@ impl DisplayListBuilder {
             image_rendering,
             alpha_type,
             sub_rect,
+            right_eye_offset: self.right_eye_offset,
         };
         let image = self.intern_image(&kind, bounds, &common);
 
@@ -1805,6 +1811,26 @@ impl DisplayListBuilder {
         self.interners.intern(&key)
     }
 
+    /// Sets, for the images pushed from now on, where the view of the right eye
+    /// of a stereoscopic pair is relative to the view of the left eye, as a
+    /// fraction of the image size. Zero, the default, for regular images.
+    ///
+    /// The item's clip is expected to show the view of the left eye. When
+    /// rendering the right eye, an image drawn as a compositor surface is
+    /// sampled shifted by this offset instead, so such images prefer being
+    /// promoted to one. Otherwise both eyes see the view of the left eye.
+    pub fn set_right_eye_offset(&mut self, x: f32, y: f32) {
+        self.right_eye_offset = VectorKey { x, y };
+    }
+
+    fn right_eye_offset_flags(&self) -> di::PrimitiveFlags {
+        if self.right_eye_offset.x != 0.0 || self.right_eye_offset.y != 0.0 {
+            di::PrimitiveFlags::PREFER_COMPOSITOR_SURFACE
+        } else {
+            di::PrimitiveFlags::empty()
+        }
+    }
+
     /// Push a yuv image. All planar data in yuv image should use the same buffer type.
     pub fn push_yuv_image(
         &mut self,
@@ -1816,7 +1842,8 @@ impl DisplayListBuilder {
         color_range: di::ColorRange,
         image_rendering: di::ImageRendering,
     ) {
-        let (common, offset) = self.normalize_common(common);
+        let (mut common, offset) = self.normalize_common(common);
+        common.flags |= self.right_eye_offset_flags();
         let bounds = self.shift_rect(bounds, offset);
 
         // The plane list padded to three and the format are both functions of
@@ -1830,6 +1857,7 @@ impl DisplayListBuilder {
                 color_space,
                 color_range,
                 image_rendering,
+                right_eye_offset: self.right_eye_offset,
             },
         );
 
@@ -4359,6 +4387,28 @@ mod image_interning_tests {
         assert_eq!(items.len(), 3);
         assert_eq!(items[0].image, items[1].image);
         assert_ne!(items[0].image, items[2].image);
+    }
+
+    #[test]
+    fn right_eye_offset_is_interned_and_prefers_a_compositor_surface() {
+        let mut builder = DisplayListBuilder::new(PipelineId::dummy());
+        builder.begin(60.0);
+
+        builder.set_right_eye_offset(0.5, 0.0);
+        push(&mut builder, BOUNDS, ColorF::WHITE);
+        builder.set_right_eye_offset(0.0, 0.0);
+        push(&mut builder, BOUNDS, ColorF::WHITE);
+
+        let (_, dl) = builder.end();
+        let adds = &dl.delta().images.adds;
+        assert_eq!(adds.len(), 2, "the right eye offset is part of the key");
+        let prefers_surface = |key: &ImagePrimKey| {
+            key.common.flags.contains(di::PrimitiveFlags::PREFER_COMPOSITOR_SURFACE)
+        };
+        let stereo = adds.iter().find(|add| add.key.kind.right_eye_offset.x == 0.5).unwrap();
+        assert!(prefers_surface(&stereo.key));
+        let mono = adds.iter().find(|add| add.key.kind.right_eye_offset.x == 0.0).unwrap();
+        assert!(!prefers_surface(&mono.key));
     }
 
     #[test]

@@ -286,6 +286,15 @@ bitflags! {
     }
 }
 
+/// The eye a frame is being rendered for when producing a stereoscopic output.
+#[derive(Debug, Copy, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum StereoEye {
+    /// The left eye.
+    Left,
+    /// The right eye.
+    Right,
+}
+
 /// Metadata (but not storage) describing an image In WebRender.
 #[derive(Copy, Clone, Debug, Deserialize, PartialEq, Serialize)]
 pub struct ImageDescriptor {

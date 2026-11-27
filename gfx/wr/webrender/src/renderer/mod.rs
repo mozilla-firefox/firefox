@@ -34,7 +34,8 @@
 //! up the scissor, are accepting already transformed coordinates, which we can get by
 //! calling `DrawTarget::to_framebuffer_rect`
 
-use api::{ColorF, MixBlendMode, TextureCacheCategory};
+use api::{ColorF, MixBlendMode, StereoEye, TextureCacheCategory};
+use api::key_types::VectorKey;
 use api::{DocumentId, Epoch, ExternalImageHandler, RenderReasons};
 use api::{PipelineId, Checkpoint, NotificationRequest, ImageBufferKind};
 use api::{FramePublishId, ImageFormat, RenderBackendId, Parameter, IntParameter};
@@ -832,6 +833,9 @@ pub struct Renderer {
     current_compositor_kind: CompositorKind,
     /// Limit external compositing to one visible SDR YUV tile per frame.
     limit_sdr_yuv_external_composites: bool,
+    /// The eye the next frame is rendered for, when producing a stereoscopic
+    /// output.
+    stereo_eye: Option<StereoEye>,
 
     /// Maintains a set of allocated native composite surfaces. This allows any
     /// currently allocated surfaces to be cleaned up as soon as deinit() is
@@ -1238,6 +1242,27 @@ impl Renderer {
     /// ResultMsg::PublishDocument exceeds target_frame_publish_id.
     pub fn set_target_frame_publish_id(&mut self, publish_id: FramePublishId) {
         self.target_frame_publish_id = Some(publish_id);
+    }
+
+    /// Selects the eye that subsequent calls to render() draw for. When it is
+    /// the right eye, images drawn as compositor surfaces are sampled shifted
+    /// by their right eye offset, see `DisplayListBuilder::set_right_eye_offset`.
+    pub fn set_stereo_eye(&mut self, eye: Option<StereoEye>) {
+        self.stereo_eye = eye;
+    }
+
+    fn stereo_uv_rect(&self, right_eye_offset: VectorKey, uv_rect: TexelRect) -> TexelRect {
+        if self.stereo_eye != Some(StereoEye::Right) {
+            return uv_rect;
+        }
+        let offset = DeviceVector2D::new(
+            right_eye_offset.x * (uv_rect.uv1.x - uv_rect.uv0.x),
+            right_eye_offset.y * (uv_rect.uv1.y - uv_rect.uv0.y),
+        );
+        TexelRect {
+            uv0: uv_rect.uv0 + offset,
+            uv1: uv_rect.uv1 + offset,
+        }
     }
 
     /// Answer a `shader-source` debug query: the raw `.glsl` file when

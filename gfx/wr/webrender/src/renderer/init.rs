@@ -815,6 +815,7 @@ pub fn create_webrender_instance(
         layer_tree: LayerTree::new(),
         current_compositor_kind: compositor_kind,
         limit_sdr_yuv_external_composites: options.limit_sdr_yuv_external_composites,
+        stereo_eye: None,
         allocated_native_surfaces: FastHashSet::default(),
         debug_overlay_state: DebugOverlayState::new(),
         buffer_damage_tracker: BufferDamageTracker::default(),

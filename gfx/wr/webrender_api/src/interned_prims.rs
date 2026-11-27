@@ -122,6 +122,8 @@ pub struct Image {
     /// bounds and clip rect. Restricts sampling so that filtering cannot pull in
     /// texels outside it, which for a CSS sprite sheet is the neighbouring cell.
     pub sub_rect: Option<SubRectKey>,
+    /// See `DisplayListBuilder::set_right_eye_offset`.
+    pub right_eye_offset: VectorKey,
 }
 
 /// Named to stay clear of `crate::ImageKey`, the resource key that is one of
@@ -136,6 +138,8 @@ pub struct YuvImage {
     pub color_space: YuvColorSpace,
     pub color_range: ColorRange,
     pub image_rendering: ImageRendering,
+    /// See `DisplayListBuilder::set_right_eye_offset`.
+    pub right_eye_offset: VectorKey,
 }
 
 pub type YuvImagePrimKey = PrimKey<YuvImage>;

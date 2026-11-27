@@ -754,6 +754,12 @@ class DisplayListBuilder final {
       const wr::LayoutSize aTileSpacing,
       wr::AlphaMode aAlphaMode = wr::AlphaMode::Premultiplied);
 
+  // For the images pushed from now on, where the view of the right eye of a
+  // stereoscopic pair is relative to the view of the left eye, as a fraction of
+  // the image size. The clip of these images is expected to show the view of
+  // the left eye. Reset to zero after pushing them.
+  void SetRightEyeOffset(const gfx::Point& aOffset);
+
   void PushImage(const wr::LayoutRect& aBounds, const wr::LayoutRect& aClip,
                  bool aIsBackfaceVisible, bool aForceAntiAliasing,
                  wr::ImageRendering aFilter, wr::ImageKey aImage,

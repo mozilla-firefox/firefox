@@ -364,6 +364,14 @@ impl<'a> MutByteSlice<'a> {
     }
 }
 
+#[repr(u8)]
+#[derive(Copy, Clone, Debug, PartialEq, Eq)]
+pub enum WrStereoEye {
+    Both,
+    Left,
+    Right,
+}
+
 #[repr(C)]
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
 pub struct WrImageDescriptor {
@@ -650,6 +658,15 @@ pub extern "C" fn wr_renderer_trim_transient_resources(renderer: &mut Renderer, 
 #[no_mangle]
 pub extern "C" fn wr_renderer_set_target_frame_publish_id(renderer: &mut Renderer, publish_id: FramePublishId) {
     renderer.set_target_frame_publish_id(publish_id);
+}
+
+#[no_mangle]
+pub extern "C" fn wr_renderer_set_stereo_eye(renderer: &mut Renderer, eye: WrStereoEye) {
+    renderer.set_stereo_eye(match eye {
+        WrStereoEye::Both => None,
+        WrStereoEye::Left => Some(StereoEye::Left),
+        WrStereoEye::Right => Some(StereoEye::Right),
+    });
 }
 
 #[no_mangle]
@@ -3597,6 +3614,11 @@ pub extern "C" fn wr_dp_push_image(
         .frame_builder
         .dl_builder
         .push_image(&prim_info, bounds, image_rendering, alpha_type, key, color);
+}
+
+#[no_mangle]
+pub extern "C" fn wr_dp_set_right_eye_offset(state: &mut WrState, x: f32, y: f32) {
+    state.frame_builder.dl_builder.set_right_eye_offset(x, y);
 }
 
 #[no_mangle]

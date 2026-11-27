@@ -3,6 +3,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 use api::{BorderRadius, ColorF, ExternalImageId, ImageBufferKind, ImageKey, ImageRendering, YuvFormat, YuvRangedColorSpace};
+use api::key_types::VectorKey;
 use api::units::*;
 use api::ColorDepth;
 use crate::image_source::resolve_image;
@@ -232,6 +233,8 @@ pub struct ExternalSurfaceDescriptor {
     /// demote it again, which writes back to the draw header, so the descriptor
     /// carries a draw index rather than an instance index.
     pub draw_index: PrimitiveDrawIndex,
+    /// See `DisplayListBuilder::set_right_eye_offset`.
+    pub right_eye_offset: VectorKey,
 }
 
 impl ExternalSurfaceDescriptor {
@@ -316,6 +319,8 @@ pub struct ResolvedExternalSurface {
     pub update_params: Option<(NativeSurfaceId, DeviceIntSize)>,
     /// If using external compositing, a user key for the client
     pub external_image_id: Option<ExternalImageId>,
+    /// See `DisplayListBuilder::set_right_eye_offset`.
+    pub right_eye_offset: VectorKey,
 }
 
 /// Public interface specified in `WebRenderOptions` that configures
@@ -1286,6 +1291,7 @@ impl CompositeState {
                     image_buffer_kind,
                     update_params,
                     external_image_id: external_surface.external_image_id,
+                    right_eye_offset: external_surface.right_eye_offset,
                 });
             },
             ExternalSurfaceDependency::Rgb { .. } => {
@@ -1299,6 +1305,7 @@ impl CompositeState {
                     image_buffer_kind,
                     update_params,
                     external_image_id: external_surface.external_image_id,
+                    right_eye_offset: external_surface.right_eye_offset,
                 });
             },
         }
