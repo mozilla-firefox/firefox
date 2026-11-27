@@ -530,5 +530,11 @@ nsresult AnimationSurfaceProvider::UpdateKey(
   return mSharedAnimation->UpdateKey(sharedSurface, aManager, aResources, aKey);
 }
 
+Maybe<StereoViews> AnimationSurfaceProvider::GetStereoViews() const {
+  MutexAutoLock lock(mFramesMutex);
+  imgFrame* frame = mFrames->Get(mFrames->Displayed(), /* aForDisplay */ true);
+  return frame ? frame->GetStereoViews() : Nothing();
+}
+
 }  // namespace image
 }  // namespace mozilla

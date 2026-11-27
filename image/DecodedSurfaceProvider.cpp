@@ -217,6 +217,10 @@ nsresult DecodedSurfaceProvider::UpdateKey(
   return SharedSurfacesChild::Share(surface, aManager, aResources, aKey);
 }
 
+Maybe<StereoViews> DecodedSurfaceProvider::GetStereoViews() const {
+  return mSurface ? mSurface->GetStereoViews() : Nothing();
+}
+
 nsresult SimpleSurfaceProvider::UpdateKey(
     layers::RenderRootStateManager* aManager,
     wr::IpcResourceUpdateQueue& aResources, wr::ImageKey& aKey) {

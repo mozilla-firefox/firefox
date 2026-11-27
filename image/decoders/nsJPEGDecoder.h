@@ -62,6 +62,7 @@ class nsJPEGDecoder : public Decoder {
 
  protected:
   EXIFData ReadExifData() const;
+  Maybe<StereoViews> ReadJPSStereoViews() const;
   WriteState OutputScanlines();
 
  private:

@@ -342,6 +342,9 @@ class RasterImage final : public ImageResource,
   // metadata. RasterImage will handle and apply this orientation itself.
   Orientation mOrientation;
 
+  /// Whether the image holds both views of a stereoscopic pair.
+  bool mIsStereo = false;
+
   // The resolution as specified in the image metadata, in dppx.
   Resolution mResolution;
 

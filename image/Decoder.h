@@ -516,6 +516,10 @@ class Decoder {
   // formats.
   void PostEmbeddableJPEGColorSpace(EmbeddableJPEGColorSpace aColorSpace);
 
+  // Called by decoders, before the first frame, if the image holds both views
+  // of a stereoscopic pair.
+  void PostStereoViews(const StereoViews& aViews);
+
   // Called by decoders when they end a frame. Informs the image, sends
   // notifications, and does internal book-keeping.
   // Specify whether this frame is opaque as an optimization.

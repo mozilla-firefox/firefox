@@ -15,6 +15,7 @@
 #include "mozilla/Maybe.h"
 #include "mozilla/MemoryReporting.h"
 #include "mozilla/Monitor.h"
+#include "mozilla/image/WebRenderImageProvider.h"
 #include "mozilla/layers/SourceSurfaceSharedData.h"
 #include "nsRect.h"
 
@@ -166,6 +167,12 @@ class imgFrame {
   const IntRect& GetDirtyRect() const { return mDirtyRect; }
   void SetDirtyRect(const IntRect& aDirtyRect) { mDirtyRect = aDirtyRect; }
 
+  // Only to be called by the decoder, before the frame is shared.
+  void SetStereoViews(const StereoViews& aViews) {
+    mStereoViews = Some(aViews);
+  }
+  const Maybe<StereoViews>& GetStereoViews() const { return mStereoViews; }
+
   void FinalizeSurface();
   already_AddRefed<SourceSurface> GetSourceSurface();
 
@@ -268,6 +275,9 @@ class imgFrame {
   DisposalMethod mDisposalMethod;
   BlendMethod mBlendMethod;
   SurfaceFormat mFormat;
+
+  //! The views of the two eyes, if the frame holds a stereoscopic pair.
+  Maybe<StereoViews> mStereoViews;
 
   bool mNonPremult;
 };

@@ -5,6 +5,8 @@
 #ifndef MOZILLA_IMAGE_WEBRENDERIMAGEPROVIDER_H_
 #define MOZILLA_IMAGE_WEBRENDERIMAGEPROVIDER_H_
 
+#include "mozilla/Maybe.h"
+#include "mozilla/gfx/Rect.h"
 #include "nsISupportsImpl.h"
 
 namespace mozilla {
@@ -22,6 +24,16 @@ namespace image {
 
 class ImageResource;
 using ImageProviderId = uint32_t;
+
+// The parts of a stereoscopic image holding the views of the left and right
+// eyes, as fractions of the image size.
+struct StereoViews {
+  gfx::Rect mLeftEye;
+  gfx::Rect mRightEye;
+  // How much wider and taller than their pixels the views are meant to be
+  // shown, for views stored at half resolution.
+  gfx::Size mViewScale = gfx::Size(1.0f, 1.0f);
+};
 
 class WebRenderImageProvider {
  public:
@@ -50,6 +62,11 @@ class WebRenderImageProvider {
    * used by vector images), requiring it to be regenerated.
    */
   virtual void InvalidateSurface() {}
+
+  /**
+   * The views of the two eyes, if the provided frame is a stereoscopic pair.
+   */
+  virtual Maybe<StereoViews> GetStereoViews() const { return Nothing(); }
 
  protected:
   WebRenderImageProvider(const ImageResource* aImage);

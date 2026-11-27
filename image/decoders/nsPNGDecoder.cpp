@@ -7,6 +7,7 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <cstring>
 
 #include "EXIF.h"
 #include "ImageLogging.h"  // Must appear first
@@ -386,6 +387,11 @@ nsresult nsPNGDecoder::InitInternal() {
 #  endif
 #endif
 
+#ifdef PNG_READ_USER_CHUNKS_SUPPORTED
+  png_set_read_user_chunk_fn(mPNG, static_cast<png_voidp>(this),
+                             nsPNGDecoder::user_chunk_callback);
+#endif
+
   // use this as libpng "progressive pointer" (retrieve in callbacks)
   png_set_progressive_read_fn(
       mPNG, static_cast<png_voidp>(this), nsPNGDecoder::info_callback,
@@ -565,6 +571,44 @@ uint32_t nsPNGDecoder::ReadColorProfile(png_structp png_ptr, png_infop info_ptr,
   return QCMS_INTENT_PERCEPTUAL;  // Our default
 }
 
+#ifdef PNG_READ_USER_CHUNKS_SUPPORTED
+int nsPNGDecoder::user_chunk_callback(png_structp png_ptr,
+                                      png_unknown_chunkp chunk) {
+  nsPNGDecoder* decoder =
+      static_cast<nsPNGDecoder*>(png_get_user_chunk_ptr(png_ptr));
+
+  if (memcmp(chunk->name, "sTER", 4) == 0) {
+    // The chunk must precede the image data, and only modes 0 and 1 exist.
+    if (!decoder->mGotInfoCallback && chunk->size == 1 && chunk->data[0] <= 1) {
+      decoder->mSterMode = Some(chunk->data[0]);
+    }
+    return 1;
+  }
+
+  // Discard the other ancillary chunks, rather than having libpng store them.
+  // An unknown critical chunk is still an error.
+  return (chunk->name[0] & 0x20) ? 1 : 0;
+}
+#endif
+
+// The views of an image with an sTER chunk: two subimages of the same size,
+// side by side, with padding columns before the second one so that it starts
+// at a multiple of 8.
+static Maybe<StereoViews> GetSterStereoViews(uint8_t aMode, uint32_t aWidth) {
+  const uint32_t padding = 15 - ((aWidth - 1) % 16);
+  if (padding > 7) {
+    return Nothing();
+  }
+  const uint32_t viewWidth = (aWidth - padding) / 2;
+  const float width = float(aWidth);
+  const gfx::Rect first(0.0f, 0.0f, float(viewWidth) / width, 1.0f);
+  const gfx::Rect second(float(viewWidth + padding) / width, 0.0f,
+                         float(viewWidth) / width, 1.0f);
+  // Mode 0 is for cross-eyed viewing, with the view of the right eye first.
+  return Some(aMode == 0 ? StereoViews{second, first}
+                         : StereoViews{first, second});
+}
+
 void nsPNGDecoder::info_callback(png_structp png_ptr, png_infop info_ptr) {
   png_uint_32 width, height;
   int bit_depth, color_type, interlace_type, compression_type, filter_type;
@@ -608,6 +652,13 @@ void nsPNGDecoder::info_callback(png_structp png_ptr, png_infop info_ptr) {
     decoder->PostSize(width, height, exif.orientation, exif.resolution);
   } else {
     decoder->PostSize(width, height);
+  }
+
+  if (decoder->mSterMode && decoder->GetOrientation().IsIdentity()) {
+    if (Maybe<StereoViews> views =
+            GetSterStereoViews(*decoder->mSterMode, width)) {
+      decoder->PostStereoViews(*views);
+    }
   }
 
   const UnorientedIntRect frameRect(0, 0, width, height);

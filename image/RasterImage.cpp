@@ -29,6 +29,7 @@
 #include "mozilla/ClearOnShutdown.h"
 #include "mozilla/RefPtr.h"
 #include "mozilla/SizeOfState.h"
+#include "mozilla/StaticPrefs_gfx.h"
 #include "mozilla/StaticPrefs_image.h"
 #include "mozilla/TimeStamp.h"
 #include "mozilla/gfx/2D.h"
@@ -448,6 +449,11 @@ RasterImage::WillDrawOpaqueNow() {
     return false;
   }
 
+  // Only the part holding the view of one eye is drawn.
+  if (mIsStereo && StaticPrefs::gfx_stereoscopic_enabled_AtStartup()) {
+    return false;
+  }
+
   if (mAnimationState) {
     if (!StaticPrefs::image_mem_animated_discardable_AtStartup()) {
       // We never discard frames of animated images.
@@ -708,6 +714,7 @@ bool RasterImage::SetMetadata(const ImageMetadata& aMetadata,
 
     // Set the size and flag that we have it.
     mOrientation = orientation;
+    mIsStereo = aMetadata.GetStereoViews().isSome();
     mSize = metadataSize;
     mNativeSizes.Clear();
     for (const auto& nativeSize : aMetadata.GetNativeSizes()) {

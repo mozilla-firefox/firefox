@@ -416,6 +416,10 @@ RawAccessFrameRef Decoder::AllocateFrameInternal(
       return RawAccessFrameRef();
     }
 
+    if (mImageMetadata.GetStereoViews()) {
+      frame->SetStereoViews(*mImageMetadata.GetStereoViews());
+    }
+
     ref = frame->RawAccessRef(gfx::DataSourceSurface::READ_WRITE);
     if (!ref) {
       frame->Abort();
@@ -490,6 +494,11 @@ void Decoder::PostFrameCount(uint32_t aFrameCount) {
 void Decoder::PostEmbeddableJPEGColorSpace(
     EmbeddableJPEGColorSpace aColorSpace) {
   mImageMetadata.SetEmbeddableJPEGColorSpace(aColorSpace);
+}
+
+void Decoder::PostStereoViews(const StereoViews& aViews) {
+  MOZ_ASSERT(mFrameCount == 0, "Stereo views must be known before any frame");
+  mImageMetadata.SetStereoViews(aViews);
 }
 
 void Decoder::PostFrameStop(Opacity aFrameOpacity) {

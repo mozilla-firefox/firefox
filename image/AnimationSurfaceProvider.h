@@ -92,6 +92,7 @@ class AnimationSurfaceProvider final : public ISurfaceProvider,
   nsresult UpdateKey(layers::RenderRootStateManager* aManager,
                      wr::IpcResourceUpdateQueue& aResources,
                      wr::ImageKey& aKey) override;
+  Maybe<StereoViews> GetStereoViews() const override;
 
  private:
   virtual ~AnimationSurfaceProvider();

@@ -6,6 +6,7 @@
 #include "nsJPEGDecoder.h"
 
 #include <cstdint>
+#include <cstring>
 
 #include "EXIF.h"
 #include "ImageLogging.h"
@@ -258,6 +259,11 @@ LexerTransition<nsJPEGDecoder::State> nsJPEGDecoder::ReadJPEGData(
       EXIFData exif = ReadExifData();
       PostSize(mInfo.image_width, mInfo.image_height, exif.orientation,
                exif.resolution);
+      if (GetOrientation().IsIdentity()) {
+        if (Maybe<StereoViews> views = ReadJPSStereoViews()) {
+          PostStereoViews(*views);
+        }
+      }
       if (WantsFrameCount()) {
         PostFrameCount(/* aFrameCount */ 1);
       }
@@ -700,6 +706,56 @@ EXIFData nsJPEGDecoder::ReadExifData() const {
   return EXIFParser::Parse(/* aExpectExifIdCode = */ true, marker->data,
                            static_cast<uint32_t>(marker->data_length),
                            gfx::IntSize(mInfo.image_width, mInfo.image_height));
+}
+
+// A JPS image is a stereoscopic pair, described by an APP3 marker holding
+// "_JPSJPS_", a 16-bit length, then a 32-bit descriptor, most significant byte
+// first: the gap between the views, flags, the layout, and the media type.
+Maybe<StereoViews> nsJPEGDecoder::ReadJPSStereoViews() const {
+  for (jpeg_saved_marker_ptr marker = mInfo.marker_list; marker;
+       marker = marker->next) {
+    if (marker->marker != JPEG_APP0 + 3 || marker->data_length < 14 ||
+        memcmp(marker->data, "_JPSJPS_", 8) != 0) {
+      continue;
+    }
+
+    const uint8_t gap = marker->data[10];
+    const uint8_t flags = marker->data[11];
+    const uint8_t layout = marker->data[12];
+    const uint8_t mediaType = marker->data[13];
+    constexpr uint8_t kStereo = 0x01;
+    constexpr uint8_t kSideBySide = 0x02;
+    constexpr uint8_t kOverUnder = 0x03;
+    constexpr uint8_t kHalfHeight = 0x01;
+    constexpr uint8_t kHalfWidth = 0x02;
+    constexpr uint8_t kLeftFirst = 0x04;
+    if (mediaType != kStereo ||
+        (layout != kSideBySide && layout != kOverUnder)) {
+      return Nothing();
+    }
+
+    const bool sideBySide = layout == kSideBySide;
+    const uint32_t extent = sideBySide ? mInfo.image_width : mInfo.image_height;
+    if (extent <= gap + 1u) {
+      return Nothing();
+    }
+    const uint32_t viewExtent = (extent - gap) / 2;
+    const float size = float(viewExtent) / float(extent);
+    const float secondStart = float(viewExtent + gap) / float(extent);
+    const gfx::Rect first = sideBySide ? gfx::Rect(0.0f, 0.0f, size, 1.0f)
+                                       : gfx::Rect(0.0f, 0.0f, 1.0f, size);
+    const gfx::Rect second = sideBySide
+                                 ? gfx::Rect(secondStart, 0.0f, size, 1.0f)
+                                 : gfx::Rect(0.0f, secondStart, 1.0f, size);
+    // Without the flag, the view of the right eye comes first, for cross-eyed
+    // viewing.
+    StereoViews views = (flags & kLeftFirst) ? StereoViews{first, second}
+                                             : StereoViews{second, first};
+    views.mViewScale = gfx::Size((flags & kHalfWidth) ? 2.0f : 1.0f,
+                                 (flags & kHalfHeight) ? 2.0f : 1.0f);
+    return Some(views);
+  }
+  return Nothing();
 }
 
 void nsJPEGDecoder::NotifyDone() {

@@ -22,6 +22,7 @@
 #include "mozilla/ReflowInput.h"
 #include "mozilla/SVGImageContext.h"
 #include "mozilla/StaticPrefs_browser.h"
+#include "mozilla/StaticPrefs_gfx.h"
 #include "mozilla/StaticPrefs_image.h"
 #include "mozilla/StaticPrefs_layout.h"
 #include "mozilla/dom/Document.h"
@@ -2559,12 +2560,50 @@ WebRenderCommandsResult nsDisplayImage::CreateWebRenderCommands(
     frame->mPrevImage = frame->mImage;
   }
 
+  // Of a stereoscopic pair, only the view of the left eye is shown, at the
+  // scale of the whole image and centered in its place. The compositor shows
+  // the view of the right eye there instead when drawing for that eye.
+  Maybe<image::StereoViews> stereoViews;
+  if (provider && StaticPrefs::gfx_stereoscopic_enabled_AtStartup()) {
+    stereoViews = provider->GetStereoViews();
+  }
+  LayoutDeviceRect bounds = destRect;
+  LayoutDeviceRect clip = destRect;
+  if (stereoViews) {
+    const gfx::Rect& leftEye = stereoViews->mLeftEye;
+    // Views stored at half resolution are stretched, within the destination.
+    LayoutDeviceSize imageSize(
+        destRect.Width() * stereoViews->mViewScale.width,
+        destRect.Height() * stereoViews->mViewScale.height);
+    LayoutDeviceSize viewSize(imageSize.width * leftEye.Width(),
+                              imageSize.height * leftEye.Height());
+    const float fit = std::min({1.0f, destRect.Width() / viewSize.width,
+                                destRect.Height() / viewSize.height});
+    imageSize = imageSize * fit;
+    viewSize = viewSize * fit;
+    clip = LayoutDeviceRect(
+        destRect.TopLeft() +
+            LayoutDevicePoint((destRect.Width() - viewSize.width) / 2,
+                              (destRect.Height() - viewSize.height) / 2),
+        viewSize);
+    bounds = LayoutDeviceRect(
+        clip.TopLeft() - LayoutDevicePoint(imageSize.width * leftEye.X(),
+                                           imageSize.height * leftEye.Y()),
+        imageSize);
+    aBuilder.SetRightEyeOffset(stereoViews->mRightEye.TopLeft() -
+                               leftEye.TopLeft());
+  }
+
   // If the image provider is null, we don't want to fallback. Any other
   // failure will be due to resource constraints and fallback is unlikely to
   // help us. Hence we can ignore the return value from PushImage.
   aManager->CommandBuilder().PushImageProvider(
-      this, provider, drawResult, aBuilder, aResources, destRect, destRect,
-      rasterizedForDest && !region);
+      this, provider, drawResult, aBuilder, aResources, bounds, clip,
+      rasterizedForDest && !region && bounds.Size() == destRect.Size());
+
+  if (stereoViews) {
+    aBuilder.SetRightEyeOffset(gfx::Point());
+  }
   return Ok();
 }
 

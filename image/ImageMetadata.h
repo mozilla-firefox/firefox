@@ -14,6 +14,7 @@
 #include "mozilla/gfx/Point.h"
 #include "mozilla/gfx/Rect.h"
 #include "mozilla/image/Resolution.h"
+#include "mozilla/image/WebRenderImageProvider.h"
 #include "nsSize.h"
 #include "nsTArray.h"
 
@@ -95,6 +96,11 @@ class ImageMetadata {
     return mEmbeddableJPEGColorSpace;
   }
 
+  void SetStereoViews(const StereoViews& aViews) {
+    mStereoViews = Some(aViews);
+  }
+  const Maybe<StereoViews>& GetStereoViews() const { return mStereoViews; }
+
  private:
   /// The hotspot found on cursors, if present.
   Maybe<gfx::IntPoint> mHotspot;
@@ -126,6 +132,9 @@ class ImageMetadata {
 
   // Set for JPEG images whose data can be embedded as-is in other formats.
   Maybe<EmbeddableJPEGColorSpace> mEmbeddableJPEGColorSpace;
+
+  // Set for images holding both views of a stereoscopic pair.
+  Maybe<StereoViews> mStereoViews;
 
   bool mHasAnimation = false;
 };

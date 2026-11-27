@@ -104,6 +104,9 @@ class nsPNGDecoder : public Decoder {
   bool mUsePipeTransform;
   bool mErrorIsRecoverable;
 
+  // The mode of the sTER chunk, if the image is a stereoscopic pair.
+  Maybe<uint8_t> mSterMode;
+
   struct AnimFrameInfo {
     AnimFrameInfo();
 #ifdef PNG_APNG_SUPPORTED
@@ -136,6 +139,10 @@ class nsPNGDecoder : public Decoder {
                                     png_const_charp error_msg);
   static void PNGAPI warning_callback(png_structp png_ptr,
                                       png_const_charp warning_msg);
+#ifdef PNG_READ_USER_CHUNKS_SUPPORTED
+  static int PNGAPI user_chunk_callback(png_structp png_ptr,
+                                        png_unknown_chunkp chunk);
+#endif
 
   // This is defined in the PNG spec as an invariant. We use it to
   // do manual validation without libpng.
