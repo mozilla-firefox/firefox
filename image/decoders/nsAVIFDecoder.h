@@ -22,6 +22,8 @@ class RasterImage;
 class AVIFDecoderStream;
 class AVIFParser;
 class AVIFDecoderInterface;
+struct AVIFImage;
+struct AVIFDecodedData;
 
 class nsAVIFDecoder final : public Decoder {
  public:
@@ -71,6 +73,12 @@ class nsAVIFDecoder final : public Decoder {
   DecodeResult CreateDecoder();
   DecodeResult DoDecodeInternal(SourceBufferIterator& aIterator,
                                 IResumable* aOnResume);
+  // Converts the other view of a stereo pair into the right half of aRows,
+  // whose left half holds aFirstView, or copies that half there on failure.
+  void DecodeStereoView(const Mp4parseAvifInfo& aInfo, const AVIFImage& aImage,
+                        const AVIFDecodedData& aFirstView,
+                        gfx::SurfaceFormat aFormat, uint8_t* aRows,
+                        int32_t aStride);
 
   static bool IsDecodeSuccess(const DecodeResult& aResult);
 
@@ -113,6 +121,8 @@ struct AVIFImage {
   FrameTimeout mDuration = FrameTimeout::Zero();
   RefPtr<MediaRawData> mColorImage = nullptr;
   RefPtr<MediaRawData> mAlphaImage = nullptr;
+  // The other view of a stereo pair, for still images.
+  RefPtr<MediaRawData> mStereoViewImage = nullptr;
 };
 
 class AVIFParser {

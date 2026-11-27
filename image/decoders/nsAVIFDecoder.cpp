@@ -13,6 +13,7 @@
 #include "YCbCrUtils.h"
 #include "gfxPlatform.h"
 #include "libyuv.h"
+#include "mozilla/StaticPrefs_gfx.h"
 #include "mozilla/UniquePtrExtensions.h"
 #include "mozilla/glean/ImageDecodersMetrics.h"
 #include "nsThreadUtils.h"
@@ -294,6 +295,10 @@ nsAVIFDecoder::DecodeResult AVIFParser::GetImage(AVIFImage& aImage) {
   aImage.mDuration = FrameTimeout::Forever();
   aImage.mColorImage = colorImage;
   aImage.mAlphaImage = alphaImage;
+  if (image.stereo_view_image.length) {
+    aImage.mStereoViewImage = MakeRefPtr<MediaRawData>(
+        image.stereo_view_image.data, image.stereo_view_image.length);
+  }
   return AsVariant(nsAVIFDecoder::NonDecoderResult::Complete);
 }
 
@@ -1586,6 +1591,14 @@ nsAVIFDecoder::DecodeResult nsAVIFDecoder::DoDecodeInternal(
 
   Maybe<IntSize> ispeImageSize = GetImageSize(parsedInfo);
 
+  // The views of a stereo pair are decoded side by side, and laid out at the
+  // size of one.
+  const bool isStereo = StaticPrefs::gfx_stereoscopic_enabled_AtStartup() &&
+                        bool(GetDecoderFlags() & DecoderFlags::STEREO_PAIRS) &&
+                        parsedImage.mStereoViewImage && !mIsAnimated &&
+                        !mHasAlpha && orientation.IsIdentity() &&
+                        ispeImageSize && ispeImageSize->width <= INT32_MAX / 2;
+
   bool sendDecodeTelemetry = IsMetadataDecode();
   if (ispeImageSize.isSome()) {
     MOZ_LOG(sAVIFLog, LogLevel::Debug,
@@ -1595,7 +1608,20 @@ nsAVIFDecoder::DecodeResult nsAVIFDecoder::DoDecodeInternal(
                          : parsedInfo.primary_item_bit_depth,
              mIsAnimated ? parsedInfo.alpha_track_bit_depth
                          : parsedInfo.alpha_item_bit_depth));
-    PostSize(ispeImageSize->width, ispeImageSize->height, orientation);
+    if (isStereo) {
+      PostSize(2 * ispeImageSize->width, ispeImageSize->height, orientation,
+               Resolution(2.0f, 1.0f));
+      const gfx::Rect first(0.0f, 0.0f, 0.5f, 1.0f);
+      const gfx::Rect second(0.5f, 0.0f, 0.5f, 1.0f);
+      StereoViews views = parsedInfo.primary_item_is_left_view
+                              ? StereoViews{first, second}
+                              : StereoViews{second, first};
+      views.mViewScale = gfx::Size(2.0f, 1.0f);
+      views.mLaidOutAsOneView = true;
+      PostStereoViews(views);
+    } else {
+      PostSize(ispeImageSize->width, ispeImageSize->height, orientation);
+    }
     if (WantsFrameCount()) {
       // Note that this consumes the frame iterators, so this can only be
       // requested for metadata decodes. Since we had to partially decode the
@@ -1681,6 +1707,9 @@ nsAVIFDecoder::DecodeResult nsAVIFDecoder::DoDecodeInternal(
                                .GetOrientation()
                                .ToUnoriented(Size())
                                .ToUnknownSize();
+    if (isStereo) {
+      expectedSize.width /= 2;
+    }
     if (decodedData->mPictureRect.width != expectedSize.width ||
         decodedData->mPictureRect.height != expectedSize.height) {
       if (isFirstFrame) {
@@ -1832,6 +1861,9 @@ nsAVIFDecoder::DecodeResult nsAVIFDecoder::DoDecodeInternal(
   // force format to be B8G8R8X8 if it's not.
   gfx::SurfaceFormat format = SurfaceFormat::OS_RGBX;
   gfx::GetYCbCrToRGBDestFormatAndSize(*decodedData, format, rgbSize);
+  if (isStereo) {
+    rgbSize.width *= 2;
+  }
   if (mHasAlpha) {
     // We would use libyuv to do the YCbCrA -> ARGB convertion, which only
     // works for B8G8R8A8.
@@ -1895,6 +1927,11 @@ nsAVIFDecoder::DecodeResult nsAVIFDecoder::DoDecodeInternal(
     MOZ_LOG(sAVIFLog, LogLevel::Debug,
             ("[this=%p] ConvertYCbCrToRGB32 failure", this));
     return AsVariant(NonDecoderResult::ConvertYCbCrFailure);
+  }
+
+  if (isStereo) {
+    DecodeStereoView(parsedInfo, parsedImage, *decodedData, format,
+                     rgbBuf.get(), rgbStride.value());
   }
 
   MOZ_LOG(sAVIFLog, LogLevel::Debug,
@@ -2003,6 +2040,32 @@ nsAVIFDecoder::DecodeResult nsAVIFDecoder::DoDecodeInternal(
   }
 
   return AsVariant(NonDecoderResult::WriteBufferError);
+}
+
+void nsAVIFDecoder::DecodeStereoView(const Mp4parseAvifInfo& aInfo,
+                                     const AVIFImage& aImage,
+                                     const AVIFDecodedData& aFirstView,
+                                     gfx::SurfaceFormat aFormat, uint8_t* aRows,
+                                     int32_t aStride) {
+  const int32_t viewStride = aStride / 2;
+  AVIFImage view;
+  view.mColorImage = aImage.mStereoViewImage;
+  if (IsDecodeSuccess(
+          mDecoder->Decode(/* aShouldSendTelemetry */ false, aInfo, view))) {
+    UniquePtr<AVIFDecodedData> data = mDecoder->GetDecodedData();
+    if (data->mPictureRect.Size() == aFirstView.mPictureRect.Size() &&
+        data->GetPlaneSizes() &&
+        NS_SUCCEEDED(gfx::ConvertYCbCrToRGB32(
+            *data, aFormat, aRows + viewStride, aStride, nullptr))) {
+      return;
+    }
+  }
+  MOZ_LOG(sAVIFLog, LogLevel::Warning,
+          ("[this=%p] Showing the first view of the stereo pair to both eyes",
+           this));
+  for (int32_t y = 0; y < aFirstView.mPictureRect.height; y++) {
+    memcpy(aRows + y * aStride + viewStride, aRows + y * aStride, viewStride);
+  }
 }
 
 /* static */
