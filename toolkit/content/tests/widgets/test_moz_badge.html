@@ -10,6 +10,7 @@
       href="chrome://mochikit/content/tests/SimpleTest/test.css"
     />
     <link rel="stylesheet" href="chrome://global/skin/in-content/common.css" />
+    <link rel="localization" href="toolkit/global/mozBadge.ftl" />
     <script
       type="module"
       src="chrome://global/content/elements/moz-badge.mjs"
@@ -50,6 +51,43 @@
         const tooltip = mozBadge.title;
         ok(tooltip, "Tooltip content is populated");
         is(tooltip, "Beta experiment", "Tooltip content is correct");
+      });
+      add_task(async function test_label_after_translation() {
+        const mozBadge = document.createElement("moz-badge");
+        mozBadge.type = "new";
+        document.getElementById("content").append(mozBadge);
+        await mozBadge.updateComplete;
+        const getLabel = () =>
+          mozBadge.shadowRoot.querySelector(".moz-badge-label");
+        await SimpleTest.promiseWaitForCondition(
+          () => getLabel().textContent.trim(),
+          "Waiting for the default label to be translated"
+        );
+        is(getLabel().textContent.trim(), "NEW", "Default label is shown");
+
+        mozBadge.label = "Custom";
+        await mozBadge.updateComplete;
+        is(getLabel().textContent.trim(), "Custom", "Custom label is shown");
+        ok(
+          !getLabel().hasAttribute("data-l10n-id"),
+          "Custom label isn't localized"
+        );
+
+        mozBadge.label = "";
+        await mozBadge.updateComplete;
+        await SimpleTest.promiseWaitForCondition(
+          () => getLabel().textContent.trim() == "NEW",
+          "Waiting for the default label to be translated again"
+        );
+
+        mozBadge.label = "Custom 2";
+        await mozBadge.updateComplete;
+        is(
+          getLabel().textContent.trim(),
+          "Custom 2",
+          "Custom label is shown again"
+        );
+        mozBadge.remove();
       });
     </script>
   </body>

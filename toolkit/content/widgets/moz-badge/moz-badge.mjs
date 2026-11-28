@@ -80,11 +80,12 @@ export class MozBadge extends MozLitElement {
         ${this.iconSrc
           ? html`<img class="moz-badge-icon" src=${this.iconSrc} role="presentation"></img>`
           : ""}
-        <span
-          class="moz-badge-label"
-          data-l10n-id=${ifDefined(this.label ? null : this.labelL10nId)}
-          >${this.label}</span
-        >
+        ${this.label
+          ? html`<span class="moz-badge-label">${this.label}</span>`
+          : html`<span
+              class="moz-badge-label"
+              data-l10n-id=${ifDefined(this.labelL10nId)}
+            ></span>`}
       </div>
     `;
   }
