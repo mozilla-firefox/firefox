@@ -30,6 +30,7 @@
 #include "mozilla/StaticPrefs_gfx.h"
 #include "mozilla/StaticPrefs_layout.h"
 #include "mozilla/StaticPtr.h"
+#include "mozilla/gfx/gfxVars.h"
 #include "mozilla/layers/CompositorOptions.h"
 #include "mozilla/widget/CompositorWidget.h"
 #include "mozilla/widget/GtkCompositorWidget.h"
@@ -815,12 +816,11 @@ bool GLContextGLX::FindFBConfigForWindow(Display* display, int screen,
                                         0};
 
   if (aWebRender) {
-    cfgs = sGLXLibrary.fChooseFBConfig(
-        display, screen,
-        StaticPrefs::gfx_stereoscopic_enabled_AtStartup()
-            ? stereoWebrenderAttribs
-            : webrenderAttribs,
-        &numConfigs);
+    cfgs = sGLXLibrary.fChooseFBConfig(display, screen,
+                                       gfxVars::UseStereoscopicOutput()
+                                           ? stereoWebrenderAttribs
+                                           : webrenderAttribs,
+                                       &numConfigs);
   } else {
     cfgs = sGLXLibrary.fGetFBConfigs(display, screen, &numConfigs);
   }

@@ -1892,6 +1892,25 @@ bool gfxWindowsPlatform::CheckVariationFontSupport() {
   return IsWin10FallCreatorsUpdateOrLater();
 }
 
+bool gfxWindowsPlatform::HasQuadBufferedPixelFormat() {
+  HDC dc = ::GetDC(nullptr);
+  if (!dc) {
+    return false;
+  }
+  const DWORD flags =
+      PFD_STEREO | PFD_SUPPORT_OPENGL | PFD_DRAW_TO_WINDOW | PFD_DOUBLEBUFFER;
+  const int count =
+      ::DescribePixelFormat(dc, 1, sizeof(PIXELFORMATDESCRIPTOR), nullptr);
+  bool found = false;
+  for (int i = 1; i <= count && !found; ++i) {
+    PIXELFORMATDESCRIPTOR pfd;
+    found = ::DescribePixelFormat(dc, i, sizeof(pfd), &pfd) &&
+            (pfd.dwFlags & flags) == flags;
+  }
+  ::ReleaseDC(nullptr, dc);
+  return found;
+}
+
 void gfxWindowsPlatform::GetPlatformDisplayInfo(
     mozilla::widget::InfoObject& aObj) {
   HwStretchingSupport stretch;

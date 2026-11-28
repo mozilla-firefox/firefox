@@ -46,8 +46,9 @@ void gfxConfigManager::Init() {
       gfx_webrender_scissored_cache_clears_force_enabled_AtStartup();
   EmplaceUserPref(StaticPrefs::GetPrefName_gfx_webrender_enable_angle(),
                   mWrAngleEnabled);
+  mStereoscopicOutput = gfxVars::UseStereoscopicOutput();
 #ifdef XP_WIN
-  if (StaticPrefs::gfx_stereoscopic_enabled_AtStartup() &&
+  if (mStereoscopicOutput &&
       !StaticPrefs::gfx_stereoscopic_packing_AtStartup()) {
     // A quad-buffered window needs a stereoscopic pixel format through WGL.
     mWrAngleEnabled = Some(false);
@@ -285,7 +286,7 @@ void gfxConfigManager::ConfigureWebRender() {
                                        mFeatureWrDComp->GetFailureId());
   }
 
-  if (StaticPrefs::gfx_stereoscopic_enabled_AtStartup()) {
+  if (mStereoscopicOutput) {
     // The views of both eyes are drawn into the window, not into OS layers.
     mFeatureWrCompositor->ForceDisable(FeatureStatus::Blocked,
                                        "Stereoscopic output",
@@ -301,7 +302,7 @@ void gfxConfigManager::ConfigureWebRender() {
     mFeatureWrPartial->UserForceEnable("Force enabled by pref");
   }
 
-  if (StaticPrefs::gfx_stereoscopic_enabled_AtStartup()) {
+  if (mStereoscopicOutput) {
     // Each eye is drawn into the whole window, or a whole half of it.
     mFeatureWrPartial->ForceDisable(FeatureStatus::Blocked,
                                     "Stereoscopic output",

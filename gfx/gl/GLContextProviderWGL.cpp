@@ -365,7 +365,7 @@ static RefPtr<GLContext> CreateForWidget(const HWND window,
   UINT foundFormats = 0;
   bool stereo = false;
 
-  if (isWebRender && StaticPrefs::gfx_stereoscopic_enabled_AtStartup() &&
+  if (isWebRender && gfxVars::UseStereoscopicOutput() &&
       !StaticPrefs::gfx_stereoscopic_packing_AtStartup()) {
     const int kStereoAttribs[] = {LOCAL_WGL_DRAW_TO_WINDOW_ARB,
                                   true,

@@ -22,7 +22,6 @@
 #include "mozilla/ReflowInput.h"
 #include "mozilla/SVGImageContext.h"
 #include "mozilla/StaticPrefs_browser.h"
-#include "mozilla/StaticPrefs_gfx.h"
 #include "mozilla/StaticPrefs_image.h"
 #include "mozilla/StaticPrefs_layout.h"
 #include "mozilla/dom/Document.h"
@@ -39,6 +38,7 @@
 #include "mozilla/gfx/2D.h"
 #include "mozilla/gfx/Helpers.h"
 #include "mozilla/gfx/PathHelpers.h"
+#include "mozilla/gfx/gfxVars.h"
 #include "mozilla/image/WebRenderImageProvider.h"
 #include "mozilla/intl/BidiEmbeddingLevel.h"
 #include "mozilla/layers/RenderRootStateManager.h"
@@ -2564,7 +2564,7 @@ WebRenderCommandsResult nsDisplayImage::CreateWebRenderCommands(
   // scale of the whole image and centered in its place. The compositor shows
   // the view of the right eye there instead when drawing for that eye.
   Maybe<image::StereoViews> stereoViews;
-  if (provider && StaticPrefs::gfx_stereoscopic_enabled_AtStartup()) {
+  if (provider && gfx::gfxVars::GetUseStereoscopicOutputOrDefault()) {
     stereoViews = provider->GetStereoViews();
   }
   LayoutDeviceRect bounds = destRect;

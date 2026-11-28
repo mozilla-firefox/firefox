@@ -8300,13 +8300,14 @@
   value: false
   mirror: once
 
-# Show each eye its own view of stereoscopic images and videos. The window is
-# quad-buffered when possible, which needs GLX on Linux and WGL on Windows
-# (where ANGLE is then not used). Otherwise, and with mono displays, the view
-# of the left eye is shown.
+# Show each eye its own view of stereoscopic images, videos and WebXR content
+# when the display can show them: with gfx.stereoscopic.packing, or when a
+# quad-buffered pixel format is available, which needs GLX on Linux and WGL on
+# Windows (where ANGLE is then not used). Without such a display, nothing
+# changes. Windows that end up mono show the view of the left eye.
 - name: gfx.stereoscopic.enabled
   type: bool
-  value: false
+  value: true
   mirror: once
 
 # With gfx.stereoscopic.enabled, pack the views of both eyes in the window

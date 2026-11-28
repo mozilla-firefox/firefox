@@ -13,8 +13,8 @@
 #include "YCbCrUtils.h"
 #include "gfxPlatform.h"
 #include "libyuv.h"
-#include "mozilla/StaticPrefs_gfx.h"
 #include "mozilla/UniquePtrExtensions.h"
+#include "mozilla/gfx/gfxVars.h"
 #include "mozilla/glean/ImageDecodersMetrics.h"
 #include "nsThreadUtils.h"
 
@@ -1593,7 +1593,7 @@ nsAVIFDecoder::DecodeResult nsAVIFDecoder::DoDecodeInternal(
 
   // The views of a stereo pair are decoded side by side, and laid out at the
   // size of one.
-  const bool isStereo = StaticPrefs::gfx_stereoscopic_enabled_AtStartup() &&
+  const bool isStereo = gfx::gfxVars::GetUseStereoscopicOutputOrDefault() &&
                         bool(GetDecoderFlags() & DecoderFlags::STEREO_PAIRS) &&
                         parsedImage.mStereoViewImage && !mIsAnimated &&
                         !mHasAlpha && orientation.IsIdentity() &&

@@ -18,10 +18,10 @@
 #include "jerror.h"
 #include "mozilla/CheckedInt.h"
 #include "mozilla/EndianUtils.h"
-#include "mozilla/StaticPrefs_gfx.h"
 #include "mozilla/StaticPrefs_image.h"
 #include "mozilla/UniquePtrExtensions.h"
 #include "mozilla/gfx/Types.h"
+#include "mozilla/gfx/gfxVars.h"
 #include "nsCRT.h"
 #include "nspr.h"
 
@@ -163,7 +163,7 @@ nsresult nsJPEGDecoder::InitInternal() {
     jpeg_save_markers(&mInfo, JPEG_APP0 + m, 0xFFFF);
   }
 
-  mMightBeMPO = StaticPrefs::gfx_stereoscopic_enabled_AtStartup() && !mIsPDF &&
+  mMightBeMPO = gfx::gfxVars::GetUseStereoscopicOutputOrDefault() && !mIsPDF &&
                 bool(GetDecoderFlags() & DecoderFlags::STEREO_PAIRS);
 
   return NS_OK;

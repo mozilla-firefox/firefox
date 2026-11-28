@@ -106,6 +106,7 @@ gfxPlatformGtk::gfxPlatformGtk() {
 
   mIsX11Display = gfxPlatform::IsHeadless() ? false : GdkIsX11Display();
   if (XRE_IsParentProcess()) {
+    gfxVars::SetUseStereoscopicOutput(DetectStereoscopicOutput());
     InitX11EGLConfig();
     if (IsWaylandDisplay() || gfxConfig::IsEnabled(Feature::X11_EGL)) {
       gfxVars::SetUseEGL(true);
@@ -178,7 +179,7 @@ void gfxPlatformGtk::InitX11EGLConfig() {
   }
 
   // EGL has no quad-buffered window surfaces, GLX is needed for them.
-  if (mIsX11Display && StaticPrefs::gfx_stereoscopic_enabled_AtStartup() &&
+  if (mIsX11Display && gfxVars::UseStereoscopicOutput() &&
       !StaticPrefs::gfx_stereoscopic_packing_AtStartup()) {
     feature.ForceDisable(FeatureStatus::Unavailable,
                          "Stereoscopic output requires GLX",
@@ -188,6 +189,18 @@ void gfxPlatformGtk::InitX11EGLConfig() {
   feature.DisableByDefault(FeatureStatus::Unavailable, "X11 support missing",
                            "FEATURE_FAILURE_NO_X11"_ns);
 #endif
+}
+
+bool gfxPlatformGtk::HasQuadBufferedPixelFormat() {
+#ifdef MOZ_X11
+  if (mIsX11Display) {
+    Display* display = DefaultXDisplay();
+    int visualId;
+    return gl::GLContextGLX::FindVisual(display, DefaultScreen(display),
+                                        &visualId, /* aStereo */ true);
+  }
+#endif
+  return false;
 }
 
 void gfxPlatformGtk::InitDmabufConfig() {

@@ -9,7 +9,6 @@
 
 #include "CompositableHost.h"
 #include "gfxEnv.h"
-#include "mozilla/StaticPrefs_gfx.h"
 #include "mozilla/gfx/gfxVars.h"
 #include "mozilla/layers/AsyncImagePipelineOp.h"
 #include "mozilla/layers/CompositorThread.h"
@@ -484,8 +483,7 @@ void AsyncImagePipelineManager::ApplyAsyncImageForPipeline(
                             aSceneBuilderTxn, aMaybeFastTxn);
 
   TextureFlags stereoFlags = TextureFlags::NO_FLAGS;
-  if (aPipeline->mCurrentTexture &&
-      StaticPrefs::gfx_stereoscopic_enabled_AtStartup()) {
+  if (aPipeline->mCurrentTexture && gfx::gfxVars::UseStereoscopicOutput()) {
     stereoFlags = aPipeline->mCurrentTexture->GetFlags() & kStereoTextureFlags;
   }
 

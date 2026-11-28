@@ -168,6 +168,8 @@ class gfxWindowsPlatform final : public gfxPlatform {
  protected:
   void GetPlatformDisplayInfo(mozilla::widget::InfoObject& aObj) override;
 
+  bool HasQuadBufferedPixelFormat() override;
+
   void ImportGPUDeviceData(const mozilla::gfx::GPUDeviceData& aData) override;
   void ImportContentDeviceData(
       const mozilla::gfx::ContentDeviceData& aData) override;

@@ -45,6 +45,7 @@ class gfxConfigManager {
         mWrScissoredCacheClearsForceEnabled(false),
         mWrEnvForceEnabled(false),
         mScaledResolution(false),
+        mStereoscopicOutput(false),
         mDisableHwCompositingNoWr(false),
         mIsNightly(false),
         mSafeMode(false) {}
@@ -107,6 +108,7 @@ class gfxConfigManager {
    */
   HwStretchingSupport mHwStretchingSupport;
   bool mScaledResolution;
+  bool mStereoscopicOutput;
   bool mDisableHwCompositingNoWr;
   bool mIsNightly;
   bool mSafeMode;

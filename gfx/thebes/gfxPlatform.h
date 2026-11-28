@@ -847,6 +847,11 @@ class gfxPlatform : public mozilla::layers::MemoryPressureListener {
   void InitBackdropFilterConfig();
   void InitAcceleratedCanvas2DConfig();
 
+  // Whether windows can show a view to each eye, with gfx.stereoscopic.packing
+  // or a quad-buffered pixel format. To be called in the parent process.
+  bool DetectStereoscopicOutput();
+  virtual bool HasQuadBufferedPixelFormat() { return false; }
+
   virtual void GetPlatformDisplayInfo(mozilla::widget::InfoObject& aObj) {}
 
   /**

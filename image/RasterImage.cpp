@@ -29,11 +29,11 @@
 #include "mozilla/ClearOnShutdown.h"
 #include "mozilla/RefPtr.h"
 #include "mozilla/SizeOfState.h"
-#include "mozilla/StaticPrefs_gfx.h"
 #include "mozilla/StaticPrefs_image.h"
 #include "mozilla/TimeStamp.h"
 #include "mozilla/gfx/2D.h"
 #include "mozilla/gfx/DataSurfaceHelpers.h"
+#include "mozilla/gfx/gfxVars.h"
 #include "mozilla/glean/ImageDecodersMetrics.h"
 #include "nsComponentManagerUtils.h"
 #include "nsError.h"
@@ -451,7 +451,7 @@ RasterImage::WillDrawOpaqueNow() {
   }
 
   // Only the part holding the view of one eye is drawn.
-  if (mIsStereo && StaticPrefs::gfx_stereoscopic_enabled_AtStartup()) {
+  if (mIsStereo && gfx::gfxVars::GetUseStereoscopicOutputOrDefault()) {
     return false;
   }
 

@@ -135,7 +135,7 @@ bool nsWindowX11::ConfigureX11GLVisual() {
   if (!haveVisual) {
     auto* display = GDK_DISPLAY_XDISPLAY(gtk_widget_get_display(mShell));
     int screenNumber = GDK_SCREEN_XNUMBER(screen);
-    if (StaticPrefs::gfx_stereoscopic_enabled_AtStartup() &&
+    if (gfxVars::UseStereoscopicOutput() &&
         !StaticPrefs::gfx_stereoscopic_packing_AtStartup()) {
       haveVisual = GLContextGLX::FindVisual(display, screenNumber, &visualId,
                                             /* aStereo */ true);

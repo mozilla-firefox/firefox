@@ -926,6 +926,12 @@ void gfxPlatform::Init() {
 #else
 #  error "No gfxPlatform implementation available"
 #endif
+#ifndef MOZ_WIDGET_GTK
+  // gfxPlatformGtk needs this earlier, to configure X11 EGL.
+  if (XRE_IsParentProcess()) {
+    gfxVars::SetUseStereoscopicOutput(gPlatform->DetectStereoscopicOutput());
+  }
+#endif
   gPlatform->PopulateScreenInfo();
   gPlatform->InitAcceleration();
   gPlatform->InitWebRenderConfig();
@@ -3440,6 +3446,15 @@ void gfxPlatform::InitAcceleratedCanvas2DConfig() {
       AcceleratedCanvas2DPrefChangeCallback,
       nsDependentCString(
           StaticPrefs::GetPrefName_gfx_canvas_accelerated_force_enabled()));
+}
+
+bool gfxPlatform::DetectStereoscopicOutput() {
+  MOZ_ASSERT(XRE_IsParentProcess());
+  if (!StaticPrefs::gfx_stereoscopic_enabled_AtStartup() || IsHeadless()) {
+    return false;
+  }
+  return StaticPrefs::gfx_stereoscopic_packing_AtStartup() ||
+         HasQuadBufferedPixelFormat();
 }
 
 bool gfxPlatform::AccelerateLayersByDefault() {
