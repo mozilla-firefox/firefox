@@ -534,7 +534,41 @@ void ClientWebGLContext::Run_WithDestArgTypes(
 
 // ------------------------- Composition, etc -------------------------
 
-void ClientWebGLContext::OnBeforePaintTransaction() { Present(nullptr); }
+void ClientWebGLContext::OnBeforePaintTransaction() {
+  if (!mXRPresentationFramebuffer) {
+    Present(nullptr);
+    return;
+  }
+  // Present each frame of the XR session once: presenting empties the opaque
+  // framebuffer.
+  if (!mIsCanvasDirty) {
+    return;
+  }
+  mIsCanvasDirty = false;
+  CancelAutoFlush();
+  const auto asyncOptions = PrepareAsyncSwapChainOptions(nullptr, false);
+  Run<RPROC(Present)>(mXRPresentationFramebuffer->mId, GetTexTypeForSwapChain(),
+                      false, asyncOptions);
+}
+
+void ClientWebGLContext::SetXRPresentationFramebuffer(
+    WebGLFramebufferJS* const aFramebuffer, const gfx::IntSize& aSize) {
+  mXRPresentationFramebuffer = aFramebuffer;
+  mXRPresentationSize = aSize;
+  MarkCanvasDirty();
+}
+
+Maybe<gfx::IntSize> ClientWebGLContext::GetFrontBufferSizeOverride() const {
+  if (!mXRPresentationFramebuffer) {
+    return Nothing();
+  }
+  return Some(mXRPresentationSize);
+}
+
+layers::TextureFlags ClientWebGLContext::GetFrontBufferStereoFlags() const {
+  return mXRPresentationFramebuffer ? layers::TextureFlags::STEREO_SIDE_BY_SIDE
+                                    : layers::TextureFlags::NO_FLAGS;
+}
 
 void ClientWebGLContext::EndComposition() {
   // Mark ourselves as no longer invalidated.
@@ -660,8 +694,9 @@ Maybe<layers::SurfaceDescriptor> ClientWebGLContext::GetFrontBuffer(
     }
   }
 
+  const auto* const syncFb = fb || vr ? fb : mXRPresentationFramebuffer.get();
   if (needsSync &&
-      !child->SendGetFrontBuffer(fb ? fb->mId : 0, vr, &syncDesc)) {
+      !child->SendGetFrontBuffer(syncFb ? syncFb->mId : 0, vr, &syncDesc)) {
     return {};
   }
 

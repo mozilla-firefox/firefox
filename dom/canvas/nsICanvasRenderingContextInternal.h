@@ -16,6 +16,7 @@
 #include "mozilla/dom/HTMLCanvasElement.h"
 #include "mozilla/dom/OffscreenCanvas.h"
 #include "mozilla/gfx/2D.h"
+#include "mozilla/layers/CompositorTypes.h"
 #include "mozilla/layers/LayersSurfaces.h"
 #include "nsIDocShell.h"
 #include "nsIInputStream.h"
@@ -236,6 +237,17 @@ class nsICanvasRenderingContextInternal : public nsISupports,
   virtual mozilla::Maybe<mozilla::layers::SurfaceDescriptor> PresentFrontBuffer(
       mozilla::WebGLFramebufferJS* fb, const bool webvr = false) {
     return GetFrontBuffer(fb, webvr);
+  }
+
+  // When the front buffer is not the drawing buffer of the canvas, as while an
+  // XR session is shown in its place: its size, and where it holds the views
+  // of each eye.
+  virtual mozilla::Maybe<mozilla::gfx::IntSize> GetFrontBufferSizeOverride()
+      const {
+    return mozilla::Nothing();
+  }
+  virtual mozilla::layers::TextureFlags GetFrontBufferStereoFlags() const {
+    return mozilla::layers::TextureFlags::NO_FLAGS;
   }
 
   virtual already_AddRefed<mozilla::layers::FwdTransactionTracker>

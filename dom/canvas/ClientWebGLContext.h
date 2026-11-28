@@ -1119,6 +1119,8 @@ class ClientWebGLContext final : public nsICanvasRenderingContextInternal,
       WebGLFramebufferJS*, const bool webvr = false) override;
   Maybe<layers::SurfaceDescriptor> PresentFrontBuffer(
       WebGLFramebufferJS*, const bool webvr = false) override;
+  Maybe<gfx::IntSize> GetFrontBufferSizeOverride() const override;
+  layers::TextureFlags GetFrontBufferStereoFlags() const override;
   RefPtr<gfx::SourceSurface> GetFrontBufferSnapshot(
       bool requireAlphaPremult = true) override;
   already_AddRefed<layers::FwdTransactionTracker> UseCompositableForwarder(
@@ -2460,6 +2462,12 @@ class ClientWebGLContext final : public nsICanvasRenderingContextInternal,
   bool IsXRCompatible() const;
   already_AddRefed<dom::Promise> MakeXRCompatible(ErrorResult& aRv);
 
+  // Shows the opaque framebuffer of an XR session in place of the drawing
+  // buffer, with the views of the left and right eyes side by side, until
+  // called with null. Each frame of the session marks the canvas dirty.
+  void SetXRPresentationFramebuffer(WebGLFramebufferJS* aFramebuffer,
+                                    const gfx::IntSize& aSize);
+
  protected:
   uint32_t GetPrincipalHashValue() const;
 
@@ -2474,6 +2482,8 @@ class ClientWebGLContext final : public nsICanvasRenderingContextInternal,
   mutable bool mResetLayer = true;
   Maybe<const WebGLContextOptions> mInitialOptions;
   bool mXRCompatible = false;
+  RefPtr<WebGLFramebufferJS> mXRPresentationFramebuffer;
+  gfx::IntSize mXRPresentationSize;
 };
 
 // used by DOM bindings in conjunction with GetParentObject

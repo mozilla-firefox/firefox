@@ -61,6 +61,11 @@ class XRWebGLLayer final : public nsWrapperCache {
   HTMLCanvasElement* GetCanvas();
   void SessionEnded();
 
+  // Shows the framebuffer in place of the drawing buffer of the canvas, while
+  // aPresent, each frame from SubmitFrameToCanvas().
+  void PresentOnCanvas(bool aPresent);
+  void SubmitFrameToCanvas();
+
  private:
   void DeleteFramebuffer();
   virtual ~XRWebGLLayer();

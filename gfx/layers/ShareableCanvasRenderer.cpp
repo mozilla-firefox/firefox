@@ -73,8 +73,12 @@ RefPtr<layers::TextureClient> ShareableCanvasRenderer::GetFrontBufferFromDesc(
     }
   }
 
+  const auto context = mData.GetContext();
+  const auto size =
+      (context ? context->GetFrontBufferSizeOverride() : Nothing())
+          .valueOr(mData.mSize);
   mFrontBufferFromDesc = SharedSurfaceTextureData::CreateTextureClient(
-      desc, format, mData.mSize, flags, textureForwarder);
+      desc, format, size, flags, textureForwarder);
   mFrontBufferDesc = desc;
   return mFrontBufferFromDesc;
 }
@@ -116,6 +120,7 @@ void ShareableCanvasRenderer::UpdateCompositableClient() {
   if (provider) {
     flags |= TextureFlags::ALLOC_BY_BUFFER_PROVIDER;
   }
+  flags |= context->GetFrontBufferStereoFlags();
 
   // -
 
@@ -195,9 +200,10 @@ void ShareableCanvasRenderer::UpdateCompositableClient() {
       if (tracker) {
         flags |= TextureFlags::WAIT_FOR_REMOTE_TEXTURE_OWNER;
       }
-      forwarder->UseRemoteTexture(mCanvasClient, textureDesc.textureId(),
-                                  textureDesc.ownerId(), mData.mSize, flags,
-                                  tracker);
+      forwarder->UseRemoteTexture(
+          mCanvasClient, textureDesc.textureId(), textureDesc.ownerId(),
+          context->GetFrontBufferSizeOverride().valueOr(mData.mSize), flags,
+          tracker);
       FireDidTransactionCallback();
       return;
     }

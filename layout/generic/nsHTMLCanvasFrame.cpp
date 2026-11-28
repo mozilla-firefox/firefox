@@ -18,6 +18,7 @@
 #include "mozilla/layers/WebRenderCanvasRenderer.h"
 #include "mozilla/webgpu/CanvasContext.h"
 #include "nsDisplayList.h"
+#include "nsICanvasRenderingContextInternal.h"
 #include "nsLayoutUtils.h"
 #include "nsStyleUtil.h"
 
@@ -337,6 +338,22 @@ CSSIntSize nsHTMLCanvasFrame::GetCanvasSize() const {
     MOZ_ASSERT(size.width >= 0 && size.height >= 0,
                "we should've required <canvas> width/height attrs to be "
                "unsigned (non-negative) values");
+    // An XR session shown in place of the drawing buffer has the size of the
+    // view of one eye.
+    if (nsICanvasRenderingContextInternal* context =
+            canvas->GetCurrentContext()) {
+      if (Maybe<gfx::IntSize> frontSize =
+              context->GetFrontBufferSizeOverride()) {
+        const layers::TextureFlags stereo =
+            context->GetFrontBufferStereoFlags();
+        size.width =
+            frontSize->width /
+            (stereo & layers::TextureFlags::STEREO_SIDE_BY_SIDE ? 2 : 1);
+        size.height =
+            frontSize->height /
+            (stereo & layers::TextureFlags::STEREO_OVER_UNDER ? 2 : 1);
+      }
+    }
   } else {
     MOZ_ASSERT_UNREACHABLE("couldn't get canvas size");
   }

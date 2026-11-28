@@ -263,6 +263,18 @@ void XRWebGLLayer::EndAnimationFrame() {
 
 HTMLCanvasElement* XRWebGLLayer::GetCanvas() { return mWebGL->GetCanvas(); }
 
+void XRWebGLLayer::PresentOnCanvas(bool aPresent) {
+  if (aPresent && mFramebuffer) {
+    mWebGL->SetXRPresentationFramebuffer(
+        mFramebuffer, gfx::IntSize(int32_t(FramebufferWidth()),
+                                   int32_t(FramebufferHeight())));
+  } else {
+    mWebGL->SetXRPresentationFramebuffer(nullptr, gfx::IntSize());
+  }
+}
+
+void XRWebGLLayer::SubmitFrameToCanvas() { mWebGL->MarkCanvasDirty(); }
+
 void XRWebGLLayer::SessionEnded() { DeleteFramebuffer(); }
 
 }  // namespace mozilla::dom
