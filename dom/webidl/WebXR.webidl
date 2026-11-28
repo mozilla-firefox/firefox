@@ -7,7 +7,7 @@
  */
 
 
-[Pref="dom.vr.webxr.enabled", SecureContext, Exposed=Window]
+[Func="mozilla::dom::XRSystem::IsEnabled", SecureContext, Exposed=Window]
 interface XRSystem : EventTarget {
   // Methods
   [NewObject]
@@ -36,7 +36,7 @@ enum XRVisibilityState {
   "hidden",
 };
 
-[Pref="dom.vr.webxr.enabled", SecureContext, Exposed=Window]
+[Func="mozilla::dom::XRSystem::IsEnabled", SecureContext, Exposed=Window]
 interface XRSession : EventTarget {
   // Attributes
   readonly attribute XRVisibilityState visibilityState;
@@ -80,7 +80,7 @@ dictionary XRRenderStateInit {
   XRWebGLLayer? baseLayer;
 };
 
-[Pref="dom.vr.webxr.enabled", SecureContext, Exposed=Window]
+[Func="mozilla::dom::XRSystem::IsEnabled", SecureContext, Exposed=Window]
 interface XRRenderState {
   readonly attribute double depthNear;
   readonly attribute double depthFar;
@@ -90,7 +90,7 @@ interface XRRenderState {
 
 callback XRFrameRequestCallback = undefined (DOMHighResTimeStamp time, XRFrame frame);
 
-[ProbablyShortLivingWrapper, Pref="dom.vr.webxr.enabled", SecureContext, Exposed=Window]
+[ProbablyShortLivingWrapper, Func="mozilla::dom::XRSystem::IsEnabled", SecureContext, Exposed=Window]
 interface XRFrame {
   [SameObject] readonly attribute XRSession session;
 
@@ -98,7 +98,7 @@ interface XRFrame {
   [Throws] XRPose? getPose(XRSpace space, XRSpace baseSpace);
 };
 
-[Pref="dom.vr.webxr.enabled", SecureContext, Exposed=Window]
+[Func="mozilla::dom::XRSystem::IsEnabled", SecureContext, Exposed=Window]
 interface XRSpace : EventTarget {
 
 };
@@ -111,7 +111,7 @@ enum XRReferenceSpaceType {
   "unbounded"
 };
 
-[Pref="dom.vr.webxr.enabled", SecureContext, Exposed=Window]
+[Func="mozilla::dom::XRSystem::IsEnabled", SecureContext, Exposed=Window]
 interface XRReferenceSpace : XRSpace {
   [NewObject]
   XRReferenceSpace getOffsetReferenceSpace(XRRigidTransform originOffset);
@@ -119,7 +119,7 @@ interface XRReferenceSpace : XRSpace {
   attribute EventHandler onreset;
 };
 
-[Pref="dom.vr.webxr.enabled", SecureContext, Exposed=Window]
+[Func="mozilla::dom::XRSystem::IsEnabled", SecureContext, Exposed=Window]
 interface XRBoundedReferenceSpace : XRReferenceSpace {
   // TODO: Use FrozenArray once available. (Bug 1236777)
   [Frozen, Cached, Pure]
@@ -132,7 +132,7 @@ enum XREye {
   "right"
 };
 
-[ProbablyShortLivingWrapper, Pref="dom.vr.webxr.enabled", SecureContext, Exposed=Window]
+[ProbablyShortLivingWrapper, Func="mozilla::dom::XRSystem::IsEnabled", SecureContext, Exposed=Window]
 interface XRView {
   readonly attribute XREye eye;
   [Throws]
@@ -141,7 +141,7 @@ interface XRView {
   readonly attribute XRRigidTransform transform;
 };
 
-[ProbablyShortLivingWrapper, Pref="dom.vr.webxr.enabled", SecureContext, Exposed=Window]
+[ProbablyShortLivingWrapper, Func="mozilla::dom::XRSystem::IsEnabled", SecureContext, Exposed=Window]
 interface XRViewport {
   readonly attribute long x;
   readonly attribute long y;
@@ -149,7 +149,7 @@ interface XRViewport {
   readonly attribute long height;
 };
 
-[ProbablyShortLivingWrapper, Pref="dom.vr.webxr.enabled", SecureContext, Exposed=Window]
+[ProbablyShortLivingWrapper, Func="mozilla::dom::XRSystem::IsEnabled", SecureContext, Exposed=Window]
 interface XRRigidTransform {
   [Throws]
   constructor(optional DOMPointInit position = {}, optional DOMPointInit orientation = {});
@@ -160,13 +160,13 @@ interface XRRigidTransform {
   [SameObject] readonly attribute XRRigidTransform inverse;
 };
 
-[ProbablyShortLivingWrapper, Pref="dom.vr.webxr.enabled", SecureContext, Exposed=Window]
+[ProbablyShortLivingWrapper, Func="mozilla::dom::XRSystem::IsEnabled", SecureContext, Exposed=Window]
 interface XRPose {
   [SameObject] readonly attribute XRRigidTransform transform;
   readonly attribute boolean emulatedPosition;
 };
 
-[ProbablyShortLivingWrapper, Pref="dom.vr.webxr.enabled", SecureContext, Exposed=Window]
+[ProbablyShortLivingWrapper, Func="mozilla::dom::XRSystem::IsEnabled", SecureContext, Exposed=Window]
 interface XRViewerPose : XRPose {
   // TODO: Use FrozenArray once available. (Bug 1236777)
   [Constant, Cached, Frozen]
@@ -185,7 +185,7 @@ enum XRTargetRayMode {
   "screen"
 };
 
-[Pref="dom.vr.webxr.enabled", SecureContext, Exposed=Window]
+[Func="mozilla::dom::XRSystem::IsEnabled", SecureContext, Exposed=Window]
 interface XRInputSource {
   readonly attribute XRHandedness handedness;
   readonly attribute XRTargetRayMode targetRayMode;
@@ -199,7 +199,7 @@ interface XRInputSource {
 };
 
 
-[Pref="dom.vr.webxr.enabled", SecureContext, Exposed=Window]
+[Func="mozilla::dom::XRSystem::IsEnabled", SecureContext, Exposed=Window]
 interface XRInputSourceArray {
   iterable<XRInputSource>;
   readonly attribute unsigned long length;
@@ -218,7 +218,7 @@ dictionary XRWebGLLayerInit {
   double framebufferScaleFactor = 1.0;
 };
 
-[Pref="dom.vr.webxr.enabled", SecureContext, Exposed=Window]
+[Func="mozilla::dom::XRSystem::IsEnabled", SecureContext, Exposed=Window]
 interface XRWebGLLayer {
   [Throws]
   constructor(XRSession session,

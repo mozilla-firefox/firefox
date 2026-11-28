@@ -2461,6 +2461,7 @@ class ClientWebGLContext final : public nsICanvasRenderingContextInternal,
   // https://immersive-web.github.io/webxr/#xr-compatible
   bool IsXRCompatible() const;
   already_AddRefed<dom::Promise> MakeXRCompatible(ErrorResult& aRv);
+  static bool IsXREnabled(JSContext* aCx, JSObject* aObj);
 
   // Shows the opaque framebuffer of an XR session in place of the drawing
   // buffer, with the views of the left and right eyes side by side, until

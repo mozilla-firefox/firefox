@@ -62,12 +62,9 @@ already_AddRefed<XRViewerPose> XRFrame::GetViewerPose(
 
   RefPtr<XRViewerPose> viewerPose;
 
-  gfx::VRDisplayClient* display = mSession->GetDisplayClient();
-  if (display) {
-    // Have a VRDisplayClient
-    const gfx::VRDisplayInfo& displayInfo =
-        mSession->GetDisplayClient()->GetDisplayInfo();
-    const gfx::VRHMDSensorState& sensorState = display->GetSensorState();
+  if (mSession->IsImmersive()) {
+    const gfx::VRDisplayInfo& displayInfo = mSession->GetDisplayInfo();
+    const gfx::VRHMDSensorState& sensorState = displayInfo.GetSensorState();
 
     gfx::PointDouble3D viewerPosition = gfx::PointDouble3D(
         sensorState.pose.position[0], sensorState.pose.position[1],

@@ -70,10 +70,6 @@ already_AddRefed<XRWebGLLayer> XRWebGLLayer::Constructor(
         "Can not create an XRWebGLLayer with an XRSession that has ended.");
     return nullptr;
   }
-  gfx::VRDisplayClient* display = aSession.GetDisplayClient();
-  const gfx::VRDisplayInfo& displayInfo = display->GetDisplayInfo();
-  const gfx::VRDisplayState& displayState = displayInfo.mDisplayState;
-
   RefPtr<ClientWebGLContext> gl;
   if (aXRWebGLContext.IsWebGLRenderingContext()) {
     gl = &aXRWebGLContext.GetAsWebGLRenderingContext();
@@ -101,7 +97,20 @@ already_AddRefed<XRWebGLLayer> XRWebGLLayer::Constructor(
       return nullptr;
     }
 
-    const auto document = gl->GetCanvas()->OwnerDoc();
+    HTMLCanvasElement* const canvas = gl->GetCanvas();
+    if (!canvas) {
+      aRv.ThrowInvalidStateError(
+          "Can not create an XRWebGLLayer for an immersive XRSession with the "
+          "context of an OffscreenCanvas.");
+      return nullptr;
+    }
+    if (aSession.IsStereoDisplay()) {
+      aSession.UpdateStereoDisplay(canvas);
+    }
+    const gfx::VRDisplayState& displayState =
+        aSession.GetDisplayInfo().mDisplayState;
+
+    const auto document = canvas->OwnerDoc();
     if (aXRWebGLLayerInitDict.mAlpha) {
       nsContentUtils::ReportToConsoleNonLocalized(
           u"XRWebGLLayer doesn't support no alpha value. "
@@ -244,9 +253,7 @@ already_AddRefed<XRViewport> XRWebGLLayer::GetViewport(const XRView& aView) {
     return 1.0f;
   }
 
-  const gfx::VRDisplayInfo& displayInfo =
-      aSession.GetDisplayClient()->GetDisplayInfo();
-  return displayInfo.mDisplayState.nativeFramebufferScaleFactor;
+  return aSession.GetDisplayInfo().mDisplayState.nativeFramebufferScaleFactor;
 }
 
 void XRWebGLLayer::StartAnimationFrame() {

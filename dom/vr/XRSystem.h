@@ -45,6 +45,8 @@ class RequestSessionRequest {
   bool ResolveSupport(
       const gfx::VRDisplayClient* aDisplay,
       nsTArray<XRReferenceSpaceType>& aEnabledReferenceSpaceTypes) const;
+  bool ResolveStereoDisplaySupport(
+      nsTArray<XRReferenceSpaceType>& aEnabledReferenceSpaceTypes) const;
   bool IsImmersive() const;
   bool WantsHardware() const;
   bool NeedsHardware() const;
@@ -110,6 +112,11 @@ class XRSystem final : public DOMEventTargetHelper,
   void OnXRPermissionRequestCancel();
   bool HasActiveImmersiveSession() const;
 
+  // WebXR is exposed with dom.vr.webxr.enabled, or to show a stereoscopic
+  // display as an immersive-vr device.
+  static bool IsEnabled(JSContext* aCx, JSObject* aObj);
+  static bool IsStereoDisplayAvailable();
+
   // WebIDL Boilerplate
   static already_AddRefed<XRSystem> Create(nsPIDOMWindowInner* aWindow);
   JSObject* WrapObject(JSContext* aCx,
@@ -143,6 +150,7 @@ class XRSystem final : public DOMEventTargetHelper,
   bool CancelHardwareRequest(RequestSessionRequest* aRequest);
   void QueueSessionRequestWithEnumeration(RequestSessionRequest* aRequest);
   void QueueSessionRequestWithoutEnumeration(RequestSessionRequest* aRequest);
+  void ResolveStereoDisplaySessionRequest(RequestSessionRequest* aRequest);
   void ResolveSessionRequestsWithoutHardware();
   void ResolveSessionRequests(
       nsTArray<RefPtr<RequestSessionRequest>>& aRequests,

@@ -6,7 +6,7 @@
  * https://immersive-web.github.io/webxr/#xrsessionevent-interface
  */
 
-[Pref="dom.vr.webxr.enabled", SecureContext, Exposed=Window]
+[Func="mozilla::dom::XRSystem::IsEnabled", SecureContext, Exposed=Window]
 interface XRSessionEvent : Event {
   constructor(DOMString type, XRSessionEventInit eventInitDict);
   readonly attribute XRSession session;

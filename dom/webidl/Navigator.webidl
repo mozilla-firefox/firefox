@@ -242,7 +242,7 @@ partial interface Navigator {
 
 // https://immersive-web.github.io/webxr/#dom-navigator-xr
 partial interface Navigator {
-  [SecureContext, SameObject, Throws, Pref="dom.vr.webxr.enabled"]
+  [SecureContext, SameObject, Throws, Func="mozilla::dom::XRSystem::IsEnabled"]
   readonly attribute XRSystem xr;
 };
 

@@ -45,6 +45,7 @@
 #include "mozilla/dom/HTMLVideoElement.h"
 #include "mozilla/dom/ImageData.h"
 #include "mozilla/dom/WebGLContextEvent.h"
+#include "mozilla/dom/XRSystem.h"
 #include "mozilla/gfx/Swizzle.h"
 #include "mozilla/gfx/gfxVars.h"
 #include "mozilla/glean/DomCanvasMetrics.h"
@@ -2212,6 +2213,11 @@ WebGLContext::FuncScope::~FuncScope() {
 // --
 
 bool ClientWebGLContext::IsXRCompatible() const { return mXRCompatible; }
+
+/* static */
+bool ClientWebGLContext::IsXREnabled(JSContext* aCx, JSObject* aObj) {
+  return dom::XRSystem::IsEnabled(aCx, aObj);
+}
 
 already_AddRefed<dom::Promise> ClientWebGLContext::MakeXRCompatible(
     ErrorResult& aRv) {

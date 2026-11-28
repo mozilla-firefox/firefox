@@ -6,7 +6,7 @@
  * https://immersive-web.github.io/webxr/#xrinputsourceschangeevent-interface
  */
 
-[Pref="dom.vr.webxr.enabled", SecureContext, Exposed=Window]
+[Func="mozilla::dom::XRSystem::IsEnabled", SecureContext, Exposed=Window]
 interface XRInputSourcesChangeEvent : Event {
   constructor(DOMString type, XRInputSourcesChangeEventInit eventInitDict);
   [SameObject] readonly attribute XRSession session;

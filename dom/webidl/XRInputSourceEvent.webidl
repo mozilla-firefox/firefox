@@ -6,7 +6,7 @@
  * https://immersive-web.github.io/webxr/#xrinputsourceevent-interface
  */
 
-[Pref="dom.vr.webxr.enabled", SecureContext, Exposed=Window]
+[Func="mozilla::dom::XRSystem::IsEnabled", SecureContext, Exposed=Window]
 interface XRInputSourceEvent : Event {
   constructor(DOMString type, XRInputSourceEventInit eventInitDict);
   [SameObject] readonly attribute XRFrame frame;

@@ -6,7 +6,7 @@
  * https://immersive-web.github.io/webxr/#xrreferencespaceevent-interface
  */
 
-[Pref="dom.vr.webxr.enabled", SecureContext, Exposed=Window]
+[Func="mozilla::dom::XRSystem::IsEnabled", SecureContext, Exposed=Window]
 interface XRReferenceSpaceEvent : Event {
   constructor(DOMString type, XRReferenceSpaceEventInit eventInitDict);
   [SameObject] readonly attribute XRReferenceSpace referenceSpace;

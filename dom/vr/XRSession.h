@@ -7,6 +7,7 @@
 
 #include "gfxVR.h"
 #include "mozilla/DOMEventTargetHelper.h"
+#include "mozilla/UniquePtr.h"
 #include "mozilla/dom/WebXRBinding.h"
 #include "nsRefreshObservers.h"
 
@@ -19,6 +20,7 @@ class VRDisplayPresentation;
 }  // namespace gfx
 namespace dom {
 
+class HTMLCanvasElement;
 class XRSystem;
 enum class XREye : uint8_t;
 enum class XRReferenceSpaceType : uint8_t;
@@ -34,6 +36,7 @@ class XRRenderState;
 struct XRRenderStateInit;
 class XRSpace;
 class XRViewerPose;
+class XRWebGLLayer;
 
 class XRSession final : public DOMEventTargetHelper, public nsARefreshObserver {
  public:
@@ -45,7 +48,8 @@ class XRSession final : public DOMEventTargetHelper, public nsARefreshObserver {
       nsPIDOMWindowInner* aWindow, XRSystem* aXRSystem,
       nsRefreshDriver* aRefreshDriver, gfx::VRDisplayClient* aClient,
       uint32_t aPresentationGroup,
-      const nsTArray<XRReferenceSpaceType>& aEnabledReferenceSpaceTypes);
+      const nsTArray<XRReferenceSpaceType>& aEnabledReferenceSpaceTypes,
+      bool aStereoDisplay);
 
  public:
   static already_AddRefed<XRSession> CreateInlineSession(
@@ -54,6 +58,11 @@ class XRSession final : public DOMEventTargetHelper, public nsARefreshObserver {
   static already_AddRefed<XRSession> CreateImmersiveSession(
       nsPIDOMWindowInner* aWindow, XRSystem* aXRSystem,
       gfx::VRDisplayClient* aClient, uint32_t aPresentationGroup,
+      const nsTArray<XRReferenceSpaceType>& aEnabledReferenceSpaceTypes);
+  // An immersive session without XR hardware, shown fullscreen on a
+  // stereoscopic display that fixed eyes look at, see gfx.stereoscopic.webxr.
+  static already_AddRefed<XRSession> CreateStereoDisplaySession(
+      nsPIDOMWindowInner* aWindow, XRSystem* aXRSystem,
       const nsTArray<XRReferenceSpaceType>& aEnabledReferenceSpaceTypes);
 
   // WebIDL Boilerplate
@@ -92,6 +101,12 @@ class XRSession final : public DOMEventTargetHelper, public nsARefreshObserver {
 
   // Non WebIDL Members
   gfx::VRDisplayClient* GetDisplayClient() const;
+  // The XR device of an immersive session.
+  const gfx::VRDisplayInfo& GetDisplayInfo() const;
+  bool IsStereoDisplay() const { return !!mStereoDisplayInfo; }
+  // Measures the stereoscopic display that shows aCanvas fullscreen, or the
+  // document of the session without aCanvas.
+  void UpdateStereoDisplay(HTMLCanvasElement* aCanvas);
   XRRenderState* GetActiveRenderState() const;
   bool IsEnded() const;
   bool IsImmersive() const;
@@ -113,6 +128,8 @@ class XRSession final : public DOMEventTargetHelper, public nsARefreshObserver {
   void Shutdown();
   void ExitPresentInternal();
   void ApplyPendingRenderState();
+  MOZ_CAN_RUN_SCRIPT_BOUNDARY void PresentToStereoDisplay(XRWebGLLayer* aLayer);
+  void EndStereoDisplay(bool aExitFullscreen);
   RefPtr<XRFrame> PooledFrame();
   RefPtr<XRSystem> mXRSystem;
   bool mShutdown;
@@ -123,6 +140,9 @@ class XRSession final : public DOMEventTargetHelper, public nsARefreshObserver {
   RefPtr<XRRenderState> mActiveRenderState;
   RefPtr<XRRenderState> mPendingRenderState;
   RefPtr<XRInputSourceArray> mInputSources;
+  UniquePtr<gfx::VRDisplayInfo> mStereoDisplayInfo;
+  RefPtr<XRWebGLLayer> mStereoDisplayLayer;
+  bool mStereoDisplayFullscreen = false;
 
   struct XRFrameRequest {
     XRFrameRequest(mozilla::dom::XRFrameRequestCallback& aCallback,

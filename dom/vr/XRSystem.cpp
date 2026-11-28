@@ -8,6 +8,7 @@
 #include "VRManagerChild.h"
 #include "gfxVR.h"
 #include "mozilla/StaticPrefs_dom.h"
+#include "mozilla/StaticPrefs_gfx.h"
 #include "mozilla/dom/BindingCallContext.h"
 #include "mozilla/dom/Document.h"
 #include "mozilla/dom/PermissionMessageUtils.h"
@@ -15,6 +16,7 @@
 #include "mozilla/dom/Promise.h"
 #include "mozilla/dom/XRPermissionRequest.h"
 #include "mozilla/dom/XRSession.h"
+#include "mozilla/gfx/gfxVars.h"
 #include "nsGlobalWindowInner.h"
 #include "nsThreadUtils.h"
 
@@ -58,6 +60,17 @@ JSObject* XRSystem::WrapObject(JSContext* aCx,
 }
 
 // static
+bool XRSystem::IsEnabled(JSContext* aCx, JSObject* aObj) {
+  return StaticPrefs::dom_vr_webxr_enabled() || IsStereoDisplayAvailable();
+}
+
+// static
+bool XRSystem::IsStereoDisplayAvailable() {
+  return StaticPrefs::gfx_stereoscopic_webxr_enabled() &&
+         gfxVars::GetUseStereoscopicOutputOrDefault();
+}
+
+// static
 already_AddRefed<XRSystem> XRSystem::Create(nsPIDOMWindowInner* aWindow) {
   MOZ_ASSERT(aWindow);
 
@@ -71,9 +84,8 @@ XRSystem::XRSystem(nsPIDOMWindowInner* aWindow)
       mPendingImmersiveSession(false),
       mEnumerationInFlight(false) {
   // Unregister with VRManagerChild
-  VRManagerChild* vmc = VRManagerChild::Get();
-  if (vmc) {
-    vmc->AddListener(this);
+  if (VRManagerChild::IsCreated()) {
+    VRManagerChild::Get()->AddListener(this);
   }
 }
 
@@ -105,6 +117,22 @@ already_AddRefed<Promise> XRSystem::IsSessionSupported(XRSessionMode aMode,
 
   if (aMode == XRSessionMode::Inline) {
     promise->MaybeResolve(true);
+    return promise.forget();
+  }
+
+  if (aMode == XRSessionMode::Immersive_vr && IsStereoDisplayAvailable()) {
+    if (PermissionsPolicyBlocked()) {
+      promise->MaybeRejectWithSecurityError(
+          "The xr-spatial-tracking permissions policy is required.");
+    } else {
+      promise->MaybeResolve(true);
+    }
+    return promise.forget();
+  }
+
+  if (!StaticPrefs::dom_vr_webxr_enabled()) {
+    // Only the stereoscopic display is exposed.
+    promise->MaybeResolve(false);
     return promise.forget();
   }
 
@@ -202,13 +230,46 @@ already_AddRefed<Promise> XRSystem::RequestSession(
   RefPtr<RequestSessionRequest> request = new RequestSessionRequest(
       aMode, presentationGroup, promise, requiredReferenceSpaceTypes,
       optionalReferenceSpaceTypes);
-  if (request->WantsHardware()) {
+  if (aMode == XRSessionMode::Immersive_vr && IsStereoDisplayAvailable()) {
+    ResolveStereoDisplaySessionRequest(request);
+  } else if (request->WantsHardware() && StaticPrefs::dom_vr_webxr_enabled()) {
     QueueSessionRequestWithEnumeration(request);
-  } else {
+  } else if (!request->NeedsHardware()) {
     QueueSessionRequestWithoutEnumeration(request);
+  } else {
+    if (request->IsImmersive()) {
+      mPendingImmersiveSession = false;
+    }
+    promise->MaybeRejectWithNotSupportedError(
+        "A device supporting the required XRSession configuration "
+        "could not be found.");
   }
 
   return promise.forget();
+}
+
+void XRSystem::ResolveStereoDisplaySessionRequest(
+    RequestSessionRequest* aRequest) {
+  mPendingImmersiveSession = false;
+  if (PermissionsPolicyBlocked()) {
+    aRequest->mPromise->MaybeRejectWithSecurityError(
+        "The xr-spatial-tracking permissions policy is required.");
+    return;
+  }
+  nsTArray<XRReferenceSpaceType> enabledReferenceSpaceTypes;
+  RefPtr<XRSession> session;
+  if (aRequest->ResolveStereoDisplaySupport(enabledReferenceSpaceTypes)) {
+    session = XRSession::CreateStereoDisplaySession(GetOwnerWindow(), this,
+                                                    enabledReferenceSpaceTypes);
+  }
+  if (!session) {
+    aRequest->mPromise->MaybeRejectWithNotSupportedError(
+        "The stereoscopic display does not support the required XRSession "
+        "configuration.");
+    return;
+  }
+  mActiveImmersiveSession = session;
+  aRequest->mPromise->MaybeResolve(session);
 }
 
 void XRSystem::QueueSessionRequestWithEnumeration(
@@ -544,6 +605,32 @@ bool RequestSessionRequest::ResolveSupport(
           !aEnabledReferenceSpaceTypes.Contains(type)) {
         aEnabledReferenceSpaceTypes.AppendElement(type);
       }
+    }
+  }
+  return true;
+}
+
+bool RequestSessionRequest::ResolveStereoDisplaySupport(
+    nsTArray<XRReferenceSpaceType>& aEnabledReferenceSpaceTypes) const {
+  // The eyes stay in front of the display, there is no floor to bound.
+  const auto isSupported = [](XRReferenceSpaceType aType) {
+    return aType == XRReferenceSpaceType::Viewer ||
+           aType == XRReferenceSpaceType::Local ||
+           aType == XRReferenceSpaceType::Local_floor;
+  };
+  aEnabledReferenceSpaceTypes.AppendElement(XRReferenceSpaceType::Viewer);
+  aEnabledReferenceSpaceTypes.AppendElement(XRReferenceSpaceType::Local);
+  for (XRReferenceSpaceType type : mRequiredReferenceSpaceTypes) {
+    if (!isSupported(type)) {
+      return false;
+    }
+    if (!aEnabledReferenceSpaceTypes.Contains(type)) {
+      aEnabledReferenceSpaceTypes.AppendElement(type);
+    }
+  }
+  for (XRReferenceSpaceType type : mOptionalReferenceSpaceTypes) {
+    if (isSupported(type) && !aEnabledReferenceSpaceTypes.Contains(type)) {
+      aEnabledReferenceSpaceTypes.AppendElement(type);
     }
   }
   return true;

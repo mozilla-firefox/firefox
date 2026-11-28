@@ -1256,12 +1256,12 @@ interface EXT_depth_clamp {
 
 // https://immersive-web.github.io/webxr/#dom-webglcontextattributes-xrcompatible
 partial dictionary WebGLContextAttributes {
-    [Pref="dom.vr.webxr.enabled"]
+    [Func="mozilla::dom::XRSystem::IsEnabled"]
     boolean xrCompatible = false;
 };
 
 // https://immersive-web.github.io/webxr/#dom-webglrenderingcontextbase-makexrcompatible
 partial interface mixin WebGLRenderingContextBase {
-    [NewObject, Pref="dom.vr.webxr.enabled"]
+    [NewObject, Func="mozilla::ClientWebGLContext::IsXREnabled"]
     Promise<undefined> makeXRCompatible();
 };

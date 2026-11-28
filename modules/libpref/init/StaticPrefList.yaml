@@ -8319,6 +8319,32 @@
   value: 0
   mirror: once
 
+# Expose a stereoscopic display as an immersive-vr WebXR device, which shows
+# the session fullscreen with a view to each eye.
+- name: gfx.stereoscopic.webxr.enabled
+  type: RelaxedAtomicBool
+  value: true
+  mirror: always
+
+# Distance between the eyes of the viewer, in meters.
+- name: gfx.stereoscopic.webxr.ipd
+  type: AtomicFloat
+  value: 0.063f
+  mirror: always
+
+# Distance from the eyes of the viewer to the display, in meters. 0 to derive
+# it from the width of the display.
+- name: gfx.stereoscopic.webxr.viewing_distance
+  type: AtomicFloat
+  value: 0.0f
+  mirror: always
+
+# Width of the display, in meters. 0 to derive it from what the system reports.
+- name: gfx.stereoscopic.webxr.screen_width
+  type: AtomicFloat
+  value: 0.0f
+  mirror: always
+
 # Log severe performance warnings to the error console and profiles.
 # This should be use to quickly find which slow paths are used by test cases.
 - name: gfx.perf-warnings.enabled

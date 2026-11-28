@@ -4,6 +4,9 @@
 
 #include "mozilla/dom/XRSession.h"
 
+#include <algorithm>
+#include <cmath>
+
 #include "VRDisplayClient.h"
 #include "VRDisplayPresentation.h"
 #include "VRLayerChild.h"
@@ -20,13 +23,20 @@
 #include "XRView.h"
 #include "XRViewerPose.h"
 #include "mozilla/EventDispatcher.h"
+#include "mozilla/PresShell.h"
+#include "mozilla/StaticPrefs_gfx.h"
 #include "mozilla/dom/DocumentInlines.h"
+#include "mozilla/dom/HTMLCanvasElement.h"
 #include "mozilla/dom/Promise.h"
 #include "mozilla/dom/XRInputSourceEvent.h"
 #include "mozilla/dom/XRSessionEvent.h"
+#include "mozilla/dom/XRWebGLLayer.h"
+#include "mozilla/widget/Screen.h"
+#include "nsContentUtils.h"
 #include "nsGlobalWindowInner.h"
 #include "nsIObserverService.h"
 #include "nsISupportsPrimitives.h"
+#include "nsIWidget.h"
 #include "nsRefreshDriver.h"
 
 /**
@@ -34,6 +44,10 @@
  * created in the pool.
  */
 const uint32_t kMaxPoolSize = 16;
+
+// Height of the eyes above the floor, in meters, for local-floor reference
+// spaces of the stereoscopic display.
+const double kStereoDisplayEyeHeight = 1.6;
 
 namespace mozilla::dom {
 
@@ -47,6 +61,7 @@ NS_IMPL_CYCLE_COLLECTION_TRAVERSE_BEGIN_INHERITED(XRSession,
   NS_IMPL_CYCLE_COLLECTION_TRAVERSE(mInputSources)
   NS_IMPL_CYCLE_COLLECTION_TRAVERSE(mViewerPosePool)
   NS_IMPL_CYCLE_COLLECTION_TRAVERSE(mFramePool)
+  NS_IMPL_CYCLE_COLLECTION_TRAVERSE(mStereoDisplayLayer)
 
   for (uint32_t i = 0; i < tmp->mFrameRequestCallbacks.Length(); ++i) {
     NS_CYCLE_COLLECTION_NOTE_EDGE_NAME(cb, "mFrameRequestCallbacks[i]");
@@ -62,6 +77,7 @@ NS_IMPL_CYCLE_COLLECTION_UNLINK_BEGIN_INHERITED(XRSession, DOMEventTargetHelper)
   NS_IMPL_CYCLE_COLLECTION_UNLINK(mInputSources)
   NS_IMPL_CYCLE_COLLECTION_UNLINK(mViewerPosePool)
   NS_IMPL_CYCLE_COLLECTION_UNLINK(mFramePool)
+  NS_IMPL_CYCLE_COLLECTION_UNLINK(mStereoDisplayLayer)
 
   tmp->mFrameRequestCallbacks.Clear();
 
@@ -71,9 +87,7 @@ NS_IMPL_CYCLE_COLLECTION_UNLINK_END
 
 NS_IMPL_ISUPPORTS_CYCLE_COLLECTION_INHERITED_0(XRSession, DOMEventTargetHelper)
 
-already_AddRefed<XRSession> XRSession::CreateInlineSession(
-    nsPIDOMWindowInner* aWindow, XRSystem* aXRSystem,
-    const nsTArray<XRReferenceSpaceType>& aEnabledReferenceSpaceTypes) {
+static nsRefreshDriver* GetRefreshDriver(nsPIDOMWindowInner* aWindow) {
   nsGlobalWindowInner* win = nsGlobalWindowInner::Cast(aWindow);
   if (!win) {
     return nullptr;
@@ -86,14 +100,35 @@ already_AddRefed<XRSession> XRSession::CreateInlineSession(
   if (!context) {
     return nullptr;
   }
-  nsRefreshDriver* driver = context->RefreshDriver();
+  return context->RefreshDriver();
+}
+
+already_AddRefed<XRSession> XRSession::CreateInlineSession(
+    nsPIDOMWindowInner* aWindow, XRSystem* aXRSystem,
+    const nsTArray<XRReferenceSpaceType>& aEnabledReferenceSpaceTypes) {
+  nsRefreshDriver* driver = GetRefreshDriver(aWindow);
   if (!driver) {
     return nullptr;
   }
 
   RefPtr<XRSession> session =
       new XRSession(aWindow, aXRSystem, driver, nullptr, gfx::kVRGroupContent,
-                    aEnabledReferenceSpaceTypes);
+                    aEnabledReferenceSpaceTypes, /* aStereoDisplay */ false);
+  driver->AddRefreshObserver(session, FlushType::Display, "XR Session");
+  return session.forget();
+}
+
+already_AddRefed<XRSession> XRSession::CreateStereoDisplaySession(
+    nsPIDOMWindowInner* aWindow, XRSystem* aXRSystem,
+    const nsTArray<XRReferenceSpaceType>& aEnabledReferenceSpaceTypes) {
+  nsRefreshDriver* driver = GetRefreshDriver(aWindow);
+  if (!driver) {
+    return nullptr;
+  }
+
+  RefPtr<XRSession> session =
+      new XRSession(aWindow, aXRSystem, driver, nullptr, gfx::kVRGroupContent,
+                    aEnabledReferenceSpaceTypes, /* aStereoDisplay */ true);
   driver->AddRefreshObserver(session, FlushType::Display, "XR Session");
   return session.forget();
 }
@@ -104,7 +139,7 @@ already_AddRefed<XRSession> XRSession::CreateImmersiveSession(
     const nsTArray<XRReferenceSpaceType>& aEnabledReferenceSpaceTypes) {
   RefPtr<XRSession> session =
       new XRSession(aWindow, aXRSystem, nullptr, aClient, aPresentationGroup,
-                    aEnabledReferenceSpaceTypes);
+                    aEnabledReferenceSpaceTypes, /* aStereoDisplay */ false);
   return session.forget();
 }
 
@@ -112,7 +147,8 @@ XRSession::XRSession(
     nsPIDOMWindowInner* aWindow, XRSystem* aXRSystem,
     nsRefreshDriver* aRefreshDriver, gfx::VRDisplayClient* aClient,
     uint32_t aPresentationGroup,
-    const nsTArray<XRReferenceSpaceType>& aEnabledReferenceSpaceTypes)
+    const nsTArray<XRReferenceSpaceType>& aEnabledReferenceSpaceTypes,
+    bool aStereoDisplay)
     : DOMEventTargetHelper(aWindow),
       mXRSystem(aXRSystem),
       mShutdown(false),
@@ -126,9 +162,13 @@ XRSession::XRSession(
   if (aClient) {
     aClient->SessionStarted(this);
   }
+  if (aStereoDisplay) {
+    mStereoDisplayInfo = std::make_unique<gfx::VRDisplayInfo>();
+    UpdateStereoDisplay(nullptr);
+  }
   mActiveRenderState = new XRRenderState(aWindow, this);
   mStartTimeStamp = TimeStamp::Now();
-  if (IsImmersive()) {
+  if (mDisplayClient) {
     mDisplayPresentation =
         mDisplayClient->BeginPresentation({}, aPresentationGroup);
   }
@@ -144,6 +184,76 @@ XRSession::~XRSession() { MOZ_ASSERT(mShutdown); }
 
 gfx::VRDisplayClient* XRSession::GetDisplayClient() const {
   return mDisplayClient;
+}
+
+const gfx::VRDisplayInfo& XRSession::GetDisplayInfo() const {
+  MOZ_ASSERT(IsImmersive());
+  if (mStereoDisplayInfo) {
+    return *mStereoDisplayInfo;
+  }
+  return mDisplayClient->GetDisplayInfo();
+}
+
+void XRSession::UpdateStereoDisplay(HTMLCanvasElement* aCanvas) {
+  MOZ_ASSERT(IsStereoDisplay());
+  // The view of each eye fills the display.
+  gfx::IntSize screenSize(1920, 1080);
+  float dpi = 96.0f;
+  Document* doc = aCanvas ? aCanvas->OwnerDoc() : GetDocumentIfCurrent();
+  if (nsCOMPtr<nsIWidget> widget =
+          doc ? nsContentUtils::WidgetForDocument(doc) : nullptr) {
+    if (RefPtr<widget::Screen> screen = widget->GetWidgetScreen()) {
+      if (!screen->GetRect().IsEmpty()) {
+        screenSize = screen->GetRect().Size().ToUnknownSize();
+      }
+      if (screen->GetDPI() > 0.0f) {
+        dpi = screen->GetDPI();
+      }
+    }
+  }
+
+  // The eyes look at the center of the display, from in front of it.
+  double screenWidth = StaticPrefs::gfx_stereoscopic_webxr_screen_width();
+  if (screenWidth <= 0.0) {
+    screenWidth = double(screenSize.width) / dpi * 0.0254;
+  }
+  double distance = StaticPrefs::gfx_stereoscopic_webxr_viewing_distance();
+  if (distance <= 0.0) {
+    distance = 1.2 * screenWidth;
+  }
+  const double ipd =
+      std::max(0.0, double(StaticPrefs::gfx_stereoscopic_webxr_ipd()));
+  const double halfWidth = 0.5 * screenWidth;
+  const double halfHeight =
+      halfWidth * double(screenSize.height) / double(screenSize.width);
+
+  gfx::VRDisplayState& state = mStereoDisplayInfo->mDisplayState;
+  state.capabilityFlags = gfx::VRDisplayCapabilityFlags::Cap_Present |
+                          gfx::VRDisplayCapabilityFlags::Cap_ImmersiveVR |
+                          gfx::VRDisplayCapabilityFlags::Cap_PositionEmulated;
+  state.isConnected = true;
+  state.isMounted = true;
+  state.nativeFramebufferScaleFactor = 1.0f;
+  state.eyeResolution.width = screenSize.width;
+  state.eyeResolution.height = screenSize.height;
+  for (const auto eye :
+       {gfx::VRDisplayState::Eye_Left, gfx::VRDisplayState::Eye_Right}) {
+    const double eyeX =
+        (eye == gfx::VRDisplayState::Eye_Left ? -0.5 : 0.5) * ipd;
+    state.eyeTranslation[eye].x = float(eyeX);
+    state.eyeTranslation[eye].y = 0.0f;
+    state.eyeTranslation[eye].z = 0.0f;
+    state.eyeFOV[eye].SetFromTanRadians(
+        halfHeight / distance, (halfWidth - eyeX) / distance,
+        halfHeight / distance, (halfWidth + eyeX) / distance);
+  }
+
+  gfx::VRHMDSensorState& sensorState =
+      mStereoDisplayInfo->mLastSensorState[mStereoDisplayInfo->mFrameId %
+                                           gfx::kVRMaxLatencyFrames];
+  sensorState.flags = gfx::VRDisplayCapabilityFlags::Cap_Orientation;
+  sensorState.pose.orientation = {0.0f, 0.0f, 0.0f, 1.0f};
+  sensorState.pose.position = {0.0f, 0.0f, 0.0f};
 }
 
 JSObject* XRSession::WrapObject(JSContext* aCx,
@@ -168,8 +278,8 @@ already_AddRefed<Promise> XRSession::End(ErrorResult& aRv) {
 }
 
 bool XRSession::IsImmersive() const {
-  // Only immersive sessions have a VRDisplayClient
-  return mDisplayClient != nullptr;
+  // Only immersive sessions have a VRDisplayClient, or a stereoscopic display.
+  return mDisplayClient != nullptr || mStereoDisplayInfo;
 }
 
 XRVisibilityState XRSession::VisibilityState() const {
@@ -288,15 +398,72 @@ void XRSession::ApplyPendingRenderState() {
     } else {
       mActiveRenderState->SetCompositionDisabled(false);
       mActiveRenderState->SetOutputCanvas(nullptr);
-      mDisplayPresentation->UpdateXRWebGLLayer(baseLayer);
+      if (mDisplayPresentation) {
+        mDisplayPresentation->UpdateXRWebGLLayer(baseLayer);
+      } else if (IsStereoDisplay()) {
+        PresentToStereoDisplay(baseLayer);
+      }
     }
   }  // if (baseLayer)
 }
 
+// The canvas is laid out at the size of the view of one eye while it shows the
+// session.
+static void ReflowCanvas(HTMLCanvasElement* aCanvas) {
+  if (nsIFrame* frame = aCanvas->GetPrimaryFrame()) {
+    frame->PresShell()->FrameNeedsReflow(
+        frame, IntrinsicDirty::FrameAndAncestors, NS_FRAME_IS_DIRTY);
+    frame->InvalidateFrame();
+  }
+}
+
+void XRSession::PresentToStereoDisplay(XRWebGLLayer* aLayer) {
+  if (aLayer == mStereoDisplayLayer) {
+    return;
+  }
+  RefPtr<HTMLCanvasElement> canvas = aLayer->GetCanvas();
+  const bool sameCanvas =
+      mStereoDisplayLayer && mStereoDisplayLayer->GetCanvas() == canvas;
+  EndStereoDisplay(/* aExitFullscreen */ !sameCanvas);
+  if (!canvas || !aLayer->GetFramebuffer()) {
+    return;
+  }
+  mStereoDisplayLayer = aLayer;
+  aLayer->PresentOnCanvas(true);
+  ReflowCanvas(canvas);
+  UpdateStereoDisplay(canvas);
+  if (!sameCanvas) {
+    IgnoredErrorResult rv;
+    RefPtr<Promise> promise =
+        canvas->RequestFullscreen(FullscreenOptions(), CallerType::System, rv);
+  }
+}
+
+void XRSession::EndStereoDisplay(bool aExitFullscreen) {
+  if (!mStereoDisplayLayer) {
+    return;
+  }
+  RefPtr<XRWebGLLayer> layer = std::move(mStereoDisplayLayer);
+  layer->PresentOnCanvas(false);
+  RefPtr<HTMLCanvasElement> canvas = layer->GetCanvas();
+  if (canvas) {
+    ReflowCanvas(canvas);
+  }
+  if (aExitFullscreen && canvas &&
+      canvas->State().HasState(ElementState::FULLSCREEN)) {
+    Document::AsyncExitFullscreen(canvas->OwnerDoc());
+  }
+  if (aExitFullscreen) {
+    mStereoDisplayFullscreen = false;
+  }
+}
+
 void XRSession::WillRefresh(mozilla::TimeStamp aTime) {
-  // Inline sessions are driven by nsRefreshDriver directly,
-  // unlike immersive sessions, which are driven VRDisplayClient.
-  if (!IsImmersive() && !mXRSystem->HasActiveImmersiveSession()) {
+  // Inline sessions and those of the stereoscopic display are driven by
+  // nsRefreshDriver directly, unlike other immersive sessions, which are
+  // driven by VRDisplayClient.
+  if (IsStereoDisplay() ||
+      (!IsImmersive() && !mXRSystem->HasActiveImmersiveSession())) {
     if (nsIGlobalObject* global = GetRelevantGlobal()) {
       if (JSObject* obj = global->GetGlobalJSObject()) {
         js::NotifyAnimationActivity(obj);
@@ -312,13 +479,25 @@ void XRSession::StartFrame() {
   }
   ApplyPendingRenderState();
 
-  XRWebGLLayer* baseLayer = mActiveRenderState->GetBaseLayer();
+  RefPtr<XRWebGLLayer> baseLayer = mActiveRenderState->GetBaseLayer();
   if (!baseLayer) {
     return;
   }
 
   if (!IsImmersive() && mActiveRenderState->GetOutputCanvas() == nullptr) {
     return;
+  }
+
+  if (mStereoDisplayLayer) {
+    // Leaving the fullscreen display of the canvas ends the session.
+    RefPtr<HTMLCanvasElement> canvas = mStereoDisplayLayer->GetCanvas();
+    if (canvas && canvas->State().HasState(ElementState::FULLSCREEN)) {
+      mStereoDisplayFullscreen = true;
+    } else if (mStereoDisplayFullscreen) {
+      ExitPresentInternal();
+      return;
+    }
+    UpdateStereoDisplay(canvas);
   }
 
   // Determine timestamp for the callbacks
@@ -342,6 +521,9 @@ void XRSession::StartFrame() {
   frame->EndAnimationFrame();
   if (mDisplayPresentation) {
     mDisplayPresentation->SubmitFrame();
+  } else if (mStereoDisplayLayer == baseLayer && !callbacks.IsEmpty()) {
+    // The display keeps the last frame when there is no new one.
+    baseLayer->SubmitFrameToCanvas();
   }
 }
 
@@ -378,6 +560,12 @@ already_AddRefed<Promise> XRSession::RequestReferenceSpace(
         nativeOrigin = new XRNativeOriginFixed(gfx::PointDouble3D());
         break;
     }
+  } else if (IsStereoDisplay()) {
+    // The eyes stay where they look at the display from.
+    nativeOrigin = new XRNativeOriginFixed(
+        aReferenceSpaceType == XRReferenceSpaceType::Local_floor
+            ? gfx::PointDouble3D(0.0, -kStereoDisplayEyeHeight, 0.0)
+            : gfx::PointDouble3D());
   } else {
     // We currently only support XRReferenceSpaceType::Viewer when
     // there is no XR hardware.  In this case, the native origin
@@ -468,6 +656,12 @@ void XRSession::Shutdown() {
 }
 
 void XRSession::ExitPresentInternal() {
+  // Before the layers delete their framebuffer.
+  EndStereoDisplay(/* aExitFullscreen */ true);
+  if (IsStereoDisplay() && mRefreshDriver) {
+    mRefreshDriver->RemoveRefreshObserver(this, FlushType::Display);
+    mRefreshDriver = nullptr;
+  }
   if (mInputSources) {
     mInputSources->Clear(this);
   }
