@@ -232,8 +232,11 @@ add_setup(async function () {
       [`${NEW_TAB_BRANCH}widgets.enabled`, true],
       [`${NEW_TAB_BRANCH}widgets.generated.enabled`, true],
       [ORDER_PREF, ""],
+      // A preloaded New Tab can outlive a run and keep stale widgets.
+      ["browser.newtab.preload", false],
     ],
   });
+  NewTabPagePreloading.removePreloadedBrowser(window);
 
   registerCleanupFunction(async () => {
     build.restore();
@@ -1185,15 +1188,16 @@ add_task(async function test_an_uninstalled_widget_leaves_new_tab() {
   widget.size = "medium";
 
   let tab = await openNewTab();
-  await SpecialPowers.spawn(tab.linkedBrowser, [[removed, kept]], ids =>
-    ContentTaskUtils.waitForCondition(
-      () =>
-        ids.every(id =>
-          content.document.querySelector(`moz-widget[widget-id="${id}"]`)
-        ),
-      "Waiting for both cards"
-    )
-  );
+  // Uninstalling a widget while its frame still loads in the extension
+  // process leaks that frame's docShell (bug 2098961), so wait for both
+  // frames to load.
+  let srcs = [removed, kept].map(id => WidgetManager.getWidgetByID(id).src);
+  await TestUtils.waitForCondition(() => {
+    let loaded = tab.linkedBrowser.browsingContext
+      .getAllBrowsingContextsInSubtree()
+      .map(bc => bc.currentWindowGlobal?.documentURI?.spec);
+    return srcs.every(src => loaded.includes(src));
+  }, "Waiting for both widget frames to load");
 
   await GeneratedWidgetsProvider.uninstall(removed);
   await TestUtils.waitForCondition(
@@ -1222,6 +1226,9 @@ add_task(async function test_an_uninstalled_widget_leaves_new_tab() {
         keptId,
         "Order kept"
       );
+      // moz-widget.mjs loads after the card renders, so wait for the it to be
+      // defined.
+      await content.customElements.whenDefined("moz-widget");
       Assert.equal(card.wrappedJSObject.size, "medium", "Size kept");
     }
   );
@@ -1241,8 +1248,4 @@ add_task(async function test_a_never_enabled_widget_leaves_the_order() {
     () => !widgetOrder().includes(id),
     "Removed from the order"
   );
-});
-
-add_task(function test_the_preloaded_new_tab_is_removed() {
-  NewTabPagePreloading.removePreloadedBrowser(window);
 });
