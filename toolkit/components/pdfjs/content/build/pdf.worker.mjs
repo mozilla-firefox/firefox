@@ -20,8 +20,8 @@
  */
 
 /**
- * pdfjsVersion = 7.0.261
- * pdfjsBuild = 9548d30dd
+ * pdfjsVersion = 7.0.263
+ * pdfjsBuild = eb8b817fd
  */
 /******/ var __webpack_modules__ = ({
 
@@ -14492,12 +14492,12 @@ var fonts_utils = __webpack_require__(720);
 var wasm_loader = __webpack_require__(3070);
 // EXTERNAL MODULE: ./src/core/fonts.js + 8 modules
 var fonts = __webpack_require__(837);
+// EXTERNAL MODULE: ./src/core/pattern.js
+var core_pattern = __webpack_require__(918);
 // EXTERNAL MODULE: ./src/core/encodings.js
 var encodings = /*#__PURE__*/__webpack_require__(8294);
 // EXTERNAL MODULE: ./src/core/standard_fonts.js
 var standard_fonts = __webpack_require__(8262);
-// EXTERNAL MODULE: ./src/core/pattern.js
-var core_pattern = __webpack_require__(918);
 // EXTERNAL MODULE: ./src/core/to_unicode_map.js
 var to_unicode_map = __webpack_require__(2346);
 // EXTERNAL MODULE: ./src/core/function.js
@@ -15835,6 +15835,9 @@ class PartialEvaluator {
       newOpList = operatorList;
       operatorList.addOp(util.OPS.paintFormXObjectBegin, args);
     }
+    if (matrix) {
+      initialState.ctm = util.Util.transform(initialState.ctm, matrix);
+    }
     await this.getOperatorList({
       stream: xobj,
       task,
@@ -16508,33 +16511,43 @@ class PartialEvaluator {
     shading,
     resources,
     localColorSpaceCache,
-    localShadingPatternCache
+    localShadingPatternCache,
+    transform
   }) {
-    let id = localShadingPatternCache.get(shading);
-    if (id) {
-      return id;
+    const cached = localShadingPatternCache.get(shading);
+    if (typeof cached === "string") {
+      return cached;
     }
-    let patternIR;
     try {
-      const shadingFill = await core_pattern.Pattern.parseShading(shading, this.xref, resources, this._pdfFunctionFactory, this.globalColorSpaceCache, localColorSpaceCache);
-      patternIR = shadingFill.getIR();
+      const parsed = cached?.parsed ?? (await core_pattern.Pattern.parseShading(shading, this.xref, resources, this._pdfFunctionFactory, this.globalColorSpaceCache, localColorSpaceCache));
+      if (!(parsed instanceof core_pattern.FunctionBasedShading)) {
+        const id = this._sendShadingPattern(parsed.getIR());
+        localShadingPatternCache.set(shading, id);
+        return id;
+      }
+      const entry = cached ?? {
+        parsed,
+        ids: new Map()
+      };
+      const grid = parsed.getSamplingGrid(transform);
+      const id = entry.ids.getOrInsertComputed(grid.join(","), () => this._sendShadingPattern(parsed.getIR(grid)));
+      localShadingPatternCache.set(shading, entry);
+      return id;
     } catch (reason) {
       if (reason instanceof util.AbortException) {
         return null;
       }
       if (this.options.ignoreErrors) {
         (0,util.warn)(`parseShading - ignoring shading: "${reason}".`);
-        localShadingPatternCache.set(shading, null);
         return null;
       }
       throw reason;
     }
-    id = `pattern_${this.idFactory.createObjId()}`;
+  }
+  _sendShadingPattern(patternIR) {
+    let id = `pattern_${this.idFactory.createObjId()}`;
     if (this.parsingType3Font) {
       id = `${this.idFactory.getDocId()}_type3_${id}`;
-    }
-    localShadingPatternCache.set(shading, id);
-    if (this.parsingType3Font) {
       const buffer = (0,obj_bin_transform_core.compilePatternInfo)(patternIR);
       this.handler.send("commonobj", [id, "Pattern", buffer], [buffer]);
     } else {
@@ -16542,7 +16555,7 @@ class PartialEvaluator {
     }
     return id;
   }
-  async handleColorN(operatorList, fn, args, cs, patterns, resources, task, localColorSpaceCache, localTilingPatternCache, localShadingPatternCache, seenRefs) {
+  async handleColorN(operatorList, fn, args, cs, patterns, resources, task, localColorSpaceCache, localTilingPatternCache, localShadingPatternCache, seenRefs, baseTransform) {
     const patternName = args.pop();
     if (patternName instanceof primitives.Name) {
       const rawPattern = patterns.getRaw(patternName.name);
@@ -16564,14 +16577,15 @@ class PartialEvaluator {
           return this.handleTilingType(fn, color, resources, pattern, dict, operatorList, task, localTilingPatternCache, seenRefs);
         } else if (typeNum === PatternType.SHADING) {
           const shading = dict.get("Shading");
+          const matrix = (0,core_utils.lookupMatrix)(dict.getArray("Matrix"), null);
           const objId = await this.parseShading({
             shading,
             resources,
             localColorSpaceCache,
-            localShadingPatternCache
+            localShadingPatternCache,
+            transform: matrix ? util.Util.transform(baseTransform, matrix) : baseTransform
           });
           if (objId) {
-            const matrix = (0,core_utils.lookupMatrix)(dict.getArray("Matrix"), null);
             operatorList.addOp(fn, ["Shading", objId, matrix]);
           }
           return undefined;
@@ -16621,6 +16635,7 @@ class PartialEvaluator {
     const localShadingPatternCache = new Map();
     const xobjs = resources.get("XObject") || primitives.Dict.empty;
     const patterns = resources.get("Pattern") || primitives.Dict.empty;
+    const baseTransform = initialState.ctm;
     const stateManager = new StateManager(initialState);
     const preprocessor = new EvaluatorPreprocessor(stream, xref, stateManager);
     const timeSlotManager = new TimeSlotManager();
@@ -16897,55 +16912,29 @@ class PartialEvaluator {
             args = [colorspace_utils.ColorSpaceUtils.rgb.getRgbHex(args, 0)];
             break;
           case util.OPS.setFillColorN:
-            cs = stateManager.state.patternFillColorSpace;
-            if (!cs) {
-              if ((0,core_utils.isNumberArray)(args, null)) {
-                args = [colorspace_utils.ColorSpaceUtils.gray.getRgbHex(args, 0)];
-                fn = util.OPS.setFillRGBColor;
-                break;
-              }
-              args = [];
-              fn = util.OPS.setFillTransparent;
-              break;
-            }
-            if (cs.name === "Pattern") {
-              if (!Array.isArray(args)) {
-                continue;
-              }
-              next(self.handleColorN(operatorList, util.OPS.setFillColorN, args, cs, patterns, resources, task, localColorSpaceCache, localTilingPatternCache, localShadingPatternCache, seenRefs));
-              return;
-            }
-            if (!(0,core_utils.isNumberArray)(args, null)) {
-              continue;
-            }
-            args = [cs.getRgbHex(args, 0)];
-            fn = util.OPS.setFillRGBColor;
-            break;
           case util.OPS.setStrokeColorN:
-            cs = stateManager.state.patternStrokeColorSpace;
-            if (!cs) {
-              if ((0,core_utils.isNumberArray)(args, null)) {
-                args = [colorspace_utils.ColorSpaceUtils.gray.getRgbHex(args, 0)];
-                fn = util.OPS.setStrokeRGBColor;
-                break;
+            {
+              const isFill = fn === util.OPS.setFillColorN;
+              const rgbOp = isFill ? util.OPS.setFillRGBColor : util.OPS.setStrokeRGBColor;
+              cs = isFill ? stateManager.state.patternFillColorSpace : stateManager.state.patternStrokeColorSpace;
+              if (cs?.name === "Pattern") {
+                if (!Array.isArray(args)) {
+                  continue;
+                }
+                next(self.handleColorN(operatorList, fn, args, cs, patterns, resources, task, localColorSpaceCache, localTilingPatternCache, localShadingPatternCache, seenRefs, baseTransform));
+                return;
               }
-              args = [];
-              fn = util.OPS.setStrokeTransparent;
-              break;
-            }
-            if (cs.name === "Pattern") {
-              if (!Array.isArray(args)) {
+              if ((0,core_utils.isNumberArray)(args, null)) {
+                args = [(cs ?? colorspace_utils.ColorSpaceUtils.gray).getRgbHex(args, 0)];
+                fn = rgbOp;
+              } else if (!cs) {
+                args = [];
+                fn = isFill ? util.OPS.setFillTransparent : util.OPS.setStrokeTransparent;
+              } else {
                 continue;
               }
-              next(self.handleColorN(operatorList, util.OPS.setStrokeColorN, args, cs, patterns, resources, task, localColorSpaceCache, localTilingPatternCache, localShadingPatternCache, seenRefs));
-              return;
+              break;
             }
-            if (!(0,core_utils.isNumberArray)(args, null)) {
-              continue;
-            }
-            args = [cs.getRgbHex(args, 0)];
-            fn = util.OPS.setStrokeRGBColor;
-            break;
           case util.OPS.shadingFill:
             let shading;
             try {
@@ -16971,7 +16960,8 @@ class PartialEvaluator {
               shading,
               resources,
               localColorSpaceCache,
-              localShadingPatternCache
+              localShadingPatternCache,
+              transform: stateManager.state.ctm
             }).then(patternId => {
               if (patternId) {
                 operatorList.addOp(util.OPS.shadingFill, [patternId]);
@@ -39312,6 +39302,7 @@ class Linearization {
 (__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   FunctionBasedShading: () => (/* binding */ FunctionBasedShading),
 /* harmony export */   Pattern: () => (/* binding */ Pattern),
 /* harmony export */   clearPatternCaches: () => (/* binding */ clearPatternCaches),
 /* harmony export */   getTilingPatternIR: () => (/* binding */ getTilingPatternIR)
@@ -39601,18 +39592,31 @@ class FunctionBasedShading extends BaseShading {
     super();
     this.bbox = (0,_core_utils_js__WEBPACK_IMPORTED_MODULE_1__.lookupNormalRect)(dict.getArray("BBox"), null);
     this.background = dict.has("Background") ? cs.getRgb(dict.get("Background"), 0) : null;
-    const [x0, x1, y0, y1] = (0,_core_utils_js__WEBPACK_IMPORTED_MODULE_1__.lookupRect)(dict.getArray("Domain"), [0, 1, 0, 1]);
-    const matrix = (0,_core_utils_js__WEBPACK_IMPORTED_MODULE_1__.lookupMatrix)(dict.getArray("Matrix"), _core_utils_js__WEBPACK_IMPORTED_MODULE_1__.IDENTITY_MATRIX);
+    this.domain = (0,_core_utils_js__WEBPACK_IMPORTED_MODULE_1__.lookupRect)(dict.getArray("Domain"), [0, 1, 0, 1]);
+    this.matrix = (0,_core_utils_js__WEBPACK_IMPORTED_MODULE_1__.lookupMatrix)(dict.getArray("Matrix"), _core_utils_js__WEBPACK_IMPORTED_MODULE_1__.IDENTITY_MATRIX);
+    const [x0, x1, y0, y1] = this.domain;
     this.bounds = _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.BBOX_INIT.slice();
-    _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.Util.axialAlignedBoundingBox([x0, y0, x1, y1], matrix, this.bounds);
-    const bboxW = this.bounds[2] - this.bounds[0];
-    const bboxH = this.bounds[3] - this.bounds[1];
-    const stepsX = (0,_shared_math_clamp_js__WEBPACK_IMPORTED_MODULE_4__.MathClamp)(Math.ceil(bboxW), 1, FunctionBasedShading.MAX_STEP_COUNT);
-    const stepsY = (0,_shared_math_clamp_js__WEBPACK_IMPORTED_MODULE_4__.MathClamp)(Math.ceil(bboxH), 1, FunctionBasedShading.MAX_STEP_COUNT);
+    _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.Util.axialAlignedBoundingBox([x0, y0, x1, y1], this.matrix, this.bounds);
+    this.cs = cs;
+    this.fn = fn;
+  }
+  getSamplingGrid(transform) {
+    const [x0, x1, y0, y1] = this.domain;
+    const [a, b, c, d] = _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.Util.transform(transform, this.matrix);
+    const steps = (span, scale) => (0,_shared_math_clamp_js__WEBPACK_IMPORTED_MODULE_4__.MathClamp)(Math.ceil(Math.abs(span) * scale), 1, FunctionBasedShading.MAX_STEP_COUNT);
+    return [steps(x1 - x0, Math.hypot(a, b)), steps(y1 - y0, Math.hypot(c, d))];
+  }
+  getIR([stepsX, stepsY]) {
+    const {
+      cs,
+      fn,
+      matrix
+    } = this;
+    const [x0, x1, y0, y1] = this.domain;
     const verticesPerRow = stepsX + 1;
     const totalVertices = (stepsY + 1) * verticesPerRow;
-    const coords = this.coords = new Float32Array(totalVertices * 2);
-    const colors = this.colors = new Uint8ClampedArray(totalVertices * 4);
+    const coords = new Float32Array(totalVertices * 2);
+    const colors = new Uint8ClampedArray(totalVertices * 4);
     const {
       numComps
     } = cs;
@@ -39624,7 +39628,6 @@ class FunctionBasedShading extends BaseShading {
     const halfStepX = rangeX / 2;
     const halfStepY = rangeY / 2;
     let coordOffset = 0;
-    let compOffset = 0;
     let batchCount = 0;
     let colorOffset = 0;
     for (let row = 0; row <= stepsY; row++) {
@@ -39633,40 +39636,33 @@ class FunctionBasedShading extends BaseShading {
       for (let col = 0; col <= stepsX; col++) {
         const xDomain = x0 + rangeX * col;
         xyBuf[0] = col === stepsX ? xDomain - halfStepX : xDomain;
-        fn(xyBuf, 0, comps, compOffset);
-        compOffset += numComps;
+        fn(xyBuf, 0, comps, batchCount * numComps);
         batchCount++;
         coords[coordOffset] = xDomain;
         coords[coordOffset + 1] = yDomain;
         _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.Util.applyTransform(coords, matrix, coordOffset);
         coordOffset += 2;
-        if (batchCount === batchSize) {
+        if (batchCount === batchSize || coordOffset === coords.length) {
           cs.getRgbItems(comps, batchCount, colors, colorOffset, 1);
           colorOffset += batchCount * 4;
-          compOffset = batchCount = 0;
+          batchCount = 0;
         }
       }
     }
-    if (batchCount > 0) {
-      cs.getRgbItems(comps, batchCount, colors, colorOffset, 1);
-    }
-    const ps = new Uint32Array(totalVertices);
+    const indices = new Uint32Array(totalVertices);
     for (let i = 0; i < totalVertices; i++) {
-      ps[i] = i;
+      indices[i] = i;
     }
-    this.figures = [{
-      type: _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.MeshFigureType.LATTICE,
-      coords: ps,
-      colors: new Uint32Array(ps),
-      verticesPerRow
-    }];
-  }
-  getIR() {
     const {
       posData,
       colData,
       vertexCount
-    } = buildMeshVertexData(this.coords, this.colors, this.figures);
+    } = buildMeshVertexData(coords, colors, [{
+      type: _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.MeshFigureType.LATTICE,
+      coords: indices,
+      colors: indices,
+      verticesPerRow
+    }]);
     return ["Mesh", ShadingType.FUNCTION_BASED, posData, colData, vertexCount, this.bounds, this.bbox, this.background];
   }
 }
@@ -47545,7 +47541,7 @@ class WorkerMessageHandler {
       docId,
       apiVersion
     } = docParams;
-    const workerVersion = "7.0.261";
+    const workerVersion = "7.0.263";
     if (apiVersion !== workerVersion) {
       throw new Error(`The API version "${apiVersion}" does not match the Worker version "${workerVersion}".`);
     }
