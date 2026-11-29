@@ -437,8 +437,10 @@ describe("smartwindow-digest-form", () => {
       ok(!dropdown(el, "day"), "A daily digest has no day dropdown");
 
       await chooseOption(win, dropdown(el, "frequency"), "weekly");
-      ok(dropdown(el, "day"), "Choosing weekly shows the day dropdown");
-      await chooseOption(win, dropdown(el, "day"), "5");
+      const day = dropdown(el, "day");
+      ok(day, "Choosing weekly shows the day dropdown");
+      const weekday = day.value == "5" ? 6 : 5;
+      await chooseOption(win, day, String(weekday));
       await chooseOption(win, dropdown(el, "time"), "18");
 
       const saved = BrowserTestUtils.waitForEvent(
@@ -450,7 +452,7 @@ describe("smartwindow-digest-form", () => {
 
       Assert.deepEqual(
         (await DigestManager.getDigestById(existing.id)).schedule,
-        { type: "weekly", weekday: 5, hour: 18, minute: 0 },
+        { type: "weekly", weekday, hour: 18, minute: 0 },
         "The stored schedule is the one chosen"
       );
     });
