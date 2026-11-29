@@ -270,7 +270,10 @@ bool XRSession::IsEnded() const { return mEnded; }
 
 already_AddRefed<Promise> XRSession::End(ErrorResult& aRv) {
   nsCOMPtr<nsIGlobalObject> global = GetParentObject();
-  NS_ENSURE_TRUE(global, nullptr);
+  if (!global) {
+    aRv.ThrowInvalidStateError("The XRSession has no window.");
+    return nullptr;
+  }
 
   ExitPresentInternal();
 
@@ -543,7 +546,10 @@ void XRSession::ExitPresent() { ExitPresentInternal(); }
 already_AddRefed<Promise> XRSession::RequestReferenceSpace(
     const XRReferenceSpaceType& aReferenceSpaceType, ErrorResult& aRv) {
   nsCOMPtr<nsIGlobalObject> global = GetParentObject();
-  NS_ENSURE_TRUE(global, nullptr);
+  if (!global) {
+    aRv.ThrowInvalidStateError("The XRSession has no window.");
+    return nullptr;
+  }
 
   RefPtr<Promise> promise = Promise::Create(global, aRv);
   NS_ENSURE_TRUE(!aRv.Failed(), nullptr);
@@ -599,7 +605,10 @@ already_AddRefed<Promise> XRSession::RequestReferenceSpace(
 already_AddRefed<Promise> XRSession::UpdateTargetFrameRate(float aRate,
                                                            ErrorResult& aRv) {
   nsCOMPtr<nsIGlobalObject> global = GetParentObject();
-  NS_ENSURE_TRUE(global, nullptr);
+  if (!global) {
+    aRv.ThrowInvalidStateError("The XRSession has no window.");
+    return nullptr;
+  }
 
   RefPtr<Promise> promise = Promise::Create(global, aRv);
   NS_ENSURE_TRUE(!aRv.Failed(), nullptr);
@@ -655,7 +664,8 @@ void XRSession::Shutdown() {
   mViewerPosePoolIndex = 0;
   mFramePool.Clear();
   mFramePoolIndex = 0;
-  mActiveRenderState = nullptr;
+  // The active render state is kept: script can still read it from the
+  // session and its frames.
   mPendingRenderState = nullptr;
   mFrameRequestCallbacks.Clear();
 
@@ -717,6 +727,9 @@ void XRSession::DisconnectFromOwner() {
 void XRSession::LastRelease() {
   // We don't want to wait for the GC to free up the presentation
   // for use in other documents, so we do this in LastRelease().
+  // Nothing may keep a reference to the session from here on, so no event is
+  // dispatched to it.
+  mEnded = true;
   Shutdown();
 }
 
