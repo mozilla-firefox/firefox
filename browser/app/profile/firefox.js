@@ -558,10 +558,18 @@ pref("browser.urlbar.clipboard.featureGate", false);
 
 // Whether a user interaction, such as right-clicking a urlbar result, opens the
 // result's context menu.
+#ifdef NIGHTLY_BUILD
+pref("browser.urlbar.contextMenu.featureGate", true);
+#else
 pref("browser.urlbar.contextMenu.featureGate", false);
+#endif
 
 // Whether urlbar result menus offer to open the result in a new tab or window.
+#ifdef NIGHTLY_BUILD
+pref("browser.urlbar.resultTargetMenu.featureGate", true);
+#else
 pref("browser.urlbar.resultTargetMenu.featureGate", false);
+#endif
 
 // The minimum prefix length of a weather keyword the user must type to trigger
 // the suggestion. 0 means the min length should be taken from Nimbus or remote
