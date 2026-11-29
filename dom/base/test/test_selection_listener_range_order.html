@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Selection keeps checking the range order when a listener moves a range while a range is added</title>
+<script src="/tests/SimpleTest/SimpleTest.js"></script>
+<link rel="stylesheet" href="/tests/SimpleTest/test.css">
+</head>
+<body>
+<p id="p0">zero</p>
+<p id="p1">one</p>
+<p id="p2">two</p>
+<p id="p3">three</p>
+<script>
+"use strict";
+
+add_task(function test_listener_moves_range_while_adding() {
+  const [p0, p1, p2, p3] = ["p0", "p1", "p2", "p3"].map(id =>
+    document.getElementById(id)
+  );
+  const selection = document.getSelection();
+  selection.removeAllRanges();
+
+  const rangeAt = node => {
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    return range;
+  };
+  const movedRange = rangeAt(p0);
+  selection.addRange(movedRange);
+  selection.addRange(rangeAt(p2));
+
+  let armed = false;
+  let notifications = 0;
+  let nestedNotification = false;
+  const listener = {
+    notifySelectionChanged() {
+      notifications++;
+      if (!armed) {
+        return;
+      }
+      armed = false;
+      const before = notifications;
+      movedRange.selectNodeContents(p3);
+      nestedNotification = notifications > before;
+    },
+  };
+  const wrappedSelection = SpecialPowers.wrap(selection);
+  wrappedSelection.addSelectionListener(listener);
+  try {
+    armed = true;
+    selection.addRange(rangeAt(p1));
+  } finally {
+    wrappedSelection.removeSelectionListener(listener);
+  }
+
+  is(selection.rangeCount, 3, "The selection should have 3 ranges");
+  ok(
+    nestedNotification,
+    "Moving a range from the listener should notify the listeners again"
+  );
+  ok(
+    selection.containsNode(p3.firstChild),
+    "The range moved by the listener should still be found"
+  );
+  ok(
+    selection.containsNode(p1.firstChild),
+    "The added range should still be found"
+  );
+  ok(
+    !selection.containsNode(p0.firstChild),
+    "The old position of the moved range should not be found"
+  );
+  selection.removeAllRanges();
+});
+</script>
+</body>
+</html>
