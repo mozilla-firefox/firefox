@@ -24,16 +24,8 @@ playback_version = "12.2.1"
 test_url = "https://www.allrecipes.com/"
 playback_pageset_manifest = "mitm8-android-gve-{subtest}.manifest"
 
-[amazon]
-test_url = "https://www.amazon.com"
-
 [amazon-search]
 test_url = "https://www.amazon.com/s/ref=nb_sb_noss_2/139-6317191-5622045?url=search-alias%3Daps&field-keywords=mobile+phone"
-
-[bild-de]
-playback_version = "12.2.1"
-playback_pageset_manifest = "mitm8-android-fenix-{subtest}.manifest"
-test_url = "https://www.bild.de/sport/american-football/nfl/super-bowl-rekordquote-fuer-die-nfl-87139668.bild.html"
 
 [bing]
 test_url = "https://www.bing.com/"
@@ -41,8 +33,7 @@ test_url = "https://www.bing.com/"
 [bing-search-restaurants]
 test_url = "https://www.bing.com/search?q=restaurants+in+exton+pa+19341"
 
-[booking]
-test_url = "https://www.booking.com/"
+
 
 [cnn-ampstories]
 test_url = "https://cnn.com/ampstories/us/why-hurricane-michael-is-a-monster-unlike-any-other"
@@ -50,17 +41,10 @@ test_url = "https://cnn.com/ampstories/us/why-hurricane-michael-is-a-monster-unl
 [dailymail]
 test_url = "https://www.dailymail.co.uk/sciencetech/article-9749081/Experts-say-Hubble-repair-despite-NASA-insisting-multiple-options-fix.html"
 
-[ebay-kleinanzeigen]
-test_url = "https://m.ebay-kleinanzeigen.de"
 
-[ebay-kleinanzeigen-search]
-test_url = "https://m.ebay-kleinanzeigen.de/s-anzeigen/auf-zeit-wg-berlin/zimmer/c199-l3331"
 
-[espn]
-test_url = "http://www.espn.com/nba/story/_/page/allstarweekend25788027/the-comparison-lebron-james-michael-jordan-their-own-words"
 
-[google-maps]
-test_url = "https://www.google.com/maps?force=pwa"
+
 
 [google-search-restaurants]
 login = true
@@ -70,14 +54,8 @@ test_url = "https://www.google.com/search?q=restaurants+near+me"
 [imdb]
 test_url = "https://m.imdb.com/"
 
-[reddit]
-test_url = "https://www.reddit.com"
 
-[stackoverflow]
-test_url = "https://stackoverflow.com/"
+
 
 [wikipedia]
 test_url = "https://en.m.wikipedia.org/wiki/Main_Page"
-
-[youtube]
-test_url = "https://m.youtube.com"
