@@ -3378,7 +3378,11 @@
     Header text for a section on the home screen.
   -->
   <string name="pocket_stories_header_2">Shembuj</string>
-  <!-- Header text for the Stories screen. -->
+  <!--
+    Pocket recommended stories
+
+    Header text for the Stories screen.
+  -->
   <string name="stories_screen_text_news">Lajme</string>
   <!--
     Context description text for the "Discover more" button in the stories home screen section
@@ -4292,6 +4296,8 @@
   <string name="pdf_tools_sign_content_description_2">Shtoni një nënshkrim</string>
   <!-- Content description for accessibility (used by screen readers): Description of the button that downloads the PDF displayed on the screen to the user's device. -->
   <string name="pdf_tools_download_content_description">Shkarkojeni si PDF</string>
+  <!-- Content description for accessibility (used by screen readers): Description for the button that opens the sharing options for the PDF being displayed on the screen. -->
+  <string name="pdf_tools_share_content_description">Ndani PDF me të tjerë</string>
   <!--
     PDF viewer add a signature dialog
 
