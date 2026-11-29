@@ -1920,33 +1920,33 @@ void CustomElementReactionsStack::InvokeReactions(ElementQueue* aElementQueue,
       continue;
     }
 
+    // https://html.spec.whatwg.org/multipage/custom-elements.html#invoke-custom-element-reactions
+    // step 1.3: dequeue each reaction before invoking it, since a reentrant
+    // invocation can consume reactions from this queue, and a reaction can be
+    // enqueued for this element while it runs.
     auto& reactions = elementData->mReactionQueue;
-    for (uint32_t j = 0; j < reactions.Length(); ++j) {
-      // Transfer the ownership of the entry due to reentrant invocation of
-      // this function.
-      auto reaction(std::move(reactions.ElementAt(j)));
-      if (reaction) {
-        if (!aGlobal && reaction->IsUpgradeReaction()) {
-          nsIGlobalObject* global = element->GetRelevantGlobal();
-          MOZ_ASSERT(!aes);
-          aes.emplace(global, "custom elements reaction invocation");
-        }
-        ErrorResult rv;
-        reaction->Invoke(MOZ_KnownLive(element), rv);
-        if (aes) {
-          JSContext* cx = aes->cx();
-          if (rv.MaybeSetPendingException(cx)) {
-            aes->ReportException();
-          }
-          MOZ_ASSERT(!JS_IsExceptionPending(cx));
-          if (!aGlobal && reaction->IsUpgradeReaction()) {
-            aes.reset();
-          }
-        }
-        MOZ_ASSERT(!rv.Failed());
+    while (!reactions.IsEmpty()) {
+      UniquePtr<CustomElementReaction> reaction = std::move(reactions[0]);
+      reactions.RemoveElementAt(0);
+      if (!aGlobal && reaction->IsUpgradeReaction()) {
+        nsIGlobalObject* global = element->GetRelevantGlobal();
+        MOZ_ASSERT(!aes);
+        aes.emplace(global, "custom elements reaction invocation");
       }
+      ErrorResult rv;
+      reaction->Invoke(MOZ_KnownLive(element), rv);
+      if (aes) {
+        JSContext* cx = aes->cx();
+        if (rv.MaybeSetPendingException(cx)) {
+          aes->ReportException();
+        }
+        MOZ_ASSERT(!JS_IsExceptionPending(cx));
+        if (!aGlobal && reaction->IsUpgradeReaction()) {
+          aes.reset();
+        }
+      }
+      MOZ_ASSERT(!rv.Failed());
     }
-    reactions.Clear();
   }
   aElementQueue->Clear();
 }
