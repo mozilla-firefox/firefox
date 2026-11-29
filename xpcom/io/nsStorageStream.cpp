@@ -11,7 +11,6 @@
  */
 
 #include "mozilla/Mutex.h"
-#include "mozilla/ResultExtensions.h"
 #include "nsAlgorithm.h"
 #include "nsStorageStream.h"
 #include "nsSegmentedBuffer.h"
