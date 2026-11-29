@@ -1593,8 +1593,8 @@ nsAVIFDecoder::DecodeResult nsAVIFDecoder::DoDecodeInternal(
 
   // The views of a stereo pair are decoded side by side, and laid out at the
   // size of one.
-  const bool isStereo = gfx::gfxVars::GetUseStereoscopicOutputOrDefault() &&
-                        bool(GetDecoderFlags() & DecoderFlags::STEREO_PAIRS) &&
+  const bool isStereo = bool(GetDecoderFlags() & DecoderFlags::STEREO_PAIRS) &&
+                        gfx::gfxVars::GetUseStereoscopicOutputOrDefault() &&
                         parsedImage.mStereoViewImage && !mIsAnimated &&
                         !mHasAlpha && orientation.IsIdentity() &&
                         ispeImageSize && ispeImageSize->width <= INT32_MAX / 2;

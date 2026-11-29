@@ -163,8 +163,8 @@ nsresult nsJPEGDecoder::InitInternal() {
     jpeg_save_markers(&mInfo, JPEG_APP0 + m, 0xFFFF);
   }
 
-  mMightBeMPO = gfx::gfxVars::GetUseStereoscopicOutputOrDefault() && !mIsPDF &&
-                bool(GetDecoderFlags() & DecoderFlags::STEREO_PAIRS);
+  mMightBeMPO = bool(GetDecoderFlags() & DecoderFlags::STEREO_PAIRS) &&
+                !mIsPDF && gfx::gfxVars::GetUseStereoscopicOutputOrDefault();
 
   return NS_OK;
 }

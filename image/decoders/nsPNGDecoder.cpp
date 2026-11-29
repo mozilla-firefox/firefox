@@ -18,6 +18,7 @@
 #include "gfxPlatform.h"
 #include "imgFrame.h"
 #include "mozilla/DebugOnly.h"
+#include "mozilla/gfx/gfxVars.h"
 #include "nsColor.h"
 #include "nsRect.h"
 #include "nspr.h"
@@ -388,8 +389,13 @@ nsresult nsPNGDecoder::InitInternal() {
 #endif
 
 #ifdef PNG_READ_USER_CHUNKS_SUPPORTED
-  png_set_read_user_chunk_fn(mPNG, static_cast<png_voidp>(this),
-                             nsPNGDecoder::user_chunk_callback);
+  // libpng buffers every unknown chunk for this callback, so it is only set
+  // for the images that can be shown as stereoscopic pairs.
+  if (bool(GetDecoderFlags() & DecoderFlags::STEREO_PAIRS) &&
+      gfx::gfxVars::GetUseStereoscopicOutputOrDefault()) {
+    png_set_read_user_chunk_fn(mPNG, static_cast<png_voidp>(this),
+                               nsPNGDecoder::user_chunk_callback);
+  }
 #endif
 
   // use this as libpng "progressive pointer" (retrieve in callbacks)
