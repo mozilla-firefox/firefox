@@ -2619,13 +2619,14 @@ pub fn read_avif<T: Read>(f: &mut T, strictness: ParseStrictness) -> Result<Avif
     let mut stereo_view_item = None;
 
     // store data or record location of relevant items
-    for (item_id, loc) in iloc_items {
-        let item = if Some(item_id) == primary_item_id {
-            &mut primary_item
+    'items: for (item_id, loc) in iloc_items {
+        // The image is shown without its other view if that view has no data.
+        let (item, is_optional) = if Some(item_id) == primary_item_id {
+            (&mut primary_item, false)
         } else if Some(item_id) == alpha_item_id {
-            &mut alpha_item
+            (&mut alpha_item, false)
         } else if Some(item_id) == stereo_view_item_id {
-            &mut stereo_view_item
+            (&mut stereo_view_item, true)
         } else {
             continue;
         };
@@ -2687,6 +2688,10 @@ pub fn read_avif<T: Read>(f: &mut T, strictness: ParseStrictness) -> Result<Avif
                     }
 
                     if !found {
+                        if is_optional {
+                            *item = None;
+                            continue 'items;
+                        }
                         return Status::IlocNotFound.into();
                     }
                 }
@@ -2696,14 +2701,25 @@ pub fn read_avif<T: Read>(f: &mut T, strictness: ParseStrictness) -> Result<Avif
                     for extent in loc.extents {
                         let found = find_and_add_to_item(&extent, idat)?;
                         if !found {
+                            if is_optional {
+                                *item = None;
+                                continue 'items;
+                            }
                             return Status::IlocNotFound.into();
                         }
                     }
+                } else if is_optional {
+                    *item = None;
+                    continue;
                 } else {
                     return Status::IdatMissing.into();
                 }
             }
             ConstructionMethod::Item => {
+                if is_optional {
+                    *item = None;
+                    continue;
+                }
                 fail_with_status_if(
                     strictness != ParseStrictness::Permissive,
                     Status::ConstructionMethod,
@@ -3123,19 +3139,29 @@ fn read_grpl<T: Read>(src: &mut BMFFBox<T>) -> Result<TryVec<StereoPair>> {
     while let Some(mut b) = iter.next_box()? {
         trace!("read_grpl parsing {:?} entity group", b.head.name);
         if b.head.name == BoxType::StereoPairEntityGroupBox {
-            let _version = read_fullbox_extra(&mut b)?;
-            let _group_id = be_u32(&mut b)?;
-            // The first entity is the left view, the second the right one.
-            if be_u32(&mut b)? == 2 {
-                let left = ItemId(be_u32(&mut b)?);
-                let right = ItemId(be_u32(&mut b)?);
-                stereo_pairs.push(StereoPair { left, right })?;
+            // Images are shown without the groups that cannot be read.
+            match read_stereo_pair(&mut b) {
+                Ok(Some(stereo_pair)) => stereo_pairs.push(stereo_pair)?,
+                Ok(None) => {}
+                Err(e) => warn!("Ignoring a stereo pair entity group: {e:?}"),
             }
         }
         skip_box_remain(&mut b)?;
         check_parser_state!(b.content);
     }
     Ok(stereo_pairs)
+}
+
+fn read_stereo_pair<T: Read>(src: &mut BMFFBox<T>) -> Result<Option<StereoPair>> {
+    let _version = read_fullbox_extra(src)?;
+    let _group_id = be_u32(src)?;
+    // The first entity is the left view, the second the right one.
+    if be_u32(src)? != 2 {
+        return Ok(None);
+    }
+    let left = ItemId(be_u32(src)?);
+    let right = ItemId(be_u32(src)?);
+    Ok(Some(StereoPair { left, right }))
 }
 
 /// Parse an Item Properties Box
