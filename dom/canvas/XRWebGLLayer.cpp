@@ -268,19 +268,29 @@ void XRWebGLLayer::EndAnimationFrame() {
   }
 }
 
-HTMLCanvasElement* XRWebGLLayer::GetCanvas() { return mWebGL->GetCanvas(); }
+// The session can call these after cycle collection has unlinked the layer.
+HTMLCanvasElement* XRWebGLLayer::GetCanvas() {
+  return mWebGL ? mWebGL->GetCanvas() : nullptr;
+}
 
 void XRWebGLLayer::PresentOnCanvas(bool aPresent) {
-  if (aPresent && mFramebuffer) {
+  if (!mWebGL || !mFramebuffer) {
+    return;
+  }
+  if (aPresent) {
     mWebGL->SetXRPresentationFramebuffer(
         mFramebuffer, gfx::IntSize(int32_t(FramebufferWidth()),
                                    int32_t(FramebufferHeight())));
   } else {
-    mWebGL->SetXRPresentationFramebuffer(nullptr, gfx::IntSize());
+    mWebGL->ClearXRPresentationFramebuffer(mFramebuffer);
   }
 }
 
-void XRWebGLLayer::SubmitFrameToCanvas() { mWebGL->MarkCanvasDirty(); }
+void XRWebGLLayer::SubmitFrameToCanvas() {
+  if (mWebGL) {
+    mWebGL->MarkCanvasDirty();
+  }
+}
 
 void XRWebGLLayer::SessionEnded() { DeleteFramebuffer(); }
 

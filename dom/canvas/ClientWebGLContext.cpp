@@ -535,7 +535,8 @@ void ClientWebGLContext::Run_WithDestArgTypes(
 // ------------------------- Composition, etc -------------------------
 
 void ClientWebGLContext::OnBeforePaintTransaction() {
-  if (!mXRPresentationFramebuffer) {
+  const WebGLFramebufferJS* const xrFb = GetXRPresentationFramebuffer();
+  if (!xrFb) {
     Present(nullptr);
     return;
   }
@@ -547,8 +548,17 @@ void ClientWebGLContext::OnBeforePaintTransaction() {
   mIsCanvasDirty = false;
   CancelAutoFlush();
   const auto asyncOptions = PrepareAsyncSwapChainOptions(nullptr, false);
-  Run<RPROC(Present)>(mXRPresentationFramebuffer->mId, GetTexTypeForSwapChain(),
-                      false, asyncOptions);
+  Run<RPROC(Present)>(xrFb->mId, GetTexTypeForSwapChain(), false, asyncOptions);
+}
+
+const WebGLFramebufferJS* ClientWebGLContext::GetXRPresentationFramebuffer()
+    const {
+  // The framebuffer does not outlive a loss of the context.
+  if (mXRPresentationFramebuffer &&
+      mXRPresentationFramebuffer->IsUsable(*this)) {
+    return mXRPresentationFramebuffer;
+  }
+  return nullptr;
 }
 
 void ClientWebGLContext::SetXRPresentationFramebuffer(
@@ -558,16 +568,24 @@ void ClientWebGLContext::SetXRPresentationFramebuffer(
   MarkCanvasDirty();
 }
 
+void ClientWebGLContext::ClearXRPresentationFramebuffer(
+    const WebGLFramebufferJS* const aFramebuffer) {
+  if (mXRPresentationFramebuffer == aFramebuffer) {
+    SetXRPresentationFramebuffer(nullptr, gfx::IntSize());
+  }
+}
+
 Maybe<gfx::IntSize> ClientWebGLContext::GetFrontBufferSizeOverride() const {
-  if (!mXRPresentationFramebuffer) {
+  if (!GetXRPresentationFramebuffer()) {
     return Nothing();
   }
   return Some(mXRPresentationSize);
 }
 
 layers::TextureFlags ClientWebGLContext::GetFrontBufferStereoFlags() const {
-  return mXRPresentationFramebuffer ? layers::TextureFlags::STEREO_SIDE_BY_SIDE
-                                    : layers::TextureFlags::NO_FLAGS;
+  return GetXRPresentationFramebuffer()
+             ? layers::TextureFlags::STEREO_SIDE_BY_SIDE
+             : layers::TextureFlags::NO_FLAGS;
 }
 
 void ClientWebGLContext::EndComposition() {
@@ -694,7 +712,7 @@ Maybe<layers::SurfaceDescriptor> ClientWebGLContext::GetFrontBuffer(
     }
   }
 
-  const auto* const syncFb = fb || vr ? fb : mXRPresentationFramebuffer.get();
+  const auto* const syncFb = fb || vr ? fb : GetXRPresentationFramebuffer();
   if (needsSync &&
       !child->SendGetFrontBuffer(syncFb ? syncFb->mId : 0, vr, &syncDesc)) {
     return {};
@@ -7737,14 +7755,15 @@ NS_IMPL_CYCLE_COLLECTION_UNLINK_BEGIN(ClientWebGLContext)
   tmp->RemoveShutdownObserver();
   // Don't forget nsICanvasRenderingContextInternal's members.
   NS_IMPL_CYCLE_COLLECTION_UNLINK(mExtLoseContext, mNotLost, mCanvasElement,
-                                  mOffscreenCanvas)
+                                  mOffscreenCanvas, mXRPresentationFramebuffer)
   NS_IMPL_CYCLE_COLLECTION_UNLINK_PRESERVED_WRAPPER
   NS_IMPL_CYCLE_COLLECTION_UNLINK_WEAK_PTR
 NS_IMPL_CYCLE_COLLECTION_UNLINK_END
 
 NS_IMPL_CYCLE_COLLECTION_TRAVERSE_BEGIN(ClientWebGLContext)
   NS_IMPL_CYCLE_COLLECTION_TRAVERSE(mExtLoseContext, mNotLost, mCanvasElement,
-                                    mOffscreenCanvas)
+                                    mOffscreenCanvas,
+                                    mXRPresentationFramebuffer)
 NS_IMPL_CYCLE_COLLECTION_TRAVERSE_END
 
 // -----------------------------

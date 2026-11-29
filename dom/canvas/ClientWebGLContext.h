@@ -2465,9 +2465,11 @@ class ClientWebGLContext final : public nsICanvasRenderingContextInternal,
 
   // Shows the opaque framebuffer of an XR session in place of the drawing
   // buffer, with the views of the left and right eyes side by side, until
-  // called with null. Each frame of the session marks the canvas dirty.
+  // it is cleared. Each frame of the session marks the canvas dirty.
   void SetXRPresentationFramebuffer(WebGLFramebufferJS* aFramebuffer,
                                     const gfx::IntSize& aSize);
+  // Shows the drawing buffer again, if aFramebuffer is still the one shown.
+  void ClearXRPresentationFramebuffer(const WebGLFramebufferJS* aFramebuffer);
 
  protected:
   uint32_t GetPrincipalHashValue() const;
@@ -2485,6 +2487,10 @@ class ClientWebGLContext final : public nsICanvasRenderingContextInternal,
   bool mXRCompatible = false;
   RefPtr<WebGLFramebufferJS> mXRPresentationFramebuffer;
   gfx::IntSize mXRPresentationSize;
+
+  // The framebuffer set by SetXRPresentationFramebuffer(), while it can be
+  // presented.
+  const WebGLFramebufferJS* GetXRPresentationFramebuffer() const;
 };
 
 // used by DOM bindings in conjunction with GetParentObject
