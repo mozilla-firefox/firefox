@@ -154,8 +154,6 @@ support-files = [
 
 ["browser_smartwindow_first_action_log_telemetry.js"]
 
-["browser_smartwindow_first_character_telemetry.js"]
-
 ["browser_smartwindow_first_turn_direct_answer_telemetry.js"]
 
 ["browser_smartwindow_first_turn_outcomes_telemetry.js"]

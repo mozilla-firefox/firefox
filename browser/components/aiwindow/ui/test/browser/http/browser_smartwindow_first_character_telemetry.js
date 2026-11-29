@@ -16,10 +16,7 @@ describe("SmartWindowFirstCharacterTelemetry", () => {
     sb = sinon.createSandbox();
     sb.stub(lazy.IntentClassifier, "getPromptIntent").resolves("chat");
     await SpecialPowers.pushPrefEnv({
-      set: [
-        ["browser.smartwindow.firstrun.modelChoice", "0"],
-        ["browser.smartwindow.customEndpoint", "http://localhost:0/v1"],
-      ],
+      set: [["browser.smartwindow.firstrun.modelChoice", "0"]],
     });
     Services.fog.testResetFOG();
   });
@@ -31,7 +28,7 @@ describe("SmartWindowFirstCharacterTelemetry", () => {
 
   it("records the first rendered character after non-text tokens", async () => {
     const visibleText = Promise.withResolvers();
-    await AIWindowTestUtils.withHTTPChatWindow(
+    await MockOpenAIServer.withChatWindow(
       {
         streamChunks: ["§followup:next question§", "Hello", " world."],
         beforeStreamChunk: index =>

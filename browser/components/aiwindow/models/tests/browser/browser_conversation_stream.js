@@ -60,81 +60,6 @@ function getLastAssistantResponse(conversation) {
     .at(-1);
 }
 
-add_task(async function test_chat_streams_end_to_end() {
-  const requests = [];
-  await withServer(
-    {
-      streamChunks: ["Hello ", "from mock server."],
-      onRequest(body) {
-        requests.push(body);
-      },
-    },
-    async () => {
-      const conversation = new ChatConversation({
-        title: "chat title",
-        description: "chat desc",
-        pageUrl: new URL("https://example.com"),
-        pageMeta: {},
-      });
-      conversation.addUserMessage("Please say hello", "https://example.com", 0);
-      conversation.addAssistantMessage("text", "");
-
-      // withServer sets up the mock HTTP server, so use the real engine
-      const engine = await openAIEngine.build({
-        model: TEST_MODEL,
-        serviceType: SERVICE_TYPES.AI,
-        purpose: PURPOSES.CHAT,
-        flowId: null,
-        feature: MODEL_FEATURES.CHAT,
-      });
-      conversation.engine = engine;
-      await Chat.fetchWithHistory({ conversation });
-
-      Assert.equal(
-        getLastAssistantResponse(conversation).content.body,
-        "Hello from mock server.",
-        "Assistant text streams end to end"
-      );
-
-      Assert.equal(requests.length, 1, "Single OpenAI request sent");
-      Assert.ok(requests[0].stream, "Request uses streaming");
-      Assert.equal(requests[0].messages?.length, 1, "User message forwarded");
-      Assert.equal(
-        requests[0].messages?.[0]?.content,
-        "Please say hello",
-        "User content forwarded"
-      );
-      Assert.equal(
-        requests[0].messages?.[0]?.role,
-        "user",
-        "User role preserved"
-      );
-
-      const toolMessages = conversation.messages.filter(
-        message => message.role === MESSAGE_ROLE.TOOL
-      );
-      Assert.equal(toolMessages.length, 0, "No tool calls for plain response");
-
-      Assert.ok(Chat.lastUsage, "Usage should be captured from stream");
-      Assert.equal(
-        Chat.lastUsage.prompt_tokens,
-        10,
-        "prompt_tokens should be 10"
-      );
-      Assert.equal(
-        Chat.lastUsage.completion_tokens,
-        5,
-        "completion_tokens should be 5"
-      );
-      Assert.equal(
-        Chat.lastUsage.total_tokens,
-        15,
-        "total_tokens should be 15"
-      );
-    }
-  );
-});
-
 add_task(async function test_chat_tool_call_get_open_tabs() {
   const { AIWindow } = ChromeUtils.importESModule(
     "moz-src:///browser/components/aiwindow/ui/modules/AIWindow.sys.mjs"
@@ -147,6 +72,7 @@ add_task(async function test_chat_tool_call_get_open_tabs() {
     .stub(AIWindow, "isAIWindowActive")
     .callsFake(win => win === window);
 
+  const mockEngineManager = new MockEngineManager();
   let tab1, tab2;
   try {
     tab1 = await BrowserTestUtils.openNewForegroundTab(
@@ -160,61 +86,56 @@ add_task(async function test_chat_tool_call_get_open_tabs() {
       true
     );
 
-    await withServer(
-      {
-        toolCall: { name: "get_open_tabs", args: "{}" },
-        followupChunks: ["Here are your tabs."],
-      },
-      async () => {
-        const engine = await openAIEngine.build({
-          model: TEST_MODEL,
-          serviceType: SERVICE_TYPES.AI,
-          purpose: PURPOSES.CHAT,
-          flowId: null,
-          feature: MODEL_FEATURES.CHAT,
-        });
-        const conversation = new ChatConversation({
-          title: "chat title",
-          description: "chat desc",
-          pageUrl: new URL("https://example.com"),
-          pageMeta: {},
-        });
-        conversation.engine = engine;
-        conversation.addUserMessage("List tabs", "https://example.com", 0);
-        conversation.addAssistantMessage("text", "");
+    const engine = await openAIEngine.build({
+      model: TEST_MODEL,
+      serviceType: SERVICE_TYPES.AI,
+      purpose: PURPOSES.CHAT,
+      flowId: null,
+      feature: MODEL_FEATURES.CHAT,
+    });
+    const conversation = new ChatConversation({
+      title: "chat title",
+      description: "chat desc",
+      pageUrl: new URL("https://example.com"),
+      pageMeta: {},
+    });
+    conversation.engine = engine;
+    conversation.addUserMessage("List tabs", "https://example.com", 0);
+    conversation.addAssistantMessage("text", "");
 
-        await Chat.fetchWithHistory({ conversation });
+    const fetchPromise = Chat.fetchWithHistory({ conversation });
+    await mockEngineManager.respondToWithToolCall({
+      toolName: "get_open_tabs",
+      toolParams: {},
+    });
+    await mockEngineManager.respondTo({
+      purpose: PURPOSES.CHAT,
+      response: "Here are your tabs.",
+    });
+    await fetchPromise;
 
-        Assert.equal(
-          getLastAssistantResponse(conversation).content.body,
-          "Here are your tabs.",
-          "Assistant should stream follow-up text"
-        );
+    Assert.equal(
+      getLastAssistantResponse(conversation).content.body,
+      "Here are your tabs.",
+      "Assistant should stream follow-up text"
+    );
 
-        const toolMessages = conversation.messages.filter(
-          message => message.role === MESSAGE_ROLE.TOOL
-        );
-        Assert.equal(toolMessages.length, 1, "Tool result recorded");
-        Assert.ok(
-          Array.isArray(toolMessages[0].content.body.tabs),
-          "Tool result should hold a tab list"
-        );
-        info("got tabs: " + JSON.stringify(toolMessages[0].content.body));
-        Assert.equal(
-          toolMessages[0].content.body.tabs.length,
-          2,
-          "Returns both tabs"
-        );
-
-        Assert.ok(Chat.lastUsage, "Usage should be captured after tool call");
-        Assert.equal(
-          Chat.lastUsage.total_tokens,
-          15,
-          "total_tokens should be 15"
-        );
-      }
+    const toolMessages = conversation.messages.filter(
+      message => message.role === MESSAGE_ROLE.TOOL
+    );
+    Assert.equal(toolMessages.length, 1, "Tool result recorded");
+    Assert.ok(
+      Array.isArray(toolMessages[0].content.body.tabs),
+      "Tool result should hold a tab list"
+    );
+    info("got tabs: " + JSON.stringify(toolMessages[0].content.body));
+    Assert.equal(
+      toolMessages[0].content.body.tabs.length,
+      2,
+      "Returns both tabs"
     );
   } finally {
+    await mockEngineManager.cleanupMocks();
     isAIWindowActiveStub.restore();
     BrowserTestUtils.removeTab(tab1);
     BrowserTestUtils.removeTab(tab2);
@@ -529,84 +450,6 @@ add_task(async function test_chat_tool_call_get_user_memories() {
       await MemoryStore.hardDeleteMemory(memory.id);
     }
   }
-});
-
-// End-to-end check that inference parameters actually reach the model request.
-// Uses the real engine + a real local server (withServer), and asserts against
-// the parsed body the server received:
-//   1. params configured on the conversation (e.g. from the RS model config),
-//   2. response_format,
-//   3. tool_choice.
-add_task(async function test_run_forwards_params_to_model_request() {
-  const requests = [];
-  await withServer(
-    {
-      streamChunks: ["ok"],
-      onRequest: body => requests.push(body),
-    },
-    async () => {
-      const engine = await openAIEngine.build({
-        model: TEST_MODEL,
-        serviceType: SERVICE_TYPES.AI,
-        purpose: PURPOSES.CHAT,
-        flowId: null,
-        feature: MODEL_FEATURES.CHAT,
-      });
-
-      const conversation = new Conversation({
-        engine,
-        parameters: { temperature: 0.42, top_p: 0.9 },
-      });
-      conversation.setSystemMessage("system");
-      conversation.addUserMessage("hello");
-
-      const responseFormat = {
-        type: "json_schema",
-        json_schema: {
-          name: "Test",
-          strict: false,
-          schema: { type: "object" },
-        },
-      };
-
-      const generator = conversation.runWithGenerator({
-        streamOptions: { enabled: true },
-        inferenceParams: {
-          tool_choice: "auto",
-          response_format: responseFormat,
-        },
-      });
-      // eslint-disable-next-line no-unused-vars
-      for await (const _chunk of generator) {
-        // Drain the stream so the request completes.
-      }
-
-      Assert.equal(requests.length, 1, "One request reached the model");
-      const body = requests[0];
-
-      // (1) conversation.parameters reach the request.
-      Assert.equal(
-        body.temperature,
-        0.42,
-        "temperature from conversation.parameters reaches the request"
-      );
-      Assert.equal(
-        body.top_p,
-        0.9,
-        "top_p from conversation.parameters reaches the request"
-      );
-
-      // (2) response_format reaches the request.
-      Assert.deepEqual(
-        body.response_format,
-        responseFormat,
-        "response_format reaches the request"
-      );
-
-      // (3) tool_choice reaches the request.
-      Assert.equal(body.tool_choice, "auto", "tool_choice reaches the request");
-    }
-  );
 });
 
 async function setupSmartPageChatEnvironment() {

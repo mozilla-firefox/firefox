@@ -5,7 +5,6 @@
 /**
  * @import { MockLLMEngine, MockedResponse } from "../../../../toolkit/components/ml/tests/MLTestUtils.sys.mjs"
  * @import { ModelFeature } from "moz-src:///browser/components/aiwindow/models/Utils.sys.mjs"
- * @import { HttpServer } from "resource://testing-common/httpd.sys.mjs"
  * @import { SmartbarAction } from "chrome://browser/content/aiwindow/components/input-cta.mjs"
  * @import { ChatConversation } from "moz-src:///browser/components/aiwindow/ui/modules/ChatConversation.sys.mjs"
  */
@@ -36,9 +35,6 @@ const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
   ChatConversation:
     "moz-src:///browser/components/aiwindow/ui/modules/ChatConversation.sys.mjs",
-  HttpServer: "resource://testing-common/httpd.sys.mjs",
-  NetUtil: "resource://gre/modules/NetUtil.sys.mjs",
-  setTimeout: "resource://gre/modules/Timer.sys.mjs",
 });
 
 /**
@@ -54,13 +50,6 @@ export function newConversation() {
     pageMeta: {},
   });
 }
-
-/**
- * @typedef {object} HTTPChatWindowFixture
- * @property {MozBrowser} browser - The new window's selected browser.
- * @property {sinon.SinonStub} buildStub - Records engine builds and delegates
- *   chat and title generation to their production implementations.
- */
 
 /**
  * A conversation with a chat engine, ready for Chat.fetchWithHistory. Call it
@@ -570,14 +559,6 @@ export class MockMemoriesRetrieval {
   }
 }
 
-function readRequestBody(request) {
-  const stream = request.bodyInputStream;
-  const available = stream.available();
-  return lazy.NetUtil.readInputStreamToString(stream, available, {
-    charset: "UTF-8",
-  });
-}
-
 export const AIWindowTestUtils = {
   AIWINDOW_URL: "chrome://browser/content/aiwindow/aiWindow.html",
 
@@ -800,6 +781,15 @@ export const AIWindowTestUtils = {
       delete testContext.scope;
       delete testContext.window;
     });
+  },
+
+  /**
+   * The SpecialPowers of the window passed to `init()`.
+   *
+   * @returns {object}
+   */
+  get specialPowers() {
+    return context().window.SpecialPowers;
   },
 
   async toggleAIWindowPref(SpecialPowers, enabled) {
@@ -1051,94 +1041,6 @@ export const AIWindowTestUtils = {
   },
 
   /**
-   * Runs a chat scenario in a new window with HTTP chat and title responses,
-   * mocked engines for other features, and cleanup of its requests and window.
-   *
-   * @param {MockOpenAIServerOptions} serverOptions - The HTTP response options.
-   * @param {(fixture: HTTPChatWindowFixture) => Promise<void>} task
-   *   The chat scenario to run.
-   * @returns {Promise<void>}
-   */
-  async withHTTPChatWindow(serverOptions, task) {
-    const { SpecialPowers } = context().window;
-    const { server, port } = AIWindowTestUtils.startMockOpenAI(serverOptions);
-    await SpecialPowers.pushPrefEnv({
-      set: [
-        ["browser.smartwindow.endpoint", `http://localhost:${port}/v1`],
-        ["browser.smartwindow.customEndpoint", `http://localhost:${port}/v1`],
-      ],
-    });
-
-    const sandbox = sinon.createSandbox();
-    const realFeatures = new Set(["chat", "title-generation"]);
-    const originalBuild = openAIEngine.build.bind(openAIEngine);
-    sandbox.stub(openAIEngine, "build").callsFake(async config => {
-      if (realFeatures.has(config.feature)) {
-        return originalBuild(config);
-      }
-      return {
-        feature: config.feature,
-        model: config.model,
-        async run() {
-          return { finalOutput: "Mock" };
-        },
-        runWithGenerator() {},
-      };
-    });
-    sandbox.stub(AuthProvider, "getToken").resolves("mock-fxa-token");
-    const abortController = new AbortController();
-    const turns = new Set();
-    const conversations = new Set();
-    let win;
-
-    try {
-      const fetchWithHistory = sandbox
-        .stub(Chat, "fetchWithHistory")
-        .callsFake(options => {
-          conversations.add(options.conversation);
-          const signal = options.signal
-            ? AbortSignal.any([options.signal, abortController.signal])
-            : abortController.signal;
-          const turn = fetchWithHistory.wrappedMethod.call(Chat, {
-            ...options,
-            signal,
-          });
-          turns.add(turn);
-          const settled = () => turns.delete(turn);
-          turn.then(settled, settled);
-
-          return turn;
-        });
-
-      win = await AIWindowTestUtils.openReadyAIWindow();
-      await task({
-        browser: win.gBrowser.selectedBrowser,
-        buildStub: openAIEngine.build,
-      });
-    } finally {
-      abortController.abort();
-      try {
-        while (turns.size) {
-          await Promise.allSettled(turns);
-        }
-        await Promise.allSettled(
-          Array.from(conversations, conversation => conversation.titlePromise)
-        );
-      } finally {
-        try {
-          if (win) {
-            await BrowserTestUtils.closeWindow(win);
-          }
-        } finally {
-          sandbox.restore();
-          await SpecialPowers.popPrefEnv();
-          await AIWindowTestUtils.stopMockOpenAI(server);
-        }
-      }
-    }
-  },
-
-  /**
    * Wait for the smartbar action to be set.
    *
    * @param {object} browser - The browser element
@@ -1159,279 +1061,5 @@ export const AIWindowTestUtils = {
         `Wait for smartbar action to be "${action}"`
       );
     });
-  },
-
-  /**
-   * @typedef {object} MockToolCall
-   * @property {string} name - The tool function name (e.g. "run_search",
-   *   "get_page_content").
-   * @property {string} [args] - JSON-encoded arguments for the tool call.
-   *   Defaults to "{}".
-   */
-
-  /**
-   * @typedef {object} MockOpenAIServerOptions
-   * @property {string[]} [streamChunks] - Array of content strings sent as
-   *   individual SSE chunks in the streaming response. Defaults to
-   *   ["Hello from mock."].
-   * @property {number} [streamChunkDelayMs] - Delay in milliseconds before
-   *   each streamed chunk. Defaults to 0.
-   * @property {(index: number) => Promise<void>|void} [beforeStreamChunk]
-   *   Called before sending each text chunk; may pause the stream.
-   * @property {MockToolCall|null} [toolCall] - When non-null, the first
-   *   streaming request that includes tools will respond with this tool call
-   *   instead of text content. A subsequent request containing the tool result
-   *   will receive followupChunks as the response. Defaults to null.
-   * @property {string[]} [followupChunks] - Content chunks sent in the
-   *   streaming response after a tool result is received. Only used when
-   *   toolCall is set. Defaults to ["Tool complete."].
-   * @property {Function} [onRequest] - Callback invoked with the parsed
-   *   request body for every request to /v1/chat/completions.
-   * @property {string} [completion] - Content of the non-streaming response.
-   *   Defaults to "Mock response".
-   */
-
-  /**
-   * Starts a local HTTP server that mimics the OpenAI chat completions API.
-   *
-   * Handles both streaming (SSE) and non-streaming (JSON) requests to
-   * /v1/chat/completions. When toolCall is configured, the server simulates
-   * a tool-use round-trip: the first request returns the tool call, and the
-   * follow-up request (containing the tool result) returns followupChunks.
-   *
-   * @deprecated - Please use MockEngineManager unless a test explicitly needs
-   *   the network layer of the OpenAI chat protocol.
-   *   TODO (Bug 2045844): Remove and replace existing usages across test files.
-   * @param {MockOpenAIServerOptions} [options]
-   * @returns {{ server: HttpServer, port: number }} The running server and
-   *   its port number.
-   */
-  startMockOpenAI({
-    streamChunks = ["Hello from mock."],
-    streamChunkDelayMs = 0,
-    beforeStreamChunk,
-    toolCall = null,
-    followupChunks = ["Tool complete."],
-    onRequest,
-    completion = "Mock response",
-  } = {}) {
-    const server = new lazy.HttpServer();
-
-    server.registerPathHandler("/v1/chat/completions", (request, response) => {
-      let bodyText = "";
-      if (request.method === "POST") {
-        try {
-          bodyText = readRequestBody(request);
-        } catch (_) {}
-      }
-
-      let body;
-      try {
-        body = JSON.parse(bodyText || "{}");
-      } catch (_) {
-        body = {};
-      }
-
-      onRequest?.(body);
-
-      const wantsStream = !!body.stream;
-      const tools = Array.isArray(body.tools) ? body.tools : [];
-      const askedForTools = tools.length;
-      const messages = Array.isArray(body.messages) ? body.messages : [];
-      const hasToolResult = messages.some(m => m && m.role === "tool");
-      const timestamp = Math.floor(Date.now() / 1000);
-
-      const startSSE = () => {
-        response.setStatusLine(request.httpVersion, 200, "OK");
-        response.setHeader(
-          "Content-Type",
-          "text/event-stream; charset=utf-8",
-          false
-        );
-        response.setHeader("Cache-Control", "no-cache", false);
-        response.setHeader("Access-Control-Allow-Origin", "*", false);
-        response.processAsync();
-      };
-
-      const sendSSE = obj => {
-        // Encode data so special §followup:§-type tokens preserves utf-8
-        response.write(
-          Array.from(
-            new TextEncoder().encode(`data: ${JSON.stringify(obj)}\n\n`),
-            b => String.fromCharCode(b)
-          ).join("")
-        );
-      };
-
-      if (wantsStream && toolCall && askedForTools && !hasToolResult) {
-        startSSE();
-
-        sendSSE({
-          id: "chatcmpl-aiwindow-stream-tool-1",
-          object: "chat.completion.chunk",
-          created: timestamp,
-          model: "aiwindow-mock",
-          choices: [
-            {
-              index: 0,
-              delta: {
-                content: "",
-                tool_calls: [
-                  {
-                    index: 0,
-                    id: "call_1",
-                    type: "function",
-                    function: {
-                      name: toolCall.name,
-                      arguments: toolCall.args ?? "{}",
-                    },
-                  },
-                ],
-              },
-              finish_reason: null,
-            },
-          ],
-        });
-
-        sendSSE({
-          id: "chatcmpl-aiwindow-stream-tool-2",
-          object: "chat.completion.chunk",
-          created: timestamp,
-          model: "aiwindow-mock",
-          choices: [{ index: 0, delta: {}, finish_reason: "tool_calls" }],
-        });
-
-        response.write("data: [DONE]\n\n");
-        response.finish();
-        return;
-      }
-
-      if (wantsStream && toolCall && askedForTools && hasToolResult) {
-        startSSE();
-
-        followupChunks.forEach((chunk, index) => {
-          sendSSE({
-            id: `chatcmpl-aiwindow-stream-tool-followup-${index}`,
-            object: "chat.completion.chunk",
-            created: timestamp,
-            model: "aiwindow-mock",
-            choices: [
-              {
-                index: 0,
-                delta: { content: chunk },
-                finish_reason:
-                  index === followupChunks.length - 1 ? "stop" : null,
-              },
-            ],
-          });
-        });
-
-        response.write("data: [DONE]\n\n");
-        response.finish();
-        return;
-      }
-
-      if (wantsStream) {
-        startSSE();
-
-        (async () => {
-          for (const [index, chunk] of streamChunks.entries()) {
-            if (beforeStreamChunk) {
-              await beforeStreamChunk(index);
-            }
-            if (streamChunkDelayMs) {
-              await new Promise(resolve =>
-                lazy.setTimeout(resolve, streamChunkDelayMs)
-              );
-            }
-            sendSSE({
-              id: `chatcmpl-aiwindow-stream-${index}`,
-              object: "chat.completion.chunk",
-              created: timestamp,
-              model: "aiwindow-mock",
-              choices: [
-                {
-                  index: 0,
-                  delta: { content: chunk },
-                  finish_reason:
-                    index === streamChunks.length - 1 ? "stop" : null,
-                },
-              ],
-            });
-          }
-
-          response.write("data: [DONE]\n\n");
-          response.finish();
-        })();
-        return;
-      }
-
-      // Non-streaming fallback for conversation starters, title generation, etc.
-      response.setStatusLine(request.httpVersion, 200, "OK");
-      response.setHeader("Content-Type", "application/json", false);
-      response.write(
-        JSON.stringify({
-          id: "chatcmpl-aiwindow-non-stream",
-          object: "chat.completion",
-          created: timestamp,
-          model: "aiwindow-mock",
-          choices: [
-            {
-              index: 0,
-              message: { role: "assistant", content: completion },
-              finish_reason: "stop",
-            },
-          ],
-        })
-      );
-    });
-
-    server.start(-1);
-    return { server, port: server.identity.primaryPort };
-  },
-
-  /**
-   * Stops a running mock OpenAI server.
-   *
-   * @param {HttpServer} server - The server instance returned by
-   *   startMockOpenAI.
-   * @returns {Promise<void>} Resolves when the server has fully stopped.
-   */
-  stopMockOpenAI(server) {
-    return new Promise(resolve => server.stop(resolve));
-  },
-
-  /**
-   * Convenience wrapper that starts a mock OpenAI server, pushes the endpoint
-   * pref, stubs getToken, runs a task, then tears everything down.
-   *
-   * Only for tests of the real engine or HTTP layer; use MockEngineManager
-   * otherwise.
-   *
-   * @param {MockOpenAIServerOptions} serverOptions - Options for the mock
-   *   server.
-   * @param {Function} task - Async callback receiving { port }.
-   */
-  async withServer(serverOptions, task) {
-    const { SpecialPowers } = context().window;
-    const { server, port } = AIWindowTestUtils.startMockOpenAI(serverOptions);
-    await SpecialPowers.pushPrefEnv({
-      set: [
-        ["browser.smartwindow.endpoint", `http://localhost:${port}/v1`],
-        ["browser.smartwindow.customEndpoint", `http://localhost:${port}/v1`],
-      ],
-    });
-
-    const getTokenStub = sinon
-      .stub(AuthProvider, "getToken")
-      .resolves("mock-fxa-token");
-
-    try {
-      await task({ port });
-    } finally {
-      getTokenStub.restore();
-      await SpecialPowers.popPrefEnv();
-      await AIWindowTestUtils.stopMockOpenAI(server);
-    }
   },
 };

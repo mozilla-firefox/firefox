@@ -97,18 +97,6 @@ function waitForSmartbarAction(browser, expectedAction) {
   return AIWindowTestUtils.waitForSmartbarAction(browser, expectedAction);
 }
 
-function startMockOpenAI(options) {
-  return AIWindowTestUtils.startMockOpenAI(options);
-}
-
-function stopMockOpenAI(server) {
-  return AIWindowTestUtils.stopMockOpenAI(server);
-}
-
-function withServer(serverOptions, task) {
-  return AIWindowTestUtils.withServer(serverOptions, task);
-}
-
 let gIntentEngineStub;
 
 // Minimal RS records returned by the global getRemoteClient stub.

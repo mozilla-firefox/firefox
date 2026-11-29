@@ -12,6 +12,7 @@ BROWSER_CHROME_MANIFESTS += [
     "test/browser/chat/browser.toml",
     "test/browser/firstrun/browser.toml",
     "test/browser/get_page_content/browser.toml",
+    "test/browser/http/browser.toml",
     "test/browser/organize_tabs/browser.toml",
     "test/browser/resume/browser.toml",
     "test/browser/sidebar/browser.toml",
@@ -94,6 +95,7 @@ MOZ_SRC_FILES += [
 
 TESTING_JS_MODULES += [
     "test/AIWindowTestUtils.sys.mjs",
+    "test/MockOpenAIServer.sys.mjs",
 ]
 
 EXTRA_COMPONENTS += [

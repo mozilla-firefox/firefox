@@ -369,7 +369,7 @@ async function runScenario(scenario) {
     }
     const baseline = markerBaseline();
 
-    await AIWindowTestUtils.withServer({ streamChunks: CHUNKS }, async () => {
+    await MockOpenAIServer.withServer({ streamChunks: CHUNKS }, async () => {
       // A warm window has already answered something.
       if (scenario.windowState === "warm") {
         await runTurn(browser, "hello there, what is this?");

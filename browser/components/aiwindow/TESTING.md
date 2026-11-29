@@ -29,8 +29,7 @@ not be refactored to Mochia unless explicitly asked to refactor to Mochia.
 - Prove behaviour, preferably with browser tests. Reviewers ask for no new
   xpcshell tests, and push back on tautological tests, assertions, and
   hand-made fakes.
-- Mock model calls with `MockEngineManager`. Use `startMockOpenAI` only to
-  test the real engine and HTTP layer.
+- Mock model calls with `MockEngineManager`.
 - Don't add `*ForTesting` exports or test-only hooks to production modules.
 - Don't sleep, including through `content.setTimeout` or `win.setTimeout`;
   use `BrowserTestUtils.waitForMutationCondition` when a DOM mutation is the condition
