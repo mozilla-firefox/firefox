@@ -53,10 +53,13 @@ export class _CustomizeMenu extends React.PureComponent {
     this.onExited = this.onExited.bind(this);
     this.onCancel = this.onCancel.bind(this);
     this.onDialogClick = this.onDialogClick.bind(this);
+    this.closeWithoutRestoringFocus =
+      this.closeWithoutRestoringFocus.bind(this);
     this.personalizeButtonRef = React.createRef();
     this.dialogRef = React.createRef();
     this.closeButtonRef = React.createRef();
     this._hadLockedPrefs = false;
+    this._skipFocusRestore = false;
   }
 
   componentDidMount() {
@@ -75,6 +78,7 @@ export class _CustomizeMenu extends React.PureComponent {
 
   componentDidUpdate(prevProps) {
     if (this.props.showing && !prevProps.showing) {
+      this._skipFocusRestore = false;
       if (this.props.Prefs.values.browserNovaEnabled) {
         loadThemePickerElements();
       }
@@ -124,6 +128,13 @@ export class _CustomizeMenu extends React.PureComponent {
     }
   }
 
+  // Used by the buttons that open the Custom Widgets sidebar, which takes focus
+  // itself.
+  closeWithoutRestoringFocus() {
+    this._skipFocusRestore = true;
+    this.props.onClose();
+  }
+
   onEntered() {
     if (this.closeButtonRef.current) {
       this.closeButtonRef.current.focus();
@@ -135,9 +146,10 @@ export class _CustomizeMenu extends React.PureComponent {
       this.dialogRef.current.close();
     }
     this.props.closeSubpanels();
-    if (this.personalizeButtonRef.current) {
+    if (this.personalizeButtonRef.current && !this._skipFocusRestore) {
       this.personalizeButtonRef.current.focus();
     }
+    this._skipFocusRestore = false;
   }
 
   render() {
@@ -263,6 +275,7 @@ export class _CustomizeMenu extends React.PureComponent {
                   this.props.mayHaveRecentSearchesWidget
                 }
                 dispatch={this.props.dispatch}
+                onClose={this.closeWithoutRestoringFocus}
                 toggleSectionsMgmtPanel={this.props.toggleSectionsMgmtPanel}
                 showSectionsMgmtPanel={
                   activeSubpanel === CUSTOMIZE_SUBPANELS.SECTIONS
