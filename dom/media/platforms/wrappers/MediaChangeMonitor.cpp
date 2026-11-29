@@ -55,9 +55,13 @@ inline gfx::IntSize ApplyPixelAspectRatio(
   }
   if (aStereoMode == StereoMode::TOP_BOTTOM ||
       aStereoMode == StereoMode::BOTTOM_TOP) {
-    return gfx::IntSize(
-        aImage.Width(),
-        std::max(static_cast<int32_t>(aImage.Height() / aPixelAspectRatio), 1));
+    double height = aImage.Height() / aPixelAspectRatio;
+    // Ignore values that would cause overflow.
+    if (MOZ_UNLIKELY(height > std::numeric_limits<int32_t>::max())) {
+      return aImage;
+    }
+    return gfx::IntSize(aImage.Width(),
+                        std::max(static_cast<int32_t>(height), 1));
   }
   double width = aImage.Width() * aPixelAspectRatio;
   // Ignore values that would cause overflow.
