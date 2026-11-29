@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<!--
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at http://mozilla.org/MPL/2.0/.
+-->
+
+<resources>
+  <!-- Content description (not visible, for screen readers etc.): Description for the overflow menu button in the browser toolbar. -->
+  <string name="mozac_browser_toolbar_menu_button">Izvēlne</string>
+  <!-- Content description: For the clear URL text button. -->
+  <string name="mozac_clear_button_description">Notīrīt</string>
+  <!-- Content description: For the tracking protection toolbar icon, it is set when the site has tracking protection enabled, but none trackers have been blocked or detected. -->
+  <string name="mozac_browser_toolbar_content_description_tracking_protection_on_no_trackers_blocked">Izsekošanas aizsardzība ir ieslēgta</string>
+  <!-- Content description: For the tracking protection toolbar icon, it is set when the site has tracking protection enabled, and trackers have been blocked or detected. -->
+  <string name="mozac_browser_toolbar_content_description_tracking_protection_on_trackers_blocked1">Izsekošanas aizsardzība ir bloķējusi izsekotājus</string>
+  <!-- Content description: For the tracking protection toolbar icon, it is set when the site has tracking protection disabled. -->
+  <string name="mozac_browser_toolbar_content_description_tracking_protection_off_for_a_site1">Aizsardzība pret izsekošanu šajā vietnē ir izslēgta</string>
+  <!-- Content description: For the site security information icon (the site security icon). -->
+  <string name="mozac_browser_toolbar_content_description_site_info">Vietnes informācija</string>
+  <!-- Announcement made by the screen reader when the progress bar is shown and a page is loading -->
+  <string name="mozac_browser_toolbar_progress_loading">Ielādē</string>
+  <!-- Content description: For the autoplay toolbar icon, it is set when the auto play permission is blocking content playing. -->
+  <string name="mozac_browser_toolbar_content_description_autoplay_blocked">Automātiskās atskaņošanas iestatījums ir bloķējis daļu satura</string>
+</resources>
