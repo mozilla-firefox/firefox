@@ -315,13 +315,6 @@ suites:
             ve-vp9-rt-cam: "Measures VP9 encoding performance for 1080p camera input in real-time mode."
             ve-vp9-q-cam: "Measures VP9 encoding performance for 1080p camera input in quality mode."
 
-    interactive:
-        description: "Browsertime tests that interact with the webpage. Includes responsiveness tests as they make use of this support for navigation. This type of test allows the specification of browsertime commands through the test manifest."
-        tests:
-            cnn-nav: "Navigates to cnn main page, then to the world sub-page."
-            reddit-billgates-ama: "Navigates from the Bill Gates AMA to the Reddit members section."
-            reddit-billgates-post-1: "Navigates the `thisisbillgates` user starting at the main user page, then to the posts, comments, hot, and top sections."
-            reddit-billgates-post-2: "Navigates the `thisisbillgates` user starting at the main user page, then to the posts, comments, hot, and top sections."
     nav-bench:
         description: >
             A composite benchmark that measures page loading and sub-navigation performance across
