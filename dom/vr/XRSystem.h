@@ -116,6 +116,8 @@ class XRSystem final : public DOMEventTargetHelper,
   // display as an immersive-vr device.
   static bool IsEnabled(JSContext* aCx, JSObject* aObj);
   static bool IsStereoDisplayAvailable();
+  // Whether the documents of the window can use the stereoscopic display.
+  bool CanUseStereoDisplay() const;
 
   // WebIDL Boilerplate
   static already_AddRefed<XRSystem> Create(nsPIDOMWindowInner* aWindow);

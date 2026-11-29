@@ -215,7 +215,12 @@ void XRSession::UpdateStereoDisplay(HTMLCanvasElement* aCanvas) {
   // The eyes look at the center of the display, from in front of it.
   double screenWidth = StaticPrefs::gfx_stereoscopic_webxr_screen_width();
   if (screenWidth <= 0.0) {
+    // The projection of each eye depends on the width, which is only told in
+    // steps that do not single out a display.
+    const double kWidthStep = 0.05;
     screenWidth = double(screenSize.width) / dpi * 0.0254;
+    screenWidth = std::max(2.0 * kWidthStep,
+                           std::round(screenWidth / kWidthStep) * kWidthStep);
   }
   double distance = StaticPrefs::gfx_stereoscopic_webxr_viewing_distance();
   if (distance <= 0.0) {

@@ -18,6 +18,7 @@
 #include "mozilla/dom/XRSession.h"
 #include "mozilla/gfx/gfxVars.h"
 #include "nsGlobalWindowInner.h"
+#include "nsRFPService.h"
 #include "nsThreadUtils.h"
 
 namespace mozilla::dom {
@@ -70,6 +71,14 @@ bool XRSystem::IsStereoDisplayAvailable() {
          gfxVars::GetUseStereoscopicOutputOrDefault();
 }
 
+bool XRSystem::CanUseStereoDisplay() const {
+  // The sessions of the display tell its size, which stays hidden from the
+  // documents that the size of the screen is hidden from.
+  nsGlobalWindowInner* win = GetOwnerWindow();
+  return IsStereoDisplayAvailable() && win &&
+         !win->ShouldResistFingerprinting(RFPTarget::ScreenRect);
+}
+
 // static
 already_AddRefed<XRSystem> XRSystem::Create(nsPIDOMWindowInner* aWindow) {
   MOZ_ASSERT(aWindow);
@@ -120,7 +129,7 @@ already_AddRefed<Promise> XRSystem::IsSessionSupported(XRSessionMode aMode,
     return promise.forget();
   }
 
-  if (aMode == XRSessionMode::Immersive_vr && IsStereoDisplayAvailable()) {
+  if (aMode == XRSessionMode::Immersive_vr && CanUseStereoDisplay()) {
     if (PermissionsPolicyBlocked()) {
       promise->MaybeRejectWithSecurityError(
           "The xr-spatial-tracking permissions policy is required.");
@@ -230,7 +239,7 @@ already_AddRefed<Promise> XRSystem::RequestSession(
   RefPtr<RequestSessionRequest> request = new RequestSessionRequest(
       aMode, presentationGroup, promise, requiredReferenceSpaceTypes,
       optionalReferenceSpaceTypes);
-  if (aMode == XRSessionMode::Immersive_vr && IsStereoDisplayAvailable()) {
+  if (aMode == XRSessionMode::Immersive_vr && CanUseStereoDisplay()) {
     ResolveStereoDisplaySessionRequest(request);
   } else if (request->WantsHardware() && StaticPrefs::dom_vr_webxr_enabled()) {
     QueueSessionRequestWithEnumeration(request);
