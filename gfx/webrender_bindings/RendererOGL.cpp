@@ -338,10 +338,15 @@ RenderedFrameId RendererOGL::UpdateAndRender(
   bool didRasterize = false;
   bool rendered;
   const uint32_t packing =
-      StaticPrefs::gfx_stereoscopic_enabled_AtStartup()
+      gfx::gfxVars::UseStereoscopicOutput()
           ? StaticPrefs::gfx_stereoscopic_packing_AtStartup()
           : 0;
-  if (present && (mCompositor->IsStereo() || (packing && mCompositor->gl()))) {
+  // The views can only be told apart when WebRender itself draws the frame
+  // into the framebuffers of the GL context.
+  const bool drawsIntoWindow = mCompositor->gl() && !mCompositor->swgl() &&
+                               !mCompositor->ShouldUseNativeCompositor() &&
+                               !mCompositor->UseLayerCompositor();
+  if (present && drawsIntoWindow && (mCompositor->IsStereo() || packing)) {
     rendered = RenderEyes(size, bufferAge, packing, aOutStats, &dirtyRects,
                           &didRasterize);
   } else {
