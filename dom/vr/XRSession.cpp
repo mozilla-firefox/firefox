@@ -433,9 +433,15 @@ void XRSession::PresentToStereoDisplay(XRWebGLLayer* aLayer) {
   ReflowCanvas(canvas);
   UpdateStereoDisplay(canvas);
   if (!sameCanvas) {
+    // The session gets no more than the page could get for the canvas: this
+    // needs the user activation and the permissions of a fullscreen request of
+    // the page. Without them, the session is shown where the canvas is.
     IgnoredErrorResult rv;
-    RefPtr<Promise> promise =
-        canvas->RequestFullscreen(FullscreenOptions(), CallerType::System, rv);
+    RefPtr<Promise> promise = canvas->RequestFullscreen(
+        FullscreenOptions(), CallerType::NonSystem, rv);
+    if (promise) {
+      (void)promise->SetAnyPromiseIsHandled();
+    }
   }
 }
 
