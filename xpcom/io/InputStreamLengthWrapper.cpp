@@ -68,7 +68,6 @@ InputStreamLengthWrapper::InputStreamLengthWrapper(
       mWeakTellableInputStream(nullptr),
       mWeakAsyncInputStream(nullptr),
       mLength(aLength),
-      mConsumed(false),
       mMutex("InputStreamLengthWrapper::mMutex") {
   MOZ_ASSERT(mLength >= 0);
 
@@ -83,7 +82,6 @@ InputStreamLengthWrapper::InputStreamLengthWrapper()
       mWeakTellableInputStream(nullptr),
       mWeakAsyncInputStream(nullptr),
       mLength(-1),
-      mConsumed(false),
       mMutex("InputStreamLengthWrapper::mMutex") {}
 
 InputStreamLengthWrapper::~InputStreamLengthWrapper() = default;
@@ -147,7 +145,6 @@ NS_IMETHODIMP
 InputStreamLengthWrapper::Read(char* aBuffer, uint32_t aCount,
                                uint32_t* aReadCount) {
   NS_ENSURE_STATE(mInputStream);
-  mConsumed = true;
   return mInputStream->Read(aBuffer, aCount, aReadCount);
 }
 
@@ -199,7 +196,6 @@ InputStreamLengthWrapper::CloseWithStatus(nsresult aStatus) {
   NS_ENSURE_STATE(mInputStream);
   NS_ENSURE_STATE(mWeakAsyncInputStream);
 
-  mConsumed = true;
   return mWeakAsyncInputStream->CloseWithStatus(aStatus);
 }
 
@@ -269,7 +265,6 @@ void InputStreamLengthWrapper::Serialize(
   InputStreamHelper::SerializeInputStream(mInputStream, params.stream(),
                                           aMaxSize, aSizeUsed);
   params.length() = mLength;
-  params.consumed() = mConsumed;
 
   aParams = params;
 }
@@ -297,7 +292,6 @@ bool InputStreamLengthWrapper::Deserialize(
   SetSourceStream(stream.forget());
 
   mLength = params.length();
-  mConsumed = params.consumed();
 
   return true;
 }
@@ -309,7 +303,6 @@ InputStreamLengthWrapper::Seek(int32_t aWhence, int64_t aOffset) {
   NS_ENSURE_STATE(mInputStream);
   NS_ENSURE_STATE(mWeakSeekableInputStream);
 
-  mConsumed = true;
   return mWeakSeekableInputStream->Seek(aWhence, aOffset);
 }
 
@@ -318,7 +311,6 @@ InputStreamLengthWrapper::SetEOF() {
   NS_ENSURE_STATE(mInputStream);
   NS_ENSURE_STATE(mWeakSeekableInputStream);
 
-  mConsumed = true;
   return mWeakSeekableInputStream->SetEOF();
 }
 
