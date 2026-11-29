@@ -338,13 +338,15 @@ nsresult nsHttpTransaction::Init(
   // stream whose backing data grew after the size was declared (e.g. a
   // FileBlobImpl whose file was extended via OPFS) could otherwise push excess
   // bytes onto a keep-alive connection, enabling HTTP request smuggling.
+  // A stream that ends short fails the read instead, since the server would
+  // otherwise wait forever for the rest of the body.
   nsCOMPtr<nsIInputStream> cappedRequestBody;
   if (mHasRequestBody && requestContentLength && !mRequestBodyIsStreaming) {
     nsCOMPtr<nsIInputStream> bodyToWrap =
         requestBodyClone ? requestBodyClone.forget()
                          : nsCOMPtr<nsIInputStream>(requestBody);
-    cappedRequestBody =
-        new SlicedInputStream(bodyToWrap.forget(), 0, requestContentLength);
+    cappedRequestBody = new SlicedInputStream(
+        bodyToWrap.forget(), 0, requestContentLength, /* aExactLength */ true);
     requestBody = cappedRequestBody;
   }
 
@@ -903,6 +905,11 @@ nsresult nsHttpTransaction::ReadSegments(nsAHttpSegmentReader* reader,
   nsresult rv =
       mRequestStream->ReadSegments(ReadRequestSegment, this, count, countRead);
   mReader = nullptr;
+
+  // Body shorter than its Content-Length; see the SlicedInputStream in Init.
+  if (rv == NS_BASE_STREAM_INCOMPLETE) {
+    rv = NS_ERROR_NET_PARTIAL_TRANSFER;
+  }
 
   if (m0RTTInProgress && (mEarlyDataDisposition == EARLY_NONE) &&
       NS_SUCCEEDED(rv) && (*countRead > 0)) {
