@@ -5,8 +5,8 @@
 // Please pull this list from, and only from https://publicsuffix.org/list/public_suffix_list.dat,
 // rather than any other VCS sites. Pulling from any other URL is not guaranteed to be supported.
 
-// VERSION: 2026-11-26_18-39-01_UTC
-// COMMIT: 88b076a1fb2ae58cd2a6959d570f075e04d21867
+// VERSION: 2026-11-29_08-21-45_UTC
+// COMMIT: a41d76414645d0089818616ea680f45238f35c83
 
 // Instructions on pulling and using this list can be found at https://publicsuffix.org/list/.
 
@@ -11310,6 +11310,10 @@ adobeioruntime.net
 // Submitted by Gavin Brown <gavin.brown@centralnic.com>
 africa.com
 
+// agental : https://agental.io
+// Submitted by agental <squad@agental.io>
+agental.site
+
 // AgentbaseAI Inc. : https://assistant-ui.com
 // Submitted by Simon Farshid <security@assistant-ui.com>
 *.auiusercontent.com
@@ -11326,6 +11330,10 @@ beep.pl
 // Submitted by Aiven Security Team <security+appdomains@aiven.io>
 aiven.app
 *.aivencloud.com
+
+// AiWebInfra : https://aiwebinfra.com
+// Submitted by AiWebInfra <support@aiwebinfra.com>
+aiwebinfra.app
 
 // Akamai : https://www.akamai.com/
 // Submitted by Akamai Team <publicsuffixlist@akamai.com>
@@ -12508,6 +12516,10 @@ cdn.prod.atlassian-dev.net
 space.fast
 view.fast
 
+// Avatar 8 LLC : https://deed.page
+// Submitted by Avatar 8 LLC <ops@avatar33.com>
+deed.page
+
 // AVM : https://avm.de
 // Submitted by Andreas Weise <a.weise@avm.de>
 myfritz.link
@@ -13016,6 +13028,10 @@ ddnss.org
 // Debian : https://www.debian.org/
 // Submitted by Peter Palfrader / Debian Sysadmin Team <dsa-publicsuffixlist@debian.org>
 debian.net
+
+// DeepDynamic Inc : https://deepdynamic.dev
+// Submitted by Junhyeok Seo / DeepDynamic <mail@deepdynamic.net>
+deepdynamic.space
 
 // Definima : http://www.definima.com/
 // Submitted by Maxence Bitterli <maxence@definima.com>
@@ -13852,6 +13868,10 @@ xyz.ci
 // Submitted by Cadence <contact@freemyip.com>
 freemyip.com
 
+// Fresha : https://www.fresha.com
+// Submitted by Fresha Security <security@fresha.com>
+freshasite.com
+
 // Frusky MEDIA&PR : https://www.frusky.de
 // Submitted by Victor Pupynin <hallo@frusky.de>
 *.frusky.de
@@ -14623,6 +14643,10 @@ krellian.net
 // Abuse reports to <registry@kv-gmbh.de>
 co.de
 
+// Lambforge : https://lambforge.com
+// Submitted by Kristiyan Tachev <security@lambforge.com>
+lambforge.app
+
 // Laravel Holdings, Inc. : https://laravel.com
 // Submitted by André Valentin & James Brooks <security@laravel.com>
 shiptoday.app
@@ -15374,8 +15398,9 @@ omgs.page
 omg.lol
 
 // Omnibond Systems, LLC. : https://www.omnibond.com
-// Submitted by Cole Estep <cole@omnibond.com>
+// Submitted by Omnibond Support <support@omnibond.com>
 cloudycluster.net
+eureka.zone
 
 // OmniWe Limited : https://omniwe.com
 // Submitted by Vicary Archangel <vicary@omniwe.com>
@@ -15833,6 +15858,11 @@ rocky.page
 rub.de
 ruhr-uni-bochum.de
 io.noc.ruhr-uni-bochum.de
+
+// Runable : https://runable.com/
+// Submitted by Omkar <support@runable.com>
+runable.site
+runable.tech
 
 // Rusnames Limited : http://rusnames.ru/
 // Submitted by Sergey Zotov <admin@rusnames.ru>
@@ -16429,6 +16459,10 @@ telebit.io
 // Teleport : https://goteleport.com
 // Submitted by Rob Picard <security@goteleport.com>
 teleport.sh
+
+// TerraMaster : https://www.terra-master.com/
+// Submitted by TerraMaster Team <psl@terra-master.com>
+tnas.online
 
 // Terramind.com, Inc. : https://terramind.com
 // Submitted by Terramind Sites <sites@terramind.com>
