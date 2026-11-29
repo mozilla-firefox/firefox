@@ -32,8 +32,6 @@ not be refactored to Mochia unless explicitly asked to refactor to Mochia.
 - Mock model calls with `MockEngineManager`. Use `startMockOpenAI` only to
   test the real engine and HTTP layer.
 - Don't add `*ForTesting` exports or test-only hooks to production modules.
-- `head.js` installs global sinon stubs. Use `sinon.createSandbox()` per test
-  and never `sinon.restore()`.
 - Don't sleep, including through `content.setTimeout` or `win.setTimeout`;
   use `BrowserTestUtils.waitForMutationCondition` when a DOM mutation is the condition
   being waited on, otherwise use `TestUtils.waitForCondition`.

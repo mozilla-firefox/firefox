@@ -706,8 +706,9 @@ add_task(async function test_edit_digest_rejects_invalid_schedule() {
  * each write to the store once
  */
 add_task(async function test_scheduling_writes_once() {
-  const addSpy = sinon.spy(DigestStore, "addDigest");
-  const updateSpy = sinon.spy(DigestStore, "updateDigest");
+  const sandbox = sinon.createSandbox();
+  const addSpy = sandbox.spy(DigestStore, "addDigest");
+  const updateSpy = sandbox.spy(DigestStore, "updateDigest");
 
   const enabled = await DigestManager.createDigest(makeDigestPartial(), {
     enableNow: true,
@@ -733,7 +734,7 @@ add_task(async function test_scheduling_writes_once() {
     "The single update includes the recomputed next run because of the updated schedule"
   );
 
-  sinon.restore();
+  sandbox.restore();
   await resetStore();
 });
 

@@ -106,6 +106,13 @@ export class MockEngineManager {
   /** @type {any[]} */
   mocks;
   /**
+   * Holds the stubs `cleanupMocks()` restores, apart from sinon's default
+   * sandbox so that a test's `sinon.restore()` leaves them alone.
+   *
+   * @type {sinon.SinonSandbox}
+   */
+  #sandbox = sinon.createSandbox();
+  /**
    * Aborts every chat turn started while the mocks are installed, so none can
    * outlive them.
    *
@@ -124,7 +131,7 @@ export class MockEngineManager {
    * Install the mocks.
    */
   constructor() {
-    const fetchWithHistory = sinon
+    const fetchWithHistory = this.#sandbox
       .stub(Chat, "fetchWithHistory")
       .callsFake(options => {
         const signal = options.signal
@@ -140,7 +147,7 @@ export class MockEngineManager {
         return turn;
       });
     this.mocks = [
-      sinon.stub(openAIEngine, "_createEngine").callsFake(options =>
+      this.#sandbox.stub(openAIEngine, "_createEngine").callsFake(options =>
         // When a new engine is requested create the mock one and track it in
         // the engines map.
         this.engines.getOrInsertComputed(
@@ -148,7 +155,7 @@ export class MockEngineManager {
           () => new MLTestUtils.MockLLMEngine(options)
         )
       ),
-      sinon.stub(AuthProvider, "getToken").resolves("mock-fxa-token"),
+      this.#sandbox.stub(AuthProvider, "getToken").resolves("mock-fxa-token"),
       fetchWithHistory,
     ];
   }
@@ -307,9 +314,7 @@ export class MockEngineManager {
    * Restore all of the mocks.
    */
   cleanupMocks() {
-    for (const mock of this.mocks) {
-      mock.restore();
-    }
+    this.#sandbox.restore();
   }
 
   /**
