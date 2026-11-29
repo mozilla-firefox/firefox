@@ -6,7 +6,9 @@
 #define GFX_WEBRENDERCOMMANDBUILDER_H
 
 #include "ImgDrawResult.h"
+#include "mozilla/Attributes.h"
 #include "mozilla/EnumeratedArray.h"
+#include "mozilla/FunctionRef.h"
 #include "mozilla/SVGIntegrationUtils.h"  // for WrFiltersHolder
 #include "mozilla/layers/ClipManager.h"
 #include "mozilla/layers/HitTestInfoManager.h"
@@ -136,6 +138,28 @@ class WebRenderCommandBuilder final {
                        const StackingContextHelper& aSc,
                        nsDisplayListBuilder* aDisplayListBuilder);
 
+  // What GenerateFallbackData needs from an item painted into a blob image,
+  // without a display item.
+  struct MOZ_TEMPORARY_CLASS FallbackSource {
+    nsIFrame* mFrame;
+    // The key the WebRenderFallbackData is stored under on mFrame.
+    uint32_t mPerFrameKey;
+    // The painted area, and the part of it that needs painting, in the
+    // reference frame's coordinates.
+    nsRect mBounds;
+    nsRect mBuildingRect;
+    // Whether mBounds is opaque, and snapped (like GetOpaqueRegion).
+    bool mOpaque;
+    bool mSnap;
+    // Whether the blob recorded for aData can be reused. Only called if it
+    // was recorded at the same scale and hasn't been invalidated since.
+    FunctionRef<bool(WebRenderFallbackData& aData)> mCanReuse;
+    // Called when the blob is (re)recorded.
+    FunctionRef<void(WebRenderFallbackData& aData)> mDidPaint;
+    // Paints the item into aContext, whose transform maps the reference
+    // frame's coordinates (in device pixels) to the blob.
+    FunctionRef<void(gfxContext& aContext)> mPaint;
+  };
   void CreateWebRenderCommandsFromDisplayList(
       nsDisplayList* aDisplayList, nsDisplayItem* aWrappingItem,
       nsDisplayListBuilder* aDisplayListBuilder,
@@ -154,6 +178,10 @@ class WebRenderCommandBuilder final {
       nsDisplayItem* aItem, wr::DisplayListBuilder& aBuilder,
       wr::IpcResourceUpdateQueue& aResources, const StackingContextHelper& aSc,
       nsDisplayListBuilder* aDisplayListBuilder, LayoutDeviceRect& aImageRect);
+  already_AddRefed<WebRenderFallbackData> GenerateFallbackData(
+      const FallbackSource& aSource, wr::DisplayListBuilder& aBuilder,
+      wr::IpcResourceUpdateQueue& aResources, const StackingContextHelper& aSc,
+      LayoutDeviceRect& aImageRect);
 
   void RemoveUnusedAndResetWebRenderUserData();
   void ClearCachedResources();
