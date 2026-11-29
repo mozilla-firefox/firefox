@@ -133,6 +133,29 @@ class WebRenderCommandBuilder final {
       nsDisplayListBuilder* aDisplayListBuilder,
       const LayoutDeviceRect& aBounds);
 
+  // What BuildWrMaskImage needs from a mask, without a display item.
+  struct MOZ_TEMPORARY_CLASS MaskImageSource {
+    nsIFrame* mFrame;
+    // The key the mask's WebRenderMaskData is stored under on mFrame.
+    uint32_t mPerFrameKey;
+    // The area of the mask, and the part of it that needs painting, in the
+    // reference frame's coordinates.
+    nsRect mBounds;
+    nsRect mBuildingRect;
+    nsPoint mToReferenceFrame;
+    // Whether the frame was invalidated since the mask was last painted.
+    bool mInvalid;
+    // Paints the mask into an A8 context. Returns whether the mask is
+    // complete; aMaskPainted is false if nothing was painted.
+    FunctionRef<bool(gfxContext& aContext, bool aHandleOpacity,
+                     bool* aMaskPainted)>
+        mPaint;
+  };
+  Maybe<wr::ImageMask> BuildWrMaskImage(const MaskImageSource& aSource,
+                                        wr::DisplayListBuilder& aBuilder,
+                                        wr::IpcResourceUpdateQueue& aResources,
+                                        const StackingContextHelper& aSc);
+
   bool PushItemAsImage(nsDisplayItem* aItem, wr::DisplayListBuilder& aBuilder,
                        wr::IpcResourceUpdateQueue& aResources,
                        const StackingContextHelper& aSc,

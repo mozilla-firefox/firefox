@@ -34,9 +34,7 @@
 #include "mozilla/ReflowInput.h"
 #include "mozilla/RestyleManager.h"
 #include "mozilla/ResultExtensions.h"
-#include "mozilla/SVGClipPathFrame.h"
 #include "mozilla/SVGIntegrationUtils.h"
-#include "mozilla/SVGMaskFrame.h"
 #include "mozilla/SVGObserverUtils.h"
 #include "mozilla/SVGTextFrame.h"
 #include "mozilla/SVGUtils.h"
@@ -133,7 +131,6 @@
 
 #include "ActiveLayerTracker.h"
 #include "mozilla/AsyncEventDispatcher.h"
-#include "mozilla/CSSClipPathInstance.h"
 #include "mozilla/EffectCompositor.h"
 #include "mozilla/EffectSet.h"
 #include "mozilla/EventListenerManager.h"
@@ -3133,127 +3130,6 @@ static bool HitTestsCapturedElementsAtLivePosition(nsPresContext* aPc) {
   }
 }
 
-// Try to compute a clip rect to bound the contents of the mask item
-// that will be built for |aMaskedFrame|. If we're not able to compute
-// one, return an empty Maybe.
-// The returned clip rect, if there is one, is relative to |aMaskedFrame|.
-// Bug 1958124: If this is inlined in
-// nsIFrame::BuildDisplayListForStackingContext on Win32, its variables enlarge
-// that function's stack frame, which is on a deeply recursive path that is
-// already up against the stack limit. Only masked frames reach this code, so
-// never inlining it on Win32 costs us nothing.
-#if defined(XP_WIN) && !defined(_WIN64)
-MOZ_NEVER_INLINE
-#endif
-static Maybe<nsRect> ComputeClipForMaskItem(
-    nsDisplayListBuilder* aBuilder, nsIFrame* aMaskedFrame,
-    const SVGUtils::MaskUsage& aMaskUsage) {
-  const nsStyleSVGReset* svgReset = aMaskedFrame->StyleSVGReset();
-
-  nsPoint offsetToUserSpace =
-      nsLayoutUtils::ComputeOffsetToUserSpace(aBuilder, aMaskedFrame);
-  int32_t devPixelRatio = aMaskedFrame->PresContext()->AppUnitsPerDevPixel();
-  gfxPoint devPixelOffsetToUserSpace =
-      nsLayoutUtils::PointToGfxPoint(offsetToUserSpace, devPixelRatio);
-  CSSToLayoutDeviceScale cssToDevScale =
-      aMaskedFrame->PresContext()->CSSToDevPixelScale();
-
-  nsPoint toReferenceFrame;
-  aBuilder->FindReferenceFrameFor(aMaskedFrame, &toReferenceFrame);
-
-  Maybe<gfxRect> combinedClip;
-  if (aMaskUsage.ShouldApplyBasicShapeOrPath()) {
-    Maybe<Rect> result =
-        CSSClipPathInstance::GetBoundingRectForBasicShapeOrPathClip(
-            aMaskedFrame, svgReset->mClipPath);
-    if (result) {
-      combinedClip = Some(ThebesRect(*result));
-    }
-  } else if (aMaskUsage.ShouldApplyClipPath()) {
-    nsIFrame* firstFrame =
-        nsLayoutUtils::FirstContinuationOrIBSplitSibling(aMaskedFrame);
-    SVGClipPathFrame* clipPathFrame = nullptr;
-    SVGObserverUtils::GetAndObserveClipPath(firstFrame, &clipPathFrame);
-    MOZ_ASSERT(clipPathFrame, "ShouldApplyClipPath needs a clip path");
-    gfxRect result = clipPathFrame
-                         ->GetBBoxForClipPathFrame(
-                             clipPathFrame->GetClipPathTransform(aMaskedFrame))
-                         .ToThebesRect();
-    combinedClip = Some(
-        ThebesRect((CSSRect::FromUnknownRect(ToRect(result)) * cssToDevScale)
-                       .ToUnknownRect()));
-    // The clip path is in the user space of the first continuation, which is
-    // where SVGIntegrationUtils paints it too.
-    if (firstFrame != aMaskedFrame) {
-      devPixelOffsetToUserSpace = nsLayoutUtils::PointToGfxPoint(
-          nsLayoutUtils::ComputeOffsetToUserSpace(aBuilder, firstFrame),
-          devPixelRatio);
-    }
-  } else {
-    // The code for this case is adapted from ComputeMaskGeometry().
-
-    nsRect borderArea(toReferenceFrame, aMaskedFrame->GetSize());
-    borderArea -= offsetToUserSpace;
-
-    // Use an infinite dirty rect to pass into nsCSSRendering::
-    // GetImageLayerClip() because we don't have an actual dirty rect to
-    // pass in. This is fine because the only time GetImageLayerClip() will
-    // not intersect the incoming dirty rect with something is in the "NoClip"
-    // case, and we handle that specially.
-    nsRect dirtyRect(nscoord_MIN / 2, nscoord_MIN / 2, nscoord_MAX,
-                     nscoord_MAX);
-
-    nsIFrame* firstFrame =
-        nsLayoutUtils::FirstContinuationOrIBSplitSibling(aMaskedFrame);
-    nsTArray<SVGMaskFrame*> maskFrames;
-    // XXX check return value?
-    SVGObserverUtils::GetAndObserveMasks(firstFrame, &maskFrames);
-
-    for (uint32_t i = 0; i < maskFrames.Length(); ++i) {
-      gfxRect clipArea;
-      if (maskFrames[i]) {
-        clipArea = maskFrames[i]->GetMaskArea(aMaskedFrame);
-        clipArea = ThebesRect(
-            (CSSRect::FromUnknownRect(ToRect(clipArea)) * cssToDevScale)
-                .ToUnknownRect());
-      } else {
-        const auto& layer = svgReset->mMask.mLayers[i];
-        if (layer.mClip == StyleBackgroundClip::NoClip) {
-          return Nothing();
-        }
-
-        nsCSSRendering::ImageLayerClipState clipState;
-        nsCSSRendering::GetImageLayerClip(
-            layer, aMaskedFrame, *aMaskedFrame->StyleBorder(), borderArea,
-            dirtyRect, false /* aWillPaintBorder */, devPixelRatio, &clipState);
-        clipArea = clipState.mDirtyRectInDevPx;
-      }
-      combinedClip = UnionMaybeRects(combinedClip, Some(clipArea));
-    }
-  }
-  if (combinedClip) {
-    // Convert to user space.
-    *combinedClip += devPixelOffsetToUserSpace;
-
-    // Round the clip out. In FrameLayerBuilder we round clips to nearest
-    // pixels, and if we have a really thin clip here, that can cause the
-    // clip to become empty if we didn't round out here.
-    // The rounding happens in coordinates that are relative to the reference
-    // frame, which matches what FrameLayerBuilder does.
-    combinedClip->RoundOut();
-
-    // Convert to app units.
-    nsRect result =
-        nsLayoutUtils::RoundGfxRectToAppRect(*combinedClip, devPixelRatio);
-
-    // The resulting clip is relative to the reference frame, but the caller
-    // expects it to be relative to the masked frame, so adjust it.
-    result -= toReferenceFrame;
-    return Some(result);
-  }
-  return Nothing();
-}
-
 struct AutoCheckBuilder {
   explicit AutoCheckBuilder(nsDisplayListBuilder* aBuilder)
       : mBuilder(aBuilder) {
@@ -3713,7 +3589,14 @@ void nsIFrame::BuildDisplayListForStackingContext(
     // Filters are a containing block for fixed and absolute descendants,
     // so the masked content cannot move with an ancestor ASR.
     if (usingMask && !usingFilter) {
-      clipForMask = ComputeClipForMaskItem(aBuilder, this, maskUsage);
+      nsIFrame* firstFrame =
+          nsLayoutUtils::FirstContinuationOrIBSplitSibling(this);
+      const nsPoint toReferenceFrame =
+          aBuilder->GetCurrentFrameOffsetToReferenceFrame();
+      clipForMask = SVGUtils::ComputeClipForMaskItem(
+          this, toReferenceFrame, maskUsage,
+          firstFrame == this ? toReferenceFrame
+                             : aBuilder->ToReferenceFrame(firstFrame));
       if (clipForMask) {
         aBuilder->IntersectDirtyRect(*clipForMask);
         aBuilder->IntersectVisibleRect(*clipForMask);

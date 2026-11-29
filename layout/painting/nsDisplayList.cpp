@@ -8377,11 +8377,20 @@ bool nsDisplayMasksAndClipPaths::PaintMask(nsDisplayListBuilder* aBuilder,
                                            gfxContext* aMaskContext,
                                            bool aHandleOpacity,
                                            bool* aMaskPainted) {
+  return PaintMask(mFrame, aBuilder, ToReferenceFrame(), mBounds, aMaskContext,
+                   aHandleOpacity, aMaskPainted);
+}
+
+/* static */
+bool nsDisplayMasksAndClipPaths::PaintMask(
+    nsIFrame* aFrame, nsDisplayListBuilder* aBuilder,
+    const nsPoint& aToReferenceFrame, const nsRect& aBounds,
+    gfxContext* aMaskContext, bool aHandleOpacity, bool* aMaskPainted) {
   MOZ_ASSERT(aMaskContext->GetDrawTarget()->GetFormat() == SurfaceFormat::A8);
 
   imgDrawingParams imgParams(aBuilder->GetImageDecodeFlags());
-  nsRect borderArea = nsRect(ToReferenceFrame(), mFrame->GetSize());
-  PaintFramesParams params(*aMaskContext, mFrame, mBounds, borderArea, aBuilder,
+  nsRect borderArea = nsRect(aToReferenceFrame, aFrame->GetSize());
+  PaintFramesParams params(*aMaskContext, aFrame, aBounds, borderArea, aBuilder,
                            aHandleOpacity, imgParams);
   ComputeMaskGeometry(params);
   bool maskIsComplete = false;
@@ -8626,10 +8635,10 @@ static nsPoint ClipPathToUserSpaceOffset(nsIFrame* aFrame,
          toBoundingBox;
 }
 
-static Maybe<wr::WrClipChainId> CreateSimpleClipRegion(
-    const nsDisplayMasksAndClipPaths& aDisplayItem,
+/* static */
+Maybe<wr::WrClipChainId> nsDisplayMasksAndClipPaths::CreateSimpleClipRegion(
+    nsIFrame* frame, const nsPoint& aToReferenceFrame,
     wr::DisplayListBuilder& aBuilder) {
-  nsIFrame* frame = aDisplayItem.Frame();
   const auto* style = frame->StyleSVGReset();
   MOZ_ASSERT(style->HasClipPath() || style->HasMask());
   if (!SVGUtils::DetermineMaskUsage(frame, false).IsSimpleClipShape()) {
@@ -8657,8 +8666,7 @@ static Maybe<wr::WrClipChainId> CreateSimpleClipRegion(
     }
 
     nsPoint offsetToBoundingBox =
-        aDisplayItem.ToReferenceFrame() -
-        SVGIntegrationUtils::GetOffsetToBoundingBox(frame);
+        aToReferenceFrame - SVGIntegrationUtils::GetOffsetToBoundingBox(frame);
     if (!frame->IsSVGFrame()) {
       nsPresContext* pc = frame->PresContext();
       offsetToBoundingBox =
@@ -8724,7 +8732,7 @@ static Maybe<wr::WrClipChainId> CreateSimpleClipRegion(
   // The reference box of an SVG frame is in its user space, which for leaf
   // frames does not include the frame's own position while ToReferenceFrame()
   // does.
-  nsPoint toReferenceFrame = aDisplayItem.ToReferenceFrame();
+  nsPoint toReferenceFrame = aToReferenceFrame;
   if (frame->HasAnyStateBits(NS_FRAME_SVG_LAYOUT)) {
     toReferenceFrame -= CSSPixel::ToAppUnits(
         SVGUtils::FrameSpaceInCSSPxToUserSpaceOffset(frame));
@@ -8843,10 +8851,10 @@ static Maybe<wr::WrClipChainId> CreateSimpleClipRegion(
   return Some(clipChainId);
 }
 
-static void FillPolygonDataForDisplayItem(
-    const nsDisplayMasksAndClipPaths& aDisplayItem,
-    nsTArray<wr::LayoutPoint>& aPoints, wr::FillRule& aFillRule) {
-  nsIFrame* frame = aDisplayItem.Frame();
+/* static */
+void nsDisplayMasksAndClipPaths::FillPolygonData(
+    nsIFrame* frame, nsTArray<wr::LayoutPoint>& aPoints,
+    wr::FillRule& aFillRule) {
   const auto* style = frame->StyleSVGReset();
   bool isPolygon = style->HasClipPath() && style->mClipPath.IsShape() &&
                    style->mClipPath.AsShape()._0->IsPolygon();
@@ -8885,7 +8893,8 @@ static Maybe<wr::WrClipChainId> CreateWRClipPathAndMasks(
     wr::IpcResourceUpdateQueue& aResources, wr::DisplayListBuilder& aBuilder,
     const StackingContextHelper& aSc, RenderRootStateManager* aManager,
     nsDisplayListBuilder* aDisplayListBuilder) {
-  if (auto clip = CreateSimpleClipRegion(*aDisplayItem, aBuilder)) {
+  if (auto clip = nsDisplayMasksAndClipPaths::CreateSimpleClipRegion(
+          aDisplayItem->Frame(), aDisplayItem->ToReferenceFrame(), aBuilder)) {
     return clip;
   }
 
@@ -8899,7 +8908,8 @@ static Maybe<wr::WrClipChainId> CreateWRClipPathAndMasks(
   // mask clip, see if we can get a polygon clip to add to it.
   nsTArray<wr::LayoutPoint> points;
   wr::FillRule fillRule = wr::FillRule::Nonzero;
-  FillPolygonDataForDisplayItem(*aDisplayItem, points, fillRule);
+  nsDisplayMasksAndClipPaths::FillPolygonData(aDisplayItem->Frame(), points,
+                                              fillRule);
 
   wr::WrClipId clipId =
       aBuilder.DefineImageMaskClip(mask.ref(), points, fillRule);

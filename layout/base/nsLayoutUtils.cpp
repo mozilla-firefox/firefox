@@ -9799,9 +9799,13 @@ nsRect nsLayoutUtils::ComputeClipPathGeometryBox(
 /* static */
 nsPoint nsLayoutUtils::ComputeOffsetToUserSpace(nsDisplayListBuilder* aBuilder,
                                                 nsIFrame* aFrame) {
+  return ComputeOffsetToUserSpace(aBuilder->ToReferenceFrame(aFrame), aFrame);
+}
+
+nsPoint nsLayoutUtils::ComputeOffsetToUserSpace(
+    const nsPoint& aToReferenceFrame, nsIFrame* aFrame) {
   nsPoint offsetToBoundingBox =
-      aBuilder->ToReferenceFrame(aFrame) -
-      SVGIntegrationUtils::GetOffsetToBoundingBox(aFrame);
+      aToReferenceFrame - SVGIntegrationUtils::GetOffsetToBoundingBox(aFrame);
   if (!aFrame->IsSVGFrame()) {
     // Snap the offset if the reference frame is not a SVG frame, since other
     // frames will be snapped to pixel when rendering.

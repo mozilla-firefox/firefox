@@ -3165,6 +3165,8 @@ class nsLayoutUtils {
 
   static nsPoint ComputeOffsetToUserSpace(nsDisplayListBuilder* aBuilder,
                                           nsIFrame* aFrame);
+  static nsPoint ComputeOffsetToUserSpace(const nsPoint& aToReferenceFrame,
+                                          nsIFrame* aFrame);
 
   // Callers are responsible to ensure the user-font-set is up-to-date if
   // aUseUserFontSet is true.
