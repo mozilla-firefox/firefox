@@ -3,7 +3,8 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 use api::units::*;
-use api::{ColorF, ImageBufferKind, ImageRendering, PremultipliedColorF};
+use api::{ColorF, ImageBufferKind, ImageRendering, PremultipliedColorF, StereoEye};
+use api::key_types::VectorKey;
 use crate::batch::BatchTextures;
 use crate::composite::{
     CompositeState, CompositeSurfaceFormat, CompositeTileSurface,
@@ -33,6 +34,72 @@ use crate::renderer::{FramebufferKind, Renderer, RendererStats, VertexArrayKind}
 use crate::segment::SegmentBuilder;
 use crate::tile_cache::TileId;
 use euclid::{Scale, Transform3D, default};
+
+/// The part of a compositor surface that the eye being drawn sees: a range of
+/// the normalized UVs of the surface, and where the same range is on screen
+/// when the surface is not shifted. Sampling never leaves the surface, whose
+/// texture may be shared with other images.
+#[derive(Debug, Copy, Clone, PartialEq)]
+pub(super) struct StereoView {
+    uv0: (f32, f32),
+    uv1: (f32, f32),
+    offset: (f32, f32),
+}
+
+impl StereoView {
+    const MONO: Self = StereoView {
+        uv0: (0.0, 0.0),
+        uv1: (1.0, 1.0),
+        offset: (0.0, 0.0),
+    };
+
+    pub fn new(eye: Option<StereoEye>, right_eye_offset: VectorKey) -> Self {
+        let (x, y) = (right_eye_offset.x, right_eye_offset.y);
+        // Written so that NaN offsets are rejected too.
+        if eye != Some(StereoEye::Right) || !(x.abs() < 1.0) || !(y.abs() < 1.0) {
+            return Self::MONO;
+        }
+        StereoView {
+            uv0: (x.max(0.0), y.max(0.0)),
+            uv1: ((1.0 + x).min(1.0), (1.0 + y).min(1.0)),
+            offset: (x, y),
+        }
+    }
+
+    pub fn device_rect(&self, rect: DeviceRect, flip: (bool, bool)) -> DeviceRect {
+        if *self == Self::MONO {
+            return rect;
+        }
+        let range = |uv0: f32, uv1: f32, offset: f32, flip: bool| {
+            let (t0, t1) = (uv0 - offset, uv1 - offset);
+            if flip { (1.0 - t1, 1.0 - t0) } else { (t0, t1) }
+        };
+        let (x0, x1) = range(self.uv0.0, self.uv1.0, self.offset.0, flip.0);
+        let (y0, y1) = range(self.uv0.1, self.uv1.1, self.offset.1, flip.1);
+        let size = rect.size();
+        DeviceRect::new(
+            DevicePoint::new(rect.min.x + x0 * size.width, rect.min.y + y0 * size.height),
+            DevicePoint::new(rect.min.x + x1 * size.width, rect.min.y + y1 * size.height),
+        )
+    }
+
+    pub fn uv_rect(&self, uv_rect: TexelRect) -> TexelRect {
+        if *self == Self::MONO {
+            return uv_rect;
+        }
+        let lerp = |a: f32, b: f32, t: f32| (a + (b - a) * t).max(a.min(b)).min(a.max(b));
+        TexelRect {
+            uv0: DevicePoint::new(
+                lerp(uv_rect.uv0.x, uv_rect.uv1.x, self.uv0.0),
+                lerp(uv_rect.uv0.y, uv_rect.uv1.y, self.uv0.1),
+            ),
+            uv1: DevicePoint::new(
+                lerp(uv_rect.uv0.x, uv_rect.uv1.x, self.uv1.0),
+                lerp(uv_rect.uv0.y, uv_rect.uv1.y, self.uv1.1),
+            ),
+        }
+    }
+}
 
 #[derive(Debug, Copy, Clone)]
 pub(super) struct OcclusionItemKey {
@@ -328,6 +395,7 @@ impl Renderer {
                 }
                 CompositeTileSurface::ExternalSurface { external_surface_index } => {
                     let surface = &external_surfaces[external_surface_index.0];
+                    let stereo_view = self.stereo_view(surface.right_eye_offset);
 
                     match surface.color_data {
                         ResolvedExternalSurfaceColorData::Yuv{ ref planes, color_space, format, channel_bit_depth, .. } => {
@@ -343,13 +411,13 @@ impl Renderer {
                             // the frame render. To handle this, query the texture resolver for the
                             // UV rect if it's an external texture, otherwise use the default UV rect.
                             let uv_rects = [
-                                self.stereo_uv_rect(surface.right_eye_offset, self.texture_resolver.get_uv_rect(&textures.input.colors[0], planes[0].uv_rect)),
-                                self.stereo_uv_rect(surface.right_eye_offset, self.texture_resolver.get_uv_rect(&textures.input.colors[1], planes[1].uv_rect)),
-                                self.stereo_uv_rect(surface.right_eye_offset, self.texture_resolver.get_uv_rect(&textures.input.colors[2], planes[2].uv_rect)),
+                                stereo_view.uv_rect(self.texture_resolver.get_uv_rect(&textures.input.colors[0], planes[0].uv_rect)),
+                                stereo_view.uv_rect(self.texture_resolver.get_uv_rect(&textures.input.colors[1], planes[1].uv_rect)),
+                                stereo_view.uv_rect(self.texture_resolver.get_uv_rect(&textures.input.colors[2], planes[2].uv_rect)),
                             ];
 
                             let instance = CompositeInstance::new_yuv(
-                                tile_rect,
+                                stereo_view.device_rect(tile_rect, flip),
                                 clip_rect,
                                 color_space,
                                 format,
@@ -372,12 +440,11 @@ impl Renderer {
                             )
                         },
                         ResolvedExternalSurfaceColorData::Rgb { ref plane, .. } => {
-                            let uv_rect = self.stereo_uv_rect(
-                                surface.right_eye_offset,
+                            let uv_rect = stereo_view.uv_rect(
                                 self.texture_resolver.get_uv_rect(&plane.texture, plane.uv_rect),
                             );
                             let instance = CompositeInstance::new_rgb(
-                                tile_rect,
+                                stereo_view.device_rect(tile_rect, flip),
                                 clip_rect,
                                 PremultipliedColorF::WHITE,
                                 uv_rect,
@@ -1554,5 +1621,52 @@ impl Renderer {
         }
 
         partial_present_mode
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn stereo_view_stays_inside_the_surface() {
+        let uv = TexelRect::new(16.0, 32.0, 216.0, 132.0);
+        let rect = DeviceRect::new(DevicePoint::new(100.0, 50.0), DevicePoint::new(500.0, 250.0));
+        let device_rect = |x0, y0, x1, y1| DeviceRect::new(DevicePoint::new(x0, y0), DevicePoint::new(x1, y1));
+        let view = |x, y| StereoView::new(Some(StereoEye::Right), VectorKey { x, y });
+
+        let side_by_side = view(0.5, 0.0);
+        assert_eq!(side_by_side.uv_rect(uv), TexelRect::new(116.0, 32.0, 216.0, 132.0));
+        assert_eq!(side_by_side.device_rect(rect, (false, false)), device_rect(100.0, 50.0, 300.0, 250.0));
+        assert_eq!(side_by_side.device_rect(rect, (true, false)), device_rect(300.0, 50.0, 500.0, 250.0));
+
+        let bottom_top = view(0.0, -0.5);
+        assert_eq!(bottom_top.uv_rect(uv), TexelRect::new(16.0, 32.0, 216.0, 82.0));
+        assert_eq!(bottom_top.device_rect(rect, (false, false)), device_rect(100.0, 150.0, 500.0, 250.0));
+        assert_eq!(bottom_top.device_rect(rect, (false, true)), device_rect(100.0, 50.0, 500.0, 150.0));
+
+        for offset in [1.0, -1.0, 7.5, f32::NAN, f32::INFINITY, f32::NEG_INFINITY] {
+            assert_eq!(view(offset, 0.0), StereoView::MONO);
+            assert_eq!(view(0.0, offset), StereoView::MONO);
+        }
+        let offset = VectorKey { x: 0.5, y: 0.0 };
+        assert_eq!(StereoView::new(Some(StereoEye::Left), offset), StereoView::MONO);
+        assert_eq!(StereoView::new(None, offset), StereoView::MONO);
+        assert_eq!(StereoView::MONO.uv_rect(uv), uv);
+        assert_eq!(StereoView::MONO.device_rect(rect, (true, true)), rect);
+
+        for i in -40 ..= 40 {
+            let offset = i as f32 / 37.0;
+            for uv in [uv, TexelRect::new(0.3, 0.9, 0.7, 0.1)] {
+                let shifted = view(offset, -offset).uv_rect(uv);
+                for (u, v) in [(shifted.uv0.x, shifted.uv0.y), (shifted.uv1.x, shifted.uv1.y)] {
+                    assert!(u >= uv.uv0.x.min(uv.uv1.x) && u <= uv.uv0.x.max(uv.uv1.x));
+                    assert!(v >= uv.uv0.y.min(uv.uv1.y) && v <= uv.uv0.y.max(uv.uv1.y));
+                }
+                let visible = view(offset, -offset).device_rect(rect, (i % 2 == 0, i % 3 == 0));
+                assert!(visible.min.x <= visible.max.x && visible.min.y <= visible.max.y);
+                assert!(rect.inflate(0.01, 0.01).contains_box(&visible));
+            }
+        }
     }
 }

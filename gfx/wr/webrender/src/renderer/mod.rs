@@ -93,6 +93,7 @@ use crate::util::drain_filter;
 #[cfg(feature = "debugger")]
 use crate::debugger::{Debugger, DebugQueryKind};
 use upload::{upload_to_texture_cache, UploadTexturePool};
+use composite::StereoView;
 use init::*;
 
 use euclid::{Transform3D, Scale, default};
@@ -1251,18 +1252,8 @@ impl Renderer {
         self.stereo_eye = eye;
     }
 
-    fn stereo_uv_rect(&self, right_eye_offset: VectorKey, uv_rect: TexelRect) -> TexelRect {
-        if self.stereo_eye != Some(StereoEye::Right) {
-            return uv_rect;
-        }
-        let offset = DeviceVector2D::new(
-            right_eye_offset.x * (uv_rect.uv1.x - uv_rect.uv0.x),
-            right_eye_offset.y * (uv_rect.uv1.y - uv_rect.uv0.y),
-        );
-        TexelRect {
-            uv0: uv_rect.uv0 + offset,
-            uv1: uv_rect.uv1 + offset,
-        }
+    fn stereo_view(&self, right_eye_offset: VectorKey) -> StereoView {
+        StereoView::new(self.stereo_eye, right_eye_offset)
     }
 
     /// Answer a `shader-source` debug query: the raw `.glsl` file when
