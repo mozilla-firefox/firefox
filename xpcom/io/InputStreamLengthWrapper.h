@@ -68,7 +68,6 @@ class InputStreamLengthWrapper final : public nsIAsyncInputStream,
   nsIAsyncInputStream* mWeakAsyncInputStream;
 
   int64_t mLength;
-  bool mConsumed;
 
   mozilla::Mutex mMutex;
 
