@@ -9367,32 +9367,20 @@ nsresult HTMLEditor::RemoveEmptyNodesIn(const EditorDOMRange& aRange) {
   MOZ_ASSERT(IsEditActionDataAvailable());
   MOZ_ASSERT(aRange.IsPositioned());
 
-  // Some general notes on the algorithm used here: the goal is to examine all
-  // the nodes in aRange, and remove the empty ones.  We do this by
-  // using a content iterator to traverse all the nodes in the range, and
-  // placing the empty nodes into an array.  After finishing the iteration,
-  // we delete the empty nodes in the array.  (They cannot be deleted as we
-  // find them because that would invalidate the iterator.)
+  // The goal is to examine the nodes in aRange (extended to empty ancestors of
+  // its end) and remove the empty ones.  They cannot be deleted as we find
+  // them because that would invalidate the iterator, so we collect them first.
   //
   // Since checking to see if a node is empty can be costly for nodes with
-  // many descendants, there are some optimizations made.  I rely on the fact
-  // that the iterator is post-order: it will visit children of a node before
-  // visiting the parent node.  So if I find that a child node is not empty, I
-  // know that its parent is not empty without even checking.  So I put the
-  // parent on a "skipList" which is just a voidArray of nodes I can skip the
-  // empty check on.  If I encounter a node on the skiplist, i skip the
-  // processing for that node and replace its slot in the skiplist with that
-  // node's parent.
+  // many descendants, we rely on the iterator being post-order: if a child
+  // node is not empty (anything but an empty candidate counts), we treat its
+  // parent as not empty without even checking and put it on a stack.  Between
+  // a child and its parent the iterator visits only the parent's descendants,
+  // so the parent is on top of the stack when it is visited.
   //
-  // An interesting idea is to go ahead and regard parent nodes that are NOT
-  // on the skiplist as being empty (without even doing the IsEmptyNode check)
-  // on the theory that if they weren't empty, we would have encountered a
-  // non-empty child earlier and thus put this parent node on the skiplist.
-  //
-  // Unfortunately I can't use that strategy here, because the range may
-  // include some children of a node while excluding others.  Thus I could
-  // find all the _examined_ children empty, but still not have an empty
-  // parent.
+  // We cannot regard parents NOT on the stack as empty without checking,
+  // because the range may include some children of a node while excluding
+  // others.
 
   const RawRangeBoundary endOfRange = [&]() {
     // If the range is not collapsed and end of the range is start of a
@@ -9453,7 +9441,7 @@ nsresult HTMLEditor::RemoveEmptyNodesIn(const EditorDOMRange& aRange) {
   // Collect empty nodes first.
   {
     const bool isMailEditor = IsMailEditor();
-    AutoTArray<OwningNonNull<nsIContent>, 64> knownNonEmptyContents;
+    AutoTArray<nsIContent*, 32> nonEmptyAncestors;
     Maybe<AutoClonedSelectionRangeArray> maybeSelectionRanges;
     for (; !postOrderIter.IsDone(); postOrderIter.Next()) {
       MOZ_ASSERT(postOrderIter.GetCurrentNode()->IsContent());
@@ -9461,17 +9449,12 @@ nsresult HTMLEditor::RemoveEmptyNodesIn(const EditorDOMRange& aRange) {
       nsIContent* content = postOrderIter.GetCurrentNode()->AsContent();
       nsIContent* parentContent = content->GetParent();
 
-      size_t idx = knownNonEmptyContents.IndexOf(content);
-      if (idx != decltype(knownNonEmptyContents)::NoIndex) {
-        // This node is on our skip list.  Skip processing for this node, and
-        // replace its value in the skip list with the value of its parent
-        if (parentContent) {
-          knownNonEmptyContents[idx] = parentContent;
-        }
-        continue;
+      const bool isKnownNonEmpty =
+          nonEmptyAncestors.SafeLastElement(nullptr) == content;
+      if (isKnownNonEmpty) {
+        nonEmptyAncestors.RemoveLastElement();
       }
-
-      const bool isEmptyNode = [&]() {
+      const bool isEmptyNode = !isKnownNonEmpty && [&]() {
         if (!content->IsElement()) {
           return false;
         }
@@ -9540,8 +9523,9 @@ nsresult HTMLEditor::RemoveEmptyNodesIn(const EditorDOMRange& aRange) {
         }
         return true;
       }();
-      if (!isEmptyNode && parentContent) {
-        knownNonEmptyContents.AppendElement(*parentContent);
+      if (!isEmptyNode && parentContent &&
+          nonEmptyAncestors.SafeLastElement(nullptr) != parentContent) {
+        nonEmptyAncestors.AppendElement(parentContent);
       }
     }  // end of the for-loop iterating with postOrderIter
   }
