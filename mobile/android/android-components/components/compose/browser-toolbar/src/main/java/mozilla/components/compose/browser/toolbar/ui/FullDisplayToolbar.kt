@@ -27,13 +27,13 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
-import androidx.window.core.layout.WindowSizeClass
 import mozilla.components.compose.base.progressbar.AnimatedProgressBar
 import mozilla.components.compose.base.theme.AcornTheme
 import mozilla.components.compose.base.theme.acornPrivateColorScheme
 import mozilla.components.compose.base.theme.privateColorPalette
 import mozilla.components.compose.browser.toolbar.ActionContainer
 import mozilla.components.compose.browser.toolbar.R
+import mozilla.components.compose.browser.toolbar.browserChromebarHorizontalPadding
 import mozilla.components.compose.browser.toolbar.concept.Action
 import mozilla.components.compose.browser.toolbar.concept.BrowserToolbarTestTags.ADDRESSBAR_HORIZONTAL_DIVIDER
 import mozilla.components.compose.browser.toolbar.concept.BrowserToolbarTestTags.ADDRESSBAR_PROGRESSBAR
@@ -72,12 +72,7 @@ internal fun FullDisplayToolbar(
     pageActionsEndModifier: Modifier = Modifier,
     browserActionsEndModifier: Modifier = Modifier,
 ) {
-    val horizontalPadding =
-        if (currentWindowAdaptiveInfoV2().windowSizeClass.minWidthDp < WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND) {
-            NO_TOOLBAR_PADDING_DP.dp
-        } else {
-            AcornTheme.layout.space.static300
-        }
+    val horizontalPadding = currentWindowAdaptiveInfoV2().windowSizeClass.browserChromebarHorizontalPadding()
 
     Surface(color = backgroundColor) {
         Box(modifier = modifier.semantics { testTagsAsResourceId = true }) {
