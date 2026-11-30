@@ -423,104 +423,108 @@ function testListing(metadata, response) {
   dumpn("count: " + count);
   var tests = testname ? "['/" + testname + "']" : jsonArrayOfTestFiles(links);
   response.write(
-    HTML(
-      HEAD(
-        TITLE("MochiTest | ", metadata.path),
-        LINK({
-          rel: "stylesheet",
-          type: "text/css",
-          href: "/static/harness.css",
-        }),
-        SCRIPT({
-          type: "text/javascript",
-          src: "/tests/SimpleTest/LogController.js",
-        }),
-        SCRIPT({
-          type: "text/javascript",
-          src: "/tests/SimpleTest/MemoryStats.js",
-        }),
-        SCRIPT({
-          type: "text/javascript",
-          src: "/tests/SimpleTest/TestRunner.js",
-        }),
-        SCRIPT({
-          type: "text/javascript",
-          src: "/tests/SimpleTest/MozillaLogger.js",
-        }),
-        SCRIPT({ type: "text/javascript", src: "/chunkifyTests.js" }),
-        SCRIPT({ type: "text/javascript", src: "/manifestLibrary.js" }),
-        SCRIPT({ type: "text/javascript", src: "/tests/SimpleTest/setup.js" }),
-        SCRIPT(
-          { type: "text/javascript" },
-          "window.onload =  hookup; gTestList=" + tests + ";"
-        )
-      ),
-      BODY(
-        DIV(
-          { class: "container" },
-          H2("--> ", A({ href: "#", id: "runtests" }, "Run Tests"), " <--"),
-          P(
-            { style: "float: right;" },
-            SMALL(
-              "Based on the ",
-              A({ href: "http://www.mochikit.com/" }, "MochiKit"),
-              " unit tests."
-            )
-          ),
-          DIV(
-            { class: "status" },
-            H1({ id: "indicator" }, "Status"),
-            H2({ id: "pass" }, "Passed: ", SPAN({ id: "pass-count" }, "0")),
-            H2({ id: "fail" }, "Failed: ", SPAN({ id: "fail-count" }, "0")),
-            H2({ id: "fail" }, "Todo: ", SPAN({ id: "todo-count" }, "0"))
-          ),
-          DIV({ class: "clear" }),
-          DIV(
-            { id: "current-test" },
-            B("Currently Executing: ", SPAN({ id: "current-test-path" }, "_"))
-          ),
-          DIV({ class: "clear" }),
-          DIV(
-            { class: "frameholder" },
-            IFRAME({
-              scrolling: "no",
-              id: "testframe",
-              allow: "geolocation 'src'",
-              allowfullscreen: true,
-            })
-          ),
-          DIV({ class: "clear" }),
-          DIV(
-            { class: "toggle" },
-            A({ href: "#", id: "toggleNonTests" }, "Show Non-Tests"),
-            BR()
-          ),
-
-          displayResults
-            ? TABLE(
-                {
-                  cellpadding: 0,
-                  cellspacing: 0,
-                  class: table_class,
-                  id: "test-table",
-                },
-                TR(TD("Passed"), TD("Failed"), TD("Todo"), TD("Test Files")),
-                linksToTableRows(links, 0)
-              )
-            : "",
-          BR(),
-          TABLE({
-            cellpadding: 0,
-            cellspacing: 0,
-            border: 1,
-            bordercolor: "red",
-            id: "fail-table",
+    "<!DOCTYPE html>\n" +
+      HTML(
+        HEAD(
+          TITLE("MochiTest | ", metadata.path),
+          LINK({
+            rel: "stylesheet",
+            type: "text/css",
+            href: "/static/harness.css",
           }),
+          SCRIPT({
+            type: "text/javascript",
+            src: "/tests/SimpleTest/LogController.js",
+          }),
+          SCRIPT({
+            type: "text/javascript",
+            src: "/tests/SimpleTest/MemoryStats.js",
+          }),
+          SCRIPT({
+            type: "text/javascript",
+            src: "/tests/SimpleTest/TestRunner.js",
+          }),
+          SCRIPT({
+            type: "text/javascript",
+            src: "/tests/SimpleTest/MozillaLogger.js",
+          }),
+          SCRIPT({ type: "text/javascript", src: "/chunkifyTests.js" }),
+          SCRIPT({ type: "text/javascript", src: "/manifestLibrary.js" }),
+          SCRIPT({
+            type: "text/javascript",
+            src: "/tests/SimpleTest/setup.js",
+          }),
+          SCRIPT(
+            { type: "text/javascript" },
+            "window.onload =  hookup; gTestList=" + tests + ";"
+          )
+        ),
+        BODY(
+          DIV(
+            { class: "container" },
+            H2("--> ", A({ href: "#", id: "runtests" }, "Run Tests"), " <--"),
+            P(
+              { style: "float: right;" },
+              SMALL(
+                "Based on the ",
+                A({ href: "http://www.mochikit.com/" }, "MochiKit"),
+                " unit tests."
+              )
+            ),
+            DIV(
+              { class: "status" },
+              H1({ id: "indicator" }, "Status"),
+              H2({ id: "pass" }, "Passed: ", SPAN({ id: "pass-count" }, "0")),
+              H2({ id: "fail" }, "Failed: ", SPAN({ id: "fail-count" }, "0")),
+              H2({ id: "fail" }, "Todo: ", SPAN({ id: "todo-count" }, "0"))
+            ),
+            DIV({ class: "clear" }),
+            DIV(
+              { id: "current-test" },
+              B("Currently Executing: ", SPAN({ id: "current-test-path" }, "_"))
+            ),
+            DIV({ class: "clear" }),
+            DIV(
+              { class: "frameholder" },
+              IFRAME({
+                scrolling: "no",
+                id: "testframe",
+                allow: "geolocation 'src'",
+                allowfullscreen: true,
+              })
+            ),
+            DIV({ class: "clear" }),
+            DIV(
+              { class: "toggle" },
+              A({ href: "#", id: "toggleNonTests" }, "Show Non-Tests"),
+              BR()
+            ),
 
-          DIV({ class: "clear" })
+            displayResults
+              ? TABLE(
+                  {
+                    cellpadding: 0,
+                    cellspacing: 0,
+                    class: table_class,
+                    id: "test-table",
+                  },
+                  TR(TD("Passed"), TD("Failed"), TD("Todo"), TD("Test Files")),
+                  linksToTableRows(links, 0)
+                )
+              : "",
+            BR(),
+            TABLE({
+              cellpadding: 0,
+              cellspacing: 0,
+              border: 1,
+              bordercolor: "red",
+              id: "fail-table",
+            }),
+
+            DIV({ class: "clear" })
+          )
         )
       )
-    )
   );
 }
 
