@@ -16,7 +16,6 @@ final class RemoteMediaDrmBridgeStub extends IMediaDrmBridge.Stub
   private static final boolean DEBUG = false;
   private volatile IMediaDrmBridgeCallbacks mCallbacks = null;
 
-  // Underlying bridge implmenetaion, i.e. GeckoMediaDrmBrdigeV21.
   private GeckoMediaDrmBridge mBridge = null;
 
   // mStubId is initialized during stub construction. It should be a unique

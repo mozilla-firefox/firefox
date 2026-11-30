@@ -15,6 +15,7 @@ import androidx.media3.common.C;
 import androidx.media3.common.Format;
 import androidx.media3.common.MimeTypes;
 import androidx.media3.common.util.UnstableApi;
+import androidx.media3.common.util.Util;
 import androidx.media3.decoder.DecoderInputBuffer;
 import androidx.media3.exoplayer.ExoPlaybackException;
 import androidx.media3.exoplayer.RendererCapabilities;
@@ -238,7 +239,7 @@ public class GeckoHlsVideoRenderer extends GeckoHlsRendererBase {
       startPos += data.length;
     }
     if (DEBUG) {
-      Log.d(LOGTAG, "mCSDInfo [" + Utils.bytesToHex(mCSDInfo) + "]");
+      Log.d(LOGTAG, "mCSDInfo [" + Util.toHexString(mCSDInfo) + "]");
     }
   }
 

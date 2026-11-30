@@ -14,7 +14,7 @@ public final class GeckoPlayerFactory {
   static synchronized BaseHlsPlayer getPlayer() {
     try {
       final Class<?> cls = Class.forName("org.mozilla.gecko.media.GeckoHlsPlayer");
-      final BaseHlsPlayer player = (BaseHlsPlayer) cls.newInstance();
+      final BaseHlsPlayer player = (BaseHlsPlayer) cls.getDeclaredConstructor().newInstance();
       sPlayerList.add(player);
       return player;
     } catch (final Exception e) {

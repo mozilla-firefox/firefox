@@ -7,7 +7,6 @@ package org.mozilla.gecko.media;
 import android.media.MediaCodec;
 import android.media.MediaCodecInfo;
 import android.media.MediaCodecInfo.VideoCapabilities;
-import android.media.MediaCodecList;
 import android.media.MediaCrypto;
 import android.media.MediaFormat;
 import android.os.IBinder;
@@ -21,6 +20,7 @@ import java.util.LinkedList;
 import java.util.List;
 import java.util.Queue;
 import org.mozilla.gecko.gfx.GeckoSurface;
+import org.mozilla.gecko.util.HardwareCodecCapabilityUtils;
 
 /* package */ final class Codec extends ICodec.Stub implements IBinder.DeathRecipient {
   private static final String LOGTAG = "GeckoRemoteCodec";
@@ -476,17 +476,8 @@ import org.mozilla.gecko.gfx.GeckoSurface;
     final int height =
         format.containsKey(MediaFormat.KEY_HEIGHT) ? format.getInteger(MediaFormat.KEY_HEIGHT) : 0;
 
-    int numCodecs = 0;
     final List<String> found = new ArrayList<>();
-    try {
-      numCodecs = MediaCodecList.getCodecCount();
-    } catch (final RuntimeException e) {
-      Log.e(LOGTAG, "Failed retrieving codec count finding matching codec names", e);
-      return found;
-    }
-
-    for (int i = 0; i < numCodecs; i++) {
-      final MediaCodecInfo info = MediaCodecList.getCodecInfoAt(i);
+    for (final MediaCodecInfo info : HardwareCodecCapabilityUtils.getCodecList()) {
       if (info.isEncoder() == !isEncoder) {
         continue;
       }

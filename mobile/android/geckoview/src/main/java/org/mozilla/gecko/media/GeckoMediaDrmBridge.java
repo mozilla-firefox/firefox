@@ -282,7 +282,7 @@ public class GeckoMediaDrmBridge implements GeckoMediaDrm {
     for (final ByteBuffer session : mSessionIds) {
       mDrm.closeSession(session.array());
     }
-    mDrm.release();
+    releaseDrm(mDrm);
     mDrm = null;
     mSessionIds.clear();
     mSessionIds = null;
@@ -299,6 +299,11 @@ public class GeckoMediaDrmBridge implements GeckoMediaDrm {
       mHandlerThread = null;
     }
     mHandler = null;
+  }
+
+  @SuppressWarnings("deprecation")
+  private static void releaseDrm(final MediaDrm drm) {
+    drm.release();
   }
 
   public synchronized MediaCrypto getMediaCrypto() {
@@ -421,52 +426,24 @@ public class GeckoMediaDrmBridge implements GeckoMediaDrm {
           if (DEBUG) Log.d(LOGTAG, "MediaDrmListener: Invalid session.");
           return;
         }
-        // These events are surfaced as exceptions on the API call paths;
-        // this listener exists for diagnostic logging only.
-        switch (event) {
-          case MediaDrm.EVENT_PROVISION_REQUIRED:
-            if (DEBUG) Log.d(LOGTAG, "MediaDrm.EVENT_PROVISION_REQUIRED");
-            break;
-          case MediaDrm.EVENT_KEY_REQUIRED:
-            if (DEBUG)
-              Log.d(
-                  LOGTAG,
-                  "MediaDrm.EVENT_KEY_REQUIRED, sessionId=" + new String(session.array(), UTF_8));
-            final String mimeType = mSessionMIMETypes.get(session);
-            MediaDrm.KeyRequest request = null;
-            try {
-              request = getKeyRequest(session, data, mimeType);
-            } catch (final android.media.NotProvisionedException e) {
-              Log.w(LOGTAG, "MediaDrm.EVENT_KEY_REQUIRED, Device not provisioned.", e);
-              startProvisioning(MAX_PROMISE_ID);
-              mPendingKeyRequest = new PendingKeyRequest(session, data, mimeType);
-              return;
-            }
-            requestLicense(sessionArray, request);
-            break;
-          case MediaDrm.EVENT_KEY_EXPIRED:
-            if (DEBUG)
-              Log.d(
-                  LOGTAG,
-                  "MediaDrm.EVENT_KEY_EXPIRED, sessionId=" + new String(session.array(), UTF_8));
-            break;
-          case MediaDrm.EVENT_VENDOR_DEFINED:
-            if (DEBUG)
-              Log.d(
-                  LOGTAG,
-                  "MediaDrm.EVENT_VENDOR_DEFINED, sessionId=" + new String(session.array(), UTF_8));
-            break;
-          case MediaDrm.EVENT_SESSION_RECLAIMED:
-            if (DEBUG)
-              Log.d(
-                  LOGTAG,
-                  "MediaDrm.EVENT_SESSION_RECLAIMED, sessionId="
-                      + new String(session.array(), UTF_8));
-            break;
-          default:
-            if (DEBUG) Log.d(LOGTAG, "Invalid DRM event " + event);
-            return;
+        if (event != MediaDrm.EVENT_KEY_REQUIRED) {
+          return;
         }
+        if (DEBUG)
+          Log.d(
+              LOGTAG,
+              "MediaDrm.EVENT_KEY_REQUIRED, sessionId=" + new String(session.array(), UTF_8));
+        final String mimeType = mSessionMIMETypes.get(session);
+        MediaDrm.KeyRequest request = null;
+        try {
+          request = getKeyRequest(session, data, mimeType);
+        } catch (final android.media.NotProvisionedException e) {
+          Log.w(LOGTAG, "MediaDrm.EVENT_KEY_REQUIRED, Device not provisioned.", e);
+          startProvisioning(MAX_PROMISE_ID);
+          mPendingKeyRequest = new PendingKeyRequest(session, data, mimeType);
+          return;
+        }
+        requestLicense(sessionArray, request);
       }
     }
   }
