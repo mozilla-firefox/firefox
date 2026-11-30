@@ -4,25 +4,17 @@
 
 #include "SHMBufSurface.h"
 
-#include <errno.h>
-#include <fcntl.h>
 #include <string.h>
-#include <sys/mman.h>
 
 #include "GLContextEGL.h"
-#include "GLContextProvider.h"
 #include "GLUploadHelpers.h"
-#include "ImageContainer.h"
+#include "ScopedGLHelpers.h"
 #include "gfxPlatform.h"
 #include "mozilla/ScopeExit.h"
 #include "mozilla/gfx/Tools.h"
-#include "mozilla/ipc/SharedMemoryHandle.h"
-#include "mozilla/ipc/SharedMemoryMapping.h"
 #include "mozilla/layers/ImageDataSerializer.h"
-#include "mozilla/webrender/RenderTextureHost.h"
 #include "mozilla/widget/BufferSurface.h"
 #include "mozilla/widget/DMABufSurface.h"
-#include "nsGtkUtils.h"
 #include "nsRegion.h"
 #ifdef MOZ_WAYLAND
 #  include "nsWaylandDisplay.h"
@@ -268,14 +260,41 @@ bool SHMBufSurfaceRGBA::UploadTexture(int aPlane, bool aNeedInit) {
   MOZ_DIAGNOSTIC_ASSERT(!aPlane, "SHM RGBA surface has one plane only!");
 
   LOGDMABUF("SHMBufSurfaceRGBA::UploadTexture()");
+  if (GetFormat() != SurfaceFormat::B8G8R8A8 &&
+      GetFormat() != SurfaceFormat::B8G8R8X8) {
+    LOGDMABUF(
+        "  failed, only SurfaceFormat::B8G8R8A8/X8 formats are supported");
+    return false;
+  }
+
+  unsigned char* data = static_cast<unsigned char*>(GetImageData());
+  if (!data) {
+    return false;
+  }
+
+  const IntSize size = GetSize();
+  const int32_t rowLength = mStrides[0] / GetFormatBPP();
 
   // SHM surface is backed by a single plane so we upload it as a whole.
-  const IntSize size = GetSize();
-  const nsIntRegion region(IntRect(IntPoint(), size));
-  return gl::UploadImageDataToTexture(
-             mGL, static_cast<unsigned char*>(GetImageData()), size, IntPoint(),
-             mStrides[0], GetFormat(), region, mTexture[0], size,
-             /* aOutUploadSize */ nullptr, aNeedInit) != SurfaceFormat::UNKNOWN;
+  const gl::ScopedBindTextureUnit boundTU(mGL, LOCAL_GL_TEXTURE0);
+  const gl::ScopedBindTexture boundTex(mGL, mTexture[0]);
+  const gl::ResetUnpackState unpack(mGL);
+  mGL->fPixelStorei(LOCAL_GL_UNPACK_ROW_LENGTH, rowLength);
+  // GLES can't use RGB conversion but supports LOCAL_GL_BGRA.
+  int internalFormat = mGL->IsGLES() ? LOCAL_GL_BGRA : LOCAL_GL_RGBA;
+  if (aNeedInit) {
+    mGL->fTexImage2D(LOCAL_GL_TEXTURE_2D, 0, internalFormat, size.width,
+                     size.height, 0, LOCAL_GL_BGRA, LOCAL_GL_UNSIGNED_BYTE,
+                     data);
+  } else {
+    mGL->fTexSubImage2D(LOCAL_GL_TEXTURE_2D, 0, 0, 0, size.width, size.height,
+                        LOCAL_GL_BGRA, LOCAL_GL_UNSIGNED_BYTE, data);
+  }
+  if (mGL->fGetError() != LOCAL_GL_NO_ERROR) {
+    LOGDMABUF("  failed to upload texture data");
+    return false;
+  }
+  return true;
 }
 
 already_AddRefed<gfx::DrawTarget> SHMBufSurfaceRGBA::Lock() {
