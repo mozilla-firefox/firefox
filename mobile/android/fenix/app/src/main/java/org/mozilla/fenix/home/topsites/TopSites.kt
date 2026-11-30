@@ -56,15 +56,16 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import mozilla.components.compose.base.annotation.FlexibleWindowPreview
 import mozilla.components.compose.base.button.TextButton
+import mozilla.components.compose.base.menu.DropdownMenu
+import mozilla.components.compose.base.menu.MenuItem
 import mozilla.components.compose.base.modifier.rightClickable
+import mozilla.components.compose.base.text.Text
 import mozilla.components.compose.base.theme.PreviewThemeProvider
 import mozilla.components.compose.base.theme.Theme
 import mozilla.components.feature.top.sites.TopSite
 import mozilla.components.ui.icons.R as iconsR
 import org.mozilla.fenix.R
-import org.mozilla.fenix.compose.ContextualMenu
 import org.mozilla.fenix.compose.Favicon
-import org.mozilla.fenix.compose.MenuItem
 import org.mozilla.fenix.home.fake.FakeHomepagePreview
 import org.mozilla.fenix.home.topsites.TopSitesTestTag.TOP_SITE_CARD_FAVICON
 import org.mozilla.fenix.home.topsites.interactor.TopSiteInteractor
@@ -311,11 +312,7 @@ data class TopSiteColors(
  * @param onTopSitesItemBound Invoked during the composition of a top site item.
  * @param itemLayout The sizes to lay the top site out with, adapted to the available width.
  */
-@Suppress(
-    "LongMethod",
-    "LongParameterList",
-    "Deprecation",
-) // https://bugzilla.mozilla.org/show_bug.cgi?id=1927713
+@Suppress("LongParameterList")
 @Composable
 fun TopSiteItem(
     topSite: TopSite,
@@ -359,30 +356,11 @@ fun TopSiteItem(
         ) {
             Spacer(modifier = Modifier.height(TOP_SITES_ITEM_TOP_SPACING))
 
-            Box(
-                modifier = Modifier.wrapContentSize(),
-                contentAlignment = AbsoluteAlignment.TopLeft,
-            ) {
-                TopSiteFaviconCard(
-                    topSite = topSite,
-                    backgroundColor = topSiteColors.faviconCardBackgroundColor,
-                    faviconCardSize = itemLayout.faviconCardSize,
-                    faviconSize = itemLayout.faviconSize,
-                )
-
-                if (topSite is TopSite.Pinned || topSite is TopSite.DefaultPinned) {
-                    Box(
-                        modifier = Modifier.size(16.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            painter = painterResource(id = iconsR.drawable.mozac_ic_pin_8),
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.secondary,
-                        )
-                    }
-                }
-            }
+            PinnableTopSiteFaviconCard(
+                topSite = topSite,
+                topSiteColors = topSiteColors,
+                itemLayout = itemLayout,
+            )
 
             Spacer(modifier = Modifier.height(TOP_SITES_ITEM_BOTTOM_SPACING))
 
@@ -395,10 +373,10 @@ fun TopSiteItem(
             )
         }
 
-        ContextualMenu(
+        DropdownMenu(
             modifier = Modifier.testTag(TopSitesTestTag.TOP_SITE_CONTEXTUAL_MENU),
             menuItems = menuItems,
-            showMenu = menuExpanded,
+            expanded = menuExpanded,
             onDismissRequest = { menuExpanded = false },
         )
 
@@ -411,6 +389,38 @@ fun TopSiteItem(
 
     LaunchedEffect(Unit) {
         onTopSitesItemBound()
+    }
+}
+
+@Composable
+private fun PinnableTopSiteFaviconCard(
+    topSite: TopSite,
+    topSiteColors: TopSiteColors,
+    itemLayout: TopSiteItemLayout,
+) {
+    Box(
+        modifier = Modifier.wrapContentSize(),
+        contentAlignment = AbsoluteAlignment.TopLeft,
+    ) {
+        TopSiteFaviconCard(
+            topSite = topSite,
+            backgroundColor = topSiteColors.faviconCardBackgroundColor,
+            faviconCardSize = itemLayout.faviconCardSize,
+            faviconSize = itemLayout.faviconSize,
+        )
+
+        if (topSite is TopSite.Pinned || topSite is TopSite.DefaultPinned) {
+            Box(
+                modifier = Modifier.size(16.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    painter = painterResource(id = iconsR.drawable.mozac_ic_pin_8),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.secondary,
+                )
+            }
+        }
     }
 }
 
@@ -527,7 +537,6 @@ private fun TopSiteFavicon(
     }
 }
 
-@Composable
 internal fun getMenuItems(
     topSite: TopSite,
     onOpenInPrivateTabClicked: (topSite: TopSite) -> Unit,
@@ -543,8 +552,8 @@ internal fun getMenuItems(
     val result = mutableListOf<MenuItem>()
 
     result.add(
-        MenuItem(
-            title = stringResource(id = R.string.bookmark_menu_open_in_private_tab_button),
+        MenuItem.TextItem(
+            text = Text.Resource(R.string.bookmark_menu_open_in_private_tab_button),
             testTag = TopSitesTestTag.OPEN_IN_PRIVATE_TAB,
             onClick = { onOpenInPrivateTabClicked(topSite) },
         )
@@ -552,8 +561,8 @@ internal fun getMenuItems(
 
     if (isPinnedOrDefaultSite || isFrecentSite) {
         result.add(
-            MenuItem(
-                title = stringResource(id = R.string.top_sites_edit_top_site),
+            MenuItem.TextItem(
+                text = Text.Resource(R.string.top_sites_edit_top_site),
                 testTag = TopSitesTestTag.EDIT,
                 onClick = { onEditTopSiteClicked(topSite) },
             )
@@ -562,15 +571,14 @@ internal fun getMenuItems(
 
     if (!isProvidedSite) {
         result.add(
-            MenuItem(
-                title =
-                    stringResource(
-                        id =
-                            if (isPinnedOrDefaultSite) {
-                                R.string.remove_top_site
-                            } else {
-                                R.string.delete_from_history
-                            }
+            MenuItem.TextItem(
+                text =
+                    Text.Resource(
+                        if (isPinnedOrDefaultSite) {
+                            R.string.remove_top_site
+                        } else {
+                            R.string.delete_from_history
+                        }
                     ),
                 testTag = TopSitesTestTag.REMOVE,
                 onClick = { onRemoveTopSiteClicked(topSite) },
@@ -581,12 +589,12 @@ internal fun getMenuItems(
     if (isProvidedSite) {
         result.addAll(
             listOf(
-                MenuItem(
-                    title = stringResource(id = R.string.top_sites_menu_settings),
+                MenuItem.TextItem(
+                    text = Text.Resource(R.string.top_sites_menu_settings),
                     onClick = onSettingsClicked,
                 ),
-                MenuItem(
-                    title = stringResource(id = R.string.top_sites_menu_sponsor_privacy),
+                MenuItem.TextItem(
+                    text = Text.Resource(R.string.top_sites_menu_sponsor_privacy),
                     onClick = onSponsorPrivacyClicked,
                 ),
             )

@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
@@ -16,13 +15,13 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import mozilla.components.compose.base.menu.MenuItem
+import mozilla.components.compose.base.text.Text
 import mozilla.components.feature.tab.collections.Tab
 import mozilla.components.feature.tab.collections.TabCollection
 import org.mozilla.fenix.R
-import org.mozilla.fenix.compose.MenuItem
 import org.mozilla.fenix.home.fake.FakeHomepagePreview
 import org.mozilla.fenix.home.sessioncontrol.CollectionInteractor
 import org.mozilla.fenix.theme.FirefoxTheme
@@ -90,22 +89,18 @@ fun Collections(
  * @param onOpenTabsTapped Invoked when the user chooses to open the tabs from [collection].
  * @param onDeleteCollectionTapped Invoked when the user chooses to delete [collection].
  */
-@Composable
 private fun getMenuItems(
     collection: TabCollection,
     onOpenTabsTapped: (TabCollection) -> Unit,
     onDeleteCollectionTapped: (TabCollection) -> Unit,
 ): List<MenuItem> {
     return listOf(
-        MenuItem(
-            title = stringResource(R.string.collection_open_tabs),
-            color = MaterialTheme.colorScheme.onSurface,
-        ) {
+        MenuItem.TextItem(text = Text.Resource(R.string.collection_open_tabs)) {
             onOpenTabsTapped(collection)
         },
-        MenuItem(
-            title = stringResource(R.string.collection_delete),
-            color = MaterialTheme.colorScheme.error,
+        MenuItem.TextItem(
+            text = Text.Resource(R.string.collection_delete),
+            level = MenuItem.FixedItem.Level.Critical,
         ) {
             onDeleteCollectionTapped(collection)
         },

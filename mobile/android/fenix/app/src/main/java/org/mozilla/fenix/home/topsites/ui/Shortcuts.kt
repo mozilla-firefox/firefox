@@ -25,8 +25,8 @@ import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import mozilla.components.compose.base.annotation.FlexibleWindowLightDarkPreview
+import mozilla.components.compose.base.menu.MenuItem
 import mozilla.components.feature.top.sites.TopSite
-import org.mozilla.fenix.compose.MenuItem
 import org.mozilla.fenix.home.fake.FakeHomepagePreview
 import org.mozilla.fenix.home.topsites.TOP_SITES_ITEM_BOTTOM_SPACING
 import org.mozilla.fenix.home.topsites.TOP_SITES_ITEM_TOP_SPACING
@@ -68,7 +68,7 @@ internal fun Shortcuts(
     topSiteColors: TopSiteColors,
     showAddShortcut: Boolean,
     scrollable: Boolean,
-    menuItems: @Composable (TopSite) -> List<MenuItem>,
+    menuItems: (TopSite) -> List<MenuItem>,
     onTopSiteClick: (TopSite) -> Unit,
     onTopSiteLongClick: (TopSite) -> Unit,
     onTopSiteImpression: (TopSite.Provided, Int) -> Unit,
@@ -196,7 +196,7 @@ private fun ShortcutsLazyGrid(
     topSites: List<TopSite>,
     topSiteColors: TopSiteColors,
     showAddShortcut: Boolean,
-    menuItems: @Composable (TopSite) -> List<MenuItem>,
+    menuItems: (TopSite) -> List<MenuItem>,
     onTopSiteClick: (TopSite) -> Unit,
     onTopSiteLongClick: (TopSite) -> Unit,
     onTopSiteImpression: (TopSite.Provided, Int) -> Unit,

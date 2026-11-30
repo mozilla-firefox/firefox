@@ -30,12 +30,12 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import kotlin.math.abs
 import mozilla.components.compose.base.button.IconButton
+import mozilla.components.compose.base.menu.DropdownMenu
+import mozilla.components.compose.base.menu.MenuItem
 import mozilla.components.feature.tab.collections.TabCollection
 import mozilla.components.ui.icons.R as iconsR
 import org.mozilla.fenix.R
 import org.mozilla.fenix.R.string
-import org.mozilla.fenix.compose.ContextualMenu
-import org.mozilla.fenix.compose.MenuItem
 import org.mozilla.fenix.compose.list.ExpandableListHeader
 import org.mozilla.fenix.home.fake.FakeHomepagePreview
 import org.mozilla.fenix.theme.FirefoxTheme
@@ -66,7 +66,6 @@ private val expandedCollectionShape: Shape
  * @param onCollectionShareTabsClicked Invoked when the user clicks to share the collection.
  */
 @Composable
-@Suppress("LongMethod", "Deprecation") // https://bugzilla.mozilla.org/show_bug.cgi?id=1927713
 fun Collection(
     collection: TabCollection,
     expanded: Boolean,
@@ -115,37 +114,50 @@ fun Collection(
                 expanded = isExpanded,
             ) {
                 if (isExpanded) {
-                    Row {
-                        IconButton(
-                            onClick = { onCollectionShareTabsClicked(collection) },
-                            contentDescription = stringResource(string.share_button_content_description),
-                        ) {
-                            Icon(
-                                painter = painterResource(iconsR.drawable.mozac_ic_share_android_24),
-                                contentDescription = null,
-                            )
-                        }
-
-                        IconButton(
-                            onClick = {
-                                isMenuExpanded = !isMenuExpanded
-                            },
-                            contentDescription = stringResource(string.collection_menu_button_content_description),
-                        ) {
-                            Icon(
-                                painter = painterResource(iconsR.drawable.mozac_ic_more_vertical_round_24),
-                                contentDescription = null,
-                            )
-
-                            ContextualMenu(
-                                showMenu = isMenuExpanded,
-                                menuItems = menuItems,
-                                onDismissRequest = { isMenuExpanded = false },
-                            )
-                        }
-                    }
+                    CollectionActions(
+                        menuItems = menuItems,
+                        isMenuExpanded = isMenuExpanded,
+                        onShareClick = { onCollectionShareTabsClicked(collection) },
+                        onMenuExpandedChange = { isMenuExpanded = it },
+                    )
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun CollectionActions(
+    menuItems: List<MenuItem>,
+    isMenuExpanded: Boolean,
+    onShareClick: () -> Unit,
+    onMenuExpandedChange: (Boolean) -> Unit,
+) {
+    Row {
+        IconButton(
+            onClick = onShareClick,
+            contentDescription = stringResource(string.share_button_content_description),
+        ) {
+            Icon(
+                painter = painterResource(iconsR.drawable.mozac_ic_share_android_24),
+                contentDescription = null,
+            )
+        }
+
+        IconButton(
+            onClick = { onMenuExpandedChange(!isMenuExpanded) },
+            contentDescription = stringResource(string.collection_menu_button_content_description),
+        ) {
+            Icon(
+                painter = painterResource(iconsR.drawable.mozac_ic_more_vertical_round_24),
+                contentDescription = null,
+            )
+
+            DropdownMenu(
+                expanded = isMenuExpanded,
+                menuItems = menuItems,
+                onDismissRequest = { onMenuExpandedChange(false) },
+            )
         }
     }
 }
