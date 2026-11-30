@@ -65,6 +65,14 @@ gMockAddons.set(mockWidevineAddon.id, mockWidevineAddon);
 gMockEmeAddons.set(mockWidevineAddon.id, mockWidevineAddon);
 
 var gInstalledAddonId = "";
+var gAddedPaths = [];
+var gRemovedPaths = [];
+
+function clearGmpPaths() {
+  gAddedPaths = [];
+  gRemovedPaths = [];
+}
+
 var gPrefs = Services.prefs;
 var gGetKey = GMPPrefs.getPrefKey;
 
@@ -88,6 +96,32 @@ add_setup(async () => {
   );
 
   createAppInfo("xpcshell@tests.mozilla.org", "XPCShell", "1", "1.9.2");
+
+  // The plugin libraries this test creates are empty files, so the real GMP
+  // service would delete their directories on its own thread (on Windows
+  // because they aren't x86 libraries), at a time the test can't wait for.
+  // The callback's promise never settles, so the mock stays in place for the
+  // whole file.
+  GMPTestUtils.overrideGmpService(
+    {
+      addPluginDirectory: path => {
+        if (!gAddedPaths.includes(path)) {
+          gAddedPaths.push(path);
+        }
+      },
+      removePluginDirectory: path => {
+        if (!gRemovedPaths.includes(path)) {
+          gRemovedPaths.push(path);
+        }
+      },
+      removeAndDeletePluginDirectory: path => {
+        if (!gRemovedPaths.includes(path)) {
+          gRemovedPaths.push(path);
+        }
+      },
+    },
+    () => new Promise(() => {})
+  );
 
   // The GMPProvider does not register until the first content process
   // is launched, so we simulate that by firing this notification.
@@ -291,36 +325,9 @@ function createMockPluginFilesIfNeeded(aFile, aPlugin) {
 add_task(async function test_pluginRegistration() {
   const TEST_VERSION = "1.2.3.4";
 
-  let addedPaths = [];
-  let removedPaths = [];
-  let clearPaths = () => {
-    addedPaths = [];
-    removedPaths = [];
-  };
-
-  const MockGMPService = {
-    addPluginDirectory: path => {
-      if (!addedPaths.includes(path)) {
-        addedPaths.push(path);
-      }
-    },
-    removePluginDirectory: path => {
-      if (!removedPaths.includes(path)) {
-        removedPaths.push(path);
-      }
-    },
-    removeAndDeletePluginDirectory: path => {
-      if (!removedPaths.includes(path)) {
-        removedPaths.push(path);
-      }
-    },
-  };
-
   let profD = do_get_profile();
   for (let addon of gMockAddons.values()) {
-    await GMPTestUtils.overrideGmpService(MockGMPService, () =>
-      testAddon(addon)
-    );
+    await testAddon(addon);
   }
 
   async function testAddon(addon) {
@@ -336,10 +343,10 @@ add_task(async function test_pluginRegistration() {
       gGetKey(GMPPrefs.KEY_PLUGIN_VERSION, addon.id),
       TEST_VERSION
     );
-    clearPaths();
+    clearGmpPaths();
     await promiseRestartManager();
-    Assert.equal(addedPaths.indexOf(file.path), -1);
-    Assert.deepEqual(removedPaths, [file.path]);
+    Assert.equal(gAddedPaths.indexOf(file.path), -1);
+    Assert.deepEqual(gRemovedPaths, [file.path]);
 
     // Create dummy GMP library/info files, and test that plugin registration
     // succeeds during startup, now that we've added GMP info/lib files.
@@ -349,23 +356,23 @@ add_task(async function test_pluginRegistration() {
       gGetKey(GMPPrefs.KEY_PLUGIN_VERSION, addon.id),
       TEST_VERSION
     );
-    clearPaths();
+    clearGmpPaths();
     await promiseRestartManager();
-    Assert.notEqual(addedPaths.indexOf(file.path), -1);
-    Assert.deepEqual(removedPaths, []);
+    Assert.notEqual(gAddedPaths.indexOf(file.path), -1);
+    Assert.deepEqual(gRemovedPaths, []);
 
     // Setting the ABI to something invalid should cause plugin to be removed at startup.
-    clearPaths();
+    clearGmpPaths();
     gPrefs.setCharPref(
       gGetKey(GMPPrefs.KEY_PLUGIN_ABI, addon.id),
       "invalid-ABI"
     );
     await promiseRestartManager();
-    Assert.equal(addedPaths.indexOf(file.path), -1);
-    Assert.deepEqual(removedPaths, [file.path]);
+    Assert.equal(gAddedPaths.indexOf(file.path), -1);
+    Assert.deepEqual(gRemovedPaths, [file.path]);
 
     // Setting the ABI to expected ABI should cause registration at startup.
-    clearPaths();
+    clearGmpPaths();
     gPrefs.setCharPref(
       gGetKey(GMPPrefs.KEY_PLUGIN_VERSION, addon.id),
       TEST_VERSION
@@ -375,27 +382,27 @@ add_task(async function test_pluginRegistration() {
       UpdateUtils.ABI
     );
     await promiseRestartManager();
-    Assert.notEqual(addedPaths.indexOf(file.path), -1);
-    Assert.deepEqual(removedPaths, []);
+    Assert.notEqual(gAddedPaths.indexOf(file.path), -1);
+    Assert.deepEqual(gRemovedPaths, []);
 
     // Check that clearing the version doesn't trigger registration.
-    clearPaths();
+    clearGmpPaths();
     gPrefs.clearUserPref(gGetKey(GMPPrefs.KEY_PLUGIN_VERSION, addon.id));
-    Assert.deepEqual(addedPaths, []);
-    Assert.deepEqual(removedPaths, [file.path]);
+    Assert.deepEqual(gAddedPaths, []);
+    Assert.deepEqual(gRemovedPaths, [file.path]);
 
     // Restarting with no version set should not trigger registration.
-    clearPaths();
+    clearGmpPaths();
     await promiseRestartManager();
-    Assert.equal(addedPaths.indexOf(file.path), -1);
-    Assert.equal(removedPaths.indexOf(file.path), -1);
+    Assert.equal(gAddedPaths.indexOf(file.path), -1);
+    Assert.equal(gRemovedPaths.indexOf(file.path), -1);
 
     // Changing the pref mid-session should cause unregistration and registration.
     gPrefs.setCharPref(
       gGetKey(GMPPrefs.KEY_PLUGIN_VERSION, addon.id),
       TEST_VERSION
     );
-    clearPaths();
+    clearGmpPaths();
     const TEST_VERSION_2 = "5.6.7.8";
     let file2 = Services.dirsvc.get("ProfD", Ci.nsIFile);
     file2.append(addon.id);
@@ -404,30 +411,30 @@ add_task(async function test_pluginRegistration() {
       gGetKey(GMPPrefs.KEY_PLUGIN_VERSION, addon.id),
       TEST_VERSION_2
     );
-    Assert.deepEqual(addedPaths, [file2.path]);
-    Assert.deepEqual(removedPaths, [file.path]);
+    Assert.deepEqual(gAddedPaths, [file2.path]);
+    Assert.deepEqual(gRemovedPaths, [file.path]);
 
     // Disabling the plugin should cause unregistration.
     gPrefs.setCharPref(
       gGetKey(GMPPrefs.KEY_PLUGIN_VERSION, addon.id),
       TEST_VERSION
     );
-    clearPaths();
+    clearGmpPaths();
     gPrefs.setBoolPref(gGetKey(GMPPrefs.KEY_PLUGIN_ENABLED, addon.id), false);
-    Assert.deepEqual(addedPaths, []);
-    Assert.deepEqual(removedPaths, [file.path]);
+    Assert.deepEqual(gAddedPaths, []);
+    Assert.deepEqual(gRemovedPaths, [file.path]);
 
     // Restarting with the plugin disabled should not cause registration.
-    clearPaths();
+    clearGmpPaths();
     await promiseRestartManager();
-    Assert.equal(addedPaths.indexOf(file.path), -1);
-    Assert.equal(removedPaths.indexOf(file.path), -1);
+    Assert.equal(gAddedPaths.indexOf(file.path), -1);
+    Assert.equal(gRemovedPaths.indexOf(file.path), -1);
 
     // Re-enabling the plugin should cause registration.
-    clearPaths();
+    clearGmpPaths();
     gPrefs.setBoolPref(gGetKey(GMPPrefs.KEY_PLUGIN_ENABLED, addon.id), true);
-    Assert.deepEqual(addedPaths, [file.path]);
-    Assert.deepEqual(removedPaths, []);
+    Assert.deepEqual(gAddedPaths, [file.path]);
+    Assert.deepEqual(gRemovedPaths, []);
   }
 });
 
