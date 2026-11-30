@@ -4,6 +4,9 @@
 
 #include "nsElementTable.h"
 
+#include "mozilla/dom/NodeInfo.h"
+#include "nsINode.h"
+
 struct HTMLElement {
 #ifdef DEBUG
   nsHTMLTag mTagID;
@@ -192,6 +195,12 @@ bool nsHTMLElement::IsContainer(nsHTMLTag aId) {
 
 bool nsHTMLElement::IsBlock(nsHTMLTag aId) {
   return gHTMLElements[aId].mIsBlock;
+}
+
+bool nsHTMLElement::IsNonContainer(const nsINode& aNode) {
+  return aNode.IsHTMLElement() &&
+         !IsContainer(
+             aNode.NodeInfo()->HTMLTag().valueOr(eHTMLTag_userdefined));
 }
 
 #ifdef DEBUG

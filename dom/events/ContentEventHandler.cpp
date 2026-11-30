@@ -3343,14 +3343,9 @@ Result<uint32_t, nsresult> ContentEventHandler::GetStartOffset(
   // so the start offset _should_ include <p>, and the start offset should be 1.
 
   nsINode* startNode = aSimpleRange.GetStartContainer();
-  bool startIsContainer = true;
-  if (startNode->IsHTMLElement()) {
-    nsAtom* name = startNode->NodeInfo()->NameAtom();
-    startIsContainer =
-        nsHTMLElement::IsContainer(nsHTMLTags::AtomTagToId(name));
-  }
   RawNodePosition startPos(startNode, aSimpleRange.StartOffset());
-  startPos.mAfterOpenTag = startIsContainer;
+  // XXX We're treating non-HTML elements as container for now.
+  startPos.mAfterOpenTag = !nsHTMLElement::IsNonContainer(*startNode);
   return GetFlatTextLengthInRange(RawNodePosition(mRootElement, 0u), startPos,
                                   mRootElement);
 }

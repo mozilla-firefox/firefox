@@ -7,6 +7,8 @@
 
 #include "nsHTMLTags.h"
 
+class nsINode;
+
 #ifdef DEBUG
 void CheckElementTable();
 #endif
@@ -14,6 +16,13 @@ void CheckElementTable();
 struct nsHTMLElement {
   static bool IsContainer(nsHTMLTag aTag);
   static bool IsBlock(nsHTMLTag aTag);
+
+  /**
+   * Return true if aNode is an HTML element which cannot be a container, e.g.,
+   * <br>.  ContentIterator treats the start of such element as before it.
+   * Return false if aNode is not an HTML element.
+   */
+  static bool IsNonContainer(const nsINode& aNode);
 };
 
 #endif  // nsElementTable_h
