@@ -99,14 +99,24 @@ function with_nonce(policy) {
 // e.g. from policy``. 'nonce-forinlinescript' is added to its first directive,
 // for the script of the support document. The policy is delivered as given by
 // the variant of the test, see get_support_url(). Loads |script_url| in the
-// support document |frame| and checks that it posts |expected|, see
-// assert_result(), with |blocked_url| if the blocked script isn't the one
-// requested with |script_url|.
+// support document |frame|, after inserting a <base> for |base_url| if given,
+// and checks that it posts |expected|, see assert_result(), with |blocked_url|
+// if the blocked script isn't the one requested with |script_url|. Violations
+// of |ignored_violation_directive|, e.g. "base-uri" for a <base> it blocks,
+// aren't the result.
 function url_string_test({name, csp, script_url, expected, frame = "iframe",
-                          blocked_url}) {
+                          blocked_url, base_url,
+                          ignored_violation_directive = ""}) {
   promise_test(async t => {
+    const params = [["script_url", script_url],
+                    ["ignored_violation_directive",
+                     ignored_violation_directive]];
+    if (base_url) {
+      params.push(["base_url", base_url]);
+    }
+
     const result = await load_frame(t, get_support_url(test_type, frame,
-        with_nonce(await csp), {script_url}));
+        with_nonce(await csp), params));
     assert_result(result, expected, {blocked_url});
   }, name);
 }
