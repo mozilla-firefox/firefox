@@ -3,7 +3,7 @@ run-if = [
   "os != 'android'",
 ]
 head = "head_migration.js"
-tags = "condprof os_integration"
+tags = "os_integration"
 firefox-appdir = "browser"
 prefs = ["browser.migrate.showBookmarksToolbarAfterMigration=true"]
 support-files = [

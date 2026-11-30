@@ -1,6 +1,6 @@
 [DEFAULT]
 # TODO: Refactor skip-if via Bug 1857079
-tags = "geolocation condprof"
+tags = "geolocation"
 scheme = "https"
 support-files = [
   "geolocation.html",
@@ -60,24 +60,14 @@ support-files = ["test_geolocation_is_undefined_when_pref_is_off_iframe.html"]
 ["test_hidden.html"]
 support-files = ["popup.html"]
 skip-if = [
-  "condprof",
   "os == 'android'", # test uses popup windows
 ]
 
 ["test_manyCurrentConcurrent.html"]
-skip-if = [
-  "condprof", # : timed out
-]
 
 ["test_manyCurrentSerial.html"]
-skip-if = [
-  "condprof", # : timed out
-]
 
 ["test_manyWatchConcurrent.html"]
-skip-if = [
-  "condprof", # : timed out
-]
 
 ["test_manyWatchSerial.html"]
 

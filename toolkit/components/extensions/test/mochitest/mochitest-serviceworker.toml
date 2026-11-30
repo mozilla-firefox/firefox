@@ -1,5 +1,5 @@
 [DEFAULT]
-tags = "webextensions sw-webextensions condprof"
+tags = "webextensions sw-webextensions"
 skip-if = [
   "!e10s", # Thunderbird does still run in non e10s mode (and so also with in-process-webextensions mode)
   "http2",

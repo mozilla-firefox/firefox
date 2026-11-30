@@ -3,7 +3,6 @@
 # the occurrence of the leak reported in bug 1398563 with test_bug1327798.html.
 # Run the font-loader eagerly to minimize the risk that font list finalization
 # may disrupt the events received or result in a timeout.
-tags = "condprof"
 prefs = [
   "browser.migration.version=9999999",
   "gfx.font_loader.delay=0",
@@ -570,8 +569,6 @@ skip-if = [
 support-files = ["file_focus_blur_on_click_in_cross_origin_iframe.html"]
 skip-if = [
   "os == 'android'", # Bug 1701546
-  "os == 'linux' && os_version == '22.04' && display == 'wayland' && condprof", # Bug 1781387
-  "os == 'linux' && os_version == '24.04' && display == 'x11' && condprof", # Bug 1781387
 ]
 tags = "os_integration"
 
@@ -582,9 +579,6 @@ support-files = [
 ]
 skip-if = [
   "os == 'android'", # Bug 1701546
-  "os == 'linux' && os_version == '22.04' && display == 'wayland' && condprof", # Bug 1781387
-  "os == 'linux' && os_version == '24.04' && display == 'x11' && condprof", # Bug 1781387
-  "os == 'win' && condprof", # Bug 1773806
 ]
 
 ["test_legacy_event.html"]

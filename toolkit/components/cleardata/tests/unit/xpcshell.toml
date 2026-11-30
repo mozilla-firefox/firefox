@@ -1,5 +1,4 @@
 [DEFAULT]
-tags = "condprof"
 firefox-appdir = "browser"
 head = "head.js"
 skip-if = [
@@ -13,19 +12,14 @@ prefs = [
 ]
 
 ["test_basic.js"]
-requesttimeoutfactor = 4  # Slow on condprof
 
 ["test_bounce_tracking_protection.js"]
-skip-if = [
-  "condprof", # Bug 1893058
-]
 
 ["test_certs.js"]
 
 ["test_clear_data_service_flags.js"]
 
 ["test_content_preferences.js"]
-requesttimeoutfactor = 4  # Slow on Linux condprof
 
 ["test_cookies.js"]
 
@@ -38,9 +32,6 @@ requesttimeoutfactor = 4  # Slow on Linux condprof
 ["test_identity_credential_storage.js"]
 
 ["test_network_cache.js"]
-skip-if = [
-  "condprof", # Bug 1769154 - expected fail w/condprof
-]
 
 ["test_pbm_cleanup.js"]
 
@@ -49,12 +40,10 @@ skip-if = [
 ["test_permissions.js"]
 
 ["test_quota.js"]
-requesttimeoutfactor = 4  # Slow on Linux condprof
 
 ["test_security_settings.js"]
 
 ["test_shutdown_exception_permission.js"]
-requesttimeoutfactor = 4  # Slow on condprof
 
 ["test_ssl_tokens_cache.js"]
 

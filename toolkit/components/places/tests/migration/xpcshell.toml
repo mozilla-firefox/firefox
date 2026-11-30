@@ -1,9 +1,7 @@
 [DEFAULT]
-# Places is not included on Android. Additionally, it is not worth
-# running conditioned profiles on these migration tests for databases.
-# See discussion in bug 1838791.
+# Places is not included on Android.
 run-if = [
-  "os != 'android' && !condprof",
+  "os != 'android',
 ]
 head = "head_migration.js"
 # SQLite at-rest encryption (Bug 1996558): these tests migrate pre-built

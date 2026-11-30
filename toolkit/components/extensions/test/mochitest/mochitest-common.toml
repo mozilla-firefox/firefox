@@ -1,5 +1,4 @@
 [DEFAULT]
-tags = "condprof"
 support-files = [
   "chrome_cleanup_script.js",
   "file_204_no_content.sjs",
@@ -163,7 +162,6 @@ skip-if = [
 
 ["test_ext_browsingData_serviceWorkers.html"]
 skip-if = [
-  "condprof", #   "Wait for 2 service workers to be registered - timed out after 50 tries."
   "http2",
   "http3",
 ]
@@ -251,7 +249,6 @@ skip-if = [
 
 ["test_ext_cookies.html"]
 skip-if = [
-  "condprof", # : "one tabId returned for store - Expected: 1, Actual: 3"
   "http2",
   "http3",
   "os == 'android'", # Bug 1845615
@@ -333,7 +330,6 @@ skip-if = [
 
 ["test_ext_new_tab_processType.html"]
 skip-if = [
-  "condprof", # : Page URL should match - got "https://example.com/tests/toolkit/components/extensions/test/mochitest/file_serviceWorker.html", expected "https://example.com/"
   "http2",
   "http3",
 ]

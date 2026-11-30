@@ -63,9 +63,6 @@ head = "head_addons.js head_amremotesettings.js"
 ["test_QuarantinedDomains_AddonWrapper.js"]
 
 ["test_XPIStates.js"]
-skip-if = [
-  "condprof", # Bug 1769184 - by design for now
-]
 
 ["test_XPIcancel.js"]
 
@@ -265,22 +262,13 @@ skip-if = [
 ]
 
 ["test_shutdown_early.js"]
-skip-if = [
-  "condprof", # Bug 1769184 - by design for now
-]
 
 ["test_sideload_scopes.js"]
 head = "head_addons.js head_sideload.js"
-skip-if = [
-  "condprof", # Bug 1769184 - by design for now
-]
 
 ["test_sideloads.js"]
 
 ["test_sideloads_after_rebuild.js"]
-skip-if = [
-  "condprof", # Bug 1769184 - by design for now
-]
 head = "head_addons.js head_sideload.js"
 
 ["test_signed_install.js"]
@@ -309,9 +297,6 @@ skip-if = [
 
 ["test_startup.js"]
 head = "head_addons.js head_sideload.js"
-skip-if = [
-  "condprof", # Bug 1769184 - by design for now
-]
 
 ["test_startupTimeline.js"]
 
@@ -347,9 +332,6 @@ head = "head_addons.js head_system_addons.js"
 head = "head_addons.js head_system_addons.js"
 
 ["test_system_startupprefs.js"]
-skip-if = [
-  "condprof", # Bug 1769184 - by design for now
-]
 head = "head_addons.js head_system_addons.js"
 
 ["test_system_update_blank.js"]
@@ -392,9 +374,6 @@ head = "head_addons.js head_system_addons.js"
 head = "head_addons.js head_system_addons.js"
 
 ["test_system_upgrades.js"]
-skip-if = [
-  "condprof", # Bug 1769184 - by design for now
-]
 head = "head_addons.js head_system_addons.js"
 
 ["test_temporary.js"]
@@ -424,9 +403,6 @@ run-if = [
 head = "head_addons.js head_compat.js"
 
 ["test_update_isPrivileged.js"]
-skip-if = [
-  "condprof", # Bug 1769184 - by design for now
-]
 
 ["test_update_noSystemAddonUpdate.js"]
 head = "head_addons.js head_system_addons.js"

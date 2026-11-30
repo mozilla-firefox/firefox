@@ -3,7 +3,7 @@ run-if = "os != 'android'" # a comment
 
 [test7]
 [test8]
-run-if = "!condprof" # another comment
+run-if = "!os_integration" # another comment
 [test9]
 foo = "bar"
 [test10]

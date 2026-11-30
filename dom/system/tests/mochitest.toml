@@ -1,11 +1,9 @@
 [DEFAULT]
-tags = "condprof"
 scheme = "https"
 
 support-files = ["file_bug1197901.html"]
 
 ["test_bug1197901.html"]
 skip-if = [
-  "condprof", # "Only focused window should get the sensor events"
   "os == 'android'",
 ]

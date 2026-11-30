@@ -99,7 +99,7 @@ class TestDefaultRunif(unittest.TestCase):
             self.parse("default-runif.toml"),
             {
                 "test7": ["os != 'android'"],
-                "test8": ["(os != 'android') && (!condprof)"],
+                "test8": ["(os != 'android') && (!os_integration)"],
                 "test9": ["os != 'android'"],
                 "test10": [
                     "(os != 'android') && (os == 'linux')",

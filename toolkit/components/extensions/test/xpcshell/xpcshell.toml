@@ -123,14 +123,8 @@ head = "head.js head_schemas.js"
 ["test_ext_schemas_interactive.js"]
 
 ["test_ext_schemas_manifest_permissions.js"]
-run-if = [
-  "!condprof", # Bug 1769184 - by design for now
-]
 
 ["test_ext_schemas_privileged.js"]
-run-if = [
-  "!condprof", # Bug 1769184 - by design for now
-]
 
 ["test_ext_schemas_revoke.js"]
 
@@ -164,14 +158,8 @@ prefs = [
 ["test_ext_webRequest_urlclassification.js"]
 
 ["test_extension_permissions_migrate_kvstore_path.js"]
-run-if = [
-  "!condprof", # Bug 1769184 - by design for now
-]
 
 ["test_extension_permissions_migration.js"]
-run-if = [
-  "!condprof", # Bug 1769184 - by design for now
-]
 
 ["test_load_all_api_modules.js"]
 

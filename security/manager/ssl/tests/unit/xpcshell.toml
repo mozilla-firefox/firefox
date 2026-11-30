@@ -1,6 +1,6 @@
 [DEFAULT]
 head = "head_psm.js"
-tags = "psm condprof"
+tags = "psm"
 firefox-appdir = "browser"
 prefs = [
   "security.pki.certificate_transparency.mode=1",
@@ -201,10 +201,6 @@ prefs = ["security.storage.encryption.sqlite.enabled=false"]
 run-if = [
   "os != 'android'", # Android always has and always will use the new format, so this test doesn't apply.
 ]
-skip-if = [
-  "os == 'linux' && os_version == '24.04' && arch == 'x86_64' && display == 'x11' && opt && condprof",
-  "os == 'win' && os_version == '11.26200' && arch == 'x86_64' && opt && condprof",
-]
 
 ["test_delegated_credentials.js"]
 run-sequentially = ["true"] # hardcoded ports
@@ -365,40 +361,22 @@ run-sequentially = ["true"] # hardcoded ports
 
 ["test_sss_eviction.js"]
 prefs = ["security.storage.encryption.sqlite.enabled=false"]
-run-if = [
-  "!condprof", # Bug 1769154 - as designed
-]
 
 ["test_sss_migration.js"]
 prefs = ["security.storage.encryption.sqlite.enabled=false"]
-run-if = [
-  "!condprof", # Bug 1769154 - as designed
-]
 
 ["test_sss_originAttributes.js"]
 
 ["test_sss_readstate.js"]
 prefs = ["security.storage.encryption.sqlite.enabled=false"]
-run-if = [
-  "!condprof", # Bug 1769154 - as designed
-]
 
 ["test_sss_readstate_empty.js"]
-run-if = [
-  "!condprof", # Bug 1769154 - as designed
-]
 
 ["test_sss_readstate_garbage.js"]
 prefs = ["security.storage.encryption.sqlite.enabled=false"]
-run-if = [
-  "!condprof", # Bug 1769154 - as designed
-]
 
 ["test_sss_readstate_huge.js"]
 prefs = ["security.storage.encryption.sqlite.enabled=false"]
-run-if = [
-  "!condprof", # Bug 1769154 - as designed
-]
 
 ["test_sss_resetState.js"]
 

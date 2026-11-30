@@ -1,6 +1,6 @@
 [DEFAULT]
 head = "head.js"
-tags = "condprof inc-origin-init privatebrowsing"
+tags = "inc-origin-init privatebrowsing"
 support-files = [
   "archive_profile.zip",
   "corruptedDatabase_profile.zip",

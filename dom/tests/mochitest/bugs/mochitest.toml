@@ -1,5 +1,4 @@
 [DEFAULT]
-tags = "condprof"
 support-files = [
   "bug289714.sjs",
   "bug346659-echoer.html",
@@ -105,9 +104,6 @@ skip-if = [
 ]
 
 ["test_bug369306.html"]
-skip-if = [
-  "condprof", # "The focus should not have been changed with URL=test2_bug369306.htm"
-]
 
 ["test_bug377539.html"]
 

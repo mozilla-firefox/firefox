@@ -1,5 +1,4 @@
 [DEFAULT]
-tags = "condprof"
 prefs = [
   "formhelper.autozoom.force-disable.test-only=true",
   "network.http.referer.sendFromRefresh=false",

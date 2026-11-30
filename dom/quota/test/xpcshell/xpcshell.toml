@@ -1,6 +1,6 @@
 [DEFAULT]
 head = "head.js"
-tags = "condprof inc-origin-init"
+tags = "inc-origin-init"
 support-files = [
   "basics_profile.zip",
   "clearStoragesForClient_profile.json",
@@ -201,9 +201,6 @@ skip-if = [
 ["test_specialOrigins.js"]
 
 ["test_storagePressure.js"]
-run-if = [
-  "!condprof", # Bug 1960788
-]
 skip-if = [
   "inc_origin_init",
 ]
@@ -211,11 +208,6 @@ skip-if = [
 ["test_tempMetadataCleanup.js"]
 
 ["test_temporaryStorageCleanup.js"]
-# This test requires precise control over the storage repository contents,
-# including exact origin metadata (usage, persistence, and access time).
-# Conditioned profiles contain pre-existing data that would invalidate these
-# assumptions, so the test must run only on a clean profile.
-run-if = ["!condprof"]
 # The test cannot function correctly with incremental origin initialization
 # enabled because incremental origin initialization automatically triggers
 # lazy initialization of all temporary origins after temporary storage
@@ -229,13 +221,6 @@ skip-if = [
 ]
 
 ["test_temporaryStorageEviction.js"]
-# This test requires precise control over storage size, which isn't compatible
-# with conditioned profiles that use a much larger default size. While the test
-# could clear storage at the start, doing so would defeat the purpose of using
-# a conditioned profile in the first place.
-run-if = [
-  "!condprof",
-]
 
 ["test_temporaryStorageRFP.js"]
 

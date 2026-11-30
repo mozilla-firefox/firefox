@@ -1,6 +1,5 @@
 [DEFAULT]
 head = "head_satchel.js"
-tags = "condprof"
 skip-if = [
   "os == 'android'",
 ]
@@ -30,9 +29,6 @@ skip-if = [
 ["test_db_update_v4b.js"]
 
 ["test_db_update_v5.js"]
-run-if = [
-  "!condprof", # Bug 1769154 - not supported
-]
 
 ["test_db_update_v999a.js"]
 

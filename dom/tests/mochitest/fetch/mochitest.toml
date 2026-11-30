@@ -1,5 +1,4 @@
 [DEFAULT]
-tags = "condprof"
 support-files = [
   "fetch_test_framework.js",
   "file_fetch_cached_redirect.html",
