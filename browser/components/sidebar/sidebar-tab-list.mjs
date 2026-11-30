@@ -90,6 +90,9 @@ export class SidebarTabList extends FxviewTabListBase {
         item.guid ??= Services.uuid.generateUUID().toString();
       }
     }
+    this.hasContainerTab = !!this.tabItems?.some(
+      tabItem => tabItem.containerObj
+    );
   }
 
   handleFocusElementInRow(e) {
@@ -133,11 +136,13 @@ export class SidebarTabList extends FxviewTabListBase {
         .currentActiveElementId=${this.currentActiveElementId}
         .closeRequested=${tabItem.closeRequested}
         .containerObj=${tabItem.containerObj}
+        .containerName=${tabItem.containerName}
         .dateTimeFormat=${this.dateTimeFormat}
         draggable=${!!this.rowsDraggable}
         .fxaDeviceId=${ifDefined(tabItem.fxaDeviceId)}
         .favicon=${tabItem.icon}
         .guid=${tabItem.guid}
+        .hasContainerTab=${this.hasContainerTab}
         .hasPopup=${this.hasPopup}
         .indicators=${tabItem.indicators}
         .mediumView=${this.mediumView}
@@ -163,6 +168,7 @@ export class SidebarTabList extends FxviewTabListBase {
         .timeMsPref=${this.timeMsPref}
         .title=${tabItem.title}
         .url=${tabItem.url}
+        .userContextId=${tabItem.userContextId}
         @keydown=${e => e.currentTarget.primaryActionHandler(e)}
       ></sidebar-tab-row>
     `;
@@ -224,6 +230,7 @@ export class SidebarTabRow extends FxviewTabRowBase {
   static properties = {
     containerObj: { type: Object },
     guid: { type: String, reflect: true, attribute: "data-guid" },
+    hasContainerTab: { type: Boolean },
     selected: { type: Boolean, reflect: true },
     current: { type: Boolean, reflect: true },
     indicators: { type: Array },
@@ -287,23 +294,11 @@ export class SidebarTabRow extends FxviewTabRowBase {
     HTMLElement.prototype.focus.call(this, options);
   }
 
-  #getContainerClasses() {
-    let containerClasses = ["fxview-tab-row-container-indicator", "icon"];
-    if (this.containerObj) {
-      let { icon, color } = this.containerObj;
-      containerClasses.push(`identity-icon-${icon}`);
-      containerClasses.push(`identity-color-${color}`);
-    }
-    return containerClasses;
-  }
-
   #containerIndicatorTemplate() {
-    let tabList = this.getRootNode().host;
-    let tabsToCheck = tabList.tabItems;
-    return html`${when(
-      tabsToCheck.some(tab => tab.containerObj),
-      () => html`<span class=${this.#getContainerClasses().join(" ")}></span>`
-    )}`;
+    if (!this.hasContainerTab) {
+      return null;
+    }
+    return this.containerIndicatorTemplate();
   }
 
   #getDomain() {
