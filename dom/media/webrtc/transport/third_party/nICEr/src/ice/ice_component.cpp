@@ -376,7 +376,12 @@ static int nr_ice_component_create_tcp_host_candidate(struct nr_ice_ctx_ *ctx,
       if (!tries--)
         ABORT(r);
 
-      if((r=nr_ice_component_get_port_from_ephemeral_range(&local_port)))
+      /* Active candidates have no listening socket and their port is never
+         signaled (RFC 6544 uses 9), so let each connection bind any free
+         port rather than one picked here that may be in use. */
+      if (tcp_type == TCP_TYPE_ACTIVE)
+        local_port = 0;
+      else if((r=nr_ice_component_get_port_from_ephemeral_range(&local_port)))
         ABORT(r);
 
       if ((r=nr_transport_addr_set_port(&addr, local_port)))
