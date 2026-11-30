@@ -56,9 +56,7 @@ async function testVal(urlRegistrableDomainSpanString) {
   // The overflowing edges of the URL bar are faded out, so the registrable
   // domain should also be kept clear of them.
   const input = gURLBar.inputField;
-  const isRTLDomain = /[\p{Script=Arabic}\p{Script=Hebrew}]/u.test(
-    registrableDomain
-  );
+  const isDomainDirRTL = gURLBar.getAttribute("domaindir") == "rtl";
   const inputStyle = getComputedStyle(input);
   const fadeSize = parseFloat(
     inputStyle.getPropertyValue("--urlbar-overflow-fade-size")
@@ -71,8 +69,8 @@ async function testVal(urlRegistrableDomainSpanString) {
   const rightHidden = input.scrollLeft < input.scrollLeftMax;
   if (leftHidden) {
     let masked = fadeSize;
-    // The scheme box is shown when an RTL domain only overflows to the left.
-    if (isRTLDomain && !rightHidden) {
+    // The scheme box is shown when an RTL host only overflows to the left.
+    if (isDomainDirRTL && !rightHidden) {
       masked += schemeSize;
     }
     Assert.greaterOrEqual(
@@ -93,9 +91,10 @@ async function testVal(urlRegistrableDomainSpanString) {
   const atEdge =
     input.scrollLeft == input.scrollLeftMin ||
     input.scrollLeft == input.scrollLeftMax;
-  const aligned = isRTLDomain
-    ? Math.abs(registrableDomainRect.left - (urlbarRect.left + fadeSize)) <=
-      tolerance
+  const aligned = isDomainDirRTL
+    ? Math.abs(
+        registrableDomainRect.left - (urlbarRect.left + fadeSize + schemeSize)
+      ) <= tolerance
     : Math.abs(registrableDomainRect.right - (urlbarRect.right - fadeSize)) <=
       tolerance;
   Assert.ok(atEdge || aligned, "Should scroll only as much as needed");
@@ -111,4 +110,10 @@ add_task(async function () {
   await testVal(
     `https://${"مثال.".repeat(40)}<اختبار.اختبار>/${"path".repeat(100)}`
   );
+  await testVal(`https://מבחן.${"sub".repeat(100)}.<mozilla.org>/`);
+  await testVal(
+    `https://מבחן.${"sub".repeat(100)}.<mozilla.org>/${"path".repeat(100)}`
+  );
+  await testVal(`https://מבחן.sub.<mozilla.org>/${"path".repeat(100)}`);
+  await testVal(`https://${"sub".repeat(100)}.<اختبار.اختبار>/`);
 });
