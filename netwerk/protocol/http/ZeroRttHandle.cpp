@@ -162,6 +162,10 @@ nsresult ZeroRttHandle::ReadSegments(Maybe<uint64_t>& aOffset,
 
   rv = stream->ReadSegments(ZeroRttForwardReadSegment, aReader, aCount,
                             aCountRead);
+  // Same mapping as nsHttpTransaction::ReadSegments for a short request body.
+  if (rv == NS_BASE_STREAM_INCOMPLETE) {
+    rv = NS_ERROR_NET_PARTIAL_TRANSFER;
+  }
   if (NS_SUCCEEDED(rv) && *aCountRead > 0) {
     aOffset = Some(aOffset.value() + *aCountRead);
     LOG(("ZeroRttHandle::ReadSegments %p read=%u newOffset=%" PRIu64, this,
