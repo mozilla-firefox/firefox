@@ -7,6 +7,7 @@
 
 #include "mozilla/Attributes.h"
 #include "mozilla/EditorBase.h"
+#include "mozilla/RangeBoundary.h"
 #include "mozilla/dom/Element.h"
 #include "mozilla/dom/Selection.h"
 #include "mozilla/dom/Text.h"
@@ -319,6 +320,40 @@ class IMEContentObserver final : public nsStubMutationObserver,
   void ContentAdded(nsINode* aContainer, nsIContent* aFirstContent,
                     nsIContent* aLastContent);
 
+  enum class DOMChanged : bool { No, Yes };
+
+  /**
+   * Extend mPendingTextChange to contain the DOM range from aStart to aEnd,
+   * add aDifference to its flattened text length difference and post a text
+   * change notification.
+   *
+   * @param aStart, aEnd        A DOM range in the current DOM which contains
+   *                            all text changed by the mutation.  aStart must
+   *                            be the point where the mutation occurred, i.e.,
+   *                            no boundary of mPendingTextChange is between
+   *                            aStart and aEnd.
+   * @param aDifference         New flattened text length minus old flattened
+   *                            text length caused by the mutation.
+   * @param aDOMChanged         Whether the DOM has already been changed by the
+   *                            mutation.  This is used only by a debug check.
+   */
+  void AddPendingTextChange(const RawRangeBoundary& aStart,
+                            const RawRangeBoundary& aEnd, int64_t aDifference,
+                            DOMChanged aDOMChanged);
+
+  /**
+   * Compute the flattened text offsets of mPendingTextChange in the current
+   * DOM and merge the result into mTextChangeData.  This walks the flattened
+   * text from the start of mRootElement to the end of mPendingTextChange only
+   * once however many mutations were merged into it.
+   */
+  void FlushPendingTextChange();
+
+  /**
+   * Merge aTextChangeData into mTextChangeData without posting a notification.
+   */
+  void MergeTextChangeData(const TextChangeDataBase& aTextChangeData);
+
   void ObserveEditableNode();
   /**
    *  NotifyIMEOfBlur() notifies IME of blur.
@@ -345,6 +380,7 @@ class IMEContentObserver final : public nsStubMutationObserver,
     mTicksUntilNotifyIMEOfPositionChange = 0;
     mNeedsToNotifyIMEOfCompositionEventHandled = false;
     mTextChangeData.Clear();
+    mPendingTextChange.Clear();
   }
   bool NeedsToNotifyIMEOfSomething() const {
     return mNeedsToNotifyIMEOfFocusSet || mNeedsToNotifyIMEOfTextChange ||
@@ -483,6 +519,143 @@ class IMEContentObserver final : public nsStubMutationObserver,
     uint32_t mDocumentUpdating;
   };
   RefPtr<DocumentObserver> mDocumentObserver;
+
+  /**
+   * PendingTextChange stores a DOM range which contains all text changed by
+   * the DOM mutations since the last FlushPendingTextChange() call, and the
+   * sum of the flattened text length differences caused by the mutations.
+   * The flattened text outside the range is not changed.  Therefore, the text
+   * change can be computed only with the flattened text offsets of the range
+   * boundaries in the current DOM, i.e., the cost does not depend on the
+   * number of the mutations.
+   * Unlike dom::Range, this is not a mutation observer.  IMEContentObserver
+   * updates the boundaries when a mutation changes their meaning.
+   */
+  struct PendingTextChange {
+    /**
+     * Point is a boundary of the range.  If mContainer is a Text, mOffset is
+     * the offset in it.  Otherwise, the point is immediately after mRef or at
+     * the start of mContainer if mRef is nullptr.
+     */
+    struct Point {
+      [[nodiscard]] bool IsSet() const { return !!mContainer; }
+      [[nodiscard]] RawRangeBoundary AsRaw() const;
+      void Set(const RawRangeBoundary& aPoint);
+      /**
+       * Return -1 if aPoint is before this, 0 if they are same, or 1 if aPoint
+       * is after this.  Return Nothing if they cannot be compared.
+       */
+      [[nodiscard]] Maybe<int32_t> Compare(
+          const RawRangeBoundary& aPoint,
+          const dom::Element& aRootElement) const;
+      [[nodiscard]] bool IsValidIn(const dom::Element& aRootElement) const;
+
+      /**
+       * Move this to the point where aContent is if this is in aContent or
+       * immediately after aContent.  This should be called before aContent is
+       * removed.
+       */
+      void ContentWillBeRemoved(const nsIContent& aContent,
+                                const dom::Element& aRootElement);
+
+      /**
+       * Update mOffset for replacing the data from aInfo.mChangeStart to
+       * aInfo.mChangeEnd in aText.  If this is in the replaced data, set
+       * mOffset to aOffsetIfReplaced.
+       */
+      void CharacterDataChanged(const dom::Text& aText,
+                                const CharacterDataChangeInfo& aInfo,
+                                uint32_t aOffsetIfReplaced);
+
+      /**
+       * Return the outermost non-container element like <br> which contains
+       * this.
+       */
+      [[nodiscard]] nsIContent* GetOutermostNonContainerElement(
+          const dom::Element& aRootElement) const;
+
+      bool operator==(const Point& aOther) const {
+        return mContainer == aOther.mContainer && mRef == aOther.mRef &&
+               mOffset == aOther.mOffset;
+      }
+      bool operator!=(const Point& aOther) const { return !(*this == aOther); }
+      void Clear() {
+        mContainer = nullptr;
+        mRef = nullptr;
+        mOffset = 0;
+      }
+
+      nsCOMPtr<nsINode> mContainer;
+      nsCOMPtr<nsIContent> mRef;
+      uint32_t mOffset = 0;
+    };
+
+    [[nodiscard]] bool HasChange() const { return mStart.IsSet(); }
+    void Clear() {
+      mStart.Clear();
+      mEnd.Clear();
+      mDifference = 0;
+      mCausedOnlyByComposition = true;
+      mIncludingChangesDuringComposition = false;
+      mIncludingChangesWithoutComposition = false;
+#ifdef DEBUG
+      mFlatTextLengthBeforeChange.reset();
+#endif
+    }
+
+    /**
+     * Make the range contain all children of aRootElement.
+     */
+    void SetToAllContentOf(dom::Element& aRootElement);
+
+    /**
+     * Update the boundaries for removing aContent from the DOM.  This should be
+     * called before aContent is removed.
+     */
+    void ContentWillBeRemoved(const nsIContent& aContent,
+                              const dom::Element& aRootElement);
+
+    /**
+     * Update the boundaries in aText for replacing the data from
+     * aInfo.mChangeStart to aInfo.mChangeEnd with aInfo.mReplaceLength
+     * characters.
+     */
+    void CharacterDataChanged(const dom::Text& aText,
+                              const CharacterDataChangeInfo& aInfo);
+
+    /**
+     * ContentIterator does not treat the start of a non-container element like
+     * <br> as after its open tag.  So, the line break caused by it is not
+     * counted consistently if a boundary is in it.  Such element can have
+     * children only when web apps add them with the DOM API.  In that case,
+     * move the boundaries to outside the element.  This extends the range.
+     */
+    void MoveOutOfNonContainerElements(const dom::Element& aRootElement);
+
+    /**
+     * Merge the composition state of a mutation into the members below with
+     * the same rules as TextChangeDataBase::MergeWith().
+     */
+    void MergeCompositionState(bool aCausedByComposition,
+                               bool aOccurredDuringComposition);
+
+    Point mStart;
+    Point mEnd;
+    // New flattened text length minus old flattened text length.
+    int64_t mDifference = 0;
+    // The composition state of the merged changes.  See the members of
+    // TextChangeDataBase which have the same names.
+    bool mCausedOnlyByComposition = true;
+    bool mIncludingChangesDuringComposition = false;
+    bool mIncludingChangesWithoutComposition = false;
+#ifdef DEBUG
+    // The flattened text length of the root element before the merged changes.
+    // This is set only when test.ime_content_observer.assert_valid_cache is
+    // enabled.
+    Maybe<uint32_t> mFlatTextLengthBeforeChange;
+#endif
+  };
+  PendingTextChange mPendingTextChange;
 
   TextChangeData mTextChangeData;
 

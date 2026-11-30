@@ -290,6 +290,9 @@ class MOZ_STACK_CLASS ContentEventHandler {
     RawNodePosition(nsINode* aContainer, nsIContent* aRef)
         : RawRangeBoundary(aContainer, aRef) {}
 
+    explicit RawNodePosition(const RawRangeBoundary& aBoundary)
+        : RawRangeBoundary(aBoundary) {}
+
     explicit RawNodePosition(const nsIFrame::ContentOffsets& aContentOffsets)
         : RawRangeBoundary(aContentOffsets.content, aContentOffsets.offset) {}
 

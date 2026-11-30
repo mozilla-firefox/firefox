@@ -4,6 +4,8 @@
 
 #include "IMEContentObserver.h"
 
+#include <algorithm>
+
 #include "ContentEventHandler.h"
 #include "WritingModes.h"
 #include "mozilla/Assertions.h"
@@ -30,6 +32,7 @@
 #include "nsAtom.h"
 #include "nsContentUtils.h"
 #include "nsDocShell.h"
+#include "nsElementTable.h"
 #include "nsIContent.h"
 #include "nsIFrame.h"
 #include "nsINode.h"
@@ -84,6 +87,10 @@ NS_IMPL_CYCLE_COLLECTION_UNLINK_BEGIN(IMEContentObserver)
   NS_IMPL_CYCLE_COLLECTION_UNLINK(mDocShell)
   NS_IMPL_CYCLE_COLLECTION_UNLINK(mEditorBase)
   NS_IMPL_CYCLE_COLLECTION_UNLINK(mDocumentObserver)
+  NS_IMPL_CYCLE_COLLECTION_UNLINK(mPendingTextChange.mStart.mContainer)
+  NS_IMPL_CYCLE_COLLECTION_UNLINK(mPendingTextChange.mStart.mRef)
+  NS_IMPL_CYCLE_COLLECTION_UNLINK(mPendingTextChange.mEnd.mContainer)
+  NS_IMPL_CYCLE_COLLECTION_UNLINK(mPendingTextChange.mEnd.mRef)
   NS_IMPL_CYCLE_COLLECTION_UNLINK_WEAK_REFERENCE
 
   tmp->mIMENotificationRequests = nullptr;
@@ -98,6 +105,10 @@ NS_IMPL_CYCLE_COLLECTION_TRAVERSE_BEGIN(IMEContentObserver)
   NS_IMPL_CYCLE_COLLECTION_TRAVERSE(mDocShell)
   NS_IMPL_CYCLE_COLLECTION_TRAVERSE(mEditorBase)
   NS_IMPL_CYCLE_COLLECTION_TRAVERSE(mDocumentObserver)
+  NS_IMPL_CYCLE_COLLECTION_TRAVERSE(mPendingTextChange.mStart.mContainer)
+  NS_IMPL_CYCLE_COLLECTION_TRAVERSE(mPendingTextChange.mStart.mRef)
+  NS_IMPL_CYCLE_COLLECTION_TRAVERSE(mPendingTextChange.mEnd.mContainer)
+  NS_IMPL_CYCLE_COLLECTION_TRAVERSE(mPendingTextChange.mEnd.mRef)
 NS_IMPL_CYCLE_COLLECTION_TRAVERSE_END
 
 NS_INTERFACE_MAP_BEGIN_CYCLE_COLLECTION(IMEContentObserver)
@@ -351,6 +362,7 @@ Element* IMEContentObserver::ComputeRootElement(PresShell* aPresShell) const {
 }
 
 void IMEContentObserver::Clear() {
+  mPendingTextChange.Clear();
   mEditorBase = nullptr;
   mRootEditableNodeOrTextControlElement = nullptr;
   mRootElement = nullptr;
@@ -453,6 +465,25 @@ void IMEContentObserver::UnregisterObservers() {
           ("0x%p UnregisterObservers(), stop observing 0x%p (%s)", this,
            mRootElement.get(),
            mRootElement ? ToString(*mRootElement).c_str() : "nullptr"));
+
+  // The pending change cannot be tracked without observing the mutations.
+  // Keep it as mTextChangeData if IME still needs it, e.g., when this is being
+  // reinitialized.
+  if (NeedsTextChangeNotification()) {
+    FlushPendingTextChange();
+    if (mNeedsToNotifyIMEOfTextChange &&
+        NS_WARN_IF(!mTextChangeData.IsValid())) {
+      MOZ_LOG_FMT(sIMECOLog, LogLevel::Error,
+                  "{}   UnregisterObservers(), FAILED, due to failing to "
+                  "compute the pending text change, IME won't be notified of "
+                  "it",
+                  static_cast<void*>(this));
+    }
+  }
+  mPendingTextChange.Clear();
+  if (!mTextChangeData.IsValid()) {
+    mNeedsToNotifyIMEOfTextChange = false;
+  }
 
   mIsObserving = false;
   mSelectionData.Clear();
@@ -1050,50 +1081,35 @@ void IMEContentObserver::CharacterDataChanged(
     }
   }
 
+  const Text& text = *aContent->AsText();
+  mPendingTextChange.CharacterDataChanged(text, aInfo);
+
   if (!NeedsTextChangeNotification()) {
     return;
   }
 
-  int64_t removedLength = mPreCharacterDataChangeLength;
+  const int64_t removedLength = mPreCharacterDataChangeLength;
   mPreCharacterDataChangeLength = -1;
 
   MOZ_ASSERT(removedLength >= 0,
              "mPreCharacterDataChangeLength should've been set by "
              "CharacterDataWillChange()");
-
-  uint32_t offset = 0;
-  if (mIsTextControl) {
-    // If we're observing a text control, mRootElement is the anonymous <div>
-    // element which has only one text node and/or invisible <br> element.
-    // TextEditor assumes this structure when it handles editing commands.
-    // Therefore, it's safe to assume same things here.
-    MOZ_ASSERT(mRootElement->GetFirstChild() == aContent);
-    if (aInfo.mChangeStart) {
-      offset = ContentEventHandler::GetNativeTextLength(*aContent->AsText(), 0,
-                                                        aInfo.mChangeStart);
-    }
-  } else {
-    Result<uint32_t, nsresult> offsetOrError =
-        ContentEventHandler::GetFlatTextLengthInRange(
-            RawNodePosition::BeforeFirstContentOf(*mRootElement),
-            RawNodePosition(aContent, aInfo.mChangeStart), mRootElement);
-    if (NS_WARN_IF(offsetOrError.isErr())) {
-      return;
-    }
-    offset = offsetOrError.unwrap();
+  if (NS_WARN_IF(removedLength < 0)) {
+    return;
   }
 
-  uint32_t newLength = ContentEventHandler::GetNativeTextLength(
-      *aContent->AsText(), aInfo.mChangeStart,
-      aInfo.mChangeStart + aInfo.mReplaceLength);
+  const uint32_t replacedEnd = aInfo.mChangeStart + aInfo.mReplaceLength;
+  const uint32_t addedLength = ContentEventHandler::GetNativeTextLength(
+      text, aInfo.mChangeStart, replacedEnd);
+  if (!removedLength && !addedLength) {
+    return;
+  }
 
-  uint32_t oldEnd = offset + static_cast<uint32_t>(removedLength);
-  uint32_t newEnd = offset + newLength;
-
-  TextChangeData data(offset, oldEnd, newEnd,
-                      IsEditorHandlingEventForComposition(),
-                      IsEditorComposing());
-  MaybeNotifyIMEOfTextChange(data);
+  AddPendingTextChange(
+      RawRangeBoundary(aContent, aInfo.mChangeStart,
+                       RangeBoundarySetBy::Offset),
+      RawRangeBoundary(aContent, replacedEnd, RangeBoundarySetBy::Offset),
+      static_cast<int64_t>(addedLength) - removedLength, DOMChanged::Yes);
 }
 
 void IMEContentObserver::EditContextTextChanged(uint32_t aRangeStart,
@@ -1150,19 +1166,10 @@ void IMEContentObserver::ContentAdded(nsINode* aContainer,
     return;
   }
 
-  const Result<uint32_t, nsresult> offsetOrError =
-      ContentEventHandler::GetFlatTextLengthInRange(
-          RawNodePosition::BeforeFirstContentOf(*mRootElement),
-          RawNodePosition::Before(*aFirstContent), mRootElement);
-  if (NS_WARN_IF(offsetOrError.isErr())) {
-    return;
-  }
-
-  const uint32_t offset = offsetOrError.inspect();
-  TextChangeData data(offset, offset, offset + lengthOrError.inspect(),
-                      IsEditorHandlingEventForComposition(),
-                      IsEditorComposing());
-  MaybeNotifyIMEOfTextChange(data);
+  AddPendingTextChange(
+      RawRangeBoundary(aContainer, aFirstContent->GetPreviousSibling()),
+      RawRangeBoundary(aContainer, aLastContent), lengthOrError.inspect(),
+      DOMChanged::Yes);
 }
 
 void IMEContentObserver::ContentAppended(nsIContent* aFirstNewContent,
@@ -1180,6 +1187,16 @@ void IMEContentObserver::ContentInserted(nsIContent* aChild,
 
 void IMEContentObserver::ContentWillBeRemoved(nsIContent* aChild,
                                               const ContentRemoveInfo&) {
+  // mPendingTextChange may refer to aChild or its descendants, e.g., when
+  // aChild has been inserted or the text in it has been changed since the last
+  // flush. The early returns below do not notify IME of the removal, e.g., when
+  // aChild is a padding <br> element or its text length is 0.  However, even in
+  // such cases, mPendingTextChange needs to be updated to keep its boundaries
+  // in the DOM.
+  if (mRootElement) {
+    mPendingTextChange.ContentWillBeRemoved(*aChild, *mRootElement);
+  }
+
   if (!NeedsTextChangeNotification() ||
       !nsContentUtils::IsInSameAnonymousTree(mRootElement, aChild)) {
     return;
@@ -1201,28 +1218,187 @@ void IMEContentObserver::ContentWillBeRemoved(nsIContent* aChild,
     return;
   }
 
-  // ContentEventHandler cannot compute the length to a point referring to
-  // aChild because it's being removed.  Therefore, if a <div> is being removed,
-  // compute the length of `...}<div>`, and if aChild is the first child,
-  // include the line break caused by the open tag of the container.
-  nsINode* const containerNode = aChild->GetParentNode();
-  MOZ_ASSERT(containerNode);
-  nsIContent* const prevSibling = aChild->GetPreviousSibling();
-  const Result<uint32_t, nsresult> offsetOrError =
-      ContentEventHandler::GetFlatTextLengthInRange(
-          RawNodePosition::BeforeFirstContentOf(*mRootElement),
-          prevSibling ? RawNodePosition::After(*prevSibling)
-                      : RawNodePosition(containerNode, nullptr),
-          mRootElement);
-  if (NS_WARN_IF(offsetOrError.isErr())) {
+  // The point is still valid after removing aChild.
+  const RawRangeBoundary point(aChild->GetParentNode(),
+                               aChild->GetPreviousSibling());
+  AddPendingTextChange(point, point,
+                       -static_cast<int64_t>(lengthOrError.inspect()),
+                       DOMChanged::No);
+}
+
+void IMEContentObserver::AddPendingTextChange(
+    const RawRangeBoundary& aStart, const RawRangeBoundary& aEnd,
+    int64_t aDifference, [[maybe_unused]] DOMChanged aDOMChanged) {
+  MOZ_ASSERT(mRootElement);
+  MOZ_ASSERT(aStart.IsSet());
+  MOZ_ASSERT(aEnd.IsSet());
+
+#ifdef DEBUG
+  if (!mPendingTextChange.HasChange() &&
+      StaticPrefs::test_ime_content_observer_assert_valid_cache()) {
+    const Result<uint32_t, nsresult> lengthOrError =
+        ContentEventHandler::GetFlatTextLengthInRange(
+            RawNodePosition::BeforeFirstContentOf(*mRootElement),
+            RawNodePosition::AtEndOf(*mRootElement), mRootElement);
+    MOZ_ASSERT(lengthOrError.isOk());
+    if (lengthOrError.isOk()) {
+      mPendingTextChange.mFlatTextLengthBeforeChange =
+          Some(static_cast<uint32_t>(
+              lengthOrError.inspect() -
+              (aDOMChanged == DOMChanged::Yes ? aDifference : 0)));
+    }
+  }
+#endif  // #ifdef DEBUG
+
+  if (!mPendingTextChange.HasChange()) {
+    mPendingTextChange.mStart.Set(aStart);
+    mPendingTextChange.mEnd.Set(aEnd);
+  } else {
+    // No boundary of the pending change is between aStart and aEnd.  Therefore,
+    // comparing only aStart is enough, and when web apps modify the DOM in the
+    // tree order, the first comparison is enough.
+    const Maybe<int32_t> orderToEnd =
+        mPendingTextChange.mEnd.Compare(aStart, *mRootElement);
+    if (orderToEnd.isSome() && *orderToEnd >= 0) {
+      mPendingTextChange.mEnd.Set(aEnd);
+    } else {
+      const Maybe<int32_t> orderToStart =
+          orderToEnd.isSome()
+              ? mPendingTextChange.mStart.Compare(aStart, *mRootElement)
+              : Nothing();
+      if (orderToStart.isNothing()) [[unlikely]] {
+        // Treat all content as changed if we fail to compare the points.
+        MOZ_LOG_FMT(sIMECOLog, LogLevel::Warning,
+                    "{}   AddPendingTextChange(), Warning, notifying IME of a "
+                    "change of all content due to failing to compare aStart={} "
+                    "with the pending text change",
+                    static_cast<void*>(this), ToString(aStart));
+        mPendingTextChange.SetToAllContentOf(*mRootElement);
+      } else if (*orderToStart < 0) {
+        mPendingTextChange.mStart.Set(aStart);
+      }
+    }
+  }
+  mPendingTextChange.mDifference += aDifference;
+  mPendingTextChange.MergeCompositionState(
+      IsEditorHandlingEventForComposition(), IsEditorComposing());
+
+  MOZ_LOG_FMT(sCacheLog, LogLevel::Debug,
+              "{} AddPendingTextChange(aStart={}, aEnd={}, aDifference={}), "
+              "mPendingTextChange={{ mStart={}, mEnd={}, mDifference={} }}",
+              static_cast<void*>(this), ToString(aStart), ToString(aEnd),
+              aDifference, ToString(mPendingTextChange.mStart.AsRaw()),
+              ToString(mPendingTextChange.mEnd.AsRaw()),
+              mPendingTextChange.mDifference);
+
+  PostTextChangeNotification();
+  FlushMergeableNotifications();
+}
+
+void IMEContentObserver::FlushPendingTextChange() {
+  if (!mPendingTextChange.HasChange()) {
     return;
   }
 
-  const uint32_t offset = offsetOrError.inspect();
-  TextChangeData data(offset, offset + lengthOrError.inspect(), offset,
-                      IsEditorHandlingEventForComposition(),
-                      IsEditorComposing());
-  MaybeNotifyIMEOfTextChange(data);
+  PendingTextChange pendingTextChange = mPendingTextChange;
+  mPendingTextChange.Clear();
+
+  if (NS_WARN_IF(!mRootElement)) {
+    return;
+  }
+
+  if (NS_WARN_IF(!pendingTextChange.mStart.IsValidIn(*mRootElement)) ||
+      NS_WARN_IF(!pendingTextChange.mEnd.IsValidIn(*mRootElement))) {
+    MOZ_LOG_FMT(sIMECOLog, LogLevel::Warning,
+                "{}   FlushPendingTextChange(), Warning, notifying IME of a "
+                "change of all content due to the pending text change having "
+                "an invalid boundary",
+                static_cast<void*>(this));
+    pendingTextChange.SetToAllContentOf(*mRootElement);
+  }
+  pendingTextChange.MoveOutOfNonContainerElements(*mRootElement);
+
+  const Result<uint32_t, nsresult> startOffsetOrError =
+      ContentEventHandler::GetFlatTextLengthInRange(
+          RawNodePosition::BeforeFirstContentOf(*mRootElement),
+          RawNodePosition(pendingTextChange.mStart.AsRaw()), mRootElement);
+  if (NS_WARN_IF(startOffsetOrError.isErr())) {
+    return;
+  }
+  // Compute the new length only in the range instead of computing the end
+  // offset from the start of the root again.
+  uint32_t addedLength = 0;
+  if (pendingTextChange.mStart != pendingTextChange.mEnd) {
+    const Result<uint32_t, nsresult> lengthOrError =
+        ContentEventHandler::GetFlatTextLengthInRange(
+            RawNodePosition(pendingTextChange.mStart.AsRaw()),
+            RawNodePosition(pendingTextChange.mEnd.AsRaw()), mRootElement);
+    if (NS_WARN_IF(lengthOrError.isErr())) {
+      return;
+    }
+    addedLength = lengthOrError.inspect();
+    // If the range starts in a text node, ContentEventHandler computes the
+    // length from the start of the text node.
+    if (const Text* const startText =
+            Text::FromNode(pendingTextChange.mStart.mContainer.get())) {
+      const uint32_t lengthBeforeStart =
+          ContentEventHandler::GetNativeTextLength(
+              *startText, pendingTextChange.mStart.mOffset);
+      MOZ_ASSERT(addedLength >= lengthBeforeStart);
+      addedLength -= std::min(addedLength, lengthBeforeStart);
+    }
+  }
+  const uint32_t startOffset = startOffsetOrError.inspect();
+  const int64_t addedEndOffset =
+      static_cast<int64_t>(startOffset) + addedLength;
+  // The text after the range is not changed.  Therefore, the difference of the
+  // end offsets in the old text and in the new text is the difference of the
+  // text length.
+  int64_t removedEndOffset = addedEndOffset - pendingTextChange.mDifference;
+
+#ifdef DEBUG
+  if (pendingTextChange.mFlatTextLengthBeforeChange.isSome()) {
+    const Result<uint32_t, nsresult> lengthOrError =
+        ContentEventHandler::GetFlatTextLengthInRange(
+            RawNodePosition::BeforeFirstContentOf(*mRootElement),
+            RawNodePosition::AtEndOf(*mRootElement), mRootElement);
+    MOZ_ASSERT(lengthOrError.isOk());
+    MOZ_ASSERT(static_cast<int64_t>(lengthOrError.inspect()) -
+                       *pendingTextChange.mFlatTextLengthBeforeChange ==
+                   pendingTextChange.mDifference,
+               "The sum of the differences should be same as the difference of "
+               "the flattened text length");
+    const Result<uint32_t, nsresult> endOffsetOrError =
+        ContentEventHandler::GetFlatTextLengthInRange(
+            RawNodePosition::BeforeFirstContentOf(*mRootElement),
+            RawNodePosition(pendingTextChange.mEnd.AsRaw()), mRootElement);
+    MOZ_ASSERT(endOffsetOrError.isOk());
+    MOZ_ASSERT(endOffsetOrError.inspect() == addedEndOffset,
+               "The end offset should be same as the offset computed from the "
+               "start of the root");
+    MOZ_ASSERT(removedEndOffset >= startOffset);
+  }
+#endif  // #ifdef DEBUG
+
+  if (NS_WARN_IF(removedEndOffset < startOffset)) {
+    // Notifying IME of a narrower removed range is better than nothing.
+    removedEndOffset = startOffset;
+  }
+  if (NS_WARN_IF(addedEndOffset > UINT32_MAX) ||
+      NS_WARN_IF(removedEndOffset > UINT32_MAX)) {
+    return;
+  }
+
+  TextChangeData data(startOffset, static_cast<uint32_t>(removedEndOffset),
+                      static_cast<uint32_t>(addedEndOffset), false, false);
+  data.mCausedOnlyByComposition = pendingTextChange.mCausedOnlyByComposition;
+  data.mIncludingChangesDuringComposition =
+      pendingTextChange.mIncludingChangesDuringComposition;
+  data.mIncludingChangesWithoutComposition =
+      pendingTextChange.mIncludingChangesWithoutComposition;
+  MOZ_LOG_FMT(sCacheLog, LogLevel::Info, "{} FlushPendingTextChange(), data={}",
+              static_cast<void*>(this), ToString(data));
+  MergeTextChangeData(data);
 }
 
 MOZ_CAN_RUN_SCRIPT_BOUNDARY void IMEContentObserver::ParentChainChanged(
@@ -1302,8 +1478,8 @@ void IMEContentObserver::PostTextChangeNotification() {
           ("0x%p PostTextChangeNotification(mTextChangeData=%s)", this,
            ToString(mTextChangeData).c_str()));
 
-  MOZ_ASSERT(mTextChangeData.IsValid(),
-             "mTextChangeData must have text change data");
+  MOZ_ASSERT(mTextChangeData.IsValid() || mPendingTextChange.HasChange(),
+             "mTextChangeData or mPendingTextChange must have text change");
   mNeedsToNotifyIMEOfTextChange = true;
   // Even if the observer hasn't received selection change, selection in the
   // flat text may have already been changed.  For example, when previous `<p>`
@@ -1341,22 +1517,27 @@ void IMEContentObserver::MaybeNotifyIMEOfTextChange(
           ("0x%p MaybeNotifyIMEOfTextChange(aTextChangeData=%s)", this,
            ToString(aTextChangeData).c_str()));
 
+  MergeTextChangeData(aTextChangeData);
+  PostTextChangeNotification();
+  FlushMergeableNotifications();
+}
+
+void IMEContentObserver::MergeTextChangeData(
+    const TextChangeDataBase& aTextChangeData) {
   if (mEditorBase && mEditorBase->IsTextEditor()) {
     MOZ_DIAGNOSTIC_ASSERT(static_cast<int64_t>(mTextControlValueLength) +
                               aTextChangeData.Difference() >=
                           0);
     mTextControlValueLength += aTextChangeData.Difference();
   }
-
   mTextChangeData += aTextChangeData;
-  PostTextChangeNotification();
-  FlushMergeableNotifications();
 }
 
 void IMEContentObserver::CancelNotifyingIMEOfTextChange() {
   MOZ_LOG(sIMECOLog, LogLevel::Debug,
           ("0x%p CancelNotifyingIMEOfTextChange()", this));
   mTextChangeData.Clear();
+  mPendingTextChange.Clear();
   mNeedsToNotifyIMEOfTextChange = false;
 }
 
@@ -2073,6 +2254,19 @@ void IMEContentObserver::IMENotificationSender::SendTextChange() {
     return;
   }
 
+  // Now, it's safe to notify IME, i.e., the DOM is not being modified.  Compute
+  // the offsets of the pending DOM mutations only once.
+  observer->FlushPendingTextChange();
+  if (NS_WARN_IF(!observer->mTextChangeData.IsValid())) {
+    MOZ_LOG_FMT(sIMECOLog, LogLevel::Error,
+                "{}   IMENotificationSender::SendTextChange(), FAILED, due to "
+                "failing to compute the pending text change, canceling sending "
+                "NOTIFY_IME_OF_TEXT_CHANGE",
+                static_cast<void*>(this));
+    observer->CancelNotifyingIMEOfTextChange();
+    return;
+  }
+
   MOZ_LOG(sIMECOLog, LogLevel::Info,
           ("0x%p IMENotificationSender::SendTextChange(), sending "
            "NOTIFY_IME_OF_TEXT_CHANGE... mIMEContentObserver={ "
@@ -2270,6 +2464,166 @@ void IMEContentObserver::DocumentObserver::EndUpdate(Document* aDocument) {
   }
   mDocumentUpdating--;
   mIMEContentObserver->EndDocumentUpdate();
+}
+
+/******************************************************************************
+ * mozilla::IMEContentObserver::PendingTextChange
+ ******************************************************************************/
+
+RawRangeBoundary IMEContentObserver::PendingTextChange::Point::AsRaw() const {
+  MOZ_ASSERT(IsSet());
+  if (mContainer->IsText()) {
+    return RawRangeBoundary(mContainer.get(), mOffset,
+                            RangeBoundarySetBy::Offset);
+  }
+  return RawRangeBoundary(mContainer.get(), mRef.get());
+}
+
+void IMEContentObserver::PendingTextChange::Point::Set(
+    const RawRangeBoundary& aPoint) {
+  MOZ_ASSERT(aPoint.IsSet());
+  mContainer = aPoint.GetContainer();
+  if (mContainer->IsText()) {
+    mRef = nullptr;
+    mOffset =
+        *aPoint.Offset(RawRangeBoundary::OffsetFilter::kValidOrInvalidOffsets);
+    return;
+  }
+  mRef = aPoint.Ref();
+  mOffset = 0;
+}
+
+Maybe<int32_t> IMEContentObserver::PendingTextChange::Point::Compare(
+    const RawRangeBoundary& aPoint, const Element& aRootElement) const {
+  MOZ_ASSERT(IsSet());
+  MOZ_ASSERT(aPoint.IsSet());
+  // Web apps usually modify the same node or adjacent nodes sequentially.
+  // Avoid walking the ancestors in such cases.
+  if (aPoint.GetContainer() == mContainer) {
+    if (mContainer->IsText()) {
+      const uint32_t offset = *aPoint.Offset(
+          RawRangeBoundary::OffsetFilter::kValidOrInvalidOffsets);
+      return Some(offset < mOffset ? -1 : (offset > mOffset ? 1 : 0));
+    }
+    if (aPoint.Ref() == mRef) {
+      return Some(0);
+    }
+  }
+  return nsContentUtils::ComparePoints<TreeKind::DOM>(aPoint, AsRaw(), nullptr,
+                                                      &aRootElement);
+}
+
+bool IMEContentObserver::PendingTextChange::Point::IsValidIn(
+    const Element& aRootElement) const {
+  if (!mContainer || !mContainer->IsInclusiveDescendantOf(&aRootElement)) {
+    return false;
+  }
+  if (const Text* const text = Text::FromNode(mContainer.get())) {
+    return mOffset <= text->TextDataLength();
+  }
+  return !mRef || mRef->GetParentNode() == mContainer;
+}
+
+void IMEContentObserver::PendingTextChange::SetToAllContentOf(
+    Element& aRootElement) {
+  mStart.Set(
+      RawRangeBoundary(&aRootElement, static_cast<nsIContent*>(nullptr)));
+  mEnd.Set(RawRangeBoundary(&aRootElement, aRootElement.GetLastChild()));
+}
+
+void IMEContentObserver::PendingTextChange::Point::ContentWillBeRemoved(
+    const nsIContent& aContent, const Element& aRootElement) {
+  if (mRef == &aContent) {
+    mRef = aContent.GetPreviousSibling();
+    return;
+  }
+  if (mContainer != &aContent && !aContent.HasChildren()) {
+    return;
+  }
+  for (const nsINode* node = mContainer; node && node != &aRootElement;
+       node = node->GetParentNode()) {
+    if (node == &aContent) {
+      mContainer = aContent.GetParentNode();
+      mRef = aContent.GetPreviousSibling();
+      mOffset = 0;
+      return;
+    }
+  }
+}
+
+void IMEContentObserver::PendingTextChange::Point::CharacterDataChanged(
+    const Text& aText, const CharacterDataChangeInfo& aInfo,
+    uint32_t aOffsetIfReplaced) {
+  if (mContainer != &aText || mOffset <= aInfo.mChangeStart) {
+    return;
+  }
+  if (mOffset >= aInfo.mChangeEnd) {
+    mOffset =
+        mOffset - aInfo.mChangeEnd + aInfo.mChangeStart + aInfo.mReplaceLength;
+    return;
+  }
+  mOffset = aOffsetIfReplaced;
+}
+
+nsIContent*
+IMEContentObserver::PendingTextChange::Point::GetOutermostNonContainerElement(
+    const Element& aRootElement) const {
+  nsIContent* outermostNonContainerElement = nullptr;
+  for (nsINode* node = mContainer; node && node != &aRootElement;
+       node = node->GetParentNode()) {
+    if (nsHTMLElement::IsNonContainer(*node)) {
+      outermostNonContainerElement = node->AsContent();
+    }
+  }
+  return outermostNonContainerElement;
+}
+
+void IMEContentObserver::PendingTextChange::ContentWillBeRemoved(
+    const nsIContent& aContent, const Element& aRootElement) {
+  if (!HasChange()) {
+    return;
+  }
+  mStart.ContentWillBeRemoved(aContent, aRootElement);
+  mEnd.ContentWillBeRemoved(aContent, aRootElement);
+}
+
+void IMEContentObserver::PendingTextChange::CharacterDataChanged(
+    const Text& aText, const CharacterDataChangeInfo& aInfo) {
+  if (!HasChange()) {
+    return;
+  }
+  mStart.CharacterDataChanged(aText, aInfo, aInfo.mChangeStart);
+  mEnd.CharacterDataChanged(aText, aInfo,
+                            aInfo.mChangeStart + aInfo.mReplaceLength);
+}
+
+void IMEContentObserver::PendingTextChange::MoveOutOfNonContainerElements(
+    const Element& aRootElement) {
+  if (nsIContent* const element =
+          mStart.GetOutermostNonContainerElement(aRootElement)) {
+    mStart.Set(RawRangeBoundary(element->GetParentNode(),
+                                element->GetPreviousSibling()));
+  }
+  if (nsIContent* const element =
+          mEnd.GetOutermostNonContainerElement(aRootElement)) {
+    mEnd.Set(RawRangeBoundary(element->GetParentNode(), element));
+  }
+}
+
+void IMEContentObserver::PendingTextChange::MergeCompositionState(
+    bool aCausedByComposition, bool aOccurredDuringComposition) {
+  mCausedOnlyByComposition = mCausedOnlyByComposition && aCausedByComposition;
+  if (aCausedByComposition) {
+    return;
+  }
+  if (aOccurredDuringComposition) {
+    mIncludingChangesDuringComposition = true;
+    return;
+  }
+  mIncludingChangesWithoutComposition = true;
+  // IME does not want the preceding changes as changes during the latest
+  // composition.
+  mIncludingChangesDuringComposition = false;
 }
 
 }  // namespace mozilla
