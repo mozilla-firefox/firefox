@@ -363,3 +363,25 @@ add_task(async function test_builtin_theme_permissions() {
 
   await addon.uninstall();
 });
+
+add_task(async function test_uninstall_active_theme_enables_default() {
+  let addon = await promiseInstallWebExtension({
+    manifest: { theme: {} },
+  });
+  addon = await promiseAddonByID(addon.id);
+  await addon.enable();
+  ok(addon.isActive, "Installed theme is active");
+
+  let defaultThemeEnabled = false;
+  AddonTestUtils.promiseAddonEvent(
+    "onEnabled",
+    enabledAddon => enabledAddon.id == DEFAULT_THEME
+  ).then(() => {
+    defaultThemeEnabled = true;
+  });
+  await addon.uninstall();
+  ok(
+    defaultThemeEnabled,
+    "Default theme is enabled when the active theme's uninstall resolves"
+  );
+});
