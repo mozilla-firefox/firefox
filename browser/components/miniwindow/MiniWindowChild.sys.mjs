@@ -5,6 +5,17 @@
 // Scrolling fires continuously; report each direction at most this often.
 const SCROLL_REPORT_MAX_INTERVAL_MS = 250;
 
+// Input the user can scroll the page with. mousedown covers scrollbar drags
+// and autoscroll; pointer events aren't dispatched to the system group.
+const SCROLL_INPUT_EVENTS = ["wheel", "keydown", "mousedown", "touchstart"];
+
+// Passive so the wheel and touch listeners don't make APZ wait on content.
+const LISTENER_OPTIONS = {
+  mozSystemGroup: true,
+  wantUntrusted: false,
+  passive: true,
+};
+
 /**
  * Content-side actor for Mini Window.
  */
@@ -12,28 +23,46 @@ export class MiniWindowChild extends JSWindowActorChild {
   #lastScrollY = 0;
   #lastReportUp = null;
   #lastReportTime = 0;
+
   /**
-   * Start reporting the user's scrolling to show and hide the toolbar.
+   * Wait for the user's first scroll input, then start reporting their
+   * scrolling to show and hide the toolbar.
    */
   #enableScrollReveal() {
+    this.#disableScrollReveal();
+    for (let type of SCROLL_INPUT_EVENTS) {
+      this.contentWindow?.addEventListener(type, this, LISTENER_OPTIONS);
+    }
+  }
+
+  #startScrollReports() {
+    for (let type of SCROLL_INPUT_EVENTS) {
+      this.contentWindow?.removeEventListener(type, this, LISTENER_OPTIONS);
+    }
     this.#lastScrollY = this.#scrollY();
-    this.contentWindow?.addEventListener("mozvisualscroll", this, {
-      mozSystemGroup: true,
-      wantUntrusted: false,
-    });
+    this.contentWindow?.addEventListener(
+      "mozvisualscroll",
+      this,
+      LISTENER_OPTIONS
+    );
   }
 
   #disableScrollReveal() {
-    this.contentWindow?.removeEventListener("mozvisualscroll", this, {
-      mozSystemGroup: true,
-      wantUntrusted: false,
-    });
+    for (let type of [...SCROLL_INPUT_EVENTS, "mozvisualscroll"]) {
+      this.contentWindow?.removeEventListener(type, this, LISTENER_OPTIONS);
+    }
   }
 
   handleEvent(event) {
     switch (event.type) {
       case "mozvisualscroll":
         this.#onScroll(event);
+        break;
+      case "wheel":
+      case "keydown":
+      case "mousedown":
+      case "touchstart":
+        this.#startScrollReports();
         break;
       case "pagehide":
         // The parent's ResetApzFrame lands on the incoming document once a
@@ -132,9 +161,6 @@ export class MiniWindowChild extends JSWindowActorChild {
       utils.UPDATE_TYPE_MAIN_THREAD,
       utils.SCROLL_MODE_INSTANT
     );
-
-    // Framing isn't the user scrolling, so don't report it.
-    this.#lastScrollY = Math.round(crop.top);
   }
 
   /**

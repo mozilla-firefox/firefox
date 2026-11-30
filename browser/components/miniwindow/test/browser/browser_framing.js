@@ -134,7 +134,7 @@ add_task(async function test_returning_restores_layout_and_zoom() {
       () =>
         Services.els
           .getListenerInfoFor(content)
-          .some(l => l.type === "mozvisualscroll" && l.inSystemEventGroup),
+          .some(l => l.type === "wheel" && l.inSystemEventGroup),
       "the scroll reveal listener is added in the mini window"
     );
   });
@@ -154,8 +154,12 @@ add_task(async function test_returning_restores_layout_and_zoom() {
         () =>
           !Services.els
             .getListenerInfoFor(content)
-            .some(l => l.type === "mozvisualscroll" && l.inSystemEventGroup),
-        "the scroll reveal listener is removed"
+            .some(
+              l =>
+                ["wheel", "mozvisualscroll"].includes(l.type) &&
+                l.inSystemEventGroup
+            ),
+        "the scroll reveal listeners are removed"
       );
       await ContentTaskUtils.waitForCondition(
         () => content.windowUtils.getResolution() === 1,
