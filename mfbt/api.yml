@@ -228,6 +228,10 @@ CheckedInt.h:
     - CheckedInt64
     - CheckedUint64
 
+Chunks.h:
+  types:
+    - Chunks
+
 CompactPair.h:
   types:
     - CompactPair

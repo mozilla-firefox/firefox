@@ -10,9 +10,9 @@ using namespace mozilla;
 TEST(ReverseIterator, Const_RangeBasedFor)
 {
   const std::vector<int> in = {1, 2, 3, 4};
-  const auto reversedRange =
-      detail::IteratorRange<ReverseIterator<std::vector<int>::const_iterator>>{
-          ReverseIterator{in.end()}, ReverseIterator{in.begin()}};
+  const auto reversedRange = mozilla::detail::IteratorRange<
+      ReverseIterator<std::vector<int>::const_iterator>>{
+      ReverseIterator{in.end()}, ReverseIterator{in.begin()}};
 
   const std::vector<int> expected = {4, 3, 2, 1};
   std::vector<int> out;
@@ -26,9 +26,9 @@ TEST(ReverseIterator, Const_RangeBasedFor)
 TEST(ReverseIterator, NonConst_RangeBasedFor)
 {
   std::vector<int> in = {1, 2, 3, 4};
-  auto reversedRange =
-      detail::IteratorRange<ReverseIterator<std::vector<int>::iterator>>{
-          ReverseIterator{in.end()}, ReverseIterator{in.begin()}};
+  auto reversedRange = mozilla::detail::IteratorRange<
+      ReverseIterator<std::vector<int>::iterator>>{ReverseIterator{in.end()},
+                                                   ReverseIterator{in.begin()}};
 
   const std::vector<int> expected = {-1, -2, -3, -4};
   for (auto& i : reversedRange) {

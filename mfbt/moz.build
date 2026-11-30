@@ -33,6 +33,7 @@ EXPORTS.mozilla = [
     "Char16.h",
     "CheckedArithmetic.h",
     "CheckedInt.h",
+    "Chunks.h",
     "CompactPair.h",
     "Compiler.h",
     "ConstantStringTable.h",
