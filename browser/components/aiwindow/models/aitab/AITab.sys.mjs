@@ -38,6 +38,8 @@ const lazy = XPCOMUtils.declareLazy({
   BrowserWindowTracker: "resource:///modules/BrowserWindowTracker.sys.mjs",
   JsonSchema: "resource://gre/modules/JsonSchema.sys.mjs",
   GetPageContent: "moz-src:///browser/components/aiwindow/models/Tools.sys.mjs",
+  getLocalIsoTime:
+    "moz-src:///browser/components/aiwindow/models/ChatUtils.sys.mjs",
   isAllowedURLProtocol:
     "moz-src:///browser/components/aiwindow/models/SecurityProperties.sys.mjs",
   buildConversation:
@@ -2172,10 +2174,19 @@ export class AITab {
 
       const { conversation, system, user } =
         await AITab.#resolvePromptSet(priorConversation);
+      const isoTimestamp = lazy.getLocalIsoTime() ?? "";
+      const promptEnv = {
+        locale: Services.locale.appLocaleAsBCP47,
+        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        todayDate: isoTimestamp.split("T")[0],
+      };
       // An upsert at index 0, so a continued conversation is re-pointed at
       // today's catalog rather than the one it was first generated against.
       conversation.setSystemMessage(
-        lazy.renderPrompt(system, { schemas: AITab.#schemaText(env) })
+        lazy.renderPrompt(system, {
+          ...promptEnv,
+          schemas: AITab.#schemaText(env),
+        })
       );
 
       // A modification can arrive with nothing new to read. Rendering the
@@ -2187,6 +2198,7 @@ export class AITab {
         charsRead += sourceText.length + (focus?.length ?? 0);
         userParts.push(
           lazy.renderPrompt(user, {
+            ...promptEnv,
             focus: focus ?? "",
             pageContent: sourceText,
           })

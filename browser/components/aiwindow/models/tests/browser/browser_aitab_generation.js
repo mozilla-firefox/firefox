@@ -27,6 +27,8 @@ ChromeUtils.defineESModuleGetters(lazy, {
   newConversation: "resource://testing-common/AIWindowTestUtils.sys.mjs",
   PlacesTestUtils: "resource://testing-common/PlacesTestUtils.sys.mjs",
   GENERATE_AITAB: "moz-src:///browser/components/aiwindow/models/Tools.sys.mjs",
+  getLocalIsoTime:
+    "moz-src:///browser/components/aiwindow/models/ChatUtils.sys.mjs",
   expandUrlTokens:
     "moz-src:///browser/components/aiwindow/ui/modules/UrlTokenizer.sys.mjs",
   UrlTokenizer:
@@ -227,6 +229,52 @@ add_task(async function test_generateAITab_success() {
     await stopServing();
     mockEngine.cleanupMocks();
     await lazy.AITabStore.destroyDatabase();
+  }
+});
+
+add_task(async function test_generateAITab_renders_environment_placeholders() {
+  await SpecialPowers.pushPrefEnv({
+    set: [
+      [
+        "browser.smartwindow.customPrompts",
+        JSON.stringify({
+          [lazy.MODEL_FEATURES.AITAB]:
+            "Write the page in {locale} for {timezone} on {todayDate}.\n{pageContent}",
+        }),
+      ],
+    ],
+  });
+  const mockEngine = new lazy.MockEngineManager();
+  const { url: GEN_URL, cleanup: stopServing } = servePage();
+  try {
+    const call = generatePage(mockEngine, await lazy.newChatConversation(), {
+      url_list: [GEN_URL],
+    });
+    const { request, respond } = await mockEngine.captureRequest({
+      purpose: lazy.MODEL_FEATURES.AITAB,
+    });
+    const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const todayDate = lazy.getLocalIsoTime().split("T")[0];
+    const expected = `Write the page in ${Services.locale.appLocaleAsBCP47} for ${timezone} on ${todayDate}.`;
+    for (const role of ["system", "user"]) {
+      const content = request.args.find(m => m.role === role)?.content ?? "";
+      Assert.ok(
+        content.includes(expected),
+        `the ${role} prompt has the locale, timezone and date substituted`
+      );
+      Assert.ok(
+        !/\{(locale|timezone|todayDate)\}/.test(content),
+        `no environment placeholder is left in the ${role} prompt`
+      );
+    }
+    respond(JSON.stringify(GENERATED_SURFACE));
+    await storedPage(await call);
+  } finally {
+    await mockEngine.rejectAllRequests();
+    await stopServing();
+    mockEngine.cleanupMocks();
+    await lazy.AITabStore.destroyDatabase();
+    await SpecialPowers.popPrefEnv();
   }
 });
 
