@@ -51,7 +51,6 @@ public class GeckoMediaDrmBridge implements GeckoMediaDrm {
   private HashSet<ByteBuffer> mSessionIds;
   private HashMap<ByteBuffer, String> mSessionMIMETypes;
   private ArrayDeque<PendingCreateSessionData> mPendingCreateSessionDataQueue;
-  private PendingKeyRequest mPendingKeyRequest;
   private GeckoMediaDrm.Callbacks mCallbacks;
 
   private MediaCrypto mCrypto;
@@ -73,18 +72,6 @@ public class GeckoMediaDrmBridge implements GeckoMediaDrm {
       mToken = token;
       mPromiseId = promiseId;
       mInitData = initData;
-      mMimeType = mimeType;
-    }
-  }
-
-  private static class PendingKeyRequest {
-    public final ByteBuffer mSession;
-    public final byte[] mData;
-    public final String mMimeType;
-
-    private PendingKeyRequest(final ByteBuffer session, final byte[] data, final String mimeType) {
-      mSession = session;
-      mData = data;
       mMimeType = mimeType;
     }
   }
@@ -390,8 +377,7 @@ public class GeckoMediaDrmBridge implements GeckoMediaDrm {
   }
 
   private MediaDrm.KeyRequest getKeyRequest(
-      final ByteBuffer aSession, final byte[] data, final String mimeType)
-      throws android.media.NotProvisionedException {
+      final ByteBuffer aSession, final byte[] data, final String mimeType) {
     if (mProvisioningPromiseId > 0) {
       if (DEBUG) Log.d(LOGTAG, "Now provisioning");
       return null;
@@ -433,17 +419,7 @@ public class GeckoMediaDrmBridge implements GeckoMediaDrm {
           Log.d(
               LOGTAG,
               "MediaDrm.EVENT_KEY_REQUIRED, sessionId=" + new String(session.array(), UTF_8));
-        final String mimeType = mSessionMIMETypes.get(session);
-        MediaDrm.KeyRequest request = null;
-        try {
-          request = getKeyRequest(session, data, mimeType);
-        } catch (final android.media.NotProvisionedException e) {
-          Log.w(LOGTAG, "MediaDrm.EVENT_KEY_REQUIRED, Device not provisioned.", e);
-          startProvisioning(MAX_PROMISE_ID);
-          mPendingKeyRequest = new PendingKeyRequest(session, data, mimeType);
-          return;
-        }
-        requestLicense(sessionArray, request);
+        requestLicense(sessionArray, getKeyRequest(session, data, mSessionMIMETypes.get(session)));
       }
     }
   }
@@ -609,8 +585,11 @@ public class GeckoMediaDrmBridge implements GeckoMediaDrm {
         new PendingCreateSessionData(token, promiseId, initData, mime));
   }
 
-  private void processPendingCreateSessionData() {
+  private synchronized void processPendingCreateSessionData() {
     if (DEBUG) Log.d(LOGTAG, "processPendingCreateSessionData ... ");
+    if (mDrm == null) {
+      return;
+    }
 
     assertTrue(mProvisioningPromiseId == 0);
     try {
@@ -648,32 +627,7 @@ public class GeckoMediaDrmBridge implements GeckoMediaDrm {
   }
 
   private void resumePendingOperations() {
-    getHandler().post(this::runPendingOperations);
-  }
-
-  private synchronized void runPendingOperations() {
-    if (mDrm == null) {
-      return;
-    }
-    if (mPendingKeyRequest != null) {
-      MediaDrm.KeyRequest request = null;
-      try {
-        request =
-            getKeyRequest(
-                mPendingKeyRequest.mSession,
-                mPendingKeyRequest.mData,
-                mPendingKeyRequest.mMimeType);
-      } catch (final NotProvisionedException e) {
-        Log.e(LOGTAG, "Cannot get key request after provisioning!");
-        mPendingKeyRequest = null;
-        return;
-      }
-      final byte[] sessionArray = mPendingKeyRequest.mSession.array();
-      mPendingKeyRequest = null;
-      requestLicense(sessionArray, request);
-    } else {
-      processPendingCreateSessionData();
-    }
+    getHandler().post(this::processPendingCreateSessionData);
   }
 
   private void requestLicense(final byte[] session, final MediaDrm.KeyRequest request) {
@@ -688,7 +642,7 @@ public class GeckoMediaDrmBridge implements GeckoMediaDrm {
     onSessionMessage(session, requestType, request.getData());
   }
 
-  // Only triggered when failed on {openSession, getKeyRequest}
+  // Only triggered when failed on {openSession, ensureMediaCryptoCreated}
   private void startProvisioning(final int promiseId) {
     if (DEBUG) Log.d(LOGTAG, "startProvisioning()");
     if (mProvisioningPromiseId > 0) {
@@ -724,7 +678,6 @@ public class GeckoMediaDrmBridge implements GeckoMediaDrm {
     if (provisioningPromiseId > 0) {
       onRejectPromise(provisioningPromiseId, message);
     }
-    mPendingKeyRequest = null;
     PendingCreateSessionData pendingData;
     while ((pendingData = mPendingCreateSessionDataQueue.poll()) != null) {
       if (pendingData.mPromiseId != provisioningPromiseId) {

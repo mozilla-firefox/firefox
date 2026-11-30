@@ -194,6 +194,21 @@ public class GeckoMediaDrmBridgeTest {
   }
 
   @Test
+  public void notProvisionedKeyRequestRejectsTheSessionWithoutProvisioning() throws Exception {
+    doReturn(new byte[] {4, 5, 6}, new byte[] {1, 2, 3}).when(mDrm).openSession();
+    doThrow(new NotProvisionedException("reprovisioning needed"))
+        .when(mDrm)
+        .getKeyRequest(any(), any(), any(), anyInt(), any());
+    createBridge(HttpURLConnection.HTTP_OK);
+    mBridge.createSession(1, 2, "cenc", new byte[] {0});
+
+    verify(mCallbacks).onRejectPromise(eq(2), anyString());
+    verify(mDrm).closeSession(aryEq(new byte[] {1, 2, 3}));
+    verify(mDrm, never()).getProvisionRequest();
+    verify(mCallbacks, never()).onSessionCreated(anyInt(), anyInt(), any(), any());
+  }
+
+  @Test
   public void keyRequiredEventOnAKnownSessionRequestsALicense() throws Exception {
     doReturn(new byte[] {4, 5, 6}, new byte[] {1, 2, 3}).when(mDrm).openSession();
     createBridge(HttpURLConnection.HTTP_OK);
