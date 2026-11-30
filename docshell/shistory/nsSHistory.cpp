@@ -1336,6 +1336,11 @@ static void FinishRestore(CanonicalBrowsingContext* aBrowsingContext,
       do_QueryInterface(aBrowsingContext->GetEmbedderElement());
   if (frameLoaderOwner && aFrameLoader->GetMaybePendingBrowsingContext() &&
       CanRestoreFrameLoader(aFrameLoader) && indexOfHistoryLoad >= 0) {
+    WindowGlobalParent* previousWindowGlobal =
+        aBrowsingContext->GetCurrentWindowGlobal();
+    nsCOMPtr<nsIPrincipal> previousDocumentPrincipal =
+        previousWindowGlobal ? previousWindowGlobal->DocumentPrincipal()
+                             : nullptr;
     RefPtr<BrowsingContextWebProgress> webProgress =
         aBrowsingContext->GetWebProgress();
     if (webProgress) {
@@ -1419,7 +1424,8 @@ static void FinishRestore(CanonicalBrowsingContext* aBrowsingContext,
       currentFrameLoader->Destroy();
     }
 
-    loadingBC->ReactivateDocuments(aEntry, currentSHEntry);
+    loadingBC->ReactivateDocuments(aEntry, currentSHEntry,
+                                   previousDocumentPrincipal);
 
     // We need to call this after we've restored the page from BFCache (see
     // ReactivateDocuments above), so that the page is not frozen anymore and
