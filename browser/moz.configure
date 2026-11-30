@@ -132,7 +132,6 @@ set_config("NSIS_INSTALLER_DEFINES", nsis_installer_defines)
     moz_eme_process_name,
     moz_gpu_process_name,
     moz_pkcs11_process_name,
-    milestone.is_nightly,
     disable_smart_cards,
     target,
     "--enable-default-browser-agent",
@@ -167,7 +166,6 @@ def package_manifest_defines(
     eme_process_name,
     gpu_process_name,
     pkcs11_process_name,
-    is_nightly,
     no_smart_cards,
     target,
     default_browser_agent,
@@ -211,7 +209,7 @@ def package_manifest_defines(
         defines.append("-DMOZ_ARTIFACT_BUILDS=1")
     if angle_renderer:
         defines.append("-DMOZ_ANGLE_RENDERER=1")
-    if is_nightly and not no_smart_cards:
+    if not no_smart_cards:
         defines.append(f"-DMOZ_PKCS11_PROCESS_NAME={pkcs11_process_name or ''}")
     if target.os == "Android" or target.kernel in ("WINNT", "Darwin"):
         defines.append("-DMOZ_SHARED_MOZGLUE=1")
