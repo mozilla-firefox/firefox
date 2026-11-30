@@ -199,7 +199,7 @@ class PlacesSemanticHistoryManager {
    * @param {number} [options.rowLimit=10000] - Maximum number of rows to process from the database.
    * @param {string} [options.samplingAttrib="frecency"] - Attribute used for sampling rows.
    * @param {number} [options.changeThresholdCount=3] - Threshold of changed rows to trigger updates.
-   * @param {number} [options.distanceThreshold=0.6] - Cosine distance threshold to determine similarity.
+   * @param {number} [options.distanceThreshold=0.4] - Cosine distance threshold to determine similarity.
    * @param {boolean} [options.testFlag=false] - Flag for test behavior.
    * @param {number} [options.deferredTaskInterval=DEFERRED_TASK_INTERVAL_MS] - Interval for deferred task execution.
    */
@@ -207,7 +207,7 @@ class PlacesSemanticHistoryManager {
     rowLimit = 10000,
     samplingAttrib = "frecency",
     changeThresholdCount = 3,
-    distanceThreshold = 0.6,
+    distanceThreshold = 0.4,
     testFlag = false,
     deferredTaskInterval = DEFERRED_TASK_INTERVAL_MS,
   } = {}) {

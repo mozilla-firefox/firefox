@@ -162,7 +162,7 @@ function createSemanticManager() {
       changeThresholdCount: 0,
       distanceThreshold: Services.prefs.getFloatPref(
         "places.semanticHistory.distanceThreshold",
-        0.6
+        0.4
       ),
       testFlag: true,
     },

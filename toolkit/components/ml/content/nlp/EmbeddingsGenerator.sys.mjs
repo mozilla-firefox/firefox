@@ -39,8 +39,6 @@ XPCOMUtils.defineLazyServiceGetter(
 
 ChromeUtils.defineESModuleGetters(lazy, {
   createEngine: "chrome://global/content/ml/EngineProcess.sys.mjs",
-  Region: "resource://gre/modules/Region.sys.mjs",
-  RegionLocaleMap: "moz-src:///toolkit/modules/RegionLocaleMap.sys.mjs",
 });
 
 ChromeUtils.defineLazyGetter(lazy, "console", () => {
@@ -69,18 +67,6 @@ const EMBEDDING_BACKEND_DEFAULTS = Object.freeze({
 // Pref that picks static vs contextual (i.e. transformer based) embeddings
 // for Places semantic history.
 const PREF_PLACES_EMBEDDING_TYPE = "places.semanticHistory.embeddingType";
-
-// Regions and locales that are better served by multilingual (contextual)
-// embeddings. See RegionLocaleMap for the format: the default below reads as
-// "France in English or French, or a French locale anywhere".
-const PREF_MULTILINGUAL_EMBEDDING_REGIONS =
-  "places.semanticHistory.multilingualEmbeddingRegions";
-
-/** @type {[string, string[]][]} */
-const MULTILINGUAL_REGIONS_DEFAULT = [
-  ["FR", ["en-*", "fr-*"]],
-  ["*", ["fr-*"]],
-];
 
 // Custom embedding size and model for ML driver support of testing new embeddings.
 const PREF_CONTEXTUAL_EMBEDDING_DIM = "browser.ml.embedGen.textEmbeddingSize";
@@ -140,22 +126,6 @@ const ENGINE_OPTIONS = new Map([
     },
   ],
 ]);
-
-XPCOMUtils.defineLazyPreferenceGetter(
-  lazy,
-  "multilingualEmbeddingRegions",
-  PREF_MULTILINGUAL_EMBEDDING_REGIONS,
-  JSON.stringify(MULTILINGUAL_REGIONS_DEFAULT),
-  null,
-  json =>
-    lazy.RegionLocaleMap.fromJSON(json, {
-      fallback: MULTILINGUAL_REGIONS_DEFAULT,
-      onInvalid: () =>
-        lazy.console.debug(
-          `Invalid json in ${PREF_MULTILINGUAL_EMBEDDING_REGIONS} pref.`
-        ),
-    })
-);
 
 /**
  * Resolve engine options for the given embedding type. Reads
@@ -226,63 +196,14 @@ function isMacOrWindows() {
 /**
  * Builds {@link EmbeddingsGenerator} instances for production callers.
  *
- * The home region is read once, on first use, and then frozen for the lifetime
- * of the factory. Persisted embeddings are only comparable when they come from
- * the same model, and a changing region would otherwise make two generators
- * built at different points in the session disagree on the embedding family,
- * forcing the vector tables to be rebuilt mid-session.
- *
- * Use the `embeddingsGeneratorFactory` singleton. The class is exported so
- * tests can get an instance with an unfrozen region.
+ * Use the `embeddingsGeneratorFactory` singleton.
  */
 export class EmbeddingsGeneratorFactory {
-  #region;
-  #regionResolved = false;
-
-  /**
-   * The home region captured on first use, frozen thereafter.
-   *
-   * Note that `Region.home` is null until `Region.init()` has resolved. We
-   * deliberately freeze that null rather than retrying, so the embedding family
-   * cannot change underneath already-persisted embeddings. A region that
-   * resolves later is picked up on the next startup.
-   *
-   * @returns {?string}
-   */
-  get region() {
-    if (!this.#regionResolved) {
-      this.#region = lazy.Region.home;
-      this.#regionResolved = true;
-    }
-    return this.#region;
-  }
-
-  /**
-   * Whether to use embedding models that perform better in non-english markets.
-   *
-   * The home region and the app locale are matched against the
-   * `places.semanticHistory.multilingualEmbeddingRegions` pref. Entries are
-   * OR-ed, and the wildcard region applies whatever the home region is, so it
-   * also covers a region that has not resolved yet.
-   *
-   * @returns {boolean}
-   */
-  #useMultiLingualEmbedding() {
-    return lazy.multilingualEmbeddingRegions.matches(
-      this.region,
-      Services.locale.appLocaleAsBCP47
-    );
-  }
-
   /**
    * Get the type of embedding we're using for Places (static vs contextual)
-   * based on config/Nimbus prefs, region and locale. Contextual embeddings are
-   * best with the native ONNX runtime, so they're only selected when it is
-   * likely available for the OS.
-   *
-   * The default is static embeddings, but for non-English markets we use
-   * contextual embeddings because they perform better at matching strings
-   * despite being trained mostly with English.
+   * based on config/Nimbus prefs. Contextual embeddings are the default, but
+   * they're best with the native ONNX runtime, so they're only selected when
+   * it is likely available for the OS.
    *
    * @returns {string} One of the EMBEDDING_TYPE values.
    */
@@ -292,9 +213,7 @@ export class EmbeddingsGeneratorFactory {
       ""
     );
     if (!Object.values(EMBEDDING_TYPE).includes(embeddingType)) {
-      embeddingType = this.#useMultiLingualEmbedding()
-        ? EMBEDDING_TYPE.CONTEXTUAL
-        : "";
+      embeddingType = EMBEDDING_TYPE.CONTEXTUAL;
     }
 
     // We make a best effort to not use onnx-wasm engine. There is no
@@ -308,8 +227,7 @@ export class EmbeddingsGeneratorFactory {
 
   /**
    * Places semantic history. Embedding family comes from the Nimbus-driven
-   * pref `places.semanticHistory.embeddingType`, falling back to the region
-   * and locale.
+   * pref `places.semanticHistory.embeddingType`, falling back to contextual.
    *
    * @returns {EmbeddingsGenerator}
    */

@@ -38,24 +38,28 @@ function createPlacesSemanticHistoryManager(options = {}) {
 }
 
 /**
- * Mock engine that simulates an ML embedding engine.
+ * Mock engine that simulates the ML embedding engine picked for an embedder.
  */
 class MockMLEngine {
   #embeddingSize;
+  #isStatic;
   #entries;
   /**
-   * @param {number} embeddingSize - Length of generated fallback vectors;
-   *   must match the manager's resolved `embedder.embeddingSize` or inserts
-   *   into vec_history will fail.
+   * @param {EmbeddingsGenerator} embedder - The embedder the mock stands in
+   *   for. Its backend decides the request shape (static engines get the
+   *   texts as `args`, contextual ones get a text or an array of texts as
+   *   `args[0]`) and its `embeddingSize` the length of generated fallback
+   *   vectors.
    * @param {Array} entries - Array of entries with title and vector properties.
    */
-  constructor(embeddingSize, entries = []) {
-    this.#embeddingSize = embeddingSize;
+  constructor(embedder, entries = []) {
+    this.#embeddingSize = embedder.embeddingSize;
+    this.#isStatic = embedder.options.backend == "static-embeddings";
     this.#entries = entries;
   }
 
   async run(request) {
-    const texts = request.args;
+    const texts = this.#isStatic ? request.args : [request.args[0]].flat();
     // add small delay for test
     await new Promise(resolve => do_timeout(10, resolve));
     return texts.map(text => {
@@ -483,7 +487,7 @@ add_task(async function test_chunksTelemetry() {
   });
   await semanticManager.getConnection();
   semanticManager.embedder.setEngine(
-    new MockMLEngine(semanticManager.embedder.embeddingSize)
+    new MockMLEngine(semanticManager.embedder)
   );
   await TestUtils.topicObserved(
     "places-semantichistorymanager-update-complete"
@@ -539,7 +543,7 @@ add_task(async function test_duplicate_urlhash() {
   });
   let conn = await semanticManager.getConnection();
   semanticManager.embedder.setEngine(
-    new MockMLEngine(semanticManager.embedder.embeddingSize)
+    new MockMLEngine(semanticManager.embedder)
   );
   await TestUtils.topicObserved(
     "places-semantichistorymanager-update-complete"
@@ -584,7 +588,9 @@ add_task(async function test_rowid_relations() {
   // Ensure we start from an empty database.
   await semanticManager.semanticDB.removeDatabaseFiles();
   let conn = await semanticManager.getConnection();
-  semanticManager.embedder.setEngine(new MockMLEngine(embeddingSize, entries));
+  semanticManager.embedder.setEngine(
+    new MockMLEngine(semanticManager.embedder, entries)
+  );
   await TestUtils.topicObserved(
     "places-semantichistorymanager-update-complete"
   );
@@ -654,7 +660,9 @@ add_task(async function test_rowid_conflict() {
   // Ensure we start from an empty database.
   await semanticManager.semanticDB.removeDatabaseFiles();
   let conn = await semanticManager.getConnection();
-  semanticManager.embedder.setEngine(new MockMLEngine(embeddingSize, [entry]));
+  semanticManager.embedder.setEngine(
+    new MockMLEngine(semanticManager.embedder, [entry])
+  );
   // Let's insert a vector to ensure we will end up reinserting with the same
   // rowid.
   await conn.execute(
@@ -735,7 +743,7 @@ add_task(async function test_infer_respects_distance_threshold() {
     }
     await manager.getConnection();
     manager.embedder.setEngine(
-      new MockMLEngine(embeddingSize, [
+      new MockMLEngine(manager.embedder, [
         ...entries,
         { title: searchString, vector: queryVector },
       ])
@@ -826,7 +834,7 @@ add_task(async function test_infer_domain_scoped_search() {
   await manager.semanticDB.removeDatabaseFiles();
   await manager.getConnection();
   manager.embedder.setEngine(
-    new MockMLEngine(embeddingSize, [
+    new MockMLEngine(manager.embedder, [
       ...entries,
       { title: searchString, vector: queryVector },
       { title: "firefox bugs", vector: queryVector },
@@ -902,7 +910,7 @@ add_task(async function test_failsafe_blocks_indexing() {
   });
   let conn = await semanticManager.getConnection();
   semanticManager.embedder.setEngine(
-    new MockMLEngine(semanticManager.embedder.embeddingSize)
+    new MockMLEngine(semanticManager.embedder)
   );
 
   await TestUtils.waitForCondition(
@@ -977,7 +985,7 @@ add_task(async function test_soft_threshold_gated_by_min_entries() {
     changeThresholdCount: 1,
     deferredTaskInterval: 100,
   });
-  manager.embedder.setEngine(new MockMLEngine(manager.embedder.embeddingSize));
+  manager.embedder.setEngine(new MockMLEngine(manager.embedder));
   await manager.semanticDB.removeDatabaseFiles();
   let conn = await manager.getConnection();
 
@@ -1010,7 +1018,7 @@ add_task(async function test_soft_threshold_gated_by_min_entries() {
     changeThresholdCount: 1,
     deferredTaskInterval: 100,
   });
-  manager.embedder.setEngine(new MockMLEngine(manager.embedder.embeddingSize));
+  manager.embedder.setEngine(new MockMLEngine(manager.embedder));
   await manager.semanticDB.removeDatabaseFiles();
   conn = await manager.getConnection();
 
