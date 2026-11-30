@@ -275,6 +275,7 @@ class NodeFilter;
 class NodeInfo;
 class NodeIterator;
 enum class OrientationType : uint8_t;
+struct ParseHTMLUnsafeOptions;
 enum class PopoverAttributeState : uint8_t;
 enum class SkipTransitionReason : uint8_t;
 enum class PrefersColorSchemeOverride : uint8_t;
@@ -6233,7 +6234,7 @@ class Document : public nsINode,
 
   MOZ_CAN_RUN_SCRIPT static already_AddRefed<Document> ParseHTMLUnsafe(
       GlobalObject& aGlobal, const TrustedHTMLOrString& aHTML,
-      const SetHTMLUnsafeOptions& aOptions, nsIPrincipal* aSubjectPrincipal,
+      const ParseHTMLUnsafeOptions& aOptions, nsIPrincipal* aSubjectPrincipal,
       ErrorResult& aError);
 
   static already_AddRefed<Document> ParseHTML(GlobalObject& aGlobal,

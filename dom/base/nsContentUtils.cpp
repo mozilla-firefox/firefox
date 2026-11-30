@@ -7116,6 +7116,8 @@ void nsContentUtils::DropFragmentParsers() {
 /* static */
 void nsContentUtils::XPCOMShutdown() { nsContentUtils::DropFragmentParsers(); }
 
+enum class ScriptingMode { Inert, Fragment };
+
 // https://html.spec.whatwg.org/#set-and-filter-html
 //
 // aSanitizerOptions is null for setHTMLUnsafe() without a sanitizer, the
@@ -7126,9 +7128,12 @@ void nsContentUtils::XPCOMShutdown() { nsContentUtils::DropFragmentParsers(); }
 static void SetAndFilterHTML(
     FragmentOrElement* aTarget, Element* aContext, const nsAString& aHTML,
     const OwningSanitizerOrSanitizerConfigOrSanitizerPresets* aSanitizerOptions,
-    nsContentUtils::SanitizerMode aSanitizerMode, ErrorResult& aError) {
+    nsContentUtils::SanitizerMode aSanitizerMode, ScriptingMode aScriptingMode,
+    ErrorResult& aError) {
   const bool safe = aSanitizerMode == nsContentUtils::SanitizerMode::Safe;
   MOZ_ASSERT_IF(safe, aSanitizerOptions);
+  const bool runScripts = aScriptingMode != ScriptingMode::Inert;
+  MOZ_ASSERT_IF(safe, !runScripts);
   const RefPtr<Document> doc = aTarget->OwnerDoc();
 
   // Step 3. If safe and context's local name is "script" and context's
@@ -7168,10 +7173,17 @@ static void SetAndFilterHTML(
   aTarget->RemoveAllChildren(true);
   mb.RemovalDone();
 
-  nsAutoScriptLoaderDisabler sld(doc);
-
+  // Step 5. Let scriptingMode be Inert.
+  // Step 6. If options["runScripts"] is true, set scriptingMode to Fragment.
   // Step 7. Let fragment be the result of invoking the HTML fragment parsing
   // algorithm given target, html, true, and scriptingMode.
+  //
+  // Inert marks the scripts as already started; Fragment leaves them to run
+  // when step 9 inserts them, like createContextualFragment().
+  Maybe<nsAutoScriptLoaderDisabler> scriptLoaderDisabler;
+  if (!runScripts) {
+    scriptLoaderDisabler.emplace(doc);
+  }
 
   // Parse into an inert document, so that no requests are made; as nothing the
   // sanitizer removes can be allowed to make a request.
@@ -7212,7 +7224,7 @@ static void SetAndFilterHTML(
   aError = nsContentUtils::ParseFragmentHTML(
       aHTML, fragment, contextLocalName, contextNameSpaceID,
       doc->GetCompatibilityMode() == eCompatibility_NavQuirks,
-      /* aPreventScriptExecution */ true, flags,
+      /* aPreventScriptExecution */ !runScripts, flags,
       std::move(customElementRegistry),
       sanitizeWhileParsing ? sanitizer.get() : nullptr, aSanitizerMode,
       nsContentUtils::DeclarativeShadowRoots::Allow);
@@ -7248,7 +7260,7 @@ void nsContentUtils::SetHTML(FragmentOrElement* aTarget, Element* aContext,
                              const SetHTMLOptions& aOptions,
                              ErrorResult& aError) {
   SetAndFilterHTML(aTarget, aContext, aHTML, &aOptions.mSanitizer,
-                   SanitizerMode::Safe, aError);
+                   SanitizerMode::Safe, ScriptingMode::Inert, aError);
 }
 
 /* https://html.spec.whatwg.org/#dom-shadowroot-sethtmlunsafe */
@@ -7281,7 +7293,9 @@ void nsContentUtils::SetHTMLUnsafe(
   SetAndFilterHTML(
       aTarget, aContext, *compliantString,
       aOptions.mSanitizer.WasPassed() ? &aOptions.mSanitizer.Value() : nullptr,
-      SanitizerMode::Unsafe, aError);
+      SanitizerMode::Unsafe,
+      aOptions.mRunScripts ? ScriptingMode::Fragment : ScriptingMode::Inert,
+      aError);
 }
 
 // We sanitize if the fragment occurs in a system privileged

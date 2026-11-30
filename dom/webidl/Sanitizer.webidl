@@ -17,6 +17,13 @@ dictionary SetHTMLUnsafeOptions {
   // TODO: = {}; (Using optional to easily detect a missing sanitizer)
   [Pref="dom.security.sanitizer.enabled"]
   (Sanitizer or SanitizerConfig or SanitizerPresets) sanitizer;
+  [Pref="dom.element.set-html-unsafe.run-scripts.enabled"]
+  boolean runScripts = false;
+};
+dictionary ParseHTMLUnsafeOptions {
+  // TODO: = {}; (Using optional to easily detect a missing sanitizer)
+  [Pref="dom.security.sanitizer.enabled"]
+  (Sanitizer or SanitizerConfig or SanitizerPresets) sanitizer;
 };
 
 dictionary SanitizerElementNamespace {

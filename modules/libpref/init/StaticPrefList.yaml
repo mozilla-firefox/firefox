@@ -2926,6 +2926,11 @@
   value: false
   mirror: always
 
+- name: dom.element.set-html-unsafe.run-scripts.enabled
+  type: bool
+  value: @IS_NIGHTLY_BUILD@
+  mirror: always
+
 - name: dom.element.transform-getters.enabled
   type: bool
   value: false
