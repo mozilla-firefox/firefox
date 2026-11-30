@@ -123,9 +123,8 @@ class MediaTransportImpl {
       const std::string& aTransportId, const std::string& aLocalUfrag,
       const std::string& aLocalPwd, size_t aComponentCount,
       const std::string& aUfrag, const std::string& aPassword,
-      const nsTArray<uint8_t>& aKeyDer, const nsTArray<uint8_t>& aCertDer,
-      SSLKEAType aAuthType, bool aDtlsClient, const DtlsDigestList& aDigests,
-      bool aPrivacyRequested) = 0;
+      const RefPtr<DtlsIdentity>& aDtlsIdentity, bool aDtlsClient,
+      const DtlsDigestList& aDigests, bool aPrivacyRequested) = 0;
   virtual void RemoveTransportsExcept(
       const std::set<std::string>& aTransportIds) = 0;
   virtual void StartIceChecks(bool aIsControlling,
@@ -191,13 +190,14 @@ class MediaTransportImplNicer final : public MediaTransportImpl,
 
   void EmptyCandidatePool() override;
 
-  void ActivateTransport(
-      const std::string& aTransportId, const std::string& aLocalUfrag,
-      const std::string& aLocalPwd, size_t aComponentCount,
-      const std::string& aUfrag, const std::string& aPassword,
-      const nsTArray<uint8_t>& aKeyDer, const nsTArray<uint8_t>& aCertDer,
-      SSLKEAType aAuthType, bool aDtlsClient, const DtlsDigestList& aDigests,
-      bool aPrivacyRequested) override;
+  void ActivateTransport(const std::string& aTransportId,
+                         const std::string& aLocalUfrag,
+                         const std::string& aLocalPwd, size_t aComponentCount,
+                         const std::string& aUfrag,
+                         const std::string& aPassword,
+                         const RefPtr<DtlsIdentity>& aDtlsIdentity,
+                         bool aDtlsClient, const DtlsDigestList& aDigests,
+                         bool aPrivacyRequested) override;
 
   void RemoveTransportsExcept(
       const std::set<std::string>& aTransportIds) override;
@@ -475,19 +475,18 @@ class MediaTransportHandlerLocal final : public MediaTransportHandler {
          [](MediaTransportImpl& aImpl) { aImpl.EmptyCandidatePool(); });
   }
 
-  void ActivateTransport(
-      const std::string& aTransportId, const std::string& aLocalUfrag,
-      const std::string& aLocalPwd, size_t aComponentCount,
-      const std::string& aUfrag, const std::string& aPassword,
-      const nsTArray<uint8_t>& aKeyDer, const nsTArray<uint8_t>& aCertDer,
-      SSLKEAType aAuthType, bool aDtlsClient, const DtlsDigestList& aDigests,
-      bool aPrivacyRequested) override {
-    Post(__func__, [=, keyDer = aKeyDer.Clone(),
-                    certDer = aCertDer.Clone()](MediaTransportImpl& aImpl) {
+  void ActivateTransport(const std::string& aTransportId,
+                         const std::string& aLocalUfrag,
+                         const std::string& aLocalPwd, size_t aComponentCount,
+                         const std::string& aUfrag,
+                         const std::string& aPassword,
+                         const RefPtr<DtlsIdentity>& aDtlsIdentity,
+                         bool aDtlsClient, const DtlsDigestList& aDigests,
+                         bool aPrivacyRequested) override {
+    Post(__func__, [=](MediaTransportImpl& aImpl) {
       aImpl.ActivateTransport(aTransportId, aLocalUfrag, aLocalPwd,
-                              aComponentCount, aUfrag, aPassword, keyDer,
-                              certDer, aAuthType, aDtlsClient, aDigests,
-                              aPrivacyRequested);
+                              aComponentCount, aUfrag, aPassword, aDtlsIdentity,
+                              aDtlsClient, aDigests, aPrivacyRequested);
     });
   }
 
@@ -1007,20 +1006,14 @@ void MediaTransportImplNicer::ActivateTransport(
     const std::string& aTransportId, const std::string& aLocalUfrag,
     const std::string& aLocalPwd, size_t aComponentCount,
     const std::string& aUfrag, const std::string& aPassword,
-    const nsTArray<uint8_t>& aKeyDer, const nsTArray<uint8_t>& aCertDer,
-    SSLKEAType aAuthType, bool aDtlsClient, const DtlsDigestList& aDigests,
-    bool aPrivacyRequested) {
+    const RefPtr<DtlsIdentity>& aDtlsIdentity, bool aDtlsClient,
+    const DtlsDigestList& aDigests, bool aPrivacyRequested) {
   if (!mIceCtx) {
     return;  // Probably due to XPCOM shutdown
   }
 
   MOZ_ASSERT(aComponentCount);
-  RefPtr<DtlsIdentity> dtlsIdentity(
-      DtlsIdentity::Deserialize(aKeyDer, aCertDer, aAuthType));
-  if (!dtlsIdentity) {
-    MOZ_ASSERT(false);
-    return;
-  }
+  MOZ_ASSERT(aDtlsIdentity);
 
   RefPtr<NrIceMediaStream> stream(mIceCtx->GetStream(aTransportId));
   if (!stream) {
@@ -1074,7 +1067,7 @@ void MediaTransportImplNicer::ActivateTransport(
 
   if (!transport.mFlow) {
     transport.mFlow =
-        CreateTransportFlow(aTransportId, false, dtlsIdentity, aDtlsClient,
+        CreateTransportFlow(aTransportId, false, aDtlsIdentity, aDtlsClient,
                             aDigests, aPrivacyRequested);
     if (!transport.mFlow) {
       return;
@@ -1092,7 +1085,7 @@ void MediaTransportImplNicer::ActivateTransport(
   if (aComponentCount == 2) {
     if (!transport.mRtcpFlow) {
       transport.mRtcpFlow =
-          CreateTransportFlow(aTransportId, true, dtlsIdentity, aDtlsClient,
+          CreateTransportFlow(aTransportId, true, aDtlsIdentity, aDtlsClient,
                               aDigests, aPrivacyRequested);
       if (!transport.mRtcpFlow) {
         return;

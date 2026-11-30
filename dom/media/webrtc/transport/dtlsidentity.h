@@ -57,14 +57,6 @@ class DtlsIdentity final {
         cert_(std::move(cert)),
         auth_type_(authType) {}
 
-  // Allows serialization/deserialization; cannot write IPC serialization code
-  // directly for DtlsIdentity, since IPC-able types need to be constructable
-  // on the stack.
-  nsresult Serialize(nsTArray<uint8_t>* aKeyDer, nsTArray<uint8_t>* aCertDer);
-  static RefPtr<DtlsIdentity> Deserialize(const nsTArray<uint8_t>& aKeyDer,
-                                          const nsTArray<uint8_t>& aCertDer,
-                                          SSLKEAType authType);
-
   // This is only for use in tests, or for external linkage.  It makes a (bad)
   // instance of this class.
   static RefPtr<DtlsIdentity> Generate();
