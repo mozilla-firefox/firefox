@@ -57,6 +57,23 @@ if [ -z "${CLEANUP}" -o "${CLEANUP}" = "${SCRIPTNAME}" ]; then
     echo "ASan failures:      ${ASAN_CNT}"
     UBSAN_CNT=$(grep -c "runtime error:" $LOGFILE 2>/dev/null | sed s/\ *//)
     echo "UBSan failures:     ${UBSAN_CNT}"
+    DANGLING_CNT=$(grep -c "WARNING: DanglingPointer" $LOGFILE 2>/dev/null | sed s/\ *//)
+    echo "Dangling pointers:  ${DANGLING_CNT}"
+    # A clean count only means something if the detector was live: the
+    # canary must have been reported and the test processes must have
+    # printed scan statistics showing they scanned something.
+    DANGLING_DETECTOR=unused
+    if [ -n "${NSS_DANGLING}" ]; then
+        DANGLING_DETECTOR=live
+        if [ "${NSS_DANGLING_CANARY}" != "pass" ]; then
+            DANGLING_DETECTOR=inert
+        fi
+        if ! grep "DanglingPointer stats:" $LOGFILE 2>/dev/null |
+             grep -q -v " 0 chunks ([0-9]* words) scanned"; then
+            DANGLING_DETECTOR=inert
+        fi
+        echo "Dangling detector:  ${DANGLING_DETECTOR} (canary ${NSS_DANGLING_CANARY:-unknown})"
+    fi
     UNKNOWN_CNT=$(grep -c ">Unknown<" ${RESULTS} 2>/dev/null | sed s/\ *//)
     echo "Unknown status:     ${UNKNOWN_CNT}"
     if [ ${UNKNOWN_CNT} -gt 0 ]; then
@@ -78,7 +95,8 @@ if [ -z "${CLEANUP}" -o "${CLEANUP}" = "${SCRIPTNAME}" ]; then
     rm -f ${TEMPFILES} 2>/dev/null
 
     if [ ${FAILED_CNT} -gt 0 ] || [ ${ASAN_CNT} -gt 0 ] ||
-       [ ${UBSAN_CNT} -gt 0 ] || [ ${CORE_CNT} -gt 0 ]; then
+       [ ${UBSAN_CNT} -gt 0 ] || [ ${CORE_CNT} -gt 0 ] ||
+       [ ${DANGLING_CNT} -gt 0 ] || [ "${DANGLING_DETECTOR}" = "inert" ]; then
         RUN_STATUS=fail
     else
         RUN_STATUS=pass
@@ -98,6 +116,8 @@ if [ -z "${CLEANUP}" -o "${CLEANUP}" = "${SCRIPTNAME}" ]; then
         echo "  \"failed_with_core\": ${CORE_CNT:-0},"
         echo "  \"asan_failures\": ${ASAN_CNT:-0},"
         echo "  \"ubsan_failures\": ${UBSAN_CNT:-0},"
+        echo "  \"dangling_pointers\": ${DANGLING_CNT:-0},"
+        echo "  \"dangling_detector\": \"${DANGLING_DETECTOR}\","
         echo "  \"unknown\": ${UNKNOWN_CNT:-0},"
         echo -n "  \"failed_tests\": ["
         if [ -s "${FAILED_TESTS_FILE}" ]; then
