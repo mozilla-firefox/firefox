@@ -1419,7 +1419,7 @@ Maybe<IndexedName> ParseIndexed(const std::string& str);
 }  // namespace webgl
 
 webgl::LinkActiveInfo GetLinkActiveInfo(
-    gl::GLContext& gl, const GLuint prog, const bool webgl2,
+    WebGLContext& webgl, const GLuint prog, const bool webgl2,
     const std::unordered_map<std::string, std::string>& nameUnmap);
 
 }  // namespace mozilla
