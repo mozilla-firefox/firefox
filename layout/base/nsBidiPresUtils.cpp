@@ -1972,6 +1972,20 @@ nscoord nsBidiPresUtils::RepositionFrame(
     }
     icoord += reverseDir ? borderPadding.IStart(frameWM)
                          : borderPadding.IEnd(frameWM);
+    // The children were positioned relative to frameISize, which reflects
+    // the logical-order layout. If border/padding on descendants has moved
+    // with the visual order, the actual size differs, so fix up the children.
+    if (icoord != frameISize) {
+      nsSize actualSize = LogicalSize(frameWM, icoord, aFrame->BSize())
+                              .GetPhysicalSize(frameWM);
+      for (nsIFrame* f : aFrame->PrincipalChildList()) {
+        LogicalRect r = f->GetLogicalRect(frameWM, frameSize);
+        if (reverseDir) {
+          r.IStart(frameWM) += icoord - frameISize;
+        }
+        f->SetRect(frameWM, r, actualSize);
+      }
+    }
   }
 
   // In the following variables, if aContainerReverseDir is true, i.e.
