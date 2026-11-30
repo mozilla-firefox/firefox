@@ -33,8 +33,18 @@ widget-studio-compose-button =
   .label = Create a widget
 
 # Moves the focused widget to the homepage.
+# Variables:
+#   $name (String) - The name of the widget.
 widget-studio-move-to-homepage-button =
   .label = Move to homepage
+  .aria-label = Move “{ $name }” to homepage
+
+# Moves a widget off the homepage and shows it in full in the sidebar.
+# Variables:
+#   $name (String) - The name of the widget.
+widget-studio-move-to-sidebar-button =
+  .label = Move to sidebar
+  .aria-label = Move “{ $name }” to sidebar
 
 # Opens Mozilla Connect to share feedback about custom widgets.
 widget-studio-menu-share-feedback = Share Feedback

@@ -9,6 +9,7 @@ const { NimbusTestUtils } = ChromeUtils.importESModule(
 
 const ENABLED_PREF = "browser.widgets.generated.enabled";
 const ORDER_PREF = "browser.widgets.studio.order";
+const NEWTAB_ORDER_PREF = "browser.newtabpage.activity-stream.widgets.order";
 
 add_setup(mockAuthentication);
 
@@ -402,7 +403,10 @@ add_task(
     let { GeneratedWidgetsProvider } = ChromeUtils.importESModule(
       "moz-src:///toolkit/components/widgets/GeneratedWidgetsProvider.sys.mjs"
     );
-    registerCleanupFunction(() => Services.prefs.clearUserPref(ORDER_PREF));
+    registerCleanupFunction(() => {
+      Services.prefs.clearUserPref(ORDER_PREF);
+      Services.prefs.clearUserPref(NEWTAB_ORDER_PREF);
+    });
     let panel = await openWidgetsSidebar();
     let a = await installGeneratedWidget({ name: "Widget A" });
     let b = await installGeneratedWidget({ name: "Widget B" });
@@ -484,7 +488,10 @@ add_task(
 add_task(
   { skip_if: () => !AppConstants.NIGHTLY_BUILD },
   async function test_add_to_homepage_button() {
-    registerCleanupFunction(() => Services.prefs.clearUserPref(ORDER_PREF));
+    registerCleanupFunction(() => {
+      Services.prefs.clearUserPref(ORDER_PREF);
+      Services.prefs.clearUserPref(NEWTAB_ORDER_PREF);
+    });
     let panel = await openWidgetsSidebar();
     let id = await installGeneratedWidget({ name: "Widget A" });
     let card = () => panel.querySelector(`moz-widget[widget-id="${id}"]`);
@@ -511,11 +518,71 @@ add_task(
     ok(button(), "Shown while pressed");
     EventUtils.synthesizeMouseAtCenter(button(), { type: "mouseup" }, win);
     await TestUtils.waitForCondition(() => !button(), "Hidden once enabled");
-    is(win.document.activeElement, card().frame, "Card focused");
+    await TestUtils.waitForCondition(
+      () =>
+        win.document.activeElement ==
+        card().querySelector(".move-to-sidebar-button"),
+      "Move to sidebar button focused"
+    );
     let { WidgetManager } = ChromeUtils.importESModule(
       "moz-src:///toolkit/components/widgets/WidgetManager.sys.mjs"
     );
     ok(WidgetManager.getWidgetByID(id).enabled, "Enabled");
+    SidebarController.hide();
+  }
+);
+
+add_task(
+  { skip_if: () => !AppConstants.NIGHTLY_BUILD },
+  async function test_enabled_widget_collapsed() {
+    let { WidgetManager } = ChromeUtils.importESModule(
+      "moz-src:///toolkit/components/widgets/WidgetManager.sys.mjs"
+    );
+    let prefBranch = "browser.widgets.test.collapsed";
+    let widget = WidgetManager.register({
+      id: "collapsed-test@widgets",
+      name: "Widget A",
+      src: "about:blank",
+      sizes: ["medium"],
+      generated: true,
+      prefBranch,
+    });
+    let { id } = widget;
+    registerCleanupFunction(() => {
+      WidgetManager.unregister(id);
+      WidgetManager.cleanupPrefs(id);
+      Services.prefs.clearUserPref(ORDER_PREF);
+      Services.prefs.clearUserPref(NEWTAB_ORDER_PREF);
+    });
+    let panel = await openWidgetsSidebar();
+    let card = () => panel.querySelector(`moz-widget[widget-id="${id}"]`);
+    let header = () => card()?.querySelector(":scope > moz-widget-header");
+    await TestUtils.waitForCondition(() => card()?.frame, "Card drawn");
+    let frame = card().frame;
+    ok(!header(), "No header while expanded");
+
+    widget.enabled = true;
+    await TestUtils.waitForCondition(() => card().collapsed, "Collapsed");
+    await card().updateComplete;
+    ok(!frame.isConnected, "Frame removed");
+    ok(!card().frame, "No frame");
+    is(header().title, "Widget A", "Header title");
+
+    let button = header().querySelector(".move-to-sidebar-button");
+    await TestUtils.waitForCondition(
+      () => button.ariaLabel == "Move “Widget A” to sidebar",
+      "Button named for the widget"
+    );
+    button.scrollIntoView();
+    EventUtils.synthesizeMouseAtCenter(button, {}, panel.documentGlobal);
+    await TestUtils.waitForCondition(() => !card().collapsed, "Expanded");
+    ok(!widget.enabled, "Disabled");
+    ok(!header(), "Header removed");
+    await TestUtils.waitForCondition(
+      () => panel.documentGlobal.document.activeElement == card().frame,
+      "New frame focused"
+    );
+    isnot(card().frame, frame, "New frame");
     SidebarController.hide();
   }
 );

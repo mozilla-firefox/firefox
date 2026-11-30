@@ -56,3 +56,10 @@ slot[name="trailing"]:has-slotted + #menu-button {
   white-space: nowrap;
   text-overflow: ellipsis;
 }
+
+@container style(--widget-size: collapsed) {
+  #heading {
+    font-size: inherit;
+    color: var(--text-color);
+  }
+}

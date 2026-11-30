@@ -39,6 +39,7 @@ const FRAME_SLOT = "frame";
  * @property {string} remoteType - The remote type a `<browser>` frame loads in.
  * @property {number} browsingContextGroupId - The browsing context group a `<browser>` frame's initial load joins.
  * @property {boolean} error - Whether the widget failed. Covers the content with the error content.
+ * @property {boolean} collapsed - Whether the widget draws only its header and menu button. Removes the content and the frame.
  * @slot header - A `moz-widget-header` shown above the content.
  * @slot menu - A `panel-list`, opened by the header's menu button, or by a menu button over the content without a header.
  * @slot default - Widget content used when `src` is not set.
@@ -56,6 +57,7 @@ export class MozWidget extends MozLitElement {
     src: { reflect: true },
     readyOnLoad: { type: Boolean, attribute: "ready-on-load" },
     error: { type: Boolean, reflect: true },
+    collapsed: { type: Boolean, reflect: true },
     _menuId: { state: true },
     _hasHeader: { state: true },
   };
@@ -83,6 +85,7 @@ export class MozWidget extends MozLitElement {
     this.src = null;
     this.readyOnLoad = false;
     this.error = false;
+    this.collapsed = false;
     this.remoteType = null;
     this.browsingContextGroupId = null;
     this._menuId = null;
@@ -134,7 +137,7 @@ export class MozWidget extends MozLitElement {
    * @returns {HTMLIFrameElement|MozBrowser|null}
    */
   get frame() {
-    if (!this.src) {
+    if (!this.src || this.collapsed) {
       return null;
     }
     if (this.#browser) {
@@ -160,14 +163,17 @@ export class MozWidget extends MozLitElement {
     if (!this.hasUpdated || changes.has("_menuId")) {
       this.#updateHeader();
     }
-    // A different document gets a fresh go.
-    if (changes.has("src") && this.hasUpdated) {
+    // A different document or a new frame gets a fresh go.
+    if (
+      this.hasUpdated &&
+      (changes.has("src") || (changes.has("collapsed") && !this.collapsed))
+    ) {
       this.error = false;
     }
 
     this.#setupIframe();
 
-    if (!this.src) {
+    if (!this.src || this.collapsed) {
       this.#setBrowser(null);
       return;
     }
@@ -195,7 +201,11 @@ export class MozWidget extends MozLitElement {
           this.dispatchEvent(
             new CustomEvent("widget-error", { detail: { reason } })
           );
-        } else if (!readyReported && !changes.has("src")) {
+        } else if (
+          !readyReported &&
+          !changes.has("src") &&
+          !(changes.has("collapsed") && !this.collapsed)
+        ) {
           this.dispatchEvent(new CustomEvent("widget-ready"));
         }
       }
@@ -243,7 +253,7 @@ export class MozWidget extends MozLitElement {
   }
 
   #setupIframe() {
-    if (this.supportsXULElements || !this.src) {
+    if (this.supportsXULElements || !this.src || this.collapsed) {
       this.#iframe?.remove();
       this.#iframe = null;
       return;
@@ -348,7 +358,7 @@ export class MozWidget extends MozLitElement {
   }
 
   render() {
-    const usesIframe = this.src && !this.#browser;
+    const usesIframe = this.src && !this.collapsed && !this.#browser;
     const label = this.title && !usesIframe ? this.title : nothing;
     return html`
       <link
@@ -358,7 +368,9 @@ export class MozWidget extends MozLitElement {
       <article class="widget" aria-label=${label}>
         <slot name="header" @slotchange=${this.#updateHeader}></slot>
         ${this._menuId && !this._hasHeader ? this.#renderMenuButton() : nothing}
-        <div class="widget-content">${this.#renderContent()}</div>
+        ${this.collapsed
+          ? nothing
+          : html`<div class="widget-content">${this.#renderContent()}</div>`}
         <slot name="menu" @slotchange=${this.#onMenuSlotChange}></slot>
       </article>
     `;

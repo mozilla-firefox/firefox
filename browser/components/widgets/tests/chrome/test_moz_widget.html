@@ -719,6 +719,146 @@
         widget.remove();
       });
 
+      add_task(async function test_collapse_removes_the_frame() {
+        let widget = createWidget({ src: WIDGET_DOCUMENT });
+        await widget.updateComplete;
+        let browser = widget.frame;
+
+        widget.collapsed = true;
+        await widget.updateComplete;
+        ok(widget.hasAttribute("collapsed"), "collapsed attribute");
+        ok(!browser.isConnected, "browser removed");
+        is(widget.src, WIDGET_DOCUMENT, "src kept");
+        ok(
+          !widget.shadowRoot.querySelector(".widget-content"),
+          "no widget content"
+        );
+        widget.remove();
+      });
+
+      add_task(async function test_collapse_removes_the_iframe() {
+        let widget = createWidget({
+          supportsXULElements: false,
+          src: WIDGET_DOCUMENT,
+          title: "Test widget",
+        });
+        await widget.updateComplete;
+        let iframe = widget.frame;
+
+        widget.collapsed = true;
+        await widget.updateComplete;
+        ok(!iframe.isConnected, "iframe removed");
+        ok(!widget.frame, "no frame");
+        is(
+          widget.shadowRoot.querySelector(".widget").getAttribute("aria-label"),
+          "Test widget",
+          "article named"
+        );
+
+        widget.collapsed = false;
+        await widget.updateComplete;
+        is(widget.frame.localName, "iframe", "new iframe");
+        ok(widget.frame.isConnected, "iframe connected");
+        widget.remove();
+      });
+
+      add_task(async function test_expand_clears_the_error() {
+        let widget = createWidget({ src: WIDGET_DOCUMENT });
+        await widget.updateComplete;
+        widget.reportError();
+        widget.collapsed = true;
+        await widget.updateComplete;
+        ok(widget.error, "error kept while collapsed");
+
+        let readyEvents = 0;
+        widget.addEventListener("widget-ready", () => readyEvents++);
+        widget.collapsed = false;
+        await widget.updateComplete;
+        ok(!widget.error, "error cleared");
+        is(readyEvents, 0, "no ready event");
+        widget.remove();
+      });
+
+      add_task(async function test_expand_creates_a_frame() {
+        let widget = createWidget({ src: WIDGET_DOCUMENT, collapsed: true });
+        await widget.updateComplete;
+        ok(
+          !widget.querySelector("browser, iframe"),
+          "no frame while collapsed"
+        );
+
+        widget.collapsed = false;
+        await widget.updateComplete;
+        let browser = widget.frame;
+        is(browser.localName, "browser", "browser");
+        ok(browser.isConnected, "browser connected");
+        is(browser.getAttribute("src"), WIDGET_DOCUMENT, "browser src");
+
+        widget.collapsed = true;
+        await widget.updateComplete;
+        widget.collapsed = false;
+        await widget.updateComplete;
+        isnot(widget.frame, browser, "new browser");
+        ok(widget.frame.isConnected, "new browser connected");
+        widget.remove();
+      });
+
+      add_task(async function test_collapsed_height() {
+        let widget = createWidget({
+          src: WIDGET_DOCUMENT,
+          padded: true,
+          collapsed: true,
+        });
+        let header = document.createElement("moz-widget-header");
+        header.slot = "header";
+        header.title = "Test widget";
+        widget.append(header);
+        await widget.updateComplete;
+        await header.updateComplete;
+
+        let article = getComputedStyle(
+          widget.shadowRoot.querySelector(".widget")
+        );
+        let host = getComputedStyle(widget);
+        let expected =
+          header.getBoundingClientRect().height +
+          parseFloat(article.paddingBlockStart) +
+          parseFloat(article.paddingBlockEnd) +
+          parseFloat(host.borderBlockStartWidth) +
+          parseFloat(host.borderBlockEndWidth);
+        ok(header.getBoundingClientRect().height > 0, "header drawn");
+        let heading = getComputedStyle(
+          header.shadowRoot.querySelector("#heading")
+        );
+        is(heading.fontSize, host.fontSize, "heading at body size");
+        isfuzzy(
+          widget.getBoundingClientRect().height,
+          expected,
+          1,
+          "header height plus padding"
+        );
+        widget.remove();
+      });
+
+      add_task(async function test_collapsed_menu_button_fits() {
+        for (let padded of [false, true]) {
+          let widget = createWidget({ padded, collapsed: true });
+          let menu = document.createElement("panel-list");
+          menu.slot = "menu";
+          widget.append(menu);
+          await SimpleTest.promiseWaitForCondition(
+            () => widget.shadowRoot.querySelector("#menu-button"),
+            "menu button"
+          );
+          let button = widget.shadowRoot
+            .querySelector("#menu-button")
+            .getBoundingClientRect();
+          let host = widget.getBoundingClientRect();
+          ok(button.bottom <= host.bottom, "button inside");
+          widget.remove();
+        }
+      });
+
       add_task(async function test_extension_src() {
         const extension = ExtensionTestUtils.loadExtension({
           files: {

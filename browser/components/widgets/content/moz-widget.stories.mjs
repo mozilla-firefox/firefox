@@ -163,6 +163,7 @@ const FramedTemplate = ({
   padded,
   src,
   error,
+  collapsed,
   menu,
   menuLabel,
   ...header
@@ -176,6 +177,7 @@ const FramedTemplate = ({
     menu-label=${ifDefined(menuLabel)}
     src=${src}
     ?error=${error}
+    ?collapsed=${collapsed}
   >
     ${headerTemplate({ ...header, menuLabel })} ${menuTemplate(menu)}
     ${error ? errorTemplate(header.headerTitle ? undefined : title) : ""}
@@ -225,4 +227,11 @@ WithoutHeader.args = {
   ...Framed.args,
   headerTitle: undefined,
   menu: true,
+};
+
+export const Collapsed = FramedTemplate.bind({});
+Collapsed.args = {
+  ...Padded.args,
+  menu: true,
+  collapsed: true,
 };

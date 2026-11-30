@@ -114,11 +114,41 @@ export class SidebarWidgetStudio extends SidebarPage {
     }
   };
 
-  #addToHomepage(widget) {
-    widget.enabled = true;
-    this.querySelector(
+  #cardFor(widget) {
+    return this.querySelector(
       `moz-widget[widget-id="${CSS.escape(widget.id)}"]`
-    )?.frame?.focus();
+    );
+  }
+
+  async #addToHomepage(widget) {
+    widget.enabled = true;
+    await this.updateComplete;
+    let card = this.#cardFor(widget);
+    await card?.updateComplete;
+    card?.querySelector(".move-to-sidebar-button")?.focus();
+  }
+
+  async #moveToSidebar(widget) {
+    widget.enabled = false;
+    await this.updateComplete;
+    let card = this.#cardFor(widget);
+    await card?.updateComplete;
+    card?.frame?.focus();
+  }
+
+  #collapsedHeaderTemplate(widget) {
+    if (!widget.enabled) {
+      return nothing;
+    }
+    return html`<moz-widget-header slot="header" .title=${widget.name}>
+      <moz-button
+        slot="trailing"
+        class="move-to-sidebar-button"
+        data-l10n-id="widget-studio-move-to-sidebar-button"
+        data-l10n-args=${JSON.stringify({ name: widget.name })}
+        @click=${() => this.#moveToSidebar(widget)}
+      ></moz-button>
+    </moz-widget-header>`;
   }
 
   #addToHomepageTemplate(widget) {
@@ -136,6 +166,7 @@ export class SidebarWidgetStudio extends SidebarPage {
         type="primary"
         iconsrc="chrome://global/skin/icons/plus.svg"
         data-l10n-id="widget-studio-move-to-homepage-button"
+        data-l10n-args=${JSON.stringify({ name: widget.name })}
         @click=${() => this.#addToHomepage(widget)}
       ></moz-button>
     </div>`;
@@ -272,7 +303,9 @@ export class SidebarWidgetStudio extends SidebarPage {
         )}
         src=${widget.src}
         size=${this.#sizeOf(widget)}
-      ></moz-widget>
+        ?collapsed=${widget.enabled}
+        >${this.#collapsedHeaderTemplate(widget)}</moz-widget
+      >
       ${this.#addToHomepageTemplate(widget)}`;
   }
 

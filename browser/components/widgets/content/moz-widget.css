@@ -38,6 +38,12 @@
   --widget-size: small;
 }
 
+:host([collapsed]) {
+  contain: content;
+  aspect-ratio: auto;
+  --widget-size: collapsed;
+}
+
 .widget {
   display: flex;
   flex-direction: column;
@@ -96,6 +102,16 @@
   inset-inline-end: var(--space-medium);
   z-index: 1;
   opacity: 0;
+
+  :host([collapsed]) & {
+    position: static;
+    align-self: end;
+    opacity: 1;
+  }
+
+  :host([collapsed]:not([padded])) & {
+    margin: var(--space-medium);
+  }
 }
 
 :host(:hover) #menu-button,

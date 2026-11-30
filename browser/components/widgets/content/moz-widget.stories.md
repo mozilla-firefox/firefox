@@ -163,6 +163,16 @@ weather-header =
 </moz-widget>
 ```
 
+### Collapsing with `collapsed`
+
+`collapsed` draws only the header and the menu button. The widget removes its content and its `browser` or `iframe` and keeps `src`. Clearing `collapsed` creates a new frame from `src`, which loads the document again, and clears `error`.
+
+```html
+<moz-widget widget-id="weather" title="Weather" collapsed>
+  <moz-widget-header slot="header" title="Weather"></moz-widget-header>
+</moz-widget>
+```
+
 ### Without a header
 
 Without a header, the content extends to the card's edges. `moz-widget` draws the menu button over the top-end corner of the content, shown while the widget is hovered or focused, or while its menu is open. `menu-label` on `moz-widget` sets the button's accessible name.
@@ -197,7 +207,7 @@ In a browser element, `remote-type="extension"` loads a `moz-extension:` documen
 
 `moz-widget` watches its iframe. An iframe that fails to load puts the widget in its error state: it covers the content with the host's error content, sets the `error` attribute and fires `widget-error`. Set `ready-on-load` to have an iframe load fire `widget-ready`; it is off by default and does not affect a `browser` frame. Gecko fires `error` only where the load never starts, such as a blocked URL; a document that loads and then fails gets an error page, which counts as a successful load.
 
-A host calls `reportError()` to show its error content and `reportReady()` to uncover the content and fire `widget-ready` on every call. The `error` property reads or sets the same state; turning it on fires `widget-error`, and clearing it fires `widget-ready` unless `src` changes in the same update. The content is covered rather than replaced, so the document keeps running and can recover. This also works for slotted content without `src`.
+A host calls `reportError()` to show its error content and `reportReady()` to uncover the content and fire `widget-ready` on every call. The `error` property reads or sets the same state; turning it on fires `widget-error`, and clearing it fires `widget-ready` unless `src` changes or the widget expands in the same update. The content is covered rather than replaced, so the document keeps running and can recover. This also works for slotted content without `src`.
 
 `reportError(reason)` passes the reason on as `widget-error`'s `detail.reason`.
 
