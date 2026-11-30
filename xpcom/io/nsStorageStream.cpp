@@ -11,6 +11,7 @@
  */
 
 #include "mozilla/Mutex.h"
+#include "mozilla/ResultExtensions.h"
 #include "nsAlgorithm.h"
 #include "nsStorageStream.h"
 #include "nsSegmentedBuffer.h"
@@ -379,9 +380,10 @@ class nsStorageInputStream final : public nsIInputStream,
   friend class nsStorageStream;
 
  private:
-  RefPtr<nsStorageStream> mStorageStream;
-  uint32_t mLogicalCursor;  // Logical offset into stream
-  nsresult mStatus;
+  const RefPtr<nsStorageStream> mStorageStream;
+  // Logical offset into stream
+  uint32_t mLogicalCursor MOZ_GUARDED_BY(mStorageStream->mMutex);
+  nsresult mStatus MOZ_GUARDED_BY(mStorageStream->mMutex);
 };
 
 NS_IMPL_ISUPPORTS(nsStorageInputStream, nsIInputStream, nsISeekableStream,
@@ -410,23 +412,27 @@ nsStorageStream::NewInputStream(int32_t aStartingOffset,
 
 NS_IMETHODIMP
 nsStorageInputStream::Close() {
+  MutexAutoLock lock(mStorageStream->mMutex);
   mStatus = NS_BASE_STREAM_CLOSED;
   return NS_OK;
 }
 
 NS_IMETHODIMP
 nsStorageInputStream::Available(uint64_t* aAvailable) {
+  MutexAutoLock lock(mStorageStream->mMutex);
   if (NS_FAILED(mStatus)) {
     return mStatus;
   }
 
-  MutexAutoLock lock(mStorageStream->mMutex);
   *aAvailable = mStorageStream->mLogicalLength - mLogicalCursor;
   return NS_OK;
 }
 
 NS_IMETHODIMP
-nsStorageInputStream::StreamStatus() { return mStatus; }
+nsStorageInputStream::StreamStatus() {
+  MutexAutoLock lock(mStorageStream->mMutex);
+  return mStatus;
+}
 
 NS_IMETHODIMP
 nsStorageInputStream::Read(char* aBuffer, uint32_t aCount, uint32_t* aNumRead) {
@@ -437,11 +443,14 @@ NS_IMETHODIMP
 nsStorageInputStream::ReadSegments(nsWriteSegmentFun aWriter, void* aClosure,
                                    uint32_t aCount, uint32_t* aNumRead) {
   *aNumRead = 0;
-  if (mStatus == NS_BASE_STREAM_CLOSED) {
-    return NS_OK;
-  }
-  if (NS_FAILED(mStatus)) {
-    return mStatus;
+  {
+    MutexAutoLock lock(mStorageStream->mMutex);
+    if (mStatus == NS_BASE_STREAM_CLOSED) {
+      return NS_OK;
+    }
+    if (NS_FAILED(mStatus)) {
+      return mStatus;
+    }
   }
 
   uint32_t count, remainingCapacity, bytesConsumed;
@@ -470,16 +479,17 @@ nsStorageInputStream::ReadSegments(nsWriteSegmentFun aWriter, void* aClosure,
     auto dropBorrow = mozilla::MakeScopeExit([&] {
       MutexAutoLock lock(mStorageStream->mMutex);
       mStorageStream->mActiveSegmentBorrows--;
+      remainingCapacity -= bytesConsumed;
+      mLogicalCursor += bytesConsumed;
     });
 
     count = XPCOM_MIN(curLen, remainingCapacity);
     rv = aWriter(this, aClosure, cur, aCount - remainingCapacity, count,
                  &bytesConsumed);
     if (NS_FAILED(rv) || (bytesConsumed == 0)) {
+      bytesConsumed = 0;
       break;
     }
-    remainingCapacity -= bytesConsumed;
-    mLogicalCursor += bytesConsumed;
   }
 
   *aNumRead = aCount - remainingCapacity;
@@ -507,11 +517,11 @@ nsStorageInputStream::IsNonBlocking(bool* aNonBlocking) {
 
 NS_IMETHODIMP
 nsStorageInputStream::Seek(int32_t aWhence, int64_t aOffset) {
+  MutexAutoLock lock(mStorageStream->mMutex);
   if (NS_FAILED(mStatus)) {
     return mStatus;
   }
 
-  MutexAutoLock lock(mStorageStream->mMutex);
   int64_t pos = aOffset;
 
   switch (aWhence) {
@@ -536,6 +546,7 @@ nsStorageInputStream::Seek(int32_t aWhence, int64_t aOffset) {
 
 NS_IMETHODIMP
 nsStorageInputStream::Tell(int64_t* aResult) {
+  MutexAutoLock lock(mStorageStream->mMutex);
   if (NS_FAILED(mStatus)) {
     return mStatus;
   }
@@ -636,7 +647,15 @@ nsStorageInputStream::GetCloneable(bool* aCloneableOut) {
 
 NS_IMETHODIMP
 nsStorageInputStream::Clone(nsIInputStream** aCloneOut) {
-  return mStorageStream->NewInputStream(mLogicalCursor, aCloneOut);
+  RefPtr inputStream =
+      mozilla::MakeRefPtr<nsStorageInputStream>(mStorageStream);
+
+  MutexAutoLock lock(mStorageStream->mMutex);
+  inputStream->mStorageStream->mMutex.AssertCurrentThreadOwns();
+  MOZ_TRY(inputStream->Seek(mLogicalCursor));
+
+  inputStream.forget(aCloneOut);
+  return NS_OK;
 }
 
 nsresult NS_NewStorageStream(uint32_t aSegmentSize, uint32_t aMaxSize,
