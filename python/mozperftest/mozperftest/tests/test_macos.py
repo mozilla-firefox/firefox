@@ -53,7 +53,9 @@ def run_fail(cmd):
         if cmd not in run_cmd:
             run_proc(args)
             return
-        raise subprocess.CalledProcessError(returncode=2, cmd=" ".join(args))
+        raise subprocess.CalledProcessError(
+            returncode=2, cmd=" ".join(args), stderr=f"{cmd} error"
+        )
 
     return _run_fail
 
@@ -75,10 +77,13 @@ def test_detach_fails():
     mach_cmd, metadata, env = get_running_env(browsertime_binary=str(DMG))
     device = MacosDevice(env, mach_cmd)
     # detaching will be swallowed
-    try:
-        device.run(metadata)
-    finally:
-        device.teardown()
+    with mock.patch.object(device, "warning") as warning:
+        try:
+            device.run(metadata)
+        finally:
+            device.teardown()
+
+    warning.assert_called_once_with("Detach failed detach error")
 
     target = Path(DMG.parent, "firefox", "Contents", "MacOS", "firefox")
     assert env.get_arg("browsertime-binary") == str(target)
