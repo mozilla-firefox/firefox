@@ -1402,11 +1402,11 @@ features:
       hide-collections-ui:
         description: If true, the Collections UI is hidden.
         type: Boolean
-        default: true
+        default: false
       enabled:
         description: If true, run the one-time migration that converts existing Collections into Tab Groups.
         type: Boolean
-        default: true
+        default: false
 
   pairing-signin-prompt:
     description: >
