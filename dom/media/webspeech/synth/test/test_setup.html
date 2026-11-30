@@ -7,6 +7,7 @@ https://bugzilla.mozilla.org/show_bug.cgi?id=525444
   <meta charset="utf-8">
   <title>Test for Bug 525444: Web Speech API check all classes are present</title>
   <script src="/tests/SimpleTest/SimpleTest.js"></script>
+  <script type="application/javascript" src="common.js"></script>
   <link rel="stylesheet" type="text/css" href="/tests/SimpleTest/test.css"/>
 </head>
 <body>
@@ -24,7 +25,7 @@ https://bugzilla.mozilla.org/show_bug.cgi?id=525444
 SimpleTest.waitForExplicitFinish();
 
 SpecialPowers.pushPrefEnv({ set: [['media.webspeech.synth.enabled', true]] },
-                          function() { document.getElementById("testFrame").src = "file_setup.html"; });
+                          function() { loadSpeechTest("file_setup.html"); });
 
 </script>
 </pre>
