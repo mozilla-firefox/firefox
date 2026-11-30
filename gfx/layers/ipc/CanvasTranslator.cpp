@@ -777,7 +777,11 @@ bool CanvasTranslator::ReadNextEvent(EventType& aEventType) {
     }
     MOZ_RELEASE_ASSERT(mHeader->readerState == State::Processing);
     // The writer has just signaled us, so consume it before returning
-    MOZ_ALWAYS_TRUE(mReaderSemaphore->Wait());
+    if (!mReaderSemaphore->Wait()) {
+      gfxCriticalNoteOnce << "Reader semaphore wait failed.";
+      mHeader->readerState = State::Failed;
+      return false;
+    }
     return ReadPendingEvent(aEventType);
   }
 
