@@ -402,7 +402,7 @@ add_task(async function test_toggle_vertical_tabs_from_sidebar_button() {
   await openAndWaitForContextMenu(toolbarContextMenu, sidebarButton);
   Assert.deepEqual(
     document.l10n.getAttributes(toggleMenuItem),
-    { id: "toolbar-context-turn-on-vertical-tabs", args: null },
+    { id: "toolbar-context-turn-on-vertical-tabs2", args: null },
     "Context menu item indicates that it enables vertical tabs."
   );
   toggleMenuItem.click();
@@ -435,7 +435,7 @@ add_task(async function test_toggle_vertical_tabs_from_sidebar_button() {
 
   Assert.deepEqual(
     document.l10n.getAttributes(toggleMenuItem),
-    { id: "toolbar-context-turn-off-vertical-tabs", args: null },
+    { id: "toolbar-context-turn-off-vertical-tabs2", args: null },
     "Context menu item indicates that it disables vertical tabs."
   );
   toggleMenuItem.click();
