@@ -448,8 +448,8 @@ JSObject* WrapObjectPure(JSContext* cx, JSObject* obj);
 void FrameIsDebuggeeCheck(BaselineFrame* frame);
 
 JSObject* CreateGeneratorFromFrame(JSContext* cx, BaselineFrame* frame);
-JSObject* CreateGenerator(JSContext* cx, HandleFunction, HandleScript,
-                          HandleObject, HandleObject);
+JSObject* CreateGenerator(JSContext* cx, HandleFunction, HandleObject,
+                          HandleObject);
 
 // Resume a generator whose callee has too many formals to push them in JIT
 // code.
