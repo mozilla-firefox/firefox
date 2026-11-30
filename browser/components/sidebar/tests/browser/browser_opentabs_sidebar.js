@@ -644,7 +644,7 @@ add_task(async function test_medium_view_shows_domain_and_time() {
     "Time is hidden when the panel is narrow."
   );
 
-  tabList.style.width = "370px";
+  tabList.style.width = "420px";
   await TestUtils.waitForCondition(
     () => BrowserTestUtils.isVisible(domain),
     "Domain becomes visible past the first breakpoint."

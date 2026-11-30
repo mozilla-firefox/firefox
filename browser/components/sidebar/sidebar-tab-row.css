@@ -156,7 +156,7 @@
   white-space: nowrap;
 }
 
-@container (min-width: 320px) {
+@container (min-width: 400px) {
   :host([medium-view]) .fxview-tab-row-main {
     grid-template-columns: min-content 3fr 2fr;
   }
@@ -166,7 +166,7 @@
   }
 }
 
-@container (min-width: 400px) {
+@container (min-width: 480px) {
   :host([medium-view]) .fxview-tab-row-main {
     grid-template-columns: min-content 3fr 2fr 1fr;
   }
