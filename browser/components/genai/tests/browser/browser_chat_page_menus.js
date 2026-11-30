@@ -73,7 +73,8 @@ const PAGES = {
  * @param {string} url the page to select text on
  * @param {object} [options]
  * @param {object} [options.prefs] prefs to set on top of the defaults
- * @param {Function} [options.afterShown] awaited with the panel and the spy once the menu is open
+ * @param {Function} [options.afterShown] awaited with the panel and the spy once the menu is offered,
+ *   instead of waiting for it to open
  * @param {number} [options.holdBeforeRelease] ms to wait after selecting before the mouse is released
  * @returns {Promise<{shown: boolean, suppressed: boolean}>}
  */
@@ -103,12 +104,13 @@ async function selectOn(
         "The page's selection reached the parent"
       );
       result.shown = !spy.getCalls().some(call => call.args[1].pageMenu);
-      if (result.shown) {
+      if (afterShown && result.shown) {
+        await afterShown(panel, spy);
+      } else if (result.shown) {
         await TestUtils.waitForCondition(
           () => panel.getAttribute("panelopen") === "true",
           "The menu opened"
         );
-        await afterShown?.(panel, spy);
       }
       result.suppressed =
         !result.shown || spy.calledWith("GenAI:SuppressedShortcuts");
