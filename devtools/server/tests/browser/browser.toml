@@ -211,3 +211,5 @@ skip-if = [
 ["browser_styles_getRuleText.js"]
 
 ["browser_stylesheets_getTextEmpty.js"]
+
+["browser_transport_checks.js"]
