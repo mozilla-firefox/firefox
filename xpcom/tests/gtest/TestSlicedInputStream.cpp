@@ -831,3 +831,101 @@ TEST(TestSlicedInputStream, CloneableFollowsWrappedStream)
   nsCOMPtr<nsIInputStream> clone;
   ASSERT_NS_FAILED(sis->Clone(getter_AddRefs(clone)));
 }
+
+static RefPtr<SlicedInputStream> CreateExactLengthStream(uint32_t aSize,
+                                                         uint64_t aLength) {
+  nsCString data;
+  data.SetLength(aSize);
+  memset(data.BeginWriting(), 'x', aSize);
+  nsCOMPtr<nsIInputStream> stream;
+  NS_NewCStringInputStream(getter_AddRefs(stream), data);
+  return MakeRefPtr<SlicedInputStream>(stream.forget(), 0, aLength,
+                                       /* aExactLength */ true);
+}
+
+TEST(TestSlicedInputStream, ExactLengthLonger)
+{
+  RefPtr<SlicedInputStream> sis = CreateExactLengthStream(200, 100);
+
+  char buf[300];
+  uint32_t count;
+  ASSERT_EQ(NS_OK, sis->Read(buf, sizeof(buf), &count));
+  ASSERT_EQ(100u, count);
+  ASSERT_EQ(NS_OK, sis->Read(buf, sizeof(buf), &count));
+  ASSERT_EQ(0u, count);
+}
+
+TEST(TestSlicedInputStream, ExactLengthShort)
+{
+  RefPtr<SlicedInputStream> sis = CreateExactLengthStream(10, 64);
+
+  char buf[100];
+  uint32_t count;
+  ASSERT_EQ(NS_OK, sis->Read(buf, sizeof(buf), &count));
+  ASSERT_EQ(10u, count);
+  ASSERT_EQ(NS_BASE_STREAM_INCOMPLETE, sis->Read(buf, sizeof(buf), &count));
+  ASSERT_EQ(0u, count);
+  // The error sticks rather than turning into EOF on the next read.
+  ASSERT_EQ(NS_BASE_STREAM_INCOMPLETE, sis->Read(buf, sizeof(buf), &count));
+  ASSERT_EQ(0u, count);
+}
+
+TEST(TestSlicedInputStream, ExactLengthClose)
+{
+  nsCOMPtr<nsIAsyncInputStream> reader;
+  nsCOMPtr<nsIAsyncOutputStream> writer;
+  NS_NewPipe2(getter_AddRefs(reader), getter_AddRefs(writer), true, true);
+
+  RefPtr sis = MakeRefPtr<SlicedInputStream>(do_AddRef(reader), 0, 10, true);
+
+  uint32_t count;
+  ASSERT_EQ(NS_OK, writer->Write("hello", 5, &count));
+
+  char buf[100];
+  ASSERT_EQ(NS_OK, sis->Read(buf, sizeof(buf), &count));
+  ASSERT_EQ(5u, count);
+  ASSERT_EQ(NS_OK, sis->Close());
+  ASSERT_EQ(NS_BASE_STREAM_INCOMPLETE, sis->Read(buf, sizeof(buf), &count));
+  ASSERT_EQ(0u, count);
+  ASSERT_EQ(NS_BASE_STREAM_INCOMPLETE, sis->StreamStatus());
+}
+
+TEST(TestSlicedInputStream, ExactLengthEmpty)
+{
+  RefPtr<SlicedInputStream> sis = CreateExactLengthStream(0, 64);
+
+  char buf[100];
+  uint32_t count;
+  ASSERT_EQ(NS_BASE_STREAM_INCOMPLETE, sis->Read(buf, sizeof(buf), &count));
+  ASSERT_EQ(0u, count);
+}
+
+// Rewinding after reading the full length must replay it.
+TEST(TestSlicedInputStream, ExactLengthSeekBack)
+{
+  RefPtr<SlicedInputStream> sis = CreateExactLengthStream(100, 100);
+
+  char buf[200];
+  uint32_t count;
+  ASSERT_EQ(NS_OK, sis->Read(buf, sizeof(buf), &count));
+  ASSERT_EQ(100u, count);
+  ASSERT_EQ(NS_OK, sis->Seek(nsISeekableStream::NS_SEEK_SET, 0));
+  ASSERT_EQ(NS_OK, sis->Read(buf, sizeof(buf), &count));
+  ASSERT_EQ(100u, count);
+  ASSERT_EQ(NS_OK, sis->Read(buf, sizeof(buf), &count));
+  ASSERT_EQ(0u, count);
+}
+
+TEST(TestSlicedInputStream, ExactLengthClone)
+{
+  RefPtr<SlicedInputStream> sis = CreateExactLengthStream(10, 64);
+
+  nsCOMPtr<nsIInputStream> clone;
+  ASSERT_EQ(NS_OK, sis->Clone(getter_AddRefs(clone)));
+
+  char buf[100];
+  uint32_t count;
+  ASSERT_EQ(NS_OK, clone->Read(buf, sizeof(buf), &count));
+  ASSERT_EQ(10u, count);
+  ASSERT_EQ(NS_BASE_STREAM_INCOMPLETE, clone->Read(buf, sizeof(buf), &count));
+}
