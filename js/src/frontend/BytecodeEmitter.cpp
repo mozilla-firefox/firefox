@@ -11193,6 +11193,29 @@ bool BytecodeEmitter::emitInlinedFieldValue(const InlinedField& field) {
       }
       return emitGCIndexOp(JSOp::NewObject, index);
     }
+    case InlinedFieldValueKind::StaticRead: {
+      // This read can run a getter or throw. It runs in the constructor's
+      // frame, so stack traces have no initializer frame for the field.
+      TaggedParserAtomIndex ownerName = sc->asFunctionBox()->explicitName();
+      MOZ_ASSERT(ownerName);
+      NameLocation owner = lookupName(ownerName);
+      bool skipTDZCheck = false;
+#ifndef ENABLE_DECORATORS
+      // A constructor only runs once the class binding is initialized.
+      skipTDZCheck = owner.kind() == NameLocation::Kind::EnvironmentCoordinate;
+#endif
+      if (skipTDZCheck ? !emitEnvCoordOp(JSOp::GetAliasedVar,
+                                         owner.environmentCoordinate())
+                       : !emitGetNameAtLocation(ownerName, owner)) {
+        return false;
+      }
+      if (field.staticMemberIsPrivate) {
+        PrivateOpEmitter xoe(this, PrivateOpEmitter::Kind::Get,
+                             field.staticMember);
+        return xoe.emitReference() && xoe.emitGet();
+      }
+      return emitAtomOp(JSOp::GetProp, field.staticMember);
+    }
   }
   MOZ_CRASH("unexpected InlinedFieldValueKind");
 }

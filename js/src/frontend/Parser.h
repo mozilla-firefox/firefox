@@ -1313,6 +1313,7 @@ class MOZ_STACK_CLASS GeneralParser : public PerHandlerParser<ParseHandler> {
       TaggedParserAtomIndex storedMethodAtom);
   FunctionNodeResult fieldInitializerOpt(
       TokenPos propNamePos, Node name, TaggedParserAtomIndex atom,
+      TaggedParserAtomIndex className,
       ClassInitializedMembers& classInitializedMembers, bool isStatic,
       HasHeritage hasHeritage);
 

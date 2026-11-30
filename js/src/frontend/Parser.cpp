@@ -118,7 +118,10 @@ static bool GetInlinableNumber(ParseNode* node, double* initialValue) {
 }
 
 static bool GetInlinableValue(ParseNode* node, InlinedFieldValueKind* kind,
-                              double* initialValue) {
+                              double* initialValue,
+                              TaggedParserAtomIndex className,
+                              TaggedParserAtomIndex* staticMember,
+                              bool* staticMemberIsPrivate) {
   switch (node->getKind()) {
     case ParseNodeKind::TrueExpr:
       *kind = InlinedFieldValueKind::True;
@@ -138,6 +141,30 @@ static bool GetInlinableValue(ParseNode* node, InlinedFieldValueKind* kind,
     case ParseNodeKind::ObjectExpr:
       *kind = InlinedFieldValueKind::EmptyObject;
       return node->as<ListNode>().empty();
+    case ParseNodeKind::DotExpr: {
+      auto& access = node->as<PropertyAccess>();
+      if (!className || !access.expression().isKind(ParseNodeKind::Name) ||
+          access.expression().as<NameNode>().name() != className) {
+        return false;
+      }
+
+      *kind = InlinedFieldValueKind::StaticRead;
+      *staticMember = access.name();
+      *staticMemberIsPrivate = false;
+      return true;
+    }
+    case ParseNodeKind::PrivateMemberExpr: {
+      auto& access = node->as<PrivateMemberAccess>();
+      if (!className || !access.expression().isKind(ParseNodeKind::Name) ||
+          access.expression().as<NameNode>().name() != className) {
+        return false;
+      }
+
+      *kind = InlinedFieldValueKind::StaticRead;
+      *staticMember = access.privateName().name();
+      *staticMemberIsPrivate = true;
+      return true;
+    }
     default:
       *kind = InlinedFieldValueKind::Number;
       return GetInlinableNumber(node, initialValue);
@@ -7780,7 +7807,7 @@ bool GeneralParser<ParseHandler, Unit>::classMember(
     FunctionNodeType initializer;
     MOZ_TRY_VAR_OR_RETURN(
         initializer,
-        fieldInitializerOpt(propNamePos, propName, propAtom,
+        fieldInitializerOpt(propNamePos, propName, propAtom, className,
                             classInitializedMembers, isStatic, hasHeritage),
         false);
 
@@ -8053,15 +8080,31 @@ bool GeneralParser<ParseHandler, Unit>::finishClassConstructor(
         !classInitializedMembers.inlinableFields.empty()) {
       const auto& fields = classInitializedMembers.inlinableFields;
       MOZ_ASSERT(fields.length() <= classInitializedMembers.instanceFields);
-      InlinedField* copy =
-          this->alloc_.template newArrayUninitialized<InlinedField>(
-              fields.length());
-      if (!copy) {
-        js::ReportOutOfMemory(fc_);
-        return false;
+
+      // A constructor binding with the same name as the class would hide the
+      // class from a static read, so stop before the first one. Inlined
+      // fields must stay a prefix: .initializers is indexed by skipping them.
+      size_t numInlined = fields.length();
+      if (!ctorbox->isSyntheticFunction()) {
+        for (size_t i = 0; i < fields.length(); i++) {
+          if (fields[i].valueKind == InlinedFieldValueKind::StaticRead) {
+            numInlined = i;
+            break;
+          }
+        }
       }
-      std::copy(fields.begin(), fields.end(), copy);
-      inlinedFields = mozilla::Span(copy, fields.length());
+
+      if (numInlined > 0) {
+        InlinedField* copy =
+            this->alloc_.template newArrayUninitialized<InlinedField>(
+                numInlined);
+        if (!copy) {
+          js::ReportOutOfMemory(fc_);
+          return false;
+        }
+        std::copy(fields.begin(), fields.begin() + numInlined, copy);
+        inlinedFields = mozilla::Span(copy, numInlined);
+      }
     }
     MemberInitializers initializers(
         hasPrivateBrand,
@@ -8715,6 +8758,7 @@ template <class ParseHandler, typename Unit>
 typename ParseHandler::FunctionNodeResult
 GeneralParser<ParseHandler, Unit>::fieldInitializerOpt(
     TokenPos propNamePos, Node propName, TaggedParserAtomIndex propAtom,
+    TaggedParserAtomIndex className,
     ClassInitializedMembers& classInitializedMembers, bool isStatic,
     HasHeritage hasHeritage) {
   if (!abortIfSyntaxParser()) {
@@ -8789,14 +8833,18 @@ GeneralParser<ParseHandler, Unit>::fieldInitializerOpt(
 
       InlinedFieldValueKind valueKind;
       double literalValue = 0;
+      TaggedParserAtomIndex staticMember;
+      bool staticMemberIsPrivate = false;
       bool isInlinableValue =
-          GetInlinableValue(initializerExpr, &valueKind, &literalValue);
+          GetInlinableValue(initializerExpr, &valueKind, &literalValue,
+                            className, &staticMember, &staticMemberIsPrivate);
       bool hasMaxInlinedFields =
           classInitializedMembers.inlinableFields.length() >=
           MemberInitializers::MaxInlinedFields;
       if (isPlainName && isInlinableValue && !hasMaxInlinedFields) {
         if (!classInitializedMembers.inlinableFields.append(
-                InlinedField{propAtom, isPrivate, valueKind, literalValue})) {
+                InlinedField{propAtom, isPrivate, valueKind, literalValue,
+                             staticMember, staticMemberIsPrivate})) {
           js::ReportOutOfMemory(fc_);
           return errorResult();
         }
