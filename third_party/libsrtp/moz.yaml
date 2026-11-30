@@ -34,6 +34,7 @@ vendoring:
 
   patches:
     - 00_use_consistent_printf_types.patch
+    - 01_nss_fips_mode_fix.patch
 
   include:
     - srtp

@@ -292,6 +292,7 @@ PK11_AlgtagToMechanism
 PK11_Authenticate
 PK11_ChangePW
 PK11_CheckUserPassword
+PK11_BlockData
 PK11_CipherOp
 PK11_ConfigurePKCS11
 PK11_ConvertSessionSymKeyToTokenSymKey
@@ -339,6 +340,7 @@ PK11_FindSlotsByNames
 PK11_FreeSlot
 PK11_FreeSlotList
 PK11_FreeSlotListElement
+PK11_Finalize
 PK11_FreeSymKey
 PK11_GenerateKeyPair
 PK11_GenerateKeyPairWithFlags
@@ -347,8 +349,10 @@ PK11_GenerateRandom
 PK11_GenerateRandomOnSlot
 PK11_GetAllSlotsForCert
 PK11_GetAllTokens
+PK11_GetBestKeyLength
 PK11_GetBestSlot
 PK11_GetBestSlotMultiple
+PK11_GetBestWrapMechanism
 PK11_GetBlockSize
 PK11_GetCertFromPrivateKey
 PK11_GetCertsMatchingPrivateKey
