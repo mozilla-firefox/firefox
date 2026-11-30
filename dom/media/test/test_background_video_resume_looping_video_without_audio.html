@@ -37,12 +37,15 @@ SpecialPowers.pushPrefEnv({ 'set': [
  */
 async function createVisibleVideo() {
   let video = document.createElement("video");
-  video.src = "gizmo-noaudio.webm";
   video.controls = true;
   video.loop = true;
   document.body.appendChild(video);
   info(`ensure video becomes visible`);
   await waitUntilVisible(video);
+  // Set src only once visible: a decoder created while the element counts as
+  // invisible suspends at once (delay 0) and can stay suspended through
+  // dormant, so setVisible(false) would fire no mozentervideosuspend.
+  video.src = "gizmo-noaudio.webm";
   return video;
 }
 
