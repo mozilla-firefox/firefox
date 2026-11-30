@@ -209,7 +209,12 @@ add_task(
     // RemoteSettings previously stored on disk are expected to disable InstallTrigger global and methods.
     await AddonTestUtils.promiseShutdownManager();
     Services.prefs.setBoolPref("extensions.remoteSettings.disabled", false);
+    const promisePrefChanged = TestUtils.waitForPrefChange(
+      "extensions.InstallTrigger.enabled",
+      value => !value
+    );
     await AddonTestUtils.promiseStartupManager();
+    await promisePrefChanged;
     await testInstallTriggerDeprecationPrefs({
       error: /ReferenceError: InstallTrigger is not defined/,
     });
