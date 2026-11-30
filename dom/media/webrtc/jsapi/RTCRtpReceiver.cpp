@@ -377,13 +377,10 @@ nsTArray<RefPtr<RTCStatsPromise>> RTCRtpReceiver::GetStatsInternal(
               if (audioStats->last_sender_report_utc_timestamp) {
                 RTCRemoteOutboundRtpStreamStats remote;
                 constructCommonRemoteOutboundRtpStats(
-                    remote,
-                    RTCStatsTimestamp::FromNtp(
-                        aConduit->GetTimestampMaker(),
-                        /*webrtc::Timestamp::Millis(*/
-                        *audioStats->last_sender_report_utc_timestamp +
-                            webrtc::TimeDelta::Seconds(webrtc::kNtpJan1970))
-                        .ToDom());
+                    remote, RTCStatsTimestamp::From1Jan1970(
+                                aConduit->GetTimestampMaker(),
+                                *audioStats->last_sender_report_utc_timestamp)
+                                .ToDom());
                 remote.mPacketsSent.Construct(
                     audioStats->sender_reports_packets_sent);
                 remote.mBytesSent.Construct(
@@ -430,11 +427,9 @@ nsTArray<RefPtr<RTCStatsPromise>> RTCRtpReceiver::GetStatsInternal(
                   audioStats->silent_concealed_samples);
               if (audioStats->last_packet_received.has_value()) {
                 local.mLastPacketReceivedTimestamp.Construct(
-                    RTCStatsTimestamp::FromNtp(
+                    RTCStatsTimestamp::From1Jan1970(
                         aConduit->GetTimestampMaker(),
-                        webrtc::Timestamp::Millis(
-                            audioStats->last_packet_received->ms()) +
-                            webrtc::TimeDelta::Seconds(webrtc::kNtpJan1970))
+                        *audioStats->last_packet_received)
                         .ToDom());
               }
               local.mHeaderBytesReceived.Construct(
@@ -581,11 +576,9 @@ nsTArray<RefPtr<RTCStatsPromise>> RTCRtpReceiver::GetStatsInternal(
 
               if (videoStats->rtp_stats.last_packet_received.has_value()) {
                 local.mLastPacketReceivedTimestamp.Construct(
-                    RTCStatsTimestamp::FromNtp(
+                    RTCStatsTimestamp::From1Jan1970(
                         aConduit->GetTimestampMaker(),
-                        webrtc::Timestamp::Millis(
-                            videoStats->rtp_stats.last_packet_received->ms()) +
-                            webrtc::TimeDelta::Seconds(webrtc::kNtpJan1970))
+                        *videoStats->rtp_stats.last_packet_received)
                         .ToDom());
               }
               local.mHeaderBytesReceived.Construct(
