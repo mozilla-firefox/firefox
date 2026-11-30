@@ -20354,7 +20354,7 @@
 
 - name: telemetry.fog.enable_fog_transport
   type: RelaxedAtomicBool
-  value: true
+  value: false
   mirror: always
 
 - name: telemetry.fog.test.decelerate_early_events
