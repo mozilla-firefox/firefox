@@ -5,9 +5,9 @@
 package org.mozilla.fenix.ui.efficiency.pageObjects
 
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
-import androidx.test.uiautomator.UiSelector
 import org.mozilla.fenix.helpers.HomeActivityIntentTestRule
-import org.mozilla.fenix.helpers.TestHelper.mDevice
+import org.mozilla.fenix.ui.efficiency.core.ElementResolution
+import org.mozilla.fenix.ui.efficiency.core.ElementState
 import org.mozilla.fenix.ui.efficiency.helpers.BasePage
 import org.mozilla.fenix.ui.efficiency.navigation.NavigationGraph
 import org.mozilla.fenix.ui.efficiency.navigation.NavigationOptions
@@ -48,15 +48,17 @@ class SettingsSearchManageShortcutsPage(composeRule: AndroidComposeTestRule<Home
     }
 
     /**
-     * Toggles a search engine's shortcut checkbox.
-     *
-     * The Compose checkbox exposes no testTag or content-description, so it can only be reached by its UIAutomator
-     * sibling index relative to the engine-name text node - the same handle the legacy
-     * SettingsSubMenuSearchRobot.selectSearchShortcut uses. checkboxIndex is engine-specific (e.g. Reddit = 10, YouTube
-     * = 13) and comes from the legacy EngineShortcut definitions.
+     * Ensures [engineName]'s shortcut checkbox is checked, clicking it only when it is unchecked so the result does not
+     * depend on the channel's default engine set.
      */
-    fun selectSearchShortcut(engineName: String, checkboxIndex: Int): SettingsSearchManageShortcutsPage {
-        mDevice.findObject(UiSelector().text(engineName)).getFromParent(UiSelector().index(checkboxIndex)).click()
+    fun selectSearchShortcut(engineName: String): SettingsSearchManageShortcutsPage {
+        val checkbox = SettingsSearchManageShortcutsSelectors.SEARCH_ENGINE_SHORTCUT_CHECKBOX(engineName)
+        mozVerify(checkbox)
+        val element = (locate(checkbox, applyPreconditions = true) as? ElementResolution.Found)?.element
+        if (element == null || !ElementState.probe(element, ElementState.Trait.CHECKED)) {
+            mozClick(checkbox)
+        }
+        mozVerifyElementIsChecked(checkbox)
         return this
     }
 }

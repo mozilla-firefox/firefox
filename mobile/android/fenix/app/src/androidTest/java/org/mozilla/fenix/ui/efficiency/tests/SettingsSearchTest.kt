@@ -101,8 +101,8 @@ class SettingsSearchTest : BaseTest() {
     fun verifySearchShortcutChangesAreReflectedInSearchSelectorMenuTest() {
         on.settingsSearchManageShortcuts
             .navigateToPage()
-            .selectSearchShortcut(engineName = "Reddit", checkboxIndex = 10)
-            .selectSearchShortcut(engineName = "YouTube", checkboxIndex = 13)
+            .selectSearchShortcut(engineName = "Reddit")
+            .selectSearchShortcut(engineName = "YouTube")
 
         on.searchBar
             .navigateToPage()

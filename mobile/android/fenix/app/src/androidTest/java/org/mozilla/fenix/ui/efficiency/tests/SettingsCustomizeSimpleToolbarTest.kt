@@ -9,6 +9,7 @@ import org.mozilla.fenix.customannotations.Critical
 import org.mozilla.fenix.helpers.Constants
 import org.mozilla.fenix.helpers.TestAssetHelper.articleSummaryAsset
 import org.mozilla.fenix.helpers.TestAssetHelper.getGenericAsset
+import org.mozilla.fenix.helpers.TestAssetHelper.waitingTime
 import org.mozilla.fenix.helpers.TestHelper.restartApp
 import org.mozilla.fenix.ui.efficiency.helpers.BaseTest
 import org.mozilla.fenix.ui.efficiency.selectors.BrowserPageSelectors
@@ -98,7 +99,7 @@ class SettingsCustomizeSimpleToolbarTest : BaseTest() {
             .navigateToPage()
             .mozEnterText(secondPage.url.toString(), SearchBarSelectors.TOOLBAR_IN_EDIT_MODE)
             .mozPressEnter(SearchBarSelectors.TOOLBAR_IN_EDIT_MODE)
-        on.browserPage.navigateToPage()
+        on.browserPage.mozVerify(BrowserPageSelectors.ENGINE_VIEW, timeout = waitingTime)
         on.browserPage.mozVerify(ToolbarSelectors.SIMPLE_TOOLBAR_HOMEPAGE_BUTTON)
     }
 
