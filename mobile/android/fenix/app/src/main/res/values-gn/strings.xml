@@ -186,6 +186,8 @@
   <string name="customize_menu">Emboava poravoha</string>
   <!-- Alert message shown in the "Customize menu" screen when the user tries to hide a menu section which cannot be hidden. -->
   <string name="customize_menu_cannot_hide_section">Nereñomikuaái ko vore</string>
+  <!-- Title of the screen where the user chooses which items of a menu section are shown in the menu and in which order. -->
+  <string name="edit_menu_items">Embosako’i poravorã mba’epuru</string>
   <!-- Customize menu screen - Accessibility description - name of the menu section that groups the Back, Forward, Share and Refresh buttons. Read aloud after "Section", followed by the button names ("Section “Page controls”: Back, Forward, Share, Refresh"). -->
   <string name="browser_menu_section_page_controls">Kuatiarogue hechajeyha</string>
   <!-- Customize menu screen - Accessibility description - name of the menu section that groups the page tools (Bookmark page, Find in page, Desktop site, Extensions, etc.). Read aloud after "Section", followed by the tool names ("Section “Tools”: Bookmark page, Find in page…"). -->
@@ -1736,6 +1738,10 @@
   <string name="close_tab_and_delete_group_confirmation_dialog_confirm">Emboguete aty</string>
   <!-- Text shown on the cancel button in the Close last tab and delete tab group confirmation dialog. -->
   <string name="close_tab_and_delete_group_confirmation_dialog_cancel">Eheja</string>
+  <!-- Text shown on the confirm button for the confirmation dialog shown when moving the last tab out of a group will delete the group. -->
+  <string name="move_last_tab_and_delete_group_confirmation_dialog_confirm">Eguerova tendayke</string>
+  <!-- Text shown on the cancel button for the confirmation dialog shown when moving the last tab out of a group will delete the group. -->
+  <string name="move_last_tab_and_delete_group_confirmation_dialog_cancel">Eheja</string>
   <!-- Content description for the three dot button next to a tab group" -->
   <string name="tab_group_three_dot_button_content_description">Jeporavorãve</string>
   <!--
@@ -2106,6 +2112,8 @@
   <string name="unsubmitted_crash_dialog_negative_button_2">MBOTY</string>
   <!-- Unsubmitted crash dialog negative button to never be asked for the submission -->
   <string name="unsubmitted_crash_requested_by_devs_dialog_never_button">Anive ehechauka</string>
+  <!-- Unsubmitted crash dialog negative button to never be asked for the submission, displayed in all capital letters. -->
+  <string name="unsubmitted_crash_requested_by_devs_dialog_never_button_2" tools:ignore="UnusedResources">ANIVE EHECHAUKA</string>
   <!-- Unsubmitted crash dialog positive button to submit crash report -->
   <string name="unsubmitted_crash_dialog_positive_button_2">MONDO</string>
   <!-- Unsubmitted crash dialog positive button to submit crash report -->
@@ -2115,6 +2123,8 @@
   <string name="unsubmitted_crash_dialog_learn_more">Eikuaave</string>
   <!-- Unsubmitted crash dialog button to open a web page with more details on the feature and privacy policy -->
   <string name="unsubmitted_crash_requested_by_devs_learn_more">Eikuaave</string>
+  <!-- Unsubmitted crash dialog button to open a web page with more details on the feature and privacy policy, displayed in all capital letters. -->
+  <string name="unsubmitted_crash_requested_by_devs_learn_more_2" tools:ignore="UnusedResources">EIKUAAVE</string>
   <!--
     Bookmarks
 
@@ -3108,6 +3118,8 @@
   <string name="ip_protection_learn_more">Eikuaave</string>
   <!-- Label for the monthly data allowance section on the browser VPN settings screen -->
   <string name="ip_protection_data_limit_label">Mba’ekuaarã jasygua ru’ã</string>
+  <!-- Accessibility description for the button that closes promotional banners or messages on the VPN settings screen (without triggering any effect) -->
+  <string name="ip_protection_settings_message_dismiss">Mboyke</string>
   <!--
     Data usage shown on the browser VPN settings screen.
     %1$.1f is the data remaining in GB (for example "8.3").
@@ -3234,6 +3246,8 @@
   <string name="preferences_credit_cards_save_and_autofill_cards_2">Eñongatu ha emyanyhẽ mba’éicha ehepyme’ẽta</string>
   <!-- Preference summary for saving and autofilling payment method data. %s is the name of the app (for example "Firefox"). -->
   <string name="preferences_credit_cards_save_and_autofill_cards_summary_2">%s ombopapapypa ne ñehepyme’ẽrã ñongatupyre</string>
+  <!-- Preference for saving the security codes of credit cards. -->
+  <string name="preferences_credit_cards_save_security_codes">Eñongatu ayvu rekorosãrã</string>
   <!-- Preference option for syncing credit cards across devices. This is displayed when the user is not signed into sync -->
   <string name="preferences_credit_cards_sync_cards_across_devices">Embojuehe kuatia’atã mba’e’oka pa’ũme</string>
   <!-- Preference option for syncing credit cards across devices. This is displayed when the user is signed into sync -->
@@ -3270,6 +3284,8 @@
   <string name="credit_cards_expiration_date_year">Arýma opahague</string>
   <!-- The header for the name on the credit card -->
   <string name="credit_cards_name_on_card">Kuatia’atã réra</string>
+  <!-- The header for the optional security code of a credit card. CVV is the abbreviation of the card security code. -->
+  <string name="credit_cards_cvv_optional">CVV (eipotárõ)</string>
   <!-- The text for the "Delete card" menu item for deleting a credit card -->
   <string name="credit_cards_menu_delete_card">Emboguete kuatia’atã</string>
   <!-- The text for the "Delete card" button for deleting a credit card -->
@@ -3286,6 +3302,8 @@
   <string name="credit_cards_cancel_button">Heja</string>
   <!-- Title of the "Saved cards" screen -->
   <string name="credit_cards_saved_cards">Kuatia’atã ñongatupyre</string>
+  <!-- Text in the saved cards list that indicates the security code for a credit card is being stored -->
+  <string name="credit_cards_cvv_saved">CVV ñongatupyre</string>
   <!-- Error message for card number validation -->
   <string name="credit_cards_number_validation_error_message_2">Emoinge kuatia’atã papapy oikóva</string>
   <!-- Error message for card name on card validation -->
@@ -4526,6 +4544,8 @@
   <string name="wrex_widget_match_suspended">Jejokopyre</string>
   <!-- Label shown on the sports widget match status badge when a match has been postponed to a later date. -->
   <string name="wrex_widget_match_postponed">Mbohasapyre</string>
+  <!-- Label shown on the sports widget match status badge when a match has been canceled. -->
+  <string name="wrex_widget_match_canceled">Hejapyre</string>
   <!-- Sports widget action label to refresh match data after an error. -->
   <string name="wrex_widget_error_refresh">Mbopiro’y</string>
   <!-- Sports widget menu item to view the team's match results. -->
