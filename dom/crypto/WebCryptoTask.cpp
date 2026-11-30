@@ -2926,6 +2926,10 @@ void GenerateAsymmetricKeyTask::Init(nsIGlobalObject* aGlobal, JSContext* aCx,
 }
 
 nsresult GenerateAsymmetricKeyTask::DoCrypto() {
+  return GenerateKeyPair(/* aSensitive */ false);
+}
+
+nsresult GenerateAsymmetricKeyTask::GenerateKeyPair(bool aSensitive) {
   MOZ_ASSERT(mKeyPair);
 
   UniquePK11SlotInfo slot(PK11_GetInternalSlot());
@@ -2957,7 +2961,7 @@ nsresult GenerateAsymmetricKeyTask::DoCrypto() {
 
   mPrivateKey = UniqueSECKEYPrivateKey(PK11_GenerateKeyPair(
       slot.get(), mMechanism, param, TempPtrToSetter(&mPublicKey), PR_FALSE,
-      PR_FALSE, nullptr));
+      aSensitive ? PR_TRUE : PR_FALSE, nullptr));
 
   if (!mPrivateKey.get() || !mPublicKey.get()) {
     return NS_ERROR_DOM_OPERATION_ERR;
@@ -2974,9 +2978,11 @@ nsresult GenerateAsymmetricKeyTask::DoCrypto() {
   NS_ENSURE_SUCCESS(rv, NS_ERROR_DOM_OPERATION_ERR);
   // PK11_GenerateKeyPair() does not set a CKA_EC_POINT attribute on the
   // private key, we need this later when exporting to PKCS8 and JWK though.
-  if (mMechanism == CKM_EC_KEY_PAIR_GEN ||
-      mMechanism == CKM_EC_MONTGOMERY_KEY_PAIR_GEN ||
-      mMechanism == CKM_EC_EDWARDS_KEY_PAIR_GEN) {
+  // Sensitive keys can't be exported, and AddPublicKeyData() would have to
+  // read their raw private value, which NSS refuses.
+  if (!aSensitive && (mMechanism == CKM_EC_KEY_PAIR_GEN ||
+                      mMechanism == CKM_EC_MONTGOMERY_KEY_PAIR_GEN ||
+                      mMechanism == CKM_EC_EDWARDS_KEY_PAIR_GEN)) {
     rv = mKeyPair->mPrivateKey->AddPublicKeyData(mPublicKey.get());
     NS_ENSURE_SUCCESS(rv, NS_ERROR_DOM_OPERATION_ERR);
   }

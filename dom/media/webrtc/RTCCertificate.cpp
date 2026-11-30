@@ -236,7 +236,8 @@ class GenerateRTCCertificateTask : public GenerateAsymmetricKeyTask {
   }
 
   nsresult DoCrypto() override {
-    nsresult rv = GenerateAsymmetricKeyTask::DoCrypto();
+    // FIPS mode only allows sensitive private keys.
+    nsresult rv = GenerateKeyPair(/* aSensitive */ PK11_IsFIPS());
     NS_ENSURE_SUCCESS(rv, rv);
 
     rv = GenerateCertificate();

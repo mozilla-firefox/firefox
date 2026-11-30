@@ -208,6 +208,12 @@ class GenerateAsymmetricKeyTask : public WebCryptoTask {
   CK_ML_KEM_PARAMETER_SET_TYPE mMLKEMParameterSet;
   nsString mNamedCurve;
 
+  // Generates the key pair. `aSensitive` generates a private key that can't be
+  // exported (needed e.g. for RTCCertificate in FIPS mode).
+  // Note 1: If you mark this key pair sensitive, structured cloning will fail
+  // Note 2: This is independent of the WebCrypto extractable flag.
+  nsresult GenerateKeyPair(bool aSensitive);
+
   virtual nsresult DoCrypto() override;
   virtual void Resolve() override;
   virtual void Cleanup() override;
