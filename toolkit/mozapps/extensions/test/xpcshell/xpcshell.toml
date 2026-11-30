@@ -423,11 +423,6 @@ run-if = [
 ["test_update_compatmode.js"]
 head = "head_addons.js head_compat.js"
 
-["test_update_ignorecompat.js"]
-skip-if = [
-  "true", # Bug 676922 Bug 1437697
-]
-
 ["test_update_isPrivileged.js"]
 skip-if = [
   "condprof", # Bug 1769184 - by design for now
