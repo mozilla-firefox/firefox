@@ -124,6 +124,8 @@ skip-if = [
   "os == 'win' && os_version == '11.26200' && arch == 'x86_64'", # Bug 1727691
 ]
 
+["test_saved_groups_survive_unusable_session.py"]
+
 ["test_session_availability.py"]
 
 ["test_session_decision.py"]

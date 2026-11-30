@@ -946,14 +946,18 @@ class _SessionStore {
           state?._closedWindows?.forEach(
             win => delete win._maybeDontRestoreTabs
           );
-
+        } catch (ex) {
+          decision.initError = ex.name;
+          this.#log.error("The session file is invalid: ", ex);
+        } finally {
+          // Saved tab groups are independent of the windows above, and the
+          // next state we write replaces sessionstore.jsonlz4, so dropping
+          // them here would be permanent. Keep them regardless of how the
+          // try/catch resolved.
           this.#savedGroups = state?.savedGroups ?? [];
           this.#log.debug(
             `initSession, loaded ${this.#savedGroups.length} saved groups: [${this.#savedGroups.map(g => g.id).join(", ")}]`
           );
-        } catch (ex) {
-          decision.initError = ex.name;
-          this.#log.error("The session file is invalid: ", ex);
         }
       }
 
