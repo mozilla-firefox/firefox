@@ -6430,9 +6430,6 @@
       "resource://gre/modules/RustSharedRemoteSettingsService.sys.mjs": [
         "../../../toolkit/modules/RustSharedRemoteSettingsService.sys.mjs"
       ],
-      "resource://gre/modules/SafeBrowsing.sys.mjs": [
-        "../../../toolkit/components/url-classifier/SafeBrowsing.sys.mjs"
-      ],
       "resource://gre/modules/SandboxUtils.sys.mjs": [
         "../../../security/sandbox/common/SandboxUtils.sys.mjs"
       ],
@@ -6558,9 +6555,6 @@
       ],
       "resource://gre/modules/UpdateUtils.sys.mjs": [
         "../../../toolkit/modules/UpdateUtils.sys.mjs"
-      ],
-      "resource://gre/modules/UrlClassifierRemoteSettingsService.sys.mjs": [
-        "../../../toolkit/components/url-classifier/UrlClassifierRemoteSettingsService.sys.mjs"
       ],
       "resource://gre/modules/UrlUtils.sys.mjs": [
         "../../../toolkit/modules/UrlUtils.sys.mjs"

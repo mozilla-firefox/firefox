@@ -7,7 +7,8 @@ import { EscapablePageParent } from "moz-src:///toolkit/actors/NetErrorParent.sy
 let lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
-  SafeBrowsing: "resource://gre/modules/SafeBrowsing.sys.mjs",
+  SafeBrowsing:
+    "moz-src:///toolkit/components/url-classifier/SafeBrowsing.sys.mjs",
   URILoadingHelper: "resource:///modules/URILoadingHelper.sys.mjs",
 });
 

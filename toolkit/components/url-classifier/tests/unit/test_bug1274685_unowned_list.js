@@ -1,5 +1,5 @@
 const { SafeBrowsing } = ChromeUtils.importESModule(
-  "resource://gre/modules/SafeBrowsing.sys.mjs"
+  "moz-src:///toolkit/components/url-classifier/SafeBrowsing.sys.mjs"
 );
 const { updateAppInfo } = ChromeUtils.importESModule(
   "resource://testing-common/AppInfo.sys.mjs"

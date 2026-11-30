@@ -57,7 +57,7 @@ SOURCES += [
     "HashStore.cpp",
 ]
 
-EXTRA_JS_MODULES += [
+MOZ_SRC_FILES += [
     "SafeBrowsing.sys.mjs",
     "UrlClassifierHashCompleter.sys.mjs",
     "UrlClassifierLib.sys.mjs",

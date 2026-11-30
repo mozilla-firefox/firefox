@@ -10,7 +10,7 @@ const { RemoteSettings } = ChromeUtils.importESModule(
   "resource://services-settings/remote-settings.sys.mjs"
 );
 const { SBRS_UPDATE_MINIMUM_DELAY } = ChromeUtils.importESModule(
-  "resource://gre/modules/UrlClassifierRemoteSettingsService.sys.mjs"
+  "moz-src:///toolkit/components/url-classifier/UrlClassifierRemoteSettingsService.sys.mjs"
 );
 
 const COLLECTION_NAME = "tracking-protection-lists";

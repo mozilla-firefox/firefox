@@ -22,7 +22,8 @@ ChromeUtils.defineESModuleGetters(this, {
   InitializationTracker: "resource://gre/modules/GeckoViewTelemetry.sys.mjs",
   RemoteSecuritySettings:
     "moz-src:///security/manager/ssl/RemoteSecuritySettings.sys.mjs",
-  SafeBrowsing: "resource://gre/modules/SafeBrowsing.sys.mjs",
+  SafeBrowsing:
+    "moz-src:///toolkit/components/url-classifier/SafeBrowsing.sys.mjs",
   CaptchaDetectionPingUtils:
     "moz-src:///toolkit/components/captchadetection/CaptchaDetectionPingUtils.sys.mjs",
 });

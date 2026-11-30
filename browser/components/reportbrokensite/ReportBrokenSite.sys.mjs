@@ -10,7 +10,8 @@ const MINIMUM_DESCRIPTION_LENGTH = 10;
 const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
-  SafeBrowsing: "resource://gre/modules/SafeBrowsing.sys.mjs",
+  SafeBrowsing:
+    "moz-src:///toolkit/components/url-classifier/SafeBrowsing.sys.mjs",
 });
 
 export class ViewState {
