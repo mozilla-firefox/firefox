@@ -74,3 +74,39 @@ dt-style = Style formatting: { DATETIME($dateArg, dateStyle: "short", timeStyle:
 // TODO - Bug 1707728
 // testMessage("dt-timezone", ...);
 });
+
+add_task(function test_formatting_uses_regional_prefs_region() {
+  const bundle = new FluentBundle(["en-CH"]);
+  bundle.addResource(
+    new FluentResource(`
+dt-style = { DATETIME($dateArg, dateStyle: "short", timeStyle: "short") }
+dt-components = { DATETIME($dateArg, month: "long", day: "numeric") }
+num = { NUMBER($numArg) }
+    `)
+  );
+
+  const { region } = new Intl.Locale(Services.locale.regionalPrefsLocales[0]);
+  const locale = region
+    ? new Intl.Locale("en-CH", { region }).toString()
+    : "en-CH";
+  const format = id =>
+    bundle.formatPattern(bundle.getMessage(id).value, {
+      dateArg: FIREFOX_RELEASE_TIMESTAMP,
+      numArg: 1234567.5,
+    });
+
+  equal(
+    format("dt-style"),
+    new Intl.DateTimeFormat(locale, {
+      dateStyle: "short",
+      timeStyle: "short",
+    }).format(FIREFOX_RELEASE_DATE)
+  );
+  equal(
+    format("dt-components"),
+    new Intl.DateTimeFormat(locale, { month: "long", day: "numeric" }).format(
+      FIREFOX_RELEASE_DATE
+    )
+  );
+  equal(format("num"), new Intl.NumberFormat(locale).format(1234567.5));
+});

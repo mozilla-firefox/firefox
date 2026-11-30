@@ -9,6 +9,9 @@
 #include "mozilla/intl/NumberFormat.h"
 #include "mozilla/intl/DateTimeFormat.h"
 #include "mozilla/intl/DateTimePatternGenerator.h"
+#include "mozilla/intl/FormatBuffer.h"
+#include "mozilla/intl/Locale.h"
+#include "mozilla/intl/LocaleService.h"
 #include "nsIInputStream.h"
 #include "nsStringFwd.h"
 #include "nsTArray.h"
@@ -233,6 +236,45 @@ void FluentBundle::FormatPattern(JSContext* aCx, const FluentPattern& aPattern,
 
 // FFI
 
+// The locale used to format numbers and dates: the bundle locale with the
+// region taken from the user's regional preferences. LocaleService is
+// main-thread only, so elsewhere the bundle locale is used unchanged.
+static nsAutoCString GetFormattingLocale(const nsCString& aBundleLocale) {
+  nsAutoCString result(aBundleLocale);
+  if (!NS_IsMainThread()) {
+    return result;
+  }
+
+  AutoTArray<nsCString, 10> regionalPrefsLocales;
+  LocaleService::GetInstance()->GetRegionalPrefsLocales(regionalPrefsLocales);
+  if (regionalPrefsLocales.IsEmpty()) {
+    return result;
+  }
+
+  Locale bundleLocale;
+  Locale regionalLocale;
+  if (LocaleParser::TryParse(aBundleLocale, bundleLocale).isErr() ||
+      LocaleParser::TryParse(regionalPrefsLocales[0], regionalLocale).isErr() ||
+      regionalLocale.Canonicalize().isErr() ||
+      regionalLocale.Region().Missing()) {
+    return result;
+  }
+
+  bundleLocale.SetRegion(regionalLocale.Region());
+  if (bundleLocale.Canonicalize().isErr()) {
+    return result;
+  }
+
+  nsAutoCString combined;
+  {
+    nsTStringToBufferAdapter buffer(combined);
+    if (bundleLocale.ToString(buffer).isErr()) {
+      return result;
+    }
+  }
+  return combined;
+}
+
 extern "C" {
 ffi::RawNumberFormatter* FluentBuiltInNumberFormatterCreate(
     const nsCString* aLocale, const ffi::FluentNumberOptionsRaw* aOptions) {
@@ -287,8 +329,9 @@ ffi::RawNumberFormatter* FluentBuiltInNumberFormatterCreate(
         aOptions->minimum_fraction_digits, aOptions->maximum_fraction_digits));
   }
 
+  nsAutoCString locale = GetFormattingLocale(*aLocale);
   Result<UniquePtr<NumberFormat>, ICUError> result =
-      NumberFormat::TryCreate(aLocale->get(), options);
+      NumberFormat::TryCreate(locale.get(), options);
 
   MOZ_ASSERT(result.isOk());
 
@@ -449,7 +492,9 @@ static Maybe<DateTimeFormat::ComponentsBag> GetComponentsBag(
 
 ffi::RawDateTimeFormatter* FluentBuiltInDateTimeFormatterCreate(
     const nsCString* aLocale, ffi::FluentDateTimeOptions aOptions) {
-  auto genResult = DateTimePatternGenerator::TryCreate(aLocale->get());
+  nsAutoCString locale = GetFormattingLocale(*aLocale);
+
+  auto genResult = DateTimePatternGenerator::TryCreate(locale.get());
   if (genResult.isErr()) {
     MOZ_ASSERT_UNREACHABLE("There was an error in DateTimeFormat");
     return nullptr;
@@ -459,7 +504,7 @@ ffi::RawDateTimeFormatter* FluentBuiltInDateTimeFormatterCreate(
 
   if (auto components = GetComponentsBag(aOptions)) {
     auto result = DateTimeFormat::TryCreateFromComponents(
-        Span(*aLocale), *components, dateTimePatternGenerator.get());
+        Span(locale), *components, dateTimePatternGenerator.get());
     if (result.isErr()) {
       MOZ_ASSERT_UNREACHABLE("There was an error in DateTimeFormat");
       return nullptr;
@@ -474,7 +519,7 @@ ffi::RawDateTimeFormatter* FluentBuiltInDateTimeFormatterCreate(
   style.time = GetStyle(aOptions.time_style);
 
   auto result = DateTimeFormat::TryCreateFromStyle(
-      Span(*aLocale), style, dateTimePatternGenerator.get());
+      Span(locale), style, dateTimePatternGenerator.get());
 
   if (result.isErr()) {
     MOZ_ASSERT_UNREACHABLE("There was an error in DateTimeFormat");
