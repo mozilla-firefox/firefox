@@ -19,15 +19,8 @@ gcloud:
   performance-metrics: true
 
   test-targets:
-    - notPackage org.mozilla.fenix.syncintegration
-    - notPackage org.mozilla.fenix.experimentintegration
-    - notPackage org.mozilla.fenix.ui.efficiency.tests
-    - notPackage org.mozilla.fenix.ui.efficiency.devtools
-    - notPackage org.mozilla.fenix.ui.efficiency.generation.reachability.shards
-    - notPackage org.mozilla.fenix.ui.efficiency.generation.pairs.shards
-    - notPackage org.mozilla.fenix.ui.efficiency.generation.interaction.shards
-    - notPackage org.mozilla.fenix.ui.efficiency.generation.behavior.shards
-    - notClass org.mozilla.fenix.perf.StartupExcessiveResourceUseTest
+    - package org.mozilla.fenix.ui.efficiency.tests
+    - package org.mozilla.fenix.ui.efficiency.core
 
   device:
     - model: MediumPhone.arm
