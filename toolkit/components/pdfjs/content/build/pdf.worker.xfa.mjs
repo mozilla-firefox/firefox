@@ -20,8 +20,8 @@
  */
 
 /**
- * pdfjsVersion = 7.0.263
- * pdfjsBuild = eb8b817fd
+ * pdfjsVersion = 7.0.274
+ * pdfjsBuild = 9e2f31c84
  */
 export const __webpack_esm_ids__ = ["xfa"];
 export const __webpack_esm_modules__ = {

@@ -20,8 +20,8 @@
  */
 
 /**
- * pdfjsVersion = 7.0.263
- * pdfjsBuild = eb8b817fd
+ * pdfjsVersion = 7.0.274
+ * pdfjsBuild = 9e2f31c84
  */
 
 ;// ./web/ui_utils.js
@@ -906,7 +906,7 @@ const {
 } = globalThis.pdfjsLib;
 
 ;// ./web/internal_evt.js
-const INTERNAL_EVT = "d954d41e-6d8f-4897-ab43-41498f23728c";
+const INTERNAL_EVT = "3cc18bd3-0aea-4d2a-ab03-51b8db3b8057";
 const internalOpt = Object.freeze({
   internal: INTERNAL_EVT
 });
@@ -7094,6 +7094,9 @@ class PDFOutlineViewer extends BaseTreeViewer {
     eventBus.on("pagechanging", evt => {
       this._currentPageNumber = evt.pageNumber;
     }, internalOpt);
+    eventBus.on("pagesedited", evt => {
+      this._pageNumberToDestHashCapability = null;
+    }, internalOpt);
     eventBus.on("pagesloaded", evt => {
       this._isPagesLoaded = !!evt.pagesCount;
       this._currentOutlineItemCapability?.resolve(this._isPagesLoaded);
@@ -7276,7 +7279,7 @@ class PDFOutlineViewer extends BaseTreeViewer {
     if (!this._outline || !this._pdfDocument) {
       return;
     }
-    const pageNumberToDestHash = await this._getPageNumberToDestHash(this._pdfDocument);
+    const pageNumberToDestHash = await this.#getPageNumberToDestHash(this._pdfDocument);
     if (!pageNumberToDestHash) {
       return;
     }
@@ -7297,11 +7300,11 @@ class PDFOutlineViewer extends BaseTreeViewer {
       break;
     }
   }
-  async _getPageNumberToDestHash(pdfDocument) {
+  async #getPageNumberToDestHash(pdfDocument) {
     if (this._pageNumberToDestHashCapability) {
       return this._pageNumberToDestHashCapability.promise;
     }
-    this._pageNumberToDestHashCapability = createPromiseCapability();
+    const capability = this._pageNumberToDestHashCapability = createPromiseCapability();
     const pageNumberToDestHash = new Map(),
       pageNumberNesting = new Map();
     const queue = [{
@@ -7318,8 +7321,9 @@ class PDFOutlineViewer extends BaseTreeViewer {
         let explicitDest, pageNumber;
         if (typeof dest === "string") {
           explicitDest = await pdfDocument.getDestination(dest);
-          if (pdfDocument !== this._pdfDocument) {
-            return null;
+          if (capability !== this._pageNumberToDestHashCapability || pdfDocument !== this._pdfDocument) {
+            capability.resolve(null);
+            return capability.promise;
           }
         } else {
           explicitDest = dest;
@@ -7328,6 +7332,15 @@ class PDFOutlineViewer extends BaseTreeViewer {
           const [destRef] = explicitDest;
           if (destRef && typeof destRef === "object") {
             pageNumber = pdfDocument.cachedPageNumber(destRef);
+            if (!pageNumber) {
+              try {
+                pageNumber = (await pdfDocument.getPageIndex(destRef)) + 1;
+              } catch {}
+              if (capability !== this._pageNumberToDestHashCapability || pdfDocument !== this._pdfDocument) {
+                capability.resolve(null);
+                return capability.promise;
+              }
+            }
           } else if (Number.isInteger(destRef)) {
             pageNumber = destRef + 1;
           }
@@ -7345,8 +7358,8 @@ class PDFOutlineViewer extends BaseTreeViewer {
         }
       }
     }
-    this._pageNumberToDestHashCapability.resolve(pageNumberToDestHash.size > 0 ? pageNumberToDestHash : null);
-    return this._pageNumberToDestHashCapability.promise;
+    capability.resolve(pageNumberToDestHash.size > 0 ? pageNumberToDestHash : null);
+    return capability.promise;
   }
 }
 
@@ -13580,7 +13593,7 @@ class PDFViewer {
   #savedPageViews = null;
   #deletedPageNumbers = null;
   constructor(options) {
-    const viewerVersion = "7.0.263";
+    const viewerVersion = "7.0.274";
     if (version !== viewerVersion) {
       throw new Error(`The API version "${version}" does not match the Viewer version "${viewerVersion}".`);
     }
