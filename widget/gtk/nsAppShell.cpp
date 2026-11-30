@@ -10,7 +10,9 @@
 #include <sys/types.h>
 #include <unistd.h>
 
+#include "mozilla/AppShutdown.h"
 #include "mozilla/BackgroundHangMonitor.h"
+#include "mozilla/Components.h"
 #include "mozilla/GRefPtr.h"
 #include "mozilla/GUniquePtr.h"
 #include "mozilla/Hal.h"
@@ -23,6 +25,7 @@
 #include "nsAppShell.h"
 #include "nsBaseAppShell.h"
 #include "nsCRT.h"
+#include "nsIAppStartup.h"
 #include "nsIObserverService.h"
 #include "nsIPowerManagerService.h"
 #include "nsWindow.h"
@@ -166,7 +169,14 @@ gboolean nsAppShell::EventProcessorCallback(GIOChannel* source,
       self->NativeEventCallback();
       break;
     case QUIT_TOKEN:
-      self->Exit();
+      if (nsCOMPtr<nsIAppStartup> appStartup =
+              components::AppStartup::Service();
+          appStartup &&
+          !AppShutdown::IsInOrBeyond(ShutdownPhase::AppShutdownConfirmed)) {
+        appStartup->Quit(nsIAppStartup::eForceQuit, 0);
+      } else {
+        self->Exit();
+      }
       break;
     default:
       NS_ASSERTION(false, "wrong token");
