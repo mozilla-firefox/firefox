@@ -1957,6 +1957,18 @@ class AddonInstall {
     const stagedAddon = stagingDir.clone();
     stagedAddon.append(`${this.addon.id}.xpi`);
 
+    let releasedFiles = false;
+    // releaseStagingDir is refcounted: release only once.
+    let releaseFiles = () => {
+      if (releasedFiles) {
+        return;
+      }
+      releasedFiles = true;
+      // These must not throw, or else the install could be left half done.
+      this.removeTemporaryFile();
+      this.location.installer.releaseStagingDir();
+    };
+
     try {
       await this.location.installer.requestStagingDir();
 
@@ -1984,6 +1996,7 @@ class AddonInstall {
           id: this.addon.id,
           source: stagedAddon,
         });
+        releaseFiles();
 
         // Update the metadata in the database
         this.addon.sourceBundle = file;
@@ -2076,8 +2089,7 @@ class AddonInstall {
       );
       this._callInstallListeners("onInstallFailed");
     } finally {
-      this.removeTemporaryFile();
-      this.location.installer.releaseStagingDir();
+      releaseFiles();
     }
   }
 
@@ -3514,10 +3526,13 @@ class DirectoryInstaller {
 
     if (this._stagingDirLock == 0) {
       this._stagingDirPromise = null;
-      this.cleanStagingDir();
+      try {
+        this.cleanStagingDir();
+      } catch (e) {
+        // Never expected to be reached, but don't break callers if we somehow do.
+        logger.warn("Failed to clean the staging directory", e);
+      }
     }
-
-    return Promise.resolve();
   }
 
   /**

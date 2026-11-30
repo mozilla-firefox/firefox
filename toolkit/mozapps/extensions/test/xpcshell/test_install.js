@@ -996,6 +996,38 @@ add_task(async function test_cancel_completed() {
   await addon.uninstall();
 });
 
+// Test that a downloaded install's temporary and staged files are gone by the
+// time onInstallEnded is called.
+add_task(async function test_files_released_on_install_ended() {
+  let url = "http://example.com/addons/test_install1.xpi";
+  let install = await AddonManager.getInstallForURL(url);
+
+  let stagingDir = profileDir.clone();
+  stagingDir.append("staged");
+
+  let installEndedPromise = new Promise(resolve => {
+    install.addListener({
+      onInstallEnded() {
+        resolve({
+          tempFileExists: install.file.exists(),
+          stagingDirExists: stagingDir.exists(),
+        });
+      },
+    });
+  });
+
+  let installPromise = install.install();
+  let { tempFileExists, stagingDirExists } = await installEndedPromise;
+  ok(
+    !tempFileExists,
+    "Downloaded file should be removed before onInstallEnded"
+  );
+  ok(!stagingDirExists, "Staging dir should be removed before onInstallEnded");
+
+  let addon = await installPromise;
+  await addon.uninstall();
+});
+
 // Test that an install may be canceled after a redirect.
 add_task(async function test_cancel_redirect() {
   let url = "http://example.com/redirect?/addons/test_install1.xpi";
