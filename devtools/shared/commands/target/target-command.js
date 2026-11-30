@@ -196,6 +196,9 @@ class TargetCommand extends EventEmitter {
   // or if it has just been created
   // eslint-disable-next-line complexity
   async _onTargetAvailable(targetFront) {
+    if (!TargetCommand.ALL_TYPES.includes(targetFront.targetType)) {
+      throw new Error("Missing valid target front 'targetType' attribute");
+    }
     // We put the `commands` on the targetFront so it can be retrieved from any front easily.
     // Without this, protocol.js fronts won't have any easy access to it.
     // Ideally, Fronts would all be migrated to commands and we would no longer need this hack.
