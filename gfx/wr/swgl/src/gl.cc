@@ -2035,6 +2035,18 @@ void TexParameteri(GLenum target, GLenum pname, GLint param) {
 
 typedef Texture LockedTexture;
 
+// Returns the previous lock count, or -1 if adding a lock would overflow.
+static int32_t add_lock(Texture& tex) {
+  int32_t locked;
+  do {
+    locked = __atomic_load_n(&tex.locked, __ATOMIC_RELAXED);
+    if (locked == INT32_MAX) {
+      return -1;
+    }
+  } while (!__sync_bool_compare_and_swap(&tex.locked, locked, locked + 1));
+  return locked;
+}
+
 // Lock the given texture to prevent modification.
 LockedTexture* LockTexture(GLuint texId) {
   Texture& tex = ctx->textures[texId];
@@ -2042,7 +2054,11 @@ LockedTexture* LockTexture(GLuint texId) {
     assert(tex.buf != nullptr);
     return nullptr;
   }
-  if (__sync_fetch_and_add(&tex.locked, 1) == 0) {
+  int32_t locked = add_lock(tex);
+  if (locked < 0) {
+    return nullptr;
+  }
+  if (locked == 0) {
     // If this is the first time locking the texture, flush any delayed clears.
     prepare_texture(tex);
   }
@@ -2065,7 +2081,9 @@ void LockResource(LockedTexture* resource) {
   if (!resource) {
     return;
   }
-  __sync_fetch_and_add(&resource->locked, 1);
+  if (add_lock(*resource) < 0) {
+    abort();
+  }
 }
 
 // Remove a lock on a texture that has been previously locked
