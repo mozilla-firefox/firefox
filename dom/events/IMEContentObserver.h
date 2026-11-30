@@ -5,9 +5,12 @@
 #ifndef mozilla_IMEContentObserver_h
 #define mozilla_IMEContentObserver_h
 
+#include <utility>
+
 #include "mozilla/Attributes.h"
 #include "mozilla/EditorBase.h"
 #include "mozilla/RangeBoundary.h"
+#include "mozilla/Result.h"
 #include "mozilla/dom/Element.h"
 #include "mozilla/dom/Selection.h"
 #include "mozilla/dom/Text.h"
@@ -631,6 +634,13 @@ class IMEContentObserver final : public nsStubMutationObserver,
      * move the boundaries to outside the element.  This extends the range.
      */
     void MoveOutOfNonContainerElements(const dom::Element& aRootElement);
+
+    /**
+     * Return the flattened text offset of mStart and the flattened text length
+     * between mStart and mEnd in the current DOM.
+     */
+    [[nodiscard]] Result<std::pair<uint32_t, uint32_t>, nsresult>
+    ComputeStartOffsetAndLength(const dom::Element& aRootElement) const;
 
     /**
      * Merge the composition state of a mutation into the members below with
