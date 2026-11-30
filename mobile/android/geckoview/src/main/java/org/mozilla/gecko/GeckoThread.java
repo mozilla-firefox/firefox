@@ -822,24 +822,6 @@ public class GeckoThread extends Thread {
     }
   }
 
-  @WrapForJNI(stubName = "CreateServices", dispatchTo = "gecko")
-  private static native void nativeCreateServices(String category, String data);
-
-  public static void createServices(final String category, final String data) {
-    if (isStateAtLeast(State.PROFILE_READY)) {
-      nativeCreateServices(category, data);
-    } else {
-      queueNativeCallUntil(
-          State.PROFILE_READY,
-          GeckoThread.class,
-          "nativeCreateServices",
-          String.class,
-          category,
-          String.class,
-          data);
-    }
-  }
-
   @WrapForJNI(calledFrom = "ui")
   /* package */ static native long runUiThreadCallback();
 

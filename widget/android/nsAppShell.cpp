@@ -188,18 +188,6 @@ class GeckoThreadSupport final
     obsServ->NotifyObservers(nullptr, "application-foreground", nullptr);
   }
 
-  static void CreateServices(jni::String::Param aCategory,
-                             jni::String::Param aData) {
-    MOZ_ASSERT(NS_IsMainThread());
-
-    nsCString category(aCategory->ToCString());
-
-    NS_CreateServicesFromCategory(category.get(),
-                                  nullptr,  // aOrigin
-                                  category.get(),
-                                  aData ? aData->ToString().get() : nullptr);
-  }
-
   static int64_t RunUiThreadCallback() { return RunAndroidUiTasks(); }
 
   static void ForceQuit() {
