@@ -95,7 +95,6 @@ struct InputStreamLengthWrapperParams
 {
   InputStreamParams stream;
   int64_t length;
-  bool consumed;
 };
 
 } // namespace ipc
