@@ -182,6 +182,12 @@ support-files = [
   "file_speculation_rules_hover_source.html",
 ]
 
+["browser_speculation_rules_prefetch_next_pref.js"]
+support-files = [
+  "file_pageload_prefetch_source.html",
+  "file_pageload_prefetch_target.sjs",
+]
+
 ["browser_speculation_tags_redirect.js"]
 support-files = [
   "file_pageload_prefetch_source.html",

@@ -7,6 +7,7 @@
 
 #include "mozilla/DebugOnly.h"
 #include "mozilla/LoadInfo.h"
+#include "mozilla/Preferences.h"
 #include "mozilla/StaticPrefs_dom.h"
 #include "mozilla/dom/PrefetchLog.h"
 #include "mozilla/dom/ReferrerInfo.h"
@@ -48,6 +49,15 @@ void PrefetchRecordParent::Init(WindowGlobalParent* aWGP,
   if (!aWGP) {
     LOG_SPECRULES_WARN(
         ("PrefetchRecordParent::Init: this=%p wgp is null", this));
+    mState = PrefetchState::Canceled;
+    return;
+  }
+  // Enforced in the parent as well so a compromised content process cannot
+  // bypass the prefetch kill-switch checked in SpeculationRulesManager.
+  if (!Preferences::GetBool("network.prefetch-next", true)) {
+    LOG_SPECRULES(
+        ("PrefetchRecordParent::Init: this=%p network.prefetch-next is false",
+         this));
     mState = PrefetchState::Canceled;
     return;
   }
