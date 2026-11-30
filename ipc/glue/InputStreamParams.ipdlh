@@ -32,9 +32,6 @@ struct FileInputStreamParams
 struct MultiplexInputStreamParams
 {
   InputStreamParams[] streams;
-  uint32_t currentStream;
-  nsresult status;
-  bool startedReadingCurrent;
 };
 
 struct SlicedInputStreamParams

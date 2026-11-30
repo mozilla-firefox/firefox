@@ -105,9 +105,12 @@ class nsMultiplexInputStream final : public nsIMultiplexInputStream,
  private:
   ~nsMultiplexInputStream() = default;
 
-  void NextStream() MOZ_REQUIRES(mLock) {
-    ++mCurrentStream;
-    mStartedReadingCurrent = false;
+  void NextStream() MOZ_REQUIRES(mLock) { ++mCurrentStream; }
+
+  bool HasStartedReading() const MOZ_REQUIRES(mLock) {
+    return NS_FAILED(mStatus) || mCurrentStream > 0 ||
+           (mCurrentStream < mStreams.Length() &&
+            mStreams[mCurrentStream].mCurrentPos != 0);
   }
 
   nsresult AsyncWaitInternal();
@@ -144,7 +147,6 @@ class nsMultiplexInputStream final : public nsIMultiplexInputStream,
   nsTArray<StreamData> mStreams MOZ_GUARDED_BY(mLock);
 
   uint32_t mCurrentStream MOZ_GUARDED_BY(mLock);
-  bool mStartedReadingCurrent MOZ_GUARDED_BY(mLock);
   nsresult mStatus MOZ_GUARDED_BY(mLock);
   nsCOMPtr<nsIInputStreamCallback> mAsyncWaitCallback MOZ_GUARDED_BY(mLock);
   uint32_t mAsyncWaitFlags MOZ_GUARDED_BY(mLock);
