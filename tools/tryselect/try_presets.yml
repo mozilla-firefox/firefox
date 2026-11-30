@@ -31,7 +31,7 @@ ai:
     test_paths: *ai-paths
     query:
         - "'mochitest-browser-chrome 'linux !spi !asan !tsan !msix !a11y !swr !standalone !repeat !trainhop"
-        - "'xpcshell 'linux !nofis !asan !tsan !condprof !ioi"
+        - "'xpcshell 'linux !nofis !asan !tsan !ioi"
         - "'em-14 'geckoview-junit !shippable !iso"
         - "'test-components 'engine-gecko"
 
@@ -263,7 +263,7 @@ desktop-frontend:
         # trade-off for query complexity + runtime on infrastructure.
         - "'browser-chrome     !standalone !repeat !spi !asan !tsan !msix !a11y !swr | 'linux"
         - "'mochitest-chrome   !standalone !repeat !spi !asan !tsan             !swr !gpu"
-        - "'xpcshell                       !spi !asan !tsan !msix !nofis !condprof !android"
+        - "'xpcshell                       !spi !asan !tsan !msix !nofis !android"
         - "'browser-a11y | 'mochitest-a11y !spi !asan !tsan !no-cache   !swr"
         - "'marionette                          !asan       !source !headless !swr"
         - "'firefox-ui-functional               !asan !tsan"
@@ -299,7 +299,7 @@ devtools:
         - "'mochitest-devtools-chrome | 'mochitest-chrome-1proc 'macosx !repeat"
         # Linux: skip asan and tsan
         - "'mochitest-devtools-chrome | 'mochitest-chrome-1proc 'linux !spi !asan !tsan !repeat"
-        - "'xpcshell 'linux !nofis !asan !tsan !condprof !ioi"
+        - "'xpcshell 'linux !nofis !asan !tsan !ioi"
 
 devtools-linux:
     selector: fuzzy
@@ -311,7 +311,7 @@ devtools-linux:
         - "'node-debugger | 'node-devtools"
         - "'mozlint-eslint"
         - "'mochitest-devtools-chrome | 'mochitest-chrome-1proc 'linux !spi !asan !tsan !repeat"
-        - "'xpcshell 'linux !nofis !asan !tsan !condprof !ioi"
+        - "'xpcshell 'linux !nofis !asan !tsan !ioi"
 
 fpush-linux-android:
     selector: fuzzy
@@ -366,7 +366,7 @@ layout-all-platforms:
         |mach try --preset layout-all-platforms -xq "windows 'opt"|
     query: &layout-all-platforms-query
         # Most mochitest + reftest + crashtest + wpt
-        - "!asan !tsan !jsreftest !shippable !webgl !condprof !media !standalone !repeat !webgpu !a11y-checks 'mochitest | 'web-platform | 'crashtest | 'reftest"
+        - "!asan !tsan !jsreftest !shippable !webgl !media !standalone !repeat !webgpu !a11y-checks 'mochitest | 'web-platform | 'crashtest | 'reftest"
         # Style system unit tests
         - "'rusttests"
 
