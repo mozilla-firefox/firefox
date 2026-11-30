@@ -414,23 +414,53 @@ function openPreferences(cmdLine) {
 }
 
 async function doSearch(searchText, cmdLine) {
-  // XXXbsmedberg: use handURIToExistingBrowser to obey tabbed-browsing
-  // preferences, but need nsIBrowserDOMWindow extensions
-  // Open the window immediately as BrowserContentHandler needs to
-  // be handled synchronously. Then load the search URI when the
-  // SearchService has loaded.
-  let win = openBrowserWindow(cmdLine, lazy.gSystemPrincipal, "about:blank");
-  await lazy.BrowserUtils.promiseObserved(
-    "browser-delayed-startup-finished",
-    subject => subject == win
+  let openBehavior = Services.prefs.getIntPref(
+    "browser.link.open_newwindow.override.external"
   );
+  if (openBehavior == -1) {
+    openBehavior = Services.prefs.getIntPref("browser.link.open_newwindow");
+  }
+  let where =
+    openBehavior == Ci.nsIBrowserDOMWindow.OPEN_CURRENTWINDOW
+      ? "current"
+      : "tab";
+
+  let isPrivate =
+    lazy.PrivateBrowsingUtils.permanentPrivateBrowsing ||
+    cmdLine.handleFlag("private", false);
+
+  let win;
+  if (openBehavior != Ci.nsIBrowserDOMWindow.OPEN_NEWWINDOW) {
+    win = lazy.BrowserWindowTracker.getTopWindow({ private: isPrivate });
+    if (!win) {
+      let pending = lazy.BrowserWindowTracker.getPendingWindow({
+        private: isPrivate,
+      });
+      if (pending) {
+        win = await pending;
+      }
+    }
+  }
+
+  if (!win) {
+    win = openBrowserWindow(
+      cmdLine,
+      lazy.gSystemPrincipal,
+      "about:blank",
+      null,
+      isPrivate
+    );
+    await lazy.BrowserUtils.promiseObserved(
+      "browser-delayed-startup-finished",
+      subject => subject == win
+    );
+    where = "current";
+  }
 
   lazy.SearchUIUtils.loadSearch({
     window: win,
     searchText,
-    usePrivateWindow:
-      lazy.PrivateBrowsingUtils.isInTemporaryAutoStartMode ||
-      lazy.PrivateBrowsingUtils.isWindowPrivate(win),
+    where,
     triggeringPrincipal: lazy.gSystemPrincipal,
     policyContainer: win.gBrowser.selectedBrowser.policyContainer,
     sapSource: "system",

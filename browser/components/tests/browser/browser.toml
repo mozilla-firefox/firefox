@@ -81,6 +81,8 @@ run-if = [
 
 ["browser_quit_shortcut_warning.js"]
 
+["browser_search_cmdline.js"]
+
 ["browser_startup_homepage.js"]
 
 ["browser_text_link_without_browser_window.js"]
