@@ -500,6 +500,8 @@ skip-if = [
 
 ["test_htmleditor_toggle_text_direction.html"]
 
+["test_ime_content_observer_text_change_by_dom_mutations.html"]
+
 ["test_initial_selection_and_caret_of_designMode.html"]
 
 ["test_inlineTableEditing.html"]

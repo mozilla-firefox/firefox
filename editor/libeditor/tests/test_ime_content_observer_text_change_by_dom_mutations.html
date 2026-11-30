@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Test text change notifications caused by DOM mutations in a focused contenteditable</title>
+<script src="/tests/SimpleTest/SimpleTest.js"></script>
+<link rel="stylesheet" href="/tests/SimpleTest/test.css"/>
+<script>
+"use strict";
+
+// IMEContentObserver merges the DOM mutations into a DOM range and computes the
+// flattened text offsets only when it notifies IME, to avoid computing them
+// from the start of the editing host at every DOM mutation.  This test checks
+// that the text change notifications are still correct when web apps modify
+// the DOM, e.g., when they wrap each paragraph's text with <strong> like
+// TinyMCE does, or move/remove/insert nodes randomly.
+
+const {Cc, Ci} = SpecialPowers;
+const TIP = Cc["@mozilla.org/text-input-processor;1"].createInstance(
+  Ci.nsITextInputProcessor
+);
+const TIPListener = Cc[
+  "@mozilla.org/text-input-processor-listener;1"
+].createInstance(Ci.nsITextInputProcessorListener);
+let textChanges = [];
+TIPListener.setCallback(() => {
+  const notification = TIPListener.getNotification();
+  if (notification.type == "notify-text-change") {
+    textChanges.push({
+      offset: notification.offset,
+      removedLength: notification.removedLength,
+      addedLength: notification.addedLength,
+    });
+  }
+  return true;
+});
+
+const UINT32_MAX = 0xFFFFFFFF;
+
+function getFlatText() {
+  const result = SpecialPowers.DOMWindowUtils.sendQueryContentEvent(
+    SpecialPowers.DOMWindowUtils.QUERY_TEXT_CONTENT,
+    0,
+    UINT32_MAX,
+    0,
+    0
+  );
+  ok(result.succeeded, "eQueryTextContent should succeed");
+  return result.text;
+}
+
+function waitForFlush() {
+  return new Promise(resolve =>
+    requestAnimationFrame(() => requestAnimationFrame(resolve))
+  );
+}
+
+// Merge sequential text changes like TextChangeData::MergeWith() does.
+function mergeTextChanges(aChanges) {
+  let merged = null;
+  for (const change of aChanges) {
+    const start = change.offset;
+    const removedEnd = start + change.removedLength;
+    const addedEnd = start + change.addedLength;
+    if (!merged) {
+      merged = {start, removedEnd, addedEnd};
+      continue;
+    }
+    // "merged" ranges are in the old text (removedEnd) and the intermediate
+    // text (addedEnd).  "change" ranges are in the intermediate text (start,
+    // removedEnd) and the new text (addedEnd).
+    const newStart = Math.min(merged.start, start);
+    const delta1 = merged.addedEnd - merged.removedEnd;
+    const newRemovedEnd = Math.max(merged.removedEnd, removedEnd - delta1);
+    const delta2 = addedEnd - removedEnd;
+    const newAddedEnd = Math.max(merged.addedEnd + delta2, addedEnd);
+    merged = {
+      start: newStart,
+      removedEnd: newRemovedEnd,
+      addedEnd: newAddedEnd,
+    };
+  }
+  return merged;
+}
+
+// If aExpected is specified, the merged text change should be exactly same as
+// it, i.e., it should not contain unchanged text more than necessary.
+async function checkTextChange(aMutator, aDescription, aExpected = null) {
+  const oldText = getFlatText();
+  textChanges = [];
+  const mutationDescription = aMutator();
+  if (mutationDescription) {
+    aDescription += `: ${mutationDescription}`;
+  }
+  await waitForFlush();
+  const newText = getFlatText();
+  const merged = mergeTextChanges(textChanges);
+  if (oldText == newText && !merged) {
+    return;
+  }
+  if (!merged) {
+    ok(false, `${aDescription}: text change should be notified`);
+    return;
+  }
+  ok(
+    merged.removedEnd <= oldText.length,
+    `${aDescription}: removed range of text change ${JSON.stringify(merged)} ` +
+      `should be in the old text (${oldText.length})`
+  );
+  ok(
+    merged.addedEnd <= newText.length,
+    `${aDescription}: added range of text change ${JSON.stringify(merged)} ` +
+      `should be in the new text (${newText.length})`
+  );
+  if (aExpected) {
+    isDeeply(
+      merged,
+      aExpected,
+      `${aDescription}: text change should be the expected range`
+    );
+  }
+  is(
+    newText.substring(0, merged.start),
+    oldText.substring(0, merged.start),
+    `${aDescription}: text before the change offset ${merged.start} ` +
+      `should not be modified`
+  );
+  is(
+    newText.substring(merged.addedEnd),
+    oldText.substring(merged.removedEnd),
+    `${aDescription}: text after the change ${JSON.stringify(merged)} ` +
+      `should not be modified`
+  );
+}
+
+// Linear congruential generator.  Use Math.imul() to keep the multiplication
+// in 32-bit integer because the product of doubles loses the low bits.
+let seed = 1;
+function random(aMax) {
+  seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff;
+  // The low bits of LCG have short periods.  So, use the high bits.
+  return (seed >>> 16) % aMax;
+}
+
+function getAllNodes(aRoot) {
+  const result = [];
+  const walker = document.createTreeWalker(aRoot, NodeFilter.SHOW_ALL);
+  while (walker.nextNode()) {
+    result.push(walker.currentNode);
+  }
+  return result;
+}
+
+const tagNames = ["p", "div", "strong", "span", "b", "br", "li", "img"];
+// The fixed cases check void elements which have a child.  FIXME: The random
+// mutations do not add children to void elements because IMEContentObserver
+// and ContentEventHandler may not compute the flattened text consistently when
+// void elements have nested or multiple children.
+const voidTagNames = ["br", "img"];
+const isVoidElement = aNode =>
+  aNode.nodeType == Node.ELEMENT_NODE && voidTagNames.includes(aNode.localName);
+
+function randomMutation(aEditingHost) {
+  const nodes = getAllNodes(aEditingHost);
+  const containers = [
+    aEditingHost,
+    ...nodes.filter(node => node.nodeType == Node.ELEMENT_NODE &&
+                            !isVoidElement(node)),
+  ];
+  const randomContainer = () => containers[random(containers.length)];
+  const randomNode = () => nodes[random(nodes.length)];
+  const randomChild = aContainer =>
+    aContainer.childNodes[random(aContainer.childNodes.length + 1)] || null;
+  const texts = nodes.filter(node => node.nodeType == Node.TEXT_NODE);
+  switch (random(9)) {
+    case 0:
+    case 1: {
+      const container = randomContainer();
+      const newNode = random(2)
+        ? document.createElement(tagNames[random(tagNames.length)])
+        : document.createTextNode(`t${random(100)}`);
+      if (newNode.nodeType == Node.ELEMENT_NODE &&
+          !isVoidElement(newNode) &&
+          random(2)) {
+        newNode.appendChild(document.createTextNode(`x${random(10)}`));
+      }
+      container.insertBefore(newNode, randomChild(container));
+      return "insert a node";
+    }
+    case 2:
+      if (nodes.length) {
+        randomNode().remove();
+      }
+      return "remove a node";
+    case 3:
+      if (nodes.length) {
+        const node = randomNode();
+        const strong = document.createElement("strong");
+        node.parentNode.insertBefore(strong, node);
+        strong.appendChild(node);
+      }
+      return "wrap a node";
+    case 4:
+      if (nodes.length) {
+        const node = randomNode();
+        const container = randomContainer();
+        if (!node.contains(container)) {
+          container.insertBefore(node, randomChild(container));
+        }
+      }
+      return "move a node";
+    case 5:
+      if (texts.length) {
+        const text = texts[random(texts.length)];
+        text.insertData(random(text.length + 1), "ab");
+      }
+      return "insert text";
+    case 6:
+      if (texts.length) {
+        const text = texts[random(texts.length)];
+        if (text.length) {
+          text.deleteData(random(text.length), 1);
+        }
+      }
+      return "delete text";
+    case 7: {
+      const elements = nodes.filter(
+        node => node.nodeType == Node.ELEMENT_NODE
+      );
+      if (elements.length) {
+        const element = elements[random(elements.length)];
+        while (element.firstChild) {
+          element.parentNode.insertBefore(element.firstChild, element);
+        }
+        element.remove();
+      }
+      return "unwrap an element";
+    }
+    default: {
+      const container = randomContainer();
+      const fragment = document.createDocumentFragment();
+      for (let i = 0; i < 3; i++) {
+        const element = document.createElement(
+          tagNames[random(tagNames.length)]
+        );
+        if (!isVoidElement(element)) {
+          element.textContent = `f${i}`;
+        }
+        fragment.appendChild(element);
+      }
+      container.insertBefore(fragment, randomChild(container));
+      return "insert a fragment";
+    }
+  }
+}
+
+SimpleTest.waitForExplicitFinish();
+SimpleTest.waitForFocus(async () => {
+  TIP.beginInputTransactionForTests(window, TIPListener);
+  const editingHost = document.querySelector("div[contenteditable]");
+  const initialHTML = (() => {
+    let html = "";
+    for (let i = 0; i < 10; i++) {
+      html += `<p>line ${i} <b>bold</b> tail</p>`;
+    }
+    return html;
+  })();
+
+  // Wrap text of each paragraph with <strong> like TinyMCE does.
+  editingHost.innerHTML = initialHTML;
+  editingHost.focus();
+  getSelection().collapse(editingHost.firstChild.firstChild, 0);
+  await waitForFlush();
+  await checkTextChange(
+    () => {
+      for (const p of editingHost.querySelectorAll("p")) {
+        for (const child of Array.from(p.childNodes)) {
+          const strong = document.createElement("strong");
+          p.insertBefore(strong, child);
+          strong.appendChild(child);
+        }
+      }
+    },
+    "Wrapping all children of each paragraph with <strong>"
+  );
+  is(
+    editingHost.querySelectorAll("strong").length,
+    30,
+    "All children of the paragraphs should've been wrapped"
+  );
+
+  // Modify all text nodes in the tree order in a task, including in nested
+  // inline elements.
+  const nestedInlineHTML = (() => {
+    let html = "";
+    for (let i = 0; i < 10; i++) {
+      html += `<p><strong><em>line ${i}</em></strong><b><i><u>bold</u></i></b></p>`;
+    }
+    return html;
+  })();
+  for (const [htmlDescription, html] of [
+    ["", initialHTML],
+    [" in nested inline elements", nestedInlineHTML],
+  ]) {
+    for (const [description, modifier] of [
+      ["Appending text to all text nodes", text => (text.data += "x")],
+      ["Inserting text at start of all text nodes", text => text.insertData(0, "y")],
+      ["Deleting first character of all text nodes", text => text.deleteData(0, 1)],
+    ]) {
+      editingHost.innerHTML = html;
+      editingHost.focus();
+      getSelection().collapse(editingHost.firstChild.firstChild, 0);
+      await waitForFlush();
+      await checkTextChange(
+        () => {
+          const marker = document.createElement("span");
+          marker.textContent = "seed";
+          editingHost.insertBefore(marker, editingHost.firstChild);
+          const nodes = getAllNodes(editingHost).filter(node => !marker.contains(node));
+          for (const node of nodes) {
+            if (node.nodeType == Node.TEXT_NODE) {
+              modifier(node);
+            }
+          }
+        },
+        description + htmlDescription
+      );
+    }
+  }
+
+  // Text inside a void element has different flat-text boundary semantics.
+  for (const tagName of ["br", "meta", "img"]) {
+    editingHost.innerHTML = "<p>prefix</p>";
+    const element = document.createElement(tagName);
+    const text = document.createTextNode("inside");
+    element.appendChild(text);
+    editingHost.appendChild(element);
+    editingHost.focus();
+    getSelection().collapse(editingHost.firstChild.firstChild, 0);
+    await waitForFlush();
+    for (const [description, modifier] of [
+      ["append", () => text.appendData("x")],
+      ["insert", () => text.insertData(0, "y")],
+      ["delete", () => text.deleteData(0, 1)],
+    ]) {
+      await checkTextChange(
+        modifier,
+        `${description} in first child of ${tagName}`
+      );
+    }
+  }
+
+  // Wrap text of each paragraph with void elements.  Text length before the
+  // first child of a void element does not contain the line break caused by
+  // the void element.
+  for (const tagName of ["br", "meta", "img"]) {
+    editingHost.innerHTML = initialHTML;
+    editingHost.focus();
+    getSelection().collapse(editingHost.firstChild.firstChild, 0);
+    await waitForFlush();
+    await checkTextChange(
+      () => {
+        for (const p of editingHost.querySelectorAll("p")) {
+          for (const child of Array.from(p.childNodes)) {
+            const element = document.createElement(tagName);
+            p.insertBefore(element, child);
+            element.appendChild(child);
+          }
+        }
+      },
+      `Wrapping all children of each paragraph with <${tagName}>`
+    );
+  }
+
+  editingHost.innerHTML = "<p>prefix</p><span><span></span></span><p>suffix</p>";
+  await waitForFlush();
+  await checkTextChange(
+    () => {
+      const wrapper = editingHost.children[1];
+      wrapper.firstChild.appendChild(document.createElement("span"));
+      wrapper.remove();
+      editingHost.appendChild(wrapper);
+      wrapper.firstChild.appendChild(document.createTextNode("moved"));
+    },
+    "Moving an empty subtree before inserting text into it"
+  );
+
+  // The boundaries of the pending change must be kept in the DOM when the nodes
+  // containing them are removed, split, merged or moved.
+  for (const [description, mutator] of [
+    [
+      "Removing the paragraph containing both boundaries",
+      () => {
+        const p = editingHost.children[1];
+        p.firstChild.appendData("x");
+        p.remove();
+      },
+    ],
+    [
+      "Removing the text node containing the end boundary",
+      () => {
+        editingHost.children[1].firstChild.appendData("x");
+        editingHost.children[3].firstChild.insertData(0, "y");
+        editingHost.children[3].firstChild.remove();
+      },
+    ],
+    [
+      "Moving the paragraph containing the start boundary after the end",
+      () => {
+        editingHost.children[1].firstChild.insertData(2, "z");
+        editingHost.children[4].lastChild.appendData("w");
+        editingHost.appendChild(editingHost.children[1]);
+      },
+    ],
+    [
+      "Splitting the text node containing both boundaries",
+      () => {
+        const text = editingHost.children[2].firstChild;
+        text.insertData(1, "ab");
+        text.insertData(6, "cd");
+        text.splitText(4);
+      },
+    ],
+    [
+      "Merging text nodes after modifying the second one",
+      () => {
+        const p = editingHost.children[2];
+        p.insertBefore(document.createTextNode("first "), p.firstChild);
+        p.childNodes[1].appendData("second");
+        p.normalize();
+      },
+    ],
+    [
+      "Modifying text at both ends of the editing host",
+      () => {
+        editingHost.firstElementChild.firstChild.insertData(0, "start ");
+        editingHost.lastElementChild.lastChild.appendData(" end");
+      },
+    ],
+    [
+      "Deleting text in the middle of a text node",
+      () => editingHost.children[2].firstChild.deleteData(2, 3),
+    ],
+    [
+      "Replacing text in the middle of a text node twice",
+      () => {
+        const text = editingHost.children[2].firstChild;
+        text.replaceData(4, 1, "abc");
+        text.replaceData(1, 2, "");
+      },
+    ],
+    [
+      "Prepending paragraphs",
+      () => {
+        for (let i = 0; i < 5; i++) {
+          const p = document.createElement("p");
+          p.textContent = `prepended ${i}`;
+          editingHost.insertBefore(p, editingHost.firstChild);
+        }
+      },
+    ],
+    [
+      "Appending paragraphs",
+      () => {
+        for (let i = 0; i < 5; i++) {
+          const p = document.createElement("p");
+          p.textContent = `appended ${i}`;
+          editingHost.appendChild(p);
+        }
+      },
+    ],
+    [
+      "Replacing every paragraph",
+      () => {
+        for (const p of Array.from(editingHost.children)) {
+          const newP = document.createElement("p");
+          newP.textContent = "replaced";
+          p.replaceWith(newP);
+        }
+      },
+    ],
+    [
+      "Removing all children from the last one",
+      () => {
+        while (editingHost.lastChild) {
+          editingHost.lastChild.remove();
+        }
+      },
+    ],
+    [
+      "Removing all children from the first one",
+      () => {
+        while (editingHost.firstChild) {
+          editingHost.firstChild.remove();
+        }
+      },
+    ],
+    [
+      "Removing paragraphs in the middle and inserting text there",
+      () => {
+        editingHost.children[4].remove();
+        editingHost.children[4].remove();
+        editingHost.insertBefore(
+          document.createTextNode("inserted"),
+          editingHost.children[4]
+        );
+      },
+    ],
+    [
+      "Replacing all content after modifying a text node",
+      () => {
+        editingHost.children[3].firstChild.appendData("x");
+        editingHost.innerHTML = "<p>new <b>content</b></p>";
+      },
+    ],
+  ]) {
+    editingHost.innerHTML = initialHTML;
+    editingHost.focus();
+    getSelection().collapse(editingHost.firstChild.firstChild, 0);
+    await waitForFlush();
+    await checkTextChange(mutator, description);
+  }
+
+  // IMEContentObserver compares the DOM points of the mutations with the
+  // boundaries of the pending change.  Check that the merged change is exact
+  // when the points are deep in different subtrees or at different depths.
+  // The tree has only inline elements, so the flattened text is same as
+  // textContent and the expected offsets can be computed with Range.
+  const kDepth = 50;
+  const appendDeepBranch = (aParent, aBranch, aDepth) => {
+    const element = document.createElement(aDepth % 2 ? "b" : "span");
+    element.appendChild(document.createTextNode(`<${aBranch}.${aDepth}`));
+    if (aDepth + 1 < kDepth) {
+      appendDeepBranch(element, aBranch, aDepth + 1);
+    }
+    element.appendChild(document.createTextNode(`${aBranch}.${aDepth}>`));
+    aParent.appendChild(element);
+  };
+  const getDeepElement = (aBranch, aDepth) => {
+    let element = editingHost.children[aBranch];
+    for (let i = 0; i < aDepth; i++) {
+      element = element.firstElementChild;
+    }
+    return element;
+  };
+  const getOffset = (aContainer, aOffset) => {
+    const range = document.createRange();
+    range.setStart(editingHost, 0);
+    range.setEnd(aContainer, aOffset);
+    return range.toString().length;
+  };
+  const getOffsetBefore = aNode =>
+    getOffset(aNode.parentNode, Array.from(aNode.parentNode.childNodes).indexOf(aNode));
+  const getOffsetAfter = aNode => getOffsetBefore(aNode) + aNode.textContent.length;
+  const kDeepest = kDepth - 1;
+  for (const [description, mutatorAndExpectation] of [
+    [
+      "Inserting text deep in different subtrees in the tree order",
+      () => {
+        const first = getDeepElement(0, kDeepest).firstChild;
+        const last = getDeepElement(2, kDeepest).lastChild;
+        const start = getOffset(first, 1);
+        const end = getOffset(last, 2);
+        return [
+          () => {
+            first.insertData(1, "ab");
+            last.insertData(2, "cd");
+          },
+          {start, removedEnd: end, addedEnd: end + 4},
+        ];
+      },
+    ],
+    [
+      "Inserting text deep in different subtrees in the reverse order",
+      () => {
+        const first = getDeepElement(0, kDeepest).firstChild;
+        const last = getDeepElement(2, kDeepest).lastChild;
+        const start = getOffset(first, 1);
+        const end = getOffset(last, 2);
+        return [
+          () => {
+            last.insertData(2, "cd");
+            first.insertData(1, "ab");
+          },
+          {start, removedEnd: end, addedEnd: end + 4},
+        ];
+      },
+    ],
+    [
+      "Deleting text at different depths in the reverse order",
+      () => {
+        const first = getDeepElement(1, 20).firstChild;
+        const middle = getDeepElement(1, kDeepest).lastChild;
+        const last = getDeepElement(2, 0).lastChild;
+        const start = getOffset(first, 0);
+        const end = getOffset(last, 1) + 1;
+        return [
+          () => {
+            last.deleteData(1, 1);
+            middle.deleteData(0, 1);
+            first.deleteData(0, 2);
+          },
+          {start, removedEnd: end, addedEnd: end - 4},
+        ];
+      },
+    ],
+    [
+      "Removing a subtree after modifying text deep in it",
+      () => {
+        const element = getDeepElement(1, 10);
+        const text = getDeepElement(1, kDeepest).firstChild;
+        const start = getOffsetBefore(element);
+        const end = getOffsetAfter(element);
+        return [
+          () => {
+            text.insertData(1, "ab");
+            element.remove();
+          },
+          {start, removedEnd: end, addedEnd: start},
+        ];
+      },
+    ],
+    [
+      "Inserting a text node deep and removing a shallow subtree after it",
+      () => {
+        const element = getDeepElement(0, kDeepest);
+        const removingElement = editingHost.children[2];
+        const start = getOffset(element, 1);
+        const end = getOffsetAfter(removingElement);
+        const removedLength = removingElement.textContent.length;
+        return [
+          () => {
+            element.insertBefore(document.createTextNode("new"), element.lastChild);
+            removingElement.remove();
+          },
+          {start, removedEnd: end, addedEnd: end + "new".length - removedLength},
+        ];
+      },
+    ],
+    [
+      "Moving a deep subtree into a different deep subtree before it",
+      () => {
+        const movingElement = getDeepElement(2, kDeepest - 1);
+        const container = getDeepElement(0, 30);
+        const start = getOffset(container, 1);
+        const end = getOffsetAfter(movingElement);
+        return [
+          () => {
+            container.insertBefore(movingElement, container.childNodes[1]);
+          },
+          {start, removedEnd: end, addedEnd: end},
+        ];
+      },
+    ],
+  ]) {
+    editingHost.innerHTML = "";
+    for (let branch = 0; branch < 3; branch++) {
+      appendDeepBranch(editingHost, branch, 0);
+    }
+    editingHost.focus();
+    getSelection().collapse(editingHost.firstChild.firstChild, 0);
+    await waitForFlush();
+    is(
+      getFlatText(),
+      editingHost.textContent,
+      `${description}: flattened text of the deep tree should be same as textContent`
+    );
+    const [mutator, expected] = mutatorAndExpectation();
+    await checkTextChange(mutator, description, expected);
+  }
+
+  for (let round = 1; round <= 10; round++) {
+    seed = round;
+    editingHost.innerHTML = initialHTML;
+    editingHost.focus();
+    getSelection().collapse(editingHost.firstChild.firstChild, 0);
+    await waitForFlush();
+    for (let i = 0; i < 60; i++) {
+      await checkTextChange(
+        () => randomMutation(editingHost),
+        `Round ${round}, step ${i}`
+      );
+    }
+    // Check multiple mutations in a task too.
+    await checkTextChange(
+      () => {
+        const descriptions = [];
+        for (let i = 0; i < 20; i++) {
+          descriptions.push(randomMutation(editingHost));
+        }
+        return descriptions.join(", ");
+      },
+      `Round ${round}, multiple mutations in a task`
+    );
+  }
+  SimpleTest.finish();
+});
+</script>
+</head>
+<body>
+<div contenteditable spellcheck="false"></div>
+</body>
+</html>
