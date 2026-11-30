@@ -5,6 +5,7 @@ support-files = ["file_voiceschanged.html"]
 
 ["test_voiceschanged.html"]
 skip-if = [
+  "repeat", # Checks the voices of a fresh browser, which a repeated run has already loaded.
   "os == 'win' && os_version == '11.26100' && opt && verify-standalone",
   "os == 'win' && os_version == '11.26200' && opt && verify-standalone",
 ]
