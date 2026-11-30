@@ -16,7 +16,10 @@ const DEFAULT_IGNORE_FIELDS = "input,moz-multiline-editor";
  */
 add_task(async function test_textarea_ignored_with_feature_gate() {
   await SpecialPowers.pushPrefEnv({
-    set: [["browser.ml.chat.shortcuts.ignoreFields", DEFAULT_IGNORE_FIELDS]],
+    set: [
+      ["browser.highlightToSearch.featureGate", false],
+      ["browser.ml.chat.shortcuts.ignoreFields", DEFAULT_IGNORE_FIELDS],
+    ],
   });
   Assert.ok(
     !GenAI.ignoredInputs.has("textarea"),

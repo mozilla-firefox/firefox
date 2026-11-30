@@ -72,6 +72,7 @@ function assertContentAnalysisRequest(
 add_task(async function testClipboardPasteIntoChatShortcut() {
   await SpecialPowers.pushPrefEnv({
     set: [
+      ["browser.highlightToSearch.featureGate", false],
       ["browser.ml.chat.shortcuts", true],
       ["browser.ml.chat.shortcuts.custom", true],
       ["browser.ml.chat.provider", CHAT_PROVIDER_URL],
