@@ -130,7 +130,7 @@ export class DevToolsProcessParent extends JSProcessActorParent {
         `Watcher Actor with ID '${watcherActorID}' can't be found.`
       );
     }
-    const { innerWindowId } = targetActorForm;
+    const { innerWindowId, isTopLevelTarget } = targetActorForm;
     if (innerWindowId) {
       const windowGlobal = WindowGlobalParent.getByInnerWindowId(innerWindowId);
       if (!windowGlobal) {
@@ -143,7 +143,12 @@ export class DevToolsProcessParent extends JSProcessActorParent {
           `The target's window global  ${innerWindowId}' ${windowGlobal.domProcess.osPid} doesn't relate to this process ${this.manager.osPid}`
         );
       }
-    } else if (targetActorForm.isTopLevelTarget) {
+      if (isTopLevelTarget && windowGlobal.browsingContext.parent) {
+        throw new Error(
+          `The target's window global ${innerWindowId}' has a parent BrowsingContext whereas it is reported to be top level target`
+        );
+      }
+    } else if (isTopLevelTarget) {
       throw new Error("Unexpected top level target without an innerWindowId");
     }
     const connection = watcher.conn;
