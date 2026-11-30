@@ -9254,21 +9254,6 @@ class MIsTypedArray : public MUnaryInstruction,
   }
 };
 
-// Allocate the generator object for a frame.
-class MGenerator : public MTernaryInstruction,
-                   public MixPolicy<ObjectPolicy<0>, ObjectPolicy<1>>::Data {
-  explicit MGenerator(MDefinition* callee, MDefinition* environmentChain,
-                      MDefinition* argsObject)
-      : MTernaryInstruction(classOpcode, callee, environmentChain, argsObject) {
-    setResultType(MIRType::Object);
-  };
-
- public:
-  INSTRUCTION_HEADER(Generator)
-  TRIVIAL_NEW_WRAPPERS
-  NAMED_OPERANDS((0, callee), (1, environmentChain), (2, argsObject))
-};
-
 class MMaybeExtractAwaitValue : public MBinaryInstruction,
                                 public BoxPolicy<0>::Data {
   explicit MMaybeExtractAwaitValue(MDefinition* value, MDefinition* canSkip)

@@ -3893,7 +3893,15 @@
   lir_result_type: none
 
 - name: Generator
-  gen_boilerplate: false
+  doc: |
+    Allocate the generator object for a frame.
+  operands:
+    callee: Object
+    environmentChain: Object
+    argsObject: Value
+  result_type: Object
+  possibly_calls: true
+  generate_lir: true
 
 - name: ModuleGenerator
   operands:
