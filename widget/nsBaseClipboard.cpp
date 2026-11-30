@@ -876,11 +876,14 @@ NS_IMETHODIMP nsBaseClipboard::GetDataSnapshot(
   }
 
   // We want to disable security check for automated tests that have the pref
-  // set to true, or extension that have clipboard read permission.
+  // set to true, extension that have clipboard read permission, or sites that
+  // have been granted the clipboard-read permission.
   if (mozilla::StaticPrefs::
           dom_events_testing_asyncClipboard_DoNotUseDirectly() ||
       nsContentUtils::PrincipalHasPermission(*aRequestingPrincipal,
-                                             nsGkAtoms::clipboardRead)) {
+                                             nsGkAtoms::clipboardRead) ||
+      nsContentUtils::IsExactSitePermAllow(aRequestingPrincipal,
+                                           "clipboard-read"_ns)) {
     GetDataSnapshotInternal(aFlavorList, aWhichClipboard,
                             aRequestingWindowContext, aRequestingPrincipal,
                             aCallback);
@@ -905,6 +908,14 @@ NS_IMETHODIMP nsBaseClipboard::GetDataSnapshot(
     GetDataSnapshotInternal(aFlavorList, aWhichClipboard,
                             aRequestingWindowContext, aRequestingPrincipal,
                             aCallback);
+    return NS_OK;
+  }
+
+  if (nsContentUtils::IsExactSitePermDeny(aRequestingPrincipal,
+                                          "clipboard-read"_ns)) {
+    MOZ_CLIPBOARD_LOG("%s: reject due to clipboard-read permission",
+                      __FUNCTION__);
+    aCallback->OnError(NS_ERROR_DOM_NOT_ALLOWED_ERR);
     return NS_OK;
   }
 
