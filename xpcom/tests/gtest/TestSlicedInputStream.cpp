@@ -344,6 +344,113 @@ TEST(TestSlicedInputStream, StartMuchBiggerThan)
   ASSERT_EQ((uint64_t)0, count);
 }
 
+TEST(TestSlicedInputStream, ExactLength)
+{
+  nsCString buf;
+  buf.SetLength(500);
+  for (uint32_t i = 0; i < 500; ++i) {
+    buf.BeginWriting()[i] = i % 10;
+  }
+
+  RefPtr stream = MakeRefPtr<NonSeekableStringStream>(buf);
+  RefPtr sis = MakeRefPtr<SlicedInputStream>(stream.forget(), 100, 400, true);
+
+  char buf2[4096];
+  uint32_t count;
+  ASSERT_EQ(NS_OK, sis->Read(buf2, sizeof(buf2), &count));
+  ASSERT_EQ((uint64_t)400, count);
+  ASSERT_EQ(Substring(buf, 100, count), Substring(buf2, count));
+
+  ASSERT_EQ(NS_OK, sis->Read(buf2, sizeof(buf2), &count));
+  ASSERT_EQ((uint64_t)0, count);
+}
+
+TEST(TestSlicedInputStream, ExactLengthBiggerThan)
+{
+  nsCString buf;
+  buf.SetLength(500);
+  for (uint32_t i = 0; i < 500; ++i) {
+    buf.BeginWriting()[i] = i % 10;
+  }
+
+  RefPtr stream = MakeRefPtr<NonSeekableStringStream>(buf);
+  RefPtr sis = MakeRefPtr<SlicedInputStream>(stream.forget(), 100, 401, true);
+
+  char buf2[4096];
+  uint32_t count;
+  ASSERT_EQ(NS_OK, sis->Read(buf2, sizeof(buf2), &count));
+  ASSERT_EQ((uint64_t)400, count);
+
+  ASSERT_EQ(NS_BASE_STREAM_INCOMPLETE, sis->Read(buf2, sizeof(buf2), &count));
+  ASSERT_EQ((uint64_t)0, count);
+}
+
+TEST(TestSlicedInputStream, ExactStartBiggerThan)
+{
+  nsCString buf;
+  buf.SetLength(500);
+  for (uint32_t i = 0; i < 500; ++i) {
+    buf.BeginWriting()[i] = i % 10;
+  }
+
+  nsCOMPtr<nsIInputStream> seekable;
+  NS_NewCStringInputStream(getter_AddRefs(seekable), buf);
+  RefPtr sis = MakeRefPtr<SlicedInputStream>(seekable.forget(), 4000, 0, true);
+
+  char buf2[4096];
+  uint32_t count;
+  ASSERT_EQ(NS_ERROR_INVALID_ARG, sis->Read(buf2, sizeof(buf2), &count));
+  ASSERT_EQ((uint64_t)0, count);
+
+  RefPtr stream = MakeRefPtr<NonSeekableStringStream>(buf);
+  sis = MakeRefPtr<SlicedInputStream>(stream.forget(), 4000, 0, true);
+  ASSERT_EQ(NS_BASE_STREAM_INCOMPLETE, sis->Read(buf2, sizeof(buf2), &count));
+  ASSERT_EQ((uint64_t)0, count);
+}
+
+TEST(TestSlicedInputStream, ExactLengthPipeClosed)
+{
+  nsCOMPtr<nsIAsyncInputStream> reader;
+  nsCOMPtr<nsIAsyncOutputStream> writer;
+  NS_NewPipe2(getter_AddRefs(reader), getter_AddRefs(writer), true, true);
+
+  RefPtr sis = MakeRefPtr<SlicedInputStream>(do_AddRef(reader), 0, 10, true);
+
+  uint32_t count;
+  ASSERT_EQ(NS_OK, writer->Write("hello", 5, &count));
+  ASSERT_EQ((uint32_t)5, count);
+
+  char buf[4096];
+  ASSERT_EQ(NS_OK, sis->Read(buf, sizeof(buf), &count));
+  ASSERT_EQ((uint32_t)5, count);
+
+  ASSERT_EQ(NS_BASE_STREAM_WOULD_BLOCK, sis->Read(buf, sizeof(buf), &count));
+  ASSERT_EQ(NS_OK, sis->StreamStatus());
+
+  writer->Close();
+
+  ASSERT_EQ(NS_BASE_STREAM_INCOMPLETE, sis->Read(buf, sizeof(buf), &count));
+  ASSERT_EQ(NS_BASE_STREAM_INCOMPLETE, sis->StreamStatus());
+  uint64_t length;
+  ASSERT_EQ(NS_BASE_STREAM_INCOMPLETE, sis->Available(&length));
+}
+
+TEST(TestSlicedInputStream, ExactLengthPipeError)
+{
+  nsCOMPtr<nsIAsyncInputStream> reader;
+  nsCOMPtr<nsIAsyncOutputStream> writer;
+  NS_NewPipe2(getter_AddRefs(reader), getter_AddRefs(writer), true, true);
+
+  RefPtr sis = MakeRefPtr<SlicedInputStream>(do_AddRef(reader), 0, 10, true);
+
+  writer->CloseWithStatus(NS_ERROR_ABORT);
+
+  char buf[4096];
+  uint32_t count;
+  ASSERT_EQ(NS_ERROR_ABORT, sis->Read(buf, sizeof(buf), &count));
+  ASSERT_EQ(NS_ERROR_ABORT, sis->StreamStatus());
+}
+
 // What if the length is 0?
 TEST(TestSlicedInputStream, Length0)
 {

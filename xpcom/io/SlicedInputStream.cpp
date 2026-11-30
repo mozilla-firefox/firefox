@@ -31,8 +31,9 @@ NS_INTERFACE_MAP_BEGIN(SlicedInputStream)
                                      mWeakAsyncInputStream || !mInputStream)
   NS_INTERFACE_MAP_ENTRY_CONDITIONAL(nsIInputStreamCallback,
                                      mWeakAsyncInputStream || !mInputStream)
-  NS_INTERFACE_MAP_ENTRY_CONDITIONAL(nsIInputStreamLength,
-                                     mWeakInputStreamLength || !mInputStream)
+  NS_INTERFACE_MAP_ENTRY_CONDITIONAL(
+      nsIInputStreamLength,
+      mExactLength || mWeakInputStreamLength || !mInputStream)
   NS_INTERFACE_MAP_ENTRY_CONDITIONAL(
       nsIAsyncInputStreamLength, mWeakAsyncInputStreamLength || !mInputStream)
   NS_INTERFACE_MAP_ENTRY_CONDITIONAL(
@@ -52,7 +53,7 @@ static constexpr uint64_t kMaxStreamPos = INT64_MAX;
 
 SlicedInputStream::SlicedInputStream(
     already_AddRefed<nsIInputStream> aInputStream, uint64_t aStart,
-    uint64_t aLength)
+    uint64_t aLength, bool aExactLength)
     : mWeakCloneableInputStream(nullptr),
       mWeakIPCSerializableInputStream(nullptr),
       mWeakSeekableInputStream(nullptr),
@@ -62,6 +63,7 @@ SlicedInputStream::SlicedInputStream(
       mWeakAsyncInputStreamLength(nullptr),
       mStart(std::clamp<uint64_t>(aStart, 0, kMaxStreamPos)),
       mLength(std::clamp<uint64_t>(aLength, 0, kMaxStreamPos - mStart)),
+      mExactLength(aExactLength),
       mCurPos(0),
       mClosed(false),
       mAsyncWaitFlags(0),
@@ -81,6 +83,7 @@ SlicedInputStream::SlicedInputStream()
       mWeakAsyncInputStreamLength(nullptr),
       mStart(0),
       mLength(0),
+      mExactLength(false),
       mCurPos(0),
       mClosed(false),
       mAsyncWaitFlags(0),
@@ -123,15 +126,18 @@ void SlicedInputStream::SetSourceStream(
     mWeakAsyncInputStream = asyncInputStream;
   }
 
-  nsCOMPtr<nsIInputStreamLength> streamLength = do_QueryInterface(mInputStream);
-  if (streamLength && SameCOMIdentity(mInputStream, streamLength)) {
-    mWeakInputStreamLength = streamLength;
-  }
+  if (!mExactLength) {
+    nsCOMPtr<nsIInputStreamLength> streamLength =
+        do_QueryInterface(mInputStream);
+    if (streamLength && SameCOMIdentity(mInputStream, streamLength)) {
+      mWeakInputStreamLength = streamLength;
+    }
 
-  nsCOMPtr<nsIAsyncInputStreamLength> asyncStreamLength =
-      do_QueryInterface(mInputStream);
-  if (asyncStreamLength && SameCOMIdentity(mInputStream, asyncStreamLength)) {
-    mWeakAsyncInputStreamLength = asyncStreamLength;
+    nsCOMPtr<nsIAsyncInputStreamLength> asyncStreamLength =
+        do_QueryInterface(mInputStream);
+    if (asyncStreamLength && SameCOMIdentity(mInputStream, asyncStreamLength)) {
+      mWeakAsyncInputStreamLength = asyncStreamLength;
+    }
   }
 }
 
@@ -150,6 +156,14 @@ uint64_t SlicedInputStream::AdjustRange(uint64_t aRange) {
   }
 
   return aRange;
+}
+
+nsresult SlicedInputStream::MaybeIncomplete(nsresult aRv) {
+  if (mExactLength && (aRv == NS_OK || aRv == NS_BASE_STREAM_CLOSED) &&
+      mCurPos < mStart + mLength) {
+    return NS_BASE_STREAM_INCOMPLETE;
+  }
+  return aRv;
 }
 
 // nsIInputStream interface
@@ -171,13 +185,13 @@ SlicedInputStream::Available(uint64_t* aLength) {
 
   MutexAutoLock lock(mMutex);
   if (mClosed) {
-    return NS_BASE_STREAM_CLOSED;
+    return MaybeIncomplete(NS_BASE_STREAM_CLOSED);
   }
 
   nsresult rv = mInputStream->Available(aLength);
   if (rv == NS_BASE_STREAM_CLOSED) {
     mClosed = true;
-    return rv;
+    return MaybeIncomplete(rv);
   }
 
   if (NS_WARN_IF(NS_FAILED(rv))) {
@@ -194,12 +208,13 @@ SlicedInputStream::StreamStatus() {
 
   MutexAutoLock lock(mMutex);
   if (mClosed) {
-    return NS_BASE_STREAM_CLOSED;
+    return MaybeIncomplete(NS_BASE_STREAM_CLOSED);
   }
 
   nsresult rv = mInputStream->StreamStatus();
   if (rv == NS_BASE_STREAM_CLOSED) {
     mClosed = true;
+    return MaybeIncomplete(rv);
   }
   return rv;
 }
@@ -210,7 +225,7 @@ SlicedInputStream::Read(char* aBuffer, uint32_t aCount, uint32_t* aReadCount) {
 
   MutexAutoLock lock(mMutex);
   if (mClosed) {
-    return NS_OK;
+    return MaybeIncomplete(NS_OK);
   }
 
   if (mCurPos < mStart) {
@@ -232,11 +247,11 @@ SlicedInputStream::Read(char* aBuffer, uint32_t aCount, uint32_t* aReadCount) {
         nsresult rv = mInputStream->Read(buf, bufCount, &bytesRead);
         if (NS_SUCCEEDED(rv) && bytesRead == 0) {
           mClosed = true;
-          return rv;
+          return MaybeIncomplete(rv);
         }
 
         if (NS_WARN_IF(NS_FAILED(rv))) {
-          return rv;
+          return MaybeIncomplete(rv);
         }
 
         mCurPos += bytesRead;
@@ -257,11 +272,11 @@ SlicedInputStream::Read(char* aBuffer, uint32_t aCount, uint32_t* aReadCount) {
   nsresult rv = mInputStream->Read(aBuffer, aCount, aReadCount);
   if (NS_SUCCEEDED(rv) && *aReadCount == 0) {
     mClosed = true;
-    return rv;
+    return MaybeIncomplete(rv);
   }
 
   if (NS_WARN_IF(NS_FAILED(rv))) {
-    return rv;
+    return MaybeIncomplete(rv);
   }
 
   mCurPos += *aReadCount;
@@ -307,8 +322,8 @@ SlicedInputStream::Clone(nsIInputStream** aResult) {
     return rv;
   }
 
-  nsCOMPtr<nsIInputStream> sis =
-      new SlicedInputStream(clonedStream.forget(), mStart, mLength);
+  nsCOMPtr<nsIInputStream> sis = new SlicedInputStream(
+      clonedStream.forget(), mStart, mLength, mExactLength);
 
   sis.forget(aResult);
   return NS_OK;
@@ -498,6 +513,7 @@ void SlicedInputStream::Serialize(mozilla::ipc::InputStreamParams& aParams,
   params.length() = mLength;
   params.curPos() = mCurPos;
   params.closed() = mClosed;
+  params.exactLength() = mExactLength;
 
   aParams = params;
 }
@@ -536,6 +552,7 @@ bool SlicedInputStream::Deserialize(
   mLength = params.length();
   mCurPos = params.curPos();
   mClosed = params.closed();
+  mExactLength = params.exactLength();
 
   return true;
 }
@@ -633,6 +650,11 @@ SlicedInputStream::Tell(int64_t* aResult) {
 NS_IMETHODIMP
 SlicedInputStream::Length(int64_t* aLength) {
   NS_ENSURE_STATE(mInputStream);
+  if (mExactLength) {
+    *aLength = mLength;
+    return NS_OK;
+  }
+
   NS_ENSURE_STATE(mWeakInputStreamLength);
 
   MutexAutoLock lock(mMutex);

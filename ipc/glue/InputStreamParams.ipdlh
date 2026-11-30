@@ -41,6 +41,7 @@ struct SlicedInputStreamParams
   uint64_t length;
   uint64_t curPos;
   bool closed;
+  bool exactLength;
 };
 
 struct RemoteLazyInputStreamParams
