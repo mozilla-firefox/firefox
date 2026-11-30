@@ -12,7 +12,6 @@ import android.media.MediaCodecList;
 import android.os.Build;
 import android.util.Log;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Locale;
@@ -125,17 +124,6 @@ public final class HardwareCodecCapabilityUtils {
       }
     }
     return encoderList.toArray(new MediaCodecInfo[0]);
-  }
-
-  // Return list of all decoder-supported MIME types without distinguishing
-  // between SW/HW support.
-  @WrapForJNI
-  public static String[] getDecoderSupportedMimeTypes() {
-    final Set<String> mimeTypes = new HashSet<>();
-    for (final MediaCodecInfo info : getDecoderInfos()) {
-      mimeTypes.addAll(Arrays.asList(info.getSupportedTypes()));
-    }
-    return mimeTypes.toArray(new String[0]);
   }
 
   // Return list of all decoder-supported and encoder-supported MIME types,
@@ -342,21 +330,6 @@ public final class HardwareCodecCapabilityUtils {
     return getHWCodecCapability(VP8_MIME_TYPE, aIsEncoder);
   }
 
-  @WrapForJNI
-  public static boolean hasHWVP9(final boolean aIsEncoder) {
-    return getHWCodecCapability(VP9_MIME_TYPE, aIsEncoder);
-  }
-
-  @WrapForJNI
-  public static boolean hasHWAV1(final boolean aIsEncoder) {
-    return getHWCodecCapability(AV1_MIME_TYPE, aIsEncoder);
-  }
-
-  @WrapForJNI
-  public static boolean hasHWHEVC(final boolean aIsEncoder) {
-    return getHWCodecCapability(HEVC_MIME_TYPE, aIsEncoder);
-  }
-
   private static final HashMap<String, Integer> sMaxEncoderPixels = new HashMap<>();
 
   // The largest frame size, in pixels, any encoder for aMimeType accepts, or 0
@@ -422,11 +395,6 @@ public final class HardwareCodecCapabilityUtils {
       return 0;
     }
     return width * height;
-  }
-
-  @WrapForJNI
-  public static boolean hasHWH264(final boolean aIsEncoder) {
-    return getHWCodecCapability(H264_MIME_TYPE, aIsEncoder);
   }
 
   @WrapForJNI(calledFrom = "gecko")
