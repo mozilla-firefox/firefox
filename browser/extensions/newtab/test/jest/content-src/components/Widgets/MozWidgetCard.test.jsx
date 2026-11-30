@@ -102,6 +102,37 @@ describe("<MozWidgetCard>", () => {
     expect(icon.getAttribute("alt")).toBe("");
   });
 
+  it("draws no header for a generated widget", () => {
+    const { card, header } = renderCard({
+      generated: true,
+      icon: "chrome://test/content/icon.png",
+    });
+    expect(header).toBeNull();
+    expect(card.querySelector("img")).toBeNull();
+  });
+
+  it("keeps the menu and the name of a generated widget", () => {
+    const { card, menu } = renderCard({ generated: true });
+    expect(menuItems(menu)).toEqual([
+      "panel-item",
+      "newtab-widget-menu-hide",
+      "newtab-widget-section-menu-learn-more",
+    ]);
+    expect(card).toHaveAttribute("title", "Tally");
+  });
+
+  it("keeps the placeholder for a generated widget without a document", () => {
+    const { card } = renderCard({ generated: true }, {}, "");
+    expect(
+      card.querySelector(':scope > p[data-l10n-id="newtab-widget-placeholder"]')
+    ).not.toBeNull();
+  });
+
+  it("keeps the header when generated is false", () => {
+    const { header } = renderCard({ generated: false });
+    expect(header).not.toBeNull();
+  });
+
   it("shows a placeholder without a document", () => {
     const { card } = renderCard({}, {}, "");
     expect(
@@ -415,6 +446,22 @@ describe("<MozWidgetCard>", () => {
       expect(card.querySelector(".widget-error-title")).toHaveTextContent(
         "Tally"
       );
+    });
+
+    it("shows the name of a generated widget, which has no header", () => {
+      const { card } = renderCard({ generated: true });
+      reportError(card);
+
+      const title = card.querySelector(".widget-error-title");
+      expect(title).toHaveTextContent("Tally");
+      expect(title).not.toHaveClass("sr-only");
+    });
+
+    it("hides the name of a widget with a header from sight", () => {
+      const { card } = renderCard();
+      reportError(card);
+
+      expect(card.querySelector(".widget-error-title")).toHaveClass("sr-only");
     });
 
     it("uses the entry's own message when it has one", () => {

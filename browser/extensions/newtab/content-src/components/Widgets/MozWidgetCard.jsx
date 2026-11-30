@@ -156,26 +156,29 @@ export function MozWidgetCard({
       title={entry.name}
       data-l10n-id={entry.l10nId}
     >
-      <moz-widget-header
-        slot="header"
-        title={entry.name}
-        data-l10n-id={entry.l10nId}
-      >
-        {entry.icon && (
-          <img
-            slot="leading"
-            className="moz-widget-card-icon"
-            src={entry.icon}
-            alt=""
-          />
-        )}
-      </moz-widget-header>
+      {!entry.generated && (
+        <moz-widget-header
+          slot="header"
+          title={entry.name}
+          data-l10n-id={entry.l10nId}
+        >
+          {entry.icon && (
+            <img
+              slot="leading"
+              className="moz-widget-card-icon"
+              src={entry.icon}
+              alt=""
+            />
+          )}
+        </moz-widget-header>
+      )}
       {!frameSrc && <p data-l10n-id="newtab-widget-placeholder" />}
       {failure && (
         <WidgetError
           slot="error"
           recordError={recordError}
           title={entry.name ?? failure.title}
+          headerless={entry.generated}
           errorType={failure.reason}
           l10nId={entry.errorL10nId}
         />
