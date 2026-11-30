@@ -39,4 +39,7 @@ sealed interface TabGroupsStripAction : Action {
 
     /** The expand button in the strip was clicked. */
     data object ExpandGroupClicked : TabGroupsStripAction
+
+    /** The user horizontally scrolled the strip. */
+    data object StripScrolled : TabGroupsStripAction
 }

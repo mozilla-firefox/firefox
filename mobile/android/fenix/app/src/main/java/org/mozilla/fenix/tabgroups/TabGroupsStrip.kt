@@ -4,6 +4,7 @@
 
 package org.mozilla.fenix.tabgroups
 
+import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyListState
@@ -12,6 +13,7 @@ import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -19,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import kotlinx.coroutines.flow.filterIsInstance
 import org.mozilla.fenix.R
 import org.mozilla.fenix.tabgroups.strip.TabGroupsStripContent
 import org.mozilla.fenix.tabgroups.strip.redux.TabGroupsStripAction
@@ -45,6 +48,12 @@ fun TabGroupsStrip(
 ) {
     val state by store.stateFlow.collectAsState()
     val visibleStrip = state as? TabGroupsStripState.TabGroupStripVisible ?: return
+
+    LaunchedEffect(listState) {
+        listState.interactionSource.interactions.filterIsInstance<DragInteraction.Start>().collect {
+            store.dispatch(TabGroupsStripAction.StripScrolled)
+        }
+    }
 
     Surface(
         modifier =

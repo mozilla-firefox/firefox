@@ -7488,6 +7488,62 @@ tabs_tray:
       - android-probes@mozilla.com
     expires: never
 
+  tab_group_strip_new_tab:
+    type: event
+    description: |
+      Fired when a user taps the new tab button in the tab group strip.
+    bugs:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2090103
+    data_reviews:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2090103
+    data_sensitivity:
+      - interaction
+    notification_emails:
+      - android-probes@mozilla.com
+    expires: never
+
+  tab_group_strip_tab_clicked:
+    type: event
+    description: |
+      Fired when a user taps a tab in the tab group strip.
+    bugs:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2090103
+    data_reviews:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2090103
+    data_sensitivity:
+      - interaction
+    notification_emails:
+      - android-probes@mozilla.com
+    expires: never
+
+  tab_group_strip_expanded:
+    type: event
+    description: |
+      Fired when a user taps the expand button in the tab group strip.
+    bugs:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2090103
+    data_reviews:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2090103
+    data_sensitivity:
+      - interaction
+    notification_emails:
+      - android-probes@mozilla.com
+    expires: never
+
+  tab_group_strip_scrolled:
+    type: event
+    description: |
+      Fired when a user horizontally scrolls the tab group strip while not all tabs are visible.
+    bugs:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2090103
+    data_reviews:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2090103
+    data_sensitivity:
+      - interaction
+    notification_emails:
+      - android-probes@mozilla.com
+    expires: never
+
   tab_group_named:
     type: event
     description: |
