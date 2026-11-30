@@ -38,8 +38,9 @@
       },
 
       // Rolling back should shut down gathering
-      function PC_LOCAL_WAIT_FOR_END_OF_TRICKLE(test) {
-        return test.pcLocal.endOfTrickleIce;
+      function PC_LOCAL_CHECK_GATHERING_STATE_REVERT_SYNC(test) {
+        is(test.pcLocal._pc.iceGatheringState, "new",
+           "Local iceGatheringState is reverted to new");
       },
     ]);
     test.chain.append(commandsPeerConnectionOfferAnswer);
