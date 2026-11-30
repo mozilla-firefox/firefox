@@ -1157,6 +1157,11 @@ class MacroAssembler : public MacroAssemblerSpecific {
 
   inline void nor32(Imm32 imm, Register src, Register dest) PER_SHARED_ARCH;
 
+  inline void andNot32(Register lhs, Register rhs,
+                       Register dest) PER_SHARED_ARCH;
+  inline void andNot64(Register64 lhs, Register64 rhs,
+                       Register64 dest) PER_ARCH;
+
   // ===============================================================
   // Swap instructions
 
@@ -5506,7 +5511,7 @@ class MacroAssembler : public MacroAssemblerSpecific {
   // needs a barrier. Callers must have done that check themselves.
   template <typename T>
   void unguardedCallPreBarrier(const T& address, MIRType type) {
-    Label done;
+    NearLabel done;
     if (type == MIRType::Value) {
       branchTestGCThing(Assembler::NotEqual, address, &done);
     } else if (type == MIRType::Object || type == MIRType::String) {
@@ -5527,7 +5532,7 @@ class MacroAssembler : public MacroAssemblerSpecific {
 
   template <typename T>
   void guardedCallPreBarrier(const T& address, MIRType type) {
-    Label done;
+    NearLabel done;
     branchTestNeedsMarkingBarrier(Assembler::Zero, &done);
     unguardedCallPreBarrier(address, type);
     bind(&done);
@@ -5539,7 +5544,7 @@ class MacroAssembler : public MacroAssemblerSpecific {
   template <typename T>
   void guardedCallPreBarrierAnyZone(const T& address, MIRType type,
                                     Register scratch) {
-    Label done;
+    NearLabel done;
     branchTestNeedsMarkingBarrierAnyZone(Assembler::Zero, &done, scratch);
     unguardedCallPreBarrier(address, type);
     bind(&done);
@@ -6267,7 +6272,12 @@ class MacroAssembler : public MacroAssemblerSpecific {
     emitProfilingInstrumentation_ = true;
   }
 
-  void instrumentProfilerCallSite();
+  // Update cx->profilingActivation()->lastProfilingCallSite.
+  // The `IfEnabled` versions skip the update if the profiler isn't enabled.
+  void storeProfilerCallSiteIfEnabled(Register callSite);
+  void storeProfilerCallSiteIfEnabled(const Address& callSiteAddr,
+                                      Register scratch);
+  void storeProfilerCallSite(const Address& callSiteAddr, Register scratch);
 
  private:
   // This class is used to surround call sites throughout the assembler. This

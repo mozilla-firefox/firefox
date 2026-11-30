@@ -660,6 +660,8 @@ support-files = ["file_selection_change_null_presshell.html"]
 
 ["test_selection_cross_shadow_boundary_offset_after_mutation.html"]
 
+["test_selection_listener_range_order.html"]
+
 ["test_setInterval_from_start.html"]
 
 ["test_setInterval_uncatchable_exception.html"]

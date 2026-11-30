@@ -95,8 +95,6 @@ import org.mozilla.fenix.HomeActivity
 import org.mozilla.fenix.NavGraphDirections
 import org.mozilla.fenix.OnLongPressedListener
 import org.mozilla.fenix.R
-import org.mozilla.fenix.biometricauthentication.AuthenticationStatus
-import org.mozilla.fenix.biometricauthentication.BiometricAuthenticationManager
 import org.mozilla.fenix.browser.BrowserFragmentDirections
 import org.mozilla.fenix.browser.SwipeGestureLayout
 import org.mozilla.fenix.browser.TabPreview
@@ -150,6 +148,7 @@ import org.mozilla.fenix.home.sessioncontrol.SessionControlController
 import org.mozilla.fenix.home.sessioncontrol.SessionControlControllerCallback
 import org.mozilla.fenix.home.sessioncontrol.SessionControlInteractor
 import org.mozilla.fenix.home.sports.SportsWidgetController
+import org.mozilla.fenix.home.sports.createSportsWidgetShareThumbnail
 import org.mozilla.fenix.home.store.HomeToolbarStoreBuilder
 import org.mozilla.fenix.home.store.HomepageState
 import org.mozilla.fenix.home.termsofuse.DefaultPrivacyNoticeBannerController
@@ -1309,10 +1308,6 @@ class HomeFragment : Fragment(), UserInteractionHandler, OnLongPressedListener {
         components.useCases.sessionUseCases.updateLastAccess()
 
         evaluateMessagesForMicrosurvey(components)
-
-        BiometricAuthenticationManager.biometricAuthenticationNeededInfo.shouldShowAuthenticationPrompt = true
-        BiometricAuthenticationManager.biometricAuthenticationNeededInfo.authenticationStatus =
-            AuthenticationStatus.NOT_AUTHENTICATED
     }
 
     private fun evaluateMessagesForMicrosurvey(components: Components) =
@@ -1738,7 +1733,18 @@ class HomeFragment : Fragment(), UserInteractionHandler, OnLongPressedListener {
                     SportsWidgetController(
                         navController = findNavController(),
                         fenixBrowserUseCases = requireComponents.useCases.fenixBrowserUseCases,
+                        shareUseCases = requireComponents.useCases.shareUseCases,
                         settings = requireComponents.settings,
+                        shareTitle =
+                            getString(
+                                R.string.wrex_widget_share_title,
+                                getString(R.string.firefox),
+                                getString(R.string.wrex_widget_team_name),
+                            ),
+                        createShareThumbnail = {
+                            createSportsWidgetShareThumbnail(requireContext().applicationContext)
+                        },
+                        scope = viewLifecycleOwner.lifecycleScope,
                     ),
             )
     }

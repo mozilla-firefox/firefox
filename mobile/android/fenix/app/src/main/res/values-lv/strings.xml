@@ -7,6 +7,18 @@
 -->
 
 <resources xmlns:tools="http://schemas.android.com/tools">
+  <!-- App name for private browsing mode. %s is the name of the app (for example "Firefox"). -->
+  <string name="app_name_private_5">Privāts %s</string>
+  <!-- App name for private browsing mode. %s is the name of the app (for example "Firefox"). -->
+  <string name="app_name_private_4">%s (Privāts)</string>
+  <!--
+    Home Fragment
+
+    Content description (not visible, for screen readers etc.): "Three dot" menu button.
+  -->
+  <string name="content_description_menu">Vairāk iespēju</string>
+  <!-- Content description (not visible, for screen readers etc.): "Private Browsing" menu button. -->
+  <string name="content_description_private_browsing">Privātā pārlūkošana</string>
   <!-- Placeholder text shown in the search bar before a user enters text for the default engine -->
   <string name="search_hint">Meklē vai ievadi adresi</string>
   <!-- Shorter placeholder text shown in the search bar when an additional action (voice search) is rendered alongside the hint. -->
@@ -21,6 +33,14 @@
   <string name="bookmark_close_search_description">Doties atpakaļ un aizvērt meklēšanu</string>
   <!-- Placeholder text shown in search bar when using tabs search -->
   <string name="tab_search_hint">Meklēt cilnes</string>
+  <!-- Placeholder text shown in the search bar when using application search engines -->
+  <string name="application_search_hint">Ievadiet meklējamos vārdus</string>
+  <!-- The header text displayed on the private tabs page when no private tabs are open -->
+  <string name="tab_manager_empty_private_tabs_page_header">Privātā pārlūkošana</string>
+  <!-- The supplementary text displayed on the private tabs page when no private tabs are open. %1$s is the name of the app (for example "Firefox") -->
+  <string name="tab_manager_empty_private_tabs_page_description">%1$s neatcerēsies jūsu vēsturi vai sīkdatnes, taču tiks saglabātas jaunas grāmatzīmes.</string>
+  <!-- The header text displayed on the normal tabs page when no normal tabs are open -->
+  <string name="tab_manager_empty_normal_tabs_page_header">Izveidojiet jaunu cilni, lai sāktu meklēšanu</string>
   <!-- Tab tray multi select title in app bar. %1$d is the number of tabs selected -->
   <string name="tab_tray_multi_select_title">Atlasītas: %1$d</string>
   <!-- Label of button in create collection dialog for creating a new collection -->

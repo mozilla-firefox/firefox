@@ -20,8 +20,8 @@
  */
 
 /**
- * pdfjsVersion = 7.0.241
- * pdfjsBuild = 808186117
+ * pdfjsVersion = 7.0.263
+ * pdfjsBuild = eb8b817fd
  */
 
 ;// ./src/shared/util.js
@@ -29,6 +29,7 @@ const isNodeJS = false;
 const BBOX_INIT = [Infinity, Infinity, -Infinity, -Infinity];
 const F32_BBOX_INIT = new Float32Array(BBOX_INIT);
 const FONT_IDENTITY_MATRIX = [0.001, 0, 0, 0.001, 0, 0];
+const TEXT_CONTENT_CHUNK_SIZE = 100;
 const DEFAULT_VERTICAL_ORIGIN_Y = 880;
 const DEFAULT_VERTICAL_ADVANCE = 1000;
 const LINE_FACTOR = 1.35;
@@ -2028,7 +2029,7 @@ class FloatingToolbar {
 }
 
 ;// ./src/shared/internal_evt.js
-const INTERNAL_EVT = "d3c73910-6bc9-434d-8032-1b58f12b88f9";
+const INTERNAL_EVT = "d954d41e-6d8f-4897-ab43-41498f23728c";
 const internalOpt = Object.freeze({
   internal: INTERNAL_EVT
 });
@@ -8960,8 +8961,8 @@ function drawTriangle(data, context, p1, p2, p3, c1, c2, c3) {
   const c3r = colors[c3 * 4],
     c3g = colors[c3 * 4 + 1],
     c3b = colors[c3 * 4 + 2];
-  const minY = Math.round(y1),
-    maxY = Math.round(y3);
+  const minY = Math.max(0, Math.round(y1)),
+    maxY = Math.min(data.height - 1, Math.round(y3));
   let xa, car, cag, cab;
   let xb, cbr, cbg, cbb;
   for (let y = minY; y <= maxY; y++) {
@@ -8997,11 +8998,12 @@ function drawTriangle(data, context, p1, p2, p3, c1, c2, c3) {
     cbr = c1r - (c1r - c3r) * k;
     cbg = c1g - (c1g - c3g) * k;
     cbb = c1b - (c1b - c3b) * k;
-    const x1_ = Math.round(Math.min(xa, xb));
-    const x2_ = Math.round(Math.max(xa, xb));
-    let j = rowSize * y + x1_ * 4;
-    for (let x = x1_; x <= x2_; x++) {
-      k = (xa - x) / (xa - xb);
+    const minX = Math.max(0, Math.round(Math.min(xa, xb)));
+    const maxX = Math.min(data.width - 1, Math.round(Math.max(xa, xb)));
+    const span = xa - xb;
+    let j = rowSize * y + minX * 4;
+    for (let x = minX; x <= maxX; x++) {
+      k = span ? (xa - x) / span : 0;
       if (k < 0) {
         k = 0;
       } else if (k > 1) {
@@ -14741,7 +14743,7 @@ class RendererWorker {
         terminateEarly("TypedArray transfer test failed.");
         return;
       }
-      const apiVersion = "7.0.241";
+      const apiVersion = "7.0.263";
       if (apiVersion !== data.workerVersion) {
         terminateEarly(`The API version "${apiVersion}" does not match the Worker version "${data.workerVersion}".`);
         return;
@@ -14925,6 +14927,7 @@ class RendererWorker {
 
 const MAX_TEXT_DIVS_TO_RENDER = 100000;
 const DEFAULT_FONT_SIZE = 30;
+const TX = new Float32Array(6);
 class TextLayer {
   #capability = createPromiseCapability();
   #container = null;
@@ -14934,6 +14937,7 @@ class TextLayer {
   #imagesHandler = null;
   #lang = null;
   #layoutTextParams = null;
+  #hasTextLayerFonts = false;
   #ownerDocument;
   #pageHeight = 0;
   #pageWidth = 0;
@@ -14979,7 +14983,7 @@ class TextLayer {
       pageX,
       pageY
     } = viewport.rawDims;
-    this.#transform = [1, 0, 0, -1, -pageX, pageY + pageHeight];
+    this.#transform = new Float32Array([1, 0, 0, -1, -pageX, pageY + pageHeight]);
     this.#pageWidth = pageWidth;
     this.#pageHeight = pageHeight;
     TextLayer.#ensureMinFontSizeComputed();
@@ -15025,6 +15029,12 @@ class TextLayer {
           if (!this.#reader) {
             break;
           }
+          if (!this.#hasTextLayerFonts && this.#fonts.values().some(({
+            fontFace
+          }) => fontFace.status === "loaded")) {
+            this.#hasTextLayerFonts = true;
+            this.#rootContainer.classList.add("textLayerFonts");
+          }
         }
         this.#processItems(value.items);
       }
@@ -15063,6 +15073,7 @@ class TextLayer {
       }
     }
     this.#fonts.clear();
+    this.#rootContainer.classList.remove("textLayerFonts");
   }
   #loadFonts(styles) {
     const fontSet = this.#ownerDocument.fonts;
@@ -15140,41 +15151,48 @@ class TextLayer {
   }
   #appendText(geom) {
     const textDiv = this.#ownerDocument.createElement("span");
+    const isSpace = geom.str === " ";
     const textDivProperties = {
       angle: 0,
       canvasWidth: 0,
       hasText: geom.str !== "",
       hasEOL: geom.hasEOL,
-      fontSize: 0
+      fontSize: 0,
+      fontAdvance: 0,
+      scaleX: 1
     };
     this.#textDivs.push(textDiv);
-    const tx = Util.transform(this.#transform, geom.transform);
-    let angle = Math.atan2(tx[1], tx[0]);
+    Util.transform(this.#transform, geom.transform, TX);
+    let angle = Math.atan2(TX[1], TX[0]);
     const style = this.#styleCache[geom.fontName];
     if (style.vertical) {
       angle += Math.PI / 2;
     }
-    let fontFamily = this.#fontInspectorEnabled && style.fontSubstitution || style.fontFamily;
-    fontFamily = TextLayer.fontFamilyMap.get(fontFamily) || fontFamily;
-    let shouldScaleText = geom.str.length > 1;
-    let ascent;
     const {
       textLayerFont
     } = style;
-    if (textLayerFont && this.#fonts.get(textLayerFont.name)?.fontFace.status === "loaded") {
-      fontFamily = `"${textLayerFont.name}", ${fontFamily}`;
+    let fontFamily,
+      ascent,
+      advanceScale = 1;
+    const hasTextLayerFont = textLayerFont && this.#fonts.get(textLayerFont.name)?.fontFace.status === "loaded";
+    if (hasTextLayerFont) {
+      fontFamily = textLayerFont.name;
       ascent = textLayerFont.ascent;
-      shouldScaleText ||= textLayerFont.advanceScale !== 1;
+      advanceScale = textLayerFont.advanceScale;
+      textDivProperties.fontAdvance = (geom.textLayerAdvance ?? 0) / advanceScale;
+    } else {
+      fontFamily = this.#fontInspectorEnabled && style.fontSubstitution || style.fontFamily;
+      fontFamily = TextLayer.fontFamilyMap.get(fontFamily) || fontFamily;
     }
-    const fontHeight = Math.hypot(tx[2], tx[3]);
+    const fontHeight = Math.hypot(TX[2], TX[3]);
     const fontAscent = fontHeight * (ascent ?? TextLayer.#getAscent(fontFamily, style, this.#layoutTextParams.ctx));
     let left, top;
     if (angle === 0) {
-      left = tx[4];
-      top = tx[5] - fontAscent;
+      left = TX[4];
+      top = TX[5] - fontAscent;
     } else {
-      left = tx[4] + fontAscent * Math.sin(angle);
-      top = tx[5] - fontAscent * Math.cos(angle);
+      left = TX[4] + fontAscent * Math.sin(angle);
+      top = TX[5] - fontAscent * Math.cos(angle);
     }
     const divStyle = textDiv.style;
     divStyle.left = `${(100 * left / this.#pageWidth).toFixed(3)}%`;
@@ -15192,15 +15210,19 @@ class TextLayer {
     if (angle !== 0) {
       textDivProperties.angle = angle * (180 / Math.PI);
     }
+    let shouldScaleText = geom.str.length > 1 || hasTextLayerFont && (!isSpace || advanceScale !== 1);
     const scaleX = geom.transform[0],
       scaleY = geom.transform[3];
-    if (!shouldScaleText && geom.str !== " " && scaleX !== scaleY) {
+    if (!shouldScaleText && !isSpace && scaleX !== scaleY) {
       const absScaleX = Math.abs(scaleX),
         absScaleY = Math.abs(scaleY);
       shouldScaleText = Math.max(absScaleX, absScaleY) > 1.5 * Math.min(absScaleX, absScaleY);
     }
     if (shouldScaleText) {
       textDivProperties.canvasWidth = style.vertical ? geom.height : geom.width;
+      if (!textDivProperties.canvasWidth && textDivProperties.fontAdvance > 0) {
+        textDivProperties.scaleX = 0;
+      }
     }
     this.#layoutTextParams.div = textDiv;
     this.#layoutTextParams.properties = textDivProperties;
@@ -15225,21 +15247,26 @@ class TextLayer {
     } = div;
     const {
       canvasWidth,
-      fontSize
+      fontSize,
+      fontAdvance
+    } = properties;
+    let {
+      scaleX
     } = properties;
     if (canvasWidth !== 0 && fontSize !== 0 && properties.hasText) {
-      const {
-        fontFamily
-      } = style;
-      const pixelRatio = this.#pixelRatio;
-      const measuredSize = TextLayer.#quantizeFontSize(fontSize * this.#scale / pixelRatio) * pixelRatio;
-      TextLayer.#ensureCtxFont(ctx, measuredSize, fontFamily);
-      const {
-        width
-      } = ctx.measureText(div.textContent);
-      if (width > 0) {
-        style.setProperty("--scale-x", canvasWidth * measuredSize / (width * fontSize));
+      let width = fontAdvance * fontSize;
+      if (!width) {
+        const pixelRatio = this.#pixelRatio;
+        const measuredSize = TextLayer.#quantizeFontSize(fontSize * this.#scale / pixelRatio) * pixelRatio;
+        TextLayer.#ensureCtxFont(ctx, measuredSize, style.fontFamily);
+        width = ctx.measureText(div.textContent).width * fontSize / measuredSize;
       }
+      if (width > 0) {
+        scaleX = canvasWidth / width;
+      }
+    }
+    if (scaleX !== 1) {
+      style.setProperty("--scale-x", scaleX);
     }
     if (properties.angle !== 0) {
       style.setProperty("--rotate", `${properties.angle}deg`);
@@ -15391,6 +15418,7 @@ function getDocument(src = {}) {
   const canvasMaxAreaInBytes = Number.isInteger(src.canvasMaxAreaInBytes) ? src.canvasMaxAreaInBytes : -1;
   const disableFontFace = typeof src.disableFontFace === "boolean" ? src.disableFontFace : (/* inlined export .isNodeJS */false);
   const fontExtraProperties = src.fontExtraProperties === true;
+  const debugTextLayerFonts = src.debugTextLayerFonts === true;
   const enableXfa = src.enableXfa === true;
   const ownerDocument = src.ownerDocument || globalThis.document;
   const disableRange = src.disableRange === true;
@@ -15447,7 +15475,7 @@ function getDocument(src = {}) {
   }
   const docParams = {
     docId,
-    apiVersion: "7.0.241",
+    apiVersion: "7.0.263",
     data,
     password,
     disableAutoFetch,
@@ -15461,6 +15489,7 @@ function getDocument(src = {}) {
       isImageDecoderSupported,
       canvasMaxAreaInBytes,
       fontExtraProperties,
+      debugTextLayerFonts,
       useSystemFonts,
       useWasm,
       useWorkerFetch,
@@ -15478,6 +15507,7 @@ function getDocument(src = {}) {
     rendererWorker: task._rendererWorker,
     enableWebGPU,
     loadingParams: {
+      debugTextLayerFonts,
       disableAutoFetch,
       enableXfa
     }
@@ -15796,6 +15826,9 @@ class PDFPageProxy {
   get filterFactory() {
     return this._transport.filterFactory;
   }
+  get loadingParams() {
+    return this._transport.loadingParams;
+  }
   get isPureXfa() {
     return shadow(this, "isPureXfa", !!this._transport._htmlForXfa);
   }
@@ -15941,21 +15974,16 @@ class PDFPageProxy {
     throw new Error("Not implemented: getOperatorList");
   }
   streamTextContent({
-    includeMarkedContent,
-    disableNormalization,
-    includeTextLayerFonts,
-    debugTextLayerFonts
+    enableMarkedContent,
+    enableNormalization
   } = {}) {
-    const TEXT_CONTENT_CHUNK_SIZE = 100;
     return this._transport.messageHandler.sendWithStream("GetTextContent", {
       pageId: this.#pagesMapper.getPageId(this._pageIndex + 1) - 1,
       pageIndex: this._pageIndex,
-      includeMarkedContent: includeMarkedContent === true,
-      disableNormalization: disableNormalization === true,
-      includeTextLayerFonts: includeTextLayerFonts === true,
-      debugTextLayerFonts: debugTextLayerFonts === true
+      enableMarkedContent: enableMarkedContent !== false,
+      enableNormalization: enableNormalization !== false
     }, {
-      highWaterMark: TEXT_CONTENT_CHUNK_SIZE,
+      highWaterMark: (/* inlined export .TEXT_CONTENT_CHUNK_SIZE */100),
       size: textContent => textContent.items.length
     });
   }
@@ -17168,8 +17196,8 @@ class InternalRenderTask {
     }
   }
 }
-const version = "7.0.241";
-const build = "808186117";
+const version = "7.0.263";
+const build = "eb8b817fd";
 
 ;// ./src/display/editor/color_picker.js
 

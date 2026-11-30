@@ -20,8 +20,8 @@
  */
 
 /**
- * pdfjsVersion = 7.0.241
- * pdfjsBuild = 808186117
+ * pdfjsVersion = 7.0.263
+ * pdfjsBuild = eb8b817fd
  */
 export const __webpack_esm_ids__ = ["postscript"];
 export const __webpack_esm_modules__ = {

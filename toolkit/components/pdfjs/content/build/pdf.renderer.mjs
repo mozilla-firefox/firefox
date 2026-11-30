@@ -20,8 +20,8 @@
  */
 
 /**
- * pdfjsVersion = 7.0.241
- * pdfjsBuild = 808186117
+ * pdfjsVersion = 7.0.263
+ * pdfjsBuild = eb8b817fd
  */
 
 ;// ./src/shared/util.js
@@ -29,6 +29,7 @@ const isNodeJS = false;
 const BBOX_INIT = [Infinity, Infinity, -Infinity, -Infinity];
 const F32_BBOX_INIT = new Float32Array(BBOX_INIT);
 const FONT_IDENTITY_MATRIX = [0.001, 0, 0, 0.001, 0, 0];
+const TEXT_CONTENT_CHUNK_SIZE = 100;
 const DEFAULT_VERTICAL_ORIGIN_Y = 880;
 const DEFAULT_VERTICAL_ADVANCE = 1000;
 const LINE_FACTOR = 1.35;
@@ -2354,8 +2355,8 @@ function drawTriangle(data, context, p1, p2, p3, c1, c2, c3) {
   const c3r = colors[c3 * 4],
     c3g = colors[c3 * 4 + 1],
     c3b = colors[c3 * 4 + 2];
-  const minY = Math.round(y1),
-    maxY = Math.round(y3);
+  const minY = Math.max(0, Math.round(y1)),
+    maxY = Math.min(data.height - 1, Math.round(y3));
   let xa, car, cag, cab;
   let xb, cbr, cbg, cbb;
   for (let y = minY; y <= maxY; y++) {
@@ -2391,11 +2392,12 @@ function drawTriangle(data, context, p1, p2, p3, c1, c2, c3) {
     cbr = c1r - (c1r - c3r) * k;
     cbg = c1g - (c1g - c3g) * k;
     cbb = c1b - (c1b - c3b) * k;
-    const x1_ = Math.round(Math.min(xa, xb));
-    const x2_ = Math.round(Math.max(xa, xb));
-    let j = rowSize * y + x1_ * 4;
-    for (let x = x1_; x <= x2_; x++) {
-      k = (xa - x) / (xa - xb);
+    const minX = Math.max(0, Math.round(Math.min(xa, xb)));
+    const maxX = Math.min(data.width - 1, Math.round(Math.max(xa, xb)));
+    const span = xa - xb;
+    let j = rowSize * y + minX * 4;
+    for (let x = minX; x <= maxX; x++) {
+      k = span ? (xa - x) / span : 0;
       if (k < 0) {
         k = 0;
       } else if (k > 1) {
@@ -7632,7 +7634,7 @@ class RendererMessageHandler {
     this.#connection = null;
   }
   static #sendReady(handler) {
-    const workerVersion = "7.0.241";
+    const workerVersion = "7.0.263";
     const testObj = new Uint8Array();
     handler.send("ready", {
       testObj,

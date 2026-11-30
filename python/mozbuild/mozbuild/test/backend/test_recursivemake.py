@@ -564,6 +564,13 @@ class TestRecursiveMakeBackend(BackendTester):
         self.assertIn("consumer/pre-compile: generated-header.h", lines)
         self.assertNotIn("consumer/pre-compile: export", lines)
 
+    def test_generated_files_inputs_root(self):
+        env = self._consume("generated-files-inputs-root", RecursiveMakeBackend)
+
+        with open(mozpath.join(env.topobjdir, "root-deps.mk")) as fh:
+            rules = [l.strip() for l in fh if "input.txt" in l]
+        self.assertEqual(rules, [])
+
     def test_generated_files_host_tool(self):
         env = self._consume("generated-files-host-tool", RecursiveMakeBackend)
 
@@ -2284,6 +2291,26 @@ class TestRecursiveMakeBackend(BackendTester):
         # after cargo has already looked for the archive in dist/lib.
         self.assertIn("STATIC_LIB_TARGET := target", backend)
 
+    def test_rust_library_after_libm(self):
+        """-lm goes between the C/C++ and the Rust static libraries, so
+        compiler_builtins' weak libm functions don't override libm's. A
+        linkable that doesn't link libm doesn't gain it, and the flag is
+        not a prerequisite."""
+        env = self._consume("rust-library-libm", RecursiveMakeBackend)
+
+        def values(relobjdir, var):
+            prefix = f"{var} += "
+            with open(mozpath.join(env.topobjdir, relobjdir, "backend.mk")) as fh:
+                return [l.strip()[len(prefix) :] for l in fh if l.startswith(prefix)]
+
+        clib = "$(DEPTH)/clib/libclib.a"
+        rust_lib = "$(DEPTH)/x86_64-unknown-linux-gnu/release/libtest_library.a"
+
+        self.assertEqual(values("shared", "STATIC_LIBS"), [clib, "-lm", rust_lib])
+        self.assertEqual(values("shared", "STATIC_LIB_DEPS"), [clib, rust_lib])
+        self.assertEqual(values("shared-nolibm", "STATIC_LIBS"), [clib, rust_lib])
+        self.assertEqual(values("shared-nolibm", "STATIC_LIB_DEPS"), [clib, rust_lib])
+
     def test_jar_manifests_non_application(self):
         _, reg = self._dist_bin_registry(
             "jar-manifests-non-application", manifest="_tests"
@@ -2908,6 +2935,13 @@ class TestRecursiveMakeBackend(BackendTester):
         self.assertEqual(mylib["paths"], [])
         self.assertEqual(mylib["acknowledgement"], "Portions are copyright Somebody.")
         self.assertIsNone(mit["acknowledgement"])
+
+    def test_sbom_inputs_json(self):
+        """The traversed directories are listed for the SBOM."""
+        env = self._consume("licenses", RecursiveMakeBackend)
+
+        with open(mozpath.join(env.topobjdir, "sbom-inputs.json")) as fh:
+            self.assertIn("lib", json.load(fh)["directories"])
 
 
 if __name__ == "__main__":

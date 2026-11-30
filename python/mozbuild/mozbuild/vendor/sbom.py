@@ -14,6 +14,7 @@ import json
 import re
 
 import mozpack.path as mozpath
+import yaml
 
 from mozbuild.vendor.moz_yaml import MozYamlVerifyError, load_moz_yaml
 
@@ -34,6 +35,8 @@ RE_GITLAB = re.compile(
 )
 
 RE_PURL_UNSAFE = re.compile(r"[^a-z0-9._-]+")
+RE_COMMIT = re.compile(r"^[0-9a-f]{7,40}$")
+RE_VERSION = re.compile(r"^v?\d")
 
 # `mach vendor`'s updatebot-only shims describe a version bump rather than code
 # vendored at this path, so they are not components.
@@ -94,6 +97,10 @@ def _licenses(origin):
     return list(license)
 
 
+def _is_commit(value):
+    return bool(value and RE_COMMIT.match(value)) and not value.isdigit()
+
+
 def manifest_to_record(rel_path, manifest):
     """Build an SBOM record from one parsed moz.yaml.
 
@@ -110,7 +117,15 @@ def manifest_to_record(rel_path, manifest):
 
     manifest_dir = mozpath.dirname(rel_path) or "."
     name = origin["name"]
-    version = origin.get("revision") or clean_version(origin.get("release"))
+    revision = origin.get("revision")
+    release = clean_version(origin.get("release"))
+    version = revision or release
+    if (
+        _is_commit(revision)
+        and not _is_commit(release)
+        and RE_VERSION.match(release or "")
+    ):
+        version = release
 
     properties = {
         "moz:moz-yaml.path": rel_path,
@@ -122,6 +137,7 @@ def manifest_to_record(rel_path, manifest):
         # recorded here so that pass does not have to reparse every manifest.
         ("moz:npm.name", origin.get("npm-name")),
         ("moz:origin.release", origin.get("release")),
+        ("moz:origin.revision", revision if revision != version else None),
         ("moz:origin.notes", origin.get("notes")),
         ("moz:vendoring.source-hosting", vendoring.get("source-hosting")),
         ("moz:vendoring.vendor-directory", vendoring.get("vendor-directory")),
@@ -141,7 +157,7 @@ def manifest_to_record(rel_path, manifest):
         "name": name,
         "version": version,
         "description": origin.get("description"),
-        "purl": _purl(name, version, vendoring),
+        "purl": _purl(name, revision or version, vendoring),
         "licenses": licenses,
         "website": origin.get("url"),
         "vcs": vendoring.get("url"),
@@ -194,6 +210,28 @@ def collect_records(repo, topsrcdir, log=None):
     return records, errors
 
 
+# Vendored code that only builds, tests, benchmarks or fuzzes the tree. A
+# manifest at or under one of these, or under a directory named like a test
+# directory, describes code that ships in nothing, so it goes to the build
+# tooling document.
+TOOLING_PATHS = (
+    "third_party/googletest",
+    "third_party/webkit/PerformanceTests",
+    "tools/fuzzing",
+    "tools/lint",
+)
+TEST_DIRECTORY_NAMES = frozenset(("test", "tests", "testing"))
+
+
+def is_tooling_path(path):
+    """Does a topsrcdir-relative directory hold test or build tooling code?"""
+    if TEST_DIRECTORY_NAMES.intersection(path.split("/")):
+        return True
+    return any(
+        path == prefix or path.startswith(prefix + "/") for prefix in TOOLING_PATHS
+    )
+
+
 def load_license_notices(path):
     """Read the licenses.json the build backend writes from moz.build LICENSES.
 
@@ -205,6 +243,91 @@ def load_license_notices(path):
             return json.load(fh)["licenses"]
     except FileNotFoundError:
         return []
+
+
+FETCH_TASKS = "taskcluster/kinds/fetch/toolchains.yml"
+
+# Prebuilt libraries the package bundles, which no moz.yaml can describe
+# because nothing of them is vendored into the tree. Each is reported where a
+# license notice names a file matching its `files`, with the repository, the
+# revision or the URL version of its `fetch` task, so they cannot go stale.
+# `vcs` is only used where the fetch task names no `repo`.
+PREBUILT_LIBRARIES = (
+    {
+        "bom_ref": "binary:DirectXShaderCompiler",
+        "files": ("dxcompiler.dll", "dxil.dll"),
+        "name": "DirectXShaderCompiler",
+        "description": "DirectX Shader Compiler, built from Mozilla's fork",
+        "website": "https://github.com/microsoft/DirectXShaderCompiler",
+        "vcs": "https://github.com/FirefoxGraphics/DirectXShaderCompiler",
+        "bugzilla": ("Core", "Graphics: WebGPU"),
+        "fetch": "dxc-src",
+    },
+    {
+        "bom_ref": "binary:WindowsAppSDK",
+        "files": ("CoreMessagingXP.dll", "Microsoft.*.dll", "marshal.dll"),
+        "name": "Windows App SDK runtime",
+        "description": "Windows App SDK redistributable runtime libraries",
+        "website": "https://learn.microsoft.com/windows/apps/windows-app-sdk/",
+        "vcs": "https://github.com/microsoft/WindowsAppSDK",
+        "bugzilla": ("Core", "Widget: Win32"),
+        "fetch": "windowsappsdk-redist",
+    },
+)
+
+
+def _fetch(topsrcdir, task):
+    """The `fetch` section of ``task`` in FETCH_TASKS, empty if it is missing."""
+    try:
+        with open(mozpath.join(topsrcdir, FETCH_TASKS), encoding="utf-8") as fh:
+            return (yaml.safe_load(fh).get(task) or {}).get("fetch") or {}
+    except (OSError, AttributeError, yaml.YAMLError):
+        return {}
+
+
+def prebuilt_records(topsrcdir, notices, log=None):
+    """Records for the PREBUILT_LIBRARIES whose files ``notices`` name.
+
+    A library with no release of its own is known by its revision.
+    """
+    noticed = {path.rstrip("/") for notice in notices for path in notice["paths"]}
+    records = []
+    for library in PREBUILT_LIBRARIES:
+        occurrences = sorted(
+            path
+            for path in noticed
+            if any(fnmatch.fnmatch(path, pattern) for pattern in library["files"])
+        )
+        if not occurrences:
+            continue
+        fetch = _fetch(topsrcdir, library["fetch"])
+        revision = fetch.get("revision")
+        versions = re.findall(r"/(\d+(?:\.\d+)+)(?=/)", fetch.get("url", ""))
+        version = versions[-1] if versions else revision
+        if not version and log:
+            log(f"{library['name']}: no version found in {FETCH_TASKS}.")
+        vcs = fetch.get("repo", library["vcs"])
+        vcs_url = f"git+{vcs}" + (f"@{revision}" if revision else "")
+        records.append({
+            "bom_ref": library["bom_ref"],
+            "name": library["name"],
+            "version": version,
+            "description": library["description"],
+            "purl": (
+                "generic",
+                None,
+                purl_slug(library["name"]),
+                version,
+                {"vcs_url": vcs_url},
+            ),
+            "licenses": [],
+            "website": library["website"],
+            "vcs": vcs,
+            "bugzilla": library["bugzilla"],
+            "occurrences": occurrences,
+            "properties": {"moz:origin.revision": revision} if revision else {},
+        })
+    return records
 
 
 def _covers(notice_path, component_dir):
@@ -295,7 +418,7 @@ def merge_license_notices(records, notices):
     return records
 
 
-def components_for_unmatched(records, notices, is_file=None):
+def components_for_unmatched(records, notices, is_file=None, elsewhere=()):
     """Build records for licensed code that no moz.yaml or crate describes.
 
     about:license attributes roughly 250 paths, but moz.yaml only exists for
@@ -311,8 +434,12 @@ def components_for_unmatched(records, notices, is_file=None):
     ``is_file`` decides whether a path is a file rather than a directory; it
     defaults to the filesystem-free heuristic that a basename with a suffix is
     a file, so callers with a real tree should pass ``os.path.isfile``.
+    ``elsewhere`` holds records another document describes, whose code must
+    not come back as a notice component.
     """
-    known = {location for record in records for location in _locations(record)}
+    known = {
+        location for record in [*records, *elsewhere] for location in _locations(record)
+    }
 
     def covered(path):
         """Is `path` already described by a component, exactly or within one?

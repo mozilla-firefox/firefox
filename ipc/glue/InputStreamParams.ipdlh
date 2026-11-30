@@ -32,9 +32,6 @@ struct FileInputStreamParams
 struct MultiplexInputStreamParams
 {
   InputStreamParams[] streams;
-  uint32_t currentStream;
-  nsresult status;
-  bool startedReadingCurrent;
 };
 
 struct SlicedInputStreamParams
@@ -44,6 +41,7 @@ struct SlicedInputStreamParams
   uint64_t length;
   uint64_t curPos;
   bool closed;
+  bool exactLength;
 };
 
 struct RemoteLazyInputStreamParams
@@ -95,7 +93,6 @@ struct InputStreamLengthWrapperParams
 {
   InputStreamParams stream;
   int64_t length;
-  bool consumed;
 };
 
 } // namespace ipc

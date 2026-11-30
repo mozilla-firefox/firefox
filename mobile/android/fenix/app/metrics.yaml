@@ -9540,10 +9540,110 @@ listen_to_page:
           The playback speed when the session ended, as a multiple of normal
           speed, for example 1.5.
         type: string
+      chunks_reclaimed:
+        description: |
+          How many times the system removed a chunk's audio from disk before
+          the session was done with it, as in chunk_audio_reclaimed. Measured
+          here for ease in analyzing session data.
+        type: quantity
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2096736
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2096737
     data_reviews:
       - https://phabricator.services.mozilla.com/D345514
+      - https://phabricator.services.mozilla.com/D345515
+    data_sensitivity:
+      - technical
+    notification_emails:
+      - android-probes@mozilla.com
+    expires: never
+  chunk_audio_reclaimed:
+    type: counter
+    description: |
+      The number of times the system removed a chunk's audio from the cache
+      directory before the feature was done with it, so that it had to be
+      made again if it was needed.
+    bugs:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2096737
+    data_reviews:
+      - https://phabricator.services.mozilla.com/D345515
+    data_sensitivity:
+      - technical
+    notification_emails:
+      - android-probes@mozilla.com
+    expires: never
+  cache_quota:
+    type: memory_distribution
+    memory_unit: megabyte
+    description: |
+      The cache quota the system gave the app when a listening session
+      started, in MB rounded to two significant figures.
+    bugs:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2096737
+    data_reviews:
+      - https://phabricator.services.mozilla.com/D345515
+    data_sensitivity:
+      - technical
+    notification_emails:
+      - android-probes@mozilla.com
+    expires: never
+  cache_free_space:
+    type: memory_distribution
+    memory_unit: megabyte
+    description: |
+      The free space on the storage that holds the app's cache directory when
+      a listening session started, in MB rounded to two significant figures.
+    bugs:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2096737
+    data_reviews:
+      - https://phabricator.services.mozilla.com/D345515
+    data_sensitivity:
+      - technical
+    notification_emails:
+      - android-probes@mozilla.com
+    expires: never
+  cache_allocatable_space:
+    type: memory_distribution
+    memory_unit: megabyte
+    description: |
+      The space the system could make available on the storage that holds the
+      app's cache directory when a listening session started, in MB rounded to
+      two significant figures Unlike cache_free_space, it counts cached data
+      the system could clear, the app's own included.
+    bugs:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2096737
+    data_reviews:
+      - https://phabricator.services.mozilla.com/D345515
+    data_sensitivity:
+      - technical
+    notification_emails:
+      - android-probes@mozilla.com
+    expires: never
+  app_cache_size:
+    type: memory_distribution
+    memory_unit: megabyte
+    description: |
+      How much the app's whole cache took up when a listening session started,
+      in MB rounded to two significant figures.
+    bugs:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2096737
+    data_reviews:
+      - https://phabricator.services.mozilla.com/D345515
+    data_sensitivity:
+      - technical
+    notification_emails:
+      - android-probes@mozilla.com
+    expires: never
+  audio_cache_size:
+    type: memory_distribution
+    memory_unit: kilobyte
+    description: |
+      How much disk a listening session's audio took up when the session
+      ended, just before it was cleared.
+    bugs:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2096737
+    data_reviews:
+      - https://phabricator.services.mozilla.com/D345515
     data_sensitivity:
       - technical
     notification_emails:
@@ -10921,17 +11021,52 @@ customize_menu:
     type: event
     description: |
       The user started customizing the browser menu by tapping "Customize menu", either in the popup shown after long
-      pressing the browser menu or in the customization settings.
+      pressing the browser menu, in the customization settings, or in the promotional menu banner.
     extra_keys:
       source:
         type: string
         description: |
           Where the user tapped "Customize menu". One of: `menu` (the popup shown after long pressing the browser
-          menu) or `settings` (the customization settings).
+          menu), `settings` (the customization settings), or `menu_banner` (the promotional banner in the browser
+          menu).
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2086548
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2092105
     data_reviews:
       - https://phabricator.services.mozilla.com/D339827
+      - https://phabricator.services.mozilla.com/D343470
+    data_sensitivity:
+      - interaction
+    notification_emails:
+      - android-probes@mozilla.com
+    expires: never
+    metadata:
+      tags:
+        - MainMenu
+  banner_shown:
+    type: event
+    description: |
+      The promotional banner for customizing the browser menu was shown.
+    bugs:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2092105
+    data_reviews:
+      - https://phabricator.services.mozilla.com/D343470
+    data_sensitivity:
+      - interaction
+    notification_emails:
+      - android-probes@mozilla.com
+    expires: never
+    metadata:
+      tags:
+        - MainMenu
+  banner_dismissed:
+    type: event
+    description: |
+      The user dismissed the promotional banner for customizing the browser menu.
+    bugs:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2092105
+    data_reviews:
+      - https://phabricator.services.mozilla.com/D343470
     data_sensitivity:
       - interaction
     notification_emails:
@@ -10973,31 +11108,93 @@ customize_menu:
     metadata:
       tags:
         - MainMenu
-  section_moved:
+  section_hidden:
     type: event
     description: |
-      The user moved a section of the browser menu to another place on the customize menu screen: to another position
-      among the sections marked as showing in the menu, to the ones marked as hidden, out of them or to another
-      position among them. Not recorded when the section is dropped where it was.
+      The user moved a section of the browser menu on the customize menu screen from the sections marked as showing in
+      the menu to the ones marked as hidden. Not recorded when the section cannot be hidden and the move is refused.
     extra_keys:
       section:
         type: string
         description: |
           The name of the moved section. One of: page_controls, reader_view, vpn, tools, library,
           accounts_and_settings, tabs_controls, quit.
-      hidden:
-        type: boolean
+      position:
+        type: quantity
         description: |
-          Whether the section was moved to the sections marked as hidden in the menu, or marked as showing in it.
+          The position of the section after it was moved, among the sections marked as hidden in the menu. Counted from
+          top to bottom, starting at 1, inclusive.
+    bugs:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2086548
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2097525
+    data_reviews:
+      - https://phabricator.services.mozilla.com/D346487
+    data_sensitivity:
+      - interaction
+    notification_emails:
+      - android-probes@mozilla.com
+    expires: never
+    metadata:
+      tags:
+        - MainMenu
+  section_unhidden:
+    type: event
+    description: |
+      The user moved a section of the browser menu on the customize menu screen from the sections marked as hidden in
+      the menu back to the ones marked as showing in it.
+    extra_keys:
+      section:
+        type: string
+        description: |
+          The name of the moved section. One of: page_controls, reader_view, vpn, tools, library,
+          accounts_and_settings, tabs_controls, quit.
+      position:
+        type: quantity
+        description: |
+          The position of the section after it was moved, among the sections marked as showing in the menu. Counted
+          from top to bottom, starting at 1, inclusive.
+    bugs:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2086548
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2097525
+    data_reviews:
+      - https://phabricator.services.mozilla.com/D346487
+    data_sensitivity:
+      - interaction
+    notification_emails:
+      - android-probes@mozilla.com
+    expires: never
+    metadata:
+      tags:
+        - MainMenu
+  section_reordered:
+    type: event
+    description: |
+      The user moved a section of the browser menu on the customize menu screen to another position among the sections
+      marked as showing in the menu or among the ones marked as hidden, without hiding or showing it. Not recorded when
+      the section is dropped where it was.
+    extra_keys:
+      section:
+        type: string
+        description: |
+          The name of the moved section. One of: page_controls, reader_view, vpn, tools, library,
+          accounts_and_settings, tabs_controls, quit.
       position:
         type: quantity
         description: |
           The position of the section after it was moved, among the sections marked as hidden in the menu if `hidden` is
-          true, among the ones marked as showing in it otherwise. Counted from top to bottom, starting at 1, inclusive.
+          true, among the sections marked as showing in it otherwise. Counted from top to bottom, starting at 1,
+          inclusive.
+      hidden:
+        type: boolean
+        description: |
+          Whether the section was moved among the sections marked as hidden in the menu (true) or among the ones marked
+          as showing in it (false).
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2086548
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2097525
     data_reviews:
       - https://phabricator.services.mozilla.com/D339830
+      - https://phabricator.services.mozilla.com/D346487
     data_sensitivity:
       - interaction
     notification_emails:
@@ -11047,6 +11244,295 @@ customize_menu:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2086543
     data_reviews:
       - https://phabricator.services.mozilla.com/D339917
+    data_sensitivity:
+      - interaction
+    notification_emails:
+      - android-probes@mozilla.com
+    expires: never
+    metadata:
+      tags:
+        - MainMenu
+  edit_items_clicked:
+    type: event
+    description: |
+      The user tapped the edit button on a menu section on the customize menu screen to edit its items.
+    extra_keys:
+      section:
+        type: string
+        description: |
+          The id of the section whose items are edited. One of: tools.
+    bugs:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2094049
+    data_reviews:
+      - https://phabricator.services.mozilla.com/D346480
+    data_sensitivity:
+      - interaction
+    notification_emails:
+      - android-probes@mozilla.com
+    expires: never
+    metadata:
+      tags:
+        - MainMenu
+  edit_items_shown:
+    type: event
+    description: |
+      The edit menu items screen was shown with the current items of a menu section. Recorded once each time the user
+      enters the screen, not again when it is recreated while the user is on it. Lists only the items the screen shows;
+      items the app does not show in the current state (for example Move to non-private tab outside a private tab) are
+      left out.
+    extra_keys:
+      section:
+        type: string
+        description: |
+          The id of the section whose items are edited. One of: tools.
+      shown_items:
+        type: string
+        description: |
+          Comma separated names of the items the screen lists as shown, from top to bottom, as one flat list where the
+          shown items inside More come right after More (1-based placement by position). More is listed even when none
+          of its items is shown. Each name is one of: find_in_page, desktop_site, extensions, more, translate,
+          summarize_page, move_to_normal_tabs, report_broken_site, shortcut, add_to_home_screen, tab_group,
+          open_in_app, save_as_pdf, print.
+      hidden_items:
+        type: string
+        description: |
+          Comma separated names of the items the user removed from the menu, from top to bottom, top level only: a
+          hidden More is listed and its items are not (the screen shows it collapsed), and an item the user hid on its
+          own is listed. Each name is one of: find_in_page, desktop_site, extensions, more, translate, summarize_page,
+          move_to_normal_tabs, report_broken_site, shortcut, add_to_home_screen, tab_group, open_in_app, save_as_pdf,
+          print.
+      more_items:
+        type: string
+        description: |
+          Comma separated names of the shown items inside More, from top to bottom (empty if none). Only More has items
+          inside it today. Tells which entries of `shown_items` are inside More and which are directly in the section.
+          Each name is one of: find_in_page, desktop_site, extensions, more, translate, summarize_page,
+          move_to_normal_tabs, report_broken_site, shortcut, add_to_home_screen, tab_group, open_in_app, save_as_pdf,
+          print.
+    bugs:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2094049
+    data_reviews:
+      - https://phabricator.services.mozilla.com/D346481
+    data_sensitivity:
+      - interaction
+    notification_emails:
+      - android-probes@mozilla.com
+    expires: never
+    metadata:
+      tags:
+        - MainMenu
+  edit_items_preview_clicked:
+    type: event
+    description: |
+      The user tapped "Preview" on the screen customizing the items of a menu section.
+    extra_keys:
+      section:
+        type: string
+        description: |
+          The id of the section whose items are edited. One of: tools.
+    bugs:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2094049
+    data_reviews:
+      - https://phabricator.services.mozilla.com/D346482
+    data_sensitivity:
+      - interaction
+    notification_emails:
+      - android-probes@mozilla.com
+    expires: never
+    metadata:
+      tags:
+        - MainMenu
+  edit_items_back_pressed:
+    type: event
+    description: |
+      The user pressed back on the screen customizing the items of a menu section, with either the back button in the
+      toolbar or the system back button or gesture.
+    extra_keys:
+      section:
+        type: string
+        description: |
+          The id of the section whose items are edited. One of: tools.
+    bugs:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2094049
+    data_reviews:
+      - https://phabricator.services.mozilla.com/D346482
+    data_sensitivity:
+      - interaction
+    notification_emails:
+      - android-probes@mozilla.com
+    expires: never
+    metadata:
+      tags:
+        - MainMenu
+  edit_items_move_refused:
+    type: event
+    description: |
+      The screen customizing the items of a menu section told the user, with a snackbar, that an item cannot be moved
+      where they are putting it. Recorded each time either snackbar is shown.
+    extra_keys:
+      section:
+        type: string
+        description: |
+          The id of the section whose items are edited. One of: tools.
+      item:
+        type: string
+        description: |
+          The name of the item that could not be moved. One of: find_in_page, desktop_site, extensions, more,
+          translate, summarize_page, move_to_normal_tabs, report_broken_site, shortcut, add_to_home_screen, tab_group,
+          open_in_app, save_as_pdf, print.
+      reason:
+        type: string
+        description: |
+          Why the move was refused. One of: `inside_item`, when an item that has to stay directly in the section
+          (today only Extensions) was dropped inside another item (today only More); or `last_shown_item`, when the
+          last item shown in the menu was dragged over the hidden items, which is when the message appears (at most
+          once per drag, also when the user then drags it back and drops it where it was), or was hidden with an
+          accessibility action.
+    bugs:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2094049
+    data_reviews:
+      - https://phabricator.services.mozilla.com/D346483
+    data_sensitivity:
+      - interaction
+    notification_emails:
+      - android-probes@mozilla.com
+    expires: never
+    metadata:
+      tags:
+        - MainMenu
+  item_reordered:
+    type: event
+    description: |
+      The user moved an item to another place on the edit menu items screen without changing whether it is shown or
+      hidden: between two places among the shown items (within the section, within More, into More or out of More) or
+      among the hidden items (within a hidden More, or between a hidden More and the hidden top level). Moving More
+      moves its sub-items with it and records only More. Not recorded when the move is refused or leaves the item where
+      it was.
+    extra_keys:
+      section:
+        type: string
+        description: |
+          The id of the section whose items are edited. One of: tools.
+      item:
+        type: string
+        description: |
+          The name of the moved item. One of: find_in_page, desktop_site, extensions, more, translate, summarize_page,
+          move_to_normal_tabs, report_broken_site, shortcut, add_to_home_screen, tab_group, open_in_app, save_as_pdf,
+          print.
+      from_container:
+        type: string
+        description: |
+          Where the item was before the move: the section id (`tools`) when directly in the section (shown or hidden),
+          or the id of the item it was inside of (`more`).
+      to_container:
+        type: string
+        description: |
+          Where the item is after the move: the section id (`tools`) when directly in the section (shown or hidden), or
+          the id of the item it is inside of (`more`).
+      position:
+        type: quantity
+        description: |
+          The flat 1-based position of the item after the move: in the shown items list (where More counts as an entry
+          followed by its shown sub-items) when `hidden` is false, in the top-level hidden items list when `hidden` is
+          true and the item is directly in the section, or among the items inside the hidden More that the app can show
+          when `hidden` is true and the item is inside a hidden More.
+      hidden:
+        type: boolean
+        description: |
+          True when the move was among the hidden items, false when among the shown items.
+    bugs:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2094049
+    data_reviews:
+      - https://phabricator.services.mozilla.com/D346484
+    data_sensitivity:
+      - interaction
+    notification_emails:
+      - android-probes@mozilla.com
+    expires: never
+    metadata:
+      tags:
+        - MainMenu
+  item_hidden:
+    type: event
+    description: |
+      The user moved a shown item (directly in the section or inside More) to the hidden items on the edit menu items
+      screen, either at the hidden top level or inside an expanded hidden More. Moving More hides its sub-items with it
+      and records only More. Not recorded when the move is refused.
+    extra_keys:
+      section:
+        type: string
+        description: |
+          The id of the section whose items are edited. One of: tools.
+      item:
+        type: string
+        description: |
+          The name of the hidden item. One of: find_in_page, desktop_site, extensions, more, translate, summarize_page,
+          move_to_normal_tabs, report_broken_site, shortcut, add_to_home_screen, tab_group, open_in_app, save_as_pdf,
+          print.
+      from_container:
+        type: string
+        description: |
+          Where the item was before being hidden: the section id (`tools`) when directly in the section, or the id of
+          the item it was inside of (`more`).
+      to_container:
+        type: string
+        description: |
+          Where the item is after being hidden: the section id (`tools`) when at the hidden top level, or the id of the
+          hidden item it was moved into (`more`).
+      position:
+        type: quantity
+        description: |
+          The 1-based position of the item after being hidden: in the top-level hidden items list (ignoring the items
+          inside a hidden More), or among the items inside the hidden More that the app can show when moved into a
+          hidden More.
+    bugs:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2094049
+    data_reviews:
+      - https://phabricator.services.mozilla.com/D346485
+    data_sensitivity:
+      - interaction
+    notification_emails:
+      - android-probes@mozilla.com
+    expires: never
+    metadata:
+      tags:
+        - MainMenu
+  item_unhidden:
+    type: event
+    description: |
+      The user moved a hidden item (at the hidden top level or inside a hidden More) back to the shown items on the
+      edit menu items screen, either directly in the section or inside More. Moving More shows its sub-items with it
+      and records only More. Not recorded when the move is refused.
+    extra_keys:
+      section:
+        type: string
+        description: |
+          The id of the section whose items are edited. One of: tools.
+      item:
+        type: string
+        description: |
+          The name of the unhidden item. One of: find_in_page, desktop_site, extensions, more, translate,
+          summarize_page, move_to_normal_tabs, report_broken_site, shortcut, add_to_home_screen, tab_group,
+          open_in_app, save_as_pdf, print.
+      from_container:
+        type: string
+        description: |
+          Where the item was before being shown again: the section id (`tools`) when at the hidden top level, or the id
+          of the hidden item it was inside of (`more`).
+      to_container:
+        type: string
+        description: |
+          Where the item is after being shown again: the section id (`tools`) when directly in the section, or the id
+          of the item it was moved into (`more`).
+      position:
+        type: quantity
+        description: |
+          The flat 1-based position of the item among the shown items after being shown again (where More counts as an
+          entry followed by its shown sub-items).
+    bugs:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2094049
+    data_reviews:
+      - https://phabricator.services.mozilla.com/D346486
     data_sensitivity:
       - interaction
     notification_emails:
@@ -18622,3 +19108,153 @@ power_saving_mode:
     metadata:
       tags:
         - Battery
+
+session_storage:
+  restore_completed:
+    type: event
+    description: |
+      The saved browsing session was read at startup, also when the app starts
+      in the background. Recorded once per restore that restores at least one
+      tab, with all the values of that restore, so that the duration can be
+      compared with the size of the same restore.
+    extra_keys:
+      duration_ms:
+        type: quantity
+        description: |
+          Time to read the session file, in milliseconds, including creating
+          the engine state of each tab in the file, even tabs then discarded
+          (for example by closing inactive tabs automatically).
+      file_bytes:
+        type: quantity
+        description: Size of the session file, in bytes.
+      tabs_in_file:
+        type: quantity
+        description: Number of tabs in the file, including discarded tabs.
+      tabs_restored:
+        type: quantity
+        description: Number of tabs that were restored.
+    bugs:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2075223
+    data_reviews:
+      - https://phabricator.services.mozilla.com/D341793
+    data_sensitivity:
+      - technical
+    notification_emails:
+      - android-probes@mozilla.com
+    expires: never
+    metadata:
+      tags:
+        - Tabs
+        - Performance
+  save_duration:
+    type: timing_distribution
+    time_unit: millisecond
+    description: |
+      Time to write the browsing session to disk. Recorded for each successful
+      save, so the sample count is the number of saves.
+    bugs:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2075223
+    data_reviews:
+      - https://phabricator.services.mozilla.com/D341793
+    data_sensitivity:
+      - technical
+    notification_emails:
+      - android-probes@mozilla.com
+    expires: never
+    metadata:
+      tags:
+        - Tabs
+        - Performance
+  save_file_size:
+    type: memory_distribution
+    memory_unit: byte
+    description: |
+      Size of the saved browsing session file after a write. One sample per
+      successful save, so sessions that stay open for a long time give more
+      samples.
+    bugs:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2075223
+    data_reviews:
+      - https://phabricator.services.mozilla.com/D341793
+    data_sensitivity:
+      - technical
+    notification_emails:
+      - android-probes@mozilla.com
+    expires: never
+    metadata:
+      tags:
+        - Tabs
+        - Performance
+  save_bytes_per_tab:
+    type: memory_distribution
+    memory_unit: byte
+    description: |
+      Size of the saved browsing session file after a write, divided by the
+      number of tabs written to it. Private tabs are not written. One sample per
+      successful save.
+    bugs:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2075223
+    data_reviews:
+      - https://phabricator.services.mozilla.com/D341793
+    data_sensitivity:
+      - technical
+    notification_emails:
+      - android-probes@mozilla.com
+    expires: never
+    metadata:
+      tags:
+        - Tabs
+        - Performance
+  engine_state_length:
+    type: custom_distribution
+    range_min: 100
+    range_max: 100000000
+    bucket_count: 100
+    histogram_type: exponential
+    unit: characters
+    description: |
+      Number of characters in one tab's saved engine state, a relative measure
+      of how big it is. One sample per valid engine state read from the session
+      file, including tabs then discarded at restore. Also recorded when a tab
+      of a collection is read, including all collection tabs during the
+      one-time migration of collections to tab groups.
+    bugs:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2075223
+    data_reviews:
+      - https://phabricator.services.mozilla.com/D341794
+    data_sensitivity:
+      - technical
+    notification_emails:
+      - android-probes@mozilla.com
+    expires: never
+    metadata:
+      tags:
+        - Tabs
+        - Performance
+  history_entries:
+    type: custom_distribution
+    range_min: 1
+    range_max: 60
+    bucket_count: 60
+    histogram_type: linear
+    unit: entries
+    description: |
+      Number of history entries in one tab's saved engine state. One sample
+      per valid engine state read from the session file, including tabs then
+      discarded at restore. Also recorded when a tab of a collection is read,
+      including all collection tabs during the one-time migration of
+      collections to tab groups. Gecko caps this at 50
+      (browser.sessionhistory.max_entries).
+    bugs:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2075223
+    data_reviews:
+      - https://phabricator.services.mozilla.com/D341794
+    data_sensitivity:
+      - technical
+    notification_emails:
+      - android-probes@mozilla.com
+    expires: never
+    metadata:
+      tags:
+        - Tabs
+        - Performance

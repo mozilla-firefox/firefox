@@ -2,6 +2,9 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
+import os
+import shutil
+import tempfile
 import unittest
 
 from mozunit import main
@@ -10,9 +13,11 @@ from mozbuild.vendor.sbom import (
     clean_version,
     components_for_unmatched,
     discover_manifests,
+    is_tooling_path,
     load_license_notices,
     manifest_to_record,
     merge_license_notices,
+    prebuilt_records,
     purl_slug,
     unattached_notices,
 )
@@ -71,6 +76,20 @@ class TestManifestToRecord(unittest.TestCase):
             "third_party/zstd/moz.yaml", manifest({"revision": "v1.5.7"})
         )
         self.assertEqual(record["version"], "v1.5.7")
+
+    def test_version_release_preferred_over_commit_hash(self):
+        revision = "21d1eb0f306e1141c10931e914dfc038c06121da"
+        for release, version in (
+            ("5bba75bf8e1e2b3c4d5e6f708192a3b4c5d6e7f8 (2024-01-02)", revision),
+            ("20240115", "20240115"),
+            ("78.3", "78.3"),
+        ):
+            record = manifest_to_record(
+                "a/moz.yaml", manifest({"release": release, "revision": revision})
+            )
+            self.assertEqual(record["version"], version)
+            self.assertEqual(record["purl"][3], revision)
+        self.assertEqual(record["properties"]["moz:origin.revision"], revision)
 
     def test_release_used_when_no_revision(self):
         record = manifest_to_record(
@@ -323,6 +342,14 @@ class TestComponentsForUnmatched(unittest.TestCase):
         )
         self.assertEqual(extra[0]["occurrences"], ["third_party/rlbox"])
 
+    def test_code_described_elsewhere_is_covered(self):
+        extra = components_for_unmatched(
+            [],
+            [self.notice("mit", ["third_party/rust/proc-macro2"], "MIT")],
+            elsewhere=[self.record("third_party/rust/proc-macro2")],
+        )
+        self.assertEqual(extra, [])
+
     def test_notice_without_a_manifest_becomes_a_component(self):
         extra = components_for_unmatched(
             [], [self.notice("mit", ["third_party/rust/byteorder"], "MIT")]
@@ -520,6 +547,99 @@ class TestDiscoverManifests(unittest.TestCase):
             "tools/lint/test/files/license-declarations/bad/vendored/moz.yaml",
         ])
         self.assertEqual(discover_manifests(repo, "/src"), ["gfx/harfbuzz/moz.yaml"])
+
+
+class TestIsToolingPath(unittest.TestCase):
+    def test_test_suites_and_benchmarks(self):
+        for path in (
+            "dom/canvas/test/webgl-conf",
+            "dom/webgpu/tests/cts",
+            "remote/test/puppeteer",
+            "testing/mochitest/pywebsocket3",
+            "third_party/googletest",
+            "third_party/webkit/PerformanceTests/Speedometer3",
+            "tools/fuzzing/libfuzzer",
+            "tools/lint/eslint/eslint-plugin-sdl-vendored",
+        ):
+            self.assertTrue(is_tooling_path(path), path)
+
+    def test_shipped_code(self):
+        for path in (
+            "media/libvpx",
+            "third_party/googletest-like",
+            "toolkit/components/pdfjs",
+            "third_party/js/testlib",
+        ):
+            self.assertFalse(is_tooling_path(path), path)
+
+
+class TestPrebuiltRecords(unittest.TestCase):
+    def setUp(self):
+        self.topsrcdir = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.topsrcdir)
+        self.path = os.path.join(
+            self.topsrcdir, "taskcluster/kinds/fetch/toolchains.yml"
+        )
+        os.makedirs(os.path.dirname(self.path))
+        with open(self.path, "w") as fh:
+            fh.write(
+                "dxc-src:\n"
+                "    fetch:\n"
+                "        repo: https://github.com/example/DXC\n"
+                "        revision: 9c26d961\n"
+                "windowsappsdk-redist:\n"
+                "    fetch:\n"
+                "        url: https://aka.ms/windowsappsdk/2.5/2.5.1/Redist.2.5.zip\n"
+            )
+
+    def records(self, notices=()):
+        return {r["bom_ref"]: r for r in prebuilt_records(self.topsrcdir, notices)}
+
+    def test_binaries_follow_the_notices(self):
+        self.assertEqual(self.records(), {})
+        notices = [
+            {"id": "llvm", "paths": ["dxcompiler.dll", "dxil.dll"]},
+            {"id": "mit", "paths": ["Microsoft.UI.Input.dll"]},
+        ]
+        records = self.records(notices)
+        dxc = records["binary:DirectXShaderCompiler"]
+        self.assertEqual(dxc["version"], "9c26d961")
+        self.assertEqual(dxc["occurrences"], ["dxcompiler.dll", "dxil.dll"])
+        self.assertEqual(dxc["vcs"], "https://github.com/example/DXC")
+        self.assertEqual(
+            dxc["purl"][4]["vcs_url"], "git+https://github.com/example/DXC@9c26d961"
+        )
+        self.assertEqual(
+            records["binary:WindowsAppSDK"]["vcs"],
+            "https://github.com/microsoft/WindowsAppSDK",
+        )
+        self.assertEqual(records["binary:WindowsAppSDK"]["version"], "2.5.1")
+        self.assertEqual(
+            records["binary:WindowsAppSDK"]["occurrences"], ["Microsoft.UI.Input.dll"]
+        )
+
+    def test_notices_attach_to_the_binaries(self):
+        notices = [
+            {
+                "id": "llvm",
+                "title": "LLVM",
+                "spdx": "NCSA",
+                "url": None,
+                "paths": ["dxcompiler.dll"],
+            }
+        ]
+        records = list(self.records(notices).values())
+        merge_license_notices(records, notices)
+        self.assertEqual(records[0]["licenses"], ["NCSA"])
+        self.assertEqual(components_for_unmatched(records, notices), [])
+
+    def test_missing_fetch_task_is_logged(self):
+        os.remove(self.path)
+        logged = []
+        notices = [{"id": "llvm", "paths": ["dxil.dll"]}]
+        records = prebuilt_records(self.topsrcdir, notices, log=logged.append)
+        self.assertIsNone(records[0]["version"])
+        self.assertEqual(len(logged), 1)
 
 
 if __name__ == "__main__":

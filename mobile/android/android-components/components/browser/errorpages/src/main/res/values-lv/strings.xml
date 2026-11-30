@@ -151,6 +151,20 @@
   <string name="mozac_browser_errorpages_safe_browsing_unwanted_uri_message"><![CDATA[<p>Ir ziņots, ka vietne %1$s piedāvā nevēlamu programmatūru, un tā ir bloķēta, pamatojoties uz jūsu drošības iestatījumiem.</p>]]></string>
   <!-- The document title and heading of an error page. -->
   <string name="mozac_browser_errorpages_safe_harmful_uri_title">Bīstama vietne</string>
+  <!-- The %1$s will be replaced by the malicious website URL -->
+  <string name="mozac_browser_errorpages_safe_harmful_uri_message"><![CDATA[<p>Vietne %1$s ir ziņota kā potenciāli kaitīga vietne un ir bloķēta, pamatojoties uz jūsu drošības preferencēm.</p>]]></string>
+  <!-- The document title and heading of an error page. -->
+  <string name="mozac_browser_errorpages_safe_phishing_uri_title">Maldinošas vietnes problēma</string>
+  <!-- The %1$s will be replaced by the malicious website URL -->
+  <string name="mozac_browser_errorpages_safe_phishing_uri_message"><![CDATA[<p>Šī tīmekļa lapa vietnē %1$s ir ziņota kā maldinoša vietne un ir bloķēta, pamatojoties uz jūsu drošības preferencēm.</p>]]></string>
+  <!-- The document title and heading of an error page. -->
+  <string name="mozac_browser_errorpages_harmful_addon_uri_title">Jūsu drošībai vietne ir bloķēta</string>
+  <!-- The %1$s will be replaced by the malicious website URL -->
+  <string name="mozac_browser_errorpages_harmful_addon_uri_message"><![CDATA[<p>Tīmekļa lapa %1$s ir bloķēta, jo to mēģināja atvērt kāds no jūsu papildinājumiem. Šo vietni var izmantot jūsu datu, piemēram, paroļu vai maksājumu karšu numuru, zagšanai.</p>]]></string>
+  <!-- The title of the error page for websites that do not support HTTPS when HTTPS-Only is turned on -->
+  <string name="mozac_browser_errorpages_httpsonly_title">Droša vietne nav pieejama</string>
+  <!-- The text of the error page for websites that do not support HTTPS when HTTPS-Only is turned on. %1$s will be replaced with the URL of the website. -->
+  <string name="mozac_browser_errorpages_httpsonly_message"><![CDATA[Jūs esat iespējojis tikai HTTPS režīmu, lai uzlabotu drošību, un <em>%1$s</em> HTTPS versija nav pieejama.]]></string>
   <!-- Button on error page for websites that do not support HTTPS when HTTPS-Only is turned on. Clicking the button allows the user to nevertheless load the website using HTTP. -->
   <string name="mozac_browser_errorpages_httpsonly_button">Doties uz HTTP vietni</string>
   <!-- Button on error page for websites that do not support HTTPS when HTTPS-Only is turned on.  Clicking the button allows the user to go back. -->

@@ -45,7 +45,9 @@ using namespace mozilla;
 ////////////////////////////////////////////////////////////////////////////////
 // nsBufferedStream
 
-nsBufferedStream::~nsBufferedStream() { Close(); }
+nsBufferedStream::~nsBufferedStream() {
+  nsCOMPtr<nsISupports> stream = CloseBuffer();
+}
 
 NS_IMPL_ADDREF(nsBufferedStream)
 NS_IMPL_RELEASE(nsBufferedStream)
@@ -56,27 +58,25 @@ NS_INTERFACE_MAP_BEGIN(nsBufferedStream)
   NS_INTERFACE_MAP_ENTRY_CONDITIONAL(nsISeekableStream, mSeekable)
 NS_INTERFACE_MAP_END
 
-nsresult nsBufferedStream::Init(nsISupports* aStream, uint32_t bufferSize) {
+nsresult nsBufferedStream::Init(nsISupports* aStream, uint32_t aBufferSize) {
   NS_ASSERTION(aStream, "need to supply a stream");
+  nsCOMPtr<nsISeekableStream> seekable = do_QueryInterface(aStream);
+  mSeekable = seekable;
+
+  RecursiveMutexAutoLock lock(mMutex);
   NS_ASSERTION(mStream == nullptr, "already inited");
-  mStream = aStream;  // we keep a reference until nsBufferedStream::Close
-  mBufferSize = bufferSize;
+  mStream = aStream;  // we keep a reference until nsBufferedStream::CloseBuffer
+  mBufferSize = aBufferSize;
   mBufferStartOffset = 0;
   mCursor = 0;
-  nsCOMPtr<nsISeekableStream> seekable = do_QueryInterface(mStream);
-  mSeekable = seekable;
-  RecursiveMutexAutoLock lock(mBufferMutex);
-  mBuffer = new (mozilla::fallible) char[bufferSize];
+  mBuffer = new (mozilla::fallible) char[aBufferSize];
   if (mBuffer == nullptr) {
     return NS_ERROR_OUT_OF_MEMORY;
   }
   return NS_OK;
 }
 
-void nsBufferedStream::Close() {
-  // Drop the reference from nsBufferedStream::Init()
-  mStream = nullptr;
-  RecursiveMutexAutoLock lock(mBufferMutex);
+already_AddRefed<nsISupports> nsBufferedStream::CloseBuffer() {
   if (mBuffer) {
     delete[] mBuffer;
     mBuffer = nullptr;
@@ -112,10 +112,14 @@ void nsBufferedStream::Close() {
     }
   }
 #endif
+
+  // Return the reference from nsBufferedStream::Init()
+  return mStream.forget();
 }
 
 NS_IMETHODIMP
 nsBufferedStream::Seek(int32_t whence, int64_t offset) {
+  RecursiveMutexAutoLock lock(mMutex);
   if (mStream == nullptr) {
     return NS_BASE_STREAM_CLOSED;
   }
@@ -233,6 +237,7 @@ nsBufferedStream::Seek(int32_t whence, int64_t offset) {
 
 NS_IMETHODIMP
 nsBufferedStream::Tell(int64_t* result) {
+  RecursiveMutexAutoLock lock(mMutex);
   if (mStream == nullptr) {
     return NS_BASE_STREAM_CLOSED;
   }
@@ -245,6 +250,7 @@ nsBufferedStream::Tell(int64_t* result) {
 
 NS_IMETHODIMP
 nsBufferedStream::SetEOF() {
+  RecursiveMutexAutoLock lock(mMutex);
   if (mStream == nullptr) {
     return NS_BASE_STREAM_CLOSED;
   }
@@ -264,6 +270,7 @@ nsBufferedStream::SetEOF() {
 }
 
 nsresult nsBufferedStream::GetData(nsISupports** aResult) {
+  RecursiveMutexAutoLock lock(mMutex);
   nsCOMPtr<nsISupports> stream(mStream);
   stream.forget(aResult);
   return NS_OK;
@@ -316,32 +323,34 @@ nsresult nsBufferedInputStream::Create(REFNSIID aIID, void** aResult) {
 }
 
 NS_IMETHODIMP
-nsBufferedInputStream::Init(nsIInputStream* stream, uint32_t bufferSize) {
-  nsresult rv = nsBufferedStream::Init(stream, bufferSize);
+nsBufferedInputStream::Init(nsIInputStream* aStream, uint32_t aBufferSize) {
+  nsresult rv = nsBufferedStream::Init(aStream, aBufferSize);
   NS_ENSURE_SUCCESS(rv, rv);
 
+  mSourceForClose = aStream;
+
   {
-    nsCOMPtr<nsIIPCSerializableInputStream> stream = do_QueryInterface(mStream);
+    nsCOMPtr<nsIIPCSerializableInputStream> stream = do_QueryInterface(aStream);
     mIsIPCSerializable = !!stream;
   }
 
   {
-    nsCOMPtr<nsIAsyncInputStream> stream = do_QueryInterface(mStream);
+    nsCOMPtr<nsIAsyncInputStream> stream = do_QueryInterface(aStream);
     mIsAsyncInputStream = !!stream;
   }
 
   {
-    nsCOMPtr<nsICloneableInputStream> stream = do_QueryInterface(mStream);
+    nsCOMPtr<nsICloneableInputStream> stream = do_QueryInterface(aStream);
     mIsCloneableInputStream = !!stream;
   }
 
   {
-    nsCOMPtr<nsIInputStreamLength> stream = do_QueryInterface(mStream);
+    nsCOMPtr<nsIInputStreamLength> stream = do_QueryInterface(aStream);
     mIsInputStreamLength = !!stream;
   }
 
   {
-    nsCOMPtr<nsIAsyncInputStreamLength> stream = do_QueryInterface(mStream);
+    nsCOMPtr<nsIAsyncInputStreamLength> stream = do_QueryInterface(aStream);
     mIsAsyncInputStreamLength = !!stream;
   }
 
@@ -349,9 +358,6 @@ nsBufferedInputStream::Init(nsIInputStream* stream, uint32_t bufferSize) {
 }
 
 already_AddRefed<nsIInputStream> nsBufferedInputStream::GetInputStream() {
-  // A non-null mStream implies Init() has been called.
-  MOZ_ASSERT(mStream);
-
   nsIInputStream* out = nullptr;
   DebugOnly<nsresult> rv = QueryInterface(NS_GET_IID(nsIInputStream),
                                           reinterpret_cast<void**>(&out));
@@ -363,17 +369,23 @@ already_AddRefed<nsIInputStream> nsBufferedInputStream::GetInputStream() {
 
 NS_IMETHODIMP
 nsBufferedInputStream::Close() {
+  // Close the source before taking mMutex, as a Read() blocked in the source
+  // holds mMutex until the source is closed. Closing it twice is harmless.
   nsresult rv = NS_OK;
-  if (mStream) {
-    rv = Source()->Close();
+  if (mSourceForClose) {
+    rv = mSourceForClose->Close();
     if (NS_FAILED(rv)) {
       NS_WARNING(
           "(debug) Error: Source()->Close() returned error in "
-          "bsBuffedInputStream::Close().");
+          "nsBufferedInputStream::Close().");
     }
   }
 
-  nsBufferedStream::Close();
+  nsCOMPtr<nsISupports> source;
+  {
+    RecursiveMutexAutoLock lock(mMutex);
+    source = CloseBuffer();
+  }
   return rv;
 }
 
@@ -381,6 +393,7 @@ NS_IMETHODIMP
 nsBufferedInputStream::Available(uint64_t* result) {
   *result = 0;
 
+  RecursiveMutexAutoLock lock(mMutex);
   if (!mStream) {
     return NS_OK;
   }
@@ -403,6 +416,7 @@ nsBufferedInputStream::Available(uint64_t* result) {
 
 NS_IMETHODIMP
 nsBufferedInputStream::StreamStatus() {
+  RecursiveMutexAutoLock lock(mMutex);
   if (!mStream) {
     return NS_OK;
   }
@@ -416,6 +430,7 @@ nsBufferedInputStream::StreamStatus() {
 
 NS_IMETHODIMP
 nsBufferedInputStream::Read(char* buf, uint32_t count, uint32_t* result) {
+  RecursiveMutexAutoLock lock(mMutex);
   if (mBufferDisabled) {
     if (!mStream) {
       *result = 0;
@@ -439,12 +454,12 @@ nsBufferedInputStream::ReadSegments(nsWriteSegmentFun writer, void* closure,
                                     uint32_t count, uint32_t* result) {
   *result = 0;
 
+  RecursiveMutexAutoLock lock(mMutex);
   if (!mStream) {
     return NS_OK;
   }
 
   nsresult rv = NS_OK;
-  RecursiveMutexAutoLock lock(mBufferMutex);
   while (count > 0) {
     uint32_t amt = std::min(count, mFillPoint - mCursor);
     if (amt > 0) {
@@ -477,6 +492,7 @@ nsBufferedInputStream::ReadSegments(nsWriteSegmentFun writer, void* closure,
 
 NS_IMETHODIMP
 nsBufferedInputStream::IsNonBlocking(bool* aNonBlocking) {
+  RecursiveMutexAutoLock lock(mMutex);
   if (mStream) {
     return Source()->IsNonBlocking(aNonBlocking);
   }
@@ -489,8 +505,6 @@ nsBufferedInputStream::Fill() {
     return NS_OK;
   }
   NS_ENSURE_TRUE(mStream, NS_ERROR_NOT_INITIALIZED);
-
-  RecursiveMutexAutoLock lock(mBufferMutex);
 
   nsresult rv;
   int32_t rem = int32_t(mFillPoint - mCursor);
@@ -520,6 +534,7 @@ nsBufferedInputStream::Fill() {
 
 NS_IMETHODIMP_(char*)
 nsBufferedInputStream::GetBuffer(uint32_t aLength, uint32_t aAlignMask) {
+  RecursiveMutexAutoLock lock(mMutex);
   NS_ASSERTION(mGetBufferCount == 0, "nested GetBuffer!");
   if (mGetBufferCount != 0) {
     return nullptr;
@@ -529,7 +544,6 @@ nsBufferedInputStream::GetBuffer(uint32_t aLength, uint32_t aAlignMask) {
     return nullptr;
   }
 
-  RecursiveMutexAutoLock lock(mBufferMutex);
   char* buf = mBuffer + mCursor;
   uint32_t rem = mFillPoint - mCursor;
   if (rem == 0) {
@@ -562,6 +576,7 @@ nsBufferedInputStream::GetBuffer(uint32_t aLength, uint32_t aAlignMask) {
 
 NS_IMETHODIMP_(void)
 nsBufferedInputStream::PutBuffer(char* aBuffer, uint32_t aLength) {
+  RecursiveMutexAutoLock lock(mMutex);
   NS_ASSERTION(mGetBufferCount == 1, "stray PutBuffer!");
   if (--mGetBufferCount != 0) {
     return;
@@ -573,6 +588,7 @@ nsBufferedInputStream::PutBuffer(char* aBuffer, uint32_t aLength) {
 
 NS_IMETHODIMP
 nsBufferedInputStream::DisableBuffering() {
+  RecursiveMutexAutoLock lock(mMutex);
   NS_ASSERTION(!mBufferDisabled, "redundant call to DisableBuffering!");
   NS_ASSERTION(mGetBufferCount == 0,
                "DisableBuffer call between GetBuffer and PutBuffer!");
@@ -589,6 +605,7 @@ nsBufferedInputStream::DisableBuffering() {
 
 NS_IMETHODIMP
 nsBufferedInputStream::EnableBuffering() {
+  RecursiveMutexAutoLock lock(mMutex);
   NS_ASSERTION(mBufferDisabled, "gratuitous call to EnableBuffering!");
   mBufferDisabled = false;
   return NS_OK;
@@ -596,6 +613,7 @@ nsBufferedInputStream::EnableBuffering() {
 
 NS_IMETHODIMP
 nsBufferedInputStream::GetUnbufferedStream(nsISupports** aStream) {
+  RecursiveMutexAutoLock lock(mMutex);
   // Empty the buffer so subsequent i/o trumps any buffered data.
   mBufferStartOffset += mCursor;
   mFillPoint = mCursor = 0;
@@ -609,6 +627,7 @@ void nsBufferedInputStream::SerializedComplexity(uint32_t aMaxSize,
                                                  uint32_t* aSizeUsed,
                                                  uint32_t* aPipes,
                                                  uint32_t* aTransferables) {
+  RecursiveMutexAutoLock lock(mMutex);
   if (mStream) {
     nsCOMPtr<nsIInputStream> stream = do_QueryInterface(mStream);
     MOZ_ASSERT(stream);
@@ -625,6 +644,7 @@ void nsBufferedInputStream::Serialize(InputStreamParams& aParams,
 
   BufferedInputStreamParams params;
 
+  RecursiveMutexAutoLock lock(mMutex);
   if (mStream) {
     nsCOMPtr<nsIInputStream> stream = do_QueryInterface(mStream);
     MOZ_ASSERT(stream);
@@ -673,7 +693,21 @@ NS_IMETHODIMP
 nsBufferedInputStream::AsyncWait(nsIInputStreamCallback* aCallback,
                                  uint32_t aFlags, uint32_t aRequestedCount,
                                  nsIEventTarget* aEventTarget) {
-  nsCOMPtr<nsIAsyncInputStream> stream = do_QueryInterface(mStream);
+  nsCOMPtr<nsIAsyncInputStream> stream;
+  {
+    RecursiveMutexAutoLock lock(mMutex);
+    stream = do_QueryInterface(mStream);
+    if (stream) {
+      MutexAutoLock callbackLock(mCallbackMutex);
+      if (NS_WARN_IF(mAsyncWaitCallback && aCallback &&
+                     mAsyncWaitCallback != aCallback)) {
+        return NS_ERROR_FAILURE;
+      }
+
+      mAsyncWaitCallback = aCallback;
+    }
+  }
+
   if (!stream) {
     // Stream is probably closed. Callback, if not nullptr, can be executed
     // immediately
@@ -692,17 +726,6 @@ nsBufferedInputStream::AsyncWait(nsIInputStreamCallback* aCallback,
   }
 
   nsCOMPtr<nsIInputStreamCallback> callback = aCallback ? this : nullptr;
-  {
-    MutexAutoLock lock(mMutex);
-
-    if (NS_WARN_IF(mAsyncWaitCallback && aCallback &&
-                   mAsyncWaitCallback != aCallback)) {
-      return NS_ERROR_FAILURE;
-    }
-
-    mAsyncWaitCallback = aCallback;
-  }
-
   return stream->AsyncWait(callback, aFlags, aRequestedCount, aEventTarget);
 }
 
@@ -710,7 +733,7 @@ NS_IMETHODIMP
 nsBufferedInputStream::OnInputStreamReady(nsIAsyncInputStream* aStream) {
   nsCOMPtr<nsIInputStreamCallback> callback;
   {
-    MutexAutoLock lock(mMutex);
+    MutexAutoLock lock(mCallbackMutex);
 
     // We have been canceled in the meanwhile.
     if (!mAsyncWaitCallback) {
@@ -739,7 +762,7 @@ NS_IMETHODIMP
 nsBufferedInputStream::GetCloneable(bool* aCloneable) {
   *aCloneable = false;
 
-  RecursiveMutexAutoLock lock(mBufferMutex);
+  RecursiveMutexAutoLock lock(mMutex);
 
   // If we don't have the buffer, the inputStream has been already closed.
   // If mBufferStartOffset is not 0, the stream has been seeked or read.
@@ -758,7 +781,7 @@ nsBufferedInputStream::GetCloneable(bool* aCloneable) {
 
 NS_IMETHODIMP
 nsBufferedInputStream::Clone(nsIInputStream** aResult) {
-  RecursiveMutexAutoLock lock(mBufferMutex);
+  RecursiveMutexAutoLock lock(mMutex);
 
   if (!mBuffer || mBufferStartOffset) {
     return NS_ERROR_FAILURE;
@@ -785,6 +808,7 @@ nsBufferedInputStream::Clone(nsIInputStream** aResult) {
 
 NS_IMETHODIMP
 nsBufferedInputStream::Length(int64_t* aLength) {
+  RecursiveMutexAutoLock lock(mMutex);
   nsCOMPtr<nsIInputStreamLength> stream = do_QueryInterface(mStream);
   NS_ENSURE_TRUE(stream, NS_ERROR_FAILURE);
 
@@ -796,7 +820,16 @@ nsBufferedInputStream::Length(int64_t* aLength) {
 NS_IMETHODIMP
 nsBufferedInputStream::AsyncLengthWait(nsIInputStreamLengthCallback* aCallback,
                                        nsIEventTarget* aEventTarget) {
-  nsCOMPtr<nsIAsyncInputStreamLength> stream = do_QueryInterface(mStream);
+  nsCOMPtr<nsIAsyncInputStreamLength> stream;
+  {
+    RecursiveMutexAutoLock lock(mMutex);
+    stream = do_QueryInterface(mStream);
+    if (stream) {
+      MutexAutoLock callbackLock(mCallbackMutex);
+      mAsyncInputStreamLengthCallback = aCallback;
+    }
+  }
+
   if (!stream) {
     // Stream is probably closed. Callback, if not nullptr, can be executed
     // immediately
@@ -817,12 +850,6 @@ nsBufferedInputStream::AsyncLengthWait(nsIInputStreamLengthCallback* aCallback,
   }
 
   nsCOMPtr<nsIInputStreamLengthCallback> callback = aCallback ? this : nullptr;
-  {
-    MutexAutoLock lock(mMutex);
-    mAsyncInputStreamLengthCallback = aCallback;
-  }
-
-  MOZ_ASSERT(stream);
   return stream->AsyncLengthWait(callback, aEventTarget);
 }
 
@@ -833,7 +860,7 @@ nsBufferedInputStream::OnInputStreamLengthReady(
     nsIAsyncInputStreamLength* aStream, int64_t aLength) {
   nsCOMPtr<nsIInputStreamLengthCallback> callback;
   {
-    MutexAutoLock lock(mMutex);
+    MutexAutoLock lock(mCallbackMutex);
     // We have been canceled in the meanwhile.
     if (!mAsyncInputStreamLengthCallback) {
       return NS_OK;
@@ -866,36 +893,41 @@ nsresult nsBufferedOutputStream::Create(REFNSIID aIID, void** aResult) {
 }
 
 NS_IMETHODIMP
-nsBufferedOutputStream::Init(nsIOutputStream* stream, uint32_t bufferSize) {
+nsBufferedOutputStream::Init(nsIOutputStream* aStream, uint32_t aBufferSize) {
   // QI stream to an nsISafeOutputStream, to see if we should support it
-  mSafeStream = do_QueryInterface(stream);
+  mSafeStream = do_QueryInterface(aStream);
 
-  return nsBufferedStream::Init(stream, bufferSize);
+  return nsBufferedStream::Init(aStream, aBufferSize);
 }
 
 NS_IMETHODIMP
 nsBufferedOutputStream::Close() {
-  if (!mStream) {
-    return NS_OK;
-  }
-
   nsresult rv1, rv2 = NS_OK;
+  nsCOMPtr<nsIOutputStream> sink;
+  {
+    RecursiveMutexAutoLock lock(mMutex);
+    if (!mStream) {
+      return NS_OK;
+    }
 
-  rv1 = Flush();
+    rv1 = Flush();
 
 #ifdef DEBUG
-  if (NS_FAILED(rv1)) {
-    NS_WARNING(
-        "(debug) Flush() inside nsBufferedOutputStream::Close() returned error "
-        "(rv1).");
-  }
+    if (NS_FAILED(rv1)) {
+      NS_WARNING(
+          "(debug) Flush() inside nsBufferedOutputStream::Close() returned "
+          "error (rv1).");
+    }
 #endif
+
+    sink = CloseBuffer().downcast<nsIOutputStream>();
+  }
 
   // If we fail to Flush all the data, then we close anyway and drop the
   // remaining data in the buffer. We do this because it's what Unix does
   // for fclose and close. However, we report the error from Flush anyway.
-  if (mStream) {
-    rv2 = Sink()->Close();
+  if (sink) {
+    rv2 = sink->Close();
 #ifdef DEBUG
     if (NS_FAILED(rv2)) {
       NS_WARNING(
@@ -904,7 +936,6 @@ nsBufferedOutputStream::Close() {
     }
 #endif
   }
-  nsBufferedStream::Close();
 
   if (NS_FAILED(rv1)) {
     return rv1;
@@ -917,6 +948,7 @@ nsBufferedOutputStream::Close() {
 
 NS_IMETHODIMP
 nsBufferedOutputStream::StreamStatus() {
+  RecursiveMutexAutoLock lock(mMutex);
   return mStream ? Sink()->StreamStatus() : NS_BASE_STREAM_CLOSED;
 }
 
@@ -926,6 +958,7 @@ nsBufferedOutputStream::Write(const char* buf, uint32_t count,
   nsresult rv = NS_OK;
   uint32_t written = 0;
   *result = 0;
+  RecursiveMutexAutoLock lock(mMutex);
   if (!mStream) {
     // We special case this situation.
     // We should catch the failure, NS_BASE_STREAM_CLOSED ASAP, here.
@@ -942,7 +975,6 @@ nsBufferedOutputStream::Write(const char* buf, uint32_t count,
     return NS_BASE_STREAM_CLOSED;
   }
 
-  RecursiveMutexAutoLock lock(mBufferMutex);
   while (count > 0) {
     uint32_t amt = std::min(count, mBufferSize - mCursor);
     if (amt > 0) {
@@ -971,6 +1003,7 @@ NS_IMETHODIMP
 nsBufferedOutputStream::Flush() {
   nsresult rv;
   uint32_t amt;
+  RecursiveMutexAutoLock lock(mMutex);
   if (!mStream) {
     // Stream already cancelled/flushed; probably because of previous error.
     return NS_OK;
@@ -979,7 +1012,6 @@ nsBufferedOutputStream::Flush() {
   if (mFillPoint == 0) {
     return NS_OK;
   }
-  RecursiveMutexAutoLock lock(mBufferMutex);
   rv = Sink()->Write(mBuffer, mFillPoint, &amt);
   if (NS_FAILED(rv)) {
     return rv;
@@ -1002,8 +1034,22 @@ nsBufferedOutputStream::Flush() {
 // nsISafeOutputStream
 NS_IMETHODIMP
 nsBufferedOutputStream::Finish() {
-  // flush the stream, to write out any buffered data...
-  nsresult rv1 = nsBufferedOutputStream::Flush();
+  nsresult rv1;
+  nsCOMPtr<nsIOutputStream> sink;
+  {
+    RecursiveMutexAutoLock lock(mMutex);
+    if (!mStream) {
+      return NS_OK;
+    }
+
+    // flush the stream, to write out any buffered data...
+    rv1 = Flush();
+
+    // ... and close the buffered stream, so any further attempts to
+    // flush/close the buffered stream won't cause errors.
+    sink = CloseBuffer().downcast<nsIOutputStream>();
+  }
+
   nsresult rv2 = NS_OK;
 
   if (NS_FAILED(rv1)) {
@@ -1011,7 +1057,7 @@ nsBufferedOutputStream::Finish() {
         "(debug) nsBufferedOutputStream::Flush() failed in "
         "nsBufferedOutputStream::Finish()! Possible dataloss.");
 
-    rv2 = Sink()->Close();
+    rv2 = sink->Close();
     if (NS_FAILED(rv2)) {
       NS_WARNING(
           "(debug) Sink()->Close() failed in nsBufferedOutputStream::Finish()! "
@@ -1025,10 +1071,6 @@ nsBufferedOutputStream::Finish() {
           "nsBufferedOutputStream::Flush()! Possible dataloss.");
     }
   }
-
-  // ... and close the buffered stream, so any further attempts to flush/close
-  // the buffered stream won't cause errors.
-  nsBufferedStream::Close();
 
   // We want to return the errors precisely from Finish()
   // and mimick the existing error handling in
@@ -1054,7 +1096,11 @@ nsBufferedOutputStream::WriteSegments(nsReadSegmentFun reader, void* closure,
                                       uint32_t count, uint32_t* _retval) {
   *_retval = 0;
   nsresult rv;
-  RecursiveMutexAutoLock lock(mBufferMutex);
+  RecursiveMutexAutoLock lock(mMutex);
+  if (!mStream) {
+    return NS_BASE_STREAM_CLOSED;
+  }
+
   while (count > 0) {
     uint32_t left = std::min(count, mBufferSize - mCursor);
     if (left == 0) {
@@ -1082,6 +1128,7 @@ nsBufferedOutputStream::WriteSegments(nsReadSegmentFun reader, void* closure,
 
 NS_IMETHODIMP
 nsBufferedOutputStream::IsNonBlocking(bool* aNonBlocking) {
+  RecursiveMutexAutoLock lock(mMutex);
   if (mStream) {
     return Sink()->IsNonBlocking(aNonBlocking);
   }
@@ -1090,6 +1137,7 @@ nsBufferedOutputStream::IsNonBlocking(bool* aNonBlocking) {
 
 NS_IMETHODIMP_(char*)
 nsBufferedOutputStream::GetBuffer(uint32_t aLength, uint32_t aAlignMask) {
+  RecursiveMutexAutoLock lock(mMutex);
   NS_ASSERTION(mGetBufferCount == 0, "nested GetBuffer!");
   if (mGetBufferCount != 0) {
     return nullptr;
@@ -1099,7 +1147,6 @@ nsBufferedOutputStream::GetBuffer(uint32_t aLength, uint32_t aAlignMask) {
     return nullptr;
   }
 
-  RecursiveMutexAutoLock lock(mBufferMutex);
   char* buf = mBuffer + mCursor;
   uint32_t rem = mBufferSize - mCursor;
   if (rem == 0) {
@@ -1132,6 +1179,7 @@ nsBufferedOutputStream::GetBuffer(uint32_t aLength, uint32_t aAlignMask) {
 
 NS_IMETHODIMP_(void)
 nsBufferedOutputStream::PutBuffer(char* aBuffer, uint32_t aLength) {
+  RecursiveMutexAutoLock lock(mMutex);
   NS_ASSERTION(mGetBufferCount == 1, "stray PutBuffer!");
   if (--mGetBufferCount != 0) {
     return;
@@ -1146,6 +1194,7 @@ nsBufferedOutputStream::PutBuffer(char* aBuffer, uint32_t aLength) {
 
 NS_IMETHODIMP
 nsBufferedOutputStream::DisableBuffering() {
+  RecursiveMutexAutoLock lock(mMutex);
   NS_ASSERTION(!mBufferDisabled, "redundant call to DisableBuffering!");
   NS_ASSERTION(mGetBufferCount == 0,
                "DisableBuffer call between GetBuffer and PutBuffer!");
@@ -1165,6 +1214,7 @@ nsBufferedOutputStream::DisableBuffering() {
 
 NS_IMETHODIMP
 nsBufferedOutputStream::EnableBuffering() {
+  RecursiveMutexAutoLock lock(mMutex);
   NS_ASSERTION(mBufferDisabled, "gratuitous call to EnableBuffering!");
   mBufferDisabled = false;
   return NS_OK;
@@ -1172,6 +1222,7 @@ nsBufferedOutputStream::EnableBuffering() {
 
 NS_IMETHODIMP
 nsBufferedOutputStream::GetUnbufferedStream(nsISupports** aStream) {
+  RecursiveMutexAutoLock lock(mMutex);
   // Empty the buffer so subsequent i/o trumps any buffered data.
   if (mFillPoint) {
     nsresult rv = Flush();

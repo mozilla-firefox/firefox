@@ -215,6 +215,108 @@ class TestBuildDocument(unittest.TestCase):
         edges = {d["ref"]: d.get("dependsOn", []) for d in document["dependencies"]}
         self.assertIn("cargo:serde@1.0.200", edges[ROOT_BOM_REF])
 
+    def write_notice(self, crate):
+        self.write(f"third_party/rust/{crate}/Cargo.toml", "")
+        notice = {"id": "mit", "title": "MIT", "spdx": "MIT", "url": None}
+        notice["paths"] = [f"third_party/rust/{crate}"]
+        self.write("licenses.json", json.dumps({"licenses": [notice]}))
+
+    def test_noticed_tooling_crates_do_not_come_back(self):
+        self.write_notice("hyper")
+        refs = {c["bom-ref"] for c in self.build()["components"]}
+        self.assertFalse([r for r in refs if "hyper" in r or r.startswith("license:")])
+
+    def write_manifest(self, directory, name):
+        manifest = dict(MOZ_YAML, origin=dict(MOZ_YAML["origin"], name=name))
+        del manifest["origin"]["npm-name"]
+        self.write(f"{directory}/moz.yaml", yaml.safe_dump(manifest))
+
+    def refs(self, document):
+        return {c["bom-ref"] for c in document["components"]}
+
+    def tooling_document(self, **kwargs):
+        return json.loads(
+            build_tooling_document(
+                self.topsrcdir,
+                self.topsrcdir,
+                Repo(self.topsrcdir),
+                version="155.0a1",
+                **kwargs,
+            )
+        )
+
+    def test_test_suites_leave_the_product_document(self):
+        self.write_manifest("third_party/googletest", "googletest")
+        self.write_manifest("dom/webgpu/tests/cts", "webgpu-cts")
+        product = self.refs(self.build())
+        self.assertIn("third_party/js/PKI.js", product)
+        self.assertNotIn("third_party/googletest", product)
+        self.assertNotIn("dom/webgpu/tests/cts", product)
+        tooling = self.refs(self.tooling_document())
+        self.assertIn("third_party/googletest", tooling)
+        self.assertIn("dom/webgpu/tests/cts", tooling)
+        self.assertNotIn("third_party/js/PKI.js", tooling)
+
+    def test_crates_for_other_platforms_leave_both_documents(self):
+        product, tooling = self.target_documents({("hyper", "1.0.0"): ["tooling"]})
+        self.assertNotIn("cargo:serde@1.0.200", product)
+        self.assertIn("third_party/js/PKI.js", product)
+        self.assertNotIn("cargo:serde@1.0.200", tooling)
+
+    def test_crates_this_platform_only_builds_for_tooling(self):
+        product, tooling = self.target_documents({("serde", "1.0.200"): ["tooling"]})
+        self.assertNotIn("cargo:serde@1.0.200", product)
+        self.assertIn("cargo:serde@1.0.200", tooling)
+
+    def test_crates_stay_when_the_target_run_fails(self):
+        self.assertIn("cargo:serde@1.0.200", self.target_documents({})[0])
+
+    def test_crates_cargo_metadata_does_not_reach_stay(self):
+        with mock.patch.dict(KINDS, {("serde", "1.0.200"): []}):
+            product, _ = self.target_documents({("hyper", "1.0.0"): ["tooling"]})
+        self.assertIn("cargo:serde@1.0.200", product)
+
+    def test_noticed_crates_for_other_platforms_do_not_come_back(self):
+        self.write_notice("serde")
+        product, _ = self.target_documents({("hyper", "1.0.0"): ["tooling"]})
+        self.assertFalse([
+            r for r in product if "serde" in r or r.startswith("license:")
+        ])
+
+    def target_documents(self, target_kinds):
+        def kinds(*args, target=None, **kwargs):
+            return target_kinds if target else KINDS
+
+        substs = {"RUST_TARGET": "aarch64-linux-android"}
+        with mock.patch(
+            "mozbuild.vendor.sbom_cargo.collect_dependency_kinds", side_effect=kinds
+        ):
+            return (
+                self.refs(self.build(substs=substs)),
+                self.refs(self.tooling_document(substs=substs)),
+            )
+
+    def test_libraries_for_other_platforms_leave_the_product_document(self):
+        for directory in (
+            "third_party/pipewire",
+            "third_party/libwebrtc",
+            "third_party/application-services",
+            "third_party/js/prosemirror",
+        ):
+            self.write_manifest(directory, directory)
+            self.write(f"{directory}/libs/moz.build", "SOURCES += []")
+        self.write("third_party/js/prosemirror/libs/moz.build", "")
+        self.write("third_party/application-services/libs/Cargo.toml", "")
+        inputs = {"directories": ["third_party/libwebrtc/libs"]}
+        self.write("sbom-inputs.json", json.dumps(inputs))
+        self.assertIn("third_party/pipewire", self.refs(self.build()))
+
+        product = self.refs(self.build(substs={"COMPILE_ENVIRONMENT": "1"}))
+        self.assertNotIn("third_party/pipewire", product)
+        self.assertIn("third_party/libwebrtc", product)
+        self.assertIn("third_party/application-services", product)
+        self.assertIn("third_party/js/prosemirror", product)
+
     def test_rejected_arguments(self):
         output = os.path.join(self.topsrcdir, "sbom.json")
         for arguments in (

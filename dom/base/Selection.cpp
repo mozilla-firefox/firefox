@@ -2776,11 +2776,9 @@ void Selection::AddRangeAndSelectFramesAndNotifyListenersInternal(
   SelectFrames(presContext, *range, true);
 
   // Be aware, this instance may be destroyed after this call.
-  NotifySelectionListeners();
-  // Range order is guaranteed after adding a range.
-  // Therefore, this flag can be reset to avoid
-  // another unnecessary and costly reordering.
-  mStyledRanges.mRangesMightHaveChanged = false;
+  // Range order is guaranteed after adding a range, so avoid another
+  // unnecessary and costly reordering.
+  NotifySelectionListeners(RangesAreOrdered::Yes);
 }
 
 void Selection::AddHighlightRangeAndSelectFramesAndNotifyListeners(
@@ -2800,11 +2798,9 @@ void Selection::AddHighlightRangeAndSelectFramesAndNotifyListeners(
 
   // Be aware, this instance may be destroyed after this call.
   RefPtr<Selection> kungFuDeathGrip(this);
-  NotifySelectionListeners();
-  // Range order is guaranteed after adding a range.
-  // Therefore, this flag can be reset to avoid
-  // another unnecessary and costly reordering.
-  mStyledRanges.mRangesMightHaveChanged = false;
+  // Range order is guaranteed after adding a range, so avoid another
+  // unnecessary and costly reordering.
+  NotifySelectionListeners(RangesAreOrdered::Yes);
 }
 
 // Selection::RemoveRangeAndUnselectFramesAndNotifyListeners
@@ -4146,7 +4142,7 @@ void Selection::NotifySelectionListeners(
   }
 }
 
-void Selection::NotifySelectionListeners() {
+void Selection::NotifySelectionListeners(RangesAreOrdered aRangesAreOrdered) {
   if (!mFrameSelection) {
     return;  // nothing to do
   }
@@ -4155,7 +4151,9 @@ void Selection::NotifySelectionListeners() {
               static_cast<void*>(this));
   SelectionChangeGuard::DidChange();
 
-  mStyledRanges.mRangesMightHaveChanged = true;
+  // Listeners which change the ranges notify again, which sets this again.
+  mStyledRanges.mRangesMightHaveChanged =
+      aRangesAreOrdered == RangesAreOrdered::No;
 
   // This flag will be set to Double or Triple if a selection by double click or
   // triple click is detected. As soon as the selection is modified, it needs to
