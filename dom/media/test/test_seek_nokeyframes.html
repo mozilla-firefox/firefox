@@ -30,23 +30,31 @@ async function doTest(filePath, codecStr) {
       video.src = filePath;
       video.controls = true;
       const { promise: errorPromise, resolve: resolveError } = Promise.withResolvers();
-      let notSupported = false;
-      video.addEventListener("error", (e) => {
-        info("video element got error " + e.name);
-        info(e);
-        if (e.target.error.code == e.target.error.MEDIA_ERR_DECODE) {
-          notSupported = true;
-          resolveError();
-        } else {
-          ok(false, "should not throw any errors: " + e.name)
+      let error = null;
+      let canPlay = false;
+      video.addEventListener("error", () => {
+        error = video.error;
+        if (canPlay) {
+          ok(false, `Unexpected error after canplay for ${codecStr}: ${error.code}: ${error.message}`);
+          return;
         }
+        info(`video element got error ${error.code}: ${error.message}`);
+        resolveError();
       });
       info("Waiting for canplay event");
       await Promise.race([once(video, 'canplay'), errorPromise]);
-      if (notSupported) {
-        ok(true, "Skipping unsupported codec " + codecStr);
+      // On Windows, canPlayType assumes HEVC is supported until the decoding
+      // process reports its support. An HEVC load then fails with a decode
+      // error, or once that process has reported in, with a source not
+      // supported error.
+      if (error) {
+        ok(error.code == error.MEDIA_ERR_DECODE ||
+           (codecStr.startsWith("hvc1") &&
+            error.code == error.MEDIA_ERR_SRC_NOT_SUPPORTED),
+           `Error for ${codecStr} should be an expected unsupported-codec error, got ${error.code}: ${error.message}`);
         return;
       }
+      canPlay = true;
       document.body.appendChild(video);
 
       info("Seeking to " + seekTarget);
