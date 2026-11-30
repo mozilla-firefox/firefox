@@ -10,6 +10,9 @@ const { ERRORS } = ChromeUtils.importESModule(
 const { IPPNetworkUtils } = ChromeUtils.importESModule(
   "moz-src:///toolkit/components/ipprotection/IPPNetworkUtils.sys.mjs"
 );
+const { AUTH_ERRORS } = ChromeUtils.importESModule(
+  "moz-src:///toolkit/components/ipprotection/IPPAuthProvider.sys.mjs"
+);
 
 /**
  * Tests that the panel does not show the network error when opened while offline.
@@ -173,6 +176,49 @@ add_task(async function test_network_error_when_activating_offline() {
 
   // Cleanup - go back online
   Services.io.offline = false;
+
+  await closePanel();
+  cleanupService();
+});
+
+/**
+ * Tests that failing to reach the VPN service while online shows the generic
+ * error rather than the network error.
+ */
+add_task(async function test_generic_error_when_service_unreachable_online() {
+  setupService({
+    isReady: true,
+    proxyPass: { error: AUTH_ERRORS.NETWORK_ERROR, usage: null },
+  });
+  IPProtectionService.updateState();
+  await waitForProxyState(IPPProxyStates.READY);
+
+  Assert.ok(!IPPNetworkUtils.isOffline, "The browser should be online");
+
+  let button = document.getElementById(IPProtectionWidget.WIDGET_ID);
+  let content = await openPanel({
+    isReady: true,
+  });
+  content.statusCardEl.actionButtonEl.click();
+
+  await TestUtils.waitForCondition(
+    () => !!content.state.error,
+    "Panel should show an error after failed activation"
+  );
+
+  Assert.equal(
+    content.state.error,
+    ERRORS.GENERIC,
+    "Panel should show the generic error"
+  );
+  Assert.ok(
+    button.classList.contains("ipprotection-error"),
+    "Toolbar button should show the error icon"
+  );
+  Assert.ok(
+    !button.classList.contains("ipprotection-network-error"),
+    "Toolbar button should not show the network error icon"
+  );
 
   await closePanel();
   cleanupService();

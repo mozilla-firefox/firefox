@@ -11,6 +11,8 @@ ChromeUtils.defineESModuleGetters(lazy, {
     "moz-src:///browser/components/customizableui/CustomizableUI.sys.mjs",
   IPPMode:
     "moz-src:///toolkit/components/ipprotection/IPPChannelFilter.sys.mjs",
+  IPPNetworkUtils:
+    "moz-src:///toolkit/components/ipprotection/IPPNetworkUtils.sys.mjs",
   IPPPrincipalRules:
     "moz-src:///toolkit/components/ipprotection/IPPSiteRuleManager.sys.mjs",
   IPPSiteRuleManager:
@@ -309,7 +311,9 @@ export class IPProtectionToolbarButton {
 
     let isNetworkError =
       options?.error === lazy.ERRORS.NETWORK ||
-      (hasProxyError && lazy.IPPProxyManager.errorType === lazy.ERRORS.NETWORK);
+      (hasProxyError &&
+        lazy.IPPProxyManager.errorType === lazy.ERRORS.NETWORK &&
+        lazy.IPPNetworkUtils.isOffline);
 
     let isError = hasProxyError || !!options.error;
 

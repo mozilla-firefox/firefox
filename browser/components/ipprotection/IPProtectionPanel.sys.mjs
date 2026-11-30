@@ -19,6 +19,8 @@ ChromeUtils.defineESModuleGetters(lazy, {
     "moz-src:///browser/components/ipprotection/IPPOnboardingMessageHelper.sys.mjs",
   IPPMode:
     "moz-src:///toolkit/components/ipprotection/IPPChannelFilter.sys.mjs",
+  IPPNetworkUtils:
+    "moz-src:///toolkit/components/ipprotection/IPPNetworkUtils.sys.mjs",
   ERRORS: "moz-src:///toolkit/components/ipprotection/IPPProxyManager.sys.mjs",
   IPPProxyManager:
     "moz-src:///toolkit/components/ipprotection/IPPProxyManager.sys.mjs",
@@ -668,7 +670,9 @@ export class IPProtectionPanel {
   }
 
   #errorMessage(error) {
-    if (error == lazy.ERRORS.NETWORK) {
+    // Providers also report an unreachable service as a network error, which
+    // must not be presented as the user being offline.
+    if (error == lazy.ERRORS.NETWORK && lazy.IPPNetworkUtils.isOffline) {
       return error;
     }
     return lazy.ERRORS.GENERIC;
