@@ -10,8 +10,10 @@
 #include "gtest/gtest.h"
 #include "libavutil/pixfmt.h"
 #include "mozilla/UniquePtr.h"
+#include "mozilla/gfx/Types.h"
 
 using namespace mozilla;
+using namespace mozilla::gfx;
 
 namespace {
 
@@ -145,6 +147,17 @@ size_t PlaneEnd(const uint8_t* aBufferStart,
          static_cast<size_t>(aPlane.mHeight) * aPlane.mStride;
 }
 
+constexpr int kWidth = 64;
+constexpr int kHeight = 64;
+
+VideoData::YCbCrBuffer MakeBufferForFormat(int aFormat) {
+  VideoData::YCbCrBuffer buffer;
+  buffer.mPlanes[0].mWidth = kWidth;
+  buffer.mPlanes[0].mHeight = kHeight;
+  SetChromaPlaneGeometryFromAVFormat(buffer, aFormat, kWidth, kHeight);
+  return buffer;
+}
+
 }  // namespace
 
 TEST(FFmpegVideoUtils, AcceptsMatchingPlaneGeometry)
@@ -222,4 +235,62 @@ TEST(FFmpegVideoUtils, RejectsOversizedPlane)
   VideoData::YCbCrBuffer b = frame.Buffer();
   b.mPlanes[0].mHeight = b.mPlanes[0].mStride = UINT32_MAX;
   EXPECT_FALSE(FramePlanesFitBackingBuffers(frame.Frame(), b));
+}
+
+TEST(FFmpegVideoUtils, YUV420PHasHalfWidthAndHeightChroma)
+{
+  VideoData::YCbCrBuffer buffer = MakeBufferForFormat(AV_PIX_FMT_YUV420P);
+  EXPECT_EQ(buffer.mChromaSubsampling,
+            ChromaSubsampling::HALF_WIDTH_AND_HEIGHT);
+  EXPECT_EQ(buffer.mPlanes[1].mWidth, static_cast<uint32_t>((kWidth + 1) >> 1));
+  EXPECT_EQ(buffer.mPlanes[1].mHeight,
+            static_cast<uint32_t>((kHeight + 1) >> 1));
+  EXPECT_EQ(buffer.mPlanes[2].mWidth, buffer.mPlanes[1].mWidth);
+  EXPECT_EQ(buffer.mPlanes[2].mHeight, buffer.mPlanes[1].mHeight);
+  EXPECT_EQ(buffer.mColorDepth, ColorDepth::COLOR_8);
+}
+
+TEST(FFmpegVideoUtils, YUV422PHasHalfWidthChroma)
+{
+  VideoData::YCbCrBuffer buffer = MakeBufferForFormat(AV_PIX_FMT_YUV422P);
+  EXPECT_EQ(buffer.mChromaSubsampling, ChromaSubsampling::HALF_WIDTH);
+  EXPECT_EQ(buffer.mPlanes[1].mWidth, static_cast<uint32_t>((kWidth + 1) >> 1));
+  EXPECT_EQ(buffer.mPlanes[1].mHeight, static_cast<uint32_t>(kHeight));
+  EXPECT_EQ(buffer.mPlanes[2].mWidth, buffer.mPlanes[1].mWidth);
+  EXPECT_EQ(buffer.mPlanes[2].mHeight, buffer.mPlanes[1].mHeight);
+}
+
+TEST(FFmpegVideoUtils, YUV444PHasFullSizeChroma)
+{
+  VideoData::YCbCrBuffer buffer = MakeBufferForFormat(AV_PIX_FMT_YUV444P);
+  EXPECT_EQ(buffer.mChromaSubsampling, ChromaSubsampling::FULL);
+  EXPECT_EQ(buffer.mPlanes[1].mWidth, static_cast<uint32_t>(kWidth));
+  EXPECT_EQ(buffer.mPlanes[1].mHeight, static_cast<uint32_t>(kHeight));
+  EXPECT_EQ(buffer.mPlanes[2].mWidth, buffer.mPlanes[1].mWidth);
+  EXPECT_EQ(buffer.mPlanes[2].mHeight, buffer.mPlanes[1].mHeight);
+}
+
+TEST(FFmpegVideoUtils, ChromaGeometryFollowsFrameFormatNotContext)
+{
+  VideoData::YCbCrBuffer frame420 = MakeBufferForFormat(AV_PIX_FMT_YUV420P);
+  VideoData::YCbCrBuffer frame444 = MakeBufferForFormat(AV_PIX_FMT_YUV444P);
+  EXPECT_LT(frame420.mPlanes[1].mWidth, frame444.mPlanes[1].mWidth);
+  EXPECT_LT(frame420.mPlanes[1].mHeight, frame444.mPlanes[1].mHeight);
+}
+
+TEST(FFmpegVideoUtils, YUV444P10HasFullSizeChromaAnd10BitDepth)
+{
+  VideoData::YCbCrBuffer buffer = MakeBufferForFormat(AV_PIX_FMT_YUV444P10LE);
+  EXPECT_EQ(buffer.mChromaSubsampling, ChromaSubsampling::FULL);
+  EXPECT_EQ(buffer.mPlanes[1].mWidth, static_cast<uint32_t>(kWidth));
+  EXPECT_EQ(buffer.mPlanes[1].mHeight, static_cast<uint32_t>(kHeight));
+  EXPECT_EQ(buffer.mColorDepth, ColorDepth::COLOR_10);
+}
+
+TEST(FFmpegVideoUtils, YUV420P10HasHalfChromaAnd10BitDepth)
+{
+  VideoData::YCbCrBuffer buffer = MakeBufferForFormat(AV_PIX_FMT_YUV420P10LE);
+  EXPECT_EQ(buffer.mChromaSubsampling,
+            ChromaSubsampling::HALF_WIDTH_AND_HEIGHT);
+  EXPECT_EQ(buffer.mColorDepth, ColorDepth::COLOR_10);
 }
