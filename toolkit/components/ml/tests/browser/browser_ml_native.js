@@ -418,12 +418,15 @@ add_task(async function test_ml_smoke_test_llama_overlap_guard() {
         backend: "llama.cpp",
       });
 
+      // The guard only rejects while the first generation still runs, and the
+      // model ends its story within a few ms unless it ignores end of text.
       const request = {
         prompt: [
           { role: "system", content: "blah" },
           { role: "user", content: "Once upon a time there was" },
         ],
-        nPredict: 128,
+        nPredict: 512,
+        stopOnEndOfGenerationTokens: false,
       };
 
       const results = await Promise.allSettled([
