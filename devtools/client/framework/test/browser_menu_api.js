@@ -78,6 +78,7 @@ async function testMenuPopup(toolbox) {
     }),
     new MenuItem({
       l10nID: "text-action-undo",
+      accelerator: "Ctrl+Z",
     }),
   ];
 
@@ -123,6 +124,11 @@ async function testMenuPopup(toolbox) {
     menuItems[4].getAttribute("data-l10n-id"),
     MENU_ITEMS[4].l10nID,
     "Correct localization attribute"
+  );
+  is(
+    menuItems[4].getAttribute("acceltext"),
+    MENU_ITEMS[4].accelerator,
+    "Correct acceltext"
   );
 
   await once(menu, "open");
