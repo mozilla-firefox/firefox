@@ -19,10 +19,12 @@ void ParamTraits<nsIPolicyContainer*>::Write(MessageWriter* aWriter,
     return;
   }
 
-  mozilla::ipc::PolicyContainerArgs args;
-  PolicyContainer::ToArgs(PolicyContainer::Cast(aParam), args);
-
-  WriteParam(aWriter, args);
+  auto argsOrErr = PolicyContainer::Cast(aParam)->ToArgs();
+  if (NS_WARN_IF(argsOrErr.isErr())) {
+    aWriter->FatalError("Failed to serialize PolicyContainer");
+    return;
+  }
+  WriteParam(aWriter, argsOrErr.inspect());
 }
 
 bool ParamTraits<nsIPolicyContainer*>::Read(
@@ -42,11 +44,12 @@ bool ParamTraits<nsIPolicyContainer*>::Read(
     return false;
   }
 
-  RefPtr<PolicyContainer> policyContainer;
-  PolicyContainer::FromArgs(args, nullptr, getter_AddRefs(policyContainer));
-  NS_ENSURE_TRUE(policyContainer, false);
+  auto policyContainerOrErr = PolicyContainer::FromArgs(args, nullptr);
+  if (NS_WARN_IF(policyContainerOrErr.isErr())) {
+    return false;
+  }
 
-  *aResult = policyContainer.forget();
+  *aResult = policyContainerOrErr.unwrap();
 
   return true;
 }

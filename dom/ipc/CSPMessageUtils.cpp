@@ -20,9 +20,12 @@ void ParamTraits<nsIContentSecurityPolicy*>::Write(
     return;
   }
 
-  CSPInfo csp;
-  (void)NS_WARN_IF(NS_FAILED(CSPToCSPInfo(aParam, &csp)));
-  WriteParam(aWriter, csp);
+  auto cspOrErr = CSPToCSPInfo(aParam);
+  if (NS_WARN_IF(cspOrErr.isErr())) {
+    aWriter->FatalError("Failed to serialize CSP");
+    return;
+  }
+  WriteParam(aWriter, cspOrErr.inspect());
 }
 
 bool ParamTraits<nsIContentSecurityPolicy*>::Read(
@@ -42,8 +45,12 @@ bool ParamTraits<nsIContentSecurityPolicy*>::Read(
     return false;
   }
 
-  *aResult = CSPInfoToCSP(csp, nullptr, nullptr);
-  return *aResult;
+  auto cspOrErr = CSPInfoToCSP(csp, nullptr);
+  if (NS_WARN_IF(cspOrErr.isErr())) {
+    return false;
+  }
+  *aResult = cspOrErr.unwrap();
+  return true;
 }
 
 }  // namespace IPC

@@ -77,9 +77,10 @@ WorkletImpl::WorkletImpl(nsPIDOMWindowInner* aWindow, nsIPrincipal* aPrincipal)
         doc->GetOverriddenFingerprintingSettings();
 
     if (auto* policy = PolicyContainer::Cast(doc->GetPolicyContainer())) {
-      ipc::PolicyContainerArgs policyContainer;
-      PolicyContainer::ToArgs(policy, policyContainer);
-      mPolicyContainer = Some(std::move(policyContainer));
+      auto policyContainerOrErr = policy->ToArgs();
+      if (!NS_WARN_IF(policyContainerOrErr.isErr())) {
+        mPolicyContainer = Some(policyContainerOrErr.unwrap());
+      }
     }
   }
 }

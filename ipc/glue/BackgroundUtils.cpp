@@ -9,6 +9,8 @@
 #include "mozilla/BasePrincipal.h"
 #include "mozilla/ContentPrincipal.h"
 #include "mozilla/NullPrincipal.h"
+#include "mozilla/ResultExtensions.h"
+#include "mozilla/Try.h"
 #include "mozilla/SystemPrincipal.h"
 #include "mozilla/ipc/PBackgroundSharedTypes.h"
 #include "mozilla/ipc/URIUtils.h"
@@ -179,69 +181,47 @@ bool StorageKeysEqual(const PrincipalInfo& aLeft, const PrincipalInfo& aRight) {
   return true;
 }
 
-already_AddRefed<nsIContentSecurityPolicy> CSPInfoToCSP(
-    const CSPInfo& aCSPInfo, Document* aRequestingDoc,
-    nsresult* aOptionalResult) {
+Result<already_AddRefed<nsIContentSecurityPolicy>, nsresult> CSPInfoToCSP(
+    const CSPInfo& aCSPInfo, Document* aRequestingDoc) {
   MOZ_ASSERT(NS_IsMainThread());
-
-  nsresult stackResult;
-  nsresult& rv = aOptionalResult ? *aOptionalResult : stackResult;
 
   RefPtr csp = MakeRefPtr<nsCSPContext>();
 
   if (aRequestingDoc) {
-    rv = csp->SetRequestContextWithDocument(aRequestingDoc);
-    if (NS_WARN_IF(NS_FAILED(rv))) {
-      return nullptr;
-    }
+    MOZ_TRY(csp->SetRequestContextWithDocument(aRequestingDoc));
   } else {
-    auto principalOrErr =
-        PrincipalInfoToPrincipal(aCSPInfo.requestPrincipalInfo());
-    if (NS_WARN_IF(principalOrErr.isErr())) {
-      return nullptr;
-    }
+    nsCOMPtr<nsIPrincipal> principal =
+        MOZ_TRY(PrincipalInfoToPrincipal(aCSPInfo.requestPrincipalInfo()));
 
     nsCOMPtr<nsIURI> selfURI;
     if (!aCSPInfo.selfURISpec().IsEmpty()) {
-      rv = NS_NewURI(getter_AddRefs(selfURI), aCSPInfo.selfURISpec());
-      if (NS_WARN_IF(NS_FAILED(rv))) {
-        return nullptr;
-      }
+      MOZ_TRY(NS_NewURI(getter_AddRefs(selfURI), aCSPInfo.selfURISpec()));
     }
 
-    nsCOMPtr<nsIPrincipal> principal = principalOrErr.unwrap();
-
-    rv = csp->SetRequestContextWithPrincipal(
-        principal, selfURI, aCSPInfo.referrer(), aCSPInfo.innerWindowID());
-    if (NS_WARN_IF(NS_FAILED(rv))) {
-      return nullptr;
-    }
+    MOZ_TRY(csp->SetRequestContextWithPrincipal(
+        principal, selfURI, aCSPInfo.referrer(), aCSPInfo.innerWindowID()));
   }
   csp->SetSkipAllowInlineStyleCheck(aCSPInfo.skipAllowInlineStyleCheck());
 
   for (uint32_t i = 0; i < aCSPInfo.policyInfos().Length(); i++) {
     csp->AddIPCPolicy(aCSPInfo.policyInfos()[i]);
   }
-  return csp.forget();
+
+  return already_AddRefed<nsIContentSecurityPolicy>(csp.forget());
 }
 
-nsresult CSPToCSPInfo(nsIContentSecurityPolicy* aCSP, CSPInfo* aCSPInfo) {
+Result<CSPInfo, nsresult> CSPToCSPInfo(nsIContentSecurityPolicy* aCSP) {
   MOZ_ASSERT(NS_IsMainThread());
   MOZ_ASSERT(aCSP);
-  MOZ_ASSERT(aCSPInfo);
 
-  if (!aCSP || !aCSPInfo) {
-    return NS_ERROR_FAILURE;
+  if (!aCSP) {
+    return Err(NS_ERROR_FAILURE);
   }
 
   nsCOMPtr<nsIPrincipal> requestPrincipal = aCSP->GetRequestPrincipal();
 
   PrincipalInfo requestingPrincipalInfo;
-  nsresult rv =
-      PrincipalToPrincipalInfo(requestPrincipal, &requestingPrincipalInfo);
-  if (NS_WARN_IF(NS_FAILED(rv))) {
-    return rv;
-  }
+  MOZ_TRY(PrincipalToPrincipalInfo(requestPrincipal, &requestingPrincipalInfo));
 
   nsCOMPtr<nsIURI> selfURI = aCSP->GetSelfURI();
   nsAutoCString selfURISpec;
@@ -261,10 +241,9 @@ nsresult CSPToCSPInfo(nsIContentSecurityPolicy* aCSP, CSPInfo* aCSPInfo) {
   nsTArray<ContentSecurityPolicy> policies;
   static_cast<nsCSPContext*>(aCSP)->SerializePolicies(policies);
 
-  *aCSPInfo = CSPInfo(std::move(policies), requestingPrincipalInfo, selfURISpec,
-                      referrer, windowID, requireTrustedTypesForDirectiveState,
-                      skipAllowInlineStyleCheck);
-  return NS_OK;
+  return CSPInfo(std::move(policies), requestingPrincipalInfo, selfURISpec,
+                 referrer, windowID, requireTrustedTypesForDirectiveState,
+                 skipAllowInlineStyleCheck);
 }
 
 nsresult PrincipalToPrincipalInfo(nsIPrincipal* aPrincipal,
@@ -505,10 +484,8 @@ nsresult LoadInfoToLoadInfoArgs(nsILoadInfo* aLoadInfo,
   nsCOMPtr<nsIPolicyContainer> policyContainerToInherit =
       aLoadInfo->GetPolicyContainerToInherit();
   if (policyContainerToInherit) {
-    PolicyContainerArgs args;
-    PolicyContainer::ToArgs(PolicyContainer::Cast(policyContainerToInherit),
-                            args);
-    maybePolicyContainerToInherit.emplace(args);
+    maybePolicyContainerToInherit.emplace(
+        MOZ_TRY(PolicyContainer::Cast(policyContainerToInherit)->ToArgs()));
   }
 
   *outLoadInfoArgs = LoadInfoArgs(
@@ -779,8 +756,8 @@ nsresult LoadInfoArgsToLoadInfo(const LoadInfoArgs& loadInfoArgs,
       loadInfoArgs.policyContainerToInherit();
   if (policyContainerToInheritArgs.isSome()) {
     nsCOMPtr<Document> doc = do_QueryInterface(aCspToInheritLoadingContext);
-    PolicyContainer::FromArgs(policyContainerToInheritArgs.ref(), doc,
-                              getter_AddRefs(policyContainerToInherit));
+    policyContainerToInherit = MOZ_TRY(
+        PolicyContainer::FromArgs(policyContainerToInheritArgs.ref(), doc));
   }
 
   RefPtr<mozilla::net::LoadInfo> loadInfo = new mozilla::net::LoadInfo(

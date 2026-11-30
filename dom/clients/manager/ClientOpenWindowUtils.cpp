@@ -479,10 +479,16 @@ RefPtr<ClientOpPromise> ClientOpenWindow(
     return promise;
   }
 
-  nsCOMPtr<nsIContentSecurityPolicy> csp;
   nsCOMPtr<PolicyContainer> policyContainer;
   if (aArgs.cspInfo().isSome()) {
-    csp = CSPInfoToCSP(aArgs.cspInfo().ref(), nullptr);
+    auto cspOrErr = CSPInfoToCSP(aArgs.cspInfo().ref(), nullptr);
+    if (NS_WARN_IF(cspOrErr.isErr())) {
+      CopyableErrorResult errResult;
+      errResult.ThrowTypeError("Failed to deserialize CSP");
+      promise->Reject(errResult, __func__);
+      return promise;
+    }
+    nsCOMPtr<nsIContentSecurityPolicy> csp = cspOrErr.unwrap();
     policyContainer = new PolicyContainer();
     PolicyContainer::Cast(policyContainer)->SetCSP(csp);
   }

@@ -73,11 +73,10 @@ class PolicyContainer : public nsIPolicyContainer {
                                uint64_t aInnerWindowID,
                                const Headers& aHeaders);
 
-  static void ToArgs(const PolicyContainer* aPolicy,
-                     mozilla::ipc::PolicyContainerArgs& aArgs);
-  static void FromArgs(const mozilla::ipc::PolicyContainerArgs& aArgs,
-                       mozilla::dom::Document* aRequestingDocument,
-                       PolicyContainer** aPolicy);
+  mozilla::Result<mozilla::ipc::PolicyContainerArgs, nsresult> ToArgs() const;
+  static mozilla::Result<already_AddRefed<PolicyContainer>, nsresult> FromArgs(
+      const mozilla::ipc::PolicyContainerArgs& aArgs,
+      mozilla::dom::Document* aRequestingDocument);
 
   void InitFromOther(PolicyContainer* aOther);
 

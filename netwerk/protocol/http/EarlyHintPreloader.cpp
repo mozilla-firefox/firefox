@@ -364,8 +364,12 @@ void EarlyHintPreloader::MaybeCreateAndInsertPreload(
                                dom::ClientType::Window, principalInfo,
                                TimeStamp::Now(), ""_ns, dom::FrameType::None);
 
-    ipc::PolicyContainerArgs policyContainerArgs;
-    PolicyContainer::ToArgs(policyContainer, policyContainerArgs);
+    auto policyContainerArgsOrErr = policyContainer->ToArgs();
+    if (NS_WARN_IF(policyContainerArgsOrErr.isErr())) {
+      return;
+    }
+    ipc::PolicyContainerArgs policyContainerArgs =
+        policyContainerArgsOrErr.unwrap();
     clientInfo.SetPolicyContainerArgs(policyContainerArgs);
 
     // This ClientInfo is then set on the new loadInfo.

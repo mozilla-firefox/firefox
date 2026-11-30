@@ -140,9 +140,7 @@ nsresult WorkerLoadInfo::SetPolicyContainerOnMainThread(
     return NS_OK;
   }
 
-  mozilla::ipc::PolicyContainerArgs policyContainerArgs;
-  PolicyContainer::ToArgs(mPolicyContainer, policyContainerArgs);
-  mPolicyContainerArgs.emplace(std::move(policyContainerArgs));
+  mPolicyContainerArgs.emplace(MOZ_TRY(mPolicyContainer->ToArgs()));
 
   if (mPolicyContainerArgs->csp().isSome()) {
     mozilla::ipc::CSPInfo cspInfo(*mPolicyContainerArgs->csp());

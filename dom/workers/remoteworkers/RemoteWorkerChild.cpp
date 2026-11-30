@@ -378,9 +378,8 @@ nsresult RemoteWorkerChild::ExecWorkerOnMainThread(
   if (mIsServiceWorker) {
     info.mSourceInfo = Some(clientInfo);
   } else if (policyContainerArgs.isSome()) {
-    RefPtr<PolicyContainer> policyContainer;
-    PolicyContainer::FromArgs(*policyContainerArgs, nullptr,
-                              getter_AddRefs(policyContainer));
+    RefPtr<PolicyContainer> policyContainer =
+        MOZ_TRY(PolicyContainer::FromArgs(*policyContainerArgs, nullptr));
 
     nsresult rv = info.SetPolicyContainerOnMainThread(policyContainer);
     if (NS_WARN_IF(NS_FAILED(rv))) {

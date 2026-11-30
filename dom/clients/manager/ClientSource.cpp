@@ -655,11 +655,13 @@ void ClientSource::SetPolicyContainer(nsIPolicyContainer* aPolicyContainer) {
     return;
   }
 
-  mozilla::ipc::PolicyContainerArgs policyContainerArgs;
-  PolicyContainer::ToArgs(PolicyContainer::Cast(aPolicyContainer),
-                          policyContainerArgs);
+  auto policyContainerArgsOrErr =
+      PolicyContainer::Cast(aPolicyContainer)->ToArgs();
+  if (NS_WARN_IF(policyContainerArgsOrErr.isErr())) {
+    return;
+  }
 
-  SetPolicyContainerArgs(policyContainerArgs);
+  SetPolicyContainerArgs(policyContainerArgsOrErr.inspect());
 }
 
 void ClientSource::SetPreloadCsp(nsIContentSecurityPolicy* aPreloadCsp) {
@@ -668,12 +670,11 @@ void ClientSource::SetPreloadCsp(nsIContentSecurityPolicy* aPreloadCsp) {
     return;
   }
 
-  CSPInfo cspPreloadInfo;
-  nsresult rv = CSPToCSPInfo(aPreloadCsp, &cspPreloadInfo);
-  if (NS_WARN_IF(NS_FAILED(rv))) {
+  auto cspPreloadInfoOrErr = CSPToCSPInfo(aPreloadCsp);
+  if (NS_WARN_IF(cspPreloadInfoOrErr.isErr())) {
     return;
   }
-  mClientInfo.SetPreloadCspInfo(cspPreloadInfo);
+  mClientInfo.SetPreloadCspInfo(cspPreloadInfoOrErr.inspect());
 }
 
 void ClientSource::SetPolicyContainerArgs(
