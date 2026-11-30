@@ -6550,9 +6550,6 @@
       "resource://gre/modules/UpdateTelemetry.sys.mjs": [
         "../../../toolkit/mozapps/update/UpdateTelemetry.sys.mjs"
       ],
-      "resource://gre/modules/UpdateTimerManager.sys.mjs": [
-        "../../../toolkit/components/timermanager/UpdateTimerManager.sys.mjs"
-      ],
       "resource://gre/modules/UpdateUtils.sys.mjs": [
         "../../../toolkit/modules/UpdateUtils.sys.mjs"
       ],

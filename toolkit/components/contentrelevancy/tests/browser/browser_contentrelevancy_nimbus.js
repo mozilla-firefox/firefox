@@ -17,7 +17,7 @@ const { sinon } = ChromeUtils.importESModule(
 );
 
 const { TimerManager } = ChromeUtils.importESModule(
-  "resource://gre/modules/UpdateTimerManager.sys.mjs"
+  "moz-src:///toolkit/components/timermanager/UpdateTimerManager.sys.mjs"
 );
 
 let gSandbox;
