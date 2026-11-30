@@ -369,6 +369,7 @@ class ContinuousOnboardingMessagingBindingTest {
             assertNull(findCard())
             assertFalse(MessagingAction.MessageDisplayed(card) in actions)
             assertFalse(MessagingAction.MessageDismissed(card) in actions)
+            assertNull(appStore.state.messaging.messageToShow[card.surface])
             binding.stop()
         }
 
@@ -394,6 +395,46 @@ class ContinuousOnboardingMessagingBindingTest {
         }
 
     @Test
+    fun `WHEN a card message is selected THEN it stays selected until it is resolved`() =
+        runTest(testDispatcher) {
+            val message = syncCardMessage()
+
+            present(message)
+
+            assertEquals(message, appStore.state.messaging.messageToShow[message.surface])
+            binding.stop()
+        }
+
+    @Test
+    fun `GIVEN a card's view was lost WHEN started again THEN the card is shown again`() =
+        runTest(testDispatcher) {
+            present(syncCardMessage())
+            binding.stop()
+            (activity.window.decorView as ViewGroup).removeView(findCard())
+
+            binding.start()
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            assertNotNull(findCard())
+            binding.stop()
+        }
+
+    @Test
+    fun `GIVEN a card is shown WHEN started again THEN the card stays selected`() =
+        runTest(testDispatcher) {
+            val message = syncCardMessage()
+            present(message)
+            binding.stop()
+
+            binding.start()
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            assertEquals(message, appStore.state.messaging.messageToShow[message.surface])
+            assertEquals(1, actions.count { it == MessagingAction.MessageDisplayed(message) })
+            binding.stop()
+        }
+
+    @Test
     fun `GIVEN a card is shown WHEN a card message is selected THEN it is not recorded as displayed`() =
         runTest(testDispatcher) {
             present(notificationCardMessage("co-notifications-1"))
@@ -404,6 +445,7 @@ class ContinuousOnboardingMessagingBindingTest {
 
             assertFalse(MessagingAction.MessageDisplayed(second) in actions)
             assertFalse(MessagingAction.MessageDismissed(second) in actions)
+            assertNull(appStore.state.messaging.messageToShow[second.surface])
             binding.stop()
         }
 
@@ -433,6 +475,7 @@ class ContinuousOnboardingMessagingBindingTest {
             verify { notificationsDelegate.requestNotificationPermission() }
             assertNull(shadowOf(activity).nextStartedActivity)
             verify { events.recordEventOrThrow(count = 1, eventId = "onboarding.co-notifications-1.clicked") }
+            assertTrue(MessagingAction.ConsumeMessageToShow(FenixMessageSurfaceId.CONTINUOUS_ONBOARDING) in actions)
             assertFalse(actions.any { it is MessagingAction.MessageClicked || it is MessagingAction.MessageDismissed })
             assertEquals(
                 listOf(FenixMessageSurfaceId.CONTINUOUS_ONBOARDING),
@@ -452,6 +495,7 @@ class ContinuousOnboardingMessagingBindingTest {
             assertNull(shadowOf(activity).nextStartedActivity)
             verify { events.recordEventOrThrow(count = 1, eventId = "onboarding.co-sync.clicked") }
             verify(exactly = 0) { events.recordEventOrThrow(any(), eventId = "onboarding.co-sync.dismissed") }
+            assertTrue(MessagingAction.ConsumeMessageToShow(FenixMessageSurfaceId.CONTINUOUS_ONBOARDING) in actions)
             assertFalse(actions.any { it is MessagingAction.MessageClicked || it is MessagingAction.MessageDismissed })
         }
 

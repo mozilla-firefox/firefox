@@ -137,6 +137,7 @@ class ContinuousOnboardingMessagingBinding(
     private val scope = CoroutineScope(mainDispatcher)
 
     private var pendingSystemPrompt: Message? = null
+    private var shownCardId: String? = null
     private var ipProtectionPrompt: IPProtectionOnboardingPrompt? = null
     private var ipProtectionPromptShown = false
 
@@ -188,7 +189,10 @@ class ContinuousOnboardingMessagingBinding(
     }
 
     /**
-     * Presents each selected message once, consuming it as soon as it is presented so that recreating the view does not
+     * Presents each selected message once.
+     *
+     * A card stays in `messageToShow` until one of its buttons resolves it, so that it is presented again if its view
+     * is lost. Any other message is resolved by presenting it, and is consumed so that recreating the view does not
      * present it again.
      */
     private suspend fun observeMessages() {
@@ -196,17 +200,19 @@ class ContinuousOnboardingMessagingBinding(
             .map { it.messaging.messageToShow[FenixMessageSurfaceId.CONTINUOUS_ONBOARDING] }
             .distinctUntilChangedBy { it?.id }
             .filterNotNull()
-            .collect { message ->
-                appStore.dispatch(MessagingAction.ConsumeMessageToShow(FenixMessageSurfaceId.CONTINUOUS_ONBOARDING))
-                onMessage(message)
-            }
+            .collect { onMessage(it) }
     }
 
     private fun onMessage(message: Message) {
+        val onboardingMessage = ContinuousOnboardingMessage.createFrom(message)
+        val isRoleRequestPending = pendingSystemPrompt != null
+        if (isRoleRequestPending || onboardingMessage !is ContinuousOnboardingMessage.Card) {
+            consumeMessageToShow()
+        }
         // Nothing else is presented under the role request: the surface is evaluated again when it returns.
-        if (pendingSystemPrompt != null) return
+        if (isRoleRequestPending) return
 
-        when (val onboardingMessage = ContinuousOnboardingMessage.createFrom(message)) {
+        when (onboardingMessage) {
             is ContinuousOnboardingMessage.StageCompleted -> onStageCompletedMessage(message)
             is ContinuousOnboardingMessage.DefaultBrowserRoleRequest -> onDefaultBrowserRoleRequestMessage(message)
             is ContinuousOnboardingMessage.Card -> onCardMessage(onboardingMessage)
@@ -267,6 +273,10 @@ class ContinuousOnboardingMessagingBinding(
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             !dependencies.notificationsDelegate.hasPostNotificationsPermission()
 
+    private fun consumeMessageToShow() {
+        appStore.dispatch(MessagingAction.ConsumeMessageToShow(FenixMessageSurfaceId.CONTINUOUS_ONBOARDING))
+    }
+
     private fun displayed(message: Message) {
         appStore.dispatch(MessagingAction.MessageDisplayed(message))
         dependencies.events.recordEvent(count = 1, eventId = continuousOnboardingDisplayedEventId(message.id))
@@ -321,7 +331,11 @@ class ContinuousOnboardingMessagingBinding(
                 },
             )
         if (isShown) {
+            shownCardId = message.id
             displayed(message)
+        } else if (shownCardId != null && shownCardId != message.id) {
+            // Another card is in the way: this one is selected again once that card is resolved.
+            consumeMessageToShow()
         }
     }
 
@@ -338,6 +352,7 @@ class ContinuousOnboardingMessagingBinding(
                         telemetry.onPrimaryClick(card.original)
                         // Records the Messaging System's click telemetry. The intent is not used: see performAction.
                         dependencies.messaging.getIntentForMessage(card.original)
+                        consumeMessageToShow()
                         performAction(card.type)
                         recordThenEvaluate(continuousOnboardingClickedEventId(card.original.id))
                     },
@@ -354,8 +369,8 @@ class ContinuousOnboardingMessagingBinding(
         )
 
     /**
-     * Performs the card's action. The message is not marked as clicked, so that the triggers decide whether the card
-     * comes back: the sync card does until it is dismissed, as in [ContinuousOnboardingFeature].
+     * Performs the card's action. The message is consumed but not marked as clicked, so that the triggers decide
+     * whether the card comes back: the sync card does until it is dismissed, as in [ContinuousOnboardingFeature].
      */
     private fun performAction(type: ContinuousOnboardingMessage.Card.Type) {
         when (type) {
