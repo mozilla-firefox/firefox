@@ -230,7 +230,7 @@ export async function generateConversationStartersSidebar(
 
     const conversation = await lazy.buildConversation(
       lazy.MODEL_FEATURES.CONVERSATION_SUGGESTIONS_SIDEBAR_STARTER,
-      { flowId }
+      { flowId, signal }
     );
     const [
       { prompt: conversationStarterSystemPrompt },

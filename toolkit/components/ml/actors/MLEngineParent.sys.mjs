@@ -99,6 +99,65 @@ export class NotEnoughMemoryError extends Error {
 }
 
 /**
+ * Waits for a promise, rejecting with the signal's reason instead once the
+ * signal aborts, so an abandoned caller doesn't stay queued behind it.
+ *
+ * @param {Promise<void>} promise
+ * @param {?AbortSignal} signal
+ * @returns {Promise<void>}
+ */
+async function waitUnlessAborted(promise, signal) {
+  if (!signal) {
+    await promise;
+    return;
+  }
+  const { promise: settled, resolve, reject } = Promise.withResolvers();
+  const settle = { resolve, reject };
+  forwardSettlement(promise, settle);
+  const onAbort = () => settle.reject?.(signal.reason);
+  if (signal.aborted) {
+    onAbort();
+  } else {
+    signal.addEventListener("abort", onAbort, { once: true });
+  }
+  try {
+    await settled;
+  } finally {
+    signal.removeEventListener("abort", onAbort);
+    settle.resolve = settle.reject = null;
+  }
+}
+
+/**
+ * Settles `settle` the way `promise` settles. The reaction holds only
+ * `settle`, so a long-lived `promise` releases a caller that gave up, and its
+ * abort reason, once `settle` is emptied. Defined outside async functions so
+ * the reaction doesn't capture their scope.
+ *
+ * @param {Promise<void>} promise
+ * @param {{resolve: ?Function, reject: ?Function}} settle
+ */
+function forwardSettlement(promise, settle) {
+  promise.then(
+    value => settle.resolve?.(value),
+    error => settle.reject?.(error)
+  );
+}
+
+/**
+ * Makes the handler for an engine's port messages. It lives as long as the
+ * port, so it is built here rather than in setupPortCommunication, whose
+ * scope holds the caller's abort signal and would keep its window alive.
+ *
+ * @param {MLEngine} engine
+ * @param {PromiseWithResolvers<void>} newPortResolvers
+ * @returns {(message: MessageEvent) => void}
+ */
+function portMessageHandler(engine, newPortResolvers) {
+  return message => engine.handlePortMessage(message, newPortResolvers);
+}
+
+/**
  * The ML engine is in its own content process. This actor handles the
  * marshalling of the data such as the engine payload.
  */
@@ -246,7 +305,8 @@ export class MLEngineParent extends JSProcessActorParent {
    * @param {object} params Parameters object.
    * @param {PipelineOptions} params.pipelineOptions
    * @param {?function(ProgressAndStatusCallbackParams):void} params.notificationsCallback A function to call to indicate progress status.
-   * @param {?AbortSignal} params.abortSignal - AbortSignal to cancel the download.
+   * @param {?AbortSignal} params.abortSignal - Cancels creating the engine,
+   *   including waiting on another creation of it.
    * @returns {Promise<MLEngine<FeatureId>>}
    */
   async getEngine({ pipelineOptions, notificationsCallback, abortSignal }) {
@@ -265,12 +325,17 @@ export class MLEngineParent extends JSProcessActorParent {
       throw new Error("Expected to receive an engineId in the PipelineOptions");
     }
 
+    abortSignal?.throwIfAborted();
+
     // Allow notifications callback changes even when reusing engine.
     this.notificationsCallback = notificationsCallback;
 
     if (MLEngineParent.engineLocks.has(engineId)) {
       // Wait for the existing lock to resolve
-      await MLEngineParent.engineLocks.get(engineId);
+      await waitUnlessAborted(
+        MLEngineParent.engineLocks.get(engineId),
+        abortSignal
+      );
     }
     /** @type {PromiseWithResolvers<void>} */
     const { promise: lockPromise, resolve: resolveLock } =
@@ -281,6 +346,8 @@ export class MLEngineParent extends JSProcessActorParent {
     // Parent-owned controller used to cancel engine-related operations
     // (e.g. model downloads) when the engine is terminated.
     let abortController = null;
+    /** @type {?Function} */
+    let forwardCallerAbort = null;
 
     try {
       const currentEngine = MLEngine.getInstance(engineId);
@@ -316,15 +383,17 @@ export class MLEngineParent extends JSProcessActorParent {
       // (e.g. model downloads) if the engine is terminated during creation.
       abortController = new AbortController();
 
-      // Allow cancellation from either the parent or an optional caller-provided signal.
-      const signals = [abortController.signal, abortSignal].filter(s =>
-        AbortSignal.isInstance(s)
-      );
+      // Forward the caller's abort without its reason: the stored signal
+      // outlives the caller and must not keep its window alive.
+      forwardCallerAbort = () => abortController.abort();
+      abortSignal?.addEventListener("abort", forwardCallerAbort, {
+        once: true,
+      });
 
       // Signal passed to operations initiated by the engine.
       MLEngineParent.engineCreationAbortSignal.set(
         engineId,
-        AbortSignal.any(signals)
+        abortController.signal
       );
 
       // Keep the controller so the parent can trigger cancellation.
@@ -338,6 +407,7 @@ export class MLEngineParent extends JSProcessActorParent {
         mlEngineParent: this,
         pipelineOptions,
         notificationsCallback,
+        abortSignal,
       });
 
       // Observe ipc:content-shutdown to detect inference process crashes.
@@ -359,22 +429,26 @@ export class MLEngineParent extends JSProcessActorParent {
     } catch (error) {
       // Abort any pending operations as the engine creating failed
       abortController?.abort();
-      const { modelId, taskName, flowId } = pipelineOptions;
-      const telemetry = new MLTelemetry({
-        featureId,
-        flowId,
-        hostProcess: "inference",
-      });
-      telemetry.recordEngineCreationFailure({
-        modelId,
-        featureId,
-        taskName,
-        engineId,
-        error,
-      });
+      // A caller's abort, e.g. a window closing mid-creation, isn't a failure.
+      if (!abortSignal?.aborted) {
+        const { modelId, taskName, flowId } = pipelineOptions;
+        const telemetry = new MLTelemetry({
+          featureId,
+          flowId,
+          hostProcess: "inference",
+        });
+        telemetry.recordEngineCreationFailure({
+          modelId,
+          featureId,
+          taskName,
+          engineId,
+          error,
+        });
+      }
 
       throw error;
     } finally {
+      abortSignal?.removeEventListener("abort", forwardCallerAbort);
       MLEngineParent.engineLocks.delete(engineId);
       resolveLock();
     }
@@ -1279,12 +1353,15 @@ export class MLEngine {
    * @param {MLEngineParent} config.mlEngineParent - The parent machine learning engine associated with this instance.
    * @param {PipelineOptions} config.pipelineOptions - The options for configuring the pipeline associated with this instance.
    * @param {?function(ProgressAndStatusCallbackParams):void} config.notificationsCallback - The initialization progress callback function to call.
+   * @param {?AbortSignal} [config.abortSignal] - The caller's signal, which
+   *   stops waiting for the engine to be ready once it aborts.
    * @returns {Promise<MLEngine<FeatureId>>}
    */
   static async initialize({
     mlEngineParent,
     pipelineOptions,
     notificationsCallback,
+    abortSignal,
   }) {
     lazy.console.debug("Initializing ML engine", pipelineOptions);
 
@@ -1313,7 +1390,7 @@ export class MLEngine {
       return err;
     };
     try {
-      await mlEngine.setupPortCommunication();
+      await mlEngine.setupPortCommunication(abortSignal);
 
       try {
         // Only attempt this after comms are up.
@@ -1328,6 +1405,7 @@ export class MLEngine {
           new Error(`Failed to delete previous model revisions: ${message}`)
         );
       }
+      abortSignal?.throwIfAborted();
       return mlEngine;
     } catch (err) {
       // setupPortCommunication already tries to clean up, but make this idempotent.
@@ -1390,11 +1468,15 @@ export class MLEngine {
   /**
    * Create a MessageChannel to communicate with the engine directly.
    * And ensure the engine is fully initialized with all required files for the current model version downloaded.
+   *
+   * @param {?AbortSignal} [abortSignal] - The caller's signal, which stops
+   *   waiting for the engine to be ready once it aborts.
    */
-  async setupPortCommunication() {
+  async setupPortCommunication(abortSignal) {
     if (this.#port !== null) {
       throw new Error("Port already exists");
     }
+    abortSignal?.throwIfAborted();
     lazy.console.debug("Creating ML engine port");
     const { port1: childPort, port2: parentPort } = new MessageChannel();
     const transferables = [childPort];
@@ -1404,11 +1486,7 @@ export class MLEngine {
     // Wire messages before attempting to send the port
 
     // @ts-expect-error - The onmessage event isn't particularly well typed at this time.
-    this.#port.onmessage =
-      /**
-       * @param {MessageEvent} message
-       */
-      message => this.handlePortMessage(message, newPortResolvers);
+    this.#port.onmessage = portMessageHandler(this, newPortResolvers);
 
     /**
      * Helper to clean up on failure
@@ -1469,14 +1547,35 @@ export class MLEngine {
       }
       throw error;
     }
+
+    // Nothing else ends the wait for EngineReady if the inference process
+    // shuts down before replying, or if the caller gives up. The stored
+    // creation signal isn't used: removing an idle instance of the same engine
+    // aborts it, which must not end a reopen.
+    const { childID } = this.mlEngineParent;
+    const shutdownObserver = {
+      observe(subject) {
+        subject.QueryInterface(Ci.nsIPropertyBag2);
+        if (subject.get("childID") === childID) {
+          newPortResolvers.reject(
+            new Error(
+              "The inference process shut down before the engine was ready"
+            )
+          );
+        }
+      },
+    };
+    Services.obs.addObserver(shutdownObserver, "ipc:content-shutdown");
     try {
-      await newPortResolvers.promise;
+      await waitUnlessAborted(newPortResolvers.promise, abortSignal);
       this.setEngineStatus("ready");
     } catch (error) {
       // If the resolver rejected for any other reason, still tidy up
       this.setEngineStatus("error");
       cleanupOnError(error);
       throw error;
+    } finally {
+      Services.obs.removeObserver(shutdownObserver, "ipc:content-shutdown");
     }
   }
 

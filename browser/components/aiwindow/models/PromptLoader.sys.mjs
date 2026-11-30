@@ -554,6 +554,8 @@ async function resolveInferenceModel(feature, config, opts = {}) {
  * @param {object} [opts]
  * @param {Partial<PipelineOptions>} [opts.onDeviceOptions] - Runs on device
  *   with llama.cpp instead of the cloud endpoint.
+ * @param {AbortSignal} [opts.signal] - Abandons creating the engine, for
+ *   example when the window that asked for it closes
  * @returns {Promise<{engine: openAIEngine, parameters: inferenceParams}>}
  */
 export async function buildEngineForFeature(feature, opts = {}) {
@@ -589,6 +591,7 @@ export async function buildEngineForFeature(feature, opts = {}) {
     baseURL,
     apiKey,
     onDeviceOptions: opts.onDeviceOptions,
+    signal: opts.signal,
   });
 
   return { engine, parameters };

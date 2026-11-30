@@ -168,6 +168,8 @@ export class openAIEngine {
    * @param {Partial<PipelineOptions>} [options.onDeviceOptions] - Runs on device
    *   with llama.cpp instead of the cloud endpoint. The caller terminates
    *   `engineInstance` when finished.
+   * @param {AbortSignal} [options.signal] - Abandons creating the engine, for
+   *   example when the window that asked for it closes
    * @returns {Promise<openAIEngine>}
    */
   static async build({
@@ -180,6 +182,7 @@ export class openAIEngine {
     baseURL = openAIEngine.endpoint,
     apiKey = "",
     onDeviceOptions,
+    signal,
   }) {
     const engine = new openAIEngine();
     const engineId = `${DEFAULT_ENGINE_ID}-${feature}-${onDeviceOptions?.modelId ?? model}`;
@@ -194,12 +197,16 @@ export class openAIEngine {
     engine.#apiKey = apiKey;
     engine.#onDevice = !!onDeviceOptions;
     engine.engineInstance = onDeviceOptions
-      ? await openAIEngine._createEngine({
-          engineId,
-          featureId: feature,
-          flowId,
-          ...onDeviceOptions,
-        })
+      ? await openAIEngine._createEngine(
+          {
+            engineId,
+            featureId: feature,
+            flowId,
+            ...onDeviceOptions,
+          },
+          null,
+          signal
+        )
       : await openAIEngine.#createOpenAIEngine(
           engineId,
           serviceType,
@@ -208,7 +215,8 @@ export class openAIEngine {
           flowId,
           feature,
           baseURL,
-          apiKey
+          apiKey,
+          signal
         );
     return engine;
   }
@@ -272,6 +280,7 @@ export class openAIEngine {
    * @param {string | null} featureId - Feature name passed to PipelineOptions
    * @param {string} baseURL - The endpoint base URL for this engine instance
    * @param {string} apiKey - The API key for this engine instance
+   * @param {AbortSignal} [signal] - Abandons creating the engine
    * @returns {Promise<object>} - The configured engine instance
    */
   static async #createOpenAIEngine(
@@ -282,7 +291,8 @@ export class openAIEngine {
     flowId = null,
     featureId = null,
     baseURL,
-    apiKey
+    apiKey,
+    signal
   ) {
     const extraHeadersPref = Services.prefs.getStringPref(
       "browser.smartwindow.extraHeaders",
@@ -297,23 +307,29 @@ export class openAIEngine {
     }
 
     try {
-      const engineInstance = await openAIEngine._createEngine({
-        apiKey,
-        backend: "openai",
-        baseURL,
-        engineId,
-        featureId,
-        flowId,
-        modelId,
-        modelRevision: "main",
-        taskName: "text-generation",
-        serviceType,
-        purpose,
-        extraHeaders,
-      });
+      const engineInstance = await openAIEngine._createEngine(
+        {
+          apiKey,
+          backend: "openai",
+          baseURL,
+          engineId,
+          featureId,
+          flowId,
+          modelId,
+          modelRevision: "main",
+          taskName: "text-generation",
+          serviceType,
+          purpose,
+          extraHeaders,
+        },
+        null,
+        signal
+      );
       return engineInstance;
     } catch (error) {
-      console.error("Failed to create OpenAI engine:", error);
+      if (!signal?.aborted) {
+        console.error("Failed to create OpenAI engine:", error);
+      }
       throw error;
     }
   }

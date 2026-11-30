@@ -1401,3 +1401,165 @@ add_task(
     await cleanup();
   }
 );
+
+/**
+ * Drops MLEngine:NewPort so the inference process never replies
+ * EnginePort:EngineReady, as when it goes away mid-handshake.
+ *
+ * @returns {Promise<{sandbox: object, mlEngineParent: object}>}
+ */
+async function dropNewPortMessages() {
+  const sandbox = sinon.createSandbox();
+  const mlEngineParent = await EngineProcess.getMLEngineParent();
+  const sendAsyncMessage = mlEngineParent.sendAsyncMessage;
+  sandbox.stub(mlEngineParent, "sendAsyncMessage").callsFake(function (
+    name,
+    ...args
+  ) {
+    if (name !== "MLEngine:NewPort") {
+      sendAsyncMessage.call(this, name, ...args);
+    }
+  });
+  return { sandbox, mlEngineParent };
+}
+
+add_task(async function test_engine_creation_ends_when_aborted_before_ready() {
+  const { cleanup } = await setup();
+  const { sandbox } = await dropNewPortMessages();
+  const controller = new AbortController();
+  const failureCount =
+    Glean.firefoxAiRuntime.engineCreationFailure.testGetValue()?.length ?? 0;
+
+  const creation = createEngine(MOZ_ECHO_OPTIONS_RAW, null, controller.signal);
+  await TestUtils.waitForCondition(
+    () => MLEngineParent.engineLocks.size,
+    "Engine creation holds the engine lock"
+  );
+  controller.abort();
+
+  await Assert.rejects(
+    creation,
+    e => e.name == "AbortError",
+    "Engine creation rejects once aborted"
+  );
+  Assert.equal(
+    MLEngineParent.engineLocks.size,
+    0,
+    "Aborting releases the engine lock"
+  );
+  Assert.equal(
+    Glean.firefoxAiRuntime.engineCreationFailure.testGetValue()?.length ?? 0,
+    failureCount,
+    "Aborting engine creation does not record a failure"
+  );
+
+  sandbox.restore();
+  await EngineProcess.destroyMLEngine();
+  await cleanup();
+});
+
+add_task(async function test_engine_lock_waiter_ends_when_aborted() {
+  const { cleanup } = await setup();
+  const { sandbox, mlEngineParent } = await dropNewPortMessages();
+  const getEngineSpy = sandbox.spy(mlEngineParent, "getEngine");
+  const controller = new AbortController();
+  const failureCount =
+    Glean.firefoxAiRuntime.engineCreationFailure.testGetValue()?.length ?? 0;
+
+  const firstCreation = createEngine(MOZ_ECHO_OPTIONS_RAW);
+  await TestUtils.waitForCondition(
+    () => MLEngineParent.engineLocks.size,
+    "The first engine creation holds the engine lock"
+  );
+  const secondCreation = createEngine(
+    MOZ_ECHO_OPTIONS_RAW,
+    null,
+    controller.signal
+  );
+  await TestUtils.waitForCondition(
+    () => getEngineSpy.callCount == 2,
+    "The second engine creation waits on the engine lock"
+  );
+  controller.abort();
+
+  await Assert.rejects(
+    secondCreation,
+    e => e.name == "AbortError",
+    "The waiting engine creation rejects once aborted"
+  );
+  Assert.equal(
+    MLEngineParent.engineLocks.size,
+    1,
+    "The first engine creation still holds the engine lock"
+  );
+  Assert.equal(
+    Glean.firefoxAiRuntime.engineCreationFailure.testGetValue()?.length ?? 0,
+    failureCount,
+    "A caller abort does not record an engine creation failure"
+  );
+
+  await killInferenceProcess();
+  await Assert.rejects(
+    firstCreation,
+    /The inference process shut down before the engine was ready/,
+    "The first engine creation ends with the inference process"
+  );
+  Assert.equal(
+    MLEngineParent.engineLocks.size,
+    0,
+    "The engine lock is released"
+  );
+  Assert.equal(
+    Glean.firefoxAiRuntime.engineCreationFailure.testGetValue()?.length ?? 0,
+    failureCount + 1,
+    "The inference process shutting down records an engine creation failure"
+  );
+
+  sandbox.restore();
+  await EngineProcess.destroyMLEngine();
+  await cleanup();
+});
+
+add_task(async function test_engine_creation_ends_when_aborted_once_ready() {
+  const { cleanup, remoteClients } = await setup();
+  const sandbox = sinon.createSandbox();
+  const mlEngineParent = await EngineProcess.getMLEngineParent();
+  const controller = new AbortController();
+  sandbox
+    .stub(mlEngineParent, "deletePreviousModelRevisions")
+    .callsFake(async () => controller.abort());
+
+  const creation = createEngine(MOZ_ECHO_OPTIONS_RAW, null, controller.signal);
+  await remoteClients["ml-onnx-runtime"].resolvePendingDownloads(1);
+  await Assert.rejects(
+    creation,
+    e => e.name == "AbortError",
+    "An abort after the engine reports ready still ends its creation"
+  );
+
+  sandbox.restore();
+  await EngineProcess.destroyMLEngine();
+  await cleanup();
+});
+
+add_task(async function test_engine_lets_go_of_the_creation_signal() {
+  const { cleanup, remoteClients } = await setup();
+  const controller = new AbortController();
+
+  const engineInstance = await createEngine(
+    MOZ_ECHO_OPTIONS_RAW,
+    null,
+    controller.signal
+  );
+  controller.abort();
+
+  Assert.ok(
+    !MLEngineParent.engineCreationAbortSignal.get(engineInstance.engineId)
+      .aborted,
+    "The engine doesn't hold the signal its creator passed in"
+  );
+
+  await remoteClients["ml-onnx-runtime"].resolvePendingDownloads(1);
+  await EngineProcess.destroyMLEngine();
+  await cleanup();
+});
