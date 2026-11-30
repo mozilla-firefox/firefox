@@ -170,6 +170,24 @@ add_task(async function test_eval_at_https() {
 
   await SpecialPowers.popPrefEnv();
 
+  const { setEnterpriseGuards } = ChromeUtils.importESModule(
+    "resource://gre/modules/ExtensionPermissions.sys.mjs"
+  );
+  setEnterpriseGuards({
+    [extension.id]: {
+      runtime_blocked_hosts: ["https://example.com/"],
+      runtime_allowed_hosts: [],
+    },
+  });
+  // Reset global state in case the test fails before we clear below.
+  SimpleTest.registerCurrentTaskCleanupFunction(() => setEnterpriseGuards({}));
+  await checkEvalDenied({
+    extension,
+    description: "a guarded domain",
+    url: "https://example.com/",
+  });
+  setEnterpriseGuards({});
+
   await extension.unload();
   await privilegedExtension.unload();
 });

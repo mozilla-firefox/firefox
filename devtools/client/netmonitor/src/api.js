@@ -22,8 +22,47 @@ const Actions = require("resource://devtools/client/netmonitor/src/actions/index
 
 const {
   getDisplayedRequestById,
+  getRequestById,
   getSortedRequests,
 } = require("resource://devtools/client/netmonitor/src/selectors/index.js");
+
+function extensionMayAccessURL(extensionPolicy, url) {
+  const uri = url && URL.parse(url)?.URI;
+  if (!uri) {
+    return false;
+  }
+  // Access to the devtools.network API is gated on the "devtools" permission,
+  // which has the "Extend developer tools to access your data in open tabs"
+  // warning. This supersedes the need for host permissions, hence
+  // ACCESS_WITHOUT_HOST_PERMISSIONS below.
+  return extensionPolicy.canAccessURI(
+    uri,
+    WebExtensionPolicy.ACCESS_WITHOUT_HOST_PERMISSIONS |
+      WebExtensionPolicy.ACCESS_FILE_WITH_OPT_IN |
+      WebExtensionPolicy.ACCESS_OWN_EXTENSION
+  );
+}
+
+/**
+ * Whether the extension may access the request URL and requesting document.
+ *
+ * @param {WebExtensionPolicy} extensionPolicy
+ * @param {object} request
+ * @returns {boolean}
+ */
+function extensionMayAccessRequest(extensionPolicy, request) {
+  if (!extensionMayAccessURL(extensionPolicy, request.url)) {
+    return false;
+  }
+  if (request.isNavigationRequest) {
+    // Top-level document load, without a requesting document.
+    return true;
+  }
+  return extensionMayAccessURL(
+    extensionPolicy,
+    request.cause?.loadingDocumentUri
+  );
+}
 
 /**
  * API object for NetMonitor panel (like a facade). This object can be
@@ -41,8 +80,9 @@ class NetMonitorAPI extends EventEmitter {
     // Connector to the backend.
     this.connector = new Connector();
 
-    // List of listeners for `devtools.network.onRequestFinished` WebExt API
-    this.#requestFinishedListeners = new Set();
+    // Listeners for `devtools.network.onRequestFinished` WebExt API, mapped to
+    // the WebExtensionPolicy of their extension.
+    this.#requestFinishedListeners = new Map();
 
     // Bind event handlers
     this.onPayloadReady = this.onPayloadReady.bind(this);
@@ -93,8 +133,11 @@ class NetMonitorAPI extends EventEmitter {
 
   /**
    * Support for `devtools.network.getHAR` (get collected data as HAR)
+   *
+   * @param {WebExtensionPolicy} [extensionPolicy]
+   *        If set, only requests that the extension may access are included.
    */
-  async getHar() {
+  async getHar(extensionPolicy) {
     const {
       HarExporter,
     } = require("resource://devtools/client/netmonitor/src/har/har-exporter.js");
@@ -104,6 +147,11 @@ class NetMonitorAPI extends EventEmitter {
       connector: this.connector,
       items: getSortedRequests(state),
     };
+    if (extensionPolicy) {
+      options.items = options.items.filter(request =>
+        extensionMayAccessRequest(extensionPolicy, request)
+      );
+    }
 
     return HarExporter.getHar(options);
   }
@@ -131,6 +179,16 @@ class NetMonitorAPI extends EventEmitter {
       return;
     }
 
+    const listeners = [];
+    for (const [listener, extensionPolicy] of this.#requestFinishedListeners) {
+      if (extensionMayAccessRequest(extensionPolicy, request)) {
+        listeners.push(listener);
+      }
+    }
+    if (!listeners.length) {
+      return;
+    }
+
     const options = {
       connector,
       includeResponseBodies: false,
@@ -143,18 +201,31 @@ class NetMonitorAPI extends EventEmitter {
     const harEntry = har.log.entries[0];
     delete harEntry.pageref;
 
-    this.#requestFinishedListeners.forEach(listener =>
-      listener({
-        harEntry,
-        requestId: resource.actor,
-      })
-    );
+    for (const listener of listeners) {
+      // The listener may have been removed while the HAR was being built.
+      if (this.#requestFinishedListeners.has(listener)) {
+        listener({
+          harEntry,
+          requestId: resource.actor,
+        });
+      }
+    }
   }
 
   /**
    * Support for `Request.getContent` WebExt API (lazy loading response body)
+   *
+   * @param {string} requestId
+   * @param {WebExtensionPolicy} extensionPolicy
+   *        Extension requesting the content, used for access checks.
+   * @returns {Promise<object|null>}
+   *        null if the request is unknown or inaccessible.
    */
-  async fetchResponseContent(requestId) {
+  async fetchResponseContent(requestId, extensionPolicy) {
+    const request = getRequestById(this.store.getState(), requestId);
+    if (!request || !extensionMayAccessRequest(extensionPolicy, request)) {
+      return null;
+    }
     return this.connector.requestData(requestId, "responseContent");
   }
 
@@ -165,9 +236,11 @@ class NetMonitorAPI extends EventEmitter {
    *        The listener to be called it's expected to be
    *        a function that takes ({harEntry, requestId})
    *        as first argument.
+   * @param {WebExtensionPolicy} extensionPolicy
+   *        Extension listening for events, used for access checks.
    */
-  addRequestFinishedListener(listener) {
-    this.#requestFinishedListeners.add(listener);
+  addRequestFinishedListener(listener, extensionPolicy) {
+    this.#requestFinishedListeners.set(listener, extensionPolicy);
   }
 
   removeRequestFinishedListener(listener) {
