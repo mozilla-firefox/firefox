@@ -20,7 +20,7 @@ In `toolkit/mozapps/pushnotificationhelper/`:
   - `lifecycle.rs`: the named Windows objects that make sure only one helper
     runs per profile and that let other processes stop it.
   - `pushconnection.rs`: the WebSocket connection to autopush, built on WinHTTP.
-  - `preferences.rs`: reads and updates the profile's `prefs.js`.
+  - `preferences.rs`: reads the profile's `prefs.js`.
 - `PushNotificationHelper.sys.mjs`: decides whether a helper should run, based
   on prefs.
 - `WindowsPushNotificationHelper.sys.mjs`: starts and stops the helper on
@@ -110,8 +110,13 @@ It opens a WebSocket to that URL with WinHTTP, honoring the system proxy
 settings, and sends a `hello` message with the profile's UAID, like Firefox's
 Push service does. Then it waits for messages:
 
-- `hello`: the server's reply. If it carries a different UAID, the helper
-  writes the new value to `prefs.js`, so Firefox uses it next time.
+- `hello`: the server's reply. If it carries a different UAID, the server has
+  no record of the profile's UAID, so it has no subscriptions for the profile
+  and won't send any messages. The helper closes the connection and leaves the
+  UAID to Firefox, which drops its stale registrations and saves the new UAID
+  the next time it connects. If the profile's UAID and server URL haven't
+  changed by the next check, the helper exits. Firefox starts it again on its
+  next launch.
 - `notification`: a push message is waiting. The helper closes the connection
   and launches Firefox. It never acknowledges the message, so autopush keeps it
   and delivers it again to Firefox's Push service.

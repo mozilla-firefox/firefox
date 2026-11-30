@@ -27,7 +27,6 @@ mozilla-central-workspace-hack = { version = "0.1", features = [
   "pushnotificationhelper",
 ], optional = true }
 serde_json = "1.0"
-tempfile = "3"
 thiserror = "2"
 url = "2.4"
 
