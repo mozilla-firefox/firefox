@@ -99,6 +99,7 @@ support-files = ["config_popups_cookies_addons.json"]
 ["test_security_devices.js"]
 
 ["test_simple_pref_policies.js"]
+prefs = ["network.trr.confirmationNS=skip"]
 
 ["test_sitepolicies.js"]
 
