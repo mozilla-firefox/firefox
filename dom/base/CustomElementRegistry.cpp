@@ -917,10 +917,15 @@ DocGroup* CustomElementRegistry::GetDocGroup() const {
   return mWindow ? mWindow->GetDocGroup() : nullptr;
 }
 
-int32_t CustomElementRegistry::InferNamespace(
-    JSContext* aCx, JS::Handle<JSObject*> constructor) {
+int32_t CustomElementRegistry::InferNamespace(JSContext* aCx,
+                                              JS::Handle<JSObject*> constructor,
+                                              ErrorResult& aRv) {
   JS::Rooted<JSObject*> XULConstructor(
       aCx, XULElement_Binding::GetConstructorObjectHandle(aCx));
+  if (!XULConstructor) {
+    aRv.NoteJSContextException(aCx);
+    return kNameSpaceID_Unknown;
+  }
 
   JS::Rooted<JSObject*> proto(aCx, constructor);
   while (proto) {
@@ -928,7 +933,10 @@ int32_t CustomElementRegistry::InferNamespace(
       return kNameSpaceID_XUL;
     }
 
-    JS_GetPrototype(aCx, proto, &proto);
+    if (!JS_GetPrototype(aCx, proto, &proto)) {
+      aRv.NoteJSContextException(aCx);
+      return kNameSpaceID_Unknown;
+    }
   }
 
   return kNameSpaceID_XHTML;
@@ -1021,7 +1029,14 @@ void CustomElementRegistry::Define(
     return;
   }
 
-  int32_t nameSpaceID = InferNamespace(aCx, constructor);
+  int32_t nameSpaceID = kNameSpaceID_XHTML;
+  nsIPrincipal* principal = mWindow->AsGlobal()->PrincipalOrNull();
+  if (principal && principal->IsSystemPrincipal()) {
+    nameSpaceID = InferNamespace(aCx, constructor, aRv);
+    if (aRv.Failed()) {
+      return;
+    }
+  }
 
   /**
    * 2. If name is not a valid custom element name, then throw a "SyntaxError"
