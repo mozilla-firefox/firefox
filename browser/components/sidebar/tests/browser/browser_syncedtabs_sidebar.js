@@ -388,15 +388,15 @@ add_task(async function test_device_header_context_menu() {
     verifyContexMenuItemsByL10nIds(
       contextMenu,
       [
-        "sidebar-context-menu-open-in-tab",
-        "sidebar-context-menu-open-in-container-tab",
-        "sidebar-context-menu-open-in-window",
-        "sidebar-context-menu-open-in-private-window",
+        "sidebar-context-menu-open-in-tab2",
+        "sidebar-context-menu-open-in-container-tab2",
+        "sidebar-context-menu-open-in-window2",
+        "sidebar-context-menu-open-in-private-window2",
         "---",
-        "sidebar-context-menu-close-remote-tab",
+        "sidebar-context-menu-close-remote-tab2",
         "---",
-        "sidebar-context-menu-bookmark-tab",
-        "sidebar-context-menu-copy-link",
+        "sidebar-context-menu-bookmark-tab2",
+        "sidebar-context-menu-copy-link2",
       ],
       "Got expected context menu items for a text row"
     );
@@ -409,8 +409,8 @@ add_task(async function test_device_header_context_menu() {
     verifyContexMenuItemsByL10nIds(
       contextMenu,
       [
-        "sidebar-context-menu-open-in-tab",
-        "sidebar-context-menu-open-in-container-tab",
+        "sidebar-context-menu-open-in-tab2",
+        "sidebar-context-menu-open-in-container-tab2",
         "---",
         "synced-tabs-context-open-all-in-tabs",
         "synced-tabs-context-connect-another-device",

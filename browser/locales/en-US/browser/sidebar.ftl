@@ -111,20 +111,27 @@ sidebar-context-menu-manage-extension =
   .label = Manage extension
 sidebar-context-menu-report-extension =
   .label = Report extension
-sidebar-context-menu-open-in-tab =
+sidebar-context-menu-open-in-tab2 =
   .label = Open in New Tab
-sidebar-context-menu-open-in-container-tab =
+  .accesskey = w
+sidebar-context-menu-open-in-container-tab2 =
   .label = Open in New Container Tab
-sidebar-context-menu-open-in-window =
+  .accesskey = i
+sidebar-context-menu-open-in-window2 =
   .label = Open in New Window
-sidebar-context-menu-open-in-private-window =
+  .accesskey = N
+sidebar-context-menu-open-in-private-window2 =
   .label = Open in New Private Window
-sidebar-context-menu-forget-site =
+  .accesskey = P
+sidebar-context-menu-forget-site2 =
   .label = Clear All Data for Website…
-sidebar-context-menu-bookmark-tab =
+  .accesskey = f
+sidebar-context-menu-bookmark-tab2 =
   .label = Bookmark Tab…
-sidebar-context-menu-copy-link =
+  .accesskey = B
+sidebar-context-menu-copy-link2 =
   .label = Copy Link
+  .accesskey = L
 sidebar-context-menu-hide-sidebar =
   .label = Hide Sidebar
 sidebar-context-menu-enable-vertical-tabs =
@@ -133,8 +140,9 @@ sidebar-context-menu-customize-sidebar =
   .label = Customize Sidebar
 # Variables:
 #   $deviceName (String) - The name of the device the user is closing a tab for
-sidebar-context-menu-close-remote-tab =
+sidebar-context-menu-close-remote-tab2 =
   .label = Close tab on { $deviceName }
+  .accesskey = C
 sidebar-context-menu-remove-extension2 =
   .label = Remove from { -brand-short-name }
 sidebar-context-menu-unpin-extension =
@@ -142,31 +150,39 @@ sidebar-context-menu-unpin-extension =
 
 ## Labels for sidebar history context menu items
 
-sidebar-history-context-menu-delete-page-2 =
+sidebar-history-context-menu-delete-page-3 =
   .label = Delete Page from History
-sidebar-history-context-menu-bookmark-page =
+  .accesskey = D
+sidebar-history-context-menu-bookmark-page2 =
   .label = Bookmark Page…
-sidebar-history-context-menu-delete-pages =
+  .accesskey = B
+sidebar-history-context-menu-delete-pages2 =
   .label = Delete Pages from History
+  .accesskey = D
 # Deletes every page listed under a date or site heading in the history sidebar.
-sidebar-history-context-menu-delete =
+sidebar-history-context-menu-delete2 =
   .label = Delete
+  .accesskey = D
 
 ## Labels for sidebar bookmarks context menu items
 
-sidebar-bookmarks-context-menu-edit-bookmark =
+sidebar-bookmarks-context-menu-edit-bookmark2 =
   .label = Edit Bookmark…
-sidebar-bookmarks-context-menu-delete-bookmark =
+  .accesskey = E
+sidebar-bookmarks-context-menu-delete-bookmark2 =
   .label = Delete Bookmark
-sidebar-bookmarks-context-menu-delete-separator =
+  .accesskey = D
+sidebar-bookmarks-context-menu-delete-separator2 =
   .label = Delete
+  .accesskey = D
 
 ## Labels for sidebar open tabs context menu items
 
 # Label for the context menu item that closes the tab the user
 # right-clicked in the Open Tabs sidebar panel.
-sidebar-opentabs-context-close-tab =
+sidebar-opentabs-context-close-tab2 =
   .label = Close Tab
+  .accesskey = C
 
 ## Labels for the open tabs panel options menu
 
@@ -176,12 +192,14 @@ sidebar-opentabs-sort-by-heading =
   .label = Sort by
 
 # Sort option that lists tabs in the order they appear on the tab strip.
-sidebar-opentabs-sort-option-order =
+sidebar-opentabs-sort-option-order2 =
   .label = Tab order
+  .accesskey = T
 
 # Sort option that lists tabs by most recent activity, newest first.
-sidebar-opentabs-sort-option-recency =
+sidebar-opentabs-sort-option-recency2 =
   .label = Recently active
+  .accesskey = R
 
 ## Labels for the open tabs hover preview
 

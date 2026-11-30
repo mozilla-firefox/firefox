@@ -442,9 +442,9 @@ export class SidebarBookmarks extends SidebarPage {
     if (isFolder) {
       deleteLabelId = "places-delete-folder";
     } else if (isSeparator) {
-      deleteLabelId = "sidebar-bookmarks-context-menu-delete-separator";
+      deleteLabelId = "sidebar-bookmarks-context-menu-delete-separator2";
     } else {
-      deleteLabelId = "sidebar-bookmarks-context-menu-delete-bookmark";
+      deleteLabelId = "sidebar-bookmarks-context-menu-delete-bookmark2";
     }
     deleteBookmark.setAttribute("data-l10n-id", deleteLabelId);
     if (isFolder) {
@@ -459,7 +459,7 @@ export class SidebarBookmarks extends SidebarPage {
       "data-l10n-id",
       isFolder
         ? "places-edit-folder2"
-        : "sidebar-bookmarks-context-menu-edit-bookmark"
+        : "sidebar-bookmarks-context-menu-edit-bookmark2"
     );
   }
 
@@ -570,7 +570,7 @@ export class SidebarBookmarks extends SidebarPage {
     editBookmark.disabled = true;
     editBookmark.setAttribute(
       "data-l10n-id",
-      "sidebar-bookmarks-context-menu-edit-bookmark"
+      "sidebar-bookmarks-context-menu-edit-bookmark2"
     );
 
     deleteBookmark.hidden = false;
