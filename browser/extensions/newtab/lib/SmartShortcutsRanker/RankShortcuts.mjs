@@ -33,6 +33,13 @@ These prefs can be accessed at prefValues.trainhopConfig.smartShortcuts
 * refre_weight: weight of re-done frecency. divided by 100
 * open_weight: weight of is_open. divided by 100
 * unid_weight: weight of unique days visited. divided by 100
+* freq2_weight: weight of frequency with redirects scored by their source's
+*          visit type. divided by 100
+* ptyped_weight, plink_weight, pbmark_weight, pother_weight: weights of the
+*          smoothed share of typed, link, bookmark and other visits. divided
+*          by 100
+* visit_prop_prior: pseudo-visits shrinking the visit type shares toward the
+*          candidates' pooled shares
 * ctr_weight: weight of ctr. divided by 100
 * ctr2_weight: weight of ctr2. divided by 100
 * ctr2_decay: ctr2 per-day exponential decay rate for clicks and impressions
@@ -68,6 +75,11 @@ const FEATURE_META = {
   refre: { pref: "refre_weight", def: 0 },
   open: { pref: "open_weight", def: 0 },
   unid: { pref: "unid_weight", def: 0 },
+  freq2: { pref: "freq2_weight", def: 0 },
+  ptyped: { pref: "ptyped_weight", def: 0 },
+  plink: { pref: "plink_weight", def: 0 },
+  pbmark: { pref: "pbmark_weight", def: 0 },
+  pother: { pref: "pother_weight", def: 0 },
   ctr: { pref: "ctr_weight", def: 954 },
   ctr2: { pref: "ctr2_weight", def: 954 },
   bias: { pref: "bias_weight", def: 0 },
@@ -98,6 +110,18 @@ const CTR2_DECAY = 0.05;
 const CTR2_POSITIVE_PRIOR = 1;
 const CTR2_NEGATIVE_PRIOR = 1000;
 const CTR2_EMPIRICAL_PRIORS = false;
+const VISIT_PROP_PRIOR = 10;
+const REFRE_FEATURES = [
+  "rece",
+  "freq",
+  "refre",
+  "unid",
+  "freq2",
+  "ptyped",
+  "plink",
+  "pbmark",
+  "pother",
+];
 const CTR2_MIN_PRIOR = 1e-3;
 const CTR2_PRIOR_FULL_CLICKS = 100;
 const SMART_SHORTCUTS_TICK_INTERVAL = 0;
@@ -438,7 +462,7 @@ export async function fetchVisitCountsByGuid(topsites, placeTable) {
  * @param {object[]} topsites Array of objects with a `guid` field (moz_places.guid)
  * @param {string} [table='moz_historyvisits'] Table name for history
  * @param {string} [placeTable='moz_places'] Table name for places
- * @returns {Promise<object>} Map of guid -> {visit_time, visit_type}
+ * @returns {Promise<object>} Map of guid -> {visit_time, visit_type, resolved_type}
  */
 export async function fetchLast10VisitsByGuid(topsites, table, placeTable) {
   if (!topsites?.length) {
@@ -457,7 +481,8 @@ export async function fetchLast10VisitsByGuid(topsites, table, placeTable) {
     SELECT
       i.guid,
       v.visit_date AS visit_date_us,
-      v.visit_type
+      v.visit_type,
+      IFNULL(s.visit_type, v.visit_type) AS resolved_type
     FROM input i
     JOIN ${placeTable} h ON h.guid = i.guid
     JOIN ${table} v ON v.id IN (
@@ -467,22 +492,24 @@ export async function fetchLast10VisitsByGuid(topsites, table, placeTable) {
       ORDER BY vv.visit_date DESC
       LIMIT 10  /* limit to the last 10 visits */
     )
+    /* as in frecency, a redirect target takes its source's visit type */
+    LEFT JOIN ${table} s ON s.id = v.from_visit AND v.visit_type IN (5, 6)
     ORDER BY i.guid, v.visit_date DESC;
   `;
 
   const { activityStreamProvider } = lazy.NewTabUtils;
   const rows = await activityStreamProvider.executePlacesQuery(sql);
   // `guids` is the array you queried with
-  // `rows` is the result from runQuery(sql) -> Array<[guid, visit_date_us, visit_type]>
+  // `rows` is the result from runQuery(sql) -> Array<[guid, visit_date_us, visit_type, resolved_type]>
 
   const out = Object.fromEntries(guids.map(g => [g, []]));
 
-  for (const [guid, visit_date_us, visit_type] of rows) {
+  for (const [guid, visit_date_us, visit_type, resolved_type] of rows) {
     // rows are already ordered by guid, visit_date DESC per your SQL
-    out[guid].push({ visit_date_us, visit_type });
+    out[guid].push({ visit_date_us, visit_type, resolved_type });
   }
 
-  // `out` is: { [guid]: [ { visit_date_us, visit_type }, ... ] }
+  // `out` is: { [guid]: [ { visit_date_us, visit_type, resolved_type }, ... ] }
   return out;
 }
 
@@ -1139,9 +1166,10 @@ export class RankShortcutsProvider {
    * Get "frecency" features: frequency, recency, re-frecency, unique days visited
    *
    * @param {Array<object>} withGuid topsites we are building features for
-   * @returns {Promise<{[feature in "refre" | "rece" | "freq" | "unid"]: {[guid: string]: number}}>} guid -> rece, freq, and refre features
+   * @param {object} [config] smart shortcuts trainhop config
+   * @returns {Promise<{[feature in "refre" | "rece" | "freq" | "unid" | "freq2" | "ptyped" | "plink" | "pbmark" | "pother"]: {[guid: string]: number}}>} guid -> feature value
    */
-  async fetchRefreFeatures(withGuid) {
+  async fetchRefreFeatures(withGuid, config) {
     const raw_frec = await fetchLast10VisitsByGuid(
       withGuid,
       VISITS_TABLE,
@@ -1150,7 +1178,13 @@ export class RankShortcutsProvider {
     const visit_totals = await fetchVisitCountsByGuid(withGuid, PLACES_TABLE);
     const output = await this.rankShortcutsWorker.post(
       "buildFrecencyFeatures",
-      [raw_frec, visit_totals]
+      [
+        raw_frec,
+        visit_totals,
+        {
+          propPriorStrength: config?.visit_prop_prior ?? VISIT_PROP_PRIOR,
+        },
+      ]
     );
 
     return output;
@@ -1326,11 +1360,9 @@ export class RankShortcutsProvider {
     const bmark_scores = allFeatures.has("bmark")
       ? await fetchBookmarkedFlags(withGuid, BOOKMARK_TABLE, PLACES_TABLE)
       : null;
-    const refrec_scores = ["rece", "freq", "refre", "unid"].some(f =>
-      allFeatures.has(f)
-    )
-      ? await this.fetchRefreFeatures(withGuid)
-      : { rece: null, freq: null, refre: null, unid: null };
+    const refrec_scores = REFRE_FEATURES.some(f => allFeatures.has(f))
+      ? await this.fetchRefreFeatures(withGuid, config)
+      : {};
     const open_scores = allFeatures.has("open")
       ? await getIsOpen(
           withGuid.map(t => t.guid),
@@ -1366,10 +1398,15 @@ export class RankShortcutsProvider {
           daily_seasonality,
           bmark_scores,
           open_scores,
-          rece_scores: refrec_scores?.rece,
-          freq_scores: refrec_scores?.freq,
-          refre_scores: refrec_scores?.refre,
-          unid_scores: refrec_scores?.unid,
+          rece_scores: refrec_scores.rece,
+          freq_scores: refrec_scores.freq,
+          refre_scores: refrec_scores.refre,
+          unid_scores: refrec_scores.unid,
+          freq2_scores: refrec_scores.freq2,
+          ptyped_scores: refrec_scores.ptyped,
+          plink_scores: refrec_scores.plink,
+          pbmark_scores: refrec_scores.pbmark,
+          pother_scores: refrec_scores.pother,
           ctr2_scores,
         },
       ]

@@ -1221,6 +1221,64 @@ add_task(
   }
 );
 
+add_task(async function test_buildFrecencyFeatures_freq2_and_visit_props() {
+  const Ranker = ChromeUtils.importESModule(
+    "resource://newtab/lib/SmartShortcutsRanker/RankShortcutsWorkerClass.mjs"
+  );
+  const near = (actual, expected, msg) =>
+    Assert.less(Math.abs(actual - expected), 1e-9, msg);
+  const visit = (visit_type, resolved_type) => ({
+    visit_date_us: Date.now() * 1000,
+    visit_type,
+    resolved_type,
+  });
+
+  // A: 2 typed. B: 6 links and 2 redirects from typed. C: no visits.
+  // Pooled shares: typed 4/10, link 6/10, bookmark and other 0.
+  const visitsByGuid = {
+    A: [visit(2, 2), visit(2, 2)],
+    B: [...Array(6).fill(visit(1, 1)), visit(6, 2), visit(5, 2)],
+    C: [],
+  };
+  const visitCounts = { A: 2, B: 8, C: 0 };
+
+  let out = await Ranker.buildFrecencyFeatures(visitsByGuid, visitCounts);
+  near(out.freq.B, Math.log(9) * 600, "freq scores redirects as 0");
+  near(out.freq2.B, Math.log(9) * 1000, "freq2 scores redirects as typed");
+  near(out.freq2.A, out.freq.A, "freq2 matches freq without redirects");
+
+  near(out.ptyped.A, 6 / 12, "few typed visits are shrunk toward the prior");
+  near(out.plink.A, 6 / 12, "unseen link share is lifted by the prior");
+  near(out.ptyped.B, 6 / 18, "B typed share");
+  near(out.plink.B, 12 / 18, "B link share");
+  near(out.pbmark.B, 0, "no bookmarks anywhere");
+  near(out.pother.B, 0, "every redirect resolved");
+  near(out.ptyped.C, 0.4, "no visits gives the prior");
+  near(out.plink.C, 0.6, "no visits gives the prior");
+
+  out = await Ranker.buildFrecencyFeatures(visitsByGuid, visitCounts, {
+    propPriorStrength: 0,
+  });
+  near(out.ptyped.A, 1, "no prior gives the raw share");
+  near(out.ptyped.B, 0.25, "no prior gives the raw share");
+  near(out.ptyped.C, 0.4, "no visits and no prior still gives the prior");
+
+  out = await Ranker.buildFrecencyFeatures(
+    {
+      D: [visit(9, 9), visit(6, 6), visit(3)],
+    },
+    { D: 3 },
+    { propPriorStrength: 0 }
+  );
+  near(out.pbmark.D, 1 / 3, "missing resolved_type falls back to visit_type");
+  near(out.pother.D, 2 / 3, "reloads and unresolved redirects are other");
+
+  out = await Ranker.buildFrecencyFeatures({ E: [] }, { E: 0 });
+  for (const k of ["ptyped", "plink", "pbmark", "pother"]) {
+    Assert.equal(out[k].E, 0, `${k} is 0 with no visits at all`);
+  }
+});
+
 add_task(
   async function test_weightedSampleTopSites_new_features_scores_and_norms() {
     const Ranker = ChromeUtils.importESModule(
@@ -2078,6 +2136,11 @@ function prefsFor(features, extra = {}) {
     refre_weight: 0,
     open_weight: 0,
     unid_weight: 0,
+    freq2_weight: 0,
+    ptyped_weight: 0,
+    plink_weight: 0,
+    pbmark_weight: 0,
+    pother_weight: 0,
     ctr_weight: 0,
     bias_weight: 100,
   };
@@ -2093,6 +2156,11 @@ function prefsFor(features, extra = {}) {
       refre: "refre_weight",
       open: "open_weight",
       unid: "unid_weight",
+      freq2: "freq2_weight",
+      ptyped: "ptyped_weight",
+      plink: "plink_weight",
+      pbmark: "pbmark_weight",
+      pother: "pother_weight",
       ctr: "ctr_weight",
       bias: "bias_weight",
     }[f];
@@ -2142,15 +2210,15 @@ function stubDB(sinon, NewTabUtils, nowFixed) {
         ];
       }
 
-      // Last 10 visits (guid, visit_date_us, visit_type)
+      // Last 10 visits (guid, visit_date_us, visit_type, resolved_type)
       if (s.includes("LIMIT 10") && s.includes("ORDER BY vv.visit_date DESC")) {
         const us = ms => Math.round(ms * 1000);
         const day = 864e5;
         return [
-          ["g1", us(nowFixed), 2], // typed now
-          ["g1", us(nowFixed - day), 1], // link
-          ["g2", us(nowFixed - 2 * day), 1],
-          ["g3", us(nowFixed - 10 * day), 1],
+          ["g1", us(nowFixed), 2, 2], // typed now
+          ["g1", us(nowFixed - day), 1, 1], // link
+          ["g2", us(nowFixed - 2 * day), 6, 2], // redirect from typed
+          ["g3", us(nowFixed - 10 * day), 1, 1],
         ];
       }
 
@@ -2278,6 +2346,11 @@ add_task(async function test_rankTopSites_feature_matrix() {
     "freq",
     "refre",
     "unid",
+    "freq2",
+    "ptyped",
+    "plink",
+    "pbmark",
+    "pother",
     "ctr",
     "bias",
   ];
@@ -2292,6 +2365,7 @@ add_task(async function test_rankTopSites_feature_matrix() {
   const triples = [
     ["frec", "thom", "bias"],
     ["rece", "freq", "refre"],
+    ["freq2", "ptyped", "plink"],
   ];
 
   const cases = [...singles, ...pairs, ...triples];
@@ -3326,7 +3400,11 @@ add_task(async function test_fetchLast10VisitsByGuid_database() {
   );
 
   const expected = list =>
-    list.map(v => ({ visit_date_us: v.visitDate, visit_type: v.transition }));
+    list.map(v => ({
+      visit_date_us: v.visitDate,
+      visit_type: v.transition,
+      resolved_type: v.transition,
+    }));
   Assert.deepEqual(
     out[many.guid],
     expected(manyVisits.slice(0, 10)),
@@ -3338,6 +3416,67 @@ add_task(async function test_fetchLast10VisitsByGuid_database() {
     "All the visits of a page with less than 10"
   );
   Assert.deepEqual(out.missingGuid0, [], "No visits for an unknown page");
+
+  await PlacesUtils.history.clear();
+});
+
+add_task(async function test_fetchLast10VisitsByGuid_resolves_redirects() {
+  const Ranker = ChromeUtils.importESModule(
+    "resource://newtab/lib/SmartShortcutsRanker/RankShortcuts.mjs"
+  );
+  const { TRANSITION_TYPED, TRANSITION_LINK, TRANSITION_REDIRECT_TEMPORARY } =
+    PlacesUtils.history;
+  await PlacesUtils.history.clear();
+
+  const src = "https://src.example.com/";
+  const dst = "https://dst.example.com/";
+  const hop = "https://hop.example.com/";
+  const link = "https://link.example.com/";
+  await PlacesTestUtils.addVisits([
+    { url: src, transition: TRANSITION_TYPED },
+    { url: link, transition: TRANSITION_LINK },
+  ]);
+  await PlacesTestUtils.addVisits({
+    url: dst,
+    transition: TRANSITION_REDIRECT_TEMPORARY,
+    referrer: src,
+  });
+  await PlacesTestUtils.addVisits({
+    url: hop,
+    transition: TRANSITION_REDIRECT_TEMPORARY,
+    referrer: dst,
+  });
+
+  const guids = {};
+  for (const url of [dst, hop, link]) {
+    guids[url] = (await PlacesUtils.history.fetch(url)).guid;
+  }
+  const out = await Ranker.fetchLast10VisitsByGuid(
+    Object.values(guids).map(guid => ({ guid })),
+    "moz_historyvisits",
+    "moz_places"
+  );
+  const only = url => {
+    Assert.equal(out[guids[url]].length, 1, `one visit to ${url}`);
+    return out[guids[url]][0];
+  };
+
+  Assert.equal(only(dst).visit_type, TRANSITION_REDIRECT_TEMPORARY);
+  Assert.equal(
+    only(dst).resolved_type,
+    TRANSITION_TYPED,
+    "A redirect target takes its source's type"
+  );
+  Assert.equal(
+    only(hop).resolved_type,
+    TRANSITION_REDIRECT_TEMPORARY,
+    "Only one hop is resolved, as in frecency"
+  );
+  Assert.equal(
+    only(link).resolved_type,
+    TRANSITION_LINK,
+    "A non-redirect keeps its own type"
+  );
 
   await PlacesUtils.history.clear();
 });

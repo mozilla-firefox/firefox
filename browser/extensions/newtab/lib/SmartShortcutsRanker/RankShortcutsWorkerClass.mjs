@@ -239,6 +239,13 @@ const TYPE_SCORE = {
   [TYPE.FRAMED_LINK]: 0,
   [TYPE.DOWNLOAD]: 0,
 };
+
+const VISIT_PROP_KEY = {
+  [TYPE.TYPED]: "ptyped",
+  [TYPE.LINK]: "plink",
+  [TYPE.BOOKMARK]: "pbmark",
+};
+const VISIT_PROP_KEYS = [...Object.values(VISIT_PROP_KEY), "pother"];
 /**
  * Build features that break apart frecency into:
  *        frequency, recency, re-frecency
@@ -250,10 +257,15 @@ const TYPE_SCORE = {
  * recency calc is done, recency is exponential decay instead
  * of the frecency buckets for interpretability
  *
+ * freq2 is freq with redirect targets scored by their source's visit type,
+ * as frecency does. ptyped, plink, pbmark and pother are the shares of those
+ * resolved types, shrunk toward the candidates' pooled shares with
+ * propPriorStrength pseudo-visits.
+ *
  * @param {object} visitCounts guid -> {visit.type, visit.time}
  * @param {object} visitCounts guid -> total visit count
  * @param {object} opts options for controlling calc
- * @returns {Promise<{[feature in "refre" | "rece" | "freq" | "unid"]: {[guid: string]: number}}>}
+ * @returns {Promise<{[feature in "refre" | "rece" | "freq" | "unid" | "freq2" | "ptyped" | "plink" | "pbmark" | "pother"]: {[guid: string]: number}}>}
  */
 export async function buildFrecencyFeatures(
   visitsByGuid,
@@ -262,6 +274,7 @@ export async function buildFrecencyFeatures(
 ) {
   const {
     halfLifeDays = 28, // 28 reproduces frecency
+    propPriorStrength = 10,
   } = opts;
 
   const nowMs = Date.now();
@@ -269,7 +282,20 @@ export async function buildFrecencyFeatures(
   const tauDays = halfLifeDays / Math.log(2);
 
   // Transposed output: { refre: {guid:...}, rece: {guid:...}, freq: {guid:...} }
-  const byFeature = { refre: {}, rece: {}, freq: {}, unid: {} };
+  const byFeature = {
+    refre: {},
+    rece: {},
+    freq: {},
+    unid: {},
+    freq2: {},
+    ptyped: {},
+    plink: {},
+    pbmark: {},
+    pother: {},
+  };
+  const typeCounts = {};
+  const pooled = Object.fromEntries(VISIT_PROP_KEYS.map(k => [k, 0]));
+  let pooledTotal = 0;
 
   for (const [guid, visits] of Object.entries(visitsByGuid)) {
     // take the log here, original frecency grows linearly with visits
@@ -280,16 +306,25 @@ export async function buildFrecencyFeatures(
     const type_scores = [];
 
     const days_visited = new Set([]);
+    let type_score2 = 0;
+    const counts = Object.fromEntries(VISIT_PROP_KEYS.map(k => [k, 0]));
 
     for (let i = 0; i < visits.length; i++) {
-      const { visit_date_us, visit_type } = visits[i];
+      const { visit_date_us, visit_type, resolved_type } = visits[i];
       const ageDays = (nowMs - visit_date_us / 1000) / dayMs;
       days_visited.add(Math.floor(ageDays));
       const t = Math.exp(-ageDays / tauDays); // exponential decay
       const b = TYPE_SCORE[visit_type] ?? 0;
       time_scores.push(t);
       type_scores.push(b);
+      const resolved = resolved_type ?? visit_type;
+      type_score2 += TYPE_SCORE[resolved] ?? 0;
+      const propKey = VISIT_PROP_KEY[resolved] ?? "pother";
+      counts[propKey]++;
+      pooled[propKey]++;
     }
+    pooledTotal += visits.length;
+    typeCounts[guid] = { counts, n: visits.length };
     // dot captures the interaction between time and type, basically frecency
     const dot = time_scores.reduce(
       (s, x, i) => s + x * (type_scores[i] ?? 0),
@@ -304,6 +339,21 @@ export async function buildFrecencyFeatures(
     byFeature.rece[guid] = time_score; // recency-only
     byFeature.freq[guid] = total * type_score; // frequency-only (lifetime-weighted)
     byFeature.unid[guid] = days_visited.size;
+    byFeature.freq2[guid] = total * type_score2;
+  }
+
+  for (const [guid, { counts, n }] of Object.entries(typeCounts)) {
+    for (const k of VISIT_PROP_KEYS) {
+      // smooth visit types so we dont get a 1/1 causing a big boost to rare visit
+      // share of visits of this type across all URLs
+      const prior = pooledTotal ? pooled[k] / pooledTotal : 0;
+      // all visits to this URL plus priorstrength
+      const denom = n + propPriorStrength;
+      // blend prior based on num URL visits
+      byFeature[k][guid] = denom
+        ? (counts[k] + propPriorStrength * prior) / denom
+        : prior;
+    }
   }
 
   return byFeature;
@@ -346,6 +396,11 @@ export async function weightedSampleTopSites(input) {
     freq: () => _projectByGuid(input.guid, input.freq_scores),
     refre: () => _projectByGuid(input.guid, input.refre_scores),
     unid: () => _projectByGuid(input.guid, input.unid_scores),
+    freq2: () => _projectByGuid(input.guid, input.freq2_scores),
+    ptyped: () => _projectByGuid(input.guid, input.ptyped_scores),
+    plink: () => _projectByGuid(input.guid, input.plink_scores),
+    pbmark: () => _projectByGuid(input.guid, input.pbmark_scores),
+    pother: () => _projectByGuid(input.guid, input.pother_scores),
     ctr2: () => input.ctr2_scores,
   };
 
@@ -583,7 +638,7 @@ export class RankShortcutsWorker {
   async updateWeights(input) {
     return updateWeights(input);
   }
-  async buildFrecencyFeatures(raw_frec, visit_totals) {
-    return buildFrecencyFeatures(raw_frec, visit_totals);
+  async buildFrecencyFeatures(raw_frec, visit_totals, opts) {
+    return buildFrecencyFeatures(raw_frec, visit_totals, opts);
   }
 }
