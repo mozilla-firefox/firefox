@@ -588,6 +588,10 @@ nsresult nsCocoaWindow::SynthesizeNativeMouseScrollEvent(
   NS_OBJC_END_TRY_BLOCK_RETURN(NS_ERROR_FAILURE);
 }
 
+void nsCocoaWindow::DispatchDirectTouchInput(MultiTouchInput& aInput) {
+  DispatchTouchInput(aInput);
+}
+
 nsresult nsCocoaWindow::SynthesizeNativeTouchPoint(
     uint32_t aPointerId, TouchPointerState aPointerState,
     mozilla::LayoutDeviceIntPoint aPoint, double aPointerPressure,
@@ -1745,6 +1749,199 @@ class WidgetsReleaserRunnable final : public mozilla::Runnable {
 
 @end
 
+// Forwards direct touches (a touch display, or an iPad through Sidecar) to
+// Gecko's touch pipeline. Windows without APZ get emulated mouse events for
+// their first touch instead.
+@interface MOZDirectTouchGestureRecognizer : NSGestureRecognizer {
+  MultiTouchInput mTouchState;
+  NSMutableDictionary<id<NSCopying>, NSNumber*>* mTouchIds;
+  int32_t mNextTouchId;
+  id mMouseEmulationTouch;
+  NSPoint mLastLocation;
+}
+@end
+
+@implementation MOZDirectTouchGestureRecognizer
+
+- (instancetype)init {
+  self = [super initWithTarget:nil action:nil];
+  if (self) {
+    self.allowedTouchTypes = NSTouchTypeMaskDirect;
+    mTouchIds = [[NSMutableDictionary alloc] init];
+  }
+  return self;
+}
+
+- (void)dealloc {
+  [mTouchIds release];
+  [mMouseEmulationTouch release];
+  [super dealloc];
+}
+
+- (void)reset {
+  [super reset];
+  mTouchState.mTouches.Clear();
+  [mTouchIds removeAllObjects];
+  [mMouseEmulationTouch release];
+  mMouseEmulationTouch = nil;
+}
+
+- (NSPoint)locationInView:(NSView*)aView {
+  if (!self.view) {
+    return NSZeroPoint;
+  }
+  return [self.view convertPoint:mLastLocation toView:aView];
+}
+
+- (void)mouseDown:(NSEvent*)aEvent {
+  self.state = NSGestureRecognizerStateFailed;
+}
+
+- (void)rightMouseDown:(NSEvent*)aEvent {
+  self.state = NSGestureRecognizerStateFailed;
+}
+
+- (void)otherMouseDown:(NSEvent*)aEvent {
+  self.state = NSGestureRecognizerStateFailed;
+}
+
+- (void)mouseCancelled:(NSEvent*)aEvent {
+  self.state = NSGestureRecognizerStateFailed;
+}
+
+- (void)touchesBeganWithEvent:(NSEvent*)aEvent {
+  [self handleTouches:aEvent phase:NSTouchPhaseBegan];
+}
+
+- (void)touchesMovedWithEvent:(NSEvent*)aEvent {
+  [self handleTouches:aEvent phase:NSTouchPhaseMoved];
+}
+
+- (void)touchesEndedWithEvent:(NSEvent*)aEvent {
+  [self handleTouches:aEvent phase:NSTouchPhaseEnded];
+}
+
+- (void)touchesCancelledWithEvent:(NSEvent*)aEvent {
+  [self handleTouches:aEvent phase:NSTouchPhaseCancelled];
+}
+
+- (void)emulateMouseForTouch:(NSTouch*)aTouch
+                       phase:(NSTouchPhase)aPhase
+                       event:(NSEvent*)aEvent
+                      inView:(ChildView*)aView {
+  if (aPhase == NSTouchPhaseBegan) {
+    if (mMouseEmulationTouch) {
+      return;
+    }
+    mMouseEmulationTouch = [aTouch.identity copyWithZone:nil];
+  } else if (!mMouseEmulationTouch ||
+             ![mMouseEmulationTouch isEqual:aTouch.identity]) {
+    return;
+  }
+
+  NSEventType type = aPhase == NSTouchPhaseBegan   ? NSEventTypeLeftMouseDown
+                     : aPhase == NSTouchPhaseMoved ? NSEventTypeLeftMouseDragged
+                                                   : NSEventTypeLeftMouseUp;
+  NSPoint windowPoint = [aView convertPoint:[aTouch locationInView:aView]
+                                     toView:nil];
+  NSEvent* mouseEvent =
+      [NSEvent mouseEventWithType:type
+                         location:windowPoint
+                    modifierFlags:aEvent.modifierFlags
+                        timestamp:aEvent.timestamp
+                     windowNumber:aView.window.windowNumber
+                          context:nil
+                      eventNumber:0
+                       clickCount:1
+                         pressure:type == NSEventTypeLeftMouseUp ? 0.0 : 1.0];
+  if (type == NSEventTypeLeftMouseDown) {
+    [aView mouseDown:mouseEvent];
+  } else if (type == NSEventTypeLeftMouseDragged) {
+    [aView mouseDragged:mouseEvent];
+  } else {
+    [aView mouseUp:mouseEvent];
+    [mMouseEmulationTouch release];
+    mMouseEmulationTouch = nil;
+  }
+}
+
+- (void)handleTouches:(NSEvent*)aEvent phase:(NSTouchPhase)aPhase {
+  NS_OBJC_BEGIN_TRY_IGNORE_BLOCK;
+
+  ChildView* view = [[(ChildView*)self.view retain] autorelease];
+  if (!view) {
+    self.state = NSGestureRecognizerStateFailed;
+    return;
+  }
+
+  TouchPointerState pointerState = aPhase == NSTouchPhaseEnded ? TOUCH_REMOVE
+                                   : aPhase == NSTouchPhaseCancelled
+                                       ? TOUCH_CANCEL
+                                       : TOUCH_CONTACT;
+  NSSet<NSTouch*>* touches = [aEvent touchesMatchingPhase:aPhase inView:view];
+  bool usedAllTouches = false;
+  if (!touches.count) {
+    touches = [aEvent.allTouches
+        objectsPassingTest:^BOOL(NSTouch* aTouch, BOOL* aStop) {
+          return (aTouch.phase & aPhase) != 0;
+        }];
+    usedAllTouches = true;
+  }
+  MOZ_LOG(
+      sCocoaLog, LogLevel::Debug,
+      ("Direct touch event type %d phase %lu with %lu touches%s",
+       int(aEvent.type), (unsigned long)aPhase, (unsigned long)touches.count,
+       usedAllTouches ? " from allTouches" : ""));
+  for (NSTouch* touch in touches) {
+    if (touch.type != NSTouchTypeDirect) {
+      continue;
+    }
+    NSNumber* touchId = mTouchIds[touch.identity];
+    if (!touchId) {
+      if (aPhase != NSTouchPhaseBegan) {
+        continue;
+      }
+      touchId = @(mNextTouchId++);
+      mTouchIds[touch.identity] = touchId;
+    }
+    mLastLocation = [touch locationInView:view];
+
+    RefPtr<nsCocoaWindow> widget = static_cast<nsCocoaWindow*>([view widget]);
+    if (widget && widget->AsyncPanZoomEnabled()) {
+      MultiTouchInput input = UpdateSynthesizedTouchState(
+          &mTouchState, nsCocoaUtils::GetEventTimeStamp(aEvent.timestamp),
+          touchId.unsignedIntValue, pointerState,
+          widget->CocoaPointsToDevPixels(mLastLocation), 0, 0);
+      input.modifiers = nsCocoaUtils::ModifiersForEvent(aEvent);
+      MOZ_LOG(sCocoaLog, LogLevel::Debug,
+              ("Direct touch %u type %d at (%d, %d)", touchId.unsignedIntValue,
+               int(input.mType), input.mTouches[0].mScreenPoint.x.value,
+               input.mTouches[0].mScreenPoint.y.value));
+      widget->DispatchDirectTouchInput(input);
+    } else if (widget) {
+      [self emulateMouseForTouch:touch phase:aPhase event:aEvent inView:view];
+    }
+
+    if (pointerState != TOUCH_CONTACT) {
+      [mTouchIds removeObjectForKey:touch.identity];
+    }
+  }
+
+  if (mTouchIds.count == 0) {
+    self.state = aPhase == NSTouchPhaseCancelled
+                     ? NSGestureRecognizerStateCancelled
+                     : NSGestureRecognizerStateEnded;
+  } else if (self.state == NSGestureRecognizerStatePossible) {
+    self.state = NSGestureRecognizerStateBegan;
+  } else {
+    self.state = NSGestureRecognizerStateChanged;
+  }
+
+  NS_OBJC_END_TRY_IGNORE_BLOCK;
+}
+
+@end
+
 @implementation ChildView
 
 // globalDragPboard is non-null during native drag sessions that did not
@@ -1853,6 +2050,13 @@ NSEvent* gLastDragMouseDownEvent = nil;  // [strong]
 
   // register for things we'll take from other applications
   [ChildView registerViewForDraggedTypes:self];
+
+  if (StaticPrefs::widget_macos_direct_touch_enabled()) {
+    MOZDirectTouchGestureRecognizer* recognizer =
+        [[MOZDirectTouchGestureRecognizer alloc] init];
+    [self addGestureRecognizer:recognizer];
+    [recognizer release];
+  }
 
   return self;
 
