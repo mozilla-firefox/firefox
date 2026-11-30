@@ -1,7 +1,7 @@
 [DEFAULT]
 # Places is not included on Android.
 run-if = [
-  "os != 'android",
+  "os != 'android'",
 ]
 head = "head_migration.js"
 # SQLite at-rest encryption (Bug 1996558): these tests migrate pre-built
