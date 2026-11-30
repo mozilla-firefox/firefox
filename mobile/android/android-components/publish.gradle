@@ -29,6 +29,15 @@ ext.configurePublish = { groupIdArg, artifactIdArg, descriptionArg ->
     }
 
     afterEvaluate {
+        // AGP adds the test fixtures to the published component without marking their dependencies optional, so
+        // the POM would hand them to every consumer as regular dependencies. The fixtures are only used in-tree.
+        if (android.testFixtures.enable) {
+            ["Api", "Runtime"].each { type ->
+                components.release.withVariantsFromConfiguration(
+                        configurations.getByName("releaseTestFixturesVariantRelease${type}Publication")) { skip() }
+            }
+        }
+
         publishing {
             publications {
                 release(MavenPublication) {
