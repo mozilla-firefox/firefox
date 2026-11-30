@@ -2775,6 +2775,15 @@ export var Policies = {
         );
         lazy.setDefaultPermission("screen", param.ScreenShare);
       }
+
+      if ("Clipboard" in param) {
+        lazy.addAllowDenyPermissions(
+          "clipboard-read",
+          param.Clipboard.Allow,
+          param.Clipboard.Block
+        );
+        lazy.setDefaultPermission("clipboard-read", param.Clipboard);
+      }
     },
   },
 

@@ -3301,6 +3301,12 @@
             "Block": ["https://example.edu"],
             "BlockNewRequests": true,
             "Locked": true
+          },
+          "Clipboard": {
+            "Allow": ["https://example.org"],
+            "Block": ["https://example.edu"],
+            "BlockNewRequests": true,
+            "Locked": true
           }
         }
       ],
@@ -3477,6 +3483,34 @@
             "firefox": { "version_added": "142" },
             "firefox_esr": { "version_added": "140.2.0" },
             "firefox_enterprise": { "version_added": "149" }
+          },
+          "properties": {
+            "Allow": {
+              "type": "array",
+              "items": { "$ref": "#/definitions/origin" }
+            },
+
+            "Block": {
+              "type": "array",
+              "items": { "$ref": "#/definitions/origin" }
+            },
+
+            "BlockNewRequests": {
+              "type": "boolean"
+            },
+
+            "Locked": {
+              "type": "boolean"
+            }
+          }
+        },
+
+        "Clipboard": {
+          "type": "object",
+          "x-compatibility": {
+            "firefox": { "version_added": "162" },
+            "firefox_esr": { "version_added": false },
+            "firefox_enterprise": { "version_added": "162" }
           },
           "properties": {
             "Allow": {
