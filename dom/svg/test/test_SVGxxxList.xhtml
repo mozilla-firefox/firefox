@@ -440,10 +440,8 @@ function run_baseVal_API_tests() {
     t.element.setAttribute(t.attr_name, t.attr_val_4);
 
     var item = t.item_constructor();
-    // Our current implementation of 'initialize' for most list types performs
-    // a 'clear' followed by an 'insertItemBefore'. This results in two
-    // modification events being dispatched. SVGStringList however avoids the
-    // additional clear.
+    // Our current implementation of 'initialize' performs a 'clear' followed
+    // by an 'insertItemBefore'. This results in two modification notifications.
     res = t.baseVal.initialize(item);
 
 

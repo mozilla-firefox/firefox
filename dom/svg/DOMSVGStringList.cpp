@@ -109,17 +109,16 @@ JSObject* DOMSVGStringList::WrapObject(JSContext* aCx,
 uint32_t DOMSVGStringList::Length() const { return InternalList().Length(); }
 
 void DOMSVGStringList::Clear() {
-  if (InternalList().IsExplicitlySet()) {
-    AutoChangeStringListNotifier notifier(this);
-    InternalList().Clear();
+  if (!InternalList().IsExplicitlySet()) {
+    return;
   }
+  AutoChangeStringListNotifier notifier(this);
+  InternalList().Clear();
 }
 
 void DOMSVGStringList::Initialize(const nsAString& aNewItem, nsAString& aRetval,
                                   ErrorResult& aRv) {
-  if (InternalList().IsExplicitlySet()) {
-    InternalList().Clear();
-  }
+  Clear();
   InsertItemBefore(aNewItem, 0, aRetval, aRv);
 }
 
@@ -150,10 +149,6 @@ void DOMSVGStringList::IndexedSetter(uint32_t aIndex,
 void DOMSVGStringList::InsertItemBefore(const nsAString& aNewItem,
                                         uint32_t aIndex, nsAString& aRetval,
                                         ErrorResult& aRv) {
-  if (aNewItem.IsEmpty()) {
-    aRv.ThrowSyntaxError("Cannot insert empty string");
-    return;
-  }
   aIndex = std::min(aIndex, InternalList().Length());
 
   // Ensure we have enough memory so we can avoid complex error handling below:
@@ -169,10 +164,6 @@ void DOMSVGStringList::InsertItemBefore(const nsAString& aNewItem,
 
 void DOMSVGStringList::ReplaceItem(const nsAString& aNewItem, uint32_t aIndex,
                                    nsAString& aRetval, ErrorResult& aRv) {
-  if (aNewItem.IsEmpty()) {
-    aRv.ThrowSyntaxError("Cannot replace with empty string");
-    return;
-  }
   if (aIndex >= InternalList().Length()) {
     aRv.ThrowIndexSizeError("Index out of range");
     return;

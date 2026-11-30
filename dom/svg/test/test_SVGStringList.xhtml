@@ -72,27 +72,27 @@ function run_tests() {
 
   ok(!initializeThrowsFor(strings, null),
      "SVGStringList.initialize() should not throw when passed null");
-  ok(initializeThrowsFor(strings, ""),
-     "SVGStringList.initialize() should throw when passed the empty string");
-  is(strings.length, 0, "length should be 0");
+  ok(!initializeThrowsFor(strings, ""),
+     "SVGStringList.initialize() should not throw when passed the empty string");
+  is(strings.length, 1, "length should be 1");
 
   ok(!insertItemBeforeThrowsFor(strings, null),
      "SVGStringList.insertItemBefore() should not throw when passed null");
-  ok(insertItemBeforeThrowsFor(strings, ""),
-     "SVGStringList.insertItemBefore() should throw when passed the empty string");
-  is(strings.length, 1, "length should be 1");
+  ok(!insertItemBeforeThrowsFor(strings, ""),
+     "SVGStringList.insertItemBefore() should not throw when passed the empty string");
+  is(strings.length, 3, "length should be 3");
 
   ok(!replaceItemThrowsFor(strings, null),
      "SVGStringList.replaceItem() should not throw when passed null");
-  ok(replaceItemThrowsFor(strings, ""),
-     "SVGStringList.replaceItem() should throw when passed the empty string");
-  is(strings.length, 1, "length should be 1");
+  ok(!replaceItemThrowsFor(strings, ""),
+     "SVGStringList.replaceItem() should not throw when passed the empty string");
+  is(strings.length, 3, "length should be 3");
 
   ok(!appendItemThrowsFor(strings, null),
      "SVGStringList.appendItem() should not throw when passed null");
-  ok(appendItemThrowsFor(strings, ""),
-     "SVGStringList.appendItem() should throw when passed the empty string");
-  is(strings.length, 2, "length should be 2");
+  ok(!appendItemThrowsFor(strings, ""),
+     "SVGStringList.appendItem() should not throw when passed the empty string");
+  is(strings.length, 5, "length should be 5");
 
 
   // more sanity checks:
