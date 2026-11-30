@@ -37,6 +37,7 @@ import org.mozilla.fenix.onboarding.view.OnboardingPageUiData
 import org.mozilla.fenix.theme.FirefoxTheme
 import org.mozilla.fenix.utils.Settings
 
+// Remove this file with ContinuousOnboardingFeature, bug 2099181.
 /**
  * Dependencies required to observe IP Protection eligibility and show its onboarding prompt.
  *
@@ -457,6 +458,7 @@ class ContinuousOnboardingFeature(
         ) {
             val components = fragment.requireContext().components
             val settings = components.settings
+            if (settings.continuousOnboardingViaMessaging) return
 
             binding.set(
                 feature =

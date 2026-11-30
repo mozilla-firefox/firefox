@@ -18,6 +18,7 @@ import org.robolectric.RobolectricTestRunner
 
 private val ONE_DAY_MILLIS = TimeUnit.DAYS.toMillis(1)
 
+// Remove this file with ContinuousOnboardingFeature, bug 2099181.
 @RunWith(RobolectricTestRunner::class)
 class ContinuousOnboardingStageProviderTest {
 
