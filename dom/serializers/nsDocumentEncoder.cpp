@@ -2113,8 +2113,8 @@ Result<RawRangeBoundary, nsresult> nsHTMLCopyEncoder::GetPromotedStartPoint(
       nsIContent* const parentContent =
           nsIContent::FromNodeOrNull(point.GetContainer());
       if (parentContent && parentContent->IsHTMLElement() &&
-          nsHTMLElement::IsBlock(
-              nsHTMLTags::AtomTagToId(parentContent->NodeInfo()->NameAtom()))) {
+          nsHTMLElement::IsBlock(parentContent->NodeInfo()->HTMLTag().valueOr(
+              eHTMLTag_userdefined))) {
         resetPromotion = false;
       }
     }
@@ -2210,8 +2210,8 @@ Result<RawRangeBoundary, nsresult> nsHTMLCopyEncoder::GetPromotedEndPoint(
       nsIContent* const parentContent =
           nsIContent::FromNodeOrNull(point.GetContainer());
       if (parentContent && parentContent->IsHTMLElement() &&
-          nsHTMLElement::IsBlock(
-              nsHTMLTags::AtomTagToId(parentContent->NodeInfo()->NameAtom()))) {
+          nsHTMLElement::IsBlock(parentContent->NodeInfo()->HTMLTag().valueOr(
+              eHTMLTag_userdefined))) {
         resetPromotion = false;
       }
     }
