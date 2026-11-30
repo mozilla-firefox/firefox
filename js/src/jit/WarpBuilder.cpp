@@ -2726,13 +2726,18 @@ bool WarpBuilder::build_CheckThisReinit(BytecodeLocation loc) {
 bool WarpBuilder::build_Generator(BytecodeLocation loc) {
   MOZ_ASSERT(usesEnvironmentChain());
 
-  MDefinition* callee = getCallee();
   MDefinition* environmentChain = current->environmentChain();
-  MDefinition* argsObj = info().needsArgsObj() ? current->argumentsObject()
-                                               : constant(Int32Value(0));
 
-  MGenerator* generator =
-      MGenerator::New(alloc(), callee, environmentChain, argsObj);
+  MInstruction* generator;
+  if (script_->isModule()) {
+    MDefinition* module = constant(ObjectValue(*script_->module()));
+    generator = MModuleGenerator::New(alloc(), module, environmentChain);
+  } else {
+    MDefinition* callee = getCallee();
+    MDefinition* argsObj = info().needsArgsObj() ? current->argumentsObject()
+                                                 : constant(Int32Value(0));
+    generator = MGenerator::New(alloc(), callee, environmentChain, argsObj);
+  }
 
   current->add(generator);
   current->push(generator);

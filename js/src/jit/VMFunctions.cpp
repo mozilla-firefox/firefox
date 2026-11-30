@@ -1218,6 +1218,11 @@ JSObject* CreateGenerator(JSContext* cx, HandleFunction callee,
   return AbstractGeneratorObject::create(cx, callee, environmentChain, argsObj);
 }
 
+JSObject* CreateModuleGenerator(JSContext* cx, Handle<ModuleObject*> module,
+                                HandleObject environmentChain) {
+  return AbstractGeneratorObject::create(cx, module, environmentChain);
+}
+
 bool ResumeGeneratorFromJit(JSContext* cx, HandleObject obj, HandleValue value,
                             int32_t resumeKind, MutableHandleValue rval) {
   Rooted<AbstractGeneratorObject*> genObj(cx,

@@ -34,6 +34,7 @@ class InterpreterFrame;
 class LexicalScope;
 class ClassBodyScope;
 class MapObject;
+class ModuleObject;
 class NativeObject;
 class PlainObject;
 class PropertyName;
@@ -450,6 +451,8 @@ void FrameIsDebuggeeCheck(BaselineFrame* frame);
 JSObject* CreateGeneratorFromFrame(JSContext* cx, BaselineFrame* frame);
 JSObject* CreateGenerator(JSContext* cx, HandleFunction, HandleObject,
                           HandleObject);
+JSObject* CreateModuleGenerator(JSContext* cx, Handle<ModuleObject*>,
+                                HandleObject);
 
 // Resume a generator whose callee has too many formals to push them in JIT
 // code.
