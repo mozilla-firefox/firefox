@@ -98,11 +98,16 @@ def fx_location(tmpdir):
     if mozinfo.os == "mac":
         # Install dmg if in MacOS
         fx_loc = Path(fetches_dir) / "target.dmg"
-        install_loc = mozinstall.install(
-            fx_loc,
-            tmpdir / "firefox",
-        )
-        binary = mozinstall.get_binary(install_loc, "firefox")
+
+        try:
+            install_loc = tmpdir / "firefox"
+            binary = mozinstall.get_binary(install_loc, "firefox")
+        except mozinstall.InvalidBinary:
+            install_loc = mozinstall.install(
+                fx_loc,
+                tmpdir / "firefox",
+            )
+            binary = mozinstall.get_binary(install_loc, "firefox")
     elif mozinfo.os == "linux":
         binary = Path(fetches_dir) / "firefox" / "firefox"
     elif mozinfo.os == "win":

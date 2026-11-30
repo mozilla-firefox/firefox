@@ -1,0 +1,542 @@
+address_bar_and_search:
+  test_add_adaptive_history_autofill:
+    result: pass
+    splits:
+      - tree-stable
+      - functional1
+    tier: 2
+  test_add_search_engine_from_address_bar:
+    result: pass
+    splits:
+      - smoke
+    tier: 2
+  test_address_bar_and_search_string_displayed_when_address_bar_unfocused:
+    result: pass
+    splits:
+      - functional1
+    tier: 2
+  test_addressbar_search_engine_keywords:
+    result: pass
+    splits:
+      - functional1
+      - nightly
+    tier: 2
+  test_bing_search_codes:
+    result: pass
+    splits:
+      - functional1
+      - nightly
+    tier: 2
+  test_ctrl_enter_refreshes_tab:
+    result: pass
+    splits:
+      - diagnostic
+      - tree-stable
+      - functional1
+    tier: 2
+  test_ddg_search_codes:
+    result: pass
+    splits:
+      - functional1
+      - nightly
+    tier: 2
+  test_default_search_provider_change_awesome_bar:
+    result: pass
+    splits:
+      - tree-stable
+      - functional1
+      - nightly
+    tier: 2
+ai_controls:
+  test_c3298824_block_all_persists:
+    result: pass
+    splits:
+      - tree-stable
+      - smoke
+    tier: 2
+  test_c3308998_unblock_restores_state:
+    result: pass
+    splits:
+      - tree-stable
+      - functional1
+      - nightly
+    tier: 2
+  test_c3340562_cancel_blocking:
+    result: pass
+    splits:
+      - tree-stable
+      - functional1
+    tier: 2
+audio_video:
+  test_block_audio_video_functionality:
+    result: pass
+    splits:
+      - diagnostic
+      - tree-stable
+      - smoke
+    tier: 2
+bookmarks_and_history:
+  test_add_bookmark_folder_via_toolbar_not_saving_realtime:
+    result: pass
+    splits:
+      - tree-stable
+      - functional1
+    tier: 2
+  test_add_bookmark_via_toolbar_not_saving_realtime:
+    result: pass
+    splits:
+      - diagnostic
+      - tree-stable
+      - functional1
+    tier: 2
+  test_delete_other_bookmarks:
+    result: pass
+    splits:
+      - tree-stable
+      - functional1
+    tier: 2
+  test_opened_website_in_new_tab_present_in_hamburger_history_menu:
+    result: pass
+    splits:
+      - tree-stable
+      - functional1
+    tier: 2
+  test_opened_website_in_new_window_present_in_hamburger_history_menu:
+    result: pass
+    splits:
+      - tree-stable
+      - functional1
+    tier: 2
+downloads:
+  test_download_telemetry_recorded:
+    result: pass
+    splits:
+      - tree-stable
+      - functional1
+    tier: 2
+  test_no_download_telemetry_without_panel:
+    result: pass
+    splits:
+      - tree-stable
+      - diagnostic
+      - functional1
+      - nightly
+    tier: 2
+drag_and_drop:
+  test_copy_entire_row_column:
+    result: pass
+    splits:
+      - tree-stable
+      - smoke
+    tier: 2
+find_toolbar:
+  test_find_in_txt_file:
+    result: pass
+    splits:
+      - diagnostic
+      - tree-stable
+      - functional1
+    tier: 2
+  test_find_on_page_with_rtl_language:
+    result: pass
+    splits:
+      - tree-stable
+      - functional1
+    tier: 2
+  test_find_text_on_buttons:
+    result: pass
+    splits:
+      - functional1
+    tier: 2
+  test_find_toolbar_persists_after_back_forward:
+    result: pass
+    splits:
+      - tree-stable
+      - functional1
+    tier: 2
+  test_find_word_with_special_characters:
+    result: pass
+    splits:
+      - tree-stable
+      - functional1
+    tier: 2
+  test_find_word_with_special_characters_2:
+    result: pass
+    splits:
+      - tree-stable
+      - functional1
+    tier: 2
+  test_search_again_after_navigation:
+    result: pass
+    splits:
+      - tree-stable
+      - functional1
+    tier: 2
+form_autofill:
+  test_create_profile_autofill:
+    result: pass
+    splits:
+      - diagnostic
+      - tree-stable
+      - smoke
+    tier: 2
+  test_name_autofill_attribute:
+    result: pass
+    splits:
+      - tree-stable
+      - smoke
+    tier: 2
+  test_private_mode_info_not_saved:
+    result: pass
+    splits:
+      - tree-stable
+      - smoke
+    tier: 2
+  test_telephone_autofill_attribute:
+    result: pass
+    splits:
+      - tree-stable
+      - smoke
+    tier: 2
+geolocation:
+  test_geolocation_shared_via_w3c_api:
+    result: pass
+    splits:
+      - diagnostic
+      - tree-stable
+      - functional1
+      - nightly
+    tier: 2
+networking:
+  test_add_website_to_doh_exceptions:
+    result: pass
+    splits:
+      - tree-stable
+      - functional1
+    tier: 2
+  test_custom_doh_provider:
+    result: pass
+    splits:
+      - tree-stable
+      - functional1
+      - nightly
+    tier: 2
+  test_doh_custom_fallback_allowed:
+    result: pass
+    splits:
+      - tree-stable
+      - functional1
+    tier: 2
+  test_doh_custom_no_fallback_allowed:
+    result: pass
+    splits:
+      - tree-stable
+      - functional1
+    tier: 2
+  test_doh_failure_falls_back_to_dns:
+    result: pass
+    splits:
+      - diagnostic
+      - tree-stable
+      - functional1
+    tier: 2
+  test_doh_providers_ca_region:
+    result: pass
+    splits:
+      - tree-stable
+      - functional1
+    tier: 2
+  test_doh_providers_ru_region:
+    result: pass
+    splits:
+      - tree-stable
+      - functional1
+    tier: 2
+  test_doh_providers_ua_region:
+    result: pass
+    splits:
+      - tree-stable
+      - functional1
+    tier: 2
+notifications:
+  test_geolocation_allow_browserleaks:
+    result: pass
+    splits:
+      - functional1
+    tier: 2
+  test_geolocation_prompt_presence:
+    result: pass
+    splits:
+      - diagnostic
+      - tree-stable
+      - functional1
+    tier: 2
+password_manager:
+  test_about_logins_copy_prompts_primary_password:
+    result: pass
+    splits:
+      - tree-stable
+      - functional1
+    tier: 2
+  test_about_logins_direct_navigation:
+    result: pass
+    splits:
+      - tree-stable
+      - functional1
+      - nightly
+    tier: 2
+  test_about_logins_edit_prompts_primary_password:
+    result: pass
+    splits:
+      - tree-stable
+      - functional1
+      - nightly
+    tier: 2
+  test_about_logins_navigation_from_about_preferences:
+    result: pass
+    splits:
+      - diagnostic
+      - tree-stable
+      - functional1
+      - nightly
+    tier: 2
+  test_about_logins_navigation_from_about_protections:
+    result: pass
+    splits:
+      - tree-stable
+      - functional1
+    tier: 2
+  test_about_logins_navigation_from_context_menu:
+    result: pass
+    splits:
+      - tree-stable
+      - functional1
+    tier: 2
+  test_about_logins_navigation_from_hamburger_menu:
+    result: pass
+    splits:
+      - tree-stable
+      - functional1
+    tier: 2
+  test_about_logins_password_copy_button:
+    result: pass
+    splits:
+      - tree-stable
+      - functional1
+    tier: 2
+  test_about_logins_password_show_hide_button:
+    result: pass
+    splits:
+      - tree-stable
+      - functional1
+    tier: 2
+  test_add_password_non_ascii_chars:
+    result: pass
+    splits:
+      - tree-stable
+      - smoke
+    tier: 2
+  test_add_primary_password:
+    result: pass
+    splits:
+      - tree-stable
+      - smoke
+    tier: 2
+preferences:
+  test_add_search_engine_option:
+    result: pass
+    splits:
+      - diagnostic
+      - tree-stable
+      - smoke
+    tier: 2
+  test_cancel_keeps_downloaded_languages:
+    result: pass
+    splits:
+      - tree-stable
+      - functional2
+    tier: 2
+  test_check_for_updates:
+    result: pass
+    splits:
+      - tree-stable
+      - functional2
+      - nightly
+    tier: 2
+  test_check_for_updates_button_works:
+    result: pass
+    splits:
+      - functional2
+    tier: 2
+  test_default_search_engine_dropdown:
+    result: pass
+    splits:
+      - tree-stable
+      - functional2
+    tier: 2
+printing_ui:
+  test_page_number_indicator_print_preview:
+    result: pass
+    splits:
+      - diagnostic
+      - tree-stable
+      - functional2
+      - nightly
+    tier: 2
+scrolling_panning_zooming:
+  test_zoom_from_menu_bar:
+    result: pass
+    splits:
+      - diagnostic
+      - tree-stable
+      - functional2
+      - nightly
+    tier: 2
+  test_zoom_menu_correlation:
+    result: pass
+    splits:
+      - tree-stable
+      - functional2
+    tier: 2
+security_and_privacy:
+  test_add_bookmark_via_private_browsing_visible_in_regular_browsing:
+    result: pass
+    splits:
+      - tree-stable
+      - functional2
+      - nightly
+    tier: 2
+  test_always_denied_permission:
+    result: pass
+    splits:
+      - diagnostic
+      - tree-stable
+      - functional2
+    tier: 2
+  test_blocking_social_media_trackers:
+    result: pass
+    splits:
+      - functional2
+      - nightly
+    tier: 2
+  test_bookmarks_removed_via_private_browsing:
+    result: pass
+    splits:
+      - tree-stable
+      - functional2
+    tier: 2
+  test_bookmarks_toolbar_present_in_private_browsing:
+    result: pass
+    splits:
+      - tree-stable
+      - functional2
+    tier: 2
+  test_connection_secure_second_level_panel:
+    result: pass
+    splits:
+      - tree-stable
+      - functional2
+      - nightly
+    tier: 2
+  test_cross_origin_iframe_permissions_are_not_prompted:
+    result: pass
+    splits:
+      - tree-stable
+      - functional2
+    tier: 2
+session_restore:
+  test_closed_tabs_from_multiple_windows_shown_in_library_menu:
+    result: pass
+    splits:
+      - diagnostic
+      - tree-stable
+      - functional2
+      - nightly
+    tier: 2
+sidebar:
+  test_ai_chatbot_removed_from_sidebar_not_shown_in_tab_context_menu:
+    result: pass
+    splits:
+      - tree-stable
+      - functional2
+    tier: 2
+  test_close_button_present_on_hovering_or_selecting_a_vertical_tab:
+    result: pass
+    splits:
+      - tree-stable
+      - functional2
+    tier: 2
+  test_sidebar_button_always_displayed_on_fresh_profile:
+    result: pass
+    splits:
+      - tree-stable
+      - functional2
+      - nightly
+    tier: 2
+  test_sidebar_duplicate_vertical_tab:
+    result: pass
+    splits:
+      - diagnostic
+      - tree-stable
+      - functional2
+    tier: 2
+  test_sidebar_vertical_tab_can_be_reloaded:
+    result: pass
+    splits:
+      - tree-stable
+      - functional2
+    tier: 2
+  test_sidebar_vertical_tabs_bookmarked:
+    result: pass
+    splits:
+      - tree-stable
+      - functional2
+      - nightly
+    tier: 2
+  test_sidebar_vertical_tabs_move_options:
+    result: pass
+    splits:
+      - tree-stable
+      - functional2
+    tier: 2
+tabs:
+  test_change_position_of_pinned_tabs:
+    result: pass
+    splits:
+      - diagnostic
+      - tree-stable
+      - functional2
+      - nightly
+    tier: 2
+  test_dissolve_split_view_on_tab_close:
+    result: pass
+    splits:
+      - tree-stable
+      - functional2
+    tier: 2
+  test_group_tabs:
+    result: pass
+    splits:
+      - tree-stable
+      - smoke
+    tier: 2
+  test_move_tab_to_split_view:
+    result: pass
+    splits:
+      - tree-stable
+      - functional2
+    tier: 2
+  test_navigation_multiple_tabs:
+    result: pass
+    splits:
+      - tree-stable
+      - functional2
+    tier: 2
+theme_and_toolbar:
+  test_dark_theme_private_window:
+    result: pass
+    splits:
+      - diagnostic
+      - tree-stable
+      - functional2
+    tier: 2
