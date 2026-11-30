@@ -3189,6 +3189,7 @@ async function loadTestPage({
         ["browser.translations.enable", true],
         ["browser.translations.logLevel", "All"],
         ["browser.translations.automaticallyPopup", true],
+        ["browser.translations.companionButton.enabled", true],
         ["browser.translations.alwaysTranslateLanguages", ""],
         ["browser.translations.neverTranslateLanguages", ""],
         ["browser.translations.mostRecentTargetLanguages", ""],

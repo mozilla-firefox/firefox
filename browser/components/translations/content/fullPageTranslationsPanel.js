@@ -203,6 +203,13 @@ class CheckboxPageAction {
  * @see TranslationsParent
  */
 var FullPageTranslationsPanel = new (class {
+  #lazy = XPCOMUtils.declareLazy({
+    companionButtonEnabled: {
+      pref: "browser.translations.companionButton.enabled",
+      default: true,
+    },
+  });
+
   /** @type {Console?} */
   #console;
 
@@ -455,6 +462,19 @@ var FullPageTranslationsPanel = new (class {
   }
 
   /**
+   * Whether the companion button is enabled for the given tab.
+   *
+   * @param {MozTabbrowserTab} tab
+   * @returns {boolean}
+   */
+  #canShowCompanionButton(tab) {
+    return (
+      this.#lazy.companionButtonEnabled &&
+      TranslationsParent.canOpenAboutTranslationsInSplitView(tab)
+    );
+  }
+
+  /**
    * Reactively sets the views based on the async state changes of the engine, and
    * other component state changes.
    *
@@ -501,9 +521,7 @@ var FullPageTranslationsPanel = new (class {
 
     companionButton.hidden =
       isTranslationLoading ||
-      !TranslationsParent.canOpenAboutTranslationsInSplitView(
-        gBrowser.selectedTab
-      );
+      !this.#canShowCompanionButton(gBrowser.selectedTab);
 
     if (isTranslationLoading) {
       // A translation has been requested, but is not ready yet.
@@ -1224,11 +1242,7 @@ var FullPageTranslationsPanel = new (class {
     });
 
     this.#panelWindowGlobal = sourceWindowGlobal;
-    if (
-      !TranslationsParent.canOpenAboutTranslationsInSplitView(
-        gBrowser.selectedTab
-      )
-    ) {
+    if (!this.#canShowCompanionButton(gBrowser.selectedTab)) {
       this.elements.companionButton.hidden = true;
     }
 

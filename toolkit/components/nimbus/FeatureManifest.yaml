@@ -2662,6 +2662,18 @@ selectTranslation:
         branch: user
         pref: browser.translations.select.enable
 
+translationsCompanion:
+  description: Controls the companion button in the Full-Page Translations panel.
+  owner: enordin@mozilla.com
+  hasExposure: false
+  variables:
+    enabled:
+      description: Whether to show the companion button when the page is eligible.
+      type: boolean
+      setPref:
+        branch: default
+        pref: browser.translations.companionButton.enabled
+
 translationsQuickAction:
   description: This feature enables the translations quick action in the URL bar.
   owner: enordin@mozilla.com

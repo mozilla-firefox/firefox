@@ -2732,6 +2732,9 @@ pref("browser.translations.enable", true);
 // engine https://browser.mt/.
 pref("browser.translations.select.enable", true);
 
+// Show the companion button in the Full-Page Translations panel.
+pref("browser.translations.companionButton.enabled", true);
+
 // Enable the Translations QuickAction in the URL bar.
 pref("browser.translations.quickAction.enabled", true);
 

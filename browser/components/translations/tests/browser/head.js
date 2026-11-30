@@ -3090,14 +3090,17 @@ class FullPageTranslationsTestUtils {
 
   /**
    * Asserts that panel element visibility matches the panel revisit view.
+   *
+   * @param {object} [options]
+   * @param {boolean} [options.companionButtonVisible=true]
    */
-  static assertPanelViewRevisit() {
+  static assertPanelViewRevisit({ companionButtonVisible = true } = {}) {
     info("Checking that the panel shows the revisit view");
     FullPageTranslationsTestUtils.#assertPanelMainViewId(
       "full-page-translations-panel-view-default"
     );
     FullPageTranslationsTestUtils.#assertPanelElementVisibility({
-      companionButton: true,
+      companionButton: companionButtonVisible,
       header: true,
       langSelection: true,
       restoreButton: true,
