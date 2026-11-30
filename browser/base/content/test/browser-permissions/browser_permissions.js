@@ -495,6 +495,59 @@ add_task(async function testPolicyPermission() {
   });
 });
 
+add_task(async function testClipboardReadPolicyPermission() {
+  await BrowserTestUtils.withNewTab(PERMISSIONS_PAGE, async function () {
+    PermissionTestUtils.add(
+      gBrowser.currentURI,
+      "clipboard-read",
+      Services.perms.ALLOW_ACTION,
+      Services.perms.EXPIRE_POLICY
+    );
+
+    await openPermissionPopup();
+
+    let item = document.querySelector(
+      ".permission-popup-permission-item-clipboard-read"
+    );
+    ok(item, "The clipboard-read permission is shown in the panel.");
+    is(
+      item.querySelector(".permission-popup-permission-label").textContent,
+      SitePermissions.getPermissionLabel("clipboard-read"),
+      "The permission row has the correct label."
+    );
+    ok(
+      item.querySelector("image.clipboard-read-icon"),
+      "The permission row has the clipboard-read icon."
+    );
+    ok(
+      !item.querySelector(".permission-popup-permission-remove-button"),
+      "The policy permission can't be removed."
+    );
+
+    await closePermissionPopup();
+
+    Services.perms.removeAll();
+    PermissionTestUtils.add(
+      gBrowser.currentURI,
+      "clipboard-read",
+      Services.perms.DENY_ACTION,
+      Services.perms.EXPIRE_POLICY
+    );
+
+    await openPermissionPopup();
+
+    ok(
+      document.querySelector(
+        ".permission-popup-permission-item-clipboard-read image.blocked-permission-icon"
+      ),
+      "A blocked clipboard-read permission is shown as blocked in the panel."
+    );
+
+    Services.perms.removeAll();
+    await closePermissionPopup();
+  });
+});
+
 add_task(async function testHiddenAfterRefresh() {
   await BrowserTestUtils.withNewTab(PERMISSIONS_PAGE, async function (browser) {
     ok(

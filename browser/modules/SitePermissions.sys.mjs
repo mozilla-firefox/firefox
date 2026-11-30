@@ -1019,6 +1019,12 @@ let gPermissions = {
       exactHostMatch: true,
     },
 
+    // Only set by enterprise policy. Shown in the permission panel, but not in
+    // Page Info, since users can't grant it.
+    "clipboard-read": {
+      exactHostMatch: true,
+    },
+
     "open-protocol-handler": {
       labelID: "open-protocol-handler",
       exactHostMatch: true,

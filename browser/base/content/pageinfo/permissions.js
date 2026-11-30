@@ -11,7 +11,7 @@ const { SitePermissions } = ChromeUtils.importESModule(
 var gPermPrincipal;
 
 // List of ids of permissions to hide.
-const EXCLUDE_PERMS = ["open-protocol-handler"];
+const EXCLUDE_PERMS = ["open-protocol-handler", "clipboard-read"];
 
 // Array of permissionIDs sorted alphabetically by label.
 let gPermissions = SitePermissions.listPermissions()

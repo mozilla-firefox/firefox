@@ -29,6 +29,7 @@ add_task(async function testPermissionsListing() {
   let expectedPermissions = [
     "autoplay-media",
     "camera",
+    "clipboard-read",
     "cookie",
     "desktop-notification",
     "focus-tab-by-prompt",
@@ -397,6 +398,7 @@ add_task(async function testExactHostMatch() {
     "desktop-notification",
     "focus-tab-by-prompt",
     "camera",
+    "clipboard-read",
     "loopback-network",
     "local-network",
     "microphone",

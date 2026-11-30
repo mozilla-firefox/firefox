@@ -83,6 +83,10 @@
   }
 }
 
+.clipboard-read-icon {
+  list-style-image: url(chrome://browser/skin/edit-paste.svg);
+}
+
 .persist-data-on-shutdown-icon {
   list-style-image: url(chrome://browser/skin/controlcenter/3rdpartycookies.svg);
 }
