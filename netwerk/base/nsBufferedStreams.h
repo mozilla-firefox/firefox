@@ -29,39 +29,40 @@ class nsBufferedStream : public nsISeekableStream {
 
   nsBufferedStream() = default;
 
-  void Close();
-
  protected:
   virtual ~nsBufferedStream();
 
-  nsresult Init(nsISupports* stream, uint32_t bufferSize);
+  already_AddRefed<nsISupports> CloseBuffer() MOZ_REQUIRES(mMutex);
+
+  nsresult Init(nsISupports* aStream, uint32_t aBufferSize);
   nsresult GetData(nsISupports** aResult);
-  NS_IMETHOD Fill() = 0;
+  NS_IMETHOD Fill() MOZ_REQUIRES(mMutex) = 0;
   NS_IMETHOD Flush() = 0;
 
-  uint32_t mBufferSize{0};
-  char* mBuffer MOZ_GUARDED_BY(mBufferMutex){nullptr};
+  mozilla::RecursiveMutex mMutex{"nsBufferedStream::mMutex"};
 
-  mozilla::RecursiveMutex mBufferMutex{"nsBufferedStream::mBufferMutex"};
+  uint32_t mBufferSize MOZ_GUARDED_BY(mMutex){0};
+  char* mBuffer MOZ_GUARDED_BY(mMutex){nullptr};
 
   // mBufferStartOffset is the offset relative to the start of mStream.
-  int64_t mBufferStartOffset{0};
+  int64_t mBufferStartOffset MOZ_GUARDED_BY(mMutex){0};
 
   // mCursor is the read cursor for input streams, or write cursor for
   // output streams, and is relative to mBufferStartOffset.
-  uint32_t mCursor{0};
+  uint32_t mCursor MOZ_GUARDED_BY(mMutex){0};
 
   // mFillPoint is the amount available in the buffer for input streams,
   // or the high watermark of bytes written into the buffer, and therefore
   // is relative to mBufferStartOffset.
-  uint32_t mFillPoint{0};
+  uint32_t mFillPoint MOZ_GUARDED_BY(mMutex){0};
 
-  nsCOMPtr<nsISupports> mStream;  // cast to appropriate subclass
+  // cast to appropriate subclass
+  nsCOMPtr<nsISupports> mStream MOZ_GUARDED_BY(mMutex);
 
-  bool mBufferDisabled{false};
-  bool mEOF{false};  // True if mStream is at EOF
+  bool mBufferDisabled MOZ_GUARDED_BY(mMutex){false};
+  bool mEOF MOZ_GUARDED_BY(mMutex){false};  // True if mStream is at EOF
   bool mSeekable{true};
-  uint8_t mGetBufferCount{0};
+  uint8_t mGetBufferCount MOZ_GUARDED_BY(mMutex){0};
 };
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -93,7 +94,9 @@ class nsBufferedInputStream final : public nsBufferedStream,
 
   static nsresult Create(REFNSIID aIID, void** aResult);
 
-  nsIInputStream* Source() { return (nsIInputStream*)mStream.get(); }
+  nsIInputStream* Source() MOZ_REQUIRES(mMutex) {
+    return (nsIInputStream*)mStream.get();
+  }
 
   /**
    * If there's a reference/pointer to an nsBufferedInputStream BEFORE calling
@@ -114,17 +117,22 @@ class nsBufferedInputStream final : public nsBufferedStream,
  protected:
   virtual ~nsBufferedInputStream() = default;
 
-  NS_IMETHOD Fill() override;
+  NS_IMETHOD Fill() MOZ_REQUIRES(mMutex) override;
   NS_IMETHOD Flush() override { return NS_OK; }  // no-op for input streams
 
-  mozilla::Mutex mMutex{"nsBufferedInputStream::mMutex"};
+  // Set in Init() and never changed, so Close() can close the source without
+  // holding mMutex and unblock a Read() that is blocked in the source.
+  nsCOMPtr<nsIInputStream> mSourceForClose;
 
-  // This value is protected by mutex.
-  nsCOMPtr<nsIInputStreamCallback> mAsyncWaitCallback MOZ_GUARDED_BY(mMutex);
+  // Separate from mMutex because a source may invoke our callbacks while
+  // holding its own lock. Never held while calling into another object.
+  mozilla::Mutex mCallbackMutex{"nsBufferedInputStream::mCallbackMutex"};
 
-  // This value is protected by mutex.
+  nsCOMPtr<nsIInputStreamCallback> mAsyncWaitCallback
+      MOZ_GUARDED_BY(mCallbackMutex);
+
   nsCOMPtr<nsIInputStreamLengthCallback> mAsyncInputStreamLengthCallback
-      MOZ_GUARDED_BY(mMutex);
+      MOZ_GUARDED_BY(mCallbackMutex);
 
   bool mIsIPCSerializable{true};
   bool mIsAsyncInputStream{false};
@@ -150,12 +158,16 @@ class nsBufferedOutputStream : public nsBufferedStream,
 
   static nsresult Create(REFNSIID aIID, void** aResult);
 
-  nsIOutputStream* Sink() { return (nsIOutputStream*)mStream.get(); }
+  nsIOutputStream* Sink() MOZ_REQUIRES(mMutex) {
+    return (nsIOutputStream*)mStream.get();
+  }
 
  protected:
   virtual ~nsBufferedOutputStream() { nsBufferedOutputStream::Close(); }
 
-  NS_IMETHOD Fill() override { return NS_OK; }  // no-op for output streams
+  NS_IMETHOD Fill() MOZ_REQUIRES(mMutex) override {
+    return NS_OK;
+  }  // no-op for output streams
 
   nsCOMPtr<nsISafeOutputStream> mSafeStream;  // QI'd from mStream
 };
