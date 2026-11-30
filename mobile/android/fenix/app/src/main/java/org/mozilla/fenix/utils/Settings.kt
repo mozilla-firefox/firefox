@@ -3154,11 +3154,12 @@ class Settings(
 
     /** Indicates if the Set as default Browser prompt should be displayed to the user. */
     fun shouldShowSetAsDefaultPrompt(
-        nimbusFeature: DefaultBrowserPrompt = FxNimbus.features.defaultBrowserPrompt.value()
+        nimbusFeature: DefaultBrowserPrompt = FxNimbus.features.defaultBrowserPrompt.value(),
+        continuousOnboardingInProgress: Boolean = continuousOnboardingFeatureEnabled && !continuousOnboardingCompleted,
     ): Boolean {
         if (!nimbusFeature.enabled) return false
 
-        if (continuousOnboardingFeatureEnabled && !continuousOnboardingCompleted) return false
+        if (continuousOnboardingInProgress) return false
 
         val now = currentTimeMillis()
 
