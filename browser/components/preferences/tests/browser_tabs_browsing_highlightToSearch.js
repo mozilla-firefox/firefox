@@ -41,16 +41,11 @@ add_setup(async function () {
   });
 });
 
-add_task(function test_feature_gate_default() {
-  Assert.equal(
-    Services.prefs.getDefaultBranch("").getBoolPref(FEATURE_GATE_PREF),
-    AppConstants.NIGHTLY_BUILD,
-    "Feature gate is on by default only in Nightly"
-  );
-});
-
 add_task(async function test_visibility_follows_feature_gate() {
-  await SpecialPowers.pushPrefEnv({ set: [[FEATURE_GATE_PREF, false]] });
+  Assert.ok(
+    !Services.prefs.getBoolPref(FEATURE_GATE_PREF),
+    "Feature gate is off by default"
+  );
   let { tab, control } = await openPaneWithSetting();
 
   await TestUtils.waitForCondition(
@@ -74,7 +69,6 @@ add_task(async function test_visibility_follows_feature_gate() {
   is_element_hidden(control, "Hidden again once the feature gate turns off");
 
   await BrowserTestUtils.removeTab(tab);
-  await SpecialPowers.popPrefEnv();
 });
 
 add_task(async function test_checkbox_controls_pref() {

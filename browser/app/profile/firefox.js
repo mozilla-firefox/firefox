@@ -1024,11 +1024,7 @@ pref("browser.search.totalSearches", 0);
 // Feature gate for visual search.
 pref("browser.search.visualSearch.featureGate", true);
 
-#ifdef NIGHTLY_BUILD
-pref("browser.highlightToSearch.featureGate", true);
-#else
 pref("browser.highlightToSearch.featureGate", false);
-#endif
 
 // Whether the actions menu is shown when text is selected on a page.
 pref("browser.highlightToSearch.enabled", true);
