@@ -961,6 +961,15 @@ TestNrSocket::PortMapping::PortMapping(
   nr_transport_addr_copy(&remote_address_, &remote_address);
 }
 
+TestNrSocket::PortMapping::~PortMapping() {
+  // The external socket can outlive this mapping, e.g. an NrTcpSocket kept
+  // alive by a pending OnClose, and the callbacks armed on it point at the
+  // TestNrSocket, which may be gone by the time they would fire.
+  external_socket_->cancel(NR_ASYNC_WAIT_READ);
+  external_socket_->cancel(NR_ASYNC_WAIT_WRITE);
+  external_socket_->close();
+}
+
 int TestNrSocket::PortMapping::send_from_queue() {
   MOZ_RELEASE_ASSERT(remote_address_.protocol != IPPROTO_TCP);
   int r = 0;
