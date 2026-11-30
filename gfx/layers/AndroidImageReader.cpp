@@ -983,14 +983,18 @@ bool AndroidImageReader::DoUpdateTexImage(const MonitorAutoLock& aProofOfLock,
     return false;
   }
 
-  // Only one thread can update the reader at a time.
-  const TimeDuration concurrentUpdateTimeout =
-      TimeDuration::FromMilliseconds(20);
-  while (mIsPendingNextImage && !IsStopped()) {
-    CVStatus status = mMonitor.Wait(concurrentUpdateTimeout);
-    if (status == CVStatus::Timeout) {
-      gfxCriticalNoteOnce << "Pending next image wait timeout";
-      return false;
+  // Only one thread can update the reader at a time. Frame notifications can
+  // wake this waiter before the active update finishes.
+  if (mIsPendingNextImage) {
+    const TimeStamp deadline =
+        TimeStamp::Now() + TimeDuration::FromMilliseconds(20);
+    while (mIsPendingNextImage && !IsStopped()) {
+      const TimeDuration remaining = deadline - TimeStamp::Now();
+      if (remaining <= TimeDuration()) {
+        gfxCriticalNoteOnce << "Pending next image wait timeout";
+        return false;
+      }
+      mMonitor.Wait(remaining);
     }
   }
   if (IsStopped()) {
@@ -1091,10 +1095,14 @@ bool AndroidImageReader::DoUpdateTexImage(const MonitorAutoLock& aProofOfLock,
       continue;
     }
 
-    if (mRemoteState.isSome() &&
-        result == AcquireImageResult::NoBufferAvailable &&
-        HandleRemoteFrameNoBuffer()) {
-      return false;
+    if (result == AcquireImageResult::NoBufferAvailable) {
+      // A delayed callback can clear the wait flag for a newer request.
+      // Re-arm the wait for the next acquisition attempt and keep the pending
+      // frame ID and remote deadline.
+      mWaitingFrameAvailable = true;
+      if (mRemoteState.isSome() && HandleRemoteFrameNoBuffer()) {
+        return false;
+      }
     }
     return acquiredAnyImage;
   }
