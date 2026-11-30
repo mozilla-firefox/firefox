@@ -2004,8 +2004,11 @@ const gl::MozFramebuffer* WebGLContext::GetDefaultFBForRead(
 
 bool WebGLContext::BindDefaultFBForRead() {
   const auto fb = GetDefaultFBForRead();
-  if (!fb) return false;
-  gl->fBindFramebuffer(LOCAL_GL_READ_FRAMEBUFFER, fb->mFB);
+  if (!fb) {
+    return false;
+  }
+  // Bind draw too, NVIDIA is very slow at CopyTexSubImage2D with draw FB 0.
+  gl->fBindFramebuffer(LOCAL_GL_FRAMEBUFFER, fb->mFB);
   return true;
 }
 
