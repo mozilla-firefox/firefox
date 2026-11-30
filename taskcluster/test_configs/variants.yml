@@ -342,37 +342,6 @@ xorigin:
             extra-options:
                 - "--enable-xorigin-tests"
 
-conditioned_profile:
-    description: "{description} with conditioned profile"
-    component: "Testing::General"
-    expiration: "2026-09-01"
-    suffix: "condprof"
-    mozinfo: "condprof"
-    when:
-        $eval: '
-                (
-                    "linux" in task["test-platform"]
-                    || "windows" in task["test-platform"]
-                ) && (
-                    "opt" in task["test-platform"]
-                    && !(
-                        "asan" in task["test-platform"]
-                        || "tsan" in task["test-platform"]
-                        || "ccov" in task["test-platform"]
-                    )
-                ) && (
-                    "mochitest-plain" == task["try-name"]
-                    || "xpcshell" == task["try-name"]
-                )'
-    merge:
-        worker:
-            env:
-                MOZHARNESS_TEST_TAG:
-                    - "condprof"
-        mozharness:
-            extra-options:
-                - "--conditioned-profile"
-
 # -
 # Webrender DComp variants for Win10
 

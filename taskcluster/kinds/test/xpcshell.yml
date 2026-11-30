@@ -51,29 +51,14 @@ xpcshell:
     description: "xpcshell test run"
     treeherder-symbol: X(X)
     variants:
-        - conditioned_profile
         - no-fission
         - msix
         - geckoview-isolated-process
         - inc-origin-init
         - privatebrowsing
-    instance-size:
-        by-variant:
-            conditioned_profile:
-                by-test-platform:
-                    linux.*: large-legacy
-                    default: large
-            default: highcpu
+    instance-size: highcpu
     run-on-projects:
         by-variant:
-            conditioned_profile:
-                by-test-platform:
-                    .*-artifact.*: []
-                    .*-asan.*: []
-                    .*-ccov.*: []
-                    linux2404-64.*/opt: ['trunk']
-                    windows11-64.*/opt: ['trunk']
-                    default: []
             no-fission:
                 by-test-platform:
                     linux2404-64.*: ['mozilla-central']
@@ -129,7 +114,6 @@ xpcshell:
     max-run-time:
         by-variant:
             msix: 7200
-            conditioned_profile: 7200
             default:
                 by-test-platform:
                     .*-ccov.*: 7200

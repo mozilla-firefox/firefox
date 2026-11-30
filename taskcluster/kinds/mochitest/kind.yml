@@ -164,7 +164,6 @@ tasks:
         virtualization: virtual
         variants:
             - aab
-            - conditioned_profile
             - xorigin
             - no-fission
             - standalone
@@ -177,14 +176,6 @@ tasks:
             - inc-origin-init
         run-on-projects:
             by-variant:
-                conditioned_profile:
-                    by-test-platform:
-                        .*-ccov.*: []
-                        .*-asan.*: []
-                        .*-wayland.*: []
-                        linux2404-64(-shippable)?/opt: ['trunk']
-                        windows11-64.*(-shippable)?(-qr)?/opt: []
-                        default: []
                 xorigin:
                     by-test-platform:
                         .*-asan.*: []
