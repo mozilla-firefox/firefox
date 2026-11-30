@@ -130,6 +130,13 @@ elif CONFIG["OS_ARCH"] == "WASI":
         "ConditionVariable_noop.cpp",
         "Mutex_noop.cpp",
     ]
+elif CONFIG["OS_ARCH"] == "Linux":
+    SOURCES += [
+        "ConditionVariable_futex.cpp",
+        "Futex_linux.cpp",
+        "Mutex_futex.cpp",
+        "RWLock_posix.cpp",
+    ]
 else:
     SOURCES += [
         "ConditionVariable_posix.cpp",
