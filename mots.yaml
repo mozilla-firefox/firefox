@@ -8,7 +8,7 @@
 # documentation and how to modify this file.
 repo: mozilla-central
 created_at: '2021-10-14T12:50:40.073465'
-updated_at: '2026-11-24T10:01:40.732794+00:00'
+updated_at: '2026-11-30T16:37:47.503721+00:00'
 export:
   path: ./docs/mots/index.md
   format: md
@@ -1291,6 +1291,10 @@ people:
     bmo_id: 415378
     name: Valentin Gosu
     nick: valentin
+  - &vhilla
+    bmo_id: 725173
+    name: Vincent Hilla
+    nick: vhilla
   - &whimboo
     bmo_id: 76551
     name: Henrik Skupin
@@ -1950,6 +1954,7 @@ modules:
       - *saschanaz
       - *tschuster
       - *jjaschke
+      - *vhilla
     machine_name: core_document_object_model
 
   - name: 'Core: DOM File'
@@ -5350,5 +5355,5 @@ modules:
         - Ryan Tilder
       group: dev-platform
 hashes:
-  config: 1182da9eb3624b7c8220c9832b651188ffadf901
-  export: 3a0bcda482ec0f228bdc0102bf2978a9c1399d31
+  config: 089051d2b9757a3f9f808632a6ccbc9be0304342
+  export: fa6398ce231a55d66a385379949d064eedfce9f5
