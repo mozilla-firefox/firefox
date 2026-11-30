@@ -6,9 +6,13 @@
 // "SCRIPT_RAN" themselves.
 
 // Returns the URL the <script> element |script| requests, without its
-// fragment, like the blocked URL of a violation.
+// fragment, like the blocked URL of a violation. An SVG <script> requests its
+// href attribute, or its xlink:href attribute without one.
 function test_script_url(script) {
-  const url = new URL(script.src);
+  const url = script instanceof HTMLScriptElement ? new URL(script.src) :
+      new URL(script.getAttribute('href') ??
+                  script.getAttributeNS('http://www.w3.org/1999/xlink', 'href'),
+              document.baseURI);
   url.hash = '';
   return url.href;
 }
