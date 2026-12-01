@@ -767,6 +767,16 @@ void SMRegExpMacroAssembler::CheckPosition(int cp_offset,
                     ImmWord(-cp_offset * char_size()),
                     LabelOrBacktrack(on_outside_input));
   } else {
+    // cp_offset is negative. We need to fail if:
+    //
+    //   current_position_ + cp_offset * char_size() < inputStart()
+    //
+    // On 32-bit platforms this addition can underflow for large strings, so we
+    // rearrange the comparison to:
+    //
+    //   current_position_ < inputStart() - cp_offset * char_size()
+    //
+    // Note that inputStart() is <= 0.
     masm_.loadPtr(inputStart(), temp0_);
     masm_.subPtr(Imm32(cp_offset * char_size()), temp0_);
     masm_.branchPtr(Assembler::LessThan, current_position_, temp0_,
