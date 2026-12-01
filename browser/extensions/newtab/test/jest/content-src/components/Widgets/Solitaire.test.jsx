@@ -441,6 +441,28 @@ describe("Solitaire widget", () => {
       expect(handleUserInteraction).toHaveBeenCalledWith("solitaire");
     });
 
+    it.each(["yahoo_games", "more_games", "continue_playing"])(
+      "records a %s link_open and clears the New badge",
+      linkId => {
+        const { container, dispatch, handleUserInteraction } = renderWidget();
+        postReady(container);
+        postFrameMessage(container, {
+          type: "telemetry",
+          message: "link_open",
+          payload: { link_id: linkId },
+        });
+
+        const [event] = actionsOfType(dispatch, at.WIDGETS_USER_EVENT);
+        expect(event.data).toMatchObject({
+          widget_name: "solitaire",
+          widget_source: "iframe",
+          user_action: "link_open",
+          action_value: linkId,
+        });
+        expect(handleUserInteraction).toHaveBeenCalledWith("solitaire");
+      }
+    );
+
     it.each([
       ["an unlisted event", { user_action: "ad_click" }],
       ["the Yahoo Games link click", { user_action: "yahoo_games_link" }],

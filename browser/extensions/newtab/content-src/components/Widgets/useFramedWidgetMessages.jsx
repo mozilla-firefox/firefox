@@ -3,7 +3,10 @@
  * You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { resolveFrameVariant } from "common/WidgetsRegistry.mjs";
+import {
+  normalizeLinkId,
+  resolveFrameVariant,
+} from "common/WidgetsRegistry.mjs";
 import { usePageVisible } from "./usePageVisible";
 
 // Protocol v1 rules from the framed-widgets host integration doc.
@@ -20,8 +23,27 @@ const TELEMETRY_VALIDATORS = {
   user_event: p =>
     onlyKeys(p, ["user_action", "action_value"]) &&
     isToken(p.user_action) &&
+    p.user_action !== "link_open" &&
     (p.action_value === undefined || isValue(p.action_value)),
+  link_open: p => onlyKeys(p, ["link_id"]) && typeof p.link_id === "string",
 };
+
+function normalizeTelemetry(widget, type, message, payload) {
+  if (type === "telemetry" && message === "link_open") {
+    return [
+      type,
+      "user_event",
+      {
+        user_action: "link_open",
+        action_value: normalizeLinkId(
+          payload.link_id,
+          widget.frameUserEvents?.link_open
+        ),
+      },
+    ];
+  }
+  return [type, message, payload];
+}
 
 // Payload checks by message type. Messages of any other type, or that fail
 // their check, are dropped.
@@ -85,11 +107,13 @@ export function useFramedWidgetMessages({ widget, src, iframeRef, onMessage }) {
       ) {
         return;
       }
-      onMessageRef.current(data.type, data.message, data.payload);
+      onMessageRef.current(
+        ...normalizeTelemetry(widget, data.type, data.message, data.payload)
+      );
     }
     window.addEventListener("message", handleMessage);
     return () => window.removeEventListener("message", handleMessage);
-  }, [frameOrigin, channel, iframeRef]);
+  }, [frameOrigin, channel, iframeRef, widget]);
 }
 
 /**

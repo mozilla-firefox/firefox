@@ -1669,4 +1669,26 @@ describe("framed widget telemetry allowlists", () => {
       false
     );
   });
+
+  it("records link_open for framed widgets only, in normalized form", () => {
+    const linkOpen = action_value =>
+      isRecordedFrameUserEvent(travel, {
+        user_action: "link_open",
+        action_value,
+      });
+    expect(linkOpen("read_more")).toBe(true);
+    expect(linkOpen("other")).toBe(true);
+    const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
+    for (const value of ["https://x", "Paris", "a1b2c3d4", undefined]) {
+      expect(linkOpen(value)).toBe(false);
+    }
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
+    expect(
+      isRecordedFrameUserEvent(lists, {
+        user_action: "link_open",
+        action_value: "read_more",
+      })
+    ).toBe(false);
+  });
 });

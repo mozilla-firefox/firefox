@@ -225,7 +225,7 @@ export const PREF_WREXHAMAFC_VIEW = "widgets.wrexhamAFC.view";
  * @property {string} [src] - URL of the widget's document; a trainhop namespace `iframeSrcOverride` overrides it.
  * @property {boolean} [framed] - When true, the widget's document URL comes from its entry in the Merino framed widgets manifest, which FramedWidgetsFeed stores in the FramedWidgets state under its id; the widget is hidden while it has no enabled entry (see resolveWidgetFrame). A trainhop namespace `iframeSrcOverride` still overrides it, but only when isAllowedFrameUrl accepts it and the widget isn't marked unavailable in the FramedWidgets state. The frame-src CSP in render-activity-stream-html.js must allow the host too.
  * @property {string[]} [frameVariants] - For a framed widget, the variants its document may send with widget_ready. One of them is recorded as widget_variant; any other is dropped (see resolveFrameVariant).
- * @property {{[key: string]: string[]}} [frameUserEvents] - For a framed widget, the user_actions its document may record with a telemetry user_event, each with the action_values it may send ([] for none). Any other is dropped (see isRecordedFrameUserEvent), so text the user types in the frame can't reach telemetry.
+ * @property {{[key: string]: string[]}} [frameUserEvents] - For a framed widget, the user_actions its document may record with a telemetry user_event, each with the action_values it may send ([] for none). Any other is dropped (see isRecordedFrameUserEvent), so text the user types in the frame can't reach telemetry. The exception is link_open: any link_id it doesn't list is normalized instead of dropped (see normalizeLinkId). Listed ids skip the length and digit rules, so list only ids reviewed as safe.
  * @property {string} [extensionID] - ID of the extension that provides the widget. WidgetManager stores its enabled state and size. Its enabledPref and sizePref must match the extension's pref_branch.
  * @property {string} [icon] - URL of a 16px image drawn before the widget's name in its MozWidgetCard header.
  * @property {"FramedWidgetCard"} [card] - The name of the card component that draws an entry without its own row component: FramedWidgetCard, for a document a hosted page provides. A web page can report its own state only through FramedWidgetCard. Without it, MozWidgetCard draws the entry.
@@ -448,7 +448,7 @@ export const WIDGET_REGISTRY = [
     frameUserEvents: {
       sign_select: [],
       range_change: ["day", "week", "month"],
-      read_more_click: [],
+      link_open: ["read_more", "yahoo_life"],
     },
   },
   {
@@ -508,6 +508,7 @@ export const WIDGET_REGISTRY = [
       wallpaper_change: [],
       game_close: [],
       game_complete: [],
+      link_open: ["yahoo_games", "more_games", "continue_playing"],
     },
   },
   {
@@ -766,9 +767,63 @@ export function resolveFrameVariant(widget, variant) {
   return widget?.frameVariants?.includes(variant) ? variant : undefined;
 }
 
+export const LINK_ID_MAX_LENGTH = 16;
+
+let warnedLinkId = false;
+
+/**
+ * Returns whether a link_id is already in the form normalizeLinkId keeps: one
+ * of allowedIds, or a token of at most LINK_ID_MAX_LENGTH characters with at
+ * most two digits.
+ *
+ * @param {string} value
+ * @param {string[]} [allowedIds] - the widget's frameUserEvents.link_open
+ * @returns {boolean}
+ */
+function isNormalizedLinkId(value, allowedIds = []) {
+  return (
+    allowedIds.includes(value) ||
+    (/^[a-z0-9][a-z0-9_]*$/.test(value) &&
+      value.length <= LINK_ID_MAX_LENGTH &&
+      (value.match(/\d/g) ?? []).length <= 2)
+  );
+}
+
+/**
+ * Returns the action_value to record for a link_open's link_id. The id is
+ * trimmed, lowercased and has its spaces and dashes turned into underscores.
+ * It is kept when the widget lists it in frameUserEvents.link_open, or when it
+ * is a token of at most LINK_ID_MAX_LENGTH characters with at most two digits.
+ * Anything else (a URL, a UUID, a hash, an account, a date) is recorded as
+ * "other": the open still counts, without its id. Warns once per page.
+ *
+ * @param {string} linkId
+ * @param {string[]} [allowedIds] - the widget's frameUserEvents.link_open
+ * @returns {string}
+ */
+export function normalizeLinkId(linkId, allowedIds = []) {
+  const value = linkId
+    .trim()
+    .toLowerCase()
+    .replace(/[\s-]+/g, "_");
+  if (isNormalizedLinkId(value, allowedIds)) {
+    return value;
+  }
+  if (!warnedLinkId) {
+    warnedLinkId = true;
+    // The id itself isn't logged, since it may be a URL or carry user data.
+    console.warn(
+      `A link_open link_id is not compatible with framed widget telemetry; expected a lowercase token of at most ${LINK_ID_MAX_LENGTH} characters with at most two digits. Recording "other".`
+    );
+  }
+  return "other";
+}
+
 /**
  * Returns whether a framed widget's telemetry user_event may be recorded: its
- * user_action and any action_value must be listed in frameUserEvents.
+ * user_action and any action_value must be listed in frameUserEvents. A
+ * link_open is recorded for every framed widget whose action_value is already
+ * in the form normalizeLinkId returns. It never warns.
  *
  * @param {object} widget - a WIDGET_REGISTRY entry
  * @param {{user_action: string, action_value?: string}} payload
@@ -778,6 +833,14 @@ export function isRecordedFrameUserEvent(
   widget,
   { user_action, action_value }
 ) {
+  if (user_action === "link_open") {
+    return (
+      !!widget?.framed &&
+      typeof action_value === "string" &&
+      (action_value === "other" ||
+        isNormalizedLinkId(action_value, widget.frameUserEvents?.link_open))
+    );
+  }
   const events = widget?.frameUserEvents;
   if (!events || !Object.hasOwn(events, user_action)) {
     return false;

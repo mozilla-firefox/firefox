@@ -429,7 +429,6 @@ describe("Horoscopes widget", () => {
       [{ user_action: "range_change", action_value: "day" }],
       [{ user_action: "range_change", action_value: "week" }],
       [{ user_action: "range_change", action_value: "month" }],
-      [{ user_action: "read_more_click" }],
     ])("records %o and clears the New badge", payload => {
       const { container, dispatch, handleUserInteraction } = renderWidget();
       postReady(container);
@@ -445,8 +444,31 @@ describe("Horoscopes widget", () => {
       expect(handleUserInteraction).toHaveBeenCalledWith("horoscopes");
     });
 
+    it.each(["read_more", "yahoo_life"])(
+      "records a %s link_open and clears the New badge",
+      linkId => {
+        const { container, dispatch, handleUserInteraction } = renderWidget();
+        postReady(container);
+        postFrameMessage(container, {
+          type: "telemetry",
+          message: "link_open",
+          payload: { link_id: linkId },
+        });
+
+        const [event] = actionsOfType(dispatch, at.WIDGETS_USER_EVENT);
+        expect(event.data).toMatchObject({
+          widget_name: "horoscopes",
+          widget_source: "iframe",
+          user_action: "link_open",
+          action_value: linkId,
+        });
+        expect(handleUserInteraction).toHaveBeenCalledWith("horoscopes");
+      }
+    );
+
     it.each([
       ["a hover", { user_action: "sign_info_hover" }],
+      ["a link as its own event", { user_action: "read_more_click" }],
       [
         "a sign as the value",
         { user_action: "sign_select", action_value: "leo" },
