@@ -122,7 +122,7 @@ if CONFIG["OS_ARCH"] == "WINNT":
         "ConditionVariable_futex.cpp",
         "Futex_windows.cpp",
         "Mutex_futex.cpp",
-        "RWLock_windows.cpp",
+        "RWLock_futex.cpp",
     ]
 # WASI hasn't supported cond vars and mutexes yet so noop implementation is used.
 elif CONFIG["OS_ARCH"] == "WASI":
@@ -135,7 +135,7 @@ elif CONFIG["OS_ARCH"] == "Linux":
         "ConditionVariable_futex.cpp",
         "Futex_linux.cpp",
         "Mutex_futex.cpp",
-        "RWLock_posix.cpp",
+        "RWLock_futex.cpp",
     ]
 else:
     SOURCES += [

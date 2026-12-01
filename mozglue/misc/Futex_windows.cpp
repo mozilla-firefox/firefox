@@ -34,8 +34,9 @@ bool FutexImpl<T>::wait(T aExpected, const TimeDuration* aTimeout) {
 }
 
 template <typename T>
-void FutexImpl<T>::wake() {
+bool FutexImpl<T>::wake() {
   ::WakeByAddressSingle(reinterpret_cast<void*>(&mValue));
+  return false;
 }
 
 template <typename T>

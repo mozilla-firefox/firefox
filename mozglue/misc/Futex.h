@@ -22,7 +22,9 @@ struct FutexImpl {
   // (when aTimeout is non-null) the timeout elapses. Returns false on timeout,
   // true otherwise (including spurious wake-ups!).
   [[nodiscard]] bool wait(T aExpected, const TimeDuration* aTimeout = nullptr);
-  void wake();
+  // Wakes up one waiter. Returns true if a waiting thread was known to be
+  // woken up. Some platforms can't tell, and always return false.
+  bool wake();
   void wakeAll();
 };
 
