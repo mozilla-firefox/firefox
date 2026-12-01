@@ -242,6 +242,12 @@ document.addEventListener(
           case "Browser:SeparateTabSplitView":
             BrowserCommands.separateTabSplitView();
             break;
+          case "Browser:ReverseTabsSplitView":
+            BrowserCommands.reverseTabsSplitView();
+            break;
+          case "Browser:CloseTabsSplitView":
+            BrowserCommands.closeTabsSplitView();
+            break;
           case "cmd_fullZoomReduce":
             FullZoom.reduce();
             break;

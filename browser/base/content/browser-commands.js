@@ -101,7 +101,15 @@ var BrowserCommands = {
   },
 
   separateTabSplitView() {
-    gBrowser.selectedTab?.splitview?.unsplitTabs("keyboard_shortcut");
+    gBrowser.selectedTab?.splitview?.unsplitTabs("keyboard_shortcut_separate");
+  },
+
+  reverseTabsSplitView() {
+    gBrowser.selectedTab?.splitview?.reverseTabs("keyboard_shortcut");
+  },
+
+  closeTabsSplitView() {
+    gBrowser.selectedTab?.splitview?.close("keyboard_shortcut_close");
   },
 
   duplicateTab() {

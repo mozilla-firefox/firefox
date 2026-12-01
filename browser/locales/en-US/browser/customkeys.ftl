@@ -84,9 +84,6 @@ customkeys-sidebar-toggle = Toggle Sidebar
 
 customkeys-view-bookmarks-toolbar = Toggle Bookmarks Toolbar
 customkeys-view-picture-in-picture = Picture-in-Picture
-customkeys-view-add-split-view = Add Split View
-# Separate is a verb
-customkeys-view-separate-split-view = Separate Split View
 customkeys-dev-tools = Web Developer Tools
 customkeys-dev-inspector = DOM and Style Inspector
 customkeys-dev-webconsole = Web Console
@@ -105,6 +102,15 @@ customkeys-edit-find-selection = Use Selection for Find
 
 customkeys-tools-screenshot = Take a Screenshot
 customkeys-tools-lock-windows = Lock Private Windows
+
+customkeys-category-split-view =
+  .heading = Split View
+customkeys-split-view-add-split-view = Add Split View
+# Separate is a verb
+customkeys-split-view-separate-split-view = Separate Split View
+# Reverses the order left/right of two split view tabs
+customkeys-split-view-reverse-tabs-split-view = Reverse Split View Tabs
+customkeys-split-view-close-tabs-split-view = Close Split View Tabs
 
 customkeys-category-navigation-2 =
   .heading = Navigation

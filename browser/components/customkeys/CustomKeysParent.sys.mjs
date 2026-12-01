@@ -155,8 +155,6 @@ export class CustomKeysParent extends JSWindowActorParent {
       "key_togglePictureInPicture",
       "customkeys-view-picture-in-picture"
     );
-    add(cat, "key_addTabSplitView", "customkeys-view-add-split-view");
-    add(cat, "key_separateTabSplitView", "customkeys-view-separate-split-view");
     const editCat = topWin.document.getElementById("edit-menu").label;
     cat = keys[editCat];
     add(
@@ -201,6 +199,24 @@ export class CustomKeysParent extends JSWindowActorParent {
     );
     add(cat, "key_profilerCapture", "customkeys-dev-profiler-capture");
     add(cat, "key_profilerCaptureAlternate", "customkeys-dev-profiler-capture");
+    // Extra custom categories.
+    cat = keys["customkeys-category-split-view"] = {};
+    add(cat, "key_addTabSplitView", "customkeys-split-view-add-split-view");
+    add(
+      cat,
+      "key_separateTabSplitView",
+      "customkeys-split-view-separate-split-view"
+    );
+    add(
+      cat,
+      "key_reverseTabsSplitView",
+      "customkeys-split-view-reverse-tabs-split-view"
+    );
+    add(
+      cat,
+      "key_closeTabsSplitView",
+      "customkeys-split-view-close-tabs-split-view"
+    );
     cat = keys["customkeys-category-navigation-2"] = {};
     add(cat, "goBackKb", "customkeys-nav-back");
     add(cat, "goForwardKb", "customkeys-nav-forward");

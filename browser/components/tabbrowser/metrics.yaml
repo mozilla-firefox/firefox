@@ -941,7 +941,7 @@ splitview:
         description: The layout of the tab strip (horizontal or vertical)
         type: string
       trigger:
-        description: The method used to end the split view (menu_separate, icon_separate, icon_close, tab_close, footer_separate, footer_close, keyboard_shortcut, mini_window)
+        description: The method used to end the split view (menu_separate, icon_separate, icon_close, tab_close, footer_separate, footer_close, keyboard_shortcut_separate, keyboard_shortcut_close, mini_window)
         type: string
 
   reverse:
@@ -959,7 +959,7 @@ splitview:
     expires: never
     extra_keys:
       trigger:
-        description: The method used to reverse tabs (icon for split view icon menu, footer for split view footer menu)
+        description: The method used to reverse tabs (icon for split view icon menu, footer for split view footer menu, keyboard_shortcut for a custom shortcut)
         type: string
 
   resize:

@@ -3,6 +3,10 @@
 
 "use strict";
 
+const { CustomKeys } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/customkeys/CustomKeys.sys.mjs"
+);
+
 async function resetTelemetry() {
   await Services.fog.testFlushAllChildren();
   Services.fog.testResetFOG();
@@ -58,10 +62,43 @@ add_setup(async () => {
   await SpecialPowers.pushPrefEnv({
     set: [["browser.tabs.splitView.enabled", true]],
   });
+  // Add keyboard shortcuts.
+  CustomKeys.changeKey("key_addTabSplitView", {
+    modifiers: "accel,alt",
+    key: "A",
+  });
+  CustomKeys.changeKey("key_separateTabSplitView", {
+    modifiers: "accel,alt",
+    key: "S",
+  });
+  CustomKeys.changeKey("key_closeTabsSplitView", {
+    modifiers: "accel,alt",
+    key: "C",
+  });
+  CustomKeys.changeKey("key_reverseTabsSplitView", {
+    modifiers: "accel,alt",
+    key: "V",
+  });
 });
+
+function triggerKeyboardShortcut(command) {
+  EventUtils.synthesizeKey(
+    {
+      add: "A",
+      separate: "S",
+      close: "C",
+      reverse: "V",
+    }[command],
+    { accelKey: true, altKey: true }
+  );
+}
 
 registerCleanupFunction(async () => {
   await resetTelemetry();
+  CustomKeys.resetKey("key_addTabSplitView");
+  CustomKeys.resetKey("key_separateTabSplitView");
+  CustomKeys.resetKey("key_closeTabsSplitView");
+  CustomKeys.resetKey("key_reverseTabsSplitView");
 });
 
 add_task(async function test_splitview_uri_count_telemetry() {
@@ -298,6 +335,48 @@ add_task(async function test_splitview_start_event_menu_add() {
     recordedEvents[0].extra.trigger,
     "menu_add",
     "Trigger is menu_add"
+  );
+  Assert.equal(recordedEvents[0].extra.tabgroup, "none", "Tabgroup is none");
+
+  // Clean up without recording telemetry
+  if (splitView) {
+    splitView.unsplitTabs();
+  }
+  BrowserTestUtils.removeTab(tab1);
+  BrowserTestUtils.removeTab(newTab);
+});
+
+add_task(async function test_splitview_start_event_keyboard_shortcut_add() {
+  await resetTelemetry();
+
+  const tab1 = BrowserTestUtils.addTab(gBrowser, "https://example.com");
+  await BrowserTestUtils.browserLoaded(tab1.linkedBrowser);
+  await BrowserTestUtils.switchTab(gBrowser, tab1);
+
+  triggerKeyboardShortcut("add");
+
+  // This should create a split view with tab1 and a new "about:opentabs" tab
+  await TestUtils.waitForCondition(
+    () => tab1.splitview,
+    "Waiting for split view to be created"
+  );
+
+  const splitView = tab1.splitview;
+  Assert.ok(splitView, "Split view was created");
+  Assert.equal(splitView.tabs.length, 2, "Split view has 2 tabs");
+
+  const newTab = splitView.tabs.find(t => t !== tab1);
+  await tabIsInSplitView(tab1);
+  await tabIsInSplitView(newTab);
+
+  await Services.fog.testFlushAllChildren();
+
+  const recordedEvents = Glean.splitview.start.testGetValue();
+  Assert.equal(recordedEvents.length, 1, "One start event recorded");
+  Assert.equal(
+    recordedEvents[0].extra.trigger,
+    "keyboard_shortcut",
+    "Trigger is keybord_shortcut"
   );
   Assert.equal(recordedEvents[0].extra.tabgroup, "none", "Tabgroup is none");
 
@@ -619,6 +698,61 @@ add_task(async function test_splitview_end_event_menu_separate() {
   BrowserTestUtils.removeTab(tab2);
 });
 
+add_task(async function test_splitview_end_event_keyboard_shortcut_separate() {
+  await resetTelemetry();
+
+  const tab1 = BrowserTestUtils.addTab(gBrowser, "https://example.com");
+  const tab2 = BrowserTestUtils.addTab(gBrowser, "https://example.org");
+  await Promise.all([
+    BrowserTestUtils.browserLoaded(tab1.linkedBrowser),
+    BrowserTestUtils.browserLoaded(tab2.linkedBrowser),
+  ]);
+  await BrowserTestUtils.switchTab(gBrowser, tab1);
+
+  // Multiselect and create split view via menu
+  gBrowser.addToMultiSelectedTabs(tab1);
+  gBrowser.addToMultiSelectedTabs(tab2);
+  const createMenu = await openTabContextMenu(tab2);
+  const moveToSplitViewItem = document.getElementById(
+    "context_moveTabToSplitView"
+  );
+  await BrowserTestUtils.waitForMutationCondition(
+    moveToSplitViewItem,
+    { attributes: true },
+    () => !moveToSplitViewItem.hidden && !moveToSplitViewItem.disabled
+  );
+  moveToSplitViewItem.click();
+  await closeTabContextMenu(createMenu);
+
+  await tabIsInSplitView(tab1);
+  await tabIsInSplitView(tab2);
+
+  await resetTelemetry();
+
+  const events = Glean.splitview.end.testGetValue();
+  Assert.equal(events, undefined, "No end events recorded initially");
+
+  triggerKeyboardShortcut("separate");
+
+  await Services.fog.testFlushAllChildren();
+
+  const recordedEvents = Glean.splitview.end.testGetValue();
+  Assert.equal(recordedEvents.length, 1, "One end event recorded");
+  Assert.equal(
+    recordedEvents[0].extra.trigger,
+    "keyboard_shortcut_separate",
+    "Trigger is keyboard_shortcut_separate"
+  );
+  Assert.equal(
+    recordedEvents[0].extra.tab_layout,
+    "horizontal",
+    "Tab layout is horizontal"
+  );
+
+  BrowserTestUtils.removeTab(tab1);
+  BrowserTestUtils.removeTab(tab2);
+});
+
 add_task(async function test_splitview_end_event_icon_separate() {
   await resetTelemetry();
 
@@ -776,8 +910,8 @@ add_task(async function test_splitview_end_event_icon_close() {
 
   // Wait for tabs to be removed
   const tabRemovedPromise = Promise.all([
-    BrowserTestUtils.waitForEvent(tab1, "TabClose"),
-    BrowserTestUtils.waitForEvent(tab2, "TabClose"),
+    BrowserTestUtils.waitForTabClosing(tab1),
+    BrowserTestUtils.waitForTabClosing(tab2),
   ]);
 
   menu.activateItem(closeItem);
@@ -827,8 +961,8 @@ add_task(async function test_splitview_end_event_footer_close() {
 
   // Wait for tabs to be removed
   const tabRemovedPromise = Promise.all([
-    BrowserTestUtils.waitForEvent(tab1, "TabClose"),
-    BrowserTestUtils.waitForEvent(tab2, "TabClose"),
+    BrowserTestUtils.waitForTabClosing(tab1),
+    BrowserTestUtils.waitForTabClosing(tab2),
   ]);
 
   const panel2 = document.getElementById(tab2.linkedPanel);
@@ -847,6 +981,58 @@ add_task(async function test_splitview_end_event_footer_close() {
     recordedEvents[0].extra.trigger,
     "footer_close",
     "Trigger is footer_close"
+  );
+});
+
+add_task(async function test_splitview_end_event_keyboard_shortcut_close() {
+  await resetTelemetry();
+
+  const tab1 = BrowserTestUtils.addTab(gBrowser, "https://example.com");
+  const tab2 = BrowserTestUtils.addTab(gBrowser, "https://example.org");
+  await Promise.all([
+    BrowserTestUtils.browserLoaded(tab1.linkedBrowser),
+    BrowserTestUtils.browserLoaded(tab2.linkedBrowser),
+  ]);
+  await BrowserTestUtils.switchTab(gBrowser, tab1);
+
+  // Multiselect and create split view via menu
+  gBrowser.addToMultiSelectedTabs(tab1);
+  gBrowser.addToMultiSelectedTabs(tab2);
+  const createMenu = await openTabContextMenu(tab2);
+  const moveToSplitViewItem = document.getElementById(
+    "context_moveTabToSplitView"
+  );
+  await BrowserTestUtils.waitForMutationCondition(
+    moveToSplitViewItem,
+    { attributes: true },
+    () => !moveToSplitViewItem.hidden && !moveToSplitViewItem.disabled
+  );
+  moveToSplitViewItem.click();
+  await closeTabContextMenu(createMenu);
+
+  await tabIsInSplitView(tab1);
+  await tabIsInSplitView(tab2);
+
+  await resetTelemetry();
+
+  // Wait for tabs to be removed
+  const tabRemovedPromise = Promise.all([
+    BrowserTestUtils.waitForTabClosing(tab1),
+    BrowserTestUtils.waitForTabClosing(tab2),
+  ]);
+
+  triggerKeyboardShortcut("close");
+
+  await tabRemovedPromise;
+
+  await Services.fog.testFlushAllChildren();
+
+  const recordedEvents = Glean.splitview.end.testGetValue();
+  Assert.equal(recordedEvents.length, 1, "One end event recorded");
+  Assert.equal(
+    recordedEvents[0].extra.trigger,
+    "keyboard_shortcut_close",
+    "Trigger is keyboard_shortcut_close"
   );
 });
 
@@ -1001,6 +1187,68 @@ add_task(async function test_splitview_reverse_event_footer() {
   const recordedEvents = Glean.splitview.reverse.testGetValue();
   Assert.equal(recordedEvents.length, 1, "One reverse event recorded");
   Assert.equal(recordedEvents[0].extra.trigger, "footer", "Trigger is footer");
+
+  // Clean up without recording telemetry
+  if (splitView) {
+    splitView.unsplitTabs();
+  }
+  BrowserTestUtils.removeTab(tab1);
+  BrowserTestUtils.removeTab(tab2);
+});
+
+add_task(async function test_splitview_reverse_event_keyboard_shortcut() {
+  await resetTelemetry();
+
+  const tab1 = BrowserTestUtils.addTab(gBrowser, "https://example.com");
+  const tab2 = BrowserTestUtils.addTab(gBrowser, "https://example.org");
+  await Promise.all([
+    BrowserTestUtils.browserLoaded(tab1.linkedBrowser),
+    BrowserTestUtils.browserLoaded(tab2.linkedBrowser),
+  ]);
+  await BrowserTestUtils.switchTab(gBrowser, tab1);
+
+  // Multiselect and create split view via menu
+  gBrowser.addToMultiSelectedTabs(tab1);
+  gBrowser.addToMultiSelectedTabs(tab2);
+  const createMenu = await openTabContextMenu(tab2);
+  const moveToSplitViewItem = document.getElementById(
+    "context_moveTabToSplitView"
+  );
+  await BrowserTestUtils.waitForMutationCondition(
+    moveToSplitViewItem,
+    { attributes: true },
+    () => !moveToSplitViewItem.hidden && !moveToSplitViewItem.disabled
+  );
+  moveToSplitViewItem.click();
+  await closeTabContextMenu(createMenu);
+
+  await tabIsInSplitView(tab1);
+  await tabIsInSplitView(tab2);
+
+  const splitView = tab1.splitview;
+
+  await resetTelemetry();
+
+  // Store original order to verify reversal
+  const originalFirstTab = splitView.tabs[0];
+
+  triggerKeyboardShortcut("reverse");
+
+  // Wait for tabs to be reversed
+  await TestUtils.waitForCondition(
+    () => splitView.tabs[0] !== originalFirstTab,
+    "Waiting for tabs to be reversed"
+  );
+
+  await Services.fog.testFlushAllChildren();
+
+  const recordedEvents = Glean.splitview.reverse.testGetValue();
+  Assert.equal(recordedEvents.length, 1, "One reverse event recorded");
+  Assert.equal(
+    recordedEvents[0].extra.trigger,
+    "keyboard_shortcut",
+    "Trigger is keyboard_shortcut"
+  );
 
   // Clean up without recording telemetry
   if (splitView) {
