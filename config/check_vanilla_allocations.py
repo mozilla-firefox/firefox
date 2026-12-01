@@ -148,10 +148,14 @@ def main():
         "regexp-ast-printer.o",
         "regexp-ast.o",
         "regexp-bytecode-peephole.o",
+        "regexp-bytecodes.o",
+        "regexp-code-generator.o",
         "regexp-compiler.o",
         "regexp-compiler-tonode.o",
+        "regexp-dotprinter.o",
         "regexp-graph-printer.o",
         "regexp-node-printer.o",
+        "regexp-parser.o",
         # mozglue/misc/Debug.cpp contains a call to `printf_stderr("%s", aStr.str().c_str())`
         # where `aStr` is a `std::stringstream`. In inlined opt builds, this calls
         # `operator new()` and `operator delete` for a temporary.
