@@ -5,6 +5,9 @@
 package org.mozilla.fenix.home.sports
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.mockk.coEvery
+import io.mockk.coVerify
+import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import io.mockk.verifyOrder
@@ -12,7 +15,10 @@ import java.io.IOException
 import java.time.Instant
 import java.time.ZoneId
 import java.util.Locale
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import mozilla.components.service.merino.sports.MerinoCompetition
@@ -21,6 +27,7 @@ import mozilla.components.service.merino.sports.MerinoMatchStatus
 import mozilla.components.service.merino.sports.MerinoMatches
 import mozilla.components.service.merino.sports.MerinoMatchesStorage
 import mozilla.components.service.merino.sports.MerinoSportsUpdater
+import mozilla.components.service.merino.sports.MerinoSportsUseCases
 import mozilla.components.service.merino.sports.MerinoTeam
 import mozilla.components.support.utils.RunWhenReadyQueue
 import org.junit.Assert.assertEquals
@@ -39,6 +46,200 @@ class SportsWidgetRefreshMiddlewareTest {
 
     private val updater: MerinoSportsUpdater = mockk(relaxed = true)
     private val storage = MerinoMatchesStorage.inMemory()
+    private val refreshMatchesUseCase: MerinoSportsUseCases.RefreshMatchesUseCase = mockk(relaxed = true)
+    private val useCases: MerinoSportsUseCases = mockk { every { refreshMatches } returns refreshMatchesUseCase }
+
+    @Test
+    fun `WHEN FetchMatches is dispatched THEN the matches are refreshed`() = runTest {
+        val store = createStore(isFeatureEnabled = true, isVisible = true)
+
+        store.dispatch(SportsWidgetAction.FetchMatches)
+        testScheduler.runCurrent()
+
+        coVerify(exactly = 1) { refreshMatchesUseCase() }
+    }
+
+    @Test
+    fun `GIVEN errorState is set WHEN FetchMatches succeeds THEN errorState is cleared`() = runTest {
+        coEvery { refreshMatchesUseCase() } returns true
+        val store =
+            createStore(isFeatureEnabled = true, isVisible = true, initialErrorState = SportCardErrorState.LoadFailed)
+
+        store.dispatch(SportsWidgetAction.FetchMatches)
+        testScheduler.runCurrent()
+
+        assertNull(store.state.sportsWidgetState.errorState)
+    }
+
+    @Test
+    fun `WHEN FetchMatches fails THEN errorState is LoadFailed`() = runTest {
+        coEvery { refreshMatchesUseCase() } returns false
+        val store = createStore(isFeatureEnabled = true, isVisible = true)
+
+        store.dispatch(SportsWidgetAction.FetchMatches)
+        testScheduler.runCurrent()
+
+        assertEquals(SportCardErrorState.LoadFailed, store.state.sportsWidgetState.errorState)
+    }
+
+    @Test
+    fun `WHEN FetchMatches throws THEN errorState is LoadFailed`() = runTest {
+        coEvery { refreshMatchesUseCase() } throws IOException("fetch failed")
+        val store = createStore(isFeatureEnabled = true, isVisible = true)
+
+        store.dispatch(SportsWidgetAction.FetchMatches)
+        testScheduler.runCurrent()
+
+        assertEquals(SportCardErrorState.LoadFailed, store.state.sportsWidgetState.errorState)
+    }
+
+    @Test
+    fun `GIVEN the feature is disabled WHEN FetchMatches is dispatched THEN the matches are not refreshed`() = runTest {
+        val store = createStore(isFeatureEnabled = false, isVisible = true)
+
+        store.dispatch(SportsWidgetAction.FetchMatches)
+        testScheduler.runCurrent()
+
+        coVerify(exactly = 0) { refreshMatchesUseCase() }
+    }
+
+    @Test
+    fun `GIVEN the widget is hidden WHEN FetchMatches is dispatched THEN the matches are not refreshed`() = runTest {
+        val store = createStore(isFeatureEnabled = true, isVisible = false)
+
+        store.dispatch(SportsWidgetAction.FetchMatches)
+        testScheduler.runCurrent()
+
+        coVerify(exactly = 0) { refreshMatchesUseCase() }
+    }
+
+    @Test
+    fun `GIVEN the device is offline WHEN FetchMatches is dispatched THEN the matches are not refreshed`() = runTest {
+        val store = createStore(isFeatureEnabled = true, isVisible = true, isOnline = { false })
+
+        store.dispatch(SportsWidgetAction.FetchMatches)
+        testScheduler.runCurrent()
+
+        coVerify(exactly = 0) { refreshMatchesUseCase() }
+        assertEquals(SportCardErrorState.ConnectionInterrupted, store.state.sportsWidgetState.errorState)
+    }
+
+    @Test
+    fun `GIVEN the device was offline WHEN FetchMatches is dispatched again once online THEN the matches are refreshed`() =
+        runTest {
+            coEvery { refreshMatchesUseCase() } returns true
+            var isOnline = false
+            val store =
+                createStore(
+                    isFeatureEnabled = true,
+                    isVisible = true,
+                    isOnline = { isOnline },
+                    fetchMinIntervalSeconds = { 60 },
+                )
+
+            store.dispatch(SportsWidgetAction.FetchMatches)
+            testScheduler.runCurrent()
+
+            assertEquals(SportCardErrorState.ConnectionInterrupted, store.state.sportsWidgetState.errorState)
+
+            isOnline = true
+            store.dispatch(SportsWidgetAction.FetchMatches)
+            testScheduler.runCurrent()
+
+            coVerify(exactly = 1) { refreshMatchesUseCase() }
+            assertNull(store.state.sportsWidgetState.errorState)
+        }
+
+    @Test
+    fun `GIVEN a fetch happened WHEN FetchMatches is dispatched within the min interval THEN the matches are not refreshed`() =
+        runTest {
+            coEvery { refreshMatchesUseCase() } returns true
+            var clock = NOW
+            val store =
+                createStore(
+                    isFeatureEnabled = true,
+                    isVisible = true,
+                    fetchMinIntervalSeconds = { 60 },
+                    now = { clock },
+                )
+
+            store.dispatch(SportsWidgetAction.FetchMatches)
+            testScheduler.runCurrent()
+
+            clock += 59_000
+            store.dispatch(SportsWidgetAction.FetchMatches)
+            testScheduler.runCurrent()
+
+            coVerify(exactly = 1) { refreshMatchesUseCase() }
+        }
+
+    @Test
+    fun `GIVEN a fetch happened WHEN FetchMatches is dispatched after the min interval THEN the matches are refreshed again`() =
+        runTest {
+            coEvery { refreshMatchesUseCase() } returns true
+            var clock = NOW
+            val store =
+                createStore(
+                    isFeatureEnabled = true,
+                    isVisible = true,
+                    fetchMinIntervalSeconds = { 60 },
+                    now = { clock },
+                )
+
+            store.dispatch(SportsWidgetAction.FetchMatches)
+            testScheduler.runCurrent()
+
+            clock += 60_000
+            store.dispatch(SportsWidgetAction.FetchMatches)
+            testScheduler.runCurrent()
+
+            coVerify(exactly = 2) { refreshMatchesUseCase() }
+        }
+
+    @Test
+    fun `GIVEN a failed fetch WHEN FetchMatches is dispatched within the min interval THEN the matches are not refreshed again`() =
+        runTest {
+            coEvery { refreshMatchesUseCase() } returns false
+            var clock = NOW
+            val store =
+                createStore(
+                    isFeatureEnabled = true,
+                    isVisible = true,
+                    fetchMinIntervalSeconds = { 60 },
+                    now = { clock },
+                )
+
+            store.dispatch(SportsWidgetAction.FetchMatches)
+            testScheduler.runCurrent()
+
+            clock += 59_000
+            store.dispatch(SportsWidgetAction.FetchMatches)
+            testScheduler.runCurrent()
+
+            coVerify(exactly = 1) { refreshMatchesUseCase() }
+        }
+
+    @Test
+    fun `GIVEN a fetch is in progress WHEN FetchMatches is dispatched THEN the matches are not refreshed again`() =
+        runTest {
+            val result = CompletableDeferred<Boolean>()
+            coEvery { refreshMatchesUseCase() } coAnswers { result.await() }
+            val store = createStore(isFeatureEnabled = true, isVisible = true, fetchMinIntervalSeconds = { 0 })
+
+            store.dispatch(SportsWidgetAction.FetchMatches)
+            testScheduler.runCurrent()
+            store.dispatch(SportsWidgetAction.FetchMatches)
+            testScheduler.runCurrent()
+
+            coVerify(exactly = 1) { refreshMatchesUseCase() }
+
+            result.complete(true)
+            testScheduler.runCurrent()
+            store.dispatch(SportsWidgetAction.FetchMatches)
+            testScheduler.runCurrent()
+
+            coVerify(exactly = 2) { refreshMatchesUseCase() }
+        }
 
     @Test
     fun `GIVEN stored matches and the widget is enabled and visible WHEN StartAction is dispatched THEN matchCards is set from the stored matches`() =
@@ -321,27 +522,44 @@ class SportsWidgetRefreshMiddlewareTest {
         zoneId: () -> ZoneId = { ZoneId.of("America/New_York") },
         locale: () -> Locale = { Locale.US },
         is24HourFormat: () -> Boolean = { true },
+        isOnline: () -> Boolean = { true },
+        fetchMinIntervalSeconds: () -> Int = { 1 },
+        now: () -> Long = { NOW },
+        initialErrorState: SportCardErrorState? = null,
+        fetchDispatcher: CoroutineDispatcher = StandardTestDispatcher(testScheduler),
     ) =
         AppStore(
             initialState =
                 AppState(
-                    sportsWidgetState = SportsWidgetState(isFeatureEnabled = isFeatureEnabled, isVisible = isVisible)
+                    sportsWidgetState =
+                        SportsWidgetState(
+                            isFeatureEnabled = isFeatureEnabled,
+                            isVisible = isVisible,
+                            errorState = initialErrorState,
+                        )
                 ),
             middlewares =
                 listOf(
                     SportsWidgetRefreshMiddleware(
                         merinoSportsUpdater = lazy { updater },
                         merinoMatchesStorage = lazy { matchesStorage },
+                        merinoSportsUseCases = lazy { useCases },
+                        isOnline = isOnline,
+                        fetchMinIntervalSeconds = fetchMinIntervalSeconds,
                         is24HourFormat = is24HourFormat,
                         visualCompletenessQueue = queue,
+                        monotonicNowMs = now,
                         zoneId = zoneId,
                         locale = locale,
                         coroutineScope = backgroundScope,
+                        fetchDispatcher = fetchDispatcher,
                     )
                 ),
         )
 
     private companion object {
+        const val NOW = 0L
+
         val MERINO_MATCHES =
             MerinoMatches(
                 previous = emptyList(),

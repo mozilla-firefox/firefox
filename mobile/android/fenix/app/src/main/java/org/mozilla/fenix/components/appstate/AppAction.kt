@@ -788,6 +788,9 @@ sealed class AppAction : Action {
          */
         data class VisibilityChanged(val isVisible: Boolean) : SportsWidgetAction()
 
+        /** Dispatched to fetch the latest matches. */
+        data object FetchMatches : SportsWidgetAction()
+
         /**
          * Dispatched when new match data is available. Clears any active error.
          *

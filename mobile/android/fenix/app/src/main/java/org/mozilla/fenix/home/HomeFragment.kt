@@ -1308,6 +1308,11 @@ class HomeFragment : Fragment(), UserInteractionHandler, OnLongPressedListener {
         components.useCases.sessionUseCases.updateLastAccess()
 
         evaluateMessagesForMicrosurvey(components)
+
+        val appStore = components.appStore
+        if (appStore.state.sportsWidgetState.let { it.isFeatureEnabled && it.isVisible }) {
+            appStore.dispatch(AppAction.SportsWidgetAction.FetchMatches)
+        }
     }
 
     private fun evaluateMessagesForMicrosurvey(components: Components) =
