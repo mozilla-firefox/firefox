@@ -109,7 +109,7 @@ async function testSafariPasswordHelper(
 
   // Have the migrator claim that only BOOKMARKS are only available.
   sandbox
-    .stub(SafariProfileMigrator.prototype, "getImportableMigrateData")
+    .stub(SafariProfileMigrator.prototype, "getMigrateData")
     .resolves(MigrationUtils.resourceTypes.BOOKMARKS);
 
   let migrateStub;
