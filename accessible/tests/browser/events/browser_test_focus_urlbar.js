@@ -78,6 +78,9 @@ async function runTests() {
     await PlacesUtils.history.clear();
   });
 
+  // Pages visited by earlier tests add results which change the rows that are
+  // selected by the arrow keys in the tests below.
+  await PlacesUtils.history.clear();
   await PlacesTestUtils.addVisits([
     // eslint-disable-next-line sdl/no-insecure-url
     "http://example1.com/blah",
