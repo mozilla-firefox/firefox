@@ -53,18 +53,9 @@ XRBoundedReferenceSpace::GetOffsetReferenceSpace(
   RefPtr<XRBoundedReferenceSpace> offsetReferenceSpace =
       new XRBoundedReferenceSpace(GetParentObject(), mSession, mNativeOrigin);
 
-  // https://immersive-web.github.io/webxr/#multiply-transforms
-  // An XRRigidTransform is essentially a rotation followed by a translation
-  gfx::QuaternionDouble otherOrientation = aOriginOffset.RawOrientation();
-  // The resulting rotation is the two combined
-  offsetReferenceSpace->mOriginOffsetOrientation =
-      mOriginOffsetOrientation * otherOrientation;
-  // We first apply the rotation of aOriginOffset to
-  // mOriginOffsetPosition offset, then translate by the offset of
-  // aOriginOffset
-  offsetReferenceSpace->mOriginOffsetPosition =
-      otherOrientation.RotatePoint(mOriginOffsetPosition) +
-      aOriginOffset.RawPosition();
+  // https://immersive-web.github.io/webxr/#dom-xrreferencespace-getoffsetreferencespace
+  offsetReferenceSpace->mOriginOffset =
+      aOriginOffset.RawTransform() * mOriginOffset;
 
   return offsetReferenceSpace.forget();
 }
