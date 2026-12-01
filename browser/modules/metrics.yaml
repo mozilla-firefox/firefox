@@ -638,44 +638,6 @@ installation.first_seen:
     expires: never
     telemetry_mirror: INSTALLATION_FIRSTSEEN_PROFDIR_EXISTED
 
-  other_inst:
-    type: boolean
-    description: >
-      Whether there was already any non-MSIX install on this system
-    bugs:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1811374
-    data_reviews:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1811374
-    data_sensitivity:
-      - technical
-    send_in_pings:
-      - metrics
-      - new-profile
-    notification_emails:
-      - rtestard@mozilla.com
-      - application-update-telemetry-alerts@mozilla.com
-    expires: never
-    telemetry_mirror: INSTALLATION_FIRSTSEEN_OTHER_INST
-
-  other_msix_inst:
-    type: boolean
-    description: >
-      Whether there was already any MSIX install on this system
-    bugs:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1811374
-    data_reviews:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1811374
-    data_sensitivity:
-      - technical
-    send_in_pings:
-      - metrics
-      - new-profile
-    notification_emails:
-      - rtestard@mozilla.com
-      - application-update-telemetry-alerts@mozilla.com
-    expires: never
-    telemetry_mirror: INSTALLATION_FIRSTSEEN_OTHER_MSIX_INST
-
   silent:
     type: boolean
     description: >
@@ -923,14 +885,6 @@ installation:
       install_existed:
         description: >
           Whether there was already an install in this location
-        type: string
-      other_inst:
-        description: >
-          Whether there was already any non-MSIX install on this system
-        type: string
-      other_msix_inst:
-        description: >
-          Whether there was already any MSIX install on this system
         type: string
       profdir_existed:
         description: >
