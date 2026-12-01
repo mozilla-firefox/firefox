@@ -82,16 +82,23 @@ export class LoginManagerStorage_json {
   get decryptedPotentiallyVulnerablePasswords() {
     if (!this.__decryptedPotentiallyVulnerablePasswords) {
       this._store.ensureDataReady();
-      this.__decryptedPotentiallyVulnerablePasswords = [];
-      for (const potentiallyVulnerablePassword of this._store.data
-        .potentiallyVulnerablePasswords) {
-        const decryptedPotentiallyVulnerablePassword = this._crypto.decrypt(
-          potentiallyVulnerablePassword.encryptedPassword
-        );
-        this.__decryptedPotentiallyVulnerablePasswords.push(
-          decryptedPotentiallyVulnerablePassword
-        );
+      const decrypted = [];
+      for (const entry of this._store.data.potentiallyVulnerablePasswords) {
+        const encryptedPassword = entry?.encryptedPassword;
+        if (typeof encryptedPassword != "string") {
+          continue;
+        }
+        try {
+          decrypted.push(this._crypto.decrypt(encryptedPassword));
+        } catch (e) {
+          // Skip entries that can't be decrypted, but rethrow other errors
+          // like canceling the primary password prompt.
+          if (e.result != Cr.NS_ERROR_FAILURE) {
+            throw e;
+          }
+        }
       }
+      this.__decryptedPotentiallyVulnerablePasswords = decrypted;
     }
     return this.__decryptedPotentiallyVulnerablePasswords;
   }
