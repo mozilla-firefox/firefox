@@ -5,6 +5,8 @@
 const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
   AddonManager: "resource://gre/modules/AddonManager.sys.mjs",
+  GeneratedWidgetsProvider:
+    "moz-src:///toolkit/components/widgets/GeneratedWidgetsProvider.sys.mjs",
   GENERATION_ERRORS:
     "moz-src:///browser/components/widgets/WidgetGenerator.sys.mjs",
   WidgetCreator: "moz-src:///browser/components/widgets/WidgetCreator.sys.mjs",
@@ -188,6 +190,16 @@ export class WidgetsController {
    */
   dismiss() {
     WidgetsController.lastFailure.clear();
+  }
+
+  /**
+   * Uninstalls a generated widget.
+   *
+   * @param {string} id - The id of the generated widget.
+   * @returns {Promise<void>} Resolves once the widget is uninstalled.
+   */
+  delete(id) {
+    return lazy.GeneratedWidgetsProvider.uninstall(id);
   }
 
   handleEvent(event) {

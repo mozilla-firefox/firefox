@@ -1,0 +1,56 @@
+<?xml version="1.0"?>
+
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
+
+<?csp default-src chrome: ?>
+
+<window
+  id="deleteWidgetDialogWindow"
+  xmlns="http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul"
+  xmlns:html="http://www.w3.org/1999/xhtml"
+  xmlns:xul="http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul"
+  aria-labelledby="infoTitle"
+  aria-describedby="infoBody"
+>
+  <dialog
+    id="deleteWidgetDialog"
+    buttons="accept,cancel"
+    defaultButton="cancel"
+    buttonidaccept="widget-studio-delete-confirm-button"
+  >
+    <linkset>
+      <html:link rel="stylesheet" href="chrome://global/skin/global.css" />
+      <html:link
+        rel="stylesheet"
+        href="chrome://global/content/commonDialog.css"
+      />
+      <html:link
+        rel="stylesheet"
+        href="chrome://global/skin/commonDialog.css"
+      />
+      <html:link
+        rel="stylesheet"
+        href="chrome://browser/content/widgets/delete-widget-dialog.css"
+      />
+
+      <html:link rel="localization" href="preview/widgets.ftl" />
+    </linkset>
+
+    <div xmlns="http://www.w3.org/1999/xhtml" id="dialogGrid">
+      <div class="dialogRow" id="infoRow">
+        <div id="infoContainer">
+          <xul:description id="infoTitle" />
+          <xul:description
+            id="infoBody"
+            noinitialfocus="true"
+            data-l10n-id="widget-studio-delete-confirm-message"
+          />
+        </div>
+      </div>
+    </div>
+
+    <script src="chrome://browser/content/widgets/delete-widget-dialog.js" />
+  </dialog>
+</window>
