@@ -915,12 +915,12 @@ dom.parentprocess:
       scalar dom.parentprocess.process_launch_errors.
     bugs:
       - https://bugzil.la/1819311
+      - https://bugzil.la/2089152
     data_reviews:
       - https://bugzil.la/1819311
     notification_emails:
       - alissy@mozilla.com
     expires: never
-    telemetry_mirror: DOM_PARENTPROCESS_PROCESS_LAUNCH_ERRORS
 
 dom.fragment_parsing:
   inner_html:
@@ -1227,12 +1227,12 @@ dom:
       - AltData
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=1362114
+      - https://bugzil.la/2089152
     data_reviews:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=1362114
     notification_emails:
       - nicolas.b.pierron@mozilla.com
     expires: never
-    telemetry_mirror: h#DOM_SCRIPT_LOADING_SOURCE
 
   script_memory_cache_ever_hit:
     type: custom_distribution

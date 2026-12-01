@@ -1806,16 +1806,6 @@
     "releaseChannelCollection": "opt-out",
     "description": "Number of mobile devices associated with this Sync account. Recorded each time Sync successfully completes the 'clients' engine."
   },
-  "DOM_SCRIPT_LOADING_SOURCE": {
-    "record_in_processes": ["content"],
-    "products": ["firefox", "fennec"],
-    "alert_emails": ["nicolas.b.pierron@mozilla.com"],
-    "expires_in_version": "never",
-    "kind": "categorical",
-    "bug_numbers": [1362114],
-    "labels": ["Inline", "SourceFallback", "Source", "AltData"],
-    "description": "Record the input from which the bytes are coming from, for each script in a document."
-  },
   "VIDEO_DROPPED_FRAMES_PROPORTION": {
     "record_in_processes": ["content"],
     "products": ["firefox"],
