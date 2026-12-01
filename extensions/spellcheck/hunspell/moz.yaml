@@ -42,6 +42,7 @@ vendoring:
     - patches/bug1739761.patch
     - patches/bug2037089-build-fixes.patch
     - patches/bug2037089-hentry-pack.patch
+    - patches/5f0c5b2c9c1f6467661382ebe82a8626c20ec385.patch
 
   update-actions:
     - action: move-dir

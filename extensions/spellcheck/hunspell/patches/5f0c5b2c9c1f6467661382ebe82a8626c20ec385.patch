@@ -1,0 +1,33 @@
+From 5f0c5b2c9c1f6467661382ebe82a8626c20ec385 Mon Sep 17 00:00:00 2001
+From: ptrcnull <git@ptrcnull.me>
+Date: Sun, 15 Nov 2026 19:54:14 +0100
+Subject: [PATCH] Add missing include for std::ios_base
+
+`std::ios_base::openmode` is being used in the following file,
+which is defined in the `<ios>` header.
+Presently, the code compiles in some environments, but not in others,
+the WASI sysroot used during building Firefox being one of those:
+```
+src/hunspell/csutil.hxx:128:38: error: incomplete type 'std::ios_base' named in nested name specifier
+  128 |                                      std::ios_base::openmode mode);
+      |                                      ^~~~~~~~~~~~~~~
+/usr/share/wasi-sysroot/include/wasm32-wasip1/c++/v1/__fwd/ios.h:21:33: note: forward declaration of 'std::ios_base'
+   21 | class _LIBCPP_EXPORTED_FROM_ABI ios_base;
+      |                                 ^
+```
+---
+ src/csutil.hxx | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/src/csutil.hxx b/src/csutil.hxx
+index bc196a57c..205f2a942 100644
+--- a/src/csutil.hxx
++++ b/src/csutil.hxx
+@@ -81,6 +81,7 @@
+ #include <cassert>
+ #include <cstring>
+ #include <algorithm>
++#include <ios>
+ #include "w_char.hxx"
+ #include "htypes.hxx"
+ 
