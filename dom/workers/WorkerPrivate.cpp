@@ -2546,6 +2546,10 @@ void WorkerPrivate::OfflineStatusChangeEventInternal(bool aIsOffline) {
 
   data->mOnLine = !aIsOffline;
   WorkerGlobalScope* globalScope = GlobalScope();
+  if (!globalScope) {
+    // A navigator created later will use the updated mOnLine.
+    return;
+  }
   RefPtr<WorkerNavigator> nav = globalScope->GetExistingNavigator();
   if (nav) {
     nav->SetOnLine(data->mOnLine);
