@@ -25,7 +25,6 @@ ChromeUtils.defineESModuleGetters(lazy, {
   SessionStore:
     "moz-src:///browser/components/sessionstore/SessionStore.sys.mjs",
   SharingUtils: "moz-src:///browser/components/sharing/SharingUtils.sys.mjs",
-  ShortcutUtils: "resource://gre/modules/ShortcutUtils.sys.mjs",
 });
 
 const kPrefCustomizationDebug = "browser.uiCustomization.debug";
@@ -62,6 +61,8 @@ XPCOMUtils.defineLazyPreferenceGetter(
  *   other code, since Fluent would remove them.
  * - shortcutId: ID of the XUL <key> element for the shortcut, passed to the
  *   Fluent messages as the "$shortcut" variable.
+ * - l10nIdWithoutShortcut, tooltipL10nIdWithoutShortcut: Fluent identifiers
+ *   used instead of l10nId and tooltipL10nId while the key has no shortcut.
  *
  * @param {Element} aNode
  *   The element to change the attributes of.
@@ -71,7 +72,15 @@ XPCOMUtils.defineLazyPreferenceGetter(
 function setAttributes(aNode, aAttrs) {
   let doc = aNode.ownerDocument;
   for (let [name, value] of Object.entries(aAttrs)) {
-    if (["l10nId", "tooltipL10nId", "shortcutId"].includes(name)) {
+    if (
+      [
+        "l10nId",
+        "l10nIdWithoutShortcut",
+        "tooltipL10nId",
+        "tooltipL10nIdWithoutShortcut",
+        "shortcutId",
+      ].includes(name)
+    ) {
       continue;
     }
     if (!value) {
@@ -83,30 +92,27 @@ function setAttributes(aNode, aAttrs) {
     }
   }
 
-  let l10nArgs;
-  let shortcutEl;
   if (aAttrs.shortcutId) {
     aNode.setAttribute("data-shortcut-id", aAttrs.shortcutId);
-    if (aAttrs.tooltipL10nId) {
-      aNode.setAttribute("data-tooltip-l10n-id", aAttrs.tooltipL10nId);
+    for (let [prop, attr] of [
+      ["l10nId", "data-l10n-id-with-shortcut"],
+      ["l10nIdWithoutShortcut", "data-l10n-id-without-shortcut"],
+      ["tooltipL10nId", "data-tooltip-l10n-id-with-shortcut"],
+      ["tooltipL10nIdWithoutShortcut", "data-tooltip-l10n-id-without-shortcut"],
+    ]) {
+      if (aAttrs[prop]) {
+        aNode.setAttribute(attr, aAttrs[prop]);
+      }
     }
-    shortcutEl = doc.getElementById(aAttrs.shortcutId);
-    if (shortcutEl) {
-      l10nArgs = { shortcut: lazy.ShortcutUtils.prettifyShortcut(shortcutEl) };
-    }
+    lazy.CustomizableUI.localizeShortcutNode(aNode);
+    return;
   }
   if (aAttrs.l10nId) {
-    doc.l10n.setAttributes(aNode, aAttrs.l10nId, l10nArgs);
+    doc.l10n.setAttributes(aNode, aAttrs.l10nId);
   }
   if (aAttrs.tooltipL10nId) {
-    doc.l10n.formatValue(aAttrs.tooltipL10nId, l10nArgs).then(tooltip => {
-      // A shortcut change may have finished formatting first.
-      if (
-        !shortcutEl ||
-        lazy.ShortcutUtils.prettifyShortcut(shortcutEl) == l10nArgs.shortcut
-      ) {
-        aNode.setAttribute("tooltiptext", tooltip);
-      }
+    doc.l10n.formatValue(aAttrs.tooltipL10nId).then(tooltip => {
+      aNode.setAttribute("tooltiptext", tooltip);
     });
   }
 }
@@ -123,6 +129,7 @@ export const CustomizableWidgets = [
     type: "view",
     viewId: "PanelUI-history",
     l10nId: "toolbar-button-history",
+    l10nIdWithoutShortcut: "toolbar-button-history-without-shortcut",
     shortcutId: "key_gotoHistory",
     recentlyClosedTabsPanel: "appMenu-library-recentlyClosedTabs",
     recentlyClosedWindowsPanel: "appMenu-library-recentlyClosedWindows",
@@ -276,6 +283,7 @@ export const CustomizableWidgets = [
   {
     id: "save-page-button",
     l10nId: "toolbar-button-save-page",
+    l10nIdWithoutShortcut: "toolbar-button-save-page-without-shortcut",
     shortcutId: "key_savePage",
     onCreated(aNode) {
       aNode.setAttribute("command", "Browser:SavePage");
@@ -284,6 +292,7 @@ export const CustomizableWidgets = [
   {
     id: "print-button",
     l10nId: "navbar-print",
+    l10nIdWithoutShortcut: "navbar-print-without-shortcut",
     shortcutId: "printKb",
     keepBroadcastAttributesWhenCustomizing: true,
     onCreated(aNode) {
@@ -293,6 +302,7 @@ export const CustomizableWidgets = [
   {
     id: "find-button",
     l10nId: "toolbar-button-find",
+    l10nIdWithoutShortcut: "toolbar-button-find-without-shortcut",
     shortcutId: "key_find",
     onCommand(aEvent) {
       let win = aEvent.target.documentGlobal;
@@ -304,6 +314,7 @@ export const CustomizableWidgets = [
   {
     id: "open-file-button",
     l10nId: "toolbar-button-open-file",
+    l10nIdWithoutShortcut: "toolbar-button-open-file-without-shortcut",
     shortcutId: "openFileKb",
     onCreated(aNode) {
       aNode.setAttribute("command", "Browser:OpenFile");
@@ -354,6 +365,7 @@ export const CustomizableWidgets = [
           command: "cmd_fullZoomReduce",
           closemenu: "none",
           l10nId: "toolbar-button-zoom-out",
+          l10nIdWithoutShortcut: "toolbar-button-zoom-out-without-shortcut",
           shortcutId: "key_fullZoomReduce",
           class: "toolbarbutton-1 toolbarbutton-combined",
         },
@@ -362,6 +374,8 @@ export const CustomizableWidgets = [
           command: "cmd_fullZoomReset",
           closemenu: "none",
           tooltipL10nId: "toolbar-button-zoom-reset-tooltip",
+          tooltipL10nIdWithoutShortcut:
+            "toolbar-button-zoom-reset-without-shortcut-tooltip",
           shortcutId: "key_fullZoomReset",
           class: "toolbarbutton-1 toolbarbutton-combined",
         },
@@ -370,6 +384,7 @@ export const CustomizableWidgets = [
           command: "cmd_fullZoomEnlarge",
           closemenu: "none",
           l10nId: "toolbar-button-zoom-in",
+          l10nIdWithoutShortcut: "toolbar-button-zoom-in-without-shortcut",
           shortcutId: "key_fullZoomEnlarge",
           class: "toolbarbutton-1 toolbarbutton-combined",
         },
@@ -1118,6 +1133,7 @@ if (PrivateBrowsingUtils.enabled) {
   CustomizableWidgets.push({
     id: "privatebrowsing-button",
     l10nId: "toolbar-button-new-private-window",
+    l10nIdWithoutShortcut: "toolbar-button-new-private-window-without-shortcut",
     shortcutId: "key_privatebrowsing",
     onCommand(e) {
       let win = e.target.documentGlobal;

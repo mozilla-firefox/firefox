@@ -865,3 +865,48 @@ add_task(async function testTooltipsWithoutShortcut() {
     "The new tab button's name shows the shortcut again"
   );
 });
+
+// Test that toolbar buttons use their messages without the shortcut while it
+// is cleared, both when it changes and when the button is created afterwards.
+add_task(async function testToolbarButtonsWithoutShortcut() {
+  CustomizableUI.addWidgetToArea("find-button", CustomizableUI.AREA_NAVBAR);
+  CustomizableUI.addWidgetToArea("zoom-controls", CustomizableUI.AREA_NAVBAR);
+  registerCleanupFunction(() => {
+    CustomizableUI.removeWidgetFromArea("find-button");
+    CustomizableUI.removeWidgetFromArea("zoom-controls");
+  });
+  const plainZoomReset = await document.l10n.formatValue(
+    "toolbar-button-zoom-reset-without-shortcut-tooltip"
+  );
+  const check = async (win, state) => {
+    const find = win.document.getElementById("find-button");
+    is(
+      win.document.l10n.getAttributes(find).id,
+      "toolbar-button-find-without-shortcut",
+      `${state}: the Find button uses its message without the shortcut`
+    );
+    const zoomReset = win.document.getElementById("zoom-reset-button");
+    await BrowserTestUtils.waitForMutationCondition(
+      zoomReset,
+      { attributeFilter: ["tooltiptext"] },
+      () => zoomReset.getAttribute("tooltiptext") == plainZoomReset
+    );
+    ok(true, `${state}: the Reset Zoom tooltip has no shortcut`);
+  };
+
+  CustomKeys.clearKey("key_find");
+  CustomKeys.clearKey("key_fullZoomReset");
+  await check(window, "Cleared while open");
+
+  const newWin = await BrowserTestUtils.openNewBrowserWindow();
+  await check(newWin, "Created after clearing");
+  await BrowserTestUtils.closeWindow(newWin);
+
+  CustomKeys.resetKey("key_find");
+  CustomKeys.resetKey("key_fullZoomReset");
+  is(
+    document.l10n.getAttributes(document.getElementById("find-button")).id,
+    "toolbar-button-find",
+    "The Find button uses its message with the shortcut again"
+  );
+});
