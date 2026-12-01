@@ -86,16 +86,17 @@ linux64-rust-1.99-dev:
             RUSTFLAGS_BOOTSTRAP: '-Clink-arg=-Wl,--undefined-version'
             RUSTFLAGS_NOT_BOOTSTRAP: '-Clink-arg=-Wl,--undefined-version'
     run:
+        script: build_rust.py
         arguments: [
             '--patch', 'rust-vendor-std.patch',
             '--patch', 'Zprofile.patch',
-            '--channel', 'dev',
             '--host', 'x86_64-unknown-linux-gnu',
             '--target', 'x86_64-unknown-linux-gnu',
         ]
         resources:
             - build/build-rust/rust-vendor-std.patch
             - build/build-rust/Zprofile.patch
+            - taskcluster/scripts/misc/repack_rust.py
         toolchain-alias:
             by-project:
                 toolchains: null
@@ -118,10 +119,10 @@ linux64-rust-android-1.99-dev:
             RUSTFLAGS_BOOTSTRAP: '-Clink-arg=-Wl,--undefined-version'
             RUSTFLAGS_NOT_BOOTSTRAP: '-Clink-arg=-Wl,--undefined-version'
     run:
+        script: build_rust.py
         arguments: [
             '--patch', 'rust-vendor-std.patch',
             '--patch', 'Zprofile.patch',
-            '--channel', 'dev',
             '--host', 'x86_64-unknown-linux-gnu',
             '--target', 'x86_64-unknown-linux-gnu',
             '--target', 'x86_64-linux-android',
@@ -129,6 +130,7 @@ linux64-rust-android-1.99-dev:
         resources:
             - build/build-rust/rust-vendor-std.patch
             - build/build-rust/Zprofile.patch
+            - taskcluster/scripts/misc/repack_rust.py
         toolchain-alias:
             by-project:
                 toolchains: null
@@ -147,16 +149,17 @@ win64-rust-1.99-dev:
     treeherder:
         symbol: TW64(rust-dev)
     run:
+        script: build_rust.py
         arguments: [
             '--patch', 'rust-vendor-std.patch',
             '--patch', 'Zprofile.patch',
-            '--channel', 'dev',
             '--host', 'x86_64-pc-windows-msvc',
             '--target', 'x86_64-pc-windows-msvc',
         ]
         resources:
             - build/build-rust/rust-vendor-std.patch
             - build/build-rust/Zprofile.patch
+            - taskcluster/scripts/misc/repack_rust.py
         toolchain-alias:
             by-project:
                 toolchains: null
@@ -402,16 +405,17 @@ linux64-rust-nightly-dev:
             RUSTFLAGS_BOOTSTRAP: '-Clink-arg=-Wl,--undefined-version'
             RUSTFLAGS_NOT_BOOTSTRAP: '-Clink-arg=-Wl,--undefined-version'
     run:
+        script: build_rust.py
         arguments: [
             '--patch', 'rust-vendor-std.patch',
             '--patch', 'Zprofile.patch',
-            '--channel', 'dev',
             '--host', 'x86_64-unknown-linux-gnu',
             '--target', 'x86_64-unknown-linux-gnu',
         ]
         resources:
             - build/build-rust/rust-vendor-std.patch
             - build/build-rust/Zprofile.patch
+            - taskcluster/scripts/misc/repack_rust.py
         toolchain-alias:
             by-project:
                 toolchains: linux64-rust-dev
@@ -436,10 +440,10 @@ linux64-rust-android-nightly-dev:
             RUSTFLAGS_BOOTSTRAP: '-Clink-arg=-Wl,--undefined-version'
             RUSTFLAGS_NOT_BOOTSTRAP: '-Clink-arg=-Wl,--undefined-version'
     run:
+        script: build_rust.py
         arguments: [
             '--patch', 'rust-vendor-std.patch',
             '--patch', 'Zprofile.patch',
-            '--channel', 'dev',
             '--host', 'x86_64-unknown-linux-gnu',
             '--target', 'x86_64-unknown-linux-gnu',
             '--target', 'x86_64-linux-android',
@@ -447,6 +451,7 @@ linux64-rust-android-nightly-dev:
         resources:
             - build/build-rust/rust-vendor-std.patch
             - build/build-rust/Zprofile.patch
+            - taskcluster/scripts/misc/repack_rust.py
         toolchain-alias:
             by-project:
                 toolchains: linux64-rust-android-dev
@@ -467,16 +472,17 @@ win64-rust-nightly-dev:
     treeherder:
         symbol: TW64(rust-dev-nightly)
     run:
+        script: build_rust.py
         arguments: [
             '--patch', 'rust-vendor-std.patch',
             '--patch', 'Zprofile.patch',
-            '--channel', 'dev',
             '--host', 'x86_64-pc-windows-msvc',
             '--target', 'x86_64-pc-windows-msvc',
         ]
         resources:
             - build/build-rust/rust-vendor-std.patch
             - build/build-rust/Zprofile.patch
+            - taskcluster/scripts/misc/repack_rust.py
         toolchain-alias:
             by-project:
                 toolchains: win64-rust-dev

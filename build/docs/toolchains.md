@@ -42,17 +42,17 @@ clang more directly.
 
 ### Rust
 
-Rust builds are handled by {searchfox}`repack_rust.py <taskcluster/scripts/misc/repack_rust.py>`. The primary purpose of
-that script is to download prebuilt tarballs from the Rust project.
+Rust repacks are handled by {searchfox}`repack_rust.py <taskcluster/scripts/misc/repack_rust.py>`, which
+downloads prebuilt tarballs from the Rust project. Builds from source are
+handled by {searchfox}`build_rust.py <taskcluster/scripts/misc/build_rust.py>`.
 
-It uses the same basic format as `rustup` for specifying the toolchain
-(via `--channel`):
+`repack_rust.py` uses the same basic format as `rustup` for specifying the
+toolchain (via `--channel`):
 
 - request a stable build with `1.xx.y` (e.g. `1.47.0`)
 - request a beta build with `beta-yyyy-mm-dd` (e.g. `beta-2020-08-26`)
 - request a nightly build with `nightly-yyyy-mm-dd` (e.g. `nightly-2020-08-26`)
 - request a build from [Rust's ci] with `bors-$sha` (e.g. `bors-796a2a9bbe7614610bd67d4cd0cf0dfff0468778`)
-- request a from-source build with `dev`
 
 ### Rust From Source
 
@@ -68,7 +68,7 @@ Rust's build dependencies are fairly minimal, and it has a sanity check
 that should catch any missing or too-old dependencies. See the [Rust README]
 for more details.
 
-Patches are set via {searchfox}`the --patch flag <mozilla-central/rev/168c45a7acc44e9904cfd4eebcb9eb080e05699c:taskcluster/scripts/misc/repack_rust.py#667-675>` (passed via `toolchain/rust.yml`).
+Patches are set via {searchfox}`the --patch flag <taskcluster/scripts/misc/build_rust.py#234-245>` (passed via `toolchain/rust.yml`).
 Patch paths are assumed to be relative to `/build/build-rust/`, and may be
 optionally prefixed with `module-path:` to specify they apply to that git
 submodule in the Rust source. e.g. `--patch src/llvm-project:mypatch.diff`
@@ -76,7 +76,7 @@ patches rust's llvm with `/build/build-rust/mypatch.diff`. There are no
 currently checked in rust patches to use as an example, but they should be
 the same format as {searchfox}`the clang ones <mozilla-central/rev/168c45a7acc44e9904cfd4eebcb9eb080e05699c:build/build-clang/static-llvm-symbolizer.patch>`.
 
-Rust builds are not currently configurable, and uses a {searchfox}`hardcoded config.toml <mozilla-central/rev/168c45a7acc44e9904cfd4eebcb9eb080e05699c:taskcluster/scripts/misc/repack_rust.py#384-421>`,
+Rust builds are not currently configurable, and uses a {searchfox}`hardcoded config.toml <taskcluster/scripts/misc/build_rust.py#79-155>`,
 which you may need to edit for your purposes. See Rust's [example config] for
 details/defaults. Note that these options do occasionally change, so be sure
 you're using options for the version you're targeting. For instance, there was
@@ -91,7 +91,7 @@ what needs to be done to get this working.
 While Rust generally maintains a clean tree for building `rustc` and
 `cargo`, other tools like `rustfmt` or `miri` are allowed to be
 transiently broken. This means not every commit in the Rust tree will be
-able to build the {searchfox}`tools we require <mozilla-central/rev/168c45a7acc44e9904cfd4eebcb9eb080e05699c:taskcluster/scripts/misc/repack_rust.py#398>`.
+able to build the {searchfox}`tools we require <taskcluster/scripts/misc/build_rust.py#86>`.
 
 Although `repack_rust` considers `rustfmt` an optional package, Rust builds
 do not currently implement this and will fail if `rustfmt` is busted. Some

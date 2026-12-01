@@ -7,6 +7,9 @@
 This script downloads and repacks official rust language builds
 with the necessary tool and target support for the Firefox
 build environment.
+
+For building a toolchain from source instead, see build_rust.py, which
+uses this script as a module.
 """
 
 import argparse
@@ -16,8 +19,6 @@ import os
 import shutil
 import subprocess
 import tarfile
-import tempfile
-import textwrap
 from contextlib import contextmanager
 
 import zstandard
@@ -366,260 +367,60 @@ def fetch_manifest(channel="stable", host=None, targets=()):
     return manifest
 
 
-def patch_src(patch, module):
-    log(f"Patching Rust src... {module} with {patch}")
-    patch = os.path.realpath(patch)
-    subprocess.check_call(["patch", "-d", module, "-p1", "-i", patch, "--fuzz=0", "-s"])
-
-
-def build_src(install_dir, host, targets, patches):
-    install_dir = os.path.abspath(install_dir)
-    fetches = os.environ["MOZ_FETCHES_DIR"]
-    rust_dir = os.path.join(fetches, "rust")
-    patch_dir = os.path.join(os.environ["GECKO_PATH"], "build", "build-rust")
-
-    # Clear and remake any previous install directory.
-    try:
-        shutil.rmtree(install_dir)
-    except OSError as e:
-        if e.errno != errno.ENOENT:
-            raise
-    os.makedirs(install_dir)
-
-    # Patch the src (see the --patch flag's description for details)
-    for p in patches:
-        module, colon, file = p.partition(":")
-        if not colon:
-            module, file = "", p
-        patch_file = os.path.join(patch_dir, file)
-        patch_module = os.path.join(rust_dir, module)
-        patch_src(patch_file, patch_module)
-
-    log("Building Rust...")
-
-    example_config = ""
-    for example_toml in ("config.example.toml", "config.toml.example"):
-        path = os.path.join(rust_dir, example_toml)
-        if os.path.exists(path):
-            with open(path) as file:
-                example_config = file.read()
-                break
-
-    if "ignore-git" in example_config:
-        omit_git_hash = "ignore-git"
-    else:
-        omit_git_hash = "omit-git-hash"
-
-    # Rust builds are configured primarily through a config.toml file.
-    #
-    # `sysconfdir` is overloaded to be relative instead of absolute.
-    # This is the default of `install.sh`, but for whatever reason
-    # `x.py install` has its own default of `/etc` which we don't want.
-    base_config = textwrap.dedent(
-        """
-        [build]
-        docs = false
-        sanitizers = true
-        profiler = true
-        extended = true
-        tools = ["analysis", "cargo", "rustdoc", "rustfmt", "clippy", "src", "rust-analyzer"]
-        cargo-native-static = true
-        """
-    )
-
-    if any("android" in target for target in targets):
-        base_config += f"""android-ndk = "{fetches}/android-ndk"\n"""
-
-    base_config += textwrap.dedent(
-        f"""
-        [rust]
-        {omit_git_hash} = false
-        bootstrap-override-lld = true
-
-        [install]
-        prefix = "/"
-
-        [llvm]
-        download-ci-llvm = false
-        """
-    )
-    if "msvc" in host:
-        assert all("msvc" in target for target in targets)
-        base_config += textwrap.dedent(
-            f"""
-            ldflags = "-winsysroot:{fetches}/vs"
-
-            [llvm.build-config]
-            CMAKE_MT = "llvm-mt.exe"
-            CMAKE_ASM_MASM_COMPILER = "ml64.exe"
-            """
-        )
-    else:
-        assert all("msvc" not in target for target in targets)
-
-    def target_config(target):
-        if "msvc" in target:
-            return textwrap.dedent(
-                f"""
-                [target.{target}]
-                cc = "clang-cl.bat"
-                cxx = "clang-cl.bat"
-                linker = "lld-link.bat"
-                ar = "llvm-lib"
-                """
-            )
-        elif "android" in target:
-            # Let x.py pick the compiler from the NDK
-            return textwrap.dedent(
-                f"""
-                [target.{target}]
-                """
-            )
-        else:
-            # Rust requires these to be specified per-target
-            return textwrap.dedent(
-                f"""
-                [target.{target}]
-                cc = "clang"
-                cxx = "clang++"
-                linker = "clang"
-                """
-            )
-
-    final_config = base_config
-    for target in sorted(set(targets) | set([host])):
-        final_config = final_config + target_config(target)
-
-    with open(os.path.join(rust_dir, "config.toml"), "w") as file:
-        file.write(final_config)
-
-    # Setup the env so compilers and toolchains are visible
-    clang = os.path.join(fetches, "clang")
-    clang_bin = os.path.join(clang, "bin")
-    clang_lib = os.path.join(clang, "lib")
-    sysroot = os.path.join(fetches, "sysroot")
-
-    with tempfile.TemporaryDirectory() as tmpdir:
-        # The rust build doesn't offer much in terms of overriding compiler flags
-        # when it builds LLVM's compiler-rt, but we want to build with a sysroot.
-        # So, we create wrappers for clang and clang++ that add the sysroot to the
-        # command line.
-        for exe in ("clang", "clang++"):
-            tmp_exe = os.path.join(tmpdir, exe)
-            with open(tmp_exe, "w") as fh:
-                fh.write("#!/bin/sh\n")
-                fh.write(f'exec {clang_bin}/{exe} --sysroot={sysroot} "$@"\n')
-            os.chmod(tmp_exe, 0o755)
-
-        if "msvc" in host:
-            # Same thing for the linker on windows, where we want to add the MSVC
-            # sysroot
-            with open(os.path.join(tmpdir, "lld-link.bat"), "w") as fh:
-                fh.write("@echo off\n")
-                fh.write(f"{clang_bin}/lld-link.exe -winsysroot:{fetches}/vs %*")
-            # And clang-cl.
-            with open(os.path.join(tmpdir, "clang-cl.bat"), "w") as fh:
-                fh.write("@echo off\n")
-                fh.write(
-                    f"{clang_bin}/clang-cl.exe -Xclang -ivfsoverlay -Xclang {fetches}/vs/overlay.yaml -winsysroot {fetches}/vs %*"
-                )
-            # cc-rs expects to find ml64.exe to build asm files, without a way to override it.
-            shutil.copy(f"{clang_bin}/llvm-ml.exe", f"{tmpdir}/ml64.exe")
-
-        env = os.environ.copy()
-        env.update({
-            "PATH": os.pathsep.join((tmpdir, clang_bin, os.environ["PATH"])),
-            "LD_LIBRARY_PATH": clang_lib,
-            "DESTDIR": install_dir,
-        })
-        if "msvc" in host:
-            cmake_bin = os.path.join(fetches, "cmake", "bin")
-            ninja_bin = os.path.join(fetches, "ninja", "bin")
-            env.update({
-                "PATH": os.pathsep.join((env["PATH"], cmake_bin, ninja_bin)),
-                "CC_x86_64_pc_windows_msvc": "clang-cl.bat",
-                "CXX_x86_64_pc_windows_msvc": "clang-cl.bat",
-                "AR_x86_64_pc_windows_msvc": "llvm-lib",
-                "RUSTC_WINDOWS_RC": "llvm-rc",
-            })
-
-        # x.py install does everything we need for us.
-        # If you're running into issues, consider using `-vv` to debug it.
-        command = [
-            "python3",
-            "x.py",
-            "install",
-            "-v",
-            "--host",
-            host,
-            "--build",
-            host,
-            "--target",
-            ",".join(targets),
-        ]
-
-        subprocess.check_call(command, stderr=subprocess.STDOUT, env=env, cwd=rust_dir)
-
-
 def repack(
     host,
     targets,
     channel="stable",
     cargo_channel=None,
-    patches=[],
 ):
     install_dir = "rustc"
-    if channel == "dev":
-        build_src(install_dir, host, targets, patches)
+    setup_gpg()
+    log("Repacking rust for %s supporting %s..." % (host, targets))
+    manifest = fetch_manifest(channel, host, targets)
+    log("Using manifest for rust %s as of %s." % (channel, manifest["date"]))
+    if cargo_channel == channel:
+        cargo_manifest = manifest
     else:
-        if patches:
-            raise ValueError(
-                'Patch specified, but channel "%s" is not "dev"!'
-                "\nPatches are only for building from source." % channel
-            )
-        setup_gpg()
-        log("Repacking rust for %s supporting %s..." % (host, targets))
-        manifest = fetch_manifest(channel, host, targets)
-        log("Using manifest for rust %s as of %s." % (channel, manifest["date"]))
-        if cargo_channel == channel:
-            cargo_manifest = manifest
-        else:
-            cargo_manifest = fetch_manifest(cargo_channel, host, targets)
-            log(
-                "Using manifest for cargo %s as of %s."
-                % (cargo_channel, cargo_manifest["date"])
-            )
+        cargo_manifest = fetch_manifest(cargo_channel, host, targets)
+        log(
+            "Using manifest for cargo %s as of %s."
+            % (cargo_channel, cargo_manifest["date"])
+        )
 
-        log("Fetching packages...")
-        rustc = fetch_package(manifest, "rustc", host)
-        cargo = fetch_package(cargo_manifest, "cargo", host)
-        stds = fetch_std(manifest, targets)
-        rustsrc = fetch_package(manifest, "rust-src", host)
-        rustfmt = fetch_optional(manifest, "rustfmt-preview", host)
-        clippy = fetch_optional(manifest, "clippy-preview", host)
-        rust_analyzer = fetch_optional(manifest, "rust-analyzer-preview", host)
+    log("Fetching packages...")
+    rustc = fetch_package(manifest, "rustc", host)
+    cargo = fetch_package(cargo_manifest, "cargo", host)
+    stds = fetch_std(manifest, targets)
+    rustsrc = fetch_package(manifest, "rust-src", host)
+    rustfmt = fetch_optional(manifest, "rustfmt-preview", host)
+    clippy = fetch_optional(manifest, "clippy-preview", host)
+    rust_analyzer = fetch_optional(manifest, "rust-analyzer-preview", host)
 
-        log("Installing packages...")
+    log("Installing packages...")
 
-        # Clear any previous install directory.
-        try:
-            shutil.rmtree(install_dir)
-        except OSError as e:
-            if e.errno != errno.ENOENT:
-                raise
-        install(os.path.basename(rustc["url"]), install_dir)
-        install(os.path.basename(cargo["url"]), install_dir)
-        install(os.path.basename(rustsrc["url"]), install_dir)
-        if rustfmt:
-            install(os.path.basename(rustfmt["url"]), install_dir)
-        if clippy:
-            install(os.path.basename(clippy["url"]), install_dir)
-        if rust_analyzer:
-            install(os.path.basename(rust_analyzer["url"]), install_dir)
-        for std in stds:
-            install(os.path.basename(std["url"]), install_dir)
-            pass
+    # Clear any previous install directory.
+    try:
+        shutil.rmtree(install_dir)
+    except OSError as e:
+        if e.errno != errno.ENOENT:
+            raise
+    install(os.path.basename(rustc["url"]), install_dir)
+    install(os.path.basename(cargo["url"]), install_dir)
+    install(os.path.basename(rustsrc["url"]), install_dir)
+    if rustfmt:
+        install(os.path.basename(rustfmt["url"]), install_dir)
+    if clippy:
+        install(os.path.basename(clippy["url"]), install_dir)
+    if rust_analyzer:
+        install(os.path.basename(rust_analyzer["url"]), install_dir)
+    for std in stds:
+        install(os.path.basename(std["url"]), install_dir)
 
+    package_toolchain(install_dir)
+
+
+def package_toolchain(install_dir):
+    """Archive the given toolchain directory and move it to $UPLOAD_DIR."""
     log("Creating archive...")
     tar_file = install_dir + ".tar.zst"
     build_tar_package(tar_file, ".", install_dir)
@@ -658,6 +459,32 @@ def expand_platform(name):
     return platforms.get(name, name)
 
 
+def add_platform_arguments(parser):
+    """Add the --host/--target arguments shared with build_rust.py."""
+    parser.add_argument(
+        "--host",
+        default="linux64",
+        help="Host platform for the toolchain executable:"
+        " e.g. linux64 or aarch64-linux-android."
+        " Defaults to linux64.",
+    )
+    parser.add_argument(
+        "--target",
+        dest="targets",
+        action="append",
+        default=[],
+        help="Additional target platform to support:"
+        " e.g. linux64 or i686-pc-windows-gnu."
+        " can be given more than once.",
+    )
+
+
+def expand_platforms(args):
+    """Expand the shortcut names given to --host/--target, in place."""
+    args.host = expand_platform(args.host)
+    args.targets = [expand_platform(t) for t in args.targets]
+
+
 def validate_channel(channel):
     """Require a specific release version.
 
@@ -681,8 +508,8 @@ def args():
         help="Release channel to use:"
         " 1.xx.y, beta-yyyy-mm-dd,"
         " nightly-yyyy-mm-dd,"
-        " bors-$rev (grab a build from rust's CI),"
-        " or dev (build from source).",
+        " bors-$rev (grab a build from rust's CI)."
+        " To build from source, use build_rust.py instead.",
         required=True,
     )
     parser.add_argument(
@@ -691,47 +518,20 @@ def args():
         help='Allow to use e.g. "nightly" without a date as a channel.',
     )
     parser.add_argument(
-        "--patch",
-        dest="patches",
-        action="append",
-        default=[],
-        help="apply the given patch file to a dev build."
-        " Patch files should be placed in /build/build-rust."
-        " Patches can be prefixed with `module-path:` to specify they"
-        " apply to that git submodule in the Rust source."
-        " e.g. `src/llvm-project:mypatch.diff` patches rust's llvm."
-        " Can be given more than once.",
-    )
-    parser.add_argument(
         "--cargo-channel",
         help="Release channel version to use for cargo."
         " Defaults to the same as --channel.",
     )
-    parser.add_argument(
-        "--host",
-        help="Host platform for the toolchain executable:"
-        " e.g. linux64 or aarch64-linux-android."
-        " Defaults to linux64.",
-    )
-    parser.add_argument(
-        "--target",
-        dest="targets",
-        action="append",
-        default=[],
-        help="Additional target platform to support:"
-        " e.g. linux64 or i686-pc-windows-gnu."
-        " can be given more than once.",
-    )
+    add_platform_arguments(parser)
     args = parser.parse_args()
     if not args.cargo_channel:
         args.cargo_channel = args.channel
+    if "dev" in (args.channel, args.cargo_channel):
+        parser.error('Channel "dev" is not supported, use build_rust.py instead.')
     if not args.allow_generic_channel:
         validate_channel(args.channel)
         validate_channel(args.cargo_channel)
-    if not args.host:
-        args.host = "linux64"
-    args.host = expand_platform(args.host)
-    args.targets = [expand_platform(t) for t in args.targets]
+    expand_platforms(args)
     delattr(args, "allow_generic_channel")
 
     return args
