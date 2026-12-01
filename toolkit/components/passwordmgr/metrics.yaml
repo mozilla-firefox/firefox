@@ -113,6 +113,7 @@ pwmgr:
       - https://bugzil.la/1969169
       - https://bugzil.la/1999882
       - https://bugzil.la/2048463
+      - https://bugzil.la/2097924
     data_reviews: &pwmgr_doorhanger_submitted_data_reviews
       - https://bugzil.la/1650929
       - https://bugzil.la/1650941
@@ -120,9 +121,10 @@ pwmgr:
       - https://bugzil.la/1714252
       - https://bugzil.la/1754637
       - https://bugzil.la/1850872
+      - https://bugzil.la/2097924
     notification_emails: &pwmgr_doorhanger_submitted_emails
       - passwords-dev@mozilla.org
-    expires: 165
+    expires: never
     extra_keys: &pwmgr_doorhanger_submitted_extra
       did_edit_un:
         description: >
@@ -162,7 +164,7 @@ pwmgr:
     bugs: *pwmgr_doorhanger_submitted_bugs
     data_reviews: *pwmgr_doorhanger_submitted_data_reviews
     notification_emails: *pwmgr_doorhanger_submitted_emails
-    expires: 165
+    expires: never
     extra_keys: *pwmgr_doorhanger_submitted_extra
 
   saved_login_used_form_login:

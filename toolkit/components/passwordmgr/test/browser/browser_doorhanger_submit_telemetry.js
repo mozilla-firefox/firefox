@@ -54,6 +54,36 @@ const TEST_CASES = [
   },
   /////////////////
   {
+    description:
+      "Saving a new login with a doorhanger-edited password sends a 'pw edited' save event",
+    savedLogin: undefined,
+    userActions: [
+      {
+        pageChanges: {
+          username: "pageUn",
+          password: "pagePw",
+        },
+        doorhangerChanges: [
+          {
+            typedPassword: "doorhangerPw",
+          },
+        ],
+      },
+    ],
+    expectedEvents: [
+      {
+        type: "save",
+        ping: {
+          did_edit_un: "false",
+          did_select_un: "false",
+          did_edit_pw: "true",
+          did_select_pw: "false",
+        },
+      },
+    ],
+  },
+  /////////////////
+  {
     description: "Saving two logins sends two events",
     userActions: [
       {
