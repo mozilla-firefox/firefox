@@ -1199,10 +1199,9 @@ export class FormAutofillParent extends JSWindowActorParent {
    * @param {string} searchString
    *                 The search string used to filter autocomplete entries.
    * @param {object} options
-   * @param {string} options.fieldName
-   *                 The name of the field for which autocomplete entries are being fetched.
    * @param {string} options.elementId
    *                 The id of the element for which we are searching for an autocomplete entry.
+   *                 The records are looked up by the field name the section holds for this element.
    * @param {string} options.scenarioName
    *                 The scenario name used in the autocomplete operation to fetch external entries.
    * @returns {Promise<object>} A promise that resolves to an object containing two properties: `records` and `externalEntries`.
@@ -1211,7 +1210,7 @@ export class FormAutofillParent extends JSWindowActorParent {
    *         `allFieldNames` is an array containing all the matched field name found in this section.
    */
   async searchAutoCompleteEntries(searchString, options) {
-    const { fieldName, elementId, inputType, scenarioName } = options;
+    const { elementId, inputType, scenarioName } = options;
 
     const section = this.getSectionByElementId(elementId);
     if (!section.isValidSection() || !section.isEnabled()) {
@@ -1240,7 +1239,7 @@ export class FormAutofillParent extends JSWindowActorParent {
     // Retrieve information for the autocomplete entry
     const recordsPromise = this.getRecords({
       searchString,
-      fieldName,
+      fieldName: fieldDetail.fieldName,
     });
 
     const [records, relayEntries, smartFormFillEntries] = await Promise.all([
