@@ -480,7 +480,6 @@ class SessionHistoryEntry : public nsISHEntry, public nsSupportsWeakReference {
 
   already_AddRefed<SessionHistoryEntry> GetParent();
 
-  void SetInfo(SessionHistoryInfo* aInfo);
   void ReplaceInfo(SessionHistoryInfo* aInfo);
 
   bool ForInitialLoad() { return mForInitialLoad; }

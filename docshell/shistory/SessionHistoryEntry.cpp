@@ -1431,14 +1431,9 @@ nsFrameLoader* SessionHistoryEntry::GetFrameLoader() {
   return SharedInfo()->mFrameLoader;
 }
 
-void SessionHistoryEntry::SetInfo(SessionHistoryInfo* aInfo) {
-  // FIXME Assert that we're not changing shared state!
-  mInfo = std::make_unique<SessionHistoryInfo>(*aInfo);
-}
-
 void SessionHistoryEntry::ReplaceInfo(SessionHistoryInfo* aInfo) {
   const RefPtr<SHEntrySharedParentState> oldState = SharedInfo();
-  SetInfo(aInfo);
+  mInfo = std::make_unique<SessionHistoryInfo>(*aInfo);
   SHEntrySharedParentState* newState = SharedInfo();
   if (newState == oldState) {
     return;
