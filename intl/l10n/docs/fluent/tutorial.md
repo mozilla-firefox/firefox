@@ -10,7 +10,7 @@
 
 # Fluent for Firefox Developers
 
-[Fluent] is a modern localization system introduced into
+[Fluent](https://projectfluent.org/) is a modern localization system introduced into
 the Gecko platform with a focus on quality, performance, maintenance and completeness.
 
 This document covers using Fluent for Firefox localization.
@@ -19,11 +19,20 @@ following the [Fluent DOMLocalization Tutorial](https://projectfluent.org/dom-l1
 how Fluent works and walks you through creating a basic web project from scratch that
 uses Fluent for localization.
 
+## Why Use Fluent?
+
+Fluent [ties tightly](https://github.com/projectfluent/fluent/wiki/Fluent-and-Standards)
+into [Unicode](https://www.unicode.org/), [CLDR](https://cldr.unicode.org/) and [ICU](https://icu.unicode.org/), and keeps the complexity of each language in
+the translation, where localizers can deal with it, instead of leaking it into
+the source code. A single, declarative API based on DOM attributes is used to
+localize XUL, XHTML, HTML and Web Components, and the same messages are
+available to JavaScript, C++ and Rust code.
+
 ## Getting Started
 
 - [Guidelines for Working with Fluent Files](./review.md)
-- [ProjectFluent Good Practices for Developers]
-- [Mozilla Localization Best Practices For Developers]
+- [ProjectFluent Good Practices for Developers](https://github.com/projectfluent/fluent/wiki/Good-Practices-for-Developers)
+- [Mozilla Localization Best Practices For Developers](https://mozilla-l10n.github.io/documentation/localization/dev_best_practices.html)
 
 If you work on any patch that touches FTL files, you'll need to get a review
 from [fluent-reviewers](https://phabricator.services.mozilla.com/tag/fluent-reviewers/). There's a Herald hook that automatically sets
@@ -48,7 +57,7 @@ new-tab-open = Open New Tab
 
 But the FTL file format is significantly more powerful and the additional features
 quickly add up. In order to familiarize yourself with the basic features,
-consider reading through the [Fluent Syntax Guide] to understand
+consider reading through the [Fluent Syntax Guide](https://projectfluent.org/fluent/guide/) to understand
 a more complex example like:
 
 ```fluent
@@ -57,18 +66,17 @@ a more complex example like:
 ### Please choose simple and non-threatening language when localizing
 ### to help user feel in control when interacting with the UI.
 
-## General Section
-
 -brand-short-name = Firefox
     .gender = masculine
 
-pref-pane =
-    .title =
-        { PLATFORM() ->
-            [windows] Options
-           *[other] Preferences
-        }
-    .accesskey = C
+open-settings-button =
+    { PLATFORM() ->
+        [macos] Open System Settings
+       *[other] Open Settings
+    }
+    .title = Open the settings to change how { -brand-short-name } works
+
+## Dialog displayed when disabling container tabs
 
 # Variables:
 #   $tabCount (Number) - number of container tabs to be closed
@@ -78,32 +86,26 @@ containers-disable-alert-ok-button =
        *[other] Close { $tabCount } Container Tabs
     }
 
+##
+
+# Variables:
+#   $version (String) - Version of Firefox, e.g. "60.0"
 update-application-info =
     You are using { -brand-short-name } Version: { $version }.
-    Please read the <a>privacy policy</a>.
+    Please read the <a data-l10n-name="privacy-url">privacy policy</a>.
 ```
 
 The above, of course, is a particular selection of complex strings intended to exemplify
-the new features and concepts introduced by Fluent.
-
-:::{important}
-While in Fluent it’s possible to use both lowercase and uppercase characters in message
-identifiers, the naming convention in Gecko is to use lowercase and hyphens, avoiding
-CamelCase and underscores. For example, `allow-button` should be preferred to
-`allow_button` or `allowButton`, unless there are technically constraints – like
-identifiers generated at run-time from external sources – that make this impractical.
-:::
-
-In order to ensure the quality of the output, a lot of checks and tooling
-is part of the build system.
-[Pontoon], the main localization tool used to translate Firefox, also supports
-Fluent and its features to help localizers in their work.
+the new features and concepts introduced by Fluent. Most localizers don't edit
+FTL files directly, but translate Firefox using [Pontoon](https://pontoon.mozilla.org/),
+which supports all these features. On the developer side,
+[linters](./review.md#linters) check FTL files for errors and style issues.
 
 (fluent-tutorial-social-contract)=
 
 ## Social Contract
 
-Fluent uses the concept of a `social contract` between developer and localizers.
+Fluent uses the concept of a *social contract* between developer and localizers.
 This contract is established by the selection of a unique identifier, called {js}`l10n-id`,
 which carries a promise of being used in a particular place to carry a particular meaning.
 
@@ -112,7 +114,7 @@ Firefox.
 
 :::{important}
 An important part of the contract is that the developer commits to treat the
-localization output as `opaque`. That means that no concatenations, replacements
+localization output as *opaque*. That means that no concatenations, replacements
 or splitting should happen after the translation is completed to generate the
 desired output.
 :::
@@ -126,6 +128,78 @@ variant selection techniques are used is up to a localizer and their particular 
 From the developer perspective, Fluent returns a final string to be presented to
 the user, with no l10n logic required in the running code.
 
+### Message Identifiers Share a Namespace
+
+:::{important}
+The naming convention for message identifiers in Gecko is to use lowercase and
+hyphens (*kebab-case*). See [Message Identifiers](./review.md#message-identifiers)
+for more details.
+:::
+
+For each locale, all the FTL files linked to a document, or passed to the same
+`Localization` object, are loaded into a single Fluent bundle, and their
+messages share the same namespace (bundles for different locales are used for
+fallback, so they will define the same identifiers by design). If two files
+define a message with the same identifier, by default only the first one loaded will be
+used, and an error is reported in the Browser Console. Such conflicts are easy
+to miss: a message that works today can be replaced when another FTL file,
+defining the same identifier, is added to the document later on.
+
+For this reason, an identifier needs to be unique not only in the file where
+it's defined, but in every context where that file might be loaded. Prefix
+identifiers with the feature or UI area they belong to, and use the same
+prefix consistently in the file: `more-from-moz-mobile-title` or
+`save-dialog-cancel-button` are much less likely to conflict than
+`mobile-title` or `cancel`.
+
+### Avoid Generating Identifiers at Run-time
+
+Generating identifiers at run-time relying on variables should be avoided unless
+the number of strings to manage is particularly large.
+
+Consider for example these Fluent strings and associated JavaScript code:
+
+```fluent
+bar-tooltip-social = Social Media Trackers
+bar-tooltip-cookie = Cross-Site Tracking Cookies
+bar-tooltip-tracker = Tracking Content
+bar-tooltip-fingerprinter = Fingerprinters
+bar-tooltip-cryptominer = Cryptominers
+bar-tooltip-generic = Trackers
+```
+
+```javascript
+document.l10n.setAttributes(div, `bar-tooltip-${type}`);
+```
+
+From a developer perspective, this code is clean and intuitive, but it creates
+several problems:
+
+- Changing one of the strings requires a new identifier, so it will be
+  necessary to either update all of them, forcing retranslation across all
+  locales, or update the code logic to map the new identifier.
+- Finding where a message is used, or identifying unused strings in the
+  codebase, becomes expensive, as the message identifier is never spelled out.
+- If `type` has an unexpected value, the code will request an identifier that
+  doesn't exist in the FTL file, and the user will see either an empty
+  element or the raw identifier instead of a translation.
+
+An explicit `Map` or object is the preferred approach to deal with these cases,
+and it can also provide a fallback for unexpected values. The example below uses
+an object.
+
+```javascript
+const messageIDs = {
+  social: "bar-tooltip-social",
+  cookie: "bar-tooltip-cookie",
+  tracker: "bar-tooltip-tracker",
+  cryptominer: "bar-tooltip-cryptominer",
+  fingerprinter: "bar-tooltip-fingerprinter",
+};
+const id = messageIDs[type] ?? "bar-tooltip-generic";
+document.l10n.setAttributes(div, id);
+```
+
 ## Markup Localization
 
 To localize an element in Fluent, the developer adds a new message to
@@ -133,9 +207,9 @@ an FTL file and then has to associate an {js}`l10n-id` with the element
 by defining a {js}`data-l10n-id` attribute:
 
 ```html
-<h1 data-l10n-id="home-page-header" />
+<h1 data-l10n-id="home-page-header"></h1>
 
-<button data-l10n-id="pref-pane" />
+<button data-l10n-id="open-settings-button"></button>
 ```
 
 Fluent will take care of the rest, populating the element with the message value
@@ -148,7 +222,7 @@ The value can be a whole fragment of DOM:
 
 ```html
 <p data-l10n-id="update-application-info" data-l10n-args='{"version": "60.0"}'>
-  <a data-l10n-name="privacy-url" href="http://www.mozilla.org/privacy" />
+  <a data-l10n-name="privacy-url" href="https://www.mozilla.org/privacy"></a>
 </p>
 ```
 
@@ -166,18 +240,45 @@ inside. The resulting localized content will look like this:
 ```html
 <p data-l10n-id="update-application-info" data-l10n-args='{"version": "60.0"}'>
   You are using Firefox Version: 60.0.
-  Please read the <a href="http://www.mozilla.org/privacy">privacy policy</a>.
+  Please read the <a data-l10n-name="privacy-url" href="https://www.mozilla.org/privacy">privacy policy</a>.
 </p>
 ```
 
+The {code}`data-l10n-name` attribute is what connects the two: each child element
+in the source markup that the translation needs to reference must have a
+{code}`data-l10n-name`, and the translation must use an element of the same type
+with the same {code}`data-l10n-name`. In the output, the source element is
+replaced by a shallow copy of itself, keeping its attributes, with the text
+content and the localizable attributes (like {code}`title`, or {code}`alt` for
+an image) taken from the translation. This means that attributes like
+{code}`href` or {code}`class` are not exposed to localizers, and can't be broken
+by a translation. Since the element is copied, event listeners attached to the
+source child element are not preserved. The value
+of {code}`data-l10n-name` only needs to be unique within the element, and
+should describe the role of the child element.
+
+Text-level elements without functional behavior, like {html}`<em>`,
+{html}`<strong>`, {html}`<b>`, {html}`<i>`, {html}`<span>` or {html}`<br>`,
+can be used in a translation without a {code}`data-l10n-name` and without a
+counterpart in the source. Any other element used in the translation
+without a matching {code}`data-l10n-name` in the source, like an {html}`<a>`
+or {html}`<img>`, is not allowed: it's replaced with its text content, and
+a warning is reported in the console.
+
+:::{note}
+If you rename a {code}`data-l10n-name`, or remove the element from the source,
+you need to update the message identifier as well, since existing translations
+would still reference the old name.
+:::
+
 This operation is sanitized, and Fluent takes care of selecting which elements and
 attributes can be safely provided by the localization.
-The list of allowed elements and attributes is [maintained by the W3C](https://www.w3.org/TR/2011/WD-html5-20110525/text-level-semantics.html), and if
+The list of allowed elements is based on the [text-level semantics](https://html.spec.whatwg.org/multipage/text-level-semantics.html) defined by the HTML standard, and if
 the developer needs to allow for localization of additional attributes, they can
 allow them using {code}`data-l10n-attrs` list:
 
 ```html
-<label data-l10n-id="search-input" data-l10n-attrs="style" />
+<label data-l10n-id="search-input" data-l10n-attrs="style"></label>
 ```
 
 The above example adds an attribute {code}`style` to be allowed on this
@@ -200,13 +301,14 @@ the runtime code, they are in fact encoded as JSON and stored together with
 In almost every case the JS runtime code will operate on a particular document, either
 XUL, XHTML or HTML.
 
-If the document has its markup already localized, then Fluent exposes a new
-attribute on the {js}`document` element - {js}`document.l10n`.
+If the document links FTL files using {html}`<link rel="localization">` (see
+[Registering New L10n Files](#registering-new-l10n-files)), Fluent exposes
+a {js}`document.l10n` property.
 
 This property is an object of type {js}`DOMLocalization` which maintains the main
 localization context for this document and exposes it to runtime code as well.
 
-With a focus on [declarative localization](https://github.com/projectfluent/fluent/wiki/Good-Practices-for-Developers), the primary method of localization is
+With a focus on declarative localization, the primary method of localization is
 to alter the localization attributes in the DOM. Fluent provides a method to facilitate this:
 
 ```JavaScript
@@ -235,7 +337,7 @@ document.l10n.setArgs(element, {
 
 On debug builds if the Fluent arguments are not provided, then Firefox will crash. This
 is done so that these errors are caught in CI. On rare occasions it may be necessary
-to work around this crash by providing a blank string as an argument value.
+to work around this crash by providing an empty string as an argument value.
 
 ### Non-Markup Localization
 
@@ -254,19 +356,19 @@ This model is heavily discouraged and should be used only in cases where the
 DOM annotation is not possible.
 
 :::{note}
-This API is available as asynchronous. In case of Firefox,
+This API is asynchronous. In case of Firefox,
 the only non-DOM localizable calls are used where the output goes to
 a third-party like Bluetooth, Notifications etc.
 All those cases should already be asynchronous. If you can't avoid synchronous
-access, you can use `mozILocalization.formatMessagesSync` with synchronous IO.
+access, see [Custom Localizations](#custom-localizations) for synchronous
+contexts.
 :::
 
 ## Internationalization
 
 The majority of internationalization issues are implicitly handled by Fluent without
-any additional requirement. Full Unicode support, [bidirectionality](https://github.com/projectfluent/fluent/wiki/BiDi-in-Fluent), and
-correct number formatting work without any action required from either
-developer or localizer.
+any additional requirement. Full Unicode support and correct number formatting
+work without any action required from either developer or localizer.
 
 ```JavaScript
 document.l10n.setAttributes(element, "welcome-message", {
@@ -275,12 +377,15 @@ document.l10n.setAttributes(element, "welcome-message", {
 });
 ```
 
-A message like this localized to American English will correctly wrap the user
-name in directionality marks, allowing the layout engine to determine how to
-display the bidirectional text.
-
-On the other hand, the same message localized to Arabic will use the Eastern Arabic
+For example, the same message localized to Arabic will use the Eastern Arabic
 numeral for number "5".
+
+:::{note}
+Fluent supports wrapping variables in Unicode [bidirectional isolation](https://github.com/projectfluent/fluent/wiki/BiDi-in-Fluent)
+marks, but these markers are currently disabled in Gecko, as some platforms
+don't support them (see [bug 1439018](https://bugzilla.mozilla.org/show_bug.cgi?id=1439018)).
+This is controlled by the `intl.l10n.enable-bidi-marks` pref.
+:::
 
 ### Plural Rules
 
@@ -341,39 +446,35 @@ For example in [Bosnian](https://unicode.org/cldr/charts/latest/supplemental/lan
 and so on, and also for fractional numbers like `0.1`.
 :::
 
-### Partially-formatted variables
+### Partially-Formatted Variables
 
 When it comes to formatting data, Fluent allows the developer to provide
 a set of parameters for the formatter, and the localizer can fine tune some of them.
 This technique is called [partially-formatted variables](https://projectfluent.org/fluent/guide/functions.html#partially-formatted-variables).
 
-For example, when formatting a date, the developer can just pass a JS {js}`Date` object,
-but its default formatting will be pretty expressive. In most cases, the developer
-may want to use some of the {js}`Intl.DateTimeFormat` options to select the default
-representation of the date in string:
+In Gecko, arguments can only be strings or numbers. To format a date, the
+developer passes a timestamp in milliseconds, and uses the {js}`DATETIME`
+function in the message to select the default representation of the date:
 
 ```JavaScript
-document.l10n.formatValue("welcome-message", {
-startDate: FluentDateTime(new Date(), {
-    year: "numeric",
-    month: "long",
-    day: "numeric"
-  })
+document.l10n.setAttributes(element, "session-start-date", {
+  startDate: new Date(2018, 1, 28).getTime()
 });
 ```
 
 ```fluent
-welcome-message = Your session will start date: { $startDate }
+# Variables:
+#   $startDate (Date) - Date when the session will start
+session-start-date = Your session will start on: { DATETIME($startDate, year: "numeric", month: "long", day: "numeric") }
 ```
 
-In most cases, that will be enough and the date would get formatted in the current
-Firefox as `February 28, 2018`.
+This would get formatted in the current Firefox as `February 28, 2018`.
 
 But if in some other locale the string would get too long, the localizer can fine
 tune the options as well:
 
 ```fluent
-welcome-message = Początek Twojej sesji: { DATETIME($startDate, month: "short") }
+session-start-date = Początek Twojej sesji: { DATETIME($startDate, year: "numeric", month: "short", day: "numeric") }
 ```
 
 This will adjust the length of the month token in the message to short and get formatted
@@ -383,9 +484,6 @@ At the moment Fluent supports two formatters that match JS Intl API counterparts
 
 - **NUMBER**: [Intl.NumberFormat](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/NumberFormat)
 - **DATETIME**: [Intl.DateTimeFormat](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/DateTimeFormat)
-
-With time more formatters will be added. Also, this feature is not exposed
-to `setAttributes` at this point, as that serializes to JSON.
 
 ## Registering New L10n Files
 
@@ -409,7 +507,7 @@ localizable resources for Fluent API to use:
 <link rel="localization" href="browser/preferences/preferences.ftl"/>
 ```
 
-The URI provided to the {html}`<link/>` element are relative paths within the localization
+The URIs provided to the {html}`<link/>` elements are relative paths within the localization
 system.
 
 ## Custom Localizations
@@ -427,9 +525,8 @@ const myL10n = new Localization([
   "browser/preferences/preferences.ftl"
 ]);
 
-
-let [isDefaultMsg, isNotDefaultMsg] =
-  await myL10n.formatValues({id: "is-default"}, {id: "is-not-default"});
+let [generalTitle, appearanceTitle] =
+  await myL10n.formatValues([{id: "pane-general-title"}, {id: "pane-appearance-title"}]);
 ```
 
 :::{admonition} Example
@@ -444,18 +541,16 @@ but hardcode it to `en-US` and then build the search index using both contexts.
 :::
 
 By default, all `Localization` contexts are asynchronous. It is possible to create a synchronous
-one by passing an `sync = false` argument to the constructor, or calling the `SetIsSync(bool)` method
-on the class.
+one by passing `true` as the second argument of the constructor.
 
 ```JavaScript
 const myL10n = new Localization([
   "branding/brand.ftl",
   "browser/preferences/preferences.ftl"
-], false);
+], true);
 
-
-let [isDefaultMsg, isNotDefaultMsg] =
-  myL10n.formatValuesSync({id: "is-default"}, {id: "is-not-default"});
+let [generalTitle, appearanceTitle] =
+  myL10n.formatValuesSync([{id: "pane-general-title"}, {id: "pane-appearance-title"}]);
 ```
 
 Synchronous contexts should be always avoided as they require synchronous I/O. If you think your use case
@@ -521,8 +616,8 @@ resolves them or applies them onto the DOM element.
 ## Testing
 
 When writing tests that involve both I18n and L10n, the general rule is that
-result strings are opaque. That means that the developer should not assume any particular
-value and should never test against it.
+result strings are opaque. That means that the developer should avoid assuming any
+particular value, and testing against it, when possible.
 
 In case of raw i18n the {js}`resolvedOptions` method on all {js}`Intl.*` formatters
 makes it relatively easy. In case of localization, the recommended way is to test that
@@ -541,19 +636,21 @@ deepEquals(l10nAttrs, {
 });
 ```
 
-If the code really has to test for particular values in the localized UI, it is
-always better to scan for a variable:
+If the code needs to test for particular values in the localized UI, it is
+usually better to scan for a variable:
 
 ```JavaScript
 testedFunction();
 
-equals(element.textContent.contains("John"));
+ok(element.textContent.includes("John"));
 ```
 
-:::{important}
-Testing against whole values is brittle and will break when we insert Unicode
-bidirectionality marks into the result string or adapt the output in other ways.
-:::
+Testing against whole values is brittle, since tests will break when the string
+changes, but in some cases it's necessary: for example, when the localized string
+itself is the output being tested, like a form validation message exposed through
+{js}`validationMessage`, or a message reported to the console. Tests run with the
+`en-US` locale, so these tests can compare against the English string, and need to
+be updated whenever the message changes.
 
 ## Manually Testing UI with Pseudolocalization
 
@@ -580,7 +677,7 @@ The three classes of potential problems that this can help with are:
 - Bidi adaptation.
 
   For many developers, testing the UI in right-to-left mode is hard.
-  Pseudolocalization shows how a right-to-left locale will look like.
+  Pseudolocalization shows how a right-to-left locale will look.
 
 To turn on pseudolocalization, open the {doc}`Browser Toolbox <../../devtools-user/browser_toolbox/index>`,
 click the three dot menu in the top right corner, and choose one of the following:
@@ -601,7 +698,7 @@ click the three dot menu in the top right corner, and choose one of the followin
 
   This option sets the `intl.l10n.pseudo` pref to `bidi`.
 
-## Testing other locales
+## Testing Other Locales
 
 :::{important}
 For Firefox engineering work, you should prefer using pseudolocales.
@@ -610,90 +707,19 @@ localized content all the time) and cause confusing behaviour due to how
 fallback works.
 :::
 
-### Installing Nightly in a different locale
+Instructions on how to install localized builds, use language packs on local
+builds, or include localization repacks in a Try push are available in the
+[Firefox L10N FAQs](https://mozilla-l10n.github.io/documentation/products/firefox_desktop/firefox_l10n_faqs.html#how-can-i-test-a-different-locale). Instructions on how to build localization repacks are
+available on {doc}`/build/buildsystem/locales`.
 
-Localized Nightly builds are listed on [firefox.com].
+### Finding a Regression in a Localized Build
 
-### Installing language packs on local builds
-
-To fix bugs that only reproduce with a specific locale, you may need to run a
-development or nightly build with that locale. The UI language switcher in
-Settings is disabled by default on Nightly, because language packs can become
-incomplete and cause errors in the UI — there is no fallback to English for
-strings using legacy formats, like .properties.
-
-However, if you really need to use this, you can:
-
-1. Open `about:config` and flip the `intl.multilingual.enabled` and
-   `intl.multilingual.liveReload` preferences to `true`
-
-2. Open [the FTP listing for langpacks] and click the XPI file corresponding
-   to your language and nightly version (note that, especially around merge days,
-   multiple versions may be present).
-
-   :::{note}
-   This is a Linux listing because that's the platform on which we run the
-   l10n jobs, but the XPIs should work on macOS and Windows as well.
-   The only exception is the "special" Japanese-for-mac locale,
-   which is in the `mac/xpi` subdirectory under
-   `latest-mozilla-central-l10n` instead. (`ja-JP-mac` and `ja` will
-   both "work" cross-platform, but use different terminology in some places.)
-   :::
-
-3. Click through the prompts to install the language pack.
-
-4. Open the Firefox Settings UI.
-
-5. Switch to your chosen language.
-
-### Building localized builds for single and multi-locale repacks
-
-Instructions on how to build localization repacks are available on {doc}`/build/buildsystem/locales`.
-
-### Including specific localization repacks to a Try Server push
-
-Instructions are available in the [Firefox L10N FAQs].
-
-### Finding a regression in a localized build
-
-You can run [mozregression] with localized builds!
-
-At the commandline, if you wanted to find a regression in a Dutch (`nl`)
-build, you could run something like:
+To find a regression in a localized build, you can run [mozregression](https://mozilla.github.io/mozregression/) with
+localized nightlies. For example, for a Dutch (`nl`) build:
 
 ```
 mozregression --app firefox-l10n --lang nl --good 2024-01-01
 ```
-
-and that should run localized nightlies.
-
-## Why use Fluent?
-
-Fluent [ties tightly](https://github.com/projectfluent/fluent/wiki/Fluent-and-Standards) into the domain of internationalization
-through [Unicode], [CLDR] and [ICU].
-
-More specifically, the most observable benefits for each group of consumers are
-
-### Developers
-
-- Support for XUL, XHTML, HTML, Web Components, React, JS, Python and Rust
-- Strings are available in a single, unified localization context available for both DOM and runtime code
-- Full internationalization (i18n) support: date and time formatting, number formatting, plurals, genders etc.
-- Strong focus on [declarative API via DOM attributes](https://github.com/projectfluent/fluent/wiki/Get-Started)
-- Extensible with custom formatters, Mozilla-specific APIs etc.
-- [Separation of concerns](https://github.com/projectfluent/fluent/wiki/Design-Principles): localization details, and the added complexity of some languages, don't leak onto the source code and are no concern for developers
-- Compound messages link a single translation unit to a single UI element
-- [DOM Overlays](https://github.com/projectfluent/fluent.js/wiki/DOM-Overlays) allow for localization of DOM fragments
-- Simplified build system model
-- No need for pre-processing instructions
-- Support for pseudolocalization
-
-### Product Quality
-
-- A robust, multilevel, [error fallback system](https://github.com/projectfluent/fluent/wiki/Error-Handling) prevents XML errors and runtime errors
-- Simplified l10n API reduces the amount of l10n specific code and resulting bugs
-- Runtime localization allows for dynamic language changes and updates over-the-air
-- DOM Overlays increase localization security
 
 ## Inner Structure of Fluent
 
@@ -702,26 +728,17 @@ since the class and file names may show up during debugging or profiling,
 below is a list of major components, each with a corresponding file in `/intl/l10n`
 modules in Gecko.
 
-For more hands-on experience with some of the concepts below, try
-following the [Fluent DOMLocalization Tutorial](https://projectfluent.org/dom-l10n-documentation/overview.html), which provides some
-background on how Fluent works and walks you through creating a basic
-web project from scratch that uses Fluent for localization.
-
 ### FluentBundle
 
 FluentBundle is the lowest level API. It's fully synchronous, contains a parser for the
-FTL file format and a resolver for the logic. It is not meant to be used by
-consumers directly.
-
-In the future we intend to offer this layer for standardization and it may become
-part of the {js}`mozIntl.*` or even {js}`Intl.*` API sets.
-
-That part of the codebase is also the first that we'll be looking to port to Rust.
+FTL file format and a resolver for the logic. It is implemented in Rust, using
+the [fluent-rs](https://github.com/projectfluent/fluent-rs) crates, and it is not
+meant to be used by consumers directly.
 
 ### Localization
 
 Localization is a higher level API which uses {js}`FluentBundle` internally but
-provides a full layer of compound message formatting and robust error fall-backing.
+provides a full layer of compound message formatting and robust error fallback.
 
 It is intended for use in runtime code and contains all fundamental localization
 methods.
@@ -752,19 +769,3 @@ L10nRegistry is our resource management service. It
 maintains the state of resources packaged into the build and language packs,
 providing an asynchronous iterator of {js}`FluentBundle` objects for a given locale set
 and resources that the {js}`Localization` class uses.
-
-[cldr]: http://cldr.unicode.org/
-[firefox l10n faqs]: https://mozilla-l10n.github.io/documentation/products/firefox_desktop/firefox_l10n_faqs.html#how-can-i-test-a-different-locale
-[firefox preferences]: https://bugzilla.mozilla.org/show_bug.cgi?id=1415730
-[firefox.com]: https://www.firefox.com/en-US/download/all/desktop-nightly/
-[fluent]: https://projectfluent.org/
-[fluent syntax guide]: https://projectfluent.org/fluent/guide/
-[icu]: http://site.icu-project.org/
-[mozilla localization best practices for developers]: https://mozilla-l10n.github.io/documentation/localization/dev_best_practices.html
-[mozregression]: https://mozilla.github.io/mozregression/
-[pontoon]: https://pontoon.mozilla.org/
-[projectfluent good practices for developers]: https://github.com/projectfluent/fluent/wiki/Good-Practices-for-Developers
-[system add-ons]: https://bugzilla.mozilla.org/show_bug.cgi?id=1425104
-[the ftp listing for langpacks]: https://ftp.mozilla.org/pub/firefox/nightly/latest-mozilla-central-l10n/linux-x86_64/xpi/
-[unicode]: https://www.unicode.org/
-[unprivileged contexts]: https://bugzilla.mozilla.org/show_bug.cgi?id=1407418
