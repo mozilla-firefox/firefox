@@ -697,11 +697,7 @@ export default class IPProtectionContentElement extends MozLitElement {
   }
 
   siteRulesSettingsLinkTemplate() {
-    if (
-      !this.state.isSiteInclusionsEnabled ||
-      !this.state.siteData ||
-      this.#hasErrors
-    ) {
+    if (!this.state.isSiteInclusionsEnabled || !this.state.siteData) {
       return null;
     }
 
@@ -797,7 +793,10 @@ export default class IPProtectionContentElement extends MozLitElement {
 
     if (this.#hasErrors) {
       return html` ${this.errorTemplate()}
-        <div class="vpn-bottom-content">${this.footerTemplate()}</div>`;
+        <div class="vpn-bottom-content">
+          ${this.bandwidthUsageTemplate()}
+          ${this.siteRulesSettingsLinkTemplate()} ${this.footerTemplate()}
+        </div>`;
     }
 
     if (this.state.paused) {

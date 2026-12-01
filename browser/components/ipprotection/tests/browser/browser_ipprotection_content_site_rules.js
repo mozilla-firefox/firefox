@@ -263,10 +263,10 @@ add_task(async function test_site_rules_requires_siteData() {
 });
 
 /**
- * Tests that we don't show the site rules link when the panel is in an
+ * Tests that we show the site rules link when the panel is in an
  * error state.
  */
-add_task(async function test_site_rules_hidden_on_error() {
+add_task(async function test_site_rules_shown_on_error() {
   await pushInclusionsPref(true);
 
   setupService({
@@ -294,8 +294,8 @@ add_task(async function test_site_rules_hidden_on_error() {
   });
 
   Assert.ok(
-    !content.siteRulesEl,
-    "Site rules link should not be present in an error state"
+    content.siteRulesEl,
+    "Site rules link should be present in an error state"
   );
 
   await closePanel();

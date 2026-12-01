@@ -626,6 +626,12 @@ function checkBandwidth(bandwidthEl, bandwidthUsage) {
   );
 }
 
+function getBandwidthElement(content) {
+  return content.shadowRoot.querySelector(
+    "bandwidth-usage, .unlimited-bandwidth"
+  );
+}
+
 async function checkStatusBoxAriaLabel(statusBox) {
   let titleEl = statusBox.titleEl;
   Assert.ok(titleEl, "Status box title should be present");
