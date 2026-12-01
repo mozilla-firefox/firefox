@@ -21502,15 +21502,6 @@
 
 #ifdef XP_MACOSX
 
-# Whether direct touches (a touch display, or an iPad through Sidecar) go
-# through Gecko's touch event and APZ pipeline. If false, they're left to
-# AppKit, which emulates mouse events for them unless the app sets
-# NSIsTouchNative.
-- name: widget.macos.direct-touch.enabled
-  type: bool
-  value: @IS_NIGHTLY_BUILD@
-  mirror: always
-
 # If true, use native NSPopover for arrow panel popups (type="arrow") on macOS
 # Someone like Zen browser will use this pref by default, so
 # please take this into account when you change the behavior of

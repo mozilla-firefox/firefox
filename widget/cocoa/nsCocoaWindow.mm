@@ -2051,12 +2051,10 @@ NSEvent* gLastDragMouseDownEvent = nil;  // [strong]
   // register for things we'll take from other applications
   [ChildView registerViewForDraggedTypes:self];
 
-  if (StaticPrefs::widget_macos_direct_touch_enabled()) {
-    MOZDirectTouchGestureRecognizer* recognizer =
-        [[MOZDirectTouchGestureRecognizer alloc] init];
-    [self addGestureRecognizer:recognizer];
-    [recognizer release];
-  }
+  MOZDirectTouchGestureRecognizer* recognizer =
+      [[MOZDirectTouchGestureRecognizer alloc] init];
+  [self addGestureRecognizer:recognizer];
+  [recognizer release];
 
   return self;
 
