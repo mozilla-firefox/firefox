@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <limits>
+#include <utility>
 
 #include "MathMLTextRunFactory.h"
 #include "PresShellInlines.h"
@@ -1993,6 +1994,39 @@ static nscoord ResolveLetterSpacing(nsIFrame* aFrame,
       [&] { return aFrame->StyleFont()->mSize.ToAppUnits(); });
 }
 
+// Divides letter-spacing between the sides of a character according to the
+// letter-spacing model in use:
+//   0 - Gecko legacy model, spacing added to trailing side of letter
+//   1 - WebKit/Blink-compatible, spacing added to right-hand side
+//   2 - Symmetrical spacing, half added to each side
+// Returns the spacing {before, after} the character in text-run order.
+static std::pair<nscoord, nscoord> SplitLetterSpacing(nscoord aSpacing,
+                                                      bool aIsRTL) {
+  switch (StaticPrefs::layout_css_letter_spacing_model()) {
+    default:  // use Gecko legacy behavior if pref value is unknown
+    case 0:
+      return {0, aSpacing};
+    case 1:
+      if (aIsRTL) {
+        return {aSpacing, 0};
+      }
+      return {0, aSpacing};
+    case 2: {
+      nscoord before = NSToCoordRound(aSpacing * 0.5);
+      return {before, aSpacing - before};
+    }
+  }
+}
+
+// The letter-spacing on the leading side of a hyphen added at a soft break.
+// Together with the spacing on the trailing side of the preceding character it
+// separates the hyphen from that character.
+static nscoord HyphenLeadingLetterSpacing(nsIFrame* aFrame, bool aIsRTL) {
+  return SplitLetterSpacing(ResolveLetterSpacing(aFrame, *aFrame->StyleText()),
+                            aIsRTL)
+      .first;
+}
+
 // This function converts non-coord values (e.g. percentages) to nscoord.
 static nscoord ResolveWordSpacing(nsIFrame* aFrame,
                                   const nsStyleText& aStyleText) {
@@ -2358,7 +2392,8 @@ static already_AddRefed<DrawTarget> CreateReferenceDrawTarget(
 }
 
 static already_AddRefed<gfxTextRun> GetHyphenTextRun(nsTextFrame* aTextFrame,
-                                                     DrawTarget* aDrawTarget) {
+                                                     DrawTarget* aDrawTarget,
+                                                     bool aIsRTL) {
   RefPtr<DrawTarget> dt = aDrawTarget;
   if (!dt) {
     dt = CreateReferenceDrawTarget(aTextFrame);
@@ -2374,9 +2409,10 @@ static already_AddRefed<gfxTextRun> GetHyphenTextRun(nsTextFrame* aTextFrame,
   const auto& hyphenateChar = aTextFrame->StyleText()->mHyphenateCharacter;
   gfx::ShapedTextFlags flags =
       nsLayoutUtils::GetTextRunOrientFlagsForStyle(aTextFrame->Style());
-  // Make the directionality of the hyphen run (in case it is multi-char) match
-  // the text frame.
-  if (aTextFrame->GetWritingMode().IsBidiRTL()) {
+  // Make the directionality of the hyphen run match that of the text run it
+  // follows, which may differ from the frame's direction in bidi text; this
+  // determines which side of its origin the hyphen is drawn on.
+  if (aIsRTL) {
     flags |= gfx::ShapedTextFlags::TEXT_IS_RTL;
   }
   if (hyphenateChar.IsAuto()) {
@@ -4147,31 +4183,8 @@ bool nsTextFrame::PropertyProvider::GetSpacingInternal(Range aRange,
   // spacing.
   if (mWordSpacing || mLetterSpacing || mTextAutospace) {
     bool newlineIsSignificant = mTextStyle->NewlineIsSignificant(mFrame);
-    // Which letter-spacing model are we using?
-    //   0 - Gecko legacy model, spacing added to trailing side of letter
-    //   1 - WebKit/Blink-compatible, spacing added to right-hand side
-    //   2 - Symmetrical spacing, half added to each side
-    nscoord before, after;
-    switch (StaticPrefs::layout_css_letter_spacing_model()) {
-      default:  // use Gecko legacy behavior if pref value is unknown
-      case 0:
-        before = 0;
-        after = mLetterSpacing;
-        break;
-      case 1:
-        if (mTextRun->IsRightToLeft()) {
-          before = mLetterSpacing;
-          after = 0;
-        } else {
-          before = 0;
-          after = mLetterSpacing;
-        }
-        break;
-      case 2:
-        before = NSToCoordRound(mLetterSpacing * 0.5);
-        after = mLetterSpacing - before;
-        break;
-    }
+    auto [before, after] =
+        SplitLetterSpacing(mLetterSpacing, mTextRun->IsRightToLeft());
 
     // Find our offset into the original+transformed string
     gfxSkipCharsIterator start(mStart);
@@ -4432,7 +4445,8 @@ gfxFloat nsTextFrame::PropertyProvider::GetHyphenWidth() const {
     if (hyphenateChar.IsAuto()) {
       mHyphenWidth = GetFontGroup()->GetHyphenWidth(this);
     } else {
-      RefPtr<gfxTextRun> hyphRun = GetHyphenTextRun(mFrame, nullptr);
+      RefPtr<gfxTextRun> hyphRun =
+          GetHyphenTextRun(mFrame, nullptr, mTextRun->IsRightToLeft());
       mHyphenWidth = hyphRun ? hyphRun->GetAdvanceWidth() : 0;
     }
   }
@@ -6951,7 +6965,8 @@ static void AddHyphenToMetrics(nsTextFrame* aTextFrame, bool aIsRightToLeft,
                                gfxFont::BoundingBoxType aBoundingBoxType,
                                DrawTarget* aDrawTarget) {
   // Fix up metrics to include hyphen
-  RefPtr<gfxTextRun> hyphenTextRun = GetHyphenTextRun(aTextFrame, aDrawTarget);
+  RefPtr<gfxTextRun> hyphenTextRun =
+      GetHyphenTextRun(aTextFrame, aDrawTarget, aIsRightToLeft);
   if (!hyphenTextRun) {
     return;
   }
@@ -6960,6 +6975,13 @@ static void AddHyphenToMetrics(nsTextFrame* aTextFrame, bool aIsRightToLeft,
       hyphenTextRun->MeasureText(aBoundingBoxType, aDrawTarget);
   if (aTextFrame->GetWritingMode().IsLineInverted()) {
     hyphenMetrics.mBoundingBox.y = -hyphenMetrics.mBoundingBox.YMost();
+  }
+  if (nscoord leading =
+          HyphenLeadingLetterSpacing(aTextFrame, aIsRightToLeft)) {
+    hyphenMetrics.mAdvanceWidth += leading;
+    if (!aIsRightToLeft) {
+      hyphenMetrics.mBoundingBox.x += leading;
+    }
   }
   aMetrics->CombineWith(hyphenMetrics, aIsRightToLeft);
 }
@@ -8090,13 +8112,17 @@ void nsTextFrame::DrawTextRun(Range aRange, const gfx::Point& aTextBaselinePt,
     DrawTextRunParams params = aParams;
     params.provider = nullptr;
     params.advanceWidth = nullptr;
-    RefPtr<gfxTextRun> hyphenTextRun = GetHyphenTextRun(this, nullptr);
+    RefPtr<gfxTextRun> hyphenTextRun =
+        GetHyphenTextRun(this, nullptr, mTextRun->IsRightToLeft());
     if (hyphenTextRun) {
       gfx::Point p(aTextBaselinePt);
       bool vertical = GetWritingMode().IsVertical();
       // For right-to-left text runs, the soft-hyphen is positioned at the left
       // of the text.
-      float shift = mTextRun->GetDirection() * (*aParams.advanceWidth);
+      float shift =
+          mTextRun->GetDirection() *
+          (*aParams.advanceWidth +
+           HyphenLeadingLetterSpacing(this, mTextRun->IsRightToLeft()));
       if (vertical) {
         p.y += shift;
       } else {
