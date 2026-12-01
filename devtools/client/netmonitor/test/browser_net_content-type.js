@@ -308,6 +308,23 @@ add_task(async function () {
           "The image dimensions info isn't correct."
         );
 
+        info("Check that the image info labels and values are aligned");
+        for (const selector of [
+          ".tabpanel-summary-label",
+          ".tabpanel-summary-value",
+        ]) {
+          const [first, ...rest] = [
+            ...tabpanel.querySelectorAll(`.response-image-box ${selector}`),
+          ].map(el => el.getBoundingClientRect().left);
+          for (const left of rest) {
+            Assert.less(
+              Math.abs(left - first),
+              1,
+              `All the image info "${selector}" elements are aligned`
+            );
+          }
+        }
+
         break;
       }
       case "gzip": {

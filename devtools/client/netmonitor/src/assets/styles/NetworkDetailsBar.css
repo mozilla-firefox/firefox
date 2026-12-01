@@ -250,19 +250,27 @@
 /* Response tabpanel */
 
 .network-monitor .response-image-box {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: auto auto;
+  align-content: center;
   justify-content: center;
-  align-items: center;
   overflow-y: auto;
   padding: 10px;
 }
 
 .network-monitor .response-image {
+  grid-column: 1 / -1;
+  justify-self: center;
   border: 1px dashed GrayText;
   margin-bottom: 10px;
   max-width: 300px;
   max-height: 100px;
+}
+
+.network-monitor .response-image-box .response-summary {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
 }
 
 .network-monitor #response-panel .response-font-box {
