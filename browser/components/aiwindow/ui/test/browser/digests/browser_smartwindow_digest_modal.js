@@ -6,26 +6,12 @@
 const { DigestManager } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/models/memories/digests/DigestManager.sys.mjs"
 );
-const { DigestStore } = ChromeUtils.importESModule(
-  "moz-src:///browser/components/aiwindow/models/memories/digests/DigestStore.sys.mjs"
-);
 const { DIGEST_STATUS } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/models/memories/digests/DigestConstants.sys.mjs"
 );
 
 const MODAL_PAGE =
-  "chrome://mochitests/content/browser/browser/components/aiwindow/ui/test/browser/test_smartwindow_digest_modal_page.html";
-
-const DIGEST_STORE_PATH = PathUtils.join(
-  PathUtils.profileDir,
-  "memories",
-  "digests.json.lz4"
-);
-
-async function resetDigestStore() {
-  await DigestStore.testOnlyFlushAndResetCache();
-  await IOUtils.remove(DIGEST_STORE_PATH, { ignoreAbsent: true });
-}
+  "chrome://mochitests/content/browser/browser/components/aiwindow/ui/test/browser/digests/test_smartwindow_digest_modal_page.html";
 
 function suggestedDigest() {
   return DigestManager.createDigest({
@@ -65,7 +51,7 @@ describe("smartwindow-digest-modal", () => {
   }
 
   beforeEach(async () => {
-    await resetDigestStore();
+    await deleteAllDigests();
     tab = await BrowserTestUtils.openNewForegroundTab(gBrowser, MODAL_PAGE);
     win = tab.linkedBrowser.contentWindow;
     await win.customElements.whenDefined("smartwindow-digest-modal");
@@ -77,7 +63,7 @@ describe("smartwindow-digest-modal", () => {
   afterEach(async () => {
     BrowserTestUtils.removeTab(tab);
     tab = win = modal = null;
-    await resetDigestStore();
+    await deleteAllDigests();
   });
 
   describe("opening", () => {

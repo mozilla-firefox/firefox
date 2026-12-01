@@ -9,10 +9,9 @@ const { RemoteSettings } = ChromeUtils.importESModule(
 const { AITabStore } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/ui/modules/AITabStore.sys.mjs"
 );
-const { HEADING_FONT_RECORD_NAME, resetHeadingFontForTesting } =
-  ChromeUtils.importESModule(
-    "moz-src:///browser/components/aiwindow/ui/modules/AITabHeadingFont.sys.mjs"
-  );
+const { HEADING_FONT_RECORD_NAME } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/aiwindow/ui/modules/AITabHeadingFont.sys.mjs"
+);
 const { sinon } = ChromeUtils.importESModule(
   "resource://testing-common/Sinon.sys.mjs"
 );
@@ -86,9 +85,17 @@ add_setup(async function () {
     await AITabStore.deleteBySlug(pageSlug);
     await client.db.clear();
     await client.attachments.deleteDownloaded(RECORD);
-    resetHeadingFontForTesting();
+    await syncHeadingFont();
   });
 });
+
+/**
+ * Emits the collection's sync event, which makes the next page download the
+ * heading font again.
+ */
+async function syncHeadingFont() {
+  await client.emit("sync", { data: {} });
+}
 
 /**
  * Replaces the collection's records, with or without the font record.
@@ -161,7 +168,7 @@ describe("AI Tab heading font", () => {
   let download;
 
   beforeEach(async () => {
-    resetHeadingFontForTesting();
+    await syncHeadingFont();
     await seedCollection(true);
     await client.attachments.deleteDownloaded(RECORD);
     // Stands in for the network fetch; each test decides what it returns.
@@ -343,8 +350,8 @@ describe("AI Tab heading font", () => {
         "The download is written to the Remote Settings cache"
       );
 
-      // Simulates a restart: the in-memory copy is gone and the network is down.
-      resetHeadingFontForTesting();
+      // A sync drops the in-memory copy, and the network is down.
+      await syncHeadingFont();
       download.resetHistory();
       download.callsFake(async () => {
         throw new Error("Simulated network failure");

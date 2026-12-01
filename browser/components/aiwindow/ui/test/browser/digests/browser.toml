@@ -1,0 +1,25 @@
+[DEFAULT]
+prefs = [
+  # Tabs opening the Smart Window new tab page, as openOnlyAIWindowTab does, can
+  # otherwise take the preloaded page and never finish loading.
+  "browser.newtab.preload=false",
+]
+support-files = [
+  "head.js",
+  "!/browser/components/aiwindow/ui/test/browser/head.js",
+  "test_smartwindow_digest_form_page.html",
+  "test_smartwindow_digest_modal_page.html",
+  "test_smartwindow_digest_toast_page.html",
+]
+
+["browser_smartwindow_digest_form.js"]
+
+["browser_smartwindow_digest_modal.js"]
+
+["browser_smartwindow_digest_prompt.js"]
+support-files = [
+  "!/browser/components/aiwindow/ui/test/browser/starters/test_smartwindow_prompts_page.html",
+  "!/browser/components/aiwindow/ui/test/browser/starters/test_smartwindow_prompts.mjs",
+]
+
+["browser_smartwindow_digest_toast.js"]

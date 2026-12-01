@@ -7,6 +7,10 @@ const { SmartWindowTelemetry } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/ui/modules/SmartWindowTelemetry.sys.mjs"
 );
 
+const CLIENT_ERROR_CAP_PREF = "browser.smartwindow.telemetry.clientErrorCap";
+// Errors recorded across the tasks below stay far from this cap.
+const UNREACHED_CAP = 1000;
+
 function lastClientErrorEvent() {
   const events = Glean.smartWindow.clientError.testGetValue();
   return events?.[events.length - 1];
@@ -14,12 +18,33 @@ function lastClientErrorEvent() {
 
 function resetTelemetryState() {
   Services.fog.testResetFOG();
-  SmartWindowTelemetry._resetClientErrorDedupForTests();
 }
 
 add_task(async function setup() {
   do_get_profile();
   Services.fog.initializeFOG();
+  Services.prefs.setIntPref(CLIENT_ERROR_CAP_PREF, UNREACHED_CAP);
+  registerCleanupFunction(() =>
+    Services.prefs.clearUserPref(CLIENT_ERROR_CAP_PREF)
+  );
+});
+
+// Runs first: errors recorded by the tasks below would count toward the cap.
+add_task(async function test_recordClientError_caps_repeated_emissions() {
+  resetTelemetryState();
+  Services.prefs.setIntPref(CLIENT_ERROR_CAP_PREF, 3);
+
+  const err = new Error("repeated");
+  for (let i = 0; i < 5; i++) {
+    SmartWindowTelemetry.recordClientError(err, { source: "uncaught" });
+  }
+
+  Assert.equal(
+    Glean.smartWindow.clientError.testGetValue().length,
+    3,
+    "The cap suppresses repeats beyond it"
+  );
+  Services.prefs.setIntPref(CLIENT_ERROR_CAP_PREF, UNREACHED_CAP);
 });
 
 add_task(async function test_recordClientError_normalizes_error() {
@@ -265,21 +290,4 @@ add_task(async function test_recordClientError_infers_message_from_source() {
     "invalid_message_data",
     "empty message + message-data source resolves to invalid_message_data"
   );
-});
-
-add_task(async function test_recordClientError_caps_repeated_emissions() {
-  resetTelemetryState();
-
-  const err = new Error("repeated");
-  for (let i = 0; i < 30; i++) {
-    SmartWindowTelemetry.recordClientError(err, { source: "uncaught" });
-  }
-
-  const events = Glean.smartWindow.clientError.testGetValue();
-  Assert.lessOrEqual(
-    events.length,
-    20,
-    "dedup cap suppresses repeats above CLIENT_ERROR_EMIT_CAP"
-  );
-  Assert.greaterOrEqual(events.length, 1, "at least one event recorded");
 });

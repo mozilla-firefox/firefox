@@ -4,7 +4,7 @@
 "use strict";
 
 const TOAST_PAGE =
-  "chrome://mochitests/content/browser/browser/components/aiwindow/ui/test/browser/test_smartwindow_digest_toast_page.html";
+  "chrome://mochitests/content/browser/browser/components/aiwindow/ui/test/browser/digests/test_smartwindow_digest_toast_page.html";
 
 const TITLE = "Nutrition research";
 

@@ -11,7 +11,7 @@ add_setup(async function () {
 
 describe("Hiding the resume section", () => {
   afterEach(() => {
-    _resetResumeSectionHiddenForTesting();
+    ResumeActivity.clearSectionHiddenForSession();
   });
 
   describe("across tabs", () => {

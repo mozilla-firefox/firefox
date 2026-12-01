@@ -50,11 +50,3 @@ export const ResumeActivity = {
     return _resumeSectionHiddenForSession;
   },
 };
-
-export function _clearDismissedResumeMemoriesForTesting() {
-  _dismissedResumeMemoryIds.clear();
-}
-
-export function _resetResumeSectionHiddenForTesting() {
-  _resumeSectionHiddenForSession = false;
-}

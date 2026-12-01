@@ -48,7 +48,3 @@ export const DigestActivity = {
     Services.obs.notifyObservers(null, DIGEST_DISMISSED, digestId);
   },
 };
-
-export function _clearDigestHighlightsForTesting() {
-  _clearedHighlightDigestIds.clear();
-}

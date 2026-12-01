@@ -6,9 +6,6 @@
 const { DigestManager } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/models/memories/digests/DigestManager.sys.mjs"
 );
-const { DigestStore } = ChromeUtils.importESModule(
-  "moz-src:///browser/components/aiwindow/models/memories/digests/DigestStore.sys.mjs"
-);
 const { PlacesTestUtils } = ChromeUtils.importESModule(
   "resource://testing-common/PlacesTestUtils.sys.mjs"
 );
@@ -17,20 +14,9 @@ const { DIGEST_STATUS } = ChromeUtils.importESModule(
 );
 
 const FORM_PAGE =
-  "chrome://mochitests/content/browser/browser/components/aiwindow/ui/test/browser/test_smartwindow_digest_form_page.html";
-
-const DIGEST_STORE_PATH = PathUtils.join(
-  PathUtils.profileDir,
-  "memories",
-  "digests.json.lz4"
-);
+  "chrome://mochitests/content/browser/browser/components/aiwindow/ui/test/browser/digests/test_smartwindow_digest_form_page.html";
 
 const TITLE = "Updates on nutrition";
-
-async function resetDigestStore() {
-  await DigestStore.testOnlyFlushAndResetCache();
-  await IOUtils.remove(DIGEST_STORE_PATH, { ignoreAbsent: true });
-}
 
 function frequency(el) {
   return el.shadowRoot.querySelector(".field-row moz-select").value;
@@ -128,7 +114,7 @@ describe("smartwindow-digest-form", () => {
   }
 
   beforeEach(async () => {
-    await resetDigestStore();
+    await deleteAllDigests();
   });
 
   afterEach(async () => {
@@ -136,7 +122,7 @@ describe("smartwindow-digest-form", () => {
       BrowserTestUtils.removeTab(tab);
     }
     tab = win = el = null;
-    await resetDigestStore();
+    await deleteAllDigests();
   });
 
   describe("creating", () => {

@@ -2570,6 +2570,9 @@ pref("browser.smartwindow.searchTheWebAnswers", false);
 // geolocation, kept in memory.
 pref("browser.smartwindow.location.enabled", true);
 
+// Smart Window: how many identical client_error events one session records.
+pref("browser.smartwindow.telemetry.clientErrorCap", 20);
+
 // Smart Window Logging
 pref("browser.smartwindow.agentUI.logLevel", "Error");
 pref("browser.smartwindow.aiTabHistory.logLevel", "Error");

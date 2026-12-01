@@ -23,7 +23,7 @@ describe("Resume section telemetry", () => {
     await stubs?.cleanup();
     stubs = null;
     sandbox.restore();
-    _resetResumeSectionHiddenForTesting();
+    ResumeActivity.clearSectionHiddenForSession();
   });
 
   describe("with three cards", () => {
@@ -177,7 +177,7 @@ describe("Resume section telemetry", () => {
 
     beforeEach(async () => {
       stubs = await stubResumeActivityGeneration(sandbox);
-      ResumeActivity.dismissMemory("memory-1");
+      ResumeActivity.dismissMemory(stubs.memories[0].id);
       aiWindow = await openOnlyAIWindowTab(win);
     });
 

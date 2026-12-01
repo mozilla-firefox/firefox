@@ -3,11 +3,11 @@
 
 "use strict";
 
+const { RemoteSettings } = ChromeUtils.importESModule(
+  "resource://services-settings/remote-settings.sys.mjs"
+);
 const { AITabStore } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/ui/modules/AITabStore.sys.mjs"
-);
-const { resetHeadingFontForTesting } = ChromeUtils.importESModule(
-  "moz-src:///browser/components/aiwindow/ui/modules/AITabHeadingFont.sys.mjs"
 );
 
 const AITAB_PREF = "browser.smartwindow.aitab.enabled";
@@ -37,7 +37,8 @@ const READY_PAGE = {
 
 describe("AI Tab telemetry", () => {
   beforeEach(async () => {
-    resetHeadingFontForTesting();
+    // Each test downloads the heading font again, as after a sync.
+    await RemoteSettings("ai-window-aitab").emit("sync", { data: {} });
     await SpecialPowers.pushPrefEnv({ set: [[AITAB_PREF, true]] });
   });
 

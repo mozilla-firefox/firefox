@@ -6,14 +6,7 @@
 const { DigestManager } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/models/memories/digests/DigestManager.sys.mjs"
 );
-const { DigestStore } = ChromeUtils.importESModule(
-  "moz-src:///browser/components/aiwindow/models/memories/digests/DigestStore.sys.mjs"
-);
-const {
-  DIGEST_HIGHLIGHT_CLEARED,
-  DigestActivity,
-  _clearDigestHighlightsForTesting,
-} = ChromeUtils.importESModule(
+const { DIGEST_HIGHLIGHT_CLEARED, DigestActivity } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/ui/modules/DigestActivity.sys.mjs"
 );
 const { DIGEST_STATUS, DIGEST_SCHEDULE_TYPE } = ChromeUtils.importESModule(
@@ -22,17 +15,6 @@ const { DIGEST_STATUS, DIGEST_SCHEDULE_TYPE } = ChromeUtils.importESModule(
 
 const PROMPTS_PAGE =
   "chrome://mochitests/content/browser/browser/components/aiwindow/ui/test/browser/starters/test_smartwindow_prompts_page.html";
-
-const DIGEST_STORE_PATH = PathUtils.join(
-  PathUtils.profileDir,
-  "memories",
-  "digests.json.lz4"
-);
-
-async function resetDigestStore() {
-  await DigestStore.testOnlyFlushAndResetCache();
-  await IOUtils.remove(DIGEST_STORE_PATH, { ignoreAbsent: true });
-}
 
 /**
  * @param {Array<object>} prompts
@@ -63,11 +45,14 @@ function isHighlighted(digestEl) {
     .classList.contains("sw-digest-highlighted");
 }
 
+// A cleared highlight lasts the session, so each test gets its own digest id.
+let gDigestId;
+
 function digestPrompt(overrides = {}) {
   return {
     title: "Morning News",
     type: "digest",
-    id: "catch-up",
+    id: gDigestId,
     highlightExpiresAt: 0,
     ...overrides,
   };
@@ -107,12 +92,15 @@ async function clickDismissButton(tab, digestEl) {
 describe("smartwindow-digest-prompt", () => {
   let tab, el, digestEl;
 
+  beforeEach(() => {
+    gDigestId = `catch-up-${Services.uuid.generateUUID()}`;
+  });
+
   afterEach(() => {
     if (tab) {
       BrowserTestUtils.removeTab(tab);
     }
     tab = el = digestEl = null;
-    _clearDigestHighlightsForTesting();
   });
 
   it("should render as a prompt button in the row", async () => {
@@ -264,7 +252,7 @@ describe("smartwindow-digest-prompt", () => {
         {
           text: "Morning News",
           type: "digest",
-          id: "catch-up",
+          id: gDigestId,
         },
         "The click should send the digest's id"
       );
@@ -349,7 +337,7 @@ describe("smartwindow-digest-prompt", () => {
     let digest;
 
     beforeEach(async () => {
-      await resetDigestStore();
+      await deleteAllDigests();
       digest = await DigestManager.createDigest({
         memory_id: "mem.test",
         title: "Morning News",
@@ -360,7 +348,7 @@ describe("smartwindow-digest-prompt", () => {
     });
 
     afterEach(async () => {
-      await resetDigestStore();
+      await deleteAllDigests();
     });
 
     it("should fire prompt-dismissed without selecting the prompt", async () => {
