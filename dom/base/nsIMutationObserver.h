@@ -385,12 +385,15 @@ class nsIMutationObserver
     kAll = 0xFFFFFFFF
   };
 
-  void SetEnabledCallbacks(uint32_t aCallbacks) {
-    mEnabledCallbacks = aCallbacks;
-  }
-
   bool IsCallbackEnabled(uint32_t aCallback) const {
     return mEnabledCallbacks & aCallback;
+  }
+
+  uint32_t EnabledCallbacks() const { return mEnabledCallbacks; }
+
+ protected:
+  void SetEnabledCallbacks(uint32_t aCallbacks) {
+    mEnabledCallbacks = aCallbacks;
   }
 
  private:
