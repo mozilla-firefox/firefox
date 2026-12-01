@@ -673,6 +673,13 @@ void Range::CharacterDataChanged(nsIContent* aCharacterData,
   MOZ_ASSERT(aCharacterData);
   MOZ_ASSERT(mIsPositioned);
 
+  // A change without a split or a merge can only move boundaries in the
+  // changed node.
+  if (!aInfo.mDetails && aCharacterData != mStart.GetContainer() &&
+      aCharacterData != mEnd.GetContainer()) {
+    return;
+  }
+
   const bool isSplit =
       aInfo.mDetails &&
       aInfo.mDetails->mType == CharacterDataChangeInfo::Details::eSplit;
