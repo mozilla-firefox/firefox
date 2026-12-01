@@ -24,6 +24,7 @@
 
 #ifdef XP_MACOSX
 #  include "mozilla/layers/MacIOSurfaceTextureHostOGL.h"
+#  include "mozilla/webrender/RenderMacIOSurfaceTextureHost.h"
 #endif
 
 #ifdef MOZ_WIDGET_ANDROID
@@ -105,6 +106,13 @@ already_AddRefed<TextureHost> CreateTextureHostOGL(
       const SurfaceDescriptorMacIOSurface& desc =
           aDesc.get_SurfaceDescriptorMacIOSurface();
       result = new MacIOSurfaceTextureHostOGL(aFlags, desc);
+      if (MacIOSurface* surface = result->GetMacIOSurface();
+          surface && surface->GetPlaneCount() >
+                         wr::RenderMacIOSurfaceTextureHost::kMaxPlanes) {
+        gfxCriticalError() << "Unsupported MacIOSurface plane count: "
+                           << surface->GetPlaneCount();
+        result = nullptr;
+      }
       break;
     }
 #endif

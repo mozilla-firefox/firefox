@@ -173,7 +173,7 @@ bool RenderTextureHostSWGL::LockSWGLCompositeSurface(
     }
     mLocked = true;
   }
-  MOZ_ASSERT(mPlanes.size() <= 3);
+  MOZ_RELEASE_ASSERT(mPlanes.size() <= std::size(aInfo->textures));
   for (size_t i = 0; i < mPlanes.size(); i++) {
     aInfo->textures[i] = mPlanes[i].mTexture;
   }

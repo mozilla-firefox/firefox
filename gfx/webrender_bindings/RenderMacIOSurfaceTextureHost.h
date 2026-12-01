@@ -21,6 +21,8 @@ namespace wr {
 
 class RenderMacIOSurfaceTextureHost final : public RenderTextureHostSWGL {
  public:
+  static constexpr size_t kMaxPlanes = 3;
+
   explicit RenderMacIOSurfaceTextureHost(MacIOSurface* aSurface);
 
   wr::WrExternalImage Lock(uint8_t aChannelIndex, gl::GLContext* aGL) override;
@@ -52,7 +54,7 @@ class RenderMacIOSurfaceTextureHost final : public RenderTextureHostSWGL {
 
   RefPtr<MacIOSurface> mSurface;
   RefPtr<gl::GLContext> mGL;
-  GLuint mTextureHandles[3];
+  GLuint mTextureHandles[kMaxPlanes];
 };
 
 }  // namespace wr
