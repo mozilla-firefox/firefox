@@ -194,17 +194,6 @@ void nsFormFillController::ContentWillBeRemoved(nsIContent* aChild,
   }
 }
 
-void nsFormFillController::CharacterDataWillChange(
-    nsIContent*, const CharacterDataChangeInfo&) {}
-
-void nsFormFillController::CharacterDataChanged(
-    nsIContent*, const CharacterDataChangeInfo&) {}
-
-void nsFormFillController::AttributeWillChange(mozilla::dom::Element*, int32_t,
-                                               nsAtom*, AttrModType) {}
-
-void nsFormFillController::ParentChainChanged(nsIContent*) {}
-
 MOZ_CAN_RUN_SCRIPT_BOUNDARY
 void nsFormFillController::NodeWillBeDestroyed(nsINode* aNode) {
   MOZ_LOG(sLogger, LogLevel::Verbose, ("NodeWillBeDestroyed: %p", aNode));

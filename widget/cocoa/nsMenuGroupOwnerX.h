@@ -45,7 +45,7 @@ enum {
 // The menu group owner observes DOM mutations, notifies registered
 // nsChangeObservers, and manages command registration. There is one owner per
 // menubar, and one per standalone native menu.
-class nsMenuGroupOwnerX : public nsMultiMutationObserver,
+class nsMenuGroupOwnerX : public nsStubMultiMutationObserver,
                           public nsIObserver,
                           public nsIDOMEventListener {
  public:
@@ -112,7 +112,10 @@ class nsMenuGroupOwnerX : public nsMultiMutationObserver,
 
   NS_DECL_ISUPPORTS
   NS_DECL_NSIOBSERVER
-  NS_DECL_NSIMUTATIONOBSERVER
+  NS_DECL_NSIMUTATIONOBSERVER_ATTRIBUTECHANGED
+  NS_DECL_NSIMUTATIONOBSERVER_CONTENTAPPENDED
+  NS_DECL_NSIMUTATIONOBSERVER_CONTENTINSERTED
+  NS_DECL_NSIMUTATIONOBSERVER_CONTENTREMOVED
   NS_DECL_NSIDOMEVENTLISTENER
 
  protected:
