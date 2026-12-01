@@ -852,7 +852,22 @@ class MarkerSchema {
     // A terminating flow ends a flow of a particular id and allows that id
     // to be reused again. It often makes sense for destructors to create
     // a marker with a field of this type.
-    TerminatingFlow
+    TerminatingFlow,
+
+    // Causal flows: they are flows (serialized exactly like Flow) that
+    // also say why work happened, for critical path analysis.
+
+    // The trigger: this marker made the work with the given id necessary. As
+    // a flow it behaves like Flow.
+    CausalFlow,
+    // The effect: this marker is the work that ran because of the given id.
+    // It ends the flow like TerminatingFlow, and consumes all the open
+    // triggers of that id.
+    CausalFlowTerminating,
+    // An effect that leaves the flow and its triggers open, for an
+    // intermediate step, or work that will run again, before the terminating
+    // effect.
+    CausalFlowNonterminating
   };
 
   template <typename T>

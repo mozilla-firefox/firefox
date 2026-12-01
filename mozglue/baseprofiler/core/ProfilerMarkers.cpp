@@ -359,6 +359,12 @@ Span<const char> MarkerSchema::FormatToStringSpan(
       return mozilla::MakeStringSpan("flow-id");
     case Format::TerminatingFlow:
       return mozilla::MakeStringSpan("terminating-flow-id");
+    case Format::CausalFlow:
+      return mozilla::MakeStringSpan("causal-flow-id");
+    case Format::CausalFlowTerminating:
+      return mozilla::MakeStringSpan("causal-flow-terminating-id");
+    case Format::CausalFlowNonterminating:
+      return mozilla::MakeStringSpan("causal-flow-nonterminating-id");
     default:
       MOZ_CRASH("Unexpected Format enum");
       return {};
