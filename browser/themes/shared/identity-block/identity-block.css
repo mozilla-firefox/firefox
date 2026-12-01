@@ -391,7 +391,9 @@
       list-style-image: url(chrome://browser/skin/tracking-protection.svg);
     }
 
-    &.has-blocked-trackers {
+    /* :where() keeps the resting background from outranking the shared hover and
+       open highlights, so an open tracker count matches an open shield-only icon. */
+    &:where(.has-blocked-trackers) {
       /* The tracker count below takes the box text color; a color here would recolor the shield. */
       /* stylelint-disable-next-line stylelint-plugin-mozilla/use-paired-color-tokens */
       background-color: var(--urlbar-box-background-color);
