@@ -2888,11 +2888,12 @@ static bool array_unshift(JSContext* cx, unsigned argc, Value* vp) {
       if (!nobj->isExtensible()) {
         break;
       }
-      if (nobj->getDenseInitializedLength() > length) {
-        break;
-      }
-      if (nobj->is<ArrayObject>() &&
-          !nobj->as<ArrayObject>().lengthIsWritable()) {
+      if (nobj->is<ArrayObject>()) {
+        MOZ_ASSERT(nobj->getDenseInitializedLength() <= length);
+        if (!nobj->as<ArrayObject>().lengthIsWritable()) {
+          break;
+        }
+      } else if (nobj->getDenseInitializedLength() > length) {
         break;
       }
       if (!nobj->tryUnshiftDenseElements(args.length())) {
