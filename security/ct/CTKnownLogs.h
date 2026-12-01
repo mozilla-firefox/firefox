@@ -14,7 +14,7 @@
 
 #include <stddef.h>
 
-static const PRTime kCTExpirationTime = INT64_C(1802030668000000);
+static const PRTime kCTExpirationTime = INT64_C(1802203363000000);
 
 namespace mozilla::ct {
 
