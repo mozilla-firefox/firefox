@@ -1,0 +1,56 @@
+<!DOCTYPE HTML>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Test that translateElements runs custom element callbacks when it applies translations</title>
+  <script src="chrome://mochikit/content/tests/SimpleTest/SimpleTest.js"></script>
+  <link rel="stylesheet" type="text/css" href="chrome://mochikit/content/tests/SimpleTest/test.css">
+  <script type="application/javascript">
+  "use strict";
+  const l10nReg = new L10nRegistry();
+  const fs = [
+    { path: "/localization/en-US/mock.ftl", source: `
+titled =
+  .title = Hello World
+` },
+  ];
+  const source = L10nFileSource.createMock("test", "app", ["en-US"], "/localization/{locale}", fs);
+  l10nReg.registerSources([source]);
+
+  window.onload = async function() {
+    SimpleTest.waitForExplicitFinish();
+
+    const domLoc = new DOMLocalization(
+      ["/mock.ftl"],
+      false,
+      l10nReg,
+      ["en-US"],
+    );
+
+    const order = [];
+    customElements.define("test-titled", class extends HTMLElement {
+      static observedAttributes = ["title"];
+      attributeChangedCallback() {
+        order.push("callback");
+      }
+    });
+
+    // Load the message so the translation is applied in the next microtask.
+    await domLoc.formatMessages([{ id: "titled" }]);
+
+    const translated = domLoc.translateElements([document.querySelector("test-titled")]);
+    queueMicrotask(() => order.push("microtask"));
+    await translated;
+
+    isDeeply(order, ["callback", "microtask"],
+      "attributeChangedCallback ran when the translation was applied");
+    is(document.querySelector("test-titled").title, "Hello World");
+
+    SimpleTest.finish();
+  };
+  </script>
+</head>
+<body>
+  <test-titled data-l10n-id="titled"></test-titled>
+</body>
+</html>

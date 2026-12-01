@@ -1,0 +1,65 @@
+<!DOCTYPE HTML>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Test custom element callbacks run by synchronous translateRoots</title>
+  <script src="chrome://mochikit/content/tests/SimpleTest/SimpleTest.js"></script>
+  <link rel="stylesheet" type="text/css" href="chrome://mochikit/content/tests/SimpleTest/test.css">
+  <script type="application/javascript">
+  "use strict";
+  const l10nReg = new L10nRegistry();
+  const fs = [
+    { path: "/localization/en-US/mock.ftl", source: `
+titled =
+  .title = Hello World
+title2 = Hello Another World
+` },
+  ];
+  const source = L10nFileSource.createMock("test", "app", ["en-US"], "/localization/{locale}", fs);
+  l10nReg.registerSources([source]);
+
+  window.onload = async function() {
+    SimpleTest.waitForExplicitFinish();
+
+    const domLoc = new DOMLocalization(
+      ["/mock.ftl"],
+      true,
+      l10nReg,
+      ["en-US"],
+    );
+
+    const frag1 = document.querySelectorAll("div")[0];
+    const frag2 = document.querySelectorAll("div")[1];
+
+    let callbacks = 0;
+    customElements.define("test-titled", class extends HTMLElement {
+      static observedAttributes = ["title"];
+      attributeChangedCallback() {
+        callbacks++;
+        domLoc.disconnectRoot(frag2);
+      }
+    });
+
+    domLoc.connectRoot(frag1);
+    domLoc.connectRoot(frag2);
+
+    const translated = domLoc.translateRoots();
+    is(callbacks, 1, "attributeChangedCallback ran when the translation was applied");
+
+    await translated;
+    is(document.querySelector("test-titled").title, "Hello World");
+    is(document.querySelector("h2").textContent, "Hello Another World");
+
+    SimpleTest.finish();
+  };
+  </script>
+</head>
+<body>
+  <div>
+    <test-titled data-l10n-id="titled"></test-titled>
+  </div>
+  <div>
+    <h2 data-l10n-id="title2"></h2>
+  </div>
+</body>
+</html>
