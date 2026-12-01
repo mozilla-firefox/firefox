@@ -1954,20 +1954,14 @@ var BookmarkingUI = {
 
     // Update the tooltip for elements that require it.
     let shortcut = document.getElementById(this.BOOKMARK_BUTTON_SHORTCUT);
-    if (ShortcutUtils.hasShortcut(shortcut)) {
-      document.l10n.setAttributes(
-        this.starBox,
-        starred ? "urlbar-star-edit-bookmark" : "urlbar-star-add-bookmark",
-        { shortcut: ShortcutUtils.prettifyShortcut(shortcut) }
-      );
-    } else {
-      document.l10n.setAttributes(
-        this.starBox,
-        starred
-          ? "urlbar-star-edit-bookmark-without-shortcut"
-          : "urlbar-star-add-bookmark-without-shortcut"
-      );
-    }
+    let l10nArgs = {
+      shortcut: ShortcutUtils.prettifyShortcut(shortcut),
+    };
+    document.l10n.setAttributes(
+      this.starBox,
+      starred ? "urlbar-star-edit-bookmark" : "urlbar-star-add-bookmark",
+      l10nArgs
+    );
 
     // Update the Bookmark Page menuitem when bookmarked state changes.
     this.updateBookmarkPageMenuItem();
@@ -2021,7 +2015,7 @@ var BookmarkingUI = {
         let shortcutElem = document.getElementById(
           this.BOOKMARK_BUTTON_SHORTCUT
         );
-        if (shortcutElem && ShortcutUtils.hasShortcut(shortcutElem)) {
+        if (shortcutElem) {
           let shortcut = ShortcutUtils.prettifyShortcut(shortcutElem);
           let contextItemL10nId = isStarred
             ? "main-context-menu-edit-bookmark-with-shortcut-2"

@@ -196,14 +196,6 @@ urlbar-star-edit-bookmark =
 urlbar-star-add-bookmark =
     .tooltiptext = Bookmark this page ({ $shortcut })
 
-# Used instead of urlbar-star-edit-bookmark and urlbar-star-add-bookmark while
-# bookmarking has no keyboard shortcut, for example after it was removed in
-# about:keyboard.
-urlbar-star-edit-bookmark-without-shortcut =
-    .tooltiptext = Edit this bookmark
-urlbar-star-add-bookmark-without-shortcut =
-    .tooltiptext = Bookmark this page
-
 urlbar-split-view-button =
     .tooltiptext = Split view
     .aria-label = Split view
@@ -1098,14 +1090,6 @@ picture-in-picture-urlbar-button-open =
 
 picture-in-picture-urlbar-button-close =
  .tooltiptext = Close Picture-in-Picture ({ $shortcut })
-
-# Used instead of picture-in-picture-urlbar-button-open and
-# picture-in-picture-urlbar-button-close while Picture-in-Picture has no
-# keyboard shortcut, for example after it was removed in about:keyboard.
-picture-in-picture-urlbar-button-open-without-shortcut =
- .tooltiptext = Open Picture-in-Picture
-picture-in-picture-urlbar-button-close-without-shortcut =
- .tooltiptext = Close Picture-in-Picture
 
 picture-in-picture-panel-header = Picture-in-Picture
 picture-in-picture-panel-headline = This website does not recommend Picture-in-Picture

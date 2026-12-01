@@ -1593,7 +1593,6 @@ export const ScreenshotsCustomizableWidget = {
       id: widgetId,
       shortcutId: "key_screenshot",
       l10nId: "screenshot-toolbar-button",
-      l10nIdWithoutShortcut: "screenshot-toolbar-button-without-shortcut",
       onCommand(aEvent) {
         Services.obs.notifyObservers(
           aEvent.currentTarget.documentGlobal,

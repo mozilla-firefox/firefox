@@ -1476,18 +1476,6 @@ var SidebarController = {
     await this._maybeAnimate(update);
   },
 
-  // The messages of updateToolbarButton() without the shortcut.
-  toolbarButtonL10nIdsWithoutShortcut: {
-    "sidebar-widget-expand-sidebar2":
-      "sidebar-widget-expand-sidebar-without-shortcut",
-    "sidebar-widget-collapse-sidebar2":
-      "sidebar-widget-collapse-sidebar-without-shortcut",
-    "sidebar-widget-show-sidebar2":
-      "sidebar-widget-show-sidebar-without-shortcut",
-    "sidebar-widget-hide-sidebar2":
-      "sidebar-widget-hide-sidebar-without-shortcut",
-  },
-
   /**
    * Update `checked` state and tooltip text of the toolbar button.
    */
@@ -1500,10 +1488,7 @@ var SidebarController = {
       toolbarButton.checked = this.isOpen;
     } else {
       let sidebarToggleKey = document.getElementById("toggleSidebarKb");
-      const hasShortcut = ShortcutUtils.hasShortcut(sidebarToggleKey);
-      const shortcut = hasShortcut
-        ? ShortcutUtils.prettifyShortcut(sidebarToggleKey)
-        : "";
+      const shortcut = ShortcutUtils.prettifyShortcut(sidebarToggleKey);
       toolbarButton.dataset.l10nArgs = JSON.stringify({ shortcut });
       // we need to use the pref rather than SidebarController's getter here
       // as the getter might not have the new value yet
@@ -1555,12 +1540,6 @@ var SidebarController = {
             : "sidebar-widget-show-sidebar2";
           break;
         }
-      }
-      if (!hasShortcut) {
-        toolbarButton.dataset.l10nId =
-          this.toolbarButtonL10nIdsWithoutShortcut[
-            toolbarButton.dataset.l10nId
-          ];
       }
     }
   },
