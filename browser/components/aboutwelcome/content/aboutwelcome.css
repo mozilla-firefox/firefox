@@ -1747,6 +1747,7 @@ html {
   --entrance-scale: 1;
   --entrance-duration: var(--corner-image-entrance-duration, 0.6s);
   --entrance-delay: var(--corner-image-entrance-delay, 0s);
+  /* these classes are used in animations with translate, so we need non-logical inset properties */
 }
 @media (prefers-reduced-motion: no-preference) {
   .onboardingContainer:has([pos=center-large][fullscreen]) .corner-image-container .corner-image {
@@ -1869,6 +1870,7 @@ html {
 }
 .onboardingContainer .section-main:has(> .corner-image-container) > .corner-image-container .corner-image {
   position: absolute;
+  /* these classes are used in animations with translate, so we need non-logical inset properties */
 }
 .onboardingContainer .section-main:has(> .corner-image-container) > .corner-image-container .corner-image.bottom-left {
   bottom: 0;
@@ -4311,7 +4313,7 @@ html {
   top: calc(100% - 0.15em);
   width: 100%;
   height: 0.3em;
-  left: 0;
+  inset-inline-start: 0;
   z-index: -1;
   transform: scaleY(3);
 }
@@ -4494,14 +4496,14 @@ html {
   color: white;
   padding: var(--space-xxsmall) var(--space-small);
   position: absolute;
-  right: 1px;
+  inset-inline-end: 1px;
   top: -10px;
   line-height: 1;
 }
 @media (-moz-pref("browser.nova.enabled")) {
   .onboardingContainer .tiles-single-select-section.single-select .select-item .flair, .onboardingContainer .tiles-single-select-section.theme .select-item .flair {
     border-radius: var(--border-radius-xlarge);
-    right: 10px;
+    inset-inline-end: 10px;
     top: -12px;
     align-content: center;
   }
@@ -4511,7 +4513,7 @@ html {
   background-color: var(--button-background-color-primary);
   color: var(--button-text-color-primary);
   position: relative;
-  right: unset;
+  inset-inline-end: unset;
   top: unset;
   line-height: 0.75;
   width: 100%;
@@ -5443,8 +5445,7 @@ html {
   position: absolute;
   z-index: 2;
   top: 0;
-  left: auto;
-  right: 0;
+  inset-inline: auto 0;
   box-sizing: border-box;
   padding: 0;
   margin: var(--space-large);

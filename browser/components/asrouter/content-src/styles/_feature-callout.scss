@@ -1029,13 +1029,13 @@
 
   // end (center) arrow positioning
   &[arrow-position='inline-end'] .arrow-box {
-    top: var(--arrow-center-inset);
     // For inline arrow positions, these should not use logical direction
     // properties, since direction reversal is already handled at a higher
     // level. In RTL mode, an `inline-end` arrow position will actually be
     // reversed to an `inline-start` position. Using a logical property here
     // would mean effectively applying direction reversal twice, like a
     // double-negative.
+    top: var(--arrow-center-inset);
     right: var(--arrow-offset);
     --fc-arrow-clip-path: polygon(100% 0, 100% 100%, 98% 100%, 0 2%, 0 0);
     --fc-arrow-border-radius: 0 4px 0 0;
