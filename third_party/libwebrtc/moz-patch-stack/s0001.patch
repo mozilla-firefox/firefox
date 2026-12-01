@@ -229,7 +229,7 @@ LOG (now RTC_LOG) in WebrtcLog.cpp. This removes the trace code from
 WebRtcLog.cpp and moves the aec logging code from webrtc::Trace to
 rtc::LogMessage.
 
-This also disables logging to stderr in rtc_base/logging.cc. We could disable
+This also disables logging to stderr in rtc_base/logging.h. We could disable
 it using the API, but that happens through peerconnection resulting in some
 logging occuring during getusermedia.
 
@@ -338,8 +338,8 @@ Mercurial Revision: https://hg.mozilla.org/mozilla-central/rev/fc01107426c3adebb
  .../codecs/vp9/libvpx_vp9_encoder.cc          |  52 +++++
  .../codecs/vp9/libvpx_vp9_encoder.h           |   4 +
  rtc_base/BUILD.gn                             |   6 +
- rtc_base/logging.cc                           |  21 +-
- rtc_base/logging.h                            |   9 +
+ rtc_base/logging.cc                           |  19 ++
+ rtc_base/logging.h                            |  11 +-
  test/fuzzers/rtp_packet_fuzzer.cc             |   4 +
  test/vcm_capturer.cc                          |   2 +-
  webrtc.gni                                    |   2 +-
@@ -1409,7 +1409,7 @@ index 5e4ee2d886..35d8b2178c 100644
      # Dependency on chromium's logging (in //base).
      deps += [ "//base" ]
 diff --git a/rtc_base/logging.cc b/rtc_base/logging.cc
-index fbee44b20f..34ca1f08c7 100644
+index db63766a9b..a314071e60 100644
 --- a/rtc_base/logging.cc
 +++ b/rtc_base/logging.cc
 @@ -29,6 +29,7 @@
@@ -1445,20 +1445,20 @@ index fbee44b20f..34ca1f08c7 100644
  namespace {
  
  // Note: `g_min_sev` and `g_dbg_sev` can be changed while running.
-@@ -295,7 +314,7 @@ const std::string& LogLineRef::DefaultLogLine() const {
- // LogMessage
- /////////////////////////////////////////////////////////////////////////////
- 
--bool LogMessage::log_to_stderr_ = true;
-+bool LogMessage::log_to_stderr_ = false;
- 
- // Boolean options default to false.
- constinit bool LogMessage::log_timestamp_ = false;
 diff --git a/rtc_base/logging.h b/rtc_base/logging.h
-index fbfa0bf3d2..e390139c66 100644
+index a7b2a5482e..d9225a2ae4 100644
 --- a/rtc_base/logging.h
 +++ b/rtc_base/logging.h
-@@ -708,6 +708,12 @@ class LogMessage {
+@@ -233,7 +233,7 @@ class LoggingConfig {
+   bool log_thread_ = false;
+   bool log_timestamp_ = false;
+   bool log_queue_name_ = false;
+-  bool log_to_stderr_ = true;
++  bool log_to_stderr_ = false;
+   std::string log_prefix_;
+   std::vector<std::unique_ptr<LogSink>> sinks_;
+ };
+@@ -682,6 +682,12 @@ class LogMessage {
    }
  #endif  // RTC_LOG_ENABLED()
  
@@ -1471,7 +1471,7 @@ index fbfa0bf3d2..e390139c66 100644
   private:
    friend class LogMessageForTesting;
  
-@@ -749,6 +755,9 @@ class LogMessage {
+@@ -720,6 +726,9 @@ class LogMessage {
  
    // The stringbuilder that buffers the formatted message before output
    StringBuilder print_stream_;
