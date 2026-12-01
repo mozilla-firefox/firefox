@@ -222,7 +222,7 @@ class EditorDOMPointBase final {
                                              ? aOther.mParent->GetFirstChild()
                                              : nullptr))
                        : nullptr),
-        mOffset(mParent ? aOther.mOffset : Nothing()),
+        mOffset(mParent ? aOther.ValidCachedOffset() : Nothing()),
         mIsChildInitialized(mParent &&
                             (aOther.mRef || (mOffset && !mOffset.value()))) {}
 
@@ -1205,10 +1205,10 @@ class EditorDOMPointBase final {
                          : (aOther.mParent && aOther.mParent->IsContainerNode()
                                 ? aOther.mParent->GetFirstChild()
                                 : nullptr);
-    mOffset = aOther.mOffset;
+    mOffset = aOther.ValidCachedOffset();
     mIsChildInitialized =
         aOther.mRef || (aOther.mParent && !aOther.mParent->IsContainerNode()) ||
-        (aOther.mOffset.isSome() && !aOther.mOffset.value());
+        (mOffset.isSome() && !mOffset.value());
     mInterlinePosition = InterlinePosition::Undefined;
     return *this;
   }

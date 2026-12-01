@@ -1713,6 +1713,11 @@ class nsINode : public mozilla::dom::EventTarget {
   }
 
   /**
+   * Changes each time a child is added to or removed from any node.
+   */
+  static uint64_t ChildListGeneration() { return sChildListGeneration; }
+
+  /**
    * Same as AddMutationObserver, but for nsIAnimationObservers.  This
    * additionally records on the document that animation observers have
    * been registered, which is used to determine whether notifications
@@ -3429,6 +3434,7 @@ class nsINode : public mozilla::dom::EventTarget {
  private:
   // See MutationObserverCallbackBitsGeneration().
   static uint32_t sMutationObserverCallbackBitsGeneration;
+  static uint64_t sChildListGeneration;
 };
 
 NON_VIRTUAL_ADDREF_RELEASE(nsINode)

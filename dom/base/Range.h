@@ -246,6 +246,13 @@ class Range final : public AbstractRange, public nsStubMutationObserver {
       nsTArray<mozilla::UniquePtr<mozilla::dom::InspectorFontFace>>& aResult,
       uint32_t aMaxRanges, bool aSkipCollapsedWhitespace);
 
+  /**
+   * Enables only the mutation observer callbacks the range needs, and tells
+   * mRoot if callbacks were enabled. Call this when the pending split text
+   * state or the registered closest common inclusive ancestor changes.
+   */
+  void UpdateEnabledCallbacks();
+
   // nsIMutationObserver methods
   NS_DECL_NSIMUTATIONOBSERVER_CHARACTERDATACHANGED
   NS_DECL_NSIMUTATIONOBSERVER_CONTENTINSERTED

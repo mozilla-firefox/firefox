@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html>
+<body>
+<script>
+const text = document.body.appendChild(document.createTextNode("abc"));
+const host = document.body.appendChild(document.createElement("div"));
+const inner = host.attachShadow({ mode: "open" })
+                  .appendChild(document.createElement("div"));
+inner.append(document.createElement("b"), document.createElement("i"));
+
+const range = document.createRange();
+range.setStart(text, 0);
+range.setEnd(text, 2);
+getSelection().removeAllRanges();
+getSelection().addRange(range);
+
+range.setStart(inner, 1);
+inner.insertBefore(document.createElement("u"), inner.firstChild);
+</script>
+</body>
+</html>

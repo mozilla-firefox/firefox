@@ -526,6 +526,9 @@ void AbstractRange::RegisterClosestCommonInclusiveAncestor(nsINode* aNode) {
   MOZ_DIAGNOSTIC_ASSERT(!isInList());
   ranges->insertBack(this);
   aNode->SetClosestCommonInclusiveAncestorForRangeInSelection();
+  if (IsRange()) {
+    AsRange()->UpdateEnabledCallbacks();
+  }
 }
 
 void AbstractRange::UnregisterClosestCommonInclusiveAncestor(
@@ -563,6 +566,9 @@ void AbstractRange::UnregisterClosestCommonInclusiveAncestor(
     UnmarkDescendants(*oldClosestCommonInclusiveAncestor);
   }
   oldClosestCommonInclusiveAncestor = nullptr;
+  if (IsRange()) {
+    AsRange()->UpdateEnabledCallbacks();
+  }
 }
 
 void AbstractRange::UpdateCommonAncestorIfNecessary() {
