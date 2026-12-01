@@ -157,7 +157,6 @@ export default class SidebarMain extends MozLitElement {
     window.addEventListener("SidebarItemAdded", this);
     window.addEventListener("SidebarItemChanged", this);
     window.addEventListener("SidebarItemRemoved", this);
-    window.addEventListener("shortcutchange", this);
 
     this.setCustomize();
     this.createTabsObservers();
@@ -178,7 +177,6 @@ export default class SidebarMain extends MozLitElement {
     window.removeEventListener("SidebarItemAdded", this);
     window.removeEventListener("SidebarItemChanged", this);
     window.removeEventListener("SidebarItemRemoved", this);
-    window.removeEventListener("shortcutchange", this);
 
     this._tabsOverflowObserver?.disconnect();
     this._toolsIntersectionObserver?.disconnect();
@@ -651,15 +649,6 @@ export default class SidebarMain extends MozLitElement {
       case "SidebarItemRemoved":
         this.requestUpdate();
         break;
-      case "shortcutchange":
-        if (
-          Object.values(this.tooltips).some(
-            ({ shortcutId }) => shortcutId == e.target.id
-          )
-        ) {
-          this.requestUpdate();
-        }
-        break;
     }
   }
 
@@ -810,12 +799,8 @@ export default class SidebarMain extends MozLitElement {
 
     let tooltip = actionLabel;
     const tooltipInfo = this.tooltips[action.view];
-    const shortcutKey =
-      tooltipInfo && document.getElementById(tooltipInfo.shortcutId);
-    // These tooltips all show the shortcut, so a tool whose key has none keeps
-    // its label as the tooltip.
-    if (tooltipInfo && lazy.ShortcutUtils.hasShortcut(shortcutKey)) {
-      const { openl10nId, close10nId } = tooltipInfo;
+    if (tooltipInfo) {
+      const { shortcutId, openl10nId, close10nId } = tooltipInfo;
       let l10nId = isActiveView ? close10nId : openl10nId;
       let tooltipData = {};
 
@@ -830,7 +815,12 @@ export default class SidebarMain extends MozLitElement {
         }
       }
 
-      tooltipData.shortcut = lazy.ShortcutUtils.prettifyShortcut(shortcutKey);
+      if (shortcutId) {
+        const shortcut = lazy.ShortcutUtils.prettifyShortcut(
+          document.getElementById(shortcutId)
+        );
+        tooltipData.shortcut = shortcut;
+      }
 
       tooltip = this.fluentStrings.formatValueSync(l10nId, tooltipData);
     }
