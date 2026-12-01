@@ -287,10 +287,10 @@ fn store_annotation<T>(id: u32, contents: u32, len: usize, address: *const T) ->
         let old = match existing.contents {
             ANNOTATION_CONTENTS_OWNEDBYTEBUFFER => {
                 // If we owned the previous value of this annotation we must free it.
-                if (existing.address != 0) && (len > 0) {
-                    let align = min(usize::next_power_of_two(len), 32);
+                if (existing.address != 0) && (existing.len > 0) {
+                    let align = min(usize::next_power_of_two(existing.len), 32);
                     unsafe {
-                        let layout = Layout::from_size_align_unchecked(len, align);
+                        let layout = Layout::from_size_align_unchecked(existing.len, align);
                         alloc::dealloc(existing.address as *mut u8, layout);
                     }
                 }
