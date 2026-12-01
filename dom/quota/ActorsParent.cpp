@@ -167,6 +167,7 @@
 #include "nsIURI.h"
 #include "nsIWidget.h"
 #include "nsLiteralString.h"
+#include "nsNSSComponent.h"
 #include "nsNetUtil.h"
 #include "nsPrintfCString.h"
 #include "nsServiceManagerUtils.h"
@@ -1727,6 +1728,14 @@ QuotaManager::Observer::Observe(nsISupports* aSubject, const char* aTopic,
           "profile-do-change!");
       return NS_OK;
     }
+
+    // NSS needs the profile directory, so this can't happen before
+    // profile-do-change. It must happen here on the main thread because cipher
+    // keys are generated on the QuotaManager IO thread, which uses NSS without
+    // checking that it is initialized and can't initialize it itself:
+    // EnsureNSSInitializedChromeOrContent dispatches synchronously to the main
+    // thread and would deadlock if the main thread is waiting on the IO thread.
+    QM_WARNONLY_TRY(OkIf(EnsureNSSInitializedChromeOrContent()));
 
     gBasePath = new nsString();
 
