@@ -37,6 +37,7 @@
 #include "mozilla/dom/CharacterDataBuffer.h"
 #include "mozilla/dom/PerformanceMainThread.h"
 #include "mozilla/dom/Range.h"
+#include "mozilla/dom/Selection.h"
 #include "mozilla/gfx/2D.h"
 #include "mozilla/intl/Bidi.h"
 #include "mozilla/intl/Segmenter.h"
@@ -6312,9 +6313,22 @@ void nsTextFrame::UnionAdditionalOverflow(nsPresContext* aPresContext,
         nsLayoutUtils::GetTextShadowRectsUnion(*aInkOverflowRect, this);
   }
 
-  // When this frame is not selected, the text-decoration area must be in
-  // frame bounds.
-  if (!IsSelected() ||
+  // When this frame is not selected by a selection that can draw decorations,
+  // the text-decoration area must be in frame bounds. The cached selection
+  // state can't tell which selections select this frame, so only a cached
+  // "not selected" answers this.
+  const bool isSelected =
+      mContent->IsMaybeSelected() &&
+      mIsSelected != SelectionState::NotSelected &&
+      mContent->IsSelected(
+          GetContentOffset(), GetContentEnd(),
+          PresShell()->GetSelectionNodeCache(),
+          [&](const Selection& aSelection) {
+            return SelectionMayDrawDecorations(
+                aSelection.Type(),
+                aSelection.HighlightSelectionData().mHighlightName);
+          });
+  if (!isSelected ||
       !CombineSelectionUnderlineRect(aPresContext, *aInkOverflowRect)) {
     return;
   }

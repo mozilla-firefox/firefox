@@ -832,8 +832,10 @@ class IsItemInRangeComparator {
   Maybe<ConstRawRangeBoundary> mEndRef;
 };
 
-bool nsINode::IsSelected(const uint32_t aStartOffset, const uint32_t aEndOffset,
-                         SelectionNodeCache* aCache) const {
+bool nsINode::IsSelected(
+    const uint32_t aStartOffset, const uint32_t aEndOffset,
+    SelectionNodeCache* aCache,
+    FunctionRef<bool(const Selection&)> aSelectionFilter) const {
   MOZ_ASSERT(aStartOffset <= aEndOffset);
   MOZ_ASSERT(aStartOffset <= Length());
   MOZ_ASSERT(aEndOffset <= Length());
@@ -874,6 +876,14 @@ bool nsINode::IsSelected(const uint32_t aStartOffset, const uint32_t aEndOffset,
     if (aCache) {
       aCache->SetLastCommonAncestorSelections(ancestorForCache,
                                               ancestorSelections);
+    }
+  }
+  if (aSelectionFilter) {
+    ancestorSelections.RemoveElementsBy([&](const Selection* aSelection) {
+      return !aSelectionFilter(*aSelection);
+    });
+    if (ancestorSelections.IsEmpty()) {
+      return false;
     }
   }
   if (aCache && aCache->MaybeCollectNodesAndCheckIfFullySelectedInAnyOf(
