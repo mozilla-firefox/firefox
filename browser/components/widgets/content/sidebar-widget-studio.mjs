@@ -142,7 +142,12 @@ export class SidebarWidgetStudio extends SidebarPage {
     if (!widget.enabled) {
       return nothing;
     }
-    return html`<moz-widget-header slot="header" .title=${widget.name}>
+    return html`<moz-widget-header
+      slot="header"
+      .title=${widget.name}
+      data-l10n-id="widget-studio-card-menu-button"
+      data-l10n-args=${JSON.stringify({ name: widget.name })}
+    >
       <moz-button
         slot="trailing"
         class="move-to-sidebar-button"
@@ -151,6 +156,40 @@ export class SidebarWidgetStudio extends SidebarPage {
         @click=${() => this.#moveToSidebar(widget)}
       ></moz-button>
     </moz-widget-header>`;
+  }
+
+  #moveMenuItemTemplate(widget) {
+    if (widget.enabled) {
+      return html`<panel-item
+        no-icon
+        data-l10n-id="widget-studio-card-menu-move-to-sidebar"
+        @click=${() => this.#moveToSidebar(widget)}
+      ></panel-item>`;
+    }
+    return html`<panel-item
+      no-icon
+      data-l10n-id="widget-studio-card-menu-move-to-homepage"
+      @click=${() => this.#addToHomepage(widget)}
+    ></panel-item>`;
+  }
+
+  #editMenuItemTemplate(widget) {
+    if (!this.authentication.authenticated) {
+      return nothing;
+    }
+    return html`<panel-item
+      no-icon
+      data-l10n-id="widget-studio-card-menu-edit"
+      ?disabled=${this.#editBlocked}
+      @click=${() => this.#editWidget(widget)}
+    ></panel-item>`;
+  }
+
+  #cardMenuTemplate(widget) {
+    return html`<panel-list slot="menu">
+      ${this.#editMenuItemTemplate(widget)}
+      ${this.#moveMenuItemTemplate(widget)}
+    </panel-list>`;
   }
 
   #cardActionsTemplate(widget) {
@@ -381,6 +420,8 @@ export class SidebarWidgetStudio extends SidebarPage {
     return html`<moz-widget
         widget-id=${widget.id}
         .title=${widget.name}
+        data-l10n-id="widget-studio-card-menu-button"
+        data-l10n-args=${JSON.stringify({ name: widget.name })}
         padded
         remote-type=${lazy.E10SUtils.EXTENSION_REMOTE_TYPE}
         group-id=${ifDefined(
@@ -389,7 +430,9 @@ export class SidebarWidgetStudio extends SidebarPage {
         src=${widget.src}
         size=${this.#sizeOf(widget)}
         ?collapsed=${widget.enabled}
-        >${this.#collapsedHeaderTemplate(widget)}</moz-widget
+        >${this.#collapsedHeaderTemplate(widget)}${this.#cardMenuTemplate(
+          widget
+        )}</moz-widget
       >
       ${this.#cardActionsTemplate(widget)}`;
   }
