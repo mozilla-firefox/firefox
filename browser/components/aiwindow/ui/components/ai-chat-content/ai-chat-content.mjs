@@ -1127,6 +1127,12 @@ export class AIChatContent extends MozLitElement {
       ? new Map(historyResults.map(record => [record.url, record]))
       : undefined;
 
+    // Later updates to the same message omit the callout flag because the
+    // parent has already marked it as seen. Preserve the flag set earlier.
+    const previous = this.conversationState[ordinal];
+    const keepCallout =
+      previous?.messageId === messageId && !!previous.showCallout;
+
     this.conversationState[ordinal] = {
       role: "assistant",
       convId,
@@ -1141,7 +1147,7 @@ export class AIChatContent extends MozLitElement {
           }
         : null,
       appliedMemories: memoriesApplied ?? [],
-      showCallout: showMemoriesCallout ?? false,
+      showCallout: !!showMemoriesCallout || keepCallout,
       isLastChunk,
       toolUIData,
       toolUIDraft,
