@@ -203,7 +203,7 @@ const PREF_URLBAR_DEFAULTS = /** @type {PreferenceDefinition[]} */ ([
   // fills only the space left after the other (non-semantic) result groups, so
   // semantic results never evict them. When false, semantic results share the
   // general group with plain history results.
-  ["suggest.semanticHistory.separateGroup", true],
+  ["suggest.semanticHistory.separateGroup", false],
 
   // Whether a semantic history search starting with an origin or URL, like
   // "example.com some topic" or "example.com/some-topic", only searches pages
@@ -656,7 +656,7 @@ const PREF_URLBAR_DEFAULTS = /** @type {PreferenceDefinition[]} */ ([
   ["deduplication.enabled", true],
 
   // semanticHistory search query minLength threshold to be enabled.
-  ["suggest.semanticHistory.minLength", 8],
+  ["suggest.semanticHistory.minLength", 5],
 
   // When using switch to tabs, if set to true this will move the tab into the
   // active window.
