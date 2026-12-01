@@ -92,7 +92,7 @@ async function testChromePasswordHelper(
 
   // Have the migrator claim that only BOOKMARKS are available.
   sandbox
-    .stub(ChromeProfileMigrator.prototype, "getImportableMigrateData")
+    .stub(ChromeProfileMigrator.prototype, "getMigrateData")
     .resolves(MigrationUtils.resourceTypes.BOOKMARKS);
 
   let migrateStub;
