@@ -19,7 +19,7 @@ function run_test() {
     "sessionCheckpoints.json"
   );
   ({ CrashMonitor } = ChromeUtils.importESModule(
-    "resource://gre/modules/CrashMonitor.sys.mjs"
+    "moz-src:///toolkit/components/crashmonitor/CrashMonitor.sys.mjs"
   ));
   run_next_test();
 }

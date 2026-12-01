@@ -13399,6 +13399,8 @@ interface nsISVCBRecord extends nsISupports {
   readonly echConfig: string;
   /** <!-- binding_to(idl, attribute, XPIDL_nsISVCBRecord_ODoHConfig) --> */
   readonly ODoHConfig: string;
+  /** <!-- binding_to(idl, attribute, XPIDL_nsISVCBRecord_dohPath) --> */
+  readonly dohPath: string;
   /** <!-- binding_to(idl, attribute, XPIDL_nsISVCBRecord_hasIPHintAddress) --> */
   readonly hasIPHintAddress: boolean;
   /** <!-- binding_to(idl, attribute, XPIDL_nsISVCBRecord_values) --> */
@@ -13419,6 +13421,8 @@ interface nsIDNSHTTPSSVCRecord extends nsISupports {
   readonly allRecordsExcluded: boolean;
   /** <!-- binding_to(idl, attribute, XPIDL_nsIDNSHTTPSSVCRecord_ttl) --> */
   readonly ttl: u32;
+  /** <!-- binding_to(idl, attribute, XPIDL_nsIDNSHTTPSSVCRecord_resolverAddrs) --> */
+  readonly resolverAddrs: string[];
   /** <!-- binding_to(idl, method, XPIDL_nsIDNSHTTPSSVCRecord_IsTRR) --> */
   IsTRR(): boolean;
   /** <!-- binding_to(idl, method, XPIDL_nsIDNSHTTPSSVCRecord_GetAllRecordsWithEchConfig) --> */
@@ -13481,6 +13485,8 @@ declare enum nsIDNSService_ResolveType {
   RESOLVE_TYPE_DEFAULT = 0,
   /** <!-- binding_to(idl, const, XPIDL_nsIDNSService_ResolveType_RESOLVE_TYPE_TXT) --> */
   RESOLVE_TYPE_TXT = 16,
+  /** <!-- binding_to(idl, const, XPIDL_nsIDNSService_ResolveType_RESOLVE_TYPE_SVCB) --> */
+  RESOLVE_TYPE_SVCB = 64,
   /** <!-- binding_to(idl, const, XPIDL_nsIDNSService_ResolveType_RESOLVE_TYPE_HTTPSSVC) --> */
   RESOLVE_TYPE_HTTPSSVC = 65,
 }
@@ -13598,6 +13604,10 @@ interface nsIDNSService extends nsISupports, Enums<typeof nsIDNSService_ResolveT
   readonly lastConfirmationSkipReason: nsITRRSkipReason.value;
   /** <!-- binding_to(idl, attribute, XPIDL_nsIDNSService_currentTrrURI) --> */
   readonly currentTrrURI: string;
+  /** <!-- binding_to(idl, attribute, XPIDL_nsIDNSService_nativeHTTPSEnabled) --> */
+  readonly nativeHTTPSEnabled: boolean;
+  /** <!-- binding_to(idl, method, XPIDL_nsIDNSService_isDesignatedResolverCert) --> */
+  isDesignatedResolverCert(aCert: nsIX509Cert, aResolverAddrs: string[]): boolean;
   /** <!-- binding_to(idl, attribute, XPIDL_nsIDNSService_currentTrrMode) --> */
   readonly currentTrrMode: nsIDNSService.ResolverMode;
   /** <!-- binding_to(idl, attribute, XPIDL_nsIDNSService_currentTrrConfirmationState) --> */

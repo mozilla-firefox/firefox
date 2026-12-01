@@ -2611,6 +2611,21 @@ export const FeatureManifest: {
             };
         };
     };
+    translationsCompanion: {
+        description: string;
+        owner: string;
+        hasExposure: boolean;
+        variables: {
+            enabled: {
+                description: string;
+                type: string;
+                setPref: {
+                    branch: string;
+                    pref: string;
+                };
+            };
+        };
+    };
     translationsQuickAction: {
         description: string;
         owner: string;
@@ -6241,6 +6256,21 @@ export const FeatureManifest: {
             deferAnnotationEnabled: {
                 description: string;
                 type: string;
+                setPref: {
+                    branch: string;
+                    pref: string;
+                };
+            };
+        };
+    };
+    copyCleanLink: {
+        description: string;
+        owner: string;
+        hasExposure: boolean;
+        variables: {
+            defaultCleanCopy: {
+                type: string;
+                description: string;
                 setPref: {
                     branch: string;
                     pref: string;

@@ -36,7 +36,7 @@ function afterSessionStartupInitialization(cb) {
   // We need the Crash Monitor initialized for sessionstartup to run
   // successfully.
   const { CrashMonitor } = ChromeUtils.importESModule(
-    "resource://gre/modules/CrashMonitor.sys.mjs"
+    "moz-src:///toolkit/components/crashmonitor/CrashMonitor.sys.mjs"
   );
   CrashMonitor.init();
 

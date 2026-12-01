@@ -5833,9 +5833,6 @@
       "resource://gre/modules/ContentDispatchChooser.sys.mjs": [
         "../../../toolkit/mozapps/handling/ContentDispatchChooser.sys.mjs"
       ],
-      "resource://gre/modules/CrashMonitor.sys.mjs": [
-        "../../../toolkit/components/crashmonitor/CrashMonitor.sys.mjs"
-      ],
       "resource://gre/modules/CrashService.sys.mjs": [
         "../../../toolkit/components/crashes/CrashService.sys.mjs"
       ],
@@ -7569,6 +7566,9 @@
       ],
       "resource://testing-common/MockFilePicker.sys.mjs": [
         "../../../testing/specialpowers/content/MockFilePicker.sys.mjs"
+      ],
+      "resource://testing-common/MockOpenAIServer.sys.mjs": [
+        "../../../browser/components/aiwindow/ui/test/MockOpenAIServer.sys.mjs"
       ],
       "resource://testing-common/MockPromptCollection.sys.mjs": [
         "../../../testing/specialpowers/content/MockPromptCollection.sys.mjs"

@@ -4344,6 +4344,11 @@ interface ParentProcInfoDictionary {
     type?: WebIDLProcType;
 }
 
+interface ParseHTMLUnsafeOptions {
+    /** <!-- binding_to(idl, attribute, WEBIDL_ParseHTMLUnsafeOptions_sanitizer) --> */
+    sanitizer?: Sanitizer | SanitizerConfig | SanitizerPresets;
+}
+
 interface PartitionKeyPatternDictionary {
     /** <!-- binding_to(idl, attribute, WEBIDL_PartitionKeyPatternDictionary_baseDomain) --> */
     baseDomain?: string;
@@ -6511,6 +6516,8 @@ interface SetHTMLOptions {
 }
 
 interface SetHTMLUnsafeOptions {
+    /** <!-- binding_to(idl, attribute, WEBIDL_SetHTMLUnsafeOptions_runScripts) --> */
+    runScripts?: boolean;
     /** <!-- binding_to(idl, attribute, WEBIDL_SetHTMLUnsafeOptions_sanitizer) --> */
     sanitizer?: Sanitizer | SanitizerConfig | SanitizerPresets;
 }
@@ -15103,7 +15110,7 @@ declare var Document: {
     /** <!-- binding_to(idl, method, WEBIDL_Document_parseHTML) --> */
     parseHTML(html: string, options?: SetHTMLOptions): Document;
     /** <!-- binding_to(idl, method, WEBIDL_Document_parseHTMLUnsafe) --> */
-    parseHTMLUnsafe(html: TrustedHTML | string, options?: SetHTMLUnsafeOptions): Document;
+    parseHTMLUnsafe(html: TrustedHTML | string, options?: ParseHTMLUnsafeOptions): Document;
 };
 
 /** <!-- binding_to(idl, class, WEBIDL_DocumentFragment) --> */
@@ -20550,6 +20557,8 @@ interface HTMLOptGroupElement extends HTMLElement {
     disabled: boolean;
     /** <!-- binding_to(idl, attribute, WEBIDL_HTMLOptGroupElement_label) --> */
     label: string;
+    /** <!-- binding_to(idl, attribute, WEBIDL_HTMLOptGroupElement_renderedLabel) --> */
+    readonly renderedLabel: string;
     addEventListener<K extends keyof HTMLElementEventMap>(type: K, listener: (this: HTMLOptGroupElement, ev: HTMLElementEventMap[K]) => any, options?: boolean | AddEventListenerOptions): void;
     addEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions): void;
     removeEventListener<K extends keyof HTMLElementEventMap>(type: K, listener: (this: HTMLOptGroupElement, ev: HTMLElementEventMap[K]) => any, options?: boolean | EventListenerOptions): void;

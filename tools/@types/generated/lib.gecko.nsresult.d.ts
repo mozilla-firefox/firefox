@@ -251,6 +251,9 @@ interface nsIXPCComponents_Results {
   /** Stream would block */
   NS_BASE_STREAM_WOULD_BLOCK: 0x80470007;
 
+  /** Stream ended before the expected amount of data was read */
+  NS_BASE_STREAM_INCOMPLETE: 0x80470008;
+
   /** File error: Unrecognized path */
   NS_ERROR_FILE_UNRECOGNIZED_PATH: 0x80520001;
 
