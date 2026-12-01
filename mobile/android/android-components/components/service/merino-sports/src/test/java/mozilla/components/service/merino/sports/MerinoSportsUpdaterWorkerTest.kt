@@ -27,6 +27,7 @@ class MerinoSportsUpdaterWorkerTest {
     fun cleanup() {
         GlobalMerinoSportsDependencyProvider.provider = null
         GlobalMerinoSportsDependencyProvider.storage = null
+        GlobalMerinoSportsDependencyProvider.useCases = null
     }
 
     @Test

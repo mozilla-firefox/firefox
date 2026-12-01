@@ -393,6 +393,7 @@ open class FenixApplication : Application(), Provider, ThemeProvider {
         GlobalMerinoSportsDependencyProvider.initialize(
             provider = lazy { components.sports.merinoSportsProvider },
             storage = lazy { components.sports.merinoMatchesStorage },
+            useCases = lazy { components.sports.merinoSportsUseCases },
         )
 
         initializeRemoteSettingsSupport()
