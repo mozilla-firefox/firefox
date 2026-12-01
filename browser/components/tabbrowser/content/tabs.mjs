@@ -4,7 +4,8 @@
 
 /* global BrowserCommands, CreateContainerTabMenu, CustomTitlebar,
    DynamicShortcutTooltip, gBrowser, gClickAndHoldListenersOnElement,
-   gMultiProcessBrowser, gSharedTabWarning, MozElements, RTL_UI */
+   gMultiProcessBrowser, gNavigatorBundle, gSharedTabWarning, MozElements,
+   RTL_UI */
 
 import { TabDragAndDrop } from "chrome://browser/content/tabbrowser/drag-and-drop.mjs";
 
@@ -26,6 +27,7 @@ const lazy = XPCOMUtils.declareLazy({
   NewTabPagePreloading:
     "moz-src:///browser/components/tabbrowser/NewTabPagePreloading.sys.mjs",
   PrivateBrowsingUtils: "resource://gre/modules/PrivateBrowsingUtils.sys.mjs",
+  ShortcutUtils: "resource://gre/modules/ShortcutUtils.sys.mjs",
   showTabHoverPreview: {
     pref: "browser.tabs.hoverPreview.enabled",
     default: false,
@@ -174,10 +176,8 @@ export class MozTabbrowserTabs extends MozElements.TabsBase {
 
     this.allTabs[0].label = this.emptyTabTitle;
 
-    this.newTabButton.setAttribute(
-      "aria-label",
-      DynamicShortcutTooltip.getText("tabs-newtab-button")
-    );
+    this.#updateNewTabButtonLabel();
+    window.addEventListener("shortcutchange", this);
 
     let handleResize = () => {
       this._updateCloseButtons();
@@ -922,6 +922,24 @@ export class MozTabbrowserTabs extends MozElements.TabsBase {
       gBrowser.tabGroupMenu.openEditModal(this.ariaFocusedItem.group);
       event.preventDefault();
     }
+  }
+
+  on_shortcutchange(event) {
+    if (event.target.id == "key_newNavigatorTab") {
+      this.#updateNewTabButtonLabel();
+    }
+  }
+
+  #updateNewTabButtonLabel() {
+    // Not DynamicShortcutTooltip, which gives this button the container
+    // tooltip text when containers are enabled.
+    let key = document.getElementById("key_newNavigatorTab");
+    this.newTabButton.setAttribute(
+      "aria-label",
+      gNavigatorBundle.getFormattedString("newTabButton.tooltip", [
+        lazy.ShortcutUtils.prettifyShortcut(key),
+      ])
+    );
   }
 
   on_uidensitychanged() {
