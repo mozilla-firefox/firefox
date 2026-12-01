@@ -248,8 +248,10 @@ class VideoFrame final : public nsISupports,
   // VideoFrame can run on either main thread or worker thread.
   void AssertIsOnOwningThread() const { NS_ASSERT_OWNINGTHREAD(VideoFrame); }
 
+  // Converts the aRect region of this frame into a frame of aRect's size.
   already_AddRefed<VideoFrame> ConvertToRGBFrame(
-      const VideoPixelFormat& aFormat, const PredefinedColorSpace& aColorSpace);
+      const VideoPixelFormat& aFormat, const PredefinedColorSpace& aColorSpace,
+      const gfx::IntRect& aRect);
 
   VideoFrameData GetVideoFrameData() const;
 
