@@ -4122,7 +4122,10 @@ already_AddRefed<DOMSVGPoint> SVGTextFrame::GetStartPositionOfChar(
     return nullptr;
   }
 
-  UpdateGlyphPositioning();
+  if (!UpdateGlyphPositioning()) {
+    aRv.ThrowInvalidStateError("No layout information available for SVG text");
+    return nullptr;
+  }
 
   CharIterator it(this, CharIterator::CharacterFilter::Addressable, aElement);
   if (!it.AdvanceToSubtree() || !it.Next(aCharNum) || it.IsAfterSubtree()) {
@@ -4209,7 +4212,10 @@ already_AddRefed<DOMSVGPoint> SVGTextFrame::GetEndPositionOfChar(
     return nullptr;
   }
 
-  UpdateGlyphPositioning();
+  if (!UpdateGlyphPositioning()) {
+    aRv.ThrowInvalidStateError("No layout information available for SVG text");
+    return nullptr;
+  }
 
   CharIterator it(this, CharIterator::CharacterFilter::Addressable, aElement);
   if (!it.AdvanceToSubtree() || !it.Next(aCharNum) || it.IsAfterSubtree()) {
@@ -4255,7 +4261,10 @@ already_AddRefed<SVGRect> SVGTextFrame::GetExtentOfChar(
     return nullptr;
   }
 
-  UpdateGlyphPositioning();
+  if (!UpdateGlyphPositioning()) {
+    aRv.ThrowInvalidStateError("No layout information available for SVG text");
+    return nullptr;
+  }
 
   // Search for the character whose addressable index is aCharNum.
   CharIterator it(this, CharIterator::CharacterFilter::Addressable, aElement);
@@ -4325,7 +4334,10 @@ float SVGTextFrame::GetRotationOfChar(dom::SVGTextContentElement* aElement,
     return 0;
   }
 
-  UpdateGlyphPositioning();
+  if (!UpdateGlyphPositioning()) {
+    aRv.ThrowInvalidStateError("No layout information available for SVG text");
+    return 0;
+  }
 
   CharIterator it(this, CharIterator::CharacterFilter::Addressable, aElement);
   if (!it.AdvanceToSubtree() || !it.Next(aCharNum) || it.IsAfterSubtree()) {
@@ -5362,10 +5374,10 @@ void SVGTextFrame::NotifyGlyphMetricsChange(bool aUpdateTextCorrespondence) {
   ScheduleReflowSVG();
 }
 
-void SVGTextFrame::UpdateGlyphPositioning() {
+bool SVGTextFrame::UpdateGlyphPositioning() {
   nsIFrame* kid = PrincipalChildList().FirstChild();
   if (!kid) {
-    return;
+    return false;
   }
 
   if (HasAnyStateBits(NS_STATE_SVG_TEXT_IN_REFLOW)) {
@@ -5373,12 +5385,15 @@ void SVGTextFrame::UpdateGlyphPositioning() {
     // MaybeResolveBidiForAnonymousBlockChild), so positions can't be computed
     // now. Leave no stale positions behind for callers to iterate over.
     mPositions.Clear();
-    return;
+    return false;
   }
 
   if (HasAnyStateBits(NS_STATE_SVG_POSITIONING_DIRTY)) {
     DoGlyphPositioning();
   }
+
+  // DoGlyphPositioning can defer its work until the next reflow.
+  return !HasAnyStateBits(NS_STATE_SVG_POSITIONING_DIRTY);
 }
 
 void SVGTextFrame::MaybeResolveBidiForAnonymousBlockChild() {

@@ -422,9 +422,10 @@ class SVGTextFrame final : public SVGDisplayContainerFrame {
 
   /**
    * Recomputes mPositions by calling DoGlyphPositioning if this information
-   * is out of date.
+   * is out of date. Returns false if positions are not available (e.g. because
+   * computing them has to wait for the next reflow).
    */
-  void UpdateGlyphPositioning();
+  bool UpdateGlyphPositioning();
 
   /**
    * Populates mPositions with positioning information for each character
