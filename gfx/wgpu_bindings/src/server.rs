@@ -2173,6 +2173,7 @@ impl Global {
                 usage: wgt::TextureUses::COPY_DST | wgt::TextureUses::COLOR_TARGET,
                 memory_flags: wgh::MemoryFlags::empty(),
                 view_formats: vec![],
+                texture_binding_view_dimension: None,
             };
 
             let hal_texture = <wgh::api::Vulkan as wgh::Api>::Device::texture_from_raw(
@@ -3059,6 +3060,7 @@ unsafe fn process_message(
                         format,
                         usage,
                         view_formats: Vec::from(view_formats),
+                        texture_binding_view_dimension: None,
                     },
                     size,
                 )
