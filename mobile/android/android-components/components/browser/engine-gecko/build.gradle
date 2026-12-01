@@ -18,21 +18,12 @@ android {
     namespace = 'mozilla.components.browser.engine.gecko'
 }
 
-// Set configuration for the Glean parser to extract metrics.yaml
-// file from AAR dependencies of this project rather than look
-// for it into the project directory.
-ext.allowMetricsFromAAR = true
-
 dependencies {
     if (findProject(":geckoview") != null) {
         api project(':geckoview')
     } else {
         api getGeckoViewDependency()
     }
-
-    // We only compile against Glean. It's up to the app to add those dependencies
-    // if it wants to collect GeckoView telemetry through the Glean SDK.
-    compileOnly libs.mozilla.glean
 
     implementation project(':components:concept-engine')
     implementation project(':components:concept-fetch')
@@ -57,7 +48,6 @@ dependencies {
     testImplementation libs.kotlin.test
     testImplementation libs.kotlinx.coroutines.test
     testImplementation libs.mockwebserver
-    testImplementation libs.mozilla.glean
     testImplementation libs.okhttp
     testImplementation libs.okio
     testImplementation libs.robolectric
@@ -70,10 +60,6 @@ dependencies {
     androidTestImplementation libs.kotlin.test
 }
 
-ext {
-    gleanNamespace = "mozilla.telemetry.glean"
-}
-apply plugin: "org.mozilla.telemetry.glean-gradle-plugin"
 apply from: '../../../common-config.gradle'
 apply from: '../../../publish.gradle'
 nimbus {
