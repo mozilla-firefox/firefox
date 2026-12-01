@@ -2005,9 +2005,9 @@ add_task(async function test_select_text_link() {
       ...(hasSplitViews
         ? ["context-openlinkinsplitview", true, "---", null]
         : []),
+      ...(hasStripOnShare ? ["context-stripOnShareLink", false] : []),
       "context-copy",
       true,
-      ...(hasStripOnShare ? ["context-stripOnShareLink", false] : []),
       "---",
       null,
       "context-savelink",
