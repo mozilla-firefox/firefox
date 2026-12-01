@@ -48,6 +48,17 @@ These prefs can be accessed at prefValues.trainhopConfig.smartShortcuts
 *          of the 10 most recent visits, excluding downloads, framed links,
 *          reloads, and visits that redirect onward, that arrived by redirect
 *          and had no follow-on. divided by 100
+* url_dwell_per_view_weight: weight of url_dwell_per_view, the mean view time
+*          of the URL without its #fragment over its URL_DWELL_RECENT_VIEWS
+*          most recent moz_places_metadata rows in the last
+*          DWELL_LOOKBACK_DAYS, 0 with no views. divided by 100
+* domain_dwell_per_view_weight: weight of domain_dwell_per_view, the mean view
+*          time over the DOMAIN_DWELL_RECENT_VIEWS most recent views in the
+*          last DWELL_LOOKBACK_DAYS across every URL on the host minus "www.",
+*          cached for the candidates' domains and recomputed once a day, 0 with
+*          no views. divided by 100
+* dwell_half_life_days: half-life in days weighting each view in both dwell
+*          means by its age; 0 weights every view equally
 * ctr_weight: weight of ctr. divided by 100
 * ctr2_weight: weight of ctr2. divided by 100
 * ctr2_decay: ctr2 per-day exponential decay rate for clicks and impressions
@@ -70,7 +81,9 @@ const SHORTCUT_TABLE = "moz_newtab_shortcuts_interaction";
 const PLACES_TABLE = "moz_places";
 const VISITS_TABLE = "moz_historyvisits";
 const BOOKMARK_TABLE = "moz_bookmarks";
+const METADATA_TABLE = "moz_places_metadata";
 const BASE_SEASONALITY_CACHE_EXPIRATION = 1e3 * 60 * 60 * 24 * 7; // 7 day in miliseconds
+const DOMAIN_DWELL_CACHE_EXPIRATION = 1e3 * 60 * 60 * 24; // 1 day in milliseconds
 const ETA = 10;
 const CLICK_BONUS = 20;
 const PREF_SYSTEM_SHORTCUTS_PERSONALIZATION =
@@ -127,6 +140,8 @@ const FEATURE_META = {
   pother: { pref: "pother_weight", def: 0 },
   follow_on_rate: { pref: "follow_on_rate_weight", def: 0 },
   redirect_dead_end_rate: { pref: "redirect_dead_end_rate_weight", def: 0 },
+  url_dwell_per_view: { pref: "url_dwell_per_view_weight", def: 0 },
+  domain_dwell_per_view: { pref: "domain_dwell_per_view_weight", def: 0 },
   ctr: { pref: "ctr_weight", def: 954 },
   ctr2: { pref: "ctr2_weight", def: 954 },
   bias: { pref: "bias_weight", def: 0 },
@@ -178,6 +193,51 @@ const MIN_EXP_CLICKS = 10;
 const INTERACTION_LOOKBACK_DAYS = 61;
 const INTERACTION_PRUNE_MARGIN_DAYS = 1;
 const SECONDS_PER_DAY = 24 * 60 * 60;
+const DWELL_LOOKBACK_DAYS = 60;
+const DWELL_HALF_LIFE_DAYS = 0; // 0 is off, no decay
+const URL_DWELL_RECENT_VIEWS = 10;
+const DOMAIN_DWELL_RECENT_VIEWS = 500;
+
+/**
+ * Start of the dwell lookback window, in milliseconds.
+ *
+ * @param {number} now Current time in milliseconds
+ */
+function dwellCutoffMs(now) {
+  return now - DWELL_LOOKBACK_DAYS * SECONDS_PER_DAY * 1000;
+}
+
+/**
+ * Per-millisecond decay rate for a dwell half-life.
+ *
+ * @param {number} halfLifeDays Half-life in days; 0 or invalid disables decay
+ */
+function dwellDecayPerMs(halfLifeDays) {
+  return halfLifeDays > 0 && Number.isFinite(halfLifeDays)
+    ? Math.LN2 / (halfLifeDays * SECONDS_PER_DAY * 1000)
+    : 0;
+}
+
+// The host minus "www.", as ActivityStreamProvider.getTopFrecentSites in
+// NewTabUtils.sys.mjs dedupes shortcuts with onePerDomain.
+function domainOf(url) {
+  return URL.parse(url)?.hostname.replace(/^www\./, "") || null;
+}
+
+// SQL weight of a moz_places_metadata row aliased m, given :decay and :now.
+const DWELL_WEIGHT_SQL = "exp(-:decay * (:now - m.created_at))";
+
+/**
+ * Weighted mean view time per view.
+ *
+ * @param {number} viewTime Weighted total view time in milliseconds
+ * @param {number} weight Total weight of the views
+ * @returns {number} Mean view time, or 0 with no views
+ */
+function dwellPerView(viewTime, weight) {
+  const value = viewTime / weight;
+  return weight > 0 && Number.isFinite(value) ? value : 0;
+}
 
 /**
  * Start of the interaction lookback window, in seconds.
@@ -631,6 +691,134 @@ export async function fetchVisitRatesByGuid(topsites) {
       : 0;
   }
   return scores;
+}
+
+/**
+ * Fetch each Places GUID's mean view time over the URL_DWELL_RECENT_VIEWS most
+ * recent page views of its URL without the #fragment in the dwell lookback
+ * window, and the domain its domain dwell is looked up by.
+ *
+ * @param {object[]} topsites Array of objects with a Places GUID and URL
+ * @param {number} [halfLifeDays] Dwell half-life in days, 0 for no decay
+ * @param {number} [now] Current time in milliseconds
+ * @returns {Promise<{url_dwell_per_view: object, domains: object}>} GUID-keyed
+ *   dwell per view, 0 with no views, and GUID-keyed domains, null for URLs
+ *   without a host.
+ */
+export async function fetchUrlDwellByGuid(
+  topsites,
+  halfLifeDays = DWELL_HALF_LIFE_DAYS,
+  now = Date.now()
+) {
+  const out = {
+    url_dwell_per_view: Object.create(null),
+    domains: Object.create(null),
+  };
+  if (!topsites.length) {
+    return out;
+  }
+  // Interactions records views under the URL without its #fragment
+  // (InteractionsParent uses documentURI.specIgnoringRef), so a tile such as
+  // https://mail.google.com/mail/u/0/#inbox has its views on
+  // https://mail.google.com/mail/u/0/.
+  const tiles = topsites
+    .filter(site => site.url)
+    .map(({ guid, url }) => [guid, url.split("#")[0]]);
+  const sql = `
+    SELECT
+      json_extract(input.value, '$[0]') AS guid,
+      TOTAL(${DWELL_WEIGHT_SQL} * m.total_view_time) AS view_time,
+      TOTAL(${DWELL_WEIGHT_SQL}) AS weight
+    FROM json_each(:tiles) AS input
+    LEFT JOIN ${PLACES_TABLE} AS p
+      ON p.url_hash = hash(json_extract(input.value, '$[1]'))
+      AND p.url = json_extract(input.value, '$[1]')
+    LEFT JOIN ${METADATA_TABLE} AS m ON m.id IN (
+      SELECT recent.id
+      FROM ${METADATA_TABLE} AS recent
+      WHERE recent.place_id = p.id AND recent.created_at >= :cutoff
+      ORDER BY recent.created_at DESC
+      LIMIT ${URL_DWELL_RECENT_VIEWS}
+    )
+    GROUP BY input.key;
+  `;
+  const { activityStreamProvider } = lazy.NewTabUtils;
+  const rows = tiles.length
+    ? await activityStreamProvider.executePlacesQuery(sql, {
+        columns: ["guid", "view_time", "weight"],
+        params: {
+          cutoff: dwellCutoffMs(now),
+          decay: dwellDecayPerMs(halfLifeDays),
+          now,
+          tiles: JSON.stringify(tiles),
+        },
+      })
+    : [];
+  const byGuid = new Map((rows ?? []).map(row => [row.guid, row]));
+  for (const { guid, url } of topsites) {
+    const row = byGuid.get(guid);
+    out.url_dwell_per_view[guid] = row
+      ? dwellPerView(row.view_time, row.weight)
+      : 0;
+    out.domains[guid] = domainOf(url);
+  }
+  return out;
+}
+
+/**
+ * Fetch the mean view time over the DOMAIN_DWELL_RECENT_VIEWS most recent page
+ * views in the dwell lookback window of each domain from fetchUrlDwellByGuid,
+ * pooling the URLs on the host with and without "www.".
+ *
+ * @param {string[]} domains Domains
+ * @param {number} [halfLifeDays] Dwell half-life in days, 0 for no decay
+ * @param {number} [now] Current time in milliseconds
+ * @returns {Promise<object>} Domain -> dwell per view in milliseconds, 0 with
+ *   no views
+ */
+export async function fetchDomainDwellPerView(
+  domains,
+  halfLifeDays = DWELL_HALF_LIFE_DAYS,
+  now = Date.now()
+) {
+  const out = Object.fromEntries(domains.map(domain => [domain, 0]));
+  if (!domains.length) {
+    return out;
+  }
+  const domainByRevHost = new Map(
+    domains.map(domain => [`${[...domain].reverse().join("")}.`, domain])
+  );
+  const sql = `
+    SELECT
+      input.value AS rev_host,
+      TOTAL(${DWELL_WEIGHT_SQL} * m.total_view_time) AS view_time,
+      TOTAL(${DWELL_WEIGHT_SQL}) AS weight
+    FROM json_each(:revHosts) AS input
+    JOIN ${METADATA_TABLE} AS m ON m.id IN (
+      SELECT recent.id
+      FROM ${PLACES_TABLE} AS p
+      JOIN ${METADATA_TABLE} AS recent ON recent.place_id = p.id
+      WHERE p.rev_host IN (input.value, input.value || 'www.')
+        AND recent.created_at >= :cutoff
+      ORDER BY recent.created_at DESC
+      LIMIT ${DOMAIN_DWELL_RECENT_VIEWS}
+    )
+    GROUP BY input.value;
+  `;
+  const { activityStreamProvider } = lazy.NewTabUtils;
+  const rows = await activityStreamProvider.executePlacesQuery(sql, {
+    columns: ["rev_host", "view_time", "weight"],
+    params: {
+      cutoff: dwellCutoffMs(now),
+      decay: dwellDecayPerMs(halfLifeDays),
+      revHosts: JSON.stringify([...domainByRevHost.keys()]),
+      now,
+    },
+  });
+  for (const { rev_host, view_time, weight } of rows ?? []) {
+    out[domainByRevHost.get(rev_host)] = dwellPerView(view_time, weight);
+  }
+  return out;
 }
 
 /**
@@ -1235,6 +1423,37 @@ export class RankShortcutsProvider {
   }
 
   /**
+   * Get dwell per view for the candidates' domains, recomputed once a day or
+   * when the half-life changes. Domains missing from a fresh cache are not
+   * fetched, so they score 0 until the next recompute. Like the seasonality
+   * priors, a recomputed map is staged in this refresh's snapshot, and nothing
+   * is fetched at startup.
+   *
+   * @param {string[]} domains Domains of the candidates
+   * @param {object} shortcut_cache
+   * @param {object} isStartup stores the boolean isStartup
+   * @param {number} halfLifeDays Dwell half-life in days, 0 for no decay
+   * @returns {Promise<object>} Domain -> dwell per view in milliseconds
+   */
+  async getDomainDwellData(domains, shortcut_cache, isStartup, halfLifeDays) {
+    const cache = shortcut_cache?.domain_dwell ?? null;
+    const fresh =
+      cache?.dwell_per_view &&
+      cache.half_life_days === halfLifeDays &&
+      Date.now() - (cache.timestamp || 0) <= DOMAIN_DWELL_CACHE_EXPIRATION;
+    if (isStartup.isStartup || fresh) {
+      return cache?.dwell_per_view ?? {};
+    }
+    const dwell_per_view = await fetchDomainDwellPerView(domains, halfLifeDays);
+    shortcut_cache.domain_dwell = {
+      dwell_per_view,
+      half_life_days: halfLifeDays,
+      timestamp: Date.now(),
+    };
+    return dwell_per_view;
+  }
+
+  /**
    * Check the shortcut interaction table for new events since
    * the last time we updated the model weights
    *
@@ -1333,6 +1552,55 @@ export class RankShortcutsProvider {
     );
 
     return output;
+  }
+
+  /**
+   * Get the selected dwell per view features.
+   *
+   * @param {Array<object>} withGuid topsites we are building features for
+   * @param {Set<string>} allFeatures every selected feature
+   * @param {object} shortcut_cache
+   * @param {object} isStartup stores the boolean isStartup
+   * @param {object} [config] smart shortcuts trainhop config
+   * @returns {Promise<{url_dwell_per_view?: object, domain_dwell_per_view?: object}>}
+   *   guid -> feature value for each selected feature
+   */
+  async fetchDwellFeatures(
+    withGuid,
+    allFeatures,
+    shortcut_cache,
+    isStartup,
+    config
+  ) {
+    const wantsUrl = allFeatures.has("url_dwell_per_view");
+    const wantsDomain = allFeatures.has("domain_dwell_per_view");
+    const halfLifeDays = config?.dwell_half_life_days ?? DWELL_HALF_LIFE_DAYS;
+    const { url_dwell_per_view, domains } = wantsUrl
+      ? await fetchUrlDwellByGuid(withGuid, halfLifeDays)
+      : {
+          domains: Object.fromEntries(
+            withGuid.map(({ guid, url }) => [guid, domainOf(url)])
+          ),
+        };
+    const out = wantsUrl ? { url_dwell_per_view } : {};
+    if (wantsDomain) {
+      const candidateDomains = [...new Set(Object.values(domains))].filter(
+        Boolean
+      );
+      const byDomain = await this.getDomainDwellData(
+        candidateDomains,
+        shortcut_cache,
+        isStartup,
+        halfLifeDays
+      );
+      out.domain_dwell_per_view = Object.fromEntries(
+        withGuid.map(({ guid }) => [
+          guid,
+          Object.hasOwn(byDomain, domains[guid]) ? byDomain[domains[guid]] : 0,
+        ])
+      );
+    }
+    return out;
   }
 
   /**
@@ -1515,6 +1783,17 @@ export class RankShortcutsProvider {
       allFeatures.has("redirect_dead_end_rate")
         ? await fetchVisitRatesByGuid(withGuid)
         : {};
+    const dwell_scores =
+      allFeatures.has("url_dwell_per_view") ||
+      allFeatures.has("domain_dwell_per_view")
+        ? await this.fetchDwellFeatures(
+            withGuid,
+            allFeatures,
+            sc_cache,
+            options,
+            config
+          )
+        : {};
     const open_scores = allFeatures.has("open")
       ? await getIsOpen(
           withGuid.map(t => t.guid),
@@ -1561,6 +1840,8 @@ export class RankShortcutsProvider {
           pother_scores: refrec_scores.pother,
           follow_on_rate_scores: visit_rates.follow_on_rate,
           redirect_dead_end_rate_scores: visit_rates.redirect_dead_end_rate,
+          url_dwell_per_view_scores: dwell_scores.url_dwell_per_view,
+          domain_dwell_per_view_scores: dwell_scores.domain_dwell_per_view,
           ctr2_scores,
         },
       ]

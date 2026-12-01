@@ -3853,6 +3853,438 @@ add_task(async function test_rankTopSites_visit_rates_are_finite() {
   }
 });
 
+const DWELL_DAY_MS = 24 * 60 * 60 * 1000;
+
+async function addDwellViews(url, views, now) {
+  const placeId = await PlacesTestUtils.getDatabaseValue("moz_places", "id", {
+    url,
+  });
+  await PlacesUtils.withConnectionWrapper("test", async db => {
+    for (const { ageDays, viewTime } of views) {
+      const created_at = now - ageDays * DWELL_DAY_MS;
+      await db.execute(
+        `INSERT INTO moz_places_metadata
+           (place_id, created_at, updated_at, total_view_time)
+         VALUES (:placeId, :created_at, :created_at, :viewTime)`,
+        { placeId, created_at, viewTime }
+      );
+    }
+  });
+}
+
+async function setupDwellHistory() {
+  const urls = {
+    wwwPage: "https://www.dwell.example.com/a",
+    page: "https://dwell.example.com/b",
+    other: "https://other.example.com/",
+    noViews: "https://noviews.example.com/",
+  };
+  await PlacesUtils.history.clear();
+  await PlacesTestUtils.addVisits(Object.values(urls));
+  const now = Date.now();
+  await addDwellViews(
+    urls.wwwPage,
+    [
+      { ageDays: 1, viewTime: 1000 },
+      { ageDays: 2, viewTime: 3000 },
+      { ageDays: 200, viewTime: 100000 },
+    ],
+    now
+  );
+  await addDwellViews(urls.page, [{ ageDays: 3, viewTime: 5000 }], now);
+  await addDwellViews(urls.other, [{ ageDays: 4, viewTime: 7000 }], now);
+  const guids = {};
+  for (const [key, url] of Object.entries(urls)) {
+    guids[key] = (await PlacesUtils.history.fetch(url)).guid;
+  }
+  const urlOf = Object.fromEntries(
+    Object.entries(guids).map(([key, guid]) => [guid, urls[key]])
+  );
+  return { guids, urlOf };
+}
+
+function assertNear(actual, expected, message) {
+  Assert.less(Math.abs(actual - expected), 1e-6, message);
+}
+
+add_task(async function test_fetchDwellPerView() {
+  const { fetchDomainDwellPerView, fetchUrlDwellByGuid } =
+    ChromeUtils.importESModule(
+      "resource://newtab/lib/SmartShortcutsRanker/RankShortcuts.mjs"
+    );
+  try {
+    const { guids, urlOf } = await setupDwellHistory();
+    const missing = "missingGuid0";
+    const topsites = [guids.wwwPage, guids.page, guids.noViews, missing].map(
+      guid => ({ guid, url: urlOf[guid] })
+    );
+    const { url_dwell_per_view, domains } = await fetchUrlDwellByGuid(topsites);
+    Assert.equal(
+      url_dwell_per_view[guids.wwwPage],
+      2000,
+      "Views older than the lookback are excluded"
+    );
+    Assert.equal(url_dwell_per_view[guids.page], 5000);
+    Assert.equal(url_dwell_per_view[guids.noViews], 0, "No views is 0");
+    Assert.equal(url_dwell_per_view[missing], 0, "Unknown GUIDs are 0");
+    Assert.equal(domains[guids.wwwPage], "dwell.example.com", "www. dropped");
+    Assert.equal(domains[guids.page], domains[guids.wwwPage]);
+    Assert.equal(domains[guids.noViews], "noviews.example.com");
+    Assert.equal(domains[missing], null);
+
+    const keys = [
+      "dwell.example.com",
+      "other.example.com",
+      "noviews.example.com",
+    ];
+    Assert.deepEqual(
+      await fetchDomainDwellPerView(keys),
+      {
+        "dwell.example.com": 3000,
+        "other.example.com": 7000,
+        "noviews.example.com": 0,
+      },
+      "Domains pool views across URLs with and without www."
+    );
+    Assert.deepEqual(
+      await fetchDomainDwellPerView(["dwell.example.com"], 0),
+      { "dwell.example.com": 3000 },
+      "A half-life of 0 does not decay"
+    );
+
+    // Views 1, 2 and 3 days old weigh 1/2, 1/4 and 1/8 with a 1 day half-life.
+    assertNear(
+      (await fetchUrlDwellByGuid(topsites, 1)).url_dwell_per_view[
+        guids.wwwPage
+      ],
+      (1000 / 2 + 3000 / 4) / (1 / 2 + 1 / 4),
+      "URL dwell weights views by age"
+    );
+    assertNear(
+      (await fetchDomainDwellPerView(["dwell.example.com"], 1))[
+        "dwell.example.com"
+      ],
+      (1000 / 2 + 3000 / 4 + 5000 / 8) / (1 / 2 + 1 / 4 + 1 / 8),
+      "Domain dwell weights views by age"
+    );
+
+    const fragment = "https://www.dwell.example.com/a#inbox";
+    await PlacesTestUtils.addVisits(fragment);
+    await addDwellViews(
+      fragment,
+      [{ ageDays: 1, viewTime: 100000 }],
+      Date.now()
+    );
+    const fragmentGuid = (await PlacesUtils.history.fetch(fragment)).guid;
+    const withFragment = await fetchUrlDwellByGuid([
+      { guid: fragmentGuid, url: fragment },
+      { guid: guids.page },
+    ]);
+    Assert.equal(
+      withFragment.url_dwell_per_view[fragmentGuid],
+      2000,
+      "Views are looked up on the URL without its fragment"
+    );
+    Assert.equal(withFragment.domains[fragmentGuid], "dwell.example.com");
+    Assert.equal(
+      withFragment.url_dwell_per_view[guids.page],
+      0,
+      "A site without a URL is 0"
+    );
+
+    const many = "https://many.example.com/";
+    await PlacesTestUtils.addVisits(many);
+    await addDwellViews(
+      many,
+      [
+        ...Array.from({ length: 10 }, (_, i) => ({
+          ageDays: i + 1,
+          viewTime: 1000,
+        })),
+        { ageDays: 11, viewTime: 100000 },
+        { ageDays: 12, viewTime: 100000 },
+      ],
+      Date.now()
+    );
+    const manyGuid = (await PlacesUtils.history.fetch(many)).guid;
+    Assert.equal(
+      (await fetchUrlDwellByGuid([{ guid: manyGuid, url: many }]))
+        .url_dwell_per_view[manyGuid],
+      1000,
+      "Only the 10 most recent views count"
+    );
+
+    const busy = "https://www.busy.example.com/";
+    await PlacesTestUtils.addVisits(busy);
+    const busyId = await PlacesTestUtils.getDatabaseValue("moz_places", "id", {
+      url: busy,
+    });
+    const busyNow = Date.now();
+    await PlacesUtils.withConnectionWrapper("test", async db => {
+      await db.execute(
+        `WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 500)
+         INSERT INTO moz_places_metadata
+           (place_id, created_at, updated_at, total_view_time)
+         SELECT :busyId, :busyNow - i * 1000, :busyNow - i * 1000, 1000 FROM n`,
+        { busyId, busyNow }
+      );
+    });
+    await addDwellViews(busy, [{ ageDays: 1, viewTime: 100000 }], busyNow);
+    Assert.deepEqual(
+      await fetchDomainDwellPerView(["busy.example.com"]),
+      { "busy.example.com": 1000 },
+      "Only the 500 most recent domain views count"
+    );
+
+    Assert.deepEqual(
+      await fetchUrlDwellByGuid([]),
+      { url_dwell_per_view: {}, domains: {} },
+      "Empty topsites"
+    );
+    Assert.deepEqual(await fetchDomainDwellPerView([]), {}, "Empty domains");
+  } finally {
+    await PlacesUtils.history.clear();
+  }
+});
+
+const DWELL_FEATURES = ["url_dwell_per_view", "domain_dwell_per_view"];
+const DWELL_CONFIG = {
+  telem: true,
+  reporting_features: [...DWELL_FEATURES, "training", "ranking"],
+};
+
+async function withDwellRanking(testFn) {
+  const Ranker = ChromeUtils.importESModule(
+    "resource://newtab/lib/SmartShortcutsRanker/RankShortcuts.mjs"
+  );
+  const Worker = ChromeUtils.importESModule(
+    "resource://newtab/lib/SmartShortcutsRanker/RankShortcutsWorkerClass.mjs"
+  );
+  const { NewTabUtils } = ChromeUtils.importESModule(
+    "resource://gre/modules/NewTabUtils.sys.mjs"
+  );
+  const sandbox = sinon.createSandbox();
+  try {
+    const { guids, urlOf } = await setupDwellHistory();
+    const query = sandbox.spy(
+      NewTabUtils.activityStreamProvider,
+      "executePlacesQuery"
+    );
+    const dwellQueries = () =>
+      query.getCalls().filter(c => c.args[0].includes("moz_places_metadata"));
+    const domainQueries = () =>
+      dwellQueries().filter(c => c.args[0].includes("json_each(:revHosts)"));
+    const lastDomainsFetched = () =>
+      JSON.parse(domainQueries().at(-1).args[1].params.revHosts)
+        .map(revHost => [...revHost.slice(0, -1)].reverse().join(""))
+        .sort();
+    const provider = new Ranker.RankShortcutsProvider();
+    attachLocalWorker(provider, Worker);
+    sandbox.stub(provider.sc_obj, "get").resolves({});
+    sandbox.stub(provider, "getLatestInteractions").resolves({});
+    const tiles = [guids.wwwPage, guids.page, guids.noViews];
+    const rank = async (smartShortcuts, options = {}, guidList = tiles) => {
+      let snapshot;
+      const sites = await provider.rankTopSites(
+        guidList.map(guid => ({ guid, url: urlOf[guid], frecency: 1 })),
+        {
+          trainhopConfig: {
+            smartShortcuts: { enabled: true, ...smartShortcuts },
+          },
+        },
+        {
+          isStartup: false,
+          onRankedSnapshot: value => (snapshot = value),
+          ...options,
+        }
+      );
+      return { sites, snapshot };
+    };
+
+    await testFn({
+      guids,
+      urlOf,
+      tiles,
+      provider,
+      rank,
+      dwellQueries,
+      domainQueries,
+      lastDomainsFetched,
+    });
+  } finally {
+    sandbox.restore();
+    await PlacesUtils.history.clear();
+  }
+}
+
+add_task(async function test_rankTopSites_dwell_features() {
+  await withDwellRanking(
+    async ({
+      guids,
+      rank,
+      dwellQueries,
+      domainQueries,
+      lastDomainsFetched,
+    }) => {
+      const defaults = await rank({});
+      Assert.equal(dwellQueries().length, 0, "Not fetched by default");
+      for (const feature of DWELL_FEATURES) {
+        Assert.ok(
+          !Object.hasOwn(defaults.snapshot.weights, feature),
+          `${feature} has no weight by default`
+        );
+      }
+
+      const config = DWELL_CONFIG;
+      const before = Date.now();
+      const { sites, snapshot } = await rank(config);
+      Assert.equal(domainQueries().length, 1, "Domain dwell is fetched");
+      Assert.deepEqual(lastDomainsFetched(), [
+        "dwell.example.com",
+        "noviews.example.com",
+      ]);
+      Assert.greaterOrEqual(snapshot.domain_dwell.timestamp, before);
+      Assert.deepEqual(
+        snapshot.domain_dwell,
+        {
+          dwell_per_view: {
+            "dwell.example.com": 3000,
+            "noviews.example.com": 0,
+          },
+          half_life_days: 0,
+          timestamp: snapshot.domain_dwell.timestamp,
+        },
+        "Only the candidates' domains are cached"
+      );
+      for (const feature of DWELL_FEATURES) {
+        Assert.ok(
+          !Object.hasOwn(snapshot.weights, feature),
+          `Reporting-only ${feature} gets no weight`
+        );
+        for (const { guid, scores } of sites) {
+          Assert.ok(
+            Number.isFinite(snapshot.score_map[guid][feature]),
+            feature
+          );
+          Assert.ok(Number.isFinite(scores[feature]), `Reported ${feature}`);
+        }
+        Assert.greater(
+          snapshot.score_map[guids.wwwPage][feature],
+          snapshot.score_map[guids.noViews][feature],
+          `${feature} scores views above no views`
+        );
+      }
+      Assert.greater(
+        snapshot.score_map[guids.page].url_dwell_per_view,
+        snapshot.score_map[guids.wwwPage].url_dwell_per_view
+      );
+      Assert.equal(
+        snapshot.score_map[guids.page].domain_dwell_per_view,
+        snapshot.score_map[guids.wwwPage].domain_dwell_per_view,
+        "Pages on the same domain share its dwell"
+      );
+    }
+  );
+});
+
+add_task(async function test_rankTopSites_domain_dwell_cache() {
+  await withDwellRanking(
+    async ({
+      guids,
+      urlOf,
+      tiles,
+      provider,
+      rank,
+      dwellQueries,
+      domainQueries,
+      lastDomainsFetched,
+    }) => {
+      const config = DWELL_CONFIG;
+      const before = Date.now();
+      const { snapshot } = await rank(config);
+      Assert.equal(domainQueries().length, 1, "Domain dwell is fetched");
+
+      provider._acceptedCache = snapshot;
+      const { snapshot: reused } = await rank(config);
+      Assert.equal(domainQueries().length, 1, "Reused within a day");
+      Assert.deepEqual(reused.domain_dwell, snapshot.domain_dwell);
+
+      provider._acceptedCache = snapshot;
+      const { snapshot: changed } = await rank(config, {}, [
+        guids.wwwPage,
+        guids.other,
+      ]);
+      Assert.equal(
+        domainQueries().length,
+        1,
+        "A domain missing from a fresh cache is not fetched"
+      );
+      const { domain_dwell_per_view } = await provider.fetchDwellFeatures(
+        [guids.wwwPage, guids.other].map(guid => ({ guid, url: urlOf[guid] })),
+        new Set(["domain_dwell_per_view"]),
+        structuredClone(snapshot),
+        { isStartup: false },
+        config
+      );
+      Assert.deepEqual(
+        domain_dwell_per_view,
+        { [guids.wwwPage]: 3000, [guids.other]: 0 },
+        "A domain missing from a fresh cache scores 0"
+      );
+      Assert.equal(domainQueries().length, 1);
+      Assert.deepEqual(
+        changed.domain_dwell,
+        snapshot.domain_dwell,
+        "A fresh cache is kept as is"
+      );
+
+      provider._acceptedCache = {
+        ...snapshot,
+        domain_dwell: { ...snapshot.domain_dwell, timestamp: 0 },
+      };
+      const { snapshot: refreshed } = await rank(config);
+      Assert.equal(domainQueries().length, 2, "Refetched once expired");
+      Assert.deepEqual(lastDomainsFetched(), [
+        "dwell.example.com",
+        "noviews.example.com",
+      ]);
+      Assert.greaterOrEqual(refreshed.domain_dwell.timestamp, before);
+
+      provider._acceptedCache = snapshot;
+      const { snapshot: decayed } = await rank({
+        ...config,
+        dwell_half_life_days: 1,
+      });
+      Assert.equal(domainQueries().length, 3, "A new half-life refetches");
+      Assert.equal(decayed.domain_dwell.half_life_days, 1);
+      assertNear(
+        decayed.domain_dwell.dwell_per_view["dwell.example.com"],
+        (1000 / 2 + 3000 / 4 + 5000 / 8) / (1 / 2 + 1 / 4 + 1 / 8)
+      );
+      Assert.ok(
+        dwellQueries()
+          .slice(-2)
+          .every(
+            c => c.args[1].params.decay === Math.LN2 / (24 * 60 * 60 * 1000)
+          ),
+        "Both dwell queries use the half-life"
+      );
+
+      provider._acceptedCache = null;
+      const { snapshot: startup } = await rank(config, { isStartup: true });
+      Assert.equal(domainQueries().length, 3, "Not fetched at startup");
+      Assert.equal(startup.domain_dwell, undefined);
+      for (const guid of tiles) {
+        Assert.equal(
+          startup.score_map[guid].domain_dwell_per_view,
+          0,
+          "Missing domain dwell scores 0"
+        );
+      }
+    }
+  );
+});
+
 add_task(async function test_pruneShortcutInteractions() {
   const { pruneShortcutInteractions } = ChromeUtils.importESModule(
     "resource://newtab/lib/SmartShortcutsRanker/RankShortcuts.mjs"

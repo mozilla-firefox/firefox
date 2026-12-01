@@ -405,6 +405,10 @@ export async function weightedSampleTopSites(input) {
       _projectByGuid(input.guid, input.follow_on_rate_scores),
     redirect_dead_end_rate: () =>
       _projectByGuid(input.guid, input.redirect_dead_end_rate_scores),
+    url_dwell_per_view: () =>
+      _projectByGuid(input.guid, input.url_dwell_per_view_scores),
+    domain_dwell_per_view: () =>
+      _projectByGuid(input.guid, input.domain_dwell_per_view_scores),
     ctr2: () => _projectByGuid(input.guid, input.ctr2_scores),
   };
 
