@@ -7,6 +7,7 @@
 #include "nsIFileURL.h"
 #include "nsNetUtil.h"
 #include "nsThreadUtils.h"
+#include "mozilla/Chunks.h"
 #include "mozilla/dom/ContentParent.h"
 #include "mozilla/dom/Document.h"
 #include "mozilla/dom/Link.h"
@@ -267,8 +268,14 @@ void BaseHistory::SendPendingVisitedResultsToChildProcesses() {
         resultsForProcess.AppendElement(result.mResult);
       }
     }
-    if (!resultsForProcess.IsEmpty()) {
-      (void)NS_WARN_IF(!cp->SendNotifyVisited(resultsForProcess));
+    // Split the results so each message stays under the IPC size limit. URIs
+    // are at most `browser.history.maxUrlLength` long (see CanStore), so a
+    // chunk of kMaxVisitedResultsPerMessage results fits comfortably.
+    static constexpr size_t kMaxVisitedResultsPerMessage = 10000;
+    for (Span chunk : Chunks(resultsForProcess, kMaxVisitedResultsPerMessage)) {
+      if (NS_WARN_IF(!cp->SendNotifyVisited(chunk))) {
+        break;
+      }
     }
   }
 }
