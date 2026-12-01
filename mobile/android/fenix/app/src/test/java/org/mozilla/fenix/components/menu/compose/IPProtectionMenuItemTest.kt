@@ -109,7 +109,7 @@ class IPProtectionMenuItemTest {
 
         composeTestRule
             .onNodeWithText(toggleLabel)
-            .assert(hasStateDescription(testContext.getString(R.string.ip_protection_menu_try_vpn_cta)))
+            .assert(hasStateDescription(testContext.getString(R.string.ip_protection_menu_try_vpn_cta_2)))
             .assert(hasRole(Role.Button))
     }
 

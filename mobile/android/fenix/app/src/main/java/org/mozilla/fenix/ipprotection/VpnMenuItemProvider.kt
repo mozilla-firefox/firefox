@@ -188,7 +188,7 @@ private val IPProtectionStatus.badgeTextRes: Int
             IPProtectionStatus.Activating -> R.string.ip_protection_menu_connecting
             IPProtectionStatus.DataLimitReached -> R.string.ip_protection_menu_paused
             IPProtectionStatus.ConnectionError -> R.string.ip_protection_menu_error
-            IPProtectionStatus.AuthRequired -> R.string.ip_protection_menu_try_vpn_cta
+            IPProtectionStatus.AuthRequired -> R.string.ip_protection_menu_try_vpn_cta_2
         }
 
 private val IPProtectionStatus.badgeState: MenuItemState

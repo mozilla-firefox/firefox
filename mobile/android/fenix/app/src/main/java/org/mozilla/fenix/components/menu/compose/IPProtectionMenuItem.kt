@@ -167,7 +167,7 @@ private fun badgeText(status: IPProtectionStatus): String =
         IPProtectionStatus.Activating -> stringResource(R.string.ip_protection_menu_connecting)
         IPProtectionStatus.DataLimitReached -> stringResource(R.string.ip_protection_menu_paused)
         IPProtectionStatus.ConnectionError -> stringResource(R.string.ip_protection_menu_error)
-        IPProtectionStatus.AuthRequired -> stringResource(R.string.ip_protection_menu_try_vpn_cta)
+        IPProtectionStatus.AuthRequired -> stringResource(R.string.ip_protection_menu_try_vpn_cta_2)
     }
 
 private fun badgeState(status: IPProtectionStatus): MenuItemState =
