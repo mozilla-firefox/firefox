@@ -350,6 +350,9 @@ Range::~Range() {
 Range::Range(nsINode* aNode)
     : AbstractRange(aNode, /* aIsRange = */ true, TreeKind::DOM) {
   // printf("Size of Range: %zu\n", sizeof(Range));
+  SetEnabledCallbacks(kCharacterDataChanged | kContentAppended |
+                      kContentInserted | kContentWillBeRemoved |
+                      kParentChainChanged);
 
   static_assert(sizeof(Range) <= 248,
                 "Range size shouldn't be increased as far as possible");
