@@ -11486,7 +11486,7 @@
 # https://drafts.csswg.org/css-values-5/#ident
 - name: layout.css.ident-function.enabled
   type: RelaxedAtomicBool
-  value: @IS_NIGHTLY_BUILD@
+  value: true
   mirror: always
   rust: true
 
