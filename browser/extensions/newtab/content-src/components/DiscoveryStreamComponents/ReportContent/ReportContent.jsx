@@ -211,6 +211,7 @@ export const ReportContent = spocs => {
     <dialog
       className="report-content-form"
       id="dialog-report"
+      data-l10n-id="newtab-report-dialog-label"
       ref={modal}
       onClose={() => dispatch({ type: at.REPORT_CLOSE })}
     >
