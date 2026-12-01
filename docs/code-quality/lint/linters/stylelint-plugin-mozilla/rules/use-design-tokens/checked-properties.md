@@ -154,7 +154,8 @@ Every checked property also accepts `inherit`, `initial`, `revert`, `revert-laye
 - **Other tokens:** `--color-accent-primary`, `--color-accent-primary-hover`, `--color-accent-primary-active`, `--color-accent-primary-selected`, `--color-accent-attention`
 - **Non-token values:** `none`, `context-fill`, `context-stroke`, `currentColor`, `transparent`, `white`, `black`
 - **Functions:** `url()`
-- **Only through a local custom property:** tokens in `color`, `background-color`, `border-color`, `text-color`, `outline`
+- **Only through a local custom property:** tokens in `color`, `background-color`, `border-color`, `text-color`, `outline`; system colors
+- **System colors:** a warning, not an error, when they are the whole value or when the tokens that `customSuggestions` maps them to give a valid value in their place
 - **Autofix:**
 
   | Value | Fixed to |
@@ -288,7 +289,8 @@ Every checked property also accepts `inherit`, `initial`, `revert`, `revert-laye
 - **Other tokens:** `--color-accent-primary`, `--color-accent-primary-hover`, `--color-accent-primary-active`, `--color-accent-primary-selected`, `--color-accent-attention`
 - **Non-token values:** `none`, `context-stroke`, `currentColor`, `transparent`, `white`, `black`
 - **Functions:** `url()`
-- **Only through a local custom property:** tokens in `color`, `background-color`, `border-color`, `text-color`, `outline`
+- **Only through a local custom property:** tokens in `color`, `background-color`, `border-color`, `text-color`, `outline`; system colors
+- **System colors:** a warning, not an error, when they are the whole value or when the tokens that `customSuggestions` maps them to give a valid value in their place
 - **Autofix:**
 
   | Value | Fixed to |

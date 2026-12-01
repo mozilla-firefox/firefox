@@ -111,7 +111,6 @@
     background-repeat: no-repeat;
     background-size: var(--icon-size-medium);
     -moz-context-properties: fill;
-    /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens -- custom brand color per Figma design */
     fill: var(--button-icon-color);
     cursor: pointer;
 
@@ -231,7 +230,6 @@
     .confirmation-checklist-icon {
       margin-block-start: var(--space-xxsmall);
       -moz-context-properties: fill;
-      /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens -- custom brand color per Figma design */
       fill: var(--card-text-color);
     }
 

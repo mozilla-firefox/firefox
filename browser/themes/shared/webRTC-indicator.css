@@ -11,43 +11,25 @@
   background: transparent;
   border: 0;
   border-radius: var(--border-radius-small);
-  --indicator-height: 32px;
-  --indicator-background-color: rgb(249, 249, 250);
-  --indicator-color: rgb(12, 12, 13);
-  --indicator-border-color: hsla(0, 0%, 0%, 0.32);
-  --indicator-icon-fill-opacity: 0.8;
-  --indicator-item-separator: 1px solid hsla(210, 4%, 10%, 0.14);
-  --indicator-stop-button-background-color: rgb(0, 96, 223);
-  --indicator-stop-button-hover-background-color: rgb(0, 62, 170);
-  --indicator-stop-button-color: rgb(255, 255, 255);
-  --minimize-button-background-color: hsla(240, 5%, 5%, 0.1);
-  --minimize-button-hover-background-color: hsla(240, 5%, 5%, 0.15);
-  --minimize-button-active-background-color: hsla(240, 5%, 5%, 0.2);
-  --control-icon-unchecked-hover-background-color: hsla(0, 0%, 70%, 0.4);
-  --control-icon-unchecked-active-background-color: hsla(0, 0%, 70%, 0.6);
-  --control-icon-checked-background-color: hsla(10, 100%, 50%, 0.16);
-  --control-icon-checked-icon-fill: rgb(215, 0, 34);
-  --control-icon-checked-hover-background-color: hsla(10, 100%, 50%, 0.24);
-  --control-icon-checked-active-background-color: hsla(10, 100%, 50%, 0.32);
+  --indicator-height: var(--size-item-large);
+  --indicator-background-color: var(--background-color-canvas);
+  --indicator-color: var(--text-color);
+  --indicator-border-color: var(--border-color-deemphasized);
+  --indicator-icon-fill-opacity: var(--opacity-deemphasized);
+  --indicator-item-separator: 1px solid var(--border-color-deemphasized);
+  --indicator-stop-button-background-color: var(--button-background-color-primary);
+  --indicator-stop-button-hover-background-color: var(--button-background-color-primary-hover);
+  --indicator-stop-button-color: var(--button-text-color-primary);
+  --minimize-button-background-color: var(--button-background-color-muted);
+  --minimize-button-hover-background-color: var(--button-background-color-muted-hover);
+  --minimize-button-active-background-color: var(--button-background-color-muted-active);
+  --control-icon-unchecked-hover-background-color: var(--button-background-color-ghost-hover);
+  --control-icon-unchecked-active-background-color: var(--button-background-color-ghost-active);
+  --control-icon-checked-background-color: var(--button-background-color-destructive);
+  --control-icon-checked-icon-fill: var(--button-text-color-destructive);
+  --control-icon-checked-hover-background-color: var(--button-background-color-destructive-hover);
+  --control-icon-checked-active-background-color: var(--button-background-color-destructive-active);
   max-height: var(--indicator-height);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --indicator-background-color: hsl(240, 1%, 20%);
-    --indicator-color: rgb(249, 249, 250);
-    --indicator-border-color: hsl(240, 1%, 40%);
-    --indicator-item-separator: 1px solid rgb(249, 249, 250);
-    --minimize-button-background-color: rgba(249, 249, 250, 0.1);
-    --minimize-button-hover-background-color: rgba(249, 249, 250, 0.15);
-    --minimize-button-active-background-color: rgba(249, 249, 250, 0.2);
-    --control-icon-unchecked-hover-background-color: rgba(249, 249, 250, 0.15);
-    --control-icon-unchecked-active-background-color: rgba(249, 249, 250, 0.2);
-    --control-icon-checked-background-color: hsla(343, 100%, 58%, 0.16);
-    --control-icon-checked-icon-fill: rgb(255, 40, 102);
-    --control-icon-checked-hover-background-color: hsla(343, 100%, 58%, 0.24);
-    --control-icon-checked-active-background-color: hsla(343, 100%, 58%, 0.32);
-  }
 }
 
 body {
@@ -87,10 +69,16 @@ input[type="checkbox"] {
 .row-item {
   display: flex;
   align-items: center;
+  /* No matching size token */
+  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   min-width: 30px;
+  /* Prefer pixels over space tokens in platform code: see bug 2088614 */
+  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   margin-block: 5px;
+  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   margin-inline: 0 5px;
   box-sizing: border-box;
+  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   padding: 0 5px;
 }
 
@@ -139,11 +127,17 @@ xul|menu {
   background-position: center;
   background-size: 16px;
   background-color: transparent;
+  /* Prefer pixels over space tokens in platform code: see bug 2088614 */
+  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   padding: 10px 16px;
   border-radius: var(--border-radius-small);
+  -moz-context-properties: fill;
+  fill: var(--button-icon-fill);
 }
 
 .control-icon + .control-icon {
+  /* Prefer pixels over space tokens in platform code: see bug 2088614 */
+  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   margin-inline-start: 6px;
 }
 
@@ -171,8 +165,10 @@ xul|menu {
 
 #display-share-icon {
   background-image: url("chrome://browser/skin/notification-icons/screen.svg");
-  width: 16px;
-  height: 16px;
+  width: var(--icon-size);
+  height: var(--icon-size);
+  /* Prefer pixels over space tokens in platform code: see bug 2088614 */
+  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   margin-inline: 5px 10px;
   -moz-context-properties: fill, fill-opacity;
   fill: currentColor;
@@ -199,8 +195,12 @@ xul|menu {
   background-color: var(--indicator-stop-button-background-color);
   color: var(--indicator-stop-button-color);
   border-radius: var(--border-radius-small);
+  /* Prefer pixels over space tokens in platform code: see bug 2088614 */
+  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   padding: 3px 5px;
+  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   margin-inline-start: 15px;
+  border: 1px outset transparent;
 }
 
 .stop-button:hover {
@@ -214,6 +214,8 @@ xul|menu {
 }
 
 #minimize {
+  /* Prefer pixels over space tokens in platform code: see bug 2088614 */
+  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   padding: 10px;
   min-width: unset;
   background-image: url("chrome://browser/skin/notification-icons/minimize.svg");
@@ -232,10 +234,14 @@ xul|menu {
   background-image: url("chrome://browser/skin/notification-icons/drag-indicator.svg");
   background-repeat: no-repeat;
   background-position: center;
+  /* No size tokens apply to drag indicators */
+  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   width: 5px;
   -moz-context-properties: fill, fill-opacity;
   fill: currentColor;
   fill-opacity: 0.4;
+  /* Prefer pixels over space tokens in platform code: see bug 2088614 */
+  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   margin: 5px;
 }
 
@@ -277,39 +283,15 @@ xul|menu {
    */
   #minimize {
     background-position: center -5px;
+    /* Prefer pixels over space tokens in platform code: see bug 2088614 */
+    /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
     padding: 8px;
-    border: 1px solid transparent;
+    border: 1px outset transparent;
     border-radius: var(--border-radius-circle);
   }
 }
 
 @media (-moz-platform: windows) {
-  @media (prefers-contrast) {
-    :root {
-      --indicator-background-color: -moz-Dialog;
-      --indicator-color: -moz-DialogText;
-      --indicator-border-color: InactiveBorder;
-      --indicator-item-separator: 1px solid ThreeDShadow;
-      --indicator-stop-button-background-color: hsla(0, 0%, 70%, 0.2);
-      --indicator-stop-button-hover-background-color: hsla(0, 0%, 70%, 0.4);
-      --indicator-stop-button-color: inherit;
-      --minimize-button-background-color: hsla(0, 0%, 70%, 0.2);
-      --minimize-button-hover-background-color: hsla(0, 0%, 70%, 0.4);
-      --minimize-button-active-background-color: hsla(0, 0%, 70%, 0.6);
-      --control-icon-unchecked-hover-background-color: hsla(0, 0%, 70%, 0.2);
-      --control-icon-unchecked-active-background-color: hsla(0, 0%, 70%, 0.6);
-      --control-icon-checked-background-color: SelectedItem;
-      --control-icon-checked-icon-fill: SelectedItemText;
-      --control-icon-checked-hover-background-color: hsla(0, 0%, 70%, 0.2);
-      --control-icon-checked-active-background-color: hsla(0, 0%, 70%, 0.6);
-    }
-
-    #minimize,
-    .stop-button {
-      border: 1px outset ThreeDLightShadow;
-    }
-  }
-
   #webRTC-sharingCamera-menu {
     --menuitem-icon: url("chrome://browser/skin/notification-icons/camera.png");
   }
