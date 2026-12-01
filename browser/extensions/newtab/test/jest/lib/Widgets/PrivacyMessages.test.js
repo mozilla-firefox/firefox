@@ -2,11 +2,22 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
+import { readFileSync } from "fs";
+import path from "path";
 import {
   selectPrivacyMessage,
   CATEGORY,
   PRIVACY_MESSAGES,
 } from "lib/Widgets/PrivacyMessages.sys.mjs";
+
+const NEWTAB_ROOT = path.resolve(__dirname, "../../../..");
+const ftl = readFileSync(
+  path.join(
+    NEWTAB_ROOT,
+    "../../../browser/locales/en-US/browser/newtab/newtab.ftl"
+  ),
+  "utf8"
+);
 
 // A fixed Monday noon UTC so period/day math is stable across runs.
 const NOW = Date.UTC(2026, 5, 15, 12, 0, 0);
@@ -346,6 +357,7 @@ describe("selectPrivacyMessage", () => {
     );
     // Empty state has no cta.
     expect(decision.cta).toBeNull();
+    expect(decision.ctaL10nId).toBeNull();
 
     const withCta = selectPrivacyMessage(
       ctx({ streakDays: 7 }),
@@ -356,6 +368,15 @@ describe("selectPrivacyMessage", () => {
     const msg = PRIVACY_MESSAGES.find(m => m.id === withCta.messageId);
     expect(withCta.cta).toEqual(msg.cta);
     expect(withCta.cta.type).toBe("OPEN_ABOUT_PAGE");
+    expect(withCta.ctaL10nId).toBe(msg.ctaL10nId);
+  });
+
+  it("labels every message's cta with a Fluent id that exists in newtab.ftl", () => {
+    const withCta = PRIVACY_MESSAGES.filter(m => m.cta);
+    expect(withCta.length).toBeGreaterThan(0);
+    for (const msg of withCta) {
+      expect(ftl).toMatch(new RegExp(`^${msg.ctaL10nId} = `, "m"));
+    }
   });
 
   it("gives the blank decision a View protections cta", () => {

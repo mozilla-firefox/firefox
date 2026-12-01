@@ -277,6 +277,8 @@ export const INITIAL_STATE = {
     countArg: null,
     // SpecialMessageAction for the message's CTA button (null → no button).
     cta: null,
+    // Fluent id for that button's label.
+    ctaL10nId: null,
     // When set, the count readout shows "{countCeiling}+" (the daily-cap render).
     countCeiling: null,
     // Pending count-up celebration awarded by PrivacyFeed, or null. Shaped

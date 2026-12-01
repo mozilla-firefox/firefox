@@ -511,7 +511,7 @@ describe("Privacy widget", () => {
       stateWithMessage(
         {
           variant: "tip",
-          messageId: "newtab-privacy-message-daily-cap",
+          messageId: "newtab-privacy-message-daily-cap2",
           countCeiling: 100,
         },
         137
@@ -662,21 +662,23 @@ describe("Privacy widget", () => {
     );
   });
 
-  it("renders a CTA button labelled from the message's -cta id", () => {
+  it("renders a CTA button labelled by the decision's ctaL10nId", () => {
+    // The ids don't share a stem, so the label can't be derived from messageId.
     const { container } = renderPrivacy(
       jest.fn(),
       {},
       stateWithMessage({
         variant: "tip",
-        messageId: "newtab-privacy-message-info-1",
+        messageId: "newtab-privacy-message-daily-cap2",
         icon: "shield",
         cta: { type: "OPEN_ABOUT_PAGE", data: { args: "protections" } },
+        ctaL10nId: "newtab-privacy-message-daily-cap-cta",
       })
     );
     const button = container.querySelector(".privacy-cta");
     expect(button).toBeTruthy();
     expect(button.getAttribute("data-l10n-id")).toBe(
-      "newtab-privacy-message-info-1-cta"
+      "newtab-privacy-message-daily-cap-cta"
     );
     expect(button.getAttribute("size")).toBe("small");
   });
@@ -691,6 +693,7 @@ describe("Privacy widget", () => {
           messageId: "newtab-privacy-message-info-1",
           icon: "shield",
           cta: { type: "OPEN_ABOUT_PAGE", data: { args: "protections" } },
+          ctaL10nId: "newtab-privacy-message-info-1-cta",
         })
       )
     );
@@ -724,6 +727,7 @@ describe("Privacy widget", () => {
         messageId: "newtab-privacy-message-info-1",
         icon: "shield",
         cta,
+        ctaL10nId: "newtab-privacy-message-info-1-cta",
       })
     );
     fireEvent.click(container.querySelector(".privacy-cta"));
@@ -971,12 +975,14 @@ describe("Privacy widget", () => {
       messageId: "newtab-privacy-message-info-1",
       icon: "shield",
       cta: { type: "OPEN_ABOUT_PAGE", data: { args: "protections" } },
+      ctaL10nId: "newtab-privacy-message-info-1-cta",
     };
     const TIP_B = {
       variant: "tip",
       messageId: "newtab-privacy-message-promo-vpn-1",
       icon: "star",
       cta: { type: "OPEN_URL", data: { args: "https://example.com/vpn" } },
+      ctaL10nId: "newtab-privacy-message-promo-vpn-1-cta",
     };
 
     it("records the shown message ID as widget_variant on the impression", () => {
@@ -1263,7 +1269,7 @@ describe("Privacy widget", () => {
           stateWithMessage(
             {
               variant: "tip",
-              messageId: "newtab-privacy-message-daily-cap",
+              messageId: "newtab-privacy-message-daily-cap2",
               category: "dailyCap",
               icon: "shield",
               countCeiling: 100,
@@ -1403,6 +1409,7 @@ describe("Privacy widget", () => {
           variant: "tip",
           messageId: "newtab-privacy-message-info-1",
           cta: { type: "OPEN_ABOUT_PAGE", data: { args: "protections" } },
+          ctaL10nId: "newtab-privacy-message-info-1-cta",
         })
       );
       fireEvent.click(container.querySelector(".privacy-cta"));
@@ -1425,6 +1432,7 @@ describe("Privacy widget", () => {
           variant: "tip",
           messageId: "newtab-privacy-message-promo-monitor-1",
           cta: { type: "OPEN_URL", data: { args: taggedUrl } },
+          ctaL10nId: "newtab-privacy-message-promo-monitor-1-cta",
         })
       );
       fireEvent.click(container.querySelector(".privacy-cta"));
@@ -1441,6 +1449,7 @@ describe("Privacy widget", () => {
           variant: "tip",
           messageId: "newtab-privacy-message-info-9",
           cta: { type: "SET_DEFAULT_BROWSER" },
+          ctaL10nId: "newtab-privacy-message-info-9-cta",
         })
       );
       fireEvent.click(container.querySelector(".privacy-cta"));
@@ -1538,7 +1547,7 @@ describe("Privacy widget celebration", () => {
       stateWithMessage(
         {
           variant: "tip",
-          messageId: "newtab-privacy-message-daily-cap",
+          messageId: "newtab-privacy-message-daily-cap2",
           category: "dailyCap",
           countCeiling: 100,
           celebration: anAward(100, 137),
@@ -1561,7 +1570,7 @@ describe("Privacy widget celebration", () => {
       stateWithMessage(
         {
           variant: "tip",
-          messageId: "newtab-privacy-message-daily-cap",
+          messageId: "newtab-privacy-message-daily-cap2",
           category: "dailyCap",
           icon: "kit",
           countCeiling: 100,
@@ -1704,7 +1713,7 @@ describe("Privacy widget celebration on a preloaded tab", () => {
       stateWithMessage(
         {
           variant: "tip",
-          messageId: "newtab-privacy-message-daily-cap",
+          messageId: "newtab-privacy-message-daily-cap2",
           category: "dailyCap",
           icon: "kit",
           countCeiling: 100,
@@ -1870,7 +1879,7 @@ describe("Privacy widget daily-cap celebration", () => {
     stateWithMessage(
       {
         variant: "tip",
-        messageId: "newtab-privacy-message-daily-cap",
+        messageId: "newtab-privacy-message-daily-cap2",
         category: "dailyCap",
         icon: "kit",
         countCeiling: 100,

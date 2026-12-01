@@ -1518,8 +1518,9 @@ newtab-privacy-message-milestone-total =
     }
 newtab-privacy-message-milestone-total-cta = View protections
 
-# Shown when today's blocked-tracker count reaches the display cap ("100+").
-newtab-privacy-message-daily-cap = (100+ trackers blocked today.) Fewer trackers means more privacy.
+# Shown when today's blocked-tracker count reaches the display cap. The widget
+# shows the count, such as "100+", on its own next to this message.
+newtab-privacy-message-daily-cap2 = Fewer trackers means more privacy.
 newtab-privacy-message-daily-cap-cta = View protections
 
 # Variables:

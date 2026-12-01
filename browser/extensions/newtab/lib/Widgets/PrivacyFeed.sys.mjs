@@ -549,6 +549,7 @@ export class PrivacyFeed {
           icon: decision.icon,
           countArg: decision.countArg,
           cta: decision.cta,
+          ctaL10nId: decision.ctaL10nId,
           countCeiling: decision.countCeiling,
           // Orthogonal to the message decision: the count-up animates whatever
           // number is on screen, whichever message the scheduler picked.

@@ -149,16 +149,16 @@ const CTA_PRIVATE_WINDOW = { type: "OPEN_PRIVATE_BROWSER_WINDOW" };
 /**
  * Message catalog. Each entry:
  *   id          the Fluent message id (Bug 2048389); the component resolves it
- *               with `countArg` as the l10n args. The `-cta` companion string
- *               shares this id stem.
+ *               with `countArg` as the l10n args.
  *   category    one of CATEGORY — drives scheduling, NOT inferred from the id
  *   icon        shield | shieldCheck | planet | bolt | star | kit
  *   countSource none | today | week | month | year | total | streak | sites
  *   feature     promos only: signin | relay | vpn | monitor | private-window
  *               (only signin/relay are locally suppressible — see isFeatureInUse)
- *   cta         optional SpecialMessageAction descriptor for the CTA button; the
- *               button's label is the `-cta` companion Fluent id. Omitted → no
- *               button (the zero state and the random blank have none).
+ *   cta         optional SpecialMessageAction descriptor for the CTA button.
+ *               Omitted → no button (the zero state and the random blank have
+ *               none).
+ *   ctaL10nId   the button's Fluent id, required with `cta`
  */
 export const PRIVACY_MESSAGES = [
   // — Celebrations —
@@ -168,13 +168,15 @@ export const PRIVACY_MESSAGES = [
     icon: "kit",
     countSource: "none",
     cta: CTA_PROTECTIONS,
+    ctaL10nId: "newtab-privacy-message-first-protection-cta",
   },
   {
-    id: "newtab-privacy-message-daily-cap",
+    id: "newtab-privacy-message-daily-cap2",
     category: CATEGORY.DAILY_CAP,
     icon: "kit",
     countSource: "none",
     cta: CTA_PROTECTIONS,
+    ctaL10nId: "newtab-privacy-message-daily-cap-cta",
   },
   {
     id: "newtab-privacy-message-streak",
@@ -182,6 +184,7 @@ export const PRIVACY_MESSAGES = [
     icon: "kit",
     countSource: "streak",
     cta: CTA_PROTECTIONS,
+    ctaL10nId: "newtab-privacy-message-streak-cta",
   },
   {
     id: "newtab-privacy-message-milestone-week",
@@ -189,6 +192,7 @@ export const PRIVACY_MESSAGES = [
     icon: "kit",
     countSource: "week",
     cta: CTA_PROTECTIONS,
+    ctaL10nId: "newtab-privacy-message-milestone-week-cta",
   },
   {
     id: "newtab-privacy-message-milestone-month",
@@ -196,6 +200,7 @@ export const PRIVACY_MESSAGES = [
     icon: "kit",
     countSource: "month",
     cta: CTA_PROTECTIONS,
+    ctaL10nId: "newtab-privacy-message-milestone-month-cta",
   },
   {
     id: "newtab-privacy-message-milestone-year",
@@ -203,6 +208,7 @@ export const PRIVACY_MESSAGES = [
     icon: "kit",
     countSource: "year",
     cta: CTA_PROTECTIONS,
+    ctaL10nId: "newtab-privacy-message-milestone-year-cta",
   },
   {
     id: "newtab-privacy-message-milestone-total",
@@ -210,6 +216,7 @@ export const PRIVACY_MESSAGES = [
     icon: "kit",
     countSource: "total",
     cta: CTA_PROTECTIONS,
+    ctaL10nId: "newtab-privacy-message-milestone-total-cta",
   },
 
   // — Info (shield: blocking trackers; planet: values/choice; bolt: data/speed) —
@@ -221,6 +228,7 @@ export const PRIVACY_MESSAGES = [
     icon: "shield",
     countSource: "none",
     cta: CTA_PROTECTIONS,
+    ctaL10nId: "newtab-privacy-message-info-1-cta",
   },
   {
     // tracker blocking helps stop companies following you
@@ -229,6 +237,7 @@ export const PRIVACY_MESSAGES = [
     icon: "shield",
     countSource: "none",
     cta: CTA_PROTECTIONS,
+    ctaL10nId: "newtab-privacy-message-info-2-cta",
   },
   {
     // many sites have trackers
@@ -237,6 +246,7 @@ export const PRIVACY_MESSAGES = [
     icon: "shield",
     countSource: "none",
     cta: CTA_PROTECTIONS,
+    ctaL10nId: "newtab-privacy-message-info-3-cta",
   },
   {
     // choosing Firefox = protection by default
@@ -245,6 +255,7 @@ export const PRIVACY_MESSAGES = [
     icon: "planet",
     countSource: "none",
     cta: CTA_PROTECTIONS,
+    ctaL10nId: "newtab-privacy-message-info-4-cta",
   },
   {
     // blocked trackers = fewer companies can follow
@@ -253,6 +264,7 @@ export const PRIVACY_MESSAGES = [
     icon: "shield",
     countSource: "none",
     cta: CTA_PROTECTIONS,
+    ctaL10nId: "newtab-privacy-message-info-5-cta",
   },
   {
     // we never sell your data
@@ -261,6 +273,7 @@ export const PRIVACY_MESSAGES = [
     icon: "planet",
     countSource: "none",
     cta: CTA_USER_PRIVACY,
+    ctaL10nId: "newtab-privacy-message-info-6-cta",
   },
   {
     // see which trackers Firefox blocked
@@ -269,6 +282,7 @@ export const PRIVACY_MESSAGES = [
     icon: "shield",
     countSource: "none",
     cta: CTA_PROTECTIONS,
+    ctaL10nId: "newtab-privacy-message-info-7-cta",
   },
   {
     // browsing with Firefox supports Mozilla's mission
@@ -277,6 +291,7 @@ export const PRIVACY_MESSAGES = [
     icon: "planet",
     countSource: "none",
     cta: CTA_MISSION,
+    ctaL10nId: "newtab-privacy-message-info-8-cta",
   },
   {
     // make Firefox your default browser
@@ -285,6 +300,7 @@ export const PRIVACY_MESSAGES = [
     icon: "planet",
     countSource: "none",
     cta: CTA_SET_DEFAULT,
+    ctaL10nId: "newtab-privacy-message-info-9-cta",
   },
   {
     // save passwords in Firefox
@@ -293,6 +309,7 @@ export const PRIVACY_MESSAGES = [
     icon: "planet",
     countSource: "none",
     cta: CTA_LOGINS,
+    ctaL10nId: "newtab-privacy-message-info-10-cta",
   },
   {
     // find out how Firefox helps keep browsing private
@@ -301,6 +318,7 @@ export const PRIVACY_MESSAGES = [
     icon: "planet",
     countSource: "none",
     cta: CTA_USER_PRIVACY,
+    ctaL10nId: "newtab-privacy-message-info-11-cta",
   },
   {
     // save bandwidth on limited data plans
@@ -309,6 +327,7 @@ export const PRIVACY_MESSAGES = [
     icon: "bolt",
     countSource: "none",
     cta: CTA_PROTECTIONS,
+    ctaL10nId: "newtab-privacy-message-info-12-cta",
   },
   {
     // freeing bandwidth for smoother streaming
@@ -317,6 +336,7 @@ export const PRIVACY_MESSAGES = [
     icon: "bolt",
     countSource: "none",
     cta: CTA_PROTECTIONS,
+    ctaL10nId: "newtab-privacy-message-info-13-cta",
   },
 
   // — Promo (star icon; `feature` drives suppression) —
@@ -328,6 +348,7 @@ export const PRIVACY_MESSAGES = [
     countSource: "none",
     feature: "monitor",
     cta: ctaAttributedUrl(MONITOR, "get-breach-alerts-global"),
+    ctaL10nId: "newtab-privacy-message-promo-monitor-1-cta",
   },
   {
     // Monitor: free data breach monitoring, up to 20 emails
@@ -337,6 +358,7 @@ export const PRIVACY_MESSAGES = [
     countSource: "none",
     feature: "monitor",
     cta: ctaAttributedUrl(MONITOR, "protect-your-info-global"),
+    ctaL10nId: "newtab-privacy-message-promo-monitor-2-cta",
   },
   {
     // sign in: encrypt bookmarks/passwords/tabs across devices
@@ -346,6 +368,7 @@ export const PRIVACY_MESSAGES = [
     countSource: "none",
     feature: "signin",
     cta: CTA_SIGNIN,
+    ctaL10nId: "newtab-privacy-message-promo-signin-1-cta",
   },
   {
     // VPN: public Wi-Fi
@@ -355,6 +378,7 @@ export const PRIVACY_MESSAGES = [
     countSource: "none",
     feature: "vpn",
     cta: CTA_VPN,
+    ctaL10nId: "newtab-privacy-message-promo-vpn-1-cta",
   },
   {
     // VPN: airport Wi-Fi
@@ -364,6 +388,7 @@ export const PRIVACY_MESSAGES = [
     countSource: "none",
     feature: "vpn",
     cta: CTA_VPN,
+    ctaL10nId: "newtab-privacy-message-promo-vpn-2-cta",
   },
   {
     // VPN: keep location more private
@@ -373,6 +398,7 @@ export const PRIVACY_MESSAGES = [
     countSource: "none",
     feature: "vpn",
     cta: CTA_VPN,
+    ctaL10nId: "newtab-privacy-message-promo-vpn-3-cta",
   },
   {
     // private window: shared computer
@@ -382,6 +408,7 @@ export const PRIVACY_MESSAGES = [
     countSource: "none",
     feature: "private-window",
     cta: CTA_PRIVATE_WINDOW,
+    ctaL10nId: "newtab-privacy-message-promo-private-window-1-cta",
   },
   {
     // Relay: email mask for sign-ups
@@ -391,6 +418,7 @@ export const PRIVACY_MESSAGES = [
     countSource: "none",
     feature: "relay",
     cta: ctaAttributedUrl(RELAY, "use-email-mask-global"),
+    ctaL10nId: "newtab-privacy-message-promo-relay-1-cta",
   },
   {
     // Relay: protect real address from spam
@@ -400,6 +428,7 @@ export const PRIVACY_MESSAGES = [
     countSource: "none",
     feature: "relay",
     cta: ctaAttributedUrl(RELAY, "protect-your-inbox-global"),
+    ctaL10nId: "newtab-privacy-message-promo-relay-2-cta",
   },
   {
     // Relay: 50 free email masks
@@ -409,6 +438,7 @@ export const PRIVACY_MESSAGES = [
     countSource: "none",
     feature: "relay",
     cta: ctaAttributedUrl(RELAY, "50-free-email-mask-global"),
+    ctaL10nId: "newtab-privacy-message-promo-relay-3-cta",
   },
 ];
 
@@ -494,6 +524,7 @@ function toDecision(variant, msg, countArg, countCeiling = null) {
     countArg,
     // SpecialMessageAction the CTA button dispatches; null → no button.
     cta: msg.cta ?? null,
+    ctaL10nId: msg.ctaL10nId ?? null,
     // When set, the count readout shows "{countCeiling}+" instead of the real
     // number — only the daily-cap render caps the display (see Privacy.jsx).
     countCeiling,
@@ -511,6 +542,7 @@ function blankDecision() {
     // copy), so the component supplies the label id; the action rides here.
     // TODO(follow-up): give the blank state its own CTA string.
     cta: CTA_PROTECTIONS,
+    ctaL10nId: null,
     countCeiling: null,
   };
 }
