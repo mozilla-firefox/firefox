@@ -934,6 +934,11 @@ export class MozTabbrowserTabs extends MozElements.TabsBase {
     // Not DynamicShortcutTooltip, which gives this button the container
     // tooltip text when containers are enabled.
     let key = document.getElementById("key_newNavigatorTab");
+    if (!lazy.ShortcutUtils.hasShortcut(key)) {
+      // The button's label names it.
+      this.newTabButton.removeAttribute("aria-label");
+      return;
+    }
     this.newTabButton.setAttribute(
       "aria-label",
       gNavigatorBundle.getFormattedString("newTabButton.tooltip", [
