@@ -921,6 +921,11 @@ toolbar[inactive="true"] .urlbar,
   }
 }
 
+#star-button[starred] {
+  fill-opacity: 1;
+  fill: var(--toolbarbutton-icon-fill-attention);
+}
+
 /* URL bar and page action buttons */
 
 /*
