@@ -263,7 +263,7 @@ add_task(async function test_history_searchbox_focused_with_history_pending() {
 
   // Show the new history sidebar but don't wait for pendingHistory as this will timeout
   // since the check isHistoryPending will always return true.
-  const { component } = await showHistorySidebar({
+  const { component } = await showHistorySidebar(window, {
     waitForPendingHistory: false,
   });
   const { searchTextbox } = component;

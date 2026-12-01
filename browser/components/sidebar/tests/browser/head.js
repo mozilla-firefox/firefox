@@ -278,11 +278,15 @@ function cleanUpExtraTabs() {
   }
 }
 
-async function showHistorySidebar({ waitForPendingHistory = true } = {}) {
-  if (SidebarController.currentID !== "viewHistorySidebar") {
-    await SidebarTestUtils.showPanel(window, "viewHistorySidebar");
+async function showHistorySidebar(
+  win = window,
+  { waitForPendingHistory = true } = {}
+) {
+  await win.SidebarController.promiseInitialized;
+  if (win.SidebarController.currentID !== "viewHistorySidebar") {
+    await SidebarTestUtils.showPanel(win, "viewHistorySidebar");
   }
-  const { contentDocument, contentWindow } = SidebarController.browser;
+  const { contentDocument, contentWindow } = win.SidebarController.browser;
   const component = contentDocument.querySelector("sidebar-history");
   if (waitForPendingHistory) {
     await TestUtils.waitForCondition(

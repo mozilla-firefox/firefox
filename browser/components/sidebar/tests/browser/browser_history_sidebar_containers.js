@@ -221,10 +221,7 @@ add_task(async function test_private_window() {
   const privateWin = await BrowserTestUtils.openNewBrowserWindow({
     private: true,
   });
-  await SidebarTestUtils.showPanel(privateWin, "viewHistorySidebar");
-  const { contentDocument, contentWindow } =
-    privateWin.SidebarController.browser;
-  const component = contentDocument.querySelector("sidebar-history");
+  const { component, contentWindow } = await showHistorySidebar(privateWin);
   await TestUtils.waitForCondition(
     () => component.lists?.[0]?.rowEls.length === 3,
     "The history rows are shown in the private window."
