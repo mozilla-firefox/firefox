@@ -373,6 +373,22 @@ sidebar-widget-hide-sidebar2 =
   .tooltiptext = Hide sidebar ({ $shortcut })
   .label = Sidebars
 
+# Used instead of the four sidebar-widget messages above while toggling the
+# sidebar has no keyboard shortcut, for example after it was removed in
+# about:keyboard.
+sidebar-widget-expand-sidebar-without-shortcut =
+  .tooltiptext = Expand sidebar
+  .label = Sidebars
+sidebar-widget-collapse-sidebar-without-shortcut =
+  .tooltiptext = Collapse sidebar
+  .label = Sidebars
+sidebar-widget-show-sidebar-without-shortcut =
+  .tooltiptext = Show sidebar
+  .label = Sidebars
+sidebar-widget-hide-sidebar-without-shortcut =
+  .tooltiptext = Hide sidebar
+  .label = Sidebars
+
 # Promotional message displayed in the expanded sidebar state for Vertical Tabs
 # users who do not have any pinned tabs. Indicates that they can drop tabs in
 # this area to pin them.

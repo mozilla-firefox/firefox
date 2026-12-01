@@ -910,3 +910,115 @@ add_task(async function testToolbarButtonsWithoutShortcut() {
     "The Find button uses its message with the shortcut again"
   );
 });
+
+// Test that the Back tooltip, the bookmark star, the Picture-in-Picture button
+// and the sidebar button use their messages without the shortcut while it is
+// cleared.
+add_task(async function testMoreTooltipsWithoutShortcut() {
+  const l10nId = el => document.l10n.getAttributes(el).id;
+
+  const back = document.getElementById("back-button-tooltip-description");
+  CustomKeys.clearKey("goBackKb");
+  is(
+    l10nId(back),
+    "navbar-tooltip-back-without-shortcut",
+    "The Back tooltip has no shortcut"
+  );
+  CustomKeys.resetKey("goBackKb");
+  is(l10nId(back), "navbar-tooltip-back-3", "The Back tooltip has it again");
+
+  CustomKeys.clearKey("addBookmarkAsKb");
+  BookmarkingUI._updateStar();
+  is(
+    l10nId(BookmarkingUI.starBox),
+    "urlbar-star-add-bookmark-without-shortcut",
+    "The bookmark star has no shortcut"
+  );
+  CustomKeys.resetKey("addBookmarkAsKb");
+  BookmarkingUI._updateStar();
+  is(
+    l10nId(BookmarkingUI.starBox),
+    "urlbar-star-add-bookmark",
+    "The bookmark star has it again"
+  );
+
+  const pipButton = document.getElementById("picture-in-picture-button");
+  CustomKeys.clearKey("key_togglePictureInPicture");
+  PictureInPicture.updateUrlbarHoverText(
+    document,
+    pipButton,
+    "picture-in-picture-urlbar-button-open"
+  );
+  is(
+    l10nId(pipButton),
+    "picture-in-picture-urlbar-button-open-without-shortcut",
+    "The Picture-in-Picture button has no shortcut"
+  );
+  CustomKeys.resetKey("key_togglePictureInPicture");
+  PictureInPicture.updateUrlbarHoverText(
+    document,
+    pipButton,
+    "picture-in-picture-urlbar-button-open"
+  );
+  is(
+    l10nId(pipButton),
+    "picture-in-picture-urlbar-button-open",
+    "The Picture-in-Picture button has it again"
+  );
+
+  const sidebarButton = SidebarController.toolbarButton;
+  if (sidebarButton) {
+    CustomKeys.clearKey("toggleSidebarKb");
+    ok(
+      sidebarButton.dataset.l10nId.endsWith("-without-shortcut"),
+      `The sidebar button has no shortcut: ${sidebarButton.dataset.l10nId}`
+    );
+    CustomKeys.resetKey("toggleSidebarKb");
+    ok(
+      !sidebarButton.dataset.l10nId.endsWith("-without-shortcut"),
+      "The sidebar button has it again"
+    );
+  }
+});
+
+// Test that the context menu's Back item has no shortcut while it is cleared.
+// macOS uses plain menu items there, without the shortcut.
+add_task(async function testContextMenuBackWithoutShortcut() {
+  if (AppConstants.platform == "macosx") {
+    ok(true, "The context menu shows no shortcut on macOS");
+    return;
+  }
+  const contextMenu = document.getElementById("contentAreaContextMenu");
+  const openBackItem = async () => {
+    const shown = BrowserTestUtils.waitForPopupEvent(contextMenu, "shown");
+    await BrowserTestUtils.synthesizeMouseAtCenter(
+      "#target",
+      { type: "contextmenu", button: 2 },
+      gBrowser.selectedBrowser
+    );
+    await shown;
+    const id = document.l10n.getAttributes(
+      document.getElementById("context-back")
+    ).id;
+    const hidden = BrowserTestUtils.waitForPopupEvent(contextMenu, "hidden");
+    contextMenu.hidePopup();
+    await hidden;
+    return id;
+  };
+  const url =
+    "data:text/html,<div id='target' style='height: 100px'>Context menu</div>";
+  await BrowserTestUtils.withNewTab(url, async () => {
+    CustomKeys.clearKey("goBackKb");
+    is(
+      await openBackItem(),
+      "main-context-menu-back-without-shortcut",
+      "The Back item has no shortcut"
+    );
+    CustomKeys.resetKey("goBackKb");
+    is(
+      await openBackItem(),
+      "main-context-menu-back-3",
+      "The Back item has it again"
+    );
+  });
+});
