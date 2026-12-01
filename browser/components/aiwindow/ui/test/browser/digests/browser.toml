@@ -7,10 +7,16 @@ prefs = [
 support-files = [
   "head.js",
   "!/browser/components/aiwindow/ui/test/browser/head.js",
+  "test_smartwindow_confirmation_modal_page.html",
+  "test_smartwindow_digest_delete_modal_page.html",
   "test_smartwindow_digest_form_page.html",
   "test_smartwindow_digest_modal_page.html",
   "test_smartwindow_digest_toast_page.html",
 ]
+
+["browser_smartwindow_confirmation_modal.js"]
+
+["browser_smartwindow_digest_delete_modal.js"]
 
 ["browser_smartwindow_digest_form.js"]
 

@@ -5,7 +5,6 @@
 import { AITabStore } from "moz-src:///browser/components/aiwindow/ui/modules/AITabStore.sys.mjs";
 import { isAITabPageEditable } from "moz-src:///browser/components/aiwindow/ui/modules/AITabPageTypes.sys.mjs";
 import { getHeadingFont } from "moz-src:///browser/components/aiwindow/ui/modules/AITabHeadingFont.sys.mjs";
-import { ConversationStore } from "moz-src:///browser/components/aiwindow/ui/modules/ConversationStore.sys.mjs";
 import { getSmartPageName } from "chrome://browser/content/aiwindow/modules/TrustedInternalURLs.mjs";
 import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 
@@ -345,12 +344,8 @@ export class AITabParent extends JSWindowActorParent {
   }
 
   /**
-   * Deletes a generated page and the conversation that produced it. Every
-   * page comes from its own conversation, so the two are removed together.
-   *
-   * They live in separate databases, so this cannot be one transaction. The
-   * pages go first: a conversation with no pages is unreachable, while pages
-   * that outlive their conversation would still load by slug.
+   * Deletes the generated page this tab shows, along with the conversation
+   * that produced it and its history entries. See AITab.deletePage.
    *
    * @returns {Promise<object>}
    */
@@ -362,42 +357,11 @@ export class AITabParent extends JSWindowActorParent {
     const { pageName, url } = currentPage;
 
     try {
-      const page = await AITabStore.getBySlug(pageName);
-
       // Deleting something already gone is not an error, but the tab still
       // gets sent home: a second tab open on the same page would otherwise be
       // stranded on the unavailable state with nowhere to go.
-      if (page) {
-        await AITabStore.deleteBySlug(page.slug);
+      if (await lazy.AITab.deletePage(pageName, { historyUrls: [url] })) {
         Glean.smartWindow.aitabDelete.record();
-
-        // The page is gone from here on. If clearing the conversation fails,
-        // the delete the reader asked for still happened, so say so and log
-        // the leftover rather than reporting a failure that did not happen.
-        //
-        // The generation conversation holds the text extracted from every
-        // source page, so it is the one that has to go; `convId` names the
-        // chat the page was requested in, which outlives it. Pages stored
-        // before that id was recorded have nothing to clear.
-        if (page.toolConvId) {
-          try {
-            await ConversationStore.deleteConversationById(page.toolConvId);
-          } catch (error) {
-            console.error(
-              "Deleted an AI Tab page but could not delete its conversation",
-              error
-            );
-          }
-        }
-
-        try {
-          await this.#removeFromHistory(page.slug, url);
-        } catch (error) {
-          console.error(
-            "Deleted an AI Tab page but could not remove it from history",
-            error
-          );
-        }
       }
 
       // Deferred so the reply reaches content before the tab navigates away.

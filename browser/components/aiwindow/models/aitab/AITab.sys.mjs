@@ -887,6 +887,57 @@ export class AITab {
   }
 
   /**
+   * Deletes every version of a stored page, the conversation that generated
+   * it and its history entries.
+   *
+   * This cannot be in one transaction because Conversations and AITabs live in different databases.
+   * The pages go first: a conversation with no pages is unreachable, while pages
+   * that outlive their conversation would still load by slug.
+   * Once the pages are gone, the delete has happened.
+   * Leftover conversation or history entries are logged rather than thrown.
+   *
+   * @param {string} slug - The persisted page's slug.
+   * @param {object} [options]
+   * @param {string[]} [options.historyUrls=[]] - Other URLs naming the same
+   *   page, such as a tab URL spelled differently, to remove from history too.
+   * @returns {Promise<boolean>} Whether a page with that slug existed.
+   */
+  static async deletePage(slug, { historyUrls = [] } = {}) {
+    const page = await lazy.AITabStore.getBySlug(slug);
+    if (!page) {
+      return false;
+    }
+    await lazy.AITabStore.deleteBySlug(page.slug);
+
+    // Delete the generation conversation because it holds the text extracted
+    // from every source page. Leave the chat named by `convId` because it is the
+    // user's own conversation, which outlives the page. Pages stored before
+    // `toolConvId` was recorded have no generation conversation to delete.
+    if (page.toolConvId) {
+      try {
+        await lazy.ConversationStore.deleteConversationById(page.toolConvId);
+      } catch (error) {
+        lazy.console.error(
+          "Deleted an AI Tab page but could not delete its conversation",
+          error
+        );
+      }
+    }
+
+    try {
+      await lazy.PlacesUtils.history.remove([
+        ...new Set([this.buildViewerURL(page.slug), ...historyUrls]),
+      ]);
+    } catch (error) {
+      lazy.console.error(
+        "Deleted an AI Tab page but could not remove it from history",
+        error
+      );
+    }
+    return true;
+  }
+
+  /**
    * Selects up to MAX_AITAB_CONTEXT_TABS unique context urls (http, https
    * or a smartpage) to build an AITab. Prioritizes candidate urls from
    * open tabs (sorted by lastAccessed), followed by the remaining

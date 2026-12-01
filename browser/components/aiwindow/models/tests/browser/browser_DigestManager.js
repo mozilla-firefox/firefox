@@ -18,6 +18,21 @@ const { MEMORY_FILTER_COMPARATOR } = ChromeUtils.importESModule(
 const { MemoryStore } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/services/MemoryStore.sys.mjs"
 );
+const { AITab } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/aiwindow/models/aitab/AITab.sys.mjs"
+);
+const { AITabStore } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/aiwindow/ui/modules/AITabStore.sys.mjs"
+);
+const { ConversationStore } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/aiwindow/ui/modules/ConversationStore.sys.mjs"
+);
+const { Conversation } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/aiwindow/models/Conversation.sys.mjs"
+);
+const { PlacesTestUtils } = ChromeUtils.importESModule(
+  "resource://testing-common/PlacesTestUtils.sys.mjs"
+);
 
 const path = PathUtils.join(
   PathUtils.profileDir,
@@ -977,6 +992,105 @@ add_task(async function test_disable_digest() {
 
   await resetStore();
 });
+
+/**
+ * Seeds an AI tab page, the conversation that generated it and a history
+ * visit to it.
+ *
+ * @param {string} slug - Desired slug for the page.
+ * @returns {Promise<{page: object, toolConvId: string, url: string}>}
+ */
+async function seedDigestPage(slug) {
+  const toolConvId = `conv-${slug}`;
+  await ConversationStore.updateConversation(
+    new Conversation({ id: toolConvId, feature: "aitab" })
+  );
+  const page = await AITabStore.create({
+    convId: `${toolConvId}-chat`,
+    toolConvId,
+    slug,
+    title: "Tourist news in Lisbon",
+  });
+  const url = AITab.buildViewerURL(page.slug);
+  await PlacesTestUtils.addVisits(url);
+  return { page, toolConvId, url };
+}
+
+/**
+ * Tests disableDigest deletes the digest's AI tab page, its conversation and
+ * its history, and unlinks the page from the digest
+ */
+add_task(async function test_disable_digest_deletes_its_page() {
+  const { page, toolConvId, url } = await seedDigestPage("lisbon-digest");
+  const created = await DigestStore.addDigest(
+    makeDigestPartial({
+      status: DIGEST_STATUS.ENABLED,
+      ai_tab_slug: page.slug,
+      next_run_time: 2000,
+    })
+  );
+
+  const disabled = await DigestManager.disableDigest(created.id);
+  Assert.equal(disabled.status, DIGEST_STATUS.DISABLED, "Digest is disabled");
+  Assert.strictEqual(disabled.next_run_time, null, "Next run is cleared");
+  Assert.strictEqual(disabled.ai_tab_slug, null, "The page is unlinked");
+  Assert.strictEqual(
+    await AITabStore.getBySlug(page.slug),
+    null,
+    "The page is deleted"
+  );
+  Assert.ok(
+    !(await ConversationStore.findConversationById(toolConvId)),
+    "The conversation that generated the page is deleted"
+  );
+  Assert.ok(
+    !(await PlacesUtils.history.hasVisits(url)),
+    "The page is removed from history"
+  );
+
+  await PlacesUtils.history.clear();
+  await resetStore();
+});
+
+/**
+ * Tests disableDigest leaves the digest unchanged when its page can't be
+ * deleted
+ */
+add_task(
+  async function test_disable_digest_keeps_digest_if_page_delete_fails() {
+    const { page, toolConvId } = await seedDigestPage("lisbon-digest-kept");
+    const created = await DigestStore.addDigest(
+      makeDigestPartial({
+        status: DIGEST_STATUS.ENABLED,
+        ai_tab_slug: page.slug,
+        next_run_time: 2000,
+      })
+    );
+    const sandbox = sinon.createSandbox();
+    sandbox
+      .stub(AITabStore, "deleteBySlug")
+      .rejects(new Error("database is locked"));
+
+    try {
+      await Assert.rejects(
+        DigestManager.disableDigest(created.id),
+        /database is locked/,
+        "The failed page delete is reported"
+      );
+    } finally {
+      sandbox.restore();
+    }
+    Assert.deepEqual(
+      await DigestManager.getDigestById(created.id),
+      created,
+      "The digest is unchanged"
+    );
+
+    await AITabStore.deleteBySlug(page.slug);
+    await ConversationStore.deleteConversationById(toolConvId);
+    await resetStore();
+  }
+);
 
 /**
  * Tests markDigestRead clears unread and records when it was read

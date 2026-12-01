@@ -1,0 +1,23 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+:host {
+  --confirmation-card-spacing: var(--dialog-padding);
+
+  color: var(--text-color);
+  display: flex;
+  flex-direction: column;
+  gap: var(--confirmation-card-spacing);
+  padding: var(--confirmation-card-spacing);
+}
+
+h2 {
+  font-size: var(--font-size-root);
+  font-weight: var(--font-weight-semibold);
+  margin: 0;
+}
+
+p {
+  margin: 0;
+}

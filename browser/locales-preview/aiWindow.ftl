@@ -586,6 +586,22 @@ smartwindow-digest-modal-edit =
 smartwindow-digest-modal-close =
     .aria-label = Close
 
+## Smart Window confirmation card
+## A card asking the user to confirm an action.
+
+smartwindow-confirmation-cancel =
+    .label = Cancel
+
+## Smart Window digest delete confirmation
+## The dialog asking the user to confirm deleting a digest.
+
+smartwindow-digest-delete-modal =
+    .aria-label = Delete this digest?
+smartwindow-digest-delete-heading = Delete this digest?
+smartwindow-digest-delete-message = This deletes the digest’s content, stops any scheduled updates, and removes it from your new tab page.
+smartwindow-digest-delete-confirm =
+    .label = Delete
+
 ## Smart Window digest toast
 ## Shown after the user creates a digest. Variables:
 ##   $title (String) - The digest's topic, for example "Nutrition research".

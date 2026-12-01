@@ -1,0 +1,18 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+dialog {
+  background-color: var(--dialog-background-color);
+  border: var(--border-width) solid var(--dialog-border-color);
+  border-radius: var(--dialog-border-radius);
+  box-shadow: var(--box-shadow-level-3);
+  box-sizing: border-box;
+  padding: 0;
+  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
+  width: min(var(--size-layout-large), 100% - 2 * var(--space-large));
+
+  &::backdrop {
+    background-color: var(--background-color-overlay);
+  }
+}

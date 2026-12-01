@@ -8,6 +8,7 @@
 import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 
 const lazy = XPCOMUtils.declareLazy({
+  AITab: "moz-src:///browser/components/aiwindow/models/aitab/AITab.sys.mjs",
   DIGEST_SCHEDULE_TYPE:
     "moz-src:///browser/components/aiwindow/models/memories/digests/DigestConstants.sys.mjs",
   DIGEST_STATUS:
@@ -270,16 +271,28 @@ export const DigestManager = {
   },
 
   /**
-   * Disable a digest and clear its next run.
+   * Disable a digest, clear its next run and delete its AI tab page.
+   *
+   * The digest record is kept so its memory isn't suggested again. The page
+   * is deleted first, so a failed delete leaves the digest unchanged rather
+   * than disabled and still pointing at its page.
    *
    * @param {string} id - Digest ID
    * @returns {Promise<Digest|null>} The disabled digest, or null if no digest
    *   has that id.
    */
   async disableDigest(id) {
+    const digest = await this.getDigestById(id);
+    if (!digest) {
+      return null;
+    }
+    if (digest.ai_tab_slug) {
+      await lazy.AITab.deletePage(digest.ai_tab_slug);
+    }
     return lazy.DigestStore.updateDigest(id, {
       status: lazy.DIGEST_STATUS.DISABLED,
       next_run_time: null,
+      ai_tab_slug: null,
     });
   },
 
