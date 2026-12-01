@@ -251,7 +251,6 @@ rtc_library("rtp_sender") {
     "../rtc_base/containers:flat_map",
     "../rtc_base/experiments:field_trial_parser",
     "../rtc_base/network:sent_packet",
-    "../rtc_base/synchronization:mutex",
     "../rtc_base/system:no_unique_address",
     "../rtc_base/task_utils:repeating_task",
     "//third_party/abseil-cpp/absl/algorithm:container",
