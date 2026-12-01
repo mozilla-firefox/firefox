@@ -38,6 +38,7 @@ declare var gSync: BrowserWindow["gSync"];
 declare var gSharedTabWarning: BrowserWindow["gSharedTabWarning"];
 declare var gKeywordURIFixup: BrowserWindow["gKeywordURIFixup"];
 declare var gNavToolbox: BrowserWindow["gNavToolbox"];
+declare var gNavigatorBundle: BrowserWindow["gNavigatorBundle"];
 declare const DynamicShortcutTooltip: BrowserWindow["DynamicShortcutTooltip"];
 declare const gClickAndHoldListenersOnElement: BrowserWindow["gClickAndHoldListenersOnElement"];
 declare var FirefoxViewHandler: BrowserWindow["FirefoxViewHandler"];

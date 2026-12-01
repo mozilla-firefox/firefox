@@ -2086,6 +2086,7 @@ var CustomizableUIInternal = {
 
       aWindow.addEventListener("unload", this);
       aWindow.addEventListener("command", this, true);
+      aWindow.addEventListener("shortcutchange", this);
 
       this.notifyListeners("onWindowOpened", aWindow);
     }
@@ -2104,6 +2105,7 @@ var CustomizableUIInternal = {
   unregisterBuildWindow(aWindow) {
     aWindow.removeEventListener("unload", this);
     aWindow.removeEventListener("command", this, true);
+    aWindow.removeEventListener("shortcutchange", this);
     gPanelsForWindow.delete(aWindow);
     gBuildWindows.delete(aWindow);
     gSingleWrapperCache.delete(aWindow);
@@ -2486,6 +2488,50 @@ var CustomizableUIInternal = {
       case "unload":
         this.unregisterBuildWindow(aEvent.currentTarget);
         break;
+      case "shortcutchange":
+        this.updateWidgetShortcuts(aEvent.currentTarget, aEvent.target.id);
+        break;
+    }
+  },
+
+  /**
+   * Passes the current shortcut of the key element with id aShortcutId to the
+   * Fluent messages of the widget nodes in aWindow that show it, as marked by
+   * their "data-shortcut-id" attribute.
+   *
+   * @param {DOMWindow} aWindow
+   * @param {string} aShortcutId
+   */
+  updateWidgetShortcuts(aWindow, aShortcutId) {
+    let { document } = aWindow;
+    let keyEl = document.getElementById(aShortcutId);
+    if (!keyEl) {
+      return;
+    }
+    let args = { shortcut: lazy.ShortcutUtils.prettifyShortcut(keyEl) };
+    let selector = `[data-shortcut-id="${aWindow.CSS.escape(aShortcutId)}"]`;
+    for (let [, widget] of gPalette) {
+      let widgetNode = widget.instances.get(document);
+      if (!widgetNode) {
+        continue;
+      }
+      let nodes = [...widgetNode.querySelectorAll(selector)];
+      if (widgetNode.matches(selector)) {
+        nodes.push(widgetNode);
+      }
+      for (let node of nodes) {
+        let tooltipL10nId = node.getAttribute("data-tooltip-l10n-id");
+        if (tooltipL10nId) {
+          document.l10n.formatValue(tooltipL10nId, args).then(tooltip => {
+            // A later change may have finished formatting first.
+            if (lazy.ShortcutUtils.prettifyShortcut(keyEl) == args.shortcut) {
+              node.setAttribute("tooltiptext", tooltip);
+            }
+          });
+        } else {
+          document.l10n.setArgs(node, args);
+        }
+      }
     }
   },
 
@@ -2861,11 +2907,16 @@ var CustomizableUIInternal = {
           aDocument.l10n.setAttributes(button, aWidget.l10nId);
         }
 
-        if (shortcut) {
-          node.setAttribute("data-l10n-args", JSON.stringify({ shortcut }));
-          if (button != node) {
-            // This is probably a "button-and-view" widget.
-            button.setAttribute("data-l10n-args", JSON.stringify({ shortcut }));
+        if (aWidget.shortcutId) {
+          // Both nodes of a "button-and-view" widget show the shortcut.
+          for (let l10nNode of new Set([node, button])) {
+            l10nNode.setAttribute("data-shortcut-id", aWidget.shortcutId);
+            if (shortcut) {
+              l10nNode.setAttribute(
+                "data-l10n-args",
+                JSON.stringify({ shortcut })
+              );
+            }
           }
         }
       } else {
