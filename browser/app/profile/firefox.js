@@ -2566,6 +2566,11 @@ pref("browser.smartwindow.searchTheWebFast", true);
 // browser.smartwindow.searchTheWebFast.
 pref("browser.smartwindow.searchTheWebAnswers", false);
 
+// Smart Window: how many times search_the_web may reach the search provider
+// while the assistant writes one response. Further calls are refused and the
+// assistant is asked to answer with what it found.
+pref("browser.smartwindow.searchTheWebMaxCalls", 3);
+
 // Smart Window: approximate location (city, region, country) from Merino
 // geolocation, kept in memory.
 pref("browser.smartwindow.location.enabled", true);

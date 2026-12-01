@@ -535,7 +535,11 @@ smart_window:
   search_handoff:
     type: event
     description: |
-      A search toolcall is made due to assistant requiring more information to respond to a prompt
+      The assistant hands a search off to the browser's default search engine.
+      This happens when search_the_web cannot reach its search provider (the
+      smart_window.tool_call event for that search_the_web call carries
+      "execution_failed"), or when the model requests run_search directly (a
+      smart_window.tool_call event with tool_name "run_search").
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2024869
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2093742
@@ -562,9 +566,8 @@ smart_window:
         type: string
         description: >
           Why the search was handed off. "search_failed" means the search
-          provider behind search_the_web failed. "repeat_search" means the
-          model called search_the_web again in the same turn. "model_request"
-          means the model asked for run_search directly.
+          provider behind search_the_web failed. "model_request" means the
+          model asked for run_search directly.
 
   tool_call:
     type: event
@@ -604,8 +607,10 @@ smart_window:
         type: string
         description: >
           Canonical tool-call error code, or empty on success.
-          "duplicate_search" and "memories_disabled" identify calls blocked
-          before execution. "invalid_arguments" means the arguments could not
+          "duplicate_search", "search_limit_reached" and "memories_disabled"
+          identify calls blocked before execution. "search_limit_reached" means
+          search_the_web had already reached its search provider as many times
+          as one response allows. "invalid_arguments" means the arguments could not
           be parsed or prepared. "skipped" means the call was not executed
           because another tool was selected to finish the turn. "aborted"
           means the call was not started because the response was stopped.
@@ -871,9 +876,7 @@ smart_window:
 
       Only the snippets-based flow is reported. A flow whose retrieval fails
       is still recorded, with its error category, before the turn hands off
-      to the Google handoff. The flow is not recorded when a repeat call
-      escalates to the Google handoff, which retrieves nothing of its own and
-      is covered by smart_window.search_handoff.
+      to the Google handoff, which is covered by smart_window.search_handoff.
 
       These durations cover the tool call only. The event is recorded when the
       flow returns its snippets to the assistant, before any of it has been

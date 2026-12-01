@@ -17,9 +17,9 @@
  *   snippets go straight back to the main assistant, which answers from them or
  *   reads a page itself.
  *
- * Whichever runs, the main assistant uses the result to decide whether to
- * answer in chat or fall back to a Google handoff. A search provider failure
- * falls back to the handoff without the assistant. The paths are deliberately
+ * Whichever runs, the main assistant answers from the result or searches
+ * again, within the per-response limit. Only a search provider failure falls
+ * back to a Google handoff. The paths are deliberately
  * kept as separate entrypoints so that whichever ones lose can be deleted
  * whole. All the logic lives here as functions — there is no separate agent
  * object because there is no state to carry between calls.
@@ -61,6 +61,28 @@ const lazy = XPCOMUtils.declareLazy({
   clearTimeout: "resource://gre/modules/Timer.sys.mjs",
   JsonSchema: "resource://gre/modules/JsonSchema.sys.mjs",
 });
+
+// How many times search_the_web may reach the search provider while the
+// assistant writes one response.
+export const SEARCH_THE_WEB_MAX_CALLS_PREF =
+  "browser.smartwindow.searchTheWebMaxCalls";
+XPCOMUtils.defineLazyPreferenceGetter(
+  lazy,
+  "maxSearchTheWebCalls",
+  SEARCH_THE_WEB_MAX_CALLS_PREF
+);
+
+// search_the_web calls that reached the search provider during the current
+// response, per conversation.
+const searchTheWebCalls = new WeakMap();
+
+// Added to the result of the search that uses up the budget, so the assistant
+// answers instead of making a search that would only be refused. Worded like
+// the refusal in Chat.sys.mjs.
+export const LAST_SEARCH_NOTE =
+  "This was your last search for this message. Do not call search_the_web " +
+  "again. Answer the user now using the results you have, and if something " +
+  "is still missing, say what you could not look up.";
 
 // Total result pages that may be read in a turn (the V0 "up to 3" cap).
 const MAX_PAGES = 3;
@@ -211,6 +233,7 @@ const GET_PAGE_CONTENT_TOOL = {
  * @property {string[]} read_urls - URLs the flow actually fetched (code-tracked).
  * @property {boolean} requiresSearchHandoff - Boolean indicating whether to route to search handoff
  * @property {string} [error] - Present when the flow could not run.
+ * @property {string} [note] - LAST_SEARCH_NOTE, when this search used up the budget.
  */
 
 /**
@@ -220,6 +243,7 @@ const GET_PAGE_CONTENT_TOOL = {
  * @property {SearchResult[]} results - Sanitized Exa results (empty on failure).
  * @property {boolean} requiresSearchHandoff - Whether to route to search handoff.
  * @property {string} [error] - Present when the flow could not run.
+ * @property {string} [note] - LAST_SEARCH_NOTE, when this search used up the budget.
  */
 
 /**
@@ -261,7 +285,7 @@ const GET_PAGE_CONTENT_TOOL = {
  *
  * @typedef {object} SearchHandoffResult
  * @property {true} requiresSearchHandoff - Always true.
- * @property {string} [error] - Present when the search provider failed.
+ * @property {string} error - Why the search provider failed.
  */
 
 /**
@@ -365,13 +389,13 @@ function buildUserMessage({ query, context, nowISO, results }) {
  * On any schema mismatch (missing/extra/wrong-typed fields, out-of-range
  * confidence) or a semantically unusable answer (claiming an answer with no
  * text), it returns the conservative fallback (could_answer false, confidence
- * 0) so a malformed result routes to the Google handoff.
+ * 0) so a malformed result is treated as unanswered.
  *
  * @param {object|null} parsed - Raw parsed model output.
  * @returns {{answer: string, could_answer: boolean, confidence: number}}
  */
 export function validateSearchAnswer(parsed) {
-  // Conservative fallback: an unusable answer routes to the Google handoff.
+  // Conservative fallback: an unusable answer is treated as unanswered.
   const fallback = { answer: "", could_answer: false, confidence: 0 };
 
   // Structural validation against the same schema we request from the model.
@@ -534,7 +558,7 @@ async function generateAnswer({
 }
 
 /**
- * Builds a failure result that routes the main assistant to fallback.
+ * Builds a failure result that returns the turn to the main assistant.
  *
  * @param {string[]} searchedUrls
  * @param {string[]} readUrls
@@ -554,7 +578,8 @@ function failure(searchedUrls, readUrls, message) {
 }
 
 /**
- * Builds a fast-path failure result that routes the main assistant to fallback.
+ * Builds a fast-path failure result that returns the turn to the main
+ * assistant.
  *
  * @param {string} message
  * @returns {FastSearchWorkflowResult}
@@ -568,8 +593,8 @@ function fastFailure(message) {
 }
 
 /**
- * Builds an answers-path failure result that routes the main assistant to
- * fallback.
+ * Builds an answers-path failure result that returns the turn to the main
+ * assistant.
  *
  * @param {string} message
  * @returns {AnswersSearchWorkflowResult}
@@ -597,8 +622,39 @@ function providerFailure(message) {
   };
 }
 
-function shouldCallSearchHandoff(conversation) {
-  return conversation._searchTheWebTurn === conversation.currentTurnIndex();
+/**
+ * Starts a new count of search_the_web calls. Chat.sys.mjs calls this once per
+ * response, so a retry of the same message starts with a full budget.
+ *
+ * @param {ChatConversation} conversation
+ */
+export function beginSearchTheWebRequest(conversation) {
+  searchTheWebCalls.set(conversation, 0);
+}
+
+/**
+ * Whether search_the_web has reached the search provider as many times as one
+ * response allows.
+ *
+ * @param {ChatConversation} conversation
+ * @returns {boolean}
+ */
+export function hasReachedSearchLimit(conversation) {
+  return (
+    (searchTheWebCalls.get(conversation) ?? 0) >= lazy.maxSearchTheWebCalls
+  );
+}
+
+/**
+ * Counts a search_the_web call that is about to reach the search provider.
+ *
+ * @param {ChatConversation} conversation
+ */
+function countSearchTheWebCall(conversation) {
+  searchTheWebCalls.set(
+    conversation,
+    (searchTheWebCalls.get(conversation) ?? 0) + 1
+  );
 }
 
 /**
@@ -613,37 +669,32 @@ function shouldCallSearchHandoff(conversation) {
  * @param {ChatConversation} conversation - Originating conversation.
  * @param {AbortSignal} [signal] - Cancels the in-flight answer generation.
  * @param {string} [mode] - Surface the tool ran on, for telemetry.
- * @param {boolean} [shouldHandoff] - Whether a search ran before this batch.
  * @returns {Promise<SearchWorkflowResult|FastSearchWorkflowResult|AnswersSearchWorkflowResult|SearchHandoffResult>}
  */
-export async function runSearchTheWeb(
-  toolParams,
-  conversation,
-  signal,
-  mode,
-  shouldHandoff = shouldCallSearchHandoff(conversation)
-) {
-  // The handoff retrieves nothing of its own and is covered by search_handoff,
-  // so it returns before any path runs and before the flags below are set.
-  if (shouldHandoff) {
-    return {
-      requiresSearchHandoff: true,
-    };
-  }
-
+export async function runSearchTheWeb(toolParams, conversation, signal, mode) {
   // Every path answers from live web pages, so the conversation has seen
   // private and untrusted content whatever comes back.
   conversation.securityProperties.setPrivateData();
   conversation.securityProperties.setUntrustedInput();
 
+  let result;
   switch (selectSearchTheWebPath(conversation)) {
     case SEARCH_THE_WEB_PATH.ANSWERS:
+      // Left out of the note below: when it succeeds it writes the reply
+      // itself.
       return runAnswersSearch(toolParams, conversation, signal);
     case SEARCH_THE_WEB_PATH.FAST:
-      return runFastSearch(toolParams, conversation, mode);
+      result = await runFastSearch(toolParams, conversation, mode);
+      break;
     default:
-      return runGroundedSearch(toolParams, conversation, signal);
+      result = await runGroundedSearch(toolParams, conversation, signal);
+      break;
   }
+
+  if (!result.requiresSearchHandoff && hasReachedSearchLimit(conversation)) {
+    result.note = LAST_SEARCH_NOTE;
+  }
+  return result;
 }
 
 /**
@@ -796,7 +847,7 @@ async function runAnswersSearch(toolParams, conversation, signal) {
   if (typeof query !== "string" || !query.trim()) {
     return answersFailure("a non-empty query is required");
   }
-  conversation._searchTheWebTurn = conversation.currentTurnIndex();
+  countSearchTheWebCall(conversation);
 
   let response;
   try {
@@ -922,7 +973,7 @@ async function runFastSearchFlow(toolParams, conversation, stats) {
     stats.error = SEARCH_TELEMETRY_ERRORS.INVALID_QUERY;
     return fastFailure("a non-empty query is required");
   }
-  conversation._searchTheWebTurn = conversation.currentTurnIndex();
+  countSearchTheWebCall(conversation);
 
   let retrieved;
   const retrievalStart = ChromeUtils.now();
@@ -1032,7 +1083,7 @@ async function runGroundedSearch(toolParams, conversation, signal) {
   if (typeof query !== "string" || !query.trim()) {
     return failure([], [], "a non-empty query is required");
   }
-  conversation._searchTheWebTurn = conversation.currentTurnIndex();
+  countSearchTheWebCall(conversation);
 
   const context =
     typeof toolParams?.context === "string" ? toolParams.context : "";

@@ -29,7 +29,11 @@ import {
   selectSearchTheWebPath,
   GET_SKILL,
 } from "moz-src:///browser/components/aiwindow/models/Tools.sys.mjs";
-import { runSearchTheWeb } from "moz-src:///browser/components/aiwindow/models/search/SearchWorkflow.sys.mjs";
+import {
+  beginSearchTheWebRequest,
+  hasReachedSearchLimit,
+  runSearchTheWeb,
+} from "moz-src:///browser/components/aiwindow/models/search/SearchWorkflow.sys.mjs";
 
 import { expandUrlTokensInToolParams } from "moz-src:///browser/components/aiwindow/models/ChatUtils.sys.mjs";
 import { runLLMaJTelemetry } from "moz-src:///browser/components/aiwindow/models/TelemetryUtils.sys.mjs";
@@ -45,8 +49,6 @@ import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 export const SEARCH_HANDOFF_REASON = Object.freeze({
   // The search provider behind search_the_web failed.
   SEARCH_FAILED: "search_failed",
-  // The model called search_the_web again in the same turn.
-  REPEAT_SEARCH: "repeat_search",
   // The model asked for run_search directly.
   MODEL_REQUEST: "model_request",
 });
@@ -551,6 +553,12 @@ Object.assign(Chat, {
     // itself in a loop; the model stays free to answer or call another tool.
     const searchExecuted = conversation._searchExecutedTurn === currentTurn;
 
+    // search_the_web may reach the search provider a limited number of times
+    // per response. Once a call is refused for that, the model must answer, so
+    // later requests offer it no tool calls.
+    beginSearchTheWebRequest(conversation);
+    let mustAnswer = false;
+
     const streamModelResponse = () => {
       const snapshot = conversation.compactChatCompletions();
 
@@ -560,7 +568,7 @@ Object.assign(Chat, {
         chatId: conversation.id,
         tools: chatToolsConfig,
         args: snapshot,
-        inferenceParams: { tool_choice: "auto" },
+        inferenceParams: { tool_choice: mustAnswer ? "none" : "auto" },
         signal,
       });
 
@@ -621,6 +629,26 @@ Object.assign(Chat, {
           { startTime: turnStart },
           "ServerE2E"
         );
+      }
+
+      // The model was offered no tools after the search limit. Tool calls it
+      // makes anyway are dropped, so nothing more runs and the turn ends with
+      // what it wrote.
+      if (mustAnswer && pendingToolCalls?.length) {
+        lazy.console.warn(
+          "Dropping tool calls made after the model was asked to answer"
+        );
+        pendingToolCalls = null;
+      }
+
+      // It must still write something. Rather than end on an empty reply, fail
+      // the turn so the user gets the error with a retry.
+      if (mustAnswer && !signal?.aborted && !fullResponseText?.trim()) {
+        const error = new Error(
+          "The model did not answer after the search limit"
+        );
+        error.clientReason = "noAnswerAfterSearchLimit";
+        throw error;
       }
 
       if (!pendingToolCalls || pendingToolCalls.length === 0) {
@@ -728,15 +756,9 @@ Object.assign(Chat, {
       };
       signal?.addEventListener("abort", abortToolCalls, { once: true });
 
-      // runSearchTheWeb escalates to a search handoff once a search has run
-      // this turn. The calls in one batch are a single model round, so each
-      // search sees the state from before the batch; the handoff waits for
-      // the next round.
-      const shouldSearchHandoff =
-        conversation._searchTheWebTurn === currentTurn;
       const answersToolCall =
         !searchExecuted &&
-        !shouldSearchHandoff &&
+        !hasReachedSearchLimit(conversation) &&
         selectSearchTheWebPath(conversation) === SEARCH_THE_WEB_PATH.ANSWERS
           ? (pendingToolCalls.find(tc => {
               if (tc.function?.name !== SEARCH_THE_WEB) {
@@ -780,6 +802,14 @@ Object.assign(Chat, {
           blockedError = "duplicate_search";
           blockedBody =
             "ERROR: search_the_web tool call error: You have already searched this turn. Respond to the user with what you found and ask if they want you to search again.";
+        } else if (
+          toolName === SEARCH_THE_WEB &&
+          hasReachedSearchLimit(conversation)
+        ) {
+          blockedError = "search_limit_reached";
+          blockedBody =
+            "Search limit reached: no more searches can run for this message. Do not call search_the_web again. Answer the user now using the results you already have, and say which parts you could not look up.";
+          mustAnswer = true;
         } else if (toolName === GET_USER_MEMORIES) {
           // If the user disabled memories in the last message, the assistant
           // should not be able to retrieve them using the get_user_memories tool.
@@ -891,7 +921,7 @@ Object.assign(Chat, {
               conversation,
               signal,
               mode,
-              toolName === SEARCH_THE_WEB ? shouldSearchHandoff : id,
+              id,
               browsingContext
             );
             if (toolName === GENERATE_AITAB) {
@@ -899,27 +929,27 @@ Object.assign(Chat, {
               result = result.toolResult;
             }
             /**
-             * On the first invocation of search_the_web, SearchProvider-powered
-             * web search is done. If that search fails, or on the second invocation,
-             * search handoff (previously run_search tool) is called. The logic for
-             * run_search is maintained, including the instruction to use the user's
-             * original query if this is the first turn
+             * search_the_web runs a SearchProvider-powered web search. If the
+             * search provider fails, search handoff (previously run_search tool)
+             * is called instead. The logic for run_search is maintained, including
+             * the instruction to use the user's original query if this is the
+             * first turn
              */
             if (!signal?.aborted && result.requiresSearchHandoff) {
               isSearchHandoff = true;
-              let handoffReason = SEARCH_HANDOFF_REASON.REPEAT_SEARCH;
-              // A failed search that hands off is still a failed tool call.
-              if (result.error) {
-                toolCallError = "execution_failed";
-                handoffReason = SEARCH_HANDOFF_REASON.SEARCH_FAILED;
-              }
+              // Only a failed search hands off, and it is still a failed tool
+              // call.
+              toolCallError = "execution_failed";
               // Mark the turn as having handed off, so a re-entry on the same
               // turn (via openSidebarAndContinue) blocks a repeat search.
               conversation._searchExecutedTurn = currentTurn;
               if (isVerbatimQuery) {
                 delete toolParams.query;
               }
-              result = await dispatchTool(RUN_SEARCH, handoffReason);
+              result = await dispatchTool(
+                RUN_SEARCH,
+                SEARCH_HANDOFF_REASON.SEARCH_FAILED
+              );
             }
           } else {
             result = await dispatchTool(toolName);

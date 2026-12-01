@@ -18,6 +18,10 @@ const { ChatStore } = ChromeUtils.importESModule(
 const { SearchService } = ChromeUtils.importESModule(
   "moz-src:///toolkit/components/search/SearchService.sys.mjs"
 );
+const { LAST_SEARCH_NOTE, SEARCH_THE_WEB_MAX_CALLS_PREF } =
+  ChromeUtils.importESModule(
+    "moz-src:///browser/components/aiwindow/models/search/SearchWorkflow.sys.mjs"
+  );
 const { MESSAGE_ROLE } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/ui/modules/AIWindowConstants.sys.mjs"
 );
@@ -118,6 +122,22 @@ async function withToolCallFixture(task) {
     BrowserTestUtils.removeTab(tab);
     await new Promise(resolve => server.stop(resolve));
   }
+}
+
+function searchResult(index) {
+  return {
+    title: `Search result ${index}`,
+    url: `https://results.example/${index}`,
+    text: `Search result ${index} explains the topic in enough detail to be a useful snippet.`,
+  };
+}
+
+function searchToolCall(index) {
+  return makeToolCall(
+    `call_search_${index}`,
+    SEARCH_THE_WEB,
+    JSON.stringify({ query: `query ${index}` })
+  );
 }
 
 function makeToolCall(id, name, args = "") {
@@ -606,18 +626,17 @@ add_task(async function test_two_searches_in_one_batch() {
   }
 });
 
-add_task(async function test_invalid_search_preserves_handoff() {
+add_task(async function test_invalid_search_does_not_use_the_search_budget() {
+  // With room for one search, a call with an empty query is rejected without
+  // reaching Exa, so the valid search in the same batch still runs.
   await SpecialPowers.pushPrefEnv({
     set: [
       [SEARCH_THE_WEB_FAST_PREF, true],
       [SEARCH_THE_WEB_ANSWERS_PREF, false],
+      [SEARCH_THE_WEB_MAX_CALLS_PREF, 1],
     ],
   });
   const mockSearchManager = new MockSearchManager();
-  const handoffStub = sinon.stub(AIWindow, "openSidebarAndContinue");
-  const runSearchStub = sinon
-    .stub(RunSearch, "runSearch")
-    .resolves("Search handoff results");
   try {
     await withToolCallFixture(
       async ({
@@ -629,64 +648,573 @@ add_task(async function test_invalid_search_preserves_handoff() {
         const conversation = await createConversation();
         const fetchPromise = fetchWithHistory(conversation);
         const firstTurn = await captureChatRequest();
-        const toolCalls = ["valid query", ""].map((query, index) =>
+        const toolCalls = [
           makeToolCall(
-            `call_search_${index}`,
+            "call_search_empty",
             SEARCH_THE_WEB,
-            JSON.stringify({ query })
-          )
-        );
+            JSON.stringify({ query: "" })
+          ),
+          searchToolCall(1),
+        ];
         firstTurn.respond({ text: "", toolCalls });
-        const search = await mockSearchManager.captureRequest();
-        search.respond({
-          results: [
-            {
-              title: "Search result",
-              url: "https://results.example/1",
-              text: "This search result explains the topic in enough detail to be a useful snippet.",
-            },
-          ],
+        (await mockSearchManager.captureRequest()).respond({
+          results: [searchResult(1)],
         });
+
         const followupTurn = await captureChatRequest();
         const { results } = getToolResults(
           followupTurn.request.args,
           toolCalls
         );
         Assert.equal(
-          JSON.parse(results[1].content).error,
+          JSON.parse(results[0].content).error,
           "a non-empty query is required",
-          "The later search rejects its empty query"
+          "The empty query is rejected"
         );
         Assert.equal(
-          conversation._searchTheWebTurn,
-          conversation.currentTurnIndex(),
-          "The invalid search preserves the earlier search's turn marker"
+          JSON.parse(results[1].content).results?.[0]?.snippet,
+          searchResult(1).text,
+          "The valid search still runs within the budget"
         );
-        followupTurn.respond({
-          text: "",
-          toolCalls: [
-            makeToolCall(
-              "call_handoff",
-              SEARCH_THE_WEB,
-              JSON.stringify({ query: "fallback query" })
-            ),
-          ],
-        });
-        await TestUtils.waitForCondition(
-          () => handoffStub.called || mockSearchManager.requests.length,
-          "Waiting for the next search to hand off or request another search"
-        );
-        Assert.ok(handoffStub.calledOnce, "The next round hands off");
-        Assert.ok(runSearchStub.calledOnce, "The search handoff tool runs");
-        mockSearchManager.rejectAllRequests();
-        await mockEngineManager.cleanupMocks();
+        followupTurn.respond("Here is what I found.");
         await fetchPromise;
         mockEngineManager.assertAllRequestsHandled();
       }
     );
   } finally {
-    handoffStub.restore();
-    runSearchStub.restore();
+    mockSearchManager.rejectAllRequests();
+    mockSearchManager.cleanupMocks();
+    await SpecialPowers.popPrefEnv();
+  }
+});
+
+add_task(async function test_search_limit_across_rounds() {
+  // The model searches again after each result. Three searches are allowed per
+  // response by default; the fourth is refused, and the next request makes the
+  // model answer instead of calling another tool.
+  Assert.equal(
+    Services.prefs.getIntPref(SEARCH_THE_WEB_MAX_CALLS_PREF),
+    3,
+    "Three searches are allowed by default"
+  );
+  await SpecialPowers.pushPrefEnv({
+    set: [
+      [SEARCH_THE_WEB_FAST_PREF, true],
+      [SEARCH_THE_WEB_ANSWERS_PREF, false],
+    ],
+  });
+  const mockSearchManager = new MockSearchManager();
+  const sandbox = sinon.createSandbox();
+  const handoffStub = sandbox.stub(AIWindow, "openSidebarAndContinue");
+  const runSearchSpy = sandbox.spy(RunSearch, "runSearch");
+  try {
+    await withToolCallFixture(
+      async ({
+        mockEngineManager,
+        createConversation,
+        fetchWithHistory,
+        captureChatRequest,
+      }) => {
+        Services.fog.testResetFOG();
+        const conversation = await createConversation();
+        const fetchPromise = fetchWithHistory(conversation);
+        const chatEngine = mockEngineManager.engines.get(PURPOSES.CHAT);
+        let turn = await captureChatRequest();
+        let searches = 0;
+        for (let index = 1; index <= 4; index++) {
+          Assert.equal(
+            turn.request.inferenceParams.tool_choice,
+            "auto",
+            `Round ${index} may call tools`
+          );
+          turn.respond({ text: "", toolCalls: [searchToolCall(index)] });
+          await TestUtils.waitForCondition(
+            () =>
+              mockSearchManager.requests.length || chatEngine.runRequests.size,
+            `Waiting for search ${index} to run or be refused`
+          );
+          if (mockSearchManager.requests.length) {
+            (await mockSearchManager.captureRequest()).respond({
+              results: [searchResult(index)],
+            });
+            searches++;
+          }
+          turn = await captureChatRequest();
+        }
+
+        const refused = turn.request.args.findLast(m => m.role === "tool");
+        Assert.equal(
+          refused.tool_call_id,
+          "call_search_4",
+          "The fourth search gets the last tool result"
+        );
+        Assert.ok(
+          refused.content.includes("Search limit reached"),
+          "The fourth search is refused with the limit message"
+        );
+        Assert.equal(
+          turn.request.inferenceParams.tool_choice,
+          "none",
+          "After the limit the model must answer"
+        );
+        turn.respond("Here is what three searches found.");
+        await fetchPromise;
+        mockEngineManager.assertAllRequestsHandled();
+        mockSearchManager.assertAllRequestsHandled();
+
+        Assert.equal(searches, 3, "Exa is searched three times");
+        Assert.deepEqual(
+          getToolCallEvents(),
+          [
+            [SEARCH_THE_WEB, ""],
+            [SEARCH_THE_WEB, ""],
+            [SEARCH_THE_WEB, ""],
+            [SEARCH_THE_WEB, "search_limit_reached"],
+          ].sort(),
+          "Three searches run and the fourth is recorded as refused"
+        );
+        Assert.ok(
+          runSearchSpy.notCalled && handoffStub.notCalled,
+          "Reaching the limit never hands off"
+        );
+        Assert.equal(
+          Glean.smartWindow.searchHandoff.testGetValue(),
+          null,
+          "No handoff is recorded"
+        );
+      }
+    );
+  } finally {
+    sandbox.restore();
+    mockSearchManager.rejectAllRequests();
+    mockSearchManager.cleanupMocks();
+    await SpecialPowers.popPrefEnv();
+  }
+});
+
+add_task(async function test_search_limit_within_one_batch() {
+  // Searches sent together count one by one, so with the default of three a
+  // batch of four runs three searches and refuses the fourth.
+  await SpecialPowers.pushPrefEnv({
+    set: [
+      [SEARCH_THE_WEB_FAST_PREF, true],
+      [SEARCH_THE_WEB_ANSWERS_PREF, false],
+    ],
+  });
+  const mockSearchManager = new MockSearchManager();
+  try {
+    await withToolCallFixture(
+      async ({
+        mockEngineManager,
+        createConversation,
+        fetchWithHistory,
+        captureChatRequest,
+      }) => {
+        Services.fog.testResetFOG();
+        const conversation = await createConversation();
+        const fetchPromise = fetchWithHistory(conversation);
+        const firstTurn = await captureChatRequest();
+        const toolCalls = [1, 2, 3, 4].map(searchToolCall);
+        firstTurn.respond({ text: "", toolCalls });
+        for (const index of [1, 2, 3]) {
+          const search = await mockSearchManager.captureRequest();
+          Assert.equal(
+            JSON.parse(search.request.options.body).query,
+            `query ${index}`,
+            `Search ${index} runs its own query`
+          );
+          search.respond({ results: [searchResult(index)] });
+        }
+        const chatEngine = mockEngineManager.engines.get(PURPOSES.CHAT);
+        await TestUtils.waitForCondition(
+          () =>
+            mockSearchManager.requests.length || chatEngine.runRequests.size,
+          "Waiting for the fourth search to run or be refused"
+        );
+        Assert.ok(
+          !mockSearchManager.requests.length,
+          "The fourth search never reaches Exa"
+        );
+        if (mockSearchManager.requests.length) {
+          (await mockSearchManager.captureRequest()).respond({
+            results: [searchResult(4)],
+          });
+        }
+
+        const followupTurn = await captureChatRequest();
+        const { results } = getToolResults(
+          followupTurn.request.args,
+          toolCalls
+        );
+        for (const index of [1, 2, 3]) {
+          Assert.equal(
+            JSON.parse(results[index - 1].content).results?.[0]?.snippet,
+            searchResult(index).text,
+            `Search ${index} returns its results`
+          );
+        }
+        Assert.ok(
+          results[3].content.includes("Search limit reached"),
+          "The fourth search in the batch is refused"
+        );
+        Assert.equal(
+          followupTurn.request.inferenceParams.tool_choice,
+          "none",
+          "After the limit the model must answer"
+        );
+        followupTurn.respond("Here is what three searches found.");
+        await fetchPromise;
+        mockEngineManager.assertAllRequestsHandled();
+        mockSearchManager.assertAllRequestsHandled();
+
+        Assert.deepEqual(
+          getToolCallEvents(),
+          [
+            [SEARCH_THE_WEB, ""],
+            [SEARCH_THE_WEB, ""],
+            [SEARCH_THE_WEB, ""],
+            [SEARCH_THE_WEB, "search_limit_reached"],
+          ].sort(),
+          "Three searches run and the fourth is recorded as refused"
+        );
+      }
+    );
+  } finally {
+    mockSearchManager.rejectAllRequests();
+    mockSearchManager.cleanupMocks();
+    await SpecialPowers.popPrefEnv();
+  }
+});
+
+add_task(async function test_model_ignoring_tool_choice_none_ends_the_turn() {
+  // After the fourth search is refused the model is offered no tools. If it
+  // calls some anyway, none of them runs and no further model request is made:
+  // the turn ends with the text it wrote.
+  await SpecialPowers.pushPrefEnv({
+    set: [
+      [SEARCH_THE_WEB_FAST_PREF, true],
+      [SEARCH_THE_WEB_ANSWERS_PREF, false],
+    ],
+  });
+  const mockSearchManager = new MockSearchManager();
+  const sandbox = sinon.createSandbox();
+  const handoffStub = sandbox.stub(AIWindow, "openSidebarAndContinue");
+  const pageContentSpy = sandbox.spy(GetPageContent, "getPageContentText");
+  try {
+    await withToolCallFixture(
+      async ({
+        mockEngineManager,
+        createConversation,
+        fetchWithHistory,
+        captureChatRequest,
+      }) => {
+        Services.fog.testResetFOG();
+        const conversation = await createConversation();
+        const fetchPromise = fetchWithHistory(conversation);
+        let turn = await captureChatRequest();
+        for (let index = 1; index <= 4; index++) {
+          turn.respond({ text: "", toolCalls: [searchToolCall(index)] });
+          if (index <= 3) {
+            (await mockSearchManager.captureRequest()).respond({
+              results: [searchResult(index)],
+            });
+          }
+          turn = await captureChatRequest();
+        }
+        Assert.equal(
+          turn.request.inferenceParams.tool_choice,
+          "none",
+          "The model is asked to answer without tools"
+        );
+
+        const ignoredCalls = [searchToolCall(5), pageCall()];
+        turn.respond({
+          text: "Here is what I found.",
+          toolCalls: ignoredCalls,
+        });
+        const chatEngine = mockEngineManager.engines.get(PURPOSES.CHAT);
+        let turnEnded = false;
+        fetchPromise.then(() => (turnEnded = true));
+        await TestUtils.waitForCondition(
+          () => turnEnded || chatEngine.runRequests.size,
+          "Waiting for the turn to end or request another model turn"
+        );
+        Assert.equal(
+          chatEngine.runRequests.size,
+          0,
+          "No further model request is made"
+        );
+        if (chatEngine.runRequests.size) {
+          (await captureChatRequest()).respond("Another turn was requested.");
+        }
+        const result = await fetchPromise;
+
+        Assert.ok(result, "The turn completes");
+        mockEngineManager.assertAllRequestsHandled();
+        Assert.equal(
+          mockSearchManager.requests.length,
+          0,
+          "The ignored search never reaches Exa"
+        );
+        mockSearchManager.assertAllRequestsHandled();
+        Assert.ok(pageContentSpy.notCalled, "The ignored page read never runs");
+        Assert.ok(handoffStub.notCalled, "Nothing is handed off");
+        const ignoredIds = new Set(ignoredCalls.map(tc => tc.id));
+        Assert.ok(
+          !conversation.messages.some(
+            m =>
+              ignoredIds.has(m.content?.tool_call_id) ||
+              m.content?.body?.tool_calls?.some(tc => ignoredIds.has(tc.id))
+          ),
+          "The dropped calls are not added to the conversation"
+        );
+        Assert.equal(
+          conversation.messages.findLast(
+            m => m.role === MESSAGE_ROLE.ASSISTANT && m.content.type === "text"
+          )?.content.body,
+          "Here is what I found.",
+          "The turn ends with the text the model wrote"
+        );
+        Assert.deepEqual(
+          getToolCallEvents(),
+          [
+            [SEARCH_THE_WEB, ""],
+            [SEARCH_THE_WEB, ""],
+            [SEARCH_THE_WEB, ""],
+            [SEARCH_THE_WEB, "search_limit_reached"],
+          ].sort(),
+          "Only the searches before the refusal and the refusal are recorded"
+        );
+      }
+    );
+  } finally {
+    sandbox.restore();
+    mockSearchManager.rejectAllRequests();
+    mockSearchManager.cleanupMocks();
+    await SpecialPowers.popPrefEnv();
+  }
+});
+
+add_task(
+  async function test_model_writing_nothing_after_the_limit_fails_the_turn() {
+    // After a refused search the model must answer. If it writes nothing, with
+    // or without more tool calls, the turn fails so the user gets the error
+    // with a retry rather than an empty reply.
+    await SpecialPowers.pushPrefEnv({
+      set: [
+        [SEARCH_THE_WEB_FAST_PREF, true],
+        [SEARCH_THE_WEB_ANSWERS_PREF, false],
+        [SEARCH_THE_WEB_MAX_CALLS_PREF, 1],
+      ],
+    });
+    const mockSearchManager = new MockSearchManager();
+    try {
+      for (const { label, toolCalls } of [
+        { label: "only a tool call", toolCalls: [searchToolCall(3)] },
+        { label: "nothing at all", toolCalls: [] },
+      ]) {
+        await withToolCallFixture(
+          async ({
+            mockEngineManager,
+            createConversation,
+            fetchWithHistory,
+            captureChatRequest,
+          }) => {
+            const conversation = await createConversation();
+            const fetchPromise = fetchWithHistory(conversation);
+            (await captureChatRequest()).respond({
+              text: "",
+              toolCalls: [searchToolCall(1)],
+            });
+            (await mockSearchManager.captureRequest()).respond({
+              results: [searchResult(1)],
+            });
+            (await captureChatRequest()).respond({
+              text: "",
+              toolCalls: [searchToolCall(2)],
+            });
+
+            const answerTurn = await captureChatRequest();
+            Assert.equal(
+              answerTurn.request.inferenceParams.tool_choice,
+              "none",
+              "After the refused search the model must answer"
+            );
+            answerTurn.respond({ text: "", toolCalls });
+            await Assert.rejects(
+              fetchPromise,
+              error => error.clientReason === "noAnswerAfterSearchLimit",
+              `A reply with ${label} fails the turn`
+            );
+            mockEngineManager.assertAllRequestsHandled();
+            Assert.equal(
+              mockSearchManager.requests.length,
+              0,
+              "Nothing more reaches Exa"
+            );
+          }
+        );
+      }
+    } finally {
+      mockSearchManager.rejectAllRequests();
+      mockSearchManager.cleanupMocks();
+      await SpecialPowers.popPrefEnv();
+    }
+  }
+);
+
+add_task(async function test_last_allowed_search_tells_the_model() {
+  // The result of the search that uses up the budget tells the model it was
+  // the last one, so it can answer instead of making a search that would only
+  // be refused. Earlier results carry no such note.
+  for (const maxCalls of [3, 1]) {
+    await SpecialPowers.pushPrefEnv({
+      set: [
+        [SEARCH_THE_WEB_FAST_PREF, true],
+        [SEARCH_THE_WEB_ANSWERS_PREF, false],
+        [SEARCH_THE_WEB_MAX_CALLS_PREF, maxCalls],
+      ],
+    });
+    const mockSearchManager = new MockSearchManager();
+    try {
+      await withToolCallFixture(
+        async ({
+          mockEngineManager,
+          createConversation,
+          fetchWithHistory,
+          captureChatRequest,
+        }) => {
+          const conversation = await createConversation();
+          const fetchPromise = fetchWithHistory(conversation);
+          let turn = await captureChatRequest();
+          for (let index = 1; index <= maxCalls; index++) {
+            turn.respond({ text: "", toolCalls: [searchToolCall(index)] });
+            (await mockSearchManager.captureRequest()).respond({
+              results: [searchResult(index)],
+            });
+            turn = await captureChatRequest();
+
+            const result = JSON.parse(
+              turn.request.args.findLast(m => m.role === "tool").content
+            );
+            Assert.equal(
+              result.results?.[0]?.snippet,
+              searchResult(index).text,
+              `Search ${index} of ${maxCalls} returns its results`
+            );
+            if (index === maxCalls) {
+              Assert.equal(
+                result.note,
+                LAST_SEARCH_NOTE,
+                `Search ${index} of ${maxCalls} tells the model it was the last`
+              );
+            } else {
+              Assert.ok(
+                !("note" in result),
+                `Search ${index} of ${maxCalls} carries no note`
+              );
+            }
+          }
+          Assert.equal(
+            turn.request.inferenceParams.tool_choice,
+            "auto",
+            "The note leaves the model its tools"
+          );
+          turn.respond("Here is what I found.");
+          await fetchPromise;
+          mockEngineManager.assertAllRequestsHandled();
+          mockSearchManager.assertAllRequestsHandled();
+        }
+      );
+    } finally {
+      mockSearchManager.rejectAllRequests();
+      mockSearchManager.cleanupMocks();
+      await SpecialPowers.popPrefEnv();
+    }
+  }
+});
+
+add_task(async function test_retry_gets_a_fresh_search_budget() {
+  // A retry answers the same message again, so it starts with a full budget
+  // even though the earlier attempt used it up.
+  await SpecialPowers.pushPrefEnv({
+    set: [
+      [SEARCH_THE_WEB_FAST_PREF, true],
+      [SEARCH_THE_WEB_ANSWERS_PREF, false],
+      [SEARCH_THE_WEB_MAX_CALLS_PREF, 1],
+    ],
+  });
+  const mockSearchManager = new MockSearchManager();
+  try {
+    await withToolCallFixture(
+      async ({
+        mockEngineManager,
+        createConversation,
+        fetchWithHistory,
+        captureChatRequest,
+      }) => {
+        const conversation = await createConversation();
+        const firstPromise = fetchWithHistory(conversation);
+        (await captureChatRequest()).respond({
+          text: "",
+          toolCalls: [searchToolCall(1)],
+        });
+        (await mockSearchManager.captureRequest()).respond({
+          results: [searchResult(1)],
+        });
+        (await captureChatRequest()).respond({
+          text: "",
+          toolCalls: [searchToolCall(2)],
+        });
+        const chatEngine = mockEngineManager.engines.get(PURPOSES.CHAT);
+        await TestUtils.waitForCondition(
+          () =>
+            mockSearchManager.requests.length || chatEngine.runRequests.size,
+          "Waiting for the second search to run or be refused"
+        );
+        Assert.ok(
+          !mockSearchManager.requests.length,
+          "The first attempt's second search is refused"
+        );
+        if (mockSearchManager.requests.length) {
+          (await mockSearchManager.captureRequest()).respond({
+            results: [searchResult(2)],
+          });
+        }
+        const answerTurn = await captureChatRequest();
+        Assert.equal(
+          answerTurn.request.inferenceParams.tool_choice,
+          "none",
+          "The first attempt used up its budget"
+        );
+        answerTurn.respond("Here is what one search found.");
+        await firstPromise;
+
+        Services.fog.testResetFOG();
+        const retryPromise = fetchWithHistory(conversation);
+        const retryTurn = await captureChatRequest();
+        Assert.equal(
+          retryTurn.request.inferenceParams.tool_choice,
+          "auto",
+          "The retry may call tools again"
+        );
+        retryTurn.respond({ text: "", toolCalls: [searchToolCall(3)] });
+        (await mockSearchManager.captureRequest()).respond({
+          results: [searchResult(3)],
+        });
+        (await captureChatRequest()).respond("Here is the retried answer.");
+        await retryPromise;
+        mockEngineManager.assertAllRequestsHandled();
+        mockSearchManager.assertAllRequestsHandled();
+
+        Assert.deepEqual(
+          getToolCallEvents(),
+          [[SEARCH_THE_WEB, ""]],
+          "The retry's search runs rather than being refused"
+        );
+      }
+    );
+  } finally {
     mockSearchManager.rejectAllRequests();
     mockSearchManager.cleanupMocks();
     await SpecialPowers.popPrefEnv();
@@ -810,6 +1338,7 @@ add_task(async function test_answers_search_preserves_other_calls_on_failure() {
 
 add_task(async function test_search_handoff_skips_remaining_calls() {
   const controller = new AbortController();
+  const mockSearchManager = new MockSearchManager();
   const sandbox = sinon.createSandbox();
   const handoffStub = sandbox.stub(AIWindow, "openSidebarAndContinue");
   const runSearchStub = sandbox
@@ -829,7 +1358,6 @@ add_task(async function test_search_handoff_skips_remaining_calls() {
       }) => {
         Services.fog.testResetFOG();
         const conversation = await createConversation();
-        conversation._searchTheWebTurn = conversation.currentTurnIndex();
         const fetchPromise = fetchWithHistory(conversation, {
           signal: controller.signal,
         });
@@ -844,6 +1372,10 @@ add_task(async function test_search_handoff_skips_remaining_calls() {
           pageCall(),
         ];
         firstTurn.respond({ text: "", toolCalls });
+        (await mockSearchManager.captureRequest()).respond(
+          "upstream exploded",
+          { status: 503 }
+        );
         await fetchPromise;
         mockEngineManager.assertAllRequestsHandled();
 
@@ -859,8 +1391,8 @@ add_task(async function test_search_handoff_skips_remaining_calls() {
         );
         Assert.equal(
           Glean.smartWindow.searchHandoff.testGetValue()?.[0]?.extra.reason,
-          "repeat_search",
-          "The handoff is recorded as caused by the repeat search"
+          "search_failed",
+          "The handoff is recorded as caused by the failed search"
         );
         Assert.ok(
           pageContentSpy.notCalled,
@@ -892,6 +1424,8 @@ add_task(async function test_search_handoff_skips_remaining_calls() {
     );
   } finally {
     sandbox.restore();
+    mockSearchManager.rejectAllRequests();
+    mockSearchManager.cleanupMocks();
   }
 });
 
@@ -1196,9 +1730,6 @@ add_task(async function test_stop_before_move_to_sidebar_cancels_search() {
             // A retry runs on the same turn, so it must not be blocked as a
             // repeat of a handoff that never ran.
             Services.fog.testResetFOG();
-            sandbox
-              .stub(RunSearch, "runSearch")
-              .resolves("Search handoff results");
             const retryPromise = fetchWithHistory(conversation);
             const retryTurn = await captureChatRequest();
             retryTurn.respond({
@@ -1213,25 +1744,24 @@ add_task(async function test_stop_before_move_to_sidebar_cancels_search() {
             });
             const chatEngine = mockEngineManager.engines.get(PURPOSES.CHAT);
             await TestUtils.waitForCondition(
-              () => handoffStub.called || chatEngine.runRequests.size,
+              () =>
+                mockSearchManager.requests.length ||
+                chatEngine.runRequests.size,
               "Waiting for the retried search to run or be blocked"
             );
-            if (chatEngine.runRequests.size) {
-              (await captureChatRequest()).respond("The search was blocked.");
+            if (mockSearchManager.requests.length) {
+              (await mockSearchManager.captureRequest()).respond({
+                results: [searchResult(1)],
+              });
             }
+            (await captureChatRequest()).respond("Here is what I found.");
             await retryPromise;
             mockEngineManager.assertAllRequestsHandled();
 
-            const retryEvents = getToolCallEvents();
-            Assert.equal(
-              retryEvents.length,
-              1,
-              "The retry makes one search call"
-            );
-            Assert.notEqual(
-              retryEvents[0][1],
-              "duplicate_search",
-              "The retried search is not blocked as a duplicate"
+            Assert.deepEqual(
+              getToolCallEvents(),
+              [[SEARCH_THE_WEB, ""]],
+              "The retried search runs rather than being blocked as a duplicate"
             );
           }
         );

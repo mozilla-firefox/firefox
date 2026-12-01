@@ -68,47 +68,42 @@ add_task(async function test_first_character_telemetry_after_search_handoff() {
     await AIWindowTestUtils.preloadAndCloseSidebar(win, tab);
     Services.fog.testResetFOG();
 
-    info("Submit a full-page request and search twice before returning text");
+    info("Submit a full-page request whose search fails and hands off");
     await AIWindowTestUtils.dispatchSmartbarCommit(
       tab.linkedBrowser,
       "search the web for something",
       "chat"
     );
-    for (const id of ["initial-search", "handoff-search"]) {
-      const pending = await mockEngineManager.captureRequest({
-        purpose: "chat",
-      });
-      requestCapturedAt ??= ChromeUtils.now();
-      pending.respond({
-        text: "",
-        toolCalls: [
-          {
-            id,
-            type: "function",
-            function: {
-              name: "search_the_web",
-              arguments: JSON.stringify({ query: "test search query" }),
-            },
+    const pending = await mockEngineManager.captureRequest({
+      purpose: "chat",
+    });
+    requestCapturedAt = ChromeUtils.now();
+    pending.respond({
+      text: "",
+      toolCalls: [
+        {
+          id: "handoff-search",
+          type: "function",
+          function: {
+            name: "search_the_web",
+            arguments: JSON.stringify({ query: "test search query" }),
           },
-        ],
-      });
-      if (id === "initial-search") {
-        await TestUtils.waitForCondition(
-          () =>
-            Glean.smartWindow.timeToFirstActionLog.testGetValue()?.length === 1,
-          "The first pending action log is reported before the search handoff"
-        );
-        await mockSearchManager.respondTo({ response: { results: [] } });
-      }
-    }
+        },
+      ],
+    });
+    await TestUtils.waitForCondition(
+      () => Glean.smartWindow.timeToFirstActionLog.testGetValue()?.length === 1,
+      "The first pending action log is reported before the search handoff"
+    );
+    await mockSearchManager.respondTo({
+      response: "upstream exploded",
+      status: 503,
+    });
 
     const continuation = await mockEngineManager.captureRequest({
       purpose: "chat",
     });
-    Assert.ok(
-      runSearchStub.calledOnce,
-      "The repeated search triggers a handoff"
-    );
+    Assert.ok(runSearchStub.calledOnce, "The failed search triggers a handoff");
     Assert.ok(
       AIWindowUI.isSidebarOpen(win),
       "The sidebar is open after handoff"
