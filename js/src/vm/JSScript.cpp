@@ -3667,9 +3667,6 @@ static void DumpMutableScriptFlags(js::JSONPrinter& json,
         case MutableScriptFlagsEnum::HadLICMInvalidation:
           json.value("HadLICMInvalidation");
           break;
-        case MutableScriptFlagsEnum::HadReorderingBailout:
-          json.value("HadReorderingBailout");
-          break;
         case MutableScriptFlagsEnum::HadEagerTruncationBailout:
           json.value("HadEagerTruncationBailout");
           break;

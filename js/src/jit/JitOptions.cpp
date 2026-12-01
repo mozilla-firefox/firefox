@@ -95,9 +95,6 @@ DefaultJitOptions::DefaultJitOptions() {
   // Toggles whether the iterator indices optimization is globally disabled.
   SET_DEFAULT(disableIteratorIndices, false);
 
-  // Toggles whether instruction reordering is globally disabled.
-  SET_DEFAULT(disableInstructionReordering, false);
-
   // Toggles whether atomizing loads used as property keys is globally disabled.
   SET_DEFAULT(disableMarkLoadsUsedAsPropertyKeys, false);
 

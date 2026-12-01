@@ -352,7 +352,6 @@ class MutableScriptFlags : public EnumFlags<MutableScriptFlagsEnum> {
   _(MutableFlags, needsFinalWarmUpCount, NeedsFinalWarmUpCount)         \
   _(MutableFlags, failedBoundsCheck, FailedBoundsCheck)                 \
   _(MutableFlags, hadLICMInvalidation, HadLICMInvalidation)             \
-  _(MutableFlags, hadReorderingBailout, HadReorderingBailout)           \
   _(MutableFlags, hadEagerTruncationBailout, HadEagerTruncationBailout) \
   _(MutableFlags, hadUnboxFoldingBailout, HadUnboxFoldingBailout)       \
   _(MutableFlags, baselineDisabled, BaselineDisabled)                   \

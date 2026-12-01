@@ -29,7 +29,6 @@
 #include "jit/FoldLinearArithConstants.h"
 #include "jit/FoldTests.h"
 #include "jit/InlineScriptTree.h"
-#include "jit/InstructionReordering.h"
 #include "jit/Invalidation.h"
 #include "jit/InvalidationScriptSet.h"
 #include "jit/IonAnalysis.h"
@@ -1507,20 +1506,6 @@ bool OptimizeMIR(MIRGenerator* mir) {
       return false;
     }
     if (mir->shouldCancel("MarkLoadsUsedAsPropertyKeys")) {
-      return false;
-    }
-  }
-
-  if (mir->optimizationInfo().instructionReorderingEnabled() &&
-      !mir->outerInfo().hadReorderingBailout()) {
-    if (!ReorderInstructions(mir, graph)) {
-      return false;
-    }
-    mir->spewPass("Reordering");
-
-    AssertExtendedGraphCoherency(graph);
-
-    if (mir->shouldCancel("Reordering")) {
       return false;
     }
   }

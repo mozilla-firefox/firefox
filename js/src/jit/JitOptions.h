@@ -56,7 +56,6 @@ struct DefaultJitOptions {
   bool disableInlining;
   bool disableLicm;
   bool disablePruning;
-  bool disableInstructionReordering;
   bool disableIteratorIndices;
   bool disableMarkLoadsUsedAsPropertyKeys;
   bool disableRangeAnalysis;

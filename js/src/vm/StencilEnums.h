@@ -321,8 +321,7 @@ enum class MutableScriptFlagsEnum : uint32_t {
   // An instruction hoisted by LICM bailed out.
   HadLICMInvalidation = 1 << 22,
 
-  // An instruction hoisted by InstructionReordering bailed out.
-  HadReorderingBailout = 1 << 23,
+  // Note: 1 << 23 is unused (was HadReorderingBailout, removed in bug 2071748).
 
   // An instruction inserted or truncated by Range Analysis bailed out.
   HadEagerTruncationBailout = 1 << 24,

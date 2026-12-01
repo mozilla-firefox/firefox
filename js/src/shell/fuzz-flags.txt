@@ -18,8 +18,6 @@
 --ion-gvn=on
 --ion-inlining=off
 --ion-inlining=on
---ion-instruction-reordering=off
---ion-instruction-reordering=on
 --ion-licm=off
 --ion-licm=on
 --ion-limit-script-size=off
