@@ -27,10 +27,10 @@ index df9c4beaeb..42d5859212 100644
    stats.header_and_padding_bytes_sent =
        channel_stats.header_and_padding_bytes_sent;
 diff --git a/audio/channel_send.cc b/audio/channel_send.cc
-index 8047721717..47ccd926fc 100644
+index 7e422648ea..73d1aeb785 100644
 --- a/audio/channel_send.cc
 +++ b/audio/channel_send.cc
-@@ -82,6 +82,32 @@ namespace {
+@@ -86,6 +86,32 @@ namespace {
  
  class RtpPacketSenderProxy;
  
@@ -63,7 +63,7 @@ index 8047721717..47ccd926fc 100644
  class AudioBitrateAccountant {
   public:
    void RegisterPacketOverhead(int packet_byte_overhead) {
-@@ -297,6 +323,8 @@ class ChannelSend : public ChannelSendInterface,
+@@ -329,6 +355,8 @@ class ChannelSend : public ChannelSendInterface,
    bool input_mute_ RTC_GUARDED_BY(volume_settings_mutex_) = false;
    bool previous_frame_muted_ RTC_GUARDED_BY(encoder_queue_checker_) = false;
  
@@ -72,7 +72,7 @@ index 8047721717..47ccd926fc 100644
    PacketRouter* packet_router_ RTC_GUARDED_BY(network_thread_) = nullptr;
    const std::unique_ptr<RtpPacketSenderProxy> rtp_packet_pacer_proxy_;
  
-@@ -535,6 +563,7 @@ ChannelSend::ChannelSend(
+@@ -573,6 +601,7 @@ ChannelSend::ChannelSend(
      : env_(env),
        network_thread_(TaskQueueBase::Current()),
        ssrc_(ssrc),
@@ -80,7 +80,7 @@ index 8047721717..47ccd926fc 100644
        rtp_packet_pacer_proxy_(new RtpPacketSenderProxy()),
        frame_encryptor_(frame_encryptor),
        crypto_options_(crypto_options),
-@@ -556,6 +585,8 @@ ChannelSend::ChannelSend(
+@@ -594,6 +623,8 @@ ChannelSend::ChannelSend(
  
    configuration.paced_sender = rtp_packet_pacer_proxy_.get();
    configuration.rtt_stats = rtcp_rtt_stats;
@@ -89,7 +89,7 @@ index 8047721717..47ccd926fc 100644
    configuration.extmap_allow_mixed = extmap_allow_mixed;
    configuration.rtcp_report_interval_ms = rtcp_report_interval_ms;
    configuration.rtcp_packet_type_counter_observer = this;
-@@ -831,6 +862,7 @@ ChannelSendStatistics ChannelSend::GetRTCPStatistics() const {
+@@ -869,6 +900,7 @@ ChannelSendStatistics ChannelSend::GetRTCPStatistics() const {
    RTC_DCHECK_RUN_ON(network_thread_);
    ChannelSendStatistics stats = {
        .round_trip_time = rtp_rtcp_->LastRtt().value_or(TimeDelta::Zero())};
