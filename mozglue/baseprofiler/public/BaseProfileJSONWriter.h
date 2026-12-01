@@ -533,9 +533,9 @@ class JSONSchemaWriter {
 // With only JSONWriter w,
 // `w.WriteElement("a"); w.WriteElement("b"); w.WriteElement("a");`
 // when done inside a JSON array, will generate:
-// `["a", "b", "c"]`
+// `["a", "b", "a"]`
 //
-// With UniqueStrings u,
+// With UniqueJSONStrings u,
 // `u.WriteElement(w, "a"); u.WriteElement(w, "b"); u.WriteElement(w, "a");`
 // when done inside a JSON array, will generate:
 // `[0, 1, 0]`
@@ -578,7 +578,7 @@ class UniqueJSONStrings final : public FailureLatch {
   }
 
   // Splice all collected unique strings into an array. This should only be done
-  // once, and then this UniqueStrings shouldn't be used anymore.
+  // once, and then this UniqueJSONStrings shouldn't be used anymore.
   MFBT_API void SpliceStringTableElements(SpliceableJSONWriter& aWriter);
 
   FAILURELATCH_IMPL_PROXY(mStringTableWriter)
