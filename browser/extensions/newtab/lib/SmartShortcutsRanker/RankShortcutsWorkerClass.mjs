@@ -557,14 +557,20 @@ export function clampWeights(
  * @param {object} input
  * @param {string[]} input.features
  *   The list of feature names (keys in weights and score_map[guid]).
+ * @param {string[]} [input.position_features=[]]
+ *   Subset of features that are position buckets ("pos_0" … "pos_gt8").
+ *   Their value is 1 for the bucket an event happened in and 0 otherwise,
+ *   taken from input.data[guid].positions rather than score_map. They share
+ *   the joint clamp with the content features.
  * @param {object} input.data
- *   Mapping guid -> { clicks: number, impressions: number }.
+ *   Mapping guid -> { clicks: number, impressions: number, positions?:
+ *   { [bucket]: { clicks: number, impressions: number } } }.
  * @param {object} input.scores
  *   Mapping guid -> { training: number, ranking: number, [feature]: number }.
  * @param {object} input.weights
  *   Current weight vector, keyed by feature
  * @param {number} input.eta
- *   Learning rate.
+ *   Learning rate (shared by content and position features).
  * @param {number} [input.click_bonus=1]
  *   Multiplicative weight for click events.
  * @param {boolean} [do_clamp=true]
@@ -579,6 +585,8 @@ export function updateWeights(input, do_clamp = true) {
   let { weights } = input;
   const { eta } = input;
   const click_bonus = input.click_bonus ?? 1;
+  const positionFeatures = new Set(input.position_features ?? []);
+  const contentFeatures = features.filter(f => !positionFeatures.has(f));
 
   const grads = Object.create(null);
   let total = 0;
@@ -594,39 +602,65 @@ export function updateWeights(input, do_clamp = true) {
       score_map[guid] &&
       typeof score_map[guid].training === "number"
     ) {
-      /* impressions without a click can happen for many reasons
-      that are unrelated to the item. clicks are almost
-      always a deliberate action. therefore, we should
-      learn more from clicks. the click_bonus can be viewed
-      as a weight on click events and biases the model
-       to learning more from clicks relative to impressions
-      */
-      const clicks = (data[guid].clicks | 0) * click_bonus;
-      const impressions = data[guid].impressions | 0;
-      if (clicks === 0 && impressions === 0) {
-        continue;
+      // With position features on, learn from each position bucket's counts;
+      // otherwise use the guid totals. Without a position term both give the
+      // same gradient, since the content logit only depends on the guid.
+      // rows is [(position_bucket (pkey), counts={clicks,impressions})]
+      const rows =
+        // check if position features are used and the data exists for that guid
+        positionFeatures.size && data[guid].positions
+          ? Object.entries(data[guid].positions)
+          : // set position value to null if not using positions
+            [[null, data[guid]]];
+
+      for (const [pkey, counts] of rows) {
+        /* impressions without a click can happen for many reasons
+        that are unrelated to the item. clicks are almost
+        always a deliberate action. therefore, we should
+        learn more from clicks. the click_bonus can be viewed
+        as a weight on click events and biases the model
+         to learning more from clicks relative to impressions
+        */
+        const clicks = (counts.clicks | 0) * click_bonus;
+        const impressions = counts.impressions | 0;
+        if (clicks === 0 && impressions === 0) {
+          continue;
+        }
+
+        // check if we are using this position feature
+        const hasPos = pkey !== null && positionFeatures.has(pkey);
+        // z is previous training score which didn't include position
+        // plus the weight of the position feature we observed it in
+        const z = score_map[guid].training + (hasPos ? weights[pkey] || 0 : 0);
+        // p is roughly probability of click
+        const p = 1 / (1 + Math.exp(-z)); // sigmoid
+        // factor is the residual from prediction to outcome (p-y)
+        const factor = clicks * (p - 1) + impressions * p;
+
+        // get a gradient for each non-position feature
+        for (const feature of contentFeatures) {
+          const fval = score_map[guid][feature] || 0;
+          grads[feature] += factor * fval;
+        }
+        // position features are indicators so fval=1
+        if (hasPos) {
+          grads[pkey] += factor; // factor * 1
+        }
+
+        total += clicks + impressions;
       }
-
-      const z = score_map[guid].training;
-      const p = 1 / (1 + Math.exp(-z)); // sigmoid
-      const factor = clicks * (p - 1) + impressions * p;
-
-      for (const feature of features) {
-        const fval = score_map[guid][feature] || 0;
-        grads[feature] += factor * fval;
-      }
-
-      total += clicks + impressions;
     }
   }
 
   if (total > 0) {
     const scale = eta / total;
     for (const feature of features) {
+      // apply gradients to features
       weights[feature] -= scale * grads[feature];
     }
   }
   if (do_clamp) {
+    // protect from weight explosion
     weights = clampWeights(weights, 100, features);
   }
   return weights;

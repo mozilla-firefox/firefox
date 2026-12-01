@@ -59,6 +59,10 @@ These prefs can be accessed at prefValues.trainhopConfig.smartShortcuts
 * ctr2_prior_full_clicks: decayed clicks at which the ctr2 prior is fully
 *          empirical; below this it blends linearly from the default prior
 * bias_weight: weight of bias. divided by 100
+* pos_0_weight … pos_8_weight, pos_gt8_weight: initial weight for each
+*          position bucket ("pos_gt8" is tile_position > 8). divided by 100.
+*          Enable by adding "pos_0" … "pos_gt8" to training_features; keep
+*          them out of ranking_features (training-only).
 
 */
 
@@ -72,7 +76,40 @@ const CLICK_BONUS = 20;
 const PREF_SYSTEM_SHORTCUTS_PERSONALIZATION =
   "discoverystream.shortcuts.personalization.enabled";
 
+// Tile slots 0..MAX_POSITION_BUCKET each get their own bucket; anything beyond
+// is collapsed into a single "gt" bucket.
+const MAX_POSITION_BUCKET = 8;
+
+/**
+ * Map a raw tile_position to its position bucket key.
+ *
+ * @param {number} pos Raw tile_position (absolute grid index)
+ * @returns {string} "pos_0" … "pos_8", or "pos_gt8"
+ */
+function posKey(pos) {
+  return pos > MAX_POSITION_BUCKET
+    ? `pos_gt${MAX_POSITION_BUCKET}`
+    : `pos_${pos}`;
+}
+
+// All position bucket keys: "pos_0" … "pos_8", "pos_gt8".
+const POSITION_FEATURES = Array.from(
+  { length: MAX_POSITION_BUCKET + 2 },
+  (_, i) => posKey(i)
+);
+
+// Position features are training-only: their value (1 for the bucket an event
+// happened in) comes from the interaction log, not from score_map.
+function isPositionFeature(f) {
+  return POSITION_FEATURES.includes(f);
+}
+
 const FEATURE_META = {
+  // Position weights, one per bucket, set in trainhop config as
+  // pos_0_weight … pos_8_weight, pos_gt8_weight (percent, divided by 100).
+  ...Object.fromEntries(
+    POSITION_FEATURES.map(f => [f, { pref: `${f}_weight`, def: 0 }])
+  ),
   thom: { pref: "thom_weight", def: 181 },
   frec: { pref: "frec_weight", def: 0 },
   hour: { pref: "hour_weight", def: 0 },
@@ -341,6 +378,9 @@ function attachTelemetryScores(sites, scoreMap, weights, reportingFeatures) {
   );
   sites.forEach(s => {
     const raw = scoreMap?.[s.guid];
+    // Position features (pos_*) always report a score of 0 here. That is
+    // expected: their value comes from the interaction log at update time, not
+    // from score_map. Only their weights are meaningful in telemetry.
     s.scores =
       raw && typeof raw === "object"
         ? Object.fromEntries(
@@ -1201,7 +1241,9 @@ export class RankShortcutsProvider {
    * @param {object} cache_data shortcut cache
    * @param {string} table Shortcuts interaction table
    * @param {string} placeTable moz_places table
-   * @returns {Promise<object>} Map of guid -> clicks and impression counts
+   * @returns {Promise<object>} Map of guid -> { clicks, impressions, positions },
+   *   where clicks/impressions are totals over all positions and positions maps
+   *   a position bucket ("pos_0" … "pos_8", "pos_gt8") -> { clicks, impressions }
    */
   async getLatestInteractions(cache_data, table, placeTable = "moz_places") {
     const now_s = Math.floor(Date.now() / 1000);
@@ -1213,30 +1255,51 @@ export class RankShortcutsProvider {
 
     const { activityStreamProvider } = lazy.NewTabUtils;
 
+    // Rows come back as objects keyed by the column aliases below. Passing
+    // `columns` is required: without it executePlacesQuery returns positional
+    // arrays, and adding or reordering a SELECT column would silently shift
+    // values into the wrong fields. Read every value by name, never by index.
     const rows = await activityStreamProvider.executePlacesQuery(
       `
       SELECT
           p.guid AS guid,
+          e.tile_position AS position,
           SUM(CASE WHEN e.event_type = 1 THEN 1 ELSE 0 END) AS clicks,
           SUM(CASE WHEN e.event_type = 0 THEN 1 ELSE 0 END) AS impressions
         FROM ${table} e
         JOIN ${placeTable} p ON p.id = e.place_id
         WHERE e.timestamp_s >= ${since}
-        GROUP BY p.guid  
-      `
+        GROUP BY p.guid, e.tile_position
+      `,
+      { columns: ["guid", "position", "clicks", "impressions"] }
     );
 
     const dict = Object.create(null);
 
-    for (const r of Array.isArray(rows) ? rows : (rows ?? [])) {
-      const guid = r.guid ?? (Array.isArray(r) ? r[0] : undefined);
+    for (const r of rows ?? []) {
+      const guid = r?.guid;
       if (!guid) {
         continue;
       }
-      const clicks = Number(r.clicks ?? (Array.isArray(r) ? r[1] : 0)) || 0;
-      const impressions =
-        Number(r.impressions ?? (Array.isArray(r) ? r[2] : 0)) || 0;
-      dict[guid] = { clicks, impressions };
+      const position = Number(r.position) || 0;
+      const clicks = Number(r.clicks) || 0;
+      const impressions = Number(r.impressions) || 0;
+
+      dict[guid] ??= {
+        clicks: 0,
+        impressions: 0,
+        positions: Object.create(null),
+      };
+      const entry = dict[guid];
+      entry.clicks += clicks;
+      entry.impressions += impressions;
+
+      // convert integer position into position feature string
+      const pkey = posKey(position);
+      entry.positions[pkey] ??= { clicks: 0, impressions: 0 };
+      const bucket = entry.positions[pkey];
+      bucket.clicks += clicks;
+      bucket.impressions += impressions;
     }
 
     cache_data.time_last_update = now_s;
@@ -1405,6 +1468,8 @@ export class RankShortcutsProvider {
         data: latest_interaction_data,
         scores: sc_cache.score_map,
         features: featureLists.training_features,
+        position_features:
+          featureLists.training_features.filter(isPositionFeature),
         weights,
         eta: learningConfig.eta,
         click_bonus:

@@ -2230,8 +2230,18 @@ function prefsFor(features, extra = {}) {
 function stubDB(sinon, NewTabUtils, nowFixed) {
   return sinon
     .stub(NewTabUtils.activityStreamProvider, "executePlacesQuery")
-    .callsFake(async sql => {
+    .callsFake(async (sql, opts) => {
       const s = String(sql);
+
+      // Latest interactions by position (getLatestInteractions). It passes
+      // `columns`, so executePlacesQuery returns objects keyed by name.
+      if (opts?.columns?.includes("position")) {
+        return [
+          { guid: "g1", position: 0, clicks: 1, impressions: 3 },
+          { guid: "g1", position: 9, clicks: 0, impressions: 2 },
+          { guid: "g2", position: 1, clicks: 0, impressions: 4 },
+        ];
+      }
 
       // Bookmarks
       if (s.includes("FROM moz_bookmarks")) {
@@ -4197,4 +4207,676 @@ add_task(async function test_computeCtr2_decay_sql() {
   );
 
   await PlacesUtils.history.clear();
+});
+
+// ---------------------------------------------------------------------------
+// Position features (pos_0 … pos_8, pos_gt8): training-only one-hot terms whose
+// value comes from the interaction log, not from score_map.
+// ---------------------------------------------------------------------------
+
+const POS_FEATURES = [
+  "pos_0",
+  "pos_1",
+  "pos_2",
+  "pos_3",
+  "pos_4",
+  "pos_5",
+  "pos_6",
+  "pos_7",
+  "pos_8",
+  "pos_gt8",
+];
+// Setup (a) initial position weights, percent units.
+const POS_WEIGHT_PREFS = {
+  pos_0_weight: -235,
+  pos_1_weight: -254,
+  pos_2_weight: -263,
+  pos_3_weight: -253,
+  pos_4_weight: -277,
+  pos_5_weight: -302,
+  pos_6_weight: -329,
+  pos_7_weight: -357,
+  pos_8_weight: -385,
+  pos_gt8_weight: -442,
+};
+const sigmoid = x => 1 / (1 + Math.exp(-x));
+const assertAllFinite = (obj, what) => {
+  for (const [k, v] of Object.entries(obj ?? {})) {
+    Assert.ok(Number.isFinite(v), `${what}.${k} is finite (got ${v})`);
+  }
+};
+
+add_task(function test_updateWeights_positions_match_totals_when_zero() {
+  const Worker = ChromeUtils.importESModule(
+    "resource://newtab/lib/SmartShortcutsRanker/RankShortcutsWorkerClass.mjs"
+  );
+  const scores = {
+    g1: { training: 0.5, a: 1, b: -0.5 },
+    g2: { training: -1, a: -0.2, b: 2 },
+  };
+  const data = {
+    g1: {
+      clicks: 2,
+      impressions: 5,
+      positions: {
+        pos_0: { clicks: 2, impressions: 3 },
+        pos_gt8: { clicks: 0, impressions: 2 },
+      },
+    },
+    g2: {
+      clicks: 0,
+      impressions: 4,
+      positions: { pos_3: { clicks: 0, impressions: 4 } },
+    },
+  };
+  const base = { a: 0.3, b: -0.7 };
+  const common = { data, scores, eta: 0.5, click_bonus: 2 };
+
+  const totals = Worker.updateWeights(
+    { ...common, features: ["a", "b"], weights: { ...base } },
+    false
+  );
+  const zeros = Object.fromEntries(POS_FEATURES.map(k => [k, 0]));
+  const withPos = Worker.updateWeights(
+    {
+      ...common,
+      features: ["a", "b", ...POS_FEATURES],
+      position_features: POS_FEATURES,
+      weights: { ...base, ...zeros },
+    },
+    false
+  );
+  for (const f of ["a", "b"]) {
+    Assert.less(
+      Math.abs(withPos[f] - totals[f]),
+      1e-12,
+      `${f}: per-position rows with zero position weights match the totals path`
+    );
+  }
+});
+
+add_task(function test_updateWeights_position_onehot_gradient() {
+  const Worker = ChromeUtils.importESModule(
+    "resource://newtab/lib/SmartShortcutsRanker/RankShortcutsWorkerClass.mjs"
+  );
+  const eta = 0.1;
+  const click_bonus = 2;
+  const weights = { a: 0.5, pos_0: 0, pos_3: -2, pos_gt8: -4 };
+  const updated = Worker.updateWeights(
+    {
+      data: {
+        g: {
+          clicks: 1,
+          impressions: 2,
+          positions: { pos_3: { clicks: 1, impressions: 2 } },
+        },
+      },
+      scores: { g: { training: 1, a: 2 } },
+      features: ["a", "pos_0", "pos_3", "pos_gt8"],
+      position_features: ["pos_0", "pos_3", "pos_gt8"],
+      weights: { ...weights },
+      eta,
+      click_bonus,
+    },
+    false
+  );
+  // z includes the bucket's weight; the bucket's feature value is 1.
+  const p = sigmoid(1 + -2);
+  // 1 click (weighted by click_bonus) and 2 impressions.
+  const factor = click_bonus * (p - 1) + 2 * p;
+  const scale = eta / (click_bonus + 2);
+  Assert.less(
+    Math.abs(updated.pos_3 - (-2 - scale * factor)),
+    1e-12,
+    "the event's bucket moves by -eta/total * factor"
+  );
+  Assert.less(
+    Math.abs(updated.a - (0.5 - scale * factor * 2)),
+    1e-12,
+    "content features use the logit that includes the position term"
+  );
+  Assert.equal(updated.pos_0, 0, "buckets without events do not move");
+  Assert.equal(updated.pos_gt8, -4, "buckets without events do not move");
+});
+
+add_task(function test_updateWeights_position_direction() {
+  const Worker = ChromeUtils.importESModule(
+    "resource://newtab/lib/SmartShortcutsRanker/RankShortcutsWorkerClass.mjs"
+  );
+  const run = counts =>
+    Worker.updateWeights(
+      {
+        data: { g: { ...counts, positions: { pos_5: counts } } },
+        scores: { g: { training: 0 } },
+        features: ["pos_5"],
+        position_features: ["pos_5"],
+        weights: { pos_5: -3 },
+        eta: 0.1,
+        click_bonus: 2,
+      },
+      false
+    );
+  Assert.greater(
+    run({ clicks: 1, impressions: 0 }).pos_5,
+    -3,
+    "a click raises its bucket's weight"
+  );
+  Assert.less(
+    run({ clicks: 0, impressions: 1 }).pos_5,
+    -3,
+    "an impression without a click lowers its bucket's weight"
+  );
+});
+
+add_task(function test_updateWeights_positions_never_produce_nan() {
+  const Worker = ChromeUtils.importESModule(
+    "resource://newtab/lib/SmartShortcutsRanker/RankShortcutsWorkerClass.mjs"
+  );
+  const run = ({ data, scores, weights, features, position_features }) =>
+    Worker.updateWeights(
+      {
+        data,
+        scores: scores ?? { g: { training: 0.2, a: 1 } },
+        features: features ?? ["a", "pos_1"],
+        position_features: position_features ?? ["pos_1"],
+        weights,
+        eta: 0.1,
+        click_bonus: 2,
+      },
+      false
+    );
+
+  // Cases for a listed feature with no weight entry and a NaN cached training
+  // score are tracked separately (SMART_SHORTCUTS_BUGS.md #1).
+  let out = run({
+    data: {
+      g: {
+        clicks: 0,
+        impressions: 1,
+        positions: { pos_7: { clicks: 0, impressions: 1 } },
+      },
+    },
+    weights: { a: 0, pos_1: -2 },
+  });
+  assertAllFinite(out, "bucket not in position_features");
+  Assert.ok(!Object.hasOwn(out, "pos_7"), "an unlisted bucket gets no weight");
+  Assert.equal(out.pos_1, -2, "an unlisted bucket does not move other buckets");
+
+  out = run({
+    data: {
+      g: {
+        clicks: undefined,
+        impressions: "3",
+        positions: {
+          pos_1: { clicks: null, impressions: "3" },
+        },
+      },
+    },
+    weights: { a: 0, pos_1: -2 },
+  });
+  assertAllFinite(out, "non-numeric counts");
+
+  const weights = { a: 0.4, pos_1: -2 };
+  for (const [scores, what] of [
+    [{}, "guid without cached scores"],
+    [{ g: { training: undefined, a: 1 } }, "missing cached training score"],
+  ]) {
+    out = run({
+      data: {
+        g: {
+          clicks: 1,
+          impressions: 1,
+          positions: { pos_1: { clicks: 1, impressions: 1 } },
+        },
+      },
+      scores,
+      weights: { ...weights },
+    });
+    Assert.deepEqual(out, weights, `${what} is skipped, weights unchanged`);
+  }
+
+  out = run({
+    data: { g: { clicks: 1, impressions: 1, positions: {} } },
+    weights: { ...weights },
+  });
+  Assert.deepEqual(out, weights, "empty positions map is a no-op");
+});
+
+// updateWeights normally learns from one row per (guid, position bucket), taken
+// from data[guid].positions. If position features are on but a guid has no
+// `positions` map (the old { clicks, impressions } shape), it falls back to one
+// row per guid built from the totals. That row has no position term: z is just
+// the cached training score, content weights learn as before, and position
+// weights get no gradient. getLatestInteractions always builds `positions`, so
+// this path only serves callers (e.g. test stubs) that pass the old shape.
+add_task(function test_updateWeights_positions_fall_back_to_totals() {
+  const Worker = ChromeUtils.importESModule(
+    "resource://newtab/lib/SmartShortcutsRanker/RankShortcutsWorkerClass.mjs"
+  );
+  const common = {
+    data: { g: { clicks: 1, impressions: 3 } }, // old shape, no positions
+    scores: { g: { training: 0.3, a: 1 } },
+    eta: 0.2,
+    click_bonus: 2,
+  };
+  const totals = Worker.updateWeights(
+    { ...common, features: ["a"], weights: { a: 1 } },
+    false
+  );
+  const withPos = Worker.updateWeights(
+    {
+      ...common,
+      features: ["a", "pos_0"],
+      position_features: ["pos_0"],
+      weights: { a: 1, pos_0: -2 },
+    },
+    false
+  );
+  Assert.equal(withPos.a, totals.a, "data without positions uses the totals");
+  Assert.equal(withPos.pos_0, -2, "no position data, no position update");
+});
+
+add_task(function test_updateWeights_joint_clamp_includes_positions() {
+  const Worker = ChromeUtils.importESModule(
+    "resource://newtab/lib/SmartShortcutsRanker/RankShortcutsWorkerClass.mjs"
+  );
+  const out = Worker.updateWeights({
+    data: {},
+    scores: {},
+    features: ["a", "pos_0"],
+    position_features: ["pos_0"],
+    weights: { a: 80, pos_0: -80, ignored: 500 },
+    eta: 0,
+  });
+  const scale = 100 / Math.hypot(80, 80);
+  Assert.less(Math.abs(out.a - 80 * scale), 1e-9, "content weight is scaled");
+  Assert.less(
+    Math.abs(out.pos_0 + 80 * scale),
+    1e-9,
+    "position weight is scaled by the same factor"
+  );
+  Assert.equal(out.ignored, 500, "features outside the lists are untouched");
+});
+
+add_task(
+  async function test_getLatestInteractions_buckets_positions_database() {
+    const Ranker = ChromeUtils.importESModule(
+      "resource://newtab/lib/SmartShortcutsRanker/RankShortcuts.mjs"
+    );
+    await PlacesUtils.history.clear();
+    await PlacesTestUtils.addVisits("https://positions.example.com/");
+    const place = await PlacesUtils.history.fetch(
+      "https://positions.example.com/"
+    );
+    const placeId = await PlacesTestUtils.getDatabaseValue("moz_places", "id", {
+      guid: place.guid,
+    });
+
+    const now_s = Math.floor(Date.now() / 1000);
+    await PlacesUtils.withConnectionWrapper("test", async db => {
+      for (const [event_type, tile_position, age_s] of [
+        [0, 0, 60],
+        [1, 0, 60],
+        [0, 3, 60],
+        [0, 8, 60],
+        [0, 9, 60],
+        [1, 15, 60],
+        [0, 15, 60],
+        [0, 2, 3 * 24 * 60 * 60], // outside the 24h window
+      ]) {
+        await db.execute(
+          `INSERT INTO moz_newtab_shortcuts_interaction
+           (place_id, event_type, timestamp_s, pinned, tile_position)
+         VALUES (:placeId, :event_type, :timestamp_s, 0, :tile_position)`,
+          { placeId, event_type, tile_position, timestamp_s: now_s - age_s }
+        );
+      }
+    });
+
+    const provider = new Ranker.RankShortcutsProvider();
+    const cache = { time_last_update: 0 };
+    const out = await provider.getLatestInteractions(
+      cache,
+      "moz_newtab_shortcuts_interaction"
+    );
+
+    Assert.deepEqual(
+      out[place.guid].positions,
+      {
+        pos_0: { clicks: 1, impressions: 1 },
+        pos_3: { clicks: 0, impressions: 1 },
+        pos_8: { clicks: 0, impressions: 1 },
+        pos_gt8: { clicks: 1, impressions: 2 },
+      },
+      "positions 9 and 15 merge into pos_gt8; old events are excluded"
+    );
+    Assert.equal(out[place.guid].clicks, 2, "click total sums the buckets");
+    Assert.equal(
+      out[place.guid].impressions,
+      5,
+      "impression total sums buckets"
+    );
+    Assert.greaterOrEqual(
+      cache.time_last_update,
+      now_s,
+      "update time advances"
+    );
+
+    await PlacesUtils.history.clear();
+  }
+);
+
+add_task(async function test_getLatestInteractions_named_columns_sanitized() {
+  const Ranker = ChromeUtils.importESModule(
+    "resource://newtab/lib/SmartShortcutsRanker/RankShortcuts.mjs"
+  );
+  const { NewTabUtils } = ChromeUtils.importESModule(
+    "resource://gre/modules/NewTabUtils.sys.mjs"
+  );
+  const sandbox = sinon.createSandbox();
+  try {
+    const stub = sandbox
+      .stub(NewTabUtils.activityStreamProvider, "executePlacesQuery")
+      .resolves([
+        { guid: "g", position: null, clicks: "2", impressions: undefined },
+        { guid: "g", position: "abc", clicks: NaN, impressions: 1 },
+        { guid: null, position: 1, clicks: 5, impressions: 5 },
+        { guid: "h", position: -1, clicks: 0, impressions: 1 },
+      ]);
+    const provider = new Ranker.RankShortcutsProvider();
+    const out = await provider.getLatestInteractions(
+      { time_last_update: 0 },
+      "moz_newtab_shortcuts_interaction"
+    );
+
+    Assert.deepEqual(
+      stub.firstCall.args[1]?.columns,
+      ["guid", "position", "clicks", "impressions"],
+      "rows are requested as objects keyed by column name"
+    );
+    Assert.deepEqual(Object.keys(out).sort(), ["g", "h"], "rows need a guid");
+    for (const [guid, entry] of Object.entries(out)) {
+      Assert.ok(Number.isFinite(entry.clicks), `${guid} clicks finite`);
+      Assert.ok(Number.isFinite(entry.impressions), `${guid} imps finite`);
+      for (const [pkey, bucket] of Object.entries(entry.positions)) {
+        assertAllFinite(bucket, `${guid}.positions.${pkey}`);
+      }
+    }
+    Assert.deepEqual(
+      out.g,
+      {
+        clicks: 2,
+        impressions: 1,
+        positions: { pos_0: { clicks: 2, impressions: 1 } },
+      },
+      "missing or non-numeric values become 0; bad positions land in pos_0"
+    );
+    // Negative positions shouldn't occur; only check they are still counted.
+    Assert.equal(out.h.impressions, 1, "a negative position is still counted");
+  } finally {
+    sandbox.restore();
+  }
+});
+
+const positionConfig = (extra = {}) => ({
+  telem: true,
+  eta: 1000,
+  training_features: ["rece", "freq", ...POS_FEATURES],
+  ranking_features: ["rece", "freq"],
+  reporting_features: ["rece", "freq", ...POS_FEATURES, "training", "ranking"],
+  rece_weight: 100,
+  freq_weight: 50,
+  ...POS_WEIGHT_PREFS,
+  ...extra,
+});
+const positionInteractions = {
+  a: {
+    clicks: 1,
+    impressions: 2,
+    positions: {
+      pos_0: { clicks: 1, impressions: 1 },
+      pos_gt8: { clicks: 0, impressions: 1 },
+    },
+  },
+  b: {
+    clicks: 0,
+    impressions: 3,
+    positions: { pos_1: { clicks: 0, impressions: 3 } },
+  },
+};
+const positionScoreMap = {
+  a: { training: 2, rece: 1, freq: 0 },
+  b: { training: -1, rece: 0, freq: 1 },
+};
+
+add_task(async function test_rankTopSites_position_features_plumbing() {
+  await withLocalRanking(
+    {
+      cache: { score_map: positionScoreMap },
+      interactions: positionInteractions,
+    },
+    async ({ rank, workerInputs }) => {
+      const { sites, snapshot } = await rank(positionConfig());
+
+      Assert.deepEqual(
+        workerInputs.updateWeights.position_features,
+        POS_FEATURES,
+        "every position feature reaches updateWeights"
+      );
+      Assert.deepEqual(
+        workerInputs.weightedSampleTopSites.ranking_features,
+        ["rece", "freq"],
+        "position features stay out of ranking"
+      );
+
+      const w = snapshot.weights;
+      assertAllFinite(w, "weights");
+      Assert.greater(w.pos_0, -2.35, "clicked bucket moves up");
+      Assert.less(w.pos_1, -2.54, "impression-only bucket moves down");
+      Assert.less(w.pos_gt8, -4.42, "impression-only bucket moves down");
+      Assert.equal(w.pos_2, -2.63, "bucket without events keeps its weight");
+
+      for (const g of ["a", "b"]) {
+        const s = snapshot.score_map[g];
+        assertAllFinite(s, `score_map.${g}`);
+        for (const k of POS_FEATURES) {
+          Assert.strictEqual(s[k], 0, `${g}.${k} score is 0`);
+        }
+        Assert.equal(s.training, s.ranking, `${g}: no position in scores`);
+      }
+
+      for (const site of sites) {
+        for (const k of POS_FEATURES) {
+          Assert.strictEqual(site.scores[k], 0, `${site.guid} reports ${k}=0`);
+        }
+        Assert.lessOrEqual(
+          JSON.stringify(site.scores).length,
+          500,
+          "smart_scores fits Glean's 500-byte extra limit"
+        );
+        Assert.lessOrEqual(
+          JSON.stringify(site.weights).length,
+          500,
+          "smart_weights fits Glean's 500-byte extra limit"
+        );
+      }
+    }
+  );
+});
+
+add_task(async function test_rankTopSites_position_features_keep_fetches() {
+  const capture = async config => {
+    let captured;
+    await withLocalRanking(
+      { cache: { score_map: positionScoreMap } },
+      async ({ rank, workerInputs, bookmarkQueries }) => {
+        await rank({
+          ...config,
+          training_features: [...config.training_features, "bmark"],
+        });
+        const input = workerInputs.weightedSampleTopSites;
+        captured = {
+          inputKeys: Object.keys(input).sort(),
+          features: input.features
+            .filter(f => !POS_FEATURES.includes(f))
+            .sort(),
+          bookmarkQueries: bookmarkQueries(),
+        };
+      }
+    );
+    return captured;
+  };
+  const withPos = await capture(positionConfig());
+  const withoutPos = await capture(
+    positionConfig({
+      training_features: ["rece", "freq"],
+      reporting_features: ["rece", "freq", "training", "ranking"],
+    })
+  );
+  Assert.deepEqual(
+    withPos,
+    withoutPos,
+    "adding position features neither adds nor removes feature fetches"
+  );
+});
+
+add_task(async function test_rankTopSites_position_in_ranking_is_inert() {
+  const ranked = async config => {
+    let out;
+    await withLocalRanking(
+      { cache: { score_map: positionScoreMap } },
+      async ({ rank }) => {
+        const { sites, snapshot } = await rank(config);
+        out = {
+          order: sites.map(s => s.guid),
+          ranking: Object.fromEntries(
+            Object.entries(snapshot.score_map).map(([g, s]) => [g, s.ranking])
+          ),
+        };
+      }
+    );
+    return out;
+  };
+  Assert.deepEqual(
+    await ranked(
+      positionConfig({ ranking_features: ["rece", "freq", ...POS_FEATURES] })
+    ),
+    await ranked(positionConfig()),
+    "position features listed for ranking by mistake do not change ranking"
+  );
+});
+
+add_task(async function test_rankTopSites_position_weights_migration() {
+  const learned = { rece: 3, freq: 1.5 };
+  const init = { rece: 1, freq: 0.5 };
+  const posInit = Object.fromEntries(
+    POS_FEATURES.map(k => [k, POS_WEIGHT_PREFS[`${k}_weight`] / 100])
+  );
+
+  // Adding position features keeps learned weights and adds the new keys.
+  await withLocalRanking(
+    { cache: { weights: learned, init_weights: init } },
+    async ({ rank, workerInputs }) => {
+      // pos_3_weight left out on purpose: a missing weight defaults to 0.
+      const config = positionConfig();
+      delete config.pos_3_weight;
+      const { snapshot } = await rank(config);
+      Assert.deepEqual(
+        workerInputs.updateWeights.weights,
+        { ...learned, ...posInit, pos_3: 0 },
+        "learned weights are kept; position weights start at config values, missing ones at 0"
+      );
+      Assert.deepEqual(
+        snapshot.init_weights,
+        { ...init, ...posInit, pos_3: 0 },
+        "position initial weights are recorded"
+      );
+    }
+  );
+
+  // Changing one position initial weight resets every weight (accepted).
+  await withLocalRanking(
+    {
+      cache: {
+        weights: { ...learned, ...posInit },
+        init_weights: { ...init, ...posInit },
+      },
+    },
+    async ({ rank, workerInputs }) => {
+      await rank(positionConfig({ pos_0_weight: -200 }));
+      Assert.deepEqual(
+        workerInputs.updateWeights.weights,
+        { ...init, ...posInit, pos_0: -2 },
+        "a changed position initial weight resets all weights"
+      );
+    }
+  );
+
+  // Removing position features keeps them cached but unused, no reset.
+  await withLocalRanking(
+    {
+      cache: {
+        weights: { ...learned, ...posInit },
+        init_weights: { ...init, ...posInit },
+      },
+    },
+    async ({ rank, workerInputs }) => {
+      await rank(
+        positionConfig({
+          training_features: ["rece", "freq"],
+          reporting_features: ["rece", "freq", "training", "ranking"],
+        })
+      );
+      Assert.deepEqual(
+        workerInputs.updateWeights.weights,
+        { ...learned, ...posInit },
+        "removing position features does not reset learned weights"
+      );
+      Assert.deepEqual(
+        workerInputs.updateWeights.features,
+        ["rece", "freq"],
+        "removed position features are not trained"
+      );
+    }
+  );
+
+  // A cached position weight of null (NaN after a JSON round trip) resets.
+  await withLocalRanking(
+    {
+      cache: {
+        weights: { ...learned, ...posInit, pos_4: null },
+        init_weights: { ...init, ...posInit },
+      },
+    },
+    async ({ rank, workerInputs }) => {
+      await rank(positionConfig());
+      Assert.deepEqual(
+        workerInputs.updateWeights.weights,
+        { ...init, ...posInit },
+        "a non-finite cached position weight resets all weights"
+      );
+    }
+  );
+});
+
+add_task(async function test_rankTopSites_low_engagement_freezes_positions() {
+  await withLocalRanking(
+    {
+      cache: { score_map: positionScoreMap },
+      interactions: positionInteractions,
+    },
+    async ({ rank, workerInputs }) => {
+      const { snapshot } = await rank(
+        positionConfig({ min_exp_clicks: 10, min_exp_impressions: 1000 })
+      );
+      Assert.equal(workerInputs.updateWeights.eta, 0, "gating zeroes eta");
+      for (const k of POS_FEATURES) {
+        Assert.equal(
+          snapshot.weights[k],
+          POS_WEIGHT_PREFS[`${k}_weight`] / 100,
+          `${k} is frozen at its initial weight`
+        );
+      }
+    }
+  );
 });
