@@ -115,9 +115,9 @@
   <!-- Button text for showing all the tabs in the tabs tray -->
   <string name="recent_tabs_show_all">සියල්ල පෙන්වන්න</string>
   <!-- Text for button in synced tab card that opens synced tabs tray -->
-  <string name="recent_tabs_see_all_synced_tabs_button_text">සියළු සමමුහූර්ත පටිති බලන්න</string>
+  <string name="recent_tabs_see_all_synced_tabs_button_text">සියලු සමමුහුර්ත පටිති බලන්න</string>
   <!-- Accessibility description for device icon used for recent synced tab -->
-  <string name="recent_tabs_synced_device_icon_content_description">සමමුහූර්ත උපාංගය</string>
+  <string name="recent_tabs_synced_device_icon_content_description">සමමුහුර්ත උපාංගය</string>
   <!-- Text for the dropdown menu to remove a recent synced tab from the homescreen -->
   <string name="recent_synced_tab_menu_item_remove">ඉවත් කරන්න</string>
   <!--
@@ -177,7 +177,7 @@
   <!-- Text for notifying users that Xiaomi devices require additional permissions to add to home screen -->
   <string name="browser_menu_add_to_homescreen_xiaomi">මුල් තිරයට කෙටිමං එක් කිරීමට සියෝමි උපාංග වලට අමතර අවසර වුවමනා විය හැකිය. කරුණාකර ඔබගේ සැකසුම් පරීක්‍ෂා කරන්න.</string>
   <!-- Content description (not visible, for screen readers etc.) for the Resync tabs button -->
-  <string name="resync_button_content_description">යළි සමමුහූර්තය</string>
+  <string name="resync_button_content_description">යළි සමමුහුර්තය</string>
   <!-- Browser menu button that opens the find in page menu -->
   <string name="browser_menu_find_in_page">පිටුවේ සොයන්න</string>
   <!-- Browser menu button that opens the translations dialog, which has options to translate the current browser page. -->
@@ -205,9 +205,9 @@
   <!-- Browser menu label to sign in to sync on the device using Mozilla accounts -->
   <string name="browser_menu_sign_in">පිවිසෙන්න</string>
   <!-- Browser menu label to sign back in to sync on the device when the user's account needs to be reauthenticated -->
-  <string name="browser_menu_sign_back_in_to_sync">සමමුහූර්තයට පිවිසෙන්න</string>
+  <string name="browser_menu_sign_back_in_to_sync">සමමුහුර්තයට පිවිසෙන්න</string>
   <!-- Browser menu caption label for the "Sign back in to sync" browser menu item described in `browser_menu_sign_back_in_to_sync` when there is an error in syncing -->
-  <string name="browser_menu_syncing_paused_caption">සමමුහූර්ත විරාමයකි</string>
+  <string name="browser_menu_syncing_paused_caption">සමමුහුර්ත විරාමයකි</string>
   <!-- Browser menu label that navigates to the Password screen -->
   <string name="browser_menu_passwords">මුරපද</string>
   <!-- Content description (not visible, for screen readers etc.) for bottom sheet handlebar custom tab menu. -->
@@ -283,6 +283,10 @@
   <string name="onboarding_preferences_dialog_positive_button">අහවරයි</string>
   <!-- Terms of service onboarding title card label. 'Firefox' intentionally hardcoded here -->
   <string name="onboarding_welcome_to_firefox" tools:ignore="BrandUsage">ෆයර්ෆොක්ස් වෙත පිළිගනිමු</string>
+  <!-- Sync onboarding redesign positive button text. -->
+  <string name="onboarding_redesign_sync_positive_button" tools:ignore="UnusedResources">සමමුහුර්තය අරඹන්න</string>
+  <!-- Sync onboarding button. -->
+  <string name="nova_onboarding_sync_button">සමමුහුර්තය අරඹන්න</string>
   <!--
     Search Widget
 
@@ -378,6 +382,8 @@
   <string name="preferences_override_sync_tokenserver">අභිරුචි සමමුහුර්ත සේවාදායකය</string>
   <!-- Preference category for account information -->
   <string name="preferences_category_account">ගිණුම</string>
+  <!-- Preference category for sync controls. Sync can be translated, it's just short for ”Synchronization” in English. -->
+  <string name="preferences_category_sync_controls">සම්මුහුර්තය</string>
   <!-- Preference for changing where the AddressBar is positioned -->
   <string name="preferences_toolbar_2">ලිපින තීරුවේ පිහිටීම</string>
   <!-- Preference for changing default theme to dark or light mode -->
@@ -391,7 +397,7 @@
   <!-- Preference shown instead of account display name while account profile information isn't available yet. -->
   <string name="preferences_account_default_name_2" tools:ignore="BrandUsage">මොසිල්ලා ගිණුම</string>
   <!-- Preference text for account title when there was an error syncing FxA -->
-  <string name="preferences_account_sync_error">සමමුහූර්තය යළි ඇරඹීමට නැවත සබඳින්න</string>
+  <string name="preferences_account_sync_error">සමමුහුර්තය යළි ඇරඹීමට නැවත සබඳින්න</string>
   <!-- Preference for language -->
   <string name="preferences_language">භාෂාව</string>
   <!-- Preference for translations -->
@@ -413,9 +419,11 @@
   <!-- Preference title for switch preference to suggest bookmarks when searching -->
   <string name="preferences_search_bookmarks">පොත්යොමු සොයන්න</string>
   <!-- Preference title for switch preference to suggest synced tabs when searching -->
-  <string name="preferences_search_synced_tabs">සමමුහූර්ත පටිති සොයන්න</string>
+  <string name="preferences_search_synced_tabs">සමමුහුර්ත පටිති සොයන්න</string>
   <!-- Preference for account settings -->
   <string name="preferences_account_settings">ගිණුමේ සැකසුම්</string>
+  <!-- Preference for account and sync settings -->
+  <string name="preferences_account_and_sync_settings">ගිණුම හා සමමුහුර්තය</string>
   <!-- Preference for enabling url autocomplete -->
   <string name="preferences_enable_autocomplete_urls">ඒ.ස.නි. ස්වයං පිරවීම</string>
   <!-- Preference title for switch preference to show sponsored Firefox Suggest search suggestions -->
@@ -546,9 +554,13 @@
   <!-- Summary of the preference for managing your account via accounts.firefox.com. -->
   <string name="preferences_manage_account_summary">ඔබගේ මුරපදය වෙනස් කරන්න, දත්ත රැස් කිරීම කළමනාකරණය කරන්න හෝ ගිණුම මකා දමන්න</string>
   <!-- Preference for triggering sync -->
-  <string name="preferences_sync_now">සමමුහූර්ත කරන්න</string>
+  <string name="preferences_sync_now">සමමුහුර්ත කරන්න</string>
   <!-- Preference category for sync -->
-  <string name="preferences_sync_category">සමමුහූර්ත කළ යුතු දෑ තෝරන්න</string>
+  <string name="preferences_sync_category">සමමුහුර්ත කළ යුතු දේ තෝරන්න</string>
+  <!-- Preference category for sync controls -->
+  <string name="preferences_category_sync">සමමුහුර්ත දත්ත</string>
+  <!-- Preference title for the toggle that allows user to turn sync on or off for the device they are on -->
+  <string name="preferences_enable_sync_title">උපාංගය සමමුහුර්ත කරන්න</string>
   <!-- Preference for syncing history -->
   <string name="preferences_sync_history">ඉතිහාසය</string>
   <!-- Preference for syncing bookmarks -->
@@ -564,7 +576,7 @@
   <!-- Text shown when user enters empty device name -->
   <string name="empty_device_name_error">උපාංගයේ නම හිස් විය නොහැකිය.</string>
   <!-- Label indicating that sync is in progress -->
-  <string name="sync_syncing_in_progress">සමමුහූර්ත වෙමින්…</string>
+  <string name="sync_syncing_in_progress">සමමුහුර්ත වෙමින්…</string>
   <!-- Label summary indicating that sync failed. %s is the date stamp showing last time it succeeded. -->
   <string name="sync_failed_summary">සමමුහූර්තයට අසමත්! අවසන සඵලත්‍වය: %s</string>
   <!-- Label summary showing never synced -->

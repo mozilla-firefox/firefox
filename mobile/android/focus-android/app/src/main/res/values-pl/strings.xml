@@ -187,7 +187,7 @@
   <!-- Preference category for settings about data choices -->
   <string name="preference_category_data_choices">Udostępniane dane</string>
   <!-- Title of the screen for removing custom autocomplete URLs. -->
-  <string name="preference_autocomplete_title_remove">Usuń inny adres</string>
+  <string name="preference_autocomplete_title_remove">Usuń inne adresy</string>
   <!-- A link to SUMO at autocomplete settings. -->
   <string name="preference_autocomplete_learn_more">Więcej informacji</string>
   <!-- Label for the "custom autocomplete URL" input field -->
@@ -197,7 +197,7 @@
   <!-- Example how a custom domain autocomplete URL be added (e.g. without http://) -->
   <string name="preference_autocomplete_add_example2" tools:ignore="BrandUsage">Przykład: mozilla.org</string>
   <!-- Confirmation "snackbar" shown after a new custom autocomplete URL has been added. -->
-  <string name="preference_autocomplete_add_confirmation">Dodano nowy adres.</string>
+  <string name="preference_autocomplete_add_confirmation">Dodano nowy adres</string>
   <!-- Menu item to remove existing autocomplete URLs. -->
   <string name="preference_autocomplete_menu_remove">Usuń</string>
   <!-- Content description (not visible, for screen readers etc.): Button that will delete all selected custom autocomplete URLs. -->

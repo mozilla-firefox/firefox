@@ -84,7 +84,7 @@
   <!-- The document title and heading of the error page shown when a website cannot be loaded because the browser is in offline mode. -->
   <string name="mozac_browser_errorpages_offline_title">Modo desligado</string>
   <!-- The error message shown when a website cannot be loaded because the browser is in offline mode. -->
-  <string name="mozac_browser_errorpages_offline_message"><![CDATA[<p>O navegador está a operar no modo desligado e não consegue estabelecer ligação ao objeto solicitado.</p>\n<ul>\n<li>O computador está ligado a uma rede ativa?</li>\n<li>Pressione \"Tentar novamente\" para mudar para o modo ligado e recarregar a página.</li>\n</ul>]]></string>
+  <string name="mozac_browser_errorpages_offline_message"><![CDATA[<p>O navegador está a operar no modo desligado e não consegue estabelecer ligação ao objeto solicitado.</p>\n<ul>\n<li>O dispositivo está ligado a uma rede ativa?</li>\n<li>Pressione “Tentar novamente” para mudar para o modo ligado e recarregar a página.</li>\n</ul>]]></string>
   <!-- The document title and heading of the error page shown when the browser prevents loading a website on a restricted port. -->
   <string name="mozac_browser_errorpages_port_blocked_title">Porta restringida por questões de segurança</string>
   <!-- The error message shown when the browser prevents loading a website on a restricted port. -->

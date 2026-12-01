@@ -442,7 +442,7 @@
   <!-- Title of the section that contains the website's certificate information (issued to, verified by, etc.) as verified by the browser (thus guaranteeing the HTTPS connection is secure) -->
   <string name="certificate_details_secure_connection_title">Varna povezava</string>
   <!-- Label for the organization, locality and country the website's certificate was issued to -->
-  <string name="certificate_details_issued_to_label">Potrdilo izdano:</string>
+  <string name="certificate_details_issued_to_label">Potrdilo izdano za:</string>
   <!-- Label for the name of the certificate authority that verified and issued the website's certificate -->
   <string name="certificate_details_verified_by_label">Preveril:</string>
   <!-- Content description (not visible, for screen readers etc.) for the EU trust mark logo, shown when the website's certificate is a Qualified Website Authentication Certificate (QWAC) as specified in EU Regulation 2024/1183 -->

@@ -358,7 +358,7 @@
   <!-- Accessibility description for the toolbar button displayed while the current page's video is playing in a picture-in-picture window. Tapping the button closes that window. -->
   <string name="browser_toolbar_picture_in_picture_close">Κλείσιμο εικόνας εντός εικόνας</string>
   <!-- CFR description for the browser toolbar describing the "Shake to summarize feature" -->
-  <string name="browser_toolbar_summarize_cfr_description">Ανακινήστε τη συσκευή σας για να συνοψίσετε αυτήν τη σελίδα σε δευτερόλεπτα.⚡️</string>
+  <string name="browser_toolbar_summarize_cfr_description">Ανακινήστε τη συσκευή σας για να συνοψίσετε αυτήν τη σελίδα σε δευτερόλεπτα. ⚡️</string>
   <!--
     Translation Toolbar
 
@@ -532,7 +532,7 @@
     Terms of use (ToU) third body text. 'Firefox' and 'Mozilla' are intentionally hardcoded.
     %1$s is replaced by an active link using onboarding_redesign_tou_body_three_link_text as text (“Manage Settings”).
   -->
-  <string name="onboarding_redesign_tou_body_three" tools:ignore="BrandUsage,UnusedResources">Για τη βελτίωση του προγράμματος περιήγησης, το Firefox στέλνει δεδομένα διάγνωσης και \u0020αλληλεπίδρασης στη Mozilla. %1$s</string>
+  <string name="onboarding_redesign_tou_body_three" tools:ignore="BrandUsage,UnusedResources">Για τη βελτίωση του προγράμματος περιήγησης, το Firefox στέλνει δεδομένα διάγνωσης και αλληλεπίδρασης στη Mozilla. %1$s</string>
   <!-- Used as text for the link in onboarding_redesign_tou_body_three. -->
   <string name="onboarding_redesign_tou_body_three_link_text" tools:ignore="UnusedResources">Διαχείριση ρυθμίσεων</string>
   <!-- Terms of use (ToU) onboarding page continue button label. -->
@@ -3135,7 +3135,7 @@
     %1$.1f is the data remaining in GB (for example "8.3").
     %2$.1f is the total monthly allowance in GB (for example "50.0").
   -->
-  <string name="ip_protection_data_limit_value">Απομένουν %1$.1f GB από %2$.1f GB</string>
+  <string name="ip_protection_data_limit_value" tools:ignore="UnusedResources">Απομένουν %1$.1f GB από %2$.1f GB</string>
   <!--
     Text shown below the data usage bar describing when the monthly allowance resets.
     %1$.0f is the total monthly data allowance in GB (for example "50").
