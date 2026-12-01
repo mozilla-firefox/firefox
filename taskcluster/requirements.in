@@ -1,6 +1,6 @@
 -c ../third_party/python/requirements.txt
 
-mozilla-taskgraph==5.0.0
+mozilla-taskgraph==6.0.0
 requests-unixsocket
-taskcluster-taskgraph[orjson,load-image]==24.9.0
+taskcluster-taskgraph[orjson,load-image]==25.1.0
 rtoml==0.14.0; python_version >= "3.10"

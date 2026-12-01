@@ -504,9 +504,9 @@ mozilla-repo-urls==0.1.1 \
     # via
     #   -c ../third_party/python/requirements.txt
     #   taskcluster-taskgraph
-mozilla-taskgraph==5.0.0 \
-    --hash=sha256:2429a88db8efa6f190ba15867ff526a93c8534015ec9bbfcd648e1fbed996104 \
-    --hash=sha256:b7e0586e0a5dad8e9ffd8de6aac56e56ca2f52faa8c89fbbd4dcf2d924e00058
+mozilla-taskgraph==6.0.0 \
+    --hash=sha256:0423a9a2f5728ceca6d08ccf06343af6587129f2c177ababc84608973d2768ba \
+    --hash=sha256:6f4cba99499c4643cabd53707ccf5b60d7b831f7d64d3581b67d7f4e209fd62e
     # via -r requirements.in
 msgspec==0.21.1 \
     --hash=sha256:0d03867786e5d7ba25d666df4b11320c27170f4aeafcb8e3a8b0a50a4fb742ca \
@@ -1096,9 +1096,9 @@ taskcluster==110.0.0 \
     # via
     #   -c ../third_party/python/requirements.txt
     #   taskcluster-taskgraph
-taskcluster-taskgraph==24.9.0 \
-    --hash=sha256:8ccf063bd4c709863be8b67a471ae5ca29c1f5d3d614f3a27c75cf841d05494d \
-    --hash=sha256:fb01a08862fef3b09aba1280c770ccb34a30f643c293725b96050ba693521a28
+taskcluster-taskgraph==25.1.0 \
+    --hash=sha256:61758e271c61336a7a702e40c6b572b44a89899b549771b3ec9be2339eb59860 \
+    --hash=sha256:66d7f214524168e5bfb982068b0f9602064a634e042b484886d41384e90eb88d
     # via
     #   -r requirements.in
     #   mozilla-taskgraph
