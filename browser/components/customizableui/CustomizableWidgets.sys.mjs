@@ -84,19 +84,30 @@ function setAttributes(aNode, aAttrs) {
   }
 
   let l10nArgs;
+  let shortcutEl;
   if (aAttrs.shortcutId) {
-    let shortcut = doc.getElementById(aAttrs.shortcutId);
-    if (shortcut) {
-      l10nArgs = { shortcut: lazy.ShortcutUtils.prettifyShortcut(shortcut) };
+    aNode.setAttribute("data-shortcut-id", aAttrs.shortcutId);
+    if (aAttrs.tooltipL10nId) {
+      aNode.setAttribute("data-tooltip-l10n-id", aAttrs.tooltipL10nId);
+    }
+    shortcutEl = doc.getElementById(aAttrs.shortcutId);
+    if (shortcutEl) {
+      l10nArgs = { shortcut: lazy.ShortcutUtils.prettifyShortcut(shortcutEl) };
     }
   }
   if (aAttrs.l10nId) {
     doc.l10n.setAttributes(aNode, aAttrs.l10nId, l10nArgs);
   }
   if (aAttrs.tooltipL10nId) {
-    doc.l10n
-      .formatValue(aAttrs.tooltipL10nId, l10nArgs)
-      .then(tooltip => aNode.setAttribute("tooltiptext", tooltip));
+    doc.l10n.formatValue(aAttrs.tooltipL10nId, l10nArgs).then(tooltip => {
+      // A shortcut change may have finished formatting first.
+      if (
+        !shortcutEl ||
+        lazy.ShortcutUtils.prettifyShortcut(shortcutEl) == l10nArgs.shortcut
+      ) {
+        aNode.setAttribute("tooltiptext", tooltip);
+      }
+    });
   }
 }
 

@@ -218,6 +218,87 @@ add_task(async function testShortcutLabelsFollowChanges() {
   CustomKeys.resetKey("key_newNavigatorTab");
 });
 
+// Test that toolbar button tooltips and the new tab button's accessible name
+// show a shortcut once it changes.
+add_task(async function testShortcutsInToolbarFollowChanges() {
+  CustomizableUI.addWidgetToArea("find-button", CustomizableUI.AREA_NAVBAR);
+  CustomizableUI.addWidgetToArea("zoom-controls", CustomizableUI.AREA_NAVBAR);
+  registerCleanupFunction(() => {
+    CustomizableUI.removeWidgetFromArea("find-button");
+    CustomizableUI.removeWidgetFromArea("zoom-controls");
+  });
+
+  const l10nShortcut = id =>
+    document.l10n.getAttributes(document.getElementById(id)).args?.shortcut;
+  // These are updated synchronously when the shortcut changes.
+  const cases = [
+    {
+      keyId: "key_find",
+      name: "Find button tooltip",
+      read: () => l10nShortcut("find-button"),
+    },
+    {
+      keyId: "goBackKb",
+      name: "Back button tooltip",
+      read: () => l10nShortcut("back-button-tooltip-description"),
+    },
+    {
+      keyId: "toggleSidebarKb",
+      name: "Sidebar button tooltip",
+      read: () => l10nShortcut("sidebar-button"),
+    },
+    {
+      // With containers enabled, which is the default, the button's tooltip
+      // differs from this name.
+      keyId: "key_newNavigatorTab",
+      name: "New tab button accessible name",
+      read: () =>
+        document
+          .getElementById("tabs-newtab-button")
+          .getAttribute("aria-label"),
+      format: shortcut =>
+        gNavigatorBundle.getFormattedString("newTabButton.tooltip", [shortcut]),
+    },
+  ];
+  for (const { keyId, name, read, format = shortcut => shortcut } of cases) {
+    const builtIn = ShortcutUtils.prettifyShortcut(
+      document.getElementById(keyId)
+    );
+    CustomKeys.changeKey(keyId, {
+      modifiers: consts.unusedModifiers,
+      key: consts.unusedKey,
+    });
+    is(
+      read(),
+      format(consts.unusedDisplay),
+      `${name} shows the changed shortcut`
+    );
+    CustomKeys.resetKey(keyId);
+    is(read(), format(builtIn), `${name} shows the built-in shortcut again`);
+  }
+
+  // The Reset Zoom button's tooltip is formatted asynchronously.
+  const zoomReset = document.getElementById("zoom-reset-button");
+  const showsInTooltip = shortcut =>
+    BrowserTestUtils.waitForMutationCondition(
+      zoomReset,
+      { attributeFilter: ["tooltiptext"] },
+      () => zoomReset.getAttribute("tooltiptext")?.includes(shortcut)
+    );
+  const builtIn = ShortcutUtils.prettifyShortcut(
+    document.getElementById("key_fullZoomReset")
+  );
+  await showsInTooltip(builtIn);
+  CustomKeys.changeKey("key_fullZoomReset", {
+    modifiers: consts.unusedModifiers,
+    key: consts.unusedKey,
+  });
+  await showsInTooltip(consts.unusedDisplay);
+  CustomKeys.resetKey("key_fullZoomReset");
+  await showsInTooltip(builtIn);
+  ok(true, "The Reset Zoom button tooltip follows the shortcut");
+});
+
 // Test clearing a key.
 add_task(async function testClearKey() {
   is(

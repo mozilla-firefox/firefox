@@ -103,6 +103,10 @@ declare namespace BrowserWindow {
   // browser.js
   var gNavToolbox: XULElement;
 
+  var gNavigatorBundle: {
+    getFormattedString(id: string, args: string[]): string;
+  };
+
   const DynamicShortcutTooltip: {
     nodeToTooltipMap: Record<string, string>;
     getText(nodeId: string): string;

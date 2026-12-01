@@ -65,6 +65,22 @@ const config = new JSONFile({
   path: PathUtils.join(PathUtils.profileDir, "customKeys.json"),
 });
 
+// Lets UI that shows the shortcut of keyEl show the new one.
+function dispatchShortcutChange(keyEl) {
+  keyEl.dispatchEvent(
+    new keyEl.documentGlobal.Event("shortcutchange", { bubbles: true })
+  );
+}
+
+function dispatchShortcutChangeInAllWindows(keyId) {
+  for (const window of windows.keys()) {
+    const keyEl = window.document.getElementById(keyId);
+    if (keyEl) {
+      dispatchShortcutChange(keyEl);
+    }
+  }
+}
+
 function applyToKeyEl(window, keyId) {
   const keyEl = window.document.getElementById(keyId);
   if (!keyEl || keyEl.tagName != "key") {
@@ -90,6 +106,7 @@ function applyToKeyEl(window, keyId) {
       setAttr(keyEl, attr, val);
     }
   }
+  dispatchShortcutChange(keyEl);
 }
 
 function resetKeyEl(window, keyId) {
@@ -219,6 +236,8 @@ export const CustomKeys = {
       resetKeyEl(window, id);
     }
     delete original[id];
+    // Once the key no longer counts as customized.
+    dispatchShortcutChangeInAllWindows(id);
     config.saveSoon();
   },
 
@@ -268,8 +287,12 @@ export const CustomKeys = {
         resetKeyEl(window, id);
       }
     }
-    for (const id of Object.keys(original)) {
+    const ids = Object.keys(original);
+    for (const id of ids) {
       delete original[id];
+    }
+    for (const id of ids) {
+      dispatchShortcutChangeInAllWindows(id);
     }
     config.saveSoon();
   },
