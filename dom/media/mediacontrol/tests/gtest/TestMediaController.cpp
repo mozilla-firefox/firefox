@@ -807,3 +807,47 @@ TEST(MediaController, WebAudioDoesNotActivateControllerWhenPrefIsDisabled)
   src.SetAudible(MediaAudibleState::eInaudible);
   controller->Shutdown();
 }
+
+// Removing the page's only controllable media must not take the tab's media
+// session with it: the session can start new media from its action handlers,
+// which is why the controller stays active for it. This has to hold with the
+// pref off as well, where the session is the only thing keeping the controller
+// alive.
+TEST(MediaController, ActiveSessionSurvivesRemovingTheControllableMedia)
+{
+  for (bool enabled : {true, false}) {
+    AutoWebAudioActivationPref pref(enabled);
+    RefPtr<MediaControlService> service = MediaControlService::GetService();
+    ASSERT_TRUE(service->GetActiveControllersNum() == 0);
+
+    RefPtr<MediaController> controller =
+        new MediaController(FIRST_CONTROLLER_ID);
+    controller->NotifySessionCreated(FAKE_CONTEXT_ID);
+    controller->EnableAction(FAKE_CONTEXT_ID, MediaSessionAction::Seekforward);
+
+    {
+      FakeControlledMedia media(controller);
+      media.SetPlaying(MediaPlaybackState::ePlayed);
+      media.SetAudible(MediaAudibleState::eAudible);
+      ASSERT_TRUE(service->GetActiveControllersNum() == 1);
+      ASSERT_TRUE(controller->IsActiveSessionActionSupported(
+          MediaSessionAction::Seekforward));
+
+      // Removing the element pauses and silences it before it stops being
+      // controlled, and that last notification is what drops the context's
+      // ownership of the tab's audio.
+      media.SetAudible(MediaAudibleState::eInaudible);
+      media.SetPlaying(MediaPlaybackState::ePaused);
+    }
+
+    // The element is gone, so nothing is being controlled any more, but the
+    // page still has its session registered.
+    ASSERT_FALSE(controller->IsAnyMediaBeingControlled());
+    ASSERT_TRUE(service->GetActiveControllersNum() == 1);
+    ASSERT_TRUE(controller->IsActiveSessionActionSupported(
+        MediaSessionAction::Seekforward));
+
+    controller->Shutdown();
+    ASSERT_TRUE(service->GetActiveControllersNum() == 0);
+  }
+}

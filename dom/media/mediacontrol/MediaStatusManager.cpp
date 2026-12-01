@@ -145,12 +145,6 @@ void MediaStatusManager::UpdateActiveMediaSessionContext() {
     return;
   }
 
-  // Everything below exposes a session whose audio comes from a source
-  // outside the controllable media lifecycle, which is what the pref gates.
-  if (!StaticPrefs::media_mediacontrol_webaudio_activation_enabled()) {
-    return ClearActiveMediaSessionContextIdIfNeeded();
-  }
-
   // No controllable source currently dominates. Prefer keeping the current
   // active session over switching to a different one that also qualifies,
   // so that multiple simultaneously-audible sessions without a controllable
@@ -166,11 +160,14 @@ void MediaStatusManager::UpdateActiveMediaSessionContext() {
   // the controllable media lifecycle (e.g. the Web Audio API). Without this,
   // a page could declare a correct, fully populated MediaSession yet never
   // have it exposed simply because it doesn't play audio through an
-  // HTMLMediaElement.
-  for (const auto& entry : mMediaSessionInfoMap) {
-    if (mPlaybackStatusDelegate.IsBcAudible(entry.GetKey())) {
-      SetActiveMediaSessionContextId(entry.GetKey());
-      return;
+  // HTMLMediaElement. This is the part the pref gates; the rest of the
+  // derivation applies to controllable media as well.
+  if (StaticPrefs::media_mediacontrol_webaudio_activation_enabled()) {
+    for (const auto& entry : mMediaSessionInfoMap) {
+      if (mPlaybackStatusDelegate.IsBcAudible(entry.GetKey())) {
+        SetActiveMediaSessionContextId(entry.GetKey());
+        return;
+      }
     }
   }
 
