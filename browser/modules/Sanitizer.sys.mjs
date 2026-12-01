@@ -137,6 +137,21 @@ export var Sanitizer = {
   shouldSanitizeOnShutdown: false,
 
   /**
+   * Whether an item will be cleared when Firefox shuts down.
+   *
+   * @param {string} item
+   *   The name of a pref in the PREF_SHUTDOWN_BRANCH, for example
+   *   "browsingHistoryAndDownloads".
+   * @returns {boolean}
+   */
+  willClearOnShutdown(item) {
+    return (
+      Services.prefs.getBoolPref(this.PREF_SANITIZE_ON_SHUTDOWN, false) &&
+      Services.prefs.getBoolPref(this.PREF_SHUTDOWN_BRANCH + item, false)
+    );
+  },
+
+  /**
    * Whether we should sanitize the private container for about:newtab.
    */
   shouldSanitizeNewTabContainer: false,

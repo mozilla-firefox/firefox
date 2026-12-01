@@ -148,6 +148,50 @@ add_task(async function test_engine_match() {
   await onLoad;
 });
 
+add_task(async function test_engine_match_stored_history() {
+  // Without stored history there is no visit to check for, so a short query
+  // matches the engine anyway. Otherwise it needs a visit to the engine's site.
+  for (let { prefs, matched } of [
+    { prefs: [["places.history.enabled", false]], matched: true },
+    {
+      prefs: [
+        ["privacy.sanitize.sanitizeOnShutdown", true],
+        ["privacy.clearOnShutdown_v2.browsingHistoryAndDownloads", true],
+      ],
+      matched: true,
+    },
+    {
+      prefs: [
+        ["privacy.sanitize.sanitizeOnShutdown", false],
+        ["privacy.clearOnShutdown_v2.browsingHistoryAndDownloads", false],
+      ],
+      matched: false,
+    },
+  ]) {
+    let promiseClearHistory =
+      PlacesTestUtils.waitForNotification("history-cleared");
+    await PlacesUtils.history.clear();
+    await promiseClearHistory;
+    await SpecialPowers.pushPrefEnv({ set: prefs });
+    // Not the engine's site, so the engine isn't offered for the current host.
+    await loadUri("https://example.org/");
+
+    await UrlbarTestUtils.promiseAutocompleteResultPopup({
+      window,
+      value: "non",
+    });
+    Assert.equal(
+      await hasMatchedEngineAction("non-default-engine"),
+      matched,
+      `Contextual search without a visit with ${JSON.stringify(prefs)}`
+    );
+    await UrlbarTestUtils.promisePopupClose(window, () => {
+      gURLBar.blur();
+    });
+    await SpecialPowers.popPrefEnv();
+  }
+});
+
 add_task(async function test_alias_match() {
   let newConfig = [CONFIG[0]].concat([
     {
@@ -585,6 +629,22 @@ add_task(async function keep_search_query_searchbar() {
   gCUITestUtils.removeSearchBar();
   await SpecialPowers.popPrefEnv();
 });
+
+/**
+ * Whether the results offer to search with an engine matching the typed text.
+ *
+ * @param {string} engineName
+ */
+async function hasMatchedEngineAction(engineName) {
+  if (!(await hasActions(1))) {
+    return false;
+  }
+  let { result } = await UrlbarTestUtils.getDetailsOfResultAt(window, 1);
+  return result.payload.actionsResults.some(
+    action =>
+      action.key == "matched-contextual-search" && action.engine == engineName
+  );
+}
 
 async function hasActions(index) {
   if (UrlbarTestUtils.getResultCount(window) <= index) {
