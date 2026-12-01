@@ -2504,11 +2504,6 @@ var CustomizableUIInternal = {
    */
   updateWidgetShortcuts(aWindow, aShortcutId) {
     let { document } = aWindow;
-    let keyEl = document.getElementById(aShortcutId);
-    if (!keyEl) {
-      return;
-    }
-    let args = { shortcut: lazy.ShortcutUtils.prettifyShortcut(keyEl) };
     let selector = `[data-shortcut-id="${aWindow.CSS.escape(aShortcutId)}"]`;
     for (let [, widget] of gPalette) {
       let widgetNode = widget.instances.get(document);
@@ -2520,18 +2515,53 @@ var CustomizableUIInternal = {
         nodes.push(widgetNode);
       }
       for (let node of nodes) {
-        let tooltipL10nId = node.getAttribute("data-tooltip-l10n-id");
-        if (tooltipL10nId) {
-          document.l10n.formatValue(tooltipL10nId, args).then(tooltip => {
-            // A later change may have finished formatting first.
-            if (lazy.ShortcutUtils.prettifyShortcut(keyEl) == args.shortcut) {
-              node.setAttribute("tooltiptext", tooltip);
-            }
-          });
-        } else {
-          document.l10n.setArgs(node, args);
-        }
+        this.localizeShortcutNode(node);
       }
+    }
+  },
+
+  /**
+   * Localizes a node that shows the shortcut of the key element named by its
+   * "data-shortcut-id" attribute, with the Fluent messages named by these data
+   * attributes:
+   * - "data-l10n-id-with-shortcut" and "data-l10n-id-without-shortcut" for the
+   *   message of the node itself, or
+   * - "data-tooltip-l10n-id-with-shortcut" and
+   *   "data-tooltip-l10n-id-without-shortcut" for a message whose value is set,
+   *   asynchronously, as its "tooltiptext" only.
+   * The message without the shortcut is used while the key has none, if the
+   * node names one.
+   *
+   * @param {Element} aNode
+   */
+  localizeShortcutNode(aNode) {
+    let document = aNode.ownerDocument;
+    let keyEl = document.getElementById(aNode.getAttribute("data-shortcut-id"));
+    if (!keyEl) {
+      return;
+    }
+    let currentShortcut = () =>
+      lazy.ShortcutUtils.hasShortcut(keyEl)
+        ? lazy.ShortcutUtils.prettifyShortcut(keyEl)
+        : "";
+    let args = { shortcut: currentShortcut() };
+    let l10nIdFrom = prefix =>
+      (!args.shortcut && aNode.getAttribute(`${prefix}-without-shortcut`)) ||
+      aNode.getAttribute(`${prefix}-with-shortcut`);
+
+    let tooltipL10nId = l10nIdFrom("data-tooltip-l10n-id");
+    if (tooltipL10nId) {
+      document.l10n.formatValue(tooltipL10nId, args).then(tooltip => {
+        // A later change may have finished formatting first.
+        if (currentShortcut() == args.shortcut) {
+          aNode.setAttribute("tooltiptext", tooltip);
+        }
+      });
+      return;
+    }
+    let l10nId = l10nIdFrom("data-l10n-id");
+    if (l10nId) {
+      document.l10n.setAttributes(aNode, l10nId, args);
     }
   },
 
@@ -2879,20 +2909,14 @@ var CustomizableUIInternal = {
         );
       }
 
-      let shortcut;
-      if (aWidget.shortcutId) {
-        let keyEl = aDocument.getElementById(aWidget.shortcutId);
-        if (keyEl) {
-          shortcut = lazy.ShortcutUtils.prettifyShortcut(keyEl);
-        } else {
-          lazy.log.error(
-            "Key element with id '" +
-              aWidget.shortcutId +
-              "' for widget '" +
-              aWidget.id +
-              "' not found!"
-          );
-        }
+      if (aWidget.shortcutId && !aDocument.getElementById(aWidget.shortcutId)) {
+        lazy.log.error(
+          "Key element with id '" +
+            aWidget.shortcutId +
+            "' for widget '" +
+            aWidget.id +
+            "' not found!"
+        );
       }
 
       if (aWidget.l10nId) {
@@ -2911,12 +2935,14 @@ var CustomizableUIInternal = {
           // Both nodes of a "button-and-view" widget show the shortcut.
           for (let l10nNode of new Set([node, button])) {
             l10nNode.setAttribute("data-shortcut-id", aWidget.shortcutId);
-            if (shortcut) {
+            l10nNode.setAttribute("data-l10n-id-with-shortcut", aWidget.l10nId);
+            if (aWidget.l10nIdWithoutShortcut) {
               l10nNode.setAttribute(
-                "data-l10n-args",
-                JSON.stringify({ shortcut })
+                "data-l10n-id-without-shortcut",
+                aWidget.l10nIdWithoutShortcut
               );
             }
+            this.localizeShortcutNode(l10nNode);
           }
         }
       } else {
@@ -4389,6 +4415,7 @@ var CustomizableUIInternal = {
       defaultArea: null,
       defaultAreaVerticalTabs: null,
       shortcutId: null,
+      l10nIdWithoutShortcut: null,
       tabSpecific: false,
       locationSpecific: false,
       tooltiptext: null,
@@ -4427,7 +4454,13 @@ var CustomizableUIInternal = {
       widget[prop] = aData[prop];
     }
 
-    const kOptStringProps = ["l10nId", "label", "tooltiptext", "shortcutId"];
+    const kOptStringProps = [
+      "l10nId",
+      "l10nIdWithoutShortcut",
+      "label",
+      "tooltiptext",
+      "shortcutId",
+    ];
     for (let prop of kOptStringProps) {
       if (typeof aData[prop] == "string") {
         widget[prop] = aData[prop];
@@ -6404,6 +6437,9 @@ export var CustomizableUI = {
    *   If you're in an add-on, you should not set this property. If l10nId is
    *   provided, the resulting shortcut is passed as the "$shortcut" variable to
    *   the Fluent message.
+   * @property {string} [l10nIdWithoutShortcut]
+   *   The Fluent message used instead of l10nId while the shortcut's key has no
+   *   shortcut, for example after it was cleared in about:keyboard.
    * @property {boolean} [showInPrivateBrowsing=true]
    *   True to show the widget in private browsing mode windows.
    * @property {boolean} [hideInNonPrivateBrowsing=false]
@@ -6880,6 +6916,16 @@ export var CustomizableUI = {
    */
   addShortcut(aShortcutNode, aTargetNode) {
     return CustomizableUIInternal.addShortcut(aShortcutNode, aTargetNode);
+  },
+
+  /**
+   * Localizes a node that shows a shortcut, with or without the shortcut
+   * depending on whether its key has one.
+   *
+   * @param {Element} aNode
+   */
+  localizeShortcutNode(aNode) {
+    CustomizableUIInternal.localizeShortcutNode(aNode);
   },
   /**
    * Given a node, walk up to the first panel in its ancestor chain, and
