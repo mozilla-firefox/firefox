@@ -539,7 +539,8 @@ class CustomElementRegistry final : public nsISupports, public nsWrapperCache {
   nsTArray<nsWeakPtr> mScopedDocumentSet;
 
  private:
-  int32_t InferNamespace(JSContext* aCx, JS::Handle<JSObject*> constructor);
+  int32_t InferNamespace(JSContext* aCx, JS::Handle<JSObject*> constructor,
+                         ErrorResult& aRv);
 
  public:
   nsISupports* GetParentObject() const;
