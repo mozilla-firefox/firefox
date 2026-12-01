@@ -158,7 +158,7 @@ async function setGeneratorRecords(records = [GENERATOR_RECORD]) {
  */
 function simulateWriteFileResponse(files) {
   return {
-    finalOutput: "",
+    text: "",
     toolCalls: Object.entries(files).map(([file_path, content], index) => ({
       id: `call-${index}`,
       type: "function",

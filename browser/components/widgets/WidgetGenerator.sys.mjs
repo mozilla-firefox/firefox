@@ -357,17 +357,28 @@ class _WidgetGenerator {
   }
 
   /**
-   * Sends the conversation to the model for its next reply.
+   * Streams the model's next reply and collects it.
    *
    * @param {object} conversation - the conversation holding the request
    * @param {object} options
    * @param {?string} options.token - null when the custom endpoint pref is set
-   * @param {AbortSignal} [options.signal] - aborting it ends the request
+   * @param {AbortSignal} [options.signal] - aborting it ends the stream
    * @returns {Promise<{finalOutput: string, toolCalls: object[]}>} the reply
    */
   async #runTurn(conversation, { token, signal }) {
     try {
-      return await conversation.run({ token, tools: TOOLS, signal });
+      let stream = conversation.runWithGenerator({
+        streamOptions: { enabled: true },
+        token,
+        tools: TOOLS,
+        signal,
+      });
+      let { fullResponseText, pendingToolCalls } =
+        await conversation.receiveResponse(stream);
+      return {
+        finalOutput: fullResponseText,
+        toolCalls: pendingToolCalls ?? [],
+      };
     } catch (error) {
       signal?.throwIfAborted();
       throw new WidgetGeneratorError(

@@ -134,7 +134,7 @@ async function localPrompt() {
 
 function simulateEditFileResponse(...edits) {
   return {
-    finalOutput: "",
+    text: "",
     toolCalls: edits.map((edit, index) => ({
       id: `call-edit-${index}`,
       type: "function",
@@ -145,7 +145,7 @@ function simulateEditFileResponse(...edits) {
 
 function simulateReadFileResponse(...paths) {
   return {
-    finalOutput: "",
+    text: "",
     toolCalls: paths.map((path, index) => ({
       id: `call-read-${index}`,
       type: "function",
@@ -159,7 +159,7 @@ function simulateReadFileResponse(...paths) {
 
 function simulateDeleteFileResponse(...paths) {
   return {
-    finalOutput: "",
+    text: "",
     toolCalls: paths.map((path, index) => ({
       id: `call-delete-${index}`,
       type: "function",
@@ -173,7 +173,7 @@ function simulateDeleteFileResponse(...paths) {
 
 function simulateDeclineRequestResponse(args) {
   return {
-    finalOutput: "",
+    text: "",
     toolCalls: [
       {
         id: "call-decline",
@@ -259,6 +259,7 @@ add_task(async function test_the_model_writes_the_files() {
   ).content;
   Assert.equal(content, PROMPT, "Request");
   Assert.equal(asked.request.token, "mock-fxa-token", "Account token");
+  Assert.ok(asked.request.streamOptions?.enabled, "Streamed");
   let written = simulateWriteFileResponse(FILES);
   asked.respond(written);
   let replayed = await mockEngine.captureRequest({
@@ -346,7 +347,7 @@ add_task(async function test_a_reply_without_files_is_rejected() {
 add_task(async function test_an_unknown_tool_is_answered_with_the_error() {
   let making = generate({ prompt: PROMPT });
   await answer({
-    finalOutput: "",
+    text: "",
     toolCalls: [
       {
         id: "call-rename",
@@ -379,7 +380,7 @@ add_task(async function test_an_unknown_tool_is_answered_with_the_error() {
 add_task(async function test_arguments_that_are_not_an_object_are_answered() {
   let making = generate({ prompt: PROMPT });
   await answer({
-    finalOutput: "",
+    text: "",
     toolCalls: [
       {
         id: "call-write",
@@ -889,7 +890,7 @@ add_task(async function test_an_aborted_signal_ends_generation() {
     prompt: PROMPT,
     signal: controller.signal,
   });
-  await mockEngine.captureRequest({
+  let pending = await mockEngine.captureRequest({
     purpose: PURPOSES.WIDGET_GENERATION,
   });
   controller.abort();
@@ -898,6 +899,7 @@ add_task(async function test_an_aborted_signal_ends_generation() {
     error => error.name == "AbortError",
     "Aborted while generating"
   );
+  pending.respond("A late reply.");
 });
 
 add_task(async function test_one_creation_is_pending_at_a_time() {
@@ -961,7 +963,7 @@ add_task(async function test_a_failed_creation_is_cleared() {
 
 add_task(async function test_cancel_rejects_during_a_turn() {
   let creating = WidgetCreator.create({ prompt: PROMPT });
-  await mockEngine.captureRequest({
+  let pending = await mockEngine.captureRequest({
     purpose: PURPOSES.WIDGET_GENERATION,
   });
   let listener = sinon.spy();
@@ -972,6 +974,7 @@ add_task(async function test_cancel_rejects_during_a_turn() {
     error => error.name == "AbortError",
     "Canceled"
   );
+  pending.respond("A late reply.");
   WidgetCreator.removeEventListener("WidgetCreator:Error", listener);
   ok(listener.notCalled, "No error event");
   is(WidgetCreator.pending, null, "Cleared");

@@ -382,12 +382,13 @@ add_task(async function test_failed_install() {
 add_task(async function test_cancel_returns_prompt() {
   let panel = await openWidgetsSidebar();
   await typePrompt(panel);
-  let { run } = await submitPrompt(panel);
+  let { run, respond } = await submitPrompt(panel);
   let { placeholder } = panel;
   await placeholder.updateComplete;
 
   clickPlaceholderButton(placeholder, "widget-placeholder-cancel-button");
   await Assert.rejects(run, error => error.name == "AbortError", "Run aborted");
+  respond("A late reply.");
   await waitForComposerFocus(panel);
   is(panel.composer.value, PROMPT, "Prompt restored");
   ok(!placeholder.isConnected, "Placeholder removed");
@@ -432,6 +433,7 @@ add_task(async function test_placeholder_shown_in_every_window() {
     error => error.name == "AbortError",
     "Canceled"
   );
+  second.respond("A late reply.");
   await otherPanel.updateComplete;
   ok(!otherPanel.placeholder, "Removed in new window");
 
