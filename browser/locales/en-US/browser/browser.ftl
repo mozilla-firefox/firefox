@@ -1325,6 +1325,43 @@ toolbar-button-paste =
   .label = Paste
   .tooltiptext = Paste ({ $shortcut })
 
+## Used instead of the toolbar button messages above while the keyboard
+## shortcut of the button's command is removed, for example in about:keyboard.
+
+toolbar-button-save-page-without-shortcut =
+  .label = Save page
+  .tooltiptext = Save this page
+
+toolbar-button-open-file-without-shortcut =
+  .label = Open file
+  .tooltiptext = Open a file
+
+toolbar-button-new-private-window-without-shortcut =
+  .label = New private window
+  .tooltiptext = Open a new private browsing window
+
+toolbar-button-history-without-shortcut =
+  .label = History
+  .tooltiptext = Show your history
+
+toolbar-button-find-without-shortcut =
+  .label = Find
+  .tooltiptext = Find in this page
+
+toolbar-button-developer-without-shortcut =
+  .label = Developer
+  .tooltiptext = Open Web developer tools
+
+toolbar-button-zoom-out-without-shortcut =
+  .label = Zoom out
+  .tooltiptext = Zoom out
+
+toolbar-button-zoom-reset-without-shortcut-tooltip = Reset zoom level
+
+toolbar-button-zoom-in-without-shortcut =
+  .label = Zoom in
+  .tooltiptext = Zoom in
+
 ## EME notification panel
 
 eme-notifications-drm-content-playing = Some audio or video on this site uses DRM software, which may limit what { -brand-short-name } can let you do with it.
@@ -1502,6 +1539,12 @@ navbar-overflow-2 =
 navbar-print =
     .label = Print
     .tooltiptext = Print this page… ({ $shortcut })
+
+# Used instead of navbar-print while the keyboard shortcut for printing is
+# removed, for example in about:keyboard.
+navbar-print-without-shortcut =
+    .label = Print
+    .tooltiptext = Print this page…
 
 navbar-home =
     .label = Home
