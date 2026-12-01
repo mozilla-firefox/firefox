@@ -139,6 +139,7 @@ suites:
             "browser_removeManySpellingErrors.js": ""
             "browser_implicitRoleARIAExpanded.js": ""
             "browser_panManySVGShapes.js": ""
+            "browser_shadowHostManyChildren.js": ""
             "browser_testCSSVisibilityChange.js": ""
 
     toolkit/components/places/tests/browser/performance:
