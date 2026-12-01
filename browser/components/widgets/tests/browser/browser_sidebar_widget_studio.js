@@ -586,3 +586,126 @@ add_task(
     SidebarController.hide();
   }
 );
+
+async function openCardMenu(card) {
+  let menu = card.querySelector(':scope > panel-list[slot="menu"]');
+  let host = card;
+  if (card.collapsed) {
+    host = card.querySelector(":scope > moz-widget-header");
+  }
+  await host.updateComplete;
+  let shown = BrowserTestUtils.waitForEvent(menu, "shown");
+  host.shadowRoot.querySelector("#menu-button").focus();
+  EventUtils.synthesizeKey("KEY_Enter", {}, window);
+  await shown;
+  return menu;
+}
+
+async function assertCardMenuButtonName(card, name) {
+  let host = card.collapsed
+    ? card.querySelector(":scope > moz-widget-header")
+    : card;
+  await TestUtils.waitForCondition(
+    () =>
+      host.shadowRoot
+        .querySelector("#menu-button")
+        ?.buttonEl?.getAttribute("aria-label") == `Open “${name}” menu`,
+    "Menu button named for the widget"
+  );
+}
+
+function cardMenuItem(menu, l10nId) {
+  return menu.querySelector(`:scope > panel-item[data-l10n-id="${l10nId}"]`);
+}
+
+async function clickCardMenuItem(menu, item) {
+  let hidden = BrowserTestUtils.waitForEvent(menu, "hidden");
+  EventUtils.synthesizeMouseAtCenter(item, {}, item.documentGlobal);
+  await hidden;
+}
+
+add_task(
+  { skip_if: () => !AppConstants.NIGHTLY_BUILD },
+  async function test_card_menu_moves_widget() {
+    let { WidgetManager } = ChromeUtils.importESModule(
+      "moz-src:///toolkit/components/widgets/WidgetManager.sys.mjs"
+    );
+    registerCleanupFunction(() => {
+      Services.prefs.clearUserPref(ORDER_PREF);
+      Services.prefs.clearUserPref(NEWTAB_ORDER_PREF);
+    });
+    let panel = await openWidgetsSidebar();
+    let id = await installGeneratedWidget({ name: "Widget A" });
+    let widget = WidgetManager.getWidgetByID(id);
+    let card = () => panel.querySelector(`moz-widget[widget-id="${id}"]`);
+    await TestUtils.waitForCondition(() => card()?.frame, "Card drawn");
+    await assertCardMenuButtonName(card(), "Widget A");
+
+    let menu = await openCardMenu(card());
+    ok(
+      !cardMenuItem(menu, "widget-studio-card-menu-move-to-sidebar"),
+      "No Move to sidebar"
+    );
+    await clickCardMenuItem(
+      menu,
+      cardMenuItem(menu, "widget-studio-card-menu-move-to-homepage")
+    );
+    await TestUtils.waitForCondition(() => card().collapsed, "Collapsed");
+    ok(widget.enabled, "Enabled");
+    await assertCardMenuButtonName(card(), "Widget A");
+
+    menu = await openCardMenu(card());
+    ok(
+      !cardMenuItem(menu, "widget-studio-card-menu-move-to-homepage"),
+      "No Move to homepage"
+    );
+    await clickCardMenuItem(
+      menu,
+      cardMenuItem(menu, "widget-studio-card-menu-move-to-sidebar")
+    );
+    await TestUtils.waitForCondition(() => card().frame, "Expanded");
+    ok(!widget.enabled, "Disabled");
+    SidebarController.hide();
+  }
+);
+
+add_task(
+  { skip_if: () => !AppConstants.NIGHTLY_BUILD },
+  async function test_card_menu_edits_widget() {
+    registerCleanupFunction(() => {
+      Services.prefs.clearUserPref(ORDER_PREF);
+      Services.prefs.clearUserPref(NEWTAB_ORDER_PREF);
+    });
+    setSignedIn(false);
+    let panel = await openWidgetsSidebar();
+    let id = await installGeneratedWidget({ name: "Widget A" });
+    let card = () => panel.querySelector(`moz-widget[widget-id="${id}"]`);
+    await TestUtils.waitForCondition(() => card()?.frame, "Card drawn");
+    let menu = await openCardMenu(card());
+    ok(
+      !cardMenuItem(menu, "widget-studio-card-menu-edit"),
+      "No Edit when signed out"
+    );
+    let hidden = BrowserTestUtils.waitForEvent(menu, "hidden");
+    EventUtils.synthesizeKey("KEY_Escape", {}, window);
+    await hidden;
+
+    setSignedIn(true);
+    await TestUtils.waitForCondition(
+      () => panel.authentication.authenticated,
+      "Signed in"
+    );
+    menu = await openCardMenu(card());
+    await clickCardMenuItem(
+      menu,
+      cardMenuItem(menu, "widget-studio-card-menu-edit")
+    );
+    await TestUtils.waitForCondition(
+      () => panel.composer?.widget?.id == id,
+      "Composer edits the widget"
+    );
+    is(panel.composer.value, "Widget A", "Stored prompt");
+
+    SidebarController.hide();
+  }
+);

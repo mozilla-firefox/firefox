@@ -53,6 +53,20 @@ widget-studio-move-to-sidebar-button =
   .label = Move to sidebar
   .aria-label = Move “{ $name }” to sidebar
 
+## Menu of a widget card in the widgets sidebar.
+
+# Opens the menu of a widget card. .menu-label is the accessible name and
+# tooltip of the card's menu button.
+# Variables:
+#   $name (String) - The name of the widget.
+widget-studio-card-menu-button =
+  .menu-label = Open “{ $name }” menu
+widget-studio-card-menu-edit = Edit
+widget-studio-card-menu-move-to-homepage = Move to homepage
+widget-studio-card-menu-move-to-sidebar = Move to sidebar
+
+##
+
 # Opens Mozilla Connect to share feedback about custom widgets.
 widget-studio-menu-share-feedback = Share Feedback
 
