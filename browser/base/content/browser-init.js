@@ -596,24 +596,17 @@ var gBrowserInit = {
       document.l10n.setAttributes(tooltip, l10nId, { shortcut });
     }
 
-    const backForwardTooltips = [
-      ["back-button-tooltip-description", "navbar-tooltip-back-3", "goBackKb"],
-      [
-        "forward-button-tooltip-description",
-        "navbar-tooltip-forward-3",
-        "goForwardKb",
-      ],
-    ];
-    for (let tooltip of backForwardTooltips) {
-      initBackForwardButtonTooltip(...tooltip);
-    }
-    window.addEventListener("shortcutchange", ({ target }) => {
-      for (let tooltip of backForwardTooltips) {
-        if (tooltip[2] == target.id) {
-          initBackForwardButtonTooltip(...tooltip);
-        }
-      }
-    });
+    initBackForwardButtonTooltip(
+      "back-button-tooltip-description",
+      "navbar-tooltip-back-3",
+      "goBackKb"
+    );
+
+    initBackForwardButtonTooltip(
+      "forward-button-tooltip-description",
+      "navbar-tooltip-forward-3",
+      "goForwardKb"
+    );
 
     if (AppConstants.platform != "macosx") {
       updateEditUIVisibility();

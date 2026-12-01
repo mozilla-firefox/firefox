@@ -15,7 +15,6 @@
 #include "nsString.h"
 #include "nsThreadUtils.h"
 
-#include "mozilla/AsyncEventDispatcher.h"
 #include "mozilla/AutoRestore.h"
 #include "mozilla/dom/Document.h"
 #include "mozilla/dom/Element.h"
@@ -104,24 +103,6 @@ static void WriteKeyElementAttributes(
   SetOrUnsetAttr(aKeyElement, aNames.mL10nId, aAttributes.mL10nId);
 }
 
-// Lets UI that shows the shortcut of aKeyElement show the new one, if
-// aPrevious is no longer its shortcut.
-static void MaybeDispatchShortcutChange(
-    dom::Element* aKeyElement,
-    const nsMenuGroupOwnerX::KeyElementAttributes& aPrevious) {
-  nsMenuGroupOwnerX::KeyElementAttributes current =
-      ReadKeyElementAttributes(aKeyElement, kLiveAttributes);
-  if (current.mKey == aPrevious.mKey &&
-      current.mKeyCode == aPrevious.mKeyCode &&
-      current.mModifiers == aPrevious.mModifiers) {
-    return;
-  }
-  // This also runs from DOM mutation notifications, so dispatch it later.
-  MakeRefPtr<AsyncEventDispatcher>(aKeyElement, u"shortcutchange"_ns,
-                                   CanBubble::eYes)
-      ->PostDOMEvent();
-}
-
 // Expresses the key equivalent of aNativeMenuItem as XUL key element
 // attributes. Returns false for a key that XUL cannot express.
 static bool KeyElementAttributesForNativeMenuItem(
@@ -203,8 +184,6 @@ void nsMenuGroupOwnerX::CopyUserKeyEquivalentToKeyElement(
     return;
   }
 
-  KeyElementAttributes previous =
-      ReadKeyElementAttributes(keyElement, kLiveAttributes);
   bool isOverridden = keyElement->HasAttr(nsGkAtoms::datahassystemshortcut);
   if (aNativeMenuItem.userKeyEquivalent.length == 0) {
     if (isOverridden) {
@@ -216,7 +195,6 @@ void nsMenuGroupOwnerX::CopyUserKeyEquivalentToKeyElement(
       keyElement->UnsetAttr(kNameSpaceID_None, nsGkAtoms::datahassystemshortcut,
                             true);
       WriteKeyElementAttributes(keyElement, kBuiltInAttributes, {});
-      MaybeDispatchShortcutChange(keyElement, previous);
     }
     return;
   }
@@ -236,7 +214,6 @@ void nsMenuGroupOwnerX::CopyUserKeyEquivalentToKeyElement(
                         u"true"_ns, true, dom::IsKnownNewAttr::No);
   }
   WriteKeyElementAttributes(keyElement, kLiveAttributes, attributes);
-  MaybeDispatchShortcutChange(keyElement, previous);
 
   NS_OBJC_END_TRY_ABORT_BLOCK;
 }

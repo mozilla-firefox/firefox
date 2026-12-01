@@ -533,7 +533,6 @@ var SidebarController = {
       attributes: true,
       attributeFilter: ["fullscreenNavToolboxHidden"],
     });
-    window.addEventListener("shortcutchange", this);
     this._state.navToolboxCollapsed = document.documentElement.hasAttribute(
       "fullscreenNavToolboxHidden"
     );
@@ -690,7 +689,6 @@ var SidebarController = {
   uninit() {
     // Set a flag to allow us to ignore pref changes while the host document is being unloaded.
     this._uninitializing = true;
-    window.removeEventListener("shortcutchange", this);
     if (this._fullscreenObserver) {
       this._fullscreenObserver.disconnect();
       this._fullscreenObserver = null;
@@ -2778,11 +2776,6 @@ var SidebarController = {
         break;
       case "uidensitychanged":
         this.refreshLauncherCollapsedWidth();
-        break;
-      case "shortcutchange":
-        if (e.target.id == "toggleSidebarKb") {
-          this.updateToolbarButton();
-        }
         break;
       default:
         break;
