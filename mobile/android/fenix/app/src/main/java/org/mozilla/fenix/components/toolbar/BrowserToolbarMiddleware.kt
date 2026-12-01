@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.distinctUntilChangedBy
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -98,6 +99,7 @@ import mozilla.components.ui.icons.R as iconsR
 import mozilla.components.ui.tabcounter.R as tabcounterR
 import mozilla.telemetry.glean.private.NoExtras
 import org.mozilla.fenix.GleanMetrics.Events
+import org.mozilla.fenix.GleanMetrics.Pip
 import org.mozilla.fenix.GleanMetrics.ReaderMode
 import org.mozilla.fenix.GleanMetrics.Translations
 import org.mozilla.fenix.NavGraphDirections
@@ -344,6 +346,7 @@ class BrowserToolbarMiddleware(
                 observeSelectedTabBookmarkedUpdates(store)
                 observeReaderModeUpdates(store)
                 observeMediaSessionUpdates(store)
+                observePictureInPictureIconDisplayed()
                 observePageTranslationsUpdates(store)
                 observeTranslationsFeatureAvailabilityUpdates(store)
                 observePageRefreshUpdates(store)
@@ -586,6 +589,7 @@ class BrowserToolbarMiddleware(
                 if (action.isActive) {
                     pictureInPictureUseCases.closeWindow()
                 } else {
+                    Pip.iconTapped.record(NoExtras())
                     pictureInPictureUseCases.request()
                 }
                 next(action)
@@ -839,9 +843,7 @@ class BrowserToolbarMiddleware(
                     browserScreenStore.state.readerModeStatus.isAvailable
                 },
                 ToolbarActionConfig(ToolbarAction.PictureInPicture) {
-                    settings.isPictureInPictureWindowAvailable &&
-                        !browserScreenStore.state.readerModeStatus.isAvailable &&
-                        browserStore.state.selectedTab?.mediaSessionState != null
+                    browserStore.state.shouldShowPictureInPictureButton()
                 },
                 ToolbarActionConfig(ToolbarAction.Translate) {
                     browserScreenStore.state.pageTranslationStatus.isTranslationPossible &&
@@ -1167,6 +1169,26 @@ class BrowserToolbarMiddleware(
                 }
         }
     }
+
+    private fun observePictureInPictureIconDisplayed() {
+        val isPictureInPictureWindowAvailable = settings.isPictureInPictureWindowAvailable
+        browserStore.observeWhileActive {
+            map {
+                it.shouldShowPictureInPictureButton(isPictureInPictureWindowAvailable) to
+                    it.isSelectedTabInPictureInPicture()
+            }
+                .distinctUntilChangedBy { it.first }
+                .filter { (shouldShow, isInPictureInPicture) -> shouldShow && !isInPictureInPicture }
+                .collect { Pip.iconDisplayed.record(NoExtras()) }
+        }
+    }
+
+    private fun BrowserState.shouldShowPictureInPictureButton(
+        isPictureInPictureWindowAvailable: Boolean = settings.isPictureInPictureWindowAvailable
+    ) =
+        selectedTab?.mediaSessionState != null &&
+            !browserScreenStore.state.readerModeStatus.isAvailable &&
+            isPictureInPictureWindowAvailable
 
     private fun BrowserState.isSelectedTabInPictureInPicture() =
         selectedTabId != null && pictureInPictureWindow.session?.tabId == selectedTabId

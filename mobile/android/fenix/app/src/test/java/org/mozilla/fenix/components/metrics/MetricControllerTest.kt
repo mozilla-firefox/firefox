@@ -26,6 +26,7 @@ import mozilla.components.feature.awesomebar.provider.SessionSuggestionProvider
 import mozilla.components.feature.contextmenu.facts.ContextMenuFacts
 import mozilla.components.feature.downloads.facts.ShareResourceFacts
 import mozilla.components.feature.media.facts.MediaFacts
+import mozilla.components.feature.pictureinpicture.PictureInPictureFacts
 import mozilla.components.feature.prompts.dialog.GeneratedPasswordFacts
 import mozilla.components.feature.prompts.dialog.LoginDialogFacts
 import mozilla.components.feature.prompts.facts.CreditCardAutofillDialogFacts
@@ -59,8 +60,10 @@ import org.mozilla.fenix.GleanMetrics.CreditCards
 import org.mozilla.fenix.GleanMetrics.GeneratedPasswordDialog
 import org.mozilla.fenix.GleanMetrics.LoginDialog
 import org.mozilla.fenix.GleanMetrics.MediaNotification
+import org.mozilla.fenix.GleanMetrics.MediaState
 import org.mozilla.fenix.GleanMetrics.NativeShareSheet
 import org.mozilla.fenix.GleanMetrics.PerfAwesomebar
+import org.mozilla.fenix.GleanMetrics.Pip
 import org.mozilla.fenix.GleanMetrics.ProgressiveWebApp
 import org.mozilla.fenix.GleanMetrics.SessionStorage
 import org.mozilla.fenix.GleanMetrics.ShareSheet
@@ -896,6 +899,42 @@ class MetricControllerTest {
         }
 
         assertNotNull(ProgressiveWebApp.installTap.testGetValue())
+    }
+
+    @Test
+    fun `WHEN processing a picture-in-picture window shown fact THEN record it with the address bar source`() {
+        val controller = createReleaseMetricController()
+
+        controller.run {
+            Fact(Component.FEATURE_PICTUREINPICTURE, Action.DISPLAY, PictureInPictureFacts.Items.WINDOW).process()
+        }
+
+        assertEquals("address_bar", MediaState.pictureInPicture.testGetValue()?.single()?.extra?.get("source"))
+    }
+
+    @Test
+    fun `WHEN processing picture-in-picture window expanded and dismissed facts THEN record whether the app is in the foreground`() {
+        val controller = createReleaseMetricController()
+
+        controller.run {
+            Fact(
+                    Component.FEATURE_PICTUREINPICTURE,
+                    Action.CLICK,
+                    PictureInPictureFacts.Items.WINDOW,
+                    metadata = mapOf(PictureInPictureFacts.MetadataKeys.APP_FOREGROUND to true),
+                )
+                .process()
+            Fact(
+                    Component.FEATURE_PICTUREINPICTURE,
+                    Action.CANCEL,
+                    PictureInPictureFacts.Items.WINDOW,
+                    metadata = mapOf(PictureInPictureFacts.MetadataKeys.APP_FOREGROUND to false),
+                )
+                .process()
+        }
+
+        assertEquals("true", Pip.windowExpanded.testGetValue()?.single()?.extra?.get("app_foreground"))
+        assertEquals("false", Pip.windowDismissed.testGetValue()?.single()?.extra?.get("app_foreground"))
     }
 
     @Test

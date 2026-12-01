@@ -17,4 +17,6 @@ class PictureInPictureActivity : AbstractPictureInPictureActivity() {
     override val pictureInPictureUseCases: PictureInPictureUseCases by lazy {
         components.useCases.pictureInPictureUseCases
     }
+
+    override fun isAppInForeground(): Boolean = components.appStore.state.isForeground
 }

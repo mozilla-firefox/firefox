@@ -9,6 +9,7 @@ import android.app.ActivityManager
 import android.app.ApplicationExitInfo
 import android.content.Context
 import android.os.Build
+import mozilla.components.browser.state.action.AppLifecycleAction
 import mozilla.components.browser.state.action.AwesomeBarAction
 import mozilla.components.browser.state.action.BrowserAction
 import mozilla.components.browser.state.action.ContentAction
@@ -35,6 +36,7 @@ import org.mozilla.fenix.GleanMetrics.Addons
 import org.mozilla.fenix.GleanMetrics.EngineTab as EngineMetrics
 import org.mozilla.fenix.GleanMetrics.Events
 import org.mozilla.fenix.GleanMetrics.Metrics
+import org.mozilla.fenix.GleanMetrics.Pip
 import org.mozilla.fenix.GleanMetrics.Translations
 import org.mozilla.fenix.GleanMetrics.Urlbar
 import org.mozilla.fenix.components.metrics.Event
@@ -125,6 +127,11 @@ class TelemetryMiddleware(
             }
             is EngineAction.LoadUrlAction -> {
                 metrics.track(Event.GrowthData.ConversionEvent3)
+            }
+            is AppLifecycleAction.ResumeAction -> {
+                if (store.state.pictureInPictureWindow.session != null) {
+                    Pip.appForegrounded.record(NoExtras())
+                }
             }
             else -> {
                 // no-op

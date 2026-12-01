@@ -25,6 +25,7 @@ import mozilla.components.feature.downloads.facts.ShareResourceFacts
 import mozilla.components.feature.fxsuggest.FxSuggestInteractionInfo
 import mozilla.components.feature.fxsuggest.facts.FxSuggestFacts
 import mozilla.components.feature.media.facts.MediaFacts
+import mozilla.components.feature.pictureinpicture.PictureInPictureFacts
 import mozilla.components.feature.prompts.dialog.GeneratedPasswordFacts
 import mozilla.components.feature.prompts.dialog.LoginDialogFacts
 import mozilla.components.feature.prompts.facts.AddressAutofillDialogFacts
@@ -67,6 +68,7 @@ import org.mozilla.fenix.GleanMetrics.MediaState
 import org.mozilla.fenix.GleanMetrics.NativeShareSheet
 import org.mozilla.fenix.GleanMetrics.PerfAwesomebar
 import org.mozilla.fenix.GleanMetrics.Pings
+import org.mozilla.fenix.GleanMetrics.Pip
 import org.mozilla.fenix.GleanMetrics.ProgressiveWebApp
 import org.mozilla.fenix.GleanMetrics.SessionStorage
 import org.mozilla.fenix.GleanMetrics.ShareSheet
@@ -191,6 +193,16 @@ internal class ReleaseMetricController(
                     Action.PAUSE -> MediaNotification.pause.record(NoExtras())
                     Action.NEXT -> MediaNotification.next.record(NoExtras())
                     Action.PREVIOUS -> MediaNotification.previous.record(NoExtras())
+                    else -> Unit
+                }
+            }
+            Component.FEATURE_PICTUREINPICTURE to PictureInPictureFacts.Items.WINDOW -> {
+                val appForeground = metadata?.get(PictureInPictureFacts.MetadataKeys.APP_FOREGROUND) as? Boolean
+                when (action) {
+                    Action.DISPLAY ->
+                        MediaState.pictureInPicture.record(MediaState.PictureInPictureExtra(source = "address_bar"))
+                    Action.CLICK -> Pip.windowExpanded.record(Pip.WindowExpandedExtra(appForeground = appForeground))
+                    Action.CANCEL -> Pip.windowDismissed.record(Pip.WindowDismissedExtra(appForeground = appForeground))
                     else -> Unit
                 }
             }

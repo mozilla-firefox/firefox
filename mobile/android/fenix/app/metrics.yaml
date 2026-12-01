@@ -9069,9 +9069,17 @@ media_state:
   picture_in_picture:
     type: event
     description: |
-      Video set to picture in picture mode.
+      Video set to picture in picture mode. Also look at `pip` event for more details.
+    extra_keys:
+      source:
+        description: |
+          How the user entered picture in picture: 'address_bar' for the
+          address bar button, or 'fullscreen' for leaving the app while a
+          video plays fullscreen.
+        type: string
     bugs:
       - https://github.com/mozilla-mobile/fenix/issues/15368
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2092308
     data_reviews:
       - https://github.com/mozilla-mobile/fenix/pull/16833
       - https://github.com/mozilla-mobile/fenix/pull/19924#issuecomment-861423789
@@ -9079,6 +9087,110 @@ media_state:
       - https://github.com/mozilla-mobile/fenix/pull/23453#issuecomment-1024694220
       - https://github.com/mozilla-mobile/fenix/pull/28502
       - https://github.com/mozilla-mobile/firefox-android/pull/4039
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2092308
+    data_sensitivity:
+      - interaction
+    notification_emails:
+      - android-probes@mozilla.com
+    expires: never
+    metadata:
+      tags:
+        - Media
+
+pip:
+  icon_displayed:
+    type: event
+    description: |
+      The picture in picture button was shown in the address bar, as a video
+      was detected in the selected tab. If reader mode was available on the
+      page and then goes away, the button showing up may not be recorded
+      right away. It is also not recorded when switching to a tab with a
+      video, if the button was already shown on the previous tab.
+    bugs:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2092308
+    data_reviews:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2092308
+    data_sensitivity:
+      - interaction
+    notification_emails:
+      - android-probes@mozilla.com
+    expires: never
+    metadata:
+      tags:
+        - Media
+
+  icon_tapped:
+    type: event
+    description: |
+      The user tapped the picture in picture button in the address bar to
+      open a picture in picture window.
+    bugs:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2092308
+    data_reviews:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2092308
+    data_sensitivity:
+      - interaction
+    notification_emails:
+      - android-probes@mozilla.com
+    expires: never
+    metadata:
+      tags:
+        - Media
+
+  app_foregrounded:
+    type: event
+    description: |
+      The user brought the app to foreground while a picture in picture
+      window was open, including by expanding the window while the app was in
+      the background.
+    bugs:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2092308
+    data_reviews:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2092308
+    data_sensitivity:
+      - interaction
+    notification_emails:
+      - android-probes@mozilla.com
+    expires: never
+    metadata:
+      tags:
+        - Media
+
+  window_expanded:
+    type: event
+    description: |
+      The user expanded the picture in picture window back to its tab.
+    extra_keys:
+      app_foreground:
+        description: |
+          Whether app was in the foreground when the window was expanded.
+        type: boolean
+    bugs:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2092308
+    data_reviews:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2092308
+    data_sensitivity:
+      - interaction
+    notification_emails:
+      - android-probes@mozilla.com
+    expires: never
+    metadata:
+      tags:
+        - Media
+
+  window_dismissed:
+    type: event
+    description: |
+      The user closed the picture in picture window.
+    extra_keys:
+      app_foreground:
+        description: |
+          Whether app was in the foreground when the window was closed.
+        type: boolean
+    bugs:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2092308
+    data_reviews:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2092308
     data_sensitivity:
       - interaction
     notification_emails:

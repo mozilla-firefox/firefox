@@ -2398,7 +2398,9 @@ abstract class BaseBrowserFragment :
     }
 
     final override fun onPictureInPictureModeChanged(isInPipMode: Boolean) {
-        if (isInPipMode) MediaState.pictureInPicture.record(NoExtras())
+        if (isInPipMode) {
+            MediaState.pictureInPicture.record(MediaState.PictureInPictureExtra(source = "fullscreen"))
+        }
         pipFeature?.onPictureInPictureModeChanged(isInPipMode)
     }
 

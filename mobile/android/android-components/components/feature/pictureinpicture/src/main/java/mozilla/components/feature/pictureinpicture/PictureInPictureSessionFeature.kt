@@ -27,6 +27,7 @@ import mozilla.components.support.base.feature.LifecycleAwareFeature
  * @param store The store the session is handed over through.
  * @param engineView The view the video is rendered in.
  * @param pictureInPictureUseCases Closes the window on [stop].
+ * @param isAppInForeground Whether the app is in the foreground, reported when the user expands the window.
  * @param mainDispatcher Dispatcher the browser state is observed on.
  * @param onVideoGone Invoked once the engine says the video being shown is gone.
  * @param onReturnToTab Invoked with the ID of the tab the video comes from when the user expands the window.
@@ -35,6 +36,7 @@ class PictureInPictureSessionFeature(
     private val store: BrowserStore,
     private val engineView: EngineView,
     private val pictureInPictureUseCases: PictureInPictureUseCases,
+    private val isAppInForeground: () -> Boolean,
     private val mainDispatcher: CoroutineDispatcher = Dispatchers.Main,
     private val onVideoGone: () -> Unit,
     private val onReturnToTab: (tabId: String) -> Unit = {},
@@ -67,6 +69,7 @@ class PictureInPictureSessionFeature(
         val session = renderedSession ?: return
         session.engineSession.onPipModeChanged(isInPictureInPictureMode)
         if (!isInPictureInPictureMode) {
+            emitWindowExpandedFact(isAppInForeground())
             onReturnToTab(session.tabId)
         }
     }

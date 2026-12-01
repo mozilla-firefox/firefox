@@ -10,6 +10,7 @@ import android.content.Intent
 import android.content.res.Configuration
 import android.os.Bundle
 import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.Lifecycle
 import mozilla.components.browser.state.selector.findCustomTab
 import mozilla.components.browser.state.store.BrowserStore
 import mozilla.components.concept.engine.Engine
@@ -25,6 +26,9 @@ abstract class AbstractPictureInPictureActivity : AppCompatActivity() {
     protected abstract val store: BrowserStore
     protected abstract val engine: Engine
     protected abstract val pictureInPictureUseCases: PictureInPictureUseCases
+
+    /** Whether the app is in the foreground, reported along with the window telemetry. */
+    protected abstract fun isAppInForeground(): Boolean
 
     private val logger = Logger("PictureInPictureActivity")
 
@@ -66,6 +70,7 @@ abstract class AbstractPictureInPictureActivity : AppCompatActivity() {
                 onVideoGone = ::finish,
                 onReturnToTab = ::onReturnToTab,
                 pictureInPictureUseCases = pictureInPictureUseCases,
+                isAppInForeground = ::isAppInForeground,
             ),
             owner = this,
             view = engineView.asView(),
@@ -94,7 +99,12 @@ abstract class AbstractPictureInPictureActivity : AppCompatActivity() {
     override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: Configuration) {
         super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
         pictureInPictureSessionFeature.get()?.onPictureInPictureModeChanged(isInPictureInPictureMode)
-        if (!isInPictureInPictureMode) {
+        if (isInPictureInPictureMode) {
+            emitWindowShownFact()
+        } else {
+            if (!lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) && !isFinishing) {
+                emitWindowDismissedFact(isAppInForeground())
+            }
             finish()
         }
     }

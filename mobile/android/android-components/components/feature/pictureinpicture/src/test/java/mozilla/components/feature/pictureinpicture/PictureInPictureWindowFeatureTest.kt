@@ -115,5 +115,7 @@ class PictureInPictureWindowFeatureTest {
         override val pictureInPictureUseCases = PictureInPictureUseCases(store)
 
         override fun onReturnToTab(tabId: String) = Unit
+
+        override fun isAppInForeground() = false
     }
 }
