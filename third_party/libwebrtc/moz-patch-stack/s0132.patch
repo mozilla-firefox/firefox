@@ -10,7 +10,7 @@ Mercurial Revision: https://hg.mozilla.org/mozilla-central/rev/dbd090975384251d8
  1 file changed, 1 deletion(-)
 
 diff --git a/call/call.h b/call/call.h
-index aa6028352c..e8d3a27bd5 100644
+index 988211194d..89d37e6956 100644
 --- a/call/call.h
 +++ b/call/call.h
 @@ -27,7 +27,6 @@

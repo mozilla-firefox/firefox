@@ -11,7 +11,7 @@ Mercurial Revision: https://hg.mozilla.org/mozilla-central/rev/19164e58323d59c1f
  2 files changed, 8 insertions(+), 2 deletions(-)
 
 diff --git a/call/call.h b/call/call.h
-index 01aaa4d215..aa6028352c 100644
+index daa099f09b..988211194d 100644
 --- a/call/call.h
 +++ b/call/call.h
 @@ -27,6 +27,7 @@
@@ -23,8 +23,8 @@ index 01aaa4d215..aa6028352c 100644
  #include "call/flexfec_receive_stream.h"
  #include "call/packet_receiver.h"
 @@ -66,9 +67,9 @@ class Call {
-     std::optional<int64_t> ccfb_messages_sent = std::nullopt;
-     std::optional<int64_t> ccfb_messages_received = std::nullopt;
+     std::optional<int64_t> ccfb_messages_sent;
+     std::optional<int64_t> ccfb_messages_received;
      flat_map<uint32_t, SentCongestionControllerFeedbackStats>
 -        sent_ccfb_stats_per_ssrc;
 +      sent_ccfb_stats_per_ssrc;
