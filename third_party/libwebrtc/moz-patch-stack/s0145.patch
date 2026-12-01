@@ -18,10 +18,10 @@ Mercurial Revision: https://hg.mozilla.org/mozilla-central/rev/7fc0f681f70e21f6f
  3 files changed, 20 insertions(+)
 
 diff --git a/modules/video_coding/codecs/av1/libaom_av1_encoder.cc b/modules/video_coding/codecs/av1/libaom_av1_encoder.cc
-index 8a2a9306ba..c1c8449453 100644
+index f2b434c2af..a766571229 100644
 --- a/modules/video_coding/codecs/av1/libaom_av1_encoder.cc
 +++ b/modules/video_coding/codecs/av1/libaom_av1_encoder.cc
-@@ -823,6 +823,12 @@ int32_t LibaomAv1Encoder::Encode(
+@@ -913,6 +913,12 @@ int32_t LibaomAv1Encoder::Encode(
      scaled_image = buffer->Scale(
          encoder_settings_.spatialLayers[last_active_layer_].width,
          encoder_settings_.spatialLayers[last_active_layer_].height);
