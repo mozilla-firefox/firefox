@@ -1017,9 +1017,9 @@
   <!-- Title for the "Green" alternative app icon variant in the icon picker screen. -->
   <string name="alternative_app_icon_option_green">Зелена</string>
   <!-- Title for the "Blue" alternative app icon variant in the icon picker screen. -->
-  <string name="alternative_app_icon_option_blue">Блакитна</string>
+  <string name="alternative_app_icon_option_blue">Синя</string>
   <!-- Title for the "Purple" alternative app icon variant in the icon picker screen. -->
-  <string name="alternative_app_icon_option_purple">Бузкова</string>
+  <string name="alternative_app_icon_option_purple">Пурпурова</string>
   <!-- Title for the "Purple Dark" alternative app icon variant in the icon picker screen. -->
   <string name="alternative_app_icon_option_purple_dark">Темно-пурпурова</string>
   <!-- Title for the "Sunrise" gradient alternative app icon variant in the icon picker screen. The app icon features a soft yellow-to-blue gradient background, resembling the colors of early morning light. -->
@@ -1711,9 +1711,9 @@
   <!-- Tab group color: Pink -->
   <string name="tab_group_color_pink">Рожевий</string>
   <!-- Tab group color: Purple -->
-  <string name="tab_group_color_purple">Бузковий</string>
+  <string name="tab_group_color_purple">Пурпуровий</string>
   <!-- Tab group color: Blue -->
-  <string name="tab_group_color_blue">Блакитний</string>
+  <string name="tab_group_color_blue">Синій</string>
   <!-- Tab group color: Cyan -->
   <string name="tab_group_color_cyan">Бірюзовий</string>
   <!-- Tab group color: Green -->

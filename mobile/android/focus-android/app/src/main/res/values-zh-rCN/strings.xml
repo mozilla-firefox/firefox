@@ -550,9 +550,9 @@
   <!-- Preference title for enhanced tracking protection settings. -->
   <string name="enhanced_tracking_protection">增强型跟踪保护</string>
   <!-- Enhanced tracking protection preference description when the tracking protection is disabled for this site. -->
-  <string name="enhanced_tracking_protection_state_off">已关闭此网站的跟踪保护</string>
+  <string name="enhanced_tracking_protection_state_off">已对此网站关闭跟踪保护</string>
   <!-- Enhanced tracking protection preference description when the tracking protection is enabled for this site. -->
-  <string name="enhanced_tracking_protection_state_on">已开启此网站的跟踪保护</string>
+  <string name="enhanced_tracking_protection_state_on">已对此网站开启跟踪保护</string>
   <!-- Label that indicates a site is using a secure connection. -->
   <string name="secure_connection">连接安全</string>
   <!-- Label that indicates a site is using a insecure connection. -->

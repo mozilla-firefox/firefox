@@ -410,6 +410,8 @@
     item in the list of browsers. Clicking it will open the app store installed on the device (usually that's Google Play).
   -->
   <string name="download_firefox" tools:ignore="BrandUsage">ፋየርፎክስ አውርድ</string>
+  <!-- Link in the header of the tracking protection panel when the site is secure. Tapping it opens a page showing the website's certificate details. -->
+  <string name="connection_details_secure_connection_link">ደህንነቱ የተጠበቀ ግንኙነት</string>
   <string name="preference_autocomplete_duplicate_url_error">ዩአርኤል አስቀድሞ አለ</string>
   <!-- Label for the Find in page button -->
   <string name="find_in_page">በገጽ ውስጥ ያግኙ</string>
