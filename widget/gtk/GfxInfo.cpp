@@ -1430,8 +1430,8 @@ const nsTArray<RefPtr<GfxDriverInfo>>& GfxInfo::GetGfxDriverInfo() {
         OperatingSystem::Linux, ScreenSizeStatus::All, BatteryStatus::All,
         WindowProtocol::All, DriverVendor::MesaAll, DeviceFamily::All,
         nsIGfxInfo::FEATURE_WEBGPU, nsIGfxInfo::FEATURE_BLOCKED_DRIVER_VERSION,
-        DRIVER_LESS_THAN, V(25, 0, 4, 0),
-        "FEATURE_FAILURE_WEBGPU_MESA_BUG_1979007", "Mesa 25.0.4");
+        DRIVER_LESS_THAN, V(26, 0, 1, 0), "FEATURE_FAILURE_WEBGPU_OLD_MESA",
+        "Mesa 26.0.1");
 
     ////////////////////////////////////
 
