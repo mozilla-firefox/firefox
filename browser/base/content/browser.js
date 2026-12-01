@@ -3576,9 +3576,8 @@ const DynamicShortcutTooltip = {
     if (nodeId in this.nodeToShortcutMap) {
       let shortcut = document.getElementById(this.nodeToShortcutMap[nodeId]);
       if (shortcut) {
-        // A key cleared in about:keyboard has neither attribute.
         args.push(
-          shortcut.hasAttribute("key") || shortcut.hasAttribute("keycode")
+          ShortcutUtils.hasShortcut(shortcut)
             ? ShortcutUtils.prettifyShortcut(shortcut)
             : ""
         );

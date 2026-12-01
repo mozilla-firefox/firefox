@@ -248,7 +248,9 @@
           }
           return null;
         }
-        return imports.ShortcutUtils.prettifyShortcut(key);
+        return imports.ShortcutUtils.hasShortcut(key)
+          ? imports.ShortcutUtils.prettifyShortcut(key)
+          : null;
       })();
 
       this._accelTextIsDerived = true;
