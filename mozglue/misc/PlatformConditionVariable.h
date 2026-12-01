@@ -22,8 +22,13 @@ namespace detail {
 
 class ConditionVariableImpl {
  public:
+#if defined(XP_WIN) || defined(XP_LINUX)
+  constexpr ConditionVariableImpl() = default;
+  ~ConditionVariableImpl() = default;
+#else
   MFBT_API ConditionVariableImpl();
   MFBT_API ~ConditionVariableImpl();
+#endif
 
   ConditionVariableImpl(const ConditionVariableImpl&) = delete;
   ConditionVariableImpl& operator=(const ConditionVariableImpl&) = delete;

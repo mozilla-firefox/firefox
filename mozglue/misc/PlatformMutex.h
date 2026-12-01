@@ -25,12 +25,13 @@ class ConditionVariableImpl;
 
 class MutexImpl {
  public:
-#if defined(XP_WIN)
+#if (defined(XP_WIN) || defined(XP_LINUX)) && !defined(MOZ_TSAN)
   constexpr MutexImpl() = default;
+  ~MutexImpl() = default;
 #else
   explicit MFBT_API MutexImpl();
-#endif
   MFBT_API ~MutexImpl();
+#endif
 
   MutexImpl(const MutexImpl&) = delete;
   void operator=(const MutexImpl&) = delete;

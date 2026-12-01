@@ -11,6 +11,6 @@ MOZ_RUNINIT ThreadRegistry::RegistryContainer
     ThreadRegistry::sRegistryContainer;
 
 /* static */
-MOZ_RUNINIT ThreadRegistry::RegistryMutex ThreadRegistry::sRegistryMutex;
+MOZ_GLOBINIT ThreadRegistry::RegistryMutex ThreadRegistry::sRegistryMutex;
 
 }  // namespace mozilla::profiler
