@@ -1296,6 +1296,42 @@ fn test_migrate_deks_preserves_ciphertext() {
 }
 
 #[test]
+fn test_migrate_deks_rolls_back_on_failure() {
+    let keystore = Keystore::new_in_memory().expect("Failed to create keystore");
+    let from = mint_local(&keystore);
+    let to = mint_local(&keystore);
+
+    keystore.create_dek("a", &from, true, 32).expect("create a");
+    keystore.create_dek("b", &from, true, 32).expect("create b");
+    // Sorts last, and cannot be switched: the target already wraps it.
+    keystore.create_dek("c", &from, true, 32).expect("create c");
+    keystore.add_kek("c", &from, &to).expect("add target to c");
+
+    let (a_before, _) = keystore.get_dek("a", &from).expect("get a before");
+
+    keystore
+        .migrate_deks(&from, &to)
+        .expect_err("a DEK the target already wraps fails the migration");
+
+    for name in ["a", "b"] {
+        assert_eq!(
+            keystore.list_keks(name).expect("list"),
+            vec![from.clone()],
+            "a switched DEK is back under the source KEK only"
+        );
+    }
+    let (a_after, _) = keystore.get_dek("a", &from).expect("get a after");
+    assert_eq!(a_before, a_after, "DEK bytes unchanged across the rollback");
+    assert_eq!(
+        keystore.list_keks("c").expect("list c"),
+        vec![from.clone(), to.clone()],
+        "the DEK that failed is left as it was"
+    );
+
+    keystore.close();
+}
+
+#[test]
 fn test_create_kek_identifier_deterministic_and_idempotent() {
     let keystore = Keystore::new_in_memory().expect("keystore");
     // A non-empty identifier yields a deterministic, well-known kek_ref.
