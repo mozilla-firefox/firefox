@@ -10151,6 +10151,9 @@ void nsTextFrame::AddInlineMinISizeForFlow(gfxContext* aRenderingContext,
   gfxFloat tabWidth = -1;
   const uint32_t start = FindStartAfterSkippingWhitespace(
       &provider, aData, textStyle, &iter, flowEndInTextRun);
+  if (aData->mAtStartOfLine) {
+    provider.SetStartOfLine(iter);
+  }
 
   // text-combine-upright frame is constantly 1em on inline-axis; but if it has
   // a following sibling with the same style, it contributes nothing.
