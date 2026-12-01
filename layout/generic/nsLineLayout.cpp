@@ -2857,12 +2857,13 @@ static void SlideSpanFrameRect(nsIFrame* aFrame, nscoord aDeltaWidth) {
   aFrame->SetPosition(p);
 }
 
-bool nsLineLayout::TrimTrailingWhiteSpaceIn(PerSpanData* psd,
-                                            nscoord* aDeltaISize) {
+nsLineLayout::TrimState nsLineLayout::TrimTrailingIn(PerSpanData* psd,
+                                                     nscoord* aDeltaISize,
+                                                     TrimState aState) {
+  *aDeltaISize = 0;
   PerFrameData* pfd = psd->mFirstFrame;
   if (!pfd) {
-    *aDeltaISize = 0;
-    return false;
+    return aState;
   }
   pfd = pfd->Last();
   while (nullptr != pfd) {
@@ -2876,80 +2877,114 @@ bool nsLineLayout::TrimTrailingWhiteSpaceIn(PerSpanData* psd,
     WritingMode lineWM = mRootSpan->mWritingMode;
     if (childSpan) {
       // Maybe the child span has the trailing white-space in it?
-      if (TrimTrailingWhiteSpaceIn(childSpan, aDeltaISize)) {
-        nscoord deltaISize = *aDeltaISize;
-        if (deltaISize) {
-          // Adjust the child spans frame size
-          pfd->mBounds.ISize(lineWM) -= deltaISize;
+      nscoord deltaISize;
+      aState = TrimTrailingIn(childSpan, &deltaISize, aState);
+      if (deltaISize) {
+        // Adjust the child spans frame size
+        pfd->mBounds.ISize(lineWM) -= deltaISize;
+        if (psd != mRootSpan) {
+          // When the child span is not a direct child of the block
+          // we need to update the child spans frame rectangle
+          // because it most likely will not be done again. Spans
+          // that are direct children of the block will be updated
+          // later, however, because the VerticalAlignFrames method
+          // will be run after this method.
+          nsSize containerSize = ContainerSizeForSpan(childSpan);
+          nsIFrame* f = pfd->mFrame;
+          LogicalRect r(lineWM, f->GetRect(), containerSize);
+          r.ISize(lineWM) -= deltaISize;
+          f->SetRect(lineWM, r, containerSize);
+        }
+
+        // Adjust the inline end edge of the span that contains the child span
+        psd->mICoord -= deltaISize;
+        *aDeltaISize += deltaISize;
+
+        // Slide any frames that follow the child span over by the
+        // correct amount. The only thing that can follow the child
+        // span is empty stuff, so we are just making things
+        // sensible (keeping the combined area honest).
+        PerFrameData* next = pfd;
+        while (next->mNext) {
+          next = next->mNext;
+          next->mBounds.IStart(lineWM) -= deltaISize;
           if (psd != mRootSpan) {
             // When the child span is not a direct child of the block
-            // we need to update the child spans frame rectangle
+            // we need to update the child span's frame rectangle
             // because it most likely will not be done again. Spans
             // that are direct children of the block will be updated
             // later, however, because the VerticalAlignFrames method
             // will be run after this method.
-            nsSize containerSize = ContainerSizeForSpan(childSpan);
-            nsIFrame* f = pfd->mFrame;
-            LogicalRect r(lineWM, f->GetRect(), containerSize);
-            r.ISize(lineWM) -= deltaISize;
-            f->SetRect(lineWM, r, containerSize);
-          }
-
-          // Adjust the inline end edge of the span that contains the child span
-          psd->mICoord -= deltaISize;
-
-          // Slide any frames that follow the child span over by the
-          // correct amount. The only thing that can follow the child
-          // span is empty stuff, so we are just making things
-          // sensible (keeping the combined area honest).
-          while (pfd->mNext) {
-            pfd = pfd->mNext;
-            pfd->mBounds.IStart(lineWM) -= deltaISize;
-            if (psd != mRootSpan) {
-              // When the child span is not a direct child of the block
-              // we need to update the child span's frame rectangle
-              // because it most likely will not be done again. Spans
-              // that are direct children of the block will be updated
-              // later, however, because the VerticalAlignFrames method
-              // will be run after this method.
-              SlideSpanFrameRect(pfd->mFrame, deltaISize);
-            }
+            SlideSpanFrameRect(next->mFrame, deltaISize);
           }
         }
-        return true;
+      }
+      if (aState.Done()) {
+        return aState;
       }
     } else if (!pfd->mIsTextFrame && !pfd->mSkipWhenTrimmingWhitespace) {
       // If we hit a frame on the end that's not text and not a placeholder,
-      // then there is no trailing whitespace to trim. Stop the search.
-      *aDeltaISize = 0;
-      return true;
+      // then there is no trailing whitespace to trim and no letter-spacing
+      // to trim either. Stop the search.
+      aState.mWhitespaceDone = true;
+      aState.mLetterSpacingDone = true;
+      return aState;
     } else if (pfd->mIsTextFrame) {
-      // Call TrimTrailingWhiteSpace even on empty textframes because they
-      // might have a soft hyphen which should now appear, changing the frame's
-      // width
-      nsTextFrame::TrimOutput trimOutput =
-          static_cast<nsTextFrame*>(pfd->mFrame)
-              ->TrimTrailingWhiteSpace(
-                  mLineContainerRI.mRenderingContext->GetDrawTarget());
-#ifdef NOISY_TRIM
-      psd->mFrame->mFrame->ListTag(stdout);
-      printf(": trim of ");
-      pfd->mFrame->ListTag(stdout);
-      printf(" returned %d\n", trimOutput.mDeltaWidth);
-#endif
+      auto* textFrame = static_cast<nsTextFrame*>(pfd->mFrame);
+      mozilla::gfx::DrawTarget* drawTarget =
+          mLineContainerRI.mRenderingContext->GetDrawTarget();
+      nscoord deltaISize = 0;
+      bool changed = false;
 
-      if (trimOutput.mChanged) {
+      if (!aState.mWhitespaceDone) {
+        // Call TrimTrailingWhiteSpace even on empty textframes because they
+        // might have a soft hyphen which should now appear, changing the
+        // frame's width
+        nsTextFrame::TrimOutput trimOutput =
+            textFrame->TrimTrailingWhiteSpace(drawTarget);
+#ifdef NOISY_TRIM
+        psd->mFrame->mFrame->ListTag(stdout);
+        printf(": trim of ");
+        pfd->mFrame->ListTag(stdout);
+        printf(" returned %d\n", trimOutput.mDeltaWidth);
+#endif
+        deltaISize = trimOutput.mDeltaWidth;
+        changed = trimOutput.mChanged;
+        if (deltaISize) {
+          // If any trailing space is trimmed, the justification opportunity
+          // generated by the space should be removed as well.
+          pfd->mJustificationInfo.CancelOpportunityForTrimmedSpace();
+        }
+        if (pfd->mIsNonEmptyTextFrame || trimOutput.mChanged) {
+          aState.mWhitespaceDone = true;
+        }
+      }
+
+      // The first frame that still has content once trailing whitespace is
+      // gone holds the last character on the line.
+      if (!aState.mLetterSpacingDone &&
+          textFrame->GetTextRun(nsTextFrame::eInflated) &&
+          textFrame
+                  ->GetTrimmedOffsets(
+                      textFrame->CharacterDataBuffer(),
+                      nsTextFrame::TrimmedOffsetFlags::NotPostReflow |
+                          nsTextFrame::TrimmedOffsetFlags::NoTrimBefore)
+                  .mLength > 0) {
+        nscoord trimmedSpacing =
+            textFrame->TrimTrailingLetterSpacing(drawTarget);
+        deltaISize += trimmedSpacing;
+        changed |= trimmedSpacing != 0;
+        aState.mLetterSpacingDone = true;
+      }
+
+      if (changed) {
         pfd->mRecomputeOverflow = true;
       }
 
       // Delta width not being zero means that
       // there is trimmed space in the frame.
-      if (trimOutput.mDeltaWidth) {
-        pfd->mBounds.ISize(lineWM) -= trimOutput.mDeltaWidth;
-
-        // If any trailing space is trimmed, the justification opportunity
-        // generated by the space should be removed as well.
-        pfd->mJustificationInfo.CancelOpportunityForTrimmedSpace();
+      if (deltaISize) {
+        pfd->mBounds.ISize(lineWM) -= deltaISize;
 
         // See if the text frame has already been placed in its parent
         if (psd != mRootSpan) {
@@ -2959,15 +2994,17 @@ bool nsLineLayout::TrimTrailingWhiteSpaceIn(PerSpanData* psd,
         }
 
         // Adjust containing span's right edge
-        psd->mICoord -= trimOutput.mDeltaWidth;
+        psd->mICoord -= deltaISize;
+        *aDeltaISize += deltaISize;
 
         // Slide any frames that follow the text frame over by the
         // right amount. The only thing that can follow the text
         // frame is empty stuff, so we are just making things
         // sensible (keeping the combined area honest).
-        while (pfd->mNext) {
-          pfd = pfd->mNext;
-          pfd->mBounds.IStart(lineWM) -= trimOutput.mDeltaWidth;
+        PerFrameData* next = pfd;
+        while (next->mNext) {
+          next = next->mNext;
+          next->mBounds.IStart(lineWM) -= deltaISize;
           if (psd != mRootSpan) {
             // When the child span is not a direct child of the block
             // we need to update the child spans frame rectangle
@@ -2975,27 +3012,24 @@ bool nsLineLayout::TrimTrailingWhiteSpaceIn(PerSpanData* psd,
             // that are direct children of the block will be updated
             // later, however, because the VerticalAlignFrames method
             // will be run after this method.
-            SlideSpanFrameRect(pfd->mFrame, trimOutput.mDeltaWidth);
+            SlideSpanFrameRect(next->mFrame, deltaISize);
           }
         }
       }
 
-      if (pfd->mIsNonEmptyTextFrame || trimOutput.mChanged) {
-        // Pass up to caller so they can shrink their span
-        *aDeltaISize = trimOutput.mDeltaWidth;
-        return true;
+      if (aState.Done()) {
+        return aState;
       }
     }
     pfd = pfd->mPrev;
   }
 
-  *aDeltaISize = 0;
-  return false;
+  return aState;
 }
 
 bool nsLineLayout::TrimTrailingWhiteSpace() {
   nscoord deltaISize;
-  TrimTrailingWhiteSpaceIn(mRootSpan, &deltaISize);
+  TrimTrailingIn(mRootSpan, &deltaISize, TrimState());
   return 0 != deltaISize;
 }
 

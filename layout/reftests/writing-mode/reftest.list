@@ -180,7 +180,7 @@ fuzzy-if(gtkWidget,0-1,0-25) fuzzy-if(cocoaWidget,0-1,0-2) == 1302389-scrolled-r
 fuzzy-if(Android,0-54,0-852) == 1302389-scrolled-rect-2d.html 1302389-scrolled-rect-2-ref.html
 
 == 1361631-mongolian-upright-1.html 1361631-mongolian-upright-1-ref.html
-fuzzy-if(gtkWidget,0-255,0-33) == 1395926-vertical-upright-gpos-1.html 1395926-vertical-upright-gpos-1-ref.html # TODO: this is maligned
+fuzzy-if(gtkWidget,0-255,0-35) == 1395926-vertical-upright-gpos-1.html 1395926-vertical-upright-gpos-1-ref.html # TODO: this is maligned
 == 1673510-1.html 1673510-1-ref.html # bug 1770273
 
 # Suite of tests from Gérard Talbot in bug 1079151

@@ -11529,6 +11529,16 @@
 #endif
   mirror: always
 
+# Whether letter-spacing after the last character of a line is trimmed.
+- name: layout.css.letter-spacing.trim-end
+  type: bool
+#ifdef NIGHTLY_BUILD
+  value: true
+#else
+  value: false
+#endif
+  mirror: always
+
 # Is support for motion-path url enabled?
 - name: layout.css.motion-path-url.enabled
   type: RelaxedAtomicBool
