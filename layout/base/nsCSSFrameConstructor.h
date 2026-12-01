@@ -335,25 +335,19 @@ class nsCSSFrameConstructor final : public nsFrameManager {
   nsContainerFrame* GetContentInsertionFrameFor(nsIContent* aContent);
 
   // This returns the outermost frame for the root element.
-  nsContainerFrame* GetRootElementFrame() const { return mRootElementFrame; }
+  nsContainerFrame* GetRootElementFrame() { return mRootElementFrame; }
   // This returns the frame for the root element that does not
   // have a pseudo-element style
-  nsIFrame* GetRootElementStyleFrame() const { return mRootElementStyleFrame; }
-  nsPageSequenceFrame* GetPageSequenceFrame() const {
-    return mPageSequenceFrame;
-  }
+  nsIFrame* GetRootElementStyleFrame() { return mRootElementStyleFrame; }
+  nsPageSequenceFrame* GetPageSequenceFrame() { return mPageSequenceFrame; }
   // Returns the outermost canvas frame. There's usually one per document, but
   // if but if we're in printing / paginated mode we might have multiple:  one
   // per page plus the background one.
-  nsCanvasFrame* GetCanvasFrame() const { return mCanvasFrame; }
+  nsCanvasFrame* GetCanvasFrame() { return mCanvasFrame; }
   // Get the frame that is the parent of the root element's frame.
-  nsCanvasFrame* GetDocElementContainingBlock() const {
+  nsCanvasFrame* GetDocElementContainingBlock() {
     return mDocElementContainingBlock;
   }
-  // Get the containing block for fixed-pos elements in the page. Note this is
-  // usually GetRootFrame(), except when printing, see also
-  // mDocElementContainingBlock.
-  nsContainerFrame* GetDocElementFixedPosContainingBlock() const;
 
   void AddSizeOfIncludingThis(nsWindowSizes& aSizes) const;
 
@@ -2069,7 +2063,7 @@ class nsCSSFrameConstructor final : public nsFrameManager {
   void CountersDirty();
 
   void ConstructAnonymousContentForRoot(nsFrameConstructorState& aState,
-                                        nsCanvasFrame* aCanvasFrame,
+                                        nsContainerFrame* aCanvasFrame,
                                         nsIContent* aDocElement, nsFrameList&);
 
  public:

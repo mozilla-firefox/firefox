@@ -99,8 +99,6 @@ class ViewportFrame : public nsContainerFrame {
  private:
   nsDisplayWrapList* MaybeWrapTopLayerList(nsDisplayListBuilder*,
                                            uint16_t aIndex, nsDisplayList&);
-  // Returns the top layer frame for aElement that this viewport should paint.
-  nsIFrame* GetTopLayerFrameFor(dom::Element* aElement) const;
 };
 
 }  // namespace mozilla

@@ -667,12 +667,6 @@ class MOZ_STACK_CLASS nsFrameConstructorState {
   nsFrameConstructorState(PresShell* aPresShell,
                           decltype(ForRepeatingTableHeaders));
 
-  enum { ForReplicatedFixedFrames };
-  nsFrameConstructorState(PresShell* aPresShell,
-                          decltype(ForReplicatedFixedFrames),
-                          nsPageContentFrame* aPageContentFrame,
-                          nsContainerFrame* aPageCanvasFrame);
-
   ~nsFrameConstructorState();
 
   // Process the frame insertions for all the out-of-flow nsAbsoluteItems.
@@ -780,39 +774,41 @@ class MOZ_STACK_CLASS nsFrameConstructorState {
                                            nsFrameState* aPlaceholderType);
 
  private:
+  enum class UseTopLayerList : bool { No, Yes };
+
   nsFrameConstructorState(PresShell* aPresShell,
                           nsContainerFrame* aFixedContainingBlock,
                           nsContainerFrame* aAbsoluteContainingBlock,
                           nsContainerFrame* aFloatContainingBlock,
-                          nsContainerFrame* aTopLayerAbsoluteContainingBlock,
-                          nsContainerFrame* aRealFixedContainingBlock);
+                          UseTopLayerList aUseTopLayerList);
 };
 
 nsFrameConstructorState::nsFrameConstructorState(
     PresShell* aPresShell, nsContainerFrame* aFixedContainingBlock,
     nsContainerFrame* aAbsoluteContainingBlock,
     nsContainerFrame* aFloatContainingBlock)
-    : nsFrameConstructorState(
-          aPresShell, aFixedContainingBlock, aAbsoluteContainingBlock,
-          aFloatContainingBlock,
-          aPresShell->FrameConstructor()->GetDocElementContainingBlock(),
-          aPresShell->FrameConstructor()
-              ->GetDocElementFixedPosContainingBlock()) {}
+    : nsFrameConstructorState(aPresShell, aFixedContainingBlock,
+                              aAbsoluteContainingBlock, aFloatContainingBlock,
+                              UseTopLayerList::Yes) {}
 
 nsFrameConstructorState::nsFrameConstructorState(
     PresShell* aPresShell, nsContainerFrame* aFixedContainingBlock,
     nsContainerFrame* aAbsoluteContainingBlock,
-    nsContainerFrame* aFloatContainingBlock,
-    nsContainerFrame* aTopLayerAbsoluteContainingBlock,
-    nsContainerFrame* aRealFixedContainingBlock)
+    nsContainerFrame* aFloatContainingBlock, UseTopLayerList aUseTopLayerList)
     : mPresContext(aPresShell->GetPresContext()),
       mPresShell(aPresShell),
       mFrameConstructor(aPresShell->FrameConstructor()),
       mFloatedList(aFloatContainingBlock),
       mAbsoluteList(aAbsoluteContainingBlock),
-      mTopLayerAbsoluteList(aTopLayerAbsoluteContainingBlock),
+      mTopLayerAbsoluteList(aUseTopLayerList == UseTopLayerList::Yes
+                                ? static_cast<nsContainerFrame*>(
+                                      mFrameConstructor->GetCanvasFrame())
+                                : nullptr),
       mAncestorFixedList(aFixedContainingBlock),
-      mRealFixedList(aRealFixedContainingBlock),
+      mRealFixedList(aUseTopLayerList == UseTopLayerList::Yes
+                         ? static_cast<nsContainerFrame*>(
+                               mFrameConstructor->GetRootFrame())
+                         : nullptr),
       // See PushAbsoluteContaningBlock below
       mFrameState(aPresShell->GetDocument()->GetLayoutHistoryState()),
       mCreatingExtraFrames(false),
@@ -822,34 +818,17 @@ nsFrameConstructorState::nsFrameConstructorState(
     if (aFixedContainingBlock == aAbsoluteContainingBlock) {
       return &mAbsoluteList;
     }
-    if (aAbsoluteContainingBlock == mRealFixedList.mContainingBlock ||
-        aFixedContainingBlock == mRealFixedList.mContainingBlock) {
+    if (aAbsoluteContainingBlock == mRealFixedList.mContainingBlock) {
       return &mRealFixedList;
     }
-    // We should put all the elements belonging to a CB in the same list,
-    // regardless of where they come from.
-    MOZ_ASSERT(mRealFixedList.mContainingBlock !=
-               mAncestorFixedList.mContainingBlock);
     return &mAncestorFixedList;
   }();
 }
 
 nsFrameConstructorState::nsFrameConstructorState(
     PresShell* aPresShell, decltype(ForRepeatingTableHeaders))
-    : nsFrameConstructorState(aPresShell, nullptr, nullptr, nullptr, nullptr,
-                              nullptr) {
-  mCreatingExtraFrames = true;
-}
-
-nsFrameConstructorState::nsFrameConstructorState(
-    PresShell* aPresShell, decltype(ForReplicatedFixedFrames),
-    nsPageContentFrame* aPageContentFrame, nsContainerFrame* aPageCanvasFrame)
-    : nsFrameConstructorState(
-          aPresShell, aPageContentFrame, nullptr,
-          aPresShell->FrameConstructor()->GetRootElementFrame(),
-          aPageCanvasFrame, aPageContentFrame) {
-  mCreatingExtraFrames = true;
-}
+    : nsFrameConstructorState(aPresShell, nullptr, nullptr, nullptr,
+                              UseTopLayerList::No) {}
 
 nsFrameConstructorState::~nsFrameConstructorState() {
   MOZ_COUNT_DTOR(nsFrameConstructorState);
@@ -924,15 +903,6 @@ void nsFrameConstructorState::MaybePushFloatContainingBlock(
 #ifdef DEBUG
   mFloatCBCandidate = aFloatCBCandidate;
 #endif
-}
-
-nsContainerFrame* nsCSSFrameConstructor::GetDocElementFixedPosContainingBlock()
-    const {
-  if (mCanvasFrame != mDocElementContainingBlock) {
-    MOZ_ASSERT(mDocElementContainingBlock->GetParent()->IsPageContentFrame());
-    return mDocElementContainingBlock->GetParent();
-  }
-  return static_cast<nsContainerFrame*>(GetRootFrame());
 }
 
 void nsFrameConstructorState::PushFloatContainingBlock(
@@ -2579,10 +2549,9 @@ nsIFrame* nsCSSFrameConstructor::ConstructDocElementFrame(
   // changing nsCanvasFrame (and a whole lot of other potentially unknown code)
   // to look at the last child to find the root frame rather than the first
   // child.
-  ConstructAnonymousContentForRoot(state, mDocElementContainingBlock,
+  ConstructAnonymousContentForRoot(state, mCanvasFrame,
                                    mRootElementFrame->GetContent(), frameList);
-  mDocElementContainingBlock->AppendFrames(FrameChildListID::Principal,
-                                           std::move(frameList));
+  mCanvasFrame->AppendFrames(FrameChildListID::Principal, std::move(frameList));
 
   return newFrame;
 }
@@ -2828,8 +2797,9 @@ void nsCSSFrameConstructor::SetUpDocElementContainingBlock(
 }
 
 void nsCSSFrameConstructor::ConstructAnonymousContentForRoot(
-    nsFrameConstructorState& aState, nsCanvasFrame* aCanvasFrame,
+    nsFrameConstructorState& aState, nsContainerFrame* aCanvasFrame,
     nsIContent* aDocElement, nsFrameList& aFrameList) {
+  NS_ASSERTION(aCanvasFrame->IsCanvasFrame(), "aFrame should be canvas frame!");
   MOZ_ASSERT(mRootElementFrame->GetContent() == aDocElement);
 
   AutoTArray<nsIAnonymousContentCreator::ContentInfo, 4> anonymousItems;
@@ -7350,6 +7320,7 @@ nsIFrame* nsCSSFrameConstructor::CreateContinuingTableFrame(
 
       nsFrameConstructorState state(
           mPresShell, nsFrameConstructorState::ForRepeatingTableHeaders);
+      state.mCreatingExtraFrames = true;
 
       ComputedStyle* const headerFooterComputedStyle = rowGroupFrame->Style();
       headerFooterFrame = static_cast<nsTableRowGroupFrame*>(
@@ -7577,6 +7548,7 @@ nsresult nsCSSFrameConstructor::ReplicateFixedFrames(
     return NS_ERROR_UNEXPECTED;
   }
 
+  nsFrameList fixedPlaceholders;
   nsIFrame* firstFixed =
       prevPageContentFrame->GetChildList(FrameChildListID::Absolute)
           .FirstChild();
@@ -7588,43 +7560,46 @@ nsresult nsCSSFrameConstructor::ReplicateFixedFrames(
   // This should not normally be possible (because fixed-pos elements should
   // be absolute containers) but fixed-pos tables currently aren't abs-pos
   // containers.
-  nsFrameConstructorState state(
-      mPresShell, nsFrameConstructorState::ForReplicatedFixedFrames,
-      aParentFrame, canvasFrame);
+  nsFrameConstructorState state(mPresShell, aParentFrame, nullptr,
+                                mRootElementFrame);
+  state.mCreatingExtraFrames = true;
+
+  // We can't use an ancestor filter here, because we're not going to
+  // be usefully recurring down the tree.  This means that other
+  // places in frame construction can't assume a filter is
+  // initialized!
 
   // Iterate across fixed frames and replicate each whose placeholder is a
   // descendant of aFrame. (We don't want to explicitly copy placeholders that
   // are within fixed frames, because that would cause duplicates on the new
   // page - bug 389619)
-  nsFrameList fixedPlaceholders;
   for (nsIFrame* fixed = firstFixed; fixed; fixed = fixed->GetNextSibling()) {
     nsIFrame* prevPlaceholder = fixed->GetPlaceholderFrame();
-    if (!prevPlaceholder || !nsLayoutUtils::IsProperAncestorFrame(
-                                prevCanvasFrame, prevPlaceholder)) {
-      continue;
+    if (prevPlaceholder && nsLayoutUtils::IsProperAncestorFrame(
+                               prevCanvasFrame, prevPlaceholder)) {
+      // We want to use the same style as the primary style frame for
+      // our content
+      nsIContent* content = fixed->GetContent();
+      ComputedStyle* computedStyle =
+          nsLayoutUtils::GetStyleFrame(content)->Style();
+      ItemFlags flags{ItemFlag::AllowPageBreak};
+      if (fixed->HasAnyStateBits(NS_FRAME_GENERATED_CONTENT)) {
+        flags += ItemFlag::IsGeneratedContent;
+      }
+      AutoFrameConstructionItemList items(this);
+      AddFrameConstructionItemsInternal(state, content, canvasFrame, true,
+                                        computedStyle, flags, items);
+      ConstructFramesFromItemList(state, items, canvasFrame,
+                                  /* aParentIsWrapperAnonBox = */ false,
+                                  fixedPlaceholders);
     }
-    // We want to use the same style as the primary style frame for
-    // our content
-    nsIContent* content = fixed->GetContent();
-    ComputedStyle* computedStyle =
-        nsLayoutUtils::GetStyleFrame(content)->Style();
-    ItemFlags flags{ItemFlag::AllowPageBreak};
-    if (fixed->HasAnyStateBits(NS_FRAME_GENERATED_CONTENT)) {
-      flags += ItemFlag::IsGeneratedContent;
-    }
-    AutoFrameConstructionItemList items(this);
-    AddFrameConstructionItemsInternal(state, content, canvasFrame, true,
-                                      computedStyle, flags, items);
-    ConstructFramesFromItemList(state, items, canvasFrame,
-                                /* aParentIsWrapperAnonBox = */ false,
-                                fixedPlaceholders);
   }
 
   // Add the placeholders to our primary child list.
   // XXXbz this is a little screwed up, since the fixed frames will have
   // broken auto-positioning. Oh, well.
-  MOZ_ASSERT(canvasFrame->PrincipalChildList().IsEmpty(),
-             "leaking frames; doc root continuation must be empty");
+  NS_ASSERTION(!canvasFrame->PrincipalChildList().FirstChild(),
+               "leaking frames; doc root continuation must be empty");
   canvasFrame->SetInitialChildList(FrameChildListID::Principal,
                                    std::move(fixedPlaceholders));
   return NS_OK;
