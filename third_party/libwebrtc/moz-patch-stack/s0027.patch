@@ -1005,7 +1005,7 @@ index c2cd569423..76fdeb6011 100644
          "/config/external/nspr",
          "/nsprpub/lib/ds",
 diff --git a/rtc_base/BUILD.gn b/rtc_base/BUILD.gn
-index a3aaff09dd..5dbcada4ab 100644
+index e5766298d3..6f290d529a 100644
 --- a/rtc_base/BUILD.gn
 +++ b/rtc_base/BUILD.gn
 @@ -406,6 +406,7 @@ rtc_library("sample_counter") {
@@ -1125,7 +1125,7 @@ index a3aaff09dd..5dbcada4ab 100644
  
  if (rtc_include_tests) {
    rtc_cc_test("async_packet_socket_unittest") {
-@@ -1563,6 +1581,7 @@ rtc_library("data_rate_limiter") {
+@@ -1564,6 +1582,7 @@ rtc_library("data_rate_limiter") {
  }
  
  rtc_library("unique_id_generator") {
@@ -1133,7 +1133,7 @@ index a3aaff09dd..5dbcada4ab 100644
    sources = [
      "unique_id_generator.cc",
      "unique_id_generator.h",
-@@ -1579,6 +1598,7 @@ rtc_library("unique_id_generator") {
+@@ -1580,6 +1599,7 @@ rtc_library("unique_id_generator") {
      "//third_party/abseil-cpp/absl/strings:string_view",
    ]
  }
@@ -1141,7 +1141,7 @@ index a3aaff09dd..5dbcada4ab 100644
  
  rtc_library("crc32") {
    sources = [
-@@ -1605,6 +1625,7 @@ rtc_library("stream") {
+@@ -1606,6 +1626,7 @@ rtc_library("stream") {
  }
  
  rtc_library("rtc_certificate_generator") {
@@ -1149,7 +1149,7 @@ index a3aaff09dd..5dbcada4ab 100644
    visibility = [ "*" ]
    sources = [
      "rtc_certificate_generator.cc",
-@@ -1619,6 +1640,7 @@ rtc_library("rtc_certificate_generator") {
+@@ -1620,6 +1641,7 @@ rtc_library("rtc_certificate_generator") {
      "//third_party/abseil-cpp/absl/functional:any_invocable",
    ]
  }
@@ -1157,7 +1157,7 @@ index a3aaff09dd..5dbcada4ab 100644
  
  rtc_source_set("ssl_header") {
    visibility = [ "*" ]
-@@ -1682,6 +1704,7 @@ rtc_library("crypto_random") {
+@@ -1683,6 +1705,7 @@ rtc_library("crypto_random") {
  }
  
  rtc_library("ssl") {
@@ -1165,7 +1165,7 @@ index a3aaff09dd..5dbcada4ab 100644
    visibility = [ "*" ]
    sources = [
      "openssl_key_pair.cc",
-@@ -1755,6 +1778,7 @@ rtc_library("ssl") {
+@@ -1756,6 +1779,7 @@ rtc_library("ssl") {
      deps += [ ":win32" ]
    }
  }
@@ -1173,7 +1173,7 @@ index a3aaff09dd..5dbcada4ab 100644
  
  rtc_library("ssl_adapter") {
    visibility = [ "*" ]
-@@ -3147,7 +3171,7 @@ if (rtc_include_tests) {
+@@ -3148,7 +3172,7 @@ if (rtc_include_tests) {
    }
  }
  
