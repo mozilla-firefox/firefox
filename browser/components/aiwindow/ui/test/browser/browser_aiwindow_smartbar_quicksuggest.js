@@ -41,10 +41,7 @@ function getSmartbarResultUrls(browser) {
 
 add_setup(async function () {
   await SpecialPowers.pushPrefEnv({
-    set: [
-      ["browser.smartwindow.endpoint", "http://localhost:0/v1"],
-      ["browser.search.suggest.enabled", false],
-    ],
+    set: [["browser.search.suggest.enabled", false]],
   });
 
   await QuickSuggestTestUtils.ensureQuickSuggestInit({

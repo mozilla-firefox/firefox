@@ -20,7 +20,6 @@ add_setup(async function () {
   await SpecialPowers.pushPrefEnv({
     set: [
       ["browser.search.suggest.enabled", false],
-      ["browser.smartwindow.endpoint", "http://localhost:0/v1"],
       ["browser.smartwindow.agent.enabled", true],
       [SUPPORTED_REGIONS_PREF, TEST_MARKETS],
     ],

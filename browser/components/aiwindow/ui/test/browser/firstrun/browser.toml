@@ -2,8 +2,6 @@
 prefs = [
   # firstrun.js skips the multi-stage onboarding's 1s screen transitions.
   "ui.prefersReducedMotion=1",
-  # The Smart Window new tab page sends model requests, which must stay local.
-  "browser.smartwindow.endpoint=http://localhost:0/v1",
 ]
 support-files = [
   "head.js",

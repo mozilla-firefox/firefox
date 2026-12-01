@@ -28,7 +28,6 @@ describe("Smart Window custom model selection", () => {
 
     // Clean up prefs that changed by tests
     Services.prefs.clearUserPref("browser.smartwindow.apiKey");
-    Services.prefs.clearUserPref("browser.smartwindow.endpoint");
     Services.prefs.clearUserPref("browser.smartwindow.firstrun.modelChoice");
     Services.prefs.clearUserPref("browser.smartwindow.model");
     Services.prefs.clearUserPref("browser.smartwindow.customEndpoint");

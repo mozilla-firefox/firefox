@@ -30,10 +30,7 @@ add_setup(async function () {
 
   // Set up test preferences to avoid network issues
   await SpecialPowers.pushPrefEnv({
-    set: [
-      ["browser.smartwindow.endpoint", "http://localhost:0/v1"],
-      ["dom.security.https_first", false],
-    ],
+    set: [["dom.security.https_first", false]],
   });
 });
 

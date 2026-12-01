@@ -77,6 +77,8 @@ async function pushSearchPrefs(
       [SEARCH_THE_WEB_FAST_PREF, fast],
       [SEARCH_THE_WEB_ANSWERS_PREF, answers],
     ],
+    // The answers path only runs on the default model endpoint.
+    clear: answers ? [["browser.smartwindow.endpoint"]] : [],
   });
 }
 

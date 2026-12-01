@@ -30,7 +30,6 @@ describe("Smart Window telemetry", () => {
     Services.prefs.clearUserPref("browser.smartwindow.firstrun.modelChoice");
     Services.prefs.clearUserPref("browser.smartwindow.model");
     Services.prefs.clearUserPref("browser.smartwindow.customEndpoint");
-    Services.prefs.clearUserPref("browser.smartwindow.endpoint");
     Services.prefs.clearUserPref("browser.smartwindow.apiKey");
     Services.fog.testResetFOG();
     await SpecialPowers.popPrefEnv();

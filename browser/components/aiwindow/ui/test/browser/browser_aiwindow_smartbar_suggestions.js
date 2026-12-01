@@ -18,10 +18,7 @@ ChromeUtils.defineESModuleGetters(this, {
 add_setup(async function () {
   // Prevent network requests for remote search suggestions during testing.
   await SpecialPowers.pushPrefEnv({
-    set: [
-      ["browser.search.suggest.enabled", false],
-      ["browser.smartwindow.endpoint", "http://localhost:0/v1"],
-    ],
+    set: [["browser.search.suggest.enabled", false]],
   });
 
   const fakeIntentEngine = {

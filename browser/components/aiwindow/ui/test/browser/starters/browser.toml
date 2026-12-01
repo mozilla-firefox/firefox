@@ -2,8 +2,6 @@
 prefs = [
   # A preloaded new tab can take the page openOnlyAIWindowTab opens.
   "browser.newtab.preload=false",
-  # Keep requests MockEngineManager doesn't answer off the network.
-  "browser.smartwindow.endpoint=http://localhost:0/v1",
 ]
 support-files = [
   "head.js",

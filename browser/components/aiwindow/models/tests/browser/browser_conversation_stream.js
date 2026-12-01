@@ -494,7 +494,6 @@ async function setupSmartPageChatEnvironment() {
       ["browser.search.suggest.enabled", false],
       ["browser.smartwindow.firstrun.hasCompleted", true],
       ["browser.smartwindow.chat.interactionCount", 0],
-      ["browser.smartwindow.endpoint", "http://localhost:0/v1"],
     ],
   });
 

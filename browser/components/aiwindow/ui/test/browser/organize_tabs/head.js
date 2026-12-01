@@ -125,7 +125,6 @@ async function closePanel(win) {
 add_setup(async function setup() {
   await SpecialPowers.pushPrefEnv({
     set: [
-      ["browser.smartwindow.endpoint", "http://localhost:0/v1"],
       ["browser.smartwindow.firstrun.hasCompleted", true],
       ["browser.ml.enable", true],
       ["browser.ml.modelHubRootUrl", "http://localhost:0/"],

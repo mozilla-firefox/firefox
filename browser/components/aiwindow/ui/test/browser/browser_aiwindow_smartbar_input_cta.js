@@ -19,10 +19,7 @@ SearchTestUtils.init(this);
 
 add_setup(async function () {
   await SpecialPowers.pushPrefEnv({
-    set: [
-      ["browser.search.suggest.enabled", false],
-      ["browser.smartwindow.endpoint", "http://localhost:0/v1"],
-    ],
+    set: [["browser.search.suggest.enabled", false]],
   });
 
   const fakeIntentEngine = {

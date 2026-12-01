@@ -316,10 +316,6 @@ add_task(async function test_prompt_selected_telemetry() {
     sb.stub(this.Chat, "fetchWithHistory");
     sb.stub(this.openAIEngine, "build");
 
-    await SpecialPowers.pushPrefEnv({
-      set: [["browser.smartwindow.endpoint", "http://localhost:0/v1"]],
-    });
-
     win = await openAIWindow();
     const browser = win.gBrowser.selectedBrowser;
 
@@ -346,7 +342,6 @@ add_task(async function test_prompt_selected_telemetry() {
       "prompt selected event includes the starter type"
     );
   } finally {
-    await SpecialPowers.popPrefEnv();
     if (win) {
       await BrowserTestUtils.closeWindow(win);
     }
