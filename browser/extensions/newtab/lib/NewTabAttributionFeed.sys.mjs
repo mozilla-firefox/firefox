@@ -15,8 +15,6 @@ ChromeUtils.defineESModuleGetters(lazy, {
 });
 
 const PREF_SYSTEM_ATTRIBUTION = "discoverystream.attribution.enabled";
-const PREF_UNIFIED_ADS_SPOCS_ENABLED = "unifiedAds.spocs.enabled";
-const PREF_UNIFIED_ADS_TILES_ENABLED = "unifiedAds.tiles.enabled";
 // topsites
 const PREF_FEED_TOPSITES = "feeds.topsites";
 const PREF_SYSTEM_TOPSITES = "feeds.system.topsites";
@@ -49,9 +47,7 @@ export class NewTabAttributionFeed {
       values[PREF_FEED_TOPSITES] && values[PREF_SYSTEM_TOPSITES];
 
     // Check all sponsored shortcuts prefs
-    const sponsoredTilesEnabled =
-      values[PREF_SHOW_SPONSORED_TOPSITES] &&
-      values[PREF_UNIFIED_ADS_TILES_ENABLED];
+    const sponsoredTilesEnabled = values[PREF_SHOW_SPONSORED_TOPSITES];
 
     // Check all stories prefs
     const storiesEnabled =
@@ -59,9 +55,7 @@ export class NewTabAttributionFeed {
 
     // Check all sponsored stories prefs
     const sponsoredStoriesEnabled =
-      values[PREF_UNIFIED_ADS_SPOCS_ENABLED] &&
-      values[PREF_SYSTEM_SHOW_SPONSORED] &&
-      values[PREF_SHOW_SPONSORED];
+      values[PREF_SYSTEM_SHOW_SPONSORED] && values[PREF_SHOW_SPONSORED];
 
     // Confirm at least one ads section (tiles, spocs) are enabled to allow attribution
     return (
@@ -89,8 +83,6 @@ export class NewTabAttributionFeed {
     switch (action.data.name) {
       case PREF_SYSTEM_ATTRIBUTION:
       case "trainhopConfig":
-      case PREF_UNIFIED_ADS_SPOCS_ENABLED:
-      case PREF_UNIFIED_ADS_TILES_ENABLED:
       case PREF_FEED_TOPSITES:
       case PREF_SYSTEM_TOPSITES:
       case PREF_SHOW_SPONSORED_TOPSITES:
