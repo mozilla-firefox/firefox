@@ -2899,19 +2899,67 @@ void QuotaManager::DecreaseUsageForClient(const ClientMetadata& aClientMetadata,
   originInfo->LockedDecreaseUsage(aClientMetadata.mClientType, aSize, lock);
 }
 
+namespace {
+
+Result<OriginCacheMap, nsresult> LoadOriginCacheIntoMap(
+    mozIStorageConnection& aConnection, PersistenceType aPersistenceType,
+    const Maybe<nsCString>& aOrigin);
+
+}  // namespace
+
 void QuotaManager::ResetUsageForClient(const ClientMetadata& aClientMetadata) {
   MOZ_ASSERT(!NS_IsMainThread());
   MOZ_ASSERT(IsBestEffortPersistenceType(aClientMetadata.mPersistenceType));
 
-  DirtyTrackingAutoLock lock(
-      mQuotaMutex, mGroupInfoPairs,
-      static_cast<const OriginMetadata&>(aClientMetadata));
-  if (!lock.IsValid()) {
+  {
+    DirtyTrackingAutoLock lock(
+        mQuotaMutex, mGroupInfoPairs,
+        static_cast<const OriginMetadata&>(aClientMetadata));
+    if (lock.IsValid()) {
+      RefPtr<OriginInfo> originInfo = lock.GetOriginInfo();
+      originInfo->LockedResetUsageForClient(aClientMetadata.mClientType, lock);
+      return;
+    }
+  }
+
+  // The origin is not in memory, so its row in the storage database is the
+  // only record of the client's usage. Zero it there and mark the row
+  // accessed and dirty so the next initialization loads and rescans the
+  // origin. Private origins never have a row.
+  AssertIsOnIOThread();
+
+  if (aClientMetadata.mIsPrivate) {
     return;
   }
 
-  RefPtr<OriginInfo> originInfo = lock.GetOriginInfo();
-  originInfo->LockedResetUsageForClient(aClientMetadata.mClientType, lock);
+  QM_WARNONLY_TRY(([this, &aClientMetadata]() -> Result<Ok, nsresult> {
+    QM_TRY_UNWRAP(auto cacheMap,
+                  LoadOriginCacheIntoMap(*mStorageConnection,
+                                         aClientMetadata.mPersistenceType,
+                                         Some(aClientMetadata.mOrigin)));
+
+    auto maybeMetadata = cacheMap.Extract(aClientMetadata.mPersistenceType,
+                                          aClientMetadata.mOrigin);
+    if (maybeMetadata.isNothing()) {
+      return Ok{};
+    }
+
+    auto metadata = maybeMetadata.extract();
+
+    const int64_t size =
+        metadata.mClientUsages[aClientMetadata.mClientType].valueOr(0);
+    metadata.mClientUsages[aClientMetadata.mClientType].reset();
+    metadata.mOriginUsage -= size;
+    QM_ASSERT_NOT_NEGATIVE(metadata.mOriginUsage);
+    metadata.mOriginUsage = std::max<int64_t>(metadata.mOriginUsage, 0);
+
+    metadata.mAccessed = true;
+    metadata.mDirty = true;
+
+    QM_TRY(MOZ_TO_RESULT(UpdateOriginMetadata(metadata)));
+
+    return Ok{};
+  }()));
 }
 
 UsageInfo QuotaManager::GetUsageForClient(PersistenceType aPersistenceType,
