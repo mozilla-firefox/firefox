@@ -239,7 +239,6 @@ const Fill = {
     "white",
     "black",
   ],
-  allowAlias: [...SYSTEM_COLORS],
   allowedTokens: [...versatileColorTokens],
   allowFunctions: ["url"],
   tokenTypes: ["icon-color"],
@@ -251,8 +250,6 @@ const Fill = {
     "outline",
   ],
   customFixes: customColorFixes,
-  customSuggestions: systemColorSuggestions,
-  warnSystemColors: true,
 };
 
 /** @type {PropertyTypeConfig} */
@@ -456,7 +453,6 @@ const Stroke = {
     "white",
     "black",
   ],
-  allowAlias: [...SYSTEM_COLORS],
   allowFunctions: ["url"],
   allowedTokens: [...versatileColorTokens],
   tokenTypes: ["icon-color"],
@@ -468,8 +464,6 @@ const Stroke = {
     "outline",
   ],
   customFixes: customColorFixes,
-  customSuggestions: systemColorSuggestions,
-  warnSystemColors: true,
 };
 
 /**
