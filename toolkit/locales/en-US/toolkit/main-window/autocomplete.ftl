@@ -38,9 +38,6 @@ autocomplete-more-options-for-entry = More options for { $entry }
 autocomplete-edit-password = Edit this password
 autocomplete-delete-password = Delete this password
 
-autocomplete-edit-address = Edit this address
-autocomplete-edit-payment-method = Edit this payment method
-
 # Tooltip for the trash button on an address row.
 autocomplete-delete-address = Delete this address
 # Accessible name for the button. Names the address so screen reader

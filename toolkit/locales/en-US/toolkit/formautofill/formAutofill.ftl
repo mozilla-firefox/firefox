@@ -146,13 +146,6 @@ autofill-card-network-mir = MIR
 autofill-card-network-unionpay = Union Pay
 autofill-card-network-visa = Visa
 
-# Used in autofill drop down suggestion to indicate what other categories Form Autofill will attempt to fill.
-autofill-category-address = address
-autofill-category-name = name
-autofill-category-organization = organization
-autofill-category-tel = phone
-autofill-category-email = email
-
 # This string is used in drop down suggestion when users try to autofill credit
 # card on an insecure website (without https).
 autofill-insecure-field-warning-description = { -brand-short-name } has detected an insecure site. Form Autofill is temporarily disabled.

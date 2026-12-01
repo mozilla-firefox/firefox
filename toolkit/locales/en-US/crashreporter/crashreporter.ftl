@@ -13,8 +13,6 @@ crashreporter-information = This application is run after a crash to report the 
 crashreporter-error = { -brand-short-name } had a problem and crashed. Unfortunately, the crash reporter is unable to submit a report for this crash.
 crashreporter-error-details-header = Details:
 
-crashreporter-no-run-message = This application is run after a crash to report the problem to the application vendor. It should not be run directly.
-
 crashreporter-button-details = Details…
 crashreporter-loading-details = Loading…
 
@@ -36,14 +34,11 @@ crashreporter-submit-in-progress = Submitting your report…
 crashreporter-submit-success = Report submitted successfully!
 crashreporter-submit-failure = There was a problem submitting your report.
 
-crashreporter-resubmit-status = Resending reports that previously failed to send…
-
 crashreporter-button-quit = Quit { -brand-short-name }
 
 crashreporter-button-restart = Restart { -brand-short-name }
 
 crashreporter-button-ok = OK
-crashreporter-button-close = Close
 
 # $id (String) - the crash id from the server, typically a UUID
 crashreporter-crash-identifier = Crash ID: { $id }

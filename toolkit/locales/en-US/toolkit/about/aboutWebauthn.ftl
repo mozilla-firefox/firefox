@@ -86,7 +86,6 @@ about-webauthn-stop-button = Stop
 # Clears the log of messages exchanged with a security token.
 about-webauthn-clear-button = Clear
 about-webauthn-start-enrollment-button = Start enrollment
-about-webauthn-update-button = Update
 
 ## Authenticator options fields
 ## Option fields correspond to the CTAP2 option IDs and definitions found in https://fidoalliance.org/specs/fido-v2.1-ps-20210615/fido-client-to-authenticator-protocol-v2.1-ps-20210615.html#option-id

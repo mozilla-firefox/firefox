@@ -23,16 +23,10 @@ videocontrols-enterfullscreen-button =
     .aria-label = Full Screen
 videocontrols-exitfullscreen-button =
     .aria-label = Exit Full Screen
-videocontrols-casting-button-label =
-    .aria-label = Cast to Screen
 # .offlabel is processed by the video control custom element to be used
 # as a text-track label
 videocontrols-closed-caption-off =
     .offlabel = Off
-
-# This string is used as part of the Picture-in-Picture video toggle button when
-# the mouse is hovering it.
-videocontrols-picture-in-picture-label = Picture-in-Picture
 
 # This string is used as the label for a variation of the Picture-in-Picture video
 # toggle button when the mouse is hovering over the video.

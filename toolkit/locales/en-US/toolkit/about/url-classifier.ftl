@@ -128,8 +128,6 @@ url-classifier-debug-file = Current log file
 
 url-classifier-trigger-update = Trigger Update
 url-classifier-not-available = N/A
-url-classifier-disable-sbjs-log = Disable Safe Browsing JS Log
-url-classifier-enable-sbjs-log = Enable Safe Browsing JS Log
 url-classifier-enabled = Enabled
 url-classifier-disabled = Disabled
 url-classifier-updating = updating

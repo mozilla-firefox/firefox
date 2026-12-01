@@ -97,8 +97,6 @@ about-logging-file-and-profiler-override = Can’t force file output and overrid
 #   $errorText (string) - The received error message, inserted as is.
 about-logging-unknown-error = An error happened: { $errorText }
 
-about-logging-configured-via-url = Option configured via URL
-
 ## The upload interface is shown only with the preference toolkit.aboutLogging.uploadProfileToCloud
 ## set to true. It is false by default, except on Android.
 

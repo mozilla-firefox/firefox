@@ -90,9 +90,6 @@ text-action-spell-dictionaries =
     .label = Languages
     .accesskey = L
 
-text-action-search-text-box-clear =
-    .title = Clear
-
 text-action-highlight-selection-2 =
     .label = Highlight Selection
     .accesskey = h

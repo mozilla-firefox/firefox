@@ -220,11 +220,6 @@ fp-certerror-self-signed-important-note = IMPORTANT NOTE: If you are trying to v
 #   $date (Date) - Certificate expiration date.
 fp-certerror-expired-why-dangerous-body = Sites use certificates issued by a certificate authority to prove they’re really who they say they are. { -brand-short-name } doesn’t trust this site because it looks like the certificate expired on { DATETIME($date, month: "numeric", day: "numeric", year: "numeric") }.
 
-# This string appears after the following string: "What makes the site look dangerous?" (fp-certerror-why-site-dangerous)
-# Variables:
-#   $date (Date) - Certificate start date.
-fp-certerror-not-yet-valid-why-dangerous-body = Sites use certificates issued by a certificate authority to prove they’re really who they say they are. { -brand-short-name } doesn’t trust this site because it looks like the certificate will not be valid until { DATETIME($date, month: "numeric", day: "numeric", year: "numeric") }.
-
 # This string appears after the following string: "What can you do about it?" (fp-certerror-what-can-you-do)
 # Variables:
 #   $date (Date) - Clock date.

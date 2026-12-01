@@ -90,8 +90,6 @@ neterror-sslkeylogging-warning =
 
 ## Specific error messages
 
-neterror-generic-error = { -brand-short-name } can’t load this page for some reason.
-
 neterror-load-error-try-again = The site could be temporarily unavailable or too busy. Try again in a few moments.
 neterror-load-error-connection = If you are unable to load any pages, check your computer’s network connection.
 neterror-load-error-firewall = If your computer or network is protected by a firewall or proxy, make sure that { -brand-short-name } is permitted to access the web.

@@ -59,7 +59,6 @@ webext-perms-update-accept =
     .label = Update
     .accesskey = U
 
-webext-perms-optional-perms-list-intro = It wants to:
 webext-perms-optional-perms-allow =
     .label = Allow
     .accesskey = A

@@ -188,7 +188,6 @@ CO01:
         - recommended-theme-1
         # toolkit/about/aboutSupport.ftl
         - app-basics-key-mozilla
-        - virtual-monitor-disp
         # toolkit/about/aboutTelemetry.ftl
         - about-telemetry-firefox-data-doc
         - about-telemetry-telemetry-client-doc
