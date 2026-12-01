@@ -42,7 +42,12 @@ const VALID_SURFACE = Object.freeze({
       children: ["intro", "tbl"],
     },
     { id: "hdr", component: "Header", title: "Installer Quotes" },
-    { id: "intro", component: "TextBlock", lead: "Three quotes, compared." },
+    {
+      id: "intro",
+      component: "TextBlock",
+      lead: "Three quotes, compared.",
+      image_position: "left",
+    },
     {
       id: "tbl",
       component: "RankedTable",
@@ -260,6 +265,85 @@ add_task(function test_bound_text_block_image_validates() {
   const result = buildSurface(surface, gEnv);
   Assert.ok(result.ok, JSON.stringify(result.errors));
   Assert.deepEqual(result.surface, surface, "the image binding is preserved");
+});
+
+add_task(function test_text_block_image_position() {
+  for (const position of ["left", "right"]) {
+    const surface = structuredClone(VALID_SURFACE);
+    surface.components[2].image = { src: "https://example.com/image.png" };
+    surface.components[2].image_position = position;
+    const result = buildSurface(surface, gEnv);
+    Assert.ok(result.ok, `"${position}" validates: ${result.errors}`);
+  }
+
+  const surface = structuredClone(VALID_SURFACE);
+  surface.components[2].image = { src: "https://example.com/image.png" };
+  surface.components[2].image_position = "top";
+  Assert.ok(
+    !buildSurface(surface, gEnv).ok,
+    "an image position other than left or right is rejected"
+  );
+});
+
+add_task(function test_text_block_image_requires_position() {
+  const surface = structuredClone(VALID_SURFACE);
+  surface.components[2].image = { src: "https://example.com/image.png" };
+  delete surface.components[2].image_position;
+  Assert.ok(
+    !buildSurface(surface, gEnv).ok,
+    "a TextBlock image without a position is rejected as written"
+  );
+});
+
+add_task(function test_bad_image_positions_alternate_in_page_order() {
+  const image = { src: "https://example.com/image.png" };
+  const surface = {
+    components: [
+      {
+        id: "root",
+        component: "Page",
+        header: "hdr",
+        children: ["one", "two", "three", "four", "five"],
+      },
+      HEADER,
+      {
+        id: "five",
+        component: "TextBlock",
+        lead: "Five",
+        image,
+        image_position: "center",
+      },
+      { id: "four", component: "TextBlock", lead: "Four", image },
+      { id: "two", component: "TextBlock", lead: "Two" },
+      {
+        id: "three",
+        component: "TextBlock",
+        lead: "Three",
+        image,
+        image_position: "left",
+      },
+      { id: "one", component: "TextBlock", lead: "One", image },
+    ],
+  };
+
+  const result = buildSurface(AITab.repairValidations(surface), gEnv);
+  Assert.ok(result.ok, JSON.stringify(result.errors));
+  const position = id =>
+    result.surface.components.find(component => component.id == id)
+      .image_position;
+  Assert.equal(position("one"), "left", "the first image starts on the left");
+  Assert.equal(position("two"), undefined, "a block without an image is kept");
+  Assert.equal(position("three"), "left", "a given position is kept");
+  Assert.equal(
+    position("four"),
+    "right",
+    "a missing position takes the side opposite the image before it"
+  );
+  Assert.equal(
+    position("five"),
+    "left",
+    "an invalid position takes the side opposite the image before it"
+  );
 });
 
 add_task(function test_unregistered_bound_image_is_removed() {

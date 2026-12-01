@@ -224,6 +224,7 @@
       "description": "Plain prose: a larger lead sentence followed by body paragraphs.",
       "additionalProperties": false,
       "anyOf": [{ "required": ["lead"] }, { "required": ["paragraphs"] }],
+      "dependentRequired": { "image": ["image_position"] },
       "properties": {
         "image": {
           "description": "A relevant image for the TextBlock",
@@ -231,6 +232,10 @@
             { "$ref": "#/$defs/Image" },
             { "$ref": "#/$defs/DataBinding" }
           ]
+        },
+        "image_position": {
+          "enum": ["left", "right"],
+          "description": "The side of the TextBlock the image sits on. Required when \"image\" is set. Alternate sides from one TextBlock with an image to the next."
         },
         "lead": {
           "$ref": "#/$defs/DynamicString",

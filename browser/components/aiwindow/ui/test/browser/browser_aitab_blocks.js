@@ -682,3 +682,95 @@ add_task(async function test_image_radius_follows_width() {
     [IMAGE_SRC]
   );
 });
+
+add_task(async function test_text_block_image_position() {
+  await withAITabDocument(
+    async src => {
+      await content.customElements.whenDefined("aitab-text-block");
+      const element = content.document.createElement("aitab-text-block");
+      // Lazy images only load once on screen, so keep it above the page.
+      content.document.body.prepend(element);
+      const block = element.wrappedJSObject;
+      block.heading = "Shirakawa-go";
+      block.paragraphs = Cu.cloneInto(["Thatched farmhouses."], content);
+      await block.updateComplete;
+      Assert.ok(
+        !block.shadowRoot.querySelector("aitab-image"),
+        "No image is rendered without one"
+      );
+
+      block.image = Cu.cloneInto({ src, alt_text: "A valley" }, content);
+      await block.updateComplete;
+      const image = block.shadowRoot.querySelector("aitab-image");
+      Assert.equal(image.src, src, "The image gets the src");
+      Assert.equal(image.alt, "A valley", "The image gets the alt text");
+
+      // The image only sits beside the text on a wide page.
+      Assert.greater(content.innerWidth, 900, "The page is wide");
+      const text = block.shadowRoot.querySelector(".aitab-text-block-text");
+      const imageLeft = () => image.getBoundingClientRect().left;
+      const textLeft = () => text.getBoundingClientRect().left;
+      Assert.less(imageLeft(), textLeft(), "The image is on the left");
+
+      block.imagePosition = "right";
+      await block.updateComplete;
+      Assert.greater(imageLeft(), textLeft(), "The image is on the right");
+    },
+    [IMAGE_SRC]
+  );
+});
+
+add_task(async function test_text_block_image_failure() {
+  await withAITabDocument(
+    async blockedSrc => {
+      await content.customElements.whenDefined("aitab-text-block");
+      const element = content.document.createElement("aitab-text-block");
+      content.document.body.prepend(element);
+      const block = element.wrappedJSObject;
+      block.heading = "Shirakawa-go";
+      block.paragraphs = Cu.cloneInto(["Thatched farmhouses."], content);
+      block.image = Cu.cloneInto({ src: blockedSrc }, content);
+      block.imagePosition = "right";
+      await block.updateComplete;
+
+      const image = block.shadowRoot.querySelector("aitab-image");
+      await ContentTaskUtils.waitForCondition(
+        () => image.matches(":state(failed)"),
+        "The image fails once the page CSP blocks it"
+      );
+      Assert.equal(
+        content.getComputedStyle(image).display,
+        "none",
+        "The failed image takes no space"
+      );
+
+      const plain = content.document.createElement("aitab-text-block");
+      element.after(plain);
+      plain.wrappedJSObject.heading = block.heading;
+      plain.wrappedJSObject.paragraphs = block.paragraphs;
+      await plain.wrappedJSObject.updateComplete;
+      Assert.greater(content.innerWidth, 900, "The page is wide");
+      for (const selector of [
+        ".aitab-text-block-heading",
+        ".aitab-text-block-content",
+      ]) {
+        const rect = el =>
+          el.wrappedJSObject.shadowRoot
+            .querySelector(selector)
+            .getBoundingClientRect();
+        Assert.equal(
+          rect(element).left,
+          rect(plain).left,
+          `${selector} starts where it does without an image`
+        );
+        Assert.equal(
+          rect(element).width,
+          rect(plain).width,
+          `${selector} is as wide as it is without an image`
+        );
+      }
+    },
+    // Remote images are blocked until they have a vetted path to the page.
+    ["https://example.com/image.png"]
+  );
+});
