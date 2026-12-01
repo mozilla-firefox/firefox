@@ -1,5 +1,6 @@
 [DEFAULT]
 support-files = ["head.js"]
+prefs = ["browser.highlightToSearch.featureGate=false"]
 
 ["browser_accessibility.js"]
 

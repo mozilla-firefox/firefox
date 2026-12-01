@@ -11,6 +11,14 @@ const { SearchService } = ChromeUtils.importESModule(
   "moz-src:///toolkit/components/search/SearchService.sys.mjs"
 );
 
+add_setup(async function () {
+  // Bug 2097793 will revisit these tests for when Highlight to Search is on
+  // by default.
+  await SpecialPowers.pushPrefEnv({
+    set: [["browser.highlightToSearch.featureGate", false]],
+  });
+});
+
 /**
  * Check that shortcuts aren't shown by default
  */

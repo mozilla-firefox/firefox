@@ -86,11 +86,13 @@ add_task(async function test_private_window_impression_counts_disabled() {
  * follows both the feature gate and the setting.
  */
 add_task(async function test_enabled_metric() {
+  // The metric is only recorded when a pref changes, so start with a state
+  // that differs from the default whichever channel the test runs on.
   for (const [gate, enabled] of [
+    [false, false],
     [true, true],
     [true, false],
     [false, true],
-    [false, false],
   ]) {
     await SpecialPowers.pushPrefEnv({
       set: [

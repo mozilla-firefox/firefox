@@ -22,6 +22,7 @@ add_task(async function test_got_actor() {
 add_task(async function test_actor_disabled() {
   await SpecialPowers.pushPrefEnv({
     set: [
+      ["browser.highlightToSearch.featureGate", false],
       ["browser.ml.chat.provider", ""],
       ["browser.ml.chat.page", false],
       ["browser.ml.chat.shortcuts", false],
