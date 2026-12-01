@@ -327,9 +327,9 @@ A group ending in `-rotation` assigns the review to one of its members in turn.
    * - #webdriver-reviewers
      - Marionette and geckodriver (including MozBase Rust), and Remote Protocol with WebDriver BiDi, and CDP.
      - `Member list <https://phabricator.services.mozilla.com/project/members/103/>`__
-   * - #webgpu-reviewers
+   * - #gfx-webgpu-reviewers
      - WebGPU code
-     - `Member list <https://phabricator.services.mozilla.com/project/members/170/>`__
+     - `Member list <https://phabricator.services.mozilla.com/project/members/285/>`__
    * - #webidl
      - WebIDL
      - `Member list <https://phabricator.services.mozilla.com/project/members/112/>`__

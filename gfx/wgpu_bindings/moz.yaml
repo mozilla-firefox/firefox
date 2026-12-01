@@ -13,7 +13,7 @@ origin:
   license: ['MIT', 'Apache-2.0']
 
 updatebot:
-    maintainer-phab: "#webgpu-reviewers"
+    maintainer-phab: "#gfx-webgpu-reviewers"
     maintainer-bz: jimb@mozilla.com
     try-preset: webgpu
     tasks:

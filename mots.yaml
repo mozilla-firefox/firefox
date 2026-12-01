@@ -3408,7 +3408,7 @@ modules:
       url: <https://wiki.mozilla.org/Platform/GFX/WebGPU>
       components:
         - Core::Graphics::WebGPU
-      review_group: webgpu-reviewers
+      review_group: gfx-webgpu-reviewers
       owners_emeritus:
         - *kvark
       peers_emeritus:

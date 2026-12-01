@@ -13,7 +13,7 @@ origin:
   license: ['BSD-3-Clause']
 
 updatebot:
-    maintainer-phab: '#webgpu-reviewers!'
+    maintainer-phab: '#gfx-webgpu-reviewers!'
     maintainer-bz: egubler@mozilla.com
     try-preset: webgpu
     tasks:
