@@ -14,6 +14,7 @@ import mozilla.components.browser.state.state.createTab
 import mozilla.components.browser.state.store.BrowserStore
 import mozilla.components.concept.engine.Engine
 import mozilla.components.concept.engine.EngineSession
+import mozilla.components.concept.engine.media.PictureInPictureVideoDetails
 import mozilla.components.support.test.any
 import mozilla.components.support.test.argumentCaptor
 import mozilla.components.support.test.mock
@@ -105,7 +106,13 @@ class PictureInPictureWindowFeatureTest {
     }
 
     private fun enter(tabId: String) {
-        store.dispatch(PictureInPictureAction.EnterAction(tabId, mock<EngineSession>()))
+        store.dispatch(
+            PictureInPictureAction.EnterAction(
+                tabId,
+                mock<EngineSession>(),
+                PictureInPictureVideoDetails(videoWidth = 1920, videoHeight = 1080),
+            )
+        )
         testDispatcher.scheduler.advanceUntilIdle()
     }
 

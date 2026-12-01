@@ -99,6 +99,8 @@ class PictureInPictureTest : BaseSessionTest() {
         mainSession.loadTestPath(VIDEO_WEBM_PATH)
         mainSession.waitForPageStop()
         mainSession.playVideo()
+        val expectedWidth = (mainSession.evaluateJS("document.querySelector('video').videoWidth") as Double).toInt()
+        val expectedHeight = (mainSession.evaluateJS("document.querySelector('video').videoHeight") as Double).toInt()
 
         sessionRule.delegateDuringNextWait(
             object : PictureInPictureController.SessionPictureInPicture.Delegate {
@@ -106,6 +108,7 @@ class PictureInPictureTest : BaseSessionTest() {
                 override fun onEnterPictureInPicture(
                     session: GeckoSession,
                     placementToken: String,
+                    videoDetails: PictureInPictureController.VideoDetails,
                 ) {
                     assertThat(
                         "Should be notified for the requesting session",
@@ -117,6 +120,8 @@ class PictureInPictureTest : BaseSessionTest() {
                         placementToken.isNotEmpty(),
                         equalTo(true),
                     )
+                    assertThat("The video width should be provided", videoDetails.videoWidth, equalTo(expectedWidth))
+                    assertThat("The video height should be provided", videoDetails.videoHeight, equalTo(expectedHeight))
                 }
             }
         )
@@ -142,6 +147,7 @@ class PictureInPictureTest : BaseSessionTest() {
                 override fun onEnterPictureInPicture(
                     session: GeckoSession,
                     placementToken: String,
+                    videoDetails: PictureInPictureController.VideoDetails,
                 ) {
                     fail("A paused at start video must not enter picture-in-picture")
                 }
@@ -241,6 +247,7 @@ class PictureInPictureTest : BaseSessionTest() {
                 override fun onEnterPictureInPicture(
                     session: GeckoSession,
                     placementToken: String,
+                    videoDetails: PictureInPictureController.VideoDetails,
                 ) {
                     assertThat(
                         "Should be notified for the requesting session",
@@ -645,6 +652,7 @@ class PictureInPictureTest : BaseSessionTest() {
         override fun onEnterPictureInPicture(
             session: GeckoSession,
             placementToken: String,
+            videoDetails: PictureInPictureController.VideoDetails,
         ) {
             this.placementToken = placementToken
             enterCount++

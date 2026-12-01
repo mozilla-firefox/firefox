@@ -5,6 +5,7 @@
 package mozilla.components.browser.state.state
 
 import mozilla.components.concept.engine.EngineSession
+import mozilla.components.concept.engine.media.PictureInPictureVideoDetails
 
 /**
  * Represents the state of the window showing a video in picture-in-picture.
@@ -22,8 +23,10 @@ data class PictureInPictureWindowState(
  *
  * @property tabId ID of the tab the video comes from.
  * @property engineSession The session cloning the video.
+ * @property videoDetails Details of the video.
  */
 data class PictureInPictureSession(
     val tabId: String,
     val engineSession: EngineSession,
+    val videoDetails: PictureInPictureVideoDetails,
 )

@@ -5,6 +5,7 @@
 package org.mozilla.fenix.pictureinpicture
 
 import mozilla.components.browser.state.store.BrowserStore
+import mozilla.components.concept.base.crash.CrashReporting
 import mozilla.components.concept.engine.Engine
 import mozilla.components.feature.pictureinpicture.AbstractPictureInPictureActivity
 import mozilla.components.feature.pictureinpicture.PictureInPictureUseCases
@@ -17,6 +18,7 @@ class PictureInPictureActivity : AbstractPictureInPictureActivity() {
     override val pictureInPictureUseCases: PictureInPictureUseCases by lazy {
         components.useCases.pictureInPictureUseCases
     }
+    override val crashReporter: CrashReporting by lazy { components.analytics.crashReporter }
 
     override fun isAppInForeground(): Boolean = components.appStore.state.isForeground
 }
