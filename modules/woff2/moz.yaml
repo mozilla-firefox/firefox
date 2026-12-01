@@ -1,8 +1,8 @@
 schema: 1
 
 bugzilla:
-  product: Toolkit
-  component: "General"
+  product: Core
+  component: "Graphics: Text"
 
 origin:
   name: woff2
@@ -10,15 +10,26 @@ origin:
 
   url: https://github.com/google/woff2
 
-  release: 4721483ad780ee2b63cb787bfee4aa64b61a0446 (2022-03-30T15:59:13Z).
-  revision: 4721483ad780ee2b63cb787bfee4aa64b61a0446
+  release: v1.0.3 (2026-11-30T18:30:08-06:00).
+  revision: v1.0.3
 
   license: MIT
+
+updatebot:
+  maintainer-phab: jfkthame
+  maintainer-bz: jfkthame@gmail.com
+  fuzzy-query: "'web-platform-tests | 'reftest !'print !'jsref"
+  fuzzy-paths:
+    - layout/reftests/font-face
+    - testing/web-platform/tests/css/WOFF2
+  tasks:
+    - type: vendoring
+      enabled: true
 
 vendoring:
   url: https://github.com/google/woff2
   source-hosting: github
-  tracking: commit
+  tracking: tag
 
   exclude:
     - ".*"
