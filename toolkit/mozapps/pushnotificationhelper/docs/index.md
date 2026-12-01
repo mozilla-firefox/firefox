@@ -140,16 +140,21 @@ There's no way to know how many messages are pending, so it waits until they
 stop arriving:
 
 - `app.backgroundNotifications.receivePushMessages.perMessageTimeoutMs`
-  (default 5 seconds) restarts on every message. When it expires, receiving
-  stops.
+  (default 5 seconds) starts when the Push service finishes its handshake with
+  autopush, so a slow handshake doesn't use it up. It restarts on every
+  message. When it expires, receiving stops.
 - `app.backgroundNotifications.receivePushMessages.totalTimeoutMs` (default 60
-  seconds) never restarts, so a stream of messages can't keep Firefox alive
-  forever. When it expires, new messages are ignored and left on the server for
-  the next time.
+  seconds) starts right away and never restarts, so a stream of messages, or a
+  handshake that never completes, can't keep Firefox alive forever. When it
+  expires, new messages are ignored and left on the server for the next time.
 
 A message counts as pending until its `push-message-handled` notification
 fires, which happens after its service worker's push event settles. Receiving
 doesn't stop while any message is pending. Then Firefox exits.
+
+If the Push service is disabled, or Firefox is offline or has
+`dom.push.connection.enabled` set to false, it won't connect to autopush and no
+message can arrive, so Firefox exits right away.
 
 ## Stopping the helper
 
@@ -220,3 +225,5 @@ messages and notifications each wake delivers.
   modules.
 - `toolkit/components/push/test/browser/` tests the `--receive-push-messages`
   handler.
+- `toolkit/components/push/test/xpcshell/` tests the timers of the
+  `--receive-push-messages` handler.

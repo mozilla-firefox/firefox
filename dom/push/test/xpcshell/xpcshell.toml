@@ -57,6 +57,8 @@ run-sequentially = ["true"] # This will delete all existing push subscriptions.
 
 ["test_quota_with_notification.js"]
 
+["test_ready_notification.js"]
+
 ["test_reconnect_retry.js"]
 
 ["test_record.js"]
