@@ -35,10 +35,10 @@ index f8d556cd2b..914ddd637d 100644
      // Timing frame info: all important timestamps for a full lifetime of a
      // single 'timing frame'.
 diff --git a/modules/rtp_rtcp/source/rtcp_receiver.cc b/modules/rtp_rtcp/source/rtcp_receiver.cc
-index bac016c0a5..d190357293 100644
+index ecba2fa967..f3bf2d0258 100644
 --- a/modules/rtp_rtcp/source/rtcp_receiver.cc
 +++ b/modules/rtp_rtcp/source/rtcp_receiver.cc
-@@ -317,11 +317,13 @@ RTCPReceiver::ConsumeReceivedXrReferenceTimeInfo() {
+@@ -318,11 +318,13 @@ RTCPReceiver::ConsumeReceivedXrReferenceTimeInfo() {
  
  void RTCPReceiver::RemoteRTCPSenderInfo(uint32_t* packet_count,
                                          uint32_t* octet_count,

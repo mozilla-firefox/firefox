@@ -199,10 +199,10 @@ index 32126f7696..1cc203c22b 100644
  static constexpr size_t kNumMediaTypes = 5;
  enum class RtpPacketMediaType : size_t {
 diff --git a/modules/rtp_rtcp/source/rtcp_receiver.cc b/modules/rtp_rtcp/source/rtcp_receiver.cc
-index 7fc478dee4..bac016c0a5 100644
+index 9a9c705776..ecba2fa967 100644
 --- a/modules/rtp_rtcp/source/rtcp_receiver.cc
 +++ b/modules/rtp_rtcp/source/rtcp_receiver.cc
-@@ -155,6 +155,7 @@ RTCPReceiver::RTCPReceiver(const Environment& env,
+@@ -156,6 +156,7 @@ RTCPReceiver::RTCPReceiver(const Environment& env,
        rtp_rtcp_(owner),
        registered_ssrcs_(config),
        network_link_rtcp_observer_(config.network_link_rtcp_observer),
@@ -210,7 +210,7 @@ index 7fc478dee4..bac016c0a5 100644
        rtcp_intra_frame_observer_(config.intra_frame_callback),
        network_state_estimate_observer_(config.network_state_estimate_observer),
        report_interval_(config.rtcp_report_interval_ms > 0
-@@ -654,6 +655,10 @@ bool RTCPReceiver::HandleBye(const CommonHeader& rtcp_block) {
+@@ -655,6 +656,10 @@ bool RTCPReceiver::HandleBye(const CommonHeader& rtcp_block) {
      return false;
    }
  
@@ -221,7 +221,7 @@ index 7fc478dee4..bac016c0a5 100644
    // Clear our lists.
    rtts_ = {};
    EraseIf(received_report_blocks_, [&](const auto& elem) {
-@@ -1040,12 +1045,21 @@ std::vector<rtcp::TmmbItem> RTCPReceiver::TmmbrReceived() {
+@@ -1044,12 +1049,21 @@ std::vector<rtcp::TmmbItem> RTCPReceiver::TmmbrReceived() {
  }
  
  bool RTCPReceiver::RtcpRrTimeoutLocked(Timestamp now) {

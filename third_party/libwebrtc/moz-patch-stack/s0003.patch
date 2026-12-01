@@ -28,10 +28,10 @@ index f564447c0f..ab0736d1ee 100644
      // single 'timing frame'.
      std::optional<webrtc::TimingFrameInfo> timing_frame_info;
 diff --git a/modules/rtp_rtcp/source/rtcp_receiver.cc b/modules/rtp_rtcp/source/rtcp_receiver.cc
-index 9e0a8068c2..ee15673ebc 100644
+index 5498f6870f..a2d411643d 100644
 --- a/modules/rtp_rtcp/source/rtcp_receiver.cc
 +++ b/modules/rtp_rtcp/source/rtcp_receiver.cc
-@@ -314,6 +314,13 @@ RTCPReceiver::ConsumeReceivedXrReferenceTimeInfo() {
+@@ -315,6 +315,13 @@ RTCPReceiver::ConsumeReceivedXrReferenceTimeInfo() {
    return last_xr_rtis;
  }
  
