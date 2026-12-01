@@ -817,6 +817,7 @@ class BrowsertimeResultsHandler(PerftestResultsHandler):
                     raw_result,
                     conversion=conversion,
                     last_result=last_result,
+                    raw_results=raw_btresults,
                 )
             elif any(raw_result["extras"]):
                 # Each entry here is a separate cold pageload iteration
@@ -870,7 +871,8 @@ class BrowsertimeResultsHandler(PerftestResultsHandler):
                     "support_class instead of the results.py/output.py parsing."
                 )
 
-            _extract_android_power_vals()
+            if "powerUsage" not in bt_result["measurements"]:
+                _extract_android_power_vals()
 
             results.append(bt_result)
 

@@ -14,6 +14,9 @@ from results import (
 
 LOG = RaptorLogger(component="perftest-support-class")
 
+# Number of cycles in a run allowed to miss a measurement.
+MAX_SKIPPED_CYCLES = 1
+
 conversion = (
     ("fnbpaint", "firstPaint"),
     ("fcp", ["paintTiming", "first-contentful-paint"]),
@@ -62,6 +65,14 @@ class PageloadSupport(BasePythonSupport):
         self.measure = None
         self.power_test = False
         self.failed_vismets = []
+        self.chimera = False
+        self._reset_run()
+
+    def _reset_run(self):
+        self.skip_fcp = None
+        self.cycle_offset = 0
+        self.cycles = set()
+        self.skipped_cycles = set()
 
     def setup_test(self, next_test, args):
         self.perfstats = next_test.get("perfstats", False)
@@ -73,43 +84,72 @@ class PageloadSupport(BasePythonSupport):
         self.test_type = next_test.get("type", "")
         self.measure = next_test.get("measure", [])
         self.power_test = args.power_test
+        self.chimera = getattr(args, "chimera", False)
 
-    def handle_result(self, bt_result, raw_result, last_result=False, **kwargs):
-        # extracting values from browserScripts and statistics
-        for bt, raptor in conversion:
-            if self.measure is not None and bt not in self.measure:
-                continue
+    def handle_result(
+        self, bt_result, raw_result, last_result=False, raw_results=None, **kwargs
+    ):
+        """Parse one browsertime result into bt_result.
+
+        :param raw_results: all the browsertime results of the run, used to
+            make decisions that apply to the whole run.
+        """
+
+        def __kept_cycles(per_cycle):
+            return [val for i, val in enumerate(per_cycle) if i in kept]
+
+        cycles = raw_result["browserScripts"]
+        non_firefox = bool(self.app) and self.app.lower() in (
+            NON_FIREFOX_BROWSERS + NON_FIREFOX_BROWSERS_MOBILE
+        )
+        if self.skip_fcp is None:
+            # Some non-Firefox browsers don't report FCP at all.
+            fcp_path = dict(conversion)["fcp"]
+            self.skip_fcp = non_firefox and not any(
+                _get_raptor_val(c["timings"], fcp_path)
+                for result in (raw_results or [raw_result])
+                for c in result["browserScripts"]
+            )
+        measured = [
+            (bt, raptor)
+            for bt, raptor in conversion
+            if (self.measure is None or bt in self.measure)
             # chrome and safari we just measure fcp and loadtime; skip fnbpaint and dcf
-            if (
-                self.app
-                and self.app.lower()
-                in NON_FIREFOX_BROWSERS + NON_FIREFOX_BROWSERS_MOBILE
-                and bt
-                in (
-                    "fnbpaint",
-                    "dcf",
-                )
-            ):
-                continue
+            and not (non_firefox and bt in ("fnbpaint", "dcf"))
+            and not (self.skip_fcp and bt == "fcp")
+        ]
 
-            # FCP uses a different path to get the timing, so we need to do
-            # some checks here
-            if bt == "fcp" and not _get_raptor_val(
-                raw_result["browserScripts"][0]["timings"],
-                raptor,
-            ):
-                continue
+        # Browsers sometimes fail to report a measurement in a cycle. Drop
+        # cycles missing any measurement from every metric so that replicates
+        # of all metrics stay in the same cycle order.
+        kept = {
+            i
+            for i, cycle in enumerate(cycles)
+            if all(_get_raptor_val(cycle["timings"], raptor) for _, raptor in measured)
+        }
 
-            # XXX looping several times in the list, could do better
-            for cycle in raw_result["browserScripts"]:
-                if bt not in bt_result["measurements"]:
-                    bt_result["measurements"][bt] = []
-                val = _get_raptor_val(cycle["timings"], raptor)
-                if not val:
-                    raise MissingResultsError(
-                        f"Browsertime cycle missing {raptor} measurement"
-                    )
-                bt_result["measurements"][bt].append(val)
+        # In chimera mode the cold and warm results hold one load of each
+        # browser cycle, so both share the same cycle IDs.
+        cycle_ids = range(self.cycle_offset, self.cycle_offset + len(cycles))
+        if not self.chimera:
+            self.cycle_offset += len(cycles)
+        self.cycles.update(cycle_ids)
+        self.skipped_cycles.update(
+            cycle_ids[i] for i in range(len(cycles)) if i not in kept
+        )
+        if len(kept) < len(cycles):
+            LOG.warning(
+                f"Browsertime skipping {len(cycles) - len(kept)}/{len(cycles)} "
+                f"cycles of {raw_result['info']['url']} missing a measurement"
+            )
+
+        for bt, raptor in measured:
+            vals = [
+                _get_raptor_val(c["timings"], raptor) for c in __kept_cycles(cycles)
+            ]
+            if not vals:
+                continue
+            bt_result["measurements"].setdefault(bt, []).extend(vals)
 
             # let's add the browsertime statistics; we'll use those for overall values
             # instead of calculating our own based on the replicates
@@ -118,14 +158,14 @@ class PageloadSupport(BasePythonSupport):
             )
 
         if self.perfstats:
-            for cycle in raw_result["geckoPerfStats"]:
+            for cycle in __kept_cycles(raw_result["geckoPerfStats"]):
                 for metric in cycle:
                     bt_result["measurements"].setdefault(
                         "perfstat-" + metric, []
                     ).append(cycle[metric])
 
         if self.browsertime_visualmetrics:
-            for cycle in raw_result["visualMetrics"]:
+            for cycle in __kept_cycles(raw_result["visualMetrics"]):
                 for metric in cycle:
                     if "progress" in metric.lower():
                         # Bug 1665750 - Determine if we should display progress
@@ -145,11 +185,23 @@ class PageloadSupport(BasePythonSupport):
                         "visualMetrics"
                     ][metric]
 
-        power_vals = raw_result.get("android").get("power", {})
+        power_vals = [
+            round(vals["powerUsage"] * (1 * 10**-6), 2)
+            for vals in __kept_cycles(raw_result.get("android").get("power", []))
+        ]
         if power_vals:
-            bt_result["measurements"].setdefault("powerUsage", []).extend([
-                round(vals["powerUsage"] * (1 * 10**-6), 2) for vals in power_vals
-            ])
+            bt_result["measurements"].setdefault("powerUsage", []).extend(power_vals)
+
+        if last_result:
+            skipped, total = len(self.skipped_cycles), len(self.cycles)
+            self._reset_run()
+            LOG.info(f"Browsertime skipped {skipped}/{total} cycles")
+            if skipped > MAX_SKIPPED_CYCLES or skipped == total:
+                raise MissingResultsError(
+                    f"Browsertime skipped {skipped}/{total} cycles missing a "
+                    f"measurement; at most {MAX_SKIPPED_CYCLES} may be skipped, "
+                    "and not all of them"
+                )
 
     def _process_measurements(self, suite, test, measurement_name, replicates):
         subtest = {}
