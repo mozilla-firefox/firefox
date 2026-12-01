@@ -38,7 +38,12 @@ const IMAGE_POLICY = Object.freeze({
 const IMAGE_POLICIES = Object.freeze({
   TextBlock: { policy: IMAGE_POLICY.INDEPENDENT },
   RankedTable: { policy: IMAGE_POLICY.ALL_OR_NONE, collection: "rows" },
-  Timeline: { policy: IMAGE_POLICY.ALL_OR_NONE, collection: "items" },
+  // A timeline also never shows the same image against two entries.
+  Timeline: {
+    policy: IMAGE_POLICY.ALL_OR_NONE,
+    collection: "items",
+    distinct: true,
+  },
   Highlights: { policy: IMAGE_POLICY.ALL_OR_NONE, collection: "items" },
 });
 
@@ -325,8 +330,11 @@ export class A2UI {
   }
 
   #applyImagePolicy(component) {
-    const { policy, collection: property } =
-      IMAGE_POLICIES[component?.component] ?? {};
+    const {
+      policy,
+      collection: property,
+      distinct,
+    } = IMAGE_POLICIES[component?.component] ?? {};
 
     if (policy !== IMAGE_POLICY.ALL_OR_NONE) {
       return component;
@@ -339,10 +347,14 @@ export class A2UI {
     }
 
     const items = collection.filter(Boolean);
-    const hasMixedImages =
-      items.some(item => item.image) && items.some(item => !item.image);
+    const sources = items
+      .filter(item => item.image)
+      .map(item => item.image.src);
+    const hasMixedImages = !!sources.length && sources.length < items.length;
+    const hasRepeatedImages =
+      distinct && new Set(sources).size < sources.length;
 
-    if (!hasMixedImages) {
+    if (!hasMixedImages && !hasRepeatedImages) {
       return component;
     }
 
