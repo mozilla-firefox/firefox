@@ -224,11 +224,14 @@ void MacroAssemblerLOONG64::ma_li(Register dest, ImmWord imm) {
   const int64_t value = imm.value;
   const uint64_t uvalue = static_cast<uint64_t>(value);
 
+  if (value == 0) {
+    ma_move(dest, zero);
+    return;
+  }
   if (is_intN(value, 12)) {
     as_addi_w(dest, zero, value);
     return;
   }
-
   if (is_uintN(value, 12)) {
     as_ori(dest, zero, value);
     return;
@@ -1555,7 +1558,9 @@ void MacroAssemblerLOONG64::ma_li(Register dest, ImmGCPtr ptr) {
 }
 
 void MacroAssemblerLOONG64::ma_li(Register dest, Imm32 imm) {
-  if (is_intN(imm.value, 12)) {
+  if (imm.value == 0) {
+    ma_move(dest, zero);
+  } else if (is_intN(imm.value, 12)) {
     as_addi_w(dest, zero, imm.value);
   } else if (is_uintN(imm.value, 12)) {
     as_ori(dest, zero, imm.value & 0xfff);
