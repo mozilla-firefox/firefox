@@ -762,7 +762,7 @@ index d44aea8210..bfd9b64e28 100644
      deps = [ ":google_test_runner_delegate" ]
    }
 diff --git a/test/fuzzers/BUILD.gn b/test/fuzzers/BUILD.gn
-index d1009b5499..aa26e54d25 100644
+index 99ed2dc3c6..3d23c13b02 100644
 --- a/test/fuzzers/BUILD.gn
 +++ b/test/fuzzers/BUILD.gn
 @@ -6,7 +6,7 @@
