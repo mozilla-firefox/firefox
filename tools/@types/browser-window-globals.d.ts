@@ -105,7 +105,6 @@ declare namespace BrowserWindow {
 
   const DynamicShortcutTooltip: {
     nodeToTooltipMap: Record<string, string>;
-    cache: Map<string, string>;
     getText(nodeId: string): string;
   };
 

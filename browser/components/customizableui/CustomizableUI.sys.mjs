@@ -2948,11 +2948,6 @@ var CustomizableUIInternal = {
    * @param {Element} [aTargetNode]
    */
   addShortcut(aShortcutNode, aTargetNode = aShortcutNode) {
-    // Detect if we've already been here before.
-    if (aTargetNode.hasAttribute("shortcut")) {
-      return;
-    }
-
     // Use documentGlobal.document to ensure we get the right doc even for
     // elements in template tags.
     let { document } = aShortcutNode.documentGlobal;
@@ -2972,10 +2967,14 @@ var CustomizableUIInternal = {
       return;
     }
 
-    aTargetNode.setAttribute(
-      "shortcut",
-      lazy.ShortcutUtils.prettifyShortcut(shortcut)
-    );
+    // A key cleared in about:keyboard has neither attribute.
+    let prettyShortcut =
+      shortcut.hasAttribute("key") || shortcut.hasAttribute("keycode")
+        ? lazy.ShortcutUtils.prettifyShortcut(shortcut)
+        : "";
+    if (aTargetNode.getAttribute("shortcut") != prettyShortcut) {
+      aTargetNode.setAttribute("shortcut", prettyShortcut);
+    }
   },
 
   /**
