@@ -1,0 +1,278 @@
+<!DOCTYPE HTML>
+<html>
+<head>
+  <title>VideoFrame.copyTo() of a buffer frame cropped on all four sides, with and without a format conversion</title>
+  <script src="/tests/SimpleTest/SimpleTest.js"></script>
+  <link rel="stylesheet" type="text/css" href="/tests/SimpleTest/test.css" />
+</head>
+<body>
+<script>
+// Frames constructed from a buffer with a visibleRect that crops all four
+// sides. The spec lets a browser keep only the visible rect of such a buffer,
+// while Firefox keeps the whole coded picture. Each converted copy is compared with the same
+// region of a copy of the whole coded picture converted the same way, which
+// the spec does not require to match exactly. This is also the only test of
+// copies whose rect reaches outside the visible rect but within the coded size.
+//
+// Each sample encodes where it comes from, so every copied sample can be
+// checked against its source position. A YUV plane counts up in raster order
+// from its own start value, wrapping at 256. The start values differ so that
+// planes of the same size, U and V or Y and A, never hold the same value at the
+// same position, and a copy that mixes them up fails. An RGBA pixel holds its x
+// and y.
+const PLANE_START = { Y: 0, U: 64, V: 128, A: 192 };
+
+function sample(plane, planeWidth, x, y) {
+  return (PLANE_START[plane] + y * planeWidth + x) & 0xff;
+}
+
+function rgbaPixel(x, y) {
+  return [x & 0xff, y & 0xff, (x + y) & 0xff, 0xff];
+}
+
+function bgraPixel(x, y) {
+  const [r, g, b, a] = rgbaPixel(x, y);
+  return [b, g, r, a];
+}
+
+// Returns the tightly packed planes of a width x height frame in format. The
+// width and height are even, so each chroma plane is half as wide and high.
+function makeBuffer(format, width, height) {
+  ok(format === "RGBA" || format === "NV12" || format === "I420" || format === "I420A", `Unsupported format: ${format}`);
+  if (format === "RGBA") {
+    const data = new Uint8Array(width * height * 4);
+    for (let y = 0; y < height; ++y) {
+      for (let x = 0; x < width; ++x) {
+        data.set(rgbaPixel(x, y), (y * width + x) * 4);
+      }
+    }
+    return data;
+  }
+  const hasAlpha = format === "I420A";
+  const chromaWidth = width / 2;
+  const chromaHeight = height / 2;
+  const lumaSize = width * height;
+  const chromaSize = chromaWidth * chromaHeight;
+  const data = new Uint8Array(lumaSize * (hasAlpha ? 2 : 1) + chromaSize * 2);
+  // NV12, I420 and I420A all start with the Y plane.
+  for (let y = 0; y < height; ++y) {
+    for (let x = 0; x < width; ++x) {
+      data[y * width + x] = sample("Y", width, x, y);
+    }
+  }
+  if (format === "NV12") {
+    // One plane of interleaved U and V samples.
+    for (let y = 0; y < chromaHeight; ++y) {
+      for (let x = 0; x < chromaWidth; ++x) {
+        const offset = lumaSize + y * width + x * 2;
+        data[offset] = sample("U", chromaWidth, x, y);
+        data[offset + 1] = sample("V", chromaWidth, x, y);
+      }
+    }
+    return data;
+  }
+  // I420 and I420A: a U plane, then a V plane, then for I420A an alpha plane.
+  for (let y = 0; y < chromaHeight; ++y) {
+    for (let x = 0; x < chromaWidth; ++x) {
+      const offset = lumaSize + y * chromaWidth + x;
+      data[offset] = sample("U", chromaWidth, x, y);
+      data[offset + chromaSize] = sample("V", chromaWidth, x, y);
+    }
+  }
+  if (hasAlpha) {
+    const alphaOffset = lumaSize + chromaSize * 2;
+    for (let y = 0; y < height; ++y) {
+      for (let x = 0; x < width; ++x) {
+        data[alphaOffset + y * width + x] = sample("A", width, x, y);
+      }
+    }
+  }
+  return data;
+}
+
+const YUV_COLOR_SPACE = { matrix: "bt709", primaries: "bt709",
+                          transfer: "bt709", fullRange: false };
+
+function makeFrame(format, size, visibleRect) {
+  const init = { format, codedWidth: size.width, codedHeight: size.height,
+                 timestamp: 0 };
+  if (format !== "RGBA") {
+    init.colorSpace = YUV_COLOR_SPACE;
+  }
+  if (visibleRect) {
+    init.visibleRect = visibleRect;
+  }
+  return new VideoFrame(makeBuffer(format, size.width, size.height), init);
+}
+
+async function copyFrame(frame, options) {
+  const buf = new Uint8Array(frame.allocationSize(options));
+  const layouts = await frame.copyTo(buf, options);
+  return { buf, layouts };
+}
+
+// Compares a copied plane of w x h samples with expect(i, j).
+function checkPlane(label, buf, layout, w, h, bytesPerSample, expect) {
+  let mismatches = 0;
+  let first = "";
+  for (let j = 0; j < h; ++j) {
+    for (let i = 0; i < w; ++i) {
+      const offset = layout.offset + j * layout.stride + i * bytesPerSample;
+      const got = Array.from(buf.subarray(offset, offset + bytesPerSample));
+      const want = [].concat(expect(i, j));
+      if (got.some((v, k) => v !== want[k])) {
+        if (!mismatches) {
+          first = `; first at (${i},${j}): [${got}] != [${want}]`;
+        }
+        ++mismatches;
+      }
+    }
+  }
+  is(mismatches, 0, `${label}${first}`);
+}
+
+// Checks a copy of rect in the frame's own format against the samples
+// makeBuffer() wrote at the same coded positions.
+function checkSameFormat(label, frame, copy, rect) {
+  ok(frame.format === "RGBA" || frame.format === "NV12" || frame.format === "I420" || frame.format === "I420A", `Unsupported format: ${frame.format}`);
+
+  const { buf, layouts } = copy;
+
+  if (frame.format === "RGBA") {
+    checkPlane(`${label} RGBA`, buf, layouts[0], rect.width, rect.height, 4,
+               (i, j) => rgbaPixel(rect.x + i, rect.y + j));
+    return;
+  }
+
+  const width = frame.codedWidth;
+  checkPlane(`${label} Y`, buf, layouts[0], rect.width, rect.height, 1,
+             (i, j) => sample("Y", width, rect.x + i, rect.y + j));
+
+  const chromaWidth = width / 2;
+  const cx = rect.x / 2;
+  const cy = rect.y / 2;
+  const cw = Math.ceil(rect.width / 2);
+  const ch = Math.ceil(rect.height / 2);
+
+  if (frame.format === "NV12") {
+    checkPlane(`${label} UV`, buf, layouts[1], cw, ch, 2,
+               (i, j) => [sample("U", chromaWidth, cx + i, cy + j),
+                          sample("V", chromaWidth, cx + i, cy + j)]);
+    return;
+  }
+
+  // format is I420 or I420A now
+  checkPlane(`${label} U`, buf, layouts[1], cw, ch, 1,
+             (i, j) => sample("U", chromaWidth, cx + i, cy + j));
+  checkPlane(`${label} V`, buf, layouts[2], cw, ch, 1,
+             (i, j) => sample("V", chromaWidth, cx + i, cy + j));
+  if (frame.format === "I420A") {
+    checkPlane(`${label} A`, buf, layouts[3], rect.width, rect.height, 1,
+               (i, j) => sample("A", width, rect.x + i, rect.y + j));
+  }
+}
+
+// Checks an RGBA or BGRA copy of rect against expected(x, y), the pixel
+// expected from coded position (x, y).
+function checkRGB(label, copy, rect, expected) {
+  checkPlane(label, copy.buf, copy.layouts[0], rect.width, rect.height, 4,
+             (i, j) => expected(rect.x + i, rect.y + j));
+}
+
+// Returns a function giving the pixel at (x, y) of an RGBA or BGRA copy.
+function pixelsOf(copy) {
+  const { offset, stride } = copy.layouts[0];
+  return (x, y) => {
+    const o = offset + y * stride + x * 4;
+    return Array.from(copy.buf.subarray(o, o + 4));
+  };
+}
+
+const rectString = r => `{${r.x},${r.y} ${r.width}x${r.height}}`;
+
+// Copies frame, a crop of the coded picture whole, with and without a
+// conversion: its visible rect, a rect inside it, a rect reaching into the
+// margins around it, and the whole coded rect.
+async function checkCopies(name, frame, whole) {
+  const vr = frame.visibleRect;
+  info(`${name}: ${frame.format} coded=${frame.codedWidth}x` +
+       `${frame.codedHeight} visibleRect=${rectString(vr)}`);
+
+  const margin = 4;
+  const inner = { x: vr.x + margin, y: vr.y + margin,
+                  width: vr.width - 2 * margin,
+                  height: vr.height - 2 * margin };
+  const padded = { x: vr.x - margin, y: vr.y - margin,
+                   width: vr.width + 2 * margin,
+                   height: vr.height + 2 * margin };
+  ok(inner.width > 0 && inner.height > 0,
+     `${name}: the visible rect is larger than its margins`);
+  ok(padded.x >= 0 && padded.y >= 0 &&
+     padded.x + padded.width <= frame.codedWidth &&
+     padded.y + padded.height <= frame.codedHeight,
+     `${name}: the coded picture holds the margins`);
+
+  for (const [label, rect] of [["default", null], ["inner rect", inner],
+                               ["rect into the margins", padded],
+                               ["rect = codedRect", frame.codedRect]]) {
+    const r = rect ?? vr;
+    checkSameFormat(`${name} same-format ${label} ${rectString(r)}`, frame,
+                    await copyFrame(frame, rect ? { rect } : {}), r);
+  }
+
+  // An RGBA frame is converted to BGRA, whose pixels are known. A YUV frame is
+  // converted to RGBA and compared with the same region of a converted copy of
+  // the whole coded picture.
+  const target = frame.format === "RGBA" ? "BGRA" : "RGBA";
+  const expected = frame.format === "RGBA"
+    ? bgraPixel
+    : pixelsOf(await copyFrame(whole, { format: target }));
+  for (const [label, rect] of [["default", null], ["rect = visibleRect", vr],
+                               ["inner rect", inner],
+                               ["rect into the margins", padded],
+                               ["rect = codedRect", frame.codedRect]]) {
+    const options = rect ? { format: target, rect } : { format: target };
+    const r = rect ?? vr;
+    const fullLabel = `${name} ${target} ${label} ${rectString(r)}`;
+    is(frame.allocationSize(options), r.width * r.height * 4,
+       `${fullLabel}: allocationSize`);
+    checkRGB(fullLabel, await copyFrame(frame, options), r, expected);
+  }
+
+  // Converted to Display P3, compared with the same region of a copy of the
+  // whole coded picture converted the same way.
+  const p3 = { format: target, colorSpace: "display-p3" };
+  const p3Expected = pixelsOf(await copyFrame(whole, p3));
+  for (const [label, rect] of [["default", null], ["inner rect", inner]]) {
+    const r = rect ?? vr;
+    checkRGB(`${name} ${target} display-p3 ${label} ${rectString(r)}`,
+             await copyFrame(frame, rect ? { ...p3, rect } : p3), r,
+             p3Expected);
+  }
+}
+
+for (const [name, format, size, visibleRect] of [
+  ["RGBA", "RGBA", { width: 64, height: 48 },
+   { x: 8, y: 6, width: 40, height: 30 }],
+  ["RGBA, odd visible origin", "RGBA", { width: 64, height: 48 },
+   { x: 7, y: 5, width: 41, height: 31 }],
+  ["I420", "I420", { width: 64, height: 48 },
+   { x: 8, y: 6, width: 40, height: 30 }],
+  ["I420, odd visible size", "I420", { width: 64, height: 48 },
+   { x: 8, y: 6, width: 41, height: 31 }],
+  ["NV12", "NV12", { width: 64, height: 48 },
+   { x: 8, y: 6, width: 40, height: 30 }],
+  ["I420A", "I420A", { width: 64, height: 48 },
+   { x: 8, y: 6, width: 40, height: 30 }],
+]) {
+  add_task(async function () {
+    const frame = makeFrame(format, size, visibleRect);
+    const whole = new VideoFrame(frame, { visibleRect: frame.codedRect });
+    await checkCopies(name, frame, whole);
+    frame.close();
+    whole.close();
+  });
+}
+</script>
+</body>
+</html>

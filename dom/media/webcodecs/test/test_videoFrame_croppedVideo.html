@@ -233,6 +233,94 @@ add_task(async function croppedVideoFrameGeometry() {
 
   frame.close();
 });
+
+async function copyFrame(frame, options) {
+  const pixels = new Uint8Array(frame.allocationSize(options));
+  const layouts = await frame.copyTo(pixels, options);
+  return { pixels, layouts };
+}
+
+// Compares an RGBA copy of rect with the same region of an RGBA copy of the
+// whole coded picture.
+function assertRGBAMatchesCodedRegion(copy, codedCopy, rect, label) {
+  const layout = copy.layouts[0];
+  const codedLayout = codedCopy.layouts[0];
+  let mismatchCount = 0;
+  let firstMismatch = "";
+  for (let y = 0; y < rect.height; ++y) {
+    for (let x = 0; x < rect.width; ++x) {
+      const offset = layout.offset + y * layout.stride + x * 4;
+      const codedOffset = codedLayout.offset +
+                          (rect.y + y) * codedLayout.stride + (rect.x + x) * 4;
+      const actual = Array.from(copy.pixels.subarray(offset, offset + 4));
+      const expected =
+        Array.from(codedCopy.pixels.subarray(codedOffset, codedOffset + 4));
+      if (actual.some((value, i) => value !== expected[i])) {
+        ++mismatchCount;
+        if (!firstMismatch) {
+          firstMismatch =
+            `; first mismatch at (${x}, ${y}): [${actual}] != [${expected}]`;
+        }
+      }
+    }
+  }
+  is(mismatchCount, 0,
+     `${label}: every pixel should match the coded-domain region${firstMismatch}`);
+}
+
+// Runs after croppedVideoFrameGeometry, which leaves the video showing the
+// frame at TARGET_MEDIA_TIME.
+add_task(async function croppedVideoFrameCopies() {
+  const video = document.getElementById("video");
+  is(video.currentTime, TARGET_MEDIA_TIME,
+     "the video should still show the frame the geometry task selected");
+
+  const frame = new VideoFrame(video);
+  const visibleRect = frame.visibleRect;
+  const whole = new VideoFrame(frame, { visibleRect: frame.codedRect });
+  const codedRGBA = await copyFrame(whole, { format: "RGBA" });
+
+  for (const [label, rect] of [
+    ["default", null],
+    ["rect = visibleRect", visibleRect],
+    ["inner rect", { x: 24, y: 20, width: 32, height: 24 }],
+    ["rect into the coded margins", { x: 8, y: 8, width: 64, height: 48 }],
+  ]) {
+    const options = { format: "RGBA" };
+    if (rect) {
+      options.rect = rect;
+    }
+    const region = rect ?? visibleRect;
+    is(frame.allocationSize(options), region.width * region.height * 4,
+       `RGBA copy, ${label}: allocationSize`);
+    assertRGBAMatchesCodedRegion(await copyFrame(frame, options), codedRGBA,
+                                 region, `RGBA copy, ${label}`);
+  }
+
+  // A frame-derived crop reaching into the coded margins, copied with a
+  // conversion.
+  const corner = { x: 0, y: 0, width: 32, height: 32 };
+  const intoMargins = new VideoFrame(frame, { visibleRect: corner });
+  assertRGBAMatchesCodedRegion(await copyFrame(intoMargins, { format: "RGBA" }),
+                               codedRGBA, corner,
+                               "RGBA copy of a frame-derived crop into the margins");
+
+  // A same-format copy of a frame-derived crop matches the coded planes.
+  const crop = { x: 24, y: 20, width: 32, height: 24 };
+  const derived = new VideoFrame(frame, { visibleRect: crop });
+  const derivedCopy = await copyFrame(derived, {});
+  const codedCopy = await copyFrame(frame, { rect: frame.codedRect });
+  for (const [plane, subsampling] of [[0, 1], [1, 2], [2, 2]]) {
+    assertPlaneMatchesCodedCrop(derivedCopy.pixels, derivedCopy.layouts[plane],
+                                codedCopy.pixels, codedCopy.layouts[plane],
+                                crop, `frame-derived crop ${"YUV"[plane]}`,
+                                subsampling);
+  }
+
+  for (const f of [frame, whole, intoMargins, derived]) {
+    f.close();
+  }
+});
 </script>
 </body>
 </html>

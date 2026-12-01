@@ -68,6 +68,8 @@ skip-if = [
   "os == 'android'", # WebCodecs isn't enabled yet on Android
 ]
 
+["test_videoFrame_copyTo_converted.html"]
+
 ["test_videoFrame_croppedVideo.html"]
 skip-if = [
   "os == 'android'", # platform decoders hand back opaque textures without a picture rect
