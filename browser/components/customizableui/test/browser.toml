@@ -300,6 +300,8 @@ https_first_disabled = true
 
 ["browser_insert_before_moved_node.js"]
 
+["browser_ipprotection_unavailable_default_state.js"]
+
 ["browser_menubar_visibility.js"]
 run-if = [
   "os != 'mac'", # no toggle-able menubar on macOS.

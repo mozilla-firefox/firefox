@@ -14,12 +14,16 @@ import { IPPNetErrorUtils } from "moz-src:///toolkit/components/ipprotection/IPP
 const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
+  CustomizableUI:
+    "moz-src:///browser/components/customizableui/CustomizableUI.sys.mjs",
   IPPAutoActivation:
     "moz-src:///toolkit/components/ipprotection/IPPAutoActivation.sys.mjs",
   IPProtection:
     "moz-src:///browser/components/ipprotection/IPProtection.sys.mjs",
   IPProtectionPanel:
     "moz-src:///browser/components/ipprotection/IPProtectionPanel.sys.mjs",
+  IPProtectionWidget:
+    "moz-src:///browser/components/ipprotection/IPProtection.sys.mjs",
   IPProtectionService:
     "moz-src:///toolkit/components/ipprotection/IPProtectionService.sys.mjs",
   IPProtectionStates:
@@ -75,6 +79,15 @@ class UIHelper {
       state !== lazy.IPProtectionStates.UNAVAILABLE
     ) {
       lazy.IPProtection.init();
+    }
+
+    if (
+      !lazy.IPProtection.isInitialized &&
+      state === lazy.IPProtectionStates.UNAVAILABLE
+    ) {
+      lazy.CustomizableUI.markWidgetUnavailable(
+        lazy.IPProtectionWidget.WIDGET_ID
+      );
     }
 
     if (
