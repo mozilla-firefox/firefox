@@ -44,10 +44,7 @@ class Response final : public FetchBody<Response>, public nsWrapperCache {
   bool Redirected() const { return mInternalResponse->IsRedirected(); }
   uint16_t Status() const { return mInternalResponse->GetStatus(); }
 
-  bool Ok() const {
-    return mInternalResponse->GetStatus() >= 200 &&
-           mInternalResponse->GetStatus() <= 299;
-  }
+  bool Ok() const { return mInternalResponse->IsOK(); }
 
   void GetStatusText(nsCString& aStatusText) const {
     aStatusText = mInternalResponse->GetStatusText();
