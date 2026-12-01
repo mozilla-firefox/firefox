@@ -109,6 +109,6 @@ In theory release branching (for code freeze and releases) could be automated on
 ## Prior art & resources
 
 * [Documentation: Current versioning and release process](https://mozac.org/contributing/versioning)
-* [Documentation: Current merge day process](https://mozac.org/contributing/merge-day)
+* [Documentation: Current merge day process](https://github.com/mozilla-mobile/android-components/blob/d6fbb014667871504aadfdc712ca0313aabc1e46/docs/contribute/merge_day.md)
 * [Firefox/GeckoView release calendar](https://wiki.mozilla.org/Release_Management/Calendar)
 * [The Firefox/GeckoView release process](https://wiki.mozilla.org/Release_Management/Release_Process)
