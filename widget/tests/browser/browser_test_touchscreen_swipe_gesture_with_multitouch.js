@@ -61,6 +61,10 @@ add_task(async function test_two_finger_gesture_prevents_navigation() {
   ok(gBrowser.webNavigation.canGoBack);
 
   await SpecialPowers.spawn(tab.linkedBrowser, [], async () => {
+    // Disallow pinch-zoom since the below synthesizeNativeTouchSequences call
+    // generates a pinch zoom gesture.
+    content.document.documentElement.style.touchAction = "pan-x pan-y";
+    content.document.documentElement.getBoundingClientRect();
     await content.wrappedJSObject.promiseApzFlushedRepaints();
     is(content.document.documentElement.scrollLeft, 0, "At the left edge");
   });
