@@ -595,7 +595,11 @@ export class IPProtectionPanel {
     element.requestUpdate();
   }
 
-  async #startProxy() {
+  /**
+   * @param {import("moz-src:///toolkit/components/ipprotection/IPPChannelFilter.sys.mjs").IPPProxyMode} [mode]
+   *   Mode for the connection. When omitted, browser.ipProtection.mode decides.
+   */
+  async #startProxy(mode) {
     const win = this.#window.get();
     const inPrivateBrowsing =
       !!win && lazy.PrivateBrowsingUtils.isWindowPrivate(win);
@@ -614,7 +618,8 @@ export class IPProtectionPanel {
     const { error } = await lazy.IPPProxyManager.start(
       true,
       inPrivateBrowsing,
-      country
+      country,
+      mode
     );
     // Cancellation, an exhausted quota and a not-ready proxy are already
     // represented elsewhere in the UI, so they must not raise an error message.
@@ -653,17 +658,18 @@ export class IPProtectionPanel {
   }
 
   /**
-   * Retries a failed connection from the error state. The error stays
-   * visible, in its trying again state, until the connection is active or
-   * paused, so a failed retry returns to the same error.
+   * Retries a failed connection from the error state, in the mode it had. The
+   * error stays visible, in its trying again state, until the connection is
+   * active or paused, so a failed retry returns to the same error.
    */
   async #retryProxy() {
     if (this.state.isRetrying) {
       return;
     }
+    const mode = lazy.IPPProxyManager.mode ?? undefined;
     this.setState({ isRetrying: true });
     try {
-      await this.#startProxy();
+      await this.#startProxy(mode);
     } finally {
       this.setState({ isRetrying: false });
     }

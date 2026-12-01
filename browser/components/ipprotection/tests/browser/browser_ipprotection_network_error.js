@@ -689,6 +689,47 @@ add_task(async function test_try_again_restarts_connection_in_its_mode() {
 });
 
 /**
+ * Tests that trying again from the panel on an included site restarts the
+ * failed connection for included sites only.
+ */
+add_task(async function test_panel_try_again_restarts_in_inclusion_mode() {
+  await using test = await setupVPNErrorTest({
+    failingPass: true,
+    includedSites: ["https://example.com"],
+  });
+  const { tab } = await test.openErrorPage("https://example.com/");
+  await BrowserTestUtils.switchTab(gBrowser, tab);
+
+  let content = await openPanel();
+  await TestUtils.waitForCondition(
+    () => content.state.error === ERRORS.GENERIC,
+    "Panel should show the error on the included site"
+  );
+  await content.updateComplete;
+  Assert.ok(content.tryAgainButtonEl, "Try again button should be present");
+
+  setupService({
+    isReady: true,
+    proxyPass: { status: 200, error: undefined, pass: makePass() },
+  });
+  const active = waitForProxyState(IPPProxyStates.ACTIVE);
+  content.tryAgainButtonEl.click();
+  await active;
+  Assert.equal(
+    IPPProxyManager.mode,
+    IPPMode.MODE_INCLUSION,
+    "The retry should keep the inclusion mode"
+  );
+
+  await TestUtils.waitForCondition(
+    () => !content.state.error,
+    "Panel error should clear once the connection is up"
+  );
+
+  await closePanel();
+});
+
+/**
  * Tests that trying again while the VPN still fails keeps the traffic held
  * and the VPN error page shown.
  */
