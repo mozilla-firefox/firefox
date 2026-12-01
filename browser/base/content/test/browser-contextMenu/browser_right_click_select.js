@@ -54,13 +54,18 @@ function assertSelectionItemsHiddenOnLink(
   }
 }
 
-function assertCopyAfterCopyLink(contextMenuEl) {
+function assertCopySelectionAfterCopyLink(contextMenuEl) {
   const copy = contextMenuEl.querySelector("#context-copy");
-  ok(BrowserTestUtils.isVisible(copy), "Copy is visible");
+  ok(BrowserTestUtils.isVisible(copy), "Copy Selection is visible");
+  is(
+    copy.getAttribute("data-l10n-id"),
+    "main-context-menu-copy-selection",
+    "Copy is labelled Copy Selection"
+  );
   is(
     copy.nextElementSibling?.id,
     "context-sep-copylink",
-    "Copy is placed after the Copy Link items"
+    "Copy Selection is placed after the Copy Link items"
   );
 }
 
@@ -363,7 +368,7 @@ add_task(async function user_selection_over_link_shows_copy() {
         "Test Page link text here additional",
         `pref=${prefValue}: right-click keeps the user's selection`
       );
-      assertCopyAfterCopyLink(menu);
+      assertCopySelectionAfterCopyLink(menu);
       assertSelectionItemsHiddenOnLink(menu, HIGHLIGHT_AND_PRINT_ITEMS);
       await closeContextMenu(menu);
     });
@@ -385,7 +390,7 @@ add_task(async function partial_user_selection_of_link_shows_copy() {
         "Test Page link",
         `pref=${prefValue}: right-click keeps the partial selection`
       );
-      assertCopyAfterCopyLink(menu);
+      assertCopySelectionAfterCopyLink(menu);
       assertSelectionItemsHiddenOnLink(menu, HIGHLIGHT_AND_PRINT_ITEMS);
       await closeContextMenu(menu);
     });
@@ -400,7 +405,7 @@ add_task(async function user_selection_inside_link_shows_copy() {
     await selectText(tabBrowser, "#link1", 5, "#link1", 9);
     const menu = await openContextMenuOnWord(tabBrowser, "#link1", "text");
     is(await getSelectionText(tabBrowser), "text", "Selection is kept");
-    assertCopyAfterCopyLink(menu);
+    assertCopySelectionAfterCopyLink(menu);
     assertSelectionItemsHiddenOnLink(menu, HIGHLIGHT_AND_PRINT_ITEMS);
     await closeContextMenu(menu);
   });
@@ -420,6 +425,32 @@ add_task(async function selection_elsewhere_hides_copy_on_link() {
     ok(
       BrowserTestUtils.isVisible(menu.querySelector("#context-copylink")),
       "Copy Link visible on link"
+    );
+    await closeContextMenu(menu);
+  });
+});
+
+add_task(async function copy_label_resets_after_link_selection() {
+  await SpecialPowers.pushPrefEnv({ set: [[PREF_RIGHT_CLICK_SELECTS, false]] });
+  await BrowserTestUtils.withNewTab(TEST_PAGE, async tabBrowser => {
+    await selectText(tabBrowser, "#link1", 5, "#link1", 9);
+    let menu = await openContextMenuOnWord(tabBrowser, "#link1", "text");
+    assertCopySelectionAfterCopyLink(menu);
+    await closeContextMenu(menu);
+
+    await selectText(tabBrowser, "#plain", 0, "#plain", "some".length);
+    menu = await openContextMenuOnWord(tabBrowser, "#plain", "some");
+    const copy = menu.querySelector("#context-copy");
+    ok(BrowserTestUtils.isVisible(copy), "Copy is visible on plain text");
+    is(
+      copy.getAttribute("data-l10n-id"),
+      "text-action-copy",
+      "Copy is labelled Copy again off a link"
+    );
+    is(
+      copy.nextElementSibling?.id,
+      "context-paste",
+      "Copy is back with the other edit items"
     );
     await closeContextMenu(menu);
   });
