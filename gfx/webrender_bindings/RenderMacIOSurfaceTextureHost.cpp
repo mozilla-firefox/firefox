@@ -77,6 +77,7 @@ GLuint RenderMacIOSurfaceTextureHost::GetGLHandle(uint8_t aChannelIndex) const {
   MOZ_ASSERT((mSurface->GetPlaneCount() == 0)
                  ? (aChannelIndex == mSurface->GetPlaneCount())
                  : (aChannelIndex < mSurface->GetPlaneCount()));
+  MOZ_RELEASE_ASSERT(aChannelIndex < kMaxPlanes);
   return mTextureHandles[aChannelIndex];
 }
 
@@ -122,6 +123,7 @@ wr::WrExternalImage RenderMacIOSurfaceTextureHost::Lock(uint8_t aChannelIndex,
 
     // The result of GetPlaneCount() is 0 for single plane format, but it will
     // be 2 if the format has 2 planar data.
+    MOZ_RELEASE_ASSERT(mSurface->GetPlaneCount() <= kMaxPlanes);
     CreateTextureForPlane(0, mGL, mSurface, &(mTextureHandles[0]));
     for (size_t i = 1; i < mSurface->GetPlaneCount(); ++i) {
       CreateTextureForPlane(i, mGL, mSurface, &(mTextureHandles[i]));
@@ -150,8 +152,8 @@ void RenderMacIOSurfaceTextureHost::DeleteTextureHandle() {
   if (mTextureHandles[0] != 0 && mGL && mGL->MakeCurrent()) {
     // Calling glDeleteTextures on 0 isn't an error. So, just make them a single
     // call.
-    mGL->fDeleteTextures(3, mTextureHandles);
-    for (size_t i = 0; i < 3; ++i) {
+    mGL->fDeleteTextures(kMaxPlanes, mTextureHandles);
+    for (size_t i = 0; i < kMaxPlanes; ++i) {
       mTextureHandles[i] = 0;
     }
   }
