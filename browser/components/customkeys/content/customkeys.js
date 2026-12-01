@@ -57,7 +57,21 @@ async function buildTable() {
       keyLabelContainer.className = "key-label-container";
       keyLabel.className = "key-label";
       keyLabel.textContent = keyLabelText;
-      keyDescription.className = "key-description text-deemphasized";
+      if (key.systemAssigned) {
+        row.classList.add("system-assigned");
+        keyDescription.className = "text-deemphasized";
+        keyDescription.setAttribute(
+          "data-l10n-id",
+          "customkeys-key-system-assigned"
+        );
+      } else if (key.internal) {
+        row.classList.add("internal");
+        keyDescription.className = "text-deemphasized";
+        keyDescription.setAttribute(
+          "data-l10n-id",
+          "customkeys-key-unchangeable"
+        );
+      }
       keyLabelContainer.append(keyLabel);
       keyLabelContainer.append(keyDescription);
       keyContent.append(keyLabelContainer);
@@ -140,26 +154,6 @@ function updateKey(row, data) {
   }
   row.classList.toggle("customized", data.isCustomized);
   row.classList.toggle("assigned", !!data.shortcut);
-  row.classList.toggle("system-assigned", data.systemAssigned);
-  row.classList.toggle("internal", !data.systemAssigned && data.internal);
-  const description = row.querySelector(".key-description");
-  if (data.systemAssigned) {
-    description.setAttribute("data-l10n-id", "customkeys-key-system-assigned");
-  } else if (data.internal) {
-    description.setAttribute("data-l10n-id", "customkeys-key-unchangeable");
-  } else {
-    description.removeAttribute("data-l10n-id");
-    description.textContent = "";
-  }
-}
-
-// A shortcut changed while the page is open.
-function onKeyChanged({ data }) {
-  const row = table.querySelector(`.key[data-id="${CSS.escape(data.id)}"]`);
-  if (!row || row.classList.contains("editing")) {
-    return;
-  }
-  updateKey(row, data);
 }
 
 // Returns false if the assignment should be cancelled.
@@ -406,7 +400,6 @@ async function onResetAll() {
 buildTable();
 table.addEventListener("click", onAction);
 RPMAddMessageListener("CustomKeys:CapturedKey", onKey);
-RPMAddMessageListener("CustomKeys:KeyChanged", onKeyChanged);
 table.addEventListener("focusout", onFocusLost);
 customElements.whenDefined("customkeys-sidebar").then(async () => {
   await document.querySelector("customkeys-sidebar").updateComplete;
