@@ -151,6 +151,15 @@ ipprotection-holiday-promo-description = Make your browsing private and harder t
 ipprotection-holiday-promo-primary-button = Open VPN
 ipprotection-holiday-promo-secondary-button = Dismiss
 
+## Holiday Promotion Offramp Callout
+
+ipprotection-holiday-promo-offramp-title = Unlimited VPN data ends January 31
+# "On public Wi-Fi or shopping?" is short for "Are you on public Wi-Fi or shopping online?".
+# "Your monthly limit returns" means the usual monthly data limit applies again starting February 1.
+# Variables
+#   $maxUsage (number) - The maximum amount of data a user can use in a month (in GB)
+ipprotection-holiday-promo-offramp-description = On public Wi-Fi or shopping? Use VPN to help keep your browsing private. Your { $maxUsage } GB monthly limit returns February 1.
+
 ## Panel
 
 # Also used for the callout shown in private browsing
