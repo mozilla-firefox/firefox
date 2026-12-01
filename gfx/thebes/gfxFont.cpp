@@ -3023,15 +3023,11 @@ bool gfxFont::RenderColorGlyph(DrawTarget* aDrawTarget, gfxContext* aContext,
         mFUnitsConvFactor);
   }
 
-  if (layers) {
-    auto face(GetFontEntry()->GetHBFace());
-    return COLRFonts::PaintGlyphLayers(
-        colr, face, layers, aDrawTarget, aTextDrawer, aFontParams.scaledFont,
-        aFontParams.drawOptions, aPoint, aFontParams.currentColor,
-        aFontParams.palette->Colors());
-  }
-
-  return false;
+  auto face(GetFontEntry()->GetHBFace());
+  return COLRFonts::PaintGlyphLayers(
+      colr, face, layers, aDrawTarget, aTextDrawer, aFontParams.scaledFont,
+      aFontParams.drawOptions, aPoint, aFontParams.currentColor,
+      aFontParams.palette->Colors());
 }
 
 void gfxFont::ColorGlyphCache::SetPalette(FontPalette* aPalette) {
