@@ -328,7 +328,7 @@ Preferences.addSetting({
   pref: "privacy.userContext.enabled",
   controllingExtensionInfo: {
     storeId: "privacy.containers",
-    l10nId: "extension-controlling-privacy-containers",
+    l10nId: "extension-controlling-privacy-containers-noicon",
   },
   async promptToCloseTabsAndDisable(count, setting) {
     let [title, message, okButton, cancelButton] =

@@ -254,7 +254,7 @@ add_task(async function testExtensionControlledPasswordManager() {
           args: messageBar.messageL10nArgs,
         },
         {
-          id: "extension-controlling-password-saving",
+          id: "extension-controlling-password-saving-noicon",
           args: {
             name: "testPasswordManagerExtension",
           },

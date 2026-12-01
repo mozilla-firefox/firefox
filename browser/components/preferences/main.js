@@ -131,7 +131,7 @@ Preferences.addSetting({
   onUserClick: () => gMainPane.showConnections(),
   controllingExtensionInfo: {
     storeId: PROXY_KEY,
-    l10nId: "extension-controlling-proxy-config",
+    l10nId: "extension-controlling-proxy-config-noicon",
     allowControl: true,
   },
 });

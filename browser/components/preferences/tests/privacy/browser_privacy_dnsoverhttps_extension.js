@@ -72,7 +72,7 @@ add_task(async function testExtensionControlledDoH() {
   let messageBar = getMessageBar(radioControl);
   is(
     messageBar.messageL10nId,
-    "extension-controlling-doh",
+    "extension-controlling-doh-noicon",
     "The message bar uses the DoH string"
   );
   Assert.deepEqual(

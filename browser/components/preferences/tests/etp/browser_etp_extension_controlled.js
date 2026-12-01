@@ -17,7 +17,7 @@ const CONVENIENCE_PREF =
 const EXTENSION_ID = "@set_tp";
 const EXTENSION_NAME = "set_tp";
 const CONTROLLED_L10N_ID =
-  "extension-controlling-websites-content-blocking-all-trackers";
+  "extension-controlling-websites-content-blocking-all-trackers-noicon";
 
 function getMessageBar(control) {
   return control.querySelector(".extension-controlled-message-bar");
