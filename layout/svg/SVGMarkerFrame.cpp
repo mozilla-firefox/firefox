@@ -108,7 +108,7 @@ void SVGMarkerFrame::PaintMark(gfxContext& aContext,
 
   const SVGViewBox viewBox = marker->GetViewBox();
 
-  if (viewBox.IsEmpty()) {
+  if (viewBox.IsEmpty() || !viewBox.IsFinite()) {
     // We must disable rendering if the viewBox width or height are zero.
     return;
   }
@@ -164,7 +164,7 @@ SVGBBox SVGMarkerFrame::GetMarkBBoxContribution(const Matrix& aToBBoxUserspace,
 
   const SVGViewBox viewBox = content->GetViewBox();
 
-  if (viewBox.IsEmpty()) {
+  if (viewBox.IsEmpty() || !viewBox.IsFinite()) {
     return bbox;
   }
 

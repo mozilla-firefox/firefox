@@ -191,7 +191,7 @@ gfx::Matrix SVGMarkerElement::GetViewBoxTransform() {
 
     SVGViewBox viewbox = GetViewBox();
 
-    MOZ_ASSERT(viewbox.width > 0.0f && viewbox.height > 0.0f,
+    MOZ_ASSERT(!viewbox.IsEmpty() && viewbox.IsFinite(),
                "Rendering should be disabled");
 
     gfx::Matrix viewBoxTM = SVGContentUtils::GetViewBoxTransform(
