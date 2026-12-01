@@ -168,6 +168,48 @@ add_task(async function testAttributeTransforms() {
   }
 });
 
+add_task(async function testNewtabAndSearchAttributes() {
+  const { cleanup, manager, sandbox } = await setupTest();
+
+  sandbox.stub(manager, "createTargetingContext").callsFake(() => ({
+    activeExperiments: [],
+    activeRollouts: [],
+    enrollmentsMap: {},
+    isFirstStartup: false,
+    forgetButtonAreaType: null,
+    newtabAddonVersion: "148.0.0",
+    newtabSettings: {
+      isWebExt: false,
+      isCustomUrl: false,
+      isDefault: true,
+      url: "about:newtab",
+      host: "newtab",
+    },
+    searchEngines: { installed: ["google", "bing"], current: "google" },
+  }));
+
+  await GleanPings.nimbusTargetingContext.testSubmission(() => {
+    assertRecordingFailures();
+    Assert.equal(
+      Glean.nimbusTargetingContext.newtabAddonVersion.testGetValue(),
+      "148.0.0",
+      "newtabAddonVersion is recorded"
+    );
+    Assert.deepEqual(
+      Glean.nimbusTargetingContext.newtabSettings.testGetValue(),
+      { isCustomUrl: false, isDefault: true, isWebExt: false },
+      "newtabSettings is recorded without its url or host"
+    );
+    Assert.deepEqual(
+      Glean.nimbusTargetingContext.searchEngines.testGetValue(),
+      { current: "google" },
+      "searchEngines is recorded without the installed list"
+    );
+  }, recordTargetingContextAndSubmit);
+
+  await cleanup();
+});
+
 add_task(async function testForgetButtonAreaType() {
   const { cleanup, manager, sandbox } = await setupTest();
 
