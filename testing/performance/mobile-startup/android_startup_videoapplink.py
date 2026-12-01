@@ -48,7 +48,7 @@ CROP_TOP, CROP_BOTTOM, CROP_LEFT, CROP_RIGHT = (
     0,
     20,
 )
-SUPPORTED_DEVICES = {"SM-A556E": "a55", "Pixel 6": "p6", "SM-S921B": "s24"}
+SUPPORTED_DEVICES = {"Pixel 6": "p6", "SM-S921B": "s24"}
 CRITICAL_METRICS = {("newssite_applink_startup", "SM-A55")}
 VALID_IMAGES_DIR = "testing/performance/mobile-startup/expected_startup_screenshots"
 ERROR_THRESHOLD = 8  # This is the lower bound for the high pass filter to remove noise
@@ -59,6 +59,13 @@ PROD_FENIX = "fenix"
 # The certificate served by newssite-setup.sh. Its fingerprint goes into
 # cert_override.txt so Fenix trusts the local HTTPS server.
 SERVER_CERT = "testing/raptor/browsertime/utils/http2-cert.pem"
+
+
+def get_device_type(device_model):
+    # The CI A55 pool has several model variants (SM-A556E, SM-A556B, ...).
+    if "a55" in device_model.lower():
+        return "a55"
+    return SUPPORTED_DEVICES.get(device_model)
 
 
 class InvalidLastFrame(Exception):
@@ -387,8 +394,8 @@ class ImageAnalzer:
             )
 
     def validate_end_frame(self, frame_to_check):
-        if SUPPORTED_DEVICES.get(self.device_model, False):
-            device = SUPPORTED_DEVICES.get(self.device_model)
+        device = get_device_type(self.device_model)
+        if device:
             filename = f"{self.browser}-{self.test}"
             if self.test == "cold_view_nav_end":
                 if "shopify" in self.test_url:
