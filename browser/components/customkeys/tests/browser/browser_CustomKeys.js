@@ -821,3 +821,47 @@ add_task(async function testSystemAssignedKey() {
     "The original modifiers are back"
   );
 });
+
+// Test that tooltips built in code use a node's own name once its shortcut is
+// cleared, since their strings include the shortcut.
+add_task(async function testTooltipsWithoutShortcut() {
+  CustomKeys.clearKey("key_reload");
+  is(
+    DynamicShortcutTooltip.getText("reload-button"),
+    document.getElementById("reload-button").getAttribute("label"),
+    "The Reload button tooltip is its label"
+  );
+  CustomKeys.resetKey("key_reload");
+  ok(
+    DynamicShortcutTooltip.getText("reload-button").includes(
+      ShortcutUtils.prettifyShortcut(document.getElementById("key_reload"))
+    ),
+    "The Reload button tooltip shows the shortcut again"
+  );
+
+  CustomKeys.clearKey("key_toggleReaderMode");
+  is(
+    DynamicShortcutTooltip.getText("reader-mode-button-icon"),
+    "",
+    "A node without a name has no tooltip"
+  );
+  CustomKeys.resetKey("key_toggleReaderMode");
+
+  const newTabButton = document.getElementById("tabs-newtab-button");
+  CustomKeys.clearKey("key_newNavigatorTab");
+  ok(
+    !newTabButton.hasAttribute("aria-label"),
+    "The new tab button is named by its label"
+  );
+  CustomKeys.resetKey("key_newNavigatorTab");
+  ok(
+    newTabButton
+      .getAttribute("aria-label")
+      .includes(
+        ShortcutUtils.prettifyShortcut(
+          document.getElementById("key_newNavigatorTab")
+        )
+      ),
+    "The new tab button's name shows the shortcut again"
+  );
+});

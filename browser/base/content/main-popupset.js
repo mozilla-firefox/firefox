@@ -693,7 +693,9 @@ document.addEventListener(
           gBrowser.createTooltip(event);
           break;
         case "dynamic-shortcut-tooltip":
-          DynamicShortcutTooltip.updateText(event.target);
+          if (!DynamicShortcutTooltip.updateText(event.target)) {
+            event.preventDefault();
+          }
           break;
         case "SyncedTabsOpenSelectedInContainerTabMenu":
           createUserContextMenu(event, {
