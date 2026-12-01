@@ -46,7 +46,7 @@ export const GeckoViewPictureInPictureController = {
   // `sourceDispatcher` must be the EventDispatcher of the session the video lives in: the embedder
   // identifies the tab to return to when the picture-in-picture window is expanded by which
   // session the launch event arrives on.
-  request(sourceWGP, { videoRef, videoDetails }, sourceDispatcher) {
+  request(sourceWGP, videoRef, sourceDispatcher) {
     const bc = sourceWGP.browsingContext;
     const bcGroupId = bc.group.id;
     const remoteType = sourceWGP.domProcess.remoteType;
@@ -84,7 +84,6 @@ export const GeckoViewPictureInPictureController = {
 
     sourceDispatcher.sendRequest("GeckoView:PictureInPicture:Launch", {
       placementToken: token,
-      videoDetails,
     });
 
     return promise;
@@ -128,14 +127,14 @@ export const GeckoViewPictureInPictureController = {
       .getActor("GeckoViewPictureInPictureSource")
       .sendQuery("GeckoView:PictureInPicture:FindVideo");
     if (found && !found.paused) {
-      await this.request(wgp, found, sourceDispatcher);
+      await this.request(wgp, found.videoRef, sourceDispatcher);
       return;
     }
     await this._requestForAnyFrame(
       browser,
       sourceDispatcher,
       wgp,
-      found ? { wgp, video: found } : null
+      found ? { wgp, videoRef: found.videoRef } : null
     );
   },
 
@@ -168,10 +167,10 @@ export const GeckoViewPictureInPictureController = {
         continue;
       }
       if (!found.paused) {
-        await this.request(wgp, found, sourceDispatcher);
+        await this.request(wgp, found.videoRef, sourceDispatcher);
         return;
       }
-      pausedCandidates.push({ wgp, video: found });
+      pausedCandidates.push({ wgp, videoRef: found.videoRef });
     }
     // A candidate's frame may have navigated or gone away while later frames were being asked.
     const fallback = pausedCandidates.find(
@@ -179,7 +178,7 @@ export const GeckoViewPictureInPictureController = {
         !c.wgp.isClosed && c.wgp.browsingContext?.currentWindowGlobal === c.wgp
     );
     if (fallback) {
-      await this.request(fallback.wgp, fallback.video, sourceDispatcher);
+      await this.request(fallback.wgp, fallback.videoRef, sourceDispatcher);
     }
   },
 

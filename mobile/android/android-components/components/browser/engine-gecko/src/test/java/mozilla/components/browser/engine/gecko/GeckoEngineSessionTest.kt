@@ -38,7 +38,6 @@ import mozilla.components.concept.engine.content.blocking.Tracker
 import mozilla.components.concept.engine.history.HistoryItem
 import mozilla.components.concept.engine.history.HistoryTrackingDelegate
 import mozilla.components.concept.engine.manifest.WebAppManifest
-import mozilla.components.concept.engine.media.PictureInPictureVideoDetails
 import mozilla.components.concept.engine.permission.PermissionRequest
 import mozilla.components.concept.engine.request.ErrorType
 import mozilla.components.concept.engine.request.RequestInterceptor
@@ -5416,7 +5415,7 @@ class GeckoEngineSessionTest {
         GeckoEngineSession(runtime, geckoSessionProvider = geckoSessionProvider)
         val delegate = capturePictureInPictureDelegate()
 
-        delegate.onEnterPictureInPicture(geckoSession, "token", mock())
+        delegate.onEnterPictureInPicture(geckoSession, "token")
 
         verify(sessionPictureInPicture).setKeepActive(true)
         verify(geckoSession, never()).setActive(anyBoolean())
@@ -5430,7 +5429,7 @@ class GeckoEngineSessionTest {
         GeckoEngineSession(runtime, geckoSessionProvider = geckoSessionProvider)
         val delegate = capturePictureInPictureDelegate()
 
-        delegate.onEnterPictureInPicture(geckoSession, "token", mock())
+        delegate.onEnterPictureInPicture(geckoSession, "token")
         delegate.onExitPictureInPicture(geckoSession)
 
         verify(sessionPictureInPicture).setKeepActive(false)
@@ -5445,7 +5444,7 @@ class GeckoEngineSessionTest {
         GeckoEngineSession(runtime, geckoSessionProvider = geckoSessionProvider)
         val delegate = capturePictureInPictureDelegate()
 
-        delegate.onEnterPictureInPicture(geckoSession, "token", mock())
+        delegate.onEnterPictureInPicture(geckoSession, "token")
         delegate.onExitPictureInPicture(geckoSession)
 
         verify(sessionPictureInPicture).setKeepActive(false)
@@ -5460,7 +5459,7 @@ class GeckoEngineSessionTest {
         val engineSession = GeckoEngineSession(runtime, geckoSessionProvider = geckoSessionProvider)
         val delegate = capturePictureInPictureDelegate()
 
-        delegate.onEnterPictureInPicture(geckoSession, "token", mock())
+        delegate.onEnterPictureInPicture(geckoSession, "token")
         engineSession.exitPictureInPicture()
 
         verify(sessionPictureInPicture).exit()
@@ -5476,7 +5475,7 @@ class GeckoEngineSessionTest {
         val engineSession = GeckoEngineSession(runtime, geckoSessionProvider = geckoSessionProvider)
         val delegate = capturePictureInPictureDelegate()
 
-        delegate.onEnterPictureInPicture(geckoSession, "token", mock())
+        delegate.onEnterPictureInPicture(geckoSession, "token")
         engineSession.exitPictureInPicture()
 
         verify(sessionPictureInPicture).exit()
@@ -5575,46 +5574,17 @@ class GeckoEngineSessionTest {
     }
 
     @OptIn(ExperimentalGeckoViewApi::class)
-    @Test
-    fun `picture-in-picture video details from Gecko are passed on to observers`() {
-        mockSessionPictureInPicture()
-        val engineSession = GeckoEngineSession(runtime, geckoSessionProvider = geckoSessionProvider)
-        val delegate = capturePictureInPictureDelegate()
-        var observedDetails: PictureInPictureVideoDetails? = null
-        engineSession.register(
-            object : EngineSession.Observer {
-                override fun onEnterPictureInPicture(
-                    session: EngineSession,
-                    videoDetails: PictureInPictureVideoDetails,
-                ) {
-                    observedDetails = videoDetails
-                }
-            }
-        )
-        val geckoDetails: PictureInPictureController.VideoDetails = mock()
-        ReflectionUtils.setField(geckoDetails, "videoWidth", 360)
-        ReflectionUtils.setField(geckoDetails, "videoHeight", 640)
-
-        delegate.onEnterPictureInPicture(geckoSession, "token", geckoDetails)
-
-        assertEquals(PictureInPictureVideoDetails(videoWidth = 360, videoHeight = 640), observedDetails)
-    }
-
-    @OptIn(ExperimentalGeckoViewApi::class)
     private fun enterPictureInPicture(engineSession: GeckoEngineSession, placementToken: String): EngineSession? {
         val delegate = capturePictureInPictureDelegate()
         var enteredSession: EngineSession? = null
         engineSession.register(
             object : EngineSession.Observer {
-                override fun onEnterPictureInPicture(
-                    session: EngineSession,
-                    videoDetails: PictureInPictureVideoDetails,
-                ) {
+                override fun onEnterPictureInPicture(session: EngineSession) {
                     enteredSession = session
                 }
             }
         )
-        delegate.onEnterPictureInPicture(geckoSession, placementToken, mock())
+        delegate.onEnterPictureInPicture(geckoSession, placementToken)
         return enteredSession
     }
 

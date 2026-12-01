@@ -12,7 +12,6 @@ import mozilla.components.concept.engine.EngineSession.TrackingProtectionPolicy.
 import mozilla.components.concept.engine.content.blocking.Tracker
 import mozilla.components.concept.engine.history.HistoryItem
 import mozilla.components.concept.engine.manifest.WebAppManifest
-import mozilla.components.concept.engine.media.PictureInPictureVideoDetails
 import mozilla.components.concept.engine.media.RecordingDevice
 import mozilla.components.concept.engine.mediasession.MediaSession
 import mozilla.components.concept.engine.pageextraction.ContentParams
@@ -162,9 +161,8 @@ abstract class EngineSession(private val delegate: Observable<Observer> = Observ
          *
          * @param session the session cloning the video, ready to be rendered in the picture-in-picture window. The
          *   observer taking ownership must close it if it is not shown.
-         * @param videoDetails details of the video.
          */
-        fun onEnterPictureInPicture(session: EngineSession, videoDetails: PictureInPictureVideoDetails) = Unit
+        fun onEnterPictureInPicture(session: EngineSession) = Unit
 
         /**
          * The engine is done with a [requestPictureInPicture] call, whether the window is showing the video by then or

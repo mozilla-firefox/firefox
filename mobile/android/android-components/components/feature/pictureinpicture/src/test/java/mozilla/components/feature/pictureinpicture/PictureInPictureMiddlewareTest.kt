@@ -16,7 +16,6 @@ import mozilla.components.browser.state.state.PictureInPictureWindowState
 import mozilla.components.browser.state.state.TabSessionState
 import mozilla.components.browser.state.store.BrowserStore
 import mozilla.components.concept.engine.EngineSession
-import mozilla.components.concept.engine.media.PictureInPictureVideoDetails
 import mozilla.components.support.test.middleware.CaptureActionsMiddleware
 import mozilla.components.support.test.mock
 import org.junit.Assert.assertEquals
@@ -31,7 +30,6 @@ class PictureInPictureMiddlewareTest {
     private val captureActionsMiddleware = CaptureActionsMiddleware<BrowserState, BrowserAction>()
     private val tabEngineSession: EngineSession = mock()
     private val otherTabEngineSession: EngineSession = mock()
-    private val videoDetails = PictureInPictureVideoDetails(videoWidth = 1920, videoHeight = 1080)
 
     @Test
     fun `GIVEN a window waits on the tab WHEN the engine asks for a window THEN the window gets the session`() {
@@ -42,14 +40,11 @@ class PictureInPictureMiddlewareTest {
                 window = PictureInPictureWindowState(requestedTabId = "tab"),
             )
 
-        store.dispatch(PictureInPictureAction.EnterAction("tab", newEngineSession, videoDetails))
+        store.dispatch(PictureInPictureAction.EnterAction("tab", newEngineSession))
         dispatcher.scheduler.advanceUntilIdle()
 
         verify(tabEngineSession, never()).exitPictureInPicture()
-        assertEquals(
-            PictureInPictureSession("tab", newEngineSession, videoDetails),
-            store.state.pictureInPictureWindow.session,
-        )
+        assertEquals(PictureInPictureSession("tab", newEngineSession), store.state.pictureInPictureWindow.session)
     }
 
     @Test
@@ -61,21 +56,18 @@ class PictureInPictureMiddlewareTest {
                 tabs = listOf(tab("tab", tabEngineSession), tab("other", otherTabEngineSession)),
                 window =
                     PictureInPictureWindowState(
-                        session = PictureInPictureSession("other", replacedEngineSession, videoDetails),
+                        session = PictureInPictureSession("other", replacedEngineSession),
                         requestedTabId = "tab",
                     ),
             )
 
-        store.dispatch(PictureInPictureAction.EnterAction("tab", newEngineSession, videoDetails))
+        store.dispatch(PictureInPictureAction.EnterAction("tab", newEngineSession))
         dispatcher.scheduler.advanceUntilIdle()
 
         verify(replacedEngineSession).close()
         verify(otherTabEngineSession).exitPictureInPicture()
         verify(tabEngineSession, never()).exitPictureInPicture()
-        assertEquals(
-            PictureInPictureSession("tab", newEngineSession, videoDetails),
-            store.state.pictureInPictureWindow.session,
-        )
+        assertEquals(PictureInPictureSession("tab", newEngineSession), store.state.pictureInPictureWindow.session)
     }
 
     @Test
@@ -86,12 +78,12 @@ class PictureInPictureMiddlewareTest {
                 tabs = listOf(tab("tab", tabEngineSession)),
                 window =
                     PictureInPictureWindowState(
-                        session = PictureInPictureSession("tab", replacedEngineSession, videoDetails),
+                        session = PictureInPictureSession("tab", replacedEngineSession),
                         requestedTabId = "tab",
                     ),
             )
 
-        store.dispatch(PictureInPictureAction.EnterAction("tab", mock(), videoDetails))
+        store.dispatch(PictureInPictureAction.EnterAction("tab", mock()))
         dispatcher.scheduler.advanceUntilIdle()
 
         verify(replacedEngineSession).close()
@@ -103,7 +95,7 @@ class PictureInPictureMiddlewareTest {
         val newEngineSession: EngineSession = mock()
         val store = createStore(tabs = listOf(tab("tab", tabEngineSession)))
 
-        store.dispatch(PictureInPictureAction.EnterAction("tab", newEngineSession, videoDetails))
+        store.dispatch(PictureInPictureAction.EnterAction("tab", newEngineSession))
         dispatcher.scheduler.advanceUntilIdle()
 
         verify(newEngineSession).close()
@@ -121,22 +113,19 @@ class PictureInPictureMiddlewareTest {
                 tabs = listOf(tab("tab", tabEngineSession), tab("other", otherTabEngineSession)),
                 window =
                     PictureInPictureWindowState(
-                        session = PictureInPictureSession("other", shownEngineSession, videoDetails),
+                        session = PictureInPictureSession("other", shownEngineSession),
                         requestedTabId = "other",
                     ),
             )
 
-        store.dispatch(PictureInPictureAction.EnterAction("tab", newEngineSession, videoDetails))
+        store.dispatch(PictureInPictureAction.EnterAction("tab", newEngineSession))
         dispatcher.scheduler.advanceUntilIdle()
 
         verify(newEngineSession).close()
         verify(tabEngineSession).exitPictureInPicture()
         verify(shownEngineSession, never()).close()
         captureActionsMiddleware.assertNotDispatched(PictureInPictureAction.EnterAction::class)
-        assertEquals(
-            PictureInPictureSession("other", shownEngineSession, videoDetails),
-            store.state.pictureInPictureWindow.session,
-        )
+        assertEquals(PictureInPictureSession("other", shownEngineSession), store.state.pictureInPictureWindow.session)
     }
 
     @Test
@@ -144,7 +133,7 @@ class PictureInPictureMiddlewareTest {
         val newEngineSession: EngineSession = mock()
         val store = createStore(tabs = emptyList(), window = PictureInPictureWindowState(requestedTabId = "tab"))
 
-        store.dispatch(PictureInPictureAction.EnterAction("tab", newEngineSession, videoDetails))
+        store.dispatch(PictureInPictureAction.EnterAction("tab", newEngineSession))
         dispatcher.scheduler.advanceUntilIdle()
 
         verify(newEngineSession).close()
@@ -158,10 +147,7 @@ class PictureInPictureMiddlewareTest {
         val store =
             createStore(
                 tabs = listOf(tab("tab", tabEngineSession)),
-                window =
-                    PictureInPictureWindowState(
-                        session = PictureInPictureSession("tab", shownEngineSession, videoDetails)
-                    ),
+                window = PictureInPictureWindowState(session = PictureInPictureSession("tab", shownEngineSession)),
             )
 
         store.dispatch(PictureInPictureAction.ExitAction("tab"))
@@ -178,10 +164,7 @@ class PictureInPictureMiddlewareTest {
         val store =
             createStore(
                 tabs = listOf(tab("tab", tabEngineSession)),
-                window =
-                    PictureInPictureWindowState(
-                        session = PictureInPictureSession("tab", shownEngineSession, videoDetails)
-                    ),
+                window = PictureInPictureWindowState(session = PictureInPictureSession("tab", shownEngineSession)),
             )
 
         store.dispatch(PictureInPictureAction.CloseWindowAction)

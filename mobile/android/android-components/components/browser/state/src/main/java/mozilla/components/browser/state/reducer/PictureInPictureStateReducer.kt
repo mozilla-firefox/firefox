@@ -20,9 +20,7 @@ internal object PictureInPictureStateReducer {
                 }
             is PictureInPictureAction.EnterAction ->
                 state.copyWithPictureInPictureWindow { window ->
-                    window.copy(
-                        session = PictureInPictureSession(action.tabId, action.engineSession, action.videoDetails)
-                    )
+                    window.copy(session = PictureInPictureSession(action.tabId, action.engineSession))
                 }
             is PictureInPictureAction.ExitAction ->
                 state.copyWithPictureInPictureWindow { window ->

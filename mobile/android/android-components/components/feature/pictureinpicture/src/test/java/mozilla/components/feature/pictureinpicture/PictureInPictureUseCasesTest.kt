@@ -16,7 +16,6 @@ import mozilla.components.browser.state.state.TabSessionState
 import mozilla.components.browser.state.state.createTab
 import mozilla.components.browser.state.store.BrowserStore
 import mozilla.components.concept.engine.EngineSession
-import mozilla.components.concept.engine.media.PictureInPictureVideoDetails
 import mozilla.components.support.test.middleware.CaptureActionsMiddleware
 import mozilla.components.support.test.mock
 import org.junit.Assert.assertEquals
@@ -31,7 +30,6 @@ class PictureInPictureUseCasesTest {
     private val scope = TestScope(dispatcher)
     private val tabEngineSession: EngineSession = mock()
     private val pictureInPictureEngineSession: EngineSession = mock()
-    private val videoDetails = PictureInPictureVideoDetails(videoWidth = 1920, videoHeight = 1080)
     private val releaseStore = BrowserStore(BrowserState(tabs = listOf(tabWithEngineSession("tab", tabEngineSession))))
     private val release = PictureInPictureUseCases(releaseStore, scope).release
 
@@ -77,7 +75,7 @@ class PictureInPictureUseCasesTest {
 
     @Test
     fun `WHEN releasing a session THEN it is closed and the tab exits picture-in-picture`() {
-        release(PictureInPictureSession("tab", pictureInPictureEngineSession, videoDetails))
+        release(PictureInPictureSession("tab", pictureInPictureEngineSession))
         dispatcher.scheduler.advanceUntilIdle()
 
         verify(pictureInPictureEngineSession).close()
@@ -86,7 +84,7 @@ class PictureInPictureUseCasesTest {
 
     @Test
     fun `WHEN releasing a session of the kept tab THEN it is closed and the tab stays in picture-in-picture`() {
-        release(PictureInPictureSession("tab", pictureInPictureEngineSession, videoDetails), keepTabId = "tab")
+        release(PictureInPictureSession("tab", pictureInPictureEngineSession), keepTabId = "tab")
         dispatcher.scheduler.advanceUntilIdle()
 
         verify(pictureInPictureEngineSession).close()
@@ -95,7 +93,7 @@ class PictureInPictureUseCasesTest {
 
     @Test
     fun `WHEN releasing a session while keeping another tab THEN the released tab exits picture-in-picture`() {
-        release(PictureInPictureSession("tab", pictureInPictureEngineSession, videoDetails), keepTabId = "other")
+        release(PictureInPictureSession("tab", pictureInPictureEngineSession), keepTabId = "other")
         dispatcher.scheduler.advanceUntilIdle()
 
         verify(pictureInPictureEngineSession).close()
@@ -104,7 +102,7 @@ class PictureInPictureUseCasesTest {
 
     @Test
     fun `GIVEN the tab no longer exists WHEN releasing its session THEN the session is still closed`() {
-        release(PictureInPictureSession("missing", pictureInPictureEngineSession, videoDetails))
+        release(PictureInPictureSession("missing", pictureInPictureEngineSession))
         dispatcher.scheduler.advanceUntilIdle()
 
         verify(pictureInPictureEngineSession).close()

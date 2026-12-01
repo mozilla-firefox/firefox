@@ -33,7 +33,6 @@ import mozilla.components.concept.engine.Settings
 import mozilla.components.concept.engine.content.blocking.Tracker
 import mozilla.components.concept.engine.history.HistoryItem
 import mozilla.components.concept.engine.manifest.WebAppManifest
-import mozilla.components.concept.engine.media.PictureInPictureVideoDetails
 import mozilla.components.concept.engine.mediasession.MediaSession
 import mozilla.components.concept.engine.permission.PermissionRequest
 import mozilla.components.concept.engine.prompt.PromptRequest
@@ -2380,14 +2379,12 @@ class EngineObserverTest {
         val observer = createEngineObserver(tabId = "tab-id", store = store, scope = this)
         val session: EngineSession = mock()
 
-        val videoDetails = PictureInPictureVideoDetails(videoWidth = 360, videoHeight = 640)
-        observer.onEnterPictureInPicture(session, videoDetails)
+        observer.onEnterPictureInPicture(session)
         testScheduler.advanceUntilIdle()
 
         captureActionsMiddleware.assertFirstAction(PictureInPictureAction.EnterAction::class) { action ->
             assertEquals("tab-id", action.tabId)
             assertEquals(session, action.engineSession)
-            assertEquals(videoDetails, action.videoDetails)
         }
     }
 

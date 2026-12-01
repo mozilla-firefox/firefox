@@ -37,7 +37,7 @@ class PictureInPictureMiddleware(private val scope: CoroutineScope = MainScope()
                     store.state.pictureInPictureWindow.session?.let { release(it, keepTabId = action.tabId) }
                     next(action)
                 } else {
-                    release(PictureInPictureSession(action.tabId, action.engineSession, action.videoDetails))
+                    release(PictureInPictureSession(action.tabId, action.engineSession))
                 }
             is PictureInPictureAction.ExitAction -> {
                 store.state.pictureInPictureWindow.session
