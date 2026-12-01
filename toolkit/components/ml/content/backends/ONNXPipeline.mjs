@@ -61,6 +61,10 @@ ChromeUtils.defineESModuleGetters(
 const NATIVE_BACKEND = "onnx-native";
 const WASM_BACKEND = "onnx";
 
+// Do not allow transformer.js internals to fetch on its own. Always use the ModelHub.
+/** @type {any} */ (globalThis).fetch = () =>
+  Promise.reject(new Error("fetch() is disabled in the ONNX backend."));
+
 /**
  * A global reference to the Transformers library.
  * Initially `null` until `importTransformers` sets it.
