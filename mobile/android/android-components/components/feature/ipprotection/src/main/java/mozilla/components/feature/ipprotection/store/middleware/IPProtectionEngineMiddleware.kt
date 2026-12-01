@@ -77,16 +77,7 @@ class IPProtectionEngineMiddleware(
 
             is IPProtectionAction.ServiceAction.ServiceStateChanged -> serviceStateChanged(store, before)
 
-            is IPProtectionAction.ProxyAction.ProxyStateChanged -> {
-                if (store.state.proxyStatus != Authorized.Active && store.state.proxyStatus != Authorized.Activating) {
-                    isProxyActive = false
-                    connectedCountryCode = null
-                }
-
-                if (store.state.serviceStatus.isUnavailableOrUnauthenticated()) {
-                    deactivateIfRunning(store, before)
-                }
-            }
+            is IPProtectionAction.ProxyAction.ProxyStateChanged -> proxyStateChanged(store, before)
 
             is IPProtectionAction.ActivationAction.ToggleFailed -> {
                 if (action.operation == ActivationOperation.Deactivate && latestRequest == ProxyRequest.Deactivate) {
@@ -154,6 +145,20 @@ class IPProtectionEngineMiddleware(
                 if (store.state.proxyStatus == Authorized.Active) {
                     run(store, ProxyRequest.SwitchLocation(countryCode))
                 }
+        }
+    }
+
+    private fun proxyStateChanged(store: Store<IPProtectionState, IPProtectionAction>, before: IPProtectionState) {
+        if (store.state.proxyStatus != Authorized.Active && store.state.proxyStatus != Authorized.Activating) {
+            isProxyActive = false
+            connectedCountryCode = null
+        }
+
+        if (
+            store.state.serviceStatus.isUnavailableOrUnauthenticated() ||
+                store.state.proxyStatus == Authorized.DataLimitReached
+        ) {
+            deactivateIfRunning(store, before)
         }
     }
 

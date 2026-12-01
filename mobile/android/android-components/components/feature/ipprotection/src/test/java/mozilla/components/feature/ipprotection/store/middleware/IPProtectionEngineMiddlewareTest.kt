@@ -86,6 +86,34 @@ class IPProtectionEngineMiddlewareTest {
         }
 
     @Test
+    fun `GIVEN connection was active WHEN the data limit is reached THEN the proxy is deactivated`() =
+        runTest(testDispatcher) {
+            val handler = FakeIPProtectionHandler(holdResults = true)
+            val (store, _) = buildStore(readyState(Authorized.Active), handler)
+
+            store.dispatch(IPProtectionAction.ProxyAction.ProxyStateChanged(proxyState = ProxyState.PAUSED))
+            testScheduler.advanceUntilIdle()
+            handler.releaseHeldResults()
+            testScheduler.advanceUntilIdle()
+
+            assertEquals(listOf(FakeIPProtectionHandler.Call.Deactivate), handler.calls)
+        }
+
+    @Test
+    fun `GIVEN connection was activating WHEN the data limit is reached THEN the proxy is deactivated`() =
+        runTest(testDispatcher) {
+            val handler = FakeIPProtectionHandler(holdResults = true)
+            val (store, _) = buildStore(readyState(Authorized.Activating), handler)
+
+            store.dispatch(IPProtectionAction.ProxyAction.ProxyStateChanged(proxyState = ProxyState.PAUSED))
+            testScheduler.advanceUntilIdle()
+            handler.releaseHeldResults()
+            testScheduler.advanceUntilIdle()
+
+            assertEquals(listOf(FakeIPProtectionHandler.Call.Deactivate), handler.calls)
+        }
+
+    @Test
     fun `GIVEN an activation in progress WHEN the user picks a location THEN the proxy is moved there once the activation succeeds AND then to a location picked during that move`() =
         runTest(testDispatcher) {
             val activated = listOf(FakeIPProtectionHandler.Call.Activate(null))
