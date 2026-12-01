@@ -226,6 +226,8 @@
     <!-- Tab bar Settings -->
     <string name="pref_key_tab_bar_top" translatable="false">pref_key_tab_bar_top</string>
     <string name="pref_key_tab_bar_bottom" translatable="false">pref_key_tab_bar_bottom</string>
+    <string name="pref_key_tab_bar_side" translatable="false">pref_key_tab_bar_side</string>
+    <string name="pref_key_tab_bar_side_collapsed" translatable="false">pref_key_tab_bar_side_collapsed</string>
 
     <!-- App icon settings-->
     <string name="pref_key_app_icon">pref_key_app_icon</string>

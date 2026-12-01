@@ -176,6 +176,9 @@
     <string name="preferences_tab_groups_live_reorder" translatable="false">Enable Live Reorder for Drag and Drop</string>
     <string name="preferences_tab_groups_onboarding" translatable="false">Enable Tab Groups Onboarding</string>
     <string name="preferences_tab_groups_strip" translatable="false">Enable Tab Groups Strip</string>
+    <string name="preference_side_tab_strip" translatable="false">Side</string>
+    <string name="tab_strip_collapse" translatable="false">Collapse tab bar</string>
+    <string name="tab_strip_expand" translatable="false">Expand tab bar</string>
     <string name="preferences_tab_groups_in_menu" translatable="false">Enable Tab Groups In Menu</string>
 
     <!-- Label for toggling the Tab Manager opening animation -->

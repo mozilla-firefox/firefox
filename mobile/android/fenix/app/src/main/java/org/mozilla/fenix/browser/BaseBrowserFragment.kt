@@ -34,6 +34,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.coordinatorlayout.widget.CoordinatorLayout
 import androidx.core.content.getSystemService
@@ -575,6 +576,7 @@ abstract class BaseBrowserFragment :
 
         _browserToolbar = initializeBrowserToolbar(activity, store, readerMenuController)
         browserTabStrip = initializeBrowserTabStripView(activity, appStore, settings)
+        initializeSideTabStrip(appStore, settings)
 
         if (settings.microsurveyFeatureEnabled) {
             listenForMicrosurveyMessage(context)
@@ -1641,6 +1643,22 @@ abstract class BaseBrowserFragment :
             null
         }
 
+    private fun shouldShowSideTabStrip(settings: org.mozilla.fenix.utils.Settings) =
+        customTabSessionId == null && settings.shouldShowTabStripAtSide
+
+    private fun initializeSideTabStrip(
+        appStore: AppStore,
+        settings: org.mozilla.fenix.utils.Settings,
+    ) {
+        if (!shouldShowSideTabStrip(settings)) return
+
+        binding.sideTabStrip.apply {
+            isVisible = true
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+            setContent(buildTabStrip(appStore, settings))
+        }
+    }
+
     @VisibleForTesting
     internal fun shouldAddBlackScreen(): Boolean =
         requireComponents.settings.privateBrowsingModeLocked &&
@@ -1684,6 +1702,7 @@ abstract class BaseBrowserFragment :
     ) {
         FirefoxTheme {
             TabStrip(
+                isVertical = settings.shouldShowTabStripAtSide,
                 showTabCounterButton = false,
                 hideWhenKeyboardShown = settings.shouldUseBottomTabStrip,
                 onAddTabClick = {
@@ -2568,6 +2587,7 @@ abstract class BaseBrowserFragment :
     @VisibleForTesting(otherwise = VisibleForTesting.PROTECTED)
     internal fun expandBrowserView() {
         browserTabStrip?.gone()
+        binding.sideTabStrip.isVisible = false
 
         browserToolbar.apply {
             collapse()
@@ -2601,6 +2621,7 @@ abstract class BaseBrowserFragment :
     internal fun collapseBrowserView() {
         if (webAppToolbarShouldBeVisible) {
             browserTabStrip?.visible()
+            binding.sideTabStrip.isVisible = shouldShowSideTabStrip(requireComponents.settings)
             browserToolbar.visible()
             browserNavigationBar?.visible()
             _bottomToolbarContainerView?.toolbarContainerView?.isVisible = true
