@@ -71,6 +71,7 @@
   skin/classic/browser/urlbar/view-nova.css                    (../shared/urlbar/view-nova.css)
   skin/classic/browser/urlbar/view-proton.css                  (../shared/urlbar/view-proton.css)
   skin/classic/browser/urlbar.css                              (../shared/urlbar.css)
+  skin/classic/browser/star-button.css                         (../shared/star-button.css)
   skin/classic/browser/UITour.css                              (../shared/UITour.css)
   skin/classic/browser/windowLock.css                          (../shared/windowLock.css)
   skin/classic/browser/webRTC-indicator.css                    (../shared/webRTC-indicator.css)
