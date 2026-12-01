@@ -104,6 +104,7 @@ if (!build_with_mozilla) {
   ]
 
   deps = [
+    "../../rtc_base:base64",
     "../../rtc_base:byte_buffer",
     "../../rtc_base:byte_order",
     "../../rtc_base:checks",
@@ -171,6 +172,7 @@ if (rtc_include_tests) {
       "../../rtc_base:byte_buffer",
       "../../rtc_base:byte_order",
       "../../rtc_base:checks",
+      "../../rtc_base:digest",
       "../../rtc_base:ip_address",
       "../../rtc_base:socket_address",
       "../../rtc_base:span_helpers",
