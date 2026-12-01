@@ -743,3 +743,20 @@ add_task(test_cross_process_load);
 add_task(test_mute_keybinding);
 
 add_task(test_delayed_tabattr_removal);
+
+// The selected tab's tooltip shows the mute shortcut, so without one it uses
+// the tooltip of a background tab.
+add_task(async function test_tooltip_without_mute_shortcut() {
+  const { CustomKeys } = ChromeUtils.importESModule(
+    "moz-src:///browser/components/customkeys/CustomKeys.sys.mjs"
+  );
+  CustomKeys.clearKey("key_toggleMute");
+  registerCleanupFunction(() => CustomKeys.resetKey("key_toggleMute"));
+  await BrowserTestUtils.withNewTab({ gBrowser, url: PAGE }, async browser => {
+    const tab = gBrowser.getTabForBrowser(browser);
+    await play(tab);
+    await test_tooltip(tab.audioButton, "Mute tab", false);
+    await pause(tab);
+  });
+  CustomKeys.resetKey("key_toggleMute");
+});
