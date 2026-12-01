@@ -16,6 +16,7 @@
     />
     <link rel="localization" href="toolkit/global/mozButton.ftl" />
     <link rel="localization" href="toolkit/global/mozPromo.ftl" />
+    <link rel="localization" href="browser/aiWindow.ftl" />
     <link rel="localization" href="preview/widgets.ftl" />
     <script
       type="module"
@@ -49,7 +50,11 @@
         await composer.updateComplete;
         ok(!submit.disabled, "typed enabled");
         synthesizeKey("KEY_Enter");
-        isDeeply(await detail, { prompt: "weather" }, "submit detail");
+        isDeeply(
+          await detail,
+          { prompt: "weather", widgetId: null },
+          "submit detail"
+        );
         composer.remove();
       });
 

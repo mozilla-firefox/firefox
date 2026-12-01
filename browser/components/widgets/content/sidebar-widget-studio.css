@@ -36,8 +36,11 @@
   --button-border-radius: var(--border-radius-circle);
 }
 
-::slotted(.add-to-homepage) {
-  align-self: center;
+::slotted(.card-actions) {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xxlarge);
+  padding-inline: var(--space-small);
 }
 
 widget-placeholder {

@@ -39,6 +39,13 @@ widget-studio-move-to-homepage-button =
   .label = Move to homepage
   .aria-label = Move “{ $name }” to homepage
 
+# Opens the composer to change the focused widget's prompt.
+# Variables:
+#   $name (String) - The name of the widget.
+widget-studio-edit-widget-button =
+  .title = Edit widget
+  .aria-label = Edit “{ $name }”
+
 # Moves a widget off the homepage and shows it in full in the sidebar.
 # Variables:
 #   $name (String) - The name of the widget.

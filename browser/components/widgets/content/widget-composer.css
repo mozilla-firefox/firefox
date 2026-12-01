@@ -228,9 +228,17 @@
   }
 }
 
+.chips,
 textarea,
 .actions {
   position: relative;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xsmall);
+  margin: var(--space-medium) var(--space-large) 0;
 }
 
 textarea {
