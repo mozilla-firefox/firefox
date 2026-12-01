@@ -173,17 +173,8 @@ bool SHMBufSurfaceRGBA::CreateImpl(const IntSize& aSize,
   mHeight[0] = aSize.height;
   mFOURCCFormat = aFOURCCFormat;
 
-  // For zero-copy udmabuf import by compositors the pool must be
-  // page-aligned and the stride 256-byte aligned.
-  const Maybe<int32_t> stride =
-      GetAlignedStride<256>(GetWidth(), GetFormatBPP());
-  if (!stride) {
-    NS_WARNING("SHMBufSurfaceRGBA: Invalid surface size!");
-    return false;
-  }
-  mStrides[0] = *stride;
-  const size_t size =
-      ipc::shared_memory::PageAlignedSize(GetStride() * GetHeight());
+  mStrides[0] = GetWidth() * GetFormatBPP();
+  const int size = GetStride() * GetHeight();
 
   mShmHandle = ipc::shared_memory::Create(size);
   if (!mShmHandle) {
