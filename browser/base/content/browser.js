@@ -3569,36 +3569,31 @@ const DynamicShortcutTooltip = {
   },
 
   getText(nodeId) {
-    if (!this.cache.has(nodeId) && nodeId in this.nodeToTooltipMap) {
-      let strId = this.nodeToTooltipMap[nodeId];
-      let args = [];
-      let shouldCache = true;
-      if (nodeId in this.nodeToShortcutMap) {
-        let shortcutId = this.nodeToShortcutMap[nodeId];
-        let shortcut = document.getElementById(shortcutId);
-        if (shortcut) {
-          let prettyShortcut = ShortcutUtils.prettifyShortcut(shortcut);
-          args.push(prettyShortcut);
-          if (!prettyShortcut) {
-            shouldCache = false;
-          }
-        }
-      }
-      let string = gNavigatorBundle.getFormattedString(strId, args);
-      if (shouldCache) {
-        this.cache.set(nodeId, string);
-      }
-      return string;
+    if (!(nodeId in this.nodeToTooltipMap)) {
+      return "";
     }
-    return this.cache.get(nodeId);
+    let args = [];
+    if (nodeId in this.nodeToShortcutMap) {
+      let shortcut = document.getElementById(this.nodeToShortcutMap[nodeId]);
+      if (shortcut) {
+        // A key cleared in about:keyboard has neither attribute.
+        args.push(
+          shortcut.hasAttribute("key") || shortcut.hasAttribute("keycode")
+            ? ShortcutUtils.prettifyShortcut(shortcut)
+            : ""
+        );
+      }
+    }
+    return gNavigatorBundle.getFormattedString(
+      this.nodeToTooltipMap[nodeId],
+      args
+    );
   },
 
   updateText(aTooltip) {
     let nodeId = aTooltip.triggerNode.id;
     aTooltip.setAttribute("label", this.getText(nodeId));
   },
-
-  cache: new Map(),
 };
 
 /*

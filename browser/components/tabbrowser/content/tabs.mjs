@@ -1436,8 +1436,6 @@ export class MozTabbrowserTabs extends MozElements.TabsBase {
               "newTabButton.tooltip";
             button.removeAttribute("context");
           }
-          // evict from tooltip cache
-          DynamicShortcutTooltip.cache.delete(button.id);
 
           // If containers and press-hold container menu are both used,
           // add to gClickAndHoldListenersOnElement; otherwise, remove.
