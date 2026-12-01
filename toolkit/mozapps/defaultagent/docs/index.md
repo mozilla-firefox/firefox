@@ -74,3 +74,17 @@ In addition, the following Firefox Remote Settings pref is reflected: `services.
 ### Default Browser Setting
 
 The agent is responsible for reporting both the user's current default browser and their previous default browser. Nothing in the operating system records past associations, so the agent must do this for itself. First, it gets the current default browser by calling [IApplicationAssociationRegistration::QueryCurrentDefault](https://docs.microsoft.com/en-us/windows/win32/api/shobjidl_core/nf-shobjidl_core-iapplicationassociationregistration-querycurrentdefault) for the `http` protocol. It then checks that against a value stored in its own registry key and, if those are different, it knows that the default browser has changed, and records the new and old defaults.
+
+## Logging
+
+C++ code in Firefox logs to the `DefaultAgent` log module. Turn it on with `MOZ_LOG=DefaultAgent:5` or with the `logging.DefaultAgent` pref. The module is off by default, so normal users get no log output.
+
+The JS code of the background task logs through the console with the `DefaultAgent` prefix. The level comes from the `app.defaultagent.loglevel` pref.
+
+`default-browser-agent.exe` runs outside Firefox, so it still logs errors to the Windows Event Log (Windows Logs > Application, source "`MOZ_APP_DISPLAYNAME` Default Browser Agent").
+
+For example, to see the C++ logs of a run:
+
+```
+MOZ_LOG=DefaultAgent:5 firefox --backgroundtask defaultagent do-task --force
+```
