@@ -16,6 +16,7 @@
 #include "mozilla/Unused.h"
 #include "mozilla/net/BackgroundChannelRegistrar.h"
 #include "mozilla/net/ChannelEventQueue.h"
+#include "nsIInputStream.h"
 #include "nsNetCID.h"
 #include "nsQueryObject.h"
 #include "nsThreadUtils.h"
@@ -147,7 +148,7 @@ bool HttpBackgroundChannelParent::OnStartRequest(
     const nsHttpResponseHead& aResponseHead, const bool& aUseResponseHead,
     const nsHttpHeaderArray& aRequestHeaders,
     const HttpChannelOnStartRequestArgs& aArgs,
-    const nsCOMPtr<nsICacheEntry>& aAltDataSource) {
+    const nsCOMPtr<nsIInputStream>& aAltDataStream) {
   LOG(("HttpBackgroundChannelParent::OnStartRequest [this=%p]\n", this));
   AssertIsInMainProcess();
 
@@ -160,10 +161,10 @@ bool HttpBackgroundChannelParent::OnStartRequest(
     nsresult rv = mBackgroundThread->Dispatch(
         NewRunnableMethod<
             const nsHttpResponseHead, const bool, const nsHttpHeaderArray,
-            const HttpChannelOnStartRequestArgs, const nsCOMPtr<nsICacheEntry>>(
+            const HttpChannelOnStartRequestArgs, const nsCOMPtr<nsIInputStream>>(
             "net::HttpBackgroundChannelParent::OnStartRequest", this,
             &HttpBackgroundChannelParent::OnStartRequest, aResponseHead,
-            aUseResponseHead, aRequestHeaders, aArgs, aAltDataSource),
+            aUseResponseHead, aRequestHeaders, aArgs, aAltDataStream),
         NS_DISPATCH_NORMAL);
 
     MOZ_DIAGNOSTIC_ASSERT(NS_SUCCEEDED(rv));
@@ -172,20 +173,11 @@ bool HttpBackgroundChannelParent::OnStartRequest(
   }
 
   HttpChannelAltDataStream altData;
-  if (aAltDataSource) {
-    nsAutoCString altDataType;
-    Unused << aAltDataSource->GetAltDataType(altDataType);
-
-    if (!altDataType.IsEmpty()) {
-      nsCOMPtr<nsIInputStream> inputStream;
-      nsresult rv = aAltDataSource->OpenAlternativeInputStream(
-          altDataType, getter_AddRefs(inputStream));
-      if (NS_SUCCEEDED(rv)) {
-        Unused << mozilla::ipc::SerializeIPCStream(inputStream.forget(),
-                                                   altData.altDataInputStream(),
-                                                   /* aAllowLazy */ true);
-      }
-    }
+  if (aAltDataStream) {
+    nsCOMPtr<nsIInputStream> inputStream = aAltDataStream;
+    Unused << mozilla::ipc::SerializeIPCStream(inputStream.forget(),
+                                               altData.altDataInputStream(),
+                                               /* aAllowLazy */ true);
   }
 
   return SendOnStartRequest(aResponseHead, aUseResponseHead, aRequestHeaders,

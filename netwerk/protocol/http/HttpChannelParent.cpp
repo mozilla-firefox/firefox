@@ -1274,7 +1274,7 @@ HttpChannelParent::OnStartRequest(nsIRequest* aRequest) {
 
   rv = NS_OK;
 
-  nsCOMPtr<nsICacheEntry> altDataSource;
+  nsCOMPtr<nsIInputStream> altDataStream;
   nsCOMPtr<nsICacheInfoChannel> cacheChannel =
       do_QueryInterface(static_cast<nsIChannel*>(mChannel.get()));
   if (cacheChannel) {
@@ -1283,7 +1283,8 @@ HttpChannelParent::OnStartRequest(nsIRequest* aRequest) {
           pref.deliverAltData() ==
               nsICacheInfoChannel::PreferredAlternativeDataDeliveryType::
                   SERIALIZE) {
-        altDataSource = mCacheEntry;
+        (void)cacheChannel->GetAlternativeDataInputStream(
+            getter_AddRefs(altDataStream));
         break;
       }
     }
@@ -1307,7 +1308,7 @@ HttpChannelParent::OnStartRequest(nsIRequest* aRequest) {
     if (!mBgParent->OnStartRequest(
           *responseHead, useResponseHead,
           cleanedUpRequest ? cleanedUpRequestHeaders : requestHead->Headers(),
-          args, altDataSource)) {
+          args, altDataStream)) {
       rv = NS_ERROR_UNEXPECTED;
     }
   }

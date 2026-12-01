@@ -1163,6 +1163,7 @@ nsresult nsHttpChannel::SetupTransaction() {
 
     if (mIgnoreCacheEntry) {
       mAvailableCachedAltDataType.Truncate();
+      mAltDataInputStream = nullptr;
       StoreDeliveringAltData(false);
       mAltDataLength = -1;
       mCacheInputStream.CloseAndRelease();
@@ -2504,6 +2505,7 @@ nsresult nsHttpChannel::ContinueProcessResponseAfterNotModified(nsresult aRv) {
   // incosistent state.  Doom it and redirect the channel
   // to the same URI to reload from the network.
   mCacheInputStream.CloseAndRelease();
+  mAltDataInputStream = nullptr;
   if (mCacheEntry) {
     mCacheEntry->AsyncDoom(nullptr);
     mCacheEntry = nullptr;
@@ -4451,6 +4453,8 @@ nsresult nsHttpChannel::OpenCacheInputStream(nsICacheEntry* cacheEntry,
 
       if (deliverAltData) {
         stream = altData;
+      } else {
+        mAltDataInputStream = std::move(altData);
       }
     }
   }
@@ -4754,6 +4758,7 @@ void nsHttpChannel::MaybeCreateCacheEntryWhenRCWN() {
   }
 
   mAvailableCachedAltDataType.Truncate();
+  mAltDataInputStream = nullptr;
   StoreDeliveringAltData(false);
   mAltDataLength = -1;
   mCacheInputStream.CloseAndRelease();
@@ -4794,6 +4799,7 @@ nsresult nsHttpChannel::InitCacheEntry() {
          "recreating cache entry\n"));
     // clean the altData cache and reset this to avoid wrong content length
     mAvailableCachedAltDataType.Truncate();
+    mAltDataInputStream = nullptr;
     StoreDeliveringAltData(false);
 
     nsCOMPtr<nsICacheEntry> currentEntry;
@@ -5776,6 +5782,7 @@ nsresult nsHttpChannel::CancelInternal(nsresult status) {
   if (mProxyRequest) mProxyRequest->Cancel(status);
   CancelNetworkRequest(status);
   mCacheInputStream.CloseAndRelease();
+  mAltDataInputStream = nullptr;
   if (mCachePump) mCachePump->Cancel(status);
   if (mAuthProvider) mAuthProvider->Cancel(status);
   if (mPreflightChannel) mPreflightChannel->Cancel(status);
@@ -7141,6 +7148,7 @@ nsHttpChannel::OnStartRequest(nsIRequest* request) {
         }
       }
       mAvailableCachedAltDataType.Truncate();
+      mAltDataInputStream = nullptr;
       StoreDeliveringAltData(false);
     } else if (WRONG_RACING_RESPONSE_SOURCE(request)) {
       LOG(("  Early return when racing. This response not needed."));
@@ -8479,14 +8487,10 @@ nsHttpChannel::GetAlternativeDataInputStream(nsIInputStream** aInputStream) {
   NS_ENSURE_ARG_POINTER(aInputStream);
 
   *aInputStream = nullptr;
-
-  nsCOMPtr<nsICacheEntry> cacheEntry =
-      mCacheEntry ? mCacheEntry : mAltDataCacheEntry;
-  if (!mAvailableCachedAltDataType.IsEmpty() && cacheEntry) {
-    nsresult rv = cacheEntry->OpenAlternativeInputStream(
-        mAvailableCachedAltDataType, aInputStream);
-    NS_ENSURE_SUCCESS(rv, rv);
+  if (!mAltDataInputStream) {
+    return NS_ERROR_NOT_AVAILABLE;
   }
+  mAltDataInputStream.forget(aInputStream);
   return NS_OK;
 }
 
