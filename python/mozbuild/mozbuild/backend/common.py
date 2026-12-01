@@ -709,10 +709,14 @@ class CommonBackend(BuildBackend):
         # Rust's compiler_builtins defines weak fmod, floor, ceil and other
         # libm functions on all targets but Windows and Apple. Linking libm
         # before the Rust libraries keeps calls from C/C++ code bound to
-        # libm's versions. Where compiler_builtins lacks them, moving -lm
-        # forward changes nothing. The flag is the only string in the list.
+        # libm's versions. The flag is the only string in the list.
+        # Not on Apple targets: there, libm is libSystem, which would then
+        # come before the shared libraries, and with the two-level
+        # namespace, malloc, free and abort would bind to libSystem instead
+        # of libmozglue.
         if (
             rust_libs
+            and self.environment.substs.get("OS_ARCH") != "Darwin"
             and isinstance(input_bin, (Program, SimpleProgram, SharedLibrary))
             and input_bin.KIND == "target"
             and "-lm" in os_libs

@@ -2,6 +2,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
+import functools
 import os
 import pickle
 import unittest
@@ -2291,17 +2292,19 @@ class TestRecursiveMakeBackend(BackendTester):
         # after cargo has already looked for the archive in dist/lib.
         self.assertIn("STATIC_LIB_TARGET := target", backend)
 
+    def _backend_mk_values(self, env, relobjdir, var):
+        """The values of the `var += value` lines of relobjdir/backend.mk."""
+        prefix = f"{var} += "
+        with open(mozpath.join(env.topobjdir, relobjdir, "backend.mk")) as fh:
+            return [l.strip()[len(prefix) :] for l in fh if l.startswith(prefix)]
+
     def test_rust_library_after_libm(self):
         """-lm goes between the C/C++ and the Rust static libraries, so
         compiler_builtins' weak libm functions don't override libm's. A
         linkable that doesn't link libm doesn't gain it, and the flag is
         not a prerequisite."""
         env = self._consume("rust-library-libm", RecursiveMakeBackend)
-
-        def values(relobjdir, var):
-            prefix = f"{var} += "
-            with open(mozpath.join(env.topobjdir, relobjdir, "backend.mk")) as fh:
-                return [l.strip()[len(prefix) :] for l in fh if l.startswith(prefix)]
+        values = functools.partial(self._backend_mk_values, env)
 
         clib = "$(DEPTH)/clib/libclib.a"
         rust_lib = "$(DEPTH)/x86_64-unknown-linux-gnu/release/libtest_library.a"
@@ -2310,6 +2313,28 @@ class TestRecursiveMakeBackend(BackendTester):
         self.assertEqual(values("shared", "STATIC_LIB_DEPS"), [clib, rust_lib])
         self.assertEqual(values("shared-nolibm", "STATIC_LIBS"), [clib, rust_lib])
         self.assertEqual(values("shared-nolibm", "STATIC_LIB_DEPS"), [clib, rust_lib])
+
+    def test_rust_library_libm_darwin(self):
+        """On Apple targets, libm is libSystem. -lm stays with the OS
+        libraries, after the shared libraries, so that malloc and free keep
+        binding to libmozglue."""
+        env = self._get_environment(
+            "rust-library-libm",
+            substs={
+                "OS_ARCH": "Darwin",
+                "OS_TARGET": "Darwin",
+                "RUST_TARGET": "aarch64-apple-darwin",
+            },
+        )
+        env = self._consume("rust-library-libm", RecursiveMakeBackend, env=env)
+        values = functools.partial(self._backend_mk_values, env)
+
+        clib = "$(DEPTH)/clib/libclib.a"
+        rust_lib = "$(DEPTH)/aarch64-apple-darwin/release/libtest_library.a"
+
+        self.assertEqual(values("shared", "STATIC_LIBS"), [clib, rust_lib])
+        self.assertEqual(values("shared", "STATIC_LIB_DEPS"), [clib, rust_lib])
+        self.assertEqual(values("shared", "OS_LIBS"), ["-lm"])
 
     def test_jar_manifests_non_application(self):
         _, reg = self._dist_bin_registry(
