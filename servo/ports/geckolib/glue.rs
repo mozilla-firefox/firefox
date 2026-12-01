@@ -84,7 +84,9 @@ use style::invalidation::element::relative_selector::{
     DomMutationOperation, RelativeSelectorDependencyCollector, RelativeSelectorInvalidator,
 };
 use style::invalidation::element::restyle_hints::RestyleHint;
-use style::invalidation::element::state_and_attributes::propagate_dirty_bit_up_to;
+use style::invalidation::element::state_and_attributes::{
+    invalidated_sibling_subtree, propagate_dirty_bit_up_to,
+};
 use style::invalidation::stylesheets::RuleChangeKind;
 use style::logical_geometry::{LogicalAxis, PhysicalAxis, PhysicalSide, WritingMode};
 use style::media_queries::MediaList;
@@ -8359,6 +8361,7 @@ fn restyle_for_nth_of(element: GeckoElement, flags: ElementSelectorFlags) {
             if let Some(mut data) = sib.mutate_data() {
                 data.hint.insert(RestyleHint::restyle_subtree());
             }
+            invalidated_sibling_subtree(sib, element, false);
             sibling = get_sibling(sib);
         }
     }
