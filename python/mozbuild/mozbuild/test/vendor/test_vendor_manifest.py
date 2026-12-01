@@ -6,9 +6,13 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
+import http.server
+import io
 import os
 import shutil
 import subprocess
+import tarfile
+import threading
 from contextlib import nullcontext as does_not_raise
 from unittest import mock
 
@@ -16,6 +20,7 @@ import pytest
 from mozunit import main
 
 from mozbuild.vendor.host_base import TagNotFound
+from mozbuild.vendor.host_googlesource import GoogleSourceHost
 from mozbuild.vendor.rewrite_mozbuild import (
     MozBuildFileNotListedException,
     MozBuildRewriteException,
@@ -443,6 +448,72 @@ def test_upstream_tag_without_tags(tag_upstream, tolerate_fsck_errors):
     host = _host(tag_upstream, **{"tolerate-git-fsck-errors": tolerate_fsck_errors})
     with pytest.raises(TagNotFound, match="No tags found"):
         host.upstream_tag(None)
+
+
+@pytest.fixture
+def flaky_archive_server():
+    """Serves the upstream archive of one revision, failing the first request
+    with a 503. Any other path gets a 404.
+
+    Yields the upstream URL, the revision, and the list of request paths it
+    received."""
+    revision = "0123abcd"
+    archive_path = f"/testlib/+archive/{revision}.tar.gz"
+    archive = io.BytesIO()
+    with tarfile.open(fileobj=archive, mode="w:gz") as tar:
+        for name in ("README", "src/lib.c"):
+            data = f"{name}\n".encode()
+            info = tarfile.TarInfo(name)
+            info.size = len(data)
+            tar.addfile(info, io.BytesIO(data))
+    body = archive.getvalue()
+    request_paths = []
+
+    class Handler(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            request_paths.append(self.path)
+            if self.path != archive_path:
+                self.send_error(404)
+                return
+            if len(request_paths) == 1:
+                self.send_error(503)
+                return
+            self.send_response(200)
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *args):
+            pass
+
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        yield f"http://127.0.0.1:{server.server_port}/testlib", revision, request_paths
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join()
+
+
+def test_fetch_and_unpack_retries_server_errors(tmp_path, flaky_archive_server):
+    url, revision, request_paths = flaky_archive_server
+    vendor_dir = tmp_path / "vendor"
+
+    vm = VendorManifest.__new__(VendorManifest)
+    vm.logInfo = mock.Mock()
+    vm.manifest = {
+        "origin": {"name": "testlib"},
+        "vendoring": {"url": url, "vendor-directory": str(vendor_dir)},
+    }
+    vm.source_host = GoogleSourceHost(vm.manifest)
+
+    vm.fetch_and_unpack(revision)
+
+    assert request_paths == [f"/testlib/+archive/{revision}.tar.gz"] * 2
+    assert (vendor_dir / "README").read_text() == "README\n"
+    assert (vendor_dir / "src" / "lib.c").read_text() == "src/lib.c\n"
 
 
 if __name__ == "__main__":

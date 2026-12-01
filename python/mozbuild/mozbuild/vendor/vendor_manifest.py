@@ -18,7 +18,6 @@ from collections import defaultdict
 import buildconfig
 import mozfile
 import mozpack.path as mozpath
-import requests
 
 from mozbuild.base import MozbuildObject
 from mozbuild.vendor.host_base import TagNotFound
@@ -491,7 +490,7 @@ class VendorManifest(MozbuildObject):
                     with open(url[len("file://") :], "rb") as tarinput:
                         tmptarfile.write(tarinput.read())
                 else:
-                    req = requests.get(url, stream=True)
+                    req = self.source_host.session.get(url, stream=True)
                     req.raise_for_status()
                     for data in req.iter_content(4096):
                         tmptarfile.write(data)
