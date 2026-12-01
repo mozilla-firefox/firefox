@@ -88,11 +88,78 @@ function checkConstructorDeclaresName() {
       this.p = DestructuredHides;
     }
   }
+  class RestHides {
+    static x = 1;
+    y = RestHides.x;
+    constructor(...RestHides) {
+      this.p = RestHides;
+    }
+  }
+  class DefaultHides {
+    static x = 1;
+    y = DefaultHides.x;
+    constructor(DefaultHides = 7) {
+      this.p = DefaultHides;
+    }
+  }
+  class FunctionHides {
+    static x = 1;
+    y = FunctionHides.x;
+    constructor() {
+      function FunctionHides() {}
+      this.f = FunctionHides;
+    }
+  }
+  class ConstHides {
+    static x = 1;
+    y = ConstHides.x;
+    constructor() {
+      const ConstHides = 0;
+      this.v = ConstHides;
+    }
+  }
   class NoDeclaration {
     static x = 1;
     y = NoDeclaration.x;
     constructor(a) {
       this.a = a;
+    }
+  }
+  class ClosedOverParameter {
+    static x = 1;
+    y = ClosedOverParameter.x;
+    constructor(a) {
+      this.f = () => a;
+    }
+  }
+  class ParameterExpression {
+    static x = 1;
+    y = ParameterExpression.x;
+    constructor(a = 5) {
+      this.a = a;
+    }
+  }
+  class ExtraVarScope {
+    static x = 1;
+    y = ExtraVarScope.x;
+    constructor(a = 5) {
+      var ExtraVarScope = 0;
+      this.a = a;
+      this.v = ExtraVarScope;
+    }
+  }
+  class UsesArguments {
+    static x = 1;
+    y = UsesArguments.x;
+    constructor(a) {
+      this.n = arguments.length;
+    }
+  }
+  class DirectEval {
+    static x = 1;
+    y = DirectEval.x;
+    constructor() {
+      this.e = eval("2");
     }
   }
   assertEq(new ParamHides(undefined).y, 1);
@@ -103,8 +170,26 @@ function checkConstructorDeclaresName() {
   assertEq(new LetHides().v, 0);
   assertEq(new DestructuredHides({ DestructuredHides: 3 }).y, 1);
   assertEq(new DestructuredHides({ DestructuredHides: 3 }).p, 3);
+  assertEq(new RestHides(4, 5).y, 1);
+  assertEq(new RestHides(4, 5).p.join(), "4,5");
+  assertEq(new DefaultHides().y, 1);
+  assertEq(new DefaultHides().p, 7);
+  assertEq(new FunctionHides().y, 1);
+  assertEq(typeof new FunctionHides().f, "function");
+  assertEq(new ConstHides().y, 1);
+  assertEq(new ConstHides().v, 0);
   assertEq(new NoDeclaration(9).y, 1);
   assertEq(new NoDeclaration(9).a, 9);
+  assertEq(new ClosedOverParameter(6).y, 1);
+  assertEq(new ClosedOverParameter(6).f(), 6);
+  assertEq(new ParameterExpression().y, 1);
+  assertEq(new ParameterExpression().a, 5);
+  assertEq(new ExtraVarScope().y, 1);
+  assertEq(new ExtraVarScope().v, 0);
+  assertEq(new UsesArguments(1, 2, 3).y, 1);
+  assertEq(new UsesArguments(1, 2, 3).n, 3);
+  assertEq(new DirectEval().y, 1);
+  assertEq(new DirectEval().e, 2);
 }
 
 function checkGetterOrder() {

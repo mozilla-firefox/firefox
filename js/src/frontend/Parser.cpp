@@ -117,6 +117,22 @@ static bool GetInlinableNumber(ParseNode* node, double* initialValue) {
   return true;
 }
 
+// FunctionScriptEmitter::prepareForParameters() emits inlined fields before the
+// body scopes are entered, so only the function scope can hide the class name.
+static bool ConstructorDeclaresName(FunctionBox* ctorbox,
+                                    TaggedParserAtomIndex name) {
+  auto* data = ctorbox->functionScopeBindings();
+  if (!data) {
+    return false;
+  }
+  for (const auto& binding : GetScopeDataTrailingNames(data)) {
+    if (binding.name() == name) {
+      return true;
+    }
+  }
+  return false;
+}
+
 static bool GetInlinableValue(ParseNode* node, InlinedFieldValueKind* kind,
                               double* initialValue,
                               TaggedParserAtomIndex className,
@@ -8085,7 +8101,7 @@ bool GeneralParser<ParseHandler, Unit>::finishClassConstructor(
       // class from a static read, so stop before the first one. Inlined
       // fields must stay a prefix: .initializers is indexed by skipping them.
       size_t numInlined = fields.length();
-      if (!ctorbox->isSyntheticFunction()) {
+      if (ConstructorDeclaresName(ctorbox, className)) {
         for (size_t i = 0; i < fields.length(); i++) {
           if (fields[i].valueKind == InlinedFieldValueKind::StaticRead) {
             numInlined = i;
