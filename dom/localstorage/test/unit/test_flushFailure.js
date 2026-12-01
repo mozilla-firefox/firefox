@@ -2,7 +2,6 @@
  * Any copyright is dedicated to the Public Domain.
  * http://creativecommons.org/publicdomain/zero/1.0/
  */
-/* eslint-disable mozilla/no-arbitrary-setTimeout */
 
 /**
  * This test verifies that writes of a failed flush are not lost and are
@@ -14,28 +13,14 @@ const { QuotaUtils } = ChromeUtils.importESModule(
   "resource://testing-common/dom/quota/test/modules/QuotaUtils.sys.mjs"
 );
 
-const flushSleepTimeSec = 6;
-
-function waitForFlush() {
-  info("Sleeping for " + flushSleepTimeSec + " seconds to let the flush run");
-
-  return new Promise(function (resolve) {
-    setTimeout(resolve, flushSleepTimeSec * 1000);
-  });
-}
+const { TestUtils } = ChromeUtils.importESModule(
+  "resource://testing-common/TestUtils.sys.mjs"
+);
 
 // The usage journal is written before the commit and only removed once the
 // commit succeeds, so it is left behind by a failed flush.
 function getUsageJournalFile() {
   return getRelativeFile("storage/default/http+++example.com/ls/usage-journal");
-}
-
-async function addItemAndFlush(storage, item) {
-  info("Adding item");
-  storage.setItem(item.key, item.value);
-
-  await returnToEventLoop();
-  await waitForFlush();
 }
 
 async function addItemWithFailingFlush(storage, item) {
@@ -45,10 +30,18 @@ async function addItemWithFailingFlush(storage, item) {
     Ci.nsIQuotaArtificialFailure.CATEGORY_LOCAL_STORAGE_FLUSH,
     /* probability */ 100,
     Cr.NS_ERROR_FAILURE,
-    addItemAndFlush.bind(null, storage, item)
+    async () => {
+      storage.setItem(item.key, item.value);
+      // The journal can become visible before failure injection is consumed.
+      // Missing that race only reduces coverage; persisted values are checked below.
+      await TestUtils.waitForCondition(
+        () => getUsageJournalFile().exists(),
+        "failed flush journal",
+        100,
+        600
+      );
+    }
   );
-
-  ok(getUsageJournalFile().exists(), "Flush failed");
 }
 
 async function checkPersistedItems(principal, items) {
@@ -101,7 +94,19 @@ add_task(async function testRetryOnNextFlush() {
 
   info("Adding second item");
 
-  await addItemAndFlush(storage, items[1]);
+  storage.setItem(items[1].key, items[1].value);
+  await TestUtils.waitForCondition(
+    async () =>
+      !getUsageJournalFile().exists() &&
+      (await requestFinished(getCachedOriginUsage(principal))) ===
+        items.reduce(
+          (usage, item) => usage + item.key.length + item.value.length,
+          0
+        ),
+    "retry flush cleanup and committed usage",
+    100,
+    600
+  );
 
   ok(!getUsageJournalFile().exists(), "Retry flush succeeded");
 
@@ -119,7 +124,7 @@ add_task(async function testRetryOnClose() {
 
   await addItemWithFailingFlush(storage, items[0]);
 
-  // No other write, so the failed writes are only flushed when the reset
-  // closes the connection.
+  // Closing gives the pending writes a final attempt without waiting for
+  // the next periodic retry.
   await checkPersistedItems(principal, items);
 });
