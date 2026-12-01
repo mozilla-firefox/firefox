@@ -22,13 +22,8 @@ namespace mozilla::detail {
 
 class RWLockImpl {
  public:
-#if (defined(XP_WIN) || defined(XP_LINUX)) && !defined(MOZ_TSAN)
-  constexpr RWLockImpl() = default;
-  ~RWLockImpl() = default;
-#else
   explicit MFBT_API RWLockImpl();
   MFBT_API ~RWLockImpl();
-#endif
 
   RWLockImpl(const RWLockImpl&) = delete;
   void operator=(const RWLockImpl&) = delete;
