@@ -6,6 +6,37 @@
   --panel-width: 280px;
   --panel-padding: 0;
 
+  /* Use the preview's own, faster motion tokens instead of the panel ones. */
+  --panel-motion-duration-enter: var(--tab-preview-motion-duration-enter);
+  --panel-motion-easing: var(--tab-preview-motion-easing);
+  --panel-motion-translate-y: var(--tab-preview-motion-translate-y);
+
+  /* Always drop downwards, even when flipped or on macOS. */
+  --panel-animation-direction-y: 1;
+
+  /* Scale out of the top corner nearest the tab. */
+  --panel-animation-origin-x: 0%;
+  --panel-animation-origin-y: 0%;
+
+  @media not -moz-pref("sidebar.verticalTabs") {
+    &:dir(rtl) {
+      --panel-animation-origin-x: 100%;
+    }
+  }
+
+  /* With vertical tabs, slide in sideways from the tab instead. */
+  @media -moz-pref("sidebar.verticalTabs") {
+    --panel-animation-direction-y: 0;
+    --panel-animation-offset-x: var(--tab-preview-motion-translate-x);
+
+    /* The tabs are on the right. */
+    :root[sidebar-positionend] &:dir(ltr),
+    :root:not([sidebar-positionend]) &:dir(rtl) {
+      --panel-animation-origin-x: 100%;
+      --panel-animation-offset-x: calc(-1 * var(--tab-preview-motion-translate-x));
+    }
+  }
+
   @media -moz-pref("browser.nova.enabled") {
     --panel-padding: var(--space-small);
     --panel-border-radius: var(--border-radius-large);

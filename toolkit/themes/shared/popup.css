@@ -125,7 +125,8 @@ panel[type="arrow"] {
   /* Which way the panel drops in from: towards its anchor, away from it when
    * flipped, and nowhere on the platforms that only scale. */
   --panel-animation-direction-y: 1;
-  --panel-animation-offset: calc(var(--panel-motion-translate-y) * var(--panel-animation-direction-y));
+  --panel-animation-offset-y: calc(var(--panel-motion-translate-y) * var(--panel-animation-direction-y));
+  --panel-animation-offset-x: 0px;
 
   transform-origin: var(--panel-animation-origin-x) var(--panel-animation-origin-y);
 
@@ -155,7 +156,7 @@ panel[type="arrow"] {
   @media (not (-moz-platform: macos)) and (not (prefers-reduced-motion)) {
     will-change: transform, opacity;
     opacity: 0;
-    transform: translateY(var(--panel-animation-offset)) scale(var(--panel-motion-scale));
+    transform: translate(var(--panel-animation-offset-x), var(--panel-animation-offset-y)) scale(var(--panel-motion-scale));
 
     /* On some platforms we can't animate the panel position easily, see
      * bug 1385079, bug 1800368, bug 1800442 */
@@ -179,7 +180,7 @@ panel[type="arrow"] {
     --panel-animation-direction-y: 0;
 
     @media not (prefers-reduced-motion) {
-      -moz-window-transform: translateY(var(--panel-animation-offset)) scale(var(--panel-motion-scale));
+      -moz-window-transform: translate(var(--panel-animation-offset-x), var(--panel-animation-offset-y)) scale(var(--panel-motion-scale));
     }
 
     /* Only do the fade-in animation on pre-Big Sur to avoid missing shadows on

@@ -204,6 +204,29 @@
       }
     }
   },
+  "preview": {
+    "motion": {
+      "duration": {
+        "enter": {
+          "comment": "Preview reveal transition.",
+          "value": "130ms"
+        }
+      },
+      "easing": {
+        "value": "{motion.easing.standard}"
+      },
+      "translate": {
+        "x": {
+          "comment": "Distance the preview slides in from the tab with vertical tabs.",
+          "value": "-6px"
+        },
+        "y": {
+          "comment": "Distance the preview drops from as it opens.",
+          "value": "-6px"
+        }
+      }
+    }
+  },
   "text": {
     "color": {
       "@base": {

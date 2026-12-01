@@ -2074,6 +2074,13 @@ export const tokensTable = {
       value: "var(--motion-easing-standard)",
       name: "--sidebar-panel-content-motion-easing-fade",
     },
+    { value: "130ms", name: "--tab-preview-motion-duration-enter" },
+    {
+      value: "var(--motion-easing-standard)",
+      name: "--tab-preview-motion-easing",
+    },
+    { value: "-6px", name: "--tab-preview-motion-translate-x" },
+    { value: "-6px", name: "--tab-preview-motion-translate-y" },
   ],
   size: [
     { value: "40px", name: "--size-image-xsmall" },
@@ -5583,6 +5590,10 @@ export const variableLookupTable = {
   "tab-outline-offset": "calc(-1 * var(--border-width))",
   "tab-padding-inline": "8px",
   "tab-padding-inline-vertical": "var(--space-medium)",
+  "tab-preview-motion-duration-enter": "130ms",
+  "tab-preview-motion-easing": "var(--motion-easing-standard)",
+  "tab-preview-motion-translate-x": "-6px",
+  "tab-preview-motion-translate-y": "-6px",
   "tab-text-color": {
     default: "var(--toolbox-text-color-current)",
     forcedColors: "var(--button-text-color)",

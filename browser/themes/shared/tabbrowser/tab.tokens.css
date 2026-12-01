@@ -82,6 +82,13 @@
     --tab-outline-offset: calc(-1 * var(--border-width));
     --tab-padding-inline: 8px;
     --tab-padding-inline-vertical: var(--space-medium);
+    /* Preview reveal transition. */
+    --tab-preview-motion-duration-enter: 130ms;
+    --tab-preview-motion-easing: var(--motion-easing-standard);
+    /* Distance the preview slides in from the tab with vertical tabs. */
+    --tab-preview-motion-translate-x: -6px;
+    /* Distance the preview drops from as it opens. */
+    --tab-preview-motion-translate-y: -6px;
     --tab-text-color: var(--toolbox-text-color-current);
     --tab-text-color-hover: var(--toolbox-text-color-current);
     --tab-text-color-selected: var(--toolbar-text-color);
