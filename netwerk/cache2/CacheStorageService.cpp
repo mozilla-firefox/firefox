@@ -807,6 +807,9 @@ NS_IMETHODIMP CacheStorageService::ClearBaseDomain(
           return rv;
         }
 
+        if (entry->DeferOrBypassRemovalOnPinStatus(false)) {
+          continue;
+        }
         RemoveExactEntry(table, entryKey, entry, false /* don't overwrite */);
       }
     }
@@ -873,6 +876,9 @@ nsresult CacheStorageService::ClearOriginInternal(
           return rv;
         }
 
+        if (entry->DeferOrBypassRemovalOnPinStatus(false)) {
+          continue;
+        }
         RemoveExactEntry(table, entryKey, entry, false /* don't overwrite */);
       }
     }
