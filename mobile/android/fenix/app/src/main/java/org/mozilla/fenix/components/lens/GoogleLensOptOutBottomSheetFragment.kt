@@ -22,7 +22,7 @@ import org.mozilla.fenix.theme.FirefoxTheme
 /**
  * [BottomSheetDialogFragment] wrapper for the compose [GoogleLensOptOutBottomSheet]. Reports the user's choice to the
  * host through [RESULT_REQUEST_KEY]; a swipe, back press, tap outside or accessibility dismissal is reported as
- * [ACTION_NOT_NOW].
+ * [ACTION_DISMISSED].
  */
 class GoogleLensOptOutBottomSheetFragment : BottomSheetDialogFragment() {
 
@@ -57,7 +57,7 @@ class GoogleLensOptOutBottomSheetFragment : BottomSheetDialogFragment() {
         return content {
             FirefoxTheme {
                 GoogleLensOptOutBottomSheet(
-                    onRequestDismiss = { reportAction(ACTION_NOT_NOW) },
+                    onRequestDismiss = { reportAction(ACTION_DISMISSED) },
                     onTryItNowClick = { reportAction(ACTION_TRY_IT_NOW) },
                     onNotNowClick = { reportAction(ACTION_NOT_NOW) },
                     onSettingsClick = { reportAction(ACTION_SETTINGS) },
@@ -91,9 +91,8 @@ class GoogleLensOptOutBottomSheetFragment : BottomSheetDialogFragment() {
     // report a choice the user never made. onCancel only covers swipe, back press and tap outside.
     override fun onCancel(dialog: DialogInterface) {
         super.onCancel(dialog)
-        // None of those leave an explicit choice; the user has not opted in, so treat it the same
-        // as "Not now".
-        reportAction(ACTION_NOT_NOW)
+        // None of those leave an explicit choice, so they are told apart from "Not now".
+        reportAction(ACTION_DISMISSED)
     }
 
     companion object {
@@ -103,6 +102,7 @@ class GoogleLensOptOutBottomSheetFragment : BottomSheetDialogFragment() {
         const val ACTION_TRY_IT_NOW = "try_it_now"
         const val ACTION_NOT_NOW = "not_now"
         const val ACTION_SETTINGS = "settings"
+        const val ACTION_DISMISSED = "dismissed"
 
         const val TAG = "GoogleLensOptOutBottomSheet"
 
