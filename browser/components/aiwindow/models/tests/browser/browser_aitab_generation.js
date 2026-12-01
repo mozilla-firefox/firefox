@@ -1036,3 +1036,93 @@ add_task(async function test_generateAITab_persists_its_tool_conversation() {
     await lazy.AITabStore.destroyDatabase();
   }
 });
+
+// Bug 2092513: a Smart Page that was opened and closed is in history. When the
+// chat model finds it with search_browsing_history, it must get a URL token for
+// it, so that the link in its reply resolves to the page.
+add_task(async function test_closed_page_in_history_gets_url_token() {
+  const WEB_URL = "https://example.com/lisbon-hotels";
+  const mockEngine = new lazy.MockEngineManager();
+  const { url, cleanup: stopServing } = servePage();
+  await PlacesUtils.history.clear();
+  let pageTab;
+  try {
+    // Generate a real page, open it so that history records the visit, then
+    // close it.
+    const { body: created } = await (async () => {
+      const call = generatePage(mockEngine, await lazy.newChatConversation(), {
+        url_list: [url],
+      });
+      await mockEngine.respondTo({
+        purpose: lazy.MODEL_FEATURES.AITAB,
+        response: JSON.stringify(GENERATED_SURFACE),
+      });
+      return call;
+    })();
+    const viewerURL = lazy.AITab.buildViewerURL(created.page.slug);
+    pageTab = await BrowserTestUtils.openNewForegroundTab(gBrowser, viewerURL);
+    await TestUtils.waitForCondition(async () => {
+      const visit = await PlacesUtils.history.fetch(viewerURL);
+      return visit?.title?.includes("Hotels in Lisbon");
+    }, "history records the opened page with its title");
+    BrowserTestUtils.removeTab(pageTab);
+    pageTab = null;
+    await lazy.PlacesTestUtils.addVisits([
+      { uri: WEB_URL, title: "Hotels in Lisbon guide" },
+    ]);
+
+    // A new conversation, which has never seen the page.
+    const conversation = await lazy.newChatConversation();
+    conversation.addUserMessage("Find the Lisbon hotels page in my history");
+    conversation.addAssistantMessage("text", "");
+    const turn = lazy.Chat.fetchWithHistory({ conversation });
+    await mockEngine.respondToWithToolCall({
+      toolName: "search_browsing_history",
+      toolParams: { searchTerm: "Hotels in Lisbon" },
+    });
+
+    const { request, respond } = await mockEngine.captureRequest({
+      purpose: lazy.PURPOSES.CHAT,
+    });
+    // What the model reads: the search result, as the real code sent it.
+    const { results } = JSON.parse(
+      request.args.findLast(m => m.role === "tool").content
+    );
+    const pageResult = results.find(r =>
+      r.title.includes('"Hotels in Lisbon"')
+    );
+    Assert.ok(pageResult, "the closed page is in the search results");
+    Assert.equal(results.length, 2, "the web page is in the results too");
+    for (const result of results) {
+      Assert.ok(
+        /^§url_token: \w+§$/.test(result.url),
+        `the model gets a URL token and no raw URL: ${result.url}`
+      );
+    }
+    Assert.equal(
+      lazy.expandUrlTokens(pageResult.url, conversation.tokenToUrl),
+      viewerURL,
+      "the page's token resolves to the page"
+    );
+
+    // The model links the page with the token it was given.
+    respond(`I found it: [Hotels in Lisbon](${pageResult.url})`);
+    await turn;
+    const reply = conversation.messages.at(-1).content.body;
+    Assert.ok(
+      lazy
+        .expandUrlTokens(reply, conversation.tokenToUrl)
+        .includes(`[Hotels in Lisbon](${viewerURL})`),
+      `the link in the reply opens the page: ${reply}`
+    );
+  } finally {
+    if (pageTab) {
+      BrowserTestUtils.removeTab(pageTab);
+    }
+    await mockEngine.rejectAllRequests();
+    await PlacesUtils.history.clear();
+    await lazy.AITabStore.destroyDatabase();
+    await stopServing();
+    mockEngine.cleanupMocks();
+  }
+});
