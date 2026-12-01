@@ -16,8 +16,6 @@ const INCLUSION_DESCRIPTION_L10N_ID = "site-rules-description-inclusion";
 
 const VPN_ON_ICON =
   "chrome://browser/content/ipprotection/assets/states/ipprotection-on.svg";
-const VPN_EXCLUDED_ICON =
-  "chrome://browser/content/ipprotection/assets/states/ipprotection-excluded.svg";
 
 const SETTINGS_PANE = "privacy-vpnsiterules";
 
@@ -36,23 +34,27 @@ async function pushInclusionsPref(enabled) {
 }
 
 /**
+ * The site rule status section is rendered inside the status box, so wait for
+ * the nested status card and status box to finish rendering before looking it
+ * up.
+ *
  * @param {IPProtectionContentElement} content
  *  The panel content element.
- * @returns {Element|null}
- *  The site rule status card, if any.
+ * @returns {Promise<Element|null>}
+ *  The site rule status section, if any.
  */
-function getSiteRuleStatus(content) {
-  return content.shadowRoot.querySelector("#site-rule-status-container");
-}
-
-/**
- * @param {IPProtectionContentElement} content
- *  The panel content element.
- * @returns {Element|null}
- *  The icon of the site rule status card, if any.
- */
-function getSiteRuleStatusIcon(content) {
-  return content.shadowRoot.querySelector("#site-rule-status-container img");
+async function getSiteRuleStatus(content) {
+  let statusCardEl = content.statusCardEl;
+  if (!statusCardEl) {
+    return null;
+  }
+  await statusCardEl.updateComplete;
+  let statusBoxEl = statusCardEl.statusBoxEl;
+  if (!statusBoxEl) {
+    return null;
+  }
+  await statusBoxEl.updateComplete;
+  return statusBoxEl.siteRuleEl;
 }
 
 /**
@@ -82,11 +84,11 @@ async function openPanelWithSiteData(state) {
  *  The panel content element.
  * @param {string} descriptionL10nId
  *  The expected description string ID.
- * @param {string} iconSrc
- *  The expected icon URL.
+ * @param {string} [iconSrc]
+ *  The expected icon URL, or undefined if no icon should be shown.
  */
 async function checkSiteRuleStatus(content, descriptionL10nId, iconSrc) {
-  let statusEl = getSiteRuleStatus(content);
+  let statusEl = await getSiteRuleStatus(content);
   Assert.ok(statusEl, "Site rule status card should be present");
   Assert.ok(
     BrowserTestUtils.isVisible(statusEl),
@@ -114,7 +116,7 @@ async function checkSiteRuleStatus(content, descriptionL10nId, iconSrc) {
   );
 
   Assert.equal(
-    getSiteRuleStatusIcon(content)?.getAttribute("src"),
+    statusEl.querySelector("img")?.getAttribute("src"),
     iconSrc,
     `Site rule status card should show ${iconSrc}`
   );
@@ -122,24 +124,6 @@ async function checkSiteRuleStatus(content, descriptionL10nId, iconSrc) {
   await TestUtils.waitForCondition(
     () => headingEl.textContent.trim() && descriptionEl.textContent.trim(),
     "Waiting for the site rule status card to be localized"
-  );
-
-  let manageButtonEl = content.siteRulesEl.buttonEl;
-  await TestUtils.waitForCondition(
-    () => manageButtonEl.ariaDescribedByElements?.length,
-    "Waiting for the site rules link to be described by the status card"
-  );
-  let [describedByHeadingEl, describedByDescriptionEl] =
-    manageButtonEl.ariaDescribedByElements;
-  Assert.equal(
-    describedByHeadingEl,
-    headingEl,
-    "Site rules link should be described by the status heading"
-  );
-  Assert.equal(
-    describedByDescriptionEl,
-    descriptionEl,
-    "Site rules link should be described by the status description"
   );
 }
 
@@ -495,10 +479,20 @@ add_task(async function test_site_rule_status_exclusion() {
     },
   });
 
-  await checkSiteRuleStatus(
-    content,
-    EXCLUSION_DESCRIPTION_L10N_ID,
-    VPN_EXCLUDED_ICON
+  await checkSiteRuleStatus(content, EXCLUSION_DESCRIPTION_L10N_ID);
+  let statusBoxEl = content.statusCardEl.statusBoxEl;
+  Assert.equal(
+    statusBoxEl.headerL10nId,
+    "site-rules-status-on-elsewhere",
+    "Status card should say the VPN is on for other sites"
+  );
+  await checkStatusBoxAriaLabel(statusBoxEl);
+  Assert.equal(
+    content.statusCardEl.shadowRoot
+      .querySelector('img[slot="image"]')
+      ?.getAttribute("src"),
+    VPN_ON_ICON,
+    "Status card should show the VPN on icon for an exclusion"
   );
 
   await closePanel();
@@ -536,13 +530,20 @@ add_task(async function test_site_rule_status_inclusion() {
     INCLUSION_DESCRIPTION_L10N_ID,
     VPN_ON_ICON
   );
+  let statusBoxEl = content.statusCardEl.statusBoxEl;
+  Assert.equal(
+    statusBoxEl.headerL10nId,
+    "site-rules-status-off-elsewhere",
+    "Status card should say the VPN is off for other sites"
+  );
+  await checkStatusBoxAriaLabel(statusBoxEl);
 
   await closePanel();
   await SpecialPowers.popPrefEnv();
 });
 
 /**
- * Tests the structure of the status card: the heading and description are
+ * Tests the structure of the status card: the description and heading are
  * grouped in the text container, and the icon sits alongside that container
  * rather than inside it.
  */
@@ -554,16 +555,16 @@ add_task(async function test_site_rule_status_structure() {
   });
 
   let content = await openPanelWithSiteData({
-    isProtectionEnabled: true,
+    isProtectionEnabled: false,
     isActive: true,
     siteData: {
-      isExclusion: true,
-      isInclusion: false,
+      isExclusion: false,
+      isInclusion: true,
       hasSiteRule: true,
     },
   });
 
-  let statusEl = getSiteRuleStatus(content);
+  let statusEl = await getSiteRuleStatus(content);
   Assert.ok(statusEl, "Site rule status card should be present");
 
   let textContainerEl = statusEl.querySelector(
@@ -581,14 +582,34 @@ add_task(async function test_site_rule_status_structure() {
 
   Assert.deepEqual(
     Array.from(textContainerEl.children).map(child => child.id),
-    ["site-rule-heading", "site-rule-description"],
-    "Text container should hold the heading followed by the description"
+    ["site-rule-description", "site-rule-heading"],
+    "Text container should hold the description followed by the heading"
   );
 
   Assert.equal(
-    getSiteRuleStatusIcon(content).parentElement,
+    statusEl.querySelector("img").parentElement,
     statusEl,
     "Icon should be a direct child of the status card, not of the text container"
+  );
+
+  let liveRegionEl = statusEl.parentElement;
+  Assert.equal(
+    liveRegionEl.getAttribute("aria-live"),
+    "polite",
+    "Site rule should be inserted into a polite live region"
+  );
+  Assert.equal(
+    liveRegionEl.getAttribute("aria-atomic"),
+    "true",
+    "Live region should be atomic"
+  );
+  Assert.ok(
+    liveRegionEl.contains(content.statusCardEl.statusBoxEl.titleEl),
+    "Status title should share the live region with the site rule"
+  );
+  Assert.ok(
+    !liveRegionEl.querySelector('slot[name="action"]'),
+    "Action button slot should be outside the live region"
   );
 
   await closePanel();
@@ -618,7 +639,7 @@ add_task(async function test_site_rule_status_hidden_when_rule_is_a_noop() {
   });
 
   Assert.ok(
-    !getSiteRuleStatus(content),
+    !(await getSiteRuleStatus(content)),
     "Site rule status card should be hidden for an inclusion while the VPN is already on"
   );
 
@@ -633,7 +654,7 @@ add_task(async function test_site_rule_status_hidden_when_rule_is_a_noop() {
   });
 
   Assert.ok(
-    !getSiteRuleStatus(content),
+    !(await getSiteRuleStatus(content)),
     "Site rule status card should be hidden for an exclusion while the VPN is already off"
   );
 
@@ -665,7 +686,7 @@ add_task(async function test_site_rule_status_requires_user_rule() {
   });
 
   Assert.ok(
-    !getSiteRuleStatus(content),
+    !(await getSiteRuleStatus(content)),
     "Site rule status card should be hidden when the user has no rule for the site"
   );
   Assert.ok(
@@ -699,7 +720,7 @@ add_task(async function test_site_rule_status_feature_pref_disabled() {
   });
 
   Assert.ok(
-    !getSiteRuleStatus(content),
+    !(await getSiteRuleStatus(content)),
     "Site rule status card should not be present when the feature pref is disabled"
   );
   Assert.ok(
@@ -734,7 +755,7 @@ add_task(async function test_site_rule_status_hidden_on_error() {
   });
 
   Assert.ok(
-    !getSiteRuleStatus(content),
+    !(await getSiteRuleStatus(content)),
     "Site rule status card should not be present in an error state"
   );
 
@@ -763,7 +784,7 @@ add_task(async function test_site_rule_status_hidden_when_proxy_inactive() {
   });
 
   Assert.ok(
-    !getSiteRuleStatus(content),
+    !(await getSiteRuleStatus(content)),
     "Site rule status card should not be present when the proxy is not active"
   );
 
@@ -795,14 +816,13 @@ add_task(async function test_site_rule_status_follows_protection_state() {
   });
 
   Assert.ok(
-    !getSiteRuleStatus(content),
+    !(await getSiteRuleStatus(content)),
     "Site rule status card should start hidden with the VPN off"
   );
 
-  let statusShownPromise = BrowserTestUtils.waitForMutationCondition(
-    content.shadowRoot,
-    { childList: true, subtree: true },
-    () => getSiteRuleStatus(content)
+  let statusShownPromise = TestUtils.waitForCondition(
+    () => getSiteRuleStatus(content),
+    "Waiting for the site rule status card to be shown"
   );
 
   await setPanelState({
@@ -812,16 +832,11 @@ add_task(async function test_site_rule_status_follows_protection_state() {
   });
   await Promise.all([content.updateComplete, statusShownPromise]);
 
-  await checkSiteRuleStatus(
-    content,
-    EXCLUSION_DESCRIPTION_L10N_ID,
-    VPN_EXCLUDED_ICON
-  );
+  await checkSiteRuleStatus(content, EXCLUSION_DESCRIPTION_L10N_ID);
 
-  let statusHiddenPromise = BrowserTestUtils.waitForMutationCondition(
-    content.shadowRoot,
-    { childList: true, subtree: true },
-    () => !getSiteRuleStatus(content)
+  let statusHiddenPromise = TestUtils.waitForCondition(
+    async () => !(await getSiteRuleStatus(content)),
+    "Waiting for the site rule status card to be removed"
   );
 
   await setPanelState({
@@ -832,12 +847,8 @@ add_task(async function test_site_rule_status_follows_protection_state() {
   await Promise.all([content.updateComplete, statusHiddenPromise]);
 
   Assert.ok(
-    !getSiteRuleStatus(content),
+    !(await getSiteRuleStatus(content)),
     "Site rule status card should be removed once the rule no longer changes anything"
-  );
-  await TestUtils.waitForCondition(
-    () => !content.siteRulesEl.buttonEl.ariaDescribedByElements,
-    "Site rules link should no longer be described once the status card is removed"
   );
 
   await closePanel();
@@ -865,13 +876,13 @@ add_task(async function test_site_rule_status_precedes_settings_link() {
     },
   });
 
-  let statusEl = getSiteRuleStatus(content);
+  let statusEl = await getSiteRuleStatus(content);
   let siteRulesEl = content.siteRulesEl;
 
   Assert.ok(statusEl, "Status card should be present");
   Assert.ok(siteRulesEl, "Site rules link should be present alongside it");
   Assert.ok(
-    statusEl.compareDocumentPosition(siteRulesEl) &
+    content.statusCardEl.compareDocumentPosition(siteRulesEl) &
       Node.DOCUMENT_POSITION_FOLLOWING,
     "Status card should come before the site rules link"
   );
@@ -910,7 +921,7 @@ add_task(async function test_has_site_inclusion_defaults_to_false() {
     "hasSiteInclusion should be false when siteData omits isInclusion"
   );
   Assert.ok(
-    !getSiteRuleStatus(content),
+    !(await getSiteRuleStatus(content)),
     "Site rule status card should be hidden when neither rule type applies"
   );
 
@@ -992,7 +1003,7 @@ add_task(async function test_no_site_rule_status_without_a_rule() {
     "The panel should report no rule for a site the user has not set"
   );
   Assert.ok(
-    !getSiteRuleStatus(content),
+    !(await getSiteRuleStatus(content)),
     "Site rule status card should be absent without a rule"
   );
 
@@ -1043,14 +1054,13 @@ add_task(async function test_site_rule_status_updates_on_tab_switch() {
   });
 
   Assert.ok(
-    !getSiteRuleStatus(content),
+    !(await getSiteRuleStatus(content)),
     "Site rule status card should be hidden for a site without a rule"
   );
 
-  let statusShownPromise = BrowserTestUtils.waitForMutationCondition(
-    content.shadowRoot,
-    { childList: true, subtree: true },
-    () => getSiteRuleStatus(content)
+  let statusShownPromise = TestUtils.waitForCondition(
+    () => getSiteRuleStatus(content),
+    "Waiting for the site rule status card to be shown"
   );
   await BrowserTestUtils.switchTab(gBrowser, includedTab);
   await Promise.all([content.updateComplete, statusShownPromise]);
@@ -1061,16 +1071,15 @@ add_task(async function test_site_rule_status_updates_on_tab_switch() {
     VPN_ON_ICON
   );
 
-  let statusHiddenPromise = BrowserTestUtils.waitForMutationCondition(
-    content.shadowRoot,
-    { childList: true, subtree: true },
-    () => !getSiteRuleStatus(content)
+  let statusHiddenPromise = TestUtils.waitForCondition(
+    async () => !(await getSiteRuleStatus(content)),
+    "Waiting for the site rule status card to be removed"
   );
   await BrowserTestUtils.switchTab(gBrowser, defaultTab);
   await Promise.all([content.updateComplete, statusHiddenPromise]);
 
   Assert.ok(
-    !getSiteRuleStatus(content),
+    !(await getSiteRuleStatus(content)),
     "Site rule status card should be hidden after switching back"
   );
 

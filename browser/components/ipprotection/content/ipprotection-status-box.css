@@ -11,14 +11,6 @@
   }
 }
 
-.excluded {
-  ::slotted([slot="image"]) {
-    -moz-context-properties: fill, stroke;
-    fill: transparent;
-    stroke: var(--icon-color-success);
-  }
-}
-
 .paused {
   ::slotted([slot="image"]) {
     -moz-context-properties: fill;
@@ -47,32 +39,70 @@
   }
 }
 
-#content-container {
-  display: flex;
-  flex-direction: column;
+#content-container,
+#site-rule-status-container {
   border-radius: var(--border-radius-medium);
-  padding: var(--space-medium);
-  /* Use one neutral panel background for every state */
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/no-base-design-tokens, stylelint-plugin-mozilla/use-design-tokens */
-  background-color: light-dark(var(--color-gray-0), var(--color-black-alpha-50));
-  border: var(--border-width) solid var(--border-color-deemphasized);
+}
+
+#content-container:not(.has-site-rule),
+#site-rule-status-container {
+  background-color: var(--promo-background-color-vibrant);
 
   @media (prefers-contrast) {
     background-color: var(--background-color-box);
   }
 }
 
+#content-container {
+  border: var(--border-width) solid var(--border-color-deemphasized);
+}
+
+#status-content {
+  display: flex;
+  flex-direction: column;
+  padding: 0 var(--space-medium) var(--space-medium);
+}
+
+#site-rule-status-container {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--space-medium);
+  padding: var(--space-medium);
+  margin: var(--space-xsmall);
+  margin-block-end: 0;
+  border: var(--border-width) solid var(--border-color-transparent);
+
+  > .icon {
+    height: var(--icon-size-xlarge);
+    width: var(--icon-size-xlarge);
+    -moz-context-properties: fill;
+    fill: var(--icon-color-success);
+  }
+}
+
+#site-rule-status-text-container {
+  display: flex;
+  flex-direction: column;
+}
+
+#site-rule-description {
+  font-weight: var(--font-weight-semibold);
+}
+
 #header {
   display: flex;
   justify-content: space-between;
   gap: var(--space-medium);
-  min-block-size: var(--size-image-xsmall);
+  min-block-size: var(--icon-size-xlarge);
+  padding: var(--space-medium) var(--space-medium) 0;
 }
 
 #title {
+  font-size: inherit;
   font-weight: var(--font-weight-semibold);
   padding-bottom: var(--space-xsmall);
-  margin-block: 0;
+  margin: 0 var(--space-xsmall);
 }
 
 #description {
@@ -93,12 +123,12 @@
 
 ::slotted([slot="image"]) {
   display: block;
-  height: var(--size-image-xsmall);
-  width: var(--size-image-xsmall);
+  height: var(--icon-size-xlarge);
+  width: var(--icon-size-xlarge);
 }
 
 ::slotted([slot="action"]) {
-  margin-block-start: var(--space-xxlarge);
+  margin-block-start: var(--space-small);
   --button-padding: var(--space-medium);
   width: 100%;
 }

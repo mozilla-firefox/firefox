@@ -63,8 +63,6 @@ export default class IPProtectionContentElement extends MozLitElement {
     siteExclusionToggleEl: "#site-exclusion-toggle",
     siteExclusionDescriptionEl: '#site-exclusion-toggle > [slot="description"]',
     siteRulesEl: "#site-rules-control",
-    siteRuleHeadingEl: "#site-rule-heading",
-    siteRuleDescriptionEl: "#site-rule-description",
     siteInclusionPromptEl: "#site-inclusion-prompt",
     settingsButtonEl: "#vpn-settings-button",
   };
@@ -288,20 +286,6 @@ export default class IPProtectionContentElement extends MozLitElement {
       this._messageDismissed = false;
     }
     this.#prevBandwidthWarning = !!this.state.bandwidthWarning;
-
-    this.#updateSiteRulesDescription();
-  }
-
-  async #updateSiteRulesDescription() {
-    let siteRulesEl = this.siteRulesEl;
-    if (!siteRulesEl) {
-      return;
-    }
-    await siteRulesEl.updateComplete;
-    let headingEl = this.siteRuleHeadingEl;
-    let descriptionEl = this.siteRuleDescriptionEl;
-    siteRulesEl.buttonEl.ariaDescribedByElements =
-      headingEl && descriptionEl ? [headingEl, descriptionEl] : null;
   }
 
   handleLocationButtonClick(e) {
@@ -447,6 +431,32 @@ export default class IPProtectionContentElement extends MozLitElement {
     );
   }
 
+  /**
+   * @returns {"inclusion"|"exclusion"|null}
+   *  The type of site rule currently overriding the global VPN state for this
+   *  site, or null if no rule is taking effect.
+   */
+  get #activeSiteRuleType() {
+    if (
+      !this.state.isSiteInclusionsEnabled ||
+      !this.state.isActive ||
+      !this.state.siteData ||
+      this.#hasErrors ||
+      !this.hasSiteRule
+    ) {
+      return null;
+    }
+
+    // A rule only takes effect when it is the opposite of the global VPN state.
+    if (this.hasSiteInclusion && !this.state.isProtectionEnabled) {
+      return "inclusion";
+    }
+    if (this.hasSiteExclusion && this.state.isProtectionEnabled) {
+      return "exclusion";
+    }
+    return null;
+  }
+
   statusCardTemplate() {
     let hasExclusion =
       !this.state.isSiteInclusionsEnabled && this.hasSiteExclusion;
@@ -455,6 +465,7 @@ export default class IPProtectionContentElement extends MozLitElement {
       <ipprotection-status-card
         .protectionEnabled=${this.canEnableConnection}
         .hasExclusion=${hasExclusion}
+        .siteRuleType=${this.#activeSiteRuleType}
         .isActivating=${this.state.isActivating}
         .hasUpgraded=${this.state.hasUpgraded}
       ></ipprotection-status-card>
@@ -627,58 +638,6 @@ export default class IPProtectionContentElement extends MozLitElement {
     `;
   }
 
-  siteRulesStatusTemplate() {
-    if (
-      !this.state.isSiteInclusionsEnabled ||
-      !this.state.isActive ||
-      !this.state.siteData ||
-      this.#hasErrors ||
-      !this.hasSiteRule
-    ) {
-      return null;
-    }
-
-    // Check to see if the rule is actually taking effect i.e. is it opposite of the state of the global VPN
-    if (
-      (this.hasSiteInclusion && this.state.isProtectionEnabled) ||
-      (this.hasSiteExclusion && !this.state.isProtectionEnabled)
-    ) {
-      return null;
-    }
-
-    let dataL10nId;
-    let imgSrc;
-    let imgId;
-
-    // hasSiteRule can be set without a rule that classifies this site, so the
-    // rule type has to be resolved before we commit to rendering anything.
-    if (this.hasSiteInclusion) {
-      dataL10nId = "site-rules-description-inclusion";
-      imgSrc =
-        "chrome://browser/content/ipprotection/assets/states/ipprotection-on.svg";
-      imgId = "ipprotection-on";
-    } else if (this.hasSiteExclusion) {
-      dataL10nId = "site-rules-description-exclusion";
-      imgSrc =
-        "chrome://browser/content/ipprotection/assets/states/ipprotection-excluded.svg";
-      imgId = "ipprotection-excluded";
-    } else {
-      return null;
-    }
-
-    return html`<div id="site-rule-status-container">
-      <div id="site-rule-status-text-container">
-        <span
-          id="site-rule-heading"
-          data-l10n-id="site-rules-status-heading"
-          class="text-deemphasized"
-        ></span>
-        <span id="site-rule-description" data-l10n-id=${dataL10nId}></span>
-      </div>
-      <img src=${imgSrc} alt="" id=${imgId} />
-    </div>`;
-  }
-
   siteInclusionPromptTemplate() {
     if (!this.#showSiteInclusionPrompt()) {
       return null;
@@ -817,8 +776,8 @@ export default class IPProtectionContentElement extends MozLitElement {
         ${topMessageBar} ${this.statusCardTemplate()}
         ${this.locationSelectionButtonTemplate()}
         <div class="vpn-bottom-content">
-          ${bottomMessageBar} ${this.siteRulesStatusTemplate()}
-          ${this.bandwidthUsageTemplate()} ${this.siteInclusionPromptTemplate()}
+          ${bottomMessageBar} ${this.bandwidthUsageTemplate()}
+          ${this.siteInclusionPromptTemplate()}
           ${this.siteRulesSettingsLinkTemplate()} ${this.footerTemplate()}
         </div>
       `;

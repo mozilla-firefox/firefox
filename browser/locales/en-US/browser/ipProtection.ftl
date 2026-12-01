@@ -180,6 +180,12 @@ site-rules-status-heading = Your rule
 site-rules-description-exclusion = VPN is off for this site
 # Used in the panel when a user navigates to a site where the VPN is on due to a site inclusion
 site-rules-description-inclusion = VPN is on for this site
+# Status shown in the panel when a user navigates to a site where the VPN is off due to a site exclusion
+site-rules-status-on-elsewhere = VPN is on for other sites
+  .aria-label = VPN is on for other sites
+# Status shown in the panel when a user navigates to a site where the VPN is on due to a site inclusion
+site-rules-status-off-elsewhere = VPN is off for other sites
+  .aria-label = VPN is off for other sites
 
 # Message shown in the panel the first time a user turns on the VPN, offering to always turn on VPN for the current website
 # Variables

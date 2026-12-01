@@ -30,12 +30,13 @@ export default class IPProtectionStatusCard extends MozLitElement {
     enabledSince: { type: Object },
     hasExclusion: { type: Boolean },
     isActivating: { type: Boolean },
+    siteRuleType: { type: String },
   };
 
   #actionButtonFocused = false;
 
   handleButtonClick() {
-    this.#actionButtonFocused = true;
+    this.#actionButtonFocused = this.actionButtonEl.matches(":focus-within");
     const type = this.protectionEnabled
       ? this.TOGGLE_OFF_EVENT
       : this.TOGGLE_ON_EVENT;
@@ -81,7 +82,11 @@ export default class IPProtectionStatusCard extends MozLitElement {
     iconSrc = null,
   }) {
     return html`
-      <ipprotection-status-box .headerL10nId=${headerL10nId} .type=${type}>
+      <ipprotection-status-box
+        .headerL10nId=${headerL10nId}
+        .type=${type}
+        .siteRuleType=${this.siteRuleType}
+      >
         ${iconSrc
           ? html`<img
               slot="image"
@@ -104,7 +109,10 @@ export default class IPProtectionStatusCard extends MozLitElement {
 
   render() {
     let type = "disconnected";
-    let headerL10nId = "ipprotection-connection-status-disconnected-1";
+    let headerL10nId =
+      this.siteRuleType == "inclusion"
+        ? "site-rules-status-off-elsewhere"
+        : "ipprotection-connection-status-disconnected-1";
     let buttonL10nId = "ipprotection-button-turn-vpn-on-1";
     let buttonDisabled = false;
     let iconSrc = null;
@@ -120,11 +128,12 @@ export default class IPProtectionStatusCard extends MozLitElement {
       type = "excluded";
       headerL10nId = "ipprotection-connection-status-excluded-1";
       buttonL10nId = "ipprotection-button-turn-vpn-off-excluded-site";
-      iconSrc =
-        "chrome://browser/content/ipprotection/assets/states/ipprotection-excluded.svg";
     } else if (this.protectionEnabled) {
       type = "connected";
-      headerL10nId = "ipprotection-connection-status-connected-1";
+      headerL10nId =
+        this.siteRuleType == "exclusion"
+          ? "site-rules-status-on-elsewhere"
+          : "ipprotection-connection-status-connected-1";
       buttonL10nId = "ipprotection-button-turn-vpn-off-1";
       iconSrc =
         "chrome://browser/content/ipprotection/assets/states/ipprotection-on.svg";

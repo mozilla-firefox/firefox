@@ -255,45 +255,6 @@ ipprotection-message-bar.vpn-top-content {
   margin-block-end: var(--space-xsmall);
 }
 
-#site-rule-status-container {
-  display: flex;
-  flex-direction: row;
-  justify-content: space-between;
-  align-items: flex-start;
-  /* Neutral background color matches VPN status card in panel */
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/no-base-design-tokens */
-  background-color: light-dark(var(--color-gray-0), var(--color-black-alpha-50));
-  border: var(--border-width) solid var(--border-color-deemphasized);
-  border-radius: var(--border-radius-medium);
-  padding: var(--space-medium);
-  margin-block-end: var(--space-xsmall);
-
-  img {
-    width: var(--icon-size-small);
-    -moz-context-properties: fill, fill-opacity, stroke;
-    fill: var(--button-icon-fill);
-    stroke: var(--button-icon-stroke);
-  }
-
-  #ipprotection-on {
-    fill: var(--icon-color-success);
-  }
-
-  #ipprotection-excluded {
-    fill: transparent;
-    stroke: var(--button-icon-fill);
-  }
-}
-
-#site-rule-status-text-container {
-  display: flex;
-  flex-direction: column;
-}
-
-#site-rule-description {
-  font-weight: var(--font-weight-semibold);
-}
-
 #vpn-location-button {
   width: 100%;
   --button-padding: var(--space-small);
