@@ -384,6 +384,8 @@ var StarUI = {
   },
 
   showConfirmation() {
+    BookmarkingUI.animateStar();
+
     // Show the "Saved to bookmarks" hint for the first three times
     const HINT_COUNT_PREF =
       "browser.bookmarks.editDialog.confirmationHintShowCount";
@@ -1484,6 +1486,31 @@ var BookmarkingUI = {
       : this.STATUS_UNSTARRED;
   },
 
+  /**
+   * Plays the gradient sweep and bloom animation on the star button.
+   */
+  animateStar() {
+    let star = this.star;
+    if (!star || gReduceMotion || !star.checkVisibility()) {
+      return;
+    }
+    let starBox = this.starBox;
+    if (star.hasAttribute("animating")) {
+      for (let animation of starBox.getAnimations({ subtree: true })) {
+        animation.currentTime = 0;
+      }
+      return;
+    }
+    if (!this._hasStarAnimationListeners) {
+      starBox.addEventListener("animationend", this);
+      starBox.addEventListener("animationcancel", this);
+      this._hasStarAnimationListeners = true;
+    }
+    star.setAttribute("animating", "true");
+  },
+
+  _hasStarAnimationListeners: false,
+
   onPopupShowing: function BUI_onPopupShowing(event) {
     // Don't handle events for submenus.
     if (event.target.id != "BMB_bookmarksPopup") {
@@ -2142,6 +2169,14 @@ var BookmarkingUI = {
         } else if (aEvent.target.id == "panelMenu_viewBookmarksToolbar") {
           this.toggleBookmarksToolbar("bookmark-tools");
         }
+        break;
+      case "animationend":
+        if (aEvent.animationName == "bookmark-star-sweep") {
+          this.star.removeAttribute("animating");
+        }
+        break;
+      case "animationcancel":
+        this.star.removeAttribute("animating");
         break;
     }
   },
