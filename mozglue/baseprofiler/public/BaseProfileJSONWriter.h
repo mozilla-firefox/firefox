@@ -18,6 +18,7 @@
 
 #include <functional>
 #include <ostream>
+#include <string>
 #include <string_view>
 #include <stdint.h>
 
@@ -581,10 +582,11 @@ class UniqueJSONStrings final : public FailureLatch {
   // once, and then this UniqueJSONStrings shouldn't be used anymore.
   MFBT_API void SpliceStringTableElements(SpliceableJSONWriter& aWriter);
 
-  FAILURELATCH_IMPL_PROXY(mStringTableWriter)
+  FAILURELATCH_IMPL_PROXY(*mFailureLatch)
 
   void ChangeFailureLatchAndForwardState(FailureLatch& aFailureLatch) {
-    mStringTableWriter.ChangeFailureLatchAndForwardState(aFailureLatch);
+    aFailureLatch.SetFailureFrom(*this);
+    mFailureLatch = WrapNotNullUnchecked(&aFailureLatch);
   }
 
  private:
@@ -594,8 +596,44 @@ class UniqueJSONStrings final : public FailureLatch {
   // Otherwise add it to the list and return the new index.
   MFBT_API Maybe<uint32_t> GetOrAddIndex(const Span<const char>& aStr);
 
-  SpliceableChunkedJSONWriter mStringTableWriter;
-  HashMap<HashNumber, uint32_t> mStringHashToIndexMap;
+  // Keyed by the string itself: two different strings can have the same hash.
+  struct SpanHasher {
+    using Key = Span<const char>;
+    using Lookup = Span<const char>;
+    static HashNumber hash(const Lookup& aLookup) {
+      return HashString(aLookup.data(), aLookup.size());
+    }
+    static bool match(const Key& aKey, const Lookup& aLookup) {
+      return aKey == aLookup;
+    }
+  };
+
+  // Append `aStr` to the string store, returning a view of the stored bytes.
+  Maybe<Span<const char>> StoreString(const Span<const char>& aStr);
+
+  static constexpr size_t kStoreChunkSize = 64 * 1024;
+
+  // Each string is stored as a uint32_t length followed by its bytes, and never
+  // straddles chunks. Strings are stored in index order, so walking the chunks
+  // in order visits strings by increasing index. Chunks are never reallocated,
+  // so views of their contents stay valid.
+  struct StoreChunk {
+    UniquePtr<char[]> mData;
+    size_t mUsed = 0;
+    size_t mCapacity = 0;
+
+    // Iterate over the strings in this chunk with callbacks for each string.
+    // aStrCallback can return false to abort the iteration. Return value is
+    // propagated to the caller.
+    template <typename StrCallback>
+    bool ForEachString(StrCallback&& aStrCallback) const;
+  };
+
+  NotNull<FailureLatch*> mFailureLatch;
+  // Raw (unescaped) strings, only written out as JSON by
+  // SpliceStringTableElements.
+  Vector<StoreChunk> mChunks;
+  HashMap<Span<const char>, uint32_t, SpanHasher> mStringToIndexMap;
 };
 
 void SpliceableJSONWriter::UniqueStringProperty(const Span<const char>& aName,
