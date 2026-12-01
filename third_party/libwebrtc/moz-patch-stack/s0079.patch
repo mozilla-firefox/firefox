@@ -18,17 +18,17 @@ Mercurial Revision: https://hg.mozilla.org/mozilla-central/rev/d92a578327f524ec3
  4 files changed, 24 insertions(+), 7 deletions(-)
 
 diff --git a/call/rtp_video_sender.cc b/call/rtp_video_sender.cc
-index c9e4f1f4a4..447b3a49ef 100644
+index 4f8655e804..bfcb24144c 100644
 --- a/call/rtp_video_sender.cc
 +++ b/call/rtp_video_sender.cc
-@@ -603,6 +603,7 @@ void RtpVideoSender::SetModuleIsActive(bool sending,
+@@ -599,6 +599,7 @@ void RtpVideoSender::SetModuleIsActive(bool sending,
      return;
    }
  
 +  // Sends a kRtcpByeCode when going from true to false.
    rtp_module.SetSendingStatus(sending);
+   rtp_module.SetSendingMediaStatus(sending);
    if (sending) {
-     transport_->RegisterSendingRtpStream(rtp_module);
 diff --git a/modules/rtp_rtcp/source/rtcp_sender.cc b/modules/rtp_rtcp/source/rtcp_sender.cc
 index d088ce0401..3c6b988cfa 100644
 --- a/modules/rtp_rtcp/source/rtcp_sender.cc
