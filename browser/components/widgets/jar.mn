@@ -17,7 +17,3 @@ browser.jar:
     content/browser/widgets/sidebar-widget-studio.html (content/sidebar-widget-studio.html)
     content/browser/widgets/sidebar-widget-studio.mjs (content/sidebar-widget-studio.mjs)
     content/browser/widgets/sidebar-widget-studio.css (content/sidebar-widget-studio.css)
-    content/browser/widgets/sidebar-widget-studio-page.css (content/sidebar-widget-studio-page.css)
-    content/browser/widgets/delete-widget-dialog.xhtml (content/delete-widget-dialog.xhtml)
-    content/browser/widgets/delete-widget-dialog.js (content/delete-widget-dialog.js)
-    content/browser/widgets/delete-widget-dialog.css (content/delete-widget-dialog.css)

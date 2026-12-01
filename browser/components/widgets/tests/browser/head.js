@@ -176,10 +176,9 @@ function simulateWriteFileResponse(files) {
  *
  * @param {object} widget
  * @param {string} widget.name - the widget's name
- * @param {string} [widget.prompt=widget.name] - the widget's prompt
  * @returns {Promise<string>} the widget's id
  */
-async function installGeneratedWidget({ name, prompt = name }) {
+async function installGeneratedWidget({ name }) {
   let { ExtensionTestCommon } = ChromeUtils.importESModule(
     "resource://testing-common/ExtensionTestCommon.sys.mjs"
   );
@@ -196,7 +195,7 @@ async function installGeneratedWidget({ name, prompt = name }) {
   let file = ExtensionTestCommon.generateZipFile(
     {
       "widget.html": `<!doctype html><title>${name}</title>`,
-      "widget.json": JSON.stringify({ name, prompt }),
+      "widget.json": JSON.stringify({ name, prompt: name }),
     },
     "generated-widget.zip"
   );

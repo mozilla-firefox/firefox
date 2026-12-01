@@ -5,8 +5,6 @@
 const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
   AddonManager: "resource://gre/modules/AddonManager.sys.mjs",
-  GeneratedWidgetsProvider:
-    "moz-src:///toolkit/components/widgets/GeneratedWidgetsProvider.sys.mjs",
   GENERATION_ERRORS:
     "moz-src:///browser/components/widgets/WidgetGenerator.sys.mjs",
   WidgetCreator: "moz-src:///browser/components/widgets/WidgetCreator.sys.mjs",
@@ -20,19 +18,18 @@ ChromeUtils.defineESModuleGetters(lazy, {
 const ORDER_PREF = "browser.widgets.studio.order";
 
 /**
- * The prompt, error code and widget id of a failed widget creation request.
+ * The prompt and error code of a failed widget creation request.
  *
  * @fires CreationFailure#update
  *  When set() or clear() is called.
  */
 class CreationFailure extends EventTarget {
-  /** @type {?{prompt: string, error: string, widgetId: ?string}} */
+  /** @type {?{prompt: string, error: string}} */
   value = null;
 
   /**
-   * @param {?{prompt: string, error: string, widgetId: ?string}} value - The
-   *   failed request's prompt, error code and the id of the widget it updated,
-   *   or null.
+   * @param {?{prompt: string, error: string}} value - The failed request's
+   *   prompt and error code, or null.
    */
   set(value) {
     this.value = value;
@@ -87,16 +84,8 @@ export class WidgetsController {
   }
 
   /**
-   * @type {?string} The id of the widget the active request updates, or null.
-   */
-  get widgetId() {
-    return lazy.WidgetCreator.widgetId;
-  }
-
-  /**
-   * @type {?{prompt: string, error: string, widgetId: ?string}} The last
-   *   failed request's prompt, error code and the id of the widget it updated,
-   *   or null.
+   * @type {?{prompt: string, error: string}} The last failed request's prompt
+   *   and error code, or null.
    */
   get failed() {
     return WidgetsController.lastFailure.value;
@@ -146,22 +135,17 @@ export class WidgetsController {
   }
 
   /**
-   * Generates a widget and installs it as a new widget, or as an update to the
-   * widget with widgetId.
+   * Generates a widget and installs it.
    *
    * @param {string} prompt - The user's description of the widget.
-   * @param {?string} [widgetId] - The id of the generated widget to update.
-   * @returns {Promise<?string>} The id of the installed or updated widget, or
-   *   null when creation failed or was canceled.
    */
-  async create(prompt, widgetId = null) {
+  async create(prompt) {
     WidgetsController.lastFailure.clear();
     try {
-      let addon = await lazy.WidgetCreator.create({ prompt, widgetId });
-      return addon.id;
+      await lazy.WidgetCreator.create({ prompt });
     } catch (error) {
       if (error.name == "AbortError") {
-        return null;
+        return;
       }
       console.error(error);
       WidgetsController.lastFailure.set({
@@ -171,9 +155,7 @@ export class WidgetsController {
           error instanceof lazy.WidgetCreatorError
             ? error.code
             : lazy.GENERATION_ERRORS.SERVICE,
-        widgetId,
       });
-      return null;
     }
   }
 
@@ -190,16 +172,6 @@ export class WidgetsController {
    */
   dismiss() {
     WidgetsController.lastFailure.clear();
-  }
-
-  /**
-   * Uninstalls a generated widget.
-   *
-   * @param {string} id - The id of the generated widget.
-   * @returns {Promise<void>} Resolves once the widget is uninstalled.
-   */
-  delete(id) {
-    return lazy.GeneratedWidgetsProvider.uninstall(id);
   }
 
   handleEvent(event) {

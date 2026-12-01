@@ -39,44 +39,12 @@ widget-studio-move-to-homepage-button =
   .label = Move to homepage
   .aria-label = Move “{ $name }” to homepage
 
-# Opens the composer to change the focused widget's prompt.
-# Variables:
-#   $name (String) - The name of the widget.
-widget-studio-edit-widget-button =
-  .title = Edit widget
-  .aria-label = Edit “{ $name }”
-
 # Moves a widget off the homepage and shows it in full in the sidebar.
 # Variables:
 #   $name (String) - The name of the widget.
 widget-studio-move-to-sidebar-button =
   .label = Move to sidebar
   .aria-label = Move “{ $name }” to sidebar
-
-## Menu of a widget card in the widgets sidebar.
-
-# Opens the menu of a widget card. .menu-label is the accessible name and
-# tooltip of the card's menu button.
-# Variables:
-#   $name (String) - The name of the widget.
-widget-studio-card-menu-button =
-  .menu-label = Open “{ $name }” menu
-widget-studio-card-menu-edit = Edit
-widget-studio-card-menu-move-to-homepage = Move to homepage
-widget-studio-card-menu-move-to-sidebar = Move to sidebar
-# Opens a confirmation dialog to delete the widget.
-widget-studio-card-menu-delete = Delete
-
-## Confirmation dialog shown before deleting a widget.
-
-# Variables:
-#   $name (String) - The name of the widget.
-widget-studio-delete-confirm-title = Delete { $name }?
-widget-studio-delete-confirm-message = This permanently removes the widget and its data.
-widget-studio-delete-confirm-button =
-  .label = Delete
-
-##
 
 # Opens Mozilla Connect to share feedback about custom widgets.
 widget-studio-menu-share-feedback = Share Feedback

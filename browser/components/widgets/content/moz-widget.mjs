@@ -352,8 +352,8 @@ export class MozWidget extends MozLitElement {
       iconsrc="chrome://global/skin/icons/more.svg"
       .menuId=${this._menuId}
       data-l10n-id=${this.menuLabel ? nothing : "moz-button-more-options"}
-      aria-label=${this.menuLabel || nothing}
-      title=${this.menuLabel || nothing}
+      .ariaLabel=${this.menuLabel}
+      .title=${this.menuLabel}
     ></moz-button>`;
   }
 

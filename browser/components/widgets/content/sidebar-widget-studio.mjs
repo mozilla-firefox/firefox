@@ -18,9 +18,6 @@ import "chrome://browser/content/widgets/widget-placeholder.mjs";
 
 const CUSTOM_WIDGETS_SUPPORT_PAGE = "firefox-custom-widgets";
 
-const DELETE_DIALOG_URL =
-  "chrome://browser/content/widgets/delete-widget-dialog.xhtml";
-
 const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
   AuthenticationController:
@@ -58,7 +55,6 @@ function calendarDayState(day) {
 export class SidebarWidgetStudio extends SidebarPage {
   static properties = {
     composing: { type: Boolean, state: true },
-    editing: { type: Object, state: true },
     focusedWidgetId: { type: String, state: true },
   };
 
@@ -83,13 +79,10 @@ export class SidebarWidgetStudio extends SidebarPage {
 
   #hadFocus = false;
   #focusNewPlaceholder = false;
-  /** @type {?Promise<?string>} */
-  #creation = null;
 
   constructor() {
     super();
     this.composing = true;
-    this.editing = null;
     this.focusedWidgetId = null;
   }
 
@@ -138,19 +131,16 @@ export class SidebarWidgetStudio extends SidebarPage {
   async #moveToSidebar(widget) {
     widget.enabled = false;
     await this.updateComplete;
-    await this.#focusWidget(widget.id);
+    let card = this.#cardFor(widget);
+    await card?.updateComplete;
+    card?.frame?.focus();
   }
 
   #collapsedHeaderTemplate(widget) {
     if (!widget.enabled) {
       return nothing;
     }
-    return html`<moz-widget-header
-      slot="header"
-      .title=${widget.name}
-      data-l10n-id="widget-studio-card-menu-button"
-      data-l10n-args=${JSON.stringify({ name: widget.name })}
-    >
+    return html`<moz-widget-header slot="header" .title=${widget.name}>
       <moz-button
         slot="trailing"
         class="move-to-sidebar-button"
@@ -161,65 +151,16 @@ export class SidebarWidgetStudio extends SidebarPage {
     </moz-widget-header>`;
   }
 
-  async #deleteWidget(widget) {
-    let params = { name: widget.name, accepted: false };
-    await this.topWindow.gDialogBox.open(DELETE_DIALOG_URL, params);
-    if (!params.accepted) {
-      return;
-    }
-    if (this.widgets.widgetId == widget.id) {
-      this.widgets.cancel();
-    }
-    await this.widgets.delete(widget.id);
-    await this.updateComplete;
-    this.handleSidebarFocusedEvent();
-  }
-
-  #moveMenuItemTemplate(widget) {
-    if (widget.enabled) {
-      return html`<panel-item
-        no-icon
-        data-l10n-id="widget-studio-card-menu-move-to-sidebar"
-        @click=${() => this.#moveToSidebar(widget)}
-      ></panel-item>`;
-    }
-    return html`<panel-item
-      no-icon
-      data-l10n-id="widget-studio-card-menu-move-to-homepage"
-      @click=${() => this.#addToHomepage(widget)}
-    ></panel-item>`;
-  }
-
-  #editMenuItemTemplate(widget) {
-    if (!this.authentication.authenticated) {
-      return nothing;
-    }
-    return html`<panel-item
-      no-icon
-      data-l10n-id="widget-studio-card-menu-edit"
-      ?disabled=${this.#editBlocked}
-      @click=${() => this.#editWidget(widget)}
-    ></panel-item>`;
-  }
-
-  #cardMenuTemplate(widget) {
-    return html`<panel-list slot="menu">
-      ${this.#editMenuItemTemplate(widget)}
-      ${this.#moveMenuItemTemplate(widget)}
-      <panel-item
-        no-icon
-        data-l10n-id="widget-studio-card-menu-delete"
-        @click=${() => this.#deleteWidget(widget)}
-      ></panel-item>
-    </panel-list>`;
-  }
-
-  #cardActionsTemplate(widget) {
+  #addToHomepageTemplate(widget) {
     if (widget.enabled || widget.id != this.focusedWidgetId) {
       return nothing;
     }
-    // Clicks focus this wrapper which keeps the buttons shown.
-    return html`<div class="card-actions" tabindex="-1" widget-id=${widget.id}>
+    // Clicks focus this wrapper which keeps the button shown.
+    return html`<div
+      class="add-to-homepage"
+      tabindex="-1"
+      widget-id=${widget.id}
+    >
       <moz-button
         class="add-to-homepage-button"
         type="primary"
@@ -228,23 +169,7 @@ export class SidebarWidgetStudio extends SidebarPage {
         data-l10n-args=${JSON.stringify({ name: widget.name })}
         @click=${() => this.#addToHomepage(widget)}
       ></moz-button>
-      ${this.#editButtonTemplate(widget)}
     </div>`;
-  }
-
-  #editButtonTemplate(widget) {
-    if (!this.authentication.authenticated) {
-      return nothing;
-    }
-    return html`<moz-button
-      class="edit-widget-button"
-      type="muted"
-      iconsrc="chrome://global/skin/icons/edit-outline.svg"
-      data-l10n-id="widget-studio-edit-widget-button"
-      data-l10n-args=${JSON.stringify({ name: widget.name })}
-      ?disabled=${this.#editBlocked}
-      @click=${() => this.#editWidget(widget)}
-    ></moz-button>`;
   }
 
   handleSidebarFocusedEvent() {
@@ -254,13 +179,6 @@ export class SidebarWidgetStudio extends SidebarPage {
   willUpdate(changes) {
     super.willUpdate(changes);
     this.#hadFocus = !!this.renderRoot.activeElement;
-    if (
-      this.editing &&
-      (!this.authentication.authenticated ||
-        !this.widgets.all.some(({ id }) => id == this.editing.id))
-    ) {
-      this.editing = null;
-    }
   }
 
   update(changes) {
@@ -271,15 +189,7 @@ export class SidebarWidgetStudio extends SidebarPage {
     render(slotted, this, { host: this });
   }
 
-  get #finishedCreation() {
-    if (this.widgets.generating) {
-      return null;
-    }
-    return this.#creation;
-  }
-
   async updated() {
-    let creation = this.#finishedCreation;
     if (this.#focusNewPlaceholder) {
       this.#focusNewPlaceholder = false;
       let { placeholder } = this;
@@ -287,22 +197,8 @@ export class SidebarWidgetStudio extends SidebarPage {
       placeholder.focus();
     } else if (this.#hadFocus && !this.renderRoot.activeElement) {
       await this.updateComplete;
-      let widgetId = await creation;
-      if (widgetId && (await this.#focusWidget(widgetId))) {
-        return;
-      }
       this.handleSidebarFocusedEvent();
     }
-  }
-
-  async #focusWidget(widgetId) {
-    let card = this.#cardFor({ id: widgetId });
-    await card?.updateComplete;
-    if (!card?.frame) {
-      return false;
-    }
-    card.frame.focus();
-    return true;
   }
 
   #mountHeaderMenu() {
@@ -361,70 +257,28 @@ export class SidebarWidgetStudio extends SidebarPage {
 
   #closeComposer() {
     this.composing = false;
-    this.editing = null;
   }
 
-  async #create(event) {
+  #create(event) {
     this.composing = false;
-    this.editing = null;
     this.#focusNewPlaceholder = true;
-    this.#creation = this.widgets.create(
-      event.detail.prompt,
-      event.detail.widgetId
-    );
-    await this.#creation;
-    await this.updateComplete;
-    this.#creation = null;
-  }
-
-  get #hasDraft() {
-    return (
-      this.composing && this.composer?.edited && !!this.composer.value.trim()
-    );
-  }
-
-  async #editWidget(widget) {
-    let draft = this.#hasDraft;
-    this.editing = { id: widget.id, name: widget.name };
-    this.composing = true;
-    await this.updateComplete;
-    let { composer } = this;
-    if (!draft) {
-      composer.value = this.#promptOf(widget);
-      composer.edited = false;
-    }
-    composer.focus();
-  }
-
-  #removeEditedWidget() {
-    this.editing = null;
-  }
-
-  #promptOf(widget) {
-    let manifest = WebExtensionPolicy.getByID(widget.id)?.extension?.manifest;
-    return manifest?.description ?? "";
+    this.widgets.create(event.detail.prompt);
   }
 
   async #editPrompt(event) {
     let placeholder = event.target;
-    let widgetId = this.widgets.failed?.widgetId ?? this.widgets.widgetId;
-    let widget = this.widgets.all.find(({ id }) => id == widgetId);
     if (placeholder.error) {
       this.widgets.dismiss();
     } else {
       this.widgets.cancel();
     }
-    let draft = this.#hasDraft;
-    if (!draft && widget) {
-      this.editing = { id: widget.id, name: widget.name };
-    }
+    let draft = this.composing && this.composer?.value.trim();
     this.composing = true;
     await this.updateComplete;
     let { composer } = this;
     if (composer) {
       if (!draft) {
         composer.value = placeholder.prompt;
-        composer.edited = !widget;
       }
       composer.focus();
     }
@@ -442,8 +296,6 @@ export class SidebarWidgetStudio extends SidebarPage {
     return html`<moz-widget
         widget-id=${widget.id}
         .title=${widget.name}
-        data-l10n-id="widget-studio-card-menu-button"
-        data-l10n-args=${JSON.stringify({ name: widget.name })}
         padded
         remote-type=${lazy.E10SUtils.EXTENSION_REMOTE_TYPE}
         group-id=${ifDefined(
@@ -452,21 +304,14 @@ export class SidebarWidgetStudio extends SidebarPage {
         src=${widget.src}
         size=${this.#sizeOf(widget)}
         ?collapsed=${widget.enabled}
-        >${this.#collapsedHeaderTemplate(widget)}${this.#cardMenuTemplate(
-          widget
-        )}</moz-widget
+        >${this.#collapsedHeaderTemplate(widget)}</moz-widget
       >
-      ${this.#cardActionsTemplate(widget)}`;
-  }
-
-  get #shownWidgets() {
-    let updating = this.widgets.failed?.widgetId ?? this.widgets.widgetId;
-    return this.widgets.all.filter(widget => widget.id != updating);
+      ${this.#addToHomepageTemplate(widget)}`;
   }
 
   cardsTemplate() {
     return repeat(
-      this.#shownWidgets,
+      this.widgets.all,
       widget => widget.id,
       widget => this.widgetCardTemplate(widget)
     );
@@ -575,10 +420,6 @@ export class SidebarWidgetStudio extends SidebarPage {
     return this.widgets.generating || !!this.widgets.failed;
   }
 
-  get #editBlocked() {
-    return this.#composerBlocked || !!this.editing;
-  }
-
   composerTemplate() {
     if (!this.authentication.authenticated) {
       return nothing;
@@ -586,10 +427,8 @@ export class SidebarWidgetStudio extends SidebarPage {
     if (this.composing) {
       return html`<widget-composer
         autofocus
-        .widget=${this.editing}
         .submitDisabled=${this.#composerBlocked}
         @WidgetComposer:Dismiss=${this.#closeComposer}
-        @WidgetComposer:RemoveWidget=${this.#removeEditedWidget}
         @WidgetComposer:Submit=${this.#create}
       ></widget-composer>`;
     }
@@ -615,7 +454,7 @@ export class SidebarWidgetStudio extends SidebarPage {
         href="chrome://browser/content/widgets/sidebar-widget-studio.css"
       />
       ${this.signInTemplate()}
-      <div class="widgets" ?hidden=${!this.#shownWidgets.length}>
+      <div class="widgets" ?hidden=${!this.widgets.all.length}>
         <slot></slot>
       </div>
       ${this.placeholderTemplate()} ${this.composerTemplate()}`;
