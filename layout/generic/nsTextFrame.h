@@ -412,9 +412,11 @@ class nsTextFrame : public nsIFrame {
    * @param aEnd end (exclusive) of character range.
    * @param aSelected true iff the character range is now selected.
    * @param aType the type of the changed selection.
+   * @param aHighlightName the name of the highlight if aType is eHighlight.
    */
   void SelectionStateChanged(uint32_t aStart, uint32_t aEnd, bool aSelected,
-                             SelectionType aSelectionType);
+                             SelectionType aSelectionType,
+                             nsAtom* aHighlightName);
 
   FrameSearchResult PeekOffsetNoAmount(bool aForward, int32_t* aOffset) final;
   FrameSearchResult PeekOffsetCharacter(
@@ -940,6 +942,19 @@ class nsTextFrame : public nsIFrame {
   void InvalidateSelectionState() { mIsSelected = SelectionState::Unknown; }
 
   mozilla::UniquePtr<SelectionDetails> GetSelectionDetails();
+
+  // The ::selection, ::target-text or ::highlight() style of this frame for
+  // aSelectionType, which must be eNormal, eTargetText or eHighlight.
+  // aHighlightName is the name of the highlight if aSelectionType is
+  // eHighlight.
+  already_AddRefed<ComputedStyle> ComputeSelectionPseudoStyle(
+      mozilla::SelectionType aSelectionType, nsAtom* aHighlightName);
+
+  // Whether a selection of aSelectionType can draw decoration lines on this
+  // frame. aHighlightName is the name of the highlight if aSelectionType is
+  // eHighlight.
+  bool SelectionMayDrawDecorations(mozilla::SelectionType aSelectionType,
+                                   nsAtom* aHighlightName);
 
   void UnionAdditionalOverflow(nsPresContext* aPresContext, nsIFrame* aBlock,
                                PropertyProvider& aProvider,

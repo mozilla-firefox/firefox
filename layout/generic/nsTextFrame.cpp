@@ -6348,6 +6348,40 @@ static constexpr SelectionTypeMask kSelectionTypesWithDecorations =
     ToSelectionTypeMask(SelectionType::eIMEConvertedClause) |
     ToSelectionTypeMask(SelectionType::eIMESelectedClause);
 
+// The selection types whose decorations come from a pseudo-element style
+// (::selection, ::target-text and ::highlight()).
+static constexpr SelectionTypeMask kSelectionTypesWithPseudoStyle =
+    ToSelectionTypeMask(SelectionType::eNormal) |
+    ToSelectionTypeMask(SelectionType::eTargetText) |
+    ToSelectionTypeMask(SelectionType::eHighlight);
+
+already_AddRefed<ComputedStyle> nsTextFrame::ComputeSelectionPseudoStyle(
+    SelectionType aSelectionType, nsAtom* aHighlightName) {
+  switch (aSelectionType) {
+    case SelectionType::eHighlight:
+      return ComputeHighlightSelectionStyle(aHighlightName);
+    case SelectionType::eTargetText:
+      return ComputeTargetTextStyle();
+    case SelectionType::eNormal: {
+      int16_t unusedFlags = 0;
+      return ComputeSelectionStyle(GetSelectionStatus(&unusedFlags));
+    }
+    default:
+      MOZ_ASSERT_UNREACHABLE("Selection type without a pseudo-element style");
+      return nullptr;
+  }
+}
+
+bool nsTextFrame::SelectionMayDrawDecorations(SelectionType aSelectionType,
+                                              nsAtom* aHighlightName) {
+  if (ToSelectionTypeMask(aSelectionType) & kSelectionTypesWithPseudoStyle) {
+    RefPtr<ComputedStyle> style =
+        ComputeSelectionPseudoStyle(aSelectionType, aHighlightName);
+    return style && style->HasTextDecorationLines();
+  }
+  return ToSelectionTypeMask(aSelectionType) & kSelectionTypesWithDecorations;
+}
+
 /* static */
 gfxFloat nsTextFrame::ComputeSelectionUnderlineHeight(
     nsPresContext* aPresContext, const gfxFont::Metrics& aFontMetrics,
@@ -8523,21 +8557,10 @@ bool nsTextFrame::CombineSelectionUnderlineRect(nsPresContext* aPresContext,
     float relativeSize = 1.f;
     RefPtr<ComputedStyle> style = Style();
 
-    if (sd->mSelectionType == SelectionType::eNormal ||
-        sd->mSelectionType == SelectionType::eTargetText ||
-        sd->mSelectionType == SelectionType::eHighlight) {
-      style = [&]() {
-        if (sd->mSelectionType == SelectionType::eHighlight) {
-          return ComputeHighlightSelectionStyle(
-              sd->mHighlightData.mHighlightName);
-        }
-        if (sd->mSelectionType == SelectionType::eTargetText) {
-          return ComputeTargetTextStyle();
-        }
-        int16_t unusedFlags = 0;
-        const int16_t selectionStatus = GetSelectionStatus(&unusedFlags);
-        return ComputeSelectionStyle(selectionStatus);
-      }();
+    if (ToSelectionTypeMask(sd->mSelectionType) &
+        kSelectionTypesWithPseudoStyle) {
+      style = ComputeSelectionPseudoStyle(sd->mSelectionType,
+                                          sd->mHighlightData.mHighlightName);
       if (!style || !style->HasTextDecorationLines()) {
         continue;
       }
@@ -8696,7 +8719,8 @@ nsTextFrame* nsTextFrame::FindContinuationForOffset(int32_t aOffset) {
 
 void nsTextFrame::SelectionStateChanged(uint32_t aStart, uint32_t aEnd,
                                         bool aSelected,
-                                        SelectionType aSelectionType) {
+                                        SelectionType aSelectionType,
+                                        nsAtom* aHighlightName) {
   NS_ASSERTION(!GetPrevContinuation(),
                "Should only be called for primary frame");
   DEBUG_VERIFY_NOT_DIRTY(GetStateBits());
@@ -8710,6 +8734,16 @@ void nsTextFrame::SelectionStateChanged(uint32_t aStart, uint32_t aEnd,
 
   nsTextFrame* f = FindContinuationForOffset(aStart);
 
+  // Resolved once a continuation needs it, since it may compute a style.
+  Maybe<bool> mayDrawDecorations;
+  auto MayDrawDecorations = [&] {
+    if (mayDrawDecorations.isNothing()) {
+      mayDrawDecorations.emplace(
+          SelectionMayDrawDecorations(aSelectionType, aHighlightName));
+    }
+    return *mayDrawDecorations;
+  };
+
   nsPresContext* presContext = PresContext();
   while (f && f->GetContentOffset() < int32_t(aEnd)) {
     // We may need to reflow to recompute the overflow area for spellchecking or
@@ -8722,7 +8756,8 @@ void nsTextFrame::SelectionStateChanged(uint32_t aStart, uint32_t aEnd,
           f->HasAnyStateBits(TEXT_SELECTION_UNDERLINE_OVERFLOWED);
       nsRect r(nsPoint(), GetSize());
       if (didHaveOverflowingSelection ||
-          (aSelected && f->CombineSelectionUnderlineRect(presContext, r))) {
+          (aSelected && MayDrawDecorations() &&
+           f->CombineSelectionUnderlineRect(presContext, r))) {
         // TODO(emilio): If we allow text to store changes or so, this could use
         // PostRestyleEvent(..., UpdateOverflow);
         presContext->PresShell()->FrameNeedsReflow(f, IntrinsicDirty::None,

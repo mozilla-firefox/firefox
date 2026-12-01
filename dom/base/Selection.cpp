@@ -1956,7 +1956,7 @@ void Selection::SelectFramesOf(nsIContent* aContent, bool aSelected) const {
     nsTextFrame* textFrame = static_cast<nsTextFrame*>(frame);
     textFrame->SelectionStateChanged(
         0, textFrame->CharacterDataBuffer().GetLength(), aSelected,
-        mSelectionType);
+        mSelectionType, mHighlightData.mHighlightName);
   } else {
     frame->SelectionStateChanged();
   }
@@ -2037,7 +2037,8 @@ nsresult Selection::SelectFrames(nsPresContext* aPresContext,
             RefPtr{frame->GetContent()});
         static_cast<nsTextFrame*>(frame)->SelectionStateChanged(
             aRange.MayCrossShadowBoundaryStartOffset(),
-            aRange.MayCrossShadowBoundaryEndOffset(), aSelect, mSelectionType);
+            aRange.MayCrossShadowBoundaryEndOffset(), aSelect, mSelectionType,
+            mHighlightData.mHighlightName);
         return NS_OK;
       }
       MOZ_LOG_FMT(sSelectFramesLog, LogLevel::Info,
@@ -2092,7 +2093,8 @@ nsresult Selection::SelectFrames(nsPresContext* aPresContext,
             "    frame->SelectionStateChanged({}, {}) (frame->GetContent()={})",
             startOffset, endOffset, RefPtr{frame->GetContent()});
         static_cast<nsTextFrame*>(frame)->SelectionStateChanged(
-            startOffset, endOffset, aSelect, mSelectionType);
+            startOffset, endOffset, aSelect, mSelectionType,
+            mHighlightData.mHighlightName);
       } else {
         MOZ_LOG_FMT(
             sSelectFramesLog, LogLevel::Info,
@@ -2150,7 +2152,8 @@ nsresult Selection::SelectFrames(nsPresContext* aPresContext,
                   "{}) (endNode={})",
                   aRange.MayCrossShadowBoundaryEndOffset(), RefPtr{endNode});
       static_cast<nsTextFrame*>(frame)->SelectionStateChanged(
-          0, aRange.MayCrossShadowBoundaryEndOffset(), aSelect, mSelectionType);
+          0, aRange.MayCrossShadowBoundaryEndOffset(), aSelect, mSelectionType,
+          mHighlightData.mHighlightName);
       return NS_OK;
     }
     MOZ_LOG_FMT(sSelectFramesLog, LogLevel::Verbose,
