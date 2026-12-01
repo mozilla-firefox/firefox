@@ -128,11 +128,6 @@ class LogSinkImpl : public WebrtcLogSinkHandle, public webrtc::LogSink {
                 aLogLine.DefaultLogLine().data());
   }
 
-  void OnLogMessage(const std::string&) override {
-    MOZ_CRASH(
-        "Called overriden OnLogMessage that is inexplicably pure virtual");
-  }
-
   static LogSinkImpl* sSingleton MOZ_GUARDED_BY(mozilla::sMainThreadCapability);
   LogLevel mLevel MOZ_GUARDED_BY(mozilla::sMainThreadCapability) =
       LogLevel::Disabled;
