@@ -3,6 +3,24 @@
  * http://creativecommons.org/publicdomain/zero/1.0/
  */
 
+import { TestUtils } from "resource://testing-common/TestUtils.sys.mjs";
+
+// Flush repeatedly until no lease or recent write keeps the origin dirty.
+export async function waitForOriginToSettle(
+  principal,
+  persistenceType = "default"
+) {
+  await TestUtils.waitForCondition(
+    async () => {
+      await flushDirtyOriginInfos();
+      return !(await isOriginDirty(principal, persistenceType));
+    },
+    "origin to settle",
+    100,
+    600
+  );
+}
+
 class RequestError extends Error {
   constructor(resultCode, resultName) {
     super(`Request failed (code: ${resultCode}, name: ${resultName})`);
@@ -77,6 +95,41 @@ export async function clearStoragesForOrigin(principal) {
   }
 
   return request.result;
+}
+
+export async function flushDirtyOriginInfos() {
+  const request = Services.qms.flushDirtyOriginInfos();
+
+  await new Promise(function (resolve) {
+    request.callback = function () {
+      resolve();
+    };
+  });
+
+  if (request.resultCode != Cr.NS_OK) {
+    throw new RequestError(request.resultCode, request.resultName);
+  }
+
+  return request.result;
+}
+
+export async function isOriginDirty(principal, persistenceType = "default") {
+  const request = Services.qms.getFullOriginMetadata(
+    persistenceType,
+    principal
+  );
+
+  await new Promise(function (resolve) {
+    request.callback = function () {
+      resolve();
+    };
+  });
+
+  if (request.resultCode != Cr.NS_OK) {
+    throw new RequestError(request.resultCode, request.resultName);
+  }
+
+  return request.result.dirty;
 }
 
 export async function resetStorage() {
