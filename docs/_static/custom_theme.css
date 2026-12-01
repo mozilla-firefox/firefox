@@ -159,3 +159,16 @@ pre.mermaid {
   max-height: 120px;
   width: auto;
 }
+
+/* Google search box in the sidebar (docs/_search_template/searchbox.html).
+   Its default margins leave the input too narrow for the 123px "Enhanced by
+   Google" watermark, and the theme's rounded text-input style draws a second
+   box inside Google's own. */
+.wy-side-nav-search form.gsc-search-box {
+  margin: 0 8px;
+}
+
+.wy-side-nav-search input.gsc-input {
+  border-radius: 0;
+  box-shadow: none;
+}
