@@ -4445,7 +4445,7 @@ void TestUniqueJSONStrings() {
           aUniqueStrings.WriteElement(aWriter, "string1");
           aUniqueStrings.WriteElement(aWriter, "string0");
         },
-        "2,3,2", R"("external0","external1","string0","string1")", &ujs);
+        "2,3,2", R"("external0","external1","string0","string1")", &ujsCopy);
   }
 
   // Unique string table through SpliceableJSONWriter.
