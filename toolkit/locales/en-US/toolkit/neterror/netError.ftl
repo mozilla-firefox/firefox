@@ -306,9 +306,7 @@ fp-neterror-coop-coep-why-did-this-happen-body = Sometimes websites set up prote
 fp-learn-more-about-https-connections = Learn about HTTPS connections
 
 fp-neterror-vpn-error-title = Couldn’t connect to VPN
-# Variables:
-# $hostname (String) - Hostname of the website to which the user was trying to connect.
-fp-neterror-vpn-error-description-1 = Try connecting again. Without VPN connected, { $hostname } can see your location.
+fp-neterror-vpn-error-description = Try again in a few minutes.
 fp-neterror-vpn-error-continue-button = Continue without VPN
     .accesskey = C
 

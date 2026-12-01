@@ -228,8 +228,8 @@ add_task(async function test_generic_error() {
   Assert.ok(errorTitle, "Error title should be present");
   Assert.equal(
     errorTitle.getAttribute("data-l10n-id"),
-    "ipprotection-connection-status-blocked-error-title-2",
-    "Error title should say the VPN couldn't connect"
+    "ipprotection-connection-status-blocked-error-title-1",
+    "Error title should say the VPN is unavailable"
   );
   Assert.ok(!statusBox.descriptionEl, "Error description should not be shown");
   await checkStatusBoxAriaLabel(statusBox);
@@ -363,7 +363,7 @@ add_task(async function test_catastrophic_error() {
   Assert.ok(errorTitle, "Error title should be present");
   Assert.equal(
     errorTitle.getAttribute("data-l10n-id"),
-    "ipprotection-connection-status-blocked-error-title-2",
+    "ipprotection-connection-status-blocked-error-title-1",
     "Error title should have correct l10n id"
   );
   Assert.ok(!statusBox.descriptionEl, "Error description should not be shown");
@@ -781,7 +781,7 @@ add_task(async function test_trying_again_disables_error_buttons() {
     let statusBox = content.statusBoxEl;
     Assert.equal(
       statusBox.titleEl.getAttribute("data-l10n-id"),
-      "ipprotection-connection-status-trying-again-title-1",
+      "ipprotection-connection-status-trying-again-title",
       "Title should say the VPN is trying again"
     );
     Assert.ok(!statusBox.descriptionEl, "Description should not be shown");
@@ -832,7 +832,7 @@ add_task(async function test_try_again_shows_trying_again_until_failure() {
 
   Assert.equal(
     content.statusBoxEl.titleEl.getAttribute("data-l10n-id"),
-    "ipprotection-connection-status-trying-again-title-1",
+    "ipprotection-connection-status-trying-again-title",
     "Title should say the VPN is trying again while retrying"
   );
   Assert.ok(
@@ -853,7 +853,7 @@ add_task(async function test_try_again_shows_trying_again_until_failure() {
 
   Assert.equal(
     content.statusBoxEl.titleEl.getAttribute("data-l10n-id"),
-    "ipprotection-connection-status-blocked-error-title-2",
+    "ipprotection-connection-status-blocked-error-title-1",
     "Title should return to the error after the retry fails"
   );
   Assert.ok(

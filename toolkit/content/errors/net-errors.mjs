@@ -878,10 +878,9 @@ export const NET_ERRORS = [
     id: "vpnFailure",
     errorCode: "vpnFailure",
     category: "net",
-    bodyTitleL10nId: "fp-neterror-vpn-error-title",
+    bodyTitleL10nId: "proxyConnectFailure-title",
     introContent: {
-      dataL10nId: "fp-neterror-vpn-error-description-1",
-      dataL10nArgs: { hostname: null },
+      dataL10nId: "fp-neterror-vpn-error-description",
     },
 
     buttons: {
