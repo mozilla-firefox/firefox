@@ -184,9 +184,16 @@ bool nsMultiMutationObserver::ContainsNode(const nsINode* aNode) const {
 }
 
 void nsMultiMutationObserver::SetEnabledCallbacks(uint32_t aCallbacks) {
+  const bool enablesNewCallbacks = aCallbacks & ~EnabledCallbacks();
   nsIMutationObserver::SetEnabledCallbacks(aCallbacks);
-  for (MutationObserverWrapper* wrapper : mWrapperForNode.Values()) {
+  for (const auto& entry : mWrapperForNode) {
+    MutationObserverWrapper* wrapper = entry.GetData();
     wrapper->SetEnabledCallbacks(aCallbacks);
+    // Disabled callbacks keep their bits until a full walk of the node's
+    // observers resets them.
+    if (enablesNewCallbacks) {
+      entry.GetKey()->AddMutationObserverCallbackBits(wrapper);
+    }
   }
 }
 

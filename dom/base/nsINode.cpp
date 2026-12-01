@@ -354,7 +354,7 @@ nsINode::nsINode(already_AddRefed<mozilla::dom::NodeInfo> aNodeInfo)
       ,
       mChildCount(0),
       mPreviousOrLastSibling(nullptr),
-      mSubtreeRoot(this) {
+      mSubtreeRootAndObserverBits(reinterpret_cast<uintptr_t>(this)) {
   SetIsOnMainThread();
 }
 #endif
@@ -595,6 +595,10 @@ nsClassHashtable<nsPtrHashKey<const nsINode>, ChildIndexCache::Entry>
 const nsINode* ChildIndexCache::sLastAccessedParent = nullptr;
 const nsINode* nsINode::sObserverChainStart = nullptr;
 nsINode* nsINode::sObserverChainSkipTo = nullptr;
+uint32_t nsINode::sMutationObserverCallbackBitsGeneration = 0;
+
+static_assert(alignof(nsINode) > NODE_OBSERVER_BITS_MASK,
+              "mSubtreeRootAndObserverBits needs free low bits");
 ChildIndexCache::Entry* ChildIndexCache::sLastAccessedEntry = nullptr;
 
 nsINode::~nsINode() {
@@ -605,7 +609,7 @@ nsINode::~nsINode() {
              "ChildIndexCache still memoizing a node being destroyed?");
   MOZ_ASSERT(mSlotsOrListenerManager == kListenerManagerBit,
              "LastRelease was not called?");
-  MOZ_ASSERT(mSubtreeRoot == this, "Didn't restore state properly?");
+  MOZ_ASSERT(SubtreeRootPointer() == this, "Didn't restore state properly?");
 }
 
 #ifdef MOZ_DIAGNOSTIC_ASSERT_ENABLED
@@ -1045,12 +1049,13 @@ void nsINode::AssertSubtreeRootIsInSync() const {
     }
     return const_cast<nsINode*>(node);
   };
-  MOZ_ASSERT(mSubtreeRoot, "Should always have a node here!");
-  MOZ_ASSERT(RootOfNode(this) == mSubtreeRoot,
+  nsINode* subtreeRoot = SubtreeRootPointer();
+  MOZ_ASSERT(subtreeRoot, "Should always have a node here!");
+  MOZ_ASSERT(RootOfNode(this) == subtreeRoot,
              "These should always be in sync!");
-  MOZ_ASSERT(!IsInShadowTree() || mSubtreeRoot->IsShadowRoot(),
+  MOZ_ASSERT(!IsInShadowTree() || subtreeRoot->IsShadowRoot(),
              "Subtree root should be a shadow root if in shadow tree");
-  MOZ_ASSERT(!IsInUncomposedDoc() || mSubtreeRoot == OwnerDoc(),
+  MOZ_ASSERT(!IsInUncomposedDoc() || subtreeRoot == OwnerDoc(),
              "Subtree root should be doc if in uncomposed doc");
 }
 #endif

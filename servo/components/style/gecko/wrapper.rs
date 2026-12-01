@@ -1188,7 +1188,9 @@ impl<'le> TElement for GeckoElement<'le> {
         if !self.as_node().is_in_shadow_tree() {
             return None;
         }
-        let sr = self.as_node().0.mSubtreeRoot as *const structs::ShadowRoot;
+        let sr = (self.as_node().0.mSubtreeRootAndObserverBits
+            & !(structs::NODE_OBSERVER_BITS_MASK as usize))
+            as *const structs::ShadowRoot;
         Some(GeckoShadowRoot(unsafe { &*sr }))
     }
 

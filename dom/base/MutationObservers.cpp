@@ -43,6 +43,18 @@ using namespace mozilla::dom;
 #define NOTIFIER(func_, ...) \
   [&](nsIMutationObserver* aObserver) { aObserver->func_(__VA_ARGS__); }
 
+static void AssertNoObserverWants(
+    mozilla::SafeDoublyLinkedList<nsIMutationObserver>& aObservers,
+    uint32_t aCallback) {
+#ifdef DEBUG
+  for (auto iter = aObservers.begin(); iter != aObservers.end(); ++iter) {
+    MOZ_ASSERT(!iter->IsCallbackEnabled(aCallback),
+               "Observer enabled callbacks without "
+               "nsINode::AddMutationObserverCallbackBits()");
+  }
+#endif
+}
+
 template <typename NotifyObserver>
 static inline nsINode* ForEachAncestorObserver(nsINode* aNode,
                                                NotifyObserver& aFunc,
@@ -83,10 +95,19 @@ static inline nsINode* ForEachAncestorObserver(nsINode* aNode,
         nsINode::NoteObserverChain(aNode, node);
       }
       memoize = false;
-      for (auto iter = observers->begin(); iter != observers->end(); ++iter) {
-        if (iter->IsCallbackEnabled(aCallback)) {
-          aFunc(&*iter);
+      if (node->MutationObserversMayWant(aCallback)) {
+        const uint32_t generation =
+            nsINode::MutationObserverCallbackBitsGeneration();
+        uint32_t enabledCallbacks = 0;
+        for (auto iter = observers->begin(); iter != observers->end(); ++iter) {
+          enabledCallbacks |= iter->EnabledCallbacks();
+          if (iter->IsCallbackEnabled(aCallback)) {
+            aFunc(&*iter);
+          }
         }
+        node->SetMutationObserverCallbackBits(enabledCallbacks, generation);
+      } else {
+        AssertNoObserverWants(*observers, aCallback);
       }
     }
     last = node;
