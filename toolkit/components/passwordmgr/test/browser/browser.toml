@@ -50,11 +50,6 @@ support-files = ["form_disabled_readonly_passwordField.html"]
 
 ["browser_autocomplete_import.js"]
 https_first_disabled = true
-skip-if = [
-  "os == 'linux' && os_version == '24.04' && arch == 'x86_64' && display == 'x11' && debug", # Bug 1775902
-  "os == 'linux' && os_version == '24.04' && arch == 'x86_64' && verify-standalone",
-  "os == 'win' && debug && artifact", # bug 1775902
-]
 
 ["browser_autocomplete_insecure_warning.js"]
 
