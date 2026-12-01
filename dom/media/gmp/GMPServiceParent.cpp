@@ -1526,8 +1526,7 @@ static bool ExtractHostName(const nsACString& aOrigin, nsACString& aOutData) {
   return true;
 }
 
-constexpr uint32_t kMaxDomainLength = 253;
-// http://en.wikipedia.org/wiki/Domain_Name_System#Domain_name_syntax
+constexpr uint32_t kMaxOriginLength = 4096;
 
 constexpr std::array<nsLiteralCString, 2> kFileNames = {"origin"_ns,
                                                         "topLevelOrigin"_ns};
@@ -1538,7 +1537,7 @@ bool MatchOrigin(nsIFile* aPath, const nsACString& aSite,
   nsCString str;
   nsCString originNoSuffix;
   for (const auto& fileName : kFileNames) {
-    rv = ReadFromFile(aPath, fileName, str, kMaxDomainLength);
+    rv = ReadFromFile(aPath, fileName, str, kMaxOriginLength);
     mozilla::OriginAttributes originAttributes;
     if (NS_FAILED(rv) ||
         !originAttributes.PopulateFromOrigin(str, originNoSuffix)) {
@@ -1559,7 +1558,7 @@ bool MatchBaseDomain(nsIFile* aPath, const nsACString& aBaseDomain) {
   nsCString fileContent;
   nsCString originNoSuffix;
   for (const auto& fileName : kFileNames) {
-    rv = ReadFromFile(aPath, fileName, fileContent, kMaxDomainLength);
+    rv = ReadFromFile(aPath, fileName, fileContent, kMaxOriginLength);
     mozilla::OriginAttributes originAttributes;
     if (NS_FAILED(rv) ||
         !originAttributes.PopulateFromOrigin(fileContent, originNoSuffix)) {
