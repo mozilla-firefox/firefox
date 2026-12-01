@@ -186,7 +186,8 @@ class MediaStatusManager : public IMediaInfoUpdater {
   MediaMetadataBase GetCurrentMediaMetadata() const;
 
   // Return the active media session's position state. If the active media
-  // session doesn't exist or doesn't have any state, Nothing is returned.
+  // session doesn't exist or doesn't have any state, the position state guessed
+  // from the controlled media is returned, which can be Nothing.
   Maybe<PositionState> GetCurrentPositionState() const;
 
   virtual void NotifyBrowsingContextDiscarded(uint64_t aBrowsingContextId);
