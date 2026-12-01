@@ -72,6 +72,19 @@ export var ShortcutUtils = {
     return elemString + key;
   },
 
+  /**
+   * Whether a key element defines a shortcut. A key whose shortcut was
+   * cleared, for example in about:keyboard, has neither a "key" nor a
+   * "keycode" attribute.
+   *
+   * @param {Element} aElemKey
+   *   The key element.
+   * @return {boolean}
+   */
+  hasShortcut(aElemKey) {
+    return aElemKey.hasAttribute("key") || aElemKey.hasAttribute("keycode");
+  },
+
   metaKeyIsCommandKey() {
     return AppConstants.platform == "macosx";
   },

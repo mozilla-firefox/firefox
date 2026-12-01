@@ -94,11 +94,9 @@ export class CustomKeysParent extends JSWindowActorParent {
       return null;
     }
     return {
-      // Do not prettify a shortcut that is cleared
-      shortcut:
-        keyEl.hasAttribute("key") || keyEl.hasAttribute("keycode")
-          ? ShortcutUtils.prettifyShortcut(keyEl)
-          : "",
+      shortcut: ShortcutUtils.hasShortcut(keyEl)
+        ? ShortcutUtils.prettifyShortcut(keyEl)
+        : "",
       isCustomized: !!CustomKeys.getDefaultKey(id),
       internal: keyEl.getAttribute("internal") == "true",
       systemAssigned: CustomKeys.isSystemAssigned(keyEl),
