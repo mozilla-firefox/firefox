@@ -20,6 +20,8 @@ namespace wr {
 
 class RenderMacIOSurfaceTextureHost final : public RenderTextureHostSWGL {
  public:
+  static constexpr size_t kMaxPlanes = 3;
+
   explicit RenderMacIOSurfaceTextureHost(MacIOSurface* aSurface,
                                          layers::GpuFence* aGpuFence);
 
@@ -56,7 +58,7 @@ class RenderMacIOSurfaceTextureHost final : public RenderTextureHostSWGL {
   RefPtr<MacIOSurface> mSurface;
   RefPtr<layers::GpuFence> mGpuFence;
   RefPtr<gl::GLContext> mGL;
-  GLuint mTextureHandles[3];
+  GLuint mTextureHandles[kMaxPlanes];
 };
 
 }  // namespace wr
