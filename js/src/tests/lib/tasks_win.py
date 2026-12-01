@@ -78,7 +78,22 @@ def _do_work(
         if show_cmd:
             print(escape_cmdline(cmd))
         tStart = datetime.now()
-        proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        try:
+            proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        except OSError as e:
+            dt = datetime.now() - tStart
+            qResults.put(
+                TestOutput(
+                    test,
+                    cmd,
+                    "",
+                    f"Failed to start the test process: {e}\n",
+                    -1,
+                    dt.total_seconds(),
+                    False,
+                )
+            )
+            continue
 
         # Push the task to the watchdog -- it will kill the task
         # if it goes over the timeout while we keep its stdout
