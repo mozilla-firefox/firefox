@@ -10,8 +10,6 @@ import {
 import { MozLitElement } from "chrome://global/content/lit-utils.mjs";
 // eslint-disable-next-line import-x/no-unassigned-import
 import "chrome://global/content/elements/moz-button.mjs";
-// eslint-disable-next-line import-x/no-unassigned-import
-import "chrome://browser/content/aiwindow/components/smartwindow-digest-prompt.mjs";
 
 // The favicon cluster shows at most this many icons; beyond that, the
 // last slot becomes a "+N" overflow badge instead of an icon.

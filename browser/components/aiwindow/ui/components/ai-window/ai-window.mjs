@@ -8,6 +8,10 @@ import { installClientErrorListeners } from "chrome://browser/content/aiwindow/m
 import { isSmartPageURL } from "chrome://browser/content/aiwindow/modules/TrustedInternalURLs.mjs";
 // eslint-disable-next-line import-x/no-unassigned-import
 import "chrome://browser/content/aiwindow/components/smartwindow-prompts.mjs";
+// Not imported by smartwindow-prompts, which the chat page also loads in the
+// content process, where this module's top-level ChromeUtils use throws.
+// eslint-disable-next-line import-x/no-unassigned-import
+import "chrome://browser/content/aiwindow/components/smartwindow-digest-prompt.mjs";
 // eslint-disable-next-line import-x/no-unassigned-import
 import "chrome://browser/content/aiwindow/components/smartwindow-promo.mjs";
 // eslint-disable-next-line import-x/no-unassigned-import
