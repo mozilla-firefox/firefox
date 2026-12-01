@@ -107,8 +107,7 @@ describe("when the user copies an assistant message", () => {
 
   afterEach(async () => {
     await BrowserTestUtils.closeWindow(gWin);
-    await gMockEngineManager.rejectAllRequests();
-    gMockEngineManager.cleanupMocks();
+    await gMockEngineManager.cleanupMocks();
     gRestoreSignIn();
     await SpecialPowers.popPrefEnv();
     Region._setHomeRegion(gOriginalRegion, false);

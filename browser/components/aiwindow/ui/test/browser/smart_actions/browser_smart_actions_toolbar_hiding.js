@@ -12,13 +12,14 @@ let tab;
 let mockEngine;
 
 add_setup(async function () {
-  ({ win, tab, mockEngine } = await openToolbarWindow());
+  ({ win, tab } = await openToolbarWindow());
 });
 
 describe("Smart actions toolbar hiding", () => {
   let sandbox;
 
   beforeEach(async () => {
+    mockEngine = new MockEngineManager();
     sandbox = sinon.createSandbox();
     await loadInTab(tab, newPageUrl());
     await respondWithStarter(win, mockEngine);
@@ -26,7 +27,7 @@ describe("Smart actions toolbar hiding", () => {
 
   afterEach(async () => {
     sandbox.restore();
-    await mockEngine.rejectAllRequests();
+    await mockEngine.cleanupMocks();
   });
 
   it("hides in a Classic window", async () => {

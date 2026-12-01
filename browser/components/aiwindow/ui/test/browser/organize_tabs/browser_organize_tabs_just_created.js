@@ -19,8 +19,7 @@ describe("Auto Tab Grouping toolbar button", () => {
 
   afterEach(async () => {
     await closePanelIfOpen(win);
-    await mockEngineManager.rejectAllRequests();
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
   });
 
   describe("creating groups", () => {

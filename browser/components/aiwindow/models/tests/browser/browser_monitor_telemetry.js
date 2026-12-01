@@ -218,7 +218,7 @@ add_task(async function test_manual_run_records_request_start_and_complete() {
     );
   } finally {
     await new Promise(resolve => server.stop(resolve));
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
     await resetMonitorAgentForTesting();
   }
 });
@@ -296,7 +296,7 @@ add_task(async function test_scheduled_run_reason_and_delay() {
   } finally {
     monitor.dispose();
     await new Promise(resolve => server.stop(resolve));
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
     await resetMonitorAgentForTesting();
   }
 });
@@ -400,7 +400,7 @@ add_task(async function test_deleted_mid_run_records_cancel() {
     );
   } finally {
     await new Promise(resolve => server.stop(resolve));
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
     await resetMonitorAgentForTesting();
   }
 });
@@ -436,7 +436,7 @@ add_task(async function test_disposed_mid_run_records_interrupted_cancel() {
   } finally {
     monitor.dispose();
     await new Promise(resolve => server.stop(resolve));
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
     await resetMonitorAgentForTesting();
   }
 });
@@ -486,7 +486,7 @@ add_task(async function test_deleted_during_final_save_still_completes() {
   } finally {
     MonitorAgent._saveAndNotify = originalSaveAndNotify;
     await new Promise(resolve => server.stop(resolve));
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
     await resetMonitorAgentForTesting();
   }
 });
@@ -530,7 +530,7 @@ add_task(async function test_timed_out_run_completes_without_start() {
     if (!released) {
       await releaseStalled();
     }
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
     await resetMonitorAgentForTesting();
   }
 });
@@ -842,7 +842,7 @@ add_task(async function test_notification_close_keeps_display_execution_seq() {
     MonitorAgent._openWatchedUrl = originalOpen;
     alertsMock.cleanup();
     await new Promise(resolve => server.stop(resolve));
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
     await resetMonitorAgentForTesting();
   }
 });

@@ -341,7 +341,7 @@ describe("AI Window session restore", () => {
         await BrowserTestUtils.removeTab(reopenedTab);
         reopenedTab = null;
       }
-      mockEngineManager.cleanupMocks();
+      await mockEngineManager.cleanupMocks();
     });
 
     async function getSidebarBrowser() {
@@ -441,8 +441,7 @@ add_task(async function test_restore_pending_aitab_into_existing_smart_tab() {
     await restoreSavedTab();
     await assertPendingAITabRestored();
   } finally {
-    mockEngine.rejectAllRequests();
-    mockEngine.cleanupMocks();
+    await mockEngine.cleanupMocks();
     if (win) {
       await BrowserTestUtils.closeWindow(win);
     }

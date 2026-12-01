@@ -268,7 +268,7 @@ add_task(async function test_run_single_url_monitor() {
     );
   } finally {
     await new Promise(resolve => server.stop(resolve));
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
     await resetMonitorAgentForTesting();
   }
 });
@@ -378,7 +378,7 @@ add_task(async function test_run_monitor_waits_for_late_content() {
       "With the wait the model request lacks the pre-render placeholder"
     );
   } finally {
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
     setPageSettleDelayForTesting(0);
   }
 });
@@ -488,7 +488,7 @@ add_task(async function test_run_multiple_urls_monitor() {
   } finally {
     await new Promise(resolve => server1.stop(resolve));
     await new Promise(resolve => server2.stop(resolve));
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
     await resetMonitorAgentForTesting();
   }
 });
@@ -546,7 +546,7 @@ add_task(
       );
     } finally {
       await new Promise(resolve => server.stop(resolve));
-      mockEngineManager.cleanupMocks();
+      await mockEngineManager.cleanupMocks();
       await resetMonitorAgentForTesting();
     }
   }
@@ -1202,7 +1202,7 @@ add_task(async function test_monitor_only_watches_http_urls() {
     await runPromise;
   } finally {
     await new Promise(resolve => server.stop(resolve));
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
     await MonitorAgent._resetForTesting();
   }
 });
@@ -2042,7 +2042,7 @@ add_task(
       );
     } finally {
       await stopServing();
-      mockEngineManager.cleanupMocks();
+      await mockEngineManager.cleanupMocks();
       await resetMonitorAgentForTesting();
     }
   }
@@ -2130,7 +2130,7 @@ add_task(async function test_initial_snapshot_refresh_on_definition_edit() {
   } finally {
     await new Promise(resolve => server1.stop(resolve));
     await stopServing2();
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
     await resetMonitorAgentForTesting();
   }
 });
@@ -2180,7 +2180,7 @@ add_task(async function test_mid_capture_url_edit_cancels_stale_snapshot() {
     );
   } finally {
     await stopServing();
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
     await resetMonitorAgentForTesting();
   }
 });
@@ -2270,7 +2270,7 @@ add_task(async function test_run_backfills_missing_snapshot_into_prompt() {
     );
   } finally {
     await new Promise(resolve => server.stop(resolve));
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
     await resetMonitorAgentForTesting();
   }
 });
@@ -2813,7 +2813,7 @@ add_task(async function test_scheduled_run_expires_but_manual_run_checks() {
   } finally {
     await new Promise(resolve => server.stop(resolve));
     alertsMock.cleanup();
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
     await resetMonitorAgentForTesting();
   }
 });

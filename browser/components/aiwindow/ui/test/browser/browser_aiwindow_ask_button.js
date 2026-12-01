@@ -305,7 +305,6 @@ add_task(async function test_sidebar_close_button() {
     );
   } finally {
     await BrowserTestUtils.closeWindow(win);
-    await mockEngineManager.rejectAllRequests();
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
   }
 });

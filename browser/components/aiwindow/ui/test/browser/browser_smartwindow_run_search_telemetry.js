@@ -229,8 +229,7 @@ add_task(async function test_first_character_telemetry_after_search_handoff() {
       await BrowserTestUtils.closeWindow(win);
     }
     mockSearchManager.rejectAllRequests();
-    await mockEngineManager.rejectAllRequests();
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
     mockSearchManager.cleanupMocks();
     sb.restore();
     Services.fog.testResetFOG();

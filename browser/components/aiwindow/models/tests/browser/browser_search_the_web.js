@@ -283,9 +283,8 @@ add_task(async function test_search_the_web_end_to_end() {
     mockEngineManager.assertAllRequestsHandled();
     mockSearchManager.assertAllRequestsHandled();
   } finally {
-    await mockEngineManager.rejectAllRequests();
     mockSearchManager.rejectAllRequests();
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
     mockSearchManager.cleanupMocks();
     await SpecialPowers.popPrefEnv();
     await new Promise(resolve => pageServer.stop(resolve));
@@ -428,9 +427,8 @@ add_task(async function test_search_the_web_reads_result_pages_up_to_limit() {
     mockEngineManager.assertAllRequestsHandled();
     mockSearchManager.assertAllRequestsHandled();
   } finally {
-    await mockEngineManager.rejectAllRequests();
     mockSearchManager.rejectAllRequests();
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
     mockSearchManager.cleanupMocks();
     await SpecialPowers.popPrefEnv();
     await new Promise(resolve => pagesServer.stop(resolve));
@@ -476,9 +474,8 @@ add_task(async function test_search_the_web_invalid_answer_is_not_answered() {
     mockEngineManager.assertAllRequestsHandled();
     mockSearchManager.assertAllRequestsHandled();
   } finally {
-    await mockEngineManager.rejectAllRequests();
     mockSearchManager.rejectAllRequests();
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
     mockSearchManager.cleanupMocks();
     await SpecialPowers.popPrefEnv();
   }
@@ -688,9 +685,8 @@ add_task(async function test_search_the_web_page_read_timeout_does_not_hang() {
     mockSearchManager.assertAllRequestsHandled();
   } finally {
     sb.restore();
-    await mockEngineManager.rejectAllRequests();
     mockSearchManager.rejectAllRequests();
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
     mockSearchManager.cleanupMocks();
     await SpecialPowers.popPrefEnv(); // read-timeout pref
     await SpecialPowers.popPrefEnv(); // search prefs
@@ -1044,9 +1040,8 @@ add_task(async function test_fast_search_through_chat() {
     mockEngineManager.assertAllRequestsHandled();
     mockSearchManager.assertAllRequestsHandled();
   } finally {
-    await mockEngineManager.rejectAllRequests();
     mockSearchManager.rejectAllRequests();
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
     mockSearchManager.cleanupMocks();
     await SpecialPowers.popPrefEnv();
   }
@@ -1554,9 +1549,8 @@ add_task(async function test_fast_search_failure_marks_tool_call_error() {
     );
   } finally {
     runSearchStub.restore();
-    await mockEngineManager.rejectAllRequests();
     mockSearchManager.rejectAllRequests();
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
     mockSearchManager.cleanupMocks();
     await SpecialPowers.popPrefEnv();
   }
@@ -1608,9 +1602,8 @@ add_task(
         "A successful search still reports no tool_call error"
       );
     } finally {
-      await mockEngineManager.rejectAllRequests();
       mockSearchManager.rejectAllRequests();
-      mockEngineManager.cleanupMocks();
+      await mockEngineManager.cleanupMocks();
       mockSearchManager.cleanupMocks();
       await SpecialPowers.popPrefEnv();
     }
@@ -1745,8 +1738,7 @@ add_task(async function test_answers_search_returns_answer_and_citations() {
 
     mockEngineManager.assertAllRequestsHandled();
   } finally {
-    await mockEngineManager.rejectAllRequests();
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
     await SpecialPowers.popPrefEnv();
   }
 });
@@ -1800,9 +1792,8 @@ add_task(async function test_answers_pref_ignored_on_custom_endpoint() {
 
     mockSearchManager.assertAllRequestsHandled();
   } finally {
-    await mockEngineManager.rejectAllRequests();
     mockSearchManager.rejectAllRequests();
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
     mockSearchManager.cleanupMocks();
     await SpecialPowers.popPrefEnv();
   }
@@ -1843,8 +1834,7 @@ add_task(async function test_answers_runs_when_tab_overrides_custom_choice() {
 
     mockEngineManager.assertAllRequestsHandled();
   } finally {
-    await mockEngineManager.rejectAllRequests();
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
     await SpecialPowers.popPrefEnv(); // model choice
     await SpecialPowers.popPrefEnv(); // search prefs
   }
@@ -1920,9 +1910,8 @@ add_task(
 
       mockSearchManager.assertAllRequestsHandled();
     } finally {
-      await mockEngineManager.rejectAllRequests();
       mockSearchManager.rejectAllRequests();
-      mockEngineManager.cleanupMocks();
+      await mockEngineManager.cleanupMocks();
       mockSearchManager.cleanupMocks();
       if (endpointPushed) {
         await SpecialPowers.popPrefEnv(); // endpoint
@@ -1980,8 +1969,7 @@ add_task(async function test_answers_failure_returns_turn_then_escalates() {
 
     mockEngineManager.assertAllRequestsHandled();
   } finally {
-    await mockEngineManager.rejectAllRequests();
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
     await SpecialPowers.popPrefEnv();
   }
 });
@@ -2023,8 +2011,7 @@ add_task(async function test_answers_request_failure_hands_off() {
 
     mockEngineManager.assertAllRequestsHandled();
   } finally {
-    await mockEngineManager.rejectAllRequests();
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
     await SpecialPowers.popPrefEnv();
   }
 });
@@ -2064,8 +2051,7 @@ add_task(async function test_answers_citation_error_does_not_hand_off() {
     mockEngineManager.assertAllRequestsHandled();
   } finally {
     addCitationsStub.restore();
-    await mockEngineManager.rejectAllRequests();
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
     await SpecialPowers.popPrefEnv();
   }
 });

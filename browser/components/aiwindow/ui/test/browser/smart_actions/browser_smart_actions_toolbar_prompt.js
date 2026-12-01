@@ -51,15 +51,18 @@ let tab;
 let mockEngine;
 
 add_setup(async function () {
-  ({ win, tab, mockEngine } = await openToolbarWindow());
-  await loadInTab(tab, RECIPE_URL);
-  await respondWithStarter(win, mockEngine);
+  ({ win, tab } = await openToolbarWindow());
+  await withMockedEngines(async setupEngine => {
+    await loadInTab(tab, RECIPE_URL);
+    await respondWithStarter(win, setupEngine);
+  });
 });
 
 describe("Smart actions toolbar prompt", () => {
   let sandbox;
 
   beforeEach(async () => {
+    mockEngine = new MockEngineManager();
     sandbox = sinon.createSandbox();
     // Same page, so this resets it without the toolbar requesting again.
     await loadInTab(tab, RECIPE_URL);
@@ -71,7 +74,7 @@ describe("Smart actions toolbar prompt", () => {
     for (const added of win.gBrowser.tabs.filter(t => t != tab)) {
       BrowserTestUtils.removeTab(added);
     }
-    await mockEngine.rejectAllRequests();
+    await mockEngine.cleanupMocks();
   });
 
   it("fills a prompt with limited page text and other tabs", async () => {

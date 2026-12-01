@@ -98,8 +98,7 @@ describe("AI Tab feature callout", () => {
   });
 
   afterEach(async () => {
-    await mockEngineManager.rejectAllRequests();
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
     restoreSignIn();
     await BrowserTestUtils.closeWindow(win);
     win = null;

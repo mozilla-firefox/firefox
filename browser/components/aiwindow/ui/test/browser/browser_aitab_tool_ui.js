@@ -196,8 +196,7 @@ describe("AITab ToolUI", () => {
   });
 
   afterEach(async () => {
-    await mockEngine.rejectAllRequests();
-    mockEngine.cleanupMocks();
+    await mockEngine.cleanupMocks();
     restoreSignIn();
     await BrowserTestUtils.closeWindow(win);
     await AITabStore.destroyDatabase();

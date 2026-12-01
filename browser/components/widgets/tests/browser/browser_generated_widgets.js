@@ -240,7 +240,7 @@ add_setup(async function () {
 
   registerCleanupFunction(async () => {
     build.restore();
-    mockEngine.cleanupMocks();
+    await mockEngine.cleanupMocks();
   });
 });
 
@@ -576,7 +576,7 @@ add_task(async function test_an_unknown_decline_kind_is_answered() {
 });
 
 add_task(async function test_a_signed_out_account_is_an_auth_error() {
-  let [, getToken] = mockEngine.mocks;
+  let { getToken } = mockEngine;
   getToken.resolves(null);
   await Assert.rejects(
     WidgetGenerator.generate({ prompt: PROMPT }),
@@ -590,7 +590,7 @@ add_task(async function test_a_blocked_row_is_a_blocked_error() {
   await SpecialPowers.pushPrefEnv({
     set: [["browser.ai.control.generatedWidgets", "blocked"]],
   });
-  let [, getToken] = mockEngine.mocks;
+  let { getToken } = mockEngine;
   getToken.resetHistory();
   try {
     await Assert.rejects(
@@ -664,7 +664,7 @@ add_task(async function test_the_custom_endpoint_needs_no_account() {
   await SpecialPowers.pushPrefEnv({
     set: [["browser.widgets.generated.customEndpoint", "http://localhost:1/"]],
   });
-  let [, getToken] = mockEngine.mocks;
+  let { getToken } = mockEngine;
   getToken.resetHistory();
   try {
     let files = readZip(
@@ -700,7 +700,7 @@ add_task(async function test_the_custom_endpoint_is_still_blocked() {
 });
 
 add_task(async function test_blocking_during_setup_sends_no_request() {
-  let [, getToken] = mockEngine.mocks;
+  let { getToken } = mockEngine;
   await SpecialPowers.pushPrefEnv({
     set: [["browser.ai.control.generatedWidgets", "available"]],
   });
@@ -826,8 +826,10 @@ add_task(async function test_the_pref_forces_the_local_prompt() {
 
 add_task(async function test_a_failed_request_is_a_service_error() {
   let generating = WidgetGenerator.generate({ prompt: PROMPT });
-  await mockEngine.captureRequest({ purpose: PURPOSES.WIDGET_GENERATION });
-  mockEngine.rejectAllRequests();
+  const { reject } = await mockEngine.captureRequest({
+    purpose: PURPOSES.WIDGET_GENERATION,
+  });
+  reject(new Error("Request failed"));
   await Assert.rejects(
     generating,
     error => error.code == GENERATION_ERRORS.SERVICE,
@@ -867,7 +869,7 @@ add_task(async function test_a_rejected_request_has_its_service_code() {
 });
 
 add_task(async function test_an_aborted_signal_ends_generation() {
-  let [createEngine, getToken] = mockEngine.mocks;
+  let { createEngine, getToken } = mockEngine;
   createEngine.resetHistory();
   let controller = new AbortController();
   getToken.callsFake(async () => {
@@ -1090,7 +1092,7 @@ add_task(async function test_an_incomplete_widget_fails_validation() {
 });
 
 add_task(async function test_a_long_prompt_is_rejected() {
-  let [createEngine, getToken] = mockEngine.mocks;
+  let { createEngine, getToken } = mockEngine;
   createEngine.resetHistory();
   getToken.resetHistory();
   await Assert.rejects(

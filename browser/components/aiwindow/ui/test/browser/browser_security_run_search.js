@@ -181,8 +181,7 @@ async function setupRunSearchTest({
   }
 
   async function cleanup() {
-    await mockEngineManager.rejectAllRequests();
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
     await server.cleanup();
     await BrowserTestUtils.closeWindow(win);
     if (previousDefaultEngine) {

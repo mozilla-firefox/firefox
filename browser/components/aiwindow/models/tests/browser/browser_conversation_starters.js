@@ -34,7 +34,6 @@ add_task(async function test_convo_starter_generation_with_mock_engine() {
       "Should return two suggestions"
     );
   } finally {
-    await mockEngineManager.rejectAllRequests();
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
   }
 });

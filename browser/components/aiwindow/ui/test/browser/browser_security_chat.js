@@ -55,7 +55,7 @@ async function setupSecurityTest() {
       return MLTestUtils.serveHTMLInTab({ browser: win.gBrowser });
     },
     async cleanup() {
-      mockEngineManager.cleanupMocks();
+      await mockEngineManager.cleanupMocks();
       await BrowserTestUtils.closeWindow(win);
     },
   };

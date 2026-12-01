@@ -152,8 +152,7 @@ describe("SmartFormFillModel", () => {
   });
 
   afterEach(async () => {
-    await mockEngineMan.rejectAllRequests();
-    mockEngineMan.cleanupMocks();
+    await mockEngineMan.cleanupMocks();
     await SpecialPowers.popPrefEnv();
   });
 
@@ -596,8 +595,8 @@ describe("SmartFormFillModel", () => {
         })
       );
 
-      await mockEngineMan.captureRequest({ purpose: PURPOSE });
-      await mockEngineMan.rejectAllRequests();
+      const failing = await mockEngineMan.captureRequest({ purpose: PURPOSE });
+      failing.reject(new Error("Batch failed"));
 
       const result = await requestPromise;
 

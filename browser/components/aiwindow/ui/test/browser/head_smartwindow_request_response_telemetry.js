@@ -56,15 +56,11 @@ function setupRequestResponseTelemetry() {
         await BrowserTestUtils.closeWindow(win);
       }
     } finally {
-      try {
-        await mockEngineManager?.rejectAllRequests();
-      } finally {
-        mockEngineManager?.cleanupMocks();
-        mockEngineManager = null;
-        win = null;
-        sb.restore();
-        await SpecialPowers.popPrefEnv();
-      }
+      await mockEngineManager?.cleanupMocks();
+      mockEngineManager = null;
+      win = null;
+      sb.restore();
+      await SpecialPowers.popPrefEnv();
     }
   });
 }

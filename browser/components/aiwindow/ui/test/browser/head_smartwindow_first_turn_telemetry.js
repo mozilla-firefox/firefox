@@ -226,8 +226,7 @@ async function testTurnCompletion(location) {
       if (win) {
         await BrowserTestUtils.closeWindow(win);
       }
-      await engineManager.rejectAllRequests();
-      engineManager.cleanupMocks();
+      await engineManager.cleanupMocks();
       Services.fog.testResetFOG();
     }
   }

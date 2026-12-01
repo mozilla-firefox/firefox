@@ -50,8 +50,7 @@ add_task(async function test_tab_close_aborts_sidebar_generation() {
     if (!win.closed) {
       await BrowserTestUtils.closeWindow(win);
     }
-    await mockEngineManager.rejectAllRequests();
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
     restoreSignIn();
   }
 });

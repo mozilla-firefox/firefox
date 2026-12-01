@@ -44,8 +44,7 @@ describe("sidebar auto-open pref prompt", () => {
 
     await lazy.ASRouter.resetMessageState();
     await BrowserTestUtils.closeWindow(win);
-    await mockEngineManager.rejectAllRequests();
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
 
     win = null;
   });

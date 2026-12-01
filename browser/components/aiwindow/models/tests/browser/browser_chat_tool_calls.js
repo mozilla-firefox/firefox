@@ -112,9 +112,8 @@ async function withToolCallFixture(task) {
       captureChatRequest,
     });
   } finally {
-    await mockEngineManager.rejectAllRequests();
+    await mockEngineManager.cleanupMocks();
     await Promise.allSettled(fetchPromises);
-    mockEngineManager.cleanupMocks();
     activeWindowStub.restore();
     BrowserTestUtils.removeTab(tab);
     await new Promise(resolve => server.stop(resolve));
@@ -680,7 +679,7 @@ add_task(async function test_invalid_search_preserves_handoff() {
         Assert.ok(handoffStub.calledOnce, "The next round hands off");
         Assert.ok(runSearchStub.calledOnce, "The search handoff tool runs");
         mockSearchManager.rejectAllRequests();
-        mockEngineManager.rejectAllRequests();
+        await mockEngineManager.cleanupMocks();
         await fetchPromise;
         mockEngineManager.assertAllRequestsHandled();
       }
@@ -1901,7 +1900,7 @@ add_task(async function test_abort_during_tool_stops_batch() {
             "resolved",
             "fetchWithHistory returns after the abort without another model request"
           );
-          mockEngineManager.rejectAllRequests();
+          chatEngine.rejectAllRequests();
           await settled;
           const tabsResult = conversation.messages.find(
             m =>

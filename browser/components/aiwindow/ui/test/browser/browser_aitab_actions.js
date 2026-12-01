@@ -452,7 +452,7 @@ add_task(async function test_a_non_web_link_is_refused() {
 });
 
 registerCleanupFunction(async () => {
-  await gMockEngineManager.rejectAllRequests();
+  await gMockEngineManager.cleanupMocks();
 
   // A task that throws never reaches its own closeWindow(), and a leftover
   // window fails the whole file with "Found an unexpected browser window",
@@ -466,6 +466,4 @@ registerCleanupFunction(async () => {
 
   await AITabStore.deleteBySlug(SLUG);
   await ConversationStore.deleteConversationById(CONV_ID);
-
-  gMockEngineManager.cleanupMocks();
 });

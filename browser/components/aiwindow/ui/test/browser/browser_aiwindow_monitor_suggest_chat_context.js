@@ -206,8 +206,7 @@ add_task(async function test_full_page_chat_button_needs_something_to_go_on() {
     Assert.ok(card.hasButton, "Earlier chat counts for a later bare command");
   } finally {
     await BrowserTestUtils.closeWindow(win);
-    await mockEngineManager.rejectAllRequests();
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
   }
 });
 
@@ -280,8 +279,7 @@ add_task(
     } finally {
       await page.cleanup();
       await memoriesRetrieval.cleanupMocks();
-      await mockEngineManager.rejectAllRequests();
-      mockEngineManager.cleanupMocks();
+      await mockEngineManager.cleanupMocks();
     }
   }
 );

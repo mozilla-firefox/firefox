@@ -8,7 +8,7 @@ let tab;
 let mockEngine;
 
 add_setup(async function () {
-  ({ win, tab, mockEngine } = await openToolbarWindow());
+  ({ win, tab } = await openToolbarWindow());
 });
 
 describe("Smart actions toolbar", () => {
@@ -18,6 +18,7 @@ describe("Smart actions toolbar", () => {
   let button;
 
   beforeEach(async () => {
+    mockEngine = new MockEngineManager();
     sandbox = sinon.createSandbox();
     pageUrl = newPageUrl();
     await loadInTab(tab, pageUrl);
@@ -30,7 +31,7 @@ describe("Smart actions toolbar", () => {
     for (const added of win.gBrowser.tabs.filter(t => t != tab)) {
       BrowserTestUtils.removeTab(added);
     }
-    await mockEngine.rejectAllRequests();
+    await mockEngine.cleanupMocks();
   });
 
   it("requests starters for the current page", () => {

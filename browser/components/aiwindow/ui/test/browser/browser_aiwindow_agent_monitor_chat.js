@@ -166,8 +166,7 @@ async function getDisplayCardActionDetail(
   } finally {
     await BrowserTestUtils.closeWindow(win);
     restoreSignIn();
-    await mockEngineManager.rejectAllRequests();
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
   }
 }
 
@@ -213,8 +212,7 @@ add_task(async function test_agent_monitor_item_renders_in_chat() {
   } finally {
     await BrowserTestUtils.closeWindow(win);
     restoreSignIn();
-    await mockEngineManager.rejectAllRequests();
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
   }
 });
 
@@ -247,8 +245,7 @@ add_task(async function test_create_card_autofocuses_task_name() {
   } finally {
     await BrowserTestUtils.closeWindow(win);
     restoreSignIn();
-    await mockEngineManager.rejectAllRequests();
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
   }
 });
 
@@ -316,8 +313,7 @@ add_task(async function test_monitor_start_dispatches_create_update() {
   } finally {
     await BrowserTestUtils.closeWindow(win);
     restoreSignIn();
-    await mockEngineManager.rejectAllRequests();
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
   }
 });
 
@@ -390,8 +386,7 @@ add_task(async function test_form_edit_dispatches_draft_update() {
   } finally {
     await BrowserTestUtils.closeWindow(win);
     restoreSignIn();
-    await mockEngineManager.rejectAllRequests();
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
   }
 });
 
@@ -444,8 +439,7 @@ add_task(async function test_monitor_cancel_dispatches_cancel_update() {
   } finally {
     await BrowserTestUtils.closeWindow(win);
     restoreSignIn();
-    await mockEngineManager.rejectAllRequests();
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
   }
 });
 
@@ -582,8 +576,7 @@ add_task(async function test_create_card_chip_shows_open_tab_title() {
     await BrowserTestUtils.closeWindow(win);
     BrowserTestUtils.removeTab(tab);
     restoreSignIn();
-    await mockEngineManager.rejectAllRequests();
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
   }
 });
 
@@ -683,8 +676,7 @@ async function withMonitorCardInSidebar(task) {
   } finally {
     await BrowserTestUtils.closeWindow(win);
     restoreSignIn();
-    await mockEngineManager.rejectAllRequests();
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
   }
 }
 

@@ -389,8 +389,7 @@ async function withModelChoiceWindow(
     if (win) {
       await BrowserTestUtils.closeWindow(win);
     }
-    await engineManager.rejectAllRequests();
-    engineManager.cleanupMocks();
+    await engineManager.cleanupMocks();
     _setRemoteClientForTesting({ get: async () => MOCK_RS_RECORDS });
     _clearModelsDataCacheForTesting();
     await SpecialPowers.popPrefEnv();
@@ -574,6 +573,27 @@ async function openSharedAIWindow() {
   const win = await openAIWindow();
   gSharedWindows.add(win);
   return win;
+}
+
+/**
+ * Runs `task` with model requests mocked, then rejects the requests it left
+ * pending. For setup that tests' own MockEngineManagers don't cover, such as
+ * opening the window they share.
+ *
+ * @template T
+ * @param {(mockEngine: MockEngineManager) => Promise<T>} task
+ * @returns {Promise<T>}
+ */
+async function withMockedEngines(task) {
+  const { MockEngineManager } = ChromeUtils.importESModule(
+    "resource://testing-common/AIWindowTestUtils.sys.mjs"
+  );
+  const mockEngine = new MockEngineManager();
+  try {
+    return await task(mockEngine);
+  } finally {
+    await mockEngine.cleanupMocks();
+  }
 }
 
 /**

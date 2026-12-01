@@ -156,8 +156,7 @@ async function withPanelCreateForm(task, openPage = null) {
     if (openPage) {
       await page.cleanup();
     }
-    await mockEngineManager.rejectAllRequests();
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
   }
 }
 

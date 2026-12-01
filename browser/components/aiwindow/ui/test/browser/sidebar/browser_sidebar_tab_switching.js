@@ -7,20 +7,21 @@ let win;
 let mockEngine;
 
 add_setup(async function () {
-  ({ win, mockEngine } = await openSidebarTestWindow());
+  win = await openSidebarTestWindow();
 });
 
 describe("Sidebar across tab switches", () => {
   let chatTab;
 
   beforeEach(async () => {
+    mockEngine = new MockEngineManager();
     await openOnlyAIWindowTab(win);
     chatTab = win.gBrowser.selectedTab;
     await chatAndBrowseAway(win, mockEngine, "https://example.com/");
   });
 
   afterEach(async () => {
-    await mockEngine.rejectAllRequests();
+    await mockEngine.cleanupMocks();
   });
 
   it("reopens when switching back to the tab with a conversation", async () => {

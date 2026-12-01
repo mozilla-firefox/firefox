@@ -852,6 +852,6 @@ add_task(async function test_tasks_dialog_has_no_write_it_for_me() {
   } finally {
     BrowserTestUtils.removeTab(tab);
     await SpecialPowers.popPrefEnv();
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
   }
 });

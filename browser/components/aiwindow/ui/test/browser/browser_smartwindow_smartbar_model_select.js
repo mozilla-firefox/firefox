@@ -110,8 +110,7 @@ add_task(async function test_smartbar_model_select_shows_default_model() {
     );
   } finally {
     await BrowserTestUtils.closeWindow(win);
-    await mockEngineManager.rejectAllRequests();
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
   }
 });
 
@@ -153,8 +152,7 @@ add_task(async function test_smartbar_model_select_panel_shows_default_badge() {
     Assert.ok(defaultItemHasBadge, "Default model item should have the badge");
   } finally {
     await BrowserTestUtils.closeWindow(win);
-    await mockEngineManager.rejectAllRequests();
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
   }
 });
 
@@ -185,8 +183,7 @@ add_task(
       );
     } finally {
       await BrowserTestUtils.closeWindow(win);
-      await mockEngineManager.rejectAllRequests();
-      mockEngineManager.cleanupMocks();
+      await mockEngineManager.cleanupMocks();
     }
   }
 );
@@ -214,8 +211,7 @@ add_task(
       Assert.ok(hasCustomModel, "Custom model should show when configured");
     } finally {
       await BrowserTestUtils.closeWindow(win);
-      await mockEngineManager.rejectAllRequests();
-      mockEngineManager.cleanupMocks();
+      await mockEngineManager.cleanupMocks();
       await SpecialPowers.popPrefEnv();
     }
   }
@@ -323,8 +319,7 @@ add_task(async function test_smartbar_model_select_shows_custom_model_name() {
     await SpecialPowers.popPrefEnv();
   } finally {
     await BrowserTestUtils.closeWindow(win);
-    await mockEngineManager.rejectAllRequests();
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
     await SpecialPowers.popPrefEnv();
   }
 });
@@ -353,8 +348,7 @@ add_task(
       );
     } finally {
       await BrowserTestUtils.closeWindow(win);
-      await mockEngineManager.rejectAllRequests();
-      mockEngineManager.cleanupMocks();
+      await mockEngineManager.cleanupMocks();
       await SpecialPowers.popPrefEnv();
     }
   }
@@ -382,8 +376,7 @@ add_task(async function test_model_switch_uses_correct_model_for_requests() {
     );
   } finally {
     await BrowserTestUtils.closeWindow(win);
-    await mockEngineManager.rejectAllRequests();
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
   }
 });
 
@@ -433,8 +426,7 @@ add_task(
       );
     } finally {
       await BrowserTestUtils.closeWindow(win);
-      await mockEngineManager.rejectAllRequests();
-      mockEngineManager.cleanupMocks();
+      await mockEngineManager.cleanupMocks();
     }
   }
 );
@@ -511,8 +503,7 @@ add_task(async function test_model_switch_routes_to_correct_endpoint() {
     );
   } finally {
     await BrowserTestUtils.closeWindow(win);
-    await mockEngineManager.rejectAllRequests();
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
     await SpecialPowers.popPrefEnv();
   }
 });
@@ -561,8 +552,7 @@ add_task(async function test_model_choice_pref_change_updates_selected_model() {
     );
   } finally {
     await BrowserTestUtils.closeWindow(win);
-    await mockEngineManager.rejectAllRequests();
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
     await SpecialPowers.popPrefEnv();
   }
 });
@@ -598,7 +588,7 @@ add_task(
 
       await BrowserTestUtils.closeWindow(win);
     } finally {
-      mockEngineManager.cleanupMocks();
+      await mockEngineManager.cleanupMocks();
       await SpecialPowers.popPrefEnv();
     }
   }
@@ -638,7 +628,7 @@ add_task(async function test_sidebar_model_switch_persists_across_tabs() {
 
     await BrowserTestUtils.closeWindow(win);
   } finally {
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
   }
 });
 
@@ -684,7 +674,7 @@ add_task(async function test_default_change_with_override_tab_focused() {
 
     await BrowserTestUtils.closeWindow(win);
   } finally {
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
     await SpecialPowers.popPrefEnv();
   }
 });
@@ -727,7 +717,7 @@ add_task(async function test_default_change_with_default_tab_focused() {
 
     await BrowserTestUtils.closeWindow(win);
   } finally {
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
     await SpecialPowers.popPrefEnv();
   }
 });
@@ -772,7 +762,7 @@ add_task(async function test_override_persists_when_default_matches() {
 
     await BrowserTestUtils.closeWindow(win);
   } finally {
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
     await SpecialPowers.popPrefEnv();
     await SpecialPowers.popPrefEnv();
   }
@@ -818,7 +808,7 @@ add_task(async function test_smartbar_input_does_not_persist_model_choice() {
 
     await BrowserTestUtils.closeWindow(win);
   } finally {
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
     await SpecialPowers.popPrefEnv();
   }
 });

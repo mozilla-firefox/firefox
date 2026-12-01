@@ -23,8 +23,6 @@ describe("Get Page Content errors", () => {
     mockEngineManager = new MockEngineManager();
     ({ win, sidebarBrowser } = await openAIWindowWithSidebar());
 
-    await mockEngineManager.rejectAllRequests();
-
     await typeInSmartbar(sidebarBrowser, "What does that page say?");
     await submitSmartbar(sidebarBrowser);
 
@@ -35,8 +33,7 @@ describe("Get Page Content errors", () => {
   });
 
   afterEach(async () => {
-    await mockEngineManager.rejectAllRequests();
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
     if (win) {
       await BrowserTestUtils.closeWindow(win);
     }

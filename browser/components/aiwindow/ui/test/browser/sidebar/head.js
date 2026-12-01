@@ -14,19 +14,15 @@ const { MockEngineManager } = ChromeUtils.importESModule(
 );
 
 /**
- * Opens the Smart Window a file's tests share, with model requests mocked.
- * Both are cleaned up after the file's tests.
+ * Opens the Smart Window a file's tests share, closed after them.
  *
- * @returns {Promise<{win: ChromeWindow, mockEngine: MockEngineManager}>}
+ * @returns {Promise<ChromeWindow>}
  */
 async function openSidebarTestWindow() {
   await SpecialPowers.pushPrefEnv({
     set: [["browser.smartwindow.sidebar.openByDefault", true]],
   });
-  const mockEngine = new MockEngineManager();
-  registerCleanupFunction(() => mockEngine.cleanupMocks());
-  const win = await openSharedAIWindow();
-  return { win, mockEngine };
+  return withMockedEngines(openSharedAIWindow);
 }
 
 /**

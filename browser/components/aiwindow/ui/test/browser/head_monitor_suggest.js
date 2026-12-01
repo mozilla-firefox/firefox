@@ -198,8 +198,7 @@ async function withSidebarChat(task) {
   } finally {
     await page.cleanup();
     await BrowserTestUtils.closeWindow(win);
-    await mockEngineManager.rejectAllRequests();
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
   }
 }
 

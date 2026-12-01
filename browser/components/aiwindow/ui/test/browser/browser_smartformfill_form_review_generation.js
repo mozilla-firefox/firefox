@@ -188,11 +188,11 @@ describe("Smart Form Fill form review generation", () => {
   it("shows the generation-failure result", async () => {
     const { dialog, reviewBrowser } = await openFormReview(context);
 
-    await captureFormReviewRequest(
+    const { reject } = await captureFormReviewRequest(
       context.mockEngineManager,
       FORM_VALUES_SCHEMA
     );
-    await context.mockEngineManager.rejectAllRequests();
+    reject(new Error("Generation failed"));
     await waitForFormReviewState(reviewBrowser, FORM_REVIEW_STATES.FINAL);
 
     const snapshot = await getFormReviewSnapshot(reviewBrowser);

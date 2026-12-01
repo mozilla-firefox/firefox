@@ -529,8 +529,7 @@ add_task(async function test_malformed_url_does_not_throw() {
     if (win) {
       await BrowserTestUtils.closeWindow(win);
     }
-    await mockEngineManager.rejectAllRequests();
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
     restoreSignIn();
     await SpecialPowers.popPrefEnv();
   }

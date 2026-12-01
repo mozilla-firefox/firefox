@@ -66,8 +66,7 @@ add_task(async function test_new_tab_closes_opened_sidebar_convo() {
     }
 
     await BrowserTestUtils.closeWindow(win);
-    await mockEngineManager.rejectAllRequests();
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
   }
 });
 
@@ -89,8 +88,7 @@ add_task(
       Assert.ok(AIWindowUI.isSidebarOpen(win), "The sidebar should be open");
     } finally {
       await BrowserTestUtils.closeWindow(win);
-      await mockEngineManager.rejectAllRequests();
-      mockEngineManager.cleanupMocks();
+      await mockEngineManager.cleanupMocks();
     }
   }
 );
@@ -120,8 +118,7 @@ add_task(async function test_navigate_back_to_aiwindow_closes_sidebar() {
     );
   } finally {
     await BrowserTestUtils.closeWindow(win);
-    await mockEngineManager.rejectAllRequests();
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
   }
 });
 
@@ -142,8 +139,7 @@ add_task(async function test_navigate_with_empty_conversation_opens_sidebar() {
     );
   } finally {
     await BrowserTestUtils.closeWindow(win);
-    await mockEngineManager.rejectAllRequests();
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
   }
 });
 
@@ -192,8 +188,7 @@ add_task(
       }
 
       await BrowserTestUtils.closeWindow(win);
-      await mockEngineManager.rejectAllRequests();
-      mockEngineManager.cleanupMocks();
+      await mockEngineManager.cleanupMocks();
     }
   }
 );
@@ -237,8 +232,7 @@ add_task(async function test_close_tab_with_active_sidebar() {
     }
 
     await BrowserTestUtils.closeWindow(win);
-    await mockEngineManager.rejectAllRequests();
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
   }
 });
 
@@ -275,8 +269,7 @@ add_task(async function test_tab_with_no_state_should_keep_sidebar() {
     }
 
     await BrowserTestUtils.closeWindow(win);
-    await mockEngineManager.rejectAllRequests();
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
   }
 });
 
@@ -309,8 +302,7 @@ add_task(async function test_ask_button_close_persists_across_navigation() {
     );
   } finally {
     await BrowserTestUtils.closeWindow(win);
-    await mockEngineManager.rejectAllRequests();
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
   }
 });
 
@@ -367,8 +359,7 @@ add_task(async function test_slide_reserved_for_ask_close_button() {
     await openPromise;
   } finally {
     await BrowserTestUtils.closeWindow(win);
-    await mockEngineManager.rejectAllRequests();
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
     await SpecialPowers.popPrefEnv();
   }
 });
@@ -402,8 +393,7 @@ add_task(
       }
 
       await BrowserTestUtils.closeWindow(gAiWindow);
-      await mockEngineManager.rejectAllRequests();
-      mockEngineManager.cleanupMocks();
+      await mockEngineManager.cleanupMocks();
     }
   }
 );
@@ -452,8 +442,7 @@ add_task(async function test_sidebar_splitter_clamps_at_max_width() {
   } finally {
     AIWindowUI.closeSidebar(gAiWindow);
     await BrowserTestUtils.closeWindow(gAiWindow);
-    await mockEngineManager.rejectAllRequests();
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
   }
 });
 
@@ -518,7 +507,6 @@ add_task(async function test_sidebar_splitter_does_not_drag_over_devtools() {
     await toolbox?.destroy();
     AIWindowUI.closeSidebar(gAiWindow);
     await BrowserTestUtils.closeWindow(gAiWindow);
-    await mockEngineManager.rejectAllRequests();
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
   }
 });

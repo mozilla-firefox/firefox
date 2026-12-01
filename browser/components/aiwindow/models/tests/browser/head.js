@@ -22,6 +22,11 @@ const { MockRegistrar } = ChromeUtils.importESModule(
   "resource://testing-common/MockRegistrar.sys.mjs"
 );
 
+const { AIWindowTestUtils } = ChromeUtils.importESModule(
+  "resource://testing-common/AIWindowTestUtils.sys.mjs"
+);
+AIWindowTestUtils.init(this, window);
+
 const { PAGE_SETTLE_DELAY_MS, setPageSettleDelayForTesting } =
   ChromeUtils.importESModule(
     "moz-src:///browser/components/aiwindow/models/agents/Monitor.sys.mjs"

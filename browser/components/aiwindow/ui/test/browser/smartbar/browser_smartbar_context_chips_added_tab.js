@@ -10,14 +10,14 @@ let win;
 let mockEngine;
 
 add_setup(async function () {
-  mockEngine = mockEngineForFile();
-  win = await openSharedAIWindow();
+  win = await withMockedEngines(openSharedAIWindow);
 });
 
 describe("Smartbar context chip for a tab added with the + button", () => {
   let sidebarBrowser;
 
   beforeEach(async () => {
+    mockEngine = new MockEngineManager();
     sidebarBrowser = await openOnlyPageTab(win, EXAMPLE_DOMAIN_PAGE);
     const tab = BrowserTestUtils.addTab(win.gBrowser, WEBSITE_TITLE_PAGE);
     await BrowserTestUtils.browserLoaded(tab.linkedBrowser, {
@@ -32,7 +32,7 @@ describe("Smartbar context chip for a tab added with the + button", () => {
   });
 
   afterEach(async () => {
-    await mockEngine.rejectAllRequests();
+    await mockEngine.cleanupMocks();
   });
 
   it("is in the starter prompt request after the current tab navigates", async () => {

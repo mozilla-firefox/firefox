@@ -163,8 +163,7 @@ add_task(async function test_website_confirmation_renders() {
   } finally {
     await BrowserTestUtils.closeWindow(win);
     restoreSignIn();
-    await mockEngineManager.rejectAllRequests();
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
   }
 });
 
@@ -238,8 +237,7 @@ add_task(async function test_action_result_renders_for_closed_tabs() {
   } finally {
     await BrowserTestUtils.closeWindow(win);
     restoreSignIn();
-    await mockEngineManager.rejectAllRequests();
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
   }
 });
 
@@ -312,8 +310,7 @@ add_task(async function test_action_result_renders_for_restored_tabs() {
   } finally {
     await BrowserTestUtils.closeWindow(win);
     restoreSignIn();
-    await mockEngineManager.rejectAllRequests();
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
   }
 });
 
@@ -396,8 +393,7 @@ add_task(async function test_tab_group_confirmation_renders() {
   } finally {
     await BrowserTestUtils.closeWindow(win);
     restoreSignIn();
-    await mockEngineManager.rejectAllRequests();
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
   }
 });
 
@@ -455,8 +451,7 @@ add_task(async function test_retry_hidden_for_resume_activity_response() {
   } finally {
     await BrowserTestUtils.closeWindow(win);
     restoreSignIn();
-    await mockEngineManager.rejectAllRequests();
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
   }
 });
 
@@ -525,8 +520,7 @@ add_task(async function test_action_result_renders_for_grouped_tabs() {
   } finally {
     await BrowserTestUtils.closeWindow(win);
     restoreSignIn();
-    await mockEngineManager.rejectAllRequests();
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
   }
 });
 
@@ -589,8 +583,7 @@ add_task(async function test_action_result_renders_for_ungrouped_tabs() {
   } finally {
     await BrowserTestUtils.closeWindow(win);
     restoreSignIn();
-    await mockEngineManager.rejectAllRequests();
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
   }
 });
 
@@ -734,8 +727,7 @@ add_task(async function test_confirmation_events_bubble_correctly() {
   } finally {
     await BrowserTestUtils.closeWindow(win);
     restoreSignIn();
-    await mockEngineManager.rejectAllRequests();
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
   }
 });
 
@@ -844,8 +836,7 @@ add_task(async function test_tab_group_confirmation_event_detail() {
   } finally {
     await BrowserTestUtils.closeWindow(win);
     restoreSignIn();
-    await mockEngineManager.rejectAllRequests();
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
   }
 });
 
@@ -941,7 +932,6 @@ add_task(async function test_confirmation_toggle_all_dispatches_update() {
   } finally {
     await BrowserTestUtils.closeWindow(win);
     restoreSignIn();
-    await mockEngineManager.rejectAllRequests();
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
   }
 });

@@ -168,8 +168,7 @@ add_task(async function test_createAITab_does_not_save_canceled_page() {
       "The canceled AITab is not saved"
     );
   } finally {
-    await mockEngine.rejectAllRequests();
-    mockEngine.cleanupMocks();
+    await mockEngine.cleanupMocks();
   }
 });
 
@@ -225,9 +224,8 @@ add_task(async function test_generateAITab_success() {
       "the extracted page text is recorded in the generation context"
     );
   } finally {
-    await mockEngine.rejectAllRequests();
+    await mockEngine.cleanupMocks();
     await stopServing();
-    mockEngine.cleanupMocks();
     await lazy.AITabStore.destroyDatabase();
   }
 });
@@ -270,9 +268,8 @@ add_task(async function test_generateAITab_renders_environment_placeholders() {
     respond(JSON.stringify(GENERATED_SURFACE));
     await storedPage(await call);
   } finally {
-    await mockEngine.rejectAllRequests();
+    await mockEngine.cleanupMocks();
     await stopServing();
-    mockEngine.cleanupMocks();
     await lazy.AITabStore.destroyDatabase();
     await SpecialPowers.popPrefEnv();
   }
@@ -340,9 +337,8 @@ add_task(async function test_generateAITab_telemetry_success() {
       "a new page is not reported as an edit"
     );
   } finally {
-    await mockEngine.rejectAllRequests();
+    await mockEngine.cleanupMocks();
     await stopServing();
-    mockEngine.cleanupMocks();
     await lazy.AITabStore.destroyDatabase();
   }
 });
@@ -409,9 +405,8 @@ add_task(async function test_generateAITab_telemetry_conversions() {
       "components_converted lists the block that renders as another type"
     );
   } finally {
-    await mockEngine.rejectAllRequests();
+    await mockEngine.cleanupMocks();
     await stopServing();
-    mockEngine.cleanupMocks();
     await lazy.AITabStore.destroyDatabase();
   }
 });
@@ -456,9 +451,8 @@ add_task(async function test_generateAITab_includes_page_image() {
       "the preview image URL is recorded on the urlsUsed entry"
     );
   } finally {
-    await mockEngine.rejectAllRequests();
+    await mockEngine.cleanupMocks();
     await stopServing();
-    mockEngine.cleanupMocks();
     await lazy.AITabStore.destroyDatabase();
     await PlacesUtils.history.clear();
   }
@@ -517,9 +511,8 @@ add_task(async function test_generateAITab_omits_image_for_denied_url() {
       "no preview image URL is recorded for a denied URL"
     );
   } finally {
-    await mockEngine.rejectAllRequests();
+    await mockEngine.cleanupMocks();
     await stopServing();
-    mockEngine.cleanupMocks();
     await lazy.AITabStore.destroyDatabase();
     await PlacesUtils.history.clear();
   }
@@ -627,9 +620,8 @@ add_task(async function test_generateAITab_hydrates_link_favicons() {
       "a relatively-bound array is not resolved, so its items are not touched"
     );
   } finally {
-    await mockEngine.rejectAllRequests();
+    await mockEngine.cleanupMocks();
     await stopServing();
-    mockEngine.cleanupMocks();
     await lazy.AITabStore.destroyDatabase();
     await PlacesUtils.history.clear();
   }
@@ -704,9 +696,8 @@ add_task(async function test_generateAITab_hydrates_favicon_for_denied_url() {
       "the visited page's stored favicon hydrates despite the content refusal"
     );
   } finally {
-    await mockEngine.rejectAllRequests();
+    await mockEngine.cleanupMocks();
     await stopServing();
-    mockEngine.cleanupMocks();
     await lazy.AITabStore.destroyDatabase();
     await PlacesUtils.history.clear();
   }
@@ -745,9 +736,8 @@ add_task(async function test_generateAITab_rejects_invalid_page() {
       "no page is stored on validation failure"
     );
   } finally {
-    await mockEngine.rejectAllRequests();
+    await mockEngine.cleanupMocks();
     await stopServing();
-    mockEngine.cleanupMocks();
     await lazy.AITabStore.destroyDatabase();
   }
 });
@@ -777,9 +767,8 @@ add_task(async function test_generateAITab_slug_keeps_accented_letters() {
       "accents are dropped but their letters are kept"
     );
   } finally {
-    await mockEngine.rejectAllRequests();
+    await mockEngine.cleanupMocks();
     await cleanup();
-    mockEngine.cleanupMocks();
     await lazy.AITabStore.destroyDatabase();
   }
 });
@@ -814,8 +803,8 @@ add_task(async function test_generateAITab_model_reported_error() {
       "the error code is set"
     );
   } finally {
+    await mockEngine.cleanupMocks();
     await stopServing();
-    mockEngine.cleanupMocks();
   }
 });
 
@@ -854,10 +843,9 @@ add_task(async function test_generateAITab_default_title_is_localized() {
       "the default title comes from ai-tab-default-page-title"
     );
   } finally {
-    await mockEngine.rejectAllRequests();
+    await mockEngine.cleanupMocks();
     await first.cleanup();
     await second.cleanup();
-    mockEngine.cleanupMocks();
     await lazy.AITabStore.destroyDatabase();
   }
 });
@@ -900,10 +888,9 @@ add_task(async function test_createAITab_links_to_the_stored_page() {
     );
     Assert.equal(toolUIData.properties.viewerURL, viewerURL);
   } finally {
-    await mockEngine.rejectAllRequests();
+    await mockEngine.cleanupMocks();
     await lazy.AITabStore.destroyDatabase();
     await stopServing();
-    mockEngine.cleanupMocks();
   }
 });
 
@@ -964,10 +951,9 @@ add_task(async function test_modification_is_answered_by_the_model() {
     if (pageTab) {
       BrowserTestUtils.removeTab(pageTab);
     }
-    await mockEngine.rejectAllRequests();
+    await mockEngine.cleanupMocks();
     await lazy.AITabStore.destroyDatabase();
     await stopServing();
-    mockEngine.cleanupMocks();
   }
 });
 
@@ -1042,12 +1028,11 @@ add_task(async function test_generateAITab_persists_its_tool_conversation() {
       "search result URLs come across with their anonymous-fetch exemption"
     );
   } finally {
-    await mockEngine.rejectAllRequests();
+    await mockEngine.cleanupMocks();
     if (convId) {
       await lazy.ConversationStore.deleteConversationById(convId);
     }
     await stopServing();
-    mockEngine.cleanupMocks();
     await lazy.AITabStore.destroyDatabase();
   }
 });

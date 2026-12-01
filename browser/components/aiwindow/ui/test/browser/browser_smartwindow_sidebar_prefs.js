@@ -47,8 +47,7 @@ add_task(
         await BrowserTestUtils.removeTab(tab);
       }
       await BrowserTestUtils.closeWindow(win);
-      await mockEngineManager.rejectAllRequests();
-      mockEngineManager.cleanupMocks();
+      await mockEngineManager.cleanupMocks();
       await SpecialPowers.popPrefEnv();
     }
   }
@@ -110,8 +109,7 @@ add_task(
         await BrowserTestUtils.removeTab(tabB);
       }
       await BrowserTestUtils.closeWindow(win);
-      await mockEngineManager.rejectAllRequests();
-      mockEngineManager.cleanupMocks();
+      await mockEngineManager.cleanupMocks();
     }
   }
 );
@@ -173,7 +171,6 @@ add_task(async function test_explicit_toggle_persists_across_pref_change() {
       await BrowserTestUtils.removeTab(tab);
     }
     await BrowserTestUtils.closeWindow(win);
-    await mockEngineManager.rejectAllRequests();
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
   }
 });

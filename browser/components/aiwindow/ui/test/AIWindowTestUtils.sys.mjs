@@ -81,6 +81,54 @@ function context() {
 }
 
 /**
+ * The `openAIEngine._createEngine` stub of the latest MockEngineManager, which
+ * outlives `cleanupMocks()` so that a late request can't start a real engine.
+ *
+ * @type {sinon.SinonStub|null}
+ */
+let gCreateEngineStub = null;
+
+/**
+ * @param {sinon.SinonStub} stub - A MockEngineManager's `_createEngine` stub.
+ */
+function restoreCreateEngineStub(stub) {
+  if (gCreateEngineStub == stub) {
+    stub.restore();
+    gCreateEngineStub = null;
+  }
+}
+
+/**
+ * @param {object} options - The options the engine was requested with.
+ * @returns {MockLLMEngine} An engine that rejects every request.
+ */
+function lateEngine(options) {
+  const engine = new MLTestUtils.MockLLMEngine(options);
+  const error = () =>
+    new Error(`The "${options.purpose}" engine was used after cleanupMocks()`);
+  engine.run = async () => {
+    throw error();
+  };
+  engine.runWithGenerator = () => ({
+    [Symbol.asyncIterator]() {
+      return { next: () => Promise.reject(error()) };
+    },
+  });
+  return engine;
+}
+
+/**
+ * Whether `baseURL` is a test's own HTTP server, which a real engine can reach.
+ *
+ * @param {string} [baseURL]
+ * @returns {boolean}
+ */
+function isMockServer(baseURL) {
+  const url = URL.parse(baseURL ?? "");
+  return url?.hostname == "localhost" && !!url.port && url.port != "0";
+}
+
+/**
  * This class manages the MockLLMEngine for Smart Window. Smart Window instantiates
  * multiple engines, each with a different "purpose". This class allows for
  * deterministically testing the behavior of a language model. For instance, this can be
@@ -92,8 +140,6 @@ function context() {
 export class MockEngineManager {
   /** @type {Map<ModelFeature, MockLLMEngine>} */
   engines = new Map();
-  /** @type {any[]} */
-  mocks;
   /**
    * Holds the stubs `cleanupMocks()` restores, apart from sinon's default
    * sandbox so that a test's `sinon.restore()` leaves them alone.
@@ -114,6 +160,11 @@ export class MockEngineManager {
    * @type {Set<Promise<void>>}
    */
   #chatTurns = new Set();
+  #cleanedUp = false;
+  /** @type {sinon.SinonStub} The `openAIEngine._createEngine` stub. */
+  createEngine;
+  /** @type {sinon.SinonStub} The `AuthProvider.getToken` stub. */
+  getToken;
   #nextToolCallId = 0;
 
   /**
@@ -135,18 +186,35 @@ export class MockEngineManager {
         this.#chatTurns.add(turn);
         return turn;
       });
-    this.mocks = [
-      this.#sandbox.stub(openAIEngine, "_createEngine").callsFake(options =>
-        // When a new engine is requested create the mock one and track it in
-        // the engines map.
-        this.engines.getOrInsertComputed(
-          options.purpose ?? "unknown",
-          () => new MLTestUtils.MockLLMEngine(options)
-        )
-      ),
-      this.#sandbox.stub(AuthProvider, "getToken").resolves("mock-fxa-token"),
-      fetchWithHistory,
-    ];
+    gCreateEngineStub?.restore();
+    // Not in #sandbox: this stub outlives cleanupMocks() so that later engines
+    // fail on use, until the file ends or the next manager replaces it.
+    const createEngine = sinon
+      .createSandbox()
+      .stub(openAIEngine, "_createEngine")
+      .callsFake(options => {
+        if (!this.#cleanedUp) {
+          return this.engines.getOrInsertComputed(
+            options.purpose ?? "unknown",
+            () => new MLTestUtils.MockLLMEngine(options)
+          );
+        }
+        if (isMockServer(options.baseURL)) {
+          return createEngine.wrappedMethod.call(openAIEngine, options);
+        }
+        // A real engine starts the inference process, which can keep the
+        // window alive until shutdown hangs (bug 2095679), so engines built
+        // later, by leftover work or by a test without a manager, fail on use.
+        return lateEngine(options);
+      });
+    gCreateEngineStub = createEngine;
+    testContext.scope?.registerCleanupFunction(() =>
+      restoreCreateEngineStub(createEngine)
+    );
+    this.createEngine = createEngine;
+    this.getToken = this.#sandbox
+      .stub(AuthProvider, "getToken")
+      .resolves("mock-fxa-token");
   }
 
   /**
@@ -237,7 +305,7 @@ export class MockEngineManager {
    *
    * @param {object} options
    * @param {ModelFeature} options.purpose
-   * @returns {Promise<{request: object, respond: (response: MockedResponse) => void}>}
+   * @returns {Promise<{request: object, respond: (response: MockedResponse) => void, reject: (error: Error) => void}>}
    */
   async captureRequest({ purpose }) {
     const engine = await this.#waitForEngine(purpose);
@@ -252,12 +320,11 @@ export class MockEngineManager {
 
   /**
    * Reject all outstanding engine requests, and abort the chat turns still
-   * running, rejecting their requests until they finish. Await this before
-   * `cleanupMocks()`: a turn that outlived the mocks would build a real engine
-   * and reach the production endpoint. Never throws, so cleanup can await it
-   * without wrapping it; a turn that doesn't finish fails the test instead.
+   * running, rejecting their requests until they finish. Never throws, so
+   * cleanup can await it without wrapping it; a turn that doesn't finish fails
+   * the test instead.
    */
-  async rejectAllRequests() {
+  async #rejectAllRequests() {
     try {
       this.#abortController.abort();
       this.#rejectPendingRequests();
@@ -300,10 +367,22 @@ export class MockEngineManager {
   }
 
   /**
-   * Restore all of the mocks.
+   * Reject the pending requests, restore the mocks, and keep rejecting until the
+   * chat turns still running finish. Engines requested afterwards are rejected,
+   * so the window can close before or after this.
+   *
+   * @returns {Promise<void>}
    */
   cleanupMocks() {
+    this.#cleanedUp = true;
+    const settled = this.#rejectAllRequests();
     this.#sandbox.restore();
+    if (!testContext.scope) {
+      // Nothing restores the stub at the end of the file without
+      // AIWindowTestUtils.init(), so it can't outlive cleanup.
+      return settled.then(() => restoreCreateEngineStub(this.createEngine));
+    }
+    return settled;
   }
 
   /**
@@ -668,13 +747,9 @@ export const AIWindowTestUtils = {
         await BrowserTestUtils.closeWindow(win);
       }
     } finally {
-      try {
-        await engineManager.rejectAllRequests();
-      } finally {
-        engineManager.cleanupMocks();
-        searchManager.cleanupMocks();
-        sandbox.restore();
-      }
+      await engineManager.cleanupMocks();
+      searchManager.cleanupMocks();
+      sandbox.restore();
     }
   },
 

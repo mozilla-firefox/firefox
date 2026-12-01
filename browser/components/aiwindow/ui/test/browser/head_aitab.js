@@ -67,12 +67,11 @@ async function openAITabGenerationChat(context) {
 
 async function cleanupAITabGeneration(context) {
   try {
-    await context.mockEngine?.rejectAllRequests();
     if (context.win && !context.win.closed) {
       await BrowserTestUtils.closeWindow(context.win);
     }
   } finally {
-    context.mockEngine?.cleanupMocks();
+    await context.mockEngine?.cleanupMocks();
     context.restoreSignIn?.();
     context.sandbox?.restore();
     _setRemoteClientForTesting({ get: async () => MOCK_RS_RECORDS });

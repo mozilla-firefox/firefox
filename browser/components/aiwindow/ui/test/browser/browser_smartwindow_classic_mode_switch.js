@@ -85,8 +85,7 @@ add_task(async function test_classic_mode_disables_tab_state_events() {
     await promiseNavigateAndLoad(win.gBrowser.selectedBrowser, "about:blank");
 
     await BrowserTestUtils.closeWindow(win);
-    await mockEngineManager.rejectAllRequests();
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
   }
 });
 

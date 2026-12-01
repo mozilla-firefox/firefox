@@ -99,8 +99,7 @@ add_task(async function test_scrolling_and_overflowing_attribute() {
     if (win) {
       await BrowserTestUtils.closeWindow(win);
     }
-    await mockEngineManager.rejectAllRequests();
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
     restoreSignIn();
   }
 });
@@ -163,8 +162,7 @@ add_task(async function test_long_word_wraps_in_assistant_reply() {
     if (win) {
       await BrowserTestUtils.closeWindow(win);
     }
-    await mockEngineManager.rejectAllRequests();
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
     restoreSignIn();
   }
 });
@@ -239,8 +237,7 @@ add_task(async function test_no_scrolling_and_no_overflowing_attribute() {
     if (win) {
       await BrowserTestUtils.closeWindow(win);
     }
-    await mockEngineManager.rejectAllRequests();
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
     restoreSignIn();
   }
 });

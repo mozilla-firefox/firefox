@@ -192,9 +192,8 @@ async function withAITab(task) {
       runExpectingRefusal,
     });
   } finally {
-    await mockEngine.rejectAllRequests();
+    await mockEngine.cleanupMocks();
     await lazy.AITabStore.destroyDatabase();
-    mockEngine.cleanupMocks();
   }
 }
 

@@ -322,7 +322,7 @@ add_task(async function test_reopen_sidebar_chat_on_its_page() {
       await BrowserTestUtils.closeWindow(aiWin);
     }
     await cleanUpConversations();
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
     restoreSignIn();
   }
 });

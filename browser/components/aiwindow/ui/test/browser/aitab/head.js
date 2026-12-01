@@ -96,7 +96,7 @@ async function openAITabTestWindow() {
   try {
     win = await AIWindowTestUtils.openReadyAIWindow();
   } catch (error) {
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
     restoreSignIn();
     await SpecialPowers.popPrefEnv();
     throw error;
@@ -106,9 +106,8 @@ async function openAITabTestWindow() {
     win,
     mockEngineManager,
     async cleanup() {
-      await mockEngineManager.rejectAllRequests();
       await BrowserTestUtils.closeWindow(win);
-      mockEngineManager.cleanupMocks();
+      await mockEngineManager.cleanupMocks();
       restoreSignIn();
       await SpecialPowers.popPrefEnv();
     },

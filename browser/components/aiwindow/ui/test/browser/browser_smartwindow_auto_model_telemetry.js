@@ -90,8 +90,7 @@ async function runTurnAndCollectModels(modelChoice, tabModelChoice) {
     if (win) {
       await BrowserTestUtils.closeWindow(win);
     }
-    await engineManager.rejectAllRequests();
-    engineManager.cleanupMocks();
+    await engineManager.cleanupMocks();
     _setRemoteClientForTesting({ get: async () => MOCK_RS_RECORDS });
     _clearModelsDataCacheForTesting();
     await SpecialPowers.popPrefEnv();

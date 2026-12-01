@@ -7,20 +7,21 @@ let win;
 let mockEngine;
 
 add_setup(async function () {
-  ({ win, mockEngine } = await openSidebarTestWindow());
+  win = await openSidebarTestWindow();
 });
 
 describe("Sidebar closed by the user", () => {
   let chatTab;
 
   beforeEach(async () => {
+    mockEngine = new MockEngineManager();
     await openOnlyAIWindowTab(win);
     chatTab = win.gBrowser.selectedTab;
     await chatAndBrowseAway(win, mockEngine, "https://example.com/");
   });
 
   afterEach(async () => {
-    await mockEngine.rejectAllRequests();
+    await mockEngine.cleanupMocks();
   });
 
   it("stays closed after the Ask button closed it", async () => {

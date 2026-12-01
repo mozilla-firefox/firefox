@@ -95,7 +95,7 @@ add_task(async function test_chat_active_url_is_recognized_as_navigate() {
   } finally {
     await BrowserTestUtils.closeWindow(win);
     restoreSignIn();
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
   }
 });
 
@@ -167,7 +167,7 @@ async function assertChatInputStaysChat(input) {
   } finally {
     await BrowserTestUtils.closeWindow(win);
     restoreSignIn();
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
   }
 }
 
@@ -204,7 +204,7 @@ add_task(async function test_chat_active_locked_action_wins_over_chat() {
   } finally {
     await BrowserTestUtils.closeWindow(win);
     restoreSignIn();
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
   }
 });
 

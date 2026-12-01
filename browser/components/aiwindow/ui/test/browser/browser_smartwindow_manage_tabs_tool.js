@@ -178,7 +178,7 @@ add_task(async function test_manage_tabs_confirmation_ui() {
     Assert.ok(confirmationData.hasCancelButton, "Should have cancel button");
   } finally {
     sandbox.restore();
-    mockEngineMan.cleanupMocks();
+    await mockEngineMan.cleanupMocks();
     await BrowserTestUtils.closeWindow(win);
     Services.fog.testResetFOG();
   }
@@ -404,7 +404,7 @@ add_task(async function test_retry_after_cancellation() {
     );
   } finally {
     sandbox.restore();
-    mockEngineMan.cleanupMocks();
+    await mockEngineMan.cleanupMocks();
     await BrowserTestUtils.closeWindow(win);
     Services.fog.testResetFOG();
   }

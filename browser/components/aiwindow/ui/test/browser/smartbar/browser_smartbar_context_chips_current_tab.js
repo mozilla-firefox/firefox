@@ -13,19 +13,19 @@ let win;
 let mockEngine;
 
 add_setup(async function () {
-  mockEngine = mockEngineForFile();
-  win = await openSharedAIWindow();
+  win = await withMockedEngines(openSharedAIWindow);
 });
 
 describe("Smartbar current tab context chip", () => {
   let sidebarBrowser;
 
   beforeEach(async () => {
+    mockEngine = new MockEngineManager();
     sidebarBrowser = await openOnlyPageTab(win, EXAMPLE_DOMAIN_PAGE);
   });
 
   afterEach(async () => {
-    await mockEngine.rejectAllRequests();
+    await mockEngine.cleanupMocks();
   });
 
   it("shows the page title", async () => {

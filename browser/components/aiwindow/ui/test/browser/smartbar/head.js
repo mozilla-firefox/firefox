@@ -158,20 +158,6 @@ const EXAMPLE_DOMAIN_PAGE = `${TEST_PAGES}test_context_url_page.html`;
 const WEBSITE_TITLE_PAGE = `${TEST_PAGES}test_context_url_page2.html`;
 
 /**
- * Mocks the model for the file's tests.
- *
- * @returns {MockEngineManager}
- */
-function mockEngineForFile() {
-  const mockEngine = new MockEngineManager();
-  registerCleanupFunction(async () => {
-    await mockEngine.rejectAllRequests();
-    mockEngine.cleanupMocks();
-  });
-  return mockEngine;
-}
-
-/**
  * Makes a page the window's only tab, which opens the sidebar for it.
  *
  * @param {ChromeWindow} win

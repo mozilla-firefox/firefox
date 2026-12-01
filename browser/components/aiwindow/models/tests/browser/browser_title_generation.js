@@ -25,7 +25,6 @@ add_task(async function test_title_generation_with_mock_engine() {
       "Should return the generated title"
     );
   } finally {
-    await mockEngineManager.rejectAllRequests();
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
   }
 });

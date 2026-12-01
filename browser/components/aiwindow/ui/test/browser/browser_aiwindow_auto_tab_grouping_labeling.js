@@ -97,7 +97,7 @@ add_task(async function test_buildProposals_usesLlmLabel() {
     Assert.equal(manager.onDeviceCalls(), 0, "The on-device model is not used");
   } finally {
     manager.restore();
-    mockEngine.cleanupMocks();
+    await mockEngine.cleanupMocks();
   }
 });
 
@@ -129,7 +129,7 @@ add_task(async function test_buildProposals_truncatesLongLlmLabel() {
     );
   } finally {
     manager.restore();
-    mockEngine.cleanupMocks();
+    await mockEngine.cleanupMocks();
   }
 });
 
@@ -158,7 +158,7 @@ add_task(async function test_buildProposals_dropsBlockedGroupWithoutFallback() {
     Assert.equal(proposals.length, 0, "The blocked group is dropped");
   } finally {
     manager.restore();
-    mockEngine.cleanupMocks();
+    await mockEngine.cleanupMocks();
   }
 });
 
@@ -173,9 +173,11 @@ add_task(async function test_buildProposals_fallsBackToOnDeviceLabel() {
   });
   try {
     const proposalsPromise = AutoTabGroupingSuggestions.buildProposals([]);
-    await mockEngine.captureRequest({ purpose: NAMING_PURPOSE });
+    const { reject } = await mockEngine.captureRequest({
+      purpose: NAMING_PURPOSE,
+    });
     // Simulate a server / rate-limit error on the model call.
-    await mockEngine.rejectAllRequests();
+    reject(new Error("Rate limited"));
     const proposals = await proposalsPromise;
     Assert.equal(
       proposals[0].label,
@@ -184,6 +186,6 @@ add_task(async function test_buildProposals_fallsBackToOnDeviceLabel() {
     );
   } finally {
     manager.restore();
-    mockEngine.cleanupMocks();
+    await mockEngine.cleanupMocks();
   }
 });

@@ -230,8 +230,7 @@ async function withFormPage(overrides, callback) {
 
     BrowserTestUtils.removeTab(tab);
     await BrowserTestUtils.closeWindow(win);
-    await mockEngineManager.rejectAllRequests();
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
     sandbox.restore();
   }
 }

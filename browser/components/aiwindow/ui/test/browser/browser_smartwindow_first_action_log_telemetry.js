@@ -281,8 +281,7 @@ add_task(async function test_first_action_log_telemetry() {
           await BrowserTestUtils.closeWindow(win);
         }
         searchManager.rejectAllRequests();
-        await engineManager.rejectAllRequests();
-        engineManager.cleanupMocks();
+        await engineManager.cleanupMocks();
         searchManager.cleanupMocks();
         sandbox.restore();
         Services.fog.testResetFOG();

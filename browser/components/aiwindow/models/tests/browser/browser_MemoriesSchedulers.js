@@ -30,7 +30,7 @@ const { ChatStore } = ChromeUtils.importESModule(
 const { PURPOSES } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/models/Utils.sys.mjs"
 );
-const { AIWindowTestUtils, MockEngineManager } = ChromeUtils.importESModule(
+const { MockEngineManager } = ChromeUtils.importESModule(
   "resource://testing-common/AIWindowTestUtils.sys.mjs"
 );
 

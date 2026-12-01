@@ -15,8 +15,7 @@ add_setup(async function () {
   const mockEngineManager = new MockEngineManager();
 
   registerCleanupFunction(async () => {
-    await mockEngineManager.rejectAllRequests();
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
   });
 });
 

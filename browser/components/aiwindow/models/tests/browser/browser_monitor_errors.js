@@ -88,7 +88,7 @@ add_task(async function test_timed_out_run_records_timeout_code() {
     );
   } finally {
     await new Promise(resolve => server.stop(resolve));
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
     await resetMonitorAgentForTesting();
   }
 });
@@ -131,7 +131,7 @@ add_task(async function test_canceled_run_records_canceled_code() {
     );
   } finally {
     await new Promise(resolve => server.stop(resolve));
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
     await resetMonitorAgentForTesting();
   }
 });
@@ -170,7 +170,7 @@ add_task(async function test_disposed_run_records_interrupted_code() {
     );
   } finally {
     await new Promise(resolve => server.stop(resolve));
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
     await resetMonitorAgentForTesting();
   }
 });
@@ -204,7 +204,7 @@ add_task(async function test_empty_extraction_records_content_error() {
     );
   } finally {
     await new Promise(resolve => server.stop(resolve));
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
     await resetMonitorAgentForTesting();
   }
 });
@@ -265,7 +265,7 @@ add_task(async function test_partial_extraction_failure_still_runs() {
   } finally {
     await new Promise(resolve => emptyServer.stop(resolve));
     await new Promise(resolve => aliveServer.stop(resolve));
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
     await resetMonitorAgentForTesting();
   }
 });
@@ -346,7 +346,7 @@ add_task(async function test_mlpa_error_codes_reach_history() {
     }
   } finally {
     await new Promise(resolve => server.stop(resolve));
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
     await resetMonitorAgentForTesting();
   }
 });

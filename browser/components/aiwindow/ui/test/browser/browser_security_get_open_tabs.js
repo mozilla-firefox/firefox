@@ -224,8 +224,7 @@ add_task(async function test_get_open_tabs_returns_sanitized_data() {
 
   BrowserTestUtils.removeTab(aboutTab);
   await server.cleanup();
-  await mockEngineManager.rejectAllRequests();
-  mockEngineManager.cleanupMocks();
+  await mockEngineManager.cleanupMocks();
   await BrowserTestUtils.closeWindow(win);
 });
 
@@ -266,8 +265,7 @@ add_task(async function test_get_open_tabs_empty_when_no_http_tabs() {
     "untrustedInput stays false when no tabs are returned."
   );
 
-  await mockEngineManager.rejectAllRequests();
-  mockEngineManager.cleanupMocks();
+  await mockEngineManager.cleanupMocks();
   await BrowserTestUtils.closeWindow(win);
 });
 
@@ -332,8 +330,7 @@ add_task(async function test_get_open_tabs_caps_and_sorts() {
     "untrustedInput stays false; tab titles are truncated and spotlighted."
   );
 
-  await mockEngineManager.rejectAllRequests();
-  mockEngineManager.cleanupMocks();
+  await mockEngineManager.cleanupMocks();
   await server.cleanup();
   await BrowserTestUtils.closeWindow(win);
 });
@@ -399,8 +396,7 @@ add_task(async function test_get_open_tabs_records_seen_urls() {
     "seenUrls contains exactly the context mention plus the two http tab URLs."
   );
 
-  await mockEngineManager.rejectAllRequests();
-  mockEngineManager.cleanupMocks();
+  await mockEngineManager.cleanupMocks();
   await server.cleanup();
   await BrowserTestUtils.closeWindow(win);
 });
@@ -512,8 +508,7 @@ add_task(async function test_get_open_tabs_aggregates_across_ai_windows() {
   );
 
   BrowserTestUtils.removeTab(noiseTab.tab);
-  await mockEngineManager.rejectAllRequests();
-  mockEngineManager.cleanupMocks();
+  await mockEngineManager.cleanupMocks();
   await server.cleanup();
   await BrowserTestUtils.closeWindow(winA);
   await BrowserTestUtils.closeWindow(winB);
@@ -608,8 +603,7 @@ add_task(async function test_get_open_tabs_counts_tabs_in_every_window() {
   BrowserTestUtils.removeTab(classicTab);
   await BrowserTestUtils.closeWindow(popupWin);
   await BrowserTestUtils.closeWindow(privateWin);
-  await mockEngineManager.rejectAllRequests();
-  mockEngineManager.cleanupMocks();
+  await mockEngineManager.cleanupMocks();
   await server.cleanup();
   await BrowserTestUtils.closeWindow(win);
 });

@@ -21,9 +21,6 @@ const {
 const { GeolocationUtils } = ChromeUtils.importESModule(
   "moz-src:///browser/components/urlbar/private/GeolocationUtils.sys.mjs"
 );
-const { AIWindowTestUtils } = ChromeUtils.importESModule(
-  "resource://testing-common/AIWindowTestUtils.sys.mjs"
-);
 const { MerinoTestUtils } = ChromeUtils.importESModule(
   "resource://testing-common/MerinoTestUtils.sys.mjs"
 );

@@ -417,8 +417,7 @@ add_task(async function test_search_browsing_history_returns_sanitized_data() {
     ])
   );
 
-  await mockEngineManager.rejectAllRequests();
-  mockEngineManager.cleanupMocks();
+  await mockEngineManager.cleanupMocks();
   await BrowserTestUtils.closeWindow(win);
 });
 
@@ -515,8 +514,7 @@ add_task(
 
     assertModelHistoryPayloadSanitized(conversation);
 
-    await mockEngineManager.rejectAllRequests();
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
     await BrowserTestUtils.closeWindow(win);
   }
 );
@@ -586,8 +584,7 @@ add_task(async function test_search_browsing_history_no_results_shape() {
     "untrustedInput stays false when there are no results."
   );
 
-  await mockEngineManager.rejectAllRequests();
-  mockEngineManager.cleanupMocks();
+  await mockEngineManager.cleanupMocks();
   await BrowserTestUtils.closeWindow(win);
 });
 
@@ -662,8 +659,7 @@ add_task(async function test_search_browsing_history_caps_results() {
   // Even at the cap, no record reaches the model with thumbnail/favicon.
   assertModelHistoryPayloadSanitized(conversation);
 
-  await mockEngineManager.rejectAllRequests();
-  mockEngineManager.cleanupMocks();
+  await mockEngineManager.cleanupMocks();
   await BrowserTestUtils.closeWindow(win);
 });
 
@@ -732,8 +728,7 @@ add_task(
       );
     }
 
-    await mockEngineManager.rejectAllRequests();
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
     await BrowserTestUtils.closeWindow(win);
   }
 );

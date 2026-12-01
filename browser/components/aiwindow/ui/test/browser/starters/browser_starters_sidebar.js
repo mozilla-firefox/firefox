@@ -23,8 +23,7 @@ describe("sidebar conversation starter prompts", () => {
     }
 
     await BrowserTestUtils.closeWindow(gAiWindow);
-    await mock.mockEngineManager.rejectAllRequests();
-    mock.mockEngineManager.cleanupMocks();
+    await mock.mockEngineManager.cleanupMocks();
 
     gAiWindow = null;
   });

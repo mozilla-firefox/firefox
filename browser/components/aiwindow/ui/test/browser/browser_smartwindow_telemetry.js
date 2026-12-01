@@ -302,8 +302,7 @@ add_task(async function test_followup_displayed_telemetry_sends_count() {
     );
   } finally {
     await BrowserTestUtils.closeWindow(win);
-    await mockEngineManager.rejectAllRequests();
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
   }
 });
 
@@ -542,8 +541,7 @@ add_task(async function test_get_page_content_telemetry() {
       await BrowserTestUtils.closeWindow(win);
     }
   } finally {
-    await mockEngineManager.rejectAllRequests();
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
     sb.restore();
   }
 });
@@ -599,8 +597,7 @@ add_task(async function test_search_handoff_telemetry() {
     if (win) {
       await BrowserTestUtils.closeWindow(win);
     }
-    await mockEngineManager.rejectAllRequests();
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
     sb.restore();
   }
 });
@@ -663,8 +660,7 @@ add_task(async function test_run_search_toolcall_telemetry() {
     if (win) {
       await BrowserTestUtils.closeWindow(win);
     }
-    await mockEngineManager.rejectAllRequests();
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
     sb.restore();
   }
 });
@@ -718,8 +714,7 @@ add_task(async function test_run_search_toolcall_failure_telemetry() {
     if (win) {
       await BrowserTestUtils.closeWindow(win);
     }
-    await mockEngineManager.rejectAllRequests();
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
     sb.restore();
   }
 });

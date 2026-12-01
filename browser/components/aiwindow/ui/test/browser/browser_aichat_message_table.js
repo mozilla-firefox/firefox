@@ -276,8 +276,7 @@ describe("chat message table rendering", () => {
       if (win) {
         await BrowserTestUtils.closeWindow(win);
       }
-      await mockEngineManager.rejectAllRequests();
-      mockEngineManager.cleanupMocks();
+      await mockEngineManager.cleanupMocks();
       restoreSignIn();
     }
   });
@@ -350,8 +349,7 @@ describe("chat message table rendering", () => {
       if (win) {
         await BrowserTestUtils.closeWindow(win);
       }
-      await mockEngineManager.rejectAllRequests();
-      mockEngineManager.cleanupMocks();
+      await mockEngineManager.cleanupMocks();
       restoreSignIn();
     }
   });

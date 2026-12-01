@@ -132,7 +132,7 @@ add_task(async function test_check_limit_is_account_wide() {
     );
   } finally {
     await new Promise(resolve => server.stop(resolve));
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
     await resetMonitorAgentForTesting();
   }
 });
@@ -167,7 +167,7 @@ add_task(async function test_check_limit_survives_a_restart() {
     );
   } finally {
     await new Promise(resolve => server.stop(resolve));
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
     await resetMonitorAgentForTesting();
   }
 });
@@ -199,7 +199,7 @@ add_task(async function test_check_limit_outlives_the_task_it_came_from() {
     );
   } finally {
     await new Promise(resolve => server.stop(resolve));
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
     await resetMonitorAgentForTesting();
   }
 });
@@ -259,7 +259,7 @@ add_task(async function test_check_limit_waits_by_refusal() {
       }
     } finally {
       await new Promise(resolve => server.stop(resolve));
-      mockEngineManager.cleanupMocks();
+      await mockEngineManager.cleanupMocks();
       await resetMonitorAgentForTesting();
     }
   }

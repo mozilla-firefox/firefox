@@ -26,7 +26,7 @@ const { FEATURE_MAJOR_VERSIONS, MODEL_FEATURES, SERVICE_TYPES, PURPOSES } =
 const { PlacesTestUtils } = ChromeUtils.importESModule(
   "resource://testing-common/PlacesTestUtils.sys.mjs"
 );
-const { AIWindowTestUtils, MockEngineManager } = ChromeUtils.importESModule(
+const { MockEngineManager } = ChromeUtils.importESModule(
   "resource://testing-common/AIWindowTestUtils.sys.mjs"
 );
 const { AIWindowUI } = ChromeUtils.importESModule(
@@ -48,8 +48,6 @@ const { _setRemoteClientForTesting, _clearRemoteClientForTesting } =
 const { _setLoadPromptForTesting } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/ui/modules/ChatConversation.sys.mjs"
 );
-
-AIWindowTestUtils.init(this, window);
 
 const TEST_MODEL = "test-model";
 
@@ -198,8 +196,7 @@ add_task(async function test_chat_tool_call_search_browsing_history() {
       "History tool returns stored visits"
     );
   } finally {
-    await mockEngineManager.rejectAllRequests();
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
     await PlacesUtils.history.clear();
   }
 });
@@ -260,8 +257,7 @@ add_task(async function test_chat_tool_call_get_page_content() {
       "Page content should be extracted"
     );
   } finally {
-    await mockEngineManager.rejectAllRequests();
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
     window.document.documentElement.removeAttribute("ai-window");
     BrowserTestUtils.removeTab(tab);
     await new Promise(resolve => pageServer.stop(resolve));
@@ -345,8 +341,7 @@ add_task(async function test_chat_tool_call_get_navigation_info() {
     Assert.ok(navResults[0].label, "Nav entry has label");
     Assert.ok(navResults[0].breadcrumb, "Nav entry has breadcrumb");
   } finally {
-    await mockEngineManager.rejectAllRequests();
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
     sb.restore();
   }
 });
@@ -440,8 +435,7 @@ add_task(async function test_chat_tool_call_get_user_memories() {
       "Memories tool call should return exactly 2 memories"
     );
   } finally {
-    await mockEngineManager.rejectAllRequests();
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
     // Clear temp memories
     const postTestMemories = await MemoryStore.getMemories({
       includeSoftDeleted: true,
@@ -685,8 +679,7 @@ add_task(async function test_chat_tool_call_reads_smartpage_and_sets_flags() {
       response: "Stored page",
     });
   } finally {
-    await mockEngine.rejectAllRequests();
-    mockEngine.cleanupMocks();
+    await mockEngine.cleanupMocks();
     if (win) {
       await BrowserTestUtils.closeWindow(win);
     }

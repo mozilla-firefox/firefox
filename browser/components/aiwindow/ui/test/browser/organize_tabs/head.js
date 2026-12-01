@@ -159,7 +159,6 @@ function setupAutoTabGroupingTest() {
 }
 
 async function cleanupAutoTabGroupingTest(win, mockEngineManager) {
-  await mockEngineManager.rejectAllRequests();
   if (win) {
     await BrowserTestUtils.closeWindow(win);
   }
@@ -167,7 +166,7 @@ async function cleanupAutoTabGroupingTest(win, mockEngineManager) {
   // Popping the feature pref while the window is alive would tear the widget
   // down under a panel that may still be open.
   await SpecialPowers.popPrefEnv();
-  mockEngineManager.cleanupMocks();
+  await mockEngineManager.cleanupMocks();
 }
 
 /**

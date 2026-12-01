@@ -113,8 +113,7 @@ async function cleanupSmartFormFillAutocompleteTest(context) {
     get: async () => MOCK_RS_RECORDS,
   });
 
-  await context.mockEngineManager?.rejectAllRequests();
-  context.mockEngineManager?.cleanupMocks();
+  await context.mockEngineManager?.cleanupMocks();
 
   try {
     if (context.win && !context.win.closed) {

@@ -61,8 +61,7 @@ add_task(async function test_stop_button_appears_during_generation() {
     );
   } finally {
     await BrowserTestUtils.closeWindow(win);
-    await mockEngineManager.rejectAllRequests();
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
   }
 });
 
@@ -122,8 +121,7 @@ add_task(async function test_stop_button_stops_generation() {
     Assert.ok(loaderGone, "Loading spinner should be dismissed after stop");
   } finally {
     await BrowserTestUtils.closeWindow(win);
-    await mockEngineManager.rejectAllRequests();
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
   }
 });
 
@@ -165,8 +163,7 @@ add_task(
       );
     } finally {
       await BrowserTestUtils.closeWindow(win);
-      await mockEngineManager.rejectAllRequests();
-      mockEngineManager.cleanupMocks();
+      await mockEngineManager.cleanupMocks();
     }
   }
 );

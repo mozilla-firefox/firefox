@@ -130,8 +130,7 @@ add_task(async function test_group_tabs_without_card_skips_chat_tab() {
     );
     Assert.ok(!chatTab.group, "The chat tab is not grouped");
   } finally {
-    await mockEngineManager.rejectAllRequests();
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
     await server.cleanup();
     await BrowserTestUtils.closeWindow(win);
   }
@@ -256,8 +255,7 @@ add_task(async function test_group_tabs_card_offers_the_chat_tab_unticked() {
       "The model is not told about the chat tab"
     );
   } finally {
-    await mockEngineManager.rejectAllRequests();
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
     await server.cleanup();
     await BrowserTestUtils.closeWindow(win);
   }
@@ -387,8 +385,7 @@ add_task(async function test_group_tabs_with_include_chat_tab() {
       "The model is not told about the chat tab"
     );
   } finally {
-    await mockEngineManager.rejectAllRequests();
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
     await server.cleanup();
     await BrowserTestUtils.closeWindow(win);
     await SpecialPowers.popPrefEnv();
@@ -466,8 +463,7 @@ add_task(async function test_failed_manage_tabs_lets_the_model_reply() {
       "The reply is shown in the chat"
     );
   } finally {
-    await mockEngineManager.rejectAllRequests();
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
     await server.cleanup();
     await BrowserTestUtils.closeWindow(win);
   }
@@ -525,8 +521,7 @@ add_task(async function test_card_ends_the_turn_without_a_follow_up() {
       "The model gets no further turn while the card is shown"
     );
   } finally {
-    await mockEngineManager.rejectAllRequests();
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
     await server.cleanup();
     await BrowserTestUtils.closeWindow(win);
   }
@@ -610,8 +605,7 @@ add_task(async function test_closing_the_fullpage_chat_tab_gets_a_reply() {
       "The chat tab stays open"
     );
   } finally {
-    await mockEngineManager.rejectAllRequests();
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
     await BrowserTestUtils.closeWindow(win);
   }
 });
@@ -807,8 +801,7 @@ add_task(async function test_grouping_unpins_tabs_and_undo_pins_them_again() {
       "Undo ungroups the tabs"
     );
   } finally {
-    await mockEngineManager.rejectAllRequests();
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
     await server.cleanup();
     await BrowserTestUtils.closeWindow(win);
   }
@@ -883,8 +876,7 @@ add_task(async function test_grouping_moves_grouped_tabs_and_undo_moves_back() {
       "Undo recreates the removed group"
     );
   } finally {
-    await mockEngineManager.rejectAllRequests();
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
     await server.cleanup();
     await BrowserTestUtils.closeWindow(win);
   }

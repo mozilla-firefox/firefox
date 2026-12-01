@@ -54,8 +54,7 @@ add_task(async function test_failed_first_turn_and_retry() {
     if (win) {
       await BrowserTestUtils.closeWindow(win);
     }
-    await engineManager.rejectAllRequests();
-    engineManager.cleanupMocks();
+    await engineManager.cleanupMocks();
     Services.fog.testResetFOG();
   }
 });
@@ -98,8 +97,7 @@ add_task(async function test_cancelled_first_turn() {
     if (win) {
       await BrowserTestUtils.closeWindow(win);
     }
-    await engineManager.rejectAllRequests();
-    engineManager.cleanupMocks();
+    await engineManager.cleanupMocks();
     Services.fog.testResetFOG();
   }
 });

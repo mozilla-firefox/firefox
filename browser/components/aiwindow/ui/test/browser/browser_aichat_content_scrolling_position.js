@@ -201,8 +201,7 @@ add_task(async function test_scrolling_is_restored() {
     if (win) {
       await BrowserTestUtils.closeWindow(win);
     }
-    await mockEngineManager.rejectAllRequests();
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
     restoreSignIn();
   }
 });

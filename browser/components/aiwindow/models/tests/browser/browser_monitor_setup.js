@@ -94,7 +94,7 @@ add_task(async function test_nothing_to_ground_suggests_nothing() {
     );
     Assert.equal(mockEngineManager.engines.size, 0, "No engine was built");
   } finally {
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
   }
 });
 
@@ -147,8 +147,7 @@ add_task(async function test_timed_out_suggestion_aborts_its_request() {
       "and the request in flight was aborted"
     );
   } finally {
-    await mockEngineManager.rejectAllRequests();
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
   }
 });
 

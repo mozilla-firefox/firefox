@@ -57,8 +57,7 @@ add_setup(async function () {
     }
     build.restore();
     createSpy.restore();
-    await mockEngine.rejectAllRequests();
-    mockEngine.cleanupMocks();
+    await mockEngine.cleanupMocks();
   });
 });
 
@@ -84,11 +83,11 @@ async function typePrompt(panel, prompt = PROMPT) {
  */
 async function submitPrompt(panel) {
   EventUtils.synthesizeKey("KEY_Enter", {}, panel.documentGlobal);
-  let { request, respond } = await mockEngine.captureRequest({
+  let { request, respond, reject } = await mockEngine.captureRequest({
     purpose: PURPOSES.WIDGET_GENERATION,
   });
   await panel.updateComplete;
-  return { request, respond, run: createSpy.lastCall.returnValue };
+  return { request, respond, reject, run: createSpy.lastCall.returnValue };
 }
 
 /**
@@ -115,8 +114,8 @@ function clickPlaceholderButton(placeholder, l10nId) {
   );
 }
 
-async function failGeneration(panel, run) {
-  await mockEngine.rejectAllRequests();
+async function failGeneration(panel, { reject, run }) {
+  reject(new Error("Generation failed"));
   await run.catch(() => {});
   await panel.updateComplete;
   let { placeholder } = panel;
@@ -146,10 +145,10 @@ add_task(async function test_submit_creates_a_widget() {
 add_task(async function test_failed_generation_blocks_composer() {
   let panel = await openWidgetsSidebar();
   await typePrompt(panel);
-  let { run } = await submitPrompt(panel);
+  let { reject, run } = await submitPrompt(panel);
   ok(panel.composeButton.disabled, "Compose button disabled");
 
-  await mockEngine.rejectAllRequests();
+  reject(new Error("Generation failed"));
   await Assert.rejects(run, error => error.code == "service", "Failed");
   await panel.updateComplete;
   ok(!panel.composeButton, "Compose button hidden");
@@ -277,8 +276,8 @@ add_task(async function test_placeholder_outlives_panel_while_installing() {
 add_task(async function test_failed_generation() {
   let panel = await openWidgetsSidebar();
   await typePrompt(panel);
-  let { run } = await submitPrompt(panel);
-  let placeholder = await failGeneration(panel, run);
+  let submitted = await submitPrompt(panel);
+  let placeholder = await failGeneration(panel, submitted);
   is(
     placeholder.dataset.l10nId,
     "widget-generation-error-service",
@@ -337,14 +336,14 @@ add_task(async function test_cancel_returns_prompt() {
 add_task(async function test_placeholder_shown_in_every_window() {
   let panel = await openWidgetsSidebar();
   await typePrompt(panel);
-  let { run } = await submitPrompt(panel);
+  let submitted = await submitPrompt(panel);
 
   let win = await BrowserTestUtils.openNewBrowserWindow();
   let otherPanel = await openWidgetsSidebar(win);
   await otherPanel.updateComplete;
   is(otherPanel.placeholder?.prompt, PROMPT, "Shown in new window");
 
-  await failGeneration(panel, run);
+  await failGeneration(panel, submitted);
   await otherPanel.updateComplete;
   is(panel.placeholder.error, "service", "Error shown");
   is(otherPanel.placeholder.error, "service", "Error shown in new window");
@@ -383,8 +382,8 @@ add_task(async function test_placeholder_shown_in_every_window() {
 add_task(async function test_error_shown_in_later_window() {
   let panel = await openWidgetsSidebar();
   await typePrompt(panel);
-  let { run } = await submitPrompt(panel);
-  await failGeneration(panel, run);
+  let submitted = await submitPrompt(panel);
+  await failGeneration(panel, submitted);
 
   let win = await BrowserTestUtils.openNewBrowserWindow();
   let otherPanel = await openWidgetsSidebar(win);
@@ -415,8 +414,8 @@ add_task(async function test_try_again_keeps_draft() {
 
   await SimpleTest.promiseFocus(window);
   await typePrompt(panel);
-  let { run } = await submitPrompt(panel);
-  await failGeneration(panel, run);
+  let submitted = await submitPrompt(panel);
+  await failGeneration(panel, submitted);
   await otherPanel.updateComplete;
   let { composer, placeholder } = otherPanel;
   is(placeholder?.error, "service", "Error shown");

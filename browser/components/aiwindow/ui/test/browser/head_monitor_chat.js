@@ -50,8 +50,7 @@ async function openWatchableChat() {
     mockEngineManager,
     async cleanup() {
       await BrowserTestUtils.closeWindow(win);
-      await mockEngineManager.rejectAllRequests();
-      mockEngineManager.cleanupMocks();
+      await mockEngineManager.cleanupMocks();
       restoreSignIn();
       await MonitorAgent._resetForTesting();
       await SpecialPowers.popPrefEnv();

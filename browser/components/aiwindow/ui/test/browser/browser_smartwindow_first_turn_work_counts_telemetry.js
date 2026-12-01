@@ -93,8 +93,7 @@ add_task(async function test_first_turn_work_counts() {
       if (win) {
         await BrowserTestUtils.closeWindow(win);
       }
-      await engineManager.rejectAllRequests();
-      engineManager.cleanupMocks();
+      await engineManager.cleanupMocks();
       Services.fog.testResetFOG();
     }
   }

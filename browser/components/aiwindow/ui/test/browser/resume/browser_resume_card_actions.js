@@ -314,8 +314,7 @@ describe("Resume card actions", () => {
           }
         );
       } finally {
-        await mockEngineManager?.rejectAllRequests();
-        mockEngineManager?.cleanupMocks();
+        await mockEngineManager?.cleanupMocks();
       }
     });
 

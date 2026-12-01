@@ -262,8 +262,7 @@ add_task(async function test_jump_to_bottom_hidden_on_empty_conversation() {
       );
     });
   } finally {
-    await mockEngineManager.rejectAllRequests();
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
     await BrowserTestUtils.closeWindow(win);
   }
 });

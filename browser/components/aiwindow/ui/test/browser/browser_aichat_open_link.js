@@ -110,10 +110,9 @@ describe("aichat container tab behavior", () => {
   });
 
   afterEach(async () => {
-    await mockEngineManager.rejectAllRequests();
     await BrowserTestUtils.closeWindow(win);
     await SpecialPowers.popPrefEnv();
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
 
     win = null;
     sidebarBrowser = null;

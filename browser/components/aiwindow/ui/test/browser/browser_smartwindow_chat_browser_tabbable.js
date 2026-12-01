@@ -56,8 +56,7 @@ add_task(async function test_aichat_browser_not_tabbable_when_chat_inactive() {
     if (win) {
       await BrowserTestUtils.closeWindow(win);
     }
-    await mockEngineManager.rejectAllRequests();
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
     restoreSignIn();
   }
 });
@@ -102,8 +101,7 @@ add_task(async function test_aichat_browser_tabbable_when_chat_active() {
     if (win) {
       await BrowserTestUtils.closeWindow(win);
     }
-    await mockEngineManager.rejectAllRequests();
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
     restoreSignIn();
   }
 });
@@ -179,8 +177,7 @@ add_task(async function test_aichat_browser_tabbable_after_sidebar_command() {
     }
     await SpecialPowers.popPrefEnv();
     Region._setHomeRegion(originalRegion, false);
-    await mockEngineManager.rejectAllRequests();
-    mockEngineManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
     restoreSignIn();
   }
 });

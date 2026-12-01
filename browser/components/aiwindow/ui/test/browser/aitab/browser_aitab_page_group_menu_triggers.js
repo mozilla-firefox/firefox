@@ -82,8 +82,7 @@ describe("Create AI Tab menu triggers in a Smart Window", () => {
   afterEach(async () => {
     // Unanswered requests hold suspended async chains that keep the window
     // from being GC'd.
-    await gMockEngineManager.rejectAllRequests();
-    gMockEngineManager.cleanupMocks();
+    await gMockEngineManager.cleanupMocks();
     gRestoreSignIn();
     await BrowserTestUtils.closeWindow(gWin);
     await SpecialPowers.popPrefEnv();
