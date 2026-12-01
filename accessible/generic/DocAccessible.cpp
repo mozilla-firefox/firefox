@@ -1358,6 +1358,13 @@ LocalAccessible* DocAccessible::GetAccessibleOrContainer(
     if (LocalAccessible* accessible = GetAccessible(currNode)) {
       return accessible;
     }
+
+    // A tooltip or panel without an accessible is either hidden or about to
+    // get its whole subtree inserted by RootAccessible on popupshown.
+    if (aNoContainerIfPruned &&
+        currNode->IsAnyOfXULElements(nsGkAtoms::tooltip, nsGkAtoms::panel)) {
+      return nullptr;
+    }
   }
 
   return nullptr;

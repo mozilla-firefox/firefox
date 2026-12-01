@@ -30,8 +30,21 @@
       is(event.accessible.name, name, "Got focus on option with name " + name);
     }
 
-    async function doTests() {
-      const input = getNode("input");
+    // Every accessible event on an autocomplete row must come from a row
+    // that is in the popup's list. Hide events are skipped, as their
+    // accessible may already be defunct and has no parent to check.
+    const rowParentChecker = {
+      observe(subject) {
+        const event = subject.QueryInterface(Ci.nsIAccessibleEvent);
+        if (event.eventType != EVENT_HIDE &&
+            event.DOMNode?.localName == "richlistitem") {
+          is(event.accessible.parent?.role, ROLE_COMBOBOX_LIST,
+             "Autocomplete row is a child of the combobox list");
+        }
+      },
+    };
+
+    async function openPopupAndSelectSecondItem(input) {
       info("Focusing the input");
       let focused = waitForEvent(EVENT_FOCUS, input);
       input.focus();
@@ -65,6 +78,19 @@
       synthesizeKey("KEY_Enter");
       await focused;
       is(input.value, "b", "input value filled with second item");
+    }
+
+    async function doTests() {
+      Services.obs.addObserver(rowParentChecker, "accessible-event");
+      SimpleTest.registerCleanupFunction(() =>
+        Services.obs.removeObserver(rowParentChecker, "accessible-event"));
+      const input = getNode("input");
+      await openPopupAndSelectSecondItem(input);
+
+      // Reopening the popup reuses the rows created the first time.
+      input.value = "";
+      input.blur();
+      await openPopupAndSelectSecondItem(input);
 
       SimpleTest.finish();
     }
