@@ -747,9 +747,12 @@ def test_parse_browsertime_json_support_class(bt_handler):
     handler = bt_handler()
     support = mock.Mock()
 
-    def handle_result(bt_result, raw_result, conversion=None, last_result=False):
+    def handle_result(
+        bt_result, raw_result, conversion=None, last_result=False, raw_results=None
+    ):
         bt_result["measurements"]["fcp"] = [raw_result["info"]["url"]]
         bt_result["last"] = last_result
+        bt_result["raw_results"] = raw_results
 
     support.handle_result.side_effect = handle_result
     raw = [
@@ -764,9 +767,27 @@ def test_parse_browsertime_json_support_class(bt_handler):
         (["https://b.com/y"], True),
     ]
     assert all(p["custom_data"] for p in parsed)
+    assert all(p["raw_results"] is raw for p in parsed)
     assert support.save_data.call_count == 2
     conversion = support.handle_result.call_args.kwargs["conversion"]
     assert ("loadtime", "loadEventEnd") in conversion
+
+
+def test_parse_browsertime_json_keeps_support_class_power_without_appending_raw_power(
+    bt_handler,
+):
+    handler = bt_handler()
+    support = mock.Mock()
+
+    def handle_result(bt_result, raw_result, **kwargs):
+        bt_result["measurements"]["powerUsage"] = [9.0]
+
+    support.handle_result.side_effect = handle_result
+    raw = [make_raw_result(extras=[], android={"power": [{"powerUsage": 1234567}]})]
+    parsed = handler.parse_browsertime_json(
+        raw, **parse_args(cold=True, support_class=support)
+    )
+    assert parsed[0]["measurements"]["powerUsage"] == [9.0]
 
 
 def test_summarize_and_output_missing_results(bt_handler, mock_bt_output):
