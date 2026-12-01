@@ -23,6 +23,9 @@ support-files = [
 
 ["browser_modal_resize.js"]
 
+["browser_page_setup_dialog.js"]
+run-if = ["os == 'win'"] # Page setup dialog is Windows-only
+
 ["browser_pdf_hidden_settings.js"]
 support-files = ["file_pdf.pdf"]
 
