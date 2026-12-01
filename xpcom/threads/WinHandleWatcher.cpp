@@ -117,7 +117,7 @@ class HandleWatcher::Impl final : public nsITargetShutdownTask {
     auto impl = MakeRefPtr<Impl>();
     bool const ok [[maybe_unused]] =
         impl->Watch(aHandle, aTarget, std::move(aRunnable));
-    MOZ_ASSERT(ok);
+    NS_WARNING_ASSERTION(ok, "HandleWatcher failed to start watching");
     return impl;
   }
 
@@ -128,6 +128,7 @@ class HandleWatcher::Impl final : public nsITargetShutdownTask {
     MOZ_ASSERT(aTarget);
 
     RefPtr<nsIEventTarget> target(aTarget);
+    nsCOMPtr<nsIRunnable> runnable(std::move(aRunnable));
 
     WaitHandlePtr waitHandle{
         ::CreateThreadpoolWait(&WaitCallback, this, nullptr)};
@@ -157,7 +158,7 @@ class HandleWatcher::Impl final : public nsITargetShutdownTask {
 
       Replace(Data{.handle = aHandle,
                    .target = std::move(target),
-                   .runnable = aRunnable,
+                   .runnable = std::move(runnable),
                    .waitHandle = std::move(waitHandle),
                    .self = this});
     }
