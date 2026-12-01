@@ -42,6 +42,7 @@ import mozilla.components.concept.engine.history.HistoryItem
 import mozilla.components.concept.engine.history.HistoryTrackingDelegate
 import mozilla.components.concept.engine.manifest.WebAppManifest
 import mozilla.components.concept.engine.manifest.WebAppManifestParser
+import mozilla.components.concept.engine.media.PictureInPictureVideoDetails
 import mozilla.components.concept.engine.pageextraction.ContentParams
 import mozilla.components.concept.engine.pageextraction.PageExtractionError
 import mozilla.components.concept.engine.pageextraction.PageMetadata
@@ -1851,14 +1852,19 @@ class GeckoEngineSession(
     @OptIn(ExperimentalGeckoViewApi::class)
     private fun createPictureInPictureDelegate() =
         object : PictureInPictureController.SessionPictureInPicture.Delegate {
-            override fun onEnterPictureInPicture(session: GeckoSession, placementToken: String) {
+            override fun onEnterPictureInPicture(
+                session: GeckoSession,
+                placementToken: String,
+                videoDetails: PictureInPictureController.VideoDetails,
+            ) {
                 if (placementToken.isEmpty()) {
                     logger.warn("Ignoring picture-in-picture request without a placement token")
                     return
                 }
                 keepActiveForPictureInPicture()
                 val pictureInPictureSession = createPictureInPictureSession(placementToken)
-                notifyObservers { onEnterPictureInPicture(pictureInPictureSession) }
+                val details = PictureInPictureVideoDetails(videoDetails.videoWidth, videoDetails.videoHeight)
+                notifyObservers { onEnterPictureInPicture(pictureInPictureSession, details) }
             }
 
             override fun onExitPictureInPicture(session: GeckoSession) {

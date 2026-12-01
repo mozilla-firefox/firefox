@@ -19,6 +19,26 @@ public class PictureInPictureController {
   /** Public constructor for PictureInPictureController. */
   public PictureInPictureController() {}
 
+  /** Details of the video a picture-in-picture window is requested for. */
+  public static class VideoDetails {
+    /** Width of the video in CSS pixels. */
+    public final int videoWidth;
+
+    /** Height of the video in CSS pixels. */
+    public final int videoHeight;
+
+    /** Empty constructor for tests. */
+    protected VideoDetails() {
+      videoWidth = 0;
+      videoHeight = 0;
+    }
+
+    /* package */ VideoDetails(final @NonNull GeckoBundle bundle) {
+      videoWidth = bundle.getInt("videoWidth", 0);
+      videoHeight = bundle.getInt("videoHeight", 0);
+    }
+  }
+
   /**
    * Session picture-in-picture drives the picture-in-picture window for the video a single session
    * is playing.
@@ -130,10 +150,13 @@ public class PictureInPictureController {
        *     opens a single session and is only good until this request is answered or superseded.
        *     Might be empty if Gecko failed to generate one, in which case no window should be
        *     opened.
+       * @param videoDetails Details of the video.
        */
       @UiThread
       default void onEnterPictureInPicture(
-          final @NonNull GeckoSession session, final @NonNull String placementToken) {}
+          final @NonNull GeckoSession session,
+          final @NonNull String placementToken,
+          final @NonNull VideoDetails videoDetails) {}
 
       /**
        * Called when the picture-in-picture window created for {@code session} should be closed.
@@ -160,7 +183,10 @@ public class PictureInPictureController {
           final GeckoBundle message,
           final EventCallback callback) {
         if (LAUNCH_EVENT.equals(event)) {
-          delegate.onEnterPictureInPicture(mSession, message.getString("placementToken", ""));
+          delegate.onEnterPictureInPicture(
+              mSession,
+              message.getString("placementToken", ""),
+              new VideoDetails(message.getBundle("videoDetails")));
         } else if (CLOSE_EVENT.equals(event)) {
           delegate.onExitPictureInPicture(mSession);
         }

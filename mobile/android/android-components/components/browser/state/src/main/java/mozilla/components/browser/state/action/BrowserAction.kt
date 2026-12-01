@@ -41,6 +41,7 @@ import mozilla.components.concept.engine.HitResult
 import mozilla.components.concept.engine.content.blocking.Tracker
 import mozilla.components.concept.engine.history.HistoryItem
 import mozilla.components.concept.engine.manifest.WebAppManifest
+import mozilla.components.concept.engine.media.PictureInPictureVideoDetails
 import mozilla.components.concept.engine.media.RecordingDevice
 import mozilla.components.concept.engine.mediasession.MediaSession
 import mozilla.components.concept.engine.permission.PermissionRequest
@@ -1544,9 +1545,13 @@ sealed class PictureInPictureAction : BrowserAction() {
      * renders [engineSession] in place of the session it had.
      *
      * @property engineSession The session cloning the video.
+     * @property videoDetails Details of the video.
      */
-    data class EnterAction(override val tabId: String, val engineSession: EngineSession) :
-        PictureInPictureAction(), ActionWithTab
+    data class EnterAction(
+        override val tabId: String,
+        val engineSession: EngineSession,
+        val videoDetails: PictureInPictureVideoDetails,
+    ) : PictureInPictureAction(), ActionWithTab
 
     /** The engine takes the video of the tab with the given [tabId] out of picture-in-picture. */
     data class ExitAction(override val tabId: String) : PictureInPictureAction(), ActionWithTab

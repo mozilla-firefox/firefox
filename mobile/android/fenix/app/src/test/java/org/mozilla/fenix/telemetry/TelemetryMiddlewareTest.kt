@@ -32,6 +32,7 @@ import mozilla.components.browser.state.state.recover.RecoverableTab
 import mozilla.components.browser.state.state.recover.TabState
 import mozilla.components.browser.state.store.BrowserStore
 import mozilla.components.concept.engine.Engine
+import mozilla.components.concept.engine.media.PictureInPictureVideoDetails
 import mozilla.components.concept.engine.translate.TranslationError
 import mozilla.components.concept.engine.translate.TranslationOperation
 import mozilla.components.feature.tabs.TabsUseCases
@@ -785,7 +786,13 @@ class TelemetryMiddlewareTest {
                     BrowserState(
                         pictureInPictureWindow =
                             PictureInPictureWindowState(
-                                session = PictureInPictureSession(tabId = "tab", engineSession = mockk())
+                                session =
+                                    PictureInPictureSession(
+                                        tabId = "tab",
+                                        engineSession = mockk(),
+                                        videoDetails =
+                                            PictureInPictureVideoDetails(videoWidth = 1920, videoHeight = 1080),
+                                    )
                             )
                     ),
             )

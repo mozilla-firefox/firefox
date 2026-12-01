@@ -11,6 +11,7 @@ import mozilla.components.browser.state.state.PictureInPictureSession
 import mozilla.components.browser.state.state.PictureInPictureWindowState
 import mozilla.components.browser.state.state.createTab
 import mozilla.components.concept.engine.EngineSession
+import mozilla.components.concept.engine.media.PictureInPictureVideoDetails
 import mozilla.components.support.test.mock
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -18,7 +19,9 @@ import org.junit.Test
 
 class PictureInPictureStateReducerTest {
     private val engineSession: EngineSession = mock()
-    private val session = PictureInPictureSession(tabId = "tab", engineSession = engineSession)
+    private val videoDetails = PictureInPictureVideoDetails(videoWidth = 1920, videoHeight = 1080)
+    private val session =
+        PictureInPictureSession(tabId = "tab", engineSession = engineSession, videoDetails = videoDetails)
 
     @Test
     fun `WHEN RequestAction is dispatched THEN the window waits on the tab`() {
@@ -74,6 +77,20 @@ class PictureInPictureStateReducerTest {
     }
 
     @Test
+    fun `WHEN EnterAction is dispatched with video details THEN the window session has those details`() {
+        val result =
+            PictureInPictureStateReducer.reduce(
+                BrowserState(tabs = listOf(tab())),
+                PictureInPictureAction.EnterAction(tabId = "tab", engineSession = engineSession, videoDetails),
+            )
+
+        assertEquals(
+            PictureInPictureSession(tabId = "tab", engineSession = engineSession, videoDetails),
+            result.pictureInPictureWindow.session,
+        )
+    }
+
+    @Test
     fun `GIVEN the window waits on the tab WHEN EnterAction and then ConsumeRequestAction are dispatched THEN the window has the session and stops waiting`() {
         val state =
             BrowserState(
@@ -84,7 +101,11 @@ class PictureInPictureStateReducerTest {
         val entered =
             PictureInPictureStateReducer.reduce(
                 state,
-                PictureInPictureAction.EnterAction(tabId = "tab", engineSession = engineSession),
+                PictureInPictureAction.EnterAction(
+                    tabId = "tab",
+                    engineSession = engineSession,
+                    videoDetails = videoDetails,
+                ),
             )
         val result = PictureInPictureStateReducer.reduce(entered, PictureInPictureAction.ConsumeRequestAction("tab"))
 
@@ -102,14 +123,23 @@ class PictureInPictureStateReducerTest {
                 tabs = listOf(tab()),
                 pictureInPictureWindow =
                     PictureInPictureWindowState(
-                        session = PictureInPictureSession(tabId = "other", engineSession = mock())
+                        session =
+                            PictureInPictureSession(
+                                tabId = "other",
+                                engineSession = mock(),
+                                videoDetails = videoDetails,
+                            )
                     ),
             )
 
         val result =
             PictureInPictureStateReducer.reduce(
                 state,
-                PictureInPictureAction.EnterAction(tabId = "tab", engineSession = engineSession),
+                PictureInPictureAction.EnterAction(
+                    tabId = "tab",
+                    engineSession = engineSession,
+                    videoDetails = videoDetails,
+                ),
             )
 
         assertFalse(result.findTab("tab")!!.content.pictureInPictureEnabled)

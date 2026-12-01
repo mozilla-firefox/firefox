@@ -88,6 +88,7 @@ import mozilla.components.concept.engine.EngineSession
 import mozilla.components.concept.engine.EngineSession.LoadUrlFlags
 import mozilla.components.concept.engine.ipprotection.ProxyState
 import mozilla.components.concept.engine.ipprotection.ServiceState
+import mozilla.components.concept.engine.media.PictureInPictureVideoDetails
 import mozilla.components.concept.engine.permission.SitePermissionsStorage
 import mozilla.components.concept.engine.prompt.ShareData
 import mozilla.components.concept.engine.utils.ABOUT_HOME_URL
@@ -3237,7 +3238,12 @@ class BrowserToolbarMiddlewareTest {
                         selectedTabId = currentTab.id,
                         pictureInPictureWindow =
                             PictureInPictureWindowState(
-                                session = PictureInPictureSession(currentTab.id, mockk<EngineSession>(relaxed = true))
+                                session =
+                                    PictureInPictureSession(
+                                        currentTab.id,
+                                        mockk<EngineSession>(relaxed = true),
+                                        PictureInPictureVideoDetails(videoWidth = 1920, videoHeight = 1080),
+                                    )
                             ),
                     )
                 )
