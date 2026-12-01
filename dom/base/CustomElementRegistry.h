@@ -527,7 +527,8 @@ class CustomElementRegistry final : public nsISupports, public nsWrapperCache {
   bool mIsScoped;
 
  private:
-  int32_t InferNamespace(JSContext* aCx, JS::Handle<JSObject*> constructor);
+  int32_t InferNamespace(JSContext* aCx, JS::Handle<JSObject*> constructor,
+                         ErrorResult& aRv);
 
  public:
   nsISupports* GetParentObject() const;
