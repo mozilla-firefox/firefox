@@ -1,15 +1,4 @@
 {
-  "A11Y_CONSUMERS": {
-    "record_in_processes": ["main"],
-    "products": ["firefox", "fennec"],
-    "expires_in_version": "never",
-    "kind": "enumerated",
-    "n_values": 11,
-    "releaseChannelCollection": "opt-out",
-    "bug_numbers": [1382820, 1462238],
-    "description": "A list of known accessibility clients that inject into Firefox process space (see https://searchfox.org/firefox-main/source/accessible/windows/msaa/Compatibility.h).",
-    "alert_emails": ["accessibility@mozilla.com", "jteh@mozilla.com"]
-  },
   "SHUTDOWN_OK": {
     "record_in_processes": ["main"],
     "products": ["firefox", "fennec"],
