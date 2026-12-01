@@ -4,13 +4,13 @@
 
 package org.mozilla.fenix.debugsettings.store
 
+import mozilla.components.feature.ipprotection.debug.IPProtectionLocationTools as IPProtectionLocationToolsScreen
 import mozilla.components.lib.state.Action
 import org.mozilla.fenix.debugsettings.addresses.AddressesTools as AddressesScreen
 import org.mozilla.fenix.debugsettings.autofill.AutofillTools
 import org.mozilla.fenix.debugsettings.cfrs.CfrTools as CfrToolsScreen
 import org.mozilla.fenix.debugsettings.distributions.DistributionTools as DistributionScreen
 import org.mozilla.fenix.debugsettings.gleandebugtools.ui.GleanDebugToolsScreen
-import org.mozilla.fenix.debugsettings.ipprotection.IPProtectionLocationTools as IPProtectionLocationToolsScreen
 import org.mozilla.fenix.debugsettings.logins.LoginsTools as LoginsScreen
 import org.mozilla.fenix.debugsettings.region.RegionTools as RegionScreen
 import org.mozilla.fenix.debugsettings.tabs.TabTools as TabToolsScreen

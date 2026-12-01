@@ -4,7 +4,7 @@
 
 @file:OptIn(ExperimentalAndroidComponentsApi::class)
 
-package org.mozilla.fenix.debugsettings.ipprotection
+package mozilla.components.feature.ipprotection.debug
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -26,23 +26,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.tooling.preview.PreviewParameter
 import java.text.Collator
 import mozilla.components.ExperimentalAndroidComponentsApi
 import mozilla.components.compose.base.Switch
+import mozilla.components.compose.base.annotation.FlexibleWindowLightDarkPreview
 import mozilla.components.compose.base.button.TextButton
-import mozilla.components.compose.base.theme.PreviewThemeProvider
-import mozilla.components.compose.base.theme.Theme
+import mozilla.components.compose.base.theme.AcornTheme
 import mozilla.components.concept.engine.ipprotection.IPProtectionHandler
 import mozilla.components.concept.engine.ipprotection.ServiceState
+import mozilla.components.feature.ipprotection.R
 import mozilla.components.feature.ipprotection.store.IPProtectionAction
 import mozilla.components.feature.ipprotection.store.IPProtectionStore
 import mozilla.components.feature.ipprotection.store.state.Country
 import mozilla.components.feature.ipprotection.store.state.Location
 import mozilla.components.lib.state.ext.observeAsComposableState
-import org.mozilla.fenix.R
-import org.mozilla.fenix.theme.FirefoxTheme
 
 /**
  * Represents one country row of [IPProtectionLocationTools], holding the edits made to it.
@@ -158,48 +155,47 @@ private fun IPProtectionLocationToolsContent(
 ) {
     val unavailableReason =
         when (serviceState) {
-            ServiceState.Uninitialized -> stringResource(R.string.debug_drawer_ip_protection_uninitialized)
-            ServiceState.Unavailable -> stringResource(R.string.debug_drawer_ip_protection_unavailable)
-            ServiceState.Unauthenticated -> stringResource(R.string.debug_drawer_ip_protection_signed_out)
+            ServiceState.Uninitialized -> stringResource(R.string.mozac_feature_ipprotection_uninitialized)
+            ServiceState.Unavailable -> stringResource(R.string.mozac_feature_ipprotection_unavailable)
+            ServiceState.Unauthenticated -> stringResource(R.string.mozac_feature_ipprotection_signed_out)
             ServiceState.Ready -> null
         }
 
     Surface {
         Column(
             modifier =
-                Modifier.padding(all = FirefoxTheme.layout.space.static200)
-                    .verticalScroll(state = rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(FirefoxTheme.layout.space.static100),
+                Modifier.padding(all = AcornTheme.layout.space.static200).verticalScroll(state = rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(AcornTheme.layout.space.static100),
         ) {
             when {
                 unavailableReason != null ->
                     Text(
                         text = unavailableReason,
-                        style = FirefoxTheme.typography.body2,
+                        style = AcornTheme.typography.body2,
                     )
 
                 options.isEmpty() ->
                     Text(
-                        text = stringResource(R.string.debug_drawer_ip_protection_empty_country_list),
-                        style = FirefoxTheme.typography.body2,
+                        text = stringResource(R.string.mozac_feature_ipprotection_empty_country_list),
+                        style = AcornTheme.typography.body2,
                     )
 
                 else -> {
                     Text(
-                        text = stringResource(R.string.debug_drawer_ip_protection_location_tools_description),
-                        style = FirefoxTheme.typography.headline8,
+                        text = stringResource(R.string.mozac_feature_ipprotection_location_tools_description),
+                        style = AcornTheme.typography.headline8,
                     )
 
                     SelectedLocationRow(
                         location =
                             (selectedLocation as? Country)?.displayName(LocalLocale.current.platformLocale)
-                                ?: stringResource(R.string.debug_drawer_ip_protection_recommended)
+                                ?: stringResource(R.string.mozac_feature_ipprotection_recommended)
                     )
 
                     Text(
-                        text = stringResource(R.string.debug_drawer_ip_protection_country_list),
-                        style = FirefoxTheme.typography.headline8,
-                        modifier = Modifier.padding(top = FirefoxTheme.layout.space.static100),
+                        text = stringResource(R.string.mozac_feature_ipprotection_country_list),
+                        style = AcornTheme.typography.headline8,
+                        modifier = Modifier.padding(top = AcornTheme.layout.space.static100),
                     )
 
                     options.forEach { option ->
@@ -218,14 +214,14 @@ private fun IPProtectionLocationToolsContent(
 private fun SelectedLocationRow(location: String) {
     Row(modifier = Modifier.fillMaxWidth()) {
         Text(
-            text = stringResource(R.string.debug_drawer_ip_protection_selected_location),
+            text = stringResource(R.string.mozac_feature_ipprotection_selected_location),
             modifier = Modifier.weight(1f),
-            style = FirefoxTheme.typography.body2,
+            style = AcornTheme.typography.body2,
         )
 
         Text(
             text = location,
-            style = FirefoxTheme.typography.headline8,
+            style = AcornTheme.typography.headline8,
         )
     }
 }
@@ -242,13 +238,13 @@ private fun CountryCustomizationRow(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = option.country.displayName(LocalLocale.current.platformLocale),
-                style = FirefoxTheme.typography.body2,
+                style = AcornTheme.typography.body2,
                 textDecoration = if (option.shouldHide) TextDecoration.LineThrough else null,
             )
 
             Text(
                 text = option.country.countryCode,
-                style = FirefoxTheme.typography.caption,
+                style = AcornTheme.typography.caption,
             )
         }
 
@@ -256,9 +252,9 @@ private fun CountryCustomizationRow(
             text =
                 stringResource(
                     if (option.shouldHide) {
-                        R.string.debug_drawer_ip_protection_show_country
+                        R.string.mozac_feature_ipprotection_show_country
                     } else {
-                        R.string.debug_drawer_ip_protection_hide_country
+                        R.string.mozac_feature_ipprotection_hide_country
                     }
                 ),
             onClick = { onChange(option.copy(shouldHide = !option.shouldHide)) },
@@ -272,10 +268,10 @@ private fun CountryCustomizationRow(
     }
 }
 
-@Preview
+@FlexibleWindowLightDarkPreview
 @Composable
-private fun IPProtectionLocationToolsPreview(@PreviewParameter(PreviewThemeProvider::class) theme: Theme) {
-    FirefoxTheme(theme) {
+private fun IPProtectionLocationToolsPreview() {
+    AcornTheme {
         IPProtectionLocationToolsContent(
             serviceState = ServiceState.Ready,
             selectedLocation = Country(countryCode = "DE", available = true),
@@ -294,10 +290,10 @@ private fun IPProtectionLocationToolsPreview(@PreviewParameter(PreviewThemeProvi
     }
 }
 
-@Preview
+@FlexibleWindowLightDarkPreview
 @Composable
-private fun IPProtectionLocationToolsSignedOutPreview(@PreviewParameter(PreviewThemeProvider::class) theme: Theme) {
-    FirefoxTheme(theme) {
+private fun IPProtectionLocationToolsSignedOutPreview() {
+    AcornTheme {
         IPProtectionLocationToolsContent(
             serviceState = ServiceState.Unauthenticated,
             selectedLocation = Country(countryCode = "DE", available = true),

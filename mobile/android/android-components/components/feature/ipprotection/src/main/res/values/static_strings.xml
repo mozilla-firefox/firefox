@@ -2,7 +2,7 @@
 <!-- This Source Code Form is subject to the terms of the Mozilla Public
    - License, v. 2.0. If a copy of the MPL was not distributed with this
    - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="mozac_feature_ipprotection_title">IP Protection Debug UI</string>
     <string name="mozac_feature_ipprotection_eligibility">Eligibility</string>
     <string name="mozac_feature_ipprotection_eligibilitystatus">eligibilityStatus</string>
@@ -22,4 +22,14 @@
     <string name="mozac_feature_ipprotection_unlimited">Unlimited</string>
     <string name="mozac_feature_ipprotection_account">Account</string>
     <string name="mozac_feature_ipprotection_account_status">status</string>
+    <string name="mozac_feature_ipprotection_location_tools_description" translatable="false">Edit the proxy country list. Every change is applied immediately, as if the engine had pushed it.</string>
+    <string name="mozac_feature_ipprotection_selected_location" translatable="false">Selected location</string>
+    <string name="mozac_feature_ipprotection_recommended" translatable="false">Recommended</string>
+    <string name="mozac_feature_ipprotection_country_list" translatable="false">Country list</string>
+    <string name="mozac_feature_ipprotection_hide_country" translatable="false">Hide</string>
+    <string name="mozac_feature_ipprotection_show_country" translatable="false">Show</string>
+    <string name="mozac_feature_ipprotection_empty_country_list" translatable="false">No countries yet. The list is fetched once IP protection is ready.</string>
+    <string name="mozac_feature_ipprotection_uninitialized" translatable="false">IP protection has not initialized yet. Open a tab and wait for the service to warm up.</string>
+    <string name="mozac_feature_ipprotection_unavailable" translatable="false">IP protection is not available here. Check the Nimbus configuration and the region.</string>
+    <string name="mozac_feature_ipprotection_signed_out" translatable="false" tools:ignore="BrandUsage">Sign in to your Mozilla account to use IP protection.</string>
 </resources>
