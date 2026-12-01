@@ -107,6 +107,7 @@ function simulateSystemAssignment(keyEl, modifiers, key) {
   keyEl.removeAttribute("keycode");
   keyEl.setAttribute("key", key);
   keyEl.setAttribute("modifiers", modifiers);
+  keyEl.dispatchEvent(new Event("shortcutchange", { bubbles: true }));
 }
 
 /**
@@ -129,4 +130,5 @@ function simulateSystemAssignmentRemoval(keyEl) {
     keyEl.removeAttribute(builtinAttrName(attr));
   }
   keyEl.removeAttribute("data-has-system-shortcut");
+  keyEl.dispatchEvent(new Event("shortcutchange", { bubbles: true }));
 }
