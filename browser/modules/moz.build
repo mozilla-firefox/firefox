@@ -160,6 +160,11 @@ MOZ_SRC_FILES += [
     "WindowLock.sys.mjs",
 ]
 
+if CONFIG["MOZ_DATA_REPORTING"]:
+    MOZ_SRC_FILES += [
+        "DataNotificationInfoBar.sys.mjs",
+    ]
+
 if CONFIG["MOZ_WIDGET_TOOLKIT"] == "windows":
     EXTRA_JS_MODULES += [
         "FilePickerCrashed.sys.mjs",

@@ -3,9 +3,21 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 /**
- * Represents an info bar that shows a data submission notification.
+ * Represents an info bar that shows a data submission notification. Each
+ * window has its own instance, created by `init`.
  */
-class DataNotificationInfoBar {
+export class DataNotificationInfoBar {
+  static #instances = new WeakMap();
+
+  /**
+   * @param {Window} window
+   */
+  static init(window) {
+    let instance = new DataNotificationInfoBar(window);
+    DataNotificationInfoBar.#instances.set(window, instance);
+    instance.init();
+  }
+
   #window;
 
   static #OBSERVERS = [
@@ -131,5 +143,3 @@ class DataNotificationInfoBar {
     "nsISupportsWeakReference",
   ]);
 }
-
-var gDataNotificationInfoBar = new DataNotificationInfoBar(window);

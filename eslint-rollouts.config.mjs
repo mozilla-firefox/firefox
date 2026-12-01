@@ -128,7 +128,6 @@ export default [
     // they have been transitioned.
     name: "rollout-use-console-createInstance",
     files: [
-      "browser/base/content/browser-data-submission-info-bar.js",
       "browser/base/content/browser-sync.js",
       "browser/base/content/browser.js",
       "browser/components/shell/StartupOSIntegration.sys.mjs",
@@ -142,6 +141,7 @@ export default [
       "browser/components/shell/ShellService.sys.mjs",
       "browser/components/syncedtabs/TabListComponent.sys.mjs",
       "browser/components/uitour/UITour.sys.mjs",
+      "browser/modules/DataNotificationInfoBar.sys.mjs",
       "browser/tools/mozscreenshots/mozscreenshots/extension/Screenshot.sys.mjs",
       "devtools/client/webconsole/test/**",
       "devtools/shared/tests/xpcshell/test_console_filtering.js",

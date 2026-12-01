@@ -101,7 +101,7 @@ category browser-window-delayed-startup chrome://browser/content/browser.js#ctrl
 category browser-window-delayed-startup chrome://browser/content/downloads/indicator.js DownloadsButton.initializeIndicator
 category browser-window-delayed-startup chrome://browser/content/browser-fullScreenAndPointerLock.js FullScreen.init
 #ifdef MOZ_DATA_REPORTING
-category browser-window-delayed-startup chrome://browser/content/browser-data-submission-info-bar.js gDataNotificationInfoBar.init
+category browser-window-delayed-startup moz-src:///browser/modules/DataNotificationInfoBar.sys.mjs DataNotificationInfoBar.init
 #endif
 #ifndef MOZILLA_OFFICIAL
 category browser-window-delayed-startup chrome://browser/content/browser-development-helpers.js DevelopmentHelpers.init
