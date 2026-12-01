@@ -588,20 +588,35 @@ var gBrowserInit = {
       SetClickAndHoldHandlers();
     }
 
-    function initBackForwardButtonTooltip(tooltipId, l10nId, shortcutId) {
-      let shortcut = document.getElementById(shortcutId);
-      shortcut = ShortcutUtils.prettifyShortcut(shortcut);
-
+    function initBackForwardButtonTooltip(
+      tooltipId,
+      l10nId,
+      shortcutId,
+      l10nIdWithoutShortcut
+    ) {
+      let key = document.getElementById(shortcutId);
       let tooltip = document.getElementById(tooltipId);
-      document.l10n.setAttributes(tooltip, l10nId, { shortcut });
+      if (ShortcutUtils.hasShortcut(key)) {
+        document.l10n.setAttributes(tooltip, l10nId, {
+          shortcut: ShortcutUtils.prettifyShortcut(key),
+        });
+      } else {
+        document.l10n.setAttributes(tooltip, l10nIdWithoutShortcut);
+      }
     }
 
     const backForwardTooltips = [
-      ["back-button-tooltip-description", "navbar-tooltip-back-3", "goBackKb"],
+      [
+        "back-button-tooltip-description",
+        "navbar-tooltip-back-3",
+        "goBackKb",
+        "navbar-tooltip-back-without-shortcut",
+      ],
       [
         "forward-button-tooltip-description",
         "navbar-tooltip-forward-3",
         "goForwardKb",
+        "navbar-tooltip-forward-without-shortcut",
       ],
     ];
     for (let tooltip of backForwardTooltips) {

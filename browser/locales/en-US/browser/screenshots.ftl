@@ -8,6 +8,12 @@ screenshot-toolbar-button =
   .label = Screenshot
   .tooltiptext = Take a screenshot ({ $shortcut })
 
+# Used instead of screenshot-toolbar-button while taking a screenshot has no
+# keyboard shortcut, for example after it was removed in about:keyboard.
+screenshot-toolbar-button-without-shortcut =
+  .label = Screenshot
+  .tooltiptext = Take a screenshot
+
 screenshot-shortcut =
   .key = S
 

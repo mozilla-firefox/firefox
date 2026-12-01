@@ -44,6 +44,25 @@ add_task(async function testMenuItem() {
   Services.prefs.clearUserPref(LAST_USED_PREF);
 });
 
+// The address bar message tells people which shortcut opens the Add-ons
+// Manager now, so it isn't shown once that shortcut has been removed.
+add_task(async function testNotShownWithoutAddonsShortcut() {
+  const { CustomKeys } = ChromeUtils.importESModule(
+    "moz-src:///browser/components/customkeys/CustomKeys.sys.mjs"
+  );
+  recordFormerShortcutUse();
+  CustomKeys.clearKey("key_openAddons");
+  registerCleanupFunction(() => CustomKeys.resetKey("key_openAddons"));
+  await pressSearchTabsShortcut();
+  ok(
+    !(await findResult()),
+    "No address bar message when the Add-ons Manager shortcut has been removed"
+  );
+  await resetUrlbar();
+  CustomKeys.resetKey("key_openAddons");
+  Services.prefs.clearUserPref(LAST_USED_PREF);
+});
+
 add_task(async function testTyping() {
   recordFormerShortcutUse();
   await pressSearchTabsShortcut();
