@@ -20,8 +20,8 @@
  */
 
 /**
- * pdfjsVersion = 7.0.274
- * pdfjsBuild = 9e2f31c84
+ * pdfjsVersion = 7.0.278
+ * pdfjsBuild = 857d643f4
  */
 /******/ var __webpack_modules__ = ({
 
@@ -39800,10 +39800,22 @@ class MeshShading extends BaseShading {
     this.coords = [];
     this.colors = [];
     this.figures = [];
+    const bitsPerCoordinate = dict.get("BitsPerCoordinate"),
+      bitsPerComponent = dict.get("BitsPerComponent"),
+      bitsPerFlag = dict.get("BitsPerFlag");
+    if (![1, 2, 4, 8, 12, 16, 24, 32].includes(bitsPerCoordinate)) {
+      throw new _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.FormatError(`Invalid /BitsPerCoordinate: ${bitsPerCoordinate}`);
+    }
+    if (![1, 2, 4, 8, 12, 16].includes(bitsPerComponent)) {
+      throw new _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.FormatError(`Invalid /BitsPerComponent: ${bitsPerComponent}`);
+    }
+    if (this.shadingType !== ShadingType.LATTICE_FORM_MESH && ![2, 4, 8].includes(bitsPerFlag)) {
+      throw new _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.FormatError(`Invalid /BitsPerFlag: ${bitsPerFlag}`);
+    }
     const decodeContext = {
-      bitsPerCoordinate: dict.get("BitsPerCoordinate"),
-      bitsPerComponent: dict.get("BitsPerComponent"),
-      bitsPerFlag: dict.get("BitsPerFlag"),
+      bitsPerCoordinate,
+      bitsPerComponent,
+      bitsPerFlag,
       decode: dict.getArray("Decode"),
       colorFn: fn,
       colorSpace: cs,
@@ -47791,7 +47803,7 @@ class WorkerMessageHandler {
       docId,
       apiVersion
     } = docParams;
-    const workerVersion = "7.0.274";
+    const workerVersion = "7.0.278";
     if (apiVersion !== workerVersion) {
       throw new Error(`The API version "${apiVersion}" does not match the Worker version "${workerVersion}".`);
     }

@@ -20,8 +20,8 @@
  */
 
 /**
- * pdfjsVersion = 7.0.274
- * pdfjsBuild = 9e2f31c84
+ * pdfjsVersion = 7.0.278
+ * pdfjsBuild = 857d643f4
  */
 
 ;// ./web/ui_utils.js
@@ -906,7 +906,7 @@ const {
 } = globalThis.pdfjsLib;
 
 ;// ./web/internal_evt.js
-const INTERNAL_EVT = "3cc18bd3-0aea-4d2a-ab03-51b8db3b8057";
+const INTERNAL_EVT = "9405e9de-3b0b-402c-a80b-19fc3ee7f947";
 const internalOpt = Object.freeze({
   internal: INTERNAL_EVT
 });
@@ -7352,18 +7352,21 @@ class StructTreeLayerBuilder {
     img.setAttribute("role", "img");
     img.setAttribute("aria-label", removeNullCharacters(alt));
     const {
+      pageWidth,
       pageHeight,
       pageX,
       pageY
     } = this.#rawDims;
-    const calc = "calc(var(--total-scale-factor) *";
+    const [left, bottom, right, top] = bbox;
+    const xPercent = 100 / pageWidth,
+      yPercent = 100 / pageHeight;
     const {
       style
     } = img;
-    style.width = `${calc}${bbox[2] - bbox[0]}px)`;
-    style.height = `${calc}${bbox[3] - bbox[1]}px)`;
-    style.left = `${calc}${bbox[0] - pageX}px)`;
-    style.top = `${calc}${pageHeight - bbox[3] + pageY}px)`;
+    style.width = `${(right - left) * xPercent}%`;
+    style.height = `${(top - bottom) * yPercent}%`;
+    style.left = `${(left - pageX) * xPercent}%`;
+    style.top = `${(pageY + pageHeight - top) * yPercent}%`;
     return true;
   }
   updateTextLayer() {
@@ -9021,7 +9024,7 @@ class PDFViewer {
   #savedPageViews = null;
   #deletedPageNumbers = null;
   constructor(options) {
-    const viewerVersion = "7.0.274";
+    const viewerVersion = "7.0.278";
     if (version !== viewerVersion) {
       throw new Error(`The API version "${version}" does not match the Viewer version "${viewerVersion}".`);
     }
