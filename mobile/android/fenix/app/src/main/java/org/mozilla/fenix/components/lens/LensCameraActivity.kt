@@ -42,6 +42,7 @@ import mozilla.components.support.base.log.logger.Logger
 import org.mozilla.fenix.BuildConfig
 import org.mozilla.fenix.R
 import org.mozilla.fenix.ext.components
+import org.mozilla.gecko.search.SearchWidgetProvider
 
 internal const val LENS_IMAGES_DIR = "lens_images"
 
@@ -59,6 +60,9 @@ class LensCameraActivity : AppCompatActivity() {
     // The camera permission is requested at most once per activity instance: the result is
     // delivered before onResume, so without this onResume would re-request it after a denial.
     @VisibleForTesting internal var permissionRequested = false
+
+    /** Set when the user picks "Scan a QR code" on the opt-out sheet, keeping this activity QR-only. */
+    private var isQrOnlyForSession = false
 
     private val requestPermissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { isGranted ->
@@ -131,6 +135,7 @@ class LensCameraActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_lens_camera)
         permissionRequested = savedInstanceState?.getBoolean(STATE_PERMISSION_REQUESTED, false) == true
+        isQrOnlyForSession = savedInstanceState?.getBoolean(STATE_QR_ONLY_FOR_SESSION, false) == true
         if (savedInstanceState == null && !isQrOnly) {
             lifecycleScope.launch(Dispatchers.IO) { clearLensImageCache() }
         }
@@ -209,6 +214,7 @@ class LensCameraActivity : AppCompatActivity() {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putBoolean(STATE_PERMISSION_REQUESTED, permissionRequested)
+        outState.putBoolean(STATE_QR_ONLY_FOR_SESSION, isQrOnlyForSession)
     }
 
     override fun onResume() {
@@ -311,9 +317,20 @@ class LensCameraActivity : AppCompatActivity() {
     @VisibleForTesting
     internal fun handleOptOutResult(action: String?) {
         when (action) {
-            GoogleLensOptOutBottomSheetFragment.ACTION_TRY_IT_NOW -> {
+            GoogleLensOptOutBottomSheetFragment.ACTION_TRY_GOOGLE_LENS -> {
                 // Recorded even if the permission is subsequently denied: the user did opt in.
                 components.settings.hasAcceptedGoogleLensFirstRun = true
+                checkCameraPermission()
+            }
+            GoogleLensOptOutBottomSheetFragment.ACTION_SCAN_QR_CODE -> {
+                // Neither setting is touched, so the next Google Lens launch shows the sheet again.
+                isQrOnlyForSession = true
+                checkCameraPermission()
+            }
+            GoogleLensOptOutBottomSheetFragment.ACTION_ALWAYS_USE_QR_SCANNER -> {
+                // Turning the integration off is what keeps this activity in QR-only mode from here on.
+                components.settings.googleLensIntegrationUserEnabled = false
+                SearchWidgetProvider.updateAllWidgets(this)
                 checkCameraPermission()
             }
             GoogleLensOptOutBottomSheetFragment.ACTION_SETTINGS -> {
@@ -378,12 +395,20 @@ class LensCameraActivity : AppCompatActivity() {
         }
     }
 
+    /**
+     * Whether nothing may be sent to Google: launched with [EXTRA_QR_ONLY], the user picked "Scan a QR code" on the
+     * opt-out sheet, or the user has turned the Google Lens integration off, including from the sheet's "Always use a
+     * QR code scanner".
+     */
     private val isQrOnly: Boolean
-        get() = intent.getBooleanExtra(EXTRA_QR_ONLY, false)
+        get() =
+            intent.getBooleanExtra(EXTRA_QR_ONLY, false) ||
+                isQrOnlyForSession ||
+                !components.settings.googleLensIntegrationUserEnabled
 
     /**
-     * [CameraMode.QR] when launched with [EXTRA_QR_ONLY], otherwise the mode requested through [EXTRA_INITIAL_MODE],
-     * falling back to the one the user last selected.
+     * [CameraMode.QR] in QR-only mode, otherwise the mode requested through [EXTRA_INITIAL_MODE], falling back to the
+     * one the user last selected.
      */
     @VisibleForTesting
     internal fun resolveInitialMode(): CameraMode {
@@ -506,6 +531,8 @@ class LensCameraActivity : AppCompatActivity() {
         private const val QR_DECODE_MAX_DIMENSION = 2048
 
         private const val STATE_PERMISSION_REQUESTED = "permission_requested"
+
+        private const val STATE_QR_ONLY_FOR_SESSION = "qr_only_for_session"
 
         internal const val IMAGE_SOURCE_CAMERA = "camera"
 

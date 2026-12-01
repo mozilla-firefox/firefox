@@ -4275,10 +4275,12 @@
     <string name="lens_opt_out_description">Choose an image or use your camera to get results with Google Lens.</string>
     <!-- Text of the link in the first-run Google Lens bottom sheet that opens the Search settings page -->
     <string name="lens_opt_out_settings_link">Google Lens settings</string>
-    <!-- Button in the first-run Google Lens bottom sheet that dismisses it and starts the camera -->
-    <string name="lens_opt_out_try_it_now_button">Try it now</string>
-    <!-- Button in the first-run Google Lens bottom sheet that leaves Google Lens without using it -->
-    <string name="lens_opt_out_not_now_button">Not now</string>
+    <!-- Button in Google Lens panel (first run). Tapping it confirms the user wants to proceed with Google Lens, which closes the panel and opens the camera app on the device. -->
+    <string name="lens_opt_out_try_google_lens_button">Try Google Lens</string>
+    <!-- Button in the Google Lens panel (first run). Tapping it dismisses the Google Lens panel and opens the QR code scanner instead. -->
+    <string name="lens_opt_out_scan_qr_code_button">Scan a QR code</string>
+    <!-- Button in Google Lens panel (first run). Indicates the user wants to access the QR code scanner as the default option, instead of Google Lens. Tapping it dismisses the panel, turns Google Lens off for the user, and opens the QR code scanner (the QR scanner will open by default in future runs). -->
+    <string name="lens_opt_out_always_use_qr_scanner_button">Always use QR code scanner</string>
 
     <!-- Firefox Labs -->
     <!-- Firefox Labs is the name of a screen in Settings to allow users to learn about

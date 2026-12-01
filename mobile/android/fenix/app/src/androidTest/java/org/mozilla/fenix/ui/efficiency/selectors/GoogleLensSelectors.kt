@@ -26,13 +26,13 @@ object GoogleLensSelectors : SelectorContainer {
             readiness = PageReadinessProfiles.IDENTITY_ANCHOR,
         )
 
-    // "Try it now" on the opt-out sheet — accepts the first-run prompt, which requests CAMERA and opens the Lens camera
-    // screen (where the gallery button lives).
-    val OPT_OUT_TRY_IT_NOW =
+    // "Try Google Lens" on the opt-out sheet — accepts the first-run prompt, which requests CAMERA and opens the Lens
+    // camera screen (where the gallery button lives).
+    val OPT_OUT_TRY_GOOGLE_LENS =
         Selector(
             strategy = SelectorStrategy.COMPOSE_BY_TEXT,
-            value = getStringResource(R.string.lens_opt_out_try_it_now_button),
-            description = "Google Lens opt-out 'Try it now' button",
+            value = getStringResource(R.string.lens_opt_out_try_google_lens_button),
+            description = "Google Lens opt-out 'Try Google Lens' button",
         )
 
     // Gallery button on the Lens camera screen ("Choose from gallery to send to Google Lens"). Tapping it launches the

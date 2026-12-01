@@ -40,25 +40,30 @@ class GoogleLensOptOutBottomSheetTest {
     private val settingsLink
         get() = resources.getString(R.string.lens_opt_out_settings_link)
 
-    private val tryItNow
-        get() = resources.getString(R.string.lens_opt_out_try_it_now_button)
+    private val tryGoogleLens
+        get() = resources.getString(R.string.lens_opt_out_try_google_lens_button)
 
-    private val notNow
-        get() = resources.getString(R.string.lens_opt_out_not_now_button)
+    private val scanQrCode
+        get() = resources.getString(R.string.lens_opt_out_scan_qr_code_button)
 
-    private var tryItNowClicked = false
-    private var notNowClicked = false
+    private val alwaysUseQrScanner
+        get() = resources.getString(R.string.lens_opt_out_always_use_qr_scanner_button)
+
+    private var tryGoogleLensClicked = false
+    private var scanQrCodeClicked = false
+    private var alwaysUseQrScannerClicked = false
     private var settingsClicked = false
 
     @Test
-    fun `WHEN the sheet content is shown THEN the title, description, link and both buttons are displayed`() {
+    fun `WHEN the sheet content is shown THEN the title, description, link and all three buttons are displayed`() {
         setContent()
 
         composeTestRule.onNodeWithText(title).assertIsDisplayed()
         composeTestRule.onNodeWithText(description).assertIsDisplayed()
         composeTestRule.onNodeWithContentDescription(settingsLink, substring = true).assertIsDisplayed()
-        composeTestRule.onNodeWithText(tryItNow).assertIsDisplayed()
-        composeTestRule.onNodeWithText(notNow).assertIsDisplayed()
+        composeTestRule.onNodeWithText(tryGoogleLens).assertIsDisplayed()
+        composeTestRule.onNodeWithText(scanQrCode).assertIsDisplayed()
+        composeTestRule.onNodeWithText(alwaysUseQrScanner).assertIsDisplayed()
     }
 
     @Test
@@ -66,7 +71,7 @@ class GoogleLensOptOutBottomSheetTest {
         setContent(theme = Theme.Dark)
 
         composeTestRule.onNodeWithText(title).assertIsDisplayed()
-        composeTestRule.onNodeWithText(tryItNow).assertIsDisplayed()
+        composeTestRule.onNodeWithText(tryGoogleLens).assertIsDisplayed()
     }
 
     @Test
@@ -74,28 +79,42 @@ class GoogleLensOptOutBottomSheetTest {
         setContent(theme = Theme.Private)
 
         composeTestRule.onNodeWithText(title).assertIsDisplayed()
-        composeTestRule.onNodeWithText(tryItNow).assertIsDisplayed()
+        composeTestRule.onNodeWithText(tryGoogleLens).assertIsDisplayed()
     }
 
     @Test
-    fun `GIVEN the sheet content is shown WHEN try it now is tapped THEN only the try it now callback is invoked`() {
+    fun `GIVEN the sheet content is shown WHEN try Google Lens is tapped THEN only the try Google Lens callback is invoked`() {
         setContent()
 
-        composeTestRule.onNodeWithText(tryItNow).performClick()
+        composeTestRule.onNodeWithText(tryGoogleLens).performClick()
 
-        assertTrue(tryItNowClicked)
-        assertFalse(notNowClicked)
+        assertTrue(tryGoogleLensClicked)
+        assertFalse(scanQrCodeClicked)
+        assertFalse(alwaysUseQrScannerClicked)
         assertFalse(settingsClicked)
     }
 
     @Test
-    fun `GIVEN the sheet content is shown WHEN not now is tapped THEN only the not now callback is invoked`() {
+    fun `GIVEN the sheet content is shown WHEN scan a QR code is tapped THEN only the scan a QR code callback is invoked`() {
         setContent()
 
-        composeTestRule.onNodeWithText(notNow).performClick()
+        composeTestRule.onNodeWithText(scanQrCode).performClick()
 
-        assertTrue(notNowClicked)
-        assertFalse(tryItNowClicked)
+        assertTrue(scanQrCodeClicked)
+        assertFalse(tryGoogleLensClicked)
+        assertFalse(alwaysUseQrScannerClicked)
+        assertFalse(settingsClicked)
+    }
+
+    @Test
+    fun `GIVEN the sheet content is shown WHEN always use a QR code scanner is tapped THEN only the always use a QR code scanner callback is invoked`() {
+        setContent()
+
+        composeTestRule.onNodeWithText(alwaysUseQrScanner).performClick()
+
+        assertTrue(alwaysUseQrScannerClicked)
+        assertFalse(tryGoogleLensClicked)
+        assertFalse(scanQrCodeClicked)
         assertFalse(settingsClicked)
     }
 
@@ -108,8 +127,9 @@ class GoogleLensOptOutBottomSheetTest {
             .performSemanticsAction(SemanticsActions.OnClick)
 
         assertTrue(settingsClicked)
-        assertFalse(tryItNowClicked)
-        assertFalse(notNowClicked)
+        assertFalse(tryGoogleLensClicked)
+        assertFalse(scanQrCodeClicked)
+        assertFalse(alwaysUseQrScannerClicked)
     }
 
     private fun setContent(theme: Theme = Theme.Light) {
@@ -118,8 +138,9 @@ class GoogleLensOptOutBottomSheetTest {
             FirefoxTheme(theme = theme) {
                 GoogleLensOptOutBottomSheet(
                     onRequestDismiss = {},
-                    onTryItNowClick = { tryItNowClicked = true },
-                    onNotNowClick = { notNowClicked = true },
+                    onTryGoogleLensClick = { tryGoogleLensClicked = true },
+                    onScanQrCodeClick = { scanQrCodeClicked = true },
+                    onAlwaysUseQrScannerClick = { alwaysUseQrScannerClicked = true },
                     onSettingsClick = { settingsClicked = true },
                 )
             }
