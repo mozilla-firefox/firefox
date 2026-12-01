@@ -56,14 +56,17 @@ function get_support_url(test_type, file, policy, params = {}) {
 }
 
 // Loads |src| in an iframe and resolves with the first message the iframe
-// posts: "SCRIPT_RAN", or a violation from support/frame.js.
-function load_frame(t, src) {
+// posts: "SCRIPT_RAN", a violation from support/frame.js, or "LOAD_FAILED" if
+// the script failed to load. If |expected| is "CSP_VIOLATION", "LOAD_FAILED" is
+// skipped, as the violation may be reported after the failure.
+function load_frame(t, src, {expected} = {}) {
   const frame = document.createElement('iframe');
   frame.src = src;
   t.add_cleanup(() => frame.remove());
   const result = new Promise(resolve => {
     window.onmessage = e => {
-      if (e.source === frame.contentWindow) {
+      if (e.source === frame.contentWindow &&
+          !(expected == "CSP_VIOLATION" && e.data == "LOAD_FAILED")) {
         resolve(e.data);
       }
     };
@@ -118,5 +121,21 @@ function url_string_test({name, csp, script_url, expected, frame = "iframe",
     const result = await load_frame(t, get_support_url(test_type, frame,
         with_nonce(await csp), params));
     assert_result(result, expected, {blocked_url});
+  }, name);
+}
+
+// Tests whether a |worker_type| ("dedicated", "shared" or "service") worker
+// requested with |script_url|, i.e. the URL passed to the Worker or
+// SharedWorker constructor or to navigator.serviceWorker.register(), is allowed
+// by the policy |csp| of the document, like url_string_test(). Creates the
+// worker in worker.sub.html and checks that it posts |expected|, see
+// assert_result(). A blocked worker is a violation of worker-src.
+function url_string_worker_test({name, worker_type, csp, script_url,
+                                 expected}) {
+  promise_test(async t => {
+    const result = await load_frame(t, get_support_url(test_type, "worker",
+        with_nonce(await csp), {worker_type, script_url}),
+        {expected});
+    assert_result(result, expected, {directive: "worker-src"});
   }, name);
 }

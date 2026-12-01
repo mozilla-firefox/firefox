@@ -1,9 +1,9 @@
 // Posts the result of a test to it when the policy of the support document is
 // violated: the directive and the blocked URL, so that the test can check that
 // it's the script it's about which was blocked, together with the URL of the
-// <script> element being tested, the one with the id "test-script", and the
-// urlHash, for tests of violation reports. Scripts which run post
-// "SCRIPT_RAN" themselves.
+// <script> element being tested, the one with the id "test-script", or else of
+// the script_url parameter, and the urlHash, for tests of violation reports.
+// Scripts which run post "SCRIPT_RAN" themselves.
 
 // Returns the URL the <script> element |script| requests, without its
 // fragment, like the blocked URL of a violation. An SVG <script> requests its
@@ -19,6 +19,15 @@ function test_script_url(script) {
 
 const params = new URLSearchParams(location.search);
 
+// Returns the URL the script_url parameter resolves to, without its fragment,
+// for documents which request it without a <script> element, e.g. as a
+// worker's script.
+function script_param_url() {
+  const url = new URL(params.get('script_url'), document.baseURI);
+  url.hash = '';
+  return url.href;
+}
+
 // Violations of the directive given in the ignored_violation_directive
 // parameter, e.g. base-uri for a <base> it blocks, aren't the result of the
 // test.
@@ -33,7 +42,7 @@ window.addEventListener('securitypolicyviolation', e => {
     directive: e.effectiveDirective,
     blockedURI: e.blockedURI,
     urlHash: e.urlHash,
-    scriptURL: script ? test_script_url(script) : null,
+    scriptURL: script ? test_script_url(script) : script_param_url(),
   }, '*');
 });
 
