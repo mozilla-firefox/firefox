@@ -84,6 +84,7 @@ class VpnMenuItemProviderTest {
             expectedItem(
                 badgeTextRes = R.string.preferences_ip_protection_on,
                 badgeState = MenuItemState.ACTIVE,
+                state = MenuItemState.ACTIVE,
             ),
             provider.itemsFlow.value.single(),
         )
