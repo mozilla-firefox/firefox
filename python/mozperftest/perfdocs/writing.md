@@ -213,7 +213,7 @@ Once everything is setup for your shell script test, you can run it with the fol
 
 ## Alert
 
-This flavor/layer enables running all tests that produced a performance alert locally. It can either run the basic test without any options, or it can run the exact same command that was used to run the test in CI by passing the `--alert-exact` option. The `--alert-tests` option can also be used to specify which tests should be run from the alert.
+This flavor/layer enables running all tests that produced a performance alert locally. Each test is run with the same options that were used to run it in CI, which are retrieved from the task that produced the alert (or the task on the previous push if the alert's push has none). Pass `--alert-basic` to run the basic test without the CI options instead; Raptor tests still get the app used in CI, and mozperftest tests always use the CI options. The `--alert-tests` option can also be used to specify which tests should be run from the alert. Android tests start the Mozilla test emulator when no device is connected.
 
 The following command can be used as a sample to run all the tests of a given alert number:
 

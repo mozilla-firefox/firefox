@@ -8,6 +8,7 @@ import mozprocess
 import requests
 
 from mozperftest.layers import Layer
+from mozperftest.utils import ON_TRY, ensure_android_device
 
 TREEHERDER_ALERT_TASKS_URL = (
     "https://treeherder.mozilla.org/api/performance/alertsummary/?id={}"
@@ -44,12 +45,17 @@ class MachTestCommand:
     def setup_test(series_signature):
         raise NotImplementedError("Unknown framework, test setup not implemented")
 
+    def get_basic_options(command, series_signature):
+        raise NotImplementedError("Unknown framework, test setup not implemented")
+
     def get_exact_options(command, series_signature):
         raise NotImplementedError("Unknown framework, test setup not implemented")
 
 
 class RaptorTestCommand:
     mach_command = "raptor"
+    # Options taken from the CI task even when running with --alert-basic
+    basic_options = ["app"]
 
     def get_test_name(series_signature):
         return series_signature["suite"]
@@ -62,7 +68,7 @@ class RaptorTestCommand:
             series_signature["suite"],
         ]
 
-    def get_exact_options(command, series_signature):
+    def parse_command(command):
         from raptor.cmdline import create_parser
 
         ind = -1
@@ -72,6 +78,23 @@ class RaptorTestCommand:
 
         raptor_parser = create_parser()
         args, _ = raptor_parser.parse_known_args(command[ind:])
+        return raptor_parser, args
+
+    def get_basic_options(command, series_signature):
+        raptor_parser, args = RaptorTestCommand.parse_command(command)
+
+        args_list = []
+        for action in raptor_parser._actions:
+            if action.dest not in RaptorTestCommand.basic_options:
+                continue
+            value = getattr(args, action.dest, action.default)
+            if value != action.default:
+                args_list.extend([action.option_strings[0], str(value)])
+
+        return RaptorTestCommand.setup_test(series_signature) + args_list
+
+    def get_exact_options(command, series_signature):
+        raptor_parser, args = RaptorTestCommand.parse_command(command)
 
         args_list = []
         for action in raptor_parser._actions:
@@ -123,6 +146,9 @@ class TalosTestCommand:
         if series_signature["suite"] == "pdfpaint":
             test.extend(["--pdfPaintName", series_signature["test"]])
         return test
+
+    def get_basic_options(command, series_signature):
+        return TalosTestCommand.setup_test(series_signature)
 
     def get_exact_options(command, series_signature):
         from talos.cmdline import create_parser
@@ -184,6 +210,9 @@ class AwsyTestCommand:
             return test + ["--base"]
         return test
 
+    def get_basic_options(command, series_signature):
+        return AwsyTestCommand.setup_test(series_signature)
+
     def get_exact_options(command, series_signature):
         ind = -1
         while (ind := ind + 1) < len(command):
@@ -206,23 +235,19 @@ class AwsyTestCommand:
 
 class MozPerftestTestCommand:
     mach_command = "perftest"
-    exact_options_used = False
 
     def get_test_name(series_signature):
         return series_signature["suite"]
 
     def setup_test(series_signature):
-        if not MozPerftestTestCommand.exact_options_used:
-            raise Exception(
-                "Mozperftest tests can only be run with exact options. Rerun "
-                "the same command with the `--alert-exact` option to fix this."
-            )
-        return [MozPerftestTestCommand.mach_command]
+        raise Exception(
+            "Mozperftest tests can only be run with the options of the CI task "
+            f"that produced the alert, but no task was found for "
+            f"{series_signature['suite']} in the alert."
+        )
 
     def get_exact_options(command, series_signature):
         from mozperftest.argparser import PerftestArgumentParser
-
-        MozPerftestTestCommand.exact_options_used = True
 
         command_str = command
         if isinstance(command, list):
@@ -279,6 +304,9 @@ class MozPerftestTestCommand:
 
         return tests_to_run
 
+    # Mozperftest tests can't run without the CI options
+    get_basic_options = get_exact_options
+
 
 class AlertTestRunner(Layer):
     """Runs an xpcshell test."""
@@ -287,13 +315,13 @@ class AlertTestRunner(Layer):
     activated = True
 
     arguments = {
-        "exact": {
+        "basic": {
             "action": "store_true",
             "default": False,
             "help": (
-                "Use the exact same command as the one that was used to "
-                "run the test in CI. The options for the command are retrieved from "
-                "the task which triggered the alert. "
+                "Run the tests with the most minimal set of options. Raptor "
+                "tests still get the app used in CI, and mozperftest tests "
+                "always use the options from CI."
             ),
         },
         "tests": {
@@ -325,7 +353,7 @@ class AlertTestRunner(Layer):
 
         return task_info_req.json()
 
-    def _get_exact_options(self, task_id, series_signature, test_command_klass):
+    def _get_task_command(self, task_id):
         task_info = self._get_task_info(task_id)
 
         commands = []
@@ -336,7 +364,7 @@ class AlertTestRunner(Layer):
             for cmd in payload_commands:
                 commands.extend(cmd)
 
-        return test_command_klass.get_exact_options(commands, series_signature)
+        return commands
 
     def _get_framework_klass(self, framework_number):
         return {
@@ -346,9 +374,26 @@ class AlertTestRunner(Layer):
             "15": MozPerftestTestCommand,
         }.get(str(framework_number), MachTestCommand)
 
+    def _get_alert_task_command(self, alert, test):
+        # The alerting push may have no task (e.g. backfills that never
+        # ran), so fall back to the task from the previous push.
+        task_id = (alert.get("taskcluster_metadata") or {}).get("task_id") or (
+            alert.get("prev_taskcluster_metadata") or {}
+        ).get("task_id")
+        if task_id is None:
+            self.warning(f"No CI task found for {test} in the alert.")
+            return None
+
+        try:
+            return self._get_task_command(task_id)
+        except requests.HTTPError:
+            self.warning(f"Failed to retrieve the CI task {task_id} for {test}.")
+            return None
+
     def _get_framework_commands(self, alert_info):
         tests = self.get_arg("alert_tests")
         framework_commands = {}
+        seen = set()
 
         all_alerts = []
         for results in alert_info["results"]:
@@ -371,8 +416,9 @@ class AlertTestRunner(Layer):
             platform = "desktop"
             if "android" in machine_platform:
                 platform = "android"
-            if (test, platform) in framework_commands:
+            if (test, platform) in seen:
                 continue
+            seen.add((test, platform))
 
             if platform != "android" and (
                 ("mac" in machine_platform and "darwin" not in sys.platform)
@@ -384,35 +430,30 @@ class AlertTestRunner(Layer):
                     f"Regression for {test} may not be reproducible on your machine."
                 )
 
-            task_id = None
-            if self.get_arg("alert_exact"):
-                # The alerting push may have no task (e.g. backfills that never
-                # ran), so fall back to the task from the previous push.
-                task_id = (alert.get("taskcluster_metadata") or {}).get("task_id") or (
-                    alert.get("prev_taskcluster_metadata") or {}
-                ).get("task_id")
-                if task_id is None:
-                    self.warning(
-                        f"No task found for {test} in the alert, running it "
-                        f"without --alert-exact options."
-                    )
-
-            if task_id is not None:
-                exact_options = self._get_exact_options(
-                    task_id,
-                    series_signature,
-                    test_command_klass,
+            task_command = self._get_alert_task_command(alert, test)
+            if task_command is None:
+                commands = test_command_klass.setup_test(series_signature)
+                self.warning(
+                    f"Running {test} without the options used in CI, it may "
+                    f"not run on the alerting platform."
                 )
-                self.info(f"Found the following options for {test}: {exact_options}")
-
-                if isinstance(exact_options[0], list):
-                    framework_command.extend(exact_options)
-                else:
-                    framework_command.append(exact_options)
+                platform = "desktop"
+                if (test, platform) in framework_commands:
+                    continue
+            elif self.get_arg("alert_basic"):
+                commands = test_command_klass.get_basic_options(
+                    task_command, series_signature
+                )
             else:
-                framework_command.append(
-                    test_command_klass.setup_test(alert["series_signature"])
+                commands = test_command_klass.get_exact_options(
+                    task_command, series_signature
                 )
+            self.info(f"Found the following options for {test}: {commands}")
+
+            if isinstance(commands[0], list):
+                framework_command.extend(commands)
+            else:
+                framework_command.append(commands)
 
             framework_commands[(test, platform)] = framework_command
 
@@ -459,6 +500,13 @@ class AlertTestRunner(Layer):
         alert_summary_id = metadata.script.script
         alert_info = self._get_alert(alert_summary_id)
         framework_commands = self._get_framework_commands(alert_info)
+
+        # The child mach commands' output is read line by line, which hides
+        # their emulator prompt (no newline) and hangs the run.
+        if not ON_TRY and any(
+            platform == "android" for _, platform in framework_commands
+        ):
+            ensure_android_device(verbose=self.get_arg("verbose", False))
 
         # Run the tests
         failed_commands = []

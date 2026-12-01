@@ -129,7 +129,7 @@ It's also possible to run all the alerting tests using `./mach perftest`. To do 
 ./mach perftest <ALERT-NUMBER>
 ```
 
-To run the exact same commands as what is run in CI, add the `--alert-exact` option. The test(s) to run can also be specified by using the `--alert-tests` option.
+The tests are run with the same options as in CI. To run them without those options, add the `--alert-basic` option. The test(s) to run can also be specified by using the `--alert-tests` option.
 
 ## Performance Comparisons
 
