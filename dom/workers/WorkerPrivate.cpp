@@ -5544,10 +5544,6 @@ nsresult WorkerPrivate::RunCurrentSyncLoop() {
   loopInfo->mHasRun = true;
 #endif
 
-  // Direct tasks queued by the task that spun this sync loop must not run
-  // inside it; they run once that task finishes instead.
-  thread->PushDirectTaskQueue(WorkerThreadFriendKey());
-
   {
     while (!loopInfo->mCompleted) {
       bool normalRunnablesPending = false;
@@ -5627,8 +5623,6 @@ nsresult WorkerPrivate::RunCurrentSyncLoop() {
       }
     }
   }
-
-  thread->PopDirectTaskQueue(WorkerThreadFriendKey());
 
   // Make sure that the stack didn't change underneath us.
   MOZ_ASSERT(mSyncLoopStack[currentLoopIndex].get() == loopInfo);
