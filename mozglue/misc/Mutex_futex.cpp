@@ -5,10 +5,12 @@
 #include "mozilla/PlatformMutex.h"
 
 #include <cstdint>
+#include <type_traits>
 
 #include "mozilla/Attributes.h"
 #include "mozilla/Futex.h"
 #include "mozilla/Atomics.h"
+#include "TsanMutexAnnotations.h"
 
 namespace {
 
@@ -67,22 +69,30 @@ MOZ_COLD void LockContended(mozilla::SmallFutex& aFutex) {
 
 }  // namespace
 
-// Windows defines the constructor constexpr in PlatformMutex.h.
-#if !defined(XP_WIN)
-mozilla::detail::MutexImpl::MutexImpl() = default;
+#ifdef MOZ_TSAN
+mozilla::detail::MutexImpl::MutexImpl() { __tsan_mutex_create(this, 0); }
+mozilla::detail::MutexImpl::~MutexImpl() { __tsan_mutex_destroy(this, 0); }
+#else
+static_assert(std::is_trivially_destructible_v<mozilla::detail::MutexImpl>);
 #endif
-mozilla::detail::MutexImpl::~MutexImpl() = default;
 
 void mozilla::detail::MutexImpl::lock() {
+  tsan::PreLock(this);
   State expected = UNLOCKED;
   if (!mFutex.mValue.compare_exchange_strong(expected, LOCKED,
                                              std::memory_order_acquire,
                                              std::memory_order_relaxed)) {
     LockContended(mFutex);
   }
+  tsan::PostLock(this);
 }
 
-bool mozilla::detail::MutexImpl::tryLock() { return mutexTryLock(); }
+bool mozilla::detail::MutexImpl::tryLock() {
+  tsan::PreTryLock(this);
+  bool locked = mutexTryLock();
+  tsan::PostTryLock(this, locked);
+  return locked;
+}
 
 bool mozilla::detail::MutexImpl::mutexTryLock() {
   State expected = UNLOCKED;
@@ -91,6 +101,7 @@ bool mozilla::detail::MutexImpl::mutexTryLock() {
 }
 
 void mozilla::detail::MutexImpl::unlock() {
+  tsan::PreUnlock(this);
   if (mFutex.mValue.exchange(UNLOCKED, std::memory_order_release) ==
       CONTENDED) {
     // We only wake up one thread. When that thread locks the mutex, it will
@@ -98,4 +109,5 @@ void mozilla::detail::MutexImpl::unlock() {
     // that any other waiting threads will also be woken up eventually.
     mFutex.wake();
   }
+  tsan::PostUnlock(this);
 }

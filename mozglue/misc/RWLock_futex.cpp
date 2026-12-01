@@ -10,6 +10,9 @@
 #include "mozilla/Atomics.h"
 #include "mozilla/Attributes.h"
 #include "mozilla/Futex.h"
+#include "TsanMutexAnnotations.h"
+
+#include <type_traits>
 
 namespace {
 
@@ -87,15 +90,10 @@ State SpinRead(mozilla::Futex& aFutex) {
   });
 }
 
-}  // namespace
-
-mozilla::detail::RWLockImpl::RWLockImpl() = default;
-mozilla::detail::RWLockImpl::~RWLockImpl() = default;
-
-bool mozilla::detail::RWLockImpl::tryReadLock() {
-  State state = mState.mValue.load(std::memory_order_relaxed);
+bool TryReadLock(mozilla::Futex& aState) {
+  State state = aState.mValue.load(std::memory_order_relaxed);
   while (IsReadLockable(state)) {
-    if (mState.mValue.compare_exchange_weak(state, state + READ_LOCKED,
+    if (aState.mValue.compare_exchange_weak(state, state + READ_LOCKED,
                                             std::memory_order_acquire,
                                             std::memory_order_relaxed)) {
       return true;
@@ -104,7 +102,36 @@ bool mozilla::detail::RWLockImpl::tryReadLock() {
   return false;
 }
 
+bool TryWriteLock(mozilla::Futex& aState) {
+  State state = aState.mValue.load(std::memory_order_relaxed);
+  while (IsUnlocked(state)) {
+    if (aState.mValue.compare_exchange_weak(state, state + WRITE_LOCKED,
+                                            std::memory_order_acquire,
+                                            std::memory_order_relaxed)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+}  // namespace
+
+#ifdef MOZ_TSAN
+mozilla::detail::RWLockImpl::RWLockImpl() { __tsan_mutex_create(this, 0); }
+mozilla::detail::RWLockImpl::~RWLockImpl() { __tsan_mutex_destroy(this, 0); }
+#else
+static_assert(std::is_trivially_destructible_v<mozilla::detail::RWLockImpl>);
+#endif
+
+bool mozilla::detail::RWLockImpl::tryReadLock() {
+  tsan::PreTryLock(this, tsan::kReadLock);
+  bool locked = TryReadLock(mState);
+  tsan::PostTryLock(this, locked, tsan::kReadLock);
+  return locked;
+}
+
 void mozilla::detail::RWLockImpl::readLock() {
+  tsan::PreLock(this, tsan::kReadLock);
   State state = mState.mValue.load(std::memory_order_relaxed);
   if (!IsReadLockable(state) ||
       !mState.mValue.compare_exchange_weak(state, state + READ_LOCKED,
@@ -112,9 +139,11 @@ void mozilla::detail::RWLockImpl::readLock() {
                                            std::memory_order_relaxed)) {
     readContended();
   }
+  tsan::PostLock(this, tsan::kReadLock);
 }
 
 void mozilla::detail::RWLockImpl::readUnlock() {
+  tsan::PreUnlock(this, tsan::kReadLock);
   State state =
       mState.mValue.fetch_sub(READ_LOCKED, std::memory_order_release) -
       READ_LOCKED;
@@ -127,6 +156,7 @@ void mozilla::detail::RWLockImpl::readUnlock() {
   if (IsUnlocked(state) && HasWritersWaiting(state)) {
     wakeWriterOrReaders(state);
   }
+  tsan::PostUnlock(this, tsan::kReadLock);
 }
 
 MOZ_COLD void mozilla::detail::RWLockImpl::readContended() {
@@ -164,27 +194,25 @@ MOZ_COLD void mozilla::detail::RWLockImpl::readContended() {
 }
 
 bool mozilla::detail::RWLockImpl::tryWriteLock() {
-  State state = mState.mValue.load(std::memory_order_relaxed);
-  while (IsUnlocked(state)) {
-    if (mState.mValue.compare_exchange_weak(state, state + WRITE_LOCKED,
-                                            std::memory_order_acquire,
-                                            std::memory_order_relaxed)) {
-      return true;
-    }
-  }
-  return false;
+  tsan::PreLock(this, tsan::kTryLock);
+  bool locked = TryWriteLock(mState);
+  tsan::PostTryLock(this, locked);
+  return locked;
 }
 
 void mozilla::detail::RWLockImpl::writeLock() {
+  tsan::PreLock(this);
   State expected = 0;
   if (!mState.mValue.compare_exchange_weak(expected, WRITE_LOCKED,
                                            std::memory_order_acquire,
                                            std::memory_order_relaxed)) {
     writeContended();
   }
+  tsan::PostLock(this);
 }
 
 void mozilla::detail::RWLockImpl::writeUnlock() {
+  tsan::PreUnlock(this);
   State state =
       mState.mValue.fetch_sub(WRITE_LOCKED, std::memory_order_release) -
       WRITE_LOCKED;
@@ -194,6 +222,7 @@ void mozilla::detail::RWLockImpl::writeUnlock() {
   if (HasWritersWaiting(state) || HasReadersWaiting(state)) {
     wakeWriterOrReaders(state);
   }
+  tsan::PostUnlock(this);
 }
 
 MOZ_COLD void mozilla::detail::RWLockImpl::writeContended() {
