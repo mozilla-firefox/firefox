@@ -80,7 +80,7 @@ def test_screenshot_large_dimension(session, inline, canvas_max_size, axis):
     height = f"{canvas_max_size}px" if axis == "height" else "10px"
 
     session.url = inline(
-        f"<meta name='viewport' content='width=device-width, initial-scale=1.0'>"
+        f"<meta name='viewport' content='width=device-width, initial-scale=1.0, user-scalable=no'>"
         f"<style>body {{ margin: 0; }}</style>"
         f"<div style='width: {width}; height: {height}; background-color: black;'></div>"
     )
