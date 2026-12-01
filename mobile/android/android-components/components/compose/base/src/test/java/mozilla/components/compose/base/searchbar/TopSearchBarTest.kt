@@ -11,6 +11,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.platform.InterceptPlatformTextInput
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -19,6 +21,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.launch
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -37,26 +40,35 @@ class TopSearchBarTest {
     private val reportedQueries = mutableListOf<String>()
     private lateinit var state: SearchBarState
     private lateinit var scope: CoroutineScope
+    private var inputSessionRequested = false
 
+    @OptIn(ExperimentalComposeUiApi::class)
     private fun setContent(initiallyExpanded: Boolean) {
         expanded = initiallyExpanded
         composeTestRule.setContent {
             state = rememberSearchBarState()
             scope = rememberCoroutineScope()
-            TopSearchBar(
-                state = state,
-                query = query,
-                onQueryChange = {
-                    reportedQueries.add(it)
-                    query = it
-                },
-                onSearch = {},
-                expanded = expanded,
-                onExpandedChange = {
-                    reported.add(it)
-                    expanded = it
-                },
-            )
+            InterceptPlatformTextInput(
+                interceptor = { _, _ ->
+                    inputSessionRequested = true
+                    awaitCancellation()
+                }
+            ) {
+                TopSearchBar(
+                    state = state,
+                    query = query,
+                    onQueryChange = {
+                        reportedQueries.add(it)
+                        query = it
+                    },
+                    onSearch = {},
+                    expanded = expanded,
+                    onExpandedChange = {
+                        reported.add(it)
+                        expanded = it
+                    },
+                )
+            }
         }
         composeTestRule.waitForIdle()
     }
@@ -98,6 +110,16 @@ class TopSearchBarTest {
     private fun inputField() = composeTestRule.onNode(hasSetTextAction())
 
     private fun inputText() = inputField().fetchSemanticsNode().config[SemanticsProperties.EditableText].text
+
+    @Test
+    fun `WHEN the user taps the field THEN it asks for the soft keyboard`() {
+        setContent(initiallyExpanded = false)
+
+        inputField().performClick()
+        composeTestRule.waitForIdle()
+
+        assertTrue(inputSessionRequested)
+    }
 
     @Test
     fun `WHEN the user types or clears the query THEN each change is reported`() {

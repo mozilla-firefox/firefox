@@ -9,6 +9,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.input.TextFieldState
@@ -22,9 +25,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SearchBarColors
 import androidx.compose.material3.SearchBarDefaults
-import androidx.compose.material3.SearchBarScrollBehavior
 import androidx.compose.material3.SearchBarState
 import androidx.compose.material3.SearchBarValue
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberSearchBarState
 import androidx.compose.runtime.Composable
@@ -41,6 +44,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.drop
@@ -51,10 +56,17 @@ import mozilla.components.compose.base.textfield.rememberSyncedTextFieldState
 import mozilla.components.compose.base.theme.AcornTheme
 import mozilla.components.ui.icons.R as iconsR
 
+// Material3's min and max search bar widths, which it keeps internal.
+private val SearchBarMinWidth = 360.dp
+private val SearchBarMaxWidth = 720.dp
+
 /**
- * A Material3 [AppBarWithSearch] that places the search bar at the top of the layout and uses [SearchBarInputField] to
- * handle input behavior. This adds support for dynamic trailing-icon behavior and automatically updates icons based on
- * the current query state.
+ * A search bar at the top of the layout, laid out like the Material3 [AppBarWithSearch], that uses
+ * [SearchBarInputField] to handle input behavior. This adds support for dynamic trailing-icon behavior and
+ * automatically updates icons based on the current query state.
+ *
+ * [AppBarWithSearch] is not used directly because it blocks the soft keyboard in its input field, expecting typing to
+ * happen in a separate expanded search bar, while callers of this one type into it in place.
  *
  * This exposes a query- and expanded-based API for callers driving the search bar from their own state, and bridges
  * those to the [SearchBarState] and [TextFieldState] the underlying Material3 component requires.
@@ -79,8 +91,6 @@ import mozilla.components.ui.icons.R as iconsR
  * @param windowInsets the window insets that this search bar should respect.
  * @param interactionSource an optional [MutableInteractionSource] for observing focus and press interactions within the
  *   input field.
- * @param scrollBehavior optional [SearchBarScrollBehavior] controlling how the search bar responds to scroll events
- *   (pinned, enter-always, etc.).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -102,14 +112,27 @@ fun TopSearchBar(
     shadowElevation: Dp = SearchBarDefaults.ShadowElevation,
     windowInsets: WindowInsets = SearchBarDefaults.windowInsets,
     interactionSource: MutableInteractionSource? = null,
-    scrollBehavior: SearchBarScrollBehavior? = null,
 ) {
     val textFieldState = rememberSyncedTextFieldState(query, onQueryChange)
     ExpansionSyncEffect(expanded, onExpandedChange, state)
 
-    AppBarWithSearch(
-        state = state,
-        inputField = {
+    Surface(
+        modifier = modifier.fillMaxWidth().windowInsetsPadding(windowInsets).semantics { isTraversalGroup = true },
+        color = SearchBarDefaults.appBarWithSearchColors(searchBarColors = colors).appBarContainerColor,
+        tonalElevation = tonalElevation,
+        shadowElevation = shadowElevation,
+    ) {
+        Surface(
+            modifier =
+                Modifier.wrapContentWidth()
+                    .padding(
+                        horizontal = AcornTheme.layout.space.static100,
+                        vertical = AcornTheme.layout.space.static50,
+                    )
+                    .widthIn(min = SearchBarMinWidth, max = SearchBarMaxWidth),
+            shape = shape,
+            color = colors.containerColor,
+        ) {
             SearchBarInputField(
                 textFieldState = textFieldState,
                 searchBarState = state,
@@ -121,15 +144,8 @@ fun TopSearchBar(
                 colors = colors,
                 interactionSource = interactionSource,
             )
-        },
-        modifier = modifier,
-        shape = shape,
-        colors = SearchBarDefaults.appBarWithSearchColors(searchBarColors = colors),
-        tonalElevation = tonalElevation,
-        shadowElevation = shadowElevation,
-        windowInsets = windowInsets,
-        scrollBehavior = scrollBehavior,
-    )
+        }
+    }
 }
 
 /**
