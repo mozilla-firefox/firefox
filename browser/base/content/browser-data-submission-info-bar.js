@@ -5,67 +5,79 @@
 /**
  * Represents an info bar that shows a data submission notification.
  */
-var gDataNotificationInfoBar = {
-  _OBSERVERS: [
+class DataNotificationInfoBar {
+  #window;
+
+  static #OBSERVERS = [
     "datareporting:notify-data-policy:request",
     "datareporting:notify-data-policy:close",
-  ],
+  ];
 
-  _DATA_REPORTING_NOTIFICATION: "data-reporting",
+  static #DATA_REPORTING_NOTIFICATION = "data-reporting";
 
-  get _log() {
-    let { Log } = ChromeUtils.importESModule(
-      "resource://gre/modules/Log.sys.mjs"
-    );
-    delete this._log;
-    return (this._log = Log.repository.getLoggerWithMessagePrefix(
-      "Toolkit.Telemetry",
-      "DataNotificationInfoBar::"
-    ));
-  },
+  #logger = null;
+
+  /**
+   * @param {Window} window The browser window that shows the info bar.
+   */
+  constructor(window) {
+    this.#window = window;
+  }
+
+  get #log() {
+    if (!this.#logger) {
+      let { Log } = ChromeUtils.importESModule(
+        "resource://gre/modules/Log.sys.mjs"
+      );
+      this.#logger = Log.repository.getLoggerWithMessagePrefix(
+        "Toolkit.Telemetry",
+        "DataNotificationInfoBar::"
+      );
+    }
+    return this.#logger;
+  }
 
   init() {
-    window.addEventListener("unload", () => {
-      for (let o of this._OBSERVERS) {
+    this.#window.addEventListener("unload", () => {
+      for (let o of DataNotificationInfoBar.#OBSERVERS) {
         Services.obs.removeObserver(this, o);
       }
     });
 
-    for (let o of this._OBSERVERS) {
+    for (let o of DataNotificationInfoBar.#OBSERVERS) {
       Services.obs.addObserver(this, o, true);
     }
-  },
+  }
 
-  _getDataReportingNotification(name = this._DATA_REPORTING_NOTIFICATION) {
-    return gNotificationBox.getNotificationWithValue(name);
-  },
+  #getDataReportingNotification(
+    name = DataNotificationInfoBar.#DATA_REPORTING_NOTIFICATION
+  ) {
+    return this.#window.gNotificationBox.getNotificationWithValue(name);
+  }
 
-  async _displayDataPolicyInfoBar(request) {
-    if (this._getDataReportingNotification()) {
+  async #displayDataPolicyInfoBar(request) {
+    if (this.#getDataReportingNotification()) {
       return;
     }
-
-    this._actionTaken = false;
 
     let buttons = [
       {
         "l10n-id": "data-reporting-notification-button",
         popup: null,
         callback: () => {
-          this._actionTaken = true;
-          window.openPreferences("privacy-reports");
+          this.#window.openPreferences("privacy-reports");
         },
       },
     ];
 
-    this._log.info("Creating data reporting policy notification.");
-    await gNotificationBox.appendNotification(
-      this._DATA_REPORTING_NOTIFICATION,
+    this.#log.info("Creating data reporting policy notification.");
+    await this.#window.gNotificationBox.appendNotification(
+      DataNotificationInfoBar.#DATA_REPORTING_NOTIFICATION,
       {
         label: {
           "l10n-id": "data-reporting-notification-message",
         },
-        priority: gNotificationBox.PRIORITY_INFO_HIGH,
+        priority: this.#window.gNotificationBox.PRIORITY_INFO_HIGH,
         eventCallback: event => {
           if (event == "removed") {
             Services.obs.notifyObservers(
@@ -82,22 +94,22 @@ var gDataNotificationInfoBar = {
     // onUserNotifyComplete() without showing anything to the user, that
     // would be very good for user choice. It may also have legal impact.
     request.onUserNotifyComplete();
-  },
+  }
 
-  _clearPolicyNotification() {
-    let notification = this._getDataReportingNotification();
+  #clearPolicyNotification() {
+    let notification = this.#getDataReportingNotification();
     if (notification) {
-      this._log.debug("Closing notification.");
+      this.#log.debug("Closing notification.");
       notification.close();
     }
-  },
+  }
 
   observe(subject, topic) {
     switch (topic) {
       case "datareporting:notify-data-policy:request": {
         let request = subject.wrappedJSObject.object;
         try {
-          this._displayDataPolicyInfoBar(request);
+          this.#displayDataPolicyInfoBar(request);
         } catch (ex) {
           request.onUserNotifyFailed(ex);
         }
@@ -106,18 +118,18 @@ var gDataNotificationInfoBar = {
 
       case "datareporting:notify-data-policy:close":
         // If this observer fires, it means something else took care of
-        // responding. Therefore, we don't need to do anything. So, we
-        // act like we took action and clear state.
-        this._actionTaken = true;
-        this._clearPolicyNotification();
+        // responding. Therefore, we only need to clear state.
+        this.#clearPolicyNotification();
         break;
 
       default:
     }
-  },
+  }
 
-  QueryInterface: ChromeUtils.generateQI([
+  QueryInterface = ChromeUtils.generateQI([
     "nsIObserver",
     "nsISupportsWeakReference",
-  ]),
-};
+  ]);
+}
+
+var gDataNotificationInfoBar = new DataNotificationInfoBar(window);
