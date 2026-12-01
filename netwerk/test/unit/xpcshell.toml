@@ -1809,7 +1809,8 @@ skip-if = [
 ]
 
 ["test_socks_proxy_fetch.js"]
-run-sequentially = ["true"] # node server exceptions dont replay well
+
+["test_socks_proxy_ip_literal.js"]
 
 ["test_speculative_connect.js"]
 

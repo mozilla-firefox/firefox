@@ -58,6 +58,16 @@ nsresult ConnectionAttemptPool::StartConnectionEstablishment(
     return rv;
   }
 
+  // An attempt can finish during Init(), for instance when it refuses its only
+  // address because it is local.
+  if (connAttempt->IsDone()) {
+    LOG(
+        ("ConnectionAttemptPool::StartConnectionEstablishment %p attempt %p "
+         "done during Init",
+         this, connAttempt.get()));
+    return NS_OK;
+  }
+
   InsertIntoConnectionAttempts(connAttempt);
 
   if (pendingTransInfo) {

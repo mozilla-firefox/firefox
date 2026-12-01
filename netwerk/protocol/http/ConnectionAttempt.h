@@ -54,6 +54,9 @@ class ConnectionAttempt : public nsSupportsWeakReference {
   virtual void PrintDiagnostics(nsCString& log) = 0;
   virtual DnsAndConnectSocket* ToDnsAndConnectSocket() { return nullptr; }
   virtual uint32_t UnconnectedUDPConnsLength() const;
+  // Whether the attempt has finished and released its resources, which can
+  // already be the case when Init() returns.
+  virtual bool IsDone() const { return false; }
 
   bool IsSpeculative() { return mSpeculative; }
   bool Allow1918() { return mAllow1918; }

@@ -86,6 +86,7 @@ class HappyEyeballsConnectionAttempt final : public ConnectionAttempt,
   // override prevents.
   void Unclaim() override {}
   uint32_t UnconnectedUDPConnsLength() const override;
+  bool IsDone() const override { return mState == State::Done; }
 
   // Test-only seams; call before Init().
   void SetConnectionEstablisherFactoryForTesting(
