@@ -241,7 +241,7 @@ index f915ae783a..5fbe21ec30 100644
      cflags = [ "-mfpu=neon" ]
    }
 diff --git a/modules/desktop_capture/BUILD.gn b/modules/desktop_capture/BUILD.gn
-index fbe1fe6098..088f71b726 100644
+index 98935cf0e3..6eb4abafb3 100644
 --- a/modules/desktop_capture/BUILD.gn
 +++ b/modules/desktop_capture/BUILD.gn
 @@ -10,7 +10,7 @@ import("//build/config/linux/gtk/gtk.gni")

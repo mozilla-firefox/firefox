@@ -838,7 +838,7 @@ index 9998301331..1362cbc932 100644
      } else {
        cflags = [
 diff --git a/modules/desktop_capture/BUILD.gn b/modules/desktop_capture/BUILD.gn
-index f0cf323bc0..fbe1fe6098 100644
+index 300a6cff44..98935cf0e3 100644
 --- a/modules/desktop_capture/BUILD.gn
 +++ b/modules/desktop_capture/BUILD.gn
 @@ -681,37 +681,12 @@ rtc_library("desktop_capture") {
@@ -879,7 +879,7 @@ index f0cf323bc0..fbe1fe6098 100644
    }
  
    if (rtc_use_x11_extensions) {
-@@ -874,9 +849,7 @@ rtc_library("desktop_capture") {
+@@ -875,9 +850,7 @@ rtc_library("desktop_capture") {
      deps += [ "../../rtc_base:sanitizer" ]
    }
  

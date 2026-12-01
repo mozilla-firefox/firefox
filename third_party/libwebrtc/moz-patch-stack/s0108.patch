@@ -35,7 +35,7 @@ index daa099f09b..988211194d 100644
  
    static std::unique_ptr<Call> Create(CallConfig config);
 diff --git a/modules/desktop_capture/BUILD.gn b/modules/desktop_capture/BUILD.gn
-index 01dc19062f..39fa505569 100644
+index 94143912c2..f870a59055 100644
 --- a/modules/desktop_capture/BUILD.gn
 +++ b/modules/desktop_capture/BUILD.gn
 @@ -727,6 +727,11 @@ rtc_library("desktop_capture") {
