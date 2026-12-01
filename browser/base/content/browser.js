@@ -3569,39 +3569,36 @@ const DynamicShortcutTooltip = {
   },
 
   getText(nodeId) {
-    if (!(nodeId in this.nodeToTooltipMap)) {
-      return "";
-    }
-    let args = [];
-    if (nodeId in this.nodeToShortcutMap) {
-      let shortcut = document.getElementById(this.nodeToShortcutMap[nodeId]);
-      if (shortcut) {
-        if (!ShortcutUtils.hasShortcut(shortcut)) {
-          // These tooltips all show the shortcut, so a node whose key has none
-          // uses its own name instead.
-          let node = document.getElementById(nodeId);
-          return (
-            node.getAttribute("aria-label") || node.getAttribute("label") || ""
-          );
+    if (!this.cache.has(nodeId) && nodeId in this.nodeToTooltipMap) {
+      let strId = this.nodeToTooltipMap[nodeId];
+      let args = [];
+      let shouldCache = true;
+      if (nodeId in this.nodeToShortcutMap) {
+        let shortcutId = this.nodeToShortcutMap[nodeId];
+        let shortcut = document.getElementById(shortcutId);
+        if (shortcut) {
+          let prettyShortcut = ShortcutUtils.prettifyShortcut(shortcut);
+          args.push(prettyShortcut);
+          if (!prettyShortcut) {
+            shouldCache = false;
+          }
         }
-        args.push(ShortcutUtils.prettifyShortcut(shortcut));
       }
+      let string = gNavigatorBundle.getFormattedString(strId, args);
+      if (shouldCache) {
+        this.cache.set(nodeId, string);
+      }
+      return string;
     }
-    return gNavigatorBundle.getFormattedString(
-      this.nodeToTooltipMap[nodeId],
-      args
-    );
+    return this.cache.get(nodeId);
   },
 
-  /**
-   * @param {XULPopupElement} aTooltip
-   * @returns {boolean} Whether there is text to show.
-   */
   updateText(aTooltip) {
-    let text = this.getText(aTooltip.triggerNode.id);
-    aTooltip.setAttribute("label", text);
-    return !!text;
+    let nodeId = aTooltip.triggerNode.id;
+    aTooltip.setAttribute("label", this.getText(nodeId));
   },
+
+  cache: new Map(),
 };
 
 /*

@@ -54,16 +54,12 @@ export class UrlbarProviderAddonsShortcutMoved extends UrlbarProvider {
     return lazy.UrlbarShared.PROVIDER_TYPE.PROFILE;
   }
 
-  async isActive(queryContext, controller) {
+  async isActive(queryContext) {
     return (
       !queryContext.searchString &&
       queryContext.searchMode?.source == lazy.UrlbarShared.RESULT_SOURCE.TABS &&
       queryContext.searchMode.entry == "shortcut" &&
-      Services.prefs.prefHasUserValue(LAST_USED_PREF) &&
-      // The tip names the Add-ons shortcut.
-      lazy.ShortcutUtils.hasShortcut(
-        controller.browserWindow.document.getElementById("key_openAddons")
-      )
+      Services.prefs.prefHasUserValue(LAST_USED_PREF)
     );
   }
 

@@ -55,38 +55,6 @@ function isSingleCharacter(key) {
  * Actor implementation for about:keyboard.
  */
 export class CustomKeysParent extends JSWindowActorParent {
-  #window = null;
-  #browser = null;
-
-  actorCreated() {
-    this.#listenForShortcutChanges();
-  }
-
-  didDestroy() {
-    this.#window?.removeEventListener("shortcutchange", this);
-    this.#browser?.removeEventListener("EndSwapDocShells", this);
-    this.#window = this.#browser = null;
-  }
-
-  // Shortcuts can change while the page is open, e.g. when the user assigns
-  // one in macOS System Settings or in about:keyboard in another tab. Moving
-  // the tab to another window keeps this actor but changes its browser element
-  // and window, so the listeners follow them.
-  #listenForShortcutChanges() {
-    const window = this.browsingContext.topChromeWindow;
-    if (window != this.#window) {
-      this.#window?.removeEventListener("shortcutchange", this);
-      window?.addEventListener("shortcutchange", this);
-      this.#window = window;
-    }
-    const browser = this.browsingContext.embedderElement;
-    if (browser != this.#browser) {
-      this.#browser?.removeEventListener("EndSwapDocShells", this);
-      browser?.addEventListener("EndSwapDocShells", this);
-      this.#browser = browser;
-    }
-  }
-
   getKeyData(id) {
     const keyEl =
       this.browsingContext.topChromeWindow.document.getElementById(id);
@@ -94,9 +62,11 @@ export class CustomKeysParent extends JSWindowActorParent {
       return null;
     }
     return {
-      shortcut: ShortcutUtils.hasShortcut(keyEl)
-        ? ShortcutUtils.prettifyShortcut(keyEl)
-        : "",
+      // Do not prettify a shortcut that is cleared
+      shortcut:
+        keyEl.hasAttribute("key") || keyEl.hasAttribute("keycode")
+          ? ShortcutUtils.prettifyShortcut(keyEl)
+          : "",
       isCustomized: !!CustomKeys.getDefaultKey(id),
       internal: keyEl.getAttribute("internal") == "true",
       systemAssigned: CustomKeys.isSystemAssigned(keyEl),
@@ -358,20 +328,6 @@ export class CustomKeysParent extends JSWindowActorParent {
   }
 
   handleEvent(event) {
-    if (event.type == "EndSwapDocShells") {
-      this.#listenForShortcutChanges();
-      return;
-    }
-    if (event.type == "shortcutchange") {
-      const data = this.getKeyData(event.target.id);
-      if (data) {
-        this.sendAsyncMessage("CustomKeys:KeyChanged", {
-          ...data,
-          id: event.target.id,
-        });
-      }
-      return;
-    }
     if (event.type == "keydown") {
       event.preventDefault();
       event.stopPropagation();

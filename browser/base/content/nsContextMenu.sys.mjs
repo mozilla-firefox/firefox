@@ -632,41 +632,35 @@ export class nsContextMenu {
     this.showItem("context-stop", stopReloadItem == "stop");
 
     let { document } = this;
-    let initBackForwardMenuItemTooltip = (
-      menuItemId,
-      l10nId,
-      shortcutId,
-      l10nIdWithoutShortcut
-    ) => {
+    let initBackForwardMenuItemTooltip = (menuItemId, l10nId, shortcutId) => {
       // On macOS regular menuitems are used and the shortcut isn't added
       if (AppConstants.platform == "macosx") {
         return;
       }
 
-      // The sidebar has no navigation shortcuts.
-      let key = document.getElementById(shortcutId);
-      let menuItem = document.getElementById(menuItemId);
-      if (key && lazy.ShortcutUtils.hasShortcut(key)) {
-        document.l10n.setAttributes(menuItem, l10nId, {
-          shortcut: lazy.ShortcutUtils.prettifyShortcut(key),
-        });
+      let shortcut = document.getElementById(shortcutId);
+      if (shortcut) {
+        shortcut = lazy.ShortcutUtils.prettifyShortcut(shortcut);
       } else {
-        document.l10n.setAttributes(menuItem, l10nIdWithoutShortcut);
+        // Sidebar doesn't have navigation buttons or shortcuts, but we still
+        // want to format the menu item tooltip to remove "$shortcut" string.
+        shortcut = "";
       }
+
+      let menuItem = document.getElementById(menuItemId);
+      document.l10n.setAttributes(menuItem, l10nId, { shortcut });
     };
 
     initBackForwardMenuItemTooltip(
       "context-back",
       "main-context-menu-back-3",
-      "goBackKb",
-      "main-context-menu-back-without-shortcut"
+      "goBackKb"
     );
 
     initBackForwardMenuItemTooltip(
       "context-forward",
       "main-context-menu-forward-3",
-      "goForwardKb",
-      "main-context-menu-forward-without-shortcut"
+      "goForwardKb"
     );
   }
 
