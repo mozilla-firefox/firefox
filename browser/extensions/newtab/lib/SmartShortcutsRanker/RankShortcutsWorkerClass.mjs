@@ -401,7 +401,11 @@ export async function weightedSampleTopSites(input) {
     plink: () => _projectByGuid(input.guid, input.plink_scores),
     pbmark: () => _projectByGuid(input.guid, input.pbmark_scores),
     pother: () => _projectByGuid(input.guid, input.pother_scores),
-    ctr2: () => input.ctr2_scores,
+    follow_on_rate: () =>
+      _projectByGuid(input.guid, input.follow_on_rate_scores),
+    redirect_dead_end_rate: () =>
+      _projectByGuid(input.guid, input.redirect_dead_end_rate_scores),
+    ctr2: () => _projectByGuid(input.guid, input.ctr2_scores),
   };
 
   // 1) Simple vector features

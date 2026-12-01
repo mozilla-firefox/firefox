@@ -40,6 +40,14 @@ These prefs can be accessed at prefValues.trainhopConfig.smartShortcuts
 *          by 100
 * visit_prop_prior: pseudo-visits shrinking the visit type shares toward the
 *          candidates' pooled shares
+* follow_on_rate_weight: weight of follow_on_rate, the fraction of the 10 most
+*          recent visits, excluding downloads, framed links, reloads, and
+*          visits that redirect onward, with a link, typed, or bookmark
+*          follow-on to a different URL. divided by 100
+* redirect_dead_end_rate_weight: weight of redirect_dead_end_rate, the fraction
+*          of the 10 most recent visits, excluding downloads, framed links,
+*          reloads, and visits that redirect onward, that arrived by redirect
+*          and had no follow-on. divided by 100
 * ctr_weight: weight of ctr. divided by 100
 * ctr2_weight: weight of ctr2. divided by 100
 * ctr2_decay: ctr2 per-day exponential decay rate for clicks and impressions
@@ -80,6 +88,8 @@ const FEATURE_META = {
   plink: { pref: "plink_weight", def: 0 },
   pbmark: { pref: "pbmark_weight", def: 0 },
   pother: { pref: "pother_weight", def: 0 },
+  follow_on_rate: { pref: "follow_on_rate_weight", def: 0 },
+  redirect_dead_end_rate: { pref: "redirect_dead_end_rate_weight", def: 0 },
   ctr: { pref: "ctr_weight", def: 954 },
   ctr2: { pref: "ctr2_weight", def: 954 },
   bias: { pref: "bias_weight", def: 0 },
@@ -514,6 +524,76 @@ export async function fetchLast10VisitsByGuid(topsites, table, placeTable) {
 }
 
 /**
+ * Fetch raw visit rates from the 10 most recent eligible visits per Places
+ * GUID. Eligible visits exclude downloads, framed links, reloads, and visits
+ * that redirect onward. Places links each recorded follow-on to its source
+ * visit through from_visit.
+ *
+ * @param {object[]} topsites Array of objects with a Places GUID
+ * @returns {Promise<object>} A GUID-keyed score map for each rate, with missing
+ *   or non-finite rates set to zero before normalization.
+ */
+export async function fetchVisitRatesByGuid(topsites) {
+  const scores = {
+    follow_on_rate: Object.create(null),
+    redirect_dead_end_rate: Object.create(null),
+  };
+  if (!topsites.length) {
+    return scores;
+  }
+
+  const guids = topsites.map(site => site.guid);
+  const sql = `
+    WITH eligible_visits AS (
+      SELECT
+        p.guid,
+        v.visit_type,
+        EXISTS (
+          SELECT 1 FROM ${VISITS_TABLE} AS follow
+          WHERE follow.from_visit = v.id
+            AND follow.place_id <> v.place_id
+            AND follow.visit_type IN (1, 2, 3)
+        ) AS has_follow_on
+      FROM json_each(:guids) AS input
+      JOIN ${PLACES_TABLE} AS p ON p.guid = input.value
+      JOIN ${VISITS_TABLE} AS v ON v.id IN (
+        SELECT recent.id
+        FROM ${VISITS_TABLE} AS recent
+        WHERE recent.place_id = p.id
+          AND recent.visit_type NOT IN (7, 8, 9)
+          AND NOT EXISTS (
+            SELECT 1 FROM ${VISITS_TABLE} AS redirect
+            WHERE redirect.from_visit = recent.id AND redirect.visit_type IN (5, 6)
+          )
+        ORDER BY recent.visit_date DESC, recent.id DESC
+        LIMIT 10
+      )
+    )
+    SELECT guid, AVG(has_follow_on),
+      AVG(visit_type IN (5, 6) AND NOT has_follow_on)
+    FROM eligible_visits
+    GROUP BY guid;
+  `;
+
+  const { activityStreamProvider } = lazy.NewTabUtils;
+  const rows = await activityStreamProvider.executePlacesQuery(sql, {
+    params: { guids: JSON.stringify(guids) },
+  });
+  const ratesByGuid = new Map(rows.map(([guid, ...rates]) => [guid, rates]));
+  for (const guid of guids) {
+    // With no eligible visits, both rates default to 0.
+    const [followOnRate, redirectDeadEndRate] = ratesByGuid.get(guid) ?? [];
+    scores.follow_on_rate[guid] = Number.isFinite(followOnRate)
+      ? followOnRate
+      : 0;
+    scores.redirect_dead_end_rate[guid] = Number.isFinite(redirectDeadEndRate)
+      ? redirectDeadEndRate
+      : 0;
+  }
+  return scores;
+}
+
+/**
  * For each input places GUID, report whether it is bookmarked.
  * Walks guid -> moz_places.id -> moz_bookmarks.fk (type=1).
  *
@@ -906,11 +986,11 @@ export function median(values) {
  * @param {object} [cfg] trainhopConfig.smartShortcuts, for ctr2_decay,
  *   ctr2_positive_prior, ctr2_negative_prior, ctr2_empirical_priors and
  *   ctr2_prior_full_clicks
- * @returns {Promise<number[]>} ctr2 for each site in topsites
+ * @returns {Promise<object>} CTR2 scores keyed by Places GUID
  */
 export async function computeCtr2(topsites, table, placeTable, cfg = {}) {
   if (!topsites.length) {
-    return [];
+    return {};
   }
   const decay = cfg.ctr2_decay ?? CTR2_DECAY;
   let alpha = Math.max(
@@ -990,12 +1070,14 @@ export async function computeCtr2(topsites, table, placeTable, cfg = {}) {
   alpha = Math.max(alpha, CTR2_MIN_PRIOR);
   beta = Math.max(beta, CTR2_MIN_PRIOR);
 
-  return guidList.map(guid => {
-    const [c, i] = counts.get(guid) ?? [0, 0];
-    // apply prior
-    const ctr = (c + alpha) / (i + alpha + beta);
-    return Number.isFinite(ctr) ? ctr : 0;
-  });
+  return Object.fromEntries(
+    guidList.map(guid => {
+      const [c, i] = counts.get(guid) ?? [0, 0];
+      // apply prior
+      const ctr = (c + alpha) / (i + alpha + beta);
+      return [guid, Number.isFinite(ctr) ? ctr : 0];
+    })
+  );
 }
 
 export class RankShortcutsProvider {
@@ -1363,6 +1445,11 @@ export class RankShortcutsProvider {
     const refrec_scores = REFRE_FEATURES.some(f => allFeatures.has(f))
       ? await this.fetchRefreFeatures(withGuid, config)
       : {};
+    const visit_rates =
+      allFeatures.has("follow_on_rate") ||
+      allFeatures.has("redirect_dead_end_rate")
+        ? await fetchVisitRatesByGuid(withGuid)
+        : {};
     const open_scores = allFeatures.has("open")
       ? await getIsOpen(
           withGuid.map(t => t.guid),
@@ -1407,6 +1494,8 @@ export class RankShortcutsProvider {
           plink_scores: refrec_scores.plink,
           pbmark_scores: refrec_scores.pbmark,
           pother_scores: refrec_scores.pother,
+          follow_on_rate_scores: visit_rates.follow_on_rate,
+          redirect_dead_end_rate_scores: visit_rates.redirect_dead_end_rate,
           ctr2_scores,
         },
       ]
