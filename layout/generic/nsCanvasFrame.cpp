@@ -60,7 +60,8 @@ nsresult nsCanvasFrame::CreateAnonymousContent(
   Document* doc = mContent->OwnerDoc();
 
   // Create a default tooltip element for system privileged documents.
-  if (XRE_IsParentProcess() && doc->NodePrincipal()->IsSystemPrincipal()) {
+  if (XRE_IsParentProcess() && doc->NodePrincipal()->IsSystemPrincipal() &&
+      !doc->IsStaticDocument()) {
     nsNodeInfoManager* nodeInfoManager = doc->NodeInfoManager();
     RefPtr<NodeInfo> nodeInfo = nodeInfoManager->GetNodeInfo(
         nsGkAtoms::tooltip, nullptr, kNameSpaceID_XUL, nsINode::ELEMENT_NODE);

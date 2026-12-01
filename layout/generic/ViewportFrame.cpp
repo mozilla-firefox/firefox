@@ -224,7 +224,7 @@ nsDisplayWrapList* ViewportFrame::BuildDisplayListForContentTopLayer(
 
   nsTArray<dom::Element*> topLayer = doc->GetTopLayer();
   for (dom::Element* elem : topLayer) {
-    nsIFrame* frame = elem->GetPrimaryFrame();
+    nsIFrame* frame = GetTopLayerFrameFor(elem);
     if (!frame) {
       continue;
     }
@@ -272,6 +272,24 @@ nsDisplayWrapList* ViewportFrame::BuildDisplayListForContentTopLayer(
                                topLayerList);
 }
 
+nsIFrame* ViewportFrame::GetTopLayerFrameFor(dom::Element* aElement) const {
+  nsIFrame* primary = aElement->GetPrimaryFrame();
+  if (!primary || !IsPageContentFrame()) [[likely]] {
+    return primary;
+  }
+  if (nsLayoutUtils::IsProperAncestorFrame(this, primary)) {
+    // This is needed for absolute frames.
+    return primary;
+  }
+  // When paginated, fixed-pos top layer frames get replicated on each page.
+  for (nsIFrame* f : GetChildList(FrameChildListID::Absolute)) {
+    if (f->GetContent() == aElement) {
+      return f;
+    }
+  }
+  return nullptr;
+}
+
 nsDisplayWrapList*
 ViewportFrame::BuildDisplayListForViewTransitionsAndNACTopLayer(
     nsDisplayListBuilder* aBuilder) {
@@ -293,7 +311,7 @@ ViewportFrame::BuildDisplayListForViewTransitionsAndNACTopLayer(
   }
 
   if (dom::Element* container = doc->GetCustomContentContainer()) {
-    if (nsIFrame* frame = container->GetPrimaryFrame()) {
+    if (nsIFrame* frame = GetTopLayerFrameFor(container)) {
       MOZ_ASSERT(frame->StyleDisplay()->mTopLayer != StyleTopLayer::None,
                  "ua.css should ensure this");
       MOZ_ASSERT(frame->HasAnyStateBits(NS_FRAME_OUT_OF_FLOW));

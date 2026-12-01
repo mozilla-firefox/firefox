@@ -365,6 +365,8 @@ void PrintedSheetFrame::ComputePagesPerSheetGridMetrics(
     NS_WARNING("Zero area for pages-per-sheet grid, or zero-sized grid");
     mGridOrigin = nsPoint(0, 0);
     mGridNumCols = 1;
+    mGridCellWidth = 1;
+    mGridCellHeight = 1;
     return;
   }
 
