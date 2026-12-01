@@ -74,11 +74,15 @@ void nr_ice_candidate_compute_codeword(nr_ice_candidate *cand)
   {
     char as_string[1024];
 
+    /* Active TCP candidates all have port 0, so the address and label alone
+       don't tell apart those of different components on one interface. */
     snprintf(as_string,
              sizeof(as_string),
-             "%s(%s)",
+             "%s(%s)%s/%d",
              cand->addr.as_string,
-             cand->label);
+             cand->label,
+             cand->stream->label,
+             cand->component_id);
 
     nr_ice_compute_codeword(as_string,strlen(as_string),cand->codeword);
   }

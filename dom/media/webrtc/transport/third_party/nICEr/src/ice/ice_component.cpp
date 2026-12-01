@@ -376,7 +376,12 @@ static int nr_ice_component_create_tcp_host_candidate(struct nr_ice_ctx_ *ctx,
       if (!tries--)
         ABORT(r);
 
-      if((r=nr_ice_component_get_port_from_ephemeral_range(&local_port)))
+      /* Active candidates have no listening socket and their port is never
+         signaled (RFC 6544 uses 9), so let each connection bind any free
+         port rather than one picked here that may be in use. */
+      if (tcp_type == TCP_TYPE_ACTIVE)
+        local_port = 0;
+      else if((r=nr_ice_component_get_port_from_ephemeral_range(&local_port)))
         ABORT(r);
 
       if ((r=nr_transport_addr_set_port(&addr, local_port)))
@@ -950,6 +955,7 @@ int nr_ice_component_take_from_pool(nr_ice_component *component,
       cand->component = component;
       cand->stream = component->stream;
       cand->component_id = component->component_id;
+      nr_ice_candidate_compute_codeword(cand);
       if ((r = nr_ice_candidate_compute_priority(cand))) {
         r_log(LOG_ICE, LOG_ERR, "ICE(%s)/CAND(%s): could not recompute priority, error %d",
               component->ctx->label, cand->label, r);

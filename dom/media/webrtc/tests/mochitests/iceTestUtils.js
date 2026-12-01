@@ -291,11 +291,10 @@ async function checkRelayUdpTcp(iceServers) {
     2,
     `Two UDP relay candidates should be present with ${context}`
   );
-  // TODO(bug 1705563): This is 1 because of bug 1705563
   is(
     (await findStatsRelayCandidates(pc, "tcp")).length,
-    1,
-    `One TCP relay candidates should be present with ${context}`
+    2,
+    `Two TCP relay candidates should be present with ${context}`
   );
   pc.close();
 }
