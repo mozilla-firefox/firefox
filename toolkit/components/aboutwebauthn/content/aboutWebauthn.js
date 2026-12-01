@@ -6,6 +6,78 @@
 
 let AboutWebauthnService = null;
 
+const AUTH_OPTION_L10N = {
+  keys: {
+    plat: "about-webauthn-auth-option-plat",
+    rk: "about-webauthn-auth-option-rk",
+    clientPin: "about-webauthn-auth-option-clientpin",
+    up: "about-webauthn-auth-option-up",
+    uv: "about-webauthn-auth-option-uv",
+    pinUvAuthToken: "about-webauthn-auth-option-pinuvauthtoken",
+    noMcGaPermissionsWithClientPin:
+      "about-webauthn-auth-option-nomcgapermissionswithclientpin",
+    largeBlobs: "about-webauthn-auth-option-largeblobs",
+    ep: "about-webauthn-auth-option-ep",
+    bioEnroll: "about-webauthn-auth-option-bioenroll",
+    userVerificationMgmtPreview:
+      "about-webauthn-auth-option-userverificationmgmtpreview",
+    uvBioEnroll: "about-webauthn-auth-option-uvbioenroll",
+    authnrCfg: "about-webauthn-auth-option-authnrcfg",
+    uvAcfg: "about-webauthn-auth-option-uvacfg",
+    credMgmt: "about-webauthn-auth-option-credmgmt",
+    credentialMgmtPreview: "about-webauthn-auth-option-credentialmgmtpreview",
+    setMinPINLength: "about-webauthn-auth-option-setminpinlength",
+    makeCredUvNotRqd: "about-webauthn-auth-option-makecreduvnotrqd",
+    alwaysUv: "about-webauthn-auth-option-alwaysuv",
+  },
+  values: {
+    true: "about-webauthn-auth-option-true",
+    false: "about-webauthn-auth-option-false",
+    null: "about-webauthn-auth-option-null",
+  },
+};
+
+const AUTH_INFO_L10N = {
+  keys: {
+    versions: "about-webauthn-auth-info-versions",
+    extensions: "about-webauthn-auth-info-extensions",
+    aaguid: "about-webauthn-auth-info-aaguid",
+    max_msg_size: "about-webauthn-auth-info-max-msg-size",
+    pin_protocols: "about-webauthn-auth-info-pin-protocols",
+    max_credential_count_in_list:
+      "about-webauthn-auth-info-max-credential-count-in-list",
+    max_credential_id_length:
+      "about-webauthn-auth-info-max-credential-id-length",
+    transports: "about-webauthn-auth-info-transports",
+    algorithms: "about-webauthn-auth-info-algorithms",
+    max_ser_large_blob_array:
+      "about-webauthn-auth-info-max-ser-large-blob-array",
+    force_pin_change: "about-webauthn-auth-info-force-pin-change",
+    min_pin_length: "about-webauthn-auth-info-min-pin-length",
+    firmware_version: "about-webauthn-auth-info-firmware-version",
+    max_cred_blob_length: "about-webauthn-auth-info-max-cred-blob-length",
+    max_rpids_for_set_min_pin_length:
+      "about-webauthn-auth-info-max-rpids-for-set-min-pin-length",
+    preferred_platform_uv_attempts:
+      "about-webauthn-auth-info-preferred-platform-uv-attempts",
+    uv_modality: "about-webauthn-auth-info-uv-modality",
+    certifications: "about-webauthn-auth-info-certifications",
+    remaining_discoverable_credentials:
+      "about-webauthn-auth-info-remaining-discoverable-credentials",
+    vendor_prototype_config_commands:
+      "about-webauthn-auth-info-vendor-prototype-config-commands",
+    attestation_formats: "about-webauthn-auth-info-attestation-formats",
+    uv_count_since_last_pin_entry:
+      "about-webauthn-auth-info-uv-count-since-last-pin-entry",
+    long_touch_for_reset: "about-webauthn-auth-info-long-touch-for-reset",
+  },
+  values: {
+    true: "about-webauthn-auth-info-true",
+    false: "about-webauthn-auth-info-false",
+    null: "about-webauthn-auth-info-null",
+  },
+};
+
 var AboutWebauthnLogger = {
   _topic: "webauthn-logging",
   _initialized: false,
@@ -266,7 +338,7 @@ var AboutWebauthnManagerJS = {
     }
   },
 
-  show_authenticator_options(options, element, l10n_base) {
+  show_authenticator_options(options, element, l10n) {
     let table = document.getElementById(element);
     var empty_table = document.createElement("table");
     empty_table.id = element;
@@ -284,15 +356,15 @@ var AboutWebauthnManagerJS = {
       var cell2 = row.insertCell(1);
 
       // Add some text to the new cells:
-      let key_text = this._l10n.formatValueSync(
-        l10n_base + "-" + key.toLowerCase().replace(/_/g, "-")
-      );
+      let key_text = Object.hasOwn(l10n.keys, key)
+        ? this._l10n.formatValueSync(l10n.keys[key])
+        : key;
       var key_node = document.createTextNode(key_text);
       cell1.appendChild(key_node);
       var raw_value = JSON.stringify(options[key]);
       var value = raw_value;
-      if (["true", "false", "null"].includes(raw_value)) {
-        value = this._l10n.formatValueSync(l10n_base + "-" + raw_value);
+      if (Object.hasOwn(l10n.values, raw_value)) {
+        value = this._l10n.formatValueSync(l10n.values[raw_value]);
       }
       var value_node = document.createTextNode(value);
       cell2.appendChild(value_node);
@@ -308,12 +380,12 @@ var AboutWebauthnManagerJS = {
       this.show_authenticator_options(
         data.auth_info.options,
         "authenticator-options",
-        "about-webauthn-auth-option"
+        AUTH_OPTION_L10N
       );
       this.show_authenticator_options(
         data.auth_info,
         "authenticator-info",
-        "about-webauthn-auth-info"
+        AUTH_INFO_L10N
       );
       // Check if token supports PINs
       if (data.auth_info.options.clientPin != null) {
