@@ -184,4 +184,20 @@ class CreditCardUtilsTest {
         assertTrue(luhnAlgorithmValidation("99999999999999999999"))
         assertTrue(luhnAlgorithmValidation("1234567812345670"))
     }
+
+    @Test
+    fun `WHEN isAmexCardNumber is called THEN only American Express numbers are detected, with or without spaces`() {
+        assertTrue("378282246310005".isAmexCardNumber())
+        assertTrue("3782 822463 10005".isAmexCardNumber())
+        assertFalse("5555 5555 5555 4444".isAmexCardNumber())
+        assertFalse("4111111111111111".isAmexCardNumber())
+        assertFalse("".isAmexCardNumber())
+    }
+
+    @Test
+    fun `WHEN requiredSecurityCodeLength is called THEN American Express cards need 4 digits and other cards need 3`() {
+        assertEquals(AMEX_SECURITY_CODE_LENGTH, requiredSecurityCodeLength(cardNumber = "378282246310005"))
+        assertEquals(DEFAULT_SECURITY_CODE_LENGTH, requiredSecurityCodeLength(cardNumber = "5555555555554444"))
+        assertEquals(DEFAULT_SECURITY_CODE_LENGTH, requiredSecurityCodeLength(cardNumber = ""))
+    }
 }

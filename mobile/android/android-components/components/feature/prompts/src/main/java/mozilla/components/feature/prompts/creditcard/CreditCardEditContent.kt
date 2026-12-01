@@ -47,12 +47,13 @@ import mozilla.components.compose.base.textfield.rememberSyncedTextFieldState
 import mozilla.components.compose.base.theme.AcornTheme
 import mozilla.components.concept.storage.CreditCardEntry
 import mozilla.components.feature.prompts.R
+import mozilla.components.support.utils.AMEX_SECURITY_CODE_LENGTH
 import mozilla.components.support.utils.creditCardIIN
 import mozilla.components.support.utils.ext.toCreditCardNumber
+import mozilla.components.support.utils.isAmexCardNumber
+import mozilla.components.support.utils.requiredSecurityCodeLength
 import mozilla.components.support.utils.validateCreditCardNumber
 
-private const val MAX_SECURITY_CODE_LENGTH = 4
-private const val MIN_SECURITY_CODE_LENGTH = 3
 private const val EXPIRY_YEARS_AHEAD = 20
 private const val MONTHS_IN_YEAR = 12
 private const val CARD_NUMBER_GROUP_SIZE = 4
@@ -82,7 +83,7 @@ internal fun CreditCardEditContent(
 
     val isNumberValid = number.toCreditCardNumber().validateCreditCardNumber()
     val isNumberChanged = number.filter { it.isDigit() } != creditCard.number.filter { it.isDigit() }
-    val isSecurityCodeValid = securityCode.isEmpty() || securityCode.length >= MIN_SECURITY_CODE_LENGTH
+    val isSecurityCodeValid = isSecurityCodeValid(securityCode, creditCard.cardCvv.orEmpty(), number)
 
     Surface(color = MaterialTheme.colorScheme.surface) {
         Column(
@@ -120,6 +121,7 @@ internal fun CreditCardEditContent(
                 SecurityCodeField(
                     securityCode = securityCode,
                     isInvalid = !isSecurityCodeValid,
+                    isAmexCard = number.isAmexCardNumber(),
                     onSecurityCodeChange = { securityCode = it },
                 )
             }
@@ -234,24 +236,23 @@ private fun ExpiryDateRow(
 private fun SecurityCodeField(
     securityCode: String,
     isInvalid: Boolean,
+    isAmexCard: Boolean,
     onSecurityCodeChange: (String) -> Unit,
 ) {
     var isFocused by remember { mutableStateOf(false) }
-    var hasLostFocus by rememberSaveable { mutableStateOf(false) }
 
     SecureTextField(
         state = rememberSyncedTextFieldState(value = securityCode, onValueChange = onSecurityCodeChange),
         placeholder = "",
-        errorText = stringResource(R.string.mozac_feature_prompts_edit_credit_card_security_code_error),
-        modifier =
-            Modifier.fillMaxWidth().onFocusChanged { state ->
-                if (isFocused && !state.isFocused) {
-                    hasLostFocus = true
-                }
-                isFocused = state.isFocused
+        errorText =
+            if (isAmexCard) {
+                stringResource(R.string.mozac_feature_prompts_edit_credit_card_security_code_amex_error)
+            } else {
+                stringResource(R.string.mozac_feature_prompts_edit_credit_card_security_code_length_error)
             },
+        modifier = Modifier.fillMaxWidth().onFocusChanged { isFocused = it.isFocused },
         label = stringResource(R.string.mozac_feature_prompts_edit_credit_card_security_code),
-        isError = isInvalid && hasLostFocus && !isFocused,
+        isError = isInvalid && !isFocused,
         trailingIcon =
             if (securityCode.isNotEmpty()) {
                 {
@@ -266,7 +267,7 @@ private fun SecurityCodeField(
             },
         inputTransformation =
             InputTransformation.byValue { _, proposed ->
-                proposed.filter { it.isDigit() }.take(MAX_SECURITY_CODE_LENGTH)
+                proposed.filter { it.isDigit() }.take(AMEX_SECURITY_CODE_LENGTH)
             },
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
     )
@@ -302,6 +303,15 @@ private fun String.groupedForDisplay(): String = filter {
 }
     .chunked(CARD_NUMBER_GROUP_SIZE)
     .joinToString(" ")
+
+/**
+ * Returns whether [securityCode] can be saved: it is unchanged from [storedSecurityCode], it is empty, or it has the
+ * length required for [cardNumber]. An unchanged security code is kept as stored, so it is not validated.
+ */
+internal fun isSecurityCodeValid(securityCode: String, storedSecurityCode: String, cardNumber: String): Boolean =
+    securityCode == storedSecurityCode ||
+        securityCode.isEmpty() ||
+        securityCode.length == requiredSecurityCodeLength(cardNumber = cardNumber)
 
 /** Returns the years offered in the expiry year dropdown, always including [selectedYear]. */
 private fun expiryYears(currentYear: Int, selectedYear: Int): List<Int> =

@@ -31,6 +31,7 @@ permalink: /changelog/
   * 🆕 Added `Uri.getFileNameOrNullForContentUris`, which finds the filename a content provider has for a `content://` Uri. [Bug 2071966](https://bugzilla.mozilla.org/show_bug.cgi?id=2071966)
 * **support-utils**
   * 🆕 Added `DownloadUtils.fileNameFromContentDisposition`, which pulls the filename from a Content-Disposition. [Bug 2071966](https://bugzilla.mozilla.org/show_bug.cgi?id=2071966)
+  * 🆕 Added `String.isAmexCardNumber()`, `requiredSecurityCodeLength(cardNumber)`, `AMEX_SECURITY_CODE_LENGTH` and `DEFAULT_SECURITY_CODE_LENGTH`, for checking the length of a credit card security code. They moved here from Fenix so the save credit card prompt can use them too. [Bug 2097429](https://bugzilla.mozilla.org/show_bug.cgi?id=2097429)
 * **lib-state**
   * A store declared as a `Fragment` property with `fragmentStore` is now built again, from its last state, for each new view of the fragment, instead of staying the one built for the first view. [Bug 2090975](https://bugzilla.mozilla.org/show_bug.cgi?id=2090975)
 * **compose-menu**

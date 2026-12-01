@@ -6,6 +6,9 @@ package mozilla.components.feature.prompts.creditcard
 
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -37,15 +40,22 @@ class CreditCardEditContentTest {
             cardCvv = "123",
         )
 
+    private val amexCard = creditCard.copy(number = "378282246310005", cardType = "amex", cardCvv = null)
+
+    private val saveButtonText
+        get() = testContext.getString(R.string.mozac_feature_prompt_save_confirmation)
+
+    private fun securityCodeField() =
+        composeTestRule.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.IsPasswordObfuscated))
+
     @Test
     fun `WHEN non-digits or more than 4 digits are typed as the security code THEN the first 4 digits are saved`() {
         var saved: CreditCardEntry? = null
         composeTestRule.setContent {
-            CreditCardEditContent(creditCard = creditCard.copy(cardCvv = null), onSave = { saved = it }, onCancel = {})
+            CreditCardEditContent(creditCard = amexCard, onSave = { saved = it }, onCancel = {})
         }
 
-        val field = composeTestRule.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.IsPasswordObfuscated))
-        field.performTextInput("1a2345")
+        securityCodeField().performTextInput("1a2345")
         composeTestRule
             .onNodeWithText(testContext.getString(R.string.mozac_feature_prompt_save_confirmation))
             .performClick()
@@ -178,6 +188,87 @@ class CreditCardEditContentTest {
                 month = 8,
                 year = null,
             )
+        )
+    }
+
+    @Test
+    fun `GIVEN a card that is not American Express WHEN 4 digits are typed as the security code THEN the 3 digit error is shown and the edits cannot be saved`() {
+        composeTestRule.setContent {
+            CreditCardEditContent(creditCard = creditCard.copy(cardCvv = null), onSave = {}, onCancel = {})
+        }
+
+        securityCodeField().performTextInput("1234")
+        composeTestRule.onNodeWithText(creditCard.name).performClick()
+
+        composeTestRule
+            .onNodeWithText(
+                testContext.getString(R.string.mozac_feature_prompts_edit_credit_card_security_code_length_error)
+            )
+            .assertIsDisplayed()
+        composeTestRule.onNodeWithText(saveButtonText).assertIsNotEnabled()
+    }
+
+    @Test
+    fun `GIVEN an American Express card WHEN 3 digits are typed as the security code THEN the American Express error is shown and the edits cannot be saved`() {
+        composeTestRule.setContent {
+            CreditCardEditContent(creditCard = amexCard, onSave = {}, onCancel = {})
+        }
+
+        securityCodeField().performTextInput("123")
+        composeTestRule.onNodeWithText(amexCard.name).performClick()
+
+        composeTestRule
+            .onNodeWithText(
+                testContext.getString(R.string.mozac_feature_prompts_edit_credit_card_security_code_amex_error)
+            )
+            .assertIsDisplayed()
+        composeTestRule.onNodeWithText(saveButtonText).assertIsNotEnabled()
+    }
+
+    @Test
+    fun `GIVEN a stored security code with the wrong length WHEN it is not changed THEN no error is shown and the edits can be saved`() {
+        var saved: CreditCardEntry? = null
+        composeTestRule.setContent {
+            CreditCardEditContent(
+                creditCard = creditCard.copy(cardCvv = "1234"),
+                onSave = { saved = it },
+                onCancel = {},
+            )
+        }
+
+        composeTestRule
+            .onNodeWithText(
+                testContext.getString(R.string.mozac_feature_prompts_edit_credit_card_security_code_length_error)
+            )
+            .assertDoesNotExist()
+        composeTestRule.onNodeWithText(saveButtonText).assertIsEnabled().performClick()
+
+        assertEquals("1234", saved?.cardCvv)
+    }
+
+    @Test
+    fun `WHEN checking a security code THEN American Express cards need 4 digits and other cards need 3`() {
+        assertTrue(isSecurityCodeValid(securityCode = "1234", storedSecurityCode = "", cardNumber = amexCard.number))
+        assertFalse(isSecurityCodeValid(securityCode = "123", storedSecurityCode = "", cardNumber = amexCard.number))
+        assertTrue(isSecurityCodeValid(securityCode = "123", storedSecurityCode = "", cardNumber = creditCard.number))
+        assertFalse(isSecurityCodeValid(securityCode = "1234", storedSecurityCode = "", cardNumber = creditCard.number))
+        assertFalse(isSecurityCodeValid(securityCode = "12", storedSecurityCode = "", cardNumber = creditCard.number))
+    }
+
+    @Test
+    fun `WHEN checking an empty security code THEN it is valid for every card`() {
+        assertTrue(isSecurityCodeValid(securityCode = "", storedSecurityCode = "", cardNumber = amexCard.number))
+        assertTrue(isSecurityCodeValid(securityCode = "", storedSecurityCode = "", cardNumber = creditCard.number))
+    }
+
+    @Test
+    fun `WHEN checking a security code that is unchanged from the stored code THEN it is valid for every length`() {
+        assertTrue(
+            isSecurityCodeValid(securityCode = "1234", storedSecurityCode = "1234", cardNumber = creditCard.number)
+        )
+        assertTrue(isSecurityCodeValid(securityCode = "12", storedSecurityCode = "12", cardNumber = amexCard.number))
+        assertFalse(
+            isSecurityCodeValid(securityCode = "1234", storedSecurityCode = "123", cardNumber = creditCard.number)
         )
     }
 }

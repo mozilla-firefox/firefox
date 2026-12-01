@@ -4,12 +4,10 @@
 
 package org.mozilla.fenix.settings.creditcards.ui
 
-import mozilla.components.support.utils.CreditCardNetworkType
-import mozilla.components.support.utils.creditCardIIN
+import mozilla.components.support.utils.AMEX_SECURITY_CODE_LENGTH
+import mozilla.components.support.utils.isAmexCardNumber
+import mozilla.components.support.utils.requiredSecurityCodeLength
 import mozilla.components.support.utils.validateCreditCardNumber
-
-private const val SECURITY_CODE_LENGTH = 3
-internal const val AMEX_SECURITY_CODE_LENGTH = 4
 
 /**
  * Reducer for the [CreditCardEditorStore].
@@ -40,7 +38,7 @@ private fun CreditCardEditorState.validateInput(): CreditCardEditorState {
             // An unchanged security code is kept as stored, so it is not validated.
             isSecurityCodeChanged &&
             securityCode.isNotEmpty() &&
-            securityCode.length != requiredSecurityCodeLength()
+            securityCode.length != requiredSecurityCodeLength(cardNumber = cardNumber)
 
     return copy(
         showNameOnCardError = !validNameOnCard,
@@ -50,11 +48,7 @@ private fun CreditCardEditorState.validateInput(): CreditCardEditorState {
 }
 
 /** Whether the entered card number is an American Express card number. */
-internal fun CreditCardEditorState.isAmexCard() =
-    cardNumber.creditCardIIN()?.creditCardIssuerNetwork?.name == CreditCardNetworkType.AMEX.cardName
-
-private fun CreditCardEditorState.requiredSecurityCodeLength() =
-    if (isAmexCard()) AMEX_SECURITY_CODE_LENGTH else SECURITY_CODE_LENGTH
+internal fun CreditCardEditorState.isAmexCard() = cardNumber.isAmexCardNumber()
 
 private fun CreditCardEditorState.handleInitialization(
     action: CreditCardEditorAction.Initialization

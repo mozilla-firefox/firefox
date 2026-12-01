@@ -327,6 +327,20 @@ fun String.validateCreditCardNumber(): Boolean {
     return luhnAlgorithmValidation(creditCardNumber)
 }
 
+/** The number of digits in the security code of an American Express card, which is the longest security code. */
+const val AMEX_SECURITY_CODE_LENGTH = 4
+
+/** The number of digits in the security code of cards that are not American Express cards. */
+const val DEFAULT_SECURITY_CODE_LENGTH = 3
+
+/** Returns whether this credit card number, with or without spaces, is an American Express card number. */
+fun String.isAmexCardNumber(): Boolean =
+    creditCardIIN()?.creditCardIssuerNetwork?.name == CreditCardNetworkType.AMEX.cardName
+
+/** Returns the number of digits that the security code of the card with [cardNumber] must have. */
+fun requiredSecurityCodeLength(cardNumber: String): Int =
+    if (cardNumber.isAmexCardNumber()) AMEX_SECURITY_CODE_LENGTH else DEFAULT_SECURITY_CODE_LENGTH
+
 private const val DECIMAL_BASE = 10
 
 /** Implementation of Luhn Algorithm validation (https://en.wikipedia.org/wiki/Luhn_algorithm) */
