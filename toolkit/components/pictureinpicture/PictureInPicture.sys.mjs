@@ -41,6 +41,12 @@ const TOGGLE_POSITION_PREF =
 const TOGGLE_POSITION_RIGHT = "right";
 const TOGGLE_POSITION_LEFT = "left";
 const RESIZE_MARGIN_PX = 16;
+const URLBAR_BUTTON_L10N_IDS_WITHOUT_SHORTCUT = {
+  "picture-in-picture-urlbar-button-open":
+    "picture-in-picture-urlbar-button-open-without-shortcut",
+  "picture-in-picture-urlbar-button-close":
+    "picture-in-picture-urlbar-button-close-without-shortcut",
+};
 // Close reasons that should suppress auto-toggle when the originating tab is backgrounded
 const DELIBERATE_CLOSE_REASONS = [
   "CloseButton",
@@ -734,6 +740,13 @@ export var PictureInPicture = {
    */
   updateUrlbarHoverText(document, pipToggle, dataL10nId) {
     let shortcut = document.getElementById("key_togglePictureInPicture");
+    if (!ShortcutUtils.hasShortcut(shortcut)) {
+      document.l10n.setAttributes(
+        pipToggle,
+        URLBAR_BUTTON_L10N_IDS_WITHOUT_SHORTCUT[dataL10nId]
+      );
+      return;
+    }
 
     document.l10n.setAttributes(pipToggle, dataL10nId, {
       shortcut: ShortcutUtils.prettifyShortcut(shortcut),
