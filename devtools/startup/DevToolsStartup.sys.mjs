@@ -755,7 +755,6 @@ export class DevToolsStartup {
         type: "view",
         viewId: panelviewId,
         l10nId: "toolbar-button-developer",
-        l10nIdWithoutShortcut: "toolbar-button-developer-without-shortcut",
         shortcutId: "key_toggleToolbox",
         onViewShowing: event => {
           const doc = event.target.ownerDocument;
