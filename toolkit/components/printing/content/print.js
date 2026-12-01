@@ -2570,11 +2570,12 @@ class MarginsPicker extends PrintUIControlMixin(HTMLElement) {
 
     if (settings.paperSizeUnit !== this._sizeUnit) {
       this._sizeUnit = settings.paperSizeUnit;
-      let unitStr =
-        this._sizeUnit == settings.kPaperSizeMillimeters ? "mm" : "inches";
-      for (let elem of this.querySelectorAll("[data-unit-prefix-l10n-id]")) {
-        let l10nId = elem.getAttribute("data-unit-prefix-l10n-id") + unitStr;
-        document.l10n.setAttributes(elem, l10nId);
+      let isMillimeters = this._sizeUnit == settings.kPaperSizeMillimeters;
+      for (let elem of this.querySelectorAll("[data-l10n-id-mm]")) {
+        document.l10n.setAttributes(
+          elem,
+          isMillimeters ? elem.dataset.l10nIdMm : elem.dataset.l10nIdInches
+        );
       }
     }
 

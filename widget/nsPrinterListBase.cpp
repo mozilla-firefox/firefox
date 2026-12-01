@@ -148,18 +148,15 @@ void nsPrinterListBase::EnsureCommonPaperInfo(JSContext* aCx) {
     const CommonPaperSize& size = nsPaper::kCommonPaperSizes[i];
     PaperInfo& info = paperArray[i];
 
-    nsAutoCString key{"printui-paper-"};
-    key.Append(size.mLocalizableNameKey);
     nsAutoCString name;
-    l10n->FormatValueSync(key, name, rv);
+    l10n->FormatValueSync(size.mL10nId, name, rv);
 
     // Fill out the info with our PWG size and the localized name.
     info.mId = size.mPWGName;
-    CopyUTF8toUTF16(
-        (rv.Failed() || name.IsEmpty())
-            ? static_cast<const nsCString&>(size.mLocalizableNameKey)
-            : name,
-        info.mName);
+    CopyUTF8toUTF16((rv.Failed() || name.IsEmpty())
+                        ? static_cast<const nsCString&>(size.mFallbackName)
+                        : name,
+                    info.mName);
     info.mSize = size.mSize;
     info.mUnwriteableMargin = Some(MarginDouble{});
   }
