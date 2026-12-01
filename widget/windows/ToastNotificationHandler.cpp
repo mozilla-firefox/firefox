@@ -583,11 +583,23 @@ ComPtr<IXmlDocument> ToastNotificationHandler::CreateToastXmlDocument() {
     wantSettings = false;
   }
 #endif
+  RefPtr<intl::Localization> l10n;
+  if (wantSettings || (mRequireInteraction && !mActions.Length())) {
+    nsTArray<nsCString> resIds = {
+        "branding/brand.ftl"_ns,
+        "toolkit/global/alert.ftl"_ns,
+    };
+    l10n = intl::Localization::Create(resIds, true);
+  }
   if (MOZ_LIKELY(wantSettings)) {
-    nsAutoString settingsButtonTitle;
-    bundle->GetStringFromName("webActions.settings.label", settingsButtonTitle);
+    IgnoredErrorResult rv;
+    nsAutoCString settingsTitle;
+    l10n->FormatValueSync("notification-settings-with-brand"_ns, settingsTitle,
+                          rv);
+    NS_ENSURE_TRUE(!rv.Failed(), nullptr);
     success = AddActionNode(
-        toastXml, actionsNode, settingsButtonTitle, launchArgWithoutAction,
+        toastXml, actionsNode, NS_ConvertUTF8toUTF16(settingsTitle),
+        launchArgWithoutAction,
         // TODO: launch into `about:preferences`?
         ActionArgsJSONString(kAlertActionSettings), u"contextmenu"_ns);
     NS_ENSURE_TRUE(success, nullptr);
@@ -658,10 +670,6 @@ ComPtr<IXmlDocument> ToastNotificationHandler::CreateToastXmlDocument() {
     // `activationType="system" arguments="dismiss" content=""` provides
     // localized text from Windows, but we support more locales than Windows
     // does, so let's have our own.
-    nsTArray<nsCString> resIds = {
-        "toolkit/global/alert.ftl"_ns,
-    };
-    RefPtr<intl::Localization> l10n = intl::Localization::Create(resIds, true);
     IgnoredErrorResult rv;
     nsAutoCString closeTitle;
     l10n->FormatValueSync("notification-default-dismiss"_ns, closeTitle, rv);
