@@ -3018,9 +3018,11 @@ var CustomizableUIInternal = {
       return;
     }
 
-    let prettyShortcut = lazy.ShortcutUtils.hasShortcut(shortcut)
-      ? lazy.ShortcutUtils.prettifyShortcut(shortcut)
-      : "";
+    // A key cleared in about:keyboard has neither attribute.
+    let prettyShortcut =
+      shortcut.hasAttribute("key") || shortcut.hasAttribute("keycode")
+        ? lazy.ShortcutUtils.prettifyShortcut(shortcut)
+        : "";
     if (aTargetNode.getAttribute("shortcut") != prettyShortcut) {
       aTargetNode.setAttribute("shortcut", prettyShortcut);
     }

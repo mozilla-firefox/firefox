@@ -1400,9 +1400,11 @@ const PanelUI = {
       if (!key) {
         continue;
       }
-      let shortcut = ShortcutUtils.hasShortcut(key)
-        ? ShortcutUtils.prettifyShortcut(key)
-        : "";
+      // A key cleared in about:keyboard has neither attribute.
+      let shortcut =
+        key.hasAttribute("key") || key.hasAttribute("keycode")
+          ? ShortcutUtils.prettifyShortcut(key)
+          : "";
       if (button.getAttribute("shortcut") != shortcut) {
         button.setAttribute("shortcut", shortcut);
       }
