@@ -254,7 +254,7 @@ index 98935cf0e3..6eb4abafb3 100644
  config("x11_config") {
    if (rtc_use_x11_extensions) {
 diff --git a/webrtc.gni b/webrtc.gni
-index 88341b9e8a..a7f3ec8023 100644
+index 83daa58b8d..552f069f3f 100644
 --- a/webrtc.gni
 +++ b/webrtc.gni
 @@ -160,7 +160,7 @@ declare_args() {

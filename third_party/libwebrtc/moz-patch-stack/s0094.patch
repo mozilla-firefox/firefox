@@ -784,7 +784,7 @@ index 99ed2dc3c6..3d23c13b02 100644
    }
  }
 diff --git a/webrtc.gni b/webrtc.gni
-index d4f71d74fb..a94a60cd1f 100644
+index 2b73010202..3c0b315b36 100644
 --- a/webrtc.gni
 +++ b/webrtc.gni
 @@ -5,12 +5,12 @@

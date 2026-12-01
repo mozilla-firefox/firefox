@@ -1277,7 +1277,7 @@ index 263e43251c..882dcb2026 100644
      "../api:sequence_checker",
      "../api/adaptation:resource_adaptation_api",
 diff --git a/webrtc.gni b/webrtc.gni
-index 7f3c987022..88341b9e8a 100644
+index 9b2235b6b9..83daa58b8d 100644
 --- a/webrtc.gni
 +++ b/webrtc.gni
 @@ -39,6 +39,11 @@ if (is_mac) {
