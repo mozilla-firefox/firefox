@@ -149,6 +149,10 @@ class ImageAnalzer:
         )  # enabling notifications for android
         if self.test != "homeview_startup":
             self.create_background_tabs()
+        # End the session the way a user does, by going to the home screen,
+        # so that the app can save state such as its startup caches.
+        self.device.shell("input keyevent KEYCODE_HOME")
+        time.sleep(2)
         self.device.shell(f"am force-stop {self.package_name}")
         # Extra delay needed to avoid shutdown thread active during startup
         time.sleep(3)
