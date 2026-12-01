@@ -12,6 +12,71 @@
 <script type="text/javascript">
 "use strict";
 
+async function setEnterpriseGuards(guards) {
+  await SpecialPowers.spawnChrome([guards], guards2 => {
+    const { setEnterpriseGuards } = ChromeUtils.importESModule(
+      "resource://gre/modules/ExtensionPermissions.sys.mjs"
+    );
+    setEnterpriseGuards(guards2);
+  });
+}
+
+// Clean up in case test_captureVisibleTab_guarded_page fails early.
+SimpleTest.registerCleanupFunction(async () => setEnterpriseGuards({}));
+
+// Verify that guarded pages are blurred.
+add_task(async function test_captureVisibleTab_guarded_page() {
+  const url = "https://example.com/tests/toolkit/components/extensions/test/mochitest/file_sample.html";
+
+  let extension = ExtensionTestUtils.loadExtension({
+    manifest: { permissions: ["<all_urls>"] },
+    async background() {
+      async function captureSize() {
+        let img = new Image();
+        img.src = await browser.tabs.captureVisibleTab();
+        await img.decode();
+        return { width: img.width, height: img.height };
+      }
+
+      browser.test.onMessage.addListener(async expectBlurred => {
+        let { width, height } = await captureSize();
+        let isBlurred = width <= 300 && height <= 300;
+        browser.test.assertEq(
+          expectBlurred,
+          isBlurred,
+          `Capture of ${width}x${height} is ${expectBlurred ? "" : "not "}blurred`
+        );
+        browser.test.sendMessage("captured");
+      });
+      browser.test.sendMessage("ready");
+    },
+  });
+
+  await extension.startup();
+  await extension.awaitMessage("ready");
+
+  let tab = await AppTestDelegate.openNewForegroundTab(window, url, true);
+
+  // By default, no guards.
+  extension.sendMessage(/* expectBlurred */ false);
+  await extension.awaitMessage("captured");
+
+  // Enforce guards, expect blurred now.
+  await setEnterpriseGuards({
+    [extension.id]: {
+      runtime_blocked_hosts: ["https://example.com/"], // origin of tab url.
+      runtime_allowed_hosts: [],
+    },
+  });
+  extension.sendMessage(/* expectBlurred */ true);
+  await extension.awaitMessage("captured");
+
+  await setEnterpriseGuards({});
+
+  await AppTestDelegate.removeTab(window, tab);
+  await extension.unload();
+});
+
 // Verify that an extension cannot capture another extension's page at full
 // quality, but can capture its own pages without blurring.
 add_task(async function test_captureVisibleTab_extension_pages() {
