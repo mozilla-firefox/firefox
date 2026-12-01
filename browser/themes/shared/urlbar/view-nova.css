@@ -50,14 +50,14 @@
   --urlbarview-favicon-margin-start: calc((var(--urlbarview-rich-search-suggestion-icon-size) - var(--urlbarview-favicon-size)) / 2);
   --urlbarview-favicon-margin-end: calc(var(--urlbarview-icon-margin-end-base) + var(--urlbarview-favicon-margin-start));
 
-  --urlbarview-favicon-mask-size: 24px;
+  --urlbarview-favicon-mask-size: var(--size-item-medium);
   --urlbarview-favicon-mask-position: calc((var(--urlbarview-favicon-size) - var(--urlbarview-favicon-mask-size)) / 2);
 
   /* The flex-basis of the URL and no-wrap are set such that the title can take up
      most of the space but the URL will remain at least partially visible. */
   --urlbarview-url-flex-basis: 30%;
 
-  --urlbarview-result-button-size: 24px;
+  --urlbarview-result-button-size: var(--size-item-medium);
   --urlbarview-result-button-background-opacity: 60%;
   --urlbarview-result-button-selected-color: var(--toolbar-field-text-color-focus);
   --urlbarview-result-button-selected-background-color: color-mix(
@@ -549,7 +549,7 @@
   font-size: 0.93em;
   font-weight: var(--font-weight-semibold);
   background-clip: padding-box;
-  min-height: 16px;
+  min-height: var(--size-item-small);
   min-width: 6em;
   text-align: center;
   flex-basis: initial;
@@ -1460,8 +1460,8 @@
       }
 
       > .urlbarView-realtime-image {
-        width: 20px;
-        height: 20px;
+        width: var(--icon-size-medium);
+        height: var(--icon-size-medium);
       }
     }
   }
@@ -1509,7 +1509,7 @@
 /* Yelp realtime suggestions specific */
 
 .urlbarView-row[dynamicType="realtime-yelpRealtime"] > .urlbarView-realtime-root > .urlbarView-realtime-item {
-  --star-size: 12px;
+  --star-size: var(--icon-size-xsmall);
 
   > .urlbarView-realtime-image-container > .urlbarView-realtime-image {
     width: var(--urlbarview-top-pick-icon-size);
@@ -1991,8 +1991,8 @@
 }
 
 .urlbarView-tail150-canvas {
-  width: 400px;
-  height: 400px;
+  width: var(--size-layout-large);
+  height: var(--size-layout-large);
   border: 2px solid var(--urlbarview-tail150-overlay-color);
   border-radius: var(--toolbarbutton-border-radius);
   margin-block-start: var(--urlbar-padding-block);
