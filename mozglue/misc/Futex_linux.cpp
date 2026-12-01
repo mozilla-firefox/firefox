@@ -95,8 +95,8 @@ bool Futex::wait(uint32_t aExpected, const TimeDuration* aTimeout) {
 }
 
 template <>
-bool Futex::wake() {
-  return syscall(SYS_futex, &mValue, FUTEX_WAKE | FUTEX_PRIVATE_FLAG, 1) > 0;
+void Futex::wake() {
+  syscall(SYS_futex, &mValue, FUTEX_WAKE | FUTEX_PRIVATE_FLAG, 1);
 }
 
 template <>
