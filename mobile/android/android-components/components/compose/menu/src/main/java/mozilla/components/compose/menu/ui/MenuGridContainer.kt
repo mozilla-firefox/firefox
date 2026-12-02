@@ -39,7 +39,7 @@ import mozilla.components.ui.icons.R as iconsR
  * @param onInteraction The callback to invoke when a menu item is interacted with.
  * @param modifier The modifier to apply to this layout.
  * @param isSticky Whether this group is sticky.
- * @param showTitles Whether to show the titles of the items. They are never shown if [isSticky].
+ * @param showTitles Whether to show the titles of the items.
  * @param backgroundColor The background color to apply to this group.
  */
 @Composable
@@ -57,26 +57,39 @@ internal fun MenuGridContainer(
             modifier
                 .fillMaxWidth()
                 .height(IntrinsicSize.Min)
-                .applyGridGroupStyle(isSticky, backgroundColor)
+                .applyGridGroupStyle(isSticky, showTitles, backgroundColor)
                 .menuGridGroupSemantics(displayedItems.size),
         horizontalArrangement =
-            Arrangement.spacedBy(if (isSticky) AcornTheme.layout.space.static100 else AcornTheme.layout.space.static25),
+            Arrangement.spacedBy(
+                when {
+                    isSticky && !showTitles -> AcornTheme.layout.space.static100
+                    isSticky -> AcornTheme.layout.space.static50
+                    else -> AcornTheme.layout.space.static25
+                }
+            ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        GridGroupContent(displayedItems, onInteraction, isSticky, showTitles = showTitles && !isSticky)
+        GridGroupContent(displayedItems, onInteraction, isSticky, showTitles)
     }
 }
 
 @Composable
 private fun Modifier.applyGridGroupStyle(
     isSticky: Boolean,
+    showTitles: Boolean,
     backgroundColor: Color,
 ): Modifier {
-    val horizontal = if (isSticky) AcornTheme.layout.space.static100 else 0.dp
+    val horizontal =
+        when {
+            isSticky && !showTitles -> AcornTheme.layout.space.static100
+            isSticky -> AcornTheme.layout.space.static50
+            else -> 0.dp
+        }
+    val vertical = if (isSticky && showTitles) AcornTheme.layout.space.static150 else 0.dp
 
     return this.let { if (isSticky) it else it.clip(MaterialTheme.shapes.extraLarge) }
         .background(backgroundColor)
-        .padding(horizontal = horizontal)
+        .padding(horizontal = horizontal, vertical = vertical)
 }
 
 @Composable
@@ -153,6 +166,7 @@ private fun MenuGridContainerPreview() = AcornTheme {
             ),
         onInteraction = {},
         isSticky = true,
+        showTitles = false,
         backgroundColor = MaterialTheme.colorScheme.surfaceContainer,
     )
 }

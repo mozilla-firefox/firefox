@@ -112,7 +112,12 @@ private data class CustomTabMenuStatus(
 
 private fun CustomTabMenuStatus.toMenuGroups(): List<MenuItemsGroup> =
     listOf(
-            MenuItemsGroup.Grid(id = NAVIGATION_GROUP_ID, items = navigationItems(), isSticky = true),
+            MenuItemsGroup.Grid(
+                id = NAVIGATION_GROUP_ID,
+                items = navigationItems(),
+                isSticky = true,
+                showTitles = false,
+            ),
             MenuItemsGroup.Row(
                 id = WEBPAGE_GROUP_ID,
                 items = listOfNotNull(findInPageItem(), desktopSiteItem(), reportSiteIssueItem()),

@@ -106,7 +106,7 @@ class MenuTest {
     }
 
     @Test
-    fun `GIVEN a navigation only sticky header THEN keep the spacing around it`() {
+    fun `GIVEN a sticky header without titles THEN keep the spacing around it`() {
         setMenu(listOf(stickyGroup("Header"), row("Item")))
 
         val menuBounds = composeTestRule.onNodeWithTag("menu").getUnclippedBoundsInRoot()
@@ -114,6 +114,20 @@ class MenuTest {
         val listBounds = composeTestRule.onNode(hasScrollAction()).getUnclippedBoundsInRoot()
         assertEquals(12f, (headerBounds.top - menuBounds.top).value, 0.5f)
         assertEquals(8f, (listBounds.top - headerBounds.bottom).value, 0.5f)
+    }
+
+    @Test
+    fun `GIVEN a sticky row header and footer THEN keep the spacing around them`() {
+        setMenu(listOf(stickyRow("Header"), row("Item"), stickyRow("Footer")))
+
+        val menuBounds = composeTestRule.onNodeWithTag("menu").getUnclippedBoundsInRoot()
+        val headerBounds = composeTestRule.onNodeWithText("Header").getUnclippedBoundsInRoot()
+        val footerBounds = composeTestRule.onNodeWithText("Footer").getUnclippedBoundsInRoot()
+        val listBounds = composeTestRule.onNode(hasScrollAction()).getUnclippedBoundsInRoot()
+        assertEquals(12f, (headerBounds.top - menuBounds.top).value, 0.5f)
+        assertEquals(8f, (listBounds.top - headerBounds.bottom).value, 0.5f)
+        assertEquals(8f, (footerBounds.top - listBounds.bottom).value, 0.5f)
+        assertEquals(12f, (menuBounds.bottom - footerBounds.bottom).value, 0.5f)
     }
 
     @Test
@@ -139,7 +153,7 @@ class MenuTest {
     }
 
     @Test
-    fun `GIVEN a sticky grid group THEN do not display visible text and provide it as content description`() {
+    fun `GIVEN a sticky grid group without titles THEN do not display visible text and provide it as content description`() {
         setMenu(listOf(stickyGroup("StickyItem")))
 
         composeTestRule.onNodeWithContentDescription("StickyItem").assertIsDisplayed()
@@ -260,11 +274,80 @@ class MenuTest {
     @Test
     fun `GIVEN a sticky grid item with a content description THEN announce it instead of its hidden title`() {
         val stickyItem = item("Bookmark").copy(contentDescription = Text.String("Bookmarked"))
-        setMenu(listOf(MenuItemsGroup.Grid(id = "header", items = listOf(stickyItem), isSticky = true), row("Item")))
+        setMenu(
+            listOf(
+                MenuItemsGroup.Grid(id = "header", items = listOf(stickyItem), isSticky = true, showTitles = false),
+                row("Item"),
+            )
+        )
 
         composeTestRule.onNodeWithContentDescription("Bookmarked").assertIsDisplayed()
         composeTestRule.onNodeWithContentDescription("Bookmark").assertDoesNotExist()
         composeTestRule.onNode(hasText("Bookmark"), useUnmergedTree = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun `GIVEN a sticky grid group with titles THEN show the titles of its items`() {
+        setMenu(listOf(titledStickyGroup("Header"), row("Item")))
+
+        composeTestRule.onNodeWithText("Header").assertIsDisplayed()
+        composeTestRule.onNodeWithContentDescription("Header").assertDoesNotExist()
+    }
+
+    @Test
+    fun `GIVEN a sticky header with titles THEN keep 20dp above it and 24dp between it and the first section`() {
+        setMenu(listOf(titledStickyGroup("Header"), row("Item")))
+
+        val menuBounds = composeTestRule.onNodeWithTag("menu").getUnclippedBoundsInRoot()
+        val headerBounds = composeTestRule.onNodeWithText("Header").getUnclippedBoundsInRoot()
+        val listBounds = composeTestRule.onNode(hasScrollAction()).getUnclippedBoundsInRoot()
+        val itemBounds = composeTestRule.onNodeWithText("Item").getUnclippedBoundsInRoot()
+        assertEquals(20f, (headerBounds.top - menuBounds.top).value, 0.5f)
+        assertEquals(12f, (listBounds.top - headerBounds.bottom).value, 0.5f)
+        assertEquals(24f, (itemBounds.top - headerBounds.bottom).value, 0.5f)
+    }
+
+    @Test
+    fun `GIVEN a sticky footer with titles THEN keep 20dp above it and 12dp below it`() {
+        setMenu(listOf(row("Item"), titledStickyGroup("Footer")))
+
+        val menuBounds = composeTestRule.onNodeWithTag("menu").getUnclippedBoundsInRoot()
+        val listBounds = composeTestRule.onNode(hasScrollAction()).getUnclippedBoundsInRoot()
+        val itemBounds = composeTestRule.onNodeWithText("Item").getUnclippedBoundsInRoot()
+        val footerBounds = composeTestRule.onNodeWithText("Footer").getUnclippedBoundsInRoot()
+        assertEquals(12f, (footerBounds.top - listBounds.bottom).value, 0.5f)
+        assertEquals(20f, (footerBounds.top - itemBounds.bottom).value, 0.5f)
+        assertEquals(12f, (menuBounds.bottom - footerBounds.bottom).value, 0.5f)
+    }
+
+    @Test
+    fun `GIVEN a sticky header with titles THEN space its items 4dp apart and 4dp from the sides of the menu`() {
+        setMenu(
+            listOf(
+                MenuItemsGroup.Grid(id = "header", items = listOf(item("First"), item("Second")), isSticky = true),
+                row("Item"),
+            )
+        )
+
+        val menu = composeTestRule.onNodeWithTag("menu").getUnclippedBoundsInRoot()
+        val first = composeTestRule.onNodeWithText("First").getUnclippedBoundsInRoot()
+        val second = composeTestRule.onNodeWithText("Second").getUnclippedBoundsInRoot()
+        assertEquals(4f, (first.left - menu.left).value, 0.5f)
+        assertEquals(4f, (second.left - first.right).value, 0.5f)
+        assertEquals(4f, (menu.right - second.right).value, 0.5f)
+    }
+
+    @Test
+    fun `GIVEN a sticky header with titles followed by a banner THEN keep 12dp between the header and the banner`() {
+        setMenu(
+            listOf(
+                titledStickyGroup("Header"),
+                MenuItemsGroup.Row(id = "banner", items = listOf(banner)),
+                row("Item"),
+            )
+        )
+
+        assertEquals(12f, bannerOffsetInList(), 0.5f)
     }
 
     @Test
@@ -348,7 +431,12 @@ class MenuTest {
     private fun row(title: String) = MenuItemsGroup.Row(id = title, items = listOf(item(title)))
 
     private fun stickyGroup(title: String) =
+        MenuItemsGroup.Grid(id = title, items = listOf(item(title)), isSticky = true, showTitles = false)
+
+    private fun titledStickyGroup(title: String) =
         MenuItemsGroup.Grid(id = title, items = listOf(item(title)), isSticky = true)
+
+    private fun stickyRow(title: String) = MenuItemsGroup.Row(id = title, items = listOf(item(title)), isSticky = true)
 
     private fun iconsGrid(showTitles: Boolean = false) =
         MenuItemsGroup.Grid(
