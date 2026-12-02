@@ -85,7 +85,8 @@ typedef enum JSGCParamKey {
    *
    * This will be rounded to the nearest gc::ChunkSize.
    *
-   * Pref: javascript.options.mem.nursery.max_kb
+   * Prefs: javascript.options.mem.nursery.max_kb and
+   *        javascript.options.mem.worker.nursery.max_kb.
    * Default: JS::DefaultNurseryMaxBytes
    */
   JSGC_MAX_NURSERY_BYTES = 2,
@@ -322,7 +323,8 @@ typedef enum JSGCParamKey {
    * gc::ChunkSize, otherwise it'll be rounded to the nearest gc::ChunkSize.
    *
    * Default: Nursery::SubChunkLimit
-   * Pref: javascript.options.mem.nursery.min_kb
+   * Prefs: javascript.options.mem.nursery.min_kb and
+   *        javascript.options.mem.worker.nursery.min_kb.
    */
   JSGC_MIN_NURSERY_BYTES = 31,
 

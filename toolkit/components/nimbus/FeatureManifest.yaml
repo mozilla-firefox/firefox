@@ -4609,6 +4609,18 @@ gc:
       setPref:
         branch: user
         pref: "javascript.options.mem.nursery.min_kb"
+    worker_max_nursery_size:
+      description: Set the maximum size of the GC nursery for workers, in kb.
+      type: int
+      setPref:
+        branch: user
+        pref: "javascript.options.mem.worker.nursery.max_kb"
+    worker_min_nursery_size:
+      description: Set the minimum size of the GC nursery for workers, in kb.
+      type: int
+      setPref:
+        branch: user
+        pref: "javascript.options.mem.worker.nursery.min_kb"
     gc_allocation_threshold_mb:
       description: Lower limit for collecting a zone, in MB.
       type: int
