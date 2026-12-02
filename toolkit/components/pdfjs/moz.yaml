@@ -54,6 +54,7 @@ updatebot:
     fuzzy-paths:
       - toolkit/components/pdfjs/test
       - browser/base/content/test/browser-static
+      - accessible/tests/browser/pdfOutput
     tasks:
       - type: vendoring
         enabled: true
