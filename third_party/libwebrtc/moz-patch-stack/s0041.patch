@@ -122,7 +122,7 @@ index 069696cf82..76cfe5725b 100644
    // Within this list, the sender-source SSRC pair is unique and per-pair the
    // ReportBlockData represents the latest Report Block that was received for
 diff --git a/video/rtp_video_stream_receiver2.cc b/video/rtp_video_stream_receiver2.cc
-index e38b4cb9ce..5ab48adf1e 100644
+index 127a519928..d2644b686a 100644
 --- a/video/rtp_video_stream_receiver2.cc
 +++ b/video/rtp_video_stream_receiver2.cc
 @@ -1286,9 +1286,10 @@ std::optional<int64_t> RtpVideoStreamReceiver2::LastReceivedKeyframePacketMs()
@@ -139,7 +139,7 @@ index e38b4cb9ce..5ab48adf1e 100644
  
  std::optional<RtpRtcpInterface::SenderReportStats>
 diff --git a/video/rtp_video_stream_receiver2.h b/video/rtp_video_stream_receiver2.h
-index f62eb6baf3..045d0dfff1 100644
+index 655da6106c..b3ab7aeb9d 100644
 --- a/video/rtp_video_stream_receiver2.h
 +++ b/video/rtp_video_stream_receiver2.h
 @@ -256,7 +256,8 @@ class RtpVideoStreamReceiver2 : public RecoveredPacketReceiver,
