@@ -114,6 +114,50 @@ describe("Smart Form Fill mutations", () => {
     );
   });
 
+  it("forgets a field moved into an iframe", async () => {
+    await SpecialPowers.spawn(browser, [], async () => {
+      const document = content.document;
+      const iframe = document.createElement("iframe");
+      iframe.id = "iframe-form-test";
+      iframe.srcdoc = "<form></form>";
+      const loaded = new Promise(resolve => {
+        iframe.addEventListener("load", resolve, { once: true });
+      });
+      document.body.append(iframe);
+      await loaded;
+
+      const email = document.getElementById("email");
+      iframe.contentDocument.querySelector("form").append(email);
+      Assert.ok(email.isConnected, "The field stays connected in the iframe");
+    });
+
+    await waitForFocusedForm(
+      browser,
+      "#first-name",
+      data => data.id === initialFormId && !getFieldsByName(data).has("email"),
+      "The original group should drop the field moved into the iframe"
+    );
+
+    await SpecialPowers.spawn(browser, [], () => {
+      const document = content.document;
+      const iframe = document.getElementById("iframe-form-test");
+      const email = iframe.contentDocument.getElementById("email");
+      document.getElementById("profile-form").append(email);
+    });
+
+    const formData = await waitForFocusedForm(
+      browser,
+      "#email",
+      data => data.id === initialFormId && getFieldsByName(data).has("email"),
+      "The original group should register the returning field"
+    );
+    Assert.notEqual(
+      getFieldsByName(formData).get("email").id,
+      initialFields.get("email").id,
+      "The returning field receives a new ID"
+    );
+  });
+
   it("removes an empty form before registering new fields", async () => {
     const actor = getSmartFormFillActor(browser);
     const receiveMessageSpy = sinon.spy(actor, "receiveMessage");
@@ -213,6 +257,104 @@ describe("Smart Form Fill mutations", () => {
       fields.get("phone").inputType,
       "tel",
       "The new form's field should be serialized"
+    );
+  });
+
+  it("regroups existing inputs when a new form owner is added", async () => {
+    await SpecialPowers.spawn(browser, [], () => {
+      const form = content.document.getElementById("profile-form");
+      for (const name of ["firstName", "email", "company", "city"]) {
+        let input = form.querySelector(`input[name="${name}"]`);
+        if (!input) {
+          input = content.document.createElement("input");
+          input.name = name;
+          form.append(input);
+        }
+        input.setAttribute("form", "late-form-owner");
+        Assert.equal(input.form, null, "The explicit form owner is absent");
+      }
+    });
+
+    const before = await waitForFocusedForm(
+      browser,
+      "#email",
+      data => data.fields.length === 4,
+      "Smart Form Fill should initially group all four fields by their ancestor form"
+    );
+    Assert.equal(
+      before.id,
+      initialFormId,
+      "The ancestor's form group is reused"
+    );
+
+    await SpecialPowers.spawn(browser, [], () => {
+      const document = content.document;
+      const email = document.getElementById("email");
+      const wrapper = document.createElement("div");
+      const owner = document.createElement("form");
+      owner.id = "late-form-owner";
+      wrapper.append(owner);
+      document.body.append(wrapper);
+
+      // Inserting a new form changes the input's owner without moving the input in the DOM.
+      Assert.equal(
+        email.form,
+        owner,
+        "The existing input has a new form owner"
+      );
+      Assert.equal(
+        owner.elements.length,
+        4,
+        "The form owner has four controls"
+      );
+      Assert.equal(
+        email.closest("form")?.id,
+        "profile-form",
+        "The original form is still the input's DOM ancestor"
+      );
+    });
+
+    const after = await waitForFocusedForm(
+      browser,
+      "#email",
+      data => data.id !== before.id && data.fields.length === 4,
+      "Smart Form Fill should offer the four inputs in their new form group"
+    );
+    const fieldsAfter = getFieldsByName(after);
+    for (const [name, field] of getFieldsByName(before)) {
+      Assert.equal(fieldsAfter.get(name)?.id, field.id, `${name} keeps its ID`);
+    }
+  });
+
+  it("regroups the input when its form attribute changes", async () => {
+    await SpecialPowers.spawn(browser, [], () => {
+      const document = content.document;
+      const owner = document.createElement("form");
+      owner.id = "explicit-owner";
+      document.body.append(owner);
+    });
+
+    await SpecialPowers.spawn(browser, [], () => {
+      const document = content.document;
+      const email = document.getElementById("email");
+      email.setAttribute("form", "explicit-owner");
+      Assert.equal(
+        email.form,
+        document.getElementById("explicit-owner"),
+        "Setting the form attribute associates the email input with the existing form"
+      );
+    });
+
+    const after = await waitForFocusedForm(
+      browser,
+      "#email",
+      data => data.id !== initialFormId && data.fields.length === 1,
+      "Smart Form Fill should offer the input in its new form group"
+    );
+    Assert.equal(
+      getFieldsByName(after).get("email")?.id,
+      initialFields.get("email").id,
+      "The email field keeps its ID"
     );
   });
 
