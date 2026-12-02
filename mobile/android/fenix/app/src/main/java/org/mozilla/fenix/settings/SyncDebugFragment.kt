@@ -183,7 +183,7 @@ class SyncDebugFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFragment
                         override val entryName = "sync-debug-pairing"
                     }
                 requireComponents.services.accountsAuthFeature.beginPairingAuthentication(
-                    context = requireContext(),
+                    activity = requireActivity(),
                     pairingUrl = pairingUrl,
                     entrypoint = fxaEntryPoint,
                     service = FxaService.Sync.identifier,
