@@ -2,6 +2,9 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
+#include <windows.h>
+#include <winioctl.h>
+
 #include "GMPServiceParent.h"
 #include "GMPUtils.h"
 #include "gtest/gtest.h"
@@ -14,6 +17,8 @@
 #include "mozilla/UniquePtr.h"
 #include "mozilla/dom/KeySystemNames.h"
 #include "mozilla/gtest/MozAssertions.h"
+#include "nsDirectoryServiceDefs.h"
+#include "nsDirectoryServiceUtils.h"
 #include "nsIDirectoryEnumerator.h"
 #include "nsIFile.h"
 #include "nsThreadUtils.h"
@@ -42,6 +47,12 @@ class MFCDMStorageTest : public ::testing::Test {
     mService = GeckoMediaPluginServiceParent::GetSingleton();
     ASSERT_TRUE(mService);
     ASSERT_NS_SUCCEEDED(mService->GetThread(getter_AddRefs(mGMPThread)));
+  }
+
+  void TearDown() override {
+    for (nsIFile* target : mJunctionTargets) {
+      (void)target->Remove(true);
+    }
   }
 
   nsCString GetNodeId(const nsAString& aOrigin,
@@ -120,6 +131,94 @@ class MFCDMStorageTest : public ::testing::Test {
     return dir.forget();
   }
 
+  static already_AddRefed<nsIFile> CloneWithLeaf(nsIFile* aDir,
+                                                 const nsACString& aLeaf) {
+    nsCOMPtr<nsIFile> file;
+    EXPECT_NS_SUCCEEDED(aDir->Clone(getter_AddRefs(file)));
+    EXPECT_NS_SUCCEEDED(file->AppendNative(aLeaf));
+    return file.forget();
+  }
+
+  // Turns the empty directory aLink into a junction to aTarget.
+  static bool CreateJunction(nsIFile* aLink, nsIFile* aTarget) {
+    nsAutoString linkPath;
+    nsAutoString substitute(u"\\??\\"_ns);
+    nsAutoString targetPath;
+    if (NS_FAILED(aLink->GetPath(linkPath)) ||
+        NS_FAILED(aTarget->GetPath(targetPath))) {
+      return false;
+    }
+    substitute.Append(targetPath);
+
+    // REPARSE_DATA_BUFFER for IO_REPARSE_TAG_MOUNT_POINT, with an empty print
+    // name after the substitute name.
+    struct MountPointBuffer {
+      DWORD mReparseTag;
+      WORD mReparseDataLength;
+      WORD mReserved;
+      WORD mSubstituteNameOffset;
+      WORD mSubstituteNameLength;
+      WORD mPrintNameOffset;
+      WORD mPrintNameLength;
+      WCHAR mPathBuffer[1];
+    };
+    const size_t nameBytes = substitute.Length() * sizeof(WCHAR);
+    const size_t size =
+        offsetof(MountPointBuffer, mPathBuffer) + nameBytes + 2 * sizeof(WCHAR);
+    auto buffer = std::make_unique<char[]>(size);
+    memset(buffer.get(), 0, size);
+    auto* data = reinterpret_cast<MountPointBuffer*>(buffer.get());
+    data->mReparseTag = IO_REPARSE_TAG_MOUNT_POINT;
+    data->mReparseDataLength = static_cast<WORD>(
+        size - offsetof(MountPointBuffer, mSubstituteNameOffset));
+    data->mSubstituteNameLength = static_cast<WORD>(nameBytes);
+    data->mPrintNameOffset = static_cast<WORD>(nameBytes + sizeof(WCHAR));
+    memcpy(data->mPathBuffer, substitute.get(), nameBytes);
+
+    HANDLE handle = ::CreateFileW(
+        linkPath.get(), GENERIC_WRITE, 0, nullptr, OPEN_EXISTING,
+        FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT, nullptr);
+    if (handle == INVALID_HANDLE_VALUE) {
+      return false;
+    }
+    DWORD returned = 0;
+    const bool ok = ::DeviceIoControl(handle, FSCTL_SET_REPARSE_POINT, data,
+                                      static_cast<DWORD>(size), nullptr, 0,
+                                      &returned, nullptr);
+    ::CloseHandle(handle);
+    return ok;
+  }
+
+  // Makes a directory with one file outside the GMP storage, and a junction to
+  // it in aDir, as a compromised CDM process could. Returns the file.
+  already_AddRefed<nsIFile> LinkToOutsideFile(nsIFile* aDir) {
+    nsCOMPtr<nsIFile> target;
+    EXPECT_NS_SUCCEEDED(
+        NS_GetSpecialDirectory(NS_OS_TEMP_DIR, getter_AddRefs(target)));
+    EXPECT_NS_SUCCEEDED(target->AppendNative("mfcdm-junction-target"_ns));
+    EXPECT_NS_SUCCEEDED(target->CreateUnique(nsIFile::DIRECTORY_TYPE, 0700));
+    mJunctionTargets.AppendElement(target);
+    nsCOMPtr<nsIFile> keep = CloneWithLeaf(target, "keep"_ns);
+    EXPECT_NS_SUCCEEDED(keep->Create(nsIFile::NORMAL_FILE_TYPE, 0600));
+
+    nsCOMPtr<nsIFile> link = CloneWithLeaf(aDir, "link"_ns);
+    EXPECT_NS_SUCCEEDED(link->Create(nsIFile::DIRECTORY_TYPE, 0700));
+    EXPECT_TRUE(CreateJunction(link, target));
+
+    // The junction works: the file is visible through it.
+    nsCOMPtr<nsIFile> throughLink = CloneWithLeaf(link, "keep"_ns);
+    bool exists = false;
+    EXPECT_NS_SUCCEEDED(throughLink->Exists(&exists));
+    EXPECT_TRUE(exists);
+    return keep.forget();
+  }
+
+  static void ExpectJunctionTargetKept(nsIFile* aFile) {
+    bool exists = false;
+    EXPECT_NS_SUCCEEDED(aFile->Exists(&exists));
+    EXPECT_TRUE(exists) << "Clearing must not follow the junction";
+  }
+
   // Returns the node ID record of the MediaFoundation CDM whose salt is
   // aNodeId.
   already_AddRefed<nsIFile> NodeIdRecord(const nsACString& aNodeId) {
@@ -184,6 +283,8 @@ class MFCDMStorageTest : public ::testing::Test {
 
   RefPtr<GeckoMediaPluginServiceParent> mService;
   nsCOMPtr<nsIThread> mGMPThread;
+  // Directories outside the GMP storage that junctions point to.
+  nsTArray<nsCOMPtr<nsIFile>> mJunctionTargets;
 };
 
 TEST_F(MFCDMStorageTest, EachOriginPairHasItsOwnStorage) {
@@ -322,6 +423,45 @@ TEST_F(MFCDMStorageTest, OnlyPlayReadyAndClearKeyHaveNodeIdNames) {
   // Other key systems get no node ID name, so they use a throwaway store and
   // never share the stores of another key system.
   EXPECT_TRUE(GetMFCDMNodeIdName(u"org.example.unknown"_ns).IsEmpty());
+}
+
+TEST_F(MFCDMStorageTest, ClearingASiteKeepsWhatItsLinksPointTo) {
+  nsCString nodeId =
+      GetNodeId(u"https://h.example"_ns, u"https://h.example"_ns);
+  nsCOMPtr<nsIFile> store = StorageDir(nodeId);
+  nsCOMPtr<nsIFile> keep = LinkToOutsideFile(store);
+
+  ForgetThisSite(u"h.example"_ns);
+  EXPECT_FALSE(HasStorageDir(nodeId));
+  ExpectJunctionTargetKept(keep);
+}
+
+TEST_F(MFCDMStorageTest, ClearingEverythingKeepsWhatLinksPointTo) {
+  nsCString nodeId =
+      GetNodeId(u"https://i.example"_ns, u"https://i.example"_ns);
+  nsCOMPtr<nsIFile> store = StorageDir(nodeId);
+  nsCOMPtr<nsIFile> keep = LinkToOutsideFile(store);
+
+  ASSERT_NS_SUCCEEDED(
+      mService->Observe(nullptr, "browser:purge-session-history", nullptr));
+  RunOnGMPThread([] {});
+  EXPECT_FALSE(HasStorageDir(nodeId));
+  ExpectJunctionTargetKept(keep);
+}
+
+TEST_F(MFCDMStorageTest, StartupRemovalKeepsWhatLinksPointTo) {
+  nsCOMPtr<nsIFile> store;
+  ASSERT_NS_SUCCEEDED(mService->GetStorageDir(getter_AddRefs(store)));
+  ASSERT_NS_SUCCEEDED(store->AppendNative(kMFCDMThrowawayDirName));
+  ASSERT_NS_SUCCEEDED(store->AppendNative("store"_ns));
+  ASSERT_NS_SUCCEEDED(store->Create(nsIFile::DIRECTORY_TYPE, 0700));
+  nsCOMPtr<nsIFile> keep = LinkToOutsideFile(store);
+
+  RunOnGMPThread([&] { mService->RemoveMFCDMThrowawayStorage(); });
+  bool exists = false;
+  EXPECT_NS_SUCCEEDED(store->Exists(&exists));
+  EXPECT_FALSE(exists);
+  ExpectJunctionTargetKept(keep);
 }
 
 TEST_F(MFCDMStorageTest, OpaqueAndPrivateOriginsUseThrowawayStores) {

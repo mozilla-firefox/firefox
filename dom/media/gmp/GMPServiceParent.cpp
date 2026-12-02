@@ -183,6 +183,36 @@ already_AddRefed<nsIFile> CloneAndAppend(nsIFile* aFile,
   return f.forget();
 }
 
+// Returns true if aFile is a symbolic link or another reparse point, such as a
+// junction.
+static bool IsLink(nsIFile* aFile) {
+#ifdef XP_WIN
+  nsAutoString path;
+  if (NS_FAILED(aFile->GetPath(path))) {
+    return false;
+  }
+  DWORD attributes = ::GetFileAttributesW(path.get());
+  return attributes != INVALID_FILE_ATTRIBUTES &&
+         (attributes & FILE_ATTRIBUTE_REPARSE_POINT);
+#else
+  bool isLink = false;
+  return NS_SUCCEEDED(aFile->IsSymlink(&isLink)) && isLink;
+#endif
+}
+
+// Removes aFile and everything under it, but does not descend into links: a
+// link is removed itself.
+static nsresult RemoveWithoutFollowingLinks(nsIFile* aFile) {
+  bool isDir = false;
+  if (!IsLink(aFile) && NS_SUCCEEDED(aFile->IsDirectory(&isDir)) && isDir) {
+    DirectoryEnumerator iter(aFile, DirectoryEnumerator::FilesAndDirs);
+    for (nsCOMPtr<nsIFile> entry; (entry = iter.Next()) != nullptr;) {
+      (void)RemoveWithoutFollowingLinks(entry);
+    }
+  }
+  return aFile->Remove(false);
+}
+
 static nsresult GMPPlatformString(nsAString& aOutPlatform) {
   // Append the OS and arch so that we don't reuse the storage if the profile is
   // copied or used under a different bit-ness, or copied to another platform.
@@ -1754,7 +1784,7 @@ void GeckoMediaPluginServiceParent::RemoveMFCDMThrowawayStorage() {
   // closed, and those left by a crashed or killed process.
   bool exists = false;
   if (dir && NS_SUCCEEDED(dir->Exists(&exists)) && exists &&
-      NS_FAILED(dir->Remove(true))) {
+      NS_FAILED(RemoveWithoutFollowingLinks(dir))) {
     GMP_LOG_WARNING("{}::{}: failed to remove the throwaway storage", __CLASS__,
                     __FUNCTION__);
   }
@@ -1987,7 +2017,7 @@ void GeckoMediaPluginServiceParent::ClearNodeIdAndPlugin(
       continue;
     }
 
-    if (NS_FAILED(dirEntry->Remove(true))) {
+    if (NS_FAILED(RemoveWithoutFollowingLinks(dirEntry))) {
       NS_WARNING("Failed to delete GMP storage directory for the node");
     }
   }
@@ -2052,7 +2082,7 @@ void GeckoMediaPluginServiceParent::ClearRecentHistoryOnGMPThread(
       }
       DirectoryEnumerator iter(aPath, DirectoryEnumerator::FilesAndDirs);
       for (nsCOMPtr<nsIFile> dirEntry; (dirEntry = iter.Next()) != nullptr;) {
-        if (IsModifiedAfter(dirEntry)) {
+        if (!IsLink(dirEntry) && IsModifiedAfter(dirEntry)) {
           return true;
         }
       }
@@ -2191,7 +2221,7 @@ void GeckoMediaPluginServiceParent::ClearStorage() {
 
   bool exists = false;
   if (NS_SUCCEEDED(path->Exists(&exists)) && exists &&
-      NS_FAILED(path->Remove(true))) {
+      NS_FAILED(RemoveWithoutFollowingLinks(path))) {
     NS_WARNING("Failed to delete GMP storage directory");
   }
 #ifdef MOZ_WMF_CDM
