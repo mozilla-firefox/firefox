@@ -13,9 +13,7 @@
 /* Only overwrite the deemphasized text color in non-dark mode. */
 @media not (prefers-color-scheme: dark) {
   :host {
-    @media not (prefers-contrast) {
-      --text-color-deemphasized: #737373;
-    }
+    --text-color-deemphasized: #737373;
   }
 }
 

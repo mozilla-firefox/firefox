@@ -65,8 +65,6 @@ dialog {
 
 @media (prefers-color-scheme: dark) {
   dialog {
-    @media not (prefers-contrast) {
-      --background-color-canvas: #42414d;
-    }
+    --background-color-canvas: #42414d;
   }
 }

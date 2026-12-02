@@ -5,9 +5,7 @@
 @import url("chrome://global/content/elements/moz-promo.tokens.css");
 
 :host {
-  @media not (prefers-contrast) {
-    --promo-border-color: transparent;
-  }
+  --promo-border-color: transparent;
 
   display: block;
   margin-block-end: var(--space-large);
@@ -25,13 +23,9 @@
 }
 
 moz-promo {
-  @media not (prefers-contrast) {
-    --promo-background-color: var(--panel-background-color);
-  }
+  --promo-background-color: var(--panel-background-color);
   --promo-padding: var(--space-large);
-  @media not (prefers-contrast) {
-    --promo-border-color: transparent;
-  }
+  --promo-border-color: transparent;
   --font-size-heading-medium: var(--font-size-root);
   width: 100%;
 }

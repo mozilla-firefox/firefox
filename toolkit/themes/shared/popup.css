@@ -19,8 +19,6 @@
   --panel-border-radius: 6px;
 
   @media (-moz-platform: macos) {
-    /* macOS paints the popup's native background, so the panel paints none of its own. */
-    /* stylelint-disable-next-line stylelint-plugin-mozilla/no-unguarded-high-contrast-token-overrides */
     --panel-background-color: none;
     --panel-border-color: transparent;
 
@@ -49,9 +47,7 @@ panel {
   --button-icon-fill: var(--panel-icon-fill);
 
   /* Panel design token theming */
-  @media not (prefers-contrast) {
-    --background-color-canvas: var(--panel-background-color);
-  }
+  --background-color-canvas: var(--panel-background-color);
 
   @media (-moz-platform: linux) and (not (-moz-gtk-csd-transparency-available)) {
     /* On some linux WMs we need to draw square and opaque menus because alpha

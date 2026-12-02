@@ -76,8 +76,6 @@
 
   @media (prefers-contrast) {
     --urlbarview-result-button-background-opacity: 100%;
-    /* Deliberate high contrast styling: secondary text takes the row's own color. */
-    /* stylelint-disable-next-line stylelint-plugin-mozilla/no-unguarded-high-contrast-token-overrides */
     --urlbarview-text-color-secondary: currentColor;
   }
 
@@ -1951,10 +1949,8 @@
 /* search bar popup */
 
 #PopupSearchAutoComplete {
-  @media not (forced-colors) {
-    --panel-text-color: var(--toolbar-field-text-color-focus);
-    --panel-background-color: var(--toolbar-field-background-color-focus);
-  }
+  --panel-text-color: var(--toolbar-field-text-color-focus);
+  --panel-background-color: var(--toolbar-field-background-color-focus);
   --panel-border-color: inherit;
 
   > richlistbox > richlistitem {

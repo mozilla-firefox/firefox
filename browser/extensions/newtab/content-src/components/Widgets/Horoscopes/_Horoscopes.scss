@@ -36,15 +36,9 @@
 
   --badge-padding-block: 1px;
   --badge-padding-inline: var(--space-small);
-
-  @media (forced-colors: none) {
-    --badge-background-color-filled: var(--color-green-40);
-  }
+  --badge-background-color-filled: var(--color-green-40);
   --badge-text-color: var(--badge-text-color-filled);
-
-  @media (forced-colors: none) {
-    --badge-border-color: transparent;
-  }
+  --badge-border-color: transparent;
 }
 
 // Keep the badge readable in High Contrast Mode by using the system accent.
