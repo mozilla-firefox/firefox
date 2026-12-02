@@ -313,8 +313,10 @@ tbody tr:hover {
 
 /* moz-badge only fills its "new" type, so fill the host instead. */
 .ssltokens-protocol-badge {
-  --badge-border-color: transparent;
-  --badge-text-color: contrast-color(var(--ssltokens-kind-color));
+  @media not (forced-colors) {
+    --badge-border-color: transparent;
+    --badge-text-color: contrast-color(var(--ssltokens-kind-color));
+  }
   --badge-padding-block: var(--space-xxsmall);
   --badge-padding-inline: calc(var(--space-xsmall) + var(--space-xxsmall));
   display: inline-flex;
