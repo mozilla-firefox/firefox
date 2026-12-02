@@ -18,7 +18,7 @@ class MediaEngineFake : public MediaEngine {
  public:
   MediaEngineFake();
 
-  void EnumerateDevices(dom::MediaSourceEnum, MediaSinkEnum,
+  void EnumerateDevices(dom::MediaSourceEnum, MediaSinkEnum, bool,
                         nsTArray<RefPtr<MediaDevice>>*) override;
   void InvalidateDesktopCaptureDeviceCache(dom::MediaSourceEnum) override {}
   void Shutdown() override {}

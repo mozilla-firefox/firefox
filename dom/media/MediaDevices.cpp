@@ -370,13 +370,15 @@ RefPtr<MediaDeviceSetRefCnt> MediaDevices::FilterExposedDevices(
       // If we haven't seen a microphone, insert a fake one.
       if (!seenKinds.Contains(MediaDeviceKind::Audioinput)) {
         fakeEngine->EnumerateDevices(MediaSourceEnum::Microphone,
-                                     MediaSinkEnum::Other, fakeDevices);
+                                     MediaSinkEnum::Other,
+                                     /* aChromeCaller = */ false, fakeDevices);
         exposed->InsertElementAt(0, fakeDevices->LastElement());
       }
       // If we haven't seen a camera, insert a fake one.
       if (!seenKinds.Contains(MediaDeviceKind::Videoinput)) {
         fakeEngine->EnumerateDevices(MediaSourceEnum::Camera,
-                                     MediaSinkEnum::Other, fakeDevices);
+                                     MediaSinkEnum::Other,
+                                     /* aChromeCaller = */ false, fakeDevices);
         exposed->InsertElementAt(1, fakeDevices->LastElement());
       }
       // If we haven't seen a speaker, insert a fake one.
