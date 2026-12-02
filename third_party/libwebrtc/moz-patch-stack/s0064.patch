@@ -6,9 +6,9 @@ Subject: Bug 1833237 - (fix-f0be3bee1f) remove reference to
 Mercurial Revision: https://hg.mozilla.org/mozilla-central/rev/8ff886a4d366b4be35b329d1ef733a6df542067c
 ---
  modules/video_capture/BUILD.gn                      | 4 ++++
- modules/video_capture/linux/device_info_pipewire.cc | 4 ++--
+ modules/video_capture/linux/device_info_pipewire.cc | 3 ++-
  modules/video_capture/linux/device_info_pipewire.h  | 3 ++-
- 3 files changed, 8 insertions(+), 3 deletions(-)
+ 3 files changed, 8 insertions(+), 2 deletions(-)
 
 diff --git a/modules/video_capture/BUILD.gn b/modules/video_capture/BUILD.gn
 index 020fdd713a..0262372568 100644
@@ -26,10 +26,10 @@ index 020fdd713a..0262372568 100644
      }
      if (is_win) {
 diff --git a/modules/video_capture/linux/device_info_pipewire.cc b/modules/video_capture/linux/device_info_pipewire.cc
-index 7eaf5fbd70..7748fcf08f 100644
+index 7eaf5fbd70..cdb23e8510 100644
 --- a/modules/video_capture/linux/device_info_pipewire.cc
 +++ b/modules/video_capture/linux/device_info_pipewire.cc
-@@ -43,9 +43,9 @@ int32_t DeviceInfoPipeWire::GetDeviceName(uint32_t deviceNumber,
+@@ -43,7 +43,8 @@ int32_t DeviceInfoPipeWire::GetDeviceName(uint32_t deviceNumber,
                                            char* deviceUniqueIdUTF8,
                                            uint32_t deviceUniqueIdUTF8Length,
                                            char* productUniqueIdUTF8,
@@ -37,10 +37,8 @@ index 7eaf5fbd70..7748fcf08f 100644
 +                                          uint32_t productUniqueIdUTF8Length,
 +                                          pid_t* pid) {
    RTC_CHECK(pipewire_session_);
--
-   if (deviceNumber >= NumberOfDevices())
-     return -1;
  
+   if (deviceNumber >= NumberOfDevices())
 diff --git a/modules/video_capture/linux/device_info_pipewire.h b/modules/video_capture/linux/device_info_pipewire.h
 index 5d0fc6740a..b3e6de6fee 100644
 --- a/modules/video_capture/linux/device_info_pipewire.h
