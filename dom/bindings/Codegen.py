@@ -2086,27 +2086,6 @@ class CGAbstractClassHook(CGAbstractStaticMethod):
         assert False  # Override me!
 
 
-class CGGetWrapperCacheHook(CGAbstractClassHook):
-    """
-    A hook for GetWrapperCache, used by HasReleasedWrapper to get the
-    nsWrapperCache pointer for a non-nsISupports object.
-    """
-
-    def __init__(self, descriptor):
-        args = [Argument("JS::Handle<JSObject*>", "obj")]
-        CGAbstractClassHook.__init__(
-            self, descriptor, GETWRAPPERCACHE_HOOK_NAME, "nsWrapperCache*", args
-        )
-
-    def generate_code(self):
-        assert self.descriptor.wrapperCache
-        return dedent(
-            """
-            return self;
-            """
-        )
-
-
 class CGDefineHTMLAttributeSlots(CGThing):
     """
     Function to get the slots object for reflected HTML attributes that return
