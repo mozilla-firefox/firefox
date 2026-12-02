@@ -326,6 +326,7 @@ class GleanCrashReporterService(
             }
             extras.setIfAbsent(Annotation.ProcessType) { JsonPrimitive(processType) }
             crash.remoteType?.let { extras.setIfAbsent(Annotation.RemoteType) { JsonPrimitive(it) } }
+            appName?.let { extras.setIfAbsent(Annotation.ProductName) { JsonPrimitive(it) } }
             extras.setIfAbsent(Annotation.CrashType) {
                 JsonPrimitive("${if (!crash.isFatal) "non-" else ""}fatal native crash")
             }

@@ -34,6 +34,38 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 
+fun JsonObject.assertCommonMetricValues() {
+    assertEquals("Android", get("crash.os")?.jsonPrimitive?.content)
+    assertEquals("Product", get("crash.product_name")?.jsonPrimitive?.content)
+    assertEquals("12000000", get("crash.startup_time")?.jsonPrimitive?.content)
+    // We can't check for "crash.startup_time" because it relies on runtime tags which aren't set in tests.
+    val metricsShouldExist =
+        listOf(
+            "crash.application_build_id",
+            "crash.android_board",
+            "crash.android_brand",
+            "crash.android_cpu_abi",
+            "crash.android_device",
+            "crash.android_display",
+            "crash.android_fingerprint",
+            "crash.android_hardware",
+            "crash.android_manufacturer",
+            "crash.android_model",
+            "crash.android_package_name",
+            "crash.android_version",
+            "crash.android_version",
+            "crash.cpu_architecture",
+            "crash.event_id",
+            "crash.install_time",
+            "crash.os_version",
+            "crash.time",
+            "crash.useragent_locale",
+        )
+    for (metricName in metricsShouldExist) {
+        assertNotNull(get(metricName), "$metricName was missing")
+    }
+}
+
 @RunWith(AndroidJUnit4::class)
 class GleanCrashReporterServiceTest {
     private val context: Context
@@ -187,7 +219,7 @@ class GleanCrashReporterServiceTest {
 
     @Test
     fun gleanCrashReporterServiceReadsExtras() {
-        val service = GleanCrashReporterService(context)
+        val service = GleanCrashReporterService(context, appName = "Product")
         val stackTracesAnnotation =
             """
         {
@@ -305,6 +337,7 @@ class GleanCrashReporterServiceTest {
                 processType = "main",
                 breadcrumbs = arrayListOf(),
                 remoteType = null,
+                runtimeTags = mapOf(RuntimeTag.START_TIME to "12000000"),
             )
 
         var pingSent = false
@@ -315,9 +348,7 @@ class GleanCrashReporterServiceTest {
             )
             assertEquals("main", get("crash.process_type")?.jsonPrimitive?.content)
             assertEquals("d462c4b4-a9f8-4244-b526-7435fcdc4403", get("crash.event_id")?.jsonPrimitive?.content)
-            assertEquals("Android", get("crash.os")?.jsonPrimitive?.content)
-            assertNotNull(get("crash.os_version"))
-            assertNotNull(get("crash.cpu_architecture"))
+            assertCommonMetricValues()
             assertEquals(
                 "fatal native crash",
                 get("crash.crash_type")?.jsonPrimitive?.content,
@@ -361,7 +392,7 @@ class GleanCrashReporterServiceTest {
 
     @Test
     fun gleanCrashReporterServiceSendsExceptionCrashPings() {
-        val service = GleanCrashReporterService(context)
+        val service = GleanCrashReporterService(context, appName = "Product")
 
         val crash =
             Crash.UncaughtExceptionCrash(
@@ -372,6 +403,7 @@ class GleanCrashReporterServiceTest {
                     mapOf(
                         RuntimeTag.VERSION_NAME to "142.0.0",
                         RuntimeTag.BUILD_ID to "1337",
+                        RuntimeTag.START_TIME to "12000000",
                     ),
                 uuid = "2b341259-e273-47a8-8a31-86c7ebe2e6f8",
             )
@@ -384,9 +416,7 @@ class GleanCrashReporterServiceTest {
             )
             assertEquals("main", get("crash.process_type")?.jsonPrimitive?.content)
             assertEquals("2b341259-e273-47a8-8a31-86c7ebe2e6f8", get("crash.event_id")?.jsonPrimitive?.content)
-            assertEquals("Android", get("crash.os")?.jsonPrimitive?.content)
-            assertNotNull(get("crash.os_version"))
-            assertNotNull(get("crash.cpu_architecture"))
+            assertCommonMetricValues()
             assertEquals(
                 "uncaught exception",
                 get("crash.crash_type")?.jsonPrimitive?.content,
