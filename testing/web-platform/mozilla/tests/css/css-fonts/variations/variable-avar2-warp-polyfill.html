@@ -1,0 +1,41 @@
+<!doctype html>
+<html class="reftest-wait">
+  <title>avar v2 polyfill: designspace warp matching an avar v1 font</title>
+  <link rel="help" href="https://www.iso.org/standard/87621.html" />
+  <link rel="match" href="/css/css-fonts/variations/variable-avar2-warp-ref.html" />
+  <link rel="mismatch" href="/css/css-fonts/variations/variable-avar2-warp-mismatch.html" />
+  <meta charset="utf-8" />
+  <!-- This test is a copy of /css/css-fonts/variations/variable-avar2-warp.html.
+       The test metadata sets gfx.font_rendering.avar2.force_polyfill. -->
+  <style>
+    @font-face {
+      font-family: avar2test_avar2;
+      src: url(/css/css-fonts/resources/avar/DesignSpaceWarpTestAvar2[opsz\,wdth\,wght].ttf);
+    }
+
+    body {
+      font-family: avar2test_avar2, sans-serif;
+      font-size: 200px;
+    }
+
+    .light-expanded {
+      font-variation-settings:
+        "wght" 100,
+        "wdth" 125;
+    }
+
+    .bold-condensed {
+      font-variation-settings:
+        "wght" 900,
+        "wdth" 75;
+    }
+  </style>
+  H
+  <span class="light-expanded">H</span>
+  <span class="bold-condensed">H</span>
+  <script>
+    document.fonts.ready.then(() => {
+      document.documentElement.classList.remove("reftest-wait");
+    });
+  </script>
+</html>

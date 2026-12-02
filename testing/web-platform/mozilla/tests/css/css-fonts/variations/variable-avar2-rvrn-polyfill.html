@@ -1,0 +1,41 @@
+<!doctype html>
+<html class="reftest-wait">
+  <title>avar v2 polyfill: glyph substitution matching an avar v1 font</title>
+  <link rel="help" href="https://www.iso.org/standard/87621.html" />
+  <link rel="match" href="/css/css-fonts/variations/variable-avar2-rvrn-ref.html" />
+  <link rel="mismatch" href="/css/css-fonts/variations/variable-avar2-rvrn-mismatch.html" />
+  <meta charset="utf-8" />
+  <!-- This test is a copy of /css/css-fonts/variations/variable-avar2-rvrn.html.
+       The test metadata sets gfx.font_rendering.avar2.force_polyfill. -->
+  <style>
+    @font-face {
+      font-family: avar2test_avar2substitution;
+      src: url(/css/css-fonts/resources/avar/rvrnTestAvar2[opsz\,wdth\,wght].ttf);
+    }
+
+    body {
+      font-family: avar2test_avar2substitution, sans-serif;
+      font-size: 220px;
+    }
+
+    .variable-alternates {
+      font-variation-settings:
+        "wght" 1000,
+        "wdth" 90;
+    }
+
+    .avar-alternates {
+      font-variation-settings:
+        "wght" 1000,
+        "wdth" 75;
+    }
+  </style>
+  H
+  <span class="variable-alternates">H</span>
+  <span class="avar-alternates">H</span>
+  <script>
+    document.fonts.ready.then(() => {
+      document.documentElement.classList.remove("reftest-wait");
+    });
+  </script>
+</html>

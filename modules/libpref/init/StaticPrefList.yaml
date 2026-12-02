@@ -8159,6 +8159,13 @@
     mirror: always
 #endif
 
+# Whether to always use the avar v2 polyfill even if the platform rasterizer
+# supports it.
+- name: gfx.font_rendering.avar2.force_polyfill
+  type: RelaxedAtomicBool
+  value: false
+  mirror: always
+
 - name: gfx.font_rendering.opentype_svg.enabled
   type: RelaxedAtomicBool
   value: true

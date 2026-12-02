@@ -5,7 +5,17 @@
 #include "gfxFontUtils.h"
 #include "gtest/gtest.h"
 #include "harfbuzz/hb-ot.h"
+#include "mozilla/Preferences.h"
 #include "mozilla/gfx/FontData.h"
+
+TEST(Avar2, ForcePolyfillPref)
+{
+  gfxPlatform::GetPlatform();
+  static const char kPref[] = "gfx.font_rendering.avar2.force_polyfill";
+  EXPECT_EQ(NS_OK, mozilla::Preferences::SetBool(kPref, true));
+  EXPECT_FALSE(gfxPlatform::HasNativeAvar2Support());
+  mozilla::Preferences::ClearUser(kPref);
+}
 
 static const char kAvar2KernFont[] = "avar2_kern_test.ttf";
 

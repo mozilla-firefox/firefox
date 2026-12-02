@@ -1,0 +1,31 @@
+<!doctype html>
+<html class="reftest-wait">
+  <title>avar v2 polyfill: font-weight and font-stretch use the original axis ranges</title>
+  <link rel="match" href="variable-avar2-polyfill-axis-ranges-ref.html" />
+  <meta charset="utf-8" />
+  <!-- The test metadata sets gfx.font_rendering.avar2.force_polyfill.
+       In the polyfill font, each axis has the range -16384 to 16384. CSS
+       properties must use the original font's axis ranges. -->
+  <style>
+    @font-face {
+      font-family: avar2test_avar2;
+      src: url(/css/css-fonts/resources/avar/DesignSpaceWarpTestAvar2[opsz\,wdth\,wght].ttf);
+    }
+
+    body {
+      font-family: avar2test_avar2, sans-serif;
+      font-size: 200px;
+    }
+
+    .bold-condensed {
+      font-weight: 900;
+      font-stretch: 75%;
+    }
+  </style>
+  <span class="bold-condensed">H</span>
+  <script>
+    document.fonts.ready.then(() => {
+      document.documentElement.classList.remove("reftest-wait");
+    });
+  </script>
+</html>

@@ -797,6 +797,9 @@ bool gfxPlatform::HasVariationFontSupport() {
 }
 
 bool gfxPlatform::HasNativeAvar2Support() {
+  if (StaticPrefs::gfx_font_rendering_avar2_force_polyfill()) {
+    return false;
+  }
   if (sHasNativeAvar2Support < 0) {
 #if defined(XP_WIN)
     sHasNativeAvar2Support = gfxWindowsPlatform::CheckAvar2Support();

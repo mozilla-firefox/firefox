@@ -1,0 +1,27 @@
+<!doctype html>
+<html class="reftest-wait">
+  <meta charset="utf-8" />
+  <style>
+    @font-face {
+      font-family: avar2test_avar2;
+      src: url(/css/css-fonts/resources/avar/DesignSpaceWarpTestAvar2[opsz\,wdth\,wght].ttf);
+    }
+
+    body {
+      font-family: avar2test_avar2, sans-serif;
+      font-size: 200px;
+    }
+
+    .bold-condensed {
+      font-variation-settings:
+        "wght" 900,
+        "wdth" 75;
+    }
+  </style>
+  <span class="bold-condensed">H</span>
+  <script>
+    document.fonts.ready.then(() => {
+      document.documentElement.classList.remove("reftest-wait");
+    });
+  </script>
+</html>
