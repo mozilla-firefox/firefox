@@ -21,12 +21,14 @@ firefox.ai.runtime:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2046983
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2058478
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2097021
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2063339
     data_reviews:
       - https://phabricator.services.mozilla.com/D238583
       - https://phabricator.services.mozilla.com/D270909
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2046983
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2058478
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2097021
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2063339
     data_sensitivity:
       - interaction
     notification_emails:
@@ -68,7 +70,8 @@ firefox.ai.runtime:
       outcome:
         type: string
         description: >
-          How the attempt ended: success or error.
+          How the attempt ended: success, error or aborted. aborted: the caller
+          aborted the attempt, or the engine was terminated during it.
       error:
         type: string
         description: >
@@ -86,9 +89,11 @@ firefox.ai.runtime:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=1891685
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2015825
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2097021
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2063339
     data_reviews:
       - https://phabricator.services.mozilla.com/D238583
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2097021
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2063339
     data_sensitivity:
       - interaction
     notification_emails:
@@ -110,8 +115,8 @@ firefox.ai.runtime:
       outcome:
         type: string
         description: >
-          How the download ended: success, or error when any of its files
-          failed.
+          How the download ended: success, error or aborted. error: a file
+          failed. aborted: the caller aborted a file and no file failed.
       error:
         type: string
         description: >

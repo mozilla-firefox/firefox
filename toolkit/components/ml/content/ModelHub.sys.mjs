@@ -1758,7 +1758,7 @@ export class ModelHub {
   /**
    * The downloads under way, by session.
    *
-   * @type {Map<string, { start: number, files: number, bytes: number, failedFiles: number, error: unknown }>}
+   * @type {Map<string, { start: number, files: number, bytes: number, failedFiles: number, aborted: boolean, error: unknown }>}
    */
   #downloads = new Map();
 
@@ -2267,15 +2267,20 @@ export class ModelHub {
       return;
     }
     this.#downloads.delete(sessionId);
+    let outcome = "success";
+    if (download.failedFiles) {
+      outcome = "error";
+    } else if (download.aborted) {
+      outcome = "aborted";
+    }
     Glean.firefoxAiRuntime.modelDownload.record({
       engine_id: engineId,
       feature_id: featureId,
       model_id: model,
       model_revision: revision,
-      outcome: download.failedFiles ? "error" : "success",
-      error: download.failedFiles
-        ? lazy.MLTelemetry.errorName(download.error)
-        : null,
+      outcome,
+      error:
+        outcome === "error" ? lazy.MLTelemetry.errorName(download.error) : null,
       duration: Math.floor(ChromeUtils.now() - download.start),
       files: download.files,
       bytes: download.bytes,
@@ -2460,10 +2465,18 @@ export class ModelHub {
    * @param {string} config.sessionId
    * @param {boolean} config.success
    * @param {unknown} [config.error]
+   * @param {boolean} [config.aborted] - Whether the caller aborted the file.
    * @param {number} [config.bytes] - The size of the file that arrived.
    * @param {number} config.startedAt - When the shared download actually began.
    */
-  #recordDownloadAttempt({ sessionId, success, error, bytes = 0, startedAt }) {
+  #recordDownloadAttempt({
+    sessionId,
+    success,
+    error,
+    aborted = false,
+    bytes = 0,
+    startedAt,
+  }) {
     let download = this.#downloads.get(sessionId);
     if (!download) {
       download = {
@@ -2471,6 +2484,7 @@ export class ModelHub {
         files: 0,
         bytes: 0,
         failedFiles: 0,
+        aborted: false,
         error: null,
       };
       this.#downloads.set(sessionId, download);
@@ -2478,6 +2492,8 @@ export class ModelHub {
     if (success) {
       download.files += 1;
       download.bytes += bytes;
+    } else if (aborted) {
+      download.aborted = true;
     } else {
       download.failedFiles += 1;
       download.error = /** @type {any} */ (error)?.cause ?? error;
@@ -2569,6 +2585,7 @@ export class ModelHub {
           sessionId,
           success,
           error,
+          aborted: !!abortSignal?.aborted,
           bytes,
           startedAt: inFlight.downloadStartedAt,
         });
