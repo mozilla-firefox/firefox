@@ -29,6 +29,13 @@
   }
 }
 
+panel {
+  @media (forced-colors) and (-moz-windows-mica-popups) {
+    --panel-background-color: Canvas;
+    --panel-text-color: CanvasText;
+  }
+}
+
 :is(menupopup, panel) {
   /* We can always render in the preferred color scheme (unless otherwise
    * overridden). */
