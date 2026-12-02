@@ -16,6 +16,7 @@ run-if = [
 ]
 
 ["test_dynamicLauncher.js"]
+head = "head_dbusmock.js"
 environment = [
   "XPCSHELL_TEST=1",
   # The following prevents gsettings from initializing dbus before our mock is

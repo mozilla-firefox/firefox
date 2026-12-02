@@ -4,8 +4,6 @@
 
 ChromeUtils.defineESModuleGetters(this, {
   ShellService: "moz-src:///browser/components/shell/ShellService.sys.mjs",
-  Subprocess: "resource://gre/modules/Subprocess.sys.mjs",
-  TestUtils: "resource://testing-common/TestUtils.sys.mjs",
   XPCOMUtils: "resource://gre/modules/XPCOMUtils.sys.mjs",
 });
 
@@ -52,109 +50,11 @@ function objectFromDesktopEntry(aINI) {
   return result;
 }
 
-const portalBusName = "org.freedesktop.portal.Desktop";
-const portalObjectPath = "/org/freedesktop/portal/desktop";
 const portalInterfaceName = "org.freedesktop.portal.DynamicLauncher";
-const dbusMockInterface = "org.freedesktop.DBus.Mock";
-const addObjectMethod = `${dbusMockInterface}.AddObject`;
-const addMethodMethod = `${dbusMockInterface}.AddMethod`;
-const emitSignalDetailedMethod = `${dbusMockInterface}.EmitSignalDetailed`;
-const getCallsMethod = `${dbusMockInterface}.GetCalls`;
-const clearCallsMethod = `${dbusMockInterface}.ClearCalls`;
-const resetMethod = `${dbusMockInterface}.Reset`;
 const mockRequestObjectPath = "/org/freedesktop/portal/desktop/request";
 
-var DBUS_SESSION_BUS_ADDRESS = "";
-var DBUS_SESSION_BUS_PID = 0; // eslint-disable-line no-unused-vars
-var DBUS_MOCK = null;
-var gdbusCmd = null;
-
-async function callDbusMethod(objectPath, methodName, args) {
-  let mockProcess = await Subprocess.call({
-    command: gdbusCmd,
-    arguments: [
-      "call",
-      "--session",
-      "-d",
-      portalBusName,
-      "-o",
-      objectPath,
-      "-m",
-      methodName,
-      ...args,
-    ],
-  });
-  return mockProcess.wait();
-}
-
-// Launches a D-Bus daemon that the tests will run under, and sets it (via
-// environment variables) to be used as the D-Bus connection. Additionally, sets
-// up dbusmock to allow the test to create fake D-Bus objects; this avoids
-// needing to display UI to the user, or depending on the details of the
-// specific portal they have installed.
 add_setup(async function setup() {
-  // Start and use a separate message bus for the tests, to not interfere with
-  // the current's session message bus.
-  let dbus = await Subprocess.call({
-    command: await Subprocess.pathSearch("dbus-launch"),
-  });
-  await dbus.wait();
-  let stdout = await dbus.stdout.readString();
-  let lines = stdout.split("\n");
-  for (let i in lines) {
-    let tokens = lines[i].split("=");
-    switch (tokens.shift()) {
-      case "DBUS_SESSION_BUS_ADDRESS":
-        DBUS_SESSION_BUS_ADDRESS = tokens.join("=");
-        break;
-      case "DBUS_SESSION_BUS_PID":
-        DBUS_SESSION_BUS_PID = tokens.join();
-        break;
-      default:
-    }
-  }
-
-  gdbusCmd = await Subprocess.pathSearch("gdbus");
-
-  Services.env.set("DBUS_SESSION_BUS_ADDRESS", DBUS_SESSION_BUS_ADDRESS);
-  Services.env.set("GTK_USE_PORTAL", "1");
-
-  // dbusmock is used to mock the native messaging portal's D-Bus API.
-  DBUS_MOCK = await Subprocess.call({
-    command: await Subprocess.pathSearch("python3"),
-    arguments: [
-      "-m",
-      "dbusmock",
-      portalBusName,
-      portalObjectPath,
-      portalInterfaceName,
-      // vvvvvvvvvvvvv why is this needed?!
-      "-l",
-      "/dev/null",
-    ],
-  });
-
-  // Wait until dbusmock is ready
-  await TestUtils.waitForCondition(async () => {
-    let res = await callDbusMethod(
-      portalObjectPath,
-      "org.freedesktop.DBus.Mock.GetCalls",
-      []
-    );
-    return res.exitCode == 0;
-  }, "waiting for dbusmock");
-
-  registerCleanupFunction(async function () {
-    await DBUS_MOCK.kill();
-    // XXX: While this works locally, it consistently fails when tests are run
-    // in CI, with "xpcshell return code: -15". This needs to be investigated
-    // further. This leaves a stray dbus-daemon process behind,
-    // which isn't ideal, but is harmless.
-    /*await lazy.Subprocess.call({
-      command: await lazy.Subprocess.pathSearch("kill"),
-      arguments: ["-SIGQUIT", DBUS_SESSION_BUS_PID],
-    });*/
-  });
+  await startPortalMock(portalInterfaceName);
 });
 
 /**
