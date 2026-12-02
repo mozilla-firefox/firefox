@@ -938,9 +938,7 @@ textarea:autofill {
  * Other divergences are due to us not supporting calc-size(). */
   /* stylelint-disable-next-line at-rule-no-unknown */
   @appearance-base {
-    /* File and image inputs have no default appearance, so they can't start
-     * or end a base subtree, and must not pick these up from a base ancestor. */
-    input:not([type="file"], [type="image"]),
+    input,
     textarea,
     button,
     ::file-selector-button,
@@ -954,7 +952,7 @@ textarea:autofill {
       background-color: transparent;
     }
 
-    input:not([type="file"], [type="image"], [type="range"], [type="checkbox"][switch]),
+    input:not([type="file"], [type="range"], [type="checkbox"][switch]),
     textarea,
     button,
     ::file-selector-button,

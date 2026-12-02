@@ -360,7 +360,6 @@ where
                 unvisited_context.builder.substitution_functions.clone();
             context.builder.writing_mode = unvisited_context.builder.writing_mode;
             context.builder.color_scheme = unvisited_context.builder.color_scheme;
-            context.included_cascade_flags = unvisited_context.included_cascade_flags;
             // We never insert visited styles into the cache so we don't need to try looking it up.
             // It also wouldn't be super-profitable, only a handful :visited properties are
             // non-inherited.
@@ -481,35 +480,18 @@ where
 /// This is a bit of a clunky way of achieving this.
 type DeclarationsToApplyUnlessOverriden = SmallVec<[PropertyDeclaration; 2]>;
 
-enum AppearanceSubtree {
-    Base,
-    Native,
-    Unchanged,
-}
-
-/// Whether an element starts an appearance: base subtree, or is a form control without base
-/// appearance, which ends any base subtree it is in.
-fn appearance_subtree(context: &computed::Context) -> AppearanceSubtree {
+fn is_base_appearance(context: &computed::Context) -> bool {
     use computed::Appearance;
     let box_style = context.builder.get_box();
-    let default_appearance = *box_style.get__moz_default_appearance();
-    if default_appearance == Appearance::None {
-        return AppearanceSubtree::Unchanged;
-    }
-    let is_base = match *box_style.get_appearance() {
+    match *box_style.get_appearance() {
         Appearance::BaseSelect => {
             matches!(
-                default_appearance,
+                box_style.get__moz_default_appearance(),
                 Appearance::Listbox | Appearance::Menulist
             )
         },
-        Appearance::Base => true,
+        Appearance::Base => *box_style.get__moz_default_appearance() != Appearance::None,
         _ => false,
-    };
-    if is_base {
-        AppearanceSubtree::Base
-    } else {
-        AppearanceSubtree::Native
     }
 }
 
@@ -976,24 +958,15 @@ impl<'a> Cascade<'a> {
     ) {
         use crate::properties::PrioritaryPropertyId::*;
         match id {
-            Appearance => match appearance_subtree(context) {
-                AppearanceSubtree::Base => {
+            Appearance => {
+                if is_base_appearance(context) {
                     context
                         .style()
                         .add_flags(ComputedValueFlags::IS_IN_APPEARANCE_BASE_SUBTREE);
                     context
                         .included_cascade_flags
                         .insert(RuleCascadeFlags::APPEARANCE_BASE);
-                },
-                AppearanceSubtree::Native => {
-                    context
-                        .style()
-                        .remove_flags(ComputedValueFlags::IS_IN_APPEARANCE_BASE_SUBTREE);
-                    context
-                        .included_cascade_flags
-                        .remove(RuleCascadeFlags::APPEARANCE_BASE);
-                },
-                AppearanceSubtree::Unchanged => {},
+                }
             },
             WritingMode | Direction | TextOrientation => {
                 context.builder.writing_mode =
