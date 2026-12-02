@@ -6700,9 +6700,7 @@ interface GleanImpl {
   }
 
   firefoxAiRuntime: {
-    engineCreationFailure: GleanEventWithExtras<{ engineId?: string, error?: string, featureId?: string, flow_id?: string, host_process?: string, modelId?: string, taskName?: string }>;
-    engineCreationSuccess: Record<"about-inference"|"about-inference-memories"|"autofill-ml"|"default-engine"|"link-preview"|"ml-suggest-intent"|"ml-suggest-ner"|"pdfjs"|"smart-intent"|"smart-openai"|"smart-openai-memories-generation"|"smart-openai-memories-usage"|"smart-tab-embedding-engine"|"smart-tab-topic-engine"|"title-generation-engine"|"webextension", GleanTimingDistribution>;
-    engineCreationSuccessFlow: GleanEventWithExtras<{ device_kind?: string, duration?: string|number, engineId?: string, flow_id?: string, host_process?: string }>;
+    engineCreation: GleanEventWithExtras<{ backend?: string, device_kind?: string, duration?: string|number, engine_id?: string, error?: string, flow_id?: string, host_process?: string, model_id?: string, outcome?: string }>;
     engineRun: GleanEventWithExtras<{ average_chunk_time?: string|number, backend?: string, backend_source_revision?: string, character_count?: string|number, cores?: string|number, cpu_milliseconds?: string|number, cpu_utilization?: string|number, device_kind?: string, engine_id?: string, error?: string, feature_id?: string, flow_id?: string, host_process?: string, input_tokens?: string|number, memory_bytes?: string|number, model_id?: string, outcome?: string, output_tokens?: string|number, system_memory_mb?: string|number, time_to_first_chunk?: string|number, wall_milliseconds?: string|number }>;
     modelDeletion: GleanEventWithExtras<{ deleted_by?: string, model_id?: string, model_revision?: string }>;
     modelDownload: GleanEventWithExtras<{ bytes?: string|number, duration?: string|number, engine_id?: string, error?: string, failed_files?: string|number, feature_id?: string, files?: string|number, model_id?: string, model_revision?: string, outcome?: string }>;

@@ -1422,12 +1422,20 @@ async function dropNewPortMessages() {
   return { sandbox, mlEngineParent };
 }
 
+/**
+ * @returns {number} How many engine_creation events recorded a failure.
+ */
+function failedCreations() {
+  return (Glean.firefoxAiRuntime.engineCreation.testGetValue() ?? []).filter(
+    ({ extra }) => extra.outcome === "error"
+  ).length;
+}
+
 add_task(async function test_engine_creation_ends_when_aborted_before_ready() {
   const { cleanup } = await setup();
   const { sandbox } = await dropNewPortMessages();
   const controller = new AbortController();
-  const failureCount =
-    Glean.firefoxAiRuntime.engineCreationFailure.testGetValue()?.length ?? 0;
+  const failureCount = failedCreations();
 
   const creation = createEngine(MOZ_ECHO_OPTIONS_RAW, null, controller.signal);
   await TestUtils.waitForCondition(
@@ -1447,7 +1455,7 @@ add_task(async function test_engine_creation_ends_when_aborted_before_ready() {
     "Aborting releases the engine lock"
   );
   Assert.equal(
-    Glean.firefoxAiRuntime.engineCreationFailure.testGetValue()?.length ?? 0,
+    failedCreations(),
     failureCount,
     "Aborting engine creation does not record a failure"
   );
@@ -1462,8 +1470,7 @@ add_task(async function test_engine_lock_waiter_ends_when_aborted() {
   const { sandbox, mlEngineParent } = await dropNewPortMessages();
   const getEngineSpy = sandbox.spy(mlEngineParent, "getEngine");
   const controller = new AbortController();
-  const failureCount =
-    Glean.firefoxAiRuntime.engineCreationFailure.testGetValue()?.length ?? 0;
+  const failureCount = failedCreations();
 
   const firstCreation = createEngine(MOZ_ECHO_OPTIONS_RAW);
   await TestUtils.waitForCondition(
@@ -1492,7 +1499,7 @@ add_task(async function test_engine_lock_waiter_ends_when_aborted() {
     "The first engine creation still holds the engine lock"
   );
   Assert.equal(
-    Glean.firefoxAiRuntime.engineCreationFailure.testGetValue()?.length ?? 0,
+    failedCreations(),
     failureCount,
     "A caller abort does not record an engine creation failure"
   );
@@ -1509,7 +1516,7 @@ add_task(async function test_engine_lock_waiter_ends_when_aborted() {
     "The engine lock is released"
   );
   Assert.equal(
-    Glean.firefoxAiRuntime.engineCreationFailure.testGetValue()?.length ?? 0,
+    failedCreations(),
     failureCount + 1,
     "The inference process shutting down records an engine creation failure"
   );
