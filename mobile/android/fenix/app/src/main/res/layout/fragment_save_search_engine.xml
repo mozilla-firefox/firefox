@@ -97,8 +97,7 @@
                 android:layout_height="wrap_content"
                 android:text="@string/exceptions_empty_message_learn_more_link"
                 android:textColor="?attr/colorTertiary"
-                android:visibility="visible"
-                app:layout_constraintTop_toBottomOf="@id/exceptions_empty_message" />
+                android:visibility="visible" />
         </LinearLayout>
 
         <TextView
@@ -151,7 +150,6 @@
                 android:text="@string/exceptions_empty_message_learn_more_link"
                 android:textColor="?attr/colorTertiary"
                 android:visibility="visible"
-                app:layout_constraintTop_toBottomOf="@id/exceptions_empty_message"
                 android:paddingBottom="16dp"/>
         </LinearLayout>
 

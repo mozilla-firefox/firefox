@@ -9,21 +9,22 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.fragment.app.Fragment
+import androidx.fragment.compose.content
 import androidx.navigation.fragment.findNavController
-import mozilla.components.lib.state.ext.consumeFrom
+import mozilla.components.lib.state.ext.observeAsComposableState
 import mozilla.components.lib.state.helpers.StoreProvider.Companion.fragmentStore
 import org.mozilla.fenix.R
-import org.mozilla.fenix.databinding.FragmentExceptionsBinding
 import org.mozilla.fenix.e2e.SystemInsetsPaddedFragment
+import org.mozilla.fenix.exceptions.trackingprotection.ui.TrackingProtectionExceptionsScreen
 import org.mozilla.fenix.ext.openToBrowser
 import org.mozilla.fenix.ext.requireComponents
 import org.mozilla.fenix.ext.showToolbar
+import org.mozilla.fenix.theme.FirefoxTheme
 
 /** Displays a list of sites that are exempted from Tracking Protection, along with controls to remove the exception. */
 class TrackingProtectionExceptionsFragment : Fragment(), SystemInsetsPaddedFragment {
 
     private lateinit var exceptionsStore: ExceptionsFragmentStore
-    private var exceptionsView: TrackingProtectionExceptionsView? = null
     private lateinit var exceptionsInteractor: DefaultTrackingProtectionExceptionsInteractor
 
     override fun onResume() {
@@ -36,12 +37,6 @@ class TrackingProtectionExceptionsFragment : Fragment(), SystemInsetsPaddedFragm
         container: ViewGroup?,
         savedInstanceState: Bundle?,
     ): View {
-        val binding =
-            FragmentExceptionsBinding.inflate(
-                inflater,
-                container,
-                false,
-            )
         exceptionsStore =
             fragmentStore(ExceptionsFragmentState(items = emptyList())) {
                     ExceptionsFragmentStore(it)
@@ -60,23 +55,12 @@ class TrackingProtectionExceptionsFragment : Fragment(), SystemInsetsPaddedFragm
                     )
                 },
             )
-        exceptionsView =
-            TrackingProtectionExceptionsView(
-                binding.exceptionsLayout,
-                exceptionsInteractor,
-            )
         exceptionsInteractor.reloadExceptions()
-        return binding.root
-    }
-
-    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        consumeFrom(exceptionsStore) {
-            exceptionsView?.update(it.items)
+        return content {
+            FirefoxTheme {
+                val state = exceptionsStore.observeAsComposableState { it }.value
+                TrackingProtectionExceptionsScreen(state = state, interactor = exceptionsInteractor)
+            }
         }
-    }
-
-    override fun onDestroyView() {
-        super.onDestroyView()
-        exceptionsView = null
     }
 }

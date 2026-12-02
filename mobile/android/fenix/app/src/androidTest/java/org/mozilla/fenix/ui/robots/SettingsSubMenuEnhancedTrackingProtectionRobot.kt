@@ -414,21 +414,6 @@ class SettingsSubMenuEnhancedTrackingProtectionRobot {
             SettingsRobot().interact()
             return SettingsRobot.Transition()
         }
-
-        fun openExceptions(
-            interact: SettingsSubMenuEnhancedTrackingProtectionExceptionsRobot.() -> Unit
-        ): SettingsSubMenuEnhancedTrackingProtectionExceptionsRobot.Transition {
-            Log.i(TAG, "openExceptions: Trying to perform scroll to the \"Exceptions\" option")
-            onView(withId(preferenceR.id.recycler_view))
-                .perform(RecyclerViewActions.scrollTo<RecyclerView.ViewHolder>(hasDescendant(withText("Exceptions"))))
-            Log.i(TAG, "openExceptions: Performed scroll to the \"Exceptions\" option")
-            Log.i(TAG, "openExceptions: Trying to click the \"Exceptions\" option")
-            openExceptions().click()
-            Log.i(TAG, "openExceptions: Clicked the \"Exceptions\" option")
-
-            SettingsSubMenuEnhancedTrackingProtectionExceptionsRobot().interact()
-            return SettingsSubMenuEnhancedTrackingProtectionExceptionsRobot.Transition()
-        }
     }
 }
 
@@ -440,8 +425,6 @@ fun settingsSubMenuEnhancedTrackingProtection(
 }
 
 private fun goBackButton() = onView(allOf(withContentDescription("Navigate up")))
-
-private fun openExceptions() = onView(allOf(withText("Exceptions")))
 
 private fun cookiesCheckbox() = onView(withText("Cookies"))
 

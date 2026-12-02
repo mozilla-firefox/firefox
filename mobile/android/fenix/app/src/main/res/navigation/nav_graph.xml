@@ -1225,8 +1225,7 @@
     <fragment
         android:id="@+id/trackingProtectionExceptionsFragment"
         android:name="org.mozilla.fenix.exceptions.trackingprotection.TrackingProtectionExceptionsFragment"
-        android:label="@string/preference_exceptions"
-        tools:layout="@layout/fragment_exceptions" />
+        android:label="@string/preference_exceptions" />
     <fragment
         android:id="@+id/syncDebugFragment"
         android:name="org.mozilla.fenix.settings.SyncDebugFragment"

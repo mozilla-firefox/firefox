@@ -5,8 +5,8 @@
 package org.mozilla.fenix.exceptions
 
 /**
- * Interface for exceptions view interactors. This interface is implemented by objects that want to respond to user
- * interaction on the [ExceptionsView].
+ * Interface for exceptions interactors. This interface is implemented by objects that want to respond to user
+ * interaction on an exceptions screen.
  */
 interface ExceptionsInteractor<T> {
     /** Called whenever all exception items are deleted */
