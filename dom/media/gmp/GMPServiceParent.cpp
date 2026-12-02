@@ -36,6 +36,7 @@
 #include "nsDirectoryServiceDefs.h"
 #include "nsDirectoryServiceUtils.h"
 #include "nsHashKeys.h"
+#include "nsIDirectoryEnumerator.h"
 #include "nsIFile.h"
 #include "nsIObserverService.h"
 #include "nsIXULRuntime.h"
@@ -44,6 +45,10 @@
 #include "nsXPCOMPrivate.h"
 #include "prio.h"
 #include "runnable_utils.h"
+
+#ifdef MOZ_WMF_CDM
+#  include "SpecialSystemDirectory.h"
+#endif
 
 #ifdef DEBUG
 #  include "mozilla/dom/MediaKeys.h"  // MediaKeys::kMediaKeysRequestTopic
@@ -149,6 +154,22 @@ nsresult GeckoMediaPluginServiceParent::InitMainThread() {
       &GeckoMediaPluginServiceParent::RemoveMFCDMThrowawayStorage));
   if (NS_FAILED(rv)) {
     GMP_LOG_WARNING("{}::{}: failed to dispatch the throwaway storage removal",
+                    __CLASS__, __FUNCTION__);
+    return rv;
+  }
+  rv = GMPDispatch(NewRunnableMethod(
+      "gmp::GeckoMediaPluginServiceParent::RemoveUnreferencedMFCDMStorage",
+      this, &GeckoMediaPluginServiceParent::RemoveUnreferencedMFCDMStorage));
+  if (NS_FAILED(rv)) {
+    GMP_LOG_WARNING("{}::{}: failed to dispatch the leftover store removal",
+                    __CLASS__, __FUNCTION__);
+    return rv;
+  }
+  rv = GMPDispatch(NewRunnableMethod(
+      "gmp::GeckoMediaPluginServiceParent::RemoveMFCDMTempStores", this,
+      &GeckoMediaPluginServiceParent::RemoveMFCDMTempStores));
+  if (NS_FAILED(rv)) {
+    GMP_LOG_WARNING("{}::{}: failed to dispatch the temporary store removal",
                     __CLASS__, __FUNCTION__);
     return rv;
   }
@@ -1790,6 +1811,165 @@ void GeckoMediaPluginServiceParent::RemoveMFCDMThrowawayStorage() {
   }
 }
 
+// Reads the salt of every node ID record of a GMP storage directory.
+static nsresult ReadAllSalts(nsIFile* aPluginDir, nsTArray<nsCString>& aSalts) {
+  nsCOMPtr<nsIFile> idDir = CloneAndAppend(aPluginDir, u"id"_ns);
+  bool exists = false;
+  if (!idDir || NS_FAILED(idDir->Exists(&exists))) {
+    return NS_ERROR_FAILURE;
+  }
+  if (!exists) {
+    return NS_OK;
+  }
+  nsCOMPtr<nsIDirectoryEnumerator> entries;
+  nsresult rv = idDir->GetDirectoryEntries(getter_AddRefs(entries));
+  NS_ENSURE_SUCCESS(rv, rv);
+  nsCOMPtr<nsIFile> entry;
+  while (NS_SUCCEEDED(rv = entries->GetNextFile(getter_AddRefs(entry))) &&
+         entry) {
+    // A record without a salt refers to no store. Checking first also keeps
+    // ReadSalt from creating an empty salt file.
+    bool isDir = false;
+    nsCOMPtr<nsIFile> saltFile = CloneAndAppend(entry, u"salt"_ns);
+    bool hasSalt = false;
+    if (NS_FAILED(entry->IsDirectory(&isDir)) || !saltFile ||
+        NS_FAILED(saltFile->Exists(&hasSalt))) {
+      return NS_ERROR_FAILURE;
+    }
+    if (!isDir || !hasSalt) {
+      continue;
+    }
+    // A salt that cannot name a store refers to none, and GetNodeId replaces
+    // it. One that cannot be read at all keeps every store.
+    bool isFile = false;
+    int64_t size = 0;
+    if (NS_FAILED(saltFile->IsFile(&isFile)) || !isFile ||
+        NS_FAILED(saltFile->GetFileSize(&size))) {
+      return NS_ERROR_FAILURE;
+    }
+    if (size != kGMPNodeIdSaltLength) {
+      continue;
+    }
+    nsAutoCString salt;
+    rv = ReadSalt(entry, salt);
+    NS_ENSURE_SUCCESS(rv, rv);
+    if (IsValidGMPNodeIdSalt(salt)) {
+      aSalts.AppendElement(salt);
+    }
+  }
+  return rv;
+}
+
+void GeckoMediaPluginServiceParent::RemoveUnreferencedMFCDMStorage() {
+  AssertOnGMPThread();
+  // $profileDir/gmp/$platform/
+  nsCOMPtr<nsIFile> path;
+  if (NS_FAILED(GetStorageDir(getter_AddRefs(path)))) {
+    GMP_LOG_WARNING("{}::{}: no storage directory", __CLASS__, __FUNCTION__);
+    return;
+  }
+
+  DirectoryEnumerator iter(path, DirectoryEnumerator::DirsOnly);
+  for (nsCOMPtr<nsIFile> pluginDir; (pluginDir = iter.Next()) != nullptr;) {
+    nsAutoString name;
+    if (NS_FAILED(pluginDir->GetLeafName(name)) || !IsMFCDMGMPName(name) ||
+        name.EqualsASCII(kMFCDMThrowawayDirName.get())) {
+      continue;
+    }
+
+    // $profileDir/gmp/$platform/$gmpName/id/$originHash/salt. Remove nothing
+    // unless every node ID could be read.
+    nsTArray<nsCString> nodeIds;
+    if (NS_FAILED(ReadAllSalts(pluginDir, nodeIds))) {
+      GMP_LOG_WARNING("{}::{}: cannot read the node IDs of {}, keep its stores",
+                      __CLASS__, __FUNCTION__,
+                      NS_ConvertUTF16toUTF8(name).get());
+      continue;
+    }
+
+    // $profileDir/gmp/$platform/$gmpName/storage/$nodeId
+    nsCOMPtr<nsIFile> storageDir = CloneAndAppend(pluginDir, u"storage"_ns);
+    if (!storageDir) {
+      continue;
+    }
+    DirectoryEnumerator stores(storageDir, DirectoryEnumerator::DirsOnly);
+    for (nsCOMPtr<nsIFile> store; (store = stores.Next()) != nullptr;) {
+      nsAutoString nodeId;
+      if (NS_FAILED(store->GetLeafName(nodeId)) ||
+          nodeIds.Contains(NS_ConvertUTF16toUTF8(nodeId))) {
+        continue;
+      }
+      nsresult rv = RemoveWithoutFollowingLinks(store);
+      GMP_LOG_DEBUG("{}::{}: remove a store of {}, rv={:x}", __CLASS__,
+                    __FUNCTION__, NS_ConvertUTF16toUTF8(name).get(),
+                    static_cast<uint32_t>(rv));
+    }
+  }
+}
+
+void GeckoMediaPluginServiceParent::RemoveMFCDMTempStores() {
+  AssertOnGMPThread();
+  nsCOMPtr<nsIFile> storageDir;
+  nsAutoString storeRoot;
+  if (NS_FAILED(GetStorageDir(getter_AddRefs(storageDir))) ||
+      NS_FAILED(storageDir->GetPath(storeRoot))) {
+    GMP_LOG_WARNING("{}::{}: no storage directory", __CLASS__, __FUNCTION__);
+    return;
+  }
+  const NS_ConvertUTF8toUTF16 prefix(MFCDMTempStorePrefix(storeRoot));
+
+  // The CDM process uses the temporary directory of its AppContainer, or the
+  // one of this process when it runs without it. Only stores of this profile
+  // are removed, and no CDM process of this profile runs yet.
+  nsTArray<nsCOMPtr<nsIFile>> tempDirs;
+  nsCOMPtr<nsIFile> dir;
+  if (NS_SUCCEEDED(GetSpecialSystemDirectory(OS_TemporaryDirectory,
+                                             getter_AddRefs(dir)))) {
+    tempDirs.AppendElement(std::move(dir));
+  }
+#  if defined(MOZ_SANDBOX) && !defined(MOZ_ASAN)
+  nsAutoString appContainerTemp;
+  if (SandboxBroker::GetMFCDMAppContainerTempDir(appContainerTemp) &&
+      NS_SUCCEEDED(NS_NewLocalFile(appContainerTemp, getter_AddRefs(dir)))) {
+    tempDirs.AppendElement(std::move(dir));
+  }
+#  endif
+  for (nsIFile* tempDir : tempDirs) {
+    // Only this profile's names are looked up, rather than listing the whole
+    // temporary directory.
+    nsAutoString pattern;
+    if (NS_FAILED(tempDir->GetPath(pattern))) {
+      continue;
+    }
+    pattern.AppendLiteral(u"\\");
+    pattern.Append(prefix);
+    pattern.AppendLiteral(u"*");
+    nsTArray<nsString> names;
+    WIN32_FIND_DATAW data;
+    HANDLE find = ::FindFirstFileExW(pattern.get(), FindExInfoBasic, &data,
+                                     FindExSearchNameMatch, nullptr,
+                                     FIND_FIRST_EX_LARGE_FETCH);
+    if (find == INVALID_HANDLE_VALUE) {
+      continue;
+    }
+    do {
+      names.AppendElement(nsDependentString(data.cFileName));
+    } while (::FindNextFileW(find, &data));
+    ::FindClose(find);
+
+    for (const nsString& name : names) {
+      nsCOMPtr<nsIFile> entry = CloneAndAppend(tempDir, name);
+      if (!entry || !StringBeginsWith(name, prefix)) {
+        continue;
+      }
+      nsresult rv = RemoveWithoutFollowingLinks(entry);
+      GMP_LOG_DEBUG("{}::{}: remove {}, rv={:x}", __CLASS__, __FUNCTION__,
+                    NS_ConvertUTF16toUTF8(name).get(),
+                    static_cast<uint32_t>(rv));
+    }
+  }
+}
+
 void GeckoMediaPluginServiceParent::CreateMFCDMThrowawayStorage() {
   AssertOnGMPThread();
   mMFCDMProcessNeedsThrowawayStorage = true;
@@ -2017,6 +2197,8 @@ void GeckoMediaPluginServiceParent::ClearNodeIdAndPlugin(
       continue;
     }
 
+    // Files that a running MediaFoundation CDM keeps open stay until the next
+    // start removes the store.
     if (NS_FAILED(RemoveWithoutFollowingLinks(dirEntry))) {
       NS_WARNING("Failed to delete GMP storage directory for the node");
     }

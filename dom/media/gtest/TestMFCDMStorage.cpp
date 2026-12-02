@@ -27,10 +27,14 @@
 #if defined(MOZ_SANDBOX) && !defined(MOZ_ASAN)
 #  include <aclapi.h>
 #  include <sddl.h>
+#  include <userenv.h>
 #  include <windows.h>
 
 #  include "mozilla/Preferences.h"
+#  include "mozilla/SHA1.h"
 #  include "mozilla/ipc/UtilityProcessSandboxing.h"
+#  include "nsWindowsHelpers.h"
+#  include "sandboxBroker.h"
 #endif
 
 using namespace mozilla;
@@ -548,6 +552,189 @@ TEST_F(MFCDMStorageTest, ThrowawayStorageIsReadyAfterQueuedRemovals) {
   EXPECT_NS_SUCCEEDED(throwaway->IsDirectory(&isDir));
   EXPECT_TRUE(isDir);
 }
+
+TEST_F(MFCDMStorageTest, StartupRemovesUnreferencedStores) {
+  nsCString nodeId =
+      GetNodeId(u"https://k.example"_ns, u"https://k.example"_ns);
+  const auto orphan = "orphan_orphan_orphan_orphan_0000"_ns;
+  nsCOMPtr<nsIFile> orphanDir = StorageDir(orphan);
+  ASSERT_NS_SUCCEEDED(orphanDir->Create(nsIFile::DIRECTORY_TYPE, 0700));
+
+  RunOnGMPThread([&] { mService->RemoveUnreferencedMFCDMStorage(); });
+  EXPECT_FALSE(HasStorageDir(orphan));
+  EXPECT_TRUE(HasStorageDir(nodeId));
+}
+
+TEST_F(MFCDMStorageTest, StartupKeepsStoresOfOtherGMPs) {
+  const auto orphan = "gmporphan_gmporphan_gmporphan_00"_ns;
+  nsCOMPtr<nsIFile> orphanDir = StorageDir(orphan, kGMPName);
+  ASSERT_NS_SUCCEEDED(orphanDir->Create(nsIFile::DIRECTORY_TYPE, 0700));
+
+  RunOnGMPThread([&] { mService->RemoveUnreferencedMFCDMStorage(); });
+  EXPECT_TRUE(HasStorageDir(orphan, kGMPName));
+  EXPECT_NS_SUCCEEDED(orphanDir->Remove(true));
+}
+
+TEST_F(MFCDMStorageTest, StartupKeepsStoresWhenARecordCannotBeRead) {
+  constexpr auto kName = u"mfcdm-clearkey"_ns;
+  GetNodeId(u"https://l.example"_ns, u"https://l.example"_ns,
+            BrowsingMode::Normal, kName);
+  const auto orphan = "unread_unread_unread_unread_0000"_ns;
+  nsCOMPtr<nsIFile> orphanDir = StorageDir(orphan, kName);
+  ASSERT_NS_SUCCEEDED(orphanDir->Create(nsIFile::DIRECTORY_TYPE, 0700));
+
+  // A record whose salt is a directory cannot be read.
+  nsCOMPtr<nsIFile> record;
+  ASSERT_NS_SUCCEEDED(mService->GetStorageDir(getter_AddRefs(record)));
+  ASSERT_NS_SUCCEEDED(record->Append(kName));
+  ASSERT_NS_SUCCEEDED(record->AppendNative("id"_ns));
+  ASSERT_NS_SUCCEEDED(record->AppendNative("unreadable"_ns));
+  nsCOMPtr<nsIFile> salt = CloneWithLeaf(record, "salt"_ns);
+  ASSERT_NS_SUCCEEDED(salt->Create(nsIFile::DIRECTORY_TYPE, 0700));
+
+  RunOnGMPThread([&] { mService->RemoveUnreferencedMFCDMStorage(); });
+  EXPECT_TRUE(HasStorageDir(orphan, kName));
+  EXPECT_NS_SUCCEEDED(record->Remove(true));
+  EXPECT_NS_SUCCEEDED(orphanDir->Remove(true));
+}
+
+TEST_F(MFCDMStorageTest, StartupRemovalSkipsMalformedRecords) {
+  nsCString nodeId =
+      GetNodeId(u"https://t.example"_ns, u"https://t.example"_ns);
+  const auto orphan = "malformed_malformed_malformed_00"_ns;
+  nsCOMPtr<nsIFile> orphanDir = StorageDir(orphan);
+  ASSERT_NS_SUCCEEDED(orphanDir->Create(nsIFile::DIRECTORY_TYPE, 0700));
+
+  // A record whose salt is too long refers to no store.
+  nsCOMPtr<nsIFile> record;
+  ASSERT_NS_SUCCEEDED(mService->GetStorageDir(getter_AddRefs(record)));
+  ASSERT_NS_SUCCEEDED(record->Append(kMFCDMName));
+  ASSERT_NS_SUCCEEDED(record->AppendNative("id"_ns));
+  ASSERT_NS_SUCCEEDED(record->AppendNative("malformed"_ns));
+  ASSERT_NS_SUCCEEDED(record->Create(nsIFile::DIRECTORY_TYPE, 0700));
+  nsCOMPtr<nsIFile> salt;
+  ASSERT_NS_SUCCEEDED(record->Clone(getter_AddRefs(salt)));
+  ASSERT_NS_SUCCEEDED(salt->AppendNative("salt"_ns));
+  WriteFile(salt, "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"_ns);
+
+  RunOnGMPThread([&] { mService->RemoveUnreferencedMFCDMStorage(); });
+  EXPECT_FALSE(HasStorageDir(orphan));
+  EXPECT_TRUE(HasStorageDir(nodeId));
+  EXPECT_NS_SUCCEEDED(record->Remove(true));
+}
+
+TEST_F(MFCDMStorageTest, StartupRemovesTheTempStoresOfThisProfileOnly) {
+  // Without the profile's throwaway storage, the CDM process puts a throwaway
+  // store in its temporary directory, named for the profile.
+  RunOnGMPThread([&] { mService->RemoveMFCDMThrowawayStorage(); });
+  nsCOMPtr<nsIFile> storeRoot;
+  ASSERT_NS_SUCCEEDED(mService->GetStorageDir(getter_AddRefs(storeRoot)));
+  nsAutoString root;
+  ASSERT_NS_SUCCEEDED(storeRoot->GetPath(root));
+  const auto keySystem = NS_ConvertUTF8toUTF16(kPlayReadyKeySystemName);
+  MFCDMStore store;
+  nsCOMPtr<nsIFile> own;
+  ASSERT_NS_SUCCEEDED(
+      MFCDMParent::ResolveStore(root, keySystem, MFCDMStoreType::Throwaway,
+                                ""_ns, store, getter_AddRefs(own)));
+  ASSERT_TRUE(own);
+  nsCOMPtr<nsIFile> tempDir;
+  ASSERT_NS_SUCCEEDED(
+      NS_GetSpecialDirectory(NS_OS_TEMP_DIR, getter_AddRefs(tempDir)));
+  nsCOMPtr<nsIFile> ownParent;
+  ASSERT_NS_SUCCEEDED(own->GetParent(getter_AddRefs(ownParent)));
+  bool inTemp = false;
+  ASSERT_NS_SUCCEEDED(ownParent->Equals(tempDir, &inTemp));
+  ASSERT_TRUE(inTemp);
+
+  // The same for another profile, whose stores must stay.
+  MFCDMStore otherStore;
+  nsCOMPtr<nsIFile> other;
+  ASSERT_NS_SUCCEEDED(MFCDMParent::ResolveStore(
+      root + u"-other"_ns, keySystem, MFCDMStoreType::Throwaway, ""_ns,
+      otherStore, getter_AddRefs(other)));
+  ASSERT_TRUE(other);
+
+  RunOnGMPThread([&] { mService->RemoveMFCDMTempStores(); });
+  bool exists = true;
+  EXPECT_NS_SUCCEEDED(own->Exists(&exists));
+  EXPECT_FALSE(exists);
+  EXPECT_NS_SUCCEEDED(other->Exists(&exists));
+  EXPECT_TRUE(exists);
+  EXPECT_NS_SUCCEEDED(other->Remove(true));
+}
+
+#if defined(MOZ_SANDBOX) && !defined(MOZ_ASAN)
+TEST_F(MFCDMStorageTest, StartupRemovesTheTempStoresInTheCDMAppContainer) {
+  // The AppContainer profile of the CDM process exists once such a process ran.
+  // Its name is derived here the way the sandbox broker names it.
+  char exePath[MAX_PATH];
+  DWORD size = ::GetModuleFileNameA(nullptr, exePath, MAX_PATH);
+  ASSERT_GT(size, 0u);
+  SHA1Sum sha1;
+  sha1.update(exePath, size);
+  SHA1Sum::Hash hash;
+  sha1.finish(hash);
+  nsAutoCString hex;
+  for (uint8_t byte : hash) {
+    hex.AppendPrintf("%02x", byte);
+  }
+  const nsAutoString package(u"fx.sb.cdm"_ns + NS_ConvertASCIItoUTF16(hex));
+  UniqueSidPtr sid;
+  HRESULT hr =
+      ::CreateAppContainerProfile(package.get(), package.get(), package.get(),
+                                  nullptr, 0, getter_Transfers(sid));
+  if (hr == E_ACCESSDENIED) {
+    GTEST_SKIP() << "This user cannot create AppContainer profiles";
+  }
+  const bool created = SUCCEEDED(hr);
+  auto deleteProfile = MakeScopeExit([&] {
+    if (created) {
+      ::DeleteAppContainerProfile(package.get());
+    }
+  });
+  ASSERT_TRUE(created || hr == HRESULT_FROM_WIN32(ERROR_ALREADY_EXISTS));
+
+  nsAutoString path;
+  ASSERT_TRUE(SandboxBroker::GetMFCDMAppContainerTempDir(path));
+  EXPECT_TRUE(StringEndsWith(path, u"\\"_ns + package + u"\\AC\\Temp"_ns,
+                             nsCaseInsensitiveStringComparator))
+      << NS_ConvertUTF16toUTF8(path).get();
+  nsCOMPtr<nsIFile> tempDir;
+  ASSERT_NS_SUCCEEDED(NS_NewLocalFile(path, getter_AddRefs(tempDir)));
+  nsresult rv = tempDir->Create(nsIFile::DIRECTORY_TYPE, 0700);
+  ASSERT_TRUE(NS_SUCCEEDED(rv) || rv == NS_ERROR_FILE_ALREADY_EXISTS);
+
+  nsCOMPtr<nsIFile> storeRoot;
+  ASSERT_NS_SUCCEEDED(mService->GetStorageDir(getter_AddRefs(storeRoot)));
+  nsAutoString root;
+  ASSERT_NS_SUCCEEDED(storeRoot->GetPath(root));
+  nsCOMPtr<nsIFile> own;
+  ASSERT_NS_SUCCEEDED(tempDir->Clone(getter_AddRefs(own)));
+  ASSERT_NS_SUCCEEDED(
+      own->AppendNative(MFCDMTempStorePrefix(root) + "gtest"_ns));
+  ASSERT_NS_SUCCEEDED(own->Create(nsIFile::DIRECTORY_TYPE, 0700));
+  auto removeOwn = MakeScopeExit([&] {
+    bool exists = false;
+    if (NS_SUCCEEDED(own->Exists(&exists)) && exists) {
+      (void)own->Remove(true);
+    }
+  });
+  nsCOMPtr<nsIFile> other;
+  ASSERT_NS_SUCCEEDED(tempDir->Clone(getter_AddRefs(other)));
+  ASSERT_NS_SUCCEEDED(other->AppendNative(
+      MFCDMTempStorePrefix(root + u"-other"_ns) + "gtest"_ns));
+  ASSERT_NS_SUCCEEDED(other->Create(nsIFile::DIRECTORY_TYPE, 0700));
+  auto removeOther = MakeScopeExit([&] { (void)other->Remove(true); });
+
+  RunOnGMPThread([&] { mService->RemoveMFCDMTempStores(); });
+  bool exists = true;
+  EXPECT_NS_SUCCEEDED(own->Exists(&exists));
+  EXPECT_FALSE(exists);
+  EXPECT_NS_SUCCEEDED(other->Exists(&exists));
+  EXPECT_TRUE(exists);
+}
+#endif
 
 #if defined(MOZ_SANDBOX) && !defined(MOZ_ASAN)
 constexpr auto kLpacPref = "security.sandbox.utility-wmf-cdm.lpac.enabled";
