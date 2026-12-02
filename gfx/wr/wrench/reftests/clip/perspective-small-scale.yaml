@@ -1,0 +1,20 @@
+# A primitive with a perspective transform under a very small scale, partially
+# clipped by a rect clip in the root space. The perspective term of the
+# transform is tiny in absolute value but large relative to the scale, and
+# must not be dropped.
+---
+root:
+  items:
+    - type: clip
+      id: 2
+      bounds: [60, 60, 140, 240]
+    - type: clip-chain
+      id: 3
+      clips: [2]
+    - type: stacking-context
+      transform: [0.0004, 0, 0, 0.00001, 0, 0.0004, 0, 0, 0, 0, 1, 0, 100, 100, 0, 1]
+      items:
+        - type: rect
+          bounds: [0, 0, 180000, 180000]
+          color: [0, 128, 255, 1]
+          clip-chain: 3
