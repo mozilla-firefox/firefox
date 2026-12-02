@@ -8,7 +8,7 @@
 #include "mozilla/PlatformMutex.h"
 #include "mozilla/TimeStamp.h"
 
-#if defined(XP_WIN) || defined(XP_LINUX)
+#if defined(XP_WIN) || defined(XP_LINUX) || defined(XP_DARWIN)
 #  include "mozilla/Futex.h"
 #elif !defined(__wasi__)
 #  include <pthread.h>
@@ -22,7 +22,7 @@ namespace detail {
 
 class ConditionVariableImpl {
  public:
-#if defined(XP_WIN) || defined(XP_LINUX)
+#if defined(XP_WIN) || defined(XP_LINUX) || defined(XP_DARWIN)
   constexpr ConditionVariableImpl() = default;
   ~ConditionVariableImpl() = default;
 #else
@@ -51,7 +51,7 @@ class ConditionVariableImpl {
                              const mozilla::TimeDuration& rel_time);
 
  private:
-#if defined(XP_WIN) || defined(XP_LINUX)
+#if defined(XP_WIN) || defined(XP_LINUX) || defined(XP_DARWIN)
   Futex mFutex;
   // Number of threads in wait_for(), used to skip the wake-up syscall when
   // nobody is waiting.

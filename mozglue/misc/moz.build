@@ -124,6 +124,16 @@ if CONFIG["OS_ARCH"] == "WINNT":
         "Mutex_futex.cpp",
         "RWLock_futex.cpp",
     ]
+elif CONFIG["OS_ARCH"] == "Darwin":
+    SOURCES += [
+        "ConditionVariable_futex.cpp",
+        "Futex_darwin.cpp",
+        # Darwin keeps pthread mutexes, which store the owner in the lock word, so that
+        # waiters can donate their QoS to it. An alternative would be to write a
+        # Mutex_darwin.cpp with os_unfair_lock, but unclear if worth it in practice.
+        "Mutex_posix.cpp",
+        "RWLock_futex.cpp",
+    ]
 # WASI hasn't supported cond vars and mutexes yet so noop implementation is used.
 elif CONFIG["OS_ARCH"] == "WASI":
     SOURCES += [
