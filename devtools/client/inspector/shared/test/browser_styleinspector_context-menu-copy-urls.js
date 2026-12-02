@@ -117,14 +117,10 @@ async function testCopyUrlToClipboard(
   info("Simulate right click on the background-image URL");
   const allMenuItems = openStyleContextMenuAndGetAllItems(view, imageLink);
   const menuitemCopyUrl = allMenuItems.find(
-    item =>
-      item.label ===
-      STYLE_INSPECTOR_L10N.getStr("styleinspector.contextmenu.copyUrl")
+    item => item.l10nID === "style-inspector-context-menu-copy-url"
   );
   const menuitemCopyImageDataUrl = allMenuItems.find(
-    item =>
-      item.label ===
-      STYLE_INSPECTOR_L10N.getStr("styleinspector.contextmenu.copyImageDataUrl")
+    item => item.l10nID === "style-inspector-context-menu-copy-image-data-url"
   );
 
   info("Context menu is displayed");

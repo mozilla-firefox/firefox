@@ -23,7 +23,7 @@ add_task(async function () {
     {
       desc: "Test Copy Property Name",
       node: ruleEditor.rule.textProps[0].editor.nameSpan,
-      menuItemLabel: "styleinspector.contextmenu.copyPropertyName",
+      menuItemL10nID: "style-inspector-context-menu-copy-property-name",
       expectedPattern: "color",
       visible: {
         copyLocation: false,
@@ -37,7 +37,7 @@ add_task(async function () {
     {
       desc: "Test Copy Property Value",
       node: ruleEditor.rule.textProps[2].editor.valueSpan,
-      menuItemLabel: "styleinspector.contextmenu.copyPropertyValue",
+      menuItemL10nID: "style-inspector-context-menu-copy-property-value",
       expectedPattern: "12px",
       visible: {
         copyLocation: false,
@@ -51,7 +51,7 @@ add_task(async function () {
     {
       desc: "Test Copy Property Value with Priority",
       node: ruleEditor.rule.textProps[3].editor.valueSpan,
-      menuItemLabel: "styleinspector.contextmenu.copyPropertyValue",
+      menuItemL10nID: "style-inspector-context-menu-copy-property-value",
       expectedPattern: "#00F !important",
       visible: {
         copyLocation: false,
@@ -65,7 +65,7 @@ add_task(async function () {
     {
       desc: "Test Copy Property Declaration",
       node: ruleEditor.rule.textProps[2].editor.nameSpan,
-      menuItemLabel: "styleinspector.contextmenu.copyDeclaration",
+      menuItemL10nID: "style-inspector-context-menu-copy-declaration",
       expectedPattern: "font-size: 12px;",
       visible: {
         copyLocation: false,
@@ -79,7 +79,7 @@ add_task(async function () {
     {
       desc: "Test Copy Property Declaration with Priority",
       node: ruleEditor.rule.textProps[3].editor.nameSpan,
-      menuItemLabel: "styleinspector.contextmenu.copyDeclaration",
+      menuItemL10nID: "style-inspector-context-menu-copy-declaration",
       expectedPattern: "border-color: #00F !important;",
       visible: {
         copyLocation: false,
@@ -93,7 +93,7 @@ add_task(async function () {
     {
       desc: "Test Copy Rule",
       node: ruleEditor.rule.textProps[2].editor.nameSpan,
-      menuItemLabel: "styleinspector.contextmenu.copyRule",
+      menuItemL10nID: "style-inspector-context-menu-copy-rule",
       expectedPattern:
         "#testid {[\\r\\n]+" +
         "\tcolor: #F00;[\\r\\n]+" +
@@ -114,7 +114,7 @@ add_task(async function () {
     {
       desc: "Test Copy Rule with hidden unused variables",
       node: getRuleViewRuleEditorAt(view, 2).rule.textProps[0].editor.nameSpan,
-      menuItemLabel: "styleinspector.contextmenu.copyRule",
+      menuItemL10nID: "style-inspector-context-menu-copy-rule",
       expectedPattern:
         ":where\\(#testid\\) {[\\r\\n]+" +
         "\tcolor: gold;[\\r\\n]+" +
@@ -135,7 +135,7 @@ add_task(async function () {
     {
       desc: "Test Copy Selector",
       node: ruleEditor.selectorText,
-      menuItemLabel: "styleinspector.contextmenu.copySelector",
+      menuItemL10nID: "style-inspector-context-menu-copy-selector",
       expectedPattern: "html, body, #testid",
       visible: {
         copyLocation: false,
@@ -149,7 +149,7 @@ add_task(async function () {
     {
       desc: "Test Copy Location",
       node: ruleEditor.source,
-      menuItemLabel: "styleinspector.contextmenu.copyLocation",
+      menuItemL10nID: "style-inspector-context-menu-copy-location",
       expectedPattern:
         "https://example.com/browser/devtools/client/" +
         "inspector/rules/test/doc_copystyles.css",
@@ -168,7 +168,7 @@ add_task(async function () {
       },
       desc: "Test Copy Rule with Disabled Property",
       node: ruleEditor.rule.textProps[2].editor.nameSpan,
-      menuItemLabel: "styleinspector.contextmenu.copyRule",
+      menuItemL10nID: "style-inspector-context-menu-copy-rule",
       expectedPattern:
         "#testid {[\\r\\n]+" +
         "\t/\\* color: #F00; \\*/[\\r\\n]+" +
@@ -192,7 +192,7 @@ add_task(async function () {
       },
       desc: "Test Copy Rule with Disabled Property with Comment",
       node: ruleEditor.rule.textProps[2].editor.nameSpan,
-      menuItemLabel: "styleinspector.contextmenu.copyRule",
+      menuItemL10nID: "style-inspector-context-menu-copy-rule",
       expectedPattern:
         "#testid {[\\r\\n]+" +
         "\t/\\* color: #F00; \\*/[\\r\\n]+" +
@@ -213,7 +213,7 @@ add_task(async function () {
     {
       desc: "Test Copy Property Declaration with Disabled Property",
       node: ruleEditor.rule.textProps[0].editor.nameSpan,
-      menuItemLabel: "styleinspector.contextmenu.copyDeclaration",
+      menuItemL10nID: "style-inspector-context-menu-copy-declaration",
       expectedPattern: "/\\* color: #F00; \\*/",
       visible: {
         copyLocation: false,
@@ -244,7 +244,7 @@ add_task(async function () {
     setup,
     desc,
     node,
-    menuItemLabel,
+    menuItemL10nID,
     expectedPattern,
     visible,
   } of data) {
@@ -253,55 +253,39 @@ add_task(async function () {
     }
 
     info(desc);
-    await checkCopyStyle(view, node, menuItemLabel, expectedPattern, visible);
+    await checkCopyStyle(view, node, menuItemL10nID, expectedPattern, visible);
   }
 });
 
 async function checkCopyStyle(
   view,
   node,
-  menuItemLabel,
+  menuItemL10nID,
   expectedPattern,
   visible
 ) {
   const allMenuItems = openStyleContextMenuAndGetAllItems(view, node);
 
   const menuitemCopy = allMenuItems.find(
-    item =>
-      item.label ===
-      STYLE_INSPECTOR_L10N.getStr("styleinspector.contextmenu.copy")
+    item => item.l10nID === "style-inspector-context-menu-copy"
   );
   const menuitemCopyLocation = allMenuItems.find(
-    item =>
-      item.label ===
-      STYLE_INSPECTOR_L10N.getStr("styleinspector.contextmenu.copyLocation")
+    item => item.l10nID === "style-inspector-context-menu-copy-location"
   );
   const menuitemCopyDeclaration = allMenuItems.find(
-    item =>
-      item.label ===
-      STYLE_INSPECTOR_L10N.getStr("styleinspector.contextmenu.copyDeclaration")
+    item => item.l10nID === "style-inspector-context-menu-copy-declaration"
   );
   const menuitemCopyPropertyName = allMenuItems.find(
-    item =>
-      item.label ===
-      STYLE_INSPECTOR_L10N.getStr("styleinspector.contextmenu.copyPropertyName")
+    item => item.l10nID === "style-inspector-context-menu-copy-property-name"
   );
   const menuitemCopyPropertyValue = allMenuItems.find(
-    item =>
-      item.label ===
-      STYLE_INSPECTOR_L10N.getStr(
-        "styleinspector.contextmenu.copyPropertyValue"
-      )
+    item => item.l10nID === "style-inspector-context-menu-copy-property-value"
   );
   const menuitemCopySelector = allMenuItems.find(
-    item =>
-      item.label ===
-      STYLE_INSPECTOR_L10N.getStr("styleinspector.contextmenu.copySelector")
+    item => item.l10nID === "style-inspector-context-menu-copy-selector"
   );
   const menuitemCopyRule = allMenuItems.find(
-    item =>
-      item.label ===
-      STYLE_INSPECTOR_L10N.getStr("styleinspector.contextmenu.copyRule")
+    item => item.l10nID === "style-inspector-context-menu-copy-rule"
   );
 
   ok(menuitemCopy.disabled, "Copy disabled is as expected: true");
@@ -346,10 +330,8 @@ async function checkCopyStyle(
     "Copy Rule visible attribute is as expected: " + visible.copyRule
   );
 
-  if (menuItemLabel) {
-    const menuItem = allMenuItems.find(
-      item => item.label === STYLE_INSPECTOR_L10N.getStr(menuItemLabel)
-    );
+  if (menuItemL10nID) {
+    const menuItem = allMenuItems.find(item => item.l10nID === menuItemL10nID);
     try {
       await waitForClipboardPromise(
         () => menuItem.click(),
