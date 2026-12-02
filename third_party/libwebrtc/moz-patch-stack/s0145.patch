@@ -18,7 +18,7 @@ Mercurial Revision: https://hg.mozilla.org/mozilla-central/rev/7fc0f681f70e21f6f
  3 files changed, 20 insertions(+)
 
 diff --git a/modules/video_coding/codecs/av1/libaom_av1_encoder.cc b/modules/video_coding/codecs/av1/libaom_av1_encoder.cc
-index f2b434c2af..a766571229 100644
+index f8f61d518f..9bdef894c4 100644
 --- a/modules/video_coding/codecs/av1/libaom_av1_encoder.cc
 +++ b/modules/video_coding/codecs/av1/libaom_av1_encoder.cc
 @@ -913,6 +913,12 @@ int32_t LibaomAv1Encoder::Encode(
