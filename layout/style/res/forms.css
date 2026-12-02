@@ -932,7 +932,7 @@ textarea:autofill {
   field-sizing: fixed !important;
 }
 
-@media -moz-pref("layout.css.appearance-base.enabled") or -moz-pref("dom.select.customizable_select.enabled") {
+@media -moz-pref("layout.css.appearance-base.enabled") {
   /* https://drafts.csswg.org/css-forms/#basic-appearance-stylesheet */
   /* See https://github.com/w3c/csswg-drafts/pull/13658 for divergences.
  * Other divergences are due to us not supporting calc-size(). */
