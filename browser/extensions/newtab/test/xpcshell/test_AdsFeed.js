@@ -18,8 +18,6 @@ const { ObliviousHTTP } = ChromeUtils.importESModule(
 
 // Prefs to enable UAPI ad types
 const PREF_UNIFIED_ADS_ADSFEED_ENABLED = "unifiedAds.adsFeed.enabled";
-const PREF_UNIFIED_ADS_TILES_ENABLED = "unifiedAds.tiles.enabled";
-const PREF_UNIFIED_ADS_SPOCS_ENABLED = "unifiedAds.spocs.enabled";
 const PREF_UNIFIED_ADS_ENDPOINT = "unifiedAds.endpoint";
 const PREF_TILES_PLACEMENTS = "discoverystream.placements.tiles";
 const PREF_TILES_COUNTS = "discoverystream.placements.tiles.counts";
@@ -293,8 +291,6 @@ function getAdsFeedForTest() {
           [PREF_UNIFIED_ADS_BLOCKED_LIST]: "",
           [PREF_UNIFIED_ADS_ENDPOINT]: "https://example.com/",
           // AdsFeed/UAPI specific prefs to test
-          [PREF_UNIFIED_ADS_TILES_ENABLED]: false,
-          [PREF_UNIFIED_ADS_SPOCS_ENABLED]: false,
           [PREF_UNIFIED_ADS_ADSFEED_ENABLED]: false,
           // Default display prefs for tiles/spocs
           [PREF_FEED_TOPSITES]: true,
@@ -357,8 +353,6 @@ add_task(async function test_isEnabled_tiles() {
   let feed = getAdsFeedForTest(sandbox);
 
   feed.store.state.Prefs.values[PREF_UNIFIED_ADS_ADSFEED_ENABLED] = true;
-  feed.store.state.Prefs.values[PREF_UNIFIED_ADS_TILES_ENABLED] = true;
-  feed.store.state.Prefs.values[PREF_UNIFIED_ADS_SPOCS_ENABLED] = true;
   feed.store.state.Prefs.values[PREF_FEED_TOPSITES] = true;
   feed.store.state.Prefs.values[PREF_SYSTEM_TOPSITES] = true;
   feed.store.state.Prefs.values[PREF_SHOW_SPONSORED_TOPSITES] = true;
@@ -386,8 +380,6 @@ add_task(async function test_onAction_INIT_tiles_and_spocs() {
   let feed = getAdsFeedForTest(sandbox);
 
   feed.store.state.Prefs.values[PREF_UNIFIED_ADS_ADSFEED_ENABLED] = true;
-  feed.store.state.Prefs.values[PREF_UNIFIED_ADS_TILES_ENABLED] = true;
-  feed.store.state.Prefs.values[PREF_UNIFIED_ADS_SPOCS_ENABLED] = true;
 
   sandbox.stub(feed, "isEnabled").returns(true);
 
@@ -452,7 +444,6 @@ add_task(async function test_onAction_INIT_spocs_only() {
   let feed = getAdsFeedForTest(sandbox);
 
   feed.store.state.Prefs.values[PREF_UNIFIED_ADS_ADSFEED_ENABLED] = true;
-  feed.store.state.Prefs.values[PREF_UNIFIED_ADS_SPOCS_ENABLED] = true;
 
   sandbox.stub(feed, "isEnabled").returns(true);
 
@@ -504,7 +495,6 @@ add_task(async function test_onAction_INIT_tiles_only() {
   let feed = getAdsFeedForTest(sandbox);
 
   feed.store.state.Prefs.values[PREF_UNIFIED_ADS_ADSFEED_ENABLED] = true;
-  feed.store.state.Prefs.values[PREF_UNIFIED_ADS_TILES_ENABLED] = true;
 
   sandbox.stub(feed, "isEnabled").returns(true);
 

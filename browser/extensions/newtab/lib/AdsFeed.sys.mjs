@@ -26,8 +26,6 @@ import {
 
 // Prefs for AdsFeeds to run
 const PREF_UNIFIED_ADS_ADSFEED_ENABLED = "unifiedAds.adsFeed.enabled";
-const PREF_UNIFIED_ADS_SPOCS_ENABLED = "unifiedAds.spocs.enabled";
-const PREF_UNIFIED_ADS_TILES_ENABLED = "unifiedAds.tiles.enabled";
 
 // Prefs for UAPI
 const PREF_UNIFIED_ADS_BLOCKED_LIST = "unifiedAds.blockedAds";
@@ -134,12 +132,10 @@ export class AdsFeed {
       this.store.getState().Prefs.values[PREF_SYSTEM_TOPSITES];
 
     const sponsoredTilesEnabled =
-      this.store.getState().Prefs.values[PREF_SHOW_SPONSORED_TOPSITES] &&
-      this.store.getState().Prefs.values[PREF_UNIFIED_ADS_TILES_ENABLED];
+      this.store.getState().Prefs.values[PREF_SHOW_SPONSORED_TOPSITES];
 
     // Check all known prefs that spocs are enabled
     const sponsoredStoriesEnabled =
-      this.store.getState().Prefs.values[PREF_UNIFIED_ADS_SPOCS_ENABLED] &&
       this.store.getState().Prefs.values[PREF_SYSTEM_SHOW_SPONSORED] &&
       this.store.getState().Prefs.values[PREF_SHOW_SPONSORED];
 
@@ -217,10 +213,10 @@ export class AdsFeed {
    */
   getSupportedAdTypes() {
     const supportsAdsFeedTiles =
-      this.store.getState().Prefs.values[PREF_UNIFIED_ADS_TILES_ENABLED];
+      this.store.getState().Prefs.values[PREF_SHOW_SPONSORED_TOPSITES];
 
     const supportsAdsFeedSpocs =
-      this.store.getState().Prefs.values[PREF_UNIFIED_ADS_SPOCS_ENABLED];
+      this.store.getState().Prefs.values[PREF_SHOW_SPONSORED];
 
     return {
       tiles: supportsAdsFeedTiles,
@@ -597,8 +593,6 @@ export class AdsFeed {
     switch (action.data.name) {
       // AdsFeed Feature Prefs
       // Shortcuts or Stories Enabled/Disabled
-      case PREF_UNIFIED_ADS_TILES_ENABLED:
-      case PREF_UNIFIED_ADS_SPOCS_ENABLED:
       case PREF_UNIFIED_ADS_ADSFEED_ENABLED:
       case PREF_FEED_TOPSITES:
       case PREF_SYSTEM_TOPSITES:
