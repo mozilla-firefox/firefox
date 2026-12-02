@@ -35,7 +35,7 @@ class RecentlyClosedTabsTest : BaseTest() {
         on.home.navigateToPage()
         on.recentlyClosedTabs.navigateToPage()
         on.recentlyClosedTabs.verifyRecentlyClosedItem(website.title, website.url.toString())
-        on.recentlyClosedTabs.deleteRecentlyClosedItem()
+        on.recentlyClosedTabs.deleteRecentlyClosedItem(website.url.toString())
         on.recentlyClosedTabs.verifyEmptyRecentlyClosedList()
     }
 

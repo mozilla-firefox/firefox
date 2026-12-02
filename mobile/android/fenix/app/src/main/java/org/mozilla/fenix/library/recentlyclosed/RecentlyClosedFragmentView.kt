@@ -4,19 +4,9 @@
 
 package org.mozilla.fenix.library.recentlyclosed
 
-import android.content.res.ColorStateList
-import android.view.LayoutInflater
 import android.view.ViewGroup
-import androidx.appcompat.content.res.AppCompatResources
-import androidx.core.view.isVisible
-import androidx.recyclerview.widget.LinearLayoutManager
-import androidx.recyclerview.widget.SimpleItemAnimator
-import com.google.android.material.R as materialR
 import mozilla.components.browser.state.state.recover.TabState
-import mozilla.components.support.ktx.android.content.getColorFromAttr
-import mozilla.components.ui.icons.R as iconsR
 import org.mozilla.fenix.R
-import org.mozilla.fenix.databinding.ComponentRecentlyClosedBinding
 import org.mozilla.fenix.library.LibraryPageView
 import org.mozilla.fenix.selection.SelectionInteractor
 
@@ -32,58 +22,14 @@ interface RecentlyClosedInteractor : SelectionInteractor<TabState> {
     fun onDelete(tab: TabState)
 }
 
-/** View that contains and configures the Recently Closed List */
-class RecentlyClosedFragmentView(
-    container: ViewGroup,
-    private val interactor: RecentlyClosedFragmentInteractor,
-) : LibraryPageView(container) {
-
-    private val binding =
-        ComponentRecentlyClosedBinding.inflate(
-            LayoutInflater.from(container.context),
-            container,
-            true,
-        )
-
-    private val recentlyClosedAdapter: RecentlyClosedAdapter = RecentlyClosedAdapter(interactor)
-
-    init {
-        binding.recentlyClosedList.apply {
-            layoutManager = LinearLayoutManager(containerView.context)
-            adapter = recentlyClosedAdapter
-            (itemAnimator as SimpleItemAnimator).supportsChangeAnimations = false
-        }
-
-        binding.viewMoreHistory.apply {
-            titleView.text = containerView.context.getString(R.string.recently_closed_show_full_history)
-            urlView.isVisible = false
-            overflowView.isVisible = false
-            iconView.background = null
-            iconView.setImageDrawable(
-                AppCompatResources.getDrawable(
-                    containerView.context,
-                    iconsR.drawable.mozac_ic_history_24,
-                )
-            )
-            iconView.imageTintList = ColorStateList.valueOf(context.getColorFromAttr(materialR.attr.colorOnSurface))
-            setOnClickListener {
-                interactor.onNavigateToHistory()
-            }
-        }
-    }
+/** Updates the toolbar of the Recently Closed screen for the normal and multi-select modes. */
+class RecentlyClosedFragmentView(container: ViewGroup) : LibraryPageView(container) {
 
     fun update(state: RecentlyClosedFragmentState) {
-        state.apply {
-            binding.recentlyClosedEmptyView.isVisible = items.isEmpty()
-            binding.recentlyClosedList.isVisible = items.isNotEmpty()
-
-            recentlyClosedAdapter.updateData(items, selectedTabs)
-
-            if (selectedTabs.isEmpty()) {
-                setUiForNormalMode(context.getString(R.string.library_recently_closed_tabs))
-            } else {
-                setUiForSelectingMode(context.getString(R.string.history_multi_select_title, selectedTabs.size))
-            }
+        if (state.selectedTabs.isEmpty()) {
+            setUiForNormalMode(context.getString(R.string.library_recently_closed_tabs))
+        } else {
+            setUiForSelectingMode(context.getString(R.string.history_multi_select_title, state.selectedTabs.size))
         }
     }
 }

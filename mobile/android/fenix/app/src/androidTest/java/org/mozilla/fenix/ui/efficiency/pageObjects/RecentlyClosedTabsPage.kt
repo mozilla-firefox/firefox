@@ -62,8 +62,8 @@ class RecentlyClosedTabsPage(composeRule: AndroidComposeTestRule<HomeActivityInt
         return this
     }
 
-    fun deleteRecentlyClosedItem(): RecentlyClosedTabsPage {
-        mozClick(RecentlyClosedTabsSelectors.ITEM_DELETE_BUTTON)
+    fun deleteRecentlyClosedItem(url: String): RecentlyClosedTabsPage {
+        mozClick(RecentlyClosedTabsSelectors.ITEM_DELETE_BUTTON(url))
         return this
     }
 

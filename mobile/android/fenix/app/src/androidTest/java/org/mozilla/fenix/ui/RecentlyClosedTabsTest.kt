@@ -9,17 +9,13 @@ import androidx.test.espresso.Espresso.openActionBarOverflowOrOptionsMenu
 import org.junit.Ignore
 import org.junit.Rule
 import org.junit.Test
-import org.mozilla.fenix.R
 import org.mozilla.fenix.customannotations.Converted
 import org.mozilla.fenix.customannotations.Critical
 import org.mozilla.fenix.customannotations.SkipLeaks
 import org.mozilla.fenix.customannotations.SmokeTest
-import org.mozilla.fenix.helpers.AppAndSystemHelper.registerAndCleanupIdlingResources
 import org.mozilla.fenix.helpers.FenixTestRule
 import org.mozilla.fenix.helpers.HomeActivityIntentTestRule
-import org.mozilla.fenix.helpers.RecyclerViewIdlingResource
 import org.mozilla.fenix.helpers.TestAssetHelper.getGenericAsset
-import org.mozilla.fenix.helpers.TestHelper.longTapSelectItem
 import org.mozilla.fenix.helpers.TestHelper.mDevice
 import org.mozilla.fenix.helpers.perf.DetectMemoryLeaksRule
 import org.mozilla.fenix.ui.robots.browserScreen
@@ -64,15 +60,11 @@ class RecentlyClosedTabsTest {
             .clickHistoryButton {}
             .openRecentlyClosedTabs {
                 waitForListToExist()
-                registerAndCleanupIdlingResources(
-                    RecyclerViewIdlingResource(composeTestRule.activity.findViewById(R.id.recently_closed_list), 1)
-                ) {
-                    verifyRecentlyClosedTabsMenuView()
-                    verifyRecentlyClosedTabsPageTitle("Test_Page_1")
-                    verifyRecentlyClosedTabsUrl(website.url)
-                }
+                verifyRecentlyClosedTabsMenuView()
+                verifyRecentlyClosedTabsPageTitle("Test_Page_1")
+                verifyRecentlyClosedTabsUrl(website.url)
             }
-            .clickRecentlyClosedItem(composeTestRule, "Test_Page_1") {
+            .clickRecentlyClosedItem("Test_Page_1") {
                 verifyUrl(website.url.toString())
             }
     }
@@ -102,12 +94,8 @@ class RecentlyClosedTabsTest {
             .clickHistoryButton {}
             .openRecentlyClosedTabs {
                 waitForListToExist()
-                registerAndCleanupIdlingResources(
-                    RecyclerViewIdlingResource(composeTestRule.activity.findViewById(R.id.recently_closed_list), 1)
-                ) {
-                    verifyRecentlyClosedTabsMenuView()
-                }
-                clickDeleteRecentlyClosedTabs()
+                verifyRecentlyClosedTabsMenuView()
+                clickDeleteRecentlyClosedTabs(website.url)
                 verifyEmptyRecentlyClosedTabsList()
             }
     }
@@ -134,11 +122,11 @@ class RecentlyClosedTabsTest {
             .clickHistoryButton {}
             .openRecentlyClosedTabs {
                 waitForListToExist()
-                longTapSelectItem(firstPage.url)
-                longTapSelectItem(secondPage.url)
+                longTapSelectRecentlyClosedItem(firstPage.url)
+                longTapSelectRecentlyClosedItem(secondPage.url)
                 openActionBarOverflowOrOptionsMenu(composeTestRule.activity)
             }
-            .clickOpenInNewTab(composeTestRule) {
+            .clickOpenInNewTab {
                 // URL verification to be removed once https://bugzilla.mozilla.org/show_bug.cgi?id=1839179 is fixed.
                 browserScreen(composeTestRule) {
                         verifyPageContent(secondPage.content)
@@ -175,11 +163,11 @@ class RecentlyClosedTabsTest {
             .clickHistoryButton {}
             .openRecentlyClosedTabs {
                 waitForListToExist()
-                longTapSelectItem(firstPage.url)
-                longTapSelectItem(secondPage.url)
+                longTapSelectRecentlyClosedItem(firstPage.url)
+                longTapSelectRecentlyClosedItem(secondPage.url)
                 openActionBarOverflowOrOptionsMenu(composeTestRule.activity)
             }
-            .clickOpenInPrivateTab(composeTestRule) {
+            .clickOpenInPrivateTab {
                 // URL verification to be removed once https://bugzilla.mozilla.org/show_bug.cgi?id=1839179 is fixed.
                 browserScreen(composeTestRule) {
                         verifyPageContent(secondPage.content)
@@ -217,8 +205,8 @@ class RecentlyClosedTabsTest {
             .clickHistoryButton {}
             .openRecentlyClosedTabs {
                 waitForListToExist()
-                longTapSelectItem(firstPage.url)
-                longTapSelectItem(secondPage.url)
+                longTapSelectRecentlyClosedItem(firstPage.url)
+                longTapSelectRecentlyClosedItem(secondPage.url)
             }
             .clickShare {
                 verifyShareTabsOverlay(firstPage.title, secondPage.title)
@@ -287,7 +275,7 @@ class RecentlyClosedTabsTest {
             .openRecentlyClosedTabs {
                 waitForListToExist()
             }
-            .goBackToHistoryMenu(composeTestRule) {
+            .goBackToHistoryMenu {
                 clickDeleteAllHistoryButton()
                 selectEverythingOption()
                 confirmDeleteAllHistory()
