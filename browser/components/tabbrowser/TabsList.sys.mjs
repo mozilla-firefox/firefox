@@ -897,7 +897,7 @@ export class TabsPanel extends TabsListBase {
    */
   _setImageAttributes(row, tab) {
     let button = /** @type {MozToolbarbutton} */ (row.firstElementChild);
-    let image = button.icon;
+    let image = button.iconImage;
 
     if (image) {
       let busy = tab.getAttribute("busy");

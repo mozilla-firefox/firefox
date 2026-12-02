@@ -51,6 +51,7 @@ interface MozFindbar extends XULElement {
 interface MozToolbarbutton extends XULElement {
   readonly menupopup: XULPopupElement | null;
   readonly icon: Element | null;
+  readonly iconImage: Element | null;
   disabled: boolean;
 }
 

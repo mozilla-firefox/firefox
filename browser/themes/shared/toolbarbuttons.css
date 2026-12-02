@@ -144,8 +144,7 @@
     fill-opacity: var(--toolbarbutton-opacity-disabled);
   }
 
-  > .toolbarbutton-icon,
-  > .toolbarbutton-badge-stack > .toolbarbutton-icon {
+  .toolbarbutton-icon-image {
     width: var(--icon-size-small);
   }
 }
@@ -541,8 +540,10 @@ toolbarbutton.bookmark-item:not(.subviewbutton) {
 }
 
 .bookmark-item > .toolbarbutton-icon {
-  width: var(--icon-size-small);
-  height: var(--icon-size-small);
+  > .toolbarbutton-icon-image {
+    width: var(--icon-size-small);
+    height: var(--icon-size-small);
+  }
 
   #PlacesToolbarItems > & {
     margin-inline-end: 0;
