@@ -290,15 +290,10 @@ def idlTypeNeedsCallContext(type, descriptor=None, allowTreatNonCallableAsNull=F
     raise TypeError("Don't know whether type '%s' needs a method description" % type)
 
 
-# TryPreserveWrapper uses the addProperty hook to preserve the wrapper of
-# non-nsISupports cycle collected objects, so if wantsPreservedWrapper is changed
-# to not cover that case then TryPreserveWrapper will need to be changed.
+# If this returns true, the class gets the JSCLASS_PRESERVES_WRAPPER flag and a
+# non-null DOMJSClass::mWrapperCacheGetter.
 def wantsPreservedWrapper(desc):
     return desc.concrete and desc.wrapperCache and not desc.isGlobal()
-
-
-def wantsGetWrapperCache(desc):
-    return wantsPreservedWrapper(desc)
 
 
 def indent(s, indentLevel=2):
@@ -636,7 +631,7 @@ def DOMClass(descriptor):
     else:
         serializer = "nullptr"
 
-    if wantsGetWrapperCache(descriptor):
+    if wantsPreservedWrapper(descriptor):
         wrapperCacheGetter = (
             "NativeTypeHelpers<%s>::GetWrapperCache" % descriptor.nativeType
         )
