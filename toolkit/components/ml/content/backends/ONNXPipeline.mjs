@@ -596,6 +596,8 @@ export class ONNXPipeline {
   #processor = null;
   #pipelineFunction = null;
   #genericPipelineFunction = null;
+  // Token limit from the tokenizer config.
+  #modelMaxLength;
   #isReady = false;
   #config = null;
   #metrics = null;
@@ -860,6 +862,8 @@ export class ONNXPipeline {
           lazy.console.debug("Initializing pipeline");
           try {
             this.#genericPipelineFunction = await this.#genericPipelineFunction;
+            this.#modelMaxLength =
+              this.#genericPipelineFunction.tokenizer?.model_max_length;
             this.#isReady = true;
           } catch (error) {
             lazy.console.debug("Error initializing pipeline", error);
@@ -1080,6 +1084,14 @@ export class ONNXPipeline {
           metrics: { ...metrics },
         };
       } else {
+        if (this.#config.taskName === "feature-extraction" && tokenizer) {
+          // The transformers.js pipeline does not forward max_length to the
+          // tokenizer.
+          tokenizer.model_max_length = Math.min(
+            this.#modelMaxLength ?? Infinity,
+            requestWithCallback.options?.max_length ?? Infinity
+          );
+        }
         const start = ChromeUtils.now();
         let output = await this.#genericPipelineFunction(
           ...requestWithCallback.args,
