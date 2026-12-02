@@ -188,6 +188,12 @@ support-files = [
   "file_pageload_prefetch_target.sjs",
 ]
 
+["browser_speculation_rules_wait_duration.js"]
+support-files = [
+  "file_pageload_prefetch_source.html",
+  "file_pageload_prefetch_target.sjs",
+]
+
 ["browser_speculation_tags_redirect.js"]
 support-files = [
   "file_pageload_prefetch_source.html",

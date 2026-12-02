@@ -1339,3 +1339,31 @@ speculation_rules:
       - sning@mozilla.com
       - acreskey@mozilla.com
     expires: never
+
+  prefetch_wait_duration:
+    type: labeled_timing_distribution
+    time_unit: millisecond
+    labels:
+      - matched
+      - timed_out
+      - prefetch_unusable
+    description: >
+      Time a navigation spent in "wait for a matching prefetch record"
+      before the PrefetchMatchWaiter resolved. Recorded once per waiter.
+
+      matched: an ongoing prefetch completed and matched the navigation URL.
+      timed_out: dom.speculation_rules.wait_timeout_ms fired first.
+      prefetch_unusable: every ongoing record became unable to satisfy the
+      navigation, a non-2xx final status for instance, so the waiter gave up
+      without using the full timeout.
+
+      Used to tune dom.speculation_rules.wait_timeout_ms (bug 2080290).
+    bugs:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2080290
+    data_reviews:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2080290
+    data_sensitivity:
+      - technical
+    notification_emails:
+      - acreskey@mozilla.com
+    expires: never

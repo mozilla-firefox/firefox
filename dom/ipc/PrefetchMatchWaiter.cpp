@@ -8,12 +8,13 @@
 #include "mozilla/dom/PrefetchLog.h"
 #include "mozilla/dom/PrefetchRecordParent.h"
 #include "mozilla/dom/WindowGlobalParent.h"
+#include "mozilla/glean/DomMetrics.h"
 
 namespace mozilla::dom {
 
 PrefetchMatchWaiter::PrefetchMatchWaiter(WindowGlobalParent* aWGP, nsIURI* aURI,
                                          TimeDuration aTimeout)
-    : mWGP(aWGP), mURI(aURI) {
+    : mWGP(aWGP), mURI(aURI), mStartTime(TimeStamp::Now()) {
   LOG_SPECRULES((
       "PrefetchMatchWaiter ctor: this=%p url=%s timeout=%.0fms", this,
       [&] {
@@ -37,6 +38,7 @@ already_AddRefed<PrefetchMatchWaiter> PrefetchMatchWaiter::Create(
       getter_AddRefs(self->mTimer),
       [self](nsITimer*) {
         LOG_SPECRULES(("PrefetchMatchWaiter::OnTimeout: this=%p", self.get()));
+        self->mTimedOut = true;
         self->Resolve(nullptr);
       },
       static_cast<uint32_t>(aTimeout.ToMilliseconds()), nsITimer::TYPE_ONE_SHOT,
@@ -89,6 +91,11 @@ void PrefetchMatchWaiter::Resolve(PrefetchRecordParent* aMatch) {
   }
   LOG_SPECRULES(
       ("PrefetchMatchWaiter::Resolve: this=%p match=%p", this, aMatch));
+  nsLiteralCString label = aMatch      ? "matched"_ns
+                           : mTimedOut ? "timed_out"_ns
+                                       : "prefetch_unusable"_ns;
+  mozilla::glean::speculation_rules::prefetch_wait_duration.Get(label)
+      .AccumulateRawDuration(TimeStamp::Now() - mStartTime);
   mPromiseHolder.ResolveIfExists(RefPtr{aMatch}, __func__);
   mWGP->RemoveWaiter(this);
 }
