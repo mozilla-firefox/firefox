@@ -86,14 +86,12 @@ and `response_format` is ignored.
 const res = await engine.run(request, { purpose: "link-preview" });
 ```
 
-A run without a purpose is recorded under the `purpose` option its engine was created with,
-which is what an engine on the `openai` backend sends to MLPA. An engine created with none is
-recorded under its `featureId`, so a feature whose `featureId` is already its name has nothing
-to add. Pass the purpose on the run when several features share the engine.
+A run without a `purpose` is recorded under the engine's `purpose` option, then under its
+`featureId`. Pass a `purpose` on each run when several features share an engine.
+`EmbeddingsGenerator` requires it.
 
-A purpose is the name of the product feature (`link-preview`). When a feature runs a model in
-several ways, the purpose says which after a colon (`memories:index-store`,
-`memories:embed-query`).
+A purpose is the name of the product feature (`link-preview`). A feature with several kinds of
+runs adds the kind after a colon (`memories:index-store`, `memories:embed-query`).
 
 ## Passing a flow id to a run
 

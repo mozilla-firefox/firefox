@@ -69,7 +69,9 @@ add_task(async function test_ml_embeddings_batches() {
       memoryIterations: 3,
       peakMemorySampleIntervalMs: 20,
       async scenario() {
-        const embeddings = await generator.embedMany(texts);
+        const embeddings = await generator.embedMany(texts, {
+          purpose: "test",
+        });
         Assert.equal(embeddings.length, BATCH_SIZE, "One embedding per text");
         return {};
       },
