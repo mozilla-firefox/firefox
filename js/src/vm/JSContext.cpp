@@ -1152,6 +1152,7 @@ JSContext::JSContext(JSRuntime* runtime, const JS::ContextOptions& options)
       runtime_(runtime),
       options_(this, options),
       measuringExecutionTimeEnabled_(this, false),
+      zoneNeedsMarkingBarrier_(this, 0),
       jitActivation(this, nullptr),
       isolate(this, nullptr),
       activation_(this, nullptr),
@@ -1508,6 +1509,12 @@ size_t JSContext::sizeOfIncludingThis(
 #ifdef DEBUG
 bool JSContext::inAtomsZone() const { return zone_->isAtomsZone(); }
 #endif
+
+void JSContext::zoneNeedsMarkingBarrierChanged(JS::Zone* zone) {
+  if (zone == zone_) {
+    zoneNeedsMarkingBarrier_ = zone->needsMarkingBarrierRaw();
+  }
+}
 
 void JSContext::trace(JSTracer* trc) {
   cycleDetectorVector().trace(trc);

@@ -106,7 +106,9 @@ BaselineCodeGen<Handler>::BaselineCodeGen(TempAllocator& alloc,
     : handler(masmArg, std::forward<HandlerArgs>(args)...),
       runtime(runtimeArg),
       masm(masmArg),
-      frame(handler.frame()) {}
+      frame(handler.frame()) {
+  MOZ_ASSERT_IF(handler.realmIndependentJitcode(), !masm.maybeRealm());
+}
 
 BaselineCompiler::BaselineCompiler(TempAllocator& alloc,
                                    CompileRuntime* runtime,
@@ -4170,11 +4172,10 @@ bool BaselineCompilerCodeGen::emit_SetAliasedVar() {
   regs.take(R0);
   regs.take(R2);
   Register temp = regs.takeAny();
-  Register temp2 = regs.takeAny();
 
   getEnvironmentCoordinateObject(objReg);
   Address address = getEnvironmentCoordinateAddressFromObject(objReg, temp);
-  emitGuardedCallPreBarrierAnyZone(address, MIRType::Value, temp2);
+  masm.guardedCallPreBarrier(address, MIRType::Value);
   masm.storeValue(R0, address);
   frame.push(R0);
 
@@ -4204,7 +4205,6 @@ bool BaselineInterpreterCodeGen::emit_SetAliasedVar() {
   Register env = regs.takeAny();
   Register scratch1 = regs.takeAny();
   Register scratch2 = regs.takeAny();
-  Register scratch3 = regs.takeAny();
 
   // Load the right environment object.
   masm.loadPtr(frame.addressOfEnvironmentChain(), env);
@@ -4219,7 +4219,7 @@ bool BaselineInterpreterCodeGen::emit_SetAliasedVar() {
   masm.loadValue(frame.addressOfStackValue(-1), R2);
 
   // Load a pointer to the fixed or dynamic slot into scratch2. We want to call
-  // guardedCallPreBarrierAnyZone once to avoid code bloat.
+  // guardedCallPreBarrier once to avoid code bloat.
 
   // See EnvironmentObject::nonExtensibleIsFixedSlot.
   Label isDynamic, done;
@@ -4244,7 +4244,7 @@ bool BaselineInterpreterCodeGen::emit_SetAliasedVar() {
 
   // Pre-barrier and store.
   Address slotAddr(scratch2, 0);
-  emitGuardedCallPreBarrierAnyZone(slotAddr, MIRType::Value, scratch3);
+  masm.guardedCallPreBarrier(slotAddr, MIRType::Value);
   masm.storeValue(R2, slotAddr);
 
   // Post barrier.
@@ -4583,7 +4583,7 @@ bool BaselineCompilerCodeGen::emitFormalArgAccess(JSOp op) {
     frame.push(R0);
   } else {
     Register temp = R1.scratchReg();
-    emitGuardedCallPreBarrierAnyZone(argAddr, MIRType::Value, temp);
+    masm.guardedCallPreBarrier(argAddr, MIRType::Value);
     masm.loadValue(frame.addressOfStackValue(-1), R0);
     Label notMagic;
     masm.branchTestMagic(Assembler::NotEqual, R0, &notMagic);
@@ -4642,8 +4642,7 @@ bool BaselineInterpreterCodeGen::emitFormalArgAccess(JSOp op) {
       masm.loadValue(argAddr, R0);
       frame.push(R0);
     } else {
-      emitGuardedCallPreBarrierAnyZone(argAddr, MIRType::Value,
-                                       R0.scratchReg());
+      masm.guardedCallPreBarrier(argAddr, MIRType::Value);
       masm.loadValue(frame.addressOfStackValue(-1), R0);
       Label notMagic;
       masm.branchTestMagic(Assembler::NotEqual, R0, &notMagic);
@@ -5494,7 +5493,7 @@ bool BaselineCodeGen<Handler>::emit_TakeDisposeCapability() {
   masm.loadPtr(frame.addressOfEnvironmentChain(), R0.scratchReg());
   Address capAddr(R0.scratchReg(),
                   DisposableEnvironmentObject::offsetOfDisposeCapability());
-  emitGuardedCallPreBarrierAnyZone(capAddr, MIRType::Value, R2.scratchReg());
+  masm.guardedCallPreBarrier(capAddr, MIRType::Value);
   masm.loadValue(capAddr, R1);
   masm.storeValue(UndefinedValue(), capAddr);
 
@@ -6356,7 +6355,7 @@ bool BaselineCodeGen<Handler>::emitSuspend(JSOp op) {
     Address envChainSlot(
         genObj, AbstractGeneratorObject::offsetOfEnvironmentChainSlot());
     masm.loadPtr(frame.addressOfEnvironmentChain(), envObj);
-    emitGuardedCallPreBarrierAnyZone(envChainSlot, MIRType::Value, temp);
+    masm.guardedCallPreBarrier(envChainSlot, MIRType::Value);
     masm.storeValue(JSVAL_TYPE_OBJECT, envObj, envChainSlot);
 
     Label skipBarrier;
@@ -6601,8 +6600,7 @@ bool BaselineCodeGen<Handler>::emitGeneratorResumePrologueBody() {
     // no barrier code in it at all.
     Label loop, barrierLoop, loopDone;
     masm.branchTest32(Assembler::Zero, initLength, initLength, &loopDone);
-    masm.branchTestNeedsMarkingBarrierAnyZone(Assembler::NonZero, &barrierLoop,
-                                              scratch1);
+    masm.branchTestNeedsMarkingBarrier(Assembler::NonZero, &barrierLoop);
     masm.bind(&loop);
     {
       masm.pushValue(Address(scratch2, 0));
@@ -6958,7 +6956,7 @@ bool BaselineCodeGen<Handler>::emit_InitHomeObject() {
   // Set HOMEOBJECT_SLOT
   Register temp = R1.scratchReg();
   Address addr(func, FunctionExtended::offsetOfMethodHomeObjectSlot());
-  emitGuardedCallPreBarrierAnyZone(addr, MIRType::Value, temp);
+  masm.guardedCallPreBarrier(addr, MIRType::Value);
   masm.storeValue(R0, addr);
 
   Label skipBarrier;

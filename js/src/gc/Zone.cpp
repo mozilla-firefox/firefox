@@ -238,6 +238,9 @@ void Zone::setNeedsMarkingBarrier(GCRuntime* gc, bool needs) {
   }
 
   needsMarkingBarrier_ = newState;
+
+  JSContext* cx = runtimeFromMainThread()->mainContextFromOwnThread();
+  cx->zoneNeedsMarkingBarrierChanged(this);
 }
 
 void Zone::changeGCState(GCRuntime* gc, GCState prev, GCState next) {

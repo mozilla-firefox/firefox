@@ -10072,7 +10072,7 @@ void MacroAssembler::iteratorClose(Register obj, Register temp1, Register temp2,
 
   // Clear objectBeingIterated.
   Address iterObjAddr(temp1, NativeIterator::offsetOfObjectBeingIterated());
-  guardedCallPreBarrierAnyZone(iterObjAddr, MIRType::Object, temp2);
+  guardedCallPreBarrier(iterObjAddr, MIRType::Object);
   storePtr(ImmPtr(nullptr), iterObjAddr);
 
   // Reset property cursor.

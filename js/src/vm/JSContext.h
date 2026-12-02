@@ -465,6 +465,18 @@ struct JS_PUBLIC_API JSContext : public JS::RootingContext,
   // For JIT use.
   static size_t offsetOfZone() { return offsetof(JSContext, zone_); }
 
+ private:
+  // A copy of the current zone's marking barrier state, so that JIT code can
+  // test it without knowing the zone. A zone's state only changes on the main
+  // thread.
+  js::ContextData<uint32_t> zoneNeedsMarkingBarrier_;
+
+ public:
+  void zoneNeedsMarkingBarrierChanged(JS::Zone* zone);
+  const uint32_t* addressOfZoneNeedsMarkingBarrier() const {
+    return &zoneNeedsMarkingBarrier_.refNoCheck();
+  }
+
   // Current global. This is only safe to use within the scope of the
   // AutoRealm from which it's called.
   inline js::Handle<js::GlobalObject*> global() const;
@@ -1085,7 +1097,10 @@ struct JS_PUBLIC_API JSContext : public JS::RootingContext,
   void* addressOfJitStackLimitNoInterrupt() {
     return &jitStackLimitNoInterrupt;
   }
-  void* addressOfZone() { return &zone_; }
+
+#ifdef DEBUG
+  const void* addressOfZone() const { return &zone_; }
+#endif
 
   const void* addressOfRealm() const { return &realm_; }
 

@@ -83,8 +83,16 @@ const void* CompileRuntime::addressOfRealm() {
   return runtime()->mainContextFromAnyThread()->addressOfRealm();
 }
 
+#ifdef DEBUG
 const void* CompileRuntime::addressOfZone() {
   return runtime()->mainContextFromAnyThread()->addressOfZone();
+}
+#endif
+
+const uint32_t* CompileRuntime::addressOfZoneNeedsMarkingBarrier() {
+  return runtime()
+      ->mainContextFromAnyThread()
+      ->addressOfZoneNeedsMarkingBarrier();
 }
 
 const void* CompileRuntime::addressOfMegamorphicCache() {

@@ -81,7 +81,10 @@ class CompileRuntime {
   const void* addressOfJitStackLimitNoInterrupt();
   const void* addressOfInterruptBits();
   const void* addressOfRealm();
+#ifdef DEBUG
   const void* addressOfZone();
+#endif
+  const uint32_t* addressOfZoneNeedsMarkingBarrier();
   const void* addressOfMegamorphicCache();
   const void* addressOfMegamorphicSetPropCache();
   const void* addressOfStringToAtomCache();

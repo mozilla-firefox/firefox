@@ -68,6 +68,7 @@ struct Zone {
   bool needsMarkingBarrier(BarrierFlags kind) const {
     return needsMarkingBarrier_ & kind;
   }
+  uint32_t needsMarkingBarrierRaw() const { return needsMarkingBarrier_; }
 
   JSTracer* barrierTracer() {
     MOZ_ASSERT(needsMarkingBarrier(Incremental));
