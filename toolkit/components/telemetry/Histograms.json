@@ -1085,35 +1085,6 @@
     "alert_emails": ["tihuang@mozilla.com", "seceng-telemetry@mozilla.com"],
     "bug_numbers": [1668199, 1918127, 1940904]
   },
-  "SUBPROCESS_ABNORMAL_ABORT": {
-    "record_in_processes": ["main", "content"],
-    "products": ["firefox", "fennec"],
-    "expires_in_version": "never",
-    "kind": "count",
-    "keyed": true,
-    "releaseChannelCollection": "opt-out",
-    "description": "Counts of plugin/content process abnormal shutdown, whether or not a crash report was available."
-  },
-  "SUBPROCESS_CRASHES_WITH_DUMP": {
-    "record_in_processes": ["main", "content"],
-    "products": ["firefox", "fennec"],
-    "expires_in_version": "never",
-    "kind": "count",
-    "keyed": true,
-    "releaseChannelCollection": "opt-out",
-    "description": "Counts of plugin and content process crashes which are reported with a crash dump."
-  },
-  "SUBPROCESS_LAUNCH_FAILURE": {
-    "record_in_processes": ["main", "content"],
-    "products": ["firefox", "fennec"],
-    "alert_emails": ["haftandilian@mozilla.com"],
-    "expires_in_version": "never",
-    "bug_numbers": [1275430],
-    "kind": "count",
-    "keyed": true,
-    "releaseChannelCollection": "opt-out",
-    "description": "Counts the number of times launching a subprocess fails. Counts are by subprocess-type using the GeckoProcessType enum."
-  },
   "VIDEO_PLAY_TIME_MS": {
     "record_in_processes": ["main", "content"],
     "products": ["firefox"],
@@ -1494,17 +1465,6 @@
     "kind": "enumerated",
     "n_values": 10,
     "description": "Media decoder backend (0=WMF Software, 1=DXVA2D3D9, 2=DXVA2D3D11)"
-  },
-  "SUBPROCESS_KILL_HARD": {
-    "record_in_processes": ["main", "content"],
-    "products": ["firefox", "fennec"],
-    "alert_emails": ["wmccloskey@mozilla.com"],
-    "bug_numbers": [1269961],
-    "expires_in_version": "never",
-    "kind": "count",
-    "keyed": true,
-    "releaseChannelCollection": "opt-out",
-    "description": "Counts the number of times a subprocess was forcibly killed, and the reason."
   },
   "FX_CONTENT_CRASH_DUMP_UNAVAILABLE": {
     "record_in_processes": ["main", "content"],

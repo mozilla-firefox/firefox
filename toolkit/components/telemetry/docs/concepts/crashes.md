@@ -12,8 +12,8 @@ Also, the `aborted-session` is updated at least every 5 minutes, so it may lag b
 
 ## Child process crashes
 
-If a Firefox plugin, content, gmplugin, or any other type of child process dies unexpectedly, this is recorded in the main ping's `SUBPROCESS_ABNORMAL_ABORT` keyed histogram (glean subprocess:abnormal_abort metric).
+If a Firefox plugin, content, gmplugin, or any other type of child process dies unexpectedly, this is recorded in the glean subprocess:abnormal_abort metric.
 
-If we catch a crash report for this, then additionally the `SUBPROCESS_CRASHES_WITH_DUMP` keyed histogram (glean subprocess:crashes_with_dump metric) is incremented.
+If we catch a crash report for this, then additionally the glean subprocess:crashes_with_dump metric is incremented.
 
 Some processes also generate {doc}`crash pings <../../crashes/crash-manager/crash-ping-lifecycle>` when they crash and generate a crash dump. See [bug 1352496](https://bugzilla.mozilla.org/show_bug.cgi?id=1352496) for an example of how to allow crash pings for new process types.

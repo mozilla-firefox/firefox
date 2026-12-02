@@ -60,12 +60,12 @@ subprocess:
       histogram SUBPROCESS_ABNORMAL_ABORT.
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=1950710
+      - https://bugzil.la/2089151
     data_reviews:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=1950710
     notification_emails:
       - gsvelto@mozilla.com
     expires: never
-    telemetry_mirror: h#SUBPROCESS_ABNORMAL_ABORT
 
   crashes_with_dump:
     type: labeled_counter
@@ -77,12 +77,12 @@ subprocess:
       histogram SUBPROCESS_CRASHES_WITH_DUMP.
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=1950710
+      - https://bugzil.la/2089151
     data_reviews:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=1950710
     notification_emails:
       - gsvelto@mozilla.com
     expires: never
-    telemetry_mirror: h#SUBPROCESS_CRASHES_WITH_DUMP
 
   launch_failure:
     type: labeled_counter
@@ -94,12 +94,12 @@ subprocess:
       histogram SUBPROCESS_LAUNCH_FAILURE.
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=1275430
+      - https://bugzil.la/2089151
     data_reviews:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=1275430
     notification_emails:
       - haftandilian@mozilla.com
     expires: never
-    telemetry_mirror: h#SUBPROCESS_LAUNCH_FAILURE
 
   kill_hard:
     type: labeled_counter
@@ -111,9 +111,9 @@ subprocess:
       histogram SUBPROCESS_KILL_HARD.
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=1269961
+      - https://bugzil.la/2089151
     data_reviews:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=1269961
     notification_emails:
       - wmccloskey@mozilla.com
     expires: never
-    telemetry_mirror: h#SUBPROCESS_KILL_HARD
