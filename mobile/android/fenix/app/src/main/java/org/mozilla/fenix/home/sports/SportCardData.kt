@@ -157,3 +157,22 @@ enum class SportsCardImpressionSource(val value: String) {
     IMPRESSION("impression"),
     SWIPE("swipe"),
 }
+
+/** Identifies the football club shown by the sports widget. Used as the `club` Glean extra. */
+enum class FootballClub(val value: String) {
+    WREXHAM("wrexham")
+}
+
+/** The sports widget menu items. Used as the `item` Glean extra. */
+enum class SportsWidgetMenuItem(val value: String) {
+    RESULTS("results"),
+    WALLPAPERS("wallpapers"),
+    SHARE("share"),
+    REMOVE("remove"),
+}
+
+/** The sports widget view a menu item was triggered from. Used as the `view` Glean extra. */
+enum class SportsWidgetView(val value: String) {
+    ONBOARDING("onboarding"),
+    MATCHES("matches"),
+}

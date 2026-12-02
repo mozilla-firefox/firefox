@@ -395,4 +395,8 @@ class SessionControlInteractor(
     override fun onSportsWidgetRemoveClicked() {
         sportsWidgetController.handleSportsWidgetRemoved()
     }
+
+    override fun onSportsWidgetShown() {
+        sportsWidgetController.handleSportsWidgetShown()
+    }
 }

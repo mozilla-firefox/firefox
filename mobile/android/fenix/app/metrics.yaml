@@ -18179,6 +18179,71 @@ browser:
       - android-probes@mozilla.com
     expires: never
 
+football_widget:
+  shown:
+    type: event
+    description: |
+      Triggered when the widget is shown on the homepage
+    extra_keys:
+      club:
+        type: string
+        description: |
+          Identifier of the football club shown by the widget. Possible values: wrexham
+    bugs:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2093912
+    data_reviews:
+      - https://phabricator.services.mozilla.com/D348305
+    data_sensitivity:
+      - interaction
+    notification_emails:
+      - android-probes@mozilla.com
+    expires: never
+  match_clicked:
+    type: event
+    description: |
+      Triggered when a match is clicked on the football widget.
+    extra_keys:
+      club:
+        type: string
+        description: |
+          Identifier of the football club shown by the widget. Possible values: wrexham
+    bugs:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2093912
+    data_reviews:
+      - https://phabricator.services.mozilla.com/D348305
+    data_sensitivity:
+      - interaction
+    notification_emails:
+      - android-probes@mozilla.com
+    expires: never
+  menu_item_clicked:
+    type: event
+    description: |
+      Triggered when the user taps a widget menu item.
+    extra_keys:
+      club:
+        type: string
+        description: |
+          Identifier of the football club shown by the widget. Possible values: wrexham
+      item:
+        type: string
+        description: |
+          The widget menu item that was pressed. Possible values: results, wallpapers,
+          share, remove
+      view:
+        type: string
+        description: |
+          Where the menu item was triggered from. Possible values: onboarding, matches
+    bugs:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2093912
+    data_reviews:
+      - https://phabricator.services.mozilla.com/D348305
+    data_sensitivity:
+      - interaction
+    notification_emails:
+      - android-probes@mozilla.com
+    expires: never
+
 referrals:
   code:
     type: string

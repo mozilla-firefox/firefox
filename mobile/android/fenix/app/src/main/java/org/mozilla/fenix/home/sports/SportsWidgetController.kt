@@ -9,6 +9,7 @@ import androidx.navigation.NavController
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import mozilla.components.concept.engine.prompt.ShareData
+import org.mozilla.fenix.GleanMetrics.FootballWidget
 import org.mozilla.fenix.R
 import org.mozilla.fenix.components.AppStore
 import org.mozilla.fenix.components.appstate.AppAction
@@ -49,11 +50,14 @@ class SportsWidgetController(
 ) {
     /** Handles the user selecting the "Matches and Results" menu item by opening the club's matches page. */
     fun handleSportsWidgetMatchesAndResultsClicked() {
+        recordMenuItemClicked(SportsWidgetMenuItem.RESULTS)
+
         openMatchesPage()
     }
 
     /** Handles the user clicking a match by opening the club's matches page. */
     fun handleSportsWidgetMatchClicked() {
+        FootballWidget.matchClicked.record(FootballWidget.MatchClickedExtra(FootballClub.WREXHAM.value))
         openMatchesPage()
     }
 
@@ -68,6 +72,8 @@ class SportsWidgetController(
 
     /** Handles the user selecting the "Wallpapers" menu item by opening the wallpaper settings. */
     fun handleSportsWidgetWallpapersClicked() {
+        recordMenuItemClicked(SportsWidgetMenuItem.WALLPAPERS)
+
         navController.nav(
             R.id.homeFragment,
             HomeFragmentDirections.actionGlobalWallpaperSettingsFragment(),
@@ -89,6 +95,8 @@ class SportsWidgetController(
      * @param label Label of the visible match card, shared as the message, or null when no match card is shown.
      */
     fun handleSportsWidgetShareClicked(label: String?) {
+        recordMenuItemClicked(SportsWidgetMenuItem.SHARE)
+
         val shareData = ShareData(title = shareTitle, text = label, url = WREXHAM_MATCHES_URL, private = false)
 
         scope.launch {
@@ -120,9 +128,25 @@ class SportsWidgetController(
 
     /** Handles the user removing the sports widget from the homepage. */
     fun handleSportsWidgetRemoved() {
+        recordMenuItemClicked(SportsWidgetMenuItem.REMOVE)
         navController.nav(
             R.id.homeFragment,
             HomeFragmentDirections.actionGlobalHomeSettingsFragment(),
+        )
+    }
+
+    /** Handles the sports widget being shown on the homepage. */
+    fun handleSportsWidgetShown() {
+        FootballWidget.shown.record(FootballWidget.ShownExtra(FootballClub.WREXHAM.value))
+    }
+
+    private fun recordMenuItemClicked(item: SportsWidgetMenuItem) {
+        FootballWidget.menuItemClicked.record(
+            FootballWidget.MenuItemClickedExtra(
+                club = FootballClub.WREXHAM.value,
+                view = SportsWidgetView.MATCHES.value,
+                item = item.value,
+            )
         )
     }
 }

@@ -176,6 +176,12 @@ class SessionControlInteractorTest {
     }
 
     @Test
+    fun `WHEN onSportsWidgetShown is called THEN handleSportsWidgetShown is called`() {
+        interactor.onSportsWidgetShown()
+        verify { sportsWidgetController.handleSportsWidgetShown() }
+    }
+
+    @Test
     fun `WHEN onSportsWidgetRefreshClicked is called THEN handleSportsWidgetRefreshClicked is called`() {
         interactor.onSportsWidgetRefreshClicked(LiveMatchRefreshSource.LIVE_MATCH_CARD_ERROR_BUTTON)
         verify {

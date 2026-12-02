@@ -285,6 +285,7 @@ internal fun Homepage(
                                     onWallpapers = interactor::onSportsWidgetWallpapersClicked,
                                     onShare = interactor::onSportsWidgetShareClicked,
                                     onRemove = interactor::onSportsWidgetRemoveClicked,
+                                    onShown = interactor::onSportsWidgetShown,
                                 )
                             }
 
