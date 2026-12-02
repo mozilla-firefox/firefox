@@ -1047,7 +1047,17 @@ gfxFont* gfxFontconfigFontEntry::CreateFontInstance(
     if (varFace) {
       AutoTArray<gfxFontVariation, 8> settings;
       GetVariationsForStyle(settings, *aFontStyle);
-      gfxFT2FontBase::SetupVarCoords(GetMMVar(), settings, varFace->GetFace());
+      // When using avar v2 polyfill, we need normalized variations.
+      AutoTArray<gfxFontVariation, 8> normalized;
+      if (mAvar2Polyfilled) {
+        const FontData* avar2Data = GetUserFontData();
+        MOZ_ASSERT(avar2Data);
+        gfxFontUtils::GetAvar2NormalizedVariations(avar2Data, settings,
+                                                   normalized);
+      }
+      gfxFT2FontBase::SetupVarCoords(GetMMVar(),
+                                     mAvar2Polyfilled ? normalized : settings,
+                                     varFace->GetFace());
       face = std::move(varFace);
     }
   }
@@ -1235,12 +1245,23 @@ void gfxFontconfigFontEntry::GetVariationAxesInternal(
   if (!HasVariations()) {
     return;
   }
+  if (mAvar2Polyfilled) {
+    // The FreeType face has the axes of the polyfill font, which are all
+    // -16384..0..16384. Read the axes from the original fvar table.
+    gfxFontUtils::GetVariationData(this, &aAxes, nullptr);
+    return;
+  }
   gfxFT2Utils::GetVariationAxes(GetMMVar(), aAxes);
 }
 
 void gfxFontconfigFontEntry::GetVariationInstancesInternal(
     nsTArray<gfxFontVariationInstance>& aInstances) {
   if (!HasVariations()) {
+    return;
+  }
+  if (mAvar2Polyfilled) {
+    // The polyfill font has no named instances.
+    gfxFontUtils::GetVariationData(this, nullptr, &aInstances);
     return;
   }
   gfxFT2Utils::GetVariationInstances(this, GetMMVar(), aInstances);
@@ -2458,13 +2479,26 @@ already_AddRefed<gfxFontEntry> gfxFcPlatformFontList::MakePlatformFont(
   uint32_t length = output.Tell();
   RefPtr ftFontData = MakeRefPtr<FontData>(
       static_cast<const uint8_t*>(output.forget()), length);
+  // If FreeType does not apply avar v2, create the face from the polyfill font.
+  // See gfxFontUtils::BuildAvar2PolyfillFont.
+  bool avar2Polyfilled = false;
+  if (!gfxPlatform::HasNativeAvar2Support() &&
+      gfxFontUtils::FontHasAvar2(aFontData->Data())) {
+    if (RefPtr<FontData> transformed = gfxFontUtils::BuildAvar2PolyfillFont(
+            ftFontData->Data(), ftFontData->Length())) {
+      ftFontData = std::move(transformed);
+      avar2Polyfilled = true;
+    }
+  }
   RefPtr<SharedFTFace> face = Factory::NewSharedFTFaceFromData(ftFontData, 0);
   if (!face) {
     return nullptr;
   }
-  return MakeAndAddRef<gfxFontconfigFontEntry>(aFontName, aWeightForEntry,
-                                               aWidthForEntry, aStyleForEntry,
-                                               std::move(face));
+  RefPtr entry = MakeRefPtr<gfxFontconfigFontEntry>(
+      aFontName, aWeightForEntry, aWidthForEntry, aStyleForEntry,
+      std::move(face));
+  entry->mAvar2Polyfilled = avar2Polyfilled;
+  return entry.forget();
 }
 
 static bool UseCustomFontconfigLookupsForLocale(const Locale& aLocale) {
