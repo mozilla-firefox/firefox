@@ -305,13 +305,26 @@ PurgeTrackerService.prototype = {
       false
     );
 
+    // The Sanitizer reads the clearOnShutdown_v2 prefs once it has migrated
+    // the old clearOnShutdown prefs (see Sanitizer.maybeMigratePrefs), so
+    // follow the same prefs here. Until the migration has run, the old prefs
+    // still hold the user's choices.
+    let hasMigratedPrefs = Services.prefs.getBoolPref(
+      "privacy.sanitize.clearOnShutdown.hasMigratedToNewPrefs3",
+      false
+    );
+
     let clearHistoryOnShutdown = Services.prefs.getBoolPref(
-      "privacy.clearOnShutdown.history",
+      hasMigratedPrefs
+        ? "privacy.clearOnShutdown_v2.browsingHistoryAndDownloads"
+        : "privacy.clearOnShutdown.history",
       false
     );
 
     let clearSiteSettingsOnShutdown = Services.prefs.getBoolPref(
-      "privacy.clearOnShutdown.siteSettings",
+      hasMigratedPrefs
+        ? "privacy.clearOnShutdown_v2.siteSettings"
+        : "privacy.clearOnShutdown.siteSettings",
       false
     );
 

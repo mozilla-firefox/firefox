@@ -79,11 +79,55 @@ add_task(async function testNotPurging() {
   Services.prefs.setBoolPref("privacy.purge_trackers.enabled", true);
 
   Services.prefs.setBoolPref("privacy.sanitize.sanitizeOnShutdown", true);
+
+  // Before the Sanitizer has migrated the clearOnShutdown prefs, the old
+  // prefs are used.
+  for (let pref of [
+    "privacy.clearOnShutdown.history",
+    "privacy.clearOnShutdown.siteSettings",
+  ]) {
+    Services.prefs.setBoolPref(pref, true);
+    await PurgeTrackerService.purgeTrackingCookieJars();
+    ok(
+      SiteDataTestUtils.hasCookies(TRACKING_PAGE),
+      `cookie remains (${pref}).`
+    );
+    Services.prefs.clearUserPref(pref);
+  }
+
+  // After the migration, the clearOnShutdown_v2 prefs are used and the old
+  // prefs are ignored.
+  Services.prefs.setBoolPref(
+    "privacy.sanitize.clearOnShutdown.hasMigratedToNewPrefs3",
+    true
+  );
+  for (let pref of [
+    "privacy.clearOnShutdown_v2.browsingHistoryAndDownloads",
+    "privacy.clearOnShutdown_v2.siteSettings",
+  ]) {
+    Services.prefs.setBoolPref(pref, true);
+    await PurgeTrackerService.purgeTrackingCookieJars();
+    ok(
+      SiteDataTestUtils.hasCookies(TRACKING_PAGE),
+      `cookie remains (${pref}).`
+    );
+    Services.prefs.clearUserPref(pref);
+  }
+
   Services.prefs.setBoolPref("privacy.clearOnShutdown.history", true);
+  Services.prefs.setBoolPref("privacy.clearOnShutdown.siteSettings", true);
   await PurgeTrackerService.purgeTrackingCookieJars();
-  ok(SiteDataTestUtils.hasCookies(TRACKING_PAGE), "cookie remains.");
-  Services.prefs.clearUserPref("privacy.sanitize.sanitizeOnShutdown");
+  ok(
+    !SiteDataTestUtils.hasCookies(TRACKING_PAGE),
+    "cookie cleared, old prefs are ignored after the migration."
+  );
   Services.prefs.clearUserPref("privacy.clearOnShutdown.history");
+  Services.prefs.clearUserPref("privacy.clearOnShutdown.siteSettings");
+  Services.prefs.clearUserPref(
+    "privacy.sanitize.clearOnShutdown.hasMigratedToNewPrefs3"
+  );
+  Services.prefs.clearUserPref("privacy.sanitize.sanitizeOnShutdown");
+  SiteDataTestUtils.addToCookies({ origin: TRACKING_PAGE });
 
   await PurgeTrackerService.purgeTrackingCookieJars();
   ok(!SiteDataTestUtils.hasCookies(TRACKING_PAGE), "cookie cleared.");
