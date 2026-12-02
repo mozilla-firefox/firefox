@@ -757,6 +757,7 @@ void JSRuntime::commitPendingWrapperPreservations() {
 void JSRuntime::commitPendingWrapperPreservations(JS::Zone* zone) {
   for (JSObject* wrapper : zone->slurpPendingWrapperPreservations()) {
     MOZ_RELEASE_ASSERT(!IsWrapper(wrapper));
+    MOZ_ASSERT(wrapper->getClass()->preservesWrapper());
 
     JS::Value objectWrapperSlot =
         JS::GetReservedSlot(wrapper, JS_OBJECT_WRAPPER_SLOT);

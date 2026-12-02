@@ -256,7 +256,7 @@ void WeakRefObject::readBarrier(JSContext* cx, Handle<WeakRefObject*> self) {
     return;
   }
 
-  if (target.isObject() && target.toObject().getClass()->isDOMClass()) {
+  if (target.isObject() && target.toObject().getClass()->preservesWrapper()) {
     // We preserved the target when the WeakRef was created. If it has since
     // been released then the DOM object it wraps has been collected, so clear
     // the target.

@@ -441,11 +441,10 @@ inline bool IsConstructor(const Value& v) {
 
 static inline void MaybePreserveDOMWrapper(JSContext* cx, HandleObject obj) {
   const JSClass* clasp = obj->getClass();
-  // If this ever changes, we'll just need to reevaluate the check below
-  MOZ_ASSERT_IF(clasp->preservesWrapper(), clasp->isDOMClass());
-  if (!clasp->isDOMClass()) {
+  if (!clasp->preservesWrapper()) {
     return;
   }
+  MOZ_ASSERT(clasp->isDOMClass());
 
   if (!obj->zone()->preserveWrapper(obj.get())) {
     cx->runtime()->preserveWrapperCallback(cx, obj);
