@@ -17703,7 +17703,7 @@
 # network's unencrypted resolver.
 - name: network.trr.ddr.enabled
   type: RelaxedAtomicBool
-  value: false
+  value: @IS_NIGHTLY_BUILD@
   mirror: always
 
 # When true, a resolver discovered via RFC 9462 DDR is set as the

@@ -40,7 +40,7 @@ add_setup(async function () {
 
   registerCleanupFunction(() => {
     sandbox.restore();
-    Services.prefs.clearUserPref(DDR_ENABLED_PREF);
+    Services.prefs.setBoolPref(DDR_ENABLED_PREF, false);
     Services.prefs.clearUserPref(DDR_USE_RESOLVER_PREF);
   });
 });

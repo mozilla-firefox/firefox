@@ -36,6 +36,8 @@ user_pref("browser.search.region", "US");
 // This pref takes priority over the Remote Settings config. DoH's own tests
 // clear it and drive the config themselves.
 user_pref("doh-rollout.enabled", false);
+// Do not run DoH discovery in automation to avoid timing interference.
+user_pref("network.trr.ddr.enabled", false);
 // The shipped doh-providers dump marks Cloudflare as http3First, so on Nightly
 // TRR would attempt HTTP/3 against the DoH endpoint. Tests that exercise TRR
 // override that endpoint to a local address where nothing speaks HTTP/3, and
