@@ -1,0 +1,30 @@
+<!doctype html>
+<link rel="author" href="mailto:wpt@keithcirkel.co.uk" />
+<link rel="help" href="https://drafts.csswg.org/css-forms-1/#appearance" />
+<link
+  rel="match"
+  href="select-appearance-nested-form-controls-visited-ref.html"
+/>
+<meta
+  name="assert"
+  content="A form control nested in a visited link inside an appearance: base-select listbox keeps its own appearance."
+/>
+<style>
+  select {
+    appearance: base-select;
+  }
+  a {
+    text-decoration: none;
+  }
+  a:link {
+    color: red;
+  }
+  a:visited {
+    color: green;
+  }
+</style>
+<select multiple>
+  <option>
+    <a href="">link <button>button</button></a>
+  </option>
+</select>
