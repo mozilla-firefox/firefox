@@ -1111,6 +1111,7 @@
       /** promo **/
       --promo-background-color-vibrant: Canvas;
       --promo-border-color: CanvasText;
+      --promo-message-text-color-vibrant: CanvasText;
 
       /** table **/
       --table-background-color: Canvas;

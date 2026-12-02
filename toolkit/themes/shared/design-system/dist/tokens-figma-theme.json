@@ -1493,7 +1493,7 @@
   "promo/message/text/color/vibrant": {
     "light": "{Colors$color/violet/80}",
     "dark": "{Colors$color/violet/0}",
-    "forcedColors": "transparent"
+    "forcedColors": "{HCM Theme$CanvasText}"
   },
   "reorderable-list/indicator/background/color": {
     "light": "{Theme$color/accent/primary}",

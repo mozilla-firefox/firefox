@@ -14,12 +14,6 @@
   container-type: inline-size;
   margin: var(--space-small);
 
-  @media (forced-colors) {
-    /* TODO: This is a temporary fix for poor text color contrast
-     * with Windows HCM. See Bug 2084375. */
-    --promo-message-text-color-vibrant: CanvasText;
-  }
-
   &[dragactive] {
     --promo-border: var(--promo-border-width) solid var(--promo-border-color);
   }

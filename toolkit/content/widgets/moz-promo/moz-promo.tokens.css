@@ -33,6 +33,12 @@
     }
   }
 
+  @layer tokens-forced-colors {
+    @media (forced-colors) {
+      --promo-message-text-color-vibrant: CanvasText;
+    }
+  }
+
   @media -moz-pref("browser.nova.enabled") {
     @layer tokens-foundation-nova {
       --promo-background-color: var(--background-color-box-info);
