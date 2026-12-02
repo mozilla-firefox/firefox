@@ -451,13 +451,6 @@ export class MLEngineParent extends JSProcessActorParent {
         abortSignal,
       });
 
-      // Observe ipc:content-shutdown to detect inference process crashes.
-      // Use a weak reference so this observer doesn't root the engine
-      // and its pending request promises, which may prevent windows
-      // that triggered inference from being cycle-collected.
-      Services.obs.addObserver(engine, "ipc:content-shutdown", true);
-      engine.isObserving = true;
-
       engine.telemetry.recordEngineCreation({
         engineId,
         modelId: engine.modelId,
@@ -466,7 +459,6 @@ export class MLEngineParent extends JSProcessActorParent {
         duration: ChromeUtils.now() - start,
       });
 
-      // TODO - What happens if the engine is already killed here?
       return engine;
     } catch (error) {
       // Aborted by the caller, or by terminating the engine.
@@ -1472,10 +1464,20 @@ export class MLEngine {
       // If you also keep a child port reference inside the instance, close it here too.
       // try { mlEngine.#childPort?.close?.(); } catch {}
       mlEngine.#port = null;
+      if (mlEngine.isObserving) {
+        Services.obs.removeObserver(mlEngine, "ipc:content-shutdown");
+        mlEngine.isObserving = false;
+      }
       return err;
     };
     try {
       await mlEngine.setupPortCommunication(abortSignal);
+      // Observe ipc:content-shutdown to detect inference process crashes.
+      // Use a weak reference so this observer doesn't root the engine
+      // and its pending request promises, which may prevent windows
+      // that triggered inference from being cycle-collected.
+      Services.obs.addObserver(mlEngine, "ipc:content-shutdown", true);
+      mlEngine.isObserving = true;
 
       try {
         // Only attempt this after comms are up.
@@ -1642,10 +1644,12 @@ export class MLEngine {
       observe(subject) {
         subject.QueryInterface(Ci.nsIPropertyBag2);
         if (subject.get("childID") === childID) {
+          const message =
+            "The inference process shut down before the engine was ready";
           newPortResolvers.reject(
-            new Error(
-              "The inference process shut down before the engine was ready"
-            )
+            subject.get("abnormal")
+              ? new InferenceProcessCrash(message)
+              : new Error(message)
           );
         }
       },
