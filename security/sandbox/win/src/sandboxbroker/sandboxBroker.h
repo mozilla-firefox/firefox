@@ -34,6 +34,10 @@ class SandboxBroker {
 
   static void EnsureLpacPermsissionsOnDir(const nsString& aDir);
 
+  // Allows the MediaFoundation CDM process to use aDir as its store. Returns
+  // false if that could not be done.
+  static bool EnsureMFCDMDataPermissionsOnDir(const nsString& aDir);
+
   /**
    * Caches directory service paths for use in policy rules. This should be
    * called once, on the main thread, after the profile has been set.
