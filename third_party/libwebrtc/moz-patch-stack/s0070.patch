@@ -10,10 +10,10 @@ Mercurial Revision: https://hg.mozilla.org/mozilla-central/rev/91d9e8b6a5c430a73
  1 file changed, 9 insertions(+)
 
 diff --git a/modules/rtp_rtcp/source/rtp_sender_video_frame_transformer_delegate.cc b/modules/rtp_rtcp/source/rtp_sender_video_frame_transformer_delegate.cc
-index 3f73010610..6801b5c4fc 100644
+index 1ddeacf3cc..945374a3ea 100644
 --- a/modules/rtp_rtcp/source/rtp_sender_video_frame_transformer_delegate.cc
 +++ b/modules/rtp_rtcp/source/rtp_sender_video_frame_transformer_delegate.cc
-@@ -35,6 +35,7 @@
+@@ -37,6 +37,7 @@
  #include "api/video_codecs/video_codec.h"
  #include "modules/rtp_rtcp/source/rtp_video_header.h"
  #include "rtc_base/checks.h"
@@ -21,7 +21,7 @@ index 3f73010610..6801b5c4fc 100644
  #include "rtc_base/synchronization/mutex.h"
  
  namespace webrtc {
-@@ -320,6 +321,14 @@ void RTPSenderVideoFrameTransformerDelegate::Reset() {
+@@ -335,6 +336,14 @@ void RTPSenderVideoFrameTransformerDelegate::Reset() {
      MutexLock lock(&sender_lock_);
      sender_ = nullptr;
    }

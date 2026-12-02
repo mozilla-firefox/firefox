@@ -413,7 +413,7 @@ index 10be276737..3727b93b7d 100644
  
  bool RtpExtension::IsSupportedForVideo(absl::string_view uri) {
 diff --git a/call/BUILD.gn b/call/BUILD.gn
-index 90483a6cd3..285cb5ffeb 100644
+index f0810ecc67..406dff1d98 100644
 --- a/call/BUILD.gn
 +++ b/call/BUILD.gn
 @@ -28,6 +28,7 @@ rtc_library("call_interfaces") {
