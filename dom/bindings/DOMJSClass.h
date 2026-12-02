@@ -538,8 +538,8 @@ struct DOMJSClass {
   // Null otherwise.
   WebIDLSerializer mSerializer;
 
-  // A callback to get the wrapper cache for C++ objects that don't inherit from
-  // nsISupports, or null.
+  // A callback to get the wrapper cache if the class has the
+  // JSCLASS_PRESERVES_WRAPPER flag, or null.
   WrapperCacheGetter mWrapperCacheGetter;
 
   static const DOMJSClass* FromJSClass(const JSClass* base) {

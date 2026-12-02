@@ -298,9 +298,7 @@ def wantsPreservedWrapper(desc):
 
 
 def wantsGetWrapperCache(desc):
-    return (
-        desc.concrete and desc.wrapperCache and not desc.isGlobal() and not desc.proxy
-    )
+    return wantsPreservedWrapper(desc)
 
 
 def indent(s, indentLevel=2):
