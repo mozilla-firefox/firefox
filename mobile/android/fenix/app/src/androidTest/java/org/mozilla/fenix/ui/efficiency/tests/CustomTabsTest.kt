@@ -68,11 +68,15 @@ class CustomTabsTest : BaseTest() {
 
         on.customTabs.launchCustomTab(customTabPage.url.toString())
         on.customTabs.mozVerify(CustomTabsSelectors.CLOSE_BUTTON)
-        on.customTabs.openMainMenu().mozClick(CustomTabsSelectors.MENU_OPEN_IN_APP)
-        // "Open in Firefox" sends the page to the full browser — re-sync confirms we landed there.
-        on.browserPage.navigateToPage()
+        // "Open in Firefox" hands the tab to the full browser; the CustomTabsPage -> BrowserPage edge drives the
+        // menu taps and its arrival poll absorbs the activity transition. forceNavigation because BrowserPage's
+        // identity anchor is the engineView, which the custom tab also has — without it navigateToPage() assumes
+        // we are already on BrowserPage and skips the edge.
+        on.browserPage.navigateToPage(forceNavigation = true)
         on.browserPage.verifyPageContent(customTabPage.content)
-        on.browserPage.mozVerify(ToolbarSelectors.TAB_COUNTER_WITH_COUNT("1"))
+        // The tab counter only exists in the full-browser toolbar (the custom tab has none), so it also proves the
+        // tab survived the hand-off; a generous timeout covers it lagging the toolbar after the activity switch.
+        on.browserPage.mozVerify(ToolbarSelectors.TAB_COUNTER_WITH_COUNT("1"), timeout = waitingTimeLong)
     }
 
     // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/3080096

@@ -14,7 +14,6 @@ import org.mozilla.fenix.helpers.HomeActivityIntentTestRule
 import org.mozilla.fenix.helpers.TestAssetHelper.waitingTime
 import org.mozilla.fenix.ui.efficiency.helpers.BasePage
 import org.mozilla.fenix.ui.efficiency.helpers.PageStateTracker
-import org.mozilla.fenix.ui.efficiency.navigation.NavigationArrival
 import org.mozilla.fenix.ui.efficiency.navigation.NavigationGraph
 import org.mozilla.fenix.ui.efficiency.navigation.NavigationOptions
 import org.mozilla.fenix.ui.efficiency.navigation.NavigationRoutePurpose
@@ -33,17 +32,18 @@ class CustomTabsPage(composeRule: AndroidComposeTestRule<HomeActivityIntentTestR
             purpose = NavigationRoutePurpose.COVERAGE,
         )
 
-        // Outbound 0-step edge for the "Open in Firefox" flow: the menu click that converts the custom tab
-        // into a normal tab is performed by the test, and this edge only carries navigateToPage() past its
-        // single-pass mozIsOnPageNow() check into the polling mozWaitForPageToLoad(). That poll is what
-        // absorbs the ~1s CustomTabActivity -> HomeActivity transition, during which the engineView anchor
-        // isn't in the tree yet — without the edge, a slow transition makes path-finding fail with
-        // "No navigation path found to 'BrowserPage'" (intermittent). Mirrors MainMenuPage -> BrowserPage.
+        // "Open in Firefox" hands the current tab to the full browser. The menu taps live on the edge, not in the
+        // test, so navigateToPage() checks the custom-tab source anchor (CLOSE_BUTTON) while it is still present,
+        // then runs the taps; arriving on BrowserPage is observed by polling its readiness, which absorbs the
+        // CustomTabActivity -> HomeActivity transition.
         builder.register(
             from = pageName,
             to = "BrowserPage",
-            steps = listOf(),
-            arrival = NavigationArrival.EDGE_COMPLETION,
+            steps =
+                listOf(
+                    NavigationStep.Click(CustomTabsSelectors.MAIN_MENU_BUTTON),
+                    NavigationStep.Click(CustomTabsSelectors.MENU_OPEN_IN_APP),
+                ),
         )
     }
 
