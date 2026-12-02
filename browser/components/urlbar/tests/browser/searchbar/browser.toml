@@ -37,6 +37,8 @@ prefs = [
 
 ["browser_searchbar_mouseNavigation.js"]
 
+["browser_searchbar_pasteScroll.js"]
+
 ["browser_searchbar_queryContextCache.js"]
 
 ["browser_searchbar_telemetry.js"]

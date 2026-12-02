@@ -1003,7 +1003,9 @@ toolbar[inactive="true"] .urlbar,
 
 .searchbar-textbox:placeholder-shown::-moz-search-clear-button,
 .urlbar-input:placeholder-shown::-moz-search-clear-button {
-  display: none;
+  /* Toggling display would reframe the input and reset its scroll position. */
+  width: 0;
+  margin-inline: 0;
 }
 
 .searchbar-textbox::-moz-search-clear-button,
