@@ -110,7 +110,15 @@ add_task(async function test_ddr_disabled_rolls_back() {
   );
   Assert.ok(discoverStub.notCalled, "DDR did not run");
 
+  setPassingHeuristics();
+  Services.prefs.setBoolPref(DDR_USE_RESOLVER_PREF, true);
+  discoverStub.resolves(discovered());
+  verifyStub.resolves(true);
+  let reloaded = TestUtils.topicObserved("doh:controller-reloaded");
   Services.prefs.clearUserPref(prefs.DISABLED_PREF);
+  await reloaded;
+  await ensureTRRMode(2);
+  Assert.ok(discoverStub.calledOnce, "DDR runs once DISABLED_PREF is cleared");
 });
 
 add_task(async function test_ddr_failing_heuristics() {

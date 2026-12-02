@@ -8,6 +8,8 @@ run-if = [
 
 ["browser_ddr.js"]
 
+["browser_defaultAfterManual.js"]
+
 ["browser_dirtyEnable.js"]
 
 ["browser_doh_region.js"]
