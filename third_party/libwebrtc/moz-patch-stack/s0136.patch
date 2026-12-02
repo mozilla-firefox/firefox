@@ -140,7 +140,7 @@ index 411f0d35f3..8ce199eef2 100644
  
   protected:
 diff --git a/video/rtp_video_stream_receiver2.cc b/video/rtp_video_stream_receiver2.cc
-index 8776dc2fec..dca1ef9301 100644
+index 9e9333a6dc..b45b5f425a 100644
 --- a/video/rtp_video_stream_receiver2.cc
 +++ b/video/rtp_video_stream_receiver2.cc
 @@ -141,7 +141,8 @@ std::unique_ptr<ModuleRtpRtcpImpl2> CreateRtpRtcpModule(

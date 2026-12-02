@@ -214,7 +214,7 @@ index 6067ea57ef..5b1eb36fe3 100644
                                     int current_delay_ms,
                                     int target_delay_ms,
 diff --git a/video/rtp_video_stream_receiver2.cc b/video/rtp_video_stream_receiver2.cc
-index 4dbb2c4f28..54a8185adf 100644
+index 73826f2699..cb76998432 100644
 --- a/video/rtp_video_stream_receiver2.cc
 +++ b/video/rtp_video_stream_receiver2.cc
 @@ -269,6 +269,7 @@ RtpVideoStreamReceiver2::RtpVideoStreamReceiver2(
@@ -233,7 +233,7 @@ index 4dbb2c4f28..54a8185adf 100644
        packet_buffer_(kPacketBufferStartSize,
                       PacketBufferMaxSize(env_.field_trials())),
        reference_finder_(
-@@ -1760,7 +1762,8 @@ void RtpVideoStreamReceiver2::FrameDecoded(int64_t picture_id) {
+@@ -1776,7 +1778,8 @@ void RtpVideoStreamReceiver2::FrameDecoded(int64_t picture_id) {
      last_timestamp_for_pic_id_.erase(last_timestamp_for_pic_id_.begin(),
                                       ++ts_it);
    }
@@ -244,10 +244,10 @@ index 4dbb2c4f28..54a8185adf 100644
      sframe_packet_buffer_->ClearTo(seq_num);
    }
 diff --git a/video/rtp_video_stream_receiver2.h b/video/rtp_video_stream_receiver2.h
-index efacfd5063..919bb1a98b 100644
+index 88dafc92b9..305c3312c5 100644
 --- a/video/rtp_video_stream_receiver2.h
 +++ b/video/rtp_video_stream_receiver2.h
-@@ -72,6 +72,7 @@
+@@ -73,6 +73,7 @@
  #include "video/buffered_frame_decryptor.h"
  #include "video/sframe_video_receive_delegate.h"
  #include "video/unique_timestamp_counter.h"
@@ -255,7 +255,7 @@ index efacfd5063..919bb1a98b 100644
  
  namespace webrtc {
  
-@@ -114,6 +115,7 @@ class RtpVideoStreamReceiver2 : public RecoveredPacketReceiver,
+@@ -115,6 +116,7 @@ class RtpVideoStreamReceiver2 : public RecoveredPacketReceiver,
        RtcpPacketTypeCounterObserver* rtcp_packet_type_counter_observer,
        RtcpCnameCallback* rtcp_cname_callback,
        NackPeriodicProcessor* nack_periodic_processor,
@@ -263,7 +263,7 @@ index efacfd5063..919bb1a98b 100644
        // The KeyFrameRequestSender is optional; if not provided, key frame
        // requests are sent via the internal RtpRtcp module.
        OnCompleteFrameCallback* complete_frame_callback,
-@@ -428,6 +430,7 @@ class RtpVideoStreamReceiver2 : public RecoveredPacketReceiver,
+@@ -433,6 +435,7 @@ class RtpVideoStreamReceiver2 : public RecoveredPacketReceiver,
    // since nack is usually configured.
    std::unique_ptr<NackRequester> nack_module_ RTC_GUARDED_BY(network_queue_);
  
