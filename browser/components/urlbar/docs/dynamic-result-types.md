@@ -360,6 +360,15 @@ elements, result-specific text content to set on elements, and so on. View
 update objects cannot create new elements or otherwise modify the structure
 of the result's DOM subtree.
 
+The view reuses a row from the previous results only when the new result has
+the same provider and `dynamicType` and a view template that is deep-equal to
+the old one. A reused row keeps whatever the previous view update set on its
+elements: an element without an entry in the view update object is left alone,
+and an `undefined` value in `attributes`, `style` or `dataset` is skipped. Use
+`null` to remove a value that a previous result may have set. When the view
+builds a new subtree instead, it recreates the row's content and clears the
+row element's own attributes and classes.
+
 Typically the view update object is based on the result's payload.
 
 ### Properties
@@ -400,14 +409,23 @@ Each individual update object can have the following properties:
   `display: none`. `element.style` is updated for each name-value pair in
   this object.
 
-`{object} [l10n]`
+`{L10nIdArgs} [l10n]`
 
-: An `{ id, args }` object that will be passed to
-  `document.l10n.setAttributes()`.
+: An `L10nIdArgs` object (a Fluent message `id` and its `args`) that sets the
+  element's localized text. The view applies it with
+  `L10nCache.setElementL10n`, which sets a cached string synchronously before
+  calling `document.l10n.setAttributes`, and also accepts its `attribute`,
+  `parseMarkup` and `argsHighlights` options.
 
 `{string} [textContent]`
 
-: A string that will be set as `element.textContent`.
+: A string that will be set as `element.textContent`. It is ignored when `l10n`
+  is set.
+
+`{Array} [highlights]`
+
+: The ranges of `textContent` to emphasize, as `[index, length]` pairs. See
+  [Text Highlighting].
 
 ### Example
 
@@ -538,53 +556,51 @@ results do the opposite by emphasizing the portion of the suggestion that the
 user has not yet typed. This emphasis feature is called **highlighting**, and
 it's also available to the results of dynamic result types.
 
-Highlighting for dynamic result types is a fairly automated process. The text
-that you want to highlight must be present as a property in your result
-payload. Instead of setting the property to a string value as you normally
-would, set it to an array with two elements, where the first element is the text
-and the second element is a `UrlbarShared.HIGHLIGHT` value, like the `title`
-payload property in the following example:
+To highlight a payload property, compute its highlight ranges in `startQuery`,
+which has the query's tokens, and pass them in the result's `highlights` object.
+`UrlbarShared.getTokenMatches()` computes the ranges for a
+`UrlbarShared.HIGHLIGHT` value, like for the `title` property in the following
+example:
 
 ```javascript
+let title = "Some result title";
 let result = new UrlbarResult({
   type: UrlbarShared.RESULT_TYPE.DYNAMIC,
   source: UrlbarShared.RESULT_SOURCE.OTHER_NETWORK,
   payload: {
-    title: [
-      "Some result title",
-      UrlbarShared.HIGHLIGHT.TYPED,
-    ],
+    title,
     // *more payload properties*
-  }
+  },
+  highlights: {
+    title: UrlbarShared.getTokenMatches(
+      queryContext.tokens,
+      title,
+      UrlbarShared.HIGHLIGHT.TYPED
+    ),
+  },
 });
 ```
 
-Your view template must create an element corresponding to the payload
-property. That is, it must include an object where the value of the `name`
-property is the name of the payload property, like this:
+The view doesn't apply this to dynamic results by itself. Your view update
+object must set the text and highlight ranges of the element that shows the
+property, and `result.getDisplayableValueAndHighlights()` returns both:
 
 ```javascript
-{
-  children: [
-    {
-      name: "title",
-      tag: "span",
+getViewUpdate(result) {
+  let { value, highlights } = result.getDisplayableValueAndHighlights("title");
+  return {
+    title: {
+      textContent: value,
+      highlights,
     },
-    // ...
-  ],
+  };
 }
 ```
 
-In contrast, your view update objects must *not* include an update for the
-element. That is, they must not include a property whose name is the name of the
-payload property.
+The view sets the element's text and wraps each highlighted range in a
+`<strong>` element.
 
-Instead, when the view is ready to update the DOM of your results, it will
-automatically find the elements corresponding to the payload property, set their
-`textContent` to the text value in the array, and apply the appropriate
-highlighting, as described next.
-
-There are two possible `UrlbarShared.HIGHLIGHT` values. Each controls how
+There are three `UrlbarShared.HIGHLIGHT` values. Each controls how
 highlighting is performed:
 
 `UrlbarShared.HIGHLIGHT.TYPED`
@@ -594,8 +610,13 @@ highlighting is performed:
 
 `UrlbarShared.HIGHLIGHT.SUGGESTED`
 
-: If the user's search string appears in the payload text, then the remainder of
-  the text following the matching substring will be emphasized.
+: The parts of the payload text that the user hasn't typed will be emphasized:
+  words that don't match the search string, and the remainder of words that
+  start with it.
+
+`UrlbarShared.HIGHLIGHT.ALL`
+
+: The whole payload text will be emphasized.
 
 ## Appendix A: Examples
 

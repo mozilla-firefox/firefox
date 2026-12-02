@@ -29,7 +29,7 @@ urlbar:
           `sap` is the meaning of `search access point`. It records where the
           user started the search action from. The possible values are: `urlbar`
           , `handoff`, `urlbar_newtab`, `urlbar_addonpage`, `newtab_searchbar`,
-          and `searchbar`.
+          `searchbar`, and `smartbar`.
         type: string
       location:
         description: |
@@ -96,9 +96,9 @@ urlbar:
           the results list, so we can link each result to a group. The possible
           group names are: `heuristic`, `adaptive_history`, `search_history`,
           `search_suggest`, `search_suggest_rich`, `trending_search`,
-          `trending_search_rich`, `top_pick`, `top_site`, `remote_tab`,
-          `addon`, `general`, `suggest`, `temporal`, `about_page`,
-          `suggested_index`, `restrict_keyword`, `ai`.
+          `trending_search_rich`, `top_pick`, `top_site`, `recent_search`,
+          `remote_tab`, `addon`, `general`, `suggest`, `temporal`,
+          `about_page`, `suggested_index`, `restrict_keyword`, `ai`.
           If the group did not fall into any of these,
           this will be `unknown` and a bug should be filed to investigate it.
         type: string
@@ -250,7 +250,7 @@ urlbar:
           `sap` is the meaning of `search access point`. It records where the
           user started the search action from. The possible values are: `urlbar`
           , `handoff`, `urlbar_newtab`, `urlbar_addonpage`, `newtab_searchbar`,
-          and `searchbar`.
+          `searchbar`, and `smartbar`.
         type: string
       location:
         description: |
@@ -387,7 +387,7 @@ urlbar:
           `sap` is the meaning of `search access point`. It records where the
           user started the search action from. The possible values are: `urlbar`
           , `handoff`, `urlbar_newtab`, `urlbar_addonpage`, `newtab_searchbar`,
-          and `searchbar`.
+          `searchbar`, and `smartbar`.
         type: string
       location:
         description: |
@@ -491,7 +491,7 @@ urlbar:
           `sap` is the meaning of `search access point`. It records where the
           user started the search action from. The possible values are: `urlbar`
           , `handoff`, `urlbar_newtab`, `urlbar_addonpage`, `newtab_searchbar`,
-          and `searchbar`.
+          `searchbar`, and `smartbar`.
         type: string
       location:
         description: |
@@ -872,7 +872,7 @@ urlbar:
         description: |
           The search access point. It records where the exposure happened.
           The possible values are: `urlbar`, `handoff`, `urlbar_newtab`,
-          `urlbar_addonpage`, `newtab_searchbar`, and `searchbar`.
+          `urlbar_addonpage`, `newtab_searchbar`, `searchbar`, and `smartbar`.
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=1819766
       - https://bugzilla.mozilla.org/show_bug.cgi?id=1918299
@@ -914,7 +914,7 @@ urlbar:
         description: |
           The search access point. It records where the exposure happened.
           The possible values are: `urlbar`, `handoff`, `urlbar_newtab`,
-          `urlbar_addonpage`, `newtab_searchbar`, and `searchbar`.
+          `urlbar_addonpage`, `newtab_searchbar`, `searchbar`, and `smartbar`.
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=1881875
       - https://bugzilla.mozilla.org/show_bug.cgi?id=1915507
