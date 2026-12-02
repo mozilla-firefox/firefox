@@ -102,7 +102,8 @@ function sniffDbusMethodCaller(method) {
             let match = line.match(/sender=(\S*)/);
             ok(match, "dbus-monitor output informs us of the sender");
             doneResolvers.resolve(match[1]);
-            await process.kill();
+            // See the comment on killing dbusmock in head_dbusmock.js.
+            await process.kill(0);
             return;
           }
         }

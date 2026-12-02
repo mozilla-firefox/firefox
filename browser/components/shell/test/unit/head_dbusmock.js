@@ -107,7 +107,9 @@ async function startPortalMock(aInterfaceName) {
   }, "waiting for dbusmock");
 
   registerCleanupFunction(async function () {
-    await DBUS_MOCK.kill();
+    // Kill it right away: with a grace period, kill() kills it again if it
+    // hasn't seen it exit by then, which fails if it has exited meanwhile.
+    await DBUS_MOCK.kill(0);
     // XXX: While this works locally, it consistently fails when tests are run
     // in CI, with "xpcshell return code: -15". This needs to be investigated
     // further. This leaves a stray dbus-daemon process behind,
