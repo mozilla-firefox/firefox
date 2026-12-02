@@ -8,10 +8,10 @@ Mercurial Revision: https://hg.mozilla.org/mozilla-central/rev/6c3f917f52d45566d
  1 file changed, 4 insertions(+), 5 deletions(-)
 
 diff --git a/call/rtp_transport_controller_send.cc b/call/rtp_transport_controller_send.cc
-index 426d3fde9e..fc0ef2850e 100644
+index da9720d140..38c8664547 100644
 --- a/call/rtp_transport_controller_send.cc
 +++ b/call/rtp_transport_controller_send.cc
-@@ -704,19 +704,18 @@ void RtpTransportControllerSend::ComputeStatsFromCongestionControlFeedback(
+@@ -695,19 +695,18 @@ void RtpTransportControllerSend::ComputeStatsFromCongestionControlFeedback(
  
      if (packet_info.IsReceived()) {
        switch (packet_info.ecn) {
