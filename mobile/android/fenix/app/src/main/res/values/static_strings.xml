@@ -218,8 +218,11 @@
 
     <string name="preferences_debug_settings_enable_sync_decoupling" translatable="false">Enable accounts - sync decoupling (requires restart)</string>
 
-    <!-- Label for using the open links in YouTube app preference in secret settings. -->
-    <string name="preferences_debug_settings_open_links_in_youtube" translatable="false">Open links in YouTube app preference</string>
+    <!-- Label for using the open links in video sharing sites preference in secret settings. -->
+    <string name="preferences_debug_settings_open_links_in_video_sharing" translatable="false">Open links in video sharing sites preference</string>
+
+    <!-- Temporary preference label for opening links to videos in the corresponding app instead of the website. -->
+    <string name="preferences_open_links_in_video_sharing" translatable="false">Open video sharing sites links in apps</string>
 
     <string name="preferences_debug_settings_enable_qwac_ui" translatable="false">Enable QWAC UI</string>
 

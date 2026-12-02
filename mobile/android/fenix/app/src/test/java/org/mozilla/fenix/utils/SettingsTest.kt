@@ -1698,20 +1698,20 @@ class SettingsTest {
     }
 
     @Test
-    fun `GIVEN no value has been set WHEN reading openLinksInYoutube THEN it defaults to never`() {
+    fun `GIVEN no value has been set WHEN reading openLinksInVideoSharing THEN it defaults to never`() {
         assertEquals(
-            testContext.getString(R.string.pref_key_open_links_in_youtube_never),
-            settings.openLinksInYoutube,
+            testContext.getString(R.string.pref_key_open_links_in_video_sharing_never),
+            settings.openLinksInVideoSharing,
         )
     }
 
     @Test
-    fun `GIVEN openLinksInYoutube is written WHEN reading it back THEN the stored value is returned`() {
-        val never = testContext.getString(R.string.pref_key_open_links_in_youtube_never)
+    fun `GIVEN openLinksInVideoSharing is written WHEN reading it back THEN the stored value is returned`() {
+        val never = testContext.getString(R.string.pref_key_open_links_in_video_sharing_never)
 
-        settings.openLinksInYoutube = never
+        settings.openLinksInVideoSharing = never
 
-        assertEquals(never, settings.openLinksInYoutube)
+        assertEquals(never, settings.openLinksInVideoSharing)
     }
 
     @Test

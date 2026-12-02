@@ -25,7 +25,7 @@ class BrowserFirstHostsTest {
             override val enabled = true
         }
 
-    private val youtubeUrl = "https://youtube.com/watch?v=1"
+    private val videoSharingUrl = "https://youtube.com/watch?v=1"
     private val otherUrl = "https://example.com"
 
     @Before
@@ -36,7 +36,7 @@ class BrowserFirstHostsTest {
     private fun hosts(helper: BrowserFirstFeatureHelper) = BrowserFirstHosts(settings, helper)
 
     @Test
-    fun `GIVEN each browser-first host WHEN isBrowserFirstHost is called THEN it returns true with and without a www prefix`() {
+    fun `GIVEN each video sharing host WHEN isBrowserFirstHost is called THEN it returns true with and without a www prefix`() {
         val hosts = hosts(enabledFeatureHelper)
         val browserFirstHosts =
             listOf(
@@ -44,6 +44,12 @@ class BrowserFirstHostsTest {
                 "music.youtube.com",
                 "youtu.be",
                 "youtubekids.com",
+                "vimeo.com",
+                "player.vimeo.com",
+                "rumble.com",
+                "twitch.tv",
+                "dailymotion.com",
+                "dai.ly",
             )
 
         browserFirstHosts.forEach { host ->
@@ -58,6 +64,7 @@ class BrowserFirstHostsTest {
 
         assertTrue(hosts.isBrowserFirstHost("https://m.youtube.com"))
         assertTrue(hosts.isBrowserFirstHost("https://mobile.youtube.com"))
+        assertTrue(hosts.isBrowserFirstHost("https://m.twitch.tv"))
     }
 
     @Test
@@ -74,32 +81,32 @@ class BrowserFirstHostsTest {
     }
 
     @Test
-    fun `GIVEN the preference is never WHEN a YouTube url is evaluated THEN it stays in the browser without a prompt`() {
-        settings.openLinksInYoutube = testContext.getString(R.string.pref_key_open_links_in_youtube_never)
+    fun `GIVEN the preference is never WHEN a video sharing url is evaluated THEN it stays in the browser without a prompt`() {
+        settings.openLinksInVideoSharing = testContext.getString(R.string.pref_key_open_links_in_video_sharing_never)
 
         val hosts = hosts(enabledFeatureHelper)
 
-        assertEquals(false, hosts.launchInApp(youtubeUrl))
-        assertEquals(false, hosts.shouldPrompt(youtubeUrl))
+        assertEquals(false, hosts.launchInApp(videoSharingUrl))
+        assertEquals(false, hosts.shouldPrompt(videoSharingUrl))
     }
 
     @Test
-    fun `GIVEN the preference is always WHEN a YouTube url is evaluated THEN it launches without a prompt`() {
-        settings.openLinksInYoutube = testContext.getString(R.string.pref_key_open_links_in_youtube_always)
+    fun `GIVEN the preference is always WHEN a video sharing url is evaluated THEN it launches without a prompt`() {
+        settings.openLinksInVideoSharing = testContext.getString(R.string.pref_key_open_links_in_video_sharing_always)
 
         val hosts = hosts(enabledFeatureHelper)
 
-        assertEquals(true, hosts.launchInApp(youtubeUrl))
-        assertEquals(false, hosts.shouldPrompt(youtubeUrl))
+        assertEquals(true, hosts.launchInApp(videoSharingUrl))
+        assertEquals(false, hosts.shouldPrompt(videoSharingUrl))
     }
 
     @Test
-    fun `GIVEN the preference is ask WHEN a YouTube url is evaluated THEN it launches with a prompt`() {
-        settings.openLinksInYoutube = testContext.getString(R.string.pref_key_open_links_in_youtube_ask)
+    fun `GIVEN the preference is ask WHEN a video sharing url is evaluated THEN it launches with a prompt`() {
+        settings.openLinksInVideoSharing = testContext.getString(R.string.pref_key_open_links_in_video_sharing_ask)
 
         val hosts = hosts(enabledFeatureHelper)
 
-        assertEquals(true, hosts.launchInApp(youtubeUrl))
-        assertEquals(true, hosts.shouldPrompt(youtubeUrl))
+        assertEquals(true, hosts.launchInApp(videoSharingUrl))
+        assertEquals(true, hosts.shouldPrompt(videoSharingUrl))
     }
 }

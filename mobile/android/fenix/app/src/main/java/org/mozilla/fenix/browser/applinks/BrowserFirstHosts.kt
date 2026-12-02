@@ -22,23 +22,30 @@ class BrowserFirstHosts(
 
     /** Returns true when [url]'s host, ignoring common "www"/"m"/"mobile" prefixes, is a browser-first host. */
     fun isBrowserFirstHost(url: String): Boolean =
-        (featureHelper.enabled || settings.openLinksInYoutubeFeatureEnabled) &&
-            url.lowercase().toUri().hostWithoutCommonPrefixes in YOUTUBE_HOSTS
+        (featureHelper.enabled || settings.openLinksInVideoSharingFeatureEnabled) &&
+            url.lowercase().toUri().hostWithoutCommonPrefixes in VIDEO_SHARING_HOSTS
 
     /** Whether [url] should launch in an app, or null to defer to the global preference. */
-    fun launchInApp(url: String): Boolean? = if (isBrowserFirstHost(url)) settings.shouldOpenYoutubeInApp() else null
+    fun launchInApp(url: String): Boolean? =
+        if (isBrowserFirstHost(url)) settings.shouldOpenVideoSharingInApp() else null
 
     /** Whether [url] should prompt before launching in an app, or null to defer to the global preference. */
     fun shouldPrompt(url: String): Boolean? =
-        if (isBrowserFirstHost(url)) settings.shouldPromptOpenYoutubeInApp() else null
+        if (isBrowserFirstHost(url)) settings.shouldPromptOpenVideoSharingInApp() else null
 
     companion object {
-        private val YOUTUBE_HOSTS =
+        private val VIDEO_SHARING_HOSTS =
             setOf(
                 "youtube.com",
                 "music.youtube.com",
                 "youtu.be",
                 "youtubekids.com",
+                "vimeo.com",
+                "player.vimeo.com",
+                "rumble.com",
+                "twitch.tv",
+                "dailymotion.com",
+                "dai.ly",
             )
     }
 }

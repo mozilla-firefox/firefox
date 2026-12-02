@@ -2781,8 +2781,8 @@ abstract class BaseBrowserFragment :
     internal fun setAlwaysOpenInAppPreferences() {
         requireComponents.settings.openLinksInExternalApp =
             requireContext().getString(R.string.pref_key_open_links_in_apps_always)
-        requireComponents.settings.openLinksInYoutube =
-            requireContext().getString(R.string.pref_key_open_links_in_youtube_always)
+        requireComponents.settings.openLinksInVideoSharing =
+            requireContext().getString(R.string.pref_key_open_links_in_video_sharing_always)
     }
 
     private fun shouldLaunchAppLinkInApp(url: String): Boolean =

@@ -24,20 +24,20 @@
         app:iconSpaceReserved="false">
 
         <androidx.preference.Preference
+            android:key="@string/pref_key_open_links_in_video_sharing_title"
             android:selectable="false"
-            android:title="@string/preferences_open_links_in_youtube"
             app:iconSpaceReserved="false" />
 
         <org.mozilla.fenix.settings.RadioButtonPreference
-            android:key="@string/pref_key_open_links_in_youtube_always"
+            android:key="@string/pref_key_open_links_in_video_sharing_always"
             android:title="@string/preferences_open_links_in_apps_always" />
 
         <org.mozilla.fenix.settings.RadioButtonPreference
-            android:key="@string/pref_key_open_links_in_youtube_ask"
+            android:key="@string/pref_key_open_links_in_video_sharing_ask"
             android:title="@string/preferences_open_links_in_apps_ask" />
 
         <org.mozilla.fenix.settings.RadioButtonPreference
-            android:key="@string/pref_key_open_links_in_youtube_never"
+            android:key="@string/pref_key_open_links_in_video_sharing_never"
             android:title="@string/preferences_open_links_in_apps_never" />
 
     </androidx.preference.PreferenceCategory>
