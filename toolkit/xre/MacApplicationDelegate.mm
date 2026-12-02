@@ -79,6 +79,7 @@ enum class LaunchStatus {
 };
 
 static LaunchStatus sLaunchStatus = LaunchStatus::Initial;
+static bool sHasFinishedLaunching = false;
 
 static nsTArray<nsCString>& StartupURLs() {
   static mozilla::NeverDestroyed<nsTArray<nsCString>> sStartupURLs;
@@ -156,9 +157,14 @@ void InitializeMacApp() {
     // Spin the event loop so that any URLs the app was launched to open are
     // buffered into StartupURLs(). Observer is released inside the callback.
     CFRunLoopObserverRef observer = CFRunLoopObserverCreate(
-        kCFAllocatorDefault, kCFRunLoopBeforeWaiting, /* repeats = */ false,
+        kCFAllocatorDefault, kCFRunLoopBeforeWaiting, /* repeats = */ true,
         /* order = */ 0,
         [](CFRunLoopObserverRef aObserver, CFRunLoopActivity, void*) {
+          // A native run loop can reach idle before launch finishes.
+          if (!sHasFinishedLaunching) {
+            return;
+          }
+
           CFRunLoopObserverInvalidate(aObserver);
           CFRelease(aObserver);
 
@@ -316,6 +322,10 @@ nsTArray<nsCString> TakeStartupURLs() { return std::move(StartupURLs()); }
   return menu;
 
   NS_OBJC_END_TRY_BLOCK_RETURN(nil);
+}
+
+- (void)applicationDidFinishLaunching:(NSNotification*)notification {
+  sHasFinishedLaunching = true;
 }
 
 - (void)applicationWillFinishLaunching:(NSNotification*)notification {
