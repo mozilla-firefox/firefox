@@ -10703,32 +10703,30 @@ class TabProgressListener {
         // Need to use originalLocation rather than location because things
         // like about:home and about:privatebrowsing arrive with nsIRequest
         // pointing to their resolved jar: or file: URIs.
-        if (
-          !(
-            originalLocation &&
-            this.#documentGlobal.gInitialPages.includes(
-              originalLocation.spec
-            ) &&
-            originalLocation != "about:blank" &&
-            this._browser.initialPageLoadedFromUserAction !=
-              originalLocation.spec &&
-            this._browser.currentURI &&
-            this._browser.currentURI.spec == "about:blank"
-          )
-        ) {
-          // Indicating that we started a load will allow the location
-          // bar to be cleared when the load finishes.
-          // In order to not overwrite user-typed content, we avoid it
-          // (see if condition above) in a very specific case:
-          // If the load is of an 'initial' page (e.g. about:privatebrowsing,
-          // about:newtab, etc.), was not explicitly typed in the location
-          // bar by the user, is not about:blank (because about:blank can be
-          // loaded by websites under their principal), and the current
-          // page in the browser is about:blank (indicating it is a newly
-          // created or re-created browser, e.g. because it just switched
-          // remoteness or is a new tab/window).
-          this._browser.setLoadStartedSinceUrlbarOverride(true);
+        let isInitialPageLoad =
+          originalLocation &&
+          this.#documentGlobal.gInitialPages.includes(originalLocation.spec) &&
+          this._browser.initialPageLoadedFromUserAction !=
+            originalLocation.spec &&
+          this._browser.currentURI &&
+          this._browser.currentURI.spec == "about:blank";
 
+        // Indicating that we started a load will allow the location
+        // bar to be cleared when the load finishes.
+        // In order to not overwrite user-typed content, we avoid it
+        // in a very specific case:
+        // If the load is of an 'initial' page (e.g. about:privatebrowsing,
+        // about:newtab, etc.), was not explicitly typed in the location
+        // bar by the user, is not about:blank (because about:blank can be
+        // loaded by websites under their principal), and the current
+        // page in the browser is about:blank (indicating it is a newly
+        // created or re-created browser, e.g. because it just switched
+        // remoteness or is a new tab/window).
+        if (!isInitialPageLoad || originalLocation.spec == "about:blank") {
+          this._browser.setLoadStartedSinceUrlbarOverride(true);
+        }
+
+        if (!isInitialPageLoad) {
           // To improve the user experience and perceived performance when
           // opening links in new tabs, we show the url and tab title sooner,
           // but only if it's safe (from a phishing point of view) to do so,
