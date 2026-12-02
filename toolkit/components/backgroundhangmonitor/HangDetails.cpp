@@ -14,6 +14,7 @@
 #include "mozilla/FileUtils.h"
 #include "mozilla/SchedulerGroup.h"
 #include "mozilla/GfxMessageUtils.h"  // For ParamTraits<GeckoProcessType>
+#include "mozilla/LateWriteChecks.h"
 #include "mozilla/ResultExtensions.h"
 #include "mozilla/SharedLibraries.h"
 #include "mozilla/Try.h"
@@ -638,6 +639,8 @@ Result<Ok, nsresult> WriteHangDetailsToFile(HangDetails& aDetails,
   if (NS_WARN_IF(!aFile)) {
     return Err(NS_ERROR_INVALID_POINTER);
   }
+
+  AutoSuspendLateWriteChecks suspendLateWriteChecks;
 
   AutoFDClose raiiFd;
   nsresult rv = aFile->OpenNSPRFileDesc(
