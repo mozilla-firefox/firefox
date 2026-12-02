@@ -394,6 +394,10 @@ notes = "Backwards-compatible patching crate for toml 0.9."
 [policy.unicode-bidi]
 audit-as-crates-io = true
 
+[policy.uniffi_internal_macros]
+audit-as-crates-io = true
+notes = "This is the upstream code plus the deterministic output fix from 0.33."
+
 [policy.viaduct]
 audit-as-crates-io = false
 notes = "This is a first-party crate, maintained by the appservices team, which is entirely unrelated to the crates.io package of the same name."
