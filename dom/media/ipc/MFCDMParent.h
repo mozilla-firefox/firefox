@@ -23,6 +23,12 @@ namespace mozilla {
 
 class MFCDMProxy;
 
+// The values that select a CDM's identity and where it keeps its data.
+struct MFCDMStore {
+  nsString mOriginId;
+  nsString mPath;
+};
+
 /**
  * MFCDMParent is a wrapper class for the Media Foundation CDM in the utility
  * process.
@@ -44,6 +50,21 @@ class MFCDMParent final : public PMFCDMParent {
   // Sets the profile directory under which each site's CDM store lives. This
   // must be called once, before any CDM is created.
   static void SetStoreRoot(const char* aPath);
+
+  // Returns the existing store directory of a node ID under aStoreRoot, or
+  // null if there is none.
+  static already_AddRefed<nsIFile> GetSiteStoreDir(const nsAString& aStoreRoot,
+                                                   const nsAString& aKeySystem,
+                                                   const nsACString& aNodeId);
+
+  // Selects the store of a CDM under aStoreRoot. For a throwaway store, also
+  // creates its directory and returns it in aThrowawayDir. Fails without a
+  // store root.
+  static nsresult ResolveStore(const nsAString& aStoreRoot,
+                               const nsAString& aKeySystem,
+                               MFCDMStoreType aStoreType,
+                               const nsACString& aNodeId, MFCDMStore& aStore,
+                               nsIFile** aThrowawayDir);
 
   // Perform clean-up when shutting down the MFCDM process.
   static void Shutdown();
@@ -203,6 +224,14 @@ class MFCDMParent final : public PMFCDMParent {
   const RefPtr<nsISerialEventTarget> mManagerThread;
 
   Maybe<MFCDMInitParamsIPDL> mInitParams;
+
+  // Sets mStore, and mThrowawayStoreDir for a throwaway store.
+  nsresult ResolveStore(const MFCDMInitParamsIPDL& aParams);
+
+  Maybe<MFCDMStore> mStore;
+
+  // A directory that only this CDM uses, removed when the actor goes away.
+  nsCOMPtr<nsIFile> mThrowawayStoreDir;
 
   // Guards sRegisteredCDMs and the strong reference handed out by GetCDMById.
   static inline StaticMutex sRegistryMutex;

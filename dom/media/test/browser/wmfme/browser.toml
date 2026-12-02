@@ -7,6 +7,7 @@ run-if = [
 support-files = [
   "file_video.html",
   "head.js",
+  "../file_empty_page.html",
   "../head.js",
   "../../eme_standalone.js",
   "../../gizmo.mp4",
@@ -23,3 +24,5 @@ skip-if = ["!crashreporter"]
 skip-if = ["!crashreporter"]
 
 ["browser_wmfme_cdm_info.js"]
+
+["browser_wmfme_cdm_storage_partition.js"]

@@ -128,34 +128,31 @@ void WMFCDMProxy::Init(PromiseId aPromiseId, const nsAString& aOrigin,
                            : GetMFCDMStoreType(aOrigin, aTopLevelOrigin);
   LOG("Store type {}", EnumValueToString(storeType));
   if (storeType == MFCDMStoreType::Throwaway) {
-    InitCDM(aPromiseId, aOrigin, ""_ns, storeType);
+    InitCDM(aPromiseId, ""_ns, storeType);
     return;
   }
 
   RequestNodeId(aOrigin, aTopLevelOrigin, nodeIdName)
       ->Then(
           mMainThread, __func__,
-          [self = RefPtr{this}, this, aPromiseId,
-           origin = nsString(aOrigin)](const nsCString& aNodeId) {
+          [self = RefPtr{this}, this, aPromiseId](const nsCString& aNodeId) {
             RETURN_IF_SHUTDOWN();
             if (aNodeId.IsEmpty()) {
               LOG("No node ID, use a throwaway store");
-              InitCDM(aPromiseId, origin, ""_ns, MFCDMStoreType::Throwaway);
+              InitCDM(aPromiseId, ""_ns, MFCDMStoreType::Throwaway);
               return;
             }
-            InitCDM(aPromiseId, origin, aNodeId, MFCDMStoreType::Site);
+            InitCDM(aPromiseId, aNodeId, MFCDMStoreType::Site);
           },
-          [self = RefPtr{this}, this, aPromiseId,
-           origin = nsString(aOrigin)](nsresult aRv) {
+          [self = RefPtr{this}, this, aPromiseId](nsresult aRv) {
             RETURN_IF_SHUTDOWN();
             LOG("Failed to get a node ID (rv={:x}), use a throwaway store",
                 static_cast<uint32_t>(aRv));
-            InitCDM(aPromiseId, origin, ""_ns, MFCDMStoreType::Throwaway);
+            InitCDM(aPromiseId, ""_ns, MFCDMStoreType::Throwaway);
           });
 }
 
-void WMFCDMProxy::InitCDM(PromiseId aPromiseId, const nsAString& aOrigin,
-                          const nsACString& aNodeId,
+void WMFCDMProxy::InitCDM(PromiseId aPromiseId, const nsACString& aNodeId,
                           MFCDMStoreType aStoreType) {
   MOZ_ASSERT(NS_IsMainThread());
   mCDM = MakeRefPtr<WMFCDMImpl>(mKeySystem);
@@ -171,7 +168,6 @@ void WMFCDMProxy::InitCDM(PromiseId aPromiseId, const nsAString& aOrigin,
           ? Some(nsString(u"3000"))
           : Nothing();
   WMFCDMImpl::InitParams params{
-      nsString(aOrigin),
       nsCString(aNodeId),
       aStoreType,
       mConfig.mInitDataTypes,
