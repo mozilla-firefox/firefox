@@ -10,7 +10,6 @@ import mozilla.components.lib.state.Store
 import org.mozilla.fenix.components.AppStore
 import org.mozilla.fenix.library.history.History
 import org.mozilla.fenix.library.history.PendingDeletionHistory
-import org.mozilla.fenix.library.historymetadata.view.HistoryMetadataGroupView
 
 /**
  * The [Store] for holding the [HistoryMetadataGroupFragmentState] and applying [HistoryMetadataGroupFragmentAction]s.
@@ -44,9 +43,6 @@ sealed class HistoryMetadataGroupFragmentAction : Action {
     data class Delete(val item: History.Metadata) : HistoryMetadataGroupFragmentAction()
 
     object DeleteAll : HistoryMetadataGroupFragmentAction()
-
-    /** Updates the empty state of [HistoryMetadataGroupView]. */
-    data class ChangeEmptyState(val isEmpty: Boolean) : HistoryMetadataGroupFragmentAction()
 }
 
 /**
@@ -54,12 +50,10 @@ sealed class HistoryMetadataGroupFragmentAction : Action {
  *
  * @property items The list of [History.Metadata] to display.
  * @property pendingDeletionItems The set of [PendingDeletionHistory] marked for removal.
- * @property isEmpty Whether or not the screen is empty.
  */
 data class HistoryMetadataGroupFragmentState(
     val items: List<History.Metadata>,
     val pendingDeletionItems: Set<PendingDeletionHistory>,
-    val isEmpty: Boolean,
 ) : State
 
 /**
@@ -107,6 +101,5 @@ private fun historyStateReducer(
         is HistoryMetadataGroupFragmentAction.DeleteAll -> state.copy(items = emptyList())
         is HistoryMetadataGroupFragmentAction.UpdatePendingDeletionItems ->
             state.copy(pendingDeletionItems = action.pendingDeletionItems)
-        is HistoryMetadataGroupFragmentAction.ChangeEmptyState -> state.copy(isEmpty = action.isEmpty)
     }
 }

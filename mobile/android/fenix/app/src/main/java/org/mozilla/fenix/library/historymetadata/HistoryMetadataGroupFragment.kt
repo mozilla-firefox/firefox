@@ -20,6 +20,7 @@ import androidx.activity.result.ActivityResultLauncher
 import androidx.appcompat.R as appcompatR
 import androidx.core.view.MenuProvider
 import androidx.fragment.app.DialogFragment
+import androidx.fragment.compose.content
 import androidx.lifecycle.Lifecycle
 import androidx.navigation.fragment.findNavController
 import androidx.navigation.fragment.navArgs
@@ -29,6 +30,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.map
 import mozilla.components.lib.state.ext.consumeFrom
 import mozilla.components.lib.state.ext.flowScoped
+import mozilla.components.lib.state.ext.observeAsComposableState
 import mozilla.components.lib.state.helpers.StoreProvider.Companion.fragmentStore
 import mozilla.components.support.base.feature.UserInteractionHandler
 import mozilla.components.support.ktx.kotlin.toShortUrl
@@ -37,7 +39,6 @@ import org.mozilla.fenix.HomeActivity
 import org.mozilla.fenix.R
 import org.mozilla.fenix.addons.showSnackBar
 import org.mozilla.fenix.browser.browsingmode.BrowsingMode
-import org.mozilla.fenix.databinding.FragmentHistoryMetadataGroupBinding
 import org.mozilla.fenix.e2e.SystemInsetsPaddedFragment
 import org.mozilla.fenix.ext.components
 import org.mozilla.fenix.ext.nav
@@ -50,10 +51,12 @@ import org.mozilla.fenix.library.history.History
 import org.mozilla.fenix.library.historymetadata.controller.DefaultHistoryMetadataGroupController
 import org.mozilla.fenix.library.historymetadata.interactor.DefaultHistoryMetadataGroupInteractor
 import org.mozilla.fenix.library.historymetadata.interactor.HistoryMetadataGroupInteractor
+import org.mozilla.fenix.library.historymetadata.ui.HistoryMetadataGroupScreen
 import org.mozilla.fenix.library.historymetadata.view.HistoryMetadataGroupView
 import org.mozilla.fenix.pbmlock.registerForVerification
 import org.mozilla.fenix.pbmlock.verifyUser
 import org.mozilla.fenix.tabstray.redux.state.Page
+import org.mozilla.fenix.theme.FirefoxTheme
 import org.mozilla.fenix.utils.allowUndo
 
 /** Displays a list of history metadata items for a history metadata search group. */
@@ -68,10 +71,6 @@ class HistoryMetadataGroupFragment :
     private val historyMetadataGroupView: HistoryMetadataGroupView
         get() = _historyMetadataGroupView!!
 
-    private var _binding: FragmentHistoryMetadataGroupBinding? = null
-    private val binding
-        get() = _binding!!
-
     private val args by navArgs<HistoryMetadataGroupFragmentArgs>()
     private var verificationResultLauncher: ActivityResultLauncher<Intent> =
         registerForVerification(onVerified = ::openHistoryInPrivate)
@@ -84,15 +83,12 @@ class HistoryMetadataGroupFragment :
         container: ViewGroup?,
         savedInstanceState: Bundle?,
     ): View {
-        _binding = FragmentHistoryMetadataGroupBinding.inflate(inflater, container, false)
-
         val historyItems = args.historyMetadataItems.filterIsInstance<History.Metadata>()
         historyMetadataGroupStore =
             fragmentStore(
                     HistoryMetadataGroupFragmentState(
                         items = historyItems,
                         pendingDeletionItems = requireContext().components.appStore.state.pendingDeletionHistoryItems,
-                        isEmpty = historyItems.isEmpty(),
                     )
                 ) {
                     HistoryMetadataGroupFragmentStore(it)
@@ -120,17 +116,14 @@ class HistoryMetadataGroupFragment :
                     )
             )
 
-        _historyMetadataGroupView =
-            HistoryMetadataGroupView(
-                container = binding.historyMetadataGroupLayout,
-                interactor = interactor,
-                title = args.title,
-                onEmptyStateChanged = {
-                    historyMetadataGroupStore.dispatch(HistoryMetadataGroupFragmentAction.ChangeEmptyState(it))
-                },
-            )
-
-        return binding.root
+        val composeView = content {
+            FirefoxTheme {
+                val state = historyMetadataGroupStore.observeAsComposableState { it }.value
+                HistoryMetadataGroupScreen(state = state, interactor = interactor)
+            }
+        }
+        _historyMetadataGroupView = HistoryMetadataGroupView(container = composeView, title = args.title)
+        return composeView
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -160,7 +153,6 @@ class HistoryMetadataGroupFragment :
     override fun onDestroyView() {
         super.onDestroyView()
         _historyMetadataGroupView = null
-        _binding = null
     }
 
     override fun onBackPressed(): Boolean = interactor.onBackPressed(selectedItems)
@@ -273,7 +265,7 @@ class HistoryMetadataGroupFragment :
     private fun allDeletedSnackbar() {
         runIfFragmentIsAttached {
             showSnackBar(
-                binding.root,
+                requireView(),
                 getString(R.string.delete_history_group_snackbar),
             )
         }

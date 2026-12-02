@@ -42,7 +42,6 @@ import org.mozilla.fenix.helpers.TestAssetHelper.getGenericAsset
 import org.mozilla.fenix.helpers.TestHelper
 import org.mozilla.fenix.helpers.TestHelper.clickSnackbarButton
 import org.mozilla.fenix.helpers.TestHelper.exitMenu
-import org.mozilla.fenix.helpers.TestHelper.longTapSelectItem
 import org.mozilla.fenix.helpers.TestHelper.verifySnackBarText
 import org.mozilla.fenix.helpers.TestHelper.waitForAppWindowToBeUpdated
 import org.mozilla.fenix.helpers.TestHelper.waitUntilSnackbarGone
@@ -416,9 +415,9 @@ class SearchTest {
                 )
             }
             .openRecentlyVisitedSearchGroupHistoryList(queryString) {
-                verifyTestPageUrl(firstPageUrl)
-                verifyTestPageUrl(secondPageUrl)
-                verifyTestPageUrl(originPageUrl)
+                verifySearchGroupItemUrl(firstPageUrl)
+                verifySearchGroupItemUrl(secondPageUrl)
+                verifySearchGroupItemUrl(originPageUrl)
             }
     }
 
@@ -508,8 +507,8 @@ class SearchTest {
                 )
             }
             .openRecentlyVisitedSearchGroupHistoryList(queryString) {
-                clickDeleteHistoryButton(firstPageUrl.toString())
-                longTapSelectItem(secondPageUrl)
+                clickDeleteSearchGroupItemButton(firstPageUrl)
+                longTapSelectSearchGroupItem(secondPageUrl)
                 multipleSelectionToolbar(composeTestRule) {
                     openActionBarOverflowOrOptionsMenu(composeTestRule.activity)
                     clickMultiSelectionDelete()
@@ -618,8 +617,8 @@ class SearchTest {
             }
             .goToHomescreen {}
             .openRecentlyVisitedSearchGroupHistoryList(queryString) {
-                longTapSelectItem(firstPageUrl)
-                longTapSelectItem(secondPageUrl)
+                longTapSelectSearchGroupItem(firstPageUrl)
+                longTapSelectSearchGroupItem(secondPageUrl)
                 openActionBarOverflowOrOptionsMenu(composeTestRule.activity)
             }
         multipleSelectionToolbar(composeTestRule) {}
@@ -629,8 +628,8 @@ class SearchTest {
             .openThreeDotMenu {}
             .closeAllTabs {}
             .openRecentlyVisitedSearchGroupHistoryList(queryString) {
-                longTapSelectItem(firstPageUrl)
-                longTapSelectItem(secondPageUrl)
+                longTapSelectSearchGroupItem(firstPageUrl)
+                longTapSelectSearchGroupItem(secondPageUrl)
                 openActionBarOverflowOrOptionsMenu(composeTestRule.activity)
                 multipleSelectionToolbar(composeTestRule) {}
                     .clickOpenPrivateTab {
@@ -672,7 +671,7 @@ class SearchTest {
                 )
             }
             .openRecentlyVisitedSearchGroupHistoryList(queryString) {
-                longTapSelectItem(firstPageUrl)
+                longTapSelectSearchGroupItem(firstPageUrl)
             }
 
         multipleSelectionToolbar(composeTestRule) {

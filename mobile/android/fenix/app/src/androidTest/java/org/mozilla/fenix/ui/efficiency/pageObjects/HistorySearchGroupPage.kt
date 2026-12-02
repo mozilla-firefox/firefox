@@ -27,7 +27,7 @@ class HistorySearchGroupPage(composeRule: AndroidComposeTestRule<HomeActivityInt
     /** Assert the group screen for [searchTerm] is open, and that its items have rendered. */
     fun verifyGroupIsOpen(searchTerm: String): HistorySearchGroupPage {
         mozVerify(HistorySearchGroupSelectors.TOOLBAR_TITLE(searchTerm))
-        mozVerify(HistorySearchGroupSelectors.ITEM_URL)
+        mozVerify(HistorySearchGroupSelectors.LIST)
         return this
     }
 

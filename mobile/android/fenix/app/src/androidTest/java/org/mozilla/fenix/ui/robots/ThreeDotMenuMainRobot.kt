@@ -700,7 +700,7 @@ class ThreeDotMenuMainRobot(private val composeTestRule: ComposeTestRule) {
             composeTestRule.historyButton().performClick()
             Log.i(TAG, "clickHistoryButton: Clicked the History button from the new main menu design.")
 
-            HistoryRobot().interact()
+            HistoryRobot(composeTestRule).interact()
             return HistoryRobot.Transition(composeTestRule)
         }
 

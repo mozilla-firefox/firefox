@@ -6,6 +6,8 @@ package org.mozilla.fenix.ui.efficiency.selectors
 
 import org.mozilla.fenix.R
 import org.mozilla.fenix.helpers.DataGenerationHelper.getStringResource
+import org.mozilla.fenix.library.historymetadata.ui.HISTORY_METADATA_GROUP_ITEM_TEST_TAG
+import org.mozilla.fenix.library.historymetadata.ui.HISTORY_METADATA_GROUP_LIST_TEST_TAG
 import org.mozilla.fenix.ui.efficiency.helpers.PageReadinessProfiles
 import org.mozilla.fenix.ui.efficiency.helpers.Selector
 import org.mozilla.fenix.ui.efficiency.helpers.SelectorContainer
@@ -20,11 +22,11 @@ object HistorySearchGroupSelectors : SelectorContainer {
             readiness = PageReadinessProfiles.IDENTITY_ANCHOR,
         )
 
-    val ITEM_URL =
+    val LIST =
         Selector(
-            strategy = SelectorStrategy.UIAUTOMATOR_WITH_RES_ID,
-            value = "url",
-            description = "Search group item URL",
+            strategy = SelectorStrategy.COMPOSE_BY_TAG,
+            value = HISTORY_METADATA_GROUP_LIST_TEST_TAG,
+            description = "Search group item list",
             readiness = PageReadinessProfiles.READY_CONTENT,
         )
 
@@ -38,27 +40,26 @@ object HistorySearchGroupSelectors : SelectorContainer {
             description = "'$searchTerm' search group toolbar title",
         )
 
-    // Espresso and not UiAutomator, deliberately: this row gets long-pressed to enter multi-selection mode,
+    // Compose and not UiAutomator, deliberately: this row gets long-pressed to enter multi-selection mode,
     // and UiObject.longClick() is not held long enough for it — the row treats the gesture as a tap and opens
-    // the page instead, which silently takes the test to the browser. Espresso's longClick() honours the
-    // platform long-press timeout, which is what the legacy robot relies on.
+    // the page instead, which silently takes the test to the browser. mozLongClick holds a Compose long-press
+    // on the text for TEXT_MERGED selectors.
     @Suppress("ktlint:standard:function-naming", "FunctionName")
     fun ITEM_WITH_URL(url: String = "") =
         Selector(
-            strategy = SelectorStrategy.ESPRESSO_BY_TEXT,
+            strategy = SelectorStrategy.COMPOSE_BY_TEXT_MERGED,
             value = url,
             description = "Search group item '$url'",
         )
 
-    // On this screen the row's overflow view is repurposed as a per-row delete cross carrying the content
-    // description "Delete" (HistoryMetadataGroupItemViewHolder). Every row has one, so the row is identified
-    // by its sibling URL text, exactly as the legacy robot does.
+    // Every row has a delete cross carrying the content description "Delete" (HistoryMetadataGroupItem), so
+    // the row is identified by its HISTORY_METADATA_GROUP_ITEM_TEST_TAG.<url> test tag.
     @Suppress("ktlint:standard:function-naming", "FunctionName")
-    fun ITEM_DELETE_BUTTON(url: String = "") =
+    fun ITEM_DELETE_BUTTON(url: String) =
         Selector(
-            strategy = SelectorStrategy.ESPRESSO_BY_ID_WITH_SIBLING_TEXT,
-            value = "overflow_menu",
-            secondaryValue = url,
+            strategy = SelectorStrategy.COMPOSE_BY_CONTENT_DESCRIPTION_UNDER_TAG,
+            value = getStringResource(R.string.history_delete_item),
+            secondaryValue = "$HISTORY_METADATA_GROUP_ITEM_TEST_TAG.$url",
             description = "Delete button for '$url'",
         )
 

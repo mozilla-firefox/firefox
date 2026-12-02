@@ -1081,7 +1081,7 @@ class HomeScreenRobot(private val composeTestRule: ComposeTestRule) {
                 "openRecentlyVisitedSearchGroupHistoryList: Clicked recently visited search group with title: $title",
             )
 
-            HistoryRobot().interact()
+            HistoryRobot(composeTestRule).interact()
             return HistoryRobot.Transition(composeTestRule)
         }
 
