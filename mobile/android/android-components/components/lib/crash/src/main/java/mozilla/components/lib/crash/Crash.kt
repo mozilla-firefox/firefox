@@ -4,7 +4,9 @@
 
 package mozilla.components.lib.crash
 
+import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import androidx.annotation.StringDef
@@ -13,7 +15,10 @@ import java.util.concurrent.TimeUnit
 import mozilla.components.concept.base.crash.Breadcrumb
 import mozilla.components.lib.crash.db.CrashReporterUnableToRestoreException
 import mozilla.components.lib.crash.runtimetagproviders.ExperimentData
+import mozilla.components.lib.crash.service.CrashReport.Annotation
+import mozilla.components.support.base.log.logger.Logger
 import mozilla.components.support.utils.ext.getParcelableArrayListCompat
+import mozilla.components.support.utils.ext.packageManagerCompatHelper
 import org.json.JSONArray
 
 // Intent extra used to store crash data under when passing crashes in Intent objects
@@ -45,6 +50,8 @@ private const val INTENT_REMOTE_TYPE = "remoteType"
  */
 private fun Bundle.getCrashTimestamp(now: Long = System.currentTimeMillis()): Long =
     getLong(INTENT_CRASH_TIMESTAMP, now)
+
+private val logger = Logger("mozac/Crash")
 
 /** Crash types that are handled by this library. */
 sealed class Crash {
@@ -148,6 +155,69 @@ sealed class Crash {
             }
             return breadcrumbsJson
         }
+
+    /**
+     * Helper data class to provide package info for `commonAnnotations`.
+     *
+     * @property packageName The name of the Android package.
+     * @property installTimeSeconds The install time of the Android package.
+     */
+    internal data class AppPackageInfo(
+        val packageName: String,
+        val installTimeSeconds: Long?,
+    ) {
+        companion object {
+            /** Create an `AppPackageInfo` from a `Context`. */
+            fun from(applicationContext: Context): AppPackageInfo {
+                val packageManager = applicationContext.packageManagerCompatHelper
+
+                val packageName = applicationContext.packageName
+                val installTimeSeconds =
+                    try {
+                        val packageInfo = packageManager.getPackageInfoCompat(packageName, 0)
+                        TimeUnit.MILLISECONDS.toSeconds(packageInfo.lastUpdateTime)
+                    } catch (e: PackageManager.NameNotFoundException) {
+                        logger.error("Error getting package info", e)
+                        null
+                    }
+
+                return AppPackageInfo(
+                    packageName = packageName,
+                    installTimeSeconds = installTimeSeconds,
+                )
+            }
+        }
+    }
+
+    /**
+     * Crash annotations common among pings and reports.
+     *
+     * This doesn't necessarily include all of the common annotations (there is still work to do to reduce duplication),
+     * and these should only be used if the annotations aren't already present in a crash's extras file (if present, for
+     * native crashes).
+     *
+     * Set `useRuntimeTags` to `false` to avoid annotations that rely on runtimeTags values. This includes:
+     * - `StartupTime`
+     */
+    internal fun commonAnnotations(
+        appPackageInfo: AppPackageInfo,
+        useRuntimeTags: Boolean = true,
+    ): Iterator<Pair<Annotation, String>> = iterator {
+        // System information
+        yield(Annotation.OS to "Android")
+        yield(Annotation.OSVersion to "${Build.VERSION.SDK_INT}")
+        yield(Annotation.CPUArchitecture to Crash.CPU_ARCH)
+
+        // Time annotations
+        appPackageInfo.installTimeSeconds?.let { yield(Annotation.InstallTime to it.toString()) }
+        if (useRuntimeTags && startTime != "N/A") {
+            yield(Annotation.StartupTime to startTime)
+        }
+        yield(Annotation.CrashTime to crashTime)
+
+        // Crash info
+        yield(Annotation.CrashEventID to uuid)
+    }
 
     /**
      * A crash caused by an uncaught exception.

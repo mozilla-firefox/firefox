@@ -6,7 +6,6 @@ package mozilla.components.lib.crash.service.socorro
 
 import android.app.ActivityManager
 import android.content.Context
-import android.content.pm.PackageManager
 import android.os.Build
 import androidx.annotation.VisibleForTesting
 import androidx.core.net.toUri
@@ -22,7 +21,6 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.nio.channels.Channels
 import java.util.Locale
-import java.util.concurrent.TimeUnit
 import java.util.zip.GZIPOutputStream
 import kotlin.random.Random
 import mozilla.components.concept.base.crash.Breadcrumb
@@ -33,7 +31,6 @@ import mozilla.components.lib.crash.service.LIB_CRASH_INFO_PREFIX
 import mozilla.components.support.base.ext.getStacktraceAsJsonString
 import mozilla.components.support.base.ext.getStacktraceAsString
 import mozilla.components.support.base.log.logger.Logger
-import mozilla.components.support.utils.ext.packageManagerCompatHelper
 import org.json.JSONException
 import org.json.JSONObject
 
@@ -229,7 +226,9 @@ class MozillaSocorroService(
             }
         }
 
-        sendIfMissing(Annotation.CrashEventID) { crash.uuid }
+        crash.commonAnnotations(Crash.AppPackageInfo.from(applicationContext)).forEach { (key, value) ->
+            sendIfMissing(key) { value }
+        }
 
         val throwable = crash.javaThrowable?.withStacktraceIfMissing()
         throwable?.also {
@@ -253,17 +252,10 @@ class MozillaSocorroService(
         }
         formDataWriter.sendAnnotation(Annotation.CrashType, crash.crashType)
 
-        formDataWriter.sendPackageInstallTime(applicationContext)
         formDataWriter.sendProcessName(applicationContext)
         formDataWriter.sendAnnotation(Annotation.ReleaseChannel, releaseChannel)
-        formDataWriter.sendAnnotation(Annotation.StartupTime, crash.startTime)
-        formDataWriter.sendAnnotation(Annotation.CrashTime, crash.crashTime)
         formDataWriter.sendAnnotation(Annotation.Android_PackageName, applicationContext.packageName)
         formDataWriter.sendPlatformAnnotations()
-
-        sendIfMissing(Annotation.OS) { "Android" }
-        sendIfMissing(Annotation.OSVersion) { "${Build.VERSION.SDK_INT}" }
-        sendIfMissing(Annotation.CPUArchitecture) { Crash.CPU_ARCH }
 
         formDataWriter.finish()
     }
@@ -379,19 +371,6 @@ class MozillaSocorroService(
                     sendAnnotation(Annotation.Android_ProcessName, it.processName)
                     return
                 }
-        }
-
-        fun sendPackageInstallTime(applicationContext: Context) {
-            val packageManager = applicationContext.packageManagerCompatHelper
-            try {
-                val packageInfo = packageManager.getPackageInfoCompat(applicationContext.packageName, 0)
-                sendAnnotation(
-                    Annotation.InstallTime,
-                    TimeUnit.MILLISECONDS.toSeconds(packageInfo.lastUpdateTime).toString(),
-                )
-            } catch (e: PackageManager.NameNotFoundException) {
-                logger.error("Error getting package info", e)
-            }
         }
 
         fun sendPlatformAnnotations() {

@@ -207,7 +207,6 @@ class MozillaSocorroService(
             sendCrashData(
                 conn.outputStream,
                 boundary,
-                crash.timestamp,
                 throwable,
                 miniDumpFilePath,
                 extrasFilePath,
@@ -215,7 +214,7 @@ class MozillaSocorroService(
                 isFatalCrash,
                 breadcrumbsJson.toString(),
                 crashVersionName,
-                crash.uuid,
+                crash,
             )
 
             BufferedReader(InputStreamReader(conn.inputStream)).use { reader ->
@@ -267,7 +266,6 @@ class MozillaSocorroService(
     private fun sendCrashData(
         os: OutputStream,
         boundary: String,
-        timestamp: Long,
         throwable: Throwable?,
         miniDumpFilePath: String?,
         extrasFilePath: String?,
@@ -275,7 +273,7 @@ class MozillaSocorroService(
         isFatalCrash: Boolean,
         breadcrumbs: String,
         versionName: String,
-        crashEventId: String,
+        crash: Crash,
     ) {
         val formDataWriter = createFormDataWriter(GZIPOutputStream(os), boundary, logger)
         formDataWriter.sendAnnotation(Annotation.ProductName, appName)
@@ -315,7 +313,10 @@ class MozillaSocorroService(
             }
         }
 
-        sendIfMissing(Annotation.CrashEventID) { crashEventId }
+        crash.commonAnnotations(Crash.AppPackageInfo.from(applicationContext), useRuntimeTags = false).forEach {
+            (key, value) ->
+            sendIfMissing(key) { value }
+        }
 
         throwable?.withStacktraceIfMissing()?.also {
             formDataWriter.sendAnnotation(
@@ -346,16 +347,11 @@ class MozillaSocorroService(
             },
         )
 
-        formDataWriter.sendPackageInstallTime(applicationContext)
         formDataWriter.sendProcessName(applicationContext)
         formDataWriter.sendAnnotation(Annotation.ReleaseChannel, releaseChannel)
         formDataWriter.sendAnnotation(
             Annotation.StartupTime,
             TimeUnit.MILLISECONDS.toSeconds(startTime).toString(),
-        )
-        formDataWriter.sendAnnotation(
-            Annotation.CrashTime,
-            TimeUnit.MILLISECONDS.toSeconds(timestamp).toString(),
         )
         formDataWriter.sendAnnotation(Annotation.Android_PackageName, applicationContext.packageName)
         formDataWriter.sendAnnotation(Annotation.Android_Manufacturer, Build.MANUFACTURER)
@@ -377,9 +373,6 @@ class MozillaSocorroService(
                 formDataWriter.sendAnnotation(Annotation.Android_CPU_ABI2, Build.SUPPORTED_ABIS[1])
             }
         }
-        sendIfMissing(Annotation.OS) { "Android" }
-        sendIfMissing(Annotation.OSVersion) { "${Build.VERSION.SDK_INT}" }
-        sendIfMissing(Annotation.CPUArchitecture) { Crash.CPU_ARCH }
 
         formDataWriter.finish()
     }
@@ -495,19 +488,6 @@ class MozillaSocorroService(
                     sendAnnotation(Annotation.Android_ProcessName, it.processName)
                     return
                 }
-        }
-
-        fun sendPackageInstallTime(applicationContext: Context) {
-            val packageManager = applicationContext.packageManagerCompatHelper
-            try {
-                val packageInfo = packageManager.getPackageInfoCompat(applicationContext.packageName, 0)
-                sendAnnotation(
-                    Annotation.InstallTime,
-                    TimeUnit.MILLISECONDS.toSeconds(packageInfo.lastUpdateTime).toString(),
-                )
-            } catch (e: PackageManager.NameNotFoundException) {
-                logger.error("Error getting package info", e)
-            }
         }
 
         fun finish() {
