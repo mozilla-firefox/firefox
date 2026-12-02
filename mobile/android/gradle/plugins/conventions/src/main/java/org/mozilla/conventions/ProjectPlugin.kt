@@ -634,12 +634,24 @@ class ProjectPlugin : Plugin<Project> {
     private fun configureUnitTests(project: Project) {
         val automation = project.providers.environmentVariable("MOZ_AUTOMATION").isPresent
         val fetches = project.providers.environmentVariable("MOZ_FETCHES_DIR")
+        val mockitoAgent = project.configurations.register("mockitoAgent") {
+            isCanBeConsumed = false
+            isTransitive = false
+            dependencies.addLater(project.provider {
+                val libs = project.extensions.getByType(VersionCatalogsExtension::class.java).named("libs")
+                project.dependencies.create(libs.findLibrary("mockito").get().get())
+            })
+        }
+        val agentJar = project.files(mockitoAgent)
         project.tasks.withType(Test::class.java).configureEach {
-            // Loads the test classpath's Mockito as an agent at JVM startup instead of letting it
-            // self-attach at runtime, which JDK 21+ warns about and a future JDK will refuse.
+            // Loads Mockito as an agent at JVM startup instead of letting it self-attach at runtime,
+            // which JDK 21+ warns about and a future JDK will refuse. The agent jar comes from its own
+            // configuration because AGP also puts a resource-only copy of every jar on unit test
+            // classpaths, which cannot be loaded as an agent.
             val testClasspath = project.files(Callable { classpath })
             jvmArgumentProviders.add(CommandLineArgumentProvider {
-                testClasspath.filter { it.name.startsWith("mockito-core-") }.map { "-javaagent:${it.absolutePath}" }
+                if (testClasspath.none { it.name.startsWith("mockito-core-") }) emptyList()
+                else agentJar.map { "-javaagent:${it.absolutePath}" }
             })
         }
         project.pluginManager.withPlugin("com.android.base") {
