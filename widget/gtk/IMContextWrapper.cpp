@@ -27,6 +27,7 @@
 #ifdef MOZ_WAYLAND
 #  include "nsWindowWayland.h"
 #endif
+#include "PangoAttrProxy.h"
 #include "prenv.h"
 #include "prtime.h"
 
@@ -2785,8 +2786,8 @@ already_AddRefed<TextRangeArray> IMContextWrapper::CreateTextRangeArray(
 
   nsAutoCString preeditString;
   gint cursorPosInChars;
-  PangoAttrList* feedback_list;
-  aContext.GetPreeditString(preeditString, &feedback_list, &cursorPosInChars);
+  PangoAttrListProxy feedbackList;
+  aContext.GetPreeditString(preeditString, &feedbackList, &cursorPosInChars);
   if (preeditString.IsEmpty()) {
     if (!aCompositionString.IsEmpty()) {
       MOZ_LOG(gIMELog, LogLevel::Error,
@@ -2794,7 +2795,6 @@ already_AddRefed<TextRangeArray> IMContextWrapper::CreateTextRangeArray(
                "preedit_string is null",
                this));
     }
-    pango_attr_list_unref(feedback_list);
     return textRangeArray.forget();
   }
 
@@ -2845,14 +2845,12 @@ already_AddRefed<TextRangeArray> IMContextWrapper::CreateTextRangeArray(
     }
   }
 
-  PangoAttrIterator* iter;
-  iter = pango_attr_list_get_iterator(feedback_list);
+  PangoAttrIteratorProxy iter = feedbackList.GetIterator();
   if (!iter) {
     MOZ_LOG(gIMELog, LogLevel::Error,
             ("0x%p   CreateTextRangeArray(), FAILED, iterator couldn't "
              "be allocated",
              this));
-    pango_attr_list_unref(feedback_list);
     return textRangeArray.forget();
   }
 
@@ -2867,7 +2865,7 @@ already_AddRefed<TextRangeArray> IMContextWrapper::CreateTextRangeArray(
     minOffsetOfClauses = std::min(minOffsetOfClauses, range.mStartOffset);
     maxOffsetOfClauses = std::max(maxOffsetOfClauses, range.mEndOffset);
     textRangeArray->AppendElement(range);
-  } while (pango_attr_iterator_next(iter));
+  } while (iter.Next());
 
   // If the IME doesn't define clause from the start of the composition,
   // we should insert dummy clause information since TextRangeArray assumes
@@ -2916,29 +2914,23 @@ already_AddRefed<TextRangeArray> IMContextWrapper::CreateTextRangeArray(
       ("0x%p   CreateTextRangeArray(), mStartOffset=%u, "
        "mEndOffset=%u, mRangeType=%s",
        this, range.mStartOffset, range.mEndOffset, ToChar(range.mRangeType)));
-
-  pango_attr_iterator_destroy(iter);
-  pango_attr_list_unref(feedback_list);
-
   return textRangeArray.forget();
 }
 
-/* static */
-nscolor IMContextWrapper::ToNscolor(PangoAttrColor* aPangoAttrColor) {
-  PangoColor& pangoColor = aPangoAttrColor->color;
-  uint8_t r = pangoColor.red / 0x100;
-  uint8_t g = pangoColor.green / 0x100;
-  uint8_t b = pangoColor.blue / 0x100;
+// Convert PangoColor to nscolor.
+static nscolor ToNscolor(PangoColor aPangoColor) {
+  uint8_t r = aPangoColor.red / 0x100;
+  uint8_t g = aPangoColor.green / 0x100;
+  uint8_t b = aPangoColor.blue / 0x100;
   return NS_RGB(r, g, b);
 }
 
-bool IMContextWrapper::SetTextRange(PangoAttrIterator* aPangoAttrIter,
-                                    const nsACString& aUTF8CompositionString,
-                                    uint32_t aUTF16CaretOffset,
-                                    TextRange& aTextRange) const {
+bool IMContextWrapper::SetTextRange(
+    const PangoAttrIteratorProxy& aPangoAttrIter,
+    const nsACString& aUTF8CompositionString, uint32_t aUTF16CaretOffset,
+    TextRange& aTextRange) const {
   // Set the range offsets in UTF-16 string.
-  gint utf8ClauseStart, utf8ClauseEnd;
-  pango_attr_iterator_range(aPangoAttrIter, &utf8ClauseStart, &utf8ClauseEnd);
+  auto [utf8ClauseStart, utf8ClauseEnd] = aPangoAttrIter.GetRangeStartAndEnd();
   if (utf8ClauseStart == utf8ClauseEnd) {
     MOZ_LOG(gIMELog, LogLevel::Error,
             ("0x%p   SetTextRange(), FAILED, due to collapsed range", this));
@@ -2998,10 +2990,8 @@ bool IMContextWrapper::SetTextRange(PangoAttrIterator* aPangoAttrIter,
   TextRangeStyle& style = aTextRange.mRangeStyle;
 
   // Underline
-  PangoAttrInt* attrUnderline = reinterpret_cast<PangoAttrInt*>(
-      pango_attr_iterator_get(aPangoAttrIter, PANGO_ATTR_UNDERLINE));
-  if (attrUnderline) {
-    switch (attrUnderline->value) {
+  if (Maybe<int> underline = aPangoAttrIter.GetUnderline()) {
+    switch (*underline) {
       case PANGO_UNDERLINE_NONE:
         style.mLineStyle = TextRangeStyle::LineStyle::None;
         break;
@@ -3016,20 +3006,18 @@ bool IMContextWrapper::SetTextRange(PangoAttrIterator* aPangoAttrIter,
         style.mLineStyle = TextRangeStyle::LineStyle::Solid;
         break;
       default:
-        MOZ_LOG(gIMELog, LogLevel::Warning,
-                ("0x%p   SetTextRange(), retrieved unknown underline "
-                 "style: %d",
-                 this, attrUnderline->value));
+        MOZ_LOG_FMT(gIMELog, LogLevel::Warning,
+                    "{}   SetTextRange(), retrieved unknown underline "
+                    "style: {}",
+                    static_cast<const void*>(this), *underline);
         style.mLineStyle = TextRangeStyle::LineStyle::Solid;
         break;
     }
     style.mDefinedStyles |= TextRangeStyle::DEFINED_LINESTYLE;
 
     // Underline color
-    PangoAttrColor* attrUnderlineColor = reinterpret_cast<PangoAttrColor*>(
-        pango_attr_iterator_get(aPangoAttrIter, PANGO_ATTR_UNDERLINE_COLOR));
-    if (attrUnderlineColor) {
-      style.mUnderlineColor = ToNscolor(attrUnderlineColor);
+    if (Maybe<PangoColor> underlineColor = aPangoAttrIter.GetUnderlineColor()) {
+      style.mUnderlineColor = ToNscolor(*underlineColor);
       style.mDefinedStyles |= TextRangeStyle::DEFINED_UNDERLINE_COLOR;
     }
   } else {
@@ -3041,18 +3029,14 @@ bool IMContextWrapper::SetTextRange(PangoAttrIterator* aPangoAttrIter,
   // textframe if only one of the colors are specified.
 
   // Foreground color (text color)
-  PangoAttrColor* attrForeground = reinterpret_cast<PangoAttrColor*>(
-      pango_attr_iterator_get(aPangoAttrIter, PANGO_ATTR_FOREGROUND));
-  if (attrForeground) {
-    style.mForegroundColor = ToNscolor(attrForeground);
+  if (Maybe<PangoColor> foreground = aPangoAttrIter.GetForegroundColor()) {
+    style.mForegroundColor = ToNscolor(*foreground);
     style.mDefinedStyles |= TextRangeStyle::DEFINED_FOREGROUND_COLOR;
   }
 
   // Background color
-  PangoAttrColor* attrBackground = reinterpret_cast<PangoAttrColor*>(
-      pango_attr_iterator_get(aPangoAttrIter, PANGO_ATTR_BACKGROUND));
-  if (attrBackground) {
-    style.mBackgroundColor = ToNscolor(attrBackground);
+  if (Maybe<PangoColor> background = aPangoAttrIter.GetBackgroundColor()) {
+    style.mBackgroundColor = ToNscolor(*background);
     style.mDefinedStyles |= TextRangeStyle::DEFINED_BACKGROUND_COLOR;
   }
 

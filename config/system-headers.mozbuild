@@ -582,6 +582,7 @@ system_headers = [
     "Packages.h",
     "Palettes.h",
     "PALM_CMN.H",
+    "pango/pango-attributes.h",
     "pango/pango-break.h",
     "pango/pangofc-decoder.h",
     "pango/pangofc-font.h",
