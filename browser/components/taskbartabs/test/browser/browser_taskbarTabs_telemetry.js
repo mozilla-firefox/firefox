@@ -93,8 +93,10 @@ async function testPinMetricCustom(aPinResult, aPinMessage = null) {
 
   gShortcutPinResult = aPinResult;
 
-  await saveTaskbarTabIconFile(taskbarTab);
-  await TaskbarTabsPin.pinTaskbarTab(taskbarTab);
+  await TaskbarTabsPin.pinTaskbarTab(
+    taskbarTab,
+    await TaskbarTabsUtils.getDefaultIcon()
+  );
 
   snapshot = Glean.webApp.pin.testGetValue();
   is(snapshot.length, 1, "A single pin event was recorded");
