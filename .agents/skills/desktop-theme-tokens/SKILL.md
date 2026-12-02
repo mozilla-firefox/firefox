@@ -375,10 +375,10 @@ Build with `./mach buildtokens`, never `npm run build`, which skips the
 submitting, also run the CI checks: `node tests/try-runner.js` from
 `toolkit/themes/shared/design-system/`, and `./mach python-test --subsuite
 desktop-theme`, which fails on a token in `tokens-shared.css`,
-`tokens-platform.css` or `tokens-brand.css` that, in any environment, puts a
-CSS-wide keyword inside a function such as `light-dark()`, references an
-undeclared token without a fallback, forms a cycle or exceeds the depth limit.
-It reads only those three sheets. Neither covers Nova pruning, so they do not
+`tokens-platform.css`, `tokens-brand.css` or a component `*.tokens.css` that,
+in any environment with Nova on, puts a CSS-wide keyword inside a function such
+as `light-dark()`, references an undeclared token without a fallback, forms a
+cycle or exceeds the depth limit. Neither covers Nova pruning, so they do not
 replace the fixed-point check (README "Testing").
 
 Before accepting or writing a `nova` or `ignoreFigma` key, read §1 "A `nova`
