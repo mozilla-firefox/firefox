@@ -4,6 +4,13 @@ const path = require('path');
 const which = require('which');
 const getPathKey = require('path-key');
 
+// Returns the child's PATHEXT, which cmd.exe will use to find the command
+function getPathExt(env) {
+    const key = Object.keys(env).find((name) => name.toUpperCase() === 'PATHEXT');
+
+    return key ? env[key] : undefined;
+}
+
 function resolveCommandAttempt(parsed, withoutPathExt) {
     const env = parsed.options.env || process.env;
     const cwd = process.cwd();
@@ -26,7 +33,7 @@ function resolveCommandAttempt(parsed, withoutPathExt) {
     try {
         resolved = which.sync(parsed.command, {
             path: env[getPathKey({ env })],
-            pathExt: withoutPathExt ? path.delimiter : undefined,
+            pathExt: withoutPathExt ? path.delimiter : getPathExt(env),
         });
     } catch (e) {
         /* Empty */
