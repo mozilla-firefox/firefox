@@ -413,7 +413,12 @@ var StarUI = {
     if (!anchor) {
       anchor = document.getElementById("PanelUI-menu-button");
     }
-    ConfirmationHint.show(anchor, "confirmation-hint-page-bookmarked");
+    // Delay the hint until after the star animation, so that multiple
+    // animations are not happening at the same time.
+    setTimeout(
+      () => ConfirmationHint.show(anchor, "confirmation-hint-page-bookmarked"),
+      ConfirmationHint.getMotionDuration("delay")
+    );
   },
 };
 

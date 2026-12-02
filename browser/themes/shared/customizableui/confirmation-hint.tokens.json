@@ -1,0 +1,25 @@
+{
+  "motion": {
+    "easing": {
+      "value": "{motion.easing.standard}"
+    },
+    "duration": {
+      "enter": {
+        "value": "130ms"
+      },
+      "visible": {
+        "value": "3000ms"
+      }
+    },
+    "delay": {
+      "value": "600ms"
+    },
+    "checkmark": {
+      "draw": {
+        "duration": {
+          "value": "220ms"
+        }
+      }
+    }
+  }
+}

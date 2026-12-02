@@ -267,6 +267,14 @@ let propNameAllowlist = [
   // This property is used by about:addons to control Nova themes previews
   // UI controls positioning for RTL locales in the bundled preview-nova.svg.
   { propName: "--theme-preview-rtl-flip", isFromDevTools: false },
+
+  // These variables are read from JS in browser.js and browser-places.js to
+  // time the confirmation hint.
+  { propName: "--confirmation-hint-motion-delay", isFromDevTools: false },
+  {
+    propName: "--confirmation-hint-motion-duration-visible",
+    isFromDevTools: false,
+  },
 ];
 
 // Add suffix to stylesheets' URI so that we always load them here and

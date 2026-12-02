@@ -98,6 +98,7 @@
   skin/classic/browser/controlcenter/tracking-protection.svg   (../shared/controlcenter/tracking-protection.svg)
   skin/classic/browser/controlcenter/hero-message-background.svg   (../shared/controlcenter/hero-message-background.svg)
   skin/classic/browser/customizableui/customizeMode.css        (../shared/customizableui/customizeMode.css)
+  skin/classic/browser/customizableui/confirmation-hint.tokens.css (../shared/customizableui/confirmation-hint.tokens.css)
   skin/classic/browser/customizableui/panelUI-shared.css       (../shared/customizableui/panelUI-shared.css)
 
   skin/classic/browser/customizableui/empty-overflow-panel.png     (../shared/customizableui/empty-overflow-panel.png)

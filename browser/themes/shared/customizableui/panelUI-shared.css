@@ -574,7 +574,7 @@ menupopup[emptyplacesresult] > .hide-if-empty-places-result {
     }
 
     @media (prefers-reduced-motion: no-preference) {
-      animation-duration: 300ms;
+      animation-duration: var(--confirmation-hint-motion-checkmark-draw-duration);
       animation-delay: 60ms;
     }
   }
@@ -611,15 +611,15 @@ menupopup[emptyplacesresult] > .hide-if-empty-places-result {
 
 @media (prefers-reduced-motion: no-preference) {
   #confirmation-hint-message-container {
-    transform: scale(0.8);
     opacity: 0;
-    transition:
-      transform 120ms cubic-bezier(0.25, 1.27, 0.35, 1.18),
-      opacity 60ms linear;
+    transform: translateY(-6px) scale(0.96);
+    transition-property: opacity, transform;
+    transition-duration: var(--confirmation-hint-motion-duration-enter);
+    transition-timing-function: var(--confirmation-hint-motion-easing);
 
     #confirmation-hint-checkmark-animation-container[animate] + & {
-      transform: scale(1);
       opacity: 1;
+      transform: none;
     }
   }
 }
