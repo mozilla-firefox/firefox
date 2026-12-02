@@ -1755,8 +1755,8 @@ nsresult Selection::StyledRanges::ReorderRangesIfNecessary() {
               startRef, previousStartRef, &cache);
       // If the nodes are in different subtrees, the Maybe is empty.
       // Since CompareToRangeStart pretends ranges to be ordered, this aligns
-      // to that behavior. Ranges with equal starts are in order already.
-      if (compareResult.valueOr(1) < 0) {
+      // to that behavior.
+      if (compareResult.valueOr(1) != 1) {
         rangeOrderHasChanged = true;
         break;
       }

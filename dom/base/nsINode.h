@@ -86,7 +86,6 @@ class AccessibleNode;
 template <typename T>
 class AncestorsOfTypeIterator;
 struct BoxQuadOptions;
-struct ClosestCommonInclusiveAncestorSelectionData;
 struct ConvertCoordinateOptions;
 class CustomElementRegistry;
 class DocGroup;
@@ -1946,16 +1945,15 @@ class nsINode : public mozilla::dom::EventTarget {
     nsTArray<BoundObject> mBoundObjects;
 
     /**
-     * The ranges which are in a selection and which have this node as their
-     * endpoints' closest common inclusive ancestor
-     * (https://dom.spec.whatwg.org/#concept-tree-inclusive-ancestor), and the
-     * Selections they are in.  This is a UniquePtr, because that prevents us
-     * from pushing DOMSlots up to the next allocation bucket size, at the cost
-     * of some complexity.
+     * A set of ranges which are in the selection and which have this node as
+     * their endpoints' closest common inclusive ancestor
+     * (https://dom.spec.whatwg.org/#concept-tree-inclusive-ancestor).  This is
+     * a UniquePtr instead of just a LinkedList, because that prevents us from
+     * pushing DOMSlots up to the next allocation bucket size, at the cost of
+     * some complexity.
      */
-    mozilla::UniquePtr<
-        mozilla::dom::ClosestCommonInclusiveAncestorSelectionData>
-        mClosestCommonInclusiveAncestorSelectionData;
+    mozilla::UniquePtr<mozilla::LinkedList<mozilla::dom::AbstractRange>>
+        mClosestCommonInclusiveAncestorRanges;
   };
 
   /**
@@ -3184,35 +3182,33 @@ class nsINode : public mozilla::dom::EventTarget {
       ErrorResult& aRv);
 
   /**
-   * See nsSlots::mClosestCommonInclusiveAncestorSelectionData.
+   * See nsSlots::mClosestCommonInclusiveAncestorRanges.
    */
-  const mozilla::dom::ClosestCommonInclusiveAncestorSelectionData*
-  GetExistingClosestCommonInclusiveAncestorSelectionData() const {
+  const mozilla::LinkedList<mozilla::dom::AbstractRange>*
+  GetExistingClosestCommonInclusiveAncestorRanges() const {
     if (!HasSlots()) {
       return nullptr;
     }
-    return GetExistingSlots()
-        ->mClosestCommonInclusiveAncestorSelectionData.get();
+    return GetExistingSlots()->mClosestCommonInclusiveAncestorRanges.get();
   }
 
   /**
-   * See nsSlots::mClosestCommonInclusiveAncestorSelectionData.
+   * See nsSlots::mClosestCommonInclusiveAncestorRanges.
    */
-  mozilla::dom::ClosestCommonInclusiveAncestorSelectionData*
-  GetExistingClosestCommonInclusiveAncestorSelectionData() {
+  mozilla::LinkedList<mozilla::dom::AbstractRange>*
+  GetExistingClosestCommonInclusiveAncestorRanges() {
     if (!HasSlots()) {
       return nullptr;
     }
-    return GetExistingSlots()
-        ->mClosestCommonInclusiveAncestorSelectionData.get();
+    return GetExistingSlots()->mClosestCommonInclusiveAncestorRanges.get();
   }
 
   /**
-   * See nsSlots::mClosestCommonInclusiveAncestorSelectionData.
+   * See nsSlots::mClosestCommonInclusiveAncestorRanges.
    */
-  mozilla::UniquePtr<mozilla::dom::ClosestCommonInclusiveAncestorSelectionData>&
-  GetClosestCommonInclusiveAncestorSelectionDataPtr() {
-    return Slots()->mClosestCommonInclusiveAncestorSelectionData;
+  mozilla::UniquePtr<mozilla::LinkedList<mozilla::dom::AbstractRange>>&
+  GetClosestCommonInclusiveAncestorRangesPtr() {
+    return Slots()->mClosestCommonInclusiveAncestorRanges;
   }
 
   nsIWeakReference* GetExistingWeakReference() {

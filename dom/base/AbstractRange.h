@@ -424,30 +424,6 @@ class AbstractRange : public nsISupports,
   static bool sHasShutDown;
 };
 
-/**
- * The ranges which are in a selection and which have a node as their closest
- * common inclusive ancestor, and the Selections they are in.
- * nsINode::IsSelected reads mSelections to find the Selections whose ranges may
- * contain a node without walking all of mRanges.
- */
-struct ClosestCommonInclusiveAncestorSelectionData {
-  void AddRangeOf(Selection& aSelection);
-  void RemoveRangeOf(const Selection& aSelection);
-#ifdef DEBUG
-  void AssertRegisteredRangeCountsAreValid() const;
-#endif
-
-  LinkedList<AbstractRange> mRanges;
-
-  struct SelectionEntry {
-    WeakPtr<Selection> mSelection;
-    // How many of mRanges are in mSelection. Not Selection::RangeCount(),
-    // which counts all of mSelection's ranges.
-    uint32_t mRegisteredRangeCount;
-  };
-  AutoTArray<SelectionEntry, 1> mSelections;
-};
-
 }  // namespace dom
 }  // namespace mozilla
 

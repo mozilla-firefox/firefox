@@ -76,18 +76,6 @@ void Highlight::RemoveFromHighlightRegistry(
   }
 }
 
-AutoTArray<RefPtr<nsAtom>, 1> Highlight::GetNamesInHighlightRegistry(
-    HighlightRegistry& aHighlightRegistry) const {
-  AutoTArray<RefPtr<nsAtom>, 1> names;
-  if (const auto* highlightNames =
-          mHighlightRegistries.Lookup(&aHighlightRegistry).DataPtrOrNull()) {
-    for (nsAtom* name : *highlightNames) {
-      names.AppendElement(name);
-    }
-  }
-  return names;
-}
-
 void Highlight::Repaint() {
   for (const RefPtr<HighlightRegistry>& registry :
        mHighlightRegistries.Keys()) {

@@ -60,9 +60,9 @@ void nsTextNode::List(FILE* out, int32_t aIndent) const {
   fprintf(out, "Text@%p", static_cast<const void*>(this));
   fprintf(out, " flags=[%08x]", static_cast<unsigned int>(GetFlags()));
   if (IsClosestCommonInclusiveAncestorForRangeInSelection()) {
-    const ClosestCommonInclusiveAncestorSelectionData* data =
-        GetExistingClosestCommonInclusiveAncestorSelectionData();
-    uint32_t count = data ? data->mRanges.length() : 0;
+    const LinkedList<AbstractRange>* ranges =
+        GetExistingClosestCommonInclusiveAncestorRanges();
+    uint32_t count = ranges ? ranges->length() : 0;
     fprintf(out, " ranges:%d", count);
   }
   fprintf(out, " primaryframe=%p", static_cast<void*>(GetPrimaryFrame()));

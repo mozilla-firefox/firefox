@@ -1593,10 +1593,10 @@ already_AddRefed<ShadowRoot> Element::AttachShadowWithoutNameChecks(
     dispatcher->PostDOMEvent();
   }
 
-  const ClosestCommonInclusiveAncestorSelectionData* data =
-      GetExistingClosestCommonInclusiveAncestorSelectionData();
-  if (data) {
-    for (const AbstractRange* range : data->mRanges) {
+  const LinkedList<AbstractRange>* ranges =
+      GetExistingClosestCommonInclusiveAncestorRanges();
+  if (ranges) {
+    for (const AbstractRange* range : *ranges) {
       if (range->MayCrossShadowBoundary()) {
         MOZ_ASSERT(range->IsRange());
         CrossShadowBoundaryRange* crossBoundaryRange =
@@ -4646,13 +4646,12 @@ void Element::List(FILE* out, int32_t aIndent, const nsCString& aPrefix) const {
   fprintf(out, " styleflags=[%08x]",
           static_cast<unsigned int>(GetStyleFlags()));
   if (IsClosestCommonInclusiveAncestorForRangeInSelection()) {
-    const ClosestCommonInclusiveAncestorSelectionData* data =
-        GetExistingClosestCommonInclusiveAncestorSelectionData();
+    const LinkedList<AbstractRange>* ranges =
+        GetExistingClosestCommonInclusiveAncestorRanges();
     int32_t count = 0;
-    if (data) {
+    if (ranges) {
       // Can't use range-based iteration on a const LinkedList, unfortunately.
-      for (const AbstractRange* r = data->mRanges.getFirst(); r;
-           r = r->getNext()) {
+      for (const AbstractRange* r = ranges->getFirst(); r; r = r->getNext()) {
         ++count;
       }
     }
