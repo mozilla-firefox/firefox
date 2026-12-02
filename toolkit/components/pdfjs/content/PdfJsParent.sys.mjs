@@ -843,11 +843,11 @@ export class PdfJsParent extends JSWindowActorParent {
           this._lastNotFoundStringLength = data.rawQuery.length;
 
           if (searchLengthened && !data.entireWord) {
-            playSound("not-found");
+            playSound("not-found", browser.documentGlobal);
           }
           break;
         case Ci.nsITypeAheadFind.FIND_WRAPPED:
-          playSound("wrapped");
+          playSound("wrapped", browser.documentGlobal);
           break;
         case Ci.nsITypeAheadFind.FIND_PENDING:
           break;

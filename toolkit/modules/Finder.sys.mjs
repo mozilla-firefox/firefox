@@ -235,7 +235,7 @@ Finder.prototype = {
       this._lastFindResult.result == Ci.nsITypeAheadFind.FIND_NOTFOUND &&
       !this._fastFind.entireWord
     ) {
-      playSound("not-found");
+      playSound("not-found", this._docShell.browsingContext.topChromeWindow);
     }
 
     return this._lastFindResult;
@@ -277,7 +277,7 @@ Finder.prototype = {
     this.updateHighlightAndMatchCount(results);
 
     if (this._lastFindResult.result == Ci.nsITypeAheadFind.FIND_WRAPPED) {
-      playSound("wrapped");
+      playSound("wrapped", this._docShell.browsingContext.topChromeWindow);
     }
 
     return this._lastFindResult;

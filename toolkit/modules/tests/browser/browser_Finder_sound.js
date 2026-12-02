@@ -247,3 +247,49 @@ add_task(async function test_wrapped_sound_in_remote_findbar() {
 
   gBrowser.removeTab(tab);
 });
+
+add_task(async function test_notfound_sound_file_in_remote_findbar() {
+  const { sinon } = ChromeUtils.importESModule(
+    "resource://testing-common/Sinon.sys.mjs"
+  );
+  const playSpy = sinon.spy(HTMLMediaElement.prototype, "play");
+  registerCleanupFunction(() => playSpy.restore());
+
+  const url = kFixtureBaseURL + "file_FinderSample.html";
+  let tab = await BrowserTestUtils.openNewForegroundTab(gBrowser, url);
+
+  await SpecialPowers.pushPrefEnv({
+    set: [["accessibility.typeaheadfind.soundURL", "default"]],
+  });
+
+  let finder = tab.linkedBrowser.finder;
+  let listener = {
+    onFindResult() {
+      ok(false, "callback wasn't replaced");
+    },
+  };
+  finder.addResultListener(listener);
+
+  function waitForFind() {
+    return new Promise(resolve => {
+      listener.onFindResult = resolve;
+    });
+  }
+
+  let promiseFind = waitForFind();
+  finder.fastFind("Rolandxx", false, false);
+  let findResult = await promiseFind;
+  is(
+    findResult.result,
+    Ci.nsITypeAheadFind.FIND_NOTFOUND,
+    'String "Rolandxx" not found'
+  );
+  SimpleTest.isDeeply(
+    playSpy.thisValues.map(audio => audio.src),
+    ["chrome://global/content/notfound.wav"],
+    '"default" sound file played in the chrome window'
+  );
+
+  finder.removeResultListener(listener);
+  gBrowser.removeTab(tab);
+});
