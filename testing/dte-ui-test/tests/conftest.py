@@ -22,13 +22,11 @@ from selenium.webdriver.support.ui import WebDriverWait
 # Markers used by migrated STARfox tests. Registering them does not change how
 # the tests run.
 MARKERS = [
-    "audio: test is reliant on audio",
     "headed: test must run in headed mode (uses desktop input automation)",
     "locale_de: tests run in DE locale versions",
     "locale_fr: tests run in FR locale versions",
     "locale_gb: tests run in GB locale versions",
     "noxvfb: tests that should not run in xvfb sessions",
-    "slow: test is clocked at more than 30s on modern machines",
 ]
 
 
