@@ -8,6 +8,7 @@ include protocol PRemoteMediaManager;
 
 using mozilla::KeySystemConfig::Requirement from "mozilla/KeySystemConfig.h";
 using mozilla::KeySystemConfig::SessionType from "mozilla/KeySystemConfig.h";
+using mozilla::MFCDMStoreType from "mozilla/EMEUtils.h";
 using mozilla::CryptoScheme from "MediaData.h";
 using mozilla::dom::MediaKeyMessageType from "mozilla/dom/MediaKeyMessageEventBinding.h";
 using mozilla::dom::MediaKeyStatus from "mozilla/dom/MediaKeyStatusMapBinding.h";
@@ -70,6 +71,8 @@ union MFCDMCapabilitiesResult {
 // For Init()
 struct MFCDMInitParamsIPDL {
   nsString origin;
+  nsCString nodeId;
+  MFCDMStoreType storeType;
   nsString[] initDataTypes;
   Requirement distinctiveID;
   Requirement persistentState;
