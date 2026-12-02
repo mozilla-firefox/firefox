@@ -432,7 +432,7 @@ index 56e613a69b..10d109d8e0 100644
  
  group("logging") {
 diff --git a/media/BUILD.gn b/media/BUILD.gn
-index 94b7226fdb..b8e526291e 100644
+index 4c69fc7ad7..8db99cc566 100644
 --- a/media/BUILD.gn
 +++ b/media/BUILD.gn
 @@ -6,7 +6,7 @@
@@ -592,7 +592,7 @@ index 6f388756d1..5c1f357c77 100644
  import("../../webrtc.gni")
  
 diff --git a/pc/BUILD.gn b/pc/BUILD.gn
-index f4291474db..3d5392645c 100644
+index 2b667a54b7..d7b9a0254b 100644
 --- a/pc/BUILD.gn
 +++ b/pc/BUILD.gn
 @@ -29,8 +29,8 @@

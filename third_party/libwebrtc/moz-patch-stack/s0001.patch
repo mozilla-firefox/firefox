@@ -413,10 +413,10 @@ index 10be276737..3727b93b7d 100644
  
  bool RtpExtension::IsSupportedForVideo(absl::string_view uri) {
 diff --git a/call/BUILD.gn b/call/BUILD.gn
-index db4ba6dcf7..5c3a37b91d 100644
+index 2fbfb2a6c9..8db43b2182 100644
 --- a/call/BUILD.gn
 +++ b/call/BUILD.gn
-@@ -25,6 +25,7 @@ rtc_library("call_interfaces") {
+@@ -28,6 +28,7 @@ rtc_library("call_interfaces") {
    sources = [
      "audio_receive_stream.cc",
      "audio_receive_stream.h",
@@ -424,7 +424,7 @@ index db4ba6dcf7..5c3a37b91d 100644
      "audio_send_stream.h",
      "audio_state.cc",
      "audio_state.h",
-@@ -37,9 +38,6 @@ rtc_library("call_interfaces") {
+@@ -40,9 +41,6 @@ rtc_library("call_interfaces") {
      "syncable.cc",
      "syncable.h",
    ]

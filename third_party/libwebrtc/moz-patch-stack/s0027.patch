@@ -470,10 +470,10 @@ index f6d7f45eaa..21b4a13d3b 100644
  if (rtc_include_tests) {
    rtc_source_set("test_feedback_generator_interface") {
 diff --git a/call/BUILD.gn b/call/BUILD.gn
-index 5c3a37b91d..d370a8f64e 100644
+index 8db43b2182..6f6e460175 100644
 --- a/call/BUILD.gn
 +++ b/call/BUILD.gn
-@@ -53,7 +53,7 @@ rtc_library("call_interfaces") {
+@@ -56,7 +56,7 @@ rtc_library("call_interfaces") {
      "../api:rtp_headers",
      "../api:rtp_packet_info",
      "../api:rtp_parameters",
@@ -541,7 +541,7 @@ index 88890be798..c9aefc297b 100644
  #include "rtc_base/memory/aligned_malloc.h"
  
 diff --git a/media/BUILD.gn b/media/BUILD.gn
-index 27db4eedb7..238b2f4982 100644
+index df1a45fc74..2c72ed995a 100644
 --- a/media/BUILD.gn
 +++ b/media/BUILD.gn
 @@ -45,6 +45,9 @@ rtc_library("rtc_sdp_video_format_utils") {
@@ -579,7 +579,7 @@ index 27db4eedb7..238b2f4982 100644
  
  rtc_source_set("media_channel") {
    sources = [ "base/media_channel.h" ]
-@@ -243,6 +254,7 @@ rtc_library("codec_list") {
+@@ -244,6 +255,7 @@ rtc_library("codec_list") {
  }
  
  rtc_library("rtp_utils") {
@@ -587,7 +587,7 @@ index 27db4eedb7..238b2f4982 100644
    sources = [
      "base/rtp_utils.cc",
      "base/rtp_utils.h",
-@@ -258,8 +270,10 @@ rtc_library("rtp_utils") {
+@@ -259,8 +271,10 @@ rtc_library("rtp_utils") {
      "//third_party/abseil-cpp/absl/strings:string_view",
    ]
  }
@@ -598,7 +598,7 @@ index 27db4eedb7..238b2f4982 100644
    sources = [
      "base/stream_params.cc",
      "base/stream_params.h",
-@@ -274,6 +288,7 @@ rtc_library("stream_params") {
+@@ -275,6 +289,7 @@ rtc_library("stream_params") {
      "//third_party/abseil-cpp/absl/strings:string_view",
    ]
  }
@@ -606,7 +606,7 @@ index 27db4eedb7..238b2f4982 100644
  
  rtc_library("media_constants") {
    sources = [
-@@ -287,6 +302,7 @@ rtc_library("media_constants") {
+@@ -288,6 +303,7 @@ rtc_library("media_constants") {
  }
  
  rtc_library("turn_utils") {
@@ -614,7 +614,7 @@ index 27db4eedb7..238b2f4982 100644
    sources = [
      "base/turn_utils.cc",
      "base/turn_utils.h",
-@@ -297,8 +313,10 @@ rtc_library("turn_utils") {
+@@ -298,8 +314,10 @@ rtc_library("turn_utils") {
      "../rtc_base/system:rtc_export",
    ]
  }
@@ -625,7 +625,7 @@ index 27db4eedb7..238b2f4982 100644
    sources = [
      "base/rid_description.cc",
      "base/rid_description.h",
-@@ -308,6 +326,7 @@ rtc_library("rid_description") {
+@@ -309,6 +327,7 @@ rtc_library("rid_description") {
      "//third_party/abseil-cpp/absl/strings:string_view",
    ]
  }
@@ -633,7 +633,7 @@ index 27db4eedb7..238b2f4982 100644
  
  rtc_library("rtc_simulcast_encoder_adapter") {
    visibility = [ "*" ]
-@@ -392,6 +411,11 @@ rtc_library("rtc_internal_video_codecs") {
+@@ -393,6 +412,11 @@ rtc_library("rtc_internal_video_codecs") {
      "//third_party/abseil-cpp/absl/container:inlined_vector",
      "//third_party/abseil-cpp/absl/strings",
    ]
@@ -645,7 +645,7 @@ index 27db4eedb7..238b2f4982 100644
  
    if (enable_libaom) {
      defines += [ "RTC_USE_LIBAOM_AV1_ENCODER" ]
-@@ -411,6 +435,13 @@ rtc_library("rtc_internal_video_codecs") {
+@@ -412,6 +436,13 @@ rtc_library("rtc_internal_video_codecs") {
      "engine/internal_encoder_factory.cc",
      "engine/internal_encoder_factory.h",
    ]
@@ -660,10 +660,10 @@ index 27db4eedb7..238b2f4982 100644
  
  rtc_library("rtc_audio_video") {
 diff --git a/media/base/media_channel.h b/media/base/media_channel.h
-index 8ed0e529d8..4766f83755 100644
+index cd02a66146..0431a5eb56 100644
 --- a/media/base/media_channel.h
 +++ b/media/base/media_channel.h
-@@ -72,9 +72,6 @@ namespace webrtc {
+@@ -73,9 +73,6 @@ namespace webrtc {
  class VideoFrame;
  struct VideoFormat;
  
