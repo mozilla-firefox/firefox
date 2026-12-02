@@ -1622,7 +1622,7 @@ tab-group > tab-split-view-wrapper {
       }
 
       @media (forced-colors) {
-        #tabbrowser-tabs tab-split-view-wrapper[hasactivetab] .tabbrowser-tab:not([selected]) & {
+        #tabbrowser-tabs tab-split-view-wrapper[hasactivetab] .tabbrowser-tab:not([selected], [multiselected]) & {
           color: SelectedItem;
         }
       }
