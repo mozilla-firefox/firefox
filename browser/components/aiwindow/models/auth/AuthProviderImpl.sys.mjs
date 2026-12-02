@@ -46,12 +46,13 @@ export class AuthProviderImpl extends EventTarget {
   }
 
   /**
-   * Drops a token the server rejected, so the next getToken call fetches a
-   * fresh one.
+   * Reacts to the server rejecting a token.
    *
-   * @param {string} _token
+   * @param {string|null} _token
+   * @param {object} _options See AuthProvider.handleTokenRejection
+   * @returns {Promise<boolean>} See AuthProvider.handleTokenRejection
    */
-  async invalidateToken(_token) {
+  async handleTokenRejection(_token, _options) {
     throw new Error("Not implemented");
   }
 

@@ -25,28 +25,48 @@ const PREF_AUTH_IMPL = "browser.smartwindow.auth.impl";
 const PREF_FIRSTRUN_COMPLETED = "browser.smartwindow.firstrun.hasCompleted";
 const PREF_TOU_CONSENT_TIME = "browser.smartwindow.tos.consentTime";
 const SUCCESS_PATH = "/verify/v1/guest/success";
+const REFRESH_PATH = "/verify/v1/guest/refresh";
 
 /**
  * Runs a task against a mock MLPA server set as the Smart Window endpoint.
  *
  * @param {string} mode Value of the guest sign-in mode pref.
- * @param {Function} onVerify Called with the state and origin of each
- *   /verify/v1/guest request. Returns the URL to redirect to, an object to
- *   serve as JSON, an HTTP error status, or null to serve a plain page.
+ * @param {Function|object} handlers Either the verify handler, or an object
+ *   with verify and refresh handlers. The verify handler is called with the
+ *   state and origin of each /verify/v1/guest request and returns the URL to
+ *   redirect to, an object to serve as JSON, an HTTP error status, an
+ *   { httpStatus, body } error with a JSON body, or null to serve a plain
+ *   page. The refresh handler is called with the Authorization
+ *   header of each /verify/v1/guest/refresh request and returns the same kinds
+ *   of results, except for URLs and null. It defaults to a 401.
  * @param {Function} task Called with the origin of the mock server.
  */
-async function withMockMLPA(mode, onVerify, task) {
+async function withMockMLPA(mode, handlers, task) {
+  const { verify: onVerify = () => null, refresh: onRefresh = () => 401 } =
+    typeof handlers === "function" ? { verify: handlers } : handlers;
   const server = new HttpServer();
+  const writeResult = (request, response, result) => {
+    if (typeof result === "number") {
+      response.setStatusLine(request.httpVersion, result, "Error");
+      return true;
+    }
+    if (result?.httpStatus) {
+      response.setStatusLine(request.httpVersion, result.httpStatus, "Error");
+      response.setHeader("Content-Type", "application/json", false);
+      response.write(JSON.stringify(result.body));
+      return true;
+    }
+    if (result && typeof result === "object") {
+      response.setHeader("Content-Type", "application/json", false);
+      response.write(JSON.stringify(result));
+      return true;
+    }
+    return false;
+  };
   server.registerPathHandler("/verify/v1/guest", (request, response) => {
     const state = new URLSearchParams(request.queryString).get("state");
     const location = onVerify(state, origin);
-    if (typeof location === "number") {
-      response.setStatusLine(request.httpVersion, location, "Error");
-      return;
-    }
-    if (location && typeof location === "object") {
-      response.setHeader("Content-Type", "application/json", false);
-      response.write(JSON.stringify(location));
+    if (writeResult(request, response, location)) {
       return;
     }
     if (location) {
@@ -56,6 +76,18 @@ async function withMockMLPA(mode, onVerify, task) {
     }
     response.setHeader("Content-Type", "text/html", false);
     response.write("<!doctype html><title>verify</title>");
+  });
+  server.registerPathHandler(REFRESH_PATH, (request, response) => {
+    if (request.method !== "POST") {
+      response.setStatusLine(request.httpVersion, 405, "Method Not Allowed");
+      return;
+    }
+    const authorization = request.hasHeader("Authorization")
+      ? request.getHeader("Authorization")
+      : null;
+    if (!writeResult(request, response, onRefresh(authorization))) {
+      response.setStatusLine(request.httpVersion, 500, "Error");
+    }
   });
   server.registerPathHandler(SUCCESS_PATH, (_request, response) => {
     response.setHeader("Content-Type", "text/html", false);
@@ -179,6 +211,68 @@ add_task(async function test_signIn_fetch_http_error() {
           showUnavailable.calledOnce,
           "The unavailable Spotlight is shown"
         );
+      } finally {
+        sb.restore();
+      }
+    }
+  );
+});
+
+add_task(async function test_signIn_fetch_guests_disabled() {
+  for (const body of [{ detail: { error: 15 } }, { error: 15 }]) {
+    await withMockMLPA(
+      "fetch",
+      () => ({ httpStatus: 404, body }),
+      async () => {
+        const sb = sinon.createSandbox();
+        const showUnavailable = sb
+          .stub(ToUSpotlight, "showUnavailable")
+          .resolves(true);
+        try {
+          const impl = new GuestAuthProviderImpl();
+          let fallbacks = 0;
+          impl.addEventListener(
+            "AuthProviderImpl:FallbackNeeded",
+            () => fallbacks++
+          );
+          await Assert.rejects(
+            impl.signIn(gBrowser.selectedBrowser),
+            /Guest token request failed: 404/,
+            "signIn rejects when guests are disabled"
+          );
+          Assert.equal(fallbacks, 1, "A fallback is requested");
+          Assert.ok(
+            showUnavailable.calledOnce,
+            "The unavailable Spotlight is shown"
+          );
+        } finally {
+          sb.restore();
+        }
+      }
+    );
+  }
+});
+
+add_task(async function test_signIn_fetch_404_without_code() {
+  await withMockMLPA(
+    "fetch",
+    () => 404,
+    async () => {
+      const sb = sinon.createSandbox();
+      sb.stub(ToUSpotlight, "showUnavailable").resolves(true);
+      try {
+        const impl = new GuestAuthProviderImpl();
+        let fallbacks = 0;
+        impl.addEventListener(
+          "AuthProviderImpl:FallbackNeeded",
+          () => fallbacks++
+        );
+        await Assert.rejects(
+          impl.signIn(gBrowser.selectedBrowser),
+          /Guest token request failed: 404/,
+          "signIn rejects on a 404"
+        );
+        Assert.equal(fallbacks, 0, "No fallback is requested");
       } finally {
         sb.restore();
       }
@@ -367,29 +461,281 @@ add_task(async function test_signIn_tab_closed() {
   );
 });
 
-add_task(async function test_invalidateToken() {
-  const impl = new GuestAuthProviderImpl();
-  let fallbacks = 0;
-  impl.addEventListener("AuthProviderImpl:FallbackNeeded", () => fallbacks++);
-  Services.prefs.setStringPref(PREF_TOKEN, "guest-token");
+add_task(async function test_handleTokenRejection() {
+  await withMockMLPA("fetch", {}, async () => {
+    const impl = new GuestAuthProviderImpl();
+    let fallbacks = 0;
+    impl.addEventListener("AuthProviderImpl:FallbackNeeded", () => fallbacks++);
+    Services.prefs.setStringPref(PREF_TOKEN, "guest-token");
 
-  await impl.invalidateToken("other-token");
-  Assert.equal(
-    await impl.getToken(),
-    "guest-token",
-    "A different token does not clear the cached one"
+    Assert.ok(
+      await impl.handleTokenRejection("other-token", {
+        isRetry: false,
+        status: 401,
+      }),
+      "A different token asks for a retry with the cached one"
+    );
+    Assert.equal(
+      await impl.getToken(),
+      "guest-token",
+      "A different token does not clear the cached one"
+    );
+    Assert.equal(fallbacks, 0, "A different token does not need a fallback");
+
+    Assert.ok(
+      !(await impl.handleTokenRejection("guest-token", {
+        isRetry: false,
+        status: 401,
+      })),
+      "No retry after a failed refresh"
+    );
+    Assert.equal(await impl.getToken(), null, "The cached token is cleared");
+    Assert.ok(!(await impl.isSignedIn()), "Not signed in after the rejection");
+    Assert.equal(fallbacks, 1, "A fallback is requested");
+
+    await impl.handleTokenRejection("guest-token", {
+      isRetry: false,
+      status: 401,
+    });
+    Assert.equal(fallbacks, 1, "The fallback is requested only once");
+  });
+});
+
+add_task(async function test_handleTokenRejection_refreshes_token() {
+  const authorizations = [];
+  await withMockMLPA(
+    "fetch",
+    {
+      refresh: authorization => {
+        authorizations.push(authorization);
+        return { access_token: "refreshed-token", token_type: "Bearer" };
+      },
+    },
+    async () => {
+      const impl = new GuestAuthProviderImpl();
+      let fallbacks = 0;
+      impl.addEventListener(
+        "AuthProviderImpl:FallbackNeeded",
+        () => fallbacks++
+      );
+      Services.prefs.setStringPref(PREF_TOKEN, "guest-token");
+
+      const retries = await Promise.all([
+        impl.handleTokenRejection("guest-token", {
+          isRetry: false,
+          status: 401,
+        }),
+        impl.handleTokenRejection("guest-token", {
+          isRetry: false,
+          status: 401,
+        }),
+      ]);
+
+      Assert.deepEqual(retries, [true, true], "Both requests are retried");
+      Assert.deepEqual(
+        authorizations,
+        ["Bearer guest-token"],
+        "One refresh request is sent with the rejected token"
+      );
+      Assert.equal(
+        await impl.getToken(),
+        "refreshed-token",
+        "The refreshed token is cached"
+      );
+      Assert.ok(await impl.isSignedIn(), "Still signed in after the refresh");
+      Assert.equal(fallbacks, 0, "No fallback is requested");
+    }
   );
-  Assert.equal(fallbacks, 0, "A different token does not need a fallback");
+});
 
-  await impl.invalidateToken("guest-token");
-  Assert.equal(await impl.getToken(), null, "The cached token is cleared");
-  Assert.ok(!(await impl.isSignedIn()), "Not signed in after invalidation");
-  Assert.equal(fallbacks, 1, "A fallback is requested");
+add_task(async function test_handleTokenRejection_retry_skips_refresh() {
+  let refreshRequests = 0;
+  await withMockMLPA(
+    "fetch",
+    {
+      refresh: () => {
+        refreshRequests++;
+        return { access_token: "refreshed-token", token_type: "Bearer" };
+      },
+    },
+    async () => {
+      const impl = new GuestAuthProviderImpl();
+      let fallbacks = 0;
+      impl.addEventListener(
+        "AuthProviderImpl:FallbackNeeded",
+        () => fallbacks++
+      );
+      Services.prefs.setStringPref(PREF_TOKEN, "guest-token");
 
-  await impl.invalidateToken("guest-token");
-  Assert.equal(fallbacks, 1, "The fallback is requested only once");
+      Assert.ok(
+        !(await impl.handleTokenRejection("guest-token", {
+          isRetry: true,
+          status: 401,
+        })),
+        "No retry after a rejected retry"
+      );
 
-  Services.prefs.clearUserPref(PREF_TOKEN);
+      Assert.equal(refreshRequests, 0, "No refresh request is sent");
+      Assert.equal(await impl.getToken(), null, "The cached token is cleared");
+      Assert.equal(fallbacks, 1, "A fallback is requested");
+    }
+  );
+});
+
+add_task(async function test_handleTokenRejection_refresh_rejected() {
+  for (const result of [
+    401,
+    { httpStatus: 401, body: { error: 16 } },
+    { httpStatus: 403, body: { error: 12 } },
+    { httpStatus: 404, body: { error: 15 } },
+  ]) {
+    await withMockMLPA("fetch", { refresh: () => result }, async () => {
+      const impl = new GuestAuthProviderImpl();
+      let fallbacks = 0;
+      impl.addEventListener(
+        "AuthProviderImpl:FallbackNeeded",
+        () => fallbacks++
+      );
+      Services.prefs.setStringPref(PREF_TOKEN, "guest-token");
+
+      Assert.ok(
+        !(await impl.handleTokenRejection("guest-token", {
+          isRetry: false,
+          status: 401,
+        })),
+        `No retry after a rejected refresh: ${JSON.stringify(result)}`
+      );
+      Assert.equal(await impl.getToken(), null, "The cached token is cleared");
+      Assert.equal(fallbacks, 1, "A fallback is requested");
+    });
+  }
+});
+
+add_task(async function test_handleTokenRejection_refresh_transient_failure() {
+  for (const result of [
+    { token_type: "Bearer" },
+    500,
+    503,
+    403,
+    404,
+    { httpStatus: 404, body: { error: 8 } },
+  ]) {
+    await withMockMLPA("fetch", { refresh: () => result }, async () => {
+      const impl = new GuestAuthProviderImpl();
+      let fallbacks = 0;
+      impl.addEventListener(
+        "AuthProviderImpl:FallbackNeeded",
+        () => fallbacks++
+      );
+      Services.prefs.setStringPref(PREF_TOKEN, "guest-token");
+
+      Assert.ok(
+        !(await impl.handleTokenRejection("guest-token", {
+          isRetry: false,
+          status: 401,
+        })),
+        `No retry after a failed refresh: ${JSON.stringify(result)}`
+      );
+      Assert.equal(
+        await impl.getToken(),
+        "guest-token",
+        "The cached token is kept"
+      );
+      Assert.equal(fallbacks, 0, "No fallback is requested");
+    });
+  }
+});
+
+add_task(async function test_handleTokenRejection_refresh_network_error() {
+  await withMockMLPA("fetch", {}, async () => {
+    await SpecialPowers.pushPrefEnv({
+      // eslint-disable-next-line sdl/no-insecure-url
+      set: [["browser.smartwindow.endpoint", "http://localhost:1/v1"]],
+    });
+    const impl = new GuestAuthProviderImpl();
+    let fallbacks = 0;
+    impl.addEventListener("AuthProviderImpl:FallbackNeeded", () => fallbacks++);
+    Services.prefs.setStringPref(PREF_TOKEN, "guest-token");
+
+    Assert.ok(
+      !(await impl.handleTokenRejection("guest-token", {
+        isRetry: false,
+        status: 401,
+      })),
+      "No retry after a network error"
+    );
+    Assert.equal(await impl.getToken(), "guest-token", "The token is kept");
+    Assert.equal(fallbacks, 0, "No fallback is requested");
+    await SpecialPowers.popPrefEnv();
+  });
+});
+
+add_task(async function test_handleTokenRejection_falls_back_without_refresh() {
+  for (const { status, error } of [
+    { status: 401, error: 15 },
+    { status: 404, error: 15 },
+    { status: 403, error: 12 },
+  ]) {
+    let refreshRequests = 0;
+    await withMockMLPA(
+      "fetch",
+      {
+        refresh: () => {
+          refreshRequests++;
+          return { access_token: "refreshed-token", token_type: "Bearer" };
+        },
+      },
+      async () => {
+        const impl = new GuestAuthProviderImpl();
+        let fallbacks = 0;
+        impl.addEventListener(
+          "AuthProviderImpl:FallbackNeeded",
+          () => fallbacks++
+        );
+        Services.prefs.setStringPref(PREF_TOKEN, "guest-token");
+
+        Assert.ok(
+          !(await impl.handleTokenRejection("guest-token", {
+            isRetry: false,
+            status,
+            error,
+          })),
+          `${status} ${error} is not retried`
+        );
+        Assert.equal(refreshRequests, 0, "No refresh request is sent");
+        Assert.equal(await impl.getToken(), null, "The token is cleared");
+        Assert.equal(fallbacks, 1, "A fallback is requested");
+      }
+    );
+  }
+});
+
+add_task(async function test_handleTokenRejection_keeps_token() {
+  for (const { status, error } of [
+    { status: 403, error: 4 },
+    { status: 403, error: undefined },
+  ]) {
+    await withMockMLPA("fetch", {}, async () => {
+      const impl = new GuestAuthProviderImpl();
+      let fallbacks = 0;
+      impl.addEventListener(
+        "AuthProviderImpl:FallbackNeeded",
+        () => fallbacks++
+      );
+      Services.prefs.setStringPref(PREF_TOKEN, "guest-token");
+
+      Assert.ok(
+        !(await impl.handleTokenRejection("guest-token", {
+          isRetry: false,
+          status,
+          error,
+        })),
+        `${status} ${error} is not retried`
+      );
+      Assert.equal(await impl.getToken(), "guest-token", "The token is kept");
+      Assert.equal(fallbacks, 0, "No fallback is requested");
+    });
+  }
 });
 
 add_task(async function test_auth_impl_set_on_setImpl() {
@@ -456,7 +802,12 @@ add_task(async function test_rejected_token_switches_to_fxa() {
   try {
     Assert.equal(await AuthProvider.getToken(), "guest-token", "Guest token");
 
-    await AuthProvider.invalidateToken("guest-token");
+    await withMockMLPA("fetch", {}, () =>
+      AuthProvider.handleTokenRejection("guest-token", {
+        isRetry: false,
+        status: 401,
+      })
+    );
 
     Assert.equal(
       Services.prefs.getStringPref(PREF_AUTH_IMPL),
@@ -516,7 +867,12 @@ add_task(async function test_rejected_token_with_guest_disabled() {
   AuthProvider.setImpl(new GuestAuthProviderImpl());
 
   try {
-    await AuthProvider.invalidateToken("guest-token");
+    await withMockMLPA("fetch", {}, () =>
+      AuthProvider.handleTokenRejection("guest-token", {
+        isRetry: false,
+        status: 401,
+      })
+    );
 
     Assert.equal(
       await AuthProvider.getToken(),

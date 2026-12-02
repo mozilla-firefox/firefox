@@ -53,9 +53,15 @@ export class FxaAuthProviderImpl extends AuthProviderImpl {
     }
   }
 
-  async invalidateToken(token) {
-    const fxAccounts = lazy.getFxAccountsSingleton();
-    await fxAccounts.removeCachedOAuthToken({ token });
+  async handleTokenRejection(token, { isRetry, status }) {
+    if (status !== 401) {
+      return false;
+    }
+    if (token) {
+      const fxAccounts = lazy.getFxAccountsSingleton();
+      await fxAccounts.removeCachedOAuthToken({ token });
+    }
+    return !isRetry;
   }
 
   async isSignedIn() {

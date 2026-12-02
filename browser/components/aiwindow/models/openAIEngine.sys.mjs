@@ -346,7 +346,7 @@ export class openAIEngine {
   }
 
   /**
-   * Helper method to handle 401 authentication errors and retry with new token.
+   * Helper method to handle token rejections and retry with a new token.
    *
    * @param {Map<string, any>} content  OpenAI formatted messages to be sent to the LLM
    * @returns {object}                  LLM response
@@ -358,15 +358,21 @@ export class openAIEngine {
     } catch (ex) {
       // Skip the token retry flow on device or with a custom endpoint,
       // as the retry logic only applies to AuthProvider tokens.
-      if (!this._is401Error(ex) || this.isCustomEndpoint || this.#onDevice) {
+      const rejection = openAIEngine.#getAuthRejection(ex);
+      if (!rejection || this.isCustomEndpoint || this.#onDevice) {
         throw ex;
       }
 
-      console.warn(
-        "LLM request returned a 401 - revoking our token and retrying"
-      );
+      console.warn(`LLM request returned a ${rejection.status}`);
 
-      await AuthProvider.invalidateToken(content.token);
+      if (
+        !(await AuthProvider.handleTokenRejection(content.token, {
+          isRetry: false,
+          ...rejection,
+        }))
+      ) {
+        throw ex;
+      }
 
       await this._recreateEngine();
 
@@ -376,15 +382,19 @@ export class openAIEngine {
       try {
         return await this.engineInstance.run(updatedContent, { signal });
       } catch (retryEx) {
-        if (signal?.aborted || !this._is401Error(retryEx)) {
+        const retryRejection = openAIEngine.#getAuthRejection(retryEx);
+        if (signal?.aborted || !retryRejection) {
           throw retryEx;
         }
 
         console.warn(
-          "Retry LLM request still returned a 401 - revoking our token and failing"
+          `Retry LLM request still returned a ${retryRejection.status} - failing`
         );
 
-        await AuthProvider.invalidateToken(newToken);
+        await AuthProvider.handleTokenRejection(newToken, {
+          isRetry: true,
+          ...retryRejection,
+        });
 
         throw retryEx;
       }
@@ -416,22 +426,19 @@ export class openAIEngine {
   }
 
   /**
-   * Checks if an error is a 401 authentication error.
-   *
-   * @param {Error} error  The error to check
-   * @returns {boolean}    True if the error is a 401 error
-   * @private
+   * @param {Error} error
+   * @returns {{status: number, error: number|string|undefined}|null} The HTTP
+   *   status and body error code if the server rejected the request's token
    */
-  _is401Error(error) {
-    if (!error) {
-      return false;
-    }
-
-    return error.status === 401 || error.message?.includes("401 status code");
+  static #getAuthRejection(error) {
+    const status = error?.status;
+    return status === 401 || status === 403 || status === 404
+      ? { status, error: error.error ?? error.metadata?.errorMessage }
+      : null;
   }
 
   /**
-   * Helper async generator to handle 401 authentication errors and retry with new token for streaming requests.
+   * Helper async generator to handle token rejections and retry with a new token for streaming requests.
    *
    * @param {Map<string, any>} options  OpenAI formatted messages with streaming and tooling options to be sent to the LLM
    * @yields {object}                   LLM streaming response chunks
@@ -447,15 +454,21 @@ export class openAIEngine {
     } catch (ex) {
       // Skip the token retry flow on device or with a custom endpoint,
       // as the retry logic only applies to AuthProvider tokens.
-      if (!this._is401Error(ex) || this.isCustomEndpoint || this.#onDevice) {
+      const rejection = openAIEngine.#getAuthRejection(ex);
+      if (!rejection || this.isCustomEndpoint || this.#onDevice) {
         throw ex;
       }
 
-      console.warn(
-        "LLM streaming request returned a 401 - revoking our token and retrying"
-      );
+      console.warn(`LLM streaming request returned a ${rejection.status}`);
 
-      await AuthProvider.invalidateToken(options.token);
+      if (
+        !(await AuthProvider.handleTokenRejection(options.token, {
+          isRetry: false,
+          ...rejection,
+        }))
+      ) {
+        throw ex;
+      }
 
       await this._recreateEngine();
 
@@ -468,15 +481,19 @@ export class openAIEngine {
           signal
         );
       } catch (retryEx) {
-        if (!this._is401Error(retryEx)) {
+        const retryRejection = openAIEngine.#getAuthRejection(retryEx);
+        if (!retryRejection) {
           throw retryEx;
         }
 
         console.warn(
-          "Retry LLM streaming request still returned a 401 - revoking our token and failing"
+          `Retry LLM streaming request still returned a ${retryRejection.status} - failing`
         );
 
-        await AuthProvider.invalidateToken(newToken);
+        await AuthProvider.handleTokenRejection(newToken, {
+          isRetry: true,
+          ...retryRejection,
+        });
 
         throw retryEx;
       }

@@ -106,17 +106,21 @@ class AuthProviderSingleton extends EventTarget {
   }
 
   /**
-   * Drops a token the server rejected, so the next getToken call fetches a
-   * fresh one.
+   * Lets the active backend react to the server rejecting a token, e.g. by
+   * dropping or refreshing it, or by requesting a fallback to another backend.
    *
    * @param {string|null} token
+   * @param {object} options
+   * @param {boolean} options.isRetry Whether the token was obtained after an
+   *   earlier rejection for the same request, and was rejected too.
+   * @param {number} options.status HTTP status of the rejection.
+   * @param {number|string} [options.error] Error code of the response body.
+   * @returns {Promise<boolean>} Whether the request should be retried with the
+   *   token returned by the next getToken call
    */
-  async invalidateToken(token) {
-    if (!token) {
-      return;
-    }
+  async handleTokenRejection(token, { isRetry, status, error }) {
     const impl = await this.#selector.getImpl();
-    await impl.invalidateToken(token);
+    return impl.handleTokenRejection(token, { isRetry, status, error });
   }
 
   /**
