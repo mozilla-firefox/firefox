@@ -788,9 +788,10 @@ class WindowGlobalTargetActor extends BaseTargetActor {
         navigation: true,
         // Supports navigation by index
         navigationByIndex: true,
-        // @backward-compat { version 160 } Supports getting the source content for a given
-        // resource (stylesheet, source, html).
-        // Remove once all clients are on version 160 or higher.
+        // Supports getting the source content for a given
+        // resource (stylesheet, source, html). This is currently only supported by
+        // WindowGlobalTargetActor and its subclasses. Once all target actors support this,
+        // we can remove this trait. See Bug 2099956.
         supportsGetSourceContentForResource: true,
       },
     };
