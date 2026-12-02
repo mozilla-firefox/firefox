@@ -39,6 +39,7 @@ import mozilla.components.compose.base.modifier.dashedBorder
 import mozilla.components.compose.base.text.Text
 import mozilla.components.compose.base.theme.AcornCorners
 import mozilla.components.compose.base.theme.AcornTheme
+import mozilla.components.compose.base.theme.surfaceContainerSelected
 import mozilla.components.compose.menu.data.MenuItemTitle
 import mozilla.components.compose.menu.data.MenuItemsGroup
 import mozilla.components.compose.menu.data.StandardMenuItem
@@ -93,7 +94,7 @@ internal fun CustomizeMenuGroupContent(
                 containerColor =
                     when {
                         isHidden -> Color.Transparent
-                        isHighlighted -> MaterialTheme.colorScheme.surfaceDim
+                        isHighlighted -> MaterialTheme.colorScheme.surfaceContainerSelected
                         else -> null
                     }
             ) {
@@ -226,7 +227,9 @@ internal fun Modifier.hiddenBorder(isHighlighted: Boolean = false): Modifier =
 @Composable
 internal fun Modifier.highlight(isHighlighted: Boolean, isHidden: Boolean, shape: Shape): Modifier {
     if (!isHighlighted) return this
-    return this.then(if (isHidden) Modifier.background(MaterialTheme.colorScheme.surfaceDim, shape) else Modifier)
+    return this.then(
+            if (isHidden) Modifier.background(MaterialTheme.colorScheme.surfaceContainerSelected, shape) else Modifier
+        )
         .border(width = AcornTheme.layout.border.heavy, color = MaterialTheme.colorScheme.tertiary, shape = shape)
 }
 

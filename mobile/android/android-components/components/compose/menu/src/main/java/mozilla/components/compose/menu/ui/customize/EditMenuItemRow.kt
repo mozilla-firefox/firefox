@@ -27,6 +27,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.Dp
 import mozilla.components.compose.base.theme.AcornTheme
+import mozilla.components.compose.base.theme.surfaceContainerSelected
 import mozilla.components.compose.draggable.InteractableDragItemContainer
 import mozilla.components.compose.menu.data.ExpandableMenuItem
 import mozilla.components.compose.menu.data.MenuItem
@@ -121,7 +122,7 @@ private fun ItemRow(
             containerColor =
                 when {
                     row.isHidden -> Color.Transparent
-                    isHighlighted -> MaterialTheme.colorScheme.surfaceDim
+                    isHighlighted -> MaterialTheme.colorScheme.surfaceContainerSelected
                     else -> null
                 }
         ) {
