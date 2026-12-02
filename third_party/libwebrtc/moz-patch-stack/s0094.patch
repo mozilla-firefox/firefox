@@ -610,7 +610,7 @@ index 6f388756d1..5c1f357c77 100644
  import("../../webrtc.gni")
  
 diff --git a/pc/BUILD.gn b/pc/BUILD.gn
-index 83ae0cd6b9..70510db853 100644
+index d14df016b8..0e866f1523 100644
 --- a/pc/BUILD.gn
 +++ b/pc/BUILD.gn
 @@ -29,8 +29,8 @@
