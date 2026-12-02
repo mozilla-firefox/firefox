@@ -72,7 +72,7 @@ data class RemoteSettingsServerConfig(
 )
 
 /** Convert [mozilla.components.support.remotesettings.RemoteSettingsServerConfig] into [RemoteSettingsConfig]. */
-fun mozilla.components.support.remotesettings.RemoteSettingsServerConfig.into(): RemoteSettingsConfig {
+fun RemoteSettingsServerConfig.into(): RemoteSettingsConfig {
     return RemoteSettingsConfig(
         this.server,
         this.bucketName,

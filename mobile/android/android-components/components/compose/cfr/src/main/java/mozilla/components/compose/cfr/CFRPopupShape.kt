@@ -63,7 +63,7 @@ class CFRPopupShape(
 
         // All outlines are drawn in a LTR space but with accounting for the LTR direction.
         return when (indicatorDirection) {
-            CFRPopup.IndicatorDirection.UP -> {
+            UP -> {
                 Outline.Generic(
                     path =
                         Path().apply {
@@ -132,7 +132,7 @@ class CFRPopupShape(
                         }
                 )
             }
-            CFRPopup.IndicatorDirection.DOWN -> {
+            DOWN -> {
                 val messageBodyHeightPx = size.height - indicatorArrowHeightPx
 
                 Outline.Generic(

@@ -117,8 +117,8 @@ class DownloadCancelDialogFragmentTest {
 
                 with(onCreateDialog(null)) {
                     with(window!!.attributes) {
-                        Assert.assertTrue(gravity == Gravity.TOP)
-                        Assert.assertTrue(width == ViewGroup.LayoutParams.WRAP_CONTENT)
+                        assertTrue(gravity == Gravity.TOP)
+                        assertTrue(width == ViewGroup.LayoutParams.WRAP_CONTENT)
                     }
 
                     with(findViewById<Button>(R.id.accept_button)) {

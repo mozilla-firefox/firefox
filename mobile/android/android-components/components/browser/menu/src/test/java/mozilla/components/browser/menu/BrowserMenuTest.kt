@@ -36,7 +36,6 @@ import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.mockito.Mockito
 import org.mockito.Mockito.spy
 import org.mockito.Mockito.verify
 import org.robolectric.Shadows
@@ -197,7 +196,7 @@ class BrowserMenuTest {
         assertNotNull(recyclerView.adapter)
 
         menu.invalidate()
-        Mockito.verify(adapter).invalidate(recyclerView)
+        verify(adapter).invalidate(recyclerView)
     }
 
     @Test
@@ -251,7 +250,7 @@ class BrowserMenuTest {
     @Test
     fun `determineMenuOrientation returns Orientation-DOWN by default`() {
         assertEquals(
-            BrowserMenu.Orientation.DOWN,
+            DOWN,
             BrowserMenu.determineMenuOrientation(mock()),
         )
     }
@@ -279,7 +278,7 @@ class BrowserMenuTest {
         view.layoutParams = params
 
         assertEquals(
-            BrowserMenu.Orientation.DOWN,
+            DOWN,
             BrowserMenu.determineMenuOrientation(view),
         )
     }

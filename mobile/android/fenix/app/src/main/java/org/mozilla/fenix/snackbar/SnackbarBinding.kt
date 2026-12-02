@@ -150,7 +150,7 @@ class SnackbarBinding(
                     is SnackbarState.DeletingBrowserDataInProgress -> {
                         snackbarDelegate.show(
                             text = R.string.deleting_browsing_data_in_progress,
-                            duration = Snackbar.LENGTH_INDEFINITE,
+                            duration = LENGTH_INDEFINITE,
                         )
 
                         appStore.dispatch(SnackbarAction.SnackbarShown)
@@ -168,7 +168,7 @@ class SnackbarBinding(
 
                         snackbarDelegate.show(
                             text = R.string.translation_in_progress_snackbar,
-                            duration = Snackbar.LENGTH_INDEFINITE,
+                            duration = LENGTH_INDEFINITE,
                         )
 
                         appStore.dispatch(SnackbarAction.SnackbarShown)

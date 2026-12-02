@@ -24,7 +24,6 @@ import androidx.test.uiautomator.By
 import androidx.test.uiautomator.Until
 import org.hamcrest.Matchers.allOf
 import org.mozilla.fenix.R
-import org.mozilla.fenix.helpers.Constants
 import org.mozilla.fenix.helpers.Constants.TAG
 import org.mozilla.fenix.helpers.DataGenerationHelper.getStringResource
 import org.mozilla.fenix.helpers.TestAssetHelper.waitingTime
@@ -72,7 +71,7 @@ class LibrarySubMenusMultipleSelectionToolbarRobot {
             )
             .check(matches(isDisplayed()))
         Log.i(
-            Constants.TAG,
+            TAG,
             "verifyMultiSelectionCheckmark: Verified that the multi-selection checkmark for item with url: $url is displayed",
         )
     }

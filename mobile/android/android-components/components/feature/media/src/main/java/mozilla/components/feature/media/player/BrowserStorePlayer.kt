@@ -103,12 +103,12 @@ internal class BrowserStorePlayer(
         val media3PlaybackState =
             when (playbackState) {
                 MozMediaSession.PlaybackState.PLAYING,
-                MozMediaSession.PlaybackState.PAUSED -> Player.STATE_READY
+                MozMediaSession.PlaybackState.PAUSED -> STATE_READY
                 // STOPPED and UNKNOWN both map to IDLE rather than ENDED. Our surfaces
                 // (lockscreen, Bluetooth, becoming-noisy) react to playWhenReady, and ENDED
                 // would trigger Media3's automatic playlist-advance and replay behavior that
                 // we don't support.
-                else -> Player.STATE_IDLE
+                else -> STATE_IDLE
             }
         val playWhenReady = playbackState == MozMediaSession.PlaybackState.PLAYING
         val positionState = tab?.mediaSessionState?.positionState
@@ -119,7 +119,7 @@ internal class BrowserStorePlayer(
                 .setPlaybackState(media3PlaybackState)
                 .setPlayWhenReady(
                     playWhenReady,
-                    Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST,
+                    PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST,
                 )
 
         if (tab != null) {
@@ -168,9 +168,9 @@ internal class BrowserStorePlayer(
         val controller =
             store.state.findActiveMediaTab()?.mediaSessionState?.controller ?: return Futures.immediateVoidFuture()
         when (seekCommand) {
-            Player.COMMAND_SEEK_TO_NEXT -> controller.nextTrack()
-            Player.COMMAND_SEEK_TO_PREVIOUS -> controller.previousTrack()
-            Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM ->
+            COMMAND_SEEK_TO_NEXT -> controller.nextTrack()
+            COMMAND_SEEK_TO_PREVIOUS -> controller.previousTrack()
+            COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM ->
                 if (positionMs != C.TIME_UNSET) {
                     controller.seekTo(positionMs / C.MILLIS_PER_SECOND.toDouble(), fast = false)
                     positionSupplier = PositionSupplier.getExtrapolating(positionMs, positionKey?.rate ?: 0f)
@@ -192,21 +192,21 @@ internal class BrowserStorePlayer(
         val features = tab?.mediaSessionState?.features
         return Player.Commands.Builder()
             .addAll(
-                Player.COMMAND_PLAY_PAUSE,
-                Player.COMMAND_RELEASE,
-                Player.COMMAND_GET_CURRENT_MEDIA_ITEM,
-                Player.COMMAND_GET_METADATA,
-                Player.COMMAND_GET_TIMELINE,
+                COMMAND_PLAY_PAUSE,
+                COMMAND_RELEASE,
+                COMMAND_GET_CURRENT_MEDIA_ITEM,
+                COMMAND_GET_METADATA,
+                COMMAND_GET_TIMELINE,
             )
             .addIf(
-                Player.COMMAND_SEEK_TO_NEXT,
+                COMMAND_SEEK_TO_NEXT,
                 features?.contains(MozMediaSession.Feature.NEXT_TRACK) == true,
             )
             .addIf(
-                Player.COMMAND_SEEK_TO_PREVIOUS,
+                COMMAND_SEEK_TO_PREVIOUS,
                 features?.contains(MozMediaSession.Feature.PREVIOUS_TRACK) == true,
             )
-            .addIf(Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM, tab?.mediaSessionState?.isSeekable() == true)
+            .addIf(COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM, tab?.mediaSessionState?.isSeekable() == true)
             .build()
     }
 

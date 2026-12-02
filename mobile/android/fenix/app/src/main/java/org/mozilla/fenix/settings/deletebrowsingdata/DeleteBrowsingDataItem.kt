@@ -7,7 +7,6 @@ package org.mozilla.fenix.settings.deletebrowsingdata
 import android.content.Context
 import android.util.AttributeSet
 import android.view.LayoutInflater
-import android.view.View
 import android.widget.TextView
 import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.content.res.use
@@ -78,7 +77,7 @@ constructor(
             binding.title.text = resources.getString(titleId)
             val subtitleText = resources.getString(subtitleId)
             binding.subtitle.text = subtitleText
-            if (subtitleText.isBlank()) binding.subtitle.visibility = View.GONE
+            if (subtitleText.isBlank()) binding.subtitle.visibility = GONE
         }
     }
 

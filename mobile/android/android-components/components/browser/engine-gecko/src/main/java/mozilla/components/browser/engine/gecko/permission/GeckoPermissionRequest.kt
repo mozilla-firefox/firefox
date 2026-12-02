@@ -103,8 +103,7 @@ constructor(
 
         override fun merge(permissionRequest: PermissionRequest) {
             if (!isCompleted && uri == permissionRequest.uri && permissions == permissionRequest.permissions) {
-                val geckoPermissionRequest: GeckoPermissionRequest.Content? =
-                    permissionRequest as? GeckoPermissionRequest.Content
+                val geckoPermissionRequest: Content? = permissionRequest as? Content
                 geckoPermissionRequest?.let {
                     geckoResults.addAll(it.geckoResults)
                     it.geckoResults.clear()
@@ -180,8 +179,7 @@ constructor(
 
         override fun merge(permissionRequest: PermissionRequest) {
             if (permissions == permissionRequest.permissions) {
-                val geckoPermissionRequest: GeckoPermissionRequest.App? =
-                    permissionRequest as? GeckoPermissionRequest.App
+                val geckoPermissionRequest: App? = permissionRequest as? App
                 geckoPermissionRequest?.let {
                     callbacks.addAll(it.callbacks)
                     it.callbacks.clear()

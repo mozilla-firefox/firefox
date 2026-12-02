@@ -51,7 +51,7 @@ class VoiceSearchFeatureTest {
         runTest(testDispatcher) {
             every { voiceSearchLauncher.launch(any()) } throws SecurityException()
 
-            appStore.dispatch(VoiceSearchAction.VoiceInputRequested)
+            appStore.dispatch(VoiceInputRequested)
             testDispatcher.scheduler.advanceUntilIdle()
 
             verify { appStore.dispatch(VoiceSearchAction.VoiceInputResultReceived(null)) }

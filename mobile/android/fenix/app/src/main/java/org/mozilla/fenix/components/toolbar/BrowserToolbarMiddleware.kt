@@ -1340,9 +1340,9 @@ class BrowserToolbarMiddleware(
                     contentDescription = R.string.browser_menu_back,
                     state =
                         if (browserStore.state.canGoBackInHistoryOrToStories()) {
-                            ActionButton.State.DEFAULT
+                            DEFAULT
                         } else {
-                            ActionButton.State.DISABLED
+                            DISABLED
                         },
                     onClick = NavigateBackClicked(source),
                     onLongClick = NavigateBackLongClicked(source),
@@ -1354,9 +1354,9 @@ class BrowserToolbarMiddleware(
                     contentDescription = R.string.browser_menu_forward,
                     state =
                         if (browserStore.state.selectedTab?.content?.canGoForward == true) {
-                            ActionButton.State.DEFAULT
+                            DEFAULT
                         } else {
-                            ActionButton.State.DISABLED
+                            DISABLED
                         },
                     onClick = NavigateForwardClicked,
                     onLongClick = NavigateForwardLongClicked,
@@ -1428,7 +1428,7 @@ class BrowserToolbarMiddleware(
                         if (browserScreenStore.state.readerModeStatus.isActive) {
                             ActionButton.State.ACTIVE
                         } else {
-                            ActionButton.State.DEFAULT
+                            DEFAULT
                         },
                     onClick = ReaderModeClicked(browserScreenStore.state.readerModeStatus.isActive),
                 )
@@ -1460,7 +1460,7 @@ class BrowserToolbarMiddleware(
                         if (browserScreenStore.state.pageTranslationStatus.isTranslated) {
                             ActionButton.State.ACTIVE
                         } else {
-                            ActionButton.State.DEFAULT
+                            DEFAULT
                         },
                     onClick = TranslateClicked(source),
                 )

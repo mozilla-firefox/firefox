@@ -13,7 +13,6 @@ import mozilla.components.browser.state.state.TabSessionState
 import mozilla.components.browser.state.state.createTab
 import mozilla.components.browser.state.store.BrowserStore
 import mozilla.components.browser.tabstray.TabsTray
-import org.junit.Assert
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -294,7 +293,7 @@ class TabsTrayPresenterTest {
             presenter.start()
             testDispatcher.scheduler.advanceUntilIdle()
 
-            Assert.assertFalse(closed)
+            assertFalse(closed)
 
             store.dispatch(TabListAction.RemoveAllTabsAction())
             testDispatcher.scheduler.advanceUntilIdle()
@@ -334,12 +333,12 @@ class TabsTrayPresenterTest {
             presenter.start()
             testDispatcher.scheduler.advanceUntilIdle()
 
-            Assert.assertFalse(closed)
+            assertFalse(closed)
 
             store.dispatch(TabListAction.RemoveTabAction("a"))
             testDispatcher.scheduler.advanceUntilIdle()
 
-            Assert.assertFalse(closed)
+            assertFalse(closed)
 
             store.dispatch(TabListAction.RemoveTabAction("b"))
             testDispatcher.scheduler.advanceUntilIdle()

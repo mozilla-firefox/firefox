@@ -257,11 +257,9 @@ private fun getDefaultSchemeColorParams(safeIntent: SafeIntent): ColorSchemePara
     }
 }
 
-private fun getLightColorSchemeParams(safeIntent: SafeIntent) =
-    getColorSchemeParams(safeIntent, CustomTabsIntent.COLOR_SCHEME_LIGHT)
+private fun getLightColorSchemeParams(safeIntent: SafeIntent) = getColorSchemeParams(safeIntent, COLOR_SCHEME_LIGHT)
 
-private fun getDarkColorSchemeParams(safeIntent: SafeIntent) =
-    getColorSchemeParams(safeIntent, CustomTabsIntent.COLOR_SCHEME_DARK)
+private fun getDarkColorSchemeParams(safeIntent: SafeIntent) = getColorSchemeParams(safeIntent, COLOR_SCHEME_DARK)
 
 /**
  * Processes the given [SafeIntent] to extract possible [CustomTabColorSchemeParams] properties for the given

@@ -114,7 +114,7 @@ class EngineTest {
     @Test
     fun `invokes error callback if clear data not supported`() {
         var exception: Throwable? = null
-        testEngine.clearData(Engine.BrowsingData.all(), onError = { exception = it })
+        testEngine.clearData(BrowsingData.all(), onError = { exception = it })
         assertNotNull(exception)
         assertIs<UnsupportedOperationException>(exception)
     }

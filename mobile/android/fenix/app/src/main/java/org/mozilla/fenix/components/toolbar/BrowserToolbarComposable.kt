@@ -24,7 +24,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.ComposeView
-import androidx.coordinatorlayout.widget.CoordinatorLayout
 import androidx.coordinatorlayout.widget.CoordinatorLayout.LayoutParams
 import androidx.core.view.isVisible
 import mozilla.components.browser.state.action.AwesomeBarAction
@@ -233,7 +232,7 @@ class BrowserToolbarComposable(
             return
         }
 
-        (layout.layoutParams as CoordinatorLayout.LayoutParams).apply {
+        (layout.layoutParams as LayoutParams).apply {
             (behavior as? EngineViewScrollingBehavior)?.forceExpand()
         }
     }
@@ -244,21 +243,21 @@ class BrowserToolbarComposable(
             return
         }
 
-        (layout.layoutParams as CoordinatorLayout.LayoutParams).apply {
+        (layout.layoutParams as LayoutParams).apply {
             (behavior as? EngineViewScrollingBehavior)?.forceCollapse()
         }
     }
 
     override fun enableScrolling() {
         if (!container.isKeyboardVisible()) {
-            (layout.layoutParams as CoordinatorLayout.LayoutParams).apply {
+            (layout.layoutParams as LayoutParams).apply {
                 (behavior as? EngineViewScrollingBehavior)?.enableScrolling()
             }
         }
     }
 
     override fun disableScrolling() {
-        (layout.layoutParams as CoordinatorLayout.LayoutParams).apply {
+        (layout.layoutParams as LayoutParams).apply {
             (behavior as? EngineViewScrollingBehavior)?.disableScrolling()
         }
     }
@@ -286,14 +285,14 @@ class BrowserToolbarComposable(
      */
     fun setToolbarBehavior(toolbarPosition: ToolbarPosition, shouldDisableScroll: Boolean = false) {
         when (toolbarPosition) {
-            ToolbarPosition.BOTTOM -> {
+            BOTTOM -> {
                 if (settings.isDynamicToolbarEnabled && !settings.shouldUseFixedTopToolbar) {
                     setDynamicToolbarBehavior(true)
                 } else {
                     expandToolbarAndMakeItFixed()
                 }
             }
-            ToolbarPosition.TOP -> {
+            TOP -> {
                 if (settings.shouldUseFixedTopToolbar || !settings.isDynamicToolbarEnabled || shouldDisableScroll) {
                     expandToolbarAndMakeItFixed()
                 } else {
@@ -306,7 +305,7 @@ class BrowserToolbarComposable(
     @VisibleForTesting
     internal fun expandToolbarAndMakeItFixed() {
         expand()
-        (layout.layoutParams as CoordinatorLayout.LayoutParams).apply {
+        (layout.layoutParams as LayoutParams).apply {
             behavior = null
         }
     }
@@ -314,7 +313,7 @@ class BrowserToolbarComposable(
     @VisibleForTesting
     internal fun setDynamicToolbarBehavior(isToolbarAtBottom: Boolean) {
         (container.findViewInHierarchy { it is EngineView } as? EngineView)?.let { engineView ->
-            (layout.layoutParams as CoordinatorLayout.LayoutParams).apply {
+            (layout.layoutParams as LayoutParams).apply {
                 behavior =
                     EngineViewScrollingBehaviorFactory(useScrollData = settings.useNewDynamicToolbarBehaviour)
                         .build(

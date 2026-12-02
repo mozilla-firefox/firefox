@@ -298,7 +298,7 @@ class NimbusMessagingStorage(
             generateUuidAndFormatMessage(message, helper)
         }
 
-    @VisibleForTesting(otherwise = VisibleForTesting.PRIVATE)
+    @VisibleForTesting(otherwise = PRIVATE)
     internal fun generateUuidAndFormatMessage(
         message: Message,
         helper: NimbusMessagingHelperInterface,

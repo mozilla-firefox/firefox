@@ -290,7 +290,7 @@ class UrlMatcherTest {
             UrlMatcher.createMatcher(
                 StringReader(blockListJson),
                 StringReader(safeListJson),
-                setOf(UrlMatcher.ADVERTISING, UrlMatcher.ANALYTICS, UrlMatcher.SOCIAL, UrlMatcher.CONTENT),
+                setOf(ADVERTISING, ANALYTICS, SOCIAL, CONTENT),
             )
 
         assertFalse(

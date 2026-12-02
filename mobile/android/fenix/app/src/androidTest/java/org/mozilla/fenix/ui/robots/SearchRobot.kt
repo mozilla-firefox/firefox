@@ -640,7 +640,7 @@ class SearchRobot(private val composeTestRule: ComposeTestRule) {
                 mDevice.findObject(UiSelector().textContains("Paste")).waitForExists(waitingTime)
                 Log.i(TAG, "clickPasteText: Waited for $waitingTime ms for the \"Paste\" option to exist")
                 Log.i(TAG, "clickPasteText: Trying to click the \"Paste\" button")
-                mDevice.findObject(By.textContains("Paste")).click()
+                mDevice.findObject(textContains("Paste")).click()
                 Log.i(TAG, "clickPasteText: Clicked the \"Paste\" button")
 
                 break

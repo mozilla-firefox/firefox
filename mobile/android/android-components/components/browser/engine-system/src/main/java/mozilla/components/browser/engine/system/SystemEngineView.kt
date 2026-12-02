@@ -682,11 +682,11 @@ constructor(
     internal fun addFullScreenView(view: View, callback: WebChromeClient.CustomViewCallback) {
         val webView = findViewWithTag<WebView>("mozac_system_engine_webview")
         val layoutParams =
-            FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT,
-                FrameLayout.LayoutParams.MATCH_PARENT,
+            LayoutParams(
+                LayoutParams.MATCH_PARENT,
+                LayoutParams.MATCH_PARENT,
             )
-        webView?.apply { this.visibility = View.INVISIBLE }
+        webView?.apply { this.visibility = INVISIBLE }
 
         session?.fullScreenCallback = callback
 
@@ -698,7 +698,7 @@ constructor(
         val view = findViewWithTag<View>("mozac_system_engine_fullscreen")
         val webView = findViewWithTag<WebView>("mozac_system_engine_webview")
         view?.let {
-            webView?.apply { this.visibility = View.VISIBLE }
+            webView?.apply { this.visibility = VISIBLE }
             removeView(view)
         }
     }

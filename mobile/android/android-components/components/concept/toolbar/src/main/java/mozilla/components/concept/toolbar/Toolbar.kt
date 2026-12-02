@@ -232,7 +232,7 @@ interface Toolbar : ScrollableToolbar {
         override val weight: () -> Int = { -1 },
         private val background: Int = 0,
         private val padding: Padding? = null,
-        @param:ColorRes val iconTintColorResource: Int = ViewGroup.NO_ID,
+        @param:ColorRes val iconTintColorResource: Int = NO_ID,
         private val longClickListener: (() -> Unit)? = null,
         private val listener: () -> Unit,
     ) : Action {
@@ -271,7 +271,7 @@ interface Toolbar : ScrollableToolbar {
          */
         fun updateView(
             contentDescription: String? = null,
-            @ColorRes tintColorResource: Int = ViewGroup.NO_ID,
+            @ColorRes tintColorResource: Int = NO_ID,
         ) {
             view?.get()?.let {
                 it.contentDescription = contentDescription

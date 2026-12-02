@@ -412,18 +412,12 @@ private fun LoginListSortMenu(
         menuItems =
             listOf(
                 MenuItem.CheckableItem(
-                    text =
-                        mozilla.components.compose.base.text.Text.Resource(
-                            R.string.saved_logins_sort_strategy_alphabetically
-                        ),
+                    text = Text.Resource(R.string.saved_logins_sort_strategy_alphabetically),
                     onClick = { store.dispatch(LoginsListSortMenuAction.OrderByNameClicked) },
                     isChecked = sortOrder == LoginsSortOrder.Alphabetical,
                 ),
                 MenuItem.CheckableItem(
-                    text =
-                        mozilla.components.compose.base.text.Text.Resource(
-                            R.string.saved_logins_sort_strategy_last_used
-                        ),
+                    text = Text.Resource(R.string.saved_logins_sort_strategy_last_used),
                     onClick = { store.dispatch(LoginsListSortMenuAction.OrderByLastUsedClicked) },
                     isChecked = sortOrder == LoginsSortOrder.LastUsed,
                 ),

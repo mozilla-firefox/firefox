@@ -194,7 +194,7 @@ open class FenixApplication : Application(), Provider, ThemeProvider {
     var visibilityLifecycleCallback: VisibilityLifecycleCallback? = null
         private set
 
-    protected val ioDispatcher = Dispatchers.IO
+    protected val ioDispatcher = IO
 
     override fun onCreate() {
         super.onCreate()
@@ -1136,7 +1136,7 @@ open class FenixApplication : Application(), Provider, ThemeProvider {
     @VisibleForTesting
     internal val deviceTotalRAM: Long by lazy {
         ActivityManager.MemoryInfo().let { info ->
-            (getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager).getMemoryInfo(info)
+            (getSystemService(ACTIVITY_SERVICE) as ActivityManager).getMemoryInfo(info)
             if (SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) info.advertisedMem else info.totalMem
         }
     }

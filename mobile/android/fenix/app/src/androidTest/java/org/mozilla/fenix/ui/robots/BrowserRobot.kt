@@ -1982,7 +1982,7 @@ class BrowserRobot(private val composeTestRule: ComposeTestRule) {
             return DownloadRobot.Transition(composeTestRule)
         }
 
-        fun closeWebCompatReporter(interact: BrowserRobot.() -> Unit): BrowserRobot.Transition {
+        fun closeWebCompatReporter(interact: BrowserRobot.() -> Unit): Transition {
             val backDescription = "Navigate back"
             Log.i(TAG, "closeWebCompatReporter: Waiting for $waitingTime until the \"Navigate back\" button exists")
             composeTestRule.waitUntilAtLeastOneExists(
@@ -1995,7 +1995,7 @@ class BrowserRobot(private val composeTestRule: ComposeTestRule) {
             Log.i(TAG, "closeWebCompatReporter: Clicked the \"Navigate back\" button")
 
             BrowserRobot(composeTestRule).interact()
-            return BrowserRobot.Transition(composeTestRule)
+            return Transition(composeTestRule)
         }
     }
 }

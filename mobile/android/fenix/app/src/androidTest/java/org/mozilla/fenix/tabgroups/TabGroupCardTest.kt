@@ -20,7 +20,6 @@ import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import mozilla.components.compose.draggable.ItemInteractionState
 import mozilla.components.concept.engine.utils.ABOUT_HOME_URL
-import org.junit.Assert
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -108,8 +107,8 @@ class TabGroupCardTest {
             }
         }
         composeTestRule.onNodeWithTag(TabsTrayTestTag.TAB_ITEM_ROOT).performClick()
-        Assert.assertTrue(clicked)
-        Assert.assertEquals("Test", argumentReceived)
+        assertTrue(clicked)
+        assertEquals("Test", argumentReceived)
     }
 
     @Test
@@ -129,8 +128,8 @@ class TabGroupCardTest {
         composeTestRule.onNodeWithTag(TabsTrayTestTag.TAB_ITEM_ROOT).performTouchInput {
             longClick()
         }
-        Assert.assertTrue(longClicked)
-        Assert.assertEquals("Test", argumentReceived)
+        assertTrue(longClicked)
+        assertEquals("Test", argumentReceived)
     }
 
     @Test
@@ -149,8 +148,8 @@ class TabGroupCardTest {
         }
         composeTestRule.onNodeWithTag(TabsTrayTestTag.TAB_GROUP_THREE_DOT_BUTTON).performClick()
         composeTestRule.onNodeWithTag(TabsTrayTestTag.DELETE_TAB_GROUP).performClick()
-        Assert.assertTrue(deleteClicked)
-        Assert.assertEquals("Test", argumentReceived)
+        assertTrue(deleteClicked)
+        assertEquals("Test", argumentReceived)
     }
 
     @Test

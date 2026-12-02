@@ -45,7 +45,7 @@ internal class FakeChunkPlayer : SimpleBasePlayer(Looper.getMainLooper()) {
 
     /** Plays [durationMs] of audio, moving on to the next item at the end of each and ending after the last. */
     fun play(durationMs: Long) {
-        if (!playWhenReady || playbackState != Player.STATE_READY) return
+        if (!playWhenReady || playbackState != STATE_READY) return
 
         positionMs += durationMs
         while (positionMs >= lengthOf(index)) {
@@ -130,7 +130,7 @@ internal class FakeChunkPlayer : SimpleBasePlayer(Looper.getMainLooper()) {
         seeks.add(seekedIndex to seekedMs)
         index = seekedIndex
         this.positionMs = seekedMs
-        if (playbackState == Player.STATE_ENDED) playbackState = Player.STATE_READY
+        if (playbackState == STATE_ENDED) playbackState = STATE_READY
         return Futures.immediateVoidFuture()
     }
 

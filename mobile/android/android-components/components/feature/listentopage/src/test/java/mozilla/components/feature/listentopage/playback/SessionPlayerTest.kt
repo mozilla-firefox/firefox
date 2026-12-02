@@ -551,11 +551,11 @@ private class ChunkPlayer(private val firstChunkLoaded: Boolean = true) : Simple
                 )
             )
             .setCurrentMediaItemIndex(1)
-            .setPlaybackState(if (stopped) Player.STATE_IDLE else Player.STATE_READY)
+            .setPlaybackState(if (stopped) STATE_IDLE else STATE_READY)
             .setSeekBackIncrementMs(SEEK_BACK_MS)
             .setSeekForwardIncrementMs(SEEK_FORWARD_MS)
             .setContentPositionMs(15_000)
-            .setPlayWhenReady(shouldPlay, Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST)
+            .setPlayWhenReady(shouldPlay, PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST)
             .build()
 
     override fun handleSetPlayWhenReady(playWhenReady: Boolean): ListenableFuture<*> {

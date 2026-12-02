@@ -427,8 +427,8 @@ constructor(
                 }
             }
 
-        show.visibility = View.VISIBLE
-        hide.visibility = View.GONE
+        show.visibility = VISIBLE
+        hide.visibility = GONE
     }
 
     private enum class State {

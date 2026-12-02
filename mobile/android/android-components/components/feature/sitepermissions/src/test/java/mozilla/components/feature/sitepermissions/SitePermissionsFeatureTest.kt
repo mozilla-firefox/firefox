@@ -129,7 +129,7 @@ class SitePermissionsFeatureTest {
         mockSitePermissionRules = mock()
 
         selectedTab =
-            mozilla.components.browser.state.state.createTab(
+            createTab(
                 url = "https://www.mozilla.org",
                 id = SESSION_ID,
             )
@@ -593,9 +593,7 @@ class SitePermissionsFeatureTest {
     fun `GIVEN a new permissionRequest WHEN storeSitePermissions() THEN save(permissionRequest) is called`() = runTest {
         // given
         val sitePermissions = SitePermissions(origin = "origin", savedAt = 0)
-        doReturn(null)
-            .`when`(mockStorage)
-            .findSitePermissionsBy(ArgumentMatchers.anyString(), anyBoolean(), anyBoolean())
+        doReturn(null).`when`(mockStorage).findSitePermissionsBy(anyString(), anyBoolean(), anyBoolean())
         doNothing()
             .`when`(sitePermissionFeature)
             .updatePermissionToolbarIndicator(
@@ -604,7 +602,7 @@ class SitePermissionsFeatureTest {
                 anyBoolean(),
             )
         val mockPermissionRequest: PermissionRequest = mock {
-            whenever(permissions).thenReturn(listOf(Permission.AppAudio(id = "permission")))
+            whenever(permissions).thenReturn(listOf(AppAudio(id = "permission")))
             whenever(uri).thenReturn(URL)
         }
         doReturn(sitePermissions).`when`(sitePermissionFeature).updateSitePermissionsStatus(any(), any(), any())
@@ -633,9 +631,7 @@ class SitePermissionsFeatureTest {
         runTest {
             // given
             val sitePermissions = SitePermissions(origin = "origin", savedAt = 0)
-            doReturn(sitePermissions)
-                .`when`(mockStorage)
-                .findSitePermissionsBy(ArgumentMatchers.anyString(), anyBoolean(), anyBoolean())
+            doReturn(sitePermissions).`when`(mockStorage).findSitePermissionsBy(anyString(), anyBoolean(), anyBoolean())
             val mockPermissionRequest: PermissionRequest = mock {
                 whenever(uri).thenReturn(URL)
                 whenever(permissions).thenReturn(listOf(AppAudio(id = "permission")))
@@ -952,7 +948,7 @@ class SitePermissionsFeatureTest {
     fun `GIVEN shouldShowPrompt with isForAutoplay false AND null permissionFromStorage THEN return true`() = runTest {
         // given
         val mockPermissionRequest: PermissionRequest = mock {
-            whenever(permissions).thenReturn(listOf(Permission.ContentGeoLocation(id = "permission")))
+            whenever(permissions).thenReturn(listOf(ContentGeoLocation(id = "permission")))
         }
 
         // when
@@ -966,7 +962,7 @@ class SitePermissionsFeatureTest {
     fun `GIVEN shouldShowPrompt with isForAutoplay true THEN return false`() {
         // given
         val mockPermissionRequest: PermissionRequest = mock {
-            whenever(permissions).thenReturn(listOf(Permission.ContentAutoPlayInaudible(id = "permission")))
+            whenever(permissions).thenReturn(listOf(ContentAutoPlayInaudible(id = "permission")))
         }
 
         // when
@@ -1537,14 +1533,14 @@ class SitePermissionsFeatureTest {
             .`when`(sitePermissionFeature)
             .createSinglePermissionPrompt(
                 context = any(),
-                origin = ArgumentMatchers.anyString(),
+                origin = anyString(),
                 permissionRequest = any(),
                 titleId = ArgumentMatchers.anyInt(),
                 iconId = ArgumentMatchers.anyInt(),
-                showDoNotAskAgainCheckBox = ArgumentMatchers.anyBoolean(),
+                showDoNotAskAgainCheckBox = anyBoolean(),
                 doNotAskAgainCheckBoxLabel = ArgumentMatchers.anyInt(),
-                shouldSelectRememberChoice = ArgumentMatchers.anyBoolean(),
-                isNotificationRequest = ArgumentMatchers.anyBoolean(),
+                shouldSelectRememberChoice = anyBoolean(),
+                isNotificationRequest = anyBoolean(),
                 negativeButtonResId = ArgumentMatchers.anyInt(),
                 learnMoreLink = anyString(),
             )
@@ -1556,14 +1552,14 @@ class SitePermissionsFeatureTest {
         verify(sitePermissionFeature)
             .createSinglePermissionPrompt(
                 context = any(),
-                origin = ArgumentMatchers.anyString(),
+                origin = anyString(),
                 permissionRequest = any(),
                 titleId = ArgumentMatchers.anyInt(),
                 iconId = ArgumentMatchers.anyInt(),
-                showDoNotAskAgainCheckBox = ArgumentMatchers.anyBoolean(),
+                showDoNotAskAgainCheckBox = anyBoolean(),
                 doNotAskAgainCheckBoxLabel = ArgumentMatchers.isNull(),
-                shouldSelectRememberChoice = ArgumentMatchers.anyBoolean(),
-                isNotificationRequest = ArgumentMatchers.anyBoolean(),
+                shouldSelectRememberChoice = anyBoolean(),
+                isNotificationRequest = anyBoolean(),
                 negativeButtonResId = ArgumentMatchers.isNull(),
                 learnMoreLink = ArgumentMatchers.isNull(),
             )
@@ -1614,16 +1610,16 @@ class SitePermissionsFeatureTest {
                 .`when`(sitePermissionFeature)
                 .createSinglePermissionPrompt(
                     context = any(),
-                    origin = ArgumentMatchers.anyString(),
+                    origin = anyString(),
                     permissionRequest = any(),
                     titleId = ArgumentMatchers.anyInt(),
                     iconId = ArgumentMatchers.anyInt(),
-                    showDoNotAskAgainCheckBox = ArgumentMatchers.anyBoolean(),
+                    showDoNotAskAgainCheckBox = anyBoolean(),
                     doNotAskAgainCheckBoxLabel = ArgumentMatchers.anyInt(),
-                    shouldSelectRememberChoice = ArgumentMatchers.anyBoolean(),
-                    isNotificationRequest = ArgumentMatchers.anyBoolean(),
+                    shouldSelectRememberChoice = anyBoolean(),
+                    isNotificationRequest = anyBoolean(),
                     negativeButtonResId = ArgumentMatchers.anyInt(),
-                    learnMoreLink = ArgumentMatchers.anyString(),
+                    learnMoreLink = anyString(),
                 )
 
             sitePermissionFeature.createPrompt(permissionRequest, URL)

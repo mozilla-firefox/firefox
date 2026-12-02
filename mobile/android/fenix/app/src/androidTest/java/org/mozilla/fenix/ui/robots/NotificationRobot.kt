@@ -89,7 +89,7 @@ class NotificationRobot {
     }
 
     fun verifyPrivateTabsNotification() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+        if (SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             // For API 34+ the notification is slightly different
             verifySystemNotificationExists(getStringResource(R.string.notification_erase_title_android_14))
             verifySystemNotificationExists(getStringResource(R.string.notification_erase_text_android_14))
@@ -404,7 +404,7 @@ fun notificationShade(interact: NotificationRobot.() -> Unit): NotificationRobot
 }
 
 private fun closePrivateTabsNotification(): UiObject {
-    return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+    return if (SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
         // For API 34+ the notification is slightly different
         mDevice.findObject(UiSelector().text(getStringResource(R.string.notification_erase_title_android_14)))
     } else {

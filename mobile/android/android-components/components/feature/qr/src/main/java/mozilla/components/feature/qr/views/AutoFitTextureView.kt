@@ -22,7 +22,6 @@ package mozilla.components.feature.qr.views
 import android.content.Context
 import android.util.AttributeSet
 import android.view.TextureView
-import android.view.View
 import androidx.annotation.VisibleForTesting
 
 /** A [TextureView] that can be adjusted to a specified aspect ratio. */
@@ -60,8 +59,8 @@ constructor(
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         super.onMeasure(widthMeasureSpec, heightMeasureSpec)
-        val width = View.MeasureSpec.getSize(widthMeasureSpec)
-        val height = View.MeasureSpec.getSize(heightMeasureSpec)
+        val width = MeasureSpec.getSize(widthMeasureSpec)
+        val height = MeasureSpec.getSize(heightMeasureSpec)
         if (0 == mRatioWidth || 0 == mRatioHeight) {
             setMeasuredDimension(width, height)
         } else {

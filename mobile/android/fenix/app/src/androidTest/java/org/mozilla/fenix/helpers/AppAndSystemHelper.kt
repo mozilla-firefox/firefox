@@ -733,7 +733,7 @@ object AppAndSystemHelper {
     }
 
     fun isTestLab(): Boolean {
-        return Settings.System.getString(TestHelper.appContext.contentResolver, "firebase.test.lab").toBoolean()
+        return Settings.System.getString(appContext.contentResolver, "firebase.test.lab").toBoolean()
     }
 
     /**
@@ -797,7 +797,7 @@ object AppAndSystemHelper {
         mDevice.pressRecentApps()
         Log.i(TAG, "putAppToBackground: Pressed the device Recent apps button.")
         Log.i(TAG, "putAppToBackground: Waiting for the app to be gone for $waitingTime ms.")
-        mDevice.findObject(UiSelector().resourceId("${TestHelper.packageName}:id/container")).waitUntilGone(waitingTime)
+        mDevice.findObject(UiSelector().resourceId("${packageName}:id/container")).waitUntilGone(waitingTime)
         Log.i(TAG, "putAppToBackground: Waited for the app to be gone for $waitingTime ms.")
         Log.i(TAG, "putAppToBackground: Trying to press device home button")
         mDevice.pressHome()
@@ -845,7 +845,7 @@ object AppAndSystemHelper {
     ) {
         val intent =
             Intent(Intent.ACTION_VIEW, url.toUri()).apply {
-                `package` = TestHelper.packageName
+                `package` = packageName
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK
             }
 

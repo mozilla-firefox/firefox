@@ -6,7 +6,6 @@ package mozilla.components.browser.toolbar.display
 
 import android.content.Context
 import android.util.AttributeSet
-import android.view.View
 import androidx.appcompat.widget.AppCompatImageView
 import mozilla.components.browser.toolbar.R
 import mozilla.components.concept.toolbar.Toolbar.SiteInfo
@@ -38,14 +37,14 @@ constructor(
         return when (siteInfo) {
             SiteInfo.LOCAL_PDF -> {
                 val drawableState = super.onCreateDrawableState(extraSpace + 1)
-                View.mergeDrawableStates(drawableState, intArrayOf(R.attr.state_local_pdf))
+                mergeDrawableStates(drawableState, intArrayOf(R.attr.state_local_pdf))
                 drawableState
             }
             SiteInfo.INSECURE,
             null -> super.onCreateDrawableState(extraSpace)
             SiteInfo.SECURE -> {
                 val drawableState = super.onCreateDrawableState(extraSpace + 1)
-                View.mergeDrawableStates(drawableState, intArrayOf(R.attr.state_site_secure))
+                mergeDrawableStates(drawableState, intArrayOf(R.attr.state_site_secure))
                 drawableState
             }
         }

@@ -4,7 +4,6 @@
 
 package mozilla.components.lib.crash.prompt
 
-import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.view.View
@@ -31,7 +30,7 @@ class CrashReporterActivity : AppCompatActivity() {
     private val crashReporter: CrashReporter by lazy { CrashReporter.requireInstance }
     private val crash: Crash by lazy { Crash.fromIntent(intent) }
     private val sharedPreferences by lazy {
-        getSharedPreferences(SHARED_PREFERENCES_NAME, Context.MODE_PRIVATE)
+        getSharedPreferences(SHARED_PREFERENCES_NAME, MODE_PRIVATE)
     }
 
     /** Coroutine context for crash reporter operations. Can be used to setup dispatcher for tests. */

@@ -25,7 +25,6 @@ import mozilla.components.browser.state.search.SearchAccessPoint
 import mozilla.components.browser.state.search.SearchEngine
 import mozilla.components.browser.state.selector.findTab
 import mozilla.components.browser.state.store.BrowserStore
-import mozilla.components.compose.browser.toolbar.store.BrowserEditToolbarAction
 import mozilla.components.compose.browser.toolbar.store.BrowserEditToolbarAction.SearchQueryUpdated
 import mozilla.components.compose.browser.toolbar.store.BrowserToolbarStore
 import mozilla.components.compose.browser.toolbar.ui.BrowserToolbarQuery
@@ -195,14 +194,14 @@ class FenixSearchMiddleware(
                     }
                 }
                 browserStore.dispatch(AwesomeBarAction.SuggestionClicked(suggestion))
-                toolbarStore.dispatch(BrowserEditToolbarAction.SearchQueryUpdated(BrowserToolbarQuery("")))
+                toolbarStore.dispatch(SearchQueryUpdated(BrowserToolbarQuery("")))
                 suggestion.onSuggestionClicked?.invoke()
             }
 
             is SuggestionSelected -> {
                 action.suggestion.editSuggestion?.let {
                     toolbarStore.dispatch(
-                        BrowserEditToolbarAction.SearchQueryUpdated(
+                        SearchQueryUpdated(
                             query =
                                 BrowserToolbarQuery(
                                     if (action.suggestion.flags.any { flag -> flag in URL_SUGGESTION_FLAGS }) {

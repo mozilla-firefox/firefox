@@ -47,8 +47,8 @@ constructor(
             isClickable = true
             isFocusable = true
 
-            textDirection = View.TEXT_DIRECTION_LTR
-            layoutDirection = View.LAYOUT_DIRECTION_LTR
+            textDirection = TEXT_DIRECTION_LTR
+            layoutDirection = LAYOUT_DIRECTION_LTR
 
             setOnClickListener {
                 if (onUrlClicked()) {
@@ -66,7 +66,7 @@ constructor(
     internal val titleView =
         TextView(context).apply {
             id = R.id.mozac_browser_toolbar_title_view
-            visibility = View.GONE
+            visibility = GONE
 
             setTextSize(
                 TypedValue.COMPLEX_UNIT_PX,

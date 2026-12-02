@@ -662,11 +662,10 @@ private fun ComposeTestRule.tabGroupsButton() = onNodeWithTag(TabsTrayTestTag.TA
 private fun ComposeTestRule.syncedTabsButton() = onNodeWithTag(TabsTrayTestTag.SYNCED_TABS_PAGE_BUTTON)
 
 /** Obtains the normal tabs list when in Grid view. */
-private fun ComposeTestRule.normalTabsListGridView() = onNodeWithTag(TabsTrayTestTag.NORMAL_TABS_LIST)
+private fun ComposeTestRule.normalTabsListGridView() = onNodeWithTag(NORMAL_TABS_LIST)
 
 /** Obtains the normal tabs list when in List view. */
-private fun ComposeTestRule.normalTabsListView() =
-    onNodeWithTag(TabsTrayTestTag.NORMAL_TABS_LIST, useUnmergedTree = true)
+private fun ComposeTestRule.normalTabsListView() = onNodeWithTag(NORMAL_TABS_LIST, useUnmergedTree = true)
 
 /** Obtains the private tabs list. */
 private fun ComposeTestRule.privateTabsList() = onNodeWithTag(TabsTrayTestTag.PRIVATE_TABS_LIST)

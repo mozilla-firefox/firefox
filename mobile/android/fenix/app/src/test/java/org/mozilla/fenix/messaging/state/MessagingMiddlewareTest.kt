@@ -20,7 +20,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.mozilla.fenix.components.AppStore
-import org.mozilla.fenix.components.appstate.AppAction
 import org.mozilla.fenix.components.appstate.AppAction.MessagingAction.Evaluate
 import org.mozilla.fenix.components.appstate.AppAction.MessagingAction.MessageClicked
 import org.mozilla.fenix.components.appstate.AppAction.MessagingAction.MessageDismissed
@@ -186,7 +185,7 @@ class MessagingMiddlewareTest {
 
         assertEquals(message, store.state.messaging.messages.first())
 
-        store.dispatch(AppAction.MessagingAction.MicrosurveyAction.Shown(message.id))
+        store.dispatch(MicrosurveyAction.Shown(message.id))
         testScheduler.advanceUntilIdle()
 
         assertFalse(store.state.messaging.messages.isEmpty())
@@ -210,7 +209,7 @@ class MessagingMiddlewareTest {
 
         assertEquals(message, store.state.messaging.messages.first())
 
-        store.dispatch(AppAction.MessagingAction.MicrosurveyAction.SentConfirmationShown(message.id))
+        store.dispatch(MicrosurveyAction.SentConfirmationShown(message.id))
         testScheduler.advanceUntilIdle()
 
         assertFalse(store.state.messaging.messages.isEmpty())
@@ -234,7 +233,7 @@ class MessagingMiddlewareTest {
 
         assertEquals(message, store.state.messaging.messages.first())
 
-        store.dispatch(AppAction.MessagingAction.MicrosurveyAction.OnPrivacyNoticeTapped(message.id))
+        store.dispatch(MicrosurveyAction.OnPrivacyNoticeTapped(message.id))
         testScheduler.advanceUntilIdle()
 
         assertFalse(store.state.messaging.messages.isEmpty())

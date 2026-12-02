@@ -7,7 +7,6 @@ package mozilla.components.browser.menu2.view
 import android.content.Context
 import android.util.AttributeSet
 import android.view.LayoutInflater
-import android.view.View
 import android.widget.FrameLayout
 import androidx.annotation.VisibleForTesting
 import androidx.cardview.widget.CardView
@@ -47,7 +46,7 @@ constructor(
     var onReopenMenu: (NestedMenuCandidate?) -> Unit = {}
 
     init {
-        View.inflate(context, R.layout.mozac_browser_menu2_view, this)
+        inflate(context, R.layout.mozac_browser_menu2_view, this)
 
         cardView = findViewById(R.id.mozac_browser_menu_cardView)
         recyclerView = findViewById(R.id.mozac_browser_menu_recyclerView)

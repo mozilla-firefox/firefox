@@ -16,7 +16,7 @@ import org.mozilla.geckoview.CrashPullController.Delegate
  * @param dispatcher The dispatcher callback that is in charge of performing the heavy lifting of dispatching the
  *   CrashIDs to the AppStore
  */
-class GeckoCrashPullDelegate(private val dispatcher: (crashIDs: Array<String>) -> Unit) : CrashPullController.Delegate {
+class GeckoCrashPullDelegate(private val dispatcher: (crashIDs: Array<String>) -> Unit) : Delegate {
     override fun onCrashPull(crashIDs: Array<String>) {
         dispatcher(crashIDs)
     }

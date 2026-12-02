@@ -25,7 +25,7 @@ internal class ImporterViewModel(importer: FileImporter<*>) : ViewModel() {
         fun factory(importer: FileImporter<*>) =
             object : ViewModelProvider.Factory {
                 @Suppress("UNCHECKED_CAST")
-                override fun <T : androidx.lifecycle.ViewModel> create(modelClass: Class<T>): T {
+                override fun <T : ViewModel> create(modelClass: Class<T>): T {
                     return ImporterViewModel(importer) as T
                 }
             }

@@ -414,7 +414,7 @@ class GeckoEngineSessionTest {
             WebResponse.Builder("https://download.mozilla.org/anyfile.txt")
                 .addHeader(Headers.Names.CONTENT_TYPE, "image/png")
                 .addHeader(Headers.Names.CONTENT_LENGTH, "42")
-                .addHeader(Headers.Names.CONTENT_DISPOSITION, "attachment; filename=\"image%0Aimage.png\"\n")
+                .addHeader(CONTENT_DISPOSITION, "attachment; filename=\"image%0Aimage.png\"\n")
                 .skipConfirmation(true)
                 .requestExternalApp(true)
                 .body(mock())
@@ -671,8 +671,8 @@ class GeckoEngineSessionTest {
         engineSession.loadUrl("http://mozilla.org")
         verify(geckoSession).load(GeckoSession.Loader().uri("http://mozilla.org"))
 
-        engineSession.loadUrl("http://www.mozilla.org", flags = LoadUrlFlags.select(LoadUrlFlags.EXTERNAL))
-        verify(geckoSession).load(GeckoSession.Loader().uri("http://www.mozilla.org").flags(LoadUrlFlags.EXTERNAL))
+        engineSession.loadUrl("http://www.mozilla.org", flags = LoadUrlFlags.select(EXTERNAL))
+        verify(geckoSession).load(GeckoSession.Loader().uri("http://www.mozilla.org").flags(EXTERNAL))
 
         engineSession.loadUrl("http://www.mozilla.org", parent = parentEngineSession)
         verify(geckoSession)
@@ -783,12 +783,12 @@ class GeckoEngineSessionTest {
         assertFalse(flags.contains(LoadUrlFlags.NONE))
         assertTrue(flags.contains(LoadUrlFlags.BYPASS_CACHE))
         assertTrue(flags.contains(LoadUrlFlags.BYPASS_PROXY))
-        assertTrue(flags.contains(LoadUrlFlags.EXTERNAL))
+        assertTrue(flags.contains(EXTERNAL))
         assertTrue(flags.contains(LoadUrlFlags.ALLOW_POPUPS))
         assertTrue(flags.contains(LoadUrlFlags.BYPASS_CLASSIFIER))
         assertTrue(flags.contains(LoadUrlFlags.LOAD_FLAGS_FORCE_ALLOW_DATA_URI))
         assertTrue(flags.contains(LoadUrlFlags.LOAD_FLAGS_REPLACE_HISTORY))
-        assertTrue(flags.contains(LoadUrlFlags.LOAD_FLAGS_BYPASS_LOAD_URI_DELEGATE))
+        assertTrue(flags.contains(LOAD_FLAGS_BYPASS_LOAD_URI_DELEGATE))
         assertFalse(flags.contains(LoadUrlFlags.ALLOW_ADDITIONAL_HEADERS))
         assertFalse(flags.contains(LoadUrlFlags.ALLOW_JAVASCRIPT_URL))
     }
@@ -4659,7 +4659,7 @@ class GeckoEngineSessionTest {
     fun loadFlagsAreAligned() {
         assertEquals(LoadUrlFlags.BYPASS_CACHE, GeckoSession.LOAD_FLAGS_BYPASS_CACHE)
         assertEquals(LoadUrlFlags.BYPASS_PROXY, GeckoSession.LOAD_FLAGS_BYPASS_PROXY)
-        assertEquals(LoadUrlFlags.EXTERNAL, GeckoSession.LOAD_FLAGS_EXTERNAL)
+        assertEquals(EXTERNAL, GeckoSession.LOAD_FLAGS_EXTERNAL)
         assertEquals(LoadUrlFlags.ALLOW_POPUPS, GeckoSession.LOAD_FLAGS_ALLOW_POPUPS)
         assertEquals(LoadUrlFlags.BYPASS_CLASSIFIER, GeckoSession.LOAD_FLAGS_BYPASS_CLASSIFIER)
         assertEquals(LoadUrlFlags.LOAD_FLAGS_FORCE_ALLOW_DATA_URI, GeckoSession.LOAD_FLAGS_FORCE_ALLOW_DATA_URI)

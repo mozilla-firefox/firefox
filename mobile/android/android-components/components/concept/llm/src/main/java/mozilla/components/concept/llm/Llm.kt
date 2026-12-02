@@ -87,7 +87,7 @@ interface Llm {
     ) : kotlin.Exception(message, cause) {
         companion object {
             /** Create an unspecified error. */
-            fun unknown(message: String?) = Llm.Exception(message = message ?: "Unknown Llm Exception")
+            fun unknown(message: String?) = Exception(message = message ?: "Unknown Llm Exception")
         }
     }
 }

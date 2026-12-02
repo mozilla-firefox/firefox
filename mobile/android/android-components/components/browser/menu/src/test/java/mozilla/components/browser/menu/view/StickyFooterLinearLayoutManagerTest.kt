@@ -108,7 +108,7 @@ class StickyFooterLinearLayoutManagerTest {
     fun `GIVEN stickyItemPosition not set WHEN shouldStickyItemBeShownForCurrentPosition is called THEN it returns false`() {
         manager.stickyItemPosition = RecyclerView.NO_POSITION
 
-        Assert.assertFalse(manager.shouldStickyItemBeShownForCurrentPosition())
+        assertFalse(manager.shouldStickyItemBeShownForCurrentPosition())
     }
 
     @Test

@@ -99,13 +99,13 @@ constructor(
 
     /** Updates visibility to [View.VISIBLE] and requests focus for the UI controls. */
     override fun showControls() {
-        visibility = View.VISIBLE
+        visibility = VISIBLE
         requestFocus()
     }
 
     /** Updates visibility to [View.GONE] of the UI controls. */
     override fun hideControls() {
-        visibility = View.GONE
+        visibility = GONE
     }
 
     /**
@@ -117,7 +117,7 @@ constructor(
      */
     override fun tryInflate(): Boolean {
         return if (view == null) {
-            view = View.inflate(context, R.layout.mozac_feature_readerview_view, this)
+            view = inflate(context, R.layout.mozac_feature_readerview_view, this)
             bindViews()
             true
         } else {

@@ -84,7 +84,7 @@ class HistoryStorageSuggestionProviderTest {
         val history: HistoryStorage = mock()
         Mockito.doReturn(listOf(SearchResult("id", "http://www.mozilla.com/", 10)))
             .`when`(history)
-            .getSuggestions(eq("moz"), Mockito.anyInt())
+            .getSuggestions(eq("moz"), anyInt())
         val provider = HistoryStorageSuggestionProvider(history, mock())
 
         val suggestions = provider.onInputChanged("moz")
@@ -97,7 +97,7 @@ class HistoryStorageSuggestionProviderTest {
         val history: HistoryStorage = mock()
         Mockito.doReturn(listOf(SearchResult("id", "http://www.mozilla.com/", 10)))
             .`when`(history)
-            .getSuggestions(eq("moz"), Mockito.anyInt())
+            .getSuggestions(eq("moz"), anyInt())
         val provider = HistoryStorageSuggestionProvider(history, mock())
 
         val suggestions = provider.onInputChanged("moz")
@@ -110,7 +110,7 @@ class HistoryStorageSuggestionProviderTest {
         val history: HistoryStorage = mock()
         Mockito.doReturn(listOf(SearchResult("id", "http://www.mozilla.com/", 10)))
             .`when`(history)
-            .getSuggestions(eq("moz"), Mockito.anyInt())
+            .getSuggestions(eq("moz"), anyInt())
         val provider = HistoryStorageSuggestionProvider(history, mock(), showEditSuggestion = false)
 
         val suggestions = provider.onInputChanged("moz")
@@ -128,7 +128,7 @@ class HistoryStorageSuggestionProviderTest {
                 }
             )
             .`when`(history)
-            .getSuggestions(eq("moz"), Mockito.anyInt())
+            .getSuggestions(eq("moz"), anyInt())
 
         val provider = HistoryStorageSuggestionProvider(history, mock())
         val suggestions = provider.onInputChanged("moz")
@@ -144,7 +144,7 @@ class HistoryStorageSuggestionProviderTest {
                 }
             )
             .`when`(history)
-            .getSuggestions(eq("moz"), Mockito.anyInt())
+            .getSuggestions(eq("moz"), anyInt())
 
         val provider =
             HistoryStorageSuggestionProvider(
@@ -166,7 +166,7 @@ class HistoryStorageSuggestionProviderTest {
                 }
             )
             .`when`(history)
-            .getSuggestions(eq("moz"), Mockito.anyInt())
+            .getSuggestions(eq("moz"), anyInt())
 
         val provider =
             HistoryStorageSuggestionProvider(
@@ -189,7 +189,7 @@ class HistoryStorageSuggestionProviderTest {
                     }
                 )
                 .`when`(history)
-                .getSuggestions(eq("moz"), Mockito.anyInt())
+                .getSuggestions(eq("moz"), anyInt())
 
             val provider =
                 HistoryStorageSuggestionProvider(
@@ -227,7 +227,7 @@ class HistoryStorageSuggestionProviderTest {
                     }
                 )
                 .`when`(history)
-                .getSuggestions(eq("moz"), Mockito.anyInt())
+                .getSuggestions(eq("moz"), anyInt())
 
             val provider =
                 HistoryStorageSuggestionProvider(
@@ -298,7 +298,7 @@ class HistoryStorageSuggestionProviderTest {
 
         Mockito.doReturn(listOf(SearchResult("id", "http://www.mozilla.com/", 10)))
             .`when`(history)
-            .getSuggestions(eq("moz"), Mockito.anyInt())
+            .getSuggestions(eq("moz"), anyInt())
 
         suggestions = provider.onInputChanged("moz")
         assertEquals(1, suggestions.size)
@@ -318,7 +318,7 @@ class HistoryStorageSuggestionProviderTest {
 
         Mockito.doReturn(listOf(SearchResult("id", "http://www.mozilla.com/", 10)))
             .`when`(history)
-            .getSuggestions(eq("moz"), Mockito.anyInt())
+            .getSuggestions(eq("moz"), anyInt())
 
         suggestions = provider.onInputChanged("moz")
         assertEquals(1, suggestions.size)

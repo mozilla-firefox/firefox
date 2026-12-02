@@ -287,7 +287,7 @@ internal class CFRPopupFullscreenLayout(
     ): PopupHorizontalBounds {
         val arrowIndicatorHalfWidth = arrowIndicatorWidth.value / 2
 
-        return if (layoutDirection == View.LAYOUT_DIRECTION_LTR) {
+        return if (layoutDirection == LAYOUT_DIRECTION_LTR) {
             computeHorizontalBoundsLTR(
                 anchorStart = Pixels(anchorMiddleXCoord.value - arrowIndicatorHalfWidth),
                 screenWidth = screenWidth,
@@ -469,7 +469,7 @@ internal class CFRPopupFullscreenLayout(
             BODY_CENTERED_IN_SCREEN,
             INDICATOR_CENTERED_IN_ANCHOR -> {
                 val arrowIndicatorHalfWidth = arrowIndicatorWidth.value / 2
-                if (LocalConfiguration.current.layoutDirection == View.LAYOUT_DIRECTION_LTR) {
+                if (LocalConfiguration.current.layoutDirection == LAYOUT_DIRECTION_LTR) {
                     Pixels(anchorMiddleXCoord.value - arrowIndicatorHalfWidth - popupStartCoord.value)
                 } else {
                     val visiblePopupEndCoord = popupStartCoord.value

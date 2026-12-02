@@ -216,7 +216,7 @@ class BrowserToolbarSearchMiddleware(
 
     private fun handleCommitingUrl(url: String) {
         // Do not load URL if application search engine is selected.
-        if (reconcileSelectedEngine()?.type == SearchEngine.Type.APPLICATION) {
+        if (reconcileSelectedEngine()?.type == APPLICATION) {
             return
         }
 

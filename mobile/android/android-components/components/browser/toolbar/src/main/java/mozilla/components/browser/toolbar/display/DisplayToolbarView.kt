@@ -7,7 +7,6 @@ package mozilla.components.browser.toolbar.display
 import android.content.Context
 import android.graphics.Canvas
 import android.util.AttributeSet
-import android.view.View
 import android.widget.ImageView
 import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.graphics.withTranslation
@@ -34,7 +33,7 @@ constructor(
 
     override fun onFinishInflate() {
         backgroundView = findViewById(R.id.mozac_browser_toolbar_background)
-        backgroundView.visibility = View.INVISIBLE
+        backgroundView.visibility = INVISIBLE
 
         super.onFinishInflate()
     }

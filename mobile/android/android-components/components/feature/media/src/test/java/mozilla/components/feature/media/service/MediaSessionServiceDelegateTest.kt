@@ -440,7 +440,7 @@ class MediaSessionServiceDelegateTest {
 
             delegate.handleMediaPlaying(mediaTab)
 
-            val inOrder = org.mockito.Mockito.inOrder(delegate.service, delegate.audioFocus)
+            val inOrder = inOrder(delegate.service, delegate.audioFocus)
             inOrder.verify(delegate.service).startForeground(eq(delegate.notificationId), any())
             inOrder.verify(delegate.audioFocus).request(eq(mediaTab.id), any())
         }

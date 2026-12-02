@@ -136,7 +136,7 @@ object TestHelper {
 
     fun waitUntilObjectIsFound(resourceName: String) {
         mDevice.waitNotNull(
-            Until.findObjects(By.res(resourceName)),
+            Until.findObjects(res(resourceName)),
             waitingTime,
         )
     }

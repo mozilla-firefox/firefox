@@ -19,7 +19,7 @@ class SessionLoadedIdlingResource : IdlingResource {
 
     override fun getName(): String {
         Log.i(
-            Constants.TAG,
+            TAG,
             "SessionLoadedIdlingResource: Trying to return the the name of the resource: ${SessionLoadedIdlingResource::class.java.simpleName}",
         )
         return SessionLoadedIdlingResource::class.java.simpleName

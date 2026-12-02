@@ -441,7 +441,7 @@ class BrowserMenuConfigurationTest {
                 items =
                     listOf(
                         CustomizedItemInfo(Translate.id),
-                        CustomizedItemInfo("more", subItemIds = listOf(Print.id, FenixMenuItem.SummarizePage.id)),
+                        CustomizedItemInfo("more", subItemIds = listOf(Print.id, SummarizePage.id)),
                         CustomizedItemInfo(FindInPage.id),
                     ),
                 hiddenItems = listOf(CustomizedItemInfo(DesktopSite.id), CustomizedItemInfo(Extensions.id)),
@@ -455,7 +455,7 @@ class BrowserMenuConfigurationTest {
             )
 
         assertEquals(
-            listOf(Translate, More(listOf(Print, FenixMenuItem.SummarizePage)), FindInPage),
+            listOf(Translate, More(listOf(Print, SummarizePage)), FindInPage),
             configuration.first { it.id == TOOLS_GROUP_ID }.items,
         )
     }
@@ -497,10 +497,9 @@ class BrowserMenuConfigurationTest {
                         items =
                             listOf(
                                 CustomizedItemInfo(FindInPage.id),
-                                CustomizedItemInfo("more", subItemIds = listOf(FenixMenuItem.SummarizePage.id)),
+                                CustomizedItemInfo("more", subItemIds = listOf(SummarizePage.id)),
                             ),
-                        hiddenItems =
-                            listOf(CustomizedItemInfo(Extensions.id), CustomizedItemInfo(FenixMenuItem.OpenInApp.id)),
+                        hiddenItems = listOf(CustomizedItemInfo(Extensions.id), CustomizedItemInfo(OpenInApp.id)),
                     )
             )
         val customization = menuInfo(shown = listOf(TOOLS_GROUP_ID))
@@ -641,7 +640,7 @@ class BrowserMenuConfigurationTest {
                 items =
                     listOf(
                         CustomizedItemInfo(Translate.id),
-                        CustomizedItemInfo("more", subItemIds = listOf(Print.id, FenixMenuItem.SummarizePage.id)),
+                        CustomizedItemInfo("more", subItemIds = listOf(Print.id, SummarizePage.id)),
                         CustomizedItemInfo(FindInPage.id),
                     ),
                 hiddenItems = listOf(CustomizedItemInfo(DesktopSite.id), CustomizedItemInfo(Extensions.id)),
@@ -650,7 +649,7 @@ class BrowserMenuConfigurationTest {
         val sections = BrowserMenuConfiguration.allSections(mapOf(TOOLS_GROUP_ID to toolsInfo))
 
         assertEquals(
-            listOf(Translate, More(listOf(Print, FenixMenuItem.SummarizePage)), FindInPage),
+            listOf(Translate, More(listOf(Print, SummarizePage)), FindInPage),
             sections.first { it.id == TOOLS_GROUP_ID }.items,
         )
         assertEquals(

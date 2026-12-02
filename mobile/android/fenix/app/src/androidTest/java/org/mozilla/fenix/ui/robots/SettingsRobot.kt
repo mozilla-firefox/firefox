@@ -649,7 +649,7 @@ class SettingsRobot {
             Log.i(TAG, "openAutofillSubMenu: Waiting for $waitingTime ms for the \"Autofill\" button to exist")
             val autofillButton =
                 mDevice.wait(
-                    Until.findObject(By.textContains(getStringResource(R.string.preferences_autofill))),
+                    Until.findObject(textContains(getStringResource(R.string.preferences_autofill))),
                     waitingTime,
                 ) ?: throw AssertionError("Autofill settings button not found after $waitingTime ms")
             Log.i(TAG, "openAutofillSubMenu: Trying to click the \"Autofill\" button")

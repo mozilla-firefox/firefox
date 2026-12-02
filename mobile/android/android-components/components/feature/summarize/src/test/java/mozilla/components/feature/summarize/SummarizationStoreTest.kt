@@ -485,7 +485,7 @@ class SummarizationStoreTest {
             listOf<SummarizationState>(
                 Inert(true),
                 Loading(provider.info),
-                SummarizationState.Error(SummarizationError.SummarizationFailed(failureThrowable)),
+                Error(SummarizationError.SummarizationFailed(failureThrowable)),
             )
 
         assertEquals(expected, states)

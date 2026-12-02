@@ -92,7 +92,7 @@ constructor(
 
     override fun showPrompt() {
         if (view == null) {
-            view = View.inflate(context, LAYOUT_ID, this)
+            view = inflate(context, LAYOUT_ID, this)
             bindViews()
         }
 

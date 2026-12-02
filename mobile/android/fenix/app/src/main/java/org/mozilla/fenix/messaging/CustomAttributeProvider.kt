@@ -93,7 +93,7 @@ object CustomAttributeProvider : JexlAttributeProvider {
                 "are_marketing_notifications_enabled" to
                     NotificationManagerCompat.from(context).isNotificationChannelEnabled(MARKETING_CHANNEL_ID),
                 "search_widget_is_installed" to settings.searchWidgetInstalled,
-                "android_version" to android.os.Build.VERSION.SDK_INT,
+                "android_version" to Build.VERSION.SDK_INT,
                 "is_fxa_signed_in" to settings.signedInFxaAccount,
                 "fxa_connected_devices" to
                     (context.components.backgroundServices.syncStore.state.constellationState?.otherDevices?.size ?: 0),

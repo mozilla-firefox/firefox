@@ -19,7 +19,7 @@ import mozilla.components.concept.sync.OAuthAccount
 import mozilla.components.concept.sync.StatePersistenceCallback
 import mozilla.components.support.base.log.logger.Logger
 
-typealias PersistCallback = mozilla.appservices.fxaclient.FxaClient.PersistCallback
+typealias PersistCallback = FxaClient.PersistCallback
 
 /** FirefoxAccount represents the authentication state of a client. */
 class FirefoxAccount

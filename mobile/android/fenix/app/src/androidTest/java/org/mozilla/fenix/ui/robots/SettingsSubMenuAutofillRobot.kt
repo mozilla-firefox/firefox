@@ -676,38 +676,34 @@ class SettingsSubMenuAutofillRobot(private val composeTestRule: ComposeTestRule)
             return SettingsRobot.Transition()
         }
 
-        fun goBackToAutofillSettings(
-            interact: SettingsSubMenuAutofillRobot.() -> Unit
-        ): SettingsSubMenuAutofillRobot.Transition {
+        fun goBackToAutofillSettings(interact: SettingsSubMenuAutofillRobot.() -> Unit): Transition {
             Log.i(TAG, "goBackToAutofillSettings: Trying to click the navigate up toolbar button")
             navigateBackButton().click()
             Log.i(TAG, "goBackToAutofillSettings: Clicked the navigate up toolbar button")
 
             SettingsSubMenuAutofillRobot(composeTestRule).interact()
-            return SettingsSubMenuAutofillRobot.Transition(composeTestRule)
+            return Transition(composeTestRule)
         }
 
         fun goBackToAutofillSettings(
             composeTestRule: ComposeTestRule,
             interact: SettingsSubMenuAutofillRobot.() -> Unit,
-        ): SettingsSubMenuAutofillRobot.Transition {
+        ): Transition {
             Log.i(TAG, "goBackToAutofillSettings: Trying to click the navigate up toolbar button")
             composeTestRule.navigateBackButton().performClick()
             Log.i(TAG, "goBackToAutofillSettings: Clicked the navigate up toolbar button")
 
             SettingsSubMenuAutofillRobot(composeTestRule).interact()
-            return SettingsSubMenuAutofillRobot.Transition(composeTestRule)
+            return Transition(composeTestRule)
         }
 
-        fun goBackToSavedCreditCards(
-            interact: SettingsSubMenuAutofillRobot.() -> Unit
-        ): SettingsSubMenuAutofillRobot.Transition {
+        fun goBackToSavedCreditCards(interact: SettingsSubMenuAutofillRobot.() -> Unit): Transition {
             Log.i(TAG, "goBackToSavedCreditCards: Trying to click the navigate up toolbar button")
             composeTestRule.navigateBackButton().performClick()
             Log.i(TAG, "goBackToSavedCreditCards: Clicked the navigate up toolbar button")
 
             SettingsSubMenuAutofillRobot(composeTestRule).interact()
-            return SettingsSubMenuAutofillRobot.Transition(composeTestRule)
+            return Transition(composeTestRule)
         }
 
         fun goBackToBrowser(

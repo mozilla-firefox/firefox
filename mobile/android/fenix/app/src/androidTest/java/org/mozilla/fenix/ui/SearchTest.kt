@@ -702,7 +702,7 @@ class SearchTest {
                 )
             }
             .openRecentlyVisitedSearchGroupHistoryList(queryString) {
-                TestHelper.longTapSelectItem(firstPageUrl)
+                longTapSelectItem(firstPageUrl)
             }
 
         multipleSelectionToolbar(composeTestRule) {
