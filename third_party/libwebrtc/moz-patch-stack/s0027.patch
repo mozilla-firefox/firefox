@@ -944,7 +944,7 @@ index fe8f7b26b3..a91c89d297 100644
  }
 +
 diff --git a/modules/sframe/BUILD.gn b/modules/sframe/BUILD.gn
-index 8439775cfa..fa73ef88bd 100644
+index 4f72298a7c..e9ca0d53d7 100644
 --- a/modules/sframe/BUILD.gn
 +++ b/modules/sframe/BUILD.gn
 @@ -9,6 +9,7 @@
