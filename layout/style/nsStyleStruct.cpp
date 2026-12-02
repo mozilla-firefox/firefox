@@ -2357,6 +2357,7 @@ nsStyleDisplay::nsStyleDisplay(const nsStyleDisplay& aSource)
       mBaselineSource(aSource.mBaselineSource),
       mWebkitLineClamp(aSource.mWebkitLineClamp),
       mShapeImageThreshold(aSource.mShapeImageThreshold),
+      mZoom(aSource.mZoom),
       mShapeMargin(aSource.mShapeMargin),
       mFitTolerance(aSource.mFitTolerance),
       mShapeOutside(aSource.mShapeOutside),
@@ -2778,7 +2779,8 @@ nsChangeHint nsStyleDisplay::CalcDifference(
                 mAnchorName != aNewData.mAnchorName ||
                 mAnchorScope != aNewData.mAnchorScope ||
                 mScrollbarInsetBlock != aNewData.mScrollbarInsetBlock ||
-                mScrollbarInsetInline != aNewData.mScrollbarInsetInline)) {
+                mScrollbarInsetInline != aNewData.mScrollbarInsetInline ||
+                mZoom != aNewData.mZoom)) {
     hint |= nsChangeHint_NeutralChange;
   }
 
