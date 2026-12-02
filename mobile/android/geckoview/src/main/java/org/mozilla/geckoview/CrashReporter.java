@@ -4,6 +4,7 @@
 
 package org.mozilla.geckoview;
 
+import android.annotation.SuppressLint;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Build;
@@ -152,13 +153,15 @@ public class CrashReporter {
    * @see GeckoRuntimeSettings.Builder#crashHandler(Class)
    * @see GeckoRuntime#ACTION_CRASHED
    */
+  // Logs in release builds on purpose, to help read users' logs.
+  @SuppressLint("LogConditional")
   @AnyThread
   private static @NonNull GeckoResult<String> sendCrashReport(
       @NonNull final String serverURL,
       @NonNull final File minidumpFile,
       @NonNull final CrashAnnotations extras)
       throws IOException, URISyntaxException {
-    Log.d(LOGTAG, "Sending crash report: " + minidumpFile.getPath());
+    Log.i(LOGTAG, "Sending crash report: " + minidumpFile.getPath());
 
     extras.sanitizeForReport();
 
