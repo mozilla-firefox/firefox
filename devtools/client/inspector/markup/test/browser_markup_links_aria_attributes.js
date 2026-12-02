@@ -141,17 +141,22 @@ add_task(async function () {
       is(linkFollow.visible, true, "The follow-link item is visible");
       is(linkCopy.visible, false, "The copy-link item is not visible");
       const { id: expectedReferencedNodeId } = test.links[i];
+      is(
+        linkFollow.l10nID,
+        "markup-context-menu-select-element",
+        "the follow-link l10n id is correct"
+      );
+      is(
+        linkFollow.l10nArgs.id,
+        expectedReferencedNodeId,
+        "the follow-link l10n args are correct"
+      );
+
+      info("Check that select node button is displayed");
       const linkFollowItemLabel = INSPECTOR_L10N.getFormatStr(
         "inspector.menu.selectElement.label",
         expectedReferencedNodeId
       );
-      is(
-        linkFollow.label,
-        linkFollowItemLabel,
-        "the follow-link label is correct"
-      );
-
-      info("Check that select node button is displayed");
       const buttonEl = linkEl.querySelector("button.select-node");
       ok(buttonEl, "Found the select node button");
       is(

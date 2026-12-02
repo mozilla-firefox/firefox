@@ -8,10 +8,6 @@
 
 const TEST_URL = URL_ROOT + "doc_markup_links.html";
 
-const TOOLBOX_L10N = new LocalizationHelper(
-  "devtools/client/locales/toolbox.properties"
-);
-
 // The test case array contains objects with the following properties:
 // - selector: css selector for the node to select in the inspector
 // - attributeName: name of the attribute to test
@@ -19,8 +15,9 @@ const TOOLBOX_L10N = new LocalizationHelper(
 //   element to use as the contextual menu anchor
 // - isLinkFollowItemVisible: is the follow-link item expected to be displayed
 // - isLinkCopyItemVisible: is the copy-link item expected to be displayed
-// - linkFollowItemLabel: the expected label of the follow-link item
-// - linkCopyItemLabel: the expected label of the copy-link item
+// - linkFollowItemL10nID: the expected l10n id of the follow-link item
+// - linkFollowItemL10nArgs: the expected l10n args of the follow-link item
+// - linkCopyItemL10nID: the expected l10n id of the copy-link item
 const TEST_DATA = [
   {
     selector: "link",
@@ -28,12 +25,8 @@ const TEST_DATA = [
     popupNodeSelector: ".link",
     isLinkFollowItemVisible: true,
     isLinkCopyItemVisible: true,
-    linkFollowItemLabel: TOOLBOX_L10N.getStr(
-      "toolbox.viewCssSourceInStyleEditor.label"
-    ),
-    linkCopyItemLabel: INSPECTOR_L10N.getStr(
-      "inspector.menu.copyUrlToClipboard.label"
-    ),
+    linkFollowItemL10nID: "markup-context-menu-open-in-style-editor",
+    linkCopyItemL10nID: "markup-context-menu-copy-link-address",
   },
   {
     selector: "link[rel=icon]",
@@ -41,12 +34,8 @@ const TEST_DATA = [
     popupNodeSelector: ".link",
     isLinkFollowItemVisible: true,
     isLinkCopyItemVisible: true,
-    linkFollowItemLabel: INSPECTOR_L10N.getStr(
-      "inspector.menu.openUrlInNewTab.label"
-    ),
-    linkCopyItemLabel: INSPECTOR_L10N.getStr(
-      "inspector.menu.copyUrlToClipboard.label"
-    ),
+    linkFollowItemL10nID: "markup-context-menu-open-link-in-new-tab",
+    linkCopyItemL10nID: "markup-context-menu-copy-link-address",
   },
   {
     selector: "link",
@@ -61,10 +50,8 @@ const TEST_DATA = [
     popupNodeSelector: ".link",
     isLinkFollowItemVisible: true,
     isLinkCopyItemVisible: false,
-    linkFollowItemLabel: INSPECTOR_L10N.getFormatStr(
-      "inspector.menu.selectElement.label",
-      "name"
-    ),
+    linkFollowItemL10nID: "markup-context-menu-select-element",
+    linkFollowItemL10nArgs: { id: "name" },
   },
   {
     selector: "script",
@@ -72,12 +59,8 @@ const TEST_DATA = [
     popupNodeSelector: ".link",
     isLinkFollowItemVisible: true,
     isLinkCopyItemVisible: true,
-    linkFollowItemLabel: TOOLBOX_L10N.getStr(
-      "toolbox.viewJsSourceInDebugger.label"
-    ),
-    linkCopyItemLabel: INSPECTOR_L10N.getStr(
-      "inspector.menu.copyUrlToClipboard.label"
-    ),
+    linkFollowItemL10nID: "markup-context-menu-open-in-debugger",
+    linkCopyItemL10nID: "markup-context-menu-copy-link-address",
   },
   {
     selector: "p[for]",
@@ -124,16 +107,21 @@ add_task(async function () {
 
     if (test.isLinkFollowItemVisible) {
       is(
-        linkFollow.label,
-        test.linkFollowItemLabel,
-        "the follow-link label is correct"
+        linkFollow.l10nID,
+        test.linkFollowItemL10nID,
+        "the follow-link l10n id is correct"
+      );
+      Assert.deepEqual(
+        linkFollow.l10nArgs,
+        test.linkFollowItemL10nArgs ?? null,
+        "the follow-link l10n args are correct"
       );
     }
     if (test.isLinkCopyItemVisible) {
       is(
-        linkCopy.label,
-        test.linkCopyItemLabel,
-        "the copy-link label is correct"
+        linkCopy.l10nID,
+        test.linkCopyItemL10nID,
+        "the copy-link l10n id is correct"
       );
 
       info("Get link from node attribute");
