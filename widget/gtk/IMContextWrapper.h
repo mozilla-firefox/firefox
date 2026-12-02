@@ -11,6 +11,7 @@
 
 #include "mozilla/ContentData.h"
 #include "mozilla/EventForwards.h"
+#include "mozilla/GRefPtr.h"
 #include "mozilla/GUniquePtr.h"
 #include "mozilla/Maybe.h"
 #include "mozilla/TextEventDispatcherListener.h"
@@ -27,7 +28,6 @@ namespace mozilla {
 namespace widget {
 
 class GtkIMContextProxy;
-class PangoAttrIteratorProxy;
 
 /**
  * KeyHandlingState is result of IMContextWrapper::OnKeyEvent().
@@ -887,9 +887,14 @@ class IMContextWrapper final : public TextEventDispatcherListener {
    * @return                          true if this initializes aTextRange.
    *                                  Otherwise, false.
    */
-  bool SetTextRange(const PangoAttrIteratorProxy& aPangoAttrIter,
+  bool SetTextRange(PangoAttrIterator* aPangoAttrIter,
                     const nsACString& aUTF8CompositionString,
                     uint32_t aUTF16CaretOffset, TextRange& aTextRange) const;
+
+  /**
+   * ToNscolor() converts the PangoColor in aPangoAttrColor to nscolor.
+   */
+  static nscolor ToNscolor(PangoAttrColor* aPangoAttrColor);
 
   /**
    * Move the candidate window with "fake" cursor position.
