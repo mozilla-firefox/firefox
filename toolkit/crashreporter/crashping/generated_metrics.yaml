@@ -10,6 +10,193 @@ $schema: moz://mozilla.org/schemas/glean/metrics/2-0-0
 $tags:
 - 'Toolkit :: Crash Reporting'
 crash:
+  android_board:
+    bugs:
+    - https://bugzilla.mozilla.org/2088913
+    data_reviews:
+    - https://bugzilla.mozilla.org/2088913
+    data_sensitivity:
+    - technical
+    description: The name of the underlying board used by the Android device. e.g.
+      "k68v1_64"
+    expires: never
+    notification_emails:
+    - crash-reporting-wg@mozilla.org
+    - stability@mozilla.org
+    send_in_pings:
+    - crash
+    type: string
+  android_brand:
+    bugs:
+    - https://bugzilla.mozilla.org/2088913
+    data_reviews:
+    - https://bugzilla.mozilla.org/2088913
+    data_sensitivity:
+    - technical
+    description: The consumer-visible brand associated with this Android device. e.g.
+      "vivo"
+    expires: never
+    notification_emails:
+    - crash-reporting-wg@mozilla.org
+    - stability@mozilla.org
+    send_in_pings:
+    - crash
+    type: string
+  android_cpu_abi:
+    bugs:
+    - https://bugzilla.mozilla.org/2088913
+    data_reviews:
+    - https://bugzilla.mozilla.org/2088913
+    data_sensitivity:
+    - technical
+    description: The Android primary CPU ABI being used. e.g. "arm64-v8a"
+    expires: never
+    notification_emails:
+    - crash-reporting-wg@mozilla.org
+    - stability@mozilla.org
+    send_in_pings:
+    - crash
+    type: string
+  android_cpu_abi2:
+    bugs:
+    - https://bugzilla.mozilla.org/2088913
+    data_reviews:
+    - https://bugzilla.mozilla.org/2088913
+    data_sensitivity:
+    - technical
+    description: The Android secondary CPU ABI being used. e.g. "armeabi-v7a"
+    expires: never
+    notification_emails:
+    - crash-reporting-wg@mozilla.org
+    - stability@mozilla.org
+    send_in_pings:
+    - crash
+    type: string
+  android_device:
+    bugs:
+    - https://bugzilla.mozilla.org/2088913
+    data_reviews:
+    - https://bugzilla.mozilla.org/2088913
+    data_sensitivity:
+    - technical
+    description: Android device name. e.g. "1907"
+    expires: never
+    notification_emails:
+    - crash-reporting-wg@mozilla.org
+    - stability@mozilla.org
+    send_in_pings:
+    - crash
+    type: string
+  android_display:
+    bugs:
+    - https://bugzilla.mozilla.org/2088913
+    data_reviews:
+    - https://bugzilla.mozilla.org/2088913
+    data_sensitivity:
+    - technical
+    description: End-user visible display name of the build id for the Android build.
+      e.g. "SP1A.210812.003 release-keys"
+    expires: never
+    notification_emails:
+    - crash-reporting-wg@mozilla.org
+    - stability@mozilla.org
+    send_in_pings:
+    - crash
+    type: string
+  android_fingerprint:
+    bugs:
+    - https://bugzilla.mozilla.org/2088913
+    data_reviews:
+    - https://bugzilla.mozilla.org/2088913
+    data_sensitivity:
+    - technical
+    description: A string that uniquely identifies the Android build. e.g. "vivo/1907/1907:12/SP1A.210812.003/compiler03091510:user/release-keys"
+    expires: never
+    notification_emails:
+    - crash-reporting-wg@mozilla.org
+    - stability@mozilla.org
+    send_in_pings:
+    - crash
+    type: string
+  android_hardware:
+    bugs:
+    - https://bugzilla.mozilla.org/2088913
+    data_reviews:
+    - https://bugzilla.mozilla.org/2088913
+    data_sensitivity:
+    - technical
+    description: The name of the Android hardware from "/proc". e.g. "mt6768"
+    expires: never
+    notification_emails:
+    - crash-reporting-wg@mozilla.org
+    - stability@mozilla.org
+    send_in_pings:
+    - crash
+    type: string
+  android_manufacturer:
+    bugs:
+    - https://bugzilla.mozilla.org/2088913
+    data_reviews:
+    - https://bugzilla.mozilla.org/2088913
+    data_sensitivity:
+    - technical
+    description: Android device manufacturer. e.g. "vivo"
+    expires: never
+    notification_emails:
+    - crash-reporting-wg@mozilla.org
+    - stability@mozilla.org
+    send_in_pings:
+    - crash
+    type: string
+  android_model:
+    bugs:
+    - https://bugzilla.mozilla.org/2088913
+    data_reviews:
+    - https://bugzilla.mozilla.org/2088913
+    data_sensitivity:
+    - technical
+    description: End-user visible Android device model name. e.g. "vivo 1907"
+    expires: never
+    notification_emails:
+    - crash-reporting-wg@mozilla.org
+    - stability@mozilla.org
+    send_in_pings:
+    - crash
+    type: string
+  android_package_name:
+    bugs:
+    - https://bugzilla.mozilla.org/2088913
+    data_reviews:
+    - https://bugzilla.mozilla.org/2088913
+    data_sensitivity:
+    - technical
+    description: The package name of an Android application that uniquely identifies
+      the application on the device, Google Play Store, and third-party Android stores.
+      e.g. "com.example.referencebrowser"
+    expires: never
+    notification_emails:
+    - crash-reporting-wg@mozilla.org
+    - stability@mozilla.org
+    send_in_pings:
+    - crash
+    type: string
+  android_version:
+    bugs:
+    - https://bugzilla.mozilla.org/2088913
+    data_reviews:
+    - https://bugzilla.mozilla.org/2088913
+    data_sensitivity:
+    - technical
+    description: The developer preview revision of a prerelease SDK plus the current
+      development codename, or the string "REL" if this is a release build. e.g. "31
+      (REL)"
+    expires: never
+    notification_emails:
+    - crash-reporting-wg@mozilla.org
+    - stability@mozilla.org
+    send_in_pings:
+    - crash
+    type: string
   app_build:
     bugs:
     - https://bugzilla.mozilla.org/1950749
@@ -155,6 +342,21 @@ crash:
     data_sensitivity:
     - technical
     description: The type of crash that occurred (Android-only).
+    expires: never
+    notification_emails:
+    - crash-reporting-wg@mozilla.org
+    - stability@mozilla.org
+    send_in_pings:
+    - crash
+    type: string
+  distribution_id:
+    bugs:
+    - https://bugzilla.mozilla.org/2088913
+    data_reviews:
+    - https://bugzilla.mozilla.org/2088913
+    data_sensitivity:
+    - technical
+    description: The distribution ID of the application.
     expires: never
     notification_emails:
     - crash-reporting-wg@mozilla.org
