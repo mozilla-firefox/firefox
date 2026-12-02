@@ -70,7 +70,6 @@ union MFCDMCapabilitiesResult {
 
 // For Init()
 struct MFCDMInitParamsIPDL {
-  nsString origin;
   nsCString nodeId;
   MFCDMStoreType storeType;
   nsString[] initDataTypes;

@@ -14,6 +14,7 @@
 #include "mozIGeckoMediaPluginService.h"
 #include "mozilla/Base64.h"
 #include "mozilla/EndianUtils.h"
+#include "mozilla/SHA1.h"
 #include "mozilla/TextUtils.h"
 #include "nsCOMPtr.h"
 #include "nsCRTGlue.h"
@@ -393,6 +394,20 @@ bool IsValidGMPNodeIdSalt(const nsACString& aNodeId) {
     }
   }
   return true;
+}
+
+nsCString MFCDMTempStorePrefix(const nsAString& aStoreRoot) {
+  NS_ConvertUTF16toUTF8 root(aStoreRoot);
+  SHA1Sum sha1;
+  sha1.update(root.get(), root.Length());
+  SHA1Sum::Hash hash;
+  sha1.finish(hash);
+  nsAutoCString prefix("mfcdm-tmp-"_ns);
+  for (size_t i = 0; i < 8; i++) {
+    prefix.AppendPrintf("%02x", hash[i]);
+  }
+  prefix.Append('-');
+  return std::move(prefix);
 }
 #endif
 

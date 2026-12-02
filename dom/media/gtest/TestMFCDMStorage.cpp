@@ -7,6 +7,7 @@
 #include "gtest/gtest.h"
 #include "mozilla/Atomics.h"
 #include "mozilla/EMEUtils.h"
+#include "mozilla/MFCDMParent.h"
 #include "mozilla/OriginAttributes.h"
 #include "mozilla/ScopeExit.h"
 #include "mozilla/SpinEventLoopUntil.h"
@@ -261,6 +262,51 @@ TEST_F(MFCDMStorageTest, NodeIdRequestCreatesStoreOnlyForMFCDM) {
   ASSERT_FALSE(nodeId.IsEmpty());
   EXPECT_FALSE(HasStorageDir(nodeId, kGMPName));
   EXPECT_FALSE(HasStorageDir(nodeId));
+}
+
+TEST_F(MFCDMStorageTest, CDMProcessFindsTheStoreOfANodeId) {
+  // The CDM process must find the store that the parent made for a node ID,
+  // for every PlayReady key system.
+  nsCString nodeId =
+      GetNodeId(u"https://g.example"_ns, u"https://g.example"_ns);
+  nsCOMPtr<nsIFile> storeRoot;
+  ASSERT_NS_SUCCEEDED(mService->GetStorageDir(getter_AddRefs(storeRoot)));
+  nsAutoString root;
+  ASSERT_NS_SUCCEEDED(storeRoot->GetPath(root));
+  nsCOMPtr<nsIFile> expected = StorageDir(nodeId);
+  for (const char* keySystem :
+       {kPlayReadyKeySystemName, kPlayReadyKeySystemHardware,
+        kPlayReadyHardwareClearLeadKeySystemName}) {
+    nsCOMPtr<nsIFile> dir = MFCDMParent::GetSiteStoreDir(
+        root, NS_ConvertUTF8toUTF16(keySystem), nodeId);
+    ASSERT_TRUE(dir);
+    bool equal = false;
+    EXPECT_NS_SUCCEEDED(dir->Equals(expected, &equal));
+    EXPECT_TRUE(equal) << keySystem;
+  }
+
+  // A node ID without a store has none to find.
+  nsCOMPtr<nsIFile> missing = MFCDMParent::GetSiteStoreDir(
+      root, NS_ConvertUTF8toUTF16(kPlayReadyKeySystemName),
+      "nostore_nostore_nostore_nostore0"_ns);
+  EXPECT_FALSE(missing);
+
+  // A key system without a node ID name has no store.
+  nsCOMPtr<nsIFile> noName =
+      MFCDMParent::GetSiteStoreDir(root, u"org.example.unknown"_ns, nodeId);
+  EXPECT_FALSE(noName);
+}
+
+TEST_F(MFCDMStorageTest, CDMWithoutStoreRootIsRejected) {
+  // Without the profile's store root there is no store to use, and a throwaway
+  // store in the temporary directory would never be removed.
+  MFCDMStore store;
+  nsCOMPtr<nsIFile> throwaway;
+  EXPECT_NS_FAILED(MFCDMParent::ResolveStore(
+      u""_ns, NS_ConvertUTF8toUTF16(kPlayReadyKeySystemName),
+      MFCDMStoreType::Throwaway, ""_ns, store, getter_AddRefs(throwaway)));
+  EXPECT_FALSE(throwaway);
+  EXPECT_TRUE(store.mPath.IsEmpty());
 }
 
 TEST_F(MFCDMStorageTest, OnlyPlayReadyAndClearKeyHaveNodeIdNames) {

@@ -220,8 +220,8 @@ already_AddRefed<PromiseType> MFCDMChild::InvokeAsync(
 }
 
 RefPtr<MFCDMChild::InitPromise> MFCDMChild::Init(
-    const nsAString& aOrigin, const nsACString& aNodeId,
-    MFCDMStoreType aStoreType, const CopyableTArray<nsString>& aInitDataTypes,
+    const nsACString& aNodeId, MFCDMStoreType aStoreType,
+    const CopyableTArray<nsString>& aInitDataTypes,
     const KeySystemConfig::Requirement aPersistentState,
     const KeySystemConfig::Requirement aDistinctiveID,
     const CopyableTArray<MFCDMMediaCapability>& aAudioCapabilities,
@@ -239,10 +239,9 @@ RefPtr<MFCDMChild::InitPromise> MFCDMChild::Init(
   }
 
   RefPtr<WMFCDMProxyCallback> callback = aProxyCallback;
-  MFCDMInitParamsIPDL params{nsString(aOrigin),  nsCString(aNodeId),
-                             aStoreType,         aInitDataTypes,
-                             aDistinctiveID,     aPersistentState,
-                             aAudioCapabilities, aVideoCapabilities};
+  MFCDMInitParamsIPDL params{
+      nsCString(aNodeId), aStoreType,         aInitDataTypes,    aDistinctiveID,
+      aPersistentState,   aAudioCapabilities, aVideoCapabilities};
   auto doSend = [self = RefPtr{this}, this, params, callback]() {
     SendInit(params)
         ->Then(

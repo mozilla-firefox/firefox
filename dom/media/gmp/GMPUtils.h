@@ -103,6 +103,11 @@ bool IsMFCDMGMPName(const nsAString& aGMPName);
 
 // Returns true if aNodeId has the format of a persisted GMP node ID salt.
 bool IsValidGMPNodeIdSalt(const nsACString& aNodeId);
+
+// Returns the name prefix of the throwaway stores that the MediaFoundation CDM
+// process creates in its temporary directory for the profile whose GMP storage
+// directory is aStoreRoot.
+nsCString MFCDMTempStorePrefix(const nsAString& aStoreRoot);
 #endif
 
 }  // namespace mozilla
