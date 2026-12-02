@@ -117,6 +117,12 @@
     "2,1,>",
     "4,2,1,>",
     "<,4,2,1,>",
+    // Stack info is lost in the JIT callee's prologue and epilogue, as in
+    // wasm/profiling.js.
+    "",
+    "<,4,2,1,>",
+    "",
+    "<,4,2,1,>",
     "4,2,1,>",
     "2,1,>",
     "<,2,1,>",
