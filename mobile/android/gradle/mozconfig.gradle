@@ -100,7 +100,10 @@ abstract class TopobjdirValueSource implements ValueSource<String, TopobjdirValu
 
         logger.debug("mozconfig.gradle> topobjdir cache miss! Running `./mach environment`")
         def command = ["${topsrcdir}/mach", "environment", "--format", "json"]
-        if (System.properties["os.name"].contains("Windows")) {
+        def machPython = System.getenv("GRADLE_MACH_PYTHON")
+        if (machPython) {
+            command.addAll(0, [machPython])
+        } else if (System.properties["os.name"].contains("Windows")) {
             command.addAll(0, ["python"])
         }
 
