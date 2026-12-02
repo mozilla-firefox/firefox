@@ -424,6 +424,16 @@ interface nsIPrincipal : nsISupports
     [infallible]
     boolean isSameOrigin(in nsIURI otherURI);
 
+    /**
+     * Checks if the other URI is schemefully same-site with the Principal,
+     * i.e. if both have the same |siteOriginNoSuffix|. Always false unless
+     * both are content principals.
+     *
+     * May be called from any thread.
+     */
+    [infallible]
+    boolean isSameSite(in nsIURI otherURI);
+
 
     /*
      * Generates a Cache-Key for the Cors-Preflight Cache

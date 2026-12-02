@@ -10,6 +10,8 @@ head = ""
 ["test_precursor_principal.js"]
 firefox-appdir = "browser"
 
+["test_same_site.js"]
+
 ["test_site_origin.js"]
 
 ["test_uri_escaping.js"]

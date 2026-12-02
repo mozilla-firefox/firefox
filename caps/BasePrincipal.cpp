@@ -737,6 +737,25 @@ BasePrincipal::IsSameOrigin(nsIURI* aURI, bool* aRes) {
 }
 
 NS_IMETHODIMP
+BasePrincipal::IsSameSite(nsIURI* aURI, bool* aRes) {
+  *aRes = false;
+  if (!aURI || !IsContentPrincipal()) {
+    return NS_OK;
+  }
+  RefPtr<BasePrincipal> other =
+      CreateContentPrincipal(aURI, OriginAttributesRef());
+  nsAutoCString site;
+  nsAutoCString otherSite;
+  if (!other || !other->IsContentPrincipal() ||
+      NS_FAILED(GetSiteOriginNoSuffix(site)) ||
+      NS_FAILED(other->GetSiteOriginNoSuffix(otherSite))) {
+    return NS_OK;
+  }
+  *aRes = site == otherSite;
+  return NS_OK;
+}
+
+NS_IMETHODIMP
 BasePrincipal::IsL10nAllowed(nsIURI* aURI, bool* aRes) {
   AssertIsOnMainThread();  // URI_DANGEROUS_TO_LOAD is not threadsafe to query.
   *aRes = false;
