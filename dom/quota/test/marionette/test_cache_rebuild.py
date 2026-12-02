@@ -523,10 +523,10 @@ class CacheRescan(QuotaTestCase):
         super().tearDown()
 
     def _assert_transaction_failure(self, category):
-        # Prefs only persist across a clean quit, and temporary storage may be
-        # initialized by the browser itself right after startup, so each
-        # startup under test is preceded by a clean quit with the prefs it
-        # should see.
+        # Prefs are only guaranteed to persist across a clean quit, and
+        # temporary storage may be initialized by the browser itself right
+        # after startup, so each startup under test is preceded by a clean quit
+        # with the prefs it should see.
         with self._artificial_failure(category):
             with self._stopped_browser():
                 self._assert_cache_complete()
@@ -559,8 +559,11 @@ class CacheRescan(QuotaTestCase):
                 self.marionette.clear_pref(pref)
             # Pref changes reach prefs.js on a delayed save; a browser killed
             # before it runs would start again with the failure still armed.
+            # Passing the pref file makes the save blocking.
             with self.marionette.using_context(self.marionette.CONTEXT_CHROME):
-                self.marionette.execute_script("Services.prefs.savePrefFile(null);")
+                self.marionette.execute_script(
+                    'Services.prefs.savePrefFile(Services.dirsvc.get("PrefF", Ci.nsIFile));'
+                )
 
     @contextmanager
     def _stopped_browser(self, in_app=True):
