@@ -33,6 +33,11 @@ class MenuItem {
    *  @param {string} options.accesskey [non-standard]
    *         A single character used as the shortcut key. This should be one of the
    *         characters that appears in the label.
+   *  @param {string} options.l10nID [non-standard]
+   *         The Fluent message ID for the label and accesskey, used instead of
+   *         label and accesskey.
+   *  @param {object} options.l10nArgs [non-standard]
+   *         Fluent arguments for the l10nID message.
    *  @param {Function} options.click
    *         Will be called with click(menuItem, browserWindow) when the menu item
    *         is clicked
@@ -54,6 +59,7 @@ class MenuItem {
     accelerator = null,
     accesskey = null,
     l10nID = null,
+    l10nArgs = null,
     checked = false,
     click = () => {},
     disabled = false,
@@ -68,6 +74,7 @@ class MenuItem {
     this.accelerator = accelerator;
     this.accesskey = accesskey;
     this.l10nID = l10nID;
+    this.l10nArgs = l10nArgs;
     this.checked = checked;
     this.click = click;
     this.disabled = disabled;

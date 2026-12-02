@@ -239,7 +239,7 @@ class Menu extends EventEmitter {
 
 function applyItemAttributesToNode(item, node) {
   if (item.l10nID) {
-    node.ownerDocument.l10n.setAttributes(node, item.l10nID);
+    node.ownerDocument.l10n.setAttributes(node, item.l10nID, item.l10nArgs);
   } else {
     node.setAttribute("label", item.label);
     if (item.accesskey) {
