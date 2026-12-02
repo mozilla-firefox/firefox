@@ -1993,6 +1993,13 @@ void nsHttpTransaction::Close(nsresult reason) {
   mStatus = reason;
   mTransactionDone = true;  // forcibly flag the transaction as complete
   mClosed = true;
+
+  glean::http::transaction_retry_count
+      .EnumGet(NS_SUCCEEDED(reason)
+                   ? glean::http::TransactionRetryCountLabel::eSuccess
+                   : glean::http::TransactionRetryCountLabel::eFailure)
+      .AccumulateSingleSample(mRestartCount);
+
   if (mResolver) {
     mResolver->Close();
     mResolver = nullptr;
@@ -2103,7 +2110,7 @@ nsresult nsHttpTransaction::Restart() {
   }
 
   // limit the number of restart attempts - bug 92224
-  if (++mRestartCount >= gHttpHandler->MaxRequestAttempts()) {
+  if (mRestartCount + 1 >= gHttpHandler->MaxRequestAttempts()) {
     LOG(("reached max request attempts, failing transaction @%p\n", this));
     return NS_ERROR_NET_RESET;
   }
@@ -2222,6 +2229,7 @@ nsresult nsHttpTransaction::Restart() {
 
   nsresult rv = gHttpHandler->InitiateTransaction(this, mPriority);
   if (NS_SUCCEEDED(rv)) {
+    ++mRestartCount;
     return rv;
   }
 

@@ -2248,6 +2248,27 @@ http:
       - kershaw@mozilla.com
     expires: never
 
+  transaction_retry_count:
+    type: labeled_custom_distribution
+    description: >
+      Number of times an HTTP transaction was retried before it finished,
+      labeled by the final outcome.
+    range_min: 0
+    range_max: 10
+    bucket_count: 11
+    histogram_type: linear
+    unit: retries
+    labels:
+      - success
+      - failure
+    bugs:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2099172
+    data_reviews:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2099172
+    notification_emails:
+      - necko@mozilla.com
+    expires: never
+
   transaction_wait_time_http:
     type: timing_distribution
     description: >
