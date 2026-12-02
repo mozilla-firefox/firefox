@@ -180,78 +180,87 @@ firefox.ai.runtime:
   model_download:
     type: event
     description: >
-      A model is downloaded
+      One download of the files of a model, recorded once its engine reports it
+      complete and every file fetched from the network has arrived or failed.
+      Files read from the cache are left out. A download cut short by a crash or
+      by quitting Firefox is lost.
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=1891685
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2015825
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2097021
     data_reviews:
       - https://phabricator.services.mozilla.com/D238583
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2097021
     data_sensitivity:
       - interaction
     notification_emails:
       - firefox-ai-and-ml@mozilla.com
     expires: never
     extra_keys:
-      modelDownloadId:
-        description: used to identify models files downloaded together in the pipeline
+      engine_id:
         type: string
-      featureId:
-        description: feature id
+        description: The id of the engine the model is downloaded for.
+      feature_id:
         type: string
-      engineId:
+        description: The feature id of the engine the model is downloaded for.
+      model_id:
         type: string
-        description: model id
-      modelId:
+        description: The model whose files are downloaded.
+      model_revision:
         type: string
-        description: model id
-      step:
+        description: The revision of the model.
+      outcome:
+        type: string
         description: >
-          One of start_download, start_file_download,
-          end_file_download_success, end_file_download_failed,
-          end_download_success, end_download_failed.
-        type: string
-      duration:
-        description: >
-          Milliseconds elapsed to reach the step from its start. For
-          end_file_download_* this is the time to download a single file; for
-          end_download_* this is the total time to download the whole model.
-        type: quantity
-      when:
-        description: when the event was recorded
-        type: quantity
-      modelRevision:
-        description: model revision
-        type: string
+          How the download ended: success, or error when any of its files
+          failed.
       error:
-        description: error class
         type: string
+        description: >
+          The name of the error the last failed file threw, e.g. TypeError. Set
+          when outcome is error.
+      duration:
+        type: quantity
+        description: >
+          Milliseconds from the start of the first file to the moment the engine
+          reports the download complete.
+      files:
+        type: quantity
+        description: How many files were downloaded.
+      bytes:
+        type: quantity
+        description: The total size of the downloaded files, in bytes.
+      failed_files:
+        type: quantity
+        description: How many files failed to download.
 
   model_deletion:
     type: event
     description: >
-      A model is deleted
+      The files of a model are deleted from the model hub's storage.
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=1966301
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2097021
     data_reviews:
       - https://phabricator.services.mozilla.com/D249218
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2097021
     data_sensitivity:
       - interaction
     notification_emails:
       - firefox-ai-and-ml@mozilla.com
     expires: never
     extra_keys:
-      deletedBy:
+      deleted_by:
         type: string
-        description: the name of the feature that deleted the model
-      modelId:
+        description: >
+          The engine id or the Firefox component that deleted the model, e.g.
+          denylist, webextensions-uninstall.
+      model_id:
         type: string
-        description: model id
-      modelRevision:
-        description: model revision
+        description: The model whose files are deleted.
+      model_revision:
         type: string
-      error:
-        description: error class
-        type: string
+        description: The revision of the model.
 
   engine_run:
     type: event
