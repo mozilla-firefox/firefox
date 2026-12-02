@@ -2542,7 +2542,6 @@ bool COLRFonts::PaintGlyphLayers(
   const auto* glyphRecord = reinterpret_cast<const BaseGlyphRecord*>(aLayers);
   // Default to opaque rendering (non-webrender applies alpha with a layer)
   float alpha = 1.0;
-  sRGBColor currentColor = aCurrentColor;
   if (aTextDrawer) {
     // defaultColor is the one that comes from CSS, so it has transparency info.
     bool hasComplexTransparency =
@@ -2562,9 +2561,6 @@ bool COLRFonts::PaintGlyphLayers(
     // Note that we must still emit completely transparent emoji, because they
     // might be wrapped in a shadow that uses the text run's glyphs.
     alpha = aCurrentColor.a;
-    // The alpha is applied to every layer below, so the text color used for
-    // layers that refer to it must be opaque to avoid applying it twice.
-    currentColor.a = 1.0f;
   }
 
   unsigned int length;
@@ -2577,7 +2573,7 @@ bool COLRFonts::PaintGlyphLayers(
                    nullptr,  // variations not needed
                    aDrawOptions,
                    length,
-                   currentColor,
+                   aCurrentColor,
                    0.0,  // fontUnitsToPixels not needed
                    uint16_t(aColors->Length()),
                    0,

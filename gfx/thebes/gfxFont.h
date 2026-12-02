@@ -2566,7 +2566,6 @@ struct MOZ_STACK_CLASS TextRunDrawParams {
   nscoord letterSpacing = 0;
   double devPerApp = 1.0;
   nscolor textStrokeColor = 0;
-  mozilla::Maybe<mozilla::gfx::sRGBColor> foregroundColor;
   gfxPattern* textStrokePattern = nullptr;
   const mozilla::gfx::StrokeOptions* strokeOpts = nullptr;
   const mozilla::gfx::DrawOptions* drawOpts = nullptr;

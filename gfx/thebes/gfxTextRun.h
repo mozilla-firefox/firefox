@@ -282,9 +282,6 @@ class gfxTextRun : public gfxShapedText {
     gfxContext* context;
     DrawMode drawMode = DrawMode::GLYPH_FILL;
     nscolor textStrokeColor = 0;
-    // The color that COLR glyph layers and SVG glyphs use for "currentColor".
-    // If unset, the context's current color is used.
-    mozilla::Maybe<mozilla::gfx::sRGBColor> foregroundColor;
     nsAtom* fontPalette = nullptr;
     mozilla::gfx::FontPaletteValueSet* paletteValueSet = nullptr;
     gfxPattern* textStrokePattern = nullptr;
