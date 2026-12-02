@@ -139,6 +139,39 @@ class ClassAcronymCasingRuleTest {
     }
 
     @Test
+    fun `Parcelable CREATOR companion object is not flagged`() {
+        val findings =
+            ClassAcronymCasingRule()
+                .lint(
+                    """
+                    class Choice {
+                        companion object CREATOR
+                    }
+                    """
+                        .trimIndent()
+                )
+
+        assertEquals(0, findings.size)
+    }
+
+    @Test
+    fun `non-companion CREATOR declarations are flagged`() {
+        val findings =
+            ClassAcronymCasingRule()
+                .lint(
+                    """
+                    class CREATOR
+                    object Holder {
+                        object CREATOR
+                    }
+                    """
+                        .trimIndent()
+                )
+
+        assertEquals(2, findings.size)
+    }
+
+    @Test
     fun `anonymous object declaration is skipped`() {
         val findings =
             ClassAcronymCasingRule()

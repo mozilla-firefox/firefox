@@ -20,7 +20,6 @@
     <ID>ClassAcronymCasing:CFRTooltip.kt$CFRPositionProvider : PopupPositionProvider</ID>
     <ID>ClassAcronymCasing:CFRTooltip.kt$CFRPositionProviderImpl : CFRPositionProvider</ID>
     <ID>ClassAcronymCasing:CFRTooltip.kt$CFRShape : Shape</ID>
-    <ID>ClassAcronymCasing:Choice.kt$Choice$CREATOR : Creator</ID>
     <ID>ClassAcronymCasing:CreditCardUtils.kt$CreditCardIIN</ID>
     <ID>ClassAcronymCasing:HitResult.kt$HitResult$AUDIO : HitResult</ID>
     <ID>ClassAcronymCasing:HitResult.kt$HitResult$EMAIL : HitResult</ID>
@@ -31,7 +30,6 @@
     <ID>ClassAcronymCasing:HitResult.kt$HitResult$VIDEO : HitResult</ID>
     <ID>ClassAcronymCasing:HttpURLConnectionClient.kt$HttpURLConnectionClient : Client</ID>
     <ID>ClassAcronymCasing:ICOIconDecoder.kt$ICOIconDecoder : ImageDecoder</ID>
-    <ID>ClassAcronymCasing:ParsedStructure.kt$ParsedStructure$CREATOR : Creator</ID>
     <ID>ClassAcronymCasing:URLRenderer.kt$URLRenderer</ID>
     <ID>ClassAcronymCasing:URLStringUtils.kt$URLStringUtils</ID>
     <ID>ClassAcronymCasing:WebURLFinder.kt$WebURLFinder</ID>
