@@ -131,7 +131,7 @@ index 6bab0920fb..ef879f842f 100644
              "Generated during 'gn gen' by //BUILD.gn.",
              "",
 diff --git a/api/BUILD.gn b/api/BUILD.gn
-index 78b3b83948..062a61a3eb 100644
+index 8ac0a18be1..40f384e558 100644
 --- a/api/BUILD.gn
 +++ b/api/BUILD.gn
 @@ -8,8 +8,8 @@
@@ -610,7 +610,7 @@ index 6f388756d1..5c1f357c77 100644
  import("../../webrtc.gni")
  
 diff --git a/pc/BUILD.gn b/pc/BUILD.gn
-index c85fe90062..c4ef5d83db 100644
+index 83ae0cd6b9..70510db853 100644
 --- a/pc/BUILD.gn
 +++ b/pc/BUILD.gn
 @@ -29,8 +29,8 @@
