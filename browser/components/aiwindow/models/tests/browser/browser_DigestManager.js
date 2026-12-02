@@ -72,6 +72,10 @@ async function resetStore() {
 }
 
 add_setup(async function setup() {
+  //Needed because this pref is only default on Nightly
+  await SpecialPowers.pushPrefEnv({
+    set: [["browser.smartwindow.aitab.enabled", true]],
+  });
   registerCleanupFunction(resetStore);
   await resetStore();
 });
