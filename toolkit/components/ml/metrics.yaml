@@ -22,6 +22,7 @@ firefox.ai.runtime:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2058478
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2097021
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2063339
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2092194
     data_reviews:
       - https://phabricator.services.mozilla.com/D238583
       - https://phabricator.services.mozilla.com/D270909
@@ -29,6 +30,7 @@ firefox.ai.runtime:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2058478
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2097021
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2063339
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2092194
     data_sensitivity:
       - interaction
     notification_emails:
@@ -52,7 +54,10 @@ firefox.ai.runtime:
         description: The id of the engine.
       model_id:
         type: string
-        description: The model the engine was asked to load.
+        description: >
+          The model the engine loaded. When its creator named none, Remote
+          Settings or the task's default picks it. A failed attempt records the
+          model its creator asked for.
       backend:
         type: string
         description: >
@@ -227,8 +232,8 @@ firefox.ai.runtime:
       model_id:
         type: string
         description: >
-          The identifier for what model is being used by the engine,
-          e.g. Xenova/all-MiniLM-L6-v2
+          The model the engine loaded, e.g. Xenova/all-MiniLM-L6-v2. When its
+          creator named none, Remote Settings or the task's default picks it.
       backend:
         type: string
         description: The backend that is being used, e.g. onnx, onnx-native, llama.cpp
@@ -282,6 +287,7 @@ firefox.ai.runtime:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2097021
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2063339
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2097023
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2092194
     data_reviews:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=1992779
       - https://phabricator.services.mozilla.com/D270909
@@ -291,6 +297,7 @@ firefox.ai.runtime:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2097021
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2063339
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2097023
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2092194
     data_sensitivity:
       - interaction
     notification_emails:

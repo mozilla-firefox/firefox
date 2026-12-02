@@ -166,6 +166,34 @@ add_task(async function test_stream_stopped_at_its_last_chunk() {
   }
 });
 
+add_task(async function test_run_records_the_model_remote_settings_picked() {
+  const { cleanup, remoteClients } = await setup();
+  try {
+    const { modelId, ...options } = ECHO_OPTIONS;
+    const engine = await createEngine({ ...options, engineId: "rs-model" });
+    const warmUp = engine.run({ data: "warm up", sleepTime: 0 });
+    await remoteClients["ml-onnx-runtime"].resolvePendingDownloads(1);
+    const { output } = await warmUp;
+    Assert.notEqual(
+      output.modelId,
+      modelId,
+      "Remote Settings picked the model"
+    );
+
+    const { run } = await recordEngineRunOf(() =>
+      engine.run({ data: "again" })
+    );
+    Assert.equal(
+      run.model_id,
+      output.modelId,
+      "The run names the model the engine loaded"
+    );
+  } finally {
+    await EngineProcess.destroyMLEngine();
+    await cleanup();
+  }
+});
+
 add_task(async function test_successful_run() {
   const { cleanup, remoteClients } = await setup();
   try {
