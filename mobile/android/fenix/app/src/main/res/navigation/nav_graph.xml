@@ -588,8 +588,7 @@
     <fragment
         android:id="@+id/loginExceptionsFragment"
         android:name="org.mozilla.fenix.exceptions.login.LoginExceptionsFragment"
-        android:label="@string/preferences_passwords_exceptions"
-        tools:layout="@layout/fragment_exceptions" />
+        android:label="@string/preferences_passwords_exceptions" />
 
     <action
             android:id="@+id/action_loginDetailFragment_to_savedLogins"

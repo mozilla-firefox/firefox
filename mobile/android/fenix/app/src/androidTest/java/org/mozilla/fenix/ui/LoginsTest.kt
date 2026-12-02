@@ -219,8 +219,7 @@ class LoginsTest {
             }
             .goBack {}
             .openLoginExceptions(composeTestRule) {
-                // Verify localhost was added to exceptions list
-                verifyLocalhostExceptionAdded()
+                verifyLoginExceptionAdded(saveLoginTest.origin)
             }
     }
 

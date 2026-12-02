@@ -140,7 +140,7 @@ class LoginsTest : BaseTest() {
 
         // The site was added to the login exceptions list (one tap from the Passwords screen).
         on.settingsLoginExceptions.navigateToPage()
-        on.settingsLoginExceptions.mozVerify(SettingsLoginExceptionsSelectors.EXCEPTION_ROW("localhost"))
+        on.settingsLoginExceptions.mozVerify(SettingsLoginExceptionsSelectors.EXCEPTION_ROW(loginPage.origin))
 
         // The login was not saved: back to the Passwords screen, then the saved passwords list is empty.
         // Parity gap: legacy verifySecurityPromptForLogins() is not asserted here because the

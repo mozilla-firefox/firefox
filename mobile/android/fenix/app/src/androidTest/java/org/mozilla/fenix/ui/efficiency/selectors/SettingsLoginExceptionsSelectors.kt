@@ -5,6 +5,8 @@
 package org.mozilla.fenix.ui.efficiency.selectors
 
 import org.mozilla.fenix.R
+import org.mozilla.fenix.exceptions.login.ui.LOGIN_EXCEPTIONS_ITEM_TEST_TAG
+import org.mozilla.fenix.exceptions.login.ui.LOGIN_EXCEPTIONS_LIST_TEST_TAG
 import org.mozilla.fenix.helpers.DataGenerationHelper.getStringResource
 import org.mozilla.fenix.ui.efficiency.helpers.Selector
 import org.mozilla.fenix.ui.efficiency.helpers.SelectorContainer
@@ -24,24 +26,24 @@ object SettingsLoginExceptionsSelectors : SelectorContainer {
 
     val EMPTY_LOGIN_EXCEPTIONS_LIST =
         Selector(
-            strategy = SelectorStrategy.ESPRESSO_BY_ID,
-            value = "exceptions_empty_view",
+            strategy = SelectorStrategy.COMPOSE_BY_TEXT,
+            value = getStringResource(R.string.preferences_passwords_exceptions_description_empty_2),
             description = "Empty login exceptions list",
             groups = setOf(Group.EMPTY_LOGIN_EXCEPTIONS_LIST),
         )
 
     val LOGIN_EXCEPTIONS_LIST =
         Selector(
-            strategy = SelectorStrategy.ESPRESSO_BY_ID,
-            value = "exceptions_list",
+            strategy = SelectorStrategy.COMPOSE_BY_TAG,
+            value = LOGIN_EXCEPTIONS_LIST_TEST_TAG,
             description = "Login exceptions list",
         )
 
     @Suppress("FunctionName")
     fun EXCEPTION_ROW(origin: String = "") =
         Selector(
-            strategy = SelectorStrategy.UIAUTOMATOR_WITH_TEXT_CONTAINS,
-            value = origin,
+            strategy = SelectorStrategy.COMPOSE_BY_TAG,
+            value = "$LOGIN_EXCEPTIONS_ITEM_TEST_TAG.$origin",
             description = "the login exception row for '$origin'",
         )
 }

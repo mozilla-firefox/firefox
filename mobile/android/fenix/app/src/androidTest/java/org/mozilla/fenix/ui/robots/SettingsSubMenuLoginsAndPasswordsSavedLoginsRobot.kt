@@ -13,6 +13,7 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeTestRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -27,9 +28,9 @@ import androidx.test.espresso.matcher.ViewMatchers.withEffectiveVisibility
 import androidx.test.espresso.matcher.ViewMatchers.withText
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.Until
-import org.hamcrest.CoreMatchers.containsString
 import org.mozilla.fenix.R
 import org.mozilla.fenix.compose.snackbar.SNACKBAR_TEST_TAG
+import org.mozilla.fenix.exceptions.login.ui.LOGIN_EXCEPTIONS_ITEM_TEST_TAG
 import org.mozilla.fenix.helpers.Constants.TAG
 import org.mozilla.fenix.helpers.DataGenerationHelper.getStringResource
 import org.mozilla.fenix.helpers.MatcherHelper.assertUIObjectExists
@@ -255,14 +256,14 @@ class SettingsSubMenuLoginsAndPasswordsSavedLoginsRobot(private val composeTestR
         )
     }
 
-    fun verifyLocalhostExceptionAdded() {
-        Log.i(
-            TAG,
-            "verifyLocalhostExceptionAdded: Trying to verify that \"localhost\" is visible in the exceptions list",
-        )
-        onView(withText(containsString("localhost")))
-            .check(matches(withEffectiveVisibility(ViewMatchers.Visibility.VISIBLE)))
-        Log.i(TAG, "verifyLocalhostExceptionAdded: Verified that \"localhost\" is visible in the exceptions list")
+    fun verifyLoginExceptionAdded(origin: String) {
+        Log.i(TAG, "verifyLoginExceptionAdded: Trying to verify that $origin is visible in the exceptions list")
+        val tag = "$LOGIN_EXCEPTIONS_ITEM_TEST_TAG.$origin"
+        composeTestRule.waitUntil(waitingTime) {
+            composeTestRule.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeTestRule.onNodeWithTag(tag).assertIsDisplayed()
+        Log.i(TAG, "verifyLoginExceptionAdded: Verified that $origin is visible in the exceptions list")
     }
 
     fun viewSavedLoginDetails(loginDetail: String) {

@@ -16,7 +16,11 @@ object TestAssetHelper {
     val waitingTimeShort: Long = TimeUnit.SECONDS.toMillis(3)
     val waitingTimeVeryShort: Long = TimeUnit.SECONDS.toMillis(1)
 
-    data class TestAsset(val url: Uri, val content: String, val title: String)
+    data class TestAsset(val url: Uri, val content: String, val title: String) {
+        /** The origin of [url], e.g. `http://localhost:8080`. */
+        val origin: String
+            get() = "${url.scheme}://${url.authority}"
+    }
 
     /**
      * Hosts 3 simple websites, found at androidTest/assets/pages/generic[1|2|3].html Returns a list of TestAsset, which
