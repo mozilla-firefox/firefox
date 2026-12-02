@@ -23,6 +23,7 @@ mfcdm:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=1873394
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2026435
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2047749
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2097928
     data_reviews:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=1873394#c7
     data_sensitivity:
@@ -54,7 +55,7 @@ mfcdm:
       last_platform_error:
         description: The last platform specific error code seen during the session, eg. HResult on Windows
         type: quantity
-    expires: 165
+    expires: 172
   error:
     type: event
     description:
@@ -68,6 +69,7 @@ mfcdm:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=1873394
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2026435
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2047749
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2097928
     data_reviews:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=1873394#c7
     data_sensitivity:
@@ -105,7 +107,7 @@ mfcdm:
       adapter_driver_version:
         description: The primary GPU adapter driver version
         type: string
-    expires: 165
+    expires: 172
   recovery:
     type: event
     description:
@@ -116,6 +118,7 @@ mfcdm:
         - 'Core :: Audio/Video: Playback'
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2047749
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2097928
     data_reviews:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2047749
     data_sensitivity:
@@ -138,7 +141,7 @@ mfcdm:
       current_state:
         description: The state of the external state machine when the recovery happened
         type: string
-    expires: 165
+    expires: 172
   protected_readiness:
     type: event
     description:
@@ -154,6 +157,7 @@ mfcdm:
         - 'Core :: Audio/Video: Playback'
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2048342
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2097928
     data_reviews:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2048342
     data_sensitivity:
@@ -191,7 +195,7 @@ mfcdm:
       adapter_driver_version:
         description: The primary GPU adapter driver version
         type: string
-    expires: 165
+    expires: 172
 
 media:
   wmf_codec_no_extension:
