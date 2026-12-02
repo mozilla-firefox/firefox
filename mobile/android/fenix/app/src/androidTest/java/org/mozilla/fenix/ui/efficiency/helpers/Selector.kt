@@ -58,6 +58,9 @@ enum class SelectorStrategy {
     // A node whose content description is value, inside the node tagged secondaryValue. Tells an icon-only menu
     // item apart from a toolbar button with the same content description.
     COMPOSE_BY_CONTENT_DESCRIPTION_UNDER_TAG,
+
+    // A node with the text value, inside the node tagged secondaryValue.
+    COMPOSE_BY_TEXT_UNDER_TAG,
     COMPOSE_BY_TAG,
     COMPOSE_BY_TAG_AND_TEXT,
 

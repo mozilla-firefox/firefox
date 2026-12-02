@@ -5,7 +5,6 @@
 package org.mozilla.fenix.components.menu.configuration
 
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import org.junit.Test
 import org.mozilla.fenix.components.menu.configuration.CustomTabMenuConfiguration.PAGE_CONTROLS_GROUP_ID
@@ -30,7 +29,7 @@ class CustomTabMenuConfigurationTest {
 
         val toolsSection = configuration.first { it.id == TOOLS_GROUP_ID }
         assertEquals(
-            listOf(OpenInFirefox, FindInPage, DesktopSite, Extensions, Translate, SummarizePage),
+            listOf(OpenInFirefox, Bookmark, FindInPage, DesktopSite, Extensions, Translate, SummarizePage),
             toolsSection.items,
         )
     }
@@ -41,22 +40,22 @@ class CustomTabMenuConfigurationTest {
 
         val toolsSection = configuration.first { it.id == TOOLS_GROUP_ID }
         assertEquals(
-            listOf(OpenInFirefox, FindInPage, DesktopSite, Translate, SummarizePage),
+            listOf(OpenInFirefox, Bookmark, FindInPage, DesktopSite, Translate, SummarizePage),
             toolsSection.items,
         )
     }
 
     @Test
-    fun `WHEN building the custom tab menu THEN the sticky page controls contain the bookmark item in Grid mode`() {
+    fun `WHEN building the custom tab menu THEN the sticky page controls contain the navigation items in Grid mode and show their titles`() {
         listOf(true, false).forEach { isToolbarAtBottom ->
             val configuration =
                 CustomTabMenuConfiguration.sections(isToolbarAtBottom = isToolbarAtBottom, shouldShowExtensions = true)
 
             val pageControlsSection = configuration.first { it.id == PAGE_CONTROLS_GROUP_ID }
             assertEquals(Grid, pageControlsSection.presentationMode)
-            assertEquals(listOf(Back, Forward, Bookmark, Share, Refresh), pageControlsSection.items)
+            assertEquals(listOf(Back, Forward, Share, Refresh), pageControlsSection.items)
             assertTrue(pageControlsSection.isSticky)
-            assertFalse(pageControlsSection.showTitles)
+            assertTrue(pageControlsSection.showTitles)
             assertEquals(1, configuration.count { Bookmark in it.items })
         }
     }

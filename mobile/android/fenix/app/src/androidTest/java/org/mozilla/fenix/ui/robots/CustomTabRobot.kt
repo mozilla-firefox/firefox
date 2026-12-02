@@ -10,7 +10,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasAnyAncestor
-import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeTestRule
@@ -19,6 +19,7 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.action.ViewActions.click
@@ -217,7 +218,7 @@ class CustomTabRobot(private val composeTestRule: ComposeTestRule) {
                 R.string.browser_menu_share,
             )
             .forEach { resId ->
-                val pageControl = pageControl(getStringResource(resId))
+                val pageControl = mainMenuItem(getStringResource(resId))
                 if (exist) {
                     composeTestRule.waitUntilAtLeastOneExists(pageControl, waitingTime)
                 } else {
@@ -237,12 +238,14 @@ class CustomTabRobot(private val composeTestRule: ComposeTestRule) {
 
     fun verifyBookmarkThisPageButton() {
         Log.i(TAG, "verifyBookmarkThisPageButton: Trying to verify that the \"Bookmark this page\" button is displayed")
+        composeTestRule.scrollMainMenuTo(getStringResource(R.string.browser_menu_bookmark_this_page_2))
         composeTestRule.bookmarkPageButton().assertIsDisplayed()
         Log.i(TAG, "verifyBookmarkThisPageButton: Verified that the \"Bookmark this page\" button is displayed")
     }
 
     fun verifyEditBookmarkButton() {
         Log.i(TAG, "verifyEditBookmarkButton: Trying to verify that the \"Edit bookmark\" button is displayed")
+        composeTestRule.scrollMainMenuTo(getStringResource(R.string.browser_menu_edit_bookmark))
         composeTestRule.editBookmarkButton().assertIsDisplayed()
         Log.i(TAG, "verifyEditBookmarkButton: Verified that the \"Edit bookmark\" button is displayed")
     }
@@ -288,6 +291,7 @@ class CustomTabRobot(private val composeTestRule: ComposeTestRule) {
             TAG,
             "clickBookmarkThisPageButton: Trying to click the \"Bookmark this page\" button from the custom tab main menu.",
         )
+        composeTestRule.scrollMainMenuTo(getStringResource(R.string.browser_menu_bookmark_this_page_2))
         composeTestRule.bookmarkPageButton().performClick()
         Log.i(
             TAG,
@@ -359,6 +363,7 @@ class CustomTabRobot(private val composeTestRule: ComposeTestRule) {
                 TAG,
                 "clickEditBookmarkButton: Trying to click the \"Edit bookmark\" button from the custom tab main menu.",
             )
+            composeTestRule.scrollMainMenuTo(getStringResource(R.string.browser_menu_edit_bookmark))
             composeTestRule.editBookmarkButton().performClick()
             Log.i(TAG, "clickEditBookmarkButton: Clicked the \"Edit bookmark\" button from the custom tab main menu.")
 
@@ -486,22 +491,26 @@ private fun ComposeTestRule.disabledDesktopSiteButton() =
 
 private fun ComposeTestRule.findInPageButton() = onNodeWithText(getStringResource(R.string.browser_menu_find_in_page))
 
-/** A page control of the main menu, excluding toolbar buttons with the same content description. */
-private fun pageControl(description: String) =
-    hasContentDescription(description).and(hasAnyAncestor(hasTestTag(MenuTestTag.MAIN_MENU)))
+/** An item of the main menu with this text. */
+private fun mainMenuItem(text: String) = hasText(text).and(hasAnyAncestor(hasTestTag(MenuTestTag.MAIN_MENU)))
 
-private fun ComposeTestRule.pageControlButton(description: String) = onNode(pageControl(description))
+private fun ComposeTestRule.mainMenuItemButton(text: String) = onNode(mainMenuItem(text))
+
+/** The menu items are in a lazy list, which only has nodes for the items scrolled into view. */
+private fun ComposeTestRule.scrollMainMenuTo(text: String) =
+    onNode(hasScrollToNodeAction().and(hasAnyAncestor(hasTestTag(MenuTestTag.MAIN_MENU))))
+        .performScrollToNode(hasText(text))
 
 private fun ComposeTestRule.bookmarkPageButton() =
-    pageControlButton(getStringResource(R.string.browser_menu_bookmark_this_page_2))
+    mainMenuItemButton(getStringResource(R.string.browser_menu_bookmark_this_page_2))
 
 private fun ComposeTestRule.editBookmarkButton() =
-    pageControlButton(getStringResource(R.string.browser_menu_edit_bookmark))
+    mainMenuItemButton(getStringResource(R.string.browser_menu_edit_bookmark))
 
-private fun ComposeTestRule.backButton() = pageControlButton(getStringResource(R.string.browser_menu_back))
+private fun ComposeTestRule.backButton() = mainMenuItemButton(getStringResource(R.string.browser_menu_back))
 
-private fun ComposeTestRule.forwardButton() = pageControlButton(getStringResource(R.string.browser_menu_forward))
+private fun ComposeTestRule.forwardButton() = mainMenuItemButton(getStringResource(R.string.browser_menu_forward))
 
-private fun ComposeTestRule.refreshButton() = pageControlButton(getStringResource(R.string.browser_menu_refresh))
+private fun ComposeTestRule.refreshButton() = mainMenuItemButton(getStringResource(R.string.browser_menu_refresh))
 
-private fun ComposeTestRule.shareButton() = pageControlButton(getStringResource(R.string.browser_menu_share))
+private fun ComposeTestRule.shareButton() = mainMenuItemButton(getStringResource(R.string.browser_menu_share))

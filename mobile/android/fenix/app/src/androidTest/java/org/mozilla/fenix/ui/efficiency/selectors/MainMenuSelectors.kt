@@ -102,7 +102,7 @@ object MainMenuSelectors : SelectorContainer {
 
     val BOOKMARK_THIS_PAGE_BUTTON =
         Selector(
-            strategy = SelectorStrategy.COMPOSE_BY_CONTENT_DESCRIPTION_UNDER_TAG,
+            strategy = SelectorStrategy.COMPOSE_BY_TEXT_UNDER_TAG,
             value = getStringResource(R.string.browser_menu_bookmark_this_page_2),
             secondaryValue = MenuTestTag.MAIN_MENU,
             description = "Bookmark this page button",
@@ -112,11 +112,12 @@ object MainMenuSelectors : SelectorContainer {
 
     val EDIT_BOOKMARK_BUTTON =
         Selector(
-            strategy = SelectorStrategy.COMPOSE_BY_CONTENT_DESCRIPTION_UNDER_TAG,
+            strategy = SelectorStrategy.COMPOSE_BY_TEXT_UNDER_TAG,
             value = getStringResource(R.string.browser_menu_edit_bookmark),
             secondaryValue = MenuTestTag.MAIN_MENU,
             description = "Edit bookmark button",
             groups = setOf(Group.EDIT_BOOKMARK_ACTIONS),
+            scrollDirection = SwipeDirection.UP,
         )
 
     val FIND_IN_PAGE_BUTTON =
@@ -130,7 +131,7 @@ object MainMenuSelectors : SelectorContainer {
 
     val BACK_BUTTON =
         Selector(
-            strategy = SelectorStrategy.COMPOSE_BY_CONTENT_DESCRIPTION_UNDER_TAG,
+            strategy = SelectorStrategy.COMPOSE_BY_TEXT_UNDER_TAG,
             value = getStringResource(R.string.browser_menu_back),
             secondaryValue = MenuTestTag.MAIN_MENU,
             description = "Main menu Back button",
@@ -139,7 +140,7 @@ object MainMenuSelectors : SelectorContainer {
 
     val FORWARD_BUTTON =
         Selector(
-            strategy = SelectorStrategy.COMPOSE_BY_CONTENT_DESCRIPTION_UNDER_TAG,
+            strategy = SelectorStrategy.COMPOSE_BY_TEXT_UNDER_TAG,
             value = getStringResource(R.string.browser_menu_forward),
             secondaryValue = MenuTestTag.MAIN_MENU,
             description = "Main menu Forward button",
@@ -148,7 +149,7 @@ object MainMenuSelectors : SelectorContainer {
 
     val REFRESH_BUTTON =
         Selector(
-            strategy = SelectorStrategy.COMPOSE_BY_CONTENT_DESCRIPTION_UNDER_TAG,
+            strategy = SelectorStrategy.COMPOSE_BY_TEXT_UNDER_TAG,
             value = getStringResource(R.string.browser_menu_refresh),
             secondaryValue = MenuTestTag.MAIN_MENU,
             description = "Main menu Refresh button",
@@ -157,7 +158,7 @@ object MainMenuSelectors : SelectorContainer {
 
     val SHARE_BUTTON =
         Selector(
-            strategy = SelectorStrategy.COMPOSE_BY_CONTENT_DESCRIPTION_UNDER_TAG,
+            strategy = SelectorStrategy.COMPOSE_BY_TEXT_UNDER_TAG,
             value = getStringResource(R.string.browser_menu_share),
             secondaryValue = MenuTestTag.MAIN_MENU,
             description = "Main menu Share button",

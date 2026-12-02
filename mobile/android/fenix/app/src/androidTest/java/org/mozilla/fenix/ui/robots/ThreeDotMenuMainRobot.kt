@@ -15,7 +15,6 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasAnyAncestor
-import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -66,12 +65,14 @@ class ThreeDotMenuMainRobot(private val composeTestRule: ComposeTestRule) {
 
     fun verifyBookmarkThisPageButton() {
         Log.i(TAG, "verifyEditBookmarkButton: Trying to verify that the \"Bookmark this page\" button is visible")
+        composeTestRule.scrollMainMenuTo(getStringResource(R.string.browser_menu_bookmark_this_page_2))
         composeTestRule.bookmarkPageButton().assertIsDisplayed()
         Log.i(TAG, "verifyEditBookmarkButton: Verified that the \"Bookmark this page\" button is visible")
     }
 
     fun verifyEditBookmarkButton() {
         Log.i(TAG, "clickEditBookmarkButton: Trying to verify the \"Edit bookmark\" button is displayed.")
+        composeTestRule.scrollMainMenuTo(getStringResource(R.string.browser_menu_edit_bookmark))
         composeTestRule.editBookmarkButton().assertIsDisplayed()
         Log.i(TAG, "clickEditBookmarkButton: Verified the \"Edit bookmark\" button is displayed.")
     }
@@ -214,12 +215,15 @@ class ThreeDotMenuMainRobot(private val composeTestRule: ComposeTestRule) {
         composeTestRule.shareButton().assertIsDisplayed()
         Log.i(TAG, "verifyPageMainMenuItems: Verified that the \"Share\" button exists.")
         Log.i(TAG, "verifyPageMainMenuItems: Trying to verify that the \"Bookmark page\" button exists.")
+        composeTestRule.scrollMainMenuTo(getStringResource(R.string.browser_menu_bookmark_this_page_2))
         composeTestRule.bookmarkPageButton().assertIsDisplayed()
         Log.i(TAG, "verifyPageMainMenuItems: Verified that the \"Bookmark page\" button exists.")
         Log.i(TAG, "verifyPageMainMenuItems: Trying to verify that the \"Find in page\" button exists.")
+        composeTestRule.scrollMainMenuTo(getStringResource(R.string.browser_menu_find_in_page))
         composeTestRule.findInPageButton().assertIsDisplayed()
         Log.i(TAG, "verifyPageMainMenuItems: Verified that the \"Find in page\" button exists.")
         Log.i(TAG, "verifyPageMainMenuItems: Trying to verify that the \"Desktop site\" button exists.")
+        composeTestRule.scrollMainMenuTo(getStringResource(R.string.browser_menu_desktop_site))
         composeTestRule.desktopSiteButton().assertIsDisplayed()
         Log.i(TAG, "verifyPageMainMenuItems: Verified that the \"Desktop site\" button exists.")
         Log.i(TAG, "verifyPageMainMenuItems: Trying to verify that the \"Extensions\" button exists.")
@@ -272,12 +276,15 @@ class ThreeDotMenuMainRobot(private val composeTestRule: ComposeTestRule) {
         composeTestRule.shareButton().assertIsDisplayed()
         Log.i(TAG, "verifyPageMainMenuItemsInLandscapeMode: Verified that the \"Share\" button exists.")
         Log.i(TAG, "verifyPageMainMenuItemsInLandscapeMode: Trying to verify that the \"Bookmark page\" button exists.")
+        composeTestRule.scrollMainMenuTo(getStringResource(R.string.browser_menu_bookmark_this_page_2))
         composeTestRule.bookmarkPageButton().assertIsDisplayed()
         Log.i(TAG, "verifyPageMainMenuItemsInLandscapeMode: Verified that the \"Bookmark page\" button exists.")
         Log.i(TAG, "verifyPageMainMenuItemsInLandscapeMode: Trying to verify that the \"Find in page\" button exists.")
+        composeTestRule.scrollMainMenuTo(getStringResource(R.string.browser_menu_find_in_page))
         composeTestRule.findInPageButton().assertIsDisplayed()
         Log.i(TAG, "verifyPageMainMenuItemsInLandscapeMode: Verified that the \"Find in page\" button exists.")
         Log.i(TAG, "verifyPageMainMenuItemsInLandscapeMode: Trying to verify that the \"Desktop site\" button exists.")
+        composeTestRule.scrollMainMenuTo(getStringResource(R.string.browser_menu_desktop_site))
         composeTestRule.desktopSiteButton().assertIsDisplayed()
         Log.i(TAG, "verifyPageMainMenuItemsInLandscapeMode: Verified that the \"Desktop site\" button exists.")
         Log.i(TAG, "verifyPageMainMenuItemsInLandscapeMode: Trying to verify that the \"Extensions\" button exists.")
@@ -702,6 +709,7 @@ class ThreeDotMenuMainRobot(private val composeTestRule: ComposeTestRule) {
                 TAG,
                 "clickBookmarkThisPageButton: Trying to click the \"Bookmark this page\" button from the new main menu design.",
             )
+            composeTestRule.scrollMainMenuTo(getStringResource(R.string.browser_menu_bookmark_this_page_2))
             composeTestRule.bookmarkPageButton().performClick()
             Log.i(
                 TAG,
@@ -717,6 +725,7 @@ class ThreeDotMenuMainRobot(private val composeTestRule: ComposeTestRule) {
                 TAG,
                 "clickEditBookmarkButton: Trying to click the \"Edit bookmark\" button from the new main menu design.",
             )
+            composeTestRule.scrollMainMenuTo(getStringResource(R.string.browser_menu_edit_bookmark))
             composeTestRule.editBookmarkButton().performClick()
             Log.i(TAG, "clickEditBookmarkButton: Clicked the \"Edit bookmark\" button from the new main menu design.")
 
@@ -792,7 +801,7 @@ class ThreeDotMenuMainRobot(private val composeTestRule: ComposeTestRule) {
                         "clickRefreshButton: Waiting for $waitingTimeLong until the \"Stop\" button does not exist",
                     )
                     composeTestRule.waitUntilDoesNotExist(
-                        pageControl(getStringResource(R.string.browser_menu_stop)),
+                        mainMenuItem(getStringResource(R.string.browser_menu_stop)),
                         waitingTimeLong,
                     )
                     Log.i(
@@ -801,7 +810,7 @@ class ThreeDotMenuMainRobot(private val composeTestRule: ComposeTestRule) {
                     )
                     Log.i(TAG, "clickRefreshButton: Waiting for $waitingTime until the \"Refresh\" button exists")
                     composeTestRule.waitUntilAtLeastOneExists(
-                        pageControl(getStringResource(R.string.browser_menu_refresh)),
+                        mainMenuItem(getStringResource(R.string.browser_menu_refresh)),
                         waitingTime,
                     )
                     Log.i(TAG, "clickRefreshButton: Waited for $waitingTime until the \"Refresh\" button exists")
@@ -1080,19 +1089,18 @@ private fun shareAllTabsButton() = onView(allOf(withText("Share all tabs"))).inR
 
 // ComposeMainMenu
 
-/** A page control of the main menu, excluding toolbar buttons with the same content description. */
-private fun pageControl(description: String) =
-    hasContentDescription(description).and(hasAnyAncestor(hasTestTag(MenuTestTag.MAIN_MENU)))
+/** An item of the main menu with this text. */
+private fun mainMenuItem(text: String) = hasText(text).and(hasAnyAncestor(hasTestTag(MenuTestTag.MAIN_MENU)))
 
-private fun ComposeTestRule.pageControlButton(description: String) = onNode(pageControl(description))
+private fun ComposeTestRule.mainMenuItemButton(text: String) = onNode(mainMenuItem(text))
 
-private fun ComposeTestRule.backButton() = pageControlButton(getStringResource(R.string.browser_menu_back))
+private fun ComposeTestRule.backButton() = mainMenuItemButton(getStringResource(R.string.browser_menu_back))
 
-private fun ComposeTestRule.forwardButton() = pageControlButton(getStringResource(R.string.browser_menu_forward))
+private fun ComposeTestRule.forwardButton() = mainMenuItemButton(getStringResource(R.string.browser_menu_forward))
 
-private fun ComposeTestRule.refreshButton() = pageControlButton(getStringResource(R.string.browser_menu_refresh))
+private fun ComposeTestRule.refreshButton() = mainMenuItemButton(getStringResource(R.string.browser_menu_refresh))
 
-private fun ComposeTestRule.shareButton() = pageControlButton(getStringResource(R.string.browser_menu_share))
+private fun ComposeTestRule.shareButton() = mainMenuItemButton(getStringResource(R.string.browser_menu_share))
 
 /** The menu items are in a lazy list, which only has nodes for the items scrolled into view. */
 private fun ComposeTestRule.scrollMainMenuTo(text: String) =
@@ -1133,7 +1141,7 @@ private fun ComposeTestRule.toolsMenuButton() = onNodeWithTag("mainMenu.tools")
 private fun ComposeTestRule.saveMenuButton() = onNodeWithTag("mainMenu.save")
 
 private fun ComposeTestRule.bookmarkPageButton() =
-    pageControlButton(getStringResource(R.string.browser_menu_bookmark_this_page_2))
+    mainMenuItemButton(getStringResource(R.string.browser_menu_bookmark_this_page_2))
 
 private fun ComposeTestRule.desktopSiteButton() = onNodeWithText(getStringResource(R.string.browser_menu_desktop_site))
 
@@ -1162,7 +1170,7 @@ private fun ComposeTestRule.disabledDesktopSiteButton() =
 // Save sub menu items
 
 private fun ComposeTestRule.editBookmarkButton() =
-    pageControlButton(getStringResource(R.string.browser_menu_edit_bookmark))
+    mainMenuItemButton(getStringResource(R.string.browser_menu_edit_bookmark))
 
 private fun ComposeTestRule.addToShortcutsButton() =
     onNodeWithText(getStringResource(R.string.browser_menu_add_to_shortcuts))

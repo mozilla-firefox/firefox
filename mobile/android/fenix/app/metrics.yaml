@@ -11458,23 +11458,23 @@ customize_menu:
         description: |
           Comma separated names of the items the screen lists as shown, from top to bottom, as one flat list where the
           shown items inside More come right after More (1-based placement by position). More is listed even when none
-          of its items is shown. Each name is one of: find_in_page, desktop_site, extensions, more, translate,
-          summarize_page, move_to_normal_tabs, report_broken_site, shortcut, add_to_home_screen, tab_group,
+          of its items is shown. Each name is one of: bookmark, find_in_page, desktop_site, extensions, more,
+          translate, summarize_page, move_to_normal_tabs, report_broken_site, shortcut, add_to_home_screen, tab_group,
           open_in_app, save_as_pdf, print.
       hidden_items:
         type: string
         description: |
           Comma separated names of the items the user removed from the menu, from top to bottom, top level only: a
           hidden More is listed and its items are not (the screen shows it collapsed), and an item the user hid on its
-          own is listed. Each name is one of: find_in_page, desktop_site, extensions, more, translate, summarize_page,
-          move_to_normal_tabs, report_broken_site, shortcut, add_to_home_screen, tab_group, open_in_app, save_as_pdf,
-          print.
+          own is listed. Each name is one of: bookmark, find_in_page, desktop_site, extensions, more, translate,
+          summarize_page, move_to_normal_tabs, report_broken_site, shortcut, add_to_home_screen, tab_group,
+          open_in_app, save_as_pdf, print.
       more_items:
         type: string
         description: |
           Comma separated names of the shown items inside More, from top to bottom (empty if none). Only More has items
           inside it today. Tells which entries of `shown_items` are inside More and which are directly in the section.
-          Each name is one of: find_in_page, desktop_site, extensions, more, translate, summarize_page,
+          Each name is one of: bookmark, find_in_page, desktop_site, extensions, more, translate, summarize_page,
           move_to_normal_tabs, report_broken_site, shortcut, add_to_home_screen, tab_group, open_in_app, save_as_pdf,
           print.
     bugs:
@@ -11545,7 +11545,7 @@ customize_menu:
       item:
         type: string
         description: |
-          The name of the item that could not be moved. One of: find_in_page, desktop_site, extensions, more,
+          The name of the item that could not be moved. One of: bookmark, find_in_page, desktop_site, extensions, more,
           translate, summarize_page, move_to_normal_tabs, report_broken_site, shortcut, add_to_home_screen, tab_group,
           open_in_app, save_as_pdf, print.
       reason:
@@ -11584,9 +11584,9 @@ customize_menu:
       item:
         type: string
         description: |
-          The name of the moved item. One of: find_in_page, desktop_site, extensions, more, translate, summarize_page,
-          move_to_normal_tabs, report_broken_site, shortcut, add_to_home_screen, tab_group, open_in_app, save_as_pdf,
-          print.
+          The name of the moved item. One of: bookmark, find_in_page, desktop_site, extensions, more, translate,
+          summarize_page, move_to_normal_tabs, report_broken_site, shortcut, add_to_home_screen, tab_group,
+          open_in_app, save_as_pdf, print.
       from_container:
         type: string
         description: |
@@ -11634,9 +11634,9 @@ customize_menu:
       item:
         type: string
         description: |
-          The name of the hidden item. One of: find_in_page, desktop_site, extensions, more, translate, summarize_page,
-          move_to_normal_tabs, report_broken_site, shortcut, add_to_home_screen, tab_group, open_in_app, save_as_pdf,
-          print.
+          The name of the hidden item. One of: bookmark, find_in_page, desktop_site, extensions, more, translate,
+          summarize_page, move_to_normal_tabs, report_broken_site, shortcut, add_to_home_screen, tab_group,
+          open_in_app, save_as_pdf, print.
       from_container:
         type: string
         description: |
@@ -11679,7 +11679,7 @@ customize_menu:
       item:
         type: string
         description: |
-          The name of the unhidden item. One of: find_in_page, desktop_site, extensions, more, translate,
+          The name of the unhidden item. One of: bookmark, find_in_page, desktop_site, extensions, more, translate,
           summarize_page, move_to_normal_tabs, report_broken_site, shortcut, add_to_home_screen, tab_group,
           open_in_app, save_as_pdf, print.
       from_container:
