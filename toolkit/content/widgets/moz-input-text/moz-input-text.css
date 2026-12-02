@@ -52,5 +52,6 @@
 
   &::placeholder {
     text-overflow: ellipsis;
+    color: var(--text-color-deemphasized);
   }
 }
