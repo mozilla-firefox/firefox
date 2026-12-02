@@ -1196,7 +1196,7 @@ index 30e97e560e..59bcdced59 100644
      deps += [
        "..:logging",
 diff --git a/test/BUILD.gn b/test/BUILD.gn
-index 62c05420a4..f45ba60abe 100644
+index e129d1d8c4..215c0cd08f 100644
 --- a/test/BUILD.gn
 +++ b/test/BUILD.gn
 @@ -295,6 +295,7 @@ rtc_library("audio_test_common") {
@@ -1238,7 +1238,7 @@ index 62c05420a4..f45ba60abe 100644
      sources += [ "testsupport/jpeg_frame_writer.cc" ]
    } else {
      sources += [ "testsupport/jpeg_frame_writer_ios.cc" ]
-@@ -1947,6 +1955,7 @@ if (!build_with_chromium) {
+@@ -1995,6 +2003,7 @@ if (!build_with_chromium) {
    }
  }
  
@@ -1246,7 +1246,7 @@ index 62c05420a4..f45ba60abe 100644
  if (!build_with_chromium && is_android) {
    rtc_android_library("native_test_java") {
      testonly = true
-@@ -1989,6 +1998,7 @@ if (!build_with_chromium && is_android) {
+@@ -2037,6 +2046,7 @@ if (!build_with_chromium && is_android) {
      sources = [ "android/org/webrtc/native_test/NativeTestWebrtc.java" ]
    }
  }
