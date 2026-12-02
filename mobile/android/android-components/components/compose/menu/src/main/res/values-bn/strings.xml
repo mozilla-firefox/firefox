@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<!--
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at http://mozilla.org/MPL/2.0/.
+-->
+
+<resources>
+  <!-- Text shown in a menu item indicating that this is a new item in the menu. -->
+  <string name="mozac_menu_item_new_indicator_label">নতুন</string>
+  <!-- Text shown in a menu item indicating that this is a new item in the menu, displayed in all capital letters. -->
+  <string name="mozac_menu_item_new_indicator_label_2">নতুন</string>
+  <!-- Content description (not visible, for screen readers etc.) for the button that dismisses the banner shown in the menu -->
+  <string name="mozac_menu_banner_dismiss_description">প্রমোশনটি সরিয়ে দিন</string>
+  <!-- Instruction text telling the user they can reorder menu sections by dragging them -->
+  <string name="mozac_menu_customize_drag_to_reorder">বিভাগ টেনে এনে নতুন ক্রমে সাজান।</string>
+  <!-- Button text to preview the changes made to the menu -->
+  <string name="mozac_menu_customize_preview">প্রিভিউ দেখুন</string>
+  <!-- Header text for the section containing hidden menu items -->
+  <string name="mozac_menu_customize_hidden_sections">লুকানো বিভাগ</string>
+  <!-- Instruction telling the user that sections dragged to the Hidden area will no longer appear on the menu -->
+  <string name="mozac_menu_customize_drag_to_hide">সেকশন লুকানোর জন্য এখানে টেনে আনুন</string>
+  <!-- Button text to reset the menu to default configuration -->
+  <string name="mozac_menu_customize_reset_to_default">ডিফল্টে রিসেট করুন</string>
+  <!-- Title of the dialog shown when resetting the menu to its default layout (removing all user customizations) -->
+  <string name="mozac_menu_customize_reset_dialog_title">ডিফল্ট মেনুতে রিসেট করবেন?</string>
+  <!-- Message of the dialog shown when resetting the menu to its default layout (removing all user customizations) -->
+  <string name="mozac_menu_customize_reset_dialog_message">এতে আপনার কাস্টমাইজেশন মুছে যাবে এবং পরে আর ফিরিয়ে আনা যাবে না।</string>
+  <!-- Primary button on the menu reset dialog. Tapping it removes all user customizations. -->
+  <string name="mozac_menu_customize_reset_dialog_reset">রিসেট</string>
+  <!-- Secondary button on the menu reset dialog. Tapping it cancels the reset process and preserves all user-made customizations. -->
+  <string name="mozac_menu_customize_reset_dialog_cancel">বাতিল করুন</string>
+  <!-- Accessibility description used in the menu customization screen, where sections of the menu can be moved around. The string describes the section the user has selected, and tells the user what position it currently occupies. %1$s is the name of the section (e.g. "VPN"). %2$d is its position, and %3$d is the total number of sections being shown. -->
+  <string name="mozac_menu_customize_shown_section">%1$s. %3$d এর %2$d অবস্থান</string>
+  <!-- Content description (not visible, for screen readers etc.) of a named menu section in the customize menu screen. %1$s is the name of the section, for example "Page controls", and %2$s the names of its items, for example "Back, Forward, Share, Refresh". -->
+  <string name="mozac_menu_customize_named_section">বিভাগ “%1$s”: %2$s</string>
+  <!-- Content description (not visible, for screen readers etc.) of a menu section without a name in the customize menu screen. %1$s is the names of its items, for example "VPN". -->
+  <string name="mozac_menu_customize_unnamed_section">বিভাগ “%1$s”</string>
+  <!-- Name of the action (used by screen readers, etc.) that moves a menu section up one position in the customize menu screen, or a menu item up one position on the Edit menu items screen. It is also shown in the list of actions displayed when the user long-presses the drag handle of a menu section or a menu item. -->
+  <string name="mozac_menu_customize_move_up">উপরে উঠুন</string>
+  <!-- Name of the action (used by screen readers, etc.) that moves a menu section down one position in the customize menu screen, or a menu item down one position on the Edit menu items screen. It is also shown in the list of actions displayed when the user long-presses the drag handle of a menu section or a menu item. -->
+  <string name="mozac_menu_customize_move_down">নিচে নামুন</string>
+  <!-- Name of the action (used by screen readers, etc.) that hides a section in the customize menu screen. It is also shown in the list of actions displayed when the user long-presses the drag handle of a menu section. -->
+  <string name="mozac_menu_customize_hide">বিভাগটি লুকান</string>
+  <!-- Header text for the section containing menu items the user removed from the menu -->
+  <string name="mozac_menu_customize_hidden_items">লুকানো আইটেমগুলো</string>
+</resources>

@@ -7,6 +7,38 @@
 -->
 
 <resources>
+  <!--
+    TextField Design System Component
+
+    The default content description (not visible, for screen readers etc.): Eye trailing icon button in TextField used to show hidden password text.
+  -->
+  <string name="text_field_eye_trailing_icon_default_content_description">Rādīt slēpto tekstu</string>
+  <!-- The default content description (not visible, for screen readers etc.): Cross trailing icon button in TextField used to clear input. -->
+  <string name="text_field_cross_trailing_icon_default_content_description">Skaidrs teksts</string>
+  <!-- Announcement made by the screen reader when the progress bar is shown and a page is loading -->
+  <string name="mozac_compose_base_progress_loading">Ielādēšana</string>
+  <!-- Content description for the dismiss icon of a Snackbar -->
+  <string name="mozac_compose_base_snackbar_dismiss_content_description">Noraidīt ziņojumu</string>
+  <!-- Content description for the close icon of a Banner -->
+  <string name="mozac_compose_base_close_button_content_description">Aizvērt</string>
   <!-- Content description (not visible, for screen readers etc.): Description for the close button of a Contextual Feature Recommendation tooltip. -->
   <string name="mozac_compose_base_cfr_dismiss_button_content_description">Noraidīt</string>
+  <!-- Title shown in the dialog that lists every clickable link inside a LinkText composable when the text contains more than one link. -->
+  <string name="mozac_compose_base_link_text_links_title">Saites</string>
+  <!-- Announcement appended to the LinkText content description so screen readers know that interactive links are present in the text. -->
+  <string name="mozac_compose_base_link_text_links_available">Saites pieejamas</string>
+  <!-- Label for the button that dismisses the LinkText links dialog without selecting a link. -->
+  <string name="mozac_compose_base_link_text_dismiss">Noraidīt</string>
+  <!--
+    Accessibility services actions labels. These will be appended to accessibility actions like "Double tap to.." but not by or applications but by services like Talkback.
+
+    Action label for elements that can be collapsed if interacting with them. Talkback will append this to say "Double tap to collapse".
+  -->
+  <string name="mozac_compose_base_a11y_action_label_collapse">sakļaut</string>
+  <!-- Current state for elements that can be collapsed if interacting with them. Talkback will dictate this after a state change. -->
+  <string name="mozac_compose_base_a11y_state_label_collapsed">sakļauts</string>
+  <!-- Action label for elements that can be expanded if interacting with them. Talkback will append this to say "Double tap to expand". -->
+  <string name="mozac_compose_base_a11y_action_label_expand">izvērst</string>
+  <!-- Current state for elements that can be expanded if interacting with them. Talkback will dictate this after a state change. -->
+  <string name="mozac_compose_base_a11y_state_label_expanded">izvērsts</string>
 </resources>

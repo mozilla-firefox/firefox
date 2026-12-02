@@ -1494,7 +1494,7 @@
     Text to show users they have one tab saved in the Recently Closed Tabs section of history.
     %d is a placeholder for the number of tabs selected.
   -->
-  <string name="recently_closed_tab">Jeden panel</string>
+  <string name="recently_closed_tab">%d panel</string>
   <!-- Recently closed tabs screen message when there are no recently closed tabs -->
   <string name="recently_closed_empty_message">Nemáte žádné nedávno zavřené panely</string>
   <!--
@@ -2434,7 +2434,7 @@
     Text to show users they have one tab selected in the "select tabs" step of the collection creator.
     %d is a placeholder for the number of tabs selected.
   -->
-  <string name="create_collection_save_to_collection_tab_selected">Vybrán jeden panel</string>
+  <string name="create_collection_save_to_collection_tab_selected">Byl vybrán %d panel</string>
   <!-- Text shown in snackbar when one or multiple tabs have been saved in a new collection -->
   <string name="create_collection_tabs_saved_new_collection_2">Sbírka uložena</string>
   <!-- Text shown in snackbar when one tab has been saved in a collection -->
