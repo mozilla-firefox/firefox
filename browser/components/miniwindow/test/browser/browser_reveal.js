@@ -103,19 +103,47 @@ const TALL_PAGE_URL =
   encodeURIComponent('<div style="height: 5000px"></div>');
 
 /**
- * Scroll the page in `browser` to `y`, resolving once it has moved.
+ * Wheel-scroll the page in `browser` by `deltaY`, resolving once it has moved
+ * that way.
  *
+ * @param {Window} win - The mini window holding `browser`.
  * @param {XULBrowserElement} browser
- * @param {number} y
+ * @param {number} deltaY
  */
-function scrollPageTo(browser, y) {
-  return SpecialPowers.spawn(browser, [y], async targetY => {
-    content.scrollTo(0, targetY);
+async function wheelPage(win, browser, deltaY) {
+  let startY = await SpecialPowers.spawn(
+    browser,
+    [],
+    () => content.visualViewport.pageTop
+  );
+  EventUtils.synthesizeWheel(
+    browser,
+    browser.clientWidth / 2,
+    browser.clientHeight / 2,
+    { deltaMode: WheelEvent.DOM_DELTA_PIXEL, deltaY },
+    win
+  );
+  await SpecialPowers.spawn(browser, [startY, deltaY], async (y, delta) => {
     await ContentTaskUtils.waitForCondition(
-      () => Math.abs(content.visualViewport.pageTop - targetY) < 1,
+      () => (content.visualViewport.pageTop - y) * Math.sign(delta) > 50,
       "the page scrolled"
     );
   });
+}
+
+/**
+ * Resolve once any scroll report from the page in `browser` has reached the
+ * parent.
+ *
+ * @param {XULBrowserElement} browser
+ */
+async function flushScrollReports(browser) {
+  await SpecialPowers.spawn(browser, [], async () => {
+    await new Promise(r =>
+      content.requestAnimationFrame(() => content.requestAnimationFrame(r))
+    );
+  });
+  await SpecialPowers.spawn(browser, [], () => {});
 }
 
 add_task(async function test_scrolling_reveals_and_hides_toolbox() {
@@ -132,16 +160,128 @@ add_task(async function test_scrolling_reveals_and_hides_toolbox() {
   // Keep the pointer clear of the top edge, which reveals the bar on its own.
   await moveMouseTo(miniWin, 50, 100);
 
-  await scrollPageTo(popup.browser, 500);
+  await wheelPage(miniWin, popup.browser, 400);
   await TestUtils.waitForCondition(
     () => !toolbox.classList.contains("mini-window-revealed"),
     "scrolling down hides the toolbox"
   );
 
-  await scrollPageTo(popup.browser, 100);
+  await wheelPage(miniWin, popup.browser, -300);
   await TestUtils.waitForCondition(
     () => toolbox.classList.contains("mini-window-revealed"),
     "scrolling up reveals the toolbox"
+  );
+
+  popup.close();
+  await BrowserTestUtils.domWindowClosed(miniWin);
+  assertNoMiniWindowsOpen();
+  removeTestTabs();
+});
+
+add_task(async function test_crop_framing_does_not_hide_toolbox() {
+  let tab = await BrowserTestUtils.openNewForegroundTab(
+    gBrowser,
+    TALL_PAGE_URL
+  );
+  let browser = tab.linkedBrowser;
+  let crop = { left: 0, top: 1000, width: 300, height: 200 };
+
+  let miniWin = await popTabForTest(tab, {
+    ...crop,
+    viewportWidth: browser.clientWidth,
+    viewportHeight: browser.clientHeight,
+    fullZoom: 1,
+  });
+  let popup = [...MiniWindowManager._miniwindows][0];
+  let toolbox = miniWin.document.getElementById("navigator-toolbox");
+
+  await SpecialPowers.spawn(popup.browser, [crop.top], async top => {
+    await ContentTaskUtils.waitForCondition(
+      () => Math.abs(content.visualViewport.pageTop - top) < 2,
+      "the crop is framed"
+    );
+  });
+  await flushScrollReports(popup.browser);
+
+  Assert.ok(
+    toolbox.classList.contains("mini-window-revealed"),
+    "framing the crop doesn't count as scrolling down"
+  );
+
+  await moveMouseTo(miniWin, 50, 100);
+  await wheelPage(miniWin, popup.browser, 300);
+  await TestUtils.waitForCondition(
+    () => !toolbox.classList.contains("mini-window-revealed"),
+    "scrolling down after framing hides the toolbox"
+  );
+
+  popup.close();
+  await BrowserTestUtils.domWindowClosed(miniWin);
+  assertNoMiniWindowsOpen();
+  removeTestTabs();
+});
+
+/**
+ * Scroll the visual viewport of the page in `browser` to `y` from script,
+ * resolving once any scroll report from it has reached the parent.
+ *
+ * @param {XULBrowserElement} browser
+ * @param {number} y
+ */
+async function scriptScrollTo(browser, y) {
+  await SpecialPowers.spawn(browser, [y], async top => {
+    let utils = content.windowUtils;
+    utils.scrollToVisual(
+      content.visualViewport.pageLeft,
+      top,
+      utils.UPDATE_TYPE_MAIN_THREAD,
+      utils.SCROLL_MODE_INSTANT
+    );
+    await ContentTaskUtils.waitForCondition(
+      () => Math.abs(content.visualViewport.pageTop - top) < 2,
+      "the page scrolled"
+    );
+  });
+  await flushScrollReports(browser);
+}
+
+add_task(async function test_crop_scrolls_report_after_mousedown() {
+  let tab = await BrowserTestUtils.openNewForegroundTab(
+    gBrowser,
+    TALL_PAGE_URL
+  );
+  let browser = tab.linkedBrowser;
+  let crop = { left: 0, top: 1000, width: 300, height: 200 };
+
+  let miniWin = await popTabForTest(tab, {
+    ...crop,
+    viewportWidth: browser.clientWidth,
+    viewportHeight: browser.clientHeight,
+    fullZoom: 1,
+  });
+  let popup = [...MiniWindowManager._miniwindows][0];
+  let toolbox = miniWin.document.getElementById("navigator-toolbox");
+
+  await SpecialPowers.spawn(popup.browser, [crop.top], async top => {
+    await ContentTaskUtils.waitForCondition(
+      () => Math.abs(content.visualViewport.pageTop - top) < 2,
+      "the crop is framed"
+    );
+  });
+
+  await moveMouseTo(miniWin, 50, 100);
+  await TestUtils.waitForCondition(
+    () => !toolbox.classList.contains("mini-window-revealed"),
+    "the first-open reveal hides",
+    100,
+    100
+  );
+
+  await BrowserTestUtils.synthesizeMouseAtPoint(50, 100, {}, popup.browser);
+  await scriptScrollTo(popup.browser, 500);
+  await TestUtils.waitForCondition(
+    () => toolbox.classList.contains("mini-window-revealed"),
+    "scrolling up after a mousedown reveals the toolbox"
   );
 
   popup.close();
