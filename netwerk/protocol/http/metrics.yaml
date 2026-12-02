@@ -2310,28 +2310,6 @@ http:
       - vgosu@mozilla.com
     expires: never
 
-  tls_early_data_accepted:
-    type: labeled_counter
-    description: >
-      TLS early data was used and it was accepted (true) or rejected (false) by
-      the remote host.
-    labels:
-      - "false"
-      - "true"
-    bugs:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1296288
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1654309
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1749881
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=2062940
-    data_reviews:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1296288
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1654309
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1749881
-    notification_emails:
-      - necko@mozilla.com
-      - vgosu@mozilla.com
-    expires: never
-
   http2_fail_before_settings:
     type: labeled_counter
     description: >

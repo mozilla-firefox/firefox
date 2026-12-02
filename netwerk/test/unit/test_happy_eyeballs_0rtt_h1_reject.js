@@ -155,6 +155,7 @@ add_task(
     // and the connection was not discarded.  Without the alpnChanged guard,
     // the HET would be closed, the token evicted, and the retry would open
     // a fresh connection with resumed=false.
+    Services.fog.testResetFOG();
     const r = await fetchResult(url);
     Assert.ok(r.ok, "request must succeed after 0-RTT early-data rejection");
     Assert.equal(r.status, 200, "request must return 200");
@@ -162,6 +163,18 @@ add_task(
       r.resumed,
       true,
       "PSK must have been used — connection reused after early-data rejection"
+    );
+
+    await Services.fog.testFlushAllChildren();
+    Assert.equal(
+      Glean.network.tlsEarlyDataAccepted.rejected.testGetValue(),
+      1,
+      "rejected 0-RTT must be counted under the 'rejected' label"
+    );
+    Assert.equal(
+      Glean.network.tlsEarlyDataAccepted.accepted.testGetValue(),
+      null,
+      "no accepted 0-RTT expected for this always-reject host"
     );
 
     Services.obs.notifyObservers(null, "net:cancel-all-connections");

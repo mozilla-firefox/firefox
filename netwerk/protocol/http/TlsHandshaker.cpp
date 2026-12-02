@@ -400,12 +400,11 @@ void TlsHandshaker::EarlyDataTelemetry(int16_t tlsVersion,
 
     // TLS early data was used and it was accepted/rejected by the remote host.
     if (EarlyDataUsed()) {
-      glean::http::tls_early_data_accepted
-          .EnumGet(static_cast<glean::http::TlsEarlyDataAcceptedLabel>(
-              earlyDataAccepted))
-          .Add();
       mozilla::glean::network::tls_early_data_accepted
-          .Get(earlyDataAccepted ? "accepted"_ns : "not_accepted"_ns)
+          .EnumGet(earlyDataAccepted ? mozilla::glean::network::
+                                           TlsEarlyDataAcceptedLabel::eAccepted
+                                     : mozilla::glean::network::
+                                           TlsEarlyDataAcceptedLabel::eRejected)
           .Add(1);
     }
 
