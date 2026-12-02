@@ -114,6 +114,8 @@ bitflags! {
         const PALETTES = 1 << 9;
         /// Font requires support for incremental downloading.
         const INCREMENTAL = 1 << 10;
+        /// Font requires support for avar v2.
+        const VARIATIONS_AVARV2 = 1 << 11;
     }
 }
 
@@ -132,6 +134,7 @@ impl FontFaceSourceTechFlags {
             "variations" => Self::VARIATIONS,
             "palettes" => Self::PALETTES,
             "incremental" => Self::INCREMENTAL,
+            "variations-avarv2" => Self::VARIATIONS_AVARV2,
         })
     }
 }
@@ -186,6 +189,7 @@ impl ToCss for FontFaceSourceTechFlags {
         write_if_flag!("variations" => VARIATIONS);
         write_if_flag!("palettes" => PALETTES);
         write_if_flag!("incremental" => INCREMENTAL);
+        write_if_flag!("variations-avarv2" => VARIATIONS_AVARV2);
 
         Ok(())
     }
