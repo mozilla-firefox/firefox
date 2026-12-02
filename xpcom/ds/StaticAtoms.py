@@ -2509,6 +2509,7 @@ STATIC_ATOMS = [
     Atom("layout_css_cached_scrollbar_styles_enabled", "layout.css.cached-scrollbar-styles.enabled"),
     Atom("layout_testing_scrollbars_always_hidden", "layout.testing.scrollbars.always-hidden"),
     Atom("dom_headingoffset_enabled", "dom.headingoffset.enabled"),
+    Atom("dom_select_customizable_select_enabled", "dom.select.customizable_select.enabled"),
     # Contextual Identity / Containers
     Atom("usercontextid", "usercontextid"),
     Atom("geckoViewSessionContextId", "geckoViewSessionContextId"),
