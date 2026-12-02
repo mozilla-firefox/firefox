@@ -341,7 +341,7 @@ index e9b39611a6..78b3b83948 100644
  rtc_library("neteq_simulator_api") {
    visibility = [ "*" ]
 diff --git a/api/rtp_sender_interface.h b/api/rtp_sender_interface.h
-index 72a859aca7..9ea5e2b024 100644
+index 23a19fd464..3955d828f0 100644
 --- a/api/rtp_sender_interface.h
 +++ b/api/rtp_sender_interface.h
 @@ -38,6 +38,8 @@
