@@ -448,10 +448,10 @@ index 3b4ed43ea1..f564447c0f 100644
        int ulpfec_payload_type = -1;
        int red_payload_type = -1;
 diff --git a/modules/audio_coding/neteq/dtmf_buffer.cc b/modules/audio_coding/neteq/dtmf_buffer.cc
-index 5813f6df9a..db99e227e9 100644
+index 65e91de8e3..0c7fe9fa1f 100644
 --- a/modules/audio_coding/neteq/dtmf_buffer.cc
 +++ b/modules/audio_coding/neteq/dtmf_buffer.cc
-@@ -195,7 +195,11 @@ bool DtmfBuffer::Empty() const {
+@@ -199,7 +199,11 @@ bool DtmfBuffer::Empty() const {
  }
  
  int DtmfBuffer::SetSampleRate(int fs_hz) {
