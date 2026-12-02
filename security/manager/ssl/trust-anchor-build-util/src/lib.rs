@@ -78,13 +78,16 @@ pub fn read_trust_anchors_from(
     let mut maybe_current_trust_anchor: Option<Vec<String>> = None;
     let mut trust_anchors = Vec::new();
     for line in reader.lines() {
-        let line = line.expect(
-            format!(
-                "Couldn't read contents of trust anchors file '{}'",
-                trust_anchor_file_path.display()
+        let line = line.map_err(|e| {
+            std::io::Error::new(
+                e.kind(),
+                format!(
+                    "Couldn't read contents of the trust anchors file '{}': {}",
+                    trust_anchor_file_path.display(),
+                    e
+                ),
             )
-            .as_str(),
-        );
+        })?;
         match line.as_str() {
             "-----BEGIN CERTIFICATE-----" => {
                 maybe_current_trust_anchor.replace(Vec::new());
