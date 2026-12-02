@@ -528,6 +528,7 @@ installation.first_seen:
       depending on the failure reason.
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=1811374
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2091916
     data_reviews:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=1811374
     data_sensitivity:
@@ -539,7 +540,6 @@ installation.first_seen:
       - rtestard@mozilla.com
       - application-update-telemetry-alerts@mozilla.com
     expires: never
-    telemetry_mirror: INSTALLATION_FIRSTSEEN_FAILURE_REASON
 
   installer_type:
     type: string
@@ -548,6 +548,7 @@ installation.first_seen:
       The value is one of "stub", "full", or "msix"
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=1811374
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2091916
     data_reviews:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=1811374
     data_sensitivity:
@@ -559,7 +560,6 @@ installation.first_seen:
       - rtestard@mozilla.com
       - application-update-telemetry-alerts@mozilla.com
     expires: never
-    telemetry_mirror: INSTALLATION_FIRSTSEEN_INSTALLER_TYPE
 
   version:
     type: string
@@ -568,6 +568,7 @@ installation.first_seen:
       (not necessarily the current version)
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=1811374
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2091916
     data_reviews:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=1811374
     data_sensitivity:
@@ -579,7 +580,6 @@ installation.first_seen:
       - rtestard@mozilla.com
       - application-update-telemetry-alerts@mozilla.com
     expires: never
-    telemetry_mirror: INSTALLATION_FIRSTSEEN_VERSION
 
   admin_user:
     type: boolean
@@ -587,6 +587,7 @@ installation.first_seen:
       Whether the installer is running from an elevated admin user
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=1811374
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2091916
     data_reviews:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=1811374
     data_sensitivity:
@@ -598,7 +599,6 @@ installation.first_seen:
       - rtestard@mozilla.com
       - application-update-telemetry-alerts@mozilla.com
     expires: never
-    telemetry_mirror: INSTALLATION_FIRSTSEEN_ADMIN_USER
 
   install_existed:
     type: boolean
@@ -606,6 +606,7 @@ installation.first_seen:
       Whether there was already an install in this location
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=1811374
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2091916
     data_reviews:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=1811374
     data_sensitivity:
@@ -617,7 +618,6 @@ installation.first_seen:
       - rtestard@mozilla.com
       - application-update-telemetry-alerts@mozilla.com
     expires: never
-    telemetry_mirror: INSTALLATION_FIRSTSEEN_INSTALL_EXISTED
 
   profdir_existed:
     type: boolean
@@ -625,6 +625,7 @@ installation.first_seen:
       Whether the top-level profile directory existed
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=1811374
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2091916
     data_reviews:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=1811374
     data_sensitivity:
@@ -636,7 +637,6 @@ installation.first_seen:
       - rtestard@mozilla.com
       - application-update-telemetry-alerts@mozilla.com
     expires: never
-    telemetry_mirror: INSTALLATION_FIRSTSEEN_PROFDIR_EXISTED
 
   silent:
     type: boolean
@@ -645,6 +645,7 @@ installation.first_seen:
       Whether this was a silent install
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=1811374
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2091916
     data_reviews:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=1811374
     data_sensitivity:
@@ -656,7 +657,6 @@ installation.first_seen:
       - rtestard@mozilla.com
       - application-update-telemetry-alerts@mozilla.com
     expires: never
-    telemetry_mirror: INSTALLATION_FIRSTSEEN_SILENT
 
   from_msi:
     type: boolean
@@ -665,6 +665,7 @@ installation.first_seen:
       Whether this was an MSI install
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=1811374
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2091916
     data_reviews:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=1811374
     data_sensitivity:
@@ -676,7 +677,6 @@ installation.first_seen:
       - rtestard@mozilla.com
       - application-update-telemetry-alerts@mozilla.com
     expires: never
-    telemetry_mirror: INSTALLATION_FIRSTSEEN_FROM_MSI
 
   default_path:
     type: boolean
@@ -685,6 +685,7 @@ installation.first_seen:
       Whether the default path was used
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=1811374
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2091916
     data_reviews:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=1811374
     data_sensitivity:
@@ -696,7 +697,6 @@ installation.first_seen:
       - rtestard@mozilla.com
       - application-update-telemetry-alerts@mozilla.com
     expires: never
-    telemetry_mirror: INSTALLATION_FIRSTSEEN_DEFAULT_PATH
 
 browser.usage:
   interaction:

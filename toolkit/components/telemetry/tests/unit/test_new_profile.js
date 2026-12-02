@@ -5,15 +5,12 @@
 ChromeUtils.defineESModuleGetters(this, {
   BrowserUsageTelemetry: "resource:///modules/BrowserUsageTelemetry.sys.mjs",
   MockRegistrar: "resource://testing-common/MockRegistrar.sys.mjs",
-  TelemetryTestUtils: "resource://testing-common/TelemetryTestUtils.sys.mjs",
 });
 
 const TIMESTAMP_TEST_VALUE = "007357735773577357";
 
 let jsonPath = Services.dirsvc.get("XREExeF", Ci.nsIFile).parent;
 jsonPath.append("installation_telemetry.json");
-
-let scalarSnapshot = null;
 
 let testDataJSON = null;
 if (Services.sysinfo.getProperty("hasWinPackageId")) {
@@ -86,13 +83,8 @@ add_setup(function () {
 });
 
 add_setup(async function () {
-  Services.telemetry.clearScalars();
   await createTestInstallationTelemetry();
   await BrowserUsageTelemetry.reportInstallationTelemetry();
-  scalarSnapshot = Services.telemetry.getSnapshotForScalars(
-    "new-profile",
-    false
-  ).parent;
 });
 
 add_task(async function test_new_profile_ping() {
@@ -102,31 +94,9 @@ add_task(async function test_new_profile_ping() {
     Number(TIMESTAMP_TEST_VALUE),
     "app.installation.timestamp is updated with this installation's timestamp"
   );
-
-  Object.entries(testDataJSON).forEach(([key, value]) => {
-    // We don't log "build_id" as a scalar
-    if (key == "build_id") {
-      return;
-    }
-    // We must not log install_timestamp as a scalar due
-    // to fingerprinting risk. Verify that we don't.
-    if (key == "install_timestamp") {
-      Assert.ok(
-        !(`installation.firstSeen.${key}` in scalarSnapshot),
-        "Must not record " + key + " as a scalar"
-      );
-      return;
-    }
-    TelemetryTestUtils.assertScalar(
-      scalarSnapshot,
-      `installation.firstSeen.${key}`,
-      value,
-      `installation.firstSeen.${key} was recorded accurately`
-    );
-  });
 });
 
-add_task(async function test_new_profile_gifft_mirror() {
+add_task(async function test_new_profile_metrics() {
   Assert.equal(
     testDataJSON.installer_type,
     Glean.installationFirstSeen.installerType.testGetValue()

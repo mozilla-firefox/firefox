@@ -2121,8 +2121,7 @@ export let BrowserUsageTelemetry = {
           Glean.installation.firstSeenMsix.record(extra);
         }
 
-        // Scalars for the new-profile ping. We don't need to collect the build version
-        // These are mirrored to legacy telemetry using GIFFT
+        // Metrics for the new-profile ping. We don't need to collect the build version
         Glean.installationFirstSeen.installerType.set(installer_type);
         Glean.installationFirstSeen.version.set(extra.version);
         // Convert "true" or "false" strings back into booleans
