@@ -1956,7 +1956,7 @@ bool IonCacheIRCompiler::emitGuardDOMExpandoMissingOrGuardShape(
     ValOperandId expandoId, uint32_t shapeOffset) {
   JitSpew(JitSpew_Codegen, "%s", __FUNCTION__);
   ValueOperand val = allocator.useValueRegister(masm, expandoId);
-  Shape* shape = shapeStubField(shapeOffset);
+  Shape* shape = weakShapeStubField(shapeOffset);
 
   AutoScratchRegister objScratch(allocator, masm);
 

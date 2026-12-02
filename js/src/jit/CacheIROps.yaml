@@ -1125,7 +1125,7 @@
   cost_estimate: 2
   args:
     expando: ValId
-    shape: ShapeField
+    shape: WeakShapeField
 
 - name: StoreFixedSlot
   shared: false
