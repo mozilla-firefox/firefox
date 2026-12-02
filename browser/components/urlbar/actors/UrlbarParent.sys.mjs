@@ -16,6 +16,7 @@ ChromeUtils.defineESModuleGetters(lazy, {
 
 /**
  * @import {UrlbarParentController} from "moz-src:///browser/components/urlbar/UrlbarParentController.sys.mjs"
+ * @import {UrlbarQueryContext} from "chrome://browser/content/urlbar/UrlbarQueryContext.mjs"
  * @import {UrlbarInput} from "chrome://browser/content/urlbar/UrlbarInput.mjs"
  * @import {UrlbarView} from "chrome://browser/content/urlbar/UrlbarView.mjs"
  */
@@ -25,8 +26,9 @@ ChromeUtils.defineESModuleGetters(lazy, {
  * A content-side `UrlbarChildController` (content-process `<moz-urlbar>`, or
  * chrome with `browser.urlbar.ipc.chromeMessagePassing`) holds a
  * `UrlbarParentControllerProxy` and trades actor messages with us: we build the
- * `UrlbarParentController` from the `Init` payload and retain it in a `Map` keyed
- * by the child-assigned `instanceId`, routing subsequent messages to it. There is
+ * `UrlbarParentController` on `Init`, taking its private-browsing state from
+ * our browsing context, and retain it in a `Map` keyed by the child-assigned
+ * `instanceId`, routing subsequent messages to it. There is
  * one actor per window global, so that `Map` holds a controller for each
  * message-path input in that global. The controller's notifications go back to
  * the child as `InvokeContentAction` messages (dispatched through a parent-side
@@ -65,10 +67,10 @@ export class UrlbarParent extends JSWindowActorParent {
     }
 
     if (message.name == "Init") {
-      let { sapName, isPrivate } = message.data;
+      let { sapName } = message.data;
       let controller = new lazy.UrlbarParentController({
         sapName,
-        isPrivate,
+        isPrivate: this.browsingContext.usePrivateBrowsing,
         actor: this,
       });
       // The real child controller lives across the boundary, so hand the
@@ -94,7 +96,7 @@ export class UrlbarParent extends JSWindowActorParent {
       case "GetHeuristicResult":
         return controller
           .getHeuristicResult(
-            lazy.UrlbarQueryContext.fromWire(message.data.queryContext)
+            this.#contextFromWire(controller, message.data.queryContext)
           )
           .then(result => result?.toWire() ?? null);
       case "ResolveFallbackNavigation":
@@ -150,7 +152,7 @@ export class UrlbarParent extends JSWindowActorParent {
         // fields, so reduce it to wire form like the QUERY_RESULTS notifications.
         return controller
           .startQuery(
-            lazy.UrlbarQueryContext.fromWire(message.data.queryContext)
+            this.#contextFromWire(controller, message.data.queryContext)
           )
           .then(context => context.toWire());
       case "CancelQuery":
@@ -159,7 +161,7 @@ export class UrlbarParent extends JSWindowActorParent {
       case "SpeculativeConnect":
         controller.speculativeConnect(
           this.#resultFromWire(controller, message.data.result),
-          lazy.UrlbarQueryContext.fromWire(message.data.queryContext),
+          this.#contextFromWire(controller, message.data.queryContext),
           message.data.reason
         );
         break;
@@ -188,7 +190,7 @@ export class UrlbarParent extends JSWindowActorParent {
         break;
       case "SetLastQueryContextCache":
         controller.setLastQueryContextCache(
-          lazy.UrlbarQueryContext.fromWire(message.data.queryContext)
+          this.#contextFromWire(controller, message.data.queryContext)
         );
         break;
       case "ClearLastQueryContextCache":
@@ -252,6 +254,34 @@ export class UrlbarParent extends JSWindowActorParent {
    */
   #resultFromWire(controller, wire) {
     return lazy.UrlbarResult.fromWire(wire, controller.liveResults);
+  }
+
+  /**
+   * Deserializes a query context the child sent, checking that its
+   * private-browsing state and container id match the controller's.
+   *
+   * @param {UrlbarParentController} controller
+   *   The controller the message is routed to.
+   * @param {object} wire
+   *   The context's wire form.
+   * @returns {UrlbarQueryContext} The deserialized context.
+   * @throws {Error} If the context's private-browsing state or container id
+   *   disagrees with the controller's.
+   */
+  #contextFromWire(controller, wire) {
+    let context = lazy.UrlbarQueryContext.fromWire(wire);
+    let privateContainer = !UrlbarShared.isNonPrivateUserContextId(
+      context.userContextId
+    );
+    if (
+      context.isPrivate != controller.isPrivate ||
+      privateContainer != controller.isPrivate
+    ) {
+      throw new Error(
+        `Query context with isPrivate ${context.isPrivate} and userContextId ${context.userContextId} sent to a controller with isPrivate ${controller.isPrivate}`
+      );
+    }
+    return context;
   }
 
   didDestroy() {

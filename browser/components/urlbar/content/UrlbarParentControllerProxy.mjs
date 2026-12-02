@@ -41,7 +41,6 @@ export class UrlbarParentControllerProxy {
     this.#port.sendAsyncMessage("Init", {
       instanceId: this.#instanceId,
       sapName: input.sapName,
-      isPrivate: input.isPrivate,
     });
   }
 
