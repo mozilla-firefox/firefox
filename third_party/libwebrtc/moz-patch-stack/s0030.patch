@@ -25,10 +25,10 @@ index 3b8cd06c03..e497f51876 100644
  
        // Payload types for ULPFEC and RED, respectively.
 diff --git a/video/rtp_video_stream_receiver2.cc b/video/rtp_video_stream_receiver2.cc
-index f9dd8248b6..419f84a0ba 100644
+index 25b7f63019..2bb0649a57 100644
 --- a/video/rtp_video_stream_receiver2.cc
 +++ b/video/rtp_video_stream_receiver2.cc
-@@ -1759,7 +1759,7 @@ void RtpVideoStreamReceiver2::StartReceive() {
+@@ -1778,7 +1778,7 @@ void RtpVideoStreamReceiver2::StartReceive() {
      // Change REMB candidate egibility.
      packet_router_->RemoveReceiveRtpModule(rtp_rtcp_.get());
      packet_router_->AddReceiveRtpModule(rtp_rtcp_.get(),
