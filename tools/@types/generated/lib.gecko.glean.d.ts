@@ -6704,8 +6704,6 @@ interface GleanImpl {
     engineRun: GleanEventWithExtras<{ average_chunk_time?: string|number, backend?: string, backend_source_revision?: string, character_count?: string|number, cores?: string|number, cpu_milliseconds?: string|number, cpu_utilization?: string|number, device_kind?: string, engine_id?: string, error?: string, feature_id?: string, flow_id?: string, host_process?: string, input_tokens?: string|number, memory_bytes?: string|number, model_id?: string, outcome?: string, output_tokens?: string|number, system_memory_mb?: string|number, time_to_first_chunk?: string|number, wall_milliseconds?: string|number }>;
     modelDeletion: GleanEventWithExtras<{ deleted_by?: string, model_id?: string, model_revision?: string }>;
     modelDownload: GleanEventWithExtras<{ bytes?: string|number, duration?: string|number, engine_id?: string, error?: string, failed_files?: string|number, feature_id?: string, files?: string|number, model_id?: string, model_revision?: string, outcome?: string }>;
-    sessionEnd: GleanEventWithExtras<{ duration?: string|number, feature_id?: string, flow_id?: string, status?: string }>;
-    sessionStart: GleanEventWithExtras<{ feature_id?: string, flow_id?: string, interaction?: string }>;
   }
 
   modelManagement: {
