@@ -104,6 +104,12 @@ class Highlight final : public nsISupports,
   void RemoveFromHighlightRegistry(HighlightRegistry& aHighlightRegistry,
                                    nsAtom& aHighlightName);
 
+  /**
+   * @brief Returns the names under which `this` is in `aHighlightRegistry`.
+   */
+  AutoTArray<RefPtr<nsAtom>, 1> GetNamesInHighlightRegistry(
+      HighlightRegistry& aHighlightRegistry) const;
+
   // WebIDL interface
   nsPIDOMWindowInner* GetParentObject() const { return mWindow; }
 
