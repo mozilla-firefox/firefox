@@ -52,7 +52,7 @@ class FontSizePreferenceTest {
         setContent()
 
         listOf(152f, 175f).forEach { target ->
-            slider().performSemanticsAction(SemanticsActions.SetProgress) { it(target) }
+            slider().performSemanticsAction(SemanticsActions.SetProgress) { it(target).let {} }
         }
 
         assertEquals(listOf(150f, 175f), reported)

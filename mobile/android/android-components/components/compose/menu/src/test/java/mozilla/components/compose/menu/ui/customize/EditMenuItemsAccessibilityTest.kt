@@ -513,7 +513,7 @@ class EditMenuItemsAccessibilityTest {
         val moveSecondDown = customAction("Second", moveDown)
 
         composeTestRule.runOnIdle {
-            moveFirstDown.action()
+            moveFirstDown.action().let {}
             moveSecondDown.action()
         }
         composeTestRule.waitForIdle()
@@ -536,7 +536,7 @@ class EditMenuItemsAccessibilityTest {
             }
 
         composeTestRule.runOnIdle {
-            action.action()
+            action.action().let {}
             action.action()
         }
         composeTestRule.waitForIdle()
@@ -748,7 +748,7 @@ class EditMenuItemsAccessibilityTest {
             }
 
         composeTestRule.runOnIdle {
-            unhideHidden.action()
+            unhideHidden.action().let {}
             hideOnly.action()
         }
         composeTestRule.waitForIdle()
@@ -1003,7 +1003,7 @@ class EditMenuItemsAccessibilityTest {
         val moveSecondInto = customAction("Second", moveInto("More"))
 
         composeTestRule.runOnIdle {
-            moveFirstDown.action()
+            moveFirstDown.action().let {}
             moveSecondInto.action()
         }
         composeTestRule.waitForIdle()

@@ -37,6 +37,7 @@ dependencies {
     testImplementation project(':components:support-test')
     testImplementation project(":components:support-test-libstate")
 
+    testImplementation libs.androidx.browser
     testImplementation libs.androidx.test.junit
     testImplementation libs.kotlin.test
     testImplementation libs.kotlinx.coroutines.test

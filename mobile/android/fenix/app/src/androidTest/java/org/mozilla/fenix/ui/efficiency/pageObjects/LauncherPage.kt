@@ -67,7 +67,9 @@ class LauncherPage(composeRule: AndroidComposeTestRule<HomeActivityIntentTestRul
 
         val appName = LauncherSelectors.FIREFOX_APP_ICON.value
         val drawer = UiScrollable(UiSelector().scrollable(true)).apply { setAsVerticalList() }
-        runCatching { drawer.scrollTextIntoView(appName) }
+        try {
+            drawer.scrollTextIntoView(appName)
+        } catch (_: Throwable) {}
         return mDevice.findObject(UiSelector().text(appName)).waitForExists(waitingTimeShort)
     }
 
