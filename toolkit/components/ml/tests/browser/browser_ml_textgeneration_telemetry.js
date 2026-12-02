@@ -346,7 +346,11 @@ add_task(async function test_process_crash_mid_generation() {
     Assert.equal(unsuccessfulRuns().length, 1);
     const failed = unsuccessfulRuns()[0].extra;
     Assert.equal(failed.outcome, "error", "A dead process is a failed run");
-    Assert.equal(failed.error, "AbortError", "The error is recorded by name");
+    Assert.equal(
+      failed.error,
+      "InferenceProcessCrash",
+      "The run is recorded as a process crash"
+    );
     Assert.equal(failed.host_process, "hwinference");
     await engine.terminate();
   } finally {
@@ -381,8 +385,8 @@ add_task(async function test_terminate_mid_generation() {
     Assert.equal(unsuccessfulRuns().length, 1);
     Assert.equal(
       unsuccessfulRuns()[0].extra.outcome,
-      "error",
-      "A run whose engine the caller tore down did not succeed"
+      "aborted",
+      "A run whose engine the caller tore down is aborted, not failed"
     );
   } finally {
     await cleanup();

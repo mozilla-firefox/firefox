@@ -190,13 +190,20 @@ firefox.ai.runtime:
         type: string
       outcome:
         description: >
-          How the run ended: success or error.
+          How the run ended: success, error, aborted or limited. aborted: the
+          caller aborted the run. limited: a service refused it with HTTP 429.
         type: string
       error:
         description: >
-          The name of the error the run threw, e.g. TypeError. Set when outcome
+          The name of the error the run threw, e.g. TypeError, or
+          InferenceProcessCrash when the engine's process died. Set when outcome
           is error.
         type: string
+      http_status:
+        description: >
+          The HTTP status of the error response a service refused the run with,
+          e.g. 401, 429, 500. Set only for a run that got one.
+        type: quantity
       engine_id:
         type: string
         description: >
@@ -250,6 +257,7 @@ firefox.ai.runtime:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2046983
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2058478
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2097021
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2063339
     data_reviews:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=1992779
       - https://phabricator.services.mozilla.com/D270909
@@ -257,6 +265,7 @@ firefox.ai.runtime:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2046983
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2058478
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2097021
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2063339
     data_sensitivity:
       - interaction
     notification_emails:

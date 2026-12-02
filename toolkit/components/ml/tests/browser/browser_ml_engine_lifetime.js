@@ -70,8 +70,8 @@ async function checkCanceledRunWithLateResponse(request) {
     Assert.equal(runs().length, runCount + 1, "The canceled run is recorded");
     Assert.equal(
       runs().at(-1).extra.outcome,
-      "error",
-      "The canceled request is recorded as a run that did not succeed"
+      "aborted",
+      "The canceled request is recorded as aborted, not as a failure"
     );
 
     const next = await engine.run({ data: "Next request" });
@@ -166,15 +166,6 @@ add_task(async function test_canceled_run_ignores_late_backend_error() {
     "The backend error arrives after the caller has already received cancellation"
   );
 });
-
-async function waitForEngineStatus(engineInstance, status) {
-  await TestUtils.waitForCondition(async () => {
-    let statusByEngineId = new Map(
-      await engineInstance.mlEngineParent.getStatusByEngineId()
-    );
-    return statusByEngineId.get(engineInstance.engineId)?.status == status;
-  }, `Engine is ${status}`);
-}
 
 async function killInferenceProcess() {
   let { osPid } = ChromeUtils.getAllDOMProcesses().find(
@@ -1222,24 +1213,43 @@ add_task(
         /inference process was shutdown/,
         `The ${attempt} crash in a row rejects the run`
       );
+      Assert.deepEqual(
+        [engineRunEvents().at(-1)].map(event => [event.outcome, event.error]),
+        [["error", "InferenceProcessCrash"]],
+        `The run of the ${attempt} crash in a row is recorded as a crash`
+      );
     }
 
-    await Assert.rejects(
-      engineInstance.run({ data: "After three crashes in a row" }),
-      /crashed 3 times in a row/,
+    const refused = await recordEngineRunOf(() =>
+      engineInstance.run({ data: "After three crashes in a row" })
+    );
+    Assert.ok(
+      refused.error?.message.includes("crashed 3 times in a row"),
       "run() stops reopening after three crashes in a row"
+    );
+    Assert.equal(
+      refused.run.error,
+      "InferenceProcessCrash",
+      "The run an engine refuses to reopen for is recorded as a crash"
     );
     Assert.equal(
       engineInstance.engineStatus,
       "crashed",
       "The engine reports it no longer reopens"
     );
-    await Assert.rejects(
+    const refusedStream = await recordEngineRunOf(() =>
       engineInstance
         .runWithGenerator({ data: "After three crashes in a row" })
-        .next(),
-      /The port is null/,
+        .next()
+    );
+    Assert.ok(
+      refusedStream.error?.message.includes("The port is null"),
       "runWithGenerator() does not reopen a crashed engine either"
+    );
+    Assert.equal(
+      refusedStream.run.error,
+      "InferenceProcessCrash",
+      "and its run is recorded as a crash too"
     );
     Assert.ok(
       !ChromeUtils.getAllDOMProcesses().some(

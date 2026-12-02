@@ -73,6 +73,8 @@ import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 const lazy = XPCOMUtils.declareLazy({
   LLAMA_CPP_VERSION:
     "moz-src:///toolkit/components/ml/actors/MLEngineParent.sys.mjs",
+  InferenceProcessCrash:
+    "moz-src:///toolkit/components/ml/actors/MLEngineParent.sys.mjs",
   MLEngineParent:
     "moz-src:///toolkit/components/ml/actors/MLEngineParent.sys.mjs",
   MLTelemetry: "chrome://global/content/ml/MLTelemetry.sys.mjs",
@@ -523,8 +525,20 @@ export class TextGenerationEngine {
    * @param {object} [ending]
    * @param {EngineRunResult | null} [ending.result] - What the run returned.
    * @param {unknown} [ending.error] - What the run threw.
+   * @param {boolean} [ending.aborted] - Whether the caller aborted the run.
    */
-  #recordRun(stats, featureId, { result = null, error = null } = {}) {
+  #recordRun(
+    stats,
+    featureId,
+    { result = null, error = null, aborted = false } = {}
+  ) {
+    aborted ||= error !== null && this.engineStatus === "closed";
+    // The generator rejects with an AbortError when its process dies.
+    if (!aborted && /** @type {any} */ (error)?.name === "AbortError") {
+      error = new lazy.InferenceProcessCrash(
+        /** @type {Error} */ (error).message
+      );
+    }
     const streamed = stats.streaming && result ? stats.metrics() : null;
     this.telemetry.recordEngineRun({
       feature_id: featureId,
@@ -542,6 +556,7 @@ export class TextGenerationEngine {
       timeToFirstChunk: streamed ? streamed.timeToFirstChunk : null,
       averageChunkTime: streamed ? streamed.averageChunkTime : null,
       error,
+      aborted,
     });
   }
 
@@ -558,9 +573,15 @@ export class TextGenerationEngine {
     let result;
     try {
       result = await this.#execute(request);
-      this.#recordRun(stats, request.featureId, { result });
+      this.#recordRun(stats, request.featureId, {
+        result,
+        aborted: !!signal?.aborted,
+      });
     } catch (error) {
-      this.#recordRun(stats, request.featureId, { error });
+      this.#recordRun(stats, request.featureId, {
+        error,
+        aborted: !!signal?.aborted,
+      });
       throw error;
     } finally {
       signal?.removeEventListener("abort", cancel);
@@ -607,9 +628,7 @@ export class TextGenerationEngine {
       if (!settled) {
         this.cancel();
         const result = await completion?.catch(() => null);
-        if (result) {
-          this.#recordRun(stats, request.featureId, { result });
-        }
+        this.#recordRun(stats, request.featureId, { result, aborted: true });
       }
     }
   }
