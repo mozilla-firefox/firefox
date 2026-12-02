@@ -6,6 +6,7 @@ import {
   html,
   LitElement,
   classMap,
+  styleMap,
 } from "chrome://global/content/vendor/lit.all.mjs";
 import { tokensTable, variableLookupTable } from "../dist/tokens-table.mjs";
 import styles from "./tokens-table.css";
@@ -343,7 +344,9 @@ class TokensTable extends LitElement {
     return html`
       <div
         class="default-preview"
-        style="${this.getDisplayProperty(category)}: ${HCM_MAP[value] ?? value}"
+        style=${styleMap({
+          [this.getDisplayProperty(category)]: HCM_MAP[value] ?? value,
+        })}
       ></div>
     `;
   }
@@ -356,7 +359,7 @@ class TokensTable extends LitElement {
     return html`
       <div
         class="outline-preview"
-        style="${property}: ${HCM_MAP[value] ?? value};"
+        style=${styleMap({ [property]: HCM_MAP[value] ?? value })}
       ></div>
     `;
   }
@@ -365,8 +368,9 @@ class TokensTable extends LitElement {
     return html`
       <div class="text-wrapper">
         <p
-          style="${this.getDisplayProperty(category)}: ${HCM_MAP[value] ??
-          value};"
+          style=${styleMap({
+            [this.getDisplayProperty(category)]: HCM_MAP[value] ?? value,
+          })}
         >
           The quick brown fox jumps over the lazy dog
         </p>
@@ -380,7 +384,7 @@ class TokensTable extends LitElement {
     return html`
       <div
         class="icon-preview"
-        style="${property}: ${HCM_MAP[value] ?? value};"
+        style=${styleMap({ [property]: HCM_MAP[value] ?? value })}
       ></div>
     `;
   }
@@ -390,7 +394,7 @@ class TokensTable extends LitElement {
     return html`
       <a
         class=${classMap({ "link-preview": true, outline: hasOutline })}
-        style="color: ${HCM_MAP[value] ?? value};"
+        style=${styleMap({ color: HCM_MAP[value] ?? value })}
       >
         Click me!
       </a>
@@ -405,7 +409,10 @@ class TokensTable extends LitElement {
     let isSize = tokenName.includes("size") || tokenName.includes("height");
     let items = isSize
       ? html`
-          <div class="item" style="height: ${value};width: ${value};"></div>
+          <div
+            class="item"
+            style=${styleMap({ height: value, width: value })}
+          ></div>
         `
       : html`
           <div class="item"></div>
@@ -415,7 +422,7 @@ class TokensTable extends LitElement {
     return html`
       <div
         class="space-size-preview space-size-background"
-        style="gap: ${value};"
+        style=${styleMap({ gap: value })}
       >
         ${items}
       </div>
@@ -433,7 +440,7 @@ class TokensTable extends LitElement {
         <div class="motion-preview">
           <div
             class="surface"
-            style="--motion-preview-transform: ${transform};"
+            style=${styleMap({ "--motion-preview-transform": transform })}
           ></div>
         </div>
       `;
@@ -444,7 +451,7 @@ class TokensTable extends LitElement {
       : "animation-timing-function";
     return html`
       <div class="motion-preview">
-        <div class="item" style="${property}: ${value};"></div>
+        <div class="item" style=${styleMap({ [property]: value })}></div>
       </div>
     `;
   }
@@ -452,7 +459,7 @@ class TokensTable extends LitElement {
   paddingTemplate(_, value) {
     return html`
       <div class="space-size-background">
-        <div class="padding-item outer" style="padding: ${value}">
+        <div class="padding-item outer" style=${styleMap({ padding: value })}>
           <div class="padding-item inner"></div>
         </div>
       </div>
@@ -463,7 +470,7 @@ class TokensTable extends LitElement {
     return html`
       <div
         class="shadow-preview"
-        style="box-shadow: ${HCM_MAP[value] ?? value};"
+        style=${styleMap({ "box-shadow": HCM_MAP[value] ?? value })}
       ></div>
     `;
   }
