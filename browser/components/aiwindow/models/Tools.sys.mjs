@@ -862,16 +862,6 @@ export async function searchBrowsingHistory(toolParams, conversation) {
   });
 
   conversation.addSeenUrls(result.results.map(({ url }) => url));
-  // An about: URL in a tool result gets no URL token on its own, and a model
-  // that sees a bare about:smartpage URL can make up a token for it, which
-  // leaves the link in its reply empty. Register the token, as createAITab
-  // does, so the model gets a token it can echo.
-  const smartPagePrefix = lazy.AITab.buildViewerURL("");
-  for (const { url } of result.results) {
-    if (url.startsWith(smartPagePrefix)) {
-      conversation.convertUrlToToken(url);
-    }
-  }
   // Set history result on convsersation so it can be
   // sent to the content page.
   conversation.addHistoryResults(
