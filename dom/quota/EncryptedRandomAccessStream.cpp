@@ -9,7 +9,6 @@
 #include "ErrorList.h"
 #include "mozilla/Assertions.h"
 #include "mozilla/CheckedInt.h"
-#include "mozilla/DebugOnly.h"
 #include "mozilla/EndianUtils.h"
 #include "mozilla/Span.h"
 #include "mozilla/ipc/RandomAccessStreamParams.h"
@@ -540,10 +539,8 @@ NS_IMETHODIMP EncryptedRandomAccessStreamBase::SetEOF() {
                                       ? sMaxTextLength
                                       : mLogicalPosition % sMaxTextLength);
 
-  DebugOnly<bool> grow;
-  if (mLogicalPosition > mLogicalSize) {
-    grow = true;
-
+  const bool grow = mLogicalPosition > mLogicalSize;
+  if (grow) {
     auto rv = ZeroExtendTo(mLogicalPosition);
     if (NS_FAILED(rv)) {
       return rv;
@@ -555,60 +552,75 @@ NS_IMETHODIMP EncryptedRandomAccessStreamBase::SetEOF() {
     MOZ_ASSERT(mLogicalSize == mLogicalPosition);
     MOZ_ASSERT(mCurrentBlockTextLength == targetBlockNewOffset);
   } else {
-    grow = false;
-
     if (targetBlockIndex != mCurrentBlockIndex || !mBlockLoaded) {
-      // If the current block is past the target block, the current
-      // block will be truncated by this SetEOF operation and so we
-      // don't have to save it.
-      if (mBlockDirty && mCurrentBlockIndex < targetBlockIndex) {
-        const auto rv = SaveCurrentBlock();
-        if (NS_FAILED(rv)) {
-          return rv;
-        }
+      auto rv = SaveCurrentBlock();
+      if (NS_FAILED(rv)) {
+        return rv;
       }
-      const auto rv = LoadBlock(targetBlockIndex);
+      rv = LoadBlock(targetBlockIndex);
       if (NS_FAILED(rv)) {
         return rv;
       }
     }
 
     MOZ_ASSERT(mCurrentBlockIndex == targetBlockIndex);
+  }
+
+  // |ZeroExtendTo()| doesn't save the last block, so after growing, the target
+  // block is either already on disk (when growing within it) or not yet
+  // counted in |mTotalBlockCount| (when it is a new block). Either way, no
+  // block past the target block remains on disk.
+  MOZ_ASSERT_IF(grow, mTotalBlockCount == targetBlockIndex ||
+                          mTotalBlockCount == targetBlockIndex + 1);
+  // When shrinking, |mTotalBlockCount| is either:
+  // - |targetBlockIndex| when shrinking within an unsaved new block,
+  // - |targetBlockIndex + 1| when shrinking within the last block on disk, or
+  // - larger when blocks past the target block remain on disk, which step 2
+  //   truncates.
+  MOZ_ASSERT_IF(
+      !grow,
+      (mBlockLoaded && mBlockDirty && mTotalBlockCount == targetBlockIndex) ||
+          ((mLogicalSize - 1) / sMaxTextLength == targetBlockIndex &&
+           mTotalBlockCount == targetBlockIndex + 1) ||
+          mTotalBlockCount > targetBlockIndex + 1);
+
+  // 2. If blocks past the target block remain on disk, truncate to a size that
+  //    is not a multiple of the block size first, so that a crash before the
+  //    target block is rewritten leaves a file that Create() rejects, instead
+  //    of one with stale blocks past the shortened block. See bug 2072949.
+  if (mTotalBlockCount > targetBlockIndex + 1) {
+    const auto newPhysicalSize =
+        CheckedInt64(targetBlockIndex + 1) * sBlockSize - 1;
+    if (!newPhysicalSize.isValid()) {
+      return NS_ERROR_FILE_TOO_BIG;
+    }
+    auto rv = mBaseStream->Seek(NS_SEEK_SET, newPhysicalSize.value());
+    if (NS_FAILED(rv)) {
+      return rv;
+    }
+    rv = mBaseStream->SetEOF();
+    if (NS_FAILED(rv)) {
+      return rv;
+    }
+    mTotalBlockCount = targetBlockIndex + 1;
+  }
+
+  // 3. Commit the shrunk state and persist the target block.
+  if (!grow) {
     mLogicalSize = mLogicalPosition;
     mCurrentBlockTextLength = targetBlockNewOffset;
-
     // Shrinking the text length leaves truncated plaintext in the block.
     // PadPlainBuffer overwrites it with random bytes, which invalidates the
     // AEAD tag, so the whole block must be re-encrypted.
     mBlockDirty = true;
   }
 
-  // 2. Persist the target block. For a grown stream this is the appended final
-  //    block, so |SaveCurrentBlock| also bumps |mTotalBlockCount| to count it.
-  auto rv = SaveCurrentBlock();
+  const auto rv = SaveCurrentBlock();
   if (NS_FAILED(rv)) {
     return rv;
   }
-  MOZ_ASSERT_IF(grow, mTotalBlockCount == targetBlockIndex + 1);
-  mTotalBlockCount = targetBlockIndex + 1;  // Necessary for the shrink case.
 
-  // TODO: Not crash safe: crashing between the block rewrite above and the
-  // truncation below leaves a file that Create() accepts but that cannot be
-  // read past the shortened block. See bug 2072949.
-
-  // 3. Truncate the base stream.
-  const auto newPhysicalSize = CheckedInt64(mTotalBlockCount) * sBlockSize;
-  if (!newPhysicalSize.isValid()) {
-    return NS_ERROR_FILE_TOO_BIG;
-  }
-  rv = mBaseStream->Seek(NS_SEEK_SET, newPhysicalSize.value());
-  if (NS_FAILED(rv)) {
-    return rv;
-  }
-  rv = mBaseStream->SetEOF();
-  if (NS_FAILED(rv)) {
-    return rv;
-  }
+  MOZ_ASSERT(mTotalBlockCount == targetBlockIndex + 1);
 
   return NS_OK;
 }

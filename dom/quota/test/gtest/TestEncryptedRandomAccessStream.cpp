@@ -434,6 +434,9 @@ class SetEOFBufferedExpandEncryptedRandomAccessStreamTest
 class GetSizeAfterSetEOFEncryptedRandomAccessStreamTest
     : public testing::TestWithParam<size_t> {};
 
+class SetEOFInterruptedTruncateEncryptedRandomAccessStreamTest
+    : public testing::TestWithParam<size_t> {};
+
 // -------------------------
 // Tests covering Create()
 // -------------------------
@@ -2706,6 +2709,53 @@ TEST(EncryptedRandomAccessStreamTest,
   }
 }
 
+// --- Interrupting a truncation before the target block is rewritten ---
+
+// Emulates a crash between truncating the base stream and rewriting the target
+// block: encryption fails, so |SetEOF()| stops right after the truncation. The
+// stream left behind must be rejected when it is opened again, rather than
+// reporting the stale pre-truncation size or data. See bug 2072949.
+TEST_P(SetEOFInterruptedTruncateEncryptedRandomAccessStreamTest,
+       EncryptedRandomAccessStream_setEOFInterruptedTruncateFailsToOpen) {
+  const size_t targetSize = GetParam();
+
+  auto res = CreateEncryptedFileStream(kSetEOFOriginalSize);
+  ASSERT_TRUE(res.isOk());
+
+  auto fileStream = res.unwrap();
+  ASSERT_TRUE(fileStream.mStream);
+
+  {
+    EncryptFailingDummyRandomAccessCipherStrategy strategy;
+    auto streamRes = EncryptedRandomAccessStream<
+        EncryptFailingDummyRandomAccessCipherStrategy>::
+        Create(strategy, WrapNotNull(fileStream.mStream),
+               EncryptFailingDummyRandomAccessCipherStrategy::KeyType{});
+    ASSERT_TRUE(streamRes.isOk());
+    auto stream = streamRes.unwrap();
+
+    ASSERT_EQ(stream->Seek(nsISeekableStream::NS_SEEK_SET,
+                           static_cast<int64_t>(targetSize)),
+              NS_OK);
+    ASSERT_EQ(stream->SetEOF(), NS_ERROR_CORRUPTED_CONTENT);
+  }
+
+  ASSERT_EQ(fileStream.mStream->Seek(nsISeekableStream::NS_SEEK_END, 0), NS_OK);
+  int64_t physicalSize = -1;
+  ASSERT_EQ(fileStream.mStream->Tell(&physicalSize), NS_OK);
+  // The stream size is now invalid.
+  EXPECT_EQ(physicalSize,
+            static_cast<int64_t>(EncryptedRandomAccessBlock::BlockSize - 1));
+
+  DummyRandomAccessCipherStrategy dummyStrategy;
+  auto streamRes =
+      EncryptedRandomAccessStream<DummyRandomAccessCipherStrategy>::Create(
+          dummyStrategy, WrapNotNull(fileStream.mStream),
+          DummyRandomAccessCipherStrategy::KeyType{});
+  ASSERT_TRUE(streamRes.isErr());
+  EXPECT_EQ(streamRes.unwrapErr(), NS_ERROR_CORRUPTED_CONTENT);
+}
+
 // --- Calling SetEOF() on a closed stream ---
 
 TEST(EncryptedRandomAccessStreamTest,
@@ -3138,6 +3188,22 @@ INSTANTIATE_TEST_SUITE_P(
       }
       if (aInfo.param == kMaxTextLength + kTextLength) {
         return "GrowIntoSecondBlock";
+      }
+      MOZ_CRASH("Unexpected target size.");
+    });
+
+// Both shrink the two-block stream to the first block, leaving the target block
+// either partially filled or full.
+INSTANTIATE_TEST_SUITE_P(
+    EncryptedRandomAccessStreamSetEOFInterruptedTruncate,
+    SetEOFInterruptedTruncateEncryptedRandomAccessStreamTest,
+    testing::Values(kMaxTextLength / 2, kMaxTextLength),
+    [](const testing::TestParamInfo<size_t>& aInfo) -> std::string {
+      if (aInfo.param == kMaxTextLength / 2) {
+        return "ShrinkToPartialBlock";
+      }
+      if (aInfo.param == kMaxTextLength) {
+        return "ShrinkToFullBlock";
       }
       MOZ_CRASH("Unexpected target size.");
     });
