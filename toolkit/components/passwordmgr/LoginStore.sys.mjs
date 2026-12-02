@@ -64,6 +64,10 @@ const kDataVersion = 3;
 
 const MAX_DATE_MS = 8640000000000000;
 
+function isPlainObject(value) {
+  return !!value && typeof value == "object" && !Array.isArray(value);
+}
+
 // LoginStore
 
 /**
@@ -135,30 +139,51 @@ LoginStore.prototype._backupHandler = async function () {
  * Synchronously work on the data just loaded into memory.
  */
 LoginStore.prototype._dataPostProcessor = function (data) {
-  if (data.nextId === undefined) {
-    data.nextId = 1;
+  if (!isPlainObject(data)) {
+    console.error("Ignoring logins data that is not an object.");
+    data = {};
   }
 
   // Create any arrays that are not present in the saved file.
-  if (!data.logins) {
+  if (!Array.isArray(data.logins)) {
     data.logins = [];
   }
 
-  if (!data.potentiallyVulnerablePasswords) {
+  let loginCount = data.logins.length;
+  data.logins = data.logins.filter(isPlainObject);
+  if (data.logins.length < loginCount) {
+    console.error(
+      `Ignoring ${loginCount - data.logins.length} logins that are not objects.`
+    );
+  }
+
+  if (!Array.isArray(data.potentiallyVulnerablePasswords)) {
     data.potentiallyVulnerablePasswords = [];
   }
 
+  let maxId = data.logins.reduce(
+    (max, login) =>
+      Number.isSafeInteger(login.id) ? Math.max(max, login.id) : max,
+    0
+  );
+  data.nextId = Math.max(
+    Number.isSafeInteger(data.nextId) ? data.nextId : 0,
+    maxId + 1
+  );
+
   // Migrate breach alert dismissals from the separate map into per-login fields.
-  if (data.dismissedBreachAlertsByLoginGUID) {
+  let dismissals = data.dismissedBreachAlertsByLoginGUID;
+  if (isPlainObject(dismissals)) {
     for (let login of data.logins) {
-      if (login.guid in data.dismissedBreachAlertsByLoginGUID) {
-        const { timeBreachAlertDismissed } =
-          data.dismissedBreachAlertsByLoginGUID[login.guid];
-        login.timeLastBreachAlertDismissed = timeBreachAlertDismissed;
+      let dismissal = Object.hasOwn(dismissals, login.guid)
+        ? dismissals[login.guid]
+        : null;
+      if (isPlainObject(dismissal)) {
+        login.timeLastBreachAlertDismissed = dismissal.timeBreachAlertDismissed;
       }
     }
-    delete data.dismissedBreachAlertsByLoginGUID;
   }
+  delete data.dismissedBreachAlertsByLoginGUID;
 
   // sanitize dates in logins
   if (!("version" in data) || data.version < 3) {
