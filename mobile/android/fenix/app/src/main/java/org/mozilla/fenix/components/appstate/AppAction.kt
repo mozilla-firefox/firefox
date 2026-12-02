@@ -796,6 +796,13 @@ sealed class AppAction : Action {
         data class RefreshRequested(val source: LiveMatchRefreshSource) : SportsWidgetAction()
 
         /**
+         * Dispatched when the homepage enters or leaves the foreground.
+         *
+         * @property isInForeground Whether the homepage is in the foreground.
+         */
+        data class HomepageForegroundChanged(val isInForeground: Boolean) : SportsWidgetAction()
+
+        /**
          * Dispatched when new match data is available. Clears any active error.
          *
          * @property matchCards The new [MatchCard]s to display or empty if there is no match to show.

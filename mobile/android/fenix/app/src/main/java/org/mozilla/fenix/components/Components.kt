@@ -387,6 +387,9 @@ class Components(
                             fetchMinIntervalSeconds = {
                                 FxNimbus.features.homepageWrexhamWidget.value().fetchThrottleSeconds
                             },
+                            livePollIntervalSeconds = {
+                                FxNimbus.features.homepageWrexhamWidget.value().liveMatchPollIntervalSeconds
+                            },
                             is24HourFormat = { DateFormat.is24HourFormat(context) },
                             visualCompletenessQueue = performance.visualCompletenessQueue,
                         ),

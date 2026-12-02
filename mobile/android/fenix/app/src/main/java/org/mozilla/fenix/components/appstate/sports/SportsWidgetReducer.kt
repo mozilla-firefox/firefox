@@ -28,6 +28,11 @@ internal object SportsWidgetReducer {
             is SportsWidgetAction.DebugToolVisibilityChanged ->
                 state.copy(sportsWidgetState = state.sportsWidgetState.copy(isDebugToolVisible = action.isVisible))
 
+            is SportsWidgetAction.HomepageForegroundChanged ->
+                state.copy(
+                    sportsWidgetState = state.sportsWidgetState.copy(isHomepageInForeground = action.isInForeground)
+                )
+
             SportsWidgetAction.FetchMatches,
             is SportsWidgetAction.RefreshRequested -> state
         }

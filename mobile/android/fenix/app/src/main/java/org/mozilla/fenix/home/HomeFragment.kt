@@ -1310,6 +1310,7 @@ class HomeFragment : Fragment(), UserInteractionHandler, OnLongPressedListener {
         evaluateMessagesForMicrosurvey(components)
 
         val appStore = components.appStore
+        appStore.dispatch(AppAction.SportsWidgetAction.HomepageForegroundChanged(isInForeground = true))
         if (appStore.state.sportsWidgetState.let { it.isFeatureEnabled && it.isVisible }) {
             appStore.dispatch(AppAction.SportsWidgetAction.FetchMatches)
         }
@@ -1324,6 +1325,10 @@ class HomeFragment : Fragment(), UserInteractionHandler, OnLongPressedListener {
         // Counterpart to the update in onResume to keep the last access timestamp of the selected
         // tab up-to-date.
         requireComponents.useCases.sessionUseCases.updateLastAccess()
+
+        requireComponents.appStore.dispatch(
+            AppAction.SportsWidgetAction.HomepageForegroundChanged(isInForeground = false)
+        )
     }
 
     override fun onStop() {

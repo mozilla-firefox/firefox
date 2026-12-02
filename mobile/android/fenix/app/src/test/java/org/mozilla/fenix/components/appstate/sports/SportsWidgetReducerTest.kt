@@ -30,6 +30,13 @@ class SportsWidgetReducerTest {
     }
 
     @Test
+    fun `GIVEN isHomepageInForeground is false WHEN HomepageForegroundChanged is dispatched THEN isHomepageInForeground is true`() {
+        val updatedState = SportsWidgetReducer.reduce(AppState(), SportsWidgetAction.HomepageForegroundChanged(true))
+
+        assertTrue(updatedState.sportsWidgetState.isHomepageInForeground)
+    }
+
+    @Test
     fun `GIVEN errorState is set WHEN MatchCardsUpdated is dispatched THEN matchCards is set and errorState is cleared`() {
         val initialState = AppState(sportsWidgetState = SportsWidgetState(errorState = SportCardErrorState.LoadFailed))
         val matchCards = FakeMatchCardScenario.Live.build()

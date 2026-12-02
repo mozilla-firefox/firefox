@@ -14,6 +14,7 @@ import org.mozilla.fenix.home.sports.SportCardErrorState
  * @property isVisible Whether the user has chosen to show the widget on the homepage.
  * @property matchCards The [MatchCard]s to render or empty when no match data is available.
  * @property errorState The [SportCardErrorState] if the last fetch failed, null otherwise.
+ * @property isHomepageInForeground Whether the homepage is displayed and in the foreground.
  * @property isDebugToolVisible Whether the debug tool for adjusting [SportsWidgetState] is displayed on the homepage.
  */
 data class SportsWidgetState(
@@ -21,6 +22,7 @@ data class SportsWidgetState(
     val isVisible: Boolean = false,
     val matchCards: List<MatchCard> = emptyList(),
     val errorState: SportCardErrorState? = null,
+    val isHomepageInForeground: Boolean = false,
     val isDebugToolVisible: Boolean = false,
 ) {
     /**

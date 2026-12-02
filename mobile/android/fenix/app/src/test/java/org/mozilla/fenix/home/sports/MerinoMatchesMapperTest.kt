@@ -101,6 +101,13 @@ class MerinoMatchesMapperTest {
     }
 
     @Test
+    fun `GIVEN a kickoff WHEN mapped THEN kickoff is set`() {
+        val match = mapFirstMatch(match(kickoff = "2026-10-10T18:00:00Z"))
+
+        assertEquals(Instant.parse("2026-10-10T18:00:00Z"), match.kickoff)
+    }
+
+    @Test
     fun `GIVEN a locale that puts the day first WHEN mapped THEN the date follows the locale order`() {
         val match =
             matches(current = listOf(match(kickoff = "2026-10-10T18:00:00Z")))
@@ -130,6 +137,7 @@ class MerinoMatchesMapperTest {
 
         assertEquals("", match.date)
         assertEquals("", match.time)
+        assertNull(match.kickoff)
     }
 
     @Test

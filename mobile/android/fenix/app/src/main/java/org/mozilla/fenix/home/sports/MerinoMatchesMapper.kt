@@ -42,7 +42,8 @@ internal fun MerinoMatches.toMatchCards(
     }
 
 private fun MerinoMatch.toMatch(zoneId: ZoneId, locale: Locale, is24HourFormat: Boolean): Match {
-    val matchStartTime = parseInstant(kickoff)?.atZone(zoneId)
+    val kickoffInstant = parseInstant(kickoff)
+    val matchStartTime = kickoffInstant?.atZone(zoneId)
     return Match(
         globalEventId = id,
         date = matchStartTime?.formatDate(locale).orEmpty(),
@@ -56,6 +57,7 @@ private fun MerinoMatch.toMatch(zoneId: ZoneId, locale: Locale, is24HourFormat: 
         awayPenalty = awayPenaltyScore,
         clock = clock,
         updatedAt = parseInstant(updatedAt),
+        kickoff = kickoffInstant,
     )
 }
 

@@ -1367,6 +1367,12 @@ features:
           upstream cache TTL is also lowered, otherwise users will see no fresher data.
         type: Int
         default: 60
+      live-match-poll-interval-seconds:
+        description: >
+          Interval, in seconds, between Sports Widget fetches while a match is live and the homepage
+          is shown. This should not be less than the upstream cache TTL or fetch-throttle-seconds.
+        type: Int
+        default: 60
 
   webcompat-reporter-enhancements:
     no-lint: [MISSING_CONTACTS]
