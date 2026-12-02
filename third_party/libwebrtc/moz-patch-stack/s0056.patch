@@ -214,7 +214,7 @@ index 6067ea57ef..5b1eb36fe3 100644
                                     int current_delay_ms,
                                     int target_delay_ms,
 diff --git a/video/rtp_video_stream_receiver2.cc b/video/rtp_video_stream_receiver2.cc
-index 2971ec8575..124dccef4e 100644
+index f0ce62866c..b0f22ea288 100644
 --- a/video/rtp_video_stream_receiver2.cc
 +++ b/video/rtp_video_stream_receiver2.cc
 @@ -262,6 +262,7 @@ RtpVideoStreamReceiver2::RtpVideoStreamReceiver2(

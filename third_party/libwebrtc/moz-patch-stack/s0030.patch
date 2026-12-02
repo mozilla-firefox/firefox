@@ -25,7 +25,7 @@ index 3b8cd06c03..e497f51876 100644
  
        // Payload types for ULPFEC and RED, respectively.
 diff --git a/video/rtp_video_stream_receiver2.cc b/video/rtp_video_stream_receiver2.cc
-index 715d6dea9c..7fa474b17d 100644
+index 27e454f46b..21838babc2 100644
 --- a/video/rtp_video_stream_receiver2.cc
 +++ b/video/rtp_video_stream_receiver2.cc
 @@ -1562,7 +1562,7 @@ void RtpVideoStreamReceiver2::StartReceive() {

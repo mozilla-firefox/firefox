@@ -167,7 +167,7 @@ index dab8c76181..f609ee21fe 100644
  }
  
 diff --git a/video/rtp_video_stream_receiver2.cc b/video/rtp_video_stream_receiver2.cc
-index 66dfc88ce0..c1a90c67da 100644
+index 0f9f8de1a3..af5d61fdc3 100644
 --- a/video/rtp_video_stream_receiver2.cc
 +++ b/video/rtp_video_stream_receiver2.cc
 @@ -91,6 +91,7 @@
