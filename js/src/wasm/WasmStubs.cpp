@@ -2180,7 +2180,7 @@ static bool GenerateImportJitExit(MacroAssembler& masm,
 
   AssertExpectedSP(masm);
 
-  // The JS ABI uses the following layout:
+  // Without ENABLE_WASM_JSPI, the JS ABI uses the following layout:
   //
   //   | caller's frame | <-  aligned to WasmStackAlignment
   //   +----------------+
@@ -2194,6 +2194,42 @@ static bool GenerateImportJitExit(MacroAssembler& masm,
   //   | defined args   |
   //   | ...            |
   //   | this           | <- If this is JitStack-aligned, the layout will be too
+  //   +................+
+  //   | callee token   | <- PreFrame
+  //   | descriptor     | <---- sp after allocating stack frame
+  //   +----------------+
+  //   | return address |
+  //   | frame pointer  | <- Must be JitStack-aligned
+  //
+  // With ENABLE_WASM_JSPI, the stub may be entered on a continuation stack, and
+  // the JS callee must run on the main stack; see [SMDOC] Wasm dynamic stack
+  // switches on 'exit'. A stack-save area, which includes the saved instance
+  // slot, is allocated below fp first. It is addressed relative to fp, so it
+  // stays on the incoming stack:
+  //
+  //   | caller's frame |
+  //   +----------------+
+  //   | return address |
+  //   | caller fp      | <---- fp
+  //   +................+
+  //   | saved instance | <- Value-sized; the instance is in its highest word
+  //   | saved handlers |
+  //   | saved stack    | <- savedStackSlots, fp - offsetOfStackSaveSlots
+  //   | padding?       |
+  //   +----------------+ <- fp - sizeOfStackSaveArea
+  //
+  // The JIT frame is then allocated at the main stack's sp if the stub switched
+  // stacks, or directly below the stack-save area otherwise:
+  //
+  //   | padding?       | <- Restores sp == fp (mod JitStackAlignment)
+  //   +................+
+  //   | unused         | <- Where the instance would be saved without JSPI
+  //   | padding?       |
+  //   | undefined args?|
+  //   | ...            |
+  //   | defined args   |
+  //   | ...            |
+  //   | this           |
   //   +................+
   //   | callee token   | <- PreFrame
   //   | descriptor     | <---- sp after allocating stack frame
@@ -2301,7 +2337,8 @@ static bool GenerateImportJitExit(MacroAssembler& masm,
 
   // 5. Preserve the instance register. We store it at a fixed negative offset
   // to the frame pointer so that we can recover it after the call without
-  // needing to know how many arguments were passed.
+  // needing to know how many arguments were passed, or which stack the JIT
+  // frame is on.
   Address savedInstanceReg(FramePointer, -int32_t(sizeof(size_t)));
   masm.storePtr(InstanceReg, savedInstanceReg);
 
