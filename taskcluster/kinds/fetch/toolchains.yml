@@ -333,7 +333,7 @@ mingw-w64:
     fetch:
         type: git
         repo: https://git.code.sf.net/p/mingw-w64/mingw-w64
-        revision: ae5227f620699c8d532609ae30dc66432b903dab
+        revision: 7e515116e12194c0417cd80a51a52c1c60fcbb63
 
 mingw-w64-trunk:
     description: mingw-w64 master branch source code
