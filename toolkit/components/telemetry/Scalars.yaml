@@ -1697,43 +1697,6 @@ preferences:
       - 'firefox'
     record_in_processes:
       - main
-webrtc.video:
-  recv_codec_used:
-    bug_numbers:
-      - 1556766
-    description: >
-      The video codec used for receiving video on a WebRTC call.
-    expires: "never"
-    kind: uint
-    keyed: true
-    notification_emails:
-      - dminor@mozilla.com
-      - nohlmeier@mozilla.com
-    release_channel_collection: opt-out
-    products:
-      - 'firefox'
-      - 'fennec'
-    record_in_processes:
-      - 'content'
-
-  send_codec_used:
-    bug_numbers:
-      - 1556766
-    description: >
-      The video codec used for sending video on a WebRTC call.
-    expires: "never"
-    kind: uint
-    keyed: true
-    notification_emails:
-      - dminor@mozilla.com
-      - nohlmeier@mozilla.com
-    release_channel_collection: opt-out
-    products:
-      - 'firefox'
-      - 'fennec'
-    record_in_processes:
-      - 'content'
-
 media:
   element_in_page_count:
     bug_numbers:
