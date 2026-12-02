@@ -125,7 +125,6 @@
 #else
 namespace mozilla {
 namespace dom {
-class AnonymousContentOptions;
 class BooleanOrImportNodeOptions;
 class ElementCreationOptionsOrString;
 }  // namespace dom
@@ -1462,8 +1461,7 @@ class Document : public nsINode,
    */
   nsresult GetSrcdocData(nsAString& aSrcdocData);
 
-  already_AddRefed<AnonymousContent> InsertAnonymousContent(
-      const AnonymousContentOptions& aOptions, ErrorResult&);
+  already_AddRefed<AnonymousContent> InsertAnonymousContent(ErrorResult&);
   void RemoveAnonymousContent(AnonymousContent&);
   nsTArray<RefPtr<AnonymousContent>>& GetAnonymousContents() {
     return mAnonymousContents;

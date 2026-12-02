@@ -191,8 +191,7 @@ bool AccessibleCaret::IsInPositionFixedSubtree() const {
 }
 
 void AccessibleCaret::InjectCaretElement(Document* aDocument) {
-  mCaretElementHolder = aDocument->InsertAnonymousContent(
-      AnonymousContentOptions{}, IgnoreErrors());
+  mCaretElementHolder = aDocument->InsertAnonymousContent(IgnoreErrors());
   MOZ_RELEASE_ASSERT(mCaretElementHolder, "We must have anonymous content!");
 
   CreateCaretElement();

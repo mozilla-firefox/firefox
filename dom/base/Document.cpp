@@ -9327,7 +9327,6 @@ void Document::CreateCustomContentContainerIfNeeded() {
   container->SetAttr(kNameSpaceID_None, nsGkAtoms::_class,
                      u"moz-custom-content-container"_ns, false,
                      IsKnownNewAttr::Yes);
-
   nsAutoScriptBlocker scriptBlocker;
   BindContext context(*root, BindContext::ForNativeAnonymous);
   if (NS_WARN_IF(NS_FAILED(container->BindToTree(context, *root)))) {
@@ -9347,9 +9346,8 @@ void Document::CreateCustomContentContainerIfNeeded() {
 }
 
 already_AddRefed<AnonymousContent> Document::InsertAnonymousContent(
-    const AnonymousContentOptions& aOptions, ErrorResult& aRv) {
-  RefPtr<AnonymousContent> anonContent =
-      AnonymousContent::Create(*this, aOptions.mPrintable);
+    ErrorResult& aRv) {
+  RefPtr<AnonymousContent> anonContent = AnonymousContent::Create(*this);
   if (!anonContent) {
     aRv.Throw(NS_ERROR_OUT_OF_MEMORY);
     return nullptr;
@@ -14922,36 +14920,6 @@ already_AddRefed<Document> Document::CreateStaticClone(
       static_cast<dom::ReferrerInfo*>(mReferrerInfo.get())->Clone();
   clonedDoc->mPreloadReferrerInfo = clonedDoc->mReferrerInfo;
   CachePrintSelectionRanges(*this, *clonedDoc);
-
-  BooleanOrImportNodeOptions cloneOptions;
-  cloneOptions.SetAsBoolean() = true;
-
-  for (auto& content : mAnonymousContents) {
-    if (!content->IsPrintable()) {
-      continue;
-    }
-
-    AnonymousContentOptions acOptions;
-    acOptions.mPrintable = true;
-    RefPtr destination =
-        clonedDoc->InsertAnonymousContent(acOptions, IgnoreErrors());
-
-    if (NS_WARN_IF(!destination)) {
-      continue;
-    }
-
-    for (nsIContent* child = content->Root()->GetFirstChild(); child;
-         child = child->GetNextSibling()) {
-      RefPtr clonedChild =
-          clonedDoc->ImportNode(*child, cloneOptions, IgnoreErrors());
-
-      if (NS_WARN_IF(!clonedChild)) {
-        continue;
-      }
-
-      destination->Root()->AppendChild(*clonedChild, IgnoreErrors());
-    }
-  }
 
   // We're done with the clone, embed ourselves into the document viewer and
   // clone our children. The order here is pretty important, because our

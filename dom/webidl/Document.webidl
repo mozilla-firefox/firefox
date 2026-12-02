@@ -546,9 +546,6 @@ partial interface Document {
   [ChromeOnly] readonly attribute DOMString? sandboxFlagsAsString;
 };
 
-dictionary AnonymousContentOptions {
-  boolean printable = false;
-};
 
 /**
  * Chrome document anonymous content management.
@@ -557,7 +554,7 @@ dictionary AnonymousContentOptions {
  */
 partial interface Document {
   [ChromeOnly, NewObject, Throws]
-  AnonymousContent insertAnonymousContent(optional AnonymousContentOptions options = {});
+  AnonymousContent insertAnonymousContent();
 
   /**
    * Removes the element inserted into the CanvasFrame given an AnonymousContent
