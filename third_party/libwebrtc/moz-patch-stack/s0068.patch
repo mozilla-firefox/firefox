@@ -10,7 +10,7 @@ Mercurial Revision: https://hg.mozilla.org/mozilla-central/rev/46fb51c90709be64c
  1 file changed, 1 insertion(+), 1 deletion(-)
 
 diff --git a/webrtc.gni b/webrtc.gni
-index 015dd9ecc1..8612f7d293 100644
+index c134f39258..6cc3fdf687 100644
 --- a/webrtc.gni
 +++ b/webrtc.gni
 @@ -295,7 +295,7 @@ declare_args() {

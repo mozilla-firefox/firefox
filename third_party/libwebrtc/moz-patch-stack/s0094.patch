@@ -78,7 +78,7 @@ index 2eddb1bff8..a0451624b3 100644
  # The hermetic Python interpreter to use by default.
  script_executable = "//third_party/cpython3/host/bin/python3"
 diff --git a/BUILD.gn b/BUILD.gn
-index 6bab0920fb..ef879f842f 100644
+index e968e5598e..f0c2df8181 100644
 --- a/BUILD.gn
 +++ b/BUILD.gn
 @@ -21,8 +21,8 @@
@@ -112,7 +112,7 @@ index 6bab0920fb..ef879f842f 100644
      defines = []
  
      deps = [
-@@ -1038,7 +1038,7 @@ rtc_static_library("dcsctp") {
+@@ -1042,7 +1042,7 @@ rtc_static_library("dcsctp") {
    visibility = [ "//:default" ]
    sources = []
    complete_static_lib = true
@@ -121,7 +121,7 @@ index 6bab0920fb..ef879f842f 100644
    defines = []
    deps = [
      "net/dcsctp/public:factory",
-@@ -1076,7 +1076,7 @@ group("poison_default_neural_residual_echo_estimator") {
+@@ -1080,7 +1080,7 @@ group("poison_default_neural_residual_echo_estimator") {
  if (!build_with_chromium) {
    # Write debug logs to gn_logs.txt.
    # This is also required for Siso builds.
@@ -754,7 +754,7 @@ index 2fcd3c144a..59959a0bb0 100644
  import("../webrtc.gni")
  
 diff --git a/test/BUILD.gn b/test/BUILD.gn
-index d44aea8210..bfd9b64e28 100644
+index 555146b9c4..0dec68eab8 100644
 --- a/test/BUILD.gn
 +++ b/test/BUILD.gn
 @@ -6,10 +6,10 @@
@@ -770,7 +770,7 @@ index d44aea8210..bfd9b64e28 100644
    import("//third_party/jni_zero/jni_zero.gni")
  }
  
-@@ -464,7 +464,7 @@ if (is_ios && !build_with_chromium) {
+@@ -466,7 +466,7 @@ if (is_ios && !build_with_chromium) {
      testonly = true
      visibility = [ "*" ]
      sources = [ "ios/google_test_runner.mm" ]
@@ -802,7 +802,7 @@ index 99ed2dc3c6..3d23c13b02 100644
    }
  }
 diff --git a/webrtc.gni b/webrtc.gni
-index 2b73010202..3c0b315b36 100644
+index 0b6e3f2418..5de6be686f 100644
 --- a/webrtc.gni
 +++ b/webrtc.gni
 @@ -5,12 +5,12 @@
@@ -854,7 +854,7 @@ index 2b73010202..3c0b315b36 100644
  }
  
  if (build_with_chromium) {
-@@ -375,8 +375,8 @@ rtc_common_configs = [ webrtc_root + ":common_config" ]
+@@ -380,8 +380,8 @@ rtc_common_configs = [ webrtc_root + ":common_config" ]
  
  if (is_mac || is_ios) {
    if (filter_include(default_compiler_configs,
@@ -865,7 +865,7 @@ index 2b73010202..3c0b315b36 100644
    }
  }
  
-@@ -399,7 +399,7 @@ rtc_common_inherited_config = webrtc_root + ":common_inherited_config"
+@@ -404,7 +404,7 @@ rtc_common_inherited_config = webrtc_root + ":common_inherited_config"
  # Common configs to remove or add in all rtc targets.
  rtc_remove_configs = []
  if (!build_with_chromium && is_clang) {

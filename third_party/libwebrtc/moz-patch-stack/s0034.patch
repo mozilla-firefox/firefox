@@ -19,7 +19,7 @@ Mercurial Revision: https://hg.mozilla.org/mozilla-central/rev/58f47eacaf10d12e2
  10 files changed, 29 insertions(+), 29 deletions(-)
 
 diff --git a/BUILD.gn b/BUILD.gn
-index 967ca9bfbf..6267489e82 100644
+index 01cfd927ec..d0144d5999 100644
 --- a/BUILD.gn
 +++ b/BUILD.gn
 @@ -463,12 +463,12 @@ config("common_config") {
@@ -293,7 +293,7 @@ index 98935cf0e3..6eb4abafb3 100644
  config("x11_config") {
    if (rtc_use_x11_extensions) {
 diff --git a/webrtc.gni b/webrtc.gni
-index 83daa58b8d..552f069f3f 100644
+index 89835ad640..6baa23b4b7 100644
 --- a/webrtc.gni
 +++ b/webrtc.gni
 @@ -160,7 +160,7 @@ declare_args() {

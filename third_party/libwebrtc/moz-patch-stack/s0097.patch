@@ -9,7 +9,7 @@ Mercurial Revision: https://hg.mozilla.org/mozilla-central/rev/90a33b06e51017d25
  1 file changed, 2 insertions(+), 1 deletion(-)
 
 diff --git a/BUILD.gn b/BUILD.gn
-index ef879f842f..a94e289ecd 100644
+index f0c2df8181..dc8a5a2a59 100644
 --- a/BUILD.gn
 +++ b/BUILD.gn
 @@ -586,6 +586,7 @@ if (!build_with_chromium) {
@@ -20,7 +20,7 @@ index ef879f842f..a94e289ecd 100644
        "logging:rtc_event_log_api",
        "media",
        "modules",
-@@ -1035,7 +1036,7 @@ if (rtc_include_tests && !build_with_chromium) {
+@@ -1039,7 +1040,7 @@ if (rtc_include_tests && !build_with_chromium) {
  # Build target for standalone dcsctp
  rtc_static_library("dcsctp") {
    # Only the root target should depend on this.

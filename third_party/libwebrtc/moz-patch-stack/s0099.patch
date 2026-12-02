@@ -16,7 +16,7 @@ Mercurial Revision: https://hg.mozilla.org/mozilla-central/rev/4527c41ef71d7683c
  4 files changed, 21 insertions(+), 9 deletions(-)
 
 diff --git a/BUILD.gn b/BUILD.gn
-index a94e289ecd..4287af2b7f 100644
+index dc8a5a2a59..edd75f4e06 100644
 --- a/BUILD.gn
 +++ b/BUILD.gn
 @@ -542,6 +542,9 @@ if (!rtc_build_ssl) {
@@ -142,7 +142,7 @@ index 25402c1afe..595a5a3511 100644
  rtc_library("ssl") {
  if (!build_with_mozilla) {
 diff --git a/webrtc.gni b/webrtc.gni
-index 95f209c3be..0a9a268be3 100644
+index 9e11435334..60a59ed5b7 100644
 --- a/webrtc.gni
 +++ b/webrtc.gni
 @@ -116,7 +116,7 @@ declare_args() {
@@ -154,7 +154,7 @@ index 95f209c3be..0a9a268be3 100644
  
    # Selects whether debug dumps for the audio processing module
    # should be generated.
-@@ -343,7 +343,7 @@ declare_args() {
+@@ -348,7 +348,7 @@ declare_args() {
  }
  
  # Enable liboam only on non-mozilla builds.
