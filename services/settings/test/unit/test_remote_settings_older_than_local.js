@@ -79,11 +79,11 @@ add_setup(() => {
     asyncVerifyContentSignature: serialized => {
       return (
         serialized ==
-          '{"data":[{"id":"rid2","last_modified":22}],"last_modified":"444"}' ||
+          '{"collection":"main/some-cid","data":[{"id":"rid2","last_modified":22}],"last_modified":"444"}' ||
         serialized ==
-          '{"data":[{"id":"rid1","last_modified":11},{"id":"rid2","last_modified":22}],"last_modified":"333"}' ||
+          '{"collection":"main/some-cid","data":[{"id":"rid1","last_modified":11},{"id":"rid2","last_modified":22}],"last_modified":"333"}' ||
         serialized ==
-          '{"data":[{"id":"rid1","last_modified":11}],"last_modified":"222"}'
+          '{"collection":"main/some-cid","data":[{"id":"rid1","last_modified":11}],"last_modified":"222"}'
       );
     },
   };

@@ -143,7 +143,8 @@ add_task(async function test_shutdown_worker() {
     0,
   ]);
   let stringifyPromise = RemoteSettingsWorker.canonicalStringify(
-    [],
+    "main",
+    "foo",
     [],
     Date.now()
   );

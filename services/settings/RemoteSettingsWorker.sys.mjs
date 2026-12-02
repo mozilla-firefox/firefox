@@ -130,8 +130,13 @@ class Worker {
     this.worker = null;
   }
 
-  async canonicalStringify(records, timestamp) {
-    return this._execute("canonicalStringify", [records, timestamp]);
+  async canonicalStringify(bucket, collection, records, timestamp) {
+    return this._execute("canonicalStringify", [
+      bucket,
+      collection,
+      records,
+      timestamp,
+    ]);
   }
 
   async importJSONDump(bucket, collection) {

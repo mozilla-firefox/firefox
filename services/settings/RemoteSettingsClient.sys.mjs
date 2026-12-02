@@ -1114,6 +1114,8 @@ export class RemoteSettingsClient extends EventEmitter {
 
     // Merge remote records with local ones and serialize as canonical JSON.
     const serialized = await lazy.RemoteSettingsWorker.canonicalStringify(
+      this.bucketName,
+      this.collectionName,
       records,
       timestamp
     );
@@ -1146,6 +1148,9 @@ export class RemoteSettingsClient extends EventEmitter {
         return;
       }
       // Try next signature.
+      lazy.console.debug(
+        `${this.identifier}, signature verification failed. Try next.`
+      );
       thrownErrors.push(
         new InvalidSignatureError(this.identifier, x5u, this.signerName)
       );

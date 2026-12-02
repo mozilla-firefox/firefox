@@ -357,7 +357,7 @@ add_task(async function test_check_synchronization_with_signatures() {
           {
             x5u,
             signature:
-              "vxuAg5rDCB-1pul4a91vqSBQRXJG_j7WOYUTswxRSMltdYmbhLRH8R8brQ9YKuNDF56F-w6pn4HWxb076qgKPwgcEBtUeZAO_RtaHXRkRUUgVzAr86yQL4-aJTbv3D6u",
+              "7QYnPqFoOlS02BpDdIRIljzmPr6BFwPs1z1y8KJUBlnU7EVG6FbnXmVVt5Op9wDzjJxabe6shbGLEaKKfVGPlmf0xboJPPxmna0uWymCnz4WaIzd_3HWjYkxpwtmjdUT",
           },
         ],
       },
@@ -432,7 +432,7 @@ add_task(async function test_check_synchronization_with_signatures() {
           {
             x5u,
             signature:
-              "dwhJeypadNIyzGj3QdI0KMRTPnHhFPF_j73mNrsPAHKMW46S2Ftf4BzsPMvPMB8h0TjDus13wo_R4l432DHe7tYyMIWXY0PBeMcoe5BREhFIxMxTsh9eGVXBD1e3UwRy",
+              "7QYnPqFoOlS02BpDdIRIljzmPr6BFwPs1z1y8KJUBlnU7EVG6FbnXmVVt5Op9wDzxw0P0y2XC-DUNnh1CdSGC4-DfGbJ9X2G9oAAljORJWZKH2uySGjcl0W8xrs7D9gw",
           },
         ],
       },
@@ -457,7 +457,7 @@ add_task(async function test_check_synchronization_with_signatures() {
   // Check the collection with one addition and one removal has a valid
   // signature
   const THREE_ITEMS_SIG =
-    "MIEmNghKnkz12UodAAIc3q_Y4a3IJJ7GhHF4JYNYmm8avAGyPM9fYU7NzVo94pzjotG7vmtiYuHyIX2rTHTbT587w0LdRWxipgFd_PC1mHiwUyjFYNqBBG-kifYk7kEw";
+    "7QYnPqFoOlS02BpDdIRIljzmPr6BFwPs1z1y8KJUBlnU7EVG6FbnXmVVt5Op9wDzvKXH2_DFMjV9a6FrsHWlx0qIqHH8KxnFK9ABeusUtb1a4V8zfAd3fcGLBHM-3iW8";
 
   // Remove RECORD1, add RECORD3
   const RESPONSE_ONE_ADDED_ONE_REMOVED = {
@@ -1024,5 +1024,72 @@ add_task(async function test_chain_fetch_content_type_error_is_reported() {
   });
   await assertCertFetchErrorReported(
     `http://localhost:${server.identity.primaryPort}/chain-html.pem`
+  );
+});
+
+add_task(async function test_legacy_signature_first_then_new_signature() {
+  const port = server.identity.primaryPort;
+  Services.prefs.setStringPref(
+    PREF_SETTINGS_SERVER,
+    `http://localhost:${port}/v1`
+  );
+  const x5u = `http://localhost:${port}/x5u.pem`;
+  server.registerPathHandler("/x5u.pem", (request, response) => {
+    response.write(getCertChain());
+    response.setHeader("Content-Type", "text/plain; charset=UTF-8");
+    response.setStatusLine(null, 200, "OK");
+  });
+  server.registerPathHandler(
+    "/v1/buckets/main/collections/legacy-and-new/changeset",
+    (request, response) => {
+      response.write(
+        JSON.stringify({
+          timestamp: 1000,
+          changes: [{ id: "abc", last_modified: 1000, title: "hello" }],
+          metadata: {
+            signatures: [
+              {
+                // Signature of the payload without the `collection` field.
+                x5u,
+                signature:
+                  "7QYnPqFoOlS02BpDdIRIljzmPr6BFwPs1z1y8KJUBlnU7EVG6FbnXmVVt5Op9wDzzADWPoMIxmgCv22JqZnq2O1t2OEwtUtfIVUu2q-NRHWkUY1r4CSSrGWtDYHe9JHn",
+              },
+              {
+                // Signature of the payload with `"collection":"main/legacy-and-new"`.
+                x5u,
+                signature:
+                  "7QYnPqFoOlS02BpDdIRIljzmPr6BFwPs1z1y8KJUBlnU7EVG6FbnXmVVt5Op9wDzq9nu8kwr9_ZtEb0Ahmbkm1_v6JD5TWwmG2lt8_sY6KsW7ydbPYEu27s7rWT_NNSa",
+              },
+            ],
+          },
+        })
+      );
+      response.setHeader("Content-Type", "application/json; charset=UTF-8");
+      response.setStatusLine(null, 200, "OK");
+    }
+  );
+
+  const legacyAndNewClient = RemoteSettings("legacy-and-new", {
+    signerName: SIGNER_NAME,
+  });
+  const verifier = Cc[
+    "@mozilla.org/security/contentsignatureverifier;1"
+  ].createInstance(Ci.nsIContentSignatureVerifier);
+  const results = [];
+  legacyAndNewClient._verifier = {
+    async asyncVerifyContentSignature(...args) {
+      const result = await verifier.asyncVerifyContentSignature(...args);
+      results.push(result);
+      return result;
+    },
+  };
+
+  await legacyAndNewClient.maybeSync(1000);
+
+  deepEqual(results, [false, true], "Only the second signature is valid");
+  deepEqual(
+    (await legacyAndNewClient.get()).map(r => r.id),
+    ["abc"],
+    "Records were imported"
   );
 });
