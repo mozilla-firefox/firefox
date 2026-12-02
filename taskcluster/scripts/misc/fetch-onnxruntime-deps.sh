@@ -50,7 +50,9 @@ mkdir $tardir
 cd $tardir
 
 # actual download
-grep -v '^#' ../cmake/deps.txt | cut -d ';' -f2 | while read url ; do $curl -LO $url ; done
+# Filter-out onnxruntime-extensions because the repo is currently 404, and we don't build it
+# anyways.
+grep -v '^#' ../cmake/deps.txt | grep -v onnxruntime-extensions | cut -d ';' -f2 | while read url ; do $curl -LO $url ; done
 
 # packit
 cd ..
