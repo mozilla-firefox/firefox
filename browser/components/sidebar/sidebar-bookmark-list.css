@@ -40,11 +40,6 @@ virtual-list {
   grid-column: 1 / -1;
   grid-template-columns: minmax(0, 1fr);
   grid-auto-columns: minmax(0, 1fr);
-
-  .top-padding,
-  .bottom-padding {
-    grid-column: 1 / -1;
-  }
 }
 
 .bookmark-separator {
