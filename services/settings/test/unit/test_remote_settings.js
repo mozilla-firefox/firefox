@@ -231,6 +231,34 @@ add_task(async function test_records_can_have_local_fields() {
 });
 add_task(clear_state);
 
+add_task(async function test_records_with_non_string_id_are_rejected() {
+  await client.db.importChanges({}, 42, [{ id: "abc", value: "signed" }]);
+
+  for (const id of [["abc"], 1, null, undefined, { toString: () => "abc" }]) {
+    await Assert.rejects(
+      client.db.importChanges({}, 43, [{ id, value: "injected" }]),
+      /record id must be a string/,
+      `id ${JSON.stringify(id)} is rejected`
+    );
+    await Assert.rejects(
+      client.db.importChanges({}, 43, [{ id, deleted: true }], {
+        clear: true,
+      }),
+      /record id must be a string/,
+      `tombstone with id ${JSON.stringify(id)} is rejected`
+    );
+  }
+
+  const records = await client.db.list();
+  Assert.deepEqual(
+    records,
+    [{ id: "abc", value: "signed" }],
+    "Nothing was imported"
+  );
+  equal(await client.db.getLastModified(), 42, "Timestamp is unchanged");
+});
+add_task(clear_state);
+
 add_task(
   async function test_records_changes_are_overwritten_by_server_changes() {
     // Create some local conflicting data, and make sure it syncs without error.
