@@ -14,8 +14,8 @@
 
 void mozilla::detail::ConditionVariableImpl::notify_one() {
   tsan::PreSignal(this);
-  mFutex.mValue.fetch_add(1, std::memory_order_relaxed);
   if (mWaiters.load(std::memory_order_relaxed)) {
+    mFutex.mValue.fetch_add(1, std::memory_order_relaxed);
     mFutex.wake();
   }
   tsan::PostSignal(this);
@@ -23,8 +23,8 @@ void mozilla::detail::ConditionVariableImpl::notify_one() {
 
 void mozilla::detail::ConditionVariableImpl::notify_all() {
   tsan::PreSignal(this);
-  mFutex.mValue.fetch_add(1, std::memory_order_relaxed);
   if (mWaiters.load(std::memory_order_relaxed)) {
+    mFutex.mValue.fetch_add(1, std::memory_order_relaxed);
     mFutex.wakeAll();
   }
   tsan::PostSignal(this);
