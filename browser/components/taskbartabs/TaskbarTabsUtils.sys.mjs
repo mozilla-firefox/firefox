@@ -88,6 +88,27 @@ export const TaskbarTabsUtils = {
   },
 
   /**
+   * Returns the file where the icon of a Taskbar Tab is saved.
+   *
+   * @param {string} aTaskbarTabId - The ID of the Taskbar Tab.
+   * @returns {?nsIFile} The icon file, which might not exist yet, or null if
+   * the platform doesn't support shortcut icons.
+   */
+  getTaskbarTabIconFile(aTaskbarTabId) {
+    let extension;
+    try {
+      extension = lazy.ShellService.shortcutIconType.extension;
+    } catch {
+      return null;
+    }
+
+    let iconFile = this.getTaskbarTabsFolder();
+    iconFile.append("icons");
+    iconFile.append(aTaskbarTabId + "." + extension);
+    return iconFile;
+  },
+
+  /**
    * Checks if the window is a Taskbar Tabs window.
    *
    * @param {Window} aWin - The window to inspect.
