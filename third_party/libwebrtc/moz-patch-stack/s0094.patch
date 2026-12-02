@@ -78,7 +78,7 @@ index 2eddb1bff8..a0451624b3 100644
  # The hermetic Python interpreter to use by default.
  script_executable = "//third_party/cpython3/host/bin/python3"
 diff --git a/BUILD.gn b/BUILD.gn
-index e85dc93ac8..e8d6cb61b0 100644
+index 6bab0920fb..ef879f842f 100644
 --- a/BUILD.gn
 +++ b/BUILD.gn
 @@ -21,8 +21,8 @@
@@ -112,7 +112,7 @@ index e85dc93ac8..e8d6cb61b0 100644
      defines = []
  
      deps = [
-@@ -1037,7 +1037,7 @@ rtc_static_library("dcsctp") {
+@@ -1038,7 +1038,7 @@ rtc_static_library("dcsctp") {
    visibility = [ "//:default" ]
    sources = []
    complete_static_lib = true
@@ -121,7 +121,7 @@ index e85dc93ac8..e8d6cb61b0 100644
    defines = []
    deps = [
      "net/dcsctp/public:factory",
-@@ -1075,7 +1075,7 @@ group("poison_default_neural_residual_echo_estimator") {
+@@ -1076,7 +1076,7 @@ group("poison_default_neural_residual_echo_estimator") {
  if (!build_with_chromium) {
    # Write debug logs to gn_logs.txt.
    # This is also required for Siso builds.

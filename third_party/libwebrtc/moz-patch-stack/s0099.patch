@@ -16,7 +16,7 @@ Mercurial Revision: https://hg.mozilla.org/mozilla-central/rev/4527c41ef71d7683c
  4 files changed, 21 insertions(+), 9 deletions(-)
 
 diff --git a/BUILD.gn b/BUILD.gn
-index 20386a05e6..c89d7b687e 100644
+index a94e289ecd..4287af2b7f 100644
 --- a/BUILD.gn
 +++ b/BUILD.gn
 @@ -542,6 +542,9 @@ if (!rtc_build_ssl) {
@@ -29,7 +29,7 @@ index 20386a05e6..c89d7b687e 100644
    }
  }
  
-@@ -639,6 +642,7 @@ if (!build_with_chromium) {
+@@ -640,6 +643,7 @@ if (!build_with_chromium) {
          "api/environment:environment_factory",
          "api/video:video_frame",
          "api/video:video_rtp_headers",

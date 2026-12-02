@@ -117,7 +117,7 @@ index 026340da6a..e6c204e288 100644
    # TODO(https://bugs.webrtc.org/14437):  Remove this section if general
    # Chromium fix resolves the problem.
 diff --git a/BUILD.gn b/BUILD.gn
-index 65fc7490e3..aa84f3781c 100644
+index 9a94f13829..967ca9bfbf 100644
 --- a/BUILD.gn
 +++ b/BUILD.gn
 @@ -39,7 +39,7 @@ if (is_android) {
@@ -152,7 +152,7 @@ index 65fc7490e3..aa84f3781c 100644
  
  if (!rtc_build_ssl) {
    config("external_ssl_library") {
-@@ -585,6 +591,33 @@ if (!build_with_chromium) {
+@@ -586,6 +592,33 @@ if (!build_with_chromium) {
        "pc:webrtc_sdp",
        "video",
      ]
@@ -186,7 +186,7 @@ index 65fc7490e3..aa84f3781c 100644
  
      if (rtc_include_builtin_audio_codecs) {
        deps += [
-@@ -595,8 +628,23 @@ if (!build_with_chromium) {
+@@ -596,8 +629,23 @@ if (!build_with_chromium) {
  
      if (build_with_mozilla) {
        deps += [

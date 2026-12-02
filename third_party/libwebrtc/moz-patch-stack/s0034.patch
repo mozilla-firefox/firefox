@@ -19,7 +19,7 @@ Mercurial Revision: https://hg.mozilla.org/mozilla-central/rev/58f47eacaf10d12e2
  10 files changed, 29 insertions(+), 29 deletions(-)
 
 diff --git a/BUILD.gn b/BUILD.gn
-index aa84f3781c..649e24464d 100644
+index 967ca9bfbf..6267489e82 100644
 --- a/BUILD.gn
 +++ b/BUILD.gn
 @@ -463,12 +463,12 @@ config("common_config") {
