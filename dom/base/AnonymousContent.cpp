@@ -16,7 +16,8 @@ namespace mozilla::dom {
 // Ref counting and cycle collection
 NS_IMPL_CYCLE_COLLECTION(AnonymousContent, mHost, mRoot)
 
-already_AddRefed<AnonymousContent> AnonymousContent::Create(Document& aDoc) {
+already_AddRefed<AnonymousContent> AnonymousContent::Create(Document& aDoc,
+                                                            bool aPrintable) {
   RefPtr<Element> host = aDoc.CreateHTMLElement(nsGkAtoms::div);
   if (!host) {
     return nullptr;
@@ -30,12 +31,14 @@ already_AddRefed<AnonymousContent> AnonymousContent::Create(Document& aDoc) {
   RefPtr<ShadowRoot> root =
       host->AttachShadowWithoutNameChecks(init, Nothing());
   root->SetIsUAWidget();
-  return do_AddRef(new AnonymousContent(host.forget(), root.forget()));
+  return do_AddRef(
+      new AnonymousContent(host.forget(), root.forget(), aPrintable));
 }
 
 AnonymousContent::AnonymousContent(already_AddRefed<Element> aHost,
-                                   already_AddRefed<ShadowRoot> aRoot)
-    : mHost(aHost), mRoot(aRoot) {
+                                   already_AddRefed<ShadowRoot> aRoot,
+                                   bool aPrintable)
+    : mHost(aHost), mRoot(aRoot), mPrintable(aPrintable) {
   MOZ_ASSERT(mHost);
   MOZ_ASSERT(mRoot);
 }

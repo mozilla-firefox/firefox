@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<link rel="author" title="Marcin Kołodziej" href="mailto:mkolodziej@mozilla.com">
+<link rel="match" href="reference/anonymous-content.html">
+<script>
+  window.onload = () => {
+    const chromeDocument = SpecialPowers.wrap(document);
+
+    function addOverlay(text, printable) {
+      const overlay = document.createElement("div");
+      overlay.textContent = text;
+      chromeDocument.insertAnonymousContent({printable}).root.appendChild(overlay);
+    }
+
+    addOverlay("Printable", true);
+    addOverlay("Hidden", false);
+  };
+</script>
