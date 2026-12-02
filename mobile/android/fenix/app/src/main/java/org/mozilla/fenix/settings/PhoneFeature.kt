@@ -175,7 +175,7 @@ enum class PhoneFeature(val androidPermissionsList: Array<String>) : Parcelable 
         fun findFeatureBy(permissions: Array<out String>): PhoneFeature? {
             return values().find { feature ->
                 feature.androidPermissionsList.any { permission ->
-                    permission == permissions.first()
+                    permission == permissions.firstOrNull()
                 }
             }
         }

@@ -14,6 +14,7 @@ import mozilla.components.concept.engine.permission.SitePermissions.Status
 import mozilla.components.feature.sitepermissions.SitePermissionsRules.Action
 import mozilla.components.support.test.robolectric.testContext
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -108,5 +109,10 @@ class PhoneFeatureTest {
     fun findFeatureBy() {
         assertEquals(PhoneFeature.CAMERA, PhoneFeature.findFeatureBy(arrayOf(Manifest.permission.CAMERA)))
         assertEquals(PhoneFeature.MICROPHONE, PhoneFeature.findFeatureBy(arrayOf(Manifest.permission.RECORD_AUDIO)))
+    }
+
+    @Test
+    fun `GIVEN an empty permission array WHEN finding a feature THEN null is returned`() {
+        assertNull(PhoneFeature.findFeatureBy(emptyArray()))
     }
 }
