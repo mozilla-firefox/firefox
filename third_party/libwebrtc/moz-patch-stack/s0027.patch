@@ -660,7 +660,7 @@ index 205476bbe9..d49df80695 100644
  
  rtc_library("rtc_audio_video") {
 diff --git a/media/base/media_channel.h b/media/base/media_channel.h
-index cd02a66146..0431a5eb56 100644
+index b5f677d572..68fc3286ff 100644
 --- a/media/base/media_channel.h
 +++ b/media/base/media_channel.h
 @@ -73,9 +73,6 @@ namespace webrtc {
