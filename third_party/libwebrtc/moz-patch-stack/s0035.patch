@@ -146,20 +146,20 @@ index 2f4565bd33..7d4ceaa20f 100644
  
      // Receive-side RTT.
 diff --git a/call/video_receive_stream.cc b/call/video_receive_stream.cc
-index 3fd1362ad0..81d76cd2f8 100644
+index 0ebf90a903..76e6989a20 100644
 --- a/call/video_receive_stream.cc
 +++ b/call/video_receive_stream.cc
-@@ -181,6 +181,8 @@ std::string VideoReceiveStreamInterface::Config::Rtp::ToString() const {
-     ss << pt << ", ";
+@@ -182,6 +182,8 @@ std::string VideoReceiveStreamInterface::Config::Rtp::ToString() const {
    }
    ss << "}";
+   ss << ", sframe_required: " << (sframe_options.required ? "true" : "false");
 +  ss << ", rtcp_event_observer: "
 +     << (rtcp_event_observer ? "(rtcp_event_observer)" : "nullptr");
    ss << "}";
    return ss.Release();
  }
 diff --git a/call/video_receive_stream.h b/call/video_receive_stream.h
-index 7cd36dcbc7..ba1a4c3c37 100644
+index e497f51876..4b789c66c1 100644
 --- a/call/video_receive_stream.h
 +++ b/call/video_receive_stream.h
 @@ -23,6 +23,7 @@
@@ -170,10 +170,10 @@ index 7cd36dcbc7..ba1a4c3c37 100644
  #include "api/crypto/crypto_options.h"
  #include "api/crypto/frame_decryptor_interface.h"
  #include "api/frame_transformer_interface.h"
-@@ -279,6 +280,8 @@ class VideoReceiveStreamInterface : public MediaReceiveStreamInterface {
-       // meta data is expected to be present in generic frame descriptor
-       // RTP header extension).
-       std::set<int> raw_payload_types;
+@@ -283,6 +284,8 @@ class VideoReceiveStreamInterface : public MediaReceiveStreamInterface {
+ 
+       // Sframe end-to-end decryption settings for this receive stream.
+       SframeReceiveOptions sframe_options;
 +
 +      RtcpEventObserver* rtcp_event_observer = nullptr;
      } rtp;
@@ -273,10 +273,10 @@ index 7e0aaa4797..069696cf82 100644
  
      RtcpRttStats* rtt_stats = nullptr;
 diff --git a/video/rtp_video_stream_receiver2.cc b/video/rtp_video_stream_receiver2.cc
-index 814165d8df..8a76be159a 100644
+index 3bffb27d59..1a06505157 100644
 --- a/video/rtp_video_stream_receiver2.cc
 +++ b/video/rtp_video_stream_receiver2.cc
-@@ -130,6 +130,7 @@ std::unique_ptr<ModuleRtpRtcpImpl2> CreateRtpRtcpModule(
+@@ -131,6 +131,7 @@ std::unique_ptr<ModuleRtpRtcpImpl2> CreateRtpRtcpModule(
      RtcpCnameCallback* rtcp_cname_callback,
      PacketRouter* packet_router,
      bool non_sender_rtt_measurement,
@@ -284,7 +284,7 @@ index 814165d8df..8a76be159a 100644
      std::optional<uint32_t> remote_ssrc) {
    RtpRtcpInterface::Configuration configuration;
    configuration.audio = false;
-@@ -140,6 +141,7 @@ std::unique_ptr<ModuleRtpRtcpImpl2> CreateRtpRtcpModule(
+@@ -141,6 +142,7 @@ std::unique_ptr<ModuleRtpRtcpImpl2> CreateRtpRtcpModule(
    configuration.rtcp_packet_type_counter_observer =
        rtcp_packet_type_counter_observer;
    configuration.rtcp_cname_callback = rtcp_cname_callback;
@@ -292,7 +292,7 @@ index 814165d8df..8a76be159a 100644
    configuration.non_sender_rtt_measurement = non_sender_rtt_measurement;
    configuration.rtcp_mode = RtcpMode::kCompound;
    configuration.remote_ssrc = remote_ssrc;
-@@ -289,6 +291,7 @@ RtpVideoStreamReceiver2::RtpVideoStreamReceiver2(
+@@ -290,6 +292,7 @@ RtpVideoStreamReceiver2::RtpVideoStreamReceiver2(
            rtcp_cname_callback,
            packet_router,
            config_.rtp.rtcp_xr.receiver_reference_time_report,

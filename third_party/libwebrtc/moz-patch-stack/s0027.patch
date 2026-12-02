@@ -470,7 +470,7 @@ index f6d7f45eaa..21b4a13d3b 100644
  if (rtc_include_tests) {
    rtc_source_set("test_feedback_generator_interface") {
 diff --git a/call/BUILD.gn b/call/BUILD.gn
-index 8db43b2182..6f6e460175 100644
+index 285cb5ffeb..53e2456fe6 100644
 --- a/call/BUILD.gn
 +++ b/call/BUILD.gn
 @@ -56,7 +56,7 @@ rtc_library("call_interfaces") {
@@ -541,7 +541,7 @@ index 88890be798..c9aefc297b 100644
  #include "rtc_base/memory/aligned_malloc.h"
  
 diff --git a/media/BUILD.gn b/media/BUILD.gn
-index df1a45fc74..2c72ed995a 100644
+index 0d3dd6ee06..eca9d3a2af 100644
 --- a/media/BUILD.gn
 +++ b/media/BUILD.gn
 @@ -45,6 +45,9 @@ rtc_library("rtc_sdp_video_format_utils") {
@@ -1255,7 +1255,7 @@ index e7e33658b3..792104e3ff 100644
  rtc_library("call_config_utils") {
    testonly = true
 diff --git a/video/BUILD.gn b/video/BUILD.gn
-index 263e43251c..882dcb2026 100644
+index d631272018..69af3df2de 100644
 --- a/video/BUILD.gn
 +++ b/video/BUILD.gn
 @@ -16,7 +16,7 @@ rtc_library("video_stream_encoder_interface") {
@@ -1267,7 +1267,7 @@ index 263e43251c..882dcb2026 100644
      "../api:scoped_refptr",
      "../api/adaptation:resource_adaptation_api",
      "../api/units:data_rate",
-@@ -431,7 +431,7 @@ rtc_library("video_stream_encoder_impl") {
+@@ -432,7 +432,7 @@ rtc_library("video_stream_encoder_impl") {
      "../api:rtc_error",
      "../api:rtp_packet_info",
      "../api:rtp_parameters",

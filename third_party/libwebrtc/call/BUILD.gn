@@ -464,6 +464,7 @@ rtc_library("video_receive_stream_api") {
   deps = [
     ":receive_stream_interface",
     ":rtp_interfaces",
+    ":sframe_options",
     "../api:frame_transformer_interface",
     "../api:rtp_headers",
     "../api:rtp_packet_info",

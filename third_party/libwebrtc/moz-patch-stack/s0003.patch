@@ -14,10 +14,10 @@ Mercurial Revision: https://hg.mozilla.org/mozilla-central/rev/b55b0368d9f21849f
  6 files changed, 26 insertions(+)
 
 diff --git a/call/video_receive_stream.h b/call/video_receive_stream.h
-index f564447c0f..ab0736d1ee 100644
+index 834225971a..65ea3cfe6b 100644
 --- a/call/video_receive_stream.h
 +++ b/call/video_receive_stream.h
-@@ -178,6 +178,9 @@ class VideoReceiveStreamInterface : public MediaReceiveStreamInterface {
+@@ -179,6 +179,9 @@ class VideoReceiveStreamInterface : public MediaReceiveStreamInterface {
      RtcpPacketTypeCounter rtcp_packet_type_counts;
      std::optional<RtpReceiveStats> rtx_rtp_stats;
  

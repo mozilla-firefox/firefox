@@ -38,7 +38,7 @@ index 20386a05e6..c89d7b687e 100644
        ]
        # Added when we removed deps in other places to avoid building
 diff --git a/media/BUILD.gn b/media/BUILD.gn
-index 8db99cc566..0b30720f4e 100644
+index 864f463780..ba15a786dc 100644
 --- a/media/BUILD.gn
 +++ b/media/BUILD.gn
 @@ -12,9 +12,7 @@ import("../webrtc.gni")
