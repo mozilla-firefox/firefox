@@ -140,7 +140,7 @@ diff --git a/libyuv.gyp b/libyuv.gyp
 diff --git a/libyuv.gypi b/libyuv.gypi
 --- a/libyuv.gypi
 +++ b/libyuv.gypi
-@@ -8,6 +8,29 @@
+@@ -8,6 +8,30 @@
  
  {
    'variables': {
@@ -154,6 +154,7 @@ diff --git a/libyuv.gypi b/libyuv.gypi
 +    # Needs to be reflected in upstream gyp file.
 +    'libyuv_sve_sources': [
 +      # sources.
++      'source/rotate_sve.cc',
 +      'source/row_sve.cc',
 +    ],
 +    'libyuv_neon_sources': [
@@ -170,25 +171,26 @@ diff --git a/libyuv.gypi b/libyuv.gypi
      'libyuv_sources': [
        # includes.
        'include/libyuv.h',
-@@ -39,8 +62,6 @@
-       'source/compare.cc',
+@@ -41,8 +65,6 @@
        'source/compare_common.cc',
        'source/compare_gcc.cc',
+       'source/compare_hvx.cc',
 -      'source/compare_neon.cc',
 -      'source/compare_neon64.cc',
        'source/compare_win.cc',
        'source/convert.cc',
        'source/convert_argb.cc',
-@@ -59,16 +80,12 @@
-       'source/rotate_common.cc',
-       'source/rotate_gcc.cc',
+@@ -63,8 +85,6 @@
+       'source/rotate_hvx.cc',
+       'source/rotate_lasx.cc',
        'source/rotate_lsx.cc',
 -      'source/rotate_neon.cc',
 -      'source/rotate_neon64.cc',
+       'source/rotate_rvv.cc',
        'source/rotate_win.cc',
        'source/row_any.cc',
-       'source/row_common.cc',
-       'source/row_gcc.cc',
+@@ -73,8 +93,6 @@
+       'source/row_hvx.cc',
        'source/row_lasx.cc',
        'source/row_lsx.cc',
 -      'source/row_neon.cc',
@@ -196,9 +198,9 @@ diff --git a/libyuv.gypi b/libyuv.gypi
        'source/row_rvv.cc',
        'source/row_win.cc',
        'source/scale.cc',
-@@ -77,8 +94,6 @@
-       'source/scale_common.cc',
+@@ -84,8 +102,6 @@
        'source/scale_gcc.cc',
+       'source/scale_hvx.cc',
        'source/scale_lsx.cc',
 -      'source/scale_neon.cc',
 -      'source/scale_neon64.cc',
