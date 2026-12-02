@@ -251,8 +251,8 @@
     <string name="browser_menu_preview_heading_content_description">Menu preview. Items can’t be activated here.</string>
     <!-- Content description (not visible, for screen readers etc.) for the handle that can be dragged or double-tapped to close the custom menu preview panel. -->
     <string name="browser_close_custom_menu_preview_handlebar_content_description">Close custom menu preview</string>
-    <!-- Content description (not visible, for screen readers etc.) for bottom sheet handlebar custom tab menu. -->
-    <string name="browser_custom_tab_menu_handlebar_content_description">Close custom tab menu sheet</string>
+    <!-- Content description (not visible, for screen readers etc.) for the handle that can be dragged or double-tapped to close the browser options panel. This options panel is displayed in simplified versions of the browser only (known as "custom tabs") and is equivalent to the main menu in the regular browser. -->
+    <string name="browser_custom_tab_menu_handlebar_content_description_2">Close browser options</string>
     <!-- URL bar indicator shown on a cached version of the website, when the tab is reloading, but the content is not live yet -->
     <string name="browser_toolbar_cached_page_indicator">Cached</string>
     <!-- Message shown when a cached website has finished reloading and the tab is now showing the live version of the page -->

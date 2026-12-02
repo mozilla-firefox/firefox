@@ -260,7 +260,7 @@ class MenuFragment : BottomSheetDialogFragment() {
                                 stringResource(
                                     when (args.accessPoint) {
                                         MenuAccessPoint.External ->
-                                            R.string.browser_custom_tab_menu_handlebar_content_description
+                                            R.string.browser_custom_tab_menu_handlebar_content_description_2
                                         MenuAccessPoint.Preview ->
                                             R.string.browser_close_custom_menu_preview_handlebar_content_description
                                         else -> R.string.browser_close_main_menu_handlebar_content_description
