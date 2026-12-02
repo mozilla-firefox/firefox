@@ -868,27 +868,7 @@ class SelectableProfileServiceClass extends EventEmitter {
    * unit testing.
    */
   execProcess(aArgs) {
-    let executable =
-      ProfilesDatastoreService.constructor.getDirectory("XREExeF");
-
-    if (AppConstants.platform == "macosx") {
-      // Use the application bundle if possible.
-      let appBundle = executable.parent.parent.parent;
-      if (appBundle.path.endsWith(".app")) {
-        executable = appBundle;
-
-        Cc["@mozilla.org/widget/macdocksupport;1"]
-          .getService(Ci.nsIMacDockSupport)
-          .launchAppBundle(appBundle, aArgs, { addsToRecentItems: false });
-        return;
-      }
-    }
-
-    let process = Cc["@mozilla.org/process/util;1"].createInstance(
-      Ci.nsIProcess
-    );
-    process.init(executable);
-    process.runw(false, aArgs, aArgs.length);
+    Services.startup.launchNewInstance(aArgs);
   }
 
   /**

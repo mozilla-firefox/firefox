@@ -80,6 +80,12 @@ interface nsIAppStartup : nsISupports
                                    [optional] in Array<AString> aArgs);
 
     /**
+     * Run a new instance of this app with the given command line arguments.
+     * On macOS, an app inside a .app bundle is started through LaunchServices.
+     */
+    void launchNewInstance(in Array<AString> aArgs);
+
+    /**
      * If the last startup crashed then increment a counter.
      * Set a flag so on next startup we can detect whether TrackStartupCrashEnd
      * was called (and therefore the application crashed).

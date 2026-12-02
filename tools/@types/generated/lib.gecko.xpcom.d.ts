@@ -21174,6 +21174,8 @@ interface nsIAppStartup extends nsISupports, Enums<typeof nsIAppStartup_IDLShutd
   restartInSafeMode(aQuitMode: u32): void;
   /** <!-- binding_to(idl, method, XPIDL_nsIAppStartup_createInstanceWithProfile) --> */
   createInstanceWithProfile(aProfile: nsIToolkitProfile, aArgs?: string[]): void;
+  /** <!-- binding_to(idl, method, XPIDL_nsIAppStartup_launchNewInstance) --> */
+  launchNewInstance(aArgs: string[]): void;
   /** <!-- binding_to(idl, method, XPIDL_nsIAppStartup_trackStartupCrashBegin) --> */
   trackStartupCrashBegin(): boolean;
   /** <!-- binding_to(idl, method, XPIDL_nsIAppStartup_trackStartupCrashEnd) --> */

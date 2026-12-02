@@ -116,12 +116,6 @@ interface nsICocoaAppShellTestUtils extends nsISupports {
 
 // https://searchfox.org/firefox-main/source/widget/nsIMacDockSupport.idl
 
-/** <!-- binding_to(idl, interface_name, XPIDL_nsIAppBundleLaunchOptions) --> */
-interface nsIAppBundleLaunchOptions extends nsISupports {
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIAppBundleLaunchOptions_addsToRecentItems) --> */
-  readonly addsToRecentItems: boolean;
-}
-
 /** <!-- binding_to(idl, interface_name, XPIDL_nsIMacDockSupport) --> */
 interface nsIMacDockSupport extends nsISupports {
   /** <!-- binding_to(idl, attribute, XPIDL_nsIMacDockSupport_dockMenu) --> */
@@ -137,7 +131,7 @@ interface nsIMacDockSupport extends nsISupports {
   /** <!-- binding_to(idl, method, XPIDL_nsIMacDockSupport_ensureAppIsPinnedToDock) --> */
   ensureAppIsPinnedToDock(aAppPath?: string, aAppToReplacePath?: string): boolean;
   /** <!-- binding_to(idl, method, XPIDL_nsIMacDockSupport_launchAppBundle) --> */
-  launchAppBundle(aAppBundle: nsIFile, aArgs: string[], aLaunchOptions?: nsIAppBundleLaunchOptions): void;
+  launchAppBundle(aAppBundle: nsIFile, aArgs: string[]): void;
 }
 
 // https://searchfox.org/firefox-main/source/widget/nsIMacFinderProgress.idl
@@ -349,7 +343,6 @@ interface nsIXPCComponents_Interfaces {
   nsIMacShellService: nsJSIID<nsIMacShellService>;
   nsIASWebAuthSessionRequest: nsJSIID<nsIASWebAuthSessionRequest>;
   nsICocoaAppShellTestUtils: nsJSIID<nsICocoaAppShellTestUtils>;
-  nsIAppBundleLaunchOptions: nsJSIID<nsIAppBundleLaunchOptions>;
   nsIMacDockSupport: nsJSIID<nsIMacDockSupport>;
   nsIMacFinderProgressCanceledCallback: nsJSIID<nsIMacFinderProgressCanceledCallback>;
   nsIMacFinderProgress: nsJSIID<nsIMacFinderProgress>;
