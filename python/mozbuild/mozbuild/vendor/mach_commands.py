@@ -339,6 +339,17 @@ def vendor_python(
     "Use the format: '<dependency>' (e.g. '--remove webpack')",
 )
 @CommandArgument(
+    "-P",
+    "--upgrade-package",
+    action="append",
+    default=[],
+    metavar="PACKAGE",
+    help="Resolve one or more packages already in pnpm-lock.yaml again, taking "
+    "the newest version their dependents accept. Every other package keeps "
+    "the version it has.\n"
+    "Use the format: '<dependency>' (e.g. '--upgrade-package cross-spawn')",
+)
+@CommandArgument(
     "-f",
     "--force",
     action="store_true",
@@ -352,13 +363,24 @@ def vendor_python(
     default=False,
     help="Ignore modified files under third_party/node in the current checkout.",
 )
-def vendor_node(command_context, add, remove, force, ignore_modified):
+def vendor_node(command_context, add, remove, upgrade_package, force, ignore_modified):
     from mozbuild.vendor.vendor_node import VendorNode
+
+    if upgrade_package and force:
+        command_context.log(
+            logging.ERROR,
+            "vendor-node-upgrade-package-and-force",
+            {},
+            "--upgrade-package cannot be combined with --force, which resolves "
+            "every package again.",
+        )
+        return 1
 
     vendor_command = command_context._spawn(VendorNode)
     return vendor_command.vendor(
         add=add,
         remove=remove,
+        upgrade_package=upgrade_package,
         force=force,
         ignore_modified=ignore_modified,
     )

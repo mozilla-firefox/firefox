@@ -5,6 +5,7 @@
 import hashlib
 import logging
 import os
+import re
 import shutil
 import stat
 import subprocess
@@ -88,9 +89,20 @@ def hash_inputs(vendor_dir):
 
 
 class VendorNode(MozbuildObject):
-    def vendor(self, add=None, remove=None, force=False, ignore_modified=False):
+    def vendor(
+        self,
+        add=None,
+        remove=None,
+        upgrade_package=None,
+        force=False,
+        ignore_modified=False,
+    ):
+        self.populate_logger()
+        self.log_manager.enable_unstructured()
+
         vendor_dir = Path(self.topsrcdir) / "third_party" / "node"
         hash_file = vendor_dir / "vendor-inputs.hash"
+        lock_file = vendor_dir / "pnpm-lock.yaml"
         node_modules = vendor_dir / "node_modules"
 
         if not ignore_modified:
@@ -157,6 +169,46 @@ Please commit or stash these changes before vendoring, or re-run with `--ignore-
             subprocess.check_call(
                 [node, pnpm, "remove"] + PNPM_ISOLATION + [package], cwd=vendor_dir
             )
+        if upgrade_package:
+            locked = lock_file.read_bytes()
+            before = {
+                package: _locked_versions(lock_file, package)
+                for package in upgrade_package
+            }
+            try:
+                subprocess.check_call(
+                    [node, pnpm, "update", "--lockfile-only"]
+                    + PNPM_ISOLATION
+                    + upgrade_package,
+                    cwd=vendor_dir,
+                )
+            except subprocess.CalledProcessError as e:
+                self.log(
+                    logging.ERROR,
+                    "upgrade_package_failed",
+                    {},
+                    f"pnpm could not upgrade {', '.join(upgrade_package)}.",
+                )
+                return e.returncode
+
+            kept = [
+                package
+                for package in upgrade_package
+                if _locked_versions(lock_file, package) == before[package]
+            ]
+            if kept:
+                lock_file.write_bytes(locked)
+                self.log(
+                    logging.ERROR,
+                    "upgrade_package_kept",
+                    {},
+                    f"pnpm kept {', '.join(kept)} at the locked version, so "
+                    "pnpm-lock.yaml was left as it was. Either no newer version "
+                    "satisfies the packages that depend on it, or minimumReleaseAge "
+                    "in pnpm-workspace.yaml rejects the newer one. To take a version "
+                    "before it is old enough, add it to minimumReleaseAgeExclude.",
+                )
+                return 1
 
         missing = [
             manifest
@@ -192,7 +244,6 @@ Please commit or stash these changes before vendoring, or re-run with `--ignore-
             "--config.confirmModulesPurge=false",
         ]
 
-        lock_file = vendor_dir / "pnpm-lock.yaml"
         if force and lock_file.exists():
             lock_file.unlink()
 
@@ -267,6 +318,11 @@ def _expected_pnpm_version(vendor_dir):
     manifest = json.loads((vendor_dir / "package.json").read_text(encoding="utf-8"))
     name, _, version = (manifest.get("packageManager") or "").partition("@")
     return version if name == "pnpm" else None
+
+
+def _locked_versions(lock_file, package):
+    lock = lock_file.read_text(encoding="utf-8")
+    return set(re.findall(rf"^  '?{re.escape(package)}@([^:(']+)", lock, re.MULTILINE))
 
 
 def _pnpm_version(node, pnpm):

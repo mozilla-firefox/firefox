@@ -18,6 +18,7 @@ class FakeVendorNode(VendorNode):
     def __init__(self, topsrcdir=None, changed_files=()):
         self.topsrcdir = str(topsrcdir) if topsrcdir else None
         self.populate_logger()
+        self.log_manager = mock.Mock()
         self._fake_repository = mock.Mock()
         self._fake_repository.get_changed_files.return_value = list(changed_files)
 
@@ -392,12 +393,72 @@ def test_vendor_add_pins_an_exact_version(tmp_path, monkeypatch, vendor_tree):
     assert argv[-1] == "webpack@5.109.0"
 
 
+def test_vendor_upgrade_package_resolves_the_named_packages(
+    tmp_path, monkeypatch, vendor_tree
+):
+    vendor_dir, lock_file = vendor_tree
+    write(lock_file, "  cross-spawn@7.0.6:\n  fast-uri@3.1.8:\n")
+
+    def upgrade(argv, cwd=None):
+        if "update" in argv:
+            write(lock_file, "  cross-spawn@7.1.2:\n  fast-uri@3.1.9:\n")
+
+    check_call = mock.Mock(side_effect=upgrade)
+    monkeypatch.setattr(vendor_node.subprocess, "check_call", check_call)
+
+    vendor = FakeVendorNode(topsrcdir=tmp_path)
+
+    assert vendor.vendor(upgrade_package=["cross-spawn", "fast-uri"]) == 0
+    assert check_call.call_args_list[0].args[0] == [
+        "node",
+        PNPM,
+        "update",
+        "--lockfile-only",
+        "--ignore-scripts",
+        "--ignore-pnpmfile",
+        "cross-spawn",
+        "fast-uri",
+    ]
+
+
+def test_vendor_upgrade_package_fails_when_a_package_keeps_its_version(
+    tmp_path, monkeypatch, vendor_tree
+):
+    vendor_dir, lock_file = vendor_tree
+    write(lock_file, "  cross-spawn@7.0.6:\n  fast-uri@3.1.8:\n")
+    locked = lock_file.read_bytes()
+
+    def upgrade(argv, cwd=None):
+        write(lock_file, "  cross-spawn@7.0.6:\n  fast-uri@3.1.9:\n")
+
+    check_call = mock.Mock(side_effect=upgrade)
+    monkeypatch.setattr(vendor_node.subprocess, "check_call", check_call)
+
+    vendor = FakeVendorNode(topsrcdir=tmp_path)
+
+    assert vendor.vendor(upgrade_package=["cross-spawn", "fast-uri"]) == 1
+    assert check_call.call_count == 1
+    assert lock_file.read_bytes() == locked
+
+
+def test_vendor_reports_a_failed_upgrade_package(tmp_path, monkeypatch, vendor_tree):
+    def check_call(argv, cwd=None):
+        raise vendor_node.subprocess.CalledProcessError(5, argv)
+
+    monkeypatch.setattr(vendor_node.subprocess, "check_call", check_call)
+
+    vendor = FakeVendorNode(topsrcdir=tmp_path)
+
+    assert vendor.vendor(upgrade_package=["cross-spawn"]) == 5
+
+
 def test_vendor_refuses_to_run_over_local_changes(tmp_path, vendor_tree):
     vendor = FakeVendorNode(
         topsrcdir=tmp_path, changed_files=["third_party/node/package.json"]
     )
 
     assert vendor.vendor() == 1
+    vendor.log_manager.enable_unstructured.assert_called_once()
 
 
 if __name__ == "__main__":
