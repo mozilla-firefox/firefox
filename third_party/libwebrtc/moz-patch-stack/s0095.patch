@@ -10,10 +10,10 @@ Mercurial Revision: https://hg.mozilla.org/mozilla-central/rev/f18c05287ce831369
  1 file changed, 12 insertions(+), 2 deletions(-)
 
 diff --git a/webrtc.gni b/webrtc.gni
-index 5de6be686f..9e11435334 100644
+index f003895de7..d7011edb93 100644
 --- a/webrtc.gni
 +++ b/webrtc.gni
-@@ -564,7 +564,7 @@ template("_rtc_test") {
+@@ -573,7 +573,7 @@ template("_rtc_test") {
        min_sdk_version = 23
        target_sdk_version = 24
        deps += [
@@ -22,7 +22,7 @@ index 5de6be686f..9e11435334 100644
          webrtc_root + "sdk/android:native_test_jni_onload",
          webrtc_root + "sdk/android:base_java",
          webrtc_root + "sdk/android:native_unittests_java",
-@@ -1046,11 +1046,21 @@ template("rtc_library") {
+@@ -1055,11 +1055,21 @@ template("rtc_library") {
        modified_deps = []
        foreach (dep, deps) {
          newdep = string_replace(dep, "//third_party/", "//libwebrtc/third_party/")
@@ -44,7 +44,7 @@ index 5de6be686f..9e11435334 100644
    }
  }
  
-@@ -1088,7 +1098,7 @@ template("rtc_executable") {
+@@ -1097,7 +1107,7 @@ template("rtc_executable") {
      if (is_win) {
        deps += [
          # Give executables the default manifest on Windows (a no-op elsewhere).

@@ -39,7 +39,7 @@ index d49df80695..6f27d391bc 100644
  
  group("media") {
 diff --git a/modules/video_coding/BUILD.gn b/modules/video_coding/BUILD.gn
-index 2d9e87c4b5..6f388756d1 100644
+index b62b70e89f..52f4e6448b 100644
 --- a/modules/video_coding/BUILD.gn
 +++ b/modules/video_coding/BUILD.gn
 @@ -7,7 +7,7 @@
@@ -52,10 +52,10 @@ index 2d9e87c4b5..6f388756d1 100644
  
  rtc_library("encoded_frame") {
 diff --git a/webrtc.gni b/webrtc.gni
-index 6cc3fdf687..a0d7ccb8de 100644
+index ac8f445dbb..7d9ccbaf42 100644
 --- a/webrtc.gni
 +++ b/webrtc.gni
-@@ -512,8 +512,8 @@ all_poison_types = [
+@@ -521,8 +521,8 @@ all_poison_types = [
    "default_neural_residual_echo_estimator",
  ]
  

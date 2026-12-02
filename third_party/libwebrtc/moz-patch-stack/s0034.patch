@@ -19,10 +19,10 @@ Mercurial Revision: https://hg.mozilla.org/mozilla-central/rev/58f47eacaf10d12e2
  10 files changed, 29 insertions(+), 29 deletions(-)
 
 diff --git a/BUILD.gn b/BUILD.gn
-index 01cfd927ec..d0144d5999 100644
+index 3dd0a146b0..434f97ccb6 100644
 --- a/BUILD.gn
 +++ b/BUILD.gn
-@@ -463,12 +463,12 @@ config("common_config") {
+@@ -467,12 +467,12 @@ config("common_config") {
      }
    }
  
@@ -37,7 +37,7 @@ index 01cfd927ec..d0144d5999 100644
      defines += [ "WEBRTC_ARCH_ARM" ]
      if (arm_version >= 7) {
        defines += [ "WEBRTC_ARCH_ARM_V7" ]
-@@ -478,7 +478,7 @@ config("common_config") {
+@@ -482,7 +482,7 @@ config("common_config") {
      }
    }
  
@@ -293,7 +293,7 @@ index 98935cf0e3..6eb4abafb3 100644
  config("x11_config") {
    if (rtc_use_x11_extensions) {
 diff --git a/webrtc.gni b/webrtc.gni
-index 89835ad640..6baa23b4b7 100644
+index 1977e59258..cdd487b8b3 100644
 --- a/webrtc.gni
 +++ b/webrtc.gni
 @@ -160,7 +160,7 @@ declare_args() {

@@ -117,7 +117,7 @@ index 026340da6a..e6c204e288 100644
    # TODO(https://bugs.webrtc.org/14437):  Remove this section if general
    # Chromium fix resolves the problem.
 diff --git a/BUILD.gn b/BUILD.gn
-index f711dacaae..01cfd927ec 100644
+index 90ede66fc3..3dd0a146b0 100644
 --- a/BUILD.gn
 +++ b/BUILD.gn
 @@ -39,7 +39,7 @@ if (is_android) {
@@ -140,7 +140,7 @@ index f711dacaae..01cfd927ec 100644
    if (!rtc_builtin_ssl_root_certificates) {
      defines += [ "WEBRTC_EXCLUDE_BUILT_IN_SSL_ROOT_CERTS" ]
    }
-@@ -520,9 +524,11 @@ config("common_config") {
+@@ -524,9 +528,11 @@ config("common_config") {
    }
  }
  
@@ -152,7 +152,7 @@ index f711dacaae..01cfd927ec 100644
  
  if (!rtc_build_ssl) {
    config("external_ssl_library") {
-@@ -586,6 +592,33 @@ if (!build_with_chromium) {
+@@ -590,6 +596,33 @@ if (!build_with_chromium) {
        "pc:webrtc_sdp",
        "video",
      ]
@@ -186,7 +186,7 @@ index f711dacaae..01cfd927ec 100644
  
      if (rtc_include_builtin_audio_codecs) {
        deps += [
-@@ -596,8 +629,23 @@ if (!build_with_chromium) {
+@@ -600,8 +633,23 @@ if (!build_with_chromium) {
  
      if (build_with_mozilla) {
        deps += [
@@ -1277,7 +1277,7 @@ index 86d60b5d9e..b80457f75e 100644
      "../api:sequence_checker",
      "../api/adaptation:resource_adaptation_api",
 diff --git a/webrtc.gni b/webrtc.gni
-index f03ff261c9..89835ad640 100644
+index 03f665b607..1977e59258 100644
 --- a/webrtc.gni
 +++ b/webrtc.gni
 @@ -39,6 +39,11 @@ if (is_mac) {
@@ -1367,8 +1367,8 @@ index f03ff261c9..89835ad640 100644
  
    # Set this to true to enable the avx2 support in webrtc.
    # TODO: Make sure that AVX2 works also for non-clang compilers.
-@@ -340,6 +347,9 @@ declare_args() {
-   rtc_use_catapult_histograms = rtc_enable_protobuf
+@@ -349,6 +356,9 @@ declare_args() {
+   }
  }
  
 +# Enable liboam only on non-mozilla builds.
@@ -1377,7 +1377,7 @@ index f03ff261c9..89835ad640 100644
  # Make it possible to provide custom locations for some libraries (move these
  # up into declare_args should we need to actually use them for the GN build).
  rtc_libvpx_dir = "//third_party/libvpx"
-@@ -1291,7 +1301,7 @@ if (is_mac || is_ios) {
+@@ -1300,7 +1310,7 @@ if (is_mac || is_ios) {
    }
  }
  

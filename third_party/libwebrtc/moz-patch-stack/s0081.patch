@@ -11,10 +11,10 @@ Mercurial Revision: https://hg.mozilla.org/mozilla-central/rev/2185cab977988fd4a
  3 files changed, 16 insertions(+)
 
 diff --git a/BUILD.gn b/BUILD.gn
-index 84f7ac99bf..130c354887 100644
+index b3350bf37a..79d918ba34 100644
 --- a/BUILD.gn
 +++ b/BUILD.gn
-@@ -636,6 +636,7 @@ if (!build_with_chromium) {
+@@ -640,6 +640,7 @@ if (!build_with_chromium) {
          "api/audio:builtin_audio_processing_builder",
          "api/video:adapted_video_track_source",
          "api/video:builtin_video_bitrate_allocator_factory",

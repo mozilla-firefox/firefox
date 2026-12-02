@@ -229,6 +229,10 @@ config("common_inherited_config") {
     defines += [ "WEBRTC_WITHOUT_RUST" ]
   }
 
+  if (rtc_use_rust_openh264) {
+    defines += [ "WEBRTC_USE_RUST_OPENH264" ]
+  }
+
   if (!rtc_use_perfetto) {
     # Some tests need to declare their own trace event handlers. If this define
     # is not set, the first time TRACE_EVENT_* is called it will store the
