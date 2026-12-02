@@ -360,11 +360,9 @@ pub async fn process_ohttp_request(
             relay_response.status,
             String::from_utf8_lossy(&relay_response.body)
         );
-        return Err(ViaductError::OhttpRequestError(format!(
-            "OHTTP relay returned error: HTTP {} - {}",
-            relay_response.status,
-            String::from_utf8_lossy(&relay_response.body)
-        )));
+        return Err(ViaductError::OhttpResponseHttpError {
+            status: relay_response.status,
+        });
     }
 
     // Verify the response content type

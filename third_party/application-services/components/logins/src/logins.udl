@@ -6,6 +6,9 @@ namespace logins {
     /// Create a LoginStore with StaticKeyManager by passing in a db path and a
     /// static key
     LoginStore create_login_store_with_static_key_manager(string path, string key);
+
+    /// Record key regeneration metrics
+    void record_key_regeneration_event(KeyRegenerationEventReason reason);
 };
 
 /// A login entry from the user, not linked to any database record.
@@ -98,13 +101,6 @@ dictionary LoginCandidate {
 dictionary DecryptabilityReport {
     u64 total;
     u64 undecryptable;
-};
-
-/// Metrics tracking deletion of logins that cannot be decrypted, see `delete_undecryptable_records_for_remote_replacement`
-/// for more details
-dictionary LoginsDeletionMetrics {
-    u64 local_deleted;
-    u64 mirror_deleted;
 };
 
 /// These are the errors returned by our public API.
@@ -221,7 +217,7 @@ interface LoginStore {
     /// NB: This function was created to unblock iOS logins users who are unable to sync logins and should not be used
     /// outside of this use case.
     [Throws=LoginsApiError, Self=ByArc]
-    LoginsDeletionMetrics delete_undecryptable_records_for_remote_replacement();
+    void delete_undecryptable_records_for_remote_replacement();
 
     [Throws=LoginsApiError]
     void touch([ByRef] string id);
@@ -379,4 +375,10 @@ interface LoginsBridgedEngine {
 dictionary RunMaintenanceOptions {
     // Wipe un-decryptable logins.  These will hopefully come back on the next sync.
     boolean delete_undecryptable_records_for_remote_replacement=true;
+};
+
+enum KeyRegenerationEventReason {
+    "Lost",
+    "Corrupt",
+    "Other",
 };

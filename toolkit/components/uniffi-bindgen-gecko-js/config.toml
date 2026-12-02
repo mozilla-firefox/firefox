@@ -247,6 +247,8 @@ LoginStore = "AsyncWrapped"
 LoginsBridgedEngine = "AsyncWrapped"
 "create_login_store_with_nss_keymanager" = "AsyncWrapped"
 "create_login_store_with_static_key_manager" = "AsyncWrapped"
+# Only records a Glean metric, no I/O.
+"record_key_regeneration_event" = "Sync"
 
 [breach_alerts.async_wrappers]
 BreachAlertsStore = "AsyncWrapped"

@@ -1733,10 +1733,11 @@ public object FfiConverterTypeServiceStatus: FfiConverterRustBuffer<ServiceStatu
 
 
 
+/**
+ * The engines to sync. Only `Some` exists; this remains an enum to avoid
+ * breaking callers, and may become a plain list of engine names.
+ */
 sealed class SyncEngineSelection {
-    
-    object All : SyncEngineSelection()
-    
     
     data class Some(
         val `engines`: List<kotlin.String>) : SyncEngineSelection()
@@ -1763,8 +1764,7 @@ sealed class SyncEngineSelection {
 public object FfiConverterTypeSyncEngineSelection : FfiConverterRustBuffer<SyncEngineSelection>{
     override fun read(buf: ByteBuffer): SyncEngineSelection {
         return when(buf.getInt()) {
-            1 -> SyncEngineSelection.All
-            2 -> SyncEngineSelection.Some(
+            1 -> SyncEngineSelection.Some(
                 FfiConverterSequenceString.read(buf),
                 )
             else -> throw RuntimeException("invalid enum value, something is very wrong!!")
@@ -1772,12 +1772,6 @@ public object FfiConverterTypeSyncEngineSelection : FfiConverterRustBuffer<SyncE
     }
 
     override fun allocationSize(value: SyncEngineSelection): ULong = when(value) {
-        is SyncEngineSelection.All -> {
-            // Add the size for the Int that specifies the variant plus the size needed for all fields
-            (
-                4UL
-            )
-        }
         is SyncEngineSelection.Some -> {
             // Add the size for the Int that specifies the variant plus the size needed for all fields
             (
@@ -1789,12 +1783,8 @@ public object FfiConverterTypeSyncEngineSelection : FfiConverterRustBuffer<SyncE
 
     override fun write(value: SyncEngineSelection, buf: ByteBuffer) {
         when(value) {
-            is SyncEngineSelection.All -> {
-                buf.putInt(1)
-                Unit
-            }
             is SyncEngineSelection.Some -> {
-                buf.putInt(2)
+                buf.putInt(1)
                 FfiConverterSequenceString.write(value.`engines`, buf)
                 Unit
             }

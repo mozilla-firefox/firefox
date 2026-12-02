@@ -679,6 +679,8 @@ internal object IntegrityCheckingUniffiLib {
     internal fun ensureInitialized() = Unit
     external fun uniffi_logins_checksum_func_create_login_store_with_static_key_manager(
     ): Int
+    external fun uniffi_logins_checksum_func_record_key_regeneration_event(
+    ): Int
     external fun uniffi_logins_checksum_method_loginstore_add(
     ): Int
     external fun uniffi_logins_checksum_method_loginstore_add_many(
@@ -839,7 +841,7 @@ internal object UniffiLib {
     external fun uniffi_logins_fn_method_loginstore_delete_many(`ptr`: Long,`ids`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
     external fun uniffi_logins_fn_method_loginstore_delete_undecryptable_records_for_remote_replacement(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
-    ): RustBuffer.ByValue
+    ): Unit
     external fun uniffi_logins_fn_method_loginstore_find_login_to_update(`ptr`: Long,`look`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
     external fun uniffi_logins_fn_method_loginstore_get(`ptr`: Long,`id`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -914,6 +916,8 @@ internal object UniffiLib {
     ): Unit
     external fun uniffi_logins_fn_func_create_login_store_with_static_key_manager(`path`: RustBuffer.ByValue,`key`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): Long
+    external fun uniffi_logins_fn_func_record_key_regeneration_event(`reason`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
     external fun ffi_logins_rustbuffer_alloc(`size`: Long,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
     external fun ffi_logins_rustbuffer_from_bytes(`bytes`: ForeignBytes.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -1473,7 +1477,7 @@ public interface LoginStoreInterface {
      * NB: This function was created to unblock iOS logins users who are unable to sync logins and should not be used
      * outside of this use case.
      */
-    fun `deleteUndecryptableRecordsForRemoteReplacement`(): LoginsDeletionMetrics
+    fun `deleteUndecryptableRecordsForRemoteReplacement`()
     
     fun `findLoginToUpdate`(`look`: LoginEntry): Login?
     
@@ -1946,8 +1950,8 @@ open class LoginStore: Disposable, AutoCloseable, LoginStoreInterface
      * NB: This function was created to unblock iOS logins users who are unable to sync logins and should not be used
      * outside of this use case.
      */
-    @Throws(LoginsApiException::class)override fun `deleteUndecryptableRecordsForRemoteReplacement`(): LoginsDeletionMetrics {
-            return FfiConverterTypeLoginsDeletionMetrics.lift(
+    @Throws(LoginsApiException::class)override fun `deleteUndecryptableRecordsForRemoteReplacement`()
+        = 
     callWithHandle {
     uniffiRustCallWithError(LoginsApiException) { _status ->
     UniffiLib.uniffi_logins_fn_method_loginstore_delete_undecryptable_records_for_remote_replacement(
@@ -1955,8 +1959,7 @@ open class LoginStore: Disposable, AutoCloseable, LoginStoreInterface
         _status)
 }
     }
-    )
-    }
+    
     
 
     
@@ -3212,48 +3215,6 @@ public object FfiConverterTypeLoginMeta: FfiConverterRustBuffer<LoginMeta> {
 
 
 
-/**
- * Metrics tracking deletion of logins that cannot be decrypted, see `delete_undecryptable_records_for_remote_replacement`
- * for more details
- */
-data class LoginsDeletionMetrics (
-    var `localDeleted`: kotlin.ULong
-    , 
-    var `mirrorDeleted`: kotlin.ULong
-    
-){
-    
-
-    
-
-    
-    companion object
-}
-
-/**
- * @suppress
- */
-public object FfiConverterTypeLoginsDeletionMetrics: FfiConverterRustBuffer<LoginsDeletionMetrics> {
-    override fun read(buf: ByteBuffer): LoginsDeletionMetrics {
-        return LoginsDeletionMetrics(
-            FfiConverterULong.read(buf),
-            FfiConverterULong.read(buf),
-        )
-    }
-
-    override fun allocationSize(value: LoginsDeletionMetrics) = (
-            FfiConverterULong.allocationSize(value.`localDeleted`) +
-            FfiConverterULong.allocationSize(value.`mirrorDeleted`)
-    )
-
-    override fun write(value: LoginsDeletionMetrics, buf: ByteBuffer) {
-            FfiConverterULong.write(value.`localDeleted`, buf)
-            FfiConverterULong.write(value.`mirrorDeleted`, buf)
-    }
-}
-
-
-
 data class RunMaintenanceOptions (
     var `deleteUndecryptableRecordsForRemoteReplacement`: kotlin.Boolean = true 
     
@@ -3366,6 +3327,41 @@ public object FfiConverterTypeBulkResultEntry : FfiConverterRustBuffer<BulkResul
                 Unit
             }
         }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }
+    }
+}
+
+
+
+
+
+
+enum class KeyRegenerationEventReason {
+    
+    LOST,
+    CORRUPT,
+    OTHER;
+
+    
+
+
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeKeyRegenerationEventReason: FfiConverterRustBuffer<KeyRegenerationEventReason> {
+    override fun read(buf: ByteBuffer) = try {
+        KeyRegenerationEventReason.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: KeyRegenerationEventReason) = 4UL
+
+    override fun write(value: KeyRegenerationEventReason, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
     }
 }
 
@@ -4055,6 +4051,19 @@ public object FfiConverterSequenceTypeBulkResultEntry: FfiConverterRustBuffer<Li
 }
     )
     }
+    
+
+        /**
+         * Record key regeneration metrics
+         */ fun `recordKeyRegenerationEvent`(`reason`: KeyRegenerationEventReason)
+        = 
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_logins_fn_func_record_key_regeneration_event(
+    
+        
+        FfiConverterTypeKeyRegenerationEventReason.lower(`reason`),_status)
+}
+    
     
 
 

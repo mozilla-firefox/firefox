@@ -80,11 +80,6 @@
     :exclude-members: LoginsBridgedEngine
 ```
 
-```{js:autoclass} RustLogins.sys.LoginsDeletionMetrics
-    :members:
-    :exclude-members: LoginsDeletionMetrics
-```
-
 ```{js:autoclass} RustLogins.sys.MissingKey
     :members:
     :exclude-members: MissingKey
@@ -114,4 +109,7 @@
 ```
 
 ```{js:autofunction} RustLogins.sys.createLoginStoreWithStaticKeyManager
+```
+
+```{js:autofunction} RustLogins.sys.recordKeyRegenerationEvent
 ```

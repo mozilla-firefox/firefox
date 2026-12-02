@@ -400,6 +400,7 @@ context_id = { path = "third_party/application-services/components/context_id" }
 error-support = { path = "third_party/application-services/components/support/error" }
 filter_adult = { path = "third_party/application-services/components/filter_adult" }
 interrupt-support = { path = "third_party/application-services/components/support/interrupt" }
+metrics-support = { path = "third_party/application-services/components/support/metrics" }
 relevancy = { path = "third_party/application-services/components/relevancy" }
 search = { path = "third_party/application-services/components/search" }
 sql-support = { path = "third_party/application-services/components/support/sql" }

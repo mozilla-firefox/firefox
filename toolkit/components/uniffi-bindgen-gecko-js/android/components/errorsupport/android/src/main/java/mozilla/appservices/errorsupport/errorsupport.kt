@@ -956,7 +956,16 @@ public object FfiConverterString: FfiConverter<String, RustBuffer.ByValue> {
         buf.putInt(byteBuf.limit())
         buf.put(byteBuf)
     }
-} fun `reportError`(`typeName`: kotlin.String, `message`: kotlin.String)
+}
+        /**
+         * Report an unexpected error in a component
+         *
+         * Call this to report an unexpected error via the rust-component-errors ping.
+         * `type_name` identifies the error, it should be prefixed with `[component_name]-`.
+         *
+         * The common path for this is through the `GetErrorHandling` trait.
+         * See `handling.rs` for details on that.
+         */ fun `reportError`(`typeName`: kotlin.String, `message`: kotlin.String)
         = 
     uniffiRustCall() { _status ->
     UniffiLib.uniffi_error_support_fn_func_report_error(

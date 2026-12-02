@@ -1,13 +1,5 @@
 apply from: "$appServicesRootDir/build-scripts/component-common.gradle"
 
-// Needs to happen before `dependencies` in order for the variables
-// exposed by the plugin to be available for this project.
-ext {
-    gleanNamespace = "mozilla.telemetry.glean"
-    gleanYamlFiles = ["${project.projectDir}/../metrics.yaml"]
-}
-apply plugin: "org.mozilla.telemetry.glean-gradle-plugin"
-
 android {
     namespace = 'org.mozilla.appservices.logins'
 }
@@ -18,13 +10,10 @@ dependencies {
     api project(':sync15')
     api project(':db-crypto')
 
-    implementation libs.mozilla.glean
-
     testImplementation project(":syncmanager")
 
     testImplementation libs.androidx.test.core
     testImplementation libs.androidx.work.testing
-    testImplementation libs.mozilla.glean.forUnitTests
 }
 
 ext.configureUniFFIBindgen("logins")

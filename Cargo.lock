@@ -2180,11 +2180,9 @@ dependencies = [
  "backtrace",
  "env_logger",
  "error-support-macros",
- "glean",
- "glean-build",
- "glean-sym",
  "lazy_static",
  "log",
+ "metrics-support",
  "parking_lot",
  "tracing-subscriber",
  "tracing-support",
@@ -3129,6 +3127,7 @@ dependencies = [
  "fxcontainers",
  "init_rust_components",
  "logins",
+ "metrics-support",
  "mozilla-central-workspace-hack",
  "rc_crypto",
  "relevancy",
@@ -4575,6 +4574,7 @@ dependencies = [
  "interrupt-support",
  "jwcrypto",
  "lazy_static",
+ "metrics-support",
  "nss-as",
  "parking_lot",
  "rusqlite 0.37.0",
@@ -4803,6 +4803,16 @@ dependencies = [
  "url",
  "uuid",
  "viaduct",
+]
+
+[[package]]
+name = "metrics-support"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "glean",
+ "glean-build",
+ "glean-sym",
 ]
 
 [[package]]
@@ -6369,13 +6379,12 @@ dependencies = [
  "dogear",
  "error-support",
  "glean",
- "glean-build",
- "glean-sym",
  "icu_casemap",
  "idna",
  "interrupt-support",
  "lazy_static",
  "memchr",
+ "metrics-support",
  "parking_lot",
  "percent-encoding",
  "rusqlite 0.37.0",
