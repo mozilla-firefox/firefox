@@ -10,6 +10,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import androidx.annotation.StringDef
+import java.util.Locale
 import java.util.UUID
 import java.util.concurrent.TimeUnit
 import mozilla.components.concept.base.crash.Breadcrumb
@@ -197,16 +198,36 @@ sealed class Crash {
      * native crashes).
      *
      * Set `useRuntimeTags` to `false` to avoid annotations that rely on runtimeTags values. This includes:
+     * - `ApplicationBuildID`
      * - `StartupTime`
      */
     internal fun commonAnnotations(
         appPackageInfo: AppPackageInfo,
         useRuntimeTags: Boolean = true,
     ): Iterator<Pair<Annotation, String>> = iterator {
+        // Android platform information
+        yield(Annotation.Android_Board to Build.BOARD)
+        yield(Annotation.Android_Brand to Build.BRAND)
+        if (Build.SUPPORTED_ABIS.isNotEmpty()) {
+            yield(Annotation.Android_CPU_ABI to Build.SUPPORTED_ABIS[0])
+            if (Build.SUPPORTED_ABIS.size >= 2) {
+                yield(Annotation.Android_CPU_ABI2 to Build.SUPPORTED_ABIS[1])
+            }
+        }
+        yield(Annotation.Android_Device to Build.DEVICE)
+        yield(Annotation.Android_Display to Build.DISPLAY)
+        yield(Annotation.Android_Fingerprint to Build.FINGERPRINT)
+        yield(Annotation.Android_Hardware to Build.HARDWARE)
+        yield(Annotation.Android_Manufacturer to Build.MANUFACTURER)
+        yield(Annotation.Android_Model to Build.MODEL)
+        yield(Annotation.Android_PackageName to appPackageInfo.packageName)
+        yield(Annotation.Android_Version to "${Build.VERSION.SDK_INT} (${Build.VERSION.CODENAME})")
+
         // System information
         yield(Annotation.OS to "Android")
         yield(Annotation.OSVersion to "${Build.VERSION.SDK_INT}")
         yield(Annotation.CPUArchitecture to Crash.CPU_ARCH)
+        yield(Annotation.useragent_locale to Locale.getDefault().toLanguageTag())
 
         // Time annotations
         appPackageInfo.installTimeSeconds?.let { yield(Annotation.InstallTime to it.toString()) }
@@ -214,6 +235,11 @@ sealed class Crash {
             yield(Annotation.StartupTime to startTime)
         }
         yield(Annotation.CrashTime to crashTime)
+
+        // Application info
+        if (useRuntimeTags) {
+            yield(Annotation.ApplicationBuildID to versionCode)
+        }
 
         // Crash info
         yield(Annotation.CrashEventID to uuid)

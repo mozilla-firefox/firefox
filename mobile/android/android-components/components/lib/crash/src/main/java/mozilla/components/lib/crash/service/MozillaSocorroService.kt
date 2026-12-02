@@ -7,7 +7,6 @@ package mozilla.components.lib.crash.service
 import android.app.ActivityManager
 import android.content.Context
 import android.content.pm.PackageManager
-import android.os.Build
 import androidx.annotation.VisibleForTesting
 import androidx.core.content.pm.PackageInfoCompat
 import androidx.core.net.toUri
@@ -22,7 +21,6 @@ import java.io.OutputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import java.nio.channels.Channels
-import java.util.Locale
 import java.util.concurrent.TimeUnit
 import java.util.zip.GZIPOutputStream
 import kotlin.random.Random
@@ -287,7 +285,6 @@ class MozillaSocorroService(
         formDataWriter.sendAnnotation(Annotation.BuildID, buildId)
         formDataWriter.sendAnnotation(Annotation.Vendor, vendor)
         formDataWriter.sendAnnotation(Annotation.Breadcrumbs, breadcrumbs)
-        formDataWriter.sendAnnotation(Annotation.useragent_locale, Locale.getDefault().toLanguageTag())
         formDataWriter.sendAnnotation(Annotation.DistributionID, distributionId)
 
         var additionalDumps: FormDataWriter.AdditionalMinidumps? = null
@@ -353,26 +350,6 @@ class MozillaSocorroService(
             Annotation.StartupTime,
             TimeUnit.MILLISECONDS.toSeconds(startTime).toString(),
         )
-        formDataWriter.sendAnnotation(Annotation.Android_PackageName, applicationContext.packageName)
-        formDataWriter.sendAnnotation(Annotation.Android_Manufacturer, Build.MANUFACTURER)
-        formDataWriter.sendAnnotation(Annotation.Android_Model, Build.MODEL)
-        formDataWriter.sendAnnotation(Annotation.Android_Board, Build.BOARD)
-        formDataWriter.sendAnnotation(Annotation.Android_Brand, Build.BRAND)
-        formDataWriter.sendAnnotation(Annotation.Android_Device, Build.DEVICE)
-        formDataWriter.sendAnnotation(Annotation.Android_Display, Build.DISPLAY)
-        formDataWriter.sendAnnotation(Annotation.Android_Fingerprint, Build.FINGERPRINT)
-        formDataWriter.sendAnnotation(Annotation.Android_Hardware, Build.HARDWARE)
-        formDataWriter.sendAnnotation(
-            Annotation.Android_Version,
-            "${Build.VERSION.SDK_INT} (${Build.VERSION.CODENAME})",
-        )
-
-        if (Build.SUPPORTED_ABIS.isNotEmpty()) {
-            formDataWriter.sendAnnotation(Annotation.Android_CPU_ABI, Build.SUPPORTED_ABIS[0])
-            if (Build.SUPPORTED_ABIS.size >= 2) {
-                formDataWriter.sendAnnotation(Annotation.Android_CPU_ABI2, Build.SUPPORTED_ABIS[1])
-            }
-        }
 
         formDataWriter.finish()
     }

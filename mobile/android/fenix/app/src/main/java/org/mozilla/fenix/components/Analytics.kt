@@ -92,12 +92,14 @@ class Analytics(
             services.add(sentryService)
         }
 
+        val appName = "Fenix"
+
         // The name "Fenix" here matches the product name on Socorro and is unrelated to the actual app name:
         // https://bugzilla.mozilla.org/show_bug.cgi?id=1523284
         val socorroService =
             MozillaSocorroService(
                 context,
-                appName = "Fenix",
+                appName = appName,
                 vendor = MOZ_APP_VENDOR,
                 releaseChannel = MOZ_UPDATE_CHANNEL,
                 distributionId = distributionId,
@@ -140,6 +142,7 @@ class Analytics(
                         appChannel = MOZ_UPDATE_CHANNEL,
                         appVersion = MOZ_APP_VERSION,
                         appBuildId = MOZ_APP_BUILDID,
+                        appName = appName,
                         isUploadEnabled = settings.isTelemetryEnabled,
                         serverEndpoint = gleanServerEndpoint,
                     )

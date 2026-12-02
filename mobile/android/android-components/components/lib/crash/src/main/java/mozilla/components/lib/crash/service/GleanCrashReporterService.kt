@@ -46,6 +46,7 @@ class GleanCrashReporterService(
     private val appBuildId: String? = null,
     private val serverEndpoint: String? = null,
     private val isUploadEnabled: Boolean = true,
+    private val appName: String? = null,
 ) : CrashTelemetryService {
     companion object {
         // This file is stored in the application's data directory, so it should be located in the
@@ -240,6 +241,7 @@ class GleanCrashReporterService(
             appChannel?.let { extras[Annotation.ReleaseChannel] = JsonPrimitive(it) }
             appVersion?.let { extras[Annotation.Version] = JsonPrimitive(it) }
             appBuildId?.let { extras[Annotation.BuildID] = JsonPrimitive(it) }
+            appName?.let { extras[Annotation.ProductName] = JsonPrimitive(it) }
             extras[Annotation.JavaException] = JsonPrimitive(crash.throwable.getStacktraceAsJsonString())
             extras[Annotation.CrashType] = JsonPrimitive("uncaught exception")
 
