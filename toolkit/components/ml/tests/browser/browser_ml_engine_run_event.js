@@ -70,6 +70,102 @@ async function drain(generator) {
   return { text, chunks, promptTokens };
 }
 
+/**
+ * @returns {Record<string, string>[]} The extras of the engine_creation
+ *   events recorded so far.
+ */
+function engineCreationEvents() {
+  return (Glean.firefoxAiRuntime.engineCreation.testGetValue() ?? []).map(
+    event => event.extra
+  );
+}
+
+add_task(async function test_reused_engine_records_the_flow_of_each_request() {
+  const { cleanup, remoteClients } = await setup();
+  try {
+    const creationsBefore = engineCreationEvents().length;
+    const runsBefore = engineRunEvents().length;
+
+    const first = await createEngine({ ...ECHO_OPTIONS, flowId: "flow-a" });
+    const warmUp = first.run({ data: "first operation" });
+    await remoteClients["ml-onnx-runtime"].resolvePendingDownloads(1);
+    await warmUp;
+
+    const second = await createEngine({ ...ECHO_OPTIONS, flowId: "flow-b" });
+    Assert.equal(
+      second,
+      first,
+      "The second operation is handed the live engine"
+    );
+    await second.run({ data: "second operation" }, { flowId: "flow-b" });
+    await drain(
+      second.runWithGenerator(
+        { data: "second operation" },
+        { flowId: "flow-b" }
+      )
+    );
+    await second.run({ data: "an operation that names no flow" });
+    await second.run(
+      { data: "an operation outside any flow" },
+      { flowId: MLTelemetry.NO_FLOW }
+    );
+    await Assert.rejects(
+      second.run({ data: "a flow left unset" }, { flowId: null }),
+      error => error.name === "TypeError",
+      "A null flowId is refused before the run starts"
+    );
+
+    Assert.deepEqual(
+      engineCreationEvents()
+        .slice(creationsBefore)
+        .map(creation => creation.flow_id),
+      ["flow-a"],
+      "Only the flow that created the engine has an engine_creation"
+    );
+    Assert.deepEqual(
+      engineRunEvents()
+        .slice(runsBefore)
+        .map(run => run.flow_id),
+      ["flow-a", "flow-b", "flow-b", "flow-a", undefined],
+      "A run records the flow it names, defaulting to its engine's"
+    );
+  } finally {
+    await EngineProcess.destroyMLEngine();
+    await cleanup();
+  }
+});
+
+add_task(async function test_stream_stopped_at_its_last_chunk() {
+  const { cleanup } = await setup();
+  const { server, port } = startScriptedOpenAI({
+    chunks: ["a whole", " answer"],
+    usage: { prompt_tokens: 10, completion_tokens: 2, total_tokens: 12 },
+  });
+  try {
+    const engine = await createCloudEngine(port);
+
+    const { run } = await recordEngineRunOf(async () => {
+      for await (const chunk of engine.runWithGenerator(CLOUD_STREAM_REQUEST)) {
+        // The usage comes with the last chunk.
+        if (chunk.usage) {
+          break;
+        }
+      }
+    });
+
+    Assert.equal(
+      run.outcome,
+      "success",
+      "A stream its consumer read to the last chunk is not aborted"
+    );
+    Assert.equal(run.finish_reason, "stop");
+  } finally {
+    await EngineProcess.destroyMLEngine();
+    await cleanup();
+    await stopMockOpenAI(server);
+  }
+});
+
 add_task(async function test_successful_run() {
   const { cleanup, remoteClients } = await setup();
   try {

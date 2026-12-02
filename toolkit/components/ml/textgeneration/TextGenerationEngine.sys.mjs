@@ -530,7 +530,8 @@ export class TextGenerationEngine {
 
   /**
    * @param {StreamStats} stats
-   * @param {string} [featureId]
+   * @param {{ feature_id?: string, flowId?: string | symbol }} who - What the
+   *   run is recorded under.
    * @param {object} [ending]
    * @param {EngineRunResult | null} [ending.result] - What the run returned.
    * @param {unknown} [ending.error] - What the run threw.
@@ -538,7 +539,7 @@ export class TextGenerationEngine {
    */
   #recordRun(
     stats,
-    featureId,
+    who,
     { result = null, error = null, aborted = false } = {}
   ) {
     aborted ||=
@@ -552,7 +553,6 @@ export class TextGenerationEngine {
     }
     const streamed = stats.streaming && result ? stats.metrics() : null;
     this.telemetry.recordEngineRun({
-      feature_id: featureId,
       beforeRun: stats.beforeRun,
       resourcesBefore: result?.resourcesBefore,
       resourcesAfter: result?.resourcesAfter,
@@ -566,6 +566,8 @@ export class TextGenerationEngine {
       finishReason: result?.finishReason,
       timeToFirstChunk: streamed ? streamed.timeToFirstChunk : null,
       averageChunkTime: streamed ? streamed.averageChunkTime : null,
+      feature_id: who.feature_id,
+      flowId: who.flowId,
       error,
       aborted,
     });
@@ -575,24 +577,22 @@ export class TextGenerationEngine {
    * @param {LlamaRunRequest | ChatCompletionRequest} request
    * @param {object} [options]
    * @param {AbortSignal} [options.signal] - Cancels the generation and rejects with its reason.
+   * @param {string | symbol} [options.flowId] - The flow of the run.
+   *   MLTelemetry.NO_FLOW records none.
    */
-  async run(request, { signal } = {}) {
+  async run(request, { signal, flowId } = {}) {
     signal?.throwIfAborted();
+    lazy.MLTelemetry.checkRunFlowId(flowId);
+    const who = { feature_id: request.featureId, flowId };
     const stats = new StreamStats();
     const cancel = () => this.cancel();
     signal?.addEventListener("abort", cancel, { once: true });
     let result;
     try {
       result = await this.#execute(request);
-      this.#recordRun(stats, request.featureId, {
-        result,
-        aborted: !!signal?.aborted,
-      });
+      this.#recordRun(stats, who, { result, aborted: !!signal?.aborted });
     } catch (error) {
-      this.#recordRun(stats, request.featureId, {
-        error,
-        aborted: !!signal?.aborted,
-      });
+      this.#recordRun(stats, who, { error, aborted: !!signal?.aborted });
       throw error;
     } finally {
       signal?.removeEventListener("abort", cancel);
@@ -601,8 +601,15 @@ export class TextGenerationEngine {
     return result;
   }
 
-  /** @param {LlamaRunRequest | ChatCompletionRequest} request */
-  async *runWithGenerator(request) {
+  /**
+   * @param {LlamaRunRequest | ChatCompletionRequest} request
+   * @param {object} [options]
+   * @param {string | symbol} [options.flowId] - The flow of the run.
+   *   MLTelemetry.NO_FLOW records none.
+   */
+  async *runWithGenerator(request, { flowId } = {}) {
+    lazy.MLTelemetry.checkRunFlowId(flowId);
+    const who = { feature_id: request.featureId, flowId };
     const stats = new StreamStats();
     stats.streaming = true;
     const queue = new ChunkQueue();
@@ -624,22 +631,21 @@ export class TextGenerationEngine {
       }
 
       const result = await completion;
+      this.#recordRun(stats, who, { result });
+      settled = true;
       // Link Preview keys its final flush on an empty terminal chunk.
       yield { text: "", tokens: [], isPrompt: false };
-
-      this.#recordRun(stats, request.featureId, { result });
-      settled = true;
       return result;
     } catch (error) {
       settled = true;
-      this.#recordRun(stats, request.featureId, { error });
+      this.#recordRun(stats, who, { error });
       throw error;
     } finally {
       // Breaking out of a `for await` loop returns this generator mid-decode.
       if (!settled) {
         this.cancel();
         const result = await completion?.catch(() => null);
-        this.#recordRun(stats, request.featureId, { result, aborted: true });
+        this.#recordRun(stats, who, { result, aborted: true });
       }
     }
   }

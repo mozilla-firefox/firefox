@@ -1900,14 +1900,15 @@ export class MLEngine {
    * Resolves the live engine for a run on this suspended one, and records
    * the run as failed when the engine cannot be reopened.
    *
+   * @param {{ flowId?: string | symbol }} who - The flow of the run.
    * @returns {Promise<MLEngine<FeatureID>>}
    */
-  async #liveEngineForRun() {
+  async #liveEngineForRun(who) {
     const beforeRun = ChromeUtils.now();
     try {
       return await this.#resolveLiveEngine();
     } catch (error) {
-      this.#recordRun({ beforeRun, error });
+      this.#recordRun({ beforeRun, ...who, error });
       throw error;
     }
   }
@@ -1940,6 +1941,7 @@ export class MLEngine {
    * @param {number | null} [run.timeToFirstChunk]
    * @param {number | null} [run.averageChunkTime]
    * @param {string | null} [run.finishReason]
+   * @param {string | symbol} [run.flowId]
    * @param {boolean} [run.aborted]
    */
   #recordRun({
@@ -1953,6 +1955,7 @@ export class MLEngine {
     timeToFirstChunk = null,
     averageChunkTime = null,
     finishReason = null,
+    flowId,
     aborted = false,
   }) {
     this.telemetry.recordEngineRun({
@@ -1971,6 +1974,7 @@ export class MLEngine {
       timeToFirstChunk,
       averageChunkTime,
       finishReason,
+      flowId,
       aborted: aborted || (error !== null && this.engineStatus === "closed"),
     });
   }
@@ -1981,18 +1985,22 @@ export class MLEngine {
    * @param {EngineRequests[FeatureID]} request
    * @param {object} [options]
    * @param {AbortSignal} [options.signal]
+   * @param {string | symbol} [options.flowId] - The flow of the run.
+   *   Defaults to the engine's flow. MLTelemetry.NO_FLOW records none.
    * @returns {Promise<EngineResponses[FeatureID]>}
    */
-  async run(request, { signal } = {}) {
+  async run(request, { signal, flowId } = {}) {
+    MLTelemetry.checkRunFlowId(flowId);
+    const who = { flowId };
     signal?.throwIfAborted();
     if (this.engineStatus === "suspended") {
-      const liveEngine = await this.#liveEngineForRun();
-      return liveEngine.run(request, { signal });
+      const liveEngine = await this.#liveEngineForRun(who);
+      return liveEngine.run(request, { signal, ...who });
     }
     // If the port is null maybe the inference process has shut down
     if (this.#port === null) {
       const error = this.#portGoneError("Port does not exist");
-      this.#recordRun({ beforeRun: ChromeUtils.now(), error });
+      this.#recordRun({ beforeRun: ChromeUtils.now(), ...who, error });
       throw error;
     }
 
@@ -2039,6 +2047,7 @@ export class MLEngine {
     } catch (error) {
       this.#recordRun({
         beforeRun,
+        ...who,
         error,
         aborted: !!signal?.aborted,
       });
@@ -2049,6 +2058,7 @@ export class MLEngine {
 
     this.#recordRun({
       beforeRun,
+      ...who,
       resourcesBefore: result.resourcesBefore,
       resourcesAfter: result.resourcesAfter,
       finishReason: result.finishReason,
@@ -2062,20 +2072,25 @@ export class MLEngine {
    * Run the inference request using an async generator function.
    *
    * @param {EngineRequests[FeatureID]} request - The inference request containing the input data.
+   * @param {object} [options]
+   * @param {string | symbol} [options.flowId] - The flow of the run.
+   *   Defaults to the engine's flow. MLTelemetry.NO_FLOW records none.
    * @returns {AsyncGenerator<ChunkResponse>} An async generator yielding chunks of generated responses.
    */
-  async *runWithGenerator(request) {
+  async *runWithGenerator(request, { flowId } = {}) {
+    MLTelemetry.checkRunFlowId(flowId);
+    const who = { flowId };
     lazy.console.debug(`runWithGenerator called for request ${request}`);
     if (this.engineStatus === "suspended") {
-      const liveEngine = await this.#liveEngineForRun();
-      return yield* liveEngine.runWithGenerator(request);
+      const liveEngine = await this.#liveEngineForRun(who);
+      return yield* liveEngine.runWithGenerator(request, who);
     }
     const startTime = ChromeUtils.now();
 
     // If the port is null maybe the inference process has shut down
     if (this.#port === null) {
       const error = this.#portGoneError("The port is null");
-      this.#recordRun({ beforeRun: startTime, error });
+      this.#recordRun({ beforeRun: startTime, ...who, error });
       throw error;
     }
 
@@ -2180,6 +2195,7 @@ export class MLEngine {
 
       this.#recordRun({
         beforeRun: startTime,
+        ...who,
         error,
         aborted,
         resourcesBefore: result?.resourcesBefore,
@@ -2199,6 +2215,7 @@ export class MLEngine {
     // without ever reaching the assignment after the loop.
     let loopEnded = false;
     let loopError = null;
+    let lastChunkYielded = false;
 
     try {
       // Loop to yield chunks as they arrive
@@ -2227,6 +2244,8 @@ export class MLEngine {
             generatedChunkCount++;
           }
 
+          lastChunkYielded =
+            chunk.statusText === lazy.Progress.ProgressStatusText.DONE;
           yield {
             text: chunk.metadata.text,
             tokens: chunk.metadata.tokens,
@@ -2288,7 +2307,12 @@ export class MLEngine {
       loopError = error;
       throw error;
     } finally {
-      if (!loopEnded) {
+      if (!loopEnded && lastChunkYielded && !loopError) {
+        completionPromise.then(
+          result => recordRun(result),
+          error => recordRun(null, { error })
+        );
+      } else if (!loopEnded) {
         this.#port?.postMessage({ type: "EnginePort:Cancel", requestId });
 
         if (loopError) {

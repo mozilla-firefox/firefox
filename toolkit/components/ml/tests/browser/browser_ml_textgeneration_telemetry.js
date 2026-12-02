@@ -197,6 +197,55 @@ add_task(async function test_run_records_the_request_feature() {
   }
 });
 
+add_task(async function test_run_records_its_flow() {
+  const { cleanup } = await setup({ prefs: HWI_PREFS });
+  try {
+    const engine = await createEngine({
+      ...TINYSTORIES_ENGINE_OPTIONS,
+      engineId: "hwi-tel-flow",
+    });
+    await engine.run(RUN_REQUEST);
+    await engine.run(RUN_REQUEST, { flowId: "flow-b" });
+    await collectGeneratedText(
+      engine.runWithGenerator(RUN_REQUEST, { flowId: "flow-b" })
+    );
+    await engine.terminate();
+
+    const engineFlow = only("engineCreation").flow_id;
+    Assert.deepEqual(
+      events("engineRun").map(({ extra }) => extra.flow_id),
+      [engineFlow, "flow-b", "flow-b"],
+      "A run records the flow it names, defaulting to its engine's"
+    );
+  } finally {
+    await cleanup();
+  }
+});
+
+add_task(async function test_stream_stopped_at_its_terminal_chunk() {
+  const { cleanup } = await setup({ prefs: HWI_PREFS });
+  try {
+    const engine = await createEngine({
+      ...TINYSTORIES_ENGINE_OPTIONS,
+      engineId: "hwi-tel-terminal",
+    });
+    for await (const chunk of engine.runWithGenerator(RUN_REQUEST)) {
+      if (chunk.text === "") {
+        break;
+      }
+    }
+    await engine.terminate();
+
+    Assert.equal(
+      only("engineRun").outcome,
+      "success",
+      "A stream its consumer read to the terminal chunk is not aborted"
+    );
+  } finally {
+    await cleanup();
+  }
+});
+
 add_task(async function test_stream_records_the_chunk_metrics() {
   const { cleanup } = await setup({ prefs: HWI_PREFS });
   try {

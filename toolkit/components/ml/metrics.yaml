@@ -39,6 +39,8 @@ firefox.ai.runtime:
         type: string
         description: >
           Identifies the events of one user-level operation across components.
+          On engine_run, it is the flowId passed to the run, defaulting to the
+          flow the engine was created with.
       host_process: &host_process
         description: >
           The process serving the engine: "inference" for the content

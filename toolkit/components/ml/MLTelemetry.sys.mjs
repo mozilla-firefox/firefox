@@ -43,6 +43,9 @@ export class MLTelemetry {
   /** @type {WeakMap<object, FailedStep>} */
   static #failedSteps = new WeakMap();
 
+  /** The flowId of a run that belongs to no flow. */
+  static NO_FLOW = Symbol("MLTelemetry.NO_FLOW");
+
   /** @type {string} */
   #flowId;
   /** @type {string|undefined} */
@@ -87,6 +90,24 @@ export class MLTelemetry {
    */
   get featureId() {
     return this.#featureId;
+  }
+
+  /**
+   * Checks the flowId option of a run, before the run starts.
+   *
+   * @param {unknown} flowId
+   * @throws {TypeError} Unless it is undefined, a non-empty string or NO_FLOW.
+   */
+  static checkRunFlowId(flowId) {
+    if (
+      flowId !== undefined &&
+      flowId !== MLTelemetry.NO_FLOW &&
+      !(typeof flowId === "string" && flowId)
+    ) {
+      throw new TypeError(
+        `A run's flowId is a non-empty string or MLTelemetry.NO_FLOW, not ${String(flowId)}`
+      );
+    }
   }
 
   /**
@@ -203,7 +224,8 @@ export class MLTelemetry {
    *   stopped, as the backend reports it.
    * @param {string | null} [options.backendSourceRevision]
    * @param {string | null} [options.deviceKind]
-   * @param {string} [options.flow_id]
+   * @param {string | symbol} [options.flowId] - The flow of the run.
+   *   Defaults to the instance's flow. NO_FLOW records none.
    * @param {string} [options.feature_id]
    * @param {unknown} [options.error] - The error the run threw.
    * @param {boolean} [options.aborted] - Whether the caller aborted the run.
@@ -223,7 +245,7 @@ export class MLTelemetry {
     finishReason = null,
     backendSourceRevision = null,
     deviceKind = null,
-    flow_id = this.#flowId,
+    flowId = this.#flowId,
     feature_id = this.#featureId,
     error = null,
     aborted = false,
@@ -264,7 +286,7 @@ export class MLTelemetry {
     }
 
     const payload = {
-      flow_id,
+      flow_id: flowId === MLTelemetry.NO_FLOW ? null : flowId,
       cpu_milliseconds: round(cpuMilliseconds),
       wall_milliseconds: round(wallMilliseconds),
       memory_bytes: round(memoryBytes),
