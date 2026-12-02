@@ -4,6 +4,10 @@
 
 package org.mozilla.fenix.library.recentlyclosed.ui
 
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.longClick
@@ -49,6 +53,27 @@ class RecentlyClosedScreenTest {
         composeTestRule.onNodeWithTag(RECENTLY_CLOSED_LIST_TEST_TAG).assertIsDisplayed()
         composeTestRule.onNodeWithText("Mozilla").assertIsDisplayed()
         composeTestRule.onNodeWithText("MDN").assertIsDisplayed()
+    }
+
+    @Test
+    fun `GIVEN recently closed tabs WHEN the recently closed screen is displayed THEN the list size and item positions are exposed`() {
+        setContent(items = listOf(mozilla, mdn))
+
+        composeTestRule
+            .onNodeWithTag(RECENTLY_CLOSED_LIST_TEST_TAG)
+            .assert(
+                SemanticsMatcher("has 2 rows and 1 column") {
+                    val info = it.config.getOrNull(SemanticsProperties.CollectionInfo)
+                    info?.rowCount == 2 && info.columnCount == 1
+                }
+            )
+        composeTestRule
+            .onNodeWithText("MDN")
+            .assert(
+                SemanticsMatcher("is at row 1") {
+                    it.config.getOrNull(SemanticsProperties.CollectionItemInfo)?.rowIndex == 1
+                }
+            )
     }
 
     @Test
