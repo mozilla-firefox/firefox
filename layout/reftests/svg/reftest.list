@@ -372,7 +372,7 @@ fuzzy(0-255,0-214) fuzzy-if(Android,0-255,0-1439) == outline.html outline-ref.ht
 == paint-on-maskLayer-1c.html paint-on-maskLayer-1-ref.html
 fuzzy(0-33,0-740) == paint-order-01.svg paint-order-01-ref.svg
 fuzzy(0-36,0-250) == paint-order-02.svg paint-order-02-ref.svg
-fuzzy(0-45,0-400) == paint-order-03.svg paint-order-03-ref.svg
+== paint-order-03.svg paint-order-03-ref.svg
 
 fuzzy(0-70,0-80) == path-01.svg path-01-ref.svg
 == path-02.svg pass.svg
@@ -634,7 +634,7 @@ fuzzy(0-1,0-150) == mask-opacity-invalidation-1.html mask-opacity-invalidation-1
 skip-if(Android) skip-if(cocoaWidget) skip-if(winWidget) == transform-animation-on-path.html transform-animation-on-path-ref.html #Bug 1638909
 
 fuzzy(0-20,0-110) == 1792313.svg 1792313-ref.svg
-fuzzy(0-42,0-1000) fuzzy-if(Android,0-64,0-1000) == 2039658.svg 2039658-ref.png
+fuzzy(0-20,0-1000) == 2039658.svg 2039658-ref.png
 pref(svg.use-element.recursive-clone-limit.enabled,1) != about:blank explosive-use.svg
 
 # do not increase fuzz significantly, test was designed to be within 1 color unit
