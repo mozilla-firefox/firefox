@@ -50,16 +50,16 @@ add_task(async function () {
   await testCopyUrlParams(5, "a=b");
   await testCopyPostDataHidden(5, false);
   await testCopyPostData(5, "?foo=bar");
-  testCopyRequestDataLabel(5, "POST");
+  await testCopyRequestDataLabel(5, "POST");
 
   await testCopyUrlParamsHidden(6, true);
   await testCopyPostDataHidden(6, true);
 
   await testCopyPostDataHidden(7, false);
-  testCopyRequestDataLabel(7, "PATCH");
+  await testCopyRequestDataLabel(7, "PATCH");
 
   await testCopyPostDataHidden(8, false);
-  testCopyRequestDataLabel(8, "PUT");
+  await testCopyRequestDataLabel(8, "PUT");
 
   return teardown(monitor);
 
@@ -109,7 +109,7 @@ add_task(async function () {
     );
   }
 
-  function testCopyRequestDataLabel(index, method) {
+  async function testCopyRequestDataLabel(index, method) {
     clickOnRequestRow(document.querySelectorAll(".request-list-item")[index]);
     EventUtils.sendMouseEvent(
       { type: "contextmenu" },
@@ -119,8 +119,9 @@ add_task(async function () {
       monitor,
       "request-list-context-copy-post-data"
     );
+    await waitFor(() => copyPostDataNode.hasAttribute("label"));
     is(
-      copyPostDataNode.attributes.label.value,
+      copyPostDataNode.getAttribute("label"),
       "Copy " + method + " Data",
       'The "Copy Data" context menu item should have label - Copy ' +
         method +
