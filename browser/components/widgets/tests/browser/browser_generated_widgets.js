@@ -260,6 +260,7 @@ add_task(async function test_the_model_writes_the_files() {
   Assert.equal(content, PROMPT, "Request");
   Assert.equal(asked.request.token, "mock-fxa-token", "Account token");
   Assert.ok(asked.request.streamOptions?.enabled, "Streamed");
+  Assert.ok(asked.request.chatId, "Chat id");
   let written = simulateWriteFileResponse(FILES);
   asked.respond(written);
   let replayed = await mockEngine.captureRequest({
@@ -281,6 +282,7 @@ add_task(async function test_the_model_writes_the_files() {
     ],
     "Writes replayed"
   );
+  Assert.equal(replayed.request.chatId, asked.request.chatId, "Same chat id");
   replayed.respond("Done.");
   cleanup(await making);
 });

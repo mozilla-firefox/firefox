@@ -370,6 +370,7 @@ class _WidgetGenerator {
       let stream = conversation.runWithGenerator({
         streamOptions: { enabled: true },
         token,
+        chatId: conversation.id,
         tools: TOOLS,
         signal,
       });
