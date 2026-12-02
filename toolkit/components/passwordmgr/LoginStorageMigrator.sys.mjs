@@ -63,7 +63,8 @@ function normalizeRustStorageErrorMessage(error) {
   return message
     .replace(/^reason: /, "")
     .replace(/^Invalid login: /, "")
-    .replace(/\{[0-9a-fA-F-]{36}\}/, "{UUID}");
+    .replace(/\((en|de)crypting (?!password[):])[^,):]+/g, "($1crypting {UUID}")
+    .replace(/\{[0-9a-fA-F-]{36}\}/g, "{UUID}");
 }
 
 // Records one summary event per migration run. `error` is the fatal error that

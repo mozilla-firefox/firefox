@@ -954,6 +954,74 @@ add_task(async function test_migration_partial_failure_records_login_error() {
   );
 });
 
+add_task(async function test_migration_login_error_hides_the_login_guid() {
+  resetState();
+  Services.prefs.setBoolPref(PREF_ENABLED, true);
+  const logins = [1, 2, 3, 4, 5, 6].map(i =>
+    TestData.formLogin({ username: `user${i}` })
+  );
+  const json = makeJsonStorage({ logins });
+  const rust = makeRustStorage({
+    addResults: (batch, batchIndex) =>
+      batchIndex === 0
+        ? [
+            {
+              error: {
+                message:
+                  'encryption failed: "Encryption key is missing. (encrypting {00000000-0000-4000-8000-000000000001})"',
+              },
+            },
+            {
+              error: {
+                message:
+                  'encryption failed: "Encryption key is missing. (encrypting syncGuid0001)"',
+              },
+            },
+            {
+              error: {
+                message:
+                  "decryption failed: NSS error (decrypting syncGuid0002, ciphertext length: 12)",
+              },
+            },
+            {
+              error: {
+                message:
+                  "encryption failed: invalid utf-8 (encrypting syncGuid0001: data not utf8)",
+              },
+            },
+            {
+              error: {
+                message: "encryption failed: NSS error (encrypting password)",
+              },
+            },
+            {
+              error: {
+                message:
+                  "encryption failed: invalid utf-8 (encrypting password: data not utf8)",
+              },
+            },
+          ]
+        : batch.map(() => ({})),
+  });
+
+  await new LoginStorageMigrator(json, rust).run();
+
+  Assert.deepEqual(
+    Glean.pwmgr.rustMigrationLoginError
+      .testGetValue()
+      .map(event => event.extra.error_message),
+    [
+      'encryption failed: "Encryption key is missing. (encrypting {UUID})"',
+      'encryption failed: "Encryption key is missing. (encrypting {UUID})"',
+      "decryption failed: NSS error (decrypting {UUID}, ciphertext length: 12)",
+      "encryption failed: invalid utf-8 (encrypting {UUID}: data not utf8)",
+      "encryption failed: NSS error (encrypting password)",
+      "encryption failed: invalid utf-8 (encrypting password: data not utf8)",
+    ],
+    "login guids of either format are replaced, the breach password marker is kept"
+  );
+});
+
 // ---------------------------------------------------------------------------
 // Fatal failure, retry and abort
 // ---------------------------------------------------------------------------
