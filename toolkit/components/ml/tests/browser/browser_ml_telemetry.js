@@ -458,6 +458,63 @@ add_task(async function test_model_download_telemetry_success() {
 });
 
 /**
+ * Check that the duration of a model download ends with its last file, before
+ * the backend loads the model.
+ */
+add_task(async function test_model_download_duration_excludes_initialization() {
+  Services.env.set("MOZ_ALLOW_EXTERNAL_ML_HUB", "true");
+  const wasmBufferStub = sinon
+    .stub(MLEngineParent, "getWasmArrayBuffer")
+    .returns(new ArrayBuffer(16));
+  const workerStub = sinon
+    .stub(MLEngineParent, "getWorkerConfig")
+    .returns({ url: TELEMETRY_TEST_STUB_URL, options: { type: "module" } });
+  await IndexedDBCache.init({ reset: true });
+  await EngineProcess.destroyMLEngine();
+
+  const before =
+    Glean.firefoxAiRuntime.modelDownload.testGetValue()?.length || 0;
+  const start = ChromeUtils.now();
+  await createEngine({
+    engineId: "slow-init",
+    taskName: "real-llama-text-generation",
+    featureId: "link-preview",
+    backend: "llama.cpp",
+    modelId: "acme/bert",
+    modelHubUrlTemplate: "{model}/resolve/{revision}",
+    modelRevision: "v0.1",
+    modelHubRootUrl:
+      "chrome://mochitests/content/browser/toolkit/components/ml/tests/browser/data",
+    modelFile: "onnx/config.json",
+  });
+  const creation = ChromeUtils.now() - start;
+  Assert.greaterOrEqual(creation, 500, "The backend took its time to load");
+
+  const events = Glean.firefoxAiRuntime.modelDownload
+    .testGetValue()
+    .slice(before)
+    .map(event => event.extra);
+  Assert.equal(events.length, 1, "The download was recorded");
+  const [end] = events;
+  Assert.greater(Number(end.files), 0, "It downloaded files");
+  Assert.less(
+    Number(end.duration),
+    500,
+    "The download duration leaves the time the backend took to load out"
+  );
+  Assert.lessOrEqual(
+    Number(end.duration),
+    Math.ceil(creation),
+    "The download duration fits in the time creation took"
+  );
+
+  await EngineProcess.destroyMLEngine();
+  await IndexedDBCache.init({ reset: true });
+  wasmBufferStub.restore();
+  workerStub.restore();
+});
+
+/**
  * Check that model download telemetry is working as expected
  */
 add_task(async function test_model_download_telemetry_fail() {

@@ -1759,7 +1759,7 @@ export class ModelHub {
   /**
    * The downloads under way, by session.
    *
-   * @type {Map<string, { start: number, files: number, bytes: number, failedFiles: number, aborted: boolean, error: unknown }>}
+   * @type {Map<string, { start: number, end: number, files: number, bytes: number, failedFiles: number, aborted: boolean, error: unknown }>}
    */
   #downloads = new Map();
 
@@ -2286,7 +2286,8 @@ export class ModelHub {
       outcome,
       error:
         outcome === "error" ? lazy.MLTelemetry.errorName(download.error) : null,
-      duration: Math.floor(ChromeUtils.now() - download.start),
+      // The engine reports completion after it loads the model.
+      duration: Math.floor(download.end - download.start),
       files: download.files,
       bytes: download.bytes,
       failed_files: download.failedFiles,
@@ -2492,6 +2493,7 @@ export class ModelHub {
     if (!download) {
       download = {
         start: startedAt,
+        end: startedAt,
         files: 0,
         bytes: 0,
         failedFiles: 0,
@@ -2500,6 +2502,7 @@ export class ModelHub {
       };
       this.#downloads.set(sessionId, download);
     }
+    download.end = ChromeUtils.now();
     if (success) {
       download.files += 1;
       download.bytes += bytes;
