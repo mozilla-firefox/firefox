@@ -12,7 +12,7 @@ Mercurial Revision: https://hg.mozilla.org/mozilla-central/rev/237d19fe96dd7d25b
  1 file changed, 2 insertions(+), 2 deletions(-)
 
 diff --git a/modules/desktop_capture/linux/wayland/shared_screencast_stream.cc b/modules/desktop_capture/linux/wayland/shared_screencast_stream.cc
-index a029dd4b70..6a985c5e92 100644
+index 1355bf413c..1a42dcea54 100644
 --- a/modules/desktop_capture/linux/wayland/shared_screencast_stream.cc
 +++ b/modules/desktop_capture/linux/wayland/shared_screencast_stream.cc
 @@ -574,7 +574,7 @@ bool SharedScreenCastStreamPrivate::StartScreenCastStream(
@@ -24,7 +24,7 @@ index a029dd4b70..6a985c5e92 100644
      egl_dmabuf_ = EglDmaBuf::CreateDefault();
    }
  
-@@ -1163,7 +1163,7 @@ bool SharedScreenCastStreamPrivate::ProcessDMABuffer(
+@@ -1175,7 +1175,7 @@ bool SharedScreenCastStreamPrivate::ProcessDMABuffer(
  
    const uint n_planes = spa_buffer->n_datas;
  
