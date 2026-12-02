@@ -5,8 +5,10 @@
 #ifndef GFX_FONT_UTILS_H
 #define GFX_FONT_UTILS_H
 
+#include "gfxFontVariations.h"
 #include "gfxPlatform.h"
 #include "harfbuzz/hb.h"
+#include "mozilla/AlreadyAddRefed.h"
 #include "mozilla/Attributes.h"
 #include "mozilla/EndianUtils.h"
 #include "nsStringFwd.h"
@@ -14,6 +16,7 @@
 #include "nscore.h"
 
 class PickleIterator;
+class FontData;
 class gfxFontEntry;
 struct gfxFontVariationAxis;
 struct gfxFontVariationInstance;
@@ -580,6 +583,35 @@ class gfxFontUtils {
   static nsresult RenameFont(const nsAString& aName, const uint8_t* aFontData,
                              uint32_t aFontDataLength,
                              FallibleTArray<uint8_t>* aNewFont);
+
+  // Check whether a buffer of sanitized sfnt data has an avar table with
+  // majorVersion == 2.
+  static bool FontHasAvar2(const uint8_t* aFontData);
+
+  // Build a copy of a variable font for a rasterizer that does not support avar
+  // v2. The copy drops the avar table as well as named instances, and changes
+  // each fvar axis record to have min=-16384, default=0, max=16384. This allows
+  // us to send the rasterizer normalized axis values with the avar v2 mapping
+  // applied. -16384 and 16384 are chosen so the axis values are the integers of
+  // the 2.14 fixed-point representation. Core Text keeps only 4 decimal places
+  // of an axis value, so a range of -1 to 1 loses precision. The function
+  // returns null on failure.
+  static already_AddRefed<FontData> BuildAvar2PolyfillFont(
+      const uint8_t* aFontData, uint32_t aLength);
+
+  // Resolve user-space variation settings to normalized 2.14 coordinates in
+  // fvar axis order, applying the face's avar table (any version).
+  static void ComputeAvar2NormalizedCoords(
+      hb_face_t* aFace, const nsTArray<gfxFontVariation>& aVariations,
+      nsTArray<int>& aCoords);
+
+  // Resolve user-space variation settings to variation settings with normalized
+  // 2.14 coordinates in fvar axis order, applying the avar table (any version)
+  // of the original font in aFontData. The result is for the copy from
+  // BuildAvar2PolyfillFont.
+  static void GetAvar2NormalizedVariations(
+      const FontData* aFontData, const nsTArray<gfxFontVariation>& aVariations,
+      nsTArray<gfxFontVariation>& aNormalized);
 
   // read all names matching aNameID, returning in aNames array
   static nsresult ReadNames(const char* aNameData, uint32_t aDataLen,

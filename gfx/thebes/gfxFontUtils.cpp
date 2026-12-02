@@ -4,9 +4,11 @@
 
 #include "gfxFontUtils.h"
 
+#include "FontData.h"
 #include "gfxFontEntry.h"
 #include "gfxFontVariations.h"
 #include "gfxUtils.h"
+#include "harfbuzz/hb-ot.h"
 #include "mozilla/Base64.h"
 #include "mozilla/BinarySearch.h"
 #include "mozilla/Encoding.h"
@@ -1245,6 +1247,167 @@ nsresult gfxFontUtils::RenameFont(const nsAString& aName,
   headData->checkSumAdjustment = HeadTable::HEAD_CHECKSUM_CALC_CONST - checksum;
 
   return NS_OK;
+}
+
+bool gfxFontUtils::FontHasAvar2(const uint8_t* aFontData) {
+  // https://learn.microsoft.com/en-us/typography/opentype/spec/avar
+  struct AvarHeader {
+    AutoSwap_PRUint16 majorVersion;
+    AutoSwap_PRUint16 minorVersion;
+    AutoSwap_PRUint16 reserved;
+    AutoSwap_PRUint16 axisCount;
+  };
+
+  AutoHBBlob avar(
+      GetTableFromFontData(aFontData, TRUETYPE_TAG('a', 'v', 'a', 'r')));
+  if (!avar) {
+    return false;
+  }
+  unsigned int len;
+  const auto* header =
+      reinterpret_cast<const AvarHeader*>(hb_blob_get_data(avar, &len));
+  return len >= sizeof(AvarHeader) && uint16_t(header->majorVersion) == 2;
+}
+
+already_AddRefed<FontData> gfxFontUtils::BuildAvar2PolyfillFont(
+    const uint8_t* aFontData, uint32_t aLength) {
+  // https://learn.microsoft.com/en-us/typography/opentype/spec/fvar
+  struct FvarHeader {
+    AutoSwap_PRUint16 majorVersion;
+    AutoSwap_PRUint16 minorVersion;
+    AutoSwap_PRUint16 axesArrayOffset;
+    AutoSwap_PRUint16 reserved;
+    AutoSwap_PRUint16 axisCount;
+    AutoSwap_PRUint16 axisSize;
+    AutoSwap_PRUint16 instanceCount;
+    AutoSwap_PRUint16 instanceSize;
+  };
+  struct AxisRecord {
+    AutoSwap_PRUint32 axisTag;
+    AutoSwap_PRInt32 minValue;
+    AutoSwap_PRInt32 defaultValue;
+    AutoSwap_PRInt32 maxValue;
+    AutoSwap_PRUint16 flags;
+    AutoSwap_PRUint16 axisNameID;
+  };
+
+  gfxFontUtils::AutoHBBlob srcBlob(
+      hb_blob_create(reinterpret_cast<const char*>(aFontData), aLength,
+                     HB_MEMORY_MODE_READONLY, nullptr, nullptr));
+  gfxFontEntry::AutoHBFace srcFace(hb_face_create(srcBlob, 0));
+
+  unsigned int tableCount =
+      hb_face_get_table_tags(srcFace, 0, nullptr, nullptr);
+  if (!tableCount) {
+    return nullptr;
+  }
+  AutoTArray<hb_tag_t, 32> tags;
+  tags.SetLength(tableCount);
+  hb_face_get_table_tags(srcFace, 0, &tableCount, tags.Elements());
+
+  gfxFontEntry::AutoHBFace builder(hb_face_builder_create());
+
+  for (hb_tag_t tag : tags) {
+    if (tag == TRUETYPE_TAG('a', 'v', 'a', 'r')) {
+      continue;
+    }
+    gfxFontUtils::AutoHBBlob table(hb_face_reference_table(srcFace, tag));
+    if (tag == TRUETYPE_TAG('f', 'v', 'a', 'r')) {
+      gfxFontUtils::AutoHBBlob tableCopy(hb_blob_copy_writable_or_fail(table));
+      if (!tableCopy) {
+        return nullptr;
+      }
+      unsigned int len;
+      auto* data = reinterpret_cast<uint8_t*>(
+          hb_blob_get_data_writable(tableCopy, &len));
+      if (!data || len < sizeof(FvarHeader)) {
+        return nullptr;
+      }
+      auto* header = reinterpret_cast<FvarHeader*>(data);
+      uint16_t axesOffset = header->axesArrayOffset;
+      uint16_t axisCount = header->axisCount;
+      uint16_t axisSize = header->axisSize;
+      if (axisSize < sizeof(AxisRecord) || axesOffset > len ||
+          (len - axesOffset) / axisSize < axisCount) {
+        return nullptr;
+      }
+
+      // Named instances use coordinates in the original axis ranges, and we
+      // don't need them, so we drop them out of caution.
+      header->instanceCount = 0;
+
+      // Set the range of each axis to (-16384, 0, 16384). The fvar table stores
+      // these values as 16.16 fixed-point numbers.
+      for (uint16_t i = 0; i < axisCount; i++) {
+        auto* axis =
+            reinterpret_cast<AxisRecord*>(data + axesOffset + i * axisSize);
+        axis->minValue = -(16384 << 16);
+        axis->defaultValue = 0;
+        axis->maxValue = 16384 << 16;
+      }
+      if (!hb_face_builder_add_table(builder, tag, tableCopy)) {
+        return nullptr;
+      }
+    } else if (!hb_face_builder_add_table(builder, tag, table)) {
+      return nullptr;
+    }
+  }
+
+  gfxFontUtils::AutoHBBlob outBlob(hb_face_reference_blob(builder));
+  unsigned int outLen;
+  const char* outData = hb_blob_get_data(outBlob, &outLen);
+  if (!outData || !outLen) {
+    return nullptr;
+  }
+  uint8_t* copy = static_cast<uint8_t*>(malloc(outLen));
+  if (!copy) {
+    return nullptr;
+  }
+  memcpy(copy, outData, outLen);
+  return MakeAndAddRef<FontData>(static_cast<const uint8_t*>(copy), outLen);
+}
+
+void gfxFontUtils::ComputeAvar2NormalizedCoords(
+    hb_face_t* aFace, const nsTArray<gfxFontVariation>& aVariations,
+    nsTArray<int>& aCoords) {
+  MOZ_ASSERT(aCoords.IsEmpty());
+  hb_font_t* font = hb_font_create(aFace);
+  static_assert(
+      sizeof(gfxFontVariation) == sizeof(hb_variation_t) &&
+          offsetof(gfxFontVariation, tag) == offsetof(hb_variation_t, tag) &&
+          offsetof(gfxFontVariation, value) == offsetof(hb_variation_t, value),
+      "Gecko vs HarfBuzz struct mismatch!");
+  hb_font_set_variations(
+      font, reinterpret_cast<const hb_variation_t*>(aVariations.Elements()),
+      aVariations.Length());
+  unsigned int count;
+  const int* coords = hb_font_get_var_coords_normalized(font, &count);
+  aCoords.AppendElements(coords, count);
+  hb_font_destroy(font);
+}
+
+void gfxFontUtils::GetAvar2NormalizedVariations(
+    const FontData* aFontData, const nsTArray<gfxFontVariation>& aVariations,
+    nsTArray<gfxFontVariation>& aNormalized) {
+  MOZ_ASSERT(aNormalized.IsEmpty());
+  AutoHBBlob blob(hb_blob_create(
+      reinterpret_cast<const char*>(aFontData->Data()), aFontData->Length(),
+      HB_MEMORY_MODE_READONLY, nullptr, nullptr));
+  gfxFontEntry::AutoHBFace face(hb_face_create(blob, 0));
+  nsTArray<int> coords;
+  ComputeAvar2NormalizedCoords(face, aVariations, coords);
+  unsigned int count = coords.Length();
+  AutoTArray<hb_ot_var_axis_info_t, 4> axes;
+  axes.SetLength(count);
+  unsigned int n = count;
+  hb_ot_var_get_axis_infos(face, 0, &n, axes.Elements());
+  if (!count || n != count) {
+    NS_WARNING("failed to get avar v2 normalized coordinates");
+    return;
+  }
+  for (unsigned int i = 0; i < count; i++) {
+    aNormalized.AppendElement(gfxFontVariation{axes[i].tag, float(coords[i])});
+  }
 }
 
 // This is only called after the basic validity of the downloaded sfnt

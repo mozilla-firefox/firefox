@@ -53,6 +53,7 @@ gfxFontEntry::gfxFontEntry(const nsACString& aName, bool aIsStandardFace)
       mIgnoreGDEF(false),
       mIgnoreGSUB(false),
       mSkipDefaultFeatureSpaceCheck(false),
+      mAvar2Polyfilled(false),
       mSVGInitialized(false),
       mGrFaceInitialized(false),
       mCheckedForColorGlyph(false),

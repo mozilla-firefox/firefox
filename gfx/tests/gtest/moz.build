@@ -8,6 +8,7 @@ UNIFIED_SOURCES += [
     "PolygonTestUtils.cpp",
     "TestArena.cpp",
     "TestArrayView.cpp",
+    "TestAvar2.cpp",
     "TestBSPTree.cpp",
     "TestBufferRotation.cpp",
     "TestConfigManager.cpp",
@@ -86,6 +87,7 @@ TEST_HARNESS_FILES.gtest += [
     "../../qcms/profiles/displaycal-lut-stripped.icc",
     "../../qcms/profiles/lcms_samsung_syncmaster.icc",
     "../../qcms/profiles/lcms_thinkpad_w540.icc",
+    "avar2_kern_test.ttf",
 ]
 
 include("/ipc/chromium/chromium-config.mozbuild")

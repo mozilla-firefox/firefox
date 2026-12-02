@@ -870,6 +870,10 @@ bool gfxUserFontEntry::LoadPlatformFont(uint32_t aSrcIndex,
            : "(buffer)",
        FamilyName().get(), this, uint32_t(fontSet->GetGeneration()),
        fontCompressionRatio));
+  if (fe->mAvar2Polyfilled) {
+    LOG(("userfonts (%p) [src %d] avar v2 polyfill in use for (%s)\n",
+         fontSet.get(), aSrcIndex, FamilyName().get()));
+  }
 
   if (NS_IsMainThread()) {
     // UserFontCache::CacheFont is not currently safe to call off-main-thread,

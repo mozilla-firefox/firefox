@@ -736,6 +736,7 @@ class gfxFontEntry {
   bool mIgnoreGDEF : 1;
   bool mIgnoreGSUB : 1;
   bool mSkipDefaultFeatureSpaceCheck : 1;
+  bool mAvar2Polyfilled : 1;
 
   mozilla::Atomic<bool> mSVGInitialized;
   mozilla::Atomic<bool> mGrFaceInitialized;
