@@ -1301,6 +1301,7 @@ size_t binding_detail::NeedsQIToWrapperCache::ObjectMoved(JSObject* aObj,
 
 void TryPreserveWrapper(JS::Handle<JSObject*> obj) {
   MOZ_ASSERT(IsDOMObject(obj));
+  MOZ_ASSERT(JS::GetClass(obj)->preservesWrapper());
 
   // nsISupports objects are special cased because DOM proxies are nsISupports
   // and have addProperty hooks that do more than wrapper preservation (so we
@@ -1320,10 +1321,6 @@ void TryPreserveWrapper(JS::Handle<JSObject*> obj) {
   // We expect all proxies to be nsISupports.
   MOZ_RELEASE_ASSERT(clasp->isNativeObject(),
                      "Should not call addProperty for proxies.");
-
-  if (!clasp->preservesWrapper()) {
-    return;
-  }
 
   WrapperCacheGetter getter = domClass->mWrapperCacheGetter;
   MOZ_RELEASE_ASSERT(getter);
@@ -3283,7 +3280,8 @@ void CreateGlobalOptionsWithXPConnect::TraceGlobal(JSTracer* aTrc,
 
 /* static */
 bool CreateGlobalOptionsWithXPConnect::PostCreateGlobal(
-    JSContext* aCx, JS::Handle<JSObject*> aGlobal) {
+    JSContext* aCx, JS::Handle<JSObject*> aGlobal, void* aNative,
+    nsWrapperCache* aCache) {
   JSPrincipals* principals =
       JS::GetRealmPrincipals(js::GetNonCCWObjectRealm(aGlobal));
   nsIPrincipal* principal = nsJSPrincipals::get(principals);

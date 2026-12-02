@@ -3039,12 +3039,14 @@ bool EnumerateGlobal(JSContext* aCx, JS::Handle<JSObject*> aObj,
                      JS::MutableHandleVector<jsid> aProperties,
                      bool aEnumerableOnly);
 
+template <class T>
 struct CreateGlobalOptionsGeneric {
   static void TraceGlobal(JSTracer* aTrc, JSObject* aObj) {
     mozilla::dom::TraceProtoAndIfaceCache(aTrc, aObj);
   }
-  static bool PostCreateGlobal(JSContext* aCx, JS::Handle<JSObject*> aGlobal) {
-    TryPreserveWrapper(aGlobal);
+  static bool PostCreateGlobal(JSContext* aCx, JS::Handle<JSObject*> aGlobal,
+                               T* aNative, nsWrapperCache* aCache) {
+    aCache->PreserveWrapper(ToSupports(aNative));
 
     return true;
   }
@@ -3052,7 +3054,8 @@ struct CreateGlobalOptionsGeneric {
 
 struct CreateGlobalOptionsWithXPConnect {
   static void TraceGlobal(JSTracer* aTrc, JSObject* aObj);
-  static bool PostCreateGlobal(JSContext* aCx, JS::Handle<JSObject*> aGlobal);
+  static bool PostCreateGlobal(JSContext* aCx, JS::Handle<JSObject*> aGlobal,
+                               void* aNative, nsWrapperCache* aCache);
 };
 
 template <class T>
@@ -3064,7 +3067,7 @@ template <class T>
 struct CreateGlobalOptions
     : std::conditional_t<IsGlobalWithXPConnect<T>::value,
                          CreateGlobalOptionsWithXPConnect,
-                         CreateGlobalOptionsGeneric> {
+                         CreateGlobalOptionsGeneric<T>> {
   static constexpr ProtoAndIfaceCache::Kind ProtoAndIfaceCacheKind =
       ProtoAndIfaceCache::NonWindowLike;
 };
@@ -3116,7 +3119,8 @@ bool CreateGlobal(JSContext* aCx, T* aNative, nsWrapperCache* aCache,
     dom::AllocateProtoAndIfaceCache(
         aGlobal, CreateGlobalOptions<T>::ProtoAndIfaceCacheKind);
 
-    if (!CreateGlobalOptions<T>::PostCreateGlobal(aCx, aGlobal)) {
+    if (!CreateGlobalOptions<T>::PostCreateGlobal(aCx, aGlobal, aNative,
+                                                  aCache)) {
       return false;
     }
 
