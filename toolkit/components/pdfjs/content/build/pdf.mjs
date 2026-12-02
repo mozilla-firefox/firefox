@@ -20,8 +20,8 @@
  */
 
 /**
- * pdfjsVersion = 7.0.304
- * pdfjsBuild = b46b47f39
+ * pdfjsVersion = 7.0.278
+ * pdfjsBuild = 857d643f4
  */
 
 ;// ./src/shared/util.js
@@ -2030,7 +2030,7 @@ class FloatingToolbar {
 }
 
 ;// ./src/shared/internal_evt.js
-const INTERNAL_EVT = "797317f7-d587-4fae-abed-18292dc90eda";
+const INTERNAL_EVT = "9405e9de-3b0b-402c-a80b-19fc3ee7f947";
 const internalOpt = Object.freeze({
   internal: INTERNAL_EVT
 });
@@ -7328,6 +7328,211 @@ class StatTimer {
   }
 }
 
+;// ./src/display/webgpu.js
+const MESH_WGSL = `
+struct Uniforms {
+  offsetX      : f32,
+  offsetY      : f32,
+  scaleX       : f32,
+  scaleY       : f32,
+  paddedWidth  : f32,
+  paddedHeight : f32,
+  borderSize   : f32,
+  _pad         : f32,
+};
+
+@group(0) @binding(0) var<uniform> u : Uniforms;
+
+struct VertexInput {
+  @location(0) position : vec2<f32>,
+  @location(1) color    : vec4<f32>,
+};
+
+struct VertexOutput {
+  @builtin(position) position : vec4<f32>,
+  @location(0)       color    : vec3<f32>,
+};
+
+@vertex
+fn vs_main(in : VertexInput) -> VertexOutput {
+  var out : VertexOutput;
+  let cx = (in.position.x + u.offsetX) * u.scaleX;
+  let cy = (in.position.y + u.offsetY) * u.scaleY;
+  out.position = vec4<f32>(
+    ((cx + u.borderSize) / u.paddedWidth) * 2.0 - 1.0,
+    1.0 - ((cy + u.borderSize) / u.paddedHeight) * 2.0,
+    0.0,
+    1.0
+  );
+  out.color = in.color.rgb;
+  return out;
+}
+
+@fragment
+fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
+  return vec4<f32>(in.color, 1.0);
+}
+`;
+class WebGPU {
+  #initPromise = null;
+  #device = null;
+  #meshPipeline = null;
+  #preferredFormat = null;
+  async #initGPU() {
+    if (!globalThis.navigator?.gpu) {
+      return false;
+    }
+    try {
+      const adapter = await navigator.gpu.requestAdapter();
+      if (!adapter) {
+        return false;
+      }
+      this.#preferredFormat = navigator.gpu.getPreferredCanvasFormat();
+      this.#device = await adapter.requestDevice();
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  init() {
+    return this.#initPromise ||= this.#initGPU();
+  }
+  get isReady() {
+    return this.#device !== null;
+  }
+  loadMeshShader() {
+    if (!this.#device || this.#meshPipeline) {
+      return;
+    }
+    const shaderModule = this.#device.createShaderModule({
+      code: MESH_WGSL
+    });
+    this.#meshPipeline = this.#device.createRenderPipeline({
+      layout: "auto",
+      vertex: {
+        module: shaderModule,
+        entryPoint: "vs_main",
+        buffers: [{
+          arrayStride: 2 * 4,
+          attributes: [{
+            shaderLocation: 0,
+            offset: 0,
+            format: "float32x2"
+          }]
+        }, {
+          arrayStride: 4,
+          attributes: [{
+            shaderLocation: 1,
+            offset: 0,
+            format: "unorm8x4"
+          }]
+        }]
+      },
+      fragment: {
+        module: shaderModule,
+        entryPoint: "fs_main",
+        targets: [{
+          format: this.#preferredFormat
+        }]
+      },
+      primitive: {
+        topology: "triangle-list"
+      }
+    });
+  }
+  draw(posData, colData, vertexCount, context, backgroundColor, paddedWidth, paddedHeight, borderSize) {
+    this.loadMeshShader();
+    const device = this.#device;
+    const {
+      offsetX,
+      offsetY,
+      scaleX,
+      scaleY
+    } = context;
+    const posBuffer = device.createBuffer({
+      size: Math.max(posData.byteLength, 4),
+      usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST
+    });
+    if (posData.byteLength > 0) {
+      device.queue.writeBuffer(posBuffer, 0, posData);
+    }
+    const colBuffer = device.createBuffer({
+      size: Math.max(colData.byteLength, 4),
+      usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST
+    });
+    if (colData.byteLength > 0) {
+      device.queue.writeBuffer(colBuffer, 0, colData);
+    }
+    const uniformBuffer = device.createBuffer({
+      size: 8 * 4,
+      usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST
+    });
+    device.queue.writeBuffer(uniformBuffer, 0, new Float32Array([offsetX, offsetY, scaleX, scaleY, paddedWidth, paddedHeight, borderSize, 0]));
+    const bindGroup = device.createBindGroup({
+      layout: this.#meshPipeline.getBindGroupLayout(0),
+      entries: [{
+        binding: 0,
+        resource: {
+          buffer: uniformBuffer
+        }
+      }]
+    });
+    const offscreen = new OffscreenCanvas(paddedWidth, paddedHeight);
+    const gpuCtx = offscreen.getContext("webgpu");
+    gpuCtx.configure({
+      device,
+      format: this.#preferredFormat,
+      alphaMode: backgroundColor ? "opaque" : "premultiplied"
+    });
+    const clearValue = backgroundColor ? {
+      r: backgroundColor[0] / 255,
+      g: backgroundColor[1] / 255,
+      b: backgroundColor[2] / 255,
+      a: 1
+    } : {
+      r: 0,
+      g: 0,
+      b: 0,
+      a: 0
+    };
+    const commandEncoder = device.createCommandEncoder();
+    const renderPass = commandEncoder.beginRenderPass({
+      colorAttachments: [{
+        view: gpuCtx.getCurrentTexture().createView(),
+        clearValue,
+        loadOp: "clear",
+        storeOp: "store"
+      }]
+    });
+    if (vertexCount > 0) {
+      renderPass.setPipeline(this.#meshPipeline);
+      renderPass.setBindGroup(0, bindGroup);
+      renderPass.setVertexBuffer(0, posBuffer);
+      renderPass.setVertexBuffer(1, colBuffer);
+      renderPass.draw(vertexCount);
+    }
+    renderPass.end();
+    device.queue.submit([commandEncoder.finish()]);
+    posBuffer.destroy();
+    colBuffer.destroy();
+    uniformBuffer.destroy();
+    return offscreen.transferToImageBitmap();
+  }
+}
+const _webGPU = new WebGPU();
+function initGPU() {
+  return _webGPU.init();
+}
+function isGPUReady() {
+  return _webGPU.isReady;
+}
+function loadMeshShader() {
+  _webGPU.loadMeshShader();
+}
+function drawMeshWithGPU(posData, colData, vertexCount, context, backgroundColor, paddedWidth, paddedHeight, borderSize) {
+  return _webGPU.draw(posData, colData, vertexCount, context, backgroundColor, paddedWidth, paddedHeight, borderSize);
+}
+
 ;// ./src/shared/message_handler.js
 
 const CallbackKind = {
@@ -8623,208 +8828,6 @@ function grayToRGBA(src, dest) {
   }
 }
 
-;// ./src/display/webgpu.js
-
-const MESH_WGSL = `
-struct Uniforms {
-  offsetX      : f32,
-  offsetY      : f32,
-  scaleX       : f32,
-  scaleY       : f32,
-  paddedWidth  : f32,
-  paddedHeight : f32,
-  borderSize   : f32,
-  _pad         : f32,
-};
-
-@group(0) @binding(0) var<uniform> u : Uniforms;
-
-struct VertexInput {
-  @location(0) position : vec2<f32>,
-  @location(1) color    : vec4<f32>,
-};
-
-struct VertexOutput {
-  @builtin(position) position : vec4<f32>,
-  @location(0)       color    : vec3<f32>,
-};
-
-@vertex
-fn vs_main(in : VertexInput) -> VertexOutput {
-  var out : VertexOutput;
-  let cx = (in.position.x + u.offsetX) * u.scaleX;
-  let cy = (in.position.y + u.offsetY) * u.scaleY;
-  out.position = vec4<f32>(
-    ((cx + u.borderSize) / u.paddedWidth) * 2.0 - 1.0,
-    1.0 - ((cy + u.borderSize) / u.paddedHeight) * 2.0,
-    0.0,
-    1.0
-  );
-  out.color = in.color.rgb;
-  return out;
-}
-
-@fragment
-fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
-  return vec4<f32>(in.color, 1.0);
-}
-`;
-const MAX_CPU_VERTEX_COUNT = 16 * 3;
-let initializationStarted = false;
-let meshRenderer = null;
-async function initializeMeshRenderer() {
-  const gpu = globalThis.navigator?.gpu;
-  if (!gpu || !FeatureTest.isOffscreenCanvasSupported) {
-    return;
-  }
-  try {
-    const adapter = await gpu.requestAdapter();
-    if (!adapter) {
-      return;
-    }
-    const device = await adapter.requestDevice();
-    const format = gpu.getPreferredCanvasFormat();
-    const pipeline = await createMeshPipeline(device, format);
-    meshRenderer = {
-      device,
-      format,
-      pipeline
-    };
-    device.lost.then(() => {
-      meshRenderer = null;
-    });
-  } catch {}
-}
-function createMeshPipeline(device, format) {
-  const shaderModule = device.createShaderModule({
-    code: MESH_WGSL
-  });
-  return device.createRenderPipelineAsync({
-    layout: "auto",
-    vertex: {
-      module: shaderModule,
-      entryPoint: "vs_main",
-      buffers: [{
-        arrayStride: 2 * 4,
-        attributes: [{
-          shaderLocation: 0,
-          offset: 0,
-          format: "float32x2"
-        }]
-      }, {
-        arrayStride: 4,
-        attributes: [{
-          shaderLocation: 1,
-          offset: 0,
-          format: "unorm8x4"
-        }]
-      }]
-    },
-    fragment: {
-      module: shaderModule,
-      entryPoint: "fs_main",
-      targets: [{
-        format
-      }]
-    },
-    primitive: {
-      topology: "triangle-list"
-    }
-  });
-}
-function drawMeshWithGPU(vertexCount, context, backgroundColor, paddedWidth, paddedHeight, borderSize) {
-  if (vertexCount <= MAX_CPU_VERTEX_COUNT) {
-    return null;
-  }
-  if (!meshRenderer) {
-    if (!initializationStarted) {
-      initializationStarted = true;
-      initializeMeshRenderer();
-    }
-    return null;
-  }
-  const {
-    device,
-    format,
-    pipeline
-  } = meshRenderer;
-  const offscreen = new OffscreenCanvas(paddedWidth, paddedHeight);
-  const gpuCtx = offscreen.getContext("webgpu");
-  if (!gpuCtx) {
-    return null;
-  }
-  gpuCtx.configure({
-    device,
-    format,
-    alphaMode: backgroundColor ? "opaque" : "premultiplied"
-  });
-  const {
-    coords,
-    colors,
-    offsetX,
-    offsetY,
-    scaleX,
-    scaleY
-  } = context;
-  const vertexBufferUsage = GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST;
-  const posBuffer = device.createBuffer({
-    size: coords.byteLength,
-    usage: vertexBufferUsage
-  });
-  device.queue.writeBuffer(posBuffer, 0, coords);
-  const colBuffer = device.createBuffer({
-    size: colors.byteLength,
-    usage: vertexBufferUsage
-  });
-  device.queue.writeBuffer(colBuffer, 0, colors);
-  const uniforms = new Float32Array([offsetX, offsetY, scaleX, scaleY, paddedWidth, paddedHeight, borderSize, 0]);
-  const uniformBuffer = device.createBuffer({
-    size: uniforms.byteLength,
-    usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST
-  });
-  device.queue.writeBuffer(uniformBuffer, 0, uniforms);
-  const bindGroup = device.createBindGroup({
-    layout: pipeline.getBindGroupLayout(0),
-    entries: [{
-      binding: 0,
-      resource: {
-        buffer: uniformBuffer
-      }
-    }]
-  });
-  const clearValue = backgroundColor ? {
-    r: backgroundColor[0] / 255,
-    g: backgroundColor[1] / 255,
-    b: backgroundColor[2] / 255,
-    a: 1
-  } : {
-    r: 0,
-    g: 0,
-    b: 0,
-    a: 0
-  };
-  const commandEncoder = device.createCommandEncoder();
-  const renderPass = commandEncoder.beginRenderPass({
-    colorAttachments: [{
-      view: gpuCtx.getCurrentTexture().createView(),
-      clearValue,
-      loadOp: "clear",
-      storeOp: "store"
-    }]
-  });
-  renderPass.setPipeline(pipeline);
-  renderPass.setBindGroup(0, bindGroup);
-  renderPass.setVertexBuffer(0, posBuffer);
-  renderPass.setVertexBuffer(1, colBuffer);
-  renderPass.draw(vertexCount);
-  renderPass.end();
-  device.queue.submit([commandEncoder.finish()]);
-  posBuffer.destroy();
-  colBuffer.destroy();
-  uniformBuffer.destroy();
-  return offscreen.transferToImageBitmap();
-}
-
 ;// ./src/display/pattern_helper.js
 
 
@@ -9106,12 +9109,9 @@ class MeshShadingPattern extends BaseShadingPattern {
     this._bounds = IR[5];
     this._bbox = IR[6];
     this._background = IR[7];
+    loadMeshShader();
   }
-  _createMeshCanvas(combinedScale, backgroundColor, owner) {
-    const {
-      canvasFactory,
-      enableWebGPU
-    } = owner;
+  _createMeshCanvas(combinedScale, backgroundColor, canvasFactory, transferMaps = null) {
     const EXPECTED_SCALE = 1.1;
     const MAX_PATTERN_SIZE = 3000;
     const BORDER_SIZE = 2;
@@ -9134,10 +9134,8 @@ class MeshShadingPattern extends BaseShadingPattern {
     const paddedWidth = width + BORDER_SIZE * 2;
     const paddedHeight = height + BORDER_SIZE * 2;
     const tmpCanvas = canvasFactory.create(paddedWidth, paddedHeight);
-    const bitmap = enableWebGPU ? drawMeshWithGPU(this._vertexCount, context, backgroundColor, paddedWidth, paddedHeight, BORDER_SIZE) : null;
-    if (bitmap) {
-      tmpCanvas.context.drawImage(bitmap, 0, 0);
-      bitmap.close();
+    if (isGPUReady() && this._vertexCount > 48) {
+      tmpCanvas.context.drawImage(drawMeshWithGPU(this._posData, this._colData, this._vertexCount, context, backgroundColor, paddedWidth, paddedHeight, BORDER_SIZE), 0, 0);
     } else {
       const data = tmpCanvas.context.createImageData(width, height);
       if (backgroundColor) {
@@ -9154,7 +9152,7 @@ class MeshShadingPattern extends BaseShadingPattern {
       }
       tmpCanvas.context.putImageData(data, BORDER_SIZE, BORDER_SIZE);
     }
-    owner.current.transferMapsFallback?.applyToCanvas(tmpCanvas.context);
+    transferMaps?.applyToCanvas(tmpCanvas.context);
     return {
       canvas: tmpCanvas.canvas,
       offsetX: offsetX - BORDER_SIZE * scaleX,
@@ -9180,7 +9178,7 @@ class MeshShadingPattern extends BaseShadingPattern {
     } else {
       Util.singularValueDecompose2dScale(owner.baseTransform, scale);
     }
-    const temporaryPatternCanvas = this._createMeshCanvas(scale, pathType === PathType.SHADING ? null : this._background, owner);
+    const temporaryPatternCanvas = this._createMeshCanvas(scale, pathType === PathType.SHADING ? null : this._background, owner.canvasFactory, owner.current.transferMapsFallback);
     if (pathType !== PathType.SHADING) {
       ctx.setTransform(...owner.baseTransform);
       if (this.matrix) {
@@ -9788,8 +9786,7 @@ class CanvasGraphics {
   constructor(canvasCtx, commonObjs, objs, canvasFactory, filterFactory, {
     optionalContentConfig,
     markedContentStack = null,
-    pixelRatio,
-    enableWebGPU = false
+    pixelRatio
   }, annotationCanvasMap, pageColors, dependencyTracker, imagesTracker) {
     this.ctx = canvasCtx;
     this.current = new CanvasExtraState(this.ctx.canvas.width, this.ctx.canvas.height);
@@ -9817,7 +9814,6 @@ class CanvasGraphics {
     this.markedContentStack = markedContentStack || [];
     this.optionalContentConfig = optionalContentConfig;
     this.pixelRatio = pixelRatio;
-    this.enableWebGPU = enableWebGPU;
     this.cachedPatterns = new Map();
     this.annotationCanvasMap = annotationCanvasMap;
     this.viewportScale = 1;
@@ -11393,8 +11389,7 @@ class CanvasGraphics {
         createCanvasGraphics: (ctx, renderingOpIdx) => new CanvasGraphics(ctx, this.commonObjs, this.objs, this.canvasFactory, this.filterFactory, {
           optionalContentConfig: this.optionalContentConfig,
           markedContentStack: this.markedContentStack,
-          pixelRatio: this.pixelRatio,
-          enableWebGPU: this.enableWebGPU
+          pixelRatio: this.pixelRatio
         }, undefined, undefined, this.dependencyTracker ? new CanvasNestedDependencyTracker(this.dependencyTracker, renderingOpIdx, true) : null)
       };
       pattern = new TilingPattern(IR, this.ctx, canvasGraphicsFactory, baseTransform);
@@ -14832,7 +14827,7 @@ class RendererWorker {
         terminateEarly("TypedArray transfer test failed.");
         return;
       }
-      const apiVersion = "7.0.304";
+      const apiVersion = "7.0.278";
       if (apiVersion !== data.workerVersion) {
         terminateEarly(`The API version "${apiVersion}" does not match the Worker version "${data.workerVersion}".`);
         return;
@@ -15016,7 +15011,6 @@ class RendererWorker {
 
 const MAX_TEXT_DIVS_TO_RENDER = 100000;
 const DEFAULT_FONT_SIZE = 30;
-const SPACING_PROPERTIES = ["letterSpacing", "wordSpacing"];
 const TX = new Float32Array(6);
 class TextLayer {
   #capability = createPromiseCapability();
@@ -15200,8 +15194,10 @@ class TextLayer {
     if (this.#disableProcessItems) {
       return;
     }
+    const textDivs = this.#textDivs,
+      textContentItemsStr = this.#textContentItemsStr;
     for (const item of items) {
-      if (this.#textDivs.length > MAX_TEXT_DIVS_TO_RENDER) {
+      if (textDivs.length > MAX_TEXT_DIVS_TO_RENDER) {
         warn("Ignoring additional textDivs for performance reasons.");
         this.#disableProcessItems = true;
         return;
@@ -15223,6 +15219,7 @@ class TextLayer {
         }
         continue;
       }
+      textContentItemsStr.push(item.str);
       this.#appendText(item);
     }
   }
@@ -15230,7 +15227,7 @@ class TextLayer {
     const textDiv = this.#ownerDocument.createElement("span");
     this.#textDivs.push(textDiv);
     const {
-      str: extractedText,
+      str,
       fontName
     } = geom;
     const style = this.#styleCache[fontName];
@@ -15240,12 +15237,14 @@ class TextLayer {
     } = style;
     let fontFamily,
       ascent,
+      fontAdvance = 0,
       advanceScale = 1;
     const hasTextLayerFont = textLayerFont && this.#fonts.get(textLayerFont.name)?.fontFace.status === "loaded";
     if (hasTextLayerFont) {
       fontFamily = textLayerFont.name;
       ascent = textLayerFont.ascent;
       advanceScale = textLayerFont.advanceScale;
+      fontAdvance = (geom.textLayerAdvance ?? 0) / advanceScale;
     } else {
       fontFamily = this.#fontInspectorEnabled && style.fontSubstitution || style.fontFamily;
       fontFamily = TextLayer.fontFamilyMap.get(fontFamily) || fontFamily;
@@ -15253,7 +15252,6 @@ class TextLayer {
     Util.transform(this.#transform, geom.transform, TX);
     const baselineLength = Math.hypot(TX[0], TX[1]);
     const fontHeight = Math.hypot(TX[2], TX[3]);
-    const useGlyphSpacing = hasTextLayerFont && !vertical && geom.letterSpacing !== undefined;
     const baselineX = baselineLength ? TX[0] / baselineLength : 1;
     const baselineY = baselineLength ? TX[1] / baselineLength : 0;
     const a = vertical ? -baselineY : baselineX;
@@ -15271,36 +15269,19 @@ class TextLayer {
     const divStyle = textDiv.style;
     divStyle.left = `${(100 * left / this.#pageWidth).toFixed(3)}%`;
     divStyle.top = `${(100 * top / this.#pageHeight).toFixed(3)}%`;
-    const fontSize = useGlyphSpacing ? Number(fontHeight.toPrecision(5)) : Math.round(fontHeight * 100) / 100;
+    const fontSize = Math.round(fontHeight * 100) / 100;
     const fontSizeScale = TextLayer.#minFontSize;
     divStyle.fontSize = `${fontSize * fontSizeScale}px`;
     divStyle.fontFamily = fontFamily;
-    if (useGlyphSpacing) {
-      const spacingScale = fontSizeScale / (1000 * advanceScale);
-      for (const property of SPACING_PROPERTIES) {
-        const spacing = Math.round((geom[property] ?? 0) * fontSize * 1000);
-        if (spacing) {
-          divStyle[property] = `${spacing * spacingScale}px`;
-        }
-      }
-    }
     textDiv.setAttribute("role", "presentation");
-    const str = useGlyphSpacing ? geom.textLayerStr ?? extractedText : extractedText;
-    this.#textContentItemsStr.push(str);
     textDiv.textContent = str;
     textDiv.dir = geom.dir;
     if (this.#fontInspectorEnabled) {
       textDiv.dataset.fontName = style.fontSubstitutionLoadedName || fontName;
     }
     if (str) {
-      let scaleX = 1;
-      if (useGlyphSpacing) {
-        if (fontHeight > 0) {
-          scaleX = baselineLength / fontHeight * advanceScale;
-        }
-      } else if (str.length > 1 || (str === " " ? advanceScale !== 1 : hasTextLayerFont || Math.max(baselineLength, fontHeight) > 1.5 * Math.min(baselineLength, fontHeight))) {
-        scaleX = this.#getWidthScale(str, fontFamily, fontSize, vertical ? geom.height : geom.width, hasTextLayerFont ? (geom.textLayerAdvance ?? 0) / advanceScale : 0);
-      }
+      const shouldFitWidth = str.length > 1 || (str === " " ? hasTextLayerFont && advanceScale !== 1 : hasTextLayerFont || Math.max(baselineLength, fontHeight) > 1.5 * Math.min(baselineLength, fontHeight));
+      const scaleX = shouldFitWidth ? this.#getWidthScale(str, fontFamily, fontSize, vertical ? geom.height : geom.width, fontAdvance) : 1;
       if (a !== 1 || b !== 0 || c !== 0 || d !== 1 || scaleX !== 1 || fontSizeScale !== 1) {
         const sx = scaleX / fontSizeScale;
         divStyle.transform = `matrix(${a * sx},${b * sx},${c / fontSizeScale},${d / fontSizeScale},0,0)`;
@@ -15456,6 +15437,7 @@ class TextLayer {
 
 
 
+
 const RENDERING_CANCELLED_TIMEOUT = 100;
 function getDocument(src = {}) {
   const task = new PDFDocumentLoadingTask();
@@ -15495,6 +15477,9 @@ function getDocument(src = {}) {
   const BinaryDataFactory = src.BinaryDataFactory || (/* inlined export .DOMBinaryDataFactory */null);
   const enableHWA = src.enableHWA !== false;
   const enableWebGPU = src.enableWebGPU !== false;
+  if (enableWebGPU) {
+    initGPU();
+  }
   const useWasm = src.useWasm !== false;
   const pagesMapper = src.pagesMapper || new PagesMapper();
   const styleElement = null;
@@ -15537,7 +15522,7 @@ function getDocument(src = {}) {
   }
   const docParams = {
     docId,
-    apiVersion: "7.0.304",
+    apiVersion: "7.0.278",
     data,
     password,
     disableAutoFetch,
@@ -16006,7 +15991,7 @@ class PDFPageProxy {
       pageColors,
       operationsFilter,
       rendererWorker: this._transport.rendererWorker,
-      enableWebGPU: this._transport.enableWebGPU
+      waitForGPU: () => this._transport.waitForGPU()
     });
     (intentState.renderTasks ||= new Set()).add(internalRenderTask);
     const renderTask = internalRenderTask.task;
@@ -16419,6 +16404,7 @@ class PDFWorker {
 class WorkerTransport {
   downloadInfoCapability = createPromiseCapability();
   #fullReader = null;
+  #hasMeshPattern = false;
   #methodPromises = new Map();
   #networkStream = null;
   #pageCache = new Map();
@@ -16436,7 +16422,6 @@ class WorkerTransport {
       styleElement: params.styleElement
     });
     this.rendererWorker = params.rendererWorker;
-    this.enableWebGPU = params.enableWebGPU;
     this.loadingParams = params.loadingParams;
     this._params = params;
     this.canvasFactory = factory.canvasFactory;
@@ -16705,12 +16690,18 @@ class WorkerTransport {
       rendererWorker?.sendCommonObj(id, type, exportedData);
       if (!this.commonObjs.has(id)) {
         objectHandler.resolveCommonObject(id, type, exportedData);
+        if (type === "Pattern" && this.commonObjs.get(id)[0] === "Mesh") {
+          this.#hasMeshPattern = true;
+        }
       }
       return null;
     });
     messageHandler.on("obj", ([id, pageProxyId, type, imageData]) => {
       if (this.destroyed) {
         return;
+      }
+      if (type === "Pattern" && imageData[0] === "Mesh") {
+        this.#hasMeshPattern = true;
       }
       if (objectHandler.resolveObject(id, pageProxyId, type, imageData)) {
         this.rendererWorker?.sendObj(id, pageProxyId, type, imageData);
@@ -16809,6 +16800,9 @@ class WorkerTransport {
     return this.messageHandler.sendWithPromise("ExtractPages", params, transfer).finally(() => {
       this.annotationStorage.resetModified();
     });
+  }
+  waitForGPU() {
+    return this._params.enableWebGPU && this.#hasMeshPattern && !isGPUReady() ? initGPU() : null;
   }
   getPage(pageNumber) {
     if (!Number.isInteger(pageNumber) || pageNumber <= 0 || pageNumber > this.pagesMapper.pagesNumber) {
@@ -17026,6 +17020,7 @@ class InternalRenderTask {
   #imagesTracker = null;
   #rAF = null;
   #rendererTask = null;
+  #waitForGPU = null;
   capability = createPromiseCapability();
   static #canvasInUse = new WeakSet();
   constructor({
@@ -17044,7 +17039,7 @@ class InternalRenderTask {
     pageColors = null,
     operationsFilter = null,
     rendererWorker = null,
-    enableWebGPU = false
+    waitForGPU = null
   }) {
     this.callback = callback;
     this.params = params;
@@ -17071,7 +17066,7 @@ class InternalRenderTask {
     this._canvas = params.canvas;
     this._canvasContext = params.canvas ? null : params.canvasContext;
     this._operationsFilter = operationsFilter;
-    this.enableWebGPU = enableWebGPU;
+    this.#waitForGPU = waitForGPU;
     this.#rendererTask = rendererWorker?.createRenderTask({
       pageProxyId,
       operatorList,
@@ -17147,8 +17142,7 @@ class InternalRenderTask {
       this.#imagesTracker = imagesTracker;
       this.gfx = new CanvasGraphics(canvasContext, this.commonObjs, this.objs, this.canvasFactory, this.filterFactory, {
         optionalContentConfig,
-        pixelRatio: OutputScale.pixelRatio,
-        enableWebGPU: this.enableWebGPU
+        pixelRatio: OutputScale.pixelRatio
       }, this.annotationCanvasMap, this.pageColors, dependencyTracker, imagesTracker);
       this.gfx.beginDrawing({
         transform,
@@ -17212,6 +17206,15 @@ class InternalRenderTask {
     if (this.cancelled) {
       return;
     }
+    if (!this.#rendererTask) {
+      const gpuPromise = this.#waitForGPU?.();
+      if (gpuPromise) {
+        await gpuPromise;
+        if (this.cancelled) {
+          return;
+        }
+      }
+    }
     const {
       operatorList
     } = this;
@@ -17240,8 +17243,8 @@ class InternalRenderTask {
     }
   }
 }
-const version = "7.0.304";
-const build = "b46b47f39";
+const version = "7.0.278";
+const build = "857d643f4";
 
 ;// ./src/display/editor/color_picker.js
 

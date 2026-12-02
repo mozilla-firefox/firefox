@@ -225,7 +225,7 @@ async function enableEditor(browser, name, expectedPageRendered) {
  *
  * @param {object} browser
  * @param {string} text
- * @returns {object} the bbox of the text.
+ * @returns {object} the bbox of the span containing the text.
  */
 async function getSpanBox(browser, text, pageNumber = 1) {
   return SpecialPowers.spawn(
@@ -245,28 +245,19 @@ async function getSpanBox(browser, text, pageNumber = 1) {
         "The text layer must be displayed"
       );
 
-      // A span can extend beyond its glyphs (e.g. a trailing space fitted to
-      // the PDF glyph positions), so measure the text itself.
-      const walker = document.createTreeWalker(
-        document.querySelector(
-          `.page[data-page-number='${number}'] .textLayer`
-        ),
-        content.NodeFilter.SHOW_TEXT
-      );
-      let range = null;
-      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-        const start = node.data.indexOf(text);
-        if (start !== -1) {
-          range = document.createRange();
-          range.setStart(node, start);
-          range.setEnd(node, start + text.length);
+      let targetSpan = null;
+      for (const span of document.querySelectorAll(
+        `.page[data-page-number='${number}'] .textLayer span`
+      )) {
+        if (span.innerText.includes(text)) {
+          targetSpan = span;
           break;
         }
       }
 
-      Assert.ok(!!range, `document must have a span containing '${text}'`);
+      Assert.ok(!!targetSpan, `document must have a span containing '${text}'`);
 
-      const { x, y, width, height } = range.getBoundingClientRect();
+      const { x, y, width, height } = targetSpan.getBoundingClientRect();
       return { x, y, width, height };
     }
   );

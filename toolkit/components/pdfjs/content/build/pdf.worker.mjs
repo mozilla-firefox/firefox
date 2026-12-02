@@ -20,8 +20,8 @@
  */
 
 /**
- * pdfjsVersion = 7.0.304
- * pdfjsBuild = b46b47f39
+ * pdfjsVersion = 7.0.278
+ * pdfjsBuild = 857d643f4
  */
 /******/ var __webpack_modules__ = ({
 
@@ -16140,11 +16140,8 @@ class PartialEvaluator {
     }
     return transferMaps;
   }
-  handleTilingType(fn, color, resources, pattern, patternDict, operatorList, task, localTilingPatternCache, seenRefs, baseTransform) {
+  handleTilingType(fn, color, resources, pattern, patternDict, operatorList, task, localTilingPatternCache, seenRefs) {
     const tilingOpList = new operator_list.CheckedOperatorList();
-    const matrix = (0,core_utils.lookupMatrix)(patternDict.getArray("Matrix"), null);
-    const initialState = new EvalState();
-    initialState.ctm = matrix ? util.Util.transform(baseTransform, matrix) : baseTransform;
     const patternResources = primitives.Dict.merge({
       xref: this.xref,
       dictArray: [patternDict.get("Resources"), resources]
@@ -16154,7 +16151,6 @@ class PartialEvaluator {
       task,
       resources: patternResources,
       operatorList: tilingOpList,
-      initialState,
       prevRefs: seenRefs
     }).then(function () {
       const operatorListIR = tilingOpList.getIR();
@@ -16595,7 +16591,7 @@ class PartialEvaluator {
         const typeNum = dict.get("PatternType");
         if (typeNum === PatternType.TILING) {
           const color = cs.base ? cs.base.getRgbHex(args, 0) : null;
-          return this.handleTilingType(fn, color, resources, pattern, dict, operatorList, task, localTilingPatternCache, seenRefs, baseTransform);
+          return this.handleTilingType(fn, color, resources, pattern, dict, operatorList, task, localTilingPatternCache, seenRefs);
         } else if (typeNum === PatternType.SHADING) {
           const shading = dict.get("Shading");
           const matrix = (0,core_utils.lookupMatrix)(dict.getArray("Matrix"), null);
@@ -43945,8 +43941,6 @@ const MAX_SINGLE_KERNING = 200;
 const DEFAULT_ASCENT = 0.8;
 const DEFAULT_SPACE_ADVANCE = 250;
 const MAX_ADVANCE = 0xffff * 1000 / UNITS_PER_EM;
-const FIRST_FIXED_SPACE = 0x2002;
-const LAST_FIXED_SPACE = 0x200a;
 const ZERO_WIDTH_REGEXP = /^[\p{Mn}\p{Default_Ignorable_Code_Point}]+$/u;
 const SARA_AM_DECOMPOSITIONS = new Map([[0x0e33, [0x0e4d, 0x0e32]], [0x0eb3, [0x0ecd, 0x0eb2]]]);
 const DEBUG_STROKE_WIDTH = 80;
@@ -43955,41 +43949,8 @@ let postTable;
 function toFontUnits(advance) {
   return Math.round(advance * UNITS_PER_EM / 1000);
 }
-function quantizeAdvance(advance, advanceScale) {
-  return toFontUnits(advance / advanceScale) * 1000 * advanceScale / UNITS_PER_EM;
-}
 function roundTextGap(gap) {
   return Math.round(gap / GAP_STEP) * GAP_STEP;
-}
-function reserveFixedSpace(gap, {
-  advances,
-  advanceScale
-}, tolerance, pending = advances) {
-  const advance = quantizeAdvance(roundTextGap(gap), advanceScale);
-  if (!(advance > 0 && advance <= MAX_ADVANCE * advanceScale) || Math.abs(advance - gap) > tolerance) {
-    return null;
-  }
-  let free;
-  for (let cp = FIRST_FIXED_SPACE; cp <= LAST_FIXED_SPACE; cp++) {
-    const width = pending.get(cp) ?? advances.get(cp);
-    if (width === advance) {
-      return {
-        char: String.fromCharCode(cp),
-        advance
-      };
-    }
-    if (width === undefined) {
-      free ??= cp;
-    }
-  }
-  if (free === undefined) {
-    return null;
-  }
-  pending.set(free, advance);
-  return {
-    char: String.fromCharCode(free),
-    advance
-  };
 }
 function isZeroWidth(text) {
   return text.charCodeAt(0) >= 0xad && ZERO_WIDTH_REGEXP.test(text);
@@ -44010,7 +43971,7 @@ function getAdvanceCodePoints(text) {
   }
   return codePoints;
 }
-function getTextAdvance(text, metrics, codePoints) {
+function getTextAdvance(text, metrics) {
   const {
     advances,
     kerning
@@ -44025,7 +43986,6 @@ function getTextAdvance(text, metrics, codePoints) {
       continue;
     }
     const codePoint = getAdvanceCodePoint(char);
-    codePoints?.push(codePoint);
     width += advances.get(codePoint);
     if (prev >= 0) {
       width += kerning.get(getKerningKey(prev, codePoint)) ?? 0;
@@ -44523,21 +44483,21 @@ class TextLayerFonts {
     }
     advances.getOrInsert(0x20, Math.max(DEFAULT_SPACE_ADVANCE, advanceScale * 1000 / UNITS_PER_EM));
     const kerning = font.vertical ? new Map() : getKerning(stats, advances);
+    const quantize = value => toFontUnits(value / advanceScale) * 1000 * advanceScale / UNITS_PER_EM;
     for (const [key, value] of advances) {
-      const advance = quantizeAdvance(value, advanceScale);
+      const advance = quantize(value);
       if (advance === 0 && value > 0) {
         return null;
       }
       advances.set(key, advance);
     }
     for (const [key, value] of kerning) {
-      kerning.set(key, quantizeAdvance(value, advanceScale));
+      kerning.set(key, quantize(value));
     }
     return {
       advances,
       kerning,
-      advanceScale,
-      spaceAdvance: advances.get(0x20)
+      advanceScale
     };
   }
   build(font, metrics = this.getMetrics(font)) {
@@ -44570,14 +44530,12 @@ class TextLayerFonts {
 const SIMPLE_TEXT = /^[ 0-9\u30fc\uff10-\uff19\uff70\p{sc=Latin}\p{sc=Greek}\p{sc=Cyrillic}\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}\p{sc=Thai}\p{sc=Lao}\p{Mn}\p{P}\p{Sc}\p{Sm}\p{Sk}]+$/u;
 const SIMPLE_RTL_TEXT = /^[ \ufb50-\ufdff\ufe70-\ufefc\p{sc=Hebr}\p{Mn}\p{P}]+$/u;
 const MIN_SPACE_GAP = 30;
-const MIN_CSS_SPACING = 1 / 160;
 const MAX_GLYPH_OVERLAP = 200;
 const MAX_INLINE_SPACE = 600;
 const POSITION_TOLERANCE = 0.75;
 const MIN_SPACE_THRESHOLD = 102;
 const MAX_SPACE_WIDTH = 333;
 const TYPE3_SPACE_FACTOR = 0.25;
-const EDGE_TOLERANCE = 1e-3;
 function transformAt(transform, offset, vertical) {
   const result = new Float32Array(transform);
   result[4] += (vertical ? -transform[2] : transform[0]) * offset / 1000;
@@ -44862,7 +44820,7 @@ function makeTextItem(run, first, last, str, dir = run.vertical ? "ttb" : "ltr")
   const end = offset + advance;
   return makeItem(str, dir, transformAt(run.transform, start, run.vertical), Math.abs(end - start) * scale, fontName);
 }
-function getSpanText(glyphs, first, last, rtl, fixedSpaces) {
+function getTextParts(glyphs, first, last) {
   const text = [glyphs[first].unicode];
   for (let i = first + 1; i <= last; i++) {
     const {
@@ -44870,11 +44828,11 @@ function getSpanText(glyphs, first, last, rtl, fixedSpaces) {
       unicode
     } = glyphs[i];
     if (space) {
-      text.push(fixedSpaces?.get(i)?.char ?? " ");
+      text.push(" ");
     }
     text.push(unicode);
   }
-  return (rtl ? text.reverse() : text).join("");
+  return text;
 }
 function hasSimpleGlyphOrder({
   str,
@@ -44894,169 +44852,11 @@ function widthFittedItem(item, metrics, visualText) {
   }
   return item;
 }
-function spacingFits({
-  glyphs,
-  first,
-  last,
-  tolerance
-}, {
-  letterSpacing,
-  spaceWidth,
-  fixedSpaces
-}) {
-  let error = 0;
-  for (let i = first + 1; i <= last; i++) {
-    const {
-      space,
-      delta,
-      letterCount
-    } = glyphs[i];
-    const gapError = letterCount * letterSpacing + (space ? fixedSpaces?.get(i)?.advance ?? spaceWidth : 0) - delta;
-    if (space && Math.abs(gapError) > tolerance / 2) {
-      return false;
-    }
-    error += gapError;
-    if (Math.abs(error) > tolerance) {
-      return false;
-    }
-  }
-  return true;
-}
-function fitSpacing(span, minSpacing, font) {
-  const {
-    glyphs,
-    first,
-    last
-  } = span;
-  const {
-    spaceAdvance
-  } = font;
-  let letters = 0,
-    spaces = 0,
-    letterDelta = 0,
-    wordDelta = 0,
-    wordLetters = 0;
-  for (let i = first + 1; i <= last; i++) {
-    const {
-      space,
-      delta,
-      letterCount
-    } = glyphs[i];
-    if (space) {
-      spaces++;
-      wordDelta += delta;
-      wordLetters += letterCount;
-    } else {
-      letters += letterCount;
-      letterDelta += delta;
-    }
-  }
-  const letterSpacing = letters ? letterDelta / letters : 0;
-  const spaceWidth = spaces ? (wordDelta - wordLetters * letterSpacing) / spaces : spaceAdvance;
-  const exact = {
-    letterSpacing,
-    spaceWidth
-  };
-  const rounded = {
-    letterSpacing: Math.abs(letterSpacing) < minSpacing ? 0 : letterSpacing,
-    spaceWidth: Math.abs(spaceWidth - spaceAdvance) < minSpacing ? spaceAdvance : spaceWidth
-  };
-  if (spacingFits(span, rounded)) {
-    return rounded;
-  }
-  if ((rounded.letterSpacing !== letterSpacing || rounded.spaceWidth !== spaceWidth) && spacingFits(span, exact)) {
-    return exact;
-  }
-  if (spaces <= 1) {
-    return null;
-  }
-  return rounded.letterSpacing !== letterSpacing && fitUnevenSpaces(span, rounded.letterSpacing, minSpacing, font) || fitUnevenSpaces(span, letterSpacing, minSpacing, font);
-}
-function fitUnevenSpaces(span, letterSpacing, minSpacing, font) {
-  const {
-    glyphs,
-    first,
-    last,
-    tolerance
-  } = span;
-  const {
-    spaceAdvance
-  } = font;
-  const gaps = [];
-  for (let i = first + 1; i <= last; i++) {
-    const {
-      space,
-      delta,
-      letterCount
-    } = glyphs[i];
-    if (space) {
-      gaps.push(delta - letterCount * letterSpacing);
-    }
-  }
-  gaps.sort((a, b) => a - b);
-  let spaceWidth = gaps[Math.floor(gaps.length / 2)];
-  if (Math.abs(spaceWidth - spaceAdvance) < minSpacing) {
-    spaceWidth = spaceAdvance;
-  }
-  const fixedSpaces = new Map();
-  const addedAdvances = new Map();
-  const spaceTolerance = tolerance / 2;
-  for (let i = first + 1; i <= last; i++) {
-    const {
-      space,
-      delta,
-      letterCount
-    } = glyphs[i];
-    if (!space) {
-      continue;
-    }
-    const gap = delta - letterCount * letterSpacing;
-    if (Math.abs(gap - spaceWidth) <= spaceTolerance) {
-      continue;
-    }
-    const fixed = reserveFixedSpace(gap, font, spaceTolerance, addedAdvances);
-    if (!fixed) {
-      return null;
-    }
-    fixedSpaces.set(i, fixed);
-  }
-  const spacing = {
-    letterSpacing,
-    spaceWidth,
-    fixedSpaces
-  };
-  return spacingFits(span, spacing) ? spacing : null;
-}
-function measureGlyphGaps(glyphs, font, tolerance) {
-  const {
-    kerning
-  } = font;
-  const codePoints = [];
-  let previous, previousWidth, previousLastCodePoint, previousLength;
-  for (const glyph of glyphs) {
-    const {
-      space,
-      unicode
-    } = glyph;
-    codePoints.length = 0;
-    const width = getTextAdvance(unicode, font, codePoints);
-    if (!codePoints.length || !Number.isFinite(width) || unicode.includes(" ")) {
-      return false;
-    }
-    if (codePoints.length === 1 && width > 0 && Math.abs(width - glyph.advance) > tolerance) {
-      glyph.textLayerAdvance = width / 1000;
-    }
-    if (previous) {
-      const kern = space ? 0 : kerning.get(getKerningKey(previousLastCodePoint, codePoints[0])) ?? 0;
-      glyph.delta = glyph.offset - previous.offset - previousWidth - kern;
-      glyph.letterCount = previousLength + Number(space);
-    }
-    previous = glyph;
-    previousWidth = width;
-    previousLastCodePoint = codePoints.at(-1);
-    previousLength = codePoints.length;
-  }
-  return true;
+function makeSpan(run, first, last, dir, metrics) {
+  const parts = getTextParts(run.glyphs, first, last);
+  const visualText = parts.join("");
+  const str = dir === "rtl" ? parts.reverse().join("") : visualText;
+  return widthFittedItem(makeTextItem(run, first, last, str, dir), metrics, visualText);
 }
 function getBidiRun(run, unmirrored, onMirror) {
   const {
@@ -45085,127 +44885,41 @@ function getBidiRun(run, unmirrored, onMirror) {
 }
 function layoutRun({
   run,
-  item: fullItem,
+  item,
   text,
   unmirrored
-}, font, items) {
-  const {
-    glyphs,
-    scale,
-    vertical
-  } = run;
-  const last = glyphs.length - 1;
-  const tolerance = POSITION_TOLERANCE / scale;
+}, metrics, items) {
   const visualText = text.join("");
-  if (!hasSimpleGlyphOrder(fullItem, text, visualText)) {
-    items.push(fullItem);
+  if (!hasSimpleGlyphOrder(item, text, visualText)) {
+    items.push(item);
     return;
   }
-  if (unmirrored) {
-    items.push(widthFittedItem(fullItem, font, visualText));
-    return;
-  }
-  const fit = !vertical && measureGlyphGaps(glyphs, font, tolerance);
+  const {
+    glyphs
+  } = run;
   const {
     dir
-  } = fullItem;
-  const rtl = dir === "rtl";
+  } = item;
   const start = items.length;
-  const minSpacing = 1000 * MIN_CSS_SPACING / fullItem.height;
-  const getSpacing = (first, end) => fitSpacing({
-    glyphs,
-    first,
-    last: end,
-    tolerance
-  }, minSpacing, font);
-  function appendFitted(first, end) {
-    let fails = end;
-    while (first <= end) {
-      let fits = first;
-      for (let step = 1; fits + step < fails; step *= 2) {
-        if (!getSpacing(first, fits + step)) {
-          fails = fits + step;
-          break;
-        }
-        fits += step;
-      }
-      while (fails - fits > 1) {
-        const middle = fits + fails >> 1;
-        if (getSpacing(first, middle)) {
-          fits = middle;
-        } else {
-          fails = middle;
-        }
-      }
-      let split = fits;
-      for (let i = fits; fits < end && i >= first; i--) {
-        if (glyphs[i + 1].space) {
-          if (i === fits || getSpacing(first, i)) {
-            split = i;
-          }
-          break;
-        }
-      }
-      emit(first, split, getSpacing(first, split));
-      first = split + 1;
-      fails = end + 1;
-    }
-  }
-  function append(first, end) {
-    const advance = fit && first === end && glyphs[first].textLayerAdvance;
-    const spacing = fit && !advance ? getSpacing(first, end) : undefined;
-    if (spacing === null) {
-      appendFitted(first, end);
-    } else {
-      emit(first, end, spacing, advance);
-    }
-  }
-  function emit(first, end, spacing, advance) {
-    const item = first === 0 && end === last ? fullItem : makeTextItem(run, first, end, getSpanText(glyphs, first, end, rtl), dir);
-    if (spacing) {
-      const {
-        letterSpacing,
-        spaceWidth,
-        fixedSpaces
-      } = spacing;
-      item.letterSpacing = letterSpacing / 1000;
-      item.wordSpacing = (spaceWidth - font.spaceAdvance) / 1000;
-      if (fixedSpaces?.size) {
-        for (const {
-          char,
-          advance: width
-        } of fixedSpaces.values()) {
-          font.advances.set(char.charCodeAt(0), width);
-        }
-        item.textLayerStr = getSpanText(glyphs, first, end, rtl, fixedSpaces);
-      }
-    } else if (advance) {
-      item.textLayerAdvance = advance;
-    } else {
-      widthFittedItem(item, font, item === fullItem ? visualText : getSpanText(glyphs, first, end, false));
-    }
-    if (first > 0 && glyphs[first].space) {
-      const left = glyphs[first - 1];
-      items.push(makeSpaceItem(run.transform, left.offset + left.advance, getGap(left, glyphs[first]) * scale, run.fontName, dir));
-    }
-    items.push(item);
-  }
   let first = 0;
-  for (let i = 1; i <= last; i++) {
-    const left = glyphs[i - 1],
-      right = glyphs[i];
-    if (fit && (left.textLayerAdvance || right.textLayerAdvance) || right.space && getGap(left, right) > MAX_INLINE_SPACE) {
-      append(first, i - 1);
+  for (let i = 1; !unmirrored && i < glyphs.length; i++) {
+    const left = glyphs[i - 1];
+    const gap = glyphs[i].space ? getGap(left, glyphs[i]) : 0;
+    if (gap > MAX_INLINE_SPACE) {
+      items.push(makeSpan(run, first, i - 1, dir, metrics), makeSpaceItem(run.transform, left.offset + left.advance, gap * run.scale, run.fontName, dir));
       first = i;
     }
   }
-  append(first, last);
-  if (rtl) {
-    let end = items.length - 1;
-    for (let i = start; i < end; i++, end--) {
-      const item = items[i];
-      items[i] = items[end];
-      items[end] = item;
+  if (first === 0) {
+    items.push(widthFittedItem(item, metrics, visualText));
+    return;
+  }
+  items.push(makeSpan(run, first, glyphs.length - 1, dir, metrics));
+  if (dir === "rtl") {
+    for (let i = start, j = items.length - 1; i < j; i++, j--) {
+      const tmp = items[i];
+      items[i] = items[j];
+      items[j] = tmp;
     }
   }
 }
@@ -45234,75 +44948,6 @@ function intersectRun(intersector, run) {
   }
   if (run.hasEOL) {
     intersector.addExtraChar("\n");
-  }
-}
-function attachSpace(space, span, suffix, getMetrics) {
-  if (span?.dir !== space.dir || span.letterSpacing === undefined || suffix && span.hasEOL || !hasSameAxes(space.transform, span.transform)) {
-    return false;
-  }
-  const atRight = suffix !== (space.dir === "rtl");
-  const left = atRight ? span : space;
-  const right = atRight ? space : span;
-  const transform = left.transform;
-  const a = transform[0],
-    b = transform[1];
-  const scale = Math.hypot(a, b);
-  const width = left.width / scale;
-  if (Math.hypot(right.transform[4] - transform[4] - a * width, right.transform[5] - transform[5] - b * width) > EDGE_TOLERANCE) {
-    return false;
-  }
-  const gap = 1000 * (space.width / scale - (atRight ? 2 : 1) * span.letterSpacing);
-  if (gap < 0) {
-    return false;
-  }
-  const font = getMetrics(span.fontName);
-  const wordSpacing = (gap - font.spaceAdvance) / 1000;
-  const rendered = span.textLayerStr ?? span.str;
-  let renderedSpace = " ";
-  if (!rendered.includes(" ")) {
-    span.wordSpacing = wordSpacing;
-  } else if (Math.abs(wordSpacing - span.wordSpacing) * scale > MIN_CSS_SPACING) {
-    const fixed = reserveFixedSpace(gap, font, 1000 * POSITION_TOLERANCE / scale);
-    if (!fixed) {
-      return false;
-    }
-    renderedSpace = fixed.char;
-  }
-  span.str = suffix ? span.str + " " : " " + span.str;
-  if (span.textLayerStr || renderedSpace !== " ") {
-    span.textLayerStr = suffix ? rendered + renderedSpace : renderedSpace + rendered;
-  }
-  if (!atRight) {
-    span.transform = space.transform;
-  }
-  span.width += space.width;
-  return true;
-}
-function compactSpaces(items, getMetrics) {
-  let previous, previousText;
-  for (let i = 0; i < items.length; i++) {
-    const item = items[i];
-    if (item.str === " " && item.dir !== "ttb" && !item.hasEOL) {
-      const next = items[i + 1];
-      const rtl = item.dir === "rtl";
-      const attach = (before, after) => rtl ? attachSpace(item, after, false, getMetrics) || attachSpace(item, before, true, getMetrics) : attachSpace(item, before, true, getMetrics) || attachSpace(item, after, false, getMetrics);
-      let attached = attach(previous, next);
-      if (!attached) {
-        let j = i + 1;
-        while (j < items.length && items[j].str === undefined) {
-          j++;
-        }
-        attached = attach(previous === previousText ? null : previousText, j === i + 1 ? null : items[j]);
-      }
-      if (attached) {
-        items[i] = null;
-        continue;
-      }
-    }
-    previous = item;
-    if (item.str !== undefined) {
-      previousText = item;
-    }
   }
 }
 class TextExtraction {
@@ -45373,7 +45018,8 @@ class TextExtraction {
       items: laidOut
     }, laidOut.length);
   }
-  #layoutItems(items, getMetrics, result = []) {
+  #layoutItems(items, getMetrics) {
+    const result = [];
     for (const entry of items) {
       const {
         run
@@ -45412,26 +45058,18 @@ class TextExtraction {
     const computeMetrics = font => fonts.getMetrics(font);
     const getFontMetrics = font => metrics.getOrInsertComputed(font, computeMetrics);
     const getMetrics = name => getFontMetrics(this.#fonts.get(name));
-    const items = [];
-    const chunkEnds = this.#chunks.map(chunk => {
-      this.#layoutItems(chunk.items, getMetrics, items);
-      return items.length;
-    });
-    compactSpaces(items, getMetrics);
+    for (const chunk of this.#chunks) {
+      chunk.items = this.#layoutItems(chunk.items, getMetrics);
+    }
     const textLayerFonts = new Map();
     const build = font => fonts.build(font, getFontMetrics(font));
-    let start = 0;
-    for (let i = 0; i < this.#chunks.length; i++) {
-      const chunk = this.#chunks[i];
-      for (const name of Object.keys(chunk.styles)) {
+    for (const chunk of this.#chunks) {
+      for (const [name, style] of Object.entries(chunk.styles)) {
         const textLayerFont = textLayerFonts.getOrInsertComputed(this.#fonts.get(name), build);
         if (textLayerFont) {
-          chunk.styles[name].textLayerFont = textLayerFont;
+          style.textLayerFont = textLayerFont;
         }
       }
-      const end = chunkEnds[i];
-      chunk.items = items.slice(start, end).filter(Boolean);
-      start = end;
       this.#sink.enqueue(chunk, chunk.items.length);
     }
   }
@@ -48165,7 +47803,7 @@ class WorkerMessageHandler {
       docId,
       apiVersion
     } = docParams;
-    const workerVersion = "7.0.304";
+    const workerVersion = "7.0.278";
     if (apiVersion !== workerVersion) {
       throw new Error(`The API version "${apiVersion}" does not match the Worker version "${workerVersion}".`);
     }

@@ -670,12 +670,8 @@
     transform-origin: 0% 0%;
     user-select: text;
   }
-  &.debugFonts {
-    mix-blend-mode: difference;
-  }
-
   &.debugFonts :is(span, br) {
-    color: cyan;
+    color: red;
   }
 
   &.textLayerFonts {
