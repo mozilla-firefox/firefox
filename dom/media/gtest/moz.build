@@ -171,15 +171,6 @@ if CONFIG["OS_TARGET"] == "WINNT":
         "TestWMFEncoderModule.cpp",
     ]
 
-if CONFIG["MOZ_WMF_CDM"]:
-    LOCAL_INCLUDES += [
-        "/dom/media/ipc",
-    ]
-    # Not in UNIFIED_SOURCES, for the same <windows.h> reason as above.
-    SOURCES += [
-        "TestMFCDMStorage.cpp",
-    ]
-
 if CONFIG["MOZ_WEBRTC"] and CONFIG["OS_TARGET"] != "Android":
     UNIFIED_SOURCES += [
         "TestAudioDeviceEnumerator.cpp",

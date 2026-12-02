@@ -21,7 +21,7 @@
 #  include "mozilla/SandboxSettings.h"
 #endif
 
-#ifdef MOZ_WMF_CDM
+#if defined(MOZ_WMF_CDM) && defined(MOZ_SANDBOX)
 #  include "mozilla/MFCDMParent.h"
 #endif
 
@@ -119,19 +119,13 @@ bool UtilityProcessImpl::Init(int aArgc, char* aArgv[]) {
   }
 #endif
 
-#ifdef MOZ_WMF_CDM
+#if defined(MOZ_WMF_CDM) && defined(MOZ_SANDBOX)
   if (*sandboxingKind == MF_MEDIA_ENGINE_CDM) {
-#  ifdef MOZ_SANDBOX
     Maybe<const char*> pluginPath = geckoargs::sPluginPath.Get(aArgc, aArgv);
     if (pluginPath) {
       MFCDMParent::SetWidevineL1Path(*pluginPath);
     } else {
       NS_WARNING("No Widevine L1 plugin for the utility process!");
-    }
-#  endif
-    if (Maybe<const char*> storeRoot =
-            geckoargs::sMFCDMStoreRoot.Get(aArgc, aArgv)) {
-      MFCDMParent::SetStoreRoot(*storeRoot);
     }
   }
 #endif

@@ -34,8 +34,7 @@ class WMFCDMImpl final {
 
   using InitPromise = GenericPromise;
   struct InitParams {
-    nsCString mNodeId;
-    MFCDMStoreType mStoreType;
+    nsString mOrigin;
     CopyableTArray<nsString> mInitDataTypes;
     bool mPersistentStateRequired;
     bool mDistinctiveIdentifierRequired;

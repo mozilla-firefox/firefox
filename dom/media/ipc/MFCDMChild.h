@@ -36,8 +36,7 @@ class MFCDMChild final : public PMFCDMChild {
 
   using InitPromise = MozPromise<MFCDMInitIPDL, nsresult, true>;
   RefPtr<InitPromise> Init(
-      const nsACString& aNodeId, MFCDMStoreType aStoreType,
-      const CopyableTArray<nsString>& aInitDataTypes,
+      const nsAString& aOrigin, const CopyableTArray<nsString>& aInitDataTypes,
       const KeySystemConfig::Requirement aPersistentState,
       const KeySystemConfig::Requirement aDistinctiveID,
       const CopyableTArray<MFCDMMediaCapability>& aAudioCapabilities,

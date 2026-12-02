@@ -33,11 +33,6 @@
 
 #include "mozilla/GeckoArgs.h"
 
-#ifdef MOZ_WMF_CDM
-#  include "GMPServiceParent.h"
-#  include "nsIFile.h"
-#endif
-
 #if !defined(MOZ_NO_SMART_CARDS)
 #  include "mozilla/psm/PPKCS11ModuleChild.h"
 #endif  // !MOZ_NO_SMART_CARDS
@@ -54,29 +49,6 @@ static StaticRefPtr<UtilityProcessManager> sSingleton;
 static bool IsPastLaunchDeadline() {
   return AppShutdown::IsInOrBeyond(ShutdownPhase::XPCOMWillShutdown);
 }
-
-#ifdef MOZ_WMF_CDM
-// Gives the MediaFoundation CDM process the profile directory under which its
-// stores live.
-static void AddMFCDMStoreRoot(geckoargs::ChildProcessArgs& aExtraArgs) {
-  RefPtr<gmp::GeckoMediaPluginServiceParent> gmps =
-      gmp::GeckoMediaPluginServiceParent::GetSingleton();
-  if (!gmps) {
-    LOGD("AddMFCDMStoreRoot: no GMP service");
-    return;
-  }
-  nsCOMPtr<nsIFile> storageDir;
-  nsAutoString storeRoot;
-  if (NS_FAILED(gmps->GetStorageDir(getter_AddRefs(storageDir))) ||
-      NS_FAILED(storageDir->GetPath(storeRoot))) {
-    LOGD("AddMFCDMStoreRoot: no GMP storage directory");
-    return;
-  }
-  LOGD("AddMFCDMStoreRoot: %s", NS_ConvertUTF16toUTF8(storeRoot).get());
-  geckoargs::sMFCDMStoreRoot.Put(NS_ConvertUTF16toUTF8(storeRoot).get(),
-                                 aExtraArgs);
-}
-#endif
 
 bool UtilityProcessManager::IsShutdown() const {
   MOZ_ASSERT(NS_IsMainThread());
@@ -342,11 +314,6 @@ UtilityProcessManager::LaunchIndependentProcess(SandboxingKind aSandbox) {
   geckoargs::ChildProcessArgs extraArgs;
   ProcessChild::AddPlatformBuildID(extraArgs);
   geckoargs::sSandboxingKind.Put(aSandbox, extraArgs);
-#ifdef MOZ_WMF_CDM
-  if (aSandbox == SandboxingKind::MF_MEDIA_ENGINE_CDM) {
-    AddMFCDMStoreRoot(extraArgs);
-  }
-#endif
 
   // The subprocess is launched asynchronously, so we
   // wait for the promise to be resolved to acquire the IPDL actor.
@@ -569,26 +536,7 @@ UtilityProcessManager::StartProcessForRemoteMediaDecoding(
   RefPtr<UtilityMediaServiceChild> umsc =
       UtilityMediaServiceChild::GetSingleton(aSandbox);
   MOZ_ASSERT(umsc, "Unable to get a singleton for UtilityMediaServiceChild");
-  // A content process reaches the MediaFoundation CDM only through this. The
-  // launch waits until the GMP service has created the CDM's throwaway storage,
-  // after the removals that the service queued when it started, so that no CDM
-  // gets a store that one of those removals deletes.
-  RefPtr<GenericPromise> storageReady =
-      GenericPromise::CreateAndResolve(true, __func__);
-#ifdef MOZ_WMF_CDM
-  if (aSandbox == SandboxingKind::MF_MEDIA_ENGINE_CDM) {
-    if (RefPtr<gmp::GeckoMediaPluginServiceParent> gmps =
-            gmp::GeckoMediaPluginServiceParent::GetSingleton()) {
-      storageReady = gmps->EnsureMFCDMThrowawayStorage();
-    }
-  }
-#endif
-  return storageReady
-      ->Then(
-          GetMainThreadSerialEventTarget(), __func__,
-          [self, umsc, aSandbox](const GenericPromise::ResolveOrRejectValue&) {
-            return self->StartUtility(umsc, aSandbox);
-          })
+  return StartUtility(umsc, aSandbox)
       ->Then(
           GetMainThreadSerialEventTarget(), __func__,
           [self, umsc, aOtherProcess, aChildId, aSandbox,

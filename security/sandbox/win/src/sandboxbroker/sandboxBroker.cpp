@@ -9,7 +9,6 @@
 #include <aclapi.h>
 #include <sddl.h>
 #include <shlobj.h>
-#include <userenv.h>
 
 #include <string>
 
@@ -64,8 +63,6 @@
 namespace mozilla {
 
 constexpr wchar_t kLpacFirefoxInstallFiles[] = L"lpacFirefoxInstallFiles";
-constexpr wchar_t kLpacMediaFoundationCdmData[] = L"lpacMediaFoundationCdmData";
-constexpr auto kMFCDMPackagePrefix = u"fx.sb.cdm"_ns;
 
 // Relative to FOLDERID_LocalAppData.
 static constexpr auto kUserFontsDirContents =
@@ -821,95 +818,6 @@ static void HexEncode(const Span<const uint8_t>& aBytes, nsACString& aEncoded) {
   }
 }
 
-// Grants aAccess on aDir and everything created under it to processes that
-// hold the named capability. Returns false if that could not be done.
-static bool EnsureCapabilityAccessOnDir(const wchar_t* aCapability,
-                                        ACCESS_MASK aAccess,
-                                        const nsString& aDir) {
-  if (!sBrokerService) {
-    return false;
-  }
-
-  BYTE sidBytes[SECURITY_MAX_SID_SIZE];
-  PSID capabilitySid = static_cast<PSID>(sidBytes);
-  if (!sBrokerService->DeriveCapabilitySidFromName(aCapability, capabilitySid,
-                                                   sizeof(sidBytes))) {
-    LOG_E("Failed to derive %S capability SID.", aCapability);
-    return false;
-  }
-
-  HANDLE hDir = ::CreateFileW(
-      aDir.get(), WRITE_DAC | READ_CONTROL,
-      FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr,
-      OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, nullptr);
-  if (hDir == INVALID_HANDLE_VALUE) {
-    LOG_W("Unable to get directory handle for %s",
-          NS_ConvertUTF16toUTF8(aDir).get());
-    return false;
-  }
-
-  UniquePtr<HANDLE, CloseHandleDeleter> autoHandleCloser(hDir);
-  PACL pBinDirAcl = nullptr;
-  PSECURITY_DESCRIPTOR pSD = nullptr;
-  DWORD result =
-      ::GetSecurityInfo(hDir, SE_FILE_OBJECT, DACL_SECURITY_INFORMATION,
-                        nullptr, nullptr, &pBinDirAcl, nullptr, &pSD);
-  if (result != ERROR_SUCCESS) {
-    LOG_E("Failed to get DACL for %s", NS_ConvertUTF16toUTF8(aDir).get());
-    return false;
-  }
-
-  UniquePtr<VOID, LocalFreeDeleter> autoFreeSecDesc(pSD);
-  if (!pBinDirAcl) {
-    LOG_E("DACL was null for %s", NS_ConvertUTF16toUTF8(aDir).get());
-    return false;
-  }
-
-  for (DWORD i = 0; i < pBinDirAcl->AceCount; ++i) {
-    VOID* pAce = nullptr;
-    if (!::GetAce(pBinDirAcl, i, &pAce) ||
-        static_cast<PACE_HEADER>(pAce)->AceType != ACCESS_ALLOWED_ACE_TYPE) {
-      continue;
-    }
-
-    auto* pAllowedAce = static_cast<ACCESS_ALLOWED_ACE*>(pAce);
-    if ((pAllowedAce->Mask & aAccess) != aAccess) {
-      continue;
-    }
-
-    PSID aceSID = reinterpret_cast<PSID>(&(pAllowedAce->SidStart));
-    if (::EqualSid(aceSID, capabilitySid)) {
-      LOG_D("%S permission found on %s", aCapability,
-            NS_ConvertUTF16toUTF8(aDir).get());
-      return true;
-    }
-  }
-
-  EXPLICIT_ACCESS_W newAccess = {0};
-  newAccess.grfAccessMode = GRANT_ACCESS;
-  newAccess.grfAccessPermissions = aAccess;
-  newAccess.grfInheritance = SUB_CONTAINERS_AND_OBJECTS_INHERIT;
-  ::BuildTrusteeWithSidW(&newAccess.Trustee, capabilitySid);
-  PACL newDacl = nullptr;
-  if (ERROR_SUCCESS !=
-      ::SetEntriesInAclW(1, &newAccess, pBinDirAcl, &newDacl)) {
-    LOG_E("Failed to create new DACL with %S SID.", aCapability);
-    return false;
-  }
-
-  UniquePtr<ACL, LocalFreeDeleter> autoFreeAcl(newDacl);
-  if (ERROR_SUCCESS != ::SetSecurityInfo(hDir, SE_FILE_OBJECT,
-                                         DACL_SECURITY_INFORMATION, nullptr,
-                                         nullptr, newDacl, nullptr)) {
-    LOG_E("Failed to set new DACL on %s", NS_ConvertUTF16toUTF8(aDir).get());
-    return false;
-  }
-
-  LOG_D("%S permission granted on %s", aCapability,
-        NS_ConvertUTF16toUTF8(aDir).get());
-  return true;
-}
-
 // This is left as a void because we might fail to set the permission for some
 // reason and yet the LPAC permission is already granted. So returning success
 // or failure isn't really that useful.
@@ -920,79 +828,83 @@ void SandboxBroker::EnsureLpacPermsissionsOnDir(const nsString& aDir) {
   if (widget::WinUtils::HasPackageIdentity()) {
     return;
   }
-  (void)EnsureCapabilityAccessOnDir(kLpacFirefoxInstallFiles,
-                                    GENERIC_READ | GENERIC_EXECUTE, aDir);
-}
 
-/* static */
-bool SandboxBroker::EnsureMFCDMDataPermissionsOnDir(const nsString& aDir) {
-  return EnsureCapabilityAccessOnDir(
-      kLpacMediaFoundationCdmData,
-      FILE_GENERIC_READ | FILE_GENERIC_WRITE | DELETE, aDir);
-}
+  BYTE sidBytes[SECURITY_MAX_SID_SIZE];
+  PSID lpacFirefoxInstallFilesSid = static_cast<PSID>(sidBytes);
+  if (!sBrokerService->DeriveCapabilitySidFromName(kLpacFirefoxInstallFiles,
+                                                   lpacFirefoxInstallFilesSid,
+                                                   sizeof(sidBytes))) {
+    LOG_E("Failed to derive Firefox install files capability SID.");
+    return;
+  }
 
-// The part of the AppContainer package names that is unique to this
-// installation, or an empty string if it is not known.
-static const nsString& GetUniquePackageSuffix() {
-  static const nsAutoString suffix = []() {
-    // This mirrors Edge's use of the exe path for the SHA1 hash to give a
-    // machine unique name per install.
-    nsAutoString ret;
-    char exePathBuf[MAX_PATH];
-    DWORD pathSize = ::GetModuleFileNameA(nullptr, exePathBuf, MAX_PATH);
-    if (!pathSize) {
-      return ret;
+  HANDLE hDir = ::CreateFileW(aDir.get(), WRITE_DAC | READ_CONTROL, 0, NULL,
+                              OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, NULL);
+  if (hDir == INVALID_HANDLE_VALUE) {
+    LOG_W("Unable to get directory handle for %s",
+          NS_ConvertUTF16toUTF8(aDir).get());
+    return;
+  }
+
+  UniquePtr<HANDLE, CloseHandleDeleter> autoHandleCloser(hDir);
+  PACL pBinDirAcl = nullptr;
+  PSECURITY_DESCRIPTOR pSD = nullptr;
+  DWORD result =
+      ::GetSecurityInfo(hDir, SE_FILE_OBJECT, DACL_SECURITY_INFORMATION,
+                        nullptr, nullptr, &pBinDirAcl, nullptr, &pSD);
+  if (result != ERROR_SUCCESS) {
+    LOG_E("Failed to get DACL for %s", NS_ConvertUTF16toUTF8(aDir).get());
+    return;
+  }
+
+  UniquePtr<VOID, LocalFreeDeleter> autoFreeSecDesc(pSD);
+  if (!pBinDirAcl) {
+    LOG_E("DACL was null for %s", NS_ConvertUTF16toUTF8(aDir).get());
+    return;
+  }
+
+  for (DWORD i = 0; i < pBinDirAcl->AceCount; ++i) {
+    VOID* pAce = nullptr;
+    if (!::GetAce(pBinDirAcl, i, &pAce) ||
+        static_cast<PACE_HEADER>(pAce)->AceType != ACCESS_ALLOWED_ACE_TYPE) {
+      continue;
     }
 
-    SHA1Sum sha1Sum;
-    SHA1Sum::Hash sha1Hash;
-    sha1Sum.update(exePathBuf, pathSize);
-    sha1Sum.finish(sha1Hash);
+    auto* pAllowedAce = static_cast<ACCESS_ALLOWED_ACE*>(pAce);
+    if ((pAllowedAce->Mask & (GENERIC_READ | GENERIC_EXECUTE)) !=
+        (GENERIC_READ | GENERIC_EXECUTE)) {
+      continue;
+    }
 
-    nsAutoCString hexEncoded;
-    HexEncode(sha1Hash, hexEncoded);
-    ret = NS_ConvertUTF8toUTF16(hexEncoded);
-    return ret;
-  }();
-  return suffix;
-}
+    PSID aceSID = reinterpret_cast<PSID>(&(pAllowedAce->SidStart));
+    if (::EqualSid(aceSID, lpacFirefoxInstallFilesSid)) {
+      LOG_D("Firefox install files permission found on %s",
+            NS_ConvertUTF16toUTF8(aDir).get());
+      return;
+    }
+  }
 
-/* static */
-bool SandboxBroker::GetMFCDMAppContainerTempDir(nsAString& aPath) {
-  const nsString& suffix = GetUniquePackageSuffix();
-  if (suffix.IsEmpty()) {
-    return false;
+  EXPLICIT_ACCESS_W newAccess = {0};
+  newAccess.grfAccessMode = GRANT_ACCESS;
+  newAccess.grfAccessPermissions = GENERIC_READ | GENERIC_EXECUTE;
+  newAccess.grfInheritance = SUB_CONTAINERS_AND_OBJECTS_INHERIT;
+  ::BuildTrusteeWithSidW(&newAccess.Trustee, lpacFirefoxInstallFilesSid);
+  PACL newDacl = nullptr;
+  if (ERROR_SUCCESS !=
+      ::SetEntriesInAclW(1, &newAccess, pBinDirAcl, &newDacl)) {
+    LOG_E("Failed to create new DACL with Firefox install files SID.");
+    return;
   }
-  nsAutoString packageName(kMFCDMPackagePrefix + suffix);
-  UniqueSidPtr sid;
-  if (FAILED(::DeriveAppContainerSidFromAppContainerName(
-          packageName.get(), getter_Transfers(sid)))) {
-    return false;
-  }
-  std::unique_ptr<wchar_t, LocalFreeDeleter> sidString;
-  if (!::ConvertSidToStringSidW(sid.get(), getter_Transfers(sidString))) {
-    return false;
-  }
-  // Fails if no MediaFoundation CDM process of this installation ever ran.
-  std::unique_ptr<wchar_t, CoTaskMemFreeDeleter> folder;
-  if (FAILED(::GetAppContainerFolderPath(sidString.get(),
-                                         getter_Transfers(folder)))) {
-    return false;
-  }
-  aPath.Assign(folder.get());
-  aPath.AppendLiteral(u"\\Temp");
-  return true;
-}
 
-static void EnsureAppContainerSetup() {
-  [[maybe_unused]] static const bool sDone = []() {
-    // userenv.dll may not have been loaded and some of the chromium sandbox
-    // AppContainer code assumes that it is.
-    ::LoadLibraryW(L"userenv.dll");
+  UniquePtr<ACL, LocalFreeDeleter> autoFreeAcl(newDacl);
+  if (ERROR_SUCCESS != ::SetSecurityInfo(hDir, SE_FILE_OBJECT,
+                                         DACL_SECURITY_INFORMATION, nullptr,
+                                         nullptr, newDacl, nullptr)) {
+    LOG_E("Failed to set new DACL on %s", NS_ConvertUTF16toUTF8(aDir).get());
+  }
 
-    SandboxBroker::EnsureLpacPermsissionsOnDir(*sBinDir.get());
-    return true;
-  }();
+  LOG_D("Firefox install files permission granted on %s",
+        NS_ConvertUTF16toUTF8(aDir).get());
 }
 
 static bool IsLowPrivilegedAppContainerSupported() {
@@ -1021,9 +933,33 @@ static sandbox::ResultCode AddAndConfigureAppContainerProfile(
     return sandbox::SBOX_ERROR_UNSUPPORTED;
   }
 
-  EnsureAppContainerSetup();
+  static nsAutoString uniquePackageStr = []() {
+    // userenv.dll may not have been loaded and some of the chromium sandbox
+    // AppContainer code assumes that it is. Done here to load once.
+    ::LoadLibraryW(L"userenv.dll");
 
-  const nsString& uniquePackageStr = GetUniquePackageSuffix();
+    // Done during the package string initialization so we only do it once.
+    SandboxBroker::EnsureLpacPermsissionsOnDir(*sBinDir.get());
+
+    // This mirrors Edge's use of the exe path for the SHA1 hash to give a
+    // machine unique name per install.
+    nsAutoString ret;
+    char exePathBuf[MAX_PATH];
+    DWORD pathSize = ::GetModuleFileNameA(nullptr, exePathBuf, MAX_PATH);
+    if (!pathSize) {
+      return ret;
+    }
+
+    SHA1Sum sha1Sum;
+    SHA1Sum::Hash sha1Hash;
+    sha1Sum.update(exePathBuf, pathSize);
+    sha1Sum.finish(sha1Hash);
+
+    nsAutoCString hexEncoded;
+    HexEncode(sha1Hash, hexEncoded);
+    ret = NS_ConvertUTF8toUTF16(hexEncoded);
+    return ret;
+  }();
 
   if (uniquePackageStr.IsEmpty()) {
     return sandbox::SBOX_ERROR_CREATE_APPCONTAINER;
@@ -1050,17 +986,6 @@ static sandbox::ResultCode AddAndConfigureAppContainerProfile(
   }
 
   return sandbox::SBOX_ALL_OK;
-}
-#else
-/* static */
-bool SandboxBroker::EnsureMFCDMDataPermissionsOnDir(const nsString& aDir) {
-  // ASan builds do not run the MediaFoundation CDM process in an LPAC sandbox.
-  return true;
-}
-
-/* static */
-bool SandboxBroker::GetMFCDMAppContainerTempDir(nsAString& aPath) {
-  return false;
 }
 #endif
 
@@ -1674,7 +1599,7 @@ struct UtilityMfMediaEngineCdmSandboxProps : public UtilitySandboxProps {
     mDelayedIntegrityLevel = sandbox::INTEGRITY_LEVEL_LAST;
 
     if (StaticPrefs::security_sandbox_utility_wmf_cdm_lpac_enabled()) {
-      mPackagePrefix = kMFCDMPackagePrefix;
+      mPackagePrefix = u"fx.sb.cdm"_ns;
       mWellKnownCapabilites = {
           base::win::WellKnownCapability::kPrivateNetworkClientServer,
           base::win::WellKnownCapability::kInternetClient,
@@ -1691,7 +1616,7 @@ struct UtilityMfMediaEngineCdmSandboxProps : public UtilitySandboxProps {
           L"lpacCryptoServices",
           L"lpacEnterprisePolicyChangeNotifications",
           L"mediaFoundationCdmFiles",
-          kLpacMediaFoundationCdmData,
+          L"lpacMediaFoundationCdmData",
           L"registryRead",
           kLpacFirefoxInstallFiles,
           L"lpacDeviceAccess",

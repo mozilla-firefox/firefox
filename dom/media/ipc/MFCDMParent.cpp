@@ -14,16 +14,13 @@
 #include <propkeydef.h>   // For DEFINE_PROPERTYKEY() definition
 #include <propvarutil.h>  // For InitPropVariantFrom*()
 
-#include "GMPUtils.h"
 #include "MFCDMProxy.h"
 #include "MFMediaEngineUtils.h"
 #include "RemoteDecodeUtils.h"       // For GetCurrentSandboxingKind()
 #include "SpecialSystemDirectory.h"  // For temp dir
 #include "WMFUtils.h"
-#include "mozilla/Atomics.h"
 #include "mozilla/DataMutex.h"
 #include "mozilla/EMEUtils.h"
-#include "mozilla/IntegerPrintfMacros.h"
 #include "mozilla/KeySystemConfig.h"
 #include "mozilla/ProfilerMarkers.h"
 #include "mozilla/RandomNum.h"
@@ -284,113 +281,42 @@ static HRESULT BuildCDMAccessConfig(const MFCDMInitParamsIPDL& aParams,
   return S_OK;
 }
 
-// Returns the path of a store that is shared by every CDM of the installation,
-// in the process's temporary directory.
-static nsresult GetSharedStorePath(const nsACString& aName, nsAString& aPath) {
-  nsCOMPtr<nsIFile> dir;
-  nsresult rv =
-      GetSpecialSystemDirectory(OS_TemporaryDirectory, getter_AddRefs(dir));
-  if (NS_SUCCEEDED(rv)) {
-    rv = dir->AppendNative(aName);
-  }
-  if (NS_SUCCEEDED(rv)) {
-    rv = dir->Create(nsIFile::DIRECTORY_TYPE, 0700);
-    if (rv == NS_ERROR_FILE_ALREADY_EXISTS) {
-      rv = NS_OK;
-    }
-  }
-  if (NS_SUCCEEDED(rv)) {
-    rv = dir->GetPath(aPath);
-  }
-  if (NS_FAILED(rv)) {
-    MFCDM_PARENT_SLOG("Failed to get the shared store {}, rv={:x}",
-                      PromiseFlatCString(aName).get(),
-                      static_cast<uint32_t>(rv));
-  }
-  return rv;
-}
-
-static void AppendRandomHex(nsACString& aOut) {
-  aOut.AppendPrintf("%016" PRIx64 "%016" PRIx64, RandomUint64OrDie(),
-                    RandomUint64OrDie());
-}
-
-// Creates a new, uniquely named directory in aParent.
-static nsresult CreateUniqueDir(nsIFile* aParent, const nsACString& aPrefix,
-                                nsIFile** aDir) {
-  nsCOMPtr<nsIFile> dir;
-  nsresult rv = aParent->Clone(getter_AddRefs(dir));
-  nsAutoCString name(aPrefix);
-  AppendRandomHex(name);
-  if (NS_SUCCEEDED(rv)) {
-    rv = dir->AppendNative(name);
-  }
-  if (NS_SUCCEEDED(rv)) {
-    rv = dir->Create(nsIFile::DIRECTORY_TYPE, 0700);
-  }
-  if (NS_FAILED(rv)) {
-    MFCDM_PARENT_SLOG("Failed to create a directory in {}, rv={:x}",
-                      aParent->HumanReadablePath().get(),
-                      static_cast<uint32_t>(rv));
-    return rv;
-  }
-  dir.forget(aDir);
-  return NS_OK;
-}
-
-// Creates a directory for a throwaway store in the profile's throwaway storage,
-// which the parent process empties when it starts, or else in the process's
-// temporary directory, with a name that lets the parent process find the
-// directories of its profile there.
-static nsresult CreateThrowawayStoreDir(const nsAString& aStoreRoot,
-                                        nsIFile** aDir) {
-  MOZ_ASSERT(!aStoreRoot.IsEmpty());
-  nsCOMPtr<nsIFile> parent;
-  bool isDir = false;
-  if (NS_SUCCEEDED(NS_NewLocalFile(aStoreRoot, getter_AddRefs(parent))) &&
-      NS_SUCCEEDED(parent->AppendNative(kMFCDMThrowawayDirName)) &&
-      NS_SUCCEEDED(parent->IsDirectory(&isDir)) && isDir &&
-      NS_SUCCEEDED(CreateUniqueDir(parent, ""_ns, aDir))) {
-    return NS_OK;
-  }
-  MFCDM_PARENT_SLOG(
-      "No throwaway storage in the profile, use the temporary "
-      "directory");
-  nsresult rv =
-      GetSpecialSystemDirectory(OS_TemporaryDirectory, getter_AddRefs(parent));
-  if (NS_FAILED(rv)) {
-    MFCDM_PARENT_SLOG("No temporary directory, rv={:x}",
-                      static_cast<uint32_t>(rv));
-    return rv;
-  }
-  return CreateUniqueDir(parent, MFCDMTempStorePrefix(aStoreRoot), aDir);
-}
-
-static void RemoveThrowawayStoreDir(nsIFile* aDir) {
-  if (NS_FAILED(aDir->Remove(true))) {
-    MFCDM_PARENT_SLOG("Failed to remove {}", aDir->HumanReadablePath().get());
-  }
-}
-
-static HRESULT BuildCDMProperties(const MFCDMStore& aStore,
+static HRESULT BuildCDMProperties(const nsString& aOrigin,
                                   ComPtr<IPropertyStore>& aProps) {
-  MOZ_ASSERT(!aStore.mOriginId.IsEmpty());
-  MOZ_ASSERT(!aStore.mPath.IsEmpty());
+  MOZ_ASSERT(!aOrigin.IsEmpty());
 
   ComPtr<IPropertyStore> props;
   MFCDM_RETURN_IF_FAILED(PSCreateMemoryPropertyStore(IID_PPV_ARGS(&props)));
 
   AutoPropVar origin;
   MFCDM_RETURN_IF_FAILED(
-      InitPropVariantFromString(aStore.mOriginId.get(), origin.Receive()));
+      InitPropVariantFromString(aOrigin.get(), origin.Receive()));
   MFCDM_RETURN_IF_FAILED(
       props->SetValue(EME_CONTENTDECRYPTIONMODULE_ORIGIN_ID, origin.get()));
 
   // TODO: support client token?
 
+  // TODO: CDM store path per profile?
+  nsCOMPtr<nsIFile> dir;
+  if (NS_FAILED(GetSpecialSystemDirectory(OS_TemporaryDirectory,
+                                          getter_AddRefs(dir)))) {
+    return E_ACCESSDENIED;
+  }
+  if (NS_FAILED(dir->AppendNative(nsDependentCString("mfcdm")))) {
+    return E_ACCESSDENIED;
+  }
+  nsresult rv = dir->Create(nsIFile::DIRECTORY_TYPE, 0700);
+  if (rv != NS_ERROR_FILE_ALREADY_EXISTS && NS_FAILED(rv)) {
+    return E_ACCESSDENIED;
+  }
+  nsAutoString cdmStorePath;
+  if (NS_FAILED(dir->GetPath(cdmStorePath))) {
+    return E_ACCESSDENIED;
+  }
+
   AutoPropVar path;
   MFCDM_RETURN_IF_FAILED(
-      InitPropVariantFromString(aStore.mPath.get(), path.Receive()));
+      InitPropVariantFromString(cdmStorePath.get(), path.Receive()));
   MFCDM_RETURN_IF_FAILED(
       props->SetValue(MF_CONTENTDECRYPTIONMODULE_STOREPATH, path.get()));
 
@@ -401,7 +327,7 @@ static HRESULT BuildCDMProperties(const MFCDMStore& aStore,
 static HRESULT CreateContentDecryptionModule(
     ComPtr<IMFContentDecryptionModuleFactory> aFactory,
     const nsString& aKeySystem, const MFCDMInitParamsIPDL& aParams,
-    const MFCDMStore& aStore, ComPtr<IMFContentDecryptionModule>& aCDMOut) {
+    ComPtr<IMFContentDecryptionModule>& aCDMOut) {
   // Get access object to CDM.
   ComPtr<IPropertyStore> accessConfig;
   RETURN_IF_FAILED(BuildCDMAccessConfig(aParams, accessConfig));
@@ -413,7 +339,7 @@ static HRESULT CreateContentDecryptionModule(
 
   // Get CDM.
   ComPtr<IPropertyStore> cdmProps;
-  RETURN_IF_FAILED(BuildCDMProperties(aStore, cdmProps));
+  RETURN_IF_FAILED(BuildCDMProperties(aParams.origin(), cdmProps));
   ComPtr<IMFContentDecryptionModule> cdm;
   RETURN_IF_FAILED(
       cdmAccess->CreateContentDecryptionModule(cdmProps.Get(), &cdm));
@@ -460,51 +386,6 @@ static nsString MapKeySystem(const nsString& aKeySystem) {
 static bool IsBeingProfiledOrLogEnabled() {
   return MOZ_LOG_TEST(GetEMELog(), LogLevel::Info) ||
          profiler_thread_is_being_profiled_for_markers();
-}
-
-// Returns true if this process runs in an AppContainer, whose temporary
-// directory belongs to this installation only.
-static bool IsInAppContainer() {
-  HANDLE token = nullptr;
-  if (!::OpenProcessToken(::GetCurrentProcess(), TOKEN_QUERY, &token)) {
-    return false;
-  }
-  DWORD isAppContainer = 0;
-  DWORD length = 0;
-  const BOOL ok =
-      ::GetTokenInformation(token, TokenIsAppContainer, &isAppContainer,
-                            sizeof(isAppContainer), &length);
-  ::CloseHandle(token);
-  return ok && isAppContainer;
-}
-
-// Removes the old shared store. Before each site got its own store, every site
-// and profile of an installation used this one, so it holds the identity that
-// every site saw. Nothing uses it any more.
-static void RemoveLegacySharedStore() {
-  nsCOMPtr<nsIFile> dir;
-  bool exists = false;
-  if (NS_FAILED(GetSpecialSystemDirectory(OS_TemporaryDirectory,
-                                          getter_AddRefs(dir))) ||
-      NS_FAILED(dir->AppendNative("mfcdm"_ns)) ||
-      NS_FAILED(dir->Exists(&exists))) {
-    MFCDM_PARENT_SLOG("Failed to look for the legacy shared store");
-    return;
-  }
-  if (!exists) {
-    return;
-  }
-  if (NS_FAILED(dir->Remove(true))) {
-    MFCDM_PARENT_SLOG("Failed to remove the legacy shared store");
-  }
-}
-
-/* static */
-void MFCDMParent::SetStoreRoot(const char* aPath) {
-  MOZ_ASSERT(NS_IsMainThread());
-  MOZ_ASSERT(!sStoreRoot);
-  sStoreRoot = moz_xstrdup(aPath);
-  MFCDM_PARENT_SLOG("Set store root={}", aPath);
 }
 
 /* static */
@@ -631,9 +512,8 @@ HRESULT MFCDMParent::RecreateCDM() {
   mCDM.Reset();
   mPMPHostWrapper.Reset();
 
-  MOZ_ASSERT(mStore.isSome());
   MFCDM_RETURN_IF_FAILED(CreateContentDecryptionModule(
-      mFactory, MapKeySystem(mKeySystem), *mInitParams, *mStore, mCDM));
+      mFactory, MapKeySystem(mKeySystem), *mInitParams, mCDM));
   if (!mCDM) {
     return E_FAIL;
   }
@@ -703,14 +583,6 @@ void MFCDMParent::ActorDestroy(ActorDestroyReason aWhy) {
     iter.second->Close(dom::MediaKeySessionClosedReason::Closed_by_application);
   }
   mSessions.clear();
-  // Remove this CDM's throwaway store as soon as it closes. That works when
-  // the CDM has released its files, but PlayReady keeps its store file open
-  // until the CDM process exits, so whatever stays is removed when the GMP
-  // service next starts.
-  if (mThrowawayStoreDir) {
-    RemoveThrowawayStoreDir(mThrowawayStoreDir);
-    mThrowawayStoreDir = nullptr;
-  }
   Unregister();
 }
 
@@ -956,23 +828,16 @@ static bool FactorySupports(
           {CryptoScheme::None},  // No specific scheme
           nsString(u"3000")};
       MFCDMInitParamsIPDL dummyParam{
-          ""_ns /* node ID */,
-          MFCDMStoreType::Throwaway,
+          nsString(u"dummy"),
           dummyInitDataType,
           KeySystemConfig::Requirement::Required /* distinctiveID */,
           KeySystemConfig::Requirement::Required /* persistent */,
           {} /* audio capabilities */,
           {dummyVideoCapability} /* video capabilities */,
       };
-      // The probe never sends a message to a site, so its identity cannot be
-      // seen by one. Sharing its store avoids provisioning for every probe.
-      MFCDMStore dummyStore{nsString(u"dummy"), u""_ns};
-      nsresult rv = GetSharedStorePath("mfcdm-probe"_ns, dummyStore.mPath);
       ComPtr<IMFContentDecryptionModule> dummyCDM = nullptr;
-      if (NS_FAILED(rv) ||
-          FAILED(CreateContentDecryptionModule(
-              aFactory, MapKeySystem(aKeySystem), dummyParam, dummyStore,
-              dummyCDM)) ||
+      if (FAILED(CreateContentDecryptionModule(
+              aFactory, MapKeySystem(aKeySystem), dummyParam, dummyCDM)) ||
           !dummyCDM) {
         if (IsBeingProfiledOrLogEnabled()) {
           nsPrintfCString msg(
@@ -1440,98 +1305,6 @@ mozilla::ipc::IPCResult MFCDMParent::RecvGetCapabilities(
   return IPC_OK();
 }
 
-/* static */
-already_AddRefed<nsIFile> MFCDMParent::GetSiteStoreDir(
-    const nsAString& aStoreRoot, const nsAString& aKeySystem,
-    const nsACString& aNodeId) {
-  // $storeRoot/$gmpName/storage/$nodeId, created by the parent process.
-  const nsString gmpName = GetMFCDMNodeIdName(aKeySystem);
-  if (gmpName.IsEmpty()) {
-    return nullptr;
-  }
-  nsCOMPtr<nsIFile> dir;
-  bool isDir = false;
-  if (NS_FAILED(NS_NewLocalFile(aStoreRoot, getter_AddRefs(dir))) ||
-      NS_FAILED(dir->Append(gmpName)) ||
-      NS_FAILED(dir->AppendNative("storage"_ns)) ||
-      NS_FAILED(dir->AppendNative(aNodeId)) ||
-      NS_FAILED(dir->IsDirectory(&isDir)) || !isDir) {
-    return nullptr;
-  }
-  return dir.forget();
-}
-
-/* static */
-nsresult MFCDMParent::ResolveStore(const nsAString& aStoreRoot,
-                                   const nsAString& aKeySystem,
-                                   MFCDMStoreType aStoreType,
-                                   const nsACString& aNodeId,
-                                   MFCDMStore& aStore,
-                                   nsIFile** aThrowawayDir) {
-  // Without the profile's store root, a throwaway store could only go to the
-  // temporary directory, where nothing would remove it.
-  if (aStoreRoot.IsEmpty()) {
-    MFCDM_PARENT_SLOG("No store root, reject the CDM");
-    return NS_ERROR_NOT_AVAILABLE;
-  }
-  nsCOMPtr<nsIFile> dir;
-  if (aStoreType == MFCDMStoreType::Site) {
-    // Without its store, the CDM has to be provisioned again in a throwaway
-    // store, so the reason is logged.
-    if (!IsValidGMPNodeIdSalt(aNodeId)) {
-      MFCDM_PARENT_SLOG("Invalid node ID, use a throwaway store");
-    } else if (!(dir = GetSiteStoreDir(aStoreRoot, aKeySystem, aNodeId))) {
-      MFCDM_PARENT_SLOG("No store for the node ID, use a throwaway store");
-    }
-  }
-  nsresult rv;
-  if (dir) {
-    CopyASCIItoUTF16(aNodeId, aStore.mOriginId);
-  } else {
-    // A new directory gives the CDM a new identity, and the random origin ID
-    // means that nothing the content process sent is used for it.
-    rv = CreateThrowawayStoreDir(aStoreRoot, getter_AddRefs(dir));
-    if (NS_FAILED(rv)) {
-      MFCDM_PARENT_SLOG("Failed to create a throwaway store, rv={:x}",
-                        static_cast<uint32_t>(rv));
-      return rv;
-    }
-    nsAutoCString originId;
-    AppendRandomHex(originId);
-    CopyASCIItoUTF16(originId, aStore.mOriginId);
-    NS_ADDREF(*aThrowawayDir = dir);
-  }
-  rv = dir->GetPath(aStore.mPath);
-  if (NS_FAILED(rv)) {
-    MFCDM_PARENT_SLOG("Failed to get the store path, rv={:x}",
-                      static_cast<uint32_t>(rv));
-    return rv;
-  }
-  return NS_OK;
-}
-
-nsresult MFCDMParent::ResolveStore(const MFCDMInitParamsIPDL& aParams) {
-  ASSERT_CDM_ACCESS_ON_MANAGER_THREAD();
-  MOZ_ASSERT(mStore.isNothing());
-  const NS_ConvertUTF8toUTF16 storeRoot(sStoreRoot ? sStoreRoot : "");
-  MFCDMStore store;
-  nsresult rv =
-      ResolveStore(storeRoot, mKeySystem, aParams.storeType(), aParams.nodeId(),
-                   store, getter_AddRefs(mThrowawayStoreDir));
-  if (NS_FAILED(rv)) {
-    if (mThrowawayStoreDir) {
-      RemoveThrowawayStoreDir(mThrowawayStoreDir);
-      mThrowawayStoreDir = nullptr;
-    }
-    return rv;
-  }
-  MFCDM_PARENT_LOG("Use store {} ({})",
-                   NS_ConvertUTF16toUTF8(store.mPath).get(),
-                   mThrowawayStoreDir ? "throwaway" : "site");
-  mStore = Some(std::move(store));
-  return NS_OK;
-}
-
 mozilla::ipc::IPCResult MFCDMParent::RecvInit(
     const MFCDMInitParamsIPDL& aParams, InitResolver&& aResolver) {
   ASSERT_CDM_ACCESS_ON_MANAGER_THREAD();
@@ -1550,11 +1323,11 @@ mozilla::ipc::IPCResult MFCDMParent::RecvInit(
       IsKeySystemHWSecure(mKeySystem, aParams.videoCapabilities());
   if (IsBeingProfiledOrLogEnabled()) {
     nsPrintfCString msg(
-        "(key-system=%s, store=%s, distinctiveID=%s, "
+        "(key-system=%s, origin=%s, distinctiveID=%s, "
         "persistentState=%s, "
         "hwSecure=%d)",
         NS_ConvertUTF16toUTF8(mKeySystem).get(),
-        EnumValueToString(aParams.storeType()),
+        NS_ConvertUTF16toUTF8(aParams.origin()).get(),
         RequirementToStr(aParams.distinctiveID()),
         RequirementToStr(aParams.persistentState()), isHWSecure);
     MFCDM_PARENT_LOG("Creating a CDM {}", msg.get());
@@ -1565,23 +1338,12 @@ mozilla::ipc::IPCResult MFCDMParent::RecvInit(
   MOZ_ASSERT_IF(isHWSecure, gfx::gfxVars::UseWMFHWDWM());
 
   MOZ_ASSERT(IsTypeSupported(mFactory, mKeySystem));
-  MFCDM_REJECT_IF(mStore.isSome(), NS_ERROR_DOM_INVALID_STATE_ERR);
-  MFCDM_REJECT_IF(NS_FAILED(ResolveStore(aParams)), NS_ERROR_FAILURE);
-  // The old store is only removed from the AppContainer's temporary directory,
-  // which belongs to this installation. Without the AppContainer, this process
-  // uses the user's temporary directory, which every installation shares, so
-  // the old store there stays: an older installation may still be using it.
-  static Atomic<bool> sRemovedLegacySharedStore(false);
-  if (!sRemovedLegacySharedStore.exchange(true) && IsInAppContainer()) {
-    NS_DispatchBackgroundTask(NS_NewRunnableFunction("RemoveLegacySharedStore",
-                                                     &RemoveLegacySharedStore));
-  }
   {
     MutexAutoLock lock(Mutex());
     mCDMAccessLock.NoteExclusiveAccess();
     MFCDM_REJECT_IF_FAILED(
         CreateContentDecryptionModule(mFactory, MapKeySystem(mKeySystem),
-                                      aParams, *mStore, mCDM),
+                                      aParams, mCDM),
         NS_ERROR_FAILURE);
     MFCDM_REJECT_IF(!mCDM, NS_ERROR_FAILURE);
     MOZ_ASSERT(!mCDMProxy);

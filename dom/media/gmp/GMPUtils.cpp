@@ -14,8 +14,6 @@
 #include "mozIGeckoMediaPluginService.h"
 #include "mozilla/Base64.h"
 #include "mozilla/EndianUtils.h"
-#include "mozilla/SHA1.h"
-#include "mozilla/TextUtils.h"
 #include "nsCOMPtr.h"
 #include "nsCRTGlue.h"
 #include "nsDirectoryServiceDefs.h"
@@ -377,38 +375,5 @@ MediaResult ToMediaResult(GMPErr aErr, const nsACString& aMessage) {
       return MediaResult(NS_ERROR_DOM_MEDIA_FATAL_ERR, msg);
   }
 }
-
-#ifdef MOZ_WMF_CDM
-bool IsMFCDMGMPName(const nsAString& aGMPName) {
-  constexpr auto kMFCDMGMPNamePrefix = u"mfcdm-"_ns;
-  return StringBeginsWith(aGMPName, kMFCDMGMPNamePrefix);
-}
-
-bool IsValidGMPNodeIdSalt(const nsACString& aNodeId) {
-  if (aNodeId.Length() != kGMPNodeIdSaltLength) {
-    return false;
-  }
-  for (char c : aNodeId.View()) {
-    if (!IsAsciiAlphanumeric(c) && c != '+' && c != '_' && c != '=') {
-      return false;
-    }
-  }
-  return true;
-}
-
-nsCString MFCDMTempStorePrefix(const nsAString& aStoreRoot) {
-  NS_ConvertUTF16toUTF8 root(aStoreRoot);
-  SHA1Sum sha1;
-  sha1.update(root.get(), root.Length());
-  SHA1Sum::Hash hash;
-  sha1.finish(hash);
-  nsAutoCString prefix("mfcdm-tmp-"_ns);
-  for (size_t i = 0; i < 8; i++) {
-    prefix.AppendPrintf("%02x", hash[i]);
-  }
-  prefix.Append('-');
-  return std::move(prefix);
-}
-#endif
 
 }  // namespace mozilla
