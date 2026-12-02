@@ -11,6 +11,7 @@
 #include "mozilla/StaticPrefs_dom.h"
 #include "mozilla/dom/PrefetchLog.h"
 #include "mozilla/dom/ReferrerInfo.h"
+#include "mozilla/dom/ServiceWorkerInterceptController.h"
 #include "mozilla/dom/WindowGlobalParent.h"
 #include "mozilla/glean/DomMetrics.h"
 #include "mozilla/net/NoVarySearchUtils.h"
@@ -21,6 +22,7 @@
 #include "nsICachingChannel.h"
 #include "nsIHttpChannel.h"
 #include "nsILoadInfo.h"
+#include "nsINetworkInterceptController.h"
 #include "nsMixedContentBlocker.h"
 #include "nsNetUtil.h"
 #include "nsStreamUtils.h"
@@ -146,6 +148,9 @@ void PrefetchRecordParent::Init(WindowGlobalParent* aWGP,
       /* aSandboxFlags */ 0);
   loadInfo->SetOriginAttributes(isolatedAttrs);
 
+  // LOAD_DOCUMENT_URI puts the channel on the non-subresource
+  // ServiceWorkerInterceptController path, so a controlling SW for the
+  // prefetched URL sees a FetchEvent for the prefetch request.
   nsresult rv = NS_NewChannelInternal(
       getter_AddRefs(mChannel), mURL, loadInfo,
       nullptr,  // aPerformanceStorage — Resource Timing entries are recorded at
@@ -153,7 +158,7 @@ void PrefetchRecordParent::Init(WindowGlobalParent* aWGP,
       nullptr,  // aLoadGroup — intentionally no load group; prefetch is
                 // fire-and-forget
       this,     // aCallbacks (provides nsIChannelEventSink)
-      nsIRequest::LOAD_BACKGROUND);
+      nsIRequest::LOAD_BACKGROUND | nsIChannel::LOAD_DOCUMENT_URI);
 
   if (NS_FAILED(rv)) {
     LOG_SPECRULES_WARN(
@@ -556,6 +561,14 @@ PrefetchRecordParent::GetInterface(const nsIID& aIID, void** aResult) {
     *aResult = static_cast<nsIChannelEventSink*>(this);
     return NS_OK;
   }
+  if (aIID.Equals(NS_GET_IID(nsINetworkInterceptController))) {
+    if (!mInterceptController) {
+      mInterceptController = new ServiceWorkerInterceptController();
+    }
+    nsCOMPtr<nsINetworkInterceptController> controller = mInterceptController;
+    *aResult = controller.forget().take();
+    return NS_OK;
+  }
   return NS_ERROR_NO_INTERFACE;
 }
 
@@ -568,6 +581,14 @@ PrefetchRecordParent::AsyncOnChannelRedirect(
   LOG_SPECRULES(
       ("PrefetchRecordParent::AsyncOnChannelRedirect: this=%p flags=%u", this,
        aFlags));
+  // Service-worker interception emits an internal redirect to
+  // InterceptedHttpChannel with the same URL; skip the prefetch-record
+  // bookkeeping (redirect chain, Sec-Purpose, cross-site checks) since
+  // the hop is synthetic and keeps the record on the same URL.
+  if (aFlags & nsIChannelEventSink::REDIRECT_INTERNAL) {
+    aCb->OnRedirectVerifyCallback(NS_OK);
+    return NS_OK;
+  }
   FillResponseOnLastEntry(aOldChannel);
   AccumulateTransferSize(aOldChannel);
 

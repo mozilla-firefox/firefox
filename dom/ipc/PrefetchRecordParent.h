@@ -27,6 +27,8 @@
 
 class nsIPrincipal;
 
+class nsINetworkInterceptController;
+
 namespace mozilla::dom {
 
 class WindowGlobalParent;
@@ -149,6 +151,10 @@ class PrefetchRecordParent final : public PPrefetchRecordParent,
   // Keeps the response's HTTP cache entry alive so activation can be served
   // from it; no-store responses would otherwise be purged as expired.
   nsCOMPtr<nsISupports> mCacheToken;
+  // Lazily built on the first nsINetworkInterceptController request: lets
+  // the HTTP channel ask the service worker layer whether to intercept the
+  // prefetch, so the controlling SW's fetch handler sees prefetch requests.
+  nsCOMPtr<nsINetworkInterceptController> mInterceptController;
   // Releases mCacheToken once the record expires.
   nsCOMPtr<nsITimer> mExpiryTimer;
   nsTArray<ExchangeRecord> mRedirectChain;
