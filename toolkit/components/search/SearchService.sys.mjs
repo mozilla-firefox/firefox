@@ -15,6 +15,9 @@ const lazy = XPCOMUtils.declareLazy({
   BrowserUtils: "resource://gre/modules/BrowserUtils.sys.mjs",
   ConfigSearchEngine:
     "moz-src:///toolkit/components/search/ConfigSearchEngine.sys.mjs",
+  DEFAULT_FORM_HISTORY_PARAM:
+    "moz-src:///toolkit/components/search/SearchSuggestionController.sys.mjs",
+  FormHistory: "resource://gre/modules/FormHistory.sys.mjs",
   IgnoreLists: "resource://gre/modules/IgnoreLists.sys.mjs",
   loadAndParseOpenSearchEngine:
     "moz-src:///toolkit/components/search/OpenSearchLoader.sys.mjs",
@@ -90,6 +93,10 @@ const DONT_SHOW_PROMPT = -1;
 
 // Amount of times the engine has to be used before prompting.
 const ENGINES_SEEN_FOR_PROMPT = 1;
+
+// Search engines that have been used within this number of days and are
+// marked as deprecated will be migrated to user search engines.
+const DEPRECATED_ENGINE_RECENT_USE_DAYS = 30;
 
 /**
  * The search service handles loading and maintaining of search engines. It will
@@ -1971,6 +1978,14 @@ export const SearchService = new (class SearchService {
       configEngines
     );
 
+    // If a deprecated engine was migrated and kept as the default, then the
+    // user still has the same engine, so we don't need to notify them.
+    let migratedDefaultEngine = await this.#migrateDeprecatedEnginesOnStartup(
+      settings,
+      refinedConfig.engines
+    );
+    skipDefaultChangedNotification ||= migratedDefaultEngine;
+
     // If #loadEnginesFromSettings changed the default engine, then we don't
     // need to call #checkOpenSearchOverrides as we know that the overrides have
     // only just been applied.
@@ -2118,6 +2133,48 @@ export const SearchService = new (class SearchService {
   }
 
   /**
+   * Determines if the user has searched with the engine within the last
+   * 30 days, based on the search form history.
+   *
+   * @param {string} engineName
+   *   The name of the engine to check.
+   * @returns {Promise<boolean>}
+   */
+  async #wasEngineUsedRecently(engineName) {
+    try {
+      let count = await lazy.FormHistory.count({
+        fieldname: lazy.DEFAULT_FORM_HISTORY_PARAM,
+        source: engineName,
+        lastUsedStart:
+          (Date.now() -
+            DEPRECATED_ENGINE_RECENT_USE_DAYS * 24 * 60 * 60 * 1000) *
+          1000,
+      });
+      return count > 0;
+    } catch (ex) {
+      lazy.logConsole.error("Failed to check form history for", engineName, ex);
+      return false;
+    }
+  }
+
+  /**
+   * Determines if a deprecated config engine should be migrated to a user
+   * search engine.
+   *
+   * @param {ConfigSearchEngine} engine
+   *   The deprecated engine.
+   * @param {boolean} isDefault
+   *   Whether the engine is the user's default or private default engine.
+   * @returns {Promise<boolean>}
+   */
+  async #shouldMigrateDeprecatedEngine(engine, isDefault) {
+    if (engine.hidden || engine.getAttr("overriddenBy")) {
+      return false;
+    }
+    return isDefault || (await this.#wasEngineUsedRecently(engine.name));
+  }
+
+  /**
    * Creates a user search engine from the details of a config engine.
    *
    * @param {ConfigSearchEngine} configEngine
@@ -2132,6 +2189,108 @@ export const SearchService = new (class SearchService {
     return new lazy.UserSearchEngine({
       json: await configEngine.toUserEngineJSON(),
     });
+  }
+
+  /**
+   * Used during startup to migrate deprecated config engines to user search
+   * engines if the relevant conditions are met.
+   *
+   * @param {object} settings
+   *   The saved settings for the user.
+   * @param {(SearchEngineDefinition|SearchEngineDefinitionV3)[]} engineConfigs
+   *   An array of engines configurations based on the schema.
+   * @returns {Promise<boolean>}
+   *   Returns true if the default engine was changed.
+   */
+  async #migrateDeprecatedEnginesOnStartup(settings, engineConfigs) {
+    if (!settings.engines) {
+      return false;
+    }
+    let deprecatedConfigs = engineConfigs.filter(
+      config =>
+        this.#isDeprecated(config) &&
+        settings.engines.some(
+          e =>
+            e._isConfigEngine &&
+            e.id == config.identifier &&
+            !e._metaData?.[
+              lazy.ConfigSearchEngine.DEPRECATION_CHECKED_ATTRIBUTE
+            ]
+        )
+    );
+    if (!deprecatedConfigs.length) {
+      return false;
+    }
+
+    let savedDefaultEngineId =
+      settings.metaData?.defaultEngineId ||
+      settings.metaData?.appDefaultEngineId;
+    let savedPrivateDefaultEngineId = settings.metaData?.privateDefaultEngineId;
+    let defaultEngineChanged = false;
+
+    for (let config of deprecatedConfigs) {
+      this.#markDeprecatedEngineChecked(config.identifier);
+      try {
+        let configEngine = new lazy.AppProvidedConfigEngine({
+          config,
+          settings,
+        });
+        // Avoid creating a duplicate if an engine with this name already
+        // exists.
+        if (this.#getEngineByName(configEngine.name)) {
+          continue;
+        }
+        let isDefault = config.identifier == savedDefaultEngineId;
+        let isPrivateDefault = config.identifier == savedPrivateDefaultEngineId;
+        if (
+          !(await this.#shouldMigrateDeprecatedEngine(
+            configEngine,
+            isDefault || isPrivateDefault
+          ))
+        ) {
+          continue;
+        }
+        let userEngine =
+          await this.#createUserEngineFromConfigEngine(configEngine);
+        this.#addEngineToStore(userEngine);
+        if (isDefault) {
+          this.#setEngineDefault(false, userEngine, this.CHANGE_REASON.CONFIG);
+          defaultEngineChanged = true;
+        }
+        if (isPrivateDefault) {
+          this.#setEngineDefault(true, userEngine, this.CHANGE_REASON.CONFIG);
+        }
+      } catch (ex) {
+        lazy.logConsole.error(
+          "Failed to migrate deprecated engine",
+          config.identifier,
+          ex
+        );
+      }
+    }
+    return defaultEngineChanged;
+  }
+
+  /**
+   * Marks the saved settings of a deprecated engine as having been checked for
+   * migration, so that it is not migrated again, e.g. if the user subsequently
+   * renames or removes the user search engine.
+   *
+   * @param {string} engineId
+   *   The id of the deprecated engine.
+   * @param {ConfigSearchEngine} [engine]
+   *   The deprecated engine, if it is currently loaded.
+   */
+  #markDeprecatedEngineChecked(engineId, engine) {
+    engine?.setAttr(
+      lazy.ConfigSearchEngine.DEPRECATION_CHECKED_ATTRIBUTE,
+      true
+    );
+    this._settings.setSavedConfigEngineMetaDataAttribute(
+      engineId,
+      lazy.ConfigSearchEngine.DEPRECATION_CHECKED_ATTRIBUTE,
+      true
+    );
   }
 
   /**
@@ -2439,6 +2598,12 @@ export const SearchService = new (class SearchService {
       }
     }
 
+    let migratedEngines = await this.#migrateDeprecatedEnginesOnReload(
+      refinedConfig.engines,
+      prevCurrentEngine,
+      prevPrivateEngine
+    );
+
     // Now set the sort out the default engines and notify as appropriate.
 
     // Clear the current values, so that we'll completely reset.
@@ -2457,7 +2622,11 @@ export const SearchService = new (class SearchService {
 
     this.#setDefaultFromSelector(refinedConfig);
 
-    let skipDefaultChangedNotification = false;
+    let skipDefaultChangedNotification = this.#setDefaultsToMigratedEngines(
+      migratedEngines,
+      prevCurrentEngine,
+      prevPrivateEngine
+    );
 
     for (let { duplicateEngine, newAppEngine } of existingDuplicateEngines) {
       if (prevCurrentEngine && prevCurrentEngine == duplicateEngine) {
@@ -2597,6 +2766,104 @@ export const SearchService = new (class SearchService {
       lazy.SearchUtils.TOPIC_SEARCH_SERVICE,
       "engines-reloaded"
     );
+  }
+
+  /**
+   * Used during reloading engines to migrate deprecated config engines to user
+   * search engines if the relevant conditions are met. Deprecated engines should
+   * be marked for removal prior to this function being called.
+   *
+   * @param {(SearchEngineDefinition|SearchEngineDefinitionV3)[]} engineConfigs
+   *   An array of engines configurations based on the schema.
+   * @param {?SearchEngine} prevCurrentEngine
+   *   The default engine before the reload.
+   * @param {?SearchEngine} prevPrivateEngine
+   *   The private default engine before the reload.
+   * @returns {Promise<Map<SearchEngine, UserSearchEngine>>}
+   *   A map of the deprecated engines to the user search engines that have
+   *   replaced them.
+   */
+  async #migrateDeprecatedEnginesOnReload(
+    engineConfigs,
+    prevCurrentEngine,
+    prevPrivateEngine
+  ) {
+    let deprecatedEngineIds = new Set(
+      engineConfigs
+        .filter(config => this.#isDeprecated(config))
+        .map(config => config.identifier)
+    );
+    let migratedEngines = new Map();
+    for (let engine of [...this._engines.values()]) {
+      if (
+        !this.#enginesPendingRemoval.has(engine) ||
+        !(engine instanceof lazy.ConfigSearchEngine) ||
+        !deprecatedEngineIds.has(engine.id) ||
+        engine.getAttr(lazy.ConfigSearchEngine.DEPRECATION_CHECKED_ATTRIBUTE)
+      ) {
+        continue;
+      }
+      this.#markDeprecatedEngineChecked(engine.id, engine);
+      try {
+        if (
+          !(await this.#shouldMigrateDeprecatedEngine(
+            engine,
+            engine == prevCurrentEngine || engine == prevPrivateEngine
+          ))
+        ) {
+          continue;
+        }
+        let userEngine = await this.#createUserEngineFromConfigEngine(engine);
+        // The deprecated engine will be removed at the end of the reload, so
+        // skip the duplicate name check.
+        this.#addEngineToStore(userEngine, true);
+        migratedEngines.set(engine, userEngine);
+      } catch (ex) {
+        lazy.logConsole.error(
+          "Failed to migrate deprecated engine",
+          engine.id,
+          ex
+        );
+      }
+    }
+    return migratedEngines;
+  }
+
+  /**
+   * Sets the default engines to the user search engines that replaced them,
+   * if the previous default engines were migrated.
+   *
+   * @param {Map<SearchEngine, UserSearchEngine>} migratedEngines
+   *   A map of the deprecated engines to the user search engines that have
+   *   replaced them.
+   * @param {?SearchEngine} prevCurrentEngine
+   *   The default engine before the reload.
+   * @param {?SearchEngine} prevPrivateEngine
+   *   The private default engine before the reload.
+   * @returns {boolean}
+   *   True if the default engine was changed.
+   */
+  #setDefaultsToMigratedEngines(
+    migratedEngines,
+    prevCurrentEngine,
+    prevPrivateEngine
+  ) {
+    if (migratedEngines.has(prevPrivateEngine)) {
+      this.#setEngineDefault(
+        true,
+        migratedEngines.get(prevPrivateEngine),
+        this.CHANGE_REASON.CONFIG
+      );
+    }
+    if (migratedEngines.has(prevCurrentEngine)) {
+      this.#setEngineDefault(
+        false,
+        migratedEngines.get(prevCurrentEngine),
+        this.CHANGE_REASON.CONFIG
+      );
+      return true;
+    }
+    return false;
   }
 
   /**

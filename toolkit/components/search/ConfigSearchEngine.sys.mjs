@@ -443,6 +443,12 @@ export class ConfigSearchEngine extends SearchEngine {
   static iconHandler = new IconHandler();
 
   /**
+   * The attribute that is set in the saved settings of a deprecated engine,
+   * once it has been checked for migration to a user search engine.
+   */
+  static DEPRECATION_CHECKED_ATTRIBUTE = "deprecationChecked";
+
+  /**
    * Promises for the blob URL of the icon by icon width.
    * We save the promises to avoid reentrancy issues.
    *
