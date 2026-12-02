@@ -9,6 +9,7 @@
 #include <aclapi.h>
 #include <sddl.h>
 #include <shlobj.h>
+#include <userenv.h>
 
 #include <string>
 
@@ -64,6 +65,7 @@ namespace mozilla {
 
 constexpr wchar_t kLpacFirefoxInstallFiles[] = L"lpacFirefoxInstallFiles";
 constexpr wchar_t kLpacMediaFoundationCdmData[] = L"lpacMediaFoundationCdmData";
+constexpr auto kMFCDMPackagePrefix = u"fx.sb.cdm"_ns;
 
 // Relative to FOLDERID_LocalAppData.
 static constexpr auto kUserFontsDirContents =
@@ -929,6 +931,70 @@ bool SandboxBroker::EnsureMFCDMDataPermissionsOnDir(const nsString& aDir) {
       FILE_GENERIC_READ | FILE_GENERIC_WRITE | DELETE, aDir);
 }
 
+// The part of the AppContainer package names that is unique to this
+// installation, or an empty string if it is not known.
+static const nsString& GetUniquePackageSuffix() {
+  static const nsAutoString suffix = []() {
+    // This mirrors Edge's use of the exe path for the SHA1 hash to give a
+    // machine unique name per install.
+    nsAutoString ret;
+    char exePathBuf[MAX_PATH];
+    DWORD pathSize = ::GetModuleFileNameA(nullptr, exePathBuf, MAX_PATH);
+    if (!pathSize) {
+      return ret;
+    }
+
+    SHA1Sum sha1Sum;
+    SHA1Sum::Hash sha1Hash;
+    sha1Sum.update(exePathBuf, pathSize);
+    sha1Sum.finish(sha1Hash);
+
+    nsAutoCString hexEncoded;
+    HexEncode(sha1Hash, hexEncoded);
+    ret = NS_ConvertUTF8toUTF16(hexEncoded);
+    return ret;
+  }();
+  return suffix;
+}
+
+/* static */
+bool SandboxBroker::GetMFCDMAppContainerTempDir(nsAString& aPath) {
+  const nsString& suffix = GetUniquePackageSuffix();
+  if (suffix.IsEmpty()) {
+    return false;
+  }
+  nsAutoString packageName(kMFCDMPackagePrefix + suffix);
+  UniqueSidPtr sid;
+  if (FAILED(::DeriveAppContainerSidFromAppContainerName(
+          packageName.get(), getter_Transfers(sid)))) {
+    return false;
+  }
+  std::unique_ptr<wchar_t, LocalFreeDeleter> sidString;
+  if (!::ConvertSidToStringSidW(sid.get(), getter_Transfers(sidString))) {
+    return false;
+  }
+  // Fails if no MediaFoundation CDM process of this installation ever ran.
+  std::unique_ptr<wchar_t, CoTaskMemFreeDeleter> folder;
+  if (FAILED(::GetAppContainerFolderPath(sidString.get(),
+                                         getter_Transfers(folder)))) {
+    return false;
+  }
+  aPath.Assign(folder.get());
+  aPath.AppendLiteral(u"\\Temp");
+  return true;
+}
+
+static void EnsureAppContainerSetup() {
+  [[maybe_unused]] static const bool sDone = []() {
+    // userenv.dll may not have been loaded and some of the chromium sandbox
+    // AppContainer code assumes that it is.
+    ::LoadLibraryW(L"userenv.dll");
+
+    SandboxBroker::EnsureLpacPermsissionsOnDir(*sBinDir.get());
+    return true;
+  }();
+}
+
 static bool IsLowPrivilegedAppContainerSupported() {
   // Chromium doesn't support adding an LPAC before this version due to
   // incompatibility with some process mitigations.
@@ -955,33 +1021,9 @@ static sandbox::ResultCode AddAndConfigureAppContainerProfile(
     return sandbox::SBOX_ERROR_UNSUPPORTED;
   }
 
-  static nsAutoString uniquePackageStr = []() {
-    // userenv.dll may not have been loaded and some of the chromium sandbox
-    // AppContainer code assumes that it is. Done here to load once.
-    ::LoadLibraryW(L"userenv.dll");
+  EnsureAppContainerSetup();
 
-    // Done during the package string initialization so we only do it once.
-    SandboxBroker::EnsureLpacPermsissionsOnDir(*sBinDir.get());
-
-    // This mirrors Edge's use of the exe path for the SHA1 hash to give a
-    // machine unique name per install.
-    nsAutoString ret;
-    char exePathBuf[MAX_PATH];
-    DWORD pathSize = ::GetModuleFileNameA(nullptr, exePathBuf, MAX_PATH);
-    if (!pathSize) {
-      return ret;
-    }
-
-    SHA1Sum sha1Sum;
-    SHA1Sum::Hash sha1Hash;
-    sha1Sum.update(exePathBuf, pathSize);
-    sha1Sum.finish(sha1Hash);
-
-    nsAutoCString hexEncoded;
-    HexEncode(sha1Hash, hexEncoded);
-    ret = NS_ConvertUTF8toUTF16(hexEncoded);
-    return ret;
-  }();
+  const nsString& uniquePackageStr = GetUniquePackageSuffix();
 
   if (uniquePackageStr.IsEmpty()) {
     return sandbox::SBOX_ERROR_CREATE_APPCONTAINER;
@@ -1014,6 +1056,11 @@ static sandbox::ResultCode AddAndConfigureAppContainerProfile(
 bool SandboxBroker::EnsureMFCDMDataPermissionsOnDir(const nsString& aDir) {
   // ASan builds do not run the MediaFoundation CDM process in an LPAC sandbox.
   return true;
+}
+
+/* static */
+bool SandboxBroker::GetMFCDMAppContainerTempDir(nsAString& aPath) {
+  return false;
 }
 #endif
 
@@ -1627,7 +1674,7 @@ struct UtilityMfMediaEngineCdmSandboxProps : public UtilitySandboxProps {
     mDelayedIntegrityLevel = sandbox::INTEGRITY_LEVEL_LAST;
 
     if (StaticPrefs::security_sandbox_utility_wmf_cdm_lpac_enabled()) {
-      mPackagePrefix = u"fx.sb.cdm"_ns;
+      mPackagePrefix = kMFCDMPackagePrefix;
       mWellKnownCapabilites = {
           base::win::WellKnownCapability::kPrivateNetworkClientServer,
           base::win::WellKnownCapability::kInternetClient,

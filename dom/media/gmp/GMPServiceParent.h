@@ -92,6 +92,16 @@ class GeckoMediaPluginServiceParent final
   // process use it. Resolves, always with true, once the GMP thread has also
   // run every task queued before, such as the removals at startup.
   RefPtr<GenericPromise> EnsureMFCDMThrowawayStorage();
+
+  // Removes the MediaFoundation CDM stores that no node ID refers to anymore,
+  // such as stores that a running CDM kept open while its site was cleared.
+  // Runs on the GMP thread when the service starts.
+  void RemoveUnreferencedMFCDMStorage();
+
+  // Removes the throwaway stores of this profile that the MediaFoundation CDM
+  // process created in a temporary directory because the profile's throwaway
+  // storage was missing. Runs on the GMP thread when the service starts.
+  void RemoveMFCDMTempStores();
 #endif
 
 #if defined(XP_WIN)
