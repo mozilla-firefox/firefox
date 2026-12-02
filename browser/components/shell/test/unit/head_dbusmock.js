@@ -54,9 +54,13 @@ async function callDbusMethod(objectPath, methodName, args) {
 // depending on the details of the specific portal they have installed.
 async function startPortalMock(aInterfaceName) {
   // Start and use a separate message bus for the tests, to not interfere with
-  // the current's session message bus.
+  // the current's session message bus. Without DISPLAY, dbus-launch doesn't
+  // store the bus address on the X display, which can fail with an X error
+  // when another test does the same in parallel, and leave us without a bus.
   let dbus = await Subprocess.call({
     command: await Subprocess.pathSearch("dbus-launch"),
+    environment: { DISPLAY: null },
+    environmentAppend: true,
   });
   await dbus.wait();
   let stdout = await dbus.stdout.readString();
@@ -73,6 +77,8 @@ async function startPortalMock(aInterfaceName) {
       default:
     }
   }
+
+  Assert.ok(DBUS_SESSION_BUS_ADDRESS, "dbus-launch started a bus");
 
   gdbusCmd = await Subprocess.pathSearch("gdbus");
 
