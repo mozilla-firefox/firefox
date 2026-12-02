@@ -628,9 +628,13 @@ const nsCString& VoidCString();
  * than aUTF16Count, and 1 in the reverse case. Errors are replaced
  * with U+FFFD and then the U+FFFD is compared as if it had occurred
  * in the input.
+ *
+ * If aHadUTF16Error is non-null, it is set to whether an unpaired surrogate
+ * was encountered in aUTF16String.
  */
 int32_t CompareUTF8toUTF16(const nsACString& aUTF8String,
-                           const nsAString& aUTF16String);
+                           const nsAString& aUTF16String,
+                           bool* aHadUTF16Error = nullptr);
 
 void AppendUCS4ToUTF16(const uint32_t aSource, nsAString& aDest);
 

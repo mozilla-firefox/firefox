@@ -152,9 +152,12 @@ struct AtomTableKey {
 
   bool Equals(const nsAtom* aAtom) const {
     if (mUTF8String) {
-      return CompareUTF8toUTF16(
-                 nsDependentCSubstring(mUTF8String, mUTF8String + mLength),
-                 nsDependentAtomString(aAtom)) == 0;
+      // UTF-8 can't encode lone surrogates, so atoms with them never match.
+      bool hadUTF16Error = false;
+      int32_t comparison = CompareUTF8toUTF16(
+          nsDependentCSubstring(mUTF8String, mUTF8String + mLength),
+          nsDependentAtomString(aAtom), &hadUTF16Error);
+      return comparison == 0 && !hadUTF16Error;
     }
     return aAtom->Equals(mUTF16String, mLength);
   }
