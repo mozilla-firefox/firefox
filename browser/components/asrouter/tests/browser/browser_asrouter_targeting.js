@@ -3714,3 +3714,44 @@ add_task(async function check_isLaunchOnLogin() {
     "should select message matching current isLaunchOnLogin value"
   );
 });
+
+add_task(async function check_isFullScreen() {
+  is(
+    ASRouterTargeting.Environment.isFullScreen,
+    false,
+    "isFullScreen should be false when the window is not fullscreen"
+  );
+
+  const message = { id: "check_isFullScreen", targeting: "!isFullScreen" };
+  is(
+    await ASRouterTargeting.findMatchingMessage({ messages: [message] }),
+    message,
+    "should select message targeting !isFullScreen when not fullscreen"
+  );
+
+  const sandbox = sinon.createSandbox();
+  try {
+    sandbox
+      .stub(BrowserWindowTracker, "getTopWindow")
+      .returns({ fullScreen: true });
+    is(
+      ASRouterTargeting.Environment.isFullScreen,
+      true,
+      "isFullScreen should be true when the top window is fullscreen"
+    );
+    is(
+      await ASRouterTargeting.findMatchingMessage({ messages: [message] }),
+      null,
+      "should not select message targeting !isFullScreen when fullscreen"
+    );
+
+    BrowserWindowTracker.getTopWindow.returns(null);
+    is(
+      ASRouterTargeting.Environment.isFullScreen,
+      false,
+      "isFullScreen should be false when there is no window"
+    );
+  } finally {
+    sandbox.restore();
+  }
+});

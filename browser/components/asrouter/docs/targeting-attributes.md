@@ -1489,6 +1489,21 @@ A boolean. `true` when the top window is in Private Browsing Mode; `false` other
 
 A boolean. `true` when the top window is a taskbar tab; `false` otherwise.
 
+### `isFullScreen`
+
+A boolean. `true` when the top browser window is in fullscreen mode, including DOM fullscreen such as fullscreen video; `false` otherwise.
+
+#### Examples
+* Is the user not in fullscreen?
+```
+!isFullScreen
+```
+
+#### Definition
+```ts
+declare const isFullScreen: boolean;
+```
+
 ### `canRestoreLastSession`
 
 A boolean. `true` when the user has a previous session saved that can be

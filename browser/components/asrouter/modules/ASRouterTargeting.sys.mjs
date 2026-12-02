@@ -1700,6 +1700,13 @@ const TargetingGetters = {
     return win.document.documentElement.hasAttribute("taskbartab");
   },
 
+  get isFullScreen() {
+    let win = lazy.BrowserWindowTracker.getTopWindow({
+      allowFromInactiveWorkspace: true,
+    });
+    return !!win?.fullScreen;
+  },
+
   get canRestoreLastSession() {
     return lazy.SessionStore.canRestoreLastSession;
   },
