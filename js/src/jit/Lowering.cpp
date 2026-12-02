@@ -7011,7 +7011,8 @@ static bool CanEmitWasmLoadInstanceAtUses(MWasmLoadInstance* ins) {
   }
 
   MInstruction* use = node->toDefinition()->toInstruction();
-  return use->isWasmBoundsCheck();
+  return use->isWasmBoundsCheck() &&
+         use->toWasmBoundsCheck()->boundsCheckLimit() == ins;
 }
 
 void LIRGenerator::visitWasmLoadInstance(MWasmLoadInstance* ins) {
