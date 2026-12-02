@@ -93,6 +93,17 @@ export class MLTelemetry {
   }
 
   /**
+   * The purpose option of an engine, defaulting to its feature id.
+   *
+   * @param {{ purpose?: string | null, featureId?: string | null }} options -
+   *   The options of the engine.
+   * @returns {string | null}
+   */
+  static enginePurpose(options) {
+    return options.purpose ?? options.featureId ?? null;
+  }
+
+  /**
    * Checks the flowId option of a run, before the run starts.
    *
    * @param {unknown} flowId
@@ -163,6 +174,7 @@ export class MLTelemetry {
    * @param {string | null} options.engineId
    * @param {string | null} [options.modelId]
    * @param {string | null} [options.backend]
+   * @param {string | null} [options.purpose] - The purpose the engine is created with.
    * @param {number | null} [options.duration] - How long the attempt took, in milliseconds.
    * @param {string | null} [options.deviceKind] - Kind of the device that loaded the model.
    * @param {unknown} [options.error] - The error the attempt threw.
@@ -174,6 +186,7 @@ export class MLTelemetry {
     engineId,
     modelId = null,
     backend = null,
+    purpose = null,
     duration = null,
     deviceKind = null,
     error = null,
@@ -192,6 +205,7 @@ export class MLTelemetry {
       engine_id: engineId,
       model_id: modelId,
       backend,
+      purpose,
       device_kind: deviceKind,
       duration: duration === null ? null : Math.round(duration),
       outcome,
@@ -226,7 +240,7 @@ export class MLTelemetry {
    * @param {string | null} [options.deviceKind]
    * @param {string | symbol} [options.flowId] - The flow of the run.
    *   Defaults to the instance's flow. NO_FLOW records none.
-   * @param {string} [options.feature_id]
+   * @param {string | null} [options.purpose] - The purpose of the run.
    * @param {unknown} [options.error] - The error the run threw.
    * @param {boolean} [options.aborted] - Whether the caller aborted the run.
    */
@@ -246,7 +260,7 @@ export class MLTelemetry {
     backendSourceRevision = null,
     deviceKind = null,
     flowId = this.#flowId,
-    feature_id = this.#featureId,
+    purpose = null,
     error = null,
     aborted = false,
   }) {
@@ -290,7 +304,7 @@ export class MLTelemetry {
       cpu_milliseconds: round(cpuMilliseconds),
       wall_milliseconds: round(wallMilliseconds),
       memory_bytes: round(memoryBytes),
-      feature_id,
+      purpose,
       outcome,
       error: errorName,
       http_status: httpStatus,

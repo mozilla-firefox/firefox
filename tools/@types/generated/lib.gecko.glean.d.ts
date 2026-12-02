@@ -6700,10 +6700,10 @@ interface GleanImpl {
   }
 
   firefoxAiRuntime: {
-    engineCreation: GleanEventWithExtras<{ backend?: string, device_kind?: string, duration?: string|number, engine_id?: string, error?: string, failed_step?: string, flow_id?: string, host_process?: string, model_id?: string, outcome?: string }>;
-    engineRun: GleanEventWithExtras<{ average_chunk_time?: string|number, backend?: string, backend_source_revision?: string, cached_input_tokens?: string|number, cpu_milliseconds?: string|number, device_kind?: string, engine_id?: string, error?: string, feature_id?: string, finish_reason?: string, flow_id?: string, host_process?: string, http_status?: string|number, input_tokens?: string|number, memory_bytes?: string|number, model_id?: string, outcome?: string, output_tokens?: string|number, system_memory_mb?: string|number, time_to_first_chunk?: string|number, wall_milliseconds?: string|number }>;
+    engineCreation: GleanEventWithExtras<{ backend?: string, device_kind?: string, duration?: string|number, engine_id?: string, error?: string, failed_step?: string, flow_id?: string, host_process?: string, model_id?: string, outcome?: string, purpose?: string }>;
+    engineRun: GleanEventWithExtras<{ average_chunk_time?: string|number, backend?: string, backend_source_revision?: string, cached_input_tokens?: string|number, cpu_milliseconds?: string|number, device_kind?: string, engine_id?: string, error?: string, finish_reason?: string, flow_id?: string, host_process?: string, http_status?: string|number, input_tokens?: string|number, memory_bytes?: string|number, model_id?: string, outcome?: string, output_tokens?: string|number, purpose?: string, system_memory_mb?: string|number, time_to_first_chunk?: string|number, wall_milliseconds?: string|number }>;
     modelDeletion: GleanEventWithExtras<{ deleted_by?: string, model_id?: string, model_revision?: string }>;
-    modelDownload: GleanEventWithExtras<{ bytes?: string|number, duration?: string|number, engine_id?: string, error?: string, failed_files?: string|number, feature_id?: string, files?: string|number, model_id?: string, model_revision?: string, outcome?: string }>;
+    modelDownload: GleanEventWithExtras<{ bytes?: string|number, duration?: string|number, engine_id?: string, error?: string, failed_files?: string|number, files?: string|number, model_id?: string, model_revision?: string, outcome?: string, purpose?: string }>;
   }
 
   modelManagement: {

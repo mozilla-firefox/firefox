@@ -23,6 +23,7 @@ firefox.ai.runtime:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2097021
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2063339
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2092194
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2092192
     data_reviews:
       - https://phabricator.services.mozilla.com/D238583
       - https://phabricator.services.mozilla.com/D270909
@@ -31,6 +32,7 @@ firefox.ai.runtime:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2097021
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2063339
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2092194
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2092192
     data_sensitivity:
       - interaction
     notification_emails:
@@ -63,6 +65,10 @@ firefox.ai.runtime:
         description: >
           The backend the engine runs on, e.g. onnx, onnx-native, llama.cpp,
           openai.
+      purpose:
+        type: string
+        description: >
+          The purpose option of the engine, defaulting to its feature id.
       device_kind: &device_kind
         type: string
         description: >
@@ -105,11 +111,13 @@ firefox.ai.runtime:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2097021
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2063339
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2097023
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2092192
     data_reviews:
       - https://phabricator.services.mozilla.com/D238583
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2097021
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2063339
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2097023
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2092192
     data_sensitivity:
       - interaction
     notification_emails:
@@ -119,9 +127,11 @@ firefox.ai.runtime:
       engine_id:
         type: string
         description: The id of the engine the model is downloaded for.
-      feature_id:
+      purpose:
         type: string
-        description: The feature id of the engine the model is downloaded for.
+        description: >
+          The purpose option of the engine the model is downloaded for,
+          defaulting to its feature id.
       model_id:
         type: string
         description: The model whose files are downloaded.
@@ -184,8 +194,8 @@ firefox.ai.runtime:
   engine_run:
     type: event
     description: >
-      One run of an inference engine, recorded when it ends: its outcome,
-      performance and memory use.
+      One run of an inference engine, recorded when it ends: its purpose,
+      outcome, performance and memory use.
     extra_keys:
       flow_id: *flow_id
       host_process: *host_process
@@ -203,10 +213,12 @@ firefox.ai.runtime:
           An estimate of the private physical memory of the engine's process
           after the run, in bytes. Set only for a run that returned a response.
         type: quantity
-      feature_id:
+      purpose:
         description: >
-          A unique id to describe the feature. e.g. pdfjs-alt-text, suggest-NER,
-          link-preview.
+          The product feature the run is for, e.g. link-preview. A feature with
+          several kinds of runs adds the kind after a colon, e.g.
+          memories:index-store. Defaults to the purpose option of the engine,
+          then to its feature id.
         type: string
       outcome:
         description: >
@@ -288,6 +300,7 @@ firefox.ai.runtime:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2063339
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2097023
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2092194
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2092192
     data_reviews:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=1992779
       - https://phabricator.services.mozilla.com/D270909
@@ -298,6 +311,7 @@ firefox.ai.runtime:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2063339
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2097023
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2092194
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2092192
     data_sensitivity:
       - interaction
     notification_emails:

@@ -462,6 +462,7 @@ export class MLEngineParent extends JSProcessActorParent {
         engineId,
         modelId: engine.modelId,
         backend: engine.pipelineOptions.backend,
+        purpose: MLTelemetry.enginePurpose(pipelineOptions),
         duration: ChromeUtils.now() - start,
       });
 
@@ -484,6 +485,7 @@ export class MLEngineParent extends JSProcessActorParent {
         engineId,
         modelId,
         backend,
+        purpose: MLTelemetry.enginePurpose(pipelineOptions),
         duration: ChromeUtils.now() - start,
         error,
         aborted,
@@ -714,7 +716,8 @@ export class MLEngineParent extends JSProcessActorParent {
    * @param {string} config.engineId - The engine id.
    * @param {string} config.model - The model name (organization/name).
    * @param {string} config.revision - The model revision.
-   * @param {string} config.featureId - The engine id.
+   * @param {string} config.featureId - The feature id of the engine.
+   * @param {?string} [config.purpose] - The purpose the engine was created with.
    * @param {string} config.sessionId - Shared across the same model download session.
    * @returns {Promise<void>}
    */
@@ -723,6 +726,7 @@ export class MLEngineParent extends JSProcessActorParent {
     model,
     revision,
     featureId,
+    purpose,
     sessionId,
   }) {
     if (this.modelHub === null) {
@@ -735,6 +739,7 @@ export class MLEngineParent extends JSProcessActorParent {
       engineId,
       sessionId,
       featureId,
+      purpose,
       model,
       revision,
     });
@@ -1920,7 +1925,8 @@ export class MLEngine {
    * Resolves the live engine for a run on this suspended one, and records
    * the run as failed when the engine cannot be reopened.
    *
-   * @param {{ flowId?: string | symbol }} who - The flow of the run.
+   * @param {{ purpose: string | null, flowId?: string | symbol }} who - The
+   *   purpose and flow of the run.
    * @returns {Promise<MLEngine<FeatureID>>}
    */
   async #liveEngineForRun(who) {
@@ -1961,6 +1967,7 @@ export class MLEngine {
    * @param {number | null} [run.timeToFirstChunk]
    * @param {number | null} [run.averageChunkTime]
    * @param {string | null} [run.finishReason]
+   * @param {string | null} [run.purpose]
    * @param {string | symbol} [run.flowId]
    * @param {boolean} [run.aborted]
    */
@@ -1975,6 +1982,7 @@ export class MLEngine {
     timeToFirstChunk = null,
     averageChunkTime = null,
     finishReason = null,
+    purpose = null,
     flowId,
     aborted = false,
   }) {
@@ -1994,6 +2002,7 @@ export class MLEngine {
       timeToFirstChunk,
       averageChunkTime,
       finishReason,
+      purpose,
       flowId,
       aborted: aborted || (error !== null && this.engineStatus === "closed"),
     });
@@ -2005,13 +2014,16 @@ export class MLEngine {
    * @param {EngineRequests[FeatureID]} request
    * @param {object} [options]
    * @param {AbortSignal} [options.signal]
+   * @param {string} [options.purpose] - The purpose of the run. Defaults
+   *   to the engine's purpose option, then to its feature id.
    * @param {string | symbol} [options.flowId] - The flow of the run.
    *   Defaults to the engine's flow. MLTelemetry.NO_FLOW records none.
    * @returns {Promise<EngineResponses[FeatureID]>}
    */
-  async run(request, { signal, flowId } = {}) {
+  async run(request, { signal, purpose, flowId } = {}) {
     MLTelemetry.checkRunFlowId(flowId);
-    const who = { flowId };
+    purpose ??= MLTelemetry.enginePurpose(this.pipelineOptions);
+    const who = { purpose, flowId };
     signal?.throwIfAborted();
     if (this.engineStatus === "suspended") {
       const liveEngine = await this.#liveEngineForRun(who);
@@ -2093,13 +2105,16 @@ export class MLEngine {
    *
    * @param {EngineRequests[FeatureID]} request - The inference request containing the input data.
    * @param {object} [options]
+   * @param {string} [options.purpose] - The purpose of the run. Defaults
+   *   to the engine's purpose option, then to its feature id.
    * @param {string | symbol} [options.flowId] - The flow of the run.
    *   Defaults to the engine's flow. MLTelemetry.NO_FLOW records none.
    * @returns {AsyncGenerator<ChunkResponse>} An async generator yielding chunks of generated responses.
    */
-  async *runWithGenerator(request, { flowId } = {}) {
+  async *runWithGenerator(request, { purpose, flowId } = {}) {
     MLTelemetry.checkRunFlowId(flowId);
-    const who = { flowId };
+    purpose ??= MLTelemetry.enginePurpose(this.pipelineOptions);
+    const who = { purpose, flowId };
     lazy.console.debug(`runWithGenerator called for request ${request}`);
     if (this.engineStatus === "suspended") {
       const liveEngine = await this.#liveEngineForRun(who);
