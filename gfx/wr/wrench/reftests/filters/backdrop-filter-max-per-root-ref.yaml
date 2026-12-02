@@ -1,0 +1,6 @@
+---
+root:
+  items:
+    - type: rect
+      color: [255, 0, 0, 1]
+      bounds: 0 0 256 256

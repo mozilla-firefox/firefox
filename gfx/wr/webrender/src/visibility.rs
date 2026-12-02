@@ -940,7 +940,7 @@ pub fn update_prim_visibility(
                     // marks the backdrop-filter chain this draws as needed.
                     if let PrimitiveKind::BackdropRender { pic_index, .. } = prim_instance.kind {
                         if !clip_chain.pic_coverage_rect.is_empty() {
-                            frame_state.scratch.primitive.frame.required_backdrop_chains.insert(pic_index);
+                            frame_state.scratch.primitive.frame.require_backdrop_chain(pic_index);
                         }
                     }
                     DrawState::Visible {

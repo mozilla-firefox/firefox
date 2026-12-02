@@ -2914,7 +2914,7 @@ impl TileCacheInstance {
                 if !pic_coverage_rect.is_empty() {
                     // Mark that we need the backdrop-filter chain this render depends on so
                     // that we don't skip it during the prepare pass
-                    scratch.frame.required_backdrop_chains.insert(pic_index);
+                    scratch.frame.require_backdrop_chain(pic_index);
 
                     // A backdrop drawn by its own primitives depends on everything
                     // in the region its filters sample, not just what's under the
