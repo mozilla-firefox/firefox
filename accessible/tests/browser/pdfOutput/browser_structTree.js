@@ -31,20 +31,39 @@ addPdfStructTreeTest(
           children: [
             {
               role: "H1",
-              children: [
-                { role: "NonStruct", children: [{ content: ["h1"] }] },
-              ],
+              children: [{ role: "NonStruct", children: [{ content: "h1" }] }],
             },
             {
               role: "P",
-              children: [
-                { role: "NonStruct", children: [{ content: ["p1"] }] },
-              ],
+              children: [{ role: "NonStruct", children: [{ content: "p1" }] }],
             },
             {
               role: "H2",
+              children: [{ role: "NonStruct", children: [{ content: "h2" }] }],
+            },
+            {
+              role: "L",
               children: [
-                { role: "NonStruct", children: [{ content: ["h2"] }] },
+                {
+                  role: "LI",
+                  children: [
+                    { role: "Lbl", children: [{ content: "•" }] },
+                    {
+                      role: "NonStruct",
+                      children: [{ content: "uli1" }],
+                    },
+                  ],
+                },
+                {
+                  role: "LI",
+                  children: [
+                    { role: "Lbl", children: [{ content: "•" }] },
+                    {
+                      role: "NonStruct",
+                      children: [{ content: "uli2" }],
+                    },
+                  ],
+                },
               ],
             },
             {
@@ -53,35 +72,10 @@ addPdfStructTreeTest(
                 {
                   role: "LI",
                   children: [
-                    { role: "Lbl", children: [{ content: ["•"] }] },
+                    { role: "Lbl", children: [{ content: "1." }] },
                     {
                       role: "NonStruct",
-                      children: [{ content: [" ", "uli1"] }],
-                    },
-                  ],
-                },
-                {
-                  role: "LI",
-                  children: [
-                    { role: "Lbl", children: [{ content: ["•"] }] },
-                    {
-                      role: "NonStruct",
-                      children: [{ content: [" ", "uli2"] }],
-                    },
-                  ],
-                },
-              ],
-            },
-            {
-              role: "L",
-              children: [
-                {
-                  role: "LI",
-                  children: [
-                    { role: "Lbl", children: [{ content: ["1."] }] },
-                    {
-                      role: "NonStruct",
-                      children: [{ content: [" ", "oli"] }],
+                      children: [{ content: "oli" }],
                     },
                   ],
                 },
@@ -96,7 +90,7 @@ addPdfStructTreeTest(
                     {
                       role: "TH",
                       children: [
-                        { role: "NonStruct", children: [{ content: ["tc1"] }] },
+                        { role: "NonStruct", children: [{ content: "tc1" }] },
                       ],
                       scope: "Column",
                     },
@@ -105,7 +99,7 @@ addPdfStructTreeTest(
                       children: [
                         {
                           role: "NonStruct",
-                          children: [{ content: [" ", "tc2"] }],
+                          children: [{ content: "tc2" }],
                         },
                       ],
                       structId: "id1",
@@ -119,7 +113,7 @@ addPdfStructTreeTest(
                     {
                       role: "TH",
                       children: [
-                        { role: "NonStruct", children: [{ content: ["tc3"] }] },
+                        { role: "NonStruct", children: [{ content: "tc3" }] },
                       ],
                       structId: "id2",
                       scope: "Row",
@@ -129,7 +123,7 @@ addPdfStructTreeTest(
                       children: [
                         {
                           role: "NonStruct",
-                          children: [{ content: [" ", "tc4"] }],
+                          children: [{ content: "tc4" }],
                         },
                       ],
                       headers: ["id1", "id2"],
@@ -171,7 +165,7 @@ addPdfStructTreeTest(
                     {
                       role: "TH",
                       children: [
-                        { role: "NonStruct", children: [{ content: ["c1"] }] },
+                        { role: "NonStruct", children: [{ content: "c1" }] },
                       ],
                       scope: "Column",
                     },
@@ -180,7 +174,7 @@ addPdfStructTreeTest(
                       children: [
                         {
                           role: "NonStruct",
-                          children: [{ content: [" ", "c2"] }],
+                          children: [{ content: "c2" }],
                         },
                       ],
                       structId: "id1",
@@ -194,7 +188,7 @@ addPdfStructTreeTest(
                     {
                       role: "TH",
                       children: [
-                        { role: "NonStruct", children: [{ content: ["r1"] }] },
+                        { role: "NonStruct", children: [{ content: "r1" }] },
                       ],
                       structId: "id2",
                       scope: "Row",
@@ -204,7 +198,7 @@ addPdfStructTreeTest(
                       children: [
                         {
                           role: "NonStruct",
-                          children: [{ content: [" ", "d"] }],
+                          children: [{ content: "d" }],
                         },
                       ],
                       headers: ["id1", "id2"],
@@ -236,7 +230,7 @@ addPdfStructTreeTest(
               children: [
                 // XXX We render an empty marked content sequence before an
                 // iframe document for some unknown reason. This is inconsequential.
-                { content: [] },
+                { content: "" },
                 {
                   role: "Document",
                   children: [
@@ -245,7 +239,7 @@ addPdfStructTreeTest(
                       children: [
                         {
                           role: "NonStruct",
-                          children: [{ content: ["inside"] }],
+                          children: [{ content: "inside" }],
                         },
                       ],
                     },
@@ -278,13 +272,13 @@ addPdfStructTreeTest(
             {
               role: "H1",
               children: [
-                { role: "NonStruct", children: [{ content: ["before"] }] },
+                { role: "NonStruct", children: [{ content: "before" }] },
               ],
             },
             {
               role: "NonStruct", // iframe
               children: [
-                { content: [] },
+                { content: "" },
                 {
                   role: "Document",
                   children: [
@@ -293,7 +287,7 @@ addPdfStructTreeTest(
                       children: [
                         {
                           role: "NonStruct",
-                          children: [{ content: ["inside"] }],
+                          children: [{ content: "inside" }],
                         },
                       ],
                     },
@@ -304,7 +298,7 @@ addPdfStructTreeTest(
             {
               role: "H3",
               children: [
-                { role: "NonStruct", children: [{ content: ["after"] }] },
+                { role: "NonStruct", children: [{ content: "after" }] },
               ],
             },
           ],
@@ -336,19 +330,19 @@ addPdfStructTreeTest(
                 {
                   role: "H3",
                   children: [
-                    { role: "NonStruct", children: [{ content: ["h3"] }] },
+                    { role: "NonStruct", children: [{ content: "h3" }] },
                   ],
                 },
                 {
                   role: "H2",
                   children: [
-                    { role: "NonStruct", children: [{ content: ["h2"] }] },
+                    { role: "NonStruct", children: [{ content: "h2" }] },
                   ],
                 },
                 {
                   role: "H1",
                   children: [
-                    { role: "NonStruct", children: [{ content: ["h1"] }] },
+                    { role: "NonStruct", children: [{ content: "h1" }] },
                   ],
                 },
               ],
@@ -385,7 +379,7 @@ addPdfStructTreeTest(
             {
               role: "P",
               children: [
-                { role: "NonStruct", children: [{ content: ["a"] }] },
+                { role: "NonStruct", children: [{ content: "a" }] },
                 {
                   role: "Formula",
                   children: [
@@ -397,17 +391,17 @@ addPdfStructTreeTest(
                           children: [
                             {
                               role: "mi",
-                              children: [{ content: [" ", "sin"] }],
+                              children: [{ content: "sin" }],
                             },
-                            { role: "mo", children: [{ content: [" ", "+"] }] },
+                            { role: "mo", children: [{ content: "+" }] },
                             {
                               role: "mfrac",
                               children: [
                                 {
                                   role: "mn",
-                                  children: [{ content: [" ", "1"] }],
+                                  children: [{ content: "1" }],
                                 },
-                                { role: "mn", children: [{ content: ["3"] }] },
+                                { role: "mn", children: [{ content: "3" }] },
                               ],
                             },
                           ],
@@ -415,22 +409,22 @@ addPdfStructTreeTest(
                         {
                           role: "msqrt",
                           children: [
-                            { role: "mn", children: [{ content: [" ", "4"] }] },
+                            { role: "mn", children: [{ content: "4" }] },
                           ],
                         },
-                        { role: "mo", children: [{ content: [" ", "−"] }] },
+                        { role: "mo", children: [{ content: "−" }] },
                         {
                           role: "msup",
                           children: [
-                            { role: "mn", children: [{ content: [" ", "5"] }] },
-                            { role: "mn", children: [{ content: ["6"] }] },
+                            { role: "mn", children: [{ content: "5" }] },
+                            { role: "mn", children: [{ content: "6" }] },
                           ],
                         },
                       ],
                     },
                   ],
                 },
-                { role: "NonStruct", children: [{ content: [" ", "b"] }] },
+                { role: "NonStruct", children: [{ content: "b" }] },
               ],
             },
           ],
@@ -454,11 +448,11 @@ addPdfStructTreeTest(
             {
               role: "P",
               children: [
-                { role: "NonStruct", children: [{ content: ["a"] }] },
+                { role: "NonStruct", children: [{ content: "a" }] },
                 {
                   role: "Link",
                   children: [
-                    { role: "NonStruct", children: [{ content: [" ", "l"] }] },
+                    { role: "NonStruct", children: [{ content: "l" }] },
                     { annotation: "Link", url: "https://example.com/" },
                   ],
                 },
@@ -486,15 +480,15 @@ addPdfStructTreeTest(
             {
               role: "P",
               children: [
-                { role: "NonStruct", children: [{ content: ["a"] }] },
+                { role: "NonStruct", children: [{ content: "a" }] },
                 {
                   role: "Link",
                   children: [
-                    { role: "NonStruct", children: [{ content: [" ", "l"] }] },
+                    { role: "NonStruct", children: [{ content: "l" }] },
                     {
                       role: "NonStruct",
                       children: [
-                        { role: "NonStruct", children: [{ content: ["m"] }] },
+                        { role: "NonStruct", children: [{ content: "m" }] },
                         // This extends outside the link element's frame, so it
                         // needs its own link annotation.
                         { annotation: "Link", url: "https://example.com/" },
@@ -534,7 +528,7 @@ addPdfStructTreeTest(
                   children: [
                     {
                       role: "mtext",
-                      children: [{ content: ["1"] }],
+                      children: [{ content: "1" }],
                     },
                   ],
                 },
@@ -575,7 +569,7 @@ addPdfStructTreeTest(
                           children: [
                             {
                               role: "NonStruct",
-                              children: [{ content: ["1"] }],
+                              children: [{ content: "1" }],
                             },
                             {
                               annotation: "Link",

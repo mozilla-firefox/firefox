@@ -68,8 +68,10 @@ async function assertPdfUsesTestFont(pdf) {
  * the PDF content stream, marked content is delimited by a begin operator
  * specifying the id and an end operator. Rather than making individual tests
  * match up the ids and separately test the struct tree and content items, this
- * function finds marked content items and inserts their strings directly into a
- * .content array on the struct tree node.
+ * function finds marked content items and inserts their joined strings directly
+ * into a .content string on the struct tree node. pdf.js can split text into
+ * several items and add spaces at their edges depending on how the glyphs are
+ * positioned, so the strings are joined and trimmed.
  *
  * Structure ids are generated from a counter covering every Accessible in the
  * document, so they depend on things the tests don't describe; e.g. they differ
@@ -91,7 +93,7 @@ function simplifyStructTree(root, contentItems, annotations) {
     if (node.type == "content") {
       // Find the associated content items and append their strings to
       // node.content.
-      node.content = [];
+      node.content = "";
       let inMarked = false;
       for (const item of contentItems) {
         if (item.type == "beginMarkedContentProps" && item.id == node.id) {
@@ -102,13 +104,14 @@ function simplifyStructTree(root, contentItems, annotations) {
           continue;
         }
         if (item.str) {
-          node.content.push(item.str);
+          node.content += item.str;
           continue;
         }
         if (item.type == "endMarkedContent") {
           break;
         }
       }
+      node.content = node.content.trim();
       delete node.type;
       delete node.id;
     } else if (node.type == "annotation") {
