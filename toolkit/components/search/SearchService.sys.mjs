@@ -57,6 +57,7 @@ const lazy = XPCOMUtils.declareLazy({
 
 /**
  * @import {AddonSearchEngine} from "./AddonSearchEngine.sys.mjs"
+ * @import {ConfigSearchEngine, UserInstalledConfigEngine} from "./ConfigSearchEngine.sys.mjs"
  * @import {OpenSearchEngine} from "./OpenSearchEngine.sys.mjs"
  * @import {SearchEngine} from "./SearchEngine.sys.mjs"
  * @import {SearchEngineSelector} from "./SearchEngineSelector.sys.mjs"
@@ -502,20 +503,27 @@ export const SearchService = new (class SearchService {
   }
 
   /**
-   * Returns an engine definition if it's search url matches the host provided.
+   * Returns an engine if it's search url matches the host provided. If the
+   * engine is deprecated in the configuration, the engine is marked as
+   * deprecated, so that it is installed as a user search engine.
    *
    * @param {string} host
    *   The host to search for.
+   * @returns {Promise<?UserInstalledConfigEngine>}
    */
   async findContextualSearchEngineByHost(host) {
     await this.init();
     let settings = await this._settings.get();
     let config =
       await this.#engineSelector.findContextualSearchEngineByHost(host);
-    if (config) {
-      return new lazy.UserInstalledConfigEngine({ config, settings });
+    if (!config) {
+      return null;
     }
-    return null;
+    return new lazy.UserInstalledConfigEngine({
+      config,
+      settings,
+      deprecated: this.#isDeprecated(config),
+    });
   }
 
   /**
@@ -782,13 +790,18 @@ export const SearchService = new (class SearchService {
   }
 
   /**
-   * Installs an engine into the user's engine list.
+   * Installs an engine into the user's engine list. If the engine is a
+   * deprecated user installed config engine, a user search engine with the
+   * same details is installed instead.
    *
    * @param {SearchEngine} engine
    *   An engine configuration definition.
    */
   async addSearchEngine(engine) {
     await this.init();
+    if (engine instanceof lazy.UserInstalledConfigEngine && engine.deprecated) {
+      engine = await this.#createUserEngineFromConfigEngine(engine);
+    }
     this.#addEngineToStore(engine);
   }
 
@@ -2090,9 +2103,35 @@ export const SearchService = new (class SearchService {
    * @returns {(SearchEngineDefinition|SearchEngineDefinitionV3)[]}
    */
   #filterDeprecatedEngines(engineConfigs) {
-    return engineConfigs.filter(
-      config => !("deprecated" in config && config.deprecated)
+    return engineConfigs.filter(config => !this.#isDeprecated(config));
+  }
+
+  /**
+   * Returns whether the engine configuration is marked as deprecated.
+   *
+   * @param {SearchEngineDefinition|SearchEngineDefinitionV3} config
+   *   The engine configuration.
+   * @returns {boolean}
+   */
+  #isDeprecated(config) {
+    return "deprecated" in config && !!config.deprecated;
+  }
+
+  /**
+   * Creates a user search engine from the details of a config engine.
+   *
+   * @param {ConfigSearchEngine} configEngine
+   *   The config engine to copy the details from.
+   * @returns {Promise<UserSearchEngine>}
+   */
+  async #createUserEngineFromConfigEngine(configEngine) {
+    lazy.logConsole.debug(
+      "Creating user search engine from deprecated engine",
+      configEngine.id
     );
+    return new lazy.UserSearchEngine({
+      json: await configEngine.toUserEngineJSON(),
+    });
   }
 
   /**

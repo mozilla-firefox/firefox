@@ -54,6 +54,9 @@ support-files = [
 
 ["test_defaultPrivateEngine.js"]
 
+["test_deprecated_user_installed_engine.js"]
+prefs = ["browser.search.configV3.featureGate=true"]
+
 ["test_engine_alias.js"]
 
 ["test_engine_has_been_used.js"]
