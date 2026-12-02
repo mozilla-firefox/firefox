@@ -4565,6 +4565,24 @@ migrationWizard:
         branch: user
         pref: browser.migrate.chrome.get_permissions.enabled
 
+importImprovements:
+  description: >-
+    Controls user-facing improvements to importing data from other browsers
+    together, so that their combined effect can be measured against the
+    previous behavior.
+  owner: jprickett@mozilla.com
+  hasExposure: true
+  exposureDescription: >-
+    Exposure is recorded when an import from another browser or a file
+    starts, outside of startup.
+  variables:
+    enabled:
+      description: >-
+        False if this client should keep the previous behavior of the import
+        improvements that check this variable. The improvements are on when
+        this is unset or true.
+      type: boolean
+
 mixedContentUpgrading:
   description: Prefs to control whether we upgrade mixed passive content (images, audio, video) from http to https
   owner: fbraun@mozilla.com

@@ -32,6 +32,8 @@ run-if = [
 ["browser_file_migration.js"]
 support-files = ["dummy_file.csv"]
 
+["browser_import_improvements.js"]
+
 ["browser_misc_telemetry.js"]
 
 ["browser_no_browsers_state.js"]
