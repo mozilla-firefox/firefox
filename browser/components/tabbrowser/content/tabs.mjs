@@ -990,6 +990,7 @@ export class MozTabbrowserTabs extends MozElements.TabsBase {
     return this.hasAttribute("overflow");
   }
 
+  /** @type {MozTabbrowserTab[] | null} */
   #allTabs;
   get allTabs() {
     if (this.#allTabs) {
@@ -1014,7 +1015,10 @@ export class MozTabbrowserTabs extends MozElements.TabsBase {
       }
     }
 
-    this.#allTabs = [...pinnedChildren, ...unpinnedChildren];
+    this.#allTabs = /** @type {MozTabbrowserTab[]} */ ([
+      ...pinnedChildren,
+      ...unpinnedChildren,
+    ]);
     return this.#allTabs;
   }
 
