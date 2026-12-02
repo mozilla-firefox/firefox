@@ -833,7 +833,7 @@ class nsINode : public mozilla::dom::EventTarget {
   template <TreeKind aKind>
   [[nodiscard]] const mozilla::dom::HTMLSlotElement*
   GetAsHTMLSlotElementIfFilled() const {
-    return const_cast<nsINode*>(this)->GetAsHTMLSlotElementIfFilled();
+    return const_cast<nsINode*>(this)->GetAsHTMLSlotElementIfFilled<aKind>();
   }
 
   /*
