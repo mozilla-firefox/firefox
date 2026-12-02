@@ -1255,7 +1255,7 @@ index 62c05420a4..f45ba60abe 100644
  rtc_library("call_config_utils") {
    testonly = true
 diff --git a/video/BUILD.gn b/video/BUILD.gn
-index 3d36d1cb24..5cfbdec296 100644
+index 86d60b5d9e..b80457f75e 100644
 --- a/video/BUILD.gn
 +++ b/video/BUILD.gn
 @@ -16,7 +16,7 @@ rtc_library("video_stream_encoder_interface") {
@@ -1267,7 +1267,7 @@ index 3d36d1cb24..5cfbdec296 100644
      "../api:scoped_refptr",
      "../api/adaptation:resource_adaptation_api",
      "../api/units:data_rate",
-@@ -433,7 +433,7 @@ rtc_library("video_stream_encoder_impl") {
+@@ -438,7 +438,7 @@ rtc_library("video_stream_encoder_impl") {
      "../api:rtc_error",
      "../api:rtp_packet_info",
      "../api:rtp_parameters",
