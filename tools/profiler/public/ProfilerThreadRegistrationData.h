@@ -473,7 +473,7 @@ class ThreadRegistrationLockedRWFromAnyThread
     return mThread;
   }
 
-  void SetThread(nsIThread* aThread) { mThread = aThread; }
+  void ResetMainThread(nsIThread* aThread) { mThread = aThread; }
 
   // aDelay is the time the event that is currently running on the thread was
   // queued before starting to run (if a PrioritizedEventQueue
@@ -484,7 +484,7 @@ class ThreadRegistrationLockedRWFromAnyThread
   // always set. Their initial value is discarded.
   void GetRunningEventDelay(const TimeStamp& aNow, TimeDuration& aDelay,
                             TimeDuration& aRunning) {
-    if (mThread) {  // null for threads that are not nsThreads
+    if (mThread) {  // can be null right at the start of a process
       TimeStamp start;
       mThread->GetRunningEventDelay(&aDelay, &start);
       if (!start.IsNull()) {

@@ -221,7 +221,7 @@ friend class ThreadRegistration
 +ClearProfilingFeaturesAndData(const PSAutoLock&amp;)
 +GetJsFrameBuffer() const JsFrame*
 +GetEventTarget() const: const nsCOMPtr&lt;nsIEventTarget&gt;
-+SetThread()
++ResetMainThread()
 +GetRunningEventDelay(const TimeStamp&amp;, TimeDuration&amp;, TimeDuration&amp;)
 +StartJSSampling(uint32_t)
 +StopJSSampling()</panel_attributes>

@@ -8,7 +8,6 @@
 #include "mozilla/ProfilerMarkers.h"
 #include "mozilla/ProfilerThreadRegistry.h"
 #include "nsString.h"
-#include "nsThreadUtils.h"
 #include "platform.h"
 
 namespace mozilla::profiler {
@@ -140,12 +139,6 @@ ProfilingStack* ThreadRegistration::RegisterThread(const char* aName,
   // we can forget the pointer after this), and with the Profiler.
   ThreadRegistration* tr = new ThreadRegistration(aName, aStackTop);
   tr->mIsOnHeap = true;
-  if (nsIThread* thread = NS_GetCurrentThreadNoCreate()) {
-    OnThreadRef{*tr}.WithLockedRWOnThread(
-        [thread](LockedRWOnThread& aThreadData) {
-          aThreadData.SetThread(thread);
-        });
-  }
   return &tr->mData.mProfilingStack;
 }
 

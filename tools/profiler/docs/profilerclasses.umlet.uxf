@@ -78,7 +78,7 @@ NS_INLINE_DECL_THREADSAFE_REFCOUNTING
 +GetJSContext()
 +Info(): RefPtr&lt;ThreadInfo&gt;
 +GetEventTarget(): nsCOMPtr&lt;nsIEventTarget&gt;
-+SetThread(nsIThread*)
++ResetMainThread(nsIThread*)
 +StartJSSampling()
 +StopJSSampling()
 +PollJSSampling()
