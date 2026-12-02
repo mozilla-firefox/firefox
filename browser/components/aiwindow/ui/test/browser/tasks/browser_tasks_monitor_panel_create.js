@@ -249,13 +249,17 @@ describe("Monitor panel create view", () => {
 });
 
 /**
- * Switches an open panel to the create view through its footer row.
+ * Switches an open panel to the create view. An empty panel offers this on its
+ * own button, and a populated one in the footer.
  *
  * @param {HTMLElement} contents - The panel's agent-monitor-panel element.
  * @returns {Promise<HTMLElement>} The rendered agent-monitor-item form.
  */
 async function openCreateView(contents) {
-  contents.shadowRoot.querySelector(".monitor-footer-row").click();
+  const create =
+    contents.shadowRoot.querySelector(".monitor-empty-watch") ??
+    contents.shadowRoot.querySelector(".monitor-footer-row");
+  create.click();
   await contents.updateComplete;
   const form = contents.shadowRoot.querySelector("agent-monitor-item");
   await form?.updateComplete;

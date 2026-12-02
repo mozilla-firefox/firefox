@@ -195,7 +195,7 @@ const WEEKDAYS = [
  *    faviconColor?: string,     // fallback favicon background
  *    condition?: string,        // e.g. "the price drops below $270"
  *    conditionPresets?: string[],
- *    status?: { label: string, kind?: "watching"|"paused" },
+ *    status?: { kind?: "watching"|"paused" },
  *    cadence?: string,
  *    history?: Array<{ when: string, oldValue?: string, newValue?: string,
  *                      note?: string, flag?: string, low?: boolean }>,

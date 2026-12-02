@@ -116,11 +116,6 @@ const MONITOR_OUTCOME_DESCRIPTIONS = Object.freeze({
 // Most entries kept in a monitor's log. The "created" entry is always kept.
 const MAX_MONITOR_LOG_ENTRIES = 10;
 
-const MONITOR_STATUS_L10N_IDS = Object.freeze({
-  watching: "smartwindow-agent-monitor-status-watching",
-  paused: "smartwindow-agent-monitor-status-paused",
-});
-
 /**
  * Handles interactive updates from agent cards embedded in chat
  */
@@ -941,14 +936,11 @@ export class AgentUI {
    * Builds a card status chip for a monitor state
    *
    * @param {"watching"|"paused"} kind
-   * @returns {{ label: string, kind: string }}
+   * @returns {{ kind: string }}
    * @private
    */
   static #statusForKind(kind) {
-    return {
-      label: lazy.l10n.formatValueSync(MONITOR_STATUS_L10N_IDS[kind]),
-      kind,
-    };
+    return { kind };
   }
 
   /**

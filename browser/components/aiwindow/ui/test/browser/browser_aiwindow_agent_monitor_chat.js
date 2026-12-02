@@ -75,7 +75,7 @@ const DISPLAY_MONITOR_CARD = {
         url: "https://example.com/product",
         watchUrls: ["https://example.com/product"],
         condition: "the price drops",
-        status: { label: "Watching", kind: "watching" },
+        status: { kind: "watching" },
         schedule: { frequency: "daily", time: "09:00", weekday: "1" },
       },
     },

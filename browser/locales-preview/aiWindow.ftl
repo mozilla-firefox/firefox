@@ -18,18 +18,21 @@ smartwindow-monitor-panel-new-matches = New matches
 smartwindow-monitor-panel-watching = Recent
 smartwindow-monitor-panel-empty-title = Spend less time checking
 smartwindow-monitor-panel-empty-description = Describe a change to watch for on pages you choose. { -smart-window-brand-name } will notify you when it finds it.
+# Button in the empty panel that starts a task watching the current page.
+smartwindow-monitor-panel-empty-watch =
+    .label = Watch this page
 # Shown when the task's condition was met on its last check
 smartwindow-monitor-panel-result-match = Match
 smartwindow-monitor-panel-result-no-match = No match
 # Shown when the most recent check failed, so there is no match to report.
 smartwindow-monitor-panel-result-could-not-check = Couldn’t check
 smartwindow-monitor-panel-create = Create Task
+# Create button when the limit of active tasks has been reached. The tooltip
+# explains why the button is disabled. Paused tasks don’t count toward the limit.
+smartwindow-monitor-panel-create-at-limit = Create Task
+    .title = You’ve reached the limit of active tasks. Pause or delete one to add another.
 # Panel title while the user is filling in the create form
 smartwindow-monitor-panel-create-title = Create a task
-# Variables:
-#   $used (number) - How many tasks the user has
-#   $max (number) - The maximum number of tasks allowed
-smartwindow-monitor-panel-count = { $used } of { $max }
 smartwindow-monitor-panel-manage = Manage Tasks
 
 ## AI Tasks
@@ -92,8 +95,9 @@ ai-tasks-alert-alert =
 # Variables:
 #   $maxPages (number) - The maximum number of webpages that can be monitored
 ai-tasks-alert-pages =
-  .label = Pages to watch ({ $maxPages } max)
-  .placeholder = Type or paste a webpage address
+  .label = Pages to watch
+  .placeholder = https://www.example.com
+  .description = Add up to { $maxPages } pages.
 ai-tasks-alert-check-label = How often to check
 ai-tasks-alert-time-label = Time to check
 ai-tasks-alert-day-label = Day
@@ -292,9 +296,7 @@ smartwindow-agent-monitor-deleted = I’ve stopped watching { $monitorName } and
 # Shown in place of the card when the user cancels creating a task from the chat.
 smartwindow-agent-monitor-canceled = Canceled. Is there anything else I can assist you with?
 
-# Status chip and change-history rows shown on a monitor card in chat.
-smartwindow-agent-monitor-status-watching = Watching
-smartwindow-agent-monitor-status-paused = Paused
+# Change-history row on a monitor card in chat when the check did not meet the task.
 smartwindow-agent-monitor-history-no-match = Checked, didn’t meet your task. Check again later.
 
 ## Alert deletion confirmation

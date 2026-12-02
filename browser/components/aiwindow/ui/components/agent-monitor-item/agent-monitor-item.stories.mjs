@@ -26,7 +26,7 @@ const AGENT = {
   faviconColor: "#e8663a",
   condition: "",
   conditionPresets: [],
-  status: { label: "$278 ▼ −7%", kind: "triggered" },
+  status: { kind: "triggered" },
   cadence: "Auto / on-device",
   history: [
     {
@@ -93,7 +93,7 @@ const Template = ({ agent, mode, expanded, editing, showLastResult }) => html`
 
 export const DisplayCollapsed = Template.bind({});
 DisplayCollapsed.args = {
-  agent: { ...AGENT, status: { label: "Watching", kind: "watching" } },
+  agent: { ...AGENT, status: { kind: "watching" } },
   mode: "display",
   expanded: false,
   editing: false,

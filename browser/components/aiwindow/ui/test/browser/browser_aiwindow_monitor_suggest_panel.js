@@ -38,11 +38,13 @@ async function openPanelCreateForm(win) {
     { childList: true, subtree: true },
     () => contents.shadowRoot.querySelector("agent-monitor-item")
   );
-  contents.shadowRoot
-    .querySelector(
-      '.monitor-footer-row:has([data-l10n-id="smartwindow-monitor-panel-create"])'
+  // An empty panel offers this on its own button
+  (
+    contents.shadowRoot.querySelector(".monitor-empty-watch") ??
+    contents.shadowRoot.querySelector(
+      '.monitor-footer-row[data-l10n-id="smartwindow-monitor-panel-create"]'
     )
-    .click();
+  ).click();
   await formShown;
   const form = contents.shadowRoot.querySelector("agent-monitor-item");
   await form.updateComplete;

@@ -263,7 +263,7 @@ add_task(async function test_pause_button_toggles_label_and_detail() {
 
     const pausedAgent = {
       ...AGENT,
-      status: { label: "Paused", kind: "paused" },
+      status: { kind: "paused" },
     };
 
     await SpecialPowers.spawn(browser, [pausedAgent], async pausedAgentArg => {
@@ -1666,7 +1666,7 @@ add_task(async function test_history_error_without_a_code() {
  * letting the user press a button that cannot do anything.
  */
 add_task(async function test_resume_disabled_without_room() {
-  const PAUSED = { ...AGENT, status: { label: "Paused", kind: "paused" } };
+  const PAUSED = { ...AGENT, status: { kind: "paused" } };
   await withTestPage(async browser => {
     await setProps(browser, {
       agent: PAUSED,

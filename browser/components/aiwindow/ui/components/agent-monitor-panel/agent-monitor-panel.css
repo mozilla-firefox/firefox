@@ -68,7 +68,7 @@
   flex-direction: column;
   align-items: center;
   text-align: center;
-  margin: var(--space-large) var(--space-medium);
+  margin-inline: var(--space-xsmall);
   padding: var(--space-xxlarge) var(--button-padding-inline) var(--space-xlarge);
   background-color: var(--monitor-empty-background);
   border: var(--border-width) solid var(--monitor-empty-border-color);
@@ -95,6 +95,10 @@
   }
 }
 
+.monitor-empty-watch {
+  margin-block-start: var(--space-large);
+}
+
 .monitor-empty-title {
   font-weight: var(--font-weight-semibold);
   padding: var(--space-large) 0 var(--space-medium);
@@ -103,7 +107,6 @@
 
 .monitor-empty-description {
   color: var(--text-color-deemphasized);
-  font-size: var(--font-size-small);
 }
 
 .monitor-rows {
@@ -182,7 +185,6 @@
 
 .monitor-row-meta {
   color: var(--text-color-deemphasized);
-  font-size: var(--font-size-small);
 }
 
 .monitor-row-result {
@@ -227,47 +229,19 @@
   font: inherit;
   text-align: start;
 
-  &:hover:not([disabled]) {
+  &:hover:not([aria-disabled="true"]) {
     background-color: var(--button-background-color-ghost-hover);
     color: var(--button-text-color-ghost-hover);
     border-color: var(--button-border-color-ghost-hover);
   }
 
-  &:active:not([disabled]) {
+  &:active:not([aria-disabled="true"]) {
     background-color: var(--button-background-color-ghost-active);
     color: var(--button-text-color-ghost-active);
     border-color: var(--button-border-color-ghost-active);
   }
 
-  &[disabled] {
+  &[aria-disabled="true"] {
     opacity: var(--opacity-deemphasized-strong);
-  }
-}
-
-.monitor-footer-count {
-  margin-inline-start: auto;
-  color: var(--text-color-deemphasized);
-}
-
-.monitor-footer-icon {
-  width: var(--icon-size-medium);
-  height: var(--icon-size-medium);
-  -moz-context-properties: fill;
-  fill: currentColor;
-}
-
-.monitor-footer-chevron {
-  width: var(--icon-size-small);
-  height: var(--icon-size-small);
-  background-image: url("chrome://global/skin/icons/arrow-right-12.svg");
-  background-repeat: no-repeat;
-  background-position: center;
-  background-size: contain;
-  -moz-context-properties: fill;
-  fill: currentColor;
-  color: var(--text-color-deemphasized);
-
-  :host(:dir(rtl)) & {
-    background-image: url("chrome://global/skin/icons/arrow-left-12.svg");
   }
 }

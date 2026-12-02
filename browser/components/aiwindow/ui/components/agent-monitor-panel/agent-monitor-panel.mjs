@@ -8,6 +8,8 @@ import { MozLitElement } from "chrome://global/content/lit-utils.mjs";
 import "chrome://browser/content/aiwindow/components/agent-monitor-item.mjs";
 // eslint-disable-next-line import-x/no-unassigned-import
 import "chrome://browser/content/aiwindow/components/monitor-status-chip.mjs";
+// eslint-disable-next-line import-x/no-unassigned-import
+import "chrome://global/content/elements/moz-button.mjs";
 
 const { XPCOMUtils } = ChromeUtils.importESModule(
   "resource://gre/modules/XPCOMUtils.sys.mjs"
@@ -234,10 +236,25 @@ export class AgentMonitorPanel extends MozLitElement {
                 class="monitor-empty-description"
                 data-l10n-id="smartwindow-monitor-panel-empty-description"
               ></span>
+              <moz-button
+                class="monitor-empty-watch"
+                type="primary"
+                data-l10n-id="smartwindow-monitor-panel-empty-watch"
+                data-l10n-attrs="label"
+                @click=${() =>
+                  this.#dispatch("agent-monitor-panel:create-task", {})}
+              ></moz-button>
             </div>`}
-        ${this.#renderFooter()}
+        ${this.monitors.length ? this.#renderFooter() : nothing}
       </div>
     `;
+  }
+
+  #onCreateClick(atLimit) {
+    if (atLimit) {
+      return;
+    }
+    this.#dispatch("agent-monitor-panel:create-task", {});
   }
 
   #renderFooter() {
@@ -249,37 +266,18 @@ export class AgentMonitorPanel extends MozLitElement {
         <button
           type="button"
           class="monitor-footer-row"
-          ?disabled=${atLimit}
-          @click=${() => this.#dispatch("agent-monitor-panel:create-task", {})}
-        >
-          <img
-            class="monitor-footer-icon"
-            src="chrome://global/skin/icons/plus.svg"
-            alt=""
-          />
-          <span data-l10n-id="smartwindow-monitor-panel-create"></span>
-          <span
-            class="monitor-footer-count"
-            data-l10n-id="smartwindow-monitor-panel-count"
-            data-l10n-args=${JSON.stringify({
-              used: activeCount,
-              max: this.maxMonitors,
-            })}
-          ></span>
-          <span class="monitor-footer-chevron" aria-hidden="true"></span>
-        </button>
+          aria-disabled=${atLimit ? "true" : nothing}
+          data-l10n-id=${atLimit
+            ? "smartwindow-monitor-panel-create-at-limit"
+            : "smartwindow-monitor-panel-create"}
+          @click=${() => this.#onCreateClick(atLimit)}
+        ></button>
         <button
           type="button"
           class="monitor-footer-row"
           @click=${() => this.#dispatch("agent-monitor-panel:manage-tasks", {})}
-        >
-          <img
-            class="monitor-footer-icon"
-            src="chrome://browser/content/aiwindow/assets/agent-watch.svg"
-            alt=""
-          />
-          <span data-l10n-id="smartwindow-monitor-panel-manage"></span>
-        </button>
+          data-l10n-id="smartwindow-monitor-panel-manage"
+        ></button>
       </div>
     `;
   }
