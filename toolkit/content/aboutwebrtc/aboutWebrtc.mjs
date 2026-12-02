@@ -1465,14 +1465,18 @@ function renderICEStats(rndr, report) {
       // Combine those with both; these will be the peer candidates.
       const matched = {};
 
+      const selectedPairIds = new Set(
+        report.transportStats.map(t => t.selectedCandidatePairId)
+      );
+
       for (const {
+        id,
         localCandidateId,
         remoteCandidateId,
         componentId,
         state,
         priority,
         nominated,
-        selected,
         bytesSent,
         bytesReceived,
       } of report.iceCandidatePairStats) {
@@ -1484,7 +1488,7 @@ function renderICEStats(rndr, report) {
             state,
             priority,
             nominated,
-            selected,
+            selected: selectedPairIds.has(id),
             bytesSent,
             bytesReceived,
           };
