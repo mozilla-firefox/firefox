@@ -62,6 +62,12 @@ uint32_t HashDjb2(const uint8_t* src, uint64_t count, uint32_t seed) {
     HashDjb2_SSE = HashDjb2_WASMSIMD;
   }
 #endif
+#if defined(HAS_HASHDJB2_HVX)
+  if (TestCpuFlag(kCpuHasHVX)) {
+    HashDjb2_SSE = HashDjb2_HVX;
+    simd_size = 1;  // Any count.
+  }
+#endif
 
   while (count >= (uint64_t)kBlockSize) {
     seed = HashDjb2_SSE(src, kBlockSize, seed);
@@ -185,6 +191,12 @@ uint64_t ComputeHammingDistance(const uint8_t* src_a,
     HammingDistance = HammingDistance_WASMSIMD;
   }
 #endif
+#if defined(HAS_HAMMINGDISTANCE_HVX)
+  if (TestCpuFlag(kCpuHasHVX)) {
+    HammingDistance = HammingDistance_HVX;
+    simd_size = 1;  // Any count.
+  }
+#endif
   remainder = count & (kBlockSize - 1) & ~(simd_size - 1);
 
 #ifdef _OPENMP
@@ -253,6 +265,12 @@ uint64_t ComputeSumSquareError(const uint8_t* src_a,
 #if defined(HAS_SUMSQUAREERROR_WASMSIMD)
   if (TestCpuFlag(kCpuHasWASMSIMD)) {
     SumSquareError = SumSquareError_WASMSIMD;
+  }
+#endif
+#if defined(HAS_SUMSQUAREERROR_HVX)
+  if (TestCpuFlag(kCpuHasHVX)) {
+    SumSquareError = SumSquareError_HVX;
+    simd_size = 1;  // Any count.
   }
 #endif
   remainder = count & (kBlockSize - 1) & ~(simd_size - 1);
@@ -362,18 +380,14 @@ double I420Psnr(const uint8_t* src_y_a,
   return SumSquareErrorToPsnr(sse, samples);
 }
 
-static const int64_t cc1 = 26634;   // (64^2*(.01*255)^2
-static const int64_t cc2 = 239708;  // (64^2*(.03*255)^2
-
-static double Ssim8x8_C(const uint8_t* src_a,
-                        int stride_a,
-                        const uint8_t* src_b,
-                        int stride_b) {
-  int64_t sum_a = 0;
-  int64_t sum_b = 0;
-  int64_t sum_sq_a = 0;
-  int64_t sum_sq_b = 0;
-  int64_t sum_axb = 0;
+static float Ssim8x8_C(const uint8_t* src_a,
+                       int stride_a,
+                       const uint8_t* src_b,
+                       int stride_b) {
+  int32_t sum_a = 0;
+  int32_t sum_b = 0;
+  int32_t sum_sq_ab = 0;
+  int32_t sum_axb = 0;
 
   int i;
   for (i = 0; i < 8; ++i) {
@@ -381,8 +395,7 @@ static double Ssim8x8_C(const uint8_t* src_a,
     for (j = 0; j < 8; ++j) {
       sum_a += src_a[j];
       sum_b += src_b[j];
-      sum_sq_a += src_a[j] * src_a[j];
-      sum_sq_b += src_b[j] * src_b[j];
+      sum_sq_ab += src_a[j] * src_a[j] + src_b[j] * src_b[j];
       sum_axb += src_a[j] * src_b[j];
     }
 
@@ -391,27 +404,15 @@ static double Ssim8x8_C(const uint8_t* src_a,
   }
 
   {
-    const int64_t count = 64;
-    // scale the constants by number of pixels
-    const int64_t c1 = (cc1 * count * count) >> 12;
-    const int64_t c2 = (cc2 * count * count) >> 12;
-
-    const int64_t sum_a_x_sum_b = sum_a * sum_b;
-
-    const int64_t ssim_n = (2 * sum_a_x_sum_b + c1) *
-                           (2 * count * sum_axb - 2 * sum_a_x_sum_b + c2);
-
-    const int64_t sum_a_sq = sum_a * sum_a;
-    const int64_t sum_b_sq = sum_b * sum_b;
-
-    const int64_t ssim_d =
-        (sum_a_sq + sum_b_sq + c1) *
-        (count * sum_sq_a - sum_a_sq + count * sum_sq_b - sum_b_sq + c2);
-
-    if (ssim_d == 0) {
-      return DBL_MAX;
-    }
-    return (double)ssim_n / (double)ssim_d;
+    const int32_t c1 = 26634;   // (64^2*(.01*255)^2)
+    const int32_t c2 = 239708;  // (64^2*(.03*255)^2)
+    const int32_t sum_a_x_sum_b_2 = 2 * sum_a * sum_b;
+    const int32_t sum_a_sq_b_sq = sum_a * sum_a + sum_b * sum_b;
+    const int32_t n1 = sum_a_x_sum_b_2 + c1;
+    const int32_t n2 = (sum_axb << 7) - sum_a_x_sum_b_2 + c2;
+    const int32_t d1 = sum_a_sq_b_sq + c1;
+    const int32_t d2 = (sum_sq_ab << 6) - sum_a_sq_b_sq + c2;
+    return ((float)n1 * (float)n2) / ((float)d1 * (float)d2);
   }
 }
 
@@ -427,20 +428,198 @@ double CalcFrameSsim(const uint8_t* src_a,
                      int height) {
   int samples = 0;
   double ssim_total = 0;
-  double (*Ssim8x8)(const uint8_t* src_a, int stride_a, const uint8_t* src_b,
-                    int stride_b) = Ssim8x8_C;
+  // Return 0 rather than 0.0 / 0 (NaN) when the plane is too small for any
+  // sample windows, so I420Ssim on small images stays finite.
+  if (width <= 8 || height <= 8) {
+    return 0.0;
+  }
 
-  // sample point start with each 4x4 location
-  int i;
-  for (i = 0; i < height - 8; i += 4) {
-    int j;
-    for (j = 0; j < width - 8; j += 4) {
-      ssim_total += Ssim8x8(src_a + j, stride_a, src_b + j, stride_b);
-      samples++;
+  int simd_size = 4;
+  void (*Ssim4x4Row)(const uint8_t* src_a, int stride_a, const uint8_t* src_b,
+                     int stride_b, uint32_t* dst, int width) = Ssim4x4Row_C;
+  int win_simd_size = 1;
+  float (*SsimWindowRow)(const uint32_t* row0, const uint32_t* row1,
+                         int num_windows) = SsimWindowRow_C;
+#if defined(HAS_SSIM4X4ROW_SSE2)
+  if (TestCpuFlag(kCpuHasSSE2)) {
+    Ssim4x4Row = Ssim4x4Row_SSE2;
+    simd_size = 16;
+  }
+#endif
+#if defined(HAS_SSIM4X4ROW_AVX2)
+  if (TestCpuFlag(kCpuHasAVX2)) {
+    Ssim4x4Row = Ssim4x4Row_AVX2;
+    simd_size = 32;
+  }
+#endif
+#if defined(HAS_SSIM4X4ROW_AVX512BW)
+  if (TestCpuFlag(kCpuHasAVX512BW)) {
+    Ssim4x4Row = Ssim4x4Row_AVX512BW;
+    simd_size = 4;
+  }
+#endif
+#if defined(HAS_SSIMWINDOWROW_SSE2)
+  if (TestCpuFlag(kCpuHasSSE2)) {
+    SsimWindowRow = SsimWindowRow_SSE2;
+    win_simd_size = 4;
+  }
+#endif
+#if defined(HAS_SSIMWINDOWROW_AVX2)
+  if (TestCpuFlag(kCpuHasAVX2)) {
+    SsimWindowRow = SsimWindowRow_AVX2;
+    win_simd_size = 8;
+  }
+#endif
+#if defined(HAS_SSIMWINDOWROW_AVX512BW)
+  if (TestCpuFlag(kCpuHasAVX512BW)) {
+    SsimWindowRow = SsimWindowRow_AVX512BW;
+    win_simd_size = 1;
+  }
+#endif
+#if defined(HAS_SSIM4X4ROW_NEON)
+  if (TestCpuFlag(kCpuHasNEON)) {
+    Ssim4x4Row = Ssim4x4Row_NEON;
+    simd_size = 16;
+  }
+#endif
+#if defined(HAS_SSIM4X4ROW_NEON_DOTPROD)
+  if (TestCpuFlag(kCpuHasNeonDotProd)) {
+    Ssim4x4Row = Ssim4x4Row_NEON_DotProd;
+    simd_size = 16;
+  }
+#endif
+#if defined(HAS_SSIM4X4ROW_SVE2)
+  if (TestCpuFlag(kCpuHasSVE2)) {
+    Ssim4x4Row = Ssim4x4Row_SVE2;
+    simd_size = 4;
+  }
+#endif
+#if defined(HAS_SSIMWINDOWROW_SVE2)
+  if (TestCpuFlag(kCpuHasSVE2)) {
+    SsimWindowRow = SsimWindowRow_SVE2;
+    win_simd_size = 1;
+  }
+#endif
+#if defined(HAS_SSIM4X4ROW_SME)
+  if (TestCpuFlag(kCpuHasSME)) {
+    Ssim4x4Row = Ssim4x4Row_SME;
+    simd_size = 4;
+  }
+#endif
+#if defined(HAS_SSIMWINDOWROW_SME)
+  if (TestCpuFlag(kCpuHasSME)) {
+    SsimWindowRow = SsimWindowRow_SME;
+    win_simd_size = 1;
+  }
+#endif
+#if defined(HAS_SSIM4X4ROW_RVV)
+  if (TestCpuFlag(kCpuHasRVV)) {
+    Ssim4x4Row = Ssim4x4Row_RVV;
+    simd_size = 4;
+  }
+#endif
+#if defined(HAS_SSIMWINDOWROW_RVV)
+  if (TestCpuFlag(kCpuHasRVV)) {
+    SsimWindowRow = SsimWindowRow_RVV;
+    win_simd_size = 1;
+  }
+#endif
+#if defined(HAS_SSIM4X4ROW_LSX)
+  if (TestCpuFlag(kCpuHasLSX)) {
+    Ssim4x4Row = Ssim4x4Row_LSX;
+    simd_size = 16;
+  }
+#endif
+#if defined(HAS_SSIM4X4ROW_LASX)
+  if (TestCpuFlag(kCpuHasLASX)) {
+    Ssim4x4Row = Ssim4x4Row_LASX;
+    simd_size = 32;
+  }
+#endif
+#if defined(HAS_SSIM4X4ROW_WASMSIMD)
+  if (TestCpuFlag(kCpuHasWASMSIMD)) {
+    Ssim4x4Row = Ssim4x4Row_WASMSIMD;
+    simd_size = 16;
+  }
+#endif
+#if defined(HAS_SSIM4X4ROW_HVX)
+  if (TestCpuFlag(kCpuHasHVX)) {
+    Ssim4x4Row = Ssim4x4Row_HVX;
+    simd_size = 4;
+  }
+#endif
+
+  const int num_windows = (width - 8 + 3) >> 2;
+  const int num_tiles = num_windows + 1;
+  const int tile_width = num_tiles * 4;
+  const int main_width = tile_width & ~(simd_size - 1);
+  const int rem_width = tile_width & (simd_size - 1);
+  const int main_windows = num_windows & ~(win_simd_size - 1);
+  const int rem_windows = num_windows & (win_simd_size - 1);
+
+#ifdef _OPENMP
+#pragma omp parallel reduction(+ : ssim_total, samples)
+#endif
+  {
+    align_buffer_64(row_buf, (size_t)tile_width * 2 * sizeof(uint32_t));
+    if (row_buf) {
+      uint32_t* row0 = (uint32_t*)row_buf;
+      uint32_t* row1 = row0 + tile_width;
+      int prev_i = -8;
+      int i;
+#ifdef _OPENMP
+#pragma omp for schedule(static)
+#endif
+      for (i = 0; i < height - 8; i += 4) {
+        const uint8_t* a = src_a + (ptrdiff_t)i * stride_a;
+        const uint8_t* b = src_b + (ptrdiff_t)i * stride_b;
+        if (prev_i + 4 != i) {
+          if (main_width > 0) {
+            Ssim4x4Row(a, stride_a, b, stride_b, row0, main_width);
+          }
+          if (rem_width > 0) {
+            Ssim4x4Row_C(a + main_width, stride_a, b + main_width, stride_b,
+                         row0 + main_width, rem_width);
+          }
+        }
+        a += (ptrdiff_t)stride_a * 4;
+        b += (ptrdiff_t)stride_b * 4;
+        if (main_width > 0) {
+          Ssim4x4Row(a, stride_a, b, stride_b, row1, main_width);
+        }
+        if (rem_width > 0) {
+          Ssim4x4Row_C(a + main_width, stride_a, b + main_width, stride_b,
+                       row1 + main_width, rem_width);
+        }
+        if (main_windows > 0) {
+          ssim_total += SsimWindowRow(row0, row1, main_windows);
+        }
+        if (rem_windows > 0) {
+          ssim_total += SsimWindowRow_C(row0 + main_windows * 4,
+                                        row1 + main_windows * 4, rem_windows);
+        }
+        samples += num_windows;
+        uint32_t* tmp = row0;
+        row0 = row1;
+        row1 = tmp;
+        prev_i = i;
+      }
+      free_aligned_buffer_64(row_buf);
+    } else {
+      int i;
+#ifdef _OPENMP
+#pragma omp for schedule(static)
+#endif
+      for (i = 0; i < height - 8; i += 4) {
+        const uint8_t* a = src_a + (ptrdiff_t)i * stride_a;
+        const uint8_t* b = src_b + (ptrdiff_t)i * stride_b;
+        int j;
+        for (j = 0; j < width - 8; j += 4) {
+          ssim_total += Ssim8x8_C(a + j, stride_a, b + j, stride_b);
+          samples++;
+        }
+      }
     }
-
-    src_a += stride_a * 4;
-    src_b += stride_b * 4;
   }
 
   ssim_total /= samples;

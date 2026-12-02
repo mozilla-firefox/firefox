@@ -417,10 +417,302 @@ void TransposeUVWx16_AVX512BW(const uint8_t* src,
 }
 #endif  // defined(HAS_TRANSPOSEUVWX16_AVX512BW)
 
-#if defined(HAS_TRANSPOSE4X4_32_SSE2)
+#if defined(HAS_TRANSPOSEWX16_16_AVX2)
+LIBYUV_TARGET_AVX2
+void TransposeWx16_16_AVX2(const uint16_t* src,
+                           int src_stride,
+                           uint16_t* dst,
+                           int dst_stride,
+                           int width) {
+  const ptrdiff_t s = src_stride;
+  const ptrdiff_t d = dst_stride;
+  while (width > 0) {
+    __m256i r0 = _mm256_inserti128_si256(
+        _mm256_castsi128_si256(_mm_loadu_si128((const __m128i*)(src))),
+        _mm_loadu_si128((const __m128i*)(src + s * 8)), 1);
+    __m256i r1 = _mm256_inserti128_si256(
+        _mm256_castsi128_si256(_mm_loadu_si128((const __m128i*)(src + s))),
+        _mm_loadu_si128((const __m128i*)(src + s * 9)), 1);
+    __m256i r2 = _mm256_inserti128_si256(
+        _mm256_castsi128_si256(_mm_loadu_si128((const __m128i*)(src + s * 2))),
+        _mm_loadu_si128((const __m128i*)(src + s * 10)), 1);
+    __m256i r3 = _mm256_inserti128_si256(
+        _mm256_castsi128_si256(_mm_loadu_si128((const __m128i*)(src + s * 3))),
+        _mm_loadu_si128((const __m128i*)(src + s * 11)), 1);
+    __m256i r4 = _mm256_inserti128_si256(
+        _mm256_castsi128_si256(_mm_loadu_si128((const __m128i*)(src + s * 4))),
+        _mm_loadu_si128((const __m128i*)(src + s * 12)), 1);
+    __m256i r5 = _mm256_inserti128_si256(
+        _mm256_castsi128_si256(_mm_loadu_si128((const __m128i*)(src + s * 5))),
+        _mm_loadu_si128((const __m128i*)(src + s * 13)), 1);
+    __m256i r6 = _mm256_inserti128_si256(
+        _mm256_castsi128_si256(_mm_loadu_si128((const __m128i*)(src + s * 6))),
+        _mm_loadu_si128((const __m128i*)(src + s * 14)), 1);
+    __m256i r7 = _mm256_inserti128_si256(
+        _mm256_castsi128_si256(_mm_loadu_si128((const __m128i*)(src + s * 7))),
+        _mm_loadu_si128((const __m128i*)(src + s * 15)), 1);
+
+    __m256i t0 = _mm256_unpacklo_epi16(r0, r1);
+    __m256i t1 = _mm256_unpackhi_epi16(r0, r1);
+    __m256i t2 = _mm256_unpacklo_epi16(r2, r3);
+    __m256i t3 = _mm256_unpackhi_epi16(r2, r3);
+    __m256i t4 = _mm256_unpacklo_epi16(r4, r5);
+    __m256i t5 = _mm256_unpackhi_epi16(r4, r5);
+    __m256i t6 = _mm256_unpacklo_epi16(r6, r7);
+    __m256i t7 = _mm256_unpackhi_epi16(r6, r7);
+
+    __m256i u0 = _mm256_unpacklo_epi32(t0, t2);
+    __m256i u1 = _mm256_unpackhi_epi32(t0, t2);
+    __m256i u2 = _mm256_unpacklo_epi32(t1, t3);
+    __m256i u3 = _mm256_unpackhi_epi32(t1, t3);
+    __m256i u4 = _mm256_unpacklo_epi32(t4, t6);
+    __m256i u5 = _mm256_unpackhi_epi32(t4, t6);
+    __m256i u6 = _mm256_unpacklo_epi32(t5, t7);
+    __m256i u7 = _mm256_unpackhi_epi32(t5, t7);
+
+    _mm256_storeu_si256((__m256i*)(dst), _mm256_unpacklo_epi64(u0, u4));
+    _mm256_storeu_si256((__m256i*)(dst + d), _mm256_unpackhi_epi64(u0, u4));
+    _mm256_storeu_si256((__m256i*)(dst + d * 2), _mm256_unpacklo_epi64(u1, u5));
+    _mm256_storeu_si256((__m256i*)(dst + d * 3), _mm256_unpackhi_epi64(u1, u5));
+    _mm256_storeu_si256((__m256i*)(dst + d * 4), _mm256_unpacklo_epi64(u2, u6));
+    _mm256_storeu_si256((__m256i*)(dst + d * 5), _mm256_unpackhi_epi64(u2, u6));
+    _mm256_storeu_si256((__m256i*)(dst + d * 6), _mm256_unpacklo_epi64(u3, u7));
+    _mm256_storeu_si256((__m256i*)(dst + d * 7), _mm256_unpackhi_epi64(u3, u7));
+    src += 8;
+    dst += d * 8;
+    width -= 8;
+  }
+  _mm256_zeroupper();
+}
+#endif  // defined(HAS_TRANSPOSEWX16_16_AVX2)
+
+#if defined(HAS_TRANSPOSEWX32_16_AVX512BW)
+LIBYUV_TARGET_AVX512BW
+void TransposeWx32_16_AVX512BW(const uint16_t* src,
+                               int src_stride,
+                               uint16_t* dst,
+                               int dst_stride,
+                               int width) {
+  const ptrdiff_t s = src_stride;
+  const ptrdiff_t d = dst_stride;
+  while (width >= 8) {
+    __m512i r0 = _mm512_castsi128_si512(_mm_loadu_si128((const __m128i*)(src)));
+    __m512i r1 =
+        _mm512_castsi128_si512(_mm_loadu_si128((const __m128i*)(src + s)));
+    __m512i r2 =
+        _mm512_castsi128_si512(_mm_loadu_si128((const __m128i*)(src + s * 2)));
+    __m512i r3 =
+        _mm512_castsi128_si512(_mm_loadu_si128((const __m128i*)(src + s * 3)));
+    __m512i r4 =
+        _mm512_castsi128_si512(_mm_loadu_si128((const __m128i*)(src + s * 4)));
+    __m512i r5 =
+        _mm512_castsi128_si512(_mm_loadu_si128((const __m128i*)(src + s * 5)));
+    __m512i r6 =
+        _mm512_castsi128_si512(_mm_loadu_si128((const __m128i*)(src + s * 6)));
+    __m512i r7 =
+        _mm512_castsi128_si512(_mm_loadu_si128((const __m128i*)(src + s * 7)));
+
+    r0 = _mm512_inserti32x4(r0, _mm_loadu_si128((const __m128i*)(src + s * 8)),
+                            1);
+    r1 = _mm512_inserti32x4(r1, _mm_loadu_si128((const __m128i*)(src + s * 9)),
+                            1);
+    r2 = _mm512_inserti32x4(r2, _mm_loadu_si128((const __m128i*)(src + s * 10)),
+                            1);
+    r3 = _mm512_inserti32x4(r3, _mm_loadu_si128((const __m128i*)(src + s * 11)),
+                            1);
+    r4 = _mm512_inserti32x4(r4, _mm_loadu_si128((const __m128i*)(src + s * 12)),
+                            1);
+    r5 = _mm512_inserti32x4(r5, _mm_loadu_si128((const __m128i*)(src + s * 13)),
+                            1);
+    r6 = _mm512_inserti32x4(r6, _mm_loadu_si128((const __m128i*)(src + s * 14)),
+                            1);
+    r7 = _mm512_inserti32x4(r7, _mm_loadu_si128((const __m128i*)(src + s * 15)),
+                            1);
+
+    r0 = _mm512_inserti32x4(r0, _mm_loadu_si128((const __m128i*)(src + s * 16)),
+                            2);
+    r1 = _mm512_inserti32x4(r1, _mm_loadu_si128((const __m128i*)(src + s * 17)),
+                            2);
+    r2 = _mm512_inserti32x4(r2, _mm_loadu_si128((const __m128i*)(src + s * 18)),
+                            2);
+    r3 = _mm512_inserti32x4(r3, _mm_loadu_si128((const __m128i*)(src + s * 19)),
+                            2);
+    r4 = _mm512_inserti32x4(r4, _mm_loadu_si128((const __m128i*)(src + s * 20)),
+                            2);
+    r5 = _mm512_inserti32x4(r5, _mm_loadu_si128((const __m128i*)(src + s * 21)),
+                            2);
+    r6 = _mm512_inserti32x4(r6, _mm_loadu_si128((const __m128i*)(src + s * 22)),
+                            2);
+    r7 = _mm512_inserti32x4(r7, _mm_loadu_si128((const __m128i*)(src + s * 23)),
+                            2);
+
+    r0 = _mm512_inserti32x4(r0, _mm_loadu_si128((const __m128i*)(src + s * 24)),
+                            3);
+    r1 = _mm512_inserti32x4(r1, _mm_loadu_si128((const __m128i*)(src + s * 25)),
+                            3);
+    r2 = _mm512_inserti32x4(r2, _mm_loadu_si128((const __m128i*)(src + s * 26)),
+                            3);
+    r3 = _mm512_inserti32x4(r3, _mm_loadu_si128((const __m128i*)(src + s * 27)),
+                            3);
+    r4 = _mm512_inserti32x4(r4, _mm_loadu_si128((const __m128i*)(src + s * 28)),
+                            3);
+    r5 = _mm512_inserti32x4(r5, _mm_loadu_si128((const __m128i*)(src + s * 29)),
+                            3);
+    r6 = _mm512_inserti32x4(r6, _mm_loadu_si128((const __m128i*)(src + s * 30)),
+                            3);
+    r7 = _mm512_inserti32x4(r7, _mm_loadu_si128((const __m128i*)(src + s * 31)),
+                            3);
+
+    __m512i t0 = _mm512_unpacklo_epi16(r0, r1);
+    __m512i t1 = _mm512_unpackhi_epi16(r0, r1);
+    __m512i t2 = _mm512_unpacklo_epi16(r2, r3);
+    __m512i t3 = _mm512_unpackhi_epi16(r2, r3);
+    __m512i t4 = _mm512_unpacklo_epi16(r4, r5);
+    __m512i t5 = _mm512_unpackhi_epi16(r4, r5);
+    __m512i t6 = _mm512_unpacklo_epi16(r6, r7);
+    __m512i t7 = _mm512_unpackhi_epi16(r6, r7);
+
+    __m512i u0 = _mm512_unpacklo_epi32(t0, t2);
+    __m512i u1 = _mm512_unpackhi_epi32(t0, t2);
+    __m512i u2 = _mm512_unpacklo_epi32(t1, t3);
+    __m512i u3 = _mm512_unpackhi_epi32(t1, t3);
+    __m512i u4 = _mm512_unpacklo_epi32(t4, t6);
+    __m512i u5 = _mm512_unpackhi_epi32(t4, t6);
+    __m512i u6 = _mm512_unpacklo_epi32(t5, t7);
+    __m512i u7 = _mm512_unpackhi_epi32(t5, t7);
+
+    _mm512_storeu_si512((__m512i*)(dst), _mm512_unpacklo_epi64(u0, u4));
+    _mm512_storeu_si512((__m512i*)(dst + d), _mm512_unpackhi_epi64(u0, u4));
+    _mm512_storeu_si512((__m512i*)(dst + d * 2), _mm512_unpacklo_epi64(u1, u5));
+    _mm512_storeu_si512((__m512i*)(dst + d * 3), _mm512_unpackhi_epi64(u1, u5));
+    _mm512_storeu_si512((__m512i*)(dst + d * 4), _mm512_unpacklo_epi64(u2, u6));
+    _mm512_storeu_si512((__m512i*)(dst + d * 5), _mm512_unpackhi_epi64(u2, u6));
+    _mm512_storeu_si512((__m512i*)(dst + d * 6), _mm512_unpacklo_epi64(u3, u7));
+    _mm512_storeu_si512((__m512i*)(dst + d * 7), _mm512_unpackhi_epi64(u3, u7));
+    src += 8;
+    dst += d * 8;
+    width -= 8;
+  }
+  if (width > 0) {
+    const __mmask8 col_mask = (1u << width) - 1;
+    __m512i r0 = _mm512_castsi128_si512(_mm_maskz_loadu_epi16(col_mask, src));
+    __m512i r1 =
+        _mm512_castsi128_si512(_mm_maskz_loadu_epi16(col_mask, src + s));
+    __m512i r2 =
+        _mm512_castsi128_si512(_mm_maskz_loadu_epi16(col_mask, src + s * 2));
+    __m512i r3 =
+        _mm512_castsi128_si512(_mm_maskz_loadu_epi16(col_mask, src + s * 3));
+    __m512i r4 =
+        _mm512_castsi128_si512(_mm_maskz_loadu_epi16(col_mask, src + s * 4));
+    __m512i r5 =
+        _mm512_castsi128_si512(_mm_maskz_loadu_epi16(col_mask, src + s * 5));
+    __m512i r6 =
+        _mm512_castsi128_si512(_mm_maskz_loadu_epi16(col_mask, src + s * 6));
+    __m512i r7 =
+        _mm512_castsi128_si512(_mm_maskz_loadu_epi16(col_mask, src + s * 7));
+
+    r0 =
+        _mm512_inserti32x4(r0, _mm_maskz_loadu_epi16(col_mask, src + s * 8), 1);
+    r1 =
+        _mm512_inserti32x4(r1, _mm_maskz_loadu_epi16(col_mask, src + s * 9), 1);
+    r2 = _mm512_inserti32x4(r2, _mm_maskz_loadu_epi16(col_mask, src + s * 10),
+                            1);
+    r3 = _mm512_inserti32x4(r3, _mm_maskz_loadu_epi16(col_mask, src + s * 11),
+                            1);
+    r4 = _mm512_inserti32x4(r4, _mm_maskz_loadu_epi16(col_mask, src + s * 12),
+                            1);
+    r5 = _mm512_inserti32x4(r5, _mm_maskz_loadu_epi16(col_mask, src + s * 13),
+                            1);
+    r6 = _mm512_inserti32x4(r6, _mm_maskz_loadu_epi16(col_mask, src + s * 14),
+                            1);
+    r7 = _mm512_inserti32x4(r7, _mm_maskz_loadu_epi16(col_mask, src + s * 15),
+                            1);
+
+    r0 = _mm512_inserti32x4(r0, _mm_maskz_loadu_epi16(col_mask, src + s * 16),
+                            2);
+    r1 = _mm512_inserti32x4(r1, _mm_maskz_loadu_epi16(col_mask, src + s * 17),
+                            2);
+    r2 = _mm512_inserti32x4(r2, _mm_maskz_loadu_epi16(col_mask, src + s * 18),
+                            2);
+    r3 = _mm512_inserti32x4(r3, _mm_maskz_loadu_epi16(col_mask, src + s * 19),
+                            2);
+    r4 = _mm512_inserti32x4(r4, _mm_maskz_loadu_epi16(col_mask, src + s * 20),
+                            2);
+    r5 = _mm512_inserti32x4(r5, _mm_maskz_loadu_epi16(col_mask, src + s * 21),
+                            2);
+    r6 = _mm512_inserti32x4(r6, _mm_maskz_loadu_epi16(col_mask, src + s * 22),
+                            2);
+    r7 = _mm512_inserti32x4(r7, _mm_maskz_loadu_epi16(col_mask, src + s * 23),
+                            2);
+
+    r0 = _mm512_inserti32x4(r0, _mm_maskz_loadu_epi16(col_mask, src + s * 24),
+                            3);
+    r1 = _mm512_inserti32x4(r1, _mm_maskz_loadu_epi16(col_mask, src + s * 25),
+                            3);
+    r2 = _mm512_inserti32x4(r2, _mm_maskz_loadu_epi16(col_mask, src + s * 26),
+                            3);
+    r3 = _mm512_inserti32x4(r3, _mm_maskz_loadu_epi16(col_mask, src + s * 27),
+                            3);
+    r4 = _mm512_inserti32x4(r4, _mm_maskz_loadu_epi16(col_mask, src + s * 28),
+                            3);
+    r5 = _mm512_inserti32x4(r5, _mm_maskz_loadu_epi16(col_mask, src + s * 29),
+                            3);
+    r6 = _mm512_inserti32x4(r6, _mm_maskz_loadu_epi16(col_mask, src + s * 30),
+                            3);
+    r7 = _mm512_inserti32x4(r7, _mm_maskz_loadu_epi16(col_mask, src + s * 31),
+                            3);
+
+    __m512i t0 = _mm512_unpacklo_epi16(r0, r1);
+    __m512i t1 = _mm512_unpackhi_epi16(r0, r1);
+    __m512i t2 = _mm512_unpacklo_epi16(r2, r3);
+    __m512i t3 = _mm512_unpackhi_epi16(r2, r3);
+    __m512i t4 = _mm512_unpacklo_epi16(r4, r5);
+    __m512i t5 = _mm512_unpackhi_epi16(r4, r5);
+    __m512i t6 = _mm512_unpacklo_epi16(r6, r7);
+    __m512i t7 = _mm512_unpackhi_epi16(r6, r7);
+
+    __m512i u0 = _mm512_unpacklo_epi32(t0, t2);
+    __m512i u1 = _mm512_unpackhi_epi32(t0, t2);
+    __m512i u2 = _mm512_unpacklo_epi32(t1, t3);
+    __m512i u3 = _mm512_unpackhi_epi32(t1, t3);
+    __m512i u4 = _mm512_unpacklo_epi32(t4, t6);
+    __m512i u5 = _mm512_unpackhi_epi32(t4, t6);
+    __m512i u6 = _mm512_unpacklo_epi32(t5, t7);
+    __m512i u7 = _mm512_unpackhi_epi32(t5, t7);
+
+    _mm512_storeu_si512((__m512i*)(dst), _mm512_unpacklo_epi64(u0, u4));
+    if (width > 1) {
+      _mm512_storeu_si512((__m512i*)(dst + d), _mm512_unpackhi_epi64(u0, u4));
+    }
+    if (width > 2) {
+      _mm512_storeu_si512((__m512i*)(dst + d * 2),
+                          _mm512_unpacklo_epi64(u1, u5));
+    }
+    if (width > 3) {
+      _mm512_storeu_si512((__m512i*)(dst + d * 3),
+                          _mm512_unpackhi_epi64(u1, u5));
+    }
+    if (width > 4) {
+      _mm512_storeu_si512((__m512i*)(dst + d * 4),
+                          _mm512_unpacklo_epi64(u2, u6));
+    }
+    if (width > 5) {
+      _mm512_storeu_si512((__m512i*)(dst + d * 5),
+                          _mm512_unpackhi_epi64(u2, u6));
+    }
+    if (width > 6) {
+      _mm512_storeu_si512((__m512i*)(dst + d * 6),
+                          _mm512_unpacklo_epi64(u3, u7));
+    }
+  }
+  _mm256_zeroupper();
+}
+#endif  // defined(HAS_TRANSPOSEWX32_16_AVX512BW)
+
+#if defined(HAS_TRANSPOSEWX4_32_SSE2)
 // Transpose 32 bit values (ARGB). Read a column of 4 pixels, write a row.
 LIBYUV_TARGET_SSE2
-void Transpose4x4_32_SSE2(const uint8_t* src,
+void TransposeWx4_32_SSE2(const uint8_t* src,
                           int src_stride,
                           uint8_t* dst,
                           int dst_stride,
@@ -445,12 +737,11 @@ void Transpose4x4_32_SSE2(const uint8_t* src,
     width -= 4;
   }
 }
-#endif  // defined(HAS_TRANSPOSE4X4_32_SSE2)
+#endif  // defined(HAS_TRANSPOSEWX4_32_SSE2)
 
-#if defined(HAS_TRANSPOSE4X4_32_AVX2)
-// Transpose 32 bit values (ARGB). Read a column of 8 pixels, write a row.
+#if defined(HAS_TRANSPOSEWX8_32_AVX2)
 LIBYUV_TARGET_AVX2
-void Transpose4x4_32_AVX2(const uint8_t* src,
+void TransposeWx8_32_AVX2(const uint8_t* src,
                           int src_stride,
                           uint8_t* dst,
                           int dst_stride,
@@ -470,21 +761,136 @@ void Transpose4x4_32_AVX2(const uint8_t* src,
     __m256i r3 = _mm256_inserti128_si256(
         _mm256_castsi128_si256(_mm_loadu_si128((const __m128i*)(src + s * 3))),
         _mm_loadu_si128((const __m128i*)(src + s * 7)), 1);
-    __m256i t0 = _mm256_unpacklo_epi32(r0, r1);  // a e b f
-    __m256i t1 = _mm256_unpacklo_epi32(r2, r3);  // i m j n
-    __m256i t2 = _mm256_unpackhi_epi32(r0, r1);  // c g d h
-    __m256i t3 = _mm256_unpackhi_epi32(r2, r3);  // k o l p
+
+    __m256i t0 = _mm256_unpacklo_epi32(r0, r1);
+    __m256i t1 = _mm256_unpacklo_epi32(r2, r3);
+    __m256i t2 = _mm256_unpackhi_epi32(r0, r1);
+    __m256i t3 = _mm256_unpackhi_epi32(r2, r3);
+
     _mm256_storeu_si256((__m256i*)(dst), _mm256_unpacklo_epi64(t0, t1));
     _mm256_storeu_si256((__m256i*)(dst + d), _mm256_unpackhi_epi64(t0, t1));
     _mm256_storeu_si256((__m256i*)(dst + d * 2), _mm256_unpacklo_epi64(t2, t3));
     _mm256_storeu_si256((__m256i*)(dst + d * 3), _mm256_unpackhi_epi64(t2, t3));
-    src += s * 8;
-    dst += 32;
-    width -= 8;
+    src += 16;
+    dst += d * 4;
+    width -= 4;
   }
   _mm256_zeroupper();
 }
-#endif  // defined(HAS_TRANSPOSE4X4_32_AVX2)
+#endif  // defined(HAS_TRANSPOSEWX8_32_AVX2)
+
+#if defined(HAS_TRANSPOSEWX16_32_AVX512BW)
+LIBYUV_TARGET_AVX512BW
+void TransposeWx16_32_AVX512BW(const uint8_t* src,
+                               int src_stride,
+                               uint8_t* dst,
+                               int dst_stride,
+                               int width) {
+  const ptrdiff_t s = src_stride;
+  const ptrdiff_t d = dst_stride;
+  while (width >= 4) {
+    __m512i r0 = _mm512_castsi128_si512(_mm_loadu_si128((const __m128i*)(src)));
+    __m512i r1 =
+        _mm512_castsi128_si512(_mm_loadu_si128((const __m128i*)(src + s)));
+    __m512i r2 =
+        _mm512_castsi128_si512(_mm_loadu_si128((const __m128i*)(src + s * 2)));
+    __m512i r3 =
+        _mm512_castsi128_si512(_mm_loadu_si128((const __m128i*)(src + s * 3)));
+
+    r0 = _mm512_inserti32x4(r0, _mm_loadu_si128((const __m128i*)(src + s * 4)),
+                            1);
+    r1 = _mm512_inserti32x4(r1, _mm_loadu_si128((const __m128i*)(src + s * 5)),
+                            1);
+    r2 = _mm512_inserti32x4(r2, _mm_loadu_si128((const __m128i*)(src + s * 6)),
+                            1);
+    r3 = _mm512_inserti32x4(r3, _mm_loadu_si128((const __m128i*)(src + s * 7)),
+                            1);
+
+    r0 = _mm512_inserti32x4(r0, _mm_loadu_si128((const __m128i*)(src + s * 8)),
+                            2);
+    r1 = _mm512_inserti32x4(r1, _mm_loadu_si128((const __m128i*)(src + s * 9)),
+                            2);
+    r2 = _mm512_inserti32x4(r2, _mm_loadu_si128((const __m128i*)(src + s * 10)),
+                            2);
+    r3 = _mm512_inserti32x4(r3, _mm_loadu_si128((const __m128i*)(src + s * 11)),
+                            2);
+
+    r0 = _mm512_inserti32x4(r0, _mm_loadu_si128((const __m128i*)(src + s * 12)),
+                            3);
+    r1 = _mm512_inserti32x4(r1, _mm_loadu_si128((const __m128i*)(src + s * 13)),
+                            3);
+    r2 = _mm512_inserti32x4(r2, _mm_loadu_si128((const __m128i*)(src + s * 14)),
+                            3);
+    r3 = _mm512_inserti32x4(r3, _mm_loadu_si128((const __m128i*)(src + s * 15)),
+                            3);
+
+    __m512i t0 = _mm512_unpacklo_epi32(r0, r1);
+    __m512i t1 = _mm512_unpacklo_epi32(r2, r3);
+    __m512i t2 = _mm512_unpackhi_epi32(r0, r1);
+    __m512i t3 = _mm512_unpackhi_epi32(r2, r3);
+
+    _mm512_storeu_si512((__m512i*)(dst), _mm512_unpacklo_epi64(t0, t1));
+    _mm512_storeu_si512((__m512i*)(dst + d), _mm512_unpackhi_epi64(t0, t1));
+    _mm512_storeu_si512((__m512i*)(dst + d * 2), _mm512_unpacklo_epi64(t2, t3));
+    _mm512_storeu_si512((__m512i*)(dst + d * 3), _mm512_unpackhi_epi64(t2, t3));
+    src += 16;
+    dst += d * 4;
+    width -= 4;
+  }
+  if (width > 0) {
+    const __mmask8 col_mask = (1u << width) - 1;
+    __m512i r0 = _mm512_castsi128_si512(_mm_maskz_loadu_epi32(col_mask, src));
+    __m512i r1 =
+        _mm512_castsi128_si512(_mm_maskz_loadu_epi32(col_mask, src + s));
+    __m512i r2 =
+        _mm512_castsi128_si512(_mm_maskz_loadu_epi32(col_mask, src + s * 2));
+    __m512i r3 =
+        _mm512_castsi128_si512(_mm_maskz_loadu_epi32(col_mask, src + s * 3));
+
+    r0 =
+        _mm512_inserti32x4(r0, _mm_maskz_loadu_epi32(col_mask, src + s * 4), 1);
+    r1 =
+        _mm512_inserti32x4(r1, _mm_maskz_loadu_epi32(col_mask, src + s * 5), 1);
+    r2 =
+        _mm512_inserti32x4(r2, _mm_maskz_loadu_epi32(col_mask, src + s * 6), 1);
+    r3 =
+        _mm512_inserti32x4(r3, _mm_maskz_loadu_epi32(col_mask, src + s * 7), 1);
+
+    r0 =
+        _mm512_inserti32x4(r0, _mm_maskz_loadu_epi32(col_mask, src + s * 8), 2);
+    r1 =
+        _mm512_inserti32x4(r1, _mm_maskz_loadu_epi32(col_mask, src + s * 9), 2);
+    r2 = _mm512_inserti32x4(r2, _mm_maskz_loadu_epi32(col_mask, src + s * 10),
+                            2);
+    r3 = _mm512_inserti32x4(r3, _mm_maskz_loadu_epi32(col_mask, src + s * 11),
+                            2);
+
+    r0 = _mm512_inserti32x4(r0, _mm_maskz_loadu_epi32(col_mask, src + s * 12),
+                            3);
+    r1 = _mm512_inserti32x4(r1, _mm_maskz_loadu_epi32(col_mask, src + s * 13),
+                            3);
+    r2 = _mm512_inserti32x4(r2, _mm_maskz_loadu_epi32(col_mask, src + s * 14),
+                            3);
+    r3 = _mm512_inserti32x4(r3, _mm_maskz_loadu_epi32(col_mask, src + s * 15),
+                            3);
+
+    __m512i t0 = _mm512_unpacklo_epi32(r0, r1);
+    __m512i t1 = _mm512_unpacklo_epi32(r2, r3);
+    __m512i t2 = _mm512_unpackhi_epi32(r0, r1);
+    __m512i t3 = _mm512_unpackhi_epi32(r2, r3);
+
+    _mm512_storeu_si512((__m512i*)(dst), _mm512_unpacklo_epi64(t0, t1));
+    if (width > 1) {
+      _mm512_storeu_si512((__m512i*)(dst + d), _mm512_unpackhi_epi64(t0, t1));
+    }
+    if (width > 2) {
+      _mm512_storeu_si512((__m512i*)(dst + d * 2),
+                          _mm512_unpacklo_epi64(t2, t3));
+    }
+  }
+  _mm256_zeroupper();
+}
+#endif  // defined(HAS_TRANSPOSEWX16_32_AVX512BW)
 
 #ifdef __cplusplus
 }  // extern "C"

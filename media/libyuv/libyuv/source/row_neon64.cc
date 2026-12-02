@@ -20,6 +20,13 @@ extern "C" {
 // STn over ZIP1+ST1
 // Exynos M1, M2, M3 are slow with ST2, ST3 and ST4 instructions.
 
+// Note: every register written by an inline asm block (vector, general
+// purpose, mask/predicate, "cc" for flags and "memory" for stores) must be
+// listed in its clobber list, even when the ABI treats it as caller-saved.
+// With LTO/LTCG the compiler may keep values live in any register across the
+// asm statement, and other OS ABIs (e.g. Windows) differ in which registers
+// are callee-saved. List "memory" first, then "cc", then registers.
+
 // This module is for GCC Neon armv8 64 bit.
 #if !defined(LIBYUV_DISABLE_NEON) && defined(__aarch64__)
 
@@ -2148,7 +2155,7 @@ void ARGB1555ToARGBRow_NEON(const uint8_t* src_argb1555,
         "+r"(dst_argb),      // %1
         "+r"(width)          // %2
       :
-      : "cc", "memory", "v0", "v1", "v2", "v3", "v29"  // Clobber List
+      : "memory", "cc", "v0", "v1", "v2", "v3", "v4", "v29"  // Clobber List
   );
 }
 
@@ -3489,7 +3496,8 @@ void ARGB4444ToYRow_NEON(const uint8_t* src_argb4444,
         "+r"(dst_y),         // %1
         "+r"(width)          // %2
       :
-      : "cc", "memory", "v0", "v1", "v2", "v3", "v24", "v25", "v26", "v27");
+      : "memory", "cc", "v0", "v1", "v2", "v3", "v16", "v17", "v24", "v25",
+        "v26", "v27");
 }
 
 // ARGB expects first 3 values to contain RGB and 4th value is ignored.
@@ -4759,20 +4767,25 @@ void HalfFloatRow_NEON(const uint16_t* src,
       "scvtf       v4.4s, v4.4s                  \n"
       "scvtf       v3.4s, v3.4s                  \n"
       "scvtf       v5.4s, v5.4s                  \n"
-      "fmul        v2.4s, v2.4s, %3.s[0]         \n"  // adjust exponent
+      "fmul        v2.4s, v2.4s, %3.s[0]         \n"  // * scale
       "fmul        v4.4s, v4.4s, %3.s[0]         \n"
       "fmul        v3.4s, v3.4s, %3.s[0]         \n"
       "fmul        v5.4s, v5.4s, %3.s[0]         \n"
+      "fmul        v2.4s, v2.4s, %4.s[0]         \n"  // adjust exponent
+      "fmul        v4.4s, v4.4s, %4.s[0]         \n"
+      "fmul        v3.4s, v3.4s, %4.s[0]         \n"
+      "fmul        v5.4s, v5.4s, %4.s[0]         \n"
       "uqshrn      v0.4h, v2.4s, #13             \n"  // isolate halffloat
       "uqshrn      v1.4h, v4.4s, #13             \n"
       "uqshrn2     v0.8h, v3.4s, #13             \n"
       "uqshrn2     v1.8h, v5.4s, #13             \n"
       "stp         q0, q1, [%1], #32             \n"  // store 16 fp16
       "b.gt        1b                            \n"
-      : "+r"(src),                      // %0
-        "+r"(dst),                      // %1
-        "+r"(width)                     // %2
-      : "w"(scale * 1.9259299444e-34f)  // %3
+      : "+r"(src),              // %0
+        "+r"(dst),              // %1
+        "+r"(width)             // %2
+      : "w"(scale),             // %3
+        "w"(1.9259299444e-34f)  // %4  2^-112, see HalfFloatRow_C
       : "cc", "memory", "v0", "v1", "v2", "v3", "v4", "v5");
 }
 
@@ -4828,8 +4841,8 @@ void ConvertFP16ToFP32Column_NEON(const uint16_t* src,  // fp16
                                   float* dst,
                                   int width) {
   asm volatile(
-      "cmp         %w2, #8                       \n"  // Is there 8 rows?
-      "b.lo        2f                            \n"
+      "subs        %w2, %w2, #8                  \n"  // Is there 8 rows?
+      "b.lt        2f                            \n"
       "1:          \n"
       "ld1         {v0.h}[0], [%0], %3           \n"  // load 8 halffloats
       "ld1         {v0.h}[1], [%0], %3           \n"
@@ -4844,15 +4857,16 @@ void ConvertFP16ToFP32Column_NEON(const uint16_t* src,  // fp16
       "fcvtl       v2.4s, v0.4h                  \n"  // 4 floats
       "fcvtl       v3.4s, v1.4h                  \n"  // 4 more floats
       "stp         q2, q3, [%1], #32             \n"  // store 8 floats
-      "b.gt        1b                            \n"
-      "cmp         %w2, #1                       \n"  // Is there 1 value?
-      "b.lo        3f                            \n"
+      "b.ge        1b                            \n"
       "2:          \n"
+      "adds        %w2, %w2, #8                  \n"  // Restore remainder.
+      "b.eq        3f                            \n"
+      "4:          \n"
       "ld1         {v1.h}[0], [%0], %3           \n"  // load 1 halffloats
       "subs        %w2, %w2, #1                  \n"  // 1 floats per loop
       "fcvtl       v2.4s, v1.4h                  \n"  // 1 floats
       "str         s2, [%1], #4                  \n"  // store 1 floats
-      "b.gt        2b                            \n"
+      "b.gt        4b                            \n"
       "3:          \n"
       : "+r"(src),                      // %0
         "+r"(dst),                      // %1

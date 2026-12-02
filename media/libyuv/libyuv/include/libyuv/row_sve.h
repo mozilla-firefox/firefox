@@ -466,7 +466,7 @@ static inline void I400ToARGBRow_SVE_SC(const uint8_t* src_y,
       "ptrue    p0.b                                    \n"
       "dup      z19.b, #255                             \n"  // Alpha
       YUVTORGB_SVE_SETUP
-      "cmp      %w[width], %w[vl]                       \n"
+      "subs     %w[width], %w[width], %w[vl]            \n"
       "mov      z1.h, #128                              \n"  // U/V
       "umullb   z6.h, z30.b, z1.b                       \n"
       "umullb   z4.h, z28.b, z1.b                       \n"  // DB
@@ -475,25 +475,28 @@ static inline void I400ToARGBRow_SVE_SC(const uint8_t* src_y,
       "sub      z4.h, z4.h, z25.h                       \n"
       "sub      z5.h, z5.h, z27.h                       \n"
       "sub      z6.h, z26.h, z6.h                       \n"
-      "b.le     2f                                      \n"
+      "b.lt     2f                                      \n"
 
       // Run bulk of computation with an all-true predicate to avoid predicate
       // generation overhead.
       "ptrue    p1.h                                    \n"
-      "sub      %w[width], %w[width], %w[vl]            \n"
       "1:                                               \n"  //
       READYUV400_SVE I400TORGB_SVE RGBTOARGB8_SVE
       "subs     %w[width], %w[width], %w[vl]            \n"
       "st2h     {z16.h, z17.h}, p1, [%[dst_argb]]       \n"
       "add      %[dst_argb], %[dst_argb], %[vl], lsl #2 \n"
-      "b.gt     1b                                      \n"
-      "add      %w[width], %w[width], %w[vl]            \n"
+      "b.ge     1b                                      \n"
+
+      "2:                                               \n"
+      "adds     %w[width], %w[width], %w[vl]            \n"
+      "b.eq     99f                                     \n"
 
       // Calculate a predicate for the final iteration to deal with the tail.
-      "2:                                               \n"
       "whilelt  p1.h, wzr, %w[width]                    \n"  //
       READYUV400_SVE I400TORGB_SVE RGBTOARGB8_SVE
       "st2h     {z16.h, z17.h}, p1, [%[dst_argb]]       \n"
+
+      "99:                                              \n"
       : [src_y] "+r"(src_y),                               // %[src_y]
         [dst_argb] "+r"(dst_argb),                         // %[dst_argb]
         [width] "+r"(width),                               // %[width]
@@ -702,7 +705,11 @@ static inline void I422ToARGB1555Row_SVE_SC(
       "whilelt  p1.b, wzr, %w[width]                    \n"  //
       READYUV422_SVE_2X I422TORGB_SVE_2X
           RGBTOARGB8_SVE_TOP_2X RGB8TOARGB1555_SVE_FROM_TOP_2X
-      "st2h     {z0.h, z1.h}, p1, [%[dst]] \n"
+      // Need to permute the data on the final iteration such that the
+      // predicates (.b) line up with the 16-bit element data.
+      "trn1     z2.b, z0.b, z1.b                        \n"
+      "trn2     z3.b, z0.b, z1.b                        \n"
+      "st2b     {z2.b, z3.b}, p1, [%[dst]]              \n"
 
       "99:                                              \n"
       : [src_y] "+r"(src_y),                               // %[src_y]
@@ -761,7 +768,11 @@ static inline void I422ToARGB4444Row_SVE_SC(
       "whilelt  p1.b, wzr, %w[width]                    \n"  //
       READYUV422_SVE_2X I422TORGB_SVE_2X
           RGBTOARGB8_SVE_TOP_2X RGB8TOARGB4444_SVE_FROM_TOP_2X
-      "st2h     {z0.h, z1.h}, p1, [%[dst]] \n"
+      // Need to permute the data on the final iteration such that the
+      // predicates (.b) line up with the 16-bit element data.
+      "trn1     z2.b, z0.b, z1.b                        \n"
+      "trn2     z3.b, z0.b, z1.b                        \n"
+      "st2b     {z2.b, z3.b}, p1, [%[dst]]              \n"
 
       "99:                                              \n"
       : [src_y] "+r"(src_y),                               // %[src_y]
@@ -788,7 +799,7 @@ static inline void I422ToRGBARow_SVE_SC(const uint8_t* src_y,
       YUVTORGB_SVE_SETUP
       "dup      z19.b, #255                             \n"  // Alpha
       "subs     %w[width], %w[width], %w[vl]            \n"
-      "b.le     2f                                      \n"
+      "b.lt     2f                                      \n"
 
       // Run bulk of computation with an all-true predicate to avoid predicate
       // generation overhead.
@@ -798,7 +809,7 @@ static inline void I422ToRGBARow_SVE_SC(const uint8_t* src_y,
       "subs     %w[width], %w[width], %w[vl]            \n"
       "st2h     {z19.h, z20.h}, p1, [%[dst_rgba]]       \n"
       "add      %[dst_rgba], %[dst_rgba], %[vl], lsl #2 \n"
-      "b.gt     1b                                      \n"
+      "b.ge     1b                                      \n"
 
       // Calculate a predicate for the final iteration to deal with the tail.
       "2:                                               \n"
@@ -836,7 +847,7 @@ static inline void I422ToAR30Row_SVE_SC(const uint8_t* src_y,
       YUVTORGB_SVE_SETUP_AR30
       "dup      z23.h, %w[limit]                        \n"
       "subs     %w[width], %w[width], %w[vl], lsl #1    \n"
-      "b.le     2f                                      \n"
+      "b.lt     2f                                      \n"
 
       // Run bulk of computation with an all-true predicate to avoid predicate
       // generation overhead.
@@ -846,7 +857,7 @@ static inline void I422ToAR30Row_SVE_SC(const uint8_t* src_y,
       "1:                                               \n"  //
       READYUV422_SVE_2X I422TORGB_SVE_2X STOREAR30_SVE_2X
       "subs     %w[width], %w[width], %w[vl], lsl #1    \n"
-      "b.gt     1b                                      \n"
+      "b.ge     1b                                      \n"
 
       // Calculate a predicate for the final iteration to deal with the tail.
       "2:                                               \n"
@@ -985,8 +996,6 @@ static inline void NV12ToARGBRow_SVE_SC(const uint8_t* src_y,
                                         int width) STREAMING_COMPATIBLE {
   uint64_t vl;
   asm("cntb %0" : "=r"(vl));
-  int width_last_y = width & (vl - 1);
-  int width_last_uv = width_last_y + (width_last_y & 1);
   asm volatile(
       "ptrue    p0.b                                    \n"  //
       YUVTORGB_SVE_SETUP
@@ -1010,21 +1019,21 @@ static inline void NV12ToARGBRow_SVE_SC(const uint8_t* src_y,
       "b.eq     99f                                     \n"
 
       // Calculate a predicate for the final iteration to deal with the tail.
-      "whilelt  p1.b, wzr, %w[width_last_y]             \n"
-      "whilelt  p2.b, wzr, %w[width_last_uv]            \n"  //
+      "whilelt  p1.b, wzr, %w[width]                    \n"
+      "add      %w[width], %w[width], #1                \n"  // Round up to even
+      "and      %w[width], %w[width], #0xfffffffe       \n"
+      "whilelt  p2.b, wzr, %w[width]                    \n"  //
       READNV_SVE_2X NVTORGB_SVE_2X(b, t) RGBTOARGB8_SVE_2X
       "st4b     {z16.b, z17.b, z18.b, z19.b}, p1, [%[dst_argb]]       \n"
 
       "99:                                              \n"
-      : [src_y] "+r"(src_y),                                // %[src_y]
-        [src_uv] "+r"(src_uv),                              // %[src_uv]
-        [dst_argb] "+r"(dst_argb),                          // %[dst_argb]
-        [width] "+r"(width)                                 // %[width]
-      : [vl] "r"(vl),                                       // %[vl]
-        [kUVCoeff] "r"(&yuvconstants->kUVCoeff),            // %[kUVCoeff]
-        [kRGBCoeffBias] "r"(&yuvconstants->kRGBCoeffBias),  // %[kRGBCoeffBias]
-        [width_last_y] "r"(width_last_y),                   // %[width_last_y]
-        [width_last_uv] "r"(width_last_uv)                  // %[width_last_uv]
+      : [src_y] "+r"(src_y),                               // %[src_y]
+        [src_uv] "+r"(src_uv),                             // %[src_uv]
+        [dst_argb] "+r"(dst_argb),                         // %[dst_argb]
+        [width] "+r"(width)                                // %[width]
+      : [vl] "r"(vl),                                      // %[vl]
+        [kUVCoeff] "r"(&yuvconstants->kUVCoeff),           // %[kUVCoeff]
+        [kRGBCoeffBias] "r"(&yuvconstants->kRGBCoeffBias)  // %[kRGBCoeffBias]
       : "cc", "memory", YUVTORGB_SVE_REGS, "p2");
 }
 
@@ -1035,8 +1044,6 @@ static inline void NV21ToARGBRow_SVE_SC(const uint8_t* src_y,
                                         int width) STREAMING_COMPATIBLE {
   uint64_t vl;
   asm("cntb %0" : "=r"(vl));
-  int width_last_y = width & (vl - 1);
-  int width_last_uv = width_last_y + (width_last_y & 1);
   asm volatile(
       "ptrue    p0.b                                    \n"  //
       YUVTORGB_SVE_SETUP
@@ -1060,21 +1067,21 @@ static inline void NV21ToARGBRow_SVE_SC(const uint8_t* src_y,
       "b.eq     99f                                     \n"
 
       // Calculate a predicate for the final iteration to deal with the tail.
-      "whilelt  p1.b, wzr, %w[width_last_y]             \n"
-      "whilelt  p2.b, wzr, %w[width_last_uv]            \n"  //
+      "whilelt  p1.b, wzr, %w[width]                    \n"
+      "add      %w[width], %w[width], #1                \n"  // Round up to even
+      "and      %w[width], %w[width], #0xfffffffe       \n"
+      "whilelt  p2.b, wzr, %w[width]                    \n"  //
       READNV_SVE_2X NVTORGB_SVE_2X(t, b) RGBTOARGB8_SVE_2X
       "st4b     {z16.b, z17.b, z18.b, z19.b}, p1, [%[dst_argb]]       \n"
 
       "99:                                              \n"
-      : [src_y] "+r"(src_y),                                // %[src_y]
-        [src_uv] "+r"(src_vu),                              // %[src_vu]
-        [dst_argb] "+r"(dst_argb),                          // %[dst_argb]
-        [width] "+r"(width)                                 // %[width]
-      : [vl] "r"(vl),                                       // %[vl]
-        [kUVCoeff] "r"(&yuvconstants->kUVCoeff),            // %[kUVCoeff]
-        [kRGBCoeffBias] "r"(&yuvconstants->kRGBCoeffBias),  // %[kRGBCoeffBias]
-        [width_last_y] "r"(width_last_y),                   // %[width_last_y]
-        [width_last_uv] "r"(width_last_uv)                  // %[width_last_uv]
+      : [src_y] "+r"(src_y),                               // %[src_y]
+        [src_uv] "+r"(src_vu),                             // %[src_vu]
+        [dst_argb] "+r"(dst_argb),                         // %[dst_argb]
+        [width] "+r"(width)                                // %[width]
+      : [vl] "r"(vl),                                      // %[vl]
+        [kUVCoeff] "r"(&yuvconstants->kUVCoeff),           // %[kUVCoeff]
+        [kRGBCoeffBias] "r"(&yuvconstants->kRGBCoeffBias)  // %[kRGBCoeffBias]
       : "cc", "memory", YUVTORGB_SVE_REGS, "p2");
 }
 
@@ -1086,8 +1093,6 @@ static inline void NV12ToRGB24Row_SVE_SC(
     int width) STREAMING_COMPATIBLE {
   uint64_t vl;
   asm("cntb %0" : "=r"(vl));
-  int width_last_y = width & (vl - 1);
-  int width_last_uv = width_last_y + (width_last_y & 1);
   asm volatile(
       "ptrue    p0.b                                    \n"  //
       YUVTORGB_SVE_SETUP
@@ -1111,21 +1116,21 @@ static inline void NV12ToRGB24Row_SVE_SC(
       "b.eq     99f                                     \n"
 
       // Calculate a predicate for the final iteration to deal with the tail.
-      "whilelt  p1.b, wzr, %w[width_last_y]             \n"
-      "whilelt  p2.b, wzr, %w[width_last_uv]            \n"  //
+      "whilelt  p1.b, wzr, %w[width]                    \n"
+      "add      %w[width], %w[width], #1                \n"  // Round up to even
+      "and      %w[width], %w[width], #0xfffffffe       \n"
+      "whilelt  p2.b, wzr, %w[width]                    \n"  //
       READNV_SVE_2X NVTORGB_SVE_2X(b, t) RGBTOARGB8_SVE_2X
       "st3b     {z16.b, z17.b, z18.b}, p1, [%[dst_rgb24]]       \n"
 
       "99:                                              \n"
-      : [src_y] "+r"(src_y),                                // %[src_y]
-        [src_uv] "+r"(src_uv),                              // %[src_uv]
-        [dst_rgb24] "+r"(dst_rgb24),                        // %[dst_rgb24]
-        [width] "+r"(width)                                 // %[width]
-      : [vl] "r"(vl),                                       // %[vl]
-        [kUVCoeff] "r"(&yuvconstants->kUVCoeff),            // %[kUVCoeff]
-        [kRGBCoeffBias] "r"(&yuvconstants->kRGBCoeffBias),  // %[kRGBCoeffBias]
-        [width_last_y] "r"(width_last_y),                   // %[width_last_y]
-        [width_last_uv] "r"(width_last_uv)                  // %[width_last_uv]
+      : [src_y] "+r"(src_y),                               // %[src_y]
+        [src_uv] "+r"(src_uv),                             // %[src_uv]
+        [dst_rgb24] "+r"(dst_rgb24),                       // %[dst_rgb24]
+        [width] "+r"(width)                                // %[width]
+      : [vl] "r"(vl),                                      // %[vl]
+        [kUVCoeff] "r"(&yuvconstants->kUVCoeff),           // %[kUVCoeff]
+        [kRGBCoeffBias] "r"(&yuvconstants->kRGBCoeffBias)  // %[kRGBCoeffBias]
       : "cc", "memory", YUVTORGB_SVE_REGS, "p2");
 }
 
@@ -1137,8 +1142,6 @@ static inline void NV21ToRGB24Row_SVE_SC(
     int width) STREAMING_COMPATIBLE {
   uint64_t vl;
   asm("cntb %0" : "=r"(vl));
-  int width_last_y = width & (vl - 1);
-  int width_last_uv = width_last_y + (width_last_y & 1);
   asm volatile(
       "ptrue    p0.b                                    \n"  //
       YUVTORGB_SVE_SETUP
@@ -1162,21 +1165,21 @@ static inline void NV21ToRGB24Row_SVE_SC(
       "b.eq     99f                                     \n"
 
       // Calculate a predicate for the final iteration to deal with the tail.
-      "whilelt  p1.b, wzr, %w[width_last_y]             \n"
-      "whilelt  p2.b, wzr, %w[width_last_uv]            \n"  //
+      "whilelt  p1.b, wzr, %w[width]                    \n"
+      "add      %w[width], %w[width], #1                \n"  // Round up to even
+      "and      %w[width], %w[width], #0xfffffffe       \n"
+      "whilelt  p2.b, wzr, %w[width]                    \n"  //
       READNV_SVE_2X NVTORGB_SVE_2X(t, b) RGBTOARGB8_SVE_2X
       "st3b     {z16.b, z17.b, z18.b}, p1, [%[dst_rgb24]]       \n"
 
       "99:                                              \n"
-      : [src_y] "+r"(src_y),                                // %[src_y]
-        [src_uv] "+r"(src_vu),                              // %[src_vu]
-        [dst_rgb24] "+r"(dst_rgb24),                        // %[dst_rgb24]
-        [width] "+r"(width)                                 // %[width]
-      : [vl] "r"(vl),                                       // %[vl]
-        [kUVCoeff] "r"(&yuvconstants->kUVCoeff),            // %[kUVCoeff]
-        [kRGBCoeffBias] "r"(&yuvconstants->kRGBCoeffBias),  // %[kRGBCoeffBias]
-        [width_last_y] "r"(width_last_y),                   // %[width_last_y]
-        [width_last_uv] "r"(width_last_uv)                  // %[width_last_uv]
+      : [src_y] "+r"(src_y),                               // %[src_y]
+        [src_uv] "+r"(src_vu),                             // %[src_vu]
+        [dst_rgb24] "+r"(dst_rgb24),                       // %[dst_rgb24]
+        [width] "+r"(width)                                // %[width]
+      : [vl] "r"(vl),                                      // %[vl]
+        [kUVCoeff] "r"(&yuvconstants->kUVCoeff),           // %[kUVCoeff]
+        [kRGBCoeffBias] "r"(&yuvconstants->kRGBCoeffBias)  // %[kRGBCoeffBias]
       : "cc", "memory", YUVTORGB_SVE_REGS, "p2");
 }
 
@@ -1195,8 +1198,6 @@ static inline void YUY2ToARGBRow_SVE_SC(const uint8_t* src_yuy2,
   uint32_t nv_uv_step = 0x04040404U;
   uint64_t vl;
   asm("cnth %0" : "=r"(vl));
-  int width_last_y = width & (vl - 1);
-  int width_last_uv = width_last_y + (width_last_y & 1);
   asm volatile(
       "ptrue    p0.b                                    \n"
       "index    z22.s, %w[nv_uv_start], %w[nv_uv_step]  \n"
@@ -1221,8 +1222,10 @@ static inline void YUY2ToARGBRow_SVE_SC(const uint8_t* src_yuy2,
       "b.eq     99f                                     \n"
 
       // Calculate a predicate for the final iteration to deal with the tail.
-      "whilelt  p1.h, wzr, %w[width_last_y]             \n"
-      "whilelt  p2.h, wzr, %w[width_last_uv]            \n"  //
+      "whilelt  p1.h, wzr, %w[width]                    \n"
+      "add      %w[width], %w[width], #1                \n"  // Round up to even
+      "and      %w[width], %w[width], #0xfffffffe       \n"
+      "whilelt  p2.h, wzr, %w[width]                    \n"  //
       READYUY2_SVE NVTORGB_SVE RGBTOARGB8_SVE
       "st2h     {z16.h, z17.h}, p1, [%[dst_argb]]       \n"
 
@@ -1234,9 +1237,7 @@ static inline void YUY2ToARGBRow_SVE_SC(const uint8_t* src_yuy2,
         [kUVCoeff] "r"(&yuvconstants->kUVCoeff),            // %[kUVCoeff]
         [kRGBCoeffBias] "r"(&yuvconstants->kRGBCoeffBias),  // %[kRGBCoeffBias]
         [nv_uv_start] "r"(nv_uv_start),                     // %[nv_uv_start]
-        [nv_uv_step] "r"(nv_uv_step),                       // %[nv_uv_step]
-        [width_last_y] "r"(width_last_y),                   // %[width_last_y]
-        [width_last_uv] "r"(width_last_uv)                  // %[width_last_uv]
+        [nv_uv_step] "r"(nv_uv_step)                        // %[nv_uv_step]
       : "cc", "memory", YUVTORGB_SVE_REGS, "p2");
 }
 
@@ -1255,8 +1256,6 @@ static inline void UYVYToARGBRow_SVE_SC(const uint8_t* src_uyvy,
   uint32_t nv_uv_step = 0x04040404U;
   uint64_t vl;
   asm("cnth %0" : "=r"(vl));
-  int width_last_y = width & (vl - 1);
-  int width_last_uv = width_last_y + (width_last_y & 1);
   asm volatile(
       "ptrue    p0.b                                    \n"
       "index    z22.s, %w[nv_uv_start], %w[nv_uv_step]  \n"
@@ -1281,9 +1280,10 @@ static inline void UYVYToARGBRow_SVE_SC(const uint8_t* src_uyvy,
       "b.eq     99f                                     \n"
 
       // Calculate a predicate for the final iteration to deal with the tail.
-      "2:                                               \n"
-      "whilelt  p1.h, wzr, %w[width_last_y]             \n"
-      "whilelt  p2.h, wzr, %w[width_last_uv]            \n"  //
+      "whilelt  p1.h, wzr, %w[width]                    \n"
+      "add      %w[width], %w[width], #1                \n"  // Round up to even
+      "and      %w[width], %w[width], #0xfffffffe       \n"
+      "whilelt  p2.h, wzr, %w[width]                    \n"  //
       READUYVY_SVE NVTORGB_SVE RGBTOARGB8_SVE
       "st2h     {z16.h, z17.h}, p1, [%[dst_argb]]       \n"
 
@@ -1295,9 +1295,7 @@ static inline void UYVYToARGBRow_SVE_SC(const uint8_t* src_uyvy,
         [kUVCoeff] "r"(&yuvconstants->kUVCoeff),            // %[kUVCoeff]
         [kRGBCoeffBias] "r"(&yuvconstants->kRGBCoeffBias),  // %[kRGBCoeffBias]
         [nv_uv_start] "r"(nv_uv_start),                     // %[nv_uv_start]
-        [nv_uv_step] "r"(nv_uv_step),                       // %[nv_uv_step]
-        [width_last_y] "r"(width_last_y),                   // %[width_last_y]
-        [width_last_uv] "r"(width_last_uv)                  // %[width_last_uv]
+        [nv_uv_step] "r"(nv_uv_step)                        // %[nv_uv_step]
       : "cc", "memory", YUVTORGB_SVE_REGS, "p2");
 }
 
@@ -1309,7 +1307,6 @@ static inline void I210ToARGBRow_SVE_SC(const uint16_t* src_y,
                                         int width) STREAMING_COMPATIBLE {
   uint64_t vl;
   asm("cnth %0" : "=r"(vl));
-  int width_last_y = width & (vl - 1);
   asm volatile(
       "ptrue    p0.b                                    \n"  //
       YUVTORGB_SVE_SETUP
@@ -1332,20 +1329,19 @@ static inline void I210ToARGBRow_SVE_SC(const uint16_t* src_y,
       "b.eq     99f                                     \n"
 
       // Calculate a predicate for the final iteration to deal with the tail.
-      "whilelt  p1.h, wzr, %w[width_last_y]             \n"  //
+      "whilelt  p1.h, wzr, %w[width]                    \n"  //
       READI210_SVE I4XXTORGB_SVE RGBTOARGB8_SVE
       "st2h     {z16.h, z17.h}, p1, [%[dst_argb]]       \n"
 
       "99:                                              \n"
-      : [src_y] "+r"(src_y),                                // %[src_y]
-        [src_u] "+r"(src_u),                                // %[src_u]
-        [src_v] "+r"(src_v),                                // %[src_v]
-        [dst_argb] "+r"(dst_argb),                          // %[dst_argb]
-        [width] "+r"(width)                                 // %[width]
-      : [vl] "r"(vl),                                       // %[vl]
-        [kUVCoeff] "r"(&yuvconstants->kUVCoeff),            // %[kUVCoeff]
-        [kRGBCoeffBias] "r"(&yuvconstants->kRGBCoeffBias),  // %[kRGBCoeffBias]
-        [width_last_y] "r"(width_last_y)                    // %[width_last_y]
+      : [src_y] "+r"(src_y),                               // %[src_y]
+        [src_u] "+r"(src_u),                               // %[src_u]
+        [src_v] "+r"(src_v),                               // %[src_v]
+        [dst_argb] "+r"(dst_argb),                         // %[dst_argb]
+        [width] "+r"(width)                                // %[width]
+      : [vl] "r"(vl),                                      // %[vl]
+        [kUVCoeff] "r"(&yuvconstants->kUVCoeff),           // %[kUVCoeff]
+        [kRGBCoeffBias] "r"(&yuvconstants->kRGBCoeffBias)  // %[kRGBCoeffBias]
       : "cc", "memory", YUVTORGB_SVE_REGS);
 }
 
@@ -1359,7 +1355,6 @@ static inline void I210AlphaToARGBRow_SVE_SC(
     int width) STREAMING_COMPATIBLE {
   uint64_t vl;
   asm("cnth %0" : "=r"(vl));
-  int width_last_y = width & (vl - 1);
   asm volatile(
       "ptrue    p0.b                                               \n"  //
       YUVTORGB_SVE_SETUP
@@ -1385,23 +1380,22 @@ static inline void I210AlphaToARGBRow_SVE_SC(
       "b.eq     99f                                                \n"
 
       // Calculate a predicate for the final iteration to deal with the tail.
-      "whilelt  p1.h, wzr, %w[width_last_y]                        \n"  //
+      "whilelt  p1.h, wzr, %w[width]                               \n"  //
       READI210_SVE
       "ld1h     {z19.h}, p1/z, [%[src_a]]                          \n"  //
       I4XXTORGB_SVE RGBATOARGB8_SVE
       "st2h     {z16.h, z17.h}, p1, [%[dst_argb]]                  \n"
 
       "99:                                                         \n"
-      : [src_y] "+r"(src_y),                                // %[src_y]
-        [src_u] "+r"(src_u),                                // %[src_u]
-        [src_v] "+r"(src_v),                                // %[src_v]
-        [src_a] "+r"(src_a),                                // %[src_a]
-        [dst_argb] "+r"(dst_argb),                          // %[dst_argb]
-        [width] "+r"(width)                                 // %[width]
-      : [vl] "r"(vl),                                       // %[vl]
-        [kUVCoeff] "r"(&yuvconstants->kUVCoeff),            // %[kUVCoeff]
-        [kRGBCoeffBias] "r"(&yuvconstants->kRGBCoeffBias),  // %[kRGBCoeffBias]
-        [width_last_y] "r"(width_last_y)                    // %[width_last_y]
+      : [src_y] "+r"(src_y),                               // %[src_y]
+        [src_u] "+r"(src_u),                               // %[src_u]
+        [src_v] "+r"(src_v),                               // %[src_v]
+        [src_a] "+r"(src_a),                               // %[src_a]
+        [dst_argb] "+r"(dst_argb),                         // %[dst_argb]
+        [width] "+r"(width)                                // %[width]
+      : [vl] "r"(vl),                                      // %[vl]
+        [kUVCoeff] "r"(&yuvconstants->kUVCoeff),           // %[kUVCoeff]
+        [kRGBCoeffBias] "r"(&yuvconstants->kRGBCoeffBias)  // %[kRGBCoeffBias]
       : "cc", "memory", YUVTORGB_SVE_REGS);
 }
 
@@ -1413,8 +1407,6 @@ static inline void I210ToAR30Row_SVE_SC(const uint16_t* src_y,
                                         int width) STREAMING_COMPATIBLE {
   uint64_t vl;
   asm("cnth %0" : "=r"(vl));
-  int width_last_y = width & (2 * vl - 1);
-  int width_last_uv = (width_last_y + 1) / 2;
   // The limit is used for saturating the 2.14 red channel in STOREAR30_SVE_2X.
   uint16_t limit = 0x3ff0;
   asm volatile(
@@ -1439,9 +1431,11 @@ static inline void I210ToAR30Row_SVE_SC(const uint16_t* src_y,
       "b.eq     99f                                     \n"
 
       // Calculate a predicate for the final iteration to deal with the tail.
-      "whilelt  p1.h, wzr, %w[width_last_uv]            \n"
-      "whilelt  p2.h, wzr, %w[width_last_y]             \n"
-      "whilelt  p3.h, %w[vl], %w[width_last_y]          \n"  //
+      "whilelt  p2.h, wzr, %w[width]                    \n"
+      "whilelt  p3.h, %w[vl], %w[width]                 \n"
+      "add      %w[width], %w[width], #1                \n"  // (width + 1) / 2
+      "lsr      %w[width], %w[width], #1                \n"
+      "whilelt  p1.h, wzr, %w[width]                    \n"  //
       READI210_SVE_2X I422TORGB_SVE_2X STOREAR30_SVE_2X
 
       "99:                                              \n"
@@ -1453,8 +1447,6 @@ static inline void I210ToAR30Row_SVE_SC(const uint16_t* src_y,
       : [vl] "r"(vl),                                       // %[vl]
         [kUVCoeff] "r"(&yuvconstants->kUVCoeff),            // %[kUVCoeff]
         [kRGBCoeffBias] "r"(&yuvconstants->kRGBCoeffBias),  // %[kRGBCoeffBias]
-        [width_last_y] "r"(width_last_y),                   // %[width_last_y]
-        [width_last_uv] "r"(width_last_uv),                 // %[width_last_uv]
         [limit] "r"(limit)                                  // %[limit]
       : "cc", "memory", YUVTORGB_SVE_REGS);
 }
@@ -1467,8 +1459,6 @@ static inline void P210ToARGBRow_SVE_SC(const uint16_t* src_y,
                                         int width) STREAMING_COMPATIBLE {
   uint64_t vl;
   asm("cnth %0" : "=r"(vl));
-  int width_last_y = width & (vl - 1);
-  int width_last_uv = width_last_y + (width_last_y & 1);
   uint32_t nv_uv_start = 0x03010301U;
   uint32_t nv_uv_step = 0x04040404U;
   asm volatile(
@@ -1495,8 +1485,10 @@ static inline void P210ToARGBRow_SVE_SC(const uint16_t* src_y,
       "b.eq     99f                                     \n"
 
       // Calculate a predicate for the final iteration to deal with the tail.
-      "whilelt  p1.h, wzr, %w[width_last_y]             \n"
-      "whilelt  p2.h, wzr, %w[width_last_uv]            \n"  //
+      "whilelt  p1.h, wzr, %w[width]                    \n"
+      "add      %w[width], %w[width], #1                \n"  // Round up to even
+      "and      %w[width], %w[width], #0xfffffffe       \n"
+      "whilelt  p2.h, wzr, %w[width]                    \n"  //
       READP210_SVE NVTORGB_SVE RGBTOARGB8_SVE
       "st2h     {z16.h, z17.h}, p1, [%[dst_argb]]       \n"
 
@@ -1509,9 +1501,7 @@ static inline void P210ToARGBRow_SVE_SC(const uint16_t* src_y,
         [kUVCoeff] "r"(&yuvconstants->kUVCoeff),            // %[kUVCoeff]
         [kRGBCoeffBias] "r"(&yuvconstants->kRGBCoeffBias),  // %[kRGBCoeffBias]
         [nv_uv_start] "r"(nv_uv_start),                     // %[nv_uv_start]
-        [nv_uv_step] "r"(nv_uv_step),                       // %[nv_uv_step]
-        [width_last_y] "r"(width_last_y),                   // %[width_last_y]
-        [width_last_uv] "r"(width_last_uv)                  // %[width_last_uv]
+        [nv_uv_step] "r"(nv_uv_step)                        // %[nv_uv_step]
       : "cc", "memory", YUVTORGB_SVE_REGS);
 }
 
@@ -1522,8 +1512,6 @@ static inline void P210ToAR30Row_SVE_SC(const uint16_t* src_y,
                                         int width) STREAMING_COMPATIBLE {
   uint64_t vl;
   asm("cnth %0" : "=r"(vl));
-  int width_last_y = width & (vl - 1);
-  int width_last_uv = width_last_y + (width_last_y & 1);
   uint32_t nv_uv_start = 0x03010301U;
   uint32_t nv_uv_step = 0x04040404U;
   // The limit is used for saturating the 2.14 red channel in STOREAR30_SVE.
@@ -1551,8 +1539,10 @@ static inline void P210ToAR30Row_SVE_SC(const uint16_t* src_y,
       "b.eq     99f                                     \n"
 
       // Calculate a predicate for the final iteration to deal with the tail.
-      "whilelt  p1.h, wzr, %w[width_last_y]             \n"
-      "whilelt  p2.h, wzr, %w[width_last_uv]            \n"  //
+      "whilelt  p1.h, wzr, %w[width]                    \n"
+      "add      %w[width], %w[width], #1                \n"  // Round up to even
+      "and      %w[width], %w[width], #0xfffffffe       \n"
+      "whilelt  p2.h, wzr, %w[width]                    \n"  //
       READP210_SVE NVTORGB_SVE STOREAR30_SVE
 
       "99:                                              \n"
@@ -1565,8 +1555,6 @@ static inline void P210ToAR30Row_SVE_SC(const uint16_t* src_y,
         [kRGBCoeffBias] "r"(&yuvconstants->kRGBCoeffBias),  // %[kRGBCoeffBias]
         [nv_uv_start] "r"(nv_uv_start),                     // %[nv_uv_start]
         [nv_uv_step] "r"(nv_uv_step),                       // %[nv_uv_step]
-        [width_last_y] "r"(width_last_y),                   // %[width_last_y]
-        [width_last_uv] "r"(width_last_uv),                 // %[width_last_uv]
         [limit] "r"(limit)                                  // %[limit]
       : "cc", "memory", YUVTORGB_SVE_REGS);
 }
@@ -1579,7 +1567,6 @@ static inline void I410ToARGBRow_SVE_SC(const uint16_t* src_y,
                                         int width) STREAMING_COMPATIBLE {
   uint64_t vl;
   asm("cnth %0" : "=r"(vl));
-  int width_last_y = width & (vl - 1);
   asm volatile(
       "ptrue    p0.b                                    \n"  //
       YUVTORGB_SVE_SETUP
@@ -1602,20 +1589,19 @@ static inline void I410ToARGBRow_SVE_SC(const uint16_t* src_y,
       "b.eq     99f                                     \n"
 
       // Calculate a predicate for the final iteration to deal with the tail.
-      "whilelt  p1.h, wzr, %w[width_last_y]             \n"  //
+      "whilelt  p1.h, wzr, %w[width]                    \n"  //
       READI410_SVE I4XXTORGB_SVE RGBTOARGB8_SVE
       "st2h     {z16.h, z17.h}, p1, [%[dst_argb]]       \n"
 
       "99:                                              \n"
-      : [src_y] "+r"(src_y),                                // %[src_y]
-        [src_u] "+r"(src_u),                                // %[src_u]
-        [src_v] "+r"(src_v),                                // %[src_v]
-        [dst_argb] "+r"(dst_argb),                          // %[dst_argb]
-        [width] "+r"(width)                                 // %[width]
-      : [vl] "r"(vl),                                       // %[vl]
-        [kUVCoeff] "r"(&yuvconstants->kUVCoeff),            // %[kUVCoeff]
-        [kRGBCoeffBias] "r"(&yuvconstants->kRGBCoeffBias),  // %[kRGBCoeffBias]
-        [width_last_y] "r"(width_last_y)                    // %[width_last_y]
+      : [src_y] "+r"(src_y),                               // %[src_y]
+        [src_u] "+r"(src_u),                               // %[src_u]
+        [src_v] "+r"(src_v),                               // %[src_v]
+        [dst_argb] "+r"(dst_argb),                         // %[dst_argb]
+        [width] "+r"(width)                                // %[width]
+      : [vl] "r"(vl),                                      // %[vl]
+        [kUVCoeff] "r"(&yuvconstants->kUVCoeff),           // %[kUVCoeff]
+        [kRGBCoeffBias] "r"(&yuvconstants->kRGBCoeffBias)  // %[kRGBCoeffBias]
       : "cc", "memory", YUVTORGB_SVE_REGS);
 }
 
@@ -1629,7 +1615,6 @@ static inline void I410AlphaToARGBRow_SVE_SC(
     int width) STREAMING_COMPATIBLE {
   uint64_t vl;
   asm("cnth %0" : "=r"(vl));
-  int width_last_y = width & (vl - 1);
   asm volatile(
       "ptrue    p0.b                                             \n"  //
       YUVTORGB_SVE_SETUP
@@ -1656,23 +1641,22 @@ static inline void I410AlphaToARGBRow_SVE_SC(
       "b.eq     99f                                              \n"
 
       // Calculate a predicate for the final iteration to deal with the tail.
-      "whilelt  p1.h, wzr, %w[width_last_y]                      \n"  //
+      "whilelt  p1.h, wzr, %w[width]                             \n"  //
       READI410_SVE
       "ld1h     {z19.h}, p1/z, [%[src_a]]                        \n"  //
       I4XXTORGB_SVE RGBATOARGB8_SVE
       "st2h     {z16.h, z17.h}, p1, [%[dst_argb]]                \n"
 
       "99:                                                       \n"
-      : [src_y] "+r"(src_y),                                // %[src_y]
-        [src_u] "+r"(src_u),                                // %[src_u]
-        [src_v] "+r"(src_v),                                // %[src_v]
-        [src_a] "+r"(src_a),                                // %[src_a]
-        [dst_argb] "+r"(dst_argb),                          // %[dst_argb]
-        [width] "+r"(width)                                 // %[width]
-      : [vl] "r"(vl),                                       // %[vl]
-        [kUVCoeff] "r"(&yuvconstants->kUVCoeff),            // %[kUVCoeff]
-        [kRGBCoeffBias] "r"(&yuvconstants->kRGBCoeffBias),  // %[kRGBCoeffBias]
-        [width_last_y] "r"(width_last_y)                    // %[width_last_y]
+      : [src_y] "+r"(src_y),                               // %[src_y]
+        [src_u] "+r"(src_u),                               // %[src_u]
+        [src_v] "+r"(src_v),                               // %[src_v]
+        [src_a] "+r"(src_a),                               // %[src_a]
+        [dst_argb] "+r"(dst_argb),                         // %[dst_argb]
+        [width] "+r"(width)                                // %[width]
+      : [vl] "r"(vl),                                      // %[vl]
+        [kUVCoeff] "r"(&yuvconstants->kUVCoeff),           // %[kUVCoeff]
+        [kRGBCoeffBias] "r"(&yuvconstants->kRGBCoeffBias)  // %[kRGBCoeffBias]
       : "cc", "memory", YUVTORGB_SVE_REGS);
 }
 
@@ -1684,7 +1668,6 @@ static inline void I410ToAR30Row_SVE_SC(const uint16_t* src_y,
                                         int width) STREAMING_COMPATIBLE {
   uint64_t vl;
   asm("cnth %0" : "=r"(vl));
-  int width_last_y = width & (vl - 1);
   // The limit is used for saturating the 2.14 red channel in STOREAR30_SVE.
   uint16_t limit = 0x3ff0;
   asm volatile(
@@ -1707,7 +1690,7 @@ static inline void I410ToAR30Row_SVE_SC(const uint16_t* src_y,
       "b.eq     99f                                     \n"
 
       // Calculate a predicate for the final iteration to deal with the tail.
-      "whilelt  p1.h, wzr, %w[width_last_y]             \n"  //
+      "whilelt  p1.h, wzr, %w[width]                    \n"  //
       READI410_SVE I4XXTORGB_SVE STOREAR30_SVE
 
       "99:                                              \n"
@@ -1719,7 +1702,6 @@ static inline void I410ToAR30Row_SVE_SC(const uint16_t* src_y,
       : [vl] "r"(vl),                                       // %[vl]
         [kUVCoeff] "r"(&yuvconstants->kUVCoeff),            // %[kUVCoeff]
         [kRGBCoeffBias] "r"(&yuvconstants->kRGBCoeffBias),  // %[kRGBCoeffBias]
-        [width_last_y] "r"(width_last_y),                   // %[width_last_y]
         [limit] "r"(limit)                                  // %[limit]
       : "cc", "memory", YUVTORGB_SVE_REGS);
 }
@@ -1731,7 +1713,6 @@ static inline void P410ToARGBRow_SVE_SC(const uint16_t* src_y,
                                         int width) STREAMING_COMPATIBLE {
   uint64_t vl;
   asm("cnth %0" : "=r"(vl));
-  int width_last_y = width & (vl - 1);
   asm volatile(
       "ptrue    p0.b                                    \n"  //
       YUVTORGB_SVE_SETUP
@@ -1756,22 +1737,21 @@ static inline void P410ToARGBRow_SVE_SC(const uint16_t* src_y,
       "b.eq     99f                                     \n"
 
       // Calculate a predicate for the final iteration to deal with the tail.
-      "whilelt  p1.h, wzr, %w[width_last_y]             \n"
-      "whilelt  p2.s, wzr, %w[width_last_y]             \n"
+      "whilelt  p1.h, wzr, %w[width]                    \n"
+      "whilelt  p2.s, wzr, %w[width]                    \n"
       "cntw     %x[vl]                                  \n"
-      "whilelt  p3.s, %w[vl], %w[width_last_y]          \n"  //
+      "whilelt  p3.s, %w[vl], %w[width]                 \n"  //
       READP410_SVE NVTORGB_SVE RGBTOARGB8_SVE
       "st2h     {z16.h, z17.h}, p1, [%[dst_argb]]       \n"
 
       "99:                                              \n"
-      : [src_y] "+r"(src_y),                                // %[src_y]
-        [src_uv] "+r"(src_uv),                              // %[src_uv]
-        [dst_argb] "+r"(dst_argb),                          // %[dst_argb]
-        [width] "+r"(width)                                 // %[width]
-      : [vl] "r"(vl),                                       // %[vl]
-        [kUVCoeff] "r"(&yuvconstants->kUVCoeff),            // %[kUVCoeff]
-        [kRGBCoeffBias] "r"(&yuvconstants->kRGBCoeffBias),  // %[kRGBCoeffBias]
-        [width_last_y] "r"(width_last_y)                    // %[width_last_y]
+      : [src_y] "+r"(src_y),                               // %[src_y]
+        [src_uv] "+r"(src_uv),                             // %[src_uv]
+        [dst_argb] "+r"(dst_argb),                         // %[dst_argb]
+        [width] "+r"(width),                               // %[width]
+        [vl] "+r"(vl)                                      // %[vl]
+      : [kUVCoeff] "r"(&yuvconstants->kUVCoeff),           // %[kUVCoeff]
+        [kRGBCoeffBias] "r"(&yuvconstants->kRGBCoeffBias)  // %[kRGBCoeffBias]
       : "cc", "memory", YUVTORGB_SVE_REGS);
 }
 
@@ -1782,7 +1762,6 @@ static inline void P410ToAR30Row_SVE_SC(const uint16_t* src_y,
                                         int width) STREAMING_COMPATIBLE {
   uint64_t vl;
   asm("cnth %0" : "=r"(vl));
-  int width_last_y = width & (vl - 1);
   // The limit is used for saturating the 2.14 red channel in STOREAR30_SVE.
   uint16_t limit = 0x3ff0;
   asm volatile(
@@ -1808,21 +1787,20 @@ static inline void P410ToAR30Row_SVE_SC(const uint16_t* src_y,
       "b.eq     99f                                     \n"
 
       // Calculate a predicate for the final iteration to deal with the tail.
-      "whilelt  p1.h, wzr, %w[width_last_y]             \n"
-      "whilelt  p2.s, wzr, %w[width_last_y]             \n"
+      "whilelt  p1.h, wzr, %w[width]                    \n"
+      "whilelt  p2.s, wzr, %w[width]                    \n"
       "cntw     %x[vl]                                  \n"
-      "whilelt  p3.s, %w[vl], %w[width_last_y]          \n"  //
+      "whilelt  p3.s, %w[vl], %w[width]                 \n"  //
       READP410_SVE NVTORGB_SVE STOREAR30_SVE
 
       "99:                                              \n"
       : [src_y] "+r"(src_y),                                // %[src_y]
         [src_uv] "+r"(src_uv),                              // %[src_uv]
         [dst_ar30] "+r"(dst_ar30),                          // %[dst_ar30]
-        [width] "+r"(width)                                 // %[width]
-      : [vl] "r"(vl),                                       // %[vl]
-        [kUVCoeff] "r"(&yuvconstants->kUVCoeff),            // %[kUVCoeff]
+        [width] "+r"(width),                                // %[width]
+        [vl] "+r"(vl)                                       // %[vl]
+      : [kUVCoeff] "r"(&yuvconstants->kUVCoeff),            // %[kUVCoeff]
         [kRGBCoeffBias] "r"(&yuvconstants->kRGBCoeffBias),  // %[kRGBCoeffBias]
-        [width_last_y] "r"(width_last_y),                   // %[width_last_y]
         [limit] "r"(limit)                                  // %[limit]
       : "cc", "memory", YUVTORGB_SVE_REGS);
 }
@@ -1835,7 +1813,6 @@ static inline void I212ToAR30Row_SVE_SC(const uint16_t* src_y,
                                         int width) STREAMING_COMPATIBLE {
   uint64_t vl;
   asm("cnth %0" : "=r"(vl));
-  int width_last_y = width & (vl - 1);
   // The limit is used for saturating the 2.14 red channel in STOREAR30_SVE.
   uint16_t limit = 0x3ff0;
   asm volatile(
@@ -1858,7 +1835,7 @@ static inline void I212ToAR30Row_SVE_SC(const uint16_t* src_y,
       "b.eq     99f                                     \n"
 
       // Calculate a predicate for the final iteration to deal with the tail.
-      "whilelt  p1.h, wzr, %w[width_last_y]             \n"  //
+      "whilelt  p1.h, wzr, %w[width]                    \n"  //
       READI212_SVE I4XXTORGB_SVE STOREAR30_SVE
 
       "99:                                              \n"
@@ -1870,7 +1847,6 @@ static inline void I212ToAR30Row_SVE_SC(const uint16_t* src_y,
       : [vl] "r"(vl),                                       // %[vl]
         [kUVCoeff] "r"(&yuvconstants->kUVCoeff),            // %[kUVCoeff]
         [kRGBCoeffBias] "r"(&yuvconstants->kRGBCoeffBias),  // %[kRGBCoeffBias]
-        [width_last_y] "r"(width_last_y),                   // %[width_last_y]
         [limit] "r"(limit)                                  // %[limit]
       : "cc", "memory", YUVTORGB_SVE_REGS);
 }
@@ -1883,7 +1859,6 @@ static inline void I212ToARGBRow_SVE_SC(const uint16_t* src_y,
                                         int width) STREAMING_COMPATIBLE {
   uint64_t vl;
   asm("cnth %0" : "=r"(vl));
-  int width_last_y = width & (vl - 1);
   asm volatile(
       "ptrue    p0.b                                    \n"  //
       YUVTORGB_SVE_SETUP
@@ -1906,20 +1881,19 @@ static inline void I212ToARGBRow_SVE_SC(const uint16_t* src_y,
       "b.eq     99f                                     \n"
 
       // Calculate a predicate for the final iteration to deal with the tail.
-      "whilelt  p1.h, wzr, %w[width_last_y]             \n"  //
+      "whilelt  p1.h, wzr, %w[width]                    \n"  //
       READI212_SVE I4XXTORGB_SVE RGBTOARGB8_SVE
       "st2h     {z16.h, z17.h}, p1, [%[dst_argb]]       \n"
 
       "99:                                              \n"
-      : [src_y] "+r"(src_y),                                // %[src_y]
-        [src_u] "+r"(src_u),                                // %[src_u]
-        [src_v] "+r"(src_v),                                // %[src_v]
-        [dst_argb] "+r"(dst_argb),                          // %[dst_argb]
-        [width] "+r"(width)                                 // %[width]
-      : [vl] "r"(vl),                                       // %[vl]
-        [kUVCoeff] "r"(&yuvconstants->kUVCoeff),            // %[kUVCoeff]
-        [kRGBCoeffBias] "r"(&yuvconstants->kRGBCoeffBias),  // %[kRGBCoeffBias]
-        [width_last_y] "r"(width_last_y)                    // %[width_last_y]
+      : [src_y] "+r"(src_y),                               // %[src_y]
+        [src_u] "+r"(src_u),                               // %[src_u]
+        [src_v] "+r"(src_v),                               // %[src_v]
+        [dst_argb] "+r"(dst_argb),                         // %[dst_argb]
+        [width] "+r"(width)                                // %[width]
+      : [vl] "r"(vl),                                      // %[vl]
+        [kUVCoeff] "r"(&yuvconstants->kUVCoeff),           // %[kUVCoeff]
+        [kRGBCoeffBias] "r"(&yuvconstants->kRGBCoeffBias)  // %[kRGBCoeffBias]
       : "cc", "memory", YUVTORGB_SVE_REGS);
 }
 
@@ -2120,7 +2094,7 @@ static inline void ARGBToUVMatrixRow_SVE_SC(const uint8_t* src_argb,
       "ptrue  p5.h                                   \n"
       "1:                                            \n"  //
       ARGBTOUVMATRIX_SVE
-      "b.gt     1b                                   \n"
+      "b.ge     1b                                   \n"
 
       "2:                                            \n"
       "adds    %w[width], %w[width], %w[vl], lsl #2  \n"
@@ -2197,7 +2171,7 @@ static inline void ARGBToYMatrixRow_SVE_SC(const uint8_t* src_argb,
       "ptrue    p1.s                                 \n"
       "1:                                            \n"  //
       ARGBTOYMATRIX_SVE("p1", "p1", "p1", "p1", "p0")
-      "b.gt     1b                                   \n"
+      "b.ge     1b                                   \n"
 
       "2:                                            \n"
       "adds     %w[width], %w[width], %w[vl], lsl #2 \n"
@@ -2222,6 +2196,168 @@ static inline void ARGBToYMatrixRow_SVE_SC(const uint8_t* src_argb,
         [vl3] "r"(vl * 3)                // %[vl3]
       : "cc", "memory", "z0", "z1", "z2", "z3", "z16", "z17", "z18", "z19",
         "z20", "z24", "z25", "p0", "p1", "p2", "p3", "p4", "p5");
+}
+
+#define SSIM4X4_SVE                                       \
+  "add      %[tmp_a], %[src_a], %[stride_a]           \n" \
+  "add      %[tmp_b], %[src_b], %[stride_b]           \n" \
+  "ld1w     {z0.s}, p0/z, [%[src_a]]                  \n" \
+  "ld1w     {z1.s}, p0/z, [%[tmp_a]]                  \n" \
+  "add      %[tmp_a], %[tmp_a], %[stride_a]           \n" \
+  "ld1w     {z4.s}, p0/z, [%[src_b]]                  \n" \
+  "ld1w     {z5.s}, p0/z, [%[tmp_b]]                  \n" \
+  "add      %[tmp_b], %[tmp_b], %[stride_b]           \n" \
+  "ld1w     {z2.s}, p0/z, [%[tmp_a]]                  \n" \
+  "add      %[tmp_a], %[tmp_a], %[stride_a]           \n" \
+  "ld1w     {z3.s}, p0/z, [%[tmp_a]]                  \n" \
+  "ld1w     {z6.s}, p0/z, [%[tmp_b]]                  \n" \
+  "add      %[tmp_b], %[tmp_b], %[stride_b]           \n" \
+  "ld1w     {z7.s}, p0/z, [%[tmp_b]]                  \n" \
+  "incb     %[src_a]                                  \n" \
+  "incb     %[src_b]                                  \n" \
+  "mov      z16.s, #0                                 \n" \
+  "mov      z17.s, #0                                 \n" \
+  "mov      z18.s, #0                                 \n" \
+  "mov      z19.s, #0                                 \n" \
+  "udot     z16.s, z0.b, z20.b                        \n" \
+  "udot     z17.s, z4.b, z20.b                        \n" \
+  "udot     z18.s, z0.b, z0.b                         \n" \
+  "udot     z19.s, z0.b, z4.b                         \n" \
+  "udot     z16.s, z1.b, z20.b                        \n" \
+  "udot     z17.s, z5.b, z20.b                        \n" \
+  "udot     z18.s, z1.b, z1.b                         \n" \
+  "udot     z19.s, z1.b, z5.b                         \n" \
+  "udot     z16.s, z2.b, z20.b                        \n" \
+  "udot     z17.s, z6.b, z20.b                        \n" \
+  "udot     z18.s, z2.b, z2.b                         \n" \
+  "udot     z19.s, z2.b, z6.b                         \n" \
+  "udot     z16.s, z3.b, z20.b                        \n" \
+  "udot     z17.s, z7.b, z20.b                        \n" \
+  "udot     z18.s, z3.b, z3.b                         \n" \
+  "udot     z19.s, z3.b, z7.b                         \n" \
+  "udot     z18.s, z4.b, z4.b                         \n" \
+  "udot     z18.s, z5.b, z5.b                         \n" \
+  "udot     z18.s, z6.b, z6.b                         \n" \
+  "udot     z18.s, z7.b, z7.b                         \n" \
+  "subs     %w[width], %w[width], %w[vl]              \n" \
+  "st4w     {z16.s, z17.s, z18.s, z19.s}, p0, [%[dst]]\n" \
+  "incb     %[dst], all, mul #4                       \n"
+
+static inline void Ssim4x4Row_SVE_SC(const uint8_t* src_a,
+                                     int stride_a,
+                                     const uint8_t* src_b,
+                                     int stride_b,
+                                     uint32_t* dst,
+                                     int width) STREAMING_COMPATIBLE {
+  uint64_t vl;
+  const uint8_t* tmp_a;
+  const uint8_t* tmp_b;
+  width >>= 2;
+  asm volatile(
+      "cntw     %x[vl]                                  \n"
+      "mov      z20.b, #1                               \n"
+      "subs     %w[width], %w[width], %w[vl]            \n"
+      "b.lt     2f                                      \n"
+
+      "ptrue    p0.s                                    \n"
+      "1:                                               \n"  //
+      SSIM4X4_SVE
+      "b.ge     1b                                      \n"
+
+      "2:                                               \n"
+      "adds     %w[width], %w[width], %w[vl]            \n"
+      "b.eq     99f                                     \n"
+
+      "whilelt  p0.s, wzr, %w[width]                    \n"  //
+      SSIM4X4_SVE
+
+      "99:                                              \n"
+      : [src_a] "+r"(src_a),                  // %[src_a]
+        [src_b] "+r"(src_b),                  // %[src_b]
+        [dst] "+r"(dst),                      // %[dst]
+        [width] "+r"(width),                  // %[width]
+        [vl] "=&r"(vl),                       // %[vl]
+        [tmp_a] "=&r"(tmp_a),                 // %[tmp_a]
+        [tmp_b] "=&r"(tmp_b)                  // %[tmp_b]
+      : [stride_a] "r"((ptrdiff_t)stride_a),  // %[stride_a]
+        [stride_b] "r"((ptrdiff_t)stride_b)   // %[stride_b]
+      : "memory", "cc", "z0", "z1", "z2", "z3", "z4", "z5", "z6", "z7", "z16",
+        "z17", "z18", "z19", "z20", "p0");
+}
+
+static inline float SsimWindowRow_SVE_SC(const uint32_t* row0,
+                                         const uint32_t* row1,
+                                         int num_windows) STREAMING_COMPATIBLE {
+  uint64_t vl;
+  const uint32_t* row0_next = row0 + 4;
+  const uint32_t* row1_next = row1 + 4;
+  float total;
+  asm volatile(
+      "cntw     %x[vl]                                     \n"
+      "ptrue    p1.s                                       \n"
+      "mov      z24.s, #0                                  \n"
+      "dup      z25.s, %w[c1]                              \n"
+      "dup      z26.s, %w[c2]                              \n"
+
+      "1:                                                  \n"
+      "whilelt  p0.s, wzr, %w[num_windows]                 \n"
+      "ld4w     {z0.s, z1.s, z2.s, z3.s}, p0/z, [%[row0]]  \n"
+      "ld4w     {z4.s, z5.s, z6.s, z7.s}, p0/z, [%[row0_next]] \n"
+      "ld4w     {z16.s, z17.s, z18.s, z19.s}, p0/z, [%[row1]] \n"
+      "ld4w     {z20.s, z21.s, z22.s, z23.s}, p0/z, [%[row1_next]] \n"
+      "incb     %[row0], all, mul #4                       \n"
+      "incb     %[row0_next], all, mul #4                  \n"
+      "incb     %[row1], all, mul #4                       \n"
+      "incb     %[row1_next], all, mul #4                  \n"
+      "add      z0.s, z0.s, z4.s                           \n"
+      "add      z1.s, z1.s, z5.s                           \n"
+      "add      z2.s, z2.s, z6.s                           \n"
+      "add      z3.s, z3.s, z7.s                           \n"
+      "add      z16.s, z16.s, z20.s                        \n"
+      "add      z17.s, z17.s, z21.s                        \n"
+      "add      z18.s, z18.s, z22.s                        \n"
+      "add      z19.s, z19.s, z23.s                        \n"
+      "add      z0.s, z0.s, z16.s                          \n"
+      "add      z1.s, z1.s, z17.s                          \n"
+      "add      z2.s, z2.s, z18.s                          \n"
+      "add      z3.s, z3.s, z19.s                          \n"
+      "mul      z4.s, z0.s, z1.s                           \n"
+      "lsl      z4.s, z4.s, #1                             \n"
+      "mul      z5.s, z0.s, z0.s                           \n"
+      "mla      z5.s, p1/m, z1.s, z1.s                     \n"
+      "lsl      z3.s, z3.s, #7                             \n"
+      "sub      z3.s, z3.s, z4.s                           \n"
+      "add      z4.s, z4.s, z25.s                          \n"
+      "add      z3.s, z3.s, z26.s                          \n"
+      "lsl      z2.s, z2.s, #6                             \n"
+      "sub      z2.s, z2.s, z5.s                           \n"
+      "add      z5.s, z5.s, z25.s                          \n"
+      "add      z2.s, z2.s, z26.s                          \n"
+      "scvtf    z4.s, p1/m, z4.s                           \n"
+      "scvtf    z3.s, p1/m, z3.s                           \n"
+      "scvtf    z5.s, p1/m, z5.s                           \n"
+      "scvtf    z2.s, p1/m, z2.s                           \n"
+      "fmul     z4.s, z4.s, z3.s                           \n"
+      "fmul     z5.s, z5.s, z2.s                           \n"
+      "fdiv     z4.s, p1/m, z4.s, z5.s                     \n"
+      "fadd     z24.s, p0/m, z24.s, z4.s                   \n"
+      "subs     %w[num_windows], %w[num_windows], %w[vl]   \n"
+      "b.gt     1b                                         \n"
+
+      "faddv    %s[total], p1, z24.s                       \n"
+      : [row0] "+r"(row0),                // %[row0]
+        [row0_next] "+r"(row0_next),      // %[row0_next]
+        [row1] "+r"(row1),                // %[row1]
+        [row1_next] "+r"(row1_next),      // %[row1_next]
+        [num_windows] "+r"(num_windows),  // %[num_windows]
+        [vl] "=&r"(vl),                   // %[vl]
+        [total] "=w"(total)               // %[total]
+      : [c1] "r"(26634),                  // %[c1]
+        [c2] "r"(239708)                  // %[c2]
+      : "memory", "cc", "z0", "z1", "z2", "z3", "z4", "z5", "z6", "z7", "z16",
+        "z17", "z18", "z19", "z20", "z21", "z22", "z23", "z24", "z25", "z26",
+        "p0", "p1");
+  return total;
 }
 
 #endif  // !defined(LIBYUV_DISABLE_SVE) && defined(__aarch64__)

@@ -18,6 +18,13 @@
 #include "libyuv/row.h"
 #include "libyuv/scale_row.h"
 
+// Note: every register written by an inline asm block (vector, general
+// purpose, mask/predicate, "cc" for flags and "memory" for stores) must be
+// listed in its clobber list, even when the ABI treats it as caller-saved.
+// With LTO/LTCG the compiler may keep values live in any register across the
+// asm statement, and other OS ABIs (e.g. Windows) differ in which registers
+// are callee-saved. List "memory" first, then "cc", then registers.
+
 // This module is for RVV (RISC-V Vector extension)
 #if !defined(LIBYUV_DISABLE_RVV) && defined(__riscv_vector)
 #include <assert.h>
@@ -26,6 +33,11 @@ namespace libyuv {
 extern "C" {
 #endif
 
+// vsetvli/vsetivli write the vl and vtype CSRs. Only "vl" is declared, and
+// only for GCC; clang historically rejected it. The "vtype" register is
+// intentionally not declared, and whether it should be is unresolved.
+// TODO(fbarchard): consider adding "vtype" (and "vl" for clang) to the
+// clobber list once confirmed with compiler maintainers.
 #ifndef RVV_VL_CLOBBER
 #ifdef __clang__
 #define RVV_VL_CLOBBER
@@ -1289,6 +1301,42 @@ void ScaleUVRowUp2_Bilinear_RVV(const uint8_t* src_ptr,
   e[2 * dst_width - 2] = (src_ptr[0] + 3 * t[0] + 2) >> 2;
   dst_ptr[2 * dst_width - 1] = (3 * src_ptr[1] + t[1] + 2) >> 2;
   e[2 * dst_width - 1] = (src_ptr[1] + 3 * t[1] + 2) >> 2;
+}
+#endif
+
+#ifdef HAS_SCALEUVADDCOLS3_RVV
+void ScaleUVAddCols3_RVV(int dst_width,
+                         int scaleval,
+                         const uint16_t* src_uv,
+                         uint8_t* dst_uv) {
+  size_t vl, vl2;
+  size_t w = (size_t)dst_width;
+  asm volatile(
+      "1:                                                    \n"
+      "vsetvli     %[vl], %[w], e32, m2, ta, ma              \n"
+      "vlseg3e32.v v8, (%[src_uv])                           \n"
+      "sub         %[w], %[w], %[vl]                         \n"
+      "slli        %[vl2], %[vl], 2                          \n"
+      "add         %[src_uv], %[src_uv], %[vl2]              \n"
+      "slli        %[vl2], %[vl2], 1                         \n"
+      "add         %[src_uv], %[src_uv], %[vl2]              \n"
+      "slli        %[vl], %[vl], 1                           \n"
+      "vsetvli     zero, %[vl], e16, m2, ta, ma              \n"
+      "vadd.vv     v8, v8, v10                               \n"
+      "vadd.vv     v8, v8, v12                               \n"
+      "vmulhu.vx   v8, v8, %[scaleval]                       \n"
+      "vsetvli     zero, %[vl], e8, m1, ta, ma               \n"
+      "vnsrl.wi    v4, v8, 0                                 \n"
+      "vse8.v      v4, (%[dst_uv])                           \n"
+      "add         %[dst_uv], %[dst_uv], %[vl]               \n"
+      "bgtz        %[w], 1b                                  \n"
+      : [w] "+r"(w),              // %[w]
+        [src_uv] "+r"(src_uv),    // %[src_uv]
+        [dst_uv] "+r"(dst_uv),    // %[dst_uv]
+        [vl] "=&r"(vl),           // %[vl]
+        [vl2] "=&r"(vl2)          // %[vl2]
+      : [scaleval] "r"(scaleval)  // %[scaleval]
+      : RVV_VL_CLOBBER "memory", "v4", "v8", "v9", "v10", "v11", "v12", "v13");
 }
 #endif
 

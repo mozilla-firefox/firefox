@@ -855,6 +855,34 @@ TEST_F(LibYUVPlanarTest, ARGBMirror_Opt) {
   free_aligned_buffer_page_end(dst_pixels_c);
 }
 
+TEST_F(LibYUVPlanarTest, MirrorPlane_16_Opt) {
+  align_buffer_page_end(src_pixels_8, benchmark_width_ * benchmark_height_ * 2);
+  align_buffer_page_end(dst_pixels_opt_8,
+                        benchmark_width_ * benchmark_height_ * 2);
+  align_buffer_page_end(dst_pixels_c_8,
+                        benchmark_width_ * benchmark_height_ * 2);
+  uint16_t* src_pixels = reinterpret_cast<uint16_t*>(src_pixels_8);
+  uint16_t* dst_pixels_opt = reinterpret_cast<uint16_t*>(dst_pixels_opt_8);
+  uint16_t* dst_pixels_c = reinterpret_cast<uint16_t*>(dst_pixels_c_8);
+
+  MemRandomize(src_pixels_8, benchmark_width_ * benchmark_height_ * 2);
+  MaskCpuFlags(disable_cpu_flags_);
+  MirrorPlane_16(src_pixels, benchmark_width_, dst_pixels_c, benchmark_width_,
+                 benchmark_width_, benchmark_height_);
+  MaskCpuFlags(benchmark_cpu_info_);
+
+  for (int i = 0; i < benchmark_iterations_; ++i) {
+    MirrorPlane_16(src_pixels, benchmark_width_, dst_pixels_opt,
+                   benchmark_width_, benchmark_width_, benchmark_height_);
+  }
+  for (int i = 0; i < benchmark_width_ * benchmark_height_; ++i) {
+    EXPECT_EQ(dst_pixels_c[i], dst_pixels_opt[i]);
+  }
+  free_aligned_buffer_page_end(src_pixels_8);
+  free_aligned_buffer_page_end(dst_pixels_opt_8);
+  free_aligned_buffer_page_end(dst_pixels_c_8);
+}
+
 TEST_F(LibYUVPlanarTest, MirrorPlane_Opt) {
   align_buffer_page_end(src_pixels, benchmark_width_ * benchmark_height_);
   align_buffer_page_end(dst_pixels_opt, benchmark_width_ * benchmark_height_);
@@ -3770,7 +3798,8 @@ TEST_F(LibYUVPlanarTest, MergeUVRow_16_Opt) {
 
 #if defined(HAS_MULTIPLYROW_16_AVX512BW) ||                                 \
     defined(HAS_MULTIPLYROW_16_AVX2) || defined(HAS_MULTIPLYROW_16_NEON) || \
-    defined(HAS_MULTIPLYROW_16_SME) || defined(HAS_MULTIPLYROW_16_RVV)
+    defined(HAS_MULTIPLYROW_16_SME) || defined(HAS_MULTIPLYROW_16_RVV) ||   \
+    defined(HAS_MULTIPLYROW_16_HVX)
 TEST_F(LibYUVPlanarTest, MultiplyRow_16_Opt) {
   // Round count up to multiple of 64
   const int kPixels = (benchmark_width_ * benchmark_height_ + 63) & ~63;
@@ -3800,6 +3829,9 @@ TEST_F(LibYUVPlanarTest, MultiplyRow_16_Opt) {
 #endif
 #if defined(HAS_MULTIPLYROW_16_RVV)
   int has_rvv = TestCpuFlag(kCpuHasRVV);
+#endif
+#if defined(HAS_MULTIPLYROW_16_HVX)
+  int has_hvx = TestCpuFlag(kCpuHasHVX);
 #endif
 
   for (int i = 0; i < benchmark_iterations_; ++i) {
@@ -3834,6 +3866,13 @@ TEST_F(LibYUVPlanarTest, MultiplyRow_16_Opt) {
 #if defined(HAS_MULTIPLYROW_16_RVV)
         if (has_rvv) {
       MultiplyRow_16_RVV(reinterpret_cast<const uint16_t*>(src_pixels_y),
+                         reinterpret_cast<uint16_t*>(dst_pixels_y_opt), 64,
+                         kPixels);
+    } else
+#endif
+#if defined(HAS_MULTIPLYROW_16_HVX)
+        if (has_hvx) {
+      MultiplyRow_16_HVX(reinterpret_cast<const uint16_t*>(src_pixels_y),
                          reinterpret_cast<uint16_t*>(dst_pixels_y_opt), 64,
                          kPixels);
     } else
@@ -4824,6 +4863,11 @@ TEST_F(LibYUVPlanarTest, SwapUVRow) {
 #if defined(HAS_SWAPUVROW_RVV)
   if (TestCpuFlag(kCpuHasRVV)) {
     SwapUVRow = SwapUVRow_RVV;
+  }
+#endif
+#if defined(HAS_SWAPUVROW_HVX)
+  if (TestCpuFlag(kCpuHasHVX)) {
+    SwapUVRow = SwapUVRow_HVX;
   }
 #endif
 

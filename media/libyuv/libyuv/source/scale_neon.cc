@@ -16,6 +16,13 @@ namespace libyuv {
 extern "C" {
 #endif
 
+// Note: every register written by an inline asm block (vector, general
+// purpose, mask/predicate, "cc" for flags and "memory" for stores) must be
+// listed in its clobber list, even when the ABI treats it as caller-saved.
+// With LTO/LTCG the compiler may keep values live in any register across the
+// asm statement, and other OS ABIs (e.g. Windows) differ in which registers
+// are callee-saved. List "memory" first, then "cc", then registers.
+
 // This module is for GCC Neon.
 #if !defined(LIBYUV_DISABLE_NEON) && defined(__ARM_NEON__) && \
     !defined(__aarch64__)
@@ -40,7 +47,7 @@ void ScaleRowDown2_NEON(const uint8_t* src_ptr,
         "+r"(dst),       // %1
         "+r"(dst_width)  // %2
       :
-      : "q0", "q1"  // Clobber List
+      : "memory", "cc", "q0", "q1"  // Clobber List
   );
 }
 
@@ -61,7 +68,7 @@ void ScaleRowDown2Linear_NEON(const uint8_t* src_ptr,
         "+r"(dst),       // %1
         "+r"(dst_width)  // %2
       :
-      : "q0", "q1"  // Clobber List
+      : "memory", "cc", "q0", "q1"  // Clobber List
   );
 }
 
@@ -92,7 +99,7 @@ void ScaleRowDown2Box_NEON(const uint8_t* src_ptr,
         "+r"(dst),         // %2
         "+r"(dst_width)    // %3
       :
-      : "q0", "q1", "q2", "q3"  // Clobber List
+      : "memory", "cc", "q0", "q1", "q2", "q3"  // Clobber List
   );
 }
 
@@ -296,7 +303,7 @@ void ScaleRowDown38_NEON(const uint8_t* src_ptr,
         "+r"(dst_ptr),   // %1
         "+r"(dst_width)  // %2
       : "r"(&kShuf38)    // %3
-      : "d0", "d1", "d2", "d3", "d4", "d5", "memory", "cc");
+      : "memory", "cc", "d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7");
 }
 
 // 32x3 -> 12x1
@@ -725,7 +732,7 @@ void ScaleRowUp2_Linear_16_NEON(const uint16_t* src_ptr,
         "+r"(dst_width),  // %2
         "+r"(src_temp)    // %3
       :
-      : "memory", "cc", "q0", "q1", "q2", "q15"  // Clobber List
+      : "memory", "cc", "q0", "q1", "q2", "q3", "q4", "q5", "q15"  // Clobber List
   );
 }
 
@@ -1439,6 +1446,43 @@ void ScaleUVRowDownEven_NEON(const uint8_t* src_ptr,
         "+r"(dst_width)     // %5
       : "r"(src_stepx * 8)  // %6
       : "memory", "cc", "d0");
+}
+
+// Scale UV columns by 3 box filter.
+// Reads 96 bytes (24 UV pixels) and writes 16 bytes (8 UV pixels) per loop.
+void ScaleUVAddCols3_NEON(int dst_width,
+                          int scaleval,
+                          const uint16_t* src_uv,
+                          uint8_t* dst_uv) {
+  asm volatile(
+      "vdup.16     d16, %[scaleval]              \n"
+      "1:                                        \n"
+      "vld3.32     {d0, d2, d4}, [%[src_uv]]!    \n"
+      "vld3.32     {d1, d3, d5}, [%[src_uv]]!    \n"
+      "vadd.u16    q0, q0, q1                    \n"
+      "vadd.u16    q0, q0, q2                    \n"
+      "vld3.32     {d2, d4, d6}, [%[src_uv]]!    \n"
+      "vld3.32     {d3, d5, d7}, [%[src_uv]]!    \n"
+      "vadd.u16    q1, q1, q2                    \n"
+      "vadd.u16    q1, q1, q3                    \n"
+      "vmull.u16   q2, d0, d16                   \n"
+      "vmull.u16   q3, d1, d16                   \n"
+      "vmull.u16   q9, d2, d16                   \n"
+      "vmull.u16   q10, d3, d16                  \n"
+      "vshrn.i32   d0, q2, #16                   \n"
+      "vshrn.i32   d1, q3, #16                   \n"
+      "vshrn.i32   d2, q9, #16                   \n"
+      "vshrn.i32   d3, q10, #16                  \n"
+      "vmovn.i16   d0, q0                        \n"
+      "vmovn.i16   d1, q1                        \n"
+      "subs        %[dst_width], %[dst_width], #8 \n"
+      "vst1.8      {q0}, [%[dst_uv]]!            \n"
+      "bgt         1b                            \n"
+      : [src_uv] "+r"(src_uv),       // %[src_uv]
+        [dst_uv] "+r"(dst_uv),       // %[dst_uv]
+        [dst_width] "+r"(dst_width)  // %[dst_width]
+      : [scaleval] "r"(scaleval)     // %[scaleval]
+      : "memory", "cc", "q0", "q1", "q2", "q3", "q8", "q9", "q10");
 }
 
 #endif  // defined(__ARM_NEON__) && !defined(__aarch64__)

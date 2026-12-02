@@ -1,8 +1,6 @@
 /*
  *  Copyright 2022 The LibYuv Project Authors. All rights reserved.
  *
- *  Copyright (c) 2022 Loongson Technology Corporation Limited
- *
  *  Use of this source code is governed by a BSD-style license
  *  that can be found in the LICENSE file in the root of the source
  *  tree. An additional intellectual property rights grant can be found
@@ -10,316 +8,211 @@
  *  be found in the AUTHORS file in the root of the source tree.
  */
 
+#include "libyuv/compare_row.h"
 #include "libyuv/row.h"
 
+// Note: every register written by an inline asm block (vector, general
+// purpose, mask/predicate, "cc" for flags and "memory" for stores) must be
+// listed in its clobber list, even when the ABI treats it as caller-saved.
+// With LTO/LTCG the compiler may keep values live in any register across the
+// asm statement, and other OS ABIs (e.g. Windows) differ in which registers
+// are callee-saved. List "memory" first, then "cc", then registers.
+
 #if !defined(LIBYUV_DISABLE_LSX) && defined(__loongarch_sx)
-#include "libyuv/loongson_intrinsics.h"
+
+#include "libyuv/basic_types.h"
 
 #ifdef __cplusplus
 namespace libyuv {
 extern "C" {
 #endif
 
-// Fill YUV -> RGB conversion constants into vectors
-#define YUVTORGB_SETUP(yuvconst, vr, ub, vg, ug, yg, yb) \
-  {                                                      \
-    ub = __lsx_vreplgr2vr_h(yuvconst->kUVToB[0]);        \
-    vr = __lsx_vreplgr2vr_h(yuvconst->kUVToR[1]);        \
-    ug = __lsx_vreplgr2vr_h(yuvconst->kUVToG[0]);        \
-    vg = __lsx_vreplgr2vr_h(yuvconst->kUVToG[1]);        \
-    yg = __lsx_vreplgr2vr_h(yuvconst->kYToRgb[0]);       \
-    yb = __lsx_vreplgr2vr_w(yuvconst->kYBiasToRgb[0]);   \
-  }
+void CopyRow_LSX(const uint8_t* src, uint8_t* dst, int count) {
+  asm volatile(
+      "1:\n\t"
+      "vld $vr0, %[src], 0\n\t"
+      "vst $vr0, %[dst], 0\n\t"
+      "addi.d %[src], %[src], 16\n\t"
+      "addi.d %[dst], %[dst], 16\n\t"
+      "addi.d %[cnt], %[cnt], -16\n\t"
+      "bnez %[cnt], 1b\n\t"
+      : [src] "+r"(src), [dst] "+r"(dst), [cnt] "+r"(count)
+      :
+      : "memory", "$vr0");
+}
 
-// Load 32 YUV422 pixel data
-#define READYUV422_D(psrc_y, psrc_u, psrc_v, out_y, uv_l, uv_h) \
-  {                                                             \
-    __m128i temp0, temp1;                                       \
-                                                                \
-    DUP2_ARG2(__lsx_vld, psrc_y, 0, psrc_u, 0, out_y, temp0);   \
-    temp1 = __lsx_vld(psrc_v, 0);                               \
-    temp0 = __lsx_vsub_b(temp0, const_80);                      \
-    temp1 = __lsx_vsub_b(temp1, const_80);                      \
-    temp0 = __lsx_vsllwil_h_b(temp0, 0);                        \
-    temp1 = __lsx_vsllwil_h_b(temp1, 0);                        \
-    uv_l = __lsx_vilvl_h(temp0, temp1);                         \
-    uv_h = __lsx_vilvh_h(temp0, temp1);                         \
-  }
+void SetRow_LSX(uint8_t* dst, uint8_t v8, int count) {
+  asm volatile(
+      "vreplgr2vr.b $vr0, %[val]\n\t"
+      "1:\n\t"
+      "vst $vr0, %[dst], 0\n\t"
+      "addi.d %[dst], %[dst], 16\n\t"
+      "addi.d %[cnt], %[cnt], -16\n\t"
+      "bnez %[cnt], 1b\n\t"
+      : [dst] "+r"(dst), [cnt] "+r"(count)
+      : [val] "r"(v8)
+      : "memory", "$vr0");
+}
 
-// Load 16 YUV422 pixel data
-#define READYUV422(psrc_y, psrc_u, psrc_v, out_y, uv) \
-  {                                                   \
-    __m128i temp0, temp1;                             \
-                                                      \
-    out_y = __lsx_vld(psrc_y, 0);                     \
-    temp0 = __lsx_vldrepl_d(psrc_u, 0);               \
-    temp1 = __lsx_vldrepl_d(psrc_v, 0);               \
-    uv = __lsx_vilvl_b(temp0, temp1);                 \
-    uv = __lsx_vsub_b(uv, const_80);                  \
-    uv = __lsx_vsllwil_h_b(uv, 0);                    \
-  }
+void ARGBSetRow_LSX(uint8_t* dst_argb, uint32_t v32, int width) {
+  asm volatile(
+      "vreplgr2vr.w $vr0, %[val]\n\t"
+      "1:\n\t"
+      "vst $vr0, %[dst], 0\n\t"
+      "addi.d %[dst], %[dst], 16\n\t"
+      "addi.d %[cnt], %[cnt], -4\n\t"
+      "bnez %[cnt], 1b\n\t"
+      : [dst] "+r"(dst_argb), [cnt] "+r"(width)
+      : [val] "r"(v32)
+      : "memory", "$vr0");
+}
 
-// Convert 16 pixels of YUV420 to RGB.
-#define YUVTORGB_D(in_y, in_uvl, in_uvh, ubvr, ugvg, yg, yb, b_l, b_h, g_l, \
-                   g_h, r_l, r_h)                                           \
-  {                                                                         \
-    __m128i u_l, u_h, v_l, v_h;                                             \
-    __m128i yl_ev, yl_od, yh_ev, yh_od;                                     \
-    __m128i temp0, temp1, temp2, temp3;                                     \
-                                                                            \
-    temp0 = __lsx_vilvl_b(in_y, in_y);                                      \
-    temp1 = __lsx_vilvh_b(in_y, in_y);                                      \
-    yl_ev = __lsx_vmulwev_w_hu_h(temp0, yg);                                \
-    yl_od = __lsx_vmulwod_w_hu_h(temp0, yg);                                \
-    yh_ev = __lsx_vmulwev_w_hu_h(temp1, yg);                                \
-    yh_od = __lsx_vmulwod_w_hu_h(temp1, yg);                                \
-    DUP4_ARG2(__lsx_vsrai_w, yl_ev, 16, yl_od, 16, yh_ev, 16, yh_od, 16,    \
-              yl_ev, yl_od, yh_ev, yh_od);                                  \
-    yl_ev = __lsx_vadd_w(yl_ev, yb);                                        \
-    yl_od = __lsx_vadd_w(yl_od, yb);                                        \
-    yh_ev = __lsx_vadd_w(yh_ev, yb);                                        \
-    yh_od = __lsx_vadd_w(yh_od, yb);                                        \
-    v_l = __lsx_vmulwev_w_h(in_uvl, ubvr);                                  \
-    u_l = __lsx_vmulwod_w_h(in_uvl, ubvr);                                  \
-    v_h = __lsx_vmulwev_w_h(in_uvh, ubvr);                                  \
-    u_h = __lsx_vmulwod_w_h(in_uvh, ubvr);                                  \
-    temp0 = __lsx_vadd_w(yl_ev, u_l);                                       \
-    temp1 = __lsx_vadd_w(yl_od, u_l);                                       \
-    temp2 = __lsx_vadd_w(yh_ev, u_h);                                       \
-    temp3 = __lsx_vadd_w(yh_od, u_h);                                       \
-    DUP4_ARG2(__lsx_vsrai_w, temp0, 6, temp1, 6, temp2, 6, temp3, 6, temp0, \
-              temp1, temp2, temp3);                                         \
-    DUP4_ARG1(__lsx_vclip255_w, temp0, temp1, temp2, temp3, temp0, temp1,   \
-              temp2, temp3);                                                \
-    b_l = __lsx_vpackev_h(temp1, temp0);                                    \
-    b_h = __lsx_vpackev_h(temp3, temp2);                                    \
-    temp0 = __lsx_vadd_w(yl_ev, v_l);                                       \
-    temp1 = __lsx_vadd_w(yl_od, v_l);                                       \
-    temp2 = __lsx_vadd_w(yh_ev, v_h);                                       \
-    temp3 = __lsx_vadd_w(yh_od, v_h);                                       \
-    DUP4_ARG2(__lsx_vsrai_w, temp0, 6, temp1, 6, temp2, 6, temp3, 6, temp0, \
-              temp1, temp2, temp3);                                         \
-    DUP4_ARG1(__lsx_vclip255_w, temp0, temp1, temp2, temp3, temp0, temp1,   \
-              temp2, temp3);                                                \
-    r_l = __lsx_vpackev_h(temp1, temp0);                                    \
-    r_h = __lsx_vpackev_h(temp3, temp2);                                    \
-    DUP2_ARG2(__lsx_vdp2_w_h, in_uvl, ugvg, in_uvh, ugvg, u_l, u_h);        \
-    temp0 = __lsx_vsub_w(yl_ev, u_l);                                       \
-    temp1 = __lsx_vsub_w(yl_od, u_l);                                       \
-    temp2 = __lsx_vsub_w(yh_ev, u_h);                                       \
-    temp3 = __lsx_vsub_w(yh_od, u_h);                                       \
-    DUP4_ARG2(__lsx_vsrai_w, temp0, 6, temp1, 6, temp2, 6, temp3, 6, temp0, \
-              temp1, temp2, temp3);                                         \
-    DUP4_ARG1(__lsx_vclip255_w, temp0, temp1, temp2, temp3, temp0, temp1,   \
-              temp2, temp3);                                                \
-    g_l = __lsx_vpackev_h(temp1, temp0);                                    \
-    g_h = __lsx_vpackev_h(temp3, temp2);                                    \
-  }
-
-// Convert 8 pixels of YUV420 to RGB.
-#define YUVTORGB(in_y, in_vu, vrub, vgug, yg, yb, out_b, out_g, out_r) \
-  {                                                                    \
-    __m128i y_ev, y_od, u_l, v_l;                                      \
-    __m128i tmp0, tmp1, tmp2, tmp3;                                    \
-                                                                       \
-    tmp0 = __lsx_vilvl_b(in_y, in_y);                                  \
-    y_ev = __lsx_vmulwev_w_hu_h(tmp0, yg);                             \
-    y_od = __lsx_vmulwod_w_hu_h(tmp0, yg);                             \
-    y_ev = __lsx_vsrai_w(y_ev, 16);                                    \
-    y_od = __lsx_vsrai_w(y_od, 16);                                    \
-    y_ev = __lsx_vadd_w(y_ev, yb);                                     \
-    y_od = __lsx_vadd_w(y_od, yb);                                     \
-    in_vu = __lsx_vilvl_b(zero, in_vu);                                \
-    in_vu = __lsx_vsub_h(in_vu, const_80);                             \
-    u_l = __lsx_vmulwev_w_h(in_vu, vrub);                              \
-    v_l = __lsx_vmulwod_w_h(in_vu, vrub);                              \
-    tmp0 = __lsx_vadd_w(y_ev, u_l);                                    \
-    tmp1 = __lsx_vadd_w(y_od, u_l);                                    \
-    tmp2 = __lsx_vadd_w(y_ev, v_l);                                    \
-    tmp3 = __lsx_vadd_w(y_od, v_l);                                    \
-    tmp0 = __lsx_vsrai_w(tmp0, 6);                                     \
-    tmp1 = __lsx_vsrai_w(tmp1, 6);                                     \
-    tmp2 = __lsx_vsrai_w(tmp2, 6);                                     \
-    tmp3 = __lsx_vsrai_w(tmp3, 6);                                     \
-    tmp0 = __lsx_vclip255_w(tmp0);                                     \
-    tmp1 = __lsx_vclip255_w(tmp1);                                     \
-    tmp2 = __lsx_vclip255_w(tmp2);                                     \
-    tmp3 = __lsx_vclip255_w(tmp3);                                     \
-    out_b = __lsx_vpackev_h(tmp1, tmp0);                               \
-    out_r = __lsx_vpackev_h(tmp3, tmp2);                               \
-    tmp0 = __lsx_vdp2_w_h(in_vu, vgug);                                \
-    tmp1 = __lsx_vsub_w(y_ev, tmp0);                                   \
-    tmp2 = __lsx_vsub_w(y_od, tmp0);                                   \
-    tmp1 = __lsx_vsrai_w(tmp1, 6);                                     \
-    tmp2 = __lsx_vsrai_w(tmp2, 6);                                     \
-    tmp1 = __lsx_vclip255_w(tmp1);                                     \
-    tmp2 = __lsx_vclip255_w(tmp2);                                     \
-    out_g = __lsx_vpackev_h(tmp2, tmp1);                               \
-  }
-
-// Convert I444 pixels of YUV420 to RGB.
-#define I444TORGB(in_yy, in_u, in_v, ub, vr, ugvg, yg, yb, out_b, out_g, \
-                  out_r)                                                 \
-  {                                                                      \
-    __m128i y_ev, y_od, u_ev, v_ev, u_od, v_od;                          \
-    __m128i tmp0, tmp1, tmp2, tmp3;                                      \
-                                                                         \
-    y_ev = __lsx_vmulwev_w_hu_h(in_yy, yg);                              \
-    y_od = __lsx_vmulwod_w_hu_h(in_yy, yg);                              \
-    y_ev = __lsx_vsrai_w(y_ev, 16);                                      \
-    y_od = __lsx_vsrai_w(y_od, 16);                                      \
-    y_ev = __lsx_vadd_w(y_ev, yb);                                       \
-    y_od = __lsx_vadd_w(y_od, yb);                                       \
-    in_u = __lsx_vsub_h(in_u, const_80);                                 \
-    in_v = __lsx_vsub_h(in_v, const_80);                                 \
-    u_ev = __lsx_vmulwev_w_h(in_u, ub);                                  \
-    u_od = __lsx_vmulwod_w_h(in_u, ub);                                  \
-    v_ev = __lsx_vmulwev_w_h(in_v, vr);                                  \
-    v_od = __lsx_vmulwod_w_h(in_v, vr);                                  \
-    tmp0 = __lsx_vadd_w(y_ev, u_ev);                                     \
-    tmp1 = __lsx_vadd_w(y_od, u_od);                                     \
-    tmp2 = __lsx_vadd_w(y_ev, v_ev);                                     \
-    tmp3 = __lsx_vadd_w(y_od, v_od);                                     \
-    tmp0 = __lsx_vsrai_w(tmp0, 6);                                       \
-    tmp1 = __lsx_vsrai_w(tmp1, 6);                                       \
-    tmp2 = __lsx_vsrai_w(tmp2, 6);                                       \
-    tmp3 = __lsx_vsrai_w(tmp3, 6);                                       \
-    tmp0 = __lsx_vclip255_w(tmp0);                                       \
-    tmp1 = __lsx_vclip255_w(tmp1);                                       \
-    tmp2 = __lsx_vclip255_w(tmp2);                                       \
-    tmp3 = __lsx_vclip255_w(tmp3);                                       \
-    out_b = __lsx_vpackev_h(tmp1, tmp0);                                 \
-    out_r = __lsx_vpackev_h(tmp3, tmp2);                                 \
-    u_ev = __lsx_vpackev_h(in_u, in_v);                                  \
-    u_od = __lsx_vpackod_h(in_u, in_v);                                  \
-    v_ev = __lsx_vdp2_w_h(u_ev, ugvg);                                   \
-    v_od = __lsx_vdp2_w_h(u_od, ugvg);                                   \
-    tmp0 = __lsx_vsub_w(y_ev, v_ev);                                     \
-    tmp1 = __lsx_vsub_w(y_od, v_od);                                     \
-    tmp0 = __lsx_vsrai_w(tmp0, 6);                                       \
-    tmp1 = __lsx_vsrai_w(tmp1, 6);                                       \
-    tmp0 = __lsx_vclip255_w(tmp0);                                       \
-    tmp1 = __lsx_vclip255_w(tmp1);                                       \
-    out_g = __lsx_vpackev_h(tmp1, tmp0);                                 \
-  }
-
-// Pack and Store 16 ARGB values.
-#define STOREARGB_D(a_l, a_h, r_l, r_h, g_l, g_h, b_l, b_h, pdst_argb) \
-  {                                                                    \
-    __m128i temp0, temp1, temp2, temp3;                                \
-    temp0 = __lsx_vpackev_b(g_l, b_l);                                 \
-    temp1 = __lsx_vpackev_b(a_l, r_l);                                 \
-    temp2 = __lsx_vpackev_b(g_h, b_h);                                 \
-    temp3 = __lsx_vpackev_b(a_h, r_h);                                 \
-    r_l = __lsx_vilvl_h(temp1, temp0);                                 \
-    r_h = __lsx_vilvh_h(temp1, temp0);                                 \
-    g_l = __lsx_vilvl_h(temp3, temp2);                                 \
-    g_h = __lsx_vilvh_h(temp3, temp2);                                 \
-    __lsx_vst(r_l, pdst_argb, 0);                                      \
-    __lsx_vst(r_h, pdst_argb, 16);                                     \
-    __lsx_vst(g_l, pdst_argb, 32);                                     \
-    __lsx_vst(g_h, pdst_argb, 48);                                     \
-    pdst_argb += 64;                                                   \
-  }
-
-// Pack and Store 8 ARGB values.
-#define STOREARGB(in_a, in_r, in_g, in_b, pdst_argb) \
-  {                                                  \
-    __m128i temp0, temp1;                            \
-    __m128i dst0, dst1;                              \
-                                                     \
-    temp0 = __lsx_vpackev_b(in_g, in_b);             \
-    temp1 = __lsx_vpackev_b(in_a, in_r);             \
-    dst0 = __lsx_vilvl_h(temp1, temp0);              \
-    dst1 = __lsx_vilvh_h(temp1, temp0);              \
-    __lsx_vst(dst0, pdst_argb, 0);                   \
-    __lsx_vst(dst1, pdst_argb, 16);                  \
-    pdst_argb += 32;                                 \
-  }
-
-#define RGBTOUV(_tmpb, _tmpg, _tmpr, _nexb, _nexg, _nexr, _dst0) \
-  {                                                              \
-    __m128i _tmp0, _tmp1, _tmp2, _tmp3, _tmp4, _tmp5;            \
-    __m128i _reg0, _reg1;                                        \
-    _tmp0 = __lsx_vaddwev_h_bu(_tmpb, _nexb);                    \
-    _tmp1 = __lsx_vaddwod_h_bu(_tmpb, _nexb);                    \
-    _tmp2 = __lsx_vaddwev_h_bu(_tmpg, _nexg);                    \
-    _tmp3 = __lsx_vaddwod_h_bu(_tmpg, _nexg);                    \
-    _reg0 = __lsx_vaddwev_h_bu(_tmpr, _nexr);                    \
-    _reg1 = __lsx_vaddwod_h_bu(_tmpr, _nexr);                    \
-    _tmp4 = __lsx_vaddwev_w_hu(_tmp0, _tmp1);                    \
-    _tmp5 = __lsx_vaddwod_w_hu(_tmp0, _tmp1);                    \
-    _tmp0 = __lsx_vilvl_w(_tmp5, _tmp4);                         \
-    _tmp1 = __lsx_vilvh_w(_tmp5, _tmp4);                         \
-    _tmpb = __lsx_vssrarni_hu_w(_tmp1, _tmp0, 2);                \
-    _tmp4 = __lsx_vaddwev_w_hu(_tmp2, _tmp3);                    \
-    _tmp5 = __lsx_vaddwod_w_hu(_tmp2, _tmp3);                    \
-    _tmp2 = __lsx_vilvl_w(_tmp5, _tmp4);                         \
-    _tmp3 = __lsx_vilvh_w(_tmp5, _tmp4);                         \
-    _tmpg = __lsx_vssrarni_hu_w(_tmp3, _tmp2, 2);                \
-    _tmp4 = __lsx_vaddwev_w_hu(_reg0, _reg1);                    \
-    _tmp5 = __lsx_vaddwod_w_hu(_reg0, _reg1);                    \
-    _tmp0 = __lsx_vilvl_w(_tmp5, _tmp4);                         \
-    _tmp1 = __lsx_vilvh_w(_tmp5, _tmp4);                         \
-    _tmpr = __lsx_vssrarni_hu_w(_tmp1, _tmp0, 2);                \
-    _reg0 = __lsx_vmadd_h(const_8000, const_112, _tmpb);         \
-    _reg1 = __lsx_vmadd_h(const_8000, const_112, _tmpr);         \
-    _reg0 = __lsx_vmsub_h(_reg0, const_74, _tmpg);               \
-    _reg1 = __lsx_vmsub_h(_reg1, const_94, _tmpg);               \
-    _reg0 = __lsx_vmsub_h(_reg0, const_38, _tmpr);               \
-    _reg1 = __lsx_vmsub_h(_reg1, const_18, _tmpb);               \
-    _dst0 = __lsx_vpickod_b(_reg1, _reg0);                       \
-  }
-
-void MirrorRow_LSX(const uint8_t* src, uint8_t* dst, int width) {
-  int x;
-  int len = width / 32;
-  __m128i src0, src1;
-  __m128i shuffler = {0x08090A0B0C0D0E0F, 0x0001020304050607};
-  src += width - 32;
-  for (x = 0; x < len; x++) {
-    DUP2_ARG2(__lsx_vld, src, 0, src, 16, src0, src1);
-    DUP2_ARG3(__lsx_vshuf_b, src0, src0, shuffler, src1, src1, shuffler, src0,
-              src1);
-    __lsx_vst(src1, dst, 0);
-    __lsx_vst(src0, dst, 16);
-    dst += 32;
-    src -= 32;
-  }
+void MirrorRow_LSX(const uint8_t* src_y, uint8_t* dst_y, int width) {
+  static const uint8_t kRev[16] = {15, 14, 13, 12, 11, 10, 9, 8,
+                                   7,  6,  5,  4,  3,  2,  1, 0};
+  src_y += width - 16;
+  asm volatile(
+      "vld $vr1, %[rev], 0\n\t"
+      "1:\n\t"
+      "vld $vr0, %[src], 0\n\t"
+      "vshuf.b $vr0, $vr0, $vr0, $vr1\n\t"
+      "vst $vr0, %[dst], 0\n\t"
+      "addi.d %[src], %[src], -16\n\t"
+      "addi.d %[dst], %[dst], 16\n\t"
+      "addi.d %[cnt], %[cnt], -16\n\t"
+      "bnez %[cnt], 1b\n\t"
+      : [src] "+r"(src_y), [dst] "+r"(dst_y), [cnt] "+r"(width)
+      : [rev] "r"(kRev)
+      : "memory", "$vr0", "$vr1");
 }
 
 void MirrorUVRow_LSX(const uint8_t* src_uv, uint8_t* dst_uv, int width) {
-  int x;
-  int len = width / 8;
-  __m128i src, dst;
-  __m128i shuffler = {0x0004000500060007, 0x0000000100020003};
-
-  src_uv += (width - 8) << 1;
-  for (x = 0; x < len; x++) {
-    src = __lsx_vld(src_uv, 0);
-    dst = __lsx_vshuf_h(shuffler, src, src);
-    __lsx_vst(dst, dst_uv, 0);
-    src_uv -= 16;
-    dst_uv += 16;
-  }
+  static const uint8_t kRevUV[16] = {14, 15, 12, 13, 10, 11, 8, 9,
+                                     6,  7,  4,  5,  2,  3,  0, 1};
+  src_uv += width * 2 - 16;
+  asm volatile(
+      "vld $vr1, %[rev], 0\n\t"
+      "1:\n\t"
+      "vld $vr0, %[src], 0\n\t"
+      "vshuf.b $vr0, $vr0, $vr0, $vr1\n\t"
+      "vst $vr0, %[dst], 0\n\t"
+      "addi.d %[src], %[src], -16\n\t"
+      "addi.d %[dst], %[dst], 16\n\t"
+      "addi.d %[cnt], %[cnt], -8\n\t"
+      "bnez %[cnt], 1b\n\t"
+      : [src] "+r"(src_uv), [dst] "+r"(dst_uv), [cnt] "+r"(width)
+      : [rev] "r"(kRevUV)
+      : "memory", "$vr0", "$vr1");
 }
 
-void ARGBMirrorRow_LSX(const uint8_t* src, uint8_t* dst, int width) {
-  int x;
-  int len = width / 8;
-  __m128i src0, src1;
-  __m128i shuffler = {0x0B0A09080F0E0D0C, 0x0302010007060504};
+void ARGBMirrorRow_LSX(const uint8_t* src_argb, uint8_t* dst_argb, int width) {
+  src_argb += width * 4 - 16;
+  asm volatile(
+      "1:\n\t"
+      "vld $vr0, %[src], 0\n\t"
+      "vshuf4i.w $vr0, $vr0, 0x1b\n\t"
+      "vst $vr0, %[dst], 0\n\t"
+      "addi.d %[src], %[src], -16\n\t"
+      "addi.d %[dst], %[dst], 16\n\t"
+      "addi.d %[cnt], %[cnt], -4\n\t"
+      "bnez %[cnt], 1b\n\t"
+      : [src] "+r"(src_argb), [dst] "+r"(dst_argb), [cnt] "+r"(width)
+      :
+      : "memory", "$vr0");
+}
 
-  src += (width * 4) - 32;
-  for (x = 0; x < len; x++) {
-    DUP2_ARG2(__lsx_vld, src, 0, src, 16, src0, src1);
-    DUP2_ARG3(__lsx_vshuf_b, src0, src0, shuffler, src1, src1, shuffler, src0,
-              src1);
-    __lsx_vst(src1, dst, 0);
-    __lsx_vst(src0, dst, 16);
-    dst += 32;
-    src -= 32;
-  }
+void MirrorSplitUVRow_LSX(const uint8_t* src_uv,
+                          uint8_t* dst_u,
+                          uint8_t* dst_v,
+                          int width) {
+  static const uint8_t kRevUV[16] = {14, 15, 12, 13, 10, 11, 8, 9,
+                                     6,  7,  4,  5,  2,  3,  0, 1};
+  src_uv += width * 2 - 32;
+  asm volatile(
+      "vld $vr4, %[rev], 0\n\t"
+      "1:\n\t"
+      "vld $vr0, %[src], 16\n\t"
+      "vld $vr1, %[src], 0\n\t"
+      "vshuf.b $vr0, $vr0, $vr0, $vr4\n\t"
+      "vshuf.b $vr1, $vr1, $vr1, $vr4\n\t"
+      "vpickev.b $vr2, $vr1, $vr0\n\t"
+      "vpickod.b $vr3, $vr1, $vr0\n\t"
+      "vst $vr2, %[du], 0\n\t"
+      "vst $vr3, %[dv], 0\n\t"
+      "addi.d %[src], %[src], -32\n\t"
+      "addi.d %[du], %[du], 16\n\t"
+      "addi.d %[dv], %[dv], 16\n\t"
+      "addi.d %[cnt], %[cnt], -16\n\t"
+      "bnez %[cnt], 1b\n\t"
+      :
+      [src] "+r"(src_uv), [du] "+r"(dst_u), [dv] "+r"(dst_v), [cnt] "+r"(width)
+      : [rev] "r"(kRevUV)
+      : "memory", "$vr0", "$vr1", "$vr2", "$vr3", "$vr4");
+}
+
+void SplitUVRow_LSX(const uint8_t* src_uv,
+                    uint8_t* dst_u,
+                    uint8_t* dst_v,
+                    int width) {
+  asm volatile(
+      "1:\n\t"
+      "vld $vr0, %[src], 0\n\t"
+      "vld $vr1, %[src], 16\n\t"
+      "vpickev.b $vr2, $vr1, $vr0\n\t"
+      "vpickod.b $vr3, $vr1, $vr0\n\t"
+      "vst $vr2, %[du], 0\n\t"
+      "vst $vr3, %[dv], 0\n\t"
+      "addi.d %[src], %[src], 32\n\t"
+      "addi.d %[du], %[du], 16\n\t"
+      "addi.d %[dv], %[dv], 16\n\t"
+      "addi.d %[cnt], %[cnt], -16\n\t"
+      "bnez %[cnt], 1b\n\t"
+      :
+      [src] "+r"(src_uv), [du] "+r"(dst_u), [dv] "+r"(dst_v), [cnt] "+r"(width)
+      :
+      : "memory", "$vr0", "$vr1", "$vr2", "$vr3");
+}
+
+void MergeUVRow_LSX(const uint8_t* src_u,
+                    const uint8_t* src_v,
+                    uint8_t* dst_uv,
+                    int width) {
+  asm volatile(
+      "1:\n\t"
+      "vld $vr0, %[su], 0\n\t"
+      "vld $vr1, %[sv], 0\n\t"
+      "vilvl.b $vr2, $vr1, $vr0\n\t"
+      "vilvh.b $vr3, $vr1, $vr0\n\t"
+      "vst $vr2, %[dst], 0\n\t"
+      "vst $vr3, %[dst], 16\n\t"
+      "addi.d %[su], %[su], 16\n\t"
+      "addi.d %[sv], %[sv], 16\n\t"
+      "addi.d %[dst], %[dst], 32\n\t"
+      "addi.d %[cnt], %[cnt], -16\n\t"
+      "bnez %[cnt], 1b\n\t"
+      :
+      [su] "+r"(src_u), [sv] "+r"(src_v), [dst] "+r"(dst_uv), [cnt] "+r"(width)
+      :
+      : "memory", "$vr0", "$vr1", "$vr2", "$vr3");
+}
+
+void ARGBExtractAlphaRow_LSX(const uint8_t* src_argb,
+                             uint8_t* dst_a,
+                             int width) {
+  asm volatile(
+      "1:\n\t"
+      "vld $vr0, %[src], 0\n\t"
+      "vld $vr1, %[src], 16\n\t"
+      "vpickod.b $vr0, $vr1, $vr0\n\t"
+      "vpickod.b $vr0, $vr0, $vr0\n\t"
+      "vstelm.d $vr0, %[dst], 0, 0\n\t"
+      "addi.d %[src], %[src], 32\n\t"
+      "addi.d %[dst], %[dst], 8\n\t"
+      "addi.d %[cnt], %[cnt], -8\n\t"
+      "bnez %[cnt], 1b\n\t"
+      : [src] "+r"(src_argb), [dst] "+r"(dst_a), [cnt] "+r"(width)
+      :
+      : "memory", "$vr0", "$vr1");
 }
 
 void I422ToYUY2Row_LSX(const uint8_t* src_y,
@@ -327,24 +220,26 @@ void I422ToYUY2Row_LSX(const uint8_t* src_y,
                        const uint8_t* src_v,
                        uint8_t* dst_yuy2,
                        int width) {
-  int x;
-  int len = width / 16;
-  __m128i src_u0, src_v0, src_y0, vec_uv0;
-  __m128i vec_yuy2_0, vec_yuy2_1;
-
-  for (x = 0; x < len; x++) {
-    DUP2_ARG2(__lsx_vld, src_u, 0, src_v, 0, src_u0, src_v0);
-    src_y0 = __lsx_vld(src_y, 0);
-    vec_uv0 = __lsx_vilvl_b(src_v0, src_u0);
-    vec_yuy2_0 = __lsx_vilvl_b(vec_uv0, src_y0);
-    vec_yuy2_1 = __lsx_vilvh_b(vec_uv0, src_y0);
-    __lsx_vst(vec_yuy2_0, dst_yuy2, 0);
-    __lsx_vst(vec_yuy2_1, dst_yuy2, 16);
-    src_u += 8;
-    src_v += 8;
-    src_y += 16;
-    dst_yuy2 += 32;
-  }
+  asm volatile(
+      "1:\n\t"
+      "vld $vr0, %[sy], 0\n\t"
+      "vldrepl.d $vr1, %[su], 0\n\t"
+      "vldrepl.d $vr2, %[sv], 0\n\t"
+      "vilvl.b $vr3, $vr2, $vr1\n\t"
+      "vilvl.b $vr4, $vr3, $vr0\n\t"
+      "vilvh.b $vr5, $vr3, $vr0\n\t"
+      "vst $vr4, %[dst], 0\n\t"
+      "vst $vr5, %[dst], 16\n\t"
+      "addi.d %[sy], %[sy], 16\n\t"
+      "addi.d %[su], %[su], 8\n\t"
+      "addi.d %[sv], %[sv], 8\n\t"
+      "addi.d %[dst], %[dst], 32\n\t"
+      "addi.d %[cnt], %[cnt], -16\n\t"
+      "bnez %[cnt], 1b\n\t"
+      : [sy] "+r"(src_y), [su] "+r"(src_u), [sv] "+r"(src_v),
+        [dst] "+r"(dst_yuy2), [cnt] "+r"(width)
+      :
+      : "memory", "$vr0", "$vr1", "$vr2", "$vr3", "$vr4", "$vr5");
 }
 
 void I422ToUYVYRow_LSX(const uint8_t* src_y,
@@ -352,24 +247,168 @@ void I422ToUYVYRow_LSX(const uint8_t* src_y,
                        const uint8_t* src_v,
                        uint8_t* dst_uyvy,
                        int width) {
-  int x;
-  int len = width / 16;
-  __m128i src_u0, src_v0, src_y0, vec_uv0;
-  __m128i vec_uyvy0, vec_uyvy1;
+  asm volatile(
+      "1:\n\t"
+      "vld $vr0, %[sy], 0\n\t"
+      "vldrepl.d $vr1, %[su], 0\n\t"
+      "vldrepl.d $vr2, %[sv], 0\n\t"
+      "vilvl.b $vr3, $vr2, $vr1\n\t"
+      "vilvl.b $vr4, $vr0, $vr3\n\t"
+      "vilvh.b $vr5, $vr0, $vr3\n\t"
+      "vst $vr4, %[dst], 0\n\t"
+      "vst $vr5, %[dst], 16\n\t"
+      "addi.d %[sy], %[sy], 16\n\t"
+      "addi.d %[su], %[su], 8\n\t"
+      "addi.d %[sv], %[sv], 8\n\t"
+      "addi.d %[dst], %[dst], 32\n\t"
+      "addi.d %[cnt], %[cnt], -16\n\t"
+      "bnez %[cnt], 1b\n\t"
+      : [sy] "+r"(src_y), [su] "+r"(src_u), [sv] "+r"(src_v),
+        [dst] "+r"(dst_uyvy), [cnt] "+r"(width)
+      :
+      : "memory", "$vr0", "$vr1", "$vr2", "$vr3", "$vr4", "$vr5");
+}
 
-  for (x = 0; x < len; x++) {
-    DUP2_ARG2(__lsx_vld, src_u, 0, src_v, 0, src_u0, src_v0);
-    src_y0 = __lsx_vld(src_y, 0);
-    vec_uv0 = __lsx_vilvl_b(src_v0, src_u0);
-    vec_uyvy0 = __lsx_vilvl_b(src_y0, vec_uv0);
-    vec_uyvy1 = __lsx_vilvh_b(src_y0, vec_uv0);
-    __lsx_vst(vec_uyvy0, dst_uyvy, 0);
-    __lsx_vst(vec_uyvy1, dst_uyvy, 16);
-    src_u += 8;
-    src_v += 8;
-    src_y += 16;
-    dst_uyvy += 32;
-  }
+void YUY2ToYRow_LSX(const uint8_t* src_yuy2, uint8_t* dst_y, int width) {
+  asm volatile(
+      "1:\n\t"
+      "vld $vr0, %[src], 0\n\t"
+      "vld $vr1, %[src], 16\n\t"
+      "vpickev.b $vr2, $vr1, $vr0\n\t"
+      "vst $vr2, %[dst], 0\n\t"
+      "addi.d %[src], %[src], 32\n\t"
+      "addi.d %[dst], %[dst], 16\n\t"
+      "addi.d %[cnt], %[cnt], -16\n\t"
+      "bnez %[cnt], 1b\n\t"
+      : [src] "+r"(src_yuy2), [dst] "+r"(dst_y), [cnt] "+r"(width)
+      :
+      : "memory", "$vr0", "$vr1", "$vr2");
+}
+
+void UYVYToYRow_LSX(const uint8_t* src_uyvy, uint8_t* dst_y, int width) {
+  asm volatile(
+      "1:\n\t"
+      "vld $vr0, %[src], 0\n\t"
+      "vld $vr1, %[src], 16\n\t"
+      "vpickod.b $vr2, $vr1, $vr0\n\t"
+      "vst $vr2, %[dst], 0\n\t"
+      "addi.d %[src], %[src], 32\n\t"
+      "addi.d %[dst], %[dst], 16\n\t"
+      "addi.d %[cnt], %[cnt], -16\n\t"
+      "bnez %[cnt], 1b\n\t"
+      : [src] "+r"(src_uyvy), [dst] "+r"(dst_y), [cnt] "+r"(width)
+      :
+      : "memory", "$vr0", "$vr1", "$vr2");
+}
+
+void YUY2ToUV422Row_LSX(const uint8_t* src_yuy2,
+                        uint8_t* dst_u,
+                        uint8_t* dst_v,
+                        int width) {
+  asm volatile(
+      "1:\n\t"
+      "vld $vr0, %[src], 0\n\t"
+      "vld $vr1, %[src], 16\n\t"
+      "vpickod.b $vr2, $vr1, $vr0\n\t"
+      "vpickev.b $vr3, $vr2, $vr2\n\t"
+      "vpickod.b $vr4, $vr2, $vr2\n\t"
+      "vstelm.d $vr3, %[du], 0, 0\n\t"
+      "vstelm.d $vr4, %[dv], 0, 0\n\t"
+      "addi.d %[src], %[src], 32\n\t"
+      "addi.d %[du], %[du], 8\n\t"
+      "addi.d %[dv], %[dv], 8\n\t"
+      "addi.d %[cnt], %[cnt], -16\n\t"
+      "bnez %[cnt], 1b\n\t"
+      : [src] "+r"(src_yuy2), [du] "+r"(dst_u), [dv] "+r"(dst_v),
+        [cnt] "+r"(width)
+      :
+      : "memory", "$vr0", "$vr1", "$vr2", "$vr3", "$vr4");
+}
+
+void UYVYToUV422Row_LSX(const uint8_t* src_uyvy,
+                        uint8_t* dst_u,
+                        uint8_t* dst_v,
+                        int width) {
+  asm volatile(
+      "1:\n\t"
+      "vld $vr0, %[src], 0\n\t"
+      "vld $vr1, %[src], 16\n\t"
+      "vpickev.b $vr2, $vr1, $vr0\n\t"
+      "vpickev.b $vr3, $vr2, $vr2\n\t"
+      "vpickod.b $vr4, $vr2, $vr2\n\t"
+      "vstelm.d $vr3, %[du], 0, 0\n\t"
+      "vstelm.d $vr4, %[dv], 0, 0\n\t"
+      "addi.d %[src], %[src], 32\n\t"
+      "addi.d %[du], %[du], 8\n\t"
+      "addi.d %[dv], %[dv], 8\n\t"
+      "addi.d %[cnt], %[cnt], -16\n\t"
+      "bnez %[cnt], 1b\n\t"
+      : [src] "+r"(src_uyvy), [du] "+r"(dst_u), [dv] "+r"(dst_v),
+        [cnt] "+r"(width)
+      :
+      : "memory", "$vr0", "$vr1", "$vr2", "$vr3", "$vr4");
+}
+
+void YUY2ToUVRow_LSX(const uint8_t* src_yuy2,
+                     int src_stride_yuy2,
+                     uint8_t* dst_u,
+                     uint8_t* dst_v,
+                     int width) {
+  const uint8_t* next_yuy2 = src_yuy2 + src_stride_yuy2;
+  asm volatile(
+      "1:\n\t"
+      "vld $vr0, %[s0], 0\n\t"
+      "vld $vr1, %[s0], 16\n\t"
+      "vld $vr2, %[s1], 0\n\t"
+      "vld $vr3, %[s1], 16\n\t"
+      "vpickod.b $vr0, $vr1, $vr0\n\t"
+      "vpickod.b $vr2, $vr3, $vr2\n\t"
+      "vavgr.bu $vr0, $vr0, $vr2\n\t"
+      "vpickev.b $vr1, $vr0, $vr0\n\t"
+      "vpickod.b $vr2, $vr0, $vr0\n\t"
+      "vstelm.d $vr1, %[du], 0, 0\n\t"
+      "vstelm.d $vr2, %[dv], 0, 0\n\t"
+      "addi.d %[s0], %[s0], 32\n\t"
+      "addi.d %[s1], %[s1], 32\n\t"
+      "addi.d %[du], %[du], 8\n\t"
+      "addi.d %[dv], %[dv], 8\n\t"
+      "addi.d %[cnt], %[cnt], -16\n\t"
+      "bnez %[cnt], 1b\n\t"
+      : [s0] "+r"(src_yuy2), [s1] "+r"(next_yuy2), [du] "+r"(dst_u),
+        [dv] "+r"(dst_v), [cnt] "+r"(width)
+      :
+      : "memory", "$vr0", "$vr1", "$vr2", "$vr3");
+}
+
+void UYVYToUVRow_LSX(const uint8_t* src_uyvy,
+                     int src_stride_uyvy,
+                     uint8_t* dst_u,
+                     uint8_t* dst_v,
+                     int width) {
+  const uint8_t* next_uyvy = src_uyvy + src_stride_uyvy;
+  asm volatile(
+      "1:\n\t"
+      "vld $vr0, %[s0], 0\n\t"
+      "vld $vr1, %[s0], 16\n\t"
+      "vld $vr2, %[s1], 0\n\t"
+      "vld $vr3, %[s1], 16\n\t"
+      "vpickev.b $vr0, $vr1, $vr0\n\t"
+      "vpickev.b $vr2, $vr3, $vr2\n\t"
+      "vavgr.bu $vr0, $vr0, $vr2\n\t"
+      "vpickev.b $vr1, $vr0, $vr0\n\t"
+      "vpickod.b $vr2, $vr0, $vr0\n\t"
+      "vstelm.d $vr1, %[du], 0, 0\n\t"
+      "vstelm.d $vr2, %[dv], 0, 0\n\t"
+      "addi.d %[s0], %[s0], 32\n\t"
+      "addi.d %[s1], %[s1], 32\n\t"
+      "addi.d %[du], %[du], 8\n\t"
+      "addi.d %[dv], %[dv], 8\n\t"
+      "addi.d %[cnt], %[cnt], -16\n\t"
+      "bnez %[cnt], 1b\n\t"
+      : [s0] "+r"(src_uyvy), [s1] "+r"(next_uyvy), [du] "+r"(dst_u),
+        [dv] "+r"(dst_v), [cnt] "+r"(width)
+      :
+      : "memory", "$vr0", "$vr1", "$vr2", "$vr3");
 }
 
 void I422ToARGBRow_LSX(const uint8_t* src_y,
@@ -378,58 +417,106 @@ void I422ToARGBRow_LSX(const uint8_t* src_y,
                        uint8_t* dst_argb,
                        const struct YuvConstants* yuvconstants,
                        int width) {
-  int x;
-  int len = width / 16;
-  __m128i vec_yb, vec_yg, vec_ub, vec_ug, vec_vr, vec_vg;
-  __m128i vec_ubvr, vec_ugvg;
-  __m128i alpha = __lsx_vldi(0xFF);
-  __m128i const_80 = __lsx_vldi(0x80);
-
-  YUVTORGB_SETUP(yuvconstants, vec_vr, vec_ub, vec_vg, vec_ug, vec_yg, vec_yb);
-  vec_ubvr = __lsx_vilvl_h(vec_ub, vec_vr);
-  vec_ugvg = __lsx_vilvl_h(vec_ug, vec_vg);
-
-  for (x = 0; x < len; x++) {
-    __m128i y, uv_l, uv_h, b_l, b_h, g_l, g_h, r_l, r_h;
-
-    READYUV422_D(src_y, src_u, src_v, y, uv_l, uv_h);
-    YUVTORGB_D(y, uv_l, uv_h, vec_ubvr, vec_ugvg, vec_yg, vec_yb, b_l, b_h, g_l,
-               g_h, r_l, r_h);
-    STOREARGB_D(alpha, alpha, r_l, r_h, g_l, g_h, b_l, b_h, dst_argb);
-    src_y += 16;
-    src_u += 8;
-    src_v += 8;
-  }
+  asm volatile(
+      "vldrepl.w $vr20, %[c], 0\n\t"
+      "vldrepl.w $vr21, %[c], 32\n\t"
+      "vldrepl.w $vr22, %[c], 64\n\t"
+      "vldrepl.h $vr23, %[c], 96\n\t"
+      "vldrepl.h $vr24, %[c], 128\n\t"
+      "vldi $vr5, 0xff\n\t"
+      "1:\n\t"
+      "vldrepl.d $vr0, %[sy], 0\n\t"
+      "vldrepl.w $vr10, %[su], 0\n\t"
+      "vldrepl.w $vr11, %[sv], 0\n\t"
+      "vilvl.b $vr10, $vr10, $vr10\n\t"
+      "vilvl.b $vr11, $vr11, $vr11\n\t"
+      "vilvl.b $vr1, $vr11, $vr10\n\t"
+      "vilvl.b $vr0, $vr0, $vr0\n\t"
+      "vxori.b $vr1, $vr1, 0x80\n\t"
+      "vmuh.hu $vr0, $vr0, $vr23\n\t"
+      "vadd.h $vr0, $vr0, $vr24\n\t"
+      "vmulwev.h.bu.b $vr2, $vr20, $vr1\n\t"
+      "vmulwod.h.bu.b $vr4, $vr22, $vr1\n\t"
+      "vmulwev.h.bu.b $vr3, $vr21, $vr1\n\t"
+      "vmaddwod.h.bu.b $vr3, $vr21, $vr1\n\t"
+      "vsadd.h $vr2, $vr0, $vr2\n\t"
+      "vsadd.h $vr4, $vr0, $vr4\n\t"
+      "vssub.h $vr3, $vr0, $vr3\n\t"
+      "vssrani.bu.h $vr2, $vr2, 6\n\t"
+      "vssrani.bu.h $vr3, $vr3, 6\n\t"
+      "vssrani.bu.h $vr4, $vr4, 6\n\t"
+      "vilvl.b $vr6, $vr3, $vr2\n\t"
+      "vilvl.b $vr7, $vr5, $vr4\n\t"
+      "vilvl.h $vr8, $vr7, $vr6\n\t"
+      "vilvh.h $vr9, $vr7, $vr6\n\t"
+      "vst $vr8, %[dst], 0\n\t"
+      "vst $vr9, %[dst], 16\n\t"
+      "addi.d %[sy], %[sy], 8\n\t"
+      "addi.d %[su], %[su], 4\n\t"
+      "addi.d %[sv], %[sv], 4\n\t"
+      "addi.d %[dst], %[dst], 32\n\t"
+      "addi.d %[cnt], %[cnt], -8\n\t"
+      "bnez %[cnt], 1b\n\t"
+      : [sy] "+r"(src_y), [su] "+r"(src_u), [sv] "+r"(src_v),
+        [dst] "+r"(dst_argb), [cnt] "+r"(width)
+      : [c] "r"(yuvconstants)
+      : "memory", "$vr0", "$vr1", "$vr2", "$vr3", "$vr4", "$vr5", "$vr6",
+        "$vr7", "$vr8", "$vr9", "$vr10", "$vr11", "$vr20", "$vr21", "$vr22",
+        "$vr23", "$vr24");
 }
 
 void I422ToRGBARow_LSX(const uint8_t* src_y,
                        const uint8_t* src_u,
                        const uint8_t* src_v,
-                       uint8_t* dst_rgba,
+                       uint8_t* dst_argb,
                        const struct YuvConstants* yuvconstants,
                        int width) {
-  int x;
-  int len = width / 16;
-  __m128i vec_yb, vec_yg, vec_ub, vec_vr, vec_ug, vec_vg;
-  __m128i vec_ubvr, vec_ugvg;
-  __m128i alpha = __lsx_vldi(0xFF);
-  __m128i const_80 = __lsx_vldi(0x80);
-
-  YUVTORGB_SETUP(yuvconstants, vec_vr, vec_ub, vec_vg, vec_ug, vec_yg, vec_yb);
-  vec_ubvr = __lsx_vilvl_h(vec_ub, vec_vr);
-  vec_ugvg = __lsx_vilvl_h(vec_ug, vec_vg);
-
-  for (x = 0; x < len; x++) {
-    __m128i y, uv_l, uv_h, b_l, b_h, g_l, g_h, r_l, r_h;
-
-    READYUV422_D(src_y, src_u, src_v, y, uv_l, uv_h);
-    YUVTORGB_D(y, uv_l, uv_h, vec_ubvr, vec_ugvg, vec_yg, vec_yb, b_l, b_h, g_l,
-               g_h, r_l, r_h);
-    STOREARGB_D(r_l, r_h, g_l, g_h, b_l, b_h, alpha, alpha, dst_rgba);
-    src_y += 16;
-    src_u += 8;
-    src_v += 8;
-  }
+  asm volatile(
+      "vldrepl.w $vr20, %[c], 0\n\t"
+      "vldrepl.w $vr21, %[c], 32\n\t"
+      "vldrepl.w $vr22, %[c], 64\n\t"
+      "vldrepl.h $vr23, %[c], 96\n\t"
+      "vldrepl.h $vr24, %[c], 128\n\t"
+      "vldi $vr5, 0xff\n\t"
+      "1:\n\t"
+      "vldrepl.d $vr0, %[sy], 0\n\t"
+      "vldrepl.w $vr10, %[su], 0\n\t"
+      "vldrepl.w $vr11, %[sv], 0\n\t"
+      "vilvl.b $vr10, $vr10, $vr10\n\t"
+      "vilvl.b $vr11, $vr11, $vr11\n\t"
+      "vilvl.b $vr1, $vr11, $vr10\n\t"
+      "vilvl.b $vr0, $vr0, $vr0\n\t"
+      "vxori.b $vr1, $vr1, 0x80\n\t"
+      "vmuh.hu $vr0, $vr0, $vr23\n\t"
+      "vadd.h $vr0, $vr0, $vr24\n\t"
+      "vmulwev.h.bu.b $vr2, $vr20, $vr1\n\t"
+      "vmulwod.h.bu.b $vr4, $vr22, $vr1\n\t"
+      "vmulwev.h.bu.b $vr3, $vr21, $vr1\n\t"
+      "vmaddwod.h.bu.b $vr3, $vr21, $vr1\n\t"
+      "vsadd.h $vr2, $vr0, $vr2\n\t"
+      "vsadd.h $vr4, $vr0, $vr4\n\t"
+      "vssub.h $vr3, $vr0, $vr3\n\t"
+      "vssrani.bu.h $vr2, $vr2, 6\n\t"
+      "vssrani.bu.h $vr3, $vr3, 6\n\t"
+      "vssrani.bu.h $vr4, $vr4, 6\n\t"
+      "vilvl.b $vr6, $vr2, $vr5\n\t"
+      "vilvl.b $vr7, $vr4, $vr3\n\t"
+      "vilvl.h $vr8, $vr7, $vr6\n\t"
+      "vilvh.h $vr9, $vr7, $vr6\n\t"
+      "vst $vr8, %[dst], 0\n\t"
+      "vst $vr9, %[dst], 16\n\t"
+      "addi.d %[sy], %[sy], 8\n\t"
+      "addi.d %[su], %[su], 4\n\t"
+      "addi.d %[sv], %[sv], 4\n\t"
+      "addi.d %[dst], %[dst], 32\n\t"
+      "addi.d %[cnt], %[cnt], -8\n\t"
+      "bnez %[cnt], 1b\n\t"
+      : [sy] "+r"(src_y), [su] "+r"(src_u), [sv] "+r"(src_v),
+        [dst] "+r"(dst_argb), [cnt] "+r"(width)
+      : [c] "r"(yuvconstants)
+      : "memory", "$vr0", "$vr1", "$vr2", "$vr3", "$vr4", "$vr5", "$vr6",
+        "$vr7", "$vr8", "$vr9", "$vr10", "$vr11", "$vr20", "$vr21", "$vr22",
+        "$vr23", "$vr24");
 }
 
 void I422AlphaToARGBRow_LSX(const uint8_t* src_y,
@@ -439,41 +526,53 @@ void I422AlphaToARGBRow_LSX(const uint8_t* src_y,
                             uint8_t* dst_argb,
                             const struct YuvConstants* yuvconstants,
                             int width) {
-  int x;
-  int len = width / 16;
-  int res = width & 15;
-  __m128i vec_yb, vec_yg, vec_ub, vec_vr, vec_ug, vec_vg;
-  __m128i vec_ubvr, vec_ugvg;
-  __m128i zero = __lsx_vldi(0);
-  __m128i const_80 = __lsx_vldi(0x80);
-
-  YUVTORGB_SETUP(yuvconstants, vec_vr, vec_ub, vec_vg, vec_ug, vec_yg, vec_yb);
-  vec_ubvr = __lsx_vilvl_h(vec_ub, vec_vr);
-  vec_ugvg = __lsx_vilvl_h(vec_ug, vec_vg);
-
-  for (x = 0; x < len; x++) {
-    __m128i y, uv_l, uv_h, b_l, b_h, g_l, g_h, r_l, r_h, a_l, a_h;
-
-    y = __lsx_vld(src_a, 0);
-    a_l = __lsx_vilvl_b(zero, y);
-    a_h = __lsx_vilvh_b(zero, y);
-    READYUV422_D(src_y, src_u, src_v, y, uv_l, uv_h);
-    YUVTORGB_D(y, uv_l, uv_h, vec_ubvr, vec_ugvg, vec_yg, vec_yb, b_l, b_h, g_l,
-               g_h, r_l, r_h);
-    STOREARGB_D(a_l, a_h, r_l, r_h, g_l, g_h, b_l, b_h, dst_argb);
-    src_y += 16;
-    src_u += 8;
-    src_v += 8;
-    src_a += 16;
-  }
-  if (res) {
-    __m128i y, uv, r, g, b, a;
-    a = __lsx_vld(src_a, 0);
-    a = __lsx_vsllwil_hu_bu(a, 0);
-    READYUV422(src_y, src_u, src_v, y, uv);
-    YUVTORGB(y, uv, vec_ubvr, vec_ugvg, vec_yg, vec_yb, b, g, r);
-    STOREARGB(a, r, g, b, dst_argb);
-  }
+  asm volatile(
+      "vldrepl.w $vr20, %[c], 0\n\t"
+      "vldrepl.w $vr21, %[c], 32\n\t"
+      "vldrepl.w $vr22, %[c], 64\n\t"
+      "vldrepl.h $vr23, %[c], 96\n\t"
+      "vldrepl.h $vr24, %[c], 128\n\t"
+      "1:\n\t"
+      "vldrepl.d $vr0, %[sy], 0\n\t"
+      "vldrepl.w $vr10, %[su], 0\n\t"
+      "vldrepl.w $vr11, %[sv], 0\n\t"
+      "vilvl.b $vr10, $vr10, $vr10\n\t"
+      "vilvl.b $vr11, $vr11, $vr11\n\t"
+      "vilvl.b $vr1, $vr11, $vr10\n\t"
+      "vldrepl.d $vr5, %[sa], 0\n\t"
+      "vilvl.b $vr0, $vr0, $vr0\n\t"
+      "vxori.b $vr1, $vr1, 0x80\n\t"
+      "vmuh.hu $vr0, $vr0, $vr23\n\t"
+      "vadd.h $vr0, $vr0, $vr24\n\t"
+      "vmulwev.h.bu.b $vr2, $vr20, $vr1\n\t"
+      "vmulwod.h.bu.b $vr4, $vr22, $vr1\n\t"
+      "vmulwev.h.bu.b $vr3, $vr21, $vr1\n\t"
+      "vmaddwod.h.bu.b $vr3, $vr21, $vr1\n\t"
+      "vsadd.h $vr2, $vr0, $vr2\n\t"
+      "vsadd.h $vr4, $vr0, $vr4\n\t"
+      "vssub.h $vr3, $vr0, $vr3\n\t"
+      "vssrani.bu.h $vr2, $vr2, 6\n\t"
+      "vssrani.bu.h $vr3, $vr3, 6\n\t"
+      "vssrani.bu.h $vr4, $vr4, 6\n\t"
+      "vilvl.b $vr6, $vr3, $vr2\n\t"
+      "vilvl.b $vr7, $vr5, $vr4\n\t"
+      "vilvl.h $vr8, $vr7, $vr6\n\t"
+      "vilvh.h $vr9, $vr7, $vr6\n\t"
+      "vst $vr8, %[dst], 0\n\t"
+      "vst $vr9, %[dst], 16\n\t"
+      "addi.d %[sy], %[sy], 8\n\t"
+      "addi.d %[su], %[su], 4\n\t"
+      "addi.d %[sv], %[sv], 4\n\t"
+      "addi.d %[sa], %[sa], 8\n\t"
+      "addi.d %[dst], %[dst], 32\n\t"
+      "addi.d %[cnt], %[cnt], -8\n\t"
+      "bnez %[cnt], 1b\n\t"
+      : [sy] "+r"(src_y), [su] "+r"(src_u), [sv] "+r"(src_v),
+        [dst] "+r"(dst_argb), [cnt] "+r"(width), [sa] "+r"(src_a)
+      : [c] "r"(yuvconstants)
+      : "memory", "$vr0", "$vr1", "$vr2", "$vr3", "$vr4", "$vr5", "$vr6",
+        "$vr7", "$vr8", "$vr9", "$vr10", "$vr11", "$vr20", "$vr21", "$vr22",
+        "$vr23", "$vr24");
 }
 
 void I422ToRGB24Row_LSX(const uint8_t* src_y,
@@ -481,1206 +580,256 @@ void I422ToRGB24Row_LSX(const uint8_t* src_y,
                         const uint8_t* src_v,
                         uint8_t* dst_argb,
                         const struct YuvConstants* yuvconstants,
-                        int32_t width) {
-  int x;
-  int len = width / 16;
-  __m128i vec_yb, vec_yg, vec_ub, vec_vr, vec_ug, vec_vg;
-  __m128i vec_ubvr, vec_ugvg;
-  __m128i const_80 = __lsx_vldi(0x80);
-  __m128i shuffler0 = {0x0504120302100100, 0x0A18090816070614};
-  __m128i shuffler1 = {0x1E0F0E1C0D0C1A0B, 0x1E0F0E1C0D0C1A0B};
-
-  YUVTORGB_SETUP(yuvconstants, vec_vr, vec_ub, vec_vg, vec_ug, vec_yg, vec_yb);
-  vec_ubvr = __lsx_vilvl_h(vec_ub, vec_vr);
-  vec_ugvg = __lsx_vilvl_h(vec_ug, vec_vg);
-
-  for (x = 0; x < len; x++) {
-    __m128i y, uv_l, uv_h, b_l, b_h, g_l, g_h, r_l, r_h;
-    __m128i temp0, temp1, temp2, temp3;
-
-    READYUV422_D(src_y, src_u, src_v, y, uv_l, uv_h);
-    YUVTORGB_D(y, uv_l, uv_h, vec_ubvr, vec_ugvg, vec_yg, vec_yb, b_l, b_h, g_l,
-               g_h, r_l, r_h);
-    temp0 = __lsx_vpackev_b(g_l, b_l);
-    temp1 = __lsx_vpackev_b(g_h, b_h);
-    DUP4_ARG3(__lsx_vshuf_b, r_l, temp0, shuffler1, r_h, temp1, shuffler1, r_l,
-              temp0, shuffler0, r_h, temp1, shuffler0, temp2, temp3, temp0,
-              temp1);
-
-    b_l = __lsx_vilvl_d(temp1, temp2);
-    b_h = __lsx_vilvh_d(temp3, temp1);
-    __lsx_vst(temp0, dst_argb, 0);
-    __lsx_vst(b_l, dst_argb, 16);
-    __lsx_vst(b_h, dst_argb, 32);
-    dst_argb += 48;
-    src_y += 16;
-    src_u += 8;
-    src_v += 8;
-  }
+                        int width) {
+  static const uint8_t kShuf0[16] = {0,  1,  2,  4,  5,  6,  8,  9,
+                                     10, 12, 13, 14, 16, 17, 18, 20};
+  static const uint8_t kShuf1[16] = {21, 22, 24, 25, 26, 28, 29, 30,
+                                     0,  0,  0,  0,  0,  0,  0,  0};
+  asm volatile(
+      "vldrepl.w $vr20, %[c], 0\n\t"
+      "vldrepl.w $vr21, %[c], 32\n\t"
+      "vldrepl.w $vr22, %[c], 64\n\t"
+      "vldrepl.h $vr23, %[c], 96\n\t"
+      "vldrepl.h $vr24, %[c], 128\n\t"
+      "vld $vr12, %[s0], 0\n\t"
+      "vld $vr13, %[s1], 0\n\t"
+      "1:\n\t"
+      "vldrepl.d $vr0, %[sy], 0\n\t"
+      "vldrepl.w $vr10, %[su], 0\n\t"
+      "vldrepl.w $vr11, %[sv], 0\n\t"
+      "vilvl.b $vr10, $vr10, $vr10\n\t"
+      "vilvl.b $vr11, $vr11, $vr11\n\t"
+      "vilvl.b $vr1, $vr11, $vr10\n\t"
+      "vilvl.b $vr0, $vr0, $vr0\n\t"
+      "vxori.b $vr1, $vr1, 0x80\n\t"
+      "vmuh.hu $vr0, $vr0, $vr23\n\t"
+      "vadd.h $vr0, $vr0, $vr24\n\t"
+      "vmulwev.h.bu.b $vr2, $vr20, $vr1\n\t"
+      "vmulwod.h.bu.b $vr4, $vr22, $vr1\n\t"
+      "vmulwev.h.bu.b $vr3, $vr21, $vr1\n\t"
+      "vmaddwod.h.bu.b $vr3, $vr21, $vr1\n\t"
+      "vsadd.h $vr2, $vr0, $vr2\n\t"
+      "vsadd.h $vr4, $vr0, $vr4\n\t"
+      "vssub.h $vr3, $vr0, $vr3\n\t"
+      "vssrani.bu.h $vr2, $vr2, 6\n\t"
+      "vssrani.bu.h $vr3, $vr3, 6\n\t"
+      "vssrani.bu.h $vr4, $vr4, 6\n\t"
+      "vilvl.b $vr6, $vr3, $vr2\n\t"
+      "vilvl.b $vr7, $vr4, $vr4\n\t"
+      "vilvl.h $vr8, $vr7, $vr6\n\t"
+      "vilvh.h $vr9, $vr7, $vr6\n\t"
+      "vshuf.b $vr10, $vr9, $vr8, $vr12\n\t"
+      "vshuf.b $vr11, $vr9, $vr8, $vr13\n\t"
+      "vst $vr10, %[dst], 0\n\t"
+      "vstelm.d $vr11, %[dst], 16, 0\n\t"
+      "addi.d %[sy], %[sy], 8\n\t"
+      "addi.d %[su], %[su], 4\n\t"
+      "addi.d %[sv], %[sv], 4\n\t"
+      "addi.d %[dst], %[dst], 24\n\t"
+      "addi.d %[cnt], %[cnt], -8\n\t"
+      "bnez %[cnt], 1b\n\t"
+      : [sy] "+r"(src_y), [su] "+r"(src_u), [sv] "+r"(src_v),
+        [dst] "+r"(dst_argb), [cnt] "+r"(width)
+      : [c] "r"(yuvconstants), [s0] "r"(kShuf0), [s1] "r"(kShuf1)
+      : "memory", "$vr0", "$vr1", "$vr2", "$vr3", "$vr4", "$vr6", "$vr7",
+        "$vr8", "$vr9", "$vr10", "$vr11", "$vr12", "$vr13", "$vr20", "$vr21",
+        "$vr22", "$vr23", "$vr24");
 }
 
-// TODO(fbarchard): Consider AND instead of shift to isolate 5 upper bits of R.
 void I422ToRGB565Row_LSX(const uint8_t* src_y,
                          const uint8_t* src_u,
                          const uint8_t* src_v,
-                         uint8_t* dst_rgb565,
+                         uint8_t* dst_argb,
                          const struct YuvConstants* yuvconstants,
                          int width) {
-  int x;
-  int len = width / 16;
-  __m128i vec_yb, vec_yg, vec_ub, vec_vr, vec_ug, vec_vg;
-  __m128i vec_ubvr, vec_ugvg;
-  __m128i const_80 = __lsx_vldi(0x80);
-
-  YUVTORGB_SETUP(yuvconstants, vec_vr, vec_ub, vec_vg, vec_ug, vec_yg, vec_yb);
-  vec_ubvr = __lsx_vilvl_h(vec_ub, vec_vr);
-  vec_ugvg = __lsx_vilvl_h(vec_ug, vec_vg);
-
-  for (x = 0; x < len; x++) {
-    __m128i y, uv_l, uv_h, b_l, b_h, g_l, g_h, r_l, r_h;
-
-    READYUV422_D(src_y, src_u, src_v, y, uv_l, uv_h);
-    YUVTORGB_D(y, uv_l, uv_h, vec_ubvr, vec_ugvg, vec_yg, vec_yb, b_l, b_h, g_l,
-               g_h, r_l, r_h);
-    b_l = __lsx_vsrli_h(b_l, 3);
-    b_h = __lsx_vsrli_h(b_h, 3);
-    g_l = __lsx_vsrli_h(g_l, 2);
-    g_h = __lsx_vsrli_h(g_h, 2);
-    r_l = __lsx_vsrli_h(r_l, 3);
-    r_h = __lsx_vsrli_h(r_h, 3);
-    r_l = __lsx_vslli_h(r_l, 11);
-    r_h = __lsx_vslli_h(r_h, 11);
-    g_l = __lsx_vslli_h(g_l, 5);
-    g_h = __lsx_vslli_h(g_h, 5);
-    r_l = __lsx_vor_v(r_l, g_l);
-    r_l = __lsx_vor_v(r_l, b_l);
-    r_h = __lsx_vor_v(r_h, g_h);
-    r_h = __lsx_vor_v(r_h, b_h);
-    __lsx_vst(r_l, dst_rgb565, 0);
-    __lsx_vst(r_h, dst_rgb565, 16);
-    dst_rgb565 += 32;
-    src_y += 16;
-    src_u += 8;
-    src_v += 8;
-  }
+  asm volatile(
+      "vldrepl.w $vr20, %[c], 0\n\t"
+      "vldrepl.w $vr21, %[c], 32\n\t"
+      "vldrepl.w $vr22, %[c], 64\n\t"
+      "vldrepl.h $vr23, %[c], 96\n\t"
+      "vldrepl.h $vr24, %[c], 128\n\t"
+      "vldi $vr14, 31\n\t"
+      "vsrli.h $vr14, $vr14, 8\n\t"
+      "vldi $vr15, 63\n\t"
+      "vsrli.h $vr15, $vr15, 8\n\t"
+      "1:\n\t"
+      "vldrepl.d $vr0, %[sy], 0\n\t"
+      "vldrepl.w $vr10, %[su], 0\n\t"
+      "vldrepl.w $vr11, %[sv], 0\n\t"
+      "vilvl.b $vr10, $vr10, $vr10\n\t"
+      "vilvl.b $vr11, $vr11, $vr11\n\t"
+      "vilvl.b $vr1, $vr11, $vr10\n\t"
+      "vilvl.b $vr0, $vr0, $vr0\n\t"
+      "vxori.b $vr1, $vr1, 0x80\n\t"
+      "vmuh.hu $vr0, $vr0, $vr23\n\t"
+      "vadd.h $vr0, $vr0, $vr24\n\t"
+      "vmulwev.h.bu.b $vr2, $vr20, $vr1\n\t"
+      "vmulwod.h.bu.b $vr4, $vr22, $vr1\n\t"
+      "vmulwev.h.bu.b $vr3, $vr21, $vr1\n\t"
+      "vmaddwod.h.bu.b $vr3, $vr21, $vr1\n\t"
+      "vsadd.h $vr2, $vr0, $vr2\n\t"
+      "vsadd.h $vr4, $vr0, $vr4\n\t"
+      "vssub.h $vr3, $vr0, $vr3\n\t"
+      "vssrani.bu.h $vr2, $vr2, 6\n\t"
+      "vssrani.bu.h $vr3, $vr3, 6\n\t"
+      "vssrani.bu.h $vr4, $vr4, 6\n\t"
+      "vsrli.b $vr2, $vr2, 3\n\t"
+      "vsrli.b $vr3, $vr3, 2\n\t"
+      "vsrli.b $vr4, $vr4, 3\n\t"
+      "vilvl.b $vr2, $vr2, $vr2\n\t"
+      "vilvl.b $vr3, $vr3, $vr3\n\t"
+      "vilvl.b $vr4, $vr4, $vr4\n\t"
+      "vand.v $vr2, $vr2, $vr14\n\t"
+      "vand.v $vr3, $vr3, $vr15\n\t"
+      "vand.v $vr4, $vr4, $vr14\n\t"
+      "vslli.h $vr3, $vr3, 5\n\t"
+      "vslli.h $vr4, $vr4, 11\n\t"
+      "vor.v $vr2, $vr2, $vr3\n\t"
+      "vor.v $vr2, $vr2, $vr4\n\t"
+      "vst $vr2, %[dst], 0\n\t"
+      "addi.d %[sy], %[sy], 8\n\t"
+      "addi.d %[su], %[su], 4\n\t"
+      "addi.d %[sv], %[sv], 4\n\t"
+      "addi.d %[dst], %[dst], 16\n\t"
+      "addi.d %[cnt], %[cnt], -8\n\t"
+      "bnez %[cnt], 1b\n\t"
+      : [sy] "+r"(src_y), [su] "+r"(src_u), [sv] "+r"(src_v),
+        [dst] "+r"(dst_argb), [cnt] "+r"(width)
+      : [c] "r"(yuvconstants)
+      : "memory", "$vr0", "$vr1", "$vr2", "$vr3", "$vr4", "$vr10", "$vr11",
+        "$vr14", "$vr15", "$vr20", "$vr21", "$vr22", "$vr23", "$vr24");
 }
 
-// TODO(fbarchard): Consider AND instead of shift to isolate 4 upper bits of G.
 void I422ToARGB4444Row_LSX(const uint8_t* src_y,
                            const uint8_t* src_u,
                            const uint8_t* src_v,
-                           uint8_t* dst_argb4444,
+                           uint8_t* dst_argb,
                            const struct YuvConstants* yuvconstants,
                            int width) {
-  int x;
-  int len = width / 16;
-  __m128i vec_yb, vec_yg, vec_ub, vec_vr, vec_ug, vec_vg;
-  __m128i vec_ubvr, vec_ugvg;
-  __m128i const_80 = __lsx_vldi(0x80);
-  __m128i alpha = (__m128i)v2u64{0xF000F000F000F000, 0xF000F000F000F000};
-  __m128i mask = {0x00F000F000F000F0, 0x00F000F000F000F0};
-
-  YUVTORGB_SETUP(yuvconstants, vec_vr, vec_ub, vec_vg, vec_ug, vec_yg, vec_yb);
-  vec_ubvr = __lsx_vilvl_h(vec_ub, vec_vr);
-  vec_ugvg = __lsx_vilvl_h(vec_ug, vec_vg);
-
-  for (x = 0; x < len; x++) {
-    __m128i y, uv_l, uv_h, b_l, b_h, g_l, g_h, r_l, r_h;
-
-    READYUV422_D(src_y, src_u, src_v, y, uv_l, uv_h);
-    YUVTORGB_D(y, uv_l, uv_h, vec_ubvr, vec_ugvg, vec_yg, vec_yb, b_l, b_h, g_l,
-               g_h, r_l, r_h);
-    b_l = __lsx_vsrli_h(b_l, 4);
-    b_h = __lsx_vsrli_h(b_h, 4);
-    r_l = __lsx_vsrli_h(r_l, 4);
-    r_h = __lsx_vsrli_h(r_h, 4);
-    g_l = __lsx_vand_v(g_l, mask);
-    g_h = __lsx_vand_v(g_h, mask);
-    r_l = __lsx_vslli_h(r_l, 8);
-    r_h = __lsx_vslli_h(r_h, 8);
-    r_l = __lsx_vor_v(r_l, alpha);
-    r_h = __lsx_vor_v(r_h, alpha);
-    r_l = __lsx_vor_v(r_l, g_l);
-    r_h = __lsx_vor_v(r_h, g_h);
-    r_l = __lsx_vor_v(r_l, b_l);
-    r_h = __lsx_vor_v(r_h, b_h);
-    __lsx_vst(r_l, dst_argb4444, 0);
-    __lsx_vst(r_h, dst_argb4444, 16);
-    dst_argb4444 += 32;
-    src_y += 16;
-    src_u += 8;
-    src_v += 8;
-  }
+  asm volatile(
+      "vldrepl.w $vr20, %[c], 0\n\t"
+      "vldrepl.w $vr21, %[c], 32\n\t"
+      "vldrepl.w $vr22, %[c], 64\n\t"
+      "vldrepl.h $vr23, %[c], 96\n\t"
+      "vldrepl.h $vr24, %[c], 128\n\t"
+      "vldi $vr14, 15\n\t"
+      "vsrli.h $vr14, $vr14, 8\n\t"
+      "vldi $vr15, 240\n\t"
+      "vsrli.h $vr15, $vr15, 8\n\t"
+      "vslli.h $vr15, $vr15, 8\n\t"
+      "1:\n\t"
+      "vldrepl.d $vr0, %[sy], 0\n\t"
+      "vldrepl.w $vr10, %[su], 0\n\t"
+      "vldrepl.w $vr11, %[sv], 0\n\t"
+      "vilvl.b $vr10, $vr10, $vr10\n\t"
+      "vilvl.b $vr11, $vr11, $vr11\n\t"
+      "vilvl.b $vr1, $vr11, $vr10\n\t"
+      "vilvl.b $vr0, $vr0, $vr0\n\t"
+      "vxori.b $vr1, $vr1, 0x80\n\t"
+      "vmuh.hu $vr0, $vr0, $vr23\n\t"
+      "vadd.h $vr0, $vr0, $vr24\n\t"
+      "vmulwev.h.bu.b $vr2, $vr20, $vr1\n\t"
+      "vmulwod.h.bu.b $vr4, $vr22, $vr1\n\t"
+      "vmulwev.h.bu.b $vr3, $vr21, $vr1\n\t"
+      "vmaddwod.h.bu.b $vr3, $vr21, $vr1\n\t"
+      "vsadd.h $vr2, $vr0, $vr2\n\t"
+      "vsadd.h $vr4, $vr0, $vr4\n\t"
+      "vssub.h $vr3, $vr0, $vr3\n\t"
+      "vssrani.bu.h $vr2, $vr2, 6\n\t"
+      "vssrani.bu.h $vr3, $vr3, 6\n\t"
+      "vssrani.bu.h $vr4, $vr4, 6\n\t"
+      "vsrli.b $vr2, $vr2, 4\n\t"
+      "vsrli.b $vr3, $vr3, 4\n\t"
+      "vsrli.b $vr4, $vr4, 4\n\t"
+      "vilvl.b $vr2, $vr2, $vr2\n\t"
+      "vilvl.b $vr3, $vr3, $vr3\n\t"
+      "vilvl.b $vr4, $vr4, $vr4\n\t"
+      "vand.v $vr2, $vr2, $vr14\n\t"
+      "vand.v $vr3, $vr3, $vr14\n\t"
+      "vand.v $vr4, $vr4, $vr14\n\t"
+      "vslli.h $vr3, $vr3, 4\n\t"
+      "vslli.h $vr4, $vr4, 8\n\t"
+      "vor.v $vr2, $vr2, $vr3\n\t"
+      "vor.v $vr2, $vr2, $vr4\n\t"
+      "vor.v $vr2, $vr2, $vr15\n\t"
+      "vst $vr2, %[dst], 0\n\t"
+      "addi.d %[sy], %[sy], 8\n\t"
+      "addi.d %[su], %[su], 4\n\t"
+      "addi.d %[sv], %[sv], 4\n\t"
+      "addi.d %[dst], %[dst], 16\n\t"
+      "addi.d %[cnt], %[cnt], -8\n\t"
+      "bnez %[cnt], 1b\n\t"
+      : [sy] "+r"(src_y), [su] "+r"(src_u), [sv] "+r"(src_v),
+        [dst] "+r"(dst_argb), [cnt] "+r"(width)
+      : [c] "r"(yuvconstants)
+      : "memory", "$vr0", "$vr1", "$vr2", "$vr3", "$vr4", "$vr10", "$vr11",
+        "$vr14", "$vr15", "$vr20", "$vr21", "$vr22", "$vr23", "$vr24");
 }
 
 void I422ToARGB1555Row_LSX(const uint8_t* src_y,
                            const uint8_t* src_u,
                            const uint8_t* src_v,
-                           uint8_t* dst_argb1555,
+                           uint8_t* dst_argb,
                            const struct YuvConstants* yuvconstants,
                            int width) {
-  int x;
-  int len = width / 16;
-  __m128i vec_yb, vec_yg, vec_ub, vec_vr, vec_ug, vec_vg;
-  __m128i vec_ubvr, vec_ugvg;
-  __m128i const_80 = __lsx_vldi(0x80);
-  __m128i alpha = (__m128i)v2u64{0x8000800080008000, 0x8000800080008000};
-
-  YUVTORGB_SETUP(yuvconstants, vec_vr, vec_ub, vec_vg, vec_ug, vec_yg, vec_yb);
-  vec_ubvr = __lsx_vilvl_h(vec_ub, vec_vr);
-  vec_ugvg = __lsx_vilvl_h(vec_ug, vec_vg);
-
-  for (x = 0; x < len; x++) {
-    __m128i y, uv_l, uv_h, b_l, b_h, g_l, g_h, r_l, r_h;
-
-    READYUV422_D(src_y, src_u, src_v, y, uv_l, uv_h);
-    YUVTORGB_D(y, uv_l, uv_h, vec_ubvr, vec_ugvg, vec_yg, vec_yb, b_l, b_h, g_l,
-               g_h, r_l, r_h);
-    b_l = __lsx_vsrli_h(b_l, 3);
-    b_h = __lsx_vsrli_h(b_h, 3);
-    g_l = __lsx_vsrli_h(g_l, 3);
-
-    g_h = __lsx_vsrli_h(g_h, 3);
-    g_l = __lsx_vslli_h(g_l, 5);
-    g_h = __lsx_vslli_h(g_h, 5);
-    r_l = __lsx_vsrli_h(r_l, 3);
-    r_h = __lsx_vsrli_h(r_h, 3);
-    r_l = __lsx_vslli_h(r_l, 10);
-    r_h = __lsx_vslli_h(r_h, 10);
-    r_l = __lsx_vor_v(r_l, alpha);
-    r_h = __lsx_vor_v(r_h, alpha);
-    r_l = __lsx_vor_v(r_l, g_l);
-    r_h = __lsx_vor_v(r_h, g_h);
-    r_l = __lsx_vor_v(r_l, b_l);
-    r_h = __lsx_vor_v(r_h, b_h);
-    __lsx_vst(r_l, dst_argb1555, 0);
-    __lsx_vst(r_h, dst_argb1555, 16);
-    dst_argb1555 += 32;
-    src_y += 16;
-    src_u += 8;
-    src_v += 8;
-  }
-}
-
-void YUY2ToYRow_LSX(const uint8_t* src_yuy2, uint8_t* dst_y, int width) {
-  int x;
-  int len = width / 16;
-  __m128i src0, src1, dst0;
-
-  for (x = 0; x < len; x++) {
-    DUP2_ARG2(__lsx_vld, src_yuy2, 0, src_yuy2, 16, src0, src1);
-    dst0 = __lsx_vpickev_b(src1, src0);
-    __lsx_vst(dst0, dst_y, 0);
-    src_yuy2 += 32;
-    dst_y += 16;
-  }
-}
-
-void YUY2ToUVRow_LSX(const uint8_t* src_yuy2,
-                     int src_stride_yuy2,
-                     uint8_t* dst_u,
-                     uint8_t* dst_v,
-                     int width) {
-  const uint8_t* src_yuy2_next = src_yuy2 + src_stride_yuy2;
-  int x;
-  int len = width / 16;
-  __m128i src0, src1, src2, src3;
-  __m128i tmp0, dst0, dst1;
-
-  for (x = 0; x < len; x++) {
-    DUP4_ARG2(__lsx_vld, src_yuy2, 0, src_yuy2, 16, src_yuy2_next, 0,
-              src_yuy2_next, 16, src0, src1, src2, src3);
-    src0 = __lsx_vpickod_b(src1, src0);
-    src1 = __lsx_vpickod_b(src3, src2);
-    tmp0 = __lsx_vavgr_bu(src1, src0);
-    dst0 = __lsx_vpickev_b(tmp0, tmp0);
-    dst1 = __lsx_vpickod_b(tmp0, tmp0);
-    __lsx_vstelm_d(dst0, dst_u, 0, 0);
-    __lsx_vstelm_d(dst1, dst_v, 0, 0);
-    src_yuy2 += 32;
-    src_yuy2_next += 32;
-    dst_u += 8;
-    dst_v += 8;
-  }
-}
-
-void YUY2ToUV422Row_LSX(const uint8_t* src_yuy2,
-                        uint8_t* dst_u,
-                        uint8_t* dst_v,
-                        int width) {
-  int x;
-  int len = width / 16;
-  __m128i src0, src1, tmp0, dst0, dst1;
-
-  for (x = 0; x < len; x++) {
-    DUP2_ARG2(__lsx_vld, src_yuy2, 0, src_yuy2, 16, src0, src1);
-    tmp0 = __lsx_vpickod_b(src1, src0);
-    dst0 = __lsx_vpickev_b(tmp0, tmp0);
-    dst1 = __lsx_vpickod_b(tmp0, tmp0);
-    __lsx_vstelm_d(dst0, dst_u, 0, 0);
-    __lsx_vstelm_d(dst1, dst_v, 0, 0);
-    src_yuy2 += 32;
-    dst_u += 8;
-    dst_v += 8;
-  }
-}
-
-void UYVYToYRow_LSX(const uint8_t* src_uyvy, uint8_t* dst_y, int width) {
-  int x;
-  int len = width / 16;
-  __m128i src0, src1, dst0;
-
-  for (x = 0; x < len; x++) {
-    DUP2_ARG2(__lsx_vld, src_uyvy, 0, src_uyvy, 16, src0, src1);
-    dst0 = __lsx_vpickod_b(src1, src0);
-    __lsx_vst(dst0, dst_y, 0);
-    src_uyvy += 32;
-    dst_y += 16;
-  }
-}
-
-void UYVYToUVRow_LSX(const uint8_t* src_uyvy,
-                     int src_stride_uyvy,
-                     uint8_t* dst_u,
-                     uint8_t* dst_v,
-                     int width) {
-  const uint8_t* src_uyvy_next = src_uyvy + src_stride_uyvy;
-  int x;
-  int len = width / 16;
-  __m128i src0, src1, src2, src3, tmp0, dst0, dst1;
-
-  for (x = 0; x < len; x++) {
-    DUP4_ARG2(__lsx_vld, src_uyvy, 0, src_uyvy, 16, src_uyvy_next, 0,
-              src_uyvy_next, 16, src0, src1, src2, src3);
-    src0 = __lsx_vpickev_b(src1, src0);
-    src1 = __lsx_vpickev_b(src3, src2);
-    tmp0 = __lsx_vavgr_bu(src1, src0);
-    dst0 = __lsx_vpickev_b(tmp0, tmp0);
-    dst1 = __lsx_vpickod_b(tmp0, tmp0);
-    __lsx_vstelm_d(dst0, dst_u, 0, 0);
-    __lsx_vstelm_d(dst1, dst_v, 0, 0);
-    src_uyvy += 32;
-    src_uyvy_next += 32;
-    dst_u += 8;
-    dst_v += 8;
-  }
-}
-
-void UYVYToUV422Row_LSX(const uint8_t* src_uyvy,
-                        uint8_t* dst_u,
-                        uint8_t* dst_v,
-                        int width) {
-  int x;
-  int len = width / 16;
-  __m128i src0, src1, tmp0, dst0, dst1;
-
-  for (x = 0; x < len; x++) {
-    DUP2_ARG2(__lsx_vld, src_uyvy, 0, src_uyvy, 16, src0, src1);
-    tmp0 = __lsx_vpickev_b(src1, src0);
-    dst0 = __lsx_vpickev_b(tmp0, tmp0);
-    dst1 = __lsx_vpickod_b(tmp0, tmp0);
-    __lsx_vstelm_d(dst0, dst_u, 0, 0);
-    __lsx_vstelm_d(dst1, dst_v, 0, 0);
-    src_uyvy += 32;
-    dst_u += 8;
-    dst_v += 8;
-  }
-}
-void ARGBToRGB24Row_LSX(const uint8_t* src_argb, uint8_t* dst_rgb, int width) {
-  int x;
-  int len = (width / 16) - 1;
-  __m128i src0, src1, src2, src3;
-  __m128i tmp0, tmp1, tmp2, tmp3;
-  __m128i shuf = {0x0908060504020100, 0x000000000E0D0C0A};
-  for (x = 0; x < len; x++) {
-    DUP4_ARG2(__lsx_vld, src_argb, 0, src_argb, 16, src_argb, 32, src_argb, 48,
-              src0, src1, src2, src3);
-    tmp0 = __lsx_vshuf_b(src0, src0, shuf);
-    tmp1 = __lsx_vshuf_b(src1, src1, shuf);
-    tmp2 = __lsx_vshuf_b(src2, src2, shuf);
-    tmp3 = __lsx_vshuf_b(src3, src3, shuf);
-    __lsx_vst(tmp0, dst_rgb, 0);
-    __lsx_vst(tmp1, dst_rgb, 12);
-    __lsx_vst(tmp2, dst_rgb, 24);
-    __lsx_vst(tmp3, dst_rgb, 36);
-    dst_rgb += 48;
-    src_argb += 64;
-  }
-  DUP4_ARG2(__lsx_vld, src_argb, 0, src_argb, 16, src_argb, 32, src_argb, 48,
-            src0, src1, src2, src3);
-  tmp0 = __lsx_vshuf_b(src0, src0, shuf);
-  tmp1 = __lsx_vshuf_b(src1, src1, shuf);
-  tmp2 = __lsx_vshuf_b(src2, src2, shuf);
-  tmp3 = __lsx_vshuf_b(src3, src3, shuf);
-  __lsx_vst(tmp0, dst_rgb, 0);
-  __lsx_vst(tmp1, dst_rgb, 12);
-  __lsx_vst(tmp2, dst_rgb, 24);
-  dst_rgb += 36;
-  __lsx_vst(tmp3, dst_rgb, 0);
-}
-
-void ARGBToRAWRow_LSX(const uint8_t* src_argb, uint8_t* dst_rgb, int width) {
-  int x;
-  int len = (width / 16) - 1;
-  __m128i src0, src1, src2, src3;
-  __m128i tmp0, tmp1, tmp2, tmp3;
-  __m128i shuf = {0x090A040506000102, 0x000000000C0D0E08};
-  for (x = 0; x < len; x++) {
-    DUP4_ARG2(__lsx_vld, src_argb, 0, src_argb, 16, src_argb, 32, src_argb, 48,
-              src0, src1, src2, src3);
-    tmp0 = __lsx_vshuf_b(src0, src0, shuf);
-    tmp1 = __lsx_vshuf_b(src1, src1, shuf);
-    tmp2 = __lsx_vshuf_b(src2, src2, shuf);
-    tmp3 = __lsx_vshuf_b(src3, src3, shuf);
-    __lsx_vst(tmp0, dst_rgb, 0);
-    __lsx_vst(tmp1, dst_rgb, 12);
-    __lsx_vst(tmp2, dst_rgb, 24);
-    __lsx_vst(tmp3, dst_rgb, 36);
-    dst_rgb += 48;
-    src_argb += 64;
-  }
-  DUP4_ARG2(__lsx_vld, src_argb, 0, src_argb, 16, src_argb, 32, src_argb, 48,
-            src0, src1, src2, src3);
-  tmp0 = __lsx_vshuf_b(src0, src0, shuf);
-  tmp1 = __lsx_vshuf_b(src1, src1, shuf);
-  tmp2 = __lsx_vshuf_b(src2, src2, shuf);
-  tmp3 = __lsx_vshuf_b(src3, src3, shuf);
-  __lsx_vst(tmp0, dst_rgb, 0);
-  __lsx_vst(tmp1, dst_rgb, 12);
-  __lsx_vst(tmp2, dst_rgb, 24);
-  dst_rgb += 36;
-  __lsx_vst(tmp3, dst_rgb, 0);
-}
-
-void ARGBToRGB565Row_LSX(const uint8_t* src_argb, uint8_t* dst_rgb, int width) {
-  int x;
-  int len = width / 8;
-  __m128i zero = __lsx_vldi(0);
-  __m128i src0, src1, tmp0, tmp1, dst0;
-  __m128i shift = {0x0300030003000300, 0x0300030003000300};
-
-  for (x = 0; x < len; x++) {
-    DUP2_ARG2(__lsx_vld, src_argb, 0, src_argb, 16, src0, src1);
-    tmp0 = __lsx_vpickev_b(src1, src0);
-    tmp1 = __lsx_vpickod_b(src1, src0);
-    tmp0 = __lsx_vsrli_b(tmp0, 3);
-    tmp1 = __lsx_vpackev_b(zero, tmp1);
-    tmp1 = __lsx_vsrli_h(tmp1, 2);
-    tmp0 = __lsx_vsll_b(tmp0, shift);
-    tmp1 = __lsx_vslli_h(tmp1, 5);
-    dst0 = __lsx_vor_v(tmp0, tmp1);
-    __lsx_vst(dst0, dst_rgb, 0);
-    dst_rgb += 16;
-    src_argb += 32;
-  }
-}
-
-void ARGBToARGB1555Row_LSX(const uint8_t* src_argb,
-                           uint8_t* dst_rgb,
-                           int width) {
-  int x;
-  int len = width / 8;
-  __m128i zero = __lsx_vldi(0);
-  __m128i src0, src1, tmp0, tmp1, tmp2, tmp3, dst0;
-  __m128i shift1 = {0x0703070307030703, 0x0703070307030703};
-  __m128i shift2 = {0x0200020002000200, 0x0200020002000200};
-
-  for (x = 0; x < len; x++) {
-    DUP2_ARG2(__lsx_vld, src_argb, 0, src_argb, 16, src0, src1);
-    tmp0 = __lsx_vpickev_b(src1, src0);
-    tmp1 = __lsx_vpickod_b(src1, src0);
-    tmp0 = __lsx_vsrli_b(tmp0, 3);
-    tmp1 = __lsx_vsrl_b(tmp1, shift1);
-    tmp0 = __lsx_vsll_b(tmp0, shift2);
-    tmp2 = __lsx_vpackev_b(zero, tmp1);
-    tmp3 = __lsx_vpackod_b(zero, tmp1);
-    tmp2 = __lsx_vslli_h(tmp2, 5);
-    tmp3 = __lsx_vslli_h(tmp3, 15);
-    dst0 = __lsx_vor_v(tmp0, tmp2);
-    dst0 = __lsx_vor_v(dst0, tmp3);
-    __lsx_vst(dst0, dst_rgb, 0);
-    dst_rgb += 16;
-    src_argb += 32;
-  }
-}
-
-void ARGBToARGB4444Row_LSX(const uint8_t* src_argb,
-                           uint8_t* dst_rgb,
-                           int width) {
-  int x;
-  int len = width / 8;
-  __m128i src0, src1, tmp0, tmp1, dst0;
-
-  for (x = 0; x < len; x++) {
-    DUP2_ARG2(__lsx_vld, src_argb, 0, src_argb, 16, src0, src1);
-    tmp0 = __lsx_vpickev_b(src1, src0);
-    tmp1 = __lsx_vpickod_b(src1, src0);
-    tmp1 = __lsx_vandi_b(tmp1, 0xF0);
-    tmp0 = __lsx_vsrli_b(tmp0, 4);
-    dst0 = __lsx_vor_v(tmp1, tmp0);
-    __lsx_vst(dst0, dst_rgb, 0);
-    dst_rgb += 16;
-    src_argb += 32;
-  }
-}
-
-void ARGBMultiplyRow_LSX(const uint8_t* src_argb0,
-                         const uint8_t* src_argb1,
-                         uint8_t* dst_argb,
-                         int width) {
-  int x;
-  int len = width / 4;
-  __m128i half = __lsx_vldi(0x480);
-  __m128i src0, src1, dst0, dst1;
-
-  for (x = 0; x < len; x++) {
-    DUP2_ARG2(__lsx_vld, src_argb0, 0, src_argb1, 0, src0, src1);
-    dst0 = __lsx_vmaddwev_h_bu(half, src0, src1);
-    dst1 = __lsx_vmaddwod_h_bu(half, src0, src1);
-    dst0 = __lsx_vpackod_b(dst1, dst0);
-    __lsx_vst(dst0, dst_argb, 0);
-    src_argb0 += 16;
-    src_argb1 += 16;
-    dst_argb += 16;
-  }
-}
-
-void ARGBAddRow_LSX(const uint8_t* src_argb0,
-                    const uint8_t* src_argb1,
-                    uint8_t* dst_argb,
-                    int width) {
-  int x;
-  int len = width / 4;
-  __m128i src0, src1, dst0;
-
-  for (x = 0; x < len; x++) {
-    DUP2_ARG2(__lsx_vld, src_argb0, 0, src_argb1, 0, src0, src1);
-    dst0 = __lsx_vsadd_bu(src0, src1);
-    __lsx_vst(dst0, dst_argb, 0);
-    src_argb0 += 16;
-    src_argb1 += 16;
-    dst_argb += 16;
-  }
-}
-
-void ARGBSubtractRow_LSX(const uint8_t* src_argb0,
-                         const uint8_t* src_argb1,
-                         uint8_t* dst_argb,
-                         int width) {
-  int x;
-  int len = width / 4;
-  __m128i src0, src1, dst0;
-
-  for (x = 0; x < len; x++) {
-    DUP2_ARG2(__lsx_vld, src_argb0, 0, src_argb1, 0, src0, src1);
-    dst0 = __lsx_vssub_bu(src0, src1);
-    __lsx_vst(dst0, dst_argb, 0);
-    src_argb0 += 16;
-    src_argb1 += 16;
-    dst_argb += 16;
-  }
-}
-
-void ARGBAttenuateRow_LSX(const uint8_t* src_argb,
-                          uint8_t* dst_argb,
-                          int width) {
-  int x;
-  int len = width / 8;
-  __m128i src0, src1, tmp0, tmp1;
-  __m128i reg0, reg1, reg2, reg3, reg4, reg5;
-  __m128i b, g, r, a, dst0, dst1;
-  __m128i control = {0x0005000100040000, 0x0007000300060002};
-  __m128i zero = __lsx_vldi(0);
-  __m128i const_add = __lsx_vldi(0x8ff);
-
-  for (x = 0; x < len; x++) {
-    DUP2_ARG2(__lsx_vld, src_argb, 0, src_argb, 16, src0, src1);
-    tmp0 = __lsx_vpickev_b(src1, src0);
-    tmp1 = __lsx_vpickod_b(src1, src0);
-    b = __lsx_vpackev_b(zero, tmp0);
-    r = __lsx_vpackod_b(zero, tmp0);
-    g = __lsx_vpackev_b(zero, tmp1);
-    a = __lsx_vpackod_b(zero, tmp1);
-    reg0 = __lsx_vmaddwev_w_hu(const_add, b, a);
-    reg1 = __lsx_vmaddwod_w_hu(const_add, b, a);
-    reg2 = __lsx_vmaddwev_w_hu(const_add, r, a);
-    reg3 = __lsx_vmaddwod_w_hu(const_add, r, a);
-    reg4 = __lsx_vmaddwev_w_hu(const_add, g, a);
-    reg5 = __lsx_vmaddwod_w_hu(const_add, g, a);
-    reg0 = __lsx_vssrani_h_w(reg1, reg0, 8);
-    reg2 = __lsx_vssrani_h_w(reg3, reg2, 8);
-    reg4 = __lsx_vssrani_h_w(reg5, reg4, 8);
-    reg0 = __lsx_vshuf_h(control, reg0, reg0);
-    reg2 = __lsx_vshuf_h(control, reg2, reg2);
-    reg4 = __lsx_vshuf_h(control, reg4, reg4);
-    tmp0 = __lsx_vpackev_b(reg4, reg0);
-    tmp1 = __lsx_vpackev_b(a, reg2);
-    dst0 = __lsx_vilvl_h(tmp1, tmp0);
-    dst1 = __lsx_vilvh_h(tmp1, tmp0);
-    __lsx_vst(dst0, dst_argb, 0);
-    __lsx_vst(dst1, dst_argb, 16);
-    dst_argb += 32;
-    src_argb += 32;
-  }
-}
-
-void ARGBToRGB565DitherRow_LSX(const uint8_t* src_argb,
-                               uint8_t* dst_rgb,
-                               uint32_t dither4,
-                               int width) {
-  int x;
-  int len = width / 8;
-  __m128i src0, src1, tmp0, tmp1, dst0;
-  __m128i b, g, r;
-  __m128i zero = __lsx_vldi(0);
-  __m128i vec_dither = __lsx_vldrepl_w(&dither4, 0);
-
-  vec_dither = __lsx_vilvl_b(zero, vec_dither);
-  for (x = 0; x < len; x++) {
-    DUP2_ARG2(__lsx_vld, src_argb, 0, src_argb, 16, src0, src1);
-    tmp0 = __lsx_vpickev_b(src1, src0);
-    tmp1 = __lsx_vpickod_b(src1, src0);
-    b = __lsx_vpackev_b(zero, tmp0);
-    r = __lsx_vpackod_b(zero, tmp0);
-    g = __lsx_vpackev_b(zero, tmp1);
-    b = __lsx_vadd_h(b, vec_dither);
-    g = __lsx_vadd_h(g, vec_dither);
-    r = __lsx_vadd_h(r, vec_dither);
-    DUP2_ARG1(__lsx_vclip255_h, b, g, b, g);
-    r = __lsx_vclip255_h(r);
-    b = __lsx_vsrai_h(b, 3);
-    g = __lsx_vsrai_h(g, 2);
-    r = __lsx_vsrai_h(r, 3);
-    g = __lsx_vslli_h(g, 5);
-    r = __lsx_vslli_h(r, 11);
-    dst0 = __lsx_vor_v(b, g);
-    dst0 = __lsx_vor_v(dst0, r);
-    __lsx_vst(dst0, dst_rgb, 0);
-    src_argb += 32;
-    dst_rgb += 16;
-  }
-}
-
-void ARGBShuffleRow_LSX(const uint8_t* src_argb,
-                        uint8_t* dst_argb,
-                        const uint8_t* shuffler,
-                        int width) {
-  int x;
-  int len = width / 8;
-  __m128i src0, src1, dst0, dst1;
-  __m128i shuf = {0x0404040400000000, 0x0C0C0C0C08080808};
-  __m128i temp = __lsx_vldrepl_w(shuffler, 0);
-
-  shuf = __lsx_vadd_b(shuf, temp);
-  for (x = 0; x < len; x++) {
-    DUP2_ARG2(__lsx_vld, src_argb, 0, src_argb, 16, src0, src1);
-    dst0 = __lsx_vshuf_b(src0, src0, shuf);
-    dst1 = __lsx_vshuf_b(src1, src1, shuf);
-    __lsx_vst(dst0, dst_argb, 0);
-    __lsx_vst(dst1, dst_argb, 16);
-    src_argb += 32;
-    dst_argb += 32;
-  }
-}
-
-void ARGBShadeRow_LSX(const uint8_t* src_argb,
-                      uint8_t* dst_argb,
-                      int width,
-                      uint32_t value) {
-  int x;
-  int len = width / 4;
-  __m128i src0, dst0, tmp0, tmp1;
-  __m128i vec_value = __lsx_vreplgr2vr_w(value);
-
-  vec_value = __lsx_vilvl_b(vec_value, vec_value);
-  for (x = 0; x < len; x++) {
-    src0 = __lsx_vld(src_argb, 0);
-    tmp0 = __lsx_vilvl_b(src0, src0);
-    tmp1 = __lsx_vilvh_b(src0, src0);
-    tmp0 = __lsx_vmuh_hu(tmp0, vec_value);
-    tmp1 = __lsx_vmuh_hu(tmp1, vec_value);
-    dst0 = __lsx_vpickod_b(tmp1, tmp0);
-    __lsx_vst(dst0, dst_argb, 0);
-    src_argb += 16;
-    dst_argb += 16;
-  }
-}
-
-void ARGBGrayRow_LSX(const uint8_t* src_argb, uint8_t* dst_argb, int width) {
-  int x;
-  int len = width / 8;
-  __m128i src0, src1, tmp0, tmp1;
-  __m128i reg0, reg1, reg2, dst0, dst1;
-  __m128i const_128 = __lsx_vldi(0x480);
-  __m128i const_150 = __lsx_vldi(0x96);
-  __m128i const_br = {0x4D1D4D1D4D1D4D1D, 0x4D1D4D1D4D1D4D1D};
-
-  for (x = 0; x < len; x++) {
-    DUP2_ARG2(__lsx_vld, src_argb, 0, src_argb, 16, src0, src1);
-    tmp0 = __lsx_vpickev_b(src1, src0);
-    tmp1 = __lsx_vpickod_b(src1, src0);
-    reg0 = __lsx_vdp2_h_bu(tmp0, const_br);
-    reg1 = __lsx_vmaddwev_h_bu(const_128, tmp1, const_150);
-    reg2 = __lsx_vadd_h(reg0, reg1);
-    tmp0 = __lsx_vpackod_b(reg2, reg2);
-    tmp1 = __lsx_vpackod_b(tmp1, reg2);
-    dst0 = __lsx_vilvl_h(tmp1, tmp0);
-    dst1 = __lsx_vilvh_h(tmp1, tmp0);
-    __lsx_vst(dst0, dst_argb, 0);
-    __lsx_vst(dst1, dst_argb, 16);
-    src_argb += 32;
-    dst_argb += 32;
-  }
-}
-
-void ARGBSepiaRow_LSX(uint8_t* dst_argb, int width) {
-  int x;
-  int len = width / 8;
-  __m128i src0, src1, tmp0, tmp1;
-  __m128i reg0, reg1, spb, spg, spr;
-  __m128i dst0, dst1;
-  __m128i spb_g = __lsx_vldi(68);
-  __m128i spg_g = __lsx_vldi(88);
-  __m128i spr_g = __lsx_vldi(98);
-  __m128i spb_br = {0x2311231123112311, 0x2311231123112311};
-  __m128i spg_br = {0x2D162D162D162D16, 0x2D162D162D162D16};
-  __m128i spr_br = {0x3218321832183218, 0x3218321832183218};
-  __m128i shuff = {0x1706150413021100, 0x1F0E1D0C1B0A1908};
-
-  for (x = 0; x < len; x++) {
-    DUP2_ARG2(__lsx_vld, dst_argb, 0, dst_argb, 16, src0, src1);
-    tmp0 = __lsx_vpickev_b(src1, src0);
-    tmp1 = __lsx_vpickod_b(src1, src0);
-    DUP2_ARG2(__lsx_vdp2_h_bu, tmp0, spb_br, tmp0, spg_br, spb, spg);
-    spr = __lsx_vdp2_h_bu(tmp0, spr_br);
-    spb = __lsx_vmaddwev_h_bu(spb, tmp1, spb_g);
-    spg = __lsx_vmaddwev_h_bu(spg, tmp1, spg_g);
-    spr = __lsx_vmaddwev_h_bu(spr, tmp1, spr_g);
-    spb = __lsx_vsrli_h(spb, 7);
-    spg = __lsx_vsrli_h(spg, 7);
-    spr = __lsx_vsrli_h(spr, 7);
-    spg = __lsx_vsat_hu(spg, 7);
-    spr = __lsx_vsat_hu(spr, 7);
-    reg0 = __lsx_vpackev_b(spg, spb);
-    reg1 = __lsx_vshuf_b(tmp1, spr, shuff);
-    dst0 = __lsx_vilvl_h(reg1, reg0);
-    dst1 = __lsx_vilvh_h(reg1, reg0);
-    __lsx_vst(dst0, dst_argb, 0);
-    __lsx_vst(dst1, dst_argb, 16);
-    dst_argb += 32;
-  }
-}
-
-void ARGB4444ToARGBRow_LSX(const uint8_t* src_argb4444,
-                           uint8_t* dst_argb,
-                           int width) {
-  int x;
-  int len = width / 16;
-  __m128i src0, src1;
-  __m128i tmp0, tmp1, tmp2, tmp3;
-  __m128i reg0, reg1, reg2, reg3;
-  __m128i dst0, dst1, dst2, dst3;
-
-  for (x = 0; x < len; x++) {
-    src0 = __lsx_vld(src_argb4444, 0);
-    src1 = __lsx_vld(src_argb4444, 16);
-    tmp0 = __lsx_vandi_b(src0, 0x0F);
-    tmp1 = __lsx_vandi_b(src0, 0xF0);
-    tmp2 = __lsx_vandi_b(src1, 0x0F);
-    tmp3 = __lsx_vandi_b(src1, 0xF0);
-    reg0 = __lsx_vslli_b(tmp0, 4);
-    reg2 = __lsx_vslli_b(tmp2, 4);
-    reg1 = __lsx_vsrli_b(tmp1, 4);
-    reg3 = __lsx_vsrli_b(tmp3, 4);
-    DUP4_ARG2(__lsx_vor_v, tmp0, reg0, tmp1, reg1, tmp2, reg2, tmp3, reg3, tmp0,
-              tmp1, tmp2, tmp3);
-    dst0 = __lsx_vilvl_b(tmp1, tmp0);
-    dst2 = __lsx_vilvl_b(tmp3, tmp2);
-    dst1 = __lsx_vilvh_b(tmp1, tmp0);
-    dst3 = __lsx_vilvh_b(tmp3, tmp2);
-    __lsx_vst(dst0, dst_argb, 0);
-    __lsx_vst(dst1, dst_argb, 16);
-    __lsx_vst(dst2, dst_argb, 32);
-    __lsx_vst(dst3, dst_argb, 48);
-    dst_argb += 64;
-    src_argb4444 += 32;
-  }
-}
-
-void ARGB1555ToARGBRow_LSX(const uint8_t* src_argb1555,
-                           uint8_t* dst_argb,
-                           int width) {
-  int x;
-  int len = width / 16;
-  __m128i src0, src1;
-  __m128i tmp0, tmp1, tmpb, tmpg, tmpr, tmpa;
-  __m128i reg0, reg1, reg2;
-  __m128i dst0, dst1, dst2, dst3;
-
-  for (x = 0; x < len; x++) {
-    src0 = __lsx_vld(src_argb1555, 0);
-    src1 = __lsx_vld(src_argb1555, 16);
-    tmp0 = __lsx_vpickev_b(src1, src0);
-    tmp1 = __lsx_vpickod_b(src1, src0);
-    tmpb = __lsx_vandi_b(tmp0, 0x1F);
-    tmpg = __lsx_vsrli_b(tmp0, 5);
-    reg0 = __lsx_vandi_b(tmp1, 0x03);
-    reg0 = __lsx_vslli_b(reg0, 3);
-    tmpg = __lsx_vor_v(tmpg, reg0);
-    reg1 = __lsx_vandi_b(tmp1, 0x7C);
-    tmpr = __lsx_vsrli_b(reg1, 2);
-    tmpa = __lsx_vsrli_b(tmp1, 7);
-    tmpa = __lsx_vneg_b(tmpa);
-    reg0 = __lsx_vslli_b(tmpb, 3);
-    reg1 = __lsx_vslli_b(tmpg, 3);
-    reg2 = __lsx_vslli_b(tmpr, 3);
-    tmpb = __lsx_vsrli_b(tmpb, 2);
-    tmpg = __lsx_vsrli_b(tmpg, 2);
-    tmpr = __lsx_vsrli_b(tmpr, 2);
-    tmpb = __lsx_vor_v(reg0, tmpb);
-    tmpg = __lsx_vor_v(reg1, tmpg);
-    tmpr = __lsx_vor_v(reg2, tmpr);
-    DUP2_ARG2(__lsx_vilvl_b, tmpg, tmpb, tmpa, tmpr, reg0, reg1);
-    dst0 = __lsx_vilvl_h(reg1, reg0);
-    dst1 = __lsx_vilvh_h(reg1, reg0);
-    DUP2_ARG2(__lsx_vilvh_b, tmpg, tmpb, tmpa, tmpr, reg0, reg1);
-    dst2 = __lsx_vilvl_h(reg1, reg0);
-    dst3 = __lsx_vilvh_h(reg1, reg0);
-    __lsx_vst(dst0, dst_argb, 0);
-    __lsx_vst(dst1, dst_argb, 16);
-    __lsx_vst(dst2, dst_argb, 32);
-    __lsx_vst(dst3, dst_argb, 48);
-    dst_argb += 64;
-    src_argb1555 += 32;
-  }
-}
-
-void RGB565ToARGBRow_LSX(const uint8_t* src_rgb565,
-                         uint8_t* dst_argb,
-                         int width) {
-  int x;
-  int len = width / 16;
-  __m128i src0, src1;
-  __m128i tmp0, tmp1, tmpb, tmpg, tmpr;
-  __m128i reg0, reg1, dst0, dst1, dst2, dst3;
-  __m128i alpha = __lsx_vldi(0xFF);
-
-  for (x = 0; x < len; x++) {
-    src0 = __lsx_vld(src_rgb565, 0);
-    src1 = __lsx_vld(src_rgb565, 16);
-    tmp0 = __lsx_vpickev_b(src1, src0);
-    tmp1 = __lsx_vpickod_b(src1, src0);
-    tmpb = __lsx_vandi_b(tmp0, 0x1F);
-    tmpr = __lsx_vandi_b(tmp1, 0xF8);
-    reg1 = __lsx_vandi_b(tmp1, 0x07);
-    reg0 = __lsx_vsrli_b(tmp0, 5);
-    reg1 = __lsx_vslli_b(reg1, 3);
-    tmpg = __lsx_vor_v(reg1, reg0);
-    reg0 = __lsx_vslli_b(tmpb, 3);
-    reg1 = __lsx_vsrli_b(tmpb, 2);
-    tmpb = __lsx_vor_v(reg1, reg0);
-    reg0 = __lsx_vslli_b(tmpg, 2);
-    reg1 = __lsx_vsrli_b(tmpg, 4);
-    tmpg = __lsx_vor_v(reg1, reg0);
-    reg0 = __lsx_vsrli_b(tmpr, 5);
-    tmpr = __lsx_vor_v(tmpr, reg0);
-    DUP2_ARG2(__lsx_vilvl_b, tmpg, tmpb, alpha, tmpr, reg0, reg1);
-    dst0 = __lsx_vilvl_h(reg1, reg0);
-    dst1 = __lsx_vilvh_h(reg1, reg0);
-    DUP2_ARG2(__lsx_vilvh_b, tmpg, tmpb, alpha, tmpr, reg0, reg1);
-    dst2 = __lsx_vilvl_h(reg1, reg0);
-    dst3 = __lsx_vilvh_h(reg1, reg0);
-    __lsx_vst(dst0, dst_argb, 0);
-    __lsx_vst(dst1, dst_argb, 16);
-    __lsx_vst(dst2, dst_argb, 32);
-    __lsx_vst(dst3, dst_argb, 48);
-    dst_argb += 64;
-    src_rgb565 += 32;
-  }
-}
-
-void RGB24ToARGBRow_LSX(const uint8_t* src_rgb24,
-                        uint8_t* dst_argb,
-                        int width) {
-  int x;
-  int len = width / 16;
-  __m128i src0, src1, src2;
-  __m128i tmp0, tmp1, tmp2;
-  __m128i dst0, dst1, dst2, dst3;
-  __m128i alpha = __lsx_vldi(0xFF);
-  __m128i shuf0 = {0x131211100F0E0D0C, 0x1B1A191817161514};
-  __m128i shuf1 = {0x1F1E1D1C1B1A1918, 0x0706050403020100};
-  __m128i shuf2 = {0x0B0A090807060504, 0x131211100F0E0D0C};
-  __m128i shuf3 = {0x1005040310020100, 0x100B0A0910080706};
-
-  for (x = 0; x < len; x++) {
-    src0 = __lsx_vld(src_rgb24, 0);
-    src1 = __lsx_vld(src_rgb24, 16);
-    src2 = __lsx_vld(src_rgb24, 32);
-    DUP2_ARG3(__lsx_vshuf_b, src1, src0, shuf0, src1, src2, shuf1, tmp0, tmp1);
-    tmp2 = __lsx_vshuf_b(src1, src2, shuf2);
-    DUP4_ARG3(__lsx_vshuf_b, alpha, src0, shuf3, alpha, tmp0, shuf3, alpha,
-              tmp1, shuf3, alpha, tmp2, shuf3, dst0, dst1, dst2, dst3);
-    __lsx_vst(dst0, dst_argb, 0);
-    __lsx_vst(dst1, dst_argb, 16);
-    __lsx_vst(dst2, dst_argb, 32);
-    __lsx_vst(dst3, dst_argb, 48);
-    dst_argb += 64;
-    src_rgb24 += 48;
-  }
-}
-
-void RAWToARGBRow_LSX(const uint8_t* src_raw, uint8_t* dst_argb, int width) {
-  int x;
-  int len = width / 16;
-  __m128i src0, src1, src2;
-  __m128i tmp0, tmp1, tmp2;
-  __m128i dst0, dst1, dst2, dst3;
-  __m128i alpha = __lsx_vldi(0xFF);
-  __m128i shuf0 = {0x131211100F0E0D0C, 0x1B1A191817161514};
-  __m128i shuf1 = {0x1F1E1D1C1B1A1918, 0x0706050403020100};
-  __m128i shuf2 = {0x0B0A090807060504, 0x131211100F0E0D0C};
-  __m128i shuf3 = {0x1003040510000102, 0x10090A0B10060708};
-
-  for (x = 0; x < len; x++) {
-    src0 = __lsx_vld(src_raw, 0);
-    src1 = __lsx_vld(src_raw, 16);
-    src2 = __lsx_vld(src_raw, 32);
-    DUP2_ARG3(__lsx_vshuf_b, src1, src0, shuf0, src1, src2, shuf1, tmp0, tmp1);
-    tmp2 = __lsx_vshuf_b(src1, src2, shuf2);
-    DUP4_ARG3(__lsx_vshuf_b, alpha, src0, shuf3, alpha, tmp0, shuf3, alpha,
-              tmp1, shuf3, alpha, tmp2, shuf3, dst0, dst1, dst2, dst3);
-    __lsx_vst(dst0, dst_argb, 0);
-    __lsx_vst(dst1, dst_argb, 16);
-    __lsx_vst(dst2, dst_argb, 32);
-    __lsx_vst(dst3, dst_argb, 48);
-    dst_argb += 64;
-    src_raw += 48;
-  }
-}
-
-void ARGB1555ToYRow_LSX(const uint8_t* src_argb1555,
-                        uint8_t* dst_y,
-                        int width) {
-  int x;
-  int len = width / 16;
-  __m128i src0, src1;
-  __m128i tmp0, tmp1, tmpb, tmpg, tmpr;
-  __m128i reg0, reg1, reg2, dst0;
-  __m128i const_66 = __lsx_vldi(66);
-  __m128i const_129 = __lsx_vldi(129);
-  __m128i const_25 = __lsx_vldi(25);
-  __m128i const_1080 = {0x1080108010801080, 0x1080108010801080};
-
-  for (x = 0; x < len; x++) {
-    src0 = __lsx_vld(src_argb1555, 0);
-    src1 = __lsx_vld(src_argb1555, 16);
-    tmp0 = __lsx_vpickev_b(src1, src0);
-    tmp1 = __lsx_vpickod_b(src1, src0);
-    tmpb = __lsx_vandi_b(tmp0, 0x1F);
-    tmpg = __lsx_vsrli_b(tmp0, 5);
-    reg0 = __lsx_vandi_b(tmp1, 0x03);
-    reg0 = __lsx_vslli_b(reg0, 3);
-    tmpg = __lsx_vor_v(tmpg, reg0);
-    reg1 = __lsx_vandi_b(tmp1, 0x7C);
-    tmpr = __lsx_vsrli_b(reg1, 2);
-    reg0 = __lsx_vslli_b(tmpb, 3);
-    reg1 = __lsx_vslli_b(tmpg, 3);
-    reg2 = __lsx_vslli_b(tmpr, 3);
-    tmpb = __lsx_vsrli_b(tmpb, 2);
-    tmpg = __lsx_vsrli_b(tmpg, 2);
-    tmpr = __lsx_vsrli_b(tmpr, 2);
-    tmpb = __lsx_vor_v(reg0, tmpb);
-    tmpg = __lsx_vor_v(reg1, tmpg);
-    tmpr = __lsx_vor_v(reg2, tmpr);
-    reg0 = __lsx_vmaddwev_h_bu(const_1080, tmpb, const_25);
-    reg1 = __lsx_vmaddwod_h_bu(const_1080, tmpb, const_25);
-    reg0 = __lsx_vmaddwev_h_bu(reg0, tmpg, const_129);
-    reg1 = __lsx_vmaddwod_h_bu(reg1, tmpg, const_129);
-    reg0 = __lsx_vmaddwev_h_bu(reg0, tmpr, const_66);
-    reg1 = __lsx_vmaddwod_h_bu(reg1, tmpr, const_66);
-    dst0 = __lsx_vpackod_b(reg1, reg0);
-    __lsx_vst(dst0, dst_y, 0);
-    dst_y += 16;
-    src_argb1555 += 32;
-  }
-}
-
-void ARGB1555ToUVRow_LSX(const uint8_t* src_argb1555,
-                         int src_stride_argb1555,
-                         uint8_t* dst_u,
-                         uint8_t* dst_v,
-                         int width) {
-  int x;
-  int len = width / 16;
-  const uint8_t* next_argb1555 = src_argb1555 + src_stride_argb1555;
-  __m128i src0, src1, src2, src3;
-  __m128i tmp0, tmp1, tmp2, tmp3;
-  __m128i tmpb, tmpg, tmpr, nexb, nexg, nexr;
-  __m128i reg0, reg1, reg2, reg3, dst0;
-  __m128i const_112 = __lsx_vldi(0x470);
-  __m128i const_74 = __lsx_vldi(0x44A);
-  __m128i const_38 = __lsx_vldi(0x426);
-  __m128i const_94 = __lsx_vldi(0x45E);
-  __m128i const_18 = __lsx_vldi(0x412);
-  __m128i const_8000 = (__m128i)v2u64{0x8000800080008000, 0x8000800080008000};
-
-  for (x = 0; x < len; x++) {
-    DUP4_ARG2(__lsx_vld, src_argb1555, 0, src_argb1555, 16, next_argb1555, 0,
-              next_argb1555, 16, src0, src1, src2, src3);
-    DUP2_ARG2(__lsx_vpickev_b, src1, src0, src3, src2, tmp0, tmp2);
-    DUP2_ARG2(__lsx_vpickod_b, src1, src0, src3, src2, tmp1, tmp3);
-    tmpb = __lsx_vandi_b(tmp0, 0x1F);
-    nexb = __lsx_vandi_b(tmp2, 0x1F);
-    tmpg = __lsx_vsrli_b(tmp0, 5);
-    nexg = __lsx_vsrli_b(tmp2, 5);
-    reg0 = __lsx_vandi_b(tmp1, 0x03);
-    reg2 = __lsx_vandi_b(tmp3, 0x03);
-    reg0 = __lsx_vslli_b(reg0, 3);
-    reg2 = __lsx_vslli_b(reg2, 3);
-    tmpg = __lsx_vor_v(tmpg, reg0);
-    nexg = __lsx_vor_v(nexg, reg2);
-    reg1 = __lsx_vandi_b(tmp1, 0x7C);
-    reg3 = __lsx_vandi_b(tmp3, 0x7C);
-    tmpr = __lsx_vsrli_b(reg1, 2);
-    nexr = __lsx_vsrli_b(reg3, 2);
-    reg0 = __lsx_vslli_b(tmpb, 3);
-    reg1 = __lsx_vslli_b(tmpg, 3);
-    reg2 = __lsx_vslli_b(tmpr, 3);
-    tmpb = __lsx_vsrli_b(tmpb, 2);
-    tmpg = __lsx_vsrli_b(tmpg, 2);
-    tmpr = __lsx_vsrli_b(tmpr, 2);
-    tmpb = __lsx_vor_v(reg0, tmpb);
-    tmpg = __lsx_vor_v(reg1, tmpg);
-    tmpr = __lsx_vor_v(reg2, tmpr);
-    reg0 = __lsx_vslli_b(nexb, 3);
-    reg1 = __lsx_vslli_b(nexg, 3);
-    reg2 = __lsx_vslli_b(nexr, 3);
-    nexb = __lsx_vsrli_b(nexb, 2);
-    nexg = __lsx_vsrli_b(nexg, 2);
-    nexr = __lsx_vsrli_b(nexr, 2);
-    nexb = __lsx_vor_v(reg0, nexb);
-    nexg = __lsx_vor_v(reg1, nexg);
-    nexr = __lsx_vor_v(reg2, nexr);
-    RGBTOUV(tmpb, tmpg, tmpr, nexb, nexg, nexr, dst0);
-    __lsx_vstelm_d(dst0, dst_u, 0, 0);
-    __lsx_vstelm_d(dst0, dst_v, 0, 1);
-    dst_u += 8;
-    dst_v += 8;
-    src_argb1555 += 32;
-    next_argb1555 += 32;
-  }
-}
-
-void RGB565ToYRow_LSX(const uint8_t* src_rgb565, uint8_t* dst_y, int width) {
-  int x;
-  int len = width / 16;
-  __m128i src0, src1;
-  __m128i tmp0, tmp1, tmpb, tmpg, tmpr;
-  __m128i reg0, reg1, dst0;
-  __m128i const_66 = __lsx_vldi(66);
-  __m128i const_129 = __lsx_vldi(129);
-  __m128i const_25 = __lsx_vldi(25);
-  __m128i const_1080 = {0x1080108010801080, 0x1080108010801080};
-
-  for (x = 0; x < len; x++) {
-    src0 = __lsx_vld(src_rgb565, 0);
-    src1 = __lsx_vld(src_rgb565, 16);
-    tmp0 = __lsx_vpickev_b(src1, src0);
-    tmp1 = __lsx_vpickod_b(src1, src0);
-    tmpb = __lsx_vandi_b(tmp0, 0x1F);
-    tmpr = __lsx_vandi_b(tmp1, 0xF8);
-    reg1 = __lsx_vandi_b(tmp1, 0x07);
-    reg0 = __lsx_vsrli_b(tmp0, 5);
-    reg1 = __lsx_vslli_b(reg1, 3);
-    tmpg = __lsx_vor_v(reg1, reg0);
-    reg0 = __lsx_vslli_b(tmpb, 3);
-    reg1 = __lsx_vsrli_b(tmpb, 2);
-    tmpb = __lsx_vor_v(reg1, reg0);
-    reg0 = __lsx_vslli_b(tmpg, 2);
-    reg1 = __lsx_vsrli_b(tmpg, 4);
-    tmpg = __lsx_vor_v(reg1, reg0);
-    reg0 = __lsx_vsrli_b(tmpr, 5);
-    tmpr = __lsx_vor_v(tmpr, reg0);
-    reg0 = __lsx_vmaddwev_h_bu(const_1080, tmpb, const_25);
-    reg1 = __lsx_vmaddwod_h_bu(const_1080, tmpb, const_25);
-    reg0 = __lsx_vmaddwev_h_bu(reg0, tmpg, const_129);
-    reg1 = __lsx_vmaddwod_h_bu(reg1, tmpg, const_129);
-    reg0 = __lsx_vmaddwev_h_bu(reg0, tmpr, const_66);
-    reg1 = __lsx_vmaddwod_h_bu(reg1, tmpr, const_66);
-    dst0 = __lsx_vpackod_b(reg1, reg0);
-    __lsx_vst(dst0, dst_y, 0);
-    dst_y += 16;
-    src_rgb565 += 32;
-  }
-}
-
-void RGB565ToUVRow_LSX(const uint8_t* src_rgb565,
-                       int src_stride_rgb565,
-                       uint8_t* dst_u,
-                       uint8_t* dst_v,
-                       int width) {
-  int x;
-  int len = width / 16;
-  const uint8_t* next_rgb565 = src_rgb565 + src_stride_rgb565;
-  __m128i src0, src1, src2, src3;
-  __m128i tmp0, tmp1, tmp2, tmp3;
-  __m128i tmpb, tmpg, tmpr, nexb, nexg, nexr;
-  __m128i reg0, reg1, reg2, reg3, dst0;
-  __m128i const_112 = __lsx_vldi(0x470);
-  __m128i const_74 = __lsx_vldi(0x44A);
-  __m128i const_38 = __lsx_vldi(0x426);
-  __m128i const_94 = __lsx_vldi(0x45E);
-  __m128i const_18 = __lsx_vldi(0x412);
-  __m128i const_8000 = (__m128i)v2u64{0x8000800080008000, 0x8000800080008000};
-
-  for (x = 0; x < len; x++) {
-    DUP4_ARG2(__lsx_vld, src_rgb565, 0, src_rgb565, 16, next_rgb565, 0,
-              next_rgb565, 16, src0, src1, src2, src3);
-    DUP2_ARG2(__lsx_vpickev_b, src1, src0, src3, src2, tmp0, tmp2);
-    DUP2_ARG2(__lsx_vpickod_b, src1, src0, src3, src2, tmp1, tmp3);
-    tmpb = __lsx_vandi_b(tmp0, 0x1F);
-    tmpr = __lsx_vandi_b(tmp1, 0xF8);
-    nexb = __lsx_vandi_b(tmp2, 0x1F);
-    nexr = __lsx_vandi_b(tmp3, 0xF8);
-    reg1 = __lsx_vandi_b(tmp1, 0x07);
-    reg3 = __lsx_vandi_b(tmp3, 0x07);
-    reg0 = __lsx_vsrli_b(tmp0, 5);
-    reg1 = __lsx_vslli_b(reg1, 3);
-    reg2 = __lsx_vsrli_b(tmp2, 5);
-    reg3 = __lsx_vslli_b(reg3, 3);
-    tmpg = __lsx_vor_v(reg1, reg0);
-    nexg = __lsx_vor_v(reg2, reg3);
-    reg0 = __lsx_vslli_b(tmpb, 3);
-    reg1 = __lsx_vsrli_b(tmpb, 2);
-    reg2 = __lsx_vslli_b(nexb, 3);
-    reg3 = __lsx_vsrli_b(nexb, 2);
-    tmpb = __lsx_vor_v(reg1, reg0);
-    nexb = __lsx_vor_v(reg2, reg3);
-    reg0 = __lsx_vslli_b(tmpg, 2);
-    reg1 = __lsx_vsrli_b(tmpg, 4);
-    reg2 = __lsx_vslli_b(nexg, 2);
-    reg3 = __lsx_vsrli_b(nexg, 4);
-    tmpg = __lsx_vor_v(reg1, reg0);
-    nexg = __lsx_vor_v(reg2, reg3);
-    reg0 = __lsx_vsrli_b(tmpr, 5);
-    reg2 = __lsx_vsrli_b(nexr, 5);
-    tmpr = __lsx_vor_v(tmpr, reg0);
-    nexr = __lsx_vor_v(nexr, reg2);
-    RGBTOUV(tmpb, tmpg, tmpr, nexb, nexg, nexr, dst0);
-    __lsx_vstelm_d(dst0, dst_u, 0, 0);
-    __lsx_vstelm_d(dst0, dst_v, 0, 1);
-    dst_u += 8;
-    dst_v += 8;
-    src_rgb565 += 32;
-    next_rgb565 += 32;
-  }
-}
-
-void RGB24ToUVRow_LSX(const uint8_t* src_rgb24,
-                      int src_stride_rgb24,
-                      uint8_t* dst_u,
-                      uint8_t* dst_v,
-                      int width) {
-  int x;
-  const uint8_t* next_rgb24 = src_rgb24 + src_stride_rgb24;
-  int len = width / 16;
-  __m128i src0, src1, src2;
-  __m128i nex0, nex1, nex2, dst0;
-  __m128i tmpb, tmpg, tmpr, nexb, nexg, nexr;
-  __m128i const_112 = __lsx_vldi(0x470);
-  __m128i const_74 = __lsx_vldi(0x44A);
-  __m128i const_38 = __lsx_vldi(0x426);
-  __m128i const_94 = __lsx_vldi(0x45E);
-  __m128i const_18 = __lsx_vldi(0x412);
-  __m128i const_8000 = (__m128i)v2u64{0x8000800080008000, 0x8000800080008000};
-  __m128i shuff0_b = {0x15120F0C09060300, 0x00000000001E1B18};
-  __m128i shuff1_b = {0x0706050403020100, 0x1D1A1714110A0908};
-  __m128i shuff0_g = {0x1613100D0A070401, 0x00000000001F1C19};
-  __m128i shuff1_g = {0x0706050403020100, 0x1E1B1815120A0908};
-  __m128i shuff0_r = {0x1714110E0B080502, 0x0000000000001D1A};
-  __m128i shuff1_r = {0x0706050403020100, 0x1F1C191613100908};
-
-  for (x = 0; x < len; x++) {
-    src0 = __lsx_vld(src_rgb24, 0);
-    src1 = __lsx_vld(src_rgb24, 16);
-    src2 = __lsx_vld(src_rgb24, 32);
-    nex0 = __lsx_vld(next_rgb24, 0);
-    nex1 = __lsx_vld(next_rgb24, 16);
-    nex2 = __lsx_vld(next_rgb24, 32);
-    DUP2_ARG3(__lsx_vshuf_b, src1, src0, shuff0_b, nex1, nex0, shuff0_b, tmpb,
-              nexb);
-    DUP2_ARG3(__lsx_vshuf_b, src1, src0, shuff0_g, nex1, nex0, shuff0_g, tmpg,
-              nexg);
-    DUP2_ARG3(__lsx_vshuf_b, src1, src0, shuff0_r, nex1, nex0, shuff0_r, tmpr,
-              nexr);
-    DUP2_ARG3(__lsx_vshuf_b, src2, tmpb, shuff1_b, nex2, nexb, shuff1_b, tmpb,
-              nexb);
-    DUP2_ARG3(__lsx_vshuf_b, src2, tmpg, shuff1_g, nex2, nexg, shuff1_g, tmpg,
-              nexg);
-    DUP2_ARG3(__lsx_vshuf_b, src2, tmpr, shuff1_r, nex2, nexr, shuff1_r, tmpr,
-              nexr);
-    RGBTOUV(tmpb, tmpg, tmpr, nexb, nexg, nexr, dst0);
-    __lsx_vstelm_d(dst0, dst_u, 0, 0);
-    __lsx_vstelm_d(dst0, dst_v, 0, 1);
-    dst_u += 8;
-    dst_v += 8;
-    src_rgb24 += 48;
-    next_rgb24 += 48;
-  }
-}
-
-void RAWToUVRow_LSX(const uint8_t* src_raw,
-                    int src_stride_raw,
-                    uint8_t* dst_u,
-                    uint8_t* dst_v,
-                    int width) {
-  int x;
-  const uint8_t* next_raw = src_raw + src_stride_raw;
-  int len = width / 16;
-  __m128i src0, src1, src2;
-  __m128i nex0, nex1, nex2, dst0;
-  __m128i tmpb, tmpg, tmpr, nexb, nexg, nexr;
-  __m128i const_112 = __lsx_vldi(0x470);
-  __m128i const_74 = __lsx_vldi(0x44A);
-  __m128i const_38 = __lsx_vldi(0x426);
-  __m128i const_94 = __lsx_vldi(0x45E);
-  __m128i const_18 = __lsx_vldi(0x412);
-  __m128i const_8000 = (__m128i)v2u64{0x8000800080008000, 0x8000800080008000};
-  __m128i shuff0_r = {0x15120F0C09060300, 0x00000000001E1B18};
-  __m128i shuff1_r = {0x0706050403020100, 0x1D1A1714110A0908};
-  __m128i shuff0_g = {0x1613100D0A070401, 0x00000000001F1C19};
-  __m128i shuff1_g = {0x0706050403020100, 0x1E1B1815120A0908};
-  __m128i shuff0_b = {0x1714110E0B080502, 0x0000000000001D1A};
-  __m128i shuff1_b = {0x0706050403020100, 0x1F1C191613100908};
-
-  for (x = 0; x < len; x++) {
-    src0 = __lsx_vld(src_raw, 0);
-    src1 = __lsx_vld(src_raw, 16);
-    src2 = __lsx_vld(src_raw, 32);
-    nex0 = __lsx_vld(next_raw, 0);
-    nex1 = __lsx_vld(next_raw, 16);
-    nex2 = __lsx_vld(next_raw, 32);
-    DUP2_ARG3(__lsx_vshuf_b, src1, src0, shuff0_b, nex1, nex0, shuff0_b, tmpb,
-              nexb);
-    DUP2_ARG3(__lsx_vshuf_b, src1, src0, shuff0_g, nex1, nex0, shuff0_g, tmpg,
-              nexg);
-    DUP2_ARG3(__lsx_vshuf_b, src1, src0, shuff0_r, nex1, nex0, shuff0_r, tmpr,
-              nexr);
-    DUP2_ARG3(__lsx_vshuf_b, src2, tmpb, shuff1_b, nex2, nexb, shuff1_b, tmpb,
-              nexb);
-    DUP2_ARG3(__lsx_vshuf_b, src2, tmpg, shuff1_g, nex2, nexg, shuff1_g, tmpg,
-              nexg);
-    DUP2_ARG3(__lsx_vshuf_b, src2, tmpr, shuff1_r, nex2, nexr, shuff1_r, tmpr,
-              nexr);
-    RGBTOUV(tmpb, tmpg, tmpr, nexb, nexg, nexr, dst0);
-    __lsx_vstelm_d(dst0, dst_u, 0, 0);
-    __lsx_vstelm_d(dst0, dst_v, 0, 1);
-    dst_u += 8;
-    dst_v += 8;
-    src_raw += 48;
-    next_raw += 48;
-  }
+  asm volatile(
+      "vldrepl.w $vr20, %[c], 0\n\t"
+      "vldrepl.w $vr21, %[c], 32\n\t"
+      "vldrepl.w $vr22, %[c], 64\n\t"
+      "vldrepl.h $vr23, %[c], 96\n\t"
+      "vldrepl.h $vr24, %[c], 128\n\t"
+      "vldi $vr14, 31\n\t"
+      "vsrli.h $vr14, $vr14, 8\n\t"
+      "vldi $vr15, 128\n\t"
+      "vsrli.h $vr15, $vr15, 8\n\t"
+      "vslli.h $vr15, $vr15, 8\n\t"
+      "1:\n\t"
+      "vldrepl.d $vr0, %[sy], 0\n\t"
+      "vldrepl.w $vr10, %[su], 0\n\t"
+      "vldrepl.w $vr11, %[sv], 0\n\t"
+      "vilvl.b $vr10, $vr10, $vr10\n\t"
+      "vilvl.b $vr11, $vr11, $vr11\n\t"
+      "vilvl.b $vr1, $vr11, $vr10\n\t"
+      "vilvl.b $vr0, $vr0, $vr0\n\t"
+      "vxori.b $vr1, $vr1, 0x80\n\t"
+      "vmuh.hu $vr0, $vr0, $vr23\n\t"
+      "vadd.h $vr0, $vr0, $vr24\n\t"
+      "vmulwev.h.bu.b $vr2, $vr20, $vr1\n\t"
+      "vmulwod.h.bu.b $vr4, $vr22, $vr1\n\t"
+      "vmulwev.h.bu.b $vr3, $vr21, $vr1\n\t"
+      "vmaddwod.h.bu.b $vr3, $vr21, $vr1\n\t"
+      "vsadd.h $vr2, $vr0, $vr2\n\t"
+      "vsadd.h $vr4, $vr0, $vr4\n\t"
+      "vssub.h $vr3, $vr0, $vr3\n\t"
+      "vssrani.bu.h $vr2, $vr2, 6\n\t"
+      "vssrani.bu.h $vr3, $vr3, 6\n\t"
+      "vssrani.bu.h $vr4, $vr4, 6\n\t"
+      "vsrli.b $vr2, $vr2, 3\n\t"
+      "vsrli.b $vr3, $vr3, 3\n\t"
+      "vsrli.b $vr4, $vr4, 3\n\t"
+      "vilvl.b $vr2, $vr2, $vr2\n\t"
+      "vilvl.b $vr3, $vr3, $vr3\n\t"
+      "vilvl.b $vr4, $vr4, $vr4\n\t"
+      "vand.v $vr2, $vr2, $vr14\n\t"
+      "vand.v $vr3, $vr3, $vr14\n\t"
+      "vand.v $vr4, $vr4, $vr14\n\t"
+      "vslli.h $vr3, $vr3, 5\n\t"
+      "vslli.h $vr4, $vr4, 10\n\t"
+      "vor.v $vr2, $vr2, $vr3\n\t"
+      "vor.v $vr2, $vr2, $vr4\n\t"
+      "vor.v $vr2, $vr2, $vr15\n\t"
+      "vst $vr2, %[dst], 0\n\t"
+      "addi.d %[sy], %[sy], 8\n\t"
+      "addi.d %[su], %[su], 4\n\t"
+      "addi.d %[sv], %[sv], 4\n\t"
+      "addi.d %[dst], %[dst], 16\n\t"
+      "addi.d %[cnt], %[cnt], -8\n\t"
+      "bnez %[cnt], 1b\n\t"
+      : [sy] "+r"(src_y), [su] "+r"(src_u), [sv] "+r"(src_v),
+        [dst] "+r"(dst_argb), [cnt] "+r"(width)
+      : [c] "r"(yuvconstants)
+      : "memory", "$vr0", "$vr1", "$vr2", "$vr3", "$vr4", "$vr10", "$vr11",
+        "$vr14", "$vr15", "$vr20", "$vr21", "$vr22", "$vr23", "$vr24");
 }
 
 void NV12ToARGBRow_LSX(const uint8_t* src_y,
@@ -1688,66 +837,47 @@ void NV12ToARGBRow_LSX(const uint8_t* src_y,
                        uint8_t* dst_argb,
                        const struct YuvConstants* yuvconstants,
                        int width) {
-  int x;
-  int len = width / 8;
-  __m128i vec_y, vec_vu;
-  __m128i vec_vr, vec_ub, vec_vg, vec_ug, vec_yg, vec_yb;
-  __m128i vec_vrub, vec_vgug;
-  __m128i out_b, out_g, out_r;
-  __m128i const_80 = __lsx_vldi(0x480);
-  __m128i alpha = __lsx_vldi(0xFF);
-  __m128i zero = __lsx_vldi(0);
-
-  YUVTORGB_SETUP(yuvconstants, vec_vr, vec_ub, vec_vg, vec_ug, vec_yg, vec_yb);
-  vec_vrub = __lsx_vilvl_h(vec_vr, vec_ub);
-  vec_vgug = __lsx_vilvl_h(vec_vg, vec_ug);
-
-  for (x = 0; x < len; x++) {
-    vec_y = __lsx_vld(src_y, 0);
-    vec_vu = __lsx_vld(src_uv, 0);
-    YUVTORGB(vec_y, vec_vu, vec_vrub, vec_vgug, vec_yg, vec_yb, out_b, out_g,
-             out_r);
-    STOREARGB(alpha, out_r, out_g, out_b, dst_argb);
-    src_y += 8;
-    src_uv += 8;
-  }
-}
-
-void NV12ToRGB565Row_LSX(const uint8_t* src_y,
-                         const uint8_t* src_uv,
-                         uint8_t* dst_rgb565,
-                         const struct YuvConstants* yuvconstants,
-                         int width) {
-  int x;
-  int len = width / 8;
-  __m128i vec_y, vec_vu;
-  __m128i vec_vr, vec_ub, vec_vg, vec_ug, vec_yg, vec_yb;
-  __m128i vec_vrub, vec_vgug;
-  __m128i out_b, out_g, out_r;
-  __m128i const_80 = __lsx_vldi(0x480);
-  __m128i zero = __lsx_vldi(0);
-
-  YUVTORGB_SETUP(yuvconstants, vec_vr, vec_ub, vec_vg, vec_ug, vec_yg, vec_yb);
-  vec_vrub = __lsx_vilvl_h(vec_vr, vec_ub);
-  vec_vgug = __lsx_vilvl_h(vec_vg, vec_ug);
-
-  for (x = 0; x < len; x++) {
-    vec_y = __lsx_vld(src_y, 0);
-    vec_vu = __lsx_vld(src_uv, 0);
-    YUVTORGB(vec_y, vec_vu, vec_vrub, vec_vgug, vec_yg, vec_yb, out_b, out_g,
-             out_r);
-    out_b = __lsx_vsrli_h(out_b, 3);
-    out_g = __lsx_vsrli_h(out_g, 2);
-    out_r = __lsx_vsrli_h(out_r, 3);
-    out_g = __lsx_vslli_h(out_g, 5);
-    out_r = __lsx_vslli_h(out_r, 11);
-    out_r = __lsx_vor_v(out_r, out_g);
-    out_r = __lsx_vor_v(out_r, out_b);
-    __lsx_vst(out_r, dst_rgb565, 0);
-    src_y += 8;
-    src_uv += 8;
-    dst_rgb565 += 16;
-  }
+  asm volatile(
+      "vldrepl.w $vr20, %[c], 0\n\t"
+      "vldrepl.w $vr21, %[c], 32\n\t"
+      "vldrepl.w $vr22, %[c], 64\n\t"
+      "vldrepl.h $vr23, %[c], 96\n\t"
+      "vldrepl.h $vr24, %[c], 128\n\t"
+      "vldi $vr5, 0xff\n\t"
+      "1:\n\t"
+      "vldrepl.d $vr0, %[sy], 0\n\t"
+      "vldrepl.d $vr1, %[suv], 0\n\t"
+      "vilvl.h $vr1, $vr1, $vr1\n\t"
+      "vilvl.b $vr0, $vr0, $vr0\n\t"
+      "vxori.b $vr1, $vr1, 0x80\n\t"
+      "vmuh.hu $vr0, $vr0, $vr23\n\t"
+      "vadd.h $vr0, $vr0, $vr24\n\t"
+      "vmulwev.h.bu.b $vr2, $vr20, $vr1\n\t"
+      "vmulwod.h.bu.b $vr4, $vr22, $vr1\n\t"
+      "vmulwev.h.bu.b $vr3, $vr21, $vr1\n\t"
+      "vmaddwod.h.bu.b $vr3, $vr21, $vr1\n\t"
+      "vsadd.h $vr2, $vr0, $vr2\n\t"
+      "vsadd.h $vr4, $vr0, $vr4\n\t"
+      "vssub.h $vr3, $vr0, $vr3\n\t"
+      "vssrani.bu.h $vr2, $vr2, 6\n\t"
+      "vssrani.bu.h $vr3, $vr3, 6\n\t"
+      "vssrani.bu.h $vr4, $vr4, 6\n\t"
+      "vilvl.b $vr6, $vr3, $vr2\n\t"
+      "vilvl.b $vr7, $vr5, $vr4\n\t"
+      "vilvl.h $vr8, $vr7, $vr6\n\t"
+      "vilvh.h $vr9, $vr7, $vr6\n\t"
+      "vst $vr8, %[dst], 0\n\t"
+      "vst $vr9, %[dst], 16\n\t"
+      "addi.d %[sy], %[sy], 8\n\t"
+      "addi.d %[suv], %[suv], 8\n\t"
+      "addi.d %[dst], %[dst], 32\n\t"
+      "addi.d %[cnt], %[cnt], -8\n\t"
+      "bnez %[cnt], 1b\n\t"
+      : [sy] "+r"(src_y), [suv] "+r"(src_uv), [dst] "+r"(dst_argb),
+        [cnt] "+r"(width)
+      : [c] "r"(yuvconstants)
+      : "memory", "$vr0", "$vr1", "$vr2", "$vr3", "$vr4", "$vr5", "$vr6",
+        "$vr7", "$vr8", "$vr9", "$vr20", "$vr21", "$vr22", "$vr23", "$vr24");
 }
 
 void NV21ToARGBRow_LSX(const uint8_t* src_y,
@@ -1755,257 +885,107 @@ void NV21ToARGBRow_LSX(const uint8_t* src_y,
                        uint8_t* dst_argb,
                        const struct YuvConstants* yuvconstants,
                        int width) {
-  int x;
-  int len = width / 8;
-  __m128i vec_y, vec_uv;
-  __m128i vec_vr, vec_ub, vec_vg, vec_ug, vec_yg, vec_yb;
-  __m128i vec_ubvr, vec_ugvg;
-  __m128i out_b, out_g, out_r;
-  __m128i const_80 = __lsx_vldi(0x480);
-  __m128i alpha = __lsx_vldi(0xFF);
-  __m128i zero = __lsx_vldi(0);
-
-  YUVTORGB_SETUP(yuvconstants, vec_vr, vec_ub, vec_vg, vec_ug, vec_yg, vec_yb);
-  vec_ubvr = __lsx_vilvl_h(vec_ub, vec_vr);
-  vec_ugvg = __lsx_vilvl_h(vec_ug, vec_vg);
-
-  for (x = 0; x < len; x++) {
-    vec_y = __lsx_vld(src_y, 0);
-    vec_uv = __lsx_vld(src_vu, 0);
-    YUVTORGB(vec_y, vec_uv, vec_ubvr, vec_ugvg, vec_yg, vec_yb, out_r, out_g,
-             out_b);
-    STOREARGB(alpha, out_r, out_g, out_b, dst_argb);
-    src_y += 8;
-    src_vu += 8;
-  }
+  asm volatile(
+      "vldrepl.w $vr20, %[c], 0\n\t"
+      "vldrepl.w $vr21, %[c], 32\n\t"
+      "vldrepl.w $vr22, %[c], 64\n\t"
+      "vldrepl.h $vr23, %[c], 96\n\t"
+      "vldrepl.h $vr24, %[c], 128\n\t"
+      "vldi $vr5, 0xff\n\t"
+      "1:\n\t"
+      "vldrepl.d $vr0, %[sy], 0\n\t"
+      "vldrepl.d $vr1, %[suv], 0\n\t"
+      "vshuf4i.b $vr1, $vr1, 0xb1\n\t"
+      "vilvl.h $vr1, $vr1, $vr1\n\t"
+      "vilvl.b $vr0, $vr0, $vr0\n\t"
+      "vxori.b $vr1, $vr1, 0x80\n\t"
+      "vmuh.hu $vr0, $vr0, $vr23\n\t"
+      "vadd.h $vr0, $vr0, $vr24\n\t"
+      "vmulwev.h.bu.b $vr2, $vr20, $vr1\n\t"
+      "vmulwod.h.bu.b $vr4, $vr22, $vr1\n\t"
+      "vmulwev.h.bu.b $vr3, $vr21, $vr1\n\t"
+      "vmaddwod.h.bu.b $vr3, $vr21, $vr1\n\t"
+      "vsadd.h $vr2, $vr0, $vr2\n\t"
+      "vsadd.h $vr4, $vr0, $vr4\n\t"
+      "vssub.h $vr3, $vr0, $vr3\n\t"
+      "vssrani.bu.h $vr2, $vr2, 6\n\t"
+      "vssrani.bu.h $vr3, $vr3, 6\n\t"
+      "vssrani.bu.h $vr4, $vr4, 6\n\t"
+      "vilvl.b $vr6, $vr3, $vr2\n\t"
+      "vilvl.b $vr7, $vr5, $vr4\n\t"
+      "vilvl.h $vr8, $vr7, $vr6\n\t"
+      "vilvh.h $vr9, $vr7, $vr6\n\t"
+      "vst $vr8, %[dst], 0\n\t"
+      "vst $vr9, %[dst], 16\n\t"
+      "addi.d %[sy], %[sy], 8\n\t"
+      "addi.d %[suv], %[suv], 8\n\t"
+      "addi.d %[dst], %[dst], 32\n\t"
+      "addi.d %[cnt], %[cnt], -8\n\t"
+      "bnez %[cnt], 1b\n\t"
+      : [sy] "+r"(src_y), [suv] "+r"(src_vu), [dst] "+r"(dst_argb),
+        [cnt] "+r"(width)
+      : [c] "r"(yuvconstants)
+      : "memory", "$vr0", "$vr1", "$vr2", "$vr3", "$vr4", "$vr5", "$vr6",
+        "$vr7", "$vr8", "$vr9", "$vr20", "$vr21", "$vr22", "$vr23", "$vr24");
 }
 
-void SobelRow_LSX(const uint8_t* src_sobelx,
-                  const uint8_t* src_sobely,
-                  uint8_t* dst_argb,
-                  int width) {
-  int x;
-  int len = width / 16;
-  __m128i src0, src1, tmp0;
-  __m128i out0, out1, out2, out3;
-  __m128i alpha = __lsx_vldi(0xFF);
-  __m128i shuff0 = {0x1001010110000000, 0x1003030310020202};
-  __m128i shuff1 = __lsx_vaddi_bu(shuff0, 0x04);
-  __m128i shuff2 = __lsx_vaddi_bu(shuff1, 0x04);
-  __m128i shuff3 = __lsx_vaddi_bu(shuff2, 0x04);
-
-  for (x = 0; x < len; x++) {
-    src0 = __lsx_vld(src_sobelx, 0);
-    src1 = __lsx_vld(src_sobely, 0);
-    tmp0 = __lsx_vsadd_bu(src0, src1);
-    DUP4_ARG3(__lsx_vshuf_b, alpha, tmp0, shuff0, alpha, tmp0, shuff1, alpha,
-              tmp0, shuff2, alpha, tmp0, shuff3, out0, out1, out2, out3);
-    __lsx_vst(out0, dst_argb, 0);
-    __lsx_vst(out1, dst_argb, 16);
-    __lsx_vst(out2, dst_argb, 32);
-    __lsx_vst(out3, dst_argb, 48);
-    src_sobelx += 16;
-    src_sobely += 16;
-    dst_argb += 64;
-  }
-}
-
-void SobelToPlaneRow_LSX(const uint8_t* src_sobelx,
-                         const uint8_t* src_sobely,
-                         uint8_t* dst_y,
+void NV12ToRGB565Row_LSX(const uint8_t* src_y,
+                         const uint8_t* src_uv,
+                         uint8_t* dst_argb,
+                         const struct YuvConstants* yuvconstants,
                          int width) {
-  int x;
-  int len = width / 32;
-  __m128i src0, src1, src2, src3, dst0, dst1;
-
-  for (x = 0; x < len; x++) {
-    DUP2_ARG2(__lsx_vld, src_sobelx, 0, src_sobelx, 16, src0, src1);
-    DUP2_ARG2(__lsx_vld, src_sobely, 0, src_sobely, 16, src2, src3);
-    dst0 = __lsx_vsadd_bu(src0, src2);
-    dst1 = __lsx_vsadd_bu(src1, src3);
-    __lsx_vst(dst0, dst_y, 0);
-    __lsx_vst(dst1, dst_y, 16);
-    src_sobelx += 32;
-    src_sobely += 32;
-    dst_y += 32;
-  }
-}
-
-void SobelXYRow_LSX(const uint8_t* src_sobelx,
-                    const uint8_t* src_sobely,
-                    uint8_t* dst_argb,
-                    int width) {
-  int x;
-  int len = width / 16;
-  __m128i src_r, src_b, src_g;
-  __m128i tmp0, tmp1, tmp2, tmp3;
-  __m128i dst0, dst1, dst2, dst3;
-  __m128i alpha = __lsx_vldi(0xFF);
-
-  for (x = 0; x < len; x++) {
-    src_r = __lsx_vld(src_sobelx, 0);
-    src_b = __lsx_vld(src_sobely, 0);
-    src_g = __lsx_vsadd_bu(src_r, src_b);
-    tmp0 = __lsx_vilvl_b(src_g, src_b);
-    tmp1 = __lsx_vilvh_b(src_g, src_b);
-    tmp2 = __lsx_vilvl_b(alpha, src_r);
-    tmp3 = __lsx_vilvh_b(alpha, src_r);
-    dst0 = __lsx_vilvl_h(tmp2, tmp0);
-    dst1 = __lsx_vilvh_h(tmp2, tmp0);
-    dst2 = __lsx_vilvl_h(tmp3, tmp1);
-    dst3 = __lsx_vilvh_h(tmp3, tmp1);
-    __lsx_vst(dst0, dst_argb, 0);
-    __lsx_vst(dst1, dst_argb, 16);
-    __lsx_vst(dst2, dst_argb, 32);
-    __lsx_vst(dst3, dst_argb, 48);
-    src_sobelx += 16;
-    src_sobely += 16;
-    dst_argb += 64;
-  }
-}
-
-void BGRAToUVRow_LSX(const uint8_t* src_bgra,
-                     int src_stride_bgra,
-                     uint8_t* dst_u,
-                     uint8_t* dst_v,
-                     int width) {
-  int x;
-  const uint8_t* next_bgra = src_bgra + src_stride_bgra;
-  int len = width / 16;
-  __m128i src0, src1, src2, src3;
-  __m128i nex0, nex1, nex2, nex3;
-  __m128i tmp0, tmp1, tmp2, tmp3, dst0;
-  __m128i tmpb, tmpg, tmpr, nexb, nexg, nexr;
-  __m128i const_112 = __lsx_vldi(0x470);
-  __m128i const_74 = __lsx_vldi(0x44A);
-  __m128i const_38 = __lsx_vldi(0x426);
-  __m128i const_94 = __lsx_vldi(0x45E);
-  __m128i const_18 = __lsx_vldi(0x412);
-  __m128i const_8000 = (__m128i)v2u64{0x8000800080008000, 0x8000800080008000};
-
-  for (x = 0; x < len; x++) {
-    DUP4_ARG2(__lsx_vld, src_bgra, 0, src_bgra, 16, src_bgra, 32, src_bgra, 48,
-              src0, src1, src2, src3);
-    DUP4_ARG2(__lsx_vld, next_bgra, 0, next_bgra, 16, next_bgra, 32, next_bgra,
-              48, nex0, nex1, nex2, nex3);
-    tmp0 = __lsx_vpickod_b(src1, src0);
-    tmp1 = __lsx_vpickev_b(src1, src0);
-    tmp2 = __lsx_vpickod_b(src3, src2);
-    tmp3 = __lsx_vpickev_b(src3, src2);
-    tmpb = __lsx_vpickod_b(tmp2, tmp0);
-    tmpr = __lsx_vpickev_b(tmp2, tmp0);
-    tmpg = __lsx_vpickod_b(tmp3, tmp1);
-    tmp0 = __lsx_vpickod_b(nex1, nex0);
-    tmp1 = __lsx_vpickev_b(nex1, nex0);
-    tmp2 = __lsx_vpickod_b(nex3, nex2);
-    tmp3 = __lsx_vpickev_b(nex3, nex2);
-    nexb = __lsx_vpickod_b(tmp2, tmp0);
-    nexr = __lsx_vpickev_b(tmp2, tmp0);
-    nexg = __lsx_vpickod_b(tmp3, tmp1);
-    RGBTOUV(tmpb, tmpg, tmpr, nexb, nexg, nexr, dst0);
-    __lsx_vstelm_d(dst0, dst_u, 0, 0);
-    __lsx_vstelm_d(dst0, dst_v, 0, 1);
-    dst_u += 8;
-    dst_v += 8;
-    src_bgra += 64;
-    next_bgra += 64;
-  }
-}
-
-void ABGRToUVRow_LSX(const uint8_t* src_abgr,
-                     int src_stride_abgr,
-                     uint8_t* dst_u,
-                     uint8_t* dst_v,
-                     int width) {
-  int x;
-  const uint8_t* next_abgr = src_abgr + src_stride_abgr;
-  int len = width / 16;
-  __m128i src0, src1, src2, src3;
-  __m128i nex0, nex1, nex2, nex3;
-  __m128i tmp0, tmp1, tmp2, tmp3, dst0;
-  __m128i tmpb, tmpg, tmpr, nexb, nexg, nexr;
-  __m128i const_112 = __lsx_vldi(0x470);
-  __m128i const_74 = __lsx_vldi(0x44A);
-  __m128i const_38 = __lsx_vldi(0x426);
-  __m128i const_94 = __lsx_vldi(0x45E);
-  __m128i const_18 = __lsx_vldi(0x412);
-  __m128i const_8000 = (__m128i)v2u64{0x8000800080008000, 0x8000800080008000};
-
-  for (x = 0; x < len; x++) {
-    DUP4_ARG2(__lsx_vld, src_abgr, 0, src_abgr, 16, src_abgr, 32, src_abgr, 48,
-              src0, src1, src2, src3);
-    DUP4_ARG2(__lsx_vld, next_abgr, 0, next_abgr, 16, next_abgr, 32, next_abgr,
-              48, nex0, nex1, nex2, nex3);
-    tmp0 = __lsx_vpickev_b(src1, src0);
-    tmp1 = __lsx_vpickod_b(src1, src0);
-    tmp2 = __lsx_vpickev_b(src3, src2);
-    tmp3 = __lsx_vpickod_b(src3, src2);
-    tmpb = __lsx_vpickod_b(tmp2, tmp0);
-    tmpr = __lsx_vpickev_b(tmp2, tmp0);
-    tmpg = __lsx_vpickev_b(tmp3, tmp1);
-    tmp0 = __lsx_vpickev_b(nex1, nex0);
-    tmp1 = __lsx_vpickod_b(nex1, nex0);
-    tmp2 = __lsx_vpickev_b(nex3, nex2);
-    tmp3 = __lsx_vpickod_b(nex3, nex2);
-    nexb = __lsx_vpickod_b(tmp2, tmp0);
-    nexr = __lsx_vpickev_b(tmp2, tmp0);
-    nexg = __lsx_vpickev_b(tmp3, tmp1);
-    RGBTOUV(tmpb, tmpg, tmpr, nexb, nexg, nexr, dst0);
-    __lsx_vstelm_d(dst0, dst_u, 0, 0);
-    __lsx_vstelm_d(dst0, dst_v, 0, 1);
-    dst_u += 8;
-    dst_v += 8;
-    src_abgr += 64;
-    next_abgr += 64;
-  }
-}
-
-void RGBAToUVRow_LSX(const uint8_t* src_rgba,
-                     int src_stride_rgba,
-                     uint8_t* dst_u,
-                     uint8_t* dst_v,
-                     int width) {
-  int x;
-  const uint8_t* next_rgba = src_rgba + src_stride_rgba;
-  int len = width / 16;
-  __m128i src0, src1, src2, src3;
-  __m128i nex0, nex1, nex2, nex3;
-  __m128i tmp0, tmp1, tmp2, tmp3, dst0;
-  __m128i tmpb, tmpg, tmpr, nexb, nexg, nexr;
-  __m128i const_112 = __lsx_vldi(0x470);
-  __m128i const_74 = __lsx_vldi(0x44A);
-  __m128i const_38 = __lsx_vldi(0x426);
-  __m128i const_94 = __lsx_vldi(0x45E);
-  __m128i const_18 = __lsx_vldi(0x412);
-  __m128i const_8000 = (__m128i)v2u64{0x8000800080008000, 0x8000800080008000};
-
-  for (x = 0; x < len; x++) {
-    DUP4_ARG2(__lsx_vld, src_rgba, 0, src_rgba, 16, src_rgba, 32, src_rgba, 48,
-              src0, src1, src2, src3);
-    DUP4_ARG2(__lsx_vld, next_rgba, 0, next_rgba, 16, next_rgba, 32, next_rgba,
-              48, nex0, nex1, nex2, nex3);
-    tmp0 = __lsx_vpickod_b(src1, src0);
-    tmp1 = __lsx_vpickev_b(src1, src0);
-    tmp2 = __lsx_vpickod_b(src3, src2);
-    tmp3 = __lsx_vpickev_b(src3, src2);
-    tmpr = __lsx_vpickod_b(tmp2, tmp0);
-    tmpb = __lsx_vpickev_b(tmp2, tmp0);
-    tmpg = __lsx_vpickod_b(tmp3, tmp1);
-    tmp0 = __lsx_vpickod_b(nex1, nex0);
-    tmp1 = __lsx_vpickev_b(nex1, nex0);
-    tmp2 = __lsx_vpickod_b(nex3, nex2);
-    tmp3 = __lsx_vpickev_b(nex3, nex2);
-    nexr = __lsx_vpickod_b(tmp2, tmp0);
-    nexb = __lsx_vpickev_b(tmp2, tmp0);
-    nexg = __lsx_vpickod_b(tmp3, tmp1);
-    RGBTOUV(tmpb, tmpg, tmpr, nexb, nexg, nexr, dst0);
-    __lsx_vstelm_d(dst0, dst_u, 0, 0);
-    __lsx_vstelm_d(dst0, dst_v, 0, 1);
-    dst_u += 8;
-    dst_v += 8;
-    src_rgba += 64;
-    next_rgba += 64;
-  }
+  asm volatile(
+      "vldrepl.w $vr20, %[c], 0\n\t"
+      "vldrepl.w $vr21, %[c], 32\n\t"
+      "vldrepl.w $vr22, %[c], 64\n\t"
+      "vldrepl.h $vr23, %[c], 96\n\t"
+      "vldrepl.h $vr24, %[c], 128\n\t"
+      "vldi $vr14, 31\n\t"
+      "vsrli.h $vr14, $vr14, 8\n\t"
+      "vldi $vr15, 63\n\t"
+      "vsrli.h $vr15, $vr15, 8\n\t"
+      "1:\n\t"
+      "vldrepl.d $vr0, %[sy], 0\n\t"
+      "vldrepl.d $vr1, %[suv], 0\n\t"
+      "vilvl.h $vr1, $vr1, $vr1\n\t"
+      "vilvl.b $vr0, $vr0, $vr0\n\t"
+      "vxori.b $vr1, $vr1, 0x80\n\t"
+      "vmuh.hu $vr0, $vr0, $vr23\n\t"
+      "vadd.h $vr0, $vr0, $vr24\n\t"
+      "vmulwev.h.bu.b $vr2, $vr20, $vr1\n\t"
+      "vmulwod.h.bu.b $vr4, $vr22, $vr1\n\t"
+      "vmulwev.h.bu.b $vr3, $vr21, $vr1\n\t"
+      "vmaddwod.h.bu.b $vr3, $vr21, $vr1\n\t"
+      "vsadd.h $vr2, $vr0, $vr2\n\t"
+      "vsadd.h $vr4, $vr0, $vr4\n\t"
+      "vssub.h $vr3, $vr0, $vr3\n\t"
+      "vssrani.bu.h $vr2, $vr2, 6\n\t"
+      "vssrani.bu.h $vr3, $vr3, 6\n\t"
+      "vssrani.bu.h $vr4, $vr4, 6\n\t"
+      "vsrli.b $vr2, $vr2, 3\n\t"
+      "vsrli.b $vr3, $vr3, 2\n\t"
+      "vsrli.b $vr4, $vr4, 3\n\t"
+      "vilvl.b $vr2, $vr2, $vr2\n\t"
+      "vilvl.b $vr3, $vr3, $vr3\n\t"
+      "vilvl.b $vr4, $vr4, $vr4\n\t"
+      "vand.v $vr2, $vr2, $vr14\n\t"
+      "vand.v $vr3, $vr3, $vr15\n\t"
+      "vand.v $vr4, $vr4, $vr14\n\t"
+      "vslli.h $vr3, $vr3, 5\n\t"
+      "vslli.h $vr4, $vr4, 11\n\t"
+      "vor.v $vr2, $vr2, $vr3\n\t"
+      "vor.v $vr2, $vr2, $vr4\n\t"
+      "vst $vr2, %[dst], 0\n\t"
+      "addi.d %[sy], %[sy], 8\n\t"
+      "addi.d %[suv], %[suv], 8\n\t"
+      "addi.d %[dst], %[dst], 16\n\t"
+      "addi.d %[cnt], %[cnt], -8\n\t"
+      "bnez %[cnt], 1b\n\t"
+      : [sy] "+r"(src_y), [suv] "+r"(src_uv), [dst] "+r"(dst_argb),
+        [cnt] "+r"(width)
+      : [c] "r"(yuvconstants)
+      : "memory", "$vr0", "$vr1", "$vr2", "$vr3", "$vr4", "$vr14", "$vr15",
+        "$vr20", "$vr21", "$vr22", "$vr23", "$vr24");
 }
 
 void I444ToARGBRow_LSX(const uint8_t* src_y,
@@ -2014,362 +994,865 @@ void I444ToARGBRow_LSX(const uint8_t* src_y,
                        uint8_t* dst_argb,
                        const struct YuvConstants* yuvconstants,
                        int width) {
-  int x;
-  int len = width / 16;
-  __m128i vec_y, vec_u, vec_v, out_b, out_g, out_r;
-  __m128i vec_yl, vec_yh, vec_ul, vec_vl, vec_uh, vec_vh;
-  __m128i vec_vr, vec_ub, vec_vg, vec_ug, vec_yg, vec_yb, vec_ugvg;
-  __m128i const_80 = __lsx_vldi(0x480);
-  __m128i alpha = __lsx_vldi(0xFF);
-  __m128i zero = __lsx_vldi(0);
-
-  YUVTORGB_SETUP(yuvconstants, vec_vr, vec_ub, vec_vg, vec_ug, vec_yg, vec_yb);
-  vec_ugvg = __lsx_vilvl_h(vec_ug, vec_vg);
-
-  for (x = 0; x < len; x++) {
-    vec_y = __lsx_vld(src_y, 0);
-    vec_u = __lsx_vld(src_u, 0);
-    vec_v = __lsx_vld(src_v, 0);
-    vec_yl = __lsx_vilvl_b(vec_y, vec_y);
-    vec_ul = __lsx_vilvl_b(zero, vec_u);
-    vec_vl = __lsx_vilvl_b(zero, vec_v);
-    I444TORGB(vec_yl, vec_ul, vec_vl, vec_ub, vec_vr, vec_ugvg, vec_yg, vec_yb,
-              out_b, out_g, out_r);
-    STOREARGB(alpha, out_r, out_g, out_b, dst_argb);
-    vec_yh = __lsx_vilvh_b(vec_y, vec_y);
-    vec_uh = __lsx_vilvh_b(zero, vec_u);
-    vec_vh = __lsx_vilvh_b(zero, vec_v);
-    I444TORGB(vec_yh, vec_uh, vec_vh, vec_ub, vec_vr, vec_ugvg, vec_yg, vec_yb,
-              out_b, out_g, out_r);
-    STOREARGB(alpha, out_r, out_g, out_b, dst_argb);
-    src_y += 16;
-    src_u += 16;
-    src_v += 16;
-  }
+  asm volatile(
+      "vldrepl.w $vr20, %[c], 0\n\t"
+      "vldrepl.w $vr21, %[c], 32\n\t"
+      "vldrepl.w $vr22, %[c], 64\n\t"
+      "vldrepl.h $vr23, %[c], 96\n\t"
+      "vldrepl.h $vr24, %[c], 128\n\t"
+      "vldi $vr5, 0xff\n\t"
+      "1:\n\t"
+      "vldrepl.d $vr0, %[sy], 0\n\t"
+      "vldrepl.d $vr10, %[su], 0\n\t"
+      "vldrepl.d $vr11, %[sv], 0\n\t"
+      "vilvl.b $vr1, $vr11, $vr10\n\t"
+      "vilvl.b $vr0, $vr0, $vr0\n\t"
+      "vxori.b $vr1, $vr1, 0x80\n\t"
+      "vmuh.hu $vr0, $vr0, $vr23\n\t"
+      "vadd.h $vr0, $vr0, $vr24\n\t"
+      "vmulwev.h.bu.b $vr2, $vr20, $vr1\n\t"
+      "vmulwod.h.bu.b $vr4, $vr22, $vr1\n\t"
+      "vmulwev.h.bu.b $vr3, $vr21, $vr1\n\t"
+      "vmaddwod.h.bu.b $vr3, $vr21, $vr1\n\t"
+      "vsadd.h $vr2, $vr0, $vr2\n\t"
+      "vsadd.h $vr4, $vr0, $vr4\n\t"
+      "vssub.h $vr3, $vr0, $vr3\n\t"
+      "vssrani.bu.h $vr2, $vr2, 6\n\t"
+      "vssrani.bu.h $vr3, $vr3, 6\n\t"
+      "vssrani.bu.h $vr4, $vr4, 6\n\t"
+      "vilvl.b $vr6, $vr3, $vr2\n\t"
+      "vilvl.b $vr7, $vr5, $vr4\n\t"
+      "vilvl.h $vr8, $vr7, $vr6\n\t"
+      "vilvh.h $vr9, $vr7, $vr6\n\t"
+      "vst $vr8, %[dst], 0\n\t"
+      "vst $vr9, %[dst], 16\n\t"
+      "addi.d %[sy], %[sy], 8\n\t"
+      "addi.d %[su], %[su], 8\n\t"
+      "addi.d %[sv], %[sv], 8\n\t"
+      "addi.d %[dst], %[dst], 32\n\t"
+      "addi.d %[cnt], %[cnt], -8\n\t"
+      "bnez %[cnt], 1b\n\t"
+      : [sy] "+r"(src_y), [su] "+r"(src_u), [sv] "+r"(src_v),
+        [dst] "+r"(dst_argb), [cnt] "+r"(width)
+      : [c] "r"(yuvconstants)
+      : "memory", "$vr0", "$vr1", "$vr2", "$vr3", "$vr4", "$vr5", "$vr6",
+        "$vr7", "$vr8", "$vr9", "$vr10", "$vr11", "$vr20", "$vr21", "$vr22",
+        "$vr23", "$vr24");
 }
 
 void I400ToARGBRow_LSX(const uint8_t* src_y,
                        uint8_t* dst_argb,
                        const struct YuvConstants* yuvconstants,
                        int width) {
-  int x;
-  int len = width / 16;
-  __m128i vec_y, vec_yl, vec_yh, out0;
-  __m128i y_ev, y_od, dst0, dst1, dst2, dst3;
-  __m128i temp0, temp1;
-  __m128i alpha = __lsx_vldi(0xFF);
-  __m128i vec_yg = __lsx_vreplgr2vr_h(yuvconstants->kYToRgb[0]);
-  __m128i vec_yb = __lsx_vreplgr2vr_w(yuvconstants->kYBiasToRgb[0]);
-
-  for (x = 0; x < len; x++) {
-    vec_y = __lsx_vld(src_y, 0);
-    vec_yl = __lsx_vilvl_b(vec_y, vec_y);
-    y_ev = __lsx_vmulwev_w_hu_h(vec_yl, vec_yg);
-    y_od = __lsx_vmulwod_w_hu_h(vec_yl, vec_yg);
-    y_ev = __lsx_vsrai_w(y_ev, 16);
-    y_od = __lsx_vsrai_w(y_od, 16);
-    y_ev = __lsx_vadd_w(y_ev, vec_yb);
-    y_od = __lsx_vadd_w(y_od, vec_yb);
-    y_ev = __lsx_vsrai_w(y_ev, 6);
-    y_od = __lsx_vsrai_w(y_od, 6);
-    y_ev = __lsx_vclip255_w(y_ev);
-    y_od = __lsx_vclip255_w(y_od);
-    out0 = __lsx_vpackev_h(y_od, y_ev);
-    temp0 = __lsx_vpackev_b(out0, out0);
-    temp1 = __lsx_vpackev_b(alpha, out0);
-    dst0 = __lsx_vilvl_h(temp1, temp0);
-    dst1 = __lsx_vilvh_h(temp1, temp0);
-    vec_yh = __lsx_vilvh_b(vec_y, vec_y);
-    y_ev = __lsx_vmulwev_w_hu_h(vec_yh, vec_yg);
-    y_od = __lsx_vmulwod_w_hu_h(vec_yh, vec_yg);
-    y_ev = __lsx_vsrai_w(y_ev, 16);
-    y_od = __lsx_vsrai_w(y_od, 16);
-    y_ev = __lsx_vadd_w(y_ev, vec_yb);
-    y_od = __lsx_vadd_w(y_od, vec_yb);
-    y_ev = __lsx_vsrai_w(y_ev, 6);
-    y_od = __lsx_vsrai_w(y_od, 6);
-    y_ev = __lsx_vclip255_w(y_ev);
-    y_od = __lsx_vclip255_w(y_od);
-    out0 = __lsx_vpackev_h(y_od, y_ev);
-    temp0 = __lsx_vpackev_b(out0, out0);
-    temp1 = __lsx_vpackev_b(alpha, out0);
-    dst2 = __lsx_vilvl_h(temp1, temp0);
-    dst3 = __lsx_vilvh_h(temp1, temp0);
-    __lsx_vst(dst0, dst_argb, 0);
-    __lsx_vst(dst1, dst_argb, 16);
-    __lsx_vst(dst2, dst_argb, 32);
-    __lsx_vst(dst3, dst_argb, 48);
-    dst_argb += 64;
-    src_y += 16;
-  }
+  asm volatile(
+      "vld $vr23, %[c], 96\n\t"
+      "vld $vr24, %[c], 128\n\t"
+      "vldi $vr5, 0xff\n\t"
+      "1:\n\t"
+      "vldrepl.d $vr0, %[sy], 0\n\t"
+      "vilvl.b $vr0, $vr0, $vr0\n\t"
+      "vmuh.hu $vr0, $vr0, $vr23\n\t"
+      "vadd.h $vr0, $vr0, $vr24\n\t"
+      "vssrani.bu.h $vr2, $vr0, 6\n\t"
+      "vilvl.b $vr6, $vr2, $vr2\n\t"
+      "vilvl.b $vr7, $vr5, $vr2\n\t"
+      "vilvl.h $vr8, $vr7, $vr6\n\t"
+      "vilvh.h $vr9, $vr7, $vr6\n\t"
+      "vst $vr8, %[dst], 0\n\t"
+      "vst $vr9, %[dst], 16\n\t"
+      "addi.d %[sy], %[sy], 8\n\t"
+      "addi.d %[dst], %[dst], 32\n\t"
+      "addi.d %[cnt], %[cnt], -8\n\t"
+      "bnez %[cnt], 1b\n\t"
+      : [sy] "+r"(src_y), [dst] "+r"(dst_argb), [cnt] "+r"(width)
+      : [c] "r"(yuvconstants)
+      : "memory", "$vr0", "$vr2", "$vr5", "$vr6", "$vr7", "$vr8", "$vr9",
+        "$vr23", "$vr24");
 }
 
 void J400ToARGBRow_LSX(const uint8_t* src_y, uint8_t* dst_argb, int width) {
-  int x;
-  int len = width / 16;
-  __m128i vec_y, dst0, dst1, dst2, dst3;
-  __m128i tmp0, tmp1, tmp2, tmp3;
-  __m128i alpha = __lsx_vldi(0xFF);
-
-  for (x = 0; x < len; x++) {
-    vec_y = __lsx_vld(src_y, 0);
-    tmp0 = __lsx_vilvl_b(vec_y, vec_y);
-    tmp1 = __lsx_vilvh_b(vec_y, vec_y);
-    tmp2 = __lsx_vilvl_b(alpha, vec_y);
-    tmp3 = __lsx_vilvh_b(alpha, vec_y);
-    dst0 = __lsx_vilvl_h(tmp2, tmp0);
-    dst1 = __lsx_vilvh_h(tmp2, tmp0);
-    dst2 = __lsx_vilvl_h(tmp3, tmp1);
-    dst3 = __lsx_vilvh_h(tmp3, tmp1);
-    __lsx_vst(dst0, dst_argb, 0);
-    __lsx_vst(dst1, dst_argb, 16);
-    __lsx_vst(dst2, dst_argb, 32);
-    __lsx_vst(dst3, dst_argb, 48);
-    dst_argb += 64;
-    src_y += 16;
-  }
+  asm volatile(
+      "vldi $vr5, 0xff\n\t"
+      "1:\n\t"
+      "vldrepl.d $vr2, %[sy], 0\n\t"
+      "vilvl.b $vr6, $vr2, $vr2\n\t"
+      "vilvl.b $vr7, $vr5, $vr2\n\t"
+      "vilvl.h $vr8, $vr7, $vr6\n\t"
+      "vilvh.h $vr9, $vr7, $vr6\n\t"
+      "vst $vr8, %[dst], 0\n\t"
+      "vst $vr9, %[dst], 16\n\t"
+      "addi.d %[sy], %[sy], 8\n\t"
+      "addi.d %[dst], %[dst], 32\n\t"
+      "addi.d %[cnt], %[cnt], -8\n\t"
+      "bnez %[cnt], 1b\n\t"
+      : [sy] "+r"(src_y), [dst] "+r"(dst_argb), [cnt] "+r"(width)
+      :
+      : "memory", "$vr2", "$vr5", "$vr6", "$vr7", "$vr8", "$vr9");
 }
 
 void YUY2ToARGBRow_LSX(const uint8_t* src_yuy2,
                        uint8_t* dst_argb,
                        const struct YuvConstants* yuvconstants,
                        int width) {
-  int x;
-  int len = width / 8;
-  __m128i src0, vec_y, vec_vu;
-  __m128i vec_vr, vec_ub, vec_vg, vec_ug, vec_yg, vec_yb;
-  __m128i vec_vrub, vec_vgug;
-  __m128i out_b, out_g, out_r;
-  __m128i const_80 = __lsx_vldi(0x480);
-  __m128i zero = __lsx_vldi(0);
-  __m128i alpha = __lsx_vldi(0xFF);
-
-  YUVTORGB_SETUP(yuvconstants, vec_vr, vec_ub, vec_vg, vec_ug, vec_yg, vec_yb);
-  vec_vrub = __lsx_vilvl_h(vec_vr, vec_ub);
-  vec_vgug = __lsx_vilvl_h(vec_vg, vec_ug);
-
-  for (x = 0; x < len; x++) {
-    src0 = __lsx_vld(src_yuy2, 0);
-    vec_y = __lsx_vpickev_b(src0, src0);
-    vec_vu = __lsx_vpickod_b(src0, src0);
-    YUVTORGB(vec_y, vec_vu, vec_vrub, vec_vgug, vec_yg, vec_yb, out_b, out_g,
-             out_r);
-    STOREARGB(alpha, out_r, out_g, out_b, dst_argb);
-    src_yuy2 += 16;
-  }
+  asm volatile(
+      "vldrepl.w $vr20, %[c], 0\n\t"
+      "vldrepl.w $vr21, %[c], 32\n\t"
+      "vldrepl.w $vr22, %[c], 64\n\t"
+      "vldrepl.h $vr23, %[c], 96\n\t"
+      "vldrepl.h $vr24, %[c], 128\n\t"
+      "vldi $vr5, 0xff\n\t"
+      "1:\n\t"
+      "vld $vr10, %[src], 0\n\t"
+      "vpickev.b $vr0, $vr10, $vr10\n\t"
+      "vpickod.b $vr1, $vr10, $vr10\n\t"
+      "vilvl.h $vr1, $vr1, $vr1\n\t"
+      "vilvl.b $vr0, $vr0, $vr0\n\t"
+      "vxori.b $vr1, $vr1, 0x80\n\t"
+      "vmuh.hu $vr0, $vr0, $vr23\n\t"
+      "vadd.h $vr0, $vr0, $vr24\n\t"
+      "vmulwev.h.bu.b $vr2, $vr20, $vr1\n\t"
+      "vmulwod.h.bu.b $vr4, $vr22, $vr1\n\t"
+      "vmulwev.h.bu.b $vr3, $vr21, $vr1\n\t"
+      "vmaddwod.h.bu.b $vr3, $vr21, $vr1\n\t"
+      "vsadd.h $vr2, $vr0, $vr2\n\t"
+      "vsadd.h $vr4, $vr0, $vr4\n\t"
+      "vssub.h $vr3, $vr0, $vr3\n\t"
+      "vssrani.bu.h $vr2, $vr2, 6\n\t"
+      "vssrani.bu.h $vr3, $vr3, 6\n\t"
+      "vssrani.bu.h $vr4, $vr4, 6\n\t"
+      "vilvl.b $vr6, $vr3, $vr2\n\t"
+      "vilvl.b $vr7, $vr5, $vr4\n\t"
+      "vilvl.h $vr8, $vr7, $vr6\n\t"
+      "vilvh.h $vr9, $vr7, $vr6\n\t"
+      "vst $vr8, %[dst], 0\n\t"
+      "vst $vr9, %[dst], 16\n\t"
+      "addi.d %[src], %[src], 16\n\t"
+      "addi.d %[dst], %[dst], 32\n\t"
+      "addi.d %[cnt], %[cnt], -8\n\t"
+      "bnez %[cnt], 1b\n\t"
+      : [src] "+r"(src_yuy2), [dst] "+r"(dst_argb), [cnt] "+r"(width)
+      : [c] "r"(yuvconstants)
+      : "memory", "$vr0", "$vr1", "$vr2", "$vr3", "$vr4", "$vr5", "$vr6",
+        "$vr7", "$vr8", "$vr9", "$vr10", "$vr20", "$vr21", "$vr22", "$vr23",
+        "$vr24");
 }
 
 void UYVYToARGBRow_LSX(const uint8_t* src_uyvy,
                        uint8_t* dst_argb,
                        const struct YuvConstants* yuvconstants,
                        int width) {
-  int x;
-  int len = width / 8;
-  __m128i src0, vec_y, vec_vu;
-  __m128i vec_vr, vec_ub, vec_vg, vec_ug, vec_yg, vec_yb;
-  __m128i vec_vrub, vec_vgug;
-  __m128i out_b, out_g, out_r;
-  __m128i const_80 = __lsx_vldi(0x480);
-  __m128i zero = __lsx_vldi(0);
-  __m128i alpha = __lsx_vldi(0xFF);
-
-  YUVTORGB_SETUP(yuvconstants, vec_vr, vec_ub, vec_vg, vec_ug, vec_yg, vec_yb);
-  vec_vrub = __lsx_vilvl_h(vec_vr, vec_ub);
-  vec_vgug = __lsx_vilvl_h(vec_vg, vec_ug);
-
-  for (x = 0; x < len; x++) {
-    src0 = __lsx_vld(src_uyvy, 0);
-    vec_y = __lsx_vpickod_b(src0, src0);
-    vec_vu = __lsx_vpickev_b(src0, src0);
-    YUVTORGB(vec_y, vec_vu, vec_vrub, vec_vgug, vec_yg, vec_yb, out_b, out_g,
-             out_r);
-    STOREARGB(alpha, out_r, out_g, out_b, dst_argb);
-    src_uyvy += 16;
-  }
+  asm volatile(
+      "vldrepl.w $vr20, %[c], 0\n\t"
+      "vldrepl.w $vr21, %[c], 32\n\t"
+      "vldrepl.w $vr22, %[c], 64\n\t"
+      "vldrepl.h $vr23, %[c], 96\n\t"
+      "vldrepl.h $vr24, %[c], 128\n\t"
+      "vldi $vr5, 0xff\n\t"
+      "1:\n\t"
+      "vld $vr10, %[src], 0\n\t"
+      "vpickod.b $vr0, $vr10, $vr10\n\t"
+      "vpickev.b $vr1, $vr10, $vr10\n\t"
+      "vilvl.h $vr1, $vr1, $vr1\n\t"
+      "vilvl.b $vr0, $vr0, $vr0\n\t"
+      "vxori.b $vr1, $vr1, 0x80\n\t"
+      "vmuh.hu $vr0, $vr0, $vr23\n\t"
+      "vadd.h $vr0, $vr0, $vr24\n\t"
+      "vmulwev.h.bu.b $vr2, $vr20, $vr1\n\t"
+      "vmulwod.h.bu.b $vr4, $vr22, $vr1\n\t"
+      "vmulwev.h.bu.b $vr3, $vr21, $vr1\n\t"
+      "vmaddwod.h.bu.b $vr3, $vr21, $vr1\n\t"
+      "vsadd.h $vr2, $vr0, $vr2\n\t"
+      "vsadd.h $vr4, $vr0, $vr4\n\t"
+      "vssub.h $vr3, $vr0, $vr3\n\t"
+      "vssrani.bu.h $vr2, $vr2, 6\n\t"
+      "vssrani.bu.h $vr3, $vr3, 6\n\t"
+      "vssrani.bu.h $vr4, $vr4, 6\n\t"
+      "vilvl.b $vr6, $vr3, $vr2\n\t"
+      "vilvl.b $vr7, $vr5, $vr4\n\t"
+      "vilvl.h $vr8, $vr7, $vr6\n\t"
+      "vilvh.h $vr9, $vr7, $vr6\n\t"
+      "vst $vr8, %[dst], 0\n\t"
+      "vst $vr9, %[dst], 16\n\t"
+      "addi.d %[src], %[src], 16\n\t"
+      "addi.d %[dst], %[dst], 32\n\t"
+      "addi.d %[cnt], %[cnt], -8\n\t"
+      "bnez %[cnt], 1b\n\t"
+      : [src] "+r"(src_uyvy), [dst] "+r"(dst_argb), [cnt] "+r"(width)
+      : [c] "r"(yuvconstants)
+      : "memory", "$vr0", "$vr1", "$vr2", "$vr3", "$vr4", "$vr5", "$vr6",
+        "$vr7", "$vr8", "$vr9", "$vr10", "$vr20", "$vr21", "$vr22", "$vr23",
+        "$vr24");
 }
 
-void InterpolateRow_LSX(uint8_t* dst_ptr,
-                        const uint8_t* src_ptr,
-                        ptrdiff_t src_stride,
-                        int width,
-                        int32_t source_y_fraction) {
-  int x;
-  int y1_fraction = source_y_fraction;
-  int y0_fraction = 256 - y1_fraction;
-  const uint8_t* nex_ptr = src_ptr + src_stride;
-  uint16_t y_fractions;
-  int len = width / 32;
-  __m128i src0, src1, nex0, nex1;
-  __m128i dst0, dst1, y_frac;
-  __m128i tmp0, tmp1, tmp2, tmp3;
-  __m128i const_128 = __lsx_vldi(0x480);
-
-  if (y1_fraction == 0) {
-    for (x = 0; x < len; x++) {
-      DUP2_ARG2(__lsx_vld, src_ptr, 0, src_ptr, 16, src0, src1);
-      __lsx_vst(src0, dst_ptr, 0);
-      __lsx_vst(src1, dst_ptr, 16);
-      src_ptr += 32;
-      dst_ptr += 32;
-    }
-    return;
-  }
-
-  if (y1_fraction == 128) {
-    for (x = 0; x < len; x++) {
-      DUP2_ARG2(__lsx_vld, src_ptr, 0, src_ptr, 16, src0, src1);
-      DUP2_ARG2(__lsx_vld, nex_ptr, 0, nex_ptr, 16, nex0, nex1);
-      dst0 = __lsx_vavgr_bu(src0, nex0);
-      dst1 = __lsx_vavgr_bu(src1, nex1);
-      __lsx_vst(dst0, dst_ptr, 0);
-      __lsx_vst(dst1, dst_ptr, 16);
-      src_ptr += 32;
-      nex_ptr += 32;
-      dst_ptr += 32;
-    }
-    return;
-  }
-
-  y_fractions = (uint16_t)(y0_fraction + (y1_fraction << 8));
-  y_frac = __lsx_vreplgr2vr_h(y_fractions);
-
-  for (x = 0; x < len; x++) {
-    DUP2_ARG2(__lsx_vld, src_ptr, 0, src_ptr, 16, src0, src1);
-    DUP2_ARG2(__lsx_vld, nex_ptr, 0, nex_ptr, 16, nex0, nex1);
-    tmp0 = __lsx_vilvl_b(nex0, src0);
-    tmp1 = __lsx_vilvh_b(nex0, src0);
-    tmp2 = __lsx_vilvl_b(nex1, src1);
-    tmp3 = __lsx_vilvh_b(nex1, src1);
-    tmp0 = __lsx_vdp2add_h_bu(const_128, tmp0, y_frac);
-    tmp1 = __lsx_vdp2add_h_bu(const_128, tmp1, y_frac);
-    tmp2 = __lsx_vdp2add_h_bu(const_128, tmp2, y_frac);
-    tmp3 = __lsx_vdp2add_h_bu(const_128, tmp3, y_frac);
-    dst0 = __lsx_vsrlni_b_h(tmp1, tmp0, 8);
-    dst1 = __lsx_vsrlni_b_h(tmp3, tmp2, 8);
-    __lsx_vst(dst0, dst_ptr, 0);
-    __lsx_vst(dst1, dst_ptr, 16);
-    src_ptr += 32;
-    nex_ptr += 32;
-    dst_ptr += 32;
-  }
+static LIBYUV_NOINLINE void ARGBTo24Helper_LSX(const uint8_t* src_argb,
+                                               uint8_t* dst_24,
+                                               const uint8_t* shuf,
+                                               int width) {
+  asm volatile(
+      "vld $vr4, %[shuf], 0\n\t"
+      "1:\n\t"
+      "vld $vr0, %[src], 0\n\t"
+      "vld $vr1, %[src], 16\n\t"
+      "vld $vr2, %[src], 32\n\t"
+      "vld $vr3, %[src], 48\n\t"
+      "vshuf.b $vr0, $vr0, $vr0, $vr4\n\t"
+      "vshuf.b $vr1, $vr1, $vr1, $vr4\n\t"
+      "vshuf.b $vr2, $vr2, $vr2, $vr4\n\t"
+      "vshuf.b $vr3, $vr3, $vr3, $vr4\n\t"
+      "vstelm.d $vr0, %[dst], 0, 0\n\t"
+      "vstelm.w $vr0, %[dst], 8, 2\n\t"
+      "vstelm.w $vr1, %[dst], 12, 0\n\t"
+      "vstelm.w $vr1, %[dst], 16, 1\n\t"
+      "vstelm.w $vr1, %[dst], 20, 2\n\t"
+      "vstelm.d $vr2, %[dst], 24, 0\n\t"
+      "vstelm.w $vr2, %[dst], 32, 2\n\t"
+      "vstelm.w $vr3, %[dst], 36, 0\n\t"
+      "vstelm.w $vr3, %[dst], 40, 1\n\t"
+      "vstelm.w $vr3, %[dst], 44, 2\n\t"
+      "addi.d %[src], %[src], 64\n\t"
+      "addi.d %[dst], %[dst], 48\n\t"
+      "addi.d %[cnt], %[cnt], -16\n\t"
+      "bnez %[cnt], 1b\n\t"
+      : [src] "+r"(src_argb), [dst] "+r"(dst_24), [cnt] "+r"(width)
+      : [shuf] "r"(shuf)
+      : "memory", "$vr0", "$vr1", "$vr2", "$vr3", "$vr4");
 }
 
-void ARGBSetRow_LSX(uint8_t* dst_argb, uint32_t v32, int width) {
-  int x;
-  int len = width / 4;
-  __m128i dst0 = __lsx_vreplgr2vr_w(v32);
+void ARGBToRGB24Row_LSX(const uint8_t* src_argb,
+                        uint8_t* dst_rgb24,
+                        int width) {
+  static const uint8_t kShuf[16] = {0,  1,  2,  4,  5, 6, 8, 9,
+                                    10, 12, 13, 14, 0, 0, 0, 0};
+  ARGBTo24Helper_LSX(src_argb, dst_rgb24, kShuf, width);
+}
 
-  for (x = 0; x < len; x++) {
-    __lsx_vst(dst0, dst_argb, 0);
-    dst_argb += 16;
-  }
+void ARGBToRAWRow_LSX(const uint8_t* src_argb, uint8_t* dst_raw, int width) {
+  static const uint8_t kShuf[16] = {2, 1,  0,  6,  5, 4, 10, 9,
+                                    8, 14, 13, 12, 0, 0, 0,  0};
+  ARGBTo24Helper_LSX(src_argb, dst_raw, kShuf, width);
+}
+
+static LIBYUV_NOINLINE void RGB24ToARGBHelper_LSX(const uint8_t* src_24,
+                                                  uint8_t* dst_argb,
+                                                  const uint8_t* shuf,
+                                                  int width) {
+  asm volatile(
+      "vld $vr4, %[shuf], 0\n\t"
+      "vld $vr5, %[shuf], 16\n\t"
+      "vldi $vr6, 0xff\n\t"
+      "1:\n\t"
+      "vld $vr0, %[src], 0\n\t"
+      "vld $vr1, %[src], 12\n\t"
+      "vld $vr2, %[src], 24\n\t"
+      "vld $vr3, %[src], 32\n\t"
+      "vshuf.b $vr0, $vr6, $vr0, $vr4\n\t"
+      "vshuf.b $vr1, $vr6, $vr1, $vr4\n\t"
+      "vshuf.b $vr2, $vr6, $vr2, $vr4\n\t"
+      "vshuf.b $vr3, $vr6, $vr3, $vr5\n\t"
+      "vst $vr0, %[dst], 0\n\t"
+      "vst $vr1, %[dst], 16\n\t"
+      "vst $vr2, %[dst], 32\n\t"
+      "vst $vr3, %[dst], 48\n\t"
+      "addi.d %[src], %[src], 48\n\t"
+      "addi.d %[dst], %[dst], 64\n\t"
+      "addi.d %[cnt], %[cnt], -16\n\t"
+      "bnez %[cnt], 1b\n\t"
+      : [src] "+r"(src_24), [dst] "+r"(dst_argb), [cnt] "+r"(width)
+      : [shuf] "r"(shuf)
+      : "memory", "$vr0", "$vr1", "$vr2", "$vr3", "$vr4", "$vr5", "$vr6");
+}
+
+void RGB24ToARGBRow_LSX(const uint8_t* src_rgb24,
+                        uint8_t* dst_argb,
+                        int width) {
+  static const uint8_t kShuf[32] = {0,  1,  2,  16, 3,  4,  5,  16, 6,  7, 8,
+                                    16, 9,  10, 11, 16, 4,  5,  6,  16, 7, 8,
+                                    9,  16, 10, 11, 12, 16, 13, 14, 15, 16};
+  RGB24ToARGBHelper_LSX(src_rgb24, dst_argb, kShuf, width);
+}
+
+void RAWToARGBRow_LSX(const uint8_t* src_raw, uint8_t* dst_argb, int width) {
+  static const uint8_t kShuf[32] = {2,  1,  0,  16, 5,  4,  3,  16, 8,  7, 6,
+                                    16, 11, 10, 9,  16, 6,  5,  4,  16, 9, 8,
+                                    7,  16, 12, 11, 10, 16, 15, 14, 13, 16};
+  RGB24ToARGBHelper_LSX(src_raw, dst_argb, kShuf, width);
 }
 
 void RAWToRGB24Row_LSX(const uint8_t* src_raw, uint8_t* dst_rgb24, int width) {
-  int x;
-  int len = width / 16;
-  __m128i src0, src1, src2;
-  __m128i dst0, dst1, dst2;
-  __m128i shuf0 = {0x0708030405000102, 0x110C0D0E090A0B06};
-  __m128i shuf1 = {0x1516171213140F10, 0x1F1E1B1C1D18191A};
-  __m128i shuf2 = {0x090405060102031E, 0x0D0E0F0A0B0C0708};
-
-  for (x = 0; x < len; x++) {
-    DUP2_ARG2(__lsx_vld, src_raw, 0, src_raw, 16, src0, src1);
-    src2 = __lsx_vld(src_raw, 32);
-    DUP2_ARG3(__lsx_vshuf_b, src1, src0, shuf0, src1, src0, shuf1, dst0, dst1);
-    dst2 = __lsx_vshuf_b(src1, src2, shuf2);
-    dst1 = __lsx_vextrins_b(dst1, src2, 0xE0);
-    __lsx_vst(dst0, dst_rgb24, 0);
-    __lsx_vst(dst1, dst_rgb24, 16);
-    __lsx_vst(dst2, dst_rgb24, 32);
-    dst_rgb24 += 48;
-    src_raw += 48;
-  }
+  static const uint8_t kShuf[32] = {2,  1,  0,  5,  4,  3,  8, 7, 6, 11, 10,
+                                    9,  0,  0,  0,  0,  6,  5, 4, 9, 8,  7,
+                                    12, 11, 10, 15, 14, 13, 0, 0, 0, 0};
+  asm volatile(
+      "vld $vr4, %[shuf], 0\n\t"
+      "vld $vr5, %[shuf], 16\n\t"
+      "1:\n\t"
+      "vld $vr0, %[src], 0\n\t"
+      "vld $vr1, %[src], 12\n\t"
+      "vld $vr2, %[src], 24\n\t"
+      "vld $vr3, %[src], 32\n\t"
+      "vshuf.b $vr0, $vr0, $vr0, $vr4\n\t"
+      "vshuf.b $vr1, $vr1, $vr1, $vr4\n\t"
+      "vshuf.b $vr2, $vr2, $vr2, $vr4\n\t"
+      "vshuf.b $vr3, $vr3, $vr3, $vr5\n\t"
+      "vstelm.d $vr0, %[dst], 0, 0\n\t"
+      "vstelm.w $vr0, %[dst], 8, 2\n\t"
+      "vstelm.w $vr1, %[dst], 12, 0\n\t"
+      "vstelm.w $vr1, %[dst], 16, 1\n\t"
+      "vstelm.w $vr1, %[dst], 20, 2\n\t"
+      "vstelm.d $vr2, %[dst], 24, 0\n\t"
+      "vstelm.w $vr2, %[dst], 32, 2\n\t"
+      "vstelm.w $vr3, %[dst], 36, 0\n\t"
+      "vstelm.w $vr3, %[dst], 40, 1\n\t"
+      "vstelm.w $vr3, %[dst], 44, 2\n\t"
+      "addi.d %[src], %[src], 48\n\t"
+      "addi.d %[dst], %[dst], 48\n\t"
+      "addi.d %[cnt], %[cnt], -16\n\t"
+      "bnez %[cnt], 1b\n\t"
+      : [src] "+r"(src_raw), [dst] "+r"(dst_rgb24), [cnt] "+r"(width)
+      : [shuf] "r"(kShuf)
+      : "memory", "$vr0", "$vr1", "$vr2", "$vr3", "$vr4", "$vr5");
 }
 
-void MergeUVRow_LSX(const uint8_t* src_u,
-                    const uint8_t* src_v,
-                    uint8_t* dst_uv,
+void ARGBToRGB565Row_LSX(const uint8_t* src_argb, uint8_t* dst_rgb, int width) {
+  asm volatile(
+      "vldi $vr6, 31\n\t"
+      "vsrli.h $vr6, $vr6, 8\n\t"
+      "vldi $vr7, 63\n\t"
+      "vsrli.h $vr7, $vr7, 8\n\t"
+      "1:\n\t"
+      "vld $vr0, %[src], 0\n\t"
+      "vld $vr1, %[src], 16\n\t"
+      "vpickev.b $vr2, $vr1, $vr0\n\t"
+      "vpickod.b $vr3, $vr1, $vr0\n\t"
+      "vsrli.b $vr2, $vr2, 3\n\t"
+      "vsrli.b $vr3, $vr3, 2\n\t"
+      "vand.v $vr4, $vr2, $vr6\n\t"
+      "vsrli.h $vr2, $vr2, 8\n\t"
+      "vand.v $vr3, $vr3, $vr7\n\t"
+      "vslli.h $vr3, $vr3, 5\n\t"
+      "vslli.h $vr2, $vr2, 11\n\t"
+      "vor.v $vr4, $vr4, $vr3\n\t"
+      "vor.v $vr4, $vr4, $vr2\n\t"
+      "vst $vr4, %[dst], 0\n\t"
+      "addi.d %[src], %[src], 32\n\t"
+      "addi.d %[dst], %[dst], 16\n\t"
+      "addi.d %[cnt], %[cnt], -8\n\t"
+      "bnez %[cnt], 1b\n\t"
+      : [src] "+r"(src_argb), [dst] "+r"(dst_rgb), [cnt] "+r"(width)
+      :
+      : "memory", "$vr0", "$vr1", "$vr2", "$vr3", "$vr4", "$vr6", "$vr7");
+}
+
+void ARGBToRGB565DitherRow_LSX(const uint8_t* src_argb,
+                               uint8_t* dst_rgb,
+                               uint32_t dither4,
+                               int width) {
+  asm volatile(
+      "vreplgr2vr.w $vr5, %[dith]\n\t"
+      "vilvl.b $vr5, $vr5, $vr5\n\t"
+      "vilvl.h $vr5, $vr5, $vr5\n\t"
+      "vldi $vr6, 31\n\t"
+      "vsrli.h $vr6, $vr6, 8\n\t"
+      "vldi $vr7, 63\n\t"
+      "vsrli.h $vr7, $vr7, 8\n\t"
+      "1:\n\t"
+      "vld $vr0, %[src], 0\n\t"
+      "vsadd.bu $vr0, $vr0, $vr5\n\t"
+      "vpickev.b $vr2, $vr0, $vr0\n\t"
+      "vpickod.b $vr3, $vr0, $vr0\n\t"
+      "vsrli.b $vr2, $vr2, 3\n\t"
+      "vsrli.b $vr3, $vr3, 2\n\t"
+      "vand.v $vr4, $vr2, $vr6\n\t"
+      "vsrli.h $vr2, $vr2, 8\n\t"
+      "vand.v $vr3, $vr3, $vr7\n\t"
+      "vslli.h $vr3, $vr3, 5\n\t"
+      "vslli.h $vr2, $vr2, 11\n\t"
+      "vor.v $vr4, $vr4, $vr3\n\t"
+      "vor.v $vr4, $vr4, $vr2\n\t"
+      "vstelm.d $vr4, %[dst], 0, 0\n\t"
+      "addi.d %[src], %[src], 16\n\t"
+      "addi.d %[dst], %[dst], 8\n\t"
+      "addi.d %[cnt], %[cnt], -4\n\t"
+      "bnez %[cnt], 1b\n\t"
+      : [src] "+r"(src_argb), [dst] "+r"(dst_rgb), [cnt] "+r"(width)
+      : [dith] "r"(dither4)
+      : "memory", "$vr0", "$vr2", "$vr3", "$vr4", "$vr5", "$vr6", "$vr7");
+}
+
+void ARGBToARGB1555Row_LSX(const uint8_t* src_argb,
+                           uint8_t* dst_rgb,
+                           int width) {
+  asm volatile(
+      "vldi $vr6, 31\n\t"
+      "vsrli.h $vr6, $vr6, 8\n\t"
+      "1:\n\t"
+      "vld $vr0, %[src], 0\n\t"
+      "vld $vr1, %[src], 16\n\t"
+      "vpickev.b $vr2, $vr1, $vr0\n\t"
+      "vpickod.b $vr3, $vr1, $vr0\n\t"
+      "vsrli.b $vr2, $vr2, 3\n\t"
+      "vand.v $vr4, $vr2, $vr6\n\t"
+      "vsrli.h $vr2, $vr2, 8\n\t"
+      "vsrli.h $vr5, $vr3, 15\n\t"
+      "vsrli.b $vr3, $vr3, 3\n\t"
+      "vand.v $vr3, $vr3, $vr6\n\t"
+      "vslli.h $vr3, $vr3, 5\n\t"
+      "vslli.h $vr2, $vr2, 10\n\t"
+      "vslli.h $vr5, $vr5, 15\n\t"
+      "vor.v $vr4, $vr4, $vr3\n\t"
+      "vor.v $vr4, $vr4, $vr2\n\t"
+      "vor.v $vr4, $vr4, $vr5\n\t"
+      "vst $vr4, %[dst], 0\n\t"
+      "addi.d %[src], %[src], 32\n\t"
+      "addi.d %[dst], %[dst], 16\n\t"
+      "addi.d %[cnt], %[cnt], -8\n\t"
+      "bnez %[cnt], 1b\n\t"
+      : [src] "+r"(src_argb), [dst] "+r"(dst_rgb), [cnt] "+r"(width)
+      :
+      : "memory", "$vr0", "$vr1", "$vr2", "$vr3", "$vr4", "$vr5", "$vr6");
+}
+
+void ARGBToARGB4444Row_LSX(const uint8_t* src_argb,
+                           uint8_t* dst_rgb,
+                           int width) {
+  asm volatile(
+      "1:\n\t"
+      "vld $vr0, %[src], 0\n\t"
+      "vld $vr1, %[src], 16\n\t"
+      "vpickev.b $vr2, $vr1, $vr0\n\t"
+      "vpickod.b $vr3, $vr1, $vr0\n\t"
+      "vsrli.b $vr2, $vr2, 4\n\t"
+      "vsrli.b $vr3, $vr3, 4\n\t"
+      "vslli.b $vr3, $vr3, 4\n\t"
+      "vor.v $vr2, $vr2, $vr3\n\t"
+      "vst $vr2, %[dst], 0\n\t"
+      "addi.d %[src], %[src], 32\n\t"
+      "addi.d %[dst], %[dst], 16\n\t"
+      "addi.d %[cnt], %[cnt], -8\n\t"
+      "bnez %[cnt], 1b\n\t"
+      : [src] "+r"(src_argb), [dst] "+r"(dst_rgb), [cnt] "+r"(width)
+      :
+      : "memory", "$vr0", "$vr1", "$vr2", "$vr3");
+}
+
+void RGB565ToARGBRow_LSX(const uint8_t* src_rgb565,
+                         uint8_t* dst_argb,
+                         int width) {
+  asm volatile(
+      "vldi $vr6, 31\n\t"
+      "vsrli.h $vr6, $vr6, 8\n\t"
+      "vldi $vr7, 63\n\t"
+      "vsrli.h $vr7, $vr7, 8\n\t"
+      "vldi $vr5, 0xff\n\t"
+      "1:\n\t"
+      "vld $vr0, %[src], 0\n\t"
+      "vand.v $vr1, $vr0, $vr6\n\t"
+      "vsrli.h $vr2, $vr0, 5\n\t"
+      "vand.v $vr2, $vr2, $vr7\n\t"
+      "vsrli.h $vr3, $vr0, 11\n\t"
+      "vslli.h $vr4, $vr1, 3\n\t"
+      "vsrli.h $vr1, $vr1, 2\n\t"
+      "vor.v $vr1, $vr4, $vr1\n\t"
+      "vslli.h $vr4, $vr2, 2\n\t"
+      "vsrli.h $vr2, $vr2, 4\n\t"
+      "vor.v $vr2, $vr4, $vr2\n\t"
+      "vslli.h $vr4, $vr3, 3\n\t"
+      "vsrli.h $vr3, $vr3, 2\n\t"
+      "vor.v $vr3, $vr4, $vr3\n\t"
+      "vpickev.b $vr1, $vr1, $vr1\n\t"
+      "vpickev.b $vr2, $vr2, $vr2\n\t"
+      "vpickev.b $vr3, $vr3, $vr3\n\t"
+      "vilvl.b $vr8, $vr2, $vr1\n\t"
+      "vilvl.b $vr9, $vr5, $vr3\n\t"
+      "vilvl.h $vr10, $vr9, $vr8\n\t"
+      "vilvh.h $vr11, $vr9, $vr8\n\t"
+      "vst $vr10, %[dst], 0\n\t"
+      "vst $vr11, %[dst], 16\n\t"
+      "addi.d %[src], %[src], 16\n\t"
+      "addi.d %[dst], %[dst], 32\n\t"
+      "addi.d %[cnt], %[cnt], -8\n\t"
+      "bnez %[cnt], 1b\n\t"
+      : [src] "+r"(src_rgb565), [dst] "+r"(dst_argb), [cnt] "+r"(width)
+      :
+      : "memory", "$vr0", "$vr1", "$vr2", "$vr3", "$vr4", "$vr5", "$vr6",
+        "$vr7", "$vr8", "$vr9", "$vr10", "$vr11");
+}
+
+void ARGB1555ToARGBRow_LSX(const uint8_t* src_argb1555,
+                           uint8_t* dst_argb,
+                           int width) {
+  asm volatile(
+      "vldi $vr6, 31\n\t"
+      "vsrli.h $vr6, $vr6, 8\n\t"
+      "1:\n\t"
+      "vld $vr0, %[src], 0\n\t"
+      "vand.v $vr1, $vr0, $vr6\n\t"
+      "vsrli.h $vr2, $vr0, 5\n\t"
+      "vand.v $vr2, $vr2, $vr6\n\t"
+      "vsrli.h $vr3, $vr0, 10\n\t"
+      "vand.v $vr3, $vr3, $vr6\n\t"
+      "vsrai.h $vr5, $vr0, 15\n\t"
+      "vslli.h $vr4, $vr1, 3\n\t"
+      "vsrli.h $vr1, $vr1, 2\n\t"
+      "vor.v $vr1, $vr4, $vr1\n\t"
+      "vslli.h $vr4, $vr2, 3\n\t"
+      "vsrli.h $vr2, $vr2, 2\n\t"
+      "vor.v $vr2, $vr4, $vr2\n\t"
+      "vslli.h $vr4, $vr3, 3\n\t"
+      "vsrli.h $vr3, $vr3, 2\n\t"
+      "vor.v $vr3, $vr4, $vr3\n\t"
+      "vpickev.b $vr1, $vr1, $vr1\n\t"
+      "vpickev.b $vr2, $vr2, $vr2\n\t"
+      "vpickev.b $vr3, $vr3, $vr3\n\t"
+      "vpickev.b $vr5, $vr5, $vr5\n\t"
+      "vilvl.b $vr8, $vr2, $vr1\n\t"
+      "vilvl.b $vr9, $vr5, $vr3\n\t"
+      "vilvl.h $vr10, $vr9, $vr8\n\t"
+      "vilvh.h $vr11, $vr9, $vr8\n\t"
+      "vst $vr10, %[dst], 0\n\t"
+      "vst $vr11, %[dst], 16\n\t"
+      "addi.d %[src], %[src], 16\n\t"
+      "addi.d %[dst], %[dst], 32\n\t"
+      "addi.d %[cnt], %[cnt], -8\n\t"
+      "bnez %[cnt], 1b\n\t"
+      : [src] "+r"(src_argb1555), [dst] "+r"(dst_argb), [cnt] "+r"(width)
+      :
+      : "memory", "$vr0", "$vr1", "$vr2", "$vr3", "$vr4", "$vr5", "$vr6",
+        "$vr8", "$vr9", "$vr10", "$vr11");
+}
+
+void ARGB4444ToARGBRow_LSX(const uint8_t* src_argb4444,
+                           uint8_t* dst_argb,
+                           int width) {
+  asm volatile(
+      "vldi $vr6, 0x0f\n\t"
+      "1:\n\t"
+      "vld $vr0, %[src], 0\n\t"
+      "vand.v $vr1, $vr0, $vr6\n\t"
+      "vsrli.b $vr2, $vr0, 4\n\t"
+      "vslli.b $vr3, $vr1, 4\n\t"
+      "vor.v $vr1, $vr1, $vr3\n\t"
+      "vslli.b $vr3, $vr2, 4\n\t"
+      "vor.v $vr2, $vr2, $vr3\n\t"
+      "vilvl.b $vr4, $vr2, $vr1\n\t"
+      "vilvh.b $vr5, $vr2, $vr1\n\t"
+      "vst $vr4, %[dst], 0\n\t"
+      "vst $vr5, %[dst], 16\n\t"
+      "addi.d %[src], %[src], 16\n\t"
+      "addi.d %[dst], %[dst], 32\n\t"
+      "addi.d %[cnt], %[cnt], -8\n\t"
+      "bnez %[cnt], 1b\n\t"
+      : [src] "+r"(src_argb4444), [dst] "+r"(dst_argb), [cnt] "+r"(width)
+      :
+      : "memory", "$vr0", "$vr1", "$vr2", "$vr3", "$vr4", "$vr5", "$vr6");
+}
+
+void ARGBMultiplyRow_LSX(const uint8_t* src_argb,
+                         const uint8_t* src_argb1,
+                         uint8_t* dst_argb,
+                         int width) {
+  asm volatile(
+      "1:\n\t"
+      "vld $vr0, %[s0], 0\n\t"
+      "vld $vr1, %[s1], 0\n\t"
+      "vmulwev.h.bu $vr2, $vr0, $vr1\n\t"
+      "vmulwod.h.bu $vr3, $vr0, $vr1\n\t"
+      "vsrari.h $vr2, $vr2, 8\n\t"
+      "vsrari.h $vr3, $vr3, 8\n\t"
+      "vpackev.b $vr2, $vr3, $vr2\n\t"
+      "vst $vr2, %[dst], 0\n\t"
+      "addi.d %[s0], %[s0], 16\n\t"
+      "addi.d %[s1], %[s1], 16\n\t"
+      "addi.d %[dst], %[dst], 16\n\t"
+      "addi.d %[cnt], %[cnt], -4\n\t"
+      "bnez %[cnt], 1b\n\t"
+      : [s0] "+r"(src_argb), [s1] "+r"(src_argb1), [dst] "+r"(dst_argb),
+        [cnt] "+r"(width)
+      :
+      : "memory", "$vr0", "$vr1", "$vr2", "$vr3");
+}
+
+void ARGBAddRow_LSX(const uint8_t* src_argb,
+                    const uint8_t* src_argb1,
+                    uint8_t* dst_argb,
                     int width) {
-  int x;
-  int len = width / 16;
-  __m128i src0, src1, dst0, dst1;
-
-  for (x = 0; x < len; x++) {
-    DUP2_ARG2(__lsx_vld, src_u, 0, src_v, 0, src0, src1);
-    dst0 = __lsx_vilvl_b(src1, src0);
-    dst1 = __lsx_vilvh_b(src1, src0);
-    __lsx_vst(dst0, dst_uv, 0);
-    __lsx_vst(dst1, dst_uv, 16);
-    src_u += 16;
-    src_v += 16;
-    dst_uv += 32;
-  }
+  asm volatile(
+      "1:\n\t"
+      "vld $vr0, %[s0], 0\n\t"
+      "vld $vr1, %[s1], 0\n\t"
+      "vsadd.bu $vr0, $vr0, $vr1\n\t"
+      "vst $vr0, %[dst], 0\n\t"
+      "addi.d %[s0], %[s0], 16\n\t"
+      "addi.d %[s1], %[s1], 16\n\t"
+      "addi.d %[dst], %[dst], 16\n\t"
+      "addi.d %[cnt], %[cnt], -4\n\t"
+      "bnez %[cnt], 1b\n\t"
+      : [s0] "+r"(src_argb), [s1] "+r"(src_argb1), [dst] "+r"(dst_argb),
+        [cnt] "+r"(width)
+      :
+      : "memory", "$vr0", "$vr1");
 }
 
-void ARGBExtractAlphaRow_LSX(const uint8_t* src_argb,
-                             uint8_t* dst_a,
-                             int width) {
-  int x;
-  int len = width / 16;
-  __m128i src0, src1, src2, src3, tmp0, tmp1, dst0;
-
-  for (x = 0; x < len; x++) {
-    DUP4_ARG2(__lsx_vld, src_argb, 0, src_argb, 16, src_argb, 32, src_argb, 48,
-              src0, src1, src2, src3);
-    tmp0 = __lsx_vpickod_b(src1, src0);
-    tmp1 = __lsx_vpickod_b(src3, src2);
-    dst0 = __lsx_vpickod_b(tmp1, tmp0);
-    __lsx_vst(dst0, dst_a, 0);
-    src_argb += 64;
-    dst_a += 16;
-  }
+void ARGBSubtractRow_LSX(const uint8_t* src_argb,
+                         const uint8_t* src_argb1,
+                         uint8_t* dst_argb,
+                         int width) {
+  asm volatile(
+      "1:\n\t"
+      "vld $vr0, %[s0], 0\n\t"
+      "vld $vr1, %[s1], 0\n\t"
+      "vssub.bu $vr0, $vr0, $vr1\n\t"
+      "vst $vr0, %[dst], 0\n\t"
+      "addi.d %[s0], %[s0], 16\n\t"
+      "addi.d %[s1], %[s1], 16\n\t"
+      "addi.d %[dst], %[dst], 16\n\t"
+      "addi.d %[cnt], %[cnt], -4\n\t"
+      "bnez %[cnt], 1b\n\t"
+      : [s0] "+r"(src_argb), [s1] "+r"(src_argb1), [dst] "+r"(dst_argb),
+        [cnt] "+r"(width)
+      :
+      : "memory", "$vr0", "$vr1");
 }
 
-void ARGBBlendRow_LSX(const uint8_t* src_argb,
+void ARGBAttenuateRow_LSX(const uint8_t* src_argb,
+                          uint8_t* dst_argb,
+                          int width) {
+  static const uint8_t kAlpha[16] = {3,  3,  3,  16, 7,  7,  7,  16,
+                                     11, 11, 11, 16, 15, 15, 15, 16};
+  asm volatile(
+      "vld $vr4, %[shuf], 0\n\t"
+      "vldi $vr5, 0xff\n\t"
+      "vldi $vr6, 255\n\t"
+      "vsrli.h $vr6, $vr6, 8\n\t"
+      "1:\n\t"
+      "vld $vr0, %[src], 0\n\t"
+      "vshuf.b $vr1, $vr5, $vr0, $vr4\n\t"
+      "vmulwev.h.bu $vr2, $vr0, $vr1\n\t"
+      "vmulwod.h.bu $vr3, $vr0, $vr1\n\t"
+      "vadd.h $vr2, $vr2, $vr6\n\t"
+      "vadd.h $vr3, $vr3, $vr6\n\t"
+      "vpackod.b $vr2, $vr3, $vr2\n\t"
+      "vst $vr2, %[dst], 0\n\t"
+      "addi.d %[src], %[src], 16\n\t"
+      "addi.d %[dst], %[dst], 16\n\t"
+      "addi.d %[cnt], %[cnt], -4\n\t"
+      "bnez %[cnt], 1b\n\t"
+      : [src] "+r"(src_argb), [dst] "+r"(dst_argb), [cnt] "+r"(width)
+      : [shuf] "r"(kAlpha)
+      : "memory", "$vr0", "$vr1", "$vr2", "$vr3", "$vr4", "$vr5", "$vr6");
+}
+
+void ARGBBlendRow_LSX(const uint8_t* src_argb0,
                       const uint8_t* src_argb1,
                       uint8_t* dst_argb,
                       int width) {
-  int x;
-  int len = width / 8;
-  __m128i src0, src1, src2, src3;
-  __m128i tmp0, tmp1, dst0, dst1;
-  __m128i reg0, reg1, reg2, reg3;
-  __m128i a0, a1, a2, a3;
-  __m128i const_256 = __lsx_vldi(0x500);
-  __m128i zero = __lsx_vldi(0);
-  __m128i alpha = __lsx_vldi(0xFF);
-  __m128i control = (__m128i)v2u64{0xFF000000FF000000, 0xFF000000FF000000};
+  static const uint8_t kAlpha[16] = {3,  3,  3,  3,  7,  7,  7,  7,
+                                     11, 11, 11, 11, 15, 15, 15, 15};
+  asm volatile(
+      "vld $vr4, %[shuf], 0\n\t"
+      "vldi $vr5, 0xff\n\t"
+      "vslli.w $vr5, $vr5, 24\n\t"
+      "vldi $vr6, 1\n\t"
+      "vslli.h $vr6, $vr6, 8\n\t"
+      "vldi $vr8, 0\n\t"
+      "1:\n\t"
+      "vld $vr0, %[s0], 0\n\t"
+      "vld $vr1, %[s1], 0\n\t"
+      "vshuf.b $vr2, $vr0, $vr0, $vr4\n\t"
+      "vilvl.b $vr3, $vr8, $vr2\n\t"
+      "vilvh.b $vr2, $vr8, $vr2\n\t"
+      "vsub.h $vr3, $vr6, $vr3\n\t"
+      "vsub.h $vr2, $vr6, $vr2\n\t"
+      "vilvl.b $vr7, $vr8, $vr1\n\t"
+      "vilvh.b $vr1, $vr8, $vr1\n\t"
+      "vmul.h $vr7, $vr7, $vr3\n\t"
+      "vmul.h $vr1, $vr1, $vr2\n\t"
+      "vsrlni.b.h $vr1, $vr7, 8\n\t"
+      "vsadd.bu $vr0, $vr0, $vr1\n\t"
+      "vor.v $vr0, $vr0, $vr5\n\t"
+      "vst $vr0, %[dst], 0\n\t"
+      "addi.d %[s0], %[s0], 16\n\t"
+      "addi.d %[s1], %[s1], 16\n\t"
+      "addi.d %[dst], %[dst], 16\n\t"
+      "addi.d %[cnt], %[cnt], -4\n\t"
+      "bnez %[cnt], 1b\n\t"
+      : [s0] "+r"(src_argb0), [s1] "+r"(src_argb1), [dst] "+r"(dst_argb),
+        [cnt] "+r"(width)
+      : [shuf] "r"(kAlpha)
+      : "memory", "$vr0", "$vr1", "$vr2", "$vr3", "$vr4", "$vr5", "$vr6",
+        "$vr7", "$vr8");
+}
 
-  for (x = 0; x < len; x++) {
-    DUP4_ARG2(__lsx_vld, src_argb, 0, src_argb, 16, src_argb1, 0, src_argb1, 16,
-              src0, src1, src2, src3);
-    tmp0 = __lsx_vshuf4i_b(src0, 0xFF);
-    tmp1 = __lsx_vshuf4i_b(src1, 0xFF);
-    a0 = __lsx_vilvl_b(zero, tmp0);
-    a1 = __lsx_vilvh_b(zero, tmp0);
-    a2 = __lsx_vilvl_b(zero, tmp1);
-    a3 = __lsx_vilvh_b(zero, tmp1);
-    reg0 = __lsx_vilvl_b(zero, src2);
-    reg1 = __lsx_vilvh_b(zero, src2);
-    reg2 = __lsx_vilvl_b(zero, src3);
-    reg3 = __lsx_vilvh_b(zero, src3);
-    DUP4_ARG2(__lsx_vsub_h, const_256, a0, const_256, a1, const_256, a2,
-              const_256, a3, a0, a1, a2, a3);
-    DUP4_ARG2(__lsx_vmul_h, a0, reg0, a1, reg1, a2, reg2, a3, reg3, reg0, reg1,
-              reg2, reg3);
-    DUP2_ARG3(__lsx_vsrani_b_h, reg1, reg0, 8, reg3, reg2, 8, dst0, dst1);
-    dst0 = __lsx_vsadd_bu(dst0, src0);
-    dst1 = __lsx_vsadd_bu(dst1, src1);
-    dst0 = __lsx_vbitsel_v(dst0, alpha, control);
-    dst1 = __lsx_vbitsel_v(dst1, alpha, control);
-    __lsx_vst(dst0, dst_argb, 0);
-    __lsx_vst(dst1, dst_argb, 16);
-    src_argb += 32;
-    src_argb1 += 32;
-    dst_argb += 32;
-  }
+void ARGBShadeRow_LSX(const uint8_t* src_argb,
+                      uint8_t* dst_argb,
+                      int width,
+                      uint32_t value) {
+  asm volatile(
+      "vreplgr2vr.w $vr4, %[val]\n\t"
+      "vilvl.b $vr5, $vr4, $vr4\n\t"
+      "1:\n\t"
+      "vld $vr0, %[src], 0\n\t"
+      "vilvl.b $vr1, $vr0, $vr0\n\t"
+      "vilvh.b $vr2, $vr0, $vr0\n\t"
+      "vmuh.hu $vr1, $vr1, $vr5\n\t"
+      "vmuh.hu $vr2, $vr2, $vr5\n\t"
+      "vsrlni.b.h $vr2, $vr1, 8\n\t"
+      "vst $vr2, %[dst], 0\n\t"
+      "addi.d %[src], %[src], 16\n\t"
+      "addi.d %[dst], %[dst], 16\n\t"
+      "addi.d %[cnt], %[cnt], -4\n\t"
+      "bnez %[cnt], 1b\n\t"
+      : [src] "+r"(src_argb), [dst] "+r"(dst_argb), [cnt] "+r"(width)
+      : [val] "r"(value)
+      : "memory", "$vr0", "$vr1", "$vr2", "$vr4", "$vr5");
+}
+
+void ARGBShuffleRow_LSX(const uint8_t* src_argb,
+                        uint8_t* dst_argb,
+                        const uint8_t* shuffler,
+                        int width) {
+  asm volatile(
+      "vld $vr4, %[shuf], 0\n\t"
+      "1:\n\t"
+      "vld $vr0, %[src], 0\n\t"
+      "vshuf.b $vr0, $vr0, $vr0, $vr4\n\t"
+      "vst $vr0, %[dst], 0\n\t"
+      "addi.d %[src], %[src], 16\n\t"
+      "addi.d %[dst], %[dst], 16\n\t"
+      "addi.d %[cnt], %[cnt], -4\n\t"
+      "bnez %[cnt], 1b\n\t"
+      : [src] "+r"(src_argb), [dst] "+r"(dst_argb), [cnt] "+r"(width)
+      : [shuf] "r"(shuffler)
+      : "memory", "$vr0", "$vr4");
+}
+
+void ARGBGrayRow_LSX(const uint8_t* src_argb, uint8_t* dst_argb, int width) {
+  asm volatile(
+      "vldi $vr4, 29\n\t"
+      "vldi $vr5, 150\n\t"
+      "vldi $vr6, 77\n\t"
+      "1:\n\t"
+      "vld $vr0, %[src], 0\n\t"
+      "vld $vr1, %[src], 16\n\t"
+      "vpickev.b $vr2, $vr1, $vr0\n\t"
+      "vpickod.b $vr3, $vr1, $vr0\n\t"
+      "vmulwev.h.bu $vr7, $vr2, $vr4\n\t"
+      "vmaddwod.h.bu $vr7, $vr2, $vr6\n\t"
+      "vmaddwev.h.bu $vr7, $vr3, $vr5\n\t"
+      "vsrlri.h $vr7, $vr7, 8\n\t"
+      "vsrli.h $vr3, $vr3, 8\n\t"
+      "vslli.h $vr3, $vr3, 8\n\t"
+      "vor.v $vr3, $vr7, $vr3\n\t"
+      "vslli.h $vr8, $vr7, 8\n\t"
+      "vor.v $vr7, $vr7, $vr8\n\t"
+      "vilvl.h $vr0, $vr3, $vr7\n\t"
+      "vilvh.h $vr1, $vr3, $vr7\n\t"
+      "vst $vr0, %[dst], 0\n\t"
+      "vst $vr1, %[dst], 16\n\t"
+      "addi.d %[src], %[src], 32\n\t"
+      "addi.d %[dst], %[dst], 32\n\t"
+      "addi.d %[cnt], %[cnt], -8\n\t"
+      "bnez %[cnt], 1b\n\t"
+      : [src] "+r"(src_argb), [dst] "+r"(dst_argb), [cnt] "+r"(width)
+      :
+      : "memory", "$vr0", "$vr1", "$vr2", "$vr3", "$vr4", "$vr5", "$vr6",
+        "$vr7", "$vr8");
+}
+
+void ARGBSepiaRow_LSX(uint8_t* dst_argb, int width) {
+  asm volatile(
+      "vldi $vr4, 17\n\t"
+      "vldi $vr5, 68\n\t"
+      "vldi $vr6, 35\n\t"
+      "vldi $vr7, 22\n\t"
+      "vldi $vr8, 88\n\t"
+      "vldi $vr9, 45\n\t"
+      "vldi $vr10, 24\n\t"
+      "vldi $vr11, 98\n\t"
+      "vldi $vr12, 50\n\t"
+      "1:\n\t"
+      "vld $vr0, %[dst], 0\n\t"
+      "vld $vr1, %[dst], 16\n\t"
+      "vpickev.b $vr2, $vr1, $vr0\n\t"
+      "vpickod.b $vr3, $vr1, $vr0\n\t"
+      "vmulwev.h.bu $vr13, $vr2, $vr4\n\t"
+      "vmaddwod.h.bu $vr13, $vr2, $vr6\n\t"
+      "vmaddwev.h.bu $vr13, $vr3, $vr5\n\t"
+      "vmulwev.h.bu $vr14, $vr2, $vr7\n\t"
+      "vmaddwod.h.bu $vr14, $vr2, $vr9\n\t"
+      "vmaddwev.h.bu $vr14, $vr3, $vr8\n\t"
+      "vmulwev.h.bu $vr15, $vr2, $vr10\n\t"
+      "vmaddwod.h.bu $vr15, $vr2, $vr12\n\t"
+      "vmaddwev.h.bu $vr15, $vr3, $vr11\n\t"
+      "vsrli.h $vr13, $vr13, 7\n\t"
+      "vsrli.h $vr14, $vr14, 7\n\t"
+      "vsrli.h $vr15, $vr15, 7\n\t"
+      "vsat.hu $vr13, $vr13, 7\n\t"
+      "vsat.hu $vr14, $vr14, 7\n\t"
+      "vsat.hu $vr15, $vr15, 7\n\t"
+      "vpickev.b $vr13, $vr13, $vr13\n\t"
+      "vpickev.b $vr14, $vr14, $vr14\n\t"
+      "vpickev.b $vr15, $vr15, $vr15\n\t"
+      "vpickod.b $vr3, $vr3, $vr3\n\t"
+      "vilvl.b $vr2, $vr14, $vr13\n\t"
+      "vilvl.b $vr3, $vr3, $vr15\n\t"
+      "vilvl.h $vr0, $vr3, $vr2\n\t"
+      "vilvh.h $vr1, $vr3, $vr2\n\t"
+      "vst $vr0, %[dst], 0\n\t"
+      "vst $vr1, %[dst], 16\n\t"
+      "addi.d %[dst], %[dst], 32\n\t"
+      "addi.d %[cnt], %[cnt], -8\n\t"
+      "bnez %[cnt], 1b\n\t"
+      : [dst] "+r"(dst_argb), [cnt] "+r"(width)
+      :
+      : "memory", "$vr0", "$vr1", "$vr2", "$vr3", "$vr4", "$vr5", "$vr6",
+        "$vr7", "$vr8", "$vr9", "$vr10", "$vr11", "$vr12", "$vr13", "$vr14",
+        "$vr15");
+}
+
+void ARGBColorMatrixRow_LSX(const uint8_t* src_argb,
+                            uint8_t* dst_argb,
+                            const int8_t* matrix_argb,
+                            int width) {
+  asm volatile(
+      "vldrepl.w $vr4, %[mat], 0\n\t"
+      "vldrepl.w $vr5, %[mat], 4\n\t"
+      "vldrepl.w $vr6, %[mat], 8\n\t"
+      "vldrepl.w $vr7, %[mat], 12\n\t"
+      "1:\n\t"
+      "vld $vr0, %[src], 0\n\t"
+      "vmulwev.h.bu.b $vr8, $vr0, $vr4\n\t"
+      "vmaddwod.h.bu.b $vr8, $vr0, $vr4\n\t"
+      "vmulwev.h.bu.b $vr9, $vr0, $vr5\n\t"
+      "vmaddwod.h.bu.b $vr9, $vr0, $vr5\n\t"
+      "vmulwev.h.bu.b $vr10, $vr0, $vr6\n\t"
+      "vmaddwod.h.bu.b $vr10, $vr0, $vr6\n\t"
+      "vmulwev.h.bu.b $vr11, $vr0, $vr7\n\t"
+      "vmaddwod.h.bu.b $vr11, $vr0, $vr7\n\t"
+      "vhaddw.w.h $vr8, $vr8, $vr8\n\t"
+      "vhaddw.w.h $vr9, $vr9, $vr9\n\t"
+      "vhaddw.w.h $vr10, $vr10, $vr10\n\t"
+      "vhaddw.w.h $vr11, $vr11, $vr11\n\t"
+      "vilvl.w $vr12, $vr9, $vr8\n\t"
+      "vilvh.w $vr13, $vr9, $vr8\n\t"
+      "vilvl.w $vr14, $vr11, $vr10\n\t"
+      "vilvh.w $vr15, $vr11, $vr10\n\t"
+      "vilvl.d $vr8, $vr14, $vr12\n\t"
+      "vilvh.d $vr9, $vr14, $vr12\n\t"
+      "vilvl.d $vr10, $vr15, $vr13\n\t"
+      "vilvh.d $vr11, $vr15, $vr13\n\t"
+      "vssrani.h.w $vr9, $vr8, 6\n\t"
+      "vssrani.h.w $vr11, $vr10, 6\n\t"
+      "vssrani.bu.h $vr11, $vr9, 0\n\t"
+      "vst $vr11, %[dst], 0\n\t"
+      "addi.d %[src], %[src], 16\n\t"
+      "addi.d %[dst], %[dst], 16\n\t"
+      "addi.d %[cnt], %[cnt], -4\n\t"
+      "bnez %[cnt], 1b\n\t"
+      : [src] "+r"(src_argb), [dst] "+r"(dst_argb), [cnt] "+r"(width)
+      : [mat] "r"(matrix_argb)
+      : "memory", "$vr0", "$vr4", "$vr5", "$vr6", "$vr7", "$vr8", "$vr9",
+        "$vr10", "$vr11", "$vr12", "$vr13", "$vr14", "$vr15");
 }
 
 void ARGBQuantizeRow_LSX(uint8_t* dst_argb,
@@ -2377,330 +1860,953 @@ void ARGBQuantizeRow_LSX(uint8_t* dst_argb,
                          int interval_size,
                          int interval_offset,
                          int width) {
-  int x;
-  int len = width / 16;
-  __m128i src0, src1, src2, src3, dst0, dst1, dst2, dst3;
-  __m128i tmp0, tmp1, tmp2, tmp3, tmp4, tmp5, tmp6, tmp7;
-  __m128i reg0, reg1, reg2, reg3, reg4, reg5, reg6, reg7;
-  __m128i vec_size = __lsx_vreplgr2vr_b(interval_size);
-  __m128i vec_offset = __lsx_vreplgr2vr_b(interval_offset);
-  __m128i vec_scale = __lsx_vreplgr2vr_w(scale);
-  __m128i zero = __lsx_vldi(0);
-  __m128i control = (__m128i)v2u64{0xFF000000FF000000, 0xFF000000FF000000};
-
-  for (x = 0; x < len; x++) {
-    DUP4_ARG2(__lsx_vld, dst_argb, 0, dst_argb, 16, dst_argb, 32, dst_argb, 48,
-              src0, src1, src2, src3);
-    reg0 = __lsx_vilvl_b(zero, src0);
-    reg1 = __lsx_vilvh_b(zero, src0);
-    reg2 = __lsx_vilvl_b(zero, src1);
-    reg3 = __lsx_vilvh_b(zero, src1);
-    reg4 = __lsx_vilvl_b(zero, src2);
-    reg5 = __lsx_vilvh_b(zero, src2);
-    reg6 = __lsx_vilvl_b(zero, src3);
-    reg7 = __lsx_vilvh_b(zero, src3);
-    tmp0 = __lsx_vilvl_h(zero, reg0);
-    tmp1 = __lsx_vilvh_h(zero, reg0);
-    tmp2 = __lsx_vilvl_h(zero, reg1);
-    tmp3 = __lsx_vilvh_h(zero, reg1);
-    tmp4 = __lsx_vilvl_h(zero, reg2);
-    tmp5 = __lsx_vilvh_h(zero, reg2);
-    tmp6 = __lsx_vilvl_h(zero, reg3);
-    tmp7 = __lsx_vilvh_h(zero, reg3);
-    DUP4_ARG2(__lsx_vmul_w, tmp0, vec_scale, tmp1, vec_scale, tmp2, vec_scale,
-              tmp3, vec_scale, tmp0, tmp1, tmp2, tmp3);
-    DUP4_ARG2(__lsx_vmul_w, tmp4, vec_scale, tmp5, vec_scale, tmp6, vec_scale,
-              tmp7, vec_scale, tmp4, tmp5, tmp6, tmp7);
-    DUP4_ARG3(__lsx_vsrani_h_w, tmp1, tmp0, 16, tmp3, tmp2, 16, tmp5, tmp4, 16,
-              tmp7, tmp6, 16, reg0, reg1, reg2, reg3);
-    dst0 = __lsx_vpickev_b(reg1, reg0);
-    dst1 = __lsx_vpickev_b(reg3, reg2);
-    tmp0 = __lsx_vilvl_h(zero, reg4);
-    tmp1 = __lsx_vilvh_h(zero, reg4);
-    tmp2 = __lsx_vilvl_h(zero, reg5);
-    tmp3 = __lsx_vilvh_h(zero, reg5);
-    tmp4 = __lsx_vilvl_h(zero, reg6);
-    tmp5 = __lsx_vilvh_h(zero, reg6);
-    tmp6 = __lsx_vilvl_h(zero, reg7);
-    tmp7 = __lsx_vilvh_h(zero, reg7);
-    DUP4_ARG2(__lsx_vmul_w, tmp0, vec_scale, tmp1, vec_scale, tmp2, vec_scale,
-              tmp3, vec_scale, tmp0, tmp1, tmp2, tmp3);
-    DUP4_ARG2(__lsx_vmul_w, tmp4, vec_scale, tmp5, vec_scale, tmp6, vec_scale,
-              tmp7, vec_scale, tmp4, tmp5, tmp6, tmp7);
-    DUP4_ARG3(__lsx_vsrani_h_w, tmp1, tmp0, 16, tmp3, tmp2, 16, tmp5, tmp4, 16,
-              tmp7, tmp6, 16, reg0, reg1, reg2, reg3);
-    dst2 = __lsx_vpickev_b(reg1, reg0);
-    dst3 = __lsx_vpickev_b(reg3, reg2);
-    DUP4_ARG2(__lsx_vmul_b, dst0, vec_size, dst1, vec_size, dst2, vec_size,
-              dst3, vec_size, dst0, dst1, dst2, dst3);
-    DUP4_ARG2(__lsx_vadd_b, dst0, vec_offset, dst1, vec_offset, dst2,
-              vec_offset, dst3, vec_offset, dst0, dst1, dst2, dst3);
-    DUP4_ARG3(__lsx_vbitsel_v, dst0, src0, control, dst1, src1, control, dst2,
-              src2, control, dst3, src3, control, dst0, dst1, dst2, dst3);
-    __lsx_vst(dst0, dst_argb, 0);
-    __lsx_vst(dst1, dst_argb, 16);
-    __lsx_vst(dst2, dst_argb, 32);
-    __lsx_vst(dst3, dst_argb, 48);
-    dst_argb += 64;
-  }
+  asm volatile(
+      "vreplgr2vr.h $vr4, %[scl]\n\t"
+      "vreplgr2vr.b $vr5, %[isz]\n\t"
+      "vreplgr2vr.b $vr6, %[ioff]\n\t"
+      "vldi $vr7, 0xff\n\t"
+      "vslli.w $vr7, $vr7, 24\n\t"
+      "1:\n\t"
+      "vld $vr0, %[dst], 0\n\t"
+      "vilvl.b $vr1, $vr0, $vr0\n\t"
+      "vilvh.b $vr2, $vr0, $vr0\n\t"
+      "vsrli.h $vr1, $vr1, 8\n\t"
+      "vsrli.h $vr2, $vr2, 8\n\t"
+      "vmuh.hu $vr1, $vr1, $vr4\n\t"
+      "vmuh.hu $vr2, $vr2, $vr4\n\t"
+      "vsrlni.b.h $vr2, $vr1, 0\n\t"
+      "vmul.b $vr2, $vr2, $vr5\n\t"
+      "vadd.b $vr2, $vr2, $vr6\n\t"
+      "vand.v $vr0, $vr0, $vr7\n\t"
+      "vandn.v $vr2, $vr7, $vr2\n\t"
+      "vor.v $vr2, $vr2, $vr0\n\t"
+      "vst $vr2, %[dst], 0\n\t"
+      "addi.d %[dst], %[dst], 16\n\t"
+      "addi.d %[cnt], %[cnt], -4\n\t"
+      "bnez %[cnt], 1b\n\t"
+      : [dst] "+r"(dst_argb), [cnt] "+r"(width)
+      : [scl] "r"(scale), [isz] "r"(interval_size), [ioff] "r"(interval_offset)
+      : "memory", "$vr0", "$vr1", "$vr2", "$vr4", "$vr5", "$vr6", "$vr7");
 }
 
-void ARGBColorMatrixRow_LSX(const uint8_t* src_argb,
-                            uint8_t* dst_argb,
-                            const int8_t* matrix_argb,
-                            int width) {
-  int x;
-  int len = width / 8;
-  __m128i src0, src1, tmp0, tmp1, dst0, dst1;
-  __m128i tmp_b, tmp_g, tmp_r, tmp_a;
-  __m128i reg_b, reg_g, reg_r, reg_a;
-  __m128i matrix_b = __lsx_vldrepl_w(matrix_argb, 0);
-  __m128i matrix_g = __lsx_vldrepl_w(matrix_argb, 4);
-  __m128i matrix_r = __lsx_vldrepl_w(matrix_argb, 8);
-  __m128i matrix_a = __lsx_vldrepl_w(matrix_argb, 12);
-
-  for (x = 0; x < len; x++) {
-    DUP2_ARG2(__lsx_vld, src_argb, 0, src_argb, 16, src0, src1);
-    DUP4_ARG2(__lsx_vdp2_h_bu_b, src0, matrix_b, src0, matrix_g, src0, matrix_r,
-              src0, matrix_a, tmp_b, tmp_g, tmp_r, tmp_a);
-    DUP4_ARG2(__lsx_vdp2_h_bu_b, src1, matrix_b, src1, matrix_g, src1, matrix_r,
-              src1, matrix_a, reg_b, reg_g, reg_r, reg_a);
-    DUP4_ARG2(__lsx_vhaddw_w_h, tmp_b, tmp_b, tmp_g, tmp_g, tmp_r, tmp_r, tmp_a,
-              tmp_a, tmp_b, tmp_g, tmp_r, tmp_a);
-    DUP4_ARG2(__lsx_vhaddw_w_h, reg_b, reg_b, reg_g, reg_g, reg_r, reg_r, reg_a,
-              reg_a, reg_b, reg_g, reg_r, reg_a);
-    DUP4_ARG2(__lsx_vsrai_w, tmp_b, 6, tmp_g, 6, tmp_r, 6, tmp_a, 6, tmp_b,
-              tmp_g, tmp_r, tmp_a);
-    DUP4_ARG2(__lsx_vsrai_w, reg_b, 6, reg_g, 6, reg_r, 6, reg_a, 6, reg_b,
-              reg_g, reg_r, reg_a);
-    DUP4_ARG1(__lsx_vclip255_w, tmp_b, tmp_g, tmp_r, tmp_a, tmp_b, tmp_g, tmp_r,
-              tmp_a)
-    DUP4_ARG1(__lsx_vclip255_w, reg_b, reg_g, reg_r, reg_a, reg_b, reg_g, reg_r,
-              reg_a)
-    DUP4_ARG2(__lsx_vpickev_h, reg_b, tmp_b, reg_g, tmp_g, reg_r, tmp_r, reg_a,
-              tmp_a, tmp_b, tmp_g, tmp_r, tmp_a);
-    tmp0 = __lsx_vpackev_b(tmp_g, tmp_b);
-    tmp1 = __lsx_vpackev_b(tmp_a, tmp_r);
-    dst0 = __lsx_vilvl_h(tmp1, tmp0);
-    dst1 = __lsx_vilvh_h(tmp1, tmp0);
-    __lsx_vst(dst0, dst_argb, 0);
-    __lsx_vst(dst1, dst_argb, 16);
-    src_argb += 32;
-    dst_argb += 32;
-  }
+void SobelRow_LSX(const uint8_t* src_sobelx,
+                  const uint8_t* src_sobely,
+                  uint8_t* dst_argb,
+                  int width) {
+  asm volatile(
+      "vldi $vr4, 0xff\n\t"
+      "1:\n\t"
+      "vldrepl.d $vr0, %[sx], 0\n\t"
+      "vldrepl.d $vr1, %[sy], 0\n\t"
+      "vsadd.bu $vr0, $vr0, $vr1\n\t"
+      "vilvl.b $vr2, $vr0, $vr0\n\t"
+      "vilvl.b $vr3, $vr4, $vr0\n\t"
+      "vilvl.h $vr0, $vr3, $vr2\n\t"
+      "vilvh.h $vr1, $vr3, $vr2\n\t"
+      "vst $vr0, %[dst], 0\n\t"
+      "vst $vr1, %[dst], 16\n\t"
+      "addi.d %[sx], %[sx], 8\n\t"
+      "addi.d %[sy], %[sy], 8\n\t"
+      "addi.d %[dst], %[dst], 32\n\t"
+      "addi.d %[cnt], %[cnt], -8\n\t"
+      "bnez %[cnt], 1b\n\t"
+      : [sx] "+r"(src_sobelx), [sy] "+r"(src_sobely), [dst] "+r"(dst_argb),
+        [cnt] "+r"(width)
+      :
+      : "memory", "$vr0", "$vr1", "$vr2", "$vr3", "$vr4");
 }
 
-void SplitUVRow_LSX(const uint8_t* src_uv,
-                    uint8_t* dst_u,
-                    uint8_t* dst_v,
+void SobelToPlaneRow_LSX(const uint8_t* src_sobelx,
+                         const uint8_t* src_sobely,
+                         uint8_t* dst_y,
+                         int width) {
+  asm volatile(
+      "1:\n\t"
+      "vld $vr0, %[sx], 0\n\t"
+      "vld $vr1, %[sy], 0\n\t"
+      "vsadd.bu $vr0, $vr0, $vr1\n\t"
+      "vst $vr0, %[dst], 0\n\t"
+      "addi.d %[sx], %[sx], 16\n\t"
+      "addi.d %[sy], %[sy], 16\n\t"
+      "addi.d %[dst], %[dst], 16\n\t"
+      "addi.d %[cnt], %[cnt], -16\n\t"
+      "bnez %[cnt], 1b\n\t"
+      : [sx] "+r"(src_sobelx), [sy] "+r"(src_sobely), [dst] "+r"(dst_y),
+        [cnt] "+r"(width)
+      :
+      : "memory", "$vr0", "$vr1");
+}
+
+void SobelXYRow_LSX(const uint8_t* src_sobelx,
+                    const uint8_t* src_sobely,
+                    uint8_t* dst_argb,
                     int width) {
-  int x;
-  int len = width / 32;
-  __m128i src0, src1, src2, src3;
-  __m128i dst0, dst1, dst2, dst3;
-
-  for (x = 0; x < len; x++) {
-    DUP4_ARG2(__lsx_vld, src_uv, 0, src_uv, 16, src_uv, 32, src_uv, 48, src0,
-              src1, src2, src3);
-    DUP2_ARG2(__lsx_vpickev_b, src1, src0, src3, src2, dst0, dst1);
-    DUP2_ARG2(__lsx_vpickod_b, src1, src0, src3, src2, dst2, dst3);
-    __lsx_vst(dst0, dst_u, 0);
-    __lsx_vst(dst1, dst_u, 16);
-    __lsx_vst(dst2, dst_v, 0);
-    __lsx_vst(dst3, dst_v, 16);
-    src_uv += 64;
-    dst_u += 32;
-    dst_v += 32;
-  }
+  asm volatile(
+      "vldi $vr4, 0xff\n\t"
+      "1:\n\t"
+      "vldrepl.d $vr0, %[sx], 0\n\t"
+      "vldrepl.d $vr1, %[sy], 0\n\t"
+      "vsadd.bu $vr2, $vr0, $vr1\n\t"
+      "vilvl.b $vr1, $vr2, $vr1\n\t"
+      "vilvl.b $vr0, $vr4, $vr0\n\t"
+      "vilvl.h $vr2, $vr0, $vr1\n\t"
+      "vilvh.h $vr3, $vr0, $vr1\n\t"
+      "vst $vr2, %[dst], 0\n\t"
+      "vst $vr3, %[dst], 16\n\t"
+      "addi.d %[sx], %[sx], 8\n\t"
+      "addi.d %[sy], %[sy], 8\n\t"
+      "addi.d %[dst], %[dst], 32\n\t"
+      "addi.d %[cnt], %[cnt], -8\n\t"
+      "bnez %[cnt], 1b\n\t"
+      : [sx] "+r"(src_sobelx), [sy] "+r"(src_sobely), [dst] "+r"(dst_argb),
+        [cnt] "+r"(width)
+      :
+      : "memory", "$vr0", "$vr1", "$vr2", "$vr3", "$vr4");
 }
 
-void SetRow_LSX(uint8_t* dst, uint8_t v8, int width) {
-  int x;
-  int len = width / 16;
-  __m128i dst0 = __lsx_vreplgr2vr_b(v8);
-
-  for (x = 0; x < len; x++) {
-    __lsx_vst(dst0, dst, 0);
-    dst += 16;
+void InterpolateRow_LSX(uint8_t* dst_ptr,
+                        const uint8_t* src_ptr,
+                        ptrdiff_t src_stride,
+                        int width,
+                        int32_t source_y_fraction) {
+  int y1_fraction = source_y_fraction;
+  const uint8_t* src_ptr1 = src_ptr + src_stride;
+  if (y1_fraction == 0) {
+    CopyRow_LSX(src_ptr, dst_ptr, width);
+    return;
   }
-}
-
-void MirrorSplitUVRow_LSX(const uint8_t* src_uv,
-                          uint8_t* dst_u,
-                          uint8_t* dst_v,
-                          int width) {
-  int x;
-  int len = width / 32;
-  __m128i src0, src1, src2, src3;
-  __m128i dst0, dst1, dst2, dst3;
-  __m128i shuff0 = {0x10121416181A1C1E, 0x00020406080A0C0E};
-  __m128i shuff1 = {0x11131517191B1D1F, 0x01030507090B0D0F};
-
-  src_uv += (width << 1);
-  for (x = 0; x < len; x++) {
-    src_uv -= 64;
-    DUP4_ARG2(__lsx_vld, src_uv, 0, src_uv, 16, src_uv, 32, src_uv, 48, src2,
-              src3, src0, src1);
-    DUP4_ARG3(__lsx_vshuf_b, src1, src0, shuff1, src3, src2, shuff1, src1, src0,
-              shuff0, src3, src2, shuff0, dst0, dst1, dst2, dst3);
-    __lsx_vst(dst0, dst_v, 0);
-    __lsx_vst(dst1, dst_v, 16);
-    __lsx_vst(dst2, dst_u, 0);
-    __lsx_vst(dst3, dst_u, 16);
-    dst_u += 32;
-    dst_v += 32;
+  if (y1_fraction == 128) {
+    asm volatile(
+        "1:\n\t"
+        "vld $vr0, %[s0], 0\n\t"
+        "vld $vr1, %[s1], 0\n\t"
+        "vavgr.bu $vr0, $vr0, $vr1\n\t"
+        "vst $vr0, %[dst], 0\n\t"
+        "addi.d %[s0], %[s0], 16\n\t"
+        "addi.d %[s1], %[s1], 16\n\t"
+        "addi.d %[dst], %[dst], 16\n\t"
+        "addi.d %[cnt], %[cnt], -16\n\t"
+        "bnez %[cnt], 1b\n\t"
+        : [s0] "+r"(src_ptr), [s1] "+r"(src_ptr1), [dst] "+r"(dst_ptr),
+          [cnt] "+r"(width)
+        :
+        : "memory", "$vr0", "$vr1");
+    return;
   }
+  uint16_t y_frac = (uint16_t)((256 - y1_fraction) + (y1_fraction << 8));
+  asm volatile(
+      "vreplgr2vr.h $vr3, %[yf]\n\t"
+      "1:\n\t"
+      "vld $vr0, %[s0], 0\n\t"
+      "vld $vr1, %[s1], 0\n\t"
+      "vilvl.b $vr2, $vr1, $vr0\n\t"
+      "vilvh.b $vr4, $vr1, $vr0\n\t"
+      "vmulwev.h.bu $vr0, $vr2, $vr3\n\t"
+      "vmaddwod.h.bu $vr0, $vr2, $vr3\n\t"
+      "vmulwev.h.bu $vr1, $vr4, $vr3\n\t"
+      "vmaddwod.h.bu $vr1, $vr4, $vr3\n\t"
+      "vsrarni.b.h $vr1, $vr0, 8\n\t"
+      "vst $vr1, %[dst], 0\n\t"
+      "addi.d %[s0], %[s0], 16\n\t"
+      "addi.d %[s1], %[s1], 16\n\t"
+      "addi.d %[dst], %[dst], 16\n\t"
+      "addi.d %[cnt], %[cnt], -16\n\t"
+      "bnez %[cnt], 1b\n\t"
+      : [s0] "+r"(src_ptr), [s1] "+r"(src_ptr1), [dst] "+r"(dst_ptr),
+        [cnt] "+r"(width)
+      : [yf] "r"(y_frac)
+      : "memory", "$vr0", "$vr1", "$vr2", "$vr3", "$vr4");
 }
 
 void HalfFloatRow_LSX(const uint16_t* src,
                       uint16_t* dst,
                       float scale,
                       int width) {
-  int x;
-  int len = width / 32;
-  float mult = 1.9259299444e-34f * scale;
-  __m128i src0, src1, src2, src3, dst0, dst1, dst2, dst3;
-  __m128i tmp0, tmp1, tmp2, tmp3, tmp4, tmp5, tmp6, tmp7;
-  __m128 reg0, reg1, reg2, reg3, reg4, reg5, reg6, reg7;
-  __m128 vec_mult = (__m128)__lsx_vldrepl_w(&mult, 0);
-  __m128i zero = __lsx_vldi(0);
-
-  for (x = 0; x < len; x++) {
-    DUP4_ARG2(__lsx_vld, src, 0, src, 16, src, 32, src, 48, src0, src1, src2,
-              src3);
-    DUP4_ARG2(__lsx_vilvl_h, zero, src0, zero, src1, zero, src2, zero, src3,
-              tmp0, tmp2, tmp4, tmp6);
-    DUP4_ARG2(__lsx_vilvh_h, zero, src0, zero, src1, zero, src2, zero, src3,
-              tmp1, tmp3, tmp5, tmp7);
-    DUP4_ARG1(__lsx_vffint_s_wu, tmp0, tmp2, tmp4, tmp6, reg0, reg2, reg4,
-              reg6);
-    DUP4_ARG1(__lsx_vffint_s_wu, tmp1, tmp3, tmp5, tmp7, reg1, reg3, reg5,
-              reg7);
-    DUP4_ARG2(__lsx_vfmul_s, reg0, vec_mult, reg1, vec_mult, reg2, vec_mult,
-              reg3, vec_mult, reg0, reg1, reg2, reg3);
-    DUP4_ARG2(__lsx_vfmul_s, reg4, vec_mult, reg5, vec_mult, reg6, vec_mult,
-              reg7, vec_mult, reg4, reg5, reg6, reg7);
-    DUP4_ARG2(__lsx_vsrli_w, (v4u32)reg0, 13, (v4u32)reg1, 13, (v4u32)reg2, 13,
-              (v4u32)reg3, 13, tmp0, tmp1, tmp2, tmp3);
-    DUP4_ARG2(__lsx_vsrli_w, (v4u32)reg4, 13, (v4u32)reg5, 13, (v4u32)reg6, 13,
-              (v4u32)reg7, 13, tmp4, tmp5, tmp6, tmp7);
-    DUP4_ARG2(__lsx_vpickev_h, tmp1, tmp0, tmp3, tmp2, tmp5, tmp4, tmp7, tmp6,
-              dst0, dst1, dst2, dst3);
-    __lsx_vst(dst0, dst, 0);
-    __lsx_vst(dst1, dst, 16);
-    __lsx_vst(dst2, dst, 32);
-    __lsx_vst(dst3, dst, 48);
-    src += 32;
-    dst += 32;
-  }
+  const float bias = 1.9259299444e-34f;  // 2^-112, see HalfFloatRow_C
+  asm volatile(
+      "vldrepl.w $vr3, %[scale], 0\n\t"
+      "vldrepl.w $vr5, %[bias], 0\n\t"
+      "vldi $vr4, 0\n\t"
+      "1:\n\t"
+      "vld $vr0, %[src], 0\n\t"
+      "vilvl.h $vr1, $vr4, $vr0\n\t"
+      "vilvh.h $vr2, $vr4, $vr0\n\t"
+      "vffint.s.wu $vr1, $vr1\n\t"
+      "vffint.s.wu $vr2, $vr2\n\t"
+      "vfmul.s $vr1, $vr1, $vr3\n\t"
+      "vfmul.s $vr2, $vr2, $vr3\n\t"
+      "vfmul.s $vr1, $vr1, $vr5\n\t"
+      "vfmul.s $vr2, $vr2, $vr5\n\t"
+      "vsrlni.h.w $vr2, $vr1, 13\n\t"
+      "vst $vr2, %[dst], 0\n\t"
+      "addi.d %[src], %[src], 16\n\t"
+      "addi.d %[dst], %[dst], 16\n\t"
+      "addi.d %[cnt], %[cnt], -8\n\t"
+      "bnez %[cnt], 1b\n\t"
+      : [src] "+r"(src), [dst] "+r"(dst), [cnt] "+r"(width)
+      : [scale] "r"(&scale), [bias] "r"(&bias)
+      : "memory", "$vr0", "$vr1", "$vr2", "$vr3", "$vr4", "$vr5");
 }
 
-// ARGB expects first 3 values to contain RGB and 4th value is ignored.
 void ARGBToYMatrixRow_LSX(const uint8_t* src_argb,
                           uint8_t* dst_y,
                           int width,
                           const struct ArgbConstants* c) {
   asm volatile(
-      "vldrepl.b      $vr0,  %3,    0             \n\t"  // load rgbconstants
-      "vldrepl.b      $vr1,  %3,    1             \n\t"  // load rgbconstants
-      "vldrepl.b      $vr2,  %3,    2             \n\t"  // load rgbconstants
-      "vldrepl.b      $vr20, %3,    3             \n\t"  // load rgbconstants
-      "vldrepl.h      $vr3,  %3,    96            \n\t"  // load rgbconstants
-      "1:                                         \n\t"
-      "vld            $vr4,  %0,    0             \n\t"
-      "vld            $vr5,  %0,    16            \n\t"
-      "vld            $vr6,  %0,    32            \n\t"
-      "vld            $vr7,  %0,    48            \n\t"  // load 16 pixels of
-                                                         // ARGB
-      "vor.v          $vr12, $vr3,  $vr3          \n\t"
-      "vor.v          $vr13, $vr3,  $vr3          \n\t"
-      "addi.d         %2,    %2,    -16           \n\t"  // 16 processed per
-                                                         // loop.
-      "vpickev.b      $vr8,  $vr5,  $vr4          \n\t"  // BR
-      "vpickev.b      $vr10, $vr7,  $vr6          \n\t"
-      "vpickod.b      $vr9,  $vr5,  $vr4          \n\t"  // GA
-      "vpickod.b      $vr11, $vr7,  $vr6          \n\t"
-      "vmaddwev.h.bu  $vr12, $vr8,  $vr0          \n\t"  // B
-      "vmaddwev.h.bu  $vr13, $vr10, $vr0          \n\t"
-      "vmaddwev.h.bu  $vr12, $vr9,  $vr1          \n\t"  // G
-      "vmaddwev.h.bu  $vr13, $vr11, $vr1          \n\t"
-      "vmaddwod.h.bu  $vr12, $vr8,  $vr2          \n\t"  // R
-      "vmaddwod.h.bu  $vr13, $vr10, $vr2          \n\t"
-      "vmaddwod.h.bu  $vr12, $vr9,  $vr20         \n\t"  // A
-      "vmaddwod.h.bu  $vr13, $vr11, $vr20         \n\t"
-      "addi.d         %0,    %0,    64            \n\t"
-      "vpickod.b      $vr10, $vr13, $vr12         \n\t"
-      "vst            $vr10, %1,    0             \n\t"
-      "addi.d         %1,    %1,    16            \n\t"
-      "bnez           %2,    1b                   \n\t"
-      : "+&r"(src_argb),  // %0
-        "+&r"(dst_y),     // %1
-        "+&r"(width)      // %2
-      : "r"(c)
-      : "memory");
+      "vldrepl.b $vr0, %[c], 0\n\t"
+      "vldrepl.b $vr1, %[c], 1\n\t"
+      "vldrepl.b $vr2, %[c], 2\n\t"
+      "vldrepl.b $vr3, %[c], 3\n\t"
+      "vldrepl.h $vr4, %[c], 96\n\t"
+      "1:\n\t"
+      "vld $vr5, %[src], 0\n\t"
+      "vld $vr6, %[src], 16\n\t"
+      "vor.v $vr9, $vr4, $vr4\n\t"
+      "vpickev.b $vr7, $vr6, $vr5\n\t"
+      "vpickod.b $vr8, $vr6, $vr5\n\t"
+      "vmaddwev.h.bu $vr9, $vr7, $vr0\n\t"
+      "vmaddwev.h.bu $vr9, $vr8, $vr1\n\t"
+      "vmaddwod.h.bu $vr9, $vr7, $vr2\n\t"
+      "vmaddwod.h.bu $vr9, $vr8, $vr3\n\t"
+      "vpickod.b $vr9, $vr9, $vr9\n\t"
+      "vstelm.d $vr9, %[dst], 0, 0\n\t"
+      "addi.d %[src], %[src], 32\n\t"
+      "addi.d %[dst], %[dst], 8\n\t"
+      "addi.d %[cnt], %[cnt], -8\n\t"
+      "bnez %[cnt], 1b\n\t"
+      : [src] "+r"(src_argb), [dst] "+r"(dst_y), [cnt] "+r"(width)
+      : [c] "r"(c)
+      : "memory", "$vr0", "$vr1", "$vr2", "$vr3", "$vr4", "$vr5", "$vr6",
+        "$vr7", "$vr8", "$vr9");
 }
 
 void RGBToYMatrixRow_LSX(const uint8_t* src_rgba,
                          uint8_t* dst_y,
                          int width,
                          const struct ArgbConstants* c) {
-  static const int8_t shuff[64] = {
-      0,  2,  3,  5,  6,  8, 9,  11, 12, 14, 15, 17, 18, 20, 21, 23,
-      24, 26, 27, 29, 30, 0, 1,  3,  4,  6,  7,  9,  10, 12, 13, 15,
-      1,  0,  4,  0,  7,  0, 10, 0,  13, 0,  16, 0,  19, 0,  22, 0,
-      25, 0,  28, 0,  31, 0, 2,  0,  5,  0,  8,  0,  11, 0,  14, 0,
-  };
+  static const uint8_t kShuf[32] = {0, 1, 2,  0,  3,  4, 5,  0,  6,  7, 8,
+                                    0, 9, 10, 11, 0,  4, 5,  6,  0,  7, 8,
+                                    9, 0, 10, 11, 12, 0, 13, 14, 15, 0};
   asm volatile(
-      "vldrepl.b      $vr0,  %3,    0             \n\t"  // load rgbconstants
-      "vldrepl.b      $vr1,  %3,    1             \n\t"  // load rgbconstants
-      "vldrepl.b      $vr2,  %3,    2             \n\t"  // load rgbconstants
-      "vldrepl.h      $vr3,  %3,    96            \n\t"  // load rgbconstants
-      "vld            $vr4,  %4,    0             \n\t"  // load shuff
-      "vld            $vr5,  %4,    16            \n\t"
-      "vld            $vr6,  %4,    32            \n\t"
-      "vld            $vr7,  %4,    48            \n\t"
-      "1:                                         \n\t"
-      "vld            $vr8,  %0,    0             \n\t"
-      "vld            $vr9,  %0,    16            \n\t"
-      "vld            $vr10, %0,    32            \n\t"  // load 16 pixels of
-                                                         // RGB
-      "vor.v          $vr12, $vr3,  $vr3          \n\t"
-      "vor.v          $vr13, $vr3,  $vr3          \n\t"
-      "addi.d         %2,    %2,    -16           \n\t"  // 16 processed per
-                                                         // loop.
-      "vshuf.b        $vr14, $vr9,  $vr8,  $vr4   \n\t"
-      "vshuf.b        $vr15, $vr9,  $vr10, $vr5   \n\t"
-      "vshuf.b        $vr16, $vr9,  $vr8,  $vr6   \n\t"
-      "vshuf.b        $vr17, $vr9,  $vr10, $vr7   \n\t"
-      "vmaddwev.h.bu  $vr12, $vr16, $vr1          \n\t"  // G
-      "vmaddwev.h.bu  $vr13, $vr17, $vr1          \n\t"
-      "vmaddwev.h.bu  $vr12, $vr14, $vr0          \n\t"  // B
-      "vmaddwev.h.bu  $vr13, $vr15, $vr0          \n\t"
-      "vmaddwod.h.bu  $vr12, $vr14, $vr2          \n\t"  // R
-      "vmaddwod.h.bu  $vr13, $vr15, $vr2          \n\t"
-      "addi.d         %0,    %0,    48            \n\t"
-      "vpickod.b      $vr10, $vr13, $vr12         \n\t"
-      "vst            $vr10, %1,    0             \n\t"
-      "addi.d         %1,    %1,    16            \n\t"
-      "bnez           %2,    1b                   \n\t"
-      : "+&r"(src_rgba),  // %0
-        "+&r"(dst_y),     // %1
-        "+&r"(width)      // %2
-      : "r"(c),           // %3
-        "r"(shuff)        // %4
-      : "memory");
+      "vldrepl.b $vr0, %[c], 0\n\t"
+      "vldrepl.b $vr1, %[c], 1\n\t"
+      "vldrepl.b $vr2, %[c], 2\n\t"
+      "vldrepl.h $vr3, %[c], 96\n\t"
+      "vld $vr4, %[shuf], 0\n\t"
+      "vld $vr5, %[shuf], 16\n\t"
+      "1:\n\t"
+      "vld $vr6, %[src], 0\n\t"
+      "vld $vr7, %[src], 12\n\t"
+      "vld $vr8, %[src], 24\n\t"
+      "vld $vr9, %[src], 32\n\t"
+      "vshuf.b $vr6, $vr6, $vr6, $vr4\n\t"
+      "vshuf.b $vr7, $vr7, $vr7, $vr4\n\t"
+      "vshuf.b $vr8, $vr8, $vr8, $vr4\n\t"
+      "vshuf.b $vr9, $vr9, $vr9, $vr5\n\t"
+      "vor.v $vr12, $vr3, $vr3\n\t"
+      "vor.v $vr13, $vr3, $vr3\n\t"
+      "vpickev.b $vr10, $vr7, $vr6\n\t"
+      "vpickod.b $vr11, $vr7, $vr6\n\t"
+      "vmaddwev.h.bu $vr12, $vr10, $vr0\n\t"
+      "vmaddwev.h.bu $vr12, $vr11, $vr1\n\t"
+      "vmaddwod.h.bu $vr12, $vr10, $vr2\n\t"
+      "vpickev.b $vr10, $vr9, $vr8\n\t"
+      "vpickod.b $vr11, $vr9, $vr8\n\t"
+      "vmaddwev.h.bu $vr13, $vr10, $vr0\n\t"
+      "vmaddwev.h.bu $vr13, $vr11, $vr1\n\t"
+      "vmaddwod.h.bu $vr13, $vr10, $vr2\n\t"
+      "vpickod.b $vr12, $vr13, $vr12\n\t"
+      "vst $vr12, %[dst], 0\n\t"
+      "addi.d %[src], %[src], 48\n\t"
+      "addi.d %[dst], %[dst], 16\n\t"
+      "addi.d %[cnt], %[cnt], -16\n\t"
+      "bnez %[cnt], 1b\n\t"
+      : [src] "+r"(src_rgba), [dst] "+r"(dst_y), [cnt] "+r"(width)
+      : [c] "r"(c), [shuf] "r"(kShuf)
+      : "memory", "$vr0", "$vr1", "$vr2", "$vr3", "$vr4", "$vr5", "$vr6",
+        "$vr7", "$vr8", "$vr9", "$vr10", "$vr11", "$vr12", "$vr13");
 }
 
-// undef for unified sources build
-#undef YUVTORGB_SETUP
-#undef READYUV422_D
-#undef READYUV422
-#undef YUVTORGB_D
-#undef YUVTORGB
-#undef I444TORGB
-#undef STOREARGB_D
-#undef STOREARGB
-#undef RGBTOUV
+void RGB565ToYRow_LSX(const uint8_t* src_rgb565, uint8_t* dst_y, int width) {
+  asm volatile(
+      "vldi $vr6, 31\n\t"
+      "vsrli.h $vr6, $vr6, 8\n\t"
+      "vldi $vr7, 63\n\t"
+      "vsrli.h $vr7, $vr7, 8\n\t"
+      "vldi $vr8, 25\n\t"
+      "vsrli.h $vr8, $vr8, 8\n\t"
+      "vldi $vr9, 129\n\t"
+      "vsrli.h $vr9, $vr9, 8\n\t"
+      "vldi $vr10, 66\n\t"
+      "vsrli.h $vr10, $vr10, 8\n\t"
+      "vldi $vr11, 33\n\t"
+      "vsrli.h $vr11, $vr11, 8\n\t"
+      "vslli.h $vr11, $vr11, 7\n\t"
+      "1:\n\t"
+      "vld $vr0, %[src], 0\n\t"
+      "vand.v $vr1, $vr0, $vr6\n\t"
+      "vsrli.h $vr2, $vr0, 5\n\t"
+      "vand.v $vr2, $vr2, $vr7\n\t"
+      "vsrli.h $vr3, $vr0, 11\n\t"
+      "vslli.h $vr4, $vr1, 3\n\t"
+      "vsrli.h $vr1, $vr1, 2\n\t"
+      "vor.v $vr1, $vr4, $vr1\n\t"
+      "vslli.h $vr4, $vr2, 2\n\t"
+      "vsrli.h $vr2, $vr2, 4\n\t"
+      "vor.v $vr2, $vr4, $vr2\n\t"
+      "vslli.h $vr4, $vr3, 3\n\t"
+      "vsrli.h $vr3, $vr3, 2\n\t"
+      "vor.v $vr3, $vr4, $vr3\n\t"
+      "vmul.h $vr1, $vr1, $vr8\n\t"
+      "vmadd.h $vr1, $vr2, $vr9\n\t"
+      "vmadd.h $vr1, $vr3, $vr10\n\t"
+      "vadd.h $vr1, $vr1, $vr11\n\t"
+      "vpickod.b $vr1, $vr1, $vr1\n\t"
+      "vstelm.d $vr1, %[dst], 0, 0\n\t"
+      "addi.d %[src], %[src], 16\n\t"
+      "addi.d %[dst], %[dst], 8\n\t"
+      "addi.d %[cnt], %[cnt], -8\n\t"
+      "bnez %[cnt], 1b\n\t"
+      : [src] "+r"(src_rgb565), [dst] "+r"(dst_y), [cnt] "+r"(width)
+      :
+      : "memory", "$vr0", "$vr1", "$vr2", "$vr3", "$vr4", "$vr6", "$vr7",
+        "$vr8", "$vr9", "$vr10", "$vr11");
+}
+
+void ARGB1555ToYRow_LSX(const uint8_t* src_argb1555,
+                        uint8_t* dst_y,
+                        int width) {
+  asm volatile(
+      "vldi $vr6, 31\n\t"
+      "vsrli.h $vr6, $vr6, 8\n\t"
+      "vldi $vr8, 25\n\t"
+      "vsrli.h $vr8, $vr8, 8\n\t"
+      "vldi $vr9, 129\n\t"
+      "vsrli.h $vr9, $vr9, 8\n\t"
+      "vldi $vr10, 66\n\t"
+      "vsrli.h $vr10, $vr10, 8\n\t"
+      "vldi $vr11, 33\n\t"
+      "vsrli.h $vr11, $vr11, 8\n\t"
+      "vslli.h $vr11, $vr11, 7\n\t"
+      "1:\n\t"
+      "vld $vr0, %[src], 0\n\t"
+      "vand.v $vr1, $vr0, $vr6\n\t"
+      "vsrli.h $vr2, $vr0, 5\n\t"
+      "vand.v $vr2, $vr2, $vr6\n\t"
+      "vsrli.h $vr3, $vr0, 10\n\t"
+      "vand.v $vr3, $vr3, $vr6\n\t"
+      "vsrai.h $vr5, $vr0, 15\n\t"
+      "vslli.h $vr4, $vr1, 3\n\t"
+      "vsrli.h $vr1, $vr1, 2\n\t"
+      "vor.v $vr1, $vr4, $vr1\n\t"
+      "vslli.h $vr4, $vr2, 3\n\t"
+      "vsrli.h $vr2, $vr2, 2\n\t"
+      "vor.v $vr2, $vr4, $vr2\n\t"
+      "vslli.h $vr4, $vr3, 3\n\t"
+      "vsrli.h $vr3, $vr3, 2\n\t"
+      "vor.v $vr3, $vr4, $vr3\n\t"
+      "vmul.h $vr1, $vr1, $vr8\n\t"
+      "vmadd.h $vr1, $vr2, $vr9\n\t"
+      "vmadd.h $vr1, $vr3, $vr10\n\t"
+      "vadd.h $vr1, $vr1, $vr11\n\t"
+      "vpickod.b $vr1, $vr1, $vr1\n\t"
+      "vstelm.d $vr1, %[dst], 0, 0\n\t"
+      "addi.d %[src], %[src], 16\n\t"
+      "addi.d %[dst], %[dst], 8\n\t"
+      "addi.d %[cnt], %[cnt], -8\n\t"
+      "bnez %[cnt], 1b\n\t"
+      : [src] "+r"(src_argb1555), [dst] "+r"(dst_y), [cnt] "+r"(width)
+      :
+      : "memory", "$vr0", "$vr1", "$vr2", "$vr3", "$vr4", "$vr5", "$vr6",
+        "$vr8", "$vr9", "$vr10", "$vr11");
+}
+
+void RGB565ToUVRow_LSX(const uint8_t* src_rgb565,
+                       int src_stride_rgb565,
+                       uint8_t* dst_u,
+                       uint8_t* dst_v,
+                       int width) {
+  const uint8_t* next_rgb565 = src_rgb565 + src_stride_rgb565;
+  asm volatile(
+      "vldi $vr20, 112\n\t"
+      "vsrli.h $vr20, $vr20, 8\n\t"
+      "vldi $vr21, 74\n\t"
+      "vsrli.h $vr21, $vr21, 8\n\t"
+      "vldi $vr22, 38\n\t"
+      "vsrli.h $vr22, $vr22, 8\n\t"
+      "vldi $vr23, 94\n\t"
+      "vsrli.h $vr23, $vr23, 8\n\t"
+      "vldi $vr24, 18\n\t"
+      "vsrli.h $vr24, $vr24, 8\n\t"
+      "vldi $vr25, 128\n\t"
+      "vsrli.h $vr25, $vr25, 8\n\t"
+      "vslli.h $vr25, $vr25, 8\n\t"
+      "vldi $vr6, 31\n\t"
+      "vsrli.h $vr6, $vr6, 8\n\t"
+      "vldi $vr7, 63\n\t"
+      "vsrli.h $vr7, $vr7, 8\n\t"
+      "1:\n\t"
+      "vld $vr0, %[s0], 0\n\t"
+      "vand.v $vr1, $vr0, $vr6\n\t"
+      "vsrli.h $vr2, $vr0, 5\n\t"
+      "vand.v $vr2, $vr2, $vr7\n\t"
+      "vsrli.h $vr3, $vr0, 11\n\t"
+      "vslli.h $vr4, $vr1, 3\n\t"
+      "vsrli.h $vr1, $vr1, 2\n\t"
+      "vor.v $vr1, $vr4, $vr1\n\t"
+      "vslli.h $vr4, $vr2, 2\n\t"
+      "vsrli.h $vr2, $vr2, 4\n\t"
+      "vor.v $vr2, $vr4, $vr2\n\t"
+      "vslli.h $vr4, $vr3, 3\n\t"
+      "vsrli.h $vr3, $vr3, 2\n\t"
+      "vor.v $vr3, $vr4, $vr3\n\t"
+      "vor.v $vr10, $vr1, $vr1\n\t"
+      "vor.v $vr11, $vr2, $vr2\n\t"
+      "vor.v $vr12, $vr3, $vr3\n\t"
+      "vld $vr0, %[s0], 16\n\t"
+      "vand.v $vr1, $vr0, $vr6\n\t"
+      "vsrli.h $vr2, $vr0, 5\n\t"
+      "vand.v $vr2, $vr2, $vr7\n\t"
+      "vsrli.h $vr3, $vr0, 11\n\t"
+      "vslli.h $vr4, $vr1, 3\n\t"
+      "vsrli.h $vr1, $vr1, 2\n\t"
+      "vor.v $vr1, $vr4, $vr1\n\t"
+      "vslli.h $vr4, $vr2, 2\n\t"
+      "vsrli.h $vr2, $vr2, 4\n\t"
+      "vor.v $vr2, $vr4, $vr2\n\t"
+      "vslli.h $vr4, $vr3, 3\n\t"
+      "vsrli.h $vr3, $vr3, 2\n\t"
+      "vor.v $vr3, $vr4, $vr3\n\t"
+      "vpickev.b $vr10, $vr1, $vr10\n\t"
+      "vpickev.b $vr11, $vr2, $vr11\n\t"
+      "vpickev.b $vr12, $vr3, $vr12\n\t"
+      "vld $vr0, %[s1], 0\n\t"
+      "vand.v $vr1, $vr0, $vr6\n\t"
+      "vsrli.h $vr2, $vr0, 5\n\t"
+      "vand.v $vr2, $vr2, $vr7\n\t"
+      "vsrli.h $vr3, $vr0, 11\n\t"
+      "vslli.h $vr4, $vr1, 3\n\t"
+      "vsrli.h $vr1, $vr1, 2\n\t"
+      "vor.v $vr1, $vr4, $vr1\n\t"
+      "vslli.h $vr4, $vr2, 2\n\t"
+      "vsrli.h $vr2, $vr2, 4\n\t"
+      "vor.v $vr2, $vr4, $vr2\n\t"
+      "vslli.h $vr4, $vr3, 3\n\t"
+      "vsrli.h $vr3, $vr3, 2\n\t"
+      "vor.v $vr3, $vr4, $vr3\n\t"
+      "vor.v $vr13, $vr1, $vr1\n\t"
+      "vor.v $vr14, $vr2, $vr2\n\t"
+      "vor.v $vr15, $vr3, $vr3\n\t"
+      "vld $vr0, %[s1], 16\n\t"
+      "vand.v $vr1, $vr0, $vr6\n\t"
+      "vsrli.h $vr2, $vr0, 5\n\t"
+      "vand.v $vr2, $vr2, $vr7\n\t"
+      "vsrli.h $vr3, $vr0, 11\n\t"
+      "vslli.h $vr4, $vr1, 3\n\t"
+      "vsrli.h $vr1, $vr1, 2\n\t"
+      "vor.v $vr1, $vr4, $vr1\n\t"
+      "vslli.h $vr4, $vr2, 2\n\t"
+      "vsrli.h $vr2, $vr2, 4\n\t"
+      "vor.v $vr2, $vr4, $vr2\n\t"
+      "vslli.h $vr4, $vr3, 3\n\t"
+      "vsrli.h $vr3, $vr3, 2\n\t"
+      "vor.v $vr3, $vr4, $vr3\n\t"
+      "vpickev.b $vr5, $vr3, $vr15\n\t"
+      "vpickev.b $vr4, $vr2, $vr14\n\t"
+      "vpickev.b $vr3, $vr1, $vr13\n\t"
+      "vor.v $vr0, $vr10, $vr10\n\t"
+      "vor.v $vr1, $vr11, $vr11\n\t"
+      "vor.v $vr2, $vr12, $vr12\n\t"
+      "vhaddw.hu.bu $vr0, $vr0, $vr0\n\t"
+      "vhaddw.hu.bu $vr3, $vr3, $vr3\n\t"
+      "vadd.h $vr0, $vr0, $vr3\n\t"
+      "vsrari.h $vr0, $vr0, 2\n\t"
+      "vhaddw.hu.bu $vr1, $vr1, $vr1\n\t"
+      "vhaddw.hu.bu $vr4, $vr4, $vr4\n\t"
+      "vadd.h $vr1, $vr1, $vr4\n\t"
+      "vsrari.h $vr1, $vr1, 2\n\t"
+      "vhaddw.hu.bu $vr2, $vr2, $vr2\n\t"
+      "vhaddw.hu.bu $vr5, $vr5, $vr5\n\t"
+      "vadd.h $vr2, $vr2, $vr5\n\t"
+      "vsrari.h $vr2, $vr2, 2\n\t"
+      "vor.v $vr6, $vr25, $vr25\n\t"
+      "vor.v $vr7, $vr25, $vr25\n\t"
+      "vmadd.h $vr6, $vr0, $vr20\n\t"
+      "vmsub.h $vr6, $vr1, $vr21\n\t"
+      "vmsub.h $vr6, $vr2, $vr22\n\t"
+      "vmadd.h $vr7, $vr2, $vr20\n\t"
+      "vmsub.h $vr7, $vr1, $vr23\n\t"
+      "vmsub.h $vr7, $vr0, $vr24\n\t"
+      "vpickod.b $vr6, $vr7, $vr6\n\t"
+      "vstelm.d $vr6, %[du], 0, 0\n\t"
+      "vstelm.d $vr6, %[dv], 0, 1\n\t"
+      "vldi $vr6, 31\n\t"
+      "vsrli.h $vr6, $vr6, 8\n\t"
+      "vldi $vr7, 63\n\t"
+      "vsrli.h $vr7, $vr7, 8\n\t"
+      "addi.d %[s0], %[s0], 32\n\t"
+      "addi.d %[s1], %[s1], 32\n\t"
+      "addi.d %[du], %[du], 8\n\t"
+      "addi.d %[dv], %[dv], 8\n\t"
+      "addi.d %[cnt], %[cnt], -16\n\t"
+      "bnez %[cnt], 1b\n\t"
+      : [s0] "+r"(src_rgb565), [s1] "+r"(next_rgb565), [du] "+r"(dst_u),
+        [dv] "+r"(dst_v), [cnt] "+r"(width)
+      :
+      : "memory", "$vr0", "$vr1", "$vr2", "$vr3", "$vr4", "$vr5", "$vr6",
+        "$vr7", "$vr10", "$vr11", "$vr12", "$vr13", "$vr14", "$vr15", "$vr20",
+        "$vr21", "$vr22", "$vr23", "$vr24", "$vr25");
+}
+
+void ARGB1555ToUVRow_LSX(const uint8_t* src_argb1555,
+                         int src_stride_argb1555,
+                         uint8_t* dst_u,
+                         uint8_t* dst_v,
+                         int width) {
+  const uint8_t* next_argb1555 = src_argb1555 + src_stride_argb1555;
+  asm volatile(
+      "vldi $vr20, 112\n\t"
+      "vsrli.h $vr20, $vr20, 8\n\t"
+      "vldi $vr21, 74\n\t"
+      "vsrli.h $vr21, $vr21, 8\n\t"
+      "vldi $vr22, 38\n\t"
+      "vsrli.h $vr22, $vr22, 8\n\t"
+      "vldi $vr23, 94\n\t"
+      "vsrli.h $vr23, $vr23, 8\n\t"
+      "vldi $vr24, 18\n\t"
+      "vsrli.h $vr24, $vr24, 8\n\t"
+      "vldi $vr25, 128\n\t"
+      "vsrli.h $vr25, $vr25, 8\n\t"
+      "vslli.h $vr25, $vr25, 8\n\t"
+      "vldi $vr6, 31\n\t"
+      "vsrli.h $vr6, $vr6, 8\n\t"
+      "1:\n\t"
+      "vld $vr0, %[s0], 0\n\t"
+      "vand.v $vr1, $vr0, $vr6\n\t"
+      "vsrli.h $vr2, $vr0, 5\n\t"
+      "vand.v $vr2, $vr2, $vr6\n\t"
+      "vsrli.h $vr3, $vr0, 10\n\t"
+      "vand.v $vr3, $vr3, $vr6\n\t"
+      "vsrai.h $vr5, $vr0, 15\n\t"
+      "vslli.h $vr4, $vr1, 3\n\t"
+      "vsrli.h $vr1, $vr1, 2\n\t"
+      "vor.v $vr1, $vr4, $vr1\n\t"
+      "vslli.h $vr4, $vr2, 3\n\t"
+      "vsrli.h $vr2, $vr2, 2\n\t"
+      "vor.v $vr2, $vr4, $vr2\n\t"
+      "vslli.h $vr4, $vr3, 3\n\t"
+      "vsrli.h $vr3, $vr3, 2\n\t"
+      "vor.v $vr3, $vr4, $vr3\n\t"
+      "vor.v $vr10, $vr1, $vr1\n\t"
+      "vor.v $vr11, $vr2, $vr2\n\t"
+      "vor.v $vr12, $vr3, $vr3\n\t"
+      "vld $vr0, %[s0], 16\n\t"
+      "vand.v $vr1, $vr0, $vr6\n\t"
+      "vsrli.h $vr2, $vr0, 5\n\t"
+      "vand.v $vr2, $vr2, $vr6\n\t"
+      "vsrli.h $vr3, $vr0, 10\n\t"
+      "vand.v $vr3, $vr3, $vr6\n\t"
+      "vsrai.h $vr5, $vr0, 15\n\t"
+      "vslli.h $vr4, $vr1, 3\n\t"
+      "vsrli.h $vr1, $vr1, 2\n\t"
+      "vor.v $vr1, $vr4, $vr1\n\t"
+      "vslli.h $vr4, $vr2, 3\n\t"
+      "vsrli.h $vr2, $vr2, 2\n\t"
+      "vor.v $vr2, $vr4, $vr2\n\t"
+      "vslli.h $vr4, $vr3, 3\n\t"
+      "vsrli.h $vr3, $vr3, 2\n\t"
+      "vor.v $vr3, $vr4, $vr3\n\t"
+      "vpickev.b $vr10, $vr1, $vr10\n\t"
+      "vpickev.b $vr11, $vr2, $vr11\n\t"
+      "vpickev.b $vr12, $vr3, $vr12\n\t"
+      "vld $vr0, %[s1], 0\n\t"
+      "vand.v $vr1, $vr0, $vr6\n\t"
+      "vsrli.h $vr2, $vr0, 5\n\t"
+      "vand.v $vr2, $vr2, $vr6\n\t"
+      "vsrli.h $vr3, $vr0, 10\n\t"
+      "vand.v $vr3, $vr3, $vr6\n\t"
+      "vsrai.h $vr5, $vr0, 15\n\t"
+      "vslli.h $vr4, $vr1, 3\n\t"
+      "vsrli.h $vr1, $vr1, 2\n\t"
+      "vor.v $vr1, $vr4, $vr1\n\t"
+      "vslli.h $vr4, $vr2, 3\n\t"
+      "vsrli.h $vr2, $vr2, 2\n\t"
+      "vor.v $vr2, $vr4, $vr2\n\t"
+      "vslli.h $vr4, $vr3, 3\n\t"
+      "vsrli.h $vr3, $vr3, 2\n\t"
+      "vor.v $vr3, $vr4, $vr3\n\t"
+      "vor.v $vr13, $vr1, $vr1\n\t"
+      "vor.v $vr14, $vr2, $vr2\n\t"
+      "vor.v $vr15, $vr3, $vr3\n\t"
+      "vld $vr0, %[s1], 16\n\t"
+      "vand.v $vr1, $vr0, $vr6\n\t"
+      "vsrli.h $vr2, $vr0, 5\n\t"
+      "vand.v $vr2, $vr2, $vr6\n\t"
+      "vsrli.h $vr3, $vr0, 10\n\t"
+      "vand.v $vr3, $vr3, $vr6\n\t"
+      "vsrai.h $vr5, $vr0, 15\n\t"
+      "vslli.h $vr4, $vr1, 3\n\t"
+      "vsrli.h $vr1, $vr1, 2\n\t"
+      "vor.v $vr1, $vr4, $vr1\n\t"
+      "vslli.h $vr4, $vr2, 3\n\t"
+      "vsrli.h $vr2, $vr2, 2\n\t"
+      "vor.v $vr2, $vr4, $vr2\n\t"
+      "vslli.h $vr4, $vr3, 3\n\t"
+      "vsrli.h $vr3, $vr3, 2\n\t"
+      "vor.v $vr3, $vr4, $vr3\n\t"
+      "vpickev.b $vr5, $vr3, $vr15\n\t"
+      "vpickev.b $vr4, $vr2, $vr14\n\t"
+      "vpickev.b $vr3, $vr1, $vr13\n\t"
+      "vor.v $vr0, $vr10, $vr10\n\t"
+      "vor.v $vr1, $vr11, $vr11\n\t"
+      "vor.v $vr2, $vr12, $vr12\n\t"
+      "vhaddw.hu.bu $vr0, $vr0, $vr0\n\t"
+      "vhaddw.hu.bu $vr3, $vr3, $vr3\n\t"
+      "vadd.h $vr0, $vr0, $vr3\n\t"
+      "vsrari.h $vr0, $vr0, 2\n\t"
+      "vhaddw.hu.bu $vr1, $vr1, $vr1\n\t"
+      "vhaddw.hu.bu $vr4, $vr4, $vr4\n\t"
+      "vadd.h $vr1, $vr1, $vr4\n\t"
+      "vsrari.h $vr1, $vr1, 2\n\t"
+      "vhaddw.hu.bu $vr2, $vr2, $vr2\n\t"
+      "vhaddw.hu.bu $vr5, $vr5, $vr5\n\t"
+      "vadd.h $vr2, $vr2, $vr5\n\t"
+      "vsrari.h $vr2, $vr2, 2\n\t"
+      "vor.v $vr6, $vr25, $vr25\n\t"
+      "vor.v $vr7, $vr25, $vr25\n\t"
+      "vmadd.h $vr6, $vr0, $vr20\n\t"
+      "vmsub.h $vr6, $vr1, $vr21\n\t"
+      "vmsub.h $vr6, $vr2, $vr22\n\t"
+      "vmadd.h $vr7, $vr2, $vr20\n\t"
+      "vmsub.h $vr7, $vr1, $vr23\n\t"
+      "vmsub.h $vr7, $vr0, $vr24\n\t"
+      "vpickod.b $vr6, $vr7, $vr6\n\t"
+      "vstelm.d $vr6, %[du], 0, 0\n\t"
+      "vstelm.d $vr6, %[dv], 0, 1\n\t"
+      "vldi $vr6, 31\n\t"
+      "vsrli.h $vr6, $vr6, 8\n\t"
+      "addi.d %[s0], %[s0], 32\n\t"
+      "addi.d %[s1], %[s1], 32\n\t"
+      "addi.d %[du], %[du], 8\n\t"
+      "addi.d %[dv], %[dv], 8\n\t"
+      "addi.d %[cnt], %[cnt], -16\n\t"
+      "bnez %[cnt], 1b\n\t"
+      : [s0] "+r"(src_argb1555), [s1] "+r"(next_argb1555), [du] "+r"(dst_u),
+        [dv] "+r"(dst_v), [cnt] "+r"(width)
+      :
+      : "memory", "$vr0", "$vr1", "$vr2", "$vr3", "$vr4", "$vr5", "$vr6",
+        "$vr7", "$vr10", "$vr11", "$vr12", "$vr13", "$vr14", "$vr15", "$vr20",
+        "$vr21", "$vr22", "$vr23", "$vr24", "$vr25");
+}
+
+static LIBYUV_NOINLINE void XRGBToUVHelper_LSX(const uint8_t* src,
+                                               int stride,
+                                               uint8_t* dst_u,
+                                               uint8_t* dst_v,
+                                               const uint8_t* shuf,
+                                               int width) {
+  const uint8_t* next = src + stride;
+  asm volatile(
+      "vldi $vr20, 112\n\t"
+      "vsrli.h $vr20, $vr20, 8\n\t"
+      "vldi $vr21, 74\n\t"
+      "vsrli.h $vr21, $vr21, 8\n\t"
+      "vldi $vr22, 38\n\t"
+      "vsrli.h $vr22, $vr22, 8\n\t"
+      "vldi $vr23, 94\n\t"
+      "vsrli.h $vr23, $vr23, 8\n\t"
+      "vldi $vr24, 18\n\t"
+      "vsrli.h $vr24, $vr24, 8\n\t"
+      "vldi $vr25, 128\n\t"
+      "vsrli.h $vr25, $vr25, 8\n\t"
+      "vslli.h $vr25, $vr25, 8\n\t"
+      "vld $vr16, %[shuf], 0\n\t"
+      "1:\n\t"
+      "vld $vr8, %[s0], 0\n\t"
+      "vld $vr9, %[s0], 16\n\t"
+      "vld $vr10, %[s0], 32\n\t"
+      "vld $vr11, %[s0], 48\n\t"
+      "vshuf.b $vr8, $vr8, $vr8, $vr16\n\t"
+      "vshuf.b $vr9, $vr9, $vr9, $vr16\n\t"
+      "vshuf.b $vr10, $vr10, $vr10, $vr16\n\t"
+      "vshuf.b $vr11, $vr11, $vr11, $vr16\n\t"
+      "vpickev.b $vr12, $vr9, $vr8\n\t"
+      "vpickod.b $vr13, $vr9, $vr8\n\t"
+      "vpickev.b $vr14, $vr11, $vr10\n\t"
+      "vpickod.b $vr15, $vr11, $vr10\n\t"
+      "vpickev.b $vr0, $vr14, $vr12\n\t"
+      "vpickod.b $vr2, $vr14, $vr12\n\t"
+      "vpickev.b $vr1, $vr15, $vr13\n\t"
+      "vld $vr8, %[s1], 0\n\t"
+      "vld $vr9, %[s1], 16\n\t"
+      "vld $vr10, %[s1], 32\n\t"
+      "vld $vr11, %[s1], 48\n\t"
+      "vshuf.b $vr8, $vr8, $vr8, $vr16\n\t"
+      "vshuf.b $vr9, $vr9, $vr9, $vr16\n\t"
+      "vshuf.b $vr10, $vr10, $vr10, $vr16\n\t"
+      "vshuf.b $vr11, $vr11, $vr11, $vr16\n\t"
+      "vpickev.b $vr12, $vr9, $vr8\n\t"
+      "vpickod.b $vr13, $vr9, $vr8\n\t"
+      "vpickev.b $vr14, $vr11, $vr10\n\t"
+      "vpickod.b $vr15, $vr11, $vr10\n\t"
+      "vpickev.b $vr3, $vr14, $vr12\n\t"
+      "vpickod.b $vr5, $vr14, $vr12\n\t"
+      "vpickev.b $vr4, $vr15, $vr13\n\t"
+      "vhaddw.hu.bu $vr0, $vr0, $vr0\n\t"
+      "vhaddw.hu.bu $vr3, $vr3, $vr3\n\t"
+      "vadd.h $vr0, $vr0, $vr3\n\t"
+      "vsrari.h $vr0, $vr0, 2\n\t"
+      "vhaddw.hu.bu $vr1, $vr1, $vr1\n\t"
+      "vhaddw.hu.bu $vr4, $vr4, $vr4\n\t"
+      "vadd.h $vr1, $vr1, $vr4\n\t"
+      "vsrari.h $vr1, $vr1, 2\n\t"
+      "vhaddw.hu.bu $vr2, $vr2, $vr2\n\t"
+      "vhaddw.hu.bu $vr5, $vr5, $vr5\n\t"
+      "vadd.h $vr2, $vr2, $vr5\n\t"
+      "vsrari.h $vr2, $vr2, 2\n\t"
+      "vor.v $vr6, $vr25, $vr25\n\t"
+      "vor.v $vr7, $vr25, $vr25\n\t"
+      "vmadd.h $vr6, $vr0, $vr20\n\t"
+      "vmsub.h $vr6, $vr1, $vr21\n\t"
+      "vmsub.h $vr6, $vr2, $vr22\n\t"
+      "vmadd.h $vr7, $vr2, $vr20\n\t"
+      "vmsub.h $vr7, $vr1, $vr23\n\t"
+      "vmsub.h $vr7, $vr0, $vr24\n\t"
+      "vpickod.b $vr6, $vr7, $vr6\n\t"
+      "vstelm.d $vr6, %[du], 0, 0\n\t"
+      "vstelm.d $vr6, %[dv], 0, 1\n\t"
+      "addi.d %[s0], %[s0], 64\n\t"
+      "addi.d %[s1], %[s1], 64\n\t"
+      "addi.d %[du], %[du], 8\n\t"
+      "addi.d %[dv], %[dv], 8\n\t"
+      "addi.d %[cnt], %[cnt], -16\n\t"
+      "bnez %[cnt], 1b\n\t"
+      : [s0] "+r"(src), [s1] "+r"(next), [du] "+r"(dst_u), [dv] "+r"(dst_v),
+        [cnt] "+r"(width)
+      : [shuf] "r"(shuf)
+      : "memory", "$vr0", "$vr1", "$vr2", "$vr3", "$vr4", "$vr5", "$vr6",
+        "$vr7", "$vr8", "$vr9", "$vr10", "$vr11", "$vr12", "$vr13", "$vr14",
+        "$vr15", "$vr16", "$vr20", "$vr21", "$vr22", "$vr23", "$vr24", "$vr25");
+}
+
+void BGRAToUVRow_LSX(const uint8_t* src_bgra,
+                     int src_stride_bgra,
+                     uint8_t* dst_u,
+                     uint8_t* dst_v,
+                     int width) {
+  static const uint8_t kShuf[16] = {3,  2,  1, 0, 7,  6,  5,  4,
+                                    11, 10, 9, 8, 15, 14, 13, 12};
+  XRGBToUVHelper_LSX(src_bgra, src_stride_bgra, dst_u, dst_v, kShuf, width);
+}
+
+void ABGRToUVRow_LSX(const uint8_t* src_abgr,
+                     int src_stride_abgr,
+                     uint8_t* dst_u,
+                     uint8_t* dst_v,
+                     int width) {
+  static const uint8_t kShuf[16] = {2,  1, 0, 3,  6,  5,  4,  7,
+                                    10, 9, 8, 11, 14, 13, 12, 15};
+  XRGBToUVHelper_LSX(src_abgr, src_stride_abgr, dst_u, dst_v, kShuf, width);
+}
+
+void RGBAToUVRow_LSX(const uint8_t* src_rgba,
+                     int src_stride_rgba,
+                     uint8_t* dst_u,
+                     uint8_t* dst_v,
+                     int width) {
+  static const uint8_t kShuf[16] = {1, 2,  3,  0, 5,  6,  7,  4,
+                                    9, 10, 11, 8, 13, 14, 15, 12};
+  XRGBToUVHelper_LSX(src_rgba, src_stride_rgba, dst_u, dst_v, kShuf, width);
+}
+
+static LIBYUV_NOINLINE void RGB24ToUVHelper_LSX(const uint8_t* src,
+                                                int stride,
+                                                uint8_t* dst_u,
+                                                uint8_t* dst_v,
+                                                const uint8_t* shuf,
+                                                int width) {
+  const uint8_t* next = src + stride;
+  asm volatile(
+      "vldi $vr20, 112\n\t"
+      "vsrli.h $vr20, $vr20, 8\n\t"
+      "vldi $vr21, 74\n\t"
+      "vsrli.h $vr21, $vr21, 8\n\t"
+      "vldi $vr22, 38\n\t"
+      "vsrli.h $vr22, $vr22, 8\n\t"
+      "vldi $vr23, 94\n\t"
+      "vsrli.h $vr23, $vr23, 8\n\t"
+      "vldi $vr24, 18\n\t"
+      "vsrli.h $vr24, $vr24, 8\n\t"
+      "vldi $vr25, 128\n\t"
+      "vsrli.h $vr25, $vr25, 8\n\t"
+      "vslli.h $vr25, $vr25, 8\n\t"
+      "vld $vr16, %[shuf], 0\n\t"
+      "vld $vr17, %[shuf], 16\n\t"
+      "1:\n\t"
+      "vld $vr8, %[s0], 0\n\t"
+      "vld $vr9, %[s0], 12\n\t"
+      "vld $vr10, %[s0], 24\n\t"
+      "vld $vr11, %[s0], 32\n\t"
+      "vshuf.b $vr8, $vr8, $vr8, $vr16\n\t"
+      "vshuf.b $vr9, $vr9, $vr9, $vr16\n\t"
+      "vshuf.b $vr10, $vr10, $vr10, $vr16\n\t"
+      "vshuf.b $vr11, $vr11, $vr11, $vr17\n\t"
+      "vpickev.b $vr12, $vr9, $vr8\n\t"
+      "vpickod.b $vr13, $vr9, $vr8\n\t"
+      "vpickev.b $vr14, $vr11, $vr10\n\t"
+      "vpickod.b $vr15, $vr11, $vr10\n\t"
+      "vpickev.b $vr0, $vr14, $vr12\n\t"
+      "vpickod.b $vr2, $vr14, $vr12\n\t"
+      "vpickev.b $vr1, $vr15, $vr13\n\t"
+      "vld $vr8, %[s1], 0\n\t"
+      "vld $vr9, %[s1], 12\n\t"
+      "vld $vr10, %[s1], 24\n\t"
+      "vld $vr11, %[s1], 32\n\t"
+      "vshuf.b $vr8, $vr8, $vr8, $vr16\n\t"
+      "vshuf.b $vr9, $vr9, $vr9, $vr16\n\t"
+      "vshuf.b $vr10, $vr10, $vr10, $vr16\n\t"
+      "vshuf.b $vr11, $vr11, $vr11, $vr17\n\t"
+      "vpickev.b $vr12, $vr9, $vr8\n\t"
+      "vpickod.b $vr13, $vr9, $vr8\n\t"
+      "vpickev.b $vr14, $vr11, $vr10\n\t"
+      "vpickod.b $vr15, $vr11, $vr10\n\t"
+      "vpickev.b $vr3, $vr14, $vr12\n\t"
+      "vpickod.b $vr5, $vr14, $vr12\n\t"
+      "vpickev.b $vr4, $vr15, $vr13\n\t"
+      "vhaddw.hu.bu $vr0, $vr0, $vr0\n\t"
+      "vhaddw.hu.bu $vr3, $vr3, $vr3\n\t"
+      "vadd.h $vr0, $vr0, $vr3\n\t"
+      "vsrari.h $vr0, $vr0, 2\n\t"
+      "vhaddw.hu.bu $vr1, $vr1, $vr1\n\t"
+      "vhaddw.hu.bu $vr4, $vr4, $vr4\n\t"
+      "vadd.h $vr1, $vr1, $vr4\n\t"
+      "vsrari.h $vr1, $vr1, 2\n\t"
+      "vhaddw.hu.bu $vr2, $vr2, $vr2\n\t"
+      "vhaddw.hu.bu $vr5, $vr5, $vr5\n\t"
+      "vadd.h $vr2, $vr2, $vr5\n\t"
+      "vsrari.h $vr2, $vr2, 2\n\t"
+      "vor.v $vr6, $vr25, $vr25\n\t"
+      "vor.v $vr7, $vr25, $vr25\n\t"
+      "vmadd.h $vr6, $vr0, $vr20\n\t"
+      "vmsub.h $vr6, $vr1, $vr21\n\t"
+      "vmsub.h $vr6, $vr2, $vr22\n\t"
+      "vmadd.h $vr7, $vr2, $vr20\n\t"
+      "vmsub.h $vr7, $vr1, $vr23\n\t"
+      "vmsub.h $vr7, $vr0, $vr24\n\t"
+      "vpickod.b $vr6, $vr7, $vr6\n\t"
+      "vstelm.d $vr6, %[du], 0, 0\n\t"
+      "vstelm.d $vr6, %[dv], 0, 1\n\t"
+      "addi.d %[s0], %[s0], 48\n\t"
+      "addi.d %[s1], %[s1], 48\n\t"
+      "addi.d %[du], %[du], 8\n\t"
+      "addi.d %[dv], %[dv], 8\n\t"
+      "addi.d %[cnt], %[cnt], -16\n\t"
+      "bnez %[cnt], 1b\n\t"
+      : [s0] "+r"(src), [s1] "+r"(next), [du] "+r"(dst_u), [dv] "+r"(dst_v),
+        [cnt] "+r"(width)
+      : [shuf] "r"(shuf)
+      : "memory", "$vr0", "$vr1", "$vr2", "$vr3", "$vr4", "$vr5", "$vr6",
+        "$vr7", "$vr8", "$vr9", "$vr10", "$vr11", "$vr12", "$vr13", "$vr14",
+        "$vr15", "$vr16", "$vr17", "$vr20", "$vr21", "$vr22", "$vr23", "$vr24",
+        "$vr25");
+}
+
+void RGB24ToUVRow_LSX(const uint8_t* src_rgb24,
+                      int src_stride_rgb24,
+                      uint8_t* dst_u,
+                      uint8_t* dst_v,
+                      int width) {
+  static const uint8_t kShuf[32] = {0, 1, 2,  0,  3,  4, 5,  0,  6,  7, 8,
+                                    0, 9, 10, 11, 0,  4, 5,  6,  0,  7, 8,
+                                    9, 0, 10, 11, 12, 0, 13, 14, 15, 0};
+  RGB24ToUVHelper_LSX(src_rgb24, src_stride_rgb24, dst_u, dst_v, kShuf, width);
+}
+
+void RAWToUVRow_LSX(const uint8_t* src_raw,
+                    int src_stride_raw,
+                    uint8_t* dst_u,
+                    uint8_t* dst_v,
+                    int width) {
+  static const uint8_t kShuf[32] = {2, 1,  0,  0,  5,  4, 3,  0,  8,  7, 6,
+                                    0, 11, 10, 9,  0,  6, 5,  4,  0,  9, 8,
+                                    7, 0,  12, 11, 10, 0, 15, 14, 13, 0};
+  RGB24ToUVHelper_LSX(src_raw, src_stride_raw, dst_u, dst_v, kShuf, width);
+}
+
+#ifdef HAS_SSIM4X4ROW_LSX
+void Ssim4x4Row_LSX(const uint8_t* src_a,
+                    int stride_a,
+                    const uint8_t* src_b,
+                    int stride_b,
+                    uint32_t* dst,
+                    int width) {
+  const uint8_t* pa;
+  const uint8_t* pb;
+  int r;
+  asm volatile(
+      "1:\n\t"
+      "move %[pa], %[sa]\n\t"
+      "move %[pb], %[sb]\n\t"
+      "li.d %[r], 4\n\t"
+      "vxor.v $vr8, $vr8, $vr8\n\t"
+      "vxor.v $vr9, $vr9, $vr9\n\t"
+      "vxor.v $vr10, $vr10, $vr10\n\t"
+      "vxor.v $vr11, $vr11, $vr11\n\t"
+      "2:\n\t"
+      "vld $vr0, %[pa], 0\n\t"
+      "vld $vr1, %[pb], 0\n\t"
+      "add.d %[pa], %[pa], %[sta]\n\t"
+      "add.d %[pb], %[pb], %[stb]\n\t"
+      "vhaddw.hu.bu $vr2, $vr0, $vr0\n\t"
+      "vhaddw.hu.bu $vr3, $vr1, $vr1\n\t"
+      "vadd.h $vr8, $vr8, $vr2\n\t"
+      "vadd.h $vr9, $vr9, $vr3\n\t"
+      "vmulwev.h.bu $vr2, $vr0, $vr1\n\t"
+      "vmulwod.h.bu $vr3, $vr0, $vr1\n\t"
+      "vhaddw.wu.hu $vr2, $vr2, $vr2\n\t"
+      "vhaddw.wu.hu $vr3, $vr3, $vr3\n\t"
+      "vadd.w $vr11, $vr11, $vr2\n\t"
+      "vadd.w $vr11, $vr11, $vr3\n\t"
+      "vmulwev.h.bu $vr2, $vr0, $vr0\n\t"
+      "vmulwod.h.bu $vr3, $vr0, $vr0\n\t"
+      "vmulwev.h.bu $vr4, $vr1, $vr1\n\t"
+      "vmulwod.h.bu $vr5, $vr1, $vr1\n\t"
+      "vhaddw.wu.hu $vr2, $vr2, $vr2\n\t"
+      "vhaddw.wu.hu $vr3, $vr3, $vr3\n\t"
+      "vhaddw.wu.hu $vr4, $vr4, $vr4\n\t"
+      "vhaddw.wu.hu $vr5, $vr5, $vr5\n\t"
+      "vadd.w $vr2, $vr2, $vr3\n\t"
+      "vadd.w $vr4, $vr4, $vr5\n\t"
+      "vadd.w $vr10, $vr10, $vr2\n\t"
+      "vadd.w $vr10, $vr10, $vr4\n\t"
+      "addi.d %[r], %[r], -1\n\t"
+      "bnez %[r], 2b\n\t"
+      "vhaddw.wu.hu $vr8, $vr8, $vr8\n\t"
+      "vhaddw.wu.hu $vr9, $vr9, $vr9\n\t"
+      "vilvl.w $vr0, $vr9, $vr8\n\t"
+      "vilvh.w $vr1, $vr9, $vr8\n\t"
+      "vilvl.w $vr2, $vr11, $vr10\n\t"
+      "vilvh.w $vr3, $vr11, $vr10\n\t"
+      "vilvl.d $vr4, $vr2, $vr0\n\t"
+      "vilvh.d $vr5, $vr2, $vr0\n\t"
+      "vilvl.d $vr6, $vr3, $vr1\n\t"
+      "vilvh.d $vr7, $vr3, $vr1\n\t"
+      "vst $vr4, %[dst], 0\n\t"
+      "vst $vr5, %[dst], 16\n\t"
+      "vst $vr6, %[dst], 32\n\t"
+      "vst $vr7, %[dst], 48\n\t"
+      "addi.d %[sa], %[sa], 16\n\t"
+      "addi.d %[sb], %[sb], 16\n\t"
+      "addi.d %[dst], %[dst], 64\n\t"
+      "addi.d %[cnt], %[cnt], -16\n\t"
+      "bnez %[cnt], 1b\n\t"
+      : [sa] "+r"(src_a), [sb] "+r"(src_b), [dst] "+r"(dst),
+        [cnt] "+r"(width), [pa] "=&r"(pa), [pb] "=&r"(pb), [r] "=&r"(r)
+      : [sta] "r"((ptrdiff_t)stride_a), [stb] "r"((ptrdiff_t)stride_b)
+      : "memory", "$vr0", "$vr1", "$vr2", "$vr3", "$vr4", "$vr5", "$vr6",
+        "$vr7", "$vr8", "$vr9", "$vr10", "$vr11");
+}
+#endif  // HAS_SSIM4X4ROW_LSX
 
 #ifdef __cplusplus
 }  // extern "C"

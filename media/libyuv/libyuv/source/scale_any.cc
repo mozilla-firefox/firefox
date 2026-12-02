@@ -154,19 +154,19 @@ SDANY(ScaleUVRowDown2Box_Any_NEON,
       7)
 #endif
 #ifdef HAS_SCALEROWDOWN2_LSX
-SDANY(ScaleRowDown2_Any_LSX, ScaleRowDown2_LSX, ScaleRowDown2_C, 2, 1, 31)
+SDANY(ScaleRowDown2_Any_LSX, ScaleRowDown2_LSX, ScaleRowDown2_C, 2, 1, 15)
 SDANY(ScaleRowDown2Linear_Any_LSX,
       ScaleRowDown2Linear_LSX,
       ScaleRowDown2Linear_C,
       2,
       1,
-      31)
+      15)
 SDANY(ScaleRowDown2Box_Any_LSX,
       ScaleRowDown2Box_LSX,
       ScaleRowDown2Box_C,
       2,
       1,
-      31)
+      15)
 #endif
 #ifdef HAS_SCALEROWDOWN4_SSSE3
 SDANY(ScaleRowDown4_Any_SSSE3, ScaleRowDown4_SSSE3, ScaleRowDown4_C, 4, 1, 7)
@@ -196,13 +196,13 @@ SDANY(ScaleRowDown4Box_Any_NEON,
       7)
 #endif
 #ifdef HAS_SCALEROWDOWN4_LSX
-SDANY(ScaleRowDown4_Any_LSX, ScaleRowDown4_LSX, ScaleRowDown4_C, 4, 1, 15)
+SDANY(ScaleRowDown4_Any_LSX, ScaleRowDown4_LSX, ScaleRowDown4_C, 4, 1, 7)
 SDANY(ScaleRowDown4Box_Any_LSX,
       ScaleRowDown4Box_LSX,
       ScaleRowDown4Box_C,
       4,
       1,
-      15)
+      7)
 #endif
 #ifdef HAS_SCALEROWDOWN34_SSSE3
 SDANY(ScaleRowDown34_Any_SSSE3,
@@ -271,19 +271,19 @@ SDANY(ScaleRowDown34_Any_LSX,
       ScaleRowDown34_C,
       4 / 3,
       1,
-      47)
+      11)
 SDANY(ScaleRowDown34_0_Box_Any_LSX,
       ScaleRowDown34_0_Box_LSX,
       ScaleRowDown34_0_Box_C,
       4 / 3,
       1,
-      47)
+      11)
 SDANY(ScaleRowDown34_1_Box_Any_LSX,
       ScaleRowDown34_1_Box_LSX,
       ScaleRowDown34_1_Box_C,
       4 / 3,
       1,
-      47)
+      11)
 #endif
 #ifdef HAS_SCALEROWDOWN38_SSSE3
 SDANY(ScaleRowDown38_Any_SSSE3,
@@ -622,6 +622,9 @@ SAROW(ScaleAddRow_Any_NEON, ScaleAddRow_NEON, 1, 2, 15)
 #ifdef HAS_SCALEADDROW_LSX
 SAROW(ScaleAddRow_Any_LSX, ScaleAddRow_LSX, 1, 2, 15)
 #endif
+#ifdef HAS_SCALEADDROW_WASMSIMD
+SAROW(ScaleAddRow_Any_WASMSIMD, ScaleAddRow_WASMSIMD, 1, 2, 15)
+#endif
 #undef SAANY
 
 #else
@@ -648,6 +651,9 @@ SAANY(ScaleAddRow_Any_NEON, ScaleAddRow_NEON, ScaleAddRow_C, 15)
 #ifdef HAS_SCALEADDROW_LSX
 SAANY(ScaleAddRow_Any_LSX, ScaleAddRow_LSX, ScaleAddRow_C, 15)
 #endif
+#ifdef HAS_SCALEADDROW_WASMSIMD
+SAANY(ScaleAddRow_Any_WASMSIMD, ScaleAddRow_WASMSIMD, ScaleAddRow_C, 15)
+#endif
 #undef SAANY
 
 #endif  // SASIMDONLY
@@ -669,7 +675,7 @@ SAANY(ScaleAddRow_Any_LSX, ScaleAddRow_LSX, ScaleAddRow_C, 15)
 CANY(ScaleFilterCols_Any_NEON, ScaleFilterCols_NEON, ScaleFilterCols_C, 1, 7)
 #endif
 #ifdef HAS_SCALEFILTERCOLS_LSX
-CANY(ScaleFilterCols_Any_LSX, ScaleFilterCols_LSX, ScaleFilterCols_C, 1, 15)
+CANY(ScaleFilterCols_Any_LSX, ScaleFilterCols_LSX, ScaleFilterCols_C, 1, 3)
 #endif
 #ifdef HAS_SCALEARGBCOLS_NEON
 CANY(ScaleARGBCols_Any_NEON, ScaleARGBCols_NEON, ScaleARGBCols_C, 4, 7)
@@ -689,7 +695,7 @@ CANY(ScaleARGBFilterCols_Any_LSX,
      ScaleARGBFilterCols_LSX,
      ScaleARGBFilterCols_C,
      4,
-     7)
+     3)
 #endif
 #ifdef HAS_SCALEFILTERCOLS_WASMSIMD
 CANY(ScaleFilterCols_Any_WASMSIMD,
@@ -1018,7 +1024,7 @@ SBUH2LANY(ScaleUVRowUp2_Linear_16_Any_AVX2,
 SBUH2LANY(ScaleUVRowUp2_Linear_Any_NEON,
           ScaleUVRowUp2_Linear_NEON,
           ScaleUVRowUp2_Linear_C,
-          15,
+          7,
           uint8_t)
 #endif
 
@@ -1026,7 +1032,7 @@ SBUH2LANY(ScaleUVRowUp2_Linear_Any_NEON,
 SBUH2LANY(ScaleUVRowUp2_Linear_16_Any_NEON,
           ScaleUVRowUp2_Linear_16_NEON,
           ScaleUVRowUp2_Linear_16_C,
-          15,
+          7,
           uint16_t)
 #endif
 
@@ -1130,6 +1136,34 @@ SBU2BLANY(ScaleUVRowUp2_Bilinear_16_Any_NEON,
 #endif
 
 #undef SBU2BLANY
+
+// Scale UV columns by 3 box filter.
+#define SUVAC3ANY(NAMEANY, SIMD, C, MASK)                                 \
+  void NAMEANY(int dst_width, int scaleval, const uint16_t* src_uv,       \
+               uint8_t* dst_uv) {                                         \
+    int r = dst_width & MASK;                                             \
+    int n = dst_width & ~MASK;                                            \
+    if (n > 0) {                                                          \
+      SIMD(n, scaleval, src_uv, dst_uv);                                  \
+    }                                                                     \
+    C(r, scaleval, src_uv + (ptrdiff_t)n * 6, dst_uv + (ptrdiff_t)n * 2); \
+  }
+#ifdef HAS_SCALEUVADDCOLS3_AVX2
+SUVAC3ANY(ScaleUVAddCols3_Any_AVX2, ScaleUVAddCols3_AVX2, ScaleUVAddCols3_C, 7)
+#endif
+#ifdef HAS_SCALEUVADDCOLS3_NEON
+SUVAC3ANY(ScaleUVAddCols3_Any_NEON, ScaleUVAddCols3_NEON, ScaleUVAddCols3_C, 7)
+#endif
+#ifdef HAS_SCALEUVADDCOLS3_LSX
+SUVAC3ANY(ScaleUVAddCols3_Any_LSX, ScaleUVAddCols3_LSX, ScaleUVAddCols3_C, 7)
+#endif
+#ifdef HAS_SCALEUVADDCOLS3_WASMSIMD
+SUVAC3ANY(ScaleUVAddCols3_Any_WASMSIMD,
+          ScaleUVAddCols3_WASMSIMD,
+          ScaleUVAddCols3_C,
+          7)
+#endif
+#undef SUVAC3ANY
 
 #ifdef __cplusplus
 }  // extern "C"
