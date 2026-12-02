@@ -9,6 +9,7 @@
 #include "gfxDWriteCommon.h"
 #include "gfxDWriteFonts.h"
 #include "gfxRect.h"
+#include "harfbuzz/hb-ot.h"
 #include "harfbuzz/hb.h"
 #include "mozilla/EndianUtils.h"
 #include "mozilla/FileUtils.h"
@@ -455,6 +456,13 @@ static void DestroyBlobFunc(void* aUserData) {
 }
 
 hb_blob_t* gfxDWriteFontEntry::GetFontTableInternal(uint32_t aTag) {
+  if (mAvar2Polyfilled && (aTag == TRUETYPE_TAG('a', 'v', 'a', 'r') ||
+                           aTag == TRUETYPE_TAG('f', 'v', 'a', 'r'))) {
+    MOZ_ASSERT(mUserFontData && mUserFontData->mFontData);
+    // Use the original tables for HarfBuzz and axis enumeration.
+    return gfxFontUtils::GetTableFromFontData(mUserFontData->mFontData->Data(),
+                                              aTag);
+  }
   // Try to avoid potentially expensive DWrite call if we haven't actually
   // created the font face yet, by using the gfxFontEntry method that will
   // use CopyFontTable and then cache the data.
@@ -607,6 +615,12 @@ bool gfxDWriteFontEntry::HasVariationsInternal() {
 void gfxDWriteFontEntry::GetVariationAxesInternal(
     nsTArray<gfxFontVariationAxis>& aAxes) {
   if (!HasVariations()) {
+    return;
+  }
+  if (mAvar2Polyfilled) {
+    // The IDWriteFontResource has the axes of the polyfill font, which are all
+    // -16384..0..16384. Read the axes from the original fvar table.
+    gfxFontUtils::GetVariationData(this, &aAxes, nullptr);
     return;
   }
   // HasVariations() will have ensured the mFontFace5 interface is available;
@@ -807,6 +821,37 @@ gfxFont* gfxDWriteFontEntry::CreateFontInstance(
   return new gfxDWriteFont(unscaledFont, this, aFontStyle, fontFace);
 }
 
+// Resolve user-space variation settings to DWRITE_FONT_AXIS_VALUEs with
+// normalized 2.14 coordinates in fvar axis order, applying the avar table (any
+// version) of the original font in aFontData.
+static void GetAvar2AxisValues(const FontData* aFontData,
+                               const nsTArray<gfxFontVariation>& aVariations,
+                               nsTArray<DWRITE_FONT_AXIS_VALUE>& aValues) {
+  gfxFontUtils::AutoHBBlob blob(hb_blob_create(
+      reinterpret_cast<const char*>(aFontData->Data()), aFontData->Length(),
+      HB_MEMORY_MODE_READONLY, nullptr, nullptr));
+  gfxFontEntry::AutoHBFace face(hb_face_create(blob, 0));
+  nsTArray<int> coords;
+  gfxFontUtils::ComputeAvar2NormalizedCoords(face, aVariations, coords);
+  unsigned int count = coords.Length();
+  AutoTArray<hb_ot_var_axis_info_t, 4> axes;
+  axes.SetLength(count);
+  unsigned int n = count;
+  hb_ot_var_get_axis_infos(face, 0, &n, axes.Elements());
+  if (!count || n != count) {
+    NS_WARNING("failed to get avar v2 normalized coordinates");
+    return;
+  }
+  for (unsigned int i = 0; i < count; i++) {
+    uint32_t t = axes[i].tag;
+    DWRITE_FONT_AXIS_VALUE value = {
+        DWRITE_MAKE_FONT_AXIS_TAG((t >> 24) & 0xff, (t >> 16) & 0xff,
+                                  (t >> 8) & 0xff, t & 0xff),
+        float(coords[i])};
+    aValues.AppendElement(value);
+  }
+}
+
 nsresult gfxDWriteFontEntry::CreateFontFace(
     IDWriteFontFace** aFontFace, const gfxFontStyle* aFontStyle,
     DWRITE_FONT_SIMULATIONS aSimulations,
@@ -820,6 +865,25 @@ nsresult gfxDWriteFontEntry::CreateFontFace(
 
   // Must read this *before* taking the write lock.
   bool hasVariations = HasVariations();
+
+  auto getAxisValues = [&](const nsTArray<gfxFontVariation>& aSettings,
+                           nsTArray<DWRITE_FONT_AXIS_VALUE>& aValues) {
+    if (mAvar2Polyfilled) {
+      MOZ_ASSERT(mUserFontData && mUserFontData->mFontData);
+      GetAvar2AxisValues(mUserFontData->mFontData, aSettings, aValues);
+      return;
+    }
+    for (const auto& v : aSettings) {
+      DWRITE_FONT_AXIS_VALUE axisValue = {makeDWriteAxisTag(v.tag), v.value};
+      aValues.AppendElement(axisValue);
+    }
+  };
+
+  // Copy variation settings to DWrite's type.
+  AutoTArray<DWRITE_FONT_AXIS_VALUE, 4> axisValues;
+  if (aVariations) {
+    getAxisValues(*aVariations, axisValues);
+  }
 
   AutoWriteLock lock(mLock);
 
@@ -853,11 +917,7 @@ nsresult gfxDWriteFontEntry::CreateFontFace(
           HRESULT hr = mFontFace5->GetFontResource(getter_AddRefs(resource));
           if (SUCCEEDED(hr) && resource) {
             AutoTArray<DWRITE_FONT_AXIS_VALUE, 4> fontAxisValues;
-            for (const auto& v : mVariationSettings) {
-              DWRITE_FONT_AXIS_VALUE axisValue = {makeDWriteAxisTag(v.tag),
-                                                  v.value};
-              fontAxisValues.AppendElement(axisValue);
-            }
+            getAxisValues(mVariationSettings, fontAxisValues);
             resource->CreateFontFace(
                 mFontFace->GetSimulations(), fontAxisValues.Elements(),
                 fontAxisValues.Length(), getter_AddRefs(mFontFace5));
@@ -877,20 +937,9 @@ nsresult gfxDWriteFontEntry::CreateFontFace(
       RefPtr<IDWriteFontResource> resource;
       HRESULT hr = mFontFace5->GetFontResource(getter_AddRefs(resource));
       if (SUCCEEDED(hr) && resource) {
-        AutoTArray<DWRITE_FONT_AXIS_VALUE, 4> fontAxisValues;
-
-        // Copy variation settings to DWrite's type.
-        if (aVariations) {
-          for (const auto& v : *aVariations) {
-            DWRITE_FONT_AXIS_VALUE axisValue = {makeDWriteAxisTag(v.tag),
-                                                v.value};
-            fontAxisValues.AppendElement(axisValue);
-          }
-        }
-
         IDWriteFontFace5* ff5;
-        resource->CreateFontFace(aSimulations, fontAxisValues.Elements(),
-                                 fontAxisValues.Length(), &ff5);
+        resource->CreateFontFace(aSimulations, axisValues.Elements(),
+                                 axisValues.Length(), &ff5);
         if (ff5) {
           *aFontFace = ff5;
           return NS_OK;
@@ -1060,12 +1109,26 @@ already_AddRefed<gfxFontEntry> gfxDWriteFontList::MakePlatformFont(
     const nsACString& aFontName, WeightRange aWeightForEntry,
     WidthRange aWidthForEntry, SlantStyleRange aStyleForEntry,
     FontData* aFontData) {
+  // DirectWrite does not apply avar v2 mappings. If the font has an avar v2
+  // table, rasterize from the polyfill font. The original avar and fvar
+  // tables are used for all other purposes. See GetFontTableInternal.
+  RefPtr<FontData> fontData = aFontData;
+  bool avar2Polyfilled = false;
+  if (!gfxPlatform::HasNativeAvar2Support() &&
+      gfxFontUtils::FontHasAvar2(aFontData->Data())) {
+    if (RefPtr<FontData> transformed = gfxFontUtils::BuildAvar2PolyfillFont(
+            aFontData->Data(), aFontData->Length())) {
+      fontData = std::move(transformed);
+      avar2Polyfilled = true;
+    }
+  }
+
   RefPtr<gfxDWriteFontFileStream> fontFileStream;
   RefPtr<IDWriteFontFile> fontFile;
-  // This will create a gfxDWriteFontFileStream that wraps aFontData and
+  // This will create a gfxDWriteFontFileStream that wraps the font data and
   // retains a reference to it as long as required.
   HRESULT hr = gfxDWriteFontFileLoader::CreateCustomFontFile(
-      aFontData, getter_AddRefs(fontFile), getter_AddRefs(fontFileStream));
+      fontData, getter_AddRefs(fontFile), getter_AddRefs(fontFileStream));
 
   if (FAILED(hr)) {
     NS_ERROR("Failed to create font file reference");
@@ -1086,6 +1149,7 @@ already_AddRefed<gfxFontEntry> gfxDWriteFontList::MakePlatformFont(
   RefPtr entry = MakeRefPtr<gfxDWriteFontEntry>(uniqueName, fontFile,
                                                 fontFileStream, aWeightForEntry,
                                                 aWidthForEntry, aStyleForEntry);
+  entry->mAvar2Polyfilled = avar2Polyfilled;
 
   hr = fontFile->Analyze(&isSupported, &fileType, &entry->mFaceType, &numFaces);
   if (FAILED(hr)) {
