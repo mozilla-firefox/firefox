@@ -20,7 +20,7 @@ const {
  */
 class ChangesContextMenu extends Menu {
   constructor(config = {}) {
-    super({ ...config, accesskeyConflictsBug: 2073896 });
+    super(config);
     this.onCopy = config.onCopy;
     this.onCopyAllChanges = config.onCopyAllChanges;
     this.onCopyDeclaration = config.onCopyDeclaration;
@@ -61,7 +61,7 @@ class ChangesContextMenu extends Menu {
       this.append(
         new MenuItem({
           id: "changes-contextmenu-copy-rule",
-          ...getAttributes("changes-context-menu-copy-rule"),
+          ...getAttributes("changes-context-menu-copy-rule2"),
           click: () => this.onCopyRule(ruleId, true),
         })
       );
@@ -70,7 +70,7 @@ class ChangesContextMenu extends Menu {
       this.append(
         new MenuItem({
           id: "changes-contextmenu-copy-declaration",
-          ...getAttributes("changes-context-menu-copy-declaration"),
+          ...getAttributes("changes-context-menu-copy-declaration2"),
           click: () => this.onCopyDeclaration(declEl),
           visible: !!declEl,
         })
