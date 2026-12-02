@@ -251,7 +251,7 @@ index 183800df7d..0e45c62714 100644
  
  if (rtc_include_tests) {
 diff --git a/api/video/BUILD.gn b/api/video/BUILD.gn
-index 29370db41b..6e2c31538e 100644
+index 1bf991f69b..3175cc550b 100644
 --- a/api/video/BUILD.gn
 +++ b/api/video/BUILD.gn
 @@ -8,8 +8,8 @@

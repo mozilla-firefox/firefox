@@ -23,11 +23,11 @@ Mercurial Revision: https://hg.mozilla.org/mozilla-central/rev/8e9a326a99cd5eaa6
  4 files changed, 56 insertions(+)
 
 diff --git a/api/video/frame_buffer.cc b/api/video/frame_buffer.cc
-index 95ec152f66..521e1fad8d 100644
+index 387ebcf0b1..dbba7b2c2d 100644
 --- a/api/video/frame_buffer.cc
 +++ b/api/video/frame_buffer.cc
 @@ -25,6 +25,7 @@
- #include "api/video/encoded_frame.h"
+ #include "rtc_base/checks.h"
  #include "rtc_base/logging.h"
  #include "rtc_base/numerics/sequence_number_util.h"
 +#include "rtc_base/trace_event.h"

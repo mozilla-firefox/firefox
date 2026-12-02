@@ -30,7 +30,7 @@ Mercurial Revision: https://hg.mozilla.org/mozilla-central/rev/ee566d1bfb654d36e
  12 files changed, 70 insertions(+), 8 deletions(-)
 
 diff --git a/api/video/frame_buffer.cc b/api/video/frame_buffer.cc
-index 8c6cca0558..95ec152f66 100644
+index 3727a9633a..387ebcf0b1 100644
 --- a/api/video/frame_buffer.cc
 +++ b/api/video/frame_buffer.cc
 @@ -148,14 +148,29 @@ void FrameBuffer::DropNextDecodableTemporalUnit() {
@@ -76,7 +76,7 @@ index 8c6cca0558..95ec152f66 100644
  
  size_t FrameBuffer::CurrentSize() const {
    return frames_.size();
-@@ -283,6 +301,7 @@ void FrameBuffer::FindNextAndLastDecodableTemporalUnit() {
+@@ -282,6 +300,7 @@ void FrameBuffer::FindNextAndLastDecodableTemporalUnit() {
  }
  
  void FrameBuffer::Clear() {
