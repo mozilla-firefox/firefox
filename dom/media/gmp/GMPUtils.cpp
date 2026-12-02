@@ -14,6 +14,7 @@
 #include "mozIGeckoMediaPluginService.h"
 #include "mozilla/Base64.h"
 #include "mozilla/EndianUtils.h"
+#include "mozilla/TextUtils.h"
 #include "nsCOMPtr.h"
 #include "nsCRTGlue.h"
 #include "nsDirectoryServiceDefs.h"
@@ -375,5 +376,24 @@ MediaResult ToMediaResult(GMPErr aErr, const nsACString& aMessage) {
       return MediaResult(NS_ERROR_DOM_MEDIA_FATAL_ERR, msg);
   }
 }
+
+#ifdef MOZ_WMF_CDM
+bool IsMFCDMGMPName(const nsAString& aGMPName) {
+  constexpr auto kMFCDMGMPNamePrefix = u"mfcdm-"_ns;
+  return StringBeginsWith(aGMPName, kMFCDMGMPNamePrefix);
+}
+
+bool IsValidGMPNodeIdSalt(const nsACString& aNodeId) {
+  if (aNodeId.Length() != kGMPNodeIdSaltLength) {
+    return false;
+  }
+  for (char c : aNodeId.View()) {
+    if (!IsAsciiAlphanumeric(c) && c != '+' && c != '_' && c != '=') {
+      return false;
+    }
+  }
+  return true;
+}
+#endif
 
 }  // namespace mozilla
