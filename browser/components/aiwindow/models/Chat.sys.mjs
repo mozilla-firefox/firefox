@@ -24,9 +24,7 @@ import {
   GENERATE_AITAB,
   ADD_MEMORY,
   SEARCH_THE_WEB,
-  SEARCH_THE_WEB_PATH,
   searchTheWebToolConfig,
-  selectSearchTheWebPath,
   GET_SKILL,
 } from "moz-src:///browser/components/aiwindow/models/Tools.sys.mjs";
 import {
@@ -279,31 +277,6 @@ function reloadSelectedSmartPage(browsingContext, slug) {
 const TOOLS_WITH_PENDING_ACTION_LOG = new Set([SEARCH_THE_WEB, GENERATE_AITAB]);
 
 /**
- * Splits a tool result into the reply the tool is writing for the user, if any,
- * and the body that stays in the conversation. Only the answers path of
- * search_the_web sets `directAnswerStream`; it is lifted out both because a
- * generator is not something to serialize into a tool message, and because the
- * prose it carries becomes the assistant turn rather than history the model
- * answers from.
- *
- * Requiring an async-iterable `directAnswerStream` is the whole guard: it
- * already excludes every other result shape a tool returns, including the
- * arrays and strings the rest-destructure below would otherwise mangle.
- *
- * @param {unknown} result
- * @returns {{directAnswerStream: AsyncGenerator<object>|null, toolBody: unknown}}
- */
-function splitDirectAnswerStream(result) {
-  if (
-    typeof result?.directAnswerStream?.[Symbol.asyncIterator] !== "function"
-  ) {
-    return { directAnswerStream: null, toolBody: result };
-  }
-  const { directAnswerStream, ...toolBody } = result;
-  return { directAnswerStream, toolBody };
-}
-
-/**
  * Removes any feature-gated tools whose enable pref is currently off, so the
  * model is never offered tools the build is not configured to support, and
  * swaps in pref-selected variants of a tool's config.
@@ -314,16 +287,15 @@ function splitDirectAnswerStream(result) {
  * constant, and when no gate applies it is returned by identity.
  *
  * @param {object[]} tools
- * @param {ChatConversation} conversation
  * @returns {object[]}
  */
-function filterFeatureGatedTools(tools, conversation) {
+function filterFeatureGatedTools(tools) {
   let filtered = tools;
-  // The three search_the_web paths return different shapes, so the description
-  // and parameters the model sees have to match the path that will run. Both
-  // this and runSearchTheWeb's dispatch read the same selectSearchTheWebPath,
-  // so they cannot disagree about which one that is.
-  const searchTheWebConfig = searchTheWebToolConfig(conversation);
+  // The search_the_web paths return different shapes, so the description and
+  // parameters the model sees have to match the path that will run. Both this
+  // and runSearchTheWeb's dispatch read the same selectSearchTheWebPath, so
+  // they cannot disagree about which one that is.
+  const searchTheWebConfig = searchTheWebToolConfig();
   if (searchTheWebConfig) {
     filtered = filtered.map(t =>
       t.function?.name === SEARCH_THE_WEB ? searchTheWebConfig : t
@@ -541,7 +513,7 @@ Object.assign(Chat, {
      * comment above tool execution for further details.
      */
     const isVerbatimQuery = currentTurn === 0;
-    const chatToolsConfig = filterFeatureGatedTools(toolsConfig, conversation);
+    const chatToolsConfig = filterFeatureGatedTools(toolsConfig);
 
     let fullResponseText = "";
     /** @type {ChatTurnResult} */
@@ -756,30 +728,7 @@ Object.assign(Chat, {
       };
       signal?.addEventListener("abort", abortToolCalls, { once: true });
 
-      const answersToolCall =
-        !searchExecuted &&
-        !hasReachedSearchLimit(conversation) &&
-        selectSearchTheWebPath(conversation) === SEARCH_THE_WEB_PATH.ANSWERS
-          ? (pendingToolCalls.find(tc => {
-              if (tc.function?.name !== SEARCH_THE_WEB) {
-                return false;
-              }
-              try {
-                const query = JSON.parse(tc.function.arguments || "{}")?.query;
-                return typeof query === "string" && Boolean(query.trim());
-              } catch {
-                return false;
-              }
-            }) ?? null)
-          : null;
-      const orderedToolCalls = answersToolCall
-        ? [
-            answersToolCall,
-            ...pendingToolCalls.filter(tc => tc !== answersToolCall),
-          ]
-        : pendingToolCalls;
-
-      for (const toolCall of orderedToolCalls) {
+      for (const toolCall of pendingToolCalls) {
         if (signal?.aborted) {
           abortToolCalls();
           logConversationStream(currentTurn, "STREAM END", null, "aborted");
@@ -880,9 +829,6 @@ Object.assign(Chat, {
         let aiTabEndsTurn = false;
         let tabCardShown = false;
         let toolCallError = "";
-        // Set when the tool is writing the user-facing reply itself, in which
-        // case it is delivered below and the model gets no follow-up turn.
-        let directAnswerStream = null;
         const featureGatedHandler = FEATURE_GATED_HANDLERS.get(toolName);
         const dispatchTool = (name, handoffReason) =>
           executeToolByName(
@@ -973,11 +919,9 @@ Object.assign(Chat, {
             `chat-run-tool-complete(${toolName})`
           );
 
-          const split = splitDirectAnswerStream(result);
-          directAnswerStream = split.directAnswerStream;
           const content = {
             tool_call_id: id,
-            body: split.toolBody,
+            body: result,
             name: toolName,
             args: toolUIArgs,
           };
@@ -1042,11 +986,7 @@ Object.assign(Chat, {
           return null;
         }
 
-        const endsTurn =
-          tabCardShown ||
-          aiTabEndsTurn ||
-          directAnswerStream ||
-          isSearchHandoff;
+        const endsTurn = tabCardShown || aiTabEndsTurn || isSearchHandoff;
         if (endsTurn) {
           resolveToolCalls(
             [...unresolvedToolCalls],
@@ -1066,18 +1006,6 @@ Object.assign(Chat, {
           // need to be committed before returning since the commit
           // at the end of the loop will not be reached.
           conversation.securityProperties.commit();
-
-          return signal?.aborted ? null : turnResult;
-        }
-
-        // Also terminal: the tool is writing the reply itself (the answers path
-        // of search_the_web), so stream it into the assistant message rather
-        // than spending another model turn rewriting prose we already have.
-        // Same receiveResponse the model's own output goes through, so it picks
-        // up the streaming updates, citations, persistence and completion.
-        if (directAnswerStream) {
-          await conversation.receiveResponse(directAnswerStream);
-          logConversationStream(currentTurn, "STREAM END", null, toolName);
 
           return signal?.aborted ? null : turnResult;
         }

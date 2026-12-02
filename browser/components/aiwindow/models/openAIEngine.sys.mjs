@@ -19,11 +19,6 @@ const CUSTOM_MODEL_CHOICE_ID = "0";
 const DEFAULT_ENGINE_ID = "smart-openai";
 
 /**
- * The default endpoint used for preset models
- */
-const DEFAULT_ENDPOINT = "https://mlpa-prod-prod-mozilla.freetls.fastly.net/v1";
-
-/**
  * Transport for AI Window LLM calls against an OpenAI-style backend.
  */
 export class openAIEngine {
@@ -121,15 +116,6 @@ export class openAIEngine {
    */
   get isCustomEndpoint() {
     return this.#baseURL !== null && this.#baseURL !== openAIEngine.endpoint;
-  }
-
-  /**
-   * Whether this engine instance sends requests to Mozilla's default endpoint.
-   *
-   * @returns {boolean}
-   */
-  get isDefaultEndpoint() {
-    return this.#baseURL === DEFAULT_ENDPOINT;
   }
 
   /**

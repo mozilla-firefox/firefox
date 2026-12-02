@@ -5,12 +5,9 @@
  */
 
 /**
- * Self-contained flow backing the search_the_web tool. Three paths:
+ * Self-contained flow backing the search_the_web tool. Two paths:
  *
- * - Answers (SEARCH_THE_WEB_ANSWERS_PREF on and no custom endpoint, checked
- *   first): one call to Exa's /answers service, which does the retrieval and
- *   the writing itself and returns the answer plus the sources it cited.
- * - Grounded (both prefs off, the default): one Exa retrieval, an on-demand
+ * - Grounded (SEARCH_THE_WEB_FAST_PREF off): one Exa retrieval, an on-demand
  *   page-read loop (bounded), grounded answer generation on a pinned model, and
  *   a non-LLM schema validation.
  * - Fast (SEARCH_THE_WEB_FAST_PREF on): one Exa retrieval whose sanitized
@@ -33,11 +30,9 @@ import {
   renderPrompt,
   MODEL_FEATURES,
   parseAndExtractJSON,
-  SERVICE_TYPES,
 } from "moz-src:///browser/components/aiwindow/models/Utils.sys.mjs";
 import { sanitizeUntrustedContent } from "moz-src:///browser/components/aiwindow/models/ChatUtils.sys.mjs";
 import { AuthProvider } from "moz-src:///browser/components/aiwindow/models/AuthProvider.sys.mjs";
-import { openAIEngine } from "moz-src:///browser/components/aiwindow/models/openAIEngine.sys.mjs";
 import { ExaSearchProvider } from "moz-src:///browser/components/aiwindow/models/search/SearchProviders.sys.mjs";
 import {
   GetPageContent,
@@ -112,35 +107,6 @@ const MAX_SNIPPET_LENGTH = 2000;
 // Shorter than this and the snippet is a stub ("Sign in", "404") with nothing
 // for the assistant to answer from, so the result is dropped.
 const MIN_SNIPPET_LENGTH = 25;
-
-// Answers path only. The model name and service type that route an MLPA request
-// to Exa's /answers service instead of chat completion.
-const ANSWERS_MODEL = "exa";
-
-// Answers path only.
-// TODO: move ANSWERS_SYSTEM_PROMPT to remote settings: Bug id=2070307
-const ANSWERS_SYSTEM_PROMPT =
-  "Return only the answer text. Do not include inline citations, footnote " +
-  "markers, bracketed reference numbers, or a list of sources: the sources " +
-  "are shown separately. When asked for recommendations, give several examples. " +
-  "format your responses nicely using markdown.";
-
-// Answers path only. Pacing for replaying the buffered answer (answerAsStream).
-// The window is what the whole reply should take to appear, and the step cap
-// keeps a short answer from crawling out a few characters at a time. Chunks are
-// deliberately coarser than a token: the text is already in hand, so the replay
-// is there to avoid a wall of text appearing at once, not to imitate typing.
-const ANSWER_REPLAY_CHUNK_RE = /[\s\S]{1,64}/g;
-const ANSWER_REPLAY_TOTAL_MS = 500;
-const ANSWER_REPLAY_MAX_STEP_MS = 40;
-
-// Answers path only. The answer is model-written prose over untrusted web
-// content, so it follows the get_page_content model rather than the metadata
-// one: bound the length and rely on the security flags this flow sets. It is
-// not whitespace-collapsed the way a snippet is, because it is rendered to the
-// user as markdown; links inside it that the conversation has not seen still
-// get the untrusted-link treatment in ai-chat-message.
-const MAX_ANSWER_LENGTH = 8000;
 
 /**
  * Canonical values for the `error` extra on the search_the_web Glean event
@@ -262,40 +228,12 @@ const GET_PAGE_CONTENT_TOOL = {
  */
 
 /**
- * The result returned by the answers path. Unlike the other two paths this one
- * is not something the assistant answers *from*: /answers writes the reply
- * itself, so `directAnswerStream` is delivered to the user as the assistant
- * turn (see Chat.sys.mjs). It is absent when no answer comes back, which puts
- * the model back in charge. A failed request returns a SearchHandoffResult
- * instead.
- *
- * @typedef {object} AnswersSearchWorkflowResult
- * @property {AsyncGenerator<object>} [directAnswerStream] - Reply to deliver.
- * @property {boolean} [directAnswer] - True alongside `directAnswerStream`.
- *   Unlike the stream it stays in the persisted tool body, so the action log
- *   can say that Exa wrote the reply.
- * @property {string[]} read_urls - URLs /answers cited (code-tracked).
- * @property {boolean} requiresSearchHandoff - Whether to route to search handoff.
- * @property {string} [error] - Present when the flow could not run.
- */
-
-/**
  * The result that routes the turn to search handoff. Chat.sys.mjs performs the
  * handoff unless the response was stopped.
  *
  * @typedef {object} SearchHandoffResult
  * @property {true} requiresSearchHandoff - Always true.
  * @property {string} error - Why the search provider failed.
- */
-
-/**
- * One entry of the `citations` array Exa returns in
- * `provider_specific_fields`. Only `url` and `title` are consumed; the rest of
- * the fields (author, image, favicon, publishedDate) are ignored.
- *
- * @typedef {object} AnswerCitation
- * @property {string} url - Raw url of the citation
- * @property {string} [title] - Title of the citatation page
  */
 
 /**
@@ -593,21 +531,6 @@ function fastFailure(message) {
 }
 
 /**
- * Builds an answers-path failure result that returns the turn to the main
- * assistant.
- *
- * @param {string} message
- * @returns {AnswersSearchWorkflowResult}
- */
-function answersFailure(message) {
-  return {
-    read_urls: [],
-    error: message,
-    requiresSearchHandoff: false,
-  };
-}
-
-/**
  * Builds the result for a search provider failure, such as a timeout or an
  * HTTP, network or configuration error, which routes the turn to search
  * handoff.
@@ -659,9 +582,9 @@ function countSearchTheWebCall(conversation) {
 
 /**
  * Tool entrypoint for search_the_web. Dispatches to the path selected by the
- * prefs, answers first. The paths return different shapes, so Chat.sys.mjs
- * offers the model a matching tool config for whichever is on — keep the
- * precedence here and in its `searchTheWebToolConfig` in step.
+ * prefs. The paths return different shapes, so Chat.sys.mjs offers the model a
+ * matching tool config for whichever is on — keep the selection here and in its
+ * `searchTheWebToolConfig` in step.
  *
  * @param {object} toolParams
  * @param {string} toolParams.query - Search query (may be rewritten by the assistant).
@@ -669,7 +592,7 @@ function countSearchTheWebCall(conversation) {
  * @param {ChatConversation} conversation - Originating conversation.
  * @param {AbortSignal} [signal] - Cancels the in-flight answer generation.
  * @param {string} [mode] - Surface the tool ran on, for telemetry.
- * @returns {Promise<SearchWorkflowResult|FastSearchWorkflowResult|AnswersSearchWorkflowResult|SearchHandoffResult>}
+ * @returns {Promise<SearchWorkflowResult|FastSearchWorkflowResult|SearchHandoffResult>}
  */
 export async function runSearchTheWeb(toolParams, conversation, signal, mode) {
   // Every path answers from live web pages, so the conversation has seen
@@ -678,11 +601,7 @@ export async function runSearchTheWeb(toolParams, conversation, signal, mode) {
   conversation.securityProperties.setUntrustedInput();
 
   let result;
-  switch (selectSearchTheWebPath(conversation)) {
-    case SEARCH_THE_WEB_PATH.ANSWERS:
-      // Left out of the note below: when it succeeds it writes the reply
-      // itself.
-      return runAnswersSearch(toolParams, conversation, signal);
+  switch (selectSearchTheWebPath()) {
     case SEARCH_THE_WEB_PATH.FAST:
       result = await runFastSearch(toolParams, conversation, mode);
       break;
@@ -695,188 +614,6 @@ export async function runSearchTheWeb(toolParams, conversation, signal, mode) {
     result.note = LAST_SEARCH_NOTE;
   }
   return result;
-}
-
-/**
- * Records the citations Exa returns alongside an /answers response, in
- * `provider_specific_fields`.
- *
- * Each source is registered the way a page read is on the grounded path: marked
- * seen, added to the anonymous-fetch ledger so a follow-up get_page_content is
- * allowed, and added to the conversation's citations so the reply renders its
- * source chips.
- *
- * @param {unknown} citations - Raw `citations` array, when the service sent one.
- * @param {ChatConversation} conversation
- * @returns {string[]} The cited URLs, de-duplicated.
- */
-function recordAnswerCitations(citations, conversation) {
-  if (!Array.isArray(citations)) {
-    return [];
-  }
-
-  const seen = new Set();
-  /** @type {AnswerCitation[]} */
-  const records = [];
-  for (const citation of citations) {
-    if (!isValidHttpUrl(citation?.url) || seen.has(citation.url)) {
-      continue;
-    }
-    seen.add(citation.url);
-    records.push(
-      typeof citation.title === "string" && citation.title
-        ? { url: citation.url, title: citation.title }
-        : { url: citation.url }
-    );
-  }
-
-  if (!records.length) {
-    return [];
-  }
-  const urls = records.map(citation => citation.url);
-  conversation.addSeenUrls(urls);
-  conversation.addSerpUrlsForAnonymousFetch(urls);
-  conversation.addCitations(records);
-  return urls;
-}
-
-/**
- * Runs one /answers request and returns the answer with the citations it came
- * back with. Recording the citations is left to the caller, so that a local
- * failure there is not mistaken for a failed request.
- *
- * Non-streaming, unlike every other LLM call in this component: MLPA only
- * populates `provider_specific_fields` on a complete response, so streaming the
- * request would deliver the answer without the citations that make it useful.
- * The answer is buffered here and replayed to the UI by answerAsStream.
- *
- * @param {object} params
- * @param {string} params.query
- * @param {ChatConversation} params.conversation
- * @param {AbortSignal} [params.signal]
- * @returns {Promise<?{answer: string, citations: unknown}>} The answer with the
- *   raw `citations` field, or null when the request comes back with no answer.
- * @throws {Error} When the request fails.
- */
-async function requestAnswer({ query, conversation, signal }) {
-  // Built directly rather than through buildConversation: the model and service
-  // type are pinned by this flow.
-  const engine = await openAIEngine.build({
-    model: ANSWERS_MODEL,
-    serviceType: SERVICE_TYPES.SW_ANSWER,
-    feature: MODEL_FEATURES.SEARCH_ANSWERS,
-  });
-
-  if (signal?.aborted) {
-    throw new DOMException("Aborted", "AbortError");
-  }
-
-  const response = await engine.run({
-    args: [
-      { role: "system", content: ANSWERS_SYSTEM_PROMPT },
-      { role: "user", content: query },
-    ],
-    token: await AuthProvider.getToken(),
-    chatId: conversation.id,
-  });
-
-  const answer = (response?.finalOutput ?? "").trim();
-  if (!answer) {
-    return null;
-  }
-
-  return {
-    answer:
-      answer.length > MAX_ANSWER_LENGTH
-        ? answer.slice(0, MAX_ANSWER_LENGTH) + "…"
-        : answer,
-    citations: response?.providerSpecificFields?.citations,
-  };
-}
-
-/**
- * Replays the buffered answer as a stream, the shape
- * Conversation.receiveResponse consumes. Going through receiveResponse is what
- * gets this reply the same rendering, persistence and completion handling as
- * one the model wrote.
- *
- * The answer is already complete (see requestAnswer), so this paces the replay:
- * yielding it in one piece would land in a single tick and appear all at once.
- * Chunks split mid-word the way a real token stream does.
- *
- * @param {string} text
- * @param {AbortSignal} [signal] - Stops the replay when the turn is cancelled.
- * @yields {object}
- */
-async function* answerAsStream(text, signal) {
-  const chunks = text.match(ANSWER_REPLAY_CHUNK_RE) ?? [text];
-  // Scaled to the whole reply rather than fixed per chunk, so a long answer
-  // replays in smaller steps instead of taking proportionally longer.
-  const stepMs = Math.min(
-    ANSWER_REPLAY_MAX_STEP_MS,
-    ANSWER_REPLAY_TOTAL_MS / chunks.length
-  );
-
-  for (const [index, chunk] of chunks.entries()) {
-    if (signal?.aborted) {
-      return;
-    }
-    if (index) {
-      await new Promise(resolve => lazy.setTimeout(resolve, stepMs));
-    }
-    yield { text: chunk, tokens: null, isPrompt: false, toolCalls: null };
-  }
-}
-
-/**
- * Answers path. Hands the query to Exa's /answers service, which runs its own
- * retrieval and writes the answer, and returns that answer as a stream for the
- * chat loop to deliver as the assistant turn. A failed request routes the turn
- * to the Google handoff. A request that comes back with no answer returns a
- * result carrying no stream, so the main assistant regains the turn.
- *
- * @param {object} toolParams
- * @param {string} toolParams.query - Search query (may be rewritten by the assistant).
- * @param {ChatConversation} conversation - Originating conversation; owns the
- *   anonymous-fetch ledger and security state a follow-up page read depends on.
- * @param {AbortSignal} [signal] - Cancels the in-flight request.
- * @returns {Promise<AnswersSearchWorkflowResult|SearchHandoffResult>}
- */
-async function runAnswersSearch(toolParams, conversation, signal) {
-  const query = toolParams?.query;
-  if (typeof query !== "string" || !query.trim()) {
-    return answersFailure("a non-empty query is required");
-  }
-  countSearchTheWebCall(conversation);
-
-  let response;
-  try {
-    response = await requestAnswer({
-      query: query.trim(),
-      conversation,
-      signal,
-    });
-  } catch (e) {
-    lazy.console.error("answers request failed:", e);
-    return providerFailure(e.message);
-  }
-  if (!response) {
-    return answersFailure("no answer");
-  }
-  const { answer } = response;
-  const readUrls = recordAnswerCitations(response.citations, conversation);
-
-  lazy.console.log("[Tool] searchTheWeb (answers)", {
-    query,
-    cited: readUrls.length,
-  });
-
-  return {
-    directAnswerStream: answerAsStream(answer, signal),
-    directAnswer: true,
-    read_urls: readUrls,
-    requiresSearchHandoff: false,
-  };
 }
 
 /**

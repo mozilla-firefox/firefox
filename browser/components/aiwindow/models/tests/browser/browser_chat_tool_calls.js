@@ -39,7 +39,6 @@ const {
   MANAGE_TABS,
   RunSearch,
   SEARCH_THE_WEB,
-  SEARCH_THE_WEB_ANSWERS_PREF,
   SEARCH_THE_WEB_FAST_PREF,
   toolFns,
 } = ChromeUtils.importESModule(
@@ -526,10 +525,7 @@ add_task(async function test_blocked_tool_inside_batch() {
 
 add_task(async function test_two_searches_in_one_batch() {
   await SpecialPowers.pushPrefEnv({
-    set: [
-      [SEARCH_THE_WEB_FAST_PREF, true],
-      [SEARCH_THE_WEB_ANSWERS_PREF, false],
-    ],
+    set: [[SEARCH_THE_WEB_FAST_PREF, true]],
   });
   const mockSearchManager = new MockSearchManager();
   const handoffStub = sinon.stub(AIWindow, "openSidebarAndContinue");
@@ -632,7 +628,6 @@ add_task(async function test_invalid_search_does_not_use_the_search_budget() {
   await SpecialPowers.pushPrefEnv({
     set: [
       [SEARCH_THE_WEB_FAST_PREF, true],
-      [SEARCH_THE_WEB_ANSWERS_PREF, false],
       [SEARCH_THE_WEB_MAX_CALLS_PREF, 1],
     ],
   });
@@ -698,10 +693,7 @@ add_task(async function test_search_limit_across_rounds() {
     "Three searches are allowed by default"
   );
   await SpecialPowers.pushPrefEnv({
-    set: [
-      [SEARCH_THE_WEB_FAST_PREF, true],
-      [SEARCH_THE_WEB_ANSWERS_PREF, false],
-    ],
+    set: [[SEARCH_THE_WEB_FAST_PREF, true]],
   });
   const mockSearchManager = new MockSearchManager();
   const sandbox = sinon.createSandbox();
@@ -796,10 +788,7 @@ add_task(async function test_search_limit_within_one_batch() {
   // Searches sent together count one by one, so with the default of three a
   // batch of four runs three searches and refuses the fourth.
   await SpecialPowers.pushPrefEnv({
-    set: [
-      [SEARCH_THE_WEB_FAST_PREF, true],
-      [SEARCH_THE_WEB_ANSWERS_PREF, false],
-    ],
+    set: [[SEARCH_THE_WEB_FAST_PREF, true]],
   });
   const mockSearchManager = new MockSearchManager();
   try {
@@ -891,10 +880,7 @@ add_task(async function test_model_ignoring_tool_choice_none_ends_the_turn() {
   // calls some anyway, none of them runs and no further model request is made:
   // the turn ends with the text it wrote.
   await SpecialPowers.pushPrefEnv({
-    set: [
-      [SEARCH_THE_WEB_FAST_PREF, true],
-      [SEARCH_THE_WEB_ANSWERS_PREF, false],
-    ],
+    set: [[SEARCH_THE_WEB_FAST_PREF, true]],
   });
   const mockSearchManager = new MockSearchManager();
   const sandbox = sinon.createSandbox();
@@ -1003,7 +989,6 @@ add_task(
     await SpecialPowers.pushPrefEnv({
       set: [
         [SEARCH_THE_WEB_FAST_PREF, true],
-        [SEARCH_THE_WEB_ANSWERS_PREF, false],
         [SEARCH_THE_WEB_MAX_CALLS_PREF, 1],
       ],
     });
@@ -1071,7 +1056,6 @@ add_task(async function test_last_allowed_search_tells_the_model() {
     await SpecialPowers.pushPrefEnv({
       set: [
         [SEARCH_THE_WEB_FAST_PREF, true],
-        [SEARCH_THE_WEB_ANSWERS_PREF, false],
         [SEARCH_THE_WEB_MAX_CALLS_PREF, maxCalls],
       ],
     });
@@ -1140,7 +1124,6 @@ add_task(async function test_retry_gets_a_fresh_search_budget() {
   await SpecialPowers.pushPrefEnv({
     set: [
       [SEARCH_THE_WEB_FAST_PREF, true],
-      [SEARCH_THE_WEB_ANSWERS_PREF, false],
       [SEARCH_THE_WEB_MAX_CALLS_PREF, 1],
     ],
   });
@@ -1217,121 +1200,6 @@ add_task(async function test_retry_gets_a_fresh_search_budget() {
   } finally {
     mockSearchManager.rejectAllRequests();
     mockSearchManager.cleanupMocks();
-    await SpecialPowers.popPrefEnv();
-  }
-});
-
-add_task(async function test_answers_search_preserves_other_calls_on_failure() {
-  await SpecialPowers.pushPrefEnv({
-    set: [[SEARCH_THE_WEB_ANSWERS_PREF, true]],
-    // The answers path only runs on the default model endpoint.
-    clear: [["browser.smartwindow.endpoint"]],
-  });
-  try {
-    for (const scenario of ["success", "empty_query", "no_answer"]) {
-      info(`Testing answers batch: ${scenario}`);
-      await withToolCallFixture(
-        async ({
-          mockEngineManager,
-          createConversation,
-          fetchWithHistory,
-          captureChatRequest,
-        }) => {
-          const sandbox = sinon.createSandbox();
-          const tabsSpy = sandbox.spy(toolFns, "getOpenTabs");
-          const pageSpy = sandbox.spy(GetPageContent, "getPageContentText");
-          try {
-            const conversation = await createConversation();
-            const fetchPromise = fetchWithHistory(conversation);
-            const firstTurn = await captureChatRequest();
-            const searchCall = makeToolCall(
-              "call_answers",
-              SEARCH_THE_WEB,
-              JSON.stringify({
-                query: scenario === "empty_query" ? "" : "test query",
-              })
-            );
-            const toolCalls = [tabsCall(), searchCall, pageCall()];
-            firstTurn.respond({ text: "", toolCalls });
-
-            const answer = "The search answered the query.";
-            if (scenario !== "empty_query") {
-              const answers = await mockEngineManager.captureRequest({
-                purpose: "unknown",
-              });
-              Assert.ok(
-                tabsSpy.notCalled && pageSpy.notCalled,
-                "Search runs before the other calls"
-              );
-              answers.respond({
-                finalOutput: scenario === "no_answer" ? "" : answer,
-              });
-            }
-
-            if (scenario === "success") {
-              await fetchPromise;
-              Assert.ok(
-                tabsSpy.notCalled && pageSpy.notCalled,
-                "A direct answer skips the other tool calls"
-              );
-              const toolMessages = conversation.messages.filter(
-                m => m.role === MESSAGE_ROLE.TOOL
-              );
-              Assert.deepEqual(
-                toolMessages.map(m => m.content.tool_call_id),
-                toolCalls.map(tc => tc.id),
-                "Results preserve the original order after executing search first"
-              );
-              for (const message of toolMessages) {
-                if (message.content.tool_call_id !== searchCall.id) {
-                  Assert.deepEqual(message.content.body, SKIPPED_BODY);
-                }
-              }
-              const searchBody = toolMessages.find(
-                m => m.content.tool_call_id === searchCall.id
-              ).content.body;
-              Assert.strictEqual(
-                searchBody.directAnswer,
-                true,
-                "The stored search result keeps the marker the action log reads"
-              );
-              Assert.ok(
-                !("directAnswerStream" in searchBody),
-                "The stream itself is not stored"
-              );
-            } else {
-              const followupTurn = await captureChatRequest();
-              const { results } = getToolResults(
-                followupTurn.request.args,
-                toolCalls
-              );
-              Assert.ok(
-                tabsSpy.calledOnce && pageSpy.calledOnce,
-                "The other calls run when search produces no answer stream"
-              );
-              Assert.ok(
-                JSON.parse(
-                  results.find(m => m.tool_call_id === searchCall.id).content
-                ).error,
-                "The search failure is recorded"
-              );
-              Assert.ok(
-                JSON.parse(
-                  results.find(m => m.tool_call_id === "call_page").content
-                ).some(text => text.includes(PAGE_TEXT)),
-                "The model receives the other tool's real result"
-              );
-              followupTurn.respond("Here is the article instead.");
-              await fetchPromise;
-            }
-            mockEngineManager.assertAllRequestsHandled();
-          } finally {
-            sandbox.restore();
-          }
-        }
-      );
-    }
-  } finally {
     await SpecialPowers.popPrefEnv();
   }
 });
@@ -1430,190 +1298,156 @@ add_task(async function test_search_handoff_skips_remaining_calls() {
 });
 
 add_task(async function test_search_failure_hands_off() {
-  for (const path of ["fast", "answers"]) {
-    info(`Testing a ${path} search failure`);
-    await SpecialPowers.pushPrefEnv({
-      set: [
-        [SEARCH_THE_WEB_FAST_PREF, path === "fast"],
-        [SEARCH_THE_WEB_ANSWERS_PREF, path === "answers"],
-      ],
-      clear: path === "answers" ? [["browser.smartwindow.endpoint"]] : [],
-    });
-    const mockSearchManager = new MockSearchManager();
-    const sandbox = sinon.createSandbox();
-    const handoffStub = sandbox.stub(AIWindow, "openSidebarAndContinue");
-    const runSearchStub = sandbox
-      .stub(RunSearch, "runSearch")
-      .resolves("Search handoff results");
-    const pageContentSpy = sandbox.spy(GetPageContent, "getPageContentText");
-    try {
-      await withToolCallFixture(
-        async ({
-          mockEngineManager,
-          createConversation,
-          fetchWithHistory,
-          captureChatRequest,
-        }) => {
-          Services.fog.testResetFOG();
-          const conversation = await createConversation();
-          const fetchPromise = fetchWithHistory(conversation);
-          const firstTurn = await captureChatRequest();
-          const toolCalls = [
+  await SpecialPowers.pushPrefEnv({
+    set: [[SEARCH_THE_WEB_FAST_PREF, true]],
+  });
+  const mockSearchManager = new MockSearchManager();
+  const sandbox = sinon.createSandbox();
+  const handoffStub = sandbox.stub(AIWindow, "openSidebarAndContinue");
+  const runSearchStub = sandbox
+    .stub(RunSearch, "runSearch")
+    .resolves("Search handoff results");
+  const pageContentSpy = sandbox.spy(GetPageContent, "getPageContentText");
+  try {
+    await withToolCallFixture(
+      async ({
+        mockEngineManager,
+        createConversation,
+        fetchWithHistory,
+        captureChatRequest,
+      }) => {
+        Services.fog.testResetFOG();
+        const conversation = await createConversation();
+        const fetchPromise = fetchWithHistory(conversation);
+        const firstTurn = await captureChatRequest();
+        const toolCalls = [
+          makeToolCall(
+            "call_search",
+            SEARCH_THE_WEB,
+            JSON.stringify({ query: "test query" })
+          ),
+          pageCall(),
+        ];
+        firstTurn.respond({ text: "", toolCalls });
+        (await mockSearchManager.captureRequest()).respond(
+          "upstream exploded",
+          { status: 503 }
+        );
+        await fetchPromise;
+        mockEngineManager.assertAllRequestsHandled();
+
+        Assert.ok(runSearchStub.calledOnce, "The failed search hands off");
+        Assert.ok(
+          handoffStub.calledOnceWithExactly(window, conversation),
+          "The sidebar continues the conversation"
+        );
+        Assert.ok(
+          pageContentSpy.notCalled,
+          "The call after the handoff never runs"
+        );
+        const toolMessages = conversation.messages.filter(
+          m => m.role === MESSAGE_ROLE.TOOL
+        );
+        Assert.equal(
+          toolMessages[0].content.body,
+          "Search handoff results",
+          "The handoff result is recorded for the search call"
+        );
+        Assert.deepEqual(
+          toolMessages[1].content.body,
+          SKIPPED_BODY,
+          "The remaining call is marked skipped by the handoff"
+        );
+        Assert.deepEqual(
+          getToolCallEvents(),
+          [
+            [GET_PAGE_CONTENT, "skipped"],
+            [SEARCH_THE_WEB, "execution_failed"],
+          ].sort(),
+          "The search that handed off is still recorded as failed"
+        );
+        const handoffEvents = Glean.smartWindow.searchHandoff.testGetValue();
+        Assert.equal(handoffEvents?.length, 1, "The handoff is recorded once");
+        Assert.equal(
+          handoffEvents?.[0]?.extra.reason,
+          "search_failed",
+          "The handoff is recorded as caused by the failed search"
+        );
+      }
+    );
+  } finally {
+    sandbox.restore();
+    mockSearchManager.rejectAllRequests();
+    mockSearchManager.cleanupMocks();
+    await SpecialPowers.popPrefEnv();
+  }
+});
+
+add_task(async function test_search_failure_after_stop_does_not_hand_off() {
+  await SpecialPowers.pushPrefEnv({
+    set: [[SEARCH_THE_WEB_FAST_PREF, true]],
+  });
+  const mockSearchManager = new MockSearchManager();
+  const sandbox = sinon.createSandbox();
+  const handoffStub = sandbox.stub(AIWindow, "openSidebarAndContinue");
+  const runSearchStub = sandbox
+    .stub(RunSearch, "runSearch")
+    .resolves("Search handoff results");
+  try {
+    await withToolCallFixture(
+      async ({
+        mockEngineManager,
+        createConversation,
+        fetchWithHistory,
+        captureChatRequest,
+      }) => {
+        Services.fog.testResetFOG();
+        const controller = new AbortController();
+        const conversation = await createConversation();
+        const fetchPromise = fetchWithHistory(conversation, {
+          signal: controller.signal,
+        });
+        const firstTurn = await captureChatRequest();
+        firstTurn.respond({
+          text: "",
+          toolCalls: [
             makeToolCall(
               "call_search",
               SEARCH_THE_WEB,
               JSON.stringify({ query: "test query" })
             ),
-            pageCall(),
-          ];
-          firstTurn.respond({ text: "", toolCalls });
-          if (path === "fast") {
-            (await mockSearchManager.captureRequest()).respond(
-              "upstream exploded",
-              { status: 503 }
-            );
-          } else {
-            (
-              await mockEngineManager.captureRequest({ purpose: "unknown" })
-            ).reject(new Error("Answer request failed"));
-          }
-          await fetchPromise;
-          mockEngineManager.assertAllRequestsHandled();
+          ],
+        });
+        const search = await mockSearchManager.captureRequest();
+        controller.abort();
+        search.respond("upstream exploded", { status: 503 });
 
-          Assert.ok(runSearchStub.calledOnce, "The failed search hands off");
-          Assert.ok(
-            handoffStub.calledOnceWithExactly(window, conversation),
-            "The sidebar continues the conversation"
-          );
-          Assert.ok(
-            pageContentSpy.notCalled,
-            "The call after the handoff never runs"
-          );
-          const toolMessages = conversation.messages.filter(
-            m => m.role === MESSAGE_ROLE.TOOL
-          );
-          Assert.equal(
-            toolMessages[0].content.body,
-            "Search handoff results",
-            "The handoff result is recorded for the search call"
-          );
-          Assert.deepEqual(
-            toolMessages[1].content.body,
-            SKIPPED_BODY,
-            "The remaining call is marked skipped by the handoff"
-          );
-          Assert.deepEqual(
-            getToolCallEvents(),
-            [
-              [GET_PAGE_CONTENT, "skipped"],
-              [SEARCH_THE_WEB, "execution_failed"],
-            ].sort(),
-            "The search that handed off is still recorded as failed"
-          );
-          const handoffEvents = Glean.smartWindow.searchHandoff.testGetValue();
-          Assert.equal(
-            handoffEvents?.length,
-            1,
-            "The handoff is recorded once"
-          );
-          Assert.equal(
-            handoffEvents?.[0]?.extra.reason,
-            "search_failed",
-            "The handoff is recorded as caused by the failed search"
-          );
-        }
-      );
-    } finally {
-      sandbox.restore();
-      mockSearchManager.rejectAllRequests();
-      mockSearchManager.cleanupMocks();
-      await SpecialPowers.popPrefEnv();
-    }
-  }
-});
-
-add_task(async function test_search_failure_after_stop_does_not_hand_off() {
-  for (const path of ["fast", "answers"]) {
-    info(`Testing a ${path} search that fails after the response is stopped`);
-    await SpecialPowers.pushPrefEnv({
-      set: [
-        [SEARCH_THE_WEB_FAST_PREF, path === "fast"],
-        [SEARCH_THE_WEB_ANSWERS_PREF, path === "answers"],
-      ],
-      clear: path === "answers" ? [["browser.smartwindow.endpoint"]] : [],
-    });
-    const mockSearchManager = new MockSearchManager();
-    const sandbox = sinon.createSandbox();
-    const handoffStub = sandbox.stub(AIWindow, "openSidebarAndContinue");
-    const runSearchStub = sandbox
-      .stub(RunSearch, "runSearch")
-      .resolves("Search handoff results");
-    try {
-      await withToolCallFixture(
-        async ({
-          mockEngineManager,
-          createConversation,
-          fetchWithHistory,
-          captureChatRequest,
-        }) => {
-          Services.fog.testResetFOG();
-          const controller = new AbortController();
-          const conversation = await createConversation();
-          const fetchPromise = fetchWithHistory(conversation, {
-            signal: controller.signal,
-          });
-          const firstTurn = await captureChatRequest();
-          firstTurn.respond({
-            text: "",
-            toolCalls: [
-              makeToolCall(
-                "call_search",
-                SEARCH_THE_WEB,
-                JSON.stringify({ query: "test query" })
-              ),
-            ],
-          });
-          if (path === "fast") {
-            const search = await mockSearchManager.captureRequest();
-            controller.abort();
-            search.respond("upstream exploded", { status: 503 });
-          } else {
-            const answers = await mockEngineManager.captureRequest({
-              purpose: "unknown",
-            });
-            controller.abort();
-            answers.reject(
-              Object.assign(new Error("aborted"), { name: "AbortError" })
-            );
-          }
-
-          Assert.equal(
-            await fetchPromise,
-            null,
-            "The stopped response returns without a turn result"
-          );
-          mockEngineManager.assertAllRequestsHandled();
-          Assert.ok(
-            runSearchStub.notCalled,
-            "A stopped response never runs the search handoff"
-          );
-          Assert.ok(
-            handoffStub.notCalled,
-            "A stopped response never continues in the sidebar"
-          );
-          Assert.equal(
-            Glean.smartWindow.searchHandoff.testGetValue(),
-            null,
-            "No handoff is recorded"
-          );
-        }
-      );
-    } finally {
-      sandbox.restore();
-      mockSearchManager.rejectAllRequests();
-      mockSearchManager.cleanupMocks();
-      await SpecialPowers.popPrefEnv();
-    }
+        Assert.equal(
+          await fetchPromise,
+          null,
+          "The stopped response returns without a turn result"
+        );
+        mockEngineManager.assertAllRequestsHandled();
+        Assert.ok(
+          runSearchStub.notCalled,
+          "A stopped response never runs the search handoff"
+        );
+        Assert.ok(
+          handoffStub.notCalled,
+          "A stopped response never continues in the sidebar"
+        );
+        Assert.equal(
+          Glean.smartWindow.searchHandoff.testGetValue(),
+          null,
+          "No handoff is recorded"
+        );
+      }
+    );
+  } finally {
+    sandbox.restore();
+    mockSearchManager.rejectAllRequests();
+    mockSearchManager.cleanupMocks();
+    await SpecialPowers.popPrefEnv();
   }
 });
 
@@ -1623,10 +1457,7 @@ add_task(async function test_stop_before_move_to_sidebar_cancels_search() {
   // selected or a full-page chat moves to the sidebar. The real performSearch
   // runs, so loadSearch is the navigation that must not start.
   await SpecialPowers.pushPrefEnv({
-    set: [
-      [SEARCH_THE_WEB_FAST_PREF, true],
-      [SEARCH_THE_WEB_ANSWERS_PREF, false],
-    ],
+    set: [[SEARCH_THE_WEB_FAST_PREF, true]],
   });
   const getDefaultEngine = SearchService.getDefault.bind(SearchService);
   try {
@@ -1781,10 +1612,7 @@ add_task(async function test_stop_during_move_to_sidebar_completes_handoff() {
   // even if the user stops the response, so the chat is not left open in both
   // the full page and the sidebar.
   await SpecialPowers.pushPrefEnv({
-    set: [
-      [SEARCH_THE_WEB_FAST_PREF, true],
-      [SEARCH_THE_WEB_ANSWERS_PREF, false],
-    ],
+    set: [[SEARCH_THE_WEB_FAST_PREF, true]],
   });
   const mockSearchManager = new MockSearchManager();
   const sandbox = sinon.createSandbox();
@@ -1879,10 +1707,7 @@ add_task(async function test_handoff_uses_one_engine_lookup() {
   // performSearch navigates with it, and the handoff telemetry reuses it, so a
   // lookup that would fail after the navigation cannot undo the handoff.
   await SpecialPowers.pushPrefEnv({
-    set: [
-      [SEARCH_THE_WEB_FAST_PREF, true],
-      [SEARCH_THE_WEB_ANSWERS_PREF, false],
-    ],
+    set: [[SEARCH_THE_WEB_FAST_PREF, true]],
   });
   const getDefaultEngine = SearchService.getDefault.bind(SearchService);
   const mockSearchManager = new MockSearchManager();
@@ -2014,10 +1839,7 @@ add_task(async function test_handoff_needs_a_default_engine() {
   // later lookup would succeed, so a handoff that looked the engine up again
   // after the last stop check would still navigate.
   await SpecialPowers.pushPrefEnv({
-    set: [
-      [SEARCH_THE_WEB_FAST_PREF, true],
-      [SEARCH_THE_WEB_ANSWERS_PREF, false],
-    ],
+    set: [[SEARCH_THE_WEB_FAST_PREF, true]],
   });
   const getDefaultEngine = SearchService.getDefault.bind(SearchService);
   const navigationTimeout = RunSearch.NAVIGATION_TIMEOUT_MS;
@@ -2136,10 +1958,7 @@ add_task(async function test_stop_during_engine_lookup_leaves_tab_alone() {
   // The user stops the response while the handoff looks up the default
   // engine. The search must not start, so the chat's tab is never selected.
   await SpecialPowers.pushPrefEnv({
-    set: [
-      [SEARCH_THE_WEB_FAST_PREF, true],
-      [SEARCH_THE_WEB_ANSWERS_PREF, false],
-    ],
+    set: [[SEARCH_THE_WEB_FAST_PREF, true]],
   });
   const getDefaultEngine = SearchService.getDefault.bind(SearchService);
   const mockSearchManager = new MockSearchManager();

@@ -2552,11 +2552,6 @@ pref("browser.smartwindow.searchQuery.apiKey", "");
 // main assistant instead of generating an answer from background page reads.
 pref("browser.smartwindow.searchTheWebFast", true);
 
-// Smart Window: when true, search_the_web asks Exa's /answers service for a
-// written answer and its citations in one call. Takes precedence over
-// browser.smartwindow.searchTheWebFast.
-pref("browser.smartwindow.searchTheWebAnswers", false);
-
 // Smart Window: how many times search_the_web may reach the search provider
 // while the assistant writes one response. Further calls are refused and the
 // assistant is asked to answer with what it found.
