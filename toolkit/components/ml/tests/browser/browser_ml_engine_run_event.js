@@ -216,6 +216,72 @@ add_task(async function test_run_on_an_engine_already_torn_down() {
   }
 });
 
+add_task(async function test_streamed_completion() {
+  const { cleanup } = await setup();
+  const chunks = ["one", " two", " three", " four"];
+  const chunkDelayMs = 100;
+  const { server, port } = startScriptedOpenAI({
+    chunks,
+    chunkDelayMs,
+    usage: {
+      prompt_tokens: 120,
+      completion_tokens: 4,
+      total_tokens: 124,
+      prompt_tokens_details: { cached_tokens: 100 },
+    },
+  });
+  try {
+    const engine = await createCloudEngine(port);
+
+    const { run, result } = await recordEngineRunOf(() =>
+      drain(engine.runWithGenerator(CLOUD_STREAM_REQUEST))
+    );
+
+    Assert.equal(result.text, chunks.join(""), "The stream came through");
+    Assert.equal(result.chunks, chunks.length);
+    Assert.equal(run.outcome, "success");
+    Assert.equal(
+      run.finish_reason,
+      "stop",
+      "The service said the answer ended"
+    );
+    Assert.equal(run.backend, "openai");
+    Assert.equal(run.model_id, "scripted-model");
+    Assert.equal(Number(run.input_tokens), 120, "Input tokens come from usage");
+    Assert.equal(Number(run.cached_input_tokens), 100);
+    Assert.equal(Number(run.output_tokens), 4, "Output tokens come from usage");
+    Assert.greaterOrEqual(
+      Number(run.wall_milliseconds),
+      chunks.length * chunkDelayMs,
+      "The wall time covers the whole stream"
+    );
+    Assert.greaterOrEqual(
+      Number(run.time_to_first_chunk),
+      chunkDelayMs,
+      "The first chunk cannot arrive before the server sends it"
+    );
+    Assert.less(
+      Number(run.time_to_first_chunk),
+      chunks.length * chunkDelayMs,
+      "The time to first chunk stops at the first content chunk"
+    );
+    Assert.greaterOrEqual(
+      Number(run.average_chunk_time),
+      chunkDelayMs - 20,
+      "Chunks are at least the server's pause apart"
+    );
+    Assert.less(
+      Number(run.average_chunk_time),
+      2 * chunkDelayMs,
+      "The chunk cadence only counts chunks that carry content"
+    );
+  } finally {
+    await EngineProcess.destroyMLEngine();
+    await cleanup();
+    await stopMockOpenAI(server);
+  }
+});
+
 add_task(async function test_stream_cut_off_mid_answer() {
   const { cleanup } = await setup();
   const { server, port } = startScriptedOpenAI({
@@ -238,6 +304,70 @@ add_task(async function test_stream_cut_off_mid_answer() {
       undefined,
       "No finish reason tells the cut-off answer from a complete one"
     );
+  } finally {
+    await EngineProcess.destroyMLEngine();
+    await cleanup();
+    await stopMockOpenAI(server);
+  }
+});
+
+add_task(async function test_completion_without_stream() {
+  const { cleanup } = await setup();
+  const { server, port } = startScriptedOpenAI({
+    chunks: ["A whole answer."],
+    usage: { prompt_tokens: 50, completion_tokens: 7, total_tokens: 57 },
+  });
+  try {
+    const engine = await createCloudEngine(port);
+
+    const { run, result } = await recordEngineRunOf(() =>
+      engine.run(CLOUD_REQUEST)
+    );
+
+    Assert.equal(result.finalOutput, "A whole answer.");
+    Assert.equal(run.outcome, "success");
+    Assert.equal(
+      run.finish_reason,
+      "stop",
+      "The service said the answer ended"
+    );
+    Assert.equal(Number(run.input_tokens), 50);
+    Assert.equal(Number(run.output_tokens), 7);
+    Assert.equal(
+      run.cached_input_tokens,
+      undefined,
+      "Nothing was read from the prompt cache"
+    );
+    Assert.equal(
+      run.time_to_first_chunk,
+      undefined,
+      "A run that does not stream has no first chunk"
+    );
+  } finally {
+    await EngineProcess.destroyMLEngine();
+    await cleanup();
+    await stopMockOpenAI(server);
+  }
+});
+
+add_task(async function test_completion_without_usage() {
+  const { cleanup } = await setup();
+  const { server, port } = startScriptedOpenAI({ chunks: ["Hi"] });
+  try {
+    const engine = await createCloudEngine(port);
+
+    const { run } = await recordEngineRunOf(() =>
+      drain(engine.runWithGenerator(CLOUD_STREAM_REQUEST))
+    );
+
+    Assert.equal(run.outcome, "success");
+    for (const key of [
+      "input_tokens",
+      "cached_input_tokens",
+      "output_tokens",
+    ]) {
+      Assert.equal(run[key], undefined, `${key} is unset without usage`);
+    }
   } finally {
     await EngineProcess.destroyMLEngine();
     await cleanup();
@@ -358,9 +488,79 @@ add_task(async function test_stream_abandoned_by_its_consumer() {
       "aborted",
       "A stream its consumer stopped reading is aborted"
     );
+    Assert.equal(
+      run.output_tokens,
+      undefined,
+      "A stream stopped early records no output tokens"
+    );
   } finally {
     await EngineProcess.destroyMLEngine();
     await cleanup();
     await stopMockOpenAI(server);
   }
+});
+
+add_task(async function test_generation_token_counts() {
+  const nPredict = 8;
+  await runOnBothInferenceProcesses(async () => {
+    const { cleanup } = await setup();
+    try {
+      const engine = await createEngine(TINYSTORIES_ENGINE_OPTIONS);
+      const request = {
+        prompt: TINYSTORIES_STORYTELLER_PROMPT,
+        samplers: TINYSTORIES_GREEDY_SAMPLERS,
+        nPredict,
+      };
+
+      const whole = await recordEngineRunOf(() => engine.run(request));
+      const { metrics } = whole.result;
+      Assert.equal(metrics.outputTokens, nPredict, "The run generated");
+      Assert.greater(metrics.inputTokens, 0, "The prompt was tokenized");
+      Assert.equal(whole.run.outcome, "success");
+      Assert.equal(whole.run.backend, "llama.cpp");
+      Assert.equal(Number(whole.run.output_tokens), nPredict);
+      Assert.equal(Number(whole.run.input_tokens), metrics.inputTokens);
+      Assert.equal(
+        whole.run.time_to_first_chunk,
+        undefined,
+        "A run that does not stream has no first chunk"
+      );
+
+      const streamed = await recordEngineRunOf(() =>
+        drain(engine.runWithGenerator(request))
+      );
+      Assert.greater(streamed.result.chunks, 0, "The stream generated text");
+      Assert.equal(streamed.run.outcome, "success");
+      Assert.equal(
+        Number(streamed.run.output_tokens),
+        nPredict,
+        "A streamed run counts the tokens it generated, not its prompt"
+      );
+      Assert.equal(
+        Number(streamed.run.input_tokens),
+        metrics.inputTokens,
+        "The same prompt has the same input token count streamed"
+      );
+      Assert.notEqual(
+        streamed.run.time_to_first_chunk,
+        undefined,
+        "A streamed run times its first chunk"
+      );
+
+      // Echoed prompt tokens are left out of output_tokens.
+      const echoed = await recordEngineRunOf(() =>
+        drain(engine.runWithGenerator({ ...request, skipPrompt: false }))
+      );
+      info(`The stream echoed ${echoed.result.promptTokens} prompt tokens`);
+      Assert.equal(
+        Number(echoed.run.output_tokens),
+        nPredict,
+        "Echoed prompt tokens are left out of output_tokens"
+      );
+      Assert.equal(Number(echoed.run.input_tokens), metrics.inputTokens);
+    } finally {
+      await EngineProcess.destroyMLEngine();
+      await cleanup();
+    }
+  });
 });

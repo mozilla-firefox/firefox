@@ -129,10 +129,17 @@ function assertEngineRunIsSane(run, elapsed) {
       Assert.lessOrEqual(count(key), wall, `${key} fits in the wall time`);
     }
   }
-  for (const key of ["input_tokens", "output_tokens"]) {
+  for (const key of ["input_tokens", "cached_input_tokens", "output_tokens"]) {
     if (run[key] !== undefined) {
       Assert.greater(count(key), 0, `${key} is recorded only when positive`);
     }
+  }
+  if (run.cached_input_tokens !== undefined) {
+    Assert.lessOrEqual(
+      count("cached_input_tokens"),
+      count("input_tokens"),
+      "Cached input tokens are part of the input tokens"
+    );
   }
 }
 

@@ -407,6 +407,7 @@ export class OpenAIPipeline {
       finalOutput: output,
       metrics: [],
       finishReason: completion.choices[0].finish_reason ?? null,
+      usage: completion.usage ?? null,
       ...(toolCalls ? { toolCalls } : {}),
       ...(providerSpecificFields ? { providerSpecificFields } : {}),
     };
