@@ -654,11 +654,13 @@ fxms-schemas:
                     -g ${MOZ_FETCHES_DIR}/firefox \
                     -a ${MOZ_FETCHES_DIR}/firefox/browser \
                     extract-test-corpus.js
-            ../../../../../mach python -- make-schemas.py --check
+            ../../../../../mach python -- make_schemas.py --check &&
+            ../../../../../mach python-test --subsuite fxms
     when:
         files-changed:
             - 'browser/components/asrouter/content-src/schemas/extract-test-corpus.js'
-            - 'browser/components/asrouter/content-src/schemas/make-schemas.py'
+            - 'browser/components/asrouter/content-src/schemas/make_schemas.py'
+            - 'browser/components/asrouter/content-src/schemas/test/**'
             - 'browser/components/asrouter/content-src/**/*.schema.json'
             - 'browser/components/asrouter/modules/OnboardingMessageProvider.sys.mjs'
             - 'browser/components/asrouter/modules/PanelTestProvider.sys.mjs'
