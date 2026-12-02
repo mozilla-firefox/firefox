@@ -37,7 +37,7 @@ const lazy = XPCOMUtils.declareLazy({
     );
     const distanceThreshold = Services.prefs.getFloatPref(
       "places.semanticHistory.distanceThreshold",
-      0.6
+      0.4
     );
     return getPlacesSemanticHistoryManager({
       rowLimit: 10000,

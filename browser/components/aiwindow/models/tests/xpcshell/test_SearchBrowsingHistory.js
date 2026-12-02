@@ -55,6 +55,7 @@ add_task(async function setup() {
       "places.semanticHistory.smartwindow.featureGate"
     );
     Services.prefs.clearUserPref("browser.search.region");
+    Services.prefs.clearUserPref("places.semanticHistory.embeddingType");
   });
 
   Services.prefs.setBoolPref("browser.ml.enable", true);
@@ -64,6 +65,11 @@ add_task(async function setup() {
     true
   );
   Services.prefs.setCharPref("browser.search.region", "US");
+  // MockMLEngine mimics the static embeddings engine.
+  Services.prefs.setStringPref(
+    "places.semanticHistory.embeddingType",
+    "static"
+  );
 
   await PlacesUtils.history.clear();
 });

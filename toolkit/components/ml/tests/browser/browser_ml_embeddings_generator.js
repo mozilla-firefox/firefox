@@ -14,7 +14,6 @@ ChromeUtils.defineESModuleGetters(this, {
   EmbeddingsGenerator: "chrome://global/content/ml/EmbeddingsGenerator.sys.mjs",
   EmbeddingsGeneratorFactory:
     "chrome://global/content/ml/EmbeddingsGenerator.sys.mjs",
-  Region: "resource://gre/modules/Region.sys.mjs",
   sinon: "resource://testing-common/Sinon.sys.mjs",
 });
 
@@ -24,48 +23,6 @@ const EMBEDDING_SIZE = 256;
 // isMacOrWindows() in EmbeddingsGenerator.sys.mjs.
 const IS_MAC_OR_WINDOWS =
   AppConstants.platform === "macosx" || AppConstants.platform === "win";
-
-const PREF_MULTILINGUAL_REGIONS =
-  "places.semanticHistory.multilingualEmbeddingRegions";
-
-/**
- * Runs `fn` with `Region.home` reporting the given region code.
- *
- * @param {string} region Home region code, or "" for "not detected yet".
- * @param {Function} fn Callback, awaited before the stub is restored.
- */
-async function withHomeRegion(region, fn) {
-  const stub = sinon.stub(Region, "home").get(() => region);
-  try {
-    await fn();
-  } finally {
-    stub.restore();
-  }
-}
-
-/**
- * Runs `fn` with `Services.locale.appLocaleAsBCP47` reporting the given locale.
- *
- * @param {string} locale BCP 47 language tag.
- * @param {Function} fn Callback, awaited before the locale is restored.
- */
-async function withAppLocale(locale, fn) {
-  const availableLocales = Services.locale.availableLocales;
-  const requestedLocales = Services.locale.requestedLocales;
-  Services.locale.availableLocales = [locale];
-  Services.locale.requestedLocales = [locale];
-  Assert.equal(
-    Services.locale.appLocaleAsBCP47,
-    locale,
-    `App locale is now ${locale}`
-  );
-  try {
-    await fn();
-  } finally {
-    Services.locale.requestedLocales = requestedLocales;
-    Services.locale.availableLocales = availableLocales;
-  }
-}
 
 async function setup() {
   const { removeMocks, remoteClients } = await createAndMockMLRemoteSettings({
@@ -130,8 +87,8 @@ class MockMLEngineForEmbedMany {
 }
 
 add_task(async function test_embedMany_valid_inputs() {
-  // Pin the family: forPlaces() otherwise depends on the machine's home
-  // region, and the static/contextual engines take differently shaped args.
+  // Pin the family: forPlaces() otherwise depends on the OS, and the
+  // static/contextual engines take differently shaped args.
   await SpecialPowers.pushPrefEnv({
     set: [["places.semanticHistory.embeddingType", "static"]],
   });
@@ -331,184 +288,45 @@ add_task(async function test_forGeneral_returnsContextualEmbeddings() {
 });
 
 add_task(async function test_forPlaces_explicitStaticPref() {
-  await withHomeRegion("FR", async () => {
-    await SpecialPowers.pushPrefEnv({
-      set: [["places.semanticHistory.embeddingType", "static"]],
-    });
-    try {
-      const eg = new EmbeddingsGeneratorFactory().forPlaces();
-      Assert.equal(
-        eg.options.backend,
-        "static-embeddings",
-        "An explicit 'static' pref wins over the region default"
-      );
-      Assert.equal(
-        eg.options.embeddingDimension,
-        512,
-        "forPlaces static path uses the engine's preferredDimension (512)"
-      );
-    } finally {
-      await SpecialPowers.popPrefEnv();
-    }
-  });
-});
-
-add_task(async function test_forPlaces_regionDefaults() {
-  // With no pref value, the embedding family is derived from the home region
-  // and the app locale (en-US here). Non-English markets (currently just FR)
-  // get contextual embeddings on Mac/Windows; everything else stays on static.
-  const cases = [
-    { region: "FR", contextual: true, desc: "non-English market" },
-    { region: "fr", contextual: true, desc: "lowercased region code" },
-    { region: "US", contextual: false, desc: "English market" },
-    { region: null, contextual: false, desc: "region not detected yet" },
-  ];
-
   await SpecialPowers.pushPrefEnv({
-    set: [["places.semanticHistory.embeddingType", ""]],
+    set: [["places.semanticHistory.embeddingType", "static"]],
   });
   try {
-    for (const { region, contextual, desc } of cases) {
-      await withHomeRegion(region, () => {
-        const eg = new EmbeddingsGeneratorFactory().forPlaces();
-        const expected =
-          contextual && IS_MAC_OR_WINDOWS ? "best-onnx" : "static-embeddings";
-        Assert.equal(
-          eg.options.backend,
-          expected,
-          `Region "${region}" (${desc}) resolves to ${expected}`
-        );
-      });
-    }
+    const eg = new EmbeddingsGeneratorFactory().forPlaces();
+    Assert.equal(
+      eg.options.backend,
+      "static-embeddings",
+      "An explicit 'static' pref wins over the contextual default"
+    );
+    Assert.equal(
+      eg.options.embeddingDimension,
+      512,
+      "forPlaces static path uses the engine's preferredDimension (512)"
+    );
   } finally {
     await SpecialPowers.popPrefEnv();
   }
 });
 
-add_task(async function test_forPlaces_multilingualRegionsPref() {
-  // The default pref value is '[["FR",["en-*","fr-*"]],["*",["fr-*"]]]', so
-  // either France in English or French, or a French locale in any region.
-  const cases = [
-    { region: "FR", locale: "en-US", contextual: true, desc: "FR + en-*" },
-    { region: "FR", locale: "fr-FR", contextual: true, desc: "FR + fr-*" },
-    { region: "FR", locale: "de-DE", contextual: false, desc: "FR + de-*" },
-    {
-      region: "US",
-      locale: "fr-FR",
-      contextual: true,
-      desc: "wildcard region",
-    },
-    { region: "US", locale: "en-US", contextual: false, desc: "US + en-*" },
-    {
-      region: null,
-      locale: "fr-FR",
-      contextual: true,
-      desc: "wildcard region applies before the region resolves",
-    },
-    { region: null, locale: "en-US", contextual: false, desc: "no match" },
-  ];
-
+add_task(async function test_forPlaces_defaultsToContextual() {
+  // With no pref value, Places uses contextual embeddings on Mac/Windows and
+  // static embeddings everywhere else.
   await SpecialPowers.pushPrefEnv({
     set: [["places.semanticHistory.embeddingType", ""]],
   });
   try {
-    for (const { region, locale, contextual, desc } of cases) {
-      await withAppLocale(locale, () =>
-        withHomeRegion(region, () => {
-          const expected =
-            contextual && IS_MAC_OR_WINDOWS ? "best-onnx" : "static-embeddings";
-          Assert.equal(
-            new EmbeddingsGeneratorFactory().forPlaces().options.backend,
-            expected,
-            `Region "${region}" + locale "${locale}" (${desc}) resolves to ${expected}`
-          );
-        })
-      );
-    }
+    Assert.equal(
+      new EmbeddingsGeneratorFactory().forPlaces().options.backend,
+      IS_MAC_OR_WINDOWS ? "best-onnx" : "static-embeddings",
+      "An empty pref resolves to the contextual default"
+    );
   } finally {
     await SpecialPowers.popPrefEnv();
-  }
-});
-
-add_task(async function test_forPlaces_multilingualRegionsPrefOverrides() {
-  // The region/locale list is Nimbus-settable, so a value that does not mention
-  // FR must move the multilingual markets with it. An emptied or unparseable
-  // value must not throw: empty disables multilingual embeddings everywhere,
-  // junk falls back to the built-in defaults.
-  const cases = [
-    {
-      setPref: '[["DE",["de-*"]]]',
-      region: "DE",
-      locale: "de-DE",
-      contextual: true,
-      desc: "custom region",
-    },
-    {
-      setPref: '[["DE",["de-*"]]]',
-      region: "FR",
-      locale: "fr-FR",
-      contextual: false,
-      desc: "FR dropped from a custom list",
-    },
-    {
-      setPref: '[["*",["fr"]]]',
-      region: "US",
-      locale: "fr",
-      contextual: true,
-      desc: "exact locale match, no wildcard",
-    },
-    {
-      setPref: '[["*",["fr"]]]',
-      region: "US",
-      locale: "fr-FR",
-      contextual: false,
-      desc: "exact locale pattern does not match a variant",
-    },
-    {
-      setPref: "",
-      region: "FR",
-      locale: "fr-FR",
-      contextual: false,
-      desc: "empty pref disables multilingual embeddings",
-    },
-    {
-      setPref: "not json",
-      region: "FR",
-      locale: "fr-FR",
-      contextual: true,
-      desc: "invalid json falls back to the defaults",
-    },
-  ];
-
-  for (const { setPref, region, locale, contextual, desc } of cases) {
-    await SpecialPowers.pushPrefEnv({
-      set: [
-        ["places.semanticHistory.embeddingType", ""],
-        [PREF_MULTILINGUAL_REGIONS, setPref],
-      ],
-    });
-    try {
-      await withAppLocale(locale, () =>
-        withHomeRegion(region, () => {
-          const expected =
-            contextual && IS_MAC_OR_WINDOWS ? "best-onnx" : "static-embeddings";
-          Assert.equal(
-            new EmbeddingsGeneratorFactory().forPlaces().options.backend,
-            expected,
-            `Pref "${setPref}" with region "${region}" + locale "${locale}" (${desc}) resolves to ${expected}`
-          );
-        })
-      );
-    } finally {
-      await SpecialPowers.popPrefEnv();
-    }
   }
 });
 
 add_task(async function test_factorySingletonIsShared() {
-  // Freezing the region is only meaningful if every production caller shares
-  // one factory, so guard the singleton against being turned into a per-caller
-  // instance.
+  // Guard the singleton against being turned into a per-caller instance.
   const a = ChromeUtils.importESModule(
     "chrome://global/content/ml/EmbeddingsGenerator.sys.mjs"
   );
@@ -526,88 +344,18 @@ add_task(async function test_factorySingletonIsShared() {
   );
 });
 
-add_task(async function test_factory_freezesRegionOnFirstUse() {
-  // Persisted embeddings are only comparable within one model, so a factory
-  // must keep handing out the same embedding family even if the home region
-  // changes underneath it.
-  await SpecialPowers.pushPrefEnv({
-    set: [["places.semanticHistory.embeddingType", ""]],
-  });
-  try {
-    const factory = new EmbeddingsGeneratorFactory();
-    const expected = IS_MAC_OR_WINDOWS ? "best-onnx" : "static-embeddings";
-
-    await withHomeRegion("FR", () => {
-      Assert.equal(
-        factory.forPlaces().options.backend,
-        expected,
-        "First use captures the FR region"
-      );
-    });
-
-    await withHomeRegion("US", () => {
-      Assert.equal(
-        factory.forPlaces().options.backend,
-        expected,
-        "A later region change does not alter the embedding family"
-      );
-      Assert.equal(factory.region, "FR", "The captured region stays frozen");
-    });
-  } finally {
-    await SpecialPowers.popPrefEnv();
-  }
-});
-
-add_task(async function test_factory_freezesNullRegion() {
-  // A region that has not resolved yet is frozen too: it is corrected on the
-  // next startup rather than mid-session.
-  await SpecialPowers.pushPrefEnv({
-    set: [["places.semanticHistory.embeddingType", ""]],
-  });
-  try {
-    const factory = new EmbeddingsGeneratorFactory();
-
-    await withHomeRegion(null, () => {
-      Assert.equal(
-        factory.forPlaces().options.backend,
-        "static-embeddings",
-        "An unresolved region falls back to static"
-      );
-    });
-
-    await withHomeRegion("FR", () => {
-      Assert.equal(
-        factory.forPlaces().options.backend,
-        "static-embeddings",
-        "Resolving to FR later does not switch the family mid-session"
-      );
-    });
-  } finally {
-    await SpecialPowers.popPrefEnv();
-  }
-});
-
-add_task(async function test_forPlaces_invalidPrefFallsBackToRegion() {
+add_task(async function test_forPlaces_invalidPrefFallsBackToDefault() {
   // A junk pref value must not leak into resolveEngineOptions(), which would
   // throw "Unknown embedding type".
   await SpecialPowers.pushPrefEnv({
     set: [["places.semanticHistory.embeddingType", "bogus"]],
   });
   try {
-    await withHomeRegion("US", () => {
-      Assert.equal(
-        new EmbeddingsGeneratorFactory().forPlaces().options.backend,
-        "static-embeddings",
-        "An unrecognized pref value falls back to the region default"
-      );
-    });
-    await withHomeRegion("FR", () => {
-      Assert.equal(
-        new EmbeddingsGeneratorFactory().forPlaces().options.backend,
-        IS_MAC_OR_WINDOWS ? "best-onnx" : "static-embeddings",
-        "An unrecognized pref value falls back to the region default in FR"
-      );
-    });
+    Assert.equal(
+      new EmbeddingsGeneratorFactory().forPlaces().options.backend,
+      IS_MAC_OR_WINDOWS ? "best-onnx" : "static-embeddings",
+      "An unrecognized pref value falls back to the contextual default"
+    );
   } finally {
     await SpecialPowers.popPrefEnv();
   }

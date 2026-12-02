@@ -696,7 +696,7 @@ urlbar:
         pref: places.semanticHistory.distanceThreshold
       description: >-
         semantic similarity distance threshold (0.0 - 1.0)
-        defaulted at 0.6.
+        defaulted at 0.4.
     semanticHistorySmartwindowDistanceThreshold:
       type: string
       setPref:
@@ -726,26 +726,11 @@ urlbar:
       description: >-
         Embedding family used by Places semantic history: "static"
         (lightweight) or "contextual" (transformer-based, larger). When unset
-        or empty, the family is derived from the home region, the app locale
-        and the OS: contextual in the markets listed in
-        `semanticHistoryMultilingualEmbeddingRegions` on Mac/Windows, static
-        everywhere else. Changing this on a live profile drops the embedding
+        or empty, contextual is used on Mac/Windows and static everywhere
+        else. Changing this on a live profile drops the embedding
         tables and rebuilds them on next startup. Contextual model details
         (dimension, modelId) are controlled by the browser.ml.embedGen.* prefs
         and are intentionally not exposed via Nimbus.
-    semanticHistoryMultilingualEmbeddingRegions:
-      type: string
-      setPref:
-        branch: user
-        pref: places.semanticHistory.multilingualEmbeddingRegions
-      description: >-
-        map-like JSON of regions and locales that get multilingual (contextual)
-        embeddings, used when `semanticHistoryEmbeddingType` is unset or empty.
-        Same format as `semanticHistorySupportedRegions`, except that a "*"
-        region matches any region. The entries are OR-ed, so
-        '[["FR",["en-*","fr-*"]],["*",["fr-*"]]]' means France in English or
-        French, or a French locale anywhere. An empty value disables
-        multilingual embeddings everywhere.
     semanticHistoryDomainScopedSearch:
       type: boolean
       setPref:
@@ -764,7 +749,7 @@ urlbar:
       description: >-
         Whether semantic history results are placed in their own result group
         that fills only the space left after the other result groups, so
-        semantic results never evict non-semantic results. Off by default.
+        semantic results never evict non-semantic results. On by default.
     showDebuggingIcons:
       type: boolean
       setPref:

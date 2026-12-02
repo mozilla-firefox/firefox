@@ -160,6 +160,9 @@ user_pref("places.database.lastMaintenance", 2147483647);
 // Turn off semantic history search as it triggers network connections to
 // download ML models.
 user_pref("places.semanticHistory.featureGate", false);
+// Smart Window enables semantic history, and contextual embeddings would then
+// download their model.
+user_pref("places.semanticHistory.embeddingType", "static");
 // Disable all recommended Remote Protocol preferences for Gecko tests.
 // The prefs recommended by Remote Protocol are typically geared towards
 // consumer automation; not vendor testing.
