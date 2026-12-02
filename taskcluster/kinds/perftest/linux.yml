@@ -450,6 +450,28 @@ ml-perf-native:
         env:
             MOZ_ML_BACKENDS: onnx-native
 
+ml-perf-embeddings-batch-native:
+    description: Run contextual embeddings batch perf tests (native onnxruntime backend)
+    treeherder:
+        symbol: perftest(ml-perf-emb-batch-n)
+        tier: 2
+    attributes:
+        batch: false
+        cron: false
+    run-on-projects: [mozilla-central]
+    worker:
+        env:
+            MOZ_ML_BACKENDS: onnx-native
+    run:
+        command: >-
+            mkdir -p $MOZ_FETCHES_DIR/../artifacts &&
+            cd $MOZ_FETCHES_DIR &&
+            python3 python/mozperftest/mozperftest/runner.py
+            --mochitest-binary ${MOZ_FETCHES_DIR}/firefox/firefox-bin
+            --flavor mochitest
+            --output $MOZ_FETCHES_DIR/../artifacts
+            toolkit/components/ml/tests/browser/browser_ml_embeddings_batch_perf.js
+
 speech-recognition-perf:
     fetches:
         fetch:
