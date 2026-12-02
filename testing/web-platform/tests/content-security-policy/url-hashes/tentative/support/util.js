@@ -124,14 +124,79 @@ function url_string_test({name, csp, script_url, expected, frame = "iframe",
   }, name);
 }
 
-// Tests whether a |worker_type| ("dedicated", "shared" or "service") worker
-// requested with |script_url|, i.e. the URL passed to the Worker or
-// SharedWorker constructor or to navigator.serviceWorker.register(), is allowed
-// by the policy |csp| of the document, like url_string_test(). Creates the
-// worker in worker.sub.html and checks that it posts |expected|, see
-// assert_result(). A blocked worker is a violation of worker-src.
-function url_string_worker_test({name, worker_type, csp, script_url,
-                                 expected}) {
+// The support scripts which import the URL string given in their script_url
+// parameter, for each way of importing it (|imported_with| below).
+const IMPORTERS = {
+  importScripts: "import_scripts_worker.js",
+};
+
+// Returns the absolute URL of the support script which imports |url_string|
+// with |imported_with|, with the additional query parameters |params|.
+function get_importer_url(imported_with, url_string, params = {}) {
+  if (!(imported_with in IMPORTERS)) {
+    throw new Error(`Unknown way of importing "${imported_with}"`);
+  }
+  const query = new URLSearchParams({script_url: url_string, ...params});
+  return new URL(`support/${IMPORTERS[imported_with]}?${query}`,
+                 location.href).href;
+}
+
+// Returns |url_string| resolved against |base|, without its fragment, like the
+// blocked URL of a violation.
+function resolve_url(url_string, base) {
+  const url = new URL(url_string, base);
+  url.hash = '';
+  return url.href;
+}
+
+// Tests whether a script requested with |script_url| for a |worker_type|
+// ("dedicated", "shared" or "service") worker is allowed by the policy |csp|,
+// like url_string_test(), and checks that the worker posts |expected|, see
+// assert_result().
+//
+// Without |imported_with|, |script_url| is the URL of the worker's script, i.e.
+// the URL passed to the Worker or SharedWorker constructor or to
+// navigator.serviceWorker.register(), which is checked against the policy of
+// the document. The worker is created in worker.sub.html, which has the
+// policy. A blocked worker is a violation of worker-src, which the document
+// reports.
+//
+// With |imported_with| "importScripts", the worker's script imports
+// |script_url| with importScripts() instead, which is checked against the
+// policy of the worker, delivered with its script, and reported by the worker.
+// The policy of the document doesn't apply, so the worker is created by this
+// document, which has none. This needs support/create_worker.js. A worker's
+// own policy can only be delivered in a header, so these tests only run in the
+// ?header variant.
+function url_string_worker_test({name, worker_type, csp, script_url, expected,
+                                 imported_with}) {
+  if (imported_with) {
+    if (test_type != "header") {
+      return;
+    }
+    promise_test(async t => {
+      const importer = get_importer_url(imported_with, script_url, {
+        pipe: `header(Content-Security-Policy,${await csp})`,
+      });
+      if (worker_type == "service") {
+        // Unregisters the service worker also if it doesn't reply, e.g. if the
+        // import fails without the violation which is expected.
+        t.add_cleanup(async () => {
+          const registration =
+              await navigator.serviceWorker.getRegistration(importer);
+          await registration?.unregister();
+        });
+      }
+      // The URL of the worker's script is unique to the test, so a shared
+      // worker from another test isn't reused, also without a name.
+      const result = await create_worker(worker_type, importer,
+                                         {reply: true, expected});
+      assert_result(result, expected,
+                    {blocked_url: resolve_url(script_url, importer)});
+    }, name);
+    return;
+  }
+
   promise_test(async t => {
     const result = await load_frame(t, get_support_url(test_type, "worker",
         with_nonce(await csp), {worker_type, script_url}),
