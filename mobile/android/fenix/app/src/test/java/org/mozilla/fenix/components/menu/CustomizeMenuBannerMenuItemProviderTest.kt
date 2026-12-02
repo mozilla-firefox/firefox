@@ -48,7 +48,6 @@ class CustomizeMenuBannerMenuItemProviderTest {
 
     @Before
     fun setUp() {
-        every { settings.isMenuCustomizationScreenEnabled } returns true
         every { settings.shouldShowMenuBanner } returns false
         every { settings.isDefaultBrowser } returns false
         every { settings.shouldShowCustomizeMenuBanner } answers { isBannerEnabled }
@@ -250,24 +249,16 @@ class CustomizeMenuBannerMenuItemProviderTest {
     }
 
     @Test
-    fun `GIVEN the banner feature flag is off WHEN opening a menu THEN don't offer the banner nor count a view`() {
+    fun `GIVEN the banner is disabled WHEN opening a menu THEN don't offer the banner nor count a view`() {
         assertFalse(open(defaultMenuInfo, isBannerFeatureEnabled = false))
         assertEquals(0, viewCount)
         assertEquals(0, shownEvents)
     }
 
     @Test
-    fun `GIVEN the banner feature flag is off WHEN opening a customized menu THEN keep the banner for when the flag is on`() {
+    fun `GIVEN the banner is disabled WHEN opening a customized menu THEN keep the banner for when it is enabled`() {
         assertFalse(open(customizedMenuInfo, customizedToolsItems, isBannerFeatureEnabled = false))
         assertTrue(isBannerEnabled)
-    }
-
-    @Test
-    fun `GIVEN menu customization is disabled WHEN opening a menu THEN don't offer the banner`() {
-        every { settings.isMenuCustomizationScreenEnabled } returns false
-
-        assertFalse(open(defaultMenuInfo))
-        assertEquals(0, viewCount)
     }
 
     @Test

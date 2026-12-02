@@ -278,7 +278,7 @@ class EditMenuItemsMiddlewareTest {
     }
 
     @Test
-    fun `GIVEN the banner feature flag is off WHEN the user saves customized items THEN leave the banner settings untouched`() =
+    fun `GIVEN the customize menu banner is disabled WHEN the user saves customized items THEN leave the banner settings untouched`() =
         runTest {
             val store =
                 createStore(sectionsCustomization = MutableStateFlow(emptyMap()), isCustomizeMenuBannerEnabled = false)

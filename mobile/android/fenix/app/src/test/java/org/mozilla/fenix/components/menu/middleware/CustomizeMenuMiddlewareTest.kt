@@ -619,7 +619,7 @@ class CustomizeMenuMiddlewareTest {
         }
 
     @Test
-    fun `GIVEN the customize menu banner is disabled in this build WHEN the menu is customized THEN leave its settings untouched`() =
+    fun `GIVEN the customize menu banner is disabled WHEN the menu is customized THEN leave its settings untouched`() =
         runTest {
             val store =
                 createStore(

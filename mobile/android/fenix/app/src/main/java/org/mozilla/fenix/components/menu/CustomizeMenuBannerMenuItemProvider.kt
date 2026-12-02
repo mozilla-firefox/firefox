@@ -15,7 +15,6 @@ import mozilla.components.compose.menu.data.MenuItemSummary
 import mozilla.components.compose.menu.data.MenuItemTitle
 import mozilla.components.compose.menu.store.MenuEvent
 import mozilla.components.compose.menu.ui.MenuItemIconRes
-import org.mozilla.fenix.FeatureFlags
 import org.mozilla.fenix.R
 import org.mozilla.fenix.browser.DefaultBrowserMenuItemProvider
 import org.mozilla.fenix.components.menu.configuration.BrowserMenuConfiguration
@@ -63,15 +62,15 @@ class CustomizeMenuBannerSession(
  * @param target [MenuTarget] for which this menu item would be shown for.
  * @param isToolbarAtBottom Whether the toolbar is shown at the bottom of the screen.
  * @param session [CustomizeMenuBannerSession] describing the menu being built, `null` if it is not a browser menu.
- * @param isBannerFeatureEnabled Whether the banner may be shown at all in this build. If not, the provider neither
- *   offers it nor changes any of its settings.
+ * @param isBannerFeatureEnabled Whether the banner may be shown at all, by default whether menu customization is
+ *   enabled by Nimbus or the secret setting. If not, the provider neither offers it nor changes any of its settings.
  */
 class CustomizeMenuBannerMenuItemProvider(
     private val settings: Settings,
     private val target: MenuTarget,
     private val isToolbarAtBottom: Boolean,
     session: CustomizeMenuBannerSession?,
-    private val isBannerFeatureEnabled: Boolean = FeatureFlags.CUSTOMIZE_MENU_BANNER_ENABLED,
+    private val isBannerFeatureEnabled: Boolean = settings.isMenuCustomizationScreenEnabled,
 ) : MenuItemProvider {
     private val items: MutableStateFlow<List<MenuItem>> =
         MutableStateFlow(if (session != null && isShownIn(session)) listOf(banner()) else emptyList())
@@ -116,10 +115,7 @@ class CustomizeMenuBannerMenuItemProvider(
             settings.shouldShowCustomizeMenuBanner = false
         }
 
-        val isEligible =
-            !isCustomized &&
-                settings.isMenuCustomizationScreenEnabled &&
-                !DefaultBrowserMenuItemProvider.isBannerShown(settings)
+        val isEligible = !isCustomized && !DefaultBrowserMenuItemProvider.isBannerShown(settings)
         if (isEligible) {
             settings.customizeMenuBannerViewCount += 1
             session.onViewCounted()
