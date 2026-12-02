@@ -161,7 +161,7 @@ export class SidebarOpenTabs extends SidebarPage {
   }
 
   openMenu(e) {
-    const menuPos = this.sidebarController._positionStart
+    const menuPos = this.sidebarController.positionStart
       ? "after_start"
       : "after_end";
     this._menu.openPopup(e.target, menuPos, 0, 0, false, false, e);

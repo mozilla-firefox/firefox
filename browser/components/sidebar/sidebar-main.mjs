@@ -560,7 +560,7 @@ export default class SidebarMain extends MozLitElement {
       return actions;
     }
     const settingsFirst =
-      this.expanded && !window.SidebarController._positionStart;
+      this.expanded && !window.SidebarController.positionStart;
     actions.splice(
       settingsFirst ? 0 : actions.length,
       0,
@@ -922,7 +922,7 @@ export default class SidebarMain extends MozLitElement {
 
     panel.openPopup(
       this.moreToolsButton.shadowRoot.querySelector(".button-background"),
-      window.SidebarController._positionStart
+      window.SidebarController.positionStart
         ? "bottomright bottomleft"
         : "bottomleft bottomright"
     );

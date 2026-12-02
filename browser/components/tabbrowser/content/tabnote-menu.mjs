@@ -187,7 +187,7 @@ export class MozTabbrowserTabNoteMenu extends MozXULElement {
 
   get #panelPosition() {
     if (gBrowser.tabContainer.verticalMode) {
-      return SidebarController._positionStart
+      return SidebarController.positionStart
         ? "topleft topright"
         : "topright topleft";
     }

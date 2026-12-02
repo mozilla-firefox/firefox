@@ -792,7 +792,7 @@ export class SidebarHistory extends SidebarPage {
   }
 
   openMenu(e) {
-    const menuPos = this.sidebarController._positionStart
+    const menuPos = this.sidebarController.positionStart
       ? "after_start" // Sidebar is on the left. Open menu to the right.
       : "after_end"; // Sidebar is on the right. Open menu to the left.
     this._menu.openPopup(e.target, menuPos, 0, 0, false, false, e);

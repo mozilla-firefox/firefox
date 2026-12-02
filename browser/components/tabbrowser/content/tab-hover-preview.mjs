@@ -744,7 +744,7 @@ class TabPanel extends HoverPanel {
       };
     }
 
-    let sidebarAtStart = this.win.SidebarController._positionStart;
+    let sidebarAtStart = this.win.SidebarController.positionStart;
 
     // Popup anchors to the end edge of the tab in vertical mode
     let positionFromAnchor = sidebarAtStart ? "topright" : "topleft";
@@ -931,7 +931,7 @@ class TabGroupPanel extends HoverPanel {
 
     if (this.win.gBrowser.tabContainer.verticalMode) {
       return {
-        position: this.win.SidebarController._positionStart
+        position: this.win.SidebarController.positionStart
           ? "topright topleft"
           : "topleft topright",
         x: 0,

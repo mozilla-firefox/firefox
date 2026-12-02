@@ -997,7 +997,7 @@ var SidebarController = {
 
     // Combine start/end position with ltr/rtl to set the label in the popup appropriately.
     let label =
-      this._positionStart == RTL_UI
+      this.positionStart == RTL_UI
         ? gNavigatorBundle.getString("sidebar.moveToLeft")
         : gNavigatorBundle.getString("sidebar.moveToRight");
     this._reversePositionButton.setAttribute("label", label);
@@ -1024,7 +1024,7 @@ var SidebarController = {
    * Change the pref that will trigger a call to setPosition
    */
   reversePosition() {
-    Services.prefs.setBoolPref(this.POSITION_START_PREF, !this._positionStart);
+    Services.prefs.setBoolPref(this.POSITION_START_PREF, !this.positionStart);
   },
 
   /**
@@ -1036,7 +1036,7 @@ var SidebarController = {
     let contentArea = document.getElementById("tabbrowser-tabbox");
     let browser = document.getElementById("browser");
     [...browser.children].forEach((node, i, children) => {
-      node.style.order = this._positionStart ? i + 1 : children.length - i;
+      node.style.order = this.positionStart ? i + 1 : children.length - i;
     });
     let sidebarContainer = document.getElementById("sidebar-container");
     let sidebarMain = document.querySelector("sidebar-main");
@@ -1044,22 +1044,22 @@ var SidebarController = {
     // Indicate we've switched ordering to the box
     document.documentElement.toggleAttribute(
       "sidebar-positionend",
-      !this._positionStart
+      !this.positionStart
     );
     // TODO(bug 2078353): remove (can be superseded by the :root one).
-    this._box.toggleAttribute("sidebar-positionend", !this._positionStart);
-    sidebarMain.toggleAttribute("sidebar-positionend", !this._positionStart);
+    this._box.toggleAttribute("sidebar-positionend", !this.positionStart);
+    sidebarMain.toggleAttribute("sidebar-positionend", !this.positionStart);
     // The launcher reads the position to place the Customize button.
     sidebarMain.requestUpdate?.();
-    contentArea.toggleAttribute("sidebar-positionend", !this._positionStart);
+    contentArea.toggleAttribute("sidebar-positionend", !this.positionStart);
     sidebarContainer.toggleAttribute(
       "sidebar-positionend",
-      !this._positionStart
+      !this.positionStart
     );
     this.toolbarButton &&
       this.toolbarButton.toggleAttribute(
         "sidebar-positionend",
-        !this._positionStart
+        !this.positionStart
       );
 
     this.hideSwitcherPanel();
@@ -2775,10 +2775,10 @@ var SidebarController = {
     return {
       top: launcherRect.top,
       bottom: launcherRect.bottom,
-      left: this._positionStart
+      left: this.positionStart
         ? launcherRect.left
         : launcherRect.left + LAUNCHER_SPLITTER_WIDTH,
-      right: this._positionStart
+      right: this.positionStart
         ? launcherRect.right - LAUNCHER_SPLITTER_WIDTH
         : launcherRect.right,
     };
@@ -2891,7 +2891,7 @@ var SidebarController = {
    *
    * @param {boolean} [value] - The preference value.
    */
-  recordPositionSetting(value = this._positionStart) {
+  recordPositionSetting(value = this.positionStart) {
     Glean.sidebar.positionSettings.set(value !== RTL_UI ? "left" : "right");
   },
 
@@ -2919,7 +2919,7 @@ ChromeUtils.defineESModuleGetters(SidebarController, {
 // available for both startDelayedLoad and init.
 XPCOMUtils.defineLazyPreferenceGetter(
   SidebarController,
-  "_positionStart",
+  "positionStart",
   SidebarController.POSITION_START_PREF,
   true,
   (_aPreference, _previousValue, newValue) => {
