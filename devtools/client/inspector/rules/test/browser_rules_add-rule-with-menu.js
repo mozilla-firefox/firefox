@@ -96,8 +96,6 @@ add_task(async function () {
 function getAddNewRuleContextMenuItem(view) {
   const allMenuItems = openStyleContextMenuAndGetAllItems(view, view.element);
   return allMenuItems.find(
-    item =>
-      item.label ===
-      STYLE_INSPECTOR_L10N.getStr("styleinspector.contextmenu.addNewRule")
+    item => item.l10nID === "style-inspector-context-menu-add-new-rule"
   );
 }
