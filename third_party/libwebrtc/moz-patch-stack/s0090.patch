@@ -42,10 +42,10 @@ index be3cdc4ec2..54730e2f0b 100644
  uint32_t DeviceInfoPipeWire::NumberOfDevices() {
    RTC_CHECK(pipewire_session_);
 diff --git a/modules/video_capture/linux/pipewire_session.cc b/modules/video_capture/linux/pipewire_session.cc
-index 595fad897d..419a909c09 100644
+index e3ec20418f..d549a54b47 100644
 --- a/modules/video_capture/linux/pipewire_session.cc
 +++ b/modules/video_capture/linux/pipewire_session.cc
-@@ -37,6 +37,7 @@
+@@ -38,6 +38,7 @@
  #include "modules/portal/pipewire_utils.h"
  #include "modules/portal/portal_request_response.h"
  #include "modules/video_capture/linux/camera_portal.h"
@@ -53,7 +53,7 @@ index 595fad897d..419a909c09 100644
  #include "modules/video_capture/linux/pipewire_video_sizes.h"
  #include "modules/video_capture/video_capture_defines.h"
  #include "modules/video_capture/video_capture_options.h"
-@@ -349,6 +350,30 @@ void PipeWireSession::InitPipeWire(int fd) {
+@@ -362,6 +363,30 @@ void PipeWireSession::InitPipeWire(int fd) {
      Finish(VideoCaptureOptions::Status::ERROR);
  }
  
@@ -84,7 +84,7 @@ index 595fad897d..419a909c09 100644
  RTC_NO_SANITIZE("cfi-icall")
  bool PipeWireSession::StartPipeWire(int fd) {
    pw_initializer_ = std::make_unique<PipeWireInitializer>();
-@@ -421,6 +446,21 @@ void PipeWireSession::PipeWireSync() {
+@@ -434,6 +459,21 @@ void PipeWireSession::PipeWireSync() {
    sync_seq_ = pw_core_sync(pw_core_, PW_ID_CORE, sync_seq_);
  }
  
@@ -106,7 +106,7 @@ index 595fad897d..419a909c09 100644
  // static
  void PipeWireSession::OnCoreError(void* data,
                                    uint32_t id,
-@@ -438,8 +478,10 @@ void PipeWireSession::OnCoreDone(void* data, uint32_t id, int seq) {
+@@ -451,8 +491,10 @@ void PipeWireSession::OnCoreDone(void* data, uint32_t id, int seq) {
      if (seq == that->sync_seq_) {
        RTC_LOG(LS_VERBOSE) << "Enumerating PipeWire camera devices complete.";
  
@@ -117,7 +117,7 @@ index 595fad897d..419a909c09 100644
          // PipeWireNode syncs after it asks for the capabilities, so the
          // pending cameras have them by now, if they have any. List them.
          for (PipeWireNode::PipeWireNodePtr& node : that->pending_nodes_)
-@@ -451,8 +493,11 @@ void PipeWireSession::OnCoreDone(void* data, uint32_t id, int seq) {
+@@ -464,8 +506,11 @@ void PipeWireSession::OnCoreDone(void* data, uint32_t id, int seq) {
                        [](const PipeWireNode::PipeWireNodePtr& node) {
                          return node->capabilities().empty();
                        });
@@ -129,7 +129,7 @@ index 595fad897d..419a909c09 100644
        that->Finish(VideoCaptureOptions::Status::SUCCESS);
      }
    }
-@@ -501,10 +546,15 @@ void PipeWireSession::OnRegistryGlobalRemove(void* data, uint32_t id) {
+@@ -514,10 +559,15 @@ void PipeWireSession::OnRegistryGlobalRemove(void* data, uint32_t id) {
    };
    std::erase_if(that->nodes_, has_id);
    std::erase_if(that->pending_nodes_, has_id);
