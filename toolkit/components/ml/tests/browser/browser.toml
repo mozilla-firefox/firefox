@@ -54,6 +54,15 @@ support-files = ["ml_engine_initialization_failure.worker.mjs"]
 
 ["browser_ml_engine_rs_hub.js"]
 
+["browser_ml_engine_run_event.js"]
+skip-if = [
+  "asan",
+  "debug",
+  "os == 'android'",
+  "tsan",
+  "verify",
+]
+
 ["browser_ml_hwinference_device_discovery.js"]
 skip-if = [
   "os == 'win' && debug && verify", # Bug 2082990: utility process launch stalls
