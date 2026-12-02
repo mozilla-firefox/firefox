@@ -2159,19 +2159,23 @@ export const SearchService = new (class SearchService {
 
   /**
    * Determines if a deprecated config engine should be migrated to a user
-   * search engine.
+   * search engine. Hidden and overridden engines are never migrated. Otherwise
+   * the engine is migrated if it is the user's default, was installed by the
+   * user, or has been used within the last DEPRECATED_ENGINE_RECENT_USE_DAYS
+   * days.
    *
    * @param {ConfigSearchEngine} engine
    *   The deprecated engine.
-   * @param {boolean} isDefault
-   *   Whether the engine is the user's default or private default engine.
+   * @param {boolean} skipUsageCheck
+   *   True if the engine is the user's default or was installed by the user,
+   *   in which case recent usage is not required.
    * @returns {Promise<boolean>}
    */
-  async #shouldMigrateDeprecatedEngine(engine, isDefault) {
+  async #shouldMigrateDeprecatedEngine(engine, skipUsageCheck) {
     if (engine.hidden || engine.getAttr("overriddenBy")) {
       return false;
     }
-    return isDefault || (await this.#wasEngineUsedRecently(engine.name));
+    return skipUsageCheck || (await this.#wasEngineUsedRecently(engine.name));
   }
 
   /**
@@ -2510,6 +2514,7 @@ export const SearchService = new (class SearchService {
       refinedConfig.engines
     );
     let oldEngineList = [...this._engines.values()];
+    let userInstalledDeprecatedEngines = new Set();
 
     for (let engine of oldEngineList) {
       if (!(engine instanceof lazy.ConfigSearchEngine)) {
@@ -2534,8 +2539,10 @@ export const SearchService = new (class SearchService {
       let configuration = availableConfigEngines[index];
 
       if (!configuration && engine.getAttr("user-installed")) {
-        configuration =
-          await this.#engineSelector.findContextualSearchEngineById(engine.id);
+        configuration = await this.#findUserInstalledConfiguration(
+          engine,
+          userInstalledDeprecatedEngines
+        );
       }
 
       if (!configuration) {
@@ -2600,6 +2607,7 @@ export const SearchService = new (class SearchService {
 
     let migratedEngines = await this.#migrateDeprecatedEnginesOnReload(
       refinedConfig.engines,
+      userInstalledDeprecatedEngines,
       prevCurrentEngine,
       prevPrivateEngine
     );
@@ -2775,6 +2783,9 @@ export const SearchService = new (class SearchService {
    *
    * @param {(SearchEngineDefinition|SearchEngineDefinitionV3)[]} engineConfigs
    *   An array of engines configurations based on the schema.
+   * @param {Set<SearchEngine>} userInstalledDeprecatedEngines
+   *   User installed engines that are deprecated. These are always migrated
+   *   unless they are hidden.
    * @param {?SearchEngine} prevCurrentEngine
    *   The default engine before the reload.
    * @param {?SearchEngine} prevPrivateEngine
@@ -2785,6 +2796,7 @@ export const SearchService = new (class SearchService {
    */
   async #migrateDeprecatedEnginesOnReload(
     engineConfigs,
+    userInstalledDeprecatedEngines,
     prevCurrentEngine,
     prevPrivateEngine
   ) {
@@ -2795,10 +2807,11 @@ export const SearchService = new (class SearchService {
     );
     let migratedEngines = new Map();
     for (let engine of [...this._engines.values()]) {
+      let isUserInstalled = userInstalledDeprecatedEngines.has(engine);
       if (
         !this.#enginesPendingRemoval.has(engine) ||
         !(engine instanceof lazy.ConfigSearchEngine) ||
-        !deprecatedEngineIds.has(engine.id) ||
+        !(isUserInstalled || deprecatedEngineIds.has(engine.id)) ||
         engine.getAttr(lazy.ConfigSearchEngine.DEPRECATION_CHECKED_ATTRIBUTE)
       ) {
         continue;
@@ -2808,7 +2821,9 @@ export const SearchService = new (class SearchService {
         if (
           !(await this.#shouldMigrateDeprecatedEngine(
             engine,
-            engine == prevCurrentEngine || engine == prevPrivateEngine
+            isUserInstalled ||
+              engine == prevCurrentEngine ||
+              engine == prevPrivateEngine
           ))
         ) {
           continue;
@@ -2827,6 +2842,31 @@ export const SearchService = new (class SearchService {
       }
     }
     return migratedEngines;
+  }
+
+  /**
+   * Finds the configuration for a user installed engine that is no longer
+   * provided by the configuration for the user's environment. If the
+   * configuration is deprecated, the engine is added to the set of deprecated
+   * engines and null is returned.
+   *
+   * @param {ConfigSearchEngine} engine
+   *   The user installed engine.
+   * @param {Set<SearchEngine>} userInstalledDeprecatedEngines
+   *   The set of user installed engines that are deprecated.
+   * @returns {Promise<?(SearchEngineDefinition|SearchEngineDefinitionV3)>}
+   */
+  async #findUserInstalledConfiguration(
+    engine,
+    userInstalledDeprecatedEngines
+  ) {
+    let configuration =
+      await this.#engineSelector.findContextualSearchEngineById(engine.id);
+    if (configuration && this.#isDeprecated(configuration)) {
+      userInstalledDeprecatedEngines.add(engine);
+      return null;
+    }
+    return configuration;
   }
 
   /**
@@ -3027,6 +3067,7 @@ export const SearchService = new (class SearchService {
 
     let defaultEngineChanged = false;
     let skippedEngines = 0;
+    let migratedEngines = new Map();
     let appProvidedEngineIds = new Set(engines.map(e => e.identifier));
     for (let engineJSON of settings.engines) {
       let willBeUserInstalled =
@@ -3096,6 +3137,13 @@ export const SearchService = new (class SearchService {
               engineJSON.id
             );
           engine = new lazy.UserInstalledConfigEngine({ config, settings });
+          if (this.#isDeprecated(config)) {
+            if (!(await this.#shouldMigrateDeprecatedEngine(engine, true))) {
+              continue;
+            }
+            engine = await this.#createUserEngineFromConfigEngine(engine);
+            migratedEngines.set(engineJSON.id, engine);
+          }
         } else {
           engine = new lazy.OpenSearchEngine({
             json: engineJSON,
@@ -3131,6 +3179,20 @@ export const SearchService = new (class SearchService {
         skippedEngines,
         "built-in/policy engines."
       );
+    }
+
+    // If a deprecated user installed engine was the default, keep its
+    // replacement as the default.
+    let privateDefault = migratedEngines.get(
+      settings.metaData?.privateDefaultEngineId
+    );
+    if (privateDefault) {
+      this.#setEngineDefault(true, privateDefault, this.CHANGE_REASON.CONFIG);
+    }
+    let defaultEngine = migratedEngines.get(settings.metaData?.defaultEngineId);
+    if (defaultEngine) {
+      this.#setEngineDefault(false, defaultEngine, this.CHANGE_REASON.CONFIG);
+      defaultEngineChanged = true;
     }
     return defaultEngineChanged;
   }
