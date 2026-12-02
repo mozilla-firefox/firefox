@@ -84,8 +84,9 @@ class MFCDMStorageTest : public ::testing::Test {
 
     nsresult result = NS_ERROR_FAILURE;
     RunOnGMPThread([&] {
-      (void)mService->GetNodeId(origin, topLevelOrigin, aGMPName,
-                                std::make_unique<NodeIdCallback>(aNodeId, result));
+      (void)mService->GetNodeId(
+          origin, topLevelOrigin, aGMPName,
+          std::make_unique<NodeIdCallback>(aNodeId, result));
     });
     return result;
   }
