@@ -7937,7 +7937,7 @@ static void SingleStepCallback(void* arg, jit::Simulator* sim, void* pc) {
   state.lr = (void*)sim->getRegister(jit::Simulator::ra);
   state.fp = (void*)sim->getRegister(jit::Simulator::fp);
   // see WasmTailCallFPScratchReg and CollapseWasmFrameFast
-  state.tempFP = (void*)sim->getRegister(jit::Simulator::t3);
+  state.tempFP = (void*)sim->getRegister(jit::Simulator::t0);
 #  else
 #    error "NYI: Single-step profiling support"
 #  endif

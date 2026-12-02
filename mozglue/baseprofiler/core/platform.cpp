@@ -1139,8 +1139,10 @@ static const char* const kMainThreadName = "GeckoMain";
     defined(GP_PLAT_arm64_freebsd) || defined(GP_ARCH_arm64) ||         \
     defined(__aarch64__)
 #  define UNWINDING_REGS_HAVE_LR_R11
-#elif defined(GP_PLAT_loongarch64_linux) || defined(GP_PLAT_riscv64_linux)
+#elif defined(GP_PLAT_loongarch64_linux)
 #  define UNWINDING_REGS_HAVE_RA_T3
+#elif defined(GP_PLAT_riscv64_linux)
+#  define UNWINDING_REGS_HAVE_RA_T0
 #endif
 
 // The registers used for stack unwinding and a few other sampling purposes.
@@ -1172,6 +1174,9 @@ class Registers {
 #elif defined(UNWINDING_REGS_HAVE_RA_T3)
   Address mRA{nullptr};  // Return address register.
   Address mT3{nullptr};  // Temp for frame pointer.
+#elif defined(UNWINDING_REGS_HAVE_RA_T0)
+  Address mRA{nullptr};  // Return address register.
+  Address mT0{nullptr};  // Temp for frame pointer.
 #endif
 
 #if defined(GP_OS_linux) || defined(GP_OS_android) || defined(GP_OS_freebsd)
@@ -1493,6 +1498,7 @@ static void DoPeriodicSample(PSLockRef aLock,
 #undef UNWINDING_REGS_HAVE_LR_R7
 #undef UNWINDING_REGS_HAVE_LR_R11
 #undef UNWINDING_REGS_HAVE_RA_T3
+#undef UNWINDING_REGS_HAVE_RA_T0
 
 // END sampling/unwinding code
 ////////////////////////////////////////////////////////////////////////
