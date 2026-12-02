@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<!--
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at http://mozilla.org/MPL/2.0/.
+-->
+
+<resources>
+  <!-- Content description for the close icon of a Banner -->
+  <string name="mozac_compose_base_close_button_content_description">বন্ধ</string>
+  <!-- Content description (not visible, for screen readers etc.): Description for the close button of a Contextual Feature Recommendation tooltip. -->
+  <string name="mozac_compose_base_cfr_dismiss_button_content_description">খারিজ করুন</string>
+  <!-- Title shown in the dialog that lists every clickable link inside a LinkText composable when the text contains more than one link. -->
+  <string name="mozac_compose_base_link_text_links_title">লিঙ্ক</string>
+  <!-- Announcement appended to the LinkText content description so screen readers know that interactive links are present in the text. -->
+  <string name="mozac_compose_base_link_text_links_available">লিঙ্ক উপলব্ধ</string>
+  <!-- Label for the button that dismisses the LinkText links dialog without selecting a link. -->
+  <string name="mozac_compose_base_link_text_dismiss">বাতিল</string>
+  <!--
+    Accessibility services actions labels. These will be appended to accessibility actions like "Double tap to.." but not by or applications but by services like Talkback.
+
+    Action label for elements that can be collapsed if interacting with them. Talkback will append this to say "Double tap to collapse".
+  -->
+  <string name="mozac_compose_base_a11y_action_label_collapse">সংকুচিত</string>
+  <!-- Current state for elements that can be collapsed if interacting with them. Talkback will dictate this after a state change. -->
+  <string name="mozac_compose_base_a11y_state_label_collapsed">সঙ্কুচিত হয়েছে</string>
+  <!-- Action label for elements that can be expanded if interacting with them. Talkback will append this to say "Double tap to expand". -->
+  <string name="mozac_compose_base_a11y_action_label_expand">প্রসারিত</string>
+  <!-- Current state for elements that can be expanded if interacting with them. Talkback will dictate this after a state change. -->
+  <string name="mozac_compose_base_a11y_state_label_expanded">প্রসারিত হয়েছে</string>
+</resources>

@@ -2427,7 +2427,7 @@
     %1$.1f is the data remaining in GB (for example "8.3").
     %2$.1f is the total monthly allowance in GB (for example "50.0").
   -->
-  <string name="ip_protection_data_limit_value">Засталося %1$.1f ГБ з %2$.1f ГБ</string>
+  <string name="ip_protection_data_limit_value" tools:ignore="UnusedResources">Засталося %1$.1f ГБ з %2$.1f ГБ</string>
   <!-- Header for the browser VPN `location` section -->
   <string name="ip_protection_location_section">Месцазнаходжанне</string>
   <!-- Label for the recommended automatic location option on the browser VPN settings screen -->

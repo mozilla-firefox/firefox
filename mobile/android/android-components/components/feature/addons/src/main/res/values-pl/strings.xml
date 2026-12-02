@@ -200,7 +200,7 @@
   <!-- This is the title of a dialog that asks the users if they to install or not an add-on. %1$s is the add-on name. -->
   <string name="mozac_feature_addons_permissions_dialog_title_2">Dodaj rozszerzenie %1$s</string>
   <!-- This is the title of a dialog that asks the users to grant optional permissions. %1$s is the add-on name. -->
-  <string name="mozac_feature_addons_optional_permissions_with_data_collection_dialog_title">Rozszerzenie „%1$s” prosi o\u00a0nowe ustawienia</string>
+  <string name="mozac_feature_addons_optional_permissions_with_data_collection_dialog_title">Rozszerzenie „%1$s” prosi o\u00a0dodatkowe ustawienia</string>
   <!-- This is the title of a dialog that asks the users to grant optional data collection permissions only. %1$s is the add-on name. -->
   <string name="mozac_feature_addons_optional_permissions_with_data_collection_only_dialog_title">Rozszerzenie „%1$s” prosi o\u00a0dodatkowe zbieranie danych</string>
   <!-- Heading for the permissions section in the add-on install dialog. -->
@@ -288,7 +288,7 @@
   <!-- Text shown when installing an add-on has failed. -->
   <string name="mozac_feature_addons_cant_install_extension">Nie można zainstalować rozszerzenia</string>
   <!-- Text shown when attempting to install an extension and a network error happened. -->
-  <string name="mozac_feature_addons_extension_failed_to_install_network_error">Nie udało się zainstalować tego rozszerzenia z\u00a0powodu błędu połączenia.</string>
+  <string name="mozac_feature_addons_extension_failed_to_install_network_error">Nie udało się pobrać tego rozszerzenia z\u00a0powodu błędu połączenia.</string>
   <!-- Text shown when attempting to install an extension and the downloaded file is corrupted. -->
   <string name="mozac_feature_addons_extension_failed_to_install_corrupt_error">To rozszerzenie nie może zostać zainstalowane, ponieważ wygląda ono na uszkodzone.</string>
   <!-- Text shown when attempting to install an add-on and an error occurred because the extension was not signed. -->

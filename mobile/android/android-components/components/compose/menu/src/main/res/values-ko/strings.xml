@@ -37,9 +37,9 @@
   <string name="mozac_menu_customize_named_section">“%1$s” 섹션: %2$s</string>
   <!-- Content description (not visible, for screen readers etc.) of a menu section without a name in the customize menu screen. %1$s is the names of its items, for example "VPN". -->
   <string name="mozac_menu_customize_unnamed_section">“%1$s” 섹션</string>
-  <!-- Name of the action (used by screen readers, etc.) that moves a menu section up one position in the customize menu screen. It is also shown in the list of actions displayed when the user long-presses the drag handle of a menu section. -->
+  <!-- Name of the action (used by screen readers, etc.) that moves a menu section up one position in the customize menu screen, or a menu item up one position on the Edit menu items screen. It is also shown in the list of actions displayed when the user long-presses the drag handle of a menu section or a menu item. -->
   <string name="mozac_menu_customize_move_up">위로 이동</string>
-  <!-- Name of the action (used by screen readers, etc.) that moves a menu section down one position in the customize menu screen. It is also shown in the list of actions displayed when the user long-presses the drag handle of a menu section. -->
+  <!-- Name of the action (used by screen readers, etc.) that moves a menu section down one position in the customize menu screen, or a menu item down one position on the Edit menu items screen. It is also shown in the list of actions displayed when the user long-presses the drag handle of a menu section or a menu item. -->
   <string name="mozac_menu_customize_move_down">아래로 이동</string>
   <!-- Name of the action (used by screen readers, etc.) that hides a section in the customize menu screen. It is also shown in the list of actions displayed when the user long-presses the drag handle of a menu section. -->
   <string name="mozac_menu_customize_hide">섹션 숨기기</string>
@@ -59,4 +59,22 @@
   <string name="mozac_menu_customize_drag_items_to_hide">항목을 여기로 드래그하여 숨기기</string>
   <!-- Customize menu screen: Name of the action, read by screen readers, for opening the screen where the items of a menu section can be changed. -->
   <string name="mozac_menu_customize_edit_items">메뉴 항목 편집</string>
+  <!-- Accessibility description used in the screen where the items of a menu section can be moved around. The string describes the item the user has selected, and tells the user what position it currently occupies. %1$s is the name of the item (e.g. "Settings"). %2$d is its position, and %3$d is the total number of items being shown, including the ones inside an expanded item. -->
+  <string name="mozac_menu_customize_shown_item">%1$s. 위치 %2$d / %3$d</string>
+  <!-- Customize menu items screen: Name of the action for showing the items inside a collapsed menu item (e.g. "More"). Offered to screen readers as an action of a menu item. -->
+  <string name="mozac_menu_customize_expand">펼치기</string>
+  <!-- Customize menu items screen: Name of the action for hiding the items inside an expanded menu item (e.g. "More"). Offered to screen readers as an action of a menu item. -->
+  <string name="mozac_menu_customize_collapse">접기</string>
+  <!-- Announcement (not visible, for screen readers etc.) once the user expanded a menu item. %1$s is the name of the item, for example "More". If gender is ambiguous or an issue, this can also be translated as "%1$s, item expanded". -->
+  <string name="mozac_menu_customize_item_expanded">%1$s 펼쳐짐</string>
+  <!-- Announcement (not visible, for screen readers etc.) once the user collapsed a menu item. %1$s is the name of the item, for example "More". If gender is ambiguous or an issue, this can also be translated as "%1$s, item collapsed". -->
+  <string name="mozac_menu_customize_item_collapsed">%1$s 접힘</string>
+  <!-- Announcement (not visible, for screen readers etc.) when the user moves a menu item. %1$s is the name of the item, for example "Bookmarks". %2$d is its new position, and %3$d is the total number of items being shown. If gender is an issue, can also be translated as "Item %1$s moved to position %2$d of %3$d". -->
+  <string name="mozac_menu_customize_item_moved">%1$s 항목이 %2$d / %3$d 위치로 이동됨</string>
+  <!-- Announcement (not visible, for screen readers etc.) when the user changes the position of items within a menu section. %1$s is the name of the moved item, for example "Bookmarks". %2$d is its new position, and %3$d is the total number of items in the section. %4$s is the name of the section, for example "More". If gender or inflection are an issue, can also be translated as "Item %1$s moved to position %2$d of %3$d in section %4$s". -->
+  <string name="mozac_menu_customize_sub_item_moved">%1$s 항목이 %4$s 섹션에서 %2$d / %3$d 위치로 이동됨</string>
+  <!-- Customize menu items screen: Name of the action for removing a menu item from the menu (moving it to the "Hidden items" area). Offered to screen readers as an action of a menu item. It is also shown in the list of actions displayed when the user long-presses the drag handle of a menu item. -->
+  <string name="mozac_menu_customize_hide_item">항목 숨기기</string>
+  <!-- Customize menu items screen: Name of the action for displaying a menu item that was hidden (moving it out of the "Hidden items" area). Offered to screen readers as an action of a menu item. It is also shown in the list of actions displayed when the user long-presses the drag handle of a menu item. -->
+  <string name="mozac_menu_customize_unhide_item">항목 숨기기 취소</string>
 </resources>

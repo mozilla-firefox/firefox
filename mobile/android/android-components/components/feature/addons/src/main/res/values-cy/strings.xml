@@ -345,7 +345,7 @@
   <!-- "Learn more" link displayed below an add-on status message. -->
   <string name="mozac_feature_addons_status_learn_more">Darllen rhagor</string>
   <!-- "See details" link displayed below an add-on status message. -->
-  <string name="mozac_feature_addons_status_see_details">Gweld manylion</string>
+  <string name="mozac_feature_addons_status_see_details">Gweld y manylion</string>
   <!-- Status message below an add-on in the add-ons manager when this add-on has been blocklisted. %1$s is the add-on name. -->
   <string name="mozac_feature_addons_status_blocklisted_1" tools:ignore="BrandUsage">Mae\'r estyniad hwn wedi\'i rwystro am fynd yn groes i bolisïau Mozilla ac mae wedi\'i analluogi.</string>
   <!-- Status message below an add-on in the add-ons manager when this add-on has been soft-blocked. -->

@@ -3097,7 +3097,7 @@
     %1$.1f is the data remaining in GB (for example "8.3").
     %2$.1f is the total monthly allowance in GB (for example "50.0").
   -->
-  <string name="ip_protection_data_limit_value">Preostalo: %1$.1f GB od skupno %2$.1f GB</string>
+  <string name="ip_protection_data_limit_value" tools:ignore="UnusedResources">Preostalo: %1$.1f GB od skupno %2$.1f GB</string>
   <!--
     Text shown below the data usage bar describing when the monthly allowance resets.
     %1$.0f is the total monthly data allowance in GB (for example "50").
@@ -3926,7 +3926,7 @@
   <!-- Certificate panel - Title of the section that contains the website's certificate information (issued to, issued by, etc.) as verified by Firefox (thus guaranteeing the HTTPS connection is secure) -->
   <string name="certificate_details_panel_secure_connection_title">Varna povezava</string>
   <!-- Certificate panel - Label for the organization, locality and country the website's certificate was issued to -->
-  <string name="certificate_details_panel_issued_to_label">Potrdilo izdano:</string>
+  <string name="certificate_details_panel_issued_to_label">Potrdilo izdano za:</string>
   <plurals name="trackers_blocked_panel_total_num_trackers_blocked_2">
     <!--
       Text for displaying the total number of trackers blocked in the trackers blocked panel.

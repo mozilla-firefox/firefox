@@ -95,7 +95,7 @@
     about privacy page.
     This string is used in felt_privacy_info_card_subtitle as the text for the link.
   -->
-  <string name="felt_privacy_info_card_subtitle_link_text">Kto może zobaczyć co robię?</string>
+  <string name="felt_privacy_info_card_subtitle_link_text">Kto może zobaczyć, co robię?</string>
   <!--
     Open in App "contextual feature recommendation" (CFR)
 
@@ -504,7 +504,7 @@
   <string name="startup_crash_restart">Otwórz przeglądarkę %s ponownie</string>
   <!-- Title for the usage data option in the privacy preferences dialog shown during onboarding. Note: The word "Mozilla" should NOT be translated. -->
   <string name="onboarding_preferences_dialog_usage_data_title" tools:ignore="BrandUsage">Wysyłaj dane techniczne i\u00a0o\u00a0interakcjach do Mozilli</string>
-  <string name="onboarding_preferences_dialog_usage_data_description_2" tools:ignore="BrandUsage">Informacje o\u00a0Twoim urządzeniu, konfiguracji sprzętowej i\u00a0sposobu korzystania z\u00a0Firefoksa pomagają ulepszać jego funkcje oraz zwiększać wydajność i\u00a0stabilność dla wszystkich.</string>
+  <string name="onboarding_preferences_dialog_usage_data_description_2" tools:ignore="BrandUsage">Informacje o\u00a0Twoim urządzeniu, konfiguracji sprzętowej i\u00a0sposobie korzystania z\u00a0Firefoksa pomagają ulepszać jego funkcje oraz zwiększać wydajność i\u00a0stabilność dla wszystkich.</string>
   <string name="onboarding_preferences_dialog_usage_data_learn_more_2">Więcej informacji</string>
   <!-- Positive button label for the privacy preferences dialog shown during onboarding. -->
   <string name="onboarding_preferences_dialog_positive_button">Gotowe</string>
@@ -605,7 +605,7 @@
   <!-- Terms of use (ToU) onboarding body line three link text for nova_onboarding_tou_body_line_3. -->
   <string name="nova_onboarding_tou_body_line_3_link_text">Ustawienia</string>
   <!-- "Set to default" onboarding title. -->
-  <string name="nova_onboarding_set_to_default_title" tools:ignore="UnusedResources">Pożegnaj się z\u00a0koszmarnymi elementami śledzącymi</string>
+  <string name="nova_onboarding_set_to_default_title" tools:ignore="UnusedResources">Pożegnaj się z\u00a0niepokojącymi elementami śledzącymi</string>
   <!-- "Set to default" onboarding title. -->
   <string name="nova_onboarding_set_to_default_title_2">Otwieraj wszystkie odnośniki z\u00a0wbudowaną ochroną prywatności</string>
   <!-- "Set to default" onboarding subtitle. -->
@@ -615,7 +615,7 @@
   <!-- Sync onboarding title. -->
   <string name="nova_onboarding_sync_title">Natychmiast kontynuuj od tego samego miejsca</string>
   <!-- Sync onboarding subtitle. -->
-  <string name="nova_onboarding_sync_subtitle">Przenieś zakładki, hasła i\u00a0nie tylko na każde urządzenie w\u00a0mgnieniu okna. Twoje dane osobiste są bezpieczne dzięki szyfrowaniu.</string>
+  <string name="nova_onboarding_sync_subtitle">Przenieś zakładki, hasła i\u00a0nie tylko na każde urządzenie w\u00a0mgnieniu oka. Twoje dane osobiste są bezpieczne dzięki szyfrowaniu.</string>
   <!-- Sync onboarding button. -->
   <string name="nova_onboarding_sync_button">Zacznij synchronizować</string>
   <!-- Title of onboarding pairing card. Displayed when installing Firefox for Android by using a pairing link from Firefox for Desktop. "Scan" refers to scanning the QR code displayed on the computer. -->
@@ -1069,7 +1069,7 @@
   <!-- Description text for the artist series wallpapers. "Independent voices" is the name of the wallpaper collection -->
   <string name="wallpaper_artist_series_description">Kolekcja „Niezależne głosy”.</string>
   <!-- Wallpaper onboarding dialog header text. -->
-  <string name="wallpapers_onboarding_dialog_title_text">Wypróbuj odrobiny koloru</string>
+  <string name="wallpapers_onboarding_dialog_title_text">Wypróbuj odrobinę koloru</string>
   <!-- Wallpaper onboarding dialog body text. -->
   <string name="wallpapers_onboarding_dialog_body_text">Wybierz tapetę, która do Ciebie pasuje.</string>
   <!-- Wallpaper onboarding dialog learn more button text. The button navigates to the wallpaper settings screen. -->
@@ -1298,7 +1298,7 @@
     Preference description for marketing data collection.
     Note: The words "Firefox" and "Mozilla" should NOT be translated. “That you use it” is to mean that the user is opting in to sharing that they are continuing to use Firefox after installing it; not that Firefox is tracking their “usage” or what they’re using it for.
   -->
-  <string name="preferences_marketing_data_description_4" tools:ignore="BrandUsage">Podziel się informacją, skąd wiesz o\u00a0Firefoksie i\u00a0że go używasz z\u00a0partnerami technologii marketingowych Mozilli.</string>
+  <string name="preferences_marketing_data_description_4" tools:ignore="BrandUsage">Podziel się informacją, skąd wiesz o\u00a0Firefoksie i\u00a0że go używasz, z\u00a0partnerami technologii marketingowych Mozilli.</string>
   <!-- Learn more link for marketing data preference -->
   <string name="preferences_marketing_data_learn_more">Więcej informacji o\u00a0danych marketingowych</string>
   <!-- Title for studies preferences -->
@@ -1537,7 +1537,7 @@
   <!-- Title of the preference that allows a user to enable or disable the inactive tabs feature -->
   <string name="preferences_inactive_tabs_toggle_title">Nieaktywne karty</string>
   <!-- Summary of the preference that allows a user to enable or disable the inactive tabs feature. -->
-  <string name="preferences_inactive_tabs_title">Karty, których nie odwiedzono od dwóch tygodni są przenoszone do sekcji nieaktywnych.</string>
+  <string name="preferences_inactive_tabs_title">Karty, których nie odwiedzono od dwóch tygodni, są przenoszone do sekcji nieaktywnych.</string>
   <!-- Title of the preference that allows a user to enable or disable the tab groups feature -->
   <string name="preferences_tab_groups_title">Grupy kart</string>
   <!-- Summary of the preference that allows a user to enable or disable the tab groups feature -->
@@ -1815,7 +1815,7 @@
   <!-- Tab group color: Pink -->
   <string name="tab_group_color_pink">Różowy</string>
   <!-- Tab group color: Purple -->
-  <string name="tab_group_color_purple">Purpurowy</string>
+  <string name="tab_group_color_purple">Fioletowy</string>
   <!-- Tab group color: Blue -->
   <string name="tab_group_color_blue">Niebieski</string>
   <!-- Tab group color: Cyan -->
@@ -2075,7 +2075,7 @@
   <!-- Text for a snackbar to confirm the successful submission of a WebCompat report. -->
   <string name="webcompat_reporter_success_snackbar_text_2">Wysłano zgłoszenie</string>
   <!-- Placeholder text for the description field to prompt the user on what they should type. -->
-  <string name="webcompat_reporter_problem_description_placeholder_text_2">Co się stało? Co powinno się było stać? Powiedz nam, jak możemy powtórzyć problem.</string>
+  <string name="webcompat_reporter_problem_description_placeholder_text_2">Co się stało? Co powinno się stać? Powiedz nam, jak możemy powtórzyć problem.</string>
   <!-- Label of the checkbox on the “Report broken site” screen for sending URLS blocked by Enhanced Tracking Protection. -->
   <string name="webcompat_reporter_etp_checkbox_text_2">Wyślij listę elementów zablokowanych przez ochronę przed śledzeniem</string>
   <!-- The button text for the preview report button to view a preview of the report. -->
@@ -2254,7 +2254,7 @@
   <!-- Content description for select folder screen search action button ("search" is a verb) -->
   <string name="select_bookmark_search_button_content_description">Szukaj folderów</string>
   <!-- Content description for the overflow menu for a bookmark item. %s is a folder name or bookmark title. -->
-  <string name="bookmark_item_menu_button_content_description">Menu elementów „%s”</string>
+  <string name="bookmark_item_menu_button_content_description">Menu elementu „%s”</string>
   <!-- Content description for the chevron that will open a folder on the select folder screen and display its children. %s is the title of the folder that will be opened -->
   <string name="bookmark_select_folder_expand_folder_content_description">Rozwiń folder „%s”</string>
   <!-- Content description for the chevron that will close a folder on the select folder screen so that its children are no longer visible. %s is the title of the folder that will be closed -->
@@ -3154,7 +3154,7 @@
     %1$.1f is the data remaining in GB (for example "8.3").
     %2$.1f is the total monthly allowance in GB (for example "50.0").
   -->
-  <string name="ip_protection_data_limit_value">Pozostało %1$.1f z\u00a0%2$.1f\u00a0GB</string>
+  <string name="ip_protection_data_limit_value" tools:ignore="UnusedResources">Pozostało %1$.1f z\u00a0%2$.1f\u00a0GB</string>
   <!--
     Text shown below the data usage bar describing when the monthly allowance resets.
     %1$.0f is the total monthly data allowance in GB (for example "50").
@@ -4533,7 +4533,7 @@
 
     Title of Settings Search. "Search" is a verb here
   -->
-  <string name="settings_search_title">Ustawienia wyszukiwania</string>
+  <string name="settings_search_title">Szukaj w\u00a0ustawieniach</string>
   <!-- Content description (not visible, for screen readers etc.) for the button to clear the search field for settings search -->
   <string name="content_description_settings_search_clear_search">Wyczyść pole wyszukiwania</string>
   <!-- Content description (not visible, for screen readers etc.) for the button to navigate back to the Settings page from the Settings Search screen. -->

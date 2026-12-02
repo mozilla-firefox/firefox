@@ -32,7 +32,7 @@
   <!-- The label of the checkbox that, depending of user's choice, can change the Open links in apps setting -->
   <string name="mozac_feature_applinks_confirm_dialog_checkbox_label">Agor dolenni bob tro mewn apiau</string>
   <!-- The label for the expandable section that shows additional details -->
-  <string name="mozac_feature_applinks_view_details">Gweld manylion</string>
+  <string name="mozac_feature_applinks_view_details">Gweld y manylion</string>
   <!-- The label for the expandable section when details are shown -->
   <string name="mozac_feature_applinks_hide_details">Cuddio manylion</string>
   <!-- The label for the source URL in the details section -->

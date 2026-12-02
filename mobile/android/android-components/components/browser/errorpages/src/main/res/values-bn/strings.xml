@@ -97,6 +97,10 @@
   <string name="mozac_browser_errorpages_unknown_host_title">ঠিকানা পাওয়া যায়নি</string>
   <!-- The document title and heading of an error page. -->
   <string name="mozac_browser_errorpages_no_internet_title_2">মনে হচ্ছে আপনার ইন্টারনেট সংযোগে কোনো সমস্যা আছে</string>
+  <!-- The main body text of this error page. It will be shown beneath the title -->
+  <string name="mozac_browser_errorpages_no_internet_message_2">অন্য কোনো ডিভাইস থেকে সংযোগ করার চেষ্টা করুন। আপনার মডেম বা রাউটার পরীক্ষা করুন। Wi-Fi সংযোগ বিচ্ছিন্ন করে আবার সংযোগ করুন।</string>
+  <!-- The document title and heading of an error page. -->
+  <string name="mozac_browser_errorpages_no_internet_error_code">ত্রুটি কোড: NS_ERROR_OFFLINE</string>
   <!-- Text that will show up on the button at the bottom of the error page -->
   <string name="mozac_browser_errorpages_no_internet_refresh_button">পুনরায় লোড করুন</string>
   <!-- The document title and heading of an error page. -->
@@ -121,4 +125,10 @@
   <string name="mozac_browser_errorpages_safe_harmful_uri_title">ক্ষতিকারক সাইটের সমস্যা</string>
   <!-- The document title and heading of an error page. -->
   <string name="mozac_browser_errorpages_safe_phishing_uri_title">বিভ্রান্তিকর সাইটের সমস্যা</string>
+  <!-- The document title and heading of an error page. -->
+  <string name="mozac_browser_errorpages_harmful_addon_uri_title">আপনার নিরাপত্তার জন্য সাইটটি ব্লক করা হয়েছে।</string>
+  <!-- The %1$s will be replaced by the malicious website URL -->
+  <string name="mozac_browser_errorpages_harmful_addon_uri_message"><![CDATA[<p>আপনার কোনো একটি অ্যাড-অন এই ওয়েবপেজটি খোলার চেষ্টা করায় %1$s ঠিকানার ওয়েবপেজটি ব্লক করা হয়েছে। এই সাইটটি আপনার তথ্য, যেমন পাসওয়ার্ড বা ক্রেডিট কার্ড নম্বর চুরি করতে ব্যবহার করা হতে পারে।</p>]]></string>
+  <!-- Button on error page for websites that do not support HTTPS when HTTPS-Only is turned on.  Clicking the button allows the user to go back. -->
+  <string name="mozac_browser_errorpages_httpsonly_back">ফিরে যান (সুপারিশকৃত)</string>
 </resources>

@@ -3135,7 +3135,7 @@
     %1$.1f is the data remaining in GB (for example "8.3").
     %2$.1f is the total monthly allowance in GB (for example "50.0").
   -->
-  <string name="ip_protection_data_limit_value">Quedan %1$.1f GB de %2$.1f GB</string>
+  <string name="ip_protection_data_limit_value" tools:ignore="UnusedResources">Quedan %1$.1f GB de %2$.1f GB</string>
   <!--
     Text shown below the data usage bar describing when the monthly allowance resets.
     %1$.0f is the total monthly data allowance in GB (for example "50").
@@ -3259,7 +3259,7 @@
   <!-- Preference for saving the security codes of credit cards. -->
   <string name="preferences_credit_cards_save_security_codes">Guardar códigos de seguridad</string>
   <!-- Preference summary for saving the security codes of credit cards. %s is the name of the app (for example "Firefox"). -->
-  <string name="preferences_credit_cards_save_security_codes_summary">%s cifra tu número de tarjeta y tu código de seguridad para agilizar tus pagos futuros</string>
+  <string name="preferences_credit_cards_save_security_codes_summary">%s cifra el número de su tarjeta y el código de seguridad para agilizar pagos futuros</string>
   <!-- Preference option for syncing credit cards across devices. This is displayed when the user is not signed into sync -->
   <string name="preferences_credit_cards_sync_cards_across_devices">Sincronizar tarjetas entre dispositivos</string>
   <!-- Preference option for syncing credit cards across devices. This is displayed when the user is signed into sync -->

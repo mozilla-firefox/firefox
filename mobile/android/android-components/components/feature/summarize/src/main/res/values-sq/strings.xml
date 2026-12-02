@@ -9,18 +9,26 @@
 <resources>
   <!-- Link text to learn more about downloading Gemini Nano -->
   <string name="mozac_summarize_learn_more_link">Mësoni më tepër</string>
+  <!-- Title for the off-device shake summarization consent screen. Localization note: Asking if the user wants to use the shake gesture to summarize the page they are viewing. -->
+  <string name="mozac_summarize_shake_consent_off_device_title">Të përmblidhet me një tundje?</string>
+  <!-- Message for the off-device shake summarization consent screen. %1$s is 'Firefox' -->
+  <string name="mozac_summarize_shake_consent_off_device_message">Tundni pajisjen tuaj, merrni brenda sekondash një përmbledhje faqeje nga %1$s.</string>
   <!-- Button text for the off-device shake summarization consent screen approving shake consent. Localization note: "Continue" turns on the shake to summarize feature. -->
   <string name="mozac_summarize_shake_consent_off_device_button_positive">Vazhdo</string>
   <!-- Button text for the off-device shake summarization consent screen denying shake consent. Localization note: "Not now" dismisses the request to turn on the shake to summarize feature. -->
   <string name="mozac_summarize_shake_consent_off_device_negative_button">Jo tani</string>
   <!-- Title for the on-device shake summarization and download consent screen -->
   <string name="mozac_summarize_shake_consent_on_device_title">Përmblidhe këtë faqe</string>
+  <!-- Message for the on-device shake summarization and download consent screen. %s will be replaced by app name. -->
+  <string name="mozac_summarize_shake_consent_on_device_message">Pas një shkarkimi të shpejtë një here, %s mund të përmbledhë faqe, kur tundni pajisjen tuaj.</string>
   <!-- Button text for the on-device shake summarization and download consent screen approving shake and download consent -->
   <string name="mozac_summarize_shake_consent_on_device_button_positive">Që të përmblidhet, shkarkojeni</string>
   <!-- Button text for the on-device shake summarization and download consent screen denying shake and download consent -->
   <string name="mozac_summarize_shake_consent_on_device_negative_button">Jo tani</string>
   <!-- Title for the download consent screen -->
   <string name="mozac_summarize_download_consent_title">Ujdisni përmbledhje private</string>
+  <!-- Message for the consent to download when using an on-device model. %s will be replaced by app name. -->
+  <string name="mozac_summarize_download_nano_consent_message">Një shkarkim i një here e lejon %s të krijojë përmbledhje faqesh që mbeten nën kontrollin tuaj.</string>
   <!-- Button text for the consent to download an on-device model approving download consent -->
   <string name="mozac_summarize_download_consent_button_positive">Që të përmblidhet, shkarkojeni</string>
   <!-- Button text for the consent to download an on-device model denying download consent -->
@@ -99,6 +107,8 @@
   <string name="mozac_ai_controls_page_summary_description">Faqet dhe përmbledhjet s’depozitohen kund kurrë.</string>
   <!-- Button text for the Error dismiss button on Shake to Summarize -->
   <string name="mozac_summarize_error_dissmiss">Hidhe tej</string>
+  <!-- Title for the Mozilla account sign-in screen, shown when summarization results in a connection failure. -->
+  <string name="mozac_summarize_fxa_sign_in_title">Që të bëhet përmbledhje, bëni hyrjen</string>
   <!-- Message on the sign-in screen, inviting the user to continue with an existing Mozilla account or create a new one -->
   <string xmlns:ns0="http://schemas.android.com/tools" name="mozac_summarize_fxa_sign_in_message" ns0:ignore="BrandUsage">Që të vazhdohet, përdorni llogarinë tuaj Mozilla, ose krijoni një të re, për t’ia filluar.</string>
   <!-- Label for the button that starts the sign-in flow -->
