@@ -450,10 +450,10 @@ index 0ccee55df4..2d27ffad2e 100644
  rtc_library("default_task_queue_factory") {
    visibility = [ "*" ]
 diff --git a/api/transport/BUILD.gn b/api/transport/BUILD.gn
-index f6d7f45eaa..21b4a13d3b 100644
+index dfd086d031..779705fe4b 100644
 --- a/api/transport/BUILD.gn
 +++ b/api/transport/BUILD.gn
-@@ -96,6 +96,7 @@ rtc_source_set("sctp_transport_factory_interface") {
+@@ -98,6 +98,7 @@ rtc_source_set("sctp_transport_factory_interface") {
  }
  
  rtc_library("stun_types") {
@@ -461,7 +461,7 @@ index f6d7f45eaa..21b4a13d3b 100644
    visibility = [ "*" ]
    sources = [
      "stun.cc",
-@@ -120,6 +121,7 @@ rtc_library("stun_types") {
+@@ -122,6 +123,7 @@ rtc_library("stun_types") {
      "//third_party/abseil-cpp/absl/strings:string_view",
    ]
  }
@@ -470,7 +470,7 @@ index f6d7f45eaa..21b4a13d3b 100644
  if (rtc_include_tests) {
    rtc_source_set("test_feedback_generator_interface") {
 diff --git a/call/BUILD.gn b/call/BUILD.gn
-index 406dff1d98..8296773659 100644
+index 4b20b6420a..7e6d717e5b 100644
 --- a/call/BUILD.gn
 +++ b/call/BUILD.gn
 @@ -56,7 +56,7 @@ rtc_library("call_interfaces") {
