@@ -10,8 +10,8 @@ origin:
 
   url: https://gitlab.freedesktop.org/freetype/freetype
 
-  release: d7339729da576614cbf107d04a72924d21f7ec5a (2026-11-17T18:15:46.000-05:00).
-  revision: d7339729da576614cbf107d04a72924d21f7ec5a
+  release: 68db2bb4a471c2e3883697961b4f2244b245aed3 (2026-11-25T10:23:32.000+00:00).
+  revision: 68db2bb4a471c2e3883697961b4f2244b245aed3
 
   license: FTL
   license-file: docs/FTL.TXT
