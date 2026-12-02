@@ -63,6 +63,7 @@ KeymapWrapper::RepeatState KeymapWrapper::sRepeatState =
 
 #ifdef MOZ_WAYLAND
 uint32_t KeymapWrapper::sLastRepeatableSerial = 0;
+guint KeymapWrapper::sLockedOnlyModifiers = 0;
 #endif
 
 static const char* GetStatusName(nsEventStatus aStatus) {
@@ -908,6 +909,19 @@ GdkFilterReturn KeymapWrapper::FilterEvents(GdkXEvent* aXEvent,
 #endif
 
 #ifdef MOZ_WAYLAND
+/* static */
+void KeymapWrapper::SetWaylandModifierState(uint32_t aDepressed,
+                                            uint32_t aLatched,
+                                            uint32_t aLocked) {
+  // The low 8 bits are the XKB real modifiers (Shift, Lock, Control,
+  // Mod1-Mod5), which use the same bit positions as GdkModifierType.
+  sLockedOnlyModifiers = aLocked & ~(aDepressed | aLatched) & 0xFF;
+  MOZ_LOG(gKeyLog, LogLevel::Info,
+          ("KeymapWrapper::SetWaylandModifierState(aDepressed=0x%X, "
+           "aLatched=0x%X, aLocked=0x%X), sLockedOnlyModifiers=0x%X",
+           aDepressed, aLatched, aLocked, sLockedOnlyModifiers));
+}
+
 // static
 void KeymapWrapper::KeyboardHandlerForWayland(uint32_t aSerial,
                                               uint32_t aHardwareKeycode,
@@ -1104,8 +1118,27 @@ uint32_t KeymapWrapper::ComputeKeyModifiers(guint aGdkModifierState) {
       keymapWrapper->AreModifiersActive(META, aGdkModifierState)) {
     keyModifiers |= MODIFIER_META;
   }
-  if (keymapWrapper->AreModifiersActive(LEVEL3, aGdkModifierState) ||
-      keymapWrapper->AreModifiersActive(LEVEL5, aGdkModifierState)) {
+  // AltGraph means a key held down, so leave out Level3/Level5 bits that are
+  // only locked.
+  //
+  // A real modifier can be shared: `scrolllock:mod3` puts Scroll Lock on Mod3,
+  // where LevelFive also lives. A locked Scroll Lock then looks like Level5 in
+  // the merged GDK state and every event would carry AltGraph, which e.g.
+  // makes <input type=range> ignore all mouse presses. A locked modifier is a
+  // lock state, like Caps Lock not reporting Shift.
+  //
+  // sLockedOnlyModifiers is the latest wl_keyboard.modifiers state, which can
+  // be newer than the GDK event being handled. When a lock and a key press on
+  // the same modifier change within one batch of Wayland messages, that one
+  // event can get the wrong AltGraph: a Level5 key released right after a
+  // click while Mod3 is locked loses AltGraph, and a click right before
+  // Scroll Lock is turned off keeps it.
+  guint altGraphState = aGdkModifierState;
+#ifdef MOZ_WAYLAND
+  altGraphState &= ~sLockedOnlyModifiers;
+#endif
+  if (keymapWrapper->AreModifiersActive(LEVEL3, altGraphState) ||
+      keymapWrapper->AreModifiersActive(LEVEL5, altGraphState)) {
     keyModifiers |= MODIFIER_ALTGRAPH;
   }
   if (keymapWrapper->AreModifiersActive(CAPS_LOCK, aGdkModifierState)) {

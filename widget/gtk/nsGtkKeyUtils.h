@@ -260,6 +260,17 @@ class KeymapWrapper {
   static void KeyboardHandlerForWayland(uint32_t aSerial,
                                         uint32_t aHardwareKeycode,
                                         uint32_t aState);
+
+  /**
+   * Record the compositor's modifier state from wl_keyboard.modifiers.
+   *
+   * GDK merges depressed, latched and locked modifiers into one state per
+   * event, so this is the only place we can tell a locked modifier from a
+   * held one. ComputeKeyModifiers() uses it to keep a locked Level3/Level5
+   * modifier from being reported as AltGraph.
+   */
+  static void SetWaylandModifierState(uint32_t aDepressed, uint32_t aLatched,
+                                      uint32_t aLocked);
   static void ClearKeymap();
 
   /**
@@ -404,6 +415,9 @@ class KeymapWrapper {
 #ifdef MOZ_WAYLAND
   xkb_keymap* mXkbKeymap = nullptr;
   static uint32_t sLastRepeatableSerial;
+  // Real modifier bits (the GdkModifierType low byte) that the compositor
+  // reports as locked but not held or latched.
+  static guint sLockedOnlyModifiers;
 #endif
 
   /**
