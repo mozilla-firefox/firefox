@@ -42,7 +42,7 @@ index be3cdc4ec2..54730e2f0b 100644
  uint32_t DeviceInfoPipeWire::NumberOfDevices() {
    RTC_CHECK(pipewire_session_);
 diff --git a/modules/video_capture/linux/pipewire_session.cc b/modules/video_capture/linux/pipewire_session.cc
-index 90635dd735..3f50aee9d8 100644
+index 177899a3ff..01e496be9b 100644
 --- a/modules/video_capture/linux/pipewire_session.cc
 +++ b/modules/video_capture/linux/pipewire_session.cc
 @@ -37,6 +37,7 @@
@@ -53,7 +53,7 @@ index 90635dd735..3f50aee9d8 100644
  #include "modules/video_capture/linux/pipewire_video_sizes.h"
  #include "modules/video_capture/video_capture_defines.h"
  #include "modules/video_capture/video_capture_options.h"
-@@ -347,6 +348,30 @@ void PipeWireSession::InitPipeWire(int fd) {
+@@ -349,6 +350,30 @@ void PipeWireSession::InitPipeWire(int fd) {
      Finish(VideoCaptureOptions::Status::ERROR);
  }
  
@@ -84,7 +84,7 @@ index 90635dd735..3f50aee9d8 100644
  RTC_NO_SANITIZE("cfi-icall")
  bool PipeWireSession::StartPipeWire(int fd) {
    pw_initializer_ = std::make_unique<PipeWireInitializer>();
-@@ -419,6 +444,21 @@ void PipeWireSession::PipeWireSync() {
+@@ -421,6 +446,21 @@ void PipeWireSession::PipeWireSync() {
    sync_seq_ = pw_core_sync(pw_core_, PW_ID_CORE, sync_seq_);
  }
  
@@ -106,7 +106,7 @@ index 90635dd735..3f50aee9d8 100644
  // static
  void PipeWireSession::OnCoreError(void* data,
                                    uint32_t id,
-@@ -480,6 +520,8 @@ void PipeWireSession::OnRegistryGlobal(void* data,
+@@ -482,6 +522,8 @@ void PipeWireSession::OnRegistryGlobal(void* data,
  
    that->nodes_.push_back(PipeWireNode::Create(that, id, props));
    that->PipeWireSync();
@@ -115,7 +115,7 @@ index 90635dd735..3f50aee9d8 100644
  }
  
  // static
-@@ -490,10 +532,15 @@ void PipeWireSession::OnRegistryGlobalRemove(void* data, uint32_t id) {
+@@ -492,10 +534,15 @@ void PipeWireSession::OnRegistryGlobalRemove(void* data, uint32_t id) {
    std::erase_if(that->nodes_, [id](const PipeWireNode::PipeWireNodePtr& node) {
      return node->id() == id;
    });
