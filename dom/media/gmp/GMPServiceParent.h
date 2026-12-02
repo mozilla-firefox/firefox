@@ -82,6 +82,18 @@ class GeckoMediaPluginServiceParent final
 
   void SendFlushFOGData(nsTArray<RefPtr<FlushFOGDataPromise>>& promises);
 
+#ifdef MOZ_WMF_CDM
+  // Removes $profileDir/gmp/$platform/mfcdm-throwaway, where the
+  // MediaFoundation CDM process keeps its throwaway stores. Runs on the GMP
+  // thread when the service starts.
+  void RemoveMFCDMThrowawayStorage();
+
+  // Creates that directory on the GMP thread and lets the MediaFoundation CDM
+  // process use it. Resolves, always with true, once the GMP thread has also
+  // run every task queued before, such as the removals at startup.
+  RefPtr<GenericPromise> EnsureMFCDMThrowawayStorage();
+#endif
+
 #if defined(XP_WIN)
   using GetUntrustedModulesDataPromise =
       PGMPParent::GetUntrustedModulesDataPromise;
@@ -119,6 +131,20 @@ class GeckoMediaPluginServiceParent final
 
   nsresult GetNodeId(const nsAString& aOrigin, const nsAString& aTopLevelOrigin,
                      const nsAString& aGMPName, nsACString& aOutId);
+
+#ifdef MOZ_WMF_CDM
+  // Creates $profileDir/gmp/$platform/$gmpName/storage/$nodeId, which a
+  // MediaFoundation CDM uses as its store, and lets the CDM process use it.
+  nsresult EnsureMFCDMStorageDir(const nsAString& aGMPName,
+                                 const nsACString& aNodeId);
+
+  already_AddRefed<nsIFile> GetMFCDMThrowawayDir();
+  void CreateMFCDMThrowawayStorage();
+
+  // GMP thread only. True once a MediaFoundation CDM process needs the
+  // throwaway storage to exist, also when creating it failed.
+  bool mMFCDMProcessNeedsThrowawayStorage = false;
+#endif
 
   void UnloadPlugins();
   void CrashPlugins();
