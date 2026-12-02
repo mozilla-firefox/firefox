@@ -921,7 +921,8 @@ void nsWindow::Show(bool aState) {
 
 #ifdef MOZ_LOGGING
   LOG("nsWindow::Show state %d frame %s\n", aState, GetFrameTag().get());
-  if (!aState && mSourceDragContext && GdkIsWaylandDisplay()) {
+  if (!aState && GdkIsWaylandDisplay() &&
+      nsDragSessionSource::IsSourceWindow(this)) {
     LOG("  closing Drag&Drop source window, D&D will be canceled!");
   }
 #endif
@@ -7621,14 +7622,10 @@ void nsWindow::OnUnmap() {
     mIsMapped = false;
     mHasReceivedSizeAllocate = false;
 
-    if (mSourceDragContext) {
-      static auto sGtkDragCancel =
-          (void (*)(GdkDragContext*))dlsym(RTLD_DEFAULT, "gtk_drag_cancel");
-      if (sGtkDragCancel) {
-        LOGDRAG("nsWindow::OnUnmap() Drag cancel");
-        sGtkDragCancel(mSourceDragContext);
-        mSourceDragContext = nullptr;
-      }
+    if (RefPtr<nsDragSessionSource> dragSession =
+            nsDragSessionSource::GetForSourceWindow(this)) {
+      LOGDRAG("nsWindow::OnUnmap() Drag cancel");
+      dragSession->CancelGtkDrag();
     }
 
     // Reset scale for hidden windows
@@ -7665,12 +7662,11 @@ void nsWindow::NotifyOcclusionState(OcclusionState aState) {
   }
 }
 
-void nsWindow::SetDragSource(GdkDragContext* aSourceDragContext) {
-  mSourceDragContext = aSourceDragContext;
+void nsWindow::SetIsDragSource(bool aIsDragSource) {
   if (IsPopup() &&
       (widget::GdkIsWaylandDisplay() || widget::IsXWaylandProtocol())) {
     if (auto* menuPopupFrame = GetPopupFrame()) {
-      menuPopupFrame->SetIsDragSource(!!aSourceDragContext);
+      menuPopupFrame->SetIsDragSource(aIsDragSource);
     }
   }
 }

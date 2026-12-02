@@ -384,34 +384,32 @@ nsresult nsDragSessionSource::InvokeDragSessionImpl(
   GdkDragContext* context = gtk_drag_begin_with_coordinates(
       mHiddenWidget, sourceList, action, 1,
       existingEvent ? existingEvent : &fakeEvent, -1, -1);
+  gtk_target_list_unref(sourceList);
+  if (!context) {
+    LOGDRAGSERVICE("  gtk_drag_begin_with_coordinates() failed");
+    return NS_ERROR_FAILURE;
+  }
 
+  mSourceDragContext = context;
   if (originGdkWindow) {
     mSourceWindow = nsWindow::GetWindow(originGdkWindow);
     if (mSourceWindow) {
-      mSourceWindow->SetDragSource(context);
+      mSourceWindow->SetIsDragSource(true);
     }
   }
 
   LOGDRAGSERVICE("  GdkDragContext [%p] nsWindow [%p]", context,
                  mSourceWindow.get());
 
-  nsresult rv;
-  if (context) {
-    sGrabWidget = gtk_window_group_get_current_grab(window_group);
-    if (sGrabWidget) {
-      g_object_ref(sGrabWidget);
-      g_signal_connect(sGrabWidget, "event-after",
-                       G_CALLBACK(OnSourceGrabEventAfter), this);
-    }
-    mEndDragPoint = LayoutDeviceIntPoint(-1, -1);
-    rv = NS_OK;
-  } else {
-    rv = NS_ERROR_FAILURE;
+  sGrabWidget = gtk_window_group_get_current_grab(window_group);
+  if (sGrabWidget) {
+    g_object_ref(sGrabWidget);
+    g_signal_connect(sGrabWidget, "event-after",
+                     G_CALLBACK(OnSourceGrabEventAfter), this);
   }
+  mEndDragPoint = LayoutDeviceIntPoint(-1, -1);
 
-  gtk_target_list_unref(sourceList);
-
-  return rv;
+  return NS_OK;
 }
 
 nsresult nsDragSessionSource::EndDragSessionImpl(bool aDoneDrag,
@@ -444,11 +442,58 @@ nsresult nsDragSessionSource::EndDragSessionImpl(bool aDoneDrag,
 
   // We're done with the drag context.
   if (mSourceWindow) {
-    mSourceWindow->SetDragSource(nullptr);
+    mSourceWindow->SetIsDragSource(false);
     mSourceWindow = nullptr;
   }
 
-  return nsDragSession::EndDragSessionImpl(aDoneDrag, aKeyModifiers);
+  nsresult rv = nsDragSession::EndDragSessionImpl(aDoneDrag, aKeyModifiers);
+
+  // Ending the session mid-drag must end the GTK drag too.
+  //
+  // This must come after the base class ended the session: gtk_drag_cancel()
+  // runs SourceEndDragSession() synchronously, which would otherwise take this
+  // for a user cancel and report that in dragend.
+  if (mGtkSourceEnding) {
+    mSourceDragContext = nullptr;
+  } else if (mSourceDragContext) {
+    LOGDRAGSERVICE("  GTK drag is still running, cancel it");
+    // Nothing may read the drag data once the session has ended, so release
+    // it before cancelling the GTK drag.
+    mSourceDataItems = nullptr;
+    CancelGtkDrag();
+  }
+
+  return rv;
+}
+
+void nsDragSessionSource::CancelGtkDrag() {
+  RefPtr<GdkDragContext> context = std::move(mSourceDragContext);
+  if (!context) {
+    return;
+  }
+  // TODO(bug 1979296): Remove the dlsym once we require GTK 3.16.
+  static auto sGtkDragCancel =
+      (void (*)(GdkDragContext*))dlsym(RTLD_DEFAULT, "gtk_drag_cancel");
+  if (sGtkDragCancel) {
+    sGtkDragCancel(context);
+  }
+}
+
+/* static */
+already_AddRefed<nsDragSessionSource> nsDragSessionSource::GetForSourceWindow(
+    nsWindow* aWindow) {
+  RefPtr<nsDragService> dragService = nsDragService::GetInstance();
+  if (!dragService) {
+    return nullptr;
+  }
+  // Every parent-process session of the GTK drag service is one of ours.
+  RefPtr<nsDragSessionSource> session = static_cast<nsDragSessionSource*>(
+      dragService->GetCurrentSession(aWindow));
+  if (!session || !session->mSourceDragContext ||
+      session->mSourceWindow != aWindow) {
+    return nullptr;
+  }
+  return session.forget();
 }
 
 void nsDragSessionSource::EndDragSessionMainThread() {
@@ -487,12 +532,11 @@ void nsDragSessionSource::SourceEndDragSession(GdkDragContext* aContext,
   LOGDRAGSERVICE("SourceEndDragSession(%p) result %s\n", aContext,
                  kGtkDragResults[aResult]);
 
-  // GTK drops its last reference right after drag-end, so reset ours now.
-  //
-  // Clearing only from EndDragSessionImpl is not enough (bug 2058661): that
-  // runs from an async runnable, by which point the pointer already dangles.
+  // The GTK drag is over, so there is nothing left to cancel. Don't wait for
+  // EndDragSessionImpl(), which runs from an async runnable (bug 2058661).
+  mSourceDragContext = nullptr;
   if (mSourceWindow) {
-    mSourceWindow->SetDragSource(nullptr);
+    mSourceWindow->SetIsDragSource(false);
   }
 
   mSourceDataItems = nullptr;

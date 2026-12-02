@@ -11,6 +11,7 @@
 #include "mozilla/gfx/Logging.h"
 #include "mozilla/webrender/WebRenderTypes.h"
 #include "nsAppShell.h"
+#include "nsDragSessionSource.h"
 #include "nsGtkKeyUtils.h"
 #include "nsGtkUtils.h"
 #include "nsMenuPopupFrame.h"
@@ -1078,7 +1079,7 @@ void nsWindowWaylandPopupGtk::WaylandPopupHierarchyHideByLayout(
   while (popup) {
     // Don't check closed popups and drag source popups and tooltips.
     if (!popup->mPopupClosed && popup->mPopupType != PopupType::Tooltip &&
-        !popup->mSourceDragContext) {
+        !nsDragSessionSource::IsSourceWindow(popup)) {
       if (!popup->IsPopupInLayoutPopupChain(aLayoutWidgetHierarchy,
                                             /* aMustMatchParent */ false)) {
         LOG("  hidding popup [%p]", popup);

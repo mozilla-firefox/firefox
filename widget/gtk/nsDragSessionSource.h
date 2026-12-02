@@ -5,6 +5,7 @@
 #ifndef nsDragSessionSource_h_
 #define nsDragSessionSource_h_
 
+#include "GRefPtr.h"
 #include "nsDragService.h"
 
 class nsICookieJarSettings;
@@ -63,6 +64,18 @@ class nsDragSessionSource : public nsDragSession {
   void MarkAsActive() { mActive = true; }
   bool IsActive() const { return mActive; }
 
+  // The current drag session, if its GTK drag started from aWindow and is
+  // still running.
+  static already_AddRefed<nsDragSessionSource> GetForSourceWindow(
+      nsWindow* aWindow);
+  static bool IsSourceWindow(nsWindow* aWindow) {
+    return !!RefPtr<nsDragSessionSource>(GetForSourceWindow(aWindow));
+  }
+
+  // Cancel our GTK drag if it is still running. GTK reports the end through
+  // SourceEndDragSession() before this returns.
+  void CancelGtkDrag();
+
  protected:
   virtual ~nsDragSessionSource();
 
@@ -80,6 +93,8 @@ class nsDragSessionSource : public nsDragSession {
 
   // The source of our drags
   GtkWidget* mHiddenWidget;
+  // The GTK drag we started, while it is running.
+  RefPtr<GdkDragContext> mSourceDragContext;
   // Workaround for Bug 1979719. We consider D&D session running only after
   // first "move" event on Wayland.
   bool mActive = false;

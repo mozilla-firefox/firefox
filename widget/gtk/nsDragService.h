@@ -206,6 +206,10 @@ class nsDragSession : public nsBaseDragSession {
 
   bool mDragTaskSourceFinished = false;
 
+  // GTK is ending our source drag on its own: set once we answered a drop on
+  // our window with DropFinish().
+  bool mGtkSourceEnding = false;
+
   // Where the drag begins. We need to keep it open on Wayland.
   RefPtr<nsWindow> mSourceWindow;
 

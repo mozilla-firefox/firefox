@@ -400,7 +400,8 @@ class nsWindow : public nsIWidget {
                          const LayoutDeviceIntPoint& aRefPoint, guint aTime);
   static void UpdateDragStatus(GdkDragContext* aDragContext,
                                nsIDragService* aDragService);
-  void SetDragSource(GdkDragContext* aSourceDragContext);
+  // Keep a popup open while a GTK drag we started from it runs (Wayland).
+  void SetIsDragSource(bool aIsDragSource);
 
   WidgetEventTime GetWidgetEventTime(guint32 aEventTime);
   mozilla::TimeStamp GetEventTimeStamp(guint32 aEventTime);
@@ -959,8 +960,6 @@ class nsWindow : public nsIWidget {
   // XDG_ACTIVATION_TOKEN/DESKTOP_STARTUP_ID) env vars.
   nsCString mWindowActivationTokenFromEnv;
   mozilla::widget::WindowSurfaceProvider mSurfaceProvider;
-  GdkDragContext* mSourceDragContext = nullptr;
-  bool mSourceDragContextActive = false;
   mozilla::Sides mResizableEdges{mozilla::SideBits::eAll};
   // Running in kiosk mode and requested to stay on specified monitor.
   // If monitor is removed minimize the window.

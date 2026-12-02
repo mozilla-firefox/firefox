@@ -945,6 +945,7 @@ void nsDragSession::DispatchDropEvent() {
 
   // Deliver message to OS
   DropFinish(mCanDrop);
+  mGtkSourceEnding = true;
 }
 
 int nsDragSession::RunScheduledTaskCallback(void* aData) {
