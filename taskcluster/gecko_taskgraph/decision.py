@@ -39,6 +39,7 @@ from .util.bugbug import (
     PUSH_SCHEDULES_ENV,
     SUPPORTED_PROJECTS,
     is_try_auto,
+    push_rev,
     push_schedules,
     read_push_schedules_data,
     start_push_schedules,
@@ -350,13 +351,13 @@ def taskgraph_decision(options, parameters, bugbug_result_path=None):
         bugbug_data = None
         if push_schedules.cache_info().currsize > 0:
             bugbug_data = push_schedules(
-                tgg.parameters["project"], tgg.parameters["head_rev"]
+                tgg.parameters["project"], push_rev(tgg.parameters)
             )
         elif bugbug_result_path:
             bugbug_data = read_push_schedules_data(
                 bugbug_result_path,
                 tgg.parameters["project"],
-                tgg.parameters["head_rev"],
+                push_rev(tgg.parameters),
             )
         if bugbug_data is not None:
             write_artifact("bugbug-push-schedules.json", bugbug_data)
@@ -631,7 +632,10 @@ def shared_bugbug_query(options):
     result_dir = tempfile.mkdtemp(prefix="bugbug-")
     result_path = os.path.join(result_dir, "bugbug-push-schedules.json")
     os.environ[PUSH_SCHEDULES_ENV] = result_path
-    proc = start_push_schedules(options["project"], options["head_rev"], result_path)
+    # The parameters aren't resolved yet; comm decision tasks get the comm
+    # revision from the environment.
+    rev = os.environ.get("COMM_HEAD_REV") or options["head_rev"]
+    proc = start_push_schedules(options["project"], rev, result_path)
     try:
         yield result_path
     finally:

@@ -97,6 +97,12 @@ def is_try_auto(params):
     return "try_auto" in params.get("filters", [])
 
 
+def push_rev(params):
+    """The revision bugbug knows the push by. Pushes to comm projects are made to
+    the comm repository, so it is the comm revision rather than the gecko one."""
+    return params.get("comm_head_rev") or params["head_rev"]
+
+
 def _new_session():
     s = requests.Session()
     s.headers.update({"X-API-KEY": "gecko-taskgraph"})

@@ -18,6 +18,7 @@ from gecko_taskgraph.util.bugbug import (
     SUPPORTED_PROJECTS,
     BugbugTimeoutException,
     get_confidence_threshold,
+    push_rev,
     push_schedules,
 )
 from gecko_taskgraph.util.hg import get_push_data
@@ -163,7 +164,7 @@ class BugBugPushSchedules(OptimizationStrategy):
 
         current_push_id = int(params["pushlog_id"])
 
-        rev = params["head_rev"]
+        rev = push_rev(params)
 
         if self.timedout:
             return registry[self.fallback].should_remove_task(task, params, importance)
@@ -178,7 +179,7 @@ class BugBugPushSchedules(OptimizationStrategy):
 
         for push_id in range(start_push_id, current_push_id + 1):
             if push_id == current_push_id:
-                rev = params["head_rev"]
+                rev = push_rev(params)
             else:
                 rev = push_data[push_id]["changesets"][-1]
 

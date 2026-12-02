@@ -28,6 +28,7 @@ from gecko_taskgraph.util.bugbug import (
     BugbugTimeoutException,
     get_confidence_threshold,
     is_try_auto,
+    push_rev,
     push_schedules,
 )
 
@@ -559,7 +560,7 @@ class BugbugLoader(DefaultLoader):
             return manifests
 
         try:
-            data = push_schedules(self.params["project"], self.params["head_rev"])
+            data = push_schedules(self.params["project"], push_rev(self.params))
         except (BugbugTimeoutException, RetryError) as e:
             if is_try_auto(self.params):
                 raise BugbugTimeoutException(
