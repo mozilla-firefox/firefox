@@ -6,18 +6,14 @@ package org.mozilla.focus.components
 
 import android.content.Context
 import androidx.annotation.VisibleForTesting
-import mozilla.components.ExperimentalAndroidComponentsApi
 import mozilla.components.browser.engine.gecko.GeckoEngine
 import mozilla.components.browser.engine.gecko.fetch.GeckoViewFetchClient
 import mozilla.components.concept.engine.DefaultSettings
 import mozilla.components.concept.engine.Engine
 import mozilla.components.concept.engine.EngineSession
 import mozilla.components.concept.engine.EngineSession.TrackingProtectionPolicy.CookiePolicy
-import mozilla.components.concept.engine.preferences.Branch
-import mozilla.components.concept.engine.preferences.SetBrowserPreference
 import mozilla.components.concept.fetch.Client
 import mozilla.components.lib.crash.handler.CrashHandlerService
-import mozilla.components.support.base.log.logger.Logger
 import org.mozilla.focus.R
 import org.mozilla.focus.components.EngineProvider.getCookiePolicy
 import org.mozilla.focus.components.EngineProvider.getOrCreateRuntime
@@ -272,28 +268,4 @@ object EngineProvider {
             engine.settings.safeBrowsingPolicy = arrayOf(EngineSession.SafeBrowsingPolicy.NONE)
         }
     }
-
-    /**
-     * Keeps tracking protection on the URL classifier instead of the ContentClassifier.
-     *
-     * @param engine The [Engine] to set the preferences on.
-     */
-    @OptIn(ExperimentalAndroidComponentsApi::class)
-    fun keepUrlClassifierTrackingProtection(engine: Engine) {
-        engine.setBrowserPrefs(
-            listOf(
-                SetBrowserPreference.setIntPref(CONTENT_CLASSIFIER_MIRROR_MODE_PREF, 0, Branch.USER),
-                SetBrowserPreference.setBoolPref(DISABLE_URL_CLASSIFIER_PREF, false, Branch.USER),
-            ),
-            onSuccess = {},
-            onError = { Logger.warn("Failed to keep tracking protection on the URL classifier", it) },
-        )
-    }
-
-    @VisibleForTesting
-    internal const val CONTENT_CLASSIFIER_MIRROR_MODE_PREF = "privacy.trackingprotection.content.mirror.mode"
-
-    @VisibleForTesting
-    internal const val DISABLE_URL_CLASSIFIER_PREF =
-        "privacy.trackingprotection.urlclassifier.disable_for_channel_classifier"
 }

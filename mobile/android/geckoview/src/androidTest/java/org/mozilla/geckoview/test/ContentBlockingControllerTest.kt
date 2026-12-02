@@ -6,7 +6,6 @@ http://creativecommons.org/publicdomain/zero/1.0/ */
 
 package org.mozilla.geckoview.test
 
-import android.net.Uri
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.MediumTest
 import org.hamcrest.Matchers.containsString
@@ -20,7 +19,6 @@ import org.mozilla.geckoview.ContentBlocking
 import org.mozilla.geckoview.ContentBlocking.AntiTracking
 import org.mozilla.geckoview.ContentBlockingController
 import org.mozilla.geckoview.GeckoSession
-import org.mozilla.geckoview.GeckoSessionSettings
 import org.mozilla.geckoview.test.rule.GeckoSessionTestRule.AssertCalled
 
 @RunWith(AndroidJUnit4::class)
@@ -306,7 +304,6 @@ class ContentBlockingControllerTest : BaseSessionTest() {
     fun getLog() {
         val category = ContentBlocking.AntiTracking.TEST
         sessionRule.runtime.settings.contentBlocking.setAntiTracking(category)
-        useContentClassifierTestTracker("trackertest.org")
         mainSession.settings.useTrackingProtection = true
         mainSession.loadTestPath(TRACKERS_PATH)
 
@@ -337,63 +334,6 @@ class ContentBlockingControllerTest : BaseSessionTest() {
                 }
             }
         )
-    }
-
-    @Test
-    fun contentClassifierFollowsSessionTrackingProtection() {
-        useContentClassifierTestTracker(
-            "tracking.example.com",
-            mapOf(
-                "privacy.trackingprotection.content.mirror.mode" to 1,
-                "privacy.trackingprotection.urlclassifier.disable_for_channel_classifier" to true,
-            ),
-        )
-
-        mainSession.settings.useTrackingProtection = true
-        mainSession.loadTestPath(TRACKERS_PATH)
-        mainSession.waitForPageStop()
-        assertThat(
-            "Tracker is blocked with tracking protection on",
-            hasBlockedTracker(mainSession, "tracking.example.com"),
-            equalTo(true),
-        )
-
-        val session =
-            sessionRule.createOpenSession(
-                GeckoSessionSettings.Builder(mainSession.settings).useTrackingProtection(false).build()
-            )
-        session.loadTestPath(TRACKERS_PATH)
-        session.waitForPageStop()
-        assertThat(
-            "Tracker is not blocked with tracking protection off",
-            hasBlockedTracker(session, "tracking.example.com"),
-            equalTo(false),
-        )
-    }
-
-    private fun useContentClassifierTestTracker(
-        host: String,
-        prefs: Map<String, Any> = emptyMap(),
-    ) {
-        sessionRule.setPrefsUntilTestEndAndWaitForContentClassifier(
-            prefs +
-                mapOf(
-                    "privacy.trackingprotection.content.testing" to true,
-                    "privacy.trackingprotection.content.testing.use_test_trackers_engines" to true,
-                    "privacy.trackingprotection.content.protection.test_list_urls" to
-                        "data:text/plain," + Uri.encode("||$host^\n"),
-                )
-        )
-    }
-
-    private fun hasBlockedTracker(session: GeckoSession, host: String): Boolean {
-        val log = sessionRule.waitForResult(sessionRule.runtime.contentBlockingController.getLog(session))
-        return log.orEmpty().any { entry ->
-            entry.origin.contains(host) &&
-                entry.blockingData.any {
-                    it.blocked && it.category == ContentBlockingController.Event.BLOCKED_TRACKING_CONTENT
-                }
-        }
     }
 
     @Test
