@@ -444,6 +444,27 @@ security_and_privacy:
       - tree-stable
       - functional2
     tier: 2
+self_test:
+  test_driver_firefox_options:
+    result: pass
+    splits:
+      - diagnostic
+    tier: 2
+  test_driver_prefs_override:
+    result: pass
+    splits:
+      - diagnostic
+    tier: 2
+  test_driver_quits_after_pdf_edit:
+    result: pass
+    splits:
+      - diagnostic
+    tier: 2
+  test_shared_fixtures:
+    result: pass
+    splits:
+      - diagnostic
+    tier: 2
 session_restore:
   test_closed_tabs_from_multiple_windows_shown_in_library_menu:
     result: pass

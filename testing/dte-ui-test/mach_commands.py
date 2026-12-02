@@ -123,6 +123,9 @@ def move_tests(manifest: dict, condition: str, overwrite=False) -> list:
     "--dry-run", action="store_true", help="Print what would have run and exit"
 )
 @CommandArgument(
+    "--local", action="store_true", help="Run tasks locally; use xdist and local build"
+)
+@CommandArgument(
     "--move-tests",
     default=None,
     help="Move tests from DTE_TEST_ORIGIN that match key=value, or `all`",
@@ -138,10 +141,6 @@ def move_tests(manifest: dict, condition: str, overwrite=False) -> list:
     help="Execute tests by entries in the `split` field in key",
 )
 def build(command_context, binary_path, **kwargs):
-    return run_tests(binary_path, **kwargs)
-
-
-def run_tests(binary_path, **kwargs):
     import pytest
 
     manifest_loc = dte_root / environ.get("TEST_KEY", DEFAULT_KEY)
@@ -173,6 +172,11 @@ def run_tests(binary_path, **kwargs):
         if not selected:
             raise ValueError("All tests eliminated by command line arguments")
         cmd = [str(dte_root / test) for test in selected if (dte_root / test).is_file()]
+
+    if kwargs.get("local"):
+        if binary_path is None:
+            environ["LOCAL_FX"] = command_context.get_binary_path()
+        flags.extend(["-n", "auto"])
 
     if binary_path is not None:
         environ["LOCAL_FX"] = binary_path

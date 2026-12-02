@@ -9,7 +9,7 @@ from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait
 
 FORM_PDF = (
-    Path(__file__).resolve().parents[3]
+    Path(__file__).resolve().parents[4]
     / "toolkit/components/pdfjs/test/file_pdfjs_form.pdf"
 )
 QUIT_TIMEOUT = 30
