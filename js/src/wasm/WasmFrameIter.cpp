@@ -1630,11 +1630,10 @@ static void AssertNoWasmExitFPInJitExit(MacroAssembler& masm) {
 }
 
 void wasm::GenerateJitExitPrologue(MacroAssembler& masm,
-                                   ImportOffsets* offsets) {
+                                   CallableOffsets* offsets) {
   masm.haltingAlign(CodeAlignment);
 
   GenerateCallablePrologue(masm, &offsets->begin);
-  offsets->afterFallbackCheck = offsets->begin;
 
   AssertNoWasmExitFPInJitExit(masm);
 
@@ -2019,14 +2018,6 @@ bool js::wasm::StartUnwinding(const RegisterState& registers,
       offsetFromEntry = offsetInCode - codeRange->funcCheckedCallEntry();
     } else {
       offsetFromEntry = offsetInCode - codeRange->funcUncheckedCallEntry();
-    }
-  } else if (codeRange->isImportJitExit()) {
-    if (offsetInCode < codeRange->importJitExitEntry()) {
-      // Anything above entry shall not change stack/frame pointer --
-      // collapse this code into single point.
-      offsetFromEntry = 0;
-    } else {
-      offsetFromEntry = offsetInCode - codeRange->importJitExitEntry();
     }
   } else {
     offsetFromEntry = offsetInCode - codeRange->begin();

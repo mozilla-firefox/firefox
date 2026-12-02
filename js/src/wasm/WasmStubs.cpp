@@ -2175,7 +2175,7 @@ static bool GenerateImportJitExit(MacroAssembler& masm,
                                   uint32_t funcImportInstanceOffset,
                                   const FuncType& funcType,
                                   unsigned funcImportIndex, Label* throwLabel,
-                                  ImportOffsets* offsets) {
+                                  CallableOffsets* offsets) {
   AutoCreatedBy acb(masm, "GenerateImportJitExit");
 
   AssertExpectedSP(masm);
@@ -3814,7 +3814,7 @@ bool wasm::GenerateStubs(const CodeMetadata& codeMeta,
       continue;
     }
 
-    ImportOffsets jitOffsets;
+    CallableOffsets jitOffsets;
     if (!GenerateImportJitExit(
             masm, codeMeta.offsetOfFuncImportInstanceData(funcIndex), funcType,
             funcIndex, &throwLabel, &jitOffsets)) {

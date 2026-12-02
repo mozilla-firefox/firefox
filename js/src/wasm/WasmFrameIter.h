@@ -42,7 +42,6 @@ class Instance;
 class Instance;
 
 struct CallableOffsets;
-struct ImportOffsets;
 struct FuncOffsets;
 struct Offsets;
 class Frame;
@@ -625,7 +624,8 @@ void GenerateExitEpilogue(jit::MacroAssembler& masm, ExitReason reason,
 void GenerateMinimalPrologue(jit::MacroAssembler& masm, uint32_t* entry);
 void GenerateMinimalEpilogue(jit::MacroAssembler& masm, uint32_t* ret);
 
-void GenerateJitExitPrologue(jit::MacroAssembler& masm, ImportOffsets* offsets);
+void GenerateJitExitPrologue(jit::MacroAssembler& masm,
+                             CallableOffsets* offsets);
 void GenerateJitExitEpilogue(jit::MacroAssembler& masm,
                              CallableOffsets* offsets);
 
