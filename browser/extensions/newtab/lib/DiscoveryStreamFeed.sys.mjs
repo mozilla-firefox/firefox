@@ -1128,10 +1128,7 @@ export class DiscoveryStreamFeed {
 
         feedPromise
           .then(feed => {
-            // I think we could reduce doing this for cache fetches.
-            // Bug https://bugzilla.mozilla.org/show_bug.cgi?id=1606277
-            // We can remove filterRecommendations once ESR catches up to bug 1932196
-            newFeeds[url] = this.filterRecommendations(feed);
+            newFeeds[url] = feed;
             sendUpdate({
               type: at.DISCOVERY_STREAM_FEED_UPDATE,
               data: {
@@ -1154,29 +1151,6 @@ export class DiscoveryStreamFeed {
         newFeedsPromises.push(feedPromise);
       }
     };
-  }
-
-  // This filters just recommendations using NewTabUtils.blockedLinks only.
-  // This is essentially a sync blocked links filter. filterBlocked is async.
-  // See bug 1606277.
-  filterRecommendations(feed) {
-    if (feed?.data?.recommendations?.length) {
-      const recommendations = feed.data.recommendations.filter(item => {
-        const blocked = lazy.NewTabUtils.blockedLinks.isBlocked({
-          url: item.url,
-        });
-        return !blocked;
-      });
-
-      return {
-        ...feed,
-        data: {
-          ...feed.data,
-          recommendations,
-        },
-      };
-    }
-    return feed;
   }
 
   /**

@@ -2415,25 +2415,6 @@ describe("DiscoveryStreamFeed", () => {
       expect(result.length).toBe(1);
       expect(result[0].url).toBe("https://not_blocked.com");
     });
-    it("filterRecommendations based on blockedlist by passing feed data", () => {
-      fakeNewTabUtils.blockedLinks.links = [{ url: "https://foo.com" }];
-      fakeNewTabUtils.blockedLinks.isBlocked = site =>
-        fakeNewTabUtils.blockedLinks.links[0].url === site.url;
-
-      const result = feed.filterRecommendations({
-        lastUpdated: 4,
-        data: {
-          recommendations: [{ url: "https://foo.com" }, { url: "test.com" }],
-        },
-      });
-
-      expect(result.lastUpdated).toBe(4);
-      expect(result.data.recommendations).toHaveLength(1);
-      expect(result.data.recommendations[0].url).toBe("test.com");
-      expect(result.data.recommendations).not.toContain(
-        fakeNewTabUtils.blockedLinks.links[0]
-      );
-    });
   });
 
   describe("#frequencyCapSpocs", () => {
