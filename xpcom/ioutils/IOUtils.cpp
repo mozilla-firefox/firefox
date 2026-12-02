@@ -2781,6 +2781,12 @@ Result<IOUtils::JsBuffer, IOUtils::IOError> IOUtils::MozLZ4::Decompress(
     return JsBuffer::CreateEmpty(aBufferKind);
   }
   auto contents = aFileContents.From(HEADER_SIZE);
+  if (contents.Length() > static_cast<size_t>(INT32_MAX) ||
+      expectedDecompressedSize > static_cast<uint32_t>(INT32_MAX)) {
+    return Err(
+        IOError(NS_ERROR_FILE_CORRUPTED,
+                "could not decompress file: invalid size in LZ4 header"_ns));
+  }
   auto result = JsBuffer::Create(aBufferKind, expectedDecompressedSize);
   if (result.isErr()) {
     return Err(IOError::WithCause(

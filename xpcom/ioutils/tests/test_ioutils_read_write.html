@@ -408,6 +408,16 @@
         "IOUtils::read fails to read corrupt LZ4 contents with a correct header"
       );
 
+      info("Test decompression of a header with a content size that does not fit in an int32_t");
+      const headerFor2GiB = [109, 111, 122, 76, 122, 52, 48, 0, 0, 0, 0, 128];
+      await IOUtils.write(tmpFileName, Uint8Array.of(...headerFor2GiB, ...badContents), { compress: false });
+
+      await Assert.rejects(
+        IOUtils.read(tmpFileName, { decompress: true }),
+        /NotReadableError: Could not read `.*': could not decompress file: invalid size in LZ4 header \(NS_ERROR_FILE_CORRUPTED\)/,
+        "IOUtils::read rejects LZ4 data whose header claims at least 2 GiB"
+      );
+
       await cleanup(tmpFileName);
     });
 
