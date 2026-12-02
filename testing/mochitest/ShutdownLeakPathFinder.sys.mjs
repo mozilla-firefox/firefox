@@ -26,6 +26,18 @@ export class ShutdownLeakPathFinder {
   }
 
   async findAndPrintPaths(leakedWindows, logger) {
+    // Name the leaking tests first: on a large heap, the capture below can
+    // outlast the harness's no-output timeout before any path is printed.
+    let countsByTest = new Map();
+    for (let { test } of leakedWindows) {
+      countsByTest.set(test, (countsByTest.get(test) ?? 0) + 1);
+    }
+    for (let [test, count] of countsByTest) {
+      logger.info(
+        `ShutdownLeakPathFinder | ${count} leaked window(s) created during ${test}`
+      );
+    }
+
     logger.info(
       "ShutdownLeakPathFinder | Capturing CC graph to find leak paths " +
         "for " +
