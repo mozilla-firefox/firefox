@@ -39,9 +39,9 @@ class LoginsCrypto(
     override suspend fun recoverFromKeyLoss(reason: KeyGenerationReason.RecoveryNeeded) {
         val telemetryEventReason =
             when (reason) {
-                is KeyGenerationReason.RecoveryNeeded.Lost -> KeyRegenerationEventReason.Lost
-                is KeyGenerationReason.RecoveryNeeded.Corrupt -> KeyRegenerationEventReason.Corrupt
-                is KeyGenerationReason.RecoveryNeeded.AbnormalState -> KeyRegenerationEventReason.Other
+                is KeyGenerationReason.RecoveryNeeded.Lost -> KeyRegenerationEventReason.LOST
+                is KeyGenerationReason.RecoveryNeeded.Corrupt -> KeyRegenerationEventReason.CORRUPT
+                is KeyGenerationReason.RecoveryNeeded.AbnormalState -> KeyRegenerationEventReason.OTHER
             }
         recordKeyRegenerationEvent(telemetryEventReason)
         try {
