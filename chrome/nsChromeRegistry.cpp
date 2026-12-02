@@ -198,8 +198,7 @@ nsresult nsChromeRegistry::Canonify(nsCOMPtr<nsIURI>& aChromeURL) {
     return NS_MutateURI(aChromeURL).SetPathQueryRef(path).Finalize(aChromeURL);
   }
 
-  // prevent directory traversals ("..")
-  // path is already unescaped once, but uris can get unescaped twice
+  // path is already unescaped.
   const char* pos = path.BeginReading();
   const char* end = path.EndReading();
   // Must start with [a-zA-Z0-9].
@@ -208,19 +207,21 @@ nsresult nsChromeRegistry::Canonify(nsCOMPtr<nsIURI>& aChromeURL) {
     return NS_ERROR_DOM_BAD_URI;
   }
   while (pos < end) {
-    switch (*pos) {
-      case ':':
-        return NS_ERROR_DOM_BAD_URI;
-      case '.':
-        if (pos[1] == '.') {
-          return NS_ERROR_DOM_BAD_URI;
-        }
+    char c = *pos;
+    if (('a' <= c && c <= 'z') || ('A' <= c && c <= 'Z') ||
+        ('0' <= c && c <= '9')) {
+      ++pos;
+      continue;
+    }
+    switch (c) {
+      case '/':
+      case '-':
+      case '_':
+      case '@':
         break;
-      case '%':
-        // chrome: URIs with double-escapes are trying to trick us.
-        // watch for %2e, and %25 in case someone triple unescapes
-        if (pos[1] == '2' &&
-            (pos[2] == 'e' || pos[2] == 'E' || pos[2] == '5')) {
+      case '.':
+        // prevent directory traversals ("..")
+        if (pos[1] == '.') {
           return NS_ERROR_DOM_BAD_URI;
         }
         break;
@@ -228,6 +229,8 @@ nsresult nsChromeRegistry::Canonify(nsCOMPtr<nsIURI>& aChromeURL) {
       case '#':
         pos = end;
         continue;
+      default:
+        return NS_ERROR_DOM_BAD_URI;
     }
     ++pos;
   }
