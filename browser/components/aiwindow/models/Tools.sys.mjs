@@ -1845,6 +1845,21 @@ export async function createAITab(
     ? " Access to some URLs was blocked."
     : "";
 
+  // If the thumbnail isn't cached, capture can make an anonymous,
+  // externally visible request even when both privateData and
+  // untrustedInput are set. The model chooses whether to include an image.
+  // Capture requires an exact match to an HTTP(S) og:image URL Firefox
+  // already recorded for one of this AITab's sources, so the model cannot
+  // rewrite the request URL.
+  if (!signal?.aborted) {
+    lazy.AITab.capturePageThumbnails(
+      result.surface,
+      result.metadata.context.urlsUsed
+    ).catch(error =>
+      lazy.console.warn("[Tool] Could not prepare Smart Page thumbnails", error)
+    );
+  }
+
   // slug addresses the page in its URL and is shared by every version, and
   // is what modify_slug takes to revise this page on a later turn. Lets a
   // later turn find this page from the conversation's tool messages.

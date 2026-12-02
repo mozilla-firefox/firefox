@@ -7,9 +7,15 @@
 
   --aitab-highlights-gap: 48px;
   --aitab-highlights-item-gap: 32px;
+  --aitab-highlights-text-item-gap: 20px;
   --aitab-highlights-item-spacing: 24px;
   --aitab-highlights-padding-block: 80px;
   --aitab-highlights-padding-inline: 118px;
+
+  @media (width > 900px) {
+    --aitab-highlights-text-item-gap: 32px;
+    --aitab-highlights-item-gap: 48px;
+  }
 }
 
 .aitab-highlights {
@@ -50,25 +56,35 @@
   list-style: none;
 }
 
-.aitab-highlight {
+.aitab-highlight,
+.aitab-highlight-text-group {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
+}
+
+@media (width > 900px) {
+  .aitab-highlight[data-has-images],
+  .aitab-highlight:not([data-has-images]) > .aitab-highlight-text-group {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+}
+
+.aitab-highlight {
+  align-items: center;
   /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   gap: var(--aitab-highlights-item-gap);
-  align-items: start;
 
-  & + & {
+  & + &:not([data-has-images]) {
     /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
     border-block-start: var(--border-width) solid var(--smartwindow-border-color);
     /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
     padding-block-start: var(--aitab-highlights-item-spacing);
   }
+}
 
-  @media (width > 900px) {
-    &:not(:only-child) {
-      grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-    }
-  }
+.aitab-highlight-text-group {
+  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
+  gap: var(--aitab-highlights-text-item-gap);
 }
 
 .aitab-highlight-statement,
