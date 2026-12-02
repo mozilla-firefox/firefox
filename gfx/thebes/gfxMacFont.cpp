@@ -15,6 +15,7 @@
 #include "gfxHarfBuzzShaper.h"
 #include "gfxPlatformMac.h"
 #include "gfxTextRun.h"
+#include "gfxUserFontSet.h"
 #include "gfxUtils.h"
 #include "mozilla/MemoryReporting.h"
 #include "mozilla/Sprintf.h"
@@ -54,6 +55,17 @@ gfxMacFont::gfxMacFont(const RefPtr<UnscaledFontMac>& aUnscaledFont,
     // for a particular fontStyle.
     AutoTArray<gfxFontVariation, 4> vars;
     aFontEntry->GetVariationsForStyle(vars, *aFontStyle);
+
+    // When using avar v2 polyfill, we need normalized variations. We convert
+    // them before the opsz adjustment below, because changing opsz can affect
+    // other axes in avar v2.
+    AutoTArray<gfxFontVariation, 4> normalized;
+    if (aFontEntry->mAvar2Polyfilled) {
+      MOZ_ASSERT(aFontEntry->mUserFontData &&
+                 aFontEntry->mUserFontData->mFontData);
+      gfxFontUtils::GetAvar2NormalizedVariations(
+          aFontEntry->mUserFontData->mFontData, vars, normalized);
+    }
 
     if (aFontEntry->HasOpticalSize()) {
       // Because of a Core Text bug, we need to ensure that if the font has
@@ -104,6 +116,24 @@ gfxMacFont::gfxMacFont(const RefPtr<UnscaledFontMac>& aUnscaledFont,
           value = aFontEntry->mAdjustedDefaultOpsz;
         }
       }
+    }
+
+    if (aFontEntry->mAvar2Polyfilled) {
+      if (aFontEntry->HasOpticalSize()) {
+        // The default of each axis in the polyfill font is 0. Keep opsz
+        // away from it, because of the Core Text bug above.
+        const uint32_t kOpszTag = HB_TAG('o', 'p', 's', 'z');
+        auto userIndex = vars.IndexOf(kOpszTag, 0, VariationTagEquals());
+        auto index = normalized.IndexOf(kOpszTag, 0, VariationTagEquals());
+        if (userIndex != vars.NoIndex && index != normalized.NoIndex &&
+            normalized[index].value == 0.0f) {
+          normalized[index].value =
+              vars[userIndex].value < aFontEntry->mOpszAxis.mDefaultValue
+                  ? -1.0f
+                  : 1.0f;
+        }
+      }
+      vars = std::move(normalized);
     }
 
     static_assert(
