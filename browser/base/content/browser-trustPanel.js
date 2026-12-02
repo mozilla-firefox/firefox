@@ -2718,7 +2718,11 @@ class TrustPanel {
 
     // Get breaches applying to the current domain...
     const breachesForSite = breaches.filter(breach => {
-      return breach.Domain && Services.eTLD.hasRootDomain(site, breach.Domain);
+      return (
+        breach.Domain &&
+        Services.eTLD.hasRootDomain(site, breach.Domain) &&
+        breach.DataClasses?.includes("Passwords")
+      );
     });
 
     // ...filter them down to those that occurred in the last year...

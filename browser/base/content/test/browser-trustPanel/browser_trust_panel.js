@@ -1224,6 +1224,54 @@ add_task(async function test_no_breach_alert_panel_with_pref_off() {
   });
 });
 
+add_task(async function test_no_breach_alert_panel_for_passwordless_breach() {
+  const emailOnlyBreach = {
+    ...TEST_BREACH,
+    DataClasses: ["Email addresses"],
+  };
+
+  let tab;
+
+  try {
+    await RemoteSettings("fxmonitor-breaches").emit("sync", {
+      data: { current: [emailOnlyBreach] },
+    });
+    tab = await BrowserTestUtils.openNewForegroundTab({
+      gBrowser,
+      opening: "https://example.org",
+      waitForLoad: true,
+    });
+
+    await UrlbarTestUtils.openTrustPanel(window);
+
+    const breachAlertSection = window.document.getElementById(
+      "trustpanel-breach-alert-section"
+    );
+    Assert.strictEqual(
+      breachAlertSection.hidden,
+      true,
+      "The breach alert section is hidden even for a breached site, because the breach did not expose passwords"
+    );
+
+    const graphicSection = window.document.getElementById(
+      "trustpanel-graphic-section"
+    );
+    Assert.equal(
+      graphicSection.hidden,
+      false,
+      "The regular graphic section is shown, even on a breached site, because the breach did not expose passwords"
+    );
+  } finally {
+    if (tab) {
+      await BrowserTestUtils.removeTab(tab);
+    }
+
+    await RemoteSettings("fxmonitor-breaches").emit("sync", {
+      data: { current: [TEST_BREACH] },
+    });
+  }
+});
+
 add_task(async function test_regular_header_with_monitor_account() {
   const sandbox = sinon.createSandbox();
   sandbox.stub(UIState, "get").returns({
