@@ -6838,12 +6838,6 @@
       "resource://messaging-system/lib/Logger.sys.mjs": [
         "../../../toolkit/components/messaging-system/lib/Logger.sys.mjs"
       ],
-      "resource://messaging-system/lib/MessagingSystemAllowlists.sys.mjs": [
-        "../../../toolkit/components/messaging-system/lib/MessagingSystemAllowlists.sys.mjs"
-      ],
-      "resource://messaging-system/lib/MessagingSystemBlocklists.sys.mjs": [
-        "../../../toolkit/components/messaging-system/lib/MessagingSystemBlocklists.sys.mjs"
-      ],
       "resource://messaging-system/lib/SpecialMessageActions.sys.mjs": [
         "../../../toolkit/components/messaging-system/lib/SpecialMessageActions.sys.mjs"
       ],

@@ -1324,8 +1324,6 @@ export interface Modules {
   "resource://gre/modules/workers/PromiseWorker.mjs": typeof import("resource://gre/modules/workers/PromiseWorker.mjs"),
   "resource://httpd-server/httpd.sys.mjs": typeof import("resource://httpd-server/httpd.sys.mjs"),
   "resource://messaging-system/lib/Logger.sys.mjs": typeof import("resource://messaging-system/lib/Logger.sys.mjs"),
-  "resource://messaging-system/lib/MessagingSystemAllowlists.sys.mjs": typeof import("resource://messaging-system/lib/MessagingSystemAllowlists.sys.mjs"),
-  "resource://messaging-system/lib/MessagingSystemBlocklists.sys.mjs": typeof import("resource://messaging-system/lib/MessagingSystemBlocklists.sys.mjs"),
   "resource://messaging-system/lib/SpecialMessageActions.sys.mjs": typeof import("resource://messaging-system/lib/SpecialMessageActions.sys.mjs"),
   "resource://messaging-system/targeting/Targeting.sys.mjs": typeof import("resource://messaging-system/targeting/Targeting.sys.mjs"),
   "resource://mozscreenshots/Screenshot.sys.mjs": typeof import("resource://mozscreenshots/Screenshot.sys.mjs"),

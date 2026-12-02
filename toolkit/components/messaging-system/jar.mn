@@ -4,5 +4,5 @@
 
 toolkit.jar:
 % resource messaging-system %res/messaging-system/
-  res/messaging-system/lib/ (./lib/*.sys.mjs)
+  res/messaging-system/lib/ (./lib/*)
   res/messaging-system/targeting/Targeting.sys.mjs (./targeting/Targeting.sys.mjs)
