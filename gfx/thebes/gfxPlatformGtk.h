@@ -59,6 +59,7 @@ class gfxPlatformGtk final : public gfxPlatform {
   }
 
   static bool CheckVariationFontSupport();
+  static bool CheckAvar2Support();
 
  protected:
   void InitAcceleration() override;

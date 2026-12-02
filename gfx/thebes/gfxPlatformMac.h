@@ -79,6 +79,7 @@ class gfxPlatformMac : public gfxPlatform {
   uint32_t GetAntiAliasingThreshold() { return mFontAntiAliasingThreshold; }
 
   static bool CheckVariationFontSupport();
+  static bool CheckAvar2Support();
 
  protected:
   bool AccelerateLayersByDefault() override;

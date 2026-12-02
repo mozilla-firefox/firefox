@@ -804,6 +804,9 @@ class gfxPlatform : public mozilla::layers::MemoryPressureListener {
 
   static bool HasVariationFontSupport();
 
+  // Whether the platform rasterizer applies avar v2 mappings.
+  static bool HasNativeAvar2Support();
+
   // you probably want to use gfxVars::UseWebRender() instead of this
   static bool WebRenderPrefEnabled();
   // you probably want to use gfxVars::UseWebRender() instead of this
@@ -942,6 +945,9 @@ class gfxPlatform : public mozilla::layers::MemoryPressureListener {
 
   // Whether the platform supports rendering OpenType font variations
   static std::atomic<int8_t> sHasVariationFontSupport;
+
+  // Whether the platform rasterizer applies avar v2 mappings
+  static std::atomic<int8_t> sHasNativeAvar2Support;
 
   // The global vsync dispatcher. Only non-null in the parent process.
   // Its underlying VsyncSource is either mGlobalHardwareVsyncSource

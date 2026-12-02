@@ -652,6 +652,13 @@ bool gfxPlatformGtk::CheckVariationFontSupport() {
   return major * 1000000 + minor * 1000 + patch >= 2007001;
 }
 
+bool gfxPlatformGtk::CheckAvar2Support() {
+  // FreeType applies avar v2 since 2.13.0.
+  FT_Int major, minor, patch;
+  FT_Library_Version(Factory::GetFTLibrary(), &major, &minor, &patch);
+  return major * 1000000 + minor * 1000 + patch >= 2013000;
+}
+
 #ifdef MOZ_X11
 
 class GtkVsyncSource final : public VsyncSource {

@@ -1076,3 +1076,13 @@ nsTArray<uint8_t> gfxPlatformMac::GetPlatformCMSOutputProfileData() {
 }
 
 bool gfxPlatformMac::CheckVariationFontSupport() { return true; }
+
+bool gfxPlatformMac::CheckAvar2Support() {
+  // Core Text applies avar v2 since macOS 13.
+#ifdef MOZ_WIDGET_COCOA
+  return nsCocoaFeatures::IsAtLeastVersion(13, 0);
+#else
+  // Support on iOS is unverified.
+  return false;
+#endif
+}

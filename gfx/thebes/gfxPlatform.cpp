@@ -774,6 +774,7 @@ WebRenderMemoryReporter::CollectReports(nsIHandleReportCallback* aHandleReport,
 #undef REPORT_DL_STORE
 
 std::atomic<int8_t> gfxPlatform::sHasVariationFontSupport = -1;
+std::atomic<int8_t> gfxPlatform::sHasNativeAvar2Support = -1;
 
 bool gfxPlatform::HasVariationFontSupport() {
   // We record the status here: 0 for not supported, 1 for supported.
@@ -793,6 +794,23 @@ bool gfxPlatform::HasVariationFontSupport() {
 #endif
   }
   return sHasVariationFontSupport > 0;
+}
+
+bool gfxPlatform::HasNativeAvar2Support() {
+  if (sHasNativeAvar2Support < 0) {
+#if defined(XP_WIN)
+    sHasNativeAvar2Support = gfxWindowsPlatform::CheckAvar2Support();
+#elif defined(XP_DARWIN)
+    sHasNativeAvar2Support = gfxPlatformMac::CheckAvar2Support();
+#elif defined(MOZ_WIDGET_GTK)
+    sHasNativeAvar2Support = gfxPlatformGtk::CheckAvar2Support();
+#elif defined(ANDROID)
+    sHasNativeAvar2Support = gfxAndroidPlatform::CheckAvar2Support();
+#else
+#  error "No gfxPlatform implementation available"
+#endif
+  }
+  return sHasNativeAvar2Support > 0;
 }
 
 void gfxPlatform::Init() {

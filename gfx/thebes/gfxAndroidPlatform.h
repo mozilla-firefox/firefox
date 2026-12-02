@@ -42,6 +42,9 @@ class gfxAndroidPlatform final : public gfxPlatform {
 
   static bool CheckVariationFontSupport() { return true; }
 
+  // Android always uses the in-tree FreeType, which applies avar v2.
+  static bool CheckAvar2Support() { return true; }
+
   // From Android 12, Font API doesn't read XML files only. To handle updated
   // font, initializing font API causes that it analyzes all font files. So we
   // have to call this API at start up on another thread to initialize it.

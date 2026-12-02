@@ -1892,6 +1892,11 @@ bool gfxWindowsPlatform::CheckVariationFontSupport() {
   return IsWin10FallCreatorsUpdateOrLater();
 }
 
+bool gfxWindowsPlatform::CheckAvar2Support() {
+  // DirectWrite does not apply avar v2.
+  return false;
+}
+
 void gfxWindowsPlatform::GetPlatformDisplayInfo(
     mozilla::widget::InfoObject& aObj) {
   HwStretchingSupport stretch;

@@ -156,6 +156,7 @@ class gfxWindowsPlatform final : public gfxPlatform {
   static void InitMemoryReportersForGPUProcess();
 
   static bool CheckVariationFontSupport();
+  static bool CheckAvar2Support();
 
  protected:
   bool AccelerateLayersByDefault() override { return true; }
