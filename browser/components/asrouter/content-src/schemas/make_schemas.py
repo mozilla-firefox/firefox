@@ -24,6 +24,8 @@ supporting self-references and bundled schema.
 
 from __future__ import annotations
 
+import os
+import subprocess
 import sys
 from argparse import ArgumentParser
 from itertools import chain
@@ -445,8 +447,8 @@ def validate_corpus(schema_def: SchemaDefinition, schema: dict[str, Any]):
         except FileNotFoundError as e:
             if not provider_path.parent.exists():
                 new_exc = Exception(
-                    f"Could not find {provider_path}: Did you run "
-                    "`mach xpcshell extract-test-corpus.js` ?"
+                    f"Could not find {provider_path}: extract-test-corpus.js "
+                    "did not generate it."
                 )
                 raise new_exc from e
 
@@ -464,8 +466,50 @@ def validate_corpus(schema_def: SchemaDefinition, schema: dict[str, Any]):
         print()
 
 
-def main(check=False):
+def extract_corpus(xpcshell=None, gre_dir=None):
+    """Generate the test corpus by running extract-test-corpus.js in xpcshell.
+
+    `gre_dir` defaults to the objdir's dist/bin, and `xpcshell` to the xpcshell
+    binary inside `gre_dir`.
+    """
+    if gre_dir is None:
+        from mozbuild.base import MozbuildObject
+
+        build = MozbuildObject.from_environment(cwd=str(TOPSRCDIR))
+        gre_dir = Path(build.topobjdir, "dist", "bin")
+    if xpcshell is None:
+        xpcshell = gre_dir / ("xpcshell.exe" if sys.platform == "win32" else "xpcshell")
+
+    env = dict(os.environ)
+    # xpcshell links against libxul, which the Linux loader only finds through
+    # LD_LIBRARY_PATH.
+    if sys.platform.startswith("linux"):
+        env["LD_LIBRARY_PATH"] = os.pathsep.join(
+            filter(None, [str(gre_dir), env.get("LD_LIBRARY_PATH")])
+        )
+
+    print("Extracting test corpus with extract-test-corpus.js ...")
+    subprocess.run(
+        [
+            str(xpcshell),
+            "-g",
+            str(gre_dir),
+            "-a",
+            str(gre_dir / "browser"),
+            "extract-test-corpus.js",
+        ],
+        env=env,
+        check=True,
+    )
+
+
+def main(check=False, xpcshell=None, gre_dir=None):
     """Generate Nimbus feature schemas for Firefox Messaging System."""
+    os.chdir(SCRIPT_DIR)
+
+    if check:
+        extract_corpus(xpcshell, gre_dir)
+
     for schema_def in SCHEMAS:
         print(f"Generating {schema_def.schema_path} ...")
         schema = bundle_schema(schema_def)
@@ -490,6 +534,20 @@ if __name__ == "__main__":
         help="Check that the generated schemas have not changed and run validation tests.",
         default=False,
     )
+    parser.add_argument(
+        "--xpcshell",
+        type=Path,
+        help="The xpcshell binary used to extract the test corpus (default: the objdir's).",
+    )
+    parser.add_argument(
+        "--gre-dir",
+        type=Path,
+        help="The GRE directory xpcshell runs against (default: the objdir's dist/bin).",
+    )
     args = parser.parse_args()
 
-    main(args.check)
+    main(
+        args.check,
+        args.xpcshell.resolve() if args.xpcshell else None,
+        args.gre_dir.resolve() if args.gre_dir else None,
+    )

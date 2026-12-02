@@ -648,20 +648,18 @@ fxms-schemas:
         using: run-task
         cwd: '{checkout}'
         command: >
-            cd browser/components/asrouter/content-src/schemas &&
-            env LD_LIBRARY_PATH=${MOZ_FETCHES_DIR}/firefox \
-                ${MOZ_FETCHES_DIR}/bin/xpcshell \
-                    -g ${MOZ_FETCHES_DIR}/firefox \
-                    -a ${MOZ_FETCHES_DIR}/firefox/browser \
-                    extract-test-corpus.js
-            ../../../../../mach python -- make_schemas.py --check &&
-            ../../../../../mach python-test --subsuite fxms
+            ./mach python -- browser/components/asrouter/content-src/schemas/make_schemas.py \
+                --check \
+                --xpcshell ${MOZ_FETCHES_DIR}/bin/xpcshell \
+                --gre-dir ${MOZ_FETCHES_DIR}/firefox &&
+            ./mach python-test --subsuite fxms
     when:
         files-changed:
             - 'browser/components/asrouter/content-src/schemas/extract-test-corpus.js'
             - 'browser/components/asrouter/content-src/schemas/make_schemas.py'
             - 'browser/components/asrouter/content-src/schemas/test/**'
             - 'browser/components/asrouter/content-src/**/*.schema.json'
+            - 'browser/components/asrouter/modules/FeatureCalloutMessages.sys.mjs'
             - 'browser/components/asrouter/modules/OnboardingMessageProvider.sys.mjs'
             - 'browser/components/asrouter/modules/PanelTestProvider.sys.mjs'
             - 'toolkit/components/messaging-system/schemas/MultiStageProtonScreenSchemas/MultiStageProtonScreenSchemas.json'
