@@ -326,30 +326,7 @@ add_task(async function test_aiwindow_component_trust_smoke() {
     win = await openAIWindow();
     const browser = win.gBrowser.selectedBrowser;
 
-    let innerBC = await SpecialPowers.spawn(browser, [], async () => {
-      await content.customElements.whenDefined("ai-window");
-
-      const aiWindowElement = content.document.querySelector("ai-window");
-      Assert.ok(aiWindowElement, "ai-window element should exist");
-
-      await ContentTaskUtils.waitForCondition(() => {
-        const container =
-          aiWindowElement.shadowRoot?.querySelector("#browser-container");
-        return container?.querySelector("browser");
-      }, "Browser container should have browser element");
-
-      const nestedBrowser =
-        aiWindowElement.shadowRoot.querySelector("#aichat-browser");
-      Assert.ok(nestedBrowser, "Nested aichat-browser should exist");
-      return nestedBrowser.browsingContext;
-    });
-
-    if (innerBC.currentURI.spec != "about:aichatcontent") {
-      await BrowserTestUtils.browserLoaded(innerBC.embedderElement, {
-        wantLoad: "about:aichatcontent",
-      });
-      innerBC = browser.browsingContext.children[0];
-    }
+    const innerBC = (await getAichatBrowser(browser)).browsingContext;
     Assert.equal(
       innerBC.currentURI.spec,
       "about:aichatcontent",

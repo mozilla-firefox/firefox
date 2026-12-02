@@ -11,6 +11,13 @@ function triggerSidebarToggleKeybind(win) {
   EventUtils.synthesizeKey("x", modifiers, win);
 }
 
+add_setup(async function () {
+  // Closing an empty sidebar counts up this pref.
+  await SpecialPowers.pushPrefEnv({
+    set: [["browser.smartwindow.sidebar.emptyCloseCount", 0]],
+  });
+});
+
 add_task(
   async function test_aichat_sidebar_toggle_keybinding_in_smartwindow_fullpage() {
     let win;

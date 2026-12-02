@@ -188,7 +188,7 @@ add_task(async function test_group_tabs_card_offers_the_chat_tab_unticked() {
       ],
     });
 
-    const aichatBrowser = await getAIChatBrowser(browser);
+    const aichatBrowser = await getAichatBrowser(browser);
     const rows = await SpecialPowers.spawn(aichatBrowser, [], async () => {
       const { shadowRoot } = content.document.querySelector("ai-chat-content");
       await ContentTaskUtils.waitForMutationCondition(
@@ -681,7 +681,7 @@ async function requestGroupTabs({ mockEngineManager, chatTab, urls }) {
     ],
   });
 
-  return getAIChatBrowser(browser);
+  return getAichatBrowser(browser);
 }
 
 /**

@@ -162,7 +162,7 @@ async function waitForHistoryTelemetry(metric) {
  * @returns {Promise<boolean>} Indicates whether the item was clicked or not
  */
 async function clickNthGridItem(browser, nth = 0) {
-  const aiChatBrowser = await getAIChatBrowser(browser);
+  const aiChatBrowser = await getAichatBrowser(browser);
 
   return spawnBounded(
     aiChatBrowser,
@@ -223,7 +223,7 @@ async function clickNthGridItem(browser, nth = 0) {
  * @returns {Promise<GridViewModeData>}
  */
 async function getGridViewMode(browser) {
-  const aiChatBrowser = await getAIChatBrowser(browser);
+  const aiChatBrowser = await getAichatBrowser(browser);
 
   return spawnBounded(
     aiChatBrowser,
@@ -265,7 +265,7 @@ async function getGridViewMode(browser) {
  * @returns {Promise<boolean>} Whether the mode was toggled
  */
 async function toggleGridViewMode(browser, showGrid, showList) {
-  const aiChatBrowser = await getAIChatBrowser(browser);
+  const aiChatBrowser = await getAichatBrowser(browser);
 
   return spawnBounded(
     aiChatBrowser,

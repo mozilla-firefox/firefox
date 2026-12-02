@@ -19,7 +19,7 @@ const { AUTO_MODEL_CHOICE_ID } = ChromeUtils.importESModule(
  */
 async function getActionLogs(browser, reply) {
   return SpecialPowers.spawn(
-    await getAIChatBrowser(browser),
+    await getAichatBrowser(browser),
     [reply],
     async expectedReply => {
       const chatContent = content.document.querySelector("ai-chat-content");
@@ -161,7 +161,7 @@ const MODEL_ONLY_ACTION_LOG = [
  */
 async function assertPendingIndicator(browser, isDecidingModel) {
   await SpecialPowers.spawn(
-    await getAIChatBrowser(browser),
+    await getAichatBrowser(browser),
     [isDecidingModel],
     async expectDeciding => {
       const { shadowRoot } = content.document.querySelector("ai-chat-content");
@@ -225,11 +225,7 @@ add_task(async function test_auto_reply_without_tools_lists_model() {
           win.gBrowser,
           AIWINDOW_URL
         );
-        const chatBrowser = await getAIChatBrowser(tab.linkedBrowser);
-        await TestUtils.waitForCondition(
-          () => chatBrowser.currentURI.spec === "about:aichatcontent",
-          "The new tab’s chat content loads"
-        );
+        await getAichatBrowser(tab.linkedBrowser);
         tab.linkedBrowser.contentDocument
           .querySelector("ai-window")
           .openConversation(saved);

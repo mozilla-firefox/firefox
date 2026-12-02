@@ -33,11 +33,7 @@ add_task(async function test_scrolling_and_overflowing_attribute() {
     win = await openAIWindow();
     const browser = win.gBrowser.selectedBrowser;
 
-    const aiWindowEl = browser.contentDocument?.querySelector("ai-window");
-    const aichatBrowser = await TestUtils.waitForCondition(
-      () => aiWindowEl.shadowRoot?.querySelector("#aichat-browser"),
-      "Wait for aichat-browser"
-    );
+    const aichatBrowser = await getAichatBrowser(browser);
 
     await typeInSmartbar(browser, "Tell me a long story");
     await submitSmartbar(browser);
@@ -47,6 +43,7 @@ add_task(async function test_scrolling_and_overflowing_attribute() {
     });
 
     await SpecialPowers.spawn(aichatBrowser, [], async () => {
+      await content.customElements.whenDefined("ai-chat-content");
       const chatContent = content.document.querySelector("ai-chat-content");
       await ContentTaskUtils.waitForMutationCondition(
         chatContent.shadowRoot,
@@ -113,26 +110,24 @@ add_task(async function test_long_word_wraps_in_assistant_reply() {
     win = await openAIWindow();
     const browser = win.gBrowser.selectedBrowser;
 
-    const aiWindowEl = browser.contentDocument?.querySelector("ai-window");
-    const aichatBrowser = await TestUtils.waitForCondition(
-      () => aiWindowEl.shadowRoot?.querySelector("#aichat-browser"),
-      "Wait for aichat-browser"
-    );
+    const aichatBrowser = await getAichatBrowser(browser);
 
     await typeInSmartbar(browser, "List 1000 digits of pi");
     await submitSmartbar(browser);
     await mockEngineManager.respondTo({ purpose: "chat", response: longWord });
 
     await SpecialPowers.spawn(aichatBrowser, [longWord], async expected => {
+      await content.customElements.whenDefined("ai-chat-content");
       const chatContent = content.document.querySelector("ai-chat-content");
-      await ContentTaskUtils.waitForMutationCondition(
-        chatContent.shadowRoot,
-        { childList: true, subtree: true },
+      // The reply text renders in ai-chat-message's own shadow root, which a
+      // mutation observer on chatContent.shadowRoot doesn't see.
+      await ContentTaskUtils.waitForCondition(
         () =>
           ContentTaskUtils.querySelectorDeep(
             chatContent.shadowRoot,
             ".message-assistant"
-          )?.textContent.includes(expected)
+          )?.textContent.includes(expected),
+        "The long word shows in the reply"
       );
       const messageText = ContentTaskUtils.querySelectorDeep(
         chatContent.shadowRoot,
@@ -188,13 +183,10 @@ add_task(async function test_no_scrolling_and_no_overflowing_attribute() {
       response: "Hello from mock.",
     });
 
-    const aiWindowEl = browser.contentDocument?.querySelector("ai-window");
-    const aichatBrowser = await TestUtils.waitForCondition(
-      () => aiWindowEl.shadowRoot?.querySelector("#aichat-browser"),
-      "Wait for aichat-browser"
-    );
+    const aichatBrowser = await getAichatBrowser(browser);
 
     await SpecialPowers.spawn(aichatBrowser, [], async () => {
+      await content.customElements.whenDefined("ai-chat-content");
       const chatContent = content.document.querySelector("ai-chat-content");
 
       // Measuring before the reply renders would assert against a transcript

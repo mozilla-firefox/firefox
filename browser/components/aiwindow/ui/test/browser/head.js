@@ -1713,28 +1713,6 @@ async function getSidebarChatMessages(sidebarBrowser) {
 const RENDER_TIMEOUT_MS = 15000;
 
 /**
- * Resolves the #aichat-browser frame for the AI Window hosted in the given
- * browser. By the time the post-response helpers below run, both ai-window and
- * #aichat-browser already exist, so the check resolves immediately; the bound
- * just guarantees a fast, clear failure if they ever don't.
- *
- * @param {MozBrowser} browser - The browser hosting the AI Window
- *
- * @returns {Promise<MozBrowser>} The #aichat-browser frame
- */
-function getAIChatBrowser(browser) {
-  return BrowserTestUtils.waitForMutationCondition(
-    browser.contentDocument.documentElement,
-    { childList: true, subtree: true },
-    () =>
-      browser.contentDocument
-        ?.querySelector("ai-window")
-        ?.shadowRoot?.querySelector("#aichat-browser"),
-    { msg: "ai-window #aichat-browser", timeout: RENDER_TIMEOUT_MS }
-  );
-}
-
-/**
  * Runs a SpecialPowers.spawn task bounded by a timeout. The content task can use
  * plain ContentTaskUtils.waitForMutationCondition (event-driven, no polling),
  * which never rejects on its own; this wrapper races the spawn against a timer so
@@ -1788,7 +1766,7 @@ async function checkForElementInChatMessage(
   selector,
   nthElement = -1
 ) {
-  const aiChatBrowser = await getAIChatBrowser(browser);
+  const aiChatBrowser = await getAichatBrowser(browser);
 
   return spawnBounded(
     aiChatBrowser,
@@ -1828,7 +1806,7 @@ async function checkForNumberOfElementsInChatMessage(
   amount,
   nthElement = -1
 ) {
-  const aiChatBrowser = await getAIChatBrowser(browser);
+  const aiChatBrowser = await getAichatBrowser(browser);
 
   return spawnBounded(
     aiChatBrowser,

@@ -80,7 +80,7 @@ async function sendMessageWithChips(browser, mockEngineManager, count) {
  * @returns {Promise<{websiteChipCount: number, hasGroupedChips: boolean}>}
  */
 async function getBubbleChipInfo(browser) {
-  const aiChatBrowser = await getAIChatBrowser(browser);
+  const aiChatBrowser = await getAichatBrowser(browser);
 
   return spawnBounded(
     aiChatBrowser,
@@ -246,7 +246,7 @@ add_task(async function test_tab_group_chip_renders_as_single_chip() {
     );
     Assert.ok(!info.hasGroupedChips, "A single group chip is not grouped");
 
-    const aiChatBrowser = await getAIChatBrowser(browser);
+    const aiChatBrowser = await getAichatBrowser(browser);
     const groupChip = await spawnBounded(
       aiChatBrowser,
       [],
@@ -317,7 +317,7 @@ add_task(async function test_tab_group_and_tab_chips_group_together() {
       "A tab group and tabs collapse into the grouped chip summary"
     );
 
-    const aiChatBrowser = await getAIChatBrowser(browser);
+    const aiChatBrowser = await getAichatBrowser(browser);
     const stack = await spawnBounded(
       aiChatBrowser,
       [],
@@ -394,7 +394,7 @@ add_task(async function test_tab_group_chip_click_opens_group() {
     ]);
     await getBubbleChipInfo(browser);
 
-    const aiChatBrowser = await getAIChatBrowser(browser);
+    const aiChatBrowser = await getAichatBrowser(browser);
     await spawnBounded(
       aiChatBrowser,
       [],
