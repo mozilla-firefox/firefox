@@ -31,6 +31,8 @@ incoming messaging experiments will be validated against this schema.
 
 There is a JSON schema for a multistage screen content, which the Messaging System renders Spotlights and Feature Callouts from, and even shares with about:welcome onboarding. However, this JSON schema isn't used by Nimbus to be enforced on messaging experiments and is only served for the purpose of documenting a catalog of the growing set of content properties.
 
+The screen schema is bundled into the Messaging Experiments schema as the `MultiStageProtonScreen` definition, with its own definitions nested inside it. No message schema references it yet, so screens are not validated. If you change the screen schema, rebuild the generated schema as described [below](#schema-changes).
+
 See JSON schema [here](https://searchfox.org/firefox-main/source/toolkit/components/messaging-system/schemas/MultiStageProtonScreenSchemas/MultiStageProtonScreenSchemas.json).
 
 ## Schema Changes
