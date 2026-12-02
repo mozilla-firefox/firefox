@@ -21,6 +21,7 @@
 #include "gc/GCParallelTask.h"
 #include "gc/Memory.h"
 #include "gc/PublicIterators.h"
+#include "gc/Scheduling.h"
 #include "gc/Tenuring.h"
 #include "jit/JitFrames.h"
 #include "jit/JitZone.h"

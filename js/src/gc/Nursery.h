@@ -391,8 +391,6 @@ class Nursery {
   // Round a size in bytes to the nearest valid nursery size.
   static size_t roundSize(size_t size);
 
-  static constexpr size_t MaxNurseryBytesParam = 128 * 1024 * 1024;
-
   inline void addMallocedBufferBytes(size_t nbytes);
   inline void removeMallocedBufferBytes(size_t nbytes);
 

@@ -524,6 +524,10 @@ namespace gc {
 
 class Cell;
 
+// The largest value accepted for the JSGC_MIN_NURSERY_BYTES and
+// JSGC_MAX_NURSERY_BYTES parameters.
+static constexpr size_t MaxNurseryBytesParam = 128 * 1024 * 1024;
+
 /*
  * Default settings for tuning the GC.  Some of these can be set at runtime,
  * This list is not complete, some tuning parameters are not listed here.
