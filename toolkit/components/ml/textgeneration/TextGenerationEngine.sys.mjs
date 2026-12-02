@@ -532,7 +532,9 @@ export class TextGenerationEngine {
     featureId,
     { result = null, error = null, aborted = false } = {}
   ) {
-    aborted ||= error !== null && this.engineStatus === "closed";
+    aborted ||=
+      result?.finishReason === "cancelled" ||
+      (error !== null && this.engineStatus === "closed");
     // The generator rejects with an AbortError when its process dies.
     if (!aborted && /** @type {any} */ (error)?.name === "AbortError") {
       error = new lazy.InferenceProcessCrash(
@@ -552,6 +554,7 @@ export class TextGenerationEngine {
       deviceKind: this.#deviceKind,
       inputTokens: result?.metrics.inputTokens,
       outputTokens: result?.metrics.outputTokens,
+      finishReason: result?.finishReason,
       characterCount: streamed ? streamed.characterCount : null,
       timeToFirstChunk: streamed ? streamed.timeToFirstChunk : null,
       averageChunkTime: streamed ? streamed.averageChunkTime : null,

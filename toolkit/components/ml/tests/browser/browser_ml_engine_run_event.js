@@ -216,6 +216,35 @@ add_task(async function test_run_on_an_engine_already_torn_down() {
   }
 });
 
+add_task(async function test_stream_cut_off_mid_answer() {
+  const { cleanup } = await setup();
+  const { server, port } = startScriptedOpenAI({
+    chunks: ["one", " two", " three", " four"],
+    chunkDelayMs: 20,
+    cutOffAfter: 2,
+  });
+  try {
+    const engine = await createCloudEngine(port);
+
+    const { run, result, error } = await recordEngineRunOf(() =>
+      drain(engine.runWithGenerator(CLOUD_STREAM_REQUEST))
+    );
+
+    Assert.equal(error, null, "The cut-off stream ends without an error");
+    Assert.equal(result.text, "one two", "Half the answer arrived");
+    Assert.equal(run.outcome, "success", "The run is recorded as it returned");
+    Assert.equal(
+      run.finish_reason,
+      undefined,
+      "No finish reason tells the cut-off answer from a complete one"
+    );
+  } finally {
+    await EngineProcess.destroyMLEngine();
+    await cleanup();
+    await stopMockOpenAI(server);
+  }
+});
+
 add_task(async function test_completion_refused_by_the_server() {
   const { cleanup } = await setup();
   try {
@@ -238,6 +267,7 @@ add_task(async function test_completion_refused_by_the_server() {
           );
           Assert.equal(run.backend, "openai");
           Assert.equal(run.output_tokens, undefined, "Nothing was generated");
+          Assert.equal(run.finish_reason, undefined, "and nothing finished");
         }
       } finally {
         await EngineProcess.destroyMLEngine();

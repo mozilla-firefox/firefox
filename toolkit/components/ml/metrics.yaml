@@ -245,6 +245,12 @@ firefox.ai.runtime:
           (non-prompt) chunks for a streamed text generation run. Null when
           fewer than two generated chunks were produced.
         type: quantity
+      finish_reason:
+        description: >
+          Why a generation stopped, as its backend reports it, e.g. stop,
+          length, tool_calls or eos. Null when the run threw, or when its stream
+          was cut off before the backend gave a reason.
+        type: string
       system_memory_mb:
         description: The total physical system memory in MB.
         type: quantity

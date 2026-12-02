@@ -1890,6 +1890,7 @@ export class MLEngine {
    * @param {number | null} [run.characterCount]
    * @param {number | null} [run.timeToFirstChunk]
    * @param {number | null} [run.averageChunkTime]
+   * @param {string | null} [run.finishReason]
    * @param {boolean} [run.aborted]
    */
   #recordRun({
@@ -1902,6 +1903,7 @@ export class MLEngine {
     characterCount = null,
     timeToFirstChunk = null,
     averageChunkTime = null,
+    finishReason = null,
     aborted = false,
   }) {
     this.telemetry.recordEngineRun({
@@ -1919,6 +1921,7 @@ export class MLEngine {
       characterCount,
       timeToFirstChunk,
       averageChunkTime,
+      finishReason,
       aborted: aborted || (error !== null && this.engineStatus === "closed"),
     });
   }
@@ -1999,6 +2002,7 @@ export class MLEngine {
       beforeRun,
       resourcesBefore: result.resourcesBefore,
       resourcesAfter: result.resourcesAfter,
+      finishReason: result.finishReason,
       inputTokens: result.metrics?.inputTokens,
       outputTokens: result.metrics?.outputTokens,
     });
@@ -2130,6 +2134,7 @@ export class MLEngine {
         aborted,
         resourcesBefore: result?.resourcesBefore,
         resourcesAfter: result?.resourcesAfter,
+        finishReason: result?.finishReason,
         inputTokens: result?.metrics?.inputTokens,
         outputTokens: result?.metrics?.outputTokens || tokenCount,
         characterCount,

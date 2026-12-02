@@ -22,6 +22,10 @@ const { ModelHub, TestIndexedDBCache } = ChromeUtils.importESModule(
   "chrome://global/content/ml/ModelHub.sys.mjs"
 );
 
+const { MLTelemetry } = ChromeUtils.importESModule(
+  "chrome://global/content/ml/MLTelemetry.sys.mjs"
+);
+
 const { getInferenceProcessInfo } = ChromeUtils.importESModule(
   "chrome://global/content/ml/Utils.sys.mjs"
 );
@@ -77,7 +81,7 @@ function assertEngineRunIsSane(run, elapsed) {
   );
   if (run.error !== undefined) {
     Assert.ok(
-      /^[A-Za-z][A-Za-z0-9_]*$/.test(run.error),
+      MLTelemetry.ERROR_NAME_PATTERN.test(run.error),
       `error is an error name (${run.error})`
     );
   }
@@ -88,6 +92,13 @@ function assertEngineRunIsSane(run, elapsed) {
     );
     Assert.greaterOrEqual(count("http_status"), 400, "It is an error status");
     Assert.less(count("http_status"), 600, "It is an HTTP status");
+  }
+
+  if (run.finish_reason !== undefined) {
+    Assert.ok(
+      MLTelemetry.FINISH_REASON_PATTERN.test(run.finish_reason),
+      `finish_reason is a short name (${run.finish_reason})`
+    );
   }
 
   const wall = count("wall_milliseconds");
@@ -184,6 +195,8 @@ async function recordEngineRunOf(task) {
  * @param {object | null} [script.usage] - The usage reported with the answer.
  * @param {number} [script.status] - The HTTP status to answer with. Anything
  *   but 200 sends an error body and no answer.
+ * @param {number | null} [script.cutOffAfter] - Closes a streamed answer after
+ *   this many deltas, without a finish reason.
  * @returns {{ server: object, port: number }}
  */
 function startScriptedOpenAI({
@@ -191,6 +204,7 @@ function startScriptedOpenAI({
   chunkDelayMs = 0,
   usage = null,
   status = 200,
+  cutOffAfter = null,
 } = {}) {
   const server = new HttpServer();
   server.registerPathHandler("/v1/chat/completions", (request, response) => {
@@ -238,7 +252,11 @@ function startScriptedOpenAI({
       completion({ choices: [{ index: 0, delta: content, finish_reason }] });
 
     (async () => {
-      for (const content of chunks) {
+      for (const [index, content] of chunks.entries()) {
+        if (index === cutOffAfter) {
+          response.finish();
+          return;
+        }
         // eslint-disable-next-line mozilla/no-arbitrary-setTimeout
         await new Promise(resolve => setTimeout(resolve, chunkDelayMs));
         send(delta({ role: "assistant", content }));
