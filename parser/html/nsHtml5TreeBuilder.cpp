@@ -3578,7 +3578,7 @@ void nsHtml5TreeBuilder::anyOtherEndTagInBody(nsAtom* name) {
   for (;;) {
     nsHtml5StackNode* node = stack[eltPos];
     if (node->ns == kNameSpaceID_XHTML && node->name == name) {
-      generateImpliedEndTags();
+      generateImpliedEndTagsExceptFor(name);
       if (!!MOZ_UNLIKELY(mViewSource) && !isCurrent(name)) {
         errUnclosedElements(eltPos, name);
       }

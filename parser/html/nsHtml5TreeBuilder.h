@@ -564,21 +564,27 @@ class nsHtml5TreeBuilder : public nsAHtml5TreeBuilderState {
 
  public:
   inline bool isScriptingEnabled() { return scriptingEnabled; }
+
   inline void setScriptingEnabled(bool scriptingEnabled) {
     this->scriptingEnabled = scriptingEnabled;
   }
+
   inline void setForceNoQuirks(bool forceNoQuirks) {
     this->forceNoQuirks = forceNoQuirks;
   }
+
   inline void setIsSrcdocDocument(bool isSrcdocDocument) {
     this->setForceNoQuirks(isSrcdocDocument);
   }
+
   inline bool isAllowDeclarativeShadowRoots() {
     return allowDeclarativeShadowRoots;
   }
+
   inline void setAllowDeclarativeShadowRoots(bool allow) {
     allowDeclarativeShadowRoots = allow;
   }
+
   void flushCharacters();
 
  private:
