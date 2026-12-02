@@ -133,10 +133,12 @@ $ ./mach python-test --subsuite desktop-theme
 ```
 
 It runs in CI as `theme` when a file under `toolkit/themes/shared/design-system/`
-or `toolkit/themes/tools/` changes. To see each broken token with the
-environments it wins in, run
+or `toolkit/themes/tools/`, or a component `*.tokens.css`, changes. To see each
+broken token with the environments it wins in, run
 `./mach theme resolve-token toolkit/themes/shared/design-system/dist --check`.
-It does not read the component `*.tokens.css` files.
+It resolves each component `*.tokens.css` on top of the realms it loads in,
+together with the other component sheets in its directory, and skips the
+environments with `browser.nova.enabled` off.
 
 ## JSON format deep dive
 

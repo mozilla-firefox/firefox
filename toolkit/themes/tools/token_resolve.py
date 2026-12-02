@@ -81,7 +81,13 @@ fallback to a token these sheets don't declare. It prints one entry per token,
 realm and value: the reason, the declared value, the var() chain to the token
 holding the CSS-wide keyword, the resolved value, the environments it wins in
 and the contexts that declare it. `[empty: unset]` and `[revert-layer]` pass,
-since a token can be set to a CSS-wide keyword on purpose.
+since a token can be set to a CSS-wide keyword on purpose. It also resolves the
+component `*.tokens.css` sheets beside the tree's dist directory, each on top
+of the realms it loads in and together with the other component sheets in its
+directory, and reports the tokens they declare as `<name> in <realm>
+(<sheet>)`. Environments with a default-on pref turned off are skipped, and a
+declaration resolves as if every default-on pref held, since those paths do
+not ship.
 
 --history walks the sheets by wildcard pathspec so it follows the directory
 moves, which costs about three minutes of `git log` over full history; pass a range
@@ -280,19 +286,23 @@ def env_label(env, feats, lightweight=False):
 class Sheet:
     """The declarations one realm sees, resolved in the regime each sits in."""
 
-    def __init__(self, directory, importer):
+    def __init__(self, directory, importer, components=()):
+        """components: paths of component sheets loaded on top of the realm."""
         self.decls = {}
+        self.component = {}
         order = []
-        for name in ("tokens-shared.css", importer):
-            path = os.path.join(directory, name)
+        realm = [os.path.join(directory, n) for n in ("tokens-shared.css", importer)]
+        for path in realm + list(components):
             if not os.path.exists(path):
-                sys.exit(f"no {name} in {directory}")
+                sys.exit(f"no {os.path.basename(path)} in {os.path.dirname(path)}")
             with open(path, encoding="utf-8") as f:
                 css = f.read()
             for key, entry in decls(css).items():
                 # Reinsert, so a redeclaration takes the later cascade index.
                 self.decls.pop(key, None)
                 self.decls[key] = entry
+                if path not in realm:
+                    self.component[key[1]] = os.path.basename(path)
             for layer in layer_order(css):
                 if layer not in order:
                     order.append(layer)
@@ -347,9 +357,10 @@ class Sheet:
         self.effective(env)
         return self._winners[env]
 
-    def lookup(self, ctx):
-        """{name: value} as it resolves for a declaration in this context."""
-        conds = regime(ctx)
+    def lookup(self, ctx, extra=frozenset()):
+        """{name: value} as it resolves for a declaration in this context,
+        with the extra conditions also holding."""
+        conds = regime(ctx) | extra
         if conds not in self._lookups:
             best = {}
             for cand, important, rank, i, name, val, _ctx in self.records:
@@ -747,8 +758,56 @@ def keyword_source(val, lookup, seen=()):
     return ()
 
 
-def check(directory):
-    """Report every token that resolves broken, in any environment or declaration."""
+TOKEN_PATHS = os.path.join("config", "helpers", "general", "token-paths.mjs")
+# Component sheets that load in only some realms; any other loads in both.
+COMPONENT_REALMS = {"moz-page-nav.tokens.css": ("in-content",)}
+
+
+def component_dirs(directory):
+    """The directories the generator writes component sheets to:
+    COMPONENT_TOKEN_PATHS in token-paths.mjs, less the isGlobal ones, which go
+    into dist/."""
+    design_system = os.path.dirname(os.path.normpath(os.path.abspath(directory)))
+    with open(os.path.join(design_system, TOKEN_PATHS), encoding="utf-8") as f:
+        js = f.read()
+    block = js[js.index("COMPONENT_TOKEN_PATHS") :]
+    block = block[: block.index("];")]
+    out, found = [], 0
+    for entry in re.findall(r"\{([^{}]*)\}", block):
+        m = re.search(r'\bdir:\s*"([^"]+)"', entry)
+        found += bool(m)
+        if not m or re.search(r"\bisGlobal:\s*true", entry):
+            continue
+        out.append(os.path.normpath(os.path.join(design_system, m.group(1))))
+    if found != len(re.findall(r"\bdir:", block)):
+        sys.exit(f"cannot read every COMPONENT_TOKEN_PATHS entry in {TOKEN_PATHS}")
+    return out
+
+
+def component_sheets(directory):
+    """[(realms, paths)] for the component sheets beside a tree's dist directory.
+
+    The sheets in one directory resolve together, since they load together
+    (e.g. urlbar.tokens.css reads urlbarview.tokens.css's tokens).
+    """
+    groups = {}
+    realms = tuple(realm for realm, _importer in REALMS)
+    for root in component_dirs(directory):
+        for dirpath, _dirs, files in sorted(os.walk(root)):
+            for name in sorted(files):
+                if name.endswith(".tokens.css"):
+                    sheet_realms = COMPONENT_REALMS.get(name, realms)
+                    key = (dirpath, sheet_realms)
+                    groups.setdefault(key, []).append(os.path.join(dirpath, name))
+    return [(realms, paths) for (_dir, realms), paths in groups.items()]
+
+
+def check(directory, components=()):
+    """Report every token that resolves broken, in any environment or declaration.
+
+    components: [(realms, paths)], groups of component sheets to resolve on top
+    of the realms, reporting only the tokens they declare.
+    """
     found = {}
 
     def add(name, realm, raw, value, lookup, why):
@@ -756,23 +815,45 @@ def check(directory):
         via = f"{' -> '.join(chain)}: {lookup[chain[-1]]}" if chain else ""
         value = IMPORTANT.sub("", value).strip()
         key = (name, realm, why, squash(raw), via, squash(value))
-        return found.setdefault(key, ([], []))
+        return found.setdefault(key, ({}, {}))
 
-    for realm, importer in REALMS:
-        sheet = Sheet(directory, importer)
+    passes = [(realm, importer, ()) for realm, importer in REALMS]
+    for realms, paths in components:
+        passes += [(r, i, paths) for r, i in REALMS if r in realms]
+    for realm, importer, paths in passes:
+        sheet = Sheet(directory, importer, paths)
+
+        def where(name):
+            if not paths:
+                return realm
+            return f"{realm} ({sheet.component[name]})"
+
+        mine = (lambda n: n in sheet.component) if paths else (lambda n: True)
+        # Default-on prefs hold everywhere the check looks: a value that breaks
+        # only with one turned off is on a path that does not ship.
+        base = defaults(sheet.features)
+        on = frozenset(
+            cond
+            for conds, *_ in sheet.records
+            for cond in conds
+            if all(pref_of(f) for f in features(cond)) and holds(cond, base)
+        )
         for env in environments(sheet.features):
-            where = env_label(env, sheet.features, sheet.lightweight)
+            if base - env:
+                continue
+            label_ = env_label(env, sheet.features, sheet.lightweight)
             winners = sheet.winners(env)
             for name, (value, _ctx) in sheet.effective(env).items():
-                if why := broken(value):
-                    add(name, realm, winners[name], value, winners, why)[0].append(
-                        where
-                    )
+                if mine(name) and (why := broken(value)):
+                    entry = add(name, where(name), winners[name], value, winners, why)
+                    entry[0][label_] = None
         for ctx, name in sheet.decls:
-            value = sheet.value(ctx, sheet.decls[(ctx, name)][0])
+            if not mine(name):
+                continue
+            raw, lookup = sheet.decls[(ctx, name)][0], sheet.lookup(ctx, on)
+            value = resolve(raw, lookup)
             if why := broken(value):
-                raw, lookup = sheet.decls[(ctx, name)][0], sheet.lookup(ctx)
-                add(name, realm, raw, value, lookup, why)[1].append(label(ctx))
+                add(name, where(name), raw, value, lookup, why)[1][label(ctx)] = None
     for (name, realm, why, raw, via, value), (envs, contexts) in sorted(found.items()):
         print(f"{name} in {realm}: {why}" + (f", from {via}" if via else ""))
         print(f"  declared as: {raw}")
@@ -780,7 +861,7 @@ def check(directory):
         if envs:
             print(f"  wins in: {'; '.join(envs)}")
         if contexts:
-            print(f"  declared in: {'; '.join(dict.fromkeys(contexts))}")
+            print(f"  declared in: {'; '.join(contexts)}")
     if found:
         print(f"{len(found)} broken token value(s)")
         return 1
@@ -826,7 +907,7 @@ def main(argv):
     if mode == "--check":
         if rest:
             usage("--check takes no arguments")
-        return check(directory)
+        return check(directory, component_sheets(directory))
     if mode == "--diff":
         if len(rest) != 1:
             usage("--diff takes one directory")

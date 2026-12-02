@@ -58,6 +58,8 @@ desktop-theme:
         files-changed:
             - 'toolkit/themes/shared/design-system/**'
             - 'toolkit/themes/tools/**'
+            - 'browser/**/*.tokens.css'
+            - 'toolkit/**/*.tokens.css'
             - 'python/sites/**'
 
 firefox-ci:
