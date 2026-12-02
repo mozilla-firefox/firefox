@@ -110,6 +110,8 @@ class GCLocProviderPriv final : public nsIGeolocationProvider,
   //   Uninit -> Initing: Transition after getting the very first Watch()
   //   request
   //                      or any such request while not having the client proxy.
+  //                      If the Manager proxy is still being created, the
+  //                      transition happens once it is connected.
   //   Initing -> SettingAccuracyForStart: Transition after getting a successful
   //                                       SetDesktopID response.
   //   SettingAccuracyForStart -> Starting: Transition after getting a
@@ -185,6 +187,10 @@ class GCLocProviderPriv final : public nsIGeolocationProvider,
   MOZ_CAN_RUN_SCRIPT void DBusProxyError(const GError* aGError,
                                          bool aResetManager = false);
 
+  MOZ_CAN_RUN_SCRIPT static void ConnectManagerResponse(GObject* aObject,
+                                                        GAsyncResult* aResult,
+                                                        gpointer aUserData);
+  void GetClient();
   MOZ_CAN_RUN_SCRIPT static void GetClientResponse(GDBusProxy* aProxy,
                                                    GAsyncResult* aResult,
                                                    gpointer aUserData);
@@ -248,6 +254,10 @@ class GCLocProviderPriv final : public nsIGeolocationProvider,
   Accuracy mAccuracyWanted = Accuracy::Unset;
   Accuracy mAccuracySet = Accuracy::Unset;
   RefPtr<GDBusProxy> mProxyManager;
+  // Non-null while Startup() is creating mProxyManager.
+  RefPtr<GCancellable> mManagerCancellable;
+  // Whether the last attempt to connect to the Manager interface failed.
+  bool mManagerConnectFailed = false;
   RefPtr<GDBusProxy> mProxyClient;
   RefPtr<GCancellable> mCancellable;
   nsCOMPtr<nsIGeolocationUpdate> mCallback;
@@ -915,7 +925,7 @@ void GCLocProviderPriv::StopMLSFallbackTimer() {
 void GCLocProviderPriv::MLSFallbackTimerFired() {
   mMLSFallbackTimer = nullptr;
 
-  if (mMLSFallback || mLastPosition || mClientState != ClientState::Started) {
+  if (mMLSFallback || mLastPosition || !mCallback) {
     return;
   }
 
@@ -950,6 +960,11 @@ bool GCLocProviderPriv::InDBusStoppedCall() {
 }
 
 void GCLocProviderPriv::DeleteManager() {
+  if (mManagerCancellable) {
+    g_cancellable_cancel(mManagerCancellable);
+    mManagerCancellable = nullptr;
+  }
+
   if (!mProxyManager) {
     return;
   }
@@ -1019,43 +1034,84 @@ NS_IMPL_ISUPPORTS(GCLocProviderPriv, nsIGeolocationProvider)
 //
 
 /*
- * The Startup() method should only succeed if Geoclue is available on D-Bus
- * so it can be used for determining whether to continue with this geolocation
- * provider in Geolocation.cpp
+ * Start connecting to the GeoClue Manager interface without blocking.
+ *
+ * Always succeeds; ConnectManagerResponse() finishes the connection.
+ * Connecting may D-Bus-activate GeoClue, which can take up to 25 s.
  */
 NS_IMETHODIMP
 GCLocProviderPriv::Startup() {
-  if (mProxyManager) {
+  if (mProxyManager || mManagerCancellable) {
     return NS_OK;
   }
 
   MOZ_DIAGNOSTIC_ASSERT(mClientState == ClientState::Uninit,
                         "Client in a initialized state but no manager");
 
-  GUniquePtr<GError> error;
+  mManagerCancellable = dont_AddRef(g_cancellable_new());
   nsAppShell::DBusConnectionCheck();
-  mProxyManager = dont_AddRef(g_dbus_proxy_new_for_bus_sync(
+  g_dbus_proxy_new_for_bus(
       G_BUS_TYPE_SYSTEM, G_DBUS_PROXY_FLAGS_NONE, nullptr, kGeoclueBusName,
-      kGCManagerPath, kGCManagerInterface, nullptr, getter_Transfers(error)));
-  if (!mProxyManager) {
-    GCL_LOG(Info, "Cannot connect to the Manager interface: %s\n",
-            error->message);
-    return NS_ERROR_FAILURE;
-  }
-
-  g_signal_connect(mProxyManager, "notify::g-name-owner",
-                   G_CALLBACK(GCManagerOwnerNotify), this);
-
-  GUniquePtr<gchar> managerOwner(g_dbus_proxy_get_name_owner(mProxyManager));
-  if (!managerOwner) {
-    GCL_LOG(Info, "The Manager interface has no owner\n");
-    DeleteManager();
-    return NS_ERROR_FAILURE;
-  }
-
-  GCL_LOG(Info, "Manager interface connected successfully\n");
+      kGCManagerPath, kGCManagerInterface, mManagerCancellable,
+      reinterpret_cast<GAsyncReadyCallback>(ConnectManagerResponse), this);
 
   return NS_OK;
+}
+
+/*
+ * Finish the Manager proxy creation started by Startup().
+ *
+ * On success, store the proxy and, if a Watch() is waiting, ask GeoClue for a
+ * client. On failure, or when nobody owns the GeoClue name, report an error
+ * so that a waiting Watch() falls back to MLS.
+ */
+void GCLocProviderPriv::ConnectManagerResponse(GObject* aObject,
+                                               GAsyncResult* aResult,
+                                               gpointer aUserData) {
+  GUniquePtr<GError> error;
+  RefPtr<GDBusProxy> proxyManager = dont_AddRef(
+      g_dbus_proxy_new_for_bus_finish(aResult, getter_Transfers(error)));
+  // if cancelled |self| might no longer be there
+  if (!proxyManager &&
+      g_error_matches(error.get(), G_IO_ERROR, G_IO_ERROR_CANCELLED)) {
+    return;
+  }
+
+  RefPtr self = static_cast<GCLocProviderPriv*>(aUserData);
+  self->mManagerCancellable = nullptr;
+
+  GUniquePtr<gchar> managerOwner;
+  if (!proxyManager) {
+    GCL_LOG(Info, "Cannot connect to the Manager interface: %s\n",
+            error->message);
+  } else {
+    managerOwner.reset(g_dbus_proxy_get_name_owner(proxyManager));
+    if (!managerOwner) {
+      GCL_LOG(Info, "The Manager interface has no owner\n");
+    }
+  }
+  if (!managerOwner) {
+    self->mManagerConnectFailed = true;
+    // Watch() may have already fallen back to MLS; keep that one running.
+    if (!self->mMLSFallback) {
+      self->NotifyError(GeolocationPositionError_Binding::POSITION_UNAVAILABLE);
+    }
+    return;
+  }
+
+  self->mManagerConnectFailed = false;
+
+  g_signal_connect(proxyManager, "notify::g-name-owner",
+                   G_CALLBACK(GCManagerOwnerNotify), self.get());
+  self->mProxyManager = std::move(proxyManager);
+  GCL_LOG(Info, "Manager interface connected successfully\n");
+  glean::geolocation::linux_provider
+      .EnumGet(glean::geolocation::LinuxProviderLabel::eGeoclue)
+      .Set(true);
+
+  if (self->mCallback && self->mClientState == ClientState::Uninit) {
+    self->GetClient();
+  }
 }
 
 void GCLocProviderPriv::WatchStart() {
@@ -1087,12 +1143,47 @@ GCLocProviderPriv::Watch(nsIGeolocationUpdate* aCallback) {
     return NS_OK;
   }
 
+  // Fall back to MLS if startup is slow; don't restart a running timer.
+  if (!mMLSFallback && !mMLSFallbackTimer) {
+    StartMLSFallbackTimerIfNeeded();
+  }
+
+  if (mManagerCancellable) {
+    // ConnectManagerResponse() continues from here. If GeoClue failed last
+    // time, don't make the page wait for another D-Bus timeout: use MLS until
+    // GeoClue answers. GetClient() stops MLS if it does.
+    if (mManagerConnectFailed && !mMLSFallback) {
+      GCL_LOG(Debug, "watch request using MLS while retrying GeoClue");
+      return FallbackToMLS(MLSFallback::FallbackReason::Error);
+    }
+    GCL_LOG(Debug, "watch request waiting for the Manager interface");
+    return NS_OK;
+  }
+
   if (!mProxyManager) {
     GCL_LOG(Debug, "watch request falling back to MLS");
     return FallbackToMLS(MLSFallback::FallbackReason::Error);
   }
 
+  GetClient();
+  return NS_OK;
+}
+
+void GCLocProviderPriv::GetClient() {
+  MOZ_DIAGNOSTIC_ASSERT(mClientState == ClientState::Uninit,
+                        "Client in a wrong state");
+  MOZ_ASSERT(mProxyManager, "No Manager interface");
+
+  if (!mCancellable) {
+    mCancellable = dont_AddRef(g_cancellable_new());
+  }
+
   StopMLSFallback();
+  // MLS may have taken over while the Manager was connecting, and the timer
+  // that started it is gone; keep the rest of startup covered.
+  if (!mMLSFallbackTimer) {
+    StartMLSFallbackTimerIfNeeded();
+  }
 
   GCLP_SETSTATE(this, Initing);
   nsAppShell::DBusConnectionCheck();
@@ -1100,8 +1191,6 @@ GCLocProviderPriv::Watch(nsIGeolocationUpdate* aCallback) {
                     -1, mCancellable,
                     reinterpret_cast<GAsyncReadyCallback>(GetClientResponse),
                     this);
-
-  return NS_OK;
 }
 
 NS_IMETHODIMP

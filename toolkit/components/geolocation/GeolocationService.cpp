@@ -92,19 +92,12 @@ nsresult GeolocationService::Init(bool aIsOverride) {
   }
 
   if (!mProvider && StaticPrefs::geo_provider_use_geoclue()) {
-    nsCOMPtr<nsIGeolocationProvider> gcProvider = new GeoclueLocationProvider();
+    // Don't probe GeoClue here: connecting to it can D-Bus-activate the
+    // daemon and block the main thread until the D-Bus timeout. The provider
+    // connects asynchronously and falls back to MLS if GeoClue is missing.
+    mProvider = new GeoclueLocationProvider();
     MOZ_LOG(gGeolocationLog, LogLevel::Debug,
-            ("Checking GeoclueLocationProvider"));
-    // The Startup() method will only succeed if Geoclue is available on D-Bus
-    if (NS_SUCCEEDED(gcProvider->Startup())) {
-      gcProvider->Shutdown();
-      mProvider = std::move(gcProvider);
-      MOZ_LOG(gGeolocationLog, LogLevel::Debug,
-              ("Selected GeoclueLocationProvider"));
-      glean::geolocation::linux_provider
-          .EnumGet(glean::geolocation::LinuxProviderLabel::eGeoclue)
-          .Set(true);
-    }
+            ("Selected GeoclueLocationProvider"));
   }
 #  endif
 #endif
