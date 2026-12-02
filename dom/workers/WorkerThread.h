@@ -5,12 +5,16 @@
 #ifndef mozilla_dom_workers_WorkerThread_h_
 #define mozilla_dom_workers_WorkerThread_h_
 
+#include <memory>
+
 #include "mozilla/AlreadyAddRefed.h"
 #include "mozilla/CondVar.h"
 #include "mozilla/Mutex.h"
 #include "mozilla/RefPtr.h"
+#include "mozilla/TaskDispatcher.h"
 #include "mozilla/dom/SafeRefPtr.h"
 #include "nsISupports.h"
+#include "nsTArray.h"
 #include "nsThread.h"
 #include "nscore.h"
 
@@ -60,6 +64,11 @@ class WorkerThread final : public nsThread {
   bool mAcceptingNonWorkerRunnables;
 #endif
 
+  // Only touched on the worker thread. Replaces nsThread's direct task queue.
+  // The last element holds the direct tasks of the innermost sync loop, so a
+  // sync loop never runs direct tasks queued by the task that spun it.
+  nsTArray<std::unique_ptr<SimpleTaskQueue>> mDirectTaskQueues;
+
   // Using this struct we restrict access to the constructor while still being
   // able to use MakeSafeRefPtr.
   struct ConstructorKey {};
@@ -86,6 +95,14 @@ class WorkerThread final : public nsThread {
                              RefPtr<WorkerRunnable> aWorkerRunnable);
 
   uint32_t RecursionDepth(const WorkerThreadFriendKey& aKey) const;
+
+  void PushDirectTaskQueue(const WorkerThreadFriendKey& aKey);
+
+  // Runs the direct tasks left in the innermost queue, then resumes queueing
+  // direct tasks in the enclosing one.
+  void PopDirectTaskQueue(const WorkerThreadFriendKey& aKey);
+
+  NS_DECL_NSIDIRECTTASKDISPATCHER
 
   // Override HasPendingEvents to allow HasPendingEvents could be accessed by
   // the parent thread. WorkerPrivate::IsEligibleForCC calls this method on the
