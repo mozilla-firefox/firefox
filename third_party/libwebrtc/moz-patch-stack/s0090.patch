@@ -11,9 +11,9 @@ Differential Revision: https://phabricator.services.mozilla.com/D219218
 Mercurial Revision: https://hg.mozilla.org/mozilla-central/rev/60eb5ef11c8df7eb6e0d616cb76885d9109f114d
 ---
  .../linux/device_info_pipewire.cc             | 10 +++-
- .../video_capture/linux/pipewire_session.cc   | 49 ++++++++++++++++++-
+ .../video_capture/linux/pipewire_session.cc   | 52 ++++++++++++++++++-
  .../video_capture/linux/pipewire_session.h    | 26 +++++++++-
- 3 files changed, 81 insertions(+), 4 deletions(-)
+ 3 files changed, 84 insertions(+), 4 deletions(-)
 
 diff --git a/modules/video_capture/linux/device_info_pipewire.cc b/modules/video_capture/linux/device_info_pipewire.cc
 index be3cdc4ec2..54730e2f0b 100644
@@ -42,7 +42,7 @@ index be3cdc4ec2..54730e2f0b 100644
  uint32_t DeviceInfoPipeWire::NumberOfDevices() {
    RTC_CHECK(pipewire_session_);
 diff --git a/modules/video_capture/linux/pipewire_session.cc b/modules/video_capture/linux/pipewire_session.cc
-index 177899a3ff..01e496be9b 100644
+index 595fad897d..419a909c09 100644
 --- a/modules/video_capture/linux/pipewire_session.cc
 +++ b/modules/video_capture/linux/pipewire_session.cc
 @@ -37,6 +37,7 @@
@@ -106,19 +106,33 @@ index 177899a3ff..01e496be9b 100644
  // static
  void PipeWireSession::OnCoreError(void* data,
                                    uint32_t id,
-@@ -482,6 +522,8 @@ void PipeWireSession::OnRegistryGlobal(void* data,
+@@ -438,8 +478,10 @@ void PipeWireSession::OnCoreDone(void* data, uint32_t id, int seq) {
+     if (seq == that->sync_seq_) {
+       RTC_LOG(LS_VERBOSE) << "Enumerating PipeWire camera devices complete.";
  
-   that->nodes_.push_back(PipeWireNode::Create(that, id, props));
-   that->PipeWireSync();
-+
-+  that->NotifyDeviceChange();
- }
++      bool listed_cameras;
+       {
+         webrtc::MutexLock lock(&that->nodes_lock_);
++        const size_t listed_before = that->nodes_.size();
+         // PipeWireNode syncs after it asks for the capabilities, so the
+         // pending cameras have them by now, if they have any. List them.
+         for (PipeWireNode::PipeWireNodePtr& node : that->pending_nodes_)
+@@ -451,8 +493,11 @@ void PipeWireSession::OnCoreDone(void* data, uint32_t id, int seq) {
+                       [](const PipeWireNode::PipeWireNodePtr& node) {
+                         return node->capabilities().empty();
+                       });
++        listed_cameras = that->nodes_.size() > listed_before;
+       }
  
- // static
-@@ -492,10 +534,15 @@ void PipeWireSession::OnRegistryGlobalRemove(void* data, uint32_t id) {
-   std::erase_if(that->nodes_, [id](const PipeWireNode::PipeWireNodePtr& node) {
-     return node->id() == id;
-   });
++      if (listed_cameras)
++        that->NotifyDeviceChange();
+       that->Finish(VideoCaptureOptions::Status::SUCCESS);
+     }
+   }
+@@ -501,10 +546,15 @@ void PipeWireSession::OnRegistryGlobalRemove(void* data, uint32_t id) {
+   };
+   std::erase_if(that->nodes_, has_id);
+   std::erase_if(that->pending_nodes_, has_id);
 +
 +  that->NotifyDeviceChange();
  }
@@ -133,7 +147,7 @@ index 177899a3ff..01e496be9b 100644
    webrtc::MutexLock lock(&callback_lock_);
  
 diff --git a/modules/video_capture/linux/pipewire_session.h b/modules/video_capture/linux/pipewire_session.h
-index 08d7d2f9df..d69369383e 100644
+index d59432d743..515ca489ac 100644
 --- a/modules/video_capture/linux/pipewire_session.h
 +++ b/modules/video_capture/linux/pipewire_session.h
 @@ -34,6 +34,7 @@
