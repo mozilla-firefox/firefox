@@ -220,6 +220,9 @@ category browser-idle-startup moz-src:///browser/components/search/SERPCategoriz
 category browser-idle-startup moz-src:///toolkit/components/contentrelevancy/ContentRelevancyManager.sys.mjs ContentRelevancyManager.init
 category browser-idle-startup resource://gre/modules/AppServicesTracing.sys.mjs RustLogForwarder.init
 category browser-idle-startup moz-src:///toolkit/components/contextualidentity/ContextualIdentityService.sys.mjs ContextualIdentityService.load
+#ifdef XP_WIN
+category browser-idle-startup resource:///modules/BrowserUsageTelemetry.sys.mjs BrowserUsageTelemetry.initNewProfileInstallationTelemetry
+#endif
 category browser-idle-startup resource:///modules/asrouter/ASRouterTargeting.sys.mjs WebPushTargeting.init
 category browser-idle-startup resource://autofill/FormAutofillParent.sys.mjs FormAutofillStatus.loadStorageOnIdle
 #ifdef MOZ_UPDATER

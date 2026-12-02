@@ -8,6 +8,7 @@ import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
 const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
+  AsyncShutdown: "resource://gre/modules/AsyncShutdown.sys.mjs",
   ClientID: "resource://gre/modules/ClientID.sys.mjs",
   CustomizableUI:
     "moz-src:///browser/components/customizableui/CustomizableUI.sys.mjs",
@@ -506,6 +507,9 @@ export let URICountListener = {
 };
 
 let gInstallationTelemetryPromise = null;
+
+const NEW_PROFILE_PING_SUBMITTED_PREF = "toolkit.profiles.newProfileSubmitted";
+const NEW_PROFILE_INSTALLATION_TELEMETRY_SHUTDOWN_TIMEOUT_MS = 5000;
 
 export let BrowserUsageTelemetry = {
   /**
@@ -2141,6 +2145,72 @@ export let BrowserUsageTelemetry = {
     })();
 
     return gInstallationTelemetryPromise;
+  },
+
+  /**
+   * Reports installation telemetry for the new-profile ping and sets
+   * `installation.first_seen.failure_reason`.
+   *
+   * @returns {Promise} Resolves once the metrics are set.
+   */
+  async reportNewProfileInstallationTelemetry() {
+    let failureReason = "UnknownError";
+    try {
+      await this.reportInstallationTelemetry();
+      failureReason = "NoError";
+    } catch (ex) {
+      console.warn(
+        "reportNewProfileInstallationTelemetry - reportInstallationTelemetry failed",
+        ex
+      );
+      failureReason = ex.name;
+    }
+
+    let dataPath = Services.dirsvc.get("GreD", Ci.nsIFile);
+    dataPath.append("installation_telemetry.json");
+    if (!(await IOUtils.exists(dataPath.path))) {
+      failureReason = "NotFoundError";
+    }
+    Glean.installationFirstSeen.failureReason.set(failureReason);
+  },
+
+  /**
+   * On a profile that hasn't submitted the Glean new-profile ping yet, starts
+   * reporting installation telemetry and makes shutdown wait for it, so that
+   * the ping, which is submitted during profile-before-change, includes it.
+   */
+  initNewProfileInstallationTelemetry() {
+    if (Services.prefs.getBoolPref(NEW_PROFILE_PING_SUBMITTED_PREF, false)) {
+      return;
+    }
+
+    let reported = this.reportNewProfileInstallationTelemetry();
+    if (
+      Services.startup.isInOrBeyondShutdownPhase(
+        Ci.nsIAppStartup.SHUTDOWN_PHASE_APPSHUTDOWNCONFIRMED
+      )
+    ) {
+      return;
+    }
+    lazy.AsyncShutdown.appShutdownConfirmed.addBlocker(
+      "BrowserUsageTelemetry: report installation telemetry for the new-profile ping",
+      async () => {
+        let timer;
+        try {
+          await Promise.race([
+            reported,
+            new Promise(resolve => {
+              timer = lazy.setTimeout(
+                resolve,
+                NEW_PROFILE_INSTALLATION_TELEMETRY_SHUTDOWN_TIMEOUT_MS
+              );
+            }),
+          ]);
+        } finally {
+          lazy.clearTimeout(timer);
+        }
+      }
+    );
   },
 };
 

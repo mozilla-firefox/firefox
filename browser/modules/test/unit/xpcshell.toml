@@ -39,6 +39,11 @@ run-if = [
   "os == 'win'", # Test of a Windows-specific feature
 ]
 
+["test_InstallationTelemetry_newProfilePing.js"]
+run-if = [
+  "os == 'win'", # Test of a Windows-specific feature
+]
+
 ["test_LaterRun.js"]
 
 ["test_LinksCache.js"]
