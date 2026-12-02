@@ -2123,6 +2123,7 @@ rtc_library("video_codec_tester") {
     "../api/video:resolution",
     "../api/video:video_bitrate_allocation",
     "../api/video:video_bitrate_allocator",
+    "../api/video:video_codec_constants",
     "../api/video:video_frame",
     "../api/video:video_frame_type",
     "../api/video_codecs:scalability_mode",
