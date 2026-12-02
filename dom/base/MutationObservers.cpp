@@ -11,6 +11,7 @@
 #include "mozilla/ErrorResult.h"
 #include "mozilla/EventListenerManager.h"
 #include "mozilla/PresShell.h"
+#include "mozilla/dom/AbstractRange.h"
 #include "mozilla/dom/Animation.h"
 #include "mozilla/dom/BindingUtils.h"
 #include "mozilla/dom/CustomElementRegistry.h"
@@ -221,6 +222,9 @@ void MutationObservers::NotifyContentAppended(nsIContent* aContainer,
                                               nsIContent* aFirstNewContent,
                                               const ContentAppendInfo& aInfo) {
   aContainer->OwnerDoc()->Changed();
+  if (aContainer->IsMaybeSelected()) {
+    AbstractRange::MarkInsertedContent(*aFirstNewContent, nullptr);
+  }
   Notify(aContainer, NOTIFIER(ContentAppended, aFirstNewContent, aInfo),
          nsIMutationObserver::kContentAppended);
 }
@@ -231,6 +235,9 @@ void MutationObservers::NotifyContentInserted(nsINode* aContainer,
   MOZ_ASSERT(aContainer->IsContent() || aContainer->IsDocument(),
              "container must be an nsIContent or an Document");
   aContainer->OwnerDoc()->Changed();
+  if (aContainer->IsMaybeSelected()) {
+    AbstractRange::MarkInsertedContent(*aChild, aChild->GetNextSibling());
+  }
   Notify(aContainer, NOTIFIER(ContentInserted, aChild, aInfo),
          nsIMutationObserver::kContentInserted);
 }
@@ -245,6 +252,9 @@ void MutationObservers::NotifyContentWillBeRemoved(
   Notify<NotifyPresShell::Before>(aContainer,
                                   NOTIFIER(ContentWillBeRemoved, aChild, aInfo),
                                   nsIMutationObserver::kContentWillBeRemoved);
+  if (aContainer->IsMaybeSelected()) {
+    AbstractRange::UnmarkContentWillBeRemoved(*aChild);
+  }
 }
 
 }  // namespace mozilla

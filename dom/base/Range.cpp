@@ -849,20 +849,6 @@ void Range::ContentAppended(nsIContent* aFirstNewContent,
   RangeBoundariesAndRoot newBoundaries = handler.ComputeNewBoundaries();
   mNewCharacterDataOnSplitText.Clear();
 
-  if (aFirstNewContent->GetParentNode()->IsMaybeSelected() &&
-      IsInAnySelection()) {
-    nsINode* child = aFirstNewContent;
-    while (child) {
-      if (!child
-               ->IsDescendantOfClosestCommonInclusiveAncestorForRangeInSelection()) {
-        MarkDescendants(*child);
-        child
-            ->SetDescendantOfClosestCommonInclusiveAncestorForRangeInSelection();
-      }
-      child = child->GetNextSibling();
-    }
-  }
-
   if (!newBoundaries.HasNewBoundaries()) {
     // If the boundaries are not modified, let's assert if we're still valid.
     Range::AssertIfMismatchRootAndRangeBoundaries(mStart, mEnd, mRoot);
@@ -883,13 +869,6 @@ void Range::ContentInserted(nsIContent* aChild, const ContentInsertInfo&) {
                                 *this, *aChild, mNewCharacterDataOnSplitText);
   RangeBoundariesAndRoot newBoundaries = handler.ComputeNewBoundaries();
   mNewCharacterDataOnSplitText.Clear();
-
-  if (aChild->GetParentNode()->IsMaybeSelected() &&
-      !aChild
-           ->IsDescendantOfClosestCommonInclusiveAncestorForRangeInSelection()) {
-    MarkDescendants(*aChild);
-    aChild->SetDescendantOfClosestCommonInclusiveAncestorForRangeInSelection();
-  }
 
   if (!newBoundaries.HasNewBoundaries()) {
     // If the boundaries are not modified, let's assert if we're still valid.
@@ -970,14 +949,6 @@ void Range::ContentWillBeRemoved(nsIContent* aChild, const ContentRemoveInfo&) {
 
   MOZ_ASSERT(mStart.Ref() != aChild);
   MOZ_ASSERT(mEnd.Ref() != aChild);
-
-  if (aChild->GetParentNode()->IsMaybeSelected() &&
-      aChild
-          ->IsDescendantOfClosestCommonInclusiveAncestorForRangeInSelection()) {
-    aChild
-        ->ClearDescendantOfClosestCommonInclusiveAncestorForRangeInSelection();
-    UnmarkDescendants(*aChild);
-  }
 }
 
 void Range::ParentChainChanged(nsIContent* aContent) {

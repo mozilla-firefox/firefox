@@ -61,6 +61,20 @@ class AbstractRange : public nsISupports,
    */
   static void Shutdown();
 
+  /**
+   * Keep the descendants of the closest common inclusive ancestors of the
+   * ranges in selections marked across DOM mutations, whichever kind of range
+   * they come from. Both are only called if the parent IsMaybeSelected().
+   * MarkInsertedContent() is called for the new children from aFirstNewContent
+   * up to aEndOfNewContent (exclusive, nullptr for all following siblings)
+   * before the mutation observers.
+   * UnmarkContentWillBeRemoved() is called for a child that will be removed
+   * after the mutation observers.
+   */
+  static void MarkInsertedContent(nsIContent& aFirstNewContent,
+                                  const nsIContent* aEndOfNewContent);
+  static void UnmarkContentWillBeRemoved(nsIContent& aChild);
+
   NS_DECL_CYCLE_COLLECTING_ISUPPORTS
   NS_DECL_CYCLE_COLLECTION_WRAPPERCACHE_CLASS(AbstractRange)
 
