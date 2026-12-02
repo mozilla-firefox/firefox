@@ -6374,6 +6374,8 @@ FaultingCodeRange MacroAssembler::wasmTrap(
   // the pool's header at the resume address.
   mozilla::Maybe<AutoForbidPoolsAndNops> afp;
   if (wasm::TrapMightResume(trap)) {
+    // Treat the handling of a resumable trap as a call.
+    syncStackPtr();
     afp.emplace(this, /* max number of instructions in scope = */ 2);
   }
 #endif
