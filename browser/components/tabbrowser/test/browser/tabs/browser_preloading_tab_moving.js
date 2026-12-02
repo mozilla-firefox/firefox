@@ -3,6 +3,11 @@
 
 "use strict";
 
+ChromeUtils.defineESModuleGetters(this, {
+  NewTabPagePreloading:
+    "moz-src:///browser/components/tabbrowser/NewTabPagePreloading.sys.mjs",
+});
+
 var gOldCount = NewTabPagePreloading.MAX_COUNT;
 registerCleanupFunction(() => {
   NewTabPagePreloading.MAX_COUNT = gOldCount;

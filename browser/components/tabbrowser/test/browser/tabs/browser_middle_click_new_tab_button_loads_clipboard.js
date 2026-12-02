@@ -16,7 +16,7 @@ add_setup(async function () {
       ["browser.newtab.preload", false],
     ],
   });
-  NewTabPagePreloading.removePreloadedBrowser(window);
+  BrowserTestUtils.removePreloadedBrowser(gBrowser);
   // Create an engine to use for the test.
   SearchTestUtils.init(this);
   await SearchTestUtils.installSearchExtension(

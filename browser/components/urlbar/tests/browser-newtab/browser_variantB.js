@@ -59,7 +59,7 @@ add_setup(async function () {
   });
   // New Tab's registrant hands the attribute to pages built from here on, so
   // drop the page it preloaded before the prefs were set.
-  NewTabPagePreloading.removePreloadedBrowser(window);
+  BrowserTestUtils.removePreloadedBrowser(gBrowser);
   await SearchTestUtils.updateRemoteSettingsConfig([{ identifier: "google" }]);
 });
 

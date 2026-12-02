@@ -8,6 +8,11 @@
 
 "use strict";
 
+ChromeUtils.defineESModuleGetters(this, {
+  NewTabPagePreloading:
+    "moz-src:///browser/components/tabbrowser/NewTabPagePreloading.sys.mjs",
+});
+
 /* import-globals-from ../head.js */
 Services.scriptloader.loadSubScript(
   new URL("../head.js", getRootDirectory(gTestPath)).href,

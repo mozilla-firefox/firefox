@@ -251,7 +251,7 @@ add_task(async function test_preload_crash() {
   }
 
   // Release any existing preloaded browser
-  NewTabPagePreloading.removePreloadedBrowser(window);
+  BrowserTestUtils.removePreloadedBrowser(gBrowser);
 
   // Create a fresh preloaded browser
   await BrowserTestUtils.maybeCreatePreloadedBrowser(gBrowser);

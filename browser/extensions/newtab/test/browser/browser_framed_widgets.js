@@ -2,6 +2,11 @@
 
 /* global ContentTaskUtils */
 
+ChromeUtils.defineESModuleGetters(this, {
+  NewTabPagePreloading:
+    "moz-src:///browser/components/tabbrowser/NewTabPagePreloading.sys.mjs",
+});
+
 const { FRAMED_WIDGETS } = ChromeUtils.importESModule(
   "resource://newtab/common/WidgetsRegistry.mjs"
 );

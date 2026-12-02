@@ -12,7 +12,7 @@ add_setup(async function () {
   });
   // A preloaded about:newtab is already mounting <moz-urlbar> by the time of
   // this push, and does not swap it for the handoff bar.
-  NewTabPagePreloading.removePreloadedBrowser(window);
+  BrowserTestUtils.removePreloadedBrowser(gBrowser);
 });
 
 test_newtab({

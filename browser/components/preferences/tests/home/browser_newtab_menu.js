@@ -3,6 +3,11 @@
 
 "use strict";
 
+ChromeUtils.defineESModuleGetters(this, {
+  NewTabPagePreloading:
+    "moz-src:///browser/components/tabbrowser/NewTabPagePreloading.sys.mjs",
+});
+
 add_task(async function newtabPreloaded() {
   // pushPrefEnv so the harness restores the pref even if an assertion below
   // fails part way through, leaving the rest of the manifest unaffected.

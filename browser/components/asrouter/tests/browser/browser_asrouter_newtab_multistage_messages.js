@@ -22,7 +22,7 @@ add_setup(async function () {
       ["browser.newtabpage.activity-stream.telemetry", true],
     ],
   });
-  NewTabPagePreloading.removePreloadedBrowser(window);
+  BrowserTestUtils.removePreloadedBrowser(gBrowser);
 
   Services.fog.testResetFOG();
   registerCleanupFunction(async () => {

@@ -290,7 +290,7 @@ add_task(async function test_per_window_ntp_theme() {
     "check-window",
     async ({ theme, isBrightText, winId }) => {
       let win = Services.wm.getOuterWindowWithId(winId);
-      win.NewTabPagePreloading.removePreloadedBrowser(win);
+      BrowserTestUtils.removePreloadedBrowser(win.gBrowser);
       // These pages were initially chosen because LightweightThemeChild.sys.mjs
       // treats them specially.
       for (let url of ["about:newtab", "about:home"]) {

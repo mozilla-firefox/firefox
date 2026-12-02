@@ -116,7 +116,7 @@ add_task(async function () {
  */
 add_task(async function () {
   // Ensure there's no preloaded newtab browser, since that'll not fire a load event.
-  NewTabPagePreloading.removePreloadedBrowser(window);
+  BrowserTestUtils.removePreloadedBrowser(gBrowser);
   let tab = await BrowserTestUtils.openNewForegroundTab(
     gBrowser,
     "about:newtab"

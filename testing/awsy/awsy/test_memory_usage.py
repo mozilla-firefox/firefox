@@ -126,10 +126,10 @@ class TestMemoryUsage(AwsyTestCase):
         """
         self.logger.info("closing preloaded browser")
         script = """
-            if (window.NewTabPagePreloading) {
-                return NewTabPagePreloading.removePreloadedBrowser(window);
-            }
-            return "NewTabPagePreloading.removePreloadedBrowser not available";
+            const { NewTabPagePreloading } = ChromeUtils.importESModule(
+                "moz-src:///browser/components/tabbrowser/NewTabPagePreloading.sys.mjs"
+            );
+            return NewTabPagePreloading.removePreloadedBrowser(window);
             """
         try:
             result = self.marionette.execute_script(script, script_timeout=180000)

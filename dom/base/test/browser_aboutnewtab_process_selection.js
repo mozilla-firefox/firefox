@@ -96,7 +96,7 @@ add_task(async function () {
   }
 
   // Make sure the preload browser does not keep any of the new processes alive.
-  NewTabPagePreloading.removePreloadedBrowser(window);
+  BrowserTestUtils.removePreloadedBrowser(gBrowser);
 
   // Since we kept alive all the processes, we can shut down the ones that do
   // not host any tabs reliably.
@@ -133,5 +133,5 @@ add_task(async function preloaded_state_attribute() {
 
   // Remove tabs and preloaded browsers
   BrowserTestUtils.removeTab(gBrowser.selectedTab);
-  NewTabPagePreloading.removePreloadedBrowser(window);
+  BrowserTestUtils.removePreloadedBrowser(gBrowser);
 });

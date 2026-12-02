@@ -1,4 +1,5 @@
 "use strict";
+
 // This test checks whether the new tab page color properties work.
 
 const outerWrapperClass = ".nova-outer-wrapper";
@@ -230,7 +231,7 @@ async function do_test_support_ntp_colors() {
       ],
     ],
   });
-  NewTabPagePreloading.removePreloadedBrowser(window);
+  BrowserTestUtils.removePreloadedBrowser(gBrowser);
   for (let url of ["about:newtab", "about:home"]) {
     await waitForDarkMode(false);
     info("Opening url: " + url);

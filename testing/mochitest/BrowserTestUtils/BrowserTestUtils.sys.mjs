@@ -22,6 +22,8 @@ const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
   BrowserWindowTracker: "resource:///modules/BrowserWindowTracker.sys.mjs",
   ContentTask: "resource://testing-common/ContentTask.sys.mjs",
+  NewTabPagePreloading:
+    "moz-src:///browser/components/tabbrowser/NewTabPagePreloading.sys.mjs",
 });
 
 XPCOMUtils.defineLazyServiceGetters(lazy, {
@@ -1053,7 +1055,7 @@ export var BrowserTestUtils = {
    */
   async maybeCreatePreloadedBrowser(gBrowser) {
     let win = gBrowser.documentGlobal;
-    win.NewTabPagePreloading.maybeCreatePreloadedBrowser(win);
+    lazy.NewTabPagePreloading.maybeCreatePreloadedBrowser(win);
 
     // We cannot use the regular BrowserTestUtils helper for waiting here, since that
     // would try to insert the preloaded browser, which would only break things.
@@ -1065,6 +1067,16 @@ export var BrowserTestUtils = {
         );
       });
     });
+  },
+
+  /**
+   * Remove the preloaded browser, if there is one.
+   *
+   * @param gBrowser (<xul:tabbrowser>)
+   *        The tabbrowser to remove the preloaded browser from.
+   */
+  removePreloadedBrowser(gBrowser) {
+    lazy.NewTabPagePreloading.removePreloadedBrowser(gBrowser.documentGlobal);
   },
 
   /**

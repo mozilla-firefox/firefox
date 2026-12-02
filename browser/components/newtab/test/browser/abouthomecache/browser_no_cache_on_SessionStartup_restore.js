@@ -16,7 +16,7 @@ add_task(async function test_no_cache_on_SessionStartup_restore() {
 
     // We remove the preloaded browser to ensure that loading the next
     // about:newtab occurs now, and not at preloading time.
-    NewTabPagePreloading.removePreloadedBrowser(window);
+    BrowserTestUtils.removePreloadedBrowser(gBrowser);
     let tab = await BrowserTestUtils.openNewForegroundTab(
       gBrowser,
       "about:newtab"

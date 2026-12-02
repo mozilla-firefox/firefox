@@ -1,5 +1,10 @@
 "use strict";
 
+ChromeUtils.defineESModuleGetters(this, {
+  NewTabPagePreloading:
+    "moz-src:///browser/components/tabbrowser/NewTabPagePreloading.sys.mjs",
+});
+
 const ZOOM_CHANGE_TOPIC = "browser-fullZoom:location-change";
 
 /**

@@ -104,7 +104,6 @@
   "LoginManagerParent",
   "MigrationUtils",
   "NetUtil",
-  "NewTabPagePreloading",
   "NimbusFeatures",
   "PageActions",
   "PanelMultiView",

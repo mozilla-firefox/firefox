@@ -113,7 +113,7 @@ function constructOnePageCmdLine(aURL) {
 }
 
 add_setup(async function () {
-  NewTabPagePreloading.removePreloadedBrowser(window);
+  BrowserTestUtils.removePreloadedBrowser(gBrowser);
 
   await SpecialPowers.pushPrefEnv({
     set: [

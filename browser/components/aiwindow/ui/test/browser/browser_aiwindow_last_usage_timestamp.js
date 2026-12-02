@@ -8,7 +8,7 @@ const PREF_LAST_USAGE_TIME = "browser.smartwindow.lastSmartWindowUsageTime";
 // Toggling AI window flips BROWSER_NEW_TAB_URL, which can leave a preloaded
 // about:newtab browser dangling until shutdown if preload kicks in afterward.
 registerCleanupFunction(() => {
-  NewTabPagePreloading.removePreloadedBrowser(window);
+  BrowserTestUtils.removePreloadedBrowser(gBrowser);
   Services.prefs.clearUserPref(PREF_LAST_USAGE_TIME);
 });
 

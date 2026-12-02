@@ -23,7 +23,7 @@ add_setup(async function () {
       ["browser.newtabpage.activity-stream.nova.enabled", true],
     ],
   });
-  NewTabPagePreloading.removePreloadedBrowser(window);
+  BrowserTestUtils.removePreloadedBrowser(gBrowser);
 
   registerCleanupFunction(async () => {
     await ASRouter.resetMessageState();

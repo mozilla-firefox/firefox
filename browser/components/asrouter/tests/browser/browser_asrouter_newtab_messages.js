@@ -32,7 +32,7 @@ add_setup(async function () {
       ["browser.newtab.preload", false],
     ],
   });
-  NewTabPagePreloading.removePreloadedBrowser(window);
+  BrowserTestUtils.removePreloadedBrowser(gBrowser);
 
   Services.fog.testResetFOG();
   registerCleanupFunction(async () => {

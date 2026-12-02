@@ -890,6 +890,9 @@ Tester.prototype = {
     BackgroundPageThumbs._destroy();
 
     if (window.gBrowser) {
+      let { NewTabPagePreloading } = ChromeUtils.importESModule(
+        "moz-src:///browser/components/tabbrowser/NewTabPagePreloading.sys.mjs"
+      );
       NewTabPagePreloading.removePreloadedBrowser(window);
     }
   },
