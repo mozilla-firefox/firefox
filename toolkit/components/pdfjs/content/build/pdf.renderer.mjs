@@ -20,8 +20,8 @@
  */
 
 /**
- * pdfjsVersion = 7.0.278
- * pdfjsBuild = 857d643f4
+ * pdfjsVersion = 7.0.304
+ * pdfjsBuild = b46b47f39
  */
 
 ;// ./src/shared/util.js
@@ -1934,6 +1934,7 @@ function grayToRGBA(src, dest) {
 }
 
 ;// ./src/display/webgpu.js
+
 const MESH_WGSL = `
 struct Uniforms {
   offsetX      : f32,
@@ -1978,164 +1979,160 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
   return vec4<f32>(in.color, 1.0);
 }
 `;
-class WebGPU {
-  #initPromise = null;
-  #device = null;
-  #meshPipeline = null;
-  #preferredFormat = null;
-  async #initGPU() {
-    if (!globalThis.navigator?.gpu) {
-      return false;
-    }
-    try {
-      const adapter = await navigator.gpu.requestAdapter();
-      if (!adapter) {
-        return false;
-      }
-      this.#preferredFormat = navigator.gpu.getPreferredCanvasFormat();
-      this.#device = await adapter.requestDevice();
-      return true;
-    } catch {
-      return false;
-    }
+const MAX_CPU_VERTEX_COUNT = 16 * 3;
+let initializationStarted = false;
+let meshRenderer = null;
+async function initializeMeshRenderer() {
+  const gpu = globalThis.navigator?.gpu;
+  if (!gpu || !FeatureTest.isOffscreenCanvasSupported) {
+    return;
   }
-  init() {
-    return this.#initPromise ||= this.#initGPU();
-  }
-  get isReady() {
-    return this.#device !== null;
-  }
-  loadMeshShader() {
-    if (!this.#device || this.#meshPipeline) {
+  try {
+    const adapter = await gpu.requestAdapter();
+    if (!adapter) {
       return;
     }
-    const shaderModule = this.#device.createShaderModule({
-      code: MESH_WGSL
-    });
-    this.#meshPipeline = this.#device.createRenderPipeline({
-      layout: "auto",
-      vertex: {
-        module: shaderModule,
-        entryPoint: "vs_main",
-        buffers: [{
-          arrayStride: 2 * 4,
-          attributes: [{
-            shaderLocation: 0,
-            offset: 0,
-            format: "float32x2"
-          }]
-        }, {
-          arrayStride: 4,
-          attributes: [{
-            shaderLocation: 1,
-            offset: 0,
-            format: "unorm8x4"
-          }]
-        }]
-      },
-      fragment: {
-        module: shaderModule,
-        entryPoint: "fs_main",
-        targets: [{
-          format: this.#preferredFormat
-        }]
-      },
-      primitive: {
-        topology: "triangle-list"
-      }
-    });
-  }
-  draw(posData, colData, vertexCount, context, backgroundColor, paddedWidth, paddedHeight, borderSize) {
-    this.loadMeshShader();
-    const device = this.#device;
-    const {
-      offsetX,
-      offsetY,
-      scaleX,
-      scaleY
-    } = context;
-    const posBuffer = device.createBuffer({
-      size: Math.max(posData.byteLength, 4),
-      usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST
-    });
-    if (posData.byteLength > 0) {
-      device.queue.writeBuffer(posBuffer, 0, posData);
-    }
-    const colBuffer = device.createBuffer({
-      size: Math.max(colData.byteLength, 4),
-      usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST
-    });
-    if (colData.byteLength > 0) {
-      device.queue.writeBuffer(colBuffer, 0, colData);
-    }
-    const uniformBuffer = device.createBuffer({
-      size: 8 * 4,
-      usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST
-    });
-    device.queue.writeBuffer(uniformBuffer, 0, new Float32Array([offsetX, offsetY, scaleX, scaleY, paddedWidth, paddedHeight, borderSize, 0]));
-    const bindGroup = device.createBindGroup({
-      layout: this.#meshPipeline.getBindGroupLayout(0),
-      entries: [{
-        binding: 0,
-        resource: {
-          buffer: uniformBuffer
-        }
-      }]
-    });
-    const offscreen = new OffscreenCanvas(paddedWidth, paddedHeight);
-    const gpuCtx = offscreen.getContext("webgpu");
-    gpuCtx.configure({
+    const device = await adapter.requestDevice();
+    const format = gpu.getPreferredCanvasFormat();
+    const pipeline = await createMeshPipeline(device, format);
+    meshRenderer = {
       device,
-      format: this.#preferredFormat,
-      alphaMode: backgroundColor ? "opaque" : "premultiplied"
-    });
-    const clearValue = backgroundColor ? {
-      r: backgroundColor[0] / 255,
-      g: backgroundColor[1] / 255,
-      b: backgroundColor[2] / 255,
-      a: 1
-    } : {
-      r: 0,
-      g: 0,
-      b: 0,
-      a: 0
+      format,
+      pipeline
     };
-    const commandEncoder = device.createCommandEncoder();
-    const renderPass = commandEncoder.beginRenderPass({
-      colorAttachments: [{
-        view: gpuCtx.getCurrentTexture().createView(),
-        clearValue,
-        loadOp: "clear",
-        storeOp: "store"
-      }]
+    device.lost.then(() => {
+      meshRenderer = null;
     });
-    if (vertexCount > 0) {
-      renderPass.setPipeline(this.#meshPipeline);
-      renderPass.setBindGroup(0, bindGroup);
-      renderPass.setVertexBuffer(0, posBuffer);
-      renderPass.setVertexBuffer(1, colBuffer);
-      renderPass.draw(vertexCount);
+  } catch {}
+}
+function createMeshPipeline(device, format) {
+  const shaderModule = device.createShaderModule({
+    code: MESH_WGSL
+  });
+  return device.createRenderPipelineAsync({
+    layout: "auto",
+    vertex: {
+      module: shaderModule,
+      entryPoint: "vs_main",
+      buffers: [{
+        arrayStride: 2 * 4,
+        attributes: [{
+          shaderLocation: 0,
+          offset: 0,
+          format: "float32x2"
+        }]
+      }, {
+        arrayStride: 4,
+        attributes: [{
+          shaderLocation: 1,
+          offset: 0,
+          format: "unorm8x4"
+        }]
+      }]
+    },
+    fragment: {
+      module: shaderModule,
+      entryPoint: "fs_main",
+      targets: [{
+        format
+      }]
+    },
+    primitive: {
+      topology: "triangle-list"
     }
-    renderPass.end();
-    device.queue.submit([commandEncoder.finish()]);
-    posBuffer.destroy();
-    colBuffer.destroy();
-    uniformBuffer.destroy();
-    return offscreen.transferToImageBitmap();
+  });
+}
+function drawMeshWithGPU(vertexCount, context, backgroundColor, paddedWidth, paddedHeight, borderSize) {
+  if (vertexCount <= MAX_CPU_VERTEX_COUNT) {
+    return null;
   }
-}
-const _webGPU = new WebGPU();
-function initGPU() {
-  return _webGPU.init();
-}
-function isGPUReady() {
-  return _webGPU.isReady;
-}
-function loadMeshShader() {
-  _webGPU.loadMeshShader();
-}
-function drawMeshWithGPU(posData, colData, vertexCount, context, backgroundColor, paddedWidth, paddedHeight, borderSize) {
-  return _webGPU.draw(posData, colData, vertexCount, context, backgroundColor, paddedWidth, paddedHeight, borderSize);
+  if (!meshRenderer) {
+    if (!initializationStarted) {
+      initializationStarted = true;
+      initializeMeshRenderer();
+    }
+    return null;
+  }
+  const {
+    device,
+    format,
+    pipeline
+  } = meshRenderer;
+  const offscreen = new OffscreenCanvas(paddedWidth, paddedHeight);
+  const gpuCtx = offscreen.getContext("webgpu");
+  if (!gpuCtx) {
+    return null;
+  }
+  gpuCtx.configure({
+    device,
+    format,
+    alphaMode: backgroundColor ? "opaque" : "premultiplied"
+  });
+  const {
+    coords,
+    colors,
+    offsetX,
+    offsetY,
+    scaleX,
+    scaleY
+  } = context;
+  const vertexBufferUsage = GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST;
+  const posBuffer = device.createBuffer({
+    size: coords.byteLength,
+    usage: vertexBufferUsage
+  });
+  device.queue.writeBuffer(posBuffer, 0, coords);
+  const colBuffer = device.createBuffer({
+    size: colors.byteLength,
+    usage: vertexBufferUsage
+  });
+  device.queue.writeBuffer(colBuffer, 0, colors);
+  const uniforms = new Float32Array([offsetX, offsetY, scaleX, scaleY, paddedWidth, paddedHeight, borderSize, 0]);
+  const uniformBuffer = device.createBuffer({
+    size: uniforms.byteLength,
+    usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST
+  });
+  device.queue.writeBuffer(uniformBuffer, 0, uniforms);
+  const bindGroup = device.createBindGroup({
+    layout: pipeline.getBindGroupLayout(0),
+    entries: [{
+      binding: 0,
+      resource: {
+        buffer: uniformBuffer
+      }
+    }]
+  });
+  const clearValue = backgroundColor ? {
+    r: backgroundColor[0] / 255,
+    g: backgroundColor[1] / 255,
+    b: backgroundColor[2] / 255,
+    a: 1
+  } : {
+    r: 0,
+    g: 0,
+    b: 0,
+    a: 0
+  };
+  const commandEncoder = device.createCommandEncoder();
+  const renderPass = commandEncoder.beginRenderPass({
+    colorAttachments: [{
+      view: gpuCtx.getCurrentTexture().createView(),
+      clearValue,
+      loadOp: "clear",
+      storeOp: "store"
+    }]
+  });
+  renderPass.setPipeline(pipeline);
+  renderPass.setBindGroup(0, bindGroup);
+  renderPass.setVertexBuffer(0, posBuffer);
+  renderPass.setVertexBuffer(1, colBuffer);
+  renderPass.draw(vertexCount);
+  renderPass.end();
+  device.queue.submit([commandEncoder.finish()]);
+  posBuffer.destroy();
+  colBuffer.destroy();
+  uniformBuffer.destroy();
+  return offscreen.transferToImageBitmap();
 }
 
 ;// ./src/display/pattern_helper.js
@@ -2419,9 +2416,12 @@ class MeshShadingPattern extends BaseShadingPattern {
     this._bounds = IR[5];
     this._bbox = IR[6];
     this._background = IR[7];
-    loadMeshShader();
   }
-  _createMeshCanvas(combinedScale, backgroundColor, canvasFactory, transferMaps = null) {
+  _createMeshCanvas(combinedScale, backgroundColor, owner) {
+    const {
+      canvasFactory,
+      enableWebGPU
+    } = owner;
     const EXPECTED_SCALE = 1.1;
     const MAX_PATTERN_SIZE = 3000;
     const BORDER_SIZE = 2;
@@ -2444,8 +2444,10 @@ class MeshShadingPattern extends BaseShadingPattern {
     const paddedWidth = width + BORDER_SIZE * 2;
     const paddedHeight = height + BORDER_SIZE * 2;
     const tmpCanvas = canvasFactory.create(paddedWidth, paddedHeight);
-    if (isGPUReady() && this._vertexCount > 48) {
-      tmpCanvas.context.drawImage(drawMeshWithGPU(this._posData, this._colData, this._vertexCount, context, backgroundColor, paddedWidth, paddedHeight, BORDER_SIZE), 0, 0);
+    const bitmap = enableWebGPU ? drawMeshWithGPU(this._vertexCount, context, backgroundColor, paddedWidth, paddedHeight, BORDER_SIZE) : null;
+    if (bitmap) {
+      tmpCanvas.context.drawImage(bitmap, 0, 0);
+      bitmap.close();
     } else {
       const data = tmpCanvas.context.createImageData(width, height);
       if (backgroundColor) {
@@ -2462,7 +2464,7 @@ class MeshShadingPattern extends BaseShadingPattern {
       }
       tmpCanvas.context.putImageData(data, BORDER_SIZE, BORDER_SIZE);
     }
-    transferMaps?.applyToCanvas(tmpCanvas.context);
+    owner.current.transferMapsFallback?.applyToCanvas(tmpCanvas.context);
     return {
       canvas: tmpCanvas.canvas,
       offsetX: offsetX - BORDER_SIZE * scaleX,
@@ -2488,7 +2490,7 @@ class MeshShadingPattern extends BaseShadingPattern {
     } else {
       Util.singularValueDecompose2dScale(owner.baseTransform, scale);
     }
-    const temporaryPatternCanvas = this._createMeshCanvas(scale, pathType === PathType.SHADING ? null : this._background, owner.canvasFactory, owner.current.transferMapsFallback);
+    const temporaryPatternCanvas = this._createMeshCanvas(scale, pathType === PathType.SHADING ? null : this._background, owner);
     if (pathType !== PathType.SHADING) {
       ctx.setTransform(...owner.baseTransform);
       if (this.matrix) {
@@ -3096,7 +3098,8 @@ class CanvasGraphics {
   constructor(canvasCtx, commonObjs, objs, canvasFactory, filterFactory, {
     optionalContentConfig,
     markedContentStack = null,
-    pixelRatio
+    pixelRatio,
+    enableWebGPU = false
   }, annotationCanvasMap, pageColors, dependencyTracker, imagesTracker) {
     this.ctx = canvasCtx;
     this.current = new CanvasExtraState(this.ctx.canvas.width, this.ctx.canvas.height);
@@ -3124,6 +3127,7 @@ class CanvasGraphics {
     this.markedContentStack = markedContentStack || [];
     this.optionalContentConfig = optionalContentConfig;
     this.pixelRatio = pixelRatio;
+    this.enableWebGPU = enableWebGPU;
     this.cachedPatterns = new Map();
     this.annotationCanvasMap = annotationCanvasMap;
     this.viewportScale = 1;
@@ -4699,7 +4703,8 @@ class CanvasGraphics {
         createCanvasGraphics: (ctx, renderingOpIdx) => new CanvasGraphics(ctx, this.commonObjs, this.objs, this.canvasFactory, this.filterFactory, {
           optionalContentConfig: this.optionalContentConfig,
           markedContentStack: this.markedContentStack,
-          pixelRatio: this.pixelRatio
+          pixelRatio: this.pixelRatio,
+          enableWebGPU: this.enableWebGPU
         }, undefined, undefined, this.dependencyTracker ? new CanvasNestedDependencyTracker(this.dependencyTracker, renderingOpIdx, true) : null)
       };
       pattern = new TilingPattern(IR, this.ctx, canvasGraphicsFactory, baseTransform);
@@ -7184,7 +7189,6 @@ class WorkerFilterFactory extends BaseFilterFactory {}
 
 
 
-
 const PARTIAL_FRAME_TIME = 500;
 class RendererMessageHandler {
   static #canvasFactory;
@@ -7196,7 +7200,6 @@ class RendererMessageHandler {
   static #fontLoader = new FontLoader({
     ownerDocument: globalThis
   });
-  static #hasMeshPattern = false;
   static #objsMap = new Map();
   static #operatorLists = new Map();
   static #renderTaskStates = new Map();
@@ -7399,14 +7402,8 @@ class RendererMessageHandler {
         return;
       }
       objectHandler.resolveCommonObject(id, type, exportedData);
-      if (type === "Pattern" && this.#commonObjs.get(id)[0] === "Mesh") {
-        this.#hasMeshPattern = true;
-      }
     });
     handler.on("obj", ([id, pageProxyId, type, imageData]) => {
-      if (type === "Pattern" && imageData[0] === "Mesh") {
-        this.#hasMeshPattern = true;
-      }
       objectHandler.resolveObject(id, pageProxyId, type, imageData);
     });
     handler.on("objFailed", ({
@@ -7427,9 +7424,6 @@ class RendererMessageHandler {
       setVerbosityLevel(data.verbosity);
       this.#enableHWA = data.enableHWA;
       this.#enableWebGPU = data.enableWebGPU;
-      if (this.#enableWebGPU) {
-        initGPU();
-      }
     });
     this.#setupObjectHandler(handler);
     handler.on("cleanupPage", ({
@@ -7522,7 +7516,8 @@ class RendererMessageHandler {
         });
         const gfx = new CanvasGraphics(canvasFactory.getNoAlphaContext(canvas), this.#commonObjs, objs, canvasFactory, filterFactory, {
           optionalContentConfig,
-          pixelRatio
+          pixelRatio,
+          enableWebGPU: this.#enableWebGPU
         }, annotationCanvases, null, dependencyTracker, imagesTracker);
         gfx.beginDrawing({
           transform,
@@ -7552,15 +7547,6 @@ class RendererMessageHandler {
           operatorListIdx,
           aborted: true
         };
-      }
-      if (this.#hasMeshPattern && this.#enableWebGPU && !isGPUReady()) {
-        await initGPU();
-        if (renderTaskState.aborted) {
-          return {
-            operatorListIdx,
-            aborted: true
-          };
-        }
       }
       renderTaskState.operatorListIdx = operatorListIdx;
       this.#appendFromSharedOperatorList(renderTaskState, operatorListLength, operationsFilterMask, lastChunk);
@@ -7619,7 +7605,6 @@ class RendererMessageHandler {
     }
     this.#objsMap.clear();
     this.#operatorLists.clear();
-    this.#hasMeshPattern = false;
     this.#commonObjs.clear();
     this.#fontLoader.clear();
     this.#commonObjs = new PDFObjects();
@@ -7634,7 +7619,7 @@ class RendererMessageHandler {
     this.#connection = null;
   }
   static #sendReady(handler) {
-    const workerVersion = "7.0.278";
+    const workerVersion = "7.0.304";
     const testObj = new Uint8Array();
     handler.send("ready", {
       testObj,
