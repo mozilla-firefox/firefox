@@ -401,7 +401,7 @@ void MediaStatusManager::UpdatePositionState(
       *mActiveMediaSessionContextId != aBrowsingContextId) {
     return;
   }
-  mPositionStateChangedEvent.Notify(aState);
+  mPositionStateChangedEvent.Notify(GetCurrentPositionState());
 }
 
 void MediaStatusManager::UpdateGuessedPositionState(
