@@ -723,25 +723,19 @@ export default class IPProtectionContentElement extends MozLitElement {
     return html`
       <div id="outer-enrolling-container" aria-busy="true">
         <div id="enrolling-container">
-          <span id="enrolling-header">
-            <span>
-              <div class="skeleton skeleton-title"></div>
-            </span>
-            <div class="skeleton skeleton-image"></div>
-          </span>
+          <div class="skeleton skeleton-title"></div>
           <div class="skeleton skeleton-line-thick"></div>
         </div>
         <div class="skeleton skeleton-line-thick skeleton-line-outer"></div>
-        ${this.state.bandwidthUsage
-          ? html` <div class="skeleton skeleton-line"></div>`
-          : null}
+        <div class="skeleton skeleton-line"></div>
       </div>
     `;
   }
 
   mainContentTemplate() {
     if (this.state.isEnrolling) {
-      return html`${this.enrollingTemplate()} ${this.footerTemplate()}`;
+      return html`${this.enrollingTemplate()}
+      ${this.siteRulesSettingsLinkTemplate()}${this.footerTemplate()}`;
     }
 
     if (this.state.unauthenticated) {

@@ -249,10 +249,6 @@ add_task(async function test_enrolling_skeleton() {
     container.querySelector(".skeleton-title"),
     "Skeleton title element should be present"
   );
-  Assert.ok(
-    container.querySelector(".skeleton-image"),
-    "Skeleton image element should be present"
-  );
   Assert.equal(
     container.querySelectorAll(".skeleton-line-thick").length,
     1,
@@ -261,10 +257,6 @@ add_task(async function test_enrolling_skeleton() {
   Assert.ok(
     outerContainer.querySelector(":scope > .skeleton-line-outer"),
     "Outer skeleton line thick element should be present"
-  );
-  Assert.ok(
-    !outerContainer.querySelector(".skeleton-line"),
-    "Skeleton line should be hidden without bandwidth usage"
   );
 
   await setPanelState({

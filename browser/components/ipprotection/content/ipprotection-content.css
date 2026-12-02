@@ -165,26 +165,12 @@ ipprotection-message-bar.vpn-top-content {
 }
 
 #enrolling-container {
-  --vpn-enrollment-background-color: light-dark(var(--color-gray-0), var(--color-black-alpha-50));
-  background-color: var(--vpn-enrollment-background-color);
   border: var(--border-width) solid var(--border-color-deemphasized);
   border-radius: var(--border-radius-medium);
   display: flex;
   flex-direction: column;
   gap: var(--space-large);
   padding: var(--space-medium);
-}
-
-#enrolling-header {
-  display: flex;
-  justify-content: space-between;
-
-  > span {
-    gap: var(--space-medium);
-    display: flex;
-    flex-direction: column;
-    flex: 1;
-  }
 }
 
 .skeleton {
@@ -195,7 +181,7 @@ ipprotection-message-bar.vpn-top-content {
   height: 1lh;
   width: var(--size-layout-xsmall);
   border-radius: var(--space-xxsmall);
-  margin-block: var(--space-xsmall) 0;
+  margin-block-start: var(--space-xsmall);
 }
 
 .skeleton-line {
@@ -211,20 +197,9 @@ ipprotection-message-bar.vpn-top-content {
   padding-block: var(--space-xsmall);
   border-radius: var(--border-radius-circle);
 
-  &:first-of-type {
-    margin-block-start: var(--space-xxlarge);
-  }
-
   &.skeleton-line-outer {
     margin-block: var(--space-small);
   }
-}
-
-.skeleton-image {
-  width: var(--size-item-large);
-  height: var(--size-item-large);
-  border-radius: var(--border-radius-circle);
-  margin: var(--space-xsmall);
 }
 
 #site-exclusion-control {
