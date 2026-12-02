@@ -29,6 +29,7 @@ import org.mozilla.fenix.home.recentvisits.controller.RecentVisitsController
 import org.mozilla.fenix.home.search.HomeSearchController
 import org.mozilla.fenix.home.sessioncontrol.DefaultSessionControlController
 import org.mozilla.fenix.home.sessioncontrol.SessionControlInteractor
+import org.mozilla.fenix.home.sports.LiveMatchRefreshSource
 import org.mozilla.fenix.home.sports.SportsWidgetController
 import org.mozilla.fenix.home.termsofuse.PrivacyNoticeBannerController
 import org.mozilla.fenix.home.toolbar.ToolbarController
@@ -172,6 +173,14 @@ class SessionControlInteractorTest {
     fun `WHEN onSportsWidgetRemoveClicked is called THEN handleSportsWidgetRemoved is called`() {
         interactor.onSportsWidgetRemoveClicked()
         verify { sportsWidgetController.handleSportsWidgetRemoved() }
+    }
+
+    @Test
+    fun `WHEN onSportsWidgetRefreshClicked is called THEN handleSportsWidgetRefreshClicked is called`() {
+        interactor.onSportsWidgetRefreshClicked(LiveMatchRefreshSource.LIVE_MATCH_CARD_ERROR_BUTTON)
+        verify {
+            sportsWidgetController.handleSportsWidgetRefreshClicked(LiveMatchRefreshSource.LIVE_MATCH_CARD_ERROR_BUTTON)
+        }
     }
 
     @Test

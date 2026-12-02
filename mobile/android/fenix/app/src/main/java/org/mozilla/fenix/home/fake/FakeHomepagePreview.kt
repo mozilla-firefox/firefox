@@ -51,6 +51,7 @@ import org.mozilla.fenix.home.recentvisits.RecentlyVisitedItem.RecentHistoryHigh
 import org.mozilla.fenix.home.recentvisits.interactor.RecentVisitsInteractor
 import org.mozilla.fenix.home.search.HomeSearchInteractor
 import org.mozilla.fenix.home.sessioncontrol.CollectionInteractor
+import org.mozilla.fenix.home.sports.LiveMatchRefreshSource
 import org.mozilla.fenix.home.store.NimbusMessageState
 import org.mozilla.fenix.home.termsofuse.PrivacyNoticeBannerInteractor
 import org.mozilla.fenix.home.termsofuse.PrivacyNoticeBannerInteractorNoOp
@@ -119,6 +120,10 @@ internal object FakeHomepagePreview {
                 }
 
                 override fun onSportsWidgetWallpapersClicked() {
+                    /* no op */
+                }
+
+                override fun onSportsWidgetRefreshClicked(source: LiveMatchRefreshSource) {
                     /* no op */
                 }
 

@@ -242,6 +242,51 @@ class SportsWidgetRefreshMiddlewareTest {
         }
 
     @Test
+    fun `WHEN RefreshRequested is dispatched THEN the matches are refreshed`() = runTest {
+        val store = createStore(isFeatureEnabled = true, isVisible = true)
+
+        store.dispatch(SportsWidgetAction.RefreshRequested(LiveMatchRefreshSource.LIVE_MATCH_CARD_ERROR_BUTTON))
+        testScheduler.runCurrent()
+
+        coVerify(exactly = 1) { refreshMatchesUseCase() }
+    }
+
+    @Test
+    fun `GIVEN errorState is LoadFailed WHEN RefreshRequested succeeds THEN errorState is cleared`() = runTest {
+        coEvery { refreshMatchesUseCase() } returns true
+        val store =
+            createStore(isFeatureEnabled = true, isVisible = true, initialErrorState = SportCardErrorState.LoadFailed)
+
+        store.dispatch(SportsWidgetAction.RefreshRequested(LiveMatchRefreshSource.LIVE_MATCH_CARD_ERROR_BUTTON))
+        testScheduler.runCurrent()
+
+        assertNull(store.state.sportsWidgetState.errorState)
+    }
+
+    @Test
+    fun `GIVEN the feature is disabled WHEN RefreshRequested is dispatched THEN the matches are not refreshed`() =
+        runTest {
+            val store = createStore(isFeatureEnabled = false, isVisible = true)
+
+            store.dispatch(SportsWidgetAction.RefreshRequested(LiveMatchRefreshSource.LIVE_MATCH_CARD_ERROR_BUTTON))
+            testScheduler.runCurrent()
+
+            coVerify(exactly = 0) { refreshMatchesUseCase() }
+        }
+
+    @Test
+    fun `GIVEN the device is offline WHEN RefreshRequested is dispatched THEN errorState is ConnectionInterrupted`() =
+        runTest {
+            val store = createStore(isFeatureEnabled = true, isVisible = true, isOnline = { false })
+
+            store.dispatch(SportsWidgetAction.RefreshRequested(LiveMatchRefreshSource.LIVE_MATCH_CARD_ERROR_BUTTON))
+            testScheduler.runCurrent()
+
+            coVerify(exactly = 0) { refreshMatchesUseCase() }
+            assertEquals(SportCardErrorState.ConnectionInterrupted, store.state.sportsWidgetState.errorState)
+        }
+
+    @Test
     fun `GIVEN stored matches and the widget is enabled and visible WHEN StartAction is dispatched THEN matchCards is set from the stored matches`() =
         runTest {
             storage.setMatches(MERINO_MATCHES)

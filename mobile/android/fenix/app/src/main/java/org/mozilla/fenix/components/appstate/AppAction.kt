@@ -36,6 +36,7 @@ import org.mozilla.fenix.home.recentsyncedtabs.RecentSyncedTab
 import org.mozilla.fenix.home.recentsyncedtabs.RecentSyncedTabState
 import org.mozilla.fenix.home.recenttabs.RecentTab
 import org.mozilla.fenix.home.recentvisits.RecentlyVisitedItem
+import org.mozilla.fenix.home.sports.LiveMatchRefreshSource
 import org.mozilla.fenix.home.sports.MatchCard
 import org.mozilla.fenix.home.sports.SportCardErrorState
 import org.mozilla.fenix.home.topsites.AddShortcutEntryPoint
@@ -790,6 +791,9 @@ sealed class AppAction : Action {
 
         /** Dispatched to fetch the latest matches. */
         data object FetchMatches : SportsWidgetAction()
+
+        /** Dispatched to request refreshing the latest sports matches. */
+        data class RefreshRequested(val source: LiveMatchRefreshSource) : SportsWidgetAction()
 
         /**
          * Dispatched when new match data is available. Clears any active error.

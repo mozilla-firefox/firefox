@@ -28,6 +28,7 @@ import org.mozilla.fenix.home.recentvisits.RecentlyVisitedItem.RecentHistoryGrou
 import org.mozilla.fenix.home.recentvisits.RecentlyVisitedItem.RecentHistoryHighlight
 import org.mozilla.fenix.home.recentvisits.controller.RecentVisitsController
 import org.mozilla.fenix.home.search.HomeSearchController
+import org.mozilla.fenix.home.sports.LiveMatchRefreshSource
 import org.mozilla.fenix.home.sports.SportsWidgetController
 import org.mozilla.fenix.home.termsofuse.PrivacyNoticeBannerController
 import org.mozilla.fenix.home.toolbar.ToolbarController
@@ -381,6 +382,10 @@ class SessionControlInteractor(
 
     override fun onSportsWidgetWallpapersClicked() {
         sportsWidgetController.handleSportsWidgetWallpapersClicked()
+    }
+
+    override fun onSportsWidgetRefreshClicked(source: LiveMatchRefreshSource) {
+        sportsWidgetController.handleSportsWidgetRefreshClicked(source)
     }
 
     override fun onSportsWidgetShareClicked(label: String?) {

@@ -19,6 +19,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.runner.RunWith
 import org.mozilla.fenix.R
+import org.mozilla.fenix.components.AppStore
+import org.mozilla.fenix.components.appstate.AppAction
 import org.mozilla.fenix.components.share.ShareSource
 import org.mozilla.fenix.components.usecases.FenixBrowserUseCases
 import org.mozilla.fenix.components.usecases.ShareUseCases
@@ -30,6 +32,7 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 class SportsWidgetControllerTest {
 
+    private lateinit var appStore: AppStore
     private lateinit var navController: NavController
     private lateinit var fenixBrowserUseCases: FenixBrowserUseCases
     private lateinit var settings: Settings
@@ -41,6 +44,7 @@ class SportsWidgetControllerTest {
 
     @Before
     fun setup() {
+        appStore = mockk(relaxed = true)
         navController = mockk(relaxed = true)
         fenixBrowserUseCases = mockk(relaxed = true)
         settings = mockk(relaxed = true)
@@ -53,6 +57,7 @@ class SportsWidgetControllerTest {
 
         controller =
             SportsWidgetController(
+                appStore = appStore,
                 navController = navController,
                 fenixBrowserUseCases = fenixBrowserUseCases,
                 shareUseCases = shareUseCases,
@@ -237,6 +242,17 @@ class SportsWidgetControllerTest {
             navController.navigate(
                 HomeFragmentDirections.actionGlobalHomeSettingsFragment(),
                 null,
+            )
+        }
+    }
+
+    @Test
+    fun `WHEN handleSportsWidgetRefreshClicked is called THEN delegate to App Store`() {
+        controller.handleSportsWidgetRefreshClicked(source = LiveMatchRefreshSource.LIVE_MATCH_CARD_ERROR_BUTTON)
+
+        verify {
+            appStore.dispatch(
+                AppAction.SportsWidgetAction.RefreshRequested(LiveMatchRefreshSource.LIVE_MATCH_CARD_ERROR_BUTTON)
             )
         }
     }

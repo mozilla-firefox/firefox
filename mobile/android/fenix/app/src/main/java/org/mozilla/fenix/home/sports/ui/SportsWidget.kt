@@ -17,6 +17,7 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import mozilla.components.compose.base.theme.layout.AcornWindowSize
 import org.mozilla.fenix.R
 import org.mozilla.fenix.components.appstate.sports.SportsWidgetState
+import org.mozilla.fenix.home.sports.LiveMatchRefreshSource
 import org.mozilla.fenix.home.sports.MatchCard as MatchCardState
 import org.mozilla.fenix.home.sports.MatchStatus
 import org.mozilla.fenix.home.sports.SportCardErrorState
@@ -48,7 +49,7 @@ private const val FULL_WIDTH_FRACTION = 1f
 fun SportsWidget(
     state: SportsWidgetState,
     modifier: Modifier = Modifier,
-    onRefresh: () -> Unit = {},
+    onRefresh: (LiveMatchRefreshSource) -> Unit = {},
     onMatchClicked: () -> Unit = {},
     onMatchesAndResults: () -> Unit = {},
     onWallpapers: () -> Unit = {},
@@ -104,7 +105,7 @@ internal data class SportsWidgetPages(
 internal fun sportsWidgetPages(
     matchCards: List<MatchCardState>,
     errorState: SportCardErrorState?,
-    onRefresh: () -> Unit,
+    onRefresh: (LiveMatchRefreshSource) -> Unit,
     onMatchClicked: () -> Unit,
 ): SportsWidgetPages {
     val hasLiveMatch = matchCards.any { card -> card.matches.any { it.matchStatus.isLive() } }
@@ -131,7 +132,7 @@ internal fun sportsWidgetPages(
                     MatchCard(
                         state = card,
                         errorState = errorState,
-                        onRefresh = { onRefresh() },
+                        onRefresh = onRefresh,
                         onMatchClicked = onMatchClicked,
                         pageNumber = pageNumber,
                         pageCount = pageCount,

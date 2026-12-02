@@ -89,6 +89,7 @@ class SportsWidgetRefreshMiddleware(
             is SportsWidgetAction.FeatureEnabledChanged,
             is SportsWidgetAction.VisibilityChanged -> update(store)
 
+            is SportsWidgetAction.RefreshRequested,
             is SportsWidgetAction.FetchMatches -> fetchMatches(store)
 
             else -> Unit

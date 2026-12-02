@@ -17,6 +17,13 @@ interface SportsWidgetInteractor {
     fun onSportsWidgetWallpapersClicked()
 
     /**
+     * Called when the user selects the refresh button on the sports widget.
+     *
+     * @param source The [LiveMatchRefreshSource] UI element the refresh was requested from.
+     */
+    fun onSportsWidgetRefreshClicked(source: LiveMatchRefreshSource)
+
+    /**
      * Called when the user selects the "Share" menu item of the sports widget.
      *
      * @param label Label of the visible match card, or null when no match card is shown.

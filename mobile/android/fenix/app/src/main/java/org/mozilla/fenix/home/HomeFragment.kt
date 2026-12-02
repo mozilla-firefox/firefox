@@ -1736,6 +1736,7 @@ class HomeFragment : Fragment(), UserInteractionHandler, OnLongPressedListener {
                     ),
                 sportsWidgetController =
                     SportsWidgetController(
+                        appStore = requireComponents.appStore,
                         navController = findNavController(),
                         fenixBrowserUseCases = requireComponents.useCases.fenixBrowserUseCases,
                         shareUseCases = requireComponents.useCases.shareUseCases,

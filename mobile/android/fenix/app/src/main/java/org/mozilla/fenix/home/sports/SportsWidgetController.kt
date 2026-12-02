@@ -10,6 +10,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import mozilla.components.concept.engine.prompt.ShareData
 import org.mozilla.fenix.R
+import org.mozilla.fenix.components.AppStore
+import org.mozilla.fenix.components.appstate.AppAction
 import org.mozilla.fenix.components.share.ShareSource
 import org.mozilla.fenix.components.share.isSystemShareSheetSupported
 import org.mozilla.fenix.components.usecases.FenixBrowserUseCases
@@ -25,6 +27,7 @@ internal const val WREXHAM_MATCHES_URL = "https://www.$WREXHAM_WEBSITE_DOMAIN/ma
 /**
  * Controller for handling sports widget interactions on the homepage.
  *
+ * @param appStore [AppStore] used for dispatching [AppAction]s.
  * @param navController [NavController] used for navigation.
  * @param fenixBrowserUseCases [FenixBrowserUseCases] used for loading the club's website.
  * @param shareUseCases [ShareUseCases] used for sharing the club's matches page.
@@ -35,6 +38,7 @@ internal const val WREXHAM_MATCHES_URL = "https://www.$WREXHAM_WEBSITE_DOMAIN/ma
  * @param scope [CoroutineScope] used to create the share thumbnail.
  */
 class SportsWidgetController(
+    private val appStore: AppStore,
     private val navController: NavController,
     private val fenixBrowserUseCases: FenixBrowserUseCases,
     private val shareUseCases: ShareUseCases,
@@ -68,6 +72,15 @@ class SportsWidgetController(
             R.id.homeFragment,
             HomeFragmentDirections.actionGlobalWallpaperSettingsFragment(),
         )
+    }
+
+    /**
+     * Handles the user selecting the refresh button on the sports widget.
+     *
+     * @param source The [LiveMatchRefreshSource] UI element the refresh was requested from.
+     */
+    fun handleSportsWidgetRefreshClicked(source: LiveMatchRefreshSource) {
+        appStore.dispatch(AppAction.SportsWidgetAction.RefreshRequested(source))
     }
 
     /**
