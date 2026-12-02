@@ -214,10 +214,10 @@ index 6067ea57ef..5b1eb36fe3 100644
                                     int current_delay_ms,
                                     int target_delay_ms,
 diff --git a/video/rtp_video_stream_receiver2.cc b/video/rtp_video_stream_receiver2.cc
-index 3d4ee5a513..c0a5d92ddc 100644
+index 2971ec8575..124dccef4e 100644
 --- a/video/rtp_video_stream_receiver2.cc
 +++ b/video/rtp_video_stream_receiver2.cc
-@@ -261,6 +261,7 @@ RtpVideoStreamReceiver2::RtpVideoStreamReceiver2(
+@@ -262,6 +262,7 @@ RtpVideoStreamReceiver2::RtpVideoStreamReceiver2(
      RtcpPacketTypeCounterObserver* rtcp_packet_type_counter_observer,
      RtcpCnameCallback* rtcp_cname_callback,
      NackPeriodicProcessor* nack_periodic_processor,
@@ -225,7 +225,7 @@ index 3d4ee5a513..c0a5d92ddc 100644
      OnCompleteFrameCallback* complete_frame_callback,
      scoped_refptr<FrameDecryptorInterface> frame_decryptor,
      scoped_refptr<FrameTransformerInterface> frame_transformer,
-@@ -306,6 +307,7 @@ RtpVideoStreamReceiver2::RtpVideoStreamReceiver2(
+@@ -307,6 +308,7 @@ RtpVideoStreamReceiver2::RtpVideoStreamReceiver2(
                                              config_.rtp.nack,
                                              &rtcp_feedback_buffer_,
                                              &rtcp_feedback_buffer_)),
@@ -233,7 +233,7 @@ index 3d4ee5a513..c0a5d92ddc 100644
        packet_buffer_(kPacketBufferStartSize,
                       PacketBufferMaxSize(env_.field_trials())),
        reference_finder_(
-@@ -1536,7 +1538,8 @@ void RtpVideoStreamReceiver2::FrameDecoded(int64_t picture_id) {
+@@ -1547,7 +1549,8 @@ void RtpVideoStreamReceiver2::FrameDecoded(int64_t picture_id) {
      last_timestamp_for_pic_id_.erase(last_timestamp_for_pic_id_.begin(),
                                       ++ts_it);
    }
@@ -244,18 +244,18 @@ index 3d4ee5a513..c0a5d92ddc 100644
  }
  
 diff --git a/video/rtp_video_stream_receiver2.h b/video/rtp_video_stream_receiver2.h
-index 80c10d4051..f8d5d62667 100644
+index 69ae73c232..31dafe040a 100644
 --- a/video/rtp_video_stream_receiver2.h
 +++ b/video/rtp_video_stream_receiver2.h
-@@ -70,6 +70,7 @@
- #include "rtc_base/thread_annotations.h"
+@@ -71,6 +71,7 @@
  #include "video/buffered_frame_decryptor.h"
+ #include "video/sframe_video_receive_delegate.h"
  #include "video/unique_timestamp_counter.h"
 +#include "video/video_stream_buffer_controller.h"
  
  namespace webrtc {
  
-@@ -112,6 +113,7 @@ class RtpVideoStreamReceiver2 : public RecoveredPacketReceiver,
+@@ -113,6 +114,7 @@ class RtpVideoStreamReceiver2 : public RecoveredPacketReceiver,
        RtcpPacketTypeCounterObserver* rtcp_packet_type_counter_observer,
        RtcpCnameCallback* rtcp_cname_callback,
        NackPeriodicProcessor* nack_periodic_processor,
@@ -263,14 +263,14 @@ index 80c10d4051..f8d5d62667 100644
        // The KeyFrameRequestSender is optional; if not provided, key frame
        // requests are sent via the internal RtpRtcp module.
        OnCompleteFrameCallback* complete_frame_callback,
-@@ -392,6 +394,7 @@ class RtpVideoStreamReceiver2 : public RecoveredPacketReceiver,
+@@ -393,6 +395,7 @@ class RtpVideoStreamReceiver2 : public RecoveredPacketReceiver,
    // since nack is usually configured.
    std::unique_ptr<NackRequester> nack_module_ RTC_GUARDED_BY(network_queue_);
  
 +  VideoStreamBufferControllerStatsObserver* const vcm_receive_statistics_;
    video_coding::PacketBuffer packet_buffer_ RTC_GUARDED_BY(network_queue_);
    bool sframe_required_by_negotiation_ RTC_GUARDED_BY(network_queue_) = false;
-   // h26x_packet_buffer_ is applicable to H.264 and H.265. For H.265 it is
+   std::unique_ptr<SframeVideoReceiveDelegate> sframe_delegate_
 diff --git a/video/video_receive_stream2.cc b/video/video_receive_stream2.cc
 index 9901d1d6f5..2a7adec3d6 100644
 --- a/video/video_receive_stream2.cc
