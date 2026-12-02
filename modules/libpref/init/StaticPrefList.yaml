@@ -19900,7 +19900,7 @@
 # processing is enabled.
 - name: security.qwacs.enabled
   type: bool
-  value: @IS_NOT_ANDROID@
+  value: true
   mirror: always
 
 # Whether or not to enable the test trust anchor list when verifying QWACs.
