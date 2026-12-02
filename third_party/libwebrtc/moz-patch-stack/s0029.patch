@@ -27,7 +27,7 @@ index ad08749d86..b37b7ade7d 100644
    stats.header_and_padding_bytes_sent =
        channel_stats.header_and_padding_bytes_sent;
 diff --git a/audio/channel_send.cc b/audio/channel_send.cc
-index 3a45e478c8..f3718105a5 100644
+index 873b2f9c41..09526edc33 100644
 --- a/audio/channel_send.cc
 +++ b/audio/channel_send.cc
 @@ -86,6 +86,32 @@ namespace {
@@ -72,7 +72,7 @@ index 3a45e478c8..f3718105a5 100644
    PacketRouter* packet_router_ RTC_GUARDED_BY(network_thread_) = nullptr;
    const std::unique_ptr<RtpPacketSenderProxy> rtp_packet_pacer_proxy_;
  
-@@ -574,6 +602,7 @@ ChannelSend::ChannelSend(
+@@ -571,6 +599,7 @@ ChannelSend::ChannelSend(
      : env_(env),
        network_thread_(TaskQueueBase::Current()),
        ssrc_(ssrc),
@@ -80,7 +80,7 @@ index 3a45e478c8..f3718105a5 100644
        rtp_packet_pacer_proxy_(new RtpPacketSenderProxy()),
        frame_encryptor_(frame_encryptor),
        crypto_options_(crypto_options),
-@@ -595,6 +624,8 @@ ChannelSend::ChannelSend(
+@@ -592,6 +621,8 @@ ChannelSend::ChannelSend(
  
    configuration.paced_sender = rtp_packet_pacer_proxy_.get();
    configuration.rtt_stats = rtcp_rtt_stats;
@@ -89,7 +89,7 @@ index 3a45e478c8..f3718105a5 100644
    configuration.extmap_allow_mixed = extmap_allow_mixed;
    configuration.rtcp_report_interval_ms = rtcp_report_interval_ms;
    configuration.rtcp_packet_type_counter_observer = this;
-@@ -875,6 +906,7 @@ ChannelSendStatistics ChannelSend::GetRTCPStatistics() const {
+@@ -872,6 +903,7 @@ ChannelSendStatistics ChannelSend::GetRTCPStatistics() const {
    RTC_DCHECK_RUN_ON(network_thread_);
    ChannelSendStatistics stats = {
        .round_trip_time = rtp_rtcp_->LastRtt().value_or(TimeDelta::Zero())};
