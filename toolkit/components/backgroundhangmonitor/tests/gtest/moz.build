@@ -4,6 +4,9 @@
 
 UNIFIED_SOURCES += [
     "TestChromeScriptPath.cpp",
+    "TestPermahangFile.cpp",
 ]
 
 FINAL_LIBRARY = "xul-gtest"
+
+include("/ipc/chromium/chromium-config.mozbuild")

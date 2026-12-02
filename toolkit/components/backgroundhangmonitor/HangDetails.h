@@ -53,6 +53,8 @@ class nsHangDetails : public nsIHangDetails {
 Result<Ok, nsresult> WriteHangDetailsToFile(HangDetails& aDetails,
                                             nsIFile* aFile);
 
+Result<HangDetails, nsresult> ReadHangDetailsFromFile(nsIFile* aFile);
+
 /**
  * This runnable is run on the StreamTransportService threadpool in order to
  * process the stack off main thread before submitting it to the main thread as
