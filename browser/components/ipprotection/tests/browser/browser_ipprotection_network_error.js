@@ -802,7 +802,7 @@ add_task(async function test_error_page_try_again_opens_panel_retrying() {
 
   Assert.equal(
     content.statusBoxEl.titleEl.getAttribute("data-l10n-id"),
-    "ipprotection-connection-status-trying-again-title",
+    "ipprotection-connection-status-trying-again-title-1",
     "The panel should say the VPN is trying again"
   );
   Assert.ok(
@@ -819,7 +819,7 @@ add_task(async function test_error_page_try_again_opens_panel_retrying() {
 
   Assert.equal(
     content.statusBoxEl.titleEl.getAttribute("data-l10n-id"),
-    "ipprotection-connection-status-blocked-error-title-1",
+    "ipprotection-connection-status-blocked-error-title-2",
     "The panel should return to the error after the reconnect fails"
   );
   Assert.ok(
@@ -862,7 +862,7 @@ add_task(async function test_error_page_failed_try_again_keeps_panel_error() {
   );
   Assert.equal(
     content.statusBoxEl.titleEl.getAttribute("data-l10n-id"),
-    "ipprotection-connection-status-blocked-error-title-1",
+    "ipprotection-connection-status-blocked-error-title-2",
     "The panel should show the error title"
   );
 });

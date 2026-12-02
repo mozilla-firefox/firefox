@@ -537,7 +537,7 @@ export default class IPProtectionContentElement extends MozLitElement {
     const isNetworkError = this.state.error === ERRORS.NETWORK;
     const isRestrictedGeoError = this.state.error === ERRORS.VPN_UNAVAILABLE;
 
-    let headerL10nId = "ipprotection-connection-status-blocked-error-title-1";
+    let headerL10nId = "ipprotection-connection-status-blocked-error-title-2";
     let descriptionL10nId = null;
     let errorType = ERRORS.GENERIC;
     let imageSrc =
@@ -555,7 +555,7 @@ export default class IPProtectionContentElement extends MozLitElement {
       imageSrc =
         "chrome://browser/content/ipprotection/assets/states/ipprotection-info.svg";
     } else if (isRestrictedGeoError) {
-      headerL10nId = "ipprotection-connection-status-blocked-error-title-1";
+      headerL10nId = "ipprotection-connection-status-blocked-error-title-2";
       descriptionL10nId =
         "ipprotection-connection-status-blocked-error-description-1";
       errorType = ERRORS.VPN_UNAVAILABLE;
@@ -565,7 +565,7 @@ export default class IPProtectionContentElement extends MozLitElement {
     }
 
     if (isRetrying) {
-      headerL10nId = "ipprotection-connection-status-trying-again-title";
+      headerL10nId = "ipprotection-connection-status-trying-again-title-1";
       descriptionL10nId = null;
     }
 
@@ -606,7 +606,7 @@ export default class IPProtectionContentElement extends MozLitElement {
                 slot="action"
                 type="secondary"
                 class="toolbarbutton"
-                data-l10n-id="ipprotection-connection-error-continue-without-vpn"
+                data-l10n-id="ipprotection-connection-error-continue-without-vpn-1"
                 ?disabled=${isRetrying}
                 @click=${this.handleToggleOff}
                 closemenu="none"
