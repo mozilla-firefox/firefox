@@ -380,7 +380,7 @@ def verify_run_known_projects(task, taskgraph, scratch_pad, graph_config, parame
 def verify_try_expiration_policies(graph_config):
     """We don't want any configuration leading to anything with an expiry longer
     than 28 days on try."""
-    now = datetime.datetime.utcnow()
+    now = datetime.datetime.now(datetime.timezone.utc)
     cap = "28 days"
     cap_from_now = fromNow(cap, now)
     expiration_policy = evaluate_keyed_by(
