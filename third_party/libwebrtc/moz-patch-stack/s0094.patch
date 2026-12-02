@@ -26,7 +26,7 @@ Mercurial Revision: https://hg.mozilla.org/mozilla-central/rev/a342f5eca8622c8b9
  api/video/BUILD.gn                            |  4 +--
  api/video_codecs/BUILD.gn                     |  4 +--
  audio/BUILD.gn                                |  4 +--
- common_audio/BUILD.gn                         |  4 +--
+ common_audio/BUILD.gn                         |  6 ++--
  common_audio/third_party/ooura/BUILD.gn       |  2 +-
  examples/BUILD.gn                             | 14 +++++-----
  .../androidapp/third_party/autobanh/BUILD.gn  |  2 +-
@@ -54,7 +54,7 @@ Mercurial Revision: https://hg.mozilla.org/mozilla-central/rev/a342f5eca8622c8b9
  test/BUILD.gn                                 |  6 ++--
  test/fuzzers/BUILD.gn                         |  4 +--
  webrtc.gni                                    | 28 +++++++++----------
- 41 files changed, 102 insertions(+), 101 deletions(-)
+ 41 files changed, 103 insertions(+), 102 deletions(-)
 
 diff --git a/.gn b/.gn
 index 2eddb1bff8..a0451624b3 100644
@@ -281,7 +281,7 @@ index 3468cbc9cf..bd099e224a 100644
  
  rtc_library("scalability_mode") {
 diff --git a/audio/BUILD.gn b/audio/BUILD.gn
-index 2ac76c3d45..f127c84539 100644
+index cb690d671a..44c4bdb657 100644
 --- a/audio/BUILD.gn
 +++ b/audio/BUILD.gn
 @@ -8,8 +8,8 @@
@@ -296,10 +296,19 @@ index 2ac76c3d45..f127c84539 100644
  
  rtc_library("audio") {
 diff --git a/common_audio/BUILD.gn b/common_audio/BUILD.gn
-index 298dd42016..32bc09484a 100644
+index a1a8ae0daf..92a914751d 100644
 --- a/common_audio/BUILD.gn
 +++ b/common_audio/BUILD.gn
-@@ -280,7 +280,7 @@ if (rtc_build_with_neon) {
+@@ -110,7 +110,7 @@ rtc_library("min_max_operations") {
+     sources += [ "signal_processing/min_max_operations_neon.c" ]
+     if (target_cpu != "arm64") {
+       # Enable compilation for the NEON instruction set.
+-      suppressed_configs += [ "//build/config/compiler:compiler_arm_fpu" ]
++      suppressed_configs += [ "//chromium/build/config/compiler:compiler_arm_fpu" ]
+       cflags = [ "-mfpu=neon" ]
+     }
+   }
+@@ -299,7 +299,7 @@ if (rtc_build_with_neon) {
  
      if (target_cpu != "arm64") {
        # Enable compilation for the NEON instruction set.
@@ -308,7 +317,7 @@ index 298dd42016..32bc09484a 100644
        cflags = [ "-mfpu=neon" ]
      }
  
-@@ -303,7 +303,7 @@ if (rtc_build_with_neon) {
+@@ -321,7 +321,7 @@ if (rtc_build_with_neon) {
  
      if (target_cpu != "arm64") {
        # Enable compilation for the NEON instruction set.
@@ -445,7 +454,7 @@ index 3b3374c5b4..864f463780 100644
  import("../webrtc.gni")
  
 diff --git a/modules/audio_device/BUILD.gn b/modules/audio_device/BUILD.gn
-index b1933dcb25..cfa7c786e0 100644
+index 9e0119458c..a1485a7666 100644
 --- a/modules/audio_device/BUILD.gn
 +++ b/modules/audio_device/BUILD.gn
 @@ -9,8 +9,8 @@

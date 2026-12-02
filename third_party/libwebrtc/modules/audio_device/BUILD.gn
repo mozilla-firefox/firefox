@@ -66,7 +66,7 @@ if (!build_with_mozilla) { # See Bug 1820869.
     "../../api/environment",
     "../../api/task_queue",
     "../../api/units:time_delta",
-    "../../common_audio:common_audio_c",
+    "../../common_audio:min_max_operations",
     "../../rtc_base:buffer",
     "../../rtc_base:checks",
     "../../rtc_base:event_tracer",

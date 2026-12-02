@@ -6,17 +6,17 @@ Subject: Bug 1654112 - deconflate the target and host architectures in
 Differential Revision: https://phabricator.services.mozilla.com/D119707
 Mercurial Revision: https://hg.mozilla.org/mozilla-central/rev/58f47eacaf10d12e21dff7362743b6f4cdd1696b
 ---
- BUILD.gn                                         |  6 +++---
- common_audio/BUILD.gn                            | 16 ++++++++--------
- common_audio/third_party/ooura/BUILD.gn          |  6 +++---
- common_audio/third_party/spl_sqrt_floor/BUILD.gn |  4 ++--
- modules/audio_processing/aec3/BUILD.gn           |  6 +++---
- modules/audio_processing/agc/BUILD.gn            |  2 +-
- modules/audio_processing/agc2/rnn_vad/BUILD.gn   |  2 +-
- modules/audio_processing/ns/BUILD.gn             |  2 +-
- modules/desktop_capture/BUILD.gn                 |  2 +-
- webrtc.gni                                       |  2 +-
- 10 files changed, 24 insertions(+), 24 deletions(-)
+ BUILD.gn                                      |  6 +++---
+ common_audio/BUILD.gn                         | 20 +++++++++----------
+ common_audio/third_party/ooura/BUILD.gn       |  6 +++---
+ .../third_party/spl_sqrt_floor/BUILD.gn       |  4 ++--
+ modules/audio_processing/aec3/BUILD.gn        |  6 +++---
+ modules/audio_processing/agc/BUILD.gn         |  2 +-
+ .../audio_processing/agc2/rnn_vad/BUILD.gn    |  2 +-
+ modules/audio_processing/ns/BUILD.gn          |  2 +-
+ modules/desktop_capture/BUILD.gn              |  2 +-
+ webrtc.gni                                    |  2 +-
+ 10 files changed, 26 insertions(+), 26 deletions(-)
 
 diff --git a/BUILD.gn b/BUILD.gn
 index aa84f3781c..649e24464d 100644
@@ -47,7 +47,7 @@ index aa84f3781c..649e24464d 100644
      if (mips_float_abi == "hard") {
        defines += [ "MIPS_FPU_LE" ]
 diff --git a/common_audio/BUILD.gn b/common_audio/BUILD.gn
-index 7875db5d4d..298dd42016 100644
+index bd708166af..a1a8ae0daf 100644
 --- a/common_audio/BUILD.gn
 +++ b/common_audio/BUILD.gn
 @@ -67,7 +67,7 @@ rtc_library("common_audio") {
@@ -68,7 +68,23 @@ index 7875db5d4d..298dd42016 100644
      if (arm_version >= 7) {
        sources += [ "signal_processing/filter_ar_fast_q12_armv7.S" ]
      } else {
-@@ -147,7 +147,7 @@ rtc_library("common_audio_c") {
+@@ -108,13 +108,13 @@ rtc_library("min_max_operations") {
+   ]
+   if (rtc_build_with_neon) {
+     sources += [ "signal_processing/min_max_operations_neon.c" ]
+-    if (current_cpu != "arm64") {
++    if (target_cpu != "arm64") {
+       # Enable compilation for the NEON instruction set.
+       suppressed_configs += [ "//build/config/compiler:compiler_arm_fpu" ]
+       cflags = [ "-mfpu=neon" ]
+     }
+   }
+-  if (current_cpu == "mipsel") {
++  if (target_cpu == "mipsel") {
+     sources += [ "signal_processing/min_max_operations_mips.c" ]
+   }
+   deps = [ "../rtc_base:checks" ]
+@@ -166,7 +166,7 @@ rtc_library("common_audio_c") {
      "vad/webrtc_vad.c",
    ]
  
@@ -77,7 +93,7 @@ index 7875db5d4d..298dd42016 100644
      sources += [
        "signal_processing/cross_correlation_mips.c",
        "signal_processing/downsample_fast_mips.c",
-@@ -161,7 +161,7 @@ rtc_library("common_audio_c") {
+@@ -179,7 +179,7 @@ rtc_library("common_audio_c") {
      }
    }
  
@@ -86,7 +102,7 @@ index 7875db5d4d..298dd42016 100644
      sources += [ "signal_processing/filter_ar_fast_q12.c" ]
    }
  
-@@ -220,7 +220,7 @@ rtc_library("fir_filter_factory") {
+@@ -239,7 +239,7 @@ rtc_library("fir_filter_factory") {
      "../rtc_base:cpu_info",
      "../rtc_base/system:arch",
    ]
@@ -95,7 +111,7 @@ index 7875db5d4d..298dd42016 100644
      deps += [ ":common_audio_sse2" ]
      deps += [ ":common_audio_avx2" ]
    }
-@@ -229,7 +229,7 @@ rtc_library("fir_filter_factory") {
+@@ -248,7 +248,7 @@ rtc_library("fir_filter_factory") {
    }
  }
  
@@ -104,7 +120,7 @@ index 7875db5d4d..298dd42016 100644
    rtc_library("common_audio_sse2") {
      sources = [
        "fir_filter_sse.cc",
-@@ -278,7 +278,7 @@ if (rtc_build_with_neon) {
+@@ -297,7 +297,7 @@ if (rtc_build_with_neon) {
        "resampler/sinc_resampler_neon.cc",
      ]
  
@@ -113,8 +129,8 @@ index 7875db5d4d..298dd42016 100644
        # Enable compilation for the NEON instruction set.
        suppressed_configs += [ "//build/config/compiler:compiler_arm_fpu" ]
        cflags = [ "-mfpu=neon" ]
-@@ -301,7 +301,7 @@ if (rtc_build_with_neon) {
-       "signal_processing/min_max_operations_neon.c",
+@@ -319,7 +319,7 @@ if (rtc_build_with_neon) {
+       "signal_processing/downsample_fast_neon.c",
      ]
  
 -    if (current_cpu != "arm64") {

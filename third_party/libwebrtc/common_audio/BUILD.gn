@@ -100,6 +100,26 @@ rtc_source_set("common_audio_c_arm_asm") {
   }
 }
 
+rtc_library("min_max_operations") {
+  visibility += webrtc_default_visibility
+  sources = [
+    "signal_processing/min_max_operations.c",
+    "signal_processing/min_max_operations.h",
+  ]
+  if (rtc_build_with_neon) {
+    sources += [ "signal_processing/min_max_operations_neon.c" ]
+    if (target_cpu != "arm64") {
+      # Enable compilation for the NEON instruction set.
+      suppressed_configs += [ "//chromium/build/config/compiler:compiler_arm_fpu" ]
+      cflags = [ "-mfpu=neon" ]
+    }
+  }
+  if (target_cpu == "mipsel") {
+    sources += [ "signal_processing/min_max_operations_mips.c" ]
+  }
+  deps = [ "../rtc_base:checks" ]
+}
+
 rtc_library("common_audio_c") {
   visibility += webrtc_default_visibility
   sources = [
@@ -120,7 +140,6 @@ rtc_library("common_audio_c") {
     "signal_processing/include/spl_inl_armv7.h",
     "signal_processing/levinson_durbin.c",
     "signal_processing/lpc_to_refl_coef.c",
-    "signal_processing/min_max_operations.c",
     "signal_processing/randomization_functions.c",
     "signal_processing/refl_coef_to_lpc.c",
     "signal_processing/resample.c",
@@ -153,7 +172,6 @@ rtc_library("common_audio_c") {
       "signal_processing/downsample_fast_mips.c",
       "signal_processing/filter_ar_fast_q12_mips.c",
       "signal_processing/include/spl_inl_mips.h",
-      "signal_processing/min_max_operations_mips.c",
       "signal_processing/resample_by_2_mips.c",
     ]
     if (mips_dsp_rev > 0) {
@@ -186,6 +204,7 @@ rtc_library("common_audio_cc") {
 
   deps = [
     ":common_audio_c",
+    ":min_max_operations",
     "../rtc_base:checks",
     "../rtc_base:safe_conversions",
   ]
@@ -298,7 +317,6 @@ if (rtc_build_with_neon) {
     sources = [
       "signal_processing/cross_correlation_neon.c",
       "signal_processing/downsample_fast_neon.c",
-      "signal_processing/min_max_operations_neon.c",
     ]
 
     if (target_cpu != "arm64") {
@@ -428,6 +446,7 @@ if (rtc_include_tests && !build_with_chromium) {
       ":common_audio",
       ":common_audio_c",
       ":common_audio_cc",
+      ":min_max_operations",
       "../rtc_base:stringutils",
       "../test:test_support",
     ]
@@ -490,6 +509,7 @@ if (rtc_include_tests && !build_with_chromium) {
     deps = [
       ":common_audio",
       ":common_audio_c",
+      ":min_max_operations",
       ":vad_unittest_support",
       "../rtc_base:checks",
       "../test:test_support",
