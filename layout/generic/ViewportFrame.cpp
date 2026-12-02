@@ -236,7 +236,8 @@ nsDisplayWrapList* ViewportFrame::BuildDisplayListForContentTopLayer(
       continue;
     }
     if (frame->IsHiddenByContentVisibilityOnAnyAncestor(
-            nsIFrame::IncludeContentVisibility::Hidden)) {
+            nsIFrame::IncludeContentVisibility::Hidden) ||
+        frame->HasAnyStateBits(NS_FRAME_POSITION_VISIBILITY_HIDDEN)) {
       continue;
     }
 
