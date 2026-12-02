@@ -10,6 +10,84 @@ registerCleanupFunction(() => {
   Services.cookies.removeAll();
 });
 
+add_task(async function test_large_child_cookie_list_on_load() {
+  await SpecialPowers.pushPrefEnv({
+    set: [["network.cookie.maxPerHost", COOKIE_COUNT + 100]],
+  });
+  Services.cookies.removeAll();
+  const expiry = Date.now() + 3600 * 1000;
+  for (let i = 0; i < COOKIE_COUNT; ++i) {
+    Services.cookies.add(
+      "example.com",
+      "/",
+      `child-load-${i}`,
+      `v${i}`,
+      true,
+      false,
+      false,
+      expiry,
+      {},
+      Ci.nsICookie.SAMESITE_NONE,
+      Ci.nsICookie.SCHEME_HTTPS
+    );
+  }
+
+  is(
+    Services.cookies.getCookiesFromHost("example.com", {}).length,
+    COOKIE_COUNT,
+    "all cookies are stored in the parent before loading"
+  );
+
+  const tab = await BrowserTestUtils.openNewForegroundTab({
+    gBrowser,
+    url: URL_EXAMPLE,
+    forceNewProcess: true,
+  });
+  try {
+    await SpecialPowers.spawn(
+      tab.linkedBrowser,
+      [COOKIE_COUNT],
+      cookieCount => {
+        const cookies = new Map(
+          content.document.cookie
+            .split("; ")
+            .filter(Boolean)
+            .map(cookie => cookie.split("="))
+        );
+        is(
+          cookies.size,
+          cookieCount,
+          "all cookies are received on document load"
+        );
+        for (let i = 0; i < cookieCount; ++i) {
+          is(
+            cookies.get(`child-load-${i}`),
+            `v${i}`,
+            "loaded cookie is readable"
+          );
+        }
+
+        content.document.cookie = "child-load-150=updated; Secure; Path=/";
+        content.document.cookie = "child-load-151=; Max-Age=0; Secure; Path=/";
+        const updated = content.document.cookie.split("; ");
+        is(updated.length, cookieCount - 1, "loaded list supports deletion");
+        ok(
+          updated.includes("child-load-150=updated"),
+          "loaded cookie is replaced"
+        );
+        ok(
+          !updated.includes("child-load-151=v151"),
+          "loaded cookie is deleted"
+        );
+      }
+    );
+  } finally {
+    BrowserTestUtils.removeTab(tab);
+    Services.cookies.removeAll();
+    await SpecialPowers.popPrefEnv();
+  }
+});
+
 add_task(async function test_large_child_cookie_list() {
   Services.cookies.removeAll();
   const maxCookiesPerHost = Services.prefs.getIntPref(

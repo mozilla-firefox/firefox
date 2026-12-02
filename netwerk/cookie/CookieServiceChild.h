@@ -63,6 +63,8 @@ class CookieServiceChild final : public PCookieServiceChild,
   CookieNotificationAction RecordDocumentCookie(Cookie* aCookie,
                                                 const OriginAttributes& aAttrs);
 
+  void RecordCookieList(const nsTArray<CookieStructTable>& aCookiesListTable);
+
   void NotifyObservers(Cookie* aCookie, const OriginAttributes& aAttrs,
                        CookieNotificationAction aAction,
                        const Maybe<nsID>& aOperationID = Nothing());

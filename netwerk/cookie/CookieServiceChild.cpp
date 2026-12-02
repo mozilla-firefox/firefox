@@ -4,6 +4,7 @@
 
 #include "mozilla/net/CookieServiceChild.h"
 
+#include <algorithm>
 #include <memory>
 
 #include "Cookie.h"
@@ -160,11 +161,28 @@ class CookieServiceChild::CookiesList {
     }
 
     if (!mSet) {
-      Promote();
+      Promote(mArray.Length() + 1);
     }
 
     MOZ_ALWAYS_TRUE(
         mSet->putNew(MakeCookieLookup(*aCookie), RefPtr<Cookie>(aCookie)));
+  }
+
+  // The batch may repeat cookies already in the list, so only the lower bound
+  // on the final size is reserved. Summing would promote and over-allocate
+  // lists that are merely re-sent.
+  void ReserveForBatch(uint32_t aBatchLength) {
+    if (mSet) {
+      MOZ_ALWAYS_TRUE(mSet->reserve(std::max(mSet->count(), aBatchLength)));
+      return;
+    }
+
+    uint32_t capacity = std::max<uint32_t>(mArray.Length(), aBatchLength);
+    if (capacity > kHashSetPromotionThreshold) {
+      Promote(capacity);
+    } else {
+      mArray.SetCapacity(capacity);
+    }
   }
 
   bool HasNonExpiredCookies(int64_t aCurrentTimeInMSec) const {
@@ -220,12 +238,13 @@ class CookieServiceChild::CookiesList {
     return LookupResult();
   }
 
-  void Promote() {
+  void Promote(uint32_t aCapacity) {
     MOZ_ASSERT(!mSet);
-    MOZ_ASSERT(mArray.Length() >= kHashSetPromotionThreshold);
+    MOZ_ASSERT(aCapacity > kHashSetPromotionThreshold);
+    MOZ_ASSERT(aCapacity >= mArray.Length());
 
     mSet = std::make_unique<CookieSet>();
-    MOZ_ALWAYS_TRUE(mSet->reserve(mArray.Length() + 1));
+    MOZ_ALWAYS_TRUE(mSet->reserve(aCapacity));
     for (RefPtr<Cookie>& cookie : mArray) {
       auto lookup = MakeCookieLookup(*cookie);
       MOZ_ASSERT(!mSet->has(lookup));
@@ -352,16 +371,8 @@ RefPtr<GenericPromise> CookieServiceChild::TrackCookieLoad(
              hadCrossSiteRedirects, originAttributesList)
       ->Then(
           GetCurrentSerialEventTarget(), __func__,
-          [self, uri](const nsTArray<CookieStructTable>& aCookiesListTable) {
-            for (auto& entry : aCookiesListTable) {
-              auto& cookies = entry.cookies();
-              for (auto& cookieEntry : cookies) {
-                RefPtr<Cookie> cookie =
-                    Cookie::Create(cookieEntry, entry.attrs());
-                cookie->SetIsHttpOnly(false);
-                self->RecordDocumentCookie(cookie, entry.attrs());
-              }
-            }
+          [self](const nsTArray<CookieStructTable>& aCookiesListTable) {
+            self->RecordCookieList(aCookiesListTable);
             return GenericPromise::CreateAndResolve(true, __func__);
           },
           [](const mozilla::ipc::ResponseRejectReason) {
@@ -464,15 +475,30 @@ IPCResult CookieServiceChild::RecvRemoveBatchDeletedCookies(
   return IPC_OK();
 }
 
-IPCResult CookieServiceChild::RecvTrackCookiesLoad(
-    nsTArray<CookieStructTable>&& aCookiesListTable) {
-  for (auto& entry : aCookiesListTable) {
-    for (auto& cookieEntry : entry.cookies()) {
+void CookieServiceChild::RecordCookieList(
+    const nsTArray<CookieStructTable>& aCookiesListTable) {
+  for (const auto& entry : aCookiesListTable) {
+    if (!entry.cookies().IsEmpty()) {
+      nsAutoCString baseDomain;
+      if (NS_SUCCEEDED(CookieCommons::GetBaseDomainFromHost(
+              mTLDService, entry.cookies()[0].host(), baseDomain))) {
+        CookieKey key(baseDomain, entry.attrs());
+        mCookiesMap.GetOrInsertNew(key)->ReserveForBatch(
+            entry.cookies().Length());
+      }
+    }
+
+    for (const auto& cookieEntry : entry.cookies()) {
       RefPtr<Cookie> cookie = Cookie::Create(cookieEntry, entry.attrs());
       cookie->SetIsHttpOnly(false);
       RecordDocumentCookie(cookie, entry.attrs());
     }
   }
+}
+
+IPCResult CookieServiceChild::RecvTrackCookiesLoad(
+    nsTArray<CookieStructTable>&& aCookiesListTable) {
+  RecordCookieList(aCookiesListTable);
 
   nsCOMPtr<nsIObserverService> obsService = services::GetObserverService();
   if (obsService) {

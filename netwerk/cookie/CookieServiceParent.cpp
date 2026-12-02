@@ -58,6 +58,8 @@ void CookieServiceParent::RemoveBatchDeletedCookies(nsIArray* aCookieList) {
   CookieStruct cookieStruct;
   nsTArray<CookieStruct> cookieStructList;
   nsTArray<OriginAttributes> attrsList;
+  cookieStructList.SetCapacity(len);
+  attrsList.SetCapacity(len);
   for (uint32_t i = 0; i < len; i++) {
     nsCOMPtr<nsICookie> xpcCookie = do_QueryElementAt(aCookieList, i);
     const auto& cookie = xpcCookie->AsCookie();
