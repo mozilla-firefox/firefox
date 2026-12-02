@@ -19,7 +19,8 @@ RefPtr<WMFCDMImpl::InitPromise> WMFCDMImpl::Init(
     mCDM->EnsureRemote();
   }
   RefPtr<WMFCDMImpl> self = this;
-  mCDM->Init(aParams.mOrigin, aParams.mInitDataTypes,
+  mCDM->Init(aParams.mOrigin, aParams.mNodeId, aParams.mStoreType,
+             aParams.mInitDataTypes,
              aParams.mPersistentStateRequired
                  ? KeySystemConfig::Requirement::Required
                  : KeySystemConfig::Requirement::Optional,

@@ -7,6 +7,8 @@
 #include "KeySystemConfig.h"
 #include "MediaData.h"
 #include "jsfriendapi.h"
+#include "mozilla/NullPrincipal.h"
+#include "mozilla/OriginAttributes.h"
 #include "mozilla/StaticPrefs_media.h"
 #include "mozilla/dom/BufferSourceBinding.h"
 #include "mozilla/dom/Document.h"
@@ -91,6 +93,32 @@ bool IsWMFClearKeySystemAndSupported(const nsAString& aKeySystem) {
     return false;
   }
   return aKeySystem.EqualsLiteral(kClearKeyKeySystemName);
+}
+
+nsString GetMFCDMNodeIdName(const nsAString& aKeySystem) {
+  if (aKeySystem.EqualsLiteral(kPlayReadyKeySystemName) ||
+      aKeySystem.EqualsLiteral(kPlayReadyKeySystemHardware) ||
+      aKeySystem.EqualsLiteral(kPlayReadyHardwareClearLeadKeySystemName)) {
+    return u"mfcdm-playready"_ns;
+  }
+  if (aKeySystem.EqualsLiteral(kClearKeyKeySystemName)) {
+    return u"mfcdm-clearkey"_ns;
+  }
+  return u""_ns;
+}
+
+MFCDMStoreType GetMFCDMStoreType(const nsAString& aOrigin,
+                                 const nsAString& aTopLevelOrigin) {
+  auto isOpaque = [](const nsAString& aValue) {
+    return aValue.IsEmpty() || aValue.EqualsLiteral("null") ||
+           StringBeginsWith(aValue, NS_LITERAL_STRING_FROM_CSTRING(
+                                        NS_NULLPRINCIPAL_SCHEME ":"));
+  };
+  if (isOpaque(aOrigin) || isOpaque(aTopLevelOrigin) ||
+      OriginAttributes::IsPrivateBrowsing(NS_ConvertUTF16toUTF8(aOrigin))) {
+    return MFCDMStoreType::Throwaway;
+  }
+  return MFCDMStoreType::Site;
 }
 #endif
 

@@ -6,6 +6,7 @@
 #define DOM_MEDIA_IPC_MFCDMSERIALIZERS_H_
 
 #include "MediaData.h"
+#include "mozilla/EMEUtils.h"
 #include "mozilla/KeySystemConfig.h"
 #include "mozilla/dom/BindingIPCUtils.h"
 #include "mozilla/dom/MediaKeyMessageEventBinding.h"
@@ -27,6 +28,12 @@ struct ParamTraits<mozilla::KeySystemConfig::SessionType>
           mozilla::KeySystemConfig::SessionType,
           mozilla::KeySystemConfig::SessionType::Temporary,
           mozilla::KeySystemConfig::SessionType::PersistentLicense> {};
+
+template <>
+struct ParamTraits<mozilla::MFCDMStoreType>
+    : public ContiguousEnumSerializerInclusive<
+          mozilla::MFCDMStoreType, mozilla::MFCDMStoreType::Site,
+          mozilla::kHighestMFCDMStoreType> {};
 
 template <>
 struct ParamTraits<mozilla::CryptoScheme>

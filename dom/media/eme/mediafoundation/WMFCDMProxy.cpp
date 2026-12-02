@@ -4,6 +4,7 @@
 
 #include "WMFCDMProxy.h"
 
+#include "GMPService.h"
 #include "MediaData.h"
 #include "WMFCDMImpl.h"
 #include "WMFCDMProxyCallback.h"
@@ -62,6 +63,50 @@ WMFCDMProxy::WMFCDMProxy(dom::MediaKeys* aKeys, const nsAString& aKeySystem,
 
 WMFCDMProxy::~WMFCDMProxy() = default;
 
+using NodeIdPromise = MozPromise<nsCString, nsresult, true>;
+
+static RefPtr<NodeIdPromise> RequestNodeId(const nsAString& aOrigin,
+                                           const nsAString& aTopLevelOrigin,
+                                           const nsAString& aName) {
+  RefPtr<gmp::GeckoMediaPluginService> service =
+      gmp::GeckoMediaPluginService::GetGeckoMediaPluginService();
+  nsCOMPtr<nsIThread> thread;
+  if (!service || NS_FAILED(service->GetThread(getter_AddRefs(thread)))) {
+    EME_LOG("WMFCDMProxy::RequestNodeId: no GMP service or thread");
+    return NodeIdPromise::CreateAndReject(NS_ERROR_FAILURE, __func__);
+  }
+
+  class Callback final : public GetNodeIdCallback {
+   public:
+    ~Callback() { mHolder.RejectIfExists(NS_ERROR_ABORT, __func__); }
+    void Done(nsresult aResult, const nsACString& aNodeId) override {
+      if (NS_FAILED(aResult)) {
+        EME_LOG("WMFCDMProxy::RequestNodeId: failed, rv={:x}",
+                static_cast<uint32_t>(aResult));
+        mHolder.RejectIfExists(aResult, __func__);
+        return;
+      }
+      mHolder.ResolveIfExists(nsCString(aNodeId), __func__);
+    }
+    MozPromiseHolder<NodeIdPromise> mHolder;
+  };
+
+  return InvokeAsync(
+      thread, __func__,
+      [service, origin = nsString(aOrigin),
+       topLevelOrigin = nsString(aTopLevelOrigin), name = nsString(aName)]() {
+        auto callback = std::make_unique<Callback>();
+        RefPtr<NodeIdPromise> p = callback->mHolder.Ensure(__func__);
+        nsresult rv = service->GetNodeId(origin, topLevelOrigin, name,
+                                         std::move(callback));
+        if (NS_FAILED(rv)) {
+          EME_LOG("WMFCDMProxy::RequestNodeId: request failed, rv={:x}",
+                  static_cast<uint32_t>(rv));
+        }
+        return p;
+      });
+}
+
 void WMFCDMProxy::Init(PromiseId aPromiseId, const nsAString& aOrigin,
                        const nsAString& aTopLevelOrigin,
                        const nsAString& aName) {
@@ -77,6 +122,42 @@ void WMFCDMProxy::Init(PromiseId aPromiseId, const nsAString& aOrigin,
     return;
   }
 
+  const nsString nodeIdName = GetMFCDMNodeIdName(mKeySystem);
+  const MFCDMStoreType storeType =
+      nodeIdName.IsEmpty() ? MFCDMStoreType::Throwaway
+                           : GetMFCDMStoreType(aOrigin, aTopLevelOrigin);
+  LOG("Store type {}", EnumValueToString(storeType));
+  if (storeType == MFCDMStoreType::Throwaway) {
+    InitCDM(aPromiseId, aOrigin, ""_ns, storeType);
+    return;
+  }
+
+  RequestNodeId(aOrigin, aTopLevelOrigin, nodeIdName)
+      ->Then(
+          mMainThread, __func__,
+          [self = RefPtr{this}, this, aPromiseId,
+           origin = nsString(aOrigin)](const nsCString& aNodeId) {
+            RETURN_IF_SHUTDOWN();
+            if (aNodeId.IsEmpty()) {
+              LOG("No node ID, use a throwaway store");
+              InitCDM(aPromiseId, origin, ""_ns, MFCDMStoreType::Throwaway);
+              return;
+            }
+            InitCDM(aPromiseId, origin, aNodeId, MFCDMStoreType::Site);
+          },
+          [self = RefPtr{this}, this, aPromiseId,
+           origin = nsString(aOrigin)](nsresult aRv) {
+            RETURN_IF_SHUTDOWN();
+            LOG("Failed to get a node ID (rv={:x}), use a throwaway store",
+                static_cast<uint32_t>(aRv));
+            InitCDM(aPromiseId, origin, ""_ns, MFCDMStoreType::Throwaway);
+          });
+}
+
+void WMFCDMProxy::InitCDM(PromiseId aPromiseId, const nsAString& aOrigin,
+                          const nsACString& aNodeId,
+                          MFCDMStoreType aStoreType) {
+  MOZ_ASSERT(NS_IsMainThread());
   mCDM = MakeRefPtr<WMFCDMImpl>(mKeySystem);
   mProxyCallback = new WMFCDMProxyCallback(this);
   // SWDRM has a PMP process leakage problem on Windows 10 due to the internal
@@ -91,6 +172,8 @@ void WMFCDMProxy::Init(PromiseId aPromiseId, const nsAString& aOrigin,
           : Nothing();
   WMFCDMImpl::InitParams params{
       nsString(aOrigin),
+      nsCString(aNodeId),
+      aStoreType,
       mConfig.mInitDataTypes,
       mPersistentStateRequired,
       mDistinctiveIdentifierRequired,

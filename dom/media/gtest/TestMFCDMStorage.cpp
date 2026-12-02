@@ -8,9 +8,11 @@
 #include "GMPUtils.h"
 #include "gtest/gtest.h"
 #include "mozilla/Atomics.h"
+#include "mozilla/EMEUtils.h"
 #include "mozilla/OriginAttributes.h"
 #include "mozilla/ScopeExit.h"
 #include "mozilla/SpinEventLoopUntil.h"
+#include "mozilla/dom/KeySystemNames.h"
 #include "mozilla/gtest/MozAssertions.h"
 #include "nsIDirectoryEnumerator.h"
 #include "nsIFile.h"
@@ -261,6 +263,41 @@ TEST_F(MFCDMStorageTest, NodeIdRequestCreatesStoreOnlyForMFCDM) {
   ASSERT_FALSE(nodeId.IsEmpty());
   EXPECT_FALSE(HasStorageDir(nodeId, kGMPName));
   EXPECT_FALSE(HasStorageDir(nodeId));
+}
+
+TEST_F(MFCDMStorageTest, OnlyPlayReadyAndClearKeyHaveNodeIdNames) {
+  for (const char* keySystem :
+       {kPlayReadyKeySystemName, kPlayReadyKeySystemHardware,
+        kPlayReadyHardwareClearLeadKeySystemName}) {
+    EXPECT_EQ(GetMFCDMNodeIdName(NS_ConvertUTF8toUTF16(keySystem)),
+              u"mfcdm-playready"_ns)
+        << keySystem;
+  }
+  EXPECT_EQ(GetMFCDMNodeIdName(NS_ConvertUTF8toUTF16(kClearKeyKeySystemName)),
+            u"mfcdm-clearkey"_ns);
+  // Other key systems get no node ID name, so they use a throwaway store and
+  // never share the stores of another key system.
+  EXPECT_TRUE(GetMFCDMNodeIdName(u"org.example.unknown"_ns).IsEmpty());
+}
+
+TEST_F(MFCDMStorageTest, OpaqueAndPrivateOriginsUseThrowawayStores) {
+  // Every pair that involves an opaque origin, or private browsing, keeps no
+  // MediaFoundation CDM data in the profile.
+  const nsString throwaway[][2] = {
+      {u"moz-nullprincipal:{6d5c7f3e-4b8e-4a52-9b39-1a2b3c4d5e6f}"_ns,
+       u"https://a.example"_ns},
+      {u"https://a.example"_ns,
+       u"moz-nullprincipal:{6d5c7f3e-4b8e-4a52-9b39-1a2b3c4d5e6f}"_ns},
+      {u"null"_ns, u"https://a.example"_ns},
+      {u""_ns, u"https://a.example"_ns},
+      {u"https://a.example^privateBrowsingId=1"_ns,
+       u"https://a.example^privateBrowsingId=1"_ns},
+  };
+  for (const auto& pair : throwaway) {
+    EXPECT_EQ(GetMFCDMStoreType(pair[0], pair[1]), MFCDMStoreType::Throwaway);
+  }
+  EXPECT_EQ(GetMFCDMStoreType(u"https://a.example"_ns, u"https://b.example"_ns),
+            MFCDMStoreType::Site);
 }
 
 TEST_F(MFCDMStorageTest, StartupRemovesOnlyTheThrowawayStorage) {

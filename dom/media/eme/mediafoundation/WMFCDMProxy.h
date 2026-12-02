@@ -116,6 +116,9 @@ class WMFCDMProxy : public CDMProxy {
  private:
   virtual ~WMFCDMProxy();
 
+  void InitCDM(PromiseId aPromiseId, const nsAString& aOrigin,
+               const nsACString& aNodeId, MFCDMStoreType aStoreType);
+
   template <typename T>
   void ResolvePromiseWithResult(PromiseId aId, const T& aResult) {}
   void RejectPromiseOnMainThread(PromiseId aId,

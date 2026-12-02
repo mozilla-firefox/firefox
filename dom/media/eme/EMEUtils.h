@@ -5,6 +5,7 @@
 #ifndef EME_LOG_H_
 #define EME_LOG_H_
 
+#include "mozilla/DefineEnum.h"
 #include "mozilla/Logging.h"
 #include "mozilla/dom/BufferSourceBindingFwd.h"
 #include "mozilla/dom/MediaKeyStatusMapBinding.h"
@@ -58,6 +59,11 @@ bool IsClearkeyKeySystem(const nsAString& aKeySystem);
 
 bool IsWidevineKeySystem(const nsAString& aKeySystem);
 
+// Where a MediaFoundation CDM keeps its data: in the profile, in the store of
+// the site's node ID, or in a throwaway store. The CDM protocol uses it on
+// every platform.
+MOZ_DEFINE_ENUM_CLASS_WITH_TOSTRING(MFCDMStoreType, (Site, Throwaway));
+
 #ifdef MOZ_WMF_CDM
 bool IsMediaFoundationCDMPlaybackEnabled();
 
@@ -70,6 +76,16 @@ bool IsWidevineHardwareDecryptionEnabled();
 bool IsWidevineExperimentKeySystemAndSupported(const nsAString& aKeySystem);
 
 bool IsWMFClearKeySystemAndSupported(const nsAString& aKeySystem);
+
+// Returns the name used to get a node ID for a MediaFoundation CDM key system.
+// It depends only on the key system, so every process gets the same name. It
+// is empty for a key system whose CDM only gets throwaway stores.
+nsString GetMFCDMNodeIdName(const nsAString& aKeySystem);
+
+// Returns Throwaway for opaque origins and private browsing, and Site for every
+// other origin pair.
+MFCDMStoreType GetMFCDMStoreType(const nsAString& aOrigin,
+                                 const nsAString& aTopLevelOrigin);
 #endif
 
 // Note: Primetime is now unsupported, but we leave it in the enum so
