@@ -964,13 +964,11 @@ nsresult nsPrintJob::ReflowDocList(const UniquePtr<nsPrintObject>& aPO) {
   NS_ENSURE_ARG_POINTER(aPO);
 
   // Check to see if the subdocument's element has been hidden by the parent
-  // document or doesn't render a subdocument; e.g. a <frame> outside of a
-  // <frameset>.
+  // document
   if (aPO->mParent && aPO->mParent->mPresShell) {
     nsIFrame* frame =
         aPO->mContent ? aPO->mContent->GetPrimaryFrame() : nullptr;
-    if (!frame || !frame->IsSubDocumentFrame() ||
-        !frame->StyleVisibility()->IsVisible()) {
+    if (!frame || !frame->StyleVisibility()->IsVisible()) {
       aPO->EnablePrinting(false);
       aPO->mInvisible = true;
       return NS_OK;
