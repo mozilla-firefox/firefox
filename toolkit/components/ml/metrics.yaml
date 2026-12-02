@@ -77,6 +77,13 @@ firefox.ai.runtime:
         description: >
           The name of the error the attempt threw, e.g. TypeError. Set when
           outcome is error.
+      failed_step:
+        type: string
+        description: >
+          The step a failed attempt was at: model-download, model-cache (storing
+          or reading back a model file), runtime-load or model-load. For a
+          model file, the last request to settle decides. Set when outcome is
+          error and the attempt reached one of these steps.
 
   model_download:
     type: event

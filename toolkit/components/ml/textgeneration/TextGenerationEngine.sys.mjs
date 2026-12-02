@@ -12,6 +12,7 @@ import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 /**
  * @typedef {import("chrome://global/content/ml/EngineProcess.sys.mjs").PipelineOptions} PipelineOptions
  * @typedef {import("chrome://global/content/ml/Utils.sys.mjs").ProgressAndStatusCallbackParams} ProgressAndStatusCallbackParams
+ * @typedef {import("chrome://global/content/ml/MLTelemetry.sys.mjs").FailedStep} FailedStep
  * @typedef {(data: ProgressAndStatusCallbackParams) => void} NotificationsCallback
  * @typedef {{ name: string, when: number }} RunTimestamp
  */
@@ -364,6 +365,8 @@ export class TextGenerationEngine {
   /** @type {RunTimestamp[]} */
   #initTimestamps = [];
   #inFlight = false;
+  /** @type {FailedStep | null} */
+  #failedStep = null;
 
   /** @param {PipelineOptions} pipelineOptions */
   static shouldRoute(pipelineOptions) {
@@ -406,6 +409,7 @@ export class TextGenerationEngine {
         duration: ChromeUtils.now() - start,
         error,
         aborted: !!abortSignal?.aborted,
+        failedStep: engine.#failedStep,
       });
       throw error;
     }
@@ -457,6 +461,9 @@ export class TextGenerationEngine {
         featureId: options.featureId ?? options.engineId,
         sessionId,
       });
+    } catch (error) {
+      this.#failedStep = lazy.MLTelemetry.failedStep(error);
+      throw error;
     } finally {
       await hub.notifyModelDownloadComplete({
         engineId: options.engineId,
@@ -468,7 +475,12 @@ export class TextGenerationEngine {
     }
 
     const createOptions = toCreateOptions(options);
-    this.#generator = await TextGenerator.create(modelBlob, createOptions);
+    try {
+      this.#generator = await TextGenerator.create(modelBlob, createOptions);
+    } catch (error) {
+      this.#failedStep = "model-load";
+      throw error;
+    }
     this.#deviceKind = this.#generator.deviceKind;
     this.pipelineOptions.backend = "llama.cpp";
     this.#initTimestamps.push({

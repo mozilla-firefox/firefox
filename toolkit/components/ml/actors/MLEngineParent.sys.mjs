@@ -20,6 +20,7 @@ import { MLTelemetry } from "chrome://global/content/ml/MLTelemetry.sys.mjs";
  * } from "../ml.d.ts"
  * @import { WasmRecord } from "../../translations/translations.d.ts"
  * @import { ModelHub } from "chrome://global/content/ml/ModelHub.sys.mjs"
+ * @import { FailedStep } from "chrome://global/content/ml/MLTelemetry.sys.mjs"
  * @import { ProgressAndStatusCallbackParams } from "chrome://global/content/ml/Utils.sys.mjs"
  * @import { PipelineOptions } from "chrome://global/content/ml/EngineProcess.sys.mjs";
  */
@@ -269,6 +270,14 @@ export class MLEngineParent extends JSProcessActorParent {
   #modelFilesInUse = new Map();
 
   /**
+   * The failed step of the last model file request of each engine being
+   * created. Null when the file arrived.
+   *
+   * @type {Map<string, FailedStep | null>}
+   */
+  #lastModelFileStep = new Map();
+
+  /**
    * The callback to call for updating about notifications such as dowload progress status.
    *
    * @type {?function(ProgressAndStatusCallbackParams):void}
@@ -366,6 +375,7 @@ export class MLEngineParent extends JSProcessActorParent {
       }
       lock = Promise.withResolvers();
       MLEngineParent.engineLocks.set(engineId, lock.promise);
+      this.#lastModelFileStep.delete(engineId);
       start = ChromeUtils.now();
 
       const currentEngine = MLEngine.getInstance(engineId);
@@ -462,6 +472,9 @@ export class MLEngineParent extends JSProcessActorParent {
         duration: ChromeUtils.now() - start,
         error,
         aborted,
+        failedStep:
+          this.#lastModelFileStep.get(engineId) ??
+          MLTelemetry.failedStep(error),
       });
 
       throw error;
@@ -469,6 +482,7 @@ export class MLEngineParent extends JSProcessActorParent {
       abortSignal?.removeEventListener("abort", forwardCallerAbort);
       // Only the request that took the lock releases it.
       if (lock) {
+        this.#lastModelFileStep.delete(engineId);
         MLEngineParent.engineLocks.delete(engineId);
         lock.resolve();
       }
@@ -631,19 +645,26 @@ export class MLEngineParent extends JSProcessActorParent {
     // if this errors out, it will be caught in the worker
     const parsedUrl = this.modelHub.parseUrl(url, { rootUrl, urlTemplate });
 
-    const [filePath, headers] = await this.modelHub.getModelDataAsFile({
-      engineId,
-      taskName,
-      model: parsedUrl.model,
-      revision: parsedUrl.revision,
-      file: parsedUrl.file,
-      modelHubRootUrl: rootUrl,
-      modelHubUrlTemplate: urlTemplate,
-      progressCallback: this.notificationsCallback?.bind(this),
-      abortSignal: MLEngineParent.engineCreationAbortSignal.get(engineId),
-      featureId,
-      sessionId,
-    });
+    let filePath, headers;
+    try {
+      [filePath, headers] = await this.modelHub.getModelDataAsFile({
+        engineId,
+        taskName,
+        model: parsedUrl.model,
+        revision: parsedUrl.revision,
+        file: parsedUrl.file,
+        modelHubRootUrl: rootUrl,
+        modelHubUrlTemplate: urlTemplate,
+        progressCallback: this.notificationsCallback?.bind(this),
+        abortSignal: MLEngineParent.engineCreationAbortSignal.get(engineId),
+        featureId,
+        sessionId,
+      });
+      this.#lastModelFileStep.set(engineId, null);
+    } catch (error) {
+      this.#lastModelFileStep.set(engineId, MLTelemetry.failedStep(error));
+      throw error;
+    }
 
     // Keep the latest revision for each task, model
     this.#modelFilesInUse.set(`${taskName}-${parsedUrl.model}`, {
@@ -662,8 +683,13 @@ export class MLEngineParent extends JSProcessActorParent {
       `Downloaded model ${parsedUrl.file}: ${sizeMB}MB`
     );
 
-    const handle = await lazy.OPFS.getFileHandle(filePath);
-    return [await handle.getFile(), headers];
+    try {
+      const handle = await lazy.OPFS.getFileHandle(filePath);
+      return [await handle.getFile(), headers];
+    } catch (error) {
+      this.#lastModelFileStep.set(engineId, "model-cache");
+      throw error;
+    }
   }
 
   /**
@@ -1611,6 +1637,9 @@ export class MLEngine {
     switch (data.type) {
       case "EnginePort:EngineReady": {
         if (data.error) {
+          if (data.failedStep) {
+            MLTelemetry.setFailedStep(data.error, data.failedStep);
+          }
           newPortResolvers.reject(data.error);
         } else {
           // The child reports the backend it actually used; record it so

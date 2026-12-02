@@ -18,6 +18,13 @@ ChromeUtils.defineLazyGetter(lazy, "mlUtils", () => {
 });
 
 /**
+ * The step of an engine creation an attempt failed at; see failed_step in
+ * metrics.yaml.
+ *
+ * @typedef {"model-download" | "model-cache" | "runtime-load" | "model-load"} FailedStep
+ */
+
+/**
  * MLTelemetry provides a mechanism tracking a "flow" of operations
  * related to a machine learning feature. A flow is a sequence of related
  * events that represent a single, complete user-level operation, for example
@@ -36,6 +43,9 @@ export class MLTelemetry {
 
   /** Backends report free strings; only short lowercase names are recorded. */
   static FINISH_REASON_PATTERN = /^[a-z][a-z_-]{0,31}$/;
+
+  /** @type {WeakMap<object, FailedStep>} */
+  static #failedSteps = new WeakMap();
 
   /** @type {string} */
   #flowId;
@@ -84,6 +94,26 @@ export class MLTelemetry {
   }
 
   /**
+   * Tags an error with the step of engine creation that threw it.
+   *
+   * @param {unknown} error
+   * @param {FailedStep} step
+   */
+  static setFailedStep(error, step) {
+    if (error && typeof error === "object") {
+      MLTelemetry.#failedSteps.set(error, step);
+    }
+  }
+
+  /**
+   * @param {unknown} error
+   * @returns {FailedStep | null} The step setFailedStep tagged `error` with.
+   */
+  static failedStep(error) {
+    return MLTelemetry.#failedSteps.get(/** @type {object} */ (error)) ?? null;
+  }
+
+  /**
    * The name of an error, or "Error" when it has no valid name.
    *
    * @param {unknown} error
@@ -120,6 +150,7 @@ export class MLTelemetry {
    * @param {string | null} [options.deviceKind] - Kind of the device that loaded the model.
    * @param {unknown} [options.error] - The error the attempt threw.
    * @param {boolean} [options.aborted] - Whether the caller aborted the attempt.
+   * @param {FailedStep | null} [options.failedStep]
    */
   recordEngineCreation({
     flowId = this.#flowId,
@@ -130,6 +161,7 @@ export class MLTelemetry {
     deviceKind = null,
     error = null,
     aborted = false,
+    failedStep = null,
   }) {
     let outcome = "success";
     if (aborted) {
@@ -147,6 +179,7 @@ export class MLTelemetry {
       duration: duration === null ? null : Math.round(duration),
       outcome,
       error: outcome === "error" ? MLTelemetry.errorName(error) : null,
+      failed_step: outcome === "error" ? failedStep : null,
     };
     Glean.firefoxAiRuntime.engineCreation.record(extra);
     this.logEventToConsole(this.recordEngineCreation, extra);

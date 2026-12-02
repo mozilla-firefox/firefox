@@ -67,6 +67,7 @@ import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
  *   downloadStarted: boolean,
  *   downloadStartedAt: number,
  *   duration: number,
+ *   step: "model-download" | "model-cache",
  *   lastProgress: ?ProgressAndStatusCallbackParams,
  * }} InFlightDownload
  */
@@ -2159,9 +2160,13 @@ export class ModelHub {
       sessionId: sessionId || `${engineId}-${Date.now()}`,
     });
 
-    const fileObject = await (
-      await lazy.OPFS.getFileHandle(filePath)
-    ).getFile();
+    let fileObject;
+    try {
+      fileObject = await (await lazy.OPFS.getFileHandle(filePath)).getFile();
+    } catch (error) {
+      lazy.MLTelemetry.setFailedStep(error, "model-cache");
+      throw error;
+    }
 
     // A file is a blob, so we can return it directly.
     return [fileObject, headers];
@@ -2341,6 +2346,7 @@ export class ModelHub {
         downloadStarted: false,
         downloadStartedAt: 0,
         duration: 0,
+        step: "model-cache",
         lastProgress: null,
       };
 
@@ -2360,12 +2366,17 @@ export class ModelHub {
           },
         },
         capturedInFlight
-      ).finally(() => {
-        // leave() may have already replaced this entry. Don't delete that one.
-        if (this.#inFlightDownloads.get(key) === capturedInFlight) {
-          this.#inFlightDownloads.delete(key);
-        }
-      });
+      )
+        .catch(error => {
+          lazy.MLTelemetry.setFailedStep(error, capturedInFlight.step);
+          throw error;
+        })
+        .finally(() => {
+          // leave() may have already replaced this entry. Don't delete that one.
+          if (this.#inFlightDownloads.get(key) === capturedInFlight) {
+            this.#inFlightDownloads.delete(key);
+          }
+        });
 
       inFlight = capturedInFlight;
       this.#inFlightDownloads.set(key, inFlight);
@@ -2555,15 +2566,20 @@ export class ModelHub {
     }
 
     const recordEngineReference = async () => {
-      const hostname = new URL(key).hostname;
-      const cache = await this.#initCache();
-      await cache.updateTask({
-        engineId,
-        taskName,
-        model: `${hostname}/${model}`,
-        revision,
-        file,
-      });
+      try {
+        const hostname = new URL(key).hostname;
+        const cache = await this.#initCache();
+        await cache.updateTask({
+          engineId,
+          taskName,
+          model: `${hostname}/${model}`,
+          revision,
+          file,
+        });
+      } catch (error) {
+        lazy.MLTelemetry.setFailedStep(error, "model-cache");
+        throw error;
+      }
     };
 
     /**
@@ -2850,6 +2866,7 @@ export class ModelHub {
     );
 
     inFlight.downloadStarted = true;
+    inFlight.step = "model-download";
     const start = ChromeUtils.now();
     inFlight.downloadStartedAt = start;
 
@@ -2878,6 +2895,12 @@ export class ModelHub {
           );
           isFirstCall = false;
         },
+      }).catch(error => {
+        // File system errors are DOMExceptions. Network errors are TypeErrors.
+        if (DOMException.isInstance(error) && error.name !== "AbortError") {
+          inFlight.step = "model-cache";
+        }
+        throw error;
       });
 
       inFlight.duration = Math.floor(ChromeUtils.now() - start);
@@ -2885,6 +2908,7 @@ export class ModelHub {
       const headers = this.extractHeaders(response);
       headers.fileSize = fileObject.size;
 
+      inFlight.step = "model-cache";
       await cache.put({
         engineId,
         taskName,

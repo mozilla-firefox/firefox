@@ -14,6 +14,7 @@ import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 
 const lazy = XPCOMUtils.declareLazy({
   BasePromiseWorker: "resource://gre/modules/PromiseWorker.sys.mjs",
+  MLTelemetry: "chrome://global/content/ml/MLTelemetry.sys.mjs",
   setTimeout: "resource://gre/modules/Timer.sys.mjs",
   clearTimeout: "resource://gre/modules/Timer.sys.mjs",
   PipelineOptions: "chrome://global/content/ml/EngineProcess.sys.mjs",
@@ -194,6 +195,7 @@ export class MLEngineChild extends JSProcessActorChild {
       port.postMessage({
         type: "EnginePort:EngineReady",
         error,
+        failedStep: lazy.MLTelemetry.failedStep(error),
       });
     }
   }
@@ -477,22 +479,32 @@ class EngineDispatcher {
       const opts = /** @type {PipelineOptions} */ (this.pipelineOptions);
       let wasm = null;
       if (lazy.WASM_BACKENDS.includes(opts.backend || lazy.BACKENDS.onnx)) {
-        wasm = await this.mlEngineChild.getWasmArrayBuffer(opts.backend);
+        try {
+          wasm = await this.mlEngineChild.getWasmArrayBuffer(opts.backend);
+        } catch (error) {
+          lazy.MLTelemetry.setFailedStep(error, "runtime-load");
+          throw error;
+        }
       }
-      return InferenceEngine.create({
-        workerUrl: workerConfig.url,
-        workerOptions: workerConfig.options,
-        wasm,
-        pipelineOptions: opts,
-        notificationsCallback,
-        getModelFileFn: this.mlEngineChild.getModelFile.bind(
-          this.mlEngineChild
-        ),
-        notifyModelDownloadCompleteFn:
-          this.mlEngineChild.notifyModelDownloadComplete.bind(
+      try {
+        return await InferenceEngine.create({
+          workerUrl: workerConfig.url,
+          workerOptions: workerConfig.options,
+          wasm,
+          pipelineOptions: opts,
+          notificationsCallback,
+          getModelFileFn: this.mlEngineChild.getModelFile.bind(
             this.mlEngineChild
           ),
-      });
+          notifyModelDownloadCompleteFn:
+            this.mlEngineChild.notifyModelDownloadComplete.bind(
+              this.mlEngineChild
+            ),
+        });
+      } catch (error) {
+        lazy.MLTelemetry.setFailedStep(error, "model-load");
+        throw error;
+      }
     };
 
     const triedNativeForBestOnnx =
