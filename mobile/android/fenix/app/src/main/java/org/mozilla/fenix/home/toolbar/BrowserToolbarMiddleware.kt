@@ -627,7 +627,7 @@ class BrowserToolbarMiddleware(
             combine(
                     appStore.flow().map { it.supportedMenuNotifications }.distinctUntilChanged(),
                     menuCustomizationRepository.customizedMenuInfoFlow(settings.isMenuCustomizationScreenEnabled),
-                    menuCustomizationRepository.customizedSectionsInfoFlow(settings.isToolsMenuCustomizationEnabled),
+                    menuCustomizationRepository.customizedSectionsInfoFlow(settings.isMenuCustomizationScreenEnabled),
                 ) { notifications, info, sectionsInfo ->
                     HomeMenuConfiguration.hasNotificationToShow(notifications, info, sectionsInfo)
                 }
@@ -755,14 +755,13 @@ class BrowserToolbarMiddleware(
                     contentDescription = R.string.content_description_menu,
                     highlighted =
                         menuCustomizationRepository.isMenuHighlightCustomizationRead(
-                            settings.isMenuCustomizationScreenEnabled,
-                            settings.isToolsMenuCustomizationEnabled,
+                            settings.isMenuCustomizationScreenEnabled
                         ) &&
                             HomeMenuConfiguration.hasNotificationToShow(
                                 appStore.state.supportedMenuNotifications,
                                 menuCustomizationRepository?.customizedMenuInfo?.value,
                                 menuCustomizationRepository.customizedSectionsInfoIfEnabled(
-                                    settings.isToolsMenuCustomizationEnabled
+                                    settings.isMenuCustomizationScreenEnabled
                                 ),
                             ),
                     onClick = MenuClicked(source),

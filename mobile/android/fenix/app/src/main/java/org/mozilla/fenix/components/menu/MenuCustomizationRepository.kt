@@ -220,17 +220,13 @@ class MenuCustomizationRepository(
 }
 
 /**
- * Whether the customization the menu button highlight depends on was read. Only the customizations whose setting is on
- * are waited for: the one of the sections if [isMenuCustomizationScreenEnabled], the one of their items if
- * [isToolsCustomizationEnabled]. Always `true` without a repository.
+ * Whether the customizations of the sections and of their items, which the menu button highlight depends on, were read.
+ * They are waited for only if [isMenuCustomizationScreenEnabled]. Always `true` without a repository.
  */
-fun MenuCustomizationRepository?.isMenuHighlightCustomizationRead(
-    isMenuCustomizationScreenEnabled: Boolean,
-    isToolsCustomizationEnabled: Boolean,
-): Boolean =
+fun MenuCustomizationRepository?.isMenuHighlightCustomizationRead(isMenuCustomizationScreenEnabled: Boolean): Boolean =
     this == null ||
-        ((!isMenuCustomizationScreenEnabled || customizedMenuInfo.value != null) &&
-            (!isToolsCustomizationEnabled || customizedSectionsInfo.value != null))
+        !isMenuCustomizationScreenEnabled ||
+        (customizedMenuInfo.value != null && customizedSectionsInfo.value != null)
 
 /**
  * Observe the structure of the menu, waiting for it to be read if [enabled], or `null`, meaning the default, if this

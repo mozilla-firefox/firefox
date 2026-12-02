@@ -39,6 +39,7 @@ import org.mozilla.fenix.R
 import org.mozilla.fenix.browser.browsingmode.BrowsingMode
 import org.mozilla.fenix.components.toolbar.ToolbarPosition
 import org.mozilla.fenix.nimbus.AutomotiveSensitiveData
+import org.mozilla.fenix.nimbus.CustomizableMenu
 import org.mozilla.fenix.nimbus.DefaultBrowserPrompt
 import org.mozilla.fenix.nimbus.FakeNimbusEventStore
 import org.mozilla.fenix.nimbus.FxNimbus
@@ -1663,9 +1664,26 @@ class SettingsTest {
 
     @Test
     fun `WHEN reading menu customization preferences THEN default values are returned`() {
-        assertFalse(settings.isMenuCustomizationScreenEnabled)
         assertTrue(settings.shouldShowCustomizeMenuBanner)
         assertEquals(0, settings.customizeMenuBannerViewCount)
+    }
+
+    @Test
+    fun `GIVEN Nimbus enables menu customization WHEN the user never changed it THEN menu customization is enabled`() {
+        FxNimbus.features.customizableMenu.withCachedValue(CustomizableMenu(enabled = true))
+
+        assertTrue(settings.isMenuCustomizationScreenEnabled)
+
+        FxNimbus.features.customizableMenu.withCachedValue(null)
+    }
+
+    @Test
+    fun `GIVEN Nimbus disables menu customization WHEN the user never changed it THEN menu customization is disabled`() {
+        FxNimbus.features.customizableMenu.withCachedValue(CustomizableMenu(enabled = false))
+
+        assertFalse(settings.isMenuCustomizationScreenEnabled)
+
+        FxNimbus.features.customizableMenu.withCachedValue(null)
     }
 
     @Test

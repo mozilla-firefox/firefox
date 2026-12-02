@@ -629,18 +629,10 @@ class SecretSettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFra
                         if (enabled) {
                             context.components.menuCustomizationRepository.warmUp()
                         }
-                        requirePreference<SwitchPreferenceCompat>(R.string.pref_key_enable_tools_menu_customization)
-                            .apply { isVisible = enabled }
 
                         return super.onPreferenceChange(preference, newValue)
                     }
                 }
-        }
-
-        requirePreference<SwitchPreferenceCompat>(R.string.pref_key_enable_tools_menu_customization).apply {
-            isVisible = Config.channel.isNightlyOrDebug && context.components.settings.isMenuCustomizationScreenEnabled
-            isChecked = context.components.settings.isToolsMenuCustomizationEnabled
-            onPreferenceChangeListener = SharedPreferenceUpdater()
         }
     }
 

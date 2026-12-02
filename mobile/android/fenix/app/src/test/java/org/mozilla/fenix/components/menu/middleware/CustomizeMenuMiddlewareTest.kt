@@ -469,7 +469,6 @@ class CustomizeMenuMiddlewareTest {
         createStore(
             customization = MutableStateFlow(defaultMenuInfo),
             sectionsCustomization = MutableStateFlow(mapOf(TOOLS_GROUP_ID to changedToolsInfo())),
-            isToolsMenuCustomizationEnabled = true,
         )
         runCurrent()
 
@@ -477,47 +476,35 @@ class CustomizeMenuMiddlewareTest {
     }
 
     @Test
-    fun `GIVEN the tools items can be customized WHEN the screen is shown THEN the items of the tools section can be edited`() =
-        runTest {
-            createStore(customization = MutableStateFlow(defaultMenuInfo), isToolsMenuCustomizationEnabled = true)
-            runCurrent()
-
-            captureActions.assertLastAction(Update::class) { assertEquals(setOf(TOOLS_GROUP_ID), it.editableGroupIds) }
-        }
-
-    @Test
-    fun `GIVEN the tools items cannot be customized WHEN the screen is shown THEN no items can be edited`() = runTest {
-        createStore(customization = MutableStateFlow(defaultMenuInfo), isToolsMenuCustomizationEnabled = false)
+    fun `WHEN the screen is shown THEN the items of the tools section can be edited`() = runTest {
+        createStore(customization = MutableStateFlow(defaultMenuInfo))
         runCurrent()
 
-        captureActions.assertLastAction(Update::class) { assertEquals(emptySet(), it.editableGroupIds) }
+        captureActions.assertLastAction(Update::class) { assertEquals(setOf(TOOLS_GROUP_ID), it.editableGroupIds) }
     }
 
     @Test
-    fun `GIVEN the user saved the tools items AND they can be customized WHEN the screen is shown THEN show the saved ones`() =
-        runTest {
-            createStore(
-                customization = MutableStateFlow(defaultMenuInfo),
-                sectionsCustomization = MutableStateFlow(mapOf(TOOLS_GROUP_ID to savedToolsInfo())),
-                isToolsMenuCustomizationEnabled = true,
-            )
-            runCurrent()
+    fun `GIVEN the user saved the tools items WHEN the screen is shown THEN show the saved ones`() = runTest {
+        createStore(
+            customization = MutableStateFlow(defaultMenuInfo),
+            sectionsCustomization = MutableStateFlow(mapOf(TOOLS_GROUP_ID to savedToolsInfo())),
+        )
+        runCurrent()
 
-            captureActions.assertLastAction(Update::class) {
-                assertEquals(
-                    listOf(Text.String(FindInPage.id), Text.String(DesktopSite.id)),
-                    it.items.first { group -> group.id == TOOLS_GROUP_ID }.items.map { item -> item.title.text },
-                )
-            }
+        captureActions.assertLastAction(Update::class) {
+            assertEquals(
+                listOf(Text.String(FindInPage.id), Text.String(DesktopSite.id)),
+                it.items.first { group -> group.id == TOOLS_GROUP_ID }.items.map { item -> item.title.text },
+            )
         }
+    }
 
     @Test
-    fun `GIVEN the user saved the tools items with the more items reordered AND they can be customized WHEN the screen is shown THEN show the more items in the saved order`() =
+    fun `GIVEN the user saved the tools items with the more items reordered WHEN the screen is shown THEN show the more items in the saved order`() =
         runTest {
             createStore(
                 customization = MutableStateFlow(defaultMenuInfo),
                 sectionsCustomization = MutableStateFlow(mapOf(TOOLS_GROUP_ID to savedToolsInfoWithMore())),
-                isToolsMenuCustomizationEnabled = true,
             )
             runCurrent()
 
@@ -535,26 +522,12 @@ class CustomizeMenuMiddlewareTest {
         }
 
     @Test
-    fun `GIVEN the user saved the tools items with the more items reordered AND they cannot be customized WHEN the screen is shown THEN show the default more items`() =
-        runTest {
-            createStore(
-                customization = MutableStateFlow(defaultMenuInfo),
-                sectionsCustomization = MutableStateFlow(mapOf(TOOLS_GROUP_ID to savedToolsInfoWithMore())),
-                isToolsMenuCustomizationEnabled = false,
-            )
-            runCurrent()
-
-            captureActions.assertLastAction(Update::class) { assertEquals(defaultToolsTitles(), it.toolsTitles()) }
-        }
-
-    @Test
     fun `GIVEN the user saved the tools items WHEN the user resets to default THEN show the default tools items`() =
         runTest {
             val store =
                 createStore(
                     initialState = CustomizableMenuState(menuGroups = defaultGroups(), isCustomized = true),
                     sectionsCustomization = MutableStateFlow(mapOf(TOOLS_GROUP_ID to savedToolsInfoWithMore())),
-                    isToolsMenuCustomizationEnabled = true,
                 )
 
             store.dispatch(ResetToDefaultConfirmed)
@@ -564,26 +537,12 @@ class CustomizeMenuMiddlewareTest {
         }
 
     @Test
-    fun `GIVEN the user changed the tools items but they are not shown WHEN the screen is shown THEN show the menu as not customized`() =
-        runTest {
-            createStore(
-                customization = MutableStateFlow(defaultMenuInfo),
-                sectionsCustomization = MutableStateFlow(mapOf(TOOLS_GROUP_ID to changedToolsInfo())),
-                isToolsMenuCustomizationEnabled = false,
-            )
-            runCurrent()
-
-            captureActions.assertLastAction(Update::class) { assertFalse(it.isCustomized) }
-        }
-
-    @Test
     fun `GIVEN the user moved the tools items back as by default WHEN the screen is shown THEN show the menu as not customized`() =
         runTest {
             val defaultToolsInfo = BrowserMenuConfiguration.defaultSectionsInfo().getValue(TOOLS_GROUP_ID)
             createStore(
                 customization = MutableStateFlow(defaultMenuInfo),
                 sectionsCustomization = MutableStateFlow(mapOf(TOOLS_GROUP_ID to defaultToolsInfo)),
-                isToolsMenuCustomizationEnabled = true,
             )
             runCurrent()
 
@@ -597,7 +556,6 @@ class CustomizeMenuMiddlewareTest {
                 createStore(
                     initialState = CustomizableMenuState(menuGroups = defaultGroups(), isCustomized = true),
                     sectionsCustomization = MutableStateFlow(mapOf(TOOLS_GROUP_ID to changedToolsInfo())),
-                    isToolsMenuCustomizationEnabled = true,
                 )
 
             store.dispatch(ResetToDefaultConfirmed)
@@ -614,7 +572,6 @@ class CustomizeMenuMiddlewareTest {
                 createStore(
                     initialState = CustomizableMenuState(menuGroups = defaultGroups(), isCustomized = true),
                     sectionsCustomization = MutableStateFlow(mapOf(TOOLS_GROUP_ID to changedToolsInfo())),
-                    isToolsMenuCustomizationEnabled = true,
                 )
             store.dispatch(ResetToDefaultConfirmed)
             runCurrent()
@@ -668,7 +625,6 @@ class CustomizeMenuMiddlewareTest {
                 createStore(
                     customization = MutableStateFlow(defaultMenuInfo.copy(isNavigationSectionMoved = true)),
                     sectionsCustomization = MutableStateFlow(mapOf(TOOLS_GROUP_ID to changedToolsInfo())),
-                    isToolsMenuCustomizationEnabled = true,
                     isCustomizeMenuBannerEnabled = false,
                 )
             runCurrent()
@@ -689,7 +645,6 @@ class CustomizeMenuMiddlewareTest {
         createStore(
             customization = MutableStateFlow(defaultMenuInfo),
             sectionsCustomization = MutableStateFlow(BrowserMenuConfiguration.defaultSectionsInfo()),
-            isToolsMenuCustomizationEnabled = true,
         )
         runCurrent()
 
@@ -702,24 +657,10 @@ class CustomizeMenuMiddlewareTest {
             createStore(
                 customization = MutableStateFlow(defaultMenuInfo),
                 sectionsCustomization = MutableStateFlow(mapOf(TOOLS_GROUP_ID to changedToolsInfo())),
-                isToolsMenuCustomizationEnabled = true,
             )
             runCurrent()
 
             verify { settings.shouldShowCustomizeMenuBanner = false }
-        }
-
-    @Test
-    fun `GIVEN the tools items were customized but cannot be anymore WHEN the screen is shown THEN keep the customize menu banner`() =
-        runTest {
-            createStore(
-                customization = MutableStateFlow(defaultMenuInfo),
-                sectionsCustomization = MutableStateFlow(mapOf(TOOLS_GROUP_ID to changedToolsInfo())),
-                isToolsMenuCustomizationEnabled = false,
-            )
-            runCurrent()
-
-            verify(exactly = 0) { settings.shouldShowCustomizeMenuBanner = any() }
         }
 
     @Test
@@ -762,7 +703,6 @@ class CustomizeMenuMiddlewareTest {
         sectionsCustomization: MutableStateFlow<Map<String, CustomizedSectionInfo>?> = MutableStateFlow(emptyMap()),
         sectionsWithNothingToShow: Set<String> = emptySet(),
         isToolbarAtBottom: Boolean = false,
-        isToolsMenuCustomizationEnabled: Boolean = false,
         isCustomizeMenuBannerEnabled: Boolean = true,
     ): CustomizableMenuStore {
         every { repository.customizedMenuInfo } returns customization
@@ -800,7 +740,6 @@ class CustomizeMenuMiddlewareTest {
                         registry = registry,
                         isToolbarAtBottom = isToolbarAtBottom,
                         isExpandedToolbarEnabled = false,
-                        isToolsMenuCustomizationEnabled = isToolsMenuCustomizationEnabled,
                         scope = backgroundScope,
                         appStore = appStore,
                         cannotHideSectionMessage = cannotHideSectionMessage,

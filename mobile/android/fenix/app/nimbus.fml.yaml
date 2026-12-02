@@ -446,6 +446,20 @@ features:
         value:
           enabled: true
 
+  customizable-menu:
+    no-lint: [MISSING_CONTACTS]
+    description: >
+      Whether to allow users to customize the browser menu.
+    variables:
+      enabled:
+        description: Whether customizing the browser menu is allowed.
+        type: Boolean
+        default: false
+    defaults:
+      - channel: developer
+        value:
+          enabled: true
+
   remote-tab-management:
     no-lint: [MISSING_CONTACTS]
     description: >

@@ -42,7 +42,6 @@ import org.mozilla.fenix.utils.Settings
  * @param registry [MenuItemsRegistry] with the providers of the items of all the sections of the browser menu.
  * @param isToolbarAtBottom Whether the toolbar is shown at the bottom of the screen.
  * @param isExpandedToolbarEnabled Whether the expanded toolbar is used.
- * @param isToolsMenuCustomizationEnabled Whether the items of the menu sections chosen by the user are shown.
  * @param scope [CoroutineScope] tied to the lifetime of the screen, on which to read the current structure.
  * @param appStore [AppStore] showing the snackbars of the screen.
  * @param cannotHideSectionMessage Localized message telling the user a section cannot be removed from the menu.
@@ -55,7 +54,6 @@ class CustomizeMenuMiddleware(
     private val registry: MenuItemsRegistry,
     private val isToolbarAtBottom: Boolean,
     private val isExpandedToolbarEnabled: Boolean,
-    private val isToolsMenuCustomizationEnabled: Boolean,
     private val scope: CoroutineScope,
     private val appStore: AppStore,
     private val cannotHideSectionMessage: String,
@@ -127,8 +125,7 @@ class CustomizeMenuMiddleware(
         customization: CustomizedMenuInfo,
         sectionsCustomization: Map<String, CustomizedSectionInfo>,
     ) {
-        val itemsCustomization = if (isToolsMenuCustomizationEnabled) sectionsCustomization else emptyMap()
-        val sections = BrowserMenuConfiguration.allSections(itemsCustomization)
+        val sections = BrowserMenuConfiguration.allSections(sectionsCustomization)
         val groups = MenuBuilder(registry, sections).menuStructure.first().associateBy { it.id }
         val shownSections =
             BrowserMenuConfiguration.customizableSections(isToolbarAtBottom, isExpandedToolbarEnabled, customization)
@@ -144,12 +141,7 @@ class CustomizeMenuMiddleware(
                 mandatoryGroupIds = BrowserMenuConfiguration.REQUIRED_SECTION_IDS,
                 hiddenGroupIds = hiddenSections.map { it.id }.toSet(),
                 isCustomized = isCustomized,
-                editableGroupIds =
-                    if (isToolsMenuCustomizationEnabled) {
-                        BrowserMenuConfiguration.ITEMS_CUSTOMIZABLE_SECTION_IDS
-                    } else {
-                        emptySet()
-                    },
+                editableGroupIds = BrowserMenuConfiguration.ITEMS_CUSTOMIZABLE_SECTION_IDS,
             )
         )
     }
@@ -162,7 +154,7 @@ class CustomizeMenuMiddleware(
             customizationInfo = customization,
             isToolbarAtBottom = isToolbarAtBottom,
             isExpandedToolbarEnabled = isExpandedToolbarEnabled,
-            customizedSectionsInfo = if (isToolsMenuCustomizationEnabled) sectionsCustomization else emptyMap(),
+            customizedSectionsInfo = sectionsCustomization,
         )
 
     private fun resetToDefault(store: Store<CustomizableMenuState, CustomizableMenuAction>) = scope.launch {

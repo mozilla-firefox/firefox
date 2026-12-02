@@ -3511,18 +3511,11 @@ class Settings(
             default = { FxNimbus.features.addressbarFocusMode.value().enabled },
         )
 
-    /** Whether entering the browser menu customization screen is allowed. */
+    /** Whether customizing the sections of the browser menu and their items is allowed. */
     var isMenuCustomizationScreenEnabled by
         booleanPreference(
             key = appContext.getPreferenceKey(R.string.pref_key_enable_menu_customization_screen),
-            default = { false },
-        )
-
-    /** Whether customizing the items of the browser menu Tools section is allowed. */
-    var isToolsMenuCustomizationEnabled by
-        booleanPreference(
-            key = appContext.getPreferenceKey(R.string.pref_key_enable_tools_menu_customization),
-            default = { false },
+            default = { FxNimbus.features.customizableMenu.value().enabled },
         )
 
     /** Indicates whether the app should automatically clean up downloaded files. */

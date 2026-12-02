@@ -554,114 +554,55 @@ class MenuCustomizationRepositoryTest {
     fun `GIVEN no repository WHEN checking whether the customization is read THEN return true`() {
         val repository: MenuCustomizationRepository? = null
 
-        assertTrue(
-            repository.isMenuHighlightCustomizationRead(
-                isMenuCustomizationScreenEnabled = false,
-                isToolsCustomizationEnabled = false,
-            )
-        )
-        assertTrue(
-            repository.isMenuHighlightCustomizationRead(
-                isMenuCustomizationScreenEnabled = true,
-                isToolsCustomizationEnabled = false,
-            )
-        )
-        assertTrue(
-            repository.isMenuHighlightCustomizationRead(
-                isMenuCustomizationScreenEnabled = false,
-                isToolsCustomizationEnabled = true,
-            )
-        )
-        assertTrue(
-            repository.isMenuHighlightCustomizationRead(
-                isMenuCustomizationScreenEnabled = true,
-                isToolsCustomizationEnabled = true,
-            )
-        )
+        assertTrue(repository.isMenuHighlightCustomizationRead(isMenuCustomizationScreenEnabled = false))
+        assertTrue(repository.isMenuHighlightCustomizationRead(isMenuCustomizationScreenEnabled = true))
     }
 
     @Test
-    fun `GIVEN the menu customization screen is off WHEN the menu customization is not read yet THEN return true`() {
-        val repository = mockRepository(customizedMenuInfo = MutableStateFlow(null))
+    fun `GIVEN menu customization is off WHEN neither customization is read yet THEN return true`() {
+        val repository = mockRepository()
 
-        assertTrue(
-            repository.isMenuHighlightCustomizationRead(
-                isMenuCustomizationScreenEnabled = false,
-                isToolsCustomizationEnabled = false,
-            )
-        )
+        assertTrue(repository.isMenuHighlightCustomizationRead(isMenuCustomizationScreenEnabled = false))
     }
 
     @Test
-    fun `GIVEN the menu customization screen is on WHEN the menu customization is not read yet THEN return false`() {
-        val repository = mockRepository(customizedMenuInfo = MutableStateFlow(null))
+    fun `GIVEN menu customization is on WHEN neither customization is read yet THEN return false`() {
+        val repository = mockRepository()
 
-        assertFalse(
-            repository.isMenuHighlightCustomizationRead(
-                isMenuCustomizationScreenEnabled = true,
-                isToolsCustomizationEnabled = false,
-            )
-        )
-        assertFalse(
-            repository.isMenuHighlightCustomizationRead(
-                isMenuCustomizationScreenEnabled = true,
-                isToolsCustomizationEnabled = true,
-            )
-        )
+        assertFalse(repository.isMenuHighlightCustomizationRead(isMenuCustomizationScreenEnabled = true))
     }
 
     @Test
-    fun `GIVEN the menu customization is read and tools customization is off WHEN the sections customization is not read THEN return true`() {
+    fun `GIVEN menu customization is on WHEN only the menu sections are read THEN return false`() {
         val repository =
             mockRepository(
                 customizedMenuInfo = MutableStateFlow(defaultMenuInfo),
                 customizedSectionsInfo = MutableStateFlow(null),
             )
 
-        assertTrue(
-            repository.isMenuHighlightCustomizationRead(
-                isMenuCustomizationScreenEnabled = true,
-                isToolsCustomizationEnabled = false,
-            )
-        )
+        assertFalse(repository.isMenuHighlightCustomizationRead(isMenuCustomizationScreenEnabled = true))
     }
 
     @Test
-    fun `GIVEN the menu customization is read and tools customization is on WHEN the sections customization is not read THEN return false`() {
+    fun `GIVEN menu customization is on WHEN only the items of the sections are read THEN return false`() {
         val repository =
             mockRepository(
-                customizedMenuInfo = MutableStateFlow(defaultMenuInfo),
-                customizedSectionsInfo = MutableStateFlow(null),
+                customizedMenuInfo = MutableStateFlow(null),
+                customizedSectionsInfo = MutableStateFlow(emptyMap()),
             )
 
-        assertFalse(
-            repository.isMenuHighlightCustomizationRead(
-                isMenuCustomizationScreenEnabled = false,
-                isToolsCustomizationEnabled = true,
-            )
-        )
-        assertFalse(
-            repository.isMenuHighlightCustomizationRead(
-                isMenuCustomizationScreenEnabled = true,
-                isToolsCustomizationEnabled = true,
-            )
-        )
+        assertFalse(repository.isMenuHighlightCustomizationRead(isMenuCustomizationScreenEnabled = true))
     }
 
     @Test
-    fun `GIVEN both customizations are read and both settings are on WHEN checking whether it is read THEN return true`() {
+    fun `GIVEN menu customization is on WHEN both customizations are read THEN return true`() {
         val repository =
             mockRepository(
                 customizedMenuInfo = MutableStateFlow(defaultMenuInfo),
                 customizedSectionsInfo = MutableStateFlow(emptyMap()),
             )
 
-        assertTrue(
-            repository.isMenuHighlightCustomizationRead(
-                isMenuCustomizationScreenEnabled = true,
-                isToolsCustomizationEnabled = true,
-            )
-        )
+        assertTrue(repository.isMenuHighlightCustomizationRead(isMenuCustomizationScreenEnabled = true))
     }
 
     @Test
@@ -713,7 +654,7 @@ class MenuCustomizationRepositoryTest {
         }
 
     @Test
-    fun `GIVEN tools customization is off WHEN observing the sections customization THEN emit an empty map right away`() =
+    fun `GIVEN menu customization is off WHEN observing the sections customization THEN emit an empty map right away`() =
         runTest {
             val repository = mockRepository(customizedSectionsInfo = MutableStateFlow(null))
             val emissions = mutableListOf<Map<String, CustomizedSectionInfo>>()
@@ -726,7 +667,7 @@ class MenuCustomizationRepositoryTest {
         }
 
     @Test
-    fun `GIVEN tools customization is on WHEN observing the sections customization THEN emit nothing until it is read`() =
+    fun `GIVEN menu customization is on WHEN observing the sections customization THEN emit nothing until it is read`() =
         runTest {
             val sectionsInfoFlow = MutableStateFlow<Map<String, CustomizedSectionInfo>?>(null)
             val repository = mockRepository(customizedSectionsInfo = sectionsInfoFlow)

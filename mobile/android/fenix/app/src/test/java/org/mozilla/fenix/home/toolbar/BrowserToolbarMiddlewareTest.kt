@@ -155,7 +155,6 @@ class BrowserToolbarMiddlewareTest {
         every { testContext.components.settings.showVoiceSearchInDisplayToolbar } returns false
         every { testContext.components.settings.shouldShowVoiceSearch } returns true
         every { testContext.components.settings.isMenuCustomizationScreenEnabled } returns false
-        every { testContext.components.settings.isToolsMenuCustomizationEnabled } returns false
     }
 
     @Test
@@ -1730,9 +1729,9 @@ class BrowserToolbarMiddlewareTest {
         }
 
     @Test
-    fun `GIVEN tools customization is on and an extension update notification WHEN extensions is hidden, shown and hidden again THEN the menu button highlight follows`() =
+    fun `GIVEN menu customization is on and an extension update notification WHEN extensions is hidden, shown and hidden again THEN the menu button highlight follows`() =
         runTest {
-            every { testContext.components.settings.isToolsMenuCustomizationEnabled } returns true
+            every { testContext.components.settings.isMenuCustomizationScreenEnabled } returns true
             val appStore =
                 AppStore(
                     initialState =
@@ -1790,7 +1789,7 @@ class BrowserToolbarMiddlewareTest {
         }
 
     @Test
-    fun `GIVEN tools customization is off WHEN extensions was hidden and an extension update notification is added THEN the menu button stays highlighted`() =
+    fun `GIVEN menu customization is off WHEN extensions was hidden and an extension update notification is added THEN the menu button stays highlighted`() =
         runTest {
             val appStore = AppStore()
             val sectionsInfoFlow =
@@ -1858,10 +1857,9 @@ class BrowserToolbarMiddlewareTest {
         }
 
     @Test
-    fun `GIVEN tools customization is on and an extension update notification WHEN the menu customization is read before the tools items THEN the menu button is highlighted only after both are read`() =
+    fun `GIVEN menu customization is on and an extension update notification WHEN the menu sections are read before the tools items THEN the menu button is highlighted only after both are read`() =
         runTest {
             every { testContext.components.settings.isMenuCustomizationScreenEnabled } returns true
-            every { testContext.components.settings.isToolsMenuCustomizationEnabled } returns true
             val appStore =
                 AppStore(
                     initialState =

@@ -171,14 +171,13 @@ constructor(
                     contentDescription = R.string.content_description_menu,
                     highlighted =
                         context.components.menuCustomizationRepository.isMenuHighlightCustomizationRead(
-                            context.components.settings.isMenuCustomizationScreenEnabled,
-                            context.components.settings.isToolsMenuCustomizationEnabled,
+                            context.components.settings.isMenuCustomizationScreenEnabled
                         ) &&
                             BrowserMenuConfiguration.hasNotificationToShow(
                                 context.components.appStore.state.supportedMenuNotifications,
                                 context.components.menuCustomizationRepository.customizedMenuInfo.value,
                                 context.components.menuCustomizationRepository.customizedSectionsInfoIfEnabled(
-                                    context.components.settings.isToolsMenuCustomizationEnabled
+                                    context.components.settings.isMenuCustomizationScreenEnabled
                                 ),
                             ),
                     onClick = object : BrowserToolbarEvent {},

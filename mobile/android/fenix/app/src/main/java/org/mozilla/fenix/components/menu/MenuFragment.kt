@@ -492,7 +492,7 @@ class MenuFragment : BottomSheetDialogFragment() {
 
     /** The user's customization of the items of the browser menu sections, waiting for it to be read if enabled. */
     private suspend fun readSectionsCustomization(): Map<String, CustomizedSectionInfo> =
-        if (requireComponents.settings.isToolsMenuCustomizationEnabled) {
+        if (requireComponents.settings.isMenuCustomizationScreenEnabled) {
             requireComponents.menuCustomizationRepository.customizedSectionsInfo.filterNotNull().first()
         } else {
             emptyMap()

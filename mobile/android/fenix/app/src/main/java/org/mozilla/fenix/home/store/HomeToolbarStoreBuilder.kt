@@ -75,10 +75,7 @@ object HomeToolbarStoreBuilder {
                             settings = context.components.settings,
                             translationsFeatureSettings = TranslationsEnabledSettings.dataStore(context),
                             menuCustomizationRepository =
-                                if (
-                                    context.components.settings.isMenuCustomizationScreenEnabled ||
-                                        context.components.settings.isToolsMenuCustomizationEnabled
-                                ) {
+                                if (context.components.settings.isMenuCustomizationScreenEnabled) {
                                     context.components.menuCustomizationRepository
                                 } else {
                                     null
