@@ -3,6 +3,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 body {
+  margin: 0;
   display: flex;
   justify-content: center;
 }
@@ -40,6 +41,7 @@ profile-selector {
 
 moz-checkbox {
   margin-block-start: 40px;
+  font-size: var(--font-size-large);
 }
 
 moz-checkbox span[hidden] {
