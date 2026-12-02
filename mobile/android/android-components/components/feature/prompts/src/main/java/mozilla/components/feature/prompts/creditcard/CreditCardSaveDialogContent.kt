@@ -278,16 +278,18 @@ private val previewCreditCard =
 @Composable
 private fun CreditCardSaveDialogContentPreview() {
     AcornTheme {
-        CreditCardSaveDialogContent(
-            creditCard = previewCreditCard,
-            appName = "Firefox",
-            isUpdate = false,
-            saveSecurityCode = true,
-            onSaveSecurityCodeChange = {},
-            onEditClick = {},
-            onSave = {},
-            onDismiss = {},
-        )
+        CreditCardSheet(onRequestDismiss = {}) {
+            CreditCardSaveDialogContent(
+                creditCard = previewCreditCard,
+                appName = "Firefox",
+                isUpdate = false,
+                saveSecurityCode = true,
+                onSaveSecurityCodeChange = {},
+                onEditClick = {},
+                onSave = {},
+                onDismiss = {},
+            )
+        }
     }
 }
 
@@ -295,15 +297,17 @@ private fun CreditCardSaveDialogContentPreview() {
 @Composable
 private fun CreditCardUpdateDialogContentPreview() {
     AcornTheme {
-        CreditCardSaveDialogContent(
-            creditCard = previewCreditCard.copy(guid = "1"),
-            appName = "Firefox",
-            isUpdate = true,
-            saveSecurityCode = false,
-            onSaveSecurityCodeChange = {},
-            onEditClick = {},
-            onSave = {},
-            onDismiss = {},
-        )
+        CreditCardSheet(onRequestDismiss = {}) {
+            CreditCardSaveDialogContent(
+                creditCard = previewCreditCard.copy(guid = "1"),
+                appName = "Firefox",
+                isUpdate = true,
+                saveSecurityCode = false,
+                onSaveSecurityCodeChange = {},
+                onEditClick = {},
+                onSave = {},
+                onDismiss = {},
+            )
+        }
     }
 }

@@ -352,19 +352,24 @@ internal fun CreditCardEntry.withEdits(
 @Composable
 private fun CreditCardEditContentPreview() {
     AcornTheme {
-        CreditCardEditContent(
-            creditCard =
-                CreditCardEntry(
-                    guid = null,
-                    name = "Firstname Lastname",
-                    number = "5555555555551881",
-                    expiryMonth = "8",
-                    expiryYear = "2031",
-                    cardType = "mastercard",
-                    cardCvv = "123",
-                ),
-            onSave = {},
-            onCancel = {},
-        )
+        CreditCardSheet(
+            onRequestDismiss = {},
+            contentDescription = stringResource(R.string.mozac_feature_prompts_cancel),
+        ) {
+            CreditCardEditContent(
+                creditCard =
+                    CreditCardEntry(
+                        guid = null,
+                        name = "Firstname Lastname",
+                        number = "5555555555551881",
+                        expiryMonth = "8",
+                        expiryYear = "2031",
+                        cardType = "mastercard",
+                        cardCvv = "123",
+                    ),
+                onSave = {},
+                onCancel = {},
+            )
+        }
     }
 }
