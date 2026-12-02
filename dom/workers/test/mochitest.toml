@@ -391,3 +391,6 @@ support-files = [
   "test_worker_interfaces.js",
   "!/dom/tests/mochitest/general/interface_exposure_checker.js",
 ]
+
+["test_worker_nursery_prefs.html"]
+support-files = ["worker_nursery_prefs.js"]

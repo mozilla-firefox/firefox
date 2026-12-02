@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Test that worker nursery size prefs are applied</title>
+    <script src="/tests/SimpleTest/SimpleTest.js"></script>
+    <link rel="stylesheet" type="text/css" href="/tests/SimpleTest/test.css" />
+  </head>
+  <body>
+    <script type="application/javascript">
+      const KB = 1024;
+      const MAIN_THREAD_MIN = "javascript.options.mem.nursery.min_kb";
+      const MAIN_THREAD_MAX = "javascript.options.mem.nursery.max_kb";
+      const WORKER_MIN = "javascript.options.mem.worker.nursery.min_kb";
+      const WORKER_MAX = "javascript.options.mem.worker.nursery.max_kb";
+
+      function getMainThreadNurserySizes() {
+        const gc = SpecialPowers.Cu.getJSTestingFunctions();
+        return {
+          min: gc.gcparam("minNurseryBytes"),
+          max: gc.gcparam("maxNurseryBytes"),
+        };
+      }
+
+      function queryWorker(worker) {
+        return new Promise((resolve, reject) => {
+          worker.onmessage = e => resolve(e.data);
+          worker.onerror = e => reject(e.message);
+          worker.postMessage("query");
+        });
+      }
+
+      // Pref changes are propagated to running workers asynchronously so poll until
+      // the expected values show up.
+      async function checkWorkerNurserySizes(worker, min, max, msg) {
+        let result;
+        await SimpleTest.promiseWaitForCondition(
+          async () => {
+            result = await queryWorker(worker);
+            return result.min === min && result.max === max;
+          },
+          msg + ": timed out waiting for worker nursery sizes",
+          100,
+          50
+        );
+        is(result.min, min, msg + ": min nursery size");
+        is(result.max, max, msg + ": max nursery size");
+      }
+
+      add_task(async function test_initial_prefs() {
+        await SpecialPowers.pushPrefEnv({
+          set: [
+            [WORKER_MAX, 4096],
+            [WORKER_MIN, 512],
+          ],
+        });
+
+        const worker = new Worker("worker_nursery_prefs.js");
+        await checkWorkerNurserySizes(
+          worker,
+          512 * KB,
+          4096 * KB,
+          "initial prefs"
+        );
+        worker.terminate();
+      });
+
+      add_task(async function test_pref_change_updates_running_worker() {
+        await SpecialPowers.pushPrefEnv({
+          set: [
+            [WORKER_MAX, 4096],
+            [WORKER_MIN, 512],
+          ],
+        });
+
+        const worker = new Worker("worker_nursery_prefs.js");
+        await checkWorkerNurserySizes(
+          worker,
+          512 * KB,
+          4096 * KB,
+          "before change"
+        );
+
+        await SpecialPowers.pushPrefEnv({ set: [[WORKER_MAX, 8192]] });
+        await checkWorkerNurserySizes(
+          worker,
+          512 * KB,
+          8192 * KB,
+          "after max change"
+        );
+
+        await SpecialPowers.pushPrefEnv({ set: [[WORKER_MIN, 1024]] });
+        await checkWorkerNurserySizes(
+          worker,
+          1024 * KB,
+          8192 * KB,
+          "after min change"
+        );
+
+        worker.terminate();
+      });
+
+      add_task(async function test_main_and_worker_prefs_are_independent() {
+        await SpecialPowers.pushPrefEnv({
+          set: [
+            [WORKER_MAX, 4096],
+            [WORKER_MIN, 512],
+            [MAIN_THREAD_MAX, 16384],
+            [MAIN_THREAD_MIN, 1024],
+          ],
+        });
+
+        const worker = new Worker("worker_nursery_prefs.js");
+        await checkWorkerNurserySizes(
+          worker,
+          512 * KB,
+          4096 * KB,
+          "worker unaffected"
+        );
+
+        let main = getMainThreadNurserySizes();
+        is(main.min, 1024 * KB, "main thread min nursery size");
+        is(main.max, 16384 * KB, "main thread max nursery size");
+
+        await SpecialPowers.pushPrefEnv({
+          set: [
+            [MAIN_THREAD_MAX, 8192],
+            [MAIN_THREAD_MIN, 2048],
+            [WORKER_MAX, 2048],
+            [WORKER_MIN, 1024],
+          ],
+        });
+
+        await checkWorkerNurserySizes(
+          worker,
+          1024 * KB,
+          2048 * KB,
+          "worker after main change"
+        );
+
+        main = getMainThreadNurserySizes();
+        is(main.min, 2048 * KB, "main thread min nursery size after change");
+        is(main.max, 8192 * KB, "main thread max nursery size after change");
+
+        worker.terminate();
+      });
+    </script>
+  </body>
+</html>
