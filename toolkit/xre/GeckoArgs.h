@@ -242,6 +242,8 @@ static CommandLineArg<bool> sIsForBrowser{"-isForBrowser", "isforbrowser"};
 static CommandLineArg<bool> sNotForBrowser{"-notForBrowser", "notforbrowser"};
 
 static CommandLineArg<const char*> sPluginPath{"-pluginPath", "pluginpath"};
+static CommandLineArg<const char*> sMFCDMStoreRoot{"-mfcdmStoreRoot",
+                                                   "mfcdmstoreroot"};
 static CommandLineArg<bool> sPluginNativeEvent{"-pluginNativeEvent",
                                                "pluginnativeevent"};
 #if defined(XP_WIN) || defined(XP_MACOSX) || defined(XP_IOS)

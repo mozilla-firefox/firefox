@@ -41,6 +41,10 @@ class MFCDMParent final : public PMFCDMParent {
 
   static void SetWidevineL1Path(const char* aPath);
 
+  // Sets the profile directory under which each site's CDM store lives. This
+  // must be called once, before any CDM is created.
+  static void SetStoreRoot(const char* aPath);
+
   // Perform clean-up when shutting down the MFCDM process.
   static void Shutdown();
 
@@ -213,7 +217,10 @@ class MFCDMParent final : public PMFCDMParent {
   bool mIsInited = false;
   bool mIsHardwareDRM = false;
 
+  // Set once when the process starts and never freed, so the manager thread
+  // can read them without a lock.
   static inline BSTR sWidevineL1Path;
+  static inline const char* sStoreRoot = nullptr;
 
   Microsoft::WRL::ComPtr<IMFContentDecryptionModuleFactory> mFactory;
   Microsoft::WRL::ComPtr<MFPMPHostWrapper> mPMPHostWrapper;
