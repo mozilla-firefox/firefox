@@ -1005,7 +1005,7 @@ index c2cd569423..76fdeb6011 100644
          "/config/external/nspr",
          "/nsprpub/lib/ds",
 diff --git a/rtc_base/BUILD.gn b/rtc_base/BUILD.gn
-index 35d8b2178c..b0d5a59b67 100644
+index 2d9e0a9755..db56b9a119 100644
 --- a/rtc_base/BUILD.gn
 +++ b/rtc_base/BUILD.gn
 @@ -406,6 +406,7 @@ rtc_library("sample_counter") {

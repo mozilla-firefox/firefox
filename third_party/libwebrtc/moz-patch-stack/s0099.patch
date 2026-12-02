@@ -111,7 +111,7 @@ index 8db99cc566..0b30720f4e 100644
    public_configs = []
    if (!build_with_chromium) {
 diff --git a/rtc_base/BUILD.gn b/rtc_base/BUILD.gn
-index edb431556a..c17422a497 100644
+index 6b7c093818..187fb34422 100644
 --- a/rtc_base/BUILD.gn
 +++ b/rtc_base/BUILD.gn
 @@ -1673,6 +1673,7 @@ rtc_source_set("ssl_header") {

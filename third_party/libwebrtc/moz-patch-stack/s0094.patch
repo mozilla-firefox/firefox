@@ -331,7 +331,7 @@ index 589142b014..2ee80ded55 100644
      }
    }
 diff --git a/examples/BUILD.gn b/examples/BUILD.gn
-index d38477547e..2412e0a5db 100644
+index b80f298092..b379a35c00 100644
 --- a/examples/BUILD.gn
 +++ b/examples/BUILD.gn
 @@ -9,15 +9,15 @@
@@ -355,7 +355,7 @@ index d38477547e..2412e0a5db 100644
  }
  
  group("examples") {
-@@ -627,7 +627,7 @@ if (is_ios || (is_mac && target_cpu != "x86")) {
+@@ -628,7 +628,7 @@ if (is_ios || (is_mac && target_cpu != "x86")) {
            "../sdk:mediaconstraints_objc",
            "../sdk:peerconnectionfactory_base_objc",
            "../sdk:videocapture_objc",
@@ -364,7 +364,7 @@ index d38477547e..2412e0a5db 100644
            "//third_party/ocmock",
          ]
        }
-@@ -730,7 +730,7 @@ if (is_linux || is_chromeos || is_win) {
+@@ -731,7 +731,7 @@ if (is_linux || is_chromeos || is_win) {
          "peerconnection/client/main_wnd.cc",
          "peerconnection/client/main_wnd.h",
        ]
@@ -607,7 +607,7 @@ index 2b667a54b7..d7b9a0254b 100644
  
  if (rtc_build_libsrtp) {
 diff --git a/rtc_base/BUILD.gn b/rtc_base/BUILD.gn
-index 38dcb0a4ff..edb431556a 100644
+index 19e419627f..6b7c093818 100644
 --- a/rtc_base/BUILD.gn
 +++ b/rtc_base/BUILD.gn
 @@ -9,8 +9,8 @@
@@ -682,7 +682,7 @@ index cfbd2ea64a..c2f5f58b78 100644
      output_extension = "so"
  
 diff --git a/sdk/BUILD.gn b/sdk/BUILD.gn
-index bdcf7ca164..d16aeb3e74 100644
+index 6f77d80a95..2e29c4d6eb 100644
 --- a/sdk/BUILD.gn
 +++ b/sdk/BUILD.gn
 @@ -9,12 +9,12 @@
@@ -711,7 +711,7 @@ index bdcf7ca164..d16aeb3e74 100644
      }
    }
  
-@@ -1295,7 +1295,7 @@ if (is_ios || is_mac) {
+@@ -1320,7 +1320,7 @@ if (is_ios || is_mac) {
            }
  
            public_deps = [
