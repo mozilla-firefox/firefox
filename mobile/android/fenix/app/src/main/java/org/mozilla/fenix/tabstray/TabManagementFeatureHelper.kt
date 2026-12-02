@@ -52,7 +52,7 @@ data object DefaultTabManagementFeatureHelper : TabManagementFeatureHelper {
         get() = Config.channel.isDebug || FxNimbus.features.tabGroupsOnboarding.value().enabled
 
     override val tabGroupsStripEnabled: Boolean
-        get() = Config.channel.isDebug || FxNimbus.features.tabGroupsStrip.value().enabled
+        get() = FxNimbus.features.tabGroupsStrip.value().enabled
 
     override val showTabGroupsInMenu: Boolean
         get() = FxNimbus.features.tabGroupsMenu.value().enabled
