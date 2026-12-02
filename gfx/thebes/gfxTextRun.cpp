@@ -685,6 +685,7 @@ void gfxTextRun::Draw(const Range aRange, const gfx::Point aPt,
   params.direction = direction;
   params.strokeOpts = aParams.strokeOpts;
   params.textStrokeColor = aParams.textStrokeColor;
+  params.foregroundColor = aParams.foregroundColor;
   params.fontPalette = aParams.fontPalette;
   params.textStrokePattern = aParams.textStrokePattern;
   params.drawOpts = aParams.drawOpts;
@@ -735,6 +736,11 @@ void gfxTextRun::Draw(const Range aRange, const gfx::Point aPt,
       }
       syntheticBoldBuffer.PushSolidColor(metrics.mBoundingBox, currentColor,
                                          GetAppUnitsPerDevUnit());
+      // The buffer is composited with the text color's alpha, so draw the
+      // glyphs into it with an opaque foreground color.
+      if (params.foregroundColor) {
+        params.foregroundColor->a = 1.0f;
+      }
     }
 
     Range ligatureRange(runRange);
@@ -770,6 +776,7 @@ void gfxTextRun::Draw(const Range aRange, const gfx::Point aPt,
     // composite result when synthetic bolding used
     if (needToRestore) {
       syntheticBoldBuffer.PopAlpha();
+      params.foregroundColor = aParams.foregroundColor;
     }
   }
 

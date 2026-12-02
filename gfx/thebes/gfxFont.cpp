@@ -2569,7 +2569,9 @@ void gfxFont::Draw(const gfxTextRun* aTextRun, uint32_t aStart, uint32_t aEnd,
 
   if (fontParams.haveColorGlyphs && !UseNativeColrFontSupport()) {
     DeviceColor ctxColor;
-    fontParams.currentColor = aRunParams.context->GetDeviceColor(ctxColor)
+    fontParams.currentColor = aRunParams.foregroundColor
+                                  ? *aRunParams.foregroundColor
+                              : aRunParams.context->GetDeviceColor(ctxColor)
                                   ? sRGBColor::FromABGR(ctxColor.ToABGR())
                                   : sRGBColor::OpaqueBlack();
     fontParams.palette = GetFontEntry()->GetPalette(aRunParams.fontPalette,
