@@ -478,7 +478,7 @@ export class WebDriverSession {
   /**
    * The user context id of the container created for this session.
    * WebDriver BiDi commands and events are restricted to this user context
-   * when remote.experimental.dynamicstart.container-isolation-enabled is true.
+   * when remote.experimental.dynamicstart.containerisolation.enabled is true.
    *
    * @returns {string|null}
    *     The user context id, or null if no user context was created.

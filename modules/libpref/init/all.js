@@ -3909,6 +3909,9 @@ pref("services.common.log.logger.tokenserverclient", "Debug");
   pref("remote.experimental.dynamicstart.banner.enabled", true);
   pref("remote.experimental.dynamicstart.connectionbanner.enabled", true);
 
+  // Restrict dynamically started WebDriver sessions to a single container.
+  pref("remote.experimental.dynamicstart.containerisolation.enabled", true);
+
   // Defines the verbosity of the internal logger.
   //
   // Available levels are, in descending order of severity, "Trace", "Debug",
