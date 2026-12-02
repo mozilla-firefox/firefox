@@ -135,6 +135,7 @@ def test_run_arguments(monkeypatch):
     extra_config = json.loads(env["EXTRA_MOZHARNESS_CONFIG"])
     assert extra_config["installer_url"] == "firefox.zip"
     assert extra_config["log_dir"] == os.path.join("logs", "new")
+    assert extra_config["app_install_dir"] == "application-new"
 
 
 def test_run_without_installer_has_no_extra_option(monkeypatch):
