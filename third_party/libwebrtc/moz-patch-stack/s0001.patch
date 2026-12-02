@@ -1286,7 +1286,7 @@ index 29e34dc3b5..a0addc53c0 100644
  
    int64_t _lastProcessFrameTimeNanos RTC_GUARDED_BY(capture_checker_);
 diff --git a/modules/video_coding/codecs/vp9/libvpx_vp9_encoder.cc b/modules/video_coding/codecs/vp9/libvpx_vp9_encoder.cc
-index cdd45921fb..aa5c7ead83 100644
+index 6d7b163135..b4cf4ba3c0 100644
 --- a/modules/video_coding/codecs/vp9/libvpx_vp9_encoder.cc
 +++ b/modules/video_coding/codecs/vp9/libvpx_vp9_encoder.cc
 @@ -287,6 +287,7 @@ LibvpxVp9Encoder::LibvpxVp9Encoder(const Environment& env,
