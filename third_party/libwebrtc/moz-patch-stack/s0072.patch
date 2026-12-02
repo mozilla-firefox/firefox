@@ -12,10 +12,10 @@ Mercurial Revision: https://hg.mozilla.org/mozilla-central/rev/237d19fe96dd7d25b
  1 file changed, 2 insertions(+), 2 deletions(-)
 
 diff --git a/modules/desktop_capture/linux/wayland/shared_screencast_stream.cc b/modules/desktop_capture/linux/wayland/shared_screencast_stream.cc
-index 1355bf413c..1a42dcea54 100644
+index dd7bd99706..de2e8f3ff0 100644
 --- a/modules/desktop_capture/linux/wayland/shared_screencast_stream.cc
 +++ b/modules/desktop_capture/linux/wayland/shared_screencast_stream.cc
-@@ -574,7 +574,7 @@ bool SharedScreenCastStreamPrivate::StartScreenCastStream(
+@@ -599,7 +599,7 @@ bool SharedScreenCastStreamPrivate::StartScreenCastStream(
      RTC_LOG(LS_ERROR) << "Unable to open PipeWire library";
      return false;
    }
@@ -24,7 +24,7 @@ index 1355bf413c..1a42dcea54 100644
      egl_dmabuf_ = EglDmaBuf::CreateDefault();
    }
  
-@@ -1175,7 +1175,7 @@ bool SharedScreenCastStreamPrivate::ProcessDMABuffer(
+@@ -1195,7 +1195,7 @@ bool SharedScreenCastStreamPrivate::ProcessDMABuffer(
  
    const uint n_planes = spa_buffer->n_datas;
  
