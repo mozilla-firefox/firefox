@@ -1,22 +1,37 @@
 From: Michael Froman <mfroman@mozilla.com>
-Date: Thu, 19 Nov 2026 13:44:00 -0600
-Subject: Bug 2095210 - (fix-99203a1858) Comment out strict_deps_failures.gni
- import in .gn
+Date: Wed, 2 Dec 2026 15:14:00 -0600
+Subject: Bug 2096711 - (fix-5e6d0f3ba4) Only flush the transformation queue in
+ RTPSenderVideoFrameTransformerDelegate::Reset when the delegate owns it
 
+Mercurial Revision: https://hg.mozilla.org/mozilla-central/rev/c9fe28202d9897e3e12a8168975ceecaaf3a7733
 ---
- .gn | 2 +-
- 1 file changed, 1 insertion(+), 1 deletion(-)
+ ...tp_sender_video_frame_transformer_delegate.cc | 16 +++++++++-------
+ 1 file changed, 9 insertions(+), 7 deletions(-)
 
-diff --git a/.gn b/.gn
-index 0d00c8d612..a5654f82fb 100644
---- a/.gn
-+++ b/.gn
-@@ -10,7 +10,7 @@ import("//chromium/build/dotfile_settings.gni")
+diff --git a/modules/rtp_rtcp/source/rtp_sender_video_frame_transformer_delegate.cc b/modules/rtp_rtcp/source/rtp_sender_video_frame_transformer_delegate.cc
+index 945374a3ea..c13d2f5609 100644
+--- a/modules/rtp_rtcp/source/rtp_sender_video_frame_transformer_delegate.cc
++++ b/modules/rtp_rtcp/source/rtp_sender_video_frame_transformer_delegate.cc
+@@ -337,13 +337,15 @@ void RTPSenderVideoFrameTransformerDelegate::Reset() {
+     sender_ = nullptr;
+   }
+   // Wait until all pending tasks are executed, to ensure that the last ref
+-  // standing is not on the transformation queue.
+-  Event flush;
+-  transformation_queue_->PostTask([this, &flush]() {
+-    RTC_DCHECK_RUN_ON(transformation_queue_.get());
+-    flush.Set();
+-  });
+-  flush.Wait(Event::kForever);
++  // standing is not on the owned transformation queue.
++  if (owned_transformation_queue_) {
++    Event flush;
++    transformation_queue_.PostTask([this, &flush]() {
++      RTC_DCHECK_RUN_ON(&transformation_queue_);
++      flush.Set();
++    });
++    flush.Wait(Event::kForever);
++  }
+ }
  
- # Defines check_includes_strict_exceptions, the exceptions to the strict include
- # checks that GN enables by default (see "gn help check_includes_strict").
--import("//build/strict_deps_failures.gni")
-+#import("//chromium/build/strict_deps_failures.gni")
- 
- # The location of the build configuration file.
- buildconfig = "//chromium/build/config/BUILDCONFIG.gn"
+ std::unique_ptr<TransformableVideoFrameInterface> CloneSenderVideoFrame(

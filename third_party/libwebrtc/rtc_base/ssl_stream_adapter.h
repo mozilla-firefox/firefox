@@ -11,9 +11,8 @@
 #ifndef RTC_BASE_SSL_STREAM_ADAPTER_H_
 #define RTC_BASE_SSL_STREAM_ADAPTER_H_
 
-#include <stddef.h>
-#include <stdint.h>
-
+#include <cstddef>
+#include <cstdint>
 #include <memory>
 #include <optional>
 #include <set>
