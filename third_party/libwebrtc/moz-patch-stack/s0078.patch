@@ -20,10 +20,10 @@ Mercurial Revision: https://hg.mozilla.org/mozilla-central/rev/ed31b2acb5fbca3e2
  7 files changed, 14 insertions(+), 7 deletions(-)
 
 diff --git a/modules/video_capture/linux/device_info_pipewire.cc b/modules/video_capture/linux/device_info_pipewire.cc
-index cdb23e8510..009e1408b9 100644
+index 652ff9d411..be3cdc4ec2 100644
 --- a/modules/video_capture/linux/device_info_pipewire.cc
 +++ b/modules/video_capture/linux/device_info_pipewire.cc
-@@ -44,7 +44,8 @@ int32_t DeviceInfoPipeWire::GetDeviceName(uint32_t deviceNumber,
+@@ -47,7 +47,8 @@ int32_t DeviceInfoPipeWire::GetDeviceName(uint32_t deviceNumber,
                                            uint32_t deviceUniqueIdUTF8Length,
                                            char* productUniqueIdUTF8,
                                            uint32_t productUniqueIdUTF8Length,
@@ -32,7 +32,7 @@ index cdb23e8510..009e1408b9 100644
 +                                          bool* deviceIsPlaceholder) {
    RTC_CHECK(pipewire_session_);
  
-   if (deviceNumber >= NumberOfDevices())
+   // The PipeWire thread can remove the node, so hold the lock while using it.
 diff --git a/modules/video_capture/linux/device_info_pipewire.h b/modules/video_capture/linux/device_info_pipewire.h
 index b3e6de6fee..354e309ff9 100644
 --- a/modules/video_capture/linux/device_info_pipewire.h

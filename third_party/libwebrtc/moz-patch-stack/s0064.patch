@@ -26,10 +26,10 @@ index 020fdd713a..0262372568 100644
      }
      if (is_win) {
 diff --git a/modules/video_capture/linux/device_info_pipewire.cc b/modules/video_capture/linux/device_info_pipewire.cc
-index 7eaf5fbd70..cdb23e8510 100644
+index 8af72e4fa8..652ff9d411 100644
 --- a/modules/video_capture/linux/device_info_pipewire.cc
 +++ b/modules/video_capture/linux/device_info_pipewire.cc
-@@ -43,7 +43,8 @@ int32_t DeviceInfoPipeWire::GetDeviceName(uint32_t deviceNumber,
+@@ -46,7 +46,8 @@ int32_t DeviceInfoPipeWire::GetDeviceName(uint32_t deviceNumber,
                                            char* deviceUniqueIdUTF8,
                                            uint32_t deviceUniqueIdUTF8Length,
                                            char* productUniqueIdUTF8,
@@ -38,7 +38,7 @@ index 7eaf5fbd70..cdb23e8510 100644
 +                                          pid_t* pid) {
    RTC_CHECK(pipewire_session_);
  
-   if (deviceNumber >= NumberOfDevices())
+   // The PipeWire thread can remove the node, so hold the lock while using it.
 diff --git a/modules/video_capture/linux/device_info_pipewire.h b/modules/video_capture/linux/device_info_pipewire.h
 index 5d0fc6740a..b3e6de6fee 100644
 --- a/modules/video_capture/linux/device_info_pipewire.h
