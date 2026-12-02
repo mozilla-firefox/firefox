@@ -15,10 +15,10 @@ Mercurial Revision: https://hg.mozilla.org/mozilla-central/rev/d380a43d59f4f7cbc
  4 files changed, 36 insertions(+)
 
 diff --git a/audio/audio_send_stream.cc b/audio/audio_send_stream.cc
-index 30fb9bccc5..0432c4b899 100644
+index ad08749d86..b37b7ade7d 100644
 --- a/audio/audio_send_stream.cc
 +++ b/audio/audio_send_stream.cc
-@@ -441,6 +441,7 @@ webrtc::AudioSendStream::Stats AudioSendStream::GetStats(
+@@ -456,6 +456,7 @@ webrtc::AudioSendStream::Stats AudioSendStream::GetStats(
  
    webrtc::ChannelSendStatistics channel_stats =
        channel_send_->GetRTCPStatistics();

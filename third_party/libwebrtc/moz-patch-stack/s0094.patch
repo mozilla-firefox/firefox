@@ -281,7 +281,7 @@ index 3468cbc9cf..bd099e224a 100644
  
  rtc_library("scalability_mode") {
 diff --git a/audio/BUILD.gn b/audio/BUILD.gn
-index 113c380bfc..fadab61e2a 100644
+index 2ac76c3d45..f127c84539 100644
 --- a/audio/BUILD.gn
 +++ b/audio/BUILD.gn
 @@ -8,8 +8,8 @@
