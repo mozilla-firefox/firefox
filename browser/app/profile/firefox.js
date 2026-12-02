@@ -1469,17 +1469,13 @@ pref("browser.history_swipe_animation.disabled", false);
   // horizontal scroll event. Thus, we can't assign anything other than normal
   // scrolling to shift+wheel.
   pref("mousewheel.with_shift.action", 1);
-  pref("mousewheel.with_alt.action", 2);
   pref("mousewheel.with_control.action", 1);
 #else
   // On the other platforms (non-macOS), user may use legacy mouse which
   // supports only vertical wheel but want to scroll horizontally.  For such
   // users, we should provide horizontal scroll with shift+wheel (same as
-  // Chrome). However, shift+wheel was used for navigating history.  For users
-  // who want to keep using this feature, let's enable it with alt+wheel.  This
-  // is better for consistency with macOS users.
+  // Chrome).
   pref("mousewheel.with_shift.action", 4);
-  pref("mousewheel.with_alt.action", 2);
 #endif
 
 pref("mousewheel.with_meta.action", 1);
