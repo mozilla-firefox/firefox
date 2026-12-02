@@ -21,6 +21,9 @@ with Files("*nsGtkKeyUtils*"):
 with Files("*GtkIMContextProxy*"):
     BUG_COMPONENT = ("Core", "DOM: UI Events & Focus Handling")
 
+with Files("*PangoAttrProxy*"):
+    BUG_COMPONENT = ("Core", "DOM: UI Events & Focus Handling")
+
 DIRS += [
     "/third_party/gbm/libgbm",
 ]
@@ -107,6 +110,7 @@ UNIFIED_SOURCES += [
     "nsToolkit.cpp",
     "nsUserIdleServiceGTK.cpp",
     "nsWidgetFactory.cpp",
+    "PangoAttrProxy.cpp",
     "ScreenHelperGTK.cpp",
     "SHMBufSurface.cpp",
     "TaskbarProgress.cpp",
@@ -277,6 +281,7 @@ SOURCE_HEADERS += [
     "nsUserIdleServiceGTK.h",
     "nsWidgetFactory.h",
     "nsWindow.h",
+    "PangoAttrProxy.h",
     "ScreenHelperGTK.h",
     "TaskbarProgress.h",
     "WakeLockListener.h",
