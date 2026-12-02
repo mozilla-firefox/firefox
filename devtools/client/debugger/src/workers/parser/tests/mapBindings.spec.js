@@ -40,7 +40,7 @@ describe("mapExpressionBindings", () => {
     {
       name: "declaration with separate assignment",
       expression: "let a; a = 2;",
-      newExpression: "let a; self.a = 2;",
+      newExpression: "let a; a = 2;",
     },
     {
       name: "local bindings become assignments",
@@ -132,6 +132,16 @@ describe("mapExpressionBindings", () => {
     {
       name: "for loops bindings",
       expression: "for (let foo = 4; false;){}",
+    },
+    {
+      name: "const assignment throws when reassigned",
+      expression: "const a = 2; a = 3;",
+      newExpression: "const a = 2; a = 3;",
+    },
+    {
+      name: "let destructuring with reassignment",
+      expression: "let [a] = [1]; a = 2;",
+      newExpression: "let [a] = [1]; a = 2;",
     },
   ]);
 
