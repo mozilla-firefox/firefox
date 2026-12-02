@@ -33,7 +33,7 @@ class AccountProblemFragment : PreferenceFragmentCompat(), AccountObserver, Syst
 
     private val signInClickListener = Preference.OnPreferenceClickListener {
         requireComponents.services.accountsAuthFeature.beginAuthentication(
-            context = requireContext(),
+            activity = requireActivity(),
             entrypoint = args.entrypoint,
             service = FxaService.Sync.identifier,
             scopes = setOf(SCOPE_PROFILE, SCOPE_SYNC),
