@@ -225,6 +225,7 @@ const AVAILABLE_BREAKPOINTS = [
       globalEvent("load", "error"),
       globalEvent("load", "hashchange"),
       globalEvent("load", "pagereveal"),
+      globalEvent("load", "pageswap"),
       globalEvent("load", "popstate"),
     ],
   },

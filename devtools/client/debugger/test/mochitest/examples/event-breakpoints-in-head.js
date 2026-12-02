@@ -6,3 +6,8 @@ window.addEventListener("pagereveal", onPageReveal);
 function onPageReveal() {
   console.log("pagereveal");
 }
+
+window.addEventListener("pageswap", onPageSwap);
+function onPageSwap() {
+  console.log("pageswap");
+}

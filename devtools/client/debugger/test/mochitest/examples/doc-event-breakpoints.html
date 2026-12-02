@@ -8,8 +8,33 @@
     <title>Debugger event bp test page</title>
     <script src="event-breakpoints-in-head.js"></script>
     <style>
+      @view-transition {
+        navigation: auto;
+        types: none;
+      }
+
+      ::view-transition-group(*),
+      ::view-transition-old(*),
+      ::view-transition-new(*) {
+        animation-duration: 200ms;
+      }
+
+      ::view-transition-group(my-vt) {
+        animation-name: my-vt-animation;
+      }
+
+      @keyframes my-vt-animation {
+        from {
+          translate: -100vw 0;
+        }
+        to {
+          translate: 0 0;
+        }
+      }
+
       body {
         height: 200vh;
+        view-transition-name: my-vt;
       }
     </style>
   </head>
