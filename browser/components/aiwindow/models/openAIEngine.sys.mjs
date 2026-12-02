@@ -10,6 +10,7 @@
 
 import { AuthProvider } from "moz-src:///browser/components/aiwindow/models/AuthProvider.sys.mjs";
 import { createEngine } from "chrome://global/content/ml/EngineProcess.sys.mjs";
+import { MLTelemetry } from "chrome://global/content/ml/MLTelemetry.sys.mjs";
 import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 
 const APIKEY_PREF = "browser.smartwindow.apiKey";
@@ -77,6 +78,11 @@ export class openAIEngine {
    * @type {string | null}
    */
   #flowId = null;
+
+  /** The flowId of this engine's runs. */
+  get #runFlowId() {
+    return this.#flowId ?? MLTelemetry.NO_FLOW;
+  }
 
   /**
    * Base URL for this engine instance. Resolved during build time from
@@ -178,7 +184,7 @@ export class openAIEngine {
     engine.modelChoiceId = modelChoiceId;
     engine.#serviceType = serviceType;
     engine.#purpose = purpose;
-    engine.#flowId = flowId;
+    engine.#flowId = flowId ?? null;
     engine.#baseURL = baseURL;
     engine.#apiKey = apiKey;
     engine.#onDevice = !!onDeviceOptions;
@@ -340,7 +346,10 @@ export class openAIEngine {
   async _runWithAuth(content) {
     const { signal, ...engineContent } = content;
     try {
-      return await this.engineInstance.run(engineContent, { signal });
+      return await this.engineInstance.run(engineContent, {
+        signal,
+        flowId: this.#runFlowId,
+      });
     } catch (ex) {
       // Skip the token retry flow on device or with a custom endpoint,
       // as the retry logic only applies to AuthProvider tokens.
@@ -366,7 +375,10 @@ export class openAIEngine {
       const updatedContent = { ...engineContent, token: newToken };
 
       try {
-        return await this.engineInstance.run(updatedContent, { signal });
+        return await this.engineInstance.run(updatedContent, {
+          signal,
+          flowId: this.#runFlowId,
+        });
       } catch (retryEx) {
         const retryRejection = openAIEngine.#getAuthRejection(retryEx);
         if (signal?.aborted || !retryRejection) {
@@ -434,7 +446,9 @@ export class openAIEngine {
     const { signal, ...engineOptions } = options;
     try {
       yield* yieldUntilAborted(
-        this.engineInstance.runWithGenerator(engineOptions),
+        this.engineInstance.runWithGenerator(engineOptions, {
+          flowId: this.#runFlowId,
+        }),
         signal
       );
     } catch (ex) {
@@ -463,7 +477,9 @@ export class openAIEngine {
 
       try {
         yield* yieldUntilAborted(
-          this.engineInstance.runWithGenerator(updatedOptions),
+          this.engineInstance.runWithGenerator(updatedOptions, {
+            flowId: this.#runFlowId,
+          }),
           signal
         );
       } catch (retryEx) {

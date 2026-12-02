@@ -920,6 +920,7 @@ async function runGroundedSearch(toolParams, conversation, signal) {
       token: await AuthProvider.getToken(),
       readPage,
       signal,
+      flowId: conversation.id,
     });
   } catch (e) {
     lazy.console.error("answer generation failed:", e);
