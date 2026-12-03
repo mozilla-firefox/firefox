@@ -23,7 +23,8 @@ class NonE10s {
 
  protected:
   virtual mozilla::ipc::IPCResult RecvGetPrincipalKey(
-      const mozilla::ipc::PrincipalInfo& aPrincipalInfo, const bool& aPersist,
+      Tainted<mozilla::ipc::PrincipalInfo>&& aPrincipalInfo,
+      const bool& aPersist,
       PMediaParent::GetPrincipalKeyResolver&& aResolve) = 0;
   virtual mozilla::ipc::IPCResult RecvSanitizeOriginKeys(
       const uint64_t& aSinceWhen, const bool& aOnlyPrivateBrowsing) = 0;
@@ -51,7 +52,8 @@ class Parent : public RefCountedParent, public Super {
 
  public:
   virtual mozilla::ipc::IPCResult RecvGetPrincipalKey(
-      const mozilla::ipc::PrincipalInfo& aPrincipalInfo, const bool& aPersist,
+      Tainted<mozilla::ipc::PrincipalInfo>&& aPrincipalInfo,
+      const bool& aPersist,
       PMediaParent::GetPrincipalKeyResolver&& aResolve) override;
   virtual mozilla::ipc::IPCResult RecvSanitizeOriginKeys(
       const uint64_t& aSinceWhen, const bool& aOnlyPrivateBrowsing) override;

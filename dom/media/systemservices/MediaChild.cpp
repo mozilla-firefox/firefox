@@ -26,7 +26,7 @@ RefPtr<PrincipalKeyPromise> GetPrincipalKey(
     auto p = MakeRefPtr<PrincipalKeyPromise::Private>(__func__);
 
     mgr->GetNonE10sParent()->RecvGetPrincipalKey(
-        aPrincipalInfo, aPersist,
+        Tainted<ipc::PrincipalInfo>(aPrincipalInfo), aPersist,
         [p](const nsACString& aKey) { p->Resolve(aKey, __func__); });
     return p;
   }

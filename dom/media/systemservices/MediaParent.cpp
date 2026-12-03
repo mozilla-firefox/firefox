@@ -11,6 +11,8 @@
 #include "VideoUtils.h"
 #include "mozilla/Base64.h"
 #include "mozilla/Logging.h"
+#include "mozilla/dom/ContentParent.h"
+#include "mozilla/ipc/BackgroundUtils.h"
 #include "nsAppDirectoryServiceDefs.h"
 #include "nsClassHashtable.h"
 #include "nsIFile.h"
@@ -413,9 +415,31 @@ OriginKeyStore* OriginKeyStore::sOriginKeyStore = nullptr;
 
 template <class Super>
 mozilla::ipc::IPCResult Parent<Super>::RecvGetPrincipalKey(
-    const ipc::PrincipalInfo& aPrincipalInfo, const bool& aPersist,
+    Tainted<ipc::PrincipalInfo>&& aPrincipalInfo, const bool& aPersist,
     PMediaParent::GetPrincipalKeyResolver&& aResolve) {
   MOZ_ASSERT(NS_IsMainThread());
+
+  Maybe<ipc::PrincipalInfo&> principalInfo;
+  if constexpr (std::is_same_v<Super, PMediaParent>) {
+    auto* contentParent = static_cast<dom::ContentParent*>(this->Manager());
+    nsCOMPtr<nsIPrincipal> principal;
+    principalInfo =
+        aPrincipalInfo.ValidateRef([&](const ipc::PrincipalInfo& aInfo) {
+          auto result = ipc::PrincipalInfoToPrincipal(aInfo);
+          if (NS_WARN_IF(result.isErr())) {
+            return false;
+          }
+          principal = result.unwrap();
+          return contentParent->ValidatePrincipal(principal);
+        });
+    if (!principalInfo) {
+      return dom::ContentParent::PrincipalValidationIpcFail(principal, this,
+                                                            __func__);
+    }
+  } else {
+    principalInfo = SomeRef(
+        MOZ_NO_VALIDATE(aPrincipalInfo, "Sent from within the parent process"));
+  }
 
   // First, get profile dir.
 
@@ -442,7 +466,7 @@ mozilla::ipc::IPCResult Parent<Super>::RecvGetPrincipalKey(
 
   InvokeAsync(
       taskQueue, __func__,
-      [this, that, profileDir, aPrincipalInfo, aPersist]() {
+      [this, that, profileDir, principalInfo = *principalInfo, aPersist]() {
         MOZ_ASSERT(!NS_IsMainThread());
 
         StaticMutexAutoLock lock(sOriginKeyStoreStsMutex);
@@ -450,11 +474,11 @@ mozilla::ipc::IPCResult Parent<Super>::RecvGetPrincipalKey(
 
         nsresult rv;
         nsAutoCString result;
-        if (IsPrincipalInfoPrivate(aPrincipalInfo)) {
+        if (IsPrincipalInfoPrivate(principalInfo)) {
           rv = mOriginKeyStore->mPrivateBrowsingOriginKeys.GetPrincipalKey(
-              aPrincipalInfo, result);
+              principalInfo, result);
         } else {
-          rv = mOriginKeyStore->mOriginKeys.GetPrincipalKey(aPrincipalInfo,
+          rv = mOriginKeyStore->mOriginKeys.GetPrincipalKey(principalInfo,
                                                             result, aPersist);
         }
 

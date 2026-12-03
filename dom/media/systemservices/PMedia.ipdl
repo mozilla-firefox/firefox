@@ -34,7 +34,7 @@ parent:
    * true, a different key for this origin is returned from a secondary pool
    * that is never persisted to disk, and aPersist is ignored.
    */
-  async GetPrincipalKey([NoTaint="Bug 2032435"] PrincipalInfo aPrincipal, bool aPersist) returns(nsCString aKey);
+  async GetPrincipalKey(PrincipalInfo aPrincipal, bool aPersist) returns(nsCString aKey);
 
   /**
    * Clear per-orgin list of persistent deviceIds stored for enumerateDevices
