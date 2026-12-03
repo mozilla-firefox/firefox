@@ -36,10 +36,10 @@ index 1996624394..fa0b5639bf 100644
      ~VideoStreamFactoryInterface() override {}
    };
 diff --git a/video/video_stream_encoder.cc b/video/video_stream_encoder.cc
-index 858361f33e..527d138b1f 100644
+index 4f4f7f3f1b..c42aa0c4aa 100644
 --- a/video/video_stream_encoder.cc
 +++ b/video/video_stream_encoder.cc
-@@ -1102,6 +1102,7 @@ void VideoStreamEncoderImpl::ReconfigureEncoder() {
+@@ -1097,6 +1097,7 @@ void VideoStreamEncoderImpl::ReconfigureEncoder() {
    std::vector<VideoStream> streams;
    if (encoder_config_.video_stream_factory) {
      // Note: only tests set their own EncoderStreamFactory...
