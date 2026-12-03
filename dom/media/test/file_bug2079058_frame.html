@@ -5,11 +5,12 @@
 <script>
 "use strict";
 
-// Creates element A and waits for its metadata, then reopens this document and
-// moves A into an inactive document, so A's stalled request keeps this frame's
-// load event pending. It then creates element B in the parent with the same
-// URL. When the load event fires, it applies `action` and posts A's error code
-// to the parent.
+// Creates element A and waits for its metadata, then reopens this document.
+// A's stalled request keeps this frame's load event pending. A moves into the
+// parent, and element B is created there with the same URL, so B shares A's
+// resource. When B has metadata, A moves into an inactive document, so A
+// suspends its download and B requests the rest of the resource. When the load
+// event fires, it applies `action` and posts A's error code to the parent.
 
 const params = new URLSearchParams(location.search);
 const action = params.get("action");
@@ -48,17 +49,17 @@ function onReloadComplete() {
   parent.postMessage({ type: "load-fired", errorCode }, "*");
 }
 
-function startSharingElement() {
-  videos.B = createVideo(parent.document);
-}
-
 function reopenDocument() {
   document.open();
   window.addEventListener("load", onReloadComplete, { capture: true, once: true });
   inactive = document.implementation.createHTMLDocument("");
-  inactive.adoptNode(videos.A);
-  // Give A time to suspend its download before B shares its resource.
-  setTimeout(startSharingElement, 500);
+  parent.document.adoptNode(videos.A);
+  videos.B = createVideo(parent.document);
+  videos.B.addEventListener(
+    "loadedmetadata",
+    () => inactive.adoptNode(videos.A),
+    { once: true }
+  );
 }
 
 window.addEventListener("load", () => {
