@@ -8646,7 +8646,7 @@
 # destination. Requires gfx.webrender.paths (or gfx.webrender.paths.swgl).
 - name: gfx.webrender.svg-path-solid
   type: RelaxedAtomicBool
-  value: false
+  value: true
   mirror: always
 
 # Same as gfx.webrender.svg-path-solid, for the other cases: gradient fills
