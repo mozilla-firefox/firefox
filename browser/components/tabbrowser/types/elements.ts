@@ -46,6 +46,33 @@ interface MozFindbar extends XULElement {
   onFindCommand(): Promise<void>;
 }
 
+// toolkit/content/widgets/notificationbox.js, which tsc cannot see. Declares
+// only the members tabbrowser uses.
+interface MozNotificationBox {
+  readonly stack: XULElement;
+  // Unset until `stack` first creates the element.
+  readonly _stack?: XULElement;
+  readonly PRIORITY_INFO_MEDIUM: number;
+  getNotificationWithValue(value: string): MozNotificationMessage | null;
+  appendNotification(
+    type: string,
+    notification: {
+      label: MozNotificationLabel;
+      image?: string;
+      priority: number;
+    },
+    buttons?: object[]
+  ): Promise<MozNotificationMessage>;
+}
+
+type MozNotificationLabel = string | { "l10n-id": string };
+
+// toolkit/content/widgets/notificationbox.js. Declares only the members
+// tabbrowser uses.
+interface MozNotificationMessage extends HTMLElement {
+  label: MozNotificationLabel;
+}
+
 // toolkit/content/widgets/toolbarbutton.js, which tsc cannot see. Declares
 // only the members tabbrowser uses.
 interface MozToolbarbutton extends XULElement {

@@ -395,6 +395,9 @@ export class Tabbrowser {
   /** @type {WeakMap<MozTabbrowserTab, string>} */
   static #fullLabels = new WeakMap();
 
+  /** @type {WeakMap<MozBrowser, MozNotificationBox>} */
+  static #notificationBoxes = new WeakMap();
+
   /** @type {WeakMap<MozBrowser, string>} */
   static #urlbarOverrideValuesAtBeforeTabSwitch = new WeakMap();
 
@@ -1586,18 +1589,22 @@ export class Tabbrowser {
   #nextNotificationBoxId = 0;
   getNotificationBox(aBrowser) {
     let browser = aBrowser || this.selectedBrowser;
-    if (!browser._notificationBox) {
-      browser._notificationBox =
-        new this.documentGlobal.MozElements.NotificationBox(element => {
+    let notificationBox = Tabbrowser.#notificationBoxes.get(browser);
+    if (!notificationBox) {
+      notificationBox = new this.documentGlobal.MozElements.NotificationBox(
+        element => {
           element.setAttribute("notificationside", "top");
           element.setAttribute(
             "name",
             `tab-notification-box-${this.#nextNotificationBoxId++}`
           );
           this.#insertNotificationBox(browser, element);
-        }, lazy.notificationEnableDelay);
+        },
+        lazy.notificationEnableDelay
+      );
+      Tabbrowser.#notificationBoxes.set(browser, notificationBox);
     }
-    return browser._notificationBox;
+    return notificationBox;
   }
 
   /**
@@ -1637,7 +1644,7 @@ export class Tabbrowser {
 
   readNotificationBox(aBrowser) {
     let browser = aBrowser || this.selectedBrowser;
-    return browser._notificationBox || null;
+    return Tabbrowser.#notificationBoxes.get(browser) || null;
   }
 
   #updateVisibleNotificationBox(aBrowser) {
