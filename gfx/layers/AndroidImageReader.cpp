@@ -458,29 +458,23 @@ void AndroidImageReader::NotifyRemoteFrameReleaseFailed(
 }
 
 void AndroidImageReader::DisconnectRemote() {
-  // Drop the cached image reference after releasing mMonitor.
-  RefPtr<AndroidImageWrapper> image;
-  {
-    MonitorAutoLock lock(mMonitor);
-    image = DisconnectRemoteLocked();
-  }
+  MonitorAutoLock lock(mMonitor);
+  DisconnectRemoteLocked();
 }
 
-RefPtr<AndroidImageWrapper> AndroidImageReader::DisconnectRemoteLocked() {
+void AndroidImageReader::DisconnectRemoteLocked() {
   MOZ_ASSERT(mRemoteState.isSome());
   mRemoteState->mDisconnected = true;
   ClearPendingFrame();
+  mCurrentImage = nullptr;
   mMonitor.NotifyAll();
-  return std::move(mCurrentImage);
 }
 
 void AndroidImageReader::ExpireRemoteFrame() {
   // Disconnect the reader so a late image cannot be mistaken for a later
   // frame. Images carry no frame ID.
   gfxCriticalNoteOnce << "Remote ImageReader frame timed out";
-  RefPtr<AndroidImageWrapper> image = DisconnectRemoteLocked();
-  MonitorAutoUnlock unlock(mMonitor);
-  image = nullptr;
+  DisconnectRemoteLocked();
 }
 
 void AndroidImageReader::StartRemoteFrameRequest() {
@@ -928,16 +922,11 @@ AndroidImageReader::~AndroidImageReader() {
 }
 
 void AndroidImageReader::Shutdown() {
-  RefPtr<AndroidImageWrapper> image;
-  {
-    MonitorAutoLock lock(mMonitor);
-    mShuttingDown = true;
-    // Consumers may retain images.
-    image.swap(mCurrentImage);
-    mMonitor.NotifyAll();
-  }
-  // Release the cached image outside the monitor, since its destructor may
-  // call AImage_delete() or AImage_deleteAsync().
+  MonitorAutoLock lock(mMonitor);
+  mShuttingDown = true;
+  // Consumers may retain images.
+  mCurrentImage = nullptr;
+  mMonitor.NotifyAll();
 }
 
 void AndroidImageReader::NotifyFrameAvailable() {
@@ -963,12 +952,9 @@ RefPtr<AndroidImageWrapper> AndroidImageReader::AcquireImage(
 
 RefPtr<AndroidImageWrapper> AndroidImageReader::AcquireImageForCanvas(
     AndroidMediaCodecFrameId aFrameId) {
-  // Declare the fallback before the lock so its reference is released after
-  // unlocking.
-  RefPtr<AndroidImageWrapper> fallback;
   MonitorAutoLock lock(mMonitor);
   // Retain the cached image in case it is cleared while waiting.
-  fallback = mCurrentImage;
+  RefPtr<AndroidImageWrapper> fallback = mCurrentImage;
   DoUpdateTexImage(aFrameId, CachePolicy::PreserveOnFull);
   if (IsStopped()) {
     return nullptr;
@@ -1067,13 +1053,7 @@ bool AndroidImageReader::DoUpdateTexImage(AndroidMediaCodecFrameId aFrameId,
       return false;
     }
     // Release only the replaceable cache. Consumers retain their own images.
-    // Keep this update in progress while dropping the monitor for release.
-    RefPtr<AndroidImageWrapper> previous;
-    previous.swap(mCurrentImage);
-    {
-      MonitorAutoUnlock unlock(mMonitor);
-      previous = nullptr;
-    }
+    mCurrentImage = nullptr;
     return mReaderHandle->mAcquiredImageCount.load() < kMaxImageCount;
   };
 
@@ -1121,13 +1101,7 @@ bool AndroidImageReader::DoUpdateTexImage(AndroidMediaCodecFrameId aFrameId,
 
     // OnFrameAvailable does not carry a frame ID. Consume the outstanding
     // frame before releasing another, even when aFrameId has since changed.
-    const bool hasCapacity = ensureCapacity();
-    // Evicting the cached image can drop the monitor and let Binder callbacks
-    // clear the request or disconnect the reader.
-    if (IsStopped()) {
-      return false;
-    }
-    if (!hasCapacity || mPendingFrameId.isNothing()) {
+    if (!ensureCapacity()) {
       return acquiredAnyImage;
     }
     const auto result = AcquirePendingImage();
