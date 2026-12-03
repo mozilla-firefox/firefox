@@ -19,7 +19,7 @@ dependencies {
 
     implementation libs.androidx.appcompat
     implementation libs.androidx.core
-    implementation libs.androidx.fragment.ktx
+    implementation libs.androidx.fragment
     implementation libs.kotlinx.coroutines
     implementation libs.zxing
 
