@@ -15,6 +15,11 @@ if CONFIG["MOZ_CRASHREPORTER"]:
         "pthread_create_interposer.cpp",
     ]
 
+if CONFIG["MOZ_TSAN"] and CONFIG["OS_TARGET"] == "Linux":
+    UNIFIED_SOURCES += [
+        "syscall_interposer.cpp",
+    ]
+
 if CONFIG["MOZ_SANDBOX"]:
     EXPORTS.mozilla += [
         "pthread_atfork.h",
