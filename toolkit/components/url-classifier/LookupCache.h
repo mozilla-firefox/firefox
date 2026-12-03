@@ -6,7 +6,6 @@
 #define LookupCache_h_
 
 #include "Entries.h"
-#include "FullHashCache.h"
 #include "nsString.h"
 #include "nsTArray.h"
 #include "nsCOMPtr.h"
@@ -201,17 +200,17 @@ class LookupCache {
   bool IsPrimed() const { return mPrimed; };
 
   // Called when update to clear expired entries.
-  virtual void InvalidateExpiredCacheEntries();
+  void InvalidateExpiredCacheEntries();
 
   // Copy fullhash cache from another LookupCache.
-  virtual void CopyFullHashCache(const LookupCache* aSource);
+  void CopyFullHashCache(const LookupCache* aSource);
 
   // Clear fullhash cache from fullhash/gethash response.
-  virtual void ClearCache();
+  void ClearCache();
 
   // Check if completions can be found in cache.
   // Currently this is only used by testcase.
-  bool IsInCache(uint32_t key) const { return mFullHashCache.Contains(key); };
+  bool IsInCache(uint32_t key) const { return mFullHashCache.Get(key); };
 
   uint32_t PrefixLength() const {
     return mVLPrefixSet->FixedLengthPrefixLength();
@@ -221,7 +220,7 @@ class LookupCache {
   void DumpCache() const;
 #endif
 
-  virtual void GetCacheInfo(nsIUrlClassifierCacheInfo** aCache) const;
+  void GetCacheInfo(nsIUrlClassifierCacheInfo** aCache) const;
 
   bool MaybeVerifyCRC32();
   nsresult VerifyCRC32(nsCOMPtr<nsIInputStream>& aIn);
@@ -281,8 +280,8 @@ class LookupCache {
 
   // Check completions in positive cache and prefix in negative cache.
   // 'aHas' and 'aConfirmed' are output parameters.
-  virtual nsresult CheckCache(const Completion& aCompletion, bool* aHas,
-                              bool* aConfirmed);
+  nsresult CheckCache(const Completion& aCompletion, bool* aHas,
+                      bool* aConfirmed);
 
   bool mPrimed;  // true when the PrefixSet has been loaded (or constructed)
   bool mNeedCRC32Verification;  // true when the CRC32 checksum needs to be
@@ -296,7 +295,7 @@ class LookupCache {
   friend class PerProviderDirectoryTestUtils;
 
   // Cache stores fullhash response(V4)/gethash response(V2)
-  FullHashCache mFullHashCache;
+  FullHashResponseMap mFullHashCache;
 
   RefPtr<VariableLengthPrefixSet> mVLPrefixSet;
 

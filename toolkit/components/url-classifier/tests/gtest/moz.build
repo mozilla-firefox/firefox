@@ -29,7 +29,6 @@ UNIFIED_SOURCES += [
     "TestUrlClassifierTableUpdateV4.cpp",
     "TestUrlClassifierUtils.cpp",
     "TestURLsAndHashing.cpp",
-    "TestV5FullHashCache.cpp",
     "TestVariableLengthPrefixSet.cpp",
 ]
 

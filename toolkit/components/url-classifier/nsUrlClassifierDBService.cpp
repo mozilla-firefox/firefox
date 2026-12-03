@@ -13,7 +13,6 @@
 #include "nsToolkitCompsCID.h"
 #include "RealTimeRequestSimulator.h"
 #include "nsUrlClassifierDBService.h"
-#include "nsUrlClassifierHashCompleterBase.h"
 #include "nsUrlClassifierUtils.h"
 #include "nsUrlClassifierProxies.h"
 #include "nsURILoader.h"
@@ -304,6 +303,9 @@ LazyLogModule gUrlClassifierDbServiceLog("UrlClassifierDbService");
 
 #define GETHASH_NOISE_PREF "urlclassifier.gethashnoise"
 #define GETHASH_NOISE_DEFAULT 4
+
+// 30 minutes as the maximum negative cache duration.
+#define MAXIMUM_NEGATIVE_CACHE_DURATION_SEC (30 * 60 * 1000)
 
 class nsUrlClassifierDBServiceWorker;
 
@@ -933,8 +935,6 @@ nsUrlClassifierDBServiceWorker::ClearCache() {
   NS_ENSURE_SUCCESS(rv, rv);
 
   mClassifier->ResetTables(Classifier::Clear_Cache, tables);
-  mClassifier->GetV5FullHashCache()->Clear();
-  mLastResults.Clear();
 
   return NS_OK;
 }
@@ -946,11 +946,6 @@ nsUrlClassifierDBServiceWorker::CleanRealTimeSimulatorCache() {
 
 NS_IMETHODIMP
 nsUrlClassifierDBServiceWorker::ExpireRealTimeSimulatorCache() {
-  return NS_ERROR_NOT_IMPLEMENTED;
-}
-
-NS_IMETHODIMP
-nsUrlClassifierDBServiceWorker::ExpireSearchHashesCache() {
   return NS_ERROR_NOT_IMPLEMENTED;
 }
 
@@ -1197,10 +1192,6 @@ nsresult nsUrlClassifierDBServiceWorker::GetCacheInfo(
   return NS_OK;
 }
 
-V5FullHashCache* nsUrlClassifierDBServiceWorker::GetV5FullHashCache() {
-  return mClassifier ? mClassifier->GetV5FullHashCache() : nullptr;
-}
-
 bool nsUrlClassifierDBServiceWorker::IsSameAsLastResults(
     const ConstCacheResultArray& aResult) const {
   if (mLastResults.Length() != aResult.Length()) {
@@ -1226,6 +1217,276 @@ bool nsUrlClassifierDBServiceWorker::IsSameAsLastResults(
   }
 
   return equal;
+}
+
+// -------------------------------------------------------------------------
+// nsUrlClassifierHashCompleterBase
+//
+// Base class for handling hash completion callbacks. This class provides
+// common functionality for processing hash completion responses from the
+// SafeBrowsing server.
+
+class nsUrlClassifierHashCompleterBase
+    : public nsIUrlClassifierHashCompleterCallback {
+ public:
+  NS_DECL_THREADSAFE_ISUPPORTS
+  NS_DECL_NSIURLCLASSIFIERHASHCOMPLETERCALLBACK
+
+ protected:
+  nsUrlClassifierHashCompleterBase(nsUrlClassifierDBService* aDBService,
+                                   nsIUrlClassifierCallback* aCallback)
+      : mDBService(aDBService), mCallback(aCallback) {}
+
+  virtual ~nsUrlClassifierHashCompleterBase();
+
+  // Initiates hash completion requests for unconfirmed results in aResults.
+  nsresult RequestHashCompletions(LookupResultArray* aResults);
+
+  // Processes a single hash completion response by updating matching results
+  // and storing the cache result.
+  nsresult ProcessComplete(RefPtr<CacheResult> aCacheResult);
+
+  // Called when all pending hash completions have finished.
+  nsresult OnAllCompletionsFinished();
+
+  // Returns the lookup results array for hash completion matching.
+  virtual LookupResultArray* GetResultsForCompletion() = 0;
+
+  // Hook called before caching completions (e.g., to cache miss entries).
+  virtual void OnBeforeCacheCompletions() {}
+
+  RefPtr<nsUrlClassifierDBService> mDBService;
+  nsCOMPtr<nsIUrlClassifierCallback> mCallback;
+  ConstCacheResultArray mCacheResults;
+  uint32_t mPendingCompletions = 0;
+};
+
+NS_IMPL_ISUPPORTS(nsUrlClassifierHashCompleterBase,
+                  nsIUrlClassifierHashCompleterCallback)
+
+nsUrlClassifierHashCompleterBase::~nsUrlClassifierHashCompleterBase() {
+  if (mCallback) {
+    NS_ReleaseOnMainThread("nsUrlClassifierHashCompleterBase::mCallback",
+                           mCallback.forget());
+  }
+}
+
+nsresult nsUrlClassifierHashCompleterBase::RequestHashCompletions(
+    LookupResultArray* aResults) {
+  MOZ_ASSERT(NS_IsMainThread());
+  NS_ENSURE_ARG_POINTER(aResults);
+
+  for (const auto& result : *aResults) {
+    if (!result->Confirmed()) {
+      nsCOMPtr<nsIUrlClassifierHashCompleter> completer;
+      nsCString gethashUrl;
+      nsresult rv;
+      nsCOMPtr<nsIUrlListManager> listManager =
+          do_GetService("@mozilla.org/url-classifier/listmanager;1", &rv);
+      NS_ENSURE_SUCCESS(rv, rv);
+      rv = listManager->GetGethashUrl(result->mTableName, gethashUrl);
+      NS_ENSURE_SUCCESS(rv, rv);
+      LOG(("The match from %s needs to be completed at %s",
+           result->mTableName.get(), gethashUrl.get()));
+      // gethashUrls may be empty in 2 cases: test tables, and on startup where
+      // we may have found a prefix in an existing table before the listmanager
+      // has registered the table. In the second case we should not call
+      // complete.
+      if ((!gethashUrl.IsEmpty() ||
+           nsUrlClassifierUtils::IsTestTable(result->mTableName)) &&
+          mDBService->GetCompleter(result->mTableName,
+                                   getter_AddRefs(completer))) {
+        // Bug 1323953 - Send the first 4 bytes for completion no matter how
+        // long we matched the prefix.
+        rv = completer->Complete(result->PartialHash(), gethashUrl,
+                                 result->mTableName, false, this);
+        if (NS_SUCCEEDED(rv)) {
+          mPendingCompletions++;
+        }
+      } else {
+        // For tables with no hash completer, a complete hash match is
+        // good enough, we'll consider it is valid.
+        if (result->Complete()) {
+          result->mConfirmed = true;
+          LOG(("Skipping completion in a table without a valid completer (%s).",
+               result->mTableName.get()));
+        } else {
+          NS_WARNING(
+              "Partial match in a table without a valid completer, ignoring "
+              "partial match.");
+        }
+      }
+    }
+  }
+
+  return NS_OK;
+}
+
+nsresult nsUrlClassifierHashCompleterBase::ProcessComplete(
+    RefPtr<CacheResult> aCacheResult) {
+  LookupResultArray* results = GetResultsForCompletion();
+  NS_ENSURE_TRUE(results, NS_ERROR_FAILURE);
+
+  if (!mCacheResults.AppendElement(aCacheResult, fallible)) {
+    // OK if this failed, we just won't cache the item.
+  }
+
+  for (const auto& result : *results) {
+    if (!result->mNoise && result->mTableName.Equals(aCacheResult->table) &&
+        aCacheResult->findCompletion(result->CompleteHash())) {
+      result->mProtocolConfirmed = true;
+    }
+  }
+
+  return NS_OK;
+}
+
+NS_IMETHODIMP
+nsUrlClassifierHashCompleterBase::CompletionV2(const nsACString& aCompleteHash,
+                                               const nsACString& aTableName,
+                                               uint32_t aChunkId) {
+  MOZ_ASSERT_UNREACHABLE(
+      "CompletionV2 should be overridden by subclasses that need it");
+  return NS_ERROR_NOT_IMPLEMENTED;
+}
+
+NS_IMETHODIMP
+nsUrlClassifierHashCompleterBase::CompletionV4(const nsACString& aPartialHash,
+                                               const nsACString& aTableName,
+                                               uint32_t aNegativeCacheDuration,
+                                               nsIArray* aFullHashes) {
+  LOG(("nsUrlClassifierHashCompleterBase::CompletionV4 [%p, %s, %d]", this,
+       PromiseFlatCString(aTableName).get(), aNegativeCacheDuration));
+
+  MOZ_ASSERT(StringEndsWith(aTableName, "-proto"_ns));
+
+  if (!aFullHashes) {
+    return NS_ERROR_INVALID_ARG;
+  }
+
+  if (aNegativeCacheDuration > MAXIMUM_NEGATIVE_CACHE_DURATION_SEC) {
+    LOG(
+        ("Negative cache duration too large, clamping it down to "
+         "a reasonable value."));
+    aNegativeCacheDuration = MAXIMUM_NEGATIVE_CACHE_DURATION_SEC;
+  }
+
+  RefPtr<CacheResultV4> result = new CacheResultV4();
+
+  int64_t nowSec = PR_Now() / PR_USEC_PER_SEC;
+
+  result->table = aTableName;
+  result->prefix.Assign(aPartialHash);
+  result->response.negativeCacheExpirySec = nowSec + aNegativeCacheDuration;
+
+  uint32_t fullHashCount = 0;
+  nsresult rv = aFullHashes->GetLength(&fullHashCount);
+  if (NS_FAILED(rv)) {
+    return rv;
+  }
+
+  for (uint32_t i = 0; i < fullHashCount; i++) {
+    nsCOMPtr<nsIFullHashMatch> match = do_QueryElementAt(aFullHashes, i);
+
+    nsCString fullHash;
+    match->GetFullHash(fullHash);
+
+    uint32_t duration;
+    match->GetCacheDuration(&duration);
+
+    result->response.fullHashes.InsertOrUpdate(fullHash, nowSec + duration);
+  }
+
+  return ProcessComplete(result);
+}
+
+NS_IMETHODIMP
+nsUrlClassifierHashCompleterBase::CompletionFinished(nsresult aStatus) {
+  if (LOG_ENABLED()) {
+    nsAutoCString errorName;
+    mozilla::GetErrorName(aStatus, errorName);
+    LOG(("nsUrlClassifierHashCompleterBase::CompletionFinished [%p, %s]", this,
+         errorName.get()));
+  }
+
+  mPendingCompletions--;
+  if (mPendingCompletions == 0) {
+    OnAllCompletionsFinished();
+  }
+
+  return NS_OK;
+}
+
+nsresult nsUrlClassifierHashCompleterBase::OnAllCompletionsFinished() {
+  MOZ_ASSERT(NS_IsMainThread());
+  MOZ_ASSERT(mPendingCompletions == 0);
+  MOZ_ASSERT(mCallback);
+
+  if (NS_WARN_IF(!mCallback)) {
+    return NS_ERROR_NOT_INITIALIZED;
+  }
+
+  LookupResultArray* results = GetResultsForCompletion();
+  if (!results) {
+    LOG(
+        ("nsUrlClassifierHashCompleterBase::OnAllCompletionsFinished "
+         "[%p, no results]",
+         this));
+    return mCallback->HandleEvent(""_ns);
+  }
+
+  MOZ_ASSERT(mPendingCompletions == 0,
+             "OnAllCompletionsFinished() should never be "
+             "called while there are pending completions");
+
+  LOG(
+      ("nsUrlClassifierHashCompleterBase::OnAllCompletionsFinished "
+       "[%p, %zu results]",
+       this, results->Length()));
+
+  nsCOMPtr<nsIUrlClassifierClassifyCallback> classifyCallback =
+      do_QueryInterface(mCallback);
+
+  nsTArray<nsCString> tables;
+  for (const auto& result : *results) {
+    if (result->mNoise) {
+      LOG(("Skipping result %s from table %s (noise)",
+           result->PartialHashHex().get(), result->mTableName.get()));
+      continue;
+    }
+
+    if (!result->Confirmed()) {
+      LOG(("Skipping result %s from table %s (not confirmed)",
+           result->PartialHashHex().get(), result->mTableName.get()));
+      glean::urlclassifier::CompletionExtra extra = {
+          .hit = Some(false), .tableName = Some(result->mTableName)};
+      glean::urlclassifier::completion.Record(Some(extra));
+      continue;
+    }
+
+    LOG(("Confirmed result %s from table %s", result->PartialHashHex().get(),
+         result->mTableName.get()));
+    glean::urlclassifier::CompletionExtra extra = {
+        .hit = Some(true), .tableName = Some(result->mTableName)};
+    glean::urlclassifier::completion.Record(Some(extra));
+
+    if (tables.IndexOf(result->mTableName) == nsTArray<nsCString>::NoIndex) {
+      tables.AppendElement(result->mTableName);
+    }
+
+    if (classifyCallback) {
+      nsCString fullHashString;
+      result->hash.complete.ToString(fullHashString);
+      classifyCallback->HandleResult(result->mTableName, fullHashString);
+    }
+  }
+
+  OnBeforeCacheCompletions();
+
+  mDBService->CacheCompletions(mCacheResults);
+  mCacheResults.Clear();
+
+  return mCallback->HandleEvent(StringJoin(","_ns, tables));
 }
 
 // -------------------------------------------------------------------------
@@ -1835,7 +2096,6 @@ nsresult nsUrlClassifierDBService::Init() {
   // The application is about to quit
   observerService->AddObserver(this, "quit-application", false);
   observerService->AddObserver(this, "profile-before-change", false);
-  observerService->AddObserver(this, "memory-pressure", false);
 
   Preferences::AddStrongObserver(this, DISALLOW_COMPLETION_TABLE_PREF);
 
@@ -2462,40 +2722,6 @@ nsUrlClassifierDBService::ExpireRealTimeSimulatorCache() {
   return NS_OK;
 }
 
-template <typename Function>
-nsresult nsUrlClassifierDBService::DispatchWithV5FullHashCache(
-    const char* aName, Function&& aFunction) {
-  NS_ENSURE_TRUE(gDbBackgroundThread, NS_ERROR_NOT_INITIALIZED);
-
-  return gDbBackgroundThread->Dispatch(NS_NewRunnableFunction(
-      aName,
-      [worker = mWorker, function = std::forward<Function>(aFunction)]() {
-        if (RefPtr<V5FullHashCache> cache = worker->GetV5FullHashCache()) {
-          function(*cache);
-        }
-      }));
-}
-
-NS_IMETHODIMP
-nsUrlClassifierDBService::ExpireSearchHashesCache() {
-  return DispatchWithV5FullHashCache(
-      "nsUrlClassifierDBService::ExpireSearchHashesCache",
-      [](V5FullHashCache& aCache) { aCache.ExpireAll(); });
-}
-
-nsresult nsUrlClassifierDBService::CacheSearchHashesResponse(
-    nsTArray<Prefix>&& aQueriedPrefixes,
-    ParsedSearchHashesResponse&& aResponse) {
-  MOZ_ASSERT(NS_IsMainThread());
-
-  return DispatchWithV5FullHashCache(
-      "nsUrlClassifierDBService::CacheSearchHashesResponse",
-      [queriedPrefixes = std::move(aQueriedPrefixes),
-       response = std::move(aResponse)](V5FullHashCache& aCache) {
-        aCache.Store(queriedPrefixes, response);
-      });
-}
-
 NS_IMETHODIMP
 nsUrlClassifierDBService::GetCacheInfo(
     const nsACString& aTable, nsIUrlClassifierGetCacheCallback* aCallback) {
@@ -2551,10 +2777,6 @@ nsUrlClassifierDBService::Observe(nsISupports* aSubject, const char* aTopic,
   } else if (!strcmp(aTopic, "profile-before-change")) {
     gShuttingDownThread = true;
     Shutdown();
-  } else if (!strcmp(aTopic, "memory-pressure")) {
-    (void)DispatchWithV5FullHashCache(
-        "nsUrlClassifierDBService::ClearV5FullHashCache",
-        [](V5FullHashCache& aCache) { aCache.Clear(); });
   } else {
     return NS_ERROR_UNEXPECTED;
   }
@@ -2592,12 +2814,6 @@ nsresult nsUrlClassifierDBService::Shutdown() {
   nsCOMPtr<nsIPrefBranch> prefs = do_GetService(NS_PREFSERVICE_CONTRACTID);
   if (prefs) {
     prefs->RemoveObserver(DISALLOW_COMPLETION_TABLE_PREF, this);
-  }
-
-  nsCOMPtr<nsIObserverService> observerService =
-      mozilla::services::GetObserverService();
-  if (observerService) {
-    observerService->RemoveObserver(this, "memory-pressure");
   }
 
   // 1. Synchronize with worker thread and update thread by
