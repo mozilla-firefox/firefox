@@ -1,0 +1,44 @@
+<!DOCTYPE HTML>
+<html>
+<head>
+  <title>Test MediaRecorder Opus ENCODER user comment version matches userAgent version</title>
+  <script src="/tests/SimpleTest/SimpleTest.js"></script>
+  <link rel="stylesheet" type="text/css" href="/tests/SimpleTest/test.css" />
+</head>
+<body>
+<script>
+"use strict";
+
+async function go() {
+  SimpleTest.waitForExplicitFinish();
+  const uaVersion = navigator.userAgent.match(/rv:([^;)]+)/)[1];
+
+  const ctx = new AudioContext();
+  const dest = ctx.createMediaStreamDestination();
+  const oscillator = ctx.createOscillator();
+  oscillator.connect(dest);
+  oscillator.start();
+  const recorder = new MediaRecorder(dest.stream,
+                                     {mimeType: 'audio/ogg; codecs=opus'});
+  recorder.start(1);
+  const {data} = await new Promise(r => recorder.ondataavailable = r);
+  recorder.stop();
+  ctx.close();
+  const bytes = new Uint8Array(await data.arrayBuffer());
+  const text = String.fromCharCode(...bytes);
+  const commentStart = text.search(/ENCODER=/);
+  // 4-btye little endian comment length before commentStart
+  let length = 0;
+  for (let i = 1; i < 5; ++i) {
+    length << 8;
+    length += bytes[commentStart - i];
+  }
+  const comment = text.slice(commentStart, commentStart + length);
+  is(comment, `ENCODER=Mozilla${uaVersion}`);
+
+  SimpleTest.finish();
+}
+go();
+</script>
+</body>
+</html>
