@@ -788,7 +788,11 @@ class WebConsoleActor extends Actor {
         // Execute the script that may pause.
         let response = await this.evaluateJS(request);
         // Wait for any potential returned Promise.
-        response = await this._maybeWaitForResponseResult(response);
+        response = await this._maybeWaitForResponseResult(
+          response,
+          request.mapped?.awaitResultWrapped,
+          request.eager
+        );
 
         // Set the timestamp only now, so any messages logged in the expression (e.g. console.log)
         // can be appended before the result message (unlike the evaluation result, other
@@ -812,6 +816,43 @@ class WebConsoleActor extends Actor {
   }
 
   /**
+   * The code mapped for top-level await returns its last expression in a
+   * `{ devtoolsWrappedAwaitResultValue }` object, so a promise or thenable result
+   * isn't implicitly awaited by the async function (See Bug 1918327).
+   * This extracts the debuggee value from it.
+   *
+   * @private
+   * @param object result
+   *         The raw value the mapped async function resolved with.
+   * @return any
+   *         The debuggee value of the wrapped result, or undefined if there is none.
+   */
+  _unwrapAwaitResult(result) {
+    // In the case when we have `await 0; if (...) { ... }` in the mapExpression,
+    // no wrapper is produced, and the IIFE resolves to undefined.
+    if (result === undefined) {
+      return undefined;
+    }
+
+    // `createValueGrip` expects a debuggee value, while here we have the raw object.
+    // We need to call `makeDebuggeeValue` on it to convert a standard JavaScript value
+    // into a secure, wrapped format that the debugger can safely interact with.
+    const dbgWrapper = this.makeDebuggeeValue(result);
+    if (!dbgWrapper || typeof dbgWrapper !== "object") {
+      throw new Error("Expected a wrapped top-level await result");
+    }
+    const descriptor = dbgWrapper.getOwnPropertyDescriptor(
+      "devtoolsWrappedAwaitResultValue"
+    );
+    if (!descriptor || !("value" in descriptor)) {
+      throw new Error(
+        "Expected devtoolsWrappedAwaitResultValue to be a data property in the top-level await result"
+      );
+    }
+    return descriptor.value;
+  }
+
+  /**
    * In order to support async evaluations (e.g. top-level await, …),
    * we have to be able to handle promises. This method handles waiting for the promise,
    * and then returns the result.
@@ -821,11 +862,16 @@ class WebConsoleActor extends Actor {
    *         The response packet to send to with the unique id in the
    *         `resultID` field, and potentially a promise in the `helperResult` or in the
    *         `awaitResult` field.
+   * @param boolean awaitResultWrapped
+   *         Whether the response promise resolves to the wrapped await-result
+   *         envelope.
+   * @param boolean eager
+   *         Whether the evaluation is eager and must not update `$_`.
    *
    * @return object
    *         The updated response object.
    */
-  async _maybeWaitForResponseResult(response) {
+  async _maybeWaitForResponseResult(response, awaitResultWrapped, eager) {
     if (!response?.awaitResult) {
       return response;
     }
@@ -833,15 +879,25 @@ class WebConsoleActor extends Actor {
     let result;
     try {
       result = await response.awaitResult;
-
-      // `createValueGrip` expect a debuggee value, while here we have the raw object.
-      // We need to call `makeDebuggeeValue` on it to make it work.
-      const dbgResult = this.makeDebuggeeValue(result);
-      response.result = this.createValueGrip(dbgResult);
     } catch (e) {
       // The promise was rejected. We let the engine handle this as it will report a
       // `uncaught exception` error.
       response.topLevelAwaitRejected = true;
+    }
+
+    if (!response.topLevelAwaitRejected) {
+      try {
+        const dbgResult = awaitResultWrapped
+          ? this._unwrapAwaitResult(result)
+          : this.makeDebuggeeValue(result);
+        response.result = this.createValueGrip(dbgResult);
+        if (!eager) {
+          this._lastConsoleInputEvaluation = dbgResult;
+        }
+      } catch (e) {
+        response.error = "awaitResultError";
+        response.message = String(e);
+      }
     }
 
     // Remove the promise from the response object.
@@ -1078,14 +1134,14 @@ class WebConsoleActor extends Actor {
       if (!awaitResult) {
         this._lastConsoleInputEvaluation = result;
       } else {
-        // If we evaluated a top-level await expression, we want to assign its result to the
-        // _lastConsoleInputEvaluation only when the promise resolves, and only if it
-        // resolves. If the promise rejects, we don't re-assign _lastConsoleInputEvaluation,
-        // it will keep its previous value.
+        // _lastConsoleInputEvaluation is set by _maybeWaitForResponseResult when it
+        // awaits the promise (only when !eager). Here we only create a derived
+        // promise `p` so that `_maybeWaitForResponseResult`'s `await` on `awaitResult`
+        // remains the only thing that handles the original promise — catching `p`
+        // below handles only `p`'s rejection, leaving the original `awaitResult`
+        // rejection to fire the engine's "Uncaught (in promise)" message.
 
-        const p = awaitResult.then(res => {
-          this._lastConsoleInputEvaluation = this.makeDebuggeeValue(res);
-        });
+        const p = awaitResult.then(() => {});
 
         // If the top level await was already rejected (e.g. `await Promise.reject("bleh")`),
         // catch the resulting promise of awaitResult.then.

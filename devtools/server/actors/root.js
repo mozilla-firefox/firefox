@@ -128,6 +128,9 @@ class RootActor extends Actor {
     this.traits = {
       networkMonitor: true,
       resources: supportedResources,
+      // @backward-compat { version 163 } Clients use legacy await mapping
+      // with older servers that do not advertise wrapped result support.
+      supportsWrappedAwaitResult: true,
       // @backward-compat { version 84 } Expose the pref value to the client.
       // Services.prefs is undefined in xpcshell tests.
       workerConsoleApiMessagesDispatchedToMainThread: Services.prefs

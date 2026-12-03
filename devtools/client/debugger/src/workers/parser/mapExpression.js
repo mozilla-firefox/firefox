@@ -12,7 +12,8 @@ export default function mapExpression(
   mappings,
   bindings,
   shouldMapBindings = true,
-  shouldMapAwait = true
+  shouldMapAwait = true,
+  wrapAwaitResult = false
 ) {
   const mapped = {
     await: false,
@@ -36,8 +37,13 @@ export default function mapExpression(
 
     if (shouldMapAwait) {
       const beforeAwait = expression;
-      expression = mapTopLevelAwait(expression, ast);
+      expression = mapTopLevelAwait(expression, ast, wrapAwaitResult);
       mapped.await = beforeAwait !== expression;
+      if (mapped.await && wrapAwaitResult && ast) {
+        // A non-expression final statement falls through to undefined,
+        // with an example like `await 0; if (y) {}`.
+        mapped.awaitResultWrapped = true;
+      }
     }
   } catch (e) {
     console.warn(`Error when mapping ${expression} expression:`, e);

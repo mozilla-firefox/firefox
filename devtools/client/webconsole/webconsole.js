@@ -282,6 +282,8 @@ class WebConsole extends EventEmitter {
    * original languages mapping, …).
    *
    * @param {string} expression: The input to maybe map.
+   * @param {boolean} wrapAwaitResult: Whether top-level await results should
+   *        be wrapped in an object to prevent implicit Promise adoption.
    * @returns {object | null}
    *          Returns null if the input can't be mapped.
    *          If it can, returns an object containing the following:
@@ -291,7 +293,7 @@ class WebConsole extends EventEmitter {
    *                               At the moment, contains `await`, `bindings` and
    *                               `originalExpression`.
    */
-  getMappedExpression(expression) {
+  getMappedExpression(expression, wrapAwaitResult = false) {
     const { toolbox } = this;
 
     // We need to check if the debugger is open, since it may perform a variable name
@@ -299,7 +301,7 @@ class WebConsole extends EventEmitter {
     // be transformed into `a.trim()`).
     const panel = toolbox && toolbox.getPanel("jsdebugger");
     if (panel) {
-      return panel.getMappedExpression(expression);
+      return panel.getMappedExpression(expression, wrapAwaitResult);
     }
 
     if (expression.includes("await ")) {
@@ -310,7 +312,8 @@ class WebConsole extends EventEmitter {
         null,
         null,
         shouldMapBindings,
-        shouldMapAwait
+        shouldMapAwait,
+        wrapAwaitResult
       );
       return res;
     }

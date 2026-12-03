@@ -184,7 +184,12 @@ function evaluateExpression(expression) {
  * Gets information about original variable names from the source map
  * and replaces all possible generated names.
  */
-export function getMappedExpression(expression, thread, thunkArgs) {
+export function getMappedExpression(
+  expression,
+  thread,
+  thunkArgs,
+  wrapAwaitResult = false
+) {
   const { getState, parserWorker } = thunkArgs;
   const mappings = getSelectedScopeMappings(getState(), thread);
   const bindings = getSelectedFrameBindings(getState(), thread);
@@ -206,6 +211,7 @@ export function getMappedExpression(expression, thread, thunkArgs) {
     mappings,
     bindings || [],
     features.mapExpressionBindings && getIsPaused(getState(), thread),
-    features.mapAwaitExpression
+    features.mapAwaitExpression,
+    wrapAwaitResult
   );
 }
