@@ -1412,6 +1412,15 @@ export class Tabbrowser {
     return findBar;
   }
 
+  /**
+   * Moves the window's status panel, the overlay that shows a hovered link's
+   * URL, next to a browser. There is one per window, which sits next to the
+   * selected browser, except in split view, where it moves to the panel the
+   * mouse is over and back to the selected browser when the mouse leaves.
+   *
+   * @param {MozBrowser} [browser]
+   *   Defaults to the selected browser.
+   */
   appendStatusPanel(browser = this.selectedBrowser) {
     browser.insertAdjacentElement(
       "afterend",
@@ -1564,15 +1573,45 @@ export class Tabbrowser {
     return this.#tabForBrowser.get(aBrowser);
   }
 
+  /**
+   * Returns the panel that holds a browser, the `<tabpanels>` child that a
+   * tab's `linkedPanel` names by its id.
+   *
+   * @param {MozBrowser} [aBrowser]
+   *   Defaults to the selected browser.
+   * @returns {XULElement}
+   */
   getPanel(aBrowser) {
-    return this.getBrowserContainer(aBrowser).parentNode;
+    return /** @type {XULElement} */ (
+      this.getBrowserContainer(aBrowser).parentNode
+    );
   }
 
+  /**
+   * Returns the `.browserContainer` element that wraps a browser's stack
+   * inside its panel. Split view puts a panel's notification box here.
+   *
+   * @param {MozBrowser} [aBrowser]
+   *   Defaults to the selected browser.
+   * @returns {XULElement}
+   */
   getBrowserContainer(aBrowser) {
-    return (aBrowser || this.selectedBrowser).parentNode.parentNode;
+    return /** @type {XULElement} */ (
+      (aBrowser || this.selectedBrowser).parentNode.parentNode
+    );
   }
 
   #tabNotificationDeck = null;
+  /**
+   * Returns the deck that shows the selected tab's notification box above
+   * the content area, creating it on first use. This deck doesn't handle
+   * split view: a notification box of a tab in the active split view goes
+   * into that tab's `getBrowserContainer` instead, so that each panel shows
+   * its own, and moves between there and this deck as the split view
+   * activates and deactivates.
+   *
+   * @returns {MozNamedDeck}
+   */
   getTabNotificationDeck() {
     if (!this.#tabNotificationDeck) {
       let template = this.document.getElementById(
@@ -1587,6 +1626,15 @@ export class Tabbrowser {
   }
 
   #nextNotificationBoxId = 0;
+  /**
+   * Returns the box that holds a tab's notification bars, creating it on
+   * first use. Use `readNotificationBox` to check for notifications without
+   * creating one.
+   *
+   * @param {MozBrowser} [aBrowser]
+   *   Defaults to the selected browser.
+   * @returns {MozNotificationBox}
+   */
   getNotificationBox(aBrowser) {
     let browser = aBrowser || this.selectedBrowser;
     let notificationBox = Tabbrowser.#notificationBoxes.get(browser);
@@ -1642,6 +1690,14 @@ export class Tabbrowser {
     return this.#activeSplitView && tab?.splitview === this.#activeSplitView;
   }
 
+  /**
+   * Returns a tab's notification box if `getNotificationBox` has created
+   * one, or null.
+   *
+   * @param {MozBrowser} [aBrowser]
+   *   Defaults to the selected browser.
+   * @returns {MozNotificationBox|null}
+   */
   readNotificationBox(aBrowser) {
     let browser = aBrowser || this.selectedBrowser;
     return Tabbrowser.#notificationBoxes.get(browser) || null;

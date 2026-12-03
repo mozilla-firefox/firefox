@@ -73,6 +73,12 @@ interface MozNotificationMessage extends HTMLElement {
   label: MozNotificationLabel;
 }
 
+// toolkit/content/widgets/named-deck.js, which tsc cannot see. Declares only
+// the members tabbrowser uses.
+interface MozNamedDeck extends HTMLElement {
+  selectedViewName: string;
+}
+
 // toolkit/content/widgets/toolbarbutton.js, which tsc cannot see. Declares
 // only the members tabbrowser uses.
 interface MozToolbarbutton extends XULElement {
