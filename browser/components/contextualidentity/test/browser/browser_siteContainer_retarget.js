@@ -482,3 +482,49 @@ add_task(async function test_retargeted_refresh_does_not_share_entries() {
   BrowserTestUtils.removeTab(retargeted);
   BrowserTestUtils.removeTab(tab);
 });
+
+const URL_ORG_HELD = BASE_ORG + "siteContainer_held_refresh.sjs";
+
+// A history update while the refresh is pending replaces the active entry of
+// the tab left behind: the refresh still reused the entry of the document left
+// behind, whose navigation API state must not follow the load.
+add_task(async function test_retargeted_refresh_after_history_update() {
+  let tab;
+  ContextualIdentityService.removeSiteAssociation("example.org");
+  try {
+    tab = await openTabIn(OTHER_CONTAINER, URL_ORG_HELD);
+  } finally {
+    ContextualIdentityService.setSiteAssociation(
+      "example.org",
+      BOUND_CONTAINER
+    );
+  }
+
+  await SpecialPowers.spawn(tab.linkedBrowser, [], () => {
+    content.navigation.updateCurrentEntry({ state: "left behind" });
+    let meta = content.document.createElement("meta");
+    meta.httpEquiv = "refresh";
+    meta.content = "0";
+    content.document.head.append(meta);
+  });
+  await fetch(URL_ORG_HELD + "?arrived");
+
+  let newTab = BrowserTestUtils.waitForNewTab(gBrowser, URL_ORG_HELD, true);
+  await SpecialPowers.spawn(tab.linkedBrowser, [], () => {
+    content.history.pushState(null, "");
+  });
+  await fetch(URL_ORG_HELD + "?release");
+  let retargeted = await newTab;
+  await assertContainer(retargeted, BOUND_CONTAINER, "The retargeted refresh");
+
+  await SpecialPowers.spawn(retargeted.linkedBrowser, [], () => {
+    Assert.equal(
+      content.navigation.currentEntry.getState(),
+      undefined,
+      "The navigation API state of the document left behind didn't follow"
+    );
+  });
+
+  BrowserTestUtils.removeTab(retargeted);
+  BrowserTestUtils.removeTab(tab);
+});

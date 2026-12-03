@@ -76,7 +76,10 @@ support-files = [
 ]
 
 ["browser_siteContainer_retarget.js"]
-support-files = ["head_siteContainer.js"]
+support-files = [
+  "head_siteContainer.js",
+  "siteContainer_held_refresh.sjs",
+]
 
 ["browser_siteContainer_serviceworker.js"]
 support-files = [
