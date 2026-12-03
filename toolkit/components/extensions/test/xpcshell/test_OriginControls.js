@@ -6,6 +6,9 @@
 const { OriginControls } = ChromeUtils.importESModule(
   "resource://gre/modules/ExtensionPermissions.sys.mjs"
 );
+const { sinon } = ChromeUtils.importESModule(
+  "resource://testing-common/Sinon.sys.mjs"
+);
 
 const FAKE_TABS = {
   EXAMPLE_COM: { url: "http://example.com" },
@@ -718,4 +721,117 @@ add_task(async function test_viewsource_uri_tab_unprivileged_addons() {
       },
     ],
   });
+});
+
+add_task(async function test_guarded_host() {
+  const { setEnterpriseGuards } = ChromeUtils.importESModule(
+    "resource://gre/modules/ExtensionPermissions.sys.mjs"
+  );
+  setEnterpriseGuards({
+    "*": { runtime_blocked_hosts: ["*://example.com/*"] },
+  });
+
+  const cases = [
+    {
+      desc: "optional host permission",
+      manifest: { optional_host_permissions: ["*://example.com/*"] },
+    },
+    {
+      desc: "activeTab",
+      manifest: { permissions: ["activeTab"] },
+    },
+    {
+      desc: "MV2 content script",
+      manifest: {
+        manifest_version: 2,
+        content_scripts: [{ matches: ["*://example.com/*"], js: ["cs.js"] }],
+      },
+    },
+  ];
+  for (const { desc, manifest } of cases) {
+    info(`Guarded host with ${desc}`);
+    await runOriginControlTests({
+      tabInfo: FAKE_TABS.EXAMPLE_COM,
+      manifest,
+      initialAllowedOrigins: [],
+      initialOriginControlsState: {
+        ...ORIGIN_CONTROLS_STATES.NO_ACCESS,
+        quarantined: false,
+        guardSource: "enterprise-global",
+      },
+      originControlsTests: [],
+    });
+  }
+
+  setEnterpriseGuards({});
+});
+
+add_task(async function test_mozilla_guarded_host() {
+  Services.prefs.setStringPref("extensions.guards.fxa", "example.com");
+
+  await runOriginControlTests({
+    tabInfo: FAKE_TABS.EXAMPLE_COM,
+    manifest: { optional_host_permissions: ["*://example.com/*"] },
+    initialAllowedOrigins: [],
+    initialOriginControlsState: {
+      ...ORIGIN_CONTROLS_STATES.NO_ACCESS,
+      quarantined: false,
+      guardSource: "mozilla-fxa",
+    },
+    originControlsTests: [],
+  });
+
+  Services.prefs.clearUserPref("extensions.guards.fxa");
+});
+
+add_task(async function test_guarded_host_state_messages() {
+  const { setEnterpriseGuards } = ChromeUtils.importESModule(
+    "resource://gre/modules/ExtensionPermissions.sys.mjs"
+  );
+  // getState needs a browser tab, so map it to _getStateInternal here.
+  const uri = Services.io.newURI("https://example.com/");
+  const getStateStub = sinon
+    .stub(OriginControls, "getState")
+    .callsFake(policy => OriginControls._getStateInternal(policy, { uri }));
+  const getMessage = async manifest => {
+    let extension = ExtensionTestUtils.loadExtension({
+      manifest: { manifest_version: 3, ...manifest },
+    });
+    await extension.startup();
+    let policy = WebExtensionPolicy.getByID(extension.id);
+    let { default: messageId } = OriginControls.getStateMessageIDs({ policy });
+    await extension.unload();
+    return messageId;
+  };
+  const withAccess = { optional_host_permissions: ["*://example.com/*"] };
+
+  setEnterpriseGuards({
+    "*": { runtime_blocked_hosts: ["*://example.com/*"] },
+  });
+  equal(
+    await getMessage(withAccess),
+    "origin-controls-state-blocked-by-policy",
+    "Enterprise guard reported as blocked by policy"
+  );
+  equal(
+    await getMessage({}),
+    "origin-controls-state-no-access",
+    "Generic message for an extension that could not access the site anyway"
+  );
+  setEnterpriseGuards({});
+
+  Services.prefs.setStringPref("extensions.guards.fxa", "example.com");
+  equal(
+    await getMessage(withAccess),
+    "origin-controls-state-blocked-by-mozilla",
+    "Mozilla guard reported as blocked by Mozilla"
+  );
+  Services.prefs.clearUserPref("extensions.guards.fxa");
+
+  equal(
+    await getMessage(withAccess),
+    "origin-controls-state-when-clicked",
+    "No block message without a guard"
+  );
+  getStateStub.restore();
 });

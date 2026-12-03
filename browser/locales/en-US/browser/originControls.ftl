@@ -39,6 +39,13 @@ origin-controls-state-no-access = Can’t read and change data on this site
 
 origin-controls-state-quarantined = Not allowed by { -vendor-short-name } on this site
 
+# The extension is blocked on this site by an enterprise policy.
+origin-controls-state-blocked-by-policy = Not allowed by your organization on this site
+
+# The extension is blocked on this site because it is on a list of sites
+# that only extensions approved by Mozilla may access.
+origin-controls-state-blocked-by-mozilla = Not allowed by { -vendor-short-name } on this site
+
 origin-controls-state-always-on = Can always read and change data on this site
 
 origin-controls-state-when-clicked = Permission needed to read and change data
