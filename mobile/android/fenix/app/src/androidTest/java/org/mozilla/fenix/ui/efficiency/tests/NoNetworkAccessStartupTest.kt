@@ -4,10 +4,12 @@
 
 package org.mozilla.fenix.ui.efficiency.tests
 
+import mozilla.components.browser.errorpages.R as errorpagesR
 import org.junit.After
 import org.junit.Test
 import org.mozilla.fenix.customannotations.Critical
 import org.mozilla.fenix.helpers.AppAndSystemHelper.setNetworkEnabled
+import org.mozilla.fenix.helpers.DataGenerationHelper.getStringResource
 import org.mozilla.fenix.ui.efficiency.helpers.BaseTest
 import org.mozilla.fenix.ui.efficiency.selectors.BrowserPageSelectors
 import org.mozilla.fenix.ui.efficiency.selectors.MainMenuSelectors
@@ -24,14 +26,26 @@ class NoNetworkAccessStartupTest : BaseTest() {
     @Critical
     @Test
     fun testPageReloadAfterNetworkInterrupted() {
+        val noInternetLabel = getStringResource(errorpagesR.string.mozac_browser_errorpages_no_internet_refresh_button)
+
         on.browserPage.navigateToPage("https://example.com")
         on.browserPage.verifyPageContent("Example Domain")
 
         setNetworkEnabled(false)
 
-        // Reload while offline, then confirm the error surface drew: its title, image, and Try Again button.
+        // Reload while offline, then confirm an error page drew. Which one is racy (see
+        // CONNECTION_FAILURE_ERROR_TITLE). The button label is injected before the title, so read it
+        // to know which page drew, then verify that page's title.
         on.browserPage.mozClick(BrowserPageSelectors.MAIN_MENU_BUTTON)
         on.browserPage.mozClick(MainMenuSelectors.REFRESH_BUTTON)
-        on.browserPage.mozVerifyElementsByGroup(BrowserPageSelectors.Group.CONNECTION_FAILURE_ERROR_PAGE)
+        on.browserPage.mozVerifyElementsByGroup(BrowserPageSelectors.Group.ERROR_PAGE)
+        val buttonLabel = on.browserPage.mozReadText(BrowserPageSelectors.ERROR_TRY_AGAIN_BUTTON)
+        on.browserPage.mozVerify(
+            if (buttonLabel == noInternetLabel) {
+                BrowserPageSelectors.NO_INTERNET_CONNECTION_ERROR_TITLE
+            } else {
+                BrowserPageSelectors.CONNECTION_FAILURE_ERROR_TITLE
+            }
+        )
     }
 }
