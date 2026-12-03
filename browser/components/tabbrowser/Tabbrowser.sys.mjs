@@ -328,6 +328,13 @@ export class Tabbrowser {
     this.document = window.document;
   }
 
+  /**
+   * The kinds of tab closing. `warnAboutClosingTabs` uses this to decide
+   * whether to ask at all and which pref controls its dialog. `ALL` is closing
+   * a window; the others are the commands that close the other tabs, the tabs
+   * before or after a tab, the selected tabs, the duplicates of a tab, and
+   * every duplicate in the window.
+   */
   static closingTabsEnum = {
     ALL: 0,
     OTHER: 1,
@@ -5593,6 +5600,27 @@ export class Tabbrowser {
     }
   }
 
+  /**
+   * Asks the user to confirm closing tabs when the prefs and the count call
+   * for it, and returns whether to go ahead. The dialog is modal, and the call
+   * returns once the user answers it.
+   *
+   * The first time a profile closes every duplicate, it asks whatever the
+   * count. Otherwise a single tab never asks. `ALL` follows
+   * `browser.tabs.warnOnClose`, or `browser.tabs.warnOnClose.pbmode` in a
+   * private window outside permanent private browsing, and its dialog has a
+   * checkbox that turns that pref off. The other kinds follow
+   * `browser.tabs.warnOnCloseOtherTabs` and ask only for more tabs than
+   * `browser.sessionstore.max_tabs_undo`, the number of closed tabs sessionstore
+   * keeps per window for reopening.
+   *
+   * @param {number} tabsToClose
+   *   How many tabs would close.
+   * @param {number} aCloseTabs
+   *   A value of `Tabbrowser.closingTabsEnum`.
+   * @returns {boolean}
+   *   Whether to close the tabs.
+   */
   warnAboutClosingTabs(tabsToClose, aCloseTabs) {
     // We want to warn about closing duplicates even if there was only a
     // single duplicate, so we intentionally place this above the check for
@@ -5999,6 +6027,17 @@ export class Tabbrowser {
     return uri;
   }
 
+  /**
+   * Returns the other tabs that show the same URL as `aTab` in the same
+   * container, or as any selected tab when `aTab` is one of them. Pinned tabs,
+   * closing tabs and tabs waiting for a restored page are left out, and so are
+   * the selected tabs when `aTab` is one of them.
+   * Smart Window chat tabs are duplicates only when they show the same
+   * conversation.
+   *
+   * @param {MozTabbrowserTab} aTab
+   * @returns {MozTabbrowserTab[]}
+   */
   getDuplicateTabsToClose(aTab) {
     // One would think that a set is better, but it would need to copy all
     // the strings instead of just keeping references to the nsIURI objects,
@@ -6057,6 +6096,15 @@ export class Tabbrowser {
     return duplicateTabs;
   }
 
+  /**
+   * Returns every unpinned tab in the window that shows the same URL in the
+   * same container as a tab selected more recently, so that closing them keeps
+   * the most recently selected tab of each set. Closing tabs and tabs waiting
+   * for a restored page are left out, and Smart Window chat tabs are
+   * duplicates only when they show the same conversation.
+   *
+   * @returns {MozTabbrowserTab[]}
+   */
   getAllDuplicateTabsToClose() {
     let lastSeenTabs = this.tabs.toSorted(
       (a, b) => b.lastSeenActive - a.lastSeenActive
@@ -6087,6 +6135,15 @@ export class Tabbrowser {
     return duplicateTabs;
   }
 
+  /**
+   * Closes the tabs that `getDuplicateTabsToClose` returns for `aTab`, unless
+   * the user cancels the `warnAboutClosingTabs` dialog, and shows a hint
+   * anchored on `aTab` that says how many closed.
+   *
+   * @param {MozTabbrowserTab} aTab
+   * @param {object} [options]
+   *   Passed on to `removeTabs`.
+   */
   removeDuplicateTabs(aTab, options) {
     this.#removeDuplicateTabs(
       aTab,
