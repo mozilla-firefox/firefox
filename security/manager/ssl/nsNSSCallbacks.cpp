@@ -850,6 +850,12 @@ static void PreliminaryHandshakeDone(PRFileDesc* fd) {
         state == SSL_NEXT_PROTO_SELECTED) {
       socketControl->SetNegotiatedNPN(
           BitwiseCast<char*, unsigned char*>(npnbuf), npnlen);
+      // RFC 9113 Section 9.2.1: HTTP/2 endpoints MUST NOT use renegotiation.
+      if (npnlen == 2 && memcmp(npnbuf, "h2", 2) == 0 &&
+          SSL_OptionSet(fd, SSL_ENABLE_RENEGOTIATION, SSL_RENEGOTIATE_NEVER) !=
+              SECSuccess) {
+        socketControl->SetCanceled(SEC_ERROR_LIBRARY_FAILURE);
+      }
     } else {
       socketControl->SetNegotiatedNPN(nullptr, 0);
     }
