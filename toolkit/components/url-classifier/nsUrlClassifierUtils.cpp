@@ -452,6 +452,19 @@ nsUrlClassifierUtils::ConvertThreatTypeToListNamesV5(uint32_t aThreatType,
   return found ? NS_OK : NS_ERROR_FAILURE;
 }
 
+/* static */
+nsresult nsUrlClassifierUtils::ConvertListNameToThreatTypeV5(
+    const nsACString& aListName, uint32_t* aThreatType) {
+  for (auto entry : THREAT_TYPE_CONV_TABLE_V5) {
+    if (aListName.EqualsASCII(entry.mListName)) {
+      *aThreatType = entry.mThreatType;
+      return NS_OK;
+    }
+  }
+
+  return NS_ERROR_FAILURE;
+}
+
 NS_IMETHODIMP
 nsUrlClassifierUtils::GetProvider(const nsACString& aTableName,
                                   nsACString& aProvider) {

@@ -45,13 +45,20 @@ interface nsIUrlClassifierTestUtils : nsISupports {
                                                  in Array<uint32_t> aWaitSeconds);
 
   /**
-   * Make find full hash response for the V5 protocol. This is used for testing.
+   * Make a hashes.search response for the V5 protocol. This is used for
+   * testing.
    *
-   * @param aFullHash The full hash.
+   * @param aFullHashes The full hashes. A hash may repeat to carry several
+   *        threat types; repeats are merged into one FullHash.
+   * @param aThreatTypes The V5 threat type of each entry of aFullHashes.
+   * @param aCacheDurationSec The cache duration in seconds, or 0xFFFFFFFF to
+   *        omit cache_duration.
    *
-   * @returns A string that contains the find full hash response.
+   * @returns A string that contains the hashes.search response.
    */
-  ACString makeFindFullHashResponseV5(in ACString aFullHash);
+  ACString makeSearchHashesResponseV5(in Array<ACString> aFullHashes,
+                                      in Array<uint32_t> aThreatTypes,
+                                      in uint32_t aCacheDurationSec);
 
   /**
    * Generate lookup hash(4 bytes) from the given fragment.

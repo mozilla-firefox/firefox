@@ -42,7 +42,7 @@ function fullHashFor(prefix) {
 }
 
 function makeV5Response([prefix]) {
-  return gTestUtils.makeFindFullHashResponseV5(fullHashFor(prefix));
+  return gTestUtils.makeSearchHashesResponseV5([fullHashFor(prefix)], [1], 300);
 }
 
 function prefixesFromQuery(pathQuery) {
