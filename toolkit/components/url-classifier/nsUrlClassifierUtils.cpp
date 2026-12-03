@@ -657,6 +657,7 @@ nsUrlClassifierUtils::MakeFindFullHashRequestV4(
   for (const nsCString& prefix : aPrefixesBase64) {
     nsCString prefixBinary;
     rv = Base64Decode(prefix, prefixBinary);
+    NS_ENSURE_SUCCESS(rv, rv);
     threatInfo->add_threat_entries()->set_hash(prefixBinary.get(),
                                                prefixBinary.Length());
   }

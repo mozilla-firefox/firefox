@@ -85,6 +85,22 @@ TEST(UrlClassifierFindFullHash, Request)
   }
 }
 
+// A prefix that isn't valid base64 must make the request fail, rather than be
+// sent as an empty hash.
+TEST(UrlClassifierFindFullHash, RequestInvalidPrefix)
+{
+  nsTArray<nsCString> listNames;
+  nsTArray<nsCString> listStates;
+  nsTArray<nsCString> prefixes;
+  prefixes.AppendElement("not*base64"_ns);
+
+  nsCString requestBase64;
+  nsresult rv = nsUrlClassifierUtils::GetInstance()->MakeFindFullHashRequestV4(
+      listNames, listStates, prefixes, requestBase64);
+  ASSERT_NS_FAILED(rv);
+  ASSERT_TRUE(requestBase64.IsEmpty());
+}
+
 /////////////////////////////////////////////////////////////
 // Following is to test parsing the gethash response.
 
