@@ -158,7 +158,6 @@ module.exports = [
       "browser/themes/shared/preferences/preferences.css",
       "browser/themes/shared/preferences/siteDataSettings.css",
       "browser/themes/shared/search/searchbar.css",
-      "browser/themes/shared/syncedtabs/sidebar.css",
       "browser/themes/shared/tabbrowser/content-area.css",
       "browser/themes/shared/tabbrowser/ctrlTab.css",
       "browser/themes/shared/tabbrowser/fullscreen-and-pointerlock.css",

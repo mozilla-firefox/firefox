@@ -82,8 +82,8 @@ body {
 }
 
 .item.client .item-twisty-container {
-  min-width: 12px;
-  height: 12px;
+  min-width: var(--icon-size-xsmall);
+  height: var(--icon-size-xsmall);
   background-image: url("chrome://global/skin/icons/arrow-down-12.svg");
   -moz-context-properties: fill, fill-opacity;
   fill: currentColor;
@@ -99,10 +99,13 @@ body {
 }
 
 .client .item.tab > .item-title-container {
+  /* Prefer pixels over space tokens in platform code */
+  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   padding-inline-start: 35px;
 }
 
 .item.tab > .item-title-container {
+  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   padding-inline-start: 20px;
 }
 
@@ -138,12 +141,13 @@ body {
 }
 
 .item-icon-container {
-  min-width: 16px;
-  max-width: 16px;
-  min-height: 16px;
-  max-height: 16px;
+  min-width: var(--icon-size);
+  max-width: var(--icon-size);
+  min-height: var(--icon-size);
+  max-height: var(--icon-size);
+  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   margin-inline: 5px;
-  background-size: 16px 16px;
+  background-size: var(--icon-size) var(--icon-size);
   background-size: contain;
   background-repeat: no-repeat;
   background-position: center;
@@ -155,6 +159,7 @@ body {
   overflow: hidden;
   flex-grow: 1;
   align-items: center;
+  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   padding: 4px;
 }
 
@@ -163,6 +168,7 @@ body {
   overflow: hidden;
   text-overflow: ellipsis;
   margin: 1px 0 0;
+  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   margin-inline-end: 6px;
   line-height: 1.3;
   cursor: default;
@@ -177,19 +183,22 @@ body {
 }
 
 .item.empty .item-title-container {
+  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   color: #aeaeae;
 }
 
 .client .item.empty > .item-title-container {
+  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   padding-inline-start: 35px;
 }
 
 .sync-state > p {
+  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   padding-inline: 10px;
 }
 
 .text-link {
-  color: rgb(0, 149, 221);
+  color: var(--link-color);
   cursor: pointer;
 }
 
@@ -208,7 +217,7 @@ body {
   display: none;
   opacity: 0;
   transition: opacity 1.5s;
-  border-top: 1px solid #bdbdbd;
+  border-top: 1px solid var(--border-color-deemphasized);
 }
 
 .deck .sync-state.tabs-container {
@@ -222,7 +231,9 @@ body {
 
 .deck .syncIllustration,
 .deck .syncIllustrationIssue {
+  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   height: 174px;
+  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   margin: 38px 8px 15px;
   background-position: center;
   background-repeat: no-repeat;
@@ -240,6 +251,7 @@ body {
 .deck .instructions {
   text-align: center;
   color: var(--text-color-deemphasized);
+  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   padding: 0 11px;
   max-width: 15em;
   margin: 0 auto;
@@ -247,30 +259,52 @@ body {
 
 .deck .button {
   display: block;
-  background-color: #0060df;
-  color: white;
+  background-color: var(--button-background-color-primary);
+  color: var(--button-text-color-primary);
   border: 0;
-  border-radius: var(--border-radius-xsmall);
+  border-radius: var(--button-border-radius);
+  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   margin: 15px auto;
+  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   padding: 8px;
   text-shadow: none;
+  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   width: calc(100% - 22px);
-  max-width: 200px;
+  max-width: var(--size-layout-small);
   text-overflow: ellipsis;
   white-space: nowrap;
   overflow: hidden;
 }
 
 .deck .button:hover {
-  background-color: #003eaa;
+  background-color: var(--button-background-color-primary-hover);
+  color: var(--button-text-color-primary-hover);
 }
 
 .deck .button:hover:active {
-  background-color: #002275;
+  background-color: var(--button-background-color-primary-active);
+  color: var(--button-text-color-primary-active);
+}
+
+@media (forced-colors: requested) {
+  .deck .button {
+    border: var(--border-width) solid var(--button-border-color-primary);
+    /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
+    padding: calc(8px - var(--border-width));
+  }
+
+  .deck .button:hover {
+    border-color: var(--button-border-color-primary-hover);
+  }
+
+  .deck .button:hover:active:not(:disabled) {
+    border-color: var(--button-border-color-primary-active);
+  }
 }
 
 .sidebar-search-container {
   display: flex;
+  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   padding: 4px;
 }
 
@@ -297,12 +331,15 @@ body {
 }
 
 :root[lwt-sidebar] .item.selected > .item-title-container {
+  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   background-color: light-dark(hsla(0, 0%, 80%, 0.3), rgba(249, 249, 250, 0.1));
   color: inherit;
 }
 
 :root[lwt-sidebar-highlight] .item.selected:focus > .item-title-container {
+  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   background-color: var(--lwt-sidebar-highlight-background-color);
+  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   color: var(--lwt-sidebar-highlight-text-color);
 }
 
@@ -316,7 +353,8 @@ body {
   .item-title-container {
     box-sizing: border-box;
     align-items: center;
-    height: 24px;
+    height: var(--size-item-medium);
+    /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens -- OS-specific value */
     font-size: 12px;
   }
 
@@ -327,20 +365,23 @@ body {
 
 @media (-moz-platform: windows) {
   .client .item.tab > .item-title-container {
+    /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
     padding-inline-start: 26px;
   }
 
   .item.tab > .item-title-container {
+    /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
     padding-inline-start: 14px;
   }
 
   .item-icon-container {
-    min-width: 16px;
-    max-width: 16px;
-    min-height: 16px;
-    max-height: 16px;
+    min-width: var(--icon-size);
+    max-width: var(--icon-size);
+    min-height: var(--icon-size);
+    max-height: var(--icon-size);
+    /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
     margin-inline-end: 5px;
-    background-size: 16px 16px;
+    background-size: var(--icon-size) var(--icon-size);
     background-repeat: no-repeat;
     background-position: center;
   }
