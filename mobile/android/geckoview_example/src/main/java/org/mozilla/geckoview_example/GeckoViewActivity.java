@@ -1134,7 +1134,7 @@ public class GeckoViewActivity extends AppCompatActivity
               } else {
                 notificationManager.notify(mLastID++, builder.build());
               }
-              runOnUiThread(notification::show);
+              notification.show();
             }
 
             @Override

@@ -4,8 +4,8 @@
 
 package org.mozilla.geckoview;
 
-import androidx.annotation.AnyThread;
 import androidx.annotation.NonNull;
+import androidx.annotation.UiThread;
 
 /** Delegate for handling web notification events. */
 public interface WebNotificationDelegate {
@@ -16,7 +16,7 @@ public interface WebNotificationDelegate {
    *
    * @param notification The WebNotification received.
    */
-  @AnyThread
+  @UiThread
   default void onShowNotification(@NonNull final WebNotification notification) {}
 
   /**
@@ -25,6 +25,6 @@ public interface WebNotificationDelegate {
    *
    * @param notification The WebNotification received.
    */
-  @AnyThread
+  @UiThread
   default void onCloseNotification(@NonNull final WebNotification notification) {}
 }

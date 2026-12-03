@@ -13,6 +13,13 @@ exclude: true
 
 ⚠️  breaking change and deprecation notices
 
+## v164
+- [`WebNotificationDelegate.onShowNotification`][164.1], [`onCloseNotification`][164.2] and [`WebExtension.DownloadDelegate.onDownload`][164.3] are now annotated `@UiThread`, the thread GeckoView already calls them on. ([bug 2101150]({{bugzilla}}2101150))
+
+[164.1]: {{javadoc_uri}}/WebNotificationDelegate.html#onShowNotification(org.mozilla.geckoview.WebNotification)
+[164.2]: {{javadoc_uri}}/WebNotificationDelegate.html#onCloseNotification(org.mozilla.geckoview.WebNotification)
+[164.3]: {{javadoc_uri}}/WebExtension.DownloadDelegate.html#onDownload(org.mozilla.geckoview.WebExtension,org.mozilla.geckoview.WebExtension.DownloadRequest)
+
 ## v163
 - ⚠️ [`onEnterPictureInPicture`][163.1] now also receives the [`VideoDetails`][163.2] of the video, such as its width and height, so the picture-in-picture window can be opened at its aspect ratio. ([bug 2095311]({{bugzilla}}2095311))
 
@@ -2161,4 +2168,4 @@ to allow adding gecko profiler markers.
 [65.24]: {{javadoc_uri}}/CrashReporter.html#sendCrashReport(android.content.Context,android.os.Bundle,java.lang.String)
 [65.25]: {{javadoc_uri}}/GeckoResult.html
 
-[api-version]: 0734991933810817cce01f8681c52ca54938f7bf
+[api-version]: ffaab4c31d2b824af9829599c4c7563b05efe118

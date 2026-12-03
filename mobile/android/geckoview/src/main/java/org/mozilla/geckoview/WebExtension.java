@@ -2546,7 +2546,7 @@ public class WebExtension {
      * @param request - contains the {@link WebRequest} and additional parameters for the request
      * @return {@link DownloadInitData} instance
      */
-    @AnyThread
+    @UiThread
     @Nullable
     default GeckoResult<WebExtension.DownloadInitData> onDownload(
         @NonNull final WebExtension source, @NonNull final DownloadRequest request) {

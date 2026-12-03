@@ -3044,7 +3044,7 @@ package org.mozilla.geckoview {
   }
 
   public static interface WebExtension.DownloadDelegate {
-    method @AnyThread @Nullable default public GeckoResult<WebExtension.DownloadInitData> onDownload(@NonNull WebExtension, @NonNull WebExtension.DownloadRequest);
+    method @Nullable @UiThread default public GeckoResult<WebExtension.DownloadInitData> onDownload(@NonNull WebExtension, @NonNull WebExtension.DownloadRequest);
   }
 
   public static class WebExtension.DownloadInitData {
@@ -3345,8 +3345,8 @@ package org.mozilla.geckoview {
   }
 
   public interface WebNotificationDelegate {
-    method @AnyThread default public void onCloseNotification(@NonNull WebNotification);
-    method @AnyThread default public void onShowNotification(@NonNull WebNotification);
+    method @UiThread default public void onCloseNotification(@NonNull WebNotification);
+    method @UiThread default public void onShowNotification(@NonNull WebNotification);
   }
 
   public class WebPushController {
