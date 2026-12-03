@@ -21,6 +21,8 @@
     [resultstyles~="generatedPassword"],
     [resultstyles~="fromhistory"]
   )::part(content) {
+  /* Popup min-width has no matching token */
+  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   min-width: 250px;
 }
 

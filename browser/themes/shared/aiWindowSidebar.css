@@ -17,33 +17,39 @@
 }
 
 .ai-window-right-sidebar {
+  /* stylelint-disable stylelint-plugin-mozilla/use-design-tokens -- Sidebar widths are local px values with no matching size tokens */
   min-width: var(--ai-window-sidebar-min-width);
   max-width: var(--ai-window-sidebar-max-width, calc(var(--ai-window-sidebar-max-width-ratio) * 100vw));
   width: var(--ai-window-sidebar-width-default);
+  /* stylelint-enable stylelint-plugin-mozilla/use-design-tokens */
 }
 
 /* Splitter styling to match the left sidebar */
 #ai-window-splitter {
   background-clip: padding-box;
   background-color: transparent;
-  border-inline: calc((var(--space-medium) - var(--splitter-width)) / 2) solid transparent;
-  margin-inline: 0 calc(-1 * var(--space-medium));
+  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens -- --splitter-width is a local pixel value */
+  border-inline: calc((var(--size-item-xsmall) - var(--splitter-width)) / 2) solid transparent;
+  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens -- Cancel out the splitter width */
+  margin-inline: 0 calc(-1 * var(--size-item-xsmall));
   /* Matching sidebar "revamp" splitter width */
-  width: var(--space-medium);
+  width: var(--size-item-xsmall);
   z-index: var(--browser-area-z-index-sidebar-splitter);
 }
 
 #ai-window-splitter:hover {
-  background-color: var(--focus-outline-color);
+  background-color: var(--color-accent-primary);
 }
 
 /* adjust splitter negative margin when the smartwindow sidebar is on the left */
 #sidebar-container[sidebar-positionend] ~ #ai-window-splitter {
-  margin-inline: calc(-1 * var(--space-medium)) 0;
+  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens -- Cancel out the splitter width */
+  margin-inline: calc(-1 * var(--size-item-xsmall)) 0;
 }
 
 /* Preserve the content area plus a side-docked devtools toolbox at its minimum
  * width so the sidebar splitter can’t be dragged over it. */
 #tabbrowser-tabbox[ai-window-open] {
+  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   min-width: calc(var(--content-area-min-size) + var(--devtools-toolbox-width, 0px));
 }
