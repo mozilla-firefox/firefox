@@ -96,6 +96,13 @@ def test_replaces_car_task_with_vs_car_task(run_transform, car_tier):
     assert task["treeherder"]["symbol"] == "Btime(sp3-car-ab)"
     assert original["treeherder"]["tier"] == 1
     assert task["treeherder"]["tier"] == car_tier
+    assert "index" not in original
+    assert task["index"] == {
+        "product": "test",
+        "job-name": "ab.browsertime-benchmark-firefox-speedometer3-native-profiling"
+        "-vs-custom-car.windows11-64-24h2-shippable-opt",
+        "rank": "build_date",
+    }
     assert task["worker"]["max-run-time"] == 8400
     assert task["worker"]["command"] == [
         original["worker"]["command"][0].replace(

@@ -101,6 +101,16 @@ def make_vs_car_task(firefox_task, car_task):
         },
     }
     task["worker"]["env"]["RAPTOR_AB_CONFIG"] = json.dumps(config)
+
+    # The test transforms, which add the platform to test index paths, have
+    # already run. The build date rank keeps a retriggered older run from
+    # replacing a newer one; tier 2 and 3 tasks otherwise all get rank 1.
+    platform = attributes["test_platform"].replace("/", "-")
+    task["index"] = {
+        "product": "test",
+        "job-name": f"ab.{attributes['raptor_try_name']}.{platform}",
+        "rank": "build_date",
+    }
     task["worker"]["command"] = use_raptor_ab_script(task["worker"]["command"])
 
     # The Firefox task's allowance already has headroom over how long one run
