@@ -5,6 +5,7 @@
 #ifndef vm_BigIntType_h
 #define vm_BigIntType_h
 
+#include "mozilla/Array.h"
 #include "mozilla/Assertions.h"
 #include "mozilla/Maybe.h"
 #include "mozilla/Range.h"
@@ -492,6 +493,24 @@ class BigInt final : public js::gc::CellWithLengthAndFlags {
   // Reduce `r` modulo `2^k - c` in place.
   static void modDigitsInPlaceByCrandallReduction(Digits r, uint32_t k,
                                                   Digit c);
+  // Copy `src`, which has at most `N` digits, into `dest`, which has `N`
+  // digits, zeroing the rest of `dest`.
+  template <size_t N>
+  static void fixedCopyDigitsWithZeroPadding(ConstDigits src, Digits dest);
+  // Store `p mod m` in `r`, for `p` with `2 * N` digits and `m` and `r` with
+  // `N` digits.
+  template <size_t N>
+  static void fixedModDigits(ConstDigits p, ConstDigits m, Digits r);
+  // Return `|x| mod |m|`, negated if `isNegative`, for `x` with at most `2 * N`
+  // digits and `m` with `N` digits.
+  template <size_t N>
+  static BigInt* fixedRemainder(JSContext* cx, ConstDigits x, ConstDigits m,
+                                bool isNegative);
+  // Return `(|x| * |y|) mod |m|`, negated if `isNegative`, for `x` and `y` with
+  // at most `N` digits and `m` with `N` digits.
+  template <size_t N>
+  static BigInt* fixedMulMod(JSContext* cx, ConstDigits x, ConstDigits y,
+                             ConstDigits m, bool isNegative);
   // Reduce `u` modulo `m` in place, leaving the remainder in the low `m.size()`
   // digits. `u` must have more digits than `m`, and its top digit must be zero,
   // for normalization. Return false on OOM, without reporting it.
@@ -517,6 +536,12 @@ class BigInt final : public js::gc::CellWithLengthAndFlags {
                                               bool resultNegative);
 
   void inplaceMultiplyAdd(Digit multiplier, Digit part);
+
+  // Create a BigInt from `digits`, dropping high zero digits.
+  template <size_t N>
+  static BigInt* createFromDigitArray(JSContext* cx,
+                                      const mozilla::Array<Digit, N>& digits,
+                                      bool isNegative);
 
   // Return `(|x| + 1) * (resultNegative ? -1 : +1)`.
   static BigInt* absoluteAddOne(JSContext* cx, Handle<BigInt*> x,

@@ -248,6 +248,25 @@ BigInt* BigInt::createFromDigitVector(
   return result;
 }
 
+template <size_t N>
+MOZ_ALWAYS_INLINE BigInt* BigInt::createFromDigitArray(
+    JSContext* cx, const mozilla::Array<Digit, N>& digits, bool isNegative) {
+  size_t length = N;
+  while (length && !digits[length - 1]) {
+    length--;
+  }
+  if (!length) {
+    return zero(cx);
+  }
+
+  BigInt* result = createUninitialized(cx, length, isNegative);
+  if (!result) {
+    return nullptr;
+  }
+  copyDigits(ConstDigits(digits).First(length), result->unguardedDigits());
+  return result;
+}
+
 BigInt* BigInt::one(JSContext* cx) { return createFromDigit(cx, 1, false); }
 
 BigInt* BigInt::negativeOne(JSContext* cx) {
@@ -2228,6 +2247,69 @@ BigInt* BigInt::div(JSContext* cx, HandleBigInt x, HandleBigInt y) {
   return destructivelyTrimHighZeroDigits(cx, quotient);
 }
 
+template <size_t N>
+MOZ_ALWAYS_INLINE void BigInt::fixedCopyDigitsWithZeroPadding(ConstDigits src,
+                                                              Digits dest) {
+  MOZ_RELEASE_ASSERT(src.size() <= N && dest.size() == N);
+  // Unlike copying `src.size()` digits, this has a constant length, so it
+  // compiles to straight-line code instead of an out-of-line call.
+  for (size_t i = 0; i < N; i++) {
+    dest[i] = i < src.size() ? src[i] : 0;
+  }
+}
+
+// `modDigitsInPlace` has inline space for scratch values of this many digits.
+static constexpr size_t ModScratchInlineLength = 16;
+
+template <size_t N>
+MOZ_ALWAYS_INLINE void BigInt::fixedModDigits(ConstDigits p, ConstDigits m,
+                                              Digits r) {
+  MOZ_RELEASE_ASSERT(p.size() == 2 * N && m.size() == N && r.size() == N);
+  // Reduce a copy, so that `p` doesn't escape and can stay in registers.  Leave
+  // out its high zero digits, which schoolbook division would otherwise spend
+  // time on.
+  mozilla::Array<Digit, 2 * N + 1> u;
+  fixedCopyDigitsWithZeroPadding<2 * N + 1>(p, u);
+  size_t length = 2 * N;
+  while (length > N && !u[length - 1]) {
+    length--;
+  }
+  static_assert(N + 1 <= ModScratchInlineLength);
+  MOZ_ALWAYS_TRUE(modDigitsInPlace(Digits(u).First(length + 1), m));
+  for (size_t i = 0; i < N; i++) {
+    r[i] = u[i];
+  }
+}
+
+// The fixed-size code paths are called out of line, so that they are compiled
+// in isolation from the generic paths of their callers.  The digits of `x`,
+// `y`, and `m` are not used after allocating the result.
+template <size_t N>
+MOZ_NEVER_INLINE BigInt* BigInt::fixedRemainder(JSContext* cx, ConstDigits x,
+                                                ConstDigits m,
+                                                bool isNegative) {
+  mozilla::Array<Digit, 2 * N> p;
+  fixedCopyDigitsWithZeroPadding<2 * N>(x, p);
+  mozilla::Array<Digit, N> r;
+  fixedModDigits<N>(p, m, r);
+  return createFromDigitArray(cx, r, isNegative);
+}
+
+template <size_t N>
+MOZ_NEVER_INLINE BigInt* BigInt::fixedMulMod(JSContext* cx, ConstDigits x,
+                                             ConstDigits y, ConstDigits m,
+                                             bool isNegative) {
+  mozilla::Array<Digit, N> xs;
+  mozilla::Array<Digit, N> ys;
+  fixedCopyDigitsWithZeroPadding<N>(x, xs);
+  fixedCopyDigitsWithZeroPadding<N>(y, ys);
+  mozilla::Array<Digit, 2 * N> p;
+  fixedMultiplyDigits<N, N>(xs, ys, p);
+  mozilla::Array<Digit, N> r;
+  fixedModDigits<N>(p, m, r);
+  return createFromDigitArray(cx, r, isNegative);
+}
+
 // BigInt proposal section 1.1.6
 BigInt* BigInt::mod(JSContext* cx, HandleBigInt x, HandleBigInt y) {
   // 1. If y is 0n, throw a RangeError exception.
@@ -2251,6 +2333,20 @@ BigInt* BigInt::mod(JSContext* cx, HandleBigInt x, HandleBigInt y) {
   }
 
   size_t n = y->digitLength();
+
+  if (n <= 4 && x->digitLength() <= 2 * n) {
+    ConstDigits xDigits = x->unguardedDigits();
+    ConstDigits yDigits = y->unguardedDigits();
+    bool isNegative = x->isNegative();
+    switch (n) {
+      case 2:
+        return fixedRemainder<2>(cx, xDigits, yDigits, isNegative);
+      case 3:
+        return fixedRemainder<3>(cx, xDigits, yDigits, isNegative);
+      case 4:
+        return fixedRemainder<4>(cx, xDigits, yDigits, isNegative);
+    }
+  }
 
   // A one-digit divisor needs no copy of the dividend: fold its digits into the
   // remainder directly.
@@ -2297,6 +2393,22 @@ BigInt* BigInt::mulMod(JSContext* cx, HandleBigInt x, HandleBigInt y,
 
   bool isNegative = x->isNegative() != y->isNegative();
   size_t n = m->digitLength();
+  if (n <= 4) {
+    ConstDigits xDigits = x->unguardedDigits();
+    ConstDigits yDigits = y->unguardedDigits();
+    if (xDigits.size() <= n && yDigits.size() <= n) {
+      ConstDigits mDigits = m->unguardedDigits();
+      switch (n) {
+        case 2:
+          return fixedMulMod<2>(cx, xDigits, yDigits, mDigits, isNegative);
+        case 3:
+          return fixedMulMod<3>(cx, xDigits, yDigits, mDigits, isNegative);
+        case 4:
+          return fixedMulMod<4>(cx, xDigits, yDigits, mDigits, isNegative);
+      }
+    }
+  }
+
   Vector<Digit, 32, SystemAllocPolicy> storage;
   if (!storage.resizeUninitialized(length + 1)) {
     ReportOutOfMemory(cx);
@@ -2477,7 +2589,7 @@ bool BigInt::modDigitsInPlace(Digits u, ConstDigits m) {
 
   // Schoolbook division needs the divisor's most significant bit to be set.  If
   // it isn't, normalize by left-shifting, divide, and shift the remainder back.
-  Vector<Digit, 16, SystemAllocPolicy> qhatv;
+  Vector<Digit, ModScratchInlineLength, SystemAllocPolicy> qhatv;
   if (!qhatv.resizeUninitialized(n + 1)) {
     return false;
   }
@@ -2486,7 +2598,7 @@ bool BigInt::modDigitsInPlace(Digits u, ConstDigits m) {
     divideDigitsInPlace(u, m, Digits(), qhatv);
     return true;
   }
-  Vector<Digit, 16, SystemAllocPolicy> v;
+  Vector<Digit, ModScratchInlineLength, SystemAllocPolicy> v;
   if (!v.resizeUninitialized(n)) {
     return false;
   }
