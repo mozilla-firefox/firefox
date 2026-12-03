@@ -117,7 +117,11 @@ add_task(async function test_tabContextMenu_prefDisabled() {
   );
   await closeContextMenu(tabContextMenu);
   BrowserTestUtils.removeTab(tab);
+  // Re-enabling waits for the database closed by disabling, so the next task
+  // would otherwise open the context menu before `TabNotes.has` can answer.
+  let tabNotesEnabled = TestUtils.topicObserved("TabNote:Enabled");
   await SpecialPowers.popPrefEnv();
+  await tabNotesEnabled;
 });
 
 add_task(async function test_openTabNotePanelFromContextMenu() {
