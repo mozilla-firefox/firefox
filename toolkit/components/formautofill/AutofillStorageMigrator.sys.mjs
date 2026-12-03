@@ -35,7 +35,7 @@ ChromeUtils.defineESModuleGetters(lazy, {
 // Each attempt re-imports the whole profile, so a store that can never be
 // written must not pay that on every startup. Budgets the real migration and
 // the dry run separately.
-export const MAX_ATTEMPTS = 15;
+export const MAX_ATTEMPTS = 20;
 
 // The error_code of a copy into Rust whose source was written to while it ran.
 const SOURCE_CHANGED = "SourceChanged";
