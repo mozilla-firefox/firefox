@@ -30,7 +30,8 @@ import org.mozilla.fenix.utils.Settings
  *
  * @param settings [Settings] application settings from which to read or update whether the item should be shown.
  * @param appName The name of this application, shown in the item.
- * @param target [MenuTarget] for which this menu item would be shown for.
+ * @param target [MenuTarget] for which this menu item would be shown for. Only the home and browser tab menus show this
+ *   item.
  * @param scope [CoroutineScope] used to keep the item up to date for as long as it can be shown.
  * @param setAsDefaultBrowser delegate for setting the current browser as the default.
  */
@@ -55,7 +56,8 @@ class DefaultBrowserMenuItemProvider(
             onDismissEvent = DefaultBrowserMenuBannerDismissed,
         )
 
-    private val isShownWhenOpened = isBannerShown(settings)
+    private val isShownWhenOpened =
+        (target == MenuTarget.Home || target == MenuTarget.BrowserTab) && isBannerShown(settings)
     private val isDismissed = MutableStateFlow(!settings.shouldShowMenuBanner)
 
     override val itemsFlow: StateFlow<List<MenuItem>> =

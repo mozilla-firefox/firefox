@@ -174,12 +174,57 @@ class DefaultBrowserMenuItemProviderTest {
     }
 
     @Test
-    fun `GIVEN the menu preview WHEN interacting with the item THEN don't handle its events`() = runTest {
+    fun `GIVEN the home menu WHEN providing the item THEN offer it`() = runTest {
+        val provider = createProvider(shouldShowMenuBanner = true, isDefaultBrowser = false, target = MenuTarget.Home)
+        runCurrent()
+
+        assertIs<BannerMenuItem>(provider.itemsFlow.value.single())
+    }
+
+    @Test
+    fun `GIVEN a custom tab menu WHEN providing the item THEN don't show it`() = runTest {
+        val provider =
+            createProvider(shouldShowMenuBanner = true, isDefaultBrowser = false, target = MenuTarget.CustomTab("id"))
+        runCurrent()
+
+        assertTrue(provider.itemsFlow.value.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN the menu customization screen WHEN providing the item THEN don't show it`() = runTest {
+        val provider =
+            createProvider(shouldShowMenuBanner = true, isDefaultBrowser = false, target = MenuTarget.CustomizeMenu)
+        runCurrent()
+
+        assertTrue(provider.itemsFlow.value.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN the menu preview WHEN providing the item THEN don't show it`() = runTest {
         val provider =
             createProvider(shouldShowMenuBanner = true, isDefaultBrowser = false, target = MenuTarget.Preview)
         runCurrent()
 
-        assertIs<BannerMenuItem>(provider.itemsFlow.value.single())
+        assertTrue(provider.itemsFlow.value.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN the menu preview WHEN this stops being the default browser THEN still don't show the item`() = runTest {
+        val provider = createProvider(shouldShowMenuBanner = true, isDefaultBrowser = true, target = MenuTarget.Preview)
+        runCurrent()
+
+        every { settings.isDefaultBrowser } returns false
+        isDefaultBrowserFlow.value = false
+        runCurrent()
+
+        assertTrue(provider.itemsFlow.value.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN the menu preview WHEN checking the item events THEN don't handle them`() = runTest {
+        val provider =
+            createProvider(shouldShowMenuBanner = true, isDefaultBrowser = false, target = MenuTarget.Preview)
+
         assertFalse(provider.handles(MenuAction.DefaultBrowserMenuBannerClicked))
         assertFalse(provider.handles(MenuAction.DefaultBrowserMenuBannerDismissed))
     }
