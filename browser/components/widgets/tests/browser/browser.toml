@@ -15,6 +15,9 @@ skip-if = ["!nightly_build"]
 
 ["browser_sidebar_widget_studio.js"]
 
+["browser_widget_generation_telemetry.js"]
+skip-if = ["!nightly_build"]
+
 ["browser_widget_studio_creation.js"]
 skip-if = [
   "!nightly_build",

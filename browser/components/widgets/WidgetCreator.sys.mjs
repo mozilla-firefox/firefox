@@ -49,9 +49,11 @@ export class WidgetCreatorError extends Error {
 class _WidgetCreator extends EventTarget {
   #pending = null;
 
-  #prompt = null;
-
-  #widgetId = null;
+  /**
+   * @type {?{prompt: string, widgetId: ?string}} The current request, or null
+   *   when idle.
+   */
+  #request = null;
 
   /**
    * @type {?AbortController} The controller for the current generation request.
@@ -69,14 +71,14 @@ class _WidgetCreator extends EventTarget {
 
   /** @type {?string} The current widget prompt, or null when idle. */
   get prompt() {
-    return this.#prompt;
+    return this.#request?.prompt ?? null;
   }
 
   /**
    * @type {?string} The id of the widget the current request updates, or null.
    */
   get widgetId() {
-    return this.#widgetId;
+    return this.#request?.widgetId ?? null;
   }
 
   /**
@@ -107,14 +109,13 @@ class _WidgetCreator extends EventTarget {
     if (signal) {
       signals.push(signal);
     }
-    this.#prompt = prompt;
-    this.#widgetId = widgetId;
+    this.#request = { prompt, widgetId };
     this.#pending = this.#create({
       prompt,
       widgetId,
       signal: AbortSignal.any(signals),
     }).then(
-      addon => this.#finished(addon),
+      result => this.#finished(result),
       error => this.#failed(error)
     );
     this.dispatchEvent(
@@ -140,17 +141,22 @@ class _WidgetCreator extends EventTarget {
    *   update if present.
    * @param {AbortSignal} options.signal - Aborted by cancel() or the caller's
    *   signal.
-   * @returns {Promise<GeneratedWidgetAddonWrapper>} Resolves to the installed
-   *   or updated add-on.
+   * @returns {Promise<{addon: GeneratedWidgetAddonWrapper, meta: object}>}
+   *   Resolves to the installed or updated add-on and the generation metadata
+   *   from WidgetGenerator.generate().
    */
   async #create({ prompt, widgetId, signal }) {
-    let path = await lazy.WidgetGenerator.generate({ prompt, signal });
+    let { path, meta } = await lazy.WidgetGenerator.generate({
+      prompt,
+      signal,
+    });
     signal.throwIfAborted();
     this.#abortController = null;
     try {
-      return await (widgetId
+      let addon = await (widgetId
         ? lazy.GeneratedWidgetsProvider.update(widgetId, path)
         : lazy.GeneratedWidgetsProvider.install(path));
+      return { addon, meta };
     } catch (error) {
       throw new WidgetCreatorError(
         "The widget couldn't be installed",
@@ -161,10 +167,13 @@ class _WidgetCreator extends EventTarget {
   }
 
   /**
-   * @param {GeneratedWidgetAddonWrapper} addon - The installed add-on.
+   * @param {object} result
+   * @param {GeneratedWidgetAddonWrapper} result.addon - The installed add-on.
+   * @param {object} result.meta - The generation metadata.
    * @returns {GeneratedWidgetAddonWrapper} The same add-on.
    */
-  #finished(addon) {
+  #finished({ addon, meta }) {
+    Glean.widgetGeneration.created.record(meta);
     this.#clear();
     return addon;
   }
@@ -173,8 +182,18 @@ class _WidgetCreator extends EventTarget {
    * @param {Error} error - The error from generation or installation.
    */
   #failed(error) {
-    let prompt = this.#prompt;
-    let widgetId = this.#widgetId;
+    let { prompt, widgetId } = this.#request;
+    let extra = {};
+    if (typeof error.code == "string") {
+      extra.code = error.code;
+    }
+    if (error.name) {
+      extra.name = error.name;
+    }
+    if (error.cause?.status) {
+      extra.http_status = error.cause.status;
+    }
+    Glean.widgetGeneration.failed.record(extra);
     this.#clear();
     if (error.name != "AbortError") {
       this.dispatchEvent(
@@ -188,8 +207,7 @@ class _WidgetCreator extends EventTarget {
 
   #clear() {
     this.#pending = null;
-    this.#prompt = null;
-    this.#widgetId = null;
+    this.#request = null;
     this.#abortController = null;
   }
 }

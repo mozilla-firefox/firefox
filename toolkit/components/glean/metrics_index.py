@@ -149,6 +149,7 @@ firefox_desktop_metrics = [
     "browser/components/taskbartabs/metrics.yaml",
     "browser/components/textrecognition/metrics.yaml",
     "browser/components/urlbar/metrics.yaml",
+    "browser/components/widgets/metrics.yaml",
     "browser/extensions/search-detection/metrics.yaml",
     "browser/modules/metrics.yaml",
     "dom/media/platforms/wmf/metrics.yaml",

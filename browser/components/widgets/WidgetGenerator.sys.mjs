@@ -172,6 +172,13 @@ export class WidgetGeneratorError extends Error {
 }
 
 /**
+ * @typedef {object} GenerationResult
+ * @property {string} path - the new zip file
+ * @property {object} meta - extras for the widget_generation.created
+ *   event, keyed as in metrics.yaml
+ */
+
+/**
  * Turns a prompt into a widget's zip file.
  */
 class _WidgetGenerator {
@@ -184,9 +191,10 @@ class _WidgetGenerator {
    * @param {string} options.prompt - what the user asks for
    * @param {AbortSignal} [options.signal] - aborting it ends generation at the
    *   next step
-   * @returns {Promise<string>} the path of the new zip file
+   * @returns {Promise<GenerationResult>} the zip file and its generation metadata
    */
   async generate({ prompt, signal }) {
+    let start = ChromeUtils.now();
     signal?.throwIfAborted();
     if (prompt.length > MAX_PROMPT_LENGTH) {
       throw new WidgetGeneratorError(
@@ -222,10 +230,8 @@ class _WidgetGenerator {
 
     let config = await this.#loadConfig();
     signal?.throwIfAborted();
-    let engine = await this.#buildEngine({
-      ...connection,
-      model: Services.prefs.getStringPref(MODEL_PREF, "") || config.model,
-    });
+    let model = Services.prefs.getStringPref(MODEL_PREF, "") || config.model;
+    let engine = await this.#buildEngine({ ...connection, model });
     signal?.throwIfAborted();
     this.#throwIfBlocked();
     let conversation = this.#startConversation({
@@ -233,14 +239,27 @@ class _WidgetGenerator {
       engine,
       prompt,
     });
-    let files = await this.#runConversation(conversation, { token, signal });
+    let { files, usage } = await this.#runConversation(conversation, {
+      token,
+      signal,
+    });
     if (!files.size) {
       throw new WidgetGeneratorError(
         "The model wrote no files",
         GENERATION_ERRORS.GENERATION
       );
     }
-    return this.#package({ prompt, files, signal });
+    let path = await this.#package({ prompt, files, signal });
+    return {
+      path,
+      meta: {
+        model: model ?? "",
+        prompt_version: config.version ?? "",
+        effort: config.parameters?.reasoning_effort ?? "",
+        ...usage,
+        duration: Math.round(ChromeUtils.now() - start),
+      },
+    };
   }
 
   #throwIfBlocked() {
@@ -258,20 +277,25 @@ class _WidgetGenerator {
    * LOCAL_PROMPT_PREF uses the local prompt with any record. The prompt ends
    * with the local date.
    *
-   * @returns {Promise<{systemPrompt: string, model: ?string, parameters: ?object}>}
+   * @returns {Promise<{systemPrompt: string, version: ?string, model: ?string, parameters: ?object}>}
+   *   version comes from the Remote Settings record, or is null for the
+   *   local prompt
    */
   async #loadConfig() {
     let record = await this.#loadRecord();
-    let systemPrompt =
-      record && !Services.prefs.getBoolPref(LOCAL_PROMPT_PREF, false)
-        ? record.prompt
-        : await this.#loadLocalPrompt();
+    let systemPrompt = record?.prompt;
+    let version = record?.version;
+    if (!record || Services.prefs.getBoolPref(LOCAL_PROMPT_PREF, false)) {
+      systemPrompt = await this.#loadLocalPrompt();
+      version = null;
+    }
     let today = lazy.getLocalIsoTime()?.split("T")[0];
     if (today) {
       systemPrompt += `\n\nToday is ${today}.`;
     }
     return {
       systemPrompt,
+      version,
       model: record?.model,
       parameters: record?.parameters,
     };
@@ -363,7 +387,8 @@ class _WidgetGenerator {
    * @param {object} options
    * @param {?string} options.token - null when the custom endpoint pref is set
    * @param {AbortSignal} [options.signal] - aborting it ends the stream
-   * @returns {Promise<{finalOutput: string, toolCalls: object[]}>} the reply
+   * @returns {Promise<{finalOutput: string, toolCalls: object[], usage: ?object}>}
+   *   the reply and its token usage
    */
   async #runTurn(conversation, { token, signal }) {
     try {
@@ -374,11 +399,12 @@ class _WidgetGenerator {
         tools: TOOLS,
         signal,
       });
-      let { fullResponseText, pendingToolCalls } =
+      let { fullResponseText, pendingToolCalls, usage } =
         await conversation.receiveResponse(stream);
       return {
         finalOutput: fullResponseText,
         toolCalls: pendingToolCalls ?? [],
+        usage,
       };
     } catch (error) {
       signal?.throwIfAborted();
@@ -399,15 +425,21 @@ class _WidgetGenerator {
    * @param {?string} options.token - null when the custom endpoint pref is set
    * @param {AbortSignal} [options.signal] - aborting it ends the request in
    *   progress
-   * @returns {Promise<Map<string, string>>} the files the model wrote, by path
+   * @returns {Promise<{files: Map<string, string>, usage: object}>} the files
+   *   the model wrote, by path, and the turns, prompt_tokens,
+   *   completion_tokens and cached_tokens across its replies
    */
   async #runConversation(conversation, { token, signal }) {
     let workspace = new Workspace();
+    let turns = [];
     let lastError;
     let maxTurns = Services.prefs.getIntPref(MAX_TURNS_PREF, 30);
     for (let turn = 0; turn < maxTurns; turn++) {
       let response = await this.#runTurn(conversation, { token, signal });
       signal?.throwIfAborted();
+      if (response.usage) {
+        turns.push(response.usage);
+      }
       this.#throwIfBlocked();
       let text = response?.finalOutput?.trim();
       if (text) {
@@ -421,7 +453,22 @@ class _WidgetGenerator {
             GENERATION_ERRORS.GENERATION
           );
         }
-        return workspace.files;
+        return {
+          files: workspace.files,
+          usage: {
+            turns: turns.length,
+            prompt_tokens: Math.sumPrecise(
+              turns.map(u => u.prompt_tokens ?? 0)
+            ),
+            completion_tokens: Math.sumPrecise(
+              turns.map(u => u.completion_tokens ?? 0)
+            ),
+            // prompt_tokens_details is optional in the usage object.
+            cached_tokens: Math.sumPrecise(
+              turns.map(u => u.prompt_tokens_details?.cached_tokens ?? 0)
+            ),
+          },
+        };
       }
       conversation.addAssistantMessage({}, { tool_calls: calls });
       for (let call of calls) {

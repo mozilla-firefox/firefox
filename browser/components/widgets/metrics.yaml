@@ -1,0 +1,98 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+# Glean metric definitions
+# https://firefox-source-docs.mozilla.org/toolkit/components/glean/user/new_definitions_file.html
+
+---
+$schema: moz://mozilla.org/schemas/glean/metrics/2-0-0
+$tags:
+  - "Firefox :: Widgets"
+
+widget_generation:
+  created:
+    type: event
+    description: |
+      Records a generated widget installing or updating.
+    bugs: &bugs
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2100058
+    data_reviews: &data_reviews
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2100058
+    data_sensitivity: &data_sensitivity
+      - technical
+      - interaction
+    notification_emails: &emails
+      - fchasen@mozilla.com
+    expires: never
+    extra_keys:
+      duration:
+        type: quantity
+        unit: milliseconds
+        description: >
+          Milliseconds spent generating the widget's files.
+      turns:
+        type: quantity
+        unit: count
+        description: >
+          Number of model replies that reported token usage.
+      prompt_tokens:
+        type: quantity
+        unit: tokens
+        description: >
+          Total prompt tokens across all replies.
+      completion_tokens:
+        type: quantity
+        unit: tokens
+        description: >
+          Total completion tokens across all replies.
+      cached_tokens:
+        type: quantity
+        unit: tokens
+        description: >
+          Total cached prompt tokens across all replies.
+      model:
+        type: string
+        description: >
+          Model from browser.widgets.generated.model or, if the pref is empty,
+          from the widget-generation Remote Settings record. Empty if neither
+          specifies a model.
+      prompt_version:
+        type: string
+        description: >
+          Version of the Remote Settings record that supplied the prompt.
+          Empty for the prompt bundled with Firefox.
+      effort:
+        type: string
+        description: >
+          reasoning_effort from the widget-generation Remote Settings record.
+          Empty if unset.
+
+  failed:
+    type: event
+    description: |
+      Records a request that ends without installing or updating a widget,
+      including canceled requests.
+    bugs: *bugs
+    data_reviews: *data_reviews
+    data_sensitivity: *data_sensitivity
+    notification_emails: *emails
+    expires: never
+    extra_keys:
+      code:
+        type: string
+        description: >
+          Code of the error that ended the request. Possible values are
+          blocked, auth, service, budget, rate_limit, capacity, network,
+          generation, policy, unsupported, unclear, and install. Omitted when
+          the error has no code.
+      http_status:
+        type: quantity
+        description: >
+          HTTP status code from the failed request. Omitted when no response
+          was received.
+      name:
+        type: string
+        description: >
+          Name of the error that ended the request, such as
+          WidgetGeneratorError, AbortError, or TypeError.
