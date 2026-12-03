@@ -53,9 +53,6 @@ class SVGAnimatedNumber {
       SVGElement* aSVGElement);
   std::unique_ptr<SMILAttr> ToSMILAttr(SVGElement* aSVGElement);
 
-  static bool GetValueFromString(const nsAString& aString,
-                                 bool aPercentagesAllowed, float& aValue);
-
  private:
   float mAnimVal;
   float mBaseVal;

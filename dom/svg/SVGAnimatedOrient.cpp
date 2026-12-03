@@ -130,8 +130,9 @@ bool SVGAnimatedOrient::IsValidUnitType(uint16_t aUnitType) {
   return aUnitType > SVG_ANGLETYPE_UNKNOWN && aUnitType <= SVG_ANGLETYPE_GRAD;
 }
 
-static bool GetValueFromString(const nsAString& aString, float& aValue,
-                               uint16_t* aUnitType) {
+/* static */
+bool SVGAnimatedOrient::GetValueFromString(const nsAString& aString,
+                                           float& aValue, uint16_t* aUnitType) {
   bool success;
   auto token = SVGContentUtils::GetAndEnsureOneToken(aString, success);
 
