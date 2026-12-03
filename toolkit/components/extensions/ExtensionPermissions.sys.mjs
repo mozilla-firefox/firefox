@@ -1057,6 +1057,9 @@ export var GuardSets = {
    */
   layers: new Map(Object.entries({ enterprise: new Map(), fxa: new Map() })),
 
+  /** Extension IDs approved for FxA hosts through Remote Settings. */
+  fxaApprovedIds: new Set(),
+
   init() {
     this.observe();
     Services.prefs.addObserver("extensions.guards.fxa", this);
@@ -1071,8 +1074,11 @@ export var GuardSets = {
         guards[layer] = inits.get(extension.id);
       }
     }
-    // FxA guards get the same exemptions as restricted domains today.
-    if (extension.hasPermission("mozillaAddons")) {
+    if (
+      this.fxaApprovedIds.has(extension.id) ||
+      // FxA guards get the same exemptions as restricted domains today.
+      extension.hasPermission("mozillaAddons")
+    ) {
       guards.fxa = false;
     }
     return guards;
@@ -1087,6 +1093,12 @@ export var GuardSets = {
       fxa.set("*", { deny, source: "mozilla-fxa" });
     }
     this.set("fxa", fxa);
+  },
+
+  /** Replace the extension IDs exempt from the fxa layer. */
+  updateFxaApprovedIds(ids) {
+    this.fxaApprovedIds = new Set(ids);
+    this.observe();
   },
 
   /**

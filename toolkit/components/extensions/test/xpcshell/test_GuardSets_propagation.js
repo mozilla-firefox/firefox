@@ -1,6 +1,6 @@
 "use strict";
 
-const { setEnterpriseGuards } = ChromeUtils.importESModule(
+const { setEnterpriseGuards, GuardSets } = ChromeUtils.importESModule(
   "resource://gre/modules/ExtensionPermissions.sys.mjs"
 );
 
@@ -197,6 +197,14 @@ add_task(async function test_mozilla_fxa_propagation() {
   await exempt.unload();
 
   const url = "http://guard.example.com/ok";
+  extension.sendMessage("fetch-blocked", url);
+  await extension.awaitMessage("done");
+
+  GuardSets.updateFxaApprovedIds(["cs-fxa@test"]);
+  extension.sendMessage("fetch-allowed", url);
+  await extension.awaitMessage("done");
+
+  GuardSets.updateFxaApprovedIds([]);
   extension.sendMessage("fetch-blocked", url);
   await extension.awaitMessage("done");
 

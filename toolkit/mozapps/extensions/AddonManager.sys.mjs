@@ -88,6 +88,7 @@ ChromeUtils.defineESModuleGetters(lazy, {
   AddonRepository: "resource://gre/modules/addons/AddonRepository.sys.mjs",
   DeferredTask: "resource://gre/modules/DeferredTask.sys.mjs",
   Extension: "resource://gre/modules/Extension.sys.mjs",
+  GuardSets: "resource://gre/modules/ExtensionPermissions.sys.mjs",
   ObjectUtils: "resource://gre/modules/ObjectUtils.sys.mjs",
   RemoteSettings: "resource://services-settings/remote-settings.sys.mjs",
   TelemetryUtils: "resource://gre/modules/TelemetryUtils.sys.mjs",
@@ -650,6 +651,7 @@ var AddonManagerInternal = {
 
       // Enable the AMRemoteSettings client.
       AMRemoteSettings.init();
+      AMGuardApprovals.init();
 
       // clear this for xpcshell test restarts
       for (let provider in this.telemetryDetails) {
@@ -1061,6 +1063,7 @@ var AddonManagerInternal = {
     Services.obs.removeObserver(this, XPIPROVIDER_BLOCKLIST_ATTENTION_UPDATED);
 
     AMRemoteSettings.shutdown();
+    AMGuardApprovals.shutdown();
 
     let savedError = null;
     // Only shut down providers if they've been started.
@@ -1208,8 +1211,10 @@ var AddonManagerInternal = {
       case PREF_REMOTESETTINGS_DISABLED: {
         if (Services.prefs.getBoolPref(PREF_REMOTESETTINGS_DISABLED, false)) {
           AMRemoteSettings.shutdown();
+          AMGuardApprovals.shutdown();
         } else {
           AMRemoteSettings.init();
+          AMGuardApprovals.init();
         }
         break;
       }
@@ -4835,6 +4840,44 @@ AMRemoteSettings = {
           processEntryPref(entry.id, groupName, pref, data[pref]);
         }
       }
+    }
+  },
+};
+
+/**
+ * Extensions approved for FxA hosts, from `main/addons-approved-fxa`,
+ * one `{ "addon_id": "<id>" }` record per extension. Applied from the
+ * local RemoteSettings database at startup and after every sync.
+ */
+export var AMGuardApprovals = {
+  RS_COLLECTION: "addons-approved-fxa",
+
+  client: null,
+  onSync: () => AMGuardApprovals.processEntries(),
+
+  init() {
+    if (Services.prefs.getBoolPref(PREF_REMOTESETTINGS_DISABLED, false)) {
+      return;
+    }
+    this.client = lazy.RemoteSettings(this.RS_COLLECTION);
+    this.client.on("sync", this.onSync);
+    AMRemoteSettings.promiseStartup.then(() => this.processEntries());
+  },
+
+  shutdown() {
+    this.client?.off("sync", this.onSync);
+    this.client = null;
+  },
+
+  async processEntries() {
+    if (!this.client) {
+      return;
+    }
+    try {
+      let entries = await this.client.get({ syncIfEmpty: false });
+      lazy.GuardSets.updateFxaApprovedIds(entries.map(entry => entry.addon_id));
+    } catch (err) {
+      logger.error("Failure to process FxA guard approvals", err);
     }
   },
 };
