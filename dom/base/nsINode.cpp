@@ -2703,6 +2703,129 @@ void nsINode::ReplaceWith(const Sequence<OwningNodeOrString>& aNodes,
   }
 }
 
+// https://html.spec.whatwg.org/#parent-for-html-insertion, plus the element
+// the markup is parsed in the context of: the parent itself, or its host for
+// a shadow root or template contents.
+static bool GetHTMLInsertionParent(nsINode* aNode,
+                                   RefPtr<FragmentOrElement>& aParent,
+                                   RefPtr<Element>& aContext,
+                                   ErrorResult& aError) {
+  aParent = nsContentUtils::GetParentForHTMLInsertion(aNode, aError);
+  if (!aParent) {
+    return false;
+  }
+  aContext = aParent->IsElement() ? aParent->AsElement()
+                                  : aParent->AsDocumentFragment()->GetHost();
+  return true;
+}
+
+/* https://html.spec.whatwg.org/#dom-nondocumenttypechildnode-beforehtml */
+void nsINode::BeforeHTML(const nsAString& aHTML, const SetHTMLOptions& aOptions,
+                         ErrorResult& aRv) {
+  RefPtr<FragmentOrElement> parent;
+  RefPtr<Element> context;
+  if (!GetHTMLInsertionParent(this, parent, context, aRv)) {
+    return;
+  }
+  nsContentUtils::SetHTML(parent, context, aHTML, aOptions, aRv,
+                          nsContentUtils::HTMLInsertMode::Insert, this);
+}
+
+/* https://html.spec.whatwg.org/#dom-nondocumenttypechildnode-afterhtml */
+void nsINode::AfterHTML(const nsAString& aHTML, const SetHTMLOptions& aOptions,
+                        ErrorResult& aRv) {
+  RefPtr<FragmentOrElement> parent;
+  RefPtr<Element> context;
+  if (!GetHTMLInsertionParent(this, parent, context, aRv)) {
+    return;
+  }
+  nsContentUtils::SetHTML(parent, context, aHTML, aOptions, aRv,
+                          nsContentUtils::HTMLInsertMode::Insert,
+                          GetNextSibling());
+}
+
+/* https://html.spec.whatwg.org/#dom-nondocumenttypechildnode-replacewithhtml */
+void nsINode::ReplaceWithHTML(const nsAString& aHTML,
+                              const SetHTMLOptions& aOptions,
+                              ErrorResult& aRv) {
+  RefPtr<FragmentOrElement> parent;
+  RefPtr<Element> context;
+  if (!GetHTMLInsertionParent(this, parent, context, aRv)) {
+    return;
+  }
+  nsContentUtils::SetHTML(parent, context, aHTML, aOptions, aRv,
+                          nsContentUtils::HTMLInsertMode::ReplaceChild, this);
+}
+
+/* https://html.spec.whatwg.org/#dom-nondocumenttypechildnode-beforehtmlunsafe
+ */
+void nsINode::BeforeHTMLUnsafe(const TrustedHTMLOrString& aHTML,
+                               const SetHTMLUnsafeOptions& aOptions,
+                               nsIPrincipal* aSubjectPrincipal,
+                               ErrorResult& aRv) {
+  Maybe<nsAutoString> compliantStringHolder;
+  const nsAString* html = nsContentUtils::GetCompliantHTMLForInsertion(
+      aHTML, u"Node beforeHTMLUnsafe"_ns, *this, aSubjectPrincipal,
+      compliantStringHolder, aRv);
+  if (aRv.Failed()) {
+    return;
+  }
+  RefPtr<FragmentOrElement> parent;
+  RefPtr<Element> context;
+  if (!GetHTMLInsertionParent(this, parent, context, aRv)) {
+    return;
+  }
+  nsContentUtils::SetHTMLUnsafe(parent, context, *html, aOptions, aRv,
+                                nsContentUtils::HTMLInsertMode::Insert, this);
+}
+
+/* https://html.spec.whatwg.org/#dom-nondocumenttypechildnode-afterhtmlunsafe */
+void nsINode::AfterHTMLUnsafe(const TrustedHTMLOrString& aHTML,
+                              const SetHTMLUnsafeOptions& aOptions,
+                              nsIPrincipal* aSubjectPrincipal,
+                              ErrorResult& aRv) {
+  Maybe<nsAutoString> compliantStringHolder;
+  const nsAString* html = nsContentUtils::GetCompliantHTMLForInsertion(
+      aHTML, u"Node afterHTMLUnsafe"_ns, *this, aSubjectPrincipal,
+      compliantStringHolder, aRv);
+  if (aRv.Failed()) {
+    return;
+  }
+  RefPtr<FragmentOrElement> parent;
+  RefPtr<Element> context;
+  if (!GetHTMLInsertionParent(this, parent, context, aRv)) {
+    return;
+  }
+  RefPtr<nsINode> nextSibling = GetNextSibling();
+  nsContentUtils::SetHTMLUnsafe(parent, context, *html, aOptions, aRv,
+                                nsContentUtils::HTMLInsertMode::Insert,
+                                nextSibling);
+}
+
+/*
+ * https://html.spec.whatwg.org/#dom-nondocumenttypechildnode-replacewithhtmlunsafe
+ */
+void nsINode::ReplaceWithHTMLUnsafe(const TrustedHTMLOrString& aHTML,
+                                    const SetHTMLUnsafeOptions& aOptions,
+                                    nsIPrincipal* aSubjectPrincipal,
+                                    ErrorResult& aRv) {
+  Maybe<nsAutoString> compliantStringHolder;
+  const nsAString* html = nsContentUtils::GetCompliantHTMLForInsertion(
+      aHTML, u"Node replaceWithHTMLUnsafe"_ns, *this, aSubjectPrincipal,
+      compliantStringHolder, aRv);
+  if (aRv.Failed()) {
+    return;
+  }
+  RefPtr<FragmentOrElement> parent;
+  RefPtr<Element> context;
+  if (!GetHTMLInsertionParent(this, parent, context, aRv)) {
+    return;
+  }
+  nsContentUtils::SetHTMLUnsafe(parent, context, *html, aOptions, aRv,
+                                nsContentUtils::HTMLInsertMode::ReplaceChild,
+                                this);
+}
+
 void nsINode::Remove() {
   nsCOMPtr<nsINode> parent = GetParentNode();
   if (!parent) {

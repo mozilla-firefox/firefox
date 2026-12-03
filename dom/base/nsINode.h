@@ -119,8 +119,11 @@ class ShadowRoot;
 class SVGUseElement;
 class Text;
 class TextOrElementOrDocument;
+class TrustedHTMLOrString;
 struct DOMPointInit;
 struct GetRootNodeOptions;
+struct SetHTMLOptions;
+struct SetHTMLUnsafeOptions;
 enum class AllowRangeCrossShadowBoundary : bool;  // defined in AbstractRange.h
 enum class CallerType : uint32_t;
 struct AriaNotificationOptions;
@@ -3133,6 +3136,29 @@ class nsINode : public mozilla::dom::EventTarget {
                                 ErrorResult& aRv);
   MOZ_CAN_RUN_SCRIPT void ReplaceWith(
       const Sequence<OwningNodeOrString>& aNodes, ErrorResult& aRv);
+
+  void BeforeHTML(const nsAString& aHTML,
+                  const mozilla::dom::SetHTMLOptions& aOptions,
+                  ErrorResult& aRv);
+  void AfterHTML(const nsAString& aHTML,
+                 const mozilla::dom::SetHTMLOptions& aOptions,
+                 ErrorResult& aRv);
+  void ReplaceWithHTML(const nsAString& aHTML,
+                       const mozilla::dom::SetHTMLOptions& aOptions,
+                       ErrorResult& aRv);
+
+  MOZ_CAN_RUN_SCRIPT void BeforeHTMLUnsafe(
+      const mozilla::dom::TrustedHTMLOrString& aHTML,
+      const mozilla::dom::SetHTMLUnsafeOptions& aOptions,
+      nsIPrincipal* aSubjectPrincipal, ErrorResult& aRv);
+  MOZ_CAN_RUN_SCRIPT void AfterHTMLUnsafe(
+      const mozilla::dom::TrustedHTMLOrString& aHTML,
+      const mozilla::dom::SetHTMLUnsafeOptions& aOptions,
+      nsIPrincipal* aSubjectPrincipal, ErrorResult& aRv);
+  MOZ_CAN_RUN_SCRIPT void ReplaceWithHTMLUnsafe(
+      const mozilla::dom::TrustedHTMLOrString& aHTML,
+      const mozilla::dom::SetHTMLUnsafeOptions& aOptions,
+      nsIPrincipal* aSubjectPrincipal, ErrorResult& aRv);
   /**
    * Remove this node from its parent, if any.
    */
