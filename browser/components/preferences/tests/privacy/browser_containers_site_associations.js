@@ -160,7 +160,7 @@ add_task(async function test_list_and_dialog() {
 
   Assert.equal(
     submitAndGetError("not a host"),
-    "containers-site-invalid-error",
+    "containers-site-invalid-error2",
     "Saving a value that is not a host reports an invalid website"
   );
   Assert.ok(
@@ -170,7 +170,7 @@ add_task(async function test_list_and_dialog() {
 
   Assert.equal(
     submitAndGetError("file:///tmp/index.html"),
-    "containers-site-invalid-error",
+    "containers-site-invalid-error2",
     "Saving a URL that is neither http nor https reports an invalid website"
   );
 
@@ -180,14 +180,37 @@ add_task(async function test_list_and_dialog() {
     "Saving an already associated site reports a duplicate"
   );
 
-  Assert.equal(
+  for (let site of [
+    "https://example.com/path",
     // eslint-disable-next-line sdl/no-insecure-url
-    submitAndGetError("http://example.com/path"),
+    "http://example.com/path",
+    "https://example.com/?query",
+    "https://example.com/#fragment",
+    "https://example.com:8080",
+    "https://user@example.com",
+    "https://user:password@example.com",
+  ]) {
+    Assert.equal(
+      submitAndGetError(site),
+      "containers-site-invalid-error2",
+      `Saving ${site} reports an invalid website`
+    );
+  }
+
+  Assert.equal(
+    submitAndGetError("https://example.com/"),
     "containers-site-duplicate-error",
-    "A pasted URL is reduced to its host, whatever the scheme"
+    "An https origin is reduced to its host"
   );
 
-  setSite("https://mozilla.org/path");
+  Assert.equal(
+    // eslint-disable-next-line sdl/no-insecure-url
+    submitAndGetError("http://example.com"),
+    "containers-site-duplicate-error",
+    "An http origin is reduced to its host"
+  );
+
+  setSite("https://mozilla.org");
   Assert.ok(
     !siteInput.hasAttribute("invalid"),
     "Typing clears the invalid state of the website field"
@@ -211,7 +234,7 @@ add_task(async function test_list_and_dialog() {
   Assert.equal(
     ContextualIdentityService.getSiteAssociation("mozilla.org"),
     work,
-    "The dialog binds the host of the given URL to the chosen container"
+    "The dialog binds the host of the given origin to the chosen container"
   );
 
   synthesizeClick(

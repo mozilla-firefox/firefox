@@ -351,7 +351,16 @@ add_task(async function test_contextualIdentity_site_associations() {
       "Filtering by an invalid store rejects"
     );
 
-    for (let site of ["", "example.com/path", "*.example.com"]) {
+    for (let site of [
+      "",
+      "example.com/path",
+      "*.example.com",
+      "https://example.com",
+      // eslint-disable-next-line sdl/no-insecure-url
+      "http://example.com",
+      "example.com:8080",
+      "user@example.com",
+    ]) {
       await browser.test.assertRejects(
         browser.contextualIdentities.setSiteAssociation({
           site,
@@ -365,6 +374,12 @@ add_task(async function test_contextualIdentity_site_associations() {
         browser.contextualIdentities.getSiteAssociation({ site }),
         `Invalid site: ${site}`,
         `${site} is rejected when getting an association`
+      );
+
+      await browser.test.assertRejects(
+        browser.contextualIdentities.removeSiteAssociation({ site }),
+        `Invalid site: ${site}`,
+        `${site} is rejected when removing an association`
       );
     }
 

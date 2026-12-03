@@ -17,7 +17,8 @@ let gContainerSelect;
 
 /**
  * The host the given input is about, or null when it cannot be associated to a
- * container. A pasted http or https URL is accepted and reduced to its host.
+ * container. Besides a bare host, an http or https origin is accepted and reduced
+ * to its host. URLs with anything beyond the origin are rejected.
  *
  * @param {string} value
  * @returns {?string}
@@ -25,16 +26,20 @@ let gContainerSelect;
 function siteFromInput(value) {
   let site = value.trim();
   if (site.includes("://")) {
-    let uri;
-    try {
-      uri = Services.io.newURI(site);
-    } catch (e) {
+    let url = URL.parse(site);
+    if (
+      !url ||
+      (url.protocol != "http:" && url.protocol != "https:") ||
+      url.username ||
+      url.password ||
+      url.port ||
+      url.pathname != "/" ||
+      url.search ||
+      url.hash
+    ) {
       return null;
     }
-    if (uri.scheme != "http" && uri.scheme != "https") {
-      return null;
-    }
-    site = uri.host;
+    site = url.hostname;
   }
   return ContextualIdentityService.normalizeSite(site);
 }
@@ -102,7 +107,7 @@ window.addEventListener("DOMContentLoaded", async () => {
     let site = siteFromInput(gSiteInput.value);
     if (!site) {
       event.preventDefault();
-      setSiteError("containers-site-invalid-error");
+      setSiteError("containers-site-invalid-error2");
       gSiteInput.focus();
       return;
     }

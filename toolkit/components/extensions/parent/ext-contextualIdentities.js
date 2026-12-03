@@ -372,7 +372,12 @@ this.contextualIdentities = class extends ExtensionAPIPersistent {
 
         async removeSiteAssociation(details) {
           checkAPIEnabled();
-          ContextualIdentityService.removeSiteAssociation(details.site);
+          let site = ContextualIdentityService.normalizeSite(details.site);
+          if (!site) {
+            throw new ExtensionError(`Invalid site: ${details.site}`);
+          }
+
+          ContextualIdentityService.removeSiteAssociation(site);
         },
 
         async getSiteAssociation(details) {
