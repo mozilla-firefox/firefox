@@ -338,7 +338,7 @@ describe("Reducers", () => {
     it("should set sov positions and state", () => {
       const positions = [
         { position: 0, assignedPartner: "amp" },
-        { position: 1, assignedPartner: "moz-sales" },
+        { position: 1, assignedPartner: "frec-boost" },
       ];
       const nextState = TopSites(undefined, {
         type: at.SOV_UPDATED,

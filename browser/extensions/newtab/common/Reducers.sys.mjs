@@ -59,7 +59,7 @@ export const INITIAL_STATE = {
       ready: false,
       positions: [
         // {position: 0, assignedPartner: "amp"},
-        // {position: 1, assignedPartner: "moz-sales"},
+        // {position: 1, assignedPartner: "frec-boost"},
       ],
     },
   },

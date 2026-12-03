@@ -149,11 +149,9 @@ const CONTILE_CACHE_VALID_FOR_FALLBACK = 3 * 60 * 60; // 3 hours in seconds
 
 // Partners of sponsored tiles.
 const SPONSORED_TILE_PARTNER_AMP = "amp";
-const SPONSORED_TILE_PARTNER_MOZ_SALES = "moz-sales";
 const SPONSORED_TILE_PARTNER_FREC_BOOST = "frec-boost";
 const SPONSORED_TILE_PARTNERS = new Set([
   SPONSORED_TILE_PARTNER_AMP,
-  SPONSORED_TILE_PARTNER_MOZ_SALES,
   SPONSORED_TILE_PARTNER_FREC_BOOST,
 ]);
 
@@ -243,7 +241,7 @@ class TopSitesTelemetry {
   }
 
   // Returns an array of strings indicating the property name (based on the
-  // provider and brand) of tiles that have been filtered e.g. ["moz-salesbrand1"]
+  // provider and brand) of tiles that have been filtered e.g. ["ampbrand1"]
   // currentTiles: The list of tiles remaining and may be displayed in new tab.
   // this.allSponsoredTiles: The original list of tiles set via setTiles prior to any filtering
   // The returned list indicated the difference between these two lists (excluding any previously filtered tiles).
@@ -1620,86 +1618,6 @@ export class TopSitesFeed {
     }
   }
 
-  /**
-   * Fetch topsites spocs from the DiscoveryStream feed.
-   *
-   * TODO: Bug 2098822 remove this unsupported feature
-   *
-   * @returns {Array} An array of sponsored tile objects.
-   */
-  fetchDiscoveryStreamSpocs() {
-    let sponsored = [];
-    const { DiscoveryStream } = this.store.getState();
-    if (DiscoveryStream) {
-      const discoveryStreamSpocs =
-        DiscoveryStream.spocs.data["sponsored-topsites"]?.items || [];
-      // Find the first component of a type and remove it from layout
-      const findSponsoredTopsitesPositions = name => {
-        for (const row of DiscoveryStream.layout) {
-          for (const component of row.components) {
-            if (component.placement?.name === name) {
-              return component.spocs.positions;
-            }
-          }
-        }
-        return null;
-      };
-
-      // Get positions from layout for now. This could be improved if we store position data in state.
-      const discoveryStreamSpocPositions =
-        findSponsoredTopsitesPositions("sponsored-topsites");
-
-      if (discoveryStreamSpocPositions?.length) {
-        function reformatImageURL(url, width, height) {
-          // Change the image URL to request a size tailored for the parent container width
-          // Also: force WebP, quality 75, no upscaling, no EXIF data
-          // Uses Thumbor: https://thumbor.readthedocs.io/en/latest/usage.html
-          // For now we wrap this in single quotes because this is being used in a url() css rule, and otherwise would cause a parsing error.
-          return `'https://img-getpocket.cdn.mozilla.net/${width}x${height}/filters:format(webp):quality(75):no_upscale():strip_exif()/${encodeURIComponent(
-            url
-          )}'`;
-        }
-
-        // We need to loop through potential spocs and set their positions.
-        // If we run out of spocs or positions, we stop.
-        // First, we need to know which array is shortest. This is our exit condition.
-        const minLength = Math.min(
-          discoveryStreamSpocPositions.length,
-          discoveryStreamSpocs.length
-        );
-        // Loop until we run out of spocs or positions.
-        for (let i = 0; i < minLength; i++) {
-          const positionIndex = discoveryStreamSpocPositions[i].index;
-          const spoc = discoveryStreamSpocs[i];
-          const link = {
-            favicon: reformatImageURL(spoc.raw_image_src, 96, 96),
-            faviconSize: 96,
-            type: "SPOC",
-            label: spoc.title || spoc.sponsor,
-            title: spoc.title || spoc.sponsor,
-            url: spoc.url,
-            flightId: spoc.flight_id,
-            id: spoc.id,
-            guid: spoc.id,
-            shim: spoc.shim,
-            // For now we are assuming position based on intended position.
-            // Actual position can shift based on other content.
-            // We send the intended position in the ping.
-            pos: positionIndex,
-            // Set this so that SPOC topsites won't be shown in the URL bar.
-            // See Bug 1822027. Note that `sponsored_position` is 1-based.
-            sponsored_position: positionIndex + 1,
-            // This is used for topsites deduping.
-            hostname: lazy.NewTabUtils.shortURL({ url: spoc.url }),
-            partner: SPONSORED_TILE_PARTNER_MOZ_SALES,
-          };
-          sponsored.push(link);
-        }
-      }
-    }
-    return sponsored;
-  }
-
   // eslint-disable-next-line max-statements
   async getLinksWithDefaults(
     isStartup = false,
@@ -1816,9 +1734,7 @@ export class TopSitesFeed {
       contileSponsored
     );
 
-    const discoverySponsored = this.fetchDiscoveryStreamSpocs();
     const frecencyBoostedSponsored = await this.fetchFrecencyBoostedSpocs();
-    this._telemetryUtility.setTiles(discoverySponsored);
 
     // Get pinned links augmented with desired properties
     let plainPinned = await this.pinnedCache.request();
@@ -1893,14 +1809,12 @@ export class TopSitesFeed {
     const [
       ,
       dedupedContileSponsored,
-      dedupedDiscoverySponsored,
       dedupedFrecent,
       dedupedFrecencyBoostedSponsored,
       dedupedDefaults,
     ] = this.dedupe.group(
       pinned,
       contileSponsored,
-      discoverySponsored,
       frecent,
       frecencyBoostedSponsored,
       notBlockedDefaultSites
@@ -1910,13 +1824,12 @@ export class TopSitesFeed {
 
     const dedupedSponsored = this._mergeSponsoredLinks({
       [SPONSORED_TILE_PARTNER_AMP]: dedupedContileSponsored,
-      [SPONSORED_TILE_PARTNER_MOZ_SALES]: dedupedDiscoverySponsored,
       [SPONSORED_TILE_PARTNER_FREC_BOOST]: dedupedFrecencyBoostedSponsored,
     });
 
     this._maybeCapSponsoredLinks(dedupedSponsored);
 
-    // This will set all extra tiles to oversold, including moz-sales.
+    // This will set all extra tiles to oversold.
     this._telemetryUtility.determineFilteredTilesAndSetToOversold(
       dedupedSponsored
     );
