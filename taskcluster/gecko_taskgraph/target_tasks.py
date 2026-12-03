@@ -1809,7 +1809,9 @@ def target_tasks_perftest_fenix_startup(full_task_graph, parameters, graph_confi
     Select perftest tasks we want to run daily for fenix startup
     """
     # Bug 2070794 - the shopify applink tests perma-fails on the bitbar p6 and s24
+    # Bug 2088754 - the shopify applink tests perma-fails on the a55
     FENIX_STARTUP_EXCLUDED_LABELS = {
+        "perftest-android-hw-a55-aarch64-shippable-startup-fenix-shopify-applink-startup",
         "perftest-android-hw-p6-aarch64-shippable-startup-fenix-shopify-applink-startup",
         "perftest-android-hw-s24-aarch64-shippable-startup-fenix-shopify-applink-startup",
     }
