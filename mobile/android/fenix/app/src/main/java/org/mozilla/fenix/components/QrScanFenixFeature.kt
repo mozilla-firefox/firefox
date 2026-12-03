@@ -142,7 +142,8 @@ class QrScanFenixFeature(
     private fun openPairingLink(pairingUrl: Uri) {
         SyncAuth.pairingLinkOpened.record(
             SyncAuth.PairingLinkOpenedExtra(
-                campaignAttributed = context.components.settings.isUserPairingCampaignAttributed
+                campaignAttributed = context.components.settings.isUserPairingCampaignAttributed,
+                entrypoint = PairingLinkEntrypoint.URL_BAR_QR_SCANNER.telemetryId,
             )
         )
         val intent = createPairingAuthCustomTabIntent(context, pairingUrl)

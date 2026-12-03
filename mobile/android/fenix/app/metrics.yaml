@@ -5977,11 +5977,19 @@ sync_auth:
           Whether this install was attributed to the pairing campaign marker
           (`pairing-signin-prompt.campaign-utm-content`).
         type: boolean
+      entrypoint:
+        description: |
+          Where the pairing link was opened from: `intent` when it was opened from outside the app
+          (for example, from the system camera), or `url_bar_qr_scanner` when it was scanned with
+          the QR code scanner in the URL bar.
+        type: string
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2068232
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2095573
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2097260
     data_reviews:
       - https://phabricator.services.mozilla.com/D334605
+      - https://github.com/mozilla-firefox/firefox/pull/474
     data_sensitivity:
       - interaction
     notification_emails:
