@@ -6,6 +6,13 @@
 // The revealed nav toolbox hides again when the pointer leaves the window
 // without crossing the content area, e.g. onto a monitor above it.
 
+const { SidebarTestUtils } = ChromeUtils.importESModule(
+  "resource://testing-common/SidebarTestUtils.sys.mjs"
+);
+
+SidebarTestUtils.init(this);
+SidebarTestUtils.restoreStateAtCleanup(window);
+
 add_setup(async function () {
   await SpecialPowers.pushPrefEnv({
     set: [["browser.fullscreen.autohide", true]],
@@ -107,5 +114,68 @@ add_task(
       !FullScreen.navToolboxHidden,
       "Returning to the launcher's edge reveals the chrome again"
     );
+  }
+);
+
+// With a panel open, the panel rather than the launcher sits at the launcher's
+// edge while the chrome is collapsed. Revealing the launcher moves the pointer
+// from the panel's document into the browser window's, which is not leaving
+// the window (bug 2095284).
+add_task(
+  { skip_if: () => !CustomizableUI.verticalTabsEnabled },
+  async function test_move_from_sidebar_panel_to_launcher() {
+    await SidebarTestUtils.waitForInitialized(window);
+    await SidebarTestUtils.showPanel(window, "viewBookmarksSidebar");
+    const { browser: panelBrowser, sidebarContainer } = SidebarController;
+    const y = Math.round(window.innerHeight / 2);
+    const moveToEdge = () =>
+      EventUtils.synthesizeMouse(document.documentElement, 0, y, {
+        type: "mousemove",
+      });
+    const waitForToolbox = state =>
+      TestUtils.topicObserved(
+        "fullscreen-nav-toolbox",
+        (subject, data) => data == state
+      );
+
+    EventUtils.synthesizeMouseAtCenter(gBrowser.tabpanels, {
+      type: "mousemove",
+    });
+    if (!FullScreen.navToolboxHidden) {
+      let onToolboxHidden = waitForToolbox("hidden");
+      FullScreen.hideNavToolbox();
+      await onToolboxHidden;
+    }
+    await SidebarController.waitUntilStable();
+    is(
+      document.elementFromPoint(0, y),
+      panelBrowser,
+      "The panel sits at the launcher's edge while the chrome is collapsed"
+    );
+
+    let onPanelMouseOut = BrowserTestUtils.waitForEvent(
+      panelBrowser.contentWindow,
+      "mouseout",
+      false,
+      event => !event.relatedTarget
+    );
+    let onToolboxShown = waitForToolbox("shown");
+    moveToEdge();
+    await onToolboxShown;
+    await SidebarController.waitUntilStable();
+    ok(
+      sidebarContainer.contains(document.elementFromPoint(0, y)),
+      "The revealed launcher is under the pointer"
+    );
+
+    moveToEdge();
+    await onPanelMouseOut;
+    await new Promise(resolve => requestAnimationFrame(resolve));
+    ok(
+      !FullScreen.navToolboxHidden,
+      "Moving from the panel onto the launcher keeps the chrome shown"
+    );
+
+    SidebarTestUtils.closePanel(window);
   }
 );

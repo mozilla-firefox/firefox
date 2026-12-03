@@ -1003,9 +1003,15 @@ var FullScreen = {
 
   // The pointer can leave the window from the toolbox without crossing the
   // content area, e.g. onto a monitor above it. On macOS that is also how it
-  // reaches the revealed menubar, which should keep the toolbox up.
+  // reaches the revealed menubar, which should keep the toolbox up. Mouseouts
+  // from in-process subdocuments such as the sidebar panel also lack a
+  // relatedTarget when the pointer moves into this document, so ignore them.
   _onWindowMouseOut(aEvent) {
-    if (!aEvent.relatedTarget && !this._menubarShift) {
+    if (
+      !aEvent.relatedTarget &&
+      aEvent.originalTarget.ownerDocument == document &&
+      !this._menubarShift
+    ) {
       this.hideNavToolbox(true);
     }
   },
