@@ -1388,6 +1388,13 @@ JSObject* XrayTraits::attachExpandoObject(JSContext* cx, HandleObject target,
                                           nsIPrincipal* origin) {
   // Make sure the compartments are sane.
   MOZ_ASSERT(js::IsObjectInContextCompartment(target, cx));
+  // The DOM interface instanceof fast path relies on expandos living in the
+  // target's realm.
+  MOZ_ASSERT(JS::GetCurrentRealmOrNull(cx) == js::GetNonCCWObjectRealm(target));
+  if (IsInterfaceObject(target) ||
+      target == JS::GetRealmFunctionPrototype(cx)) {
+    RealmPrivate::Get(target)->hasInterfaceChainExpando = true;
+  }
   if (exclusiveWrapper) {
     MOZ_ASSERT(!js::IsObjectInContextCompartment(exclusiveWrapper, cx));
     MOZ_ASSERT(JS_IsGlobalObject(exclusiveWrapperGlobal));
@@ -2164,6 +2171,78 @@ const char* XrayWrapper<Base, Traits>::className(JSContext* cx,
   return Traits::className(cx, wrapper, Base::singleton);
 }
 
+// Answers `v instanceof wrapper` for the permissive Xray of a DOM interface
+// object and a DOM Xray |v|, without going through the Xray machinery.
+// Returns false if the fast path doesn't apply.
+//
+// Because Xrays only expose the native prototype chain, as long as no expando
+// has been created in the target's realm on a DOM interface object or on the
+// Function.prototype at the end of its chain (which is the only way an Xray to
+// one can see @@hasInstance, including on its ancestors) and no Xray's
+// prototype has been set, the answer comes down to whether the DOM object
+// implements the interface, as in InterfaceIsInstance. Walking the prototype
+// chain is not required.
+//
+// Unlike InterfaceIsInstance this only applies when the DOM object is in the
+// same realm as the interface object. Otherwise the prototype objects differ
+// and the answer is false even if the object implements the interface.
+static bool TryDOMInterfaceXrayInstanceOf(JSObject* wrapper, const JS::Value& v,
+                                          bool* bp) {
+  JSObject* target = DOMXrayTraits::getTargetObject(wrapper);
+  if (!IsInterfaceObject(target)) {
+    return false;
+  }
+
+  RealmPrivate* realmPrivate = RealmPrivate::Get(target);
+  if (realmPrivate->hasInterfaceChainExpando ||
+      realmPrivate->hasXrayPrototypeOverride) {
+    return false;
+  }
+
+  const DOMInterfaceInfo* interfaceInfo = InterfaceInfoFromObject(target);
+  if (interfaceInfo->mPrototypeID == prototypes::id::_ID_Count) {
+    return false;
+  }
+
+  if (!v.isObject()) {
+    *bp = false;
+    return true;
+  }
+
+  JSObject* obj = &v.toObject();
+  if (!js::IsProxy(obj) ||
+      js::GetProxyHandler(obj) != &PermissiveXrayDOM::singleton) {
+    return false;
+  }
+
+  JSObject* instance =
+      js::UncheckedUnwrap(obj, /* stopAtWindowProxy = */ false);
+  if (js::GetNonCCWObjectRealm(instance) != js::GetNonCCWObjectRealm(target)) {
+    return false;
+  }
+
+  const DOMJSClass* domClass = GetDOMClass(instance);
+  if (!domClass) {
+    return false;
+  }
+
+  *bp = domClass->mInterfaceChain[interfaceInfo->mDepth] ==
+        interfaceInfo->mPrototypeID;
+  return true;
+}
+
+template <typename Base, typename Traits>
+bool XrayWrapper<Base, Traits>::instanceOf(JSContext* cx,
+                                           JS::HandleObject wrapper,
+                                           JS::HandleValue v, bool* bp) const {
+  if constexpr (std::is_same_v<Traits, DOMXrayTraits>) {
+    if (this == &singleton && TryDOMInterfaceXrayInstanceOf(wrapper, v, bp)) {
+      return true;
+    }
+  }
+  return Base::instanceOf(cx, wrapper, v, bp);
+}
+
 template <typename Base, typename Traits>
 bool XrayWrapper<Base, Traits>::getPrototype(
     JSContext* cx, JS::HandleObject wrapper,
@@ -2244,6 +2323,7 @@ bool XrayWrapper<Base, Traits>::setPrototype(JSContext* cx,
     return false;
   }
   JS_SetReservedSlot(expando, JSSLOT_EXPANDO_PROTOTYPE, v);
+  RealmPrivate::Get(target)->hasXrayPrototypeOverride = true;
   return result.succeed();
 }
 

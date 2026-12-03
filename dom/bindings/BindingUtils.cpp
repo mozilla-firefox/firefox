@@ -739,12 +739,28 @@ bool DefineConstants(JSContext* cx, JS::Handle<JSObject*> obj,
   return true;
 }
 
+// The instanceof fast path for Xrays to DOM interface objects assumes that no
+// interface object or interface prototype object natively has an
+// @@hasInstance property. See TryDOMInterfaceXrayInstanceOf.
+template <typename Spec>
+static inline void AssertNoHasInstance(const Spec* spec) {
+#ifdef DEBUG
+  for (; spec->name; spec++) {
+    MOZ_ASSERT(!spec->name.isSymbol() ||
+                   spec->name.symbol() != JS::SymbolCode::hasInstance,
+               "DOM interfaces must not define @@hasInstance");
+  }
+#endif
+}
+
 static inline bool Define(JSContext* cx, JS::Handle<JSObject*> obj,
                           const JSFunctionSpec* spec) {
+  AssertNoHasInstance(spec);
   return JS_DefineFunctions(cx, obj, spec);
 }
 static inline bool Define(JSContext* cx, JS::Handle<JSObject*> obj,
                           const JSPropertySpec* spec) {
+  AssertNoHasInstance(spec);
   return JS_DefineProperties(cx, obj, spec);
 }
 static inline bool Define(JSContext* cx, JS::Handle<JSObject*> obj,

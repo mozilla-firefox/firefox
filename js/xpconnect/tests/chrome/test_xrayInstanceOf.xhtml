@@ -1,0 +1,244 @@
+<?xml version="1.0"?>
+<?xml-stylesheet type="text/css" href="chrome://global/skin"?>
+<?xml-stylesheet type="text/css" href="chrome://mochikit/content/tests/SimpleTest/test.css"?>
+<!--
+https://bugzilla.mozilla.org/show_bug.cgi?id=2089063
+-->
+<window title="Mozilla Bug 2089063"
+        xmlns="http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul">
+  <script src="chrome://mochikit/content/tests/SimpleTest/SimpleTest.js"/>
+
+  <body xmlns="http://www.w3.org/1999/xhtml">
+  <a href="https://bugzilla.mozilla.org/show_bug.cgi?id=2089063"
+     target="_blank">Mozilla Bug 2089063</a>
+  </body>
+
+  <script type="application/javascript">
+  <![CDATA[
+
+  // This tests the instanceof operator itself, so isInstance() isn't a
+  // substitute.
+  /* eslint-disable mozilla/use-isInstance */
+
+  /** Test for instanceof with Xrays to DOM interface objects on the right. */
+  SimpleTest.waitForExplicitFinish();
+
+  const SVG_NS = "http://www.w3.org/2000/svg";
+
+  function makeNodes(win) {
+    let doc = win.document;
+    return {
+      img: doc.createElement("img"),
+      div: doc.createElement("div"),
+      canvas: doc.createElement("canvas"),
+      svg: doc.createElementNS(SVG_NS, "svg"),
+      text: doc.createTextNode("x"),
+    };
+  }
+
+  function checkInstanceOf(win) {
+    let n = makeNodes(win);
+    for (let i = 0; i < 100; i++) {
+      is(n.img instanceof win.HTMLImageElement, true, "img is HTMLImageElement");
+      is(n.img instanceof win.HTMLElement, true, "img is HTMLElement");
+      is(n.img instanceof win.Element, true, "img is Element");
+      is(n.img instanceof win.Node, true, "img is Node");
+      is(n.img instanceof win.EventTarget, true, "img is EventTarget");
+      is(n.img instanceof win.SVGElement, false, "img is not SVGElement");
+      is(n.img instanceof win.HTMLCanvasElement, false, "img is not canvas");
+      is(n.div instanceof win.HTMLImageElement, false, "div is not img");
+      is(n.div instanceof win.HTMLElement, true, "div is HTMLElement");
+      is(n.canvas instanceof win.HTMLCanvasElement, true, "canvas is canvas");
+      is(n.svg instanceof win.SVGElement, true, "svg is SVGElement");
+      is(n.svg instanceof win.HTMLElement, false, "svg is not HTMLElement");
+      is(n.text instanceof win.Node, true, "text is Node");
+      is(n.text instanceof win.Element, false, "text is not Element");
+      is(1 instanceof win.Node, false, "number is not Node");
+      is(undefined instanceof win.Node, false, "undefined is not Node");
+      is({} instanceof win.Node, false, "plain object is not Node");
+      is(win instanceof win.Window, true, "window is Window");
+      is(win instanceof win.EventTarget, true, "window is EventTarget");
+      is(win.document instanceof win.Document, true, "document is Document");
+      is(win.document instanceof win.Node, true, "document is Node");
+      is(win.document instanceof win.Element, false, "document is not Element");
+      is(win.HTMLImageElement.prototype instanceof win.HTMLElement, true,
+         "prototype object inherits from HTMLElement");
+      is(win.HTMLImageElement.prototype instanceof win.HTMLImageElement, false,
+         "prototype object is not an instance");
+    }
+  }
+
+  // An object from another window is not an instance, even if it implements
+  // the interface, because the prototype objects differ.
+  function checkCrossWindow(w1, w2) {
+    let n1 = makeNodes(w1);
+    let n2 = makeNodes(w2);
+    for (let i = 0; i < 100; i++) {
+      is(n1.div instanceof w1.HTMLElement, true, "same window, w1");
+      is(n2.div instanceof w2.HTMLElement, true, "same window, w2");
+      is(n2.div instanceof w1.HTMLElement, false, "div from w2 vs w1 HTMLElement");
+      is(n1.div instanceof w2.HTMLElement, false, "div from w1 vs w2 HTMLElement");
+      is(n2.img instanceof w1.Node, false, "img from w2 vs w1 Node");
+      is(n2.svg instanceof w1.SVGElement, false, "svg from w2 vs w1 SVGElement");
+      is(w2 instanceof w1.Window, false, "w2 vs w1 Window");
+      is(w2 instanceof w2.Window, true, "w2 vs w2 Window");
+      is(w2.document instanceof w1.Document, false, "w2 document vs w1 Document");
+    }
+  }
+
+  // Run the check enough times from a single site to reach the JIT tiers.
+  function hot(a, A, expected) {
+    let result;
+    for (let i = 0; i < 2000; i++) {
+      result = a instanceof A;
+      if (result !== expected) {
+        break;
+      }
+    }
+    is(result, expected, "hot instanceof");
+  }
+
+  function go() {
+    checkCrossWindow(document.getElementById("ifr1").contentWindow,
+                     document.getElementById("ifr2").contentWindow);
+
+    // Nothing has defined @@hasInstance in this window.
+    checkInstanceOf(document.getElementById("ifr1").contentWindow);
+
+    // Page-defined @@hasInstance is invisible through Xrays.
+    let win2 = document.getElementById("ifr2").contentWindow;
+    win2.wrappedJSObject.eval(`
+      Object.defineProperty(HTMLImageElement, Symbol.hasInstance,
+                            {value: () => true, configurable: true});
+      Object.setPrototypeOf(HTMLElement, {});
+    `);
+    checkInstanceOf(win2);
+
+    // @@hasInstance defined through the Xray is visible, and doesn't break
+    // the other interfaces.
+    let win3 = document.getElementById("ifr3").contentWindow;
+    let n = makeNodes(win3);
+    is(n.div instanceof win3.HTMLImageElement, false, "before defining");
+    Object.defineProperty(win3.HTMLImageElement, Symbol.hasInstance,
+                          {value: v => v === n.div, configurable: true});
+    is(n.div instanceof win3.HTMLImageElement, true, "after defining");
+    is(n.img instanceof win3.HTMLImageElement, false, "after defining, img");
+    is(n.img instanceof win3.HTMLElement, true, "other interface still works");
+
+    // @@hasInstance defined through the Xray on an ancestor interface object
+    // is found by instanceof on a derived interface, including after the check
+    // has been run many times.
+    let win6 = document.getElementById("ifr6").contentWindow;
+    let n6 = makeNodes(win6);
+    hot(n6.img, win6.HTMLImageElement, true);
+    hot(n6.div, win6.HTMLImageElement, false);
+    Object.defineProperty(win6.HTMLElement, Symbol.hasInstance,
+                          {value: v => v === n6.div, configurable: true});
+    hot(n6.div, win6.HTMLImageElement, true);
+    hot(n6.img, win6.HTMLImageElement, false);
+    hot(n6.img, win6.HTMLElement, false);
+    hot(n6.text, win6.Node, true);
+
+    // An expando created on an interface object for another property also
+    // leaves the answers correct.
+    let win7 = document.getElementById("ifr7").contentWindow;
+    let n7 = makeNodes(win7);
+    hot(n7.img, win7.HTMLImageElement, true);
+    win7.HTMLElement.expando = 1;
+    hot(n7.img, win7.HTMLImageElement, true);
+    hot(n7.div, win7.HTMLImageElement, false);
+    checkInstanceOf(win7);
+
+    // @@hasInstance defined by the page on its own objects isn't visible
+    // through Xrays and doesn't change the answers.
+    let win8 = document.getElementById("ifr8").contentWindow;
+    let n8 = makeNodes(win8);
+    hot(n8.img, win8.HTMLImageElement, true);
+    win8.wrappedJSObject.eval(`
+      Object.defineProperty(HTMLElement, Symbol.hasInstance,
+                            {value: () => false, configurable: true});
+      class Unrelated { static [Symbol.hasInstance]() { return true; } }
+    `);
+    hot(n8.img, win8.HTMLImageElement, true);
+    hot(n8.img, win8.HTMLElement, true);
+    hot(n8.div, win8.HTMLImageElement, false);
+
+    // Setting the prototype of an Xray changes the prototype chain that
+    // instanceof sees.
+    let win4 = document.getElementById("ifr4").contentWindow;
+    let n4 = makeNodes(win4);
+    is(n4.div instanceof win4.HTMLImageElement, false, "before setPrototypeOf");
+    Object.setPrototypeOf(n4.div, win4.HTMLImageElement.prototype);
+    is(n4.div instanceof win4.HTMLImageElement, true, "after setPrototypeOf");
+    is(n4.div instanceof win4.HTMLDivElement, false, "no longer a div by chain");
+    is(n4.img instanceof win4.HTMLImageElement, true, "other node unaffected");
+    is(n4.canvas instanceof win4.HTMLImageElement, false, "canvas unaffected");
+
+    // The same applies to a prototype object further up the chain.
+    let win5 = document.getElementById("ifr5").contentWindow;
+    let n5 = makeNodes(win5);
+    is(n5.div instanceof win5.HTMLImageElement, false, "before setPrototypeOf");
+    Object.setPrototypeOf(win5.HTMLDivElement.prototype,
+                          win5.HTMLImageElement.prototype);
+    is(n5.div instanceof win5.HTMLImageElement, true, "via the prototype");
+    is(n5.div instanceof win5.HTMLDivElement, true, "still a div");
+    is(n5.text instanceof win5.HTMLImageElement, false, "text unaffected");
+
+    // Realms are independent.
+    checkInstanceOf(document.getElementById("ifr1").contentWindow);
+
+    let win9 = document.getElementById("ifr9").contentWindow;
+    Object.defineProperty(win9.Function.prototype, Symbol.hasInstance, {
+      value: () => true,
+      configurable: true,
+    });
+    is(1 instanceof win9.HTMLImageElement, true, "always returns true");
+
+    let win10 = document.getElementById("ifr10").contentWindow;
+    Object.defineProperty(win10.Object.prototype, Symbol.hasInstance, {
+      value: () => true,
+      configurable: true,
+    });
+    // Function.prototype has its own @@hasInstance, so this is never found.
+    is(1 instanceof win10.HTMLImageElement, false, "Object.prototype expando");
+
+    // An interface object with no interface prototype object, such as
+    // NodeFilter, can't use the fast path. ifr1 hasn't been modified so the
+    // realm flags that would disable the fast path are not set.
+    let win1 = document.getElementById("ifr1").contentWindow;
+    let n1 = makeNodes(win1);
+    for (let i = 0; i < 100; i++) {
+      let threw = false;
+      try {
+        n1.div instanceof win1.NodeFilter;
+      } catch (e) {
+        threw = e.name == "TypeError";
+      }
+      is(threw, true, "DOM node instanceof NodeFilter throws");
+      is(1 instanceof win1.NodeFilter, false, "number instanceof NodeFilter");
+    }
+
+    SimpleTest.finish();
+  }
+
+  let loaded = 0;
+  function frameLoaded() {
+    if (++loaded == 10) {
+      go();
+    }
+  }
+
+  ]]>
+  </script>
+
+  <iframe id="ifr1" onload="frameLoaded();" src="http://example.org/tests/js/xpconnect/tests/mochitest/file_empty.html" />
+  <iframe id="ifr2" onload="frameLoaded();" src="http://example.org/tests/js/xpconnect/tests/mochitest/file_empty.html" />
+  <iframe id="ifr3" onload="frameLoaded();" src="http://example.org/tests/js/xpconnect/tests/mochitest/file_empty.html" />
+  <iframe id="ifr4" onload="frameLoaded();" src="http://example.org/tests/js/xpconnect/tests/mochitest/file_empty.html" />
+  <iframe id="ifr5" onload="frameLoaded();" src="http://example.org/tests/js/xpconnect/tests/mochitest/file_empty.html" />
+  <iframe id="ifr6" onload="frameLoaded();" src="http://example.org/tests/js/xpconnect/tests/mochitest/file_empty.html" />
+  <iframe id="ifr7" onload="frameLoaded();" src="http://example.org/tests/js/xpconnect/tests/mochitest/file_empty.html" />
+  <iframe id="ifr8" onload="frameLoaded();" src="http://example.org/tests/js/xpconnect/tests/mochitest/file_empty.html" />
+  <iframe id="ifr9" onload="frameLoaded();" src="http://example.org/tests/js/xpconnect/tests/mochitest/file_empty.html" />
+  <iframe id="ifr10" onload="frameLoaded();" src="http://example.org/tests/js/xpconnect/tests/mochitest/file_empty.html" />
+</window>

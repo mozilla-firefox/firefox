@@ -438,6 +438,8 @@ class XrayWrapper : public Base {
                                js::ESClass* cls) const override;
   virtual const char* className(JSContext* cx,
                                 JS::HandleObject proxy) const override;
+  virtual bool instanceOf(JSContext* cx, JS::HandleObject wrapper,
+                          JS::HandleValue v, bool* bp) const override;
 
   static const XrayWrapper singleton;
 

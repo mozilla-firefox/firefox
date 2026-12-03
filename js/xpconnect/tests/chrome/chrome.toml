@@ -212,6 +212,8 @@ support-files = [
 
 ["test_wrappers.xhtml"]
 
+["test_xrayInstanceOf.xhtml"]
+
 ["test_xrayLargeTypedArray.html"]
 skip-if = [
   "arch == 'x86'", # Large ArrayBuffers not supported on 32-bit.

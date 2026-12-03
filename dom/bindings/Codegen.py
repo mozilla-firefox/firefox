@@ -2976,6 +2976,14 @@ class MethodDefiner(PropertyDefiner):
     @staticmethod
     def formatSpec(fields):
         if fields[0].startswith("@@"):
+            # The instanceof fast path for Xrays to interface objects assumes
+            # that no interface object or interface prototype object natively
+            # has an @@hasInstance property. See TryDOMInterfaceXrayInstanceOf.
+            if fields[0] == "@@hasInstance":
+                raise TypeError(
+                    "Can't define @@hasInstance on an interface or interface "
+                    "prototype object"
+                )
             fields = (fields[0][2:],) + fields[1:]
             return "  JS_SYM_FNSPEC(%s, %s, %s, %s, %s, %s)" % fields
         return '  JS_FNSPEC("%s", %s, %s, %s, %s, %s)' % fields
