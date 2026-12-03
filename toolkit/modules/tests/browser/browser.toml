@@ -20,6 +20,8 @@ tags = "bleedover"
 
 ["browser_EyeDropper_cancel.js"]
 
+["browser_EyeDropper_resize.js"]
+
 ["browser_Finder.js"]
 
 ["browser_FinderHighlighter.js"]

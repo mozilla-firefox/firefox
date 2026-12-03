@@ -26,15 +26,27 @@ const PAGE_URL =
     <div style="background:rgb(255, 200, 0)"></div>
   </body>`);
 
+/**
+ * Waits for the eyedropper to be shown with a screenshot of the page, i.e.
+ * with its magnifier showing a color, and returns its root element.
+ *
+ * @param {Document} aDoc The browser window's document.
+ * @returns {Promise<Element>}
+ */
 async function waitForEyeDropperOpen(aDoc) {
-  let eyeDropperHost = null;
+  let eyeDropper = null;
   await TestUtils.waitForCondition(() => {
-    eyeDropperHost = aDoc.querySelector(".eyedropper-host");
-    return eyeDropperHost?.matches(":popover-open");
-  }, "Wait for EyeDropper open");
-  return eyeDropperHost?.openOrClosedShadowRoot?.querySelector(
-    ".eye-dropper-root"
-  );
+    const eyeDropperHost = aDoc.querySelector(".eyedropper-host");
+    if (!eyeDropperHost?.matches(":popover-open")) {
+      return false;
+    }
+    eyeDropper =
+      eyeDropperHost.openOrClosedShadowRoot?.querySelector(".eye-dropper-root");
+    return (
+      eyeDropper && !eyeDropper.hidden && !eyeDropper.hasAttribute("disabled")
+    );
+  }, "Wait for EyeDropper open with a color shown");
+  return eyeDropper;
 }
 
 /**
@@ -101,4 +113,71 @@ function watchPageInput(aBrowser) {
  */
 function readPageInput(aBrowser) {
   return SpecialPowers.spawn(aBrowser, [], () => content.__seen.slice());
+}
+
+/**
+ * Waits for the magnifier to be shown and checks that it is centered on the
+ * given position in the page, allowing for it being rounded to a whole pixel.
+ *
+ * @param {Element} aEyeDropper The root element of the eyedropper.
+ * @param {XULBrowserElement} aBrowser The browser the eyedropper is shown over.
+ * @param {number} [aOffsetX] The expected horizontal position, in CSS pixels
+ *        from the left of the browser. Defaults to the middle of the browser.
+ * @param {number} [aOffsetY] The expected vertical position, in CSS pixels
+ *        from the top of the browser. Defaults to the middle of the browser.
+ */
+async function checkMagnifierPosition(
+  aEyeDropper,
+  aBrowser,
+  aOffsetX,
+  aOffsetY
+) {
+  let magnifierCenter = await getMagnifierCenter(aEyeDropper);
+  const browserRect = aBrowser.getBoundingClientRect();
+  aOffsetX ??= browserRect.width / 2;
+  aOffsetY ??= browserRect.height / 2;
+  // The position is rounded down to a whole pixel.
+  Assert.lessOrEqual(
+    Math.abs(magnifierCenter.x - (browserRect.left + aOffsetX)),
+    1,
+    "The magnifier is horizontally centered on the cursor"
+  );
+  Assert.lessOrEqual(
+    Math.abs(magnifierCenter.y - (browserRect.top + aOffsetY)),
+    1,
+    "The magnifier is vertically centered on the cursor"
+  );
+}
+
+/**
+ * Waits for the magnifier to be shown and checks that both the label and the
+ * magnifier show the given color, i.e. the color under the cursor.
+ *
+ * @param {Element} aEyeDropper The root element of the eyedropper.
+ * @param {{r: number, g: number, b: number}} aColor The expected color, each
+ *        component in the 0..255 range.
+ */
+async function checkEyeDropperDisplayedColor(aEyeDropper, aColor) {
+  const toHexString = ({ r, g, b }) => {
+    return "#" + [r, g, b].map(c => c.toString(16).padStart(2, "0")).join("");
+  };
+  const toRGBString = ({ r, g, b }) => {
+    return `rgb(${r}, ${g}, ${b})`;
+  };
+  await TestUtils.waitForCondition(
+    () => !aEyeDropper.hidden,
+    "Wait for the magnifier to be shown"
+  );
+  const colorValue = aEyeDropper.querySelector(".eye-dropper-color-value");
+  is(
+    colorValue.textContent,
+    toHexString(aColor),
+    `The label shows the color on the cursor`
+  );
+  const colorPreview = aEyeDropper.querySelector(".eye-dropper-color-preview");
+  is(
+    colorPreview.style.backgroundColor,
+    toRGBString(aColor),
+    `The magnifier shows the color on the cursor`
+  );
 }

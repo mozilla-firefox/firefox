@@ -128,25 +128,20 @@ export class EyeDropper {
     }
     gActiveEyeDroppers.set(this.#window, this);
 
-    this.#pageRect = this.#browser.getBoundingClientRect();
-    const browsingContext = this.#browser.browsingContext;
-    // Rendered at the full zoom so that one pixel of the snapshot is one CSS
-    // pixel of the browser window.
-    this.#screenshot = await browsingContext.currentWindowGlobal.drawSnapshot(
-      null,
-      browsingContext.fullZoom,
-      "rgb(255, 255, 255)"
-    );
-    if (!this.#resolvePick) {
-      return promise;
-    }
-
     await this.#buildMagnifier();
     if (!this.#resolvePick) {
       return promise;
     }
 
-    const { x, y } = this.#initialPosition;
+    this.#pageRect = this.#browser.getBoundingClientRect();
+    for (const name of ["left", "top", "width", "height"]) {
+      this.#host.style.setProperty(
+        `--eyedropper-page-${name}`,
+        `${this.#pageRect[name]}px`
+      );
+    }
+
+    const { x, y } = this.#lastPointerPosition;
     this.#moveTo(x, y);
     this.#addInputListeners();
     this.#host.showPopover();
@@ -155,12 +150,12 @@ export class EyeDropper {
   }
 
   /**
-   * Where the cursor last was over the page, or the middle of the page if it
-   * is elsewhere, e.g. when the eyedropper was opened from the keyboard.
+   * Where the cursor last was over the content area, or the middle of the
+   * content area if it is elsewhere, e.g. when the cursor was on browser UI.
    *
    * @returns {{x: number, y: number}} In CSS pixels, relative to the window.
    */
-  get #initialPosition() {
+  get #lastPointerPosition() {
     const x = {};
     const y = {};
     this.#window.windowUtils.getLastOverWindowPointerLocationInCSSPixels(x, y);
@@ -193,6 +188,21 @@ export class EyeDropper {
     resolvePick?.(color);
   }
 
+  async #updateScreenshot() {
+    const browsingContext = this.#browser.browsingContext;
+    // Rendered at the full zoom so that one pixel of the snapshot is one CSS
+    // pixel of the browser window.
+    this.#screenshot = await browsingContext.currentWindowGlobal.drawSnapshot(
+      null,
+      browsingContext.fullZoom,
+      "rgb(255, 255, 255)"
+    );
+
+    // Update magnifier position
+    const { x, y } = this.#lastPointerPosition;
+    this.#moveTo(x, y);
+  }
+
   async #buildMagnifier() {
     const doc = this.#browser.ownerDocument;
     const createElement = (tagName, className, parent) => {
@@ -218,12 +228,7 @@ export class EyeDropper {
       doc.body ?? doc.documentElement
     );
     this.#host.popover = "manual";
-    for (const name of ["left", "top", "width", "height"]) {
-      this.#host.style.setProperty(
-        `--eyedropper-page-${name}`,
-        `${this.#pageRect[name]}px`
-      );
-    }
+
     const shadowRoot = this.#host.attachShadow({ mode: "closed" });
     const link = createElement("link", null, shadowRoot);
     link.rel = "stylesheet";
@@ -325,16 +330,31 @@ export class EyeDropper {
     this.#browser.addEventListener("FullZoomChange", listener, options);
 
     // The screenshot no longer matches what is shown once the page is resized,
-    // be it with the window or not, e.g. when a sidebar is opened.
-    const resizeObserver = new this.#window.ResizeObserver(([entry]) => {
-      const [{ inlineSize, blockSize }] = entry.borderBoxSize;
-      // Also called once when starting to observe.
-      if (
-        inlineSize !== this.#pageRect.width ||
-        blockSize !== this.#pageRect.height
-      ) {
-        this.#finish(null);
+    // be it with the window or not, e.g. when a sidebar is opened. So the
+    // eyedropper shows no color and picks none, until a new screenshot is
+    // taken at the new size.
+    const resizeObserver = new this.#window.ResizeObserver(async () => {
+      // Update size and make old screenshot stale.
+      this.#pageRect = this.#browser.getBoundingClientRect();
+      for (const name of ["left", "top", "width", "height"]) {
+        this.#host.style.setProperty(
+          `--eyedropper-page-${name}`,
+          `${this.#pageRect[name]}px`
+        );
       }
+
+      this.#screenshot = null;
+
+      // Update magnifier position
+      const { x, y } = this.#lastPointerPosition;
+      this.#moveTo(x, y);
+
+      // Resize observations run before the refresh driver sends the new size
+      // to the content process. Taking the screenshot from a later task makes
+      // sure it is taken at the new size.
+      Services.tm.dispatchToMainThread(() => {
+        this.#updateScreenshot();
+      });
     });
     resizeObserver.observe(this.#browser);
     signal.addEventListener("abort", () => resizeObserver.disconnect(), {
