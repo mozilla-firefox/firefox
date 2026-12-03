@@ -1958,8 +1958,8 @@ bool FilterNodeTableTransferSoftware::FillLookupTableImpl(
     uint32_t k = (i * (tvLength - 1)) / 255;
     Float v1 = aTableValues[k];
     Float v2 = aTableValues[std::min(k + 1, tvLength - 1)];
-    int32_t val = int32_t(255 * (v1 + (i / 255.0f - k / float(tvLength - 1)) *
-                                          (tvLength - 1) * (v2 - v1)));
+    int32_t val = NS_lround(255 * (v1 + (i / 255.0f - k / float(tvLength - 1)) *
+                                            (tvLength - 1) * (v2 - v1)));
     aTable[i] = std::clamp(val, 0, 255);
   }
   return true;
