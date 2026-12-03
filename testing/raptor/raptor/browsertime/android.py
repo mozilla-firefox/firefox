@@ -162,9 +162,6 @@ class BrowsertimeAndroid(PerftestAndroid, Browsertime):
             # This is needed as geckoview is crashing on shutdown and is throwing
             # marionette errors similar to 1768889
             args_list.extend(["--ignoreShutdownFailures", "true"])
-            # geckodriver clears app data on startup, so GeckoView Example's
-            # notification permission dialog can't be pre-granted away.
-            args_list.extend(["--android.verifyForeground", "false"])
 
         if self.config["app"] == "fenix":
             # See bug 1768889

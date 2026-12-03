@@ -34,8 +34,7 @@ class SupportMeasurements {
       os.type() == "Windows_NT" && /10.0.2[2-9]/.test(os.release());
 
     this.isAndroid =
-      context.options.android?.enabled === true ||
-      context.options.android?.enabled === "true";
+      context.options.android && context.options.android.enabled == "true";
     this.application = context.options.browser;
 
     if (this.isAndroid) {
