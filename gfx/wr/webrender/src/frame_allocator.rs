@@ -120,6 +120,12 @@ impl FrameAllocator {
         unsafe { Global.grow(ptr, old_layout, new_layout) }
     }
 
+    #[cold]
+    #[inline(never)]
+    fn shrink_fallback(ptr: NonNull<u8>, old_layout: Layout, new_layout: Layout) -> Result<NonNull<[u8]>, AllocError> {
+        unsafe { Global.shrink(ptr, old_layout, new_layout) }
+    }
+
     #[cfg(not(debug_assertions))]
     fn check_frame_id(&self) {}
 
@@ -213,7 +219,7 @@ unsafe impl Allocator for FrameAllocator {
         new_layout: Layout
     ) -> Result<NonNull<[u8]>, AllocError> {
         if self.inner.is_null() {
-            return FrameAllocator::grow_fallback(ptr, old_layout, new_layout);
+            return FrameAllocator::shrink_fallback(ptr, old_layout, new_layout);
         }
 
         self.check_frame_id();
@@ -472,4 +478,12 @@ fn frame_memory_simple() {
     });
 
     handle.join().unwrap();
+}
+
+#[test]
+fn frame_allocator_fallback_shrink() {
+    let mut v: FrameVec<u32> = FrameAllocator::fallback().new_vec_with_capacity(1024);
+    v.push(1);
+    v.shrink_to_fit();
+    assert_eq!(&v[..], &[1]);
 }
