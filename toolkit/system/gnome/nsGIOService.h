@@ -14,7 +14,7 @@ class nsGIOService final : public nsIGIOService {
   ~nsGIOService() = default;
 
  public:
-  NS_DECL_ISUPPORTS
+  NS_DECL_THREADSAFE_ISUPPORTS
   NS_DECL_NSIGIOSERVICE
 };
 

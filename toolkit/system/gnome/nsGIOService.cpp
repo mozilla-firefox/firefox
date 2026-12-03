@@ -144,7 +144,7 @@ MozAppLaunchContext* moz_app_launch_context_new(const char* activation_token) {
 
 class nsFlatpakHandlerApp : public nsIHandlerApp {
  public:
-  NS_DECL_ISUPPORTS
+  NS_DECL_THREADSAFE_ISUPPORTS
   NS_DECL_NSIHANDLERAPP
   nsFlatpakHandlerApp() = default;
 
@@ -322,7 +322,7 @@ nsGIOHandlerApp::GetMozIconURL(nsACString& _retval) {
 
 class nsGIOMimeApp final : public nsIGIOMimeApp {
  public:
-  NS_DECL_ISUPPORTS
+  NS_DECL_THREADSAFE_ISUPPORTS
   NS_DECL_NSIHANDLERAPP
   NS_DECL_NSIGIOMIMEAPP
 
