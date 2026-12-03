@@ -1011,8 +1011,7 @@ bool BlobURLProtocolHandler::GetBlobURLPrincipal(nsIURI* aURI,
 
 bool BlobURLProtocolHandler::IsBlobURLBroadcastPrincipal(
     nsIPrincipal* aPrincipal) {
-  return aPrincipal->IsSystemPrincipal() ||
-         aPrincipal->GetIsAddonOrExpandedAddonPrincipal();
+  return aPrincipal->GetIsAddonOrExpandedAddonPrincipal();
 }
 
 }  // namespace dom

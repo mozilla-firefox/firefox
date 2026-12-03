@@ -5,3 +5,5 @@ support-files = ["empty.html"]
 
 ["browser_ipcBlob_temporary.js"]
 support-files = ["temporary.sjs"]
+
+["browser_systemBlobURL.js"]

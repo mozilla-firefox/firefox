@@ -519,10 +519,21 @@ class UserScriptsManager {
     return Array.from(this.scriptIdsMap.keys());
   }
 
+  #blobSandbox = null;
+
+  get #blobScope() {
+    this.#blobSandbox ??= Cu.Sandbox(this.extension.principal, {
+      sandboxName: `UserScripts blob scope for ${this.extension.id}`,
+      wantGlobalProperties: ["Blob", "URL"],
+    });
+    return this.#blobSandbox;
+  }
+
   #getJsPathUrlForCode(code) {
     // TODO: Consider data:-URLs for small chunks of code?
-    let blobUrl = URL.createObjectURL(
-      new Blob([code], { type: "text/javascript" })
+    let scope = this.#blobScope;
+    let blobUrl = scope.URL.createObjectURL(
+      new scope.Blob([code], { type: "text/javascript" })
     );
     this.blobUrls.add(blobUrl);
     return blobUrl;
@@ -541,7 +552,7 @@ class UserScriptsManager {
     }
     for (let blobUrl of this.blobUrls) {
       if (!urlsToKeep.has(blobUrl)) {
-        URL.revokeObjectURL(blobUrl);
+        this.#blobScope.URL.revokeObjectURL(blobUrl);
         this.blobUrls.delete(blobUrl);
       }
     }

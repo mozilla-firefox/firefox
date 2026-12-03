@@ -108,8 +108,7 @@ class BlobURLProtocolHandler final : public nsIProtocolHandler,
 
   // Check if metadata about Blob URLs created with this principal should be
   // broadcast into every content process. This is currently the case for
-  // extension blob URLs and system principal blob URLs, as they can be loaded
-  // by system code and content scripts respectively.
+  // extension blob URLs, as they can be loaded by content scripts.
   static bool IsBlobURLBroadcastPrincipal(nsIPrincipal* aPrincipal);
 
   // If principal is not null, its origin will be used to generate the URI.
