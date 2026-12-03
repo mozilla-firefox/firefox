@@ -237,8 +237,6 @@ toolkit/components/backgroundtasks/BackgroundTasksUtils.sys.mjs
 toolkit/components/backgroundtasks/dbg-actors.js
 toolkit/components/crashes/CrashService.sys.mjs
 toolkit/components/crashes/RemoteSettingsCrashPull.sys.mjs
-toolkit/components/credentialmanagement/CredentialChooserService.sys.mjs
-toolkit/components/credentialmanagement/IdentityCredentialPromptService.sys.mjs
 toolkit/components/dap/DAPIncrementality.sys.mjs
 toolkit/components/dap/DAPReportController.sys.mjs
 toolkit/components/dap/DAPSender.sys.mjs

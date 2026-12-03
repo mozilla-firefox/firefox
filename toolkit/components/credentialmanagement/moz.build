@@ -25,7 +25,7 @@ XPIDL_SOURCES += [
 
 XPIDL_MODULE = "dom_identitycredential"
 
-EXTRA_JS_MODULES += [
+MOZ_SRC_FILES += [
     "CredentialChooserService.sys.mjs",
     "IdentityCredentialPromptService.sys.mjs",
 ]
