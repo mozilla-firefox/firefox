@@ -2797,8 +2797,11 @@ bool DisplaySVGText::ShouldBeActive(
     mozilla::wr::IpcResourceUpdateQueue& aResources,
     const mozilla::layers::StackingContextHelper& aSc,
     mozilla::layers::RenderRootStateManager* aManager,
-    nsDisplayListBuilder* aDisplayListBuilder) {
+    nsDisplayListBuilder* aDisplayListBuilder, bool aStaticChecksOnly) {
   auto* frame = static_cast<SVGTextFrame*>(mFrame);
+  if (aStaticChecksOnly) {
+    return frame->CheckWebRenderSupport(aSc).isOk();
+  }
   return frame
       ->CreateWebRenderCommands(aBuilder, aResources, aSc, aManager,
                                 aDisplayListBuilder, this, /*aDryRun=*/true)
@@ -3309,12 +3312,8 @@ void SVGTextFrame::PaintSVG(gfxContext& aContext, const gfxMatrix& aTransform,
   }
 }
 
-WebRenderCommandsResult SVGTextFrame::CreateWebRenderCommands(
-    wr::DisplayListBuilder& aBuilder, wr::IpcResourceUpdateQueue& aResources,
-    const layers::StackingContextHelper& aSc,
-    layers::RenderRootStateManager* aManager,
-    nsDisplayListBuilder* aDisplayListBuilder, DisplaySVGText* aItem,
-    bool aDryRun) {
+WebRenderCommandsResult SVGTextFrame::CheckWebRenderSupport(
+    const layers::StackingContextHelper& aSc) {
   if (!StaticPrefs::gfx_webrender_svg_text()) {
     return Err("WebRender SVG text is disabled");
   }
@@ -3339,13 +3338,6 @@ WebRenderCommandsResult SVGTextFrame::CreateWebRenderCommands(
   }
 
   nsPresContext* presContext = PresContext();
-  const int32_t auPerDevPx = presContext->AppUnitsPerDevPixel();
-
-  // Same setup as PaintSVG: the text frames paint in device pixels, offset by
-  // the item's position relative to the reference frame.
-  nsPoint offset = aItem->ToReferenceFrame() - GetPosition();
-  gfxMatrix currentMatrix = gfxMatrix::Translation(
-      nsLayoutUtils::PointToGfxPoint(offset, auPerDevPx));
 
   RefPtr<nsCaret> caret = presContext->PresShell()->GetActiveCaret();
   nsIFrame* caretFrame = caret->GetPaintGeometry();
@@ -3359,8 +3351,8 @@ WebRenderCommandsResult SVGTextFrame::CreateWebRenderCommands(
   const gfx::MatrixScales inheritedScale = aSc.GetInheritedScale();
   const float scScale = std::max(inheritedScale.xScale, inheritedScale.yScale);
 
-  // First pass: static checks that do not depend on the fonts, so that the
-  // common failure cases do not pay for a text painting pass.
+  // These checks do not depend on the fonts, so that the common failure cases
+  // do not pay for a text painting pass.
   TextRenderedRunIterator checkIt(
       this, TextRenderedRunIterator::RenderedRunFilter::VisibleFrames);
   for (TextRenderedRun run = checkIt.Current(); run.mFrame;
@@ -3417,6 +3409,29 @@ WebRenderCommandsResult SVGTextFrame::CreateWebRenderCommands(
       return Err("font size exceeds the WebRender glyph rasterization limit");
     }
   }
+
+  return Ok();
+}
+
+WebRenderCommandsResult SVGTextFrame::CreateWebRenderCommands(
+    wr::DisplayListBuilder& aBuilder, wr::IpcResourceUpdateQueue& aResources,
+    const layers::StackingContextHelper& aSc,
+    layers::RenderRootStateManager* aManager,
+    nsDisplayListBuilder* aDisplayListBuilder, DisplaySVGText* aItem,
+    bool aDryRun) {
+  MOZ_TRY(CheckWebRenderSupport(aSc));
+
+  nsPresContext* presContext = PresContext();
+  const int32_t auPerDevPx = presContext->AppUnitsPerDevPixel();
+
+  // Same setup as PaintSVG: the text frames paint in device pixels, offset by
+  // the item's position relative to the reference frame.
+  nsPoint offset = aItem->ToReferenceFrame() - GetPosition();
+  gfxMatrix currentMatrix = gfxMatrix::Translation(
+      nsLayoutUtils::PointToGfxPoint(offset, auPerDevPx));
+
+  SVGContextPaint* outerContextPaint =
+      SVGContextPaint::GetContextPaint(GetContent());
 
   // Everything from here on emits WebRender commands. They are recorded under
   // a save point so that a failure reported by the text drawer, or a dry run,

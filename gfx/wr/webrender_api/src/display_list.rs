@@ -968,6 +968,7 @@ pub struct SaveState {
     shadow_capture_keys_len: usize,
     pending_shadows_len: usize,
     raster_space_stack_len: usize,
+    spatial_offsets_len: usize,
 }
 
 /// DisplayListSection determines the target buffer for the display items.
@@ -1126,7 +1127,9 @@ pub struct DisplayListBuilder {
     /// positions. Scroll frames add their `external_scroll_offset`, sticky
     /// frames subtract their `previously_applied_offset`, reference frames
     /// reset to zero. The offset fields are still sent so WebRender can keep
-    /// applying them at frame time (APZ reconciliation, sticky math).
+    /// applying them at frame time (APZ reconciliation, sticky math). Nodes
+    /// without an entry, which includes all reference frames, have a zero
+    /// offset.
     spatial_offsets: FastHashMap<di::SpatialId, AuOffset>,
     /// Single-entry cache for `spatial_offsets`. Items are typically emitted
     /// grouped by spatial node, so consecutive lookups hit this and skip
@@ -1309,6 +1312,7 @@ impl DisplayListBuilder {
             shadow_capture_keys_len: self.shadow_capture_keys.len(),
             pending_shadows_len: self.pending_shadows.len(),
             raster_space_stack_len: self.raster_space_stack.len(),
+            spatial_offsets_len: self.spatial_offsets.len(),
         });
     }
 
@@ -1339,8 +1343,12 @@ impl DisplayListBuilder {
 
         // Drop offsets recorded for spatial nodes defined after the save point;
         // those ids will be reused, so the single-entry cache could be stale.
-        let next_spatial_index = state.next_spatial_index;
-        self.spatial_offsets.retain(|id, _| id.0 < next_spatial_index);
+        // Entries are only ever added for fresh ids, so an unchanged length
+        // means there is nothing to drop.
+        if self.spatial_offsets.len() != state.spatial_offsets_len {
+            let next_spatial_index = state.next_spatial_index;
+            self.spatial_offsets.retain(|id, _| id.0 < next_spatial_index);
+        }
         self.last_scroll_offset = None;
     }
 
@@ -2707,8 +2715,8 @@ impl DisplayListBuilder {
             },
         });
         self.push_spatial_tree_item(&descriptor);
-        // External scroll offset does not propagate across reference frames.
-        self.record_scroll_offset(id, AuOffset::ZERO);
+        // External scroll offset does not propagate across reference frames,
+        // which is what the absence of an entry in spatial_offsets means.
 
         id
     }
@@ -2743,8 +2751,8 @@ impl DisplayListBuilder {
             },
         });
         self.push_spatial_tree_item(&descriptor);
-        // External scroll offset does not propagate across reference frames.
-        self.record_scroll_offset(id, AuOffset::ZERO);
+        // External scroll offset does not propagate across reference frames,
+        // which is what the absence of an entry in spatial_offsets means.
 
         id
     }

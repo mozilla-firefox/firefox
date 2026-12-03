@@ -1133,7 +1133,7 @@ static ItemActivity IsItemProbablyActive(
     const mozilla::layers::StackingContextHelper& aSc,
     mozilla::layers::RenderRootStateManager* aManager,
     nsDisplayListBuilder* aDisplayListBuilder, bool aSiblingActive,
-    const Matrix& aTransform);
+    const Matrix& aTransform, bool aIsProbe);
 
 static ItemActivity HasActiveChildren(
     const nsDisplayList& aList, mozilla::wr::DisplayListBuilder& aBuilder,
@@ -1152,7 +1152,8 @@ static ItemActivity HasActiveChildren(
     // make them active more aggressively.
     auto childActivity =
         IsItemProbablyActive(item, aBuilder, aResources, aSc, aManager,
-                             aDisplayListBuilder, false, aTransform);
+                             aDisplayListBuilder, false, aTransform,
+                             /* aIsProbe = */ true);
     activity = CombineActivity(activity, childActivity);
     if (activity == ItemActivity::Must) {
       return activity;
@@ -1205,13 +1206,17 @@ static ItemActivity AssessBounds(const StackingContextHelper& aSc,
 //
 // We can't easily use GetLayerState because it wants a bunch of layers related
 // information.
+//
+// aIsProbe is set when the answer does not directly make aItem active, for
+// example when looking at the children of a container. Expensive checks can
+// then be skipped, at the risk of a false positive.
 static ItemActivity IsItemProbablyActive(
     nsDisplayItem* aItem, mozilla::wr::DisplayListBuilder& aBuilder,
     mozilla::wr::IpcResourceUpdateQueue& aResources,
     const mozilla::layers::StackingContextHelper& aSc,
     mozilla::layers::RenderRootStateManager* aManager,
     nsDisplayListBuilder* aDisplayListBuilder, bool aHasActivePrecedingSibling,
-    const Matrix& aTransform) {
+    const Matrix& aTransform, bool aIsProbe) {
   switch (aItem->GetType()) {
     case DisplayItemType::TYPE_TRANSFORM: {
       nsDisplayTransform* transformItem =
@@ -1271,7 +1276,7 @@ static ItemActivity IsItemProbablyActive(
       auto* textItem = static_cast<DisplaySVGText*>(aItem);
       if (StaticPrefs::gfx_webrender_svg_text() &&
           textItem->ShouldBeActive(aBuilder, aResources, aSc, aManager,
-                                   aDisplayListBuilder)) {
+                                   aDisplayListBuilder, aIsProbe)) {
         // Text is expensive to rasterize on the CPU, so it is worth a layer
         // split whatever its size.
         return ItemActivity::Should;
@@ -1376,8 +1381,8 @@ void Grouper::ConstructGroups(nsDisplayListBuilder* aDisplayListBuilder,
       }
       total++;
       if (IsItemProbablyActive(item, aBuilder, aResources, aSc, manager,
-                               mDisplayListBuilder, false,
-                               Matrix()) >= ItemActivity::Could) {
+                               mDisplayListBuilder, false, Matrix(),
+                               /* aIsProbe = */ true) >= ItemActivity::Could) {
         couldBeActive++;
       }
     }
@@ -1410,9 +1415,9 @@ void Grouper::ConstructGroups(nsDisplayListBuilder* aDisplayListBuilder,
     ++next;
     bool isLast = next == aList->end();
 
-    auto activity = IsItemProbablyActive(item, aBuilder, aResources, aSc,
-                                         manager, mDisplayListBuilder,
-                                         encounteredActiveItem, Matrix());
+    auto activity = IsItemProbablyActive(
+        item, aBuilder, aResources, aSc, manager, mDisplayListBuilder,
+        encounteredActiveItem, Matrix(), /* aIsProbe = */ false);
     auto threshold = isFirst || isLast || lowerMiddleThreshold
                          ? ItemActivity::Could
                          : ItemActivity::ShouldForAnimation;

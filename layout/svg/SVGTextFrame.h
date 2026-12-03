@@ -237,6 +237,13 @@ class SVGTextFrame final : public SVGDisplayContainerFrame {
       layers::RenderRootStateManager* aManager,
       nsDisplayListBuilder* aDisplayListBuilder, DisplaySVGText* aItem,
       bool aDryRun);
+  /**
+   * The subset of the CreateWebRenderCommands checks that does not paint the
+   * text. Passing it does not guarantee that CreateWebRenderCommands succeeds,
+   * since some failures are only found while drawing the glyphs.
+   */
+  WebRenderCommandsResult CheckWebRenderSupport(
+      const layers::StackingContextHelper& aSc);
   nsIFrame* GetFrameForPoint(const gfxPoint& aPoint) override;
   void ReflowSVG() override;
   SVGBBox GetBBoxContribution(const Matrix& aToBBoxUserspace,
@@ -669,13 +676,15 @@ class DisplaySVGText final : public DisplaySVGItem {
     return GetBounds(aBuilder, &snap);
   }
 
-  // Whether the text can be drawn with WebRender primitives (a dry run of
-  // CreateWebRenderCommands).
+  // Whether the text can be drawn with WebRender primitives. This is a dry run
+  // of CreateWebRenderCommands, unless aStaticChecksOnly is set, in which case
+  // the answer can be a false positive.
   bool ShouldBeActive(mozilla::wr::DisplayListBuilder& aBuilder,
                       mozilla::wr::IpcResourceUpdateQueue& aResources,
                       const mozilla::layers::StackingContextHelper& aSc,
                       mozilla::layers::RenderRootStateManager* aManager,
-                      nsDisplayListBuilder* aDisplayListBuilder);
+                      nsDisplayListBuilder* aDisplayListBuilder,
+                      bool aStaticChecksOnly);
 
   WebRenderCommandsResult CreateWebRenderCommands(
       mozilla::wr::DisplayListBuilder& aBuilder,
