@@ -1133,6 +1133,14 @@ class nsIWidget : public nsSupportsWeakReference {
    */
   virtual void SetPreventAppSwitching(bool aShouldPreventAppSwitching) {}
 
+  /**
+   * Let this window be shown on top of another application's native
+   * fullscreen Space. This is a one-off and cannot be undone.
+   *
+   * Ignored on child widgets and on non-Mac platforms.
+   */
+  virtual void SetFloatsOverFullscreenApplications() {}
+
   enum WindowAnimationType {
     eGenericWindowAnimation,
     eDocumentWindowAnimation
