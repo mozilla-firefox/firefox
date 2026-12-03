@@ -134,15 +134,17 @@ class Symbol : public js::gc::CellWithTenuredGCPointer<js::gc::TenuredCell,
     return uint32_t(code_) < WellKnownSymbolLimit;
   }
 
-  // An "interesting symbol" is a well-known symbol, like @@toStringTag,
-  // that's often looked up on random objects but is usually not present. We
-  // optimize this by setting a flag on the object's BaseShape when such
-  // symbol properties are added, so we can optimize lookups on objects that
-  // don't have the BaseShape flag.
+  // An "interesting symbol" is a well-known symbol, like @@toStringTag, that's
+  // often looked up on random objects but is usually not present. We set a flag
+  // on the object's Shape when such symbol properties are added.
+  //
+  // This is used to optimize lookups on objects that don't have the Shape flag,
+  // including checks that an object has no own @@hasInstance property.
   bool isInterestingSymbol() const {
     return code_ == SymbolCode::toStringTag ||
            code_ == SymbolCode::toPrimitive ||
-           code_ == SymbolCode::isConcatSpreadable;
+           code_ == SymbolCode::isConcatSpreadable ||
+           code_ == SymbolCode::hasInstance;
   }
 
   // Symbol created for the #PrivateName syntax.
