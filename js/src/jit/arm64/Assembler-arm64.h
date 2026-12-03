@@ -709,6 +709,12 @@ static constexpr Register ABINonArgReturnVolatileReg = r8;
 static constexpr Register InstanceReg{Registers::x23};
 static constexpr Register HeapReg{Registers::x21};
 
+// Holds the JSContext while JIT code, wasm code and regexp code run. No code
+// allocates it, and it is callee-saved in the native ABI, so it only has to be
+// set where C++ enters generated code: the EnterJIT trampoline, the wasm
+// interpreter entry and the regexp prologue.
+static constexpr Register ContextReg{Registers::x28};
+
 // Registers used for wasm table calls. These registers must be disjoint
 // from the ABI argument registers, InstanceReg and each other.
 static constexpr Register WasmTableCallScratchReg0 = ABINonArgReg0;

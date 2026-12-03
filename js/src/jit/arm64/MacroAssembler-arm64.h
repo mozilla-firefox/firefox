@@ -873,6 +873,8 @@ class MacroAssemblerCompat : public vixl::MacroAssembler {
     movePtr(address, scratch.asUnsized());
     Ldr(ARMRegister(dest, 64), MemOperand(scratch));
   }
+  void debugAssertContextReg();
+
   void loadPtr(AbsoluteAddress address, Register dest) {
     vixl::UseScratchRegisterScope temps(this);
     const ARMRegister scratch = temps.AcquireX();

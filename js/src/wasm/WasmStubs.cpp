@@ -739,6 +739,10 @@ static bool GenerateInterpEntry(MacroAssembler& masm, const FuncExport& fe,
                  InstanceReg);
   }
 
+#ifdef JS_USE_CONTEXT_REGISTER
+  masm.loadPtr(Address(InstanceReg, Instance::offsetOfCx()), ContextReg);
+#endif
+
   WasmPush(masm, InstanceReg);
 
   // Save 'argv' on the stack so that we can recover it after the call.

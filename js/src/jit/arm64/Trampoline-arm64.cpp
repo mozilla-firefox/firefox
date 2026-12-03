@@ -77,6 +77,8 @@ void JitRuntime::generateEnterJIT(JSContext* cx, MacroAssembler& masm,
   // At this point we are 16-byte aligned.
   masm.assertStackAlignment(JitStackAlignment);
 
+  masm.movePtr(ImmPtr(cx), ContextReg);
+
   if (mode == EnterJitMode::GeneratorResume) {
     // reg_code is the callee's JIT code, reg_argv is the ResumeFrameArgs
     // array, reg_callee is the callee token.

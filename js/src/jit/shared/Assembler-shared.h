@@ -35,6 +35,11 @@
 #  define JS_USE_LINK_REGISTER
 #endif
 
+#if defined(JS_CODEGEN_ARM64)
+// The JSContext is kept in ContextReg while generated code runs.
+#  define JS_USE_CONTEXT_REGISTER
+#endif
+
 #if defined(JS_CODEGEN_MIPS64) || defined(JS_CODEGEN_ARM64) ||    \
     defined(JS_CODEGEN_LOONG64) || defined(JS_CODEGEN_RISCV64) || \
     defined(JS_CODEGEN_ARM)

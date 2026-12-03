@@ -80,6 +80,9 @@ SMRegExpMacroAssembler::SMRegExpMacroAssembler(JSContext* cx,
     backtrack_stack_limit_ = regs.takeAny();
   }
   savedRegisters_ = js::jit::SavedNonVolatileRegisters(regs);
+#ifdef JS_USE_CONTEXT_REGISTER
+  savedRegisters_.add(js::jit::ContextReg);
+#endif
 
   masm_.indirectTarget(js::jit::TargetKind::Call);
   masm_.jump(&entry_label_);  // We'll generate the entry code later
@@ -1204,6 +1207,11 @@ void SMRegExpMacroAssembler::createStackFrame() {
        ++iter) {
     masm_.Push(*iter);
   }
+
+#ifdef JS_USE_CONTEXT_REGISTER
+  // C++ calls this code directly.
+  masm_.movePtr(ImmPtr(cx_), js::jit::ContextReg);
+#endif
 
   // The pointer to InputOutputData is passed as the first argument.
   // On x86 we have to load it off the stack into temp0_.

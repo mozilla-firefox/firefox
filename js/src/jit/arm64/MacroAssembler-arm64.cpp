@@ -29,6 +29,19 @@
 namespace js {
 namespace jit {
 
+void MacroAssemblerCompat::debugAssertContextReg() {
+#ifdef DEBUG
+  vixl::UseScratchRegisterScope temps(this);
+  const ARMRegister scratch = temps.AcquireX();
+  Label ok;
+  Mov(scratch, uint64_t(asMasm().runtime()->mainContextPtr()));
+  Sub(scratch, scratch, ARMRegister(ContextReg, 64));
+  Cbz(scratch, &ok);
+  crash();
+  bind(&ok);
+#endif
+}
+
 enum class Width { _32 = 32, _64 = 64 };
 
 static inline ARMRegister X(Register r) { return ARMRegister(r, 64); }

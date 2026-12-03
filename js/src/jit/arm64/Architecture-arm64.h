@@ -195,6 +195,7 @@ class Registers {
 
   static const SetType NonAllocatableMask =
       (1 << Registers::x20) |  // PseudoStackPointer.
+      (1 << Registers::x28) |  // ContextReg.
       (1 << Registers::ip0) |  // First scratch register.
       (1 << Registers::ip1) |  // Second scratch register.
       (1 << Registers::tls) | (1 << Registers::lr) | (1 << Registers::sp) |

@@ -2790,7 +2790,12 @@ void MacroAssembler::isCallableOrConstructor(bool isCallable, Register obj,
 }
 
 void MacroAssembler::loadJSContext(Register dest) {
+#ifdef JS_USE_CONTEXT_REGISTER
+  debugAssertContextReg();
+  movePtr(ContextReg, dest);
+#else
   movePtr(ImmPtr(runtime()->mainContextPtr()), dest);
+#endif
 }
 
 static const uint8_t* ContextRealmPtr(CompileRuntime* rt) {
