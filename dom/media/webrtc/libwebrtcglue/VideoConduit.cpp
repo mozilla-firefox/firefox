@@ -1017,7 +1017,7 @@ Maybe<Ssrc> WebrtcVideoConduit::GetAssociatedLocalRtxSSRC(Ssrc aSsrc) const {
 Maybe<Ssrc> WebrtcVideoConduit::GetAssociatedRemoteRtxSSRC() const {
   MOZ_ASSERT(mCallThread->IsOnCurrentThread());
   if (mRecvStreamConfig.rtp.rtx_ssrc) {
-    return Some(mRecvStreamConfig.rtp.rtx_ssrc);
+    return Some(*mRecvStreamConfig.rtp.rtx_ssrc);
   }
   return Nothing();
 }
@@ -1168,8 +1168,12 @@ void WebrtcVideoConduit::SetRemoteSSRCConfig(uint32_t aSsrc,
 
   mRecvSSRC = mRecvStreamConfig.rtp.remote_ssrc = aSsrc;
   // If we have no associated PT then ensure we don't have an rtx_ssrc set.
-  mRecvStreamConfig.rtp.rtx_ssrc =
-      mRecvStreamConfig.rtp.rtx_associated_payload_types.empty() ? 0 : aRtxSsrc;
+  if (mRecvStreamConfig.rtp.rtx_associated_payload_types.empty() ||
+      aRtxSsrc == 0) {
+    mRecvStreamConfig.rtp.rtx_ssrc = std::nullopt;
+  } else {
+    mRecvStreamConfig.rtp.rtx_ssrc = aRtxSsrc;
+  }
 }
 
 void WebrtcVideoConduit::SetRemoteSSRCAndRestartAsNeeded(uint32_t aSsrc,
@@ -1177,7 +1181,7 @@ void WebrtcVideoConduit::SetRemoteSSRCAndRestartAsNeeded(uint32_t aSsrc,
   MOZ_ASSERT(mCallThread->IsOnCurrentThread());
 
   if (mRecvStreamConfig.rtp.remote_ssrc == aSsrc &&
-      mRecvStreamConfig.rtp.rtx_ssrc == aRtxSsrc) {
+      mRecvStreamConfig.rtp.rtx_ssrc.value_or(0) == aRtxSsrc) {
     return;
   }
 
@@ -1249,7 +1253,7 @@ void WebrtcVideoConduit::UnsetRemoteSSRC(uint32_t aSsrc) {
   mMutex.AssertNotCurrentThreadOwns();
 
   if (mRecvStreamConfig.rtp.remote_ssrc != aSsrc &&
-      mRecvStreamConfig.rtp.rtx_ssrc != aSsrc) {
+      mRecvStreamConfig.rtp.rtx_ssrc.value_or(0) != aSsrc) {
     return;
   }
 
