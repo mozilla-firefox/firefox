@@ -1095,7 +1095,15 @@ MediaSessionDescriptionFactory::CreateAnswerOrError(
   //   with semantics that are understood MUST return an answer that
   //   contains an "a=group" line with the same semantics.
   if (!offer_bundles.empty()) {
-    for (const ContentGroup& answer_bundle : answer_bundles) {
+    for (size_t i = 0; i < answer_bundles.size(); ++i) {
+      // The first m= section in the order of the offer that the answer accepts
+      // is the tagged one (RFC 8843 section 7.3.1).
+      ContentGroup answer_bundle(GROUP_TYPE_BUNDLE);
+      for (const std::string& mid : offer_bundles[i]->content_names()) {
+        if (answer_bundles[i].HasContentName(mid)) {
+          answer_bundle.AddContentName(mid);
+        }
+      }
       answer->AddGroup(answer_bundle);
 
       if (answer_bundle.FirstContentName()) {

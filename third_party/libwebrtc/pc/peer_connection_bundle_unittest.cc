@@ -19,6 +19,7 @@
 #include "absl/strings/string_view.h"
 #include "api/candidate.h"
 #include "api/create_modular_peer_connection_factory.h"
+#include "api/dtls_transport_interface.h"
 #include "api/enable_media_with_defaults.h"
 #include "api/environment/environment.h"
 #include "api/jsep.h"
@@ -77,6 +78,8 @@ using RTCOfferAnswerOptions = PeerConnectionInterface::RTCOfferAnswerOptions;
 using RtcpMuxPolicy = PeerConnectionInterface::RtcpMuxPolicy;
 
 using ::testing::Combine;
+using ::testing::ElementsAre;
+using ::testing::NotNull;
 using ::testing::UnorderedElementsAre;
 using ::testing::Values;
 
@@ -1051,6 +1054,134 @@ TEST_F(PeerConnectionBundleTestUnifiedPlan, AddNonBundledSection) {
   auto receiver2_transport = receivers[2]->dtls_transport();
   EXPECT_EQ(receiver0_transport, receiver1_transport);
   EXPECT_NE(receiver0_transport, receiver2_transport);
+}
+
+// The answer to a re-offer that tags another m= section selects that one (RFC
+// 8843 section 7.3.1), and the bundled m= sections keep sharing one transport.
+TEST_F(PeerConnectionBundleTestUnifiedPlan, AnswerSelectsChangedBundleTag) {
+  auto caller =
+      CreatePeerConnection("WebRTC-NoSdpMangleAllowForTesting/Enabled,33/");
+  auto callee = CreatePeerConnection();
+  caller->AddAudioTrack("a0");
+  caller->AddAudioTrack("a1");
+  ASSERT_TRUE(caller->ExchangeOfferAnswerWith(callee.get()));
+  const std::string callee_ice_ufrag = callee->pc()
+                                           ->local_description()
+                                           ->description()
+                                           ->GetTransportInfoByName("0")
+                                           ->description.ice_ufrag;
+
+  std::unique_ptr<SessionDescriptionInterface> reoffer = caller->CreateOffer();
+  ASSERT_THAT(reoffer, NotNull());
+  reoffer->description()->RemoveGroupByName(GROUP_TYPE_BUNDLE);
+  ContentGroup bundle_group(GROUP_TYPE_BUNDLE);
+  bundle_group.AddContentName("1");
+  bundle_group.AddContentName("0");
+  reoffer->description()->AddGroup(bundle_group);
+  ASSERT_TRUE(caller->SetLocalDescription(reoffer->Clone()));
+  ASSERT_TRUE(callee->SetRemoteDescription(std::move(reoffer)));
+  std::unique_ptr<SessionDescriptionInterface> answer =
+      callee->CreateAnswerAndSetAsLocal();
+  ASSERT_THAT(answer, NotNull());
+  const ContentGroup* answer_group =
+      answer->description()->GetGroupByName(GROUP_TYPE_BUNDLE);
+  ASSERT_THAT(answer_group, NotNull());
+  EXPECT_THAT(answer_group->content_names(), ElementsAre("1", "0"));
+  for (const TransportInfo& transport_info :
+       answer->description()->transport_infos()) {
+    EXPECT_EQ(transport_info.description.ice_ufrag, callee_ice_ufrag)
+        << transport_info.content_name;
+  }
+  ASSERT_TRUE(caller->SetRemoteDescription(std::move(answer)));
+
+  auto senders = caller->pc()->GetSenders();
+  ASSERT_EQ(senders.size(), 2u);
+  EXPECT_EQ(senders[0]->dtls_transport(), senders[1]->dtls_transport());
+  auto receivers = callee->pc()->GetReceivers();
+  ASSERT_EQ(receivers.size(), 2u);
+  EXPECT_EQ(receivers[0]->dtls_transport(), receivers[1]->dtls_transport());
+}
+
+// Same as above for a re-offer that tags the m= section that recycles the
+// first one, as other implementations do.
+TEST_F(PeerConnectionBundleTestUnifiedPlan,
+       AnswerSelectsBundleTagOfRecycledMediaSection) {
+  auto caller =
+      CreatePeerConnection("WebRTC-NoSdpMangleAllowForTesting/Enabled,33/");
+  auto callee = CreatePeerConnection();
+  caller->AddTransceiver(MediaType::VIDEO);
+  caller->AddTransceiver(MediaType::VIDEO);
+  ASSERT_TRUE(caller->ExchangeOfferAnswerWith(callee.get()));
+  caller->pc()->GetTransceivers()[0]->StopInternal();
+  ASSERT_TRUE(caller->ExchangeOfferAnswerWith(callee.get()));
+
+  caller->AddTransceiver(MediaType::VIDEO);
+  std::unique_ptr<SessionDescriptionInterface> reoffer = caller->CreateOffer();
+  ASSERT_THAT(reoffer, NotNull());
+  const ContentInfos& contents = reoffer->description()->contents();
+  ASSERT_EQ(contents.size(), 2u);
+  const std::string recycled_mid = contents[0].mid();
+  ASSERT_NE(recycled_mid, "0");
+  reoffer->description()->RemoveGroupByName(GROUP_TYPE_BUNDLE);
+  ContentGroup bundle_group(GROUP_TYPE_BUNDLE);
+  bundle_group.AddContentName(recycled_mid);
+  bundle_group.AddContentName("1");
+  reoffer->description()->AddGroup(bundle_group);
+  ASSERT_TRUE(caller->SetLocalDescription(reoffer->Clone()));
+  ASSERT_TRUE(callee->SetRemoteDescription(std::move(reoffer)));
+  std::unique_ptr<SessionDescriptionInterface> answer =
+      callee->CreateAnswerAndSetAsLocal();
+  ASSERT_THAT(answer, NotNull());
+  const ContentGroup* answer_group =
+      answer->description()->GetGroupByName(GROUP_TYPE_BUNDLE);
+  ASSERT_THAT(answer_group, NotNull());
+  EXPECT_THAT(answer_group->content_names(), ElementsAre(recycled_mid, "1"));
+  ASSERT_TRUE(caller->SetRemoteDescription(std::move(answer)));
+
+  std::vector<scoped_refptr<DtlsTransportInterface>> transports;
+  for (const auto& transceiver : caller->pc()->GetTransceivers()) {
+    if (!transceiver->stopped()) {
+      transports.push_back(transceiver->sender()->dtls_transport());
+    }
+  }
+  ASSERT_EQ(transports.size(), 2u);
+  EXPECT_EQ(transports[0], transports[1]);
+}
+
+// When the answer rejects the offerer-tagged m= section, the next one in the
+// order of the offer becomes the tagged one. RFC 8843 section 7.3.3 does not
+// allow rejecting the offerer-tagged m= section, but the answer stays usable.
+TEST_F(PeerConnectionBundleTestUnifiedPlan,
+       AnswerSelectsNextBundleTagWhenTaggedSectionIsRejected) {
+  auto caller =
+      CreatePeerConnection("WebRTC-NoSdpMangleAllowForTesting/Enabled,33/");
+  auto callee = CreatePeerConnection();
+  for (int i = 0; i < 3; ++i) {
+    caller->AddTransceiver(MediaType::VIDEO);
+  }
+  std::unique_ptr<SessionDescriptionInterface> offer = caller->CreateOffer();
+  ASSERT_THAT(offer, NotNull());
+  offer->description()->RemoveGroupByName(GROUP_TYPE_BUNDLE);
+  ContentGroup bundle_group(GROUP_TYPE_BUNDLE);
+  bundle_group.AddContentName("2");
+  bundle_group.AddContentName("1");
+  bundle_group.AddContentName("0");
+  offer->description()->AddGroup(bundle_group);
+  ASSERT_TRUE(caller->SetLocalDescription(offer->Clone()));
+  ASSERT_TRUE(callee->SetRemoteDescription(std::move(offer)));
+  for (const auto& transceiver : callee->pc()->GetTransceivers()) {
+    if (transceiver->mid() == "2") {
+      transceiver->StopInternal();
+    }
+  }
+  std::unique_ptr<SessionDescriptionInterface> answer =
+      callee->CreateAnswerAndSetAsLocal();
+  ASSERT_THAT(answer, NotNull());
+  const ContentGroup* answer_group =
+      answer->description()->GetGroupByName(GROUP_TYPE_BUNDLE);
+  ASSERT_THAT(answer_group, NotNull());
+  EXPECT_THAT(answer_group->content_names(), ElementsAre("1", "0"));
+  EXPECT_TRUE(caller->SetRemoteDescription(std::move(answer)));
 }
 
 }  // namespace webrtc

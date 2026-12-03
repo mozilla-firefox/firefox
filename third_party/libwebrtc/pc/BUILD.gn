@@ -3372,6 +3372,7 @@ if (rtc_include_tests && !build_with_chromium) {
       ":session_description",
       "../api:candidate",
       "../api:create_modular_peer_connection_factory",
+      "../api:dtls_transport_interface",
       "../api:enable_media_with_defaults",
       "../api:jsep",
       "../api:peer_connection_interface",
