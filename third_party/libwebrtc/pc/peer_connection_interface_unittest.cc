@@ -552,7 +552,8 @@ scoped_refptr<StreamCollection> CreateStreamCollection(int number_of_streams,
 
 // Check equality of StreamCollections.
 bool CompareStreamCollections(StreamCollectionInterface* s1,
-                              StreamCollectionInterface* s2) {
+                              StreamCollectionInterface* s2,
+                              bool compare_track_ids = true) {
   if (s1 == nullptr || s2 == nullptr || s1->count() != s2->count()) {
     return false;
   }
@@ -569,17 +570,21 @@ bool CompareStreamCollections(StreamCollectionInterface* s1,
     if (audio_tracks1.size() != audio_tracks2.size()) {
       return false;
     }
-    for (size_t j = 0; j != audio_tracks1.size(); ++j) {
-      if (audio_tracks1[j]->id() != audio_tracks2[j]->id()) {
-        return false;
+    if (compare_track_ids) {
+      for (size_t j = 0; j != audio_tracks1.size(); ++j) {
+        if (audio_tracks1[j]->id() != audio_tracks2[j]->id()) {
+          return false;
+        }
       }
     }
     if (video_tracks1.size() != video_tracks2.size()) {
       return false;
     }
-    for (size_t j = 0; j != video_tracks1.size(); ++j) {
-      if (video_tracks1[j]->id() != video_tracks2[j]->id()) {
-        return false;
+    if (compare_track_ids) {
+      for (size_t j = 0; j != video_tracks1.size(); ++j) {
+        if (video_tracks1[j]->id() != video_tracks2[j]->id()) {
+          return false;
+        }
       }
     }
   }
@@ -2804,9 +2809,10 @@ TEST_P(PeerConnectionInterfaceTest, UpdateRemoteStreams) {
 
   scoped_refptr<StreamCollection> reference(
       CreateStreamCollection(1, 1, network_thread_.get()));
+  bool compare_track_ids = (sdp_semantics_ == SdpSemantics::kPlanB_DEPRECATED);
   RTC_ALLOW_PLAN_B_DEPRECATION_BEGIN()
-  EXPECT_TRUE(
-      CompareStreamCollections(observer_.remote_streams(), reference.get()));
+  EXPECT_TRUE(CompareStreamCollections(observer_.remote_streams(),
+                                       reference.get(), compare_track_ids));
   MediaStreamInterface* remote_stream = observer_.remote_streams()->at(0);
   RTC_ALLOW_PLAN_B_DEPRECATION_END();
   EXPECT_TRUE(remote_stream->GetVideoTracks()[0]->GetSource() != nullptr);
@@ -2818,8 +2824,8 @@ TEST_P(PeerConnectionInterfaceTest, UpdateRemoteStreams) {
   scoped_refptr<StreamCollection> reference2(
       CreateStreamCollection(2, 1, network_thread_.get()));
   RTC_ALLOW_PLAN_B_DEPRECATION_BEGIN();
-  EXPECT_TRUE(
-      CompareStreamCollections(observer_.remote_streams(), reference2.get()));
+  EXPECT_TRUE(CompareStreamCollections(observer_.remote_streams(),
+                                       reference2.get(), compare_track_ids));
   RTC_ALLOW_PLAN_B_DEPRECATION_END();
 }
 
@@ -3326,12 +3332,26 @@ TEST_P(PeerConnectionInterfaceTest, OnAddTrackCallback) {
   CreatePeerConnection(config);
   CreateAndSetRemoteOffer(kSdpStringWithStream1AudioTrackOnly);
   EXPECT_EQ(observer_.num_added_tracks_, 1);
-  EXPECT_EQ(observer_.last_added_track_label_, kAudioTracks[0]);
+  if (sdp_semantics_ == SdpSemantics::kPlanB_DEPRECATED) {
+    EXPECT_EQ(observer_.last_added_track_label_, kAudioTracks[0]);
+  } else {
+    EXPECT_EQ(observer_.last_added_track_label_,
+              observer_.add_track_events_.back().receiver->track()->id());
+    EXPECT_NE(observer_.last_added_track_label_, kAudioTracks[0]);
+    EXPECT_FALSE(observer_.last_added_track_label_.empty());
+  }
 
   // Create and set the updated remote SDP.
   CreateAndSetRemoteOffer(kSdpStringWithStream1PlanB);
   EXPECT_EQ(observer_.num_added_tracks_, 2);
-  EXPECT_EQ(observer_.last_added_track_label_, kVideoTracks[0]);
+  if (sdp_semantics_ == SdpSemantics::kPlanB_DEPRECATED) {
+    EXPECT_EQ(observer_.last_added_track_label_, kVideoTracks[0]);
+  } else {
+    EXPECT_EQ(observer_.last_added_track_label_,
+              observer_.add_track_events_.back().receiver->track()->id());
+    EXPECT_NE(observer_.last_added_track_label_, kVideoTracks[0]);
+    EXPECT_FALSE(observer_.last_added_track_label_.empty());
+  }
 }
 
 // Test that when SetConfiguration is called and the configuration is

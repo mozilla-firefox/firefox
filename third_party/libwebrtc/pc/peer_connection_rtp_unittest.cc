@@ -312,7 +312,8 @@ TEST_P(PeerConnectionRtpTest, AddTrackWithStreamFiresOnAddTrack) {
   auto& add_track_event = callee->observer()->add_track_events_[0];
   ASSERT_EQ(add_track_event.streams.size(), 1u);
   EXPECT_EQ("audio_stream", add_track_event.streams[0]->id());
-  EXPECT_TRUE(add_track_event.streams[0]->FindAudioTrack("audio_track"));
+  EXPECT_TRUE(add_track_event.streams[0]->FindAudioTrack(
+      add_track_event.receiver->track()->id()));
   EXPECT_EQ(add_track_event.streams, add_track_event.receiver->streams());
 }
 
@@ -676,14 +677,17 @@ TEST_P(PeerConnectionRtpTest, AddTrackWithoutStreamAddsReceiver) {
 
   EXPECT_EQ(callee->pc()->GetReceivers().size(), 1u);
   auto receiver_added = callee->pc()->GetReceivers()[0];
-  EXPECT_EQ("audio_track", receiver_added->track()->id());
 
   if (sdp_semantics_ == SdpSemantics::kPlanB_DEPRECATED) {
+    EXPECT_EQ("audio_track", receiver_added->track()->id());
     // Since we are not supporting the no stream case with Plan B, there should
     // be a generated stream, even though we didn't set one with AddTrack.
     ASSERT_EQ(1u, receiver_added->streams().size());
     EXPECT_TRUE(receiver_added->streams()[0]->FindAudioTrack("audio_track"));
   } else {
+    EXPECT_EQ(receiver_added->id(), receiver_added->track()->id());
+    EXPECT_NE("audio_track", receiver_added->track()->id());
+    EXPECT_FALSE(receiver_added->track()->id().empty());
     EXPECT_EQ(0u, receiver_added->streams().size());
   }
 }
@@ -697,10 +701,17 @@ TEST_P(PeerConnectionRtpTest, AddTrackWithStreamAddsReceiver) {
 
   EXPECT_EQ(callee->pc()->GetReceivers().size(), 1u);
   auto receiver_added = callee->pc()->GetReceivers()[0];
-  EXPECT_EQ("audio_track", receiver_added->track()->id());
+  if (sdp_semantics_ == SdpSemantics::kPlanB_DEPRECATED) {
+    EXPECT_EQ("audio_track", receiver_added->track()->id());
+  } else {
+    EXPECT_EQ(receiver_added->id(), receiver_added->track()->id());
+    EXPECT_NE("audio_track", receiver_added->track()->id());
+    EXPECT_FALSE(receiver_added->track()->id().empty());
+  }
   EXPECT_EQ(receiver_added->streams().size(), 1u);
   EXPECT_EQ("audio_stream", receiver_added->streams()[0]->id());
-  EXPECT_TRUE(receiver_added->streams()[0]->FindAudioTrack("audio_track"));
+  EXPECT_TRUE(receiver_added->streams()[0]->FindAudioTrack(
+      receiver_added->track()->id()));
 }
 
 TEST_P(PeerConnectionRtpTest, RemoveTrackWithoutStreamRemovesReceiver) {
@@ -761,6 +772,12 @@ TEST_P(PeerConnectionRtpTest, RemoveTrackWithSharedStreamRemovesReceiver) {
   auto sender2 = caller->AddAudioTrack("audio_track2", {kSharedStreamId});
   ASSERT_TRUE(caller->ExchangeOfferAnswerWith(callee.get()));
   ASSERT_EQ(2u, callee->pc()->GetReceivers().size());
+  std::string track1_id;
+  std::string track2_id;
+  if (sdp_semantics_ == SdpSemantics::kUnifiedPlan) {
+    track1_id = callee->pc()->GetTransceivers()[0]->receiver()->track()->id();
+    track2_id = callee->pc()->GetTransceivers()[1]->receiver()->track()->id();
+  }
 
   // Remove "audio_track1".
   EXPECT_TRUE(caller->pc()->RemoveTrackOrError(sender1).ok());
@@ -771,7 +788,7 @@ TEST_P(PeerConnectionRtpTest, RemoveTrackWithSharedStreamRemovesReceiver) {
     // inactive.
     ASSERT_EQ(2u, callee->pc()->GetReceivers().size());
     auto transceiver = callee->pc()->GetTransceivers()[0];
-    EXPECT_EQ("audio_track1", transceiver->receiver()->track()->id());
+    EXPECT_EQ(track1_id, transceiver->receiver()->track()->id());
     EXPECT_EQ(RtpTransceiverDirection::kInactive,
               transceiver->current_direction());
   } else {
@@ -789,7 +806,7 @@ TEST_P(PeerConnectionRtpTest, RemoveTrackWithSharedStreamRemovesReceiver) {
     // inactive.
     ASSERT_EQ(2u, callee->pc()->GetReceivers().size());
     auto transceiver = callee->pc()->GetTransceivers()[1];
-    EXPECT_EQ("audio_track2", transceiver->receiver()->track()->id());
+    EXPECT_EQ(track2_id, transceiver->receiver()->track()->id());
     EXPECT_EQ(RtpTransceiverDirection::kInactive,
               transceiver->current_direction());
   } else {

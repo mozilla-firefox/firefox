@@ -217,8 +217,19 @@ PeerScenarioClient::PeerScenarioClient(
         if (track->kind() == MediaStreamTrackInterface::kVideoKind) {
           auto* video = static_cast<VideoTrackInterface*>(track);
           RTC_DCHECK_RUN_ON(signaling_thread_);
-          for (auto* sink : track_id_to_video_sinks_[track->id()]) {
-            video->AddOrUpdateSink(sink, VideoSinkWants());
+          for (const auto& stream_id : transceiver->receiver()->stream_ids()) {
+            auto it = track_id_to_video_sinks_.find(stream_id);
+            if (it != track_id_to_video_sinks_.end()) {
+              for (auto* sink : it->second) {
+                video->AddOrUpdateSink(sink, VideoSinkWants());
+              }
+            }
+          }
+          auto it = track_id_to_video_sinks_.find(track->id());
+          if (it != track_id_to_video_sinks_.end()) {
+            for (auto* sink : it->second) {
+              video->AddOrUpdateSink(sink, VideoSinkWants());
+            }
           }
         }
       });
@@ -326,8 +337,12 @@ PeerScenarioClient::VideoSendTrack PeerScenarioClient::CreateVideo(
   res.source->Start();
   auto track = pc_factory_->CreateVideoTrack(res.source, track_id);
   res.track = track.get();
-  res.sender =
-      peer_connection_->AddTrack(track, {kCommonStreamId}).MoveValue().get();
+  // Include `track_id` as a stream ID so the receiver can match the remote
+  // track to sinks registered via AddVideoReceiveSink (Unified Plan remote
+  // tracks have locally generated IDs rather than the sender's track ID).
+  res.sender = peer_connection_->AddTrack(track, {kCommonStreamId, track_id})
+                   .MoveValue()
+                   .get();
   return res;
 }
 

@@ -1465,13 +1465,40 @@ TEST_F(PeerConnectionJsepTest, RemoveMsidIfTransceiverStopped) {
 }
 
 // Test that the callee RtpReceiver created by a call to SetRemoteDescription
-// has its ID set to the signaled track ID.
+// has a locally generated UUID as its ID (different across PeerConnections)
+// rather than the signaled track ID.
 TEST_F(PeerConnectionJsepTest,
-       RtpReceiverCreatedBySetRemoteDescriptionHasSignaledTrackId) {
+       RtpReceiverCreatedBySetRemoteDescriptionHasGeneratedTrackId) {
   const std::string kTrackId = "audio_track";
 
   auto caller = CreatePeerConnection();
-  auto callee = CreatePeerConnection();
+  auto callee1 = CreatePeerConnection();
+  auto callee2 = CreatePeerConnection();
+  caller->AddAudioTrack(kTrackId);
+
+  auto offer = caller->CreateOfferAndSetAsLocal();
+  ASSERT_TRUE(callee1->SetRemoteDescription(offer->Clone()));
+  ASSERT_TRUE(callee2->SetRemoteDescription(std::move(offer)));
+
+  ASSERT_EQ(1u, callee1->pc()->GetReceivers().size());
+  ASSERT_EQ(1u, callee2->pc()->GetReceivers().size());
+  auto receiver1 = callee1->pc()->GetReceivers()[0];
+  auto receiver2 = callee2->pc()->GetReceivers()[0];
+  EXPECT_NE(kTrackId, receiver1->id());
+  EXPECT_NE(kTrackId, receiver2->id());
+  EXPECT_NE(receiver1->id(), receiver2->id());
+  EXPECT_EQ(receiver1->id(), receiver1->track()->id());
+  EXPECT_EQ(receiver2->id(), receiver2->track()->id());
+}
+
+// Test that disabling WebRTC-GenerateRemoteTrackIds restores the legacy
+// behavior of using the signaled track ID.
+TEST_F(PeerConnectionJsepTest,
+       RtpReceiverCreatedBySetRemoteDescriptionHasSignaledTrackIdWhenDisabled) {
+  const std::string kTrackId = "audio_track";
+
+  auto caller = CreatePeerConnection();
+  auto callee = CreatePeerConnection("WebRTC-GenerateRemoteTrackIds/Disabled/");
   caller->AddAudioTrack(kTrackId);
 
   ASSERT_TRUE(callee->SetRemoteDescription(caller->CreateOfferAndSetAsLocal()));
@@ -1516,7 +1543,8 @@ TEST_F(PeerConnectionJsepTest,
   const auto& track_events = callee->observer()->add_track_events_;
   ASSERT_EQ(1u, track_events.size());
   const auto& event = track_events[0];
-  EXPECT_EQ(kTrackLabel, event.receiver->track()->id());
+  EXPECT_NE(kTrackLabel, event.receiver->track()->id());
+  EXPECT_EQ(event.receiver->id(), event.receiver->track()->id());
   EXPECT_EQ(0u, event.streams.size());
 }
 

@@ -5015,7 +5015,8 @@ SdpOfferAnswerHandler::AssociateTransceiver(
       std::vector<RtpEncodingParameters> send_encodings =
           GetSendEncodingsFromRemoteDescription(*media_desc);
       std::string receiver_id;
-      if (!media_desc->streams().empty()) {
+      if (env_.field_trials().IsDisabled("WebRTC-GenerateRemoteTrackIds") &&
+          !media_desc->streams().empty()) {
         receiver_id = media_desc->streams()[0].id;
       } else {
         receiver_id = CreateRandomUuid();
