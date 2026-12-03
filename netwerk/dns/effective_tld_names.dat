@@ -5,8 +5,8 @@
 // Please pull this list from, and only from https://publicsuffix.org/list/public_suffix_list.dat,
 // rather than any other VCS sites. Pulling from any other URL is not guaranteed to be supported.
 
-// VERSION: 2026-12-01_11-48-35_UTC
-// COMMIT: 5859c65f0bb9644f1e1c885281644491d08fd776
+// VERSION: 2026-12-03_12-11-11_UTC
+// COMMIT: adbe358022d5d7024cbdfbbaa3c5e3f2ceac834c
 
 // Instructions on pulling and using this list can be found at https://publicsuffix.org/list/.
 
@@ -11266,6 +11266,10 @@ cc.ua
 inf.ua
 ltd.ua
 
+// 1SOL GLOBAL : https://1sol.ai/
+// Submitted by 1SOL GLOBAL <security@1sol.pk>
+1sol.pk
+
 // 611 blockchain domain name system : https://sixone.one/
 611.to
 
@@ -12453,6 +12457,10 @@ int.apple
 *.us-west-2.r.cloud.int.apple
 *.us-west-3.r.cloud.int.apple
 
+// applippli Inc : https://applippli.co.jp
+// Submitted by applippli Inc <soumu@applippli.co.jp>
+applippli.site
+
 // Appspace : https://www.appspace.com
 // Submitted by Appspace Security Team <security@appspace.com>
 appspacehosted.com
@@ -13165,6 +13173,11 @@ co.scot
 me.scot
 org.scot
 
+// Draftbit : https://draftbit.com/
+// Submitted by Brian Luerssen <help@draftbit.com>
+draftbit.dev
+draftbit.page
+
 // DrayTek Corp. : https://www.draytek.com/
 // Submitted by Paul Fang <mis@draytek.com>
 drayddns.com
@@ -13189,6 +13202,10 @@ duckdns.org
 // Submitted by Heikki Hannikainen <hessu@hes.iki.fi>
 dy.fi
 tunk.org
+
+// dyn.ninja : https://dyn.ninja/
+// Submitted by Ömer Güven <security@dyn.ninja>
+dyn.ninja
 
 // DynDNS.com : http://www.dyndns.com/services/dns/dyndns/
 dyndns.biz
@@ -13550,6 +13567,10 @@ rt.ht
 elementor.cloud
 elementor.cool
 
+// Elfsight : https://elfsight.com
+// Submitted by Vladimir Ivanenko <info@elfsight.com>
+elf.site
+
 // Emergent : https://emergent.sh
 // Submitted by Emergent Security Team <security@emergent.sh>
 emergent.cloud
@@ -13900,10 +13921,6 @@ freshasite.com
 // Submitted by Daniel A. Maierhofer <vorstand@funkfeuer.at>
 wien.funkfeuer.at
 
-// FurryBox : https://www.furry.box
-// Submitted by Aether <furry@org.digital>
-xwx.me
-
 // FuseBase : https://thefusebase.com/
 // Submitted by FuseBase <contact@thefusebase.com>
 fusebase.site
@@ -14245,7 +14262,7 @@ hepforge.org
 // Hercules : https://hercules.app
 // Submitted by Brendan Falk <security@hercules.app>
 onhercules.app
-hercules-app.com
+*.hercules.cloud
 hercules-dev.com
 
 // here.now : https://here.now/
@@ -14271,6 +14288,7 @@ ravendb.run
 
 // HiDNS : https://www.hidoha.net
 // Submitted by ifeng <admin@hidoha.net>
+hidns.cc
 hidns.co
 hidns.vip
 
@@ -16227,6 +16245,7 @@ try-snowplow.com
 
 // Softr : https://www.softr.io/
 // Submitted by Softr Support <support@softr.io>
+mysoftr.app
 softr.app
 
 // Software Consulting Michal Zalewski : https://www.mafelo.com
@@ -16377,7 +16396,7 @@ ric.jelastic.vps-host.net
 
 // Strawberry Browser Inc. : https://strawberrybrowser.com/
 // Submitted by Hannes Fant <security@strawberrybrowser.com>
-strw.app
+*.strw.app
 
 // Streak : https://streak.com
 // Submitted by Blake Kadatz <eng@streak.com>
@@ -16565,6 +16584,10 @@ lima-city.rocks
 webspace.rocks
 lima.zone
 
+// TransFur.io : https://www.transfur.io
+// Submitted by Aether <furry@org.digital>
+xwx.me
+
 // TransIP : https://www.transip.nl
 // Submitted by Rory Breuk <rbreuk@transip.nl> and Cedric Dubois <cedric.dubois@team.blue>
 *.transurl.be
@@ -16614,6 +16637,10 @@ it.com
 // Umso Software Inc. : https://www.umso.com
 // Submitted by Alexis Taylor <security@umso.com>
 umso.co
+
+// Unbound : https://unbound.tools
+// Submitted by Nathan Ramia <security@lifedb.host>
+lifedb.host
 
 // Uncloud : https://uncloud.run
 // Submitted by Pasha Sviderski <support@uncloud.run>
@@ -16689,6 +16716,10 @@ vibekit.page
 // Virtual-Info : https://www.virtual-info.info/
 // Submitted by Adnan RIHAN <hostmaster@v-info.info>
 v-info.info
+
+// VisorDeploy : https://visordeploy.com
+// Submitted by Mithun Kumar <support@visordeploy.com>
+visordeploy.com
 
 // VistaBlog : https://vistablog.ir/
 // Submitted by Hossein Piri <info@vistablog.ir>
@@ -16868,6 +16899,10 @@ xs4all.space
 // Submitted by Echo <admin@xtool.com>
 xtooldevice.com
 
+// XVer Cloud : https://xver.cloud
+// Submitted by XVer Cloud <admin@xver.cloud>
+*.xver.run
+
 // Yandex.Cloud LLC : https://cloud.yandex.com
 // Submitted by Alexander Lodin <security+psl@yandex-team.ru>
 yandexcloud.net
@@ -16938,5 +16973,9 @@ nett.to
 // ZoneABC : https://zoneabc.net
 // Submitted by ZoneABC Team <support@zoneabc.net>
 zabc.net
+
+// ZZO : https://zzo.kr/
+// Submitted by LightStudio Team <psl@zzo.kr>
+zzo.kr
 
 // ===END PRIVATE DOMAINS===
