@@ -3,9 +3,15 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 #sidebar-box {
-  max-width: 75vw;
-  min-width: 14em;
-  width: 18em;
+  --sidebar-max-width: 75vw;
+  --sidebar-min-width: 14em;
+  --sidebar-width: var(--size-sidebar);
+
+  max-width: var(--sidebar-max-width);
+  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens -- See Bug 2100675 */
+  min-width: var(--sidebar-min-width);
+  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens -- See Bug 2100675 */
+  width: var(--sidebar-width);
 
   :root[lwt-sidebar="light"] & {
     color-scheme: light;
@@ -15,22 +21,24 @@
   }
 
   @media -moz-pref("sidebar.revamp") {
-    min-width: var(--size-layout-small);
-    width: 340px;
+    --sidebar-min-width: var(--size-layout-small);
+    --sidebar-width: 340px;
+
     position: relative;
     z-index: var(--browser-area-z-index-sidebar);
 
     :root[uidensity="compact"] & {
-      width: 280px;
+      /* --size-sidebar is the in-content sidebar width; we would need a new design token */
+      --sidebar-width: 280px;
     }
   }
 
   &[sidebarcommand="viewGenaiChatSidebar"] {
-    min-width: 400px;
+    --sidebar-min-width: 400px;
   }
 
   &[sidebarcommand="viewCPMSidebar"] {
-    min-width: 260px;
+    --sidebar-min-width: 260px;
   }
 
   &[sidebarcommand="viewWidgetsSidebar"] {
@@ -54,8 +62,8 @@
 }
 
 #sidebar-header {
-  font-size: 1.333em;
-  padding: 8px;
+  font-size: var(--font-size-heading-large);
+  padding: var(--space-small);
   border-bottom: 1px solid var(--sidebar-border-color);
 }
 
@@ -109,6 +117,7 @@
   --splitter-width: 4px;
   border-radius: var(--border-radius-large);
   min-width: 1px;
+  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens -- --splitter-width is a local pixel value */
   width: var(--splitter-width);
   appearance: none;
   border: none;
@@ -118,24 +127,25 @@
   @media -moz-pref("sidebar.revamp") {
     background-color: transparent;
     &:hover {
-      background-color: var(--focus-outline-color);
+      background-color: var(--color-accent-primary);
     }
   }
 
   @media not -moz-pref("sidebar.revamp") {
     border: 0 solid;
     border-color: var(--sidebar-border-color);
-    border-inline-end-width: 1px;
+    border-inline-end-width: var(--border-width);
     #sidebar-box[sidebar-positionend] + & {
-      border-inline-width: 1px 0;
+      border-inline-width: var(--border-width) 0;
     }
   }
 }
 
 #sidebar-splitter {
   -moz-user-focus: normal;
-  margin-block-end: 1.5px; /* Make space for the 'medium'/3px outline to show */
   border-inline: none;
+  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens -- Make space for 'medium'/3px outline to show */
+  margin-block-end: 1.5px;
 
   &:focus-visible {
     outline: auto;
@@ -147,9 +157,11 @@
 }
 
 #sidebar-launcher-splitter {
+  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens -- --splitter-width is a local pixel value */
   margin-inline: calc(-1 * var(--splitter-width)) 0;
 
   #sidebar-container[sidebar-positionend] + & {
+    /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens -- --splitter-width is a local pixel value */
     margin-inline: 0 calc(-1 * var(--splitter-width));
   }
 
@@ -167,14 +179,14 @@
 #sidebar-title {
   margin: 0;
   padding: 0;
-  padding-inline: 8px 4px;
+  padding-inline: var(--space-small) var(--space-xsmall);
   flex: 1;
 }
 
 #sidebar-switcher-arrow {
   -moz-context-properties: fill;
   fill: currentColor;
-  opacity: 0.8;
+  opacity: var(--opacity-deemphasized);
 }
 
 #sidebar-switcher-arrow {
@@ -186,10 +198,10 @@
 #sidebar-switcher-target {
   appearance: none;
   color: inherit;
-  margin-inline-end: 4px;
+  margin-inline-end: var(--space-xsmall);
   border-radius: var(--toolbarbutton-border-radius);
-  border: 1px solid transparent;
-  padding: 2px 4px;
+  border: var(--border-width) solid transparent;
+  padding: var(--space-xxsmall) var(--space-xsmall);
   flex: 1;
 }
 
@@ -219,21 +231,21 @@ menuseparator + #sidebar-extensions-separator {
   list-style-image: url(chrome://browser/skin/bookmark.svg);
   -moz-context-properties: fill;
   fill: currentColor;
-  opacity: 0.8;
+  opacity: var(--opacity-deemphasized);
 }
 
 #sidebar-box[sidebarcommand="viewHistorySidebar"] > #sidebar-header > #sidebar-switcher-target > #sidebar-icon {
   list-style-image: url(chrome://browser/skin/history.svg);
   -moz-context-properties: fill;
   fill: currentColor;
-  opacity: 0.8;
+  opacity: var(--opacity-deemphasized);
 }
 
 #sidebar-box[sidebarcommand="viewTabsSidebar"] > #sidebar-header > #sidebar-switcher-target > #sidebar-icon {
   list-style-image: url(chrome://browser/skin/synced-tabs.svg);
   -moz-context-properties: fill;
   fill: currentColor;
-  opacity: 0.8;
+  opacity: var(--opacity-deemphasized);
 }
 
 /* WebExtension Sidebars */
@@ -241,8 +253,8 @@ menuseparator + #sidebar-extensions-separator {
   list-style-image: var(--webextension-menuitem-image, inherit);
   -moz-context-properties: fill;
   fill: currentColor;
-  width: 16px;
-  height: 16px;
+  width: var(--icon-size);
+  height: var(--icon-size);
 }
 
 .webextension-menuitem {
@@ -456,6 +468,7 @@ menuseparator + #sidebar-extensions-separator {
 :root:not([inDOMFullscreen], [fullscreenNavToolboxHidden]):active-view-transition-type(content-corner-round, content-corner-square) {
   &::view-transition-image-pair(tabbrowser-tabbox) {
     overflow: clip;
+    /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens -- Variable set in browser-sidebar.js */
     border-block-start: var(--border-width) solid var(--sidebar-content-separator-color);
     animation-duration: inherit;
     animation-timing-function: inherit;
@@ -464,18 +477,21 @@ menuseparator + #sidebar-extensions-separator {
 
   &::view-transition-old(tabbrowser-tabbox),
   &::view-transition-new(tabbrowser-tabbox) {
+    /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens -- Cancels out border-width */
     margin-block-start: calc(-1 * var(--border-width));
   }
 
   &:not([sidebar-positionend]),
   &[sidebar-positionend]:active-view-transition-type(content-corner-opposite-round) {
     &::view-transition-image-pair(tabbrowser-tabbox) {
+      /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens -- Variable set in browser-sidebar.js */
       border-inline-start: var(--border-width) solid var(--sidebar-content-separator-color);
       border-start-start-radius: var(--border-radius-medium);
     }
 
     &::view-transition-old(tabbrowser-tabbox),
     &::view-transition-new(tabbrowser-tabbox) {
+      /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens -- Cancels out border-width */
       margin-inline-start: calc(-1 * var(--border-width));
     }
   }
@@ -483,12 +499,14 @@ menuseparator + #sidebar-extensions-separator {
   &[sidebar-positionend],
   &:not([sidebar-positionend]):active-view-transition-type(content-corner-opposite-round) {
     &::view-transition-image-pair(tabbrowser-tabbox) {
+      /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens -- Variable set in browser-sidebar.js */
       border-inline-end: var(--border-width) solid var(--sidebar-content-separator-color);
       border-start-end-radius: var(--border-radius-medium);
     }
 
     &::view-transition-old(tabbrowser-tabbox),
     &::view-transition-new(tabbrowser-tabbox) {
+      /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens -- Cancels out border-width */
       margin-inline-end: calc(-1 * var(--border-width));
     }
   }
@@ -619,6 +637,7 @@ menuseparator + #sidebar-extensions-separator {
        * launcher-expanded/ongoing-animations block. */
       color: var(--toolbox-text-color);
       background-image: var(--toolbox-background-gradient), image(var(--toolbox-background-color));
+      /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens -- Matches the toolbox gradient across the window */
       background-size:
         100vw 100vh,
         auto;
@@ -626,6 +645,7 @@ menuseparator + #sidebar-extensions-separator {
        * Make sure there's some opaque backdrop that matches our color scheme.
        * These colors match the "transparency effects disabled" mica backdrop on
        * Windows 11, which is as good as we can make it. */
+      /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
       background-color: light-dark(#e8e8e8, #202020);
 
       &[sidebar-positionend]:-moz-locale-dir(ltr),
@@ -656,9 +676,11 @@ menuseparator + #sidebar-extensions-separator {
      * well would count the launcher twice. */
     &[sidebar-launcher-expanded]:not([sidebar-panel-open]) {
       &:not([sidebar-positionend]) {
+        /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens -- Variable set in browser-sidebar.js */
         margin-inline-start: var(--sidebar-launcher-collapsed-width);
       }
       &[sidebar-positionend] {
+        /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens -- Variable set in browser-sidebar.js */
         margin-inline-end: var(--sidebar-launcher-collapsed-width);
       }
     }
@@ -675,9 +697,11 @@ menuseparator + #sidebar-extensions-separator {
   #sidebar-box {
     &[sidebar-launcher-expanded][sidebar-panel-open] {
       &:not([sidebar-positionend]) {
+        /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens -- Variable set in browser-sidebar.js */
         margin-inline-start: var(--sidebar-launcher-collapsed-width);
       }
       &[sidebar-positionend] {
+        /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens -- Variable set in browser-sidebar.js */
         margin-inline-end: var(--sidebar-launcher-collapsed-width);
       }
     }
@@ -715,6 +739,7 @@ menuseparator + #sidebar-extensions-separator {
 
   background-color: var(--sidebar-background-color);
   color: var(--sidebar-text-color);
+  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens -- See Bug 1952566 */
   border: var(--border-width) solid var(--chrome-content-separator-color);
   border-block-end: none;
 
@@ -760,6 +785,7 @@ menuseparator + #sidebar-extensions-separator {
 /* History Menu */
 #sidebar-history-clear,
 #sidebar-history-sort-by-heading {
+  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens -- Menuitem variables not design tokens */
   padding: var(--menuitem-padding-block) var(--menuitem-padding-inline);
   &::before {
     content: unset;

@@ -568,6 +568,7 @@ export const propertyConfig = {
   },
   "border-block-width": {
     validTypes: [BorderWidth],
+    shorthand: true,
   },
   "border-block-color": {
     validTypes: [BorderColor],
@@ -608,6 +609,7 @@ export const propertyConfig = {
   },
   "border-inline-width": {
     validTypes: [BorderWidth],
+    shorthand: true,
   },
   "border-inline-color": {
     validTypes: [BorderColor],
