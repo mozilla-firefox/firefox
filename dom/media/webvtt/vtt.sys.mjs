@@ -567,16 +567,6 @@ class CueStyleBox extends StyleBoxBase {
     return this.div.firstLineBoxBSize;
   }
 
-  setBidiRule() {
-    // This function is a workaround which is used to force the reflow in order
-    // to use the correct alignment for bidi text. Now this function would be
-    // called after calculating the final position of the cue box to ensure the
-    // rendering result is correct. See bug1557882 comment3 for more details.
-    // TODO : remove this function and set `unicode-bidi` when initiailizing
-    // the CueStyleBox, after fixing bug1558431.
-    this.applyStyles({ "unicode-bidi": "plaintext" });
-  }
-
   /**
    * Following methods are private functions, should not use them outside this
    * class.
@@ -624,7 +614,7 @@ class CueStyleBox extends StyleBoxBase {
 
     this.applyStyles({
       "position": "absolute",
-      // "unicode-bidi": "plaintext", (uncomment this line after fixing bug1558431)
+      "unicode-bidi": "plaintext",
       "writing-mode": writingMode,
       "top": top,
       "left": left,
@@ -1283,7 +1273,6 @@ function processCuesInternal(window, cues, overlay, controls) {
         // have any room for this cue.
         let cueBox = adjustBoxPosition(styleBox, containerBox, controlBarBox, boxPositions);
         if (cueBox) {
-          styleBox.setBidiRule();
           // Remember the computed div so that we don't have to recompute it later
           // if we don't have too.
           cue.displayState = styleBox.div;
