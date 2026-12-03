@@ -53,6 +53,8 @@ head = "head_addressComponent.js"
 
 ["test_creditCardCVVPrefs.js"]
 
+["test_creditCardNicknamePrefs.js"]
+
 ["test_creditCardRecords.js"]
 
 ["test_extractLabelStrings.js"]

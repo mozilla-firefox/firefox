@@ -32,6 +32,8 @@ const SUPPORTED_AUTOFILL_CREDITCARDS_CVV_PREF =
   "extensions.formautofill.creditCards.cvv.supported";
 const ENABLED_AUTOFILL_CREDITCARDS_CVV_PREF =
   "extensions.formautofill.creditCards.cvv.enabled";
+const ENABLED_CREDITCARDS_NICKNAME_PREF =
+  "extensions.formautofill.creditCards.nickname.enabled";
 const CREDITCARDS_RUST_STORAGE_ACTIVE_PREF =
   "extensions.formautofill.creditCards.storage.rust.active";
 const AUTOFILL_ADDRESSES_AUTOCOMPLETE_OFF_PREF =
@@ -64,6 +66,7 @@ export const FormAutofill = {
   ENABLED_AUTOFILL_CREDITCARDS_PREF,
   SUPPORTED_AUTOFILL_CREDITCARDS_CVV_PREF,
   ENABLED_AUTOFILL_CREDITCARDS_CVV_PREF,
+  ENABLED_CREDITCARDS_NICKNAME_PREF,
   CREDITCARDS_RUST_STORAGE_ACTIVE_PREF,
   ENABLED_AUTOFILL_DETECT_DYNAMIC_FORM_CHANGES_PREF,
   AUTOFILL_CREDITCARDS_OS_AUTH_LOCKED_PREF,
@@ -329,6 +332,19 @@ XPCOMUtils.defineLazyPreferenceGetter(
   FormAutofill,
   "_isAutofillCreditCardCVVUserEnabled",
   ENABLED_AUTOFILL_CREDITCARDS_CVV_PREF,
+  false
+);
+/**
+ * Whether credit card nicknames have been rolled out to this user, through the
+ * creditcards-nickname Nimbus feature. Front-end code should check this before
+ * offering nicknames.
+ *
+ * @type {boolean}
+ */
+XPCOMUtils.defineLazyPreferenceGetter(
+  FormAutofill,
+  "isCreditCardNicknameSupported",
+  ENABLED_CREDITCARDS_NICKNAME_PREF,
   false
 );
 XPCOMUtils.defineLazyPreferenceGetter(
