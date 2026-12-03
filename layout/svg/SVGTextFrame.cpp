@@ -3653,9 +3653,17 @@ static TextRenderedRun::GeometryFlags TextRenderedRunFlagsForBBoxContribution(
   if (aBBoxFlags.contains(SVGBBoxFlag::IncludeFillGeometry)) {
     flags += TextRenderedRun::GeometryFlag::IncludeFill;
   }
-  if (aBBoxFlags.contains(SVGBBoxFlag::IncludeStrokeGeometry) ||
-      (aBBoxFlags.contains(SVGBBoxFlag::IncludeStroke) &&
-       SVGUtils::HasStroke(aRun.mFrame))) {
+  if ((aBBoxFlags.contains(SVGBBoxFlag::IncludeStrokeGeometry) ||
+       (aBBoxFlags.contains(SVGBBoxFlag::IncludeStroke) &&
+        SVGUtils::HasStroke(aRun.mFrame))) &&
+      // If this frame has non-scaling-stroke and we would like to compute its
+      // stroke, it may cause a potential cyclical dependency if the caller is
+      // for transform. In this case, we have to fall back to fill-box.
+      // https://github.com/w3c/csswg-drafts/issues/9640
+      // Note vector-effect is a reset property so we must get it from the
+      // parent of the anonymous text frame.
+      !(aBBoxFlags.contains(SVGBBoxFlag::AvoidCycleIfNonScalingStroke) &&
+        aRun.mFrame->GetParent()->StyleSVGReset()->HasNonScalingStroke())) {
     flags += TextRenderedRun::GeometryFlag::IncludeStroke;
   }
   return flags;
