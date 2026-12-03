@@ -18437,18 +18437,10 @@ vpn:
     type: event
     description:
       Triggered when the user turns on VPN from the settings page.
-    extra_keys:
-      auth_provider:
-        description: >
-          Authentication provider in the store when the event was recorded.
-          One of "unknown", "fxa", "gpi".
-        type: string
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2031198
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=2100345
     data_reviews:
       - https://phabricator.services.mozilla.com/D293774
-      - https://phabricator.services.mozilla.com/D348301
     data_sensitivity:
       - interaction
     notification_emails:
@@ -18461,18 +18453,10 @@ vpn:
     type: event
     description:
       Triggered when the user turns off VPN from the settings page.
-    extra_keys:
-      auth_provider:
-        description: >
-          Authentication provider in the store when the event was recorded.
-          One of "unknown", "fxa", "gpi".
-        type: string
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2031198
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=2100345
     data_reviews:
       - https://phabricator.services.mozilla.com/D293774
-      - https://phabricator.services.mozilla.com/D348301
     data_sensitivity:
       - interaction
     notification_emails:
@@ -18516,18 +18500,10 @@ vpn:
     type: event
     description:
       Triggered when the user taps "On" for VPN from the menu option.
-    extra_keys:
-      auth_provider:
-        description: >
-          Authentication provider in the store when the event was recorded.
-          One of "unknown", "fxa", "gpi".
-        type: string
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2031198
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=2100345
     data_reviews:
       - https://phabricator.services.mozilla.com/D293774
-      - https://phabricator.services.mozilla.com/D348301
     data_sensitivity:
       - interaction
     notification_emails:
@@ -18537,18 +18513,10 @@ vpn:
     type: event
     description:
       Triggered when the user taps "Off" for VPN from the menu option.
-    extra_keys:
-      auth_provider:
-        description: >
-          Authentication provider in the store when the event was recorded.
-          One of "unknown", "fxa", "gpi".
-        type: string
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2031198
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=2100345
     data_reviews:
       - https://phabricator.services.mozilla.com/D293774
-      - https://phabricator.services.mozilla.com/D348301
     data_sensitivity:
       - interaction
     notification_emails:
@@ -18631,18 +18599,10 @@ vpn:
       Triggered when the VPN is unavailable due to an unrecoverable error,
       leaving IP protection unable to function. This results in a blocking warning dialog which
       requires a user action.
-    extra_keys:
-      auth_provider:
-        description: >
-          Authentication provider in the store when the error happened.
-          One of "unknown", "fxa", "gpi".
-        type: string
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2048642
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=2100580
     data_reviews:
       - https://phabricator.services.mozilla.com/D308910
-      - https://phabricator.services.mozilla.com/D348308
     data_sensitivity:
       - technical
     notification_emails:
@@ -18832,18 +18792,10 @@ vpn:
     type: event
     description:
       Triggered when the user turns the VPN on from the trust panel.
-    extra_keys:
-      auth_provider:
-        description: >
-          Authentication provider in the store when the action was recorded.
-          One of "unknown", "fxa", "gpi".
-        type: string
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2032561
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=2100345
     data_reviews:
       - https://phabricator.services.mozilla.com/D306489
-      - https://phabricator.services.mozilla.com/D348301
     data_sensitivity:
       - interaction
     notification_emails:
@@ -18853,18 +18805,10 @@ vpn:
     type: event
     description:
       Triggered when the user turns the VPN off from the trust panel.
-    extra_keys:
-      auth_provider:
-        description: >
-          Authentication provider in the store when the action was recorded.
-          One of "unknown", "fxa", "gpi".
-        type: string
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2032561
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=2100345
     data_reviews:
       - https://phabricator.services.mozilla.com/D306489
-      - https://phabricator.services.mozilla.com/D348301
     data_sensitivity:
       - interaction
     notification_emails:

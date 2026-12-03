@@ -6,7 +6,6 @@ package org.mozilla.fenix.settings.trustpanel.store
 
 import androidx.annotation.StringRes
 import java.security.cert.X509Certificate
-import mozilla.components.ExperimentalAndroidComponentsApi
 import mozilla.components.browser.state.state.SessionState
 import mozilla.components.concept.engine.permission.SitePermissions
 import mozilla.components.concept.engine.permission.SitePermissions.AutoplayStatus
@@ -38,7 +37,6 @@ typealias WebsitePermissionsState = Map<PhoneFeature, WebsitePermission>
  * @property websitePermissionsState Mapping of [PhoneFeature]s to [WebsitePermission]s.
  * @property ipProtectionMenuState The current [IPProtectionMenuState] for the IP protection menu item.
  */
-@OptIn(ExperimentalAndroidComponentsApi::class) // ipProtectionMenuState
 data class TrustPanelState(
     val baseDomain: String? = null,
     val isTrackingProtectionEnabled: Boolean = true,
