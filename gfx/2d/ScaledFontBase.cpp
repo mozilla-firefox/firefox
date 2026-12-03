@@ -87,6 +87,9 @@ SkPath ScaledFontBase::GetSkiaPathForGlyphs(const GlyphBuffer& aBuffer) {
   MOZ_ASSERT(typeFace);
 
   SkFont font(sk_ref_sp(typeFace), SkFloatToScalar(mSize));
+  // Include outline-affecting instance options (e.g. synthetic bold), as when
+  // drawing glyphs. SkFont::getPaths disables raster-only options itself.
+  SetupSkFontDrawOptions(font);
 
   std::vector<uint16_t> indices;
   indices.resize(aBuffer.mNumGlyphs);

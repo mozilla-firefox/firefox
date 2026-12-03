@@ -2950,6 +2950,13 @@ bool gfxFont::RenderColorGlyph(DrawTarget* aDrawTarget, gfxContext* aContext,
       bounds = COLRFonts::GetColorGlyphBounds(
           colr, hbShaper->GetHBFont(), aGlyphId, aDrawTarget,
           aFontParams.scaledFont, mFUnitsConvFactor);
+      // These are unhinted outline bounds, not raster bounds. Allow a pixel
+      // for hinting and rounding of synthesized outlines (as in
+      // DrawTargetSkia::GetGlyphLocalBounds). At the 2x cache scale this leaves
+      // two device pixels of padding, without changing layout metrics.
+      if (!bounds.IsEmpty()) {
+        bounds.Inflate(1);
+      }
     } else {
       bounds = GetFontEntry()->GetFontExtents(mFUnitsConvFactor);
     }
