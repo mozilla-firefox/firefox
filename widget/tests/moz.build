@@ -104,6 +104,9 @@ with Files("*taskbar_progress*"):
 with Files("*wheeltransaction*"):
     BUG_COMPONENT = ("Core", "DOM: UI Events & Focus Handling")
 
+with Files("*gtk_im*"):
+    BUG_COMPONENT = ("Core", "DOM: UI Events & Focus Handling")
+
 
 XPCSHELL_TESTS_MANIFESTS += ["unit/xpcshell.toml"]
 MOCHITEST_MANIFESTS += ["mochitest.toml"]

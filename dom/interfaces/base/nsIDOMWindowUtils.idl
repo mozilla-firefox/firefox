@@ -31,6 +31,8 @@ native nscolor(nscolor);
 interface nsIArray;
 interface nsICycleCollectorListener;
 interface nsIDragSession;
+interface nsIGtkIMContextEmulator;
+interface nsIGtkIMETester;
 interface nsIPreloadedStyleSheet;
 interface nsITransferable;
 interface nsIQueryContentEventResult;
@@ -454,6 +456,15 @@ interface nsIDOMWindowUtils : nsISupports {
                             in unsigned long aModifierFlags,
                             in Element aElementOnWidget,
                             [optional] in nsISynthesizedEventCallback aCallback);
+
+  /**
+   * Attach/detach the emulator to/from the GtkIMContextProxy instances of the
+   * widget for testing our native IME handler.  They are available only on
+   * Linux and only in the main process since the tester is not built on the
+   * other platforms and the test target, mozilla::widget::IMContextWrapper,
+   * is available only in the main process on Linux. */
+  nsIGtkIMETester attachGtkIMEEmulator(in nsIGtkIMContextEmulator aEmulator);
+  void detachGtkIMEEmulator(in nsIGtkIMContextEmulator aEmulator);
 
   /**
    * Suppress animations that are applied to a window by OS when

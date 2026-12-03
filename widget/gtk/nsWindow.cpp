@@ -7840,6 +7840,22 @@ void nsWindow::InsertEmoji(RefPtr<nsWindow> aToplevelWindow) {
   }
 }
 
+already_AddRefed<nsIGtkIMETester> nsWindow::AttachGtkIMEEmulator(
+    nsIGtkIMContextEmulator* aEmulator) {
+  MOZ_ASSERT(aEmulator);
+  if (NS_WARN_IF(!mIMContext)) {
+    return nullptr;
+  }
+  return mIMContext->AttachEmulator(*aEmulator);
+}
+void nsWindow::DetachGtkIMEEmulator(nsIGtkIMContextEmulator* aEmulator) {
+  MOZ_ASSERT(aEmulator);
+  if (NS_WARN_IF(!mIMContext)) {
+    return;
+  }
+  mIMContext->DetachEmulator(*aEmulator);
+}
+
 uint32_t nsWindow::GetMaxTouchPoints() const {
 #ifdef MOZ_WAYLAND
   // We may want to read max touch points from GdkDevice:num-touches.

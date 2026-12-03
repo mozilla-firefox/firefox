@@ -297,6 +297,9 @@ class nsWindow : public nsIWidget {
   gint ConvertBorderStyles(BorderStyle aStyle);
 
   mozilla::widget::IMContextWrapper* GetIMContext() const { return mIMContext; }
+  already_AddRefed<nsIGtkIMETester> AttachGtkIMEEmulator(
+      nsIGtkIMContextEmulator* aEmulator) final;
+  void DetachGtkIMEEmulator(nsIGtkIMContextEmulator* aEmulator) final;
 
   bool DispatchCommandEvent(nsAtom* aCommand);
 

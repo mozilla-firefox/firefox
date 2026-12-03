@@ -24,6 +24,9 @@ with Files("*GtkIMContextProxy*"):
 with Files("*PangoAttrProxy*"):
     BUG_COMPONENT = ("Core", "DOM: UI Events & Focus Handling")
 
+with Files("*GtkIMETester*"):
+    BUG_COMPONENT = ("Core", "DOM: UI Events & Focus Handling")
+
 DIRS += [
     "/third_party/gbm/libgbm",
 ]
@@ -255,6 +258,7 @@ COMPILE_FLAGS["WARNINGS_CXXFLAGS"] += ["-Werror=switch"]
 SOURCE_HEADERS += [
     "AsyncClipboardRequest.h",
     "GtkIMContextProxy.h",
+    "GtkIMETester.h",
     "GtkWidgets.h",
     "IMContextWrapper.h",
     "MPRISInterfaceDescription.h",

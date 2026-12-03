@@ -1,0 +1,140 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
+
+#include "nsISupports.idl"
+
+/**
+ * nsIGtkIMContextEmulator should be implemented by the tests.  While this
+ * is attached to a DOM window, GtkIMContextProxy calls corresponding
+ * method of this interface instead of calling the correspnding native API.
+ */
+[scriptable, uuid(ca0be96e-bea8-11eb-963d-9b9896294ac1)]
+interface nsIGtkIMContextEmulator : nsISupports
+{
+  /**
+   * Called when `gtk_im_context_get_preedit_string` is called.
+   * TODO: Add clause information parameter in a following patch.
+   */
+  void onGetPreeditString(out AUTF8String str, out long cursorPos);
+
+  /**
+   * Called when `gtk_im_context_set_cursor_location` is called.
+   */
+  void onSetCursorLocation(in long x, in long y, in long width, in long height);
+
+  /**
+   * Called when `gtk_im_context_reset` is called.
+   */
+  void onReset();
+
+  /**
+   * Called when `gtk_im_context_focus_in` is called.
+   */
+  void onFocusIn();
+
+  /**
+   * Called when `gtk_im_context_focus_out` is called.
+   */
+  void onFocusOut();
+
+  /**
+   * Called when `gtk_im_context_set_surrounding` is called.
+   */
+  void onSetSurrounding(in AUTF8String text, in long cursorIndex);
+
+  /**
+   * Called when the instance is detached from `GtkIMContextProxy`.  It
+   * includes when `gtk_im_context_set_client_window` unsets the window
+   * from the IME context.
+   */
+  void onDetached();
+
+  /**
+   * Called when "input-purpose" is set.
+   * See GtkInputPurpose declaration.
+   */
+  cenum InputPurpose : 32 {
+    FREE_FORM,
+    ALPHA,
+    DIGITS,
+    NUMBER,
+    PHONE,
+    URL,
+    EMAIL,
+    NAME,
+    PASSWORD,
+    PIN,
+    TERMINAL,
+  };
+  void onSetInputPurpose(in nsIGtkIMContextEmulator_InputPurpose purpose);
+
+  /**
+   * Called when "input-hints" is set.
+   * See GtkInputHints declaration.
+   */
+  cenum InputHints : 32 {
+    NONE                = 0,
+    SPELLCHECK          = 1 << 0,
+    NO_SPELLCHECK       = 1 << 1,
+    WORD_COMPLETION     = 1 << 2,
+    LOWERCASE           = 1 << 3,
+    UPPERCASE_CHARS     = 1 << 4,
+    UPPERCASE_WORDS     = 1 << 5,
+    UPPERCASE_SENTENCES = 1 << 6,
+    INHIBIT_OSK         = 1 << 7,
+    VERTICAL_WRITING    = 1 << 8,
+  };
+  void onSetInputHints(in nsIGtkIMContextEmulator_InputHints hints);
+};
+
+/**
+ * nsIGtkIMETester is implemented by C++, and these methods are called by the
+ * tests.
+ */
+[scriptable, builtinclass, uuid(80259daa-bf5b-11eb-ad02-93276ffbdad9)]
+interface nsIGtkIMETester : nsISupports
+{
+  /**
+   * Send "retrieve_surrounding" signal.
+   */
+  [can_run_script]
+  boolean sendRetrieveSurroundingSignal(in nsIGtkIMContextEmulator sender);
+
+  /**
+   * Send "delete_surrounding" signal.
+   * Note that the offset is in chars, not number of bytes in UTF-*.
+   */
+  [can_run_script]
+  boolean sendDeleteSurroundingSignal(in nsIGtkIMContextEmulator sender,
+                                      in long offset, in long n_chars);
+
+  /**
+   * Send "commit" signal.
+   */
+  [can_run_script]
+  void sendCommitSignal(in nsIGtkIMContextEmulator sender, in AUTF8String str);
+
+  /**
+   * Send "preedit-changed" signal.
+   */
+  [can_run_script]
+  void sendPreeditChangedSignal(in nsIGtkIMContextEmulator sender);
+
+  /**
+   * Send "preedit-start" signal.
+   */
+  [can_run_script]
+  void sendPreeditStartSignal(in nsIGtkIMContextEmulator sender);
+
+  /**
+   * Send "preedit-end" signal.
+   */
+  [can_run_script]
+  void sendPreeditEndSignal(in nsIGtkIMContextEmulator sender);
+
+  /**
+   * Set IM name returned by gtk_im_get_context_id()
+   */
+  void setContextID(in nsIGtkIMContextEmulator sender, in AUTF8String id);
+};

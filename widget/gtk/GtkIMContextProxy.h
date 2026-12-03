@@ -8,6 +8,7 @@
 #include <glib.h>
 
 #include "mozilla/OwningNonNull.h"
+#include "nsString.h"
 
 struct _cairo_rectangle_int;
 using GdkRectangle = _cairo_rectangle_int;
@@ -15,6 +16,8 @@ struct _GtkIMContext;
 using GtkIMContext = _GtkIMContext;
 struct _GdkEventKey;
 using GdkEventKey = _GdkEventKey;
+
+class nsIGtkIMContextEmulator;
 
 namespace mozilla::widget {
 
@@ -42,6 +45,9 @@ class GtkIMContextProxy final {
   GtkIMContextProxy& operator=(const GtkIMContextProxy&) = delete;
 
   explicit operator bool() const { return !!mContext; }
+
+  void ConnectEmulator(nsIGtkIMContextEmulator& aEmulator);
+  void DisconnectEmulator(nsIGtkIMContextEmulator& aEmulator);
 
   void Destroy();
   void ConnectSignals();
@@ -95,6 +101,9 @@ class GtkIMContextProxy final {
 
   OwningNonNull<IMContextWrapper> mIMContextWrapper;
   GtkIMContext* mContext;
+  nsCOMPtr<nsIGtkIMContextEmulator> mEmulator;
+  // Temporary storage for GetContextId when we're connected to an emulator.
+  mutable nsCString mEmulatorContextId;
   ContextType mContextType;
 #ifdef DEBUG
   mutable bool mAssumeNoScriptToRun;
@@ -122,6 +131,8 @@ class GtkIMContextProxy final {
                                   const GtkIMContextProxy& aProxy) {
     return aStream << format_as(aProxy);
   }
+
+  friend class GtkIMETester;  // For allowing to access signal listeners.
 };
 
 }  // namespace mozilla::widget
