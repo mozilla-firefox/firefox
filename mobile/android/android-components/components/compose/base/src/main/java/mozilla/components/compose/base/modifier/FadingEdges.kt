@@ -2,7 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-package org.mozilla.fenix.compose
+package mozilla.components.compose.base.modifier
 
 import androidx.compose.animation.core.EaseInOut
 import androidx.compose.ui.Modifier
@@ -16,8 +16,47 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 
 private const val FADE_STEPS = 8
+
+/** Opaque-to-transparent color stops on an ease-in-out curve. */
+private fun easedFadeColors(): List<Color> =
+    (0..FADE_STEPS).map { step -> Color.Black.copy(alpha = EaseInOut.transform(step.toFloat() / FADE_STEPS)) }
+
+/**
+ * Fades the content out towards its end edge (right in left-to-right layouts, left in right-to-left), so that content
+ * clipped at that edge dissolves into whatever is drawn behind it instead of ending on a hard line.
+ *
+ * @param fadeWidth The distance over which the content fades out.
+ * @param endFadeStart Distance from the end edge where the end fade starts. The content beyond it is hidden.
+ */
+fun Modifier.horizontalFadingEdge(
+    fadeWidth: Dp,
+    endFadeStart: Dp = 0.dp,
+): Modifier = graphicsLayer {
+    compositingStrategy = CompositingStrategy.Offscreen
+}
+    .drawWithCache {
+        val fadeWidthPx = fadeWidth.toPx().coerceAtMost(size.width / 2)
+        val endInset = endFadeStart.toPx().coerceIn(0f, size.width - fadeWidthPx)
+        val mask =
+            if (layoutDirection == LayoutDirection.Rtl) {
+                Brush.horizontalGradient(easedFadeColors(), startX = endInset, endX = endInset + fadeWidthPx)
+            } else {
+                Brush.horizontalGradient(
+                    easedFadeColors().reversed(),
+                    startX = size.width - endInset - fadeWidthPx,
+                    endX = size.width - endInset,
+                )
+            }
+
+        onDrawWithContent {
+            drawContent()
+            drawRect(brush = mask, blendMode = BlendMode.DstIn)
+        }
+    }
 
 /**
  * Fades the content out towards its top and bottom edges, so that content clipped at those edges dissolves into
@@ -35,12 +74,7 @@ fun Modifier.verticalFadingEdges(
     .drawWithCache {
         val fadeHeight = fadeLength.toPx().coerceAtMost(size.height / 2)
         val fadeSize = Size(size.width, fadeHeight)
-        // The alpha follows an ease-in-out curve across the fade, so it eases out of the solid content and tails off
-        // gently towards transparent instead of changing at a constant rate.
-        val fadeColors =
-            (0..FADE_STEPS).map { step ->
-                Color.Black.copy(alpha = EaseInOut.transform(step.toFloat() / FADE_STEPS))
-            }
+        val fadeColors = easedFadeColors()
         val topMask = Brush.verticalGradient(fadeColors, startY = 0f, endY = fadeHeight)
         val bottomMask =
             Brush.verticalGradient(fadeColors.reversed(), startY = size.height - fadeHeight, endY = size.height)

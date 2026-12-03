@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
@@ -37,8 +36,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -48,6 +45,7 @@ import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import mozilla.components.compose.base.button.IconButton
+import mozilla.components.compose.base.modifier.horizontalFadingEdge
 import mozilla.components.compose.base.theme.ThemedValue
 import mozilla.components.compose.base.theme.ThemedValueProvider
 import mozilla.components.compose.browser.toolbar.browserChromebarHorizontalPadding
@@ -178,14 +176,16 @@ private fun BoxScope.OverflowingTabGroupsStripContent(
         }
     }
 
+    val fadeWidth = FirefoxTheme.layout.space.static200
+    val trailingWidth = addButtonWidth + expandButtonWidth + endPadding
     LazyRow(
         state = listState,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().horizontalFadingEdge(fadeWidth = fadeWidth, endFadeStart = trailingWidth),
         horizontalArrangement = Arrangement.spacedBy(itemSpacing),
         contentPadding =
             PaddingValues(
                 start = startPadding,
-                end = gradientWidth + addButtonWidth + expandButtonWidth + endPadding,
+                end = fadeWidth + trailingWidth,
             ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -251,34 +251,15 @@ private fun OverflowTrailingButtons(
     endPadding: Dp,
     modifier: Modifier = Modifier,
 ) {
-    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
-        GradientScrim()
-        Row(
-            modifier = Modifier.fillMaxHeight().background(MaterialTheme.colorScheme.surface).padding(end = endPadding),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (showAddButton) {
-                AddTabButton(onClick = onAddTabClick)
-            }
-            ExpandButton(onClick = onExpandGroupClick)
+    Row(
+        modifier = modifier.fillMaxHeight().padding(end = endPadding),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (showAddButton) {
+            AddTabButton(onClick = onAddTabClick)
         }
+        ExpandButton(onClick = onExpandGroupClick)
     }
-}
-
-/** The width of the gradient scrim that fades the tabs out behind the pinned trailing buttons. */
-private val gradientWidth: Dp
-    @Composable get() = FirefoxTheme.layout.space.static200
-
-@Composable
-private fun GradientScrim() {
-    Box(
-        modifier =
-            Modifier.fillMaxHeight()
-                .width(gradientWidth)
-                .background(
-                    Brush.horizontalGradient(colors = listOf(Color.Transparent, MaterialTheme.colorScheme.surface))
-                )
-    )
 }
 
 @Composable
