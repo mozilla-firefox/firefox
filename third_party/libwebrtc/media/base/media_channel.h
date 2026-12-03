@@ -313,20 +313,6 @@ class MediaReceiveChannelInterface {
   // Gets the current unsignaled receive stream's SSRC, if there is one.
   virtual std::optional<uint32_t> GetUnsignaledSsrc() const = 0;
   virtual std::vector<uint32_t> GetUnsignaledSsrcs() const = 0;
-  // This is currently a workaround because of the demuxer state being managed
-  // across two separate threads. Once the state is consistently managed on
-  // the same thread (network), this workaround can be removed.
-  // These two notifications inform the media channel when the transport's
-  // demuxer criteria is being updated.
-  // * OnDemuxerCriteriaUpdatePending() happens on the same thread that the
-  //   channel's streams are added and removed (worker thread).
-  // * OnDemuxerCriteriaUpdateComplete() happens on the same thread.
-  // Because the demuxer is updated asynchronously, there is a window of time
-  // where packets are arriving to the channel for streams that have already
-  // been removed on the worker thread. It is important NOT to treat these as
-  // new unsignalled ssrcs.
-  virtual void OnDemuxerCriteriaUpdatePending() = 0;
-  virtual void OnDemuxerCriteriaUpdateComplete() = 0;
   // Set the frame decryptor to use on all incoming frames. This is optional.
   // This pointers lifetimes is managed by the set of RtpReceivers it is
   // attached to.

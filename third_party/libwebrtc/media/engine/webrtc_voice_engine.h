@@ -411,9 +411,6 @@ class WebRtcVoiceReceiveChannel final
   std::optional<uint32_t> GetUnsignaledSsrc() const override;
   std::vector<uint32_t> GetUnsignaledSsrcs() const override;
 
-  void OnDemuxerCriteriaUpdatePending() override;
-  void OnDemuxerCriteriaUpdateComplete() override;
-
   // E2EE Frame API
   // Set a frame decryptor to a particular ssrc that will intercept all
   // incoming audio payloads and attempt to decrypt them before forwarding the

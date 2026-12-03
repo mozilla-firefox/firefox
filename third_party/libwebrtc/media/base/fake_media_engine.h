@@ -156,9 +156,6 @@ class RtpReceiveChannelHelper : public Base, public MediaChannelUtil {
     return clear_receive_sinks_calls_;
   }
 
-  void OnDemuxerCriteriaUpdatePending() override {}
-  void OnDemuxerCriteriaUpdateComplete() override {}
-
   bool AddRecvStream(const StreamParams& sp) override {
     if (absl::c_linear_search(receive_streams_, sp)) {
       return false;

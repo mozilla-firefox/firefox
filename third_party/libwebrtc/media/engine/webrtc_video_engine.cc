@@ -3333,16 +3333,6 @@ std::vector<uint32_t> WebRtcVideoReceiveChannel::GetUnsignaledSsrcs() const {
   return ssrcs;
 }
 
-void WebRtcVideoReceiveChannel::OnDemuxerCriteriaUpdatePending() {
-  RTC_DCHECK_RUN_ON(&thread_checker_);
-  ++demuxer_criteria_id_;
-}
-
-void WebRtcVideoReceiveChannel::OnDemuxerCriteriaUpdateComplete() {
-  RTC_DCHECK_RUN_ON(&thread_checker_);
-  ++demuxer_criteria_completed_id_;
-}
-
 bool WebRtcVideoReceiveChannel::SetSink(uint32_t ssrc,
                                         VideoSinkInterface<VideoFrame>* sink) {
   RTC_DCHECK_RUN_ON(&thread_checker_);
@@ -3455,14 +3445,6 @@ bool WebRtcVideoReceiveChannel::MaybeCreateDefaultReceiveStream(
   }
 
   if (packet.PayloadType() == recv_flexfec_payload_type_) {
-    return false;
-  }
-
-  // Ignore unknown ssrcs if there is a demuxer criteria update pending.
-  // During a demuxer update we may receive ssrcs that were recently
-  // removed or we may receve ssrcs that were recently configured for a
-  // different video channel.
-  if (demuxer_criteria_id_ != demuxer_criteria_completed_id_) {
     return false;
   }
 
