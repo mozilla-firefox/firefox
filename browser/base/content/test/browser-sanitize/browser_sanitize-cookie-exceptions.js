@@ -249,11 +249,15 @@ add_task(async function sanitizeWithManySessionExceptionsOnShutdown() {
     .fill(0)
     .map((v, i) => `https://mozilla${i}.org`);
 
+  // EXPIRE_SESSION keeps these permissions out of permissions.sqlite: the
+  // sanitizer ignores the expire type, and 300 separate database writes delay
+  // every later clearData call waiting for the permission manager's thread.
   for (const origin of origins) {
     PermissionTestUtils.add(
       origin,
       "cookie",
-      Ci.nsICookiePermission.ACCESS_SESSION
+      Ci.nsICookiePermission.ACCESS_SESSION,
+      Services.perms.EXPIRE_SESSION
     );
     SiteDataTestUtils.addToCookies({ origin });
   }

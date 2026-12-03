@@ -2375,9 +2375,14 @@ nsresult PermissionManager::AddInternal(
   // page load) without ever interacting with the page itself. We record for
   // all permission types (not just currently expirable ones) so that if the
   // expirable types list is expanded later, existing permissions already have
-  // correct interaction timestamps. Only do this when actually writing to the
-  // DB, not during startup load.
+  // correct interaction timestamps. Only do this when actually writing the
+  // permission to the DB, not during startup load nor for session or policy
+  // permissions: they are never stored and never expire for inactivity, and
+  // their grant isn't a sign the site is still used (policy permissions are
+  // re-added at every startup), so it mustn't keep the origin's stored
+  // permissions alive either.
   if (!IsChildProcess() && aDBOperation == eWriteToDB &&
+      IsPersistentExpire(aExpireType, aType) &&
       !aPrincipal->GetIsInPrivateBrowsing() &&
       (op == eOperationAdding || op == eOperationChanging ||
        op == eOperationReplacingDefault)) {
