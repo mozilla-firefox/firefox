@@ -36,6 +36,9 @@ class Quota final : public PQuotaParent {
   // processes must never be able to act on other origins than their own.
   bool VerifyPrincipalInfo(const PrincipalInfo& aPrincipalInfo) const;
 
+  mozilla::Result<PrincipalInfo, nsresult> VerifyPrincipalInfo(
+      Tainted<PrincipalInfo>&& aPrincipalInfo) const;
+
   bool VerifyRequestParams(const RequestParams& aParams) const;
 
   // IPDL methods.
@@ -62,16 +65,16 @@ class Quota final : public PQuotaParent {
       FlushDirtyOriginInfosResolver&& aResolver) override;
 
   virtual mozilla::ipc::IPCResult RecvTemporaryGroupInitialized(
-      const PrincipalInfo& aPrincipalInfo,
+      Tainted<PrincipalInfo>&& aPrincipalInfo,
       TemporaryGroupInitializedResolver&& aResolve) override;
 
   virtual mozilla::ipc::IPCResult RecvPersistentOriginInitialized(
-      const PrincipalInfo& aPrincipalInfo,
+      Tainted<PrincipalInfo>&& aPrincipalInfo,
       PersistentOriginInitializedResolver&& aResolve) override;
 
   virtual mozilla::ipc::IPCResult RecvTemporaryOriginInitialized(
       const PersistenceType& aPersistenceType,
-      const PrincipalInfo& aPrincipalInfo,
+      Tainted<PrincipalInfo>&& aPrincipalInfo,
       TemporaryOriginInitializedResolver&& aResolve) override;
 
   virtual mozilla::ipc::IPCResult RecvInitializeStorage(
@@ -84,25 +87,25 @@ class Quota final : public PQuotaParent {
       InitializeAllTemporaryOriginsResolver&& aResolver) override;
 
   virtual mozilla::ipc::IPCResult RecvInitializeTemporaryGroup(
-      const PrincipalInfo& aPrincipalInfo,
+      Tainted<PrincipalInfo>&& aPrincipalInfo,
       InitializeTemporaryGroupResolver&& aResolve) override;
 
   virtual mozilla::ipc::IPCResult RecvInitializePersistentOrigin(
-      const PrincipalInfo& aPrincipalInfo,
+      Tainted<PrincipalInfo>&& aPrincipalInfo,
       InitializePersistentOriginResolver&& aResolve) override;
 
   virtual mozilla::ipc::IPCResult RecvInitializeTemporaryOrigin(
       const PersistenceType& aPersistenceType,
-      const PrincipalInfo& aPrincipalInfo, const bool& aCreateIfNonExistent,
+      Tainted<PrincipalInfo>&& aPrincipalInfo, const bool& aCreateIfNonExistent,
       InitializeTemporaryOriginResolver&& aResolve) override;
 
   virtual mozilla::ipc::IPCResult RecvInitializePersistentClient(
-      const PrincipalInfo& aPrincipalInfo, const Type& aClientType,
+      Tainted<PrincipalInfo>&& aPrincipalInfo, const Type& aClientType,
       InitializePersistentClientResolver&& aResolve) override;
 
   virtual mozilla::ipc::IPCResult RecvInitializeTemporaryClient(
       const PersistenceType& aPersistenceType,
-      const PrincipalInfo& aPrincipalInfo, const Type& aClientType,
+      Tainted<PrincipalInfo>&& aPrincipalInfo, const Type& aClientType,
       const bool& aCreateIfNonExistent,
       InitializeTemporaryClientResolver&& aResolve) override;
 
@@ -115,12 +118,12 @@ class Quota final : public PQuotaParent {
       GetUsageResolver&& aResolve) override;
 
   virtual mozilla::ipc::IPCResult RecvGetOriginUsage(
-      const PrincipalInfo& aPrincipalInfo,
+      Tainted<PrincipalInfo>&& aPrincipalInfo,
       ManagedEndpoint<PQuotaUsageRequestParent>&& aParentEndpoint,
       GetOriginUsageResolver&& aResolve) override;
 
   virtual mozilla::ipc::IPCResult RecvGetCachedOriginUsage(
-      const PrincipalInfo& aPrincipalInfo,
+      Tainted<PrincipalInfo>&& aPrincipalInfo,
       GetCachedOriginUsageResolver&& aResolve) override;
 
   virtual mozilla::ipc::IPCResult RecvListOrigins(
@@ -131,17 +134,17 @@ class Quota final : public PQuotaParent {
 
   virtual mozilla::ipc::IPCResult RecvClearStoragesForOrigin(
       const Maybe<PersistenceType>& aPersistenceType,
-      const PrincipalInfo& aPrincipalInfo,
+      Tainted<PrincipalInfo>&& aPrincipalInfo,
       ClearStoragesForOriginResolver&& aResolve) override;
 
   virtual mozilla::ipc::IPCResult RecvClearStoragesForClient(
       const Maybe<PersistenceType>& aPersistenceType,
-      const PrincipalInfo& aPrincipalInfo, const Type& aClientType,
+      Tainted<PrincipalInfo>&& aPrincipalInfo, const Type& aClientType,
       ClearStoragesForClientResolver&& aResolve) override;
 
   virtual mozilla::ipc::IPCResult RecvClearStoragesForOriginPrefix(
       const Maybe<PersistenceType>& aPersistenceType,
-      const PrincipalInfo& aPrincipalInfo,
+      Tainted<PrincipalInfo>&& aPrincipalInfo,
       ClearStoragesForOriginPrefixResolver&& aResolve) override;
 
   virtual mozilla::ipc::IPCResult RecvClearStoragesForOriginAttributesPattern(
@@ -156,12 +159,12 @@ class Quota final : public PQuotaParent {
 
   virtual mozilla::ipc::IPCResult RecvShutdownStoragesForOrigin(
       const Maybe<PersistenceType>& aPersistenceType,
-      const PrincipalInfo& aPrincipalInfo,
+      Tainted<PrincipalInfo>&& aPrincipalInfo,
       ShutdownStoragesForOriginResolver&& aResolve) override;
 
   virtual mozilla::ipc::IPCResult RecvShutdownStoragesForClient(
       const Maybe<PersistenceType>& aPersistenceType,
-      const PrincipalInfo& aPrincipalInfo, const Type& aClientType,
+      Tainted<PrincipalInfo>&& aPrincipalInfo, const Type& aClientType,
       ShutdownStoragesForClientResolver&& aResolve) override;
 
   virtual mozilla::ipc::IPCResult RecvShutdownStorage(

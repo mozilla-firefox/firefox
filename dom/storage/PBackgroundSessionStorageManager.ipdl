@@ -24,7 +24,7 @@ sync protocol PBackgroundSessionStorageManager
  manages PBackgroundSessionStorageCache;
 
  parent:
-  async PBackgroundSessionStorageCache(PrincipalInfo aPrincipalInfo, nsCString aOriginKey);
+  async PBackgroundSessionStorageCache([NoTaint="Bug 2043810"] PrincipalInfo aPrincipalInfo, nsCString aOriginKey);
 
   async ClearStorages(OriginAttributesPattern aPattern, nsCString aOriginScope, DomainMatchingMode aMode);
 

@@ -169,6 +169,18 @@ bool Quota::VerifyPrincipalInfo(const PrincipalInfo& aPrincipalInfo) const {
          BackgroundParent::ValidatePrincipalInfo(Manager(), aPrincipalInfo);
 }
 
+mozilla::Result<PrincipalInfo, nsresult> Quota::VerifyPrincipalInfo(
+    Tainted<PrincipalInfo>&& aPrincipalInfo) const {
+  AssertIsOnBackgroundThread();
+
+  Maybe<PrincipalInfo&> principalInfo = aPrincipalInfo.ValidateRef(
+      [&](const PrincipalInfo& aInfo) { return VerifyPrincipalInfo(aInfo); });
+  if (!principalInfo) {
+    return Err(NS_ERROR_FAILURE);
+  }
+  return std::move(*principalInfo);
+}
+
 bool Quota::VerifyRequestParams(const RequestParams& aParams) const {
   AssertIsOnBackgroundThread();
   MOZ_ASSERT(aParams.type() != RequestParams::T__None);
@@ -420,26 +432,24 @@ mozilla::ipc::IPCResult Quota::RecvFlushDirtyOriginInfos(
 }
 
 mozilla::ipc::IPCResult Quota::RecvTemporaryGroupInitialized(
-    const PrincipalInfo& aPrincipalInfo,
+    Tainted<PrincipalInfo>&& aPrincipalInfo,
     TemporaryOriginInitializedResolver&& aResolve) {
   AssertIsOnBackgroundThread();
 
   QM_TRY(MOZ_TO_RESULT(!QuotaManager::IsShuttingDown()),
          ResolveBoolResponseAndReturn(aResolve));
 
-  if (!TrustParams()) {
-    QM_TRY(MOZ_TO_RESULT(VerifyPrincipalInfo(aPrincipalInfo)),
-           QM_CUF_AND_IPC_FAIL(this));
-  }
+  QM_TRY_UNWRAP(const PrincipalInfo principalInfo,
+                VerifyPrincipalInfo(std::move(aPrincipalInfo)),
+                QM_CUF_AND_IPC_FAIL(this));
 
   QM_TRY_UNWRAP(const NotNull<RefPtr<QuotaManager>> quotaManager,
                 QuotaManager::GetOrCreate(),
                 ResolveBoolResponseAndReturn(aResolve));
 
-  QM_TRY_UNWRAP(
-      PrincipalMetadata principalMetadata,
-      GetInfoFromValidatedPrincipalInfo(*quotaManager, aPrincipalInfo),
-      ResolveBoolResponseAndReturn(aResolve));
+  QM_TRY_UNWRAP(PrincipalMetadata principalMetadata,
+                GetInfoFromValidatedPrincipalInfo(*quotaManager, principalInfo),
+                ResolveBoolResponseAndReturn(aResolve));
 
   quotaManager->TemporaryGroupInitialized(principalMetadata)
       ->Then(GetCurrentSerialEventTarget(), __func__,
@@ -449,26 +459,24 @@ mozilla::ipc::IPCResult Quota::RecvTemporaryGroupInitialized(
 }
 
 mozilla::ipc::IPCResult Quota::RecvPersistentOriginInitialized(
-    const PrincipalInfo& aPrincipalInfo,
+    Tainted<PrincipalInfo>&& aPrincipalInfo,
     PersistentOriginInitializedResolver&& aResolve) {
   AssertIsOnBackgroundThread();
 
   QM_TRY(MOZ_TO_RESULT(!QuotaManager::IsShuttingDown()),
          ResolveBoolResponseAndReturn(aResolve));
 
-  if (!TrustParams()) {
-    QM_TRY(MOZ_TO_RESULT(VerifyPrincipalInfo(aPrincipalInfo)),
-           QM_CUF_AND_IPC_FAIL(this));
-  }
+  QM_TRY_UNWRAP(const PrincipalInfo principalInfo,
+                VerifyPrincipalInfo(std::move(aPrincipalInfo)),
+                QM_CUF_AND_IPC_FAIL(this));
 
   QM_TRY_UNWRAP(const NotNull<RefPtr<QuotaManager>> quotaManager,
                 QuotaManager::GetOrCreate(),
                 ResolveBoolResponseAndReturn(aResolve));
 
-  QM_TRY_UNWRAP(
-      PrincipalMetadata principalMetadata,
-      GetInfoFromValidatedPrincipalInfo(*quotaManager, aPrincipalInfo),
-      ResolveBoolResponseAndReturn(aResolve));
+  QM_TRY_UNWRAP(PrincipalMetadata principalMetadata,
+                GetInfoFromValidatedPrincipalInfo(*quotaManager, principalInfo),
+                ResolveBoolResponseAndReturn(aResolve));
 
   quotaManager
       ->PersistentOriginInitialized(OriginMetadata{std::move(principalMetadata),
@@ -481,7 +489,7 @@ mozilla::ipc::IPCResult Quota::RecvPersistentOriginInitialized(
 
 mozilla::ipc::IPCResult Quota::RecvTemporaryOriginInitialized(
     const PersistenceType& aPersistenceType,
-    const PrincipalInfo& aPrincipalInfo,
+    Tainted<PrincipalInfo>&& aPrincipalInfo,
     TemporaryOriginInitializedResolver&& aResolve) {
   AssertIsOnBackgroundThread();
 
@@ -491,19 +499,19 @@ mozilla::ipc::IPCResult Quota::RecvTemporaryOriginInitialized(
   if (!TrustParams()) {
     QM_TRY(MOZ_TO_RESULT(IsValidPersistenceType(aPersistenceType)),
            QM_CUF_AND_IPC_FAIL(this));
-
-    QM_TRY(MOZ_TO_RESULT(VerifyPrincipalInfo(aPrincipalInfo)),
-           QM_CUF_AND_IPC_FAIL(this));
   }
+
+  QM_TRY_UNWRAP(const PrincipalInfo principalInfo,
+                VerifyPrincipalInfo(std::move(aPrincipalInfo)),
+                QM_CUF_AND_IPC_FAIL(this));
 
   QM_TRY_UNWRAP(const NotNull<RefPtr<QuotaManager>> quotaManager,
                 QuotaManager::GetOrCreate(),
                 ResolveBoolResponseAndReturn(aResolve));
 
-  QM_TRY_UNWRAP(
-      PrincipalMetadata principalMetadata,
-      GetInfoFromValidatedPrincipalInfo(*quotaManager, aPrincipalInfo),
-      ResolveBoolResponseAndReturn(aResolve));
+  QM_TRY_UNWRAP(PrincipalMetadata principalMetadata,
+                GetInfoFromValidatedPrincipalInfo(*quotaManager, principalInfo),
+                ResolveBoolResponseAndReturn(aResolve));
 
   quotaManager
       ->TemporaryOriginInitialized(
@@ -579,26 +587,24 @@ mozilla::ipc::IPCResult Quota::RecvInitializeAllTemporaryOrigins(
 }
 
 mozilla::ipc::IPCResult Quota::RecvInitializeTemporaryGroup(
-    const PrincipalInfo& aPrincipalInfo,
+    Tainted<PrincipalInfo>&& aPrincipalInfo,
     InitializeTemporaryOriginResolver&& aResolve) {
   AssertIsOnBackgroundThread();
 
   QM_TRY(MOZ_TO_RESULT(!QuotaManager::IsShuttingDown()),
          ResolveBoolResponseAndReturn(aResolve));
 
-  if (!TrustParams()) {
-    QM_TRY(MOZ_TO_RESULT(VerifyPrincipalInfo(aPrincipalInfo)),
-           QM_CUF_AND_IPC_FAIL(this));
-  }
+  QM_TRY_UNWRAP(const PrincipalInfo principalInfo,
+                VerifyPrincipalInfo(std::move(aPrincipalInfo)),
+                QM_CUF_AND_IPC_FAIL(this));
 
   QM_TRY_UNWRAP(const NotNull<RefPtr<QuotaManager>> quotaManager,
                 QuotaManager::GetOrCreate(),
                 ResolveBoolResponseAndReturn(aResolve));
 
-  QM_TRY_UNWRAP(
-      PrincipalMetadata principalMetadata,
-      GetInfoFromValidatedPrincipalInfo(*quotaManager, aPrincipalInfo),
-      ResolveBoolResponseAndReturn(aResolve));
+  QM_TRY_UNWRAP(PrincipalMetadata principalMetadata,
+                GetInfoFromValidatedPrincipalInfo(*quotaManager, principalInfo),
+                ResolveBoolResponseAndReturn(aResolve));
 
   quotaManager->InitializeTemporaryGroup(principalMetadata)
       ->Then(GetCurrentSerialEventTarget(), __func__,
@@ -608,26 +614,24 @@ mozilla::ipc::IPCResult Quota::RecvInitializeTemporaryGroup(
 }
 
 mozilla::ipc::IPCResult Quota::RecvInitializePersistentOrigin(
-    const PrincipalInfo& aPrincipalInfo,
+    Tainted<PrincipalInfo>&& aPrincipalInfo,
     InitializePersistentOriginResolver&& aResolve) {
   AssertIsOnBackgroundThread();
 
   QM_TRY(MOZ_TO_RESULT(!QuotaManager::IsShuttingDown()),
          ResolveBoolResponseAndReturn(aResolve));
 
-  if (!TrustParams()) {
-    QM_TRY(MOZ_TO_RESULT(VerifyPrincipalInfo(aPrincipalInfo)),
-           QM_CUF_AND_IPC_FAIL(this));
-  }
+  QM_TRY_UNWRAP(const PrincipalInfo principalInfo,
+                VerifyPrincipalInfo(std::move(aPrincipalInfo)),
+                QM_CUF_AND_IPC_FAIL(this));
 
   QM_TRY_UNWRAP(const NotNull<RefPtr<QuotaManager>> quotaManager,
                 QuotaManager::GetOrCreate(),
                 ResolveBoolResponseAndReturn(aResolve));
 
-  QM_TRY_UNWRAP(
-      PrincipalMetadata principalMetadata,
-      GetInfoFromValidatedPrincipalInfo(*quotaManager, aPrincipalInfo),
-      ResolveBoolResponseAndReturn(aResolve));
+  QM_TRY_UNWRAP(PrincipalMetadata principalMetadata,
+                GetInfoFromValidatedPrincipalInfo(*quotaManager, principalInfo),
+                ResolveBoolResponseAndReturn(aResolve));
 
   quotaManager
       ->InitializePersistentOrigin(OriginMetadata{std::move(principalMetadata),
@@ -640,7 +644,7 @@ mozilla::ipc::IPCResult Quota::RecvInitializePersistentOrigin(
 
 mozilla::ipc::IPCResult Quota::RecvInitializeTemporaryOrigin(
     const PersistenceType& aPersistenceType,
-    const PrincipalInfo& aPrincipalInfo, const bool& aCreateIfNonExistent,
+    Tainted<PrincipalInfo>&& aPrincipalInfo, const bool& aCreateIfNonExistent,
     InitializeTemporaryOriginResolver&& aResolve) {
   AssertIsOnBackgroundThread();
 
@@ -650,19 +654,19 @@ mozilla::ipc::IPCResult Quota::RecvInitializeTemporaryOrigin(
   if (!TrustParams()) {
     QM_TRY(MOZ_TO_RESULT(IsValidPersistenceType(aPersistenceType)),
            QM_CUF_AND_IPC_FAIL(this));
-
-    QM_TRY(MOZ_TO_RESULT(VerifyPrincipalInfo(aPrincipalInfo)),
-           QM_CUF_AND_IPC_FAIL(this));
   }
+
+  QM_TRY_UNWRAP(const PrincipalInfo principalInfo,
+                VerifyPrincipalInfo(std::move(aPrincipalInfo)),
+                QM_CUF_AND_IPC_FAIL(this));
 
   QM_TRY_UNWRAP(const NotNull<RefPtr<QuotaManager>> quotaManager,
                 QuotaManager::GetOrCreate(),
                 ResolveBoolResponseAndReturn(aResolve));
 
-  QM_TRY_UNWRAP(
-      PrincipalMetadata principalMetadata,
-      GetInfoFromValidatedPrincipalInfo(*quotaManager, aPrincipalInfo),
-      ResolveBoolResponseAndReturn(aResolve));
+  QM_TRY_UNWRAP(PrincipalMetadata principalMetadata,
+                GetInfoFromValidatedPrincipalInfo(*quotaManager, principalInfo),
+                ResolveBoolResponseAndReturn(aResolve));
 
   quotaManager
       ->InitializeTemporaryOrigin(
@@ -675,7 +679,7 @@ mozilla::ipc::IPCResult Quota::RecvInitializeTemporaryOrigin(
 }
 
 mozilla::ipc::IPCResult Quota::RecvInitializePersistentClient(
-    const PrincipalInfo& aPrincipalInfo, const Type& aClientType,
+    Tainted<PrincipalInfo>&& aPrincipalInfo, const Type& aClientType,
     InitializeTemporaryClientResolver&& aResolve) {
   AssertIsOnBackgroundThread();
 
@@ -683,21 +687,21 @@ mozilla::ipc::IPCResult Quota::RecvInitializePersistentClient(
          ResolveBoolResponseAndReturn(aResolve));
 
   if (!TrustParams()) {
-    QM_TRY(MOZ_TO_RESULT(VerifyPrincipalInfo(aPrincipalInfo)),
-           QM_CUF_AND_IPC_FAIL(this));
-
     QM_TRY(MOZ_TO_RESULT(Client::IsValidType(aClientType)),
            QM_CUF_AND_IPC_FAIL(this));
   }
+
+  QM_TRY_UNWRAP(const PrincipalInfo principalInfo,
+                VerifyPrincipalInfo(std::move(aPrincipalInfo)),
+                QM_CUF_AND_IPC_FAIL(this));
 
   QM_TRY_UNWRAP(const NotNull<RefPtr<QuotaManager>> quotaManager,
                 QuotaManager::GetOrCreate(),
                 ResolveBoolResponseAndReturn(aResolve));
 
-  QM_TRY_UNWRAP(
-      PrincipalMetadata principalMetadata,
-      GetInfoFromValidatedPrincipalInfo(*quotaManager, aPrincipalInfo),
-      ResolveBoolResponseAndReturn(aResolve));
+  QM_TRY_UNWRAP(PrincipalMetadata principalMetadata,
+                GetInfoFromValidatedPrincipalInfo(*quotaManager, principalInfo),
+                ResolveBoolResponseAndReturn(aResolve));
 
   OriginMetadata originMetadata{std::move(principalMetadata),
                                 PERSISTENCE_TYPE_PERSISTENT};
@@ -713,7 +717,7 @@ mozilla::ipc::IPCResult Quota::RecvInitializePersistentClient(
 
 mozilla::ipc::IPCResult Quota::RecvInitializeTemporaryClient(
     const PersistenceType& aPersistenceType,
-    const PrincipalInfo& aPrincipalInfo, const Type& aClientType,
+    Tainted<PrincipalInfo>&& aPrincipalInfo, const Type& aClientType,
     const bool& aCreateIfNonExistent,
     InitializeTemporaryClientResolver&& aResolve) {
   AssertIsOnBackgroundThread();
@@ -725,21 +729,21 @@ mozilla::ipc::IPCResult Quota::RecvInitializeTemporaryClient(
     QM_TRY(MOZ_TO_RESULT(IsValidPersistenceType(aPersistenceType)),
            QM_CUF_AND_IPC_FAIL(this));
 
-    QM_TRY(MOZ_TO_RESULT(VerifyPrincipalInfo(aPrincipalInfo)),
-           QM_CUF_AND_IPC_FAIL(this));
-
     QM_TRY(MOZ_TO_RESULT(Client::IsValidType(aClientType)),
            QM_CUF_AND_IPC_FAIL(this));
   }
+
+  QM_TRY_UNWRAP(const PrincipalInfo principalInfo,
+                VerifyPrincipalInfo(std::move(aPrincipalInfo)),
+                QM_CUF_AND_IPC_FAIL(this));
 
   QM_TRY_UNWRAP(const NotNull<RefPtr<QuotaManager>> quotaManager,
                 QuotaManager::GetOrCreate(),
                 ResolveBoolResponseAndReturn(aResolve));
 
-  QM_TRY_UNWRAP(
-      PrincipalMetadata principalMetadata,
-      GetInfoFromValidatedPrincipalInfo(*quotaManager, aPrincipalInfo),
-      ResolveBoolResponseAndReturn(aResolve));
+  QM_TRY_UNWRAP(PrincipalMetadata principalMetadata,
+                GetInfoFromValidatedPrincipalInfo(*quotaManager, principalInfo),
+                ResolveBoolResponseAndReturn(aResolve));
 
   OriginMetadata originMetadata{std::move(principalMetadata), aPersistenceType};
 
@@ -813,7 +817,7 @@ mozilla::ipc::IPCResult Quota::RecvGetUsage(
 }
 
 mozilla::ipc::IPCResult Quota::RecvGetOriginUsage(
-    const PrincipalInfo& aPrincipalInfo,
+    Tainted<PrincipalInfo>&& aPrincipalInfo,
     ManagedEndpoint<PQuotaUsageRequestParent>&& aParentEndpoint,
     GetOriginUsageResolver&& aResolve) {
   AssertIsOnBackgroundThread();
@@ -821,10 +825,9 @@ mozilla::ipc::IPCResult Quota::RecvGetOriginUsage(
   QM_TRY(MOZ_TO_RESULT(!QuotaManager::IsShuttingDown()),
          ResolveUsageInfoResponseAndReturn(aResolve));
 
-  if (!TrustParams()) {
-    QM_TRY(MOZ_TO_RESULT(VerifyPrincipalInfo(aPrincipalInfo)),
-           QM_CUF_AND_IPC_FAIL(this));
-  }
+  QM_TRY_UNWRAP(const PrincipalInfo principalInfo,
+                VerifyPrincipalInfo(std::move(aPrincipalInfo)),
+                QM_CUF_AND_IPC_FAIL(this));
 
   QM_TRY_UNWRAP(const NotNull<RefPtr<QuotaManager>> quotaManager,
                 QuotaManager::GetOrCreate(),
@@ -838,7 +841,7 @@ mozilla::ipc::IPCResult Quota::RecvGetOriginUsage(
              std::move(aParentEndpoint), parentActor)),
          ResolveUsageInfoResponseAndReturn(aResolve));
 
-  quotaManager->GetOriginUsage(aPrincipalInfo, std::move(cancelPromise))
+  quotaManager->GetOriginUsage(principalInfo, std::move(cancelPromise))
       ->Then(
           GetCurrentSerialEventTarget(), __func__,
           [parentActor](const UsageInfoPromise::ResolveOrRejectValue& aValue) {
@@ -854,23 +857,22 @@ mozilla::ipc::IPCResult Quota::RecvGetOriginUsage(
 }
 
 mozilla::ipc::IPCResult Quota::RecvGetCachedOriginUsage(
-    const PrincipalInfo& aPrincipalInfo,
+    Tainted<PrincipalInfo>&& aPrincipalInfo,
     GetCachedOriginUsageResolver&& aResolver) {
   AssertIsOnBackgroundThread();
 
   QM_TRY(MOZ_TO_RESULT(!QuotaManager::IsShuttingDown()),
          ResolveUInt64ResponseAndReturn(aResolver));
 
-  if (!TrustParams()) {
-    QM_TRY(MOZ_TO_RESULT(VerifyPrincipalInfo(aPrincipalInfo)),
-           QM_CUF_AND_IPC_FAIL(this));
-  }
+  QM_TRY_UNWRAP(const PrincipalInfo principalInfo,
+                VerifyPrincipalInfo(std::move(aPrincipalInfo)),
+                QM_CUF_AND_IPC_FAIL(this));
 
   QM_TRY_UNWRAP(const NotNull<RefPtr<QuotaManager>> quotaManager,
                 QuotaManager::GetOrCreate(),
                 ResolveUInt64ResponseAndReturn(aResolver));
 
-  quotaManager->GetCachedOriginUsage(aPrincipalInfo)
+  quotaManager->GetCachedOriginUsage(principalInfo)
       ->Then(GetCurrentSerialEventTarget(), __func__,
              UInt64PromiseResolveOrRejectCallback(this, std::move(aResolver)));
 
@@ -919,7 +921,7 @@ mozilla::ipc::IPCResult Quota::RecvListCachedOrigins(
 
 mozilla::ipc::IPCResult Quota::RecvClearStoragesForOrigin(
     const Maybe<PersistenceType>& aPersistenceType,
-    const PrincipalInfo& aPrincipalInfo,
+    Tainted<PrincipalInfo>&& aPrincipalInfo,
     ClearStoragesForOriginResolver&& aResolver) {
   AssertIsOnBackgroundThread();
 
@@ -931,16 +933,17 @@ mozilla::ipc::IPCResult Quota::RecvClearStoragesForOrigin(
       QM_TRY(MOZ_TO_RESULT(IsValidPersistenceType(*aPersistenceType)),
              QM_CUF_AND_IPC_FAIL(this));
     }
-
-    QM_TRY(MOZ_TO_RESULT(VerifyPrincipalInfo(aPrincipalInfo)),
-           QM_CUF_AND_IPC_FAIL(this));
   }
+
+  QM_TRY_UNWRAP(const PrincipalInfo principalInfo,
+                VerifyPrincipalInfo(std::move(aPrincipalInfo)),
+                QM_CUF_AND_IPC_FAIL(this));
 
   QM_TRY_UNWRAP(const NotNull<RefPtr<QuotaManager>> quotaManager,
                 QuotaManager::GetOrCreate(),
                 ResolveBoolResponseAndReturn(aResolver));
 
-  quotaManager->ClearStoragesForOrigin(aPersistenceType, aPrincipalInfo)
+  quotaManager->ClearStoragesForOrigin(aPersistenceType, principalInfo)
       ->Then(GetCurrentSerialEventTarget(), __func__,
              BoolPromiseResolveOrRejectCallback(this, std::move(aResolver)));
 
@@ -949,7 +952,7 @@ mozilla::ipc::IPCResult Quota::RecvClearStoragesForOrigin(
 
 mozilla::ipc::IPCResult Quota::RecvClearStoragesForClient(
     const Maybe<PersistenceType>& aPersistenceType,
-    const PrincipalInfo& aPrincipalInfo, const Type& aClientType,
+    Tainted<PrincipalInfo>&& aPrincipalInfo, const Type& aClientType,
     ClearStoragesForClientResolver&& aResolver) {
   AssertIsOnBackgroundThread();
 
@@ -962,19 +965,20 @@ mozilla::ipc::IPCResult Quota::RecvClearStoragesForClient(
              QM_CUF_AND_IPC_FAIL(this));
     }
 
-    QM_TRY(MOZ_TO_RESULT(VerifyPrincipalInfo(aPrincipalInfo)),
-           QM_CUF_AND_IPC_FAIL(this));
-
     QM_TRY(MOZ_TO_RESULT(Client::IsValidType(aClientType)),
            QM_CUF_AND_IPC_FAIL(this));
   }
+
+  QM_TRY_UNWRAP(const PrincipalInfo principalInfo,
+                VerifyPrincipalInfo(std::move(aPrincipalInfo)),
+                QM_CUF_AND_IPC_FAIL(this));
 
   QM_TRY_UNWRAP(const NotNull<RefPtr<QuotaManager>> quotaManager,
                 QuotaManager::GetOrCreate(),
                 ResolveBoolResponseAndReturn(aResolver));
 
   quotaManager
-      ->ClearStoragesForClient(aPersistenceType, aPrincipalInfo, aClientType)
+      ->ClearStoragesForClient(aPersistenceType, principalInfo, aClientType)
       ->Then(GetCurrentSerialEventTarget(), __func__,
              BoolPromiseResolveOrRejectCallback(this, std::move(aResolver)));
 
@@ -983,7 +987,7 @@ mozilla::ipc::IPCResult Quota::RecvClearStoragesForClient(
 
 mozilla::ipc::IPCResult Quota::RecvClearStoragesForOriginPrefix(
     const Maybe<PersistenceType>& aPersistenceType,
-    const PrincipalInfo& aPrincipalInfo,
+    Tainted<PrincipalInfo>&& aPrincipalInfo,
     ClearStoragesForOriginResolver&& aResolver) {
   AssertIsOnBackgroundThread();
 
@@ -997,16 +1001,17 @@ mozilla::ipc::IPCResult Quota::RecvClearStoragesForOriginPrefix(
       QM_TRY(MOZ_TO_RESULT(IsValidPersistenceType(*aPersistenceType)),
              QM_CUF_AND_IPC_FAIL(this));
     }
-
-    QM_TRY(MOZ_TO_RESULT(VerifyPrincipalInfo(aPrincipalInfo)),
-           QM_CUF_AND_IPC_FAIL(this));
   }
+
+  QM_TRY_UNWRAP(const PrincipalInfo principalInfo,
+                VerifyPrincipalInfo(std::move(aPrincipalInfo)),
+                QM_CUF_AND_IPC_FAIL(this));
 
   QM_TRY_UNWRAP(const NotNull<RefPtr<QuotaManager>> quotaManager,
                 QuotaManager::GetOrCreate(),
                 ResolveBoolResponseAndReturn(aResolver));
 
-  quotaManager->ClearStoragesForOriginPrefix(aPersistenceType, aPrincipalInfo)
+  quotaManager->ClearStoragesForOriginPrefix(aPersistenceType, principalInfo)
       ->Then(GetCurrentSerialEventTarget(), __func__,
              BoolPromiseResolveOrRejectCallback(this, std::move(aResolver)));
 
@@ -1080,7 +1085,7 @@ mozilla::ipc::IPCResult Quota::RecvClearStorage(
 
 mozilla::ipc::IPCResult Quota::RecvShutdownStoragesForOrigin(
     const Maybe<PersistenceType>& aPersistenceType,
-    const PrincipalInfo& aPrincipalInfo,
+    Tainted<PrincipalInfo>&& aPrincipalInfo,
     ShutdownStoragesForOriginResolver&& aResolver) {
   AssertIsOnBackgroundThread();
 
@@ -1092,16 +1097,17 @@ mozilla::ipc::IPCResult Quota::RecvShutdownStoragesForOrigin(
       QM_TRY(MOZ_TO_RESULT(IsValidPersistenceType(*aPersistenceType)),
              QM_CUF_AND_IPC_FAIL(this));
     }
-
-    QM_TRY(MOZ_TO_RESULT(VerifyPrincipalInfo(aPrincipalInfo)),
-           QM_CUF_AND_IPC_FAIL(this));
   }
+
+  QM_TRY_UNWRAP(const PrincipalInfo principalInfo,
+                VerifyPrincipalInfo(std::move(aPrincipalInfo)),
+                QM_CUF_AND_IPC_FAIL(this));
 
   QM_TRY_UNWRAP(const NotNull<RefPtr<QuotaManager>> quotaManager,
                 QuotaManager::GetOrCreate(),
                 ResolveBoolResponseAndReturn(aResolver));
 
-  quotaManager->ShutdownStoragesForOrigin(aPersistenceType, aPrincipalInfo)
+  quotaManager->ShutdownStoragesForOrigin(aPersistenceType, principalInfo)
       ->Then(GetCurrentSerialEventTarget(), __func__,
              BoolPromiseResolveOrRejectCallback(this, std::move(aResolver)));
 
@@ -1110,7 +1116,7 @@ mozilla::ipc::IPCResult Quota::RecvShutdownStoragesForOrigin(
 
 mozilla::ipc::IPCResult Quota::RecvShutdownStoragesForClient(
     const Maybe<PersistenceType>& aPersistenceType,
-    const PrincipalInfo& aPrincipalInfo, const Type& aClientType,
+    Tainted<PrincipalInfo>&& aPrincipalInfo, const Type& aClientType,
     ShutdownStoragesForClientResolver&& aResolver) {
   AssertIsOnBackgroundThread();
 
@@ -1123,19 +1129,20 @@ mozilla::ipc::IPCResult Quota::RecvShutdownStoragesForClient(
              QM_CUF_AND_IPC_FAIL(this));
     }
 
-    QM_TRY(MOZ_TO_RESULT(VerifyPrincipalInfo(aPrincipalInfo)),
-           QM_CUF_AND_IPC_FAIL(this));
-
     QM_TRY(MOZ_TO_RESULT(Client::IsValidType(aClientType)),
            QM_CUF_AND_IPC_FAIL(this));
   }
+
+  QM_TRY_UNWRAP(const PrincipalInfo principalInfo,
+                VerifyPrincipalInfo(std::move(aPrincipalInfo)),
+                QM_CUF_AND_IPC_FAIL(this));
 
   QM_TRY_UNWRAP(const NotNull<RefPtr<QuotaManager>> quotaManager,
                 QuotaManager::GetOrCreate(),
                 ResolveBoolResponseAndReturn(aResolver));
 
   quotaManager
-      ->ShutdownStoragesForClient(aPersistenceType, aPrincipalInfo, aClientType)
+      ->ShutdownStoragesForClient(aPersistenceType, principalInfo, aClientType)
       ->Then(GetCurrentSerialEventTarget(), __func__,
              BoolPromiseResolveOrRejectCallback(this, std::move(aResolver)));
 

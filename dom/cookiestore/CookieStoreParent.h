@@ -59,11 +59,11 @@ class CookieStoreParent final : public PCookieStoreParent {
       const nsID& aOperationID, DeleteRequestResolver&& aResolver);
 
   mozilla::ipc::IPCResult RecvGetSubscriptionsRequest(
-      const PrincipalInfo& aPrincipalInfo, const nsCString& aScopeURL,
+      Tainted<PrincipalInfo>&& aPrincipalInfo, const nsCString& aScopeURL,
       GetSubscriptionsRequestResolver&& aResolver);
 
   mozilla::ipc::IPCResult RecvSubscribeOrUnsubscribeRequest(
-      const PrincipalInfo& aPrincipalInfo, const nsCString& aScopeURL,
+      Tainted<PrincipalInfo>&& aPrincipalInfo, const nsCString& aScopeURL,
       const CopyableTArray<CookieSubscription>& aSubscriptions,
       bool aSubscription, SubscribeOrUnsubscribeRequestResolver&& aResolver);
 

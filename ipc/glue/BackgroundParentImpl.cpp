@@ -252,29 +252,34 @@ mozilla::ipc::IPCResult BackgroundParentImpl::RecvFlushPendingFileDeletions() {
 already_AddRefed<BackgroundParentImpl::PBackgroundSDBConnectionParent>
 BackgroundParentImpl::AllocPBackgroundSDBConnectionParent(
     const PersistenceType& aPersistenceType,
-    const PrincipalInfo& aPrincipalInfo) {
+    Tainted<PrincipalInfo>& aPrincipalInfo) {
   AssertIsInMainProcess();
   AssertIsOnBackgroundThread();
 
-  if (!BackgroundParent::ValidatePrincipalInfo(this, aPrincipalInfo)) {
+  Maybe<PrincipalInfo&> principalInfo =
+      BackgroundParent::ValidatePrincipalInfo(this, aPrincipalInfo);
+  if (!principalInfo) {
     return nullptr;
   }
 
   return mozilla::dom::AllocPBackgroundSDBConnectionParent(aPersistenceType,
-                                                           aPrincipalInfo);
+                                                           *principalInfo);
 }
 
 mozilla::ipc::IPCResult
 BackgroundParentImpl::RecvPBackgroundSDBConnectionConstructor(
     PBackgroundSDBConnectionParent* aActor,
     const PersistenceType& aPersistenceType,
-    const PrincipalInfo& aPrincipalInfo) {
+    Tainted<PrincipalInfo>&& aPrincipalInfo) {
   AssertIsInMainProcess();
   AssertIsOnBackgroundThread();
   MOZ_ASSERT(aActor);
 
   if (!mozilla::dom::RecvPBackgroundSDBConnectionConstructor(
-          aActor, aPersistenceType, aPrincipalInfo)) {
+          aActor, aPersistenceType,
+          MOZ_NO_VALIDATE(
+              aPrincipalInfo,
+              "Validated in AllocPBackgroundSDBConnectionParent"))) {
     return IPC_FAIL_NO_REASON(this);
   }
   return IPC_OK();
@@ -477,7 +482,7 @@ BackgroundParentImpl::RecvPBackgroundSessionStorageServiceConstructor(
 }
 
 mozilla::ipc::IPCResult BackgroundParentImpl::RecvCreateFileSystemManagerParent(
-    const PrincipalInfo& aPrincipalInfo,
+    Tainted<PrincipalInfo>&& aPrincipalInfo,
     Endpoint<PFileSystemManagerParent>&& aParentEndpoint,
     CreateFileSystemManagerParentResolver&& aResolver) {
   AssertIsInMainProcess();
@@ -489,13 +494,15 @@ mozilla::ipc::IPCResult BackgroundParentImpl::RecvCreateFileSystemManagerParent(
   if (BackgroundParent::GetRemoteType(this).IsInference()) {
     options += dom::ValidatePrincipalOptions::AllowSystemIfLoaded;
   }
-  if (!BackgroundParent::ValidatePrincipalInfo(this, aPrincipalInfo, options)) {
+  Maybe<PrincipalInfo&> principalInfo =
+      BackgroundParent::ValidatePrincipalInfo(this, aPrincipalInfo, options);
+  if (!principalInfo) {
     aResolver(NS_ERROR_FAILURE);
     return IPC_OK();
   }
 
   return mozilla::dom::CreateFileSystemManagerParent(
-      this, aPrincipalInfo, std::move(aParentEndpoint), std::move(aResolver));
+      this, *principalInfo, std::move(aParentEndpoint), std::move(aResolver));
 }
 
 mozilla::ipc::IPCResult BackgroundParentImpl::RecvCreateWebTransportParent(
@@ -918,13 +925,15 @@ BackgroundParentImpl::RecvShutdownServiceWorkerRegistrar() {
 
 already_AddRefed<PCacheStorageParent>
 BackgroundParentImpl::AllocPCacheStorageParent(
-    const Namespace& aNamespace, const PrincipalInfo& aPrincipalInfo) {
-  if (!BackgroundParent::ValidatePrincipalInfo(this, aPrincipalInfo)) {
+    const Namespace& aNamespace, Tainted<PrincipalInfo>& aPrincipalInfo) {
+  Maybe<PrincipalInfo&> principalInfo =
+      BackgroundParent::ValidatePrincipalInfo(this, aPrincipalInfo);
+  if (!principalInfo) {
     return nullptr;
   }
 
   return dom::cache::AllocPCacheStorageParent(this, nullptr, aNamespace,
-                                              aPrincipalInfo);
+                                              *principalInfo);
 }
 
 already_AddRefed<PMessagePortParent>
@@ -1137,7 +1146,7 @@ BackgroundParentImpl::RecvPHttpBackgroundChannelConstructor(
 
 mozilla::ipc::IPCResult BackgroundParentImpl::RecvCreateBoundStorageKeyParent(
     Endpoint<::mozilla::dom::cache::PBoundStorageKeyParent>&& aEndpoint,
-    const Namespace& /*aNamespace*/, const PrincipalInfo& aPrincipalInfo) {
+    const Namespace& /*aNamespace*/, Tainted<PrincipalInfo>&& aPrincipalInfo) {
   AssertIsInMainProcess();
   AssertIsOnBackgroundThread();
 

@@ -2174,7 +2174,7 @@ class Factory final : public PBackgroundIDBFactoryParent,
 
   mozilla::ipc::IPCResult RecvGetDatabases(
       const PersistenceType& aPersistenceType,
-      const PrincipalInfo& aPrincipalInfo,
+      Tainted<PrincipalInfo>&& aPrincipalInfo,
       GetDatabasesResolver&& aResolve) override;
 
  private:
@@ -9508,7 +9508,7 @@ bool Factory::DeallocPBackgroundIDBFactoryRequestParent(
 
 mozilla::ipc::IPCResult Factory::RecvGetDatabases(
     const PersistenceType& aPersistenceType,
-    const PrincipalInfo& aPrincipalInfo, GetDatabasesResolver&& aResolve) {
+    Tainted<PrincipalInfo>&& aPrincipalInfo, GetDatabasesResolver&& aResolve) {
   AssertIsOnBackgroundThread();
 
   auto ResolveGetDatabasesAndReturn = [&aResolve](const nsresult rv) {
@@ -9522,25 +9522,27 @@ mozilla::ipc::IPCResult Factory::RecvGetDatabases(
   QM_TRY(MOZ_TO_RESULT(IsValidPersistenceType(aPersistenceType)),
          QM_IPC_FAIL(this));
 
-  QM_TRY(MOZ_TO_RESULT(quota::IsPrincipalInfoValid(aPrincipalInfo)),
-         QM_IPC_FAIL(this));
-
-  MOZ_ASSERT(aPrincipalInfo.type() == PrincipalInfo::TSystemPrincipalInfo ||
-             aPrincipalInfo.type() == PrincipalInfo::TContentPrincipalInfo);
-
-  QM_TRY(MOZ_TO_RESULT(BackgroundParent::ValidatePrincipalInfo(
-             Manager(), aPrincipalInfo, PrincipalValidationOptions())),
-         QM_IPC_FAIL(this));
+  Maybe<PrincipalInfo&> principalInfo =
+      aPrincipalInfo.ValidateRef([&](const PrincipalInfo& aInfo) {
+        if (!quota::IsPrincipalInfoValid(aInfo)) {
+          return false;
+        }
+        MOZ_ASSERT(aInfo.type() == PrincipalInfo::TSystemPrincipalInfo ||
+                   aInfo.type() == PrincipalInfo::TContentPrincipalInfo);
+        return BackgroundParent::ValidatePrincipalInfo(
+            Manager(), aInfo, PrincipalValidationOptions());
+      });
+  QM_TRY(OkIf(principalInfo.isSome()), QM_IPC_FAIL(this));
 
   PersistenceType persistenceType =
-      IDBFactory::GetPersistenceType(aPrincipalInfo);
+      IDBFactory::GetPersistenceType(*principalInfo);
 
   QM_TRY(MOZ_TO_RESULT(aPersistenceType == persistenceType), QM_IPC_FAIL(this));
 
   Maybe<ContentParentId> contentParentId = GetContentParentId();
 
   auto op = MakeRefPtr<GetDatabasesOp>(SafeRefPtrFromThis(), contentParentId,
-                                       aPersistenceType, aPrincipalInfo,
+                                       aPersistenceType, *principalInfo,
                                        std::move(aResolve));
 
   gFactoryOps->insertBack(op);

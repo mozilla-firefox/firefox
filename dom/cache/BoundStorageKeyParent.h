@@ -31,7 +31,7 @@ class BoundStorageKeyParent final : public PBoundStorageKeyParent {
   ~BoundStorageKeyParent() override;
 
   already_AddRefed<PCacheStorageParent> AllocPCacheStorageParent(
-      const Namespace& aNamespace, const PrincipalInfo& aPrincipalInfo);
+      const Namespace& aNamespace, Tainted<PrincipalInfo>& aPrincipalInfo);
 
   RefPtr<mozilla::ipc::PBackgroundParent> mBackgroundParent;
 };

@@ -105,6 +105,11 @@ class BackgroundParent final {
       PBackgroundParent* aBackgroundActor, const PrincipalInfo& aPrincipalInfo,
       const EnumSet<dom::ValidatePrincipalOptions>& aOptions = {});
 
+  static Maybe<PrincipalInfo&> ValidatePrincipalInfo(
+      PBackgroundParent* aBackgroundActor,
+      Tainted<PrincipalInfo>& aPrincipalInfo,
+      const EnumSet<dom::ValidatePrincipalOptions>& aOptions = {});
+
   static void KillHardAsync(PBackgroundParent* aBackgroundActor,
                             const nsACString& aReason);
 

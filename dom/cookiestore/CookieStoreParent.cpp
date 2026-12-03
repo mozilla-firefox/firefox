@@ -94,14 +94,24 @@ bool ContentProcessCanBeNotified(ThreadsafeContentParentHandle* aParent) {
   return contentParent && GetCookieServiceParent(contentParent);
 }
 
-bool SubscriptionPrincipalMatchesScope(nsIPrincipal* aPrincipal,
-                                       const nsACString& aScopeURL) {
-  nsCOMPtr<nsIURI> scopeURI;
-  if (NS_WARN_IF(NS_FAILED(NS_NewURI(getter_AddRefs(scopeURI), aScopeURL)))) {
-    return false;
+mozilla::ipc::IPCResult ValidateSubscriptionPrincipalInfo(
+    CookieStoreParent* aActor, const PrincipalInfo& aPrincipalInfo,
+    const nsACString& aScopeURL) {
+  auto principalOrErr = PrincipalInfoToPrincipal(aPrincipalInfo);
+  if (principalOrErr.isErr()) {
+    return IPC_FAIL(aActor, "invalid PrincipalInfo");
+  }
+  nsCOMPtr<nsIPrincipal> principal = principalOrErr.unwrap();
+  if (!BackgroundParent::ValidatePrincipal(aActor->Manager(), principal)) {
+    return IPC_FAIL(aActor, "principal not allowed for remote type");
   }
 
-  return aPrincipal->IsSameOrigin(scopeURI);
+  nsCOMPtr<nsIURI> scopeURI;
+  if (NS_FAILED(NS_NewURI(getter_AddRefs(scopeURI), aScopeURL)) ||
+      !principal->IsSameOrigin(scopeURI)) {
+    return IPC_FAIL(aActor, "principal not same-origin with scope");
+  }
+  return IPC_OK();
 }
 
 }  // namespace
@@ -240,28 +250,20 @@ mozilla::ipc::IPCResult CookieStoreParent::RecvDeleteRequest(
 }
 
 mozilla::ipc::IPCResult CookieStoreParent::RecvGetSubscriptionsRequest(
-    const PrincipalInfo& aPrincipalInfo, const nsCString& aScopeURL,
+    Tainted<PrincipalInfo>&& aPrincipalInfo, const nsCString& aScopeURL,
     GetSubscriptionsRequestResolver&& aResolver) {
   AssertIsOnBackgroundThread();
 
-  auto principalOrErr = PrincipalInfoToPrincipal(aPrincipalInfo);
-  if (principalOrErr.isErr()) {
-    return IPC_FAIL(this, "invalid PrincipalInfo");
-  }
-  nsCOMPtr<nsIPrincipal> principal = principalOrErr.unwrap();
-
-  RefPtr<ThreadsafeContentParentHandle> parent =
-      BackgroundParent::GetContentParentHandle(Manager());
-  if (parent && !parent->ValidatePrincipal(principal)) {
-    return IPC_FAIL(this, "principal not allowed for remote type");
-  }
-
-  if (!SubscriptionPrincipalMatchesScope(principal, aScopeURL)) {
-    return IPC_FAIL(this, "principal not same-origin with scope");
+  const PrincipalInfo& principalInfo =
+      MOZ_NO_VALIDATE(aPrincipalInfo, "Validated below");
+  mozilla::ipc::IPCResult result =
+      ValidateSubscriptionPrincipalInfo(this, principalInfo, aScopeURL);
+  if (!result) {
+    return result;
   }
 
   InvokeAsync(GetMainThreadSerialEventTarget(), __func__,
-              [self = RefPtr(this), aPrincipalInfo, aScopeURL]() {
+              [self = RefPtr(this), principalInfo, aScopeURL]() {
                 CookieStoreSubscriptionService* service =
                     CookieStoreSubscriptionService::Instance();
                 if (!service) {
@@ -270,7 +272,7 @@ mozilla::ipc::IPCResult CookieStoreParent::RecvGetSubscriptionsRequest(
                 }
 
                 nsTArray<CookieSubscription> subscriptions;
-                service->GetSubscriptions(aPrincipalInfo, aScopeURL,
+                service->GetSubscriptions(principalInfo, aScopeURL,
                                           subscriptions);
 
                 return GetSubscriptionsRequestPromise::CreateAndResolve(
@@ -292,29 +294,21 @@ mozilla::ipc::IPCResult CookieStoreParent::RecvGetSubscriptionsRequest(
 }
 
 mozilla::ipc::IPCResult CookieStoreParent::RecvSubscribeOrUnsubscribeRequest(
-    const PrincipalInfo& aPrincipalInfo, const nsCString& aScopeURL,
+    Tainted<PrincipalInfo>&& aPrincipalInfo, const nsCString& aScopeURL,
     const CopyableTArray<CookieSubscription>& aSubscriptions,
     bool aSubscription, SubscribeOrUnsubscribeRequestResolver&& aResolver) {
   AssertIsOnBackgroundThread();
 
-  auto principalOrErr = PrincipalInfoToPrincipal(aPrincipalInfo);
-  if (principalOrErr.isErr()) {
-    return IPC_FAIL(this, "invalid PrincipalInfo");
-  }
-  nsCOMPtr<nsIPrincipal> principal = principalOrErr.unwrap();
-
-  RefPtr<ThreadsafeContentParentHandle> parent =
-      BackgroundParent::GetContentParentHandle(Manager());
-  if (parent && !parent->ValidatePrincipal(principal)) {
-    return IPC_FAIL(this, "principal not allowed for remote type");
-  }
-
-  if (!SubscriptionPrincipalMatchesScope(principal, aScopeURL)) {
-    return IPC_FAIL(this, "principal not same-origin with scope");
+  const PrincipalInfo& principalInfo =
+      MOZ_NO_VALIDATE(aPrincipalInfo, "Validated below");
+  mozilla::ipc::IPCResult result =
+      ValidateSubscriptionPrincipalInfo(this, principalInfo, aScopeURL);
+  if (!result) {
+    return result;
   }
 
   InvokeAsync(GetMainThreadSerialEventTarget(), __func__,
-              [self = RefPtr(this), aPrincipalInfo, aScopeURL, aSubscriptions,
+              [self = RefPtr(this), principalInfo, aScopeURL, aSubscriptions,
                aSubscription]() {
                 CookieStoreSubscriptionService* service =
                     CookieStoreSubscriptionService::Instance();
@@ -324,9 +318,9 @@ mozilla::ipc::IPCResult CookieStoreParent::RecvSubscribeOrUnsubscribeRequest(
                 }
 
                 if (aSubscription) {
-                  service->Subscribe(aPrincipalInfo, aScopeURL, aSubscriptions);
+                  service->Subscribe(principalInfo, aScopeURL, aSubscriptions);
                 } else {
-                  service->Unsubscribe(aPrincipalInfo, aScopeURL,
+                  service->Unsubscribe(principalInfo, aScopeURL,
                                        aSubscriptions);
                 }
 

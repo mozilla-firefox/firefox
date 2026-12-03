@@ -49,15 +49,18 @@ mozilla::ipc::IPCResult ServiceWorkerManagerParent::RecvRegister(
 }
 
 mozilla::ipc::IPCResult ServiceWorkerManagerParent::RecvUnregister(
-    const PrincipalInfo& aPrincipalInfo, const nsString& aScope) {
+    Tainted<PrincipalInfo>&& aPrincipalInfo, const nsString& aScope) {
   AssertIsInMainProcess();
   AssertIsOnBackgroundThread();
   MOZ_ASSERT(!BackgroundParent::IsOtherProcessActor(Manager()));
 
+  const PrincipalInfo& principalInfo =
+      MOZ_NO_VALIDATE(aPrincipalInfo, "Only sent by the parent process");
+
   // Basic validation.
   if (aScope.IsEmpty() ||
-      aPrincipalInfo.type() == PrincipalInfo::TNullPrincipalInfo ||
-      aPrincipalInfo.type() == PrincipalInfo::TSystemPrincipalInfo) {
+      principalInfo.type() == PrincipalInfo::TNullPrincipalInfo ||
+      principalInfo.type() == PrincipalInfo::TSystemPrincipalInfo) {
     return IPC_FAIL_NO_REASON(this);
   }
 
@@ -65,7 +68,7 @@ mozilla::ipc::IPCResult ServiceWorkerManagerParent::RecvUnregister(
   // registrar. We can give up on this modification.
   if (const RefPtr<dom::ServiceWorkerRegistrar> service =
           dom::ServiceWorkerRegistrar::Get()) {
-    service->UnregisterServiceWorker(aPrincipalInfo,
+    service->UnregisterServiceWorker(principalInfo,
                                      NS_ConvertUTF16toUTF8(aScope));
   }
 
@@ -73,8 +76,10 @@ mozilla::ipc::IPCResult ServiceWorkerManagerParent::RecvUnregister(
 }
 
 mozilla::ipc::IPCResult ServiceWorkerManagerParent::RecvPropagateUnregister(
-    const PrincipalInfo& aPrincipalInfo, const nsString& aScope) {
+    Tainted<PrincipalInfo>&& aPrincipalInfo, const nsString& aScope) {
+  AssertIsInMainProcess();
   AssertIsOnBackgroundThread();
+  MOZ_ASSERT(!BackgroundParent::IsOtherProcessActor(Manager()));
 
   RefPtr<dom::ServiceWorkerRegistrar> service =
       dom::ServiceWorkerRegistrar::Get();
@@ -82,8 +87,9 @@ mozilla::ipc::IPCResult ServiceWorkerManagerParent::RecvPropagateUnregister(
 
   // It's possible that we don't have any ServiceWorkerManager managing this
   // scope but we still need to unregister it from the ServiceWorkerRegistrar.
-  service->UnregisterServiceWorker(aPrincipalInfo,
-                                   NS_ConvertUTF16toUTF8(aScope));
+  service->UnregisterServiceWorker(
+      MOZ_NO_VALIDATE(aPrincipalInfo, "Only sent by the parent process"),
+      NS_ConvertUTF16toUTF8(aScope));
 
   // There is no longer any point to propagating because the only sender is the
   // one and only ServiceWorkerManager, but it is necessary for us to have run
