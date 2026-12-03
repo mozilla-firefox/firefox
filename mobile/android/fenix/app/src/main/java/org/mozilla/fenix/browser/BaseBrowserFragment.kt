@@ -166,7 +166,6 @@ import org.mozilla.fenix.FeatureFlags
 import org.mozilla.fenix.GleanMetrics.EmailMask
 import org.mozilla.fenix.GleanMetrics.MediaState
 import org.mozilla.fenix.GleanMetrics.PullToRefreshInBrowser
-import org.mozilla.fenix.GleanMetrics.Vpn
 import org.mozilla.fenix.HomeActivity
 import org.mozilla.fenix.IntentReceiverActivity
 import org.mozilla.fenix.NavGraphDirections
@@ -233,6 +232,7 @@ import org.mozilla.fenix.ext.requireComponents
 import org.mozilla.fenix.ext.runIfFragmentIsAttached
 import org.mozilla.fenix.ext.secure
 import org.mozilla.fenix.ext.tabClosedUndoMessage
+import org.mozilla.fenix.ipprotection.recordProxyUnavailable
 import org.mozilla.fenix.messaging.FenixMessageSurfaceId
 import org.mozilla.fenix.messaging.MessagingFeature
 import org.mozilla.fenix.microsurvey.ui.MicrosurveyRequestPrompt
@@ -663,12 +663,13 @@ abstract class BaseBrowserFragment :
             view = binding.root,
         )
 
+        val ipProtectionStore = requireComponents.ipProtection.store
         ipProtectionWarningBinding.set(
             feature =
                 IPProtectionWarningBinding(
-                    store = requireComponents.ipProtection.store,
+                    store = ipProtectionStore,
                     proxyUnavailable = {
-                        Vpn.proxyUnavailable.record()
+                        ipProtectionStore.recordProxyUnavailable()
                         findNavController()
                             .navigate(BrowserFragmentDirections.actionGlobalIpProtectionUnavailableDialog())
                     },

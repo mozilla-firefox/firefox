@@ -18631,10 +18631,18 @@ vpn:
       Triggered when the VPN is unavailable due to an unrecoverable error,
       leaving IP protection unable to function. This results in a blocking warning dialog which
       requires a user action.
+    extra_keys:
+      auth_provider:
+        description: >
+          Authentication provider in the store when the error happened.
+          One of "unknown", "fxa", "gpi".
+        type: string
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2048642
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2100580
     data_reviews:
       - https://phabricator.services.mozilla.com/D308910
+      - https://phabricator.services.mozilla.com/D348308
     data_sensitivity:
       - technical
     notification_emails:
