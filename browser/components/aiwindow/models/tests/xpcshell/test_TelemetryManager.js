@@ -67,6 +67,7 @@ add_task(async function test_scheduler_first_run_processes_conversation() {
       modelId: "model",
       telemetryJobs: { wasSuccessful: 5 },
       telemetryProbs: { wasSuccessful: 0.5 },
+      promptsCompleted: {},
       uniformSamplingProbability: 0.1,
     },
   ]);
@@ -75,18 +76,6 @@ add_task(async function test_scheduler_first_run_processes_conversation() {
   const runStub = sb
     .stub(TelemetryEngine.prototype, "buildTelemetryJobs")
     .resolves([]);
-  sb.stub(TelemetryEngine.prototype, "sendTelemetryJobs").resolves([
-    {
-      result: { wasSuccessful: "yes" },
-      gleanMetadata: {
-        chat_id: "c1",
-        turn_number: 7,
-        model: "model",
-        telemetry_name: "wasSuccessful",
-        telemetry_version: "1",
-      },
-    },
-  ]);
 
   const scheduler = TelemetryScheduler.maybeInit();
   try {
@@ -154,7 +143,6 @@ add_task(async function test_destroy_stops_midloop_processing() {
     });
   sb.stub(ChatStore, "markLLMTelemetryProcessed").resolves();
   sb.stub(TelemetryEngine.prototype, "buildTelemetryJobs").resolves([]);
-  sb.stub(TelemetryEngine.prototype, "sendTelemetryJobs").resolves([]);
 
   scheduler = TelemetryScheduler.maybeInit();
   try {

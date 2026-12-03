@@ -18,7 +18,6 @@ const lazy = XPCOMUtils.declareLazy({
     "moz-src:///browser/components/aiwindow/ui/modules/ChatStore.sys.mjs",
   openAIEngine:
     "moz-src:///browser/components/aiwindow/models/openAIEngine.sys.mjs",
-  setTimeout: "resource://gre/modules/Timer.sys.mjs",
   console: () =>
     console.createInstance({
       logModule: "LLMTelemetry",
@@ -54,10 +53,6 @@ const UNKNOWN = "unknown";
 
 const RS_TELEMETRY_PROMPTS_COLLECTION = "ai-window-telemetry-prompts";
 const RS_TELEMETRY_TRIGGERS_COLLECTION = "ai-window-telemetry-triggers";
-
-// Pause before every prompt, including each conversation's first, so requests
-// stay under the 20 rpm rate limit (at most 15 rpm) regardless of latency.
-const PROMPT_PAUSE_MS = 4000;
 
 // ============================================================
 // Trigger
@@ -285,10 +280,6 @@ export class TelemetryEngine {
     return Math.random();
   }
 
-  _pause(ms) {
-    return new Promise(resolve => lazy.setTimeout(resolve, ms));
-  }
-
   async getTriggers(conversation) {
     await this.getTriggerDefinitions();
 
@@ -447,37 +438,6 @@ export class TelemetryEngine {
       }
     }
     return jobs;
-  }
-
-  /**
-   * Sends each job once, without retries, pausing before each one.
-   * A 429 is rethrown so the caller can stop sending requests; other errors
-   * are logged and skipped.
-   *
-   * @param {object[]} jobs - Jobs from buildTelemetryJobs
-   * @returns {Promise<object[]>}
-   */
-  async sendTelemetryJobs(jobs) {
-    const results = [];
-    for (const { messages, judge, gleanMetadata } of jobs) {
-      await this._pause(PROMPT_PAUSE_MS);
-      try {
-        const engine = await TelemetryPromptEngine.build(judge);
-        const result = await engine.run(messages);
-        results.push({ result, gleanMetadata });
-      } catch (error) {
-        if (lazy.openAIEngine.is429Error(error)) {
-          throw error;
-        }
-        lazy.console.error(
-          `Telemetry: evaluation failed for ${gleanMetadata.telemetry_name}:`,
-          error
-        );
-      }
-    }
-
-    lazy.console.debug("Returning!", results);
-    return results;
   }
 }
 

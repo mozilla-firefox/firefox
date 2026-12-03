@@ -51,6 +51,7 @@ import {
   UPSERT_LLM_TELEMETRY,
   MARK_LLM_TELEMETRY_UNPROCESSED,
   MARK_LLM_TELEMETRY_PROCESSED,
+  ADD_LLM_TELEMETRY_PROMPTS_COMPLETED,
   GET_CONVERSATIONS_FOR_TELEMETRY,
 } from "./ChatSql.sys.mjs";
 
@@ -1036,10 +1037,8 @@ class ChatStore extends SQLiteStoreBase {
   }
 
   /**
-   * Marks a conversation's LLM telemetry as unprocessed.
-   *
-   * If the record does not exist, it will be created with an empty prompts object.
-   * If it exists, only the processed flag is updated to 0.
+   * Marks a conversation's LLM telemetry as unprocessed and clears the
+   * prompts recorded as completed, since a new turn restarts the conversation.
    *
    * @param {string} conversationId - The ID of the conversation
    */
@@ -1145,12 +1144,17 @@ class ChatStore extends SQLiteStoreBase {
       processedTime: rows[0].getResultByName("processed_time"),
       processed: rows[0].getResultByName("processed"),
       triggers: JSON.parse(rows[0].getResultByName("triggers") || "[]"),
+      promptsCompleted: JSON.parse(
+        rows[0].getResultByName("prompts_completed") || "{}"
+      ),
     };
   }
 
   /**
    * This method updates the llm_telemetry table to track the latest
-   * turn in which each prompt in telemetryPrompts was run
+   * turn in which each prompt in telemetryPrompts was run. Nothing is updated
+   * if a prompt has been triggered for a newer turn than telemetryPrompts
+   * holds, since that turn hasn't been processed.
    *
    * @param {string} convId
    * @param {{[key: string]: number}} telemetryPrompts
@@ -1168,10 +1172,38 @@ class ChatStore extends SQLiteStoreBase {
         conv_id: convId,
         processed_time: Date.now(),
         telemetry_prompts: JSON.stringify(newPrompts),
+        latest_turn_index: Math.max(-1, ...Object.values(telemetryPrompts)),
       })
       .catch(e => {
         this.log.error(
           `Could not mark ${convId} as processed.`,
+          e.message,
+          e.stack
+        );
+        throw e;
+      });
+  }
+
+  /**
+   * Records that the given telemetry prompts were sent for a conversation, so
+   * they aren't sent again if the rest of the conversation's prompts are
+   * retried.
+   *
+   * @param {string} convId
+   * @param {{[key: string]: number}} promptTurns - The turn each sent prompt
+   *   was sent for, keyed by prompt name
+   */
+  async addLLMTelemetryPromptsCompleted(convId, promptTurns) {
+    await this.ensureDatabase();
+
+    await this.connection
+      .executeCached(ADD_LLM_TELEMETRY_PROMPTS_COMPLETED, {
+        conv_id: convId,
+        prompts_completed: JSON.stringify(promptTurns),
+      })
+      .catch(e => {
+        this.log.error(
+          `Could not record completed prompts for ${convId}.`,
           e.message,
           e.stack
         );
@@ -1209,6 +1241,9 @@ class ChatStore extends SQLiteStoreBase {
         "uniform_sampling_probability"
       ),
       triggers: JSON.parse(row.getResultByName("triggers") ?? "[]"),
+      promptsCompleted: JSON.parse(
+        row.getResultByName("promptsCompleted") ?? "{}"
+      ),
       modelId: row.getResultByName("model_id"),
       turnIndex: row.getResultByName("turn_index"),
     }));

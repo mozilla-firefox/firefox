@@ -40,6 +40,7 @@ MOZ_SRC_FILES += [
     "SmartWindowLocation.sys.mjs",
     "SmartWindowNavigationInfo.sys.mjs",
     "TelemetryManager.sys.mjs",
+    "TelemetryQueue.sys.mjs",
     "TelemetryUtils.sys.mjs",
     "TitleGeneration.sys.mjs",
     "TokenStreamParser.sys.mjs",

@@ -15,12 +15,16 @@ const {
 } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/models/TelemetryUtils.sys.mjs"
 );
+const { TelemetryQueue } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/aiwindow/models/TelemetryQueue.sys.mjs"
+);
 const { ChatStore } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/ui/modules/ChatStore.sys.mjs"
 );
 
 // Mirrors the (non-exported) constant in TelemetryManager.sys.mjs.
 const LAST_RUN_PREF = "browser.smartwindow.lastLLMTelemetryRunTime";
+const REQUEST_GAP_PREF = "browser.smartwindow.llmTelemetry.requestGapMs";
 
 /**
  * Replaces any scheduler started by the window with one that runs right away.
@@ -42,12 +46,6 @@ function startSchedulerNow() {
   };
 }
 
-function make429Error() {
-  const error = new Error("429 status code");
-  error.status = 429;
-  return error;
-}
-
 add_task(async function test_updateLLMTelemetryRecord_merges_triggers() {
   const convId = Services.uuid.generateUUID().toString();
 
@@ -64,6 +62,62 @@ add_task(async function test_updateLLMTelemetryRecord_merges_triggers() {
     row.triggers.sort(),
     ["min_turns", "uniform_sample"],
     "Triggers are merged without duplicates"
+  );
+});
+
+add_task(async function test_new_turn_clears_prompts_completed() {
+  const convId = Services.uuid.generateUUID().toString();
+  await ChatStore.updateLLMTelemetryRecord(convId, { first: 0, second: 0 });
+  await ChatStore.addLLMTelemetryPromptsCompleted(convId, { first: 0 });
+  await ChatStore.addLLMTelemetryPromptsCompleted(convId, { second: 0 });
+
+  let row = await ChatStore.findLLMTelemetryByConversationId(convId);
+  Assert.deepEqual(
+    row.promptsCompleted,
+    { first: 0, second: 0 },
+    "Completed prompts are merged"
+  );
+
+  await ChatStore.markLLMTelemetryUnprocessed(convId);
+
+  row = await ChatStore.findLLMTelemetryByConversationId(convId);
+  Assert.equal(row.processed, 0, "The conversation is unprocessed");
+  Assert.deepEqual(
+    row.promptsCompleted,
+    {},
+    "Restarting the conversation clears the completed prompts"
+  );
+});
+
+add_task(async function test_stale_writes_do_not_hide_a_new_turn() {
+  const convId = Services.uuid.generateUUID().toString();
+  await ChatStore.updateLLMTelemetryRecord(convId, { first: 0 });
+
+  // A new turn arrives while the run for turn 0 is still in flight.
+  await ChatStore.markLLMTelemetryUnprocessed(convId);
+  await ChatStore.updateLLMTelemetryRecord(convId, { first: 1 });
+
+  await ChatStore.addLLMTelemetryPromptsCompleted(convId, { first: 0 });
+  await ChatStore.markLLMTelemetryProcessed(convId, { first: 0 }, 0);
+
+  const row = await ChatStore.findLLMTelemetryByConversationId(convId);
+  Assert.equal(
+    row.processed,
+    0,
+    "A run that read an older turn can't mark the conversation processed"
+  );
+  Assert.deepEqual(row.telemetryPrompts, { first: 1 }, "The new turn is kept");
+  Assert.less(
+    row.promptsCompleted.first,
+    row.telemetryPrompts.first,
+    "The stale completion leaves the prompt pending for the new turn"
+  );
+
+  await ChatStore.markLLMTelemetryProcessed(convId, { first: 1 }, 1);
+  Assert.equal(
+    (await ChatStore.findLLMTelemetryByConversationId(convId)).processed,
+    1,
+    "A run that read the latest turn marks the conversation processed"
   );
 });
 
@@ -131,6 +185,7 @@ add_task(async function test_end_of_conversation_record_includes_triggers() {
       modelId: "model",
       telemetryJobs: { wasSuccessful: 0 },
       telemetryProbs: { wasSuccessful: 0.5 },
+      promptsCompleted: {},
       uniformSamplingProbability: 0.1,
       triggers: ["uniform_sample", "min_turns"],
     },
@@ -146,10 +201,10 @@ add_task(async function test_end_of_conversation_record_includes_triggers() {
       prompt: "...",
     },
   ]);
-  sb.stub(TelemetryEngine.prototype, "_pause").resolves();
   sb.stub(TelemetryPromptEngine, "build").resolves({
     run: async () => ({ wasSuccessful: "yes" }),
   });
+  await SpecialPowers.pushPrefEnv({ set: [[REQUEST_GAP_PREF, 0]] });
 
   const restoreScheduler = startSchedulerNow();
   try {
@@ -181,112 +236,32 @@ add_task(async function test_end_of_conversation_record_includes_triggers() {
   } finally {
     restoreScheduler();
     sb.restore();
-  }
-});
-
-add_task(
-  async function test_sendTelemetryJobs_does_not_retry_and_rethrows_429() {
-    const engine = new TelemetryEngine();
-    const sb = sinon.createSandbox();
-    const run = sb.stub();
-    run.onFirstCall().rejects(new Error("bad output"));
-    run.onSecondCall().rejects(make429Error());
-    sb.stub(TelemetryPromptEngine, "build").resolves({ run });
-    const pause = sb.stub(engine, "_pause").resolves();
-
-    try {
-      await Assert.rejects(
-        engine.sendTelemetryJobs(
-          ["a", "b", "c"].map(telemetry_name => ({
-            messages: [],
-            judge: {},
-            gleanMetadata: { telemetry_name },
-          }))
-        ),
-        /429/,
-        "A 429 is rethrown to the caller"
-      );
-      Assert.equal(
-        run.callCount,
-        2,
-        "Non-429 errors are skipped, nothing is retried, and the 429 stops the remaining prompts"
-      );
-      Assert.equal(
-        pause.callCount,
-        2,
-        "Pauses before each prompt that ran, but not after the 429"
-      );
-    } finally {
-      sb.restore();
-    }
-  }
-);
-
-add_task(async function test_sendTelemetryJobs_pauses_before_every_prompt() {
-  const engine = new TelemetryEngine();
-  const sb = sinon.createSandbox();
-  const run = sb.stub().resolves({});
-  sb.stub(TelemetryPromptEngine, "build").resolves({ run });
-  const pause = sb.stub(engine, "_pause").resolves();
-
-  try {
-    const results = await engine.sendTelemetryJobs(
-      ["a", "b", "c"].map(telemetry_name => ({
-        messages: [],
-        judge: {},
-        gleanMetadata: { telemetry_name },
-      }))
-    );
-    Assert.equal(results.length, 3, "All prompts ran");
-    Assert.deepEqual(
-      pause.args.map(([ms]) => ms),
-      [4000, 4000, 4000],
-      "A fixed pause precedes every prompt, including the first"
-    );
-    Assert.ok(
-      pause.firstCall.calledBefore(run.firstCall),
-      "The first prompt is not sent until after a pause"
-    );
-  } finally {
-    sb.restore();
+    await SpecialPowers.popPrefEnv();
   }
 });
 
 add_task(async function test_judge_model_is_recorded() {
   Services.fog.testResetFOG();
-  const engine = new TelemetryEngine();
-  const sb = sinon.createSandbox();
-  sb.stub(TelemetryPromptEngine, "build").resolves({
-    run: async () => ({ wasSuccessful: "yes" }),
-  });
-  sb.stub(engine, "_pause").resolves();
-
-  try {
-    const results = await engine.sendTelemetryJobs([
-      {
-        messages: [],
-        judge: { model: "judge" },
-        gleanMetadata: {
-          chat_id: "c1",
-          turn_number: 0,
-          model: "inference",
-          judge_model: "judge",
-          telemetry_name: "wasSuccessful",
-          telemetry_version: "1.0",
-        },
+  submitTelemetryResult([
+    {
+      result: { wasSuccessful: "yes" },
+      gleanMetadata: {
+        chat_id: "c1",
+        turn_number: 0,
+        model: "inference",
+        judge_model: "judge",
+        telemetry_name: "wasSuccessful",
+        telemetry_version: "1.0",
       },
-    ]);
-    submitTelemetryResult(results);
+    },
+  ]);
 
-    const { extra } = Glean.smartWindow.llmajBasedTelemetry.testGetValue()[0];
-    Assert.equal(extra.judge_model, "judge", "Judge model is recorded");
-    Assert.equal(extra.model, "inference", "Inference model is recorded");
-  } finally {
-    sb.restore();
-  }
+  const { extra } = Glean.smartWindow.llmajBasedTelemetry.testGetValue()[0];
+  Assert.equal(extra.judge_model, "judge", "Judge model is recorded");
+  Assert.equal(extra.model, "inference", "Inference model is recorded");
 });
 
-add_task(async function test_scheduler_stops_run_on_429() {
+add_task(async function test_scheduler_keeps_conversation_when_jobs_not_sent() {
   const sb = sinon.createSandbox();
   sb.stub(ChatStore, "getConversationsForTelemetry").resolves(
     ["c1", "c2"].map(convId => ({
@@ -294,6 +269,7 @@ add_task(async function test_scheduler_stops_run_on_429() {
       modelId: "model",
       telemetryJobs: { wasSuccessful: 0 },
       telemetryProbs: {},
+      promptsCompleted: {},
       triggers: [],
     }))
   );
@@ -302,22 +278,79 @@ add_task(async function test_scheduler_stops_run_on_429() {
     currentTurnIndex: () => 0,
   }));
   const markStub = sb.stub(ChatStore, "markLLMTelemetryProcessed").resolves();
-  sb.stub(TelemetryEngine.prototype, "buildTelemetryJobs").resolves([]);
-  const sendStub = sb
-    .stub(TelemetryEngine.prototype, "sendTelemetryJobs")
-    .rejects(make429Error());
+  sb.stub(TelemetryEngine.prototype, "buildTelemetryJobs").resolves([{}]);
+  const enqueueStub = sb
+    .stub(TelemetryQueue.prototype, "enqueue")
+    .callsFake(() => ({ unqueued: [], sent: Promise.resolve([]) }));
 
   const restoreScheduler = startSchedulerNow();
   try {
     await TestUtils.waitForCondition(
       () =>
-        sendStub.called && Services.prefs.getIntPref(LAST_RUN_PREF, 0) !== 0,
+        enqueueStub.called && Services.prefs.getIntPref(LAST_RUN_PREF, 0) !== 0,
       "scheduler finished its run"
     );
-    Assert.equal(sendStub.callCount, 1, "No conversations run after the 429");
+    Assert.equal(
+      enqueueStub.callCount,
+      1,
+      "The run stops at the first conversation whose jobs weren't sent"
+    );
     Assert.ok(
       markStub.notCalled,
-      "The rate-limited conversation stays queued for the next run"
+      "Unsent conversations stay queued for the next run"
+    );
+  } finally {
+    restoreScheduler();
+    sb.restore();
+  }
+});
+
+add_task(async function test_scheduler_saves_prompts_sent_before_a_drop() {
+  const sb = sinon.createSandbox();
+  sb.stub(ChatStore, "getConversationsForTelemetry").resolves([
+    {
+      convId: "c1",
+      modelId: "model",
+      telemetryJobs: { first: 0, second: 0, third: 0 },
+      telemetryProbs: {},
+      promptsCompleted: { third: 0 },
+      triggers: [],
+    },
+  ]);
+  sb.stub(ChatStore, "findConversationById").resolves({
+    id: "c1",
+    currentTurnIndex: () => 0,
+  });
+  const markStub = sb.stub(ChatStore, "markLLMTelemetryProcessed").resolves();
+  const completedStub = sb
+    .stub(ChatStore, "addLLMTelemetryPromptsCompleted")
+    .resolves();
+  const buildStub = sb
+    .stub(TelemetryEngine.prototype, "buildTelemetryJobs")
+    .resolves([{}, {}]);
+  sb.stub(TelemetryQueue.prototype, "enqueue").callsFake(() => ({
+    unqueued: [],
+    sent: Promise.resolve(["first"]),
+  }));
+
+  const restoreScheduler = startSchedulerNow();
+  try {
+    await TestUtils.waitForCondition(
+      () => Services.prefs.getIntPref(LAST_RUN_PREF, 0) !== 0,
+      "scheduler finished its run"
+    );
+    Assert.deepEqual(
+      buildStub.firstCall.args[1].telemetryNames,
+      ["first", "second"],
+      "Prompts that were already sent aren't built again"
+    );
+    Assert.ok(
+      completedStub.calledWith("c1", { first: 0 }),
+      "The prompt that was sent is saved"
+    );
+    Assert.ok(
+      markStub.notCalled,
+      "The conversation stays unprocessed while a prompt is unsent"
     );
   } finally {
     restoreScheduler();
@@ -334,6 +367,7 @@ add_task(
         modelId: "model",
         telemetryJobs: { wasSuccessful: 0 },
         telemetryProbs: {},
+        promptsCompleted: {},
         triggers: [],
         turnIndex: 3,
       }))
@@ -345,7 +379,6 @@ add_task(
     const runStub = sb
       .stub(TelemetryEngine.prototype, "buildTelemetryJobs")
       .resolves([]);
-    sb.stub(TelemetryEngine.prototype, "sendTelemetryJobs").resolves([]);
 
     const restoreScheduler = startSchedulerNow();
     try {

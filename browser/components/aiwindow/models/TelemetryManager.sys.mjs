@@ -10,10 +10,8 @@ const lazy = XPCOMUtils.declareLazy({
     "moz-src:///browser/components/aiwindow/ui/modules/ChatStore.sys.mjs",
   TelemetryEngine:
     "moz-src:///browser/components/aiwindow/models/TelemetryUtils.sys.mjs",
-  submitTelemetryResult:
-    "moz-src:///browser/components/aiwindow/models/TelemetryUtils.sys.mjs",
-  openAIEngine:
-    "moz-src:///browser/components/aiwindow/models/openAIEngine.sys.mjs",
+  TelemetryQueue:
+    "moz-src:///browser/components/aiwindow/models/TelemetryQueue.sys.mjs",
   setInterval: "resource://gre/modules/Timer.sys.mjs",
   clearInterval: "resource://gre/modules/Timer.sys.mjs",
   console() {
@@ -156,6 +154,7 @@ export class TelemetryScheduler {
         `LLM-telemetry -- found ${conversationsToRun.length} records`
       );
       const telemetryEngine = new lazy.TelemetryEngine();
+      const queue = lazy.TelemetryQueue.get();
 
       lazy.console.debug("Running LLM-telemetry");
       for (const conversationObj of conversationsToRun) {
@@ -163,7 +162,10 @@ export class TelemetryScheduler {
           break;
         }
         try {
-          const telemetryNames = Object.keys(conversationObj.telemetryJobs);
+          const { telemetryJobs, promptsCompleted } = conversationObj;
+          const telemetryNames = Object.keys(telemetryJobs).filter(
+            name => !(promptsCompleted[name] >= telemetryJobs[name])
+          );
           const conversation = await lazy.ChatStore.findConversationById(
             conversationObj.convId
           );
@@ -183,21 +185,34 @@ export class TelemetryScheduler {
             triggers: conversationObj.triggers ?? [],
             model: conversationObj.modelId,
           });
-          const results = await telemetryEngine.sendTelemetryJobs(jobs);
-          lazy.submitTelemetryResult(results);
+          // Enqueue one conversation at a time so chat never holds more than a
+          // conversation's worth of queue slots, and other features' jobs can
+          // be sent in between.
+          const { unqueued, sent } = queue.enqueue(jobs);
+          const sentNames = await sent;
+          if (sentNames.length) {
+            await lazy.ChatStore.addLLMTelemetryPromptsCompleted(
+              conversationObj.convId,
+              Object.fromEntries(
+                sentNames.map(name => [name, telemetryJobs[name]])
+              )
+            );
+          }
+          if (unqueued.length || sentNames.length < jobs.length) {
+            // The queue was full, rate limited or shut down; keep this and
+            // the remaining conversations for the next run. Only the jobs
+            // that weren't sent are retried then.
+            lazy.console.warn(
+              `Telemetry for conversation ${conversationObj.convId} was not sent; stopping until the next run.`
+            );
+            break;
+          }
           await lazy.ChatStore.markLLMTelemetryProcessed(
             conversationObj.convId,
             conversationObj.telemetryJobs,
             conversation.currentTurnIndex()
           );
         } catch (error) {
-          if (lazy.openAIEngine.is429Error(error)) {
-            lazy.console.warn(
-              "Rate limited; stopping until the next scheduled run.",
-              error
-            );
-            break;
-          }
           lazy.console.error(
             `Failed to generate llm telemetry for conversation ${conversationObj.convId}`,
             error
