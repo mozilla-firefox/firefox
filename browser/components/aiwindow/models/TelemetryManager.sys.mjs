@@ -175,16 +175,16 @@ export class TelemetryScheduler {
             );
             continue;
           }
-          const results = (
-            await telemetryEngine.runTelemetryByName(
-              telemetryNames,
-              conversation
-            )
-          ).map(r => ({
-            ...r,
-            samplingProbability:
-              conversationObj.telemetryProbs[r.telemetry_name] ?? 0,
-          }));
+          const jobs = await telemetryEngine.buildTelemetryJobs(conversation, {
+            telemetryNames,
+          });
+          const results = (await telemetryEngine.sendTelemetryJobs(jobs)).map(
+            r => ({
+              ...r,
+              samplingProbability:
+                conversationObj.telemetryProbs[r.telemetry_name] ?? 0,
+            })
+          );
 
           lazy.submitTelemetryResult(
             results,

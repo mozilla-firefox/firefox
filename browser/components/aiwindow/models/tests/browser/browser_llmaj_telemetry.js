@@ -133,7 +133,8 @@ add_task(async function test_end_of_conversation_record_includes_triggers() {
   ]);
   sb.stub(ChatStore, "findConversationById").resolves(conv);
   const markStub = sb.stub(ChatStore, "markLLMTelemetryProcessed").resolves();
-  sb.stub(TelemetryEngine.prototype, "runTelemetryByName").resolves([
+  sb.stub(TelemetryEngine.prototype, "buildTelemetryJobs").resolves([]);
+  sb.stub(TelemetryEngine.prototype, "sendTelemetryJobs").resolves([
     {
       telemetry_name: "wasSuccessful",
       result: { wasSuccessful: "yes" },
@@ -168,44 +169,44 @@ add_task(async function test_end_of_conversation_record_includes_triggers() {
   }
 });
 
-add_task(async function test_runPrompts_does_not_retry_and_rethrows_429() {
-  const engine = new TelemetryEngine();
-  const sb = sinon.createSandbox();
-  const run = sb.stub();
-  run.onFirstCall().rejects(new Error("bad output"));
-  run.onSecondCall().rejects(make429Error());
-  sb.stub(TelemetryPromptEngine, "build").resolves({ run });
-  const pause = sb.stub(engine, "_pause").resolves();
+add_task(
+  async function test_sendTelemetryJobs_does_not_retry_and_rethrows_429() {
+    const engine = new TelemetryEngine();
+    const sb = sinon.createSandbox();
+    const run = sb.stub();
+    run.onFirstCall().rejects(new Error("bad output"));
+    run.onSecondCall().rejects(make429Error());
+    sb.stub(TelemetryPromptEngine, "build").resolves({ run });
+    const pause = sb.stub(engine, "_pause").resolves();
 
-  try {
-    await Assert.rejects(
-      engine._runPrompts(
-        [
-          { telemetry_name: "a" },
-          { telemetry_name: "b" },
-          { telemetry_name: "c" },
-        ],
-        {}
-      ),
-      /429/,
-      "A 429 is rethrown to the caller"
-    );
-    Assert.equal(
-      run.callCount,
-      2,
-      "Non-429 errors are skipped, nothing is retried, and the 429 stops the remaining prompts"
-    );
-    Assert.equal(
-      pause.callCount,
-      2,
-      "Pauses before each prompt that ran, but not after the 429"
-    );
-  } finally {
-    sb.restore();
+    try {
+      await Assert.rejects(
+        engine.sendTelemetryJobs(
+          ["a", "b", "c"].map(telemetry_name => ({
+            record: { telemetry_name },
+            messages: [],
+          }))
+        ),
+        /429/,
+        "A 429 is rethrown to the caller"
+      );
+      Assert.equal(
+        run.callCount,
+        2,
+        "Non-429 errors are skipped, nothing is retried, and the 429 stops the remaining prompts"
+      );
+      Assert.equal(
+        pause.callCount,
+        2,
+        "Pauses before each prompt that ran, but not after the 429"
+      );
+    } finally {
+      sb.restore();
+    }
   }
-});
+);
 
-add_task(async function test_runPrompts_pauses_before_every_prompt() {
+add_task(async function test_sendTelemetryJobs_pauses_before_every_prompt() {
   const engine = new TelemetryEngine();
   const sb = sinon.createSandbox();
   const run = sb.stub().resolves({});
@@ -213,9 +214,11 @@ add_task(async function test_runPrompts_pauses_before_every_prompt() {
   const pause = sb.stub(engine, "_pause").resolves();
 
   try {
-    const results = await engine._runPrompts(
-      ["a", "b", "c"].map(telemetry_name => ({ telemetry_name })),
-      {}
+    const results = await engine.sendTelemetryJobs(
+      ["a", "b", "c"].map(telemetry_name => ({
+        record: { telemetry_name },
+        messages: [],
+      }))
     );
     Assert.equal(results.length, 3, "All prompts ran");
     Assert.deepEqual(
@@ -242,10 +245,16 @@ add_task(async function test_judge_model_is_recorded() {
   sb.stub(engine, "_pause").resolves();
 
   try {
-    const results = await engine._runPrompts(
-      [{ telemetry_name: "wasSuccessful", version: "1.0", model: "judge" }],
-      {}
-    );
+    const results = await engine.sendTelemetryJobs([
+      {
+        record: {
+          telemetry_name: "wasSuccessful",
+          version: "1.0",
+          model: "judge",
+        },
+        messages: [],
+      },
+    ]);
     submitTelemetryResult(
       results,
       { id: "c1", currentTurnIndex: () => 0 },
@@ -277,17 +286,19 @@ add_task(async function test_scheduler_stops_run_on_429() {
     currentTurnIndex: () => 0,
   }));
   const markStub = sb.stub(ChatStore, "markLLMTelemetryProcessed").resolves();
-  const runStub = sb
-    .stub(TelemetryEngine.prototype, "runTelemetryByName")
+  sb.stub(TelemetryEngine.prototype, "buildTelemetryJobs").resolves([]);
+  const sendStub = sb
+    .stub(TelemetryEngine.prototype, "sendTelemetryJobs")
     .rejects(make429Error());
 
   const restoreScheduler = startSchedulerNow();
   try {
     await TestUtils.waitForCondition(
-      () => runStub.called && Services.prefs.getIntPref(LAST_RUN_PREF, 0) !== 0,
+      () =>
+        sendStub.called && Services.prefs.getIntPref(LAST_RUN_PREF, 0) !== 0,
       "scheduler finished its run"
     );
-    Assert.equal(runStub.callCount, 1, "No conversations run after the 429");
+    Assert.equal(sendStub.callCount, 1, "No conversations run after the 429");
     Assert.ok(
       markStub.notCalled,
       "The rate-limited conversation stays queued for the next run"
@@ -316,8 +327,9 @@ add_task(
     );
     const markStub = sb.stub(ChatStore, "markLLMTelemetryProcessed").resolves();
     const runStub = sb
-      .stub(TelemetryEngine.prototype, "runTelemetryByName")
+      .stub(TelemetryEngine.prototype, "buildTelemetryJobs")
       .resolves([]);
+    sb.stub(TelemetryEngine.prototype, "sendTelemetryJobs").resolves([]);
 
     const restoreScheduler = startSchedulerNow();
     try {

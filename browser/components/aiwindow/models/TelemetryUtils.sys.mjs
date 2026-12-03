@@ -68,7 +68,7 @@ const PROMPT_PAUSE_MS = 4000;
  *
  * A trigger is evaluated against the conversation after each agent response.
  * If it fires and passes the sampling check, the trigger is included in the
- * set passed to runTelemetry.
+ * set passed to buildTelemetryJobs.
  */
 export class Trigger {
   /**
@@ -358,14 +358,16 @@ export class TelemetryEngine {
   }
 
   /**
-   * Runs LLM-based evaluations for all telemetry prompts passed by name.
+   * Builds a judge job for each named telemetry prompt by rendering it
+   * against the input data.
    *
-   * @param {string[]} promptNames
-   * @param {object} conversation
-   * @returns {Promise<Array<{feature: string, result: object}>>}
+   * @param {object} data - Input to judge, e.g. a ChatConversation
+   * @param {object} options
+   * @param {string[]} options.telemetryNames - Prompts to run
+   * @returns {Promise<Array<{record: object, messages: object[]}>>}
    */
-  async runTelemetryByName(promptNames, conversation) {
-    if (!promptNames.length) {
+  async buildTelemetryJobs(data, { telemetryNames }) {
+    if (!telemetryNames.length) {
       return [];
     }
 
@@ -373,37 +375,48 @@ export class TelemetryEngine {
       RS_TELEMETRY_PROMPTS_COLLECTION
     );
 
-    const nameSet = new Set(promptNames);
-    const promptsToRun = allRecords
-      .filter(record => nameSet.has(record.telemetry_name))
-      .filter(record =>
-        checkMajorVersion(
+    const nameSet = new Set(telemetryNames);
+    const jobs = [];
+    for (const record of allRecords) {
+      if (
+        !nameSet.has(record.telemetry_name) ||
+        !checkMajorVersion(
           record.version,
           TELEMETRY_MAJOR_VERSIONS[record.telemetry_name]
         )
-      );
-
-    return this._runPrompts(promptsToRun, conversation);
+      ) {
+        continue;
+      }
+      try {
+        jobs.push({
+          record,
+          messages: formatChatJudgeMessages(record, data),
+        });
+      } catch (error) {
+        lazy.console.error(
+          `Telemetry: formatting failed for ${record.telemetry_name}:`,
+          error
+        );
+      }
+    }
+    return jobs;
   }
 
   /**
-   * Runs each prompt record once, without retries, pausing before each one.
+   * Sends each job once, without retries, pausing before each one.
    * A 429 is rethrown so the caller can stop sending requests; other errors
    * are logged and skipped.
    *
-   * @param {object[]} promptsToRun
-   * @param {object} conversation
+   * @param {object[]} jobs - Jobs from buildTelemetryJobs
    * @returns {Promise<object[]>}
    */
-  async _runPrompts(promptsToRun, conversation) {
+  async sendTelemetryJobs(jobs) {
     const results = [];
-    for (const record of promptsToRun) {
+    for (const { record, messages } of jobs) {
       await this._pause(PROMPT_PAUSE_MS);
       try {
         const engine = await TelemetryPromptEngine.build(record);
-        const result = await engine.run(
-          formatChatJudgeMessages(record, conversation)
-        );
+        const result = await engine.run(messages);
         results.push({
           telemetry_name: record.telemetry_name,
           result,

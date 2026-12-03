@@ -554,7 +554,7 @@ add_task(
   }
 );
 
-add_task(async function test_runTelemetryByName_happy_path() {
+add_task(async function test_buildTelemetryJobs_happy_path() {
   const engine = new TelemetryEngine();
   const TELEMETRY_NAMES = ["wasSuccessful", "conversationCategory"];
 
@@ -580,33 +580,23 @@ add_task(async function test_runTelemetryByName_happy_path() {
         run_terminal: true,
       },
     ]);
-    sb.stub(engine, "_runPrompts").callsFake(records =>
-      Promise.resolve(
-        records.map(r => ({ telemetry_name: r.telemetry_name, result: {} }))
-      )
-    );
-    const fakeEngine = { run: sb.stub().resolves({}) };
-    sb.stub(TelemetryPromptEngine, "build").resolves(fakeEngine);
+    const buildStub = sb.stub(TelemetryPromptEngine, "build");
 
-    // long_conversation matches isLongConvo prompt, not wasSuccessful
-    const results = await engine.runTelemetryByName(
-      TELEMETRY_NAMES,
-      makeConversation()
-    );
+    const jobs = await engine.buildTelemetryJobs(makeConversation(), {
+      telemetryNames: TELEMETRY_NAMES,
+    });
 
     Assert.strictEqual(
-      results.length,
+      jobs.length,
       TELEMETRY_NAMES.length,
-      `Results should be run on all telemetry`
+      `A job should be built for all telemetry`
     );
-    Assert.ok(
-      results.some(r => r.telemetry_name === TELEMETRY_NAMES[0]),
-      `${TELEMETRY_NAMES[0]} should be run`
-    );
-    Assert.ok(
-      results.some(r => r.telemetry_name === TELEMETRY_NAMES[1]),
-      `${TELEMETRY_NAMES[1]} should be run`
-    );
+    for (const name of TELEMETRY_NAMES) {
+      const job = jobs.find(j => j.record.telemetry_name === name);
+      Assert.ok(job, `${name} should have a job`);
+      Assert.equal(job.messages.length, 1, `${name} job has rendered messages`);
+    }
+    Assert.ok(buildStub.notCalled, "Building jobs sends nothing to the judge");
   } finally {
     sb.restore();
   }
