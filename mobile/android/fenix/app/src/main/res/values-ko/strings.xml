@@ -188,6 +188,10 @@
   <string name="customize_menu_cannot_hide_section">이 섹션을 숨길 수 없음</string>
   <!-- Title of the screen where the user chooses which items of a menu section are shown in the menu and in which order. -->
   <string name="edit_menu_items">메뉴 항목 편집</string>
+  <!-- Alert message shown in the "Edit menu items" screen when the user tries to move the Extensions item inside the "More" section, which is not supported. For "Extensions" use the term in browser_menu_extensions and for "More" use the term in browser_menu_more_settings, for consistency. -->
+  <string name="edit_menu_items_extensions_cannot_be_moved_into_more">확장 기능을 \"더보기\"로 이동할 수 없음</string>
+  <!-- Alert message shown in the "Edit menu items" screen when the user tries to hide the last item shown in a menu section, which would leave the section empty. -->
+  <string name="edit_menu_items_section_cannot_be_empty">섹션은 비워 둘 수 없습니다</string>
   <!-- Customize menu screen - Accessibility description - name of the menu section that groups the Back, Forward, Share and Refresh buttons. Read aloud after "Section", followed by the button names ("Section “Page controls”: Back, Forward, Share, Refresh"). -->
   <string name="browser_menu_section_page_controls">페이지 제어</string>
   <!-- Customize menu screen - Accessibility description - name of the menu section that groups the page tools (Bookmark page, Find in page, Desktop site, Extensions, etc.). Read aloud after "Section", followed by the tool names ("Section “Tools”: Bookmark page, Find in page…"). -->
@@ -343,6 +347,14 @@
   <string name="browser_menu_default_banner_title">%1$s를 기본 브라우저로 설정</string>
   <!-- Label text within the set as default banner -->
   <string name="browser_menu_default_banner_subtitle_2">빠르고, 안전하며, 여러분을 위해 만들어졌습니다.</string>
+  <!-- Button in the banner prompting the user to set Firefox as their default browser (tapping it sets the app as default browser on the device) -->
+  <string name="browser_menu_default_banner_button">기본 브라우저로</string>
+  <!-- Title text in a banner displayed within the menu to promote the customize menu feature. -->
+  <string name="browser_menu_customize_banner_title">나에게 맞는 메뉴</string>
+  <!-- Subtext in a banner within the menu to promote the customize menu feature. -->
+  <string name="browser_menu_customize_banner_subtitle">순서를 변경하거나 사용하지 않는 것을 숨깁니다.</string>
+  <!-- Label of the button in a banner within the menu to promote the customize menu feature. Tapping it opens the screen where the user can customize the menu. -->
+  <string name="browser_menu_customize_banner_button">메뉴 사용자 지정</string>
   <!-- Content description (not visible, for screen readers etc.) for recommended extensions in main menu -->
   <string name="browser_menu_recommended_extensions_content_description">추가 정보</string>
   <!--
@@ -1180,6 +1192,16 @@
   <string name="preferences_manage_account_summary">비밀번호 변경, 데이터 수집 관리 또는 계정 삭제</string>
   <!-- Preference for triggering sync -->
   <string name="preferences_sync_now">지금 동기화</string>
+  <!-- Sync preferences - Title of the error message displayed if syncing fails -->
+  <string name="account_sync_error_title">데이터를 동기화할 수 없음</string>
+  <!-- Sync preferences - Title of the error message displayed if syncing fails because the user needs to re-authenticate -->
+  <string name="account_error_title">계정 오류입니다. 동기화를 재개하려면 다시 로그인하세요.</string>
+  <!-- Sync preferences - Body of the sync error message. %1$s is the date of the last successful sync. -->
+  <string name="account_error_last_sync">최근 동기화: %1$s</string>
+  <!-- Sync preferences - Body of the sync error message. Displayed after "Last sync:" (account_error_last_sync) instead of a date, when the account has never successfully synced in the past. -->
+  <string name="account_error_never_synced">안 함</string>
+  <!-- Sync preferences - Link button in the sync error message. Clicking it retries syncing. -->
+  <string name="account_sync_error_retry">다시 시도</string>
   <!-- Preference category for sync -->
   <string name="preferences_sync_category">동기화할 대상 선택</string>
   <!-- Preference category for sync controls -->
@@ -1935,7 +1957,7 @@
   -->
   <string name="download_rename_error_exists_error">\"%s\" 파일이 이미 이 위치에 존재합니다</string>
   <!-- Error message when renaming with an invalid file name. -->
-  <string name="download_rename_error_invalid_name_error">파일 이름에 \"/\"를 사용할 수 없음</string>
+  <string name="download_rename_error_invalid_name_error">파일 이름에 “/”를 사용할 수 없음</string>
   <!-- Error message shown when a user tries to rename a downloaded file but only changes the casing (e.g., "file.txt" to "File.txt"). -->
   <string name="download_rename_error_case_only_error">대문자나 소문자만 변경되었습니다. 다른 파일 이름을 사용해 보세요.</string>
   <!-- Title for the alert dialog when the file cannot be renamed. -->
@@ -2135,7 +2157,7 @@
   <!-- Unsubmitted crash dialog positive button to submit crash report, displayed in all capital letters. -->
   <string name="unsubmitted_crash_dialog_positive_button_3" tools:ignore="UnusedResources">충돌 보고서 보내기</string>
   <!-- Body text for crash report dialog. %s is the link text in the annotated string (ie. "Learn More") -->
-  <string name="unsubmitted_crash_dialog_body">충돌 보고서는 저희가 브라우저 문제를 진단하고 해결하는데 도움을 줍니다. 보고서에는 개인 정보나 민감한 정보가 포함되어 있을 수 있습니다. %s</string>
+  <string name="unsubmitted_crash_dialog_body">충돌 보고서는 저희가 브라우저 문제를 진단하고 해결하는 데 도움을 줍니다. 보고서에는 개인 정보나 민감한 정보가 포함되어 있을 수 있습니다. %s</string>
   <string name="unsubmitted_crash_dialog_learn_more">더 알아보기</string>
   <!-- Unsubmitted crash dialog button to open a web page with more details on the feature and privacy policy -->
   <string name="unsubmitted_crash_requested_by_devs_learn_more">더 알아보기</string>
@@ -2635,7 +2657,7 @@
   <!-- Title for the Delete browsing data on quit preference -->
   <string name="preferences_delete_browsing_data_on_quit">종료시 탐색 데이터 삭제</string>
   <!-- Summary for the Delete browsing data on quit preference. "Quit" translation should match delete_browsing_data_on_quit_action translation. -->
-  <string name="preference_summary_delete_browsing_data_on_quit_2">주 메뉴에서 \"종료\"를 선택하면 탐색 데이터를 자동으로 삭제합니다</string>
+  <string name="preference_summary_delete_browsing_data_on_quit_2">주 메뉴에서 “종료”를 선택하면 탐색 데이터를 자동으로 삭제합니다</string>
   <!-- Title text of a delete browsing data dialog. -->
   <string name="delete_history_prompt_title">삭제할 시간 범위</string>
   <!-- Body text of a delete browsing data dialog. -->
@@ -2819,7 +2841,7 @@
   <!-- Description of cryptominers that can be blocked by Enhanced Tracking Protection -->
   <string name="etp_cryptominers_description">악의적인 스크립트가 디지털 통화를 채굴하기 위해 기기에 액세스하는 것을 방지합니다.</string>
   <!-- Description of fingerprinters that can be blocked by Enhanced Tracking Protection -->
-  <string name="etp_known_fingerprinters_description">추적 목적으로 사용할 수 있는 사용자 기기에 대해 고유하게 식별 가능한 데이터가 수집되지 않도록합니다.</string>
+  <string name="etp_known_fingerprinters_description">추적 목적으로 사용할 수 있는 사용자 기기에 대해 고유하게 식별 가능한 데이터가 수집되지 않도록 합니다.</string>
   <!-- Category of trackers (tracking content) that can be blocked by Enhanced Tracking Protection -->
   <string name="etp_tracking_content_title">추적 콘텐츠</string>
   <!-- Description of tracking content that can be blocked by Enhanced Tracking Protection -->
@@ -2858,7 +2880,7 @@
 
     Preference title for DNS over HTTPS settings
   -->
-  <string name="preference_doh_title">DNS Over HTTPS</string>
+  <string name="preference_doh_title">DNS over HTTPS</string>
   <!-- Description of the preference to enable "DNS over HTTPS". %1$s is replaced by a link using `preference_doh_learn_more` at text ("Learn More"). -->
   <string name="preference_doh_summary">DNS over HTTPS는 암호화된 연결을 통해 도메인 이름에 대한 요청을 전송하여 보안 DNS를 제공하고 다른 사람들이 사용자가 액세스하려는 웹 사이트를 보기 어렵게 만듭니다. %1$s</string>
   <!-- Used as text for the link in `preference_doh_title`, points to documentation about "DNS over HTTPS" -->
@@ -3133,8 +3155,28 @@
   <string name="ip_protection_learn_more">더 알아보기</string>
   <!-- Label for the monthly data allowance section on the browser VPN settings screen -->
   <string name="ip_protection_data_limit_label">월간 데이터 제한</string>
+  <!--
+    Title for the VPN data reset upsell card that is shown when a user is using VPN without a Firefox account and their data gets refreshed.
+    %1$s is the data limit in gigabytes that they are allowed to use without an account (e.g 50)
+  -->
+  <string name="ip_protection_settings_message_gpi_reset_upsell_title">VPN 데이터 %1$sGB 초기화 완료, 지금 바로 사용 가능</string>
+  <!-- Message for the VPN data reset upsell card that is shown when a user is using VPN without a Firefox account, and their data gets refreshed. -->
+  <string name="ip_protection_settings_message_gpi_reset_upsell_message">VPN을 켜서 개인 정보 보호를 더욱 강화하세요. 매달 무료로 제공해드립니다.</string>
   <!-- Accessibility description for the button that closes promotional banners or messages on the VPN settings screen (without triggering any effect) -->
   <string name="ip_protection_settings_message_dismiss">닫기</string>
+  <!--
+    Title for the VPN sign-in upsell message.
+    %1$s is the VPN data limit in gigabytes after signing in (for example, 50).
+  -->
+  <string name="ip_protection_settings_message_gpi_upsell_title">VPN 데이터 한도를 %1$s GB로 늘리세요</string>
+  <!-- Action label for the VPN sign-in upsell message. -->
+  <string name="ip_protection_settings_message_gpi_upsell_action">로그인</string>
+  <!--
+    Data usage shown on the browser VPN settings screen.
+    %1$.1f is the data remaining in GB (for example "8.3"). The remaining amount and its unit are shown in bold; keep the <b> and </b> tags around them
+    %2$.1f is the total monthly allowance in GB (for example "50.0").
+  -->
+  <string name="ip_protection_data_limit_value_styled"><![CDATA[<b>%1$.1f GB</b> / %2$.1f GB 남음]]></string>
   <!--
     Data usage shown on the browser VPN settings screen.
     %1$.1f is the data remaining in GB (for example "8.3").
@@ -3517,7 +3559,7 @@
   <!-- This is the hint text that is shown inline on the hostname field of the create new login page. 'https://www.example.com' intentionally hardcoded here -->
   <string name="add_login_hostname_hint_text">https://www.example.com</string>
   <!-- This is an error message shown below the hostname field of the add login page when a hostname does not contain http or https. -->
-  <string name="add_login_hostname_invalid_text_3">웹 주소에는 \"https://\" 또는 \"http://\"가 포함되어야 합니다.</string>
+  <string name="add_login_hostname_invalid_text_3">웹 주소에는 “https://” 또는 “http://”가 포함되어야 합니다.</string>
   <!-- This is an error message shown below the hostname field of the add login page when a hostname is invalid. -->
   <string name="add_login_hostname_invalid_text_2">유효한 호스트 이름은 필수입니다</string>
   <!--
@@ -3575,6 +3617,8 @@
   <string name="homepage_shortcuts_popular_sites">인기 사이트</string>
   <!-- Label for the preference to show the shortcuts for the most visited top sites on the homepage -->
   <string name="top_sites_toggle_top_recent_sites_4">바로 가기</string>
+  <!-- Label for the preference to show frequently visited sites as shortcuts on the browser homepage -->
+  <string name="top_sites_toggle_frequently_visited_sites">자주 방문한 사이트</string>
   <!-- Title text displayed in the rename top site dialog. -->
   <string name="top_sites_rename_dialog_title">이름</string>
   <!-- Hint for renaming title of a shortcut -->
@@ -3967,7 +4011,7 @@
       Description text for the protection panel banner when privacy dashboard is enabled.
       %1$d is the number of trackers blocked.
     -->
-    <item quantity="other">이 사이트에서 추적기 \u0020%1$d개가 차단되었습니다.</item>
+    <item quantity="other">이 사이트에서 추적기 %1$d개가 차단되었습니다.</item>
   </plurals>
   <!--
     Description text for the protection panel banner when privacy dashboard is enabled.
@@ -4574,6 +4618,8 @@
   <string name="wrex_widget_match_canceled">취소됨</string>
   <!-- Sports widget action label to refresh match data after an error. -->
   <string name="wrex_widget_error_refresh">새로 고침</string>
+  <!-- Sports widget menu item that opens the team's matches and results page. -->
+  <string name="wrex_widget_matches_and_results">일치 및 결과</string>
   <!-- Sports widget menu item to view the team's match results. -->
   <string name="wrex_widget_results">결과</string>
   <!-- Sports widget menu item to view the league standings table. -->
@@ -4582,6 +4628,8 @@
   <string name="wrex_widget_wallpapers">배경 화면</string>
   <!-- Sports widget menu item to remove the widget from the homepage. -->
   <string name="wrex_widget_remove_widget">위젯 제거</string>
+  <!-- Title used when sharing the team's matches page from the sports widget. %1$s is the app name (for example, "Firefox") and %2$s is the team name (for example, "Wrexham AFC"). -->
+  <string name="wrex_widget_share_title">%1$s - %2$s</string>
   <!-- Sports widget match status label shown at full-time (abbreviated) - indicates the match has ended, after regulation and extra time have been played -->
   <string name="wrex_widget_match_full_time_short">FT</string>
   <!-- Sports widget match status label shown during half-time of a match. -->

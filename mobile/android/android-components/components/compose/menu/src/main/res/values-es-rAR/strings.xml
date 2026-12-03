@@ -88,5 +88,5 @@
   <!-- Announcement (not visible, for screen readers etc.) when the user moves a menu item into another menu section. %1$s is the name of the moved item, for example "Bookmarks". %2$s is the name of the section the item was moved to, for example "More". Can also be translated as '%1$s item moved into “%2$s” section'. -->
   <string name="mozac_menu_customize_item_moved_into">%1$s movido a “%2$s”</string>
   <!-- Announcement (not visible, for screen readers etc.) when the user moves a menu item out of the section that contains it. %1$s is the name of the moved item, for example "Bookmarks". %2$s is the name of the section it was moved out of, for example "More". Can also be translated as '%1$s item moved out of “%2$s” section'. -->
-  <string name="mozac_menu_customize_item_moved_out_of">%1$s movido de “%2$s”</string>
+  <string name="mozac_menu_customize_item_moved_out_of">%1$s movido fuera de “%2$s”</string>
 </resources>

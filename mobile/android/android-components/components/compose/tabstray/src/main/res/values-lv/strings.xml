@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<!--
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at http://mozilla.org/MPL/2.0/.
+-->
+
+<resources>
+  <!-- Message announced to the user when tab tray is selected with 1 tab -->
+  <string name="mozac_tab_counter_open_tab_tray_single">Atvērta 1 cilne. Pieskarieties, lai pārslēgtos starp cilnēm.</string>
+  <!-- Message announced to the user when tab tray is selected with multiple tabs. %1$s is getting replaced with the number of open tabs. -->
+  <string name="mozac_tab_counter_open_tab_tray_plural">%1$s atvērtas cilnes. Pieskarieties, lai pārslēgtu cilnes.</string>
+</resources>

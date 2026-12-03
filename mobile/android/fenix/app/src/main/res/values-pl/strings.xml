@@ -188,6 +188,10 @@
   <string name="customize_menu_cannot_hide_section">Tej sekcji nie można ukryć</string>
   <!-- Title of the screen where the user chooses which items of a menu section are shown in the menu and in which order. -->
   <string name="edit_menu_items">Edytuj elementy menu</string>
+  <!-- Alert message shown in the "Edit menu items" screen when the user tries to move the Extensions item inside the "More" section, which is not supported. For "Extensions" use the term in browser_menu_extensions and for "More" use the term in browser_menu_more_settings, for consistency. -->
+  <string name="edit_menu_items_extensions_cannot_be_moved_into_more">Rozszerzeń nie można przenieść do sekcji „Więcej”</string>
+  <!-- Alert message shown in the "Edit menu items" screen when the user tries to hide the last item shown in a menu section, which would leave the section empty. -->
+  <string name="edit_menu_items_section_cannot_be_empty">Sekcja nie może być pusta</string>
   <!-- Customize menu screen - Accessibility description - name of the menu section that groups the Back, Forward, Share and Refresh buttons. Read aloud after "Section", followed by the button names ("Section “Page controls”: Back, Forward, Share, Refresh"). -->
   <string name="browser_menu_section_page_controls">Przyciski nawigacji</string>
   <!-- Customize menu screen - Accessibility description - name of the menu section that groups the page tools (Bookmark page, Find in page, Desktop site, Extensions, etc.). Read aloud after "Section", followed by the tool names ("Section “Tools”: Bookmark page, Find in page…"). -->
@@ -343,6 +347,14 @@
   <string name="browser_menu_default_banner_title">Ustaw przeglądarkę %1$s jako domyślną</string>
   <!-- Label text within the set as default banner -->
   <string name="browser_menu_default_banner_subtitle_2">Szybka, prywatna i\u00a0specjalnie dla Ciebie.</string>
+  <!-- Button in the banner prompting the user to set Firefox as their default browser (tapping it sets the app as default browser on the device) -->
+  <string name="browser_menu_default_banner_button">Ustaw jako domyślną</string>
+  <!-- Title text in a banner displayed within the menu to promote the customize menu feature. -->
+  <string name="browser_menu_customize_banner_title">Menu dopasowane do Ciebie</string>
+  <!-- Subtext in a banner within the menu to promote the customize menu feature. -->
+  <string name="browser_menu_customize_banner_subtitle">Zmień kolejność elementów lub ukryj te, których nie używasz.</string>
+  <!-- Label of the button in a banner within the menu to promote the customize menu feature. Tapping it opens the screen where the user can customize the menu. -->
+  <string name="browser_menu_customize_banner_button">Dostosuj menu</string>
   <!-- Content description (not visible, for screen readers etc.) for recommended extensions in main menu -->
   <string name="browser_menu_recommended_extensions_content_description">Więcej informacji</string>
   <!--
@@ -1182,6 +1194,16 @@
   <string name="preferences_manage_account_summary">Zmiana hasła, zarządzanie zbieraniem danych i\u00a0usuwanie konta</string>
   <!-- Preference for triggering sync -->
   <string name="preferences_sync_now">Synchronizuj</string>
+  <!-- Sync preferences - Title of the error message displayed if syncing fails -->
+  <string name="account_sync_error_title">Nie można zsynchronizować danych</string>
+  <!-- Sync preferences - Title of the error message displayed if syncing fails because the user needs to re-authenticate -->
+  <string name="account_error_title">Błąd konta. Zaloguj się ponownie, aby wznowić synchronizację.</string>
+  <!-- Sync preferences - Body of the sync error message. %1$s is the date of the last successful sync. -->
+  <string name="account_error_last_sync">Ostatnia synchronizacja: %1$s</string>
+  <!-- Sync preferences - Body of the sync error message. Displayed after "Last sync:" (account_error_last_sync) instead of a date, when the account has never successfully synced in the past. -->
+  <string name="account_error_never_synced">nigdy</string>
+  <!-- Sync preferences - Link button in the sync error message. Clicking it retries syncing. -->
+  <string name="account_sync_error_retry">Spróbuj ponownie</string>
   <!-- Preference category for sync -->
   <string name="preferences_sync_category">Wybierz, co synchronizować</string>
   <!-- Preference category for sync controls -->
@@ -3147,8 +3169,28 @@
   <string name="ip_protection_learn_more">Więcej informacji</string>
   <!-- Label for the monthly data allowance section on the browser VPN settings screen -->
   <string name="ip_protection_data_limit_label">Miesięczne ograniczenie danych</string>
+  <!--
+    Title for the VPN data reset upsell card that is shown when a user is using VPN without a Firefox account and their data gets refreshed.
+    %1$s is the data limit in gigabytes that they are allowed to use without an account (e.g 50)
+  -->
+  <string name="ip_protection_settings_message_gpi_reset_upsell_title">%1$s\u00a0GB danych VPN, odświeżone i\u00a0gotowe do użycia</string>
+  <!-- Message for the VPN data reset upsell card that is shown when a user is using VPN without a Firefox account, and their data gets refreshed. -->
+  <string name="ip_protection_settings_message_gpi_reset_upsell_message">Włącz VPN i\u00a0zapewnij sobie wzmocnienie prywatności, bezpłatnie co miesiąc.</string>
   <!-- Accessibility description for the button that closes promotional banners or messages on the VPN settings screen (without triggering any effect) -->
   <string name="ip_protection_settings_message_dismiss">Zamknij</string>
+  <!--
+    Title for the VPN sign-in upsell message.
+    %1$s is the VPN data limit in gigabytes after signing in (for example, 50).
+  -->
+  <string name="ip_protection_settings_message_gpi_upsell_title">Zwiększ ograniczenie danych VPN do %1$s\u00a0GB</string>
+  <!-- Action label for the VPN sign-in upsell message. -->
+  <string name="ip_protection_settings_message_gpi_upsell_action">Zaloguj się</string>
+  <!--
+    Data usage shown on the browser VPN settings screen.
+    %1$.1f is the data remaining in GB (for example "8.3"). The remaining amount and its unit are shown in bold; keep the <b> and </b> tags around them
+    %2$.1f is the total monthly allowance in GB (for example "50.0").
+  -->
+  <string name="ip_protection_data_limit_value_styled"><![CDATA[Pozostało <b>%1$.1f\u00a0GB</b> z\u00a0%2$.1f\u00a0GB]]></string>
   <!--
     Data usage shown on the browser VPN settings screen.
     %1$.1f is the data remaining in GB (for example "8.3").
@@ -3589,6 +3631,8 @@
   <string name="homepage_shortcuts_popular_sites">Popularne witryny</string>
   <!-- Label for the preference to show the shortcuts for the most visited top sites on the homepage -->
   <string name="top_sites_toggle_top_recent_sites_4">Skróty</string>
+  <!-- Label for the preference to show frequently visited sites as shortcuts on the browser homepage -->
+  <string name="top_sites_toggle_frequently_visited_sites">Często odwiedzane witryny</string>
   <!-- Title text displayed in the rename top site dialog. -->
   <string name="top_sites_rename_dialog_title">Nazwa</string>
   <!-- Hint for renaming title of a shortcut -->
@@ -3904,7 +3948,7 @@
     %1$s is the language name, for example, "Spanish".
     %2$s is the language file size, for example, "(3.91 KB)".
   -->
-  <string name="download_languages_item_content_description_download_in_progress_state">Zatrzymaj pobieranie tego języka (%1$s – %2$s)</string>
+  <string name="download_languages_item_content_description_download_in_progress_state">Zatrzymaj pobieranie tego języka (%1$s, %2$s)</string>
   <!-- Content description (not visible, for screen readers etc.): For a language list item that was not downloaded. -->
   <string name="download_languages_item_content_description_not_downloaded_state">Pobierz</string>
   <!-- The title of the warning card informs the user that an error has occurred when fetching the list of languages. -->
@@ -3924,7 +3968,7 @@
     The dialog will be presented when the user requests deletion of a language.
     %1$s is the name of the language, for example, "Spanish" and %2$s is the size in kilobytes or megabytes of the language file.
   -->
-  <string name="delete_language_file_dialog_title">Czy usunąć ten język (%1$s – %2$s)?</string>
+  <string name="delete_language_file_dialog_title">Czy usunąć ten język (%1$s, %2$s)?</string>
   <!-- Additional information for the dialog used by the translations feature to confirm deleting a language. %1$s is the name of the app (for example "Firefox"). -->
   <string name="delete_language_file_dialog_message">Jeśli usuniesz ten język, %1$s podczas tłumaczenia pobierze częściowe języki do pamięci podręcznej.</string>
   <!--
@@ -4604,6 +4648,8 @@
   <string name="wrex_widget_match_canceled">Odwołany</string>
   <!-- Sports widget action label to refresh match data after an error. -->
   <string name="wrex_widget_error_refresh">Odśwież</string>
+  <!-- Sports widget menu item that opens the team's matches and results page. -->
+  <string name="wrex_widget_matches_and_results">Mecze i\u00a0wyniki</string>
   <!-- Sports widget menu item to view the team's match results. -->
   <string name="wrex_widget_results">Wyniki</string>
   <!-- Sports widget menu item to view the league standings table. -->
@@ -4612,6 +4658,8 @@
   <string name="wrex_widget_wallpapers">Tapety</string>
   <!-- Sports widget menu item to remove the widget from the homepage. -->
   <string name="wrex_widget_remove_widget">Usuń widżet</string>
+  <!-- Title used when sharing the team's matches page from the sports widget. %1$s is the app name (for example, "Firefox") and %2$s is the team name (for example, "Wrexham AFC"). -->
+  <string name="wrex_widget_share_title">%1$s – %2$s</string>
   <!-- Sports widget match status label shown at full-time (abbreviated) - indicates the match has ended, after regulation and extra time have been played -->
   <string name="wrex_widget_match_full_time_short">Kon.</string>
   <!-- Sports widget match status label shown during half-time of a match. -->
@@ -4824,5 +4872,5 @@
   <!-- Content description for media player displayed in Reader view when the Listen to Page (Read Aloud) feature is selected -->
   <string name="reader_mode_panel_media_player_content_description">Odtwarzacz multimedialny</string>
   <!-- Content description for the reader view button Reader view facilitates readability and has a Listen to Page feature. Button icon is a document with headphones, and is displayed next to the page URL when the feature is available. -->
-  <string name="browser_menu_read_or_listen">Popraw czytelność — przeczytaj stronę lub jej posłuchaj</string>
+  <string name="browser_menu_read_or_listen">Popraw czytelność – przeczytaj stronę lub jej posłuchaj</string>
 </resources>
