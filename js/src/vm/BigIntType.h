@@ -497,6 +497,15 @@ class BigInt final : public js::gc::CellWithLengthAndFlags {
   // digits, zeroing the rest of `dest`.
   template <size_t N>
   static void fixedCopyDigitsWithZeroPadding(ConstDigits src, Digits dest);
+  // Whether `fixedModDigitsByCrandallReduction<N>` handles `N`-digit divisors
+  // `2^k - c`.
+  template <size_t N>
+  static bool canFixedModDigitsByCrandallReduction(uint32_t k, Digit c);
+  // Store `p mod (2^k - c)` in `r`, for `p` with `2 * N` digits and `r` with
+  // `N` digits.
+  template <size_t N>
+  static void fixedModDigitsByCrandallReduction(ConstDigits p, uint32_t k,
+                                                Digit c, Digits r);
   // Store `p mod m` in `r`, for `p` with `2 * N` digits and `m` and `r` with
   // `N` digits.
   template <size_t N>

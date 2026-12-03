@@ -2258,6 +2258,124 @@ MOZ_ALWAYS_INLINE void BigInt::fixedCopyDigitsWithZeroPadding(ConstDigits src,
   }
 }
 
+// We implement a fast path for Crandall reduction when the dividend `p` is at
+// most twice as long as the divisor `m = 2^k - c`, as long as `c` is small
+// enough.  In that case we can statically know that at most two folds are
+// necessary.
+//
+// First, a definition: `fold` reduces its operand `x` to a value no larger than
+// `x` that is congruent to the remainder modulo `m`:
+//
+// ```
+// fold(x) = (x mod 2^k) + (x >> k) * c
+// ```
+//
+// We can determine how many folds are needed in some cases:
+//
+//   1. Let `D = DigitBits`.
+//   2. `p` has at most `2 * N` digits, so `p < 2^(2 * N * D)`.
+//   3. Let `q = fold(p)`.
+//   4. Bounding each term, `q < 2^k + 2^(2 * N * D - k + bits(c))`.
+//   5. Let `high = q >> k` and `low = q mod 2^k`.
+//   6. Dividing (4) by `2^k`, `high < 2^(2 * N * D - 2 * k + bits(c)) + 1`.
+//   7. So `high` fits in a digit if `2 * N * D - 2 * k + bits(c) + 1 <= D`.
+//   8. Let `r = fold(q) = low + high * c`.
+//   9. `low < 2^k`, and by (7) `high < 2^D`, and `c < 2^bits(c)`, so
+//      `r < 2^k + 2^(D + bits(c))`.
+//  10. If `D + bits(c) + 1 <= k`, then `2^(D + bits(c)) <= 2^(k - 1)`, so
+//      `r < 2^k + 2^(k - 1)`.
+//  11. If `r < m`, `r` is the result.  Otherwise, by (10),
+//      `r - m < 2^k + 2^(k - 1) - (2^k - c) = 2^(k - 1) + c`.
+//  12. By the condition in (10), `c < 2^(k - D - 1) <= 2^(k - 2)`, so
+//      `2 * c < 2^(k - 1)`, that is `2^(k - 1) + c < 2^k - c = m`, and
+//      `r - m` is the result.
+//  13. So at most one subtraction of `m` is needed, and it is needed if
+//      `r >= m`, that is, if `r + c >= 2^k`.
+//
+// So if the conditions in (7) and (10) hold, two folds and at most one
+// subtraction compute `p mod m`.
+template <size_t N>
+MOZ_ALWAYS_INLINE bool BigInt::canFixedModDigitsByCrandallReduction(uint32_t k,
+                                                                    Digit c) {
+  MOZ_ASSERT(k > (N - 1) * DigitBits && k <= N * DigitBits);
+  unsigned cBits = DigitBits - std::countl_zero(c);
+  bool highFitsInDigit = 2 * N * DigitBits - 2 * k + cBits + 1 <= DigitBits;
+  bool secondFoldLeavesOneSubtraction = DigitBits + cBits + 1 <= k;
+  return highFitsInDigit && secondFoldLeavesOneSubtraction;
+}
+
+// Like modDigitsInPlaceByCrandallReduction, but rather than folding the bits at
+// or above bit `k` one digit at a time, fold them all at once.  The numbered
+// steps are those of canFixedModDigitsByCrandallReduction.
+template <size_t N>
+MOZ_ALWAYS_INLINE void BigInt::fixedModDigitsByCrandallReduction(ConstDigits p,
+                                                                 uint32_t k,
+                                                                 Digit c,
+                                                                 Digits r) {
+  static_assert(N >= 2);
+  MOZ_RELEASE_ASSERT(p.size() == 2 * N && r.size() == N);
+  MOZ_ASSERT(canFixedModDigitsByCrandallReduction<N>(k, c));
+
+  // The divisor's high digit is digit `N - 1`, with `kHighDigitBits` ones.
+  // Unlike in modDigitsInPlaceByCrandallReduction, `kHighDigitBits` may be
+  // `DigitBits`, so that digit indices are known at compile time.
+  const unsigned kHighDigitBits = k - (N - 1) * DigitBits;
+  const Digit kHighDigitMask = kHighDigitBits == DigitBits
+                                   ? Digit(-1)
+                                   : (Digit(1) << kHighDigitBits) - 1;
+  // Shift the two-digit value with digits `lower` and `upper` right by
+  // `kHighDigitBits`, and return its lower digit.  A shift by `DigitBits` would
+  // be undefined, hence the special case.  Given digits `N - 1 + i` and `N + i`
+  // of a value, this is digit `i` of the value shifted right by `k`.
+  auto shiftRight = [&](Digit lower, Digit upper) {
+    return kHighDigitBits == DigitBits
+               ? upper
+               : (lower >> kHighDigitBits) |
+                     (upper << (DigitBits - kHighDigitBits));
+  };
+
+  // (3) `q = fold(p)`, adding `(p >> k) * c` to `p mod 2^k` digit by digit.
+  // By (7), `high = q >> k` fits in a digit.
+  mozilla::Array<Digit, N + 1> q;
+  Digit qCarry = 0;
+  for (size_t i = 0; i < N; i++) {
+    Digit pLow = i < N - 1 ? p[i] : p[i] & kHighDigitMask;
+    Digit pHigh = shiftRight(p[N - 1 + i], p[N + i]);
+    q[i] = digitMulAdd(pHigh, c, pLow, qCarry, &qCarry);
+  }
+  Digit pHigh = shiftRight(p[2 * N - 1], 0);
+  q[N] = digitMulAdd(pHigh, c, 0, qCarry, &qCarry);
+  MOZ_ASSERT(!qCarry);
+  MOZ_ASSERT(kHighDigitBits == DigitBits || !(q[N] >> kHighDigitBits));
+
+  // (8) `r = fold(q) = low + high * c`.  When `kHighDigitBits == DigitBits`,
+  // bit `k` of `r`, if any, is in `rCarry`.
+  Digit high = shiftRight(q[N - 1], q[N]);
+  Digit rCarry;
+  r[0] = digitMulAdd(high, c, q[0], 0, &rCarry);
+  for (size_t i = 1; i < N; i++) {
+    Digit low = i < N - 1 ? q[i] : q[i] & kHighDigitMask;
+    r[i] = digitAdd(low, rCarry, &rCarry);
+  }
+
+  // (13) Subtract `m` if `r >= m`, that is, if `r + c >= 2^k`, by keeping
+  // `r + c` without bit `k`.
+  mozilla::Array<Digit, N> rPlusC;
+  Digit rPlusCCarry = c;
+  for (size_t i = 0; i < N; i++) {
+    rPlusC[i] = digitAdd(r[i], rPlusCCarry, &rPlusCCarry);
+  }
+  bool rAtLeastM = kHighDigitBits == DigitBits
+                       ? (rCarry | rPlusCCarry) != 0
+                       : (rPlusC[N - 1] >> kHighDigitBits) != 0;
+  if (rAtLeastM) {
+    for (size_t i = 0; i < N; i++) {
+      r[i] = rPlusC[i];
+    }
+    r[N - 1] &= kHighDigitMask;
+  }
+}
+
 // `modDigitsInPlace` has inline space for scratch values of this many digits.
 static constexpr size_t ModScratchInlineLength = 16;
 
@@ -2265,6 +2383,14 @@ template <size_t N>
 MOZ_ALWAYS_INLINE void BigInt::fixedModDigits(ConstDigits p, ConstDigits m,
                                               Digits r) {
   MOZ_RELEASE_ASSERT(p.size() == 2 * N && m.size() == N && r.size() == N);
+  uint32_t k;
+  Digit c;
+  if (shouldModuloByCrandallReduction(m, &k, &c) &&
+      canFixedModDigitsByCrandallReduction<N>(k, c)) {
+    fixedModDigitsByCrandallReduction<N>(p, k, c, r);
+    return;
+  }
+
   // Reduce a copy, so that `p` doesn't escape and can stay in registers.  Leave
   // out its high zero digits, which schoolbook division would otherwise spend
   // time on.
