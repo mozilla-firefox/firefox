@@ -47,7 +47,6 @@ pub use crate::elements::MAX_INDEX;
 pub use crate::elements::SPECIAL_CE32_LOW_BYTE;
 
 use crate::elements::EMPTY_U16;
-use crate::elements::FFFD_CE;
 use crate::elements::FFFD_CE32;
 use crate::elements::FFFD_CE32_VALUE;
 use crate::elements::FFFD_CE_VALUE;
@@ -168,28 +167,36 @@ const SINGLE_U32: &ZeroSlice<u32> =
 const SINGLE_U64: &ZeroSlice<u64> =
     zeroslice!(u64; <u64 as AsULE>::ULE::from_unsigned; [FFFD_CE_VALUE]);
 
+#[inline(always)]
 fn data_ce_to_primary(data_ce: u64, c: char) -> u32 {
     // Collation::getThreeBytePrimaryForOffsetData
     let p = (data_ce >> 32) as u32; // three-byte primary pppppp00
-    let lower32 = data_ce as u32 as i32; // base code point b & step s: bbbbbbss (bit 7: isCompressible)
-    let mut offset = ((u32::from(c) as i32) - (lower32 >> 8)) * (lower32 & 0x7F); // delta * increment
+    let lower32 = data_ce as u32; // base code point b & step s: bbbbbbss (bit 7: isCompressible)
+                                  // Unsigned wrapping arithmetic: identical results for well-formed data
+                                  // (c >= b), and for malformed data the third byte stays in 02..FF,
+                                  // so the result is never zero.
+    let mut offset = u32::from(c)
+        .wrapping_sub(lower32 >> 8)
+        .wrapping_mul(lower32 & 0x7F); // delta * increment
     let is_compressible = (lower32 & 0x80) != 0;
     // Collation::incThreeBytePrimaryByOffset
-    offset += (((p >> 8) & 0xFF) as i32) - 2;
-    let mut primary = (((offset % 254) + 2) as u32) << 8;
+    offset = offset.wrapping_add(((p >> 8) & 0xFF).wrapping_sub(2));
+    let mut primary = ((offset % 254) + 2) << 8;
     offset /= 254;
     // Same with the second byte,
     // but reserve the PRIMARY_COMPRESSION_LOW_BYTE and high byte if necessary.
     if is_compressible {
-        offset += (((p >> 16) & 0xFF) as i32) - 4;
-        primary |= (((offset % 251) + 4) as u32) << 16;
+        offset = offset.wrapping_add(((p >> 16) & 0xFF).wrapping_sub(4));
+        primary |= ((offset % 251) + 4) << 16;
         offset /= 251;
     } else {
-        offset += (((p >> 16) & 0xFF) as i32) - 2;
-        primary |= (((offset % 254) + 2) as u32) << 16;
+        offset = offset.wrapping_add(((p >> 16) & 0xFF).wrapping_sub(2));
+        primary |= ((offset % 254) + 2) << 16;
         offset /= 254;
     }
-    primary | ((p & 0xFF000000) + ((offset as u32) << 24))
+    primary |= (p & 0xFF000000).wrapping_add(offset << 24);
+    debug_assert_ne!(primary, 0);
+    primary
 }
 
 /// The main collation data either for the root or for a tailoring
@@ -300,19 +307,26 @@ impl<'data> CollationData<'data> {
         let (ce32, _) = self.get_default_and_trie_impl(index);
         ce32
     }
+
+    #[inline(never)]
+    pub(crate) fn primary_from_offset_ce32(&self, c: char, ce32: CollationElement32) -> u32 {
+        debug_assert!(ce32.tag() == Tag::Offset);
+        if let Some(data_ce) = self.ces.get(ce32.index()) {
+            data_ce_to_primary(data_ce, c)
+        } else {
+            // GIGO case
+            debug_assert!(false);
+            0
+        }
+    }
+
+    #[inline(always)]
     pub(crate) fn ce_from_offset_ce32(
         &self,
         c: char,
         ce32: CollationElement32,
     ) -> CollationElement {
-        debug_assert!(ce32.tag() == Tag::Offset);
-        if let Some(data_ce) = self.ces.get(ce32.index()) {
-            CollationElement::new_from_primary(data_ce_to_primary(data_ce, c))
-        } else {
-            // GIGO case
-            debug_assert!(false);
-            FFFD_CE
-        }
+        CollationElement::new_from_primary(self.primary_from_offset_ce32(c, ce32))
     }
 }
 
