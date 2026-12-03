@@ -5063,7 +5063,6 @@ if (rtc_include_tests && !build_with_chromium) {
       "../rtc_base:task_queue_for_test",
       "../rtc_base:threading",
       "../rtc_base/containers:flat_map",
-      "../rtc_base/system:plan_b_only",
       "../system_wrappers",
       "../system_wrappers:metrics",
       "../test:create_test_environment",

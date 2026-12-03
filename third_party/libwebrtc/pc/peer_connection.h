@@ -136,9 +136,6 @@ class PeerConnection : public PeerConnectionInternal,
       const ServerAddresses& stun_servers,
       const std::vector<RelayServerConfig>& turn_servers);
 
-  PLAN_B_ONLY scoped_refptr<StreamCollectionInterface> local_streams() override;
-  PLAN_B_ONLY scoped_refptr<StreamCollectionInterface> remote_streams()
-      override;
   PLAN_B_ONLY bool AddStream(MediaStreamInterface* local_stream) override;
   PLAN_B_ONLY void RemoveStream(MediaStreamInterface* local_stream) override;
 

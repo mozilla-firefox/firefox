@@ -1175,20 +1175,6 @@ std::string GenerateRtcpCname() {
   return cname;
 }
 
-// Check if we can send `new_stream` on a PeerConnection.
-bool CanAddLocalMediaStream(StreamCollectionInterface* current_streams,
-                            MediaStreamInterface* new_stream) {
-  if (!new_stream || !current_streams) {
-    return false;
-  }
-  if (current_streams->find(new_stream->id()) != nullptr) {
-    RTC_LOG(LS_ERROR) << "MediaStream with ID " << new_stream->id()
-                      << " is already added.";
-    return false;
-  }
-  return true;
-}
-
 bool ContentHasHeaderExtension(const ContentInfo& content_info,
                                absl::string_view header_extension_uri) {
   for (const RtpExtension& rtp_header_extension :
@@ -1860,7 +1846,6 @@ SdpOfferAnswerHandler::SdpOfferAnswerHandler(const Environment& env,
     : env_(env),
       pc_(pc),
       context_(context),
-      local_streams_(StreamCollection::Create()),
       remote_streams_(StreamCollection::Create()),
       operations_chain_(OperationsChain::Create()),
       rtcp_cname_(GenerateRtcpCname()),
@@ -3962,36 +3947,21 @@ bool SdpOfferAnswerHandler::ShouldFireNegotiationNeededEvent(
   return true;
 }
 
-scoped_refptr<StreamCollectionInterface>
-SdpOfferAnswerHandler::local_streams() {
-  RTC_DCHECK_RUN_ON(signaling_thread());
-  RTC_CHECK(!IsUnifiedPlan()) << "local_streams is not available with Unified "
-                                 "Plan SdpSemantics. Please use GetSenders "
-                                 "instead.";
-  return local_streams_;
-}
-
-scoped_refptr<StreamCollectionInterface>
-SdpOfferAnswerHandler::remote_streams() {
-  RTC_DCHECK_RUN_ON(signaling_thread());
-  RTC_CHECK(!IsUnifiedPlan()) << "remote_streams is not available with Unified "
-                                 "Plan SdpSemantics. Please use GetReceivers "
-                                 "instead.";
-  return remote_streams_;
-}
-
 bool SdpOfferAnswerHandler::AddStream(MediaStreamInterface* local_stream) {
   RTC_DCHECK_RUN_ON(signaling_thread());
   RTC_CHECK(!IsUnifiedPlan()) << "AddStream is not available with Unified Plan "
                                  "SdpSemantics. Please use AddTrack instead.";
-  if (pc_->IsClosed()) {
+  if (pc_->IsClosed() || !local_stream) {
     return false;
   }
-  if (!CanAddLocalMediaStream(local_streams_.get(), local_stream)) {
+  if (absl::c_any_of(stream_observers_, [&](const auto& observer) {
+        return observer->stream()->id() == local_stream->id();
+      })) {
+    RTC_LOG(LS_ERROR) << "MediaStream with ID " << local_stream->id()
+                      << " is already added.";
     return false;
   }
 
-  local_streams_->AddStream(scoped_refptr<MediaStreamInterface>(local_stream));
   auto observer = std::make_unique<MediaStreamObserver>(
       local_stream,
       [this](AudioTrackInterface* audio_track,
@@ -4042,12 +4012,11 @@ void SdpOfferAnswerHandler::RemoveStream(MediaStreamInterface* local_stream) {
       rtp_manager()->RemoveTrackPlanB(track.get(), local_stream);
     }
   }
-  local_streams_->RemoveStream(local_stream);
-  std::erase_if(
-      stream_observers_,
-      [local_stream](const std::unique_ptr<MediaStreamObserver>& observer) {
-        return observer->stream()->id().compare(local_stream->id()) == 0;
-      });
+  std::erase_if(stream_observers_,
+                [id = local_stream->id()](
+                    const std::unique_ptr<MediaStreamObserver>& observer) {
+                  return observer->stream()->id() == id;
+                });
 
   if (pc_->IsClosed()) {
     return;

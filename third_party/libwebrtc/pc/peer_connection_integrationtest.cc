@@ -2706,11 +2706,14 @@ TEST_F(PeerConnectionIntegrationTestPlanB, CanSendRemoteVideoTrack) {
   caller()->CreateAndSetAndSignalOffer();
   ASSERT_TRUE(WaitUntil([&] { return SignalingStateStable(); },
                         {.timeout = kMaxWaitForActivation}));
-  ASSERT_EQ(1U, callee()->remote_streams()->count());
+  auto receivers = callee()->pc()->GetReceivers();
+  ASSERT_EQ(1U, receivers.size());
+  auto remote_streams = receivers[0]->streams();
+  ASSERT_EQ(1U, remote_streams.size());
 
   // Echo the stream back, and do a new offer/anwer (initiated by callee this
   // time).
-  callee()->pc()->AddStream(callee()->remote_streams()->at(0));
+  callee()->pc()->AddStream(remote_streams[0].get());
   RTC_ALLOW_PLAN_B_DEPRECATION_END()
   callee()->CreateAndSetAndSignalOffer();
   ASSERT_TRUE(WaitUntil([&] { return SignalingStateStable(); },

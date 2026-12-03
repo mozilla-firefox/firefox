@@ -52,14 +52,6 @@ class MockPeerConnectionInterface : public PeerConnectionInterface {
   }
 
   // PeerConnectionInterface
-  MOCK_METHOD(scoped_refptr<StreamCollectionInterface>,
-              local_streams,
-              (),
-              (override));
-  MOCK_METHOD(scoped_refptr<StreamCollectionInterface>,
-              remote_streams,
-              (),
-              (override));
   MOCK_METHOD(bool, AddStream, (MediaStreamInterface*), (override));
   MOCK_METHOD(void, RemoveStream, (MediaStreamInterface*), (override));
   MOCK_METHOD(RTCErrorOr<scoped_refptr<RtpSenderInterface>>,

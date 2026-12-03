@@ -850,13 +850,14 @@ class PeerConnectionInterfaceBaseTest : public ::testing::Test {
     ASSERT_EQ(RTCErrorType::NONE, sender_or_error.error().type());
   }
 
-  void AddVideoStream(const std::string& label) {
+  scoped_refptr<MediaStreamInterface> AddVideoStream(const std::string& label) {
     scoped_refptr<MediaStreamInterface> stream(
         pc_factory_->CreateLocalMediaStream(label));
     stream->AddTrack(CreateVideoTrack(label + "v0"));
     RTC_ALLOW_PLAN_B_DEPRECATION_BEGIN();
-    ASSERT_TRUE(pc_->AddStream(stream.get()));
+    EXPECT_TRUE(pc_->AddStream(stream.get()));
     RTC_ALLOW_PLAN_B_DEPRECATION_END();
+    return stream;
   }
 
   scoped_refptr<AudioTrackInterface> CreateAudioTrack(
@@ -871,26 +872,29 @@ class PeerConnectionInterfaceBaseTest : public ::testing::Test {
     ASSERT_EQ(RTCErrorType::NONE, sender_or_error.error().type());
   }
 
-  void AddAudioStream(const std::string& label) {
+  scoped_refptr<MediaStreamInterface> AddAudioStream(const std::string& label) {
     scoped_refptr<MediaStreamInterface> stream(
         pc_factory_->CreateLocalMediaStream(label));
     stream->AddTrack(CreateAudioTrack(label + "a0"));
     RTC_ALLOW_PLAN_B_DEPRECATION_BEGIN();
-    ASSERT_TRUE(pc_->AddStream(stream.get()));
+    EXPECT_TRUE(pc_->AddStream(stream.get()));
     RTC_ALLOW_PLAN_B_DEPRECATION_END();
+    return stream;
   }
 
-  void AddAudioVideoStream(const std::string& stream_id,
-                           const std::string& audio_track_label,
-                           const std::string& video_track_label) {
+  scoped_refptr<MediaStreamInterface> AddAudioVideoStream(
+      const std::string& stream_id,
+      const std::string& audio_track_label,
+      const std::string& video_track_label) {
     // Create a local stream.
     scoped_refptr<MediaStreamInterface> stream(
         pc_factory_->CreateLocalMediaStream(stream_id));
     stream->AddTrack(CreateAudioTrack(audio_track_label));
     stream->AddTrack(CreateVideoTrack(video_track_label));
     RTC_ALLOW_PLAN_B_DEPRECATION_BEGIN();
-    ASSERT_TRUE(pc_->AddStream(stream.get()));
+    EXPECT_TRUE(pc_->AddStream(stream.get()));
     RTC_ALLOW_PLAN_B_DEPRECATION_END();
+    return stream;
   }
 
   scoped_refptr<RtpReceiverInterface> GetFirstReceiverOfType(
@@ -1515,30 +1519,30 @@ TEST_P(PeerConnectionInterfaceTest, SetConfigurationFailsAfterClose) {
 RTC_ALLOW_PLAN_B_DEPRECATION_BEGIN()
 TEST_F(PeerConnectionInterfaceTestPlanB, AddStreams) {
   CreatePeerConnectionWithoutDtls();
-  AddVideoStream(kStreamId1);
-  AddAudioStream(kStreamId2);
-  ASSERT_EQ(2u, pc_->local_streams()->count());
+  scoped_refptr<MediaStreamInterface> stream1 = AddVideoStream(kStreamId1);
+  scoped_refptr<MediaStreamInterface> stream2 = AddAudioStream(kStreamId2);
+  ASSERT_EQ(2u, pc_->GetSenders().size());
 
   // Test we can add multiple local streams to one peerconnection.
-  scoped_refptr<MediaStreamInterface> stream(
+  scoped_refptr<MediaStreamInterface> stream3(
       pc_factory_->CreateLocalMediaStream(kStreamId3));
   scoped_refptr<AudioTrackInterface> audio_track(pc_factory_->CreateAudioTrack(
       kStreamId3, static_cast<AudioSourceInterface*>(nullptr)));
-  stream->AddTrack(audio_track);
-  EXPECT_TRUE(pc_->AddStream(stream.get()));
-  EXPECT_EQ(3u, pc_->local_streams()->count());
+  stream3->AddTrack(audio_track);
+  EXPECT_TRUE(pc_->AddStream(stream3.get()));
+  EXPECT_EQ(3u, pc_->GetSenders().size());
 
   // Remove the third stream.
-  pc_->RemoveStream(pc_->local_streams()->at(2));
-  EXPECT_EQ(2u, pc_->local_streams()->count());
+  pc_->RemoveStream(stream3.get());
+  EXPECT_EQ(2u, pc_->GetSenders().size());
 
   // Remove the second stream.
-  pc_->RemoveStream(pc_->local_streams()->at(1));
-  EXPECT_EQ(1u, pc_->local_streams()->count());
+  pc_->RemoveStream(stream2.get());
+  EXPECT_EQ(1u, pc_->GetSenders().size());
 
   // Remove the first stream.
-  pc_->RemoveStream(pc_->local_streams()->at(0));
-  EXPECT_EQ(0u, pc_->local_streams()->count());
+  pc_->RemoveStream(stream1.get());
+  EXPECT_EQ(0u, pc_->GetSenders().size());
 }
 
 // Test that the created offer includes streams we added.
@@ -1574,10 +1578,10 @@ TEST_F(PeerConnectionInterfaceTestPlanB, AddedStreamsPresentInOffer) {
 // Don't run under Unified Plan since the stream API is not available.
 TEST_F(PeerConnectionInterfaceTestPlanB, RemoveStream) {
   CreatePeerConnectionWithoutDtls();
-  AddVideoStream(kStreamId1);
-  ASSERT_EQ(1u, pc_->local_streams()->count());
-  pc_->RemoveStream(pc_->local_streams()->at(0));
-  EXPECT_EQ(0u, pc_->local_streams()->count());
+  scoped_refptr<MediaStreamInterface> stream = AddVideoStream(kStreamId1);
+  ASSERT_EQ(1u, pc_->GetSenders().size());
+  pc_->RemoveStream(stream.get());
+  EXPECT_EQ(0u, pc_->GetSenders().size());
 }
 
 // Test for AddTrack and RemoveTrack methods.
@@ -1806,11 +1810,14 @@ TEST_P(PeerConnectionInterfaceTest, ReceiveOfferCreatePrAnswerAndAnswer) {
 RTC_ALLOW_PLAN_B_DEPRECATION_BEGIN()
 // Don't run under Unified Plan since the stream API is not available.
 TEST_F(PeerConnectionInterfaceTestPlanB, Renegotiate) {
-  InitiateCall();
-  ASSERT_EQ(1u, pc_->remote_streams()->count());
-  pc_->RemoveStream(pc_->local_streams()->at(0));
+  CreatePeerConnectionWithoutDtls();
+  scoped_refptr<MediaStreamInterface> stream =
+      AddAudioVideoStream(kStreamId1, "audio_track", "video_track");
   CreateOfferReceiveAnswer();
-  EXPECT_EQ(0u, pc_->remote_streams()->count());
+  ASSERT_EQ(2u, pc_->GetReceivers().size());
+  pc_->RemoveStream(stream.get());
+  CreateOfferReceiveAnswer();
+  EXPECT_EQ(0u, pc_->GetReceivers().size());
   AddVideoStream(kStreamId1);
   CreateOfferReceiveAnswer();
 }
@@ -1819,14 +1826,14 @@ TEST_F(PeerConnectionInterfaceTestPlanB, Renegotiate) {
 // renegotiation that removes the audio stream.
 TEST_F(PeerConnectionInterfaceTestPlanB, RenegotiateAudioOnly) {
   CreatePeerConnectionWithoutDtls();
-  AddAudioStream(kStreamId1);
+  scoped_refptr<MediaStreamInterface> stream = AddAudioStream(kStreamId1);
   CreateOfferAsRemoteDescription();
   CreateAnswerAsLocalDescription();
 
-  ASSERT_EQ(1u, pc_->remote_streams()->count());
-  pc_->RemoveStream(pc_->local_streams()->at(0));
+  ASSERT_EQ(1u, pc_->GetReceivers().size());
+  pc_->RemoveStream(stream.get());
   CreateOfferReceiveAnswer();
-  EXPECT_EQ(0u, pc_->remote_streams()->count());
+  EXPECT_EQ(0u, pc_->GetReceivers().size());
 }
 RTC_ALLOW_PLAN_B_DEPRECATION_END()
 
@@ -1920,8 +1927,7 @@ RTC_ALLOW_PLAN_B_DEPRECATION_BEGIN()
 TEST_F(PeerConnectionInterfaceTestPlanB, AddTrackAfterAddStream) {
   CreatePeerConnectionWithoutDtls();
   // Create audio stream and add to PeerConnection.
-  AddAudioStream(kStreamId1);
-  MediaStreamInterface* stream = pc_->local_streams()->at(0);
+  scoped_refptr<MediaStreamInterface> stream = AddAudioStream(kStreamId1);
 
   // Add video track to the audio-only stream.
   scoped_refptr<VideoTrackInterface> video_track(
@@ -1943,8 +1949,8 @@ TEST_F(PeerConnectionInterfaceTestPlanB, AddTrackAfterAddStream) {
 TEST_F(PeerConnectionInterfaceTestPlanB, RemoveTrackAfterAddStream) {
   CreatePeerConnectionWithoutDtls();
   // Create audio/video stream and add to PeerConnection.
-  AddAudioVideoStream(kStreamId1, "audio_label", "video_label");
-  MediaStreamInterface* stream = pc_->local_streams()->at(0);
+  scoped_refptr<MediaStreamInterface> stream =
+      AddAudioVideoStream(kStreamId1, "audio_label", "video_label");
 
   // Remove the video track.
   stream->RemoveTrack(stream->GetVideoTracks()[0]);
@@ -2698,13 +2704,11 @@ TEST_P(PeerConnectionInterfaceTest, CloseAndTestStreamsAndStates) {
   // description.
   InitiateCall();
 
-  // With Plan B, verify the stream count. The analog with Unified Plan is the
-  // RtpTransceiver count.
+  // With Plan B, verify the sender/receiver count. The analog with Unified Plan
+  // is the RtpTransceiver count.
   if (sdp_semantics_ == SdpSemantics::kPlanB_DEPRECATED) {
-    RTC_ALLOW_PLAN_B_DEPRECATION_BEGIN();
-    ASSERT_EQ(1u, pc_->local_streams()->count());
-    ASSERT_EQ(1u, pc_->remote_streams()->count());
-    RTC_ALLOW_PLAN_B_DEPRECATION_END();
+    ASSERT_EQ(2u, pc_->GetSenders().size());
+    ASSERT_EQ(2u, pc_->GetReceivers().size());
   } else {
     ASSERT_EQ(2u, pc_->GetTransceivers().size());
   }
@@ -2718,10 +2722,8 @@ TEST_P(PeerConnectionInterfaceTest, CloseAndTestStreamsAndStates) {
             pc_->ice_gathering_state());
 
   if (sdp_semantics_ == SdpSemantics::kPlanB_DEPRECATED) {
-    RTC_ALLOW_PLAN_B_DEPRECATION_BEGIN();
-    EXPECT_EQ(1u, pc_->local_streams()->count());
-    EXPECT_EQ(1u, pc_->remote_streams()->count());
-    RTC_ALLOW_PLAN_B_DEPRECATION_END();
+    EXPECT_EQ(2u, pc_->GetSenders().size());
+    EXPECT_EQ(2u, pc_->GetReceivers().size());
   } else {
     // Verify that the RtpTransceivers are still returned.
     EXPECT_EQ(2u, pc_->GetTransceivers().size());
@@ -2753,12 +2755,12 @@ RTC_ALLOW_PLAN_B_DEPRECATION_BEGIN()
 // Don't run under Unified Plan since the stream API is not available.
 TEST_F(PeerConnectionInterfaceTestPlanB, CloseAndTestMethods) {
   CreatePeerConnectionWithoutDtls();
-  AddAudioVideoStream(kStreamId1, "audio_label", "video_label");
+  scoped_refptr<MediaStreamInterface> local_stream =
+      AddAudioVideoStream(kStreamId1, "audio_label", "video_label");
   CreateOfferAsRemoteDescription();
   CreateAnswerAsLocalDescription();
 
-  ASSERT_EQ(1u, pc_->local_streams()->count());
-  scoped_refptr<MediaStreamInterface> local_stream(pc_->local_streams()->at(0));
+  ASSERT_EQ(2u, pc_->GetSenders().size());
 
   pc_->Close();
 

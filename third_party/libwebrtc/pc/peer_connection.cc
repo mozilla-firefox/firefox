@@ -815,22 +815,6 @@ JsepTransportController* PeerConnection::InitializeTransportController_n(
   return transport_controller_.get();
 }
 
-scoped_refptr<StreamCollectionInterface> PeerConnection::local_streams() {
-  RTC_DCHECK_RUN_ON(signaling_thread());
-  RTC_CHECK(!IsUnifiedPlan()) << "local_streams is not available with Unified "
-                                 "Plan SdpSemantics. Please use GetSenders "
-                                 "instead.";
-  return sdp_handler_->local_streams();
-}
-
-scoped_refptr<StreamCollectionInterface> PeerConnection::remote_streams() {
-  RTC_DCHECK_RUN_ON(signaling_thread());
-  RTC_CHECK(!IsUnifiedPlan()) << "remote_streams is not available with Unified "
-                                 "Plan SdpSemantics. Please use GetReceivers "
-                                 "instead.";
-  return sdp_handler_->remote_streams();
-}
-
 bool PeerConnection::AddStream(MediaStreamInterface* local_stream) {
   RTC_DCHECK_RUN_ON(signaling_thread());
   RTC_CHECK(!IsUnifiedPlan()) << "AddStream is not available with Unified Plan "

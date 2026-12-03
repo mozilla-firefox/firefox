@@ -783,21 +783,6 @@ class RTC_EXPORT PeerConnectionInterface : public RefCountInterface {
     kStatsOutputLevelDebug,
   };
 
-  // Accessor methods to active local streams.
-  // This method is not supported with kUnifiedPlan semantics. Please use
-  // GetSenders() instead.
-  PLAN_B_ONLY virtual scoped_refptr<StreamCollectionInterface> local_streams() {
-    return nullptr;
-  }
-
-  // Accessor methods to remote streams.
-  // This method is not supported with kUnifiedPlan semantics. Please use
-  // GetReceivers() instead.
-  PLAN_B_ONLY virtual scoped_refptr<StreamCollectionInterface>
-  remote_streams() {
-    return nullptr;
-  }
-
   // Add a new MediaStream to be sent on this PeerConnection.
   // Note that a SessionDescription negotiation is needed before the
   // remote peer can receive the stream.
