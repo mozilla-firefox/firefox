@@ -9,4 +9,11 @@
 <resources>
   <!-- Text for the title of an alert dialog displayed by a web page. %1$s will be replaced with the URL of the current page (displaying the dialog). -->
   <string name="mozac_browser_engine_system_alert_title">Die webbladsy by %1$s sê:</string>
+  <!--
+    Text for the message of an auth dialog displayed by a web page.
+    %1$s will be replaced by the hostname or a description of the protected area/site, %2$s will be replaced with the URL of the current page (displaying the dialog).
+  -->
+  <string name="mozac_browser_engine_system_auth_message">%2$s versoek u gebruikernaam en wagwoord. Die webblad sê: “%1$s”</string>
+  <!-- Text for the message of an auth dialog displayed by a web page. %1$s will be replaced with the URL of the current page (displaying the dialog). -->
+  <string name="mozac_browser_engine_system_auth_no_realm_message">%1$s versoek jou gebruikersnaam en wagwoord.</string>
 </resources>

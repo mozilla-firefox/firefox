@@ -1200,9 +1200,9 @@
   <!-- Sync preferences - Body of the sync error message. %1$s is the date of the last successful sync. -->
   <string name="account_error_last_sync">Última sincronização: %1$s</string>
   <!-- Sync preferences - Body of the sync error message. Displayed after "Last sync:" (account_error_last_sync) instead of a date, when the account has never successfully synced in the past. -->
-  <string name="account_error_never_synced">Nunca</string>
+  <string name="account_error_never_synced">nunca</string>
   <!-- Sync preferences - Link button in the sync error message. Clicking it retries syncing. -->
-  <string name="account_sync_error_retry">Voltar a tentar</string>
+  <string name="account_sync_error_retry">Tentar novamente</string>
   <!-- Preference category for sync -->
   <string name="preferences_sync_category">Escolha o que sincronizar</string>
   <!-- Preference category for sync controls -->
@@ -3166,16 +3166,16 @@
     Title for the VPN data reset upsell card that is shown when a user is using VPN without a Firefox account and their data gets refreshed.
     %1$s is the data limit in gigabytes that they are allowed to use without an account (e.g 50)
   -->
-  <string name="ip_protection_settings_message_gpi_reset_upsell_title">%1$s GB de VPN, atualizados e prontos</string>
+  <string name="ip_protection_settings_message_gpi_reset_upsell_title">%1$s GB de VPN, renovados e prontos a usar</string>
   <!-- Message for the VPN data reset upsell card that is shown when a user is using VPN without a Firefox account, and their data gets refreshed. -->
-  <string name="ip_protection_settings_message_gpi_reset_upsell_message">Ative a VPN para um aumento de privacidade adicional e gratuito, todos os meses.</string>
+  <string name="ip_protection_settings_message_gpi_reset_upsell_message">Ative a VPN para um aumento extra de privacidade, gratuito todos os meses.</string>
   <!-- Accessibility description for the button that closes promotional banners or messages on the VPN settings screen (without triggering any effect) -->
   <string name="ip_protection_settings_message_dismiss">Dispensar</string>
   <!--
     Title for the VPN sign-in upsell message.
     %1$s is the VPN data limit in gigabytes after signing in (for example, 50).
   -->
-  <string name="ip_protection_settings_message_gpi_upsell_title">Impulsione o limite de dados da sua VPN para %1$s GB</string>
+  <string name="ip_protection_settings_message_gpi_upsell_title">Aumente o limite de dados da VPN para %1$s GB</string>
   <!-- Action label for the VPN sign-in upsell message. -->
   <string name="ip_protection_settings_message_gpi_upsell_action">Iniciar sessão</string>
   <!--
@@ -3183,7 +3183,7 @@
     %1$.1f is the data remaining in GB (for example "8.3"). The remaining amount and its unit are shown in bold; keep the <b> and </b> tags around them
     %2$.1f is the total monthly allowance in GB (for example "50.0").
   -->
-  <string name="ip_protection_data_limit_value_styled"><![CDATA[Faltam <b>%1$.1f GB</b> de %2$.1f GB]]></string>
+  <string name="ip_protection_data_limit_value_styled"><![CDATA[Restam <b>%1$.1f GB</b> de %2$.1f GB]]></string>
   <!--
     Data usage shown on the browser VPN settings screen.
     %1$.1f is the data remaining in GB (for example "8.3").
@@ -3209,6 +3209,8 @@
   <string name="ip_protection_menu_paused">Em pausa</string>
   <!-- Badge label shown in the menu item when the browser VPN has an error -->
   <string name="ip_protection_menu_error">Erro</string>
+  <!-- Badge label shown in the VPN menu item when the user is eligible for the feature but needs to authenticate / authorize to enable it. Tapping the badge opens the VPN settings screen. -->
+  <string name="ip_protection_menu_try_vpn_cta_2">Experimentar</string>
   <!-- Badge label shown in the VPN menu item when the user is eligible for the feature but needs to authenticate / authorize to enable it -->
   <string name="ip_protection_menu_try_vpn_cta">Experimentar gratuitamente</string>
   <!-- Content description for the chevron button that opens the browser VPN settings screen -->
@@ -4634,7 +4636,7 @@
   <!-- Sports widget action label to refresh match data after an error. -->
   <string name="wrex_widget_error_refresh">Atualizar</string>
   <!-- Sports widget menu item that opens the team's matches and results page. -->
-  <string name="wrex_widget_matches_and_results">Correspondências e resultados</string>
+  <string name="wrex_widget_matches_and_results">Jogos e resultados</string>
   <!-- Sports widget menu item to view the team's match results. -->
   <string name="wrex_widget_results">Resultados</string>
   <!-- Sports widget menu item to view the league standings table. -->
@@ -4770,6 +4772,12 @@
   <string name="lens_opt_out_description">Escolha uma imagem ou use a sua câmara para obter resultados com o Google Lens.</string>
   <!-- Text of the link in the first-run Google Lens bottom sheet that opens the Search settings page -->
   <string name="lens_opt_out_settings_link">Definições do Google Lens</string>
+  <!-- Button in Google Lens panel (first run). Tapping it confirms the user wants to proceed with Google Lens, which closes the panel and opens the camera app on the device. -->
+  <string name="lens_opt_out_try_google_lens_button">Experimentar o Google Lens</string>
+  <!-- Button in the Google Lens panel (first run). Tapping it dismisses the Google Lens panel and opens the QR code scanner instead. -->
+  <string name="lens_opt_out_scan_qr_code_button">Digitalizar um código QR</string>
+  <!-- Button in Google Lens panel (first run). Indicates the user wants to access the QR code scanner as the default option, instead of Google Lens. Tapping it dismisses the panel, turns Google Lens off for the user, and opens the QR code scanner (the QR scanner will open by default in future runs). -->
+  <string name="lens_opt_out_always_use_qr_scanner_button">Usar sempre o digitalizador de código QR</string>
   <!-- Button in the first-run Google Lens bottom sheet that dismisses it and starts the camera -->
   <string name="lens_opt_out_try_it_now_button">Experimentar agora</string>
   <!-- Button in the first-run Google Lens bottom sheet that leaves Google Lens without using it -->
