@@ -39,10 +39,7 @@ already_AddRefed<AndroidImageConsumer> AndroidImageConsumer::Create(
 AndroidImageConsumer::AndroidImageConsumer(AndroidImageReader* aImageReader,
                                            gl::GLContext* aGL,
                                            const GLuint aTextureHandle)
-    : mImageReaderId(aImageReader->mImageReaderId),
-      mGL(aGL),
-      mTextureHandle(aTextureHandle),
-      mImageReader(aImageReader) {
+    : mGL(aGL), mTextureHandle(aTextureHandle), mImageReader(aImageReader) {
   MOZ_RELEASE_ASSERT(mImageReader);
   MOZ_RELEASE_ASSERT(mGL);
 }
@@ -50,10 +47,8 @@ AndroidImageConsumer::AndroidImageConsumer(AndroidImageReader* aImageReader,
 AndroidImageConsumer::~AndroidImageConsumer() {
   MOZ_ASSERT(wr::RenderThread::IsInRenderThread());
 
-  auto imageReaderMap = layers::GpuProcessAndroidImageReaderMap::Get();
-  if (imageReaderMap) {
-    imageReaderMap->UnregisterImageConsumer(mImageReaderId);
-  }
+  // mImageReader is released after this body, so the reader is still alive.
+  mImageReader->ForgetImageConsumer(this);
 
   mGL->fDeleteTextures(1, &mTextureHandle);
 }

@@ -916,6 +916,8 @@ AndroidImageReader::AndroidImageReader(GpuProcessAndroidImageReaderId aId,
 }
 
 AndroidImageReader::~AndroidImageReader() {
+  // The consumer holds this reader, so it is already gone.
+  MOZ_ASSERT(!mImageConsumer);
   auto imageReaderMap = layers::GpuProcessAndroidImageReaderMap::Get();
   if (imageReaderMap) {
     imageReaderMap->Unregister(mImageReaderId);
@@ -981,6 +983,37 @@ void AndroidImageReader::MaybeRenderFirstFrame(
     return;
   }
   DoUpdateTexImage(aFrameId, CachePolicy::EvictOnFull);
+}
+
+RefPtr<AndroidImageConsumer> AndroidImageReader::GetOrCreateImageConsumer(
+    gl::GLContext* aGL) {
+  MOZ_ASSERT(wr::RenderThread::IsInRenderThread());
+  MOZ_ASSERT(aGL);
+
+  if (mImageConsumer) {
+    // Consumers are created and destroyed on this thread, so this one is not
+    // being destroyed.
+    if (mImageConsumer->mGL == aGL) {
+      return mImageConsumer;
+    }
+    MOZ_ASSERT_UNREACHABLE("unexpected GL context");
+    return nullptr;
+  }
+
+  RefPtr<AndroidImageConsumer> imageConsumer =
+      AndroidImageConsumer::Create(this, aGL);
+  if (!imageConsumer) {
+    MOZ_ASSERT_UNREACHABLE("unexpected to be called");
+    return nullptr;
+  }
+  mImageConsumer = imageConsumer;
+  return imageConsumer;
+}
+
+void AndroidImageReader::ForgetImageConsumer(AndroidImageConsumer* aConsumer) {
+  MOZ_ASSERT(wr::RenderThread::IsInRenderThread());
+  MOZ_ASSERT(mImageConsumer == aConsumer);
+  mImageConsumer = nullptr;
 }
 
 bool AndroidImageReader::DoUpdateTexImage(AndroidMediaCodecFrameId aFrameId,
@@ -1338,7 +1371,7 @@ void GpuProcessAndroidImageReaderMap::Register(
   }
 
   mImageReaders.emplace(aImageReader->mImageReaderId,
-                        std::make_unique<ImageReaderHolder>(aImageReader));
+                        ThreadSafeWeakPtr<AndroidImageReader>(aImageReader));
 }
 
 void GpuProcessAndroidImageReaderMap::Unregister(
@@ -1362,7 +1395,8 @@ RefPtr<AndroidImageReader> GpuProcessAndroidImageReaderMap::GetImageReader(
   if (it == mImageReaders.end()) {
     return nullptr;
   }
-  return RefPtr<AndroidImageReader>(it->second->mImageReader);
+  // The caller releases the returned reference after mMonitor is unlocked.
+  return RefPtr<AndroidImageReader>(it->second);
 }
 
 RefPtr<AndroidImageConsumer> GpuProcessAndroidImageReaderMap::GetImageConsumer(
@@ -1370,62 +1404,15 @@ RefPtr<AndroidImageConsumer> GpuProcessAndroidImageReaderMap::GetImageConsumer(
   MOZ_ASSERT(wr::RenderThread::IsInRenderThread());
   MOZ_ASSERT(aGL);
 
-  MonitorAutoLock lock(mMonitor);
-
-  const auto it = mImageReaders.find(aImageReaderId);
-  if (it == mImageReaders.end()) {
-    return nullptr;
-  }
-
-  auto* holder = it->second.get();
-
-  if (holder->mImageConsumer) {
-    if (holder->mImageConsumer->mGL == aGL) {
-      return holder->mImageConsumer;
-    }
-    MOZ_ASSERT_UNREACHABLE("unexpected to be called");
-    return nullptr;
-  }
-
-  RefPtr<AndroidImageReader> imageReader(holder->mImageReader);
+  // Look up the reader without holding mMonitor while the consumer is
+  // created. If this temporary is the last reference, the reader's destructor
+  // can then take mMonitor to unregister.
+  RefPtr<AndroidImageReader> imageReader = GetImageReader(aImageReaderId);
   if (!imageReader) {
     return nullptr;
   }
-
-  RefPtr<AndroidImageConsumer> imageConsumer;
-  imageConsumer = AndroidImageConsumer::Create(imageReader, aGL);
-  if (!imageConsumer) {
-    MOZ_ASSERT_UNREACHABLE("unexpected to be called");
-    return nullptr;
-  }
-
-  holder->mImageConsumer = imageConsumer;
-
-  return imageConsumer;
+  return imageReader->GetOrCreateImageConsumer(aGL);
 }
-
-void GpuProcessAndroidImageReaderMap::UnregisterImageConsumer(
-    GpuProcessAndroidImageReaderId aImageReaderId) {
-  MOZ_ASSERT(wr::RenderThread::IsInRenderThread());
-
-  MonitorAutoLock lock(mMonitor);
-
-  const auto it = mImageReaders.find(aImageReaderId);
-  if (it == mImageReaders.end()) {
-    return;
-  }
-
-  auto* holder = it->second.get();
-
-  MOZ_ASSERT(holder->mImageConsumer);
-  holder->mImageConsumer = nullptr;
-}
-
-GpuProcessAndroidImageReaderMap::ImageReaderHolder::ImageReaderHolder(
-    AndroidImageReader* aImageReader)
-    : mImageReader(aImageReader) {}
-
-GpuProcessAndroidImageReaderMap::ImageReaderHolder::~ImageReaderHolder() {}
 
 }  // namespace layers
 }  // namespace mozilla

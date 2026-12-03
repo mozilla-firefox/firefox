@@ -244,6 +244,10 @@ class AndroidImageReader final
     return mReaderHandle->mNativeWindow;
   }
 
+  // Returns the consumer shared by this reader's render texture hosts, and
+  // creates it on first use. Render thread only.
+  RefPtr<AndroidImageConsumer> GetOrCreateImageConsumer(gl::GLContext* aGL);
+
   // Allow WebRender and Remote Canvas to hold different acquired images at
   // the same time.
   static constexpr int32_t kMaxImageCount = 2;
@@ -251,9 +255,13 @@ class AndroidImageReader final
 
  protected:
   friend class AImageReaderHandle;
+  friend class AndroidImageConsumer;
 
   AndroidImageReader(GpuProcessAndroidImageReaderId aId,
                      AImageReaderHandle* aReaderHandle);
+
+  // Called by the consumer's destructor on the render thread.
+  void ForgetImageConsumer(AndroidImageConsumer* aConsumer);
 
   enum class AcquireImageResult { Success, NoBufferAvailable, Failure };
   AcquireImageResult AcquirePendingImage() MOZ_REQUIRES(mMonitor);
@@ -307,6 +315,10 @@ class AndroidImageReader final
   Maybe<RemoteState> mRemoteState MOZ_GUARDED_BY(mMonitor);
 
   const RefPtr<AImageReaderHandle> mReaderHandle;
+  // Not a strong reference, because the consumer holds this reader. The
+  // consumer clears it in its destructor, so it never dangles. It is created,
+  // used and destroyed only on the render thread, so it needs no lock.
+  AndroidImageConsumer* mImageConsumer = nullptr;
   AndroidMediaCodecFrameId mCurrentFrameId MOZ_GUARDED_BY(mMonitor);
   RefPtr<AndroidImageWrapper> mCurrentImage MOZ_GUARDED_BY(mMonitor);
   // Identifies the outstanding frame until its buffer is acquired or the
@@ -332,8 +344,8 @@ class AndroidImageReader final
 };
 
 /**
- * Manages AndroidImageReaders and AndroidImageConsumers in the compositing
- * process (GPU or parent), indexed by GpuProcessAndroidImageReaderId.
+ * Indexes the AndroidImageReaders of the compositing process (GPU or parent)
+ * by GpuProcessAndroidImageReaderId. It holds only weak references.
  */
 class GpuProcessAndroidImageReaderMap final {
  public:
@@ -353,28 +365,21 @@ class GpuProcessAndroidImageReaderMap final {
   RefPtr<AndroidImageReader> GetImageReader(
       GpuProcessAndroidImageReaderId aImageReaderId);
 
+  // Render thread only.
   RefPtr<AndroidImageConsumer> GetImageConsumer(
       const GpuProcessAndroidImageReaderId aImageReaderId, gl::GLContext* aGL);
-
-  void UnregisterImageConsumer(GpuProcessAndroidImageReaderId aImageReaderId);
 
  private:
   friend class AndroidImageReader;
 
   ~GpuProcessAndroidImageReaderMap();
 
-  struct ImageReaderHolder {
-    explicit ImageReaderHolder(AndroidImageReader* aImageReader);
-    ~ImageReaderHolder();
-
-    ThreadSafeWeakPtr<AndroidImageReader> mImageReader;
-    AndroidImageConsumer* mImageConsumer = nullptr;
-  };
-
   const RefPtr<TaskQueue> mRemoteFrameTimeoutQueue;
+  // Never release a strong reader reference while holding this monitor. The
+  // reader's destructor takes it to unregister the reader.
   Monitor mMonitor;
   std::unordered_map<GpuProcessAndroidImageReaderId,
-                     UniquePtr<ImageReaderHolder>,
+                     ThreadSafeWeakPtr<AndroidImageReader>,
                      GpuProcessAndroidImageReaderId::HashFn>
       mImageReaders MOZ_GUARDED_BY(mMonitor);
 };

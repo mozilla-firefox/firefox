@@ -49,14 +49,13 @@ class AndroidImageConsumer final {
   gfx::SurfaceFormat GetFormat();
   gfx::IntSize GetSize();
 
-  const GpuProcessAndroidImageReaderId mImageReaderId;
   const RefPtr<gl::GLContext> mGL;
   const GLuint mTextureHandle;
 
  protected:
   virtual ~AndroidImageConsumer();
 
-  RefPtr<AndroidImageReader> mImageReader;
+  const RefPtr<AndroidImageReader> mImageReader;
   AndroidMediaCodecFrameId mCurrentFrameId;
   RefPtr<AndroidImageWrapper> mCurrentImage;
 };
