@@ -364,6 +364,45 @@ bool CrossCompartmentWrapper::boxedValue_unbox(JSContext* cx,
          cx->compartment()->wrap(cx, vp));
 }
 
+// Returns true if looking up @@hasInstance on |target| is known to find the
+// builtin Function.prototype[@@hasInstance]: the target is a function
+// inheriting directly from Function.prototype and has no own @@hasInstance
+// property. HasInterestingSymbol is set whenever such a property is added and
+// functions never resolve symbol properties lazily.
+//
+// This cannot use MaybeHasInterestingSymbolProperty as this also looks at
+// Function.prototype and would always return true.
+static bool HasBuiltinHasInstance(JSObject* target) {
+  return target->is<JSFunction>() &&
+         target->staticPrototype() ==
+             target->nonCCWGlobal().maybeGetPrototype(JSProto_Function) &&
+         !target->as<NativeObject>().hasInterestingSymbol();
+}
+
+// Implements `v instanceof wrapper`. When the lookup is known to find the
+// builtin Function.prototype[@@hasInstance] we can call OrdinaryHasInstance
+// directly on the target in its own realm. The generic implementation would
+// otherwise walk the prototype chain through the wrapper which is expensive.
+bool CrossCompartmentWrapper::instanceOf(JSContext* cx, HandleObject wrapper,
+                                         HandleValue v, bool* bp) const {
+  // Subclasses can filter or otherwise change the behaviour of [[Get]], so
+  // only handle the plain transparent wrappers.
+  if (this != &singleton) {
+    return Wrapper::instanceOf(cx, wrapper, v, bp);
+  }
+
+  JSObject* target = wrappedObject(wrapper);
+  if (!HasBuiltinHasInstance(target)) {
+    return Wrapper::instanceOf(cx, wrapper, v, bp);
+  }
+
+  Rooted<JSFunction*> fun(cx, &target->as<JSFunction>());
+  RootedValue wrappedValue(cx, v);
+  AutoRealm call(cx, fun);
+  return cx->compartment()->wrap(cx, &wrappedValue) &&
+         JS::OrdinaryHasInstance(cx, fun, wrappedValue, bp);
+}
+
 const CrossCompartmentWrapper CrossCompartmentWrapper::singleton(0u);
 
 void js::NukeCrossCompartmentWrapper(JSContext* cx, JSObject* wrapper) {

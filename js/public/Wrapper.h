@@ -246,6 +246,8 @@ class JS_PUBLIC_API CrossCompartmentWrapper : public Wrapper {
                           const JS::CallArgs& args) const override;
   virtual const char* className(JSContext* cx,
                                 JS::HandleObject proxy) const override;
+  virtual bool instanceOf(JSContext* cx, JS::HandleObject proxy,
+                          JS::HandleValue v, bool* bp) const override;
   virtual JSString* fun_toString(JSContext* cx, JS::HandleObject wrapper,
                                  bool isToSource) const override;
   virtual RegExpShared* regexp_toShared(JSContext* cx,
