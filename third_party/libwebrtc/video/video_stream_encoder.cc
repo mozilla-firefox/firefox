@@ -807,6 +807,7 @@ void VideoStreamEncoderImpl::Stop() {
   // (`worker_task_safety_` already prevents post-Stop invocation).
   encoder_switch_request_callback_ = nullptr;
   fec_controller_override_ = nullptr;
+  sink_ = nullptr;
 
   // `StopCallbacks` must be called before the queue is destroyed, because
   // ongoing notifications of prepared frames may post tasks or run on
@@ -905,13 +906,23 @@ void VideoStreamEncoderImpl::SetSource(
 
 void VideoStreamEncoderImpl::SetSink(EncoderSink* sink, bool rotation_applied) {
   RTC_DCHECK_RUN_ON(worker_queue_);
+  sink_ = sink;
   video_source_sink_controller_.SetRotationApplied(rotation_applied);
   video_source_sink_controller_.PushSourceSinkSettings();
 
-  encoder_queue_->PostTask(SafeTask(encoder_task_safety_, [this, sink] {
-    RTC_DCHECK_RUN_ON(encoder_queue_.get());
-    sink_ = sink;
-  }));
+  if (sink != nullptr) {
+    std::vector<uint32_t> rtp_timestamp_offsets =
+        sink->GetRtpTimestampOffsets();
+    encoder_queue_->PostTask(
+        SafeTask(encoder_task_safety_,
+                 [this, offsets = std::move(rtp_timestamp_offsets)]() mutable {
+                   RTC_DCHECK_RUN_ON(encoder_queue_.get());
+                   RTC_DCHECK(!encoder_ || rtp_timestamp_offsets_ == offsets);
+                   if (rtp_timestamp_offsets_ != offsets) {
+                     rtp_timestamp_offsets_ = std::move(offsets);
+                   }
+                 }));
+  }
 }
 
 void VideoStreamEncoderImpl::SetStartBitrate(int start_bitrate_bps) {
@@ -994,7 +1005,6 @@ void VideoStreamEncoderImpl::ConfigureEncoder(VideoEncoderConfig config,
       [this, config = std::move(config), max_data_payload_length,
        callback = std::move(callback)]() mutable {
         RTC_DCHECK_RUN_ON(encoder_queue_.get());
-        RTC_DCHECK(sink_);
         RTC_LOG(LS_INFO) << "ConfigureEncoder requested.";
 
         // Set up the frame cadence adapter according to if we're going to do
@@ -1550,7 +1560,7 @@ void VideoStreamEncoderImpl::ReconfigureEncoder() {
     streams.resize(1);
   }
 
-  sink_->OnEncoderConfigurationChanged(
+  AsyncInvokeSinkOnEncoderConfigurationChanged(
       std::move(streams), is_svc, encoder_config_.content_type,
       encoder_config_.min_transmit_bitrate_bps);
 
@@ -1632,6 +1642,68 @@ void VideoStreamEncoderImpl::AsyncInvokeEncoderSwitchRequestCallback(
         encoder_switch_request_callback_(std::move(format),
                                          allow_default_fallback);
       }));
+}
+
+void VideoStreamEncoderImpl::AsyncInvokeSinkOnEncoderConfigurationChanged(
+    std::vector<VideoStream> streams,
+    bool is_svc,
+    VideoEncoderConfig::ContentType content_type,
+    int min_transmit_bitrate_bps) {
+  worker_queue_->PostTask(SafeTask(
+      worker_task_safety_.flag(),
+      [this, streams = std::move(streams), is_svc, content_type,
+       min_transmit_bitrate_bps]() mutable {
+        RTC_DCHECK_RUN_ON(worker_queue_);
+        if (sink_) {
+          sink_->OnEncoderConfigurationChanged(std::move(streams), is_svc,
+                                               content_type,
+                                               min_transmit_bitrate_bps);
+        }
+      }));
+}
+
+void VideoStreamEncoderImpl::AsyncInvokeSinkOnVideoLayersAllocationUpdated(
+    VideoLayersAllocation allocation) {
+  worker_queue_->PostTask(
+      SafeTask(worker_task_safety_.flag(),
+               [this, allocation = std::move(allocation)]() mutable {
+                 RTC_DCHECK_RUN_ON(worker_queue_);
+                 if (sink_) {
+                   sink_->OnVideoLayersAllocationUpdated(std::move(allocation));
+                 }
+               }));
+}
+
+void VideoStreamEncoderImpl::AsyncInvokeSinkOnEncodedImage(
+    const EncodedImage& encoded_image,
+    const CodecSpecificInfo* codec_specific_info) {
+  std::optional<CodecSpecificInfo> codec_specific =
+      codec_specific_info ? std::make_optional(*codec_specific_info)
+                          : std::nullopt;
+  worker_queue_->PostTask(SafeTask(
+      worker_task_safety_.flag(),
+      [this, encoded_image, codec_specific = std::move(codec_specific)] {
+        RTC_DCHECK_RUN_ON(worker_queue_);
+        if (sink_) {
+          sink_->OnEncodedImage(encoded_image,
+                                codec_specific ? &*codec_specific : nullptr);
+        }
+      }));
+}
+
+void VideoStreamEncoderImpl::AsyncInvokeSinkOnFrameDropped(
+    uint32_t rtp_timestamp,
+    int spatial_id,
+    bool is_end_of_temporal_unit) {
+  worker_queue_->PostTask(
+      SafeTask(worker_task_safety_.flag(),
+               [this, rtp_timestamp, spatial_id, is_end_of_temporal_unit] {
+                 RTC_DCHECK_RUN_ON(worker_queue_);
+                 if (sink_) {
+                   sink_->OnFrameDropped(rtp_timestamp, spatial_id,
+                                         is_end_of_temporal_unit);
+                 }
+               }));
 }
 
 void VideoStreamEncoderImpl::OnEncoderSettingsChanged() {
@@ -1882,7 +1954,7 @@ void VideoStreamEncoderImpl::SetEncoderRates(
     if (layer_allocation_changed &&
         allocation_cb_type_ ==
             BitrateAllocationCallbackType::kVideoLayersAllocation) {
-      sink_->OnVideoLayersAllocationUpdated(CreateVideoLayersAllocation(
+      AsyncInvokeSinkOnVideoLayersAllocationUpdated(CreateVideoLayersAllocation(
           send_codec_, rate_settings.rate_control, encoder_->GetEncoderInfo()));
     }
   }
@@ -2434,8 +2506,16 @@ EncodedImageCallback::Result VideoStreamEncoderImpl::OnEncodedImage(
       codec_specific_info = codec_specific_info_copy.get();
     }
   }
-  EncodedImageCallback::Result result =
-      sink_->OnEncodedImage(image_copy, codec_specific_info);
+  uint32_t frame_id = image_copy.RtpTimestamp();
+  if (!rtp_timestamp_offsets_.empty()) {
+    if (simulcast_index >= rtp_timestamp_offsets_.size()) {
+      RTC_DCHECK_NOTREACHED();
+      return Result(Result::ERROR_SEND_FAILED);
+    }
+    frame_id += rtp_timestamp_offsets_[simulcast_index];
+  }
+  AsyncInvokeSinkOnEncodedImage(image_copy, codec_specific_info);
+  EncodedImageCallback::Result result(Result::OK, frame_id);
 
   // We are only interested in propagating the meta-data about the image, not
   // encoded data itself, to the post encode function. Since we cannot be sure
@@ -2480,7 +2560,8 @@ EncodedImageCallback::Result VideoStreamEncoderImpl::OnEncodedImage(
 void VideoStreamEncoderImpl::OnFrameDropped(uint32_t rtp_timestamp,
                                             int spatial_id,
                                             bool is_end_of_temporal_unit) {
-  sink_->OnFrameDropped(rtp_timestamp, spatial_id, is_end_of_temporal_unit);
+  AsyncInvokeSinkOnFrameDropped(rtp_timestamp, spatial_id,
+                                is_end_of_temporal_unit);
   encoder_queue_->PostTask(SafeTask(
       encoder_task_safety_, [this, rtp_timestamp, is_end_of_temporal_unit] {
         RTC_DCHECK_RUN_ON(encoder_queue_.get());
@@ -2565,8 +2646,6 @@ void VideoStreamEncoderImpl::OnBitrateUpdated(DataRate target_bitrate,
                                               /*allow_default_fallback=*/false);
     }
   }
-
-  RTC_DCHECK(sink_) << "sink_ must be set before the encoder is active.";
 
   RTC_LOG(LS_VERBOSE) << "OnBitrateUpdated, bitrate " << target_bitrate.bps()
                       << " link allocation bitrate = " << link_allocation.bps()

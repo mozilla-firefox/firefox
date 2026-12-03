@@ -43,6 +43,7 @@
 #include "api/video/video_frame.h"
 #include "api/video/video_frame_buffer.h"
 #include "api/video/video_frame_type.h"
+#include "api/video/video_layers_allocation.h"
 #include "api/video/video_source_interface.h"
 #include "api/video/video_stream_encoder_settings.h"
 #include "api/video_codecs/sdp_video_format.h"
@@ -291,6 +292,19 @@ class VideoStreamEncoderImpl : public VideoStreamEncoderInterface,
   void AsyncInvokeEncoderSwitchRequestCallback(
       std::optional<SdpVideoFormat> format,
       bool allow_default_fallback);
+  void AsyncInvokeSinkOnEncoderConfigurationChanged(
+      std::vector<VideoStream> streams,
+      bool is_svc,
+      VideoEncoderConfig::ContentType content_type,
+      int min_transmit_bitrate_bps);
+  void AsyncInvokeSinkOnVideoLayersAllocationUpdated(
+      VideoLayersAllocation allocation);
+  void AsyncInvokeSinkOnEncodedImage(
+      const EncodedImage& encoded_image,
+      const CodecSpecificInfo* codec_specific_info);
+  void AsyncInvokeSinkOnFrameDropped(uint32_t rtp_timestamp,
+                                     int spatial_id,
+                                     bool is_end_of_temporal_unit);
 
   // Augments an EncodedImage received from an encoder with parsable
   // information.
@@ -307,7 +321,11 @@ class VideoStreamEncoderImpl : public VideoStreamEncoderInterface,
 
   const int number_of_cores_;
 
-  EncoderSink* sink_ = nullptr;
+  EncoderSink* sink_ RTC_GUARDED_BY(worker_queue_) = nullptr;
+  // Set once on `encoder_queue_` in SetSink() before `encoder_` is created and
+  // read on the encoder callback thread in OnEncodedImage() to compute
+  // Result::frame_id synchronously without accessing the external sink.
+  std::vector<uint32_t> rtp_timestamp_offsets_;
   const VideoStreamEncoderSettings settings_;
   const bool has_encoder_switch_request_callback_;
   EncoderSwitchRequestCallback encoder_switch_request_callback_

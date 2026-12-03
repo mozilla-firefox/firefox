@@ -1228,10 +1228,12 @@ class VideoStreamEncoderTest : public ::testing::Test {
       FakeEncoder::Encode(input_image, &frame_type);
     }
 
-    void InjectEncodedImage(const EncodedImage& image,
-                            const CodecSpecificInfo* codec_specific_info) {
+    EncodedImageCallback::Result InjectEncodedImage(
+        const EncodedImage& image,
+        const CodecSpecificInfo* codec_specific_info) {
       MutexLock lock(&local_mutex_);
-      encoded_image_callback_->OnEncodedImage(image, codec_specific_info);
+      return encoded_image_callback_->OnEncodedImage(image,
+                                                     codec_specific_info);
     }
 
     void SetEncodedImageData(
@@ -1623,10 +1625,21 @@ class VideoStreamEncoderTest : public ::testing::Test {
       return number_of_dropped_frames_;
     }
 
+    void SetRtpTimestampOffsets(std::vector<uint32_t> offsets) {
+      MutexLock lock(&mutex_);
+      rtp_timestamp_offsets_ = std::move(offsets);
+    }
+
    private:
+    std::vector<uint32_t> GetRtpTimestampOffsets() const override {
+      MutexLock lock(&mutex_);
+      return rtp_timestamp_offsets_;
+    }
+
     void OnFrameDropped(uint32_t /*rtp_timestamp*/,
                         int /*spatial_id*/,
                         bool /*is_end_of_temporal_unit*/) override {
+      EXPECT_TRUE(time_controller_->GetMainThread()->IsCurrent());
       MutexLock lock(&mutex_);
       ++number_of_dropped_frames_;
     }
@@ -1634,6 +1647,7 @@ class VideoStreamEncoderTest : public ::testing::Test {
     Result OnEncodedImage(
         const EncodedImage& encoded_image,
         const CodecSpecificInfo* codec_specific_info) override {
+      EXPECT_TRUE(time_controller_->GetMainThread()->IsCurrent());
       MutexLock lock(&mutex_);
       EXPECT_TRUE(expect_frames_);
       last_encoded_image_ = EncodedImage(encoded_image);
@@ -1669,6 +1683,7 @@ class VideoStreamEncoderTest : public ::testing::Test {
         bool is_svc,
         VideoEncoderConfig::ContentType content_type,
         int min_transmit_bitrate_bps) override {
+      EXPECT_TRUE(time_controller_->GetMainThread()->IsCurrent());
       MutexLock lock(&mutex_);
       ++number_of_reconfigurations_;
       min_transmit_bitrate_bps_ = min_transmit_bitrate_bps;
@@ -1676,6 +1691,7 @@ class VideoStreamEncoderTest : public ::testing::Test {
 
     void OnVideoLayersAllocationUpdated(
         VideoLayersAllocation allocation) override {
+      EXPECT_TRUE(time_controller_->GetMainThread()->IsCurrent());
       MutexLock lock(&mutex_);
       ++number_of_layers_allocations_;
       last_layers_allocation_ = allocation;
@@ -1713,6 +1729,7 @@ class VideoStreamEncoderTest : public ::testing::Test {
     int number_of_dropped_frames_ RTC_GUARDED_BY(mutex_) = 0;
     std::optional<FrameInstrumentationData> last_frame_instrumentation_data_
         RTC_GUARDED_BY(mutex_);
+    std::vector<uint32_t> rtp_timestamp_offsets_ RTC_GUARDED_BY(mutex_);
   };
 
   class VideoBitrateAllocatorProxyFactory
@@ -10653,6 +10670,33 @@ TEST_F(VideoStreamEncoderTest, RecreatesEncoderWhenEnableVp9SpatialLayer) {
   video_source_.IncomingCapturedFrame(CreateFrame(CurrentTimeMs(), 1280, 720));
   WaitForEncodedFrame(CurrentTimeMs());
   EXPECT_EQ(fake_encoder_.GetNumInitializations(), 2);
+
+  video_stream_encoder_->Stop();
+}
+
+TEST_F(VideoStreamEncoderTest, ReturnsWireFrameIdUsingRtpTimestampOffsets) {
+  sink_.SetRtpTimestampOffsets({1000, 2000});
+  ResetEncoder("VP8", /*num_streams=*/2, /*num_temporal_layers=*/1,
+               /*num_spatial_layers=*/1, /*screenshare=*/false);
+  video_stream_encoder_->OnBitrateUpdatedAndWaitForManagedResources(
+      kTargetBitrate, kTargetBitrate, 0, 0, 0);
+
+  sink_.SetNumExpectedLayers(2);
+  video_source_.IncomingCapturedFrame(CreateFrame(1, 640, 360));
+  WaitForEncodedFrame(1);
+
+  EncodedImage image;
+  image.SetRtpTimestamp(123);
+  image.SetSimulcastIndex(1);
+  CodecSpecificInfo codec_specific;
+  codec_specific.codecType = kVideoCodecVP8;
+  EncodedImageCallback::Result result =
+      fake_encoder_.InjectEncodedImage(image, &codec_specific);
+  EXPECT_EQ(result.error, EncodedImageCallback::Result::OK);
+  EXPECT_EQ(result.frame_id, 2123u);
+
+  video_stream_encoder_->WaitUntilTaskQueueIsIdle();
+  EXPECT_EQ(sink_.GetLastEncodedImage().RtpTimestamp(), 123u);
 
   video_stream_encoder_->Stop();
 }
