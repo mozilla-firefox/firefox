@@ -21,6 +21,7 @@ namespace jit {
 class JitActivation;
 class JSJitProfilingFrameIterator;
 class JitcodeGlobalEntry;
+class JitcodeGlobalTable;
 
 // Information about a single frame in a JIT call stack, returned by
 // JitcodeGlobalEntry::callStackAtAddr.
@@ -275,8 +276,15 @@ class MOZ_STACK_CLASS ProfiledFrameHandle {
   JS_PUBLIC_API uint32_t column() const { return frameInfo_.column; }
 };
 
-class ProfiledFrameRange {
+// Holds the JitcodeGlobalTable lock for its lifetime. Don't run JS or GC while
+// one is alive, or create one while holding a lock that a malloc hook may take,
+// e.g. the profiler buffer lock.
+class MOZ_RAII ProfiledFrameRange {
  public:
+  ProfiledFrameRange(const ProfiledFrameRange&) = delete;
+  ProfiledFrameRange& operator=(const ProfiledFrameRange&) = delete;
+  JS_PUBLIC_API ~ProfiledFrameRange();
+
   class Iter final {
    public:
     Iter(const ProfiledFrameRange& range, uint32_t index)
@@ -311,16 +319,11 @@ class ProfiledFrameRange {
   friend JS_PUBLIC_API ProfiledFrameRange
   GetProfiledFrames(JSContext* cx, void* addr, uint64_t samplePositionInBuffer);
 
-  ProfiledFrameRange(JSRuntime* rt, void* addr,
-                     js::jit::JitcodeGlobalEntry* entry, uint64_t lastSamplePos)
-      : rt_(rt),
-        addr_(addr),
-        entry_(entry),
-        lastSamplePos_(lastSamplePos),
-        depth_(0) {}
+  ProfiledFrameRange(JSRuntime* rt, void* addr, uint64_t samplePosInBuffer);
 
   JSRuntime* rt_;
   void* addr_;
+  js::jit::JitcodeGlobalTable* table_;
   js::jit::JitcodeGlobalEntry* entry_;
   uint64_t lastSamplePos_;
   // Maximum inlining depth. This must match InlineScriptTree::MaxDepth.

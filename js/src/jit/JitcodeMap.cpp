@@ -16,6 +16,7 @@
 #include "js/Prefs.h"  // JS::Prefs
 #include "js/ProfilingFrameIterator.h"
 #include "js/Vector.h"
+#include "threading/LockGuard.h"
 #include "vm/BytecodeLocation.h"  // for BytecodeLocation
 #include "vm/GeckoProfiler.h"
 #include "vm/Realm.h"  // Realm::creationOptions
@@ -274,6 +275,8 @@ JitcodeGlobalEntry* JitcodeGlobalTable::lookupInternal(void* ptr) {
 
 JitcodeGlobalEntry* JitcodeGlobalTable::lookupForSamplePosition(
     void* ptr, uint64_t samplePosInBuffer, uint64_t* lastSamplePos) {
+  mutex_.assertOwnedByCurrentThread();
+
   // The samples of all code that was placed at |ptr| are ordered in the
   // buffer: the code at an address is only replaced after its JitCode is
   // collected, so the last sample of the old code comes before the first
@@ -310,13 +313,21 @@ JitcodeGlobalEntry* JitcodeGlobalTable::lookupForSamplePosition(
   return result ? result : treeEntry;
 }
 
+class MOZ_RAII JitcodeGlobalTable::AutoLockAndSuppressSampling {
+  LockGuard<Mutex> lock_;
+  AutoSuppressProfilerSampling suppressSampling_;
+
+ public:
+  AutoLockAndSuppressSampling(JitcodeGlobalTable& table, JSContext* cx)
+      : lock_(table.mutex_), suppressSampling_(cx) {}
+};
+
 bool JitcodeGlobalTable::addEntry(UniqueJitcodeGlobalEntry entry) {
   MOZ_ASSERT(entry->isIon() || entry->isIonIC() || entry->isBaseline() ||
              entry->isBaselineInterpreter() || entry->isDummy() ||
              entry->isRealmIndependentShared());
 
-  // Suppress profiler sampling while data structures are being mutated.
-  AutoSuppressProfilerSampling suppressSampling(TlsContext.get());
+  AutoLockAndSuppressSampling guard(*this, TlsContext.get());
 
   // Old entries whose JitCode was collected but were kept alive for profiler
   // buffer processing may still occupy overlapping address ranges. Remove them
@@ -348,7 +359,7 @@ bool JitcodeGlobalTable::addEntry(UniqueJitcodeGlobalEntry entry) {
 }
 
 void JitcodeGlobalTable::setAllEntriesAsExpired() {
-  AutoSuppressProfilerSampling suppressSampling(TlsContext.get());
+  AutoLockAndSuppressSampling guard(*this, TlsContext.get());
   for (EntryVector::Range r(entries_.all()); !r.empty(); r.popFront()) {
     auto& entry = r.front();
     entry->setAsExpired();
@@ -356,7 +367,7 @@ void JitcodeGlobalTable::setAllEntriesAsExpired() {
 }
 
 void JitcodeGlobalTable::traceWeak(JSRuntime* rt, JSTracer* trc) {
-  AutoSuppressProfilerSampling suppressSampling(rt->mainContextFromOwnThread());
+  AutoLockAndSuppressSampling guard(*this, rt->mainContextFromOwnThread());
 
   // If the profiler is off, rangeStart will be Nothing() and all entries are
   // considered to be expired.
@@ -1083,21 +1094,26 @@ JS_PUBLIC_API JS::ProfiledFrameRange JS::GetProfiledFrames(
                 "ProfiledFrameRange::MaxInliningDepth must match "
                 "InlineScriptTree::MaxDepth");
 
-  JSRuntime* rt = cx->runtime();
-  js::jit::JitcodeGlobalTable* table =
-      rt->jitRuntime()->getJitcodeGlobalTable();
-  uint64_t lastSamplePos;
-  js::jit::JitcodeGlobalEntry* entry = table->lookupForSamplePosition(
-      addr, samplePositionInBuffer, &lastSamplePos);
-
-  ProfiledFrameRange result(rt, addr, entry, lastSamplePos);
-
-  if (entry) {
-    result.depth_ = entry->callStackAtAddr(rt, addr, result.frames_,
-                                           std::size(result.frames_));
-  }
-  return result;
+  return ProfiledFrameRange(cx->runtime(), addr, samplePositionInBuffer);
 }
+
+JS::ProfiledFrameRange::ProfiledFrameRange(JSRuntime* rt, void* addr,
+                                           uint64_t samplePosInBuffer)
+    : rt_(rt),
+      addr_(addr),
+      table_(rt->jitRuntime()->getJitcodeGlobalTable()),
+      entry_(nullptr),
+      lastSamplePos_(UINT64_MAX),
+      depth_(0) {
+  table_->lock();
+  entry_ = table_->lookupForSamplePosition(addr_, samplePosInBuffer,
+                                           &lastSamplePos_);
+  if (entry_) {
+    depth_ = entry_->callStackAtAddr(rt_, addr_, frames_, std::size(frames_));
+  }
+}
+
+JS::ProfiledFrameRange::~ProfiledFrameRange() { table_->unlock(); }
 
 JS::ProfiledFrameHandle JS::ProfiledFrameRange::Iter::operator*() const {
   // The iterator iterates in high depth to low depth order. index_ goes up,

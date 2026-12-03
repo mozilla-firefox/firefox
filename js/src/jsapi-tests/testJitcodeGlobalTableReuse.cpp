@@ -12,6 +12,7 @@
 #include "js/ProfilingFrameIterator.h"
 #include "js/ProfilingStack.h"
 #include "jsapi-tests/tests.h"
+#include "threading/LockGuard.h"
 #include "vm/JSContext.h"
 
 #include "vm/JSScript-inl.h"
@@ -69,6 +70,7 @@ BEGIN_TEST(testJitcodeGlobalTable_sampledAddressAfterCodeReuse) {
 bool checkLookup(js::jit::JitcodeGlobalTable& table, void* addr,
                  uint64_t samplePos, js::jit::JitcodeGlobalEntry* expected,
                  uint64_t expectedLastSamplePos) {
+  js::LockGuard<js::jit::JitcodeGlobalTable> guard(table);
   uint64_t lastSamplePos;
   CHECK(table.lookupForSamplePosition(addr, samplePos, &lastSamplePos) ==
         expected);
