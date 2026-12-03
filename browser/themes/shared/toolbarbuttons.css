@@ -477,8 +477,10 @@ toolbar .toolbaritem-combined-buttons {
 
 #personal-toolbar-empty-description,
 toolbarbutton.bookmark-item:not(.subviewbutton) {
-  margin: var(--space-xxsmall);
-  padding: var(--bookmark-block-padding) var(--space-xsmall);
+  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens -- Remove after Bug 2088614 lands */
+  margin: 2px;
+  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens -- Remove after Bug 2088614 lands */
+  padding: var(--bookmark-block-padding) 4px;
 }
 
 #PersonalToolbar {
@@ -492,7 +494,8 @@ toolbarbutton.bookmark-item:not(.subviewbutton) {
   }
 
   .toolbarbutton-1 {
-    margin-block: var(--space-xxsmall);
+    /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
+    margin-block: 2px;
 
     /* Allow icons to grow with the toolbar to match bookmark item heights
      *
@@ -607,7 +610,8 @@ toolbar:not(#TabsToolbar) > #personal-bookmarks {
 #PersonalToolbar #aboutwelcome-button > .toolbarbutton-icon,
 #PersonalToolbar #fxms-bmb-button > .toolbarbutton-icon,
 #OtherBookmarks.bookmark-item[container] > .toolbarbutton-icon {
-  margin-inline-end: var(--space-xsmall);
+  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
+  margin-inline-end: 4px;
 }
 
 /* The wrapper selector hides the item in the customize palette, where each
@@ -625,7 +629,8 @@ toolbarseparator {
   #PlacesToolbarItems > & {
     /* Make separators wider so they're easier to drag. Make them also a bit
      * smaller visually on the vertical axis */
-    padding: var(--space-xsmall);
+    /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
+    padding: 4px;
   }
 }
 
