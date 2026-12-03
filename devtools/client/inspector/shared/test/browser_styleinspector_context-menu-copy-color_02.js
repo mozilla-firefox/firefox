@@ -38,7 +38,9 @@ async function testCopyToClipboard(inspector, view) {
   const menu = view.contextMenu._openMenu({ target: element });
   const allMenuItems = buildContextMenuItems(menu);
   const menuitemCopyColor = allMenuItems.find(
-    item => item.l10nID === "style-inspector-context-menu-copy-color"
+    item =>
+      item.label ===
+      STYLE_INSPECTOR_L10N.getStr("styleinspector.contextmenu.copyColor")
   );
 
   ok(menuitemCopyColor.visible, "Copy color is visible");

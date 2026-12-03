@@ -107,7 +107,11 @@ async function verifyStyleSheetLink(
   const copyLocationMenuItem = openStyleContextMenuAndGetAllItems(
     view,
     label
-  ).find(item => item.l10nID === "style-inspector-context-menu-copy-location");
+  ).find(
+    item =>
+      item.label ===
+      STYLE_INSPECTOR_L10N.getStr("styleinspector.contextmenu.copyLocation")
+  );
 
   try {
     await waitForClipboardPromise(

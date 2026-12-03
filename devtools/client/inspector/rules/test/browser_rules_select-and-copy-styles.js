@@ -87,7 +87,9 @@ async function checkCopySelection(view) {
 
   const allMenuItems = openStyleContextMenuAndGetAllItems(view, prop);
   const menuitemCopy = allMenuItems.find(
-    item => item.l10nID === "style-inspector-context-menu-copy"
+    item =>
+      item.label ===
+      STYLE_INSPECTOR_L10N.getStr("styleinspector.contextmenu.copy")
   );
 
   ok(menuitemCopy.visible, "Copy menu item is displayed as expected");
@@ -145,7 +147,9 @@ async function checkSelectAll(view) {
 
   const allMenuItems = openStyleContextMenuAndGetAllItems(view, prop);
   const menuitemCopy = allMenuItems.find(
-    item => item.l10nID === "style-inspector-context-menu-copy"
+    item =>
+      item.label ===
+      STYLE_INSPECTOR_L10N.getStr("styleinspector.contextmenu.copy")
   );
 
   ok(menuitemCopy.visible, "Copy menu item is displayed as expected");
@@ -177,7 +181,9 @@ async function checkCopyEditorValue(view) {
 
   const allMenuItems = openStyleContextMenuAndGetAllItems(view, editor.input);
   const menuitemCopy = allMenuItems.find(
-    item => item.l10nID === "style-inspector-context-menu-copy"
+    item =>
+      item.label ===
+      STYLE_INSPECTOR_L10N.getStr("styleinspector.contextmenu.copy")
   );
 
   ok(menuitemCopy.visible, "Copy menu item is displayed as expected");

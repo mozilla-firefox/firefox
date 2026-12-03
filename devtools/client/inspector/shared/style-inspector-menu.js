@@ -89,24 +89,29 @@ class StyleInspectorMenu {
     this.currentTarget = target;
     this.styleWindow.focus();
 
-    const menu = new Menu();
+    const menu = new Menu({ accesskeyConflictsBug: 2073896 });
 
     const menuitemCopy = new MenuItem({
-      l10nID: "style-inspector-context-menu-copy",
+      label: STYLE_INSPECTOR_L10N.getStr("styleinspector.contextmenu.copy"),
+      accesskey: STYLE_INSPECTOR_L10N.getStr(
+        "styleinspector.contextmenu.copy.accessKey"
+      ),
       click: () => {
         this._onCopy();
       },
       disabled: !this._hasTextSelected(),
     });
     const menuitemCopyLocation = new MenuItem({
-      l10nID: "style-inspector-context-menu-copy-location",
+      label: STYLE_INSPECTOR_L10N.getStr(
+        "styleinspector.contextmenu.copyLocation"
+      ),
       click: () => {
         this._onCopyLocation();
       },
       visible: false,
     });
     const menuitemCopyRule = new MenuItem({
-      l10nID: "style-inspector-context-menu-copy-rule",
+      label: STYLE_INSPECTOR_L10N.getStr("styleinspector.contextmenu.copyRule"),
       click: () => {
         this._onCopyRule();
       },
@@ -116,50 +121,68 @@ class StyleInspectorMenu {
         // we're not inside a rule and we shouldn't display this context menu item.
         this.isRuleView && !!target.closest(".ruleview-rule[data-rule-id]"),
     });
+    const copyColorAccessKey = "styleinspector.contextmenu.copyColor.accessKey";
     const menuitemCopyColor = new MenuItem({
-      l10nID: "style-inspector-context-menu-copy-color",
+      label: STYLE_INSPECTOR_L10N.getStr(
+        "styleinspector.contextmenu.copyColor"
+      ),
+      accesskey: STYLE_INSPECTOR_L10N.getStr(copyColorAccessKey),
       click: () => {
         this._onCopyColor();
       },
       visible: this._isColorPopup(),
     });
+    const copyUrlAccessKey = "styleinspector.contextmenu.copyUrl.accessKey";
     const menuitemCopyUrl = new MenuItem({
-      l10nID: "style-inspector-context-menu-copy-url",
+      label: STYLE_INSPECTOR_L10N.getStr("styleinspector.contextmenu.copyUrl"),
+      accesskey: STYLE_INSPECTOR_L10N.getStr(copyUrlAccessKey),
       click: () => {
         this._onCopyUrl();
       },
       visible: this._isImageUrl(),
     });
+    const copyImageAccessKey =
+      "styleinspector.contextmenu.copyImageDataUrl.accessKey";
     const menuitemCopyImageDataUrl = new MenuItem({
-      l10nID: "style-inspector-context-menu-copy-image-data-url",
+      label: STYLE_INSPECTOR_L10N.getStr(
+        "styleinspector.contextmenu.copyImageDataUrl"
+      ),
+      accesskey: STYLE_INSPECTOR_L10N.getStr(copyImageAccessKey),
       click: () => {
         this._onCopyImageDataUrl();
       },
       visible: this._isImageUrl(),
     });
+    const copyDeclarationLabel = "styleinspector.contextmenu.copyDeclaration";
     const menuitemCopyDeclaration = new MenuItem({
-      l10nID: "style-inspector-context-menu-copy-declaration",
+      label: STYLE_INSPECTOR_L10N.getStr(copyDeclarationLabel),
       click: () => {
         this._onCopyDeclaration();
       },
       visible: false,
     });
     const menuitemCopyPropertyName = new MenuItem({
-      l10nID: "style-inspector-context-menu-copy-property-name",
+      label: STYLE_INSPECTOR_L10N.getStr(
+        "styleinspector.contextmenu.copyPropertyName"
+      ),
       click: () => {
         this._onCopyPropertyName();
       },
       visible: false,
     });
     const menuitemCopyPropertyValue = new MenuItem({
-      l10nID: "style-inspector-context-menu-copy-property-value",
+      label: STYLE_INSPECTOR_L10N.getStr(
+        "styleinspector.contextmenu.copyPropertyValue"
+      ),
       click: () => {
         this._onCopyPropertyValue();
       },
       visible: false,
     });
     const menuitemCopySelector = new MenuItem({
-      l10nID: "style-inspector-context-menu-copy-selector",
+      label: STYLE_INSPECTOR_L10N.getStr(
+        "styleinspector.contextmenu.copySelector"
+      ),
       click: () => {
         this._onCopySelector();
       },
@@ -204,8 +227,12 @@ class StyleInspectorMenu {
     );
 
     // Select All
+    const selectAllAccessKey = "styleinspector.contextmenu.selectAll.accessKey";
     const menuitemSelectAll = new MenuItem({
-      l10nID: "style-inspector-context-menu-select-all",
+      label: STYLE_INSPECTOR_L10N.getStr(
+        "styleinspector.contextmenu.selectAll"
+      ),
+      accesskey: STYLE_INSPECTOR_L10N.getStr(selectAllAccessKey),
       click: () => {
         this._onSelectAll();
       },
@@ -219,8 +246,12 @@ class StyleInspectorMenu {
     );
 
     // Add new rule
+    const addRuleAccessKey = "styleinspector.contextmenu.addNewRule.accessKey";
     const menuitemAddRule = new MenuItem({
-      l10nID: "style-inspector-context-menu-add-new-rule",
+      label: STYLE_INSPECTOR_L10N.getStr(
+        "styleinspector.contextmenu.addNewRule"
+      ),
+      accesskey: STYLE_INSPECTOR_L10N.getStr(addRuleAccessKey),
       click: () => this.view.addNewRule(),
       visible: this.isRuleView,
       disabled: !this.isRuleView || !this.view.canAddNewRuleForSelectedNode(),
@@ -228,8 +259,13 @@ class StyleInspectorMenu {
     menu.append(menuitemAddRule);
 
     // Show Original Sources
+    const sourcesAccessKey =
+      "styleinspector.contextmenu.toggleOrigSources.accessKey";
     const menuitemSources = new MenuItem({
-      l10nID: "style-inspector-context-menu-toggle-original-sources",
+      label: STYLE_INSPECTOR_L10N.getStr(
+        "styleinspector.contextmenu.toggleOrigSources"
+      ),
+      accesskey: STYLE_INSPECTOR_L10N.getStr(sourcesAccessKey),
       click: () => {
         this._onToggleOrigSources();
       },
@@ -238,9 +274,6 @@ class StyleInspectorMenu {
     });
     menu.append(menuitemSources);
 
-    this.inspector.toolbox.topWindow.MozXULElement.insertFTLIfNeeded(
-      "devtools/client/inspector.ftl"
-    );
     menu.popup(screenX, screenY, this.inspector.toolbox.doc);
     return menu;
   }
