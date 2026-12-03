@@ -67,6 +67,8 @@ skip-if = [
 
 ["browser_UITour_showProtectionReport.js"]
 
+["browser_UITour_showReferrals.js"]
+
 ["browser_UITour_sync.js"]
 
 ["browser_UITour_toggleReaderMode.js"]

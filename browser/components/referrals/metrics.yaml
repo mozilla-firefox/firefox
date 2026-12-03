@@ -40,7 +40,7 @@ referrals:
         type: string
         description: |
           The UI surface used to open the referrals tab. One of: app_menu,
-          accounts_menu, preferences, help_menu, about_dialog.
+          accounts_menu, preferences, help_menu, about_dialog, uitour.
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2064156
     data_reviews:

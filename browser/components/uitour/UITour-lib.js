@@ -398,6 +398,15 @@ if (typeof Mozilla == "undefined") {
   };
 
   /**
+   * Opens about:referrals in a new tab.
+   *
+   * @since 163
+   */
+  Mozilla.UITour.showReferrals = function () {
+    _sendEvent("showReferrals");
+  };
+
+  /**
    * Loads about:protections in the tour tab.
    *
    * @since 70

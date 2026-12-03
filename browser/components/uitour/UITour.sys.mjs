@@ -20,6 +20,7 @@ ChromeUtils.defineESModuleGetters(lazy, {
   PanelMultiView:
     "moz-src:///browser/components/customizableui/PanelMultiView.sys.mjs",
   ProfileAge: "resource://gre/modules/ProfileAge.sys.mjs",
+  Referrals: "moz-src:///browser/components/referrals/Referrals.sys.mjs",
   ResetProfile: "resource://gre/modules/ResetProfile.sys.mjs",
   SearchService: "moz-src:///toolkit/components/search/SearchService.sys.mjs",
   UIState: "resource://services-sync/UIState.sys.mjs",
@@ -421,6 +422,11 @@ export var UITour = {
 
       case "showHome": {
         this.showHome(window, browser, data.hash);
+        break;
+      }
+
+      case "showReferrals": {
+        lazy.Referrals.openReferralsTab(window, "uitour");
         break;
       }
 
