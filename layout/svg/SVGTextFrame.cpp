@@ -2797,10 +2797,19 @@ bool DisplaySVGText::ShouldBeActive(
     mozilla::wr::IpcResourceUpdateQueue& aResources,
     const mozilla::layers::StackingContextHelper& aSc,
     mozilla::layers::RenderRootStateManager* aManager,
-    nsDisplayListBuilder* aDisplayListBuilder, bool aStaticChecksOnly) {
+    nsDisplayListBuilder* aDisplayListBuilder, bool aAllowFalsePositive) {
   auto* frame = static_cast<SVGTextFrame*>(mFrame);
-  if (aStaticChecksOnly) {
-    return frame->CheckWebRenderSupport(aSc).isOk();
+  bool usesColorFonts = false;
+  if (frame->CheckWebRenderSupport(aSc, &usesColorFonts).isErr()) {
+    return false;
+  }
+  // A false positive is acceptable when the answer does not make this item
+  // active, for example when the grouper checks the children of a container to
+  // decide whether the container is active. The item gets an exact answer
+  // before the grouper makes it active, when its own list is grouped. At worst
+  // a false positive creates an unneeded layer split.
+  if (aAllowFalsePositive || !usesColorFonts) {
+    return true;
   }
   return frame
       ->CreateWebRenderCommands(aBuilder, aResources, aSc, aManager,
@@ -3313,7 +3322,8 @@ void SVGTextFrame::PaintSVG(gfxContext& aContext, const gfxMatrix& aTransform,
 }
 
 WebRenderCommandsResult SVGTextFrame::CheckWebRenderSupport(
-    const layers::StackingContextHelper& aSc) {
+    const layers::StackingContextHelper& aSc, bool* aUsesColorFonts) {
+  *aUsesColorFonts = false;
   if (!StaticPrefs::gfx_webrender_svg_text()) {
     return Err("WebRender SVG text is disabled");
   }
@@ -3382,6 +3392,9 @@ WebRenderCommandsResult SVGTextFrame::CheckWebRenderSupport(
     if (frame->StyleText()->HasTextShadow()) {
       return Err("text-shadow is not supported");
     }
+    if (frame->StyleText()->mWebkitTextStrokeWidth != 0) {
+      return Err("-webkit-text-stroke is not supported");
+    }
     if (frame->StyleText()->mTextRendering ==
         StyleTextRendering::Geometricprecision) {
       return Err("text-rendering: geometricPrecision is not supported");
@@ -3408,6 +3421,26 @@ WebRenderCommandsResult SVGTextFrame::CheckWebRenderSupport(
         kWebRenderFontSizeLimit) {
       return Err("font size exceeds the WebRender glyph rasterization limit");
     }
+
+    // Some SVG-in-OpenType and COLR glyphs can't be drawn by WebRender, which
+    // is only determined while emitting them.
+    if (!*aUsesColorFonts) {
+      frame->EnsureTextRun(nsTextFrame::eInflated);
+      if (gfxTextRun* textRun = frame->GetTextRun(nsTextFrame::eInflated)) {
+        uint32_t numGlyphRuns;
+        const gfxTextRun::GlyphRun* glyphRuns =
+            textRun->GetGlyphRuns(&numGlyphRuns);
+        for (uint32_t i = 0; i < numGlyphRuns; ++i) {
+          gfxFont* font = glyphRuns[i].mFont;
+          gfxFontEntry* fontEntry = font->GetFontEntry();
+          if (fontEntry->TryGetSVGData(font) ||
+              fontEntry->TryGetColorGlyphs()) {
+            *aUsesColorFonts = true;
+            break;
+          }
+        }
+      }
+    }
   }
 
   return Ok();
@@ -3419,7 +3452,8 @@ WebRenderCommandsResult SVGTextFrame::CreateWebRenderCommands(
     layers::RenderRootStateManager* aManager,
     nsDisplayListBuilder* aDisplayListBuilder, DisplaySVGText* aItem,
     bool aDryRun) {
-  MOZ_TRY(CheckWebRenderSupport(aSc));
+  bool usesColorFonts = false;
+  MOZ_TRY(CheckWebRenderSupport(aSc, &usesColorFonts));
 
   nsPresContext* presContext = PresContext();
   const int32_t auPerDevPx = presContext->AppUnitsPerDevPixel();
@@ -3530,6 +3564,9 @@ WebRenderCommandsResult SVGTextFrame::CreateWebRenderCommands(
   }
 
   if (!ok) {
+    MOZ_ASSERT(usesColorFonts,
+               "CheckWebRenderSupport must predict every emission failure of "
+               "text that does not use color fonts");
     aBuilder.Restore();
     return Err("text drawer could not emit all glyph commands");
   }
