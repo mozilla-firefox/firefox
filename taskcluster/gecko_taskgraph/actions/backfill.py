@@ -4,14 +4,23 @@
 
 
 import logging
+import os
 import re
 import sys
 from concurrent.futures import ThreadPoolExecutor
 from functools import partial
 
+import requests
+from manifestparser import TestManifest
+from manifestparser.expression import parse
+from taskcluster.exceptions import TaskclusterFailure
 from taskgraph.util import json
 from taskgraph.util.taskcluster import get_task_definition
 
+from gecko_taskgraph import GECKO
+
+from ..util.chunking import guess_mozinfo_from_task
+from .confirm_failure import MAX_REPORTED_FAILURES, get_failures
 from .registry import register_callback_action
 from .util import (
     combine_task_graph_files,
@@ -29,6 +38,7 @@ SYMBOL_REGEX = re.compile("^(.*)-[a-z0-9]{11}-bk$")
 GROUP_SYMBOL_REGEX = re.compile("^(.*)-bk$")
 MIN_SLICE_GAP = 7
 MAX_BACKFILL_WORKERS = 8
+MAX_FAILING_GROUPS = 3
 _PRIORITIES = ["lowest", "very-low", "low", "medium", "high", "very-high", "highest"]
 _PERF_SUITES = ("raptor", "talos")
 
@@ -58,11 +68,139 @@ def _lower_priority(current, max_priority):
     return current
 
 
-def input_for_support_action(revision, task, times=1, retrigger=True):
+STANDALONE_RE = re.compile(r"(?<![\w-])standalone(?![\w-])")
+
+
+def _evaluate(condition, mozinfo):
+    """Return the value of `condition`, or None if it can't be evaluated."""
+    try:
+        return bool(parse(condition, strict=True, **mozinfo))
+    except Exception:
+        return None
+
+
+def _blocks_standalone(key, conditions, mozinfo):
+    """Return True if the `key` annotation of a test, whose alternatives are
+    the lines of `conditions`, may stop it from working in the standalone
+    variant."""
+    lines = [c for c in conditions.splitlines() if c]
+    if not any(STANDALONE_RE.search(c) for c in lines):
+        return False
+    if key == "run-if":
+        # The test runs if any alternative matches.
+        return not any(_evaluate(c, mozinfo) for c in lines)
+    return any(
+        _evaluate(c, mozinfo) is not False for c in lines if STANDALONE_RE.search(c)
+    )
+
+
+def groups_run_standalone(task, groups, parameters):
+    """Return True if no test in `groups` is annotated as not working in the
+    standalone variant on the platform of `task`, for the repository and
+    version of `parameters`.
+
+    Conditions that can't be evaluated count as not working.
+    """
+    if not all(g.endswith(".toml") for g in groups):
+        return False
+
+    mozinfo = guess_mozinfo_from_task(
+        {
+            "test-setting": task["extra"]["test-setting"],
+            "test-name": task["metadata"]["name"],
+        },
+        repo=parameters.get("head_repository", ""),
+        app_version=parameters.get("app_version", ""),
+    )
+    mozinfo["standalone"] = True
+
+    manifests = [os.path.join(GECKO, g) for g in groups]
+    if not all(os.path.isfile(m) for m in manifests):
+        return False
+
+    for test in TestManifest(manifests=manifests, strict=False).tests:
+        for key in ("skip-if", "fail-if", "run-if"):
+            if _blocks_standalone(key, test.get(key, ""), mozinfo):
+                return False
+    return True
+
+
+def _scheduled_manifest(group, manifests):
+    """Return the manifest of `manifests` that runs the tests of `group`, or
+    None. Tests of an included manifest have a "<parent>.toml:<included>.toml"
+    group, like in the runtimes data."""
+    if group in manifests:
+        return group
+    pos = group.find(":")
+    while pos != -1:
+        parent = group[:pos]
+        if parent.endswith(".toml") and parent in manifests:
+            return parent
+        pos = group.find(":", pos + 1)
+    return None
+
+
+def get_failing_groups(task_id, task, test_manifests, parameters):
+    """Return the failing groups of `task_id` as a MOZHARNESS_TEST_PATHS-like
+    dict, or None if the backfill can't be narrowed down to them.
+    """
+    if not test_manifests or len(test_manifests) != 1:
+        logger.info("Not running the failing groups alone: not a single suite task.")
+        return None
+    suite, manifests = next(iter(test_manifests.items()))
+    manifests = set(manifests)
+
+    failures = get_failures(task_id, task)
+    if any(len(f) >= MAX_REPORTED_FAILURES for f in failures.values()):
+        logger.info("Not running the failing groups alone: too many failures.")
+        return None
+    groups = {
+        _scheduled_manifest(f["group"], manifests)
+        for kind in failures.values()
+        for f in kind
+    }
+    if not groups:
+        logger.info("Not running the failing groups alone: no failing groups.")
+        return None
+    if None in groups:
+        logger.info(
+            "Not running the failing groups alone: failures outside of the "
+            "manifests of the task."
+        )
+        return None
+    if len(groups) > MAX_FAILING_GROUPS:
+        logger.info("Not running the failing groups alone: too many failing groups.")
+        return None
+    if groups == manifests:
+        logger.info(
+            "Not running the failing groups alone: all of the manifests of the "
+            "task failed."
+        )
+        return None
+    if not groups_run_standalone(task, groups, parameters):
+        logger.info(
+            "Not running the failing groups alone: they have tests that don't "
+            "work in the standalone variant."
+        )
+        return None
+    return {suite: sorted(groups)}
+
+
+def input_for_support_action(
+    revision,
+    task,
+    times=1,
+    retrigger=True,
+    task_id=None,
+    run_failing_groups=False,
+    parameters=None,
+):
     """Generate input for action to be scheduled.
 
     Define what label to schedule with 'label'.
     If it is a test task that uses explicit manifests add that information.
+    If `run_failing_groups` is set and the failing groups of `task_id` can run on
+    their own, add them so that they are also run in a separate task.
     """
     input = {
         "label": task["metadata"]["name"],
@@ -78,6 +216,17 @@ def input_for_support_action(revision, task, times=1, retrigger=True):
         input["test_manifests"] = json.loads(
             task["payload"]["env"]["MOZHARNESS_TEST_PATHS"]
         )
+
+    if run_failing_groups:
+        try:
+            failing_groups = get_failing_groups(
+                task_id, task, input.get("test_manifests"), parameters or {}
+            )
+        except (TaskclusterFailure, requests.RequestException):
+            logger.exception("Failed to fetch the failures of the original task.")
+            failing_groups = None
+        if failing_groups:
+            input["failing_groups"] = failing_groups
 
     return input
 
@@ -145,6 +294,17 @@ def input_for_support_action(revision, task, times=1, retrigger=True):
                     "3 cuts the range into 4 chunks and triggers the 3 boundary pushes."
                 ),
             },
+            "run_failing_groups": {
+                "type": "boolean",
+                "default": True,
+                "title": "Also run failing groups alone",
+                "description": (
+                    "If true, also run the groups that failed in the original task "
+                    "on their own, in a separate task, for a faster result. Skipped "
+                    "if those groups have tests that don't work in the standalone "
+                    "variant."
+                ),
+            },
         },
         "additionalProperties": False,
     },
@@ -181,6 +341,9 @@ def backfill_action(parameters, graph_config, input, task_group_id, task_id):
         task=task,
         times=input.get("times", 1),
         retrigger=input.get("retrigger", True),
+        task_id=task_id,
+        run_failing_groups=input.get("run_failing_groups", True),
+        parameters=parameters,
     )
     slices = input.get("slices", 0)
     if slices == 0:
@@ -250,6 +413,16 @@ def backfill_action(parameters, graph_config, input, task_group_id, task_id):
 
     if failed:
         sys.exit(1)
+
+
+def failing_groups_symbol(symbol):
+    """Add the marker of the failing groups task to `symbol`, before its
+    backfill suffix if it already has one."""
+    m = SYMBOL_REGEX.match(symbol)
+    base = m.group(1) if m else symbol
+    if not base.endswith("-f"):
+        base = f"{base}-f"
+    return base + symbol[len(m.group(1)) :] if m else base
 
 
 def add_backfill_suffix(regex, symbol, suffix):
@@ -391,6 +564,17 @@ def new_label(label, tasks):
                     "items": {"type": "string"},
                 },
             },
+            "failing_groups": {
+                "type": "object",
+                "additionalProperties": {
+                    "type": "array",
+                    "items": {"type": "string"},
+                },
+                "description": (
+                    "Test groups to also run on their own, in a separate task "
+                    "alongside the one running all test_manifests."
+                ),
+            },
             "times": {
                 "type": "integer",
                 "default": 1,
@@ -451,6 +635,36 @@ def add_task_with_original_manifests(
     # tasks of regular pushes.
     lower_priority = _is_perf_task(full_task_graph[label])
 
+    failing_groups = input.get("failing_groups")
+    suffixes = ["0"]
+    if failing_groups:
+        logger.info(f"Creating task for the failing groups {failing_groups}...")
+        failing_input = dict(
+            input,
+            test_manifests=failing_groups,
+            symbol=failing_groups_symbol(
+                input.get(
+                    "symbol",
+                    full_task_graph[label].task["extra"]["treeherder"]["symbol"],
+                )
+            ),
+        )
+        label_to_taskid = create_tasks(
+            graph_config,
+            to_run,
+            full_task_graph,
+            label_to_taskid,
+            parameters,
+            decision_task_id,
+            suffix="failing",
+            modifier=partial(
+                backfill_modifier,
+                input=failing_input,
+                lower_priority=lower_priority,
+            ),
+        )
+        suffixes.insert(0, "failing")
+
     logger.info("Creating tasks...")
     create_tasks(
         graph_config,
@@ -465,7 +679,7 @@ def add_task_with_original_manifests(
 
     # TODO Implement a way to write out artifacts without assuming there's
     # multiple sets of them so we can stop passing in "suffix".
-    combine_task_graph_files(["0"])
+    combine_task_graph_files(suffixes)
 
 
 @register_callback_action(
