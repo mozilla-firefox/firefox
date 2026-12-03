@@ -304,3 +304,10 @@ rfcs/0000-template
 rfcs/0015-android-rfc-process
 shared/rfc/wallpapers_v2_network_improvements
 ```
+
+```{toctree}
+:hidden:
+:caption: AI code review instructions
+
+review/code-review
+```

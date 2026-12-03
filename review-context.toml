@@ -157,7 +157,7 @@ load = [
 
 [[rules]]
 name = "Android"
-description = "Android conventions and principles"
+description = "Guidance for reviewing code in Android modules"
 when = { any_file = { include = [
   "mobile/android/**",
 ], ext = [
@@ -167,7 +167,7 @@ when = { any_file = { include = [
   ".yaml",
 ] } }
 load = [
-  { type = "file", path = ".agents/skills/android/SKILL.md" },
+  { type = "file", path = "mobile/android/docs/review/code-review.md" },
 ]
 
 # Media: Triggered when a patch touches dom/media source code.
