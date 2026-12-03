@@ -1395,7 +1395,17 @@
   gen_boilerplate: false
 
 - name: BigIntPtrBitNot
-  gen_boilerplate: false
+  operands:
+    input: IntPtr
+  type_policy: none
+  result_type: IntPtr
+  movable: true
+  folds_to: custom
+  congruent_to: if_operands_equal
+  alias_set: none
+  can_recover: true
+  clone: true
+  generate_lir: true
 
 - name: Int32ToStringWithBase
   operands:
