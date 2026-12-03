@@ -335,10 +335,6 @@ class MockCall : public webrtc::Call {
 
   virtual void DisconnectFromNetworkThread() override { }
 
-  virtual webrtc::TaskQueueBase* worker_thread() const override {
-    return nullptr;
-  }
-
   virtual ~MockCall() {};
 
   const RefPtr<MockCallWrapper> mCallWrapper;
