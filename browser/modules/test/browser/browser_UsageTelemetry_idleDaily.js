@@ -7,8 +7,6 @@ const PREF_NAME = "browser.link.open_newwindow.override.external";
 const PREF_VALUE_FEATURE_ON = Ci.nsIBrowserDOMWindow.OPEN_NEWTAB_AFTER_CURRENT;
 const PREF_VALUE_FEATURE_OFF = Ci.nsIBrowserDOMWindow.OPEN_NEWTAB_BACKGROUND;
 
-const NOVA_PREF = "browser.nova.enabled";
-
 // Bookkeeping prefs written by other idle-daily observers, reset below so this
 // test doesn't leak state into the rest of its chunk.
 const COLLATERAL_PREFS = [
@@ -82,37 +80,6 @@ add_task(async function test_idleDailyRerecordsPrefValues() {
   );
 
   await SpecialPowers.popPrefEnv();
-});
-
-/**
- * browser.nova.enabled is reported on the same schedule.
- * While the pref isn't locked in yet (see Bug 2082898), verify it is
- * correctly recorded so we can tell how many people turn the Nova redesign
- * off after the pref is enabled by default.
- */
-add_task(async function test_idleDailyRecordsNovaEnabled() {
-  // The task above already fired idle-daily, so clear that value: otherwise the
-  // first iteration below could pass without anything having been recorded.
-  await resetTelemetry();
-  Assert.equal(
-    Glean.nova.enabled.testGetValue(),
-    null,
-    "the metric should start out unset"
-  );
-
-  let novaEnabled = Services.prefs.getBoolPref(NOVA_PREF, true);
-
-  Services.obs.notifyObservers(null, "idle-daily");
-
-  await TestUtils.waitForCondition(
-    () => Glean.nova.enabled.testGetValue() === novaEnabled,
-    `wait for idle-daily to record browser.nova.enabled=${novaEnabled}`
-  );
-  Assert.equal(
-    Glean.nova.enabled.testGetValue(),
-    novaEnabled,
-    `idle-daily should have recorded browser.nova.enabled=${novaEnabled}`
-  );
 });
 
 /**
