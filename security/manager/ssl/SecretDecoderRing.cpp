@@ -120,12 +120,20 @@ nsresult SecretDecoderRing::Encrypt(CK_MECHANISM_TYPE type,
   }
 
   /* Use default key id */
-  SECItem keyid;
-  keyid.data = nullptr;
-  keyid.len = 0;
-  SECItem request;
-  request.data = BitwiseCast<unsigned char*, const char*>(data.BeginReading());
-  request.len = data.Length();
+  SECItem keyid{.type = siBuffer, .data = nullptr, .len = 0};
+
+  mozilla::CheckedInt<decltype(SECItem::len)> checkedDataLength(data.Length());
+
+  if (!checkedDataLength.isValid()) {
+    return NS_ERROR_ILLEGAL_VALUE;
+  }
+
+  SECItem request{
+      .type = siBuffer,
+      .data = BitwiseCast<unsigned char*, const char*>(data.BeginReading()),
+      .len = checkedDataLength.value(),
+  };
+
   ScopedAutoSECItem reply;
   if (PK11SDR_EncryptWithMechanism(slot.get(), &keyid, type, &request, &reply,
                                    nullptr) != SECSuccess) {
@@ -149,9 +157,17 @@ nsresult SecretDecoderRing::Decrypt(const nsACString& data,
     return NS_ERROR_NOT_AVAILABLE;
   }
 
-  SECItem request;
-  request.data = BitwiseCast<unsigned char*, const char*>(data.BeginReading());
-  request.len = data.Length();
+  mozilla::CheckedInt<decltype(SECItem::len)> checkedDataLength(data.Length());
+
+  if (!checkedDataLength.isValid()) {
+    return NS_ERROR_ILLEGAL_VALUE;
+  }
+
+  SECItem request{
+      .type = siBuffer,
+      .data = BitwiseCast<unsigned char*, const char*>(data.BeginReading()),
+      .len = checkedDataLength.value()};
+
   ScopedAutoSECItem reply;
   if (PK11SDR_Decrypt(&request, &reply, nullptr) != SECSuccess) {
     return NS_ERROR_FAILURE;
