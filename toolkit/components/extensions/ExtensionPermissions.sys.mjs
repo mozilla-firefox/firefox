@@ -11,7 +11,6 @@ const lazy = XPCOMUtils.declareLazy({
   AddonManager: "resource://gre/modules/AddonManager.sys.mjs",
   AddonManagerPrivate: "resource://gre/modules/AddonManager.sys.mjs",
   Extension: "resource://gre/modules/Extension.sys.mjs",
-  ExtensionCommon: "resource://gre/modules/ExtensionCommon.sys.mjs",
   ExtensionParent: "resource://gre/modules/ExtensionParent.sys.mjs",
   FileUtils: "resource://gre/modules/FileUtils.sys.mjs",
   JSONFile: "resource://gre/modules/JSONFile.sys.mjs",
@@ -1046,12 +1045,55 @@ export function setEnterpriseGuards(policyJson) {
       source: key === "*" ? "enterprise-global" : "enterprise-per-extension",
     });
   }
-  // Throws on malformed patterns -- validation before writing to sharedData.
-  lazy.ExtensionCommon.GuardSets.updateAll(inits);
-
-  Services.ppmm.sharedData.set("extensions/guards", inits);
-  Services.ppmm.sharedData.flush();
+  GuardSets.set("enterprise", inits);
 }
+
+export var GuardSets = {
+  /**
+   * Per layer, guard inits by extension ID, and "*" for the default.
+   *
+   * @type {Map<string, Map<string, ExtensionGuardSetInit>>}
+   */
+  layers: new Map(),
+
+  /** The extension's own entry per layer, false if the layer doesn't apply. */
+  getOwn(extension) {
+    /** @type {{[layer: string]: ExtensionGuardSetInit | false}} */
+    let guards = {};
+    for (let [layer, inits] of this.layers) {
+      if (inits.has(extension.id)) {
+        guards[layer] = inits.get(extension.id);
+      }
+    }
+    return guards;
+  },
+
+  /**
+   * Replace a layer, send its default and extension entries to all processes.
+   * Throws on malformed patterns, before anything is written.
+   *
+   * @param {string} layer
+   * @param {Map<string, ExtensionGuardSetInit>} data
+   */
+  set(layer, data) {
+    for (let init of data.values()) {
+      new ExtensionGuardSet(init);
+    }
+    this.layers.set(layer, data);
+
+    let defaults = new Map();
+    for (let [name, inits] of this.layers) {
+      defaults.set(name, inits.get("*") ?? null);
+    }
+    Services.ppmm.sharedData.set("extensions/guards", defaults);
+    for (let policy of WebExtensionPolicy.getActiveExtensions()) {
+      if (Services.ppmm.sharedData.has(`extension/${policy.id}/`)) {
+        policy.extension.setSharedData("", policy.extension.serialize());
+      }
+    }
+    Services.ppmm.sharedData.flush();
+  },
+};
 
 // Constants exported for testing purpose.
 export {

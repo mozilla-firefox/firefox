@@ -16,6 +16,17 @@ function makePolicy({ id, uuid, allowedOrigins = [] }) {
   });
 }
 
+async function startExtension(id) {
+  let extension = ExtensionTestUtils.loadExtension({
+    manifest: {
+      browser_specific_settings: { gecko: { id } },
+      permissions: ["<all_urls>"],
+    },
+  });
+  await extension.startup();
+  return [extension, WebExtensionPolicy.getByID(id)];
+}
+
 const server = createHttpServer({ hosts: ["guard.example.com"] });
 server.registerPathHandler("/ok", (req, res) => {
   res.setStatusLine(req.httpVersion, 200, "OK");
@@ -111,18 +122,8 @@ add_task(async function test_global_guard_applied_to_active_policy() {
 });
 
 add_task(async function test_per_extension_overrides_global() {
-  let policyX = makePolicy({
-    id: "ext-x@test",
-    uuid: "aaaaaaaa-0000-0000-0000-000000000003",
-    allowedOrigins: ["<all_urls>"],
-  });
-  let policyY = makePolicy({
-    id: "ext-y@test",
-    uuid: "aaaaaaaa-0000-0000-0000-000000000004",
-    allowedOrigins: ["<all_urls>"],
-  });
-  policyX.active = true;
-  policyY.active = true;
+  let [extX, policyX] = await startExtension("ext-x@test");
+  let [extY, policyY] = await startExtension("ext-y@test");
 
   setEnterpriseGuards({
     "*": {
@@ -175,24 +176,14 @@ add_task(async function test_per_extension_overrides_global() {
     "ext-y: canAccessURI returns true for URL not denied by global guard"
   );
 
-  policyX.active = false;
-  policyY.active = false;
+  await extX.unload();
+  await extY.unload();
   setEnterpriseGuards({});
 });
 
 add_task(async function test_per_extension_only_no_fallback() {
-  let policyA = makePolicy({
-    id: "ext-a@test",
-    uuid: "aaaaaaaa-0000-0000-0000-000000000005",
-    allowedOrigins: ["https://*.example.com/*"],
-  });
-  let policyB = makePolicy({
-    id: "ext-b@test",
-    uuid: "aaaaaaaa-0000-0000-0000-000000000006",
-    allowedOrigins: ["https://*.example.com/*"],
-  });
-  policyA.active = true;
-  policyB.active = true;
+  let [extA, policyA] = await startExtension("ext-a@test");
+  let [extB, policyB] = await startExtension("ext-b@test");
 
   setEnterpriseGuards({
     "ext-a@test": {
@@ -212,8 +203,8 @@ add_task(async function test_per_extension_only_no_fallback() {
     "ext-b: canAccessURI returns true with no guard applied"
   );
 
-  policyA.active = false;
-  policyB.active = false;
+  await extA.unload();
+  await extB.unload();
   setEnterpriseGuards({});
 });
 
@@ -329,18 +320,8 @@ add_task(async function test_clear_guards() {
 });
 
 add_task(async function test_replace_guards_at_runtime() {
-  let policyA = makePolicy({
-    id: "ext-a@replace",
-    uuid: "aaaaaaaa-0000-0000-0000-000000000021",
-    allowedOrigins: ["<all_urls>"],
-  });
-  let policyB = makePolicy({
-    id: "ext-b@replace",
-    uuid: "aaaaaaaa-0000-0000-0000-000000000025",
-    allowedOrigins: ["<all_urls>"],
-  });
-  policyA.active = true;
-  policyB.active = true;
+  let [extA, policyA] = await startExtension("ext-a@replace");
+  let [extB, policyB] = await startExtension("ext-b@replace");
 
   // Initial: global guard + per-extension guard for policyA only.
   setEnterpriseGuards({
@@ -411,8 +392,8 @@ add_task(async function test_replace_guards_at_runtime() {
     "policyB: new global guard blocks second.example"
   );
 
-  policyA.active = false;
-  policyB.active = false;
+  await extA.unload();
+  await extB.unload();
   setEnterpriseGuards({});
 });
 
@@ -443,8 +424,8 @@ add_task(async function test_malformed_pattern_does_not_propagate() {
     "policy access unaffected by failed guard"
   );
   equal(
-    0,
-    Services.ppmm.sharedData.get("extensions/guards").size,
+    null,
+    Services.ppmm.sharedData.get("extensions/guards").get("enterprise"),
     "sharedData not populated with malformed guard"
   );
 

@@ -3115,38 +3115,6 @@ function updateAllowedOrigins(policy, origins, isAdd) {
   policy.allowedOrigins = new MatchPatternSet(Array.from(patternMap.values()));
 }
 
-var GuardSets = {
-  _inits: null,
-  _defaults: [],
-
-  init(inits) {
-    this._inits = inits ?? Services.cpmm.sharedData.get("extensions/guards");
-    let def = this._inits?.get("*");
-    this._defaults = def ? [new ExtensionGuardSet(def)] : [];
-  },
-
-  /**
-   * Update enterprise guards cache and apply to all active extension.
-   */
-  updateAll(inits) {
-    this.init(inits);
-    WebExtensionPolicy.getActiveExtensions().forEach(p => this.updateFor(p));
-  },
-
-  /**
-   * Apply the current enterprise guards to a single policy.
-   *
-   * @param {WebExtensionPolicy} policy
-   */
-  updateFor(policy) {
-    if (this._inits === null) {
-      this.init();
-    }
-    let init = this._inits?.get(policy.id);
-    policy.guardSets = init ? [new ExtensionGuardSet(init)] : this._defaults;
-  },
-};
-
 export var ExtensionCommon = {
   BaseContext,
   CanOfAPIs,
@@ -3154,7 +3122,6 @@ export var ExtensionCommon = {
   ExtensionAPI,
   ExtensionAPIPersistent,
   EventEmitter,
-  GuardSets,
   LocalAPIImplementation,
   LocaleData,
   NoCloneSpreadArgs,

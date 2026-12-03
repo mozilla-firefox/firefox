@@ -42,6 +42,37 @@ function getData(extension, key = "") {
   return sharedData.get(`extension/${extension.id}/${key}`);
 }
 
+/** Applies guard layers from GuardSets to policies, in every process. */
+var GuardManager = {
+  /** @type {Map<string, ExtensionGuardSet?>} Default GuardSet per layer. */
+  defaults: new Map(),
+
+  /** Compile layer defaults, then re-apply guards to all active extensions. */
+  updateAll() {
+    this.defaults.clear();
+    for (let [layer, init] of sharedData.get("extensions/guards") ?? []) {
+      this.defaults.set(layer, init && new ExtensionGuardSet(init));
+    }
+    for (let policy of WebExtensionPolicy.getActiveExtensions()) {
+      this.updateFor(policy, getData(policy)?.ownGuards ?? {});
+    }
+  },
+
+  /**
+   * Apply layer defaults, replaced by the extension's own entries if any.
+   *
+   * @param {WebExtensionPolicy} policy
+   * @param {{[layer: string]: ExtensionGuardSetInit | false}} ownGuards
+   */
+  updateFor(policy, ownGuards) {
+    let guards = new Map(this.defaults);
+    for (let [layer, init] of Object.entries(ownGuards)) {
+      guards.set(layer, init && new ExtensionGuardSet(init));
+    }
+    policy.guardSets = Array.from(guards.values()).filter(Boolean);
+  },
+};
+
 var extensions = new DefaultWeakMap(policy => {
   return new lazy.ExtensionChild(policy);
 });
@@ -68,10 +99,9 @@ ExtensionManager = {
     Services.cpmm.addMessageListener("Extension:UpdatePermissions", this);
     Services.cpmm.addMessageListener("Extension:UpdateIgnoreQuarantine", this);
 
-    if (lazy.isContentProcess) {
-      // eslint-disable-next-line mozilla/balanced-listeners
-      Services.cpmm.sharedData.addEventListener("change", this);
-    }
+    // eslint-disable-next-line mozilla/balanced-listeners
+    Services.cpmm.sharedData.addEventListener("change", this);
+    GuardManager.updateAll();
 
     this.updateStubExtensions();
 
@@ -170,9 +200,7 @@ ExtensionManager = {
         contentScripts: extension.contentScripts,
       });
 
-      if (sharedData.has("extensions/guards")) {
-        lazy.ExtensionCommon.GuardSets.updateFor(policy);
-      }
+      GuardManager.updateFor(policy, extension.ownGuards);
 
       policy.debugName = `${JSON.stringify(policy.name)} (ID: ${
         policy.id
@@ -230,7 +258,7 @@ ExtensionManager = {
       event.type === "change" &&
       event.changedKeys.includes("extensions/guards")
     ) {
-      lazy.ExtensionCommon.GuardSets.updateAll();
+      GuardManager.updateAll();
     }
     // TODO bug 1642012: previous "extensions/pending" branch was unreachable.
   },
