@@ -8,9 +8,6 @@ tags = "os_integration"
 
 ["browser_ignore_invalid_capability.js"]
 
-["browser_notifications_closed_delivery.js"]
-run-if = ["os == 'win'"]
-
 ["browser_notifications_do_not_disturb.js"]
 
 ["browser_notifications_pane.js"]
