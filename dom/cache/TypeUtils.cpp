@@ -258,8 +258,8 @@ already_AddRefed<Response> TypeUtils::ToResponse(const CacheResponse& aIn) {
     return r.forget();
   }
 
-  SafeRefPtr<InternalResponse> ir =
-      MakeSafeRefPtr<InternalResponse>(aIn.status(), aIn.statusText());
+  SafeRefPtr<InternalResponse> ir = MakeSafeRefPtr<InternalResponse>(
+      aIn.status(), aIn.statusText(), aIn.credentials());
   ir->SetURLList(aIn.urlList());
 
   RefPtr<InternalHeaders> internalHeaders =
