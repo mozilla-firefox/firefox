@@ -359,12 +359,25 @@ impl FrameMemory {
     pub fn assert_memory_reusable(&self) {
         if let Some(ptr) = self.allocator {
             unsafe {
+                let inner = ptr.as_ref();
+                // The bump allocator counts allocations separately from
+                // `live_alloc_count`. If the counts disagree, one of them was
+                // likely overwritten.
+                let (bump_live, bump_allocs, bump_deallocs) = inner.bump.allocation_counts();
                 // If this assert blows up, it means an allocation is still alive.
-                assert_eq!(ptr.as_ref().live_alloc_count.load(Ordering::Acquire), 0);
+                assert_eq!(
+                    inner.live_alloc_count.load(Ordering::Acquire), 0,
+                    "Live frame allocations (bump: {} live, {} allocs, {} deallocs)",
+                    bump_live, bump_allocs, bump_deallocs,
+                );
                 // If this assert blows up, it means one or several FrameAllocators
                 // from the previous frame are still alive.
                 let references_created = *self.references_created.get();
-                assert_eq!(ptr.as_ref().references_dropped.load(Ordering::Acquire), references_created);
+                assert_eq!(
+                    inner.references_dropped.load(Ordering::Acquire), references_created,
+                    "Live frame allocators (dropped vs created, bump: {} live, {} allocs, {} deallocs)",
+                    bump_live, bump_allocs, bump_deallocs,
+                );
             }
         }
     }
