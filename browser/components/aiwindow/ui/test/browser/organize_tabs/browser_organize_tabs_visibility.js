@@ -84,7 +84,7 @@ describe("Auto Tab Grouping toolbar button", () => {
       );
     });
 
-    it("follows supportedLocales while a window is open", async () => {
+    it("follows its availability while a window is open", async () => {
       win = await openGroupingWindowWithTabs();
       const button = win.document.getElementById(
         "smartwindow-group-tabs-button"
@@ -93,8 +93,8 @@ describe("Auto Tab Grouping toolbar button", () => {
 
       try {
         Services.prefs.setCharPref(
-          "browser.smartwindow.autoTabGrouping.supportedLocales",
-          "fr"
+          "browser.smartwindow.autoTabGrouping.supportedRegions",
+          '[["*",["fr-*"]]]'
         );
         Assert.ok(
           button.hidden,
@@ -102,7 +102,7 @@ describe("Auto Tab Grouping toolbar button", () => {
         );
       } finally {
         Services.prefs.clearUserPref(
-          "browser.smartwindow.autoTabGrouping.supportedLocales"
+          "browser.smartwindow.autoTabGrouping.supportedRegions"
         );
       }
       Assert.ok(
@@ -153,7 +153,10 @@ describe("Auto Tab Grouping toolbar button", () => {
           set: [
             ["browser.smartwindow.autoTabGrouping.enabled", true],
             // Tests run in en-US, which this list leaves out.
-            ["browser.smartwindow.autoTabGrouping.supportedLocales", "fr"],
+            [
+              "browser.smartwindow.autoTabGrouping.supportedRegions",
+              '[["*",["fr-*"]]]',
+            ],
           ],
         });
 

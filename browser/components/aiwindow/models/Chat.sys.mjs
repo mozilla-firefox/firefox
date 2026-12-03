@@ -18,7 +18,6 @@ import {
   GET_USER_MEMORIES,
   GET_NAVIGATION_INFO,
   MANAGE_TABS,
-  AITAB_PREF,
   AITAB_TOOLS,
   INCLUDE_CHAT_TAB_PREF,
   GENERATE_AITAB,
@@ -301,7 +300,7 @@ function filterFeatureGatedTools(tools) {
       t.function?.name === SEARCH_THE_WEB ? searchTheWebConfig : t
     );
   }
-  if (!Services.prefs.getBoolPref(AITAB_PREF, false)) {
+  if (!lazy.SmartWindowAvailability.isAvailable("aitab")) {
     filtered = filtered.filter(t => !AITAB_TOOLS.has(t.function?.name));
   }
   if (!Services.prefs.getBoolPref(INCLUDE_CHAT_TAB_PREF, false)) {
@@ -327,6 +326,8 @@ const lazy = XPCOMUtils.declareLazy({
   AIWindow:
     "moz-src:///browser/components/aiwindow/ui/modules/AIWindow.sys.mjs",
   SearchService: "moz-src:///toolkit/components/search/SearchService.sys.mjs",
+  SmartWindowAvailability:
+    "moz-src:///browser/components/aiwindow/ui/modules/SmartWindowAvailability.sys.mjs",
   console: () =>
     console.createInstance({
       logModule: "Conversation",

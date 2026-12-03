@@ -13,6 +13,10 @@
  * region, including one that has not been detected yet. Entries are OR-ed, so
  * `[["FR",["en-*"]],["*",["fr-*"]]]` reads as "France in English, or a French
  * locale anywhere".
+ *
+ * A region prefixed with "!" excludes the locales it lists, and an exclusion
+ * wins over any inclusion, so `[["*",["*"]],["!FR",["*"]]]` reads as
+ * "everywhere except France". "!*" excludes the listed locales in any region.
  */
 
 /**
@@ -26,7 +30,10 @@
  */
 export class RegionLocaleMap {
   /** @type {Map<string, string[]>} */
-  #localePatternsByRegion;
+  #included = new Map();
+
+  /** @type {Map<string, string[]>} */
+  #excluded = new Map();
 
   /**
    * @param {RegionLocaleEntries} [entries]
@@ -34,12 +41,18 @@ export class RegionLocaleMap {
    *   the casing used here doesn't matter.
    */
   constructor(entries = []) {
-    this.#localePatternsByRegion = new Map(
-      entries.map(([region, localePatterns]) => [
-        region.toUpperCase(),
-        localePatterns.map(pattern => pattern.toLowerCase()),
-      ])
-    );
+    for (let [region, localePatterns] of entries) {
+      let target = this.#included;
+      if (region.startsWith("!")) {
+        target = this.#excluded;
+        region = region.slice(1);
+      }
+      region = region.toUpperCase();
+      target.set(region, [
+        ...(target.get(region) ?? []),
+        ...localePatterns.map(pattern => pattern.toLowerCase()),
+      ]);
+    }
   }
 
   /**
@@ -73,7 +86,7 @@ export class RegionLocaleMap {
    *
    * @param {?string} region
    *   Region code, may be null before region detection has resolved. Only the
-   *   "*" entry can then match.
+   *   "*" and "!*" entries can then apply.
    * @param {string} appLocale
    *   BCP 47 language tag.
    * @returns {boolean}
@@ -81,9 +94,25 @@ export class RegionLocaleMap {
   matches(region, appLocale) {
     // Per BCP-47 comparisons must be performed in a case-insensitive manner.
     appLocale = appLocale.toLowerCase();
+    region = region?.toUpperCase();
+    return (
+      RegionLocaleMap.#matchesIn(this.#included, region, appLocale) &&
+      !RegionLocaleMap.#matchesIn(this.#excluded, region, appLocale)
+    );
+  }
+
+  /**
+   * @param {Map<string, string[]>} patternsByRegion
+   * @param {?string} region
+   *   Upper-cased region code.
+   * @param {string} appLocale
+   *   Lower-cased BCP 47 language tag.
+   * @returns {boolean}
+   */
+  static #matchesIn(patternsByRegion, region, appLocale) {
     const localePatterns = [
-      ...(this.#localePatternsByRegion.get(region?.toUpperCase()) ?? []),
-      ...(this.#localePatternsByRegion.get("*") ?? []),
+      ...(patternsByRegion.get(region) ?? []),
+      ...(patternsByRegion.get("*") ?? []),
     ];
     return localePatterns.some(pattern =>
       pattern.endsWith("*")
