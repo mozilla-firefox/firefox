@@ -21,7 +21,6 @@
         "sanitizer_deadlock_suppression_clang_22.patch",
         "compiler-rt-rss-limit-heap-profile.patch",
         "llvm-objcopy-macho-dyld-environment.patch",
-        "bolt-no-use-gnu-stack.patch",
-        "force-full-lto_clang_23.patch"
+        "bolt-no-use-gnu-stack.patch"
     ]
 }
