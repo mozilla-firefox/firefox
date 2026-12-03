@@ -29,6 +29,7 @@ var DBUS_SESSION_BUS_PID = 0; // eslint-disable-line no-unused-vars
 var DBUS_MOCK = null;
 var gdbusCmd = null;
 
+// Returns the exit code and the output of gdbus.
 async function callDbusMethod(objectPath, methodName, args) {
   let mockProcess = await Subprocess.call({
     command: gdbusCmd,
@@ -44,7 +45,13 @@ async function callDbusMethod(objectPath, methodName, args) {
       ...args,
     ],
   });
-  return mockProcess.wait();
+  let stdout = "";
+  let string;
+  while ((string = await mockProcess.stdout.readString())) {
+    stdout += string;
+  }
+  let { exitCode } = await mockProcess.wait();
+  return { exitCode, stdout };
 }
 
 // Launches a D-Bus daemon that the tests will run under, and sets it (via

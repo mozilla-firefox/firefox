@@ -34,6 +34,47 @@ skip-if = [
   "os == 'linux' && os_version == '22.04' && arch == 'x86_64' && display == 'wayland'", # Bug 1835698
 ]
 
+["test_gtkDefaultBrowser_default.js"]
+head = "head_gtkDefaultBrowser.js"
+run-if = [
+  "os == 'linux'",
+]
+
+["test_gtkDefaultBrowser_partial.js"]
+head = "head_gtkDefaultBrowser.js"
+run-if = [
+  "os == 'linux'",
+]
+
+["test_gtkDefaultBrowser_portal.js"]
+environment = [
+  "XPCSHELL_TEST=1",
+  # The following prevents gsettings from initializing dbus before our mock is
+  # ready.
+  "GSETTINGS_BACKEND=memory",
+]
+head = "head_gtkDefaultBrowser.js head_dbusmock.js"
+prefs = [
+  "widget.use-xdg-desktop-portal.mime-handler=1",
+]
+run-if = [
+  "os == 'linux'",
+]
+tags = ["portal"]
+skip-if = [
+  "os == 'linux' && os_version == '22.04' && arch == 'x86_64' && display == 'wayland'", # Bug 1835698
+]
+
+["test_gtkDefaultBrowser_snap.js"]
+environment = [
+  # Snap detection is cached when it's first needed, so set this up front.
+  "SNAP_NAME=firefox",
+]
+head = "head_gtkDefaultBrowser.js"
+run-if = [
+  "os == 'linux'",
+]
+
 ["test_isOneClickSetDefaultEnabled.js"]
 run-if = [
   "os == 'win'",
