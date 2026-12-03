@@ -636,12 +636,46 @@ nsresult AndroidImageReaderImage::BuildSurfaceDescriptorBuffer(
   return NS_OK;
 }
 
+/* static */
+already_AddRefed<AImageReaderHandle> AImageReaderHandle::Create(
+    int32_t aMaxImages) {
+  // Set the width, height and format to some default value. This parameters
+  // are/maybe overriden by the producer sending buffers to this imageReader's
+  // Surface.
+  const int32_t width = 1, height = 1;
+  uint64_t usage = AHARDWAREBUFFER_USAGE_GPU_SAMPLED_IMAGE;
+
+  // XXX set if video could be used for overlay.
+  // usage |= AHARDWAREBUFFER_USAGE_COMPOSER_OVERLAY;
+
+  AImageReader* reader = nullptr;
+  media_status_t result = AImageReader_newWithUsage(
+      width, height, AIMAGE_FORMAT_PRIVATE, usage, aMaxImages, &reader);
+  if (result != AMEDIA_OK) {
+    gfxCriticalNoteOnce << "AImageReader_newWithUsage failed"
+                        << static_cast<int32_t>(result);
+    return nullptr;
+  }
+
+  ANativeWindow* window = nullptr;
+  result = AImageReader_getWindow(reader, &window);
+  if (result != AMEDIA_OK) {
+    gfxCriticalNoteOnce << "AImageReader_getWindow failed"
+                        << static_cast<int32_t>(result);
+    AImageReader_delete(reader);
+    return nullptr;
+  }
+  return do_AddRef(new AImageReaderHandle(reader, window));
+}
+
 AImageReaderHandle::AImageReaderHandle(AImageReader* aReader,
-                                       AndroidImageReader* aOwner)
+                                       ANativeWindow* aWindow)
     : mAImageReader(aReader),
+      mNativeWindow(aWindow),
       mMutex("AImageReaderHandle::mMutex"),
-      mOwner(aOwner) {
+      mOwner(nullptr) {
   MOZ_ASSERT(mAImageReader);
+  MOZ_ASSERT(mNativeWindow);
 }
 
 AImageReaderHandle::~AImageReaderHandle() {
@@ -649,7 +683,12 @@ AImageReaderHandle::~AImageReaderHandle() {
   AImageReader_delete(mAImageReader);
 }
 
-bool AImageReaderHandle::StartListening() {
+bool AImageReaderHandle::StartListening(AndroidImageReader* aOwner) {
+  {
+    MutexAutoLock lock(mMutex);
+    MOZ_ASSERT(!mOwner);
+    mOwner = aOwner;
+  }
   AImageReader_ImageListener listener{this, &OnFrameAvailable};
   const media_status_t result =
       AImageReader_setImageListener(mAImageReader, &listener);
@@ -850,29 +889,40 @@ already_AddRefed<AndroidImageReader> AndroidImageReader::Create(
     return nullptr;
   }
 
-  RefPtr<AndroidImageReader> imageReader = new AndroidImageReader(aId);
-  bool ret = imageReader->Init();
-  if (!ret) {
+  RefPtr<AImageReaderHandle> handle =
+      AImageReaderHandle::Create(kMaxImageCount);
+  if (!handle) {
     return nullptr;
   }
 
+  RefPtr<AndroidImageReader> imageReader = new AndroidImageReader(aId, handle);
+  // Register before listening so a failed start still unregisters in the
+  // destructor.
   imageReaderMap->Register(imageReader);
-  imageReader->mRegistered = true;
+  if (!handle->StartListening(imageReader)) {
+    return nullptr;
+  }
 
   return imageReader.forget();
 }
 
-AndroidImageReader::AndroidImageReader(GpuProcessAndroidImageReaderId aId)
+AndroidImageReader::AndroidImageReader(GpuProcessAndroidImageReaderId aId,
+                                       AImageReaderHandle* aReaderHandle)
     : mImageReaderId(aId.IsValid() ? aId
                                    : GpuProcessAndroidImageReaderId::GetNext()),
-      mMonitor("mozilla.layers.AndroidImageReader.mMonitor") {}
+      mMonitor("mozilla.layers.AndroidImageReader.mMonitor"),
+      mReaderHandle(aReaderHandle) {
+  MOZ_ASSERT(mReaderHandle);
+}
 
 AndroidImageReader::~AndroidImageReader() {
   auto imageReaderMap = layers::GpuProcessAndroidImageReaderMap::Get();
-  if (imageReaderMap && mRegistered) {
+  if (imageReaderMap) {
     imageReaderMap->Unregister(mImageReaderId);
   }
-  ReleaseResources();
+  // An in-flight frame callback takes mMonitor, so detach without holding it.
+  // Acquired images, including the cached one, keep the handle alive.
+  mReaderHandle->DetachOwner();
 }
 
 void AndroidImageReader::Shutdown() {
@@ -886,68 +936,6 @@ void AndroidImageReader::Shutdown() {
   }
   // Release the cached image outside the monitor, since its destructor may
   // call AImage_delete() or AImage_deleteAsync().
-}
-
-bool AndroidImageReader::Init() {
-  MonitorAutoLock lock(mMonitor);
-
-  MOZ_ASSERT(!mInited);
-
-  // Set the width, height and format to some default value. This parameters
-  // are/maybe overriden by the producer sending buffers to this imageReader's
-  // Surface.
-  const int32_t width = 1, height = 1;
-  uint64_t usage = AHARDWAREBUFFER_USAGE_GPU_SAMPLED_IMAGE;
-
-  // XXX set if video could be used for overlay.
-  // usage |= AHARDWAREBUFFER_USAGE_COMPOSER_OVERLAY;
-
-  media_status_t result;
-  AImageReader* reader = nullptr;
-  result = AImageReader_newWithUsage(width, height, AIMAGE_FORMAT_PRIVATE,
-                                     usage, mMaxImageCount, &reader);
-  if (result != AMEDIA_OK) {
-    gfxCriticalNoteOnce << "AImageReader_newWithUsage failed"
-                        << static_cast<int32_t>(result);
-    return false;
-  }
-
-  mReaderHandle = new AImageReaderHandle(reader, this);
-
-  ANativeWindow* window = nullptr;
-  result = AImageReader_getWindow(reader, &window);
-  if (result != AMEDIA_OK) {
-    gfxCriticalNoteOnce << "AImageReader_getWindow failed"
-                        << static_cast<int32_t>(result);
-    return false;
-  }
-  mNativeWindow = window;
-
-  if (!mReaderHandle->StartListening()) {
-    return false;
-  }
-
-  MOZ_ASSERT(mNativeWindow);
-  mInited = true;
-
-  return true;
-}
-
-void AndroidImageReader::ReleaseResources() {
-  RefPtr<AImageReaderHandle> handle;
-  {
-    MonitorAutoLock lock(mMonitor);
-    handle = std::move(mReaderHandle);
-    // The native window is owned by AImageReader.
-    mNativeWindow = nullptr;
-  }
-  if (!handle) {
-    return;
-  }
-
-  // An in-flight frame callback takes mMonitor, so detach without holding it.
-  // Acquired images, including the cached one, keep the handle alive.
-  handle->DetachOwner();
 }
 
 void AndroidImageReader::NotifyFrameAvailable() {
@@ -964,7 +952,7 @@ void AndroidImageReader::NotifyFrameAvailable() {
 RefPtr<AndroidImageWrapper> AndroidImageReader::AcquireImage(
     AndroidMediaCodecFrameId aFrameId) {
   MonitorAutoLock lock(mMonitor);
-  DoUpdateTexImage(lock, aFrameId, CachePolicy::EvictOnFull);
+  DoUpdateTexImage(aFrameId, CachePolicy::EvictOnFull);
   if (IsStopped() || mCurrentFrameId != aFrameId) {
     return nullptr;
   }
@@ -979,7 +967,7 @@ RefPtr<AndroidImageWrapper> AndroidImageReader::AcquireImageForCanvas(
   MonitorAutoLock lock(mMonitor);
   // Retain the cached image in case it is cleared while waiting.
   fallback = mCurrentImage;
-  DoUpdateTexImage(lock, aFrameId, CachePolicy::PreserveOnFull);
+  DoUpdateTexImage(aFrameId, CachePolicy::PreserveOnFull);
   if (IsStopped()) {
     return nullptr;
   }
@@ -992,13 +980,12 @@ void AndroidImageReader::MaybeRenderFirstFrame(
   if (mCurrentImage) {
     return;
   }
-  DoUpdateTexImage(lock, aFrameId, CachePolicy::EvictOnFull);
+  DoUpdateTexImage(aFrameId, CachePolicy::EvictOnFull);
 }
 
-bool AndroidImageReader::DoUpdateTexImage(const MonitorAutoLock& aProofOfLock,
-                                          AndroidMediaCodecFrameId aFrameId,
+bool AndroidImageReader::DoUpdateTexImage(AndroidMediaCodecFrameId aFrameId,
                                           CachePolicy aCachePolicy) {
-  MOZ_ASSERT(mReaderHandle->mAcquiredImageCount.load() <= mMaxImageCount);
+  MOZ_ASSERT(mReaderHandle->mAcquiredImageCount.load() <= kMaxImageCount);
 
   if (IsStopped() || mCurrentFrameId == aFrameId) {
     return false;
@@ -1038,7 +1025,7 @@ bool AndroidImageReader::DoUpdateTexImage(const MonitorAutoLock& aProofOfLock,
   // requested frame is still pending.
   bool acquiredAnyImage = false;
   auto ensureCapacity = [&]() MOZ_REQUIRES(mMonitor) {
-    if (mReaderHandle->mAcquiredImageCount.load() < mMaxImageCount) {
+    if (mReaderHandle->mAcquiredImageCount.load() < kMaxImageCount) {
       return true;
     }
     if (aCachePolicy == CachePolicy::PreserveOnFull) {
@@ -1054,13 +1041,13 @@ bool AndroidImageReader::DoUpdateTexImage(const MonitorAutoLock& aProofOfLock,
       MonitorAutoUnlock unlock(mMonitor);
       previous = nullptr;
     }
-    return mReaderHandle->mAcquiredImageCount.load() < mMaxImageCount;
+    return mReaderHandle->mAcquiredImageCount.load() < kMaxImageCount;
   };
 
   while (mCurrentFrameId != aFrameId) {
     if (mPendingFrameId.isNothing()) {
       if (aCachePolicy == CachePolicy::PreserveOnFull &&
-          mReaderHandle->mAcquiredImageCount >= mMaxImageCount) {
+          mReaderHandle->mAcquiredImageCount >= kMaxImageCount) {
         return acquiredAnyImage;
       }
       MOZ_ASSERT(!mWaitingFrameAvailable);
@@ -1069,7 +1056,7 @@ bool AndroidImageReader::DoUpdateTexImage(const MonitorAutoLock& aProofOfLock,
       if (mRemoteState.isSome()) {
         StartRemoteFrameRequest();
       }
-      const bool released = MaybeReleaseFrameToCodec(aProofOfLock, aFrameId,
+      const bool released = MaybeReleaseFrameToCodec(aFrameId,
                                                      /* aRender */ true);
       // Releasing the codec buffer drops the monitor. Recheck whether the
       // reader stopped and whether the same frame is still pending before
@@ -1232,30 +1219,14 @@ AndroidImageReader::AcquirePendingImage() {
                               std::move(fence), *crop);
   mCurrentFrameId = frameId;
 
-  MOZ_ASSERT(mReaderHandle->mAcquiredImageCount.load() <= mMaxImageCount);
+  MOZ_ASSERT(mReaderHandle->mAcquiredImageCount.load() <= kMaxImageCount);
 
   return AcquireImageResult::Success;
 }
 
-ANativeWindow* AndroidImageReader::GetANativeWindow() {
-  MonitorAutoLock lock(mMonitor);
-  return mNativeWindow;
-}
-
-RefPtr<AndroidImageWrapper> AndroidImageReader::GetCurrentImage() {
-  MonitorAutoLock lock(mMonitor);
-  return mCurrentImage;
-}
-
 bool AndroidImageReader::MaybeReleaseFrameToCodec(
     const AndroidMediaCodecFrameId aFrameId, const bool aRender) {
-  MonitorAutoLock lock(mMonitor);
-  return MaybeReleaseFrameToCodec(lock, aFrameId, aRender);
-}
-bool AndroidImageReader::MaybeReleaseFrameToCodec(
-    const MonitorAutoLock& aProofOfLock,
-    const AndroidMediaCodecFrameId aFrameId, const bool aRender) {
-  aProofOfLock.AssertOwns(mMonitor);
+  mMonitor.AssertCurrentThreadOwns();
   if (IsStopped()) {
     return false;
   }
@@ -1392,16 +1363,6 @@ RefPtr<AndroidImageReader> GpuProcessAndroidImageReaderMap::GetImageReader(
     return nullptr;
   }
   return RefPtr<AndroidImageReader>(it->second->mImageReader);
-}
-
-bool GpuProcessAndroidImageReaderMap::MaybeReleaseFrameToCodec(
-    const GpuProcessAndroidImageReaderId aImageReaderId,
-    const AndroidMediaCodecFrameId aFrameId, const bool aRender) {
-  RefPtr<AndroidImageReader> reader = GetImageReader(aImageReaderId);
-  if (!reader) {
-    return false;
-  }
-  return reader->MaybeReleaseFrameToCodec(aFrameId, aRender);
 }
 
 RefPtr<AndroidImageConsumer> GpuProcessAndroidImageReaderMap::GetImageConsumer(

@@ -29,7 +29,6 @@
 struct AHardwareBuffer;
 struct AImage;
 struct AImageReader;
-struct AImageReader_ImageListener;
 struct ANativeWindow;
 
 namespace mozilla {
@@ -135,16 +134,20 @@ class AImageReaderHandle final {
  public:
   NS_INLINE_DECL_THREADSAFE_REFCOUNTING(AImageReaderHandle)
 
-  AImageReaderHandle(AImageReader* aReader, AndroidImageReader* aOwner);
+  static already_AddRefed<AImageReaderHandle> Create(int32_t aMaxImages);
 
-  bool StartListening() MOZ_EXCLUDES(mMutex);
+  // Forwards frame notifications to aOwner until DetachOwner() is called.
+  bool StartListening(AndroidImageReader* aOwner) MOZ_EXCLUDES(mMutex);
   // Waits for an in-flight frame callback. Later callbacks are ignored.
   void DetachOwner() MOZ_EXCLUDES(mMutex);
 
   AImageReader* const mAImageReader;
+  // Owned by mAImageReader.
+  ANativeWindow* const mNativeWindow;
   mozilla::Atomic<int32_t> mAcquiredImageCount{0};
 
  private:
+  AImageReaderHandle(AImageReader* aReader, ANativeWindow* aWindow);
   // Deletion waits for an in-flight frame callback, which takes mMutex and the
   // owner's monitor. Do not drop the last reference while holding either.
   ~AImageReaderHandle();
@@ -216,7 +219,6 @@ class AndroidImageReader final
   static already_AddRefed<AndroidImageReader> Create(
       GpuProcessAndroidImageReaderId aId = {});
 
-  explicit AndroidImageReader(GpuProcessAndroidImageReaderId aId = {});
   // Entry points used by the compositor-side remote Surface allocator.
   // InitRemote is called once before the allocator publishes the reader
   // under its remote handle.
@@ -238,25 +240,21 @@ class AndroidImageReader final
 
   void MaybeRenderFirstFrame(AndroidMediaCodecFrameId aFrameId);
 
-  ANativeWindow* GetANativeWindow();
-
-  RefPtr<AndroidImageWrapper> GetCurrentImage();
-
-  bool MaybeReleaseFrameToCodec(const AndroidMediaCodecFrameId aFrameId,
-                                const bool aRender);
-
-  bool MaybeReleaseFrameToCodec(const MonitorAutoLock& aProofOfLock,
-                                const AndroidMediaCodecFrameId aFrameId,
-                                const bool aRender) MOZ_REQUIRES(mMonitor);
-
-  void NotifyFrameAvailable();
+  ANativeWindow* GetANativeWindow() const {
+    return mReaderHandle->mNativeWindow;
+  }
 
   // Allow WebRender and Remote Canvas to hold different acquired images at
   // the same time.
-  const int32_t mMaxImageCount = 2;
+  static constexpr int32_t kMaxImageCount = 2;
   const GpuProcessAndroidImageReaderId mImageReaderId;
 
  protected:
+  friend class AImageReaderHandle;
+
+  AndroidImageReader(GpuProcessAndroidImageReaderId aId,
+                     AImageReaderHandle* aReaderHandle);
+
   enum class AcquireImageResult { Success, NoBufferAvailable, Failure };
   AcquireImageResult AcquirePendingImage() MOZ_REQUIRES(mMonitor);
 
@@ -264,8 +262,10 @@ class AndroidImageReader final
     return mShuttingDown || IsRemoteDisconnected();
   }
 
-  bool Init();
-  void ReleaseResources();
+  void NotifyFrameAvailable();
+
+  bool MaybeReleaseFrameToCodec(const AndroidMediaCodecFrameId aFrameId,
+                                const bool aRender) MOZ_REQUIRES(mMonitor);
 
   // Waits until the notification is received, the pending request is
   // cleared, the reader stops, or the deadline expires.
@@ -306,10 +306,7 @@ class AndroidImageReader final
   // the state with mDisconnected set for the rest of the reader's lifetime.
   Maybe<RemoteState> mRemoteState MOZ_GUARDED_BY(mMonitor);
 
-  bool mRegistered = false;
-  bool mInited MOZ_GUARDED_BY(mMonitor) = false;
-  RefPtr<AImageReaderHandle> mReaderHandle MOZ_GUARDED_BY(mMonitor);
-  ANativeWindow* mNativeWindow MOZ_GUARDED_BY(mMonitor) = nullptr;
+  const RefPtr<AImageReaderHandle> mReaderHandle;
   AndroidMediaCodecFrameId mCurrentFrameId MOZ_GUARDED_BY(mMonitor);
   RefPtr<AndroidImageWrapper> mCurrentImage MOZ_GUARDED_BY(mMonitor);
   // Identifies the outstanding frame until its buffer is acquired or the
@@ -330,8 +327,7 @@ class AndroidImageReader final
     EvictOnFull,
   };
 
-  bool DoUpdateTexImage(const MonitorAutoLock& aProofOfLock,
-                        AndroidMediaCodecFrameId aFrameId,
+  bool DoUpdateTexImage(AndroidMediaCodecFrameId aFrameId,
                         CachePolicy aCachePolicy) MOZ_REQUIRES(mMonitor);
 };
 
@@ -356,9 +352,6 @@ class GpuProcessAndroidImageReaderMap final {
 
   RefPtr<AndroidImageReader> GetImageReader(
       GpuProcessAndroidImageReaderId aImageReaderId);
-  bool MaybeReleaseFrameToCodec(
-      const GpuProcessAndroidImageReaderId aImageReaderId,
-      const AndroidMediaCodecFrameId aFrameId, const bool aRender);
 
   RefPtr<AndroidImageConsumer> GetImageConsumer(
       const GpuProcessAndroidImageReaderId aImageReaderId, gl::GLContext* aGL);
