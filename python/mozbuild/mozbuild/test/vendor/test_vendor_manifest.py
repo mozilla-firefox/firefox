@@ -23,6 +23,7 @@ from mozversioncontrol import get_repository_object
 
 from mozbuild.vendor.host_base import TagNotFound
 from mozbuild.vendor.host_googlesource import GoogleSourceHost
+from mozbuild.vendor.moz_yaml import get_stages
 from mozbuild.vendor.rewrite_mozbuild import (
     MozBuildFileNotListedException,
     MozBuildRewriteException,
@@ -268,7 +269,8 @@ def test_ref_resolution_commit_hash_fallback(
             True,  # check_for_update
             False,  # force
             False,  # add_to_exports
-            "",  # patch_mode
+            [],  # stages
+            False,  # commit
             False,  # new_files_only
         )
 
@@ -693,12 +695,266 @@ def test_fetch_and_unpack_retries_server_errors(tmp_path, flaky_archive_server):
         "vendoring": {"url": url, "vendor-directory": str(vendor_dir)},
     }
     vm.source_host = GoogleSourceHost(vm.manifest)
+    vm.stages = get_stages(vm.manifest)
+    vm.yaml_file = str(tmp_path / "moz.yaml")
 
     vm.fetch_and_unpack(revision)
 
     assert request_paths == [f"/testlib/+archive/{revision}.tar.gz"] * 2
     assert (vendor_dir / "README").read_text() == "README\n"
     assert (vendor_dir / "src" / "lib.c").read_text() == "src/lib.c\n"
+
+
+def _stage_manifest(stages, **vendoring):
+    return {
+        "origin": {"name": "testlib", "revision": "old"},
+        "vendoring": dict(
+            {"url": "https://example.com/testlib", "vendor-directory": "lib"},
+            stages=stages,
+            **vendoring,
+        ),
+    }
+
+
+def _patch(path, old, new):
+    return f"--- a/{path}\n+++ b/{path}\n@@ -1 +1 @@\n-{old}\n+{new}\n"
+
+
+@pytest.fixture
+def stage_repo(tmp_path, monkeypatch):
+    """A git repository with a library in lib/, and an upstream tarball for it."""
+    import tarfile
+
+    from mozversioncontrol import get_repository_object
+
+    for var in ["AUTHOR", "COMMITTER"]:
+        monkeypatch.setenv(f"GIT_{var}_NAME", "Test")
+        monkeypatch.setenv(f"GIT_{var}_EMAIL", "test@example.com")
+    repo = tmp_path / "repo"
+    lib = repo / "lib"
+    lib.mkdir(parents=True)
+    (lib / "moz.yaml").write_text(
+        "origin:\n  release: old (2020-01-01).\n  revision: old\n"
+    )
+    (lib / "a.txt").write_text("old\n")
+    (lib / "first.patch").write_text(_patch("a.txt", "one", "two"))
+    (lib / "second.patch").write_text(_patch("a.txt", "two", "three"))
+    _git(repo, "init", "--quiet")
+    _git(repo, "add", ".")
+    _git(repo, "commit", "--quiet", "-m", "base")
+
+    upstream = tmp_path / "upstream" / "testlib-1.0"
+    upstream.mkdir(parents=True)
+    (upstream / "a.txt").write_text("one\n")
+    (upstream / "b.txt").write_text("new\n")
+    tarball = tmp_path / "upstream.tar.gz"
+    with tarfile.open(tarball, "w:gz") as tar:
+        tar.add(upstream, arcname="testlib-1.0")
+
+    monkeypatch.chdir(repo)
+    vm = VendorManifest.__new__(VendorManifest)
+    vm.repository = get_repository_object(str(repo))
+    vm.messages = []
+    vm.log = lambda level, action, params, fmt: vm.messages.append(fmt.format(**params))
+    vm.run_process = _fake_manifest().run_process
+
+    host = mock.Mock()
+    host.upstream_commit.return_value = ("new", "2026-01-01")
+    host.upstream_snapshot.return_value = tarball.as_uri()
+    vm.get_source_host = lambda: host
+    return vm, repo
+
+
+def _vendor(vm, manifest, stages, commit=False):
+    vm.vendor(
+        mock.Mock(),  # command_context
+        "lib/moz.yaml",
+        manifest,
+        "HEAD",
+        False,  # ignore_modified
+        False,  # check_for_update
+        False,  # force
+        False,  # add_to_exports
+        stages,
+        commit,
+        False,  # new_files_only
+    )
+
+
+def _git_log(repo):
+    return subprocess.run(
+        ["git", "log", "--format=%s"],
+        cwd=repo,
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.splitlines()
+
+
+@pytest.mark.skipif(
+    shutil.which("git") is None or shutil.which("patch") is None,
+    reason="requires git and patch(1)",
+)
+def test_stage_all_commits_each_stage(stage_repo):
+    vm, repo = stage_repo
+    manifest = _stage_manifest(
+        [
+            {
+                "name": "fetch",
+                "actions": [
+                    {"action": "fetch"},
+                    {"action": "apply-patches", "patches": ["first.patch"]},
+                ],
+            },
+            # Changes nothing, so isn't committed
+            {
+                "name": "tidy",
+                "actions": [{"action": "delete-path", "path": "not-there"}],
+            },
+            {"name": "patches", "patches": ["second.patch"]},
+        ],
+        **{"skip-steps": ["update-moz-build"]},
+    )
+
+    _vendor(vm, manifest, [0, 1, 2], commit=True)
+
+    assert _git_log(repo) == [
+        "Apply mozilla patches for testlib",
+        "Update testlib to new",
+        "base",
+    ]
+    assert vm.repository.working_directory_clean(untracked=True)
+    assert (repo / "lib" / "a.txt").read_text() == "three\n"
+    # The patches are kept through the fetch
+    assert (repo / "lib" / "first.patch").exists()
+
+    def at(rev, path):
+        return subprocess.run(
+            ["git", "show", f"{rev}:{path}"],
+            cwd=repo,
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout
+
+    # The first stage, which records the new revision, has the first patch applied
+    # and upstream's new file
+    assert at("HEAD~1", "lib/a.txt") == "two\n"
+    assert at("HEAD~1", "lib/b.txt") == "new\n"
+    assert "  revision: new\n" in at("HEAD~1", "lib/moz.yaml")
+    assert "Stage 2/3 (tidy) changed nothing, so there is nothing to commit." in (
+        vm.messages
+    )
+    assert "Stage 3/3 (patches): Apply mozilla patches for testlib" in vm.messages
+
+
+@pytest.mark.skipif(
+    shutil.which("git") is None or shutil.which("patch") is None,
+    reason="requires git and patch(1)",
+)
+def test_one_stage_at_a_time(stage_repo):
+    vm, repo = stage_repo
+    manifest = _stage_manifest(
+        [
+            {"name": "fetch"},
+            {"name": "patches", "patches": ["first.patch", "second.patch"]},
+            {
+                "name": "stamp",
+                "actions": [
+                    {
+                        "action": "replace-in-file",
+                        "file": "a.txt",
+                        "pattern": "three",
+                        "with": "three at {revision}",
+                    }
+                ],
+            },
+        ],
+        **{"skip-steps": ["update-moz-build"]},
+    )
+
+    _vendor(vm, manifest, [0])
+    assert (repo / "lib" / "a.txt").read_text() == "one\n"
+    # A later stage builds on the working directory, without a commit, and uses
+    # the revision the first stage recorded rather than looking upstream again
+    vm.get_source_host = None
+    _vendor(vm, manifest, [1])
+    _vendor(vm, manifest, [2])
+
+    assert (repo / "lib" / "a.txt").read_text() == "three at new\n"
+    assert _git_log(repo) == ["base"]
+
+
+@pytest.mark.skipif(
+    shutil.which("git") is None or shutil.which("patch") is None,
+    reason="requires git and patch(1)",
+)
+def test_patch_failure_names_the_stage(stage_repo):
+    vm, repo = stage_repo
+    manifest = _stage_manifest(
+        [{"name": "fetch"}, {"name": "patches", "patches": ["second.patch"]}],
+        **{"skip-steps": ["update-moz-build"]},
+    )
+
+    with pytest.raises(Exception):
+        _vendor(vm, manifest, [0, 1], commit=True)
+
+    assert any(
+        m.startswith("Stage 2/2 (patches): Could not apply") for m in vm.messages
+    ), vm.messages
+    assert "Stage 2/2 (patches) failed." in vm.messages
+    assert _git_log(repo) == ["Update testlib to new", "base"]
+
+
+@pytest.mark.skipif(shutil.which("git") is None, reason="requires git")
+def test_moz_build_error_still_records_the_revision(stage_repo):
+    """A first stage that can't edit a moz.build file still exits with an error,
+    but records the revision it brought in first."""
+    vm, repo = stage_repo
+    manifest = _stage_manifest([{"name": "fetch"}])
+
+    with mock.patch.object(
+        VendorManifest, "update_moz_build", side_effect=SystemExit(-1)
+    ):
+        with pytest.raises(SystemExit):
+            _vendor(vm, manifest, [0])
+
+    assert "  revision: new\n" in (repo / "lib" / "moz.yaml").read_text()
+
+
+@mock.patch("mozbuild.vendor.vendor_manifest.remove_file_from_moz_build_file")
+@mock.patch("mozbuild.vendor.vendor_manifest.add_file_to_moz_build_file")
+def test_update_moz_build_sees_only_its_stage(add_file, remove_file, tmp_path):
+    """Changes from earlier stages are still in the working directory, but they
+    already updated the moz.build files."""
+    vm = VendorManifest.__new__(VendorManifest)
+    vm.log = mock.Mock()
+    vm.logInfo = mock.Mock()
+    vm.repository = mock.Mock()
+    lib = tmp_path / "lib"
+    lib.mkdir()
+    for f in ["earlier.c", "restored.c", "now.c"]:
+        (lib / f).write_text("")
+    earlier, restored, now = (
+        str(lib / f) for f in ["earlier.c", "restored.c", "now.c"]
+    )
+    dropped, gone, removed_earlier = (
+        str(lib / f) for f in ["dropped.c", "gone.c", "removed-earlier.c"]
+    )
+
+    # Before this stage: earlier stages added earlier.c and dropped.c, and removed
+    # restored.c and removed-earlier.c
+    before = ({earlier, dropped}, {restored, removed_earlier})
+    # This stage removed dropped.c and gone.c, restored restored.c, and added now.c
+    changed = {"A": [earlier, now], "D": [removed_earlier, gone]}
+    vm.repository.get_changed_files.side_effect = lambda diff_filter: changed[
+        diff_filter
+    ]
+
+    vm.update_moz_build(str(lib), str(lib), False, before)
+
+    assert sorted(c.args[0] for c in add_file.call_args_list) == [now, restored]
+    assert sorted(c.args[0] for c in remove_file.call_args_list) == [dropped, gone]
 
 
 if __name__ == "__main__":

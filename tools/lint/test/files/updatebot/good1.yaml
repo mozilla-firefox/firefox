@@ -35,10 +35,12 @@ vendoring:
   tracking: tag
   source-hosting: angle
   vendor-directory: third_party/angle
-  skip-vendoring-steps: ["fetch", "update-moz-build"]
+  skip-steps: ["fetch", "update-moz-build"]
 
-  update-actions:
-    - action: run-script
-      script: '{yaml_dir}/auto-update-angle.sh'
-      args: ['{revision}']
-      cwd: '{cwd}'
+  stages:
+    - name: import
+      actions:
+        - action: run-script
+          script: '{yaml_dir}/auto-update-angle.sh'
+          args: ['{revision}']
+          cwd: '{cwd}'
