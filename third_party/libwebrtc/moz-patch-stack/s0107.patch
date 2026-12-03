@@ -24,7 +24,7 @@ index 6167277d1a..d577e73f06 100644
    // Start capture device
    virtual int32_t StartCapture(const VideoCaptureCapability& capability) = 0;
 diff --git a/modules/video_capture/video_capture_impl.cc b/modules/video_capture/video_capture_impl.cc
-index 5525e40877..2c370ce78e 100644
+index 2c000c8f7f..257f7af4d8 100644
 --- a/modules/video_capture/video_capture_impl.cc
 +++ b/modules/video_capture/video_capture_impl.cc
 @@ -122,7 +122,7 @@ void VideoCaptureImpl::RegisterCaptureDataCallback(
@@ -37,7 +37,7 @@ index 5525e40877..2c370ce78e 100644
    auto it = _dataCallBacks.find(dataCallBack);
    if (it != _dataCallBacks.end()) {
 diff --git a/modules/video_capture/video_capture_impl.h b/modules/video_capture/video_capture_impl.h
-index 53666101e8..6beeec359d 100644
+index 5cd675dfc0..287d67cdba 100644
 --- a/modules/video_capture/video_capture_impl.h
 +++ b/modules/video_capture/video_capture_impl.h
 @@ -66,7 +66,7 @@ class RTC_EXPORT VideoCaptureImpl : public VideoCaptureModule {

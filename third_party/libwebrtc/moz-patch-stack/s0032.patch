@@ -10,7 +10,7 @@ Mercurial Revision: https://hg.mozilla.org/mozilla-central/rev/99b99cca6b7b2c2eb
  2 files changed, 5 insertions(+), 3 deletions(-)
 
 diff --git a/modules/video_capture/video_capture_impl.h b/modules/video_capture/video_capture_impl.h
-index a0addc53c0..53666101e8 100644
+index b6a6790c05..5cd675dfc0 100644
 --- a/modules/video_capture/video_capture_impl.h
 +++ b/modules/video_capture/video_capture_impl.h
 @@ -100,6 +100,10 @@ class RTC_EXPORT VideoCaptureImpl : public VideoCaptureModule {
@@ -24,7 +24,7 @@ index a0addc53c0..53666101e8 100644
    Mutex api_lock_;
    // Should be set by platform dependent code in StartCapture.
    VideoCaptureCapability _requestedCapability RTC_GUARDED_BY(api_checker_);
-@@ -107,8 +111,6 @@ class RTC_EXPORT VideoCaptureImpl : public VideoCaptureModule {
+@@ -111,8 +115,6 @@ class RTC_EXPORT VideoCaptureImpl : public VideoCaptureModule {
   private:
    void UpdateFrameCount();
    uint32_t CalculateFrameRate(int64_t now_ns);

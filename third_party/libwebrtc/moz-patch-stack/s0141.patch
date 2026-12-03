@@ -95,10 +95,10 @@ index a7a0fb014d..e4935b430c 100644
    ~I420Buffer() override;
  
 diff --git a/modules/video_capture/video_capture_impl.cc b/modules/video_capture/video_capture_impl.cc
-index ed83ab6e57..7bf88028ef 100644
+index 86f3b72a13..7fca6b7335 100644
 --- a/modules/video_capture/video_capture_impl.cc
 +++ b/modules/video_capture/video_capture_impl.cc
-@@ -200,8 +200,17 @@ int32_t VideoCaptureImpl::IncomingFrame(uint8_t* videoFrame,
+@@ -206,8 +206,17 @@ int32_t VideoCaptureImpl::IncomingFrame(uint8_t* videoFrame,
    // Setting absolute height (in case it was negative).
    // In Windows, the image starts bottom left, instead of top left.
    // Setting a negative source height, inverts the image (within LibYuv).
