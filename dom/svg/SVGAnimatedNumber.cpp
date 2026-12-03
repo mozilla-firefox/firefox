@@ -44,8 +44,10 @@ constinit static SVGAttrTearoffTable<SVGAnimatedNumber,
                                      SVGAnimatedNumber::DOMAnimatedNumber>
     sSVGAnimatedNumberTearoffTable;
 
-static bool GetValueFromString(const nsAString& aString,
-                               bool aPercentagesAllowed, float& aValue) {
+/* static */
+bool SVGAnimatedNumber::GetValueFromString(const nsAString& aString,
+                                           bool aPercentagesAllowed,
+                                           float& aValue) {
   bool success;
   auto token = SVGContentUtils::GetAndEnsureOneToken(aString, success);
 

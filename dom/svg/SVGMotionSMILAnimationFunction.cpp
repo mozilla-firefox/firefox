@@ -4,7 +4,9 @@
 
 #include "SVGMotionSMILAnimationFunction.h"
 
-#include "SVGAnimatedOrient.h"
+#include <numbers>
+
+#include "SVGAnimatedNumber.h"
 #include "SVGMotionSMILPathUtils.h"
 #include "SVGMotionSMILType.h"
 #include "mozilla/SMILParserUtils.h"
@@ -17,7 +19,6 @@
 #include "nsAttrValueOrString.h"
 
 using namespace mozilla::dom;
-using namespace mozilla::dom::SVGAngle_Binding;
 using namespace mozilla::gfx;
 
 namespace mozilla {
@@ -387,19 +388,13 @@ nsresult SVGMotionSMILAnimationFunction::SetRotate(const nsAString& aRotate,
   } else {
     mRotateType = RotateType::Explicit;
 
-    uint16_t angleUnit;
-    if (!SVGAnimatedOrient::GetValueFromString(aRotate, mRotateAngle,
-                                               &angleUnit)) {
+    if (!SVGAnimatedNumber::GetValueFromString(
+            aRotate, /*aPercentagesAllowed*/ false, mRotateAngle)) {
       mRotateAngle = 0.0f;  // set default rotate angle
       // XXX report to console?
       return NS_ERROR_DOM_SYNTAX_ERR;
     }
-
-    // Convert to radian units, if we're not already in radians.
-    if (angleUnit != SVG_ANGLETYPE_RAD) {
-      mRotateAngle *= SVGAnimatedOrient::GetDegreesPerUnit(angleUnit) /
-                      SVGAnimatedOrient::GetDegreesPerUnit(SVG_ANGLETYPE_RAD);
-    }
+    mRotateAngle *= (std::numbers::pi_v<float> / 180.0f);
   }
   return NS_OK;
 }
