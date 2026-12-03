@@ -67,14 +67,9 @@ void HighlightRegistry::MaybeAddRangeToHighlightSelection(
     // once their nodes enter the document.
     return;
   }
-  for (const auto& [name, highlight] : Maplike()) {
-    if (highlight != &aHighlight) {
-      continue;
-    }
-
-    const RefPtr<nsAtom> highlightName = name;
-    frameSelection->AddHighlightSelectionRange(highlightName, aHighlight,
-                                               aRange);
+  // NOLINTNEXTLINE(performance-for-range-copy)
+  for (RefPtr<nsAtom> name : aHighlight.GetNamesInHighlightRegistry(*this)) {
+    frameSelection->AddHighlightSelectionRange(name, aHighlight, aRange);
   }
 }
 
@@ -86,12 +81,9 @@ void HighlightRegistry::MaybeRemoveRangeFromHighlightSelection(
   }
   MOZ_ASSERT(frameSelection->GetPresShell());
 
-  for (const auto& [name, highlight] : Maplike()) {
-    if (highlight != &aHighlight) {
-      continue;
-    }
-    const RefPtr<nsAtom> highlightName = name;
-    frameSelection->RemoveHighlightSelectionRange(highlightName, aRange);
+  // NOLINTNEXTLINE(performance-for-range-copy)
+  for (RefPtr<nsAtom> name : aHighlight.GetNamesInHighlightRegistry(*this)) {
+    frameSelection->RemoveHighlightSelectionRange(name, aRange);
   }
 }
 
@@ -100,12 +92,9 @@ void HighlightRegistry::RemoveHighlightSelection(Highlight& aHighlight) {
   if (!frameSelection) {
     return;
   }
-  for (const auto& [name, highlight] : Maplike()) {
-    if (highlight != &aHighlight) {
-      continue;
-    }
-    const RefPtr<nsAtom> highlightName = name;
-    frameSelection->RemoveHighlightSelection(highlightName);
+  // NOLINTNEXTLINE(performance-for-range-copy)
+  for (RefPtr<nsAtom> name : aHighlight.GetNamesInHighlightRegistry(*this)) {
+    frameSelection->RemoveHighlightSelection(name);
   }
 }
 
