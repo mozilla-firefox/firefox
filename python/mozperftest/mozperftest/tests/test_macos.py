@@ -28,7 +28,7 @@ def mock_calls(test):
     if platform.system() == "Darwin":
         return test
 
-    # on other platforms, we're unsing run_proc
+    # on other platforms, we're using run_proc
     @mock.patch("mozperftest.system.macos.MacosDevice._run_process", new=run_proc)
     def wrapped(*args, **kw):
         return test(*args, **kw)

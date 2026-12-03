@@ -352,7 +352,7 @@ def get_raptor_test_list(args, oskey):
     A test toml (i.e. raptor-firefox-tp6.toml) will have one or more subtests inside,
     each with it's own name ([the-toml-file-test-section]).
 
-    We want the ability to eiter:
+    We want the ability to either:
         - run * all * of the subtests listed inside the test toml; - or -
         - just run a single one of those subtests that are inside the toml
 
@@ -361,7 +361,7 @@ def get_raptor_test_list(args, oskey):
     subtest with that name, then the test name provided might be the name of a
     test toml itself (i.e. raptor-firefox-tp6) that contains multiple subtests.
 
-    First look for a single matching subtest name in the list of all availble tests,
+    First look for a single matching subtest name in the list of all available tests,
     and if it's found we will just run that single subtest.
 
     Then look at the list of all available tests - each available test has a manifest
@@ -393,7 +393,7 @@ def get_raptor_test_list(args, oskey):
         )
 
     # no matches, so now look for all subtests that come from a test toml
-    # manifest that matches the test name provided on the commmand line
+    # manifest that matches the test name provided on the command line
     if len(tests_to_run) == 0:
         _toml = args.test + ".toml"
         for next_test in available_tests:
@@ -418,7 +418,7 @@ def get_raptor_test_list(args, oskey):
             next_test["playback"] = None
 
     # go through each test and set the page-cycles and page-timeout, and some config flags
-    # the page-cycles value in the TOML can be overriden when debug-mode enabled, when
+    # the page-cycles value in the TOML can be overridden when debug-mode enabled, when
     # gecko-profiling enabled, or when --page-cycles cmd line arg was used (that overrides all)
     for next_test in tests_to_run:
         LOG.info(f"configuring settings for test {next_test['name']}")

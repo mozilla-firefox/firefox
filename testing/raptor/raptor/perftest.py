@@ -297,7 +297,7 @@ class Perftest(metaclass=ABCMeta):
         # Late import so python-test doesn't import it
         import asyncio
 
-        # The following import patchs an issue with invalid
+        # The following import patches an issue with invalid
         # content-type, see bug 1655869
         from condprof import patch  # noqa
         from condprof.runner import Runner

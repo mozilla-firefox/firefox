@@ -45,7 +45,7 @@ module.exports = logTest(
         }
         await commands.measure.start(url);
 
-        // Wait up to 30s for the UI to fully intialize. In particular, for the
+        // Wait up to 30s for the UI to fully initialize. In particular, for the
         // status button to be ready.
         await commands.js.runAndWait(`
           return new Promise(resolve => {

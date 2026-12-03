@@ -4,7 +4,7 @@
 ---
 name: raptor
 manifest: testing/raptor/raptor/raptor.toml
-static-only: False
+static-only: false
 metrics:
     "Seek Latency":
         aliases:

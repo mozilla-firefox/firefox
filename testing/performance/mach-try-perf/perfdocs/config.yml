@@ -4,5 +4,5 @@
 ---
 name: mach-try-perf
 manifest: None
-static-only: True
+static-only: true
 suites: {}

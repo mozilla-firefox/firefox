@@ -14,14 +14,14 @@ playback_version = "12.2.1"
 type = "pageload"
 unit = "ms"
 
-[test-page-1]
+["test-page-1"]
 test_url = "https://www.amazon.com/s?k=laptop&ref=nb_sb_noss_1"
 
-[test-page-2]
+["test-page-2"]
 test_url = "https://www.facebook.com"
 
-[test-page-3]
+["test-page-3"]
 test_url = "https://www.google.com/search?hl=en&q=barack+obama&cad=h"
 
-[test-page-4]
+["test-page-4"]
 test_url = "https://www.youtube.com"

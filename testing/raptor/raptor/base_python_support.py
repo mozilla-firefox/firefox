@@ -391,7 +391,7 @@ class BasePythonSupport:
 
         This method can be called in a test script during summarize_test to
         add any additional metrics that were produced by the test to the suite.
-        By default, this method will attempt to gather all posible additional
+        By default, this method will attempt to gather all possible additional
         metrics. Use the `exclude` argument to exclude metrics.
 
         :param dict test: The test to gather measurements from.
@@ -455,7 +455,7 @@ class BasePythonSupport:
 
         If a test fails, and gets detected in the support scripts, this
         method can be used to return False and fail the test run. If the
-        test is successfull, True should be returned (which is the default).
+        test is successful, True should be returned (which is the default).
         """
         return True
 

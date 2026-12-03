@@ -115,7 +115,7 @@ var TalosPowersParent;
   /**
    * Generic interface to service functions which run at the parent process.
    */
-  // If including this script proves too much touble, you may embed the following
+  // If including this script proves too much trouble, you may embed the following
   // code verbatim instead, and keep the copy up to date with its source here:
   TalosPowersParent = {
     replyId: 1,

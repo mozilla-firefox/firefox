@@ -4,7 +4,7 @@
 ---
 name: mozperftest
 manifest: None
-static-only: False
+static-only: false
 suites:
     netwerk/test/perf:
         description: "Performance tests from the 'network/test/perf' folder."

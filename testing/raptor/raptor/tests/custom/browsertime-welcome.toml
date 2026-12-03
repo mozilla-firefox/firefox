@@ -17,7 +17,7 @@ support_class = "browsertime_pageload.py"
 
 # raptor-browsertime first-install about:welcome pageload test
 
-[welcome]
+["welcome"]
 # Bug 1867507 - This test isn't producing a largestContentfulPaint
 alert_on = "fcp, loadtime, ContentfulSpeedIndex, PerceptualSpeedIndex, SpeedIndex, FirstVisualChange, LastVisualChange"
 measure = "fcp, loadtime, ContentfulSpeedIndex, PerceptualSpeedIndex, SpeedIndex, FirstVisualChange, LastVisualChange"

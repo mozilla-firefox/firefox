@@ -4,5 +4,5 @@
 ---
 name: perf-sheriffing
 manifest: None
-static-only: True
+static-only: true
 suites: {}

@@ -2525,7 +2525,7 @@ Standard benchmarks are third-party tests (i.e. Speedometer) that we have integr
 * **gecko profile interval**: 1
 * **gecko profile threads**: GeckoMain,Compositor,Renderer,TaskController,StyleThread
 * **host from parent**: true
-* **link searchfox**: {searchfox}`testing/raptor/raptor/tests/benchmarks/speedometer-desktop.toml#49`
+* **link searchfox**: {searchfox}`testing/raptor/raptor/tests/benchmarks/speedometer-desktop.toml#19`
 * **lower is better**: false
 * **page cycles**: 5
 * **page timeout**: 600000
@@ -2866,7 +2866,7 @@ Standard benchmarks are third-party tests (i.e. Speedometer) that we have integr
 * **gecko profile features**: stackwalk,js,processcpu,nomarkerstacks
 * **gecko profile interval**: 1
 * **gecko profile threads**: GeckoMain,Compositor,Renderer,TaskController,StyleThread
-* **link searchfox**: {searchfox}`testing/raptor/raptor/tests/benchmarks/speedometer-desktop.toml#19`
+* **link searchfox**: {searchfox}`testing/raptor/raptor/tests/benchmarks/speedometer-desktop.toml#43`
 * **lower is better**: false
 * **page cycles**: 5
 * **page timeout**: 600000
@@ -3561,7 +3561,7 @@ Standard benchmarks are third-party tests (i.e. Speedometer) that we have integr
 * **gecko profile interval**: 1
 * **gecko profile threads**: GeckoMain,Compositor,Renderer,TaskController,StyleThread
 * **host from parent**: false
-* **link searchfox**: {searchfox}`testing/raptor/raptor/tests/benchmarks/speedometer-desktop.toml#21`
+* **link searchfox**: {searchfox}`testing/raptor/raptor/tests/benchmarks/speedometer-desktop.toml#25`
 * **lower is better**: false
 * **page cycles**: 5
 * **page timeout**: 600000
@@ -4872,7 +4872,7 @@ Standard benchmarks are third-party tests (i.e. Speedometer) that we have integr
 * **gecko profile interval**: 1
 * **gecko profile threads**: GeckoMain,Compositor,Renderer,TaskController,StyleThread
 * **host from parent**: false
-* **link searchfox**: {searchfox}`testing/raptor/raptor/tests/benchmarks/speedometer-desktop.toml#33`
+* **link searchfox**: {searchfox}`testing/raptor/raptor/tests/benchmarks/speedometer-desktop.toml#57`
 * **lower is better**: false
 * **page cycles**: 5
 * **page timeout**: 600000

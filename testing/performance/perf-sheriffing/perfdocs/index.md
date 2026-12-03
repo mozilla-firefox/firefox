@@ -41,7 +41,7 @@ on Slack or Matrix:
 - [@afinder](https://people.mozilla.org/p/afinder)
 - [@andra](https://people.mozilla.org/p/andraesanu)
 - [@beatrice](https://people.mozilla.org/p/bacasandrei)
-- [@florin.bilt](https://people.mozilla.org/p/fbilt)
+- [@florin.bilt](https://people.mozilla.org/p/fbilt) <!-- codespell:ignore bilt -->
 - [@sparky](https://people.mozilla.org/p/sparky) (reach out to only if all others unreachable)
 
 All of the team is in EET (Eastern European Time) except for @sparky who is in EST (Eastern Standard Time).
@@ -589,7 +589,7 @@ While looking at a graph, it is a good idea to look at that test/platform across
 - investigating platforms
 - comparing pgo/non pgo/e10s for the same test
 
-For investingating branches click the branch name in the UI and it will pop up the "Add more test data" dialog pre populated with the other branches which has data for this exact platform/test. All you have to do is hit add.
+For investigating branches click the branch name in the UI and it will pop up the "Add more test data" dialog pre populated with the other branches which has data for this exact platform/test. All you have to do is hit add.
 
 ```{image} ./Ph_Addbranch.png
 :align: center
@@ -672,7 +672,7 @@ Many times each day we merge code from the integration branches into the main br
 :alt: Merge
 ```
 
-Note that the topmost revision has the commit messsage of: "merge m-c to m-i". This is pretty standard and you can see that there are a series of [changesets](https://hg-edge.mozilla.org/integration/mozilla-inbound/pushloghtml?changeset=126a1ec5c7c5), not just a few related patches.
+Note that the topmost revision has the commit message of: "merge m-c to m-i". This is pretty standard and you can see that there are a series of [changesets](https://hg-edge.mozilla.org/integration/mozilla-inbound/pushloghtml?changeset=126a1ec5c7c5), not just a few related patches.
 
 How this affects alerts is that when a regression lands on Mozilla-Inbound, it will be merged into Firefox, then Autoland. Most likely this means that you will see duplicate alerts on the other integration branch.
 

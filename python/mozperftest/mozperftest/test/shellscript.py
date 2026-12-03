@@ -240,7 +240,7 @@ class ShellScriptRunner(Layer):
             # Setup a python packages path for python scripts. This is required since
             # the sys.path modifications made by mozperftest don't get propagated
             # to the scripts. Furthermore, PYTHONPATH can't be used here since it
-            # gets overrided by something like a ._pth file somewhere along the way.
+            # gets overridden by something like a ._pth file somewhere along the way.
             venv_site_lib = str(
                 pathlib.Path(
                     self.mach_cmd.virtualenv_manager.bin_path, "..", "lib"

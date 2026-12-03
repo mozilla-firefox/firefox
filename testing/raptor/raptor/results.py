@@ -380,7 +380,7 @@ class BrowsertimeResultsHandler(PerftestResultsHandler):
         Returns:
             list: A list of target subfolders for the result file.
         """
-        # Move results files if running a profling job
+        # Move results files if running a profiling job
         if is_profiling_job:
             return [self.browsertime_results_folders["profiler"]]
 

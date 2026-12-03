@@ -4,5 +4,5 @@
 ---
 name: telemetry-alerting
 manifest: None
-static-only: True
+static-only: true
 suites: {}

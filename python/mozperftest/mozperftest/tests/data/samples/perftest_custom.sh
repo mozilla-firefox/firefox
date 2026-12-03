@@ -7,7 +7,7 @@ echo Running...
 
 # Binary will be the package name on android, and the path to the
 # browser on desktop. It's already verified if it exists.
-echo Binary: ${BROWSER_BINARY}
+echo Binary: "${BROWSER_BINARY}"
 
 # perfMetrics must be enclosed in a single-quote string,
 # with all open/closing curly-braces doubled

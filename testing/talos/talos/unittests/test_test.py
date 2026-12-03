@@ -90,11 +90,11 @@ class PyTestTest:
         assert ("nonnull_attrib", "value") in basic_test.items()
         assert ("null_attrib", None) not in basic_test.items()
 
-        # not overriden Test instance
+        # not overridden Test instance
         test_instance = Test()
         assert test_instance.items() == [("name", "Test")]
 
-        # overriden Test instance
+        # overridden Test instance
         test_instance = Test(unregistered_attr="value")
         assert ("unregistered_attr", "value") not in test_instance.items()
 

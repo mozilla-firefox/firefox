@@ -415,7 +415,7 @@ def run_raptor(command_context, **kwargs):
 
     # Remove mach global arguments from sys.argv to prevent them
     # from being consumed by raptor. Treat any item in sys.argv
-    # occuring before "raptor" as a mach global argument.
+    # occurring before "raptor" as a mach global argument.
     argv = []
     in_mach = True
     for arg in sys.argv:

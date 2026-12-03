@@ -119,6 +119,58 @@ license:
     find-dotfiles: true
 
 ---
+license-perftest:
+    description: License Check
+    # The `**/test*` exclude of the license linter also matches testing/, so
+    # the harnesses there get their own entry until bug 1713577 is fixed.
+    include:
+        - testing/awsy/
+        - testing/condprofile/
+        - testing/performance/
+        - testing/raptor/
+        - testing/talos/
+    exclude:
+        # Browsertime can't handle this script when there's a comment at the top
+        - testing/raptor/browsertime/browsertime_benchmark.js
+        - '**/test/'
+        - '**/tests/'
+        - '**/test_*'
+    extensions:
+        - .c
+        - .cc
+        - .cpp
+        - .css
+        - .dtd
+        - .ftl
+        - .h
+        - .html
+        - .idl
+        - .java
+        - .js
+        - .jsx
+        - .kt
+        - .m
+        - .mm
+        - .mjs
+        - .nsh
+        - .nsi
+        - .properties
+        - .py
+        - .rs
+        - .svg
+        - .webidl
+        - .xhtml
+        - .xml
+    support-files:
+        - 'tools/lint/mozcheck/**'
+        - 'tools/lint/license/valid-licenses.txt'
+    type: external
+    payload: mozcheck:lint
+    setup: mozcheck:setup
+    check: license
+    find-dotfiles: true
+
+---
 license-declarations:
     description: |
         Checks that every LICENSED_UNDER id in a moz.build has a matching

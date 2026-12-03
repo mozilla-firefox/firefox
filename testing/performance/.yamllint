@@ -1,0 +1,6 @@
+---
+extends: default
+
+rules:
+    # perfdocs descriptions hold long links and list items that cannot wrap.
+    line-length: disable

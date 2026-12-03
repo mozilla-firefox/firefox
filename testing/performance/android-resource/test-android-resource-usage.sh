@@ -46,14 +46,14 @@ calculate_tap_coords() {
     fi
     x1=$(($(echo "$1" | awk -F'[][]' '{print $2}' | awk -F',' '{print $1}')))
     x2=$(($(echo "$1" | awk -F'[][]' '{print $4}' | awk -F',' '{print $1}')))
-    sum_x=$(($x1+$x2))
+    sum_x=$((x1+x2))
 
     y1=$(($(echo "$1" | awk -F'[][]' '{print $2}' | awk -F',' '{print $2}')))
     y2=$(($(echo "$1" | awk -F'[][]' '{print $4}' | awk -F',' '{print $2}')))
-    sum_y=$(($y1+$y2))
+    sum_y=$((y1+y2))
 
-    TAP_X=$(($sum_x/2))
-    TAP_Y=$(($sum_y/2))
+    TAP_X=$((sum_x/2))
+    TAP_Y=$((sum_y/2))
 }
 
 tap_at_coords(){
@@ -63,7 +63,7 @@ tap_at_coords(){
 GECKOVIEW_CONFIG=/data/local/tmp/$BROWSER_BINARY-geckoview-config.yaml
 
 remove_geckoview_config() {
-    adb shell rm -f $GECKOVIEW_CONFIG
+    adb shell rm -f "$GECKOVIEW_CONFIG"
     adb shell am clear-debug-app
 }
 
@@ -74,33 +74,35 @@ remove_geckoview_config() {
 # apps or for the debug app.
 use_early_first_run_prefs() {
     trap remove_geckoview_config EXIT
-    adb shell am set-debug-app --persistent $BROWSER_BINARY
+    adb shell am set-debug-app --persistent "$BROWSER_BINARY"
     local config=$TESTING_DIR/geckoview-config.yaml
-    cat > $config <<EOF
+    cat > "$config" <<EOF
 prefs:
   # Milliseconds; 10000 is the minimum.
   app.update.timerFirstInterval: 10000
   browser.safebrowsing.provider.google4.nextupdatetime: "1"
   browser.safebrowsing.provider.mozilla.nextupdatetime: "1"
 EOF
-    adb push $config $GECKOVIEW_CONFIG
-    rm $config
+    adb push "$config" "$GECKOVIEW_CONFIG"
+    rm "$config"
 }
 
-adb shell pm clear $BROWSER_BINARY
+adb shell pm clear "$BROWSER_BINARY"
 if [[ $BROWSER_BINARY != *"chrome"* ]]; then
     use_early_first_run_prefs
 fi
+# LAUNCH_EXTRAS holds zero or more flags that must split into words.
+# shellcheck disable=SC2086
 adb shell am start $LAUNCH_EXTRAS -n "$BROWSER_BINARY/$ACTIVITY"
 sleep 4
 
 if [[ $BROWSER_BINARY == *"chrome"* ]]; then
     # navigate away from the first run prompt
     adb shell uiautomator dump
-    adb pull /sdcard/window_dump.xml $XML_FILE
+    adb pull /sdcard/window_dump.xml "$XML_FILE"
     sleep 1
 
-    DISMISS_BOUNDS=$($XMLSTARLET_CMD sel -t -v 'string(//node[@resource-id = "'$BROWSER_BINARY':id/signin_fre_dismiss_button"]/@bounds)' "$XML_FILE")
+    DISMISS_BOUNDS=$($XMLSTARLET_CMD sel -t -v 'string(//node[@resource-id = "'"$BROWSER_BINARY"':id/signin_fre_dismiss_button"]/@bounds)' "$XML_FILE")
     sleep 1
 
     if [ -n "$DISMISS_BOUNDS" ]; then
@@ -111,10 +113,10 @@ if [[ $BROWSER_BINARY == *"chrome"* ]]; then
 
     # navigate away from privacy notice
     adb shell uiautomator dump
-    adb pull /sdcard/window_dump.xml $XML_FILE
+    adb pull /sdcard/window_dump.xml "$XML_FILE"
     sleep 1
 
-    DISMISS_BOUNDS=$($XMLSTARLET_CMD sel -t -v 'string(//node[@resource-id = "'$BROWSER_BINARY':id/ack_button"]/@bounds)' "$XML_FILE")
+    DISMISS_BOUNDS=$($XMLSTARLET_CMD sel -t -v 'string(//node[@resource-id = "'"$BROWSER_BINARY"':id/ack_button"]/@bounds)' "$XML_FILE")
     sleep 1
 
     if [ -n "$DISMISS_BOUNDS" ]; then
@@ -125,10 +127,10 @@ if [[ $BROWSER_BINARY == *"chrome"* ]]; then
 
     # navigate away from notification permission prompt
     adb shell uiautomator dump
-    adb pull /sdcard/window_dump.xml $XML_FILE
+    adb pull /sdcard/window_dump.xml "$XML_FILE"
     sleep 1
 
-    DISMISS_BOUNDS=$($XMLSTARLET_CMD sel -t -v 'string(//node[@resource-id = "'$BROWSER_BINARY':id/negative_button"]/@bounds)' "$XML_FILE")
+    DISMISS_BOUNDS=$($XMLSTARLET_CMD sel -t -v 'string(//node[@resource-id = "'"$BROWSER_BINARY"':id/negative_button"]/@bounds)' "$XML_FILE")
     sleep 1
 
     if [ -n "$DISMISS_BOUNDS" ]; then
@@ -139,15 +141,15 @@ if [[ $BROWSER_BINARY == *"chrome"* ]]; then
 fi
 
 adb shell uiautomator dump
-adb pull /sdcard/window_dump.xml $XML_FILE
+adb pull /sdcard/window_dump.xml "$XML_FILE"
 sleep 1
 
 # calculate toolbar coordinates
-TOOLBAR_BOUNDS=$($XMLSTARLET_CMD sel -t -v '//node[@resource-id = "'$TOOLBAR_RESOURCE_ID'"]/@bounds' $XML_FILE)
+TOOLBAR_BOUNDS=$($XMLSTARLET_CMD sel -t -v '//node[@resource-id = "'"$TOOLBAR_RESOURCE_ID"'"]/@bounds' "$XML_FILE")
 # Chrome may start on a non-NTP homepage (e.g. carrier builds), which only has the omnibox
 if [ -z "$TOOLBAR_BOUNDS" ] && [ -n "$TOOLBAR_FALLBACK_RESOURCE_ID" ]; then
     TOOLBAR_RESOURCE_ID=$TOOLBAR_FALLBACK_RESOURCE_ID
-    TOOLBAR_BOUNDS=$($XMLSTARLET_CMD sel -t -v '//node[@resource-id = "'$TOOLBAR_RESOURCE_ID'"]/@bounds' $XML_FILE)
+    TOOLBAR_BOUNDS=$($XMLSTARLET_CMD sel -t -v '//node[@resource-id = "'"$TOOLBAR_RESOURCE_ID"'"]/@bounds' "$XML_FILE")
 fi
 sleep 1
 
@@ -156,7 +158,7 @@ TOOLBAR_X_COORDINATE=$TAP_X
 TOOLBAR_Y_COORDINATE=$TAP_Y
 
 # calculate tabs tray coordinates
-TABS_TRAY_BUTTON_BOUNDS=$($XMLSTARLET_CMD sel -t -v '//node[@resource-id = "'$TABS_TRAY_BUTTON_RESOURCE_ID'"]/@bounds' $XML_FILE)
+TABS_TRAY_BUTTON_BOUNDS=$($XMLSTARLET_CMD sel -t -v '//node[@resource-id = "'"$TABS_TRAY_BUTTON_RESOURCE_ID"'"]/@bounds' "$XML_FILE")
 sleep 1
 
 calculate_tap_coords "$TABS_TRAY_BUTTON_BOUNDS" "$TABS_TRAY_BUTTON_RESOURCE_ID"
@@ -167,13 +169,13 @@ adb shell input tap $TABS_TRAY_BUTTON_X_COORDINATE $TABS_TRAY_BUTTON_Y_COORDINAT
 sleep 2
 
 adb shell uiautomator dump
-adb pull /sdcard/window_dump.xml $XML_FILE
+adb pull /sdcard/window_dump.xml "$XML_FILE"
 
 # calculate new tab button coordinates
 if [[ $BROWSER_BINARY == *"chrome"* ]]; then
-    ADD_TAB_BUTTON_BOUNDS=$($XMLSTARLET_CMD sel -t -v '//node[@resource-id="new_tab_view_button" or @resource-id="'$BROWSER_BINARY':id/toolbar_action_button"]/@bounds' $XML_FILE)
+    ADD_TAB_BUTTON_BOUNDS=$($XMLSTARLET_CMD sel -t -v '//node[@resource-id="new_tab_view_button" or @resource-id="'"$BROWSER_BINARY"':id/toolbar_action_button"]/@bounds' "$XML_FILE")
 else
-    ADD_TAB_BUTTON_BOUNDS=$($XMLSTARLET_CMD sel -t -v '//node[@content-desc="Add tab"]/@bounds' $XML_FILE)
+    ADD_TAB_BUTTON_BOUNDS=$($XMLSTARLET_CMD sel -t -v '//node[@content-desc="Add tab"]/@bounds' "$XML_FILE")
 fi
 sleep 1
 
@@ -181,7 +183,7 @@ calculate_tap_coords "$ADD_TAB_BUTTON_BOUNDS" "add tab button"
 ADD_TAB_BUTTON_X_COORDINATE=$TAP_X
 ADD_TAB_BUTTON_Y_COORDINATE=$TAP_Y
 
-rm $XML_FILE
+rm "$XML_FILE"
 
 # go back to main page to start testing
 adb shell input keyevent KEYCODE_BACK
@@ -243,7 +245,7 @@ function addTab() {
 
 function surfingSingleSite() {
     tapToFocusToolbar
-    inputTextToToolbar $1
+    inputTextToToolbar "$1"
     tapEnterAndWait10s
     performScrollDown
     performScrollUp
@@ -262,7 +264,7 @@ fi
 
 # at this point our system is ready, the buttons' coordinates are generated
 # test starts after this line
-touch $TESTING_DIR/test_start.signal
-sleep $(($TEST_TIME+10)) # wait 10 mins in the background
-touch $TESTING_DIR/test_end.signal
-adb shell am force-stop $BROWSER_BINARY
+touch "$TESTING_DIR"/test_start.signal
+sleep $((TEST_TIME+10)) # wait 10 mins in the background
+touch "$TESTING_DIR"/test_end.signal
+adb shell am force-stop "$BROWSER_BINARY"

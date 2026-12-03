@@ -28,3 +28,6 @@ allow-loose-continuation = true
 [per-file-ignores]
 "layout/docs/Reftest.md" = ["MD077"]
 "tools/profiler/docs/instrumenting-rust.md" = ["MD077"]
+"python/mozperftest/mozperftest/perfdocs/templates/index.md" = ["MD007"]
+"testing/performance/mach-try-perf/perfdocs/index.md" = ["MD005", "MD007", "MD032"]
+"testing/performance/perftest-in-a-nutshell/perfdocs/index.md" = ["MD005", "MD007", "MD032"]

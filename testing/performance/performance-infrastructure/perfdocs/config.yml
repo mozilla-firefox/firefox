@@ -4,6 +4,6 @@
 ---
 name: performance-infrastructure
 manifest: None
-static-only: True
-hardware-docs: True
+static-only: true
+hardware-docs: true
 suites: {}

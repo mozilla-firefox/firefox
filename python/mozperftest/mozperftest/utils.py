@@ -663,7 +663,7 @@ def create_path(path):
 
 
 def get_pretty_app_name(app):
-    # XXX See bug 1712337, we need a singluar point of entry
+    # XXX See bug 1712337, we need a singular point of entry
     # for the binary to allow us to get the version/app info
     # so that we can get a pretty name on desktop.
     return PRETTY_APP_NAMES[app]

@@ -253,7 +253,7 @@ module.exports = logTest(
           context.log.info("Waiting 3s to close connection...");
           await commands.wait.byTime(3000);
         } else {
-          // TODO: configiure a shorter idle timeout at server side, so we
+          // TODO: configure a shorter idle timeout at server side, so we
           // don't have to wait that long.
           context.log.info("Waiting 35s to close connection...");
           await commands.wait.byTime(35000);

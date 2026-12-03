@@ -140,12 +140,12 @@ test_cmds = [
     ["wait.byTime", "1000"],
 ]
 
-[nav-bench]
+["nav-bench"]
 
 # Same as nav-bench, with the accessibility service started at browser startup
 # by forcing accessibility on, and all cache domains enabled to approximate a
 # client that queries everything in the accessibility tree.
-[nav-bench-a11y]
+["nav-bench-a11y"]
 apps = "firefox"
 # A section's preferences replace the [DEFAULT] ones rather than adding to
 # them, so the [DEFAULT] prefs are repeated here.

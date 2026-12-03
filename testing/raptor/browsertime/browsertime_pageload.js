@@ -254,7 +254,7 @@ async function setup_login(login_info, context, commands) {
  * This function performs the login.
  *
  * It does this by either clicking on a button with a type
- * of "sumbit", or running a final_button function that was
+ * of "submit", or running a final_button function that was
  * obtained from the setup_login function. Some pages also ask
  * questions about setting up 2FA or other information. Generally,
  * these contain the "skip" text.
@@ -302,7 +302,7 @@ async function login(context, commands, final_button) {
  * This is a necessary step for getting the login values from the Taskcluster
  * secrets, which are hashed by the base URL.
  *
- * The first entry is the protocal, third is the top-level domain (or host)
+ * The first entry is the protocol, third is the top-level domain (or host)
  */
 function get_base_URL(fullUrl) {
   let pathAsArray = fullUrl.split("/");

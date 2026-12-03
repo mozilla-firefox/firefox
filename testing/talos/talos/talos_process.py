@@ -119,7 +119,7 @@ def run_browser(
     Note that this method ensure that the process is killed at
     the end. If this is not possible, an exception will be raised.
 
-    :param command: the commad (as a string list) to run the browser
+    :param command: the command (as a string list) to run the browser
     :param minidump_dir: a path where to extract minidumps in case the
                          browser hang. This have to be the same value
                          used in `mozcrash.check_for_crashes`.

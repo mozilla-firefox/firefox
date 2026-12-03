@@ -145,7 +145,7 @@ class Browsertime(Perftest, metaclass=ABCMeta):
                 continue
             parts = pref.strip("\r").split("=")
             try:
-                if "rue" in parts[-1] or "alse" in parts[-1]:
+                if "rue" in parts[-1] or "alse" in parts[-1]:  # codespell:ignore alse
                     parts[-1] = bool_from_str(parts[-1])
                 else:
                     parts[-1] = int(parts[-1])

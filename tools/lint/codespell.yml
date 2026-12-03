@@ -35,7 +35,7 @@ codespell:
         - python/docs/
         - python/mach/docs/
         - python/mozlint/
-        - python/mozperftest/perfdocs/
+        - python/mozperftest/
         - remote/
         - security/manager/locales/en-US/
         - services/settings/docs/
@@ -43,7 +43,11 @@ codespell:
         - testing/docs/xpcshell/
         - testing/geckodriver/doc/
         - testing/mozbase/docs/
-        - testing/raptor/raptor/perfdocs/
+        - testing/awsy/
+        - testing/condprofile/
+        - testing/performance/
+        - testing/raptor/
+        - testing/talos/
         - toolkit/components/extensions/docs/
         - toolkit/components/search/docs/
         - toolkit/components/search/schema/
@@ -65,6 +69,9 @@ codespell:
         - devtools/docs/contributor/tools/storage/
         - docs/mots/index.*
         - remote/test/puppeteer/
+        - testing/condprofile/condprof/scenarii/words.txt
+        - testing/raptor/browsertime/media_seek.js
+        - testing/talos/talos/tests/
         - tools/lint/cpp/mingw-headers.txt
         - tools/lint/test/test_codespell.py
         - "**/package-lock.json"

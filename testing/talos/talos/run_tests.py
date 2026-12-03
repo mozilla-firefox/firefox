@@ -285,7 +285,7 @@ function FindProxyForURL(url, host) {{
                 continue
 
             if not test.get("url"):
-                # set browser prefs for pageloader test setings (doesn't use cmd line args / url)
+                # set browser prefs for pageloader test settings (doesn't use cmd line args / url)
                 test["url"] = None
                 set_tp_preferences(test, browser_config)
 
@@ -422,7 +422,7 @@ def make_comparison_result(base_and_reference_results):
     [586.52, ...], "value": 586.52], "unit": "ms"}, {"name": "-ref.html", "lowerIsBetter": true,
     "alertThreshold": 5.0, "replicates": [603.225, ...], "value": 603.225, "unit": "ms"}]}]}
 
-    We want to compare the subtests against eachother (base vs ref) and create a new single test
+    We want to compare the subtests against each other (base vs ref) and create a new single test
     results object with the comparison results, that will look like traditional single test results
     like this:
 
@@ -478,7 +478,7 @@ def make_comparison_result(base_and_reference_results):
 
 def convert_to_separate_test_results(multi_value_result, test_event_map):
     """Receive a test result that actually contains multiple values in a single iteration, and
-    parse it out in order to 'fake' three seprate test results.
+    parse it out in order to 'fake' three separate test results.
 
     Incoming result looks like this:
 

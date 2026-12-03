@@ -87,12 +87,12 @@ test_cmds = [
     ["wait.byTime", "1000"],
 ]
 
-[nav-bench-m]
+["nav-bench-m"]
 
 # Same as nav-bench-m, with the accessibility service started at browser startup
 # by forcing accessibility on, and all cache domains enabled to approximate a
 # client that queries everything in the accessibility tree.
-[nav-bench-m-a11y]
+["nav-bench-m-a11y"]
 # A section's preferences replace the [DEFAULT] ones rather than adding to
 # them, so the [DEFAULT] prefs are repeated here.
 preferences = """

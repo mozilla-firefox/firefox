@@ -17,9 +17,14 @@ rumdl:
         - mobile/android/focus-android/docs/
         - modules/libpref/docs/
         - python/docs/
+        - python/mozperftest/
         - services/docs/
         - storage/docs/
         - taskcluster/docs/
+        - testing/awsy/
+        - testing/performance/
+        - testing/raptor/
+        - testing/talos/
         - testing/tps/docs/
         - toolkit/components/ml/docs/
         - toolkit/docs/

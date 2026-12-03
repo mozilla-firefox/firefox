@@ -28,7 +28,7 @@ async function test(context, commands) {
   // Start the measurement before we click on the
   // submit button. Sitespeed.io will start the video recording
   // and prepare everything.
-  // Find the sumbit button and click it and then wait
+  // Find the submit button and click it and then wait
   // for the pageCompleteCheck to finish
   await commands.measure.start("pageload");
 

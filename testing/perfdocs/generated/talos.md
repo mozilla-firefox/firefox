@@ -5232,7 +5232,7 @@ For the sample commands found below, note that the capitalization used is import
       Style system performance test suite. The perf-reftest suite is a unique
       Talos suite where each subtest loads two different test pages: a 'base'
       page (i.e. bloom_basic) and a 'reference' page (i.e. bloom_basic_ref),
-      and then compares each of the page load times against eachother to
+      and then compares each of the page load times against each other to
       determine the variance.
 
       Talos runs each of the two pages as if they are stand-alone tests, and
@@ -5933,7 +5933,7 @@ For the sample commands found below, note that the capitalization used is import
       contains one window and roughly 89 tabs. In
       *sessionrestore_many_windows*, this is tested with a sessionstore.js
       that contains 3 windows and 130 tabs. The first window contains 50 tabs,
-      80 remaning tabs are divided equally between the second and the third
+      80 remaining tabs are divided equally between the second and the third
       window.
 * **Example Data**
 

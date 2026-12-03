@@ -25,20 +25,19 @@ that keep track of the Firefox version that was used and the profile age.
 """
 
 import os
-import tempfile
 import shutil
+import tempfile
 
 from arsenic import get_session
 from arsenic.browsers import Firefox
 
-from condprof.util import fresh_profile, logger, obfuscate_file, obfuscate, get_version
-from condprof.helpers import close_extra_windows
-from condprof.scenarii import scenarii
-from condprof.client import get_profile, ProfileNotFoundError
 from condprof.archiver import Archiver
+from condprof.client import ProfileNotFoundError, get_profile
 from condprof.customization import get_customization
+from condprof.helpers import close_extra_windows
 from condprof.metadata import Metadata
-
+from condprof.scenarii import scenarii
+from condprof.util import fresh_profile, logger, obfuscate, obfuscate_file
 
 START, INIT_GECKODRIVER, START_SESSION, START_SCENARIO = range(4)
 

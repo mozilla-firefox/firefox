@@ -41,12 +41,12 @@ start_newssite_server() {
 
         # Start HTTP/2 server with TLS.
         node $SERVER_SCRIPT $SITE_DIR $SERVER_CERT $SERVER_KEY \
-            > $TESTING_DIR/server.log 2>&1 &
+            > "$TESTING_DIR"/server.log 2>&1 &
         SERVER_PID=$!
         sleep 2
         if ! kill -0 $SERVER_PID 2>/dev/null; then
             echo "ERROR: HTTP/2 server failed to start (PID $SERVER_PID). Server log:"
-            cat $TESTING_DIR/server.log
+            cat "$TESTING_DIR"/server.log
             exit 1
         fi
         TEST_URL="https://localhost:8000"
@@ -55,14 +55,16 @@ start_newssite_server() {
         # No root: plain HTTP.
         $PYTHON_PATH_SHELL_SCRIPT -m http.server \
             --directory $SITE_DIR \
-            > $TESTING_DIR/server.log 2>&1 &
+            > "$TESTING_DIR"/server.log 2>&1 &
         SERVER_PID=$!
         sleep 2
         if ! kill -0 $SERVER_PID 2>/dev/null; then
             echo "ERROR: HTTP server failed to start (PID $SERVER_PID). Server log:"
-            cat $TESTING_DIR/server.log
+            cat "$TESTING_DIR"/server.log
             exit 1
         fi
+        # Read by the scripts that source this file.
+        # shellcheck disable=SC2034
         TEST_URL="http://localhost:8000"
         echo "HTTP server started with PID $SERVER_PID"
     fi
@@ -76,5 +78,5 @@ stop_newssite_server() {
     adb reverse --remove-all
 
     # Kill server
-    kill $SERVER_PID
+    kill "$SERVER_PID"
 }

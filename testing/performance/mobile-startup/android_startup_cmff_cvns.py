@@ -83,7 +83,7 @@ TEST_LIST = [
 
 class AndroidStartUpUnknownTestError(Exception):
     """
-    Test name provided is not one avaiable to test, this is either because
+    Test name provided is not one available to test, this is either because
     the test is currently not being tested or a typo in the spelling
     """
 

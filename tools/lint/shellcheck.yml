@@ -6,6 +6,8 @@ shellcheck:
         - browser/installer/linux/script/install-firefox-test-unit.sh
         - extensions/spellcheck/locales/en-US/hunspell/dictionary-sources/
         - taskcluster/docker/
+        - testing/performance/android-resource/
+        - testing/performance/mobile-startup/
         - tools/update-verify/release/common
     exclude: []
     # 1090: https://github.com/koalaman/shellcheck/wiki/SC1090

@@ -81,7 +81,7 @@ def _profile_archive_paths(test_config, profiles, suffixes=None):
 
 class RaptorProfiling:
     """
-    Superclass for handling profling for Firefox and Chrome applications.
+    Superclass for handling profiling for Firefox and Chrome applications.
     """
 
     def __init__(

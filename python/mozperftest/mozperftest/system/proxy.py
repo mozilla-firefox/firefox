@@ -89,7 +89,7 @@ class ProxyRunner(Layer):
             "help": "The playback files to replay, or the file that a recording will be saved to. "
             "For playback, it can be any combination of the following: zip file, manifest file, "
             "or a URL to zip/manifest file. "
-            "For recording, it's a zip fle.",
+            "For recording, it's a zip file.",
         },
         "perftest-page": {
             "type": str,
@@ -125,7 +125,7 @@ class ProxyRunner(Layer):
                     self.mach_cmd.virtualenv_manager, pathlib.Path(mozbase, i)
                 )
 
-        # set MOZ_HOST_BIN to find cerutil. Required to set certifcates on android
+        # set MOZ_HOST_BIN to find cerutil. Required to set certificates on android
         os.environ["MOZ_HOST_BIN"] = self.mach_cmd.bindir
 
     def run(self, metadata):
@@ -166,7 +166,7 @@ class ProxyRunner(Layer):
         else:
             command.extend(["--tool=mitmproxy"])
             # XXX See bug 1712337, we need a single point where we can get the binary used from
-            # this is required to make it work localy
+            # this is required to make it work locally
             binary = self.get_arg("browsertime-binary")
             if binary is None:
                 binary = self.mach_cmd.get_binary_path()

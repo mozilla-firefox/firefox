@@ -20,24 +20,24 @@ support_class = "browsertime_pageload.py"
 # Keep this list in alphabetical order
 # TODO: maybe break up into categories
 
-[docomo]
+["docomo"]
 test_url = "https://www.docomo.ne.jp/"
 secondary_url = "https://www.docomo.ne.jp/iphone/?icid=CRP_menu_to_CRP_IPH"
 
-[openai]
+["openai"]
 # Bug 1890563, setup logins for tiktok and openai
 test_url = "https://openai.com/"
 secondary_url = "https://openai.com/blog"
 
-[samsung]
+["samsung"]
 test_url = "https://www.samsung.com/us"
 secondary_url = "https://www.samsung.com/us/mobile"
 
-[tiktok]
+["tiktok"]
 # Bug 1890563, setup logins for tiktok and openai
 test_url = "https://www.tiktok.com/en"
 secondary_url = "https://www.tiktok.com/explore"
 
-[weather]
+["weather"]
 test_url = "https://weather.com/en-CA/weather/today/l/43.67%2C-79.42"
 secondary_url = "https://weather.com/en-CA/weather/monthly/l/43.67%2C-79.42"

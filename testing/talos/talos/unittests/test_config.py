@@ -107,10 +107,10 @@ class PyTest_get_active_tests:
 
 class PyTest_get_test:
     global_overrides = {
-        "tpmozafterpaint": "overriden",
-        "firstpaint": "overriden",
-        "userready": "overriden",
-        "fnbpaint": "overriden",
+        "tpmozafterpaint": "overridden",
+        "firstpaint": "overridden",
+        "userready": "overridden",
+        "fnbpaint": "overridden",
     }
 
     config = {"webserver": "test_webserver"}
@@ -124,16 +124,16 @@ class PyTest_get_test:
         assert test_dict["userready"] == "value"
         assert test_dict["fnbpaint"] == "value"
 
-        # nulls still get overriden
+        # nulls still get overridden
         test_instance = mock_test(
             tpmozafterpaint=None, firstpaint=None, userready=None, fnbpaint=None
         )
         test_dict = get_test({}, self.global_overrides, [], test_instance)
 
-        assert test_dict["tpmozafterpaint"] == "overriden"
-        assert test_dict["firstpaint"] == "overriden"
-        assert test_dict["userready"] == "overriden"
-        assert test_dict["fnbpaint"] == "overriden"
+        assert test_dict["tpmozafterpaint"] == "overridden"
+        assert test_dict["firstpaint"] == "overridden"
+        assert test_dict["userready"] == "overridden"
+        assert test_dict["fnbpaint"] == "overridden"
 
     @mock.patch("talos.config.open", create=True)
     def test_interpolate_keys(self, mock_open):
@@ -352,7 +352,7 @@ class PyTest_get_config:
         assert config["suite"] == "other"
         assert config["mainthread"] is True
 
-        # default values overriden
+        # default values overridden
         config = get_config(self.argv_overrides_defaults)
         assert config["basetest"] == ORIGINAL_DEFAULTS["basetest"]
 
@@ -410,7 +410,7 @@ class PyTest_get_config:
         assert test_config["tpmozafterpaint"] is True
         # assert test_config['mainthread'] is False
         # assert test_config['unit'] == 'ms'
-        # TODO: this isn't overriden
+        # TODO: this isn't overridden
         # assert test_config['webextensions'] != '${talos}/webextensions/dummy/dummy-signed.xpi'
         assert test_config["preferences"] == {
             "xpinstall.signatures.required": False,

@@ -4,5 +4,5 @@
 ---
 name: mozperfcommon
 manifest: None
-static-only: True
+static-only: true
 suites: {}

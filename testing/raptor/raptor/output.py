@@ -525,7 +525,7 @@ class PerftestOutput(metaclass=ABCMeta):
             if unit in ["KB", "mAh", "mWh"]:
                 return sum(_filter(vals))
 
-            raise NotImplementedError(f"Unit {unit} not suported")
+            raise NotImplementedError(f"Unit {unit} not supported")
 
         if len(vals) > 1:
             # pylint: disable=W1633
@@ -1378,7 +1378,7 @@ class RaptorOutput(PerftestOutput):
                         filtered_values = new_subtest["replicates"]
 
                     # for pageload tests that measure TTFI: TTFI is not guaranteed to be available
-                    # everytime; the raptor measure.js webext will substitute a '-1' value in the
+                    # every time; the raptor measure.js webext will substitute a '-1' value in the
                     # cases where TTFI is not available, which is acceptable; however we don't want
                     # to include those '-1' TTFI values in our final results calculations
                     if measurement_name == "ttfi":
@@ -1542,7 +1542,7 @@ class RaptorOutput(PerftestOutput):
             if suite_name not in combined_suites:
                 # first browser cycle so just take entire entry to start with
                 combined_suites[suite_name] = next_suite["details"]
-                LOG.info("created new combined result with intial cycle replicates")
+                LOG.info("created new combined result with initial cycle replicates")
                 # remove the 'cold', 'browser_cycle', and 'expected_browser_cycles' info
                 # as we don't want that showing up in perfherder data output
                 del combined_suites[suite_name]["cold"]

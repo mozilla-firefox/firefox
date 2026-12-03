@@ -87,7 +87,7 @@ class TestClient(unittest.TestCase):
         # a HEAD and a GET and possibly a TC secret
         self.assertTrue(len(responses.calls) >= 2)
 
-        # reseting the response counters
+        # resetting the response counters
         responses.calls.reset()
 
         # and we should reuse them without downloading the file again

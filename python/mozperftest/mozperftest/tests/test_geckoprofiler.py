@@ -244,7 +244,7 @@ def test_controller_stop_not_active():
 
 @mock.patch("mozperftest.system.geckoprofiler.get_adb_device_or_emu", new=FakeDevice)
 def test_controller_package_id_not_set():
-    """Test that trying to resolve a package ID when it is not set raises an erorr"""
+    """Test that trying to resolve a package ID when it is not set raises an error"""
     os.environ["MOZPERFTEST_GECKOPROFILE"] = "1"
     GeckoProfilerController._package_id = None
 

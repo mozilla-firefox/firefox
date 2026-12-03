@@ -472,7 +472,7 @@ class BenchmarkSupport(PageloadSupport):
             if unit in ["KB", "mAh", "mWh"]:
                 return sum(_filter(vals))
 
-            raise NotImplementedError(f"Unit {unit} not suported")
+            raise NotImplementedError(f"Unit {unit} not supported")
 
         if len(vals) > 1:
             # pylint: disable=W1633

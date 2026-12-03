@@ -19,26 +19,26 @@ support_class = "browsertime_pageload.py"
 
 ## Keep this test list in alphabetical order
 
-[allrecipes]
+["allrecipes"]
 playback_version = "12.2.1"
 test_url = "https://www.allrecipes.com/"
 playback_pageset_manifest = "mitm8-android-gve-{subtest}.manifest"
 
-[amazon-search]
+["amazon-search"]
 test_url = "https://www.amazon.com/s/ref=nb_sb_noss_2/139-6317191-5622045?url=search-alias%3Daps&field-keywords=mobile+phone"
 
-[bing]
+["bing"]
 test_url = "https://www.bing.com/"
 
-[bing-search-restaurants]
+["bing-search-restaurants"]
 test_url = "https://www.bing.com/search?q=restaurants+in+exton+pa+19341"
 
 
 
-[cnn-ampstories]
+["cnn-ampstories"]
 test_url = "https://cnn.com/ampstories/us/why-hurricane-michael-is-a-monster-unlike-any-other"
 
-[dailymail]
+["dailymail"]
 test_url = "https://www.dailymail.co.uk/sciencetech/article-9749081/Experts-say-Hubble-repair-despite-NASA-insisting-multiple-options-fix.html"
 
 
@@ -46,16 +46,16 @@ test_url = "https://www.dailymail.co.uk/sciencetech/article-9749081/Experts-say-
 
 
 
-[google-search-restaurants]
+["google-search-restaurants"]
 login = true
 playback_pageset_manifest = "mitm6-g5-fenix-{subtest}.manifest"
 test_url = "https://www.google.com/search?q=restaurants+near+me"
 
-[imdb]
+["imdb"]
 test_url = "https://m.imdb.com/"
 
 
 
 
-[wikipedia]
+["wikipedia"]
 test_url = "https://en.m.wikipedia.org/wiki/Main_Page"

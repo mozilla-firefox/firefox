@@ -19,7 +19,7 @@ support_class = "browsertime_pageload.py"
 # Use this to run a custom browsertime test locally (with a custom url).
 # Essentially, this is "vanilla" browsertime in a raptor wrapper.
 
-[browsertime]
+["browsertime"]
 playback_pageset_manifest = "null.manifest"
 test_script = "None"
 test_url = "None"

@@ -6,7 +6,7 @@
 
 SCRIPT_PATH="testing/performance/mobile-startup/android_startup_cmff_cvns.py"
 
-$PYTHON_PATH_SHELL_SCRIPT $SCRIPT_PATH $APP cold_search_widget_first_frame
+$PYTHON_PATH_SHELL_SCRIPT $SCRIPT_PATH "$APP" cold_search_widget_first_frame
 TEST_STATUS=$?
 
 exit $TEST_STATUS

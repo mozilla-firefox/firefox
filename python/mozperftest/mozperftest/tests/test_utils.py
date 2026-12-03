@@ -464,7 +464,7 @@ def test_get_output_dir():
 
 
 def test_create_path():
-    path = Path("path/doesnt/exist").resolve()
+    path = Path("path/does-not/exist").resolve()
     if path.exists():
         shutil.rmtree(path.parent.parent)
     try:

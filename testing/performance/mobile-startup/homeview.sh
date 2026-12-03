@@ -9,7 +9,7 @@
 SCRIPT_PATH="testing/performance/mobile-startup/android_startup_videoapplink.py"
 
 # Run the Python script
-$PYTHON_PATH_SHELL_SCRIPT $SCRIPT_PATH $APP homeview_startup https://theme-crave-demo.myshopify.com
+$PYTHON_PATH_SHELL_SCRIPT $SCRIPT_PATH "$APP" homeview_startup https://theme-crave-demo.myshopify.com
 TEST_STATUS=$?
 
 # Propagate the test status so the harness reports the script failure instead

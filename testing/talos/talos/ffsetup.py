@@ -294,8 +294,8 @@ class FFSetup:
                             f"Unable to make gcda archive folder {gcda_archive_top}"
                         )
                 for _gcda in _gcda_files_found:
-                    # want to copy the existing directory strucutre but put it under archive-dir
-                    # need to remove preceeding '/' from _gcda file name so can join the path
+                    # want to copy the existing directory structure but put it under archive-dir
+                    # need to remove preceding '/' from _gcda file name so can join the path
                     gcda_archive_file = os.path.join(
                         gcov_prefix,
                         gcda_archive_folder_name,

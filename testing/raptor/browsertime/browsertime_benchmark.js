@@ -13,7 +13,7 @@ const {
 module.exports = logTest(
   "browsertime benchmark",
   async function (context, commands) {
-    context.log.info("Starting a browsertime benchamrk");
+    context.log.info("Starting a browsertime benchmark");
     let url = context.options.browsertime.url;
     let page_cycles = context.options.browsertime.page_cycles;
     let page_cycle_delay = context.options.browsertime.page_cycle_delay;

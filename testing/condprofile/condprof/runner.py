@@ -3,20 +3,20 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 """Script that launches profiles creation."""
 
+import asyncio
 import os
 import shutil
-import asyncio
 
 import mozversion
 
-from condprof.creator import ProfileCreator
-from condprof.desktop import DesktopEnv
 from condprof.android import AndroidEnv
 from condprof.changelog import Changelog
+from condprof.client import ProfileNotFoundError, read_changelog
+from condprof.creator import ProfileCreator
+from condprof.customization import find_customization, get_customizations
+from condprof.desktop import DesktopEnv
 from condprof.scenarii import scenarii
-from condprof.util import logger, get_current_platform, extract_from_dmg
-from condprof.customization import get_customizations, find_customization
-from condprof.client import read_changelog, ProfileNotFoundError
+from condprof.util import extract_from_dmg, get_current_platform, logger
 
 
 class Runner:
@@ -64,10 +64,10 @@ class Runner:
         # early checks to avoid extra work
         if self.customization != "all":
             if find_customization(self.customization) is None:
-                raise IOError(f"Cannot find customization {self.customization!r}")
+                raise OSError(f"Cannot find customization {self.customization!r}")
 
         if self.scenario != "all" and self.scenario not in scenarii:
-            raise IOError(f"Cannot find scenario {self.scenario!r}")
+            raise OSError(f"Cannot find scenario {self.scenario!r}")
 
         if not self.android and self.firefox is not None:
             logger.info("Verifying Desktop Firefox binary")
@@ -80,7 +80,7 @@ class Runner:
                         self.firefox = target
 
             if not os.path.exists(self.firefox):
-                raise IOError(f"Cannot find {self.firefox}")
+                raise OSError(f"Cannot find {self.firefox}")
 
             mozversion.get_version(self.firefox)
 
@@ -94,7 +94,7 @@ class Runner:
         if shutil.which(self.geckodriver) is None and not os.path.exists(
             self.geckodriver
         ):
-            raise IOError(f"Cannot find {self.geckodriver}")
+            raise OSError(f"Cannot find {self.geckodriver}")
 
         if not self.skip_logs:
             try:
