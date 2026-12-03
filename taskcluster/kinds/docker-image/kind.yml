@@ -286,6 +286,8 @@ tasks:
         symbol: I(deb13-base)
         definition: debian-base
         parent: debian13-raw
+        packages:
+            - deb13-mercurial
     debian13-amd64-build:
         symbol: I(deb13)
         parent: debian13-base

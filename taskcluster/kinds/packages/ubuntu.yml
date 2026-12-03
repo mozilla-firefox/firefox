@@ -122,12 +122,18 @@ ub22-mercurial:
         symbol: Ub22(hg)
     run:
         tarball:
-            url: https://www.mercurial-scm.org/release/mercurial-6.8.1.tar.gz
-            sha256: 030e8a7a6d590e4eaeb403ee25675615cd80d236f3ab8a0b56dcc84181158b05
+            url: https://www.mercurial-scm.org/release/mercurial-7.2.6.tar.gz
+            sha256: 925cae0dda1a97406ef999e53c92a1d18ef375add42e2d35415bf48115a31799
         dist: jammy
         pre-build-command: >-
+            apt-get install -y python3-venv &&
+            python3 -m venv --system-site-packages /tmp/hgvenv &&
+            /tmp/hgvenv/bin/pip install --upgrade 'setuptools>=77' 'setuptools-scm>=8.1.0' &&
+            export PATH=/tmp/hgvenv/bin:$PATH &&
             cp -r contrib/packaging/debian debian &&
-            sed -i -e "s/__VERSION__/$(awk -F\" '$2 {print $2}' mercurial/__version__.py)-1.ub22moz1/" \
+            sed -i 's/$(MAKE) all/$(PYTHON) setup.py build/' debian/rules &&
+            sed -i 's,--install-layout=deb,--install-layout=deb --prefix=/usr,' debian/rules &&
+            sed -i -e "s/__VERSION__/$(awk -F\' '/^__version__ = / {print $2}' mercurial/__version__.py)-1.ub22moz1/" \
                          -e "s/__DATE__/$(date --rfc-2822)/" \
                          -e "s/__CODENAME__/jammy/" debian/changelog
 
@@ -138,13 +144,19 @@ ub22-arm64-mercurial:
         symbol: Ub22a64(hg)
     run:
         tarball:
-            url: https://www.mercurial-scm.org/release/mercurial-6.4.3.tar.gz
-            sha256: a77fb62d325934a83a00b2fc6db109f44c67b86768fc40490366f513640c7f64
+            url: https://www.mercurial-scm.org/release/mercurial-7.2.6.tar.gz
+            sha256: 925cae0dda1a97406ef999e53c92a1d18ef375add42e2d35415bf48115a31799
         dist: jammy
         arch: arm64
         pre-build-command: >-
+            apt-get install -y python3-venv &&
+            python3 -m venv --system-site-packages /tmp/hgvenv &&
+            /tmp/hgvenv/bin/pip install --upgrade 'setuptools>=77' 'setuptools-scm>=8.1.0' &&
+            export PATH=/tmp/hgvenv/bin:$PATH &&
             cp -r contrib/packaging/debian debian &&
-            sed -i -e "s/__VERSION__/$(awk -F\" '$2 {print $2}' mercurial/__version__.py)-1.ub22moz1/" \
+            sed -i 's/$(MAKE) all/$(PYTHON) setup.py build/' debian/rules &&
+            sed -i 's,--install-layout=deb,--install-layout=deb --prefix=/usr,' debian/rules &&
+            sed -i -e "s/__VERSION__/$(awk -F\' '/^__version__ = / {print $2}' mercurial/__version__.py)-1.ub22moz1/" \
                          -e "s/__DATE__/$(date --rfc-2822)/" \
                          -e "s/__CODENAME__/jammy/" debian/changelog
 
@@ -180,12 +192,18 @@ ub24-mercurial:
         symbol: Ub24(hg)
     run:
         tarball:
-            url: https://www.mercurial-scm.org/release/mercurial-6.8.1.tar.gz
-            sha256: 030e8a7a6d590e4eaeb403ee25675615cd80d236f3ab8a0b56dcc84181158b05
+            url: https://www.mercurial-scm.org/release/mercurial-7.2.6.tar.gz
+            sha256: 925cae0dda1a97406ef999e53c92a1d18ef375add42e2d35415bf48115a31799
         dist: noble
         pre-build-command: >-
+            apt-get install -y python3-venv &&
+            python3 -m venv --system-site-packages /tmp/hgvenv &&
+            /tmp/hgvenv/bin/pip install --upgrade 'setuptools>=77' 'setuptools-scm>=8.1.0' &&
+            export PATH=/tmp/hgvenv/bin:$PATH &&
             cp -r contrib/packaging/debian debian &&
-            sed -i -e "s/__VERSION__/$(awk -F\" '$2 {print $2}' mercurial/__version__.py)-1.ub24moz1/" \
+            sed -i 's/$(MAKE) all/$(PYTHON) setup.py build/' debian/rules &&
+            sed -i 's,--install-layout=deb,--install-layout=deb --prefix=/usr,' debian/rules &&
+            sed -i -e "s/__VERSION__/$(awk -F\' '/^__version__ = / {print $2}' mercurial/__version__.py)-1.ub24moz1/" \
                          -e "s/__DATE__/$(date --rfc-2822)/" \
                          -e "s/__CODENAME__/noble/" debian/changelog
 
@@ -196,12 +214,18 @@ ub24-arm64-mercurial:
         symbol: Ub24a64(hg)
     run:
         tarball:
-            url: https://www.mercurial-scm.org/release/mercurial-6.8.1.tar.gz
-            sha256: 030e8a7a6d590e4eaeb403ee25675615cd80d236f3ab8a0b56dcc84181158b05
+            url: https://www.mercurial-scm.org/release/mercurial-7.2.6.tar.gz
+            sha256: 925cae0dda1a97406ef999e53c92a1d18ef375add42e2d35415bf48115a31799
         dist: noble
         arch: arm64
         pre-build-command: >-
+            apt-get install -y python3-venv &&
+            python3 -m venv --system-site-packages /tmp/hgvenv &&
+            /tmp/hgvenv/bin/pip install --upgrade 'setuptools>=77' 'setuptools-scm>=8.1.0' &&
+            export PATH=/tmp/hgvenv/bin:$PATH &&
             cp -r contrib/packaging/debian debian &&
-            sed -i -e "s/__VERSION__/$(awk -F\" '$2 {print $2}' mercurial/__version__.py)-1.ub24moz1/" \
+            sed -i 's/$(MAKE) all/$(PYTHON) setup.py build/' debian/rules &&
+            sed -i 's,--install-layout=deb,--install-layout=deb --prefix=/usr,' debian/rules &&
+            sed -i -e "s/__VERSION__/$(awk -F\' '/^__version__ = / {print $2}' mercurial/__version__.py)-1.ub24moz1/" \
                          -e "s/__DATE__/$(date --rfc-2822)/" \
                          -e "s/__CODENAME__/noble/" debian/changelog

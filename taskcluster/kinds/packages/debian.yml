@@ -15,13 +15,37 @@ deb12-mercurial:
         using: debian-package
         dist: bookworm
         tarball:
-            url: https://www.mercurial-scm.org/release/mercurial-6.8.1.tar.gz
-            sha256: 030e8a7a6d590e4eaeb403ee25675615cd80d236f3ab8a0b56dcc84181158b05
+            url: https://www.mercurial-scm.org/release/mercurial-7.2.6.tar.gz
+            sha256: 925cae0dda1a97406ef999e53c92a1d18ef375add42e2d35415bf48115a31799
         pre-build-command: >-
+            apt-get install -y python3-venv &&
+            python3 -m venv --system-site-packages /tmp/hgvenv &&
+            /tmp/hgvenv/bin/pip install --upgrade 'setuptools>=77' 'setuptools-scm>=8.1.0' &&
+            export PATH=/tmp/hgvenv/bin:$PATH &&
             cp -r contrib/packaging/debian debian &&
-            sed -i -e "s/__VERSION__/$(awk -F\" '$2 {print $2}' mercurial/__version__.py)-1.deb12moz1/" \
+            sed -i 's/$(MAKE) all/$(PYTHON) setup.py build/' debian/rules &&
+            sed -i 's,--install-layout=deb,--install-layout=deb --prefix=/usr,' debian/rules &&
+            sed -i -e "s/__VERSION__/$(awk -F\' '/^__version__ = / {print $2}' mercurial/__version__.py)-1.deb12moz1/" \
                          -e "s/__DATE__/$(date --rfc-2822)/" \
                          -e "s/__CODENAME__/bookworm/" debian/changelog
+
+deb13-mercurial:
+    description: "Modern Mercurial for Debian trixie"
+    treeherder:
+        symbol: Deb13(hg)
+    run:
+        using: debian-package
+        dist: trixie
+        tarball:
+            url: https://www.mercurial-scm.org/release/mercurial-7.2.6.tar.gz
+            sha256: 925cae0dda1a97406ef999e53c92a1d18ef375add42e2d35415bf48115a31799
+        pre-build-command: >-
+            cp -r contrib/packaging/debian debian &&
+            sed -i 's/$(MAKE) all/$(PYTHON) setup.py build/' debian/rules &&
+            sed -i 's/^ dh-python,/ dh-python,\n python3-setuptools,\n python3-setuptools-scm,/' debian/control &&
+            sed -i -e "s/__VERSION__/$(awk -F\' '/^__version__ = / {print $2}' mercurial/__version__.py)-1.deb13moz1/" \
+                         -e "s/__DATE__/$(date --rfc-2822)/" \
+                         -e "s/__CODENAME__/trixie/" debian/changelog
 
 deb12-valgrind:
     description: "Valgrind for Debian bookworm"
