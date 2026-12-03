@@ -10,16 +10,6 @@ async function addTestConversations(pageUrl) {
   }
 }
 
-async function cleanUpAllConversations() {
-  let conversations = await ChatStore.findRecentConversations(100);
-  while (conversations.length) {
-    for (const conv of conversations) {
-      await ChatStore.deleteConversationById(conv.id);
-    }
-    conversations = await ChatStore.findRecentConversations(100);
-  }
-}
-
 async function openHistoryMenu() {
   const historyMenu = gAiWindow.document.getElementById("historyMenuPopup");
   Assert.ok(!!historyMenu, "History menu popup should be in DOM");
@@ -86,7 +76,7 @@ describe("recent chats", () => {
   });
 
   afterEach(async () => {
-    await cleanUpAllConversations();
+    await ChatStore.deleteAllConversations();
     await BrowserTestUtils.closeWindow(gAiWindow);
     gAiWindow = null;
   });
