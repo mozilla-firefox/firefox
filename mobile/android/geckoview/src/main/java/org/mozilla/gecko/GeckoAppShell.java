@@ -70,6 +70,7 @@ import org.mozilla.gecko.util.HardwareUtils;
 import org.mozilla.gecko.util.InputDeviceUtils;
 import org.mozilla.gecko.util.ProxySelector;
 import org.mozilla.gecko.util.ThreadUtils;
+import org.mozilla.gecko.xpidl.nsINetworkLinkService;
 import org.mozilla.geckoview.BuildConfig;
 import org.mozilla.geckoview.CrashHandler;
 import org.mozilla.geckoview.R;
@@ -202,16 +203,6 @@ public class GeckoAppShell {
   public static final int WPL_STATE_STOP = 0x00000010;
   public static final int WPL_STATE_IS_DOCUMENT = 0x00020000;
   public static final int WPL_STATE_IS_NETWORK = 0x00040000;
-
-  /* Keep in sync with constants found here:
-    http://searchfox.org/firefox-main/source/netwerk/base/nsINetworkLinkService.idl
-  */
-  public static final int LINK_TYPE_UNKNOWN = 0;
-  public static final int LINK_TYPE_ETHERNET = 1;
-  public static final int LINK_TYPE_USB = 2;
-  public static final int LINK_TYPE_WIFI = 3;
-  public static final int LINK_TYPE_WIMAX = 4;
-  public static final int LINK_TYPE_MOBILE = 9;
 
   public static final String PREFS_OOM_EXCEPTION = "OOMException";
 
@@ -821,21 +812,21 @@ public class GeckoAppShell {
     ensureConnectivityManager();
     final NetworkInfo info = sConnectivityManager.getActiveNetworkInfo();
     if (info == null) {
-      return LINK_TYPE_UNKNOWN;
+      return nsINetworkLinkService.LINK_TYPE_UNKNOWN;
     }
 
     switch (info.getType()) {
       case ConnectivityManager.TYPE_ETHERNET:
-        return LINK_TYPE_ETHERNET;
+        return nsINetworkLinkService.LINK_TYPE_ETHERNET;
       case ConnectivityManager.TYPE_WIFI:
-        return LINK_TYPE_WIFI;
+        return nsINetworkLinkService.LINK_TYPE_WIFI;
       case ConnectivityManager.TYPE_WIMAX:
-        return LINK_TYPE_WIMAX;
+        return nsINetworkLinkService.LINK_TYPE_WIMAX;
       case ConnectivityManager.TYPE_MOBILE:
-        return LINK_TYPE_MOBILE;
+        return nsINetworkLinkService.LINK_TYPE_MOBILE;
       default:
         Log.w(LOGTAG, "Ignoring the current network type.");
-        return LINK_TYPE_UNKNOWN;
+        return nsINetworkLinkService.LINK_TYPE_UNKNOWN;
     }
   }
 

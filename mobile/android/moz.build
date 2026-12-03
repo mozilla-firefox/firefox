@@ -56,6 +56,17 @@ GeneratedFile(
     inputs=["geckoview/src/main/java/org/mozilla/gecko/util/XPCOMError.jinja"],
 )
 
+include("/xpcom/idl-parser/xpidl/templates.mozbuild")
+
+XPIDLJavaConstants(
+    "geckoview/src/main/java",
+    "org.mozilla.gecko.xpidl",
+    [
+        "/netwerk/base/nsINetworkLinkService.idl",
+        "/xpcom/base/nsISupports.idl",
+    ],
+)
+
 GeneratedFile(
     "geckoview/src/main/java/org/mozilla/geckoview/CrashReport.java",
     script="/toolkit/crashreporter/annotations/generate.py",
