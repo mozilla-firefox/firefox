@@ -542,7 +542,15 @@ class XPIState {
     ) {
       this.lastModifiedTime = saved.currentModifiedTime;
     } else if (saved.currentModifiedTime === null) {
-      this.missing = true;
+      // AddonManagerStartup looks for the add-on file in the location's
+      // previous directory, not in the one it has been relocated to.
+      // Only a DirectoryLocation can be relocated, and the states it saves
+      // always have a path, so this.file is set here.
+      if (isRelocatedLocation && this.file.exists()) {
+        this.getModTime(this.file);
+      } else {
+        this.missing = true;
+      }
     }
   }
 
