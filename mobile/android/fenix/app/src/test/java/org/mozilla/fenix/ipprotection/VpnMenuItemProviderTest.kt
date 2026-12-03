@@ -28,6 +28,7 @@ import mozilla.components.compose.menu.data.MenuItemTitle
 import mozilla.components.compose.menu.data.StandardMenuItem
 import mozilla.components.compose.menu.ui.MenuItemIconRes
 import mozilla.components.compose.menu.ui.MenuItemState
+import mozilla.components.concept.engine.ipprotection.CurrentAuthProvider
 import mozilla.components.concept.engine.ipprotection.ServiceState
 import mozilla.components.feature.ipprotection.store.IPProtectionAction
 import mozilla.components.feature.ipprotection.store.IPProtectionStore
@@ -191,24 +192,28 @@ class VpnMenuItemProviderTest {
 
     @Test
     fun `GIVEN IP protection is off WHEN toggling it THEN turn it on and keep the menu open`() = runTest {
-        val store = spyk(eligibleStore(Authorized.Idle))
+        val store = spyk(eligibleStore(proxyStatus = Authorized.Idle, authProvider = CurrentAuthProvider.Fxa))
 
         provider(store).onEvent(MenuAction.IPProtectionToggle, menu)
 
         verify { store.dispatch(IPProtectionAction.ActivationAction.Toggle) }
         assertFalse(menu.isUsed)
-        assertNotNull(Vpn.menuTurnedOn.testGetValue())
+        val event = Vpn.menuTurnedOn.testGetValue()?.firstOrNull()
+        assertNotNull(event)
+        assertEquals(mapOf("auth_provider" to "fxa"), event.extra)
     }
 
     @Test
     fun `GIVEN IP protection is on WHEN toggling it THEN turn it off and keep the menu open`() = runTest {
-        val store = spyk(eligibleStore(Authorized.Active))
+        val store = spyk(eligibleStore(proxyStatus = Authorized.Active, authProvider = CurrentAuthProvider.Gpi))
 
         provider(store).onEvent(MenuAction.IPProtectionToggle, menu)
 
         verify { store.dispatch(IPProtectionAction.ActivationAction.Toggle) }
         assertFalse(menu.isUsed)
-        assertNotNull(Vpn.menuTurnedOff.testGetValue())
+        val event = Vpn.menuTurnedOff.testGetValue()?.firstOrNull()
+        assertNotNull(event)
+        assertEquals(mapOf("auth_provider" to "gpi"), event.extra)
     }
 
     @Test
@@ -310,12 +315,16 @@ class VpnMenuItemProviderTest {
         target: MenuTarget = MenuTarget.BrowserTab,
     ) = VpnMenuItemProvider(ipProtectionStore = ipProtectionStore, target = target, scope = backgroundScope)
 
-    private fun eligibleStore(proxyStatus: ProxyStatus) =
+    private fun eligibleStore(
+        proxyStatus: ProxyStatus,
+        authProvider: CurrentAuthProvider = CurrentAuthProvider.Unknown,
+    ) =
         IPProtectionStore(
             IPProtectionState(
                 eligibilityStatus = EligibilityStatus.Eligible,
                 serviceStatus = ServiceState.Ready,
                 proxyStatus = proxyStatus,
+                currentAuthProvider = authProvider,
             )
         )
 
