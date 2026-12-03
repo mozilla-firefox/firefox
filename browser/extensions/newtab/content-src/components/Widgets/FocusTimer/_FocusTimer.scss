@@ -45,13 +45,14 @@
 
   // @nova-cleanup(remove-conditional): Once Nova ships, hoist these rules to the root selector
   .nova-enabled & {
-    --timer-focus-color: var(--color-orange-30, #FF8D5B);
-    --timer-break-color: var(--color-violet-50, #764EDD);
+    // Ring colors meet the 3:1 non-text contrast minimum against the card.
+    --timer-focus-color: light-dark(var(--color-orange-50), var(--color-orange-30));
+    --timer-break-color: light-dark(var(--color-violet-50), var(--color-violet-40));
     // Figma celebration palette; no matching design-system token.
     --timer-celebration-leading: #B89CFF;
     --timer-celebration-trailing: #FF9565;
     // Diverges from --border-color for dark-mode contrast on translucent surfaces.
-    --timer-ring-idle-color: light-dark(var(--color-gray-20), var(--color-gray-30));
+    --timer-ring-idle-color: light-dark(var(--color-gray-40), var(--color-gray-20));
     // Newtab-scoped tokens for the small timer (no design-system equivalents).
     --timer-small-ring-size: 60px;
     --timer-small-ring-thickness: 10.75px;
@@ -461,13 +462,6 @@
 
   to {
     opacity: 0;
-  }
-}
-
-@media (prefers-color-scheme: dark) {
-  .nova-enabled .focus-timer {
-    --timer-focus-color: var(--color-orange-30, #FF8D5B);
-    --timer-break-color: var(--color-violet-50, #764EDD);
   }
 }
 
