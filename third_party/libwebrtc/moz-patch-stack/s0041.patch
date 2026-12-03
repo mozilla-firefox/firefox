@@ -18,7 +18,7 @@ Mercurial Revision: https://hg.mozilla.org/mozilla-central/rev/99267b6d193fbcb3e
  9 files changed, 25 insertions(+), 16 deletions(-)
 
 diff --git a/call/video_receive_stream.h b/call/video_receive_stream.h
-index 2cf854da97..6536d12812 100644
+index eed750e162..a0fd8dc401 100644
 --- a/call/video_receive_stream.h
 +++ b/call/video_receive_stream.h
 @@ -180,10 +180,11 @@ class VideoReceiveStreamInterface : public MediaReceiveStreamInterface {
@@ -153,7 +153,7 @@ index 7dc475c953..88dafc92b9 100644
   private:
    // Implements RtpVideoFrameReceiver.
 diff --git a/video/video_receive_stream2.cc b/video/video_receive_stream2.cc
-index f374e5778d..9901d1d6f5 100644
+index b5d0e1660e..6b013a4000 100644
 --- a/video/video_receive_stream2.cc
 +++ b/video/video_receive_stream2.cc
 @@ -748,7 +748,8 @@ VideoReceiveStreamInterface::Stats VideoReceiveStream2::GetStats() const {

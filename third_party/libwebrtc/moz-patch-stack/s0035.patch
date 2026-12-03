@@ -146,10 +146,10 @@ index 2f4565bd33..7d4ceaa20f 100644
  
      // Receive-side RTT.
 diff --git a/call/video_receive_stream.cc b/call/video_receive_stream.cc
-index 0ebf90a903..76e6989a20 100644
+index ebf4a5bf8b..da2655bb15 100644
 --- a/call/video_receive_stream.cc
 +++ b/call/video_receive_stream.cc
-@@ -182,6 +182,8 @@ std::string VideoReceiveStreamInterface::Config::Rtp::ToString() const {
+@@ -184,6 +184,8 @@ std::string VideoReceiveStreamInterface::Config::Rtp::ToString() const {
    }
    ss << "}";
    ss << ", sframe_required: " << (sframe_options.required ? "true" : "false");
@@ -159,7 +159,7 @@ index 0ebf90a903..76e6989a20 100644
    return ss.Release();
  }
 diff --git a/call/video_receive_stream.h b/call/video_receive_stream.h
-index e497f51876..4b789c66c1 100644
+index 8e40bd3614..065866c5ef 100644
 --- a/call/video_receive_stream.h
 +++ b/call/video_receive_stream.h
 @@ -23,6 +23,7 @@

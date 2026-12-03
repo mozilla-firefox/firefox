@@ -114,7 +114,7 @@ index 4cb1d56149..cdc2a02b41 100644
    absl::InlinedVector<uint32_t, 4> new_continuous_temporal_units_;
  };
 diff --git a/call/video_receive_stream.h b/call/video_receive_stream.h
-index 6536d12812..9e09041573 100644
+index a0fd8dc401..b11230bf37 100644
 --- a/call/video_receive_stream.h
 +++ b/call/video_receive_stream.h
 @@ -123,6 +123,8 @@ class VideoReceiveStreamInterface : public MediaReceiveStreamInterface {
@@ -272,7 +272,7 @@ index 88dafc92b9..305c3312c5 100644
    bool sframe_required_by_negotiation_ RTC_GUARDED_BY(network_queue_) = false;
    std::unique_ptr<SframeVideoReceiveDelegate> sframe_delegate_
 diff --git a/video/video_receive_stream2.cc b/video/video_receive_stream2.cc
-index 9901d1d6f5..2a7adec3d6 100644
+index 6b013a4000..23a1d5cc96 100644
 --- a/video/video_receive_stream2.cc
 +++ b/video/video_receive_stream2.cc
 @@ -273,6 +273,7 @@ VideoReceiveStream2::VideoReceiveStream2(

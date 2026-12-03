@@ -435,7 +435,7 @@ index ff5938334e..4b20b6420a 100644
    deps = [
      ":audio_sender_interface",
 diff --git a/call/video_receive_stream.h b/call/video_receive_stream.h
-index 65cf9ce640..834225971a 100644
+index dfb84d3b93..3380507e3b 100644
 --- a/call/video_receive_stream.h
 +++ b/call/video_receive_stream.h
 @@ -248,6 +248,8 @@ class VideoReceiveStreamInterface : public MediaReceiveStreamInterface {

@@ -11,7 +11,7 @@ Mercurial Revision: https://hg.mozilla.org/mozilla-central/rev/7330681cf4de6d8dd
  2 files changed, 4 insertions(+), 1 deletion(-)
 
 diff --git a/call/video_receive_stream.h b/call/video_receive_stream.h
-index 3b8cd06c03..e497f51876 100644
+index 2c34083e33..8e40bd3614 100644
 --- a/call/video_receive_stream.h
 +++ b/call/video_receive_stream.h
 @@ -252,6 +252,9 @@ class VideoReceiveStreamInterface : public MediaReceiveStreamInterface {

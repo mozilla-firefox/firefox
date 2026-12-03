@@ -53,7 +53,7 @@ index 54cbc22221..7dc475c953 100644
    // Implements RtpVideoFrameReceiver.
    void ManageFrame(std::unique_ptr<RtpFrameObject> frame) override;
 diff --git a/video/video_receive_stream2.cc b/video/video_receive_stream2.cc
-index 7c3e959818..f374e5778d 100644
+index d28a1daa49..b5d0e1660e 100644
 --- a/video/video_receive_stream2.cc
 +++ b/video/video_receive_stream2.cc
 @@ -742,6 +742,14 @@ VideoReceiveStreamInterface::Stats VideoReceiveStream2::GetStats() const {

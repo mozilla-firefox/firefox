@@ -19,7 +19,7 @@ Bug 1654112 - Replace custom upstream code for remote received audio stats with 
  6 files changed, 15 insertions(+), 7 deletions(-)
 
 diff --git a/call/video_receive_stream.h b/call/video_receive_stream.h
-index 65ea3cfe6b..3b8cd06c03 100644
+index 21ccde6cf1..2c34083e33 100644
 --- a/call/video_receive_stream.h
 +++ b/call/video_receive_stream.h
 @@ -181,6 +181,7 @@ class VideoReceiveStreamInterface : public MediaReceiveStreamInterface {
