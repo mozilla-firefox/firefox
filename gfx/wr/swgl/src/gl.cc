@@ -3008,6 +3008,13 @@ void DrawElementsInstanced(GLenum mode, GLsizei count, GLenum type,
     assert(colortex.width == depthtex.width &&
            colortex.height == depthtex.height);
     assert(colortex.offset == depthtex.offset);
+    // The rasterizer walks the depth buffer with the colour buffer's bounds.
+    if (depthtex.internal_format != GL_DEPTH_COMPONENT24 ||
+        colortex.width != depthtex.width ||
+        colortex.height != depthtex.height ||
+        !(colortex.offset == depthtex.offset)) {
+      return;
+    }
   }
 
   // debugf("current_vertex_array %d\n", ctx->current_vertex_array);
