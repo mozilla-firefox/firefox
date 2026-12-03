@@ -173,6 +173,8 @@ DIRS += [
     "/third_party/libwebrtc/common_audio/common_audio_c_gn",
     "/third_party/libwebrtc/common_audio/common_audio_cc_gn",
     "/third_party/libwebrtc/common_audio/common_audio_gn",
+    "/third_party/libwebrtc/common_audio/cross_correlation_gn",
+    "/third_party/libwebrtc/common_audio/downsample_fast_gn",
     "/third_party/libwebrtc/common_audio/min_max_operations_gn",
     "/third_party/libwebrtc/common_audio/sinc_resampler_gn",
     "/third_party/libwebrtc/common_audio/third_party/ooura/fft_size_128_gn",
@@ -600,14 +602,12 @@ if CONFIG["OS_TARGET"] == "WINNT":
 if CONFIG["TARGET_CPU"] == "aarch64":
 
     DIRS += [
-        "/third_party/libwebrtc/common_audio/common_audio_neon_c_gn",
         "/third_party/libwebrtc/common_audio/common_audio_neon_gn"
     ]
 
 if CONFIG["TARGET_CPU"] == "arm":
 
     DIRS += [
-        "/third_party/libwebrtc/common_audio/common_audio_neon_c_gn",
         "/third_party/libwebrtc/common_audio/common_audio_neon_gn",
         "/third_party/libwebrtc/rtc_base/system/asm_defines_gn"
     ]
