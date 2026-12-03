@@ -9,10 +9,10 @@ Mercurial Revision: https://hg.mozilla.org/mozilla-central/rev/26c916591791b13a3
  1 file changed, 1 insertion(+), 1 deletion(-)
 
 diff --git a/call/rtp_config.cc b/call/rtp_config.cc
-index e86a5a66a6..fac8abab85 100644
+index de242b3fa9..45da28bd0b 100644
 --- a/call/rtp_config.cc
 +++ b/call/rtp_config.cc
-@@ -254,7 +254,7 @@ RtpStreamConfig RtpConfig::GetStreamConfig(size_t index) const {
+@@ -256,7 +256,7 @@ RtpStreamConfig RtpConfig::GetStreamConfig(size_t index) const {
    stream_config.raw_payload = raw_payload;
    if (!rtx.ssrcs.empty()) {
      RTC_DCHECK_EQ(ssrcs.size(), rtx.ssrcs.size());
