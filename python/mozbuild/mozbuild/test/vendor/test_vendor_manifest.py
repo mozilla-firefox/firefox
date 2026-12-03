@@ -28,7 +28,11 @@ from mozbuild.vendor.rewrite_mozbuild import (
     MozBuildFileNotListedException,
     MozBuildRewriteException,
 )
-from mozbuild.vendor.vendor_manifest import VendorManifest, _replace_in_file
+from mozbuild.vendor.vendor_manifest import (
+    MozBuildUpdateError,
+    VendorManifest,
+    _replace_in_file,
+)
 
 
 @pytest.mark.parametrize(
@@ -355,7 +359,7 @@ def test_update_moz_build_only_touches_tracked_file_types(add_file, remove_file)
     "exception,expectation",
     [
         (MozBuildFileNotListedException("unlisted"), does_not_raise()),
-        (MozBuildRewriteException("unparseable"), pytest.raises(SystemExit)),
+        (MozBuildRewriteException("unparseable"), pytest.raises(MozBuildUpdateError)),
     ],
 )
 @mock.patch(
@@ -499,7 +503,7 @@ def test_update_moz_build_moved_files(
         diff_filter
     ]
 
-    with pytest.raises(SystemExit) if reported else does_not_raise():
+    with pytest.raises(MozBuildUpdateError) if reported else does_not_raise():
         vm.update_moz_build("third_party/foo", "third_party/foo", False)
 
     assert {
@@ -914,14 +918,34 @@ def test_moz_build_error_still_records_the_revision(stage_repo):
     manifest = _stage_manifest([{"name": "fetch"}])
 
     with mock.patch.object(
-        VendorManifest, "update_moz_build", side_effect=SystemExit(-1)
+        VendorManifest, "update_moz_build", side_effect=MozBuildUpdateError()
     ):
-        with pytest.raises(SystemExit):
+        with pytest.raises(MozBuildUpdateError):
             _vendor(vm, manifest, [0])
 
     assert "  revision: new\n" in (repo / "lib" / "moz.yaml").read_text()
 
 
+@pytest.mark.skipif(shutil.which("git") is None, reason="requires git")
+def test_moz_build_error_names_the_stage(stage_repo):
+    vm, repo = stage_repo
+    manifest = _stage_manifest([
+        {"name": "fetch"},
+        {"name": "regen", "actions": [{"action": "delete-path", "path": "a.txt"}]},
+    ])
+
+    with mock.patch.object(
+        VendorManifest, "update_moz_build", side_effect=[None, MozBuildUpdateError()]
+    ):
+        with pytest.raises(MozBuildUpdateError):
+            _vendor(vm, manifest, [0, 1])
+
+    assert "Stage 2/2 (regen) failed." in vm.messages
+
+
+@mock.patch(
+    "mozbuild.vendor.vendor_manifest.moz_build_mentions_file", new=lambda *args: True
+)
 @mock.patch("mozbuild.vendor.vendor_manifest.remove_file_from_moz_build_file")
 @mock.patch("mozbuild.vendor.vendor_manifest.add_file_to_moz_build_file")
 def test_update_moz_build_sees_only_its_stage(add_file, remove_file, tmp_path):
@@ -947,7 +971,7 @@ def test_update_moz_build_sees_only_its_stage(add_file, remove_file, tmp_path):
     before = ({earlier, dropped}, {restored, removed_earlier})
     # This stage removed dropped.c and gone.c, restored restored.c, and added now.c
     changed = {"A": [earlier, now], "D": [removed_earlier, gone]}
-    vm.repository.get_changed_files.side_effect = lambda diff_filter: changed[
+    vm.repository.get_changed_files.side_effect = lambda diff_filter, mode: changed[
         diff_filter
     ]
 

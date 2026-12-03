@@ -379,7 +379,11 @@ class JujutsuRepository(Repository):
 
         self._run("restore", "--", str(path))
 
-    def commit(self, message, author=None, date=None, paths=None):
+    def commit(
+        self, message, author=None, date=None, paths=None, include_unstaged=False
+    ):
+        # jj always commits every change to a tracked file, so include_unstaged
+        # changes nothing
         run_kwargs = {}
         cmd = ["commit", "--message", message]
         if date:

@@ -37,24 +37,25 @@ done
 
 for FILE in "${UPDATEBOT_YAML_FILES[@]}"; do
 	REVISION=$(yq eval ".origin.revision" $FILE)
-	HAS_PATCHES=$(yq eval ".vendoring.patches | (. != null)" $FILE)
-	
+	STAGES=$(yq eval ".vendoring.stages | length" $FILE)
+
 	echo "$FILE - $REVISION"
-	if [[ $HAS_PATCHES == "false" ]]; then
-		./mach vendor $FILE --force --revision $REVISION
-		if [[ $? == 1 ]]; then
-			exit 1
-		fi
+	# A library with one stage, or none, needs no --stage
+	if [[ $STAGES -gt 1 ]]; then
+		FIRST_STAGE="--stage 1"
 	else
-		./mach vendor $FILE --force --revision $REVISION --patch-mode=none
-		if [[ $? == 1 ]]; then
-			exit 1
-		fi
-		./mach vendor $FILE --force --revision $REVISION --patch-mode=only --ignore-modified
-		if [[ $? == 1 ]]; then
-			exit 1
-		fi
+		FIRST_STAGE=""
 	fi
+	./mach vendor $FILE --force --revision $REVISION $FIRST_STAGE
+	if [[ $? == 1 ]]; then
+		exit 1
+	fi
+	for ((STAGE = 2; STAGE <= STAGES; STAGE++)); do
+		./mach vendor $FILE --stage $STAGE
+		if [[ $? == 1 ]]; then
+			exit 1
+		fi
+	done
 	hg revert .
 	hg purge
 done

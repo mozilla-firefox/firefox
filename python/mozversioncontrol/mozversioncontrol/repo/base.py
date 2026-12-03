@@ -405,15 +405,23 @@ class Repository(abc.ABC):
     def update(self, ref):
         """Update the working directory to the specified reference."""
 
-    def commit(self, message, author=None, date=None, paths=None):
+    def commit(
+        self, message, author=None, date=None, paths=None, include_unstaged=False
+    ):
         """Create a commit using the provided commit message. The author, date,
         and files/paths to be included may also be optionally provided. The
         message, author and date arguments must be strings, and are passed as-is
         to the commit command. Multiline commit messages are supported. The
         paths argument must be None or an array of strings that represents the
         set of files and folders to include in the commit.
+
+        include_unstaged also commits changes to tracked files that haven't been
+        staged, as Mercurial and jj always do. It can't be used with paths.
         """
         args = ["commit", "-m", message]
+        if include_unstaged and self.name == "git":
+            assert paths is None, "include_unstaged can't be used with paths"
+            args.append("--all")
         if author is not None:
             if self.name == "hg":
                 args = args + ["--user", author]
