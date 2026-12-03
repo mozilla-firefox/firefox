@@ -6,14 +6,14 @@
  * Implementation of all the disk I/O required by the Memory store
  */
 
-import { JSONFile } from "resource://gre/modules/JSONFile.sys.mjs";
+import { JSONFileStoreBase } from "moz-src:///browser/components/aiwindow/models/memories/JSONFileStoreBase.sys.mjs";
 import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 import {
   MEMORY_FILTER_COMPARATOR,
   MEMORY_FILTER_PREDICATES,
   MEMORY_FILTER_VALIDATORS,
   AGGREGATE_FIELD_REGEX,
-} from "moz-src:///browser/components/aiwindow/services/MemoryStoreConstants.sys.mjs";
+} from "moz-src:///browser/components/aiwindow/models/memories/MemoryStoreConstants.sys.mjs";
 import {
   HISTORY,
   CONVERSATION,
@@ -57,17 +57,21 @@ const MEMORY_STORE_VERSION = 2;
 // Observer notification topic
 const MEMORY_STORE_CHANGED = "memory-store-changed";
 
-// In-memory state
-let gState = {
-  memories: [],
-  meta: {
-    last_history_memory_ts: 0,
-    last_chat_memory_ts: 0,
-    last_session_memory_ts: 0,
-    last_generation_run_ts: 0,
-  },
-  version: MEMORY_STORE_VERSION,
-};
+/**
+ * @returns {object} The state of a store without memories.
+ */
+function makeEmptyState() {
+  return {
+    memories: [],
+    meta: {
+      last_history_memory_ts: 0,
+      last_chat_memory_ts: 0,
+      last_session_memory_ts: 0,
+      last_generation_run_ts: 0,
+    },
+    version: MEMORY_STORE_VERSION,
+  };
+}
 
 /**
  * Normalizes a raw source-IDs bundle to the canonical
@@ -130,11 +134,6 @@ function isComponentSummaries(v) {
     )
   );
 }
-
-// Whether we've finished initial load
-let gInitialized = false;
-let gInitPromise = null;
-let gJSONFile = null;
 
 const lazy = XPCOMUtils.declareLazy({
   // Where we store the file (choose something similar to sessionstore)
@@ -269,151 +268,144 @@ export function migrateMemoryStoreVersionOneToTwo(memories) {
 }
 
 /**
- * Internal helper to load (and possibly migrate) memory data from disk.
- *
- * @returns {Promise<void>}
+ * Stores memories in the profile. Data loads on first use. Mutations schedule
+ * a save and return without awaiting the write, which finishes at shutdown at
+ * the latest.
  */
-async function loadMemories() {
-  gJSONFile = new JSONFile({
-    path: lazy.gStorePath,
-    saveDelayMs: 1000,
-    compression: "lz4",
-    sanitizedBasename: "memories",
-  });
-
-  let markerData = null;
-  if (Services.profiler.IsActive()) {
-    let sizeLabel = "0 B";
-    try {
-      const stat = await IOUtils.stat(lazy.gStorePath);
-      sizeLabel = `${(stat.size / 1048576).toFixed(1)} MiB`;
-    } catch (_e) {}
-    markerData = { startTime: ChromeUtils.now(), sizeLabel };
-  }
-
-  try {
-    await gJSONFile.load();
-  } catch (ex) {
-    console.error("MemoryStore: failed to load state", ex);
-    // If load fails, fall back to default gState.
-    gJSONFile.data = gState;
-    gInitialized = true;
-    return;
-  } finally {
-    if (markerData) {
-      ChromeUtils.addProfilerMarker(
-        "SmartWindow",
-        { startTime: markerData.startTime },
-        `MemoryStore:load_db(${markerData.sizeLabel})`
-      );
-    }
-  }
-
-  // Normalize the loaded data into our expected shape.
-  const data = gJSONFile.data;
-  let isMemoriesMigrated = false;
-  if (!data || typeof data !== "object") {
-    gJSONFile.data = gState;
-  } else {
-    let memories;
-    // Handle backwards compatibility by converting memories stored in older schemas to the current version
-    if (data.version === MEMORY_STORE_VERSION && Array.isArray(data.memories)) {
-      memories = data.memories;
-    } else if (
-      typeof data.version === "number" &&
-      data.version === 1 &&
-      Array.isArray(data.memories)
-    ) {
-      memories = migrateMemoryStoreVersionOneToTwo(data.memories);
-      isMemoriesMigrated = true;
-      data.version = 2;
-    } else {
-      // All memory store JSONs are saved with a version number, but if something went wrong and it wasn't, clear the store
-      lazy.console.warn(
-        "Could not determine MemoryStore version; clearing saved memories"
-      );
-      memories = [];
-    }
-
-    // Add extra v2 schema fields
-    memories.map(mem => {
-      if (!mem.merge_count) {
-        mem.merge_count = 0;
-      }
-      return mem;
-    });
-
-    gState = {
-      memories,
-      meta: {
-        last_history_memory_ts: data.meta?.last_history_memory_ts || 0,
-        last_chat_memory_ts: data.meta?.last_chat_memory_ts || 0,
-        last_session_memory_ts: data.meta?.last_session_memory_ts || 0,
-        last_generation_run_ts: data.meta?.last_generation_run_ts || 0,
-      },
-      version:
-        typeof data.version === "number" ? data.version : MEMORY_STORE_VERSION,
-    };
-    // Ensure JSONFile.data points at our normalized state object.
-    gJSONFile.data = gState;
-
-    // If memories were migrated from an older schema, save
-    if (isMemoriesMigrated) {
-      gJSONFile?.saveSoon();
-      Services.obs.notifyObservers(null, MEMORY_STORE_CHANGED);
-    }
-  }
-
-  gInitialized = true;
-}
-
-// Public API object
-export const MemoryStore = {
+export class MemoryStoreImpl extends JSONFileStoreBase {
   // Observer notification topic
-  MEMORY_STORE_CHANGED,
+  MEMORY_STORE_CHANGED = MEMORY_STORE_CHANGED;
 
   // Embeddings cache for semantic memory search
-  embeddingsGenerator: null,
-  memoryEmbeddingsCache: null,
-  memoryCacheKey: null,
+  embeddingsGenerator = null;
+  memoryEmbeddingsCache = null;
+  memoryCacheKey = null;
+
+  /** @type {JSONFile} */
+  #file = null;
+  #state = makeEmptyState();
 
   /**
-   * Initialize the store: set up JSONFile and load from disk.
+   * @param {object} [options]
+   * @param {string} [options.path] - The file to load and save, by default
+   *   memories.json.lz4 in the profile.
+   * @param {nsIAsyncShutdownClient} [options.finalizeAt] - Writes pending
+   *   changes before it completes.
+   */
+  constructor({ path, finalizeAt } = {}) {
+    super({
+      path,
+      finalizeAt,
+      defaultPath: () => lazy.gStorePath,
+      fileOptions: { sanitizedBasename: "memories" },
+    });
+  }
+
+  /**
+   * Loads (and possibly migrates) memory data from disk.
    *
+   * @param {JSONFile} file
+   * @param {string} path
    * @returns {Promise<void>}
    */
-  async ensureInitialized() {
-    if (gInitialized) {
+  async loadFile(file, path) {
+    this.#file = file;
+
+    let markerData = null;
+    if (Services.profiler.IsActive()) {
+      let sizeLabel = "0 B";
+      try {
+        const stat = await IOUtils.stat(path);
+        sizeLabel = `${(stat.size / 1048576).toFixed(1)} MiB`;
+      } catch (_e) {}
+      markerData = { startTime: ChromeUtils.now(), sizeLabel };
+    }
+
+    try {
+      await this.#file.load();
+    } catch (ex) {
+      console.error("MemoryStore: failed to load state", ex);
+      // If load fails, fall back to the empty state.
+      this.#file.data = this.#state;
       return;
+    } finally {
+      if (markerData) {
+        ChromeUtils.addProfilerMarker(
+          "SmartWindow",
+          { startTime: markerData.startTime },
+          `MemoryStore:load_db(${markerData.sizeLabel})`
+        );
+      }
     }
 
-    if (!gInitPromise) {
-      gInitPromise = loadMemories();
-    }
+    // Normalize the loaded data into our expected shape.
+    const data = this.#file.data;
+    let isMemoriesMigrated = false;
+    if (!data || typeof data !== "object") {
+      this.#file.data = this.#state;
+    } else {
+      let memories;
+      // Handle backwards compatibility by converting memories stored in older schemas to the current version
+      if (
+        data.version === MEMORY_STORE_VERSION &&
+        Array.isArray(data.memories)
+      ) {
+        memories = data.memories;
+      } else if (
+        typeof data.version === "number" &&
+        data.version === 1 &&
+        Array.isArray(data.memories)
+      ) {
+        memories = migrateMemoryStoreVersionOneToTwo(data.memories);
+        isMemoriesMigrated = true;
+        data.version = 2;
+      } else {
+        // All memory store JSONs are saved with a version number, but if something went wrong and it wasn't, clear the store
+        lazy.console.warn(
+          "Could not determine MemoryStore version; clearing saved memories"
+        );
+        memories = [];
+      }
 
-    await gInitPromise;
-  },
+      // Add extra v2 schema fields
+      memories.map(mem => {
+        if (!mem.merge_count) {
+          mem.merge_count = 0;
+        }
+        return mem;
+      });
+
+      this.#state = {
+        memories,
+        meta: {
+          last_history_memory_ts: data.meta?.last_history_memory_ts || 0,
+          last_chat_memory_ts: data.meta?.last_chat_memory_ts || 0,
+          last_session_memory_ts: data.meta?.last_session_memory_ts || 0,
+          last_generation_run_ts: data.meta?.last_generation_run_ts || 0,
+        },
+        version:
+          typeof data.version === "number"
+            ? data.version
+            : MEMORY_STORE_VERSION,
+      };
+      // Ensure JSONFile.data points at our normalized state object.
+      this.#file.data = this.#state;
+
+      // If memories were migrated from an older schema, save
+      if (isMemoriesMigrated) {
+        this.#file?.saveSoon();
+        Services.obs.notifyObservers(null, MEMORY_STORE_CHANGED);
+      }
+    }
+  }
 
   /**
    * Request a debounced write of the current in-memory state to disk.
    */
   async requestSave() {
     await this.ensureInitialized();
-    gJSONFile?.saveSoon();
-  },
-
-  /**
-   * Force writing current in-memory state to disk immediately.
-   *
-   * This is intended for test only.
-   */
-  async testOnlyFlush() {
-    await this.ensureInitialized();
-    if (!gJSONFile) {
-      return;
-    }
-    await gJSONFile._save();
-  },
+    this.#file?.saveSoon();
+  }
 
   /**
    * @typedef {object} Memory
@@ -535,13 +527,13 @@ export const MemoryStore = {
         merge_count: memoryPartial.merge_count || 0,
       };
 
-      gState.memories.push(memory);
-      gJSONFile?.saveSoon();
+      this.#state.memories.push(memory);
+      this.#file?.saveSoon();
       Services.obs.notifyObservers(null, MEMORY_STORE_CHANGED);
     }
-    updateMemoriesCountMetric();
+    updateMemoriesCountMetric(this.#state);
     return memory;
-  },
+  }
 
   /**
    * Update an existing memory by id.
@@ -553,7 +545,7 @@ export const MemoryStore = {
   async updateMemory(id, updates) {
     await this.ensureInitialized();
 
-    const memory = gState.memories.find(i => i.id === id);
+    const memory = this.#state.memories.find(i => i.id === id);
     if (!memory) {
       return null;
     }
@@ -636,10 +628,10 @@ export const MemoryStore = {
 
     memory.updated_at ||= updates.updated_at || Date.now();
 
-    gJSONFile?.saveSoon();
+    this.#file?.saveSoon();
     Services.obs.notifyObservers(null, MEMORY_STORE_CHANGED);
     return memory;
-  },
+  }
 
   /**
    * Soft delete an memory (set is_deleted = true).
@@ -652,9 +644,9 @@ export const MemoryStore = {
   async softDeleteMemory(id) {
     let memory = await this.updateMemory(id, { is_deleted: true });
     Services.obs.notifyObservers(null, MEMORY_STORE_CHANGED);
-    updateMemoriesCountMetric();
+    updateMemoriesCountMetric(this.#state);
     return memory;
-  },
+  }
 
   /**
    * hard delete (remove from array).
@@ -668,23 +660,23 @@ export const MemoryStore = {
    */
   async hardDeleteMemory(id, trigger = null, inUse = null) {
     await this.ensureInitialized();
-    const idx = gState.memories.findIndex(i => i.id === id);
+    const idx = this.#state.memories.findIndex(i => i.id === id);
     if (idx === -1) {
       return false;
     }
-    gState.memories.splice(idx, 1);
-    gJSONFile?.saveSoon();
+    this.#state.memories.splice(idx, 1);
+    this.#file?.saveSoon();
     if (trigger) {
       Glean.smartWindow.memoryRemovedPanel.record({
-        memories: gState.memories.length,
+        memories: this.#state.memories.length,
         trigger,
         in_use: inUse,
       });
     }
     Services.obs.notifyObservers(null, MEMORY_STORE_CHANGED);
-    updateMemoriesCountMetric();
+    updateMemoriesCountMetric(this.#state);
     return true;
-  },
+  }
 
   /**
    * Computes a hash of memories for cache invalidation.
@@ -708,7 +700,7 @@ export const MemoryStore = {
     }
 
     return hash;
-  },
+  }
 
   /**
    * Clears the embeddings cache. Used for testing.
@@ -716,7 +708,7 @@ export const MemoryStore = {
   _clearEmbeddingsCache() {
     this.memoryEmbeddingsCache = null;
     this.memoryCacheKey = null;
-  },
+  }
 
   /**
    * Fetches relevant memories for a given user message using semantic similarity.
@@ -788,7 +780,7 @@ export const MemoryStore = {
       .filter(m => m.similarity >= similarityThreshold)
       .sort((a, b) => b.similarity - a.similarity)
       .slice(0, topK);
-  },
+  }
 
   /**
    * Expands a day list like "0-2,4" into a deduped array of day indices, dropping
@@ -815,7 +807,7 @@ export const MemoryStore = {
       }
     }
     return [...days].filter(day => day >= 0 && day < MEMORY_FRECENCY_MAX_DAYS);
-  },
+  }
 
   /**
    * Resolves a filter field against a memory.
@@ -843,7 +835,7 @@ export const MemoryStore = {
       (sum, day) => sum + (map[day] ?? 0),
       0
     );
-  },
+  }
 
   /**
    * Get all memories (optionally filtered and sorted).
@@ -899,7 +891,7 @@ export const MemoryStore = {
   } = {}) {
     await this.ensureInitialized();
 
-    let res = gState.memories;
+    let res = this.#state.memories;
 
     // Filter soft deletion first
     if (!includeSoftDeleted) {
@@ -970,7 +962,7 @@ export const MemoryStore = {
     }
 
     return res;
-  },
+  }
 
   /**
    * Get current meta block.
@@ -979,8 +971,8 @@ export const MemoryStore = {
    */
   async getMeta() {
     await this.ensureInitialized();
-    return structuredClone(gState.meta);
-  },
+    return structuredClone(this.#state.meta);
+  }
 
   /**
    * Update meta information (last timestamps, top_* info, etc).
@@ -995,7 +987,7 @@ export const MemoryStore = {
    */
   async updateMeta(partialMeta) {
     await this.ensureInitialized();
-    const meta = gState.meta;
+    const meta = this.#state.meta;
     const validatedProps = [
       ["last_history_memory_ts", v => Number.isFinite(v)],
       ["last_chat_memory_ts", v => Number.isFinite(v)],
@@ -1009,17 +1001,22 @@ export const MemoryStore = {
       }
     }
 
-    gJSONFile?.saveSoon();
-    updateMemoriesLastUpdatedMetric();
-  },
-};
+    this.#file?.saveSoon();
+    updateMemoriesLastUpdatedMetric(this.#state.meta);
+  }
+}
 
-function updateMemoriesCountMetric() {
+export const MemoryStore = new MemoryStoreImpl();
+
+/**
+ * @param {object} state - The store's memories and meta.
+ */
+function updateMemoriesCountMetric(state) {
   let historyCount = 0;
   let conversationCount = 0;
   let sessionCount = 0;
 
-  for (const memory of gState.memories) {
+  for (const memory of state.memories) {
     if (memory.is_deleted) {
       continue;
     }
@@ -1036,15 +1033,18 @@ function updateMemoriesCountMetric() {
   Glean.smartWindow.memoriesCount.conversation.set(conversationCount);
   Glean.smartWindow.memoriesCount.session.set(sessionCount);
 
-  updateMemoriesLastUpdatedMetric();
+  updateMemoriesLastUpdatedMetric(state.meta);
 }
 
-function updateMemoriesLastUpdatedMetric() {
+/**
+ * @param {object} meta - The store's meta.
+ */
+function updateMemoriesLastUpdatedMetric(meta) {
   const lastUpdated =
     Math.max(
-      gState.meta.last_history_memory_ts || 0,
-      gState.meta.last_chat_memory_ts || 0,
-      gState.meta.last_session_memory_ts || 0
+      meta.last_history_memory_ts || 0,
+      meta.last_chat_memory_ts || 0,
+      meta.last_session_memory_ts || 0
     ) || Date.now();
   if (!lastUpdated || lastUpdated <= 0) {
     return;

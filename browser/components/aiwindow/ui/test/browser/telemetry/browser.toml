@@ -1,0 +1,17 @@
+[DEFAULT]
+prefs = [
+  # A preloaded new tab can take the page openOnlyAIWindowTab opens.
+  "browser.newtab.preload=false",
+]
+support-files = [
+  "head.js",
+  "!/browser/components/aiwindow/ui/test/browser/head.js",
+]
+
+["browser_telemetry_memories.js"]
+
+["browser_telemetry_starters.js"]
+
+["browser_telemetry_storage.js"]
+
+["browser_telemetry_tools.js"]

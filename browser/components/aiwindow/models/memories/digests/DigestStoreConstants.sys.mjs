@@ -2,7 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-import { MEMORY_FILTER_COMPARATOR } from "moz-src:///browser/components/aiwindow/services/MemoryStoreConstants.sys.mjs";
+import { MEMORY_FILTER_COMPARATOR } from "moz-src:///browser/components/aiwindow/models/memories/MemoryStoreConstants.sys.mjs";
 
 // Digest fields that EQUAL_TO and IN accept
 const FILTER_EQUALITY_FIELDS = [

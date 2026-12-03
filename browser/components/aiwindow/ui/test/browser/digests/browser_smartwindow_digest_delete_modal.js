@@ -19,18 +19,7 @@ const { AITabStore } = ChromeUtils.importESModule(
 const MODAL_PAGE =
   "chrome://mochitests/content/browser/browser/components/aiwindow/ui/test/browser/digests/test_smartwindow_digest_delete_modal_page.html";
 
-const DIGEST_STORE_PATH = PathUtils.join(
-  PathUtils.profileDir,
-  "memories",
-  "digests.json.lz4"
-);
-
 const PAGE_SLUG = "digest-delete-modal-page";
-
-async function resetDigestStore() {
-  await DigestStore.testOnlyFlushAndResetCache();
-  await IOUtils.remove(DIGEST_STORE_PATH, { ignoreAbsent: true });
-}
 
 /**
  * Stores an enabled digest with a generated page.
@@ -105,7 +94,7 @@ describe("smartwindow-digest-delete-modal", () => {
     BrowserTestUtils.removeTab(tab);
     tab = win = deleteModal = digest = null;
     await AITabStore.deleteBySlug(PAGE_SLUG);
-    await resetDigestStore();
+    await deleteAllDigests();
   });
 
   describe("cancelling", () => {

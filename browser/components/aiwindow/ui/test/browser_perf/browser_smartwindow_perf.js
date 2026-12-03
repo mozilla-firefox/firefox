@@ -71,7 +71,7 @@ const { EngineProcess } = ChromeUtils.importESModule(
   "chrome://global/content/ml/EngineProcess.sys.mjs"
 );
 const { MemoryStore } = ChromeUtils.importESModule(
-  "moz-src:///browser/components/aiwindow/services/MemoryStore.sys.mjs"
+  "moz-src:///browser/components/aiwindow/models/memories/MemoryStore.sys.mjs"
 );
 const { ProfilerTestUtils } = ChromeUtils.importESModule(
   "resource://testing-common/ProfilerTestUtils.sys.mjs"

@@ -33,6 +33,8 @@ firefox-appdir = "browser"
 
 ["test_MemoriesSessions.js"]
 
+["test_MemoryStore.js"]
+
 ["test_Message.js"]
 
 ["test_PromptLoader_BrowserContext.js"]

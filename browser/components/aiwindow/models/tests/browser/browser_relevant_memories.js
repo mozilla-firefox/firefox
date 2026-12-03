@@ -10,7 +10,7 @@ const { MemoriesManager } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/models/memories/MemoriesManager.sys.mjs"
 );
 const { MemoryStore } = ChromeUtils.importESModule(
-  "moz-src:///browser/components/aiwindow/services/MemoryStore.sys.mjs"
+  "moz-src:///browser/components/aiwindow/models/memories/MemoryStore.sys.mjs"
 );
 const { DEFAULT_RELEVANT_MEMORIES_SIMILARITY_THRESHOLD } =
   ChromeUtils.importESModule(

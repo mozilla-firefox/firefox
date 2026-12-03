@@ -17,7 +17,7 @@ const { Conversation } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/models/Conversation.sys.mjs"
 );
 const { MemoryStore } = ChromeUtils.importESModule(
-  "moz-src:///browser/components/aiwindow/services/MemoryStore.sys.mjs"
+  "moz-src:///browser/components/aiwindow/models/memories/MemoryStore.sys.mjs"
 );
 const {
   HISTORY,
@@ -1791,10 +1791,7 @@ add_task(async function test_history_disabled_resolves_nothing() {
 });
 
 add_setup(async function setupJourneyStore() {
-  registerCleanupFunction(async () => {
-    await JourneyStore.clear();
-    await JourneyStore.testOnlyFlushAndResetCache();
-  });
+  registerCleanupFunction(() => JourneyStore.clear());
   await JourneyStore.clear();
 });
 
@@ -2038,7 +2035,6 @@ add_task(async function test_dismissed_journeys_are_not_suggested() {
           "Permanently dismissing the suggested journey succeeds"
         );
       }
-      await JourneyStore.testOnlyFlushAndResetCache();
 
       const suggestionsAfterDismissal =
         await JourneyManager.suggestJourneysToResume();
@@ -2086,14 +2082,13 @@ add_task(async function dismiss_and_dismiss_until() {
       /memoryId must be a nonblank string/,
       "DismissUntil rejects a suggestion without a memory id"
     );
-    await JourneyStore.testOnlyFlushAndResetCache();
 
     const forever = await JourneyStore.get("forever");
-    Assert.strictEqual(forever.dismissed, true, "Dismiss persists");
+    Assert.strictEqual(forever.dismissed, true, "Dismiss is stored");
 
     const timed = await JourneyStore.get("timed");
     Assert.strictEqual(timed.dismissed, false, "DismissUntil is not permanent");
-    Assert.strictEqual(timed.dismissed_until, 5000, "DismissUntil persists");
+    Assert.strictEqual(timed.dismissed_until, 5000, "DismissUntil is stored");
     Assert.equal(
       timed.headline,
       "Compare hotels",

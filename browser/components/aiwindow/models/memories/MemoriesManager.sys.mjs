@@ -26,7 +26,7 @@ import {
 } from "moz-src:///browser/components/aiwindow/ui/modules/ChatStore.sys.mjs";
 import { SensitiveInfoDetector } from "moz-src:///browser/components/aiwindow/models/memories/SensitiveInfoDetector.sys.mjs";
 
-import { MemoryStore } from "moz-src:///browser/components/aiwindow/services/MemoryStore.sys.mjs";
+import { MemoryStore } from "moz-src:///browser/components/aiwindow/models/memories/MemoryStore.sys.mjs";
 import {
   CATEGORIES,
   INTENTS,

@@ -21,6 +21,7 @@ BROWSER_CHROME_MANIFESTS += [
     "test/browser/smartbar/browser.toml",
     "test/browser/starters/browser.toml",
     "test/browser/tasks/browser.toml",
+    "test/browser/telemetry/browser.toml",
     "test/browser_perf/perftest.toml",
 ]
 MARIONETTE_MANIFESTS += ["test/marionette/manifest.toml"]
@@ -97,6 +98,7 @@ MOZ_SRC_FILES += [
 TESTING_JS_MODULES += [
     "test/AIWindowTestUtils.sys.mjs",
     "test/MockOpenAIServer.sys.mjs",
+    "test/StoreTestUtils.sys.mjs",
 ]
 
 EXTRA_COMPONENTS += [

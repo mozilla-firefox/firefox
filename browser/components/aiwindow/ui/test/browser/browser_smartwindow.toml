@@ -205,6 +205,8 @@ skip-if = [
 
 ["browser_smartwindow_sidebar_auto_open_pref_prompt.js"]
 
+["browser_smartwindow_sidebar_prefs.js"]
+
 ["browser_smartwindow_smartbar_contextmenu_autofill_dismiss.js"]
 
 ["browser_smartwindow_smartbar_glow.js"]
@@ -236,8 +238,6 @@ skip-if = [
 ["browser_smartwindow_tab_move.js"]
 
 ["browser_smartwindow_tasks_actors.js"]
-
-["browser_smartwindow_telemetry.js"]
 
 ["browser_smartwindow_topsites.js"]
 

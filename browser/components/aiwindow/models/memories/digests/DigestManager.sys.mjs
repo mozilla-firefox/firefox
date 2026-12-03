@@ -18,7 +18,7 @@ const lazy = XPCOMUtils.declareLazy({
   isValidSchedule:
     "moz-src:///browser/components/aiwindow/models/memories/digests/DigestStore.sys.mjs",
   MEMORY_FILTER_COMPARATOR:
-    "moz-src:///browser/components/aiwindow/services/MemoryStoreConstants.sys.mjs",
+    "moz-src:///browser/components/aiwindow/models/memories/MemoryStoreConstants.sys.mjs",
   Schedule:
     "moz-src:///browser/components/aiwindow/models/agents/Schedule.sys.mjs",
 });

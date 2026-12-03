@@ -7,6 +7,5 @@ with Files("**"):
 
 DIRS += [
     "models",
-    "services",
     "ui",
 ]

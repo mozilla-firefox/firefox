@@ -7,10 +7,10 @@ import {
   DIGEST_STATUS,
 } from "moz-src:///browser/components/aiwindow/models/memories/digests/DigestConstants.sys.mjs";
 import { DIGEST_FILTERS } from "moz-src:///browser/components/aiwindow/models/memories/digests/DigestStoreConstants.sys.mjs";
+import { JSONFileStoreBase } from "moz-src:///browser/components/aiwindow/models/memories/JSONFileStoreBase.sys.mjs";
 import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 
 const lazy = XPCOMUtils.declareLazy({
-  JSONFile: "resource://gre/modules/JSONFile.sys.mjs",
   console: () =>
     console.createInstance({
       logModule: "DigestStore",
@@ -20,9 +20,6 @@ const lazy = XPCOMUtils.declareLazy({
 
 const DIGEST_STORE_FILE = "digests.json.lz4";
 const DIGEST_STORE_VERSION = 1;
-
-let gFile;
-let gInitPromise;
 
 /**
  * DigestSchedule schema
@@ -285,50 +282,53 @@ function sanitizeLoadedState(data) {
 }
 
 /**
- * Loads digest data from disk into gFile.
- * Drops invalid data (see {@link sanitizeLoadedState})
- *
- * @returns {Promise<void>}
- */
-async function loadDigests() {
-  gFile = new lazy.JSONFile({
-    path: PathUtils.join(PathUtils.profileDir, "memories", DIGEST_STORE_FILE),
-    compression: "lz4",
-    saveDelayMs: 1000,
-    sanitizedBasename: "digests",
-    saveFailureHandler: () => {
-      lazy.console.error("Failed to save digests");
-    },
-    dataPostProcessor: sanitizeLoadedState,
-  });
-
-  try {
-    await IOUtils.makeDirectory(PathUtils.parent(gFile.path));
-    await gFile.load();
-  } catch (ex) {
-    lazy.console.error("Failed to load digests", ex);
-    gFile.data = makeEmptyState();
-  }
-}
-
-/**
  * Stores digests in the profile's memories directory.
  *
  * Data loads on first use. Mutations schedule a save and return without
- * awaiting the write.
+ * awaiting the write, which finishes at shutdown at the latest.
  */
-export const DigestStore = {
+export class DigestStoreImpl extends JSONFileStoreBase {
+  /** @type {JSONFile} */
+  #file;
+
   /**
-   * Set up the JSONFile and load from disk.
-   *
-   * @returns {Promise<void>}
+   * @param {object} [options]
+   * @param {string} [options.path] - The file to load and save, by default in
+   *   the profile's memories directory.
+   * @param {nsIAsyncShutdownClient} [options.finalizeAt] - Writes pending
+   *   changes before it completes.
    */
-  async ensureInitialized() {
-    if (!gInitPromise) {
-      gInitPromise = loadDigests();
+  constructor({ path, finalizeAt } = {}) {
+    super({
+      path,
+      finalizeAt,
+      defaultPath: () =>
+        PathUtils.join(PathUtils.profileDir, "memories", DIGEST_STORE_FILE),
+      fileOptions: {
+        sanitizedBasename: "digests",
+        saveFailureHandler: () => {
+          lazy.console.error("Failed to save digests");
+        },
+        dataPostProcessor: sanitizeLoadedState,
+      },
+    });
+  }
+
+  /**
+   * Loads digest data from disk, dropping invalid data (see
+   * {@link sanitizeLoadedState}).
+   *
+   * @param {JSONFile} file
+   */
+  async loadFile(file) {
+    this.#file = file;
+    try {
+      await file.load();
+    } catch (ex) {
+      lazy.console.error("Failed to load digests", ex);
+      file.data = makeEmptyState();
     }
-    await gInitPromise;
-  },
+  }
 
   /**
    * Request a debounced write of the current in-memory state to disk.
@@ -337,8 +337,8 @@ export const DigestStore = {
    */
   async requestSave() {
     await this.ensureInitialized();
-    gFile.saveSoon();
-  },
+    this.#file.saveSoon();
+  }
 
   /**
    * Add a new digest, or update an existing one with the same id.
@@ -368,7 +368,7 @@ export const DigestStore = {
 
     // Check if the digest is new or already exists using its ID
     const { id, ...fields } = digestPartial;
-    if (id && gFile.data.digests.some(digest => digest.id === id)) {
+    if (id && this.#file.data.digests.some(digest => digest.id === id)) {
       return this.updateDigest(id, fields);
     }
 
@@ -395,10 +395,10 @@ export const DigestStore = {
       updated_at: now,
       ...prepareFieldsToStore(fields),
     };
-    gFile.data.digests.push(digest);
-    gFile.saveSoon();
+    this.#file.data.digests.push(digest);
+    this.#file.saveSoon();
     return structuredClone(digest);
-  },
+  }
 
   /**
    * Update an existing digest by id.
@@ -426,7 +426,7 @@ export const DigestStore = {
     await this.ensureInitialized();
 
     // Check if the requested digest exists
-    const digest = gFile.data.digests.find(d => d.id === id);
+    const digest = this.#file.data.digests.find(d => d.id === id);
     if (!digest) {
       return null;
     }
@@ -438,9 +438,9 @@ export const DigestStore = {
       defaults.last_read_time = now;
     }
     Object.assign(digest, defaults, prepareFieldsToStore(updates));
-    gFile.saveSoon();
+    this.#file.saveSoon();
     return structuredClone(digest);
-  },
+  }
 
   /**
    * Delete a digest by ID.
@@ -450,7 +450,7 @@ export const DigestStore = {
    */
   async deleteDigest(id) {
     await this.ensureInitialized();
-    const digests = gFile.data.digests;
+    const digests = this.#file.data.digests;
     const index = digests.findIndex(digest => digest.id === id);
 
     // Return false if the requested digest doesn't exist
@@ -459,9 +459,9 @@ export const DigestStore = {
     }
 
     digests.splice(index, 1);
-    gFile.saveSoon();
+    this.#file.saveSoon();
     return true;
-  },
+  }
 
   /**
    * Get all digests, optionally filtered.
@@ -485,7 +485,7 @@ export const DigestStore = {
     validateGetDigestsOptions(digestIds, attributeFilters);
     await this.ensureInitialized();
 
-    let digests = gFile.data.digests;
+    let digests = this.#file.data.digests;
 
     // Filter on IDs first if digestIds is populated
     if (digestIds.size) {
@@ -502,18 +502,7 @@ export const DigestStore = {
 
     // Return a copy of the resulting digest set
     return digests.map(digest => structuredClone(digest));
-  },
+  }
+}
 
-  /**
-   * Finish pending writes and discard cached state. The next operation loads
-   * from the profile path. Tests must await all store operations before resetting.
-   *
-   * @returns {Promise<void>}
-   */
-  async testOnlyFlushAndResetCache() {
-    await gInitPromise;
-    await gFile?.finalize();
-    gFile = null;
-    gInitPromise = null;
-  },
-};
+export const DigestStore = new DigestStoreImpl();

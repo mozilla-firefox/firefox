@@ -7,7 +7,7 @@ const { MemoriesManager } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/models/memories/MemoriesManager.sys.mjs"
 );
 const { MemoryStore } = ChromeUtils.importESModule(
-  "moz-src:///browser/components/aiwindow/services/MemoryStore.sys.mjs"
+  "moz-src:///browser/components/aiwindow/models/memories/MemoryStore.sys.mjs"
 );
 const { ChatStore, ChatConversation } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/ui/modules/ChatStore.sys.mjs"
@@ -29,7 +29,7 @@ const {
   "moz-src:///browser/components/aiwindow/models/memories/MemoriesConstants.sys.mjs"
 );
 const { MEMORY_FILTER_COMPARATOR } = ChromeUtils.importESModule(
-  "moz-src:///browser/components/aiwindow/services/MemoryStoreConstants.sys.mjs"
+  "moz-src:///browser/components/aiwindow/models/memories/MemoryStoreConstants.sys.mjs"
 );
 const {
   computeMemoryFrecency,

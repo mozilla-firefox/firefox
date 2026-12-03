@@ -1,0 +1,8 @@
+# Memories, digest and journey store tests, which open stores on their own
+# test files and restart them without a Smart Window.
+[DEFAULT]
+support-files = ["head.js"]
+
+["browser_DigestStore.js"]
+
+["browser_JourneyStore.js"]

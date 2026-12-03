@@ -33,7 +33,7 @@ const { MESSAGE_ROLE } = ChromeUtils.importESModule(
 );
 
 const { MemoryStore } = ChromeUtils.importESModule(
-  "moz-src:///browser/components/aiwindow/services/MemoryStore.sys.mjs"
+  "moz-src:///browser/components/aiwindow/models/memories/MemoryStore.sys.mjs"
 );
 
 const { MemoriesManager } = ChromeUtils.importESModule(

@@ -4,19 +4,28 @@
 
 "use strict";
 
+do_get_profile();
+
 const { sinon } = ChromeUtils.importESModule(
   "resource://testing-common/Sinon.sys.mjs"
 );
 const { EmbeddingsGenerator } = ChromeUtils.importESModule(
   "chrome://global/content/ml/EmbeddingsGenerator.sys.mjs"
 );
-const { MemoryStore, makeMemoryId, migrateMemoryStoreVersionOneToTwo } =
-  ChromeUtils.importESModule(
-    "moz-src:///browser/components/aiwindow/services/MemoryStore.sys.mjs"
-  );
+const {
+  MemoryStore,
+  MemoryStoreImpl,
+  makeMemoryId,
+  migrateMemoryStoreVersionOneToTwo,
+} = ChromeUtils.importESModule(
+  "moz-src:///browser/components/aiwindow/models/memories/MemoryStore.sys.mjs"
+);
 
+const { RestartableStore } = ChromeUtils.importESModule(
+  "resource://testing-common/StoreTestUtils.sys.mjs"
+);
 const { MEMORY_FILTER_COMPARATOR } = ChromeUtils.importESModule(
-  "moz-src:///browser/components/aiwindow/services/MemoryStoreConstants.sys.mjs"
+  "moz-src:///browser/components/aiwindow/models/memories/MemoryStoreConstants.sys.mjs"
 );
 const {
   MEMORY_TYPE_SHORT_TERM_MEMORY,
@@ -506,15 +515,17 @@ add_task(async function test_hard_delete_records_removal_only_with_trigger() {
 });
 
 add_task(async function test_updateMeta_and_persistence_roundtrip() {
-  await MemoryStore.ensureInitialized();
+  const stores = openStores();
+  const { store } = stores;
+  await store.ensureInitialized();
 
   const now = Date.now();
 
-  await MemoryStore.updateMeta({
+  await store.updateMeta({
     last_history_memory_ts: now,
   });
 
-  let meta = await MemoryStore.getMeta();
+  let meta = await store.getMeta();
   equal(
     meta.last_history_memory_ts,
     now,
@@ -527,11 +538,11 @@ add_task(async function test_updateMeta_and_persistence_roundtrip() {
   );
 
   const chatTime = now + 1000;
-  await MemoryStore.updateMeta({
+  await store.updateMeta({
     last_chat_memory_ts: chatTime,
   });
 
-  meta = await MemoryStore.getMeta();
+  meta = await store.getMeta();
   equal(
     meta.last_history_memory_ts,
     now,
@@ -544,11 +555,11 @@ add_task(async function test_updateMeta_and_persistence_roundtrip() {
   );
 
   const generationTime = now + 2000;
-  await MemoryStore.updateMeta({
+  await store.updateMeta({
     last_generation_run_ts: generationTime,
   });
 
-  meta = await MemoryStore.getMeta();
+  meta = await store.getMeta();
   equal(
     meta.last_generation_run_ts,
     generationTime,
@@ -556,18 +567,11 @@ add_task(async function test_updateMeta_and_persistence_roundtrip() {
   );
 
   // Force a write to disk.
-  await MemoryStore.testOnlyFlush();
+  const restarted = await stores.restart();
 
-  // Simulate a fresh import by reloading module.
-  // This uses the xpcshell helper to bypass module caching.
-  const { MemoryStore: FreshStore } = ChromeUtils.importESModule(
-    "moz-src:///browser/components/aiwindow/services/MemoryStore.sys.mjs",
-    { ignoreCache: true }
-  );
+  await restarted.ensureInitialized();
 
-  await FreshStore.ensureInitialized();
-
-  const meta2 = await FreshStore.getMeta();
+  const meta2 = await restarted.getMeta();
   equal(
     meta2.last_history_memory_ts,
     now,
@@ -584,17 +588,19 @@ add_task(async function test_updateMeta_and_persistence_roundtrip() {
     "last_generation_run_ts should survive roundtrip to disk"
   );
 
-  const memories = await FreshStore.getMemories();
+  const memories = await restarted.getMemories();
   ok(Array.isArray(memories), "Memories should be an array after reload");
 });
 
 add_task(async function test_reasoning_field_persistence() {
-  await MemoryStore.ensureInitialized();
+  const stores = openStores();
+  const { store } = stores;
+  await store.ensureInitialized();
 
   const testReasoning =
     "User frequently searches for coffee shops and visits coffee-related websites";
 
-  const memory = await MemoryStore.addMemory({
+  const memory = await store.addMemory({
     memory_summary: "Loves specialty coffee",
     tags: ["category: Food & Drink", "intent: Buy / Acquire"],
     reasoning: testReasoning,
@@ -608,7 +614,7 @@ add_task(async function test_reasoning_field_persistence() {
 
   const updatedReasoning =
     "User searches for and visits multiple specialty coffee roasters";
-  const updated = await MemoryStore.updateMemory(memory.id, {
+  const updated = await store.updateMemory(memory.id, {
     reasoning: updatedReasoning,
   });
 
@@ -618,15 +624,10 @@ add_task(async function test_reasoning_field_persistence() {
     "Reasoning should be updatable via updateMemory"
   );
 
-  await MemoryStore.testOnlyFlush();
+  const restarted = await stores.restart();
 
-  const { MemoryStore: FreshStore } = ChromeUtils.importESModule(
-    "moz-src:///browser/components/aiwindow/services/MemoryStore.sys.mjs",
-    { ignoreCache: true }
-  );
-
-  await FreshStore.ensureInitialized();
-  const persistedMemories = await FreshStore.getMemories();
+  await restarted.ensureInitialized();
+  const persistedMemories = await restarted.getMemories();
   const persistedMemory = persistedMemories.find(m => m.id === memory.id);
 
   ok(persistedMemory, "Memory should exist after reload");
@@ -636,7 +637,7 @@ add_task(async function test_reasoning_field_persistence() {
     "Reasoning should survive persistence roundtrip"
   );
 
-  await FreshStore.hardDeleteMemory(memory.id);
+  await restarted.hardDeleteMemory(memory.id);
 });
 
 add_task(async function test_getMemories_filters_by_memoryIds_set() {
@@ -1760,3 +1761,15 @@ add_task(
     await deleteAllMemories();
   }
 );
+
+/**
+ * Opens a store on the test file, as at startup.
+ *
+ * @returns {RestartableStore}
+ */
+function openStores() {
+  return new RestartableStore(
+    MemoryStoreImpl,
+    PathUtils.join(PathUtils.profileDir, "memories-test.json.lz4")
+  );
+}
