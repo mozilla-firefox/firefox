@@ -10,6 +10,8 @@ const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
   NewTabMerinoWrapper: "resource://newtab/lib/NewTabMerinoWrapper.sys.mjs",
   PersistentCache: "resource://newtab/lib/PersistentCache.sys.mjs",
+  recordWidgetsMerinoResult:
+    "resource://newtab/lib/Widgets/WidgetsMerinoResult.sys.mjs",
 });
 
 import {
@@ -26,6 +28,7 @@ import {
 
 const CACHE_KEY = "framed_widgets_feed";
 const MERINO_CLIENT_KEY = "HNT_FRAMED_WIDGETS_FEED";
+const MERINO_TIMEOUT_MS = 7000;
 
 const PREF_WIDGETS_ENABLED = "widgets.enabled";
 const PREF_ENVIRONMENT = "widgets.framed.environment";
@@ -49,6 +52,7 @@ export class FramedWidgetsFeed {
   constructor() {
     this.loaded = false;
     this.merino = null;
+    this.merinoTimeoutMs = MERINO_TIMEOUT_MS;
     this.manifest = null;
     this.lastBroadcast = null;
     this.cache = this.PersistentCache(CACHE_KEY, true);
@@ -118,12 +122,16 @@ export class FramedWidgetsFeed {
     if (!endpointUrl) {
       return null;
     }
-    const { data, error } = await this.merino.fetchFramedWidgets({
+    const result = await this.merino.fetchFramedWidgets({
       source: "newtab",
       endpointUrl,
       locale: Services.locale.appLocaleAsBCP47,
+      timeoutMs: this.merinoTimeoutMs,
     });
-    if (error || !Array.isArray(data?.widgets)) {
+    const { data, error } = result;
+    const hasWidgets = Array.isArray(data?.widgets);
+    lazy.recordWidgetsMerinoResult("framed_widgets", result, hasWidgets);
+    if (error || !hasWidgets) {
       return null;
     }
     const entry = {

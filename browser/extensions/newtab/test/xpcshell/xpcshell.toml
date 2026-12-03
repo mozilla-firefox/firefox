@@ -24,6 +24,7 @@ support-files = ["topstories.json"]
 ["test_ExternalComponentsFeed.js"]
 
 ["test_FramedWidgetsFeed.js"]
+head = "head.js head_WidgetsMerinoResult.js"
 
 ["test_HighlightsFeed.js"]
 
@@ -48,6 +49,7 @@ support-files = ["topstories.json"]
 ["test_NewTabMessaging.js"]
 
 ["test_PictureOfTheDayFeed.js"]
+head = "head.js head_WidgetsMerinoResult.js"
 
 ["test_PlacesFeed.js"]
 

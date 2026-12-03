@@ -14,6 +14,12 @@ ChromeUtils.defineESModuleGetters(this, {
 
 MerinoTestUtils.init(this);
 
+add_setup(async () => {
+  do_get_profile();
+  Services.fog.initializeFOG();
+  await MerinoTestUtils.server.start();
+});
+
 const ENDPOINT =
   "https://merino.services.mozilla.com/api/v1/rss/picture-of-the-day";
 
@@ -208,6 +214,10 @@ add_task(async function test_fetch_caches_and_broadcasts() {
 
   await feed.fetch();
 
+  Assert.ok(
+    feed.merino.fetchPictureOfTheDay.calledWithMatch({ timeoutMs: 7000 }),
+    "fetches with a 7-second timeout"
+  );
   Assert.ok(feed.cache.set.calledWith("picture"), "caches the picture");
   const update = findUpdate(feed);
   Assert.ok(update, "broadcasts PICTURE_OF_THE_DAY_UPDATE");
@@ -759,4 +769,125 @@ add_task(async function test_merino_client_uses_platform_method_when_present() {
     "The fallback copy makes no request"
   );
   sandbox.restore();
+});
+
+const LOCAL_ENDPOINTS = "http://localhost";
+const PICTURE = {
+  title: "Picture",
+  thumbnail_image_url: "https://example.com/thumbnail.jpg",
+  high_res_image_url: "https://example.com/picture.jpg",
+  published_date: "2026-11-20",
+  description: "A picture",
+};
+
+/**
+ * @returns {object}
+ *   The counts recorded for picture_of_the_day, as { category: n }.
+ */
+function getMerinoResults() {
+  return (
+    getWidgetsMerinoResults(["picture_of_the_day"]).picture_of_the_day ?? {}
+  );
+}
+
+/**
+ * Creates a feed that talks to the mock Merino server through a real client.
+ *
+ * @param {object} sandbox
+ * @returns {PictureOfTheDayFeed}
+ */
+function makeMerinoFeed(sandbox) {
+  return makeFeed(sandbox, {
+    prefs: {
+      ...ENABLED_PREFS,
+      "widgets.pictureOfTheDay.endpoint": MerinoTestUtils.server.url.toString(),
+      "discoverystream.endpoints": LOCAL_ENDPOINTS,
+    },
+  });
+}
+
+add_task(async function test_merino_result_picture_of_the_day() {
+  const cases = [
+    { response: { body: PICTURE }, expected: "success", error: null },
+    {
+      response: { body: { title: "No image" } },
+      expected: "no_suggestion",
+      error: "empty_response",
+    },
+    {
+      response: { body: PICTURE, delay: 1000 },
+      expected: "timeout",
+      error: "load_error",
+    },
+  ];
+  for (let { response, expected, error } of cases) {
+    info(`Response ${JSON.stringify(response)}`);
+    Services.fog.testResetFOG();
+    MerinoTestUtils.server.reset();
+    MerinoTestUtils.server.response = response;
+    const sandbox = sinon.createSandbox();
+    const feed = makeMerinoFeed(sandbox);
+    if (expected === "timeout") {
+      feed.merinoTimeoutMs = 200;
+    }
+
+    await feed.fetch();
+
+    Assert.equal(
+      findUpdate(feed).args[0].data.error,
+      error,
+      "The error that is broadcast"
+    );
+    Assert.deepEqual(
+      getMerinoResults(),
+      { [expected]: 1 },
+      `Recorded picture_of_the_day ${expected}`
+    );
+    sandbox.restore();
+  }
+  MerinoTestUtils.server.reset();
+});
+
+// Before 164 MerinoClient takes no timeoutMs or onResult: on 162 the wrapper's
+// own fetchPictureOfTheDay runs, and on 163 MerinoClient's runs but ignores
+// both. Either way the feed still gets its picture, without a timeout, and
+// nothing is recorded.
+add_task(async function test_merino_result_picture_before_164() {
+  // The 163 stand-in calls today's method, which defaults to this pref's
+  // timeout. 163 had none, so make it far longer than the response's delay.
+  Services.prefs.setIntPref("browser.urlbar.merino.timeoutMs", 10000);
+  const original = MerinoClient.prototype.fetchPictureOfTheDay;
+  const standIns = {
+    162: undefined,
+    async 163({ source, endpointUrl, acceptLanguage }) {
+      const { data, error } = await original.call(this, {
+        source,
+        endpointUrl,
+        acceptLanguage,
+      });
+      return { data, error };
+    },
+  };
+  for (let [version, method] of Object.entries(standIns)) {
+    info(`Firefox ${version}`);
+    Services.fog.testResetFOG();
+    MerinoTestUtils.server.reset();
+    MerinoTestUtils.server.response = { body: PICTURE, delay: 400 };
+    const sandbox = sinon.createSandbox();
+    sandbox.stub(MerinoClient.prototype, "fetchPictureOfTheDay").value(method);
+    const feed = makeMerinoFeed(sandbox);
+    feed.merinoTimeoutMs = 200;
+
+    await feed.fetch();
+
+    Assert.equal(
+      findUpdate(feed).args[0].data.imageUrl,
+      PICTURE.high_res_image_url,
+      "The feed gets its picture, without a timeout"
+    );
+    Assert.deepEqual(getMerinoResults(), {}, "Nothing is recorded");
+    sandbox.restore();
+  }
+  MerinoTestUtils.server.reset();
+  Services.prefs.clearUserPref("browser.urlbar.merino.timeoutMs");
 });

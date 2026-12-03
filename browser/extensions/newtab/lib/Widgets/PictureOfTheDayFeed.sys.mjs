@@ -47,6 +47,8 @@ ChromeUtils.defineESModuleGetters(lazy, {
   NewTabMerinoWrapper: "resource://newtab/lib/NewTabMerinoWrapper.sys.mjs",
   PersistentCache: "resource://newtab/lib/PersistentCache.sys.mjs",
   calculateTheme: "resource://newtab/lib/Wallpapers/WallpaperThemeUtils.mjs",
+  recordWidgetsMerinoResult:
+    "resource://newtab/lib/Widgets/WidgetsMerinoResult.sys.mjs",
 });
 
 import {
@@ -61,6 +63,7 @@ import { WALLPAPER_TYPES } from "resource://newtab/lib/Wallpapers/WallpaperFileN
 
 const CACHE_KEY = "picture_of_the_day_feed";
 const MERINO_CLIENT_KEY = "HNT_PICTURE_OF_THE_DAY_FEED";
+const MERINO_TIMEOUT_MS = 7000;
 
 const PICTURE_OF_THE_DAY_ENTRY = WIDGET_REGISTRY.find(
   w => w.id === "pictureOfTheDay"
@@ -88,6 +91,7 @@ export class PictureOfTheDayFeed {
   constructor() {
     this.loaded = false;
     this.merino = null;
+    this.merinoTimeoutMs = MERINO_TIMEOUT_MS;
     this.currentImageUrl = "";
     // Set while this feed is applying its own wallpaper so the WALLPAPER_UPLOAD
     // it triggers isn't mistaken for the user replacing the wallpaper.
@@ -185,12 +189,15 @@ export class PictureOfTheDayFeed {
       this.update({ error: "no_endpoint" });
       return;
     }
-    const { data, error } = await this.merino.fetchPictureOfTheDay({
+    const result = await this.merino.fetchPictureOfTheDay({
       source: "newtab",
       endpointUrl,
       acceptLanguage: Services.locale.appLocaleAsBCP47,
+      timeoutMs: this.merinoTimeoutMs,
     });
+    const { data, error } = result;
     const picture = this.normalize(data);
+    lazy.recordWidgetsMerinoResult("picture_of_the_day", result, !!picture);
     if (error || !picture) {
       // Silent fallback: no picture means the widget shows the sunrise
       // gradient. The error is broadcast for telemetry only.
