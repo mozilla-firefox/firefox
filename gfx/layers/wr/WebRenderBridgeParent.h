@@ -455,6 +455,9 @@ class WebRenderBridgeParent final : public PWebRenderBridgeParent,
   void SetAPZSampleTime();
 
   wr::Epoch GetNextWrEpoch();
+  // Registers mPipelineId with the AsyncImagePipelineManager and moves
+  // mWrEpoch to the minimum epoch of the registration.
+  void RegisterPipeline();
   // This function is expected to be used when GetNextWrEpoch() is called,
   // but TransactionBuilder does not have resource updates nor display list.
   // In this case, ScheduleGenerateFrame is not triggered via SceneBuilder.
@@ -552,6 +555,9 @@ class WebRenderBridgeParent final : public PWebRenderBridgeParent,
   std::deque<PendingTransactionId> mPendingTransactionIds;
   std::queue<CompositorAnimationIdsForEpoch> mCompositorAnimationsToDelete;
   wr::Epoch mWrEpoch{0};
+  // Generation of the current registration of mPipelineId with the
+  // AsyncImagePipelineManager.
+  uint64_t mPipelineGeneration = 0;
   CompositionOpportunityId mCompositionOpportunityId;
   nsCString mInitError;
 

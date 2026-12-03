@@ -5,6 +5,7 @@
 #ifndef MOZILLA_GFX_WEBRENDERCOMPOSITABLE_HOLDER_H
 #define MOZILLA_GFX_WEBRENDERCOMPOSITABLE_HOLDER_H
 
+#include <deque>
 #include <vector>
 
 #include "CompositableHost.h"
@@ -48,16 +49,30 @@ class AsyncImagePipelineManager final {
 
   bool UseCompositorWnd() const { return mUseCompositorWnd; }
 
-  void AddPipeline(const wr::PipelineId& aPipelineId,
-                   WebRenderBridgeParent* aWrBridge);
-  void RemovePipeline(const wr::PipelineId& aPipelineId,
+  // One registration of a pipeline id. A pipeline id can be registered again
+  // after being removed, but each registration gets its own generation, so a
+  // (pipeline id, generation) pair is never reused.
+  struct PipelineRegistration {
+    uint64_t mGeneration = 0;
+    // The epochs used for this registration must not be lower than this one.
+    // It is the removal epoch of the latest earlier registration of the same
+    // pipeline id whose removal WebRender has not reported yet, so that
+    // rendered epochs reported for it cannot release this registration's
+    // textures.
+    wr::Epoch mMinEpoch{0};
+  };
+
+  [[nodiscard]] PipelineRegistration AddPipeline(
+      const wr::PipelineId& aPipelineId, WebRenderBridgeParent* aWrBridge);
+  void RemovePipeline(const wr::PipelineId& aPipelineId, uint64_t aGeneration,
                       const wr::Epoch& aEpoch);
   WebRenderBridgeParent* GetWrBridge(const wr::PipelineId& aPipelineId);
 
   void HoldExternalImage(const wr::PipelineId& aPipelineId,
-                         const wr::Epoch& aEpoch, TextureHost* aTexture);
+                         uint64_t aGeneration, const wr::Epoch& aEpoch,
+                         TextureHost* aTexture);
   void HoldExternalImage(const wr::PipelineId& aPipelineId,
-                         const wr::Epoch& aEpoch,
+                         uint64_t aGeneration, const wr::Epoch& aEpoch,
                          const wr::ExternalImageId& aImageId);
 
   // This is called from the Renderer thread to notify this class about the
@@ -100,16 +115,14 @@ class AsyncImagePipelineManager final {
                              WebRenderImageHost* aImageHost);
   // Whether aPipelineId is currently registered by a live pipeline, which may
   // be another bridge's root pipeline (registered via AddPipeline) as well as
-  // an async image pipeline. A holder that is merely waiting to be destroyed
-  // does not count: its id may legitimately be re-registered while the old
-  // holder drains, e.g. when a tab moves between windows.
+  // an async image pipeline. A removed pipeline that is waiting for WebRender
+  // to report its removal does not count: its id may legitimately be
+  // registered again, e.g. when a tab moves between windows.
   bool HasLivePipeline(const wr::PipelineId& aPipelineId) const {
-    auto* holder = mPipelineTexturesHolders.Get(wr::AsUint64(aPipelineId));
-    return holder && holder->mDestroyedEpoch.isNothing();
-  }
-  bool HasPipeline(const wr::PipelineId& aPipelineId) const {
     return mPipelineTexturesHolders.Contains(wr::AsUint64(aPipelineId));
   }
+  // Whether aPipelineId is live or waiting for its removal to be reported.
+  bool HasPipeline(const wr::PipelineId& aPipelineId) const;
   void RemoveAsyncImagePipeline(const wr::PipelineId& aPipelineId,
                                 AsyncImagePipelineOps* aPendingOps,
                                 wr::TransactionBuilder& aTxn);
@@ -207,9 +220,13 @@ class AsyncImagePipelineManager final {
     std::vector<UniquePtr<ForwardingTextureHost>>
         mTextureHostsUntilRenderCompleted;
     std::vector<UniquePtr<ForwardingExternalImage>> mExternalImages;
+    uint64_t mGeneration = 0;
     Maybe<wr::Epoch> mDestroyedEpoch;
     WebRenderBridgeParent* MOZ_NON_OWNING_REF mWrBridge = nullptr;
   };
+
+  PipelineTexturesHolder* FindHolder(const wr::PipelineId& aPipelineId,
+                                     uint64_t aGeneration);
 
   struct AsyncImagePipeline {
     AsyncImagePipeline(wr::PipelineId aPipelineId,
@@ -239,6 +256,7 @@ class AsyncImagePipelineManager final {
     nsTArray<wr::ImageKey> mKeys;
     wr::DisplayListBuilder mDLBuilder;
     bool mVideoOverlayDisabled = false;
+    uint64_t mPipelineGeneration = 0;
   };
 
   void ApplyAsyncImageForPipeline(const wr::Epoch& aEpoch,
@@ -266,8 +284,19 @@ class AsyncImagePipelineManager final {
   const bool mUseTripleBuffering;
   uint32_t mResourceId;
 
+  // Holders of live pipelines.
   nsClassHashtable<nsUint64HashKey, PipelineTexturesHolder>
       mPipelineTexturesHolders;
+  // Holders of removed pipelines waiting for WebRender to report their
+  // removal, keyed by pipeline id, in removal order. WebRender reports the
+  // removals of a pipeline id in the same order, so each report releases the
+  // first holder with that pipeline id.
+  std::deque<std::pair<uint64_t, UniquePtr<PipelineTexturesHolder>>>
+      mRemovedPipelineTexturesHolders;
+  // Holders replaced while still live. No removal will be reported for them,
+  // so they are kept until Destroy.
+  nsTArray<UniquePtr<PipelineTexturesHolder>> mAbandonedPipelineTexturesHolders;
+  uint64_t mNextPipelineGeneration = 1;
   nsClassHashtable<nsUint64HashKey, AsyncImagePipeline> mAsyncImagePipelines;
   wr::Epoch mAsyncImageEpoch;
   bool mWillGenerateFrame;
