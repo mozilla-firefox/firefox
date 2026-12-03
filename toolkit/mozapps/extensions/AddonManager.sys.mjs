@@ -4754,10 +4754,13 @@ AMRemoteSettings = {
 
       if (!this.client) {
         this.client = lazy.RemoteSettings(this.RS_COLLECTION);
-        this.onSync = this.processEntries.bind(this);
-        this.client.on("sync", this.onSync);
+        // Skip processing if AMRemoteSettings was shut down or initialized
+        // again since this listener was created.
+        const onSync = () => this.onSync === onSync && this.processEntries();
+        this.onSync = onSync;
+        this.client.on("sync", onSync);
         // Process existing entries if any, once the browser has been fully initialized.
-        this.promiseStartup.then(() => this.processEntries());
+        this.promiseStartup.then(onSync);
       }
     } catch (err) {
       logger.error("Failure to initialize AddonManager RemoteSettings", err);

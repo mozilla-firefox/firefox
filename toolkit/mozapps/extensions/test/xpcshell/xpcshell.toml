@@ -17,6 +17,8 @@ run-if = [
 
 ["test_AMGuardApprovals.js"]
 
+["test_AMRemoteSettings_startup.js"]
+
 ["test_AbuseReporter.js"]
 
 ["test_AddonRepository.js"]
