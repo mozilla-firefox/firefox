@@ -203,54 +203,6 @@ class SettingsDeleteBrowsingDataOnQuitTest {
             }
     }
 
-    // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/416053
-    @Converted(
-        replacedBy =
-            [
-                "org.mozilla.fenix.ui.efficiency.tests.SettingsDeleteBrowsingDataOnQuitTest#deleteSitePermissionsOnQuitTest"
-            ],
-        bug = 2040277,
-        since = "2026-05",
-    )
-    @SmokeTest
-    @Test
-    fun deleteSitePermissionsOnQuitTest() {
-        val testPage = "https://mozilla-mobile.github.io/testapp/permissions"
-        val testPageHost = "mozilla-mobile.github.io"
-
-        homeScreen(composeTestRule) {}
-            .openThreeDotMenu {}
-            .clickSettingsButton {}
-            .openSettingsSubMenuDeleteBrowsingDataOnQuit {
-                clickDeleteBrowsingOnQuitButtonSwitch()
-                exitMenu()
-            }
-        navigationToolbar(composeTestRule) {}
-            .enterURLAndEnterToBrowser(testPage.toUri()) {
-                verifyPageContent("Open microphone")
-            }
-            .clickStartMicrophoneButton {
-                verifyMicrophonePermissionPrompt(testPageHost)
-                selectRememberPermissionDecision()
-            }
-            .clickPagePermissionButton(false) {
-                verifyPageContent("Microphone not allowed")
-            }
-            .goToHomescreen {}
-            .openThreeDotMenu {
-                clickTheQuitFirefoxButton()
-                mDevice.waitForIdle()
-            }
-        restartApp(composeTestRule.activityRule)
-        navigationToolbar(composeTestRule) {}
-            .enterURLAndEnterToBrowser(testPage.toUri()) {
-                verifyPageContent("Open microphone")
-            }
-            .clickStartMicrophoneButton {
-                verifyMicrophonePermissionPrompt(testPageHost)
-            }
-    }
-
     // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/416052
     @Ignore("Failing, see https://bugzilla.mozilla.org/show_bug.cgi?id=1987355")
     @Test

@@ -20,7 +20,6 @@ import org.mozilla.fenix.helpers.FenixTestRule
 import org.mozilla.fenix.helpers.HomeActivityIntentTestRule
 import org.mozilla.fenix.helpers.TestAssetHelper.enhancedTrackingProtectionAsset
 import org.mozilla.fenix.helpers.TestAssetHelper.getGenericAsset
-import org.mozilla.fenix.helpers.TestAssetHelper.waitingTimeLong
 import org.mozilla.fenix.helpers.TestHelper.appContext
 import org.mozilla.fenix.helpers.perf.DetectMemoryLeaksRule
 import org.mozilla.fenix.ui.robots.browserScreen
@@ -139,32 +138,6 @@ class UnifiedTrustPanelTest {
                     isTrackerBlockingEnabled = false,
                     areTrackersBlocked = false,
                 )
-            }
-    }
-
-    // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/3186723
-    @Converted(
-        replacedBy =
-            [
-                "org.mozilla.fenix.ui.efficiency.tests.UnifiedTrustPanelTest#verifyClearCookiesAndSiteDataFromQuickSettingsTest"
-            ],
-        bug = 2040857,
-        since = "2026-06",
-    )
-    @SmokeTest
-    @Test
-    fun verifyClearCookiesAndSiteDataFromQuickSettingsTest() {
-        val loginPage = "https://mozilla-mobile.github.io/testapp/loginForm"
-        val originWebsite = "mozilla-mobile.github.io"
-
-        navigationToolbar(composeTestRule) {}
-            .enterURLAndEnterToBrowser(loginPage.toUri()) {
-                waitForPageToLoad(waitingTimeLong)
-            }
-        navigationToolbar(composeTestRule) {}
-            .openUnifiedTrustPanel {
-                clickTheClearCookiesAndSiteDataButton(composeTestRule)
-                verifyTheClearCookiesAndSiteDataDialog(composeTestRule, originWebsite)
             }
     }
 
@@ -323,76 +296,6 @@ class UnifiedTrustPanelTest {
                     isTrackerBlockingEnabled = false,
                     areTrackersBlocked = true,
                 )
-            }
-    }
-
-    // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/3186711
-    @Converted(
-        replacedBy =
-            [
-                "org.mozilla.fenix.ui.efficiency.tests.UnifiedTrustPanelTest#verifyInsecurePageConnectionFromQuickSettingsWithNoTrackersInCustomTabsTest"
-            ],
-        bug = 2057413,
-        since = "2026-07",
-    )
-    @SmokeTest
-    @Test
-    fun verifyInsecurePageConnectionFromQuickSettingsWithNoTrackersInCustomTabsTest() {
-        val customTabPage = mockWebServer.getGenericAsset(1)
-
-        intentReceiverActivityTestRule.launchActivity(createCustomTabIntent(pageUrl = customTabPage.url.toString()))
-
-        browserScreen(composeTestRule) {
-            verifyPageContent(customTabPage.content)
-        }
-
-        customTabScreen(composeTestRule) {}
-            .openUnifiedTrustPanel {
-                verifyUnifiedTrustPanelItems(
-                    composeTestRule = composeTestRule,
-                    webSite = customTabPage.title,
-                    webSiteURL = customTabPage.url.host.toString(),
-                    isTheWebSiteSecure = false,
-                    isEnhancedTrackingProtectionEnabled = true,
-                    isTrackerBlockingEnabled = true,
-                    areTrackersBlocked = false,
-                )
-                clickTheEnhancedTrackingProtectionOption(composeTestRule)
-                verifyUnifiedTrustPanelItems(
-                    composeTestRule = composeTestRule,
-                    webSite = customTabPage.title,
-                    webSiteURL = customTabPage.url.host.toString(),
-                    isTheWebSiteSecure = false,
-                    isEnhancedTrackingProtectionEnabled = false,
-                    isTrackerBlockingEnabled = false,
-                    areTrackersBlocked = false,
-                )
-            }
-    }
-
-    // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/3186714
-    @Converted(
-        replacedBy =
-            [
-                "org.mozilla.fenix.ui.efficiency.tests.UnifiedTrustPanelTest#verifyClearCookiesAndSiteDataFromQuickSettingsInCustomTabsTest"
-            ],
-        bug = 2057421,
-        since = "2026-07",
-    )
-    @SmokeTest
-    @Test
-    fun verifyClearCookiesAndSiteDataFromQuickSettingsInCustomTabsTest() {
-        val customTabPage = "https://mozilla-mobile.github.io/testapp/loginForm"
-        val originWebsite = "mozilla-mobile.github.io"
-
-        intentReceiverActivityTestRule.launchActivity(createCustomTabIntent(pageUrl = customTabPage))
-
-        customTabScreen(composeTestRule) {
-                waitForPageToLoad(waitingTimeLong)
-            }
-            .openUnifiedTrustPanel {
-                clickTheClearCookiesAndSiteDataButton(composeTestRule)
-                verifyTheClearCookiesAndSiteDataDialog(composeTestRule, originWebsite)
             }
     }
 

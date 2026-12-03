@@ -36,7 +36,6 @@ class DownloadTest : BaseTest() {
     }
 
     // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/2048448
-    // Converted from legacy DownloadTest.saveAsPdfFunctionalityTest
     @SmokeTest
     @Test
     fun saveAsPdfFunctionalityTest() {

@@ -7,14 +7,11 @@ package org.mozilla.fenix.ui
 import androidx.compose.ui.test.junit4.v2.AndroidComposeTestRule as AndroidComposeTestRuleV2
 import org.junit.Rule
 import org.junit.Test
-import org.mozilla.fenix.customannotations.Converted
-import org.mozilla.fenix.customannotations.SmokeTest
 import org.mozilla.fenix.helpers.FenixTestRule
 import org.mozilla.fenix.helpers.HomeActivityTestRule
 import org.mozilla.fenix.helpers.TestAssetHelper.getGenericAsset
 import org.mozilla.fenix.helpers.TestAssetHelper.loremIpsumAsset
 import org.mozilla.fenix.helpers.perf.DetectMemoryLeaksRule
-import org.mozilla.fenix.ui.robots.browserScreen
 import org.mozilla.fenix.ui.robots.navigationToolbar
 
 /**
@@ -29,8 +26,6 @@ class ReaderViewTest {
 
     private val mockWebServer
         get() = fenixTestRule.mockWebServer
-
-    private val estimatedReadingTime = "1 - 2 minutes"
 
     @get:Rule(order = 1)
     val composeTestRule = AndroidComposeTestRuleV2(HomeActivityTestRule.withDefaultSettingsOverrides()) { it.activity }
@@ -57,88 +52,5 @@ class ReaderViewTest {
         navigationToolbar(composeTestRule) {
             verifyReaderViewToolbarButton(false)
         }
-    }
-
-    // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/250585
-    @Converted(
-        replacedBy = ["org.mozilla.fenix.ui.efficiency.tests.ReaderViewTest#verifyReaderModeControlsTest"],
-        bug = 2061142,
-        since = "2026-08",
-    )
-    @SmokeTest
-    @Test
-    fun verifyReaderModeControlsTest() {
-        val readerViewPage = mockWebServer.loremIpsumAsset
-
-        navigationToolbar(composeTestRule) {}
-            .enterURLAndEnterToBrowser(readerViewPage.url) {
-                waitForPageToLoad()
-            }
-
-        navigationToolbar(composeTestRule) {
-            verifyReaderViewToolbarButton(true)
-            clickReaderViewToolbarButton(isReaderViewEnabled = false)
-        }
-
-        browserScreen(composeTestRule) {
-                verifyPageContent(estimatedReadingTime)
-            }
-            .openThreeDotMenu {
-                verifyCustomizeReaderViewButton(true)
-            }
-            .clickCustomizeReaderViewButton {
-                verifyAppearanceFontGroup(true)
-                verifyAppearanceFontSansSerif(true)
-                verifyAppearanceFontSerif(true)
-                verifyAppearanceFontIncrease(true)
-                verifyAppearanceFontDecrease(true)
-                verifyAppearanceFontSize(3)
-                verifyAppearanceColorGroup(true)
-                verifyAppearanceColorDark(true)
-                verifyAppearanceColorLight(true)
-                verifyAppearanceColorSepia(true)
-            }
-            .toggleSansSerif {
-                verifyAppearanceFontIsActive("SANSSERIF")
-            }
-            .toggleSerif {
-                verifyAppearanceFontIsActive("SERIF")
-            }
-            .toggleFontSizeIncrease {
-                verifyAppearanceFontSize(4)
-            }
-            .toggleFontSizeIncrease {
-                verifyAppearanceFontSize(5)
-            }
-            .toggleFontSizeIncrease {
-                verifyAppearanceFontSize(6)
-            }
-            .toggleFontSizeDecrease {
-                verifyAppearanceFontSize(5)
-            }
-            .toggleFontSizeDecrease {
-                verifyAppearanceFontSize(4)
-            }
-            .toggleFontSizeDecrease {
-                verifyAppearanceFontSize(3)
-            }
-            .toggleColorSchemeChangeDark {
-                verifyAppearanceColorSchemeChange("DARK")
-            }
-            .toggleColorSchemeChangeSepia {
-                verifyAppearanceColorSchemeChange("SEPIA")
-            }
-            .toggleColorSchemeChangeLight {
-                verifyAppearanceColorSchemeChange("LIGHT")
-            }
-            .closeReaderViewControlMenu(composeTestRule) {}
-        navigationToolbar(composeTestRule) {
-            clickReaderViewToolbarButton(isReaderViewEnabled = true)
-            verifyReaderViewToolbarButton(true)
-        }
-        browserScreen(composeTestRule) {}
-            .openThreeDotMenu {
-                verifyCustomizeReaderViewButton(false)
-            }
     }
 }

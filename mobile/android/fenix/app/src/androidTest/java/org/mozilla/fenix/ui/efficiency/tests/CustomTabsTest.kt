@@ -45,7 +45,6 @@ class CustomTabsTest : BaseTest() {
     }
 
     // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/249644
-    // Converted from legacy CustomTabsTest.verifyCustomTabMenuItemsTest
     @SmokeTest
     @Test
     fun verifyCustomTabMenuItemsTest() {
@@ -80,7 +79,6 @@ class CustomTabsTest : BaseTest() {
     }
 
     // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/3080096
-    // Converted from legacy MainMenuTest.verifyTheMainMenuBackButtonFromCustomTabTest
     @SmokeTest
     @Test
     fun verifyTheMainMenuBackButtonFromCustomTabTest() {
@@ -93,7 +91,6 @@ class CustomTabsTest : BaseTest() {
     }
 
     // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/3080097
-    // Converted from legacy MainMenuTest.verifyTheMainMenuForwardButtonFromCustomTabTest
     @SmokeTest
     @Test
     fun verifyTheMainMenuForwardButtonFromCustomTabTest() {
@@ -109,7 +106,6 @@ class CustomTabsTest : BaseTest() {
     }
 
     // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/3080101
-    // Converted from legacy MainMenuTest.verifyTheFindInPageMenuItemInACustomTabTest
     @SmokeTest
     @Test
     fun verifyTheFindInPageMenuItemInACustomTabTest() {
@@ -131,7 +127,6 @@ class CustomTabsTest : BaseTest() {
     }
 
     // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/2334761
-    // Converted from legacy CustomTabsTest.verifyDownloadInACustomTabTest
     @SmokeTest
     @Test
     fun verifyDownloadInACustomTabTest() {
@@ -156,7 +151,6 @@ class CustomTabsTest : BaseTest() {
     }
 
     // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/4245663
-    // Converted from legacy MainMenuTest.verifyTheMainMenuBackButtonLongClickFromCustomTabTest
     @SmokeTest
     @Test
     fun verifyTheMainMenuBackButtonLongClickFromCustomTabTest() {
@@ -176,9 +170,6 @@ class CustomTabsTest : BaseTest() {
     }
 
     // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/3080099
-    // Converted from legacy MainMenuTest.verifyTheMainMenuShareButtonFromCustomTabTest
-    // @SmokeTest even though the legacy test is a plain @Test: the case is in the TestRail smoke pool, as
-    // are its three already-converted custom-tab siblings, so the missing legacy annotation is an oversight.
     @SmokeTest
     @Test
     fun verifyTheMainMenuShareButtonFromCustomTabTest() {
@@ -194,7 +185,6 @@ class CustomTabsTest : BaseTest() {
     }
 
     // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/249659
-    // Converted from legacy CustomTabsTest.verifyLoginSaveInCustomTabTest
     @SmokeTest
     @Test
     fun verifyLoginSaveInCustomTabTest() {

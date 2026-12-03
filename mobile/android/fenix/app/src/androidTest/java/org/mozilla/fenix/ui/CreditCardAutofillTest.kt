@@ -12,7 +12,6 @@ import org.junit.Test
 import org.mozilla.fenix.customannotations.Converted
 import org.mozilla.fenix.customannotations.Critical
 import org.mozilla.fenix.customannotations.SkipLeaks
-import org.mozilla.fenix.customannotations.SmokeTest
 import org.mozilla.fenix.helpers.AppAndSystemHelper.bringAppToForeground
 import org.mozilla.fenix.helpers.AppAndSystemHelper.putAppToBackground
 import org.mozilla.fenix.helpers.FenixTestRule
@@ -57,118 +56,6 @@ class CreditCardAutofillTest {
         AndroidComposeTestRuleV2(HomeActivityIntentTestRule.withDefaultSettingsOverrides()) { it.activity }
 
     @get:Rule(order = 2) val memoryLeaksRule = DetectMemoryLeaksRule(composeTestRule = { composeTestRule })
-
-    // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/1512792
-    @Converted(
-        replacedBy = ["org.mozilla.fenix.ui.efficiency.tests.CreditCardAutofillTest#verifyCreditCardAutofillTest"],
-        bug = 2063262,
-        since = "2026-08",
-    )
-    @SmokeTest
-    @Test
-    fun verifyCreditCardAutofillTest() {
-        val creditCardFormPage = mockWebServer.creditCardFormAsset
-
-        homeScreen(composeTestRule) {}
-            .openThreeDotMenu {}
-            .clickSettingsButton {}
-            .openAutofillSubMenu(composeTestRule) {
-                clickAddCreditCardButton()
-                fillAndSaveCreditCard(
-                    MockCreditCard1.MOCK_CREDIT_CARD_NUMBER,
-                    MockCreditCard1.MOCK_NAME_ON_CARD,
-                    MockCreditCard1.MOCK_EXPIRATION_MONTH,
-                    MockCreditCard1.MOCK_EXPIRATION_YEAR,
-                )
-                // Opening Manage cards to dismiss here the Secure your credit prompt
-                clickManageSavedCreditCardsButton()
-                clickSecuredCreditCardsLaterButton()
-            }
-            .goBackToAutofillSettings {}
-            .goBack {}
-            .goBack(composeTestRule) {}
-        navigationToolbar(composeTestRule) {}
-            .enterURLAndEnterToBrowser(creditCardFormPage.url) {
-                clickCreditCardNumberTextBox()
-                clickPageObject(composeTestRule, itemWithResId("$packageName:id/select_credit_card_header"))
-                clickPageObject(
-                    composeTestRule,
-                    itemWithResIdContainingText(
-                        "$packageName:id/credit_card_number",
-                        MockCreditCard1.MOCK_LAST_CARD_DIGITS,
-                    ),
-                )
-                verifyAutofilledCreditCard(MockCreditCard1.MOCK_CREDIT_CARD_NUMBER)
-            }
-    }
-
-    // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/1512798
-    @Converted(
-        replacedBy =
-            [
-                "org.mozilla.fenix.ui.efficiency.tests.CreditCardAutofillTest#deleteSavedCreditCardUsingToolbarButtonTest"
-            ],
-        bug = 2063262,
-        since = "2026-08",
-    )
-    @SmokeTest
-    @Test
-    fun deleteSavedCreditCardUsingToolbarButtonTest() {
-        homeScreen(composeTestRule) {}
-            .openThreeDotMenu {}
-            .clickSettingsButton {}
-            .openAutofillSubMenu(composeTestRule) {
-                clickAddCreditCardButton()
-                fillAndSaveCreditCard(
-                    MockCreditCard1.MOCK_CREDIT_CARD_NUMBER,
-                    MockCreditCard1.MOCK_NAME_ON_CARD,
-                    MockCreditCard1.MOCK_EXPIRATION_MONTH,
-                    MockCreditCard1.MOCK_EXPIRATION_YEAR,
-                )
-                clickManageSavedCreditCardsButton()
-                clickSecuredCreditCardsLaterButton()
-                clickSavedCreditCard()
-                clickDeleteCreditCardToolbarButton()
-                clickCancelDeleteCreditCardButton()
-                verifyEditCreditCardToolbarTitle()
-                clickDeleteCreditCardToolbarButton()
-                clickConfirmDeleteCreditCardButton()
-                verifyAddCreditCardsButton()
-            }
-    }
-
-    // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/2271192
-    @Converted(
-        replacedBy =
-            ["org.mozilla.fenix.ui.efficiency.tests.CreditCardAutofillTest#deleteSavedCreditCardUsingMenuButtonTest"],
-        bug = 2060406,
-        since = "2026-08",
-    )
-    @SmokeTest
-    @Test
-    fun deleteSavedCreditCardUsingMenuButtonTest() {
-        homeScreen(composeTestRule) {}
-            .openThreeDotMenu {}
-            .clickSettingsButton {}
-            .openAutofillSubMenu(composeTestRule) {
-                clickAddCreditCardButton()
-                fillAndSaveCreditCard(
-                    MockCreditCard1.MOCK_CREDIT_CARD_NUMBER,
-                    MockCreditCard1.MOCK_NAME_ON_CARD,
-                    MockCreditCard1.MOCK_EXPIRATION_MONTH,
-                    MockCreditCard1.MOCK_EXPIRATION_YEAR,
-                )
-                clickManageSavedCreditCardsButton()
-                clickSecuredCreditCardsLaterButton()
-                clickSavedCreditCard()
-                clickDeleteCreditCardMenuButton()
-                clickCancelDeleteCreditCardButton()
-                verifyEditCreditCardToolbarTitle()
-                clickDeleteCreditCardMenuButton()
-                clickConfirmDeleteCreditCardButton()
-                verifyAddCreditCardsButton()
-            }
-    }
 
     // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/1512788
     @Converted(

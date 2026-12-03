@@ -23,7 +23,6 @@ class RecentlyClosedTabsTest : BaseTest() {
     }
 
     // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/2195812
-    // Converted from legacy RecentlyClosedTabsTest.deleteRecentlyClosedTabsItemTest
     @SmokeTest
     @Test
     fun deleteRecentlyClosedTabsItemTest() {
@@ -40,7 +39,6 @@ class RecentlyClosedTabsTest : BaseTest() {
     }
 
     // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/1065414
-    // Converted from legacy RecentlyClosedTabsTest.openRecentlyClosedItemTest
     @SmokeTest
     @Test
     fun openRecentlyClosedItemTest() {

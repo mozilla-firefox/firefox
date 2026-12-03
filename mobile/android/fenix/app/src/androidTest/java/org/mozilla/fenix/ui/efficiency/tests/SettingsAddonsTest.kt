@@ -17,7 +17,6 @@ import org.mozilla.fenix.ui.efficiency.selectors.SettingsSelectors
 
 class SettingsAddonsTest : BaseTest() {
 
-    // Converted from legacy SettingsAddonsTest.verifyUBlockWorksInPrivateModeTest
     // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/561594
     @SmokeTest
     @Test

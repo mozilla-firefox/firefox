@@ -18,7 +18,6 @@ import org.mozilla.fenix.ui.efficiency.selectors.ToolbarSelectors
 
 class PDFViewerTest : BaseTest() {
 
-    // Converted from legacy PDFViewerTest.verifyPDFFileIsOpenedInTheSameTabTest
     // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/2048140
     @SmokeTest
     @Test

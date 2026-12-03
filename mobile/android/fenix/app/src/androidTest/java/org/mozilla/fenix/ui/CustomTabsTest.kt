@@ -7,7 +7,6 @@
 package org.mozilla.fenix.ui
 
 import androidx.compose.ui.test.junit4.v2.AndroidComposeTestRule as AndroidComposeTestRuleV2
-import androidx.core.net.toUri
 import androidx.test.rule.ActivityTestRule
 import org.junit.Rule
 import org.junit.Test
@@ -23,14 +22,11 @@ import org.mozilla.fenix.helpers.MatcherHelper.itemContainingText
 import org.mozilla.fenix.helpers.MatcherHelper.itemWithText
 import org.mozilla.fenix.helpers.TestAssetHelper.getGenericAsset
 import org.mozilla.fenix.helpers.TestAssetHelper.pdfFormAsset
-import org.mozilla.fenix.helpers.TestAssetHelper.waitingTimeLong
-import org.mozilla.fenix.helpers.TestHelper.mDevice
 import org.mozilla.fenix.helpers.perf.DetectMemoryLeaksRule
 import org.mozilla.fenix.ui.robots.browserScreen
 import org.mozilla.fenix.ui.robots.clickPageObject
 import org.mozilla.fenix.ui.robots.customTabScreen
 import org.mozilla.fenix.ui.robots.homeScreen
-import org.mozilla.fenix.ui.robots.notificationShade
 
 class CustomTabsTest {
     @get:Rule(order = 0) val fenixTestRule: FenixTestRule = FenixTestRule()
@@ -40,8 +36,6 @@ class CustomTabsTest {
 
     private val customMenuItem = "TestMenuItem"
     private val customTabActionButton = "CustomActionButton"
-
-    private val loginPage = "https://mozilla-mobile.github.io/testapp/loginForm"
 
     @get:Rule(order = 1)
     val composeTestRule =
@@ -56,45 +50,6 @@ class CustomTabsTest {
         )
 
     @get:Rule(order = 2) val memoryLeaksRule = DetectMemoryLeaksRule(composeTestRule = { composeTestRule })
-
-    // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/249659
-    @Converted(
-        replacedBy = ["org.mozilla.fenix.ui.efficiency.tests.CustomTabsTest#verifyLoginSaveInCustomTabTest"],
-        bug = 2063232,
-        since = "2026-08",
-    )
-    @SmokeTest
-    @Test
-    fun verifyLoginSaveInCustomTabTest() {
-        intentReceiverActivityTestRule.launchActivity(
-            createCustomTabIntent(
-                loginPage.toUri().toString(),
-                customMenuItem,
-            )
-        )
-
-        customTabScreen(composeTestRule) {
-            waitForPageToLoad(pageLoadWaitingTime = waitingTimeLong)
-            fillAndSubmitLoginCredentials("mozilla", "firefox")
-        }
-
-        browserScreen(composeTestRule) {
-            verifySaveLoginPromptIsDisplayed()
-            clickPageObject(composeTestRule, itemWithText("Save"))
-        }
-
-        openAppFromExternalLink(composeTestRule, loginPage)
-
-        browserScreen(composeTestRule) {}
-            .openThreeDotMenu {}
-            .clickSettingsButton {}
-            .openLoginsAndPasswordSubMenu {}
-            .openSavedLogins(composeTestRule) {
-                verifySecurityPromptForLogins()
-                tapSetupLater()
-                verifySavedLoginsSectionUsername("mozilla")
-            }
-    }
 
     // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/2334762
     @Converted(
@@ -127,74 +82,6 @@ class CustomTabsTest {
                 longClickToolbar()
                 clickPasteText()
                 verifyTypedToolbarText(customTabPage.url.toString(), exists = true)
-            }
-    }
-
-    // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/2334761
-    @Converted(
-        replacedBy = ["org.mozilla.fenix.ui.efficiency.tests.CustomTabsTest#verifyDownloadInACustomTabTest"],
-        bug = 2060346,
-        since = "2026-08",
-        notes =
-            "The replacement serves downloads.html from the local mockWebServer instead of " +
-                "storage.googleapis.com; same asset and link, no external network dependency.",
-    )
-    @SmokeTest
-    @Test
-    fun verifyDownloadInACustomTabTest() {
-        val customTabPage = "https://storage.googleapis.com/mobile_test_assets/test_app/downloads.html"
-        val downloadFile = "web_icon.png"
-
-        intentReceiverActivityTestRule.launchActivity(
-            createCustomTabIntent(
-                customTabPage.toUri().toString(),
-                customMenuItem,
-            )
-        )
-
-        customTabScreen(composeTestRule) {
-            waitForPageToLoad(pageLoadWaitingTime = waitingTimeLong)
-        }
-
-        browserScreen(composeTestRule) {}
-            .clickDownloadLink(downloadFile) {
-                verifyDownloadPrompt(composeTestRule)
-            }
-            .clickDownload(composeTestRule) {
-                verifyDownloadCompleteSnackbar(fileName = "web_icon.png")
-                waitUntilDownloadSnackbarGone()
-            }
-        mDevice.openNotification()
-        notificationShade {
-            verifySystemNotificationExists("Download completed")
-        }
-    }
-
-    // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/249644
-    // Verifies the main menu of a custom tab with a custom menu item
-    @Converted(
-        replacedBy = ["org.mozilla.fenix.ui.efficiency.tests.CustomTabsTest#verifyCustomTabMenuItemsTest"],
-        bug = 2057412,
-        since = "2026-07",
-    )
-    @SmokeTest
-    @Test
-    fun verifyCustomTabMenuItemsTest() {
-        val customMenuItem = "TestMenuItem"
-        val customTabPage = mockWebServer.getGenericAsset(1)
-
-        intentReceiverActivityTestRule.launchActivity(
-            createCustomTabIntent(
-                customTabPage.url.toString(),
-                customMenuItem,
-            )
-        )
-
-        customTabScreen(composeTestRule) {
-                verifyCustomTabCloseButton()
-            }
-            .openMainMenu {
-                verifyCustomTabsMainMenuItems(customMenuItem, true)
             }
     }
 

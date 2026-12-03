@@ -44,7 +44,6 @@ import org.mozilla.fenix.helpers.TestHelper.clickSnackbarButton
 import org.mozilla.fenix.helpers.TestHelper.exitMenu
 import org.mozilla.fenix.helpers.TestHelper.verifySnackBarText
 import org.mozilla.fenix.helpers.TestHelper.waitForAppWindowToBeUpdated
-import org.mozilla.fenix.helpers.TestHelper.waitUntilSnackbarGone
 import org.mozilla.fenix.helpers.perf.DetectMemoryLeaksRule
 import org.mozilla.fenix.ui.robots.clickContextMenuItem
 import org.mozilla.fenix.ui.robots.homeScreen
@@ -311,23 +310,6 @@ class SearchTest {
             }
     }
 
-    // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/522918
-    @Converted(
-        replacedBy = ["org.mozilla.fenix.ui.efficiency.tests.SearchTest#verifyClearSearchButtonTest"],
-        bug = 2071309,
-        since = "2026-09",
-    )
-    @Critical
-    @Test
-    fun verifyClearSearchButtonTest() {
-        homeScreen(composeTestRule) {}
-            .openSearch {
-                typeSearch(queryString)
-                clickClearButton()
-                verifySearchBarPlaceholder("Search or enter address")
-            }
-    }
-
     // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/1623441
     @Converted(
         replacedBy =
@@ -465,66 +447,6 @@ class SearchTest {
             .clickHistoryButton {
                 verifyHistoryItemExists(shouldExist = false, item = "3 sites")
             }
-    }
-
-    // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/1592269
-    @Converted(
-        replacedBy =
-            ["org.mozilla.fenix.ui.efficiency.tests.SearchTest#deleteIndividualHistoryItemsFromSearchGroupTest"],
-        bug = 2063080,
-        since = "2026-08",
-    )
-    @SmokeTest
-    @Test
-    fun deleteIndividualHistoryItemsFromSearchGroupTest() {
-        val firstPageUrl = searchMockServerRule.server.getGenericAsset(1).url
-        val secondPageUrl = searchMockServerRule.server.getGenericAsset(2).url
-        // setting our custom mockWebServer search URL
-        val searchEngineName = "TestSearchEngine"
-        setCustomSearchEngine(searchMockServerRule.server, searchEngineName)
-
-        // Performs a search and opens 2 dummy search results links to create a search group
-        homeScreen(composeTestRule) {}
-            .openSearch {}
-            .submitQuery(queryString) {
-                longClickPageObject(composeTestRule, MatcherHelper.itemWithText("Link 1"))
-                clickContextMenuItem("Open link in new tab")
-                clickSnackbarButton(composeTestRule, "SWITCH")
-                verifyUrl(firstPageUrl.toString())
-                TestHelper.mDevice.pressBack()
-                longClickPageObject(composeTestRule, MatcherHelper.itemWithText("Link 2"))
-                clickContextMenuItem("Open link in new tab")
-                clickSnackbarButton(composeTestRule, "SWITCH")
-                verifyUrl(secondPageUrl.toString())
-            }
-            .openTabDrawer(composeTestRule) {}
-            .openThreeDotMenu {}
-            .closeAllTabs {
-                verifyRecentlyVisitedSearchGroupDisplayed(
-                    shouldBeDisplayed = true,
-                    searchTerm = queryString,
-                    groupSize = 3,
-                )
-            }
-            .openRecentlyVisitedSearchGroupHistoryList(queryString) {
-                clickDeleteSearchGroupItemButton(firstPageUrl)
-                longTapSelectSearchGroupItem(secondPageUrl)
-                multipleSelectionToolbar(composeTestRule) {
-                    openActionBarOverflowOrOptionsMenu(composeTestRule.activity)
-                    clickMultiSelectionDelete()
-                    waitUntilSnackbarGone()
-                }
-                exitMenu()
-            }
-        homeScreen(composeTestRule) {
-            waitForAppWindowToBeUpdated()
-            // checking that the group is removed when only 1 item is left
-            verifyRecentlyVisitedSearchGroupDisplayed(
-                shouldBeDisplayed = false,
-                searchTerm = queryString,
-                groupSize = 1,
-            )
-        }
     }
 
     // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/1592242
@@ -996,51 +918,6 @@ class SearchTest {
                 verifySuggestionsAreNotDisplayed("Mozilla")
                 clickClearButton()
                 verifySearchBarPlaceholder("Search history")
-            }
-    }
-
-    // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/2230212
-    @Converted(
-        replacedBy =
-            ["org.mozilla.fenix.ui.efficiency.tests.SearchTest#searchHistoryNotRememberedInPrivateBrowsingTest"],
-        bug = 2063066,
-        since = "2026-08",
-    )
-    @SmokeTest
-    @Test
-    fun searchHistoryNotRememberedInPrivateBrowsingTest() {
-        TestHelper.appContext.components.settings.shouldShowSearchSuggestionsInPrivate = true
-
-        val firstPageUrl = searchMockServerRule.server.getGenericAsset(1)
-        val searchEngineName = "TestSearchEngine"
-
-        setCustomSearchEngine(searchMockServerRule.server, searchEngineName)
-        createBookmarkItem(firstPageUrl.url.toString(), firstPageUrl.title, 1u)
-
-        navigationToolbar(composeTestRule) {}
-            .clickURLBar {}
-            .submitQuery("test page 1") {}
-            .goToHomescreen {}
-            .togglePrivateBrowsingMode()
-
-        navigationToolbar(composeTestRule) {}
-            .clickURLBar {}
-            .submitQuery("test page 2") {}
-            .openNavigationToolbar {}
-            .clickURLBar {
-                typeSearch(searchTerm = "test page")
-                verifyTheSuggestionsHeader(firefoxSuggestHeader)
-                verifyTheSuggestionsHeader("TestSearchEngine search")
-                verifySearchSuggestionsAreDisplayed(
-                    searchSuggestions =
-                        arrayOf(
-                            "test page 1",
-                            firstPageUrl.url.toString(),
-                        )
-                )
-                // 2 search engine suggestions and 2 browser suggestions (1 history, 1 bookmark)
-                verifySearchSuggestionsCount(numberOfSuggestions = 4, searchTerm = "test page")
-                verifySuggestionsAreNotDisplayed(searchSuggestions = arrayOf("test page 2"))
             }
     }
 

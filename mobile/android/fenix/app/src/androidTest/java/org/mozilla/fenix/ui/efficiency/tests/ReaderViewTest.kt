@@ -24,7 +24,6 @@ class ReaderViewTest : BaseTest() {
         get() = ReaderViewPage(composeRule)
 
     // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/250585
-    // Converted from legacy org.mozilla.fenix.ui.ReaderViewTest.verifyReaderModeControlsTest
     @SmokeTest
     @Test
     fun verifyReaderModeControlsTest() {

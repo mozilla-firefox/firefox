@@ -6,12 +6,10 @@ package org.mozilla.fenix.ui
 
 import androidx.compose.ui.test.junit4.v2.AndroidComposeTestRule as AndroidComposeTestRuleV2
 import androidx.test.espresso.Espresso.pressBack
-import androidx.test.filters.SdkSuppress
 import java.util.Locale
 import org.junit.Rule
 import org.junit.Test
 import org.mozilla.fenix.customannotations.Converted
-import org.mozilla.fenix.customannotations.Critical
 import org.mozilla.fenix.customannotations.SkipLeaks
 import org.mozilla.fenix.customannotations.SmokeTest
 import org.mozilla.fenix.helpers.AppAndSystemHelper.clickSystemHomeScreenShortcutAddButton
@@ -41,13 +39,6 @@ class SettingsSearchTest {
     private val mockWebServer
         get() = fenixTestRule.mockWebServer
 
-    private val defaultSearchEngineList =
-        listOf(
-            "Bing",
-            "DuckDuckGo",
-            "Google",
-        )
-
     @get:Rule(order = 1)
     val composeTestRule =
         AndroidComposeTestRuleV2(HomeActivityIntentTestRule.withDefaultSettingsOverrides()) { it.activity }
@@ -55,38 +46,6 @@ class SettingsSearchTest {
     @get:Rule(order = 2) val memoryLeaksRule = DetectMemoryLeaksRule(composeTestRule = { composeTestRule })
 
     @get:Rule val searchMockServerRule = SearchMockServerRule()
-
-    // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/2203333
-    @Converted(
-        replacedBy = ["org.mozilla.fenix.ui.efficiency.tests.SettingsSearchTest#verifySearchSettingsMenuItemsTest"],
-        bug = 2074094,
-        since = "2026-09",
-    )
-    @Critical
-    @Test
-    fun verifySearchSettingsMenuItemsTest() {
-        homeScreen(composeTestRule) {}
-            .openThreeDotMenu {}
-            .clickSettingsButton {}
-            .openSearchSubMenu {
-                verifyToolbarText("Search")
-                verifySearchEnginesSectionHeader()
-                verifyDefaultSearchEngineHeader()
-                verifyDefaultSearchEngineSummary("Google")
-                verifyManageSearchShortcutsHeader()
-                verifyManageShortcutsSummary()
-                verifyTheHomeScreenWidgetOption()
-                verifyAddressBarSectionHeader()
-                verifyAutocompleteURlsIsEnabled(true)
-                verifyShowClipboardSuggestionsEnabled(true)
-                verifySearchBrowsingHistoryEnabled(true)
-                verifySearchBookmarksEnabled(true)
-                verifySearchSyncedTabsEnabled(true)
-                verifyVoiceSearchEnabled(true)
-                verifyShowSearchSuggestionsEnabled(true)
-                verifyShowSearchSuggestionsInPrivateEnabled(false)
-            }
-    }
 
     // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/2203307
     @Test
@@ -101,32 +60,6 @@ class SettingsSearchTest {
                 verifyDefaultSearchEngineList()
                 verifyDefaultSearchEngineSelected("Google")
             }
-    }
-
-    // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/2203308
-    @Converted(
-        replacedBy =
-            ["org.mozilla.fenix.ui.efficiency.tests.SettingsSearchTest#verifyTheDefaultSearchEngineCanBeChangedTest"],
-        bug = 2041713,
-        since = "2026-05",
-    )
-    @SmokeTest
-    @Test
-    fun verifyTheDefaultSearchEngineCanBeChangedTest() {
-        // Goes through the settings and changes the default search engine, then verifies it has changed.
-        defaultSearchEngineList.forEach {
-            homeScreen(composeTestRule) {}
-                .openThreeDotMenu {}
-                .clickSettingsButton {}
-                .openSearchSubMenu {
-                    openDefaultSearchEngineMenu()
-                    changeDefaultSearchEngine(it)
-                    exitMenu()
-                }
-            searchScreen(composeTestRule) {
-                verifySearchEngineIcon(it)
-            }
-        }
     }
 
     // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/233586
@@ -489,44 +422,6 @@ class SettingsSearchTest {
         }
     }
 
-    // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/233588
-    // Test running on beta/release builds in CI:
-    // caution when making changes to it, so they don't block the builds
-    // Goes through the settings and changes the search suggestion toggle, then verifies it changes.
-    @Converted(
-        replacedBy = ["org.mozilla.fenix.ui.efficiency.tests.SettingsSearchTest#verifyShowSearchSuggestionsToggleTest"],
-        bug = 2062943,
-        since = "2026-08",
-    )
-    @SmokeTest
-    @Test
-    fun verifyShowSearchSuggestionsToggleTest() {
-        searchScreen(composeTestRule) {
-                // The Google related suggestions aren't always displayed on cold run
-                // Bugzilla ticket: https://bugzilla.mozilla.org/show_bug.cgi?id=1813587
-                clickSearchSelectorButton()
-                selectTemporarySearchMethod("DuckDuckGo")
-                typeSearch("mozilla ")
-                verifySearchSuggestionsAreDisplayed("mozilla")
-            }
-            .dismissSearchBar {}
-            .openThreeDotMenu {}
-            .clickSettingsButton {}
-            .openSearchSubMenu {
-                toggleShowSearchSuggestions()
-            }
-            .goBack {}
-            .goBack(composeTestRule) {}
-            .openSearch {
-                // The Google related suggestions aren't always displayed on cold run
-                // Bugzilla ticket: https://bugzilla.mozilla.org/show_bug.cgi?id=1813587
-                clickSearchSelectorButton()
-                selectTemporarySearchMethod("DuckDuckGo")
-                typeSearch("mozilla")
-                verifySuggestionsAreNotDisplayed("mozilla")
-            }
-    }
-
     // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/464420
     // Tests the "Don't allow" option from private mode search suggestions onboarding dialog
     @Test
@@ -566,33 +461,6 @@ class SettingsSearchTest {
             .openSearch {
                 typeSearch("mozilla")
                 verifySuggestionsAreNotDisplayed("mozilla")
-            }
-    }
-
-    // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/888673
-    @Converted(
-        replacedBy = ["org.mozilla.fenix.ui.efficiency.tests.SettingsSearchTest#verifyShowVoiceSearchToggleTest"],
-        bug = 2092511,
-        since = "2026-11",
-    )
-    @Critical
-    @SdkSuppress(minSdkVersion = 34)
-    @Test
-    fun verifyShowVoiceSearchToggleTest() {
-        homeScreen(composeTestRule) {}
-            .openSearch {
-                verifyVoiceSearchButton(isDisplayed = true)
-            }
-            .dismissSearchBar {}
-            .openThreeDotMenu {}
-            .clickSettingsButton {}
-            .openSearchSubMenu {
-                toggleVoiceSearch()
-                exitMenu()
-            }
-        homeScreen(composeTestRule) {}
-            .openSearch {
-                verifyVoiceSearchButton(isDisplayed = false)
             }
     }
 
@@ -683,34 +551,6 @@ class SettingsSearchTest {
                     EngineShortcut(name = "YouTube", isChecked = false),
                 )
             }
-    }
-
-    // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/2203340
-    @Converted(
-        replacedBy =
-            [
-                "org.mozilla.fenix.ui.efficiency.tests.SettingsSearchTest#verifySearchShortcutChangesAreReflectedInSearchSelectorMenuTest"
-            ],
-        bug = 2062943,
-        since = "2026-08",
-    )
-    @SmokeTest
-    @Test
-    fun verifySearchShortcutChangesAreReflectedInSearchSelectorMenuTest() {
-        homeScreen(composeTestRule) {}
-            .openThreeDotMenu {}
-            .clickSettingsButton {}
-            .openSearchSubMenu {
-                openManageShortcutsMenu()
-                selectSearchShortcut(composeTestRule, EngineShortcut(name = "Reddit"))
-                selectSearchShortcut(composeTestRule, EngineShortcut(name = "YouTube"))
-                exitMenu()
-            }
-        searchScreen(composeTestRule) {
-            clickSearchSelectorButton()
-            verifySearchShortcutList("YouTube", isSearchEngineDisplayed = true)
-            verifySearchShortcutList("Reddit", isSearchEngineDisplayed = true)
-        }
     }
 
     // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/3351400

@@ -16,7 +16,6 @@ import org.mozilla.fenix.helpers.MockBrowserDataHelper.createBookmarkItem
 import org.mozilla.fenix.helpers.MockBrowserDataHelper.generateBookmarkFolder
 import org.mozilla.fenix.helpers.TestAssetHelper.genericAssets
 import org.mozilla.fenix.helpers.TestAssetHelper.getGenericAsset
-import org.mozilla.fenix.helpers.TestAssetHelper.htmlControlsFormAsset
 import org.mozilla.fenix.helpers.TestHelper.clickSnackbarButton
 import org.mozilla.fenix.helpers.TestHelper.exitMenu
 import org.mozilla.fenix.helpers.TestHelper.verifySnackBarText
@@ -45,58 +44,6 @@ class BookmarksTest {
         AndroidComposeTestRuleV2(HomeActivityIntentTestRule(shouldUseBottomToolbar = true)) { it.activity }
 
     @get:Rule(order = 2) val memoryLeaksRule = DetectMemoryLeaksRule(composeTestRule = { composeTestRule })
-
-    // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/2833690
-    @Converted(
-        replacedBy = ["org.mozilla.fenix.ui.efficiency.tests.BookmarksTest#deleteBookmarkFoldersTest"],
-        bug = 2043198,
-        since = "2026-05",
-    )
-    @SmokeTest
-    @Test
-    fun deleteBookmarkFoldersTest() {
-        val website = mockWebServer.getGenericAsset(1)
-
-        createBookmarkItem(website.url.toString(), website.title, null)
-
-        homeScreen(composeTestRule) {}
-            .openThreeDotMenu {}
-            .clickBookmarksButton {
-                verifyBookmarkTitle("Test_Page_1")
-                createFolder(bookmarkFolderName)
-                verifyFolderTitle(bookmarkFolderName)
-            }
-            .openThreeDotMenu("Test_Page_1") {}
-            .clickEdit {
-                clickParentFolderSelector()
-                expandSelectableFolder("Bookmarks")
-                selectFolder(bookmarkFolderName)
-                navigateUp()
-                saveEditBookmark()
-                createFolder("My Folder 2")
-                verifyFolderTitle("My Folder 2")
-            }
-            .openThreeDotMenu("My Folder 2") {}
-            .clickEdit {
-                clickParentFolderSelector()
-                expandSelectableFolder("Bookmarks")
-                selectFolder(bookmarkFolderName)
-                navigateUp()
-                saveEditBookmark()
-            }
-            .openThreeDotMenu(bookmarkFolderName) {}
-            .clickDelete {
-                cancelFolderDeletion()
-                verifyFolderTitle(bookmarkFolderName)
-            }
-            .openThreeDotMenu(bookmarkFolderName) {}
-            .clickDelete {
-                confirmDeletion()
-                verifyBookmarkIsDeleted(bookmarkFolderName)
-                verifyBookmarkIsDeleted("My Folder 2")
-                verifyBookmarkIsDeleted("Test_Page_1")
-            }
-    }
 
     // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/2833691
     @Converted(
@@ -249,37 +196,6 @@ class BookmarksTest {
             verifyBookmarkIsDeleted(webPages[0].title)
             verifyBookmarkIsDeleted(webPages[1].title)
         }
-    }
-
-    // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/2833712
-    @Converted(
-        replacedBy = ["org.mozilla.fenix.ui.efficiency.tests.BookmarksTest#verifySearchForBookmarkedItemsTest"],
-        bug = 2043198,
-        since = "2026-05",
-    )
-    @SmokeTest
-    @Test
-    fun verifySearchForBookmarkedItemsTest() {
-        val firstWebPage = mockWebServer.getGenericAsset(1)
-        val secondWebPage = mockWebServer.htmlControlsFormAsset
-
-        val newFolder = generateBookmarkFolder(title = bookmarkFolderName, position = null)
-        createBookmarkItem(firstWebPage.url.toString(), firstWebPage.title, null, newFolder)
-        createBookmarkItem(secondWebPage.url.toString(), secondWebPage.title, null)
-
-        homeScreen(composeTestRule) {}
-            .openThreeDotMenu {}
-            .clickBookmarksButton {}
-            .clickSearchButton {
-                // Search for a valid term
-                typeBookmarkSearch(firstWebPage.title)
-                verifyBookmarkSearchSuggestionsAreDisplayed(firstWebPage.url.toString())
-                verifyBookmarkSuggestionsAreNotDisplayed(secondWebPage.url.toString())
-                // Search for invalid term
-                typeBookmarkSearch("Android")
-                verifyBookmarkSuggestionsAreNotDisplayed(firstWebPage.url.toString())
-                verifyBookmarkSuggestionsAreNotDisplayed(secondWebPage.url.toString())
-            }
     }
 
     // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/2833710

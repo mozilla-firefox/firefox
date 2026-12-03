@@ -9,7 +9,6 @@ import mozilla.components.feature.sitepermissions.SitePermissionsRules
 import org.junit.Rule
 import org.junit.Test
 import org.mozilla.fenix.customannotations.Converted
-import org.mozilla.fenix.customannotations.Critical
 import org.mozilla.fenix.customannotations.SmokeTest
 import org.mozilla.fenix.helpers.FenixTestRule
 import org.mozilla.fenix.helpers.HomeActivityTestRule
@@ -55,36 +54,6 @@ class TextSelectionTest {
         get() = retryableComposeTestRule.current
 
     @get:Rule(order = 3) val memoryLeaksRule = DetectMemoryLeaksRule(composeTestRule = { composeTestRule })
-
-    // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/2326832
-    @Converted(
-        replacedBy = ["org.mozilla.fenix.ui.efficiency.tests.TextSelectionTest#verifySelectAllTextOptionTest"],
-        bug = 2063396,
-        since = "2026-08",
-    )
-    @SmokeTest
-    @Test
-    fun verifySelectAllTextOptionTest() {
-        val genericURL = mockWebServer.getGenericAsset(1)
-
-        navigationToolbar(composeTestRule) {}
-            .enterURLAndEnterToBrowser(genericURL.url) {
-                longClickPageObject(composeTestRule, itemContainingText("content"))
-                clickContextMenuItem("Select all")
-                clickContextMenuItem("Copy")
-            }
-
-        browserScreen(composeTestRule) {
-            longClickToolbar()
-            clickDisplayModeToolbarContextMenuItem("Paste")
-        }
-
-        searchScreen(composeTestRule) {
-            // With Select all, white spaces are copied
-            // Potential bug https://bugzilla.mozilla.org/show_bug.cgi?id=1821310
-            verifyTypedToolbarText("  Page content: 1 ", exists = true)
-        }
-    }
 
     // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/2326828
     @Test
@@ -132,29 +101,6 @@ class TextSelectionTest {
                 mDevice.waitForIdle()
                 verifyUrl("content")
                 verifyTabCounter("2")
-            }
-    }
-
-    // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/2326831
-    @Converted(
-        replacedBy = ["org.mozilla.fenix.ui.efficiency.tests.TextSelectionTest#verifyPrivateSearchTextTest"],
-        bug = 2063396,
-        since = "2026-08",
-    )
-    @SmokeTest
-    @Test
-    fun verifyPrivateSearchTextTest() {
-        val genericURL = mockWebServer.getGenericAsset(1)
-
-        homeScreen(composeTestRule) {}.togglePrivateBrowsingMode()
-
-        navigationToolbar(composeTestRule) {}
-            .enterURLAndEnterToBrowser(genericURL.url) {
-                verifyPageContent(genericURL.content)
-                longClickPageObject(composeTestRule, itemContainingText("content"))
-                clickContextMenuItem("Private Search")
-                verifyTabCounter("2", isPrivateBrowsingEnabled = true)
-                verifyUrl("content")
             }
     }
 
@@ -225,28 +171,6 @@ class TextSelectionTest {
             }
             .clickShareSelectedText {
                 verifyAndroidShareLayout()
-            }
-    }
-
-    // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/2326836
-    @Converted(
-        replacedBy = ["org.mozilla.fenix.ui.efficiency.tests.TextSelectionTest#verifySearchPDFTextOptionTest"],
-        bug = 2063396,
-        since = "2026-08",
-    )
-    @SmokeTest
-    @Test
-    fun verifySearchPDFTextOptionTest() {
-        val genericURL = mockWebServer.getGenericAsset(3)
-
-        navigationToolbar(composeTestRule) {}
-            .enterURLAndEnterToBrowser(genericURL.url) {
-                clickPageObject(composeTestRule, itemWithText("PDF form file"))
-                clickStayInAppPromptButton()
-                longClickPageObject(composeTestRule, itemContainingText("Crossing"))
-                clickContextMenuItem("Search")
-                verifyUrl("Crossing")
-                verifyTabCounter("2")
             }
     }
 
@@ -333,40 +257,6 @@ class TextSelectionTest {
             longClickToolbar()
             clickContextMenuItem("Paste")
             verifyTypedToolbarText(genericURL.url.toString(), exists = true)
-        }
-    }
-
-    // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/414316
-    @Converted(
-        replacedBy = ["org.mozilla.fenix.ui.efficiency.tests.TextSelectionTest#urlBarQuickActionsTest"],
-        bug = 2087040,
-        since = "2026-10",
-    )
-    @Critical
-    @Test
-    fun urlBarQuickActionsTest() {
-        val firstWebsite = mockWebServer.getGenericAsset(1)
-        val secondWebsite = mockWebServer.getGenericAsset(2)
-
-        navigationToolbar(composeTestRule) {}
-            .enterURLAndEnterToBrowser(firstWebsite.url) {
-                longClickToolbar()
-                clickDisplayModeToolbarContextMenuItem("Copy")
-            }
-        navigationToolbar(composeTestRule) {}
-            .enterURLAndEnterToBrowser(secondWebsite.url) {
-                longClickToolbar()
-                clickDisplayModeToolbarContextMenuItem("Paste")
-            }
-        searchScreen(composeTestRule) {
-                verifyTypedToolbarText(firstWebsite.url.toString(), exists = true)
-            }
-            .dismissSearchBar {}
-        browserScreen(composeTestRule) {
-            verifyUrl(secondWebsite.url.toString())
-            longClickToolbar()
-            clickDisplayModeToolbarContextMenuItem("Paste & Go")
-            verifyUrl(firstWebsite.url.toString())
         }
     }
 }

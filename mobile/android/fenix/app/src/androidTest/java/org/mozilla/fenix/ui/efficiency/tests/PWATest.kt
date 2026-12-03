@@ -17,7 +17,6 @@ class PWATest : BaseTest() {
     private val pwaPage = "https://mozilla-mobile.github.io/testapp/loginForm"
     private val shortcutTitle = "TEST_APP"
 
-    // Converted from legacy PwaTest.installPWAFromTheMainMenuTest
     // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/834200
     @SmokeTest
     @Test

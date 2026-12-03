@@ -187,85 +187,6 @@ class LoginsTest {
             }
     }
 
-    // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/517817
-    @Converted(
-        replacedBy = ["org.mozilla.fenix.ui.efficiency.tests.LoginsTest#neverSaveLoginFromPromptTest"],
-        bug = 2072575,
-        since = "2026-09",
-    )
-    @Critical
-    @Test
-    fun neverSaveLoginFromPromptTest() {
-        val saveLoginTest = mockWebServer.saveLoginAsset
-
-        navigationToolbar(composeTestRule) {}
-            .enterURLAndEnterToBrowser(saveLoginTest.url) {
-                clickSubmitLoginButton()
-                // Don't save the login, add to exceptions
-                clickPageObject(composeTestRule, itemWithText("Never save"))
-                mDevice.waitForIdle()
-            }
-            .openThreeDotMenu {}
-            .clickSettingsButton {}
-            .openLoginsAndPasswordSubMenu {
-                verifyDefaultView()
-            }
-            .openSavedLogins(composeTestRule) {
-                verifySecurityPromptForLogins()
-                tapSetupLater()
-                // Verify that the login list is empty
-                verifyEmptySavedLoginsListView()
-                verifyNotSavedLoginFromPrompt()
-            }
-            .goBack {}
-            .openLoginExceptions(composeTestRule) {
-                verifyLoginExceptionAdded(saveLoginTest.origin)
-            }
-    }
-
-    // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/1508171
-    @Converted(
-        replacedBy = ["org.mozilla.fenix.ui.efficiency.tests.LoginsTest#verifyUpdatedLoginIsSavedTest"],
-        bug = 2060474,
-        since = "2026-08",
-    )
-    @SmokeTest
-    @Test
-    fun verifyUpdatedLoginIsSavedTest() {
-        val saveLoginTest = mockWebServer.saveLoginAsset
-
-        navigationToolbar(composeTestRule) {}
-            .enterURLAndEnterToBrowser(saveLoginTest.url) {
-                clickSubmitLoginButton()
-                verifySaveLoginPromptIsDisplayed()
-                // Click Save to save the login
-                clickPageObject(composeTestRule, itemWithText("Save"))
-            }
-        navigationToolbar(composeTestRule) {}
-            .enterURLAndEnterToBrowser(saveLoginTest.url) {
-                enterPassword("test")
-                mDevice.waitForIdle()
-                clickSubmitLoginButton()
-                verifySaveLoginPromptIsDisplayed()
-                // Click Update to change the saved password
-                clickPageObject(composeTestRule, itemWithText("Update"))
-            }
-            .openThreeDotMenu {}
-            .clickSettingsButton {
-                scrollToElementByText("Passwords")
-            }
-            .openLoginsAndPasswordSubMenu {}
-            .openSavedLogins(composeTestRule) {
-                verifySecurityPromptForLogins()
-                tapSetupLater()
-                // Verify that the login appears correctly
-                verifySavedLoginsSectionUsername("test@example.com")
-                viewSavedLoginDetails("test@example.com")
-                revealPassword()
-                verifyPasswordSaved("test")
-            }
-    }
-
     // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/1049971
     @Converted(
         replacedBy = ["org.mozilla.fenix.ui.efficiency.tests.LoginsTest#verifyMultipleLoginsSelectionsTest"],
@@ -531,36 +452,6 @@ class LoginsTest {
             }
     }
 
-    // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/517818
-    @Converted(
-        replacedBy = ["org.mozilla.fenix.ui.efficiency.tests.SettingsPasswordsTest#verifyNeverSaveLoginOptionTest"],
-        bug = 2057407,
-        since = "2026-07",
-    )
-    @SmokeTest
-    @Test
-    @SkipLeaks(reasons = ["https://bugzilla.mozilla.org/show_bug.cgi?id=1935209"])
-    fun verifyNeverSaveLoginOptionTest() {
-        val loginPage = mockWebServer.saveLoginAsset
-
-        homeScreen(composeTestRule) {}
-            .openThreeDotMenu {}
-            .clickSettingsButton {}
-            .openLoginsAndPasswordSubMenu {}
-            .openSaveLoginsAndPasswordsOptions {
-                clickNeverSaveOption()
-            }
-            .goBack {}
-
-        exitMenu()
-
-        navigationToolbar(composeTestRule) {}
-            .enterURLAndEnterToBrowser(loginPage.url) {
-                clickSubmitLoginButton()
-                verifySaveLoginPromptIsNotDisplayed()
-            }
-    }
-
     // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/517819
     @Test
     @SkipLeaks(reasons = ["https://bugzilla.mozilla.org/show_bug.cgi?id=1935209"])
@@ -608,49 +499,6 @@ class LoginsTest {
         navigationToolbar(composeTestRule) {}
             .enterURLAndEnterToBrowser(loginPage.toUri()) {
                 verifyPrefilledLoginCredentials("mozilla", "firefox", false)
-            }
-    }
-
-    // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/593768
-    @Converted(
-        replacedBy = ["org.mozilla.fenix.ui.efficiency.tests.LoginsTest#doNotSaveOptionWillNotUpdateALoginTest"],
-        bug = 2075586,
-        since = "2026-09",
-    )
-    @Critical
-    @Test
-    @SkipLeaks(reasons = ["https://bugzilla.mozilla.org/show_bug.cgi?id=1935209"])
-    fun doNotSaveOptionWillNotUpdateALoginTest() {
-        val loginPage = "https://mozilla-mobile.github.io/testapp/v2.0/loginForm.html"
-        val originWebsite = "https://mozilla-mobile.github.io"
-
-        navigationToolbar(composeTestRule) {}
-            .enterURLAndEnterToBrowser(loginPage.toUri()) {
-                setPageObjectText(composeTestRule, itemWithResId("username"), "mozilla")
-                waitForAppWindowToBeUpdated()
-                setPageObjectText(composeTestRule, itemWithResId("password"), "firefox")
-                waitForAppWindowToBeUpdated()
-                clickPageObject(composeTestRule, itemWithResId("submit"))
-                verifySaveLoginPromptIsDisplayed()
-                clickPageObject(composeTestRule, itemWithText("Save"))
-                waitForAppWindowToBeUpdated()
-                clickPageObject(composeTestRule, itemWithResId("togglePassword"))
-                setPageObjectText(composeTestRule, itemWithResId("username"), "mozilla")
-                waitForAppWindowToBeUpdated()
-                setPageObjectText(composeTestRule, itemWithResId("password"), "fenix")
-                waitForAppWindowToBeUpdated()
-                clickPageObject(composeTestRule, itemWithResId("submit"))
-                verifySaveLoginPromptIsDisplayed()
-                clickPageObject(composeTestRule, itemWithText("Not now"))
-            }
-            .openThreeDotMenu {}
-            .clickSettingsButton {}
-            .openLoginsAndPasswordSubMenu {}
-            .openSavedLogins(composeTestRule) {
-                tapSetupLater()
-                viewSavedLoginDetails(originWebsite)
-                revealPassword()
-                verifyPasswordSaved("firefox")
             }
     }
 

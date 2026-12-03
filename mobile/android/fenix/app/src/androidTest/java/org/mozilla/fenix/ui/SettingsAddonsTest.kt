@@ -146,33 +146,6 @@ class SettingsAddonsTest {
             }
     }
 
-    // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/561594
-    @Converted(
-        replacedBy = ["org.mozilla.fenix.ui.efficiency.tests.SettingsAddonsTest#verifyUBlockWorksInPrivateModeTest"],
-        bug = 2062856,
-        since = "2026-08",
-    )
-    @SmokeTest
-    @Test
-    fun verifyUBlockWorksInPrivateModeTest() {
-        val addonName = "uBlock Origin"
-        val webPage = "https://mozilla-mobile.github.io/testapp/"
-
-        addonsMenu(composeTestRule) {
-                installAddonInPrivateMode(addonName)
-                closeAddonInstallCompletePrompt()
-            }
-            .goBackToHomeScreen {}
-        navigationToolbar(composeTestRule) {}
-            .enterURLAndEnterToBrowser(webPage.toUri()) {
-                verifyPageContent("Lets test!")
-            }
-            .openThreeDotMenu {}
-            .clickExtensionsButton {
-                verifyExtensionsButtonWithInstalledExtension(addonName)
-            }
-    }
-
     // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/875785
     @Test
     fun verifyUBlockWorksInNormalModeTest() {

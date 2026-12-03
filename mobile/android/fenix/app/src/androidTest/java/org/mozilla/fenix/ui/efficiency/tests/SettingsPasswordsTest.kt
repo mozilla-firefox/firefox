@@ -19,7 +19,6 @@ class SettingsPasswordsTest : BaseTest() {
     }
 
     // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/517818
-    // Converted from legacy LoginsTest.verifyNeverSaveLoginOptionTest
     @SmokeTest
     @Test
     fun verifyNeverSaveLoginOptionTest() {

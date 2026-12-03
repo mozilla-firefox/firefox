@@ -20,10 +20,10 @@ gcloud:
   performance-metrics: true
 
   test-targets:
-   - class org.mozilla.fenix.ui.HistoryTest#verifyHistoryMenuWithHistoryItemsTest
-   - class org.mozilla.fenix.ui.SettingsSearchTest#verifySearchSettingsMenuItemsTest
-   - class org.mozilla.fenix.ui.CollectionTest#deleteCollectionTest
-   - class org.mozilla.fenix.ui.HistoryTest#noHistoryInPrivateBrowsingTest
+   - class org.mozilla.fenix.ui.efficiency.tests.HistoryTest#verifyHistoryMenuWithHistoryItemsTest
+   - class org.mozilla.fenix.ui.efficiency.tests.SettingsSearchTest#verifySearchSettingsMenuItemsTest
+   - class org.mozilla.fenix.ui.efficiency.tests.CollectionsTest#deleteCollectionTest
+   - class org.mozilla.fenix.ui.efficiency.tests.HistoryTest#noHistoryInPrivateBrowsingTest
 
   device:
    - model: redfin

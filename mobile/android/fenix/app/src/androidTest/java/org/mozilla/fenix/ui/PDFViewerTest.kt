@@ -11,7 +11,6 @@ import org.junit.Test
 import org.mozilla.fenix.Config
 import org.mozilla.fenix.customannotations.Converted
 import org.mozilla.fenix.customannotations.Critical
-import org.mozilla.fenix.customannotations.SmokeTest
 import org.mozilla.fenix.helpers.AppAndSystemHelper.assertExternalAppOpens
 import org.mozilla.fenix.helpers.AppAndSystemHelper.clickSystemHomeScreenShortcutAddButton
 import org.mozilla.fenix.helpers.AppAndSystemHelper.runWithCondition
@@ -46,26 +45,6 @@ class PDFViewerTest {
         AndroidComposeTestRuleV2(HomeActivityIntentTestRule.withDefaultSettingsOverrides()) { it.activity }
 
     @get:Rule(order = 2) val memoryLeaksRule = DetectMemoryLeaksRule(composeTestRule = { composeTestRule })
-
-    // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/2048140
-    @Converted(
-        replacedBy = ["org.mozilla.fenix.ui.efficiency.tests.PDFViewerTest#verifyPDFFileIsOpenedInTheSameTabTest"],
-        bug = 2060844,
-        since = "2026-08",
-    )
-    @SmokeTest
-    @Test
-    fun verifyPDFFileIsOpenedInTheSameTabTest() {
-        val genericURL = mockWebServer.getGenericAsset(3)
-
-        navigationToolbar(composeTestRule) {}
-            .enterURLAndEnterToBrowser(genericURL.url) {
-                clickPageObject(composeTestRule, itemContainingText("PDF form file"))
-                clickPageObject(composeTestRule, itemContainingText("Stay in"))
-                verifyPageContent("Washington Crossing the Delaware")
-                verifyTabCounter("1")
-            }
-    }
 
     // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/2145448
     // Download PDF file using the download toolbar button

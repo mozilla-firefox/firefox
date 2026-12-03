@@ -9,14 +9,10 @@ import androidx.test.espresso.Espresso.openActionBarOverflowOrOptionsMenu
 import org.junit.Ignore
 import org.junit.Rule
 import org.junit.Test
-import org.mozilla.fenix.customannotations.Converted
-import org.mozilla.fenix.customannotations.Critical
 import org.mozilla.fenix.customannotations.SkipLeaks
-import org.mozilla.fenix.customannotations.SmokeTest
 import org.mozilla.fenix.helpers.FenixTestRule
 import org.mozilla.fenix.helpers.HomeActivityIntentTestRule
 import org.mozilla.fenix.helpers.TestAssetHelper.getGenericAsset
-import org.mozilla.fenix.helpers.TestHelper.mDevice
 import org.mozilla.fenix.helpers.perf.DetectMemoryLeaksRule
 import org.mozilla.fenix.ui.robots.browserScreen
 import org.mozilla.fenix.ui.robots.homeScreen
@@ -34,71 +30,6 @@ class RecentlyClosedTabsTest {
         AndroidComposeTestRuleV2(HomeActivityIntentTestRule.withDefaultSettingsOverrides()) { it.activity }
 
     @get:Rule(order = 2) val memoryLeaksRule = DetectMemoryLeaksRule(composeTestRule = { composeTestRule })
-
-    // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/1065414
-    // Verifies that a recently closed item is properly opened
-    @Converted(
-        replacedBy = ["org.mozilla.fenix.ui.efficiency.tests.RecentlyClosedTabsTest#openRecentlyClosedItemTest"],
-        bug = 2057411,
-        since = "2026-07",
-    )
-    @SmokeTest
-    @Test
-    @SkipLeaks(reasons = ["https://bugzilla.mozilla.org/show_bug.cgi?id=1956220"])
-    fun openRecentlyClosedItemTest() {
-        val website = mockWebServer.getGenericAsset(1)
-
-        navigationToolbar(composeTestRule) {}
-            .enterURLAndEnterToBrowser(website.url) {
-                mDevice.waitForIdle()
-            }
-            .openTabDrawer(composeTestRule) {
-                closeTab()
-            }
-        homeScreen(composeTestRule) {}
-            .openThreeDotMenu {}
-            .clickHistoryButton {}
-            .openRecentlyClosedTabs {
-                waitForListToExist()
-                verifyRecentlyClosedTabsMenuView()
-                verifyRecentlyClosedTabsPageTitle("Test_Page_1")
-                verifyRecentlyClosedTabsUrl(website.url)
-            }
-            .clickRecentlyClosedItem("Test_Page_1") {
-                verifyUrl(website.url.toString())
-            }
-    }
-
-    // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/2195812
-    // Verifies that tapping the "x" button removes a recently closed item from the list
-    @Converted(
-        replacedBy = ["org.mozilla.fenix.ui.efficiency.tests.RecentlyClosedTabsTest#deleteRecentlyClosedTabsItemTest"],
-        bug = 2057411,
-        since = "2026-07",
-    )
-    @SmokeTest
-    @Test
-    @SkipLeaks(reasons = ["https://bugzilla.mozilla.org/show_bug.cgi?id=1956220"])
-    fun deleteRecentlyClosedTabsItemTest() {
-        val website = mockWebServer.getGenericAsset(1)
-
-        navigationToolbar(composeTestRule) {}
-            .enterURLAndEnterToBrowser(website.url) {
-                mDevice.waitForIdle()
-            }
-            .openTabDrawer(composeTestRule) {
-                closeTab()
-            }
-        homeScreen(composeTestRule) {}
-            .openThreeDotMenu {}
-            .clickHistoryButton {}
-            .openRecentlyClosedTabs {
-                waitForListToExist()
-                verifyRecentlyClosedTabsMenuView()
-                clickDeleteRecentlyClosedTabs(website.url)
-                verifyEmptyRecentlyClosedTabsList()
-            }
-    }
 
     // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/1605515
     @Test
@@ -237,50 +168,6 @@ class RecentlyClosedTabsTest {
             .closeAllTabs {}
             .openThreeDotMenu {}
             .clickHistoryButton {}
-            .openRecentlyClosedTabs {
-                verifyEmptyRecentlyClosedTabsList()
-            }
-    }
-
-    // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/1065439
-    @Converted(
-        replacedBy =
-            [
-                "org.mozilla.fenix.ui.efficiency.tests.RecentlyClosedTabsTest#deletingBrowserHistoryClearsRecentlyClosedTabsListTest"
-            ],
-        bug = 2086562,
-        since = "2026-10",
-    )
-    @Critical
-    @Test
-    @SkipLeaks(reasons = ["https://bugzilla.mozilla.org/show_bug.cgi?id=1956220"])
-    fun deletingBrowserHistoryClearsRecentlyClosedTabsListTest() {
-        val firstPage = mockWebServer.getGenericAsset(1)
-        val secondPage = mockWebServer.getGenericAsset(2)
-
-        navigationToolbar(composeTestRule) {}
-            .enterURLAndEnterToBrowser(firstPage.url) {
-                waitForPageToLoad()
-            }
-            .openTabDrawer(composeTestRule) {}
-            .openNewTab {}
-            .submitQuery(secondPage.url.toString()) {
-                waitForPageToLoad()
-            }
-            .openTabDrawer(composeTestRule) {}
-            .openThreeDotMenu {}
-            .closeAllTabs {}
-            .openThreeDotMenu {}
-            .clickHistoryButton {}
-            .openRecentlyClosedTabs {
-                waitForListToExist()
-            }
-            .goBackToHistoryMenu {
-                clickDeleteAllHistoryButton()
-                selectEverythingOption()
-                confirmDeleteAllHistory()
-                verifyEmptyHistoryView()
-            }
             .openRecentlyClosedTabs {
                 verifyEmptyRecentlyClosedTabsList()
             }

@@ -97,32 +97,6 @@ class AddressAutofillTest {
             }
     }
 
-    // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/3205332
-    @Converted(
-        replacedBy = ["org.mozilla.fenix.ui.efficiency.tests.AddressAutofillTest#deleteSavedAddressTest"],
-        bug = 2060174,
-        since = "2026-08",
-    )
-    @SmokeTest
-    @Test
-    fun deleteSavedAddressTest() {
-        autofillScreen(composeTestRule) {
-            fillAndSaveAddress(
-                composeTestRule,
-                address = firstAddress,
-                navigateToAutofillSettings = true,
-            )
-
-            clickManageAddressesButton()
-            clickSavedAddress(composeTestRule, firstAddress.name)
-            clickDeleteAddressButton()
-            clickCancelDeleteAddressButton()
-            clickDeleteAddressButton()
-            clickConfirmDeleteAddressButton()
-            verifyAddAddressButton()
-        }
-    }
-
     // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/3205316
     @Test
     fun verifyAddAddressViewTest() {

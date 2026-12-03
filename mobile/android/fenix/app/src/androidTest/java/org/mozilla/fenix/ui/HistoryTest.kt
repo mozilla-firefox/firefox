@@ -14,7 +14,6 @@ import org.mozilla.fenix.R
 import org.mozilla.fenix.customannotations.Converted
 import org.mozilla.fenix.customannotations.Critical
 import org.mozilla.fenix.customannotations.SkipLeaks
-import org.mozilla.fenix.customannotations.SmokeTest
 import org.mozilla.fenix.helpers.AppAndSystemHelper.registerAndCleanupIdlingResources
 import org.mozilla.fenix.helpers.FenixTestRule
 import org.mozilla.fenix.helpers.HomeActivityIntentTestRule
@@ -66,38 +65,6 @@ class HistoryTest {
             }
     }
 
-    // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/2302742
-    @Converted(
-        replacedBy = ["org.mozilla.fenix.ui.efficiency.tests.HistoryTest#verifyHistoryMenuWithHistoryItemsTest"],
-        bug = 2039573,
-        since = "2026-05",
-    )
-    // Test running on beta/release builds in CI:
-    // caution when making changes to it, so they don't block the builds
-    @SmokeTest
-    @Test
-    fun verifyHistoryMenuWithHistoryItemsTest() {
-        val firstWebPage = mockWebServer.getGenericAsset(1)
-
-        navigationToolbar(composeTestRule) {}
-            .enterURLAndEnterToBrowser(firstWebPage.url) {
-                mDevice.waitForIdle()
-            }
-            .openThreeDotMenu {}
-            .clickHistoryButton {
-                verifyHistoryListExists()
-                registerAndCleanupIdlingResources(
-                    RecyclerViewIdlingResource(composeTestRule.activity.findViewById(R.id.history_list), 1)
-                ) {
-                    verifyHistoryMenuView(historyItemExists = true)
-                    verifyVisitedTimeTitle()
-                    verifyFirstTestPageTitle("Test_Page_1")
-                    verifyTestPageUrl(firstWebPage.url)
-                    verifyDeleteHistoryItemButton("Test_Page_1")
-                }
-            }
-    }
-
     // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/243288
     @Test
     fun deleteHistoryItemTest() {
@@ -117,36 +84,6 @@ class HistoryTest {
                     )
                 ) {}
                 clickDeleteHistoryButton(firstWebPage.url.toString())
-                verifyEmptyHistoryView()
-            }
-    }
-
-    // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/1848881
-    @Converted(
-        replacedBy = ["org.mozilla.fenix.ui.efficiency.tests.HistoryTest#deleteAllHistoryTest"],
-        bug = 2039573,
-        since = "2026-05",
-    )
-    @SmokeTest
-    @Test
-    fun deleteAllHistoryTest() {
-        val firstWebPage = mockWebServer.getGenericAsset(1)
-
-        navigationToolbar(composeTestRule) {}
-            .enterURLAndEnterToBrowser(firstWebPage.url) {
-                mDevice.waitForIdle()
-            }
-            .openThreeDotMenu {}
-            .clickHistoryButton {
-                verifyHistoryListExists()
-                registerAndCleanupIdlingResources(
-                    RecyclerViewIdlingResource(composeTestRule.activity.findViewById(R.id.history_list), 1)
-                ) {
-                    clickDeleteAllHistoryButton()
-                }
-                verifyDeleteConfirmationMessage()
-                selectEverythingOption()
-                confirmDeleteAllHistory()
                 verifyEmptyHistoryView()
             }
     }
@@ -425,31 +362,6 @@ class HistoryTest {
                 // Search for a valid term
                 typeSearch("generic")
                 verifySuggestionsAreNotDisplayed(thirdWebPage.url.toString())
-            }
-    }
-
-    // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/903590
-    // Test running on beta/release builds in CI:
-    // caution when making changes to it, so they don't block the builds
-    @Converted(
-        replacedBy = ["org.mozilla.fenix.ui.efficiency.tests.HistoryTest#noHistoryInPrivateBrowsingTest"],
-        bug = 2024690,
-        since = "2026-03",
-    )
-    @SmokeTest
-    @Test
-    fun noHistoryInPrivateBrowsingTest() {
-        val website = mockWebServer.getGenericAsset(1)
-
-        homeScreen(composeTestRule) {}.togglePrivateBrowsingMode()
-
-        navigationToolbar(composeTestRule) {}
-            .enterURLAndEnterToBrowser(website.url) {
-                mDevice.waitForIdle()
-            }
-            .openThreeDotMenu {}
-            .clickHistoryButton {
-                verifyEmptyHistoryView()
             }
     }
 

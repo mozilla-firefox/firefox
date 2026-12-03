@@ -7,8 +7,6 @@ package org.mozilla.fenix.ui
 import androidx.compose.ui.test.junit4.v2.AndroidComposeTestRule as AndroidComposeTestRuleV2
 import org.junit.Rule
 import org.junit.Test
-import org.mozilla.fenix.customannotations.Converted
-import org.mozilla.fenix.customannotations.SmokeTest
 import org.mozilla.fenix.helpers.AppAndSystemHelper.isDefaultPinnedShortcutsOnHomepage
 import org.mozilla.fenix.helpers.AppAndSystemHelper.openAppFromExternalLink
 import org.mozilla.fenix.helpers.Constants.defaultPinnedShortcutTitles
@@ -19,7 +17,6 @@ import org.mozilla.fenix.helpers.RetryableComposeTestRule
 import org.mozilla.fenix.helpers.TestAssetHelper.getGenericAsset
 import org.mozilla.fenix.helpers.TestHelper.exitMenu
 import org.mozilla.fenix.helpers.TestHelper.mDevice
-import org.mozilla.fenix.helpers.TestHelper.restartApp
 import org.mozilla.fenix.helpers.perf.DetectMemoryLeaksRule
 import org.mozilla.fenix.ui.robots.browserScreen
 import org.mozilla.fenix.ui.robots.homeScreen
@@ -109,109 +106,6 @@ class SettingsHomepageTest {
             .goBack(composeTestRule) {
                 verifyRecentlyVisitedSectionIsDisplayed(false)
             }
-    }
-
-    // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/1564999
-    @Converted(
-        replacedBy = ["org.mozilla.fenix.ui.efficiency.tests.SettingsHomepageTest#continueOptionTest"],
-        bug = 2042363,
-        since = "2026-05",
-    )
-    @SmokeTest
-    @Test
-    fun continueOptionTest() {
-        val genericURL = mockWebServer.getGenericAsset(1)
-
-        navigationToolbar(composeTestRule) {}
-            .enterURLAndEnterToBrowser(genericURL.url) {}
-            .goToHomescreen {
-                verifyContinueSectionIsDisplayed()
-            }
-            .openThreeDotMenu {}
-            .clickSettingsButton {}
-            .openHomepageSubMenu {
-                clickContinueButton()
-            }
-            .goBack {}
-            .goBack(composeTestRule) {
-                verifyContinueSectionIsNotDisplayed()
-            }
-    }
-
-    // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/1565000
-    @Converted(
-        replacedBy = ["org.mozilla.fenix.ui.efficiency.tests.SettingsHomepageTest#recentBookmarksOptionTest"],
-        bug = 2042363,
-        since = "2026-05",
-    )
-    @SmokeTest
-    @Test
-    fun recentBookmarksOptionTest() {
-        val genericURL = mockWebServer.getGenericAsset(1)
-
-        navigationToolbar(composeTestRule) {}
-            .enterURLAndEnterToBrowser(genericURL.url) {}
-            .openThreeDotMenu {}
-            .clickBookmarkThisPageButton {}
-            .goToHomescreen {
-                verifyBookmarksSectionIsDisplayed(exists = true)
-            }
-            .openThreeDotMenu {}
-            .clickSettingsButton {}
-            .openHomepageSubMenu {
-                clickRecentBookmarksButton()
-            }
-            .goBack {}
-            .goBack(composeTestRule) {
-                verifyBookmarksSectionIsDisplayed(exists = false)
-            }
-    }
-
-    // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/1569831
-    @Converted(
-        replacedBy = ["org.mozilla.fenix.ui.efficiency.tests.SettingsHomepageTest#verifyOpeningScreenOptionsTest"],
-        bug = 2058818,
-        since = "2026-07",
-    )
-    @SmokeTest
-    @Test
-    fun verifyOpeningScreenOptionsTest() {
-        val genericURL = mockWebServer.getGenericAsset(1)
-
-        navigationToolbar(composeTestRule) {}
-            .enterURLAndEnterToBrowser(genericURL.url) {}
-            .openThreeDotMenu {}
-            .clickSettingsButton {
-                verifySettingsOptionSummary("Homepage", "Open on homepage after four hours")
-            }
-            .openHomepageSubMenu {
-                verifySelectedOpeningScreenOption("Homepage after four hours of inactivity")
-                clickOpeningScreenOption("Homepage")
-                verifySelectedOpeningScreenOption("Homepage")
-            }
-
-        restartApp(composeTestRule.activityRule)
-
-        homeScreen(composeTestRule) {
-                verifyHomeScreen()
-            }
-            .openThreeDotMenu {}
-            .clickSettingsButton {
-                verifySettingsOptionSummary("Homepage", "Open on homepage")
-            }
-            .openHomepageSubMenu {
-                clickOpeningScreenOption("Last tab")
-                verifySelectedOpeningScreenOption("Last tab")
-            }
-            .goBack {
-                verifySettingsOptionSummary("Homepage", "Open on last tab")
-            }
-
-        restartApp(composeTestRule.activityRule)
-
-        browserScreen(composeTestRule) {
-            verifyUrl(genericURL.url.toString())
-        }
     }
 
     // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/1569843

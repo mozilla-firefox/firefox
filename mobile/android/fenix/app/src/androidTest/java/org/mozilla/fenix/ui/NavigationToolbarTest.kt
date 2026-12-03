@@ -97,43 +97,4 @@ class NavigationToolbarTest {
             verifyTheMainMenuButton()
         }
     }
-
-    // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/3135067
-    @Converted(
-        replacedBy = ["org.mozilla.fenix.ui.efficiency.tests.NavigationToolbarTest#verifyTheNewTabButtonTest"],
-        bug = 2061612,
-        since = "2026-08",
-    )
-    @SmokeTest
-    @Test
-    fun verifyTheNewTabButtonTest() {
-        val firstPage = mockWebServer.getGenericAsset(1)
-        val secondPage = mockWebServer.getGenericAsset(2)
-
-        navigationToolbar(composeTestRule) {}
-            .enterURLAndEnterToBrowser(firstPage.url) {
-                verifyTabCounter("1")
-            }
-        navigationToolbar(composeTestRule) {
-                verifyTheNewTabButton()
-            }
-            .clickTheNewTabButton {}
-            .submitQuery(secondPage.url.toString()) {
-                verifyTabCounter("2")
-            }
-            .goToHomescreen {}
-            .togglePrivateBrowsingMode()
-
-        navigationToolbar(composeTestRule) {}
-            .enterURLAndEnterToBrowser(firstPage.url) {
-                verifyTabCounter("1", isPrivateBrowsingEnabled = true)
-            }
-        navigationToolbar(composeTestRule) {
-                verifyTheNewTabButton(isPrivateModeEnabled = true)
-            }
-            .clickTheNewTabButton(isPrivateModeEnabled = true) {}
-            .submitQuery(secondPage.url.toString()) {
-                verifyTabCounter("2", isPrivateBrowsingEnabled = true)
-            }
-    }
 }

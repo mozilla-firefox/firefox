@@ -55,7 +55,6 @@ class MainMenuTest : BaseTest() {
         PromptAbuserDetector.validationsEnabled = true
     }
 
-    // Converted from legacy MainMenuTest.verifyTheBookmarksMainMenuItemTest
     // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/3080137
     @SmokeTest
     @Test
@@ -426,7 +425,6 @@ class MainMenuTest : BaseTest() {
     }
 
     // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/3080134
-    // Converted from legacy MainMenuTest.verifyTheExtensionsMainMenuListTest
     @SmokeTest
     @Test
     fun verifyTheExtensionsMainMenuListTest() {

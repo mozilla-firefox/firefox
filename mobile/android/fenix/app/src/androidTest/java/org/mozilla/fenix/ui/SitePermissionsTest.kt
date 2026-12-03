@@ -77,36 +77,6 @@ class SitePermissionsTest {
         PromptAbuserDetector.validationsEnabled = true
     }
 
-    // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/2334295
-    @Converted(
-        replacedBy =
-            [
-                "org.mozilla.fenix.ui.efficiency.tests.SitePermissionsTest#audioVideoPermissionWithoutRememberingTheDecisionTest"
-            ],
-        bug = 2064815,
-        since = "2026-08",
-    )
-    @SmokeTest
-    @Test
-    fun audioVideoPermissionWithoutRememberingTheDecisionTest() {
-        assumeTrue(cameraManager.cameraIdList.isNotEmpty())
-
-        navigationToolbar(composeTestRule) {}
-            .enterURLAndEnterToBrowser(testPage.toUri()) {
-                waitForPageToLoad(pageLoadWaitingTime = waitingTimeLong)
-            }
-            .clickStartAudioVideoButton {
-                verifyAudioVideoPermissionPrompt(testPageHost)
-            }
-            .clickPagePermissionButton(false) {
-                verifyPageContent("Camera and Microphone not allowed")
-            }
-            .clickStartAudioVideoButton {}
-            .clickPagePermissionButton(true) {
-                verifyPageContent("Camera and Microphone allowed")
-            }
-    }
-
     // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/2334294
     @Test
     fun blockAudioVideoPermissionRememberingTheDecisionTest() {

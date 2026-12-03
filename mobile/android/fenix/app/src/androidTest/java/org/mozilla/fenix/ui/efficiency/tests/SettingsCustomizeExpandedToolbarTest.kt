@@ -32,7 +32,6 @@ import org.mozilla.fenix.ui.efficiency.selectors.ToolbarSelectors
 class SettingsCustomizeExpandedToolbarTest : BaseTest(LaunchConfig(shouldUseExpandedToolbar = true)) {
 
     // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/3333211
-    // Converted from legacy NavigationToolbarExpandedTest.verifyTheExpandedToolbarAddBookmarkButtonTest
     @SmokeTest
     @Test
     fun verifyTheExpandedToolbarAddBookmarkButtonTest() {
@@ -162,7 +161,6 @@ class SettingsCustomizeExpandedToolbarTest : BaseTest(LaunchConfig(shouldUseExpa
     }
 
     // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/3333215
-    // Converted from legacy NavigationToolbarExpandedTest.verifyTheExpandedToolbarMainMenuButtonTest
     @SmokeTest
     @Test
     fun verifyTheExpandedToolbarMainMenuButtonTest() {
@@ -173,7 +171,6 @@ class SettingsCustomizeExpandedToolbarTest : BaseTest(LaunchConfig(shouldUseExpa
     }
 
     // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/3333214
-    // Converted from legacy NavigationToolbarExpandedTest.verifyTheExpandedToolbarTabTrayButtonTest
     @SmokeTest
     @Test
     fun verifyTheExpandedToolbarTabTrayButtonTest() {
@@ -185,7 +182,6 @@ class SettingsCustomizeExpandedToolbarTest : BaseTest(LaunchConfig(shouldUseExpa
     }
 
     // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/3333213
-    // Converted from legacy NavigationToolbarExpandedTest.verifyTheExpandedToolbarNewTabButtonTest
     @SmokeTest
     @Test
     fun verifyTheExpandedToolbarNewTabButtonTest() {

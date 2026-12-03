@@ -13,20 +13,14 @@ import org.junit.Ignore
 import org.junit.Rule
 import org.junit.Test
 import org.mozilla.fenix.customannotations.Converted
-import org.mozilla.fenix.customannotations.Critical
-import org.mozilla.fenix.customannotations.SkipLeaks
 import org.mozilla.fenix.customannotations.SmokeTest
-import org.mozilla.fenix.helpers.AppAndSystemHelper.assertExternalAppOpens
 import org.mozilla.fenix.helpers.AppAndSystemHelper.assertNativeAppOpens
 import org.mozilla.fenix.helpers.AppAndSystemHelper.deleteDownloadedFileOnStorage
 import org.mozilla.fenix.helpers.AppAndSystemHelper.setNetworkEnabled
 import org.mozilla.fenix.helpers.Constants.PackageName.GMAIL_APP
-import org.mozilla.fenix.helpers.Constants.PackageName.GOOGLE_APPS_PHOTOS
-import org.mozilla.fenix.helpers.Constants.PackageName.GOOGLE_DOCS
 import org.mozilla.fenix.helpers.FenixTestRule
 import org.mozilla.fenix.helpers.HomeActivityTestRule
 import org.mozilla.fenix.helpers.TestAssetHelper.downloadPageAsset
-import org.mozilla.fenix.helpers.TestAssetHelper.loremIpsumAsset
 import org.mozilla.fenix.helpers.TestHelper.appName
 import org.mozilla.fenix.helpers.TestHelper.clickSnackbarButton
 import org.mozilla.fenix.helpers.TestHelper.mDevice
@@ -35,7 +29,6 @@ import org.mozilla.fenix.helpers.perf.DetectMemoryLeaksRule
 import org.mozilla.fenix.ui.robots.browserScreen
 import org.mozilla.fenix.ui.robots.downloadRobot
 import org.mozilla.fenix.ui.robots.homeScreen
-import org.mozilla.fenix.ui.robots.navigationToolbar
 import org.mozilla.fenix.ui.robots.notificationShade
 
 /**
@@ -103,33 +96,6 @@ class DownloadTest {
             }
     }
 
-    // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/2298616
-    @Converted(
-        replacedBy = ["org.mozilla.fenix.ui.efficiency.tests.DownloadTest#verifyDownloadCompleteNotificationTest"],
-        bug = 2083770,
-        since = "2026-10",
-    )
-    @SkipLeaks(reasons = ["https://bugzilla.mozilla.org/show_bug.cgi?id=2006672"])
-    @Critical
-    @Test
-    fun verifyDownloadCompleteNotificationTest() {
-        downloadRobot(composeTestRule) {
-            openPageAndDownloadFile(url = mockWebServer.downloadPageAsset.url, downloadFile = "png_image.png")
-            verifyDownloadCompleteSnackbar(fileName = "png_image.png")
-            waitUntilDownloadSnackbarGone()
-        }
-        mDevice.openNotification()
-        notificationShade {
-                verifySystemNotificationExists("Download completed")
-                clickNotification("Download completed")
-                assertExternalAppOpens(GOOGLE_APPS_PHOTOS)
-                mDevice.pressBack()
-                mDevice.openNotification()
-                verifySystemNotificationDoesNotExist("Download completed")
-            }
-            .closeNotificationTray(composeTestRule) {}
-    }
-
     // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/451563
     @Converted(
         replacedBy = ["org.mozilla.fenix.ui.efficiency.tests.DownloadTest#pauseResumeCancelDownloadTest"],
@@ -175,35 +141,6 @@ class DownloadTest {
                 clickDownloadedItem("png_image.png")
                 verifyPhotosAppOpens()
                 mDevice.pressBack()
-            }
-    }
-
-    // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/1114970
-    @Converted(
-        replacedBy = ["org.mozilla.fenix.ui.efficiency.tests.DownloadTest#deleteDownloadedFileTest"],
-        bug = 2071272,
-        since = "2026-09",
-    )
-    @Critical
-    @Test
-    @SkipLeaks(reasons = ["https://bugzilla.mozilla.org/show_bug.cgi?id=2004099"])
-    fun deleteDownloadedFileTest() {
-        downloadRobot(composeTestRule) {
-            openPageAndDownloadFile(url = mockWebServer.downloadPageAsset.url, downloadFile = "zip_small.zip")
-        }
-        browserScreen(composeTestRule) {}
-            .openThreeDotMenu {}
-            .clickDownloadsButton {
-                verifyDownloadedFileExistsInDownloadsList("zip_small.zip")
-                clickDownloadItemMenuIcon("zip_small.zip")
-                deleteDownloadedItem("zip_small.zip")
-                confirmDeleteDownloadDialogIfDisplayed()
-                clickSnackbarButton(composeTestRule, "Undo")
-                verifyDownloadedFileExistsInDownloadsList("zip_small.zip")
-                clickDownloadItemMenuIcon("zip_small.zip")
-                deleteDownloadedItem("zip_small.zip")
-                confirmDeleteDownloadDialogIfDisplayed()
-                verifyEmptyDownloadsList()
             }
     }
 
@@ -372,37 +309,6 @@ class DownloadTest {
             }
             .openNotificationShade {
                 verifySystemNotificationDoesNotExist(appName)
-            }
-    }
-
-    // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/2048448
-    // Save edited PDF file from the share overlay
-    @Converted(
-        replacedBy = ["org.mozilla.fenix.ui.efficiency.tests.DownloadTest#saveAsPdfFunctionalityTest"],
-        bug = 2060299,
-        since = "2026-08",
-        notes =
-            "Legacy verifyDownloadPrompt also asserted the prompt named the file and that Cancel " +
-                "was displayed; the share-sheet prompt is a different dialog from the main-menu route and " +
-                "needs its own selectors, so those two checks did not carry over.",
-    )
-    @SmokeTest
-    @Test
-    fun saveAsPdfFunctionalityTest() {
-        val genericURL = mockWebServer.loremIpsumAsset
-        downloadFile = "Lorem"
-
-        navigationToolbar(composeTestRule) {}
-            .enterURLAndEnterToBrowser(genericURL.url) {}
-            .openThreeDotMenu {}
-            .clickShareButton {}
-            .clickSaveAsPDF(composeTestRule) {
-                verifyDownloadPrompt(composeTestRule)
-            }
-            .clickDownload(composeTestRule) {
-                verifyDownloadCompleteSnackbar(fileName = downloadFile)
-                clickSnackbarButton(composeTestRule = composeTestRule, "OPEN")
-                assertExternalAppOpens(GOOGLE_DOCS)
             }
     }
 
