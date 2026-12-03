@@ -42,10 +42,10 @@ index be3cdc4ec2..54730e2f0b 100644
  uint32_t DeviceInfoPipeWire::NumberOfDevices() {
    RTC_CHECK(pipewire_session_);
 diff --git a/modules/video_capture/linux/pipewire_session.cc b/modules/video_capture/linux/pipewire_session.cc
-index a8d739b411..8f387086df 100644
+index fba0f83b91..5787a9aa0e 100644
 --- a/modules/video_capture/linux/pipewire_session.cc
 +++ b/modules/video_capture/linux/pipewire_session.cc
-@@ -40,6 +40,7 @@
+@@ -41,6 +41,7 @@
  #include "modules/portal/portal_guard.h"
  #include "modules/portal/portal_request_response.h"
  #include "modules/video_capture/linux/camera_portal.h"
@@ -53,7 +53,7 @@ index a8d739b411..8f387086df 100644
  #include "modules/video_capture/linux/pipewire_video_sizes.h"
  #include "modules/video_capture/video_capture_defines.h"
  #include "modules/video_capture/video_capture_options.h"
-@@ -389,6 +390,30 @@ void PipeWireSession::InitPipeWire(int fd) {
+@@ -395,6 +396,30 @@ void PipeWireSession::InitPipeWire(int fd) {
      Finish(VideoCaptureOptions::Status::ERROR);
  }
  
@@ -84,7 +84,7 @@ index a8d739b411..8f387086df 100644
  RTC_NO_SANITIZE("cfi-icall")
  bool PipeWireSession::StartPipeWire(int fd) {
    pw_initializer_ = std::make_unique<PipeWireInitializer>();
-@@ -472,6 +497,21 @@ void PipeWireSession::PipeWireSync() {
+@@ -478,6 +503,21 @@ void PipeWireSession::PipeWireSync() {
    sync_seq_ = pw_core_sync(pw_core_, PW_ID_CORE, sync_seq_);
  }
  
@@ -106,7 +106,7 @@ index a8d739b411..8f387086df 100644
  // static
  void PipeWireSession::OnCoreError(void* data,
                                    uint32_t id,
-@@ -580,8 +620,10 @@ void PipeWireSession::OnCoreDone(void* data, uint32_t id, int seq) {
+@@ -586,8 +626,10 @@ void PipeWireSession::OnCoreDone(void* data, uint32_t id, int seq) {
        // delays from the beginning.
        that->reconnect_delay_ms_ = 0;
  
@@ -117,7 +117,7 @@ index a8d739b411..8f387086df 100644
          // PipeWireNode syncs after it asks for the capabilities, so the
          // pending cameras have them by now, if they have any. List them.
          for (PipeWireNode::PipeWireNodePtr& node : that->pending_nodes_)
-@@ -593,8 +635,11 @@ void PipeWireSession::OnCoreDone(void* data, uint32_t id, int seq) {
+@@ -599,8 +641,11 @@ void PipeWireSession::OnCoreDone(void* data, uint32_t id, int seq) {
                        [](const PipeWireNode::PipeWireNodePtr& node) {
                          return node->capabilities().empty();
                        });
@@ -129,7 +129,7 @@ index a8d739b411..8f387086df 100644
        that->Finish(VideoCaptureOptions::Status::SUCCESS);
      }
    }
-@@ -643,10 +688,15 @@ void PipeWireSession::OnRegistryGlobalRemove(void* data, uint32_t id) {
+@@ -657,10 +702,15 @@ void PipeWireSession::OnRegistryGlobalRemove(void* data, uint32_t id) {
    };
    std::erase_if(that->nodes_, has_id);
    std::erase_if(that->pending_nodes_, has_id);
@@ -147,7 +147,7 @@ index a8d739b411..8f387086df 100644
    webrtc::MutexLock lock(&callback_lock_);
  
 diff --git a/modules/video_capture/linux/pipewire_session.h b/modules/video_capture/linux/pipewire_session.h
-index b58e6691d5..dfca9a3eea 100644
+index 7825a2b1ec..3d8af0af37 100644
 --- a/modules/video_capture/linux/pipewire_session.h
 +++ b/modules/video_capture/linux/pipewire_session.h
 @@ -37,6 +37,7 @@
@@ -158,7 +158,7 @@ index b58e6691d5..dfca9a3eea 100644
  class PipeWireSession;
  class VideoCaptureModulePipeWire;
  
-@@ -116,6 +117,21 @@ class PipeWireSession : public webrtc::RefCountedNonVirtual<PipeWireSession> {
+@@ -122,6 +123,21 @@ class PipeWireSession : public webrtc::RefCountedNonVirtual<PipeWireSession> {
  
    void Init(VideoCaptureOptions::Callback* callback,
              int fd = kInvalidPipeWireFd);
@@ -180,7 +180,7 @@ index b58e6691d5..dfca9a3eea 100644
    webrtc::Mutex& nodes_lock() RTC_LOCK_RETURNED(&nodes_lock_) {
      return nodes_lock_;
    }
-@@ -139,6 +155,8 @@ class PipeWireSession : public webrtc::RefCountedNonVirtual<PipeWireSession> {
+@@ -145,6 +161,8 @@ class PipeWireSession : public webrtc::RefCountedNonVirtual<PipeWireSession> {
    void StopPipeWire();
    void PipeWireSync();
  
@@ -189,7 +189,7 @@ index b58e6691d5..dfca9a3eea 100644
    static void OnCoreError(void* data,
                            uint32_t id,
                            int seq,
-@@ -171,7 +189,13 @@ class PipeWireSession : public webrtc::RefCountedNonVirtual<PipeWireSession> {
+@@ -177,7 +195,13 @@ class PipeWireSession : public webrtc::RefCountedNonVirtual<PipeWireSession> {
    VideoCaptureOptions::Callback* callback_ RTC_GUARDED_BY(&callback_lock_) =
        nullptr;
  
