@@ -13854,12 +13854,10 @@ bool nsContentUtils::IsURIInList(nsIURI* aURI, const nsCString& aList) {
     ToLowerCase(host);
 
     for (;;) {
-      int32_t index = token.Find(host);
-      if (index >= 0 &&
-          static_cast<uint32_t>(index) + host.Length() <= token.Length()) {
+      if (StringBeginsWith(token, host)) {
         // If we found a full match, return true.
-        size_t indexAfterHost = index + host.Length();
-        if (index == 0 && indexAfterHost == token.Length()) {
+        const auto indexAfterHost = host.Length();
+        if (indexAfterHost == token.Length()) {
           return true;
         }
         // If next character is '/', we need to check the path too.

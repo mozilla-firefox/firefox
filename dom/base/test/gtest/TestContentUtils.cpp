@@ -84,6 +84,8 @@ TEST(DOM_Base_ContentUtils, IsURIInList)
       {"example.com"_ns, true, false},
       {"foo.com"_ns, false, false},
       {"*.foo.com"_ns, false, false},
+      {"foo.example.com/"_ns, false, false},
+      {"notexample.com/"_ns, false, false},
   };
 
   for (auto& entry : patterns) {
