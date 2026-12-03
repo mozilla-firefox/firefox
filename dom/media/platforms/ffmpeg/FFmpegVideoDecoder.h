@@ -262,6 +262,11 @@ class FFmpegVideoDecoder<LIBAV_VER>
   MediaResult CreateImageMediaCodec(int64_t aOffset, int64_t aPts,
                                     int64_t aTimecode, int64_t aDuration,
                                     MediaDataDecoder::DecodedData& aResults);
+  struct MediaCodecFrame {
+    AVFrame* mFrame;
+    // For ImageReader output, the buffer timestamp that carries the frame ID.
+    Maybe<int64_t> mRenderTimestamp;
+  };
   bool ReleaseFrameMediaCodec(void* aKey, bool aRender);
   void ReleaseFramesMediaCodec();
   void ReleaseSurfaceMediaCodec();
@@ -272,7 +277,7 @@ class FFmpegVideoDecoder<LIBAV_VER>
   // Only used for the ImageReader case
   java::sdk::Surface::GlobalRef mImageReaderSurface;
   AndroidSurfaceTextureHandle mSurfaceHandle{};
-  SimpleMap<void*, AVFrame*, ThreadSafePolicy> mFrameMap;
+  SimpleMap<void*, MediaCodecFrame, ThreadSafePolicy> mFrameMap;
   // Codec-side client shared by local GPU and remote RDD decoding.
   RefPtr<layers::AndroidImageReaderClient> mAndroidImageReaderClient;
 #endif

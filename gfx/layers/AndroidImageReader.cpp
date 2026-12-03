@@ -934,8 +934,8 @@ void AndroidImageReader::NotifyFrameAvailable() {
   if (IsRemoteDisconnected()) {
     return;
   }
-  // The notification wakes the waiter. Acquisition uses the pending frame
-  // ID to associate the buffer with the codec frame.
+  // The notification wakes the waiter. The acquired image's frame ID tells
+  // which codec frame it holds.
   mWaitingFrameAvailable = false;
   mMonitor.NotifyAll();
 }
@@ -1161,35 +1161,49 @@ AndroidImageReader::AcquirePendingImage() {
 
   AImage* image = nullptr;
   UniqueFileHandle fence;
-  const media_status_t ret = AImageReader_acquireNextImageAsync(
-      mReaderHandle->mAImageReader, &image, getter_Transfers(fence));
-  // XXX Add AImageReader_acquireLatestImageAsync() usage
+  Maybe<AndroidMediaCodecFrameId> imageFrameId;
+  while (true) {
+    const media_status_t ret = AImageReader_acquireNextImageAsync(
+        mReaderHandle->mAImageReader, &image, getter_Transfers(fence));
+    // XXX Add AImageReader_acquireLatestImageAsync() usage
 
-  switch (ret) {
-    case AMEDIA_ERROR_INVALID_PARAMETER:
-      MOZ_ASSERT_UNREACHABLE("unexpected to be called");
+    switch (ret) {
+      case AMEDIA_ERROR_INVALID_PARAMETER:
+        MOZ_ASSERT_UNREACHABLE("unexpected to be called");
+        return AcquireImageResult::Failure;
+      case AMEDIA_IMGREADER_MAX_IMAGES_ACQUIRED:
+        // Consumers can still hold the acquired images. Keep the pending frame
+        // so the next update can acquire it after an image is released.
+        return AcquireImageResult::Failure;
+      case AMEDIA_IMGREADER_NO_BUFFER_AVAILABLE:
+        return AcquireImageResult::NoBufferAvailable;
+      case AMEDIA_ERROR_UNKNOWN:
+        return AcquireImageResult::Failure;
+      case AMEDIA_OK:
+        break;
+      default:
+        MOZ_ASSERT_UNREACHABLE("unexpected to be called");
+        return AcquireImageResult::Failure;
+    }
+
+    if (!image) {
       return AcquireImageResult::Failure;
-    case AMEDIA_IMGREADER_MAX_IMAGES_ACQUIRED:
-      // Consumers can still hold the acquired images. Keep the pending frame
-      // so the next update can acquire it after an image is released.
-      return AcquireImageResult::Failure;
-    case AMEDIA_IMGREADER_NO_BUFFER_AVAILABLE:
-      return AcquireImageResult::NoBufferAvailable;
-    case AMEDIA_ERROR_UNKNOWN:
-      return AcquireImageResult::Failure;
-    case AMEDIA_OK:
+    }
+
+    int64_t timestamp = 0;
+    imageFrameId = AImage_getTimestamp(image, &timestamp) == AMEDIA_OK
+                       ? FrameIdFromTimestamp(timestamp)
+                       : Nothing();
+    if (imageFrameId && *imageFrameId >= mPendingFrameId.value()) {
       break;
-    default:
-      MOZ_ASSERT_UNREACHABLE("unexpected to be called");
-      return AcquireImageResult::Failure;
+    }
+    // Drop a late image for an earlier request, or a buffer that the decoder
+    // did not render, such as a blank frame queued on codec stop.
+    AImage_deleteAsync(image, fence.release());
   }
-
-  if (!image) {
-    return AcquireImageResult::Failure;
-  }
-
-  // This buffer has been consumed even if importing it subsequently fails.
-  const AndroidMediaCodecFrameId frameId = mPendingFrameId.value();
+  // A newer frame means the pending one was replaced in the queue and cannot
+  // arrive. This buffer has been consumed even if importing it fails.
+  const AndroidMediaCodecFrameId frameId = *imageFrameId;
   ClearPendingFrame();
 
   AHardwareBuffer* nativeBuffer = nullptr;
@@ -1197,11 +1211,7 @@ AndroidImageReader::AcquirePendingImage() {
   if (!nativeBuffer) {
     gfxCriticalNoteOnce << "AImage_getHardwareBuffer failed"
                         << static_cast<int32_t>(result);
-    if (fence) {
-      AImage_deleteAsync(image, fence.release());
-    } else {
-      AImage_delete(image);
-    }
+    AImage_deleteAsync(image, fence.release());
     return AcquireImageResult::Failure;
   }
 
@@ -1214,11 +1224,7 @@ AndroidImageReader::AcquirePendingImage() {
 
   auto crop = GetImageCropRect(image, size);
   if (!crop) {
-    if (fence) {
-      AImage_deleteAsync(image, fence.release());
-    } else {
-      AImage_delete(image);
-    }
+    AImage_deleteAsync(image, fence.release());
     return AcquireImageResult::Failure;
   }
   mCurrentImage =

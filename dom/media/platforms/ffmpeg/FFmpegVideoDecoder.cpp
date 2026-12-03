@@ -3465,11 +3465,13 @@ MediaResult FFmpegVideoDecoder<LIBAV_VER>::CreateImageMediaCodec(
           NS_ERROR_DOM_MEDIA_REMOTE_CRASHED_RDD_OR_GPU_ERR,
           RESULT_DETAIL("compositor ImageReader surface was lost"));
     }
-    auto listener = std::make_unique<CompositeListener>(this);
-    mFrameMap.Insert(listener.get(), frame);
     auto readerImage = MakeRefPtr<layers::AndroidImageReaderImage>(
         mAndroidImageReaderClient, gfx::IntSize(mFrame->width, mFrame->height),
         mInfo.HasAlpha());
+    auto listener = std::make_unique<CompositeListener>(this);
+    mFrameMap.Insert(
+        listener.get(),
+        {frame, Some(layers::FrameIdToTimestamp(readerImage->mFrameId))});
     readerImage->RegisterSetCurrentCallback(std::move(listener));
     img = readerImage.forget();
   } else {
@@ -3479,7 +3481,7 @@ MediaResult FFmpegVideoDecoder<LIBAV_VER>::CreateImageMediaCodec(
         false /* force color space stuff */,
         /* aTransformOverride */ Nothing());
     auto listener = std::make_unique<CompositeListener>(this);
-    mFrameMap.Insert(listener.get(), frame);
+    mFrameMap.Insert(listener.get(), {frame, Nothing()});
     img->AsSurfaceTextureImage()->RegisterSetCurrentCallback(
         std::move(listener));
   }
@@ -3502,22 +3504,26 @@ bool FFmpegVideoDecoder<LIBAV_VER>::ReleaseFrameMediaCodec(void* aKey,
   // MediaSupervisor thread.
   bool success = true;
   bool hasCodecBuffer = false;
-  const bool released = mFrameMap.Take(aKey, [&](AVFrame* aFrame) {
-    FFMPEG_LOG("Release MediaCodec frame {}, render={}", fmt::ptr(aFrame),
-               aRender);
+  const bool released = mFrameMap.Take(aKey, [&](MediaCodecFrame& aEntry) {
+    FFMPEG_LOG("Release MediaCodec frame {}, render={}",
+               fmt::ptr(aEntry.mFrame), aRender);
     for (int i = 0; i < AV_NUM_DATA_POINTERS; ++i) {
-      if (aFrame->data[i]) {
+      if (aEntry.mFrame->data[i]) {
         hasCodecBuffer = true;
-        const int rv = mLib->av_mediacodec_release_buffer(
-            (AVMediaCodecBuffer*)aFrame->data[i], aRender ? 1 : 0);
+        auto* buffer = (AVMediaCodecBuffer*)aEntry.mFrame->data[i];
+        const int rv =
+            aRender && aEntry.mRenderTimestamp
+                ? mLib->av_mediacodec_render_buffer_at_time(
+                      buffer, *aEntry.mRenderTimestamp)
+                : mLib->av_mediacodec_release_buffer(buffer, aRender ? 1 : 0);
         if (rv < 0) {
           FFMPEG_LOG("Failed to release MediaCodec frame {}, render={}, rv={}",
-                     fmt::ptr(aFrame), aRender, rv);
+                     fmt::ptr(aEntry.mFrame), aRender, rv);
           success = false;
         }
       }
     }
-    mLib->av_frame_free(&aFrame);
+    mLib->av_frame_free(&aEntry.mFrame);
   });
   if (released) {
     // A frame was removed even if rendering failed. Resume draining after
@@ -3541,9 +3547,10 @@ void FFmpegVideoDecoder<LIBAV_VER>::ReleaseFramesMediaCodec() {
   // Since we take the lock to explicitly release/clear, we know that we can't
   // be attempting to release on the MediaSupervisor thread. Freeing
   // automatically calls AMediaCodec_releaseOutputBuffer with render=0.
-  mFrameMap.Clear([&](void*, AVFrame* aFrame) {
-    FFMPEG_LOG("Flush/shutdown release MediaCodec frame {}", fmt::ptr(aFrame));
-    mLib->av_frame_free(&aFrame);
+  mFrameMap.Clear([&](void*, MediaCodecFrame aEntry) {
+    FFMPEG_LOG("Flush/shutdown release MediaCodec frame {}",
+               fmt::ptr(aEntry.mFrame));
+    mLib->av_frame_free(&aEntry.mFrame);
   });
   if (mAndroidImageReaderClient) {
     mAndroidImageReaderClient->DiscardFrames();
