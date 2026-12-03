@@ -1057,9 +1057,6 @@ export class Tabbrowser {
    * click or key press in the window moments earlier, and clears the tab's
    * temporarily blocked permissions.
    *
-   * The identity and permission panels, which belong to the selected tab,
-   * close unless every tab reloaded needs a different process.
-   *
    * @param {number} reloadFlags
    *   `nsIWebNavigation` `LOAD_FLAGS_*` values.
    */
@@ -1107,8 +1104,14 @@ export class Tabbrowser {
       // Also reset DOS mitigations for the basic auth prompt on reload.
       delete tab.linkedBrowser.authPromptAbuseCounter;
     }
-    this.documentGlobal.gIdentityHandler.hidePopup();
-    this.documentGlobal.gPermissionPanel.hidePopup();
+
+    // When remoteness changes, the new browser starts out at about:blank, so
+    // gIdentityHandler.updateIdentity sees a location change and closes these
+    // panels.
+    if (unchangedRemoteness.includes(this.selectedTab)) {
+      this.documentGlobal.gIdentityHandler.hidePopup();
+      this.documentGlobal.gPermissionPanel.hidePopup();
+    }
 
     if (this.document.hasValidTransientUserGestureActivation) {
       reloadFlags |= Ci.nsIWebNavigation.LOAD_FLAGS_USER_ACTIVATION;

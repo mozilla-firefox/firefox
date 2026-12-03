@@ -400,6 +400,8 @@ tags = "vertical-tabs"
 ["browser_relatedTabs_reset.js"]
 tags = "vertical-tabs"
 
+["browser_reload_closes_permission_popup.js"]
+
 ["browser_reload_deleted_file.js"]
 tags = "vertical-tabs"
 
