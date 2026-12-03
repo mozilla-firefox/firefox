@@ -1,0 +1,7 @@
+{"groups": ["dom/passing/xpcshell.toml", "dom/crashing/xpcshell.toml", "dom/failing/xpcshell.toml", "dom/empty/xpcshell.toml"], "action": "test_groups", "line": 0}
+{"test": "dom/failing/test_fail.js", "subtest": null, "group": "dom/failing/xpcshell.toml", "status": "FAIL", "expected": "PASS", "message": null, "stack": null, "modifiers": "", "known_intermittent": [], "action": "test_result", "line": 6}
+{"status": "FAIL", "test": "dom/crashing/xpcshell.toml", "message": "crash on shutdown", "group": "dom/crashing/xpcshell.toml", "action": "log", "line": 7}
+{"group": "dom/empty/xpcshell.toml", "status": "SKIP", "duration": 0, "action": "group_result", "line": 8}
+{"group": "dom/passing/xpcshell.toml", "status": "OK", "duration": 1, "action": "group_result", "line": 8}
+{"group": "dom/crashing/xpcshell.toml", "status": "FAIL", "duration": 1, "action": "group_result", "line": 8}
+{"group": "dom/failing/xpcshell.toml", "status": "ERROR", "duration": 1, "action": "group_result", "line": 8}

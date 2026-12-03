@@ -16,6 +16,12 @@ from .util import add_args_to_command, create_tasks, fetch_graph_and_labels
 
 logger = logging.getLogger(__name__)
 
+# Statuses of `group_result` errorsummary records that don't mean the group failed.
+NON_FAILING_GROUP_STATUSES = ("OK", "PASS", "SKIP")
+# Maximum number of failing tests, and of groups failing without a failing
+# test, reported by get_failures.
+MAX_REPORTED_FAILURES = 10
+
 
 def get_failures(task_id, task_definition):
     """Returns a dict containing properties containing a list of
@@ -47,6 +53,7 @@ def get_failures(task_id, task_definition):
     # collect dirs that don't have a specific manifest
     dirs = []
     tests = []
+    failing_test_groups = set()
 
     artifacts = list_artifacts(task_id)
     for artifact in artifacts:
@@ -64,9 +71,15 @@ def get_failures(task_id, task_definition):
             if not line.strip():
                 continue
 
-            l = json.loads(line)
-            if "group_results" in l.keys() and l["status"] != "OK":
-                dirs.append(l["group_results"].group())
+            # The last line may be truncated, e.g. when the task timed out.
+            try:
+                l = json.loads(line)
+            except ValueError:
+                logger.warning(f"Ignoring invalid errorsummary line: {line[:200]!r}")
+                continue
+            if l.get("action") == "group_result":
+                if l.get("group") and l.get("status") not in NON_FAILING_GROUP_STATUSES:
+                    dirs.append(l["group"])
 
             elif "test" in l.keys():
                 if not l["test"]:
@@ -115,19 +128,19 @@ def get_failures(task_id, task_definition):
                 if found_path and test_path:
                     fpath = test_path.replace("\\", "/")
                     tval = {"path": fpath, "group": l["group"]}
+                    failing_test_groups.add(l["group"])
+                    # TODO: 10 is too much; how to get only NEW failures?
                     # only store one failure per test
-                    if not [t for t in tests if t["path"] == fpath]:
+                    if len(tests) < MAX_REPORTED_FAILURES and not [
+                        t for t in tests if t["path"] == fpath
+                    ]:
                         tests.append(tval)
 
-                # only run the failing test not both test + dir
-                if l["group"] in dirs:
-                    dirs.remove(l["group"])
-
-            # TODO: 10 is too much; how to get only NEW failures?
-            if len(tests) > 10:
-                break
-
-    dirs = [{"path": "", "group": d} for d in list(set(dirs))]
+    # only run the failing test not both test + dir
+    dirs = [
+        {"path": "", "group": d}
+        for d in sorted(set(dirs) - failing_test_groups)[:MAX_REPORTED_FAILURES]
+    ]
     return {"dirs": dirs, "tests": tests}
 
 
@@ -182,9 +195,11 @@ def confirm_modifier(task, input):
         task.task["payload"]["env"]["MOZHARNESS_TEST_PATHS"] = json.dumps(
             {suite: [test_group]}, sort_keys=True
         )
-        task.task["payload"]["env"]["MOZHARNESS_CONFIRM_PATHS"] = json.dumps(
-            {suite: [test_path]}, sort_keys=True
-        )
+        # Without a test path, the whole group is confirmed.
+        if test_path:
+            task.task["payload"]["env"]["MOZHARNESS_CONFIRM_PATHS"] = json.dumps(
+                {suite: [test_path]}, sort_keys=True
+            )
         task.task["payload"]["env"]["MOZLOG_DUMP_ALL_TESTS"] = "1"
 
         task.task["metadata"]["name"] = task.label
