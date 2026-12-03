@@ -1093,3 +1093,81 @@ add_task(async function test_legacy_signature_first_then_new_signature() {
     "Records were imported"
   );
 });
+
+add_task(async function test_unverified_records_are_never_readable() {
+  Services.prefs.setStringPref(
+    PREF_SETTINGS_SERVER,
+    `http://localhost:${server.identity.primaryPort}/v1`
+  );
+  const x5u = `http://localhost:${server.identity.primaryPort}/x5u-slow.pem`;
+  server.registerPathHandler(
+    "/v1/buckets/main/collections/race/changeset",
+    (request, response) => {
+      response.write(
+        JSON.stringify({
+          timestamp: 2000,
+          changes: [{ id: "injected", last_modified: 2000 }],
+          metadata: {
+            signatures: [
+              {
+                // Valid signature of an empty collection.
+                signature:
+                  "zbugm2FDitsHwk5-IWsas1PpWwY29f0Fg5ZHeqD8fzep7AVl2vfcaHA7LdmCZ28qZLOioGKvco3qT117Q4-HlqFTJM7COHzxGyU2MMJ0ZTnhJrPOC1fP3cVQjU1PTWi9",
+                x5u,
+              },
+            ],
+          },
+        })
+      );
+      response.setHeader("Content-Type", "application/json; charset=UTF-8");
+      response.setStatusLine(null, 200, "OK");
+    }
+  );
+  const { promise: x5uRequested, resolve: onX5uRequested } =
+    Promise.withResolvers();
+  let slowX5uResponse = null;
+  const respondX5u = response => {
+    response.setHeader("Content-Type", "text/plain; charset=UTF-8");
+    response.setStatusLine(null, 200, "OK");
+    response.write(getCertChain());
+  };
+  server.registerPathHandler("/x5u-slow.pem", (request, response) => {
+    if (slowX5uResponse) {
+      respondX5u(response);
+      return;
+    }
+    response.processAsync();
+    slowX5uResponse = response;
+    onX5uRequested();
+  });
+
+  const raceClient = RemoteSettings("race", { signerName: SIGNER_NAME });
+  await raceClient.db.importChanges({}, 1000, [
+    { id: "original", last_modified: 1000 },
+  ]);
+
+  const syncPromise = raceClient.maybeSync(2000);
+  await x5uRequested;
+
+  const records = await raceClient.get({ syncIfEmpty: false });
+  Assert.deepEqual(
+    records.map(r => r.id),
+    ["original"],
+    "get() does not return records whose signature is being verified"
+  );
+  equal(
+    await raceClient.db.getLastModified(),
+    1000,
+    "Local timestamp is unchanged during verification"
+  );
+
+  respondX5u(slowX5uResponse);
+  slowX5uResponse.finish();
+  await Assert.rejects(syncPromise, /Invalid content signature/);
+
+  const stored = await raceClient.db.list().catch(() => []);
+  ok(
+    !stored.some(r => r.id == "injected"),
+    "Unverified record was never stored"
+  );
+});
