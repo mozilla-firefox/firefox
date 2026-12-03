@@ -81,7 +81,7 @@ def before_iterations(kw):
 
         # When pushing to Try, only attempt login recording using the
         # taskcluster secrets that are associated with SCM level 1 as defined
-        # in `SCM_LVL_1_SITES`.
+        # in `SCM_1_LOGIN_SITES`.
         if test.get("login"):
             if "MOZ_AUTOMATION" in os.environ.keys():
                 if (
@@ -112,7 +112,7 @@ def before_iterations(kw):
 
     next_site = next_site()
 
-    # Set the number of test-iterations to the number of builds
+    # Set the number of test-iterations to the number of sites
     kw["test_iterations"] = len(sites)
     return kw
 

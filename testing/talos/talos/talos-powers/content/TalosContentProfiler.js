@@ -6,7 +6,7 @@
  * This utility script is for instrumenting your Talos test for
  * performance profiles while running within content. If your test
  * is running in the parent process, you should use
- * TalosParentProfiler.js instead to avoid the messaging overhead.
+ * TalosParentProfiler.sys.mjs instead to avoid the messaging overhead.
  *
  * This file can be loaded directly into a test page, or can be loaded
  * as a frame script into a browser by the parent process.
@@ -256,8 +256,8 @@ var TalosContentProfiler;
      *        for us, and we can skip the initialization check. This is usually
      *        true for pageloader tests.
      * @param startTime (number, optional)
-     *        Start time, used to create an interval profile marker. If
-     *        undefined, a single instance marker will be placed.
+     *        Start time of the interval profile marker. If undefined, the
+     *        time of the last subtestStart() is used.
      * @returns Promise
      *        Resolves once the marker has been set.
      */

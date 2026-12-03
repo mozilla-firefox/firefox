@@ -29,9 +29,9 @@ class RaptorRunner(MozbuildObject):
 
         We want to do a few things before running Raptor:
 
-        1. Clone mozharness
-        2. Make the config for Raptor mozharness
-        3. Run mozharness
+        1. Check the Python version
+        2. Make and write the config for Raptor mozharness
+        3. Run the in-tree mozharness
         """
         # Validate that the user is using a supported python version before doing anything else
         max_py_major, max_py_minor = 3, 13

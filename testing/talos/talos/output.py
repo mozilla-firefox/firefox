@@ -248,7 +248,7 @@ class Output:
 
     @classmethod
     def JS_Metric(cls, val_list):
-        """v8 benchmark score"""
+        """kraken benchmark score: sum of the subtest values"""
         results = [i for i, j in val_list]
         return sum(results)
 

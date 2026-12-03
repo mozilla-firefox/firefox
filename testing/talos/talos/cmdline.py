@@ -75,7 +75,7 @@ def create_parser(mach_interface=False):
         dest="browser_wait",
         default=5,
         type=int,
-        help="Amount of time allowed for the browser to cleanly close",
+        help="Unused; talos waits 20 seconds for the browser to close",
     )
     add_arg(
         "-a",
@@ -87,8 +87,8 @@ def create_parser(mach_interface=False):
     add_arg(
         "--mainthread",
         action="store_true",
-        help="Collect mainthread IO data from the browser by setting"
-        " an environment variable",
+        help="Unused: main thread IO collection is set per test in"
+        " test.py (mainthread attribute)",
     )
     add_arg(
         "--mozAfterPaint",
@@ -183,7 +183,7 @@ def create_parser(mach_interface=False):
         default=["${talos}/talos-powers"],
         help="Extension to install while running",
     )
-    add_arg("--fast", action="store_true", help="Run tp tests as tp_fast")
+    add_arg("--fast", action="store_true", help="Unused; has no effect")
     add_arg(
         "--symbolsPath",
         dest="symbols_path",
@@ -194,7 +194,7 @@ def create_parser(mach_interface=False):
         "--test_timeout",
         type=int,
         default=1200,
-        help="Time to wait for the browser to output to the log file",
+        help="Unused; the test timeout comes from the test definition",
     )
     add_arg(
         "--errorFile",
@@ -274,15 +274,13 @@ def create_parser(mach_interface=False):
     )
     add_arg(
         "--sourcestamp",
-        help="Specify the hg revision or sourcestamp for the changeset"
-        " we are testing.  This will use the value found in"
-        " application.ini if it is not specified.",
+        help="Unused: the sourcestamp always comes from the"
+        " application.ini of the tested binary.",
     )
     add_arg(
         "--repository",
-        help="Specify the url for the repository we are testing. "
-        "This will use the value found in application.ini if"
-        " it is not specified.",
+        help="Unused: the repository always comes from the"
+        " application.ini of the tested binary.",
     )
     add_arg(
         "--framework",

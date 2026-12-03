@@ -450,8 +450,8 @@ class ClassificationProvider:
         * query: Set the queries to use for each suite you need.
         * suites: The suites that are needed for this category.
         * tasks: A hard-coded list of tasks to select.
-        * platforms: The platforms that it can run on.
-        * app-restrictions: A list of apps that the category can run.
+        * platform-restrictions: The platforms that it can run on.
+        * app-restrictions: The apps that the category can run, for each suite.
         * variant-restrictions: A list of variants available for each suite.
 
     Note that setting the App/Variant-Restriction fields should be used to

@@ -173,7 +173,7 @@ def run_awsy(command_context, tests, binary=None, **kwargs):
     type=str,
     dest="resultsDir",
     help="Path to results directory. If not specified, defaults "
-    "to the parent directory of the web root.",
+    "to a results directory next to the web root.",
 )
 @CommandArgument(
     "--quick",

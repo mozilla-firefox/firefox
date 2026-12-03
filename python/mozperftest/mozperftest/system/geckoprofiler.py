@@ -299,8 +299,8 @@ class GeckoProfiler(Layer):
     def run(self, metadata):
         """Run the geckoprofiler layer.
 
-        The run step of the geckoprofiler layer is a no-op since the expectation is that
-        the start/stop controls are manually called through the ProfilerMediator.
+        The run step records the package id, output directory, and test name. The
+        start/stop controls are manually called through the ProfilingMediator.
         """
 
         if not self.env.get_layer("android"):

@@ -357,7 +357,7 @@ class _Mochitest(Layer):
 
 
 class PerfMochitest(_Mochitest):
-    """A mochitest that collects the `perfResults` from stdout"""
+    """A mochitest that collects the `perfMetrics` from stdout"""
 
     @staticmethod
     def _get_log_processor():

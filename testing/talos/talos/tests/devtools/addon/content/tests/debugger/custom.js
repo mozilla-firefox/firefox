@@ -309,7 +309,7 @@ async function testPrettyPrint(dbg, toolbox) {
   });
   await onPaused;
 
-  // When reloading, the `togglePrettyPrint` action is called to pretty print the minified source.
+  // When reloading, the `prettyPrintAndSelectSource` action is called to pretty print the minified source.
   // This action is quite slow and finishes by ensuring that breakpoints are updated according to
   // the new pretty printed source.
   // We have to wait for this, otherwise breakpoints may be added after we remove all breakpoints just after.

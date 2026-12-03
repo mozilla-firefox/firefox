@@ -32,8 +32,8 @@ PERF_SUITES = [
 
 class TestMemoryUsage(AwsyTestCase):
     """
-    Provides a base case test that just loads about:memory and reports the
-    memory usage of a single content process.
+    Provides a base case test that loads one about:blank page per content
+    process and reports the median memory usage of the content processes.
     """
 
     def urls(self):

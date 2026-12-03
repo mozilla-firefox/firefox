@@ -19,7 +19,7 @@ async function test(context, commands) {
   // way, and the error will be re-thrown so you can act on it.
   await commands.wait.byTime(5000);
 
-  // Add text into an input field, finding the field by id
+  // Add text into an input field, finding the field by CSS selector
   await commands.addText.bySelector(username, "input[name=email]");
   await commands.wait.byTime(2000);
   await commands.addText.bySelector(passworld, "input[name=pass]");

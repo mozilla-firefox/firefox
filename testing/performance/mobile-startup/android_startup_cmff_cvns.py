@@ -329,8 +329,8 @@ class Startup_test:
 
     def skip_app_onboarding(self):
         """
-        We skip onboarding for focus in measure_start_up.py because it's stateful
-        and needs to be called for every cold start intent.
+        Focus also gets the flag on every cold start intent in get_start_cmd,
+        because it is not stateful there.
         Onboarding only visibly gets in the way of our MAIN test results.
         """
         # This sets mutable state we only need to pass this flag once, before we start the test

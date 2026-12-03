@@ -302,7 +302,7 @@ class Verifier:
         """
         Cross-validate the tests found in the manifests and the YAML
         test definitions. This function doesn't return a valid flag. Instead,
-        the StructDocLogger.VALIDATION_LOG is used to determine validity.
+        PerfDocLogger.FAILED is used to determine validity.
 
         The validation proceeds as follows:
             1. Check that all tests/suites in the YAML exist in the manifests.
@@ -507,10 +507,9 @@ class Verifier:
 
     def validate_tree(self):
         """
-        Validate the `perfdocs` directory that was found.
-        Returns True if it is good, false otherwise.
-
-        :return bool: True/False => Passed/Failed Validation
+        Validate the `perfdocs` directory that was found. Issues are logged
+        as PerfDocLogger warnings, and an exception is raised if no valid
+        directory is found.
         """
         found_good = 0
 

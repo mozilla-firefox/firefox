@@ -203,7 +203,7 @@ class VisualMetrics(Layer):
         # so the trick here is to create a dict() with the reversed list
         percents = dict(reversed(percents))
 
-        # we are keeping the last 5 percents
+        # we are keeping the 5 lowest percents
         percents = list(percents.items())
         percents.sort()
         for percent, progress_value in percents[:5]:

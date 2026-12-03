@@ -93,9 +93,9 @@ class PerftestResultsHandler(metaclass=ABCMeta):
     def build_extra_options(self, modifiers=None):
         extra_options = []
 
-        # If fields is not None, then we default to
+        # If modifiers is None, then we default to
         # checking all known fields. Otherwise, we only check
-        # the fields that were given to us.
+        # the modifiers that were given to us.
         if modifiers is None:
             if self.conditioned_profile:
                 # Don't add an option/tag for the base test case
@@ -923,22 +923,21 @@ class BrowsertimeResultsHandler(PerftestResultsHandler):
 
     def summarize_and_output(self, test_config, tests, test_names):
         """
-        Retrieve, process, and output the browsertime test results. Currently supports page-load
-        type tests only.
+        Retrieve, process, and output the browsertime test results (pageload, benchmark,
+        power and custom data).
 
-        The Raptor framework either ran a single page-load test (one URL) - or - an entire suite
-        of page-load tests (multiple test URLs). Regardless, every test URL measured will
-        have its own 'browsertime.json' results file, located in a sub-folder names after the
-        Raptor test name, i.e.:
+        The Raptor framework either ran a single test - or - an entire suite of tests.
+        Regardless, every test will have its own 'browsertime.json' results file, located
+        in a sub-folder named after the Raptor test name, i.e.:
 
         browsertime-results/
-            raptor-tp6-amazon-firefox
+            amazon
                 browsertime.json
-            raptor-tp6-facebook-firefox
+            facebook
                 browsertime.json
-            raptor-tp6-google-firefox
+            google
                 browsertime.json
-            raptor-tp6-youtube-firefox
+            youtube
                 browsertime.json
 
         For each test URL that was measured, find the resulting 'browsertime.json' file, and pull
@@ -1116,7 +1115,6 @@ class BrowsertimeResultsHandler(PerftestResultsHandler):
                         "alert_change_type", None
                     )
 
-                    # All Browsertime measurements are elapsed times in milliseconds.
                     new_result["subtest_lower_is_better"] = test.get(
                         "subtest_lower_is_better", True
                     )

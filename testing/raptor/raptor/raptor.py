@@ -53,8 +53,8 @@ def main(args=sys.argv[1:]):
 
     LOG.info(f"received command line arguments: {args}")
 
-    # if a test name specified on command line, and it exists, just run that one
-    # otherwise run all available raptor tests that are found for this browser
+    # run the test named on the command line, or all tests in the test manifest
+    # with that name
     raptor_test_list = get_raptor_test_list(args, mozinfo.os)
     raptor_test_names = [raptor_test["name"] for raptor_test in raptor_test_list]
 

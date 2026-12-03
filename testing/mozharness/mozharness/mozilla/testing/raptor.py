@@ -840,9 +840,6 @@ class Raptor(TestingMixin, MercurialScript, CodeCoverageMixin, AndroidMixin):
             if value and arg not in self.config.get("raptor_cmd_line_args", []):
                 setattr(self, details["dest"], value)
 
-    # We accept some configuration options from the try commit message in the
-    # format mozharness: <options>. Example try commit message: mozharness:
-    # --geckoProfile try: <stuff>
     def query_gecko_profile_options(self):
         gecko_results = []
         # If gecko_profile is set, we add that to Raptor's options
@@ -903,7 +900,7 @@ class Raptor(TestingMixin, MercurialScript, CodeCoverageMixin, AndroidMixin):
         return self.abs_dirs
 
     def install_chrome_android(self):
-        """Install Google Chrome for Android in production from tooltool"""
+        """Enable the preinstalled Google Chrome for Android in production"""
         if self.app != "chrome-m":
             self.info("Google Chrome for Android not required")
             return

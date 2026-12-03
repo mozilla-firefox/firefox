@@ -155,14 +155,13 @@ def main(argv):
     if not write_output(argv[2], data):
         return 1
 
-    # Disabled until we enable TBPL oranges
     # search for unknown filenames
     errors = wl.check(data, TUPLE_FILENAME_INDEX, TUPLE_EVENT_SOURCE_INDEX)
     if errors:
         strs = wl.get_error_strings(errors)
         wl.print_errors(strs)
 
-    # search for duration > 1.0
+    # search for duration > allowlist.DEFAULT_DURATION
     errors = wl.checkDuration(data, TUPLE_FILENAME_INDEX, "Duration")
     if errors:
         strs = wl.get_error_strings(errors)

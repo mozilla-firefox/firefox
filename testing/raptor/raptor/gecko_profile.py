@@ -35,7 +35,7 @@ class GeckoProfile(RaptorProfiling):
         # define the key in the results json for gecko profiles
         self.profile_entry_string = "geckoProfiles"
 
-        # Each test INI can specify gecko_profile_interval and entries but they
+        # Each test manifest can specify gecko_profile_interval and entries but they
         # can be overrided by user input.
         gecko_profile_interval = raptor_config.get(
             "gecko_profile_interval", None

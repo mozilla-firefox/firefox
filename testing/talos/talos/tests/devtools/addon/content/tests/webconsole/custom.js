@@ -47,7 +47,7 @@ module.exports = async function () {
     );
   });
   // With virtualization, we won't have all the messages rendered in the DOM, so we only
-  // wait for the last message to be displayed ("batch log 249").
+  // wait for the last message to be displayed ("very last message").
   await reloadConsoleAndLog("custom", toolbox, [
     {
       text: "very last message",

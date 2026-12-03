@@ -162,10 +162,8 @@ class Allowlist:
         for error_msg in error_strs:
             print(f"TEST-UNEXPECTED-FAIL | {self.test_name} | {error_msg}")
 
-    # Note that we don't store dependent libs in listmap. This makes
-    # save_baseline cleaner. Since a baseline allowlist should not include
-    # the dependent_libs, we would need to filter them out if everything was
-    # stored in the same dict.
+    # Note that we don't store dependent libs in listmap, so that listmap
+    # only holds entries from the allowlist JSON file.
     def load_dependent_libs(self):
         filename = f"{self.paths[KEY_XRE]}{os.path.sep}dependentlibs.list"
         try:

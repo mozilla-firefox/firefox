@@ -109,9 +109,10 @@ async function get_logins(context) {
 /**
  * This function returns the type of login to do.
  *
- * This function returns "single-form" when we find a single form. If we only
- * find a single input field, we assume that there is one page per input
- * and return "multi-page". Otherwise, we return null.
+ * It returns the login function to use, based on the number of password
+ * inputs whose tabIndex is 0 or unset: none -> multi_page_login,
+ * one -> single_page_login, several on a page with a form ->
+ * single_form_login, otherwise null.
  */
 async function get_login_type(context, commands) {
   /*

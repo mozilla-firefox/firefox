@@ -86,7 +86,7 @@ def fetch(
 )
 @CommandArgument(
     "--strict",
-    help="Errors out immediatly on a scenario failure",
+    help="Currently has no effect; scenario failures are reported at the end",
     action="store_true",
     default=True,
 )

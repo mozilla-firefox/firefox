@@ -1,9 +1,9 @@
 /*
  * tresize-test - A purer form of paint measurement than tpaint. This
- * test opens a single window positioned at 10,10 and sized to 425,425,
- * then resizes the window outward |max| times measuring the amount of
+ * test moves the current window to 10,10 with a 425x425 inner size,
+ * then resizes the window outward MAX times measuring the amount of
  * time it takes to repaint each resize.  Calls the provided callback
- * with an array of resize times in milliseconds.
+ * with { average }, the mean resize time in milliseconds.
  */
 
 async function runTest(callback, locationSearch) {

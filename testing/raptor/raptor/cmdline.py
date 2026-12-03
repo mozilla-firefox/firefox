@@ -157,8 +157,8 @@ def create_parser(mach_interface=False):
         required=True,
         dest="test",
         help="Name of Raptor test to run (can be a top-level suite name i.e. "
-        "'--test speedometer3','--test raptor-tp6-1', or for page-load "
-        "tests a suite sub-test i.e. '--test raptor-tp6-google-firefox')",
+        "'--test speedometer3','--test browsertime-tp6', or for page-load "
+        "tests a suite sub-test i.e. '--test amazon')",
     )
     add_arg(
         "--app",
@@ -244,7 +244,7 @@ def create_parser(mach_interface=False):
         action="store_true",
         dest="gecko_profile",
         help="Profile the run and output the results in $MOZ_UPLOAD_DIR. "
-        "After talos is finished, profiler.firefox.com will be launched in Firefox "
+        "After raptor is finished, profiler.firefox.com will be launched in Firefox "
         "so you can analyze the local profiles. To disable auto-launching of "
         "profiler.firefox.com, set the DISABLE_PROFILE_LAUNCH=1 env var. "
         "Copy paste the parameters used in this profiling run directly from about:profiling in Nightly.",

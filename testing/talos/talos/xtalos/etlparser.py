@@ -559,7 +559,7 @@ def etlparser(
 
 
 def etlparser_from_config(config_file, **kwargs):
-    """start from a YAML config file"""
+    """start from a JSON config file"""
 
     # option defaults
     args = {
@@ -575,7 +575,7 @@ def etlparser_from_config(config_file, **kwargs):
     }
     args.update(kwargs)
 
-    # override from YAML config file
+    # override from JSON config file
     args = xtalos.options_from_config(args, config_file)
 
     # ensure process ID is given

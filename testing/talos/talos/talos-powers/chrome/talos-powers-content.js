@@ -161,7 +161,7 @@ addEventListener(
  * to the parent, listens to a parent reply message, and forwards it as a reply
  * event for the content to capture.
  * The consumer API for this mechanism is at content/TalosPowersContent.js
- * and the callees are at ParentExecServices at components/TalosPowersService.js
+ * and the callees are at ParentExecServices in api.js
  */
 addEventListener(
   "TalosPowers:ParentExec:QueryEvent",

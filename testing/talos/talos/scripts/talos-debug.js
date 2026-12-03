@@ -78,7 +78,7 @@ window.talosDebug = {
   //         Do the above for few different window widths (3-7), get the maximum result of those.
   //         Now we should have an index which is at least the 2nd value within the stable part.
   //         We get stddev for that index..end (baseStd), and then go backwards as long as stddev is
-  //         decreasing or within ~1% of baseStd, and return the earliest index for which it is.
+  //         decreasing or within 200/len percent of baseStd, and return the earliest index for which it is.
   detectWarmup(values) {
     var MIN_WIDTH = 3;
     var MAX_WIDTH = 7;
@@ -112,12 +112,12 @@ window.talosDebug = {
     function withinPercentage(base, value, percentage) {
       return Math.abs(base - value) < (base * percentage) / 100;
     }
-    // Now go backwards as long as stddev decreases or doesn't increase in more than 1%.
+    // Now go backwards as long as stddev decreases or doesn't increase by more than 200/len percent.
     var baseStd = d.stddev(values.slice(stableFrom), overallAverage);
     var len = values.length;
     while (true) {
       var current = d.stddev(values.slice(stableFrom - 1), overallAverage);
-      // 100/len : the more items we have, the more sensitively we compare:
+      // 200/len : the more items we have, the more sensitively we compare:
       //   for 100 items, we're allowing 2% over baseStd.
       if (
         stableFrom > 0 &&

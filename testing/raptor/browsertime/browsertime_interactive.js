@@ -28,9 +28,8 @@ async function stopProfiler(context, commands) {
     return;
   }
 
-  // Browsertime derives the profile's output directory from
-  // result[0].browserScripts.pageinfo.url (getBrowsertimeResultsPath in
-  // utils/profiling.js), so swap the just-measured result into result[0]
+  // Browsertime's profiler.stop() and trace.stop() file the profile under
+  // result[0].url, so swap the just-measured result into result[0]
   // for the duration of the stop to file each profile under its own page.
   const savedResult = results[0];
   results[0] = results[results.length - 1];

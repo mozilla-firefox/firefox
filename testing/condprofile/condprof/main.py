@@ -45,7 +45,7 @@ def main(args=sys.argv[1:]):
     )
     parser.add_argument(
         "--strict",
-        help="Errors out immediatly on a scenario failure",
+        help="Currently has no effect; scenario failures are reported at the end",
         action="store_true",
         default=False,
     )

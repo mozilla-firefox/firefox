@@ -57,7 +57,7 @@ def stop(xperf_path, debug=False):
 
 
 def stop_from_config(config_file=None, debug=False, **kwargs):
-    """start from a YAML config file"""
+    """stop xperf and parse its output, using a JSON config file"""
 
     # required options and associated error messages
     required = {
@@ -69,7 +69,7 @@ def stop_from_config(config_file=None, debug=False, **kwargs):
             kwargs[key] = None
 
     if config_file:
-        # override options from YAML config file
+        # override options from JSON config file
         kwargs = xtalos.options_from_config(kwargs, config_file)
 
     # ensure the required options are given
@@ -88,7 +88,7 @@ def stop_from_config(config_file=None, debug=False, **kwargs):
     stopargs["xperf_path"] = kwargs["xperf_path"]
     stopargs["debug"] = debug
 
-    # call start
+    # call stop
     stop(**stopargs)
 
     etlparser.etlparser_from_config(

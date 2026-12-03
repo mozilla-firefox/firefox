@@ -19,7 +19,7 @@ try:
 except ModuleNotFoundError:
     LOG = stdout
 
-# directory of this file for use with interpolatePath()
+# directory of this file for use with interpolate()
 here = os.path.dirname(os.path.realpath(__file__))
 
 

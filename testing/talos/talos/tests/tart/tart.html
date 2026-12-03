@@ -149,7 +149,7 @@ function doneTest(dispResult) {
   }
 }
 
-var config = {subtests: [], repeat: 1}; // Empty subtests interpreted as all subtests, since otherwise meaningless.
+var config = {subtests: [], repeat: 1}; // Replaced by updateConfig() before each run.
 
 function triggerStart() {
   updateConfig();
@@ -166,7 +166,7 @@ var defaultConfig = {
       repeat: 1,
       rest: 500,
       tickle: true,
-      controlProfiler: true,  // If true, pause the profiler when not measuring. Else just add markers.
+      controlProfiler: true,  // If true, add subtest markers only for measured animations. Else add Start/End markers for all animations.
       subtests: {
         simple: true,
         iconDpi1: true,
@@ -245,7 +245,7 @@ function getUriHashValue(key) {
   return "";
 }
 
-// URL e.g. chrome://tart/content/tart.html#auto&tests=["simple","iconFadeDpiCurrent"]
+// URL e.g. http://localhost/tests/tart/tart.html#auto&tests=["simple","iconFadeDpiCurrent"]
 // Note - there's no error checking for arguments parsing errors.
 //        Any errors will express as either javascript errors or not reading the args correctly.
 //        This is not an "official" part of the UI, and when used in talos, will fail early
@@ -309,7 +309,7 @@ Utilities:
   <br/>
   Repeat: <input id="repeat" type="text" size=2 value="1" onchange="updateConfig()"/> times<br/>
   Delay before starting a measured animation: <input id="rest" type="text" size=4 value="500"/> ms<br/>
-  <input id="controlProfiler" type="checkbox" checked>Pause the profiler during animations which are <b>not</b> measured.</input><br/>
+  <input id="controlProfiler" type="checkbox" checked>Add profiler markers only around measured animations.</input><br/>
   <input id="tickle" type="checkbox" checked>Accurate first recorded frame (tickle the Back button before measurements)</iinput><br/>
 
   <button type="button" id="start-test-button" onclick="triggerStart()">Start Tab Animation tests</button>&nbsp;&nbsp;&nbsp;

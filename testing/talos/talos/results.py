@@ -80,7 +80,7 @@ class TestResults:
     def add(self, results, counter_results=None):
         """
         accumulate one cycle of results
-        - results : TalosResults instance or path to browser log
+        - results : raw browser log output (string) for one cycle
         - counter_results : counters accumulated for this cycle
         """
 
@@ -179,7 +179,8 @@ class TsResults(Results):
         self.results = []
         index = 0
 
-        # Case where one test iteration may report multiple event values i.e. ts_paint
+        # Legacy case where one test iteration reports multiple event values as
+        # JSON (firstpaint/userready); no current test does this
         if string.startswith("{"):
             jsonResult = json.loads(string)
             result = {"runs": {}}
@@ -324,7 +325,10 @@ class BrowserLogResults:
         global_counters=None,
     ):
         """
-        - shutdown : whether to record shutdown results or not
+        - results_raw : raw browser log output (string)
+        - format_pagename : whether to shorten page URLs to page names
+        - counter_results : counters accumulated for this cycle
+        - global_counters : xperf counters, accumulated across cycles
         """
 
         self.counter_results = counter_results

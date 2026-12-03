@@ -40,7 +40,7 @@ _PDH_MORE_DATA = -2147481646  # the need more space error
 def _getExpandedCounterPaths(processName, counterName):
     """
     Get list of expanded counter paths given a counter name. Returns a
-    list of strings or None, if no counter paths can be created
+    list of strings, or an empty list if no counter paths can be created
     """
     pcchPathListLength = DWORD(0)
     szWildCardPath = LPSTR(b"\\process(%s)\\%s" % (processName, counterName))
@@ -187,7 +187,7 @@ class WinCounterManager(CounterManager):
         # self.registeredCounters[counter][1] is a list of tuples, the first
         # member of which is a counter handle, the second a counter path
         for counter in counters:
-            # Main_RSS is collected inside of pageloader
+            # Main_RSS is no longer collected
             if counter.strip() == "Main_RSS":
                 continue
 

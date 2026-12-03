@@ -51,7 +51,7 @@ class Changelog:
             f.write(json.dumps(self._data))
 
     def history(self):
-        """From older to newer"""
+        """From newer to older"""
         return sorted(
             self._data["changes"], key=lambda entry: entry["when"], reverse=True
         )

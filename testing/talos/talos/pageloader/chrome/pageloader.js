@@ -120,11 +120,9 @@ async function plInit() {
 
   try {
     /*
-     * Desktop firefox:
-     * non-chrome talos runs - tp-cmdline will create and load pageloader
-     * into the main window of the app which displays and tests content.
-     * chrome talos runs - tp-cmdline does the same however pageloader
-     * creates a new chromed browser window below for content.
+     * pageloader/api.js opens this window and closes the default browser
+     * window. Content always loads in the browser window opened below;
+     * talos.tpchrome only controls whether that window shows toolbars.
      */
 
     var manifestURI = Services.prefs.getCharPref("talos.tpmanifest", null);

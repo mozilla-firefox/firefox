@@ -145,8 +145,8 @@ export class TalosTabSwitchParent extends JSWindowActorParent {
    *
    * @returns Promise
    *        Resolves once the content has been presented. Resolves to
-   *        the system time that the presentation occurred at, in
-   *        milliseconds since midnight 01 January, 1970 UTC.
+   *        the ChromeUtils.now() timestamp (ms) at which the presentation
+   *        occurred.
    */
   waitForContentPresented(browser) {
     return new Promise(resolve => {

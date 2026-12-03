@@ -73,7 +73,6 @@ MozillaFileLogger.getLogCallback = function () {
   };
 };
 
-// This is only used from chrome space by the reftest harness
 MozillaFileLogger.log = function (msg) {
   try {
     if (MozillaFileLogger._foStream) {

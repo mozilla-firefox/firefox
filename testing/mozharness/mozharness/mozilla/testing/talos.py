@@ -89,8 +89,6 @@ class TalosOutputParser(OutputParser):
         )
 
     def parse_single_line(self, line):
-        """In Talos land, every line that starts with RETURN: needs to be
-        printed with a TinderboxPrint:"""
         if line.startswith("RETURN:"):
             line.replace("RETURN:", "TinderboxPrint:")
         m = self.minidump_regex.search(line)
@@ -352,10 +350,6 @@ class Talos(TestingMixin, MercurialScript, TooltoolMixin, CodeCoverageMixin):
         self.benchmark_zip = None
         self.webextensions_zip = None
 
-    # We accept some configuration options from the try commit message in the format
-    # mozharness: <options>
-    # Example try commit message:
-    #   mozharness: --gecko-profile try: <stuff>
     def query_gecko_profile_options(self):
         gecko_results = []
         # finally, if gecko_profile is set, we add that to the talos options
@@ -595,8 +589,8 @@ class Talos(TestingMixin, MercurialScript, TooltoolMixin, CodeCoverageMixin):
 
         options.extend([f"--setpref={p}" for p in extra_prefs])
 
-        # disabling fission can come from the --disable-fission cmd line argument; or in CI
-        # it comes from a taskcluster transform which adds a --setpref for fission.autostart
+        # disabling fission can come from the --disable-fission cmd line argument (also
+        # used by the no-fission CI variant), or from a --setpref for fission.autostart
         if (not self.config["fission"]) or "fission.autostart=false" in self.config[
             "extra_prefs"
         ]:

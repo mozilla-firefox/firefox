@@ -20,7 +20,7 @@ class TableBuilder:
     def __init__(self, title, widths, header_rows, headers, indent=0):
         """
         :param title: str - Title of the table
-        :param widths: list of str - Widths of each column of the table
+        :param widths: list of int - Widths of each column of the table
         :param header_rows: int - Number of header rows
         :param headers: 2D list of str - Headers
         :param indent: int - Number of spaces to indent table

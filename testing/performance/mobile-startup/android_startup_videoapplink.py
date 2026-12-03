@@ -23,7 +23,9 @@ from mozperftest.profiler import PROFILERS, ProfilingMediator
 """
 Homeview:
 An error of greater than 0.0002 indicates we have 1 icon, any less than this startup is done
-Else(newssite(cvne), shopify (cvne), tab-restore):
+newssite(cvne), shopify (cvne):
+An error of greater than 0.003 indicates we have the loading bar present, any less than this startup is done
+tab-restore:
 An error of greater than 0.001 indicates we have the loading bar present, any less than this startup is done
 """
 PERFHERDER_NAMES = {
@@ -286,11 +288,9 @@ class ImageAnalzer:
 
     def get_page_loaded_time(self, iteration):
         """
-        Returns the index of the frame where the main image on the shopify demo page is displayed
-        for the first time.
-        Specifically, we find the index of the first frame whose image is within an error of 20
-        compared to the final frame, via binary search. The binary search assumes that the error
-        compared to the final frame decreases monotonically in the captured frames.
+        Returns the index of the first frame of the final stable run: scans backwards from the
+        last frame until the error compared to the last frame exceeds self.acceptable_error,
+        and returns the frame after that one.
         """
         final_frame_index = self.video.get(cv2.CAP_PROP_FRAME_COUNT) - 1
         final_frame = self.get_image(final_frame_index)

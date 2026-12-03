@@ -5,7 +5,7 @@
 
 # Name: foreground-resource
 # Owner: Perf Team
-# Description: Runs a background CPU test on mobile
+# Description: Runs a foreground CPU and memory test on mobile
 # Options: {"default": {"perfherder": true, "perfherder-metrics": [{ "name": "time", "unit": "s" }, { "name": "rss-memory", "unit": "s" }, { "name": "pss-memory", "unit": "s" }]}} #noqa
 
 SCRIPT_DIR=$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )

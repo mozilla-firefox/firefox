@@ -6,7 +6,7 @@ from mozperftest.system.setups import get_app_setup
 
 
 class BinarySetup(Layer):
-    """Determines the version of a given application."""
+    """Determines the binary of a given application."""
 
     name = "binary-setup"
     activated = True

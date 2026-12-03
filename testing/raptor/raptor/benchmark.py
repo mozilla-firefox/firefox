@@ -139,9 +139,8 @@ class Benchmark:
     def _sparse_clone(self, benchmark_repository, dest):
         """Get a partial clone of the repo.
 
-        This need git version 2.30+ so it's currently unused but it works.
-        See bug 1804694. This method should only be used in CI, locally we
-        can simply pull the whole repo.
+        This needs git version 2.30+. See bug 1804694. It is only used in CI
+        for tests that set sparse_checkout, locally we pull the whole repo.
         """
         subprocess.check_call([
             "git",
@@ -402,7 +401,7 @@ class Benchmark:
         Benchmarks can either live in-tree or in an external repository. In the latter
         case also clone/update the repository if necessary.
         """
-        # bench_dir is where we will download all mitmproxy required files
+        # bench_dir is the root where benchmarks are fetched, cloned or linked
         # when running locally it comes from obj_path via mozharness/mach
         if self.config.get("obj_path", None) is not None:
             bench_dir = pathlib.Path(self.config.get("obj_path"))
