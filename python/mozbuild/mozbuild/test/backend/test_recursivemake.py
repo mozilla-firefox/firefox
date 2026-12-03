@@ -1036,6 +1036,40 @@ class TestRecursiveMakeBackend(BackendTester):
                 [f"{env.topsrcdir}/bar.idl", f"{env.topsrcdir}/foo.idl"],
             )
 
+        process_py = "$(topsrcdir)/python/mozbuild/mozbuild/action/xpidl-process.py"
+        code_gen_py = "$(topsrcdir)/xpcom/reflect/xptinfo/xptcodegen.py"
+        generated_files = (
+            "$(topobjdir)/xpcom/reflect/xptinfo/xptdata.cpp $(DIST)/include/xptdata.h"
+        )
+        with open(mozpath.join(p, "backend.mk")) as fh:
+            self.assertEqual(
+                fh.read().splitlines()[2:],
+                [
+                    "xpt_files := my_module.xpt",
+                    "%.xpt: %.idls.txt",
+                    "\t$(REPORT_BUILD)",
+                    "\t$(call py_action,xpidl-process $@,--depsdir .deps"
+                    " --bindings-conf $(topsrcdir)/dom/bindings/Bindings.conf"
+                    f" -I {env.topsrcdir}"
+                    " $(DIST)/include $(DIST)/xpcrs $(@D)"
+                    " $(basename $(notdir $@)) @$<)",
+                    "EXPORT_TARGETS += xpidl",
+                    f"xpidl:: {generated_files}",
+                    f"{generated_files} : xptdata.stub ;",
+                    f"$(xpt_files): {process_py} .deps/.mkdir.done"
+                    " $(DIST)/include/.mkdir.done $(DIST)/xpcrs/.mkdir.done",
+                    f"xptdata.stub : $(xpt_files) {code_gen_py}"
+                    " $(topsrcdir)/xpcom/ds/tools/perfecthash.py",
+                    "\t$(REPORT_BUILD)",
+                    "\t$(call BUILDSTATUS,START_xpt xptdata.cpp xptdata.h)",
+                    f"\t$(PYTHON3) {code_gen_py} {generated_files} $(xpt_files)",
+                    "\t@touch $@",
+                    "\t$(call BUILDSTATUS,END_xpt xptdata.cpp xptdata.h)",
+                    "-include .deps/my_module.pp",
+                    ".PHONY: xpidl",
+                ],
+            )
+
         with open(mozpath.join(env.topobjdir, "root.mk")) as fh:
             export_dirs = [l for l in fh.readlines() if l.startswith("export_dirs")]
         self.assertEqual(export_dirs, ["export_dirs := config/makefiles/xpidl\n"])
