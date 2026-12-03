@@ -1,0 +1,14 @@
+<html class="reftest-wait">
+<script>
+let appends = 0;
+Object.defineProperty(Object.prototype, "then", {
+  get() {
+    if (++appends <= 10) {
+      document.body.appendChild(video);
+    }
+  },
+});
+setTimeout(() => document.documentElement.removeAttribute("class"), 1000);
+</script>
+<video id="video"></video>
+</html>

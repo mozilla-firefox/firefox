@@ -19,6 +19,7 @@ include ../../dom/fs/test/crashtests/crashtests.list
 include ../../dom/html/crashtests/crashtests.list
 include ../../dom/indexedDB/test/crashtests/crashtests.list
 include ../../dom/jsurl/crashtests/crashtests.list
+include ../../dom/l10n/tests/crashtests/crashtests.list
 include ../../dom/locks/test/crashtests/crashtests.list
 include ../../dom/media/mediasession/test/crashtests/crashtests.list
 include ../../dom/media/mediasource/test/crashtests/crashtests.list

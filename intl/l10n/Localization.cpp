@@ -405,7 +405,7 @@ already_AddRefed<Promise> Localization::FormatMessages(
           if (!ConvertToL10nMessages(*aRaw, messages)) {
             promise->MaybeReject(NS_ERROR_OUT_OF_MEMORY);
           } else {
-            promise->MaybeResolve(std::move(messages));
+            promise->MaybeSafeResolve(std::move(messages));
           }
         }
       });
