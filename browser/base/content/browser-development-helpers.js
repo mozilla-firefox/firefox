@@ -8,9 +8,8 @@
  */
 
 var DevelopmentHelpers = {
-  init() {
-    this.quickRestart = this.quickRestart.bind(this);
-    this.addRestartShortcut();
+  init(window) {
+    this.addRestartShortcut(window);
   },
 
   quickRestart() {
@@ -22,7 +21,8 @@ var DevelopmentHelpers = {
     );
   },
 
-  addRestartShortcut() {
+  addRestartShortcut(window) {
+    let { document } = window;
     let command = document.createXULElement("command");
     command.setAttribute("id", "cmd_quickRestart");
     command.addEventListener("command", this.quickRestart, true);
