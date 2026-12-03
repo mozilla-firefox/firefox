@@ -612,19 +612,24 @@ ResultCode BrokerServicesBase::FinishSpawnTargetImpl(
     // Restrict the job from containing any processes. Job restrictions
     // are only applied at process creation, so the target process is
     // unaffected.
+    ::SetLastError(ERROR_SUCCESS);
     ResultCode result = policy_base->DropActiveProcessLimit();
     if (result != SBOX_ALL_OK) {
+      *last_error = ::GetLastError();
       target->Terminate();
       return result;
     }
   }
 
-  // Now the policy is the owner of the target. TargetProcess will terminate
-  // the process if it has not completed when it is destroyed.
+  // ApplyToTarget takes an rvalue reference, so it only takes ownership of
+  // |target| on success. TargetProcess terminates the process if it has not
+  // completed when destroyed, so on failure we read the last error first.
+  ::SetLastError(ERROR_SUCCESS);
   ResultCode result = policy_base->ApplyToTarget(std::move(target));
 
   if (result != SBOX_ALL_OK) {
     *last_error = ::GetLastError();
+    target.reset();
     return result;
   }
 
