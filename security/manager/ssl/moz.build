@@ -284,6 +284,13 @@ GeneratedFile(
     inputs=["nsSTSPreloadList.inc"],
 )
 
+GeneratedFile(
+    "NSSErrorsFluentIds.inc",
+    script="/toolkit/content/neterror/gen_aboutneterror_codes.py",
+    entry_point="cpp_main",
+    inputs=["/toolkit/locales/en-US/toolkit/neterror/nsserrors.ftl"],
+)
+
 DEFINES["SSL_DISABLE_DEPRECATED_CIPHER_SUITE_NAMES"] = "True"
 DEFINES["NSS_ENABLE_ECC"] = "True"
 if CONFIG["MOZ_SYSTEM_NSS"]:

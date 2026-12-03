@@ -41,6 +41,46 @@ function run_test() {
     "GetErrorName should work for PKIX errors"
   );
 
+  xpcom = nssErrorsService.getXPCOMFromNSSError(SEC_ERROR_UNTRUSTED_CERT);
+  equal(
+    nssErrorsService.getErrorMessage(xpcom),
+    "Peer’s certificate has been marked as not trusted by the user.",
+    "GetErrorMessage should work for SEC errors"
+  );
+
+  xpcom = nssErrorsService.getXPCOMFromNSSError(
+    MOZILLA_PKIX_ERROR_INSUFFICIENT_CERTIFICATE_TRANSPARENCY
+  );
+  equal(
+    nssErrorsService.getErrorMessage(xpcom),
+    "The server presented insufficient certificate transparency information. Its certificate may not have been publicly disclosed, and it may have been misissued.",
+    "GetErrorMessage should work for PKIX errors"
+  );
+
+  xpcom = nssErrorsService.getXPCOMFromNSSError(
+    MOZILLA_PKIX_ERROR_MITM_DETECTED
+  );
+  equal(
+    nssErrorsService.getErrorMessage(xpcom),
+    "Your connection is being intercepted by a TLS proxy. Uninstall it if possible or configure your device to trust its root certificate.",
+    "GetErrorMessage should use the override message for MITM errors"
+  );
+
+  // SSL_ERROR_ECH_RETRY_WITH_ECH has no message in nsserrors.ftl.
+  xpcom = nssErrorsService.getXPCOMFromNSSError(SSL_ERROR_BASE + 188);
+  equal(nssErrorsService.getErrorName(xpcom), "SSL_ERROR_ECH_RETRY_WITH_ECH");
+  Assert.throws(
+    () => nssErrorsService.getErrorMessage(xpcom),
+    /NS_ERROR_FAILURE/,
+    "GetErrorMessage for an error without a message should throw"
+  );
+
+  Assert.throws(
+    () => nssErrorsService.getErrorMessage(Cr.NS_ERROR_NET_TIMEOUT),
+    /NS_ERROR_FAILURE/,
+    "GetErrorMessage for a non-security error code should throw"
+  );
+
   xpcom = nssErrorsService.getXPCOMFromNSSError(SEC_ERROR_EXPIRED_CERTIFICATE);
   Assert.ok(
     nssErrorsService.isErrorOverridable(xpcom),
