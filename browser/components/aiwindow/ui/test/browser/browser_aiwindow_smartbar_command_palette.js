@@ -387,3 +387,113 @@ add_task(async function test_palette_hidden_when_agent_disabled() {
   await BrowserTestUtils.closeWindow(win);
   await SpecialPowers.popPrefEnv();
 });
+
+/**
+ * Opens a sidebar Smart Window under a mock "fr" locale where the watch
+ * command is localized as "/surveiller".
+ *
+ * @returns {Promise<{win: Window, sidebarBrowser: MozBrowser, cleanup: Function}>}
+ */
+async function openFrenchAIWindowWithSidebar() {
+  await SpecialPowers.pushPrefEnv({
+    set: [[SUPPORTED_REGIONS_PREF, JSON.stringify([["US", ["en-*", "fr"]]])]],
+  });
+  const restoreLocale = await useLocalizedWatchKeywords(
+    "fr",
+    "surveiller, guetter"
+  );
+  const { win, sidebarBrowser } = await openAIWindowWithSidebar();
+  const cleanup = async () => {
+    await BrowserTestUtils.closeWindow(win);
+    restoreLocale();
+    await SpecialPowers.popPrefEnv();
+  };
+  return { win, sidebarBrowser, cleanup };
+}
+
+add_task(async function test_command_palette_shows_localized_keyword() {
+  const { sidebarBrowser, cleanup } = await openFrenchAIWindowWithSidebar();
+
+  await typeInSmartbar(sidebarBrowser, "/");
+  await waitForPanelOpen(sidebarBrowser);
+
+  const groups = await getCommandGroups(sidebarBrowser);
+  const watch = groups[0]?.items.find(item => item.id === "watch");
+  Assert.equal(
+    watch?.label,
+    "/surveiller",
+    "The palette labels the command with its first localized keyword"
+  );
+
+  await cleanup();
+});
+
+add_task(async function test_command_palette_filters_by_localized_keyword() {
+  const { sidebarBrowser, cleanup } = await openFrenchAIWindowWithSidebar();
+
+  await typeInSmartbar(sidebarBrowser, "/gue");
+  await waitForPanelOpen(sidebarBrowser);
+
+  const groups = await getCommandGroups(sidebarBrowser);
+  Assert.ok(
+    groups[0]?.items.some(item => item.id === "watch"),
+    "'/gue' matches the watch command through a localized keyword"
+  );
+
+  await cleanup();
+});
+
+add_task(async function test_command_palette_filters_by_english_keyword() {
+  const { sidebarBrowser, cleanup } = await openFrenchAIWindowWithSidebar();
+
+  await typeInSmartbar(sidebarBrowser, "/wat");
+  await waitForPanelOpen(sidebarBrowser);
+
+  const groups = await getCommandGroups(sidebarBrowser);
+  Assert.ok(
+    groups[0]?.items.some(item => item.id === "watch"),
+    "'/wat' still matches the watch command in another locale"
+  );
+
+  await cleanup();
+});
+
+add_task(async function test_command_selection_submits_localized_keyword() {
+  const { sidebarBrowser, cleanup } = await openFrenchAIWindowWithSidebar();
+
+  await typeInSmartbar(sidebarBrowser, "/");
+  await waitForPanelOpen(sidebarBrowser);
+
+  const committedValue = await SpecialPowers.spawn(
+    sidebarBrowser,
+    [],
+    async () => {
+      const aiWindow = content.document.querySelector("ai-window");
+      const smartbar = aiWindow.shadowRoot.querySelector("#ai-window-smartbar");
+      let committed = null;
+      aiWindow.ownerDocument.addEventListener(
+        "smartbar-commit",
+        e => {
+          committed = e.detail.value;
+        },
+        { capture: true, once: true }
+      );
+
+      smartbar.inputField.view.focus();
+      EventUtils.synthesizeKey("KEY_Enter", {}, content);
+
+      await ContentTaskUtils.waitForCondition(
+        () => committed,
+        "Enter submits the highlighted command to chat"
+      );
+      return committed;
+    }
+  );
+  Assert.equal(
+    committedValue,
+    "/surveiller",
+    "Picking the command submits its localized keyword"
+  );
+
+  await cleanup();
+});

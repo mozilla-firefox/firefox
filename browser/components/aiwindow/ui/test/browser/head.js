@@ -1401,6 +1401,44 @@ async function assertSmartbarSuggestionsVisible(
 }
 
 /**
+ * Switches the app locale to a mock locale that copies the en-US
+ * preview/aiWindow.ftl, with the /watch command keywords replaced. Keywords
+ * are cached per locale, so use a different locale for each keyword list.
+ *
+ * @param {string} locale - Mock app locale, e.g. "fr"
+ * @param {string} keywords - Value of smartbar-command-watch-keywords
+ * @returns {Promise<Function>} Restores the original locales and sources
+ */
+async function useLocalizedWatchKeywords(locale, keywords) {
+  const response = await fetch(
+    "resource://app/localization/en-US/preview/aiWindow.ftl"
+  );
+  const source = (await response.text()).replace(
+    /^smartbar-command-watch-keywords = .*$/m,
+    `smartbar-command-watch-keywords = ${keywords}`
+  );
+  const sourceName = "test-agent-command-keywords";
+  L10nRegistry.getInstance().registerSources([
+    L10nFileSource.createMock(
+      sourceName,
+      "app",
+      [locale],
+      "/localization/{locale}/",
+      [{ path: `/localization/${locale}/preview/aiWindow.ftl`, source }]
+    ),
+  ]);
+  const { availableLocales, requestedLocales } = Services.locale;
+  Services.locale.availableLocales = [locale, "en-US"];
+  Services.locale.requestedLocales = [locale];
+
+  return () => {
+    Services.locale.requestedLocales = requestedLocales;
+    Services.locale.availableLocales = availableLocales;
+    L10nRegistry.getInstance().removeSources([sourceName]);
+  };
+}
+
+/**
  * Wait for panel list to be visible.
  *
  * @param {MozBrowser} browser - The browser element

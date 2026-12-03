@@ -599,3 +599,108 @@ add_task(async function test_watch_command_ignored_when_agent_disabled() {
     await SpecialPowers.popPrefEnv();
   }
 });
+
+/**
+ * Types a command into AgentUI under a mock locale with localized watch
+ * keywords and resolves with the seeded watch condition.
+ *
+ * @param {string} locale - Mock app locale
+ * @param {string} keywords - Value of smartbar-command-watch-keywords
+ * @param {string} value - Typed smartbar input
+ * @returns {Promise<{handled: boolean, condition: ?string}>}
+ */
+async function typeLocalizedWatchCommand(locale, keywords, value) {
+  await SpecialPowers.pushPrefEnv({
+    set: [
+      [PREF_AGENT_ENABLED, true],
+      [SUPPORTED_REGIONS_PREF, JSON.stringify([["US", ["en-*", locale]]])],
+    ],
+  });
+  await MonitorAgent._resetForTesting();
+  const restoreLocale = await useLocalizedWatchKeywords(locale, keywords);
+
+  try {
+    const { conversation, seeded } = makeConversationStub();
+    const handled = AgentUI.tryHandleCommand({
+      value,
+      contextPageUrl: "https://example.com/product",
+      conversation,
+    });
+    if (!handled) {
+      return { handled, condition: null };
+    }
+    const { properties } = await seeded;
+    return { handled, condition: properties.agent.condition };
+  } finally {
+    restoreLocale();
+    await MonitorAgent._resetForTesting();
+    await SpecialPowers.popPrefEnv();
+  }
+}
+
+add_task(async function test_localized_watch_keyword_is_handled() {
+  const { handled, condition } = await typeLocalizedWatchCommand(
+    "fr",
+    "surveiller, guetter",
+    "/Surveiller le prix baisse"
+  );
+
+  Assert.ok(handled, "The localized keyword runs the watch command");
+  Assert.equal(
+    condition,
+    "le prix baisse",
+    "The watch card is seeded with the text typed after the keyword"
+  );
+});
+
+add_task(async function test_secondary_localized_watch_keyword_is_handled() {
+  const { handled } = await typeLocalizedWatchCommand(
+    "fr",
+    "surveiller, guetter",
+    "/guetter le prix"
+  );
+
+  Assert.ok(handled, "Every localized keyword runs the watch command");
+});
+
+add_task(async function test_non_ascii_watch_keyword_is_handled() {
+  const { handled, condition } = await typeLocalizedWatchCommand(
+    "ru",
+    "наблюдать",
+    "/наблюдать цена"
+  );
+
+  Assert.ok(handled, "A keyword in a non-Latin script runs the command");
+  Assert.equal(condition, "цена", "The text after the keyword is kept");
+});
+
+add_task(async function test_ideographic_comma_separates_keywords() {
+  const { handled } = await typeLocalizedWatchCommand(
+    "ja",
+    "見守る、ウォッチ",
+    "/ウォッチ 価格"
+  );
+
+  Assert.ok(handled, "Keywords separated by an ideographic comma are split");
+});
+
+add_task(async function test_english_watch_keyword_works_when_localized() {
+  const { handled, condition } = await typeLocalizedWatchCommand(
+    "de",
+    "beobachten",
+    `${WATCH_COMMAND} the price drops`
+  );
+
+  Assert.ok(handled, "The English keyword still works in other locales");
+  Assert.equal(condition, "the price drops", "The condition is seeded");
+});
+
+add_task(async function test_invalid_localized_keyword_is_ignored() {
+  const { handled } = await typeLocalizedWatchCommand(
+    "it",
+    "due parole",
+    "/due parole"
+  );
+
+  Assert.ok(!handled, "A keyword with spaces is not registered");
+});
