@@ -473,8 +473,8 @@ struct JS_PUBLIC_API JSContext : public JS::RootingContext,
 
  public:
   void zoneNeedsMarkingBarrierChanged(JS::Zone* zone);
-  const uint32_t* addressOfZoneNeedsMarkingBarrier() const {
-    return &zoneNeedsMarkingBarrier_.refNoCheck();
+  static size_t offsetOfZoneNeedsMarkingBarrier() {
+    return offsetof(JSContext, zoneNeedsMarkingBarrier_);
   }
 
   // Current global. This is only safe to use within the scope of the
@@ -1092,19 +1092,15 @@ struct JS_PUBLIC_API JSContext : public JS::RootingContext,
   void clearPendingInterrupt(js::InterruptReason reason);
 
  public:
-  void* addressOfInterruptBits() { return &interruptBits_; }
-  void* addressOfJitStackLimit() { return &jitStackLimit; }
-  void* addressOfJitStackLimitNoInterrupt() {
-    return &jitStackLimitNoInterrupt;
+  static size_t offsetOfInterruptBits() {
+    return offsetof(JSContext, interruptBits_);
   }
-
-#ifdef DEBUG
-  const void* addressOfZone() const { return &zone_; }
-#endif
-
-  const void* addressOfRealm() const { return &realm_; }
-
-  const void* addressOfJitActivation() const { return &jitActivation; }
+  static size_t offsetOfJitStackLimit() {
+    return offsetof(JSContext, jitStackLimit);
+  }
+  static size_t offsetOfJitStackLimitNoInterrupt() {
+    return offsetof(JSContext, jitStackLimitNoInterrupt);
+  }
 
   // Futex state, used by Atomics.wait() and Atomics.wake() on the Atomics
   // object.

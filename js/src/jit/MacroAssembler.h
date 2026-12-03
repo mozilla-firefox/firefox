@@ -5369,6 +5369,15 @@ class MacroAssembler : public MacroAssemblerSpecific {
 
   void loadJSContext(Register dest);
 
+  // The address of the JSContext field at |offset|: relative to ContextReg
+  // where the platform has one, absolute elsewhere.
+#ifdef JS_USE_CONTEXT_REGISTER
+  using ContextFieldAddress = Address;
+#else
+  using ContextFieldAddress = AbsoluteAddress;
+#endif
+  ContextFieldAddress contextField(size_t offset);
+
   void loadGlobalObjectData(Register dest);
 
   void loadRealmFuse(RealmFuses::FuseIndex index, Register dest);

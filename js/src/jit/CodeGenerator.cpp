@@ -7499,8 +7499,8 @@ void JitRuntime::generateIonGenericCallBoundFunction(MacroAssembler& masm,
 
   // Bound targets can be nested arbitrarily deep. Check the stack limit before
   // recursing.
-  const void* limitAddr = masm.runtime()->addressOfJitStackLimit();
-  masm.branchStackPtrRhs(Assembler::AboveOrEqual, AbsoluteAddress(limitAddr),
+  masm.branchStackPtrRhs(Assembler::AboveOrEqual,
+                         masm.contextField(JSContext::offsetOfJitStackLimit()),
                          vmCall);
 
   // At this point, all preconditions for entering the trampoline are met:
@@ -8628,14 +8628,13 @@ void CodeGenerator::visitCheckOverRecursed(LCheckOverRecursed* lir) {
 
   // When resuming a generator we check the no-interrupt limit, because the VM
   // function must not handle interrupts for a half-initialized frame.
-  const void* limitAddr =
-      lir->mir()->isResumingGenerator()
-          ? gen->runtime->addressOfJitStackLimitNoInterrupt()
-          : gen->runtime->addressOfJitStackLimit();
+  size_t limitOffset = lir->mir()->isResumingGenerator()
+                           ? JSContext::offsetOfJitStackLimitNoInterrupt()
+                           : JSContext::offsetOfJitStackLimit();
 
   // Conditional forward (unlikely) branch to failure.
-  masm.branchStackPtrRhs(Assembler::AboveOrEqual, AbsoluteAddress(limitAddr),
-                         ool->entry());
+  masm.branchStackPtrRhs(Assembler::AboveOrEqual,
+                         masm.contextField(limitOffset), ool->entry());
   masm.bind(ool->rejoin());
 }
 
@@ -21445,8 +21444,8 @@ void CodeGenerator::visitInterruptCheck(LInterruptCheck* lir) {
   OutOfLineCode* ool =
       oolCallVM<Fn, InterruptCheck>(lir, ArgList(), StoreNothing());
 
-  const void* interruptAddr = gen->runtime->addressOfInterruptBits();
-  masm.branch32(Assembler::NotEqual, AbsoluteAddress(interruptAddr), Imm32(0),
+  masm.branch32(Assembler::NotEqual,
+                masm.contextField(JSContext::offsetOfInterruptBits()), Imm32(0),
                 ool->entry());
   masm.bind(ool->rejoin());
 }

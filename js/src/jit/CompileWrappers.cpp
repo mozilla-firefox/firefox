@@ -62,39 +62,6 @@ const void* CompileRuntime::mainContextPtr() {
   return runtime()->mainContextFromAnyThread();
 }
 
-const void* CompileRuntime::addressOfJitActivation() {
-  return runtime()->mainContextFromAnyThread()->addressOfJitActivation();
-}
-
-const void* CompileRuntime::addressOfJitStackLimit() {
-  return runtime()->mainContextFromAnyThread()->addressOfJitStackLimit();
-}
-
-const void* CompileRuntime::addressOfJitStackLimitNoInterrupt() {
-  JSContext* cx = runtime()->mainContextFromAnyThread();
-  return cx->addressOfJitStackLimitNoInterrupt();
-}
-
-const void* CompileRuntime::addressOfInterruptBits() {
-  return runtime()->mainContextFromAnyThread()->addressOfInterruptBits();
-}
-
-const void* CompileRuntime::addressOfRealm() {
-  return runtime()->mainContextFromAnyThread()->addressOfRealm();
-}
-
-#ifdef DEBUG
-const void* CompileRuntime::addressOfZone() {
-  return runtime()->mainContextFromAnyThread()->addressOfZone();
-}
-#endif
-
-const uint32_t* CompileRuntime::addressOfZoneNeedsMarkingBarrier() {
-  return runtime()
-      ->mainContextFromAnyThread()
-      ->addressOfZoneNeedsMarkingBarrier();
-}
-
 const void* CompileRuntime::addressOfMegamorphicCache() {
   return &runtime()->caches().megamorphicCache;
 }

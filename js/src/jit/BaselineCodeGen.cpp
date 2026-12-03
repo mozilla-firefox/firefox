@@ -976,10 +976,9 @@ bool BaselineCodeGen<Handler>::emitStackCheck(RetAddrEntry::Kind kind,
   // interrupt there would run arbitrary script while the frame's pc is still
   // the script start and its locals and expression stack haven't been restored
   // yet.
-  const void* stackLimitAddr =
-      kind == RetAddrEntry::Kind::ResumeStackCheck
-          ? runtime->addressOfJitStackLimitNoInterrupt()
-          : runtime->addressOfJitStackLimit();
+  size_t stackLimitOffset = kind == RetAddrEntry::Kind::ResumeStackCheck
+                                ? JSContext::offsetOfJitStackLimitNoInterrupt()
+                                : JSContext::offsetOfJitStackLimit();
 
   // The prologue stack check skips a fixed-size VM-call sequence; the
   // generator-resume check runs a caller-supplied emitAfterCall with no size
@@ -993,12 +992,12 @@ bool BaselineCodeGen<Handler>::emitStackCheck(RetAddrEntry::Kind kind,
     Label underflow;
     masm.moveStackPtrTo(scratch1);
     subtractScriptSlotsSize(scratch1, scratch2, &underflow);
-    masm.branchPtr(Assembler::BelowOrEqual, AbsoluteAddress(stackLimitAddr),
+    masm.branchPtr(Assembler::BelowOrEqual, masm.contextField(stackLimitOffset),
                    scratch1, &skipCall);
     masm.bind(&underflow);
   } else {
     masm.branchStackPtrRhs(Assembler::BelowOrEqual,
-                           AbsoluteAddress(stackLimitAddr), &skipCall);
+                           masm.contextField(stackLimitOffset), &skipCall);
   }
 
   prepareVMCall();
@@ -1672,7 +1671,7 @@ bool BaselineCodeGen<Handler>::emitInterruptCheck() {
 
   NearLabel done;
   masm.branch32(Assembler::Equal,
-                AbsoluteAddress(runtime->addressOfInterruptBits()), Imm32(0),
+                masm.contextField(JSContext::offsetOfInterruptBits()), Imm32(0),
                 &done);
 
   prepareVMCall();
@@ -1840,7 +1839,7 @@ bool BaselineCompilerCodeGen::emitWarmUpCounterIncrement() {
       AbsoluteAddress addressOfEnabled(
           runtime->geckoProfiler().addressOfEnabled());
       masm.branch32(Assembler::Equal, addressOfEnabled, Imm32(0), &checkOk);
-      masm.loadPtr(AbsoluteAddress(runtime->addressOfJitActivation()),
+      masm.loadPtr(masm.contextField(JSContext::offsetOfJitActivation()),
                    scratchReg);
       masm.loadPtr(
           Address(scratchReg, JitActivation::offsetOfLastProfilingFrame()),

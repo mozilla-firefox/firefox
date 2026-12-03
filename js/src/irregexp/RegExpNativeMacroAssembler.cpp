@@ -1233,7 +1233,8 @@ void SMRegExpMacroAssembler::createStackFrame() {
   // Check if we have space on the stack. Use the *NoInterrupt stack limit to
   // avoid failing repeatedly when the regex code is called from Ion JIT code.
   // (See bug 1208819)
-  AbsoluteAddress limit_addr(cx_->addressOfJitStackLimitNoInterrupt());
+  auto limit_addr =
+      masm_.contextField(JSContext::offsetOfJitStackLimitNoInterrupt());
   if (!needsUnderflowCheck()) {
     masm_.reserveStack(frameSize_);
     overrecursedFramePushed_ = masm_.framePushed();
@@ -1508,9 +1509,10 @@ void SMRegExpMacroAssembler::backtrackHandler() {
 #endif
   // Check for an interrupt. We may have to restart from the beginning if we
   // are interrupted, so we only check for urgent interrupts.
-  masm_.branchTest32(
-      Assembler::NonZero, AbsoluteAddress(cx_->addressOfInterruptBits()),
-      Imm32(uint32_t(js::InterruptReason::CallbackUrgent)), &interrupt);
+  masm_.branchTest32(Assembler::NonZero,
+                     masm_.contextField(JSContext::offsetOfInterruptBits()),
+                     Imm32(uint32_t(js::InterruptReason::CallbackUrgent)),
+                     &interrupt);
 
   // Pop code offset from backtrack stack, add to code base address, and jump to
   // location.
