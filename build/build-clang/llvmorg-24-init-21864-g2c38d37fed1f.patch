@@ -1,0 +1,127 @@
+From 2c38d37fed1f81b7c486a867dc4758d52d7fac7a Mon Sep 17 00:00:00 2001
+From: Hamed <hamedghorbani17@live.com>
+Date: Sun, 22 Nov 2026 10:08:24 -0800
+Subject: [PATCH] [LLD][COFF] Make the call graph profile sort deterministic
+ (#240563)
+
+sortSections copied the call graph priorities into ctx.config.order,
+which is keyed by symbol name. When two sections had leaders
+with the same name, for example static functions with the same
+name in different files, both got the priority of whichever came
+last in a map keyed by pointers. So the layout could change
+between two links of the same inputs. Sort by each section's
+own priority instead.
+
+Assisted-by: Claude Opus 5.5 (Anthropic)
+---
+ lld/COFF/Writer.cpp                 | 25 +++++++++++------
+ lld/test/COFF/cgprofile-same-name.s | 43 +++++++++++++++++++++++++++++
+ 2 files changed, 59 insertions(+), 9 deletions(-)
+ create mode 100644 lld/test/COFF/cgprofile-same-name.s
+
+diff --git a/lld/COFF/Writer.cpp b/lld/COFF/Writer.cpp
+index 6690335d39e4d6..48e973739a8cb4 100644
+--- a/lld/COFF/Writer.cpp
++++ b/lld/COFF/Writer.cpp
+@@ -264,7 +264,8 @@ class Writer {
+   void sortExceptionTables();
+   void sortCRTSectionChunks(std::vector<Chunk *> &chunks);
+   void addSyntheticIdata();
+-  void sortBySectionOrder(std::vector<Chunk *> &chunks);
++  void sortBySectionOrder(std::vector<Chunk *> &chunks,
++                          function_ref<int(const SectionChunk *)> priority);
+   void fixPartialSectionChars(StringRef name, uint32_t chars);
+   bool fixGnuImportChunks();
+   void fixTlsAlignment(SymbolTable &symtab);
+@@ -861,11 +862,13 @@ static StringRef getOutputSectionName(StringRef name, bool isMinGW) {
+ }
+ 
+ // For /order.
+-void Writer::sortBySectionOrder(std::vector<Chunk *> &chunks) {
+-  auto getPriority = [&ctx = ctx](const Chunk *c) {
++void Writer::sortBySectionOrder(
++    std::vector<Chunk *> &chunks,
++    function_ref<int(const SectionChunk *)> priority) {
++  auto getPriority = [=](const Chunk *c) {
+     if (auto *sec = dyn_cast<SectionChunk>(c))
+       if (sec->sym)
+-        return ctx.config.order.lookup(sec->sym->getName());
++        return priority(sec);
+     return 0;
+   };
+ 
+@@ -1051,16 +1054,20 @@ static bool shouldStripSectionSuffix(SectionChunk *sc, StringRef name,
+ 
+ void Writer::sortSections() {
+   if (!ctx.config.callGraphProfile.empty()) {
++    // The call graph order is per section: two leaders can have the same name.
+     DenseMap<const SectionChunk *, int> order =
+         computeCallGraphProfileOrder(ctx);
+-    for (auto it : order) {
+-      if (DefinedRegular *sym = it.first->sym)
+-        ctx.config.order[sym->getName()] = it.second;
+-    }
++    for (auto it : partialSections)
++      sortBySectionOrder(it.second->chunks, [&](const SectionChunk *sec) {
++        return order.lookup(sec);
++      });
++    return;
+   }
+   if (!ctx.config.order.empty())
+     for (auto it : partialSections)
+-      sortBySectionOrder(it.second->chunks);
++      sortBySectionOrder(it.second->chunks, [&](const SectionChunk *sec) {
++        return ctx.config.order.lookup(sec->sym->getName());
++      });
+ }
+ 
+ void Writer::calculateStubDependentSizes() {
+diff --git a/lld/test/COFF/cgprofile-same-name.s b/lld/test/COFF/cgprofile-same-name.s
+new file mode 100644
+index 00000000000000..e13b2d91053c32
+--- /dev/null
++++ b/lld/test/COFF/cgprofile-same-name.s
+@@ -0,0 +1,43 @@
++# REQUIRES: x86
++
++## Two static functions named f in different files must each get their own
++## place in the call graph order.
++
++# RUN: rm -rf %t && split-file %s %t
++# RUN: llvm-mc -filetype=obj -triple=x86_64-pc-win32 %t/a.s -o %t/a.obj
++# RUN: llvm-mc -filetype=obj -triple=x86_64-pc-win32 %t/b.s -o %t/b.obj
++# RUN: lld-link /subsystem:console /entry:main %t/a.obj %t/b.obj /out:%t/out.exe /debug:symtab
++# RUN: llvm-nm --numeric-sort %t/out.exe | FileCheck %s
++
++## The two f have different sizes, so the addresses show which one is where.
++# CHECK:      140001000 T main
++# CHECK-NEXT: 140001001 t f
++# CHECK-NEXT: 140001003 T g
++# CHECK-NEXT: 140001004 t f
++
++#--- a.s
++    .section .text,"ax",one_only,main
++    .globl main
++main:
++    retq
++
++    .section .text,"ax",one_only,f
++f:
++    nop
++    retq
++
++    .cg_profile main, f, 100
++
++#--- b.s
++    .section .text,"ax",one_only,g
++    .globl g
++g:
++    retq
++
++    .section .text,"ax",one_only,f
++f:
++    nop
++    nop
++    retq
++
++    .cg_profile g, f, 10

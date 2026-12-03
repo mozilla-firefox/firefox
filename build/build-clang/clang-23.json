@@ -13,6 +13,7 @@
         "llvmorg-24-init-15065-gd4599c550b54.patch",
         "llvmorg-24-init-16018-g88de0d5aed55.patch",
         "llvmorg-24-init-18148-g72e032ac6e74.patch",
+        "llvmorg-24-init-21864-g2c38d37fed1f.patch",
         "android-hardware-buffer-header-workaround_clang_21.patch",
         "arm64e-hack.patch",
         "filter-symbols_clang_23.patch",
