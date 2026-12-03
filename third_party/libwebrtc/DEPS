@@ -15,7 +15,7 @@ vars = {
   # chromium waterfalls. More info at: crbug.com/570091.
   'checkout_configuration': 'default',
   'checkout_instrumented_libraries': 'checkout_linux and checkout_configuration == "default"',
-  'chromium_revision': '04492f9040ab3141f2c685a5154e413905cde0a9',
+  'chromium_revision': 'cb05e2b22148b6aa6e661cb4972d3c2710dbf6d4',
 
   # Fetch the prebuilt binaries for llvm-cov and llvm-profdata. Needed to
   # process the raw profiles produced by instrumented targets (built with
@@ -50,7 +50,7 @@ vars = {
   # RBE instance to use for running remote builds
   'rbe_instance': 'projects/rbe-webrtc-developer/instances/default_instance',
   # siso CIPD package version.
-  'siso_version': 'git_revision:3025be9c477069426f08b8235e9545d5b20afd0f',
+  'siso_version': 'git_revision:253ebfc3d644e5234cd410d225fc164a93f9d733',
 
   # CPython 3 CIPD package version for Siso hermetic toolchain.
   'cpython3_version': 'version:3@3.11.9.chromium.39',
@@ -75,7 +75,7 @@ vars = {
 
 deps = {
   'src/build':
-    'https://chromium.googlesource.com/chromium/src/build@309199e65b4011992edd7d6069bb5d7683f739fd',
+    'https://chromium.googlesource.com/chromium/src/build@4ef62d24fdccf37f6c437730ea3f4e29b72b11b8',
   'src/buildtools':
     'https://chromium.googlesource.com/chromium/src/buildtools@828c029ac3a096297bb43eab03549e904a5fe488',
   # Gradle 6.6.1. Used for testing Android Studio project generation for WebRTC.
@@ -84,13 +84,13 @@ deps = {
     'condition': 'checkout_android',
   },
   'src/ios': {
-    'url': 'https://chromium.googlesource.com/chromium/src/ios@036e9a988c9b5c45f4de76337a91e38a115070ed',
+    'url': 'https://chromium.googlesource.com/chromium/src/ios@7c46ecc0cf598c3a3b05c3e2a7fa097d2a258879',
     'condition': 'checkout_ios',
   },
   'src/testing':
-    'https://chromium.googlesource.com/chromium/src/testing@f85a9229e273b33d131a5a54edb64a592f99cf89',
+    'https://chromium.googlesource.com/chromium/src/testing@fc77e744d48fd39d78b20610c2dfb91288755cb2',
   'src/third_party':
-    'https://chromium.googlesource.com/chromium/src/third_party@7a62f1c9caa0931b091e705ccf7aa59b00a00e3d',
+    'https://chromium.googlesource.com/chromium/src/third_party@ac86e44b948102b58f8b417b4b27f7927afa18f9',
 
   'src/buildtools/third_party/mold/cipd': {
       'packages': [
@@ -106,7 +106,7 @@ deps = {
     'packages': [
       {
         'package': 'gn/gn/linux-${{arch}}',
-        'version': 'git_revision:5471d5170db5af2d4254ee982a969a06a460aedb',
+        'version': 'git_revision:c1932341b25b5671b5a4ac4244b7fc0dcd1e837a',
       }
     ],
     'dep_type': 'cipd',
@@ -116,7 +116,7 @@ deps = {
     'packages': [
       {
         'package': 'gn/gn/mac-${{arch}}',
-        'version': 'git_revision:5471d5170db5af2d4254ee982a969a06a460aedb',
+        'version': 'git_revision:c1932341b25b5671b5a4ac4244b7fc0dcd1e837a',
       }
     ],
     'dep_type': 'cipd',
@@ -126,7 +126,7 @@ deps = {
     'packages': [
       {
         'package': 'gn/gn/windows-amd64',
-        'version': 'git_revision:5471d5170db5af2d4254ee982a969a06a460aedb',
+        'version': 'git_revision:c1932341b25b5671b5a4ac4244b7fc0dcd1e837a',
       }
     ],
     'dep_type': 'cipd',
@@ -689,7 +689,7 @@ deps = {
     'condition': 'checkout_android',
   },
   'src/tools':
-    'https://chromium.googlesource.com/chromium/src/tools@bfe65b822dfce153e31fa76a6b6685af7df28a64',
+    'https://chromium.googlesource.com/chromium/src/tools@4086d321419cb4824e7fbf4c6c9843da358d6010',
 
   'src/third_party/espresso': {
       'packages': [
@@ -728,7 +728,7 @@ deps = {
     'packages': [
       {
           'package': 'chromium/third_party/androidx',
-          'version': 'VuSaR8McK8MTeHyYiXmcNSpE3VLljiRgoRg7BjaTxuYC',
+          'version': 'nPxP_77PkNYywByyeoZG7_GLOC2jC-gD0Av2iwebTy8C',
       },
     ],
     'condition': 'checkout_android and non_git_source',
