@@ -61,8 +61,8 @@ res/multilocale.txt
 default.locale
 
 # Bug 1713693 - empty-shim.txt, an intentionally blank file used by SmartBlock (0 bytes)
-#ifdef MOZ_GTK
 browser/chrome/browser/builtin-addons/webcompat/shims/empty-shim.txt
+#ifdef MOZ_GTK
 removed-files
 #endif
 
