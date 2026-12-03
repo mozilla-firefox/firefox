@@ -576,6 +576,23 @@ static void apply_active_map(VP9_COMP *cpi) {
   }
 }
 
+// The ROI map is sized for the frame dimensions at the time it was set
+// (vp9_set_roi_map() requires an exact match). If this frame has a different
+// size (after vpx_codec_enc_config_set(), an internal resize or for another
+// spatial layer), the map does not describe it, so disable ROI, as libaom
+// does, and clear its segmentation. A new map may be set for the new size.
+static void disable_roi_on_size_mismatch(VP9_COMP *cpi) {
+  VP9_COMMON *const cm = &cpi->common;
+  if (!cpi->roi.enabled ||
+      ((int)cpi->roi.rows == cm->mi_rows && (int)cpi->roi.cols == cm->mi_cols))
+    return;
+  cpi->roi.enabled = 0;
+  vp9_reset_segment_features(&cm->seg);
+  if (cpi->segmentation_map != NULL) {
+    memset(cpi->segmentation_map, 0, cm->mi_rows * cm->mi_cols);
+  }
+}
+
 static void apply_roi_map(VP9_COMP *cpi) {
   VP9_COMMON *cm = &cpi->common;
   struct segmentation *const seg = &cm->seg;
@@ -591,6 +608,7 @@ static void apply_roi_map(VP9_COMP *cpi) {
   // realtime mode.
   if (cpi->oxcf.mode != REALTIME || cpi->oxcf.speed < 5) return;
   if (!roi->enabled) return;
+  assert((int)roi->rows == cm->mi_rows && (int)roi->cols == cm->mi_cols);
 
   memcpy(&ref_frame, roi->ref_frame, sizeof(ref_frame));
 
@@ -906,6 +924,13 @@ static int vp9_enc_alloc_mi(VP9_COMMON *cm, int mi_size) {
 }
 
 static void vp9_enc_free_mi(VP9_COMMON *cm) {
+#if CONFIG_VP9_POSTPROC
+  // MFQE allocates an additional mip and swaps it with cm->mip.
+  vpx_free(cm->postproc_state.prev_mip);
+  cm->postproc_state.prev_mip = NULL;
+  cm->postproc_state.prev_mip_size = 0;
+  cm->postproc_state.prev_mi = NULL;
+#endif
   vpx_free(cm->mip);
   cm->mip = NULL;
   vpx_free(cm->prev_mip);
@@ -1322,23 +1347,6 @@ static void alloc_util_frame_buffers(VP9_COMP *cpi) {
     vpx_internal_error(&cm->error, VPX_CODEC_MEM_ERROR,
                        "Failed to allocate scaled source buffer");
 
-  // For 1 pass cbr: allocate scaled_frame that may be used as an intermediate
-  // buffer for a 2 stage down-sampling: two stages of 1:2 down-sampling for a
-  // target of 1/4x1/4. number_spatial_layers must be greater than 2.
-  if (is_one_pass_svc(cpi) && !cpi->svc.scaled_temp_is_alloc &&
-      cpi->svc.number_spatial_layers > 2) {
-    cpi->svc.scaled_temp_is_alloc = 1;
-    if (vpx_realloc_frame_buffer(
-            &cpi->svc.scaled_temp, cm->width >> 1, cm->height >> 1,
-            cm->subsampling_x, cm->subsampling_y,
-#if CONFIG_VP9_HIGHBITDEPTH
-            cm->use_highbitdepth,
-#endif
-            VP9_ENC_BORDER_IN_PIXELS, cm->byte_alignment, NULL, NULL, NULL))
-      vpx_internal_error(&cpi->common.error, VPX_CODEC_MEM_ERROR,
-                         "Failed to allocate scaled_frame for svc ");
-  }
-
   if (vpx_realloc_frame_buffer(&cpi->scaled_last_source, cm->width, cm->height,
                                cm->subsampling_x, cm->subsampling_y,
 #if CONFIG_VP9_HIGHBITDEPTH
@@ -1478,6 +1486,7 @@ static void update_frame_size(VP9_COMP *cpi) {
          cm->mi_rows * cm->mi_cols * sizeof(*cpi->mbmi_ext_base));
 
   set_tile_limits(cpi);
+  disable_roi_on_size_mismatch(cpi);
 }
 
 static void init_buffer_indices(VP9_COMP *cpi) {
@@ -3107,7 +3116,8 @@ static void scale_and_extend_frame(const YV12_BUFFER_CONFIG *src,
   const int is_arbitrary_scaling =
       (bd == 8 && (x_step_q4 > 64 || y_step_q4 > 64)) ||
       (bd >= 10 && (x_step_q4 > 32 || y_step_q4 > 32));
-  if (is_arbitrary_scaling) {
+  if (is_arbitrary_scaling || src->subsampling_x != dst->subsampling_x ||
+      src->subsampling_y != dst->subsampling_y) {
     vp9_scale_and_extend_frame_nonnormative(src, dst, bd);
     return;
   }
@@ -3120,29 +3130,37 @@ static void scale_and_extend_frame(const YV12_BUFFER_CONFIG *src,
   const InterpKernel *const kernel = vp9_filter_kernels[filter_type];
   int x, y, i;
 
+  assert(src->subsampling_x >= 0 && src->subsampling_x <= 1);
+  assert(src->subsampling_y >= 0 && src->subsampling_y <= 1);
+
   for (i = 0; i < MAX_MB_PLANE; ++i) {
-    const int factor = (i == 0 || i == 3 ? 1 : 2);
+    const int factor_x = (i == 0 || i == 3) ? 1 : (1 << src->subsampling_x);
+    const int factor_y = (i == 0 || i == 3) ? 1 : (1 << src->subsampling_y);
     const int src_stride = src_strides[i];
     const int dst_stride = dst_strides[i];
     for (y = 0; y < dst_h; y += 16) {
-      const int y_q4 = y * (16 / factor) * src_h / dst_h + phase_scaler;
+      const int y_q4 =
+          (int)((int64_t)y * (16 / factor_y) * src_h / dst_h + phase_scaler);
       for (x = 0; x < dst_w; x += 16) {
-        const int x_q4 = x * (16 / factor) * src_w / dst_w + phase_scaler;
-        const uint8_t *src_ptr = srcs[i] +
-                                 (y / factor) * src_h / dst_h * src_stride +
-                                 (x / factor) * src_w / dst_w;
-        uint8_t *dst_ptr = dsts[i] + (y / factor) * dst_stride + (x / factor);
+        const int x_q4 =
+            (int)((int64_t)x * (16 / factor_x) * src_w / dst_w + phase_scaler);
+        const uint8_t *src_ptr =
+            srcs[i] +
+            (ptrdiff_t)((int64_t)(y / factor_y) * src_h / dst_h) * src_stride +
+            (ptrdiff_t)((int64_t)(x / factor_x) * src_w / dst_w);
+        uint8_t *dst_ptr =
+            dsts[i] + (ptrdiff_t)(y / factor_y) * dst_stride + (x / factor_x);
 
         if (src->flags & YV12_FLAG_HIGHBITDEPTH) {
           vpx_highbd_convolve8(CONVERT_TO_SHORTPTR(src_ptr), src_stride,
                                CONVERT_TO_SHORTPTR(dst_ptr), dst_stride, kernel,
                                x_q4 & 0xf, 16 * src_w / dst_w, y_q4 & 0xf,
-                               16 * src_h / dst_h, 16 / factor, 16 / factor,
+                               16 * src_h / dst_h, 16 / factor_x, 16 / factor_y,
                                bd);
         } else {
           vpx_scaled_2d(src_ptr, src_stride, dst_ptr, dst_stride, kernel,
                         x_q4 & 0xf, 16 * src_w / dst_w, y_q4 & 0xf,
-                        16 * src_h / dst_h, 16 / factor, 16 / factor);
+                        16 * src_h / dst_h, 16 / factor_x, 16 / factor_y);
         }
       }
     }
@@ -3530,8 +3548,23 @@ void vp9_scale_references(VP9_COMP *cpi) {
         ++buf->ref_count;
       }
     } else {
-      if (cpi->oxcf.pass != 0 || cpi->use_svc)
+      if (cpi->oxcf.pass != 0 || cpi->use_svc) {
         cpi->scaled_ref_idx[ref_frame - 1] = INVALID_IDX;
+      } else {
+        // A scaled reference kept from an earlier frame may still be used
+        // (e.g. LAST in choose_partitioning) even though this reference is
+        // not in ref_frame_flags. Release it if it no longer matches the
+        // current frame size.
+        const int buf_idx = cpi->scaled_ref_idx[ref_frame - 1];
+        if (buf_idx != INVALID_IDX) {
+          RefCntBuffer *const buf = &cm->buffer_pool->frame_bufs[buf_idx];
+          if (buf->buf.y_crop_width != cm->width ||
+              buf->buf.y_crop_height != cm->height) {
+            --buf->ref_count;
+            cpi->scaled_ref_idx[ref_frame - 1] = INVALID_IDX;
+          }
+        }
+      }
     }
   }
 }
@@ -3977,29 +4010,51 @@ static YV12_BUFFER_CONFIG *svc_twostage_scale(
     VP9_COMMON *cm, YV12_BUFFER_CONFIG *unscaled, YV12_BUFFER_CONFIG *scaled,
     YV12_BUFFER_CONFIG *scaled_temp, INTERP_FILTER filter_type,
     int phase_scaler, INTERP_FILTER filter_type2, int phase_scaler2) {
-  if (cm->mi_cols * MI_SIZE != unscaled->y_width ||
-      cm->mi_rows * MI_SIZE != unscaled->y_height) {
+  if (vpx_realloc_frame_buffer(scaled_temp, cm->width << 1, cm->height << 1,
+                               cm->subsampling_x, cm->subsampling_y,
 #if CONFIG_VP9_HIGHBITDEPTH
-    if (cm->bit_depth == VPX_BITS_8) {
-      vp9_scale_and_extend_frame(unscaled, scaled_temp, filter_type2,
-                                 phase_scaler2);
-      vp9_scale_and_extend_frame(scaled_temp, scaled, filter_type,
-                                 phase_scaler);
-    } else {
-      scale_and_extend_frame(unscaled, scaled_temp, (int)cm->bit_depth,
-                             filter_type2, phase_scaler2);
-      scale_and_extend_frame(scaled_temp, scaled, (int)cm->bit_depth,
-                             filter_type, phase_scaler);
-    }
-#else
+                               cm->use_highbitdepth,
+#endif
+                               VP9_ENC_BORDER_IN_PIXELS, cm->byte_alignment,
+                               NULL, NULL, NULL))
+    vpx_internal_error(&cm->error, VPX_CODEC_MEM_ERROR,
+                       "Failed to allocate two-stage scaling buffer");
+#if CONFIG_VP9_HIGHBITDEPTH
+  if (cm->bit_depth == VPX_BITS_8) {
     vp9_scale_and_extend_frame(unscaled, scaled_temp, filter_type2,
                                phase_scaler2);
     vp9_scale_and_extend_frame(scaled_temp, scaled, filter_type, phase_scaler);
-#endif  // CONFIG_VP9_HIGHBITDEPTH
-    return scaled;
   } else {
-    return unscaled;
+    scale_and_extend_frame(unscaled, scaled_temp, (int)cm->bit_depth,
+                           filter_type2, phase_scaler2);
+    scale_and_extend_frame(scaled_temp, scaled, (int)cm->bit_depth, filter_type,
+                           phase_scaler);
   }
+#else
+  vp9_scale_and_extend_frame(unscaled, scaled_temp, filter_type2,
+                             phase_scaler2);
+  vp9_scale_and_extend_frame(scaled_temp, scaled, filter_type, phase_scaler);
+#endif  // CONFIG_VP9_HIGHBITDEPTH
+  return scaled;
+}
+
+static int is_quarter_scale(const VP9_COMP *cpi,
+                            const YV12_BUFFER_CONFIG *unscaled) {
+  const VP9_COMMON *const cm = &cpi->common;
+  const SVC *const svc = &cpi->svc;
+  const LAYER_CONTEXT *lc;
+  int w = 0, h = 0;
+  if (!is_one_pass_svc(cpi) ||
+      svc->spatial_layer_id + 1 >= svc->number_spatial_layers ||
+      unscaled->y_crop_width != cm->width << 2 ||
+      unscaled->y_crop_height != cm->height << 2)
+    return 0;
+  lc = &svc->layer_context[(svc->spatial_layer_id + 1) *
+                               svc->number_temporal_layers +
+                           svc->temporal_layer_id];
+  get_layer_resolution(cpi->oxcf.width, cpi->oxcf.height,
+                       lc->scaling_factor_num, lc->scaling_factor_den, &w, &h);
+  return w == cm->width << 1 && h == cm->height << 1;
 }
 
 static int encode_without_recode_loop(VP9_COMP *cpi, size_t *size,
@@ -4034,24 +4089,28 @@ static int encode_without_recode_loop(VP9_COMP *cpi, size_t *size,
 
   set_frame_size(cpi);
 
-  if (is_one_pass_svc(cpi) &&
-      cpi->un_scaled_source->y_width == cm->width << 2 &&
-      cpi->un_scaled_source->y_height == cm->height << 2 &&
-      svc->scaled_temp.y_width == cm->width << 1 &&
-      svc->scaled_temp.y_height == cm->height << 1) {
+  if (is_quarter_scale(cpi, cpi->un_scaled_source)) {
     // For svc, if it is a 1/4x1/4 downscaling, do a two-stage scaling to take
     // advantage of the 1:2 optimized scaler. In the process, the 1/2x1/2
     // result will be saved in scaled_temp and might be used later.
-    const INTERP_FILTER filter_scaler2 = svc->downsample_filter_type[1];
-    const int phase_scaler2 = svc->downsample_filter_phase[1];
+    const INTERP_FILTER filter_scaler2 =
+        svc->downsample_filter_type[svc->spatial_layer_id + 1];
+    const int phase_scaler2 =
+        svc->downsample_filter_phase[svc->spatial_layer_id + 1];
     cpi->Source = svc_twostage_scale(
         cm, cpi->un_scaled_source, &cpi->scaled_source, &svc->scaled_temp,
         filter_scaler, phase_scaler, filter_scaler2, phase_scaler2);
     svc->scaled_one_half = 1;
+    svc->scaled_one_half_filter = filter_scaler2;
+    svc->scaled_one_half_phase = phase_scaler2;
   } else if (is_one_pass_svc(cpi) &&
-             cpi->un_scaled_source->y_width == cm->width << 1 &&
-             cpi->un_scaled_source->y_height == cm->height << 1 &&
-             svc->scaled_one_half) {
+             cpi->un_scaled_source->y_crop_width == cm->width << 1 &&
+             cpi->un_scaled_source->y_crop_height == cm->height << 1 &&
+             svc->scaled_one_half &&
+             svc->scaled_temp.y_crop_width == cm->width &&
+             svc->scaled_temp.y_crop_height == cm->height &&
+             svc->scaled_one_half_filter == filter_scaler &&
+             svc->scaled_one_half_phase == phase_scaler) {
     // If the spatial layer is 1/2x1/2 and the scaling is already done in the
     // two-stage scaling, use the result directly.
     cpi->Source = &svc->scaled_temp;
@@ -6615,8 +6674,11 @@ int vp9_get_compressed_data(VP9_COMP *cpi, unsigned int *frame_flags,
             ppflags.post_proc_flag = VP9D_DEBLOCK;
             ppflags.deblocking_level = 0;  // not used in vp9_post_proc_frame()
             ppflags.noise_level = 0;       // not used in vp9_post_proc_frame()
-            vp9_post_proc_frame(cm, pp, &ppflags,
-                                cpi->un_scaled_source->y_width);
+            if (vp9_post_proc_frame(cm, pp, &ppflags,
+                                    cpi->un_scaled_source->y_width) != 0) {
+              vpx_internal_error(&cm->error, VPX_CODEC_MEM_ERROR,
+                                 "Failed to post-process frame");
+            }
           }
 #endif
           vpx_clear_system_state();

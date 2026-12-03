@@ -718,6 +718,12 @@ void vp9_scale_and_extend_frame_neon(const YV12_BUFFER_CONFIG *src,
   // phase_scaler is usually 0 or 8.
   assert(phase_scaler >= 0 && phase_scaler < 16);
 
+  if (src->subsampling_x != dst->subsampling_x ||
+      src->subsampling_y != dst->subsampling_y) {
+    vp9_scale_and_extend_frame_c(src, dst, filter_type, phase_scaler);
+    return;
+  }
+
   if (2 * dst_w == src_w && 2 * dst_h == src_h) {
     // 2 to 1
     scaled = 1;

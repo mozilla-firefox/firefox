@@ -52,23 +52,30 @@ class VpxScaleBase {
   }
 
   void ResetScaleImage(YV12_BUFFER_CONFIG *const img, const int width,
-                       const int height) {
+                       const int height, const int subsampling_x = 1,
+                       const int subsampling_y = 1) {
     memset(img, 0, sizeof(*img));
 #if CONFIG_VP9_HIGHBITDEPTH
-    ASSERT_EQ(0, vpx_alloc_frame_buffer(img, width, height, 1, 1, 0,
+    ASSERT_EQ(0, vpx_alloc_frame_buffer(img, width, height, subsampling_x,
+                                        subsampling_y, 0,
                                         VP9_ENC_BORDER_IN_PIXELS, 0));
 #else
-    ASSERT_EQ(0, vpx_alloc_frame_buffer(img, width, height, 1, 1,
-                                        VP9_ENC_BORDER_IN_PIXELS, 0));
+    ASSERT_EQ(
+        0, vpx_alloc_frame_buffer(img, width, height, subsampling_x,
+                                  subsampling_y, VP9_ENC_BORDER_IN_PIXELS, 0));
 #endif
     memset(img->buffer_alloc, kBufFiller, img->frame_size);
   }
 
   void ResetScaleImages(const int src_width, const int src_height,
-                        const int dst_width, const int dst_height) {
-    ResetScaleImage(&img_, src_width, src_height);
-    ResetScaleImage(&ref_img_, dst_width, dst_height);
-    ResetScaleImage(&dst_img_, dst_width, dst_height);
+                        const int dst_width, const int dst_height,
+                        const int subsampling_x = 1,
+                        const int subsampling_y = 1) {
+    ResetScaleImage(&img_, src_width, src_height, subsampling_x, subsampling_y);
+    ResetScaleImage(&ref_img_, dst_width, dst_height, subsampling_x,
+                    subsampling_y);
+    ResetScaleImage(&dst_img_, dst_width, dst_height, subsampling_x,
+                    subsampling_y);
     FillPlaneExtreme(img_.y_buffer, img_.y_crop_width, img_.y_crop_height,
                      img_.y_stride);
     FillPlaneExtreme(img_.u_buffer, img_.uv_crop_width, img_.uv_crop_height,

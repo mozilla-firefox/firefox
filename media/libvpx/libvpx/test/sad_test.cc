@@ -1817,6 +1817,8 @@ INSTANTIATE_TEST_SUITE_P(AVX2, SADavgTest, ::testing::ValuesIn(avg_avx2_tests));
 
 const SadMxNx4Param x4d_avx2_tests[] = {
   SadMxNx4Param(64, 64, &vpx_sad64x64x4d_avx2),
+  SadMxNx4Param(64, 32, &vpx_sad64x32x4d_avx2),
+  SadMxNx4Param(32, 64, &vpx_sad32x64x4d_avx2),
   SadMxNx4Param(32, 32, &vpx_sad32x32x4d_avx2),
 #if CONFIG_VP9_HIGHBITDEPTH
   SadMxNx4Param(64, 64, &vpx_highbd_sad64x64x4d_avx2, 8),

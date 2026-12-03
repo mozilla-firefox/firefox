@@ -219,13 +219,26 @@ static int combined_motion_search(VP9_COMP *cpi, MACROBLOCK *x,
   else
     center_mv = tmp_mv->as_mv;
 
-  if (x->sb_use_mv_part) {
-    tmp_mv->as_mv.row = x->sb_mvrow_part >> 3;
-    tmp_mv->as_mv.col = x->sb_mvcol_part >> 3;
-  } else {
-    vp9_full_pixel_search(
-        cpi, x, bsize, &mvp_full, step_param, cpi->sf.mv.search_method, sadpb,
-        cond_cost_list(cpi, cost_list), &center_mv, &tmp_mv->as_mv, INT_MAX, 0);
+  {
+    int use_mv_part = 0;
+    if (x->sb_use_mv_part) {
+      const int sb_mvrow_part = x->sb_mvrow_part >> 3;
+      const int sb_mvcol_part = x->sb_mvcol_part >> 3;
+      if (sb_mvrow_part >= x->mv_limits.row_min &&
+          sb_mvrow_part <= x->mv_limits.row_max &&
+          sb_mvcol_part >= x->mv_limits.col_min &&
+          sb_mvcol_part <= x->mv_limits.col_max) {
+        tmp_mv->as_mv.row = sb_mvrow_part;
+        tmp_mv->as_mv.col = sb_mvcol_part;
+        use_mv_part = 1;
+      }
+    }
+    if (!use_mv_part) {
+      vp9_full_pixel_search(cpi, x, bsize, &mvp_full, step_param,
+                            cpi->sf.mv.search_method, sadpb,
+                            cond_cost_list(cpi, cost_list), &center_mv,
+                            &tmp_mv->as_mv, INT_MAX, 0);
+    }
   }
 
   x->mv_limits = tmp_mv_limits;
@@ -1293,11 +1306,11 @@ static INLINE void find_predictors(
                        x->mbmi_ext->mode_context);
     } else {
       // Only use base_mv when a lower spatial layer was encoded in this
-      // superframe.
+      // superframe and the reference frame is not scaled.
       const_motion[ref_frame] =
           mv_refs_rt(cpi, cm, x, xd, tile_info, xd->mi[0], ref_frame,
                      candidates, &frame_mv[NEWMV][ref_frame], mi_row, mi_col,
-                     (int)(cpi->svc.use_base_mv &&
+                     (int)(cpi->svc.use_base_mv && !vp9_is_scaled(sf) &&
                            cpi->svc.spatial_layer_id >
                                cpi->svc.first_spatial_layer_to_encode));
     }
@@ -2206,8 +2219,11 @@ void vp9_pick_inter_mode(VP9_COMP *cpi, MACROBLOCK *x, TileDataEnc *tile_data,
     }
 
     if (cpi->use_svc) {
+      // Skip NEWMV on an unscaled inter-layer reference: search_new_mv()
+      // reads the unscaled reference buffer directly, and use_base_mv can
+      // seed NEWMV with (0, 0) on LAST_FRAME.
       if (!force_mv_inter_layer && svc_force_zero_mode[ref_frame - 1] &&
-          frame_mv[this_mode][ref_frame].as_int != 0)
+          (this_mode == NEWMV || frame_mv[this_mode][ref_frame].as_int != 0))
         continue;
     }
 

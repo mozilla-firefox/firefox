@@ -941,10 +941,10 @@ add_proto qw/void vpx_sad64x64x4d/, "const uint8_t *src_ptr, int src_stride, con
 specialize qw/vpx_sad64x64x4d avx512 avx2 neon neon_dotprod msa vsx mmi lsx/, "$sse2_asm";
 
 add_proto qw/void vpx_sad64x32x4d/, "const uint8_t *src_ptr, int src_stride, const uint8_t *const ref_array[4], int ref_stride, uint32_t sad_array[4]";
-specialize qw/vpx_sad64x32x4d neon neon_dotprod msa vsx mmi lsx/, "$sse2_asm";
+specialize qw/vpx_sad64x32x4d neon neon_dotprod avx2 msa vsx mmi lsx/, "$sse2_asm";
 
 add_proto qw/void vpx_sad32x64x4d/, "const uint8_t *src_ptr, int src_stride, const uint8_t *const ref_array[4], int ref_stride, uint32_t sad_array[4]";
-specialize qw/vpx_sad32x64x4d neon neon_dotprod msa vsx mmi lsx/, "$sse2_asm";
+specialize qw/vpx_sad32x64x4d neon neon_dotprod avx2 msa vsx mmi lsx/, "$sse2_asm";
 
 add_proto qw/void vpx_sad32x32x4d/, "const uint8_t *src_ptr, int src_stride, const uint8_t *const ref_array[4], int ref_stride, uint32_t sad_array[4]";
 specialize qw/vpx_sad32x32x4d avx2 neon neon_dotprod msa vsx mmi lsx/, "$sse2_asm";
@@ -1321,7 +1321,7 @@ add_proto qw/void vpx_get16x16var/, "const uint8_t *src_ptr, int src_stride, con
   specialize qw/vpx_get16x16var sse2 avx2 neon neon_dotprod msa vsx lsx/;
 
 add_proto qw/void vpx_get8x8var/, "const uint8_t *src_ptr, int src_stride, const uint8_t *ref_ptr, int ref_stride, unsigned int *sse, int *sum";
-  specialize qw/vpx_get8x8var sse2 neon neon_dotprod msa vsx/;
+  specialize qw/vpx_get8x8var sse2 avx2 neon neon_dotprod msa vsx/;
 
 add_proto qw/unsigned int vpx_mse16x16/, "const uint8_t *src_ptr, int src_stride, const uint8_t *ref_ptr, int ref_stride, unsigned int *sse";
   specialize qw/vpx_mse16x16 sse2 avx2 neon neon_dotprod msa mmi vsx lsx/;
@@ -1372,13 +1372,13 @@ add_proto qw/uint32_t vpx_sub_pixel_variance16x8/, "const uint8_t *src_ptr, int 
   specialize qw/vpx_sub_pixel_variance16x8 avx2 neon neon_dotprod msa mmi/, "$sse2_asm", "$ssse3_asm";
 
 add_proto qw/uint32_t vpx_sub_pixel_variance8x16/, "const uint8_t *src_ptr, int src_stride, int x_offset, int y_offset, const uint8_t *ref_ptr, int ref_stride, uint32_t *sse";
-  specialize qw/vpx_sub_pixel_variance8x16 neon neon_dotprod msa mmi/, "$sse2_asm", "$ssse3_asm";
+  specialize qw/vpx_sub_pixel_variance8x16 avx2 neon neon_dotprod msa mmi/, "$sse2_asm", "$ssse3_asm";
 
 add_proto qw/uint32_t vpx_sub_pixel_variance8x8/, "const uint8_t *src_ptr, int src_stride, int x_offset, int y_offset, const uint8_t *ref_ptr, int ref_stride, uint32_t *sse";
-  specialize qw/vpx_sub_pixel_variance8x8 neon neon_dotprod msa mmi lsx/, "$sse2_asm", "$ssse3_asm";
+  specialize qw/vpx_sub_pixel_variance8x8 avx2 neon neon_dotprod msa mmi lsx/, "$sse2_asm", "$ssse3_asm";
 
 add_proto qw/uint32_t vpx_sub_pixel_variance8x4/, "const uint8_t *src_ptr, int src_stride, int x_offset, int y_offset, const uint8_t *ref_ptr, int ref_stride, uint32_t *sse";
-  specialize qw/vpx_sub_pixel_variance8x4 neon neon_dotprod msa mmi/, "$sse2_asm", "$ssse3_asm";
+  specialize qw/vpx_sub_pixel_variance8x4 avx2 neon neon_dotprod msa mmi/, "$sse2_asm", "$ssse3_asm";
 
 add_proto qw/uint32_t vpx_sub_pixel_variance4x8/, "const uint8_t *src_ptr, int src_stride, int x_offset, int y_offset, const uint8_t *ref_ptr, int ref_stride, uint32_t *sse";
   specialize qw/vpx_sub_pixel_variance4x8 neon neon_dotprod msa mmi/, "$sse2_asm", "$ssse3_asm";
@@ -1411,13 +1411,13 @@ add_proto qw/uint32_t vpx_sub_pixel_avg_variance16x8/, "const uint8_t *src_ptr, 
   specialize qw/vpx_sub_pixel_avg_variance16x8 neon avx2 msa mmi/, "$sse2_asm", "$ssse3_asm";
 
 add_proto qw/uint32_t vpx_sub_pixel_avg_variance8x16/, "const uint8_t *src_ptr, int src_stride, int x_offset, int y_offset, const uint8_t *ref_ptr, int ref_stride, uint32_t *sse, const uint8_t *second_pred";
-  specialize qw/vpx_sub_pixel_avg_variance8x16 neon msa mmi/, "$sse2_asm", "$ssse3_asm";
+  specialize qw/vpx_sub_pixel_avg_variance8x16 avx2 neon msa mmi/, "$sse2_asm", "$ssse3_asm";
 
 add_proto qw/uint32_t vpx_sub_pixel_avg_variance8x8/, "const uint8_t *src_ptr, int src_stride, int x_offset, int y_offset, const uint8_t *ref_ptr, int ref_stride, uint32_t *sse, const uint8_t *second_pred";
-  specialize qw/vpx_sub_pixel_avg_variance8x8 neon msa mmi/, "$sse2_asm", "$ssse3_asm";
+  specialize qw/vpx_sub_pixel_avg_variance8x8 avx2 neon msa mmi/, "$sse2_asm", "$ssse3_asm";
 
 add_proto qw/uint32_t vpx_sub_pixel_avg_variance8x4/, "const uint8_t *src_ptr, int src_stride, int x_offset, int y_offset, const uint8_t *ref_ptr, int ref_stride, uint32_t *sse, const uint8_t *second_pred";
-  specialize qw/vpx_sub_pixel_avg_variance8x4 neon msa mmi/, "$sse2_asm", "$ssse3_asm";
+  specialize qw/vpx_sub_pixel_avg_variance8x4 avx2 neon msa mmi/, "$sse2_asm", "$ssse3_asm";
 
 add_proto qw/uint32_t vpx_sub_pixel_avg_variance4x8/, "const uint8_t *src_ptr, int src_stride, int x_offset, int y_offset, const uint8_t *ref_ptr, int ref_stride, uint32_t *sse, const uint8_t *second_pred";
   specialize qw/vpx_sub_pixel_avg_variance4x8 neon msa mmi/, "$sse2_asm", "$ssse3_asm";
@@ -1427,397 +1427,397 @@ add_proto qw/uint32_t vpx_sub_pixel_avg_variance4x4/, "const uint8_t *src_ptr, i
 
 if (vpx_config("CONFIG_VP9_HIGHBITDEPTH") eq "yes") {
   add_proto qw/unsigned int vpx_highbd_12_variance64x64/, "const uint8_t *src_ptr, int src_stride, const uint8_t *ref_ptr, int ref_stride, unsigned int *sse";
-  specialize qw/vpx_highbd_12_variance64x64 neon sve/, "$sse2_asm";
+  specialize qw/vpx_highbd_12_variance64x64 neon sve avx2/, "$sse2_asm";
 
   add_proto qw/unsigned int vpx_highbd_12_variance64x32/, "const uint8_t *src_ptr, int src_stride, const uint8_t *ref_ptr, int ref_stride, unsigned int *sse";
-  specialize qw/vpx_highbd_12_variance64x32 neon sve/, "$sse2_asm";
+  specialize qw/vpx_highbd_12_variance64x32 neon sve avx2/, "$sse2_asm";
 
   add_proto qw/unsigned int vpx_highbd_12_variance32x64/, "const uint8_t *src_ptr, int src_stride, const uint8_t *ref_ptr, int ref_stride, unsigned int *sse";
-  specialize qw/vpx_highbd_12_variance32x64 neon sve/, "$sse2_asm";
+  specialize qw/vpx_highbd_12_variance32x64 neon sve avx2/, "$sse2_asm";
 
   add_proto qw/unsigned int vpx_highbd_12_variance32x32/, "const uint8_t *src_ptr, int src_stride, const uint8_t *ref_ptr, int ref_stride, unsigned int *sse";
-  specialize qw/vpx_highbd_12_variance32x32 neon sve/, "$sse2_asm";
+  specialize qw/vpx_highbd_12_variance32x32 neon sve avx2/, "$sse2_asm";
 
   add_proto qw/unsigned int vpx_highbd_12_variance32x16/, "const uint8_t *src_ptr, int src_stride, const uint8_t *ref_ptr, int ref_stride, unsigned int *sse";
-  specialize qw/vpx_highbd_12_variance32x16 neon sve/, "$sse2_asm";
+  specialize qw/vpx_highbd_12_variance32x16 neon sve avx2/, "$sse2_asm";
 
   add_proto qw/unsigned int vpx_highbd_12_variance16x32/, "const uint8_t *src_ptr, int src_stride, const uint8_t *ref_ptr, int ref_stride, unsigned int *sse";
-  specialize qw/vpx_highbd_12_variance16x32 neon sve/, "$sse2_asm";
+  specialize qw/vpx_highbd_12_variance16x32 neon sve avx2/, "$sse2_asm";
 
   add_proto qw/unsigned int vpx_highbd_12_variance16x16/, "const uint8_t *src_ptr, int src_stride, const uint8_t *ref_ptr, int ref_stride, unsigned int *sse";
-  specialize qw/vpx_highbd_12_variance16x16 neon sve/, "$sse2_asm";
+  specialize qw/vpx_highbd_12_variance16x16 neon sve avx2/, "$sse2_asm";
 
   add_proto qw/unsigned int vpx_highbd_12_variance16x8/, "const uint8_t *src_ptr, int src_stride, const uint8_t *ref_ptr, int ref_stride, unsigned int *sse";
-  specialize qw/vpx_highbd_12_variance16x8 neon sve/, "$sse2_asm";
+  specialize qw/vpx_highbd_12_variance16x8 neon sve avx2/, "$sse2_asm";
 
   add_proto qw/unsigned int vpx_highbd_12_variance8x16/, "const uint8_t *src_ptr, int src_stride, const uint8_t *ref_ptr, int ref_stride, unsigned int *sse";
-  specialize qw/vpx_highbd_12_variance8x16 neon sve/, "$sse2_asm";
+  specialize qw/vpx_highbd_12_variance8x16 neon sve avx2/, "$sse2_asm";
 
   add_proto qw/unsigned int vpx_highbd_12_variance8x8/, "const uint8_t *src_ptr, int src_stride, const uint8_t *ref_ptr, int ref_stride, unsigned int *sse";
-  specialize qw/vpx_highbd_12_variance8x8 neon sve/, "$sse2_asm";
+  specialize qw/vpx_highbd_12_variance8x8 neon sve avx2/, "$sse2_asm";
 
   add_proto qw/unsigned int vpx_highbd_12_variance8x4/, "const uint8_t *src_ptr, int src_stride, const uint8_t *ref_ptr, int ref_stride, unsigned int *sse";
-  specialize qw/vpx_highbd_12_variance8x4 neon sve/;
+  specialize qw/vpx_highbd_12_variance8x4 neon sve avx2/;
   add_proto qw/unsigned int vpx_highbd_12_variance4x8/, "const uint8_t *src_ptr, int src_stride, const uint8_t *ref_ptr, int ref_stride, unsigned int *sse";
-  specialize qw/vpx_highbd_12_variance4x8 neon sve/;
+  specialize qw/vpx_highbd_12_variance4x8 neon sve avx2/;
   add_proto qw/unsigned int vpx_highbd_12_variance4x4/, "const uint8_t *src_ptr, int src_stride, const uint8_t *ref_ptr, int ref_stride, unsigned int *sse";
-  specialize qw/vpx_highbd_12_variance4x4 neon sve/;
+  specialize qw/vpx_highbd_12_variance4x4 neon sve avx2/;
 
   add_proto qw/unsigned int vpx_highbd_10_variance64x64/, "const uint8_t *src_ptr, int src_stride, const uint8_t *ref_ptr, int ref_stride, unsigned int *sse";
-  specialize qw/vpx_highbd_10_variance64x64 neon sve/, "$sse2_asm";
+  specialize qw/vpx_highbd_10_variance64x64 neon sve avx2/, "$sse2_asm";
 
   add_proto qw/unsigned int vpx_highbd_10_variance64x32/, "const uint8_t *src_ptr, int src_stride, const uint8_t *ref_ptr, int ref_stride, unsigned int *sse";
-  specialize qw/vpx_highbd_10_variance64x32 neon sve/, "$sse2_asm";
+  specialize qw/vpx_highbd_10_variance64x32 neon sve avx2/, "$sse2_asm";
 
   add_proto qw/unsigned int vpx_highbd_10_variance32x64/, "const uint8_t *src_ptr, int src_stride, const uint8_t *ref_ptr, int ref_stride, unsigned int *sse";
-  specialize qw/vpx_highbd_10_variance32x64 neon sve/, "$sse2_asm";
+  specialize qw/vpx_highbd_10_variance32x64 neon sve avx2/, "$sse2_asm";
 
   add_proto qw/unsigned int vpx_highbd_10_variance32x32/, "const uint8_t *src_ptr, int src_stride, const uint8_t *ref_ptr, int ref_stride, unsigned int *sse";
-  specialize qw/vpx_highbd_10_variance32x32 neon sve/, "$sse2_asm";
+  specialize qw/vpx_highbd_10_variance32x32 neon sve avx2/, "$sse2_asm";
 
   add_proto qw/unsigned int vpx_highbd_10_variance32x16/, "const uint8_t *src_ptr, int src_stride, const uint8_t *ref_ptr, int ref_stride, unsigned int *sse";
-  specialize qw/vpx_highbd_10_variance32x16 neon sve/, "$sse2_asm";
+  specialize qw/vpx_highbd_10_variance32x16 neon sve avx2/, "$sse2_asm";
 
   add_proto qw/unsigned int vpx_highbd_10_variance16x32/, "const uint8_t *src_ptr, int src_stride, const uint8_t *ref_ptr, int ref_stride, unsigned int *sse";
-  specialize qw/vpx_highbd_10_variance16x32 neon sve/, "$sse2_asm";
+  specialize qw/vpx_highbd_10_variance16x32 neon sve avx2/, "$sse2_asm";
 
   add_proto qw/unsigned int vpx_highbd_10_variance16x16/, "const uint8_t *src_ptr, int src_stride, const uint8_t *ref_ptr, int ref_stride, unsigned int *sse";
-  specialize qw/vpx_highbd_10_variance16x16 neon sve/, "$sse2_asm";
+  specialize qw/vpx_highbd_10_variance16x16 neon sve avx2/, "$sse2_asm";
 
   add_proto qw/unsigned int vpx_highbd_10_variance16x8/, "const uint8_t *src_ptr, int src_stride, const uint8_t *ref_ptr, int ref_stride, unsigned int *sse";
-  specialize qw/vpx_highbd_10_variance16x8 neon sve/, "$sse2_asm";
+  specialize qw/vpx_highbd_10_variance16x8 neon sve avx2/, "$sse2_asm";
 
   add_proto qw/unsigned int vpx_highbd_10_variance8x16/, "const uint8_t *src_ptr, int src_stride, const uint8_t *ref_ptr, int ref_stride, unsigned int *sse";
-  specialize qw/vpx_highbd_10_variance8x16 neon sve/, "$sse2_asm";
+  specialize qw/vpx_highbd_10_variance8x16 neon sve avx2/, "$sse2_asm";
 
   add_proto qw/unsigned int vpx_highbd_10_variance8x8/, "const uint8_t *src_ptr, int src_stride, const uint8_t *ref_ptr, int ref_stride, unsigned int *sse";
-  specialize qw/vpx_highbd_10_variance8x8 neon sve/, "$sse2_asm";
+  specialize qw/vpx_highbd_10_variance8x8 neon sve avx2/, "$sse2_asm";
 
   add_proto qw/unsigned int vpx_highbd_10_variance8x4/, "const uint8_t *src_ptr, int src_stride, const uint8_t *ref_ptr, int ref_stride, unsigned int *sse";
-  specialize qw/vpx_highbd_10_variance8x4 neon sve/;
+  specialize qw/vpx_highbd_10_variance8x4 neon sve avx2/;
   add_proto qw/unsigned int vpx_highbd_10_variance4x8/, "const uint8_t *src_ptr, int src_stride, const uint8_t *ref_ptr, int ref_stride, unsigned int *sse";
-  specialize qw/vpx_highbd_10_variance4x8 neon sve/;
+  specialize qw/vpx_highbd_10_variance4x8 neon sve avx2/;
   add_proto qw/unsigned int vpx_highbd_10_variance4x4/, "const uint8_t *src_ptr, int src_stride, const uint8_t *ref_ptr, int ref_stride, unsigned int *sse";
-  specialize qw/vpx_highbd_10_variance4x4 neon sve/;
+  specialize qw/vpx_highbd_10_variance4x4 neon sve avx2/;
 
   add_proto qw/unsigned int vpx_highbd_8_variance64x64/, "const uint8_t *src_ptr, int src_stride, const uint8_t *ref_ptr, int ref_stride, unsigned int *sse";
-  specialize qw/vpx_highbd_8_variance64x64 neon sve/, "$sse2_asm";
+  specialize qw/vpx_highbd_8_variance64x64 neon sve avx2/, "$sse2_asm";
 
   add_proto qw/unsigned int vpx_highbd_8_variance64x32/, "const uint8_t *src_ptr, int src_stride, const uint8_t *ref_ptr, int ref_stride, unsigned int *sse";
-  specialize qw/vpx_highbd_8_variance64x32 neon sve/, "$sse2_asm";
+  specialize qw/vpx_highbd_8_variance64x32 neon sve avx2/, "$sse2_asm";
 
   add_proto qw/unsigned int vpx_highbd_8_variance32x64/, "const uint8_t *src_ptr, int src_stride, const uint8_t *ref_ptr, int ref_stride, unsigned int *sse";
-  specialize qw/vpx_highbd_8_variance32x64 neon sve/, "$sse2_asm";
+  specialize qw/vpx_highbd_8_variance32x64 neon sve avx2/, "$sse2_asm";
 
   add_proto qw/unsigned int vpx_highbd_8_variance32x32/, "const uint8_t *src_ptr, int src_stride, const uint8_t *ref_ptr, int ref_stride, unsigned int *sse";
-  specialize qw/vpx_highbd_8_variance32x32 neon sve/, "$sse2_asm";
+  specialize qw/vpx_highbd_8_variance32x32 neon sve avx2/, "$sse2_asm";
 
   add_proto qw/unsigned int vpx_highbd_8_variance32x16/, "const uint8_t *src_ptr, int src_stride, const uint8_t *ref_ptr, int ref_stride, unsigned int *sse";
-  specialize qw/vpx_highbd_8_variance32x16 neon sve/, "$sse2_asm";
+  specialize qw/vpx_highbd_8_variance32x16 neon sve avx2/, "$sse2_asm";
 
   add_proto qw/unsigned int vpx_highbd_8_variance16x32/, "const uint8_t *src_ptr, int src_stride, const uint8_t *ref_ptr, int ref_stride, unsigned int *sse";
-  specialize qw/vpx_highbd_8_variance16x32 neon sve/, "$sse2_asm";
+  specialize qw/vpx_highbd_8_variance16x32 neon sve avx2/, "$sse2_asm";
 
   add_proto qw/unsigned int vpx_highbd_8_variance16x16/, "const uint8_t *src_ptr, int src_stride, const uint8_t *ref_ptr, int ref_stride, unsigned int *sse";
-  specialize qw/vpx_highbd_8_variance16x16 neon sve/, "$sse2_asm";
+  specialize qw/vpx_highbd_8_variance16x16 neon sve avx2/, "$sse2_asm";
 
   add_proto qw/unsigned int vpx_highbd_8_variance16x8/, "const uint8_t *src_ptr, int src_stride, const uint8_t *ref_ptr, int ref_stride, unsigned int *sse";
-  specialize qw/vpx_highbd_8_variance16x8 neon sve/, "$sse2_asm";
+  specialize qw/vpx_highbd_8_variance16x8 neon sve avx2/, "$sse2_asm";
 
   add_proto qw/unsigned int vpx_highbd_8_variance8x16/, "const uint8_t *src_ptr, int src_stride, const uint8_t *ref_ptr, int ref_stride, unsigned int *sse";
-  specialize qw/vpx_highbd_8_variance8x16 neon sve/, "$sse2_asm";
+  specialize qw/vpx_highbd_8_variance8x16 neon sve avx2/, "$sse2_asm";
 
   add_proto qw/unsigned int vpx_highbd_8_variance8x8/, "const uint8_t *src_ptr, int src_stride, const uint8_t *ref_ptr, int ref_stride, unsigned int *sse";
-  specialize qw/vpx_highbd_8_variance8x8 neon sve/, "$sse2_asm";
+  specialize qw/vpx_highbd_8_variance8x8 neon sve avx2/, "$sse2_asm";
 
   add_proto qw/unsigned int vpx_highbd_8_variance8x4/, "const uint8_t *src_ptr, int src_stride, const uint8_t *ref_ptr, int ref_stride, unsigned int *sse";
-  specialize qw/vpx_highbd_8_variance8x4 neon sve/;
+  specialize qw/vpx_highbd_8_variance8x4 neon sve avx2/;
   add_proto qw/unsigned int vpx_highbd_8_variance4x8/, "const uint8_t *src_ptr, int src_stride, const uint8_t *ref_ptr, int ref_stride, unsigned int *sse";
-  specialize qw/vpx_highbd_8_variance4x8 neon sve/;
+  specialize qw/vpx_highbd_8_variance4x8 neon sve avx2/;
   add_proto qw/unsigned int vpx_highbd_8_variance4x4/, "const uint8_t *src_ptr, int src_stride, const uint8_t *ref_ptr, int ref_stride, unsigned int *sse";
-  specialize qw/vpx_highbd_8_variance4x4 neon sve/;
+  specialize qw/vpx_highbd_8_variance4x4 neon sve avx2/;
 
   add_proto qw/void vpx_highbd_8_get16x16var/, "const uint8_t *src_ptr, int src_stride, const uint8_t *ref_ptr, int ref_stride, unsigned int *sse, int *sum";
-  specialize qw/vpx_highbd_8_get16x16var sse2 neon sve/;
+  specialize qw/vpx_highbd_8_get16x16var sse2 avx2 neon sve/;
 
   add_proto qw/void vpx_highbd_8_get8x8var/, "const uint8_t *src_ptr, int src_stride, const uint8_t *ref_ptr, int ref_stride, unsigned int *sse, int *sum";
-  specialize qw/vpx_highbd_8_get8x8var neon sve/, "$sse2_asm";
+  specialize qw/vpx_highbd_8_get8x8var neon sve avx2/, "$sse2_asm";
 
   add_proto qw/void vpx_highbd_10_get16x16var/, "const uint8_t *src_ptr, int src_stride, const uint8_t *ref_ptr, int ref_stride, unsigned int *sse, int *sum";
-  specialize qw/vpx_highbd_10_get16x16var sse2 neon sve/;
+  specialize qw/vpx_highbd_10_get16x16var sse2 avx2 neon sve/;
 
   add_proto qw/void vpx_highbd_10_get8x8var/, "const uint8_t *src_ptr, int src_stride, const uint8_t *ref_ptr, int ref_stride, unsigned int *sse, int *sum";
-  specialize qw/vpx_highbd_10_get8x8var neon sve/, "$sse2_asm";
+  specialize qw/vpx_highbd_10_get8x8var neon sve avx2/, "$sse2_asm";
 
   add_proto qw/void vpx_highbd_12_get16x16var/, "const uint8_t *src_ptr, int src_stride, const uint8_t *ref_ptr, int ref_stride, unsigned int *sse, int *sum";
-  specialize qw/vpx_highbd_12_get16x16var sse2 neon sve/;
+  specialize qw/vpx_highbd_12_get16x16var sse2 avx2 neon sve/;
 
   add_proto qw/void vpx_highbd_12_get8x8var/, "const uint8_t *src_ptr, int src_stride, const uint8_t *ref_ptr, int ref_stride, unsigned int *sse, int *sum";
-  specialize qw/vpx_highbd_12_get8x8var neon sve/, "$sse2_asm";
+  specialize qw/vpx_highbd_12_get8x8var neon sve avx2/, "$sse2_asm";
 
   add_proto qw/unsigned int vpx_highbd_8_mse16x16/, "const uint8_t *src_ptr, int src_stride, const uint8_t *ref_ptr, int ref_stride, unsigned int *sse";
-  specialize qw/vpx_highbd_8_mse16x16 neon neon_dotprod/, "$sse2_asm";
+  specialize qw/vpx_highbd_8_mse16x16 neon neon_dotprod avx2/, "$sse2_asm";
 
   add_proto qw/unsigned int vpx_highbd_8_mse16x8/, "const uint8_t *src_ptr, int src_stride, const uint8_t *ref_ptr, int ref_stride, unsigned int *sse";
-  specialize qw/vpx_highbd_8_mse16x8 neon neon_dotprod/;
+  specialize qw/vpx_highbd_8_mse16x8 neon neon_dotprod avx2/;
   add_proto qw/unsigned int vpx_highbd_8_mse8x16/, "const uint8_t *src_ptr, int src_stride, const uint8_t *ref_ptr, int ref_stride, unsigned int *sse";
-  specialize qw/vpx_highbd_8_mse8x16 neon neon_dotprod/;
+  specialize qw/vpx_highbd_8_mse8x16 neon neon_dotprod avx2/;
   add_proto qw/unsigned int vpx_highbd_8_mse8x8/, "const uint8_t *src_ptr, int src_stride, const uint8_t *ref_ptr, int ref_stride, unsigned int *sse";
-  specialize qw/vpx_highbd_8_mse8x8 neon neon_dotprod/, "$sse2_asm";
+  specialize qw/vpx_highbd_8_mse8x8 neon neon_dotprod avx2/, "$sse2_asm";
 
   add_proto qw/unsigned int vpx_highbd_10_mse16x16/, "const uint8_t *src_ptr, int src_stride, const uint8_t *ref_ptr, int ref_stride, unsigned int *sse";
-  specialize qw/vpx_highbd_10_mse16x16 neon sve/, "$sse2_asm";
+  specialize qw/vpx_highbd_10_mse16x16 neon sve avx2/, "$sse2_asm";
 
   add_proto qw/unsigned int vpx_highbd_10_mse16x8/, "const uint8_t *src_ptr, int src_stride, const uint8_t *ref_ptr, int ref_stride, unsigned int *sse";
-  specialize qw/vpx_highbd_10_mse16x8 neon sve/;
+  specialize qw/vpx_highbd_10_mse16x8 neon sve avx2/;
   add_proto qw/unsigned int vpx_highbd_10_mse8x16/, "const uint8_t *src_ptr, int src_stride, const uint8_t *ref_ptr, int ref_stride, unsigned int *sse";
-  specialize qw/vpx_highbd_10_mse8x16 neon sve/;
+  specialize qw/vpx_highbd_10_mse8x16 neon sve avx2/;
   add_proto qw/unsigned int vpx_highbd_10_mse8x8/, "const uint8_t *src_ptr, int src_stride, const uint8_t *ref_ptr, int ref_stride, unsigned int *sse";
-  specialize qw/vpx_highbd_10_mse8x8 neon sve/, "$sse2_asm";
+  specialize qw/vpx_highbd_10_mse8x8 neon sve avx2/, "$sse2_asm";
 
   add_proto qw/unsigned int vpx_highbd_12_mse16x16/, "const uint8_t *src_ptr, int src_stride, const uint8_t *ref_ptr, int ref_stride, unsigned int *sse";
-  specialize qw/vpx_highbd_12_mse16x16 neon sve/, "$sse2_asm";
+  specialize qw/vpx_highbd_12_mse16x16 neon sve avx2/, "$sse2_asm";
 
   add_proto qw/unsigned int vpx_highbd_12_mse16x8/, "const uint8_t *src_ptr, int src_stride, const uint8_t *ref_ptr, int ref_stride, unsigned int *sse";
-  specialize qw/vpx_highbd_12_mse16x8 neon sve/;
+  specialize qw/vpx_highbd_12_mse16x8 neon sve avx2/;
   add_proto qw/unsigned int vpx_highbd_12_mse8x16/, "const uint8_t *src_ptr, int src_stride, const uint8_t *ref_ptr, int ref_stride, unsigned int *sse";
-  specialize qw/vpx_highbd_12_mse8x16 neon sve/;
+  specialize qw/vpx_highbd_12_mse8x16 neon sve avx2/;
   add_proto qw/unsigned int vpx_highbd_12_mse8x8/, "const uint8_t *src_ptr, int src_stride, const uint8_t *ref_ptr, int ref_stride, unsigned int *sse";
-  specialize qw/vpx_highbd_12_mse8x8 neon sve/, "$sse2_asm";
+  specialize qw/vpx_highbd_12_mse8x8 neon sve avx2/, "$sse2_asm";
 
   add_proto qw/void vpx_highbd_comp_avg_pred/, "uint16_t *comp_pred, const uint16_t *pred, int width, int height, const uint16_t *ref, int ref_stride";
-  specialize qw/vpx_highbd_comp_avg_pred neon sse2/;
+  specialize qw/vpx_highbd_comp_avg_pred neon sse2 avx2/;
 
   #
   # Subpixel Variance
   #
   add_proto qw/uint32_t vpx_highbd_12_sub_pixel_variance64x64/, "const uint8_t *src_ptr, int src_stride, int x_offset, int y_offset, const uint8_t *ref_ptr, int ref_stride, uint32_t *sse";
-  specialize qw/vpx_highbd_12_sub_pixel_variance64x64 neon/, "$sse2_asm";
+  specialize qw/vpx_highbd_12_sub_pixel_variance64x64 neon avx2/, "$sse2_asm";
 
   add_proto qw/uint32_t vpx_highbd_12_sub_pixel_variance64x32/, "const uint8_t *src_ptr, int src_stride, int x_offset, int y_offset, const uint8_t *ref_ptr, int ref_stride, uint32_t *sse";
-  specialize qw/vpx_highbd_12_sub_pixel_variance64x32 neon/, "$sse2_asm";
+  specialize qw/vpx_highbd_12_sub_pixel_variance64x32 neon avx2/, "$sse2_asm";
 
   add_proto qw/uint32_t vpx_highbd_12_sub_pixel_variance32x64/, "const uint8_t *src_ptr, int src_stride, int x_offset, int y_offset, const uint8_t *ref_ptr, int ref_stride, uint32_t *sse";
-  specialize qw/vpx_highbd_12_sub_pixel_variance32x64 neon/, "$sse2_asm";
+  specialize qw/vpx_highbd_12_sub_pixel_variance32x64 neon avx2/, "$sse2_asm";
 
   add_proto qw/uint32_t vpx_highbd_12_sub_pixel_variance32x32/, "const uint8_t *src_ptr, int src_stride, int x_offset, int y_offset, const uint8_t *ref_ptr, int ref_stride, uint32_t *sse";
-  specialize qw/vpx_highbd_12_sub_pixel_variance32x32 neon/, "$sse2_asm";
+  specialize qw/vpx_highbd_12_sub_pixel_variance32x32 neon avx2/, "$sse2_asm";
 
   add_proto qw/uint32_t vpx_highbd_12_sub_pixel_variance32x16/, "const uint8_t *src_ptr, int src_stride, int x_offset, int y_offset, const uint8_t *ref_ptr, int ref_stride, uint32_t *sse";
-  specialize qw/vpx_highbd_12_sub_pixel_variance32x16 neon/, "$sse2_asm";
+  specialize qw/vpx_highbd_12_sub_pixel_variance32x16 neon avx2/, "$sse2_asm";
 
   add_proto qw/uint32_t vpx_highbd_12_sub_pixel_variance16x32/, "const uint8_t *src_ptr, int src_stride, int x_offset, int y_offset, const uint8_t *ref_ptr, int ref_stride, uint32_t *sse";
-  specialize qw/vpx_highbd_12_sub_pixel_variance16x32 neon/, "$sse2_asm";
+  specialize qw/vpx_highbd_12_sub_pixel_variance16x32 neon avx2/, "$sse2_asm";
 
   add_proto qw/uint32_t vpx_highbd_12_sub_pixel_variance16x16/, "const uint8_t *src_ptr, int src_stride, int x_offset, int y_offset, const uint8_t *ref_ptr, int ref_stride, uint32_t *sse";
-  specialize qw/vpx_highbd_12_sub_pixel_variance16x16 neon/, "$sse2_asm";
+  specialize qw/vpx_highbd_12_sub_pixel_variance16x16 neon avx2/, "$sse2_asm";
 
   add_proto qw/uint32_t vpx_highbd_12_sub_pixel_variance16x8/, "const uint8_t *src_ptr, int src_stride, int x_offset, int y_offset, const uint8_t *ref_ptr, int ref_stride, uint32_t *sse";
-  specialize qw/vpx_highbd_12_sub_pixel_variance16x8 neon/, "$sse2_asm";
+  specialize qw/vpx_highbd_12_sub_pixel_variance16x8 neon avx2/, "$sse2_asm";
 
   add_proto qw/uint32_t vpx_highbd_12_sub_pixel_variance8x16/, "const uint8_t *src_ptr, int src_stride, int x_offset, int y_offset, const uint8_t *ref_ptr, int ref_stride, uint32_t *sse";
-  specialize qw/vpx_highbd_12_sub_pixel_variance8x16 neon/, "$sse2_asm";
+  specialize qw/vpx_highbd_12_sub_pixel_variance8x16 neon avx2/, "$sse2_asm";
 
   add_proto qw/uint32_t vpx_highbd_12_sub_pixel_variance8x8/, "const uint8_t *src_ptr, int src_stride, int x_offset, int y_offset, const uint8_t *ref_ptr, int ref_stride, uint32_t *sse";
-  specialize qw/vpx_highbd_12_sub_pixel_variance8x8 neon/, "$sse2_asm";
+  specialize qw/vpx_highbd_12_sub_pixel_variance8x8 neon avx2/, "$sse2_asm";
 
   add_proto qw/uint32_t vpx_highbd_12_sub_pixel_variance8x4/, "const uint8_t *src_ptr, int src_stride, int x_offset, int y_offset, const uint8_t *ref_ptr, int ref_stride, uint32_t *sse";
-  specialize qw/vpx_highbd_12_sub_pixel_variance8x4 neon/, "$sse2_asm";
+  specialize qw/vpx_highbd_12_sub_pixel_variance8x4 neon avx2/, "$sse2_asm";
 
   add_proto qw/uint32_t vpx_highbd_12_sub_pixel_variance4x8/, "const uint8_t *src_ptr, int src_stride, int x_offset, int y_offset, const uint8_t *ref_ptr, int ref_stride, uint32_t *sse";
-  specialize qw/vpx_highbd_12_sub_pixel_variance4x8 neon/;
+  specialize qw/vpx_highbd_12_sub_pixel_variance4x8 neon avx2/;
   add_proto qw/uint32_t vpx_highbd_12_sub_pixel_variance4x4/, "const uint8_t *src_ptr, int src_stride, int x_offset, int y_offset, const uint8_t *ref_ptr, int ref_stride, uint32_t *sse";
-  specialize qw/vpx_highbd_12_sub_pixel_variance4x4 neon/;
+  specialize qw/vpx_highbd_12_sub_pixel_variance4x4 neon avx2/;
 
   add_proto qw/uint32_t vpx_highbd_10_sub_pixel_variance64x64/, "const uint8_t *src_ptr, int src_stride, int x_offset, int y_offset, const uint8_t *ref_ptr, int ref_stride, uint32_t *sse";
-  specialize qw/vpx_highbd_10_sub_pixel_variance64x64 neon/, "$sse2_asm";
+  specialize qw/vpx_highbd_10_sub_pixel_variance64x64 neon avx2/, "$sse2_asm";
 
   add_proto qw/uint32_t vpx_highbd_10_sub_pixel_variance64x32/, "const uint8_t *src_ptr, int src_stride, int x_offset, int y_offset, const uint8_t *ref_ptr, int ref_stride, uint32_t *sse";
-  specialize qw/vpx_highbd_10_sub_pixel_variance64x32 neon/, "$sse2_asm";
+  specialize qw/vpx_highbd_10_sub_pixel_variance64x32 neon avx2/, "$sse2_asm";
 
   add_proto qw/uint32_t vpx_highbd_10_sub_pixel_variance32x64/, "const uint8_t *src_ptr, int src_stride, int x_offset, int y_offset, const uint8_t *ref_ptr, int ref_stride, uint32_t *sse";
-  specialize qw/vpx_highbd_10_sub_pixel_variance32x64 neon/, "$sse2_asm";
+  specialize qw/vpx_highbd_10_sub_pixel_variance32x64 neon avx2/, "$sse2_asm";
 
   add_proto qw/uint32_t vpx_highbd_10_sub_pixel_variance32x32/, "const uint8_t *src_ptr, int src_stride, int x_offset, int y_offset, const uint8_t *ref_ptr, int ref_stride, uint32_t *sse";
-  specialize qw/vpx_highbd_10_sub_pixel_variance32x32 neon/, "$sse2_asm";
+  specialize qw/vpx_highbd_10_sub_pixel_variance32x32 neon avx2/, "$sse2_asm";
 
   add_proto qw/uint32_t vpx_highbd_10_sub_pixel_variance32x16/, "const uint8_t *src_ptr, int src_stride, int x_offset, int y_offset, const uint8_t *ref_ptr, int ref_stride, uint32_t *sse";
-  specialize qw/vpx_highbd_10_sub_pixel_variance32x16 neon/, "$sse2_asm";
+  specialize qw/vpx_highbd_10_sub_pixel_variance32x16 neon avx2/, "$sse2_asm";
 
   add_proto qw/uint32_t vpx_highbd_10_sub_pixel_variance16x32/, "const uint8_t *src_ptr, int src_stride, int x_offset, int y_offset, const uint8_t *ref_ptr, int ref_stride, uint32_t *sse";
-  specialize qw/vpx_highbd_10_sub_pixel_variance16x32 neon/, "$sse2_asm";
+  specialize qw/vpx_highbd_10_sub_pixel_variance16x32 neon avx2/, "$sse2_asm";
 
   add_proto qw/uint32_t vpx_highbd_10_sub_pixel_variance16x16/, "const uint8_t *src_ptr, int src_stride, int x_offset, int y_offset, const uint8_t *ref_ptr, int ref_stride, uint32_t *sse";
-  specialize qw/vpx_highbd_10_sub_pixel_variance16x16 neon/, "$sse2_asm";
+  specialize qw/vpx_highbd_10_sub_pixel_variance16x16 neon avx2/, "$sse2_asm";
 
   add_proto qw/uint32_t vpx_highbd_10_sub_pixel_variance16x8/, "const uint8_t *src_ptr, int src_stride, int x_offset, int y_offset, const uint8_t *ref_ptr, int ref_stride, uint32_t *sse";
-  specialize qw/vpx_highbd_10_sub_pixel_variance16x8 neon/, "$sse2_asm";
+  specialize qw/vpx_highbd_10_sub_pixel_variance16x8 neon avx2/, "$sse2_asm";
 
   add_proto qw/uint32_t vpx_highbd_10_sub_pixel_variance8x16/, "const uint8_t *src_ptr, int src_stride, int x_offset, int y_offset, const uint8_t *ref_ptr, int ref_stride, uint32_t *sse";
-  specialize qw/vpx_highbd_10_sub_pixel_variance8x16 neon/, "$sse2_asm";
+  specialize qw/vpx_highbd_10_sub_pixel_variance8x16 neon avx2/, "$sse2_asm";
 
   add_proto qw/uint32_t vpx_highbd_10_sub_pixel_variance8x8/, "const uint8_t *src_ptr, int src_stride, int x_offset, int y_offset, const uint8_t *ref_ptr, int ref_stride, uint32_t *sse";
-  specialize qw/vpx_highbd_10_sub_pixel_variance8x8 neon/, "$sse2_asm";
+  specialize qw/vpx_highbd_10_sub_pixel_variance8x8 neon avx2/, "$sse2_asm";
 
   add_proto qw/uint32_t vpx_highbd_10_sub_pixel_variance8x4/, "const uint8_t *src_ptr, int src_stride, int x_offset, int y_offset, const uint8_t *ref_ptr, int ref_stride, uint32_t *sse";
-  specialize qw/vpx_highbd_10_sub_pixel_variance8x4 neon/, "$sse2_asm";
+  specialize qw/vpx_highbd_10_sub_pixel_variance8x4 neon avx2/, "$sse2_asm";
 
   add_proto qw/uint32_t vpx_highbd_10_sub_pixel_variance4x8/, "const uint8_t *src_ptr, int src_stride, int x_offset, int y_offset, const uint8_t *ref_ptr, int ref_stride, uint32_t *sse";
-  specialize qw/vpx_highbd_10_sub_pixel_variance4x8 neon/;
+  specialize qw/vpx_highbd_10_sub_pixel_variance4x8 neon avx2/;
   add_proto qw/uint32_t vpx_highbd_10_sub_pixel_variance4x4/, "const uint8_t *src_ptr, int src_stride, int x_offset, int y_offset, const uint8_t *ref_ptr, int ref_stride, uint32_t *sse";
-  specialize qw/vpx_highbd_10_sub_pixel_variance4x4 neon/;
+  specialize qw/vpx_highbd_10_sub_pixel_variance4x4 neon avx2/;
 
   add_proto qw/uint32_t vpx_highbd_8_sub_pixel_variance64x64/, "const uint8_t *src_ptr, int src_stride, int x_offset, int y_offset, const uint8_t *ref_ptr, int ref_stride, uint32_t *sse";
-  specialize qw/vpx_highbd_8_sub_pixel_variance64x64 neon/, "$sse2_asm";
+  specialize qw/vpx_highbd_8_sub_pixel_variance64x64 neon avx2/, "$sse2_asm";
 
   add_proto qw/uint32_t vpx_highbd_8_sub_pixel_variance64x32/, "const uint8_t *src_ptr, int src_stride, int x_offset, int y_offset, const uint8_t *ref_ptr, int ref_stride, uint32_t *sse";
-  specialize qw/vpx_highbd_8_sub_pixel_variance64x32 neon/, "$sse2_asm";
+  specialize qw/vpx_highbd_8_sub_pixel_variance64x32 neon avx2/, "$sse2_asm";
 
   add_proto qw/uint32_t vpx_highbd_8_sub_pixel_variance32x64/, "const uint8_t *src_ptr, int src_stride, int x_offset, int y_offset, const uint8_t *ref_ptr, int ref_stride, uint32_t *sse";
-  specialize qw/vpx_highbd_8_sub_pixel_variance32x64 neon/, "$sse2_asm";
+  specialize qw/vpx_highbd_8_sub_pixel_variance32x64 neon avx2/, "$sse2_asm";
 
   add_proto qw/uint32_t vpx_highbd_8_sub_pixel_variance32x32/, "const uint8_t *src_ptr, int src_stride, int x_offset, int y_offset, const uint8_t *ref_ptr, int ref_stride, uint32_t *sse";
-  specialize qw/vpx_highbd_8_sub_pixel_variance32x32 neon/, "$sse2_asm";
+  specialize qw/vpx_highbd_8_sub_pixel_variance32x32 neon avx2/, "$sse2_asm";
 
   add_proto qw/uint32_t vpx_highbd_8_sub_pixel_variance32x16/, "const uint8_t *src_ptr, int src_stride, int x_offset, int y_offset, const uint8_t *ref_ptr, int ref_stride, uint32_t *sse";
-  specialize qw/vpx_highbd_8_sub_pixel_variance32x16 neon/, "$sse2_asm";
+  specialize qw/vpx_highbd_8_sub_pixel_variance32x16 neon avx2/, "$sse2_asm";
 
   add_proto qw/uint32_t vpx_highbd_8_sub_pixel_variance16x32/, "const uint8_t *src_ptr, int src_stride, int x_offset, int y_offset, const uint8_t *ref_ptr, int ref_stride, uint32_t *sse";
-  specialize qw/vpx_highbd_8_sub_pixel_variance16x32 neon/, "$sse2_asm";
+  specialize qw/vpx_highbd_8_sub_pixel_variance16x32 neon avx2/, "$sse2_asm";
 
   add_proto qw/uint32_t vpx_highbd_8_sub_pixel_variance16x16/, "const uint8_t *src_ptr, int src_stride, int x_offset, int y_offset, const uint8_t *ref_ptr, int ref_stride, uint32_t *sse";
-  specialize qw/vpx_highbd_8_sub_pixel_variance16x16 neon/, "$sse2_asm";
+  specialize qw/vpx_highbd_8_sub_pixel_variance16x16 neon avx2/, "$sse2_asm";
 
   add_proto qw/uint32_t vpx_highbd_8_sub_pixel_variance16x8/, "const uint8_t *src_ptr, int src_stride, int x_offset, int y_offset, const uint8_t *ref_ptr, int ref_stride, uint32_t *sse";
-  specialize qw/vpx_highbd_8_sub_pixel_variance16x8 neon/, "$sse2_asm";
+  specialize qw/vpx_highbd_8_sub_pixel_variance16x8 neon avx2/, "$sse2_asm";
 
   add_proto qw/uint32_t vpx_highbd_8_sub_pixel_variance8x16/, "const uint8_t *src_ptr, int src_stride, int x_offset, int y_offset, const uint8_t *ref_ptr, int ref_stride, uint32_t *sse";
-  specialize qw/vpx_highbd_8_sub_pixel_variance8x16 neon/, "$sse2_asm";
+  specialize qw/vpx_highbd_8_sub_pixel_variance8x16 neon avx2/, "$sse2_asm";
 
   add_proto qw/uint32_t vpx_highbd_8_sub_pixel_variance8x8/, "const uint8_t *src_ptr, int src_stride, int x_offset, int y_offset, const uint8_t *ref_ptr, int ref_stride, uint32_t *sse";
-  specialize qw/vpx_highbd_8_sub_pixel_variance8x8 neon/, "$sse2_asm";
+  specialize qw/vpx_highbd_8_sub_pixel_variance8x8 neon avx2/, "$sse2_asm";
 
   add_proto qw/uint32_t vpx_highbd_8_sub_pixel_variance8x4/, "const uint8_t *src_ptr, int src_stride, int x_offset, int y_offset, const uint8_t *ref_ptr, int ref_stride, uint32_t *sse";
-  specialize qw/vpx_highbd_8_sub_pixel_variance8x4 neon/, "$sse2_asm";
+  specialize qw/vpx_highbd_8_sub_pixel_variance8x4 neon avx2/, "$sse2_asm";
 
   add_proto qw/uint32_t vpx_highbd_8_sub_pixel_variance4x8/, "const uint8_t *src_ptr, int src_stride, int x_offset, int y_offset, const uint8_t *ref_ptr, int ref_stride, uint32_t *sse";
-  specialize qw/vpx_highbd_8_sub_pixel_variance4x8 neon/;
+  specialize qw/vpx_highbd_8_sub_pixel_variance4x8 neon avx2/;
   add_proto qw/uint32_t vpx_highbd_8_sub_pixel_variance4x4/, "const uint8_t *src_ptr, int src_stride, int x_offset, int y_offset, const uint8_t *ref_ptr, int ref_stride, uint32_t *sse";
-  specialize qw/vpx_highbd_8_sub_pixel_variance4x4 neon/;
+  specialize qw/vpx_highbd_8_sub_pixel_variance4x4 neon avx2/;
 
   add_proto qw/uint32_t vpx_highbd_12_sub_pixel_avg_variance64x64/, "const uint8_t *src_ptr, int src_stride, int x_offset, int y_offset, const uint8_t *ref_ptr, int ref_stride, uint32_t *sse, const uint8_t *second_pred";
-  specialize qw/vpx_highbd_12_sub_pixel_avg_variance64x64 neon/, "$sse2_asm";
+  specialize qw/vpx_highbd_12_sub_pixel_avg_variance64x64 neon avx2/, "$sse2_asm";
 
   add_proto qw/uint32_t vpx_highbd_12_sub_pixel_avg_variance64x32/, "const uint8_t *src_ptr, int src_stride, int x_offset, int y_offset, const uint8_t *ref_ptr, int ref_stride, uint32_t *sse, const uint8_t *second_pred";
-  specialize qw/vpx_highbd_12_sub_pixel_avg_variance64x32 neon/, "$sse2_asm";
+  specialize qw/vpx_highbd_12_sub_pixel_avg_variance64x32 neon avx2/, "$sse2_asm";
 
   add_proto qw/uint32_t vpx_highbd_12_sub_pixel_avg_variance32x64/, "const uint8_t *src_ptr, int src_stride, int x_offset, int y_offset, const uint8_t *ref_ptr, int ref_stride, uint32_t *sse, const uint8_t *second_pred";
-  specialize qw/vpx_highbd_12_sub_pixel_avg_variance32x64 neon/, "$sse2_asm";
+  specialize qw/vpx_highbd_12_sub_pixel_avg_variance32x64 neon avx2/, "$sse2_asm";
 
   add_proto qw/uint32_t vpx_highbd_12_sub_pixel_avg_variance32x32/, "const uint8_t *src_ptr, int src_stride, int x_offset, int y_offset, const uint8_t *ref_ptr, int ref_stride, uint32_t *sse, const uint8_t *second_pred";
-  specialize qw/vpx_highbd_12_sub_pixel_avg_variance32x32 neon/, "$sse2_asm";
+  specialize qw/vpx_highbd_12_sub_pixel_avg_variance32x32 neon avx2/, "$sse2_asm";
 
   add_proto qw/uint32_t vpx_highbd_12_sub_pixel_avg_variance32x16/, "const uint8_t *src_ptr, int src_stride, int x_offset, int y_offset, const uint8_t *ref_ptr, int ref_stride, uint32_t *sse, const uint8_t *second_pred";
-  specialize qw/vpx_highbd_12_sub_pixel_avg_variance32x16 neon/, "$sse2_asm";
+  specialize qw/vpx_highbd_12_sub_pixel_avg_variance32x16 neon avx2/, "$sse2_asm";
 
   add_proto qw/uint32_t vpx_highbd_12_sub_pixel_avg_variance16x32/, "const uint8_t *src_ptr, int src_stride, int x_offset, int y_offset, const uint8_t *ref_ptr, int ref_stride, uint32_t *sse, const uint8_t *second_pred";
-  specialize qw/vpx_highbd_12_sub_pixel_avg_variance16x32 neon/, "$sse2_asm";
+  specialize qw/vpx_highbd_12_sub_pixel_avg_variance16x32 neon avx2/, "$sse2_asm";
 
   add_proto qw/uint32_t vpx_highbd_12_sub_pixel_avg_variance16x16/, "const uint8_t *src_ptr, int src_stride, int x_offset, int y_offset, const uint8_t *ref_ptr, int ref_stride, uint32_t *sse, const uint8_t *second_pred";
-  specialize qw/vpx_highbd_12_sub_pixel_avg_variance16x16 neon/, "$sse2_asm";
+  specialize qw/vpx_highbd_12_sub_pixel_avg_variance16x16 neon avx2/, "$sse2_asm";
 
   add_proto qw/uint32_t vpx_highbd_12_sub_pixel_avg_variance16x8/, "const uint8_t *src_ptr, int src_stride, int x_offset, int y_offset, const uint8_t *ref_ptr, int ref_stride, uint32_t *sse, const uint8_t *second_pred";
-  specialize qw/vpx_highbd_12_sub_pixel_avg_variance16x8 neon/, "$sse2_asm";
+  specialize qw/vpx_highbd_12_sub_pixel_avg_variance16x8 neon avx2/, "$sse2_asm";
 
   add_proto qw/uint32_t vpx_highbd_12_sub_pixel_avg_variance8x16/, "const uint8_t *src_ptr, int src_stride, int x_offset, int y_offset, const uint8_t *ref_ptr, int ref_stride, uint32_t *sse, const uint8_t *second_pred";
-  specialize qw/vpx_highbd_12_sub_pixel_avg_variance8x16 neon/, "$sse2_asm";
+  specialize qw/vpx_highbd_12_sub_pixel_avg_variance8x16 neon avx2/, "$sse2_asm";
 
   add_proto qw/uint32_t vpx_highbd_12_sub_pixel_avg_variance8x8/, "const uint8_t *src_ptr, int src_stride, int x_offset, int y_offset, const uint8_t *ref_ptr, int ref_stride, uint32_t *sse, const uint8_t *second_pred";
-  specialize qw/vpx_highbd_12_sub_pixel_avg_variance8x8 neon/, "$sse2_asm";
+  specialize qw/vpx_highbd_12_sub_pixel_avg_variance8x8 neon avx2/, "$sse2_asm";
 
   add_proto qw/uint32_t vpx_highbd_12_sub_pixel_avg_variance8x4/, "const uint8_t *src_ptr, int src_stride, int x_offset, int y_offset, const uint8_t *ref_ptr, int ref_stride, uint32_t *sse, const uint8_t *second_pred";
-  specialize qw/vpx_highbd_12_sub_pixel_avg_variance8x4 neon/, "$sse2_asm";
+  specialize qw/vpx_highbd_12_sub_pixel_avg_variance8x4 neon avx2/, "$sse2_asm";
 
   add_proto qw/uint32_t vpx_highbd_12_sub_pixel_avg_variance4x8/, "const uint8_t *src_ptr, int src_stride, int x_offset, int y_offset, const uint8_t *ref_ptr, int ref_stride, uint32_t *sse, const uint8_t *second_pred";
-  specialize qw/vpx_highbd_12_sub_pixel_avg_variance4x8 neon/;
+  specialize qw/vpx_highbd_12_sub_pixel_avg_variance4x8 neon avx2/;
   add_proto qw/uint32_t vpx_highbd_12_sub_pixel_avg_variance4x4/, "const uint8_t *src_ptr, int src_stride, int x_offset, int y_offset, const uint8_t *ref_ptr, int ref_stride, uint32_t *sse, const uint8_t *second_pred";
-  specialize qw/vpx_highbd_12_sub_pixel_avg_variance4x4 neon/;
+  specialize qw/vpx_highbd_12_sub_pixel_avg_variance4x4 neon avx2/;
 
   add_proto qw/uint32_t vpx_highbd_10_sub_pixel_avg_variance64x64/, "const uint8_t *src_ptr, int src_stride, int x_offset, int y_offset, const uint8_t *ref_ptr, int ref_stride, uint32_t *sse, const uint8_t *second_pred";
-  specialize qw/vpx_highbd_10_sub_pixel_avg_variance64x64 neon/, "$sse2_asm";
+  specialize qw/vpx_highbd_10_sub_pixel_avg_variance64x64 neon avx2/, "$sse2_asm";
 
   add_proto qw/uint32_t vpx_highbd_10_sub_pixel_avg_variance64x32/, "const uint8_t *src_ptr, int src_stride, int x_offset, int y_offset, const uint8_t *ref_ptr, int ref_stride, uint32_t *sse, const uint8_t *second_pred";
-  specialize qw/vpx_highbd_10_sub_pixel_avg_variance64x32 neon/, "$sse2_asm";
+  specialize qw/vpx_highbd_10_sub_pixel_avg_variance64x32 neon avx2/, "$sse2_asm";
 
   add_proto qw/uint32_t vpx_highbd_10_sub_pixel_avg_variance32x64/, "const uint8_t *src_ptr, int src_stride, int x_offset, int y_offset, const uint8_t *ref_ptr, int ref_stride, uint32_t *sse, const uint8_t *second_pred";
-  specialize qw/vpx_highbd_10_sub_pixel_avg_variance32x64 neon/, "$sse2_asm";
+  specialize qw/vpx_highbd_10_sub_pixel_avg_variance32x64 neon avx2/, "$sse2_asm";
 
   add_proto qw/uint32_t vpx_highbd_10_sub_pixel_avg_variance32x32/, "const uint8_t *src_ptr, int src_stride, int x_offset, int y_offset, const uint8_t *ref_ptr, int ref_stride, uint32_t *sse, const uint8_t *second_pred";
-  specialize qw/vpx_highbd_10_sub_pixel_avg_variance32x32 neon/, "$sse2_asm";
+  specialize qw/vpx_highbd_10_sub_pixel_avg_variance32x32 neon avx2/, "$sse2_asm";
 
   add_proto qw/uint32_t vpx_highbd_10_sub_pixel_avg_variance32x16/, "const uint8_t *src_ptr, int src_stride, int x_offset, int y_offset, const uint8_t *ref_ptr, int ref_stride, uint32_t *sse, const uint8_t *second_pred";
-  specialize qw/vpx_highbd_10_sub_pixel_avg_variance32x16 neon/, "$sse2_asm";
+  specialize qw/vpx_highbd_10_sub_pixel_avg_variance32x16 neon avx2/, "$sse2_asm";
 
   add_proto qw/uint32_t vpx_highbd_10_sub_pixel_avg_variance16x32/, "const uint8_t *src_ptr, int src_stride, int x_offset, int y_offset, const uint8_t *ref_ptr, int ref_stride, uint32_t *sse, const uint8_t *second_pred";
-  specialize qw/vpx_highbd_10_sub_pixel_avg_variance16x32 neon/, "$sse2_asm";
+  specialize qw/vpx_highbd_10_sub_pixel_avg_variance16x32 neon avx2/, "$sse2_asm";
 
   add_proto qw/uint32_t vpx_highbd_10_sub_pixel_avg_variance16x16/, "const uint8_t *src_ptr, int src_stride, int x_offset, int y_offset, const uint8_t *ref_ptr, int ref_stride, uint32_t *sse, const uint8_t *second_pred";
-  specialize qw/vpx_highbd_10_sub_pixel_avg_variance16x16 neon/, "$sse2_asm";
+  specialize qw/vpx_highbd_10_sub_pixel_avg_variance16x16 neon avx2/, "$sse2_asm";
 
   add_proto qw/uint32_t vpx_highbd_10_sub_pixel_avg_variance16x8/, "const uint8_t *src_ptr, int src_stride, int x_offset, int y_offset, const uint8_t *ref_ptr, int ref_stride, uint32_t *sse, const uint8_t *second_pred";
-  specialize qw/vpx_highbd_10_sub_pixel_avg_variance16x8 neon/, "$sse2_asm";
+  specialize qw/vpx_highbd_10_sub_pixel_avg_variance16x8 neon avx2/, "$sse2_asm";
 
   add_proto qw/uint32_t vpx_highbd_10_sub_pixel_avg_variance8x16/, "const uint8_t *src_ptr, int src_stride, int x_offset, int y_offset, const uint8_t *ref_ptr, int ref_stride, uint32_t *sse, const uint8_t *second_pred";
-  specialize qw/vpx_highbd_10_sub_pixel_avg_variance8x16 neon/, "$sse2_asm";
+  specialize qw/vpx_highbd_10_sub_pixel_avg_variance8x16 neon avx2/, "$sse2_asm";
 
   add_proto qw/uint32_t vpx_highbd_10_sub_pixel_avg_variance8x8/, "const uint8_t *src_ptr, int src_stride, int x_offset, int y_offset, const uint8_t *ref_ptr, int ref_stride, uint32_t *sse, const uint8_t *second_pred";
-  specialize qw/vpx_highbd_10_sub_pixel_avg_variance8x8 neon/, "$sse2_asm";
+  specialize qw/vpx_highbd_10_sub_pixel_avg_variance8x8 neon avx2/, "$sse2_asm";
 
   add_proto qw/uint32_t vpx_highbd_10_sub_pixel_avg_variance8x4/, "const uint8_t *src_ptr, int src_stride, int x_offset, int y_offset, const uint8_t *ref_ptr, int ref_stride, uint32_t *sse, const uint8_t *second_pred";
-  specialize qw/vpx_highbd_10_sub_pixel_avg_variance8x4 neon/, "$sse2_asm";
+  specialize qw/vpx_highbd_10_sub_pixel_avg_variance8x4 neon avx2/, "$sse2_asm";
 
   add_proto qw/uint32_t vpx_highbd_10_sub_pixel_avg_variance4x8/, "const uint8_t *src_ptr, int src_stride, int x_offset, int y_offset, const uint8_t *ref_ptr, int ref_stride, uint32_t *sse, const uint8_t *second_pred";
-  specialize qw/vpx_highbd_10_sub_pixel_avg_variance4x8 neon/;
+  specialize qw/vpx_highbd_10_sub_pixel_avg_variance4x8 neon avx2/;
   add_proto qw/uint32_t vpx_highbd_10_sub_pixel_avg_variance4x4/, "const uint8_t *src_ptr, int src_stride, int x_offset, int y_offset, const uint8_t *ref_ptr, int ref_stride, uint32_t *sse, const uint8_t *second_pred";
-  specialize qw/vpx_highbd_10_sub_pixel_avg_variance4x4 neon/;
+  specialize qw/vpx_highbd_10_sub_pixel_avg_variance4x4 neon avx2/;
 
   add_proto qw/uint32_t vpx_highbd_8_sub_pixel_avg_variance64x64/, "const uint8_t *src_ptr, int src_stride, int x_offset, int y_offset, const uint8_t *ref_ptr, int ref_stride, uint32_t *sse, const uint8_t *second_pred";
-  specialize qw/vpx_highbd_8_sub_pixel_avg_variance64x64 neon/, "$sse2_asm";
+  specialize qw/vpx_highbd_8_sub_pixel_avg_variance64x64 neon avx2/, "$sse2_asm";
 
   add_proto qw/uint32_t vpx_highbd_8_sub_pixel_avg_variance64x32/, "const uint8_t *src_ptr, int src_stride, int x_offset, int y_offset, const uint8_t *ref_ptr, int ref_stride, uint32_t *sse, const uint8_t *second_pred";
-  specialize qw/vpx_highbd_8_sub_pixel_avg_variance64x32 neon/, "$sse2_asm";
+  specialize qw/vpx_highbd_8_sub_pixel_avg_variance64x32 neon avx2/, "$sse2_asm";
 
   add_proto qw/uint32_t vpx_highbd_8_sub_pixel_avg_variance32x64/, "const uint8_t *src_ptr, int src_stride, int x_offset, int y_offset, const uint8_t *ref_ptr, int ref_stride, uint32_t *sse, const uint8_t *second_pred";
-  specialize qw/vpx_highbd_8_sub_pixel_avg_variance32x64 neon/, "$sse2_asm";
+  specialize qw/vpx_highbd_8_sub_pixel_avg_variance32x64 neon avx2/, "$sse2_asm";
 
   add_proto qw/uint32_t vpx_highbd_8_sub_pixel_avg_variance32x32/, "const uint8_t *src_ptr, int src_stride, int x_offset, int y_offset, const uint8_t *ref_ptr, int ref_stride, uint32_t *sse, const uint8_t *second_pred";
-  specialize qw/vpx_highbd_8_sub_pixel_avg_variance32x32 neon/, "$sse2_asm";
+  specialize qw/vpx_highbd_8_sub_pixel_avg_variance32x32 neon avx2/, "$sse2_asm";
 
   add_proto qw/uint32_t vpx_highbd_8_sub_pixel_avg_variance32x16/, "const uint8_t *src_ptr, int src_stride, int x_offset, int y_offset, const uint8_t *ref_ptr, int ref_stride, uint32_t *sse, const uint8_t *second_pred";
-  specialize qw/vpx_highbd_8_sub_pixel_avg_variance32x16 neon/, "$sse2_asm";
+  specialize qw/vpx_highbd_8_sub_pixel_avg_variance32x16 neon avx2/, "$sse2_asm";
 
   add_proto qw/uint32_t vpx_highbd_8_sub_pixel_avg_variance16x32/, "const uint8_t *src_ptr, int src_stride, int x_offset, int y_offset, const uint8_t *ref_ptr, int ref_stride, uint32_t *sse, const uint8_t *second_pred";
-  specialize qw/vpx_highbd_8_sub_pixel_avg_variance16x32 neon/, "$sse2_asm";
+  specialize qw/vpx_highbd_8_sub_pixel_avg_variance16x32 neon avx2/, "$sse2_asm";
 
   add_proto qw/uint32_t vpx_highbd_8_sub_pixel_avg_variance16x16/, "const uint8_t *src_ptr, int src_stride, int x_offset, int y_offset, const uint8_t *ref_ptr, int ref_stride, uint32_t *sse, const uint8_t *second_pred";
-  specialize qw/vpx_highbd_8_sub_pixel_avg_variance16x16 neon/, "$sse2_asm";
+  specialize qw/vpx_highbd_8_sub_pixel_avg_variance16x16 neon avx2/, "$sse2_asm";
 
   add_proto qw/uint32_t vpx_highbd_8_sub_pixel_avg_variance16x8/, "const uint8_t *src_ptr, int src_stride, int x_offset, int y_offset, const uint8_t *ref_ptr, int ref_stride, uint32_t *sse, const uint8_t *second_pred";
-  specialize qw/vpx_highbd_8_sub_pixel_avg_variance16x8 neon/, "$sse2_asm";
+  specialize qw/vpx_highbd_8_sub_pixel_avg_variance16x8 neon avx2/, "$sse2_asm";
 
   add_proto qw/uint32_t vpx_highbd_8_sub_pixel_avg_variance8x16/, "const uint8_t *src_ptr, int src_stride, int x_offset, int y_offset, const uint8_t *ref_ptr, int ref_stride, uint32_t *sse, const uint8_t *second_pred";
-  specialize qw/vpx_highbd_8_sub_pixel_avg_variance8x16 neon/, "$sse2_asm";
+  specialize qw/vpx_highbd_8_sub_pixel_avg_variance8x16 neon avx2/, "$sse2_asm";
 
   add_proto qw/uint32_t vpx_highbd_8_sub_pixel_avg_variance8x8/, "const uint8_t *src_ptr, int src_stride, int x_offset, int y_offset, const uint8_t *ref_ptr, int ref_stride, uint32_t *sse, const uint8_t *second_pred";
-  specialize qw/vpx_highbd_8_sub_pixel_avg_variance8x8 neon/, "$sse2_asm";
+  specialize qw/vpx_highbd_8_sub_pixel_avg_variance8x8 neon avx2/, "$sse2_asm";
 
   add_proto qw/uint32_t vpx_highbd_8_sub_pixel_avg_variance8x4/, "const uint8_t *src_ptr, int src_stride, int x_offset, int y_offset, const uint8_t *ref_ptr, int ref_stride, uint32_t *sse, const uint8_t *second_pred";
-  specialize qw/vpx_highbd_8_sub_pixel_avg_variance8x4 neon/, "$sse2_asm";
+  specialize qw/vpx_highbd_8_sub_pixel_avg_variance8x4 neon avx2/, "$sse2_asm";
 
   add_proto qw/uint32_t vpx_highbd_8_sub_pixel_avg_variance4x8/, "const uint8_t *src_ptr, int src_stride, int x_offset, int y_offset, const uint8_t *ref_ptr, int ref_stride, uint32_t *sse, const uint8_t *second_pred";
-  specialize qw/vpx_highbd_8_sub_pixel_avg_variance4x8 neon/;
+  specialize qw/vpx_highbd_8_sub_pixel_avg_variance4x8 neon avx2/;
   add_proto qw/uint32_t vpx_highbd_8_sub_pixel_avg_variance4x4/, "const uint8_t *src_ptr, int src_stride, int x_offset, int y_offset, const uint8_t *ref_ptr, int ref_stride, uint32_t *sse, const uint8_t *second_pred";
-  specialize qw/vpx_highbd_8_sub_pixel_avg_variance4x4 neon/;
+  specialize qw/vpx_highbd_8_sub_pixel_avg_variance4x4 neon avx2/;
 
 }  # CONFIG_VP9_HIGHBITDEPTH
 

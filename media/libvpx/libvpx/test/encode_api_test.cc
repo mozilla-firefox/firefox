@@ -32,6 +32,7 @@
 #include "vpx/vpx_encoder.h"
 #include "vpx/vpx_image.h"
 #include "vpx_mem/vpx_mem.h"
+#include "test/util.h"
 
 #if CONFIG_VP9_ENCODER
 #include "vp9/encoder/vp9_encoder.h"
@@ -3868,7 +3869,143 @@ TEST(EncodeAPI, Vp9EncoderMidstreamReconfig4) {
 }
 #endif  // CONFIG_VP9_ENCODER
 
+#if CONFIG_VP8_ENCODER
+// Verify VP8 two-pass validation rejects non-finite, out-of-range, and sub-1.0
+// EOS packet counts without float-to-int cast UB. Bug: 528828878.
+void VerifyVp8UnsafeCastEosCount(double count_value) {
+  vpx_codec_iface_t *const iface = vpx_codec_vp8_cx();
+  vpx_codec_enc_cfg_t cfg;
+  ASSERT_EQ(vpx_codec_enc_config_default(iface, &cfg, 0), VPX_CODEC_OK);
+  cfg.g_pass = VPX_RC_LAST_PASS;
+
+  // VP8 FIRSTPASS_STATS consists of 18 doubles with `count` as the last field.
+  // Two packets required: one frame packet + one EOS packet.
+  constexpr size_t kVp8FirstpassStatsNumDoubles = 18;
+  double packets[2][kVp8FirstpassStatsNumDoubles] = {};
+  packets[1][kVp8FirstpassStatsNumDoubles - 1] = count_value;
+
+  cfg.rc_twopass_stats_in.buf = packets;
+  cfg.rc_twopass_stats_in.sz = sizeof(packets);
+
+  vpx_codec_ctx_t codec;
+  EXPECT_EQ(vpx_codec_enc_init(&codec, iface, &cfg, 0),
+            VPX_CODEC_INVALID_PARAM);
+}
+
+TEST(EncodeAPI, Vp8UnsafeCastEosCount) {
+  VerifyVp8UnsafeCastEosCount(1e300);
+  VerifyVp8UnsafeCastEosCount(static_cast<double>(INT_MAX));
+}
+
+TEST(EncodeAPI, Vp8UnsafeCastEosCountInf) {
+  VerifyVp8UnsafeCastEosCount(INFINITY);
+  VerifyVp8UnsafeCastEosCount(-INFINITY);
+}
+
+TEST(EncodeAPI, Vp8UnsafeCastEosCountNaN) { VerifyVp8UnsafeCastEosCount(NAN); }
+
+// Values in [0.5, 1.0) round to 1 with +0.5 when n_packets == 2, which
+// previously bypassed validate_config and yielded frames_left == 0 on frame 0.
+TEST(EncodeAPI, Vp8UnsafeCastEosCountZeroAndSubOne) {
+  VerifyVp8UnsafeCastEosCount(-1.0);
+  VerifyVp8UnsafeCastEosCount(0.0);
+  VerifyVp8UnsafeCastEosCount(0.5);
+  VerifyVp8UnsafeCastEosCount(0.6);
+  VerifyVp8UnsafeCastEosCount(0.999999);
+}
+
+#if SIZE_MAX > UINT_MAX
+// Verify oversized rc_twopass_stats_in.sz (> INT_MAX packets) is rejected
+// before int truncation or dereferencing buf.
+TEST(EncodeAPI, Vp8TwoPassStatsSizeOverflow) {
+  vpx_codec_iface_t *const iface = vpx_codec_vp8_cx();
+  vpx_codec_enc_cfg_t cfg;
+  ASSERT_EQ(vpx_codec_enc_config_default(iface, &cfg, 0), VPX_CODEC_OK);
+  cfg.g_pass = VPX_RC_LAST_PASS;
+
+  constexpr size_t kVp8FirstpassStatsSz = 18 * sizeof(double);
+  uint8_t dummy_buf[1] = { 0 };
+  cfg.rc_twopass_stats_in.buf = dummy_buf;
+  cfg.rc_twopass_stats_in.sz =
+      (static_cast<size_t>(INT_MAX) + 1) * kVp8FirstpassStatsSz;
+
+  vpx_codec_ctx_t codec;
+  EXPECT_EQ(vpx_codec_enc_init(&codec, iface, &cfg, 0),
+            VPX_CODEC_INVALID_PARAM);
+}
+#endif  // SIZE_MAX > UINT_MAX
+#endif  // CONFIG_VP8_ENCODER
+
+#if !CONFIG_REALTIME_ONLY
+// Encode 1 frame in first pass (EOS count == 1.0), then encode 3 frames in
+// second pass so frames_left exercises 1, 0, and negative differences cleanly.
+// Bug: 528828878.
+TEST(EncodeAPI, TwoPassSecondPassFramesLeftBoundary) {
+  for (auto *iface : kCodecIfaces) {
+    vpx_codec_enc_cfg_t cfg;
+    ASSERT_EQ(vpx_codec_enc_config_default(iface, &cfg, 0), VPX_CODEC_OK);
+    cfg.g_w = 32;
+    cfg.g_h = 32;
+    cfg.g_timebase.num = 1;
+    cfg.g_timebase.den = 30;
+    cfg.g_lag_in_frames = 0;
+
+    vpx_image_t *img =
+        CreateImage(VPX_BITS_8, VPX_IMG_FMT_I420, cfg.g_w, cfg.g_h);
+    ASSERT_NE(img, nullptr);
+
+    // First pass: encode 1 frame + flush to obtain valid 2-packet stats.
+    cfg.g_pass = VPX_RC_FIRST_PASS;
+    vpx_codec_ctx_t pass1;
+    ASSERT_EQ(vpx_codec_enc_init(&pass1, iface, &cfg, 0), VPX_CODEC_OK);
+    std::vector<uint8_t> stats_buf;
+    ASSERT_EQ(vpx_codec_encode(&pass1, img, 0, 1, 0, VPX_DL_GOOD_QUALITY),
+              VPX_CODEC_OK);
+    vpx_codec_iter_t iter = nullptr;
+    const vpx_codec_cx_pkt_t *pkt = nullptr;
+    while ((pkt = vpx_codec_get_cx_data(&pass1, &iter)) != nullptr) {
+      if (pkt->kind == VPX_CODEC_STATS_PKT) {
+        const auto *src =
+            static_cast<const uint8_t *>(pkt->data.twopass_stats.buf);
+        stats_buf.insert(stats_buf.end(), src,
+                         src + pkt->data.twopass_stats.sz);
+      }
+    }
+    ASSERT_EQ(vpx_codec_encode(&pass1, nullptr, 0, 1, 0, VPX_DL_GOOD_QUALITY),
+              VPX_CODEC_OK);
+    iter = nullptr;
+    while ((pkt = vpx_codec_get_cx_data(&pass1, &iter)) != nullptr) {
+      if (pkt->kind == VPX_CODEC_STATS_PKT) {
+        const auto *src =
+            static_cast<const uint8_t *>(pkt->data.twopass_stats.buf);
+        stats_buf.insert(stats_buf.end(), src,
+                         src + pkt->data.twopass_stats.sz);
+      }
+    }
+    ASSERT_EQ(vpx_codec_destroy(&pass1), VPX_CODEC_OK);
+    ASSERT_FALSE(stats_buf.empty());
+
+    // Second pass: encode 3 frames (exceeding EOS count == 1.0) and flush.
+    cfg.g_pass = VPX_RC_LAST_PASS;
+    cfg.rc_twopass_stats_in.buf = stats_buf.data();
+    cfg.rc_twopass_stats_in.sz = stats_buf.size();
+    vpx_codec_ctx_t pass2;
+    ASSERT_EQ(vpx_codec_enc_init(&pass2, iface, &cfg, 0), VPX_CODEC_OK);
+    for (int f = 0; f < 3; ++f) {
+      ASSERT_EQ(vpx_codec_encode(&pass2, img, f, 1, 0, VPX_DL_GOOD_QUALITY),
+                VPX_CODEC_OK);
+    }
+    ASSERT_EQ(vpx_codec_encode(&pass2, nullptr, 0, 1, 0, VPX_DL_GOOD_QUALITY),
+              VPX_CODEC_OK);
+    ASSERT_EQ(vpx_codec_destroy(&pass2), VPX_CODEC_OK);
+    vpx_img_free(img);
+  }
+}
+#endif  // !CONFIG_REALTIME_ONLY
+
 #if CONFIG_VP9_ENCODER
+// Verify VP9 two-pass validation rejects non-finite, out-of-range, and sub-1.0
+// EOS packet counts without float-to-int cast UB. Bug: 505902439, 528828878.
 void VerifyVp9UnsafeCastEosCount(double count_value) {
   vpx_codec_iface_t *const iface = vpx_codec_vp9_cx();
   vpx_codec_enc_cfg_t cfg;
@@ -3888,11 +4025,47 @@ void VerifyVp9UnsafeCastEosCount(double count_value) {
             VPX_CODEC_INVALID_PARAM);
 }
 
-TEST(EncodeAPI, Vp9UnsafeCastEosCount) { VerifyVp9UnsafeCastEosCount(1e300); }
+TEST(EncodeAPI, Vp9UnsafeCastEosCount) {
+  VerifyVp9UnsafeCastEosCount(1e300);
+  VerifyVp9UnsafeCastEosCount(static_cast<double>(INT_MAX));
+}
+
+TEST(EncodeAPI, Vp9UnsafeCastEosCountInf) {
+  VerifyVp9UnsafeCastEosCount(INFINITY);
+  VerifyVp9UnsafeCastEosCount(-INFINITY);
+}
 
 TEST(EncodeAPI, Vp9UnsafeCastEosCountNaN) { VerifyVp9UnsafeCastEosCount(NAN); }
 
-TEST(EncodeAPI, Vp9UnsafeCastEosCountZero) { VerifyVp9UnsafeCastEosCount(0.0); }
+// Values in [0.5, 1.0) round to 1 with +0.5 when n_packets == 2, which
+// previously bypassed validate_config and yielded frames_left == 0 on frame 0.
+TEST(EncodeAPI, Vp9UnsafeCastEosCountZero) {
+  VerifyVp9UnsafeCastEosCount(-1.0);
+  VerifyVp9UnsafeCastEosCount(0.0);
+  VerifyVp9UnsafeCastEosCount(0.5);
+  VerifyVp9UnsafeCastEosCount(0.6);
+  VerifyVp9UnsafeCastEosCount(0.999999);
+}
+
+#if SIZE_MAX > UINT_MAX
+// Verify oversized rc_twopass_stats_in.sz (> INT_MAX packets) is rejected
+// before int truncation or dereferencing buf.
+TEST(EncodeAPI, Vp9TwoPassStatsSizeOverflow) {
+  vpx_codec_iface_t *const iface = vpx_codec_vp9_cx();
+  vpx_codec_enc_cfg_t cfg;
+  ASSERT_EQ(vpx_codec_enc_config_default(iface, &cfg, 0), VPX_CODEC_OK);
+  cfg.g_pass = VPX_RC_LAST_PASS;
+
+  uint8_t dummy_buf[1] = { 0 };
+  cfg.rc_twopass_stats_in.buf = dummy_buf;
+  cfg.rc_twopass_stats_in.sz =
+      (static_cast<size_t>(INT_MAX) + 1) * sizeof(FIRSTPASS_STATS);
+
+  vpx_codec_ctx_t codec;
+  EXPECT_EQ(vpx_codec_enc_init(&codec, iface, &cfg, 0),
+            VPX_CODEC_INVALID_PARAM);
+}
+#endif  // SIZE_MAX > UINT_MAX
 
 TEST(EncodeAPI, Vp9SvcLayeringModeNotSet) {
   const unsigned int kSpatialLayers = 4;
@@ -4359,6 +4532,106 @@ TEST(EncodeAPI, ResizeRealtimeSourceSadOverflow) {
   vpx_img_free(image);
   ASSERT_EQ(vpx_codec_destroy(&codec), VPX_CODEC_OK);
 }
+
+void FillScaledRefTestFrame(vpx_image_t *img, int frame) {
+  for (unsigned int y = 0; y < img->d_h; ++y) {
+    for (unsigned int x = 0; x < img->d_w; ++x) {
+      img->planes[0][y * img->stride[0] + x] =
+          static_cast<uint8_t>((x + 2 * frame) ^ (y + frame));
+    }
+  }
+  for (int p = 1; p < 3; ++p) {
+    for (unsigned int y = 0; y < (img->d_h + 1) / 2; ++y) {
+      memset(img->planes[p] + y * img->stride[p], 128 + (frame & 7),
+             (img->d_w + 1) / 2);
+    }
+  }
+}
+
+// Encodes a frame at half size with VP8E_SET_SCALEMODE, then frames at full
+// size. The flags of the half-size frame and of the next frame are given.
+void EncodeScaleModeWithRefFlags(int width, int height,
+                                 vpx_enc_frame_flags_t scaled_frame_flags,
+                                 vpx_enc_frame_flags_t next_frame_flags,
+                                 vpx_enc_deadline_t deadline = VPX_DL_REALTIME,
+                                 int cpu_used = 6) {
+  vpx_codec_iface_t *const iface = vpx_codec_vp9_cx();
+  vpx_codec_enc_cfg_t cfg;
+  ASSERT_EQ(vpx_codec_enc_config_default(iface, &cfg, 0), VPX_CODEC_OK);
+  cfg.g_w = width;
+  cfg.g_h = height;
+  cfg.g_lag_in_frames = 0;
+  cfg.rc_end_usage = VPX_CBR;
+  cfg.rc_target_bitrate = 1000;
+
+  std::unique_ptr<vpx_image_t, decltype(&vpx_img_free)> image(
+      vpx_img_alloc(nullptr, VPX_IMG_FMT_I420, cfg.g_w, cfg.g_h, 1),
+      &vpx_img_free);
+  vpx_image_t *const img = image.get();
+  ASSERT_NE(img, nullptr);
+  vpx_codec_ctx_t enc;
+  ASSERT_EQ(vpx_codec_enc_init(&enc, iface, &cfg, 0), VPX_CODEC_OK);
+  ASSERT_EQ(vpx_codec_control(&enc, VP8E_SET_CPUUSED, cpu_used), VPX_CODEC_OK);
+  for (int i = 0; i < 4; ++i) {
+    vpx_scaling_mode_t mode = { VP8E_NORMAL, VP8E_NORMAL };
+    vpx_enc_frame_flags_t flags = 0;
+    if (i == 1) {
+      mode.h_scaling_mode = VP8E_ONETWO;
+      mode.v_scaling_mode = VP8E_ONETWO;
+      flags = scaled_frame_flags;
+    } else if (i == 2) {
+      flags = next_frame_flags;
+    }
+    ASSERT_EQ(vpx_codec_control(&enc, VP8E_SET_SCALEMODE, &mode), VPX_CODEC_OK);
+    FillScaledRefTestFrame(img, i);
+    ASSERT_EQ(vpx_codec_encode(&enc, img, i, 1, flags, deadline), VPX_CODEC_OK);
+    vpx_codec_iter_t iter = nullptr;
+    while (vpx_codec_get_cx_data(&enc, &iter) != nullptr) {
+    }
+  }
+  ASSERT_EQ(vpx_codec_destroy(&enc), VPX_CODEC_OK);
+}
+
+TEST(EncodeAPI, Vp9ScaleReferencesReleasesUnusedScaledRef) {
+  EncodeScaleModeWithRefFlags(
+      320, 240,
+      VP8_EFLAG_NO_UPD_LAST | VP8_EFLAG_NO_UPD_GF | VP8_EFLAG_NO_UPD_ARF,
+      VP8_EFLAG_NO_REF_LAST);
+}
+
+// A narrow, tall frame, so that reading the half-size copy at the offsets of
+// the full-size frame goes past the end of its allocation.
+TEST(EncodeAPI, Vp9ScaleReferencesReleasesUnusedScaledRefLarge) {
+  EncodeScaleModeWithRefFlags(
+      128, 1920,
+      VP8_EFLAG_NO_UPD_LAST | VP8_EFLAG_NO_UPD_GF | VP8_EFLAG_NO_UPD_ARF,
+      VP8_EFLAG_NO_REF_LAST);
+}
+
+TEST(EncodeAPI, Vp9ScaleReferencesUnusedRefsAllFlags) {
+  EncodeScaleModeWithRefFlags(
+      320, 240,
+      VP8_EFLAG_NO_UPD_LAST | VP8_EFLAG_NO_UPD_GF | VP8_EFLAG_NO_UPD_ARF,
+      VP8_EFLAG_NO_REF_LAST | VP8_EFLAG_NO_REF_GF | VP8_EFLAG_NO_REF_ARF);
+}
+
+TEST(EncodeAPI, Vp9ScaleReferencesUpdatedLastNotUsed) {
+  EncodeScaleModeWithRefFlags(320, 240, 0, VP8_EFLAG_NO_REF_LAST);
+}
+
+TEST(EncodeAPI, Vp9ScaleReferencesNoFlags) {
+  EncodeScaleModeWithRefFlags(320, 240, 0, 0);
+}
+
+#if !CONFIG_REALTIME_ONLY
+// Good quality at speed 0 uses ml_predict_var_rd_partitioning(). LAST is the
+// half-size frame and is not in ref_frame_flags for the next frame, so it has
+// no scaled copy.
+TEST(EncodeAPI, Vp9ScaleReferencesUpdatedLastNotUsedGoodQualityLarge) {
+  EncodeScaleModeWithRefFlags(128, 1920, 0, VP8_EFLAG_NO_REF_LAST,
+                              VPX_DL_GOOD_QUALITY, 0);
+}
+#endif  // !CONFIG_REALTIME_ONLY
 
 #if CONFIG_VP9_TEMPORAL_DENOISING
 uint64_t CalcPlaneSse(const uint8_t *a, int stride_a, const uint8_t *b,
@@ -5235,6 +5508,115 @@ TEST(EncodeAPI, SvcDeactivateLowerLayersBaseMv) {
   }
 }
 
+// Bug: 587634710.
+// Verify multi-spatial-layer SVC in BYPASS mode rejects encoding without
+// VP9E_SET_SVC_REF_FRAME_CONFIG (instead of leaving spatial_layer_id at 0 and
+// overflowing pending_frame_sizes), and rejects invalid temporal_layering_mode.
+TEST(EncodeAPI, SvcBypassMultiSpatialWithoutRefFrameConfig) {
+  constexpr unsigned int kWidth = 254;
+  constexpr unsigned int kHeight = 254;
+  constexpr int kBitrate = 174;
+  constexpr int kMinQ = 31;
+  constexpr int kMaxQ = 55;
+  vpx_codec_iface_t *const iface = vpx_codec_vp9_cx();
+  vpx_codec_enc_cfg_t cfg;
+  ASSERT_EQ(vpx_codec_enc_config_default(iface, &cfg, 0), VPX_CODEC_OK);
+
+  cfg.g_w = kWidth;
+  cfg.g_h = kHeight;
+  cfg.g_lag_in_frames = 0;
+  cfg.g_pass = VPX_RC_ONE_PASS;
+  cfg.rc_end_usage = VPX_CBR;
+  cfg.rc_target_bitrate = kBitrate * 4;
+  cfg.rc_min_quantizer = kMinQ;
+  cfg.rc_max_quantizer = kMaxQ;
+  cfg.ss_number_layers = 2;
+  cfg.ts_number_layers = 2;
+  cfg.ts_rate_decimator[0] = 2;
+  cfg.ts_rate_decimator[1] = 1;
+  cfg.ts_periodicity = 2;
+  cfg.ts_layer_id[0] = 0;
+  cfg.ts_layer_id[1] = 1;
+  for (unsigned int sl = 0; sl < 2; ++sl) {
+    cfg.ss_target_bitrate[sl] = kBitrate * 2 * (sl + 1);
+    for (unsigned int tl = 0; tl < 2; ++tl) {
+      cfg.layer_target_bitrate[sl * 2 + tl] = kBitrate * (sl * 2 + tl + 1);
+    }
+  }
+
+  // Out-of-range temporal_layering_mode must fail init.
+  vpx_codec_ctx_t ctx = {};
+  cfg.temporal_layering_mode = -1;
+  EXPECT_EQ(vpx_codec_enc_init(&ctx, iface, &cfg, 0), VPX_CODEC_INVALID_PARAM);
+  cfg.temporal_layering_mode = VP9E_TEMPORAL_LAYERING_MODE_0212 + 1;
+  EXPECT_EQ(vpx_codec_enc_init(&ctx, iface, &cfg, 0), VPX_CODEC_INVALID_PARAM);
+
+  cfg.temporal_layering_mode = VP9E_TEMPORAL_LAYERING_MODE_BYPASS;
+  ASSERT_EQ(vpx_codec_enc_init(&ctx, iface, &cfg, 0), VPX_CODEC_OK);
+
+  vpx_svc_extra_cfg_t svc = {};
+  for (unsigned int sl = 0; sl < 2; ++sl) {
+    svc.scaling_factor_num[sl] = 1;
+    svc.scaling_factor_den[sl] = (sl == 0) ? 2 : 1;
+    svc.speed_per_layer[sl] = 5;
+    for (unsigned int tl = 0; tl < 2; ++tl) {
+      svc.min_quantizers[sl * 2 + tl] = kMinQ;
+      svc.max_quantizers[sl * 2 + tl] = kMaxQ;
+    }
+  }
+  ASSERT_EQ(vpx_codec_control(&ctx, VP9E_SET_SVC, 1), VPX_CODEC_OK);
+  ASSERT_EQ(vpx_codec_control(&ctx, VP9E_SET_SVC_PARAMETERS, &svc),
+            VPX_CODEC_OK);
+
+  vpx_image_t *const image =
+      CreateImage(VPX_BITS_8, VPX_IMG_FMT_I420, kWidth, kHeight);
+  ASSERT_NE(image, nullptr);
+
+  // Without VP9E_SET_SVC_REF_FRAME_CONFIG, multi-spatial BYPASS encode must
+  // return VPX_CODEC_INVALID_PARAM with no output packets.
+  for (unsigned int frame = 0; frame < 2; ++frame) {
+    vpx_svc_layer_id_t id = {};
+    id.spatial_layer_id = frame & 1;
+    id.temporal_layer_id = frame & 1;
+    for (int sl = 0; sl < 2; ++sl) {
+      id.temporal_layer_id_per_spatial[sl] = (frame + sl) & 1;
+    }
+    ASSERT_EQ(vpx_codec_control(&ctx, VP9E_SET_SVC_LAYER_ID, &id),
+              VPX_CODEC_OK);
+    EXPECT_EQ(vpx_codec_encode(&ctx, image, frame, 1, 0, VPX_DL_REALTIME),
+              VPX_CODEC_INVALID_PARAM);
+    vpx_codec_iter_t iter = nullptr;
+    EXPECT_EQ(vpx_codec_get_cx_data(&ctx, &iter), nullptr);
+  }
+
+  // Setting VP9E_SET_SVC_REF_FRAME_CONFIG allows encoding to proceed cleanly.
+  vpx_svc_layer_id_t id = {};
+  id.spatial_layer_id = 0;
+  id.temporal_layer_id = 0;
+  ASSERT_EQ(vpx_codec_control(&ctx, VP9E_SET_SVC_LAYER_ID, &id), VPX_CODEC_OK);
+  vpx_svc_ref_frame_config_t ref_cfg = {};
+  for (int sl = 0; sl < 2; ++sl) {
+    ref_cfg.lst_fb_idx[sl] = sl;
+    ref_cfg.gld_fb_idx[sl] = (sl > 0) ? sl - 1 : 0;
+    ref_cfg.alt_fb_idx[sl] = 2 + sl;
+    ref_cfg.reference_last[sl] = 0;
+    ref_cfg.update_buffer_slot[sl] = (1 << sl);
+  }
+  ASSERT_EQ(vpx_codec_control(&ctx, VP9E_SET_SVC_REF_FRAME_CONFIG, &ref_cfg),
+            VPX_CODEC_OK);
+  ASSERT_EQ(
+      vpx_codec_encode(&ctx, image, 2, 1, VPX_EFLAG_FORCE_KF, VPX_DL_REALTIME),
+      VPX_CODEC_OK);
+  vpx_codec_iter_t iter = nullptr;
+  const vpx_codec_cx_pkt_t *const pkt = vpx_codec_get_cx_data(&ctx, &iter);
+  ASSERT_NE(pkt, nullptr);
+  EXPECT_EQ(pkt->kind, VPX_CODEC_CX_FRAME_PKT);
+  EXPECT_GT(pkt->data.frame.sz, 0u);
+
+  vpx_img_free(image);
+  ASSERT_EQ(vpx_codec_destroy(&ctx), VPX_CODEC_OK);
+}
+
 #if !CONFIG_REALTIME_ONLY
 // Bug: 586165753.
 // Verify that downsizing via vpx_codec_enc_config_set() to non-superblock
@@ -5305,6 +5687,1058 @@ TEST(EncodeAPI, Vp9ResizeDownMultithreadStaleMiGrid) {
   }
 }
 #endif  // !CONFIG_REALTIME_ONLY
+
+// Verify that reusing the cached superblock partition MV in
+// combined_motion_search() validates the candidate against x->mv_limits so
+// vp9_mv_bit_cost() / mv_cost() cannot read out of bounds for extreme ref_mv.
+// Bug: 591187675
+TEST(EncodeAPI, Vp9ReusedPartitionMvCostRange) {
+  constexpr int kWidth = 128;
+  constexpr int kHeight = 16384;
+  constexpr int kBlock = 64;
+  constexpr int kTargetBlock = 254;
+  constexpr int kTargetY = kTargetBlock * kBlock;
+
+  // Generate a non-repeating vertical luma texture across 8-pixel-wide columns
+  // using coprime vertical periods (256, 17, 257) so motion estimation locks
+  // onto the exact vertical displacement of each 64x64 superblock row.
+  auto pattern = [](int x, int y) -> uint8_t {
+    if (x >= 64) return static_cast<uint8_t>((y / 17) & 255);
+    switch ((x >> 3) & 3) {
+      case 0: return static_cast<uint8_t>(y & 255);
+      case 1: return static_cast<uint8_t>((y / 17) & 255);
+      case 2: return static_cast<uint8_t>((y / 257) & 255);
+      default: return static_cast<uint8_t>((y + (y / 257) * 73) & 255);
+    }
+  };
+
+  // Build the initial 128x16384 luma keyframe populated with pattern(x, y).
+  auto make_base_frame = [&]() {
+    std::vector<uint8_t> y(kWidth * kHeight);
+    for (int row = 0; row < kHeight; ++row) {
+      const int off = row * kWidth;
+      for (int col = 0; col < kWidth; ++col) {
+        y[off + col] = pattern(col, row);
+      }
+    }
+    return y;
+  };
+
+  // Build the next luma frame by shifting each 64x64 superblock row vertically
+  // relative to `prev`: block `b` shifts by `-b * ramp_step` pixels so adjacent
+  // rows differ by only `-ramp_step` while accumulating a large negative MV
+  // down the tall frame. When `trigger` is true, `kTargetBlock` instead shifts
+  // by +32 pixels so partition int-pro ME caches a positive MV (+256 in
+  // 1/8-pel) while block `kTargetBlock - 1` above supplies an extreme negative
+  // ref_mv.
+  auto make_delta_frame = [&](const std::vector<uint8_t> &prev, bool trigger,
+                              int ramp_step) {
+    std::vector<uint8_t> out(prev.size());
+    for (int block = 0; block < kHeight / kBlock; ++block) {
+      const int y0 = block * kBlock;
+      const int dy =
+          (trigger && block == kTargetBlock) ? 32 : -block * ramp_step;
+      for (int row = 0; row < kBlock; ++row) {
+        const int src_y = ((y0 + row + dy) % kHeight + kHeight) % kHeight;
+        memcpy(&out[(y0 + row) * kWidth], &prev[src_y * kWidth], kWidth);
+      }
+    }
+    return out;
+  };
+
+  // Flip the MSB of every 32nd luma sample to raise per-superblock source SAD
+  // (driving content_state_sb to kVeryHighSad so choose_partitioning() runs
+  // int-pro ME and enables sb_use_mv_part). When `preserve_target` is true,
+  // keep `kTargetBlock` unperturbed so its +32-pixel match stays clean.
+  auto perturb = [&](std::vector<uint8_t> &y, bool preserve_target) {
+    for (size_t i = 0; i < y.size(); i += 32) {
+      const int row = static_cast<int>(i / kWidth);
+      if (preserve_target && row >= kTargetY && row < kTargetY + kBlock) {
+        continue;
+      }
+      y[i] ^= 0x80;
+    }
+  };
+
+  vpx_codec_iface_t *const iface = vpx_codec_vp9_cx();
+  // Test speeds 8 and 9 where sb_use_mv_part is active in nonrd pickmode.
+  for (int speed : { 8, 9 }) {
+    SCOPED_TRACE(testing::Message() << "speed=" << speed);
+    vpx_codec_enc_cfg_t cfg;
+    ASSERT_EQ(vpx_codec_enc_config_default(iface, &cfg, 0), VPX_CODEC_OK);
+    cfg.g_w = kWidth;
+    cfg.g_h = kHeight;
+    cfg.g_timebase.num = 1;
+    cfg.g_timebase.den = 90000;
+    cfg.g_pass = VPX_RC_ONE_PASS;
+    cfg.g_lag_in_frames = 0;
+    cfg.g_threads = 1;
+    cfg.rc_end_usage = VPX_CBR;
+    cfg.rc_target_bitrate = 1000;
+    cfg.rc_min_quantizer = 8;
+    cfg.rc_max_quantizer = 52;
+    cfg.rc_undershoot_pct = 50;
+    cfg.rc_overshoot_pct = 50;
+    cfg.rc_buf_initial_sz = 500;
+    cfg.rc_buf_optimal_sz = 600;
+    cfg.rc_buf_sz = 1000;
+    cfg.kf_mode = VPX_KF_DISABLED;
+
+    vpx_codec_ctx_t enc;
+    ASSERT_EQ(vpx_codec_enc_init(&enc, iface, &cfg, 0), VPX_CODEC_OK);
+    ASSERT_EQ(vpx_codec_control(&enc, VP8E_SET_CPUUSED, speed), VPX_CODEC_OK);
+    ASSERT_EQ(vpx_codec_control(&enc, VP8E_SET_MAX_INTRA_BITRATE_PCT, 300),
+              VPX_CODEC_OK);
+    ASSERT_EQ(vpx_codec_control(&enc, VP9E_SET_AQ_MODE, 3), VPX_CODEC_OK);
+    ASSERT_EQ(
+        vpx_codec_control(&enc, VP9E_SET_TUNE_CONTENT, VP9E_CONTENT_SCREEN),
+        VPX_CODEC_OK);
+    ASSERT_EQ(vpx_codec_control(&enc, VP8E_SET_STATIC_THRESHOLD, 1),
+              VPX_CODEC_OK);
+
+    vpx_image_t *const img =
+        vpx_img_alloc(nullptr, VPX_IMG_FMT_I420, kWidth, kHeight, 16);
+    ASSERT_NE(img, nullptr);
+
+    std::vector<std::vector<uint8_t>> encoded_frames;
+    // Copy luma plane `y` into `img` (with neutral 128 chroma), encode one
+    // real-time VP9 frame at 1 fps (90 kHz timebase), and collect output
+    // bitstream packets for decode verification.
+    auto encode_frame = [&](const std::vector<uint8_t> &y, int idx,
+                            vpx_enc_frame_flags_t flags) {
+      for (int r = 0; r < kHeight; ++r) {
+        memcpy(img->planes[VPX_PLANE_Y] + r * img->stride[VPX_PLANE_Y],
+               &y[r * kWidth], kWidth);
+      }
+      for (int r = 0; r < kHeight / 2; ++r) {
+        memset(img->planes[VPX_PLANE_U] + r * img->stride[VPX_PLANE_U], 128,
+               kWidth / 2);
+        memset(img->planes[VPX_PLANE_V] + r * img->stride[VPX_PLANE_V], 128,
+               kWidth / 2);
+      }
+      ASSERT_EQ(vpx_codec_encode(&enc, img, idx * 90000LL, 90000, flags,
+                                 VPX_DL_REALTIME),
+                VPX_CODEC_OK)
+          << vpx_codec_error_detail(&enc);
+      vpx_codec_iter_t iter = nullptr;
+      const vpx_codec_cx_pkt_t *pkt;
+      while ((pkt = vpx_codec_get_cx_data(&enc, &iter)) != nullptr) {
+        if (pkt->kind == VPX_CODEC_CX_FRAME_PKT) {
+          const auto *buf = static_cast<const uint8_t *>(pkt->data.frame.buf);
+          encoded_frames.emplace_back(buf, buf + pkt->data.frame.sz);
+        }
+      }
+    };
+
+    std::vector<uint8_t> y = make_base_frame();
+    int idx = 0;
+    encode_frame(y, idx++, VPX_EFLAG_FORCE_KF);
+
+    // Ramp per-block vertical shift so block 253 reaches an extreme negative
+    // ref_mv before the trigger frame.
+    const int ramp_steps[] = { 1, 7, 8 };
+    for (int i = 0; i < 3; ++i) {
+      y = make_delta_frame(y, false, ramp_steps[i]);
+      if (i == 0) perturb(y, false);
+      encode_frame(y, idx++, 0);
+    }
+
+    // Shift target block +32 so partition int-pro ME caches a positive MV
+    // while its top neighbor supplies an extreme negative ref_mv.
+    y = make_delta_frame(y, true, 8);
+    perturb(y, true);
+    encode_frame(y, idx++, 0);
+
+    EXPECT_EQ(encoded_frames.size(), 5u);
+
+#if CONFIG_VP9_DECODER &&  \
+    (!CONFIG_SIZE_LIMIT || \
+     (DECODE_WIDTH_LIMIT >= 128 && DECODE_HEIGHT_LIMIT >= 16384))
+    // Verify the encoded stream decodes cleanly.
+    vpx_codec_ctx_t dec;
+    ASSERT_EQ(vpx_codec_dec_init(&dec, vpx_codec_vp9_dx(), nullptr, 0),
+              VPX_CODEC_OK);
+    for (const auto &frame : encoded_frames) {
+      EXPECT_EQ(
+          vpx_codec_decode(&dec, frame.data(),
+                           static_cast<unsigned int>(frame.size()), nullptr, 0),
+          VPX_CODEC_OK);
+    }
+    ASSERT_EQ(vpx_codec_destroy(&dec), VPX_CODEC_OK);
+#endif  // CONFIG_VP9_DECODER && (!CONFIG_SIZE_LIMIT || ...)
+
+    vpx_img_free(img);
+    ASSERT_EQ(vpx_codec_destroy(&enc), VPX_CODEC_OK);
+  }
+}
+
+// Sets an ROI map at one frame size and keeps encoding after
+// vpx_codec_enc_config_set() changes the frame size. The ROI map is only as
+// large as the frame it was set for, so ROI is disabled for frames of another
+// size, and a new map may be set for the new size. The output is decoded to
+// check that it stays consistent across the size changes.
+void EncodeWithRoiMapAcrossResize(int init_w, int init_h, int roi_w, int roi_h,
+                                  int new_w, int new_h, int aq_mode = 0,
+                                  bool skip_background = false) {
+  vpx_codec_iface_t *const iface = vpx_codec_vp9_cx();
+  vpx_codec_enc_cfg_t cfg;
+  ASSERT_EQ(vpx_codec_enc_config_default(iface, &cfg, 0), VPX_CODEC_OK);
+  cfg.g_w = init_w;
+  cfg.g_h = init_h;
+  cfg.g_lag_in_frames = 0;
+  cfg.g_pass = VPX_RC_ONE_PASS;
+  cfg.rc_end_usage = VPX_CBR;
+  cfg.rc_target_bitrate = 500;
+
+  vpx_codec_ctx_t enc;
+  ASSERT_EQ(vpx_codec_enc_init(&enc, iface, &cfg, 0), VPX_CODEC_OK);
+  ASSERT_EQ(vpx_codec_control(&enc, VP8E_SET_CPUUSED, 7), VPX_CODEC_OK);
+  ASSERT_EQ(vpx_codec_control(&enc, VP9E_SET_AQ_MODE, aq_mode), VPX_CODEC_OK);
+#if CONFIG_VP9_DECODER
+  vpx_codec_ctx_t dec;
+  ASSERT_EQ(vpx_codec_dec_init(&dec, vpx_codec_vp9_dx(), nullptr, 0),
+            VPX_CODEC_OK);
+#endif
+
+  libvpx_test::ACMRandom rng;
+  int pts = 0;
+  auto encode_frames = [&](int w, int h, int count) {
+    std::unique_ptr<vpx_image_t, decltype(&vpx_img_free)> img(
+        vpx_img_alloc(nullptr, VPX_IMG_FMT_I420, w, h, 1), &vpx_img_free);
+    ASSERT_NE(img, nullptr);
+    // Random texture, so that the ROI segments are coded differently.
+    for (int plane = 0; plane < 3; ++plane) {
+      const int shift = plane > 0;
+      for (int y = 0; y < (h + shift) >> shift; ++y) {
+        for (int x = 0; x < (w + shift) >> shift; ++x) {
+          img->planes[plane][y * img->stride[plane] + x] = rng.Rand8();
+        }
+      }
+    }
+    for (int i = 0; i < count; ++i) {
+      ASSERT_EQ(vpx_codec_encode(&enc, img.get(), pts++, 1, 0, VPX_DL_REALTIME),
+                VPX_CODEC_OK);
+      vpx_codec_iter_t iter = nullptr;
+      const vpx_codec_cx_pkt_t *pkt;
+      while ((pkt = vpx_codec_get_cx_data(&enc, &iter)) != nullptr) {
+        if (pkt->kind != VPX_CODEC_CX_FRAME_PKT) continue;
+#if CONFIG_VP9_DECODER
+        ASSERT_EQ(
+            vpx_codec_decode(
+                &dec, static_cast<const uint8_t *>(pkt->data.frame.buf),
+                static_cast<unsigned int>(pkt->data.frame.sz), nullptr, 0),
+            VPX_CODEC_OK);
+        vpx_codec_iter_t dec_iter = nullptr;
+        const vpx_image_t *const dec_img = vpx_codec_get_frame(&dec, &dec_iter);
+        ASSERT_NE(dec_img, nullptr);
+        vp9_ref_frame_t enc_ref = {};
+        enc_ref.idx = 0;
+        ASSERT_EQ(vpx_codec_control(&enc, VP9_GET_REFERENCE, &enc_ref),
+                  VPX_CODEC_OK);
+        ASSERT_EQ(enc_ref.img.d_w, dec_img->d_w);
+        ASSERT_EQ(enc_ref.img.d_h, dec_img->d_h);
+        for (int plane = 0; plane < 3; ++plane) {
+          const int shift = plane > 0;
+          const unsigned int plane_w = (dec_img->d_w + shift) >> shift;
+          const unsigned int plane_h = (dec_img->d_h + shift) >> shift;
+          for (unsigned int y = 0; y < plane_h; ++y) {
+            ASSERT_EQ(
+                memcmp(
+                    enc_ref.img.planes[plane] + y * enc_ref.img.stride[plane],
+                    dec_img->planes[plane] + y * dec_img->stride[plane],
+                    plane_w),
+                0);
+          }
+        }
+#endif
+      }
+    }
+  };
+  auto set_size = [&](int w, int h) {
+    cfg.g_w = w;
+    cfg.g_h = h;
+    ASSERT_EQ(vpx_codec_enc_config_set(&enc, &cfg), VPX_CODEC_OK);
+  };
+  auto set_roi_map = [&](int w, int h) {
+    // The ROI map is in 8x8 block units.
+    const unsigned int rows = (h + 7) >> 3;
+    const unsigned int cols = (w + 7) >> 3;
+    std::vector<uint8_t> roi_map(rows * cols);
+    for (size_t i = 0; i < roi_map.size(); ++i) {
+      roi_map[i] =
+          static_cast<uint8_t>((skip_background && i % 4 == 3) ? 3 : i & 1);
+    }
+    vpx_roi_map_t roi = {};
+    roi.rows = rows;
+    roi.cols = cols;
+    roi.roi_map = roi_map.data();
+    roi.delta_q[1] = -10;
+    // Segment 3 is the background that is skipped (BACKGROUND_SEG_SKIP_ID).
+    if (skip_background) roi.skip[3] = 1;
+    for (int i = 0; i < 8; ++i) roi.ref_frame[i] = -1;
+    ASSERT_EQ(vpx_codec_control(&enc, VP9E_SET_ROI_MAP, &roi), VPX_CODEC_OK);
+  };
+
+  ASSERT_NO_FATAL_FAILURE(encode_frames(init_w, init_h, 2));
+  if (roi_w != init_w || roi_h != init_h) {
+    ASSERT_NO_FATAL_FAILURE(set_size(roi_w, roi_h));
+    ASSERT_NO_FATAL_FAILURE(encode_frames(roi_w, roi_h, 2));
+  }
+  ASSERT_NO_FATAL_FAILURE(set_roi_map(roi_w, roi_h));
+  // Past the first 20 frames after the key frame
+  // (FRAMES_NO_SKIPPING_AFTER_KEY), when the skip segment is applied.
+  ASSERT_NO_FATAL_FAILURE(encode_frames(roi_w, roi_h, 22));
+
+  ASSERT_NO_FATAL_FAILURE(set_size(new_w, new_h));
+  ASSERT_NO_FATAL_FAILURE(encode_frames(new_w, new_h, 3));
+  // A map for the new size applies to it.
+  ASSERT_NO_FATAL_FAILURE(set_roi_map(new_w, new_h));
+  ASSERT_NO_FATAL_FAILURE(encode_frames(new_w, new_h, 3));
+  // Back to the first map's size: the second map does not describe it.
+  ASSERT_NO_FATAL_FAILURE(set_size(roi_w, roi_h));
+  ASSERT_NO_FATAL_FAILURE(encode_frames(roi_w, roi_h, 3));
+
+#if CONFIG_VP9_DECODER
+  ASSERT_EQ(vpx_codec_destroy(&dec), VPX_CODEC_OK);
+#endif
+  ASSERT_EQ(vpx_codec_destroy(&enc), VPX_CODEC_OK);
+}
+
+// The new frame size is larger than the initial one.
+TEST(EncodeAPI, Vp9RoiMapGrowFrameSize) {
+  EncodeWithRoiMapAcrossResize(64, 64, 64, 64, 640, 480);
+}
+
+// The new frame size is within the initial one, so the encoder's frame
+// buffers are not reallocated.
+TEST(EncodeAPI, Vp9RoiMapGrowFrameSizeWithinInitialSize) {
+  EncodeWithRoiMapAcrossResize(640, 480, 64, 64, 640, 480);
+}
+
+// A smaller frame size.
+TEST(EncodeAPI, Vp9RoiMapShrinkFrameSize) {
+  EncodeWithRoiMapAcrossResize(640, 480, 640, 480, 64, 64);
+}
+
+// With cyclic refresh, which ROI replaces, and a size change that does not
+// force a key frame.
+TEST(EncodeAPI, Vp9RoiMapCyclicRefreshResize) {
+  EncodeWithRoiMapAcrossResize(640, 480, 640, 480, 320, 240,
+                               /*aq_mode=*/3);
+}
+
+// With cyclic refresh and an ROI map that skips the background segment, which
+// turns cyclic refresh off.
+TEST(EncodeAPI, Vp9RoiMapCyclicRefreshSkipResize) {
+  EncodeWithRoiMapAcrossResize(640, 480, 640, 480, 320, 240,
+                               /*aq_mode=*/3, /*skip_background=*/true);
+}
+
+#if !CONFIG_REALTIME_ONLY
+// With variance AQ (aq_mode = 1), ensuring ROI is disabled on resize instead of
+// overriding AQ segment IDs in set_segment_index().
+TEST(EncodeAPI, Vp9RoiMapVarianceAqResize) {
+  EncodeWithRoiMapAcrossResize(640, 480, 640, 480, 320, 240,
+                               /*aq_mode=*/1);
+}
+#endif  // !CONFIG_REALTIME_ONLY
+#endif  // CONFIG_VP9_ENCODER
+
+#if VPX_TEST_CAN_EXHAUST_ADDRESS_SPACE
+#if (CONFIG_VP8_ENCODER && CONFIG_POSTPROC) || \
+    (CONFIG_VP9_ENCODER && CONFIG_VP9_POSTPROC)
+void RunPreviewPostProcAllocFailTest(vpx_codec_iface_t *iface) {
+  constexpr unsigned int kWidth = 32;
+  constexpr unsigned int kHeight = 32;
+
+  vpx_codec_enc_cfg_t cfg;
+  ASSERT_EQ(vpx_codec_enc_config_default(iface, &cfg, 0), VPX_CODEC_OK);
+  cfg.g_w = kWidth;
+  cfg.g_h = kHeight;
+  cfg.g_lag_in_frames = 0;
+
+  vpx_codec_ctx_t enc;
+  ASSERT_EQ(vpx_codec_enc_init(&enc, iface, &cfg, 0), VPX_CODEC_OK);
+  ASSERT_EQ(vpx_codec_control(&enc, VP8E_SET_CPUUSED, 8), VPX_CODEC_OK);
+
+  vp8_postproc_cfg_t pp = { VP8_DEBLOCK, 4, 0 };
+  ASSERT_EQ(vpx_codec_control(&enc, VP8_SET_POSTPROC, &pp), VPX_CODEC_OK);
+
+  vpx_image_t *const img =
+      CreateImage(VPX_BITS_8, VPX_IMG_FMT_I420, kWidth, kHeight);
+  ASSERT_NE(img, nullptr);
+  vpx_image_t *const ref_img =
+      CreateImage(VPX_BITS_8, VPX_IMG_FMT_I420, kWidth, kHeight);
+  ASSERT_NE(ref_img, nullptr);
+
+  ASSERT_EQ(vpx_codec_encode(&enc, img, 0, 1, 0, VPX_DL_REALTIME),
+            VPX_CODEC_OK);
+  EXPECT_NE(vpx_codec_get_preview_frame(&enc), nullptr);
+
+  pp.post_proc_flag = VP8_DEBLOCK | VP8_MFQE;
+  ASSERT_EQ(vpx_codec_control(&enc, VP8_SET_POSTPROC, &pp), VPX_CODEC_OK);
+  ASSERT_EQ(vpx_codec_encode(&enc, img, 1, 1, 0, VPX_DL_REALTIME),
+            VPX_CODEC_OK);
+
+  const vpx_image_t *oom_img = nullptr;
+  bool armed = false;
+  bool restored = false;
+  {
+    libvpx_test::ScopedAddressSpaceExhaustion exhaustion;
+    armed = exhaustion.IsArmed();
+    if (armed) {
+      oom_img = vpx_codec_get_preview_frame(&enc);
+    }
+    restored = exhaustion.Restore();
+  }
+  EXPECT_TRUE(armed);
+  EXPECT_TRUE(restored);
+  EXPECT_EQ(oom_img, nullptr);
+
+  vpx_ref_frame_t ref_frame = { VP8_LAST_FRAME, *ref_img };
+  EXPECT_EQ(vpx_codec_control(&enc, VP8_COPY_REFERENCE, &ref_frame),
+            VPX_CODEC_OK);
+  if (IsVP9(iface)) {
+    vp9_ref_frame_t vp9_ref = {};
+    EXPECT_EQ(vpx_codec_control(&enc, VP9_GET_REFERENCE, &vp9_ref),
+              VPX_CODEC_OK);
+    EXPECT_NE(vp9_ref.img.planes[VPX_PLANE_Y], nullptr);
+  }
+  vpx_img_free(ref_img);
+
+  // Verify the encoder preview remains usable after restoring memory limits.
+  ASSERT_EQ(vpx_codec_encode(&enc, img, 2, 1, 0, VPX_DL_REALTIME),
+            VPX_CODEC_OK);
+  EXPECT_NE(vpx_codec_get_preview_frame(&enc), nullptr);
+  if (IsVP9(iface)) {
+    vp9_ref_frame_t vp9_ref = {};
+    EXPECT_EQ(vpx_codec_control(&enc, VP9_GET_REFERENCE, &vp9_ref),
+              VPX_CODEC_OK);
+    EXPECT_NE(vp9_ref.img.planes[VPX_PLANE_Y], nullptr);
+  }
+
+  vpx_img_free(img);
+  ASSERT_EQ(vpx_codec_destroy(&enc), VPX_CODEC_OK);
+}
+#endif
+
+#if CONFIG_VP8_ENCODER && CONFIG_POSTPROC
+TEST(EncodeAPI, Vp8PreviewPostProcAllocFail) {
+  RunPreviewPostProcAllocFailTest(vpx_codec_vp8_cx());
+}
+#endif  // CONFIG_VP8_ENCODER && CONFIG_POSTPROC
+
+#if CONFIG_VP9_ENCODER && CONFIG_VP9_POSTPROC
+TEST(EncodeAPI, Vp9PreviewPostProcAllocFail) {
+  RunPreviewPostProcAllocFailTest(vpx_codec_vp9_cx());
+}
+#endif  // CONFIG_VP9_ENCODER && CONFIG_VP9_POSTPROC
+#endif  // VPX_TEST_CAN_EXHAUST_ADDRESS_SPACE
+
+#if CONFIG_VP9_ENCODER
+// Regression test for OOB read in NEWMV search on an unscaled LAST_FRAME
+// inter-layer reference after disabling and re-enabling the top spatial layer.
+// Bug: 590961992.
+TEST(EncodeAPI, Vp9SvcLastInterLayerNewmvScreenContent) {
+  const vpx_codec_iface_t *const iface = vpx_codec_vp9_cx();
+  vpx_codec_enc_cfg_t cfg = {};
+  ASSERT_EQ(vpx_codec_enc_config_default(iface, &cfg, 0), VPX_CODEC_OK);
+  cfg.g_w = 960;
+  cfg.g_h = 540;
+  cfg.g_timebase.num = 1;
+  cfg.g_timebase.den = 30;
+  cfg.g_lag_in_frames = 0;
+  cfg.g_pass = VPX_RC_ONE_PASS;
+  cfg.rc_end_usage = VPX_CBR;
+  cfg.rc_buf_initial_sz = 500;
+  cfg.rc_buf_optimal_sz = 600;
+  cfg.rc_buf_sz = 1000;
+  cfg.rc_min_quantizer = 2;
+  cfg.rc_max_quantizer = 56;
+  cfg.rc_dropframe_thresh = 30;
+  cfg.rc_target_bitrate = 1500;
+  cfg.g_threads = 1;
+  cfg.ss_number_layers = 2;
+  cfg.ts_number_layers = 1;
+  cfg.temporal_layering_mode = VP9E_TEMPORAL_LAYERING_MODE_BYPASS;
+  cfg.ss_target_bitrate[0] = 500;
+  cfg.ss_target_bitrate[1] = 1000;
+  cfg.layer_target_bitrate[0] = 500;
+  cfg.layer_target_bitrate[1] = 1000;
+  cfg.ts_rate_decimator[0] = 1;
+
+  vpx_codec_ctx_t enc;
+  ASSERT_EQ(vpx_codec_enc_init(&enc, iface, &cfg, 0), VPX_CODEC_OK);
+  ASSERT_EQ(vpx_codec_control(&enc, VP8E_SET_CPUUSED, 8), VPX_CODEC_OK);
+  ASSERT_EQ(vpx_codec_control(&enc, VP9E_SET_AQ_MODE, 3), VPX_CODEC_OK);
+  ASSERT_EQ(vpx_codec_control(&enc, VP9E_SET_TUNE_CONTENT, VP9E_CONTENT_SCREEN),
+            VPX_CODEC_OK);
+
+  vpx_svc_extra_cfg_t svc_cfg = {};
+  for (int i = 0; i < 2; ++i) {
+    svc_cfg.max_quantizers[i] = 56;
+    svc_cfg.min_quantizers[i] = 2;
+    svc_cfg.speed_per_layer[i] = 8;
+  }
+  svc_cfg.scaling_factor_num[0] = 1;
+  svc_cfg.scaling_factor_den[0] = 2;
+  svc_cfg.scaling_factor_num[1] = 1;
+  svc_cfg.scaling_factor_den[1] = 1;
+  ASSERT_EQ(vpx_codec_control(&enc, VP9E_SET_SVC_PARAMETERS, &svc_cfg),
+            VPX_CODEC_OK);
+  ASSERT_EQ(vpx_codec_control(&enc, VP9E_SET_SVC, 1), VPX_CODEC_OK);
+
+  // Deterministic noise + +/-delta 1px checkerboard: averages out on 2x
+  // downsampled SL0 (so SL0 stays static and picks (0, 0) base MVs) while
+  // varying SL1 each frame (so SL1 does not early-exit NEWMV search).
+  auto fill_frame = [](vpx_image_t *img, int delta) {
+    const int w = img->d_w, h = img->d_h;
+    uint32_t s = 0x13572468u;
+    for (int y = 0; y < h; ++y) {
+      uint8_t *row = img->planes[0] + y * img->stride[0];
+      for (int x = 0; x < w; ++x) {
+        s = (s >> 1) ^ ((s & 1) ? 0x80200003u : 0u);
+        const int base = 100 + static_cast<int>(s % 56);
+        const int offset = ((x + y) & 1) ? delta : -delta;
+        row[x] = static_cast<uint8_t>(base + offset);
+      }
+    }
+    for (int p = 1; p < 3; ++p) {
+      const int cw = (w + 1) >> 1;
+      const int ch = (h + 1) >> 1;
+      for (int y = 0; y < ch; ++y) {
+        memset(img->planes[p] + y * img->stride[p], 128, cw);
+      }
+    }
+  };
+
+  vpx_image_t *img_full = CreateImage(VPX_BITS_8, VPX_IMG_FMT_I420, 960, 540);
+  vpx_image_t *img_half = CreateImage(VPX_BITS_8, VPX_IMG_FMT_I420, 480, 270);
+  ASSERT_NE(img_full, nullptr);
+  ASSERT_NE(img_half, nullptr);
+
+  vpx_codec_pts_t pts = 0;
+  auto encode_layer = [&](vpx_image_t *img, int sid,
+                          vpx_svc_ref_frame_config_t &ref_cfg,
+                          vpx_enc_frame_flags_t flags) {
+    vpx_svc_layer_id_t layer_id = {};
+    layer_id.spatial_layer_id = sid;
+    ASSERT_EQ(vpx_codec_control(&enc, VP9E_SET_SVC_LAYER_ID, &layer_id),
+              VPX_CODEC_OK);
+    ASSERT_EQ(vpx_codec_control(&enc, VP9E_SET_SVC_REF_FRAME_CONFIG, &ref_cfg),
+              VPX_CODEC_OK);
+    ASSERT_EQ(vpx_codec_encode(&enc, img, pts, 1, flags, VPX_DL_REALTIME),
+              VPX_CODEC_OK);
+  };
+
+  // Encode 2 superframes with both spatial layers active.
+  for (int f = 0; f < 2; ++f) {
+    fill_frame(img_full, (f & 1) ? 100 : 20);
+    vpx_svc_ref_frame_config_t ref_cfg = {};
+    ref_cfg.lst_fb_idx[0] = 0;
+    ref_cfg.reference_last[0] = (f > 0) ? 1 : 0;
+    ref_cfg.update_buffer_slot[0] = (1 << 0);
+    ref_cfg.lst_fb_idx[1] = 0;
+    ref_cfg.reference_last[1] = 1;
+    ref_cfg.gld_fb_idx[1] = 1;
+    ref_cfg.reference_golden[1] = (f > 0) ? 1 : 0;
+    ref_cfg.update_buffer_slot[1] = (1 << 1);
+    ASSERT_NO_FATAL_FAILURE(
+        encode_layer(img_full, 0, ref_cfg, (f == 0) ? VPX_EFLAG_FORCE_KF : 0));
+    ASSERT_NO_FATAL_FAILURE(encode_layer(img_full, 1, ref_cfg, 0));
+    ++pts;
+  }
+
+  // Disable top spatial layer (SL0 becomes 1/1, resetting its phase to 0).
+  cfg.g_w = 480;
+  cfg.g_h = 270;
+  cfg.rc_target_bitrate = 500;
+  cfg.ss_target_bitrate[1] = 0;
+  cfg.layer_target_bitrate[1] = 0;
+  svc_cfg.scaling_factor_num[0] = 1;
+  svc_cfg.scaling_factor_den[0] = 1;
+  svc_cfg.scaling_factor_num[1] = 1;
+  svc_cfg.scaling_factor_den[1] = 1;
+  ASSERT_EQ(vpx_codec_enc_config_set(&enc, &cfg), VPX_CODEC_OK);
+  ASSERT_EQ(vpx_codec_control(&enc, VP9E_SET_SVC_PARAMETERS, &svc_cfg),
+            VPX_CODEC_OK);
+
+  for (int f = 0; f < 2; ++f) {
+    fill_frame(img_half, 0);
+    vpx_svc_ref_frame_config_t ref_cfg = {};
+    ref_cfg.lst_fb_idx[0] = 0;
+    ref_cfg.reference_last[0] = 1;
+    ref_cfg.update_buffer_slot[0] = (1 << 0);
+    ASSERT_NO_FATAL_FAILURE(encode_layer(img_half, 0, ref_cfg, 0));
+    ++pts;
+  }
+
+  // Re-enable top spatial layer; both LAST and GOLDEN reference SL0 so
+  // inter_layer_ref is overwritten to GOLDEN_FRAME, leaving
+  // force_mv_inter_layer == 0 on LAST_FRAME even when phase resets to 8.
+  cfg.g_w = 960;
+  cfg.g_h = 540;
+  cfg.rc_target_bitrate = 4000;
+  cfg.ss_target_bitrate[0] = 500;
+  cfg.ss_target_bitrate[1] = 3500;
+  cfg.layer_target_bitrate[0] = 500;
+  cfg.layer_target_bitrate[1] = 3500;
+  svc_cfg.scaling_factor_num[0] = 1;
+  svc_cfg.scaling_factor_den[0] = 2;
+  svc_cfg.scaling_factor_num[1] = 1;
+  svc_cfg.scaling_factor_den[1] = 1;
+  ASSERT_EQ(vpx_codec_enc_config_set(&enc, &cfg), VPX_CODEC_OK);
+  ASSERT_EQ(vpx_codec_control(&enc, VP9E_SET_SVC_PARAMETERS, &svc_cfg),
+            VPX_CODEC_OK);
+
+  for (int f = 0; f < 4; ++f) {
+    fill_frame(img_full, (f & 1) ? 100 : 20);
+    vpx_svc_ref_frame_config_t ref_cfg = {};
+    ref_cfg.lst_fb_idx[0] = 0;
+    ref_cfg.reference_last[0] = 1;
+    ref_cfg.update_buffer_slot[0] = (1 << 0);
+    ref_cfg.lst_fb_idx[1] = 0;
+    ref_cfg.reference_last[1] = 1;
+    ref_cfg.gld_fb_idx[1] = 0;
+    ref_cfg.reference_golden[1] = 1;
+    ref_cfg.update_buffer_slot[1] = (1 << 1);
+    ASSERT_NO_FATAL_FAILURE(encode_layer(img_full, 0, ref_cfg, 0));
+    ASSERT_NO_FATAL_FAILURE(encode_layer(img_full, 1, ref_cfg, 0));
+    ++pts;
+  }
+
+  vpx_img_free(img_full);
+  vpx_img_free(img_half);
+  ASSERT_EQ(vpx_codec_destroy(&enc), VPX_CODEC_OK);
+}
+
+TEST(EncodeAPI, Vp9ExternalDownwardResizeNonAligned4Threads) {
+  vpx_codec_enc_cfg_t cfg;
+  ASSERT_EQ(vpx_codec_enc_config_default(vpx_codec_vp9_cx(), &cfg, 0),
+            VPX_CODEC_OK);
+  cfg.g_w = 640;
+  cfg.g_h = 480;
+  cfg.g_threads = 4;
+  cfg.g_lag_in_frames = 0;
+  cfg.rc_end_usage = VPX_CBR;
+  cfg.rc_target_bitrate = 500;
+  cfg.kf_mode = VPX_KF_AUTO;
+  cfg.kf_min_dist = 10;
+  cfg.kf_max_dist = 10;
+
+  vpx_codec_ctx_t enc;
+  ASSERT_EQ(vpx_codec_enc_init(&enc, vpx_codec_vp9_cx(), &cfg, 0),
+            VPX_CODEC_OK);
+  ASSERT_EQ(vpx_codec_control(&enc, VP8E_SET_CPUUSED, 6), VPX_CODEC_OK);
+  ASSERT_EQ(vpx_codec_control(&enc, VP9E_SET_ROW_MT, 1), VPX_CODEC_OK);
+
+  libvpx_test::ACMRandom rnd(libvpx_test::ACMRandom::DeterministicSeed());
+  auto encode_frames = [&](unsigned int w, unsigned int h, int start_pts,
+                           int count) {
+    std::unique_ptr<vpx_image_t, decltype(&vpx_img_free)> img(
+        vpx_img_alloc(nullptr, VPX_IMG_FMT_I420, w, h, 1), vpx_img_free);
+    ASSERT_NE(img, nullptr);
+    const unsigned int uv_w = (w + 1) >> 1;
+    const unsigned int uv_h = (h + 1) >> 1;
+    for (int f = 0; f < count; ++f) {
+      for (unsigned int y = 0; y < h; ++y) {
+        for (unsigned int x = 0; x < w; ++x) {
+          img->planes[VPX_PLANE_Y][y * img->stride[VPX_PLANE_Y] + x] =
+              rnd.Rand8();
+        }
+      }
+      for (unsigned int y = 0; y < uv_h; ++y) {
+        for (unsigned int x = 0; x < uv_w; ++x) {
+          img->planes[VPX_PLANE_U][y * img->stride[VPX_PLANE_U] + x] =
+              rnd.Rand8();
+          img->planes[VPX_PLANE_V][y * img->stride[VPX_PLANE_V] + x] =
+              rnd.Rand8();
+        }
+      }
+      ASSERT_EQ(vpx_codec_encode(&enc, img.get(), start_pts + f, 1, 0,
+                                 VPX_DL_REALTIME),
+                VPX_CODEC_OK);
+      vpx_codec_iter_t iter = nullptr;
+      while (vpx_codec_get_cx_data(&enc, &iter) != nullptr) {
+      }
+    }
+  };
+
+  ASSERT_NO_FATAL_FAILURE(encode_frames(640, 480, 0, 15));
+  cfg.g_w = 317;
+  cfg.g_h = 235;
+  ASSERT_EQ(vpx_codec_enc_config_set(&enc, &cfg), VPX_CODEC_OK);
+  ASSERT_NO_FATAL_FAILURE(encode_frames(317, 235, 15, 25));
+
+  ASSERT_EQ(vpx_codec_destroy(&enc), VPX_CODEC_OK);
+}
+
+#if CONFIG_VP9_HIGHBITDEPTH
+// Regression test for signed 32-bit overflow in x_q4 during 10-bit resize
+// (11587x9 -> 11587x8). Bug: 591194936.
+TEST(EncodeAPI, Vp9HighbdResizeLargeWidthPhaseOverflow) {
+  const vpx_codec_iface_t *const iface = vpx_codec_vp9_cx();
+  vpx_codec_enc_cfg_t cfg = {};
+  ASSERT_EQ(vpx_codec_enc_config_default(iface, &cfg, 0), VPX_CODEC_OK);
+  cfg.g_profile = 2;
+  cfg.g_bit_depth = VPX_BITS_10;
+  cfg.g_input_bit_depth = 10;
+  cfg.g_w = 11587;
+  cfg.g_h = 9;
+  cfg.g_timebase.num = 1;
+  cfg.g_timebase.den = 30;
+  cfg.g_lag_in_frames = 0;
+  cfg.g_pass = VPX_RC_ONE_PASS;
+  cfg.rc_end_usage = VPX_CBR;
+  cfg.rc_target_bitrate = 1000;
+  cfg.ss_number_layers = 1;
+  cfg.ts_number_layers = 2;
+  cfg.ts_rate_decimator[0] = 2;
+  cfg.ts_rate_decimator[1] = 1;
+  cfg.ts_periodicity = 2;
+  cfg.ts_layer_id[0] = 0;
+  cfg.ts_layer_id[1] = 1;
+  cfg.ts_target_bitrate[0] = 600;
+  cfg.ts_target_bitrate[1] = 1000;
+
+  vpx_codec_ctx_t enc;
+  ASSERT_EQ(vpx_codec_enc_init(&enc, iface, &cfg, VPX_CODEC_USE_HIGHBITDEPTH),
+            VPX_CODEC_OK);
+  ASSERT_EQ(vpx_codec_control(&enc, VP8E_SET_CPUUSED, 7), VPX_CODEC_OK);
+
+  vpx_svc_extra_cfg_t svc_cfg = {};
+  svc_cfg.max_quantizers[0] = 56;
+  svc_cfg.min_quantizers[0] = 2;
+  svc_cfg.max_quantizers[1] = 56;
+  svc_cfg.min_quantizers[1] = 2;
+  svc_cfg.scaling_factor_num[0] = 1;
+  svc_cfg.scaling_factor_den[0] = 1;
+  svc_cfg.speed_per_layer[0] = 7;
+  ASSERT_EQ(vpx_codec_control(&enc, VP9E_SET_SVC_PARAMETERS, &svc_cfg),
+            VPX_CODEC_OK);
+  ASSERT_EQ(vpx_codec_control(&enc, VP9E_SET_SVC, 1), VPX_CODEC_OK);
+
+  // Encode initial 11587x9 frame to populate reference buffer.
+  vpx_image_t *img9 = CreateImage(VPX_BITS_10, VPX_IMG_FMT_I42016, 11587, 9);
+  ASSERT_NE(img9, nullptr);
+  ASSERT_EQ(vpx_codec_encode(&enc, img9, 0, 1, 0, VPX_DL_REALTIME),
+            VPX_CODEC_OK);
+  vpx_img_free(img9);
+
+  // Shrink height to 8; triggers scale_and_extend_frame() at width 11587.
+  cfg.g_h = 8;
+  ASSERT_EQ(vpx_codec_enc_config_set(&enc, &cfg), VPX_CODEC_OK);
+  ASSERT_EQ(vpx_codec_control(&enc, VP9E_SET_SVC_PARAMETERS, &svc_cfg),
+            VPX_CODEC_OK);
+  ASSERT_EQ(vpx_codec_control(&enc, VP9E_SET_SVC, 1), VPX_CODEC_OK);
+
+  vpx_image_t *img8 = CreateImage(VPX_BITS_10, VPX_IMG_FMT_I42016, 11587, 8);
+  ASSERT_NE(img8, nullptr);
+  ASSERT_EQ(vpx_codec_encode(&enc, img8, 1, 1, 0, VPX_DL_REALTIME),
+            VPX_CODEC_OK);
+  vpx_img_free(img8);
+
+  ASSERT_EQ(vpx_codec_destroy(&enc), VPX_CODEC_OK);
+}
+#endif  // CONFIG_VP9_HIGHBITDEPTH
+
+#if CONFIG_VP9_DECODER
+TEST(EncodeAPI, Vp9SvcScaleSubsamplingChroma) {
+  struct Case {
+    vpx_img_fmt_t fmt;
+    vpx_bit_depth_t bit_depth;
+    unsigned int profile;
+  };
+  const Case cases[] = {
+    { VPX_IMG_FMT_I422, VPX_BITS_8, 1 },
+    { VPX_IMG_FMT_I440, VPX_BITS_8, 1 },
+    { VPX_IMG_FMT_I444, VPX_BITS_8, 1 },
+#if CONFIG_VP9_HIGHBITDEPTH
+    { VPX_IMG_FMT_I42216, VPX_BITS_10, 3 },
+    { VPX_IMG_FMT_I44016, VPX_BITS_10, 3 },
+    { VPX_IMG_FMT_I44416, VPX_BITS_10, 3 },
+    { VPX_IMG_FMT_I42216, VPX_BITS_12, 3 },
+    { VPX_IMG_FMT_I44016, VPX_BITS_12, 3 },
+    { VPX_IMG_FMT_I44416, VPX_BITS_12, 3 },
+#endif
+  };
+
+  const unsigned int src_w = 128;
+  const unsigned int src_h = 96;
+  // 5/8 scaling (80x60) exercises the general path in both
+  // vp9_scale_and_extend_frame_c() and highbd scale_and_extend_frame().
+  const unsigned int sl0_w = 80;
+  const unsigned int sl0_h = 60;
+
+  for (const Case &c : cases) {
+    vpx_codec_enc_cfg_t cfg;
+    ASSERT_EQ(vpx_codec_enc_config_default(vpx_codec_vp9_cx(), &cfg, 0),
+              VPX_CODEC_OK);
+    cfg.g_profile = c.profile;
+    cfg.g_w = src_w;
+    cfg.g_h = src_h;
+    cfg.g_bit_depth = c.bit_depth;
+    cfg.g_input_bit_depth = c.bit_depth;
+    cfg.g_lag_in_frames = 0;
+    cfg.rc_end_usage = VPX_CBR;
+    cfg.rc_target_bitrate = 500;
+    cfg.ss_number_layers = 2;
+    cfg.ts_number_layers = 1;
+    cfg.ss_target_bitrate[0] = 500;
+    cfg.ss_target_bitrate[1] = 0;
+    cfg.ts_target_bitrate[0] = 500;
+    cfg.layer_target_bitrate[0] = 500;
+    cfg.layer_target_bitrate[1] = 0;
+
+    const bool highbd = c.bit_depth > VPX_BITS_8;
+    vpx_codec_ctx_t enc = {};
+    ASSERT_EQ(vpx_codec_enc_init(&enc, vpx_codec_vp9_cx(), &cfg,
+                                 highbd ? VPX_CODEC_USE_HIGHBITDEPTH : 0),
+              VPX_CODEC_OK);
+    std::unique_ptr<vpx_codec_ctx_t, decltype(&vpx_codec_destroy)> enc_guard(
+        &enc, vpx_codec_destroy);
+    ASSERT_EQ(vpx_codec_control(&enc, VP8E_SET_CPUUSED, 6), VPX_CODEC_OK);
+
+    vpx_svc_extra_cfg_t svc_cfg = {};
+    for (int i = 0; i < VPX_MAX_LAYERS; ++i) {
+      svc_cfg.max_quantizers[i] = 58;
+      svc_cfg.min_quantizers[i] = 2;
+      svc_cfg.scaling_factor_num[i] = 1;
+      svc_cfg.scaling_factor_den[i] = 1;
+    }
+    svc_cfg.scaling_factor_num[0] = 5;
+    svc_cfg.scaling_factor_den[0] = 8;
+    ASSERT_EQ(vpx_codec_control(&enc, VP9E_SET_SVC_PARAMETERS, &svc_cfg),
+              VPX_CODEC_OK);
+    ASSERT_EQ(vpx_codec_control(&enc, VP9E_SET_SVC, 1), VPX_CODEC_OK);
+
+    vpx_codec_ctx_t dec = {};
+    ASSERT_EQ(vpx_codec_dec_init(&dec, vpx_codec_vp9_dx(), nullptr, 0),
+              VPX_CODEC_OK);
+    std::unique_ptr<vpx_codec_ctx_t, decltype(&vpx_codec_destroy)> dec_guard(
+        &dec, vpx_codec_destroy);
+
+    std::unique_ptr<vpx_image_t, decltype(&vpx_img_free)> img(
+        vpx_img_alloc(nullptr, c.fmt, src_w, src_h, 1), vpx_img_free);
+    ASSERT_NE(img, nullptr);
+    const int y_val = 128;
+    const int uv_val = 1 << (c.bit_depth - 1);
+    const unsigned int uv_w =
+        (img->d_w + img->x_chroma_shift) >> img->x_chroma_shift;
+    const unsigned int uv_h =
+        (img->d_h + img->y_chroma_shift) >> img->y_chroma_shift;
+    if (highbd) {
+      for (unsigned int y = 0; y < img->d_h; ++y) {
+        uint16_t *row = reinterpret_cast<uint16_t *>(
+            img->planes[VPX_PLANE_Y] + y * img->stride[VPX_PLANE_Y]);
+        for (unsigned int x = 0; x < img->d_w; ++x) row[x] = y_val;
+      }
+      for (unsigned int y = 0; y < uv_h; ++y) {
+        uint16_t *u_row = reinterpret_cast<uint16_t *>(
+            img->planes[VPX_PLANE_U] + y * img->stride[VPX_PLANE_U]);
+        uint16_t *v_row = reinterpret_cast<uint16_t *>(
+            img->planes[VPX_PLANE_V] + y * img->stride[VPX_PLANE_V]);
+        for (unsigned int x = 0; x < uv_w; ++x) {
+          u_row[x] = uv_val;
+          v_row[x] = uv_val;
+        }
+      }
+    } else {
+      for (unsigned int y = 0; y < img->d_h; ++y) {
+        memset(img->planes[VPX_PLANE_Y] + y * img->stride[VPX_PLANE_Y], y_val,
+               img->d_w);
+      }
+      for (unsigned int y = 0; y < uv_h; ++y) {
+        memset(img->planes[VPX_PLANE_U] + y * img->stride[VPX_PLANE_U], uv_val,
+               uv_w);
+        memset(img->planes[VPX_PLANE_V] + y * img->stride[VPX_PLANE_V], uv_val,
+               uv_w);
+      }
+    }
+
+    EXPECT_EQ(vpx_codec_encode(&enc, img.get(), 0, 1, 0, VPX_DL_REALTIME),
+              VPX_CODEC_OK);
+    vpx_codec_iter_t iter = nullptr;
+    const vpx_codec_cx_pkt_t *pkt = nullptr;
+    bool checked_sl0 = false;
+    while ((pkt = vpx_codec_get_cx_data(&enc, &iter)) != nullptr) {
+      if (pkt->kind == VPX_CODEC_CX_FRAME_PKT) {
+        EXPECT_EQ(
+            vpx_codec_decode(
+                &dec, static_cast<const uint8_t *>(pkt->data.frame.buf),
+                static_cast<unsigned int>(pkt->data.frame.sz), nullptr, 0),
+            VPX_CODEC_OK);
+        vpx_codec_iter_t dec_iter = nullptr;
+        vpx_image_t *dimg = nullptr;
+        while ((dimg = vpx_codec_get_frame(&dec, &dec_iter)) != nullptr) {
+          if (dimg->d_w != sl0_w || dimg->d_h != sl0_h) continue;
+          checked_sl0 = true;
+          const unsigned int d_uv_w =
+              (dimg->d_w + dimg->x_chroma_shift) >> dimg->x_chroma_shift;
+          const unsigned int d_uv_h =
+              (dimg->d_h + dimg->y_chroma_shift) >> dimg->y_chroma_shift;
+          bool mismatch = false;
+          for (int p = 1; p <= 2 && !mismatch; ++p) {
+            for (unsigned int y = 0; y < d_uv_h && !mismatch; ++y) {
+              for (unsigned int x = 0; x < d_uv_w; ++x) {
+                const int got =
+                    highbd ? reinterpret_cast<const uint16_t *>(
+                                 dimg->planes[p] + y * dimg->stride[p])[x]
+                           : dimg->planes[p][y * dimg->stride[p] + x];
+                if (got != uv_val) {
+                  ADD_FAILURE()
+                      << "Chroma plane " << p << " mismatch at (" << x << ", "
+                      << y << "): got " << got << ", expected " << uv_val
+                      << " (fmt=" << c.fmt << ", bd=" << c.bit_depth << ")";
+                  mismatch = true;
+                  break;
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+    EXPECT_TRUE(checked_sl0);
+  }
+}
+#endif  // CONFIG_VP9_DECODER
+
+TEST(EncodeAPI, Vp9SvcScaleSubsamplingSwitch) {
+  struct SwitchCase {
+    vpx_img_fmt_t fmt0;
+    unsigned int profile0, w0, h0;
+    vpx_img_fmt_t fmt1;
+    unsigned int profile1, w1, h1;
+    vpx_bit_depth_t bit_depth;
+    int scale_num, scale_den;
+  };
+  const SwitchCase cases[] = {
+    { VPX_IMG_FMT_I444, 1, 128, 96, VPX_IMG_FMT_I422, 1, 128, 96, VPX_BITS_8, 5,
+      8 },
+    { VPX_IMG_FMT_I444, 1, 128, 96, VPX_IMG_FMT_I420, 0, 1024, 768, VPX_BITS_8,
+      5, 8 },
+    { VPX_IMG_FMT_I420, 0, 512, 384, VPX_IMG_FMT_I444, 1, 512, 384, VPX_BITS_8,
+      1, 2 },
+#if CONFIG_VP9_HIGHBITDEPTH
+    { VPX_IMG_FMT_I44416, 3, 128, 96, VPX_IMG_FMT_I42216, 3, 128, 96,
+      VPX_BITS_10, 5, 8 },
+    { VPX_IMG_FMT_I44416, 3, 128, 96, VPX_IMG_FMT_I42016, 2, 512, 384,
+      VPX_BITS_10, 5, 8 },
+#endif
+  };
+
+  auto alloc_and_fill = [](vpx_img_fmt_t fmt, unsigned int w, unsigned int h,
+                           vpx_bit_depth_t bd) {
+    std::unique_ptr<vpx_image_t, decltype(&vpx_img_free)> img(
+        vpx_img_alloc(nullptr, fmt, w, h, 1), vpx_img_free);
+    if (!img) return img;
+    const bool highbd = bd > VPX_BITS_8;
+    const int val = 1 << (bd - 1);
+    const unsigned int uv_w =
+        (img->d_w + img->x_chroma_shift) >> img->x_chroma_shift;
+    const unsigned int uv_h =
+        (img->d_h + img->y_chroma_shift) >> img->y_chroma_shift;
+    if (highbd) {
+      for (unsigned int y = 0; y < img->d_h; ++y) {
+        uint16_t *row = reinterpret_cast<uint16_t *>(
+            img->planes[VPX_PLANE_Y] + y * img->stride[VPX_PLANE_Y]);
+        for (unsigned int x = 0; x < img->d_w; ++x) row[x] = val;
+      }
+      for (unsigned int y = 0; y < uv_h; ++y) {
+        uint16_t *u_row = reinterpret_cast<uint16_t *>(
+            img->planes[VPX_PLANE_U] + y * img->stride[VPX_PLANE_U]);
+        uint16_t *v_row = reinterpret_cast<uint16_t *>(
+            img->planes[VPX_PLANE_V] + y * img->stride[VPX_PLANE_V]);
+        for (unsigned int x = 0; x < uv_w; ++x) {
+          u_row[x] = val;
+          v_row[x] = val;
+        }
+      }
+    } else {
+      for (unsigned int y = 0; y < img->d_h; ++y) {
+        memset(img->planes[VPX_PLANE_Y] + y * img->stride[VPX_PLANE_Y], val,
+               img->d_w);
+      }
+      for (unsigned int y = 0; y < uv_h; ++y) {
+        memset(img->planes[VPX_PLANE_U] + y * img->stride[VPX_PLANE_U], val,
+               uv_w);
+        memset(img->planes[VPX_PLANE_V] + y * img->stride[VPX_PLANE_V], val,
+               uv_w);
+      }
+    }
+    return img;
+  };
+
+  for (const SwitchCase &c : cases) {
+    vpx_codec_enc_cfg_t cfg;
+    ASSERT_EQ(vpx_codec_enc_config_default(vpx_codec_vp9_cx(), &cfg, 0),
+              VPX_CODEC_OK);
+    cfg.g_profile = c.profile0;
+    cfg.g_w = c.w0;
+    cfg.g_h = c.h0;
+    cfg.g_bit_depth = c.bit_depth;
+    cfg.g_input_bit_depth = c.bit_depth;
+    cfg.g_lag_in_frames = 0;
+    cfg.rc_end_usage = VPX_CBR;
+    cfg.rc_target_bitrate = 500;
+    cfg.ss_number_layers = 2;
+    cfg.ts_number_layers = 1;
+    cfg.ss_target_bitrate[0] = 250;
+    cfg.ss_target_bitrate[1] = 250;
+    cfg.ts_target_bitrate[0] = 500;
+    cfg.layer_target_bitrate[0] = 250;
+    cfg.layer_target_bitrate[1] = 250;
+
+    const bool highbd = c.bit_depth > VPX_BITS_8;
+    vpx_codec_ctx_t enc = {};
+    ASSERT_EQ(vpx_codec_enc_init(&enc, vpx_codec_vp9_cx(), &cfg,
+                                 highbd ? VPX_CODEC_USE_HIGHBITDEPTH : 0),
+              VPX_CODEC_OK);
+    std::unique_ptr<vpx_codec_ctx_t, decltype(&vpx_codec_destroy)> enc_guard(
+        &enc, vpx_codec_destroy);
+    ASSERT_EQ(vpx_codec_control(&enc, VP8E_SET_CPUUSED, 6), VPX_CODEC_OK);
+    ASSERT_EQ(
+        vpx_codec_control(&enc, VP9E_SET_TUNE_CONTENT, VP9E_CONTENT_SCREEN),
+        VPX_CODEC_OK);
+
+    vpx_svc_extra_cfg_t svc_cfg = {};
+    for (int i = 0; i < VPX_MAX_LAYERS; ++i) {
+      svc_cfg.max_quantizers[i] = 58;
+      svc_cfg.min_quantizers[i] = 2;
+      svc_cfg.scaling_factor_num[i] = 1;
+      svc_cfg.scaling_factor_den[i] = 1;
+    }
+    svc_cfg.scaling_factor_num[0] = c.scale_num;
+    svc_cfg.scaling_factor_den[0] = c.scale_den;
+    ASSERT_EQ(vpx_codec_control(&enc, VP9E_SET_SVC_PARAMETERS, &svc_cfg),
+              VPX_CODEC_OK);
+    ASSERT_EQ(vpx_codec_control(&enc, VP9E_SET_SVC, 1), VPX_CODEC_OK);
+
+    auto img0 = alloc_and_fill(c.fmt0, c.w0, c.h0, c.bit_depth);
+    ASSERT_NE(img0, nullptr);
+    ASSERT_EQ(vpx_codec_encode(&enc, img0.get(), 0, 1, 0, VPX_DL_REALTIME),
+              VPX_CODEC_OK);
+    vpx_codec_iter_t iter = nullptr;
+    while (vpx_codec_get_cx_data(&enc, &iter) != nullptr) {
+    }
+
+    if (c.profile1 != c.profile0 || c.w1 != c.w0 || c.h1 != c.h0) {
+      cfg.g_profile = c.profile1;
+      cfg.g_w = c.w1;
+      cfg.g_h = c.h1;
+      ASSERT_EQ(vpx_codec_enc_config_set(&enc, &cfg), VPX_CODEC_OK);
+    }
+
+    auto img1 = alloc_and_fill(c.fmt1, c.w1, c.h1, c.bit_depth);
+    ASSERT_NE(img1, nullptr);
+    ASSERT_EQ(vpx_codec_encode(&enc, img1.get(), 1, 1, 0, VPX_DL_REALTIME),
+              VPX_CODEC_OK);
+    iter = nullptr;
+    while (vpx_codec_get_cx_data(&enc, &iter) != nullptr) {
+    }
+  }
+}
 #endif  // CONFIG_VP9_ENCODER
 
 }  // namespace

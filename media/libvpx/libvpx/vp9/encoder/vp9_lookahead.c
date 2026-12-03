@@ -132,11 +132,12 @@ int vp9_lookahead_push(struct lookahead_ctx *ctx, YV12_BUFFER_CONFIG *src,
     vpx_free_frame_buffer(&buf->img);
     buf->img = new_img;
   } else if (new_dimensions) {
-    int aligned_width = ALIGN_POWER_OF_TWO(width, 3);
-    buf->img.y_width = src->y_width;
-    buf->img.y_height = src->y_height;
-    buf->img.uv_width = src->uv_width;
-    buf->img.uv_height = src->uv_height;
+    const int aligned_width = ALIGN_POWER_OF_TWO(width, 3);
+    const int aligned_height = ALIGN_POWER_OF_TWO(height, 3);
+    buf->img.y_width = aligned_width;
+    buf->img.y_height = aligned_height;
+    buf->img.uv_width = aligned_width >> subsampling_x;
+    buf->img.uv_height = aligned_height >> subsampling_y;
     buf->img.y_crop_width = src->y_crop_width;
     buf->img.y_crop_height = src->y_crop_height;
     buf->img.uv_crop_width = src->uv_crop_width;

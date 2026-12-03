@@ -147,6 +147,190 @@ TEST_P(ScaleTest, ScaleFrame_EightTapSmooth) { RunTest(EIGHTTAP_SMOOTH); }
 TEST_P(ScaleTest, ScaleFrame_EightTapSharp) { RunTest(EIGHTTAP_SHARP); }
 TEST_P(ScaleTest, ScaleFrame_Bilinear) { RunTest(BILINEAR); }
 
+TEST_P(ScaleTest, ScaleFrameSubsampling) {
+  struct Subsampling {
+    int ss_x;
+    int ss_y;
+  };
+  static const Subsampling kSubsamplings[] = {
+    { 1, 0 },  // 4:2:2
+    { 0, 1 },  // 4:4:0
+    { 0, 0 },  // 4:4:4
+  };
+  struct DimPair {
+    int src_w, src_h, dst_w, dst_h;
+  };
+  static const DimPair kDims[] = {
+    { 128, 96, 100, 80 },  // generic C path
+    { 128, 96, 64, 48 },   // 2:1
+    { 128, 96, 32, 24 },   // 4:1
+    { 128, 96, 96, 72 },   // 4:3
+    { 64, 48, 128, 96 },   // 1:2
+  };
+  struct FilterPhase {
+    INTERP_FILTER filter;
+    int phase;
+  };
+  static const FilterPhase kFilterPhases[] = {
+    { EIGHTTAP, 0 },
+    { EIGHTTAP, 8 },
+    { BILINEAR, 8 },
+  };
+  static const uint8_t kYVal = 180;
+  static const uint8_t kUVal = 200;
+  static const uint8_t kVVal = 150;
+
+  for (const Subsampling &ss : kSubsamplings) {
+    for (const DimPair &d : kDims) {
+      for (const FilterPhase &fp : kFilterPhases) {
+        ASSERT_NO_FATAL_FAILURE(ResetScaleImages(d.src_w, d.src_h, d.dst_w,
+                                                 d.dst_h, ss.ss_x, ss.ss_y));
+        ReferenceScaleFrame(fp.filter, fp.phase);
+        ScaleFrame(fp.filter, fp.phase);
+        CompareImages(dst_img_);
+
+        // Fill constant non-filler values and extend borders so every output
+        // pixel in every plane must match the constant input value.
+        for (int y = 0; y < img_.y_crop_height; ++y) {
+          memset(img_.y_buffer + y * img_.y_stride, kYVal, img_.y_crop_width);
+        }
+        for (int y = 0; y < img_.uv_crop_height; ++y) {
+          memset(img_.u_buffer + y * img_.uv_stride, kUVal, img_.uv_crop_width);
+          memset(img_.v_buffer + y * img_.uv_stride, kVVal, img_.uv_crop_width);
+        }
+        vpx_extend_frame_borders(&img_);
+        memset(dst_img_.buffer_alloc, kBufFiller, dst_img_.frame_size);
+
+        ScaleFrame(fp.filter, fp.phase);
+
+        bool mismatch = false;
+        for (int y = 0; y < dst_img_.y_crop_height && !mismatch; ++y) {
+          for (int x = 0; x < dst_img_.y_crop_width; ++x) {
+            if (dst_img_.y_buffer[y * dst_img_.y_stride + x] != kYVal) {
+              EXPECT_EQ(dst_img_.y_buffer[y * dst_img_.y_stride + x], kYVal)
+                  << "Y mismatch at (" << x << ", " << y << ") ss=(" << ss.ss_x
+                  << "," << ss.ss_y << ") " << d.src_w << "x" << d.src_h << "->"
+                  << d.dst_w << "x" << d.dst_h
+                  << " filter=" << static_cast<int>(fp.filter)
+                  << " phase=" << fp.phase;
+              mismatch = true;
+              break;
+            }
+          }
+        }
+        for (int y = 0; y < dst_img_.uv_crop_height && !mismatch; ++y) {
+          for (int x = 0; x < dst_img_.uv_crop_width; ++x) {
+            if (dst_img_.u_buffer[y * dst_img_.uv_stride + x] != kUVal ||
+                dst_img_.v_buffer[y * dst_img_.uv_stride + x] != kVVal) {
+              EXPECT_EQ(dst_img_.u_buffer[y * dst_img_.uv_stride + x], kUVal)
+                  << "U mismatch at (" << x << ", " << y << ") ss=(" << ss.ss_x
+                  << "," << ss.ss_y << ") " << d.src_w << "x" << d.src_h << "->"
+                  << d.dst_w << "x" << d.dst_h
+                  << " filter=" << static_cast<int>(fp.filter)
+                  << " phase=" << fp.phase;
+              EXPECT_EQ(dst_img_.v_buffer[y * dst_img_.uv_stride + x], kVVal)
+                  << "V mismatch at (" << x << ", " << y << ") ss=(" << ss.ss_x
+                  << "," << ss.ss_y << ") " << d.src_w << "x" << d.src_h << "->"
+                  << d.dst_w << "x" << d.dst_h
+                  << " filter=" << static_cast<int>(fp.filter)
+                  << " phase=" << fp.phase;
+              mismatch = true;
+              break;
+            }
+          }
+        }
+        DeallocScaleImages();
+      }
+    }
+  }
+}
+
+TEST_P(ScaleTest, ScaleFrameMismatchedSubsampling) {
+  struct SubsamplingPair {
+    int src_ss_x, src_ss_y;
+    int dst_ss_x, dst_ss_y;
+  };
+  static const SubsamplingPair kPairs[] = {
+    { 0, 0, 1, 1 },  // 4:4:4 -> 4:2:0
+    { 0, 0, 1, 0 },  // 4:4:4 -> 4:2:2
+    { 1, 1, 0, 0 },  // 4:2:0 -> 4:4:4
+    { 1, 0, 0, 1 },  // 4:2:2 -> 4:4:0
+  };
+  struct DimPair {
+    int src_w, src_h, dst_w, dst_h;
+  };
+  static const DimPair kDims[] = {
+    { 128, 96, 100, 80 },  // generic
+    { 128, 96, 64, 48 },   // 2:1
+    { 128, 96, 32, 24 },   // 4:1
+    { 128, 96, 96, 72 },   // 4:3
+    { 64, 48, 128, 96 },   // 1:2
+  };
+  static const uint8_t kYVal = 180;
+  static const uint8_t kUVal = 200;
+  static const uint8_t kVVal = 150;
+
+  for (const SubsamplingPair &p : kPairs) {
+    for (const DimPair &d : kDims) {
+      ASSERT_NO_FATAL_FAILURE(
+          ResetScaleImage(&img_, d.src_w, d.src_h, p.src_ss_x, p.src_ss_y));
+      ASSERT_NO_FATAL_FAILURE(
+          ResetScaleImage(&ref_img_, d.dst_w, d.dst_h, p.dst_ss_x, p.dst_ss_y));
+      ASSERT_NO_FATAL_FAILURE(
+          ResetScaleImage(&dst_img_, d.dst_w, d.dst_h, p.dst_ss_x, p.dst_ss_y));
+      FillPlaneExtreme(img_.y_buffer, img_.y_crop_width, img_.y_crop_height,
+                       img_.y_stride);
+      FillPlaneExtreme(img_.u_buffer, img_.uv_crop_width, img_.uv_crop_height,
+                       img_.uv_stride);
+      FillPlaneExtreme(img_.v_buffer, img_.uv_crop_width, img_.uv_crop_height,
+                       img_.uv_stride);
+      vpx_extend_frame_borders(&img_);
+
+      ReferenceScaleFrame(EIGHTTAP, 0);
+      ScaleFrame(EIGHTTAP, 0);
+      CompareImages(dst_img_);
+
+      for (int y = 0; y < img_.y_crop_height; ++y) {
+        memset(img_.y_buffer + y * img_.y_stride, kYVal, img_.y_crop_width);
+      }
+      for (int y = 0; y < img_.uv_crop_height; ++y) {
+        memset(img_.u_buffer + y * img_.uv_stride, kUVal, img_.uv_crop_width);
+        memset(img_.v_buffer + y * img_.uv_stride, kVVal, img_.uv_crop_width);
+      }
+      vpx_extend_frame_borders(&img_);
+      memset(dst_img_.buffer_alloc, kBufFiller, dst_img_.frame_size);
+
+      ScaleFrame(EIGHTTAP, 0);
+
+      bool mismatch = false;
+      for (int y = 0; y < dst_img_.y_crop_height && !mismatch; ++y) {
+        for (int x = 0; x < dst_img_.y_crop_width; ++x) {
+          if (dst_img_.y_buffer[y * dst_img_.y_stride + x] != kYVal) {
+            EXPECT_EQ(dst_img_.y_buffer[y * dst_img_.y_stride + x], kYVal)
+                << "Y mismatch at (" << x << ", " << y << ")";
+            mismatch = true;
+            break;
+          }
+        }
+      }
+      for (int y = 0; y < dst_img_.uv_crop_height && !mismatch; ++y) {
+        for (int x = 0; x < dst_img_.uv_crop_width; ++x) {
+          if (dst_img_.u_buffer[y * dst_img_.uv_stride + x] != kUVal ||
+              dst_img_.v_buffer[y * dst_img_.uv_stride + x] != kVVal) {
+            EXPECT_EQ(dst_img_.u_buffer[y * dst_img_.uv_stride + x], kUVal)
+                << "U mismatch at (" << x << ", " << y << ")";
+            EXPECT_EQ(dst_img_.v_buffer[y * dst_img_.uv_stride + x], kVVal)
+                << "V mismatch at (" << x << ", " << y << ")";
+            mismatch = true;
+            break;
+          }
+        }
+      }
+      DeallocScaleImages();
+    }
+  }
+}
+
 TEST_P(ScaleTest, DISABLED_Speed) {
   static const int kCountSpeedTestBlock = 100;
   static const int kNumScaleFactorsToTest = 4;

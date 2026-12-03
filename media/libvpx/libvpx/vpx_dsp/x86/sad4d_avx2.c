@@ -46,7 +46,7 @@ static INLINE void sad32xhx4d_avx2(const uint8_t *src_ptr, int src_stride,
     __m256i r[4];
 
     // load src and all ref[]
-    const __m256i s = _mm256_load_si256((const __m256i *)src_ptr);
+    const __m256i s = _mm256_loadu_si256((const __m256i *)src_ptr);
     r[0] = _mm256_loadu_si256((const __m256i *)refs[0]);
     r[1] = _mm256_loadu_si256((const __m256i *)refs[1]);
     r[2] = _mm256_loadu_si256((const __m256i *)refs[2]);
@@ -94,8 +94,8 @@ static INLINE void sad64xhx4d_avx2(const uint8_t *src_ptr, int src_stride,
   for (i = 0; i < h; i++) {
     __m256i r_lo[4], r_hi[4];
     // load 64 bytes from src and all ref[]
-    const __m256i s_lo = _mm256_load_si256((const __m256i *)src_ptr);
-    const __m256i s_hi = _mm256_load_si256((const __m256i *)(src_ptr + 32));
+    const __m256i s_lo = _mm256_loadu_si256((const __m256i *)src_ptr);
+    const __m256i s_hi = _mm256_loadu_si256((const __m256i *)(src_ptr + 32));
     r_lo[0] = _mm256_loadu_si256((const __m256i *)refs[0]);
     r_hi[0] = _mm256_loadu_si256((const __m256i *)(refs[0] + 32));
     r_lo[1] = _mm256_loadu_si256((const __m256i *)refs[1]);
@@ -150,6 +150,9 @@ static INLINE void sad64xhx4d_avx2(const uint8_t *src_ptr, int src_stride,
   }
 
 SAD64_H(64)
+SAD64_H(32)
+
+SAD32_H(64)
 SAD32_H(32)
 
 #define SADS64_H(h)                                                           \

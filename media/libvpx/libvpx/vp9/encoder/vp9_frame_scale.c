@@ -8,6 +8,8 @@
  *  be found in the AUTHORS file in the root of the source tree.
  */
 
+#include <assert.h>
+
 #include "./vp9_rtcd.h"
 #include "./vpx_config.h"
 #include "./vpx_dsp_rtcd.h"
@@ -30,6 +32,17 @@ void vp9_scale_and_extend_frame_c(const YV12_BUFFER_CONFIG *src,
   const int dst_strides[3] = { dst->y_stride, dst->uv_stride, dst->uv_stride };
   const InterpKernel *const kernel = vp9_filter_kernels[filter_type];
   int x, y, i;
+
+  if (src->subsampling_x != dst->subsampling_x ||
+      src->subsampling_y != dst->subsampling_y) {
+    // This function is only called while cm->bit_depth is VPX_BITS_8.
+#if CONFIG_VP9_HIGHBITDEPTH
+    vp9_scale_and_extend_frame_nonnormative(src, dst, (int)VPX_BITS_8);
+#else
+    vp9_scale_and_extend_frame_nonnormative(src, dst);
+#endif  // CONFIG_VP9_HIGHBITDEPTH
+    return;
+  }
 
 #if HAVE_SSSE3 || HAVE_NEON
   // TODO(linfengz): The 4:3 specialized C code is disabled by default since
@@ -111,22 +124,27 @@ void vp9_scale_and_extend_frame_c(const YV12_BUFFER_CONFIG *src,
       return;
     }
 
+    assert(src->subsampling_x >= 0 && src->subsampling_x <= 1);
+    assert(src->subsampling_y >= 0 && src->subsampling_y <= 1);
+
     for (i = 0; i < MAX_MB_PLANE; ++i) {
-      const int factor = (i == 0 || i == 3 ? 1 : 2);
+      const int factor_x = (i == 0 || i == 3) ? 1 : (1 << src->subsampling_x);
+      const int factor_y = (i == 0 || i == 3) ? 1 : (1 << src->subsampling_y);
       const int src_stride = src_strides[i];
       const int dst_stride = dst_strides[i];
       for (y = 0; y < dst_h; y += 16) {
-        const int y_q4 = y * (16 / factor) * src_h / dst_h + phase_scaler;
+        const int y_q4 = y * (16 / factor_y) * src_h / dst_h + phase_scaler;
         for (x = 0; x < dst_w; x += 16) {
-          const int x_q4 = x * (16 / factor) * src_w / dst_w + phase_scaler;
+          const int x_q4 = x * (16 / factor_x) * src_w / dst_w + phase_scaler;
           const uint8_t *src_ptr = srcs[i] +
-                                   (y / factor) * src_h / dst_h * src_stride +
-                                   (x / factor) * src_w / dst_w;
-          uint8_t *dst_ptr = dsts[i] + (y / factor) * dst_stride + (x / factor);
+                                   (y / factor_y) * src_h / dst_h * src_stride +
+                                   (x / factor_x) * src_w / dst_w;
+          uint8_t *dst_ptr =
+              dsts[i] + (y / factor_y) * dst_stride + (x / factor_x);
 
           vpx_scaled_2d(src_ptr, src_stride, dst_ptr, dst_stride, kernel,
                         x_q4 & 0xf, 16 * src_w / dst_w, y_q4 & 0xf,
-                        16 * src_h / dst_h, 16 / factor, 16 / factor);
+                        16 * src_h / dst_h, 16 / factor_x, 16 / factor_y);
         }
       }
     }
