@@ -11,6 +11,7 @@ prefs = [
 ]
 
 ["browser_DigestManager.js"]
+["browser_DigestManager_digest_suggestions.js"]
 ["browser_JourneyManager.js"]
 ["browser_JourneysGenerationRunTelemetry.js"]
 ["browser_MemoriesGenerationRunTelemetry.js"]

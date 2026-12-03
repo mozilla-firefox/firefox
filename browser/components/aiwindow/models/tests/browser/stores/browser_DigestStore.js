@@ -79,6 +79,7 @@ describe("DigestStore", () => {
       const allNull = makeDigest({
         id: "all-null",
         ai_tab_slug: null,
+        schedule: null,
         last_run_time: null,
         last_read_time: null,
         next_run_time: null,
@@ -98,7 +99,7 @@ describe("DigestStore", () => {
       Assert.deepEqual(
         await store.getDigests(),
         [allNull, allSet],
-        "ai_tab_slug, last_run_time, last_read_time, and next_run_time load unchanged whether null or set"
+        "ai_tab_slug, schedule, last_run_time, last_read_time, and next_run_time load unchanged whether null or set"
       );
     });
 
@@ -152,7 +153,6 @@ describe("DigestStore", () => {
         memory_id: "mem.0000abcd",
         title: "Tourist news in Lisbon",
         description: "Give me general tourism news from Lisbon.",
-        schedule: { type: DIGEST_SCHEDULE_TYPE.DAILY, hour: 8, minute: 0 },
       };
       const before = Date.now();
       const digest = await store.addDigest(required);
@@ -182,6 +182,7 @@ describe("DigestStore", () => {
           unread: false,
           ai_tab_slug: null,
           domains: [],
+          schedule: null,
           last_run_time: null,
           last_read_time: null,
           next_run_time: null,
@@ -235,7 +236,7 @@ describe("DigestStore", () => {
       const newDigest = makeDigest({
         id: "a7c9e0a4-7f0a-4a40-9d8b-1c2a3e4f5a6b",
       });
-      for (const field of ["memory_id", "title", "description", "schedule"]) {
+      for (const field of ["memory_id", "title", "description"]) {
         const input = { ...newDigest };
         delete input[field];
         await assertRejected(input, `Missing required field: ${field}`);
@@ -278,7 +279,6 @@ describe("DigestStore", () => {
       // Check addDigest rejects when the schedule object is malformed
       const { WEEKLY, DAILY, ON_DEMAND } = DIGEST_SCHEDULE_TYPE;
       const invalidSchedules = [
-        null,
         [],
         "weekly",
         {},
@@ -725,7 +725,7 @@ describe("DigestStore", () => {
         unread: false,
         memory_id: "mem.suggested-only",
         ai_tab_slug: null,
-        schedule: { type: DIGEST_SCHEDULE_TYPE.ON_DEMAND },
+        schedule: null,
         last_run_time: null,
         next_run_time: null,
       });
@@ -809,6 +809,14 @@ describe("DigestStore", () => {
         ],
         [
           { field: "schedule.type", comparator: EQUAL_TO, value: ON_DEMAND },
+          [disabledUnscheduled],
+        ],
+        [
+          { field: "schedule.type", comparator: EQUAL_TO, value: null },
+          [suggestedNeverRun],
+        ],
+        [
+          { field: "schedule.type", comparator: IN, value: [ON_DEMAND, null] },
           [suggestedNeverRun, disabledUnscheduled],
         ],
         [
@@ -1341,7 +1349,6 @@ describe("DigestStore", () => {
     it("should drop digests with invalid schedules", async () => {
       const { WEEKLY, DAILY, ON_DEMAND } = DIGEST_SCHEDULE_TYPE;
       const invalidSchedules = [
-        null,
         "weekly",
         { type: "interval", hours: 4 },
         { type: WEEKLY, hour: 9, minute: 30 },

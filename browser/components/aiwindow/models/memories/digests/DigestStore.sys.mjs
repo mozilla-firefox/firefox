@@ -46,7 +46,7 @@ const DIGEST_STORE_VERSION = 1;
  * @property {string} title - Title of the digest.
  * @property {string} description - Description of the digest.
  * @property {string[]} domains - Domains the digest draws from; empty if none.
- * @property {DigestSchedule} schedule - When the digest should run.
+ * @property {DigestSchedule|null} schedule - When the digest should run, or null if no schedule has been chosen yet, as for a new suggestion.
  * @property {number|null} last_run_time - When the digest last ran, in milliseconds since Unix epoch or null if it has never run.
  * @property {number|null} last_read_time - When unread last changed from true to false, in milliseconds since Unix epoch or null if the user has never read the digest.
  * @property {number|null} next_run_time - When the digest is next due to run, in milliseconds since Unix epoch or null if it has no scheduled run.
@@ -110,7 +110,7 @@ const FIELD_VALIDATORS = new Map([
   ["title", nonblankString],
   ["description", nonblankString],
   ["domains", value => Array.isArray(value) && value.every(nonblankString)],
-  ["schedule", isValidSchedule],
+  ["schedule", value => value === null || isValidSchedule(value)],
   ["last_run_time", value => value === null || timestamp(value)],
   ["last_read_time", value => value === null || timestamp(value)],
   ["next_run_time", value => value === null || timestamp(value)],
@@ -119,7 +119,7 @@ const FIELD_VALIDATORS = new Map([
 ]);
 
 // Fields addDigest requires when creating a new digest
-const REQUIRED_FIELDS = ["memory_id", "title", "description", "schedule"];
+const REQUIRED_FIELDS = ["memory_id", "title", "description"];
 
 /**
  * Throws if digestPartial is not an object or has an unknown or invalid field.
@@ -187,7 +187,8 @@ function validateGetDigestsOptions(digestIds, attributeFilters) {
 
 /**
  * Resolves a filter field against a digest. Plain fields return
- * `digest[field]`; "schedule.type" returns the schedule's type.
+ * `digest[field]`; "schedule.type" returns the schedule's type or null for a
+ * digest without a schedule.
  *
  * @param {Digest} digest
  * @param {string} field
@@ -195,7 +196,7 @@ function validateGetDigestsOptions(digestIds, attributeFilters) {
  */
 function resolveFilterField(digest, field) {
   if (field === "schedule.type") {
-    return digest.schedule.type;
+    return digest.schedule?.type ?? null;
   }
   return digest[field];
 }
@@ -343,13 +344,14 @@ export class DigestStoreImpl extends JSONFileStoreBase {
   /**
    * Add a new digest, or update an existing one with the same id.
    *
-   * A new digest requires memory_id, title, description, and schedule.
+   * A new digest requires memory_id, title, and description.
    * Omitted fields that aren't required default to:
    * - A generated id
    * - "suggested" status
    * - unread to false
    * - no associated AI tab
    * - empty domains array
+   * - no schedule
    * - never run
    * - never read
    * - not scheduled
@@ -388,6 +390,7 @@ export class DigestStoreImpl extends JSONFileStoreBase {
       unread: false,
       ai_tab_slug: null,
       domains: [],
+      schedule: null,
       last_run_time: null,
       last_read_time: null,
       next_run_time: null,

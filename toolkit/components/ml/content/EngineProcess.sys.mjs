@@ -244,6 +244,10 @@ export const FEATURES = {
   "memories-message-classification-system": {
     engineId: "smart-openai-memories-usage",
   },
+  // see browser/components/aiwindow/models/memories/digests/DigestManager.sys.mjs
+  "digest-suggestion-generation": {
+    engineId: "smart-openai",
+  },
   "llm-telemetry": {
     engineId: "llm-telemetry-engine",
   },

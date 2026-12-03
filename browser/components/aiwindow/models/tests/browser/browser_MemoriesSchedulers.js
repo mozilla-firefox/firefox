@@ -12,6 +12,9 @@ const { MemoriesManager } = ChromeUtils.importESModule(
 const { JourneyManager } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/models/memories/journeys/JourneyManager.sys.mjs"
 );
+const { DigestManager } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/aiwindow/models/memories/digests/DigestManager.sys.mjs"
+);
 const { JourneyStore } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/models/memories/journeys/JourneyStore.sys.mjs"
 );
@@ -189,7 +192,7 @@ add_setup(async function () {
  *                                                which a task must keep clear of the
  *                                                model. `generate` is then a spy.
  * @param {Function} task   Receives `{ scheduler, sandbox, maintenance, generate, merge,
- *                          journeyMaintenance, journeys }`
+ *                          journeyMaintenance, journeys, digests }`
  */
 async function withScheduler(
   {
@@ -229,6 +232,10 @@ async function withScheduler(
     "runJourneyMaintenance"
   );
   const journeys = sandbox.spy(JourneyManager, "generateAndPersistJourneys");
+  const digests = sandbox.spy(
+    DigestManager,
+    "generateAndPersistDigestSuggestions"
+  );
 
   // Restart the memories scheduler clean
   MemoriesSchedulers.stop();
@@ -248,6 +255,7 @@ async function withScheduler(
       merge,
       journeyMaintenance,
       journeys,
+      digests,
     });
   } finally {
     MemoriesSchedulers.stop();
@@ -276,6 +284,7 @@ add_task(async function test_full_run_order() {
       merge,
       journeyMaintenance,
       journeys,
+      digests,
     }) => {
       const memory = await addDueMemory();
       await visitPage("https://example.com/scheduler-tick");
@@ -286,12 +295,14 @@ add_task(async function test_full_run_order() {
       Assert.ok(generate.calledOnce, "Generation should have run.");
       Assert.ok(merge.calledOnce, "Merging should have run.");
       Assert.ok(journeys.calledOnce, "Journey generation should have run.");
+      Assert.ok(digests.calledOnce, "Digest generation should have run.");
       sinon.assert.callOrder(
         maintenance,
         journeyMaintenance,
         generate,
         merge,
-        journeys
+        journeys,
+        digests
       );
       Assert.ok(
         journeys.firstCall.args[0].some(({ id }) => id === memory.id),
@@ -1040,6 +1051,54 @@ add_task(async function test_retryable_failure_leaves_the_clock_unstamped() {
 });
 
 /**
+ * A retryable digest generation failure puts the scheduler into the transient
+ * backoff after journey generation has run.
+ */
+add_task(async function test_retryable_digest_failure_backs_off() {
+  await withScheduler(
+    { watermarkMs: Date.now() - COOLDOWN_MS - HOUR_MS },
+    async ({
+      scheduler,
+      sandbox,
+      maintenance,
+      generate,
+      journeys,
+      digests,
+    }) => {
+      // Replace the spy with a stub to simulate a retryable digest failure
+      digests.restore();
+      const failingDigests = sandbox
+        .stub(DigestManager, "generateAndPersistDigestSuggestions")
+        .rejects({ status: 503 });
+      await addDueMemory();
+      await visitPage("https://example.com/retryable-digest-failure");
+
+      await scheduler.runNowForTesting();
+
+      Assert.ok(generate.calledOnce, "Generation should have run.");
+      Assert.ok(journeys.calledOnce, "Journey generation should have run.");
+      Assert.ok(
+        failingDigests.calledOnce,
+        "Digest generation should have been attempted."
+      );
+      sinon.assert.callOrder(journeys, failingDigests);
+
+      scheduler.setLastMaintenanceMsForTesting(0);
+      await scheduler.runNowForTesting();
+
+      Assert.ok(
+        maintenance.calledOnce,
+        "The transient backoff should skip the next tick."
+      );
+      Assert.ok(
+        failingDigests.calledOnce,
+        "Digest generation should not run again during the backoff."
+      );
+    }
+  );
+});
+
+/**
  * A retryable journey generation failure puts the scheduler into the transient
  * backoff, but the generation clock is already stamped so memories are not
  * regenerated when the backoff clears.
@@ -1047,7 +1106,15 @@ add_task(async function test_retryable_failure_leaves_the_clock_unstamped() {
 add_task(async function test_retryable_journey_failure_backs_off() {
   await withScheduler(
     { watermarkMs: Date.now() - COOLDOWN_MS - HOUR_MS },
-    async ({ scheduler, sandbox, maintenance, generate, merge, journeys }) => {
+    async ({
+      scheduler,
+      sandbox,
+      maintenance,
+      generate,
+      merge,
+      journeys,
+      digests,
+    }) => {
       Services.fog.testResetFOG();
       // Merge is stubbed, so record the status the real merge would.
       merge.callsFake(async ({ stats } = {}) => {
@@ -1068,6 +1135,10 @@ add_task(async function test_retryable_journey_failure_backs_off() {
       Assert.ok(
         failingJourneys.calledOnce,
         "Journey generation should have been attempted."
+      );
+      Assert.ok(
+        digests.calledOnce,
+        "Digest generation should still run after a journey failure."
       );
       Assert.greater(
         (await MemoryStore.getMeta()).last_generation_run_ts,
