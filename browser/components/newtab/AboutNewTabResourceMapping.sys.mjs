@@ -580,12 +580,14 @@ export var AboutNewTabResourceMapping = {
    * track locale-set changes the same way the primary "app" source does.
    */
   _updateLangpackShadows() {
-    let registry = L10nRegistry.getInstance();
-    for (const langpackId of this._langpackShadowSources) {
-      const sourceName = `${FLUENT_SOURCE_NAME}-${langpackId}`;
-      registry.updateSources([
-        this._buildNewtabFileSource(sourceName, langpackId),
-      ]);
+    const shadowSources = [...this._langpackShadowSources].map(langpackId =>
+      this._buildNewtabFileSource(
+        `${FLUENT_SOURCE_NAME}-${langpackId}`,
+        langpackId
+      )
+    );
+    if (shadowSources.length) {
+      L10nRegistry.getInstance().updateSources(shadowSources);
     }
   },
 

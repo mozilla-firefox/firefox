@@ -240,3 +240,50 @@ add_task(async function test_observe_reentrancy_guard() {
     sandbox.restore();
   }
 });
+
+/**
+ * _updateLangpackShadows should update all shadows in one L10nRegistry call,
+ * since each call rebroadcasts every source to content processes.
+ */
+add_task(async function test_updateLangpackShadows_broadcasts_once() {
+  const registry = L10nRegistry.getInstance();
+  const langpackIds = [
+    "langpack-test1-browser",
+    "langpack-test2-browser",
+    "langpack-test3-browser",
+  ];
+  for (const id of langpackIds) {
+    AboutNewTabResourceMapping._registerLangpackShadow(id);
+  }
+
+  let broadcasts = 0;
+  const observer = () => broadcasts++;
+  Services.obs.addObserver(observer, "intl:l10n-sources-changed");
+  try {
+    AboutNewTabResourceMapping._updateLangpackShadows();
+  } finally {
+    Services.obs.removeObserver(observer, "intl:l10n-sources-changed");
+  }
+
+  Assert.equal(
+    broadcasts,
+    1,
+    "Updating several shadow sources broadcasts the source list once"
+  );
+  for (const id of langpackIds) {
+    Assert.ok(
+      registry.hasSource(`newtab-${id}`),
+      `Shadow source for ${id} is still registered after the update`
+    );
+    AboutNewTabResourceMapping._unregisterLangpackShadow(id);
+  }
+
+  broadcasts = 0;
+  Services.obs.addObserver(observer, "intl:l10n-sources-changed");
+  try {
+    AboutNewTabResourceMapping._updateLangpackShadows();
+  } finally {
+    Services.obs.removeObserver(observer, "intl:l10n-sources-changed");
+  }
+  Assert.equal(broadcasts, 0, "No shadow sources means no broadcast");
+});
