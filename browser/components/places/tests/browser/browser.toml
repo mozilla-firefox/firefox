@@ -78,6 +78,8 @@ tags = "os_integration"
 
 ["browser_bookmark_menu_ctrl_click.js"]
 
+["browser_bookmark_menu_drag_into_subfolder.js"]
+
 ["browser_bookmark_open_all_in_tabs.js"]
 
 ["browser_bookmark_popup.js"]

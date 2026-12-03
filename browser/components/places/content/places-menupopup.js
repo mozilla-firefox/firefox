@@ -440,10 +440,10 @@ function closingPopupEndsDrag(popup) {
       this._rootView.controller.setDataTransfer(event);
       this.setAttribute("dragstart", "true");
       if (canMove) {
-        // Keep the popup from shrinking while the dragged item moves out of
-        // it, since open submenus stay where they were anchored.
+        // Keep the popup from shrinking until it closes, since open submenus
+        // stay where they were anchored. The dragged item only leaves the
+        // popup once the drop's asynchronous move completes, after dragend.
         this.style.minWidth = this.getBoundingClientRect().width + "px";
-        elt._dragSourcePopup = this;
       }
       event.stopPropagation();
     }
@@ -596,12 +596,7 @@ function closingPopupEndsDrag(popup) {
       }
     }
 
-    on_dragend(event) {
-      let elt = event.target;
-      if (elt._dragSourcePopup) {
-        elt._dragSourcePopup.style.removeProperty("min-width");
-        delete elt._dragSourcePopup;
-      }
+    on_dragend() {
       this._cleanupDragDetails();
     }
 
