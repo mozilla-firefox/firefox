@@ -2879,7 +2879,7 @@ SourceLocationIterator::SourceLocationIterator(
 
 void SourceLocationIterator::advanceToPC(const jsbytecode* pc) {
   ptrdiff_t target = pc - code_;
-  while (offset_ < target && !iter_.atEnd()) {
+  while (!iter_.atEnd()) {
     const auto* sn = *iter_;
     ptrdiff_t nextOffset = offset_ + sn->delta();
     if (nextOffset > target) {
