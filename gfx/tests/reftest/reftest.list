@@ -19,7 +19,7 @@ fuzzy(0-11,0-4) fails-if(useDrawSnapshot) == 1474722.html 1474722-ref.html
 == 1501195.html 1501195-ref.html
 == 1519754.html 1519754-ref.html
 skip-if(useDrawSnapshot) == 1524261.html 1524261-ref.html
-fuzzy-if(!useDrawSnapshot,14-32,1-95) == 1524353.html 1524353-ref.html
+fuzzy-if(!useDrawSnapshot,14-14,44-95) == 1524353.html 1524353-ref.html
 == 1523776.html 1523776-ref.html
 == bug1523410-translate-scale-snap.html bug1523410-translate-scale-snap-ref.html
 == 1523080.html 1523080-ref.html

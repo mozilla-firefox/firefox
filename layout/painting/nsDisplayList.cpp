@@ -23,7 +23,6 @@
 #include "StickyScrollContainer.h"
 #include "TextDrawTarget.h"
 #include "UnitTransforms.h"
-#include "WrPathRecorder.h"
 #include "gfx2DGlue.h"
 #include "gfxContext.h"
 #include "gfxMatrix.h"
@@ -8460,6 +8459,166 @@ void nsDisplayMasksAndClipPaths::Paint(nsDisplayListBuilder* aBuilder,
                          mFrame->PresContext()->AppUnitsPerDevPixel());
   });
 }
+
+// Records the commands of a path, to define a WebRender path clip with them.
+class WrPathRecorder final : public gfx::PathBuilder {
+ public:
+  MOZ_DECLARE_REFCOUNTED_VIRTUAL_TYPENAME(WrPathRecorder, override)
+
+  WrPathRecorder() : PathBuilder(gfx::FillRule::FILL_WINDING) {}
+
+  void MoveTo(const gfx::Point& aPoint) override {
+    EndSubPath();
+    BeginSubPath(aPoint);
+  }
+
+  void LineTo(const gfx::Point& aPoint) override {
+    EnsureSubPath();
+    mCommands.AppendElement(wr::PathCommand::LineTo);
+    PushPoint(aPoint);
+    mCurrentPoint = aPoint;
+  }
+
+  void BezierTo(const gfx::Point& aCP1, const gfx::Point& aCP2,
+                const gfx::Point& aCP3) override {
+    EnsureSubPath();
+    mCommands.AppendElement(wr::PathCommand::CubicTo);
+    PushPoint(aCP1);
+    PushPoint(aCP2);
+    PushPoint(aCP3);
+    mCurrentPoint = aCP3;
+  }
+
+  void QuadraticBezierTo(const gfx::Point& aCP1,
+                         const gfx::Point& aCP2) override {
+    EnsureSubPath();
+    mCommands.AppendElement(wr::PathCommand::QuadraticTo);
+    PushPoint(aCP1);
+    PushPoint(aCP2);
+    mCurrentPoint = aCP2;
+  }
+
+  void Close() override {
+    if (mInSubPath) {
+      mCommands.AppendElement(wr::PathCommand::Close);
+      mInSubPath = false;
+    }
+    mCurrentPoint = mBeginPoint;
+  }
+
+  void Arc(const gfx::Point& aOrigin, float aRadius, float aStartAngle,
+           float aEndAngle, bool aAntiClockwise) override {
+    gfx::ArcToBezier(this, aOrigin, gfx::Size(aRadius, aRadius), aStartAngle,
+                     aEndAngle, aAntiClockwise);
+  }
+
+  // The commands are read from the recorder rather than from a Path.
+  already_AddRefed<gfx::Path> Finish() override {
+    EndSubPath();
+    return nullptr;
+  }
+
+  void Reset(gfx::FillRule aFillRule) override {
+    mCommands.Clear();
+    mPoints.Clear();
+    mInSubPath = false;
+    ResetBounds();
+    mFillRule = aFillRule;
+  }
+
+  void Transform(const gfx::Matrix& aTransform) override {
+    ResetBounds();
+    for (auto& point : mPoints) {
+      gfx::Point p = aTransform.TransformPoint(gfx::Point(point.x, point.y));
+      point = wr::LayoutPoint{p.x, p.y};
+      AccumulateBounds(p);
+    }
+  }
+
+  gfx::BackendType GetBackendType() const override {
+    return gfx::BackendType::NONE;
+  }
+
+  bool IsActive() const override { return !mCommands.IsEmpty(); }
+
+  // Defines a clip to the inside of the recorded path. Makes the points
+  // relative to the clip rect's origin in place, so that a path that only
+  // moves keeps interning to the same WebRender path.
+  wr::WrClipId DefineClip(wr::DisplayListBuilder& aBuilder,
+                          wr::FillRule aFillRule) {
+    MOZ_ASSERT(!mInSubPath, "Finish() must be called first");
+    if (mPoints.IsEmpty() || !mAllFinite) {
+      // Nothing is inside of an empty or non-finite path.
+      return aBuilder.DefineRectClip(Nothing(), wr::LayoutRect{});
+    }
+
+    // Path clips are positioned by a rect that also clips their content.
+    // Inflate it so that it does not clip the path's anti-aliasing.
+    const gfx::Point origin(mMin.x - 1.0f, mMin.y - 1.0f);
+    const wr::LayoutRect rect{wr::LayoutPoint{origin.x, origin.y},
+                              wr::LayoutPoint{mMax.x + 1.0f, mMax.y + 1.0f}};
+    for (auto& point : mPoints) {
+      point.x -= origin.x;
+      point.y -= origin.y;
+    }
+    const wr::LayoutRect aabb{
+        wr::LayoutPoint{mMin.x - origin.x, mMin.y - origin.y},
+        wr::LayoutPoint{mMax.x - origin.x, mMax.y - origin.y}};
+
+    return aBuilder.DefinePathClip(mCommands, mPoints, aabb, rect, aFillRule);
+  }
+
+ private:
+  void BeginSubPath(const gfx::Point& aPoint) {
+    mCommands.AppendElement(wr::PathCommand::Begin);
+    PushPoint(aPoint);
+    mInSubPath = true;
+    mBeginPoint = aPoint;
+    mCurrentPoint = aPoint;
+  }
+
+  // Drawing after a Close() resumes from the closed sub-path's first point.
+  void EnsureSubPath() {
+    if (!mInSubPath) {
+      BeginSubPath(mCurrentPoint);
+    }
+  }
+
+  void EndSubPath() {
+    if (mInSubPath) {
+      mCommands.AppendElement(wr::PathCommand::End);
+      mInSubPath = false;
+    }
+  }
+
+  void PushPoint(const gfx::Point& aPoint) {
+    mPoints.AppendElement(wr::LayoutPoint{aPoint.x, aPoint.y});
+    AccumulateBounds(aPoint);
+  }
+
+  void AccumulateBounds(const gfx::Point& aPoint) {
+    mMin.x = std::min(mMin.x, aPoint.x);
+    mMin.y = std::min(mMin.y, aPoint.y);
+    mMax.x = std::max(mMax.x, aPoint.x);
+    mMax.y = std::max(mMax.y, aPoint.y);
+    mAllFinite &= std::isfinite(aPoint.x) && std::isfinite(aPoint.y);
+  }
+
+  void ResetBounds() {
+    mMin = gfx::Point(kInfinity, kInfinity);
+    mMax = gfx::Point(-kInfinity, -kInfinity);
+    mAllFinite = true;
+  }
+
+  static constexpr float kInfinity = std::numeric_limits<float>::infinity();
+
+  nsTArray<wr::PathCommand> mCommands;
+  nsTArray<wr::LayoutPoint> mPoints;
+  gfx::Point mMin{kInfinity, kInfinity};
+  gfx::Point mMax{-kInfinity, -kInfinity};
+  bool mAllFinite = true;
+  bool mInSubPath = false;
+};
 
 // Offset from the clip path's user space to the reference frame, snapped like
 // the mask image for non-SVG frames, see ComputeEffectOffset.
