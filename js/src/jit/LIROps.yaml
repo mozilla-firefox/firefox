@@ -3580,12 +3580,6 @@
   num_temps: 3
   mir_op: AssertRange
 
-- name: AssertClass
-  operands:
-    input: WordSized
-  num_temps: 1
-  mir_op: true
-
 - name: GuardValue
   operands:
     input: BoxedValue

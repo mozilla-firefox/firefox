@@ -620,7 +620,15 @@
   gen_boilerplate: false
 
 - name: AssertClass
-  gen_boilerplate: false
+  operands:
+    object: Object
+  arguments:
+    clasp: const JSClass*
+  type_policy: none
+  alias_set: none
+  guard: true
+  generate_lir: true
+  lir_temps: 1
 
 - name: AssertShape
   operands:

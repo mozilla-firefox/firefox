@@ -21347,17 +21347,17 @@ void CodeGenerator::emitAssertRangeD(const Range* r, FloatRegister input,
 }
 
 void CodeGenerator::visitAssertClass(LAssertClass* ins) {
-  Register obj = ToRegister(ins->input());
+  Register obj = ToRegister(ins->object());
   Register temp = ToRegister(ins->temp0());
 
   Label success;
-  if (ins->mir()->getClass() == &FunctionClass) {
+  if (ins->mir()->clasp() == &FunctionClass) {
     // Allow both possible function classes here.
     masm.branchTestObjIsFunctionNoSpectreMitigations(Assembler::Equal, obj,
                                                      temp, &success);
   } else {
     masm.branchTestObjClassNoSpectreMitigations(
-        Assembler::Equal, obj, ins->mir()->getClass(), temp, &success);
+        Assembler::Equal, obj, ins->mir()->clasp(), temp, &success);
   }
   masm.assumeUnreachable("Wrong KnownClass during run-time");
   masm.bind(&success);

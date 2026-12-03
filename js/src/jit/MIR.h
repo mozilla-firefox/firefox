@@ -3216,25 +3216,6 @@ class MAssertRange : public MUnaryInstruction, public NoTypePolicy::Data {
 #endif
 };
 
-class MAssertClass : public MUnaryInstruction, public NoTypePolicy::Data {
-  const JSClass* class_;
-
-  MAssertClass(MDefinition* obj, const JSClass* clasp)
-      : MUnaryInstruction(classOpcode, obj), class_(clasp) {
-    MOZ_ASSERT(obj->type() == MIRType::Object);
-
-    setGuard();
-    setResultType(MIRType::None);
-  }
-
- public:
-  INSTRUCTION_HEADER(AssertClass)
-  TRIVIAL_NEW_WRAPPERS
-
-  const JSClass* getClass() const { return class_; }
-  AliasSet getAliasSet() const override { return AliasSet::None(); }
-};
-
 // Eager initialization of arguments object for inlined function
 class MCreateInlinedArgumentsObject : public MVariadicInstruction,
                                       public NoFloatPolicyAfter<0>::Data {
