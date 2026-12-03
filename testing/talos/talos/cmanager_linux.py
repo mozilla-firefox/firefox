@@ -142,9 +142,9 @@ class LinuxCounterManager(CounterManager):
     """This class manages the monitoring of a process with any number of
     counters.
 
-    A counter can be any function that takes an argument of one pid and
-    returns a piece of data about that process.
-    Some examples are: CalcCPUTime, GetResidentSize, and GetPrivateBytes
+    A counter can be any function that takes a list of pids (the browser and
+    its children) and returns a piece of data about those processes.
+    Some examples are: GetResidentSize, GetPrivateBytes and GetXRes
     """
 
     counterDict = {

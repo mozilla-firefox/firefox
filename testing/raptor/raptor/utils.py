@@ -62,20 +62,21 @@ def flatten(data, parent_dir, sep="/"):
             ...
         }
 
-    to a "flattened" dictionary like this that has no nested entries:
+    to a "flattened" dictionary like this that has no nested entries
+    (keys are joined by `sep`, "/" by default):
         {
-            "dict1-dict2-key1": value1,
-            "dict1-dict2-key2": value2,
+            "dict1/dict2/key1": [value1],
+            "dict1/dict2/key2": [value2],
             ...
-            "dict3-key3": value3,
-            "dict3-key4": value4,
+            "dict3/key3": [value3],
+            "dict3/key4": [value4],
             ...
         }
 
     :param Iterable data : json data.
     :param tuple parent_dir: json fields.
 
-    :return dict: {subtest: value}
+    :return dict: {subtest: [values]}
     """
     result = {}
 

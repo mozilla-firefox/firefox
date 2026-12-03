@@ -24,8 +24,8 @@ class Generator:
     """
     After each perfdocs directory was validated, the generator uses the templates
     for each framework, fills them with the test descriptions in config and saves
-    the perfdocs in the form index.md as index file and suite_name.md for
-    each suite of tests in the framework.
+    the perfdocs in the form index.md as index file and framework_name.md for
+    each framework.
     """
 
     def __init__(self, verifier, workspace, generate=False):
@@ -262,12 +262,7 @@ class Generator:
         If `self._generate` is True, then the documentation will be regenerated
         without any checks. Otherwise, if it is False, the new documentation will be
         prepare and compare with the existing documentation to determine if
-        it should be regenerated.
-
-        :return bool: True/False - For True, if `self._generate` is True, then the
-            docs were regenerated. If `self._generate` is False, then True will mean
-            that the docs should be regenerated, and False means that they do not
-            need to be regenerated.
+        it should be regenerated. Issues are logged as PerfDocLogger warnings.
         """
 
         def get_possibly_changed_files():

@@ -129,7 +129,7 @@ module.exports = logTest(
           const actions = driver.actions({ async: true });
           await actions.move({ origin: downloadItem }).click().perform();
 
-          // Start the test and wait for the upload to complete
+          // Start the test and wait for the download to complete
           let results = await waitForComplete(
             1200000,
             commands,

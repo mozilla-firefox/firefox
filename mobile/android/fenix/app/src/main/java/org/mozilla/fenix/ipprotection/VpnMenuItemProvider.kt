@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import mozilla.components.ExperimentalAndroidComponentsApi
 import mozilla.components.compose.base.text.Text
 import mozilla.components.compose.menu.data.MenuItem
 import mozilla.components.compose.menu.data.MenuItemActionButton
@@ -28,6 +29,7 @@ import mozilla.components.feature.ipprotection.store.state.IPProtectionStatus
 import mozilla.components.feature.ipprotection.store.state.gigabytes
 import mozilla.components.feature.ipprotection.store.state.ipProtectionStatus
 import mozilla.components.feature.ipprotection.store.state.isEligible
+import mozilla.components.support.ktx.kotlin.toSnakeCase
 import mozilla.components.ui.icons.R as iconsR
 import mozilla.telemetry.glean.private.NoExtras
 import org.mozilla.fenix.GleanMetrics.Vpn
@@ -82,15 +84,21 @@ class VpnMenuItemProvider(
         }
     }
 
+    @OptIn(ExperimentalAndroidComponentsApi::class)
     private fun toggle(menu: MenuHost) {
-        when (ipProtectionStore.state.ipProtectionStatus) {
+        val state = ipProtectionStore.state
+        when (state.ipProtectionStatus) {
             IPProtectionStatus.Disabled -> {
-                Vpn.menuTurnedOn.record()
+                Vpn.menuTurnedOn.record(
+                    Vpn.MenuTurnedOnExtra(authProvider = state.currentAuthProvider.name.toSnakeCase())
+                )
                 ipProtectionStore.dispatch(IPProtectionAction.ActivationAction.Toggle)
             }
 
             IPProtectionStatus.Enabled -> {
-                Vpn.menuTurnedOff.record()
+                Vpn.menuTurnedOff.record(
+                    Vpn.MenuTurnedOffExtra(authProvider = state.currentAuthProvider.name.toSnakeCase())
+                )
                 ipProtectionStore.dispatch(IPProtectionAction.ActivationAction.Toggle)
             }
 

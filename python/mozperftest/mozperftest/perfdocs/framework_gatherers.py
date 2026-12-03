@@ -284,10 +284,10 @@ class RaptorGatherer(FrameworkGatherer):
 
     def _get_subtests_from_ini(self, manifest_path, suite_name):
         """
-        Returns a list of (sub)tests from an ini file containing the test definitions.
+        Returns the (sub)tests from a manifest file containing the test definitions.
 
-        :param str manifest_path: path to the ini file
-        :return list: the list of the tests
+        :param str manifest_path: path to the manifest file
+        :return dict: the descriptions of the tests, keyed by test name
         """
         desc_exclusion = ["here", "manifest_relpath", "path", "relpath"]
         test_manifest = TestManifest(

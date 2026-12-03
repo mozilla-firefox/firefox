@@ -102,7 +102,7 @@ module.exports = {
       name: "inspector.layout",
       path: "inspector/layout.js",
       description:
-        "Measure the time to open/close toolbox on inspector with layout tab against big document with grid containers",
+        "Measure the time to open toolbox on inspector with layout tab against big document with grid containers",
     },
   ],
   [TEST_SUITES.WEBCONSOLE]: [

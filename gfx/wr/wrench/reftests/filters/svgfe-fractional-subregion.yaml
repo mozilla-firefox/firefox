@@ -1,0 +1,25 @@
+# An SVGFE graph whose output covers a subregion with a fractional origin must
+# composite that output 1:1, leaving the pixel-aligned content untouched. The
+# white flood makes the output span the whole fractional subregion while
+# staying invisible against the white page.
+# See bug 2091413.
+---
+root:
+  items:
+    - type: stacking-context
+      bounds: [0, 0, 200, 200]
+      filters:
+        - svgfe: SourceGraphic
+        - svgfe: flood
+          linear: false
+          color: white
+          subregion: [10.5, 10.5, 150, 150]
+        - svgfe: compositeover
+          linear: false
+          subregion: [10.5, 10.5, 150, 150]
+          in: 0
+          in2: 1
+      items:
+        - type: rect
+          bounds: [20, 20, 100, 100]
+          color: black

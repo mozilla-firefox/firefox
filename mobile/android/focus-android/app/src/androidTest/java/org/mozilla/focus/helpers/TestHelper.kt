@@ -193,7 +193,9 @@ object TestHelper {
 
     fun UiAutomation.executeShellCommandBlocking(command: String) {
         val output = executeShellCommand(command)
-        FileInputStream(output.fileDescriptor).use { it.readBytes().let {} }
+        FileInputStream(output.fileDescriptor).use {
+            val _ = it.readBytes()
+        }
     }
 
     @JvmStatic

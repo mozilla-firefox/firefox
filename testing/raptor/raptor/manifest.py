@@ -438,12 +438,12 @@ def get_raptor_test_list(args, oskey):
                 next_test["playback_pageset_manifest"], next_test["name"]
             )
 
-        # Check if either --gecko-profiler or --extra-profiler-run is enabled.
+        # Check if either --gecko-profile or --extra-profiler-run is enabled.
         if args.gecko_profile or (
             args.extra_profiler_run and (args.app in GECKO_PROFILER_APPS + TRACE_APPS)
         ):
             if args.gecko_profile:
-                # This is a --gecko-profiler run.
+                # This is a --gecko-profile run.
                 next_test["gecko_profile"] = True
                 LOG.info("gecko-profiling enabled")
                 max_page_cycles = 3
@@ -566,9 +566,9 @@ def get_raptor_test_list(args, oskey):
             next_test["browser_cycles"] = 1
 
         if _running_cold:
-            # when running in cold mode, set browser-cycles to the page-cycles value; as we want
-            # the browser to restart between page-cycles; and set page-cycles to 1 as we only
-            # want 1 single page-load for every browser-cycle
+            # when running in cold mode, the browser restarts for every browser-cycle; so set
+            # page-cycles to 1 as we only want 1 single page-load for every browser-cycle
+            # (2 in chimera mode: one cold, one warm)
             next_test["cold"] = True
             next_test["expected_browser_cycles"] = int(next_test["browser_cycles"])
             if args.chimera:

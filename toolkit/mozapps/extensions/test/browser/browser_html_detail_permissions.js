@@ -7,7 +7,7 @@ const { Management } = ChromeUtils.importESModule(
 const { ExtensionPermissions } = ChromeUtils.importESModule(
   "resource://gre/modules/ExtensionPermissions.sys.mjs"
 );
-const { PERMISSION_L10N, PERMISSION_L10N_ID_OVERRIDES } =
+const { PERMISSION_L10N, PERMISSIONS_WITH_MESSAGE } =
   ChromeUtils.importESModule(
     "resource://gre/modules/ExtensionPermissionMessages.sys.mjs"
   );
@@ -966,10 +966,8 @@ webext-perms-description-test-tabs = Custom description for the tabs permission
   // would be used to add non-toolkit fluent files with permission strings of
   // APIs which are defined outside of toolkit.
   PERMISSION_L10N.addResourceIds(["mock.ftl"]);
-  PERMISSION_L10N_ID_OVERRIDES.set(
-    "tabs",
-    "webext-perms-description-test-tabs"
-  );
+  const originalTabsId = PERMISSIONS_WITH_MESSAGE.get("tabs");
+  PERMISSIONS_WITH_MESSAGE.set("tabs", "webext-perms-description-test-tabs");
 
   let mockCleanup = () => {
     // Make sure cleanup is executed only once.
@@ -977,7 +975,7 @@ webext-perms-description-test-tabs = Custom description for the tabs permission
 
     // Remove the non-toolkit permission string.
     PERMISSION_L10N.removeResourceIds(["mock.ftl"]);
-    PERMISSION_L10N_ID_OVERRIDES.delete("tabs");
+    PERMISSIONS_WITH_MESSAGE.set("tabs", originalTabsId);
     l10nReg.removeSources(["mock"]);
   };
   registerCleanupFunction(mockCleanup);

@@ -3,7 +3,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 // This file should be executed by the [possibly unprivileged] consumer, e.g.:
-// <script src="/scripts/TalosPowersContent.js"></script>
+// <script src="resource://talos-powers/TalosPowersContent.js"></script>
 // and then e.g. TalosPowersParent.exec("sampleParentService", myArg, myCallback)
 // It marely sends a query event and possibly listens to a reply event, and does not
 // depend on any special privileges.

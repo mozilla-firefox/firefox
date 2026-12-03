@@ -2,6 +2,9 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
+#include <algorithm>
+#include <bit>
+
 #include "mozmemory.h"
 #include "mozjemalloc.h"
 
@@ -11,6 +14,9 @@ MOZ_MEMORY_API void* memalign(size_t aAlignment, size_t aSize) {
   return _aligned_malloc(aSize, aAlignment);
 #  else
   void* ret;
+  if (aAlignment < sizeof(void*) || !std::has_single_bit(aAlignment)) {
+    aAlignment = std::bit_ceil(std::max(aAlignment, sizeof(void*)));
+  }
   if (posix_memalign(&ret, aAlignment, aSize) != 0) {
     return nullptr;
   }

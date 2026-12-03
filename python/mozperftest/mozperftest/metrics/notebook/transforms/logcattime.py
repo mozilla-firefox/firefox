@@ -58,7 +58,7 @@ class LogCatTimeTransformer:
         all the groups that were obtained from the match, allowing users to
         customize what the result is.
 
-        :param list logcat: The logcat lines to parse.
+        :param str logcat: The logcat content to parse.
         :param str first_ts: Regular expression for the first matching line.
         :param str second_ts: Regular expression for the second matching line.
         :param func processor: Function to process the groups from the first_ts

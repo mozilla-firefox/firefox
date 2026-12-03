@@ -65,6 +65,23 @@ certificate-viewer-timestamp = Timestamp
 certificate-viewer-value = Value
 certificate-viewer-version = Version
 certificate-viewer-business-category = Business Category
+certificate-viewer-street-address = Street Address
+certificate-viewer-postal-code = Postal Code
+certificate-viewer-user-id = User ID
+# A component of an internet domain name, e.g. "example" or "com" in "example.com".
+certificate-viewer-domain-component = Domain Component
+# The title of a person within their organization, e.g. "Manager".
+certificate-viewer-title = Title
+# The initials of a person's name.
+certificate-viewer-initials = Initials
+certificate-viewer-pseudonym = Pseudonym
+certificate-viewer-description = Description
+# URI (Uniform Resource Identifier) is a technical term, usually not translated.
+certificate-viewer-uri = URI
+# A name in an X.500 directory, used as an alternative name of the certificate subject.
+certificate-viewer-directory-name = Directory Name
+# An object identifier (OID) registered as an alternative name of the certificate subject.
+certificate-viewer-registered-id = Registered ID
 certificate-viewer-subject-name = Subject Name
 certificate-viewer-issuer-name = Issuer Name
 certificate-viewer-validity = Validity

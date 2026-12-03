@@ -185,7 +185,7 @@ hw-a55-aarch64-shippable-startup-chrome-m-shopify-applink-startup:
         tier: 2
     platform: android-hw-a55-14-0-aarch64-shippable/opt
     attributes:
-        cron: true
+        cron: false
     run:
         command: >-
             mkdir -p $MOZ_FETCHES_DIR/../artifacts &&

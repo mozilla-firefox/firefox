@@ -1642,7 +1642,7 @@ nsDocumentViewer::SetBoundsWithFlags(const LayoutDeviceIntRect& aBounds,
   // looks ugly if we don't do this.
   if (mPreviousViewer) {
     nsCOMPtr<nsIDocumentViewer> previousViewer = mPreviousViewer;
-    previousViewer->SetBounds(aBounds);
+    previousViewer->SetBoundsWithFlags(aBounds, aFlags);
   }
 
   return NS_OK;

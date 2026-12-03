@@ -21,7 +21,7 @@ class TalosRunner(MozbuildObject):
     def run_test(self, talos_args):
         """
         We want to do couple of things before running Talos
-        1. Clone mozharness
+        1. Locate the in-tree mozharness
         2. Make config for Talos Mozharness
         3. Run mozharness
         """

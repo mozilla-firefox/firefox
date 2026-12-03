@@ -38,6 +38,9 @@ class ScriptCommand {
    *        entered by the users have been modified
    * @param {boolean} options.mapped.await: true if the expression was a top-level await
    *        expression that was wrapped in an async-iife
+   * @param {boolean} options.mapped.awaitResultWrapped: true if the async result
+   *        uses the wrapper format, which also allows undefined on fallthrough.
+   *        Only set after confirming the actor supports wrapped await results.
    * @param {boolean} options.disableBreaks: Set to true to avoid triggering any
    *        type of breakpoint when evaluating the source. Also, the evaluated source won't be
    *        visible in the debugger UI.

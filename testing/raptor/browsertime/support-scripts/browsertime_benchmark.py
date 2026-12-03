@@ -237,9 +237,9 @@ class BenchmarkSupport(PageloadSupport):
         return subtests, vals
 
     def parseUnknown(self, test):
-        # Attempt to flatten whatever we've been given
-        # Dictionary keys will be joined by dashes, arrays represent
-        # represent "iterations"
+        # Each entry of the first measurement is an iteration; its top-level
+        # keys become subtests and their values are merged as replicates.
+        # Nested data is not flattened.
         _subtests = {}
 
         if not isinstance(test["measurements"], dict):
@@ -542,9 +542,8 @@ class BenchmarkSupport(PageloadSupport):
         elif test["name"].startswith("ve-"):
             subtests, vals = self.parseWebCodecsOutput(test)
         else:
-            # Attempt to parse the unknown benchmark by flattening the
-            # given data and merging all the arrays of non-iterable
-            # data that fall under the same key.
+            # Parse the unknown benchmark by merging the values of each
+            # top-level key across iterations.
             # XXX Note that this is not fully implemented for the summary
             # of the metric or test as we don't have a use case for that yet.
             subtests, vals = self.parseUnknown(test)

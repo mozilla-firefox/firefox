@@ -224,12 +224,17 @@ class DebuggerPanel {
     return null;
   }
 
-  getMappedExpression(expression) {
+  getMappedExpression(expression, wrapAwaitResult = false) {
     const thread = this._selectors.getCurrentThread(this._getState());
-    return this.lazyModules.getMappedExpression(expression, thread, {
-      getState: this._store.getState,
-      parserWorker: this.toolbox.parserWorker,
-    });
+    return this.lazyModules.getMappedExpression(
+      expression,
+      thread,
+      {
+        getState: this._store.getState,
+        parserWorker: this.toolbox.parserWorker,
+      },
+      wrapAwaitResult
+    );
   }
 
   /**

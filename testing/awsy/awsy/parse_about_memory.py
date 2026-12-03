@@ -106,7 +106,8 @@ def calculate_memory_report_values(
     :param memory_report_path: Path to the memory report file to parse.
     :param data_point_path: Path of the data point to calculate in the memory
      report, ie: 'explicit/heap-unclassified'.
-    :param process_name: Name of processes to limit reports to. ie 'Main'
+    :param process_names: List of process name substrings to limit reports
+     to, ie ['Main'].
     """
     try:
         with open(memory_report_path) as f:

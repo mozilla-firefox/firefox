@@ -52,6 +52,9 @@ class nsUrlClassifierUtils final : public nsIUrlClassifierUtils,
 
   static bool IsInSafeMode();
 
+  static nsresult ConvertListNameToThreatTypeV5(const nsACString& aListName,
+                                                uint32_t* aThreatType);
+
  private:
   nsUrlClassifierUtils() = default;
   ~nsUrlClassifierUtils();

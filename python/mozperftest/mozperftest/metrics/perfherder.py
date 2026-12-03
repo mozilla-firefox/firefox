@@ -52,19 +52,12 @@ class Perfherder(Layer):
     })
 
     def run(self, metadata):
-        """Processes the given results into a perfherder-formatted data blob.
+        """Processes the metadata results into a perfherder-formatted data blob.
 
         If the `--perfherder` flag isn't provided, then the
-        results won't be processed into a perfherder-data blob. If the
-        flavor is unknown to us, then we assume that it comes from
-        browsertime.
+        results won't be processed into a perfherder-data blob.
 
         XXX If needed, make a way to do flavor-specific processing
-
-        :param results list/dict/str: Results to process.
-        :param perfherder bool: True if results should be processed
-            into a perfherder-data blob.
-        :param flavor str: The flavor that is being processed.
         """
         prefix = self.get_arg("prefix")
         output = self.get_arg("output")
@@ -226,11 +219,12 @@ class Perfherder(Layer):
         only those will alert and nothing else (including the suite). If the
         suite value should alert, then set `suiteshould_alert` to True.
 
-        :param subtests dict: A dictionary of subtests and the values.
+        :param subtests list: A list of dicts with the name, replicates,
+            and result of each subtest.
             XXX TODO items for subtests:
                 (1) Allow it to contain replicates and individual settings
                     for each of the subtests.
-                (2) The geomean of the replicates will be taken for now,
+                (2) The mean of the replicates will be taken for now,
                     but it should be made more flexible in some way.
                 (3) We need some way to handle making multiple suites.
         :param name str: Name to give to the suite.
@@ -256,8 +250,8 @@ class Perfherder(Layer):
             than higher ones.
         :param unit str: The unit of the data.
         :param summary float: The summary value to use in the perfherder
-            data blob. By default, the mean of all the subtests will be
-            used.
+            data blob, if the transformer has no summary. By default, no
+            summary value is set.
         :param metrics_info dict: Contains a mapping of metric names to the
             options that are used on the metric.
         :param transformer str: The name of a predefined tranformer, a module

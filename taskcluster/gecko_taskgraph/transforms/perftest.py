@@ -113,7 +113,7 @@ def parse_perftest_metrics(config, jobs):
             continue
         perftest_metrics = job.pop("perftest-metrics")
 
-        # If perftest metrics is a string, split it up first
+        # A list of metric names becomes a list of {"name": ...} dicts
         if isinstance(perftest_metrics, list):
             new_metrics_info = [{"name": metric} for metric in perftest_metrics]
         else:

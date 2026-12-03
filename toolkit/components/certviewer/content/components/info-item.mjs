@@ -3,8 +3,71 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 import { b64ToPEM, normalizeToKebabCase } from "./utils.mjs";
+import { getFallbackLabel } from "../certDecoder.mjs";
 
 const l10n = new Localization(["toolkit/about/certviewer.ftl"], true);
+
+// Some labels map to a differently named message, to allow updates to
+// existing labels and avoid duplicates.
+const LABEL_L10N_IDS = {
+  algorithm: "certificate-viewer-algorithm",
+  "business-category": "certificate-viewer-business-category",
+  "certificate-authority": "certificate-viewer-certificate-authority",
+  "common-name": "certificate-viewer-common-name",
+  country: "certificate-viewer-country",
+  curve: "certificate-viewer-curve",
+  description: "certificate-viewer-description",
+  "directory-name": "certificate-viewer-directory-name",
+  "distribution-point": "certificate-viewer-distribution-point",
+  "dns-name": "certificate-viewer-dns-name",
+  "domain-component": "certificate-viewer-domain-component",
+  download: "certificate-viewer-download",
+  "email-address": "certificate-viewer-email-address",
+  exponent: "certificate-viewer-exponent",
+  "given-name": "certificate-viewer-given-name",
+  "inc-country": "certificate-viewer-inc-country",
+  "inc-locality": "certificate-viewer-inc-locality",
+  "inc-state-province": "certificate-viewer-inc-state-province",
+  initials: "certificate-viewer-initials",
+  "ip-address": "certificate-viewer-ip-address",
+  "key-id": "certificate-viewer-key-id",
+  "key-size": "certificate-viewer-key-size",
+  locality: "certificate-viewer-locality",
+  location: "certificate-viewer-location",
+  "log-name": "certificate-viewer-log-name",
+  logid: "certificate-viewer-logid",
+  method: "certificate-viewer-method",
+  modulus: "certificate-viewer-modulus",
+  name: "certificate-viewer-name",
+  "not-after": "certificate-viewer-not-after",
+  "not-before": "certificate-viewer-not-before",
+  organization: "certificate-viewer-organization",
+  "organizational-unit": "certificate-viewer-organizational-unit",
+  "other-name": "certificate-viewer-other-name",
+  policy: "certificate-viewer-policy",
+  "postal-code": "certificate-viewer-postal-code",
+  pseudonym: "certificate-viewer-pseudonym",
+  "public-value": "certificate-viewer-public-value",
+  purposes: "certificate-viewer-purposes",
+  qualifier: "certificate-viewer-qualifier",
+  "registered-id": "certificate-viewer-registered-id",
+  required: "certificate-viewer-required",
+  "rfc-822-name": "certificate-viewer-email-address",
+  "serial-number": "certificate-viewer-serial-number",
+  "sha-1": "certificate-viewer-sha-1",
+  "sha-256": "certificate-viewer-sha-256",
+  "signature-algorithm": "certificate-viewer-signature-algorithm",
+  signaturealgorithm: "certificate-viewer-signature-algorithm",
+  "state-province": "certificate-viewer-state-province",
+  "street-address": "certificate-viewer-street-address",
+  surname: "certificate-viewer-surname",
+  timestamp: "certificate-viewer-timestamp",
+  title: "certificate-viewer-title",
+  uri: "certificate-viewer-uri",
+  "user-id": "certificate-viewer-user-id",
+  value: "certificate-viewer-value",
+  version: "certificate-viewer-version",
+};
 
 export class InfoItem extends HTMLElement {
   constructor(item) {
@@ -85,15 +148,11 @@ export class InfoItem extends HTMLElement {
     let label = this.shadowRoot.querySelector("label");
     let labelId = this.item.labelId;
 
-    // Map specific elements to a different message ID, to allow updates to
-    // existing labels and avoid duplicates.
-    let stringMapping = {
-      signaturealgorithm: "signature-algorithm",
-      "rfc-822-name": "email-address",
-    };
-    let fluentID = stringMapping[labelId] || labelId;
-
-    document.l10n.setAttributes(label, `certificate-viewer-${fluentID}`);
+    if (Object.hasOwn(LABEL_L10N_IDS, labelId)) {
+      document.l10n.setAttributes(label, LABEL_L10N_IDS[labelId]);
+    } else {
+      label.textContent = getFallbackLabel(labelId) ?? "";
+    }
 
     this.classList.add(labelId);
 

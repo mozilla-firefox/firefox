@@ -45,7 +45,7 @@ COMMON_ARGS = {
         "default": None,
         "help": "The path to the file containing the custom transformer, "
         "or the module to import along with the class name, "
-        "e.g. mozperftest.test.xpcshell:XpcShellTransformer",
+        "e.g. mozperftest.test.xpcshell:XPCShellData",
     },
 }
 
@@ -92,13 +92,11 @@ class MetricsStorage:
     def set_results(self, results):
         """Processes and sets results provided by the metadata.
 
-        `results` can be a path to a file or a directory. Every
-        file is scanned and we build a list. Alternatively, it
-        can be a mapping containing the results, in that case
-        we just use it direcly, but keep it in a list.
+        `results` is a list of intermediate result dicts. The `results`
+        entry of each one is a path, or a list of paths, to files or
+        directories that are scanned to build a list of files.
 
-        :param results list/dict/str: Path, or list of paths to the data
-            (or the data itself in a dict) of the data to be processed.
+        :param results list: The intermediate results to process.
         """
         # Parse the results into files (for now) and the settings
         self.results = defaultdict(lambda: defaultdict(list))
@@ -146,16 +144,15 @@ class MetricsStorage:
     def get_standardized_data(self, group_name="firefox", transformer=None):
         """Returns a parsed, standardized results data set.
 
-        The dataset is computed once then cached unless overwrite is used.
+        The dataset is computed once then cached.
         The transformer dictates how the data will be parsed, by default it uses
         a JSON transformer that flattens the dictionary while merging all the
         common metrics together.
 
         :param group_name str: The name for this results group.
-        :param transformer str: The name of the transformer to use
-            when parsing the data. Currently, only SingleJsonRetriever
-            is available.
-        :param overwrite str: if True, we recompute the results
+        :param transformer str: The name of a predefined transformer, a
+            module path, or a file path. Defaults to the transformer of
+            each result.
         :return dict: Standardized notebook data with containing the
             requested metrics.
         """

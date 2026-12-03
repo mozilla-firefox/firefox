@@ -90,9 +90,9 @@ class PerformanceTuner:
         self.log.info("setting cpu performance parameters")
         commands = {}
 
-        # Samsung A51 perf tuning: Bug 1876543
+        # Samsung A55 perf tuning: Bug 1876543
         # Pixel 6 perf tuning: Bug 1876545
-        # Samsung S21 perf tuning: Bug 1876546
+        # Samsung S24 perf tuning: Bug 1876546
         if device_name is not None:
             device_name = self.device.shell_output(
                 "getprop ro.product.model", timeout=self.timeout

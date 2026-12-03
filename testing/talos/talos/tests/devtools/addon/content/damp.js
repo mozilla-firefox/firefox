@@ -249,7 +249,7 @@ Damp.prototype = {
   // Timeout ID to guard against current test never finishing
   _timeout: null,
 
-  // The unix time at which the current test started (ms)
+  // ChromeUtils.now() timestamp (ms) at which the current test started
   _startTime: null,
 
   // Name of the test currently executed (i.e. path from /tests folder)
@@ -284,7 +284,7 @@ Damp.prototype = {
       });
     }
   },
-  // Each command at the array a function which must call nextCommand once it's done
+  // tests is an array of test paths; each test ends by calling testTeardown(), which runs the next one
   _doSequence(tests, onComplete) {
     this._tests = tests;
     this._onSequenceComplete = onComplete;

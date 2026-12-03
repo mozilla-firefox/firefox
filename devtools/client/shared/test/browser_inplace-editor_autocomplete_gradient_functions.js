@@ -738,6 +738,121 @@ add_task(async function testRepeatingLinearGradient() {
   gBrowser.removeCurrentTab();
 });
 
+add_task(async function testConicGradient() {
+  await addTab(
+    "data:text/html;charset=utf-8,inplace editor CSS conic-gradient() autocomplete"
+  );
+  const { host, doc } = await createHost();
+
+  const COLOR_SPACES = [
+    "a98-rgb",
+    "display-p3",
+    "hsl",
+    "hwb",
+    "lch",
+    "oklch",
+    "prophoto-rgb",
+    "rec2020",
+    "srgb",
+    "srgb-linear",
+    "xyz",
+    "xyz-d50",
+    "xyz-d65",
+  ];
+
+  for (const functionName of ["conic-gradient", "repeating-conic-gradient"]) {
+    const testCases = [
+      ["(", "(at", ["at", "from", "in", ...MOCK_COLORS].sort()],
+      ["(f", "(from", []],
+      ["(from ", "(from ", []],
+      ["(from 45deg ", "(from 45deg at", ["at", "in"]],
+      ["(from 0 ", "(from 0 at", ["at", "in"]],
+      [
+        "(from 45deg at ",
+        "(from 45deg at bottom",
+        ["bottom", "center", "left", "right", "top"],
+      ],
+      ["(from 45deg at l", "(from 45deg at left", []],
+      [
+        "(from 45deg at left ",
+        "(from 45deg at left bottom",
+        ["bottom", "center", "in", "top"],
+      ],
+      ["(at top ", "(at top center", ["center", "in", "left", "right"]],
+      [
+        "(at center ",
+        "(at center bottom",
+        ["bottom", "center", "in", "left", "right", "top"],
+      ],
+      ["(at center left ", "(at center left in", []],
+      ["(at 10% ", "(at 10% bottom", ["bottom", "center", "in", "top"]],
+      ["(at 10% 20% ", "(at 10% 20% in", []],
+      ["(at left 10px ", "(at left 10px bottom", ["bottom", "in", "top"]],
+      ["(at left 10px top ", "(at left 10px top ", []],
+      ["(at left 10px top 20px ", "(at left 10px top 20px in", []],
+      ["(at left 10px center ", "(at left 10px center ", []],
+      ["(at top 10% ", "(at top 10% left", ["left", "right"]],
+      ["(at top 10% left 5% ", "(at top 10% left 5% in", []],
+      ["(at in ", "(at in ", []],
+      ["(at left top in ", "(at left top in a98-rgb", COLOR_SPACES],
+      ["(at left top in srgb ", "(at left top in srgb ", []],
+      ["(at left top from ", "(at left top from ", []],
+      ["(in ", "(in a98-rgb", COLOR_SPACES],
+      ["(in x", "(in xyz", ["xyz", "xyz-d50", "xyz-d65"]],
+      ["(in srgb ", "(in srgb at", ["at", "from"]],
+      [
+        "(in hsl ",
+        "(in hsl at",
+        ["at", "decreasing", "from", "increasing", "longer", "shorter"],
+      ],
+      ["(in hsl longer ", "(in hsl longer hue", []],
+      ["(in hsl longer hue ", "(in hsl longer hue at", ["at", "from"]],
+      ["(in srgb from 10deg ", "(in srgb from 10deg at", []],
+      [
+        "(in srgb at left ",
+        "(in srgb at left bottom",
+        ["bottom", "center", "top"],
+      ],
+      ["(from 10deg in srgb ", "(from 10deg in srgb ", []],
+      [
+        "(from 10deg in hsl ",
+        "(from 10deg in hsl decreasing",
+        ["decreasing", "increasing", "longer", "shorter"],
+      ],
+      [
+        "(from 10deg at left in ",
+        "(from 10deg at left in a98-rgb",
+        COLOR_SPACES,
+      ],
+      ["(at left,", "(at left,indigo", MOCK_COLORS],
+      ["(from 10deg, ", "(from 10deg, indigo", MOCK_COLORS],
+      ["(red ", "(red ", []],
+      ["(rgb(0 0 0) ", "(rgb(0 0 0) ", []],
+      ["(from calc(10deg) ", "(from calc(10deg) at", ["at", "in"]],
+      [
+        "(at calc(10px) ",
+        "(at calc(10px) bottom",
+        ["bottom", "center", "in", "top"],
+      ],
+      ["(#abc 20%, ", "(#abc 20%, indigo", MOCK_COLORS],
+      ["(red, from ", "(red, from ", []],
+      ["(red, at ", "(red, at ", []],
+    ];
+
+    for (const [initialText, inputValueAfterSuggest, popupItems] of testCases) {
+      await checkAutocomplete({
+        doc,
+        initialText: functionName + initialText,
+        inputValueAfterSuggest: functionName + inputValueAfterSuggest,
+        popupItems,
+      });
+    }
+  }
+
+  host.destroy();
+  gBrowser.removeCurrentTab();
+});
+
 async function checkAutocomplete({
   doc,
   initialText,

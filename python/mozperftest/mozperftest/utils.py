@@ -518,11 +518,9 @@ def load_class(path):
 
 
 def load_class_from_path(klass_name, path):
-    """This function returns a Transformer class with the given path.
+    """Returns the class named `klass_name` from the Python file at `path`.
 
-    :param str path: The path points to the custom transformer.
-    :param bool ret_members: If true then return inspect.getmembers().
-    :return Transformer if not ret_members else inspect.getmembers().
+    Raises an ImportError if the file or the class can't be found.
     """
     file = pathlib.Path(path)
 
@@ -697,7 +695,7 @@ def archive_files(
         base_dir: Optional base directory to compute relative paths from
 
     Returns:
-        Path to the archive if created/updated, None otherwise
+        Path to the archive
     """
     output_dir.mkdir(parents=True, exist_ok=True)
     archive_path = output_dir / f"{archive_name}.zip"
@@ -869,8 +867,8 @@ def start_test_emulator(verbose=False):
     """Start the Mozilla test emulator when no Android device is connected.
 
     Intended as a fallback when connecting to a device fails. The emulator is
-    started unattended in automation (with software rendering, which headless
-    CI workers require) or after a prompt when run interactively.
+    started unattended in automation (with host GPU rendering) or after a
+    prompt when run interactively.
 
     Returns True if an emulator was started, False if none was (e.g. the
     emulator or AVD is unavailable, or the user declined the prompt).

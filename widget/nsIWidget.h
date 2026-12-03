@@ -56,6 +56,8 @@
 class nsIBidiKeyboard;
 class nsIRollupListener;
 class nsIContent;
+class nsIGtkIMContextEmulator;
+class nsIGtkIMETester;
 class nsMenuPopupFrame;
 class nsIRunnable;
 class nsIWidget;
@@ -2166,6 +2168,15 @@ class nsIWidget : public nsSupportsWeakReference {
    * instance too.
    */
   const IMENotificationRequests& IMENotificationRequestsRef();
+
+  virtual already_AddRefed<nsIGtkIMETester> AttachGtkIMEEmulator(
+      nsIGtkIMContextEmulator* aEmulator) {
+    MOZ_ASSERT_UNREACHABLE("Only supported on GTK nsWindow.");
+    return nullptr;
+  }
+  virtual void DetachGtkIMEEmulator(nsIGtkIMContextEmulator* aEmulator) {
+    MOZ_ASSERT_UNREACHABLE("Only supported on GTK nsWindow.");
+  }
 
   bool ComputeShouldAccelerate();
   virtual bool WidgetTypeSupportsAcceleration() { return true; }

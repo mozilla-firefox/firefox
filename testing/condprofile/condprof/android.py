@@ -85,9 +85,6 @@ class AndroidDevice:
     def prepare(self, profile, logfile):
         self._set_adb_logger(logfile)
         try:
-            # See android_emulator_pgo.py run_tests for more
-            # details on why test_root must be /sdcard/test_root
-            # for android pgo due to Android 4.3.
             self.device = ADBDeviceFactory(
                 verbose=self.verbose, logger_name="adb", test_root=self.remote_test_root
             )

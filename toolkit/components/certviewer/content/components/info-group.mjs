@@ -6,6 +6,26 @@ import { InfoItem } from "./info-item.mjs";
 import { updateSelectedItem } from "../certviewer.mjs";
 import { normalizeToKebabCase } from "./utils.mjs";
 
+const SECTION_L10N_IDS = {
+  "authority-info-aia": "certificate-viewer-authority-info-aia",
+  "authority-key-id": "certificate-viewer-authority-key-id",
+  "basic-constraints": "certificate-viewer-basic-constraints",
+  "certificate-policies": "certificate-viewer-certificate-policies",
+  "crl-endpoints": "certificate-viewer-crl-endpoints",
+  "embedded-scts": "certificate-viewer-embedded-scts",
+  "extended-key-usages": "certificate-viewer-extended-key-usages",
+  fingerprints: "certificate-viewer-fingerprints",
+  "issuer-name": "certificate-viewer-issuer-name",
+  "key-usages": "certificate-viewer-key-usages",
+  miscellaneous: "certificate-viewer-miscellaneous",
+  "ocsp-stapling": "certificate-viewer-ocsp-stapling",
+  "public-key-info": "certificate-viewer-public-key-info",
+  "subject-alt-names": "certificate-viewer-subject-alt-names",
+  "subject-key-id": "certificate-viewer-subject-key-id",
+  "subject-name": "certificate-viewer-subject-name",
+  validity: "certificate-viewer-validity",
+};
+
 export class InfoGroup extends HTMLElement {
   constructor(item, final) {
     super();
@@ -27,10 +47,9 @@ export class InfoGroup extends HTMLElement {
 
   render() {
     let title = this.shadowRoot.querySelector(".info-group-title");
-    document.l10n.setAttributes(
-      title,
-      `certificate-viewer-${this.item.sectionId}`
-    );
+    if (Object.hasOwn(SECTION_L10N_IDS, this.item.sectionId)) {
+      document.l10n.setAttributes(title, SECTION_L10N_IDS[this.item.sectionId]);
+    }
 
     // Adds a class with the section title's name, to make
     // it easier to find when highlighting errors.

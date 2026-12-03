@@ -14,15 +14,10 @@
 #include "crc32c.h"
 #include "prprf.h"
 #include "Classifier.h"
-#include "nsUrlClassifierInfo.h"
 #include "nsUrlClassifierUtils.h"
 #include "nsUrlClassifierDBService.h"
 #include "mozilla/StaticPrefs_urlclassifier.h"
 #include "mozilla/ProfilerMarkers.h"
-
-#ifdef DEBUG
-#  include "nsPrintfCString.h"
-#endif
 
 // We act as the main entry point for all the real lookups,
 // so note that those are not done to the actual HashStore.
@@ -89,31 +84,6 @@ struct ValueTraits<nsACString> {
     return aValue.BeginReading();
   }
 };
-
-void CStringToHexString(const nsACString& aIn, nsACString& aOut) {
-  static const char* const lut = "0123456789ABCDEF";
-
-  size_t len = aIn.Length();
-  MOZ_ASSERT(len <= COMPLETE_SIZE);
-
-  aOut.SetCapacity(2 * len);
-  for (size_t i = 0; i < aIn.Length(); ++i) {
-    const char c = static_cast<char>(aIn[i]);
-    aOut.Append(lut[(c >> 4) & 0x0F]);
-    aOut.Append(lut[c & 15]);
-  }
-}
-
-#ifdef DEBUG
-nsCString GetFormattedTimeString(int64_t aCurTimeSec) {
-  PRExplodedTime pret;
-  PR_ExplodeTime(aCurTimeSec * PR_USEC_PER_SEC, PR_GMTParameters, &pret);
-
-  return nsPrintfCString("%04d-%02d-%02d %02d:%02d:%02d UTC", pret.tm_year,
-                         pret.tm_month + 1, pret.tm_mday, pret.tm_hour,
-                         pret.tm_min, pret.tm_sec);
-}
-#endif
 
 }  // end of unnamed namespace.
 ////////////////////////////////////////////////////////////////////////
@@ -274,78 +244,12 @@ nsresult LookupCache::WriteFile() {
 
 nsresult LookupCache::CheckCache(const Completion& aCompletion, bool* aHas,
                                  bool* aConfirmed) {
-  // Shouldn't call this function if prefix is not in the database.
-  MOZ_ASSERT(*aHas);
-
-  *aConfirmed = false;
-
-  uint32_t prefix = aCompletion.ToUint32();
-
-  CachedFullHashResponse* fullHashResponse = mFullHashCache.Get(prefix);
-  if (!fullHashResponse) {
-    return NS_OK;
-  }
-
-  int64_t nowSec = PR_Now() / PR_USEC_PER_SEC;
-  int64_t expiryTimeSec;
-
-  FullHashExpiryCache& fullHashes = fullHashResponse->fullHashes;
-  nsDependentCSubstring completion(
-      reinterpret_cast<const char*>(aCompletion.buf), COMPLETE_SIZE);
-
-  // Check if we can find the fullhash in positive cache
-  if (fullHashes.Get(completion, &expiryTimeSec)) {
-    if (nowSec <= expiryTimeSec) {
-      // Url is NOT safe.
-      *aConfirmed = true;
-      LOG(("Found a valid fullhash in the positive cache"));
-    } else {
-      // Trigger a gethash request in this case(aConfirmed is false).
-      LOG(("Found an expired fullhash in the positive cache"));
-
-      // Remove fullhash entry from the cache when the negative cache
-      // is also expired because whether or not the fullhash is cached
-      // locally, we will need to consult the server next time we
-      // lookup this hash. We may as well remove it from our cache.
-      if (fullHashResponse->negativeCacheExpirySec < expiryTimeSec) {
-        fullHashes.Remove(completion);
-        if (fullHashes.Count() == 0 &&
-            fullHashResponse->negativeCacheExpirySec < nowSec) {
-          mFullHashCache.Remove(prefix);
-        }
-      }
-    }
-    return NS_OK;
-  }
-
-  // Check negative cache.
-  if (fullHashResponse->negativeCacheExpirySec >= nowSec) {
-    // Url is safe.
-    LOG(("Found a valid prefix in the negative cache"));
-    *aHas = false;
-  } else {
-    LOG(("Found an expired prefix in the negative cache"));
-    if (fullHashes.Count() == 0) {
-      mFullHashCache.Remove(prefix);
-    }
-  }
-
+  mFullHashCache.Check(aCompletion, aHas, aConfirmed);
   return NS_OK;
 }
 
-// This function remove cache entries whose negative cache time is expired.
-// It is possible that a cache entry whose positive cache time is not yet
-// expired but still being removed after calling this API. Right now we call
-// this on every update.
 void LookupCache::InvalidateExpiredCacheEntries() {
-  int64_t nowSec = PR_Now() / PR_USEC_PER_SEC;
-
-  for (auto iter = mFullHashCache.Iter(); !iter.Done(); iter.Next()) {
-    CachedFullHashResponse* response = iter.UserData();
-    if (response->negativeCacheExpirySec < nowSec) {
-      iter.Remove();
-    }
-  }
+  mFullHashCache.InvalidateExpiredEntries();
 }
 
 void LookupCache::CopyFullHashCache(const LookupCache* aSource) {
@@ -353,8 +257,7 @@ void LookupCache::CopyFullHashCache(const LookupCache* aSource) {
     return;
   }
 
-  CopyClassHashTable<FullHashResponseMap>(aSource->mFullHashCache,
-                                          mFullHashCache);
+  mFullHashCache.CopyFrom(aSource->mFullHashCache);
 }
 
 void LookupCache::ClearCache() { mFullHashCache.Clear(); }
@@ -379,44 +282,7 @@ bool LookupCache::IsEmpty() const {
 }
 
 void LookupCache::GetCacheInfo(nsIUrlClassifierCacheInfo** aCache) const {
-  MOZ_ASSERT(aCache);
-
-  RefPtr<nsUrlClassifierCacheInfo> info = new nsUrlClassifierCacheInfo;
-  info->table = mTableName;
-
-  for (const auto& cacheEntry : mFullHashCache) {
-    RefPtr<nsUrlClassifierCacheEntry> entry = new nsUrlClassifierCacheEntry;
-
-    // Set prefix of the cache entry.
-    nsAutoCString prefix(reinterpret_cast<const char*>(&cacheEntry.GetKey()),
-                         PREFIX_SIZE);
-    CStringToHexString(prefix, entry->prefix);
-
-    // Set expiry of the cache entry.
-    CachedFullHashResponse* response = cacheEntry.GetRawPtr();
-    entry->expirySec = response->negativeCacheExpirySec;
-
-    // Set positive cache.
-    FullHashExpiryCache& fullHashes = response->fullHashes;
-    for (const auto& fullHashEntry : fullHashes) {
-      RefPtr<nsUrlClassifierPositiveCacheEntry> match =
-          new nsUrlClassifierPositiveCacheEntry;
-
-      // Set fullhash of positive cache entry.
-      CStringToHexString(fullHashEntry.GetKey(), match->fullhash);
-
-      // Set expiry of positive cache entry.
-      match->expirySec = fullHashEntry.GetData();
-
-      entry->matches.AppendElement(
-          static_cast<nsIUrlClassifierPositiveCacheEntry*>(match));
-    }
-
-    info->entries.AppendElement(
-        static_cast<nsIUrlClassifierCacheEntry*>(entry));
-  }
-
-  info.forget(aCache);
+  mFullHashCache.GetCacheInfo(mTableName, aCache);
 }
 
 /* static */
@@ -672,31 +538,7 @@ size_t LookupCache::SizeOfPrefixSet() const {
 }
 
 #if defined(DEBUG)
-void LookupCache::DumpCache() const {
-  if (!LOG_ENABLED()) {
-    return;
-  }
-
-  for (const auto& cacheEntry : mFullHashCache) {
-    CachedFullHashResponse* response = cacheEntry.GetRawPtr();
-
-    nsAutoCString prefix;
-    CStringToHexString(
-        nsCString(reinterpret_cast<const char*>(&cacheEntry.GetKey()),
-                  PREFIX_SIZE),
-        prefix);
-    LOG(("Cache prefix(%s): %s, Expiry: %s", mTableName.get(), prefix.get(),
-         GetFormattedTimeString(response->negativeCacheExpirySec).get()));
-
-    FullHashExpiryCache& fullHashes = response->fullHashes;
-    for (const auto& fullHashEntry : fullHashes) {
-      nsAutoCString fullhash;
-      CStringToHexString(fullHashEntry.GetKey(), fullhash);
-      LOG(("  - %s, Expiry: %s", fullhash.get(),
-           GetFormattedTimeString(fullHashEntry.GetData()).get()));
-    }
-  }
-}
+void LookupCache::DumpCache() const { mFullHashCache.Dump(mTableName); }
 #endif
 
 nsresult LookupCache::StoreToFile(nsCOMPtr<nsIFile>& aFile) {
@@ -1011,7 +853,7 @@ void LookupCacheV2::AddGethashResultToCache(
         reinterpret_cast<const char*>(add.CompleteHash().buf), COMPLETE_SIZE);
 
     CachedFullHashResponse* response =
-        mFullHashCache.GetOrInsertNew(add.ToUint32());
+        mFullHashCache.GetOrInsertResponse(add.ToUint32());
     response->negativeCacheExpirySec = defaultExpirySec;
 
     FullHashExpiryCache& fullHashes = response->fullHashes;
@@ -1020,7 +862,7 @@ void LookupCacheV2::AddGethashResultToCache(
 
   for (const Prefix& prefix : aMissPrefixes) {
     CachedFullHashResponse* response =
-        mFullHashCache.GetOrInsertNew(prefix.ToUint32());
+        mFullHashCache.GetOrInsertResponse(prefix.ToUint32());
 
     response->negativeCacheExpirySec = defaultExpirySec;
   }

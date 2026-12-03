@@ -13,8 +13,8 @@ const {
   SIMPLE_URL,
 } = require("damp-test/tests/head");
 
-// Log a stream of console messages, 1 per rAF.  Then record the average
-// time per rAF.  The idea is that the console being slow can slow down
+// Log a stream of console messages, 1 per rAF.  Then record the total
+// time taken.  The idea is that the console being slow can slow down
 // content (i.e. Bug 1237368).
 module.exports = async function () {
   let TOTAL_MESSAGES = 100;

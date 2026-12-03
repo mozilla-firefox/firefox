@@ -35,8 +35,8 @@ def GetProcessData(pid):
 
 
 def GetPrivateBytes(pid):
-    """Calculate the amount of private, writeable memory allocated to a
-    process.
+    """Return the virtual size (VSZ from ps) of a process, in bytes.
+    This is not private, writeable memory.
     """
     psData = GetProcessData(pid)
     return int(psData[1]) * 1024  # convert to bytes
@@ -54,7 +54,7 @@ class MacCounterManager(CounterManager):
 
     A counter can be any function that takes an argument of one pid and
     returns a piece of data about that process.
-    Some examples are: CalcCPUTime, GetResidentSize, and GetPrivateBytes
+    Some examples are: GetResidentSize and GetPrivateBytes
     """
 
     counterDict = {"Private Bytes": GetPrivateBytes, "RSS": GetResidentSize}

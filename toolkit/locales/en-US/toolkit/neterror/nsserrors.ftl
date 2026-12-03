@@ -15,6 +15,8 @@ psmerr-hostreusedissuerandserial =
 
     Your certificate contains the same serial number as another certificate issued by the certificate authority. Please get a new certificate containing a unique serial number.
 
+psmerr-mitm-detected = Your connection is being intercepted by a TLS proxy. Uninstall it if possible or configure your device to trust its root certificate.
+
 ssl-error-export-only-server = Unable to communicate securely. Peer does not support high-grade encryption.
 ssl-error-us-only-server = Unable to communicate securely. Peer requires high-grade encryption which is not supported.
 ssl-error-no-cypher-overlap = Cannot communicate securely with peer: no common encryption algorithm(s).
@@ -333,6 +335,7 @@ mozilla-pkix-error-invalid-integer-encoding = The server presented a certificate
 mozilla-pkix-error-empty-issuer-name = The server presented a certificate with an empty issuer distinguished name.
 mozilla-pkix-error-additional-policy-constraint-failed = An additional policy constraint failed when validating this certificate.
 mozilla-pkix-error-self-signed-cert = The certificate is not trusted because it is self-signed.
+mozilla-pkix-error-insufficient-certificate-transparency = The server presented insufficient certificate transparency information. Its certificate may not have been publicly disclosed, and it may have been misissued.
 mozilla-pkix-error-issuer-no-longer-trusted = The certificate authority that issued the certificate was distrusted before the certificate was issued.
 
 xp-java-remove-principal-error = Couldn’t remove the principal

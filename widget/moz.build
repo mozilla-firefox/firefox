@@ -47,6 +47,9 @@ with Files("*TextEventDispatcher*"):
 with Files("*NativeKeyBindings*"):
     BUG_COMPONENT = ("Core", "DOM: UI Events & Focus Handling")
 
+with Files("*GtkIMETester*"):
+    BUG_COMPONENT = ("Core", "DOM: UI Events & Focus Handling")
+
 toolkit = CONFIG["MOZ_WIDGET_TOOLKIT"]
 
 XPCOM_MANIFESTS += [
@@ -130,6 +133,7 @@ XPIDL_SOURCES += [
     "nsIFormatConverter.idl",
     "nsIGfxInfo.idl",
     "nsIGfxInfoDebug.idl",
+    "nsIGtkIMETester.idl",
     "nsIMockDragServiceController.idl",
     "nsIPaper.idl",
     "nsIPaperMargin.idl",

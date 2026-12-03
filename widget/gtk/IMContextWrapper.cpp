@@ -6,6 +6,7 @@
 
 #include "GRefPtr.h"
 #include "GtkIMContextProxy.h"
+#include "GtkIMETester.h"
 #include "mozilla/AutoRestore.h"
 #include "mozilla/IntegerRange.h"
 #include "mozilla/Likely.h"
@@ -528,22 +529,11 @@ nsDependentCSubstring IMContextWrapper::GetIMName() const {
   return im;
 }
 
-void IMContextWrapper::Init() {
-  // Overwrite selection colors of the window before associating the window
-  // with IM context since IME may look up selection colors via IM context
-  // to support any colored widgets.
-  SelectionStyleProvider::GetInstance()->AttachTo(mOwnerWindow->GetGtkWidget());
-
-  // Normal context.
-  mMultiContext =
-      new GtkIMContextProxy(*this, GtkIMContextProxy::ContextType::Multi);
-  mMultiContext->ConnectSignals();
+void IMContextWrapper::UpdateIMContextID() {
   nsDependentCSubstring im = GetIMName();
-  Maybe<uint8_t> ibusSyncMode;
   if (im.EqualsLiteral("ibus")) {
     mIMContextID = IMContextID::IBus;
-    ibusSyncMode.emplace(GetIBusSyncMode());
-    mIsIMInAsyncKeyHandlingMode = ibusSyncMode.value() != 1;
+    mIsIMInAsyncKeyHandlingMode = GetIBusSyncMode() != 1;
     // Although ibus has key snooper mode, it's forcibly disabled on Firefox
     // in default settings by its whitelist since we always send key events
     // to IME before handling shortcut keys.  The whitelist can be
@@ -589,6 +579,20 @@ void IMContextWrapper::Init() {
     mIsIMInAsyncKeyHandlingMode = false;
     mIsKeySnooped = false;
   }
+}
+
+void IMContextWrapper::Init() {
+  // Overwrite selection colors of the window before associating the window
+  // with IM context since IME may look up selection colors via IM context
+  // to support any colored widgets.
+  SelectionStyleProvider::GetInstance()->AttachTo(mOwnerWindow->GetGtkWidget());
+
+  // Normal context.
+  mMultiContext =
+      new GtkIMContextProxy(*this, GtkIMContextProxy::ContextType::Multi);
+  mMultiContext->ConnectSignals();
+
+  UpdateIMContextID();
 
   // Simple context
   if (sUseSimpleContext) {
@@ -601,21 +605,21 @@ void IMContextWrapper::Init() {
   mDummyContext =
       new GtkIMContextProxy(*this, GtkIMContextProxy::ContextType::Multi);
 
-  MOZ_LOG_FMT(
-      gIMELog, LogLevel::Info,
-      "{} Init(), GTK version={}.{}.{}, mOwnerWindow={}, "
-      "mContext={} (im=\"{}\"), mIsIMInAsyncKeyHandlingMode={}, "
-      "mIsKeySnooped={}, mSimpleContext={}, mDummyContext={}, "
-      "gtk_im_multicontext_get_context_id()=\"{}\", "
-      "PR_GetEnv(\"XMODIFIERS\")=\"{}\"",
-      static_cast<void*>(this), gtk_get_major_version(),
-      gtk_get_minor_version(), gtk_get_micro_version(),
-      static_cast<void*>(mOwnerWindow), *mMultiContext, nsAutoCString(im).get(),
-      ibusSyncMode ? fmt::format("{} (mode={})", mIsIMInAsyncKeyHandlingMode,
-                                 *ibusSyncMode)
-                   : TrueOrFalse(mIsIMInAsyncKeyHandlingMode),
-      mIsKeySnooped, mSimpleContext, *mDummyContext,
-      mMultiContext->GetContextId(), PR_GetEnv("XMODIFIERS"));
+  MOZ_LOG_FMT(gIMELog, LogLevel::Info,
+              "{} Init(), GTK version={}.{}.{}, mOwnerWindow={}, "
+              "mContext={} (im=\"{}\"), mIsIMInAsyncKeyHandlingMode={}, "
+              "mIsKeySnooped={}, mSimpleContext={}, mDummyContext={}, "
+              "gtk_im_multicontext_get_context_id()=\"{}\", "
+              "PR_GetEnv(\"XMODIFIERS\")=\"{}\"",
+              static_cast<void*>(this), gtk_get_major_version(),
+              gtk_get_minor_version(), gtk_get_micro_version(),
+              static_cast<void*>(mOwnerWindow), *mMultiContext, GetIMName(),
+              mIMContextID == IMContextID::IBus
+                  ? fmt::format("{} (mode={})", mIsIMInAsyncKeyHandlingMode,
+                                GetIBusSyncMode())
+                  : TrueOrFalse(mIsIMInAsyncKeyHandlingMode),
+              mIsKeySnooped, mSimpleContext, *mDummyContext,
+              mMultiContext->GetContextId(), PR_GetEnv("XMODIFIERS"));
 }
 
 /* static */
@@ -624,6 +628,7 @@ void IMContextWrapper::Shutdown() { SelectionStyleProvider::Shutdown(); }
 IMContextWrapper::~IMContextWrapper() {
   MOZ_ASSERT(!mMultiContext);
   MOZ_ASSERT(!mComposingContext);
+  MOZ_ASSERT(!mTester, "Forgot to detach the testing emulator.");
   if (this == sLastFocusedContext) {
     sLastFocusedContext = nullptr;
   }
@@ -3528,6 +3533,47 @@ bool IMContextWrapper::EnsureToCacheContentSelection(
       "{} EnsureToCacheContentSelection(), Succeeded, mContentSelection={}",
       static_cast<void*>(this), mContentSelection);
   return true;
+}
+
+already_AddRefed<nsIGtkIMETester> IMContextWrapper::AttachEmulator(
+    nsIGtkIMContextEmulator& aEmulator) {
+  MOZ_ASSERT(mIMEFocusState == IMEFocusState::Blurred);
+  MOZ_ASSERT(!IsComposing());
+  if (mTester) {
+    MOZ_ASSERT_UNREACHABLE("Should detach the old emulator first.");
+    return nullptr;
+  }
+  if (NS_WARN_IF(!mMultiContext)) {
+    return nullptr;
+  }
+  mMultiContext->ConnectEmulator(aEmulator);
+  if (mSimpleContext) {
+    mSimpleContext->ConnectEmulator(aEmulator);
+  }
+  mTester = MakeRefPtr<GtkIMETester>(*this);
+  return do_AddRef(mTester);
+}
+
+void IMContextWrapper::DetachEmulator(nsIGtkIMContextEmulator& aEmulator) {
+  if (!mTester) {
+    MOZ_ASSERT_UNREACHABLE("Detaching emulator without attaching one first.");
+    return;
+  }
+  MOZ_ASSERT(mIMEFocusState == IMEFocusState::Blurred);
+  MOZ_ASSERT(!IsComposing());
+  if (NS_WARN_IF(!mMultiContext)) {
+    return;
+  }
+  // XXX Ideally, we need to sync focus state, input purpose and input hints
+  //     to native IME, but must be fine because next focus move should set
+  //     them instead.
+  mMultiContext->DisconnectEmulator(aEmulator);
+  if (mSimpleContext) {
+    mSimpleContext->DisconnectEmulator(aEmulator);
+  }
+  // Now, no emulator is attached.  Release the tester.
+  mTester->Destroy();
+  mTester = nullptr;
 }
 
 std::string IMContextWrapper::GdkEventKeyQueue::FormatAs(

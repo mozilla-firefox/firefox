@@ -373,13 +373,8 @@ impl PathCommand {
                 state.pos = point.into();
                 if reduce {
                     state.last_command = *self;
-                    if radii.rx == 0. && radii.ry.as_ref().is_none_or(|v| *v == 0.) {
-                        let end_point = CoordPair::from(point);
-                        CubicCurve {
-                            point: CommandEndPoint::ToPosition(state.pos.into()),
-                            control1: ControlPoint::Absolute(end_point.into()),
-                            control2: ControlPoint::Absolute(end_point.into()),
-                        }
+                    if radii.rx == 0. || radii.ry.as_ref().is_some_and(|v| *v == 0.) {
+                        Line { point }
                     } else {
                         Arc {
                             point,

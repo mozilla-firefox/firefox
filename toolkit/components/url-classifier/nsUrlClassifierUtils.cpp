@@ -435,21 +435,17 @@ nsUrlClassifierUtils::ConvertLocalListNameToServerListNameV5(
   return NS_ERROR_FAILURE;
 }
 
-NS_IMETHODIMP
-nsUrlClassifierUtils::ConvertThreatTypeToListNamesV5(uint32_t aThreatType,
-                                                     nsACString& aListNames) {
-  bool found = false;
+/* static */
+nsresult nsUrlClassifierUtils::ConvertListNameToThreatTypeV5(
+    const nsACString& aListName, uint32_t* aThreatType) {
   for (auto entry : THREAT_TYPE_CONV_TABLE_V5) {
-    if (aThreatType == entry.mThreatType) {
-      if (!aListNames.IsEmpty()) {
-        aListNames.AppendLiteral(",");
-      }
-      aListNames += entry.mListName;
-      found = true;
+    if (aListName.EqualsASCII(entry.mListName)) {
+      *aThreatType = entry.mThreatType;
+      return NS_OK;
     }
   }
 
-  return found ? NS_OK : NS_ERROR_FAILURE;
+  return NS_ERROR_FAILURE;
 }
 
 NS_IMETHODIMP
@@ -965,49 +961,6 @@ nsUrlClassifierUtils::ParseFindFullHashResponseV4(
 
   glean::urlclassifier::completion_error.AccumulateSingleSample(
       hasUnknownThreatType ? UNKNOWN_THREAT_TYPE : SUCCESS);
-  return NS_OK;
-}
-
-NS_IMETHODIMP
-nsUrlClassifierUtils::ParseFindFullHashResponseV5(
-    const nsACString& aResponse,
-    nsIUrlClassifierParseFindFullHashCallback* aCallback) {
-  v5::SearchHashesResponse response;
-
-  if (!response.ParseFromArray(aResponse.BeginReading(), aResponse.Length())) {
-    NS_WARNING("Invalid V5 find full hash response");
-    return NS_ERROR_FAILURE;
-  }
-
-  auto cacheDurationSec = response.cache_duration().seconds();
-
-  for (auto& fullHash : response.full_hashes()) {
-    auto& hash = fullHash.full_hash();
-
-    nsAutoCString tableNames;
-
-    for (auto& fullHashDetail : fullHash.full_hash_details()) {
-      const auto& threatType = fullHashDetail.threat_type();
-
-      nsresult rv = ConvertThreatTypeToListNamesV5(threatType, tableNames);
-      // Ignore un-convertable threat type.
-      if (NS_FAILED(rv)) {
-        continue;
-      }
-    }
-
-    aCallback->OnCompleteHashFound(
-        nsDependentCString(hash.c_str(), hash.length()), tableNames,
-        cacheDurationSec);
-  }
-
-  // In V5, the hashes::search API use the single cache duration for all. There
-  // is no negative_cache_duration field in the response. In addition, the field
-  // 'minimum_wait_duration' is not present in the response, which means the
-  // client can always issue a new request on an as-needed basis. Therefore, we
-  // set the value to 0.
-  aCallback->OnResponseParsed(0, cacheDurationSec);
-
   return NS_OK;
 }
 

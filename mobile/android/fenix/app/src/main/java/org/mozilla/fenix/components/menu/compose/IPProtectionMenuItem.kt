@@ -35,6 +35,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToLong
+import mozilla.components.ExperimentalAndroidComponentsApi
 import mozilla.components.compose.base.modifier.thenConditional
 import mozilla.components.compose.base.theme.ThemedValue
 import mozilla.components.compose.base.theme.ThemedValueProvider
@@ -185,6 +186,7 @@ private fun badgeState(status: IPProtectionStatus): MenuItemState =
 
 private val FiftyGb = DataVolume.roundedGigabytes(50)
 
+@OptIn(ExperimentalAndroidComponentsApi::class) // IPProtectionMenuState
 private class IPProtectionMenuStatePreviewProvider :
     ThemedValueProvider<IPProtectionMenuState>(
         baseValues =

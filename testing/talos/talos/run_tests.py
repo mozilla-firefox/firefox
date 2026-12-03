@@ -300,7 +300,8 @@ function FindProxyForURL(url, host) {{
                 else:
                     utility_path = os.path.join(obj_dir, "dist", "bin")
 
-            # some tests like ts_paint return multiple results in a single iteration
+            # legacy: tests that report several event values in a single iteration
+            # (--firstPaint/--userReady with a testeventmap); no current test does this
             if test.get("firstpaint", False) or test.get("userready", None):
                 # we need a 'testeventmap' to tell us which tests each event should map to
                 multi_value_result = None
@@ -324,7 +325,7 @@ function FindProxyForURL(url, host) {{
                     multi_value_result, test_event_map
                 )
 
-                # now we have three separate test results, store them
+                # store the separate test results
                 for test_result in separate_results_list:
                     talos_results.add(test_result)
 

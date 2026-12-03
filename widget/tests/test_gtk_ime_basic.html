@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Basic tests for Gtk IME handler</title>
+  <link rel="stylesheet" href="chrome://mochikit/content/tests/SimpleTest/test.css">
+  <script src="chrome://mochikit/content/tests/SimpleTest/SimpleTest.js"></script>
+  <script src="file_gtk_im_context_emulator_base.js"></script>
+</head>
+<body>
+<script>
+"use strict";
+
+const emulator = new GtkIMContextEmulatorBase();
+emulator.attachForTestTo(window);
+
+add_task(function test_input_purpose() {
+  for (const test of [
+    {
+      type: "text",
+      inputPurpose: Ci.nsIGtkIMContextEmulator.FREE_FORM,
+    },
+    {
+      type: "password",
+      inputPurpose: Ci.nsIGtkIMContextEmulator.PASSWORD,
+    },
+    {
+      type: "email",
+      inputPurpose: Ci.nsIGtkIMContextEmulator.EMAIL,
+    },
+    {
+      type: "url",
+      inputPurpose: Ci.nsIGtkIMContextEmulator.URL,
+    },
+    {
+      type: "tel",
+      inputPurpose: Ci.nsIGtkIMContextEmulator.PHONE,
+    },
+    {
+      type: "number",
+      inputPurpose: Ci.nsIGtkIMContextEmulator.NUMBER,
+    },
+  ]) {
+    const input = document.createElement("input");
+    input.type = test.type;
+    document.body.appendChild(input);
+    input.getBoundingClientRect(); // flush the layout
+    input.focus();
+    ok(
+      emulator.hasFocus,
+      `The context should've notified of focus in after <input type="${test.type}"> gets focus`
+    );
+    is(
+      emulator.inputPurpose,
+      test.inputPurpose,
+      `<input type="${test.type}">'s input purpose should be the expected one`
+    );
+    is(
+      emulator.inputHints,
+      Ci.nsIGtkIMContextEmulator.NONE,
+      `<input type="${test.type}">'s input hints should be none`
+    );
+    input.blur();
+    ok(
+      !emulator.hasFocus,
+      `The context should've notified of focus-out after <input type="${test.type}"> loses focus`
+    );
+    input.remove();
+  }
+});
+
+// bug 1661617
+add_task(function test_input_purpose_of_input_has_been_password() {
+  for (const test of [
+    { type: "email" },
+    { type: "url" },
+    { type: "tel" },
+    { type: "number" },
+  ]) {
+    const input = document.createElement("input");
+    input.type = "password";
+    document.body.appendChild(input);
+    input.type = test.type;
+    input.getBoundingClientRect(); // flush the layout
+    input.focus();
+    ok(
+      emulator.hasFocus,
+      `The context should've notified of focus in after <input type="${test.type}"> gets focus (it has been a password field)`
+    );
+    // bug 1714281
+    todo_is(
+      emulator.inputPurpose,
+      Ci.nsIGtkIMContextEmulator.PASSWORD,
+      `<input type="${test.type}">'s input purpose should be "password" because it has been a password field`
+    );
+    is(
+      emulator.inputHints,
+      Ci.nsIGtkIMContextEmulator.NONE,
+      `<input type="${test.type}">'s input hints should be none (it has been a password field)`
+    );
+    input.blur();
+    ok(
+      !emulator.hasFocus,
+      `The context should've notified of focus-out after <input type="${test.type}"> loses focus (it has been a password field)`
+    );
+    input.remove();
+  }
+});
+
+add_task(function test_input_purpose_styled_as_ime_mode_disabled() {
+  const input = document.createElement("input");
+  input.setAttribute("style", "ime-mode: disabled;");
+  document.body.appendChild(input);
+  input.getBoundingClientRect(); // flush the layout
+  input.focus();
+
+  ok(
+    emulator.hasFocus,
+    `The context should've notified of focus in after <input style="ime-mode: disabled;"> gets focus`
+  );
+  is(
+    emulator.inputPurpose,
+    Ci.nsIGtkIMContextEmulator.PASSWORD,
+    `<input style="ime-mode: disabled;">'s input purpose should be password`
+  );
+  is(
+    emulator.inputHints,
+    Ci.nsIGtkIMContextEmulator.NONE,
+    `<input style="ime-mode: disabled;">'s input hints should be none`
+  );
+  input.blur();
+  ok(
+    !emulator.hasFocus,
+    `The context should've notified of focus-out after <input style="ime-mode: disabled;"> loses focus`
+  );
+  input.remove();
+});
+
+add_task(async function test_input_purpose_and_hints_for_input_mode() {
+  for (const test of [
+    {
+      inputMode: "decimal",
+      inputPurpose: Ci.nsIGtkIMContextEmulator.NUMBER,
+      inputHints:Ci.nsIGtkIMContextEmulator.NONE,
+    },
+    {
+      inputMode: "email",
+      inputPurpose: Ci.nsIGtkIMContextEmulator.EMAIL,
+      inputHints:Ci.nsIGtkIMContextEmulator.NONE,
+    },
+    {
+      inputMode: "numeric",
+      inputPurpose: Ci.nsIGtkIMContextEmulator.DIGITS,
+      inputHints:Ci.nsIGtkIMContextEmulator.NONE,
+    },
+    {
+      inputMode: "tel",
+      inputPurpose: Ci.nsIGtkIMContextEmulator.PHONE,
+      inputHints:Ci.nsIGtkIMContextEmulator.NONE,
+    },
+    {
+      inputMode: "url",
+      inputPurpose: Ci.nsIGtkIMContextEmulator.URL,
+      inputHints:Ci.nsIGtkIMContextEmulator.NONE,
+    },
+    {
+      inputMode: "none",
+      inputPurpose: Ci.nsIGtkIMContextEmulator.FREE_FORM,
+      inputHints:Ci.nsIGtkIMContextEmulator.INHIBIT_OSK,
+    },
+  ]) {
+    const input = document.createElement("input");
+    input.inputMode = test.inputMode;
+    document.body.appendChild(input);
+    input.getBoundingClientRect(); // flush the layout
+    input.focus();
+    ok(
+      emulator.hasFocus,
+      `The context should've notified of focus in after <input inputmode="${test.inputMode}"> gets focus`
+    );
+    is(
+      emulator.inputPurpose,
+      test.inputPurpose,
+      `<input inputmode="${test.inputMode}">'s input purpose should be the expected one`
+    );
+    is(
+      emulator.inputHints,
+      test.inputHints,
+      `<input inputmode="${test.inputMode}">'s input hints should be the expected one`
+    );
+    input.blur();
+    ok(
+      !emulator.hasFocus,
+      `The context should've notified of focus-out after <input inputmode="${test.inputMode}"> loses focus`
+    );
+    input.remove();
+
+    const input2 = document.createElement("input");
+    input2.inputMode = test.inputMode;
+    input2.type = "url";
+    document.body.appendChild(input2);
+    input2.getBoundingClientRect(); // flush the layout
+    input2.focus();
+    ok(
+      emulator.hasFocus,
+      `The context should've notified of focus in after <input type="url" inputmode="${test.inputMode}"> gets focus`
+    );
+    is(
+      emulator.inputPurpose,
+      Ci.nsIGtkIMContextEmulator.URL,
+      `<input type="url" inputmode="${test.inputMode}">'s input purpose should be "url" coming from the type attribute`
+    );
+    is(
+      emulator.inputHints,
+      test.inputHints,
+      `<input type="url" inputmode="${test.inputMode}">'s input hints should be the expected one`
+    );
+    input2.blur();
+    ok(
+      !emulator.hasFocus,
+      `The context should've notified of focus-out after <input type="url" inputmode="${test.inputMode}"> loses focus`
+    );
+    input2.remove();
+  }
+});
+
+add_task(async function test_hints_for_auto_capitalize() {
+  for (const test of [
+    {
+      autocapitalize: "characters",
+      inputHints: Ci.nsIGtkIMContextEmulator.UPPERCASE_CHARS,
+    },
+    {
+      autocapitalize: "sentences",
+      inputHints: Ci.nsIGtkIMContextEmulator.UPPERCASE_SENTENCES,
+    },
+    {
+      autocapitalize: "words",
+      inputHints: Ci.nsIGtkIMContextEmulator.UPPERCASE_WORDS,
+    },
+  ]) {
+    const input = document.createElement("input");
+    input.autocapitalize = test.autocapitalize;
+    document.body.appendChild(input);
+    input.getBoundingClientRect(); // flush the layout
+    input.focus();
+    ok(
+      emulator.hasFocus,
+      `The context should've notified of focus in after <input autocapitalize="${test.autocapitalize}"> gets focus`
+    );
+    is(
+      emulator.inputPurpose,
+      Ci.nsIGtkIMContextEmulator.FREE_FORM,
+      `<input autocapitalize="${test.autocapitalize}">'s input purpose should be "free-form"`
+    );
+    is(
+      emulator.inputHints,
+      test.inputHints,
+      `<input autocapitalize="${test.autocapitalize}">'s input hints should be the expected one`
+    );
+    input.blur();
+    ok(
+      !emulator.hasFocus,
+      `The context should've notified of focus-out after <input autocapitalize="${test.autocapitalize}"> loses focus`
+    );
+    input.remove();
+
+    const input2 = document.createElement("input");
+    input2.autocapitalize = test.autocapitalize;
+    input2.inputMode = "none";
+    document.body.appendChild(input2);
+    input2.getBoundingClientRect(); // flush the layout
+    input2.focus();
+    ok(
+      emulator.hasFocus,
+      `The context should've notified of focus in after <input inputMode="none" autocapitalize="${test.autocapitalize}"> gets focus`
+    );
+    is(
+      emulator.inputPurpose,
+      Ci.nsIGtkIMContextEmulator.FREE_FORM,
+      `<input inputMode="none" autocapitalize="${test.autocapitalize}">'s input purpose should be "free-form"`
+    );
+    is(
+      emulator.inputHints,
+      test.inputHints | Ci.nsIGtkIMContextEmulator.INHIBIT_OSK,
+      `<input inputMode="none" autocapitalize="${test.autocapitalize}">'s input hints should be the expected one and "inhibit-OSK"`
+    );
+    input2.blur();
+    ok(
+      !emulator.hasFocus,
+      `The context should've notified of focus-out after <input inputMode="none" autocapitalize="${test.autocapitalize}"> loses focus`
+    );
+    input2.remove();
+  }
+});
+
+// bug 353776
+add_task(async function test_surrounding_text() {
+  const input = document.createElement("input");
+  document.body.appendChild(input);
+  input.focus();
+  input.value = "abc\u3042\uD83D\uDE00\u3043";
+  input.selectionStart = input.selectionEnd = 6;
+  await new Promise(resolve => SimpleTest.executeSoon(resolve));  // Wait selection change notification
+  emulator.sendRetrieveSurroundingSignal();
+  is(
+    emulator.surroundingText.text,
+    "abc\u3042\uD83D\uDE00\u3043",
+    "sendRetrieveSurroundingSignal() should get all text in <input>"
+  );
+  is(
+    emulator.surroundingText.cursorIndex,
+    "abc".length + 3 + 4,
+    "sendRetrieveSurroundingSignal() should get caret position in UTF-8 of prior text of it in <input>"
+  );
+
+  input.blur();
+  input.remove();
+
+  const textarea = document.createElement("textarea");
+  document.body.appendChild(textarea);
+  textarea.focus();
+  textarea.value = "abc\ndef\nghi";
+  textarea.selectionStart = textarea.selectionEnd = 6;
+  await new Promise(resolve => SimpleTest.executeSoon(resolve));  // Wait selection change notification
+  emulator.sendRetrieveSurroundingSignal();
+  is(
+    emulator.surroundingText.text,
+    "def",
+    "sendRetrieveSurroundingSignal() should get all text in current line at caret position in <textarea>"
+  );
+  is(
+    emulator.surroundingText.cursorIndex,
+    "de".length,
+    "sendRetrieveSurroundingSignal() should get caret position in UTF-8 of prior text in the line at caret position in <textarea>"
+  );
+
+  textarea.value = "abc\ndef\nghi\njkl\nmno";
+  textarea.selectionStart = 6;
+  textarea.selectionEnd = 13;
+  await new Promise(resolve => SimpleTest.executeSoon(resolve));  // Wait selection change notification
+  emulator.sendRetrieveSurroundingSignal();
+  is(
+    emulator.surroundingText.text,
+    "def\nghi\njkl",
+    "sendRetrieveSurroundingSignal() should get all selected lines in <textarea>"
+  );
+  is(
+    emulator.surroundingText.cursorIndex,
+    "de".length,
+    "sendRetrieveSurroundingSignal() should get caret position in UTF-8 of the line at selection start in <textarea>"
+  );
+
+  textarea.blur();
+  textarea.remove();
+
+  const editor = document.createElement("div");
+  editor.setAttribute("contenteditable", "");
+  editor.innerHTML = "<div>abc</div><div>def</div><div>ghi</div>";
+  document.body.appendChild(editor);
+  getSelection().collapse(editor.querySelector("div + div").firstChild, "de".length);
+  await new Promise(resolve => SimpleTest.executeSoon(resolve));  // Wait selection change notification
+  emulator.sendRetrieveSurroundingSignal();
+  is(
+    emulator.surroundingText.text,
+    "def",
+    "sendRetrieveSurroundingSignal() should get all text in current <div> at caret position"
+  );
+  is(
+    emulator.surroundingText.cursorIndex,
+    "de".length,
+    "sendRetrieveSurroundingSignal() should get caret position in UTF-8 of prior text in current <div> at caret position"
+  );
+
+  editor.blur();
+  editor.remove();
+});
+
+// bug 353776, bug 757049
+add_task(async function test_delete_surrounding_text() {
+  const textarea = document.createElement("textarea");
+  document.body.appendChild(textarea);
+  textarea.focus();
+  textarea.value = "abc\n\u3042\uD83D\uDE00\u3043\ndef";
+  textarea.selectionStart = textarea.selectionEnd = 0;
+  await new Promise(resolve => SimpleTest.executeSoon(resolve)); // Wait selection change notification
+  emulator.sendDeleteSurroundingSignal("abc\n\u3042".length, 1); // Try to remove the emoji (\uD83D\uDE00)
+  is(
+    textarea.value,
+    "abc\n\u3042\u3043\ndef",
+    `sendDeleteSurroundingSignal("abc\\n\\u3042".length, 1) should delete the emoji`
+  );
+  is(
+    textarea.selectionStart,
+    textarea.selectionEnd,
+    `selection in the <textarea> should be collapsed after calling sendDeleteSurroundingSignal("abc\\n\\u3042".length, 1)`
+  );
+  is(
+    textarea.selectionStart,
+    "abc\n\u3042".length,
+    `selection in the <textarea> should be collapsed after calling sendDeleteSurroundingSignal("abc\\n\\u3042".length, 1) at the emoji position`
+  );
+
+  textarea.value = "abc\n\u3042\uD83D\uDE00\u3043\ndef";
+  textarea.selectionStart = textarea.selectionEnd = 5;
+  await new Promise(resolve => SimpleTest.executeSoon(resolve)); // Wait selection change notification
+  emulator.sendDeleteSurroundingSignal(0, 1); // Try to remove the emoji (\uD83D\uDE00)
+  is(
+    textarea.value,
+    "abc\n\u3042\u3043\ndef",
+    `sendDeleteSurroundingSignal(0, 1) should delete the emoji`
+  );
+  is(
+    textarea.selectionStart,
+    textarea.selectionEnd,
+    `selection in the <textarea> should be collapsed after calling sendDeleteSurroundingSignal(0, 1)`
+  );
+  is(
+    textarea.selectionStart,
+    "abc\n\u3042".length,
+    `selection in the <textarea> should be collapsed after calling sendDeleteSurroundingSignal(0, 1) at the emoji position`
+  );
+
+  textarea.value = "abc\n\u3042\uD83D\uDE00\u3043\ndef";
+  textarea.selectionStart = textarea.selectionEnd = 7;
+  await new Promise(resolve => SimpleTest.executeSoon(resolve)); // Wait selection change notification
+  emulator.sendDeleteSurroundingSignal(-1, 1); // Try to remove the emoji (\uD83D\uDE00)
+  is(
+    textarea.value,
+    "abc\n\u3042\u3043\ndef",
+    `sendDeleteSurroundingSignal(-1, 1) should delete the emoji`
+  );
+  is(
+    textarea.selectionStart,
+    textarea.selectionEnd,
+    `selection in the <textarea> should be collapsed after calling sendDeleteSurroundingSignal(-1, 1)`
+  );
+  is(
+    textarea.selectionStart,
+    "abc\n\u3042".length,
+    `selection in the <textarea> should be collapsed after calling sendDeleteSurroundingSignal(-1, 1) at the emoji position`
+  );
+
+  textarea.value = "abc\n\u3042\uD83D\uDE00\u3043\ndef";
+  textarea.selectionStart = textarea.selectionEnd = 0;
+  await new Promise(resolve => SimpleTest.executeSoon(resolve)); // Wait selection change notification
+  emulator.sendDeleteSurroundingSignal("abc\n\u3042".length, 2); // Try to remove the emoji (\uD83D\uDE00) and the following Hiragana (\u3043)
+  is(
+    textarea.value,
+    "abc\n\u3042\ndef",
+    `sendDeleteSurroundingSignal("abc\\n\\u3042".length, 2) should delete the emoji and the Hiragana`
+  );
+  is(
+    textarea.selectionStart,
+    textarea.selectionEnd,
+    `selection in the <textarea> should be collapsed after calling sendDeleteSurroundingSignal("abc\\n\\u3042".length, 2)`
+  );
+  is(
+    textarea.selectionStart,
+    "abc\n\u3042".length,
+    `selection in the <textarea> should be collapsed after calling sendDeleteSurroundingSignal("abc\\n\\u3042".length, 2) at the emoji position`
+  );
+
+  textarea.blur();
+  textarea.remove();
+});
+</script>
+</html>

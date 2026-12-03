@@ -150,9 +150,6 @@ this.tabpaint = class extends ExtensionAPI {
    * Opens a tab from content, waits until it is displayed, then
    * removes the tab.
    *
-   * @param gBrowser (<xul:tabbrowser>)
-   *        The tabbrowser of the window to use.
-   *
    * @return Promise
    *         Resolves once the tab has been fully removed. Resolves
    *         with the time (in ms) it took to open the tab from content.

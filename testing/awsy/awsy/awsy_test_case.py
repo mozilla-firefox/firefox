@@ -234,10 +234,9 @@ class AwsyTestCase(MarionetteTestCase):
 
         ident = f"{checkpointName}-{iteration}"
 
-        # TODO(ER): This actually takes a minimize argument. We could use that
-        # rather than have a separate `do_gc` function. Also it generates a
-        # memory report so we could combine this with `do_checkpoint`. The main
-        # issue would be moving everything out of the temp dir.
+        # TODO(ER): This also generates a memory report, so it could be
+        # combined with `do_memory_report`. The main issue would be moving
+        # everything out of the temp dir.
         #
         # Generated files have the form:
         #   dmd-<checkpoint>-<iteration>-pid.json.gz, ie:

@@ -986,10 +986,18 @@ add_task(async function testSectionHeadingKeys() {
 
     for (let status of ["enabled", "disabled"]) {
       let section = getSection(doc, `${type}-${status}-section`);
+      // Use SECTION_HEADING_L10N_IDS if other types get custom heading IDs.
+      let expectedHeadingId =
+        type === "theme"
+          ? {
+              enabled: "theme-enabled-heading2",
+              disabled: "theme-disabled-heading3",
+            }[status]
+          : `${type}-${status}-heading`;
       if (type === "theme") {
         Assert.deepEqual(
           section && doc.l10n.getAttributes(section).id,
-          win.getL10nIdMapping(`${type}-${status}-heading`),
+          expectedHeadingId,
           `Should have correct ${status} heading for ${type} section`
         );
       } else {
@@ -997,7 +1005,7 @@ add_task(async function testSectionHeadingKeys() {
         isnot(el, null, `Should have ${status} heading for ${type} section`);
         is(
           el && doc.l10n.getAttributes(el).id,
-          win.getL10nIdMapping(`${type}-${status}-heading`),
+          expectedHeadingId,
           `Should have correct ${status} heading for ${type} section`
         );
       }

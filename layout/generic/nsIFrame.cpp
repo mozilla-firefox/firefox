@@ -852,8 +852,8 @@ static void UpdateGeneratedContentTextIfNeeded(
     MOZ_ASSERT(child,
                "Mismatch between content items and generated content nodes?");
     if (isString && item != oldItems[i]) {
-      MOZ_ASSERT(child->IsText(),
-                 "A non-empty string item should map to a text node");
+      MOZ_RELEASE_ASSERT(child->IsText(),
+                         "A non-empty string item should map to a text node");
       child->AsText()->SetText(
           NS_ConvertUTF8toUTF16(item.AsString().AsString()),
           /* aNotify = */ true);

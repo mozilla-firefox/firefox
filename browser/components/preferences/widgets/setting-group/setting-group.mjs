@@ -45,8 +45,8 @@ const DISMISS_HANDLERS = new Set(["moz-message-bar"]);
 const REORDER_HANDLERS = new Set(["moz-box-group"]);
 
 /**
- * Enumish of attribute names used for changing setting-group and groupbox
- * visibilities based on the visibility of child setting-controls.
+ * Enumish of attribute names used for changing setting-group visibility
+ * based on the visibility of child setting-controls.
  */
 const HiddenAttr = Object.freeze({
   /** Attribute used to hide elements without using the hidden attribute. */
@@ -167,24 +167,15 @@ export class SettingGroup extends SettingElement {
     let hasVisibleControls =
       !!this.childControlEls?.length &&
       this.childControlEls?.some(el => !el.hidden);
-    let groupbox = /** @type {XULElement} */ (this.closest("groupbox"));
 
-    if (hasVisibleControls) {
-      if (this.hasAttribute(HiddenAttr.Self)) {
-        this.removeAttribute(HiddenAttr.Self);
-        this.removeAttribute(HiddenAttr.Search);
-      }
-      if (groupbox && groupbox.hasAttribute(HiddenAttr.Self)) {
-        groupbox.removeAttribute(HiddenAttr.Search);
-        groupbox.removeAttribute(HiddenAttr.Self);
-      }
-    } else {
+    if (!hasVisibleControls) {
       this.setAttribute(HiddenAttr.Self, "");
       this.setAttribute(HiddenAttr.Search, "true");
-      if (groupbox && !groupbox.hasAttribute(HiddenAttr.Search)) {
-        groupbox.setAttribute(HiddenAttr.Search, "true");
-        groupbox.setAttribute(HiddenAttr.Self, "");
-      }
+      return;
+    }
+    if (this.hasAttribute(HiddenAttr.Self)) {
+      this.removeAttribute(HiddenAttr.Self);
+      this.removeAttribute(HiddenAttr.Search);
     }
   }
 

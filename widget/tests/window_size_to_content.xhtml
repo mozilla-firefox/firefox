@@ -1,0 +1,43 @@
+<?xml version="1.0"?>
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
+<html xmlns="http://www.w3.org/1999/xhtml">
+  <head>
+    <title>Size to content</title>
+    <style>
+      /* Like commonDialog.xhtml, fill the viewport, so that the preferred
+         height depends on the client size the window has before sizing. */
+      :root,
+      body {
+        margin: 0;
+      }
+      body {
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+      }
+      #content {
+        width: 300px;
+        height: 150px;
+        flex-shrink: 0;
+      }
+    </style>
+    <script><![CDATA[
+      // Like dialog.js, size to content once more right after
+      // AppWindow::OnChromeLoaded() has intrinsically sized the window, but
+      // before the window has been allocated its size.
+      window.addEventListener(
+        "load",
+        () =>
+          Services.tm.dispatchDirectTaskToCurrentThread(() =>
+            window.sizeToContent()
+          ),
+        { once: true }
+      );
+    ]]></script>
+  </head>
+  <body>
+    <div id="content">Window content</div>
+  </body>
+</html>

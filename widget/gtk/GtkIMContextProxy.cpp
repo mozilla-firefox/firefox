@@ -6,6 +6,7 @@
 
 #include <gtk/gtk.h>
 
+#include "GtkIMETester.h"
 #include "IMContextWrapper.h"
 #include "PangoAttrProxy.h"
 #include "mozilla/AutoRestore.h"
@@ -68,6 +69,26 @@ void GtkIMContextProxy::ConnectSignals() {
                    G_CALLBACK(GtkIMContextProxy::OnPreeditEnd), this);
 }
 
+void GtkIMContextProxy::ConnectEmulator(nsIGtkIMContextEmulator& aEmulator) {
+  if (mEmulator) {
+    MOZ_ASSERT_UNREACHABLE("Disconnect the old emulator first.");
+    return;
+  }
+  mEmulator = &aEmulator;
+}
+
+void GtkIMContextProxy::DisconnectEmulator(nsIGtkIMContextEmulator& aEmulator) {
+  if (mEmulator != &aEmulator) {
+    MOZ_ASSERT_UNREACHABLE("Disconnecting the wrong emulator.");
+    return;
+  }
+  mEmulator = nullptr;
+  aEmulator.OnDetached();
+  mEmulatorContextId.Truncate();
+  // Change context ID back to the native IME.
+  mIMContextWrapper->UpdateIMContextID();
+}
+
 /*****************************************************************************
  * API wrappers
  ****************************************************************************/
@@ -75,12 +96,29 @@ void GtkIMContextProxy::ConnectSignals() {
 void GtkIMContextProxy::GObjectSet(const char* aPropertyName,
                                    uint32_t aPropertyValue) const {
   ASSUME_NO_SCRIPT_TO_RUN
+  if (mEmulator) [[unlikely]] {
+    if (!std::strcmp(aPropertyName, "input-purpose")) {
+      mEmulator->OnSetInputPurpose(
+          static_cast<nsIGtkIMContextEmulator::InputPurpose>(aPropertyValue));
+      return;
+    }
+    if (!std::strcmp(aPropertyName, "input-hints")) {
+      mEmulator->OnSetInputHints(
+          static_cast<nsIGtkIMContextEmulator::InputHints>(aPropertyValue));
+      return;
+    }
+    MOZ_ASSERT_UNREACHABLE("Implement emulator for the new property");
+    return;
+  }
   g_object_set(mContext, aPropertyName, aPropertyValue, nullptr);
 }
 
 const char* GtkIMContextProxy::GetContextId() const {
   MOZ_DIAGNOSTIC_ASSERT(mContextType == ContextType::Multi);
   ASSUME_NO_SCRIPT_TO_RUN
+  if (mEmulator) [[unlikely]] {
+    return mEmulatorContextId.get();
+  }
   return gtk_im_multicontext_get_context_id(GTK_IM_MULTICONTEXT(mContext));
 }
 
@@ -88,6 +126,14 @@ void GtkIMContextProxy::GetPreeditString(
     nsACString& aPreeditString, PangoAttrListProxy* aAttrs /* = nullptr */,
     int32_t* aCursorPos /* = nullptr */) const {
   ASSUME_NO_SCRIPT_TO_RUN
+  if (mEmulator) [[unlikely]] {
+    int32_t cursorPos = 0;
+    mEmulator->OnGetPreeditString(aPreeditString, &cursorPos);
+    if (aCursorPos) {
+      *aCursorPos = cursorPos;
+    }
+    return;
+  }
   gchar* preeditString = nullptr;
   gint cursorPos = -1;
   PangoAttrList* feedbackList = nullptr;
@@ -112,26 +158,47 @@ void GtkIMContextProxy::GetPreeditString(
 void GtkIMContextProxy::SetCursorLocation(
     const GdkRectangle& aCursorRect) const {
   ASSUME_NO_SCRIPT_TO_RUN
+  if (mEmulator) [[unlikely]] {
+    mEmulator->OnSetCursorLocation(aCursorRect.x, aCursorRect.y,
+                                   aCursorRect.width, aCursorRect.height);
+    return;
+  }
   gtk_im_context_set_cursor_location(mContext, &aCursorRect);
 }
 
 bool GtkIMContextProxy::FilterKeypress(GdkEventKey* aGdkEventKey) const {
   MOZ_ASSERT(!mAssumeNoScriptToRun);
+  if (mEmulator) [[unlikely]] {
+    // TODO
+    return false;
+  }
   return gtk_im_context_filter_keypress(mContext, aGdkEventKey) != FALSE;
 }
 
 void GtkIMContextProxy::Reset() const {
   MOZ_ASSERT(!mAssumeNoScriptToRun);
+  if (mEmulator) [[unlikely]] {
+    mEmulator->OnReset();
+    return;
+  }
   gtk_im_context_reset(mContext);
 }
 
 void GtkIMContextProxy::NotifyFocusIn() const {
   MOZ_ASSERT(!mAssumeNoScriptToRun);
+  if (mEmulator) [[unlikely]] {
+    mEmulator->OnFocusIn();
+    return;
+  }
   gtk_im_context_focus_in(mContext);
 }
 
 void GtkIMContextProxy::NotifyFocusOut() const {
   MOZ_ASSERT(!mAssumeNoScriptToRun);
+  if (mEmulator) [[unlikely]] {
+    mEmulator->OnFocusOut();
+    return;
+  }
   gtk_im_context_focus_out(mContext);
 }
 
@@ -148,6 +215,10 @@ void GtkIMContextProxy::SetSurrounding(const nsACString& aText,
   const int32_t lengthInBytes =
       std::min<nsACString::size_type>(aText.Length(), G_MAXINT);
   const int32_t cursorIndex = std::min<uint32_t>(aCursorIndex, G_MAXINT);
+  if (mEmulator) [[unlikely]] {
+    mEmulator->OnSetSurrounding(aText, cursorIndex);
+    return;
+  }
   gtk_im_context_set_surrounding(mContext, aText.Data(), lengthInBytes,
                                  cursorIndex);
 }
@@ -250,6 +321,119 @@ void GtkIMContextProxy::OnPreeditEnd(GtkIMContext* aContext,
     OwningNonNull<GtkIMContextProxy> proxy(*aProxy);
     handler->OnEndCompositionNative(proxy);
   }
+}
+
+/*****************************************************************************
+ * GtkIMETester
+ *****************************************************************************/
+
+NS_IMPL_ISUPPORTS(GtkIMETester, nsIGtkIMETester)
+
+GtkIMETester::GtkIMETester(IMContextWrapper& aWrapper)
+    : mIMContextWrapper(&aWrapper) {}
+
+void GtkIMETester::Destroy() { mIMContextWrapper = nullptr; }
+
+NS_IMETHODIMP GtkIMETester::SendRetrieveSurroundingSignal(
+    nsIGtkIMContextEmulator* aSender, bool* aResult) {
+  MOZ_ASSERT(aResult);
+  // FYI: The lifetime of proxy is not guaranteed by this method, but it's
+  //      same condition as when the proxy receives the signal.
+  const GtkIMContextProxy* proxy =
+      mIMContextWrapper ? mIMContextWrapper->GetCurrentContext() : nullptr;
+  if (NS_WARN_IF(!proxy) || NS_WARN_IF(proxy->mEmulator != aSender)) {
+    return NS_ERROR_FAILURE;
+  }
+  *aResult = GtkIMContextProxy::OnRetrieveSurrounding(
+      proxy->mContext, MOZ_KnownLive(const_cast<GtkIMContextProxy*>(proxy)));
+  return NS_OK;
+}
+
+NS_IMETHODIMP GtkIMETester::SendDeleteSurroundingSignal(
+    nsIGtkIMContextEmulator* aSender, int32_t aOffset, int32_t aNChars,
+    bool* aResult) {
+  MOZ_ASSERT(aResult);
+  // FYI: The lifetime of proxy is not guaranteed by this method, but it's
+  //      same condition as when the proxy receives the signal.
+  const GtkIMContextProxy* proxy =
+      mIMContextWrapper ? mIMContextWrapper->GetCurrentContext() : nullptr;
+  if (NS_WARN_IF(!proxy) || NS_WARN_IF(proxy->mEmulator != aSender)) {
+    return NS_ERROR_FAILURE;
+  }
+  *aResult = GtkIMContextProxy::OnDeleteSurrounding(
+      proxy->mContext, aOffset, aNChars,
+      MOZ_KnownLive(const_cast<GtkIMContextProxy*>(proxy)));
+  return NS_OK;
+}
+
+NS_IMETHODIMP GtkIMETester::SendCommitSignal(nsIGtkIMContextEmulator* aSender,
+                                             const nsACString& aStr) {
+  // FYI: The lifetime of proxy is not guaranteed by this method, but it's
+  //      same condition as when the proxy receives the signal.
+  const GtkIMContextProxy* proxy =
+      mIMContextWrapper ? mIMContextWrapper->GetCurrentContext() : nullptr;
+  if (NS_WARN_IF(!proxy) || NS_WARN_IF(proxy->mEmulator != aSender)) {
+    return NS_ERROR_FAILURE;
+  }
+  GtkIMContextProxy::OnCommit(
+      proxy->mContext, nsPromiseFlatCString(aStr).get(),
+      MOZ_KnownLive(const_cast<GtkIMContextProxy*>(proxy)));
+  return NS_OK;
+}
+
+NS_IMETHODIMP GtkIMETester::SendPreeditChangedSignal(
+    nsIGtkIMContextEmulator* aSender) {
+  // FYI: The lifetime of proxy is not guaranteed by this method, but it's
+  //      same condition as when the proxy receives the signal.
+  const GtkIMContextProxy* proxy =
+      mIMContextWrapper ? mIMContextWrapper->GetCurrentContext() : nullptr;
+  if (NS_WARN_IF(!proxy) || NS_WARN_IF(proxy->mEmulator != aSender)) {
+    return NS_ERROR_FAILURE;
+  }
+  GtkIMContextProxy::OnPreeditChanged(
+      proxy->mContext, MOZ_KnownLive(const_cast<GtkIMContextProxy*>(proxy)));
+  return NS_OK;
+}
+
+NS_IMETHODIMP GtkIMETester::SendPreeditStartSignal(
+    nsIGtkIMContextEmulator* aSender) {
+  // FYI: The lifetime of proxy is not guaranteed by this method, but it's
+  //      same condition as when the proxy receives the signal.
+  const GtkIMContextProxy* proxy =
+      mIMContextWrapper ? mIMContextWrapper->GetCurrentContext() : nullptr;
+  if (NS_WARN_IF(!proxy) || NS_WARN_IF(proxy->mEmulator != aSender)) {
+    return NS_ERROR_FAILURE;
+  }
+  GtkIMContextProxy::OnPreeditStart(
+      proxy->mContext, MOZ_KnownLive(const_cast<GtkIMContextProxy*>(proxy)));
+  return NS_OK;
+}
+
+NS_IMETHODIMP GtkIMETester::SendPreeditEndSignal(
+    nsIGtkIMContextEmulator* aSender) {
+  // FYI: The lifetime of proxy is not guaranteed by this method, but it's
+  //      same condition as when the proxy receives the signal.
+  const GtkIMContextProxy* proxy =
+      mIMContextWrapper ? mIMContextWrapper->GetCurrentContext() : nullptr;
+  if (NS_WARN_IF(!proxy) || NS_WARN_IF(proxy->mEmulator != aSender)) {
+    return NS_ERROR_FAILURE;
+  }
+  GtkIMContextProxy::OnPreeditEnd(
+      proxy->mContext, MOZ_KnownLive(const_cast<GtkIMContextProxy*>(proxy)));
+  return NS_OK;
+}
+
+NS_IMETHODIMP GtkIMETester::SetContextID(nsIGtkIMContextEmulator* aSender,
+                                         const nsACString& aID) {
+  const GtkIMContextProxy* proxy =
+      mIMContextWrapper ? mIMContextWrapper->GetCurrentContext() : nullptr;
+  if (NS_WARN_IF(!proxy) || NS_WARN_IF(proxy->mEmulator != aSender) ||
+      NS_WARN_IF(!mIMContextWrapper->mMultiContext)) {
+    return NS_ERROR_FAILURE;
+  }
+  mIMContextWrapper->mMultiContext->mEmulatorContextId = aID;
+  mIMContextWrapper->UpdateIMContextID();
+  return NS_OK;
 }
 
 }  // namespace mozilla::widget

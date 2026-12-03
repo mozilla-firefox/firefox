@@ -13,7 +13,7 @@ namespace safebrowsing {
 // Forward declaration.
 class TableUpdateV4;
 
-class LookupCacheV4 final : public LookupCache {
+class LookupCacheV4 : public LookupCache {
  public:
   explicit LookupCacheV4(const nsACString& aTableName,
                          const nsACString& aProvider,
@@ -51,9 +51,9 @@ class LookupCacheV4 final : public LookupCache {
   virtual nsCString GetPrefixSetSuffix() const override;
   nsCString GetMetadataSuffix() const;
 
- private:
   ~LookupCacheV4() = default;
 
+ private:
   virtual int Ver() const override { return VER; }
 
   virtual nsresult LoadLegacyFile() override;

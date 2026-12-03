@@ -309,7 +309,7 @@ class MozPerftestTestCommand:
 
 
 class AlertTestRunner(Layer):
-    """Runs an xpcshell test."""
+    """Runs the tests of a Perfherder alert summary."""
 
     name = "alert"
     activated = True

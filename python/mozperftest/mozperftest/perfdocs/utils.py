@@ -22,7 +22,7 @@ def save_file(file_content, path, extension="md"):
 
     :param str path: Location and name of the file being saved
         (without an extension).
-    :param str data: Content to write into the file.
+    :param str file_content: Content to write into the file.
     :param str extension: Extension to save the file as.
     """
     new_file = pathlib.Path(f"{str(path)}.{extension}")

@@ -27,5 +27,16 @@ def main(output, *filenames):
     output.write("]);\n")
 
 
+def cpp_main(output, *filenames):
+    known_strings = []
+    for filename in filenames:
+        find_error_ids(filename, known_strings)
+
+    output.write("static const char* const kKnownErrorMessageIds[] = {\n")
+    for known_string in sorted(set(known_strings)):
+        output.write(f'    "{known_string}",\n')
+    output.write("};\n")
+
+
 if __name__ == "__main__":
     sys.exit(main(sys.stdout, *sys.argv[1:]))

@@ -23,6 +23,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.mockk.mockk
 import java.security.cert.X509Certificate
+import mozilla.components.ExperimentalAndroidComponentsApi
 import mozilla.components.compose.base.theme.Theme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -34,6 +35,7 @@ import org.mozilla.fenix.components.menu.store.IPProtectionMenuState
 import org.mozilla.fenix.settings.trustpanel.store.WebsiteInfoState
 import org.mozilla.fenix.theme.FirefoxTheme
 
+@OptIn(ExperimentalAndroidComponentsApi::class) // IPProtectionMenuState
 @RunWith(AndroidJUnit4::class)
 class ProtectionPanelTest {
     @get:Rule val composeTestRule = createComposeRule(ComposeUiTestConfig(inputMode = InputMode.Keyboard))

@@ -574,7 +574,7 @@ export class AddonCard extends AboutAddonsHTMLElement {
       if (addon.type === "theme") {
         document.l10n.setAttributes(
           toggleDisabledButton,
-          `${toggleDisabledAction}-addon-button`
+          addon.userDisabled ? "enable-addon-button" : "disable-addon-button"
         );
       } else if (
         addon.type === "extension" ||

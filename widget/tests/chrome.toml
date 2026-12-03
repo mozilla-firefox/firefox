@@ -106,6 +106,14 @@ skip-if = [
   "os == 'linux' && display == 'x11' && opt && standalone", # Bug 2026600
 ]
 
+# Native IME handler tests
+
+["test_gtk_ime_basic.html"]
+support-files = ["file_gtk_im_context_emulator_base.js"]
+run-if = [
+  "os == 'linux'",
+]
+
 ["test_ime_focus_with_multiple_contenteditable.html"]
 support-files = ["file_ime_state_test_helper.js"]
 
@@ -206,11 +214,6 @@ run-if = [
   "os == 'mac'", # Cocoa widget test
 ]
 
-["test_rtl_native_key_bindings_gtk.html"]
-run-if = [
-  "os == 'linux'", # GTK widget test
-]
-
 ["test_native_menus.xhtml"]
 run-if = [
   "os == 'mac'", # Cocoa widget test
@@ -232,6 +235,11 @@ skip-if = [
 ["test_position_on_resize.xhtml"]
 skip-if = [
   "os == 'linux' && os_version == '24.04' && arch == 'x86_64' && display == 'x11'", # Bug 1616760
+]
+
+["test_rtl_native_key_bindings_gtk.html"]
+run-if = [
+  "os == 'linux'", # GTK widget test
 ]
 
 ["test_secure_input.html"]
@@ -276,6 +284,9 @@ support-files = ["window_wheeltransaction.xhtml"]
 
 ["test_window_size_constraints.xhtml"]
 support-files = ["window_size_constraints.xhtml"]
+
+["test_window_size_to_content.xhtml"]
+support-files = ["window_size_to_content.xhtml"]
 
 # Windows
 # taskbar_previews.xhtml

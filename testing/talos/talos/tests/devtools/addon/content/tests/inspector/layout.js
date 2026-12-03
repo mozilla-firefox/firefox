@@ -65,7 +65,7 @@ async function testLayoutPanel(tab, { nodes, gridNodes, label }) {
     );
   });
 
-  // Record the time needed to open and close the toolbox. openToolbox does not wait
+  // Record the time needed to open the toolbox. openToolbox does not wait
   // for the layout panel to be populated, and retrieving the grid list is the
   // expensive part on pages with many grid containers, so wait for it explicitly.
   let test = runTest(label);

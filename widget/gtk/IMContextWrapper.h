@@ -21,12 +21,15 @@
 #include "nsString.h"
 #include "nsTArray.h"
 
+class nsIGtkIMContextEmulator;
+class nsIGtkIMETester;
 class nsWindow;
 
 namespace mozilla {
 namespace widget {
 
 class GtkIMContextProxy;
+class GtkIMETester;
 class PangoAttrIteratorProxy;
 
 /**
@@ -177,6 +180,11 @@ class IMContextWrapper final : public TextEventDispatcherListener {
     return aStream << format_as(aIMContextID);
   }
 
+  // Called to update mIMContextID and other members based on GetIMName().
+  // This is needed for testing, since the simulated IM name
+  // might change between tests.
+  void UpdateIMContextID();
+
   [[nodiscard]] static guint GetAsyncSynthesizedEventStateFlag(
       IMContextID aIMContextID) {
     switch (aIMContextID) {
@@ -212,6 +220,10 @@ class IMContextWrapper final : public TextEventDispatcherListener {
   static guint16 GetWaitingSynthesizedKeyPressHardwareKeyCode() {
     return sWaitingSynthesizedKeyPressHardwareKeyCode;
   }
+
+  already_AddRefed<nsIGtkIMETester> AttachEmulator(
+      nsIGtkIMContextEmulator& aEmulator);
+  void DetachEmulator(nsIGtkIMContextEmulator& aEmulator);
 
  protected:
   ~IMContextWrapper();
@@ -251,6 +263,10 @@ class IMContextWrapper final : public TextEventDispatcherListener {
   // and mDummyContext has composition.
   // XXX: We don't assume that two or more context have composition same time.
   RefPtr<const GtkIMContextProxy> mComposingContext;
+
+  // mTester is a tester class instance for the instance.  This is set only
+  // while the instance is being tested by a mochitest.
+  RefPtr<GtkIMETester> mTester;
 
   // IME enabled state and other things defined in InputContext.
   // Use following helper methods if you don't need the detail of the status.
@@ -994,6 +1010,7 @@ class IMContextWrapper final : public TextEventDispatcherListener {
                                       const nsAString* aCommitString = nullptr);
 
   friend class GtkIMContextProxy;  // for On*Native() methods
+  friend class GtkIMETester;       // for accessing the current context
 };
 
 }  // namespace widget

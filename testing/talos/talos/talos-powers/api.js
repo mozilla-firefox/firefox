@@ -110,7 +110,7 @@ TalosPowersService.prototype = {
    *        A JavaScript object with the following properties:
    *
    *        entries (int):
-   *          The sampling buffer size in bytes.
+   *          The sampling buffer size, in entries.
    *
    *        interval (int):
    *          The sampling interval in milliseconds.
@@ -364,7 +364,7 @@ TalosPowersService.prototype = {
   // the reply (possibly async), and the parent window as a utility.
   // arg/reply semantice are service-specific.
   // To add a service: add a method at ParentExecServices here, then at the content:
-  // <script src="chrome://talos-powers-content/content/TalosPowersContent.js"></script>
+  // <script src="resource://talos-powers/TalosPowersContent.js"></script>
   // and then e.g. TalosPowersParent.exec("sampleParentService", myArg, myCallback)
   // Sample service:
   /*

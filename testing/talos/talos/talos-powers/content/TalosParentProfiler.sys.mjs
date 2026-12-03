@@ -186,8 +186,8 @@ export const TalosParentProfiler = {
    * @param marker (string, optional)
    *        If non-empty, will set a marker immediately.
    * @param startTime (number, optional)
-   *        Start time, used to create an interval profile marker. If
-   *        undefined, a single instance marker will be placed.
+   *        Start time of the interval profile marker. If undefined, the
+   *        time of the last subtestStart() is used.
    */
   subtestEnd(marker = "", startTime = undefined) {
     if (this.initted) {
@@ -203,8 +203,6 @@ export const TalosParentProfiler = {
    * @param startTime (number, optional)
    *        Start time, used to create an interval profile marker. If
    *        undefined, a single instance marker will be placed.
-   * @returns Promise
-   *          Resolves once the marker has been set.
    */
   mark(marker, startTime = undefined) {
     if (this.initted) {

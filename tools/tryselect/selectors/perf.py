@@ -61,8 +61,8 @@ TREEHERDER_ALERT_TASKS_URL = (
     "https://treeherder.mozilla.org/api/performance/alertsummary-tasks/?id=%s"
 )
 
-# Prevent users from running more than 300 tests at once. It's possible, but
-# it's more likely that a query is broken and is selecting far too much.
+# Prevent users from running more than this many tests at once. It's possible,
+# but it's more likely that a query is broken and is selecting far too much.
 MAX_PERF_TASKS = 600
 
 # Name of the base category with no variants applied to it
@@ -888,7 +888,7 @@ class PerfParser(CompareParser):
                 # If this app has no restriction flag, it means we should select it
                 # as much as possible and not negate it. However, if specific apps were requested,
                 # we should allow the negation to proceed since a `negation` field
-                # was provided (checked above), assuming this app was requested.
+                # was provided (checked above), unless this app was requested.
                 requested_apps = kwargs.get("requested_apps", [])
                 if requested_apps and app.value in requested_apps:
                     # Apps were requested, and this was is included
@@ -980,7 +980,8 @@ class PerfParser(CompareParser):
     def set_categories_for_test(full_task_set_path, tests):
         """Parses the full task set to find all tasks that run this test.
 
-        Returns a new category for the test to replace our existing ones.
+        Replaces the existing categories with one category per test, and
+        returns the set of task labels that run any of the tests.
         """
         print("Searching for requested tests in the generated tasks...")
         with full_task_set_path.open() as f:
@@ -1062,7 +1063,7 @@ class PerfParser(CompareParser):
 
         :param selected_tasks list: The list of tasks selected by the user
         :param base_commit str: The base commit to search
-        :return: a tuple (base_revision_treeherder, date) if found, else (None, None))
+        :return: the cached base_revision_treeherder if found, else None
         """
         today = datetime.now()
         expired_date = (today - timedelta(weeks=2)).strftime("%Y-%m-%d")
@@ -1115,7 +1116,7 @@ class PerfParser(CompareParser):
 
         :param selected_tasks list: The list of tasks selected by the user
         :param base_commit str: The base commit to save
-        :param base_revision_treeherder str: The base revision of treeherder to save
+        :param push_to_vcs bool: True if the pushes bypass Lando.
         :return: None
         """
         today = datetime.now().strftime("%Y-%m-%d")

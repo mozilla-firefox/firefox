@@ -44,6 +44,8 @@ const webconsoleSpecPrototype = {
   events: {
     evaluationResult: {
       resultID: Option(0, "string"),
+      error: Option(0, "nullable:string"),
+      message: Option(0, "nullable:string"),
       awaitResult: Option(0, "nullable:boolean"),
       errorMessageName: Option(0, "nullable:string"),
       exception: Option(0, "nullable:json"),

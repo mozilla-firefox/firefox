@@ -38,6 +38,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
+import mozilla.components.ExperimentalAndroidComponentsApi
 import mozilla.components.compose.base.LinkText
 import mozilla.components.compose.base.LinkTextState
 import mozilla.components.compose.base.menu.DropdownMenu
@@ -477,6 +478,7 @@ private fun ProtectionPanelCertificateDetailsLinkPreview() {
     )
 }
 
+@OptIn(ExperimentalAndroidComponentsApi::class) // ipProtectionMenuState
 @Composable
 private fun ProtectionPanelPreviewContent(
     isSecured: Boolean,

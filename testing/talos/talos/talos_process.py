@@ -113,8 +113,8 @@ def run_browser(
     """
     Run the browser using the given `command`.
 
-    After the browser prints __endTimestamp, we give it 5
-    seconds to quit and kill it if it's still alive at that point.
+    After the browser prints __endTimestamp, we give it 20
+    seconds (wait_for_quit_timeout) to quit and kill it if it's still alive at that point.
 
     Note that this method ensure that the process is killed at
     the end. If this is not possible, an exception will be raised.

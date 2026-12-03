@@ -5,6 +5,7 @@
 #ifndef NSSErrorsService_h
 #define NSSErrorsService_h
 
+#include "mozilla/RefPtr.h"
 #include "nsCOMPtr.h"
 #include "nsILineInputStream.h"
 #include "nsINSSErrorsService.h"
@@ -12,7 +13,9 @@
 #include "nsIStringBundle.h"
 #include "prerror.h"
 
-class nsIStringBundle;
+namespace mozilla::intl {
+class Localization;
+}
 
 namespace mozilla {
 namespace psm {
@@ -20,9 +23,6 @@ namespace psm {
 class NSSErrorsService final : public nsINSSErrorsService {
   NS_DECL_ISUPPORTS
   NS_DECL_NSINSSERRORSSERVICE
-
- public:
-  nsresult Init();
 
  private:
   // For XPCOM implementations that are not a base class for some other
@@ -34,8 +34,7 @@ class NSSErrorsService final : public nsINSSErrorsService {
 #endif
       ~NSSErrorsService();
 
-  nsCOMPtr<nsIStringBundle> mPIPNSSBundle;
-  nsCOMPtr<nsIStringBundle> mNSSErrorsBundle;
+  RefPtr<mozilla::intl::Localization> mL10n;
 };
 
 bool IsNSSErrorCode(PRErrorCode code);

@@ -350,15 +350,16 @@ class Browsertime(Perftest, metaclass=ABCMeta):
             "true",
             "--pageCompleteCheckStartWait",
             "5000",
-            # url load timeout (milliseconds)
+            # delay between page complete checks (milliseconds)
             "--pageCompleteCheckPollTimeout",
             "1000",
             # delay before pageCompleteCheck (milliseconds)
             "--beforePageCompleteWaitTime",
             "2000",
-            # running browser scripts timeout (milliseconds)
+            # url load timeout (milliseconds)
             "--timeouts.pageLoad",
             str(timeout),
+            # running browser scripts timeout (milliseconds)
             "--timeouts.script",
             str(timeout * int(page_cycles)),
             "--browsertime.page_cycles",
@@ -782,8 +783,8 @@ class Browsertime(Perftest, metaclass=ABCMeta):
         bt_timeout = int(timeout / 1000) * int(test.get("page_cycles", 1))
 
         # the post-startup-delay is a delay after the browser has started, to let it settle
-        # it's handled within browsertime itself by loading a 'preUrl' (about:blank) and having a
-        # delay after that ('preURLDelay') as the post-startup-delay, so we must add that in sec
+        # the raptor test scripts wait for it (--browsertime.post_startup_delay) before the
+        # first cycle, so we must add that in sec
         # pylint --py3k W1619
         bt_timeout += int(self.post_startup_delay / 1000)
 
@@ -988,14 +989,13 @@ class Browsertime(Perftest, metaclass=ABCMeta):
         if self.config.get("perf_profile"):
             self._init_perf_profiling(test)
 
-        # timeout is a single page-load timeout value (ms) from the test INI
+        # timeout is a single page-load timeout value (ms) from the test manifest
         # this will be used for btime --timeouts.pageLoad
         cmd = self._compose_cmd(test, timeout)
 
         output_timeout = BROWSERTIME_PAGELOAD_OUTPUT_TIMEOUT
         if test.get("type", "") == "scenario":
-            # Change the timeout for scenarios since they
-            # don't output much for a long period of time
+            # This has no effect: output_timeout is reassigned below before use
             output_timeout = timeout
         elif test.get("type", "") == "benchmark":
             output_timeout = BROWSERTIME_BENCHMARK_OUTPUT_TIMEOUT
@@ -1094,10 +1094,12 @@ class Browsertime(Perftest, metaclass=ABCMeta):
                     that is not needed, and outputs them appropriately based
                     on the level that is found. (Debug and info all go to info).
 
-                    For errors, we set an attribute (self.browsertime_failure) to
-                    it, then raise a generic exception. When we return, we check
-                    if self.browsertime_failure, and raise an Exception if necessary
-                    to stop Raptor execution (preventing the results processing).
+                    Outside debug mode, errors that require stopping browsertime
+                    are stored in self.browsertime_failure and the process is
+                    killed. run_test allows up to BROWSERTIME_MAX_ATTEMPTS
+                    attempts for a nonzero exit, then raises, which stops Raptor
+                    execution (preventing the results processing). Timeouts and
+                    fatal setup errors raise immediately.
                     """
 
                     # Tee the raw line to disk first, before any rewriting

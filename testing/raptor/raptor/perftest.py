@@ -538,7 +538,7 @@ class Perftest(metaclass=ABCMeta):
     def run_test_setup(self, test):
         LOG.info(f"starting test: {test['name']}")
 
-        # if 'alert_on' was provided in the test INI, add to our config for results/output
+        # if 'alert_on' was provided in the test manifest, add to our config for results/output
         self.config["subtest_alert_on"] = test.get("alert_on")
 
         if test.get("playback") is not None and self.playback is None:

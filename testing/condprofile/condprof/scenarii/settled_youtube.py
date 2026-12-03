@@ -6,7 +6,7 @@ import asyncio
 
 
 async def settled_youtube(session, options):
-    # nothing is done, we just settle here for 30 seconds
+    # load the YouTube playback test page, then settle for 30 seconds
     await asyncio.sleep(options.get("sleep", 5))
     await asyncio.wait_for(
         session.get(

@@ -34,7 +34,7 @@
     ></script>
     <script>
       /* import-globals-from /toolkit/content/preferencesBindings.js */
-      let html, nothing, testHelpers;
+      let html, testHelpers;
 
       const LABEL_L10N_ID = "browsing-use-autoscroll";
       const GROUP_L10N_ID = "pane-experimental-reset";
@@ -73,7 +73,7 @@
           L10nRegistry.getInstance().removeSources([mockL10nSource.name]);
         });
         testHelpers = new InputTestHelpers();
-        ({ html, nothing } = await testHelpers.setupLit());
+        ({ html } = await testHelpers.setupLit());
         testHelpers.setupTests({
           templateFn: () => html`<setting-group></setting-group>`,
         });
@@ -141,28 +141,7 @@
           return new Promise(r => requestAnimationFrame(r));
         }
 
-        /**
-         * Render the common template into a groupbox that may be hidden from search.
-         */
-        async function renderTemplateInGroupbox(
-          config,
-          hiddenFromSearch = false
-        ) {
-          return testHelpers.renderTemplate(html`
-            <groupbox
-              data-hidden-from-search=${hiddenFromSearch ? "true" : nothing}
-              ?hidden=${hiddenFromSearch}
-            >
-              ${settingGroupTemplate(config)}
-            </groupbox>
-          `);
-        }
-
-        async function assertVisibilityChanges(
-          group,
-          staysHidden = false,
-          hiddenElsewhere = false
-        ) {
+        async function assertVisibilityChanges(group, hiddenElsewhere = false) {
           await waitForRenderUpdate();
           ok(group, "setting-group is created");
           let control1 = group.querySelector(`#setting-control-${SETTING_ONE}`);
@@ -206,20 +185,12 @@
             initialHiddenValue,
             "setting-group should not change hidden attribute"
           );
-          if (staysHidden) {
+          if (hiddenElsewhere) {
             ok(BrowserTestUtils.isHidden(group), "Group should stay hidden");
-            if (hiddenElsewhere) {
-              ok(
-                !group.hasAttribute("data-hidden-from-search"),
-                "setting-group is not hidden from search when hidden elsewhere"
-              );
-            } else {
-              is(
-                group.getAttribute("data-hidden-from-search"),
-                "true",
-                "setting-group is hidden from search when hidden"
-              );
-            }
+            ok(
+              !group.hasAttribute("data-hidden-from-search"),
+              "setting-group is not hidden from search when hidden elsewhere"
+            );
           } else {
             ok(
               !control1.hidden,
@@ -246,23 +217,15 @@
             initialHiddenValue,
             "setting-group should not change hidden attribute"
           );
-          if (staysHidden) {
+          if (hiddenElsewhere) {
             ok(
               BrowserTestUtils.isHidden(group),
               "Group should still stay hidden"
             );
-            if (hiddenElsewhere) {
-              ok(
-                !group.hasAttribute("data-hidden-from-search"),
-                "setting-group is not hidden from search when hidden elsewhere"
-              );
-            } else {
-              is(
-                group.getAttribute("data-hidden-from-search"),
-                "true",
-                "setting-group is hidden from search when hidden"
-              );
-            }
+            ok(
+              !group.hasAttribute("data-hidden-from-search"),
+              "setting-group is not hidden from search when hidden elsewhere"
+            );
           } else {
             ok(
               !control2.hidden,
@@ -348,13 +311,12 @@
           ],
         };
 
-        // Check without a groupbox
         let result = await renderTemplate(config);
         let group = result.querySelector("setting-group");
         info("-- assertVisibilityChanges setting-group --");
         await assertVisibilityChanges(group);
 
-        // Without a groupbox, initially hidden, settings visible
+        // Initially hidden, settings visible
         result = await renderTemplate(config);
         group = result.querySelector("setting-group");
         // Make a setting visible so the group would be visible
@@ -363,18 +325,6 @@
         // Hide the group, as if it's on a hidden setting pane
         group.hidden = true;
         info("-- assertVisibilityChanges setting-group hidden --");
-        await assertVisibilityChanges(group, true, true);
-
-        // Check with an initially visible groupbox
-        result = await renderTemplateInGroupbox(config);
-        group = result.querySelector("groupbox");
-        info("-- assertVisibilityChanges groupbox --");
-        await assertVisibilityChanges(group);
-
-        // Check with a groupbox that should stay hidden
-        result = await renderTemplateInGroupbox(config, true);
-        group = result.querySelector("groupbox");
-        info("-- assertVisibilityChanges groupbox[data-hidden-from-search] --");
         await assertVisibilityChanges(group, true);
       });
 

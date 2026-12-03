@@ -2,18 +2,18 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-// - NOTE: This file is duplicated verbatim at:
+// - NOTE: Near-copies of this file live at:
 //         - talos/pageloader/chrome/Profiler.js
 //         - talos/tests/tart/addon/content/Profiler.js
-//         - talos/startup_test/tresize/addon/content/Profiler.js
+//         - talos/tests/tresize/addon/content/Profiler.js
 //
-//  - Please keep these copies in sync.
+//  - The copies have diverged (only the pageloader copy has finishTestAsync).
 //  - Please make sure your changes apply cleanly to all use cases.
 
 // Finer grained profiler control
 //
-// Use this object to pause and resume the profiler so that it only profiles the
-// relevant parts of our tests.
+// Use this object to start and stop the profiler around a test and to add
+// markers for the relevant parts of our tests.
 var Profiler;
 
 (function () {
