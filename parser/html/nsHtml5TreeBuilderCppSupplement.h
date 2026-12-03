@@ -497,8 +497,23 @@ nsIContentHandle* nsHtml5TreeBuilder::createElement(
         insertionParent ? insertionParent->NodeInfoManager()
                         : mBuilder->GetNodeInfoManager();
 
+    mozilla::Maybe<RefPtr<mozilla::dom::CustomElementRegistry>>
+        contextRegistry = mCustomElementRegistry;
     if (MOZ_UNLIKELY(mSanitizerState)) {
       mSanitizerState->EnsureTokenSanitized(aNamespace, aName, aAttributes);
+      if (mSanitizerState->TokenAction() !=
+          mozilla::dom::SanitizerElementAction::Keep) {
+        // An element the sanitizer does not keep is never inserted; a null
+        // registry keeps it, and by inheritance its subtree, from enqueuing
+        // custom element reactions.
+        insertionParent = nullptr;
+        contextRegistry =
+            mozilla::Some(RefPtr<mozilla::dom::CustomElementRegistry>(nullptr));
+      } else if (insertionParent) {
+        // A kept child of a "Replace with children" element is created
+        // against the parent it is actually inserted into.
+        insertionParent = mSanitizerState->LocationFor(insertionParent).mParent;
+      }
     }
 
     nsIContent* elem;
@@ -506,7 +521,7 @@ nsIContentHandle* nsHtml5TreeBuilder::createElement(
       elem = nsHtml5TreeOperation::CreateHTMLElement(
           aName, aAttributes, mozilla::dom::FROM_PARSER_FRAGMENT,
           nodeInfoManager, mBuilder, aCreator.html, insertionParent,
-          mCustomElementRegistry);
+          contextRegistry);
     } else if (aNamespace == kNameSpaceID_SVG) {
       elem = nsHtml5TreeOperation::CreateSVGElement(
           aName, aAttributes, mozilla::dom::FROM_PARSER_FRAGMENT,

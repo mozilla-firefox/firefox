@@ -7319,19 +7319,6 @@ static void SetAndFilterHTML(
            : nsContentUtils::kParseFragmentPrivilegedDefaultSanitization;
 
   // https://html.spec.whatwg.org/#html-fragment-parsing-algorithm
-  // 11. Let root be the result of creating an element given document, 'html',
-  //     the HTML namespace, null, null, false, and context's custom element
-  //     registry.
-  //
-  // Not with a sanitizer: a registry would enqueue upgrade reactions for
-  // elements the sanitizer then drops, running their constructors. The inert
-  // document has no registry, so kept elements upgrade when inserted instead.
-  Maybe<RefPtr<CustomElementRegistry>> customElementRegistry;
-  if (!sanitizer &&
-      StaticPrefs::dom_scoped_custom_element_registries_enabled()) {
-    customElementRegistry.emplace(aContext->GetCustomElementRegistry());
-  }
-
   const bool sanitizeWhileParsing =
       sanitizer && StaticPrefs::dom_security_sanitizer_while_parsing();
 
@@ -7351,6 +7338,16 @@ static void SetAndFilterHTML(
     parseFlags +=
         nsContentUtils::FragmentParseFlag::SuppressTemplateForPatching;
   }
+  // https://html.spec.whatwg.org/#create-an-element-for-the-token
+  // Step 6: Let registry be the result of looking up a custom element registry
+  // given intendedParent.
+  Maybe<RefPtr<CustomElementRegistry>> customElementRegistry =
+      nsContentUtils::GetCustomElementRegistry(aTarget);
+  if (customElementRegistry.isNothing() &&
+      StaticPrefs::dom_scoped_custom_element_registries_enabled()) {
+    customElementRegistry.emplace(aContext->GetCustomElementRegistry());
+  }
+
   aError = nsContentUtils::ParseFragmentHTML(
       aHTML, fragment, contextLocalName, contextNameSpaceID, parseFlags, flags,
       std::move(customElementRegistry),
