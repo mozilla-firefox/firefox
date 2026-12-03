@@ -10,6 +10,7 @@ ChromeUtils.defineESModuleGetters(this, {
   GeolocationTestUtils:
     "resource://testing-common/GeolocationTestUtils.sys.mjs",
   MerinoTestUtils: "resource://testing-common/MerinoTestUtils.sys.mjs",
+  UrlbarPrefs: "moz-src:///browser/components/urlbar/UrlbarPrefs.sys.mjs",
   WeatherFeed: "resource://newtab/lib/WeatherFeed.sys.mjs",
   Region: "resource://gre/modules/Region.sys.mjs",
 });
@@ -21,6 +22,12 @@ MerinoTestUtils.init(this);
 const WEATHER_ENABLED = "browser.newtabpage.activity-stream.showWeather";
 const SYS_WEATHER_ENABLED =
   "browser.newtabpage.activity-stream.system.showWeather";
+
+add_setup(async () => {
+  do_get_profile();
+  Services.fog.initializeFOG();
+  await MerinoTestUtils.server.start();
+});
 
 add_task(async function test_MerinoClient_wrapper_passes_correct_args() {
   let sandbox = sinon.createSandbox();
@@ -334,7 +341,7 @@ add_task(async function test_fetchLocationAutocomplete_broadcasts_results() {
     },
   };
   let autoComplete = sandbox.stub();
-  feed.merino = { autoCompleteWeatherLocation: autoComplete };
+  feed.merinoLocationSearch = { autoCompleteWeatherLocation: autoComplete };
 
   const toronto = { key: "55488", localized_name: "Toronto" };
   const cases = [
@@ -677,10 +684,10 @@ add_task(async function test_detect_location_with_geolocation() {
         return { Prefs: { values: {} } };
       },
     };
-    feed.merino = { fetch: () => {} };
+    feed.merinoLocationDetect = { fetch: () => {} };
 
     // Stub merino client
-    let stub = sandbox.stub(feed.merino, "fetch").resolves(null);
+    let stub = sandbox.stub(feed.merinoLocationDetect, "fetch").resolves(null);
     // Stub geolocation
     let cleanupGeolocationStub =
       GeolocationTestUtils.stubGeolocation(geolocation);
@@ -1169,5 +1176,378 @@ add_task(async function test_optin_regions_in_default_region_weather_config() {
       defaultRegions.includes(region),
       `Opt-in region ${region} is in the default region-weather-config pref`
     );
+  }
+});
+
+const MERINO_KEYS = [
+  "weather_report",
+  "weather_forecast",
+  "weather_location_search",
+  "weather_location_detect",
+  "weather_geolocation",
+];
+const REPORT_SUCCESS = {
+  body: { request_id: "report", suggestions: [WEATHER_SUGGESTION] },
+};
+const HOURLY_FORECASTS = [
+  {
+    date_time: "2026-11-20T10:00:00-05:00",
+    epoch_date_time: 1795186800,
+    icon_id: 1,
+    temperature: { c: 5, f: 41 },
+    url: "https://example.com/hourly",
+  },
+];
+const TORONTO = { key: "55488", localized_name: "Toronto" };
+const LOCATION_SUCCESS = {
+  body: { request_id: "location", suggestions: [{ locations: [TORONTO] }] },
+};
+const LOCATION_NO_MATCH = {
+  body: { request_id: "location", suggestions: [{ locations: [] }] },
+};
+const GEOLOCATION_WITHOUT_CITY = {
+  body: {
+    request_id: "geolocation",
+    suggestions: [
+      {
+        provider: "geolocation",
+        custom_details: { geolocation: { country_code: "US" } },
+      },
+    ],
+  },
+};
+const GEOLOCATION_SUCCESS = {
+  body: {
+    request_id: "geolocation",
+    suggestions: [MerinoTestUtils.GEOLOCATION_SUGGESTION],
+  },
+};
+const FORECAST_PREFS = {
+  "weather.display": "detailed",
+  "widgets.system.weatherForecast.enabled": true,
+  "widgets.weather.size": "large",
+};
+
+function getMerinoResults() {
+  return getWidgetsMerinoResults(MERINO_KEYS);
+}
+
+/**
+ * Makes the mock Merino server answer each kind of request with its own
+ * response. All of them are sent to the same URL.
+ *
+ * @param {object} [responses]
+ * @param {object} [responses.report]
+ * @param {object} [responses.hourly]
+ * @param {object} [responses.location]
+ * @param {object} [responses.geolocation]
+ */
+function respondByRequestType({
+  report = REPORT_SUCCESS,
+  hourly = { body: HOURLY_FORECASTS },
+  location = LOCATION_SUCCESS,
+  geolocation = GEOLOCATION_SUCCESS,
+} = {}) {
+  MerinoTestUtils.server.requestHandler = request => {
+    let params = new URLSearchParams(request.queryString);
+    if (params.get("providers") === "geolocation") {
+      return geolocation;
+    }
+    switch (params.get("request_type")) {
+      case "weather":
+        return report;
+      case "location":
+        return location;
+      default:
+        return hourly;
+    }
+  };
+}
+
+async function withMerinoPrefs(prefs, callback) {
+  let original = {};
+  for (let [name, value] of Object.entries(prefs)) {
+    original[name] = UrlbarPrefs.get(name);
+    UrlbarPrefs.set(name, value);
+  }
+  try {
+    await callback();
+  } finally {
+    for (let [name, value] of Object.entries(original)) {
+      UrlbarPrefs.set(name, value);
+    }
+  }
+}
+
+/**
+ * Creates a WeatherFeed that talks to the mock Merino server through real
+ * MerinoClients.
+ *
+ * @param {object} sandbox
+ * @param {object} [prefValues]
+ * @returns {WeatherFeed}
+ */
+function makeMerinoFeed(sandbox, prefValues = {}) {
+  sandbox.stub(WeatherFeed.prototype, "restartFetchTimer").returns(undefined);
+  sandbox
+    .stub(WeatherFeed.prototype, "PersistentCache")
+    .returns({ set: () => {}, get: () => {} });
+  let feed = new WeatherFeed();
+  feed.store = {
+    dispatch: sinon.spy(),
+    getState() {
+      return {
+        Prefs: { values: prefValues },
+        Weather: { locationSearchString: "Tor" },
+      };
+    },
+  };
+  feed.locationData = {
+    city: "Toronto",
+    adminName: { id: "ON" },
+    country: { id: "CA" },
+  };
+  feed.merino = feed.MerinoClient("HNT_WEATHER_FEED");
+  return feed;
+}
+
+add_task(async function test_merino_result_weather_report() {
+  const cases = [
+    { report: REPORT_SUCCESS, expected: "success" },
+    { report: { ...REPORT_SUCCESS, delay: 1000 }, expected: "timeout" },
+  ];
+  for (let { report, expected } of cases) {
+    info(`Report response ${JSON.stringify(report)}`);
+    Services.fog.testResetFOG();
+    MerinoTestUtils.server.reset();
+    respondByRequestType({ report });
+    let sandbox = sinon.createSandbox();
+    let feed = makeMerinoFeed(sandbox);
+    if (expected === "timeout") {
+      feed.merinoTimeoutMs = 200;
+    }
+
+    let results = await feed._fetchHelper(0, "Toronto");
+
+    Assert.equal(
+      results.suggestions.length,
+      expected === "success" ? 1 : 0,
+      "Got the report only on success"
+    );
+    Assert.deepEqual(
+      getMerinoResults(),
+      { weather_report: { [expected]: 1 } },
+      `Recorded weather_report ${expected}`
+    );
+    sandbox.restore();
+  }
+});
+
+add_task(async function test_merino_result_weather_forecast() {
+  const cases = [
+    { hourly: { body: HOURLY_FORECASTS }, expected: "success" },
+    {
+      hourly: { body: HOURLY_FORECASTS, delay: 1000 },
+      expected: "timeout",
+    },
+  ];
+  for (let { hourly, expected } of cases) {
+    info(`Hourly response ${JSON.stringify(hourly)}`);
+    Services.fog.testResetFOG();
+    MerinoTestUtils.server.reset();
+    respondByRequestType({ hourly });
+    let sandbox = sinon.createSandbox();
+    let feed = makeMerinoFeed(sandbox, FORECAST_PREFS);
+    if (expected === "timeout") {
+      feed.merinoTimeoutMs = 200;
+    }
+
+    let results = await feed._fetchHelper(0, "Toronto");
+
+    Assert.equal(results.suggestions.length, 1, "Got the weather report");
+    Assert.deepEqual(
+      results.hourlyForecasts,
+      expected === "success" ? HOURLY_FORECASTS : [],
+      "Got the hourly forecasts only on success"
+    );
+    Assert.deepEqual(
+      getMerinoResults(),
+      {
+        weather_report: { success: 1 },
+        weather_forecast: { [expected]: 1 },
+      },
+      `Recorded weather_forecast ${expected}`
+    );
+    sandbox.restore();
+  }
+});
+
+// With no location set, the feed asks Merino for the geolocation first. That
+// request is counted, and when it fails no weather request is sent.
+add_task(async function test_merino_result_weather_geolocation() {
+  const cases = [
+    {
+      geolocation: GEOLOCATION_SUCCESS,
+      expected: {
+        weather_geolocation: { success: 1 },
+        weather_report: { success: 1 },
+      },
+      expectedRequests: 2,
+    },
+    {
+      geolocation: GEOLOCATION_WITHOUT_CITY,
+      expected: { weather_geolocation: { no_suggestion: 1 } },
+      expectedRequests: 1,
+    },
+    {
+      geolocation: { status: 500 },
+      expected: { weather_geolocation: { http_5xx: 1 } },
+      expectedRequests: 1,
+    },
+  ];
+  for (let { geolocation, expected, expectedRequests } of cases) {
+    info(`Geolocation response ${JSON.stringify(geolocation)}`);
+    Services.fog.testResetFOG();
+    MerinoTestUtils.server.reset();
+    respondByRequestType({ geolocation });
+    let sandbox = sinon.createSandbox();
+    let feed = makeMerinoFeed(sandbox);
+
+    await feed._fetchHelper(0);
+
+    Assert.deepEqual(getMerinoResults(), expected, "Recorded results");
+    Assert.equal(
+      MerinoTestUtils.server.requests.length,
+      expectedRequests,
+      "Number of requests sent"
+    );
+    sandbox.restore();
+  }
+});
+
+add_task(async function test_merino_result_not_counted_without_request() {
+  Services.fog.testResetFOG();
+  MerinoTestUtils.server.reset();
+  let sandbox = sinon.createSandbox();
+  let feed = makeMerinoFeed(sandbox, FORECAST_PREFS);
+
+  await withMerinoPrefs(
+    {
+      "merino.endpointURL": "",
+      "merino.weather.reportEndpointURL": "",
+      "merino.weather.hourlyEndpointURL": "",
+    },
+    async () => {
+      await feed._fetchHelper(0, "Toronto");
+      await feed.fetchLocationAutocomplete();
+    }
+  );
+
+  Assert.deepEqual(getMerinoResults(), {}, "Nothing is recorded");
+  Assert.equal(MerinoTestUtils.server.requests.length, 0, "No requests");
+  sandbox.restore();
+});
+
+add_task(async function test_merino_result_weather_location_search() {
+  const cases = [
+    { location: LOCATION_SUCCESS, expected: "success" },
+    { location: LOCATION_NO_MATCH, expected: "no_suggestion" },
+  ];
+  for (let { location, expected } of cases) {
+    Services.fog.testResetFOG();
+    MerinoTestUtils.server.reset();
+    respondByRequestType({ location });
+    let sandbox = sinon.createSandbox();
+    let feed = makeMerinoFeed(sandbox);
+
+    await feed.fetchLocationAutocomplete();
+
+    Assert.deepEqual(
+      getMerinoResults(),
+      { weather_location_search: { [expected]: 1 } },
+      `Recorded weather_location_search ${expected}`
+    );
+    sandbox.restore();
+  }
+});
+
+// Location search and location detect have their own MerinoClients, so they
+// don't abort a weather report that is in flight.
+add_task(async function test_merino_result_location_requests_keep_report() {
+  const cases = [
+    {
+      name: "location search",
+      send: feed => feed.fetchLocationAutocomplete(),
+      expected: { weather_location_search: { success: 1 } },
+    },
+    {
+      name: "location detect",
+      send: feed => feed._fetchNormalizedLocation(),
+      expected: {
+        weather_geolocation: { success: 1 },
+        weather_location_detect: { success: 1 },
+      },
+    },
+  ];
+  for (let { name, send, expected } of cases) {
+    info(name);
+    Services.fog.testResetFOG();
+    MerinoTestUtils.server.reset();
+    respondByRequestType({ report: { ...REPORT_SUCCESS, delay: 300 } });
+    let sandbox = sinon.createSandbox();
+    let feed = makeMerinoFeed(sandbox);
+
+    let requestPromise = MerinoTestUtils.server.waitForNextRequest();
+    let reportFetch = feed._fetchHelper(0, "Toronto");
+    await requestPromise;
+    await send(feed);
+    let results = await reportFetch;
+
+    Assert.equal(results.suggestions.length, 1, "The report was not aborted");
+    Assert.deepEqual(getMerinoResults(), {
+      weather_report: { success: 1 },
+      ...expected,
+    });
+    sandbox.restore();
+  }
+});
+
+add_task(async function test_merino_result_weather_location_detect() {
+  const cases = [
+    {
+      responses: {},
+      expectedLocation: TORONTO,
+      expected: {
+        weather_geolocation: { success: 1 },
+        weather_location_detect: { success: 1 },
+      },
+    },
+    {
+      responses: { location: LOCATION_NO_MATCH },
+      expectedLocation: undefined,
+      expected: {
+        weather_geolocation: { success: 1 },
+        weather_location_detect: { no_suggestion: 1 },
+      },
+    },
+    {
+      responses: { geolocation: { status: 500 } },
+      expectedLocation: null,
+      expected: { weather_geolocation: { http_5xx: 1 } },
+    },
+  ];
+  for (let { responses, expectedLocation, expected } of cases) {
+    info(`Responses ${JSON.stringify(responses)}`);
+    Services.fog.testResetFOG();
+    MerinoTestUtils.server.reset();
+    respondByRequestType(responses);
+    let sandbox = sinon.createSandbox();
+    let feed = makeMerinoFeed(sandbox);
+
+    let location = await feed._fetchNormalizedLocation();
+
+    Assert.deepEqual(location, expectedLocation, "Detected location");
+    Assert.deepEqual(getMerinoResults(), expected, "Recorded results");
+    sandbox.restore();
   }
 });

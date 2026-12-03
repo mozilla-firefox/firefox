@@ -1644,6 +1644,57 @@ newtab:
     send_in_pings:
       - newtab
 
+  widgets_merino_result:
+    type: dual_labeled_counter
+    description: >
+      Merino requests from New Tab widgets, by request and result. Requests
+      that aren't sent, because the widget used its cache or has no endpoint,
+      aren't counted, and neither are requests replaced by a newer one.
+      Clients whose requests fail retry sooner, so compare the share of
+      clients with errors rather than raw counts.
+    dual_labels:
+      key:
+        description: >
+          Which request it was. `weather_location_search` is sent as the user
+          types, so one search can add several counts. `weather_geolocation`
+          looks up where the user is, and `weather_location_detect` turns that
+          into a city.
+        labels:
+          - weather_report
+          - weather_forecast
+          - weather_location_search
+          - weather_location_detect
+          - weather_geolocation
+          - picture_of_the_day
+          - framed_widgets
+      category:
+        description: >
+          How the request ended. `success` means the widget could use the
+          response and `no_suggestion` means it couldn't (empty, unreadable or
+          incomplete), which for `weather_location_search` includes no matches.
+          `network_error` is any other failure without a 4xx or 5xx status,
+          such as being offline.
+        labels:
+          - success
+          - no_suggestion
+          - timeout
+          - network_error
+          - http_4xx
+          - http_5xx
+    bugs:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2093851
+    data_reviews:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2093851
+    data_sensitivity:
+      - technical
+      - interaction
+    notification_emails:
+      - jbrown@mozilla.com
+      - sdowne@mozilla.com
+    expires: never
+    send_in_pings:
+      - newtab
+
   widgets_ready:
     type: event
     description: >

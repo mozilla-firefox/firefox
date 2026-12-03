@@ -104,3 +104,7 @@ tags = "remote-settings"
 ["test_WallpaperFileNames.js"]
 
 ["test_WeatherFeed.js"]
+head = "head.js head_WidgetsMerinoResult.js"
+
+["test_WidgetsMerinoResult.js"]
+head = "head.js head_WidgetsMerinoResult.js"
