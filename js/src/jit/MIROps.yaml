@@ -2383,7 +2383,19 @@
   gen_boilerplate: false
 
 - name: StoreHoleValueElement
-  gen_boilerplate: false
+  doc: |
+    Stores MagicValue(JS_ELEMENTS_HOLE) and marks the elements as non-packed.
+  operands:
+    elements: Elements
+    index: Int32
+  type_policy: none
+  result_type: None
+  alias_set:
+    store:
+      - Element
+      - ObjectFields
+  clone: true
+  generate_lir: true
 
 - name: StoreElementHole
   gen_boilerplate: false

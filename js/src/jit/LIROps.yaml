@@ -2141,11 +2141,6 @@
   mir_op: StoreElement
   extra_name: true
 
-- name: StoreHoleValueElement
-  operands:
-    elements: WordSized
-    index: WordSized
-
 - name: StoreElementHoleV
   doc: |
     Like LStoreElementV, but supports indexes >= initialized length.

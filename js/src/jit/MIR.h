@@ -6911,27 +6911,6 @@ class MStoreElement : public MTernaryInstruction,
   ALLOW_CLONE(MStoreElement)
 };
 
-// Stores MagicValue(JS_ELEMENTS_HOLE) and marks the elements as non-packed.
-class MStoreHoleValueElement : public MBinaryInstruction,
-                               public NoTypePolicy::Data {
-  MStoreHoleValueElement(MDefinition* elements, MDefinition* index)
-      : MBinaryInstruction(classOpcode, elements, index) {
-    MOZ_ASSERT(elements->type() == MIRType::Elements);
-    MOZ_ASSERT(index->type() == MIRType::Int32);
-  }
-
- public:
-  INSTRUCTION_HEADER(StoreHoleValueElement)
-  TRIVIAL_NEW_WRAPPERS
-  NAMED_OPERANDS((0, elements), (1, index))
-
-  AliasSet getAliasSet() const override {
-    return AliasSet::Store(AliasSet::Element | AliasSet::ObjectFields);
-  }
-
-  ALLOW_CLONE(MStoreHoleValueElement)
-};
-
 // Like MStoreElement, but also supports index == initialized length. The
 // downside is that we cannot hoist the elements vector and bounds check, since
 // this instruction may update the (initialized) length and reallocate the
