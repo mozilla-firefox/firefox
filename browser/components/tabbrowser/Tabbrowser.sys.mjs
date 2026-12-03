@@ -9447,8 +9447,13 @@ export class Tabbrowser {
    *
    * @param {MozTabbrowserTab} aTab
    *   One of `selectedTabs`, usually the tab the user acted on.
+   * @throws {Error}
+   *   If `aTab` is neither selected nor multiselected.
    */
   toggleMuteAudioOnMultiSelectedTabs(aTab) {
+    if (!aTab.selected && !aTab.multiselected) {
+      throw new Error("aTab must be selected or multiselected");
+    }
     let tabMuted = aTab.linkedBrowser.audioMuted;
     let tabsToToggle = this.selectedTabs.filter(
       tab => tab.linkedBrowser.audioMuted == tabMuted
