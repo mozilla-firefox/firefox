@@ -17,6 +17,8 @@ prefs = [
 
 ["browser_artifacts.js"]
 
+["browser_frameOutsideFrameset.js"]
+
 ["browser_outline.js"]
 
 ["browser_sourceText.js"]
