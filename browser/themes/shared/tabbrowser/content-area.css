@@ -856,12 +856,8 @@ address-footer {
   moz-button {
     --button-min-height: 34px;
     --button-size-icon: 34px;
-    --button-border-radius: 7px;
+    --button-border-radius: var(--border-radius-xlarge);
     margin: 1px;
-
-    @media -moz-pref("browser.nova.enabled") {
-      --button-border-radius: var(--border-radius-xlarge);
-    }
   }
 
   .more-actions-separator {
