@@ -119,8 +119,6 @@ class COLRFonts {
       uint32_t aGlyphId, float aFontUnitsToPixels,
       bool* aUsedCurrentColor = nullptr);
 
-  // Destination-independent outline bounds for layout. Raster-cache callers
-  // must allow for hinting; painting also uses bounds with native font effects.
   static Rect GetColorGlyphBounds(hb_blob_t* aCOLR, hb_font_t* aFont,
                                   uint32_t aGlyphId, DrawTarget* aDrawTarget,
                                   ScaledFont* aScaledFont,
