@@ -4,6 +4,19 @@
 
 import { AboutAddonsHTMLElement } from "../aboutaddons-utils.mjs";
 
+const PAGE_HEADING_L10N_IDS = {
+  extension: "extension-heading",
+  theme: "theme-heading",
+  plugin: "plugin-heading",
+  dictionary: "dictionary-heading",
+  locale: "locale-heading",
+  sitepermission: "sitepermission-heading",
+  mlmodel: "mlmodel-heading",
+  updates: "updates-heading",
+  discover: "discover-heading",
+  shortcuts: "shortcuts-heading",
+};
+
 class AddonPageHeader extends AboutAddonsHTMLElement {
   static get markup() {
     return `
@@ -93,7 +106,10 @@ class AddonPageHeader extends AboutAddonsHTMLElement {
     this.backButton.disabled = !history.state?.previousView;
 
     if (viewType !== "detail") {
-      document.l10n.setAttributes(this.heading, `${viewType}-heading`);
+      document.l10n.setAttributes(
+        this.heading,
+        PAGE_HEADING_L10N_IDS[viewType]
+      );
     }
   }
 

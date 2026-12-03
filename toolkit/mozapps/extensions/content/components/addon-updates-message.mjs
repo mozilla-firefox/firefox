@@ -4,6 +4,13 @@
 
 import { gViewController } from "../view-controller.mjs";
 
+const MESSAGE_L10N_IDS = {
+  updating: "addon-updates-updating",
+  installed: "addon-updates-installed",
+  "none-found": "addon-updates-none-found",
+  "manual-updates-found": "addon-updates-manual-updates-found",
+};
+
 class AddonUpdatesMessage extends HTMLElement {
   static get observedAttributes() {
     return ["state"];
@@ -39,19 +46,18 @@ class AddonUpdatesMessage extends HTMLElement {
 
   attributeChangedCallback(name, oldVal, newVal) {
     if (name === "state" && oldVal !== newVal) {
-      let l10nId = `addon-updates-${newVal}`;
       switch (newVal) {
         case "updating":
         case "installed":
         case "none-found":
           this.button.hidden = true;
           this.message.hidden = false;
-          document.l10n.setAttributes(this.message, l10nId);
+          document.l10n.setAttributes(this.message, MESSAGE_L10N_IDS[newVal]);
           break;
         case "manual-updates-found":
           this.message.hidden = true;
           this.button.hidden = false;
-          document.l10n.setAttributes(this.button, l10nId);
+          document.l10n.setAttributes(this.button, MESSAGE_L10N_IDS[newVal]);
           break;
       }
     }
