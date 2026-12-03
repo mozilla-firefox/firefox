@@ -937,39 +937,15 @@ void ShadowRoot::SetHTML(const nsAString& aHTML, const SetHTMLOptions& aOptions,
   nsContentUtils::SetHTML(this, host, aHTML, aOptions, aError);
 }
 
-/* https://html.spec.whatwg.org/#dom-shadowroot-appendhtml */
-void ShadowRoot::AppendHTML(const nsAString& aHTML,
-                            const SetHTMLOptions& aOptions,
-                            ErrorResult& aError) {
-  RefPtr<Element> host = GetHost();
-  nsContentUtils::SetHTML(this, host, aHTML, aOptions, aError,
-                          nsContentUtils::HTMLInsertMode::Insert);
-}
-
-/* https://html.spec.whatwg.org/#dom-shadowroot-prependhtml */
-void ShadowRoot::PrependHTML(const nsAString& aHTML,
-                             const SetHTMLOptions& aOptions,
-                             ErrorResult& aError) {
-  RefPtr<Element> host = GetHost();
-  nsContentUtils::SetHTML(this, host, aHTML, aOptions, aError,
-                          nsContentUtils::HTMLInsertMode::Insert,
-                          GetFirstChild());
-}
-
 /* https://html.spec.whatwg.org/#dom-shadowroot-sethtmlunsafe */
 void ShadowRoot::SetHTMLUnsafe(const TrustedHTMLOrString& aHTML,
                                const SetHTMLUnsafeOptions& aOptions,
                                nsIPrincipal* aSubjectPrincipal,
                                ErrorResult& aError) {
-  Maybe<nsAutoString> compliantStringHolder;
-  const nsAString* html = nsContentUtils::GetCompliantHTMLForInsertion(
-      aHTML, u"ShadowRoot setHTMLUnsafe"_ns, *this, aSubjectPrincipal,
-      compliantStringHolder, aError);
-  if (aError.Failed()) {
-    return;
-  }
   RefPtr<Element> host = GetHost();
-  nsContentUtils::SetHTMLUnsafe(this, host, *html, aOptions, aError);
+  nsContentUtils::SetHTMLUnsafe(this, host, aHTML, aOptions,
+                                true /*aIsShadowRoot*/, aSubjectPrincipal,
+                                aError);
 }
 
 /* https://html.spec.whatwg.org/#dom-shadowroot-appendhtmlunsafe */
@@ -977,35 +953,10 @@ void ShadowRoot::AppendHTMLUnsafe(const TrustedHTMLOrString& aHTML,
                                   const SetHTMLUnsafeOptions& aOptions,
                                   nsIPrincipal* aSubjectPrincipal,
                                   ErrorResult& aError) {
-  Maybe<nsAutoString> compliantStringHolder;
-  const nsAString* html = nsContentUtils::GetCompliantHTMLForInsertion(
-      aHTML, u"ShadowRoot appendHTMLUnsafe"_ns, *this, aSubjectPrincipal,
-      compliantStringHolder, aError);
-  if (aError.Failed()) {
-    return;
-  }
   RefPtr<Element> host = GetHost();
-  nsContentUtils::SetHTMLUnsafe(this, host, *html, aOptions, aError,
-                                nsContentUtils::HTMLInsertMode::Insert);
-}
-
-/* https://html.spec.whatwg.org/#dom-shadowroot-prependhtmlunsafe */
-void ShadowRoot::PrependHTMLUnsafe(const TrustedHTMLOrString& aHTML,
-                                   const SetHTMLUnsafeOptions& aOptions,
-                                   nsIPrincipal* aSubjectPrincipal,
-                                   ErrorResult& aError) {
-  Maybe<nsAutoString> compliantStringHolder;
-  const nsAString* html = nsContentUtils::GetCompliantHTMLForInsertion(
-      aHTML, u"ShadowRoot prependHTMLUnsafe"_ns, *this, aSubjectPrincipal,
-      compliantStringHolder, aError);
-  if (aError.Failed()) {
-    return;
-  }
-  RefPtr<Element> host = GetHost();
-  RefPtr<nsINode> firstChild = GetFirstChild();
-  nsContentUtils::SetHTMLUnsafe(this, host, *html, aOptions, aError,
-                                nsContentUtils::HTMLInsertMode::Insert,
-                                firstChild);
+  nsContentUtils::SetHTMLUnsafe(this, host, aHTML, aOptions,
+                                true /*aIsShadowRoot*/, aSubjectPrincipal,
+                                aError, nsContentUtils::HTMLInsertMode::Append);
 }
 
 /* https://html.spec.whatwg.org/#dom-shadowroot-streamappendhtmlunsafe */

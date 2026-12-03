@@ -6792,34 +6792,9 @@ void Element::RegUnRegAccessKey(bool aDoReg) {
   }
 }
 
-/* https://html.spec.whatwg.org/#target-for-html-insertion */
-static FragmentOrElement* TargetForHTMLInsertion(Element* aElement) {
-  if (auto* templateElement = HTMLTemplateElement::FromNode(aElement)) {
-    return templateElement->Content();
-  }
-  return aElement;
-}
-
 void Element::SetHTML(const nsAString& aHTML, const SetHTMLOptions& aOptions,
                       ErrorResult& aError) {
   nsContentUtils::SetHTML(this, this, aHTML, aOptions, aError);
-}
-
-/* https://html.spec.whatwg.org/#dom-element-appendhtml */
-void Element::AppendHTML(const nsAString& aHTML, const SetHTMLOptions& aOptions,
-                         ErrorResult& aError) {
-  RefPtr<FragmentOrElement> target = TargetForHTMLInsertion(this);
-  nsContentUtils::SetHTML(target, this, aHTML, aOptions, aError,
-                          nsContentUtils::HTMLInsertMode::Insert);
-}
-
-/* https://html.spec.whatwg.org/#dom-element-prependhtml */
-void Element::PrependHTML(const nsAString& aHTML,
-                          const SetHTMLOptions& aOptions, ErrorResult& aError) {
-  RefPtr<FragmentOrElement> target = TargetForHTMLInsertion(this);
-  nsContentUtils::SetHTML(target, this, aHTML, aOptions, aError,
-                          nsContentUtils::HTMLInsertMode::Insert,
-                          target->GetFirstChild());
 }
 
 void Element::GetHTML(const GetHTMLOptions& aOptions, nsAString& aResult) {
@@ -6881,14 +6856,17 @@ void Element::SetHTMLUnsafe(const TrustedHTMLOrString& aHTML,
                             const SetHTMLUnsafeOptions& aOptions,
                             nsIPrincipal* aSubjectPrincipal,
                             ErrorResult& aError) {
-  Maybe<nsAutoString> compliantStringHolder;
-  const nsAString* html = nsContentUtils::GetCompliantHTMLForInsertion(
-      aHTML, u"Element setHTMLUnsafe"_ns, *this, aSubjectPrincipal,
-      compliantStringHolder, aError);
-  if (aError.Failed()) {
-    return;
+  nsContentUtils::SetHTMLUnsafe(this, this, aHTML, aOptions,
+                                false /*aIsShadowRoot*/, aSubjectPrincipal,
+                                aError);
+}
+
+/* https://html.spec.whatwg.org/#target-for-html-insertion */
+static FragmentOrElement* TargetForHTMLInsertion(Element* aElement) {
+  if (auto* templateElement = HTMLTemplateElement::FromNode(aElement)) {
+    return templateElement->Content();
   }
-  nsContentUtils::SetHTMLUnsafe(this, this, *html, aOptions, aError);
+  return aElement;
 }
 
 /* https://html.spec.whatwg.org/#dom-element-appendhtmlunsafe */
@@ -6896,35 +6874,10 @@ void Element::AppendHTMLUnsafe(const TrustedHTMLOrString& aHTML,
                                const SetHTMLUnsafeOptions& aOptions,
                                nsIPrincipal* aSubjectPrincipal,
                                ErrorResult& aError) {
-  Maybe<nsAutoString> compliantStringHolder;
-  const nsAString* html = nsContentUtils::GetCompliantHTMLForInsertion(
-      aHTML, u"Element appendHTMLUnsafe"_ns, *this, aSubjectPrincipal,
-      compliantStringHolder, aError);
-  if (aError.Failed()) {
-    return;
-  }
   RefPtr<FragmentOrElement> target = TargetForHTMLInsertion(this);
-  nsContentUtils::SetHTMLUnsafe(target, this, *html, aOptions, aError,
-                                nsContentUtils::HTMLInsertMode::Insert);
-}
-
-/* https://html.spec.whatwg.org/#dom-element-prependhtmlunsafe */
-void Element::PrependHTMLUnsafe(const TrustedHTMLOrString& aHTML,
-                                const SetHTMLUnsafeOptions& aOptions,
-                                nsIPrincipal* aSubjectPrincipal,
-                                ErrorResult& aError) {
-  Maybe<nsAutoString> compliantStringHolder;
-  const nsAString* html = nsContentUtils::GetCompliantHTMLForInsertion(
-      aHTML, u"Element prependHTMLUnsafe"_ns, *this, aSubjectPrincipal,
-      compliantStringHolder, aError);
-  if (aError.Failed()) {
-    return;
-  }
-  RefPtr<FragmentOrElement> target = TargetForHTMLInsertion(this);
-  RefPtr<nsINode> firstChild = target->GetFirstChild();
-  nsContentUtils::SetHTMLUnsafe(target, this, *html, aOptions, aError,
-                                nsContentUtils::HTMLInsertMode::Insert,
-                                firstChild);
+  nsContentUtils::SetHTMLUnsafe(target, this, aHTML, aOptions,
+                                false /*aIsShadowRoot*/, aSubjectPrincipal,
+                                aError, nsContentUtils::HTMLInsertMode::Append);
 }
 
 /* https://html.spec.whatwg.org/#dom-element-streamappendhtmlunsafe */

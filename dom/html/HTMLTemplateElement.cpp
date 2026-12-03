@@ -233,15 +233,10 @@ void HTMLTemplateElement::SetHTMLUnsafe(const TrustedHTMLOrString& aHTML,
                                         const SetHTMLUnsafeOptions& aOptions,
                                         nsIPrincipal* aSubjectPrincipal,
                                         ErrorResult& aError) {
-  Maybe<nsAutoString> compliantStringHolder;
-  const nsAString* html = nsContentUtils::GetCompliantHTMLForInsertion(
-      aHTML, u"Element setHTMLUnsafe"_ns, *this, aSubjectPrincipal,
-      compliantStringHolder, aError);
-  if (aError.Failed()) {
-    return;
-  }
   RefPtr<DocumentFragment> content = mContent;
-  nsContentUtils::SetHTMLUnsafe(content, this, *html, aOptions, aError);
+  nsContentUtils::SetHTMLUnsafe(content, this, aHTML, aOptions,
+                                false /*aIsShadowRoot*/, aSubjectPrincipal,
+                                aError);
 }
 
 }  // namespace mozilla::dom

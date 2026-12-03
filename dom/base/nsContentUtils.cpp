@@ -7234,43 +7234,6 @@ void nsContentUtils::XPCOMShutdown() { nsContentUtils::DropFragmentParsers(); }
 
 enum class ScriptingMode { Inert, Fragment };
 
-// Inserts a parsed fragment into aTarget for "filter and set HTML", "filter
-// and pre-insert HTML" and "filter and replace with HTML". ReplaceAll expects
-// the caller to have removed the target's children already.
-static void InsertParsedFragment(FragmentOrElement* aTarget,
-                                 DocumentFragment& aFragment,
-                                 nsContentUtils::HTMLInsertMode aInsertMode,
-                                 nsINode* aReferenceChild,
-                                 ErrorResult& aError) {
-  switch (aInsertMode) {
-    case nsContentUtils::HTMLInsertMode::ReplaceAll:
-      aTarget->AppendChild(aFragment, aError);
-      return;
-    case nsContentUtils::HTMLInsertMode::Insert:
-      aTarget->InsertBefore(aFragment, aReferenceChild, aError);
-      return;
-    case nsContentUtils::HTMLInsertMode::ReplaceChild:
-      aTarget->ReplaceChild(aFragment, *aReferenceChild, aError);
-      return;
-  }
-}
-
-// https://html.spec.whatwg.org/#filter-and-pre-insert-html step 1 and
-// https://html.spec.whatwg.org/#filter-and-replace-with-html step 1: parsing
-// with an html context element always yields both a head and a body element,
-// so it is only valid when replacing all children.
-static bool CheckHTMLInsertionTarget(FragmentOrElement* aTarget,
-                                     nsContentUtils::HTMLInsertMode aInsertMode,
-                                     ErrorResult& aError) {
-  if (aInsertMode != nsContentUtils::HTMLInsertMode::ReplaceAll &&
-      aTarget->IsHTMLElement(nsGkAtoms::html)) {
-    aError.ThrowHierarchyRequestError(
-        "Cannot insert HTML into an html element.");
-    return false;
-  }
-  return true;
-}
-
 // https://html.spec.whatwg.org/#set-and-filter-html
 //
 // aSanitizerOptions is null for setHTMLUnsafe() without a sanitizer, the
@@ -7284,8 +7247,7 @@ static void SetAndFilterHTML(
     nsContentUtils::SanitizerMode aSanitizerMode, ScriptingMode aScriptingMode,
     ErrorResult& aError,
     nsContentUtils::HTMLInsertMode aInsertMode =
-        nsContentUtils::HTMLInsertMode::ReplaceAll,
-    nsINode* aReferenceChild = nullptr) {
+        nsContentUtils::HTMLInsertMode::Replace) {
   const bool safe = aSanitizerMode == nsContentUtils::SanitizerMode::Safe;
   MOZ_ASSERT_IF(safe, aSanitizerOptions);
   const bool runScripts = aScriptingMode != ScriptingMode::Inert;
@@ -7319,8 +7281,7 @@ static void SetAndFilterHTML(
     }
   }
 
-  const bool replace =
-      aInsertMode == nsContentUtils::HTMLInsertMode::ReplaceAll;
+  const bool replace = aInsertMode == nsContentUtils::HTMLInsertMode::Replace;
   if (replace) {
     aTarget->NotifyDevToolsOfRemovalsOfChildren();
   }
@@ -7419,10 +7380,8 @@ static void SetAndFilterHTML(
     }
   }
 
-  // Step 9. Replace all with fragment within target, or insert it at the
-  // position the calling method asked for.
-  InsertParsedFragment(aTarget, *fragment, aInsertMode, aReferenceChild,
-                       aError);
+  // Step 9. Replace all with fragment within target.
+  aTarget->AppendChild(*fragment, aError);
   if (aError.Failed()) {
     return;
   }
@@ -7436,68 +7395,51 @@ static void SetAndFilterHTML(
 void nsContentUtils::SetHTML(FragmentOrElement* aTarget, Element* aContext,
                              const nsAString& aHTML,
                              const SetHTMLOptions& aOptions,
-                             ErrorResult& aError, HTMLInsertMode aInsertMode,
-                             nsINode* aReferenceChild) {
-  if (!CheckHTMLInsertionTarget(aTarget, aInsertMode, aError)) {
-    return;
-  }
+                             ErrorResult& aError) {
   SetAndFilterHTML(aTarget, aContext, aHTML, &aOptions.mSanitizer,
-                   SanitizerMode::Safe, ScriptingMode::Inert, aError,
-                   aInsertMode, aReferenceChild);
-}
-
-/* https://w3c.github.io/trusted-types/dist/spec/#get-trusted-type-compliant-string-algorithm
- */
-/* static */
-const nsAString* nsContentUtils::GetCompliantHTMLForInsertion(
-    const TrustedHTMLOrString& aSource, const nsAString& aSink,
-    const nsINode& aNode, nsIPrincipal* aSubjectPrincipal,
-    Maybe<nsAutoString>& aResultHolder, ErrorResult& aError) {
-  // Bug 2072122: Trusted Types readiness experiment only, to be removed.
-  aNode.OwnerDoc()->RecordTrustedTypesHTMLSink(aSource.IsTrustedHTML());
-  return TrustedTypeUtils::GetTrustedTypesCompliantString(
-      aSource, aSink, kTrustedTypesOnlySinkGroup, aNode, aSubjectPrincipal,
-      aResultHolder, aError);
+                   SanitizerMode::Safe, ScriptingMode::Inert, aError);
 }
 
 /* https://html.spec.whatwg.org/#dom-shadowroot-sethtmlunsafe */
 /* https://html.spec.whatwg.org/#dom-element-sethtmlunsafe */
 /* static */
-void nsContentUtils::SetHTMLUnsafe(FragmentOrElement* aTarget,
-                                   Element* aContext, const nsAString& aHTML,
-                                   const SetHTMLUnsafeOptions& aOptions,
-                                   ErrorResult& aError,
-                                   HTMLInsertMode aInsertMode,
-                                   nsINode* aReferenceChild) {
-  if (!CheckHTMLInsertionTarget(aTarget, aInsertMode, aError)) {
+void nsContentUtils::SetHTMLUnsafe(
+    FragmentOrElement* aTarget, Element* aContext,
+    const TrustedHTMLOrString& aSource, const SetHTMLUnsafeOptions& aOptions,
+    bool aIsShadowRoot, nsIPrincipal* aSubjectPrincipal, ErrorResult& aError,
+    HTMLInsertMode aInsertMode) {
+  // Element's setHTMLUnsafe() step 1 / ShadowRoot's setHTMLUnsafe() step 1.
+  // "Let compliantHTML be the result of invoking the get trusted type compliant
+  // string algorithm with TrustedHTML, this's relevant global object, html,
+  // «Element setHTMLUnsafe» or «ShadowRoot setHTMLUnsafe», and «script»."
+  const bool append = aInsertMode == HTMLInsertMode::Append;
+  constexpr nsLiteralString elementSetSink = u"Element setHTMLUnsafe"_ns;
+  constexpr nsLiteralString shadowRootSetSink = u"ShadowRoot setHTMLUnsafe"_ns;
+  constexpr nsLiteralString elementAppendSink = u"Element appendHTMLUnsafe"_ns;
+  constexpr nsLiteralString shadowRootAppendSink =
+      u"ShadowRoot appendHTMLUnsafe"_ns;
+  const nsLiteralString& sink =
+      aIsShadowRoot ? (append ? shadowRootAppendSink : shadowRootSetSink)
+                    : (append ? elementAppendSink : elementSetSink);
+  // Bug 2072122: Trusted Types readiness experiment only, to be removed.
+  aTarget->OwnerDoc()->RecordTrustedTypesHTMLSink(aSource.IsTrustedHTML());
+  Maybe<nsAutoString> compliantStringHolder;
+  const nsAString* compliantString =
+      TrustedTypeUtils::GetTrustedTypesCompliantString(
+          aSource, sink, kTrustedTypesOnlySinkGroup, *aContext,
+          aSubjectPrincipal, compliantStringHolder, aError);
+  if (aError.Failed()) {
     return;
   }
 
   // Step 3. Set and filter HTML given target, compliantHTML, options, and
   // false.
   SetAndFilterHTML(
-      aTarget, aContext, aHTML,
+      aTarget, aContext, *compliantString,
       aOptions.mSanitizer.WasPassed() ? &aOptions.mSanitizer.Value() : nullptr,
       SanitizerMode::Unsafe,
       aOptions.mRunScripts ? ScriptingMode::Fragment : ScriptingMode::Inert,
-      aError, aInsertMode, aReferenceChild);
-}
-
-/* static */
-FragmentOrElement* nsContentUtils::GetParentForHTMLInsertion(
-    nsINode* aNode, ErrorResult& aError) {
-  nsINode* parent = aNode->GetParentNode();
-  if (!parent) {
-    return nullptr;
-  }
-  if (!parent->IsHTMLElement(nsGkAtoms::_template) &&
-      (parent->IsElement() || (parent->IsDocumentFragment() &&
-                               parent->AsDocumentFragment()->GetHost()))) {
-    return static_cast<FragmentOrElement*>(parent);
-  }
-  aError.ThrowHierarchyRequestError(
-      "Cannot insert HTML adjacent to a child of this node.");
-  return nullptr;
+      aError, aInsertMode);
 }
 
 namespace {
