@@ -131,12 +131,6 @@ var gMotionBundles = [
       _reusedCTMLists.pacedR60
     ),
 
-    // ..and now with rotate=constant value in radians
-    new AnimMotionTestcase(
-      { path: "M100 200 L120 220 L130 210", rotate: "1.0471975512rad" }, // pi/3
-      _reusedCTMLists.pacedR60
-    ),
-
     // ..and now with rotate=auto
     new AnimMotionTestcase(
       { values: "100,200; 120,220; 130, 210", rotate: "auto" },

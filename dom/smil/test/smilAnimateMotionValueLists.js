@@ -34,20 +34,18 @@ const gInvalidValues = [
   ",1,2",
 ];
 
-const gValidRotate = [
-  "10",
-  "20.1",
+const gValidRotate = ["10", "20.1", "auto", "auto-reverse", " 10 ", " 10.1 "];
+
+const gInvalidRotate = [
   "30.5deg",
   "0.5rad",
-  "auto",
-  "auto-reverse",
-  " 10 ",
   "  10deg",
   "10deg ",
-  " 10.1 ",
+  "100grad",
+  "10 deg",
+  "10 rad    ",
+  "aaa",
 ];
-
-const gInvalidRotate = ["10 deg", "10 rad    ", "aaa"];
 
 const gValidToBy = ["0 0", "1em,2", "50.3em 0.2in", " 1,2", "1 2 "];
 

@@ -8,7 +8,6 @@ fuzzy(0-15,0-1600) == animateMotion-flattening-1.svg lime.svg # bug 951541
 == animateMotion-indefinite-to-1.svg lime.svg
 == animateMotion-indefinite-to-2.svg lime.svg
 == animateMotion-rotate-1a.svg lime.svg
-== animateMotion-rotate-1b.svg lime.svg
 fuzzy(0-1,0-40) == animateMotion-rotate-2.svg lime.svg
 == animateMotion-to-overridden-1.svg lime.svg
 fuzzy(0-4,0-15) == animateMotion-values-linear-1.svg animateMotion-values-linear-1-ref.svg

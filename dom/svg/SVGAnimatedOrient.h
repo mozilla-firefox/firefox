@@ -83,8 +83,6 @@ class SVGAnimatedOrient {
 
   static bool IsValidUnitType(uint16_t aUnitType);
 
-  static bool GetValueFromString(const nsAString& aString, float& aValue,
-                                 uint16_t* aUnitType);
   static float GetDegreesPerUnit(uint16_t aUnit);
 
  private:
