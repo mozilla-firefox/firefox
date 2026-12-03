@@ -221,6 +221,7 @@
 #include "mozilla/dom/TrustedHTML.h"
 #include "mozilla/dom/TrustedTypeUtils.h"
 #include "mozilla/dom/TrustedTypesConstants.h"
+#include "mozilla/dom/UnderlyingSinkCallbackHelpers.h"
 #include "mozilla/dom/UserActivation.h"
 #include "mozilla/dom/ViewTransition.h"
 #include "mozilla/dom/WindowBinding.h"
@@ -230,6 +231,7 @@
 #include "mozilla/dom/WorkerCommon.h"
 #include "mozilla/dom/WorkerPrivate.h"
 #include "mozilla/dom/WorkerRunnable.h"
+#include "mozilla/dom/WritableStream.h"
 #include "mozilla/dom/XULCommandEvent.h"
 #include "mozilla/fallible.h"
 #include "mozilla/gfx/2D.h"
@@ -7243,7 +7245,9 @@ static void SetAndFilterHTML(
     FragmentOrElement* aTarget, Element* aContext, const nsAString& aHTML,
     const OwningSanitizerOrSanitizerConfigOrSanitizerPresets* aSanitizerOptions,
     nsContentUtils::SanitizerMode aSanitizerMode, ScriptingMode aScriptingMode,
-    ErrorResult& aError) {
+    ErrorResult& aError,
+    nsContentUtils::HTMLInsertMode aInsertMode =
+        nsContentUtils::HTMLInsertMode::Replace) {
   const bool safe = aSanitizerMode == nsContentUtils::SanitizerMode::Safe;
   MOZ_ASSERT_IF(safe, aSanitizerOptions);
   const bool runScripts = aScriptingMode != ScriptingMode::Inert;
@@ -7277,15 +7281,21 @@ static void SetAndFilterHTML(
     }
   }
 
-  aTarget->NotifyDevToolsOfRemovalsOfChildren();
+  const bool replace = aInsertMode == nsContentUtils::HTMLInsertMode::Replace;
+  if (replace) {
+    aTarget->NotifyDevToolsOfRemovalsOfChildren();
+  }
 
   // Needed when innerHTML is used in combination with contenteditable
   mozAutoDocUpdate updateBatch(doc, true);
 
   // Remove childnodes.
-  nsAutoMutationBatch mb(aTarget, true, false);
-  aTarget->RemoveAllChildren(true);
-  mb.RemovalDone();
+  Maybe<nsAutoMutationBatch> mb;
+  if (replace) {
+    mb.emplace(aTarget, true, false);
+    aTarget->RemoveAllChildren(true);
+    mb->RemovalDone();
+  }
 
   // Step 5. Let scriptingMode be Inert.
   // Step 6. If options["runScripts"] is true, set scriptingMode to Fragment.
@@ -7376,7 +7386,9 @@ static void SetAndFilterHTML(
     return;
   }
 
-  mb.NodesAdded();
+  if (mb) {
+    mb->NodesAdded();
+  }
 }
 
 /* static */
@@ -7394,21 +7406,28 @@ void nsContentUtils::SetHTML(FragmentOrElement* aTarget, Element* aContext,
 void nsContentUtils::SetHTMLUnsafe(
     FragmentOrElement* aTarget, Element* aContext,
     const TrustedHTMLOrString& aSource, const SetHTMLUnsafeOptions& aOptions,
-    bool aIsShadowRoot, nsIPrincipal* aSubjectPrincipal, ErrorResult& aError) {
+    bool aIsShadowRoot, nsIPrincipal* aSubjectPrincipal, ErrorResult& aError,
+    HTMLInsertMode aInsertMode) {
   // Element's setHTMLUnsafe() step 1 / ShadowRoot's setHTMLUnsafe() step 1.
   // "Let compliantHTML be the result of invoking the get trusted type compliant
   // string algorithm with TrustedHTML, this's relevant global object, html,
   // «Element setHTMLUnsafe» or «ShadowRoot setHTMLUnsafe», and «script»."
-  constexpr nsLiteralString elementSink = u"Element setHTMLUnsafe"_ns;
-  constexpr nsLiteralString shadowRootSink = u"ShadowRoot setHTMLUnsafe"_ns;
+  const bool append = aInsertMode == HTMLInsertMode::Append;
+  constexpr nsLiteralString elementSetSink = u"Element setHTMLUnsafe"_ns;
+  constexpr nsLiteralString shadowRootSetSink = u"ShadowRoot setHTMLUnsafe"_ns;
+  constexpr nsLiteralString elementAppendSink = u"Element appendHTMLUnsafe"_ns;
+  constexpr nsLiteralString shadowRootAppendSink =
+      u"ShadowRoot appendHTMLUnsafe"_ns;
+  const nsLiteralString& sink =
+      aIsShadowRoot ? (append ? shadowRootAppendSink : shadowRootSetSink)
+                    : (append ? elementAppendSink : elementSetSink);
   // Bug 2072122: Trusted Types readiness experiment only, to be removed.
   aTarget->OwnerDoc()->RecordTrustedTypesHTMLSink(aSource.IsTrustedHTML());
   Maybe<nsAutoString> compliantStringHolder;
   const nsAString* compliantString =
       TrustedTypeUtils::GetTrustedTypesCompliantString(
-          aSource, aIsShadowRoot ? shadowRootSink : elementSink,
-          kTrustedTypesOnlySinkGroup, *aContext, aSubjectPrincipal,
-          compliantStringHolder, aError);
+          aSource, sink, kTrustedTypesOnlySinkGroup, *aContext,
+          aSubjectPrincipal, compliantStringHolder, aError);
   if (aError.Failed()) {
     return;
   }
@@ -7420,7 +7439,122 @@ void nsContentUtils::SetHTMLUnsafe(
       aOptions.mSanitizer.WasPassed() ? &aOptions.mSanitizer.Value() : nullptr,
       SanitizerMode::Unsafe,
       aOptions.mRunScripts ? ScriptingMode::Fragment : ScriptingMode::Inert,
-      aError);
+      aError, aInsertMode);
+}
+
+namespace {
+
+// Underlying sink for streamAppendHTMLUnsafe(): each written chunk is
+// stringified and fed to a streaming HTML fragment parsing session that
+// appends into the live target node.
+class HTMLStreamingSink final : public UnderlyingSinkAlgorithmsWrapper {
+ public:
+  NS_DECL_ISUPPORTS_INHERITED
+  NS_DECL_CYCLE_COLLECTION_CLASS_INHERITED(HTMLStreamingSink,
+                                           UnderlyingSinkAlgorithmsWrapper)
+
+  HTMLStreamingSink(FragmentOrElement* aTarget, nsHtml5StringParser* aParser)
+      : mTarget(aTarget), mParser(aParser) {}
+
+  already_AddRefed<Promise> WriteCallbackImpl(
+      JSContext* aCx, JS::Handle<JS::Value> aChunk,
+      WritableStreamDefaultController& aController, ErrorResult& aRv) override {
+    nsAutoString chunk;
+    if (!ConvertJSValueToString(aCx, aChunk, eStringify, eStringify, chunk)) {
+      aRv.MightThrowJSException();
+      aRv.StealExceptionFromJSContext(aCx);
+      return nullptr;
+    }
+    nsresult rv = mParser->WriteStream(chunk);
+    if (NS_FAILED(rv)) {
+      aRv.Throw(rv);
+    }
+    return nullptr;
+  }
+
+  already_AddRefed<Promise> CloseCallbackImpl(JSContext* aCx,
+                                              ErrorResult& aRv) override {
+    nsresult rv = mParser->FinishStream();
+    if (NS_FAILED(rv)) {
+      aRv.Throw(rv);
+    }
+    return nullptr;
+  }
+
+  already_AddRefed<Promise> AbortCallbackImpl(
+      JSContext* aCx, const Optional<JS::Handle<JS::Value>>& aReason,
+      ErrorResult& aRv) override {
+    mParser->CancelStream();
+    return nullptr;
+  }
+
+ private:
+  ~HTMLStreamingSink() { mParser->CancelStream(); }
+
+  RefPtr<FragmentOrElement> mTarget;
+  RefPtr<nsHtml5StringParser> mParser;
+};
+
+NS_IMPL_ISUPPORTS_CYCLE_COLLECTION_INHERITED_0(HTMLStreamingSink,
+                                               UnderlyingSinkAlgorithmsWrapper)
+NS_IMPL_CYCLE_COLLECTION_INHERITED(HTMLStreamingSink,
+                                   UnderlyingSinkAlgorithmsWrapper, mTarget)
+
+}  // namespace
+
+/* static */
+already_AddRefed<WritableStream> nsContentUtils::StreamAppendHTMLUnsafe(
+    FragmentOrElement* aTarget, Element* aContext,
+    const SetHTMLUnsafeOptions& aOptions, ErrorResult& aError) {
+  nsCOMPtr<nsIGlobalObject> global = aTarget->GetRelevantGlobal();
+  if (!global) {
+    aError.ThrowInvalidStateError("Missing owner global.");
+    return nullptr;
+  }
+
+  RefPtr<Sanitizer> sanitizer;
+  if (aOptions.mSanitizer.WasPassed()) {
+    nsCOMPtr<nsPIDOMWindowInner> window =
+        do_QueryInterface(aTarget->GetRelevantGlobal());
+    if (!window) {
+      aError.ThrowInvalidStateError("Missing owner global.");
+      return nullptr;
+    }
+    sanitizer = Sanitizer::GetInstance(window, aOptions.mSanitizer.Value(),
+                                       /* aSafe */ false, aError);
+    if (aError.Failed()) {
+      return nullptr;
+    }
+  }
+
+  // https://html.spec.whatwg.org/#create-an-element-for-the-token
+  // Step 6: Let registry be the result of looking up a custom element registry
+  // given intendedParent.
+  Maybe<RefPtr<CustomElementRegistry>> customElementRegistry =
+      GetCustomElementRegistry(aTarget);
+  if (customElementRegistry.isNothing() &&
+      StaticPrefs::dom_scoped_custom_element_registries_enabled()) {
+    customElementRegistry.emplace(aContext->GetCustomElementRegistry());
+  }
+
+  RefPtr<nsHtml5StringParser> parser = new nsHtml5StringParser();
+  nsresult rv = parser->StartStream(
+      aTarget, aContext->NodeInfo()->NameAtom(), aContext->GetNameSpaceID(),
+      aTarget->OwnerDoc()->GetCompatibilityMode() == eCompatibility_NavQuirks,
+      std::move(customElementRegistry), sanitizer, SanitizerMode::Unsafe);
+  if (NS_FAILED(rv)) {
+    aError.Throw(rv);
+    return nullptr;
+  }
+
+  auto sink = MakeRefPtr<HTMLStreamingSink>(aTarget, parser);
+  AutoJSAPI jsapi;
+  if (!jsapi.Init(global)) {
+    aError.ThrowInvalidStateError("Missing owner global.");
+    return nullptr;
+  }
+  return WritableStream::CreateNative(jsapi.cx(), *global, *sink, Nothing(),
+                                      nullptr, aError);
 }
 
 // We sanitize if the fragment occurs in a system privileged
