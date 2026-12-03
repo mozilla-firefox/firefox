@@ -412,6 +412,7 @@ rtc_library("ice_transport_internal") {
     ":stun_dictionary",
     ":transport_description",
     "../api:candidate",
+    "../api:field_trials_view",
     "../api:peer_connection_interface",
     "../api:rtc_error",
     "../api/task_queue",
@@ -419,11 +420,13 @@ rtc_library("ice_transport_internal") {
     "../api/units:time_delta",
     "../rtc_base:callback_list",
     "../rtc_base:checks",
+    "../rtc_base:ip_address",
     "../rtc_base:net_helper",
     "../rtc_base:network_constants",
     "../rtc_base:socket_address",
     "../rtc_base/system:rtc_export",
     "//third_party/abseil-cpp/absl/functional:any_invocable",
+    "//third_party/abseil-cpp/absl/strings",
     "//third_party/abseil-cpp/absl/strings:string_view",
   ]
 }

@@ -27,8 +27,10 @@
 #include "api/candidate.h"
 #include "api/create_peerconnection_factory.h"
 #include "api/crypto/crypto_options.h"
+#include "api/dtls_transport_interface.h"
 #include "api/environment/force_test_environment.h"
 #include "api/field_trials.h"
+#include "api/ice_transport_interface.h"
 #include "api/jsep.h"
 #include "api/media_types.h"
 #include "api/payload_type.h"
@@ -54,7 +56,9 @@
 #include "media/base/codec.h"
 #include "media/base/media_constants.h"
 #include "media/base/stream_params.h"
+#include "p2p/base/connection.h"
 #include "p2p/base/p2p_constants.h"
+#include "p2p/base/p2p_transport_channel.h"
 #include "p2p/base/transport_description.h"
 #include "pc/peer_connection.h"
 #include "pc/peer_connection_wrapper.h"
@@ -65,6 +69,7 @@
 #include "pc/test/integration_test_helpers.h"
 #include "pc/test/mock_peer_connection_observers.h"
 #include "rtc_base/event.h"
+#include "rtc_base/socket_address.h"
 #include "rtc_base/ssl_stream_adapter.h"
 #include "rtc_base/strings/string_format.h"
 #include "rtc_base/thread.h"
@@ -83,6 +88,7 @@
 
 namespace webrtc {
 
+using ::testing::Contains;
 using ::testing::ElementsAre;
 using ::testing::Eq;
 using ::testing::Gt;
@@ -226,6 +232,37 @@ class SdpMungingTest : public ::testing::Test {
     ASSERT_TRUE(caller->SetRemoteDescription(std::move(answer)));
 
     ExpectIceCandidateAddresses(caller.get(), address_tests);
+  }
+
+  struct IceTransportRemoteAddresses {
+    std::vector<std::string> remote_candidates;
+    std::vector<std::string> connection_remote_addresses;
+  };
+
+  IceTransportRemoteAddresses GetIceTransportRemoteAddresses(
+      PeerConnectionWrapper* pc,
+      const std::string& mid) {
+    scoped_refptr<DtlsTransportInterface> dtls_transport =
+        pc->pc()->LookupDtlsTransportByMid(mid);
+    EXPECT_THAT(dtls_transport, NotNull());
+    if (!dtls_transport) {
+      return {};
+    }
+    return pc->GetInternalPeerConnection()->network_thread()->BlockingCall(
+        [&dtls_transport]() {
+          auto* channel = static_cast<P2PTransportChannel*>(
+              dtls_transport->ice_transport()->internal());
+          IceTransportRemoteAddresses result;
+          for (const RemoteCandidate& candidate :
+               channel->remote_candidates()) {
+            result.remote_candidates.push_back(candidate.address().ToString());
+          }
+          for (const Connection* connection : channel->connections()) {
+            result.connection_remote_addresses.push_back(
+                connection->remote_candidate().address().ToString());
+          }
+          return result;
+        });
   }
 
  protected:
@@ -857,6 +894,176 @@ TEST_F(SdpMungingTest,
   ASSERT_TRUE(callee->SetLocalDescription(std::move(answer)));
 
   ExpectIceCandidateAddresses(callee.get(), {{"127.0.0.1:12580", true}});
+}
+
+TEST_F(SdpMungingTest, PreAddedRestrictedCandidateRemovedOnMungedAnswer) {
+  RTCConfiguration config;
+  config.certificates.push_back(
+      FakeRTCCertificateGenerator::GenerateCertificate());
+  std::unique_ptr<PeerConnectionWrapper> caller = CreatePeerConnection();
+  std::unique_ptr<PeerConnectionWrapper> callee =
+      CreatePeerConnection(config, /*field_trials=*/"");
+  caller->AddAudioTrack("audio_track", {});
+
+  std::unique_ptr<SessionDescriptionInterface> offer = caller->CreateOffer();
+  ASSERT_TRUE(caller->SetLocalDescription(offer->Clone()));
+  ASSERT_TRUE(callee->SetRemoteDescription(std::move(offer)));
+
+  // Add remote candidates in have-remote-offer before SetLocalDescription.
+  ExpectIceCandidateAddresses(
+      callee.get(), {{"127.0.0.1:12580", true}, {"127.0.0.2:12580", true}});
+  IceTransportRemoteAddresses before_munging =
+      GetIceTransportRemoteAddresses(callee.get(), "0");
+  ASSERT_THAT(before_munging.remote_candidates, Contains("127.0.0.1:12580"));
+  ASSERT_THAT(before_munging.remote_candidates, Contains("127.0.0.2:12580"));
+
+  std::unique_ptr<SessionDescriptionInterface> answer = callee->CreateAnswer();
+  auto& transport_infos = answer->description()->transport_infos();
+  ASSERT_EQ(transport_infos.size(), 1u);
+  transport_infos[0].description.ice_ufrag = "amungediceufrag";
+  ASSERT_TRUE(callee->SetLocalDescription(std::move(answer)));
+
+  IceTransportRemoteAddresses after_munging =
+      GetIceTransportRemoteAddresses(callee.get(), "0");
+  EXPECT_THAT(after_munging.remote_candidates,
+              Not(Contains("127.0.0.1:12580")));
+  EXPECT_THAT(after_munging.remote_candidates, Contains("127.0.0.2:12580"));
+  EXPECT_THAT(after_munging.connection_remote_addresses,
+              Not(Contains("127.0.0.1:12580")));
+}
+
+TEST_F(SdpMungingTest,
+       PreAddedRestrictedCandidateRemovedOnMungedSecondSetLocalDescription) {
+  RTCConfiguration config;
+  config.certificates.push_back(
+      FakeRTCCertificateGenerator::GenerateCertificate());
+  std::unique_ptr<PeerConnectionWrapper> caller =
+      CreatePeerConnection(config, /*field_trials=*/"");
+  std::unique_ptr<PeerConnectionWrapper> callee = CreatePeerConnection();
+  caller->AddAudioTrack("audio_track", {});
+
+  // Complete an unmunged initial offer/answer exchange.
+  std::unique_ptr<SessionDescriptionInterface> offer = caller->CreateOffer();
+  ASSERT_TRUE(caller->SetLocalDescription(offer->Clone()));
+  ASSERT_TRUE(callee->SetRemoteDescription(std::move(offer)));
+  std::unique_ptr<SessionDescriptionInterface> answer = callee->CreateAnswer();
+  ASSERT_TRUE(callee->SetLocalDescription(answer->Clone()));
+  ASSERT_TRUE(caller->SetRemoteDescription(std::move(answer)));
+
+  // Add remote candidates while ICE credentials are still unmunged.
+  ExpectIceCandidateAddresses(
+      caller.get(), {{"127.0.0.1:12580", true}, {"127.0.0.2:12580", true}});
+  IceTransportRemoteAddresses before_munging =
+      GetIceTransportRemoteAddresses(caller.get(), "0");
+  ASSERT_THAT(before_munging.remote_candidates, Contains("127.0.0.1:12580"));
+  ASSERT_THAT(before_munging.remote_candidates, Contains("127.0.0.2:12580"));
+
+  // Apply a subsequent local description with a munged ice-ufrag.
+  std::unique_ptr<SessionDescriptionInterface> reoffer = caller->CreateOffer();
+  auto& transport_infos = reoffer->description()->transport_infos();
+  ASSERT_EQ(transport_infos.size(), 1u);
+  transport_infos[0].description.ice_ufrag = "amungediceufrag";
+  ASSERT_TRUE(caller->SetLocalDescription(std::move(reoffer)));
+
+  IceTransportRemoteAddresses after_munging =
+      GetIceTransportRemoteAddresses(caller.get(), "0");
+  EXPECT_THAT(after_munging.remote_candidates,
+              Not(Contains("127.0.0.1:12580")));
+  EXPECT_THAT(after_munging.remote_candidates, Contains("127.0.0.2:12580"));
+  EXPECT_THAT(after_munging.connection_remote_addresses,
+              Not(Contains("127.0.0.1:12580")));
+}
+
+TEST_F(SdpMungingTest, PreAddedInlineRestrictedCandidateRemovedOnMungedAnswer) {
+  RTCConfiguration config;
+  config.certificates.push_back(
+      FakeRTCCertificateGenerator::GenerateCertificate());
+  std::unique_ptr<PeerConnectionWrapper> caller = CreatePeerConnection();
+  std::unique_ptr<PeerConnectionWrapper> callee =
+      CreatePeerConnection(config, /*field_trials=*/"");
+  caller->AddAudioTrack("audio_track", {});
+
+  std::unique_ptr<SessionDescriptionInterface> offer = caller->CreateOffer();
+  ASSERT_TRUE(caller->SetLocalDescription(offer->Clone()));
+
+  // Embed restricted and allowed remote candidates inline in the offer SDP.
+  std::unique_ptr<IceCandidate> restricted_candidate(CreateIceCandidate(
+      "0", 0, "candidate:a0+B/1 1 udp 2130706432 127.0.0.1 12580 typ host",
+      nullptr));
+  std::unique_ptr<IceCandidate> allowed_candidate(CreateIceCandidate(
+      "0", 0, "candidate:a0+B/2 1 udp 2130706432 127.0.0.2 12580 typ host",
+      nullptr));
+  ASSERT_TRUE(offer->AddCandidate(restricted_candidate.get()));
+  ASSERT_TRUE(offer->AddCandidate(allowed_candidate.get()));
+
+  ASSERT_TRUE(callee->SetRemoteDescription(std::move(offer)));
+
+  // Apply an unmunged pranswer so inline remote candidates are pushed to the
+  // ICE transport.
+  std::unique_ptr<SessionDescriptionInterface> answer = callee->CreateAnswer();
+  std::string answer_sdp;
+  ASSERT_TRUE(answer->ToString(&answer_sdp));
+  std::unique_ptr<SessionDescriptionInterface> pranswer =
+      CreateSessionDescription(SdpType::kPrAnswer, answer_sdp);
+  ASSERT_TRUE(callee->SetLocalDescription(std::move(pranswer)));
+
+  IceTransportRemoteAddresses before_munging =
+      GetIceTransportRemoteAddresses(callee.get(), "0");
+  ASSERT_THAT(before_munging.remote_candidates, Contains("127.0.0.1:12580"));
+  ASSERT_THAT(before_munging.remote_candidates, Contains("127.0.0.2:12580"));
+
+  // Apply the final answer with a munged ice-ufrag.
+  auto& transport_infos = answer->description()->transport_infos();
+  ASSERT_EQ(transport_infos.size(), 1u);
+  transport_infos[0].description.ice_ufrag = "amungediceufrag";
+  ASSERT_TRUE(callee->SetLocalDescription(std::move(answer)));
+
+  IceTransportRemoteAddresses after_munging =
+      GetIceTransportRemoteAddresses(callee.get(), "0");
+  EXPECT_THAT(after_munging.remote_candidates,
+              Not(Contains("127.0.0.1:12580")));
+  EXPECT_THAT(after_munging.remote_candidates, Contains("127.0.0.2:12580"));
+  EXPECT_THAT(after_munging.connection_remote_addresses,
+              Not(Contains("127.0.0.1:12580")));
+}
+
+TEST_F(SdpMungingTest,
+       RejectedMungedReofferPreservesPreAddedRestrictedCandidate) {
+  RTCConfiguration config;
+  config.certificates.push_back(
+      FakeRTCCertificateGenerator::GenerateCertificate());
+  std::unique_ptr<PeerConnectionWrapper> caller =
+      CreatePeerConnection(config, "WebRTC-NoSdpMangleUfrag/Enabled/");
+  std::unique_ptr<PeerConnectionWrapper> callee = CreatePeerConnection();
+  caller->AddAudioTrack("audio_track", {});
+
+  // Complete an unmunged initial offer/answer exchange.
+  std::unique_ptr<SessionDescriptionInterface> offer = caller->CreateOffer();
+  ASSERT_TRUE(caller->SetLocalDescription(offer->Clone()));
+  ASSERT_TRUE(callee->SetRemoteDescription(std::move(offer)));
+  std::unique_ptr<SessionDescriptionInterface> answer = callee->CreateAnswer();
+  ASSERT_TRUE(callee->SetLocalDescription(answer->Clone()));
+  ASSERT_TRUE(caller->SetRemoteDescription(std::move(answer)));
+
+  // Add a restricted remote candidate on the established unmunged session.
+  ExpectIceCandidateAddresses(caller.get(), {{"127.0.0.1:12580", true}});
+  IceTransportRemoteAddresses before_rejected_reoffer =
+      GetIceTransportRemoteAddresses(caller.get(), "0");
+  ASSERT_THAT(before_rejected_reoffer.remote_candidates,
+              Contains("127.0.0.1:12580"));
+
+  // A munged re-offer is rejected under WebRTC-NoSdpMangleUfrag and must not
+  // tear down existing candidates/connections on the unmunged session.
+  std::unique_ptr<SessionDescriptionInterface> reoffer = caller->CreateOffer();
+  auto& transport_infos = reoffer->description()->transport_infos();
+  ASSERT_EQ(transport_infos.size(), 1u);
+  transport_infos[0].description.ice_ufrag = "amungediceufrag";
+  EXPECT_FALSE(caller->SetLocalDescription(std::move(reoffer)));
+
+  IceTransportRemoteAddresses after_rejected_reoffer =
+      GetIceTransportRemoteAddresses(caller.get(), "0");
+  EXPECT_THAT(after_rejected_reoffer.remote_candidates,
+              Contains("127.0.0.1:12580"));
 }
 
 TEST_F(SdpMungingTest, HasUfragSdpMungingNullOrMismatchedTransportInfos) {

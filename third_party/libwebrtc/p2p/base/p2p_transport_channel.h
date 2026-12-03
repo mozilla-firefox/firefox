@@ -134,6 +134,7 @@ class RTC_EXPORT P2PTransportChannel : public IceTransportInternal,
   void AddRemoteCandidate(const Candidate& candidate) override;
   void RemoveRemoteCandidate(const Candidate& candidate) override;
   void RemoveAllRemoteCandidates() override;
+  void RestrictRemoteCandidateAddresses() override;
   // Sets the parameters in IceConfig. We do not set them blindly. Instead, we
   // only update the parameter if it is considered set in `config`. For example,
   // a negative value of receiving_timeout will be considered "not set" and we
@@ -522,6 +523,9 @@ class RTC_EXPORT P2PTransportChannel : public IceTransportInternal,
 
   // DTLS-STUN piggybacking callbacks.
   DtlsStunPiggybackCallbacks dtls_stun_piggyback_callbacks_;
+
+  bool restrict_remote_candidate_addresses_ RTC_GUARDED_BY(&network_thread_) =
+      false;
 };
 
 }  //  namespace webrtc

@@ -984,6 +984,13 @@ void P2PTransportChannel::OnUnknownAddress(PortInterface* port,
   RTC_DCHECK_RUN_ON(&network_thread_);
   RTC_DCHECK(stun_msg);
 
+  if (restrict_remote_candidate_addresses_ &&
+      IsRestrictedRemoteCandidateAddress(address, env_.field_trials())) {
+    RTC_LOG(LS_WARNING) << ToString()
+                        << ": Ignoring STUN request from restricted address.";
+    return;
+  }
+
   // Port has received a valid stun packet from an address that no Connection
   // is currently available for. See if we already have a candidate with the
   // address. If it isn't we need to create new candidate for it.
@@ -1306,6 +1313,13 @@ void P2PTransportChannel::AddRemoteCandidateWithResult(
 void P2PTransportChannel::CheckLocalNetworkAccessPermission(
     const Candidate& candidate) {
   RTC_DCHECK_RUN_ON(&network_thread_);
+  if (restrict_remote_candidate_addresses_ &&
+      IsRestrictedRemoteCandidateAddress(candidate.address(),
+                                         env_.field_trials())) {
+    RTC_LOG(LS_WARNING)
+        << ToString() << ": Dropping remote candidate with restricted address.";
+    return;
+  }
   if (!lna_permission_factory_) {
     RTC_LOG(LS_VERBOSE) << "No LocalNetworkAccessPermissionFactory";
     FinishAddingRemoteCandidate(candidate);
@@ -1359,6 +1373,14 @@ void P2PTransportChannel::OnLocalNetworkAccessResult(
     return;
   }
 
+  if (restrict_remote_candidate_addresses_ &&
+      IsRestrictedRemoteCandidateAddress(candidate.address(),
+                                         env_.field_trials())) {
+    RTC_LOG(LS_WARNING)
+        << ToString() << ": Dropping remote candidate with restricted address.";
+    return;
+  }
+
   FinishAddingRemoteCandidate(std::move(candidate));
 }
 
@@ -1401,6 +1423,50 @@ void P2PTransportChannel::RemoveRemoteCandidate(
 void P2PTransportChannel::RemoveAllRemoteCandidates() {
   RTC_DCHECK_RUN_ON(&network_thread_);
   remote_candidates_.clear();
+}
+
+void P2PTransportChannel::RestrictRemoteCandidateAddresses() {
+  RTC_DCHECK_RUN_ON(&network_thread_);
+  if (restrict_remote_candidate_addresses_) {
+    return;
+  }
+  restrict_remote_candidate_addresses_ = true;
+
+  size_t num_candidates_erased =
+      std::erase_if(remote_candidates_, [this](const Candidate& candidate) {
+        return IsRestrictedRemoteCandidateAddress(candidate.address(),
+                                                  env_.field_trials());
+      });
+  if (num_candidates_erased > 0) {
+    RTC_LOG(LS_WARNING) << ToString() << ": Removed " << num_candidates_erased
+                        << " restricted remote candidate(s).";
+  }
+
+  bool update_selected_connection = false;
+  bool removed_any_connection = false;
+  std::vector<Connection*> copy(connections_.begin(), connections_.end());
+  for (Connection* connection : copy) {
+    if (!IsRestrictedRemoteCandidateAddress(
+            connection->remote_candidate().address(), env_.field_trials())) {
+      continue;
+    }
+    RTC_LOG(LS_WARNING) << ToString()
+                        << ": Destroying connection to restricted address.";
+    removed_any_connection = true;
+    if (selected_connection_ == connection) {
+      selected_connection_ = nullptr;
+      update_selected_connection = true;
+    }
+    connection->UnsubscribeDestroyed(this);
+    RemoveConnection(connection);
+    connection->Destroy();
+  }
+
+  if (update_selected_connection) {
+    OnSelectedConnectionDestroyed();
+  } else if (removed_any_connection) {
+    UpdateTransportState();
+  }
 }
 
 // Creates connections from all of the ports that we care about to the given
