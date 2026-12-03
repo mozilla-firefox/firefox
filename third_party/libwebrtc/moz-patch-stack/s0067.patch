@@ -10,7 +10,7 @@ Mercurial Revision: https://hg.mozilla.org/mozilla-central/rev/a7179d8d75313b6c9
  1 file changed, 1 insertion(+), 1 deletion(-)
 
 diff --git a/video/video_stream_encoder.cc b/video/video_stream_encoder.cc
-index ac70cf962d..4f4f7f3f1b 100644
+index a4affe582d..5f3c436ae2 100644
 --- a/video/video_stream_encoder.cc
 +++ b/video/video_stream_encoder.cc
 @@ -1520,7 +1520,7 @@ void VideoStreamEncoderImpl::ReconfigureEncoder() {

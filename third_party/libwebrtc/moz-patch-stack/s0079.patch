@@ -18,10 +18,10 @@ Mercurial Revision: https://hg.mozilla.org/mozilla-central/rev/d92a578327f524ec3
  4 files changed, 24 insertions(+), 7 deletions(-)
 
 diff --git a/call/rtp_video_sender.cc b/call/rtp_video_sender.cc
-index a79607faa2..dd217c01b2 100644
+index 5f8cbaee23..0ca4e00733 100644
 --- a/call/rtp_video_sender.cc
 +++ b/call/rtp_video_sender.cc
-@@ -604,6 +604,7 @@ void RtpVideoSender::SetModuleIsActive(bool sending,
+@@ -599,6 +599,7 @@ void RtpVideoSender::SetModuleIsActive(bool sending,
      return;
    }
  

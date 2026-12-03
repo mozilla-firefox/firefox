@@ -9,7 +9,7 @@ Mercurial Revision: https://hg.mozilla.org/mozilla-central/rev/f1981bae2720ec808
  1 file changed, 9 insertions(+), 12 deletions(-)
 
 diff --git a/video/video_stream_encoder.cc b/video/video_stream_encoder.cc
-index c42aa0c4aa..c4dc09b41c 100644
+index 742846c957..fe39a44987 100644
 --- a/video/video_stream_encoder.cc
 +++ b/video/video_stream_encoder.cc
 @@ -865,14 +865,13 @@ void VideoStreamEncoderImpl::AddAdaptationResource(
@@ -32,7 +32,7 @@ index c42aa0c4aa..c4dc09b41c 100644
          RTC_DCHECK_RUN_ON(encoder_queue_.get());
          additional_resources_.push_back(resource);
          stream_resource_manager_.AddResource(resource,
-@@ -1763,8 +1762,7 @@ void VideoStreamEncoderImpl::TraceFrameDropStart() {
+@@ -1765,8 +1764,7 @@ void VideoStreamEncoderImpl::TraceFrameDropStart() {
    RTC_DCHECK_RUN_ON(encoder_queue_.get());
    // Start trace event only on the first frame after encoder is paused.
    if (!encoder_paused_and_dropped_frame_) {
@@ -42,7 +42,7 @@ index c42aa0c4aa..c4dc09b41c 100644
    }
    encoder_paused_and_dropped_frame_ = true;
  }
-@@ -1773,8 +1771,7 @@ void VideoStreamEncoderImpl::TraceFrameDropEnd() {
+@@ -1775,8 +1773,7 @@ void VideoStreamEncoderImpl::TraceFrameDropEnd() {
    RTC_DCHECK_RUN_ON(encoder_queue_.get());
    // End trace event on first frame after encoder resumes, if frame was dropped.
    if (encoder_paused_and_dropped_frame_) {
@@ -52,7 +52,7 @@ index c42aa0c4aa..c4dc09b41c 100644
    }
    encoder_paused_and_dropped_frame_ = false;
  }
-@@ -2230,8 +2227,8 @@ void VideoStreamEncoderImpl::EncodeVideoFrame(const VideoFrame& video_frame,
+@@ -2232,8 +2229,8 @@ void VideoStreamEncoderImpl::EncodeVideoFrame(const VideoFrame& video_frame,
    }
    accumulated_update_rect_is_valid_ = true;
  
