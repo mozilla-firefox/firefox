@@ -1597,9 +1597,15 @@ static nsresult nsSSLIOLayerSetOptions(PRFileDesc* fd, bool forSTARTTLS,
     namedGroups.AppendElement(ssl_grp_kem_mlkem768x25519);
     additional_shares += 1;
   }
-  namedGroups.AppendElement(ssl_grp_ec_curve25519);
-  namedGroups.AppendElement(ssl_grp_ec_secp256r1);
-  namedGroups.AppendElement(ssl_grp_ec_secp384r1);
+  if (StaticPrefs::security_tls_client_hello_send_p384_keyshare()) {
+    namedGroups.AppendElement(ssl_grp_ec_secp384r1);
+    namedGroups.AppendElement(ssl_grp_ec_curve25519);
+    namedGroups.AppendElement(ssl_grp_ec_secp256r1);
+  } else {
+    namedGroups.AppendElement(ssl_grp_ec_curve25519);
+    namedGroups.AppendElement(ssl_grp_ec_secp256r1);
+    namedGroups.AppendElement(ssl_grp_ec_secp384r1);
+  }
   namedGroups.AppendElement(ssl_grp_ec_secp521r1);
 
   // Only include named FFDHE shares if ciphersuites that can use FFDHE are
@@ -1619,8 +1625,8 @@ static nsresult nsSSLIOLayerSetOptions(PRFileDesc* fd, bool forSTARTTLS,
     return NS_ERROR_FAILURE;
   }
 
-  // If additional_shares == 2, send mlkem768x25519, x25519, and p256.
-  // If additional_shares == 1, send x25519 and p256.
+  // If additional_shares == 2, send mlkem768x25519 and the first two
+  // traditional groups above. If additional_shares == 1, send just those two.
   if (SECSuccess != SSL_SendAdditionalKeyShares(fd, additional_shares)) {
     return NS_ERROR_FAILURE;
   }

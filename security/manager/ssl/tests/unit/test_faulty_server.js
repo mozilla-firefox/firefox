@@ -23,6 +23,9 @@ function handlerCount(path) {
 }
 
 ChromeUtils.importESModule("resource://gre/modules/AppConstants.sys.mjs");
+const { TestUtils } = ChromeUtils.importESModule(
+  "resource://testing-common/TestUtils.sys.mjs"
+);
 
 // Bug 1805371: Tests that require FaultyServer can't currently be built
 // with system NSS.
@@ -171,3 +174,48 @@ add_connection_test(
     );
   }
 );
+
+// The server only supports P-256. If the client's initial key shares include
+// P-256 the handshake completes directly, otherwise the server has to send a
+// HelloRetryRequest.
+function addKeyShareTest(host, sendP384KeyShare, expectHelloRetry) {
+  const expected = expectHelloRetry
+    ? "/callback/hello-retry"
+    : "/callback/no-hello-retry";
+  const unexpected = expectHelloRetry
+    ? "/callback/no-hello-retry"
+    : "/callback/hello-retry";
+  let expectedBefore;
+  let unexpectedBefore;
+
+  add_connection_test(
+    host,
+    PRErrorCodeSuccess,
+    function () {
+      Services.prefs.setBoolPref(
+        "security.tls.client_hello.send_p384_keyshare",
+        sendP384KeyShare
+      );
+      expectedBefore = handlerCount(expected);
+      unexpectedBefore = handlerCount(unexpected);
+    },
+    function (aSecurityInfo) {
+      equal(aSecurityInfo.keaGroupName, "P256", "should negotiate P-256");
+    }
+  );
+
+  add_task(async function () {
+    await TestUtils.waitForCondition(
+      () => handlerCount(expected) > expectedBefore,
+      `server reported ${expected}`
+    );
+    equal(
+      handlerCount(unexpected),
+      unexpectedBefore,
+      `server did not report ${unexpected}`
+    );
+  });
+}
+
+addKeyShareTest("p256-only-share-p384.example.com", true, true);
+addKeyShareTest("p256-only-share-p256.example.com", false, false);

@@ -20015,6 +20015,14 @@
   mirror: always
   rust: true
 
+# Whether to send a P-384 key share, in place of a P-256 key share, in TLS and
+# HTTP/3 client hellos.
+- name: security.tls.client_hello.send_p384_keyshare
+  type: RelaxedAtomicBool
+  value: @IS_NIGHTLY_BUILD@
+  mirror: always
+  rust: true
+
 # Whether to enable ML-DSA in TLS and in certificate verification.
 - name: security.tls.enable_mldsa
   type: RelaxedAtomicBool

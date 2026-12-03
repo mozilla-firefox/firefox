@@ -596,12 +596,20 @@ impl NeqoHttp3Conn {
             named_groups.push(nss_rs::TLS_GRP_KEM_MLKEM768X25519);
             additional_shares += 1;
         }
-        named_groups.extend_from_slice(&[
-            nss_rs::TLS_GRP_EC_X25519,
-            nss_rs::TLS_GRP_EC_SECP256R1,
-            nss_rs::TLS_GRP_EC_SECP384R1,
-            nss_rs::TLS_GRP_EC_SECP521R1,
-        ]);
+        if static_prefs::pref!("security.tls.client_hello.send_p384_keyshare") {
+            named_groups.extend_from_slice(&[
+                nss_rs::TLS_GRP_EC_SECP384R1,
+                nss_rs::TLS_GRP_EC_X25519,
+                nss_rs::TLS_GRP_EC_SECP256R1,
+            ]);
+        } else {
+            named_groups.extend_from_slice(&[
+                nss_rs::TLS_GRP_EC_X25519,
+                nss_rs::TLS_GRP_EC_SECP256R1,
+                nss_rs::TLS_GRP_EC_SECP384R1,
+            ]);
+        }
+        named_groups.push(nss_rs::TLS_GRP_EC_SECP521R1);
         // ML-KEM-1024 goes last so that it is never offered as a key share, but can
         // still be negotiated through a HelloRetryRequest.
         if static_prefs::pref!("security.tls.enable_mlkem1024") {
@@ -610,8 +618,8 @@ impl NeqoHttp3Conn {
         // These operations are infallible when conn.state == State::Init.
         conn.set_groups(&named_groups)
             .map_err(|_| NS_ERROR_UNEXPECTED)?;
-        // If additional_shares == 2, send mlkem768x25519, x25519, and p256.
-        // If additional_shares == 1, send x25519 and p256.
+        // If additional_shares == 2, send mlkem768x25519 and the first two
+        // traditional groups above. If additional_shares == 1, send just those two.
         conn.send_additional_key_shares(additional_shares)
             .map_err(|_| NS_ERROR_UNEXPECTED)?;
 
