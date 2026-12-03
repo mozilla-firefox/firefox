@@ -705,6 +705,12 @@
     font-variant-ligatures: none;
   }
 
+  [data-vertical] {
+    writing-mode: vertical-rl;
+    text-orientation: sideways;
+    cursor: vertical-text;
+  }
+
   > :not(.markedContent),
   .markedContent span:not(.markedContent) {
     z-index: 1;

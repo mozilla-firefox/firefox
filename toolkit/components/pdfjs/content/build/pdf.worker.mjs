@@ -20,8 +20,8 @@
  */
 
 /**
- * pdfjsVersion = 7.0.304
- * pdfjsBuild = b46b47f39
+ * pdfjsVersion = 7.0.306
+ * pdfjsBuild = 99b87c5d5
  */
 /******/ var __webpack_modules__ = ({
 
@@ -44493,9 +44493,6 @@ class TextLayerFonts {
     }
   }
   addKerning(font, leftText, rightText, advance) {
-    if (font.vertical) {
-      return;
-    }
     const codePoints = this.#advanceCodePoints;
     const left = codePoints.getOrInsertComputed(leftText, getAdvanceCodePoints).at(-1);
     const right = codePoints.getOrInsertComputed(rightText, getAdvanceCodePoints)[0];
@@ -44522,7 +44519,7 @@ class TextLayerFonts {
       }
     }
     advances.getOrInsert(0x20, Math.max(DEFAULT_SPACE_ADVANCE, advanceScale * 1000 / UNITS_PER_EM));
-    const kerning = font.vertical ? new Map() : getKerning(stats, advances);
+    const kerning = getKerning(stats, advances);
     for (const [key, value] of advances) {
       const advance = quantizeAdvance(value, advanceScale);
       if (advance === 0 && value > 0) {
@@ -45095,23 +45092,24 @@ function layoutRun({
     vertical
   } = run;
   const last = glyphs.length - 1;
-  const tolerance = POSITION_TOLERANCE / scale;
   const visualText = text.join("");
   if (!hasSimpleGlyphOrder(fullItem, text, visualText)) {
     items.push(fullItem);
     return;
   }
-  if (unmirrored) {
+  const fontSize = vertical ? fullItem.width : fullItem.height;
+  if (unmirrored || vertical && !fontSize) {
     items.push(widthFittedItem(fullItem, font, visualText));
     return;
   }
-  const fit = !vertical && measureGlyphGaps(glyphs, font, tolerance);
+  const tolerance = POSITION_TOLERANCE / scale;
+  const fit = measureGlyphGaps(glyphs, font, tolerance);
   const {
     dir
   } = fullItem;
   const rtl = dir === "rtl";
   const start = items.length;
-  const minSpacing = 1000 * MIN_CSS_SPACING / fullItem.height;
+  const minSpacing = 1000 * MIN_CSS_SPACING / fontSize;
   const getSpacing = (first, end) => fitSpacing({
     glyphs,
     first,
@@ -45282,7 +45280,15 @@ function compactSpaces(items, getMetrics) {
   let previous, previousText;
   for (let i = 0; i < items.length; i++) {
     const item = items[i];
-    if (item.str === " " && item.dir !== "ttb" && !item.hasEOL) {
+    const {
+      str
+    } = item;
+    if (str === " " && item.dir === "ttb") {
+      const spaceAdvance = getMetrics(item.fontName)?.spaceAdvance;
+      if (spaceAdvance > 0) {
+        item.textLayerAdvance = spaceAdvance / 1000;
+      }
+    } else if (str === " " && !item.hasEOL) {
       const next = items[i + 1];
       const rtl = item.dir === "rtl";
       const attach = (before, after) => rtl ? attachSpace(item, after, false, getMetrics) || attachSpace(item, before, true, getMetrics) : attachSpace(item, before, true, getMetrics) || attachSpace(item, after, false, getMetrics);
@@ -45300,7 +45306,7 @@ function compactSpaces(items, getMetrics) {
       }
     }
     previous = item;
-    if (item.str !== undefined) {
+    if (str !== undefined) {
       previousText = item;
     }
   }
@@ -48165,7 +48171,7 @@ class WorkerMessageHandler {
       docId,
       apiVersion
     } = docParams;
-    const workerVersion = "7.0.304";
+    const workerVersion = "7.0.306";
     if (apiVersion !== workerVersion) {
       throw new Error(`The API version "${apiVersion}" does not match the Worker version "${workerVersion}".`);
     }
