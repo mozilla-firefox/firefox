@@ -218,6 +218,7 @@ abstract class BaseTest(
                                 isRecentlyVisitedFeatureEnabled = cfg.isRecentlyVisitedFeatureEnabled,
                                 shouldUseExpandedToolbar = cfg.shouldUseExpandedToolbar,
                                 isTabStripEnabled = cfg.isTabStripEnabled,
+                                isTabGroupsStripEnabled = cfg.isTabGroupsStripEnabled,
                             )
                         ) {
                             it.activity

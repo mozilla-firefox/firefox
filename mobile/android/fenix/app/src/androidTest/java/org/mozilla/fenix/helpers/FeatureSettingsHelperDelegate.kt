@@ -48,6 +48,7 @@ class FeatureSettingsHelperDelegate : FeatureSettingsHelper {
             hasSeenShakeToSummarizeToolbarCfr = settings.shakeToSummarizeToolbarCfrShown,
             shouldUseExpandedToolbar = settings.shouldUseExpandedToolbar,
             isTabStripEnabled = settings.isTabStripEnabled,
+            isTabGroupsStripEnabled = settings.tabGroupsStripEnabled,
             nativeShareSheetEnabled = settings.nativeShareSheetEnabled,
             showVoiceSearchInDisplayToolbar = settings.showVoiceSearchInDisplayToolbar,
             isHomepageTrendingRecentSearchEnabled = settings.enableHomepageTrendingRecentSearch,
@@ -86,6 +87,7 @@ class FeatureSettingsHelperDelegate : FeatureSettingsHelper {
     override var hasSeenShakeToSummarizeToolbarCfr: Boolean by updatedFeatureFlags::hasSeenShakeToSummarizeToolbarCfr
     override var shouldUseExpandedToolbar: Boolean by updatedFeatureFlags::shouldUseExpandedToolbar
     override var isTabStripEnabled: Boolean by updatedFeatureFlags::isTabStripEnabled
+    override var isTabGroupsStripEnabled: Boolean by updatedFeatureFlags::isTabGroupsStripEnabled
     override var nativeShareSheetEnabled: Boolean by updatedFeatureFlags::nativeShareSheetEnabled
     override var showVoiceSearchInDisplayToolbar: Boolean by updatedFeatureFlags::showVoiceSearchInDisplayToolbar
     override var isHomepageTrendingRecentSearchEnabled: Boolean by
@@ -138,6 +140,7 @@ class FeatureSettingsHelperDelegate : FeatureSettingsHelper {
         settings.shakeToSummarizeToolbarCfrShown = featureFlags.hasSeenShakeToSummarizeToolbarCfr
         settings.shouldUseExpandedToolbar = featureFlags.shouldUseExpandedToolbar
         settings.isTabStripEnabled = featureFlags.isTabStripEnabled
+        settings.tabGroupsStripEnabled = featureFlags.isTabGroupsStripEnabled
         settings.nativeShareSheetEnabled = featureFlags.nativeShareSheetEnabled
         settings.showVoiceSearchInDisplayToolbar = featureFlags.showVoiceSearchInDisplayToolbar
         settings.enableHomepageTrendingRecentSearch = featureFlags.isHomepageTrendingRecentSearchEnabled
@@ -175,6 +178,7 @@ private data class FeatureFlags(
     var hasSeenShakeToSummarizeToolbarCfr: Boolean,
     var shouldUseExpandedToolbar: Boolean,
     var isTabStripEnabled: Boolean,
+    var isTabGroupsStripEnabled: Boolean,
     var nativeShareSheetEnabled: Boolean,
     var showVoiceSearchInDisplayToolbar: Boolean,
     var isHomepageTrendingRecentSearchEnabled: Boolean,

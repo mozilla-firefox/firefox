@@ -17,6 +17,7 @@ data class LaunchConfig(
     val isRecentlyVisitedFeatureEnabled: Boolean = true,
     val shouldUseExpandedToolbar: Boolean = false,
     val isTabStripEnabled: Boolean = false,
+    val isTabGroupsStripEnabled: Boolean = false,
 ) {
     /** Flat map for the structured log, so a trace records the app the test actually launched. */
     fun asMeta(): Map<String, Any?> =
@@ -28,5 +29,6 @@ data class LaunchConfig(
             "isRecentlyVisitedFeatureEnabled" to isRecentlyVisitedFeatureEnabled,
             "shouldUseExpandedToolbar" to shouldUseExpandedToolbar,
             "isTabStripEnabled" to isTabStripEnabled,
+            "isTabGroupsStripEnabled" to isTabGroupsStripEnabled,
         )
 }

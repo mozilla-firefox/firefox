@@ -181,6 +181,7 @@ object ProviderEvidencePolicy {
             "isRecentlyVisitedFeatureEnabled",
             "shouldUseExpandedToolbar",
             "isTabStripEnabled",
+            "isTabGroupsStripEnabled",
         )
     private val environmentRequirementFields =
         setOf(

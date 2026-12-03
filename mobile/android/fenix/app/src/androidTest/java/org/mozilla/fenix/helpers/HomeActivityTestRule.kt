@@ -71,6 +71,7 @@ class HomeActivityTestRule(
         hasSeenShakeToSummarizeToolbarCfr: Boolean = true,
         shouldUseExpandedToolbar: Boolean = false,
         isTabStripEnabled: Boolean = false,
+        isTabGroupsStripEnabled: Boolean = false,
         nativeShareSheetEnabled: Boolean = false,
         showVoiceSearchInDisplayToolbar: Boolean = false,
         isHomepageTrendingRecentSearchEnabled: Boolean = false,
@@ -105,6 +106,7 @@ class HomeActivityTestRule(
         this.hasSeenShakeToSummarizeToolbarCfr = hasSeenShakeToSummarizeToolbarCfr
         this.shouldUseExpandedToolbar = shouldUseExpandedToolbar
         this.isTabStripEnabled = isTabStripEnabled
+        this.isTabGroupsStripEnabled = isTabGroupsStripEnabled
         this.nativeShareSheetEnabled = nativeShareSheetEnabled
         this.showVoiceSearchInDisplayToolbar = showVoiceSearchInDisplayToolbar
         this.isHomepageTrendingRecentSearchEnabled = isHomepageTrendingRecentSearchEnabled
@@ -182,6 +184,7 @@ class HomeActivityTestRule(
                 hasSeenShakeToSummarizeToolbarCfr = true,
                 isTermsOfServiceAccepted = true,
                 isTabStripEnabled = false,
+                isTabGroupsStripEnabled = false,
             )
     }
 }
@@ -232,6 +235,7 @@ internal constructor(
         hasSeenShakeToSummarizeToolbarCfr: Boolean = true,
         shouldUseExpandedToolbar: Boolean = false,
         isTabStripEnabled: Boolean = false,
+        isTabGroupsStripEnabled: Boolean = false,
         nativeShareSheetEnabled: Boolean = false,
         showVoiceSearchInDisplayToolbar: Boolean = false,
         isHomepageTrendingRecentSearchEnabled: Boolean = false,
@@ -268,6 +272,7 @@ internal constructor(
         this.hasSeenShakeToSummarizeToolbarCfr = hasSeenShakeToSummarizeToolbarCfr
         this.shouldUseExpandedToolbar = shouldUseExpandedToolbar
         this.isTabStripEnabled = isTabStripEnabled
+        this.isTabGroupsStripEnabled = isTabGroupsStripEnabled
         this.nativeShareSheetEnabled = nativeShareSheetEnabled
         this.showVoiceSearchInDisplayToolbar = showVoiceSearchInDisplayToolbar
         this.isHomepageTrendingRecentSearchEnabled = isHomepageTrendingRecentSearchEnabled
@@ -358,6 +363,7 @@ internal constructor(
         isCollectionsToTabGroupsMigrationEnabled = settings.migrateCollectionsToTabGroupsEnabled
         isCollectionsUiHidden = settings.hideCollectionsUi
         isTabStripEnabled = settings.isTabStripEnabled
+        isTabGroupsStripEnabled = settings.tabGroupsStripEnabled
         isGoogleLensIntegrationEnabled = settings.googleLensIntegrationEnabled
         isGoogleLensIntegrationUserEnabled = settings.googleLensIntegrationUserEnabled
         isFxSuggestEnabled = settings.enableFxSuggest
@@ -401,6 +407,7 @@ internal constructor(
                 isTermsOfServiceAccepted = true,
                 tabManagerOpeningAnimationEnabled = false,
                 isTabStripEnabled = false,
+                isTabGroupsStripEnabled = false,
             )
     }
 }

@@ -86,6 +86,9 @@ interface FeatureSettingsHelper {
     /** Enable or disable the tab strip (the "Show tab bar" customization). */
     var isTabStripEnabled: Boolean
 
+    /** Enable or disable the tab groups strip. */
+    var isTabGroupsStripEnabled: Boolean
+
     /** Whether the Native Share Sheet feature is enabled. */
     var nativeShareSheetEnabled: Boolean
 
