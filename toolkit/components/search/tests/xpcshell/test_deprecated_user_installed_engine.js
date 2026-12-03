@@ -60,6 +60,14 @@ function createConfig(deprecated) {
 let notificationBoxStub;
 
 add_setup(async function () {
+  let client = RemoteSettings("search-config-icons");
+  await client.db.clear();
+  await insertRecordIntoCollection(client, {
+    filename: "svgIcon.svg",
+    engineIdentifiers: ["additional", "additional2"],
+    imageSize: 16,
+  });
+
   Services.prefs
     .getDefaultBranch("browser.search.param.")
     .setCharPref("testPref", "exp1");
