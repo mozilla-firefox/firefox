@@ -1030,11 +1030,11 @@ RTCError DisableSimulcastInSender(scoped_refptr<RtpSenderInternal> sender) {
 PLAN_B_ONLY std::string GetDefaultMidForPlanB(MediaType media_type) {
   switch (media_type) {
     case MediaType::AUDIO:
-      return CN_AUDIO;
+      return "audio";
     case MediaType::VIDEO:
-      return CN_VIDEO;
+      return "video";
     case MediaType::DATA:
-      return CN_DATA;
+      return "data";
     case MediaType::UNSUPPORTED:
       return "not supported";
     default:
