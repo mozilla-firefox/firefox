@@ -125,16 +125,6 @@ interface nsIUrlClassifierUtils : nsISupports
   ACString convertLocalListNameToServerListNameV5(in ACString localListName);
 
   /**
-   * Convert V5 threat type to list name.
-   *
-   * @param Integer to indicate threat type.
-   *
-   * @returns The list names separated by ','. For example,
-   *          'goog-phish-proto,test-phish-proto'.
-   */
-  ACString convertThreatTypeToListNamesV5(in uint32_t threatType);
-
-  /**
    * Make update request for given lists and their states.
    *
    * @param aListNames An array of list name represented in string.
@@ -206,16 +196,5 @@ interface nsIUrlClassifierUtils : nsISupports
    *                  Can be called multiple times in one parsing.
    */
   void parseFindFullHashResponseV4(in ACString aResponse,
-                                   in nsIUrlClassifierParseFindFullHashCallback aCallback);
-
-  /**
-   * Parse FindFullHash response for the V5 protocol. In V5, the FindFullHash
-   * is implemented as the hashes::search API.
-   *
-   * @param aResponse Byte stream from the server.
-   * @param aCallback The callback function on each complete hash parsed.
-   *                  Can be called multiple times in one parsing.
-   */
-  void parseFindFullHashResponseV5(in ACString aResponse,
                                    in nsIUrlClassifierParseFindFullHashCallback aCallback);
 };

@@ -6,6 +6,7 @@
 #define FullHashCache_h_
 
 #include "Entries.h"
+#include "mozilla/FunctionRef.h"
 #include "nsString.h"
 
 class nsIUrlClassifierCacheInfo;
@@ -36,13 +37,25 @@ class FullHashCache {
   bool Contains(uint32_t aPrefix) const { return mResponses.Get(aPrefix); }
 
   void GetCacheInfo(const nsACString& aTable,
-                    nsIUrlClassifierCacheInfo** aCache) const;
+                    nsIUrlClassifierCacheInfo** aCache) const {
+    GetCacheInfo(
+        aTable,
+        [](const CachedFullHashResponse&, const nsACString&) { return true; },
+        aCache);
+  }
 
 #if DEBUG
   void Dump(const nsACString& aTable) const;
 #endif
 
  protected:
+  using FullHashFilter = FunctionRef<bool(const CachedFullHashResponse&,
+                                          const nsACString& aFullHash)>;
+
+  // Lists every cached prefix, with the full hashes that pass 'aFilter'.
+  void GetCacheInfo(const nsACString& aTable, FullHashFilter aFilter,
+                    nsIUrlClassifierCacheInfo** aCache) const;
+
   FullHashResponseMap mResponses;
 };
 

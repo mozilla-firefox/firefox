@@ -9,6 +9,7 @@
 #include "HashStore.h"
 #include "ProtocolParser.h"
 #include "LookupCache.h"
+#include "V5FullHashCache.h"
 #include "mozilla/Atomics.h"
 #include "nsCOMPtr.h"
 #include "nsString.h"
@@ -110,6 +111,12 @@ class Classifier {
                                            nsIFile** aPrivateStoreDirectory);
 
   static bool IsRealTimeModeEnabled();
+
+  // The full hash cache that the V5 tables share. Worker thread only.
+  V5FullHashCache* GetV5FullHashCache() const {
+    mV5FullHashCache->AssertOnOwningThread();
+    return mV5FullHashCache;
+  }
 
   // Swap in in-memory and on-disk database and remove all
   // update intermediaries.
@@ -219,6 +226,7 @@ class Classifier {
   nsCOMPtr<nsIFile> mUpdatingDirectory;  // For update only.
   nsCOMPtr<nsIFile> mToDeleteDirectory;
   LookupCacheArray mLookupCaches;  // For query only.
+  const RefPtr<V5FullHashCache> mV5FullHashCache;
   nsTArray<nsCString> mActiveTablesCache;
   uint32_t mHashKey;
 
