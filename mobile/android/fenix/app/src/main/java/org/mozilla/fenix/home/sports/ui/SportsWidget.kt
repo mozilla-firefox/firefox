@@ -79,7 +79,7 @@ fun SportsWidget(
         pages = pages.pages,
         header = { currentPage ->
             SportsWidgetHeader(
-                teamName = stringResource(R.string.wrex_widget_team_name),
+                teamName = stringResource(R.string.wrexham_afc_team_name),
                 drawableResId = R.drawable.team_badge_wrexham,
                 onMatchesAndResults = onMatchesAndResults,
                 onWallpapers = onWallpapers,

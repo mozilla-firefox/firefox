@@ -131,7 +131,7 @@ private fun WallpaperGroupHeading(
         )
     } else if (collection.name == Wallpaper.WREXHAM_FIREFOX_COLLECTION) {
         Text(
-            text = stringResource(R.string.wallpaper_wrexham_title),
+            text = stringResource(R.string.wrexham_afc_team_name),
             color = MaterialTheme.colorScheme.onSurface,
             style = FirefoxTheme.typography.subtitle2,
         )

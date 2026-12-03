@@ -1751,7 +1751,7 @@ class HomeFragment : Fragment(), UserInteractionHandler, OnLongPressedListener {
                             getString(
                                 R.string.wrex_widget_share_title,
                                 getString(R.string.firefox),
-                                getString(R.string.wrex_widget_team_name),
+                                getString(R.string.wrexham_afc_team_name),
                             ),
                         createShareThumbnail = {
                             createSportsWidgetShareThumbnail(requireContext().applicationContext)
