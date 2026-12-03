@@ -37,7 +37,7 @@
 
 #define CELT_LPC_ORDER 24
 
-void _celt_lpc(opus_val16 *_lpc, const opus_val32 *ac, int p);
+void _celt_lpc(opus_val16 *_lpc, const opus_val32 *ac, int p, opus_val32 min_error);
 
 void celt_fir_c(
          const opus_val16 *x,

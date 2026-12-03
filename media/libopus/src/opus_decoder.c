@@ -222,7 +222,7 @@ static void smooth_fade(const opus_res *in1, const opus_res *in2,
       const celt_coef *window, opus_int32 Fs)
 {
    int i, c;
-   int inc = 48000/Fs;
+   int inc = IMAX(1, 48000/Fs);
    for (c=0;c<channels;c++)
    {
       for (i=0;i<overlap;i++)
@@ -239,7 +239,7 @@ static void smooth_fade(const opus_res *in1, const opus_res *in2,
       const celt_coef *window, opus_int32 Fs)
 {
    int i, c;
-   int inc = 48000/Fs;
+   int inc = IMAX(1, 48000/Fs);
    for (c=0;c<channels;c++)
    {
       for (i=0;i<overlap;i++)

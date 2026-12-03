@@ -206,7 +206,7 @@ void pitch_downsample(celt_sig * OPUS_RESTRICT x[], opus_val16 * OPUS_RESTRICT x
 #endif
    }
 
-   _celt_lpc(lpc, ac, 4);
+   _celt_lpc(lpc, ac, 4, QCONST32(.001f, 31));
    for (i=0;i<4;i++)
    {
       tmp = MULT16_16_Q15(QCONST16(.9f,15), tmp);

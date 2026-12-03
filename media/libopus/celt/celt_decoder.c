@@ -911,7 +911,10 @@ static void celt_decode_lost(CELTDecoder * OPUS_RESTRICT st, int N, int LM
                ac[i] -= ac[i]*(0.008f*0.008f)*i*i;
 #endif
             }
-            _celt_lpc(lpc+c*CELT_LPC_ORDER, ac, CELT_LPC_ORDER);
+            /* Relax the LPC early bailout at 96 kHz, where 2x oversampling
+               already consumes ~20-25 dB of prediction gain. */
+            _celt_lpc(lpc+c*CELT_LPC_ORDER, ac, CELT_LPC_ORDER,
+                  QEXT_SCALE(1)==2 ? QCONST32(3e-5f, 31) : QCONST32(.001f, 31));
 #ifdef FIXED_POINT
          /* For fixed-point, apply bandwidth expansion until we can guarantee that
             no overflow can happen in the IIR filter. This means:
@@ -1021,8 +1024,8 @@ static void celt_decode_lost(CELTDecoder * OPUS_RESTRICT st, int N, int LM
                attenuation = MULT16_16_Q15(attenuation, decay);
             }
             buf[decode_buffer_size-N+i] =
-                  SHL32(EXTEND32(MULT16_16_Q15(attenuation,
-                        exc[extrapolation_offset+j])), SIG_SHIFT);
+                  PSHR32(MULT16_16(attenuation,
+                        exc[extrapolation_offset+j]), 15-SIG_SHIFT);
             /* Compute the expected energy of the attenuated signal whose
                excitation we're copying. */
             tmp = MULT16_16_Q15(attenuation, sig[extrapolation_offset+j]);
