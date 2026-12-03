@@ -2168,6 +2168,116 @@ bool nsContentUtils::GetPseudoAttributeValue(const nsString& aSource,
   return false;
 }
 
+bool nsContentUtils::GetProcessingInstructionAttribute(const nsString& aSource,
+                                                       nsAtom* aName,
+                                                       nsAString& aValue) {
+  aValue.Truncate();
+
+  const char16_t* pos = aSource.get();
+  const char16_t* end = pos + aSource.Length();
+  AutoTArray<nsDependentSubstring, 4> seenNames;
+  nsAutoString matchedValue;
+  bool found = false;
+
+  while (pos != end && nsCRT::IsAsciiSpace(*pos)) {
+    ++pos;
+  }
+  while (pos != end) {
+    const char16_t* nameStart = pos;
+    while (pos != end && !nsCRT::IsAsciiSpace(*pos) && *pos != '=') {
+      ++pos;
+    }
+    if (pos == nameStart) {
+      return false;
+    }
+    const nsDependentSubstring attrName(nameStart, pos);
+    if (NS_FAILED(CheckQName(attrName, false))) {
+      return false;
+    }
+    for (const nsDependentSubstring& seen : seenNames) {
+      if (seen.Equals(attrName)) {
+        return false;
+      }
+    }
+    seenNames.AppendElement(attrName);
+
+    while (pos != end && nsCRT::IsAsciiSpace(*pos)) {
+      ++pos;
+    }
+    if (pos == end || *pos != '=') {
+      return false;
+    }
+    ++pos;
+    while (pos != end && nsCRT::IsAsciiSpace(*pos)) {
+      ++pos;
+    }
+    if (pos == end) {
+      return false;
+    }
+    const char16_t q = *pos;
+    if (q != kQuote && q != kApostrophe) {
+      return false;
+    }
+    ++pos;
+
+    nsAutoString value;
+    const char16_t* chunkStart = pos;
+    while (true) {
+      if (pos == end) {
+        // Unterminated quoted value.
+        return false;
+      }
+      if (*pos == q) {
+        break;
+      }
+      if (*pos == kLessThan) {
+        return false;
+      }
+      if (*pos == kAmpersand) {
+        value.Append(chunkStart, pos - chunkStart);
+
+        const char16_t* afterEntity = nullptr;
+        char16_t result[2];
+        uint32_t count = MOZ_XMLTranslateEntity(
+            reinterpret_cast<const char*>(pos),
+            reinterpret_cast<const char*>(end),
+            reinterpret_cast<const char**>(&afterEntity), result);
+        if (count == 0) {
+          return false;
+        }
+        value.Append(result, count);
+        pos = chunkStart = afterEntity;
+        continue;
+      }
+      ++pos;
+    }
+    value.Append(chunkStart, pos - chunkStart);
+    ++pos;  // Past the closing quote.
+
+    // Pseudo-attributes must be separated by whitespace; trailing
+    // whitespace is allowed.
+    if (pos != end) {
+      if (!nsCRT::IsAsciiSpace(*pos)) {
+        return false;
+      }
+      while (pos != end && nsCRT::IsAsciiSpace(*pos)) {
+        ++pos;
+      }
+    }
+
+    if (aName->Equals(attrName)) {
+      found = true;
+      matchedValue = value;
+    }
+  }
+
+  if (!found) {
+    return false;
+  }
+  aValue = matchedValue;
+  return true;
+}
+
 bool nsContentUtils::IsJavaScriptLanguage(const nsString& aName) {
   // Create MIME type as "text/" + given input
   nsAutoString mimeType(u"text/");
@@ -7008,20 +7118,24 @@ already_AddRefed<DocumentFragment> nsContentUtils::CreateContextualFragment(
     RefPtr<DocumentFragment> frag = new (document->NodeInfoManager())
         DocumentFragment(document->NodeInfoManager());
 
+    FragmentParseFlags parseFlags;
+    if (document->GetCompatibilityMode() == eCompatibility_NavQuirks) {
+      parseFlags += FragmentParseFlag::Quirks;
+    }
+    if (aPreventScriptExecution) {
+      parseFlags += FragmentParseFlag::PreventScriptExecution;
+    }
     Element* element = aContextNode->GetAsElementOrParentElement();
     if (element && !element->IsHTMLElement(nsGkAtoms::html)) {
-      aRv = ParseFragmentHTML(
-          aFragment, frag, element->NodeInfo()->NameAtom(),
-          element->GetNameSpaceID(),
-          (document->GetCompatibilityMode() == eCompatibility_NavQuirks),
-          aPreventScriptExecution, kParseFragmentPrivilegedDefaultSanitization,
-          std::move(aCustomElementRegistry));
+      aRv = ParseFragmentHTML(aFragment, frag, element->NodeInfo()->NameAtom(),
+                              element->GetNameSpaceID(), parseFlags,
+                              kParseFragmentPrivilegedDefaultSanitization,
+                              std::move(aCustomElementRegistry));
     } else {
-      aRv = ParseFragmentHTML(
-          aFragment, frag, nsGkAtoms::body, kNameSpaceID_XHTML,
-          (document->GetCompatibilityMode() == eCompatibility_NavQuirks),
-          aPreventScriptExecution, kParseFragmentPrivilegedDefaultSanitization,
-          std::move(aCustomElementRegistry));
+      aRv = ParseFragmentHTML(aFragment, frag, nsGkAtoms::body,
+                              kNameSpaceID_XHTML, parseFlags,
+                              kParseFragmentPrivilegedDefaultSanitization,
+                              std::move(aCustomElementRegistry));
     }
 
     return frag.forget();
@@ -7221,10 +7335,24 @@ static void SetAndFilterHTML(
   const bool sanitizeWhileParsing =
       sanitizer && StaticPrefs::dom_security_sanitizer_while_parsing();
 
+  nsContentUtils::FragmentParseFlags parseFlags;
+  if (!runScripts) {
+    parseFlags += nsContentUtils::FragmentParseFlag::PreventScriptExecution;
+  }
+  if (doc->GetCompatibilityMode() == eCompatibility_NavQuirks) {
+    parseFlags += nsContentUtils::FragmentParseFlag::Quirks;
+  }
+  if (safe) {
+    parseFlags += nsContentUtils::FragmentParseFlag::SanitizerSafe;
+  }
+  // Patching must not observe nodes a post-parse sanitization pass may
+  // still remove.
+  if (sanitizer && !sanitizeWhileParsing) {
+    parseFlags +=
+        nsContentUtils::FragmentParseFlag::SuppressTemplateForPatching;
+  }
   aError = nsContentUtils::ParseFragmentHTML(
-      aHTML, fragment, contextLocalName, contextNameSpaceID,
-      doc->GetCompatibilityMode() == eCompatibility_NavQuirks,
-      /* aPreventScriptExecution */ !runScripts, flags,
+      aHTML, fragment, contextLocalName, contextNameSpaceID, parseFlags, flags,
       std::move(customElementRegistry),
       sanitizeWhileParsing ? sanitizer.get() : nullptr, aSanitizerMode,
       nsContentUtils::DeclarativeShadowRoots::Allow);
@@ -7361,8 +7489,8 @@ uint32_t ComputeSanitizationFlags(nsIPrincipal* aPrincipal, int32_t aFlags) {
 /* static */
 nsresult nsContentUtils::ParseFragmentHTML(
     const nsAString& aSourceBuffer, nsIContent* aTargetNode,
-    nsAtom* aContextLocalName, int32_t aContextNamespace, bool aQuirks,
-    bool aPreventScriptExecution, int32_t aFlags,
+    nsAtom* aContextLocalName, int32_t aContextNamespace,
+    FragmentParseFlags aParseFlags, int32_t aFlags,
     mozilla::Maybe<RefPtr<mozilla::dom::CustomElementRegistry>>
         aCustomElementRegistry,
     Sanitizer* aSanitizer, SanitizerMode aSanitizerMode,
@@ -7413,11 +7541,16 @@ nsresult nsContentUtils::ParseFragmentHTML(
     target = fragment;
   }
 
+  const bool allowTemplateForPatching =
+      !aParseFlags.contains(FragmentParseFlag::SuppressTemplateForPatching) &&
+      !fragment;
   nsresult rv = sHTMLFragmentParser->ParseFragment(
-      aSourceBuffer, target, aContextLocalName, aContextNamespace, aQuirks,
-      aPreventScriptExecution,
+      aSourceBuffer, target, aContextLocalName, aContextNamespace,
+      aParseFlags.contains(FragmentParseFlag::Quirks),
+      aParseFlags.contains(FragmentParseFlag::PreventScriptExecution),
       aDeclarativeShadowRoots == DeclarativeShadowRoots::Allow,
-      std::move(aCustomElementRegistry), aSanitizer, aSanitizerMode);
+      std::move(aCustomElementRegistry), aSanitizer, aSanitizerMode,
+      allowTemplateForPatching);
   NS_ENSURE_SUCCESS(rv, rv);
 
   if (fragment) {
@@ -12132,6 +12265,10 @@ static void SerializeNodeToMarkupInternal(
       }
 
       case nsINode::PROCESSING_INSTRUCTION_NODE: {
+        // https://html.spec.whatwg.org/#serialising-html-fragments
+        // Serialization requires the "?>" terminator, but when parsing the
+        // closing "?" is optional: the tokenizer also ends a processing
+        // instruction at a bare ">".
         aBuilder.Append(u"<?");
         aBuilder.Append(nsString(current->NodeName()));
         aBuilder.Append(u" ");
