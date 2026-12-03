@@ -196,9 +196,13 @@ tls13_DecodeEchConfigContents(const sslReadBuffer *rawConfig,
     }
     contents.kemId = tmpn;
 
-    /* HpkePublicKey public_key */
+    /* HpkePublicKey public_key<1..2^16-1> */
     rv = sslRead_ReadVariable(&configReader, 2, &tmpBuf);
     if (rv != SECSuccess) {
+        goto loser;
+    }
+    if (tmpBuf.len == 0) {
+        PORT_SetError(SSL_ERROR_RX_MALFORMED_ECH_CONFIG);
         goto loser;
     }
     rv = SECITEM_MakeItem(NULL, &contents.publicKey, (PRUint8 *)tmpBuf.buf, tmpBuf.len);
@@ -1015,8 +1019,8 @@ tls13_ServerMakeChOuterAAD(sslSocket *ss, const PRUint8 *outerCh, unsigned int o
 {
     SECStatus rv;
     sslBuffer aad = SSL_BUFFER_EMPTY;
-    const unsigned int echPayloadLen = ss->xtnData.ech->innerCh.len;               /* Length of incoming payload */
-    const unsigned int echPayloadOffset = ss->xtnData.ech->payloadStart - outerCh; /* Offset from start of CHO */
+    const unsigned int echPayloadLen = ss->xtnData.ech->innerCh.len;                 /* Length of incoming payload */
+    const unsigned int echPayloadOffset = ss->xtnData.msg.echPayloadStart - outerCh; /* Offset from start of CHO */
 
     PORT_Assert(outerChLen > echPayloadLen);
     PORT_Assert(echPayloadOffset + echPayloadLen <= outerChLen);
@@ -1948,9 +1952,9 @@ tls13_ComputeEchHelloRetryTranscript(sslSocket *ss, const PRUint8 *sh, unsigned 
          * asserts cannot be relied on for correctness in compiled code,
          * but may help the reader understand the requirements.
          */
-        PORT_Assert(ss->xtnData.ech->hrrConfirmation > sh);
-        PORT_Assert(ss->xtnData.ech->hrrConfirmation < sh + shLen);
-        absEchOffset = ss->xtnData.ech->hrrConfirmation - sh;
+        PORT_Assert(ss->xtnData.msg.echHrrConfirmation > sh);
+        PORT_Assert(ss->xtnData.msg.echHrrConfirmation < sh + shLen);
+        absEchOffset = ss->xtnData.msg.echHrrConfirmation - sh;
     }
     PR_ASSERT(tls13_Debug_CheckXtnBegins(sh + absEchOffset - 4, ssl_tls13_encrypted_client_hello_xtn));
     /* The HRR up to the ECH Xtn signal */
@@ -2423,7 +2427,7 @@ tls13_MaybeHandleEchSignal(sslSocket *ss, const PRUint8 *sh, PRUint32 shLen, PRB
 
     if (isHrr) {
         if (ss->xtnData.ech) {
-            signal = ss->xtnData.ech->hrrConfirmation;
+            signal = ss->xtnData.msg.echHrrConfirmation;
         } else {
             SSL_TRC(50, ("%d: TLS13[%d]: client did not receive ECH Xtn from Server HRR",
                          SSL_GETPID(), ss->fd));

@@ -604,7 +604,7 @@ CheckKeyUsage(EndEntityOrCA endEntityOrCA, const Input* encodedKeyUsage,
   return Success;
 }
 
-// RFC5820 4.2.1.4. Certificate Policies
+// RFC5280 4.2.1.4. Certificate Policies
 
 // "The user-initial-policy-set contains the special value any-policy if the
 // user is not concerned about certificate policy."

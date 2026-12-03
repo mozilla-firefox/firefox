@@ -26,6 +26,7 @@ RUN apt-get update \
     locales \
     mercurial \
     ninja-build \
+    parallel \
     pkg-config \
     sqlite3 \
     zlib1g-dev \

@@ -6,7 +6,12 @@
 
 #include "nss.h"
 #include "ssl.h"
+#include "sslerr.h"
 #include "sslimpl.h"
+
+extern "C" {
+#include "libssl_internals.h"
+}
 
 #include "databuffer.h"
 #include "gtest_utils.h"
@@ -821,6 +826,50 @@ TEST_P(TlsConnectTls13, UndefinedInnerContentType13) {
     server_->ReadBytes();
     ASSERT_EQ(received, server_->received_bytes());
   }
+}
+
+// Application data cannot be written before a handshake has been started.
+TEST_F(TlsConnectStreamTls13, WriteBeforeHandshakeStarted) {
+  EnsureTlsSetup();
+  auto recorder =
+      MakeTlsFilter<TlsRecordRecorder>(client_, ssl_ct_application_data);
+
+  static const uint8_t kData[] = {1, 2, 3};
+  EXPECT_EQ(-1, PR_Write(client_->ssl_fd(), kData, sizeof(kData)));
+  EXPECT_EQ(SSL_ERROR_HANDSHAKE_NOT_COMPLETED, PORT_GetError());
+  EXPECT_EQ(0U, recorder->count());
+}
+
+// Application data is only protected with 0-RTT or application traffic keys.
+// Writes under the cleartext or handshake epochs are refused even once the
+// connection is established.
+TEST_F(TlsConnectStreamTls13, RefuseApplicationDataUnderWrongEpoch) {
+  Connect();
+  auto recorder =
+      MakeTlsFilter<TlsRecordRecorder>(client_, ssl_ct_application_data);
+
+  static const uint8_t kData[] = {1, 2, 3};
+  static const uint16_t kEpochs[] = {TrafficKeyClearText, TrafficKeyHandshake};
+  for (auto epoch : kEpochs) {
+    EXPECT_EQ(SECSuccess,
+              SSLInt_AdvanceWriteEpochNum(client_->ssl_fd(), epoch));
+    EXPECT_EQ(-1, PR_Write(client_->ssl_fd(), kData, sizeof(kData)))
+        << "epoch " << epoch;
+    EXPECT_EQ(SSL_ERROR_HANDSHAKE_NOT_COMPLETED, PORT_GetError());
+  }
+  EXPECT_EQ(0U, recorder->count());
+
+  EXPECT_EQ(SECSuccess, SSLInt_AdvanceWriteEpochNum(client_->ssl_fd(),
+                                                    TrafficKeyApplicationData));
+  SendReceive();
+}
+
+// Before TLS 1.3, epoch 2 is just the second renegotiation and carries
+// application data as normal.
+TEST_F(TlsConnectStreamTls12, AllowApplicationDataUnderEpoch2) {
+  Connect();
+  EXPECT_EQ(SECSuccess, SSLInt_AdvanceWriteEpochNum(client_->ssl_fd(), 2));
+  SendReceive();
 }
 
 }  // namespace nss_test

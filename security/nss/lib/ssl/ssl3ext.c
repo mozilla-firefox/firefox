@@ -659,15 +659,11 @@ ssl3_HandleExtensions(sslSocket *ss,
     SECStatus rv;
 
     rv = ssl3_ParseExtensions(ss, b, length);
-    if (rv != SECSuccess)
-        return rv;
-
-    rv = ssl3_HandleParsedExtensions(ss, handshakeMessage);
-    if (rv != SECSuccess)
-        return rv;
-
+    if (rv == SECSuccess) {
+        rv = ssl3_HandleParsedExtensions(ss, handshakeMessage);
+    }
     ssl3_DestroyRemoteExtensions(&ss->ssl3.hs.remoteExtensions);
-    return SECSuccess;
+    return rv;
 }
 
 /* Add a callback function to the table of senders of server hello extensions.
@@ -1208,6 +1204,12 @@ ssl3_ResetExtensionData(TLSExtensionData *xtnData, const sslSocket *ss)
 {
     ssl3_DestroyExtensionData(xtnData);
     ssl3_InitExtensionData(xtnData, ss);
+}
+
+void
+ssl3_ClearExtensionDataViews(TLSExtensionData *xtnData)
+{
+    PORT_Memset(&xtnData->msg, 0, sizeof(xtnData->msg));
 }
 
 /* Thunks to let extension handlers operate on const sslSocket* objects. */

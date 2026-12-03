@@ -267,6 +267,24 @@ TEST_F(pkixocsp_VerifyEncodedResponse_successful, good_byKey)
   ASSERT_FALSE(expired);
 }
 
+TEST_F(pkixocsp_VerifyEncodedResponse_successful, trailingResponderKeyHashData)
+{
+  OCSPResponseContext context(*endEntityCertID, oneDayBeforeNow);
+  context.signerKeyPair.reset(rootKeyPair->Clone());
+  ASSERT_TRUE(context.signerKeyPair);
+  context.trailingResponderKeyHashData = ByteString(1, 0);
+  ByteString responseString(CreateEncodedOCSPResponse(context));
+  ASSERT_FALSE(ENCODING_FAILED(responseString));
+  Input response;
+  ASSERT_EQ(Success,
+            response.Init(responseString.data(), responseString.length()));
+  bool expired;
+  EXPECT_EQ(Result::ERROR_OCSP_MALFORMED_RESPONSE,
+            VerifyEncodedOCSPResponse(trustDomain, *endEntityCertID, Now(),
+                                      END_ENTITY_MAX_LIFETIME_IN_DAYS,
+                                      response, expired));
+}
+
 TEST_F(pkixocsp_VerifyEncodedResponse_successful, good_byName)
 {
   ByteString responseString(

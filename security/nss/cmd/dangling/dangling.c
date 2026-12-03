@@ -160,7 +160,8 @@ static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
 static map_t live;      /* live chunk address -> size */
 static map_t dead;      /* freed chunk address -> allocation counter at free */
 static map_t reported;  /* dedupe key -> 1 */
-static map_t pc_class;  /* pc -> 1 wrapper | 2 owner, +4 if arena allocator */
+enum { PC_WRAPPER = 1, PC_OWNER = 2, PC_ARENA = 4, PC_BYTE_BUFFER = 8 };
+static map_t pc_class;  /* pc -> cached frame classification flags */
 static map_t pc_holder; /* pc -> 1 reportable holder site | 2 not */
 static map_t pc_supp;   /* pc -> 1 matches a suppression | 2 not */
 static uint64_t allocs;
@@ -214,9 +215,11 @@ classify(void *pc)
         return *c;
     char buf[1024];
     sanitizer_symbolize_pc(pc, "%f", buf, sizeof buf);
-    uintptr_t v = regexec(&re_wrapper, buf, 0, 0, 0) ? 2 : 1;
+    uintptr_t v = regexec(&re_wrapper, buf, 0, 0, 0) ? PC_OWNER : PC_WRAPPER;
     if (!regexec(&re_arena, buf, 0, 0, 0))
-        v |= 4;
+        v |= PC_ARENA;
+    if (strcmp(buf, "sslBuffer_Grow") == 0)
+        v |= PC_BYTE_BUFFER;
     map_put(&pc_class, (uintptr_t)pc, v);
     return v;
 }
@@ -229,9 +232,9 @@ owner_frame(void **pcs, size_t n, int *arena)
     size_t o = n ? n - 1 : 0;
     for (size_t i = 0; i < n; i++) {
         uintptr_t c = classify(pcs[i]);
-        if (arena && (c & 4))
+        if (arena && (c & PC_ARENA))
             *arena = 1;
-        if ((c & 3) == 2) {
+        if (c & PC_OWNER) {
             o = i;
             break;
         }
@@ -261,6 +264,13 @@ pc_is_holder(void *pc)
     int v = loc_matches(pc, &re_holder) && !loc_matches(pc, &re_vendored);
     map_put(&pc_holder, (uintptr_t)pc, v ? 1 : 2);
     return v;
+}
+
+/* A byte buffer can be the target of a stale pointer. Its payload is opaque. */
+static int
+pc_is_scannable_holder(void *pc)
+{
+    return pc_is_holder(pc) && !(classify(pc) & PC_BYTE_BUFFER);
 }
 
 /* True if |pc| matches any loaded suppression regex. */
@@ -304,7 +314,7 @@ holder_scannable(const volatile void *p)
     size_t o = owner_frame(pcs, n, &arena);
     if (arena && !arena_holders)
         return 0;
-    if (!pc_is_holder(pcs[o]))
+    if (!pc_is_scannable_holder(pcs[o]))
         return 0;
     return !stack_suppressed(pcs, n);
 }
@@ -354,8 +364,8 @@ report(uintptr_t holder, size_t hsize, size_t off, uintptr_t target, uint64_t ag
         return;
     map_put(&reported, key, 1);
 
-    if (!pc_is_holder(hpcs[ho]))
-        return; /* holder is not an NSS/NSPR object */
+    if (!pc_is_scannable_holder(hpcs[ho]))
+        return;
     /* The target must be NSS/NSPR memory too: a real dangling pointer points
      * into something NSS allocated and freed, not into a freed gtest container
      * or other foreign heap block that merely happens to sit in the quarantine

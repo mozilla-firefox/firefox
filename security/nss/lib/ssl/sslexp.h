@@ -922,7 +922,13 @@ typedef struct SSLAeadContextStr SSLAeadContext;
 /* SSL_SetTimeFunc overrides the default time function (PR_Now()) and provides
  * an alternative source of time for the socket. This is used in testing, and in
  * applications that need better control over how the clock is accessed. Set the
- * function to NULL to use PR_Now().*/
+ * function to NULL to use PR_Now().
+ *
+ * For DTLS sockets, the function also drives the retransmit, ACK and holddown
+ * timers, which otherwise use PR_IntervalNow(). It should then be monotonic:
+ * a clock that steps backwards makes those timers fire immediately. Set the
+ * function before the handshake starts, as timers started on one clock are not
+ * carried over to another. */
 typedef PRTime(PR_CALLBACK *SSLTimeFunc)(void *arg);
 
 #define SSL_SetTimeFunc(fd, f, arg)                                      \

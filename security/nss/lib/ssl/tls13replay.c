@@ -261,8 +261,8 @@ tls13_IsReplay(const sslSocket *ss, const sslSessionID *sid)
     size = ctx->filters[0].k * (ctx->filters[0].bits + 7) / 8;
     PORT_Assert(size <= SSL_MAX_BLOOM_FILTER_SIZE);
     rv = tls13_HkdfExpandLabelRaw(ctx->key, ssl_hash_sha256,
-                                  ss->xtnData.pskBinder.data,
-                                  ss->xtnData.pskBinder.len,
+                                  ss->xtnData.msg.pskBinder.data,
+                                  ss->xtnData.msg.pskBinder.len,
                                   label, strlen(label),
                                   ss->protocolVariant, buf, size);
     if (rv != SECSuccess) {

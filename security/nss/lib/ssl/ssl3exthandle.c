@@ -1755,7 +1755,7 @@ ssl3_ClientHandleSignedCertTimestampXtn(const sslSocket *ss, TLSExtensionData *x
      * All parsing is currently left to the application and we accept
      * everything, including empty data.
      */
-    SECItem *scts = &xtnData->signedCertTimestamps;
+    SECItem *scts = &xtnData->msg.signedCertTimestamps;
     PORT_Assert(!scts->data && !scts->len);
 
     if (!data->len) {

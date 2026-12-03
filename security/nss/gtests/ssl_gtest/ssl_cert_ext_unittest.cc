@@ -4,7 +4,9 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this file,
  * You can obtain one at http://mozilla.org/MPL/2.0/. */
 
+#include "secerr.h"
 #include "ssl.h"
+#include "sslexp.h"
 #include "sslerr.h"
 #include "sslproto.h"
 
@@ -101,6 +103,146 @@ TEST_P(TlsConnectGeneric, SignedCertificateTimestampsSuccess) {
   Connect();
 
   timestamps_extractor.assertTimestamps(kSctBuffer);
+}
+
+TEST_P(TlsConnectGenericPre13, SignedCertificateTimestampsResumed) {
+  ConfigureSessionCache(RESUME_SESSIONID, RESUME_SESSIONID);
+  EnsureTlsSetup();
+  EXPECT_TRUE(
+      server_->ConfigServerCert(TlsAgent::kServerRsa, true, &kExtraSctData));
+  client_->SetOption(SSL_ENABLE_SIGNED_CERT_TIMESTAMPS, PR_TRUE);
+  Connect();
+
+  Reset();
+  EnsureTlsSetup();
+  EXPECT_TRUE(
+      server_->ConfigServerCert(TlsAgent::kServerRsa, true, &kExtraSctData));
+  client_->SetOption(SSL_ENABLE_SIGNED_CERT_TIMESTAMPS, PR_TRUE);
+  auto capture = MakeTlsFilter<TlsExtensionCapture>(
+      server_, ssl_signed_cert_timestamp_xtn);
+  ExpectResumption(RESUME_SESSIONID);
+  Connect();
+  EXPECT_TRUE(capture->captured());
+  const SECItem* scts = SSL_PeerSignedCertTimestamps(client_->ssl_fd());
+  ASSERT_NE(nullptr, scts);
+  EXPECT_EQ(kSctBuffer, DataBuffer(scts->data, scts->len));
+}
+
+// Replaces the first byte of the end-entity certificate, so that the client
+// fails to parse it after processing the certificate entry's extensions.
+class TlsCorruptLeafCertFilter : public TlsHandshakeFilter {
+ public:
+  TlsCorruptLeafCertFilter(const std::shared_ptr<TlsAgent>& a)
+      : TlsHandshakeFilter(a, {kTlsHandshakeCertificate}) {}
+
+ protected:
+  PacketFilter::Action FilterHandshake(const HandshakeHeader& header,
+                                       const DataBuffer& input,
+                                       DataBuffer* output) override {
+    uint32_t ctx_len;
+    EXPECT_TRUE(input.Read(0, 1, &ctx_len));
+    size_t offset = 1 + ctx_len + 3 + 3;
+    if (input.len() <= offset) {
+      ADD_FAILURE() << "Certificate message too short";
+      return KEEP;
+    }
+    *output = input;
+    output->data()[offset] = 0x04;
+    return CHANGE;
+  }
+};
+
+TEST_P(TlsConnectTls13, SignedCertificateTimestampsBadCertificate) {
+  EnsureTlsSetup();
+  EXPECT_TRUE(
+      server_->ConfigServerCert(TlsAgent::kServerRsa, true, &kExtraSctData));
+  client_->SetOption(SSL_ENABLE_SIGNED_CERT_TIMESTAMPS, PR_TRUE);
+  auto filter = MakeTlsFilter<TlsCorruptLeafCertFilter>(server_);
+  filter->EnableDecryption();
+  ConnectExpectAlert(client_, kTlsAlertBadCertificate);
+  client_->CheckErrorCode(SEC_ERROR_BAD_DER);
+  server_->CheckErrorCode(SSL_ERROR_BAD_CERT_ALERT);
+}
+
+static SECStatus XorCertCompEncode(const SECItem* input, SECItem* output) {
+  if (SECITEM_CopyItem(NULL, output, input) != SECSuccess) {
+    return SECFailure;
+  }
+  for (size_t i = 0; i < output->len; i++) {
+    output->data[i] ^= 0x55;
+  }
+  return SECSuccess;
+}
+
+static SECStatus XorCertCompDecode(const SECItem* input, uint8_t* output,
+                                   size_t outputLen,
+                                   size_t* receivedOutputLen) {
+  if (input->len != outputLen) {
+    return SECFailure;
+  }
+  for (size_t i = 0; i < outputLen; i++) {
+    output[i] = input->data[i] ^ 0x55;
+  }
+  *receivedOutputLen = outputLen;
+  return SECSuccess;
+}
+
+// The timestamps are parsed out of the decompressed certificate, which is
+// freed once it has been handled; check they were copied out first.
+TEST_F(TlsConnectStreamTls13,
+       SignedCertificateTimestampsCompressedCertificate) {
+  EnsureTlsSetup();
+  EXPECT_TRUE(
+      server_->ConfigServerCert(TlsAgent::kServerRsa, true, &kExtraSctData));
+  client_->SetOption(SSL_ENABLE_SIGNED_CERT_TIMESTAMPS, PR_TRUE);
+  SSLCertificateCompressionAlgorithm alg = {0xff01, "xor", XorCertCompEncode,
+                                            XorCertCompDecode};
+  EXPECT_EQ(SECSuccess,
+            SSLExp_SetCertificateCompressionAlgorithm(server_->ssl_fd(), alg));
+  EXPECT_EQ(SECSuccess,
+            SSLExp_SetCertificateCompressionAlgorithm(client_->ssl_fd(), alg));
+  SignedCertificateTimestampsExtractor timestamps_extractor(client_);
+
+  Connect();
+
+  timestamps_extractor.assertTimestamps(kSctBuffer);
+}
+
+// Decodes, then replaces the first byte of the end-entity certificate.
+static SECStatus XorCertCompDecodeCorruptLeaf(const SECItem* input,
+                                              uint8_t* output, size_t outputLen,
+                                              size_t* receivedOutputLen) {
+  if (input->len != outputLen || outputLen == 0) {
+    return SECFailure;
+  }
+  for (size_t i = 0; i < outputLen; i++) {
+    output[i] = input->data[i] ^ 0x55;
+  }
+  size_t offset = 1 + output[0] + 3 + 3;
+  if (offset >= outputLen) {
+    return SECFailure;
+  }
+  output[offset] = 0x04;
+  *receivedOutputLen = outputLen;
+  return SECSuccess;
+}
+
+TEST_F(TlsConnectStreamTls13,
+       SignedCertificateTimestampsBadCompressedCertificate) {
+  EnsureTlsSetup();
+  EXPECT_TRUE(
+      server_->ConfigServerCert(TlsAgent::kServerRsa, true, &kExtraSctData));
+  client_->SetOption(SSL_ENABLE_SIGNED_CERT_TIMESTAMPS, PR_TRUE);
+  SSLCertificateCompressionAlgorithm alg = {0xff01, "corrupting xor",
+                                            XorCertCompEncode,
+                                            XorCertCompDecodeCorruptLeaf};
+  EXPECT_EQ(SECSuccess,
+            SSLExp_SetCertificateCompressionAlgorithm(server_->ssl_fd(), alg));
+  EXPECT_EQ(SECSuccess,
+            SSLExp_SetCertificateCompressionAlgorithm(client_->ssl_fd(), alg));
+  ConnectExpectAlert(client_, kTlsAlertBadCertificate);
+  client_->CheckErrorCode(SEC_ERROR_BAD_DER);
+  server_->CheckErrorCode(SSL_ERROR_BAD_CERT_ALERT);
 }
 
 // Test SSL_PeerSignedCertTimestamps returning zero-length SECItem

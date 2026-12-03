@@ -38,16 +38,3 @@ sqlite3\.c:
 # which can no longer succeed once the object has left the slot hash. See the
 # comments in sftk_DeleteObject() and sftk_ClearSession() in pkcs11u.c.
 sftk_DestroySession .*/pkcs11u\.c
-
-# --- Transient parse views into handshake buffers (lib/ssl) -----------------
-# These are SECItem/pointer views into a buffer that is parsed and consumed
-# synchronously; the view is never read after the buffer is released. In the
-# gather-buffer case the release is debug-only instrumentation
-# (#ifdef DEBUG sslBuffer_Clear(&ss->gs.buf) in ssl3_HandleRecord), so nothing
-# dangles in a release build at all. Matched by where the target buffer was
-# allocated, which is stable.
-#   any ssl buffer released with sslBuffer_Clear (notably the record gather
-#   buffer ss->gs.buf, which the DEBUG build clears eagerly in ssl3_HandleRecord):
-sslBuffer_Clear
-#   the decoded inner ClientHello (ECH), freed after it is parsed:
-tls13_UnencodeChInner

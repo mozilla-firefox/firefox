@@ -15,7 +15,12 @@ task-defaults:
     worker:
         docker-image: {in-tree: builds}
         max-run-time: 10800
+        artifacts:
+            - type: file
+              path: /builds/worker/artifacts/output.log
+              name: public/output.log
         env:
+            LOGFILE: /builds/worker/artifacts/output.log
             TC_PARENT_TASK_ID: {task-reference: "<build>"}
             NSS_CYCLES: standard
             NSS_DANGLING: "1"

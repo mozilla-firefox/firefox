@@ -22,6 +22,23 @@ static SECStatus dtls_SendSavedWriteData(sslSocket *ss);
 static void dtls_FinishedTimerCb(sslSocket *ss);
 static void dtls_CancelAllTimers(sslSocket *ss);
 
+/* The clock the DTLS timers run on. A socket with a time function set
+ * (SSL_SetTimeFunc) has its timers driven by that function, so whoever
+ * controls the socket's notion of time also controls retransmission;
+ * otherwise the monotonic interval clock is used as before. The conversion
+ * truncates last so that differences stay correct across the wrap. */
+static PRIntervalTime
+dtls_Now(const sslSocket *ss)
+{
+    PRUint64 ms;
+
+    if (!ss->now) {
+        return PR_IntervalNow();
+    }
+    ms = (PRUint64)ss->now(ss->nowArg) / PR_USEC_PER_MSEC;
+    return (PRIntervalTime)(ms * PR_TicksPerSecond() / PR_MSEC_PER_SEC);
+}
+
 /* -28 adjusts for the IP/UDP header */
 static const PRUint16 COMMON_MTU_VALUES[] = {
     1500 - 28, /* Ethernet MTU */
@@ -201,7 +218,7 @@ dtls_RetransmitDetected(sslSocket *ss)
          * retransmit wars after packet loss.
          * This is not in RFC 5346 but it should be.
          */
-        if ((PR_IntervalNow() - rtTimer->started) >
+        if ((dtls_Now(ss) - rtTimer->started) >
             (rtTimer->timeout / 4)) {
             SSL_TRC(30,
                     ("%d: SSL3[%d]: Shortcutting retransmit timer",
@@ -216,7 +233,7 @@ dtls_RetransmitDetected(sslSocket *ss)
                     ("%d: SSL3[%d]: Ignoring retransmission: "
                      "last retransmission %dms ago, suppressed for %dms",
                      SSL_GETPID(), ss->fd,
-                     PR_IntervalNow() - rtTimer->started,
+                     dtls_Now(ss) - rtTimer->started,
                      rtTimer->timeout / 4));
         }
     } else if (hdTimer->cb == dtls_FinishedTimerCb) {
@@ -628,7 +645,7 @@ dtls_RetransmitTimerExpiredCb(sslSocket *ss)
             timer->timeout = DTLS_RETRANSMIT_MAX_MS;
         }
 
-        timer->started = PR_IntervalNow();
+        timer->started = dtls_Now(ss);
         timer->cb = dtls_RetransmitTimerExpiredCb;
 
         SSL_TRC(30,
@@ -932,7 +949,7 @@ dtls_StartTimer(sslSocket *ss, dtlsTimer *timer, PRUint32 time, DTLSTimerCb cb)
     SSL_TRC(10, ("%d: SSL3[%d]: %s dtls_StartTimer %s timeout=%d",
                  SSL_GETPID(), ss->fd, SSL_ROLE(ss), timer->label, time));
 
-    timer->started = PR_IntervalNow();
+    timer->started = dtls_Now(ss);
     timer->timeout = time;
     timer->cb = cb;
     return SECSuccess;
@@ -941,7 +958,7 @@ dtls_StartTimer(sslSocket *ss, dtlsTimer *timer, PRUint32 time, DTLSTimerCb cb)
 SECStatus
 dtls_RestartTimer(sslSocket *ss, dtlsTimer *timer)
 {
-    timer->started = PR_IntervalNow();
+    timer->started = dtls_Now(ss);
     return SECSuccess;
 }
 
@@ -1037,7 +1054,7 @@ dtls_CheckTimer(sslSocket *ss)
             continue;
         }
 
-        if ((PR_IntervalNow() - timer->started) >=
+        if ((dtls_Now(ss) - timer->started) >=
             PR_MillisecondsToInterval(timer->timeout)) {
             /* Timer has expired */
             DTLSTimerCb cb = timer->cb;
@@ -1303,7 +1320,7 @@ DTLS_GetHandshakeTimeout(PRFileDesc *socket, PRIntervalTime *timeout)
 {
     sslSocket *ss = NULL;
     PRBool found = PR_FALSE;
-    PRIntervalTime now = PR_IntervalNow();
+    PRIntervalTime now;
     PRIntervalTime to;
     unsigned int i;
 
@@ -1320,6 +1337,7 @@ DTLS_GetHandshakeTimeout(PRFileDesc *socket, PRIntervalTime *timeout)
         PORT_SetError(SEC_ERROR_INVALID_ARGS);
         return SECFailure;
     }
+    now = dtls_Now(ss);
 
     for (i = 0; i < PR_ARRAY_SIZE(ss->ssl3.hs.timers); ++i) {
         PRIntervalTime elapsed;

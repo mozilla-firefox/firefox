@@ -209,7 +209,7 @@ void Poller::Cancel(Event event, std::shared_ptr<DummyPrSocket>& adapter) {
 
 void Poller::SetTimer(uint32_t timer_ms, PollTarget* target, PollCallback cb,
                       std::shared_ptr<Timer>* timer) {
-  auto t = std::make_shared<Timer>(PR_Now() + timer_ms * 1000, target, cb);
+  auto t = std::make_shared<Timer>(now_ + timer_ms * 1000, target, cb);
   timers_.push(t);
   if (timer) *timer = t;
 }
@@ -219,21 +219,7 @@ bool Poller::Poll() {
     std::cerr << "Poll() waiters = " << waiters_.size()
               << " timers = " << timers_.size() << std::endl;
   }
-  PRIntervalTime timeout = PR_INTERVAL_NO_TIMEOUT;
-  PRTime now = PR_Now();
   bool fired = false;
-
-  // Figure out the timer for the select.
-  if (!timers_.empty()) {
-    auto first_timer = timers_.top();
-    if (now >= first_timer->deadline_) {
-      // Timer expired.
-      timeout = PR_INTERVAL_NO_WAIT;
-    } else {
-      timeout =
-          PR_MillisecondsToInterval((first_timer->deadline_ - now) / 1000);
-    }
-  }
 
   for (auto it = waiters_.begin(); it != waiters_.end(); ++it) {
     auto& waiter = it->second;
@@ -250,20 +236,26 @@ bool Poller::Poll() {
     }
   }
 
-  if (fired) timeout = PR_INTERVAL_NO_WAIT;
+  // Drop cancelled timers so they neither move the clock nor count as work.
+  while (!timers_.empty() && !timers_.top()->callback_) {
+    timers_.pop();
+  }
 
-  // Can't wait forever and also have nothing readable now.
-  if (timeout == PR_INTERVAL_NO_TIMEOUT) return false;
+  if (!fired) {
+    // Nothing is readable and nothing is pending: no amount of waiting
+    // would change that.
+    if (timers_.empty()) return false;
 
-  // Sleep.
-  if (timeout != PR_INTERVAL_NO_WAIT) {
-    PR_Sleep(timeout);
+    // Nothing is readable, so the next thing that can happen is a timer.
+    // Run the clock forward to it rather than sleeping.
+    if (now_ < timers_.top()->deadline_) {
+      now_ = timers_.top()->deadline_;
+    }
   }
 
   // Now process anything that timed out.
-  now = PR_Now();
   while (!timers_.empty()) {
-    if (now < timers_.top()->deadline_) break;
+    if (now_ < timers_.top()->deadline_) break;
 
     auto timer = timers_.top();
     timers_.pop();

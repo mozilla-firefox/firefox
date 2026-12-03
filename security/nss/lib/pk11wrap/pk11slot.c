@@ -1370,7 +1370,7 @@ PK11_InitToken(PK11SlotInfo *slot)
     SECStatus rv;
     PRStatus status;
     NSSToken *nssToken;
-    CK_TOKEN_INFO tokenInfo = {};
+    CK_TOKEN_INFO tokenInfo = { 0 };
 
     /* set the slot flags to the current token values */
     if (!slot->isThreadSafe)
@@ -2091,7 +2091,7 @@ PK11_NeedUserInit(PK11SlotInfo *slot)
     // See if another process has initialized this token since its information
     // was cached.
     if (needUserInit) {
-        CK_TOKEN_INFO tokenInfo = {};
+        CK_TOKEN_INFO tokenInfo = { 0 };
         if (PK11_GetTokenInfo(slot, &tokenInfo) == SECSuccess) {
             pk11_SetTokenInfo(slot, &tokenInfo);
             return (slot->tokenInfo.flags & CKF_USER_PIN_INITIALIZED) ? PR_FALSE : PR_TRUE;

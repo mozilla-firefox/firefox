@@ -491,6 +491,35 @@ TEST_P(TlsAgentEchTest, EchConfigRejectEmptyPublicName) {
   ASSERT_FALSE(filter->captured());
 }
 
+TEST_P(TlsAgentEchTest, EchConfigRejectEmptyPublicKey) {
+  EnsureInit();
+  ScopedSECKEYPublicKey pub;
+  ScopedSECKEYPrivateKey priv;
+  DataBuffer echconfig;
+  TlsConnectTestBase::GenerateEchConfig(HpkeDhKemX25519Sha256, kDefaultSuites,
+                                        kPublicName, 100, echconfig, pub, priv);
+
+  // The public key length prefix follows the ECHConfigList length (2), the
+  // version (2), the ECHConfig length (2), config_id (1) and kem_id (2).
+  static const size_t kKeyLenOffset = 9;
+  uint32_t list_len, config_len, key_len;
+  ASSERT_TRUE(echconfig.Read(0, 2, &list_len));
+  ASSERT_TRUE(echconfig.Read(4, 2, &config_len));
+  ASSERT_TRUE(echconfig.Read(kKeyLenOffset, 2, &key_len));
+  ASSERT_LT(0U, key_len);
+
+  const size_t tail_offset = kKeyLenOffset + 2 + key_len;
+  DataBuffer stripped;
+  size_t i = stripped.Write(0, echconfig.data(), kKeyLenOffset);
+  i = stripped.Write(i, 0U, 2);
+  stripped.Write(i, echconfig.data() + tail_offset,
+                 echconfig.len() - tail_offset);
+  stripped.Write(0, list_len - key_len, 2);
+  stripped.Write(4, config_len - key_len, 2);
+
+  InstallEchConfig(stripped, SSL_ERROR_RX_MALFORMED_ECH_CONFIG);
+}
+
 TEST_F(TlsConnectStreamTls13, EchAcceptIgnoreSingleUnknownSuite) {
   EnsureTlsSetup();
   DataBuffer echconfig;

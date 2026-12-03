@@ -982,6 +982,7 @@ ResponderID(OCSPResponseContext& context)
     if (ENCODING_FAILED(contents)) {
       return ByteString();
     }
+    contents.append(context.trailingResponderKeyHashData);
     responderIDType = 2; // byKey
   }
 

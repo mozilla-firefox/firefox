@@ -149,8 +149,17 @@ class Poller {
                 std::shared_ptr<Timer>* handle);
   bool Poll();
 
+  // The clock that timers and (through SSL_SetTimeFunc) the sockets under
+  // test run on. It only moves when a test advances it or when Poll() has
+  // nothing readable and runs it forward to the next timer, so the outcome
+  // of a test does not depend on how fast the process runs.
+  PRTime Now() const { return now_; }
+  void SetTime(PRTime now) { now_ = now; }
+  void AdvanceTime(PRTime usec) { now_ += usec; }
+  static PRTime TimeFunc(void* arg) { return Instance()->Now(); }
+
  private:
-  Poller() : waiters_(), timers_() {}
+  Poller() : waiters_(), timers_(), now_(PR_Now()) {}
   ~Poller() {}
 
   class Waiter {
@@ -180,6 +189,7 @@ class Poller {
   std::priority_queue<std::shared_ptr<Timer>,
                       std::vector<std::shared_ptr<Timer>>, TimerComparator>
       timers_;
+  PRTime now_;
 };
 
 }  // namespace nss_test

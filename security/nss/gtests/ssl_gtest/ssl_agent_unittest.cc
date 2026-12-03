@@ -204,6 +204,34 @@ TEST_F(TlsAgentStreamTestClient, Set0RttOptionThenRead) {
                  SSL_ERROR_RX_UNEXPECTED_APPLICATION_DATA);
 }
 
+// A client whose ClientHello could not be sent must not later decide that its
+// handshake is complete and write application data in the clear.
+TEST_F(TlsAgentStreamTestClient, WriteAfterClientHelloFailure) {
+  EnsureInit();
+  agent_->SetVersionRange(SSL_LIBRARY_VERSION_TLS_1_2,
+                          SSL_LIBRARY_VERSION_TLS_1_3);
+  agent_->StartConnect();
+  agent_->DisableAllCiphers();
+  agent_->ExpectReceiveAlert(kTlsAlertUnrecognizedName, kTlsAlertWarning);
+  auto recorder =
+      MakeTlsFilter<TlsRecordRecorder>(agent_, ssl_ct_application_data);
+
+  static const char kSecret[] = "TOP SECRET";
+  EXPECT_EQ(-1, PR_Write(agent_->ssl_fd(), kSecret, strlen(kSecret)));
+  EXPECT_EQ(SSL_ERROR_NO_CIPHERS_SUPPORTED, PORT_GetError());
+
+  static const uint8_t kWarningAlert[] = {kTlsAlertWarning,
+                                          kTlsAlertUnrecognizedName};
+  DataBuffer alert;
+  MakeRecord(ssl_ct_alert, SSL_LIBRARY_VERSION_TLS_1_0, kWarningAlert,
+             PR_ARRAY_SIZE(kWarningAlert), &alert);
+  agent_->adapter()->PacketReceived(alert);
+
+  EXPECT_EQ(-1, PR_Write(agent_->ssl_fd(), kSecret, strlen(kSecret)));
+  EXPECT_EQ(SSL_ERROR_HANDSHAKE_NOT_COMPLETED, PORT_GetError());
+  EXPECT_EQ(0U, recorder->count());
+}
+
 // The server is allowing 0-RTT but the client doesn't offer it,
 // so trial decryption isn't engaged and 0-RTT messages cause
 // an error.

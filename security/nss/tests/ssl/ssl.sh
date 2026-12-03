@@ -923,33 +923,136 @@ ssl_policy_pkix_ocsp()
   #verbose="-v"
   html_head "Check that OCSP doesn't break if we disable sha1 $NORM_EXT - server $SERVER_MODE/client $CLIENT_MODE"
 
-  testname=""
+  testname="OCSP response signed by a SHA-1 self-signed root, SHA-1 disallowed"
 
-  if [ ! -f "${P_R_SERVERDIR}/pkcs11.txt" ] ; then
-      html_failed "${SCRIPTNAME}: ${P_R_SERVERDIR} is not initialized"
-      return 1;
+  OCSP_DIR=../pkix_ocsp
+  OCSP_PORT=`expr ${PORT} + 10`
+  # Use a literal loopback address so that neither vfyserv nor the OCSP
+  # client has to resolve a hostname; localhost.localdomain does not resolve
+  # on the Windows workers.
+  OCSP_HOST=127.0.0.1
+  OCSP_URL="http://${OCSP_HOST}:${OCSP_PORT}/ocsp"
+  OCSP_HTTPPID=${OCSP_DIR}/httpserv.pid
+  OCSP_CU_DATA=${OCSP_DIR}/cu_data
+  OCSP_OUT=${OCSP_DIR}/vfyserv.out
+
+  rm -rf ${OCSP_DIR}
+  mkdir -p ${OCSP_DIR}/ca ${OCSP_DIR}/server ${OCSP_DIR}/client
+  RET=0
+  for dir in ca server client; do
+      ${BINDIR}/certutil -N -d ${OCSP_DIR}/${dir} -f ${R_PWFILE} || RET=1
+  done
+
+  # The root is self-signed with SHA-1. It issues the intermediate, so it is
+  # also the signer of the OCSP response for the intermediate.
+  CU_CA_EXT="5
+6
+9
+n
+y
+-1
+n
+"
+  CU_AIA_EXT="2
+7
+${OCSP_URL}
+0
+n
+n
+"
+  echo "${CU_CA_EXT}" > ${OCSP_CU_DATA}
+  ${BINDIR}/certutil -S -x -d ${OCSP_DIR}/ca -n OcspRoot \
+      -s "CN=OCSP SHA-1 Root, O=BOGUS NSS, C=US" -t "CTu,CTu,CTu" \
+      -k ec -q nistp256 -Z SHA1 -v 60 -m 1 -1 -2 \
+      -f ${R_PWFILE} -z ${R_NOISE_FILE} < ${OCSP_CU_DATA} > /dev/null || RET=1
+  ${BINDIR}/certutil -L -d ${OCSP_DIR}/ca -n OcspRoot -r \
+      -o ${OCSP_DIR}/root.der || RET=1
+
+  ${BINDIR}/certutil -R -d ${OCSP_DIR}/ca \
+      -s "CN=OCSP Intermediate, O=BOGUS NSS, C=US" -k ec -q nistp256 \
+      -f ${R_PWFILE} -z ${R_NOISE_FILE} -o ${OCSP_DIR}/int.req || RET=1
+  echo "${CU_CA_EXT}${CU_AIA_EXT}" > ${OCSP_CU_DATA}
+  ${BINDIR}/certutil -C -d ${OCSP_DIR}/ca -c OcspRoot -Z SHA256 -v 60 -m 2 \
+      -1 -2 --extAIA -f ${R_PWFILE} -i ${OCSP_DIR}/int.req \
+      -o ${OCSP_DIR}/int.der < ${OCSP_CU_DATA} > /dev/null || RET=1
+  ${BINDIR}/certutil -A -d ${OCSP_DIR}/ca -n OcspInt -t "CTu,CTu,CTu" \
+      -f ${R_PWFILE} -i ${OCSP_DIR}/int.der || RET=1
+
+  ${BINDIR}/certutil -R -d ${OCSP_DIR}/server \
+      -s "CN=${OCSP_HOST}, O=BOGUS NSS, C=US" -k ec -q nistp256 \
+      -f ${R_PWFILE} -z ${R_NOISE_FILE} -o ${OCSP_DIR}/server.req || RET=1
+  echo "${CU_AIA_EXT}" > ${OCSP_CU_DATA}
+  ${BINDIR}/certutil -C -d ${OCSP_DIR}/ca -c OcspInt -Z SHA256 -v 60 -m 3 \
+      --extAIA --extSAN "ip:${OCSP_HOST}" -f ${R_PWFILE} -i ${OCSP_DIR}/server.req \
+      -o ${OCSP_DIR}/server.der < ${OCSP_CU_DATA} > /dev/null || RET=1
+  ${BINDIR}/certutil -A -d ${OCSP_DIR}/server -n OcspRoot -t "C,," \
+      -f ${R_PWFILE} -i ${OCSP_DIR}/root.der || RET=1
+  ${BINDIR}/certutil -A -d ${OCSP_DIR}/server -n OcspInt -t ",," \
+      -f ${R_PWFILE} -i ${OCSP_DIR}/int.der || RET=1
+  ${BINDIR}/certutil -A -d ${OCSP_DIR}/server -n OcspServer -t "u,u,u" \
+      -f ${R_PWFILE} -i ${OCSP_DIR}/server.der || RET=1
+  ${BINDIR}/certutil -A -d ${OCSP_DIR}/client -n OcspRoot -t "C,," \
+      -f ${R_PWFILE} -i ${OCSP_DIR}/root.der || RET=1
+
+  echo "update=`date -u '+%Y%m%d%H%M%SZ'`" > ${OCSP_CU_DATA}
+  echo "nextupdate=`expr \`date -u '+%Y'\` + 1``date -u '+%m%d%H%M%SZ'`" >> ${OCSP_CU_DATA}
+  for ca in OcspRoot OcspInt; do
+      ${BINDIR}/crlutil -G -d ${OCSP_DIR}/ca -n ${ca} -f ${R_PWFILE} \
+          -o ${OCSP_DIR}/${ca}.crl < ${OCSP_CU_DATA} > /dev/null || RET=1
+  done
+
+  if [ ${RET} -ne 0 ]; then
+      html_failed "${testname}: creating certificates"
+      html "</TABLE><BR>"
+      return 1
   fi
 
-  echo "Saving pkcs11.txt"
-  cp ${P_R_SERVERDIR}/pkcs11.txt ${P_R_SERVERDIR}/pkcs11.txt.sav
+  echo "httpserv -D -p ${OCSP_PORT} -A OcspRoot -C ${OCSP_DIR}/OcspRoot.crl \\"
+  echo "         -A OcspInt -C ${OCSP_DIR}/OcspInt.crl -O all -d ${OCSP_DIR}/ca \\"
+  echo "         -f ${R_PWFILE} -i ${OCSP_HTTPPID} &"
+  ${PROFTOOL} ${BINDIR}/httpserv -D -p ${OCSP_PORT} \
+      -A OcspRoot -C ${OCSP_DIR}/OcspRoot.crl \
+      -A OcspInt -C ${OCSP_DIR}/OcspInt.crl -O all -d ${OCSP_DIR}/ca \
+      -f ${R_PWFILE} -i ${OCSP_HTTPPID} &
+  SHELL_OCSP_HTTPPID=$!
+  echo "tstclnt -4 -p ${OCSP_PORT} -h ${OCSP_HOST} -q"
+  ${BINDIR}/tstclnt -4 -p ${OCSP_PORT} -h ${OCSP_HOST} -q
+  if [ $? -ne 0 ]; then
+      sleep 5
+      ${BINDIR}/tstclnt -4 -p ${OCSP_PORT} -h ${OCSP_HOST} -q ||
+          html_failed "${testname}: waiting for httpserv"
+  fi
 
-  # Disallow sha1 explicitly. This will test if we are trying to verify the sha1 signature
-  # on the GlobalSign root during OCSP processing
-  setup_policy "disallow=sha1" ${P_R_SERVERDIR}
+  echo "selfserv -D -p ${PORT} -d ${OCSP_DIR}/server -n OcspServer -w nss \\"
+  echo "         -i ${R_SERVERPID} &"
+  ${PROFTOOL} ${BINDIR}/selfserv -D -p ${PORT} -d ${OCSP_DIR}/server \
+      -n OcspServer -w nss -i ${R_SERVERPID} &
+  SHELL_SERVERPID=$!
+  wait_for_selfserv
+
+  setup_policy "disallow=sha1" ${OCSP_DIR}/client
   RET_EXP=0
-  echo " vfyserv -o wrong.host.badssl.com -d ${P_R_SERVERDIR} 2>&1 | tee ${P_R_SERVERDIR}/vfy.out"
-  vfyserv -o wrong.host.badssl.com -d ${P_R_SERVERDIR} 2>&1 | tee ${P_R_SERVERDIR}/vfy.out
-  # make sure we have the domain mismatch, not bad signature error
-  echo "grep -E '12276|5961' ${P_R_SERVERDIR}/vfy.out"
-  grep -E '12276|5961' ${P_R_SERVERDIR}/vfy.out
+  echo "vfyserv -o -p ${PORT} -d ${OCSP_DIR}/client ${OCSP_HOST}"
+  ${PROFTOOL} ${BINDIR}/vfyserv -o -p ${PORT} -d ${OCSP_DIR}/client \
+      ${OCSP_HOST} > ${OCSP_OUT} 2>&1
+  cat ${OCSP_OUT}
+  grep "Handshake Complete" ${OCSP_OUT} > /dev/null
   RET=$?
   html_msg $RET $RET_EXP "${testname}" \
            "produced a returncode of $RET, expected is $RET_EXP"
 
-  cp ${P_R_SERVERDIR}/pkcs11.txt.sav ${P_R_SERVERDIR}/pkcs11.txt
+  kill_selfserv
+
+  echo "trying to kill httpserv with PID `cat ${OCSP_HTTPPID}` at `date`"
+  safe_kill `cat ${OCSP_HTTPPID}` ${SHELL_OCSP_HTTPPID}
+  if [ "${OS_ARCH}" = "Linux" ]; then
+      until ${BINDIR}/httpserv -b -p ${OCSP_PORT} 2>/dev/null; do
+          sleep 1
+      done
+  fi
+  html_detect_core_force "kill_httpserv core detection step"
 
   html "</TABLE><BR>"
-
 }
 
 ############################## ssl_policy_selfserv #####################

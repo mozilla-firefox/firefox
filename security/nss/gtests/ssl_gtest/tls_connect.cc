@@ -220,14 +220,10 @@ void TlsConnectTestBase::RestoreAlgorithmPolicy() {
   }
 }
 
-PRTime TlsConnectTestBase::TimeFunc(void* arg) {
-  return *reinterpret_cast<PRTime*>(arg);
-}
-
 void TlsConnectTestBase::SetUp() {
   SSL_ConfigServerSessionIDCache(1024, 0, 0, g_working_dir_path.c_str());
   SSLInt_ClearSelfEncryptKey();
-  now_ = PR_Now();
+  Poller::Instance()->SetTime(PR_Now());
   ResetAntiReplay(kAntiReplayWindow);
   ClearStats();
   SaveAlgorithmPolicy();
@@ -256,7 +252,7 @@ void TlsConnectTestBase::Init() {
 void TlsConnectTestBase::ResetAntiReplay(PRTime window) {
   SSLAntiReplayContext* p_anti_replay = nullptr;
   EXPECT_EQ(SECSuccess,
-            SSL_CreateAntiReplayContext(now_, window, 1, 3, &p_anti_replay));
+            SSL_CreateAntiReplayContext(now(), window, 1, 3, &p_anti_replay));
   EXPECT_NE(nullptr, p_anti_replay);
   anti_replay_.reset(p_anti_replay);
 }
@@ -402,10 +398,6 @@ void TlsConnectTestBase::EnsureTlsSetup() {
   EXPECT_TRUE(client_->EnsureTlsSetup(
       client_model_ ? client_model_->ssl_fd().get() : nullptr));
   server_->SetAntiReplayContext(anti_replay_);
-  EXPECT_EQ(SECSuccess, SSL_SetTimeFunc(client_->ssl_fd(),
-                                        TlsConnectTestBase::TimeFunc, &now_));
-  EXPECT_EQ(SECSuccess, SSL_SetTimeFunc(server_->ssl_fd(),
-                                        TlsConnectTestBase::TimeFunc, &now_));
 }
 
 void TlsConnectTestBase::Handshake() {
@@ -991,14 +983,12 @@ void TlsConnectTestBase::ShiftDtlsTimers() {
 
   if (time_shift != PR_INTERVAL_NO_TIMEOUT) {
     AdvanceTime(PR_IntervalToMicroseconds(time_shift));
-    EXPECT_EQ(SECSuccess,
-              SSLInt_ShiftDtlsTimers(client_->ssl_fd(), time_shift));
-    EXPECT_EQ(SECSuccess,
-              SSLInt_ShiftDtlsTimers(server_->ssl_fd(), time_shift));
   }
 }
 
-void TlsConnectTestBase::AdvanceTime(PRTime time_shift) { now_ += time_shift; }
+void TlsConnectTestBase::AdvanceTime(PRTime time_shift) {
+  Poller::Instance()->AdvanceTime(time_shift);
+}
 
 // Advance time by a full anti-replay window.
 void TlsConnectTestBase::RolloverAntiReplay() {

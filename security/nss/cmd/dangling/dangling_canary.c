@@ -39,7 +39,8 @@ main(void)
         if (!p) {
             return 2;
         }
-        p[0] = (char)i;
+        /* Keep the allocator calls observable in optimized sanitizer builds. */
+        ((volatile char *)p)[0] = (char)i;
         free(p);
     }
 

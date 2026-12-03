@@ -2544,6 +2544,22 @@ ssl_InsertRecordHeader(const sslSocket *ss, ssl3CipherSpec *cwSpec,
     return SECSuccess;
 }
 
+/* Application data is only ever written under 0-RTT or application traffic
+ * keys. Epoch 0 carries no protection at all and, in TLS 1.3, epoch 2 carries
+ * handshake keys. The read side enforces the same rule. */
+static PRBool
+ssl_SpecAllowsApplicationData(const ssl3CipherSpec *spec)
+{
+    if (spec->epoch == TrafficKeyClearText) {
+        return PR_FALSE;
+    }
+    if (spec->version >= SSL_LIBRARY_VERSION_TLS_1_3 &&
+        spec->epoch == TrafficKeyHandshake) {
+        return PR_FALSE;
+    }
+    return PR_TRUE;
+}
+
 SECStatus
 ssl_ProtectRecord(sslSocket *ss, ssl3CipherSpec *cwSpec, SSLContentType ct,
                   const PRUint8 *pIn, PRUint32 contentLen, sslBuffer *wrBuf)
@@ -2560,6 +2576,12 @@ ssl_ProtectRecord(sslSocket *ss, ssl3CipherSpec *cwSpec, SSLContentType ct,
         SSL_TRC(3, ("%d: SSL[-]: write sequence number at limit 0x%0llx",
                     SSL_GETPID(), cwSpec->nextSeqNum));
         PORT_SetError(SSL_ERROR_TOO_MANY_RECORDS);
+        return SECFailure;
+    }
+
+    if (ct == ssl_ct_application_data &&
+        !ssl_SpecAllowsApplicationData(cwSpec)) {
+        PORT_SetError(SSL_ERROR_HANDSHAKE_NOT_COMPLETED);
         return SECFailure;
     }
 
@@ -2717,9 +2739,16 @@ ssl3_SendRecord(sslSocket *ss,
 
     if (ss->recordWriteCallback) {
         PRUint16 epoch;
+        PRBool allowed;
         ssl_GetSpecReadLock(ss);
         epoch = ss->ssl3.cwSpec->epoch;
+        allowed = ct != ssl_ct_application_data ||
+                  ssl_SpecAllowsApplicationData(ss->ssl3.cwSpec);
         ssl_ReleaseSpecReadLock(ss);
+        if (!allowed) {
+            PORT_SetError(SSL_ERROR_HANDSHAKE_NOT_COMPLETED);
+            return -1;
+        }
         rv = ss->recordWriteCallback(ss->fd, epoch, ct, pIn, nIn,
                                      ss->recordWriteCallbackArg);
         if (rv != SECSuccess) {
@@ -7552,8 +7581,6 @@ alert_loser:
     (void)SSL3_SendAlert(ss, alert_fatal, desc);
 
 loser:
-    /* Clean up the temporary pointer to the handshake buffer. */
-    ss->xtnData.signedCertTimestamps.len = 0;
     ssl_MapLowLevelError(errCode);
     return SECFailure;
 }
@@ -7763,10 +7790,9 @@ ssl3_HandleServerHelloPart2(sslSocket *ss, const SECItem *sidBytes,
         ssl3_ExtensionNegotiated(ss, ssl_extended_master_secret_xtn);
 
     /* Copy Signed Certificate Timestamps, if any. */
-    if (ss->xtnData.signedCertTimestamps.len) {
+    if (ss->xtnData.msg.signedCertTimestamps.len) {
         rv = SECITEM_CopyItem(NULL, &sid->u.ssl3.signedCertTimestamps,
-                              &ss->xtnData.signedCertTimestamps);
-        ss->xtnData.signedCertTimestamps.len = 0;
+                              &ss->xtnData.msg.signedCertTimestamps);
         if (rv != SECSuccess)
             goto loser;
     }
@@ -9641,8 +9667,6 @@ ssl3_HandleClientHello(sslSocket *ss, PRUint8 *b, PRUint32 length)
         rv = tls13_HandleClientHelloPart2(ss, &suites, sid,
                                           ss->ssl3.hs.echAccepted ? echInner->data : savedMsg,
                                           ss->ssl3.hs.echAccepted ? echInner->len : savedLen);
-        SECITEM_FreeItem(echInner, PR_TRUE);
-        echInner = NULL;
     } else {
         rv = ssl3_HandleClientHelloPart2(ss, &suites, sid,
                                          savedMsg, savedLen);
@@ -9651,12 +9675,18 @@ ssl3_HandleClientHello(sslSocket *ss, PRUint8 *b, PRUint32 length)
         errCode = PORT_GetError();
         goto loser;
     }
+    /* Drop anything pointing into the inner ClientHello before freeing it. */
+    ssl3_ClearExtensionDataViews(&ss->xtnData);
+    SECITEM_FreeItem(echInner, PR_TRUE);
     return SECSuccess;
 
 alert_loser:
     (void)SSL3_SendAlert(ss, level, desc);
 /* FALLTHRU */
 loser:
+    ssl3_DestroyRemoteExtensions(&ss->ssl3.hs.remoteExtensions);
+    ssl3_DestroyRemoteExtensions(&ss->ssl3.hs.echOuterExtensions);
+    ssl3_ClearExtensionDataViews(&ss->xtnData);
     SECITEM_FreeItem(echInner, PR_TRUE);
     PORT_SetError(errCode);
     return SECFailure;
@@ -13030,6 +13060,10 @@ ssl3_HandleHandshakeMessage(sslSocket *ss, PRUint8 *b, PRUint32 length,
             }
             break;
     }
+    /* Nothing may keep pointing into the message once it has been handled. */
+    ssl3_ClearExtensionDataViews(&ss->xtnData);
+    ssl3_DestroyRemoteExtensions(&ss->ssl3.hs.remoteExtensions);
+    ssl3_DestroyRemoteExtensions(&ss->ssl3.hs.echOuterExtensions);
     if (ss->version >= SSL_LIBRARY_VERSION_TLS_1_3 &&
         (epoch != ss->ssl3.crSpec->epoch) && !endOfRecord) {
         /* If we changed read cipher states, there must not be any

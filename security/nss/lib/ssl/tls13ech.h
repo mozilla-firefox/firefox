@@ -77,9 +77,7 @@ struct sslEchXtnStateStr {
     PRBool retryConfigsValid; /* Client: Extraction of retry_configss is allowed.
                                *  This is set once the handshake completes (having
                                *  verified to the ECHConfig public name). */
-    PRUint8 *hrrConfirmation; /* Client/Server: HRR Confirmation Location */
     PRBool receivedInnerXtn;  /* Server: Handled ECH Xtn with Inner Enum */
-    PRUint8 *payloadStart;    /* Server: Start of ECH Payload*/
 };
 
 SEC_BEGIN_PROTOS

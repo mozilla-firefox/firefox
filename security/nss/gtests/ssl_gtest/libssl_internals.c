@@ -203,25 +203,6 @@ void SSLInt_PrintCipherSpecs(const char* label, PRFileDesc* fd) {
   }
 }
 
-/* DTLS timers are separate from the time that the rest of the stack uses.
- * Force a timer expiry by backdating when all active timers were started.
- * We could set the remaining time to 0 but then backoff would not work properly
- * if we decide to test it. */
-SECStatus SSLInt_ShiftDtlsTimers(PRFileDesc* fd, PRIntervalTime shift) {
-  size_t i;
-  sslSocket* ss = ssl_FindSocket(fd);
-  if (!ss) {
-    return SECFailure;
-  }
-
-  for (i = 0; i < PR_ARRAY_SIZE(ss->ssl3.hs.timers); ++i) {
-    if (ss->ssl3.hs.timers[i].cb) {
-      ss->ssl3.hs.timers[i].started -= shift;
-    }
-  }
-  return SECSuccess;
-}
-
 /* Instead of waiting the ACK timer to expire, we send the ack immediately*/
 SECStatus SSLInt_SendImmediateACK(PRFileDesc* fd) {
   sslSocket* ss = ssl_FindSocket(fd);

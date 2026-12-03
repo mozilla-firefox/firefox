@@ -39,13 +39,13 @@ class Timeout : public PollTarget {
 
 }  // namespace nss_test
 
-#define WAIT_(expression, timeout) \
-  do {                             \
-    Timeout tm(timeout);           \
-    while (!(expression)) {        \
-      Poller::Instance()->Poll();  \
-      if (tm.timed_out()) break;   \
-    }                              \
+#define WAIT_(expression, timeout)            \
+  do {                                        \
+    Timeout tm(timeout);                      \
+    while (!(expression)) {                   \
+      if (!Poller::Instance()->Poll()) break; \
+      if (tm.timed_out()) break;              \
+    }                                         \
   } while (0)
 
 #define ASSERT_TRUE_WAIT(expression, timeout) \

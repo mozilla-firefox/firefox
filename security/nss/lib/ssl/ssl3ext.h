@@ -30,6 +30,18 @@ typedef struct {
     sslExtensionBuilderFunc ex_sender;
 } sslExtensionBuilder;
 
+/* Pointers into the handshake message that is being processed. These are not
+ * copies: they are only valid until that message has been handled, at which
+ * point ssl3_ClearExtensionDataViews() zeroes the whole struct. */
+typedef struct {
+    SECItem psk_ke_modes;         /* Server: psk_key_exchange_modes. */
+    SECItem pskBinder;            /* Server: the binder for the first PSK. */
+    SECItem cookie;               /* Server: HRR cookie. */
+    SECItem signedCertTimestamps; /* Client: copied into the sid once set up. */
+    PRUint8 *echPayloadStart;     /* Server: start of the ECH payload. */
+    PRUint8 *echHrrConfirmation;  /* Client: ECH confirmation in the HRR. */
+} TLSExtensionDataViews;
+
 struct TLSExtensionDataStr {
     /* registered callbacks that send server hello extensions */
     sslExtensionBuilder serverHelloSenders[SSL_MAX_EXTENSIONS];
@@ -49,27 +61,11 @@ struct TLSExtensionDataStr {
     PRBool ticketTimestampVerified;
     PRBool emptySessionTicket;
     PRBool sentSessionTicketInClientHello;
-    SECItem psk_ke_modes;
     PRUint32 max_early_data_size;
 
-    /* SNI Extension related data
-     * Names data is not coppied from the input buffer. It can not be
-     * used outside the scope where input buffer is defined and that
-     * is beyond ssl3_HandleClientHello function. */
+    /* SNI Extension related data */
     SECItem *sniNameArr;
     PRUint32 sniNameArrSize;
-
-    /* Signed Certificate Timestamps extracted from the TLS extension.
-     * (client only).
-     * This container holds a temporary pointer to the extension data,
-     * until a session structure (the sec.ci.sid of an sslSocket) is setup
-     * that can hold a permanent copy of the data
-     * (in sec.ci.sid.u.ssl3.signedCertTimestamps).
-     * The data pointed to by this structure is neither explicitly allocated
-     * nor copied: the pointer points to the handshake message buffer and is
-     * only valid in the scope of ssl3_HandleServerHello.
-     */
-    SECItem signedCertTimestamps;
 
     PRBool peerSupportsFfdheGroups; /* if the peer supports named ffdhe groups */
 
@@ -106,10 +102,8 @@ struct TLSExtensionDataStr {
     PRCList remoteKeyShares;    /* The other side's public keys (TLS 1.3) */
 
     /* The following are used by a TLS 1.3 server. */
-    SECItem pskBinder;                     /* The binder for the first PSK. */
     unsigned int pskBindersLen;            /* The length of the binders. */
     PRUint32 ticketAge;                    /* Used to accept early data. */
-    SECItem cookie;                        /* HRR Cookie. */
     const sslNamedGroupDef *selectedGroup; /* For HRR. */
     /* The application token contains a value that was passed to the client via
      * a session ticket, or the cookie in a HelloRetryRequest. */
@@ -142,6 +136,8 @@ struct TLSExtensionDataStr {
     /* The compression algorithm that will be used to encode certificates. */
     SSLCertificateCompressionAlgorithmID compressionAlg;
     PRBool certificateCompressionAdvertised;
+
+    TLSExtensionDataViews msg;
 };
 
 typedef struct TLSExtensionStr {
@@ -173,6 +169,7 @@ void ssl3_MoveRemoteExtensions(PRCList *dst, PRCList *src);
 void ssl3_InitExtensionData(TLSExtensionData *xtnData, const sslSocket *ss);
 void ssl3_DestroyExtensionData(TLSExtensionData *xtnData);
 void ssl3_ResetExtensionData(TLSExtensionData *xtnData, const sslSocket *ss);
+void ssl3_ClearExtensionDataViews(TLSExtensionData *xtnData);
 
 PRBool ssl3_ExtensionNegotiated(const sslSocket *ss, PRUint16 ex_type);
 PRBool ssl3_ExtensionAdvertised(const sslSocket *ss, PRUint16 ex_type);

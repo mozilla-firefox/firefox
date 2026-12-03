@@ -51,7 +51,7 @@ class TlsConnectTestBase : public ::testing::Test {
   virtual void SetUp();
   virtual void TearDown();
 
-  PRTime now() const { return now_; }
+  PRTime now() const { return Poller::Instance()->Now(); }
 
   // Initialize client and server.
   void Init();
@@ -208,12 +208,10 @@ class TlsConnectTestBase : public ::testing::Test {
   void CheckResumption(SessionResumptionMode expected);
   void CheckExtendedMasterSecret();
   void CheckEarlyDataAccepted();
-  static PRTime TimeFunc(void* arg);
 
   bool expect_extended_master_secret_;
   bool expect_early_data_accepted_;
   bool skip_version_checks_;
-  PRTime now_;
 
   // Track groups and make sure that there are no duplicates.
   class DuplicateGroupChecker {

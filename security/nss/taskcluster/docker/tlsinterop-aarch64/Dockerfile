@@ -56,7 +56,7 @@ RUN userdel ubuntu && \
     mkdir -p /builds/worker/workspace && \
     mkdir -p /builds/worker/artifacts && \
     chown -R $USER /builds/worker && \
-    pip install --break-system-packages tmt six && \
+    pip install --break-system-packages tmt==1.75.0 six && \
     echo '#!/bin/bash\n\nexit 0' >/usr/bin/fakedora && \
     chmod +x /usr/bin/fakedora && \
     ln -s /usr/bin/fakedora /usr/bin/rpm && \

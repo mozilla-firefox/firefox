@@ -14,8 +14,10 @@
   # entry points are resolved at load with dlsym.
   # Built for the ASan test suites only, not for fuzz builds (also ASan), where
   # the detector is unused and would only bloat the fuzz artifacts.
+  # Linux only: the shim relies on LD_PRELOAD and on dlfcn.h, pthread.h and
+  # sys/mman.h, none of which exist for the Windows (clang-cl) ASan build.
   'conditions': [
-    [ 'sanitizer_flags!=0 and fuzz==0', {
+    [ 'OS=="linux" and sanitizer_flags!=0 and fuzz==0', {
       'targets': [
         {
           'target_name': 'dangling',

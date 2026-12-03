@@ -584,6 +584,39 @@ TEST_F(TlsConnectStreamTls13, ReplaceRecordLayerAsyncEarlyAuth) {
   SendForwardReceive(server_, server_stage, client_);
 }
 
+// Writing application data before the handshake has started must be refused
+// rather than handed to the record layer callback unprotected.
+TEST_F(TlsConnectStreamTls13, RefuseUnprotectedApplicationData) {
+  EnsureTlsSetup();
+  StagedRecords client_stage(client_);
+
+  static const uint8_t kData[] = {1, 2, 3};
+  EXPECT_EQ(-1, PR_Write(client_->ssl_fd(), kData, sizeof(kData)));
+  EXPECT_EQ(SSL_ERROR_HANDSHAKE_NOT_COMPLETED, PORT_GetError());
+  EXPECT_TRUE(client_stage.empty());
+}
+
+// The record layer callback is never handed application data under the
+// cleartext or handshake epochs.
+TEST_F(TlsConnectStreamTls13, RefuseApplicationDataUnderWrongEpochCallback) {
+  Connect();
+  StagedRecords client_stage(client_);
+
+  static const uint8_t kData[] = {1, 2, 3};
+  static const uint16_t kEpochs[] = {TrafficKeyClearText, TrafficKeyHandshake};
+  for (auto epoch : kEpochs) {
+    EXPECT_EQ(SECSuccess,
+              SSLInt_AdvanceWriteEpochNum(client_->ssl_fd(), epoch));
+    EXPECT_EQ(-1, PR_Write(client_->ssl_fd(), kData, sizeof(kData)))
+        << "epoch " << epoch;
+    EXPECT_EQ(SSL_ERROR_HANDSHAKE_NOT_COMPLETED, PORT_GetError());
+  }
+  EXPECT_TRUE(client_stage.empty());
+
+  EXPECT_EQ(SECSuccess, SSLInt_AdvanceWriteEpochNum(client_->ssl_fd(),
+                                                    TrafficKeyApplicationData));
+}
+
 TEST_P(TlsConnectStream, ForwardDataFromWrongEpoch) {
   const uint8_t data[] = {1};
   Connect();

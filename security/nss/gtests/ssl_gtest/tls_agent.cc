@@ -263,6 +263,11 @@ bool TlsAgent::EnsureTlsSetup(PRFileDesc* modelSocket) {
   rv = SSL_SetTrustAnchors(ssl_fd(), anchors.get());
   if (rv != SECSuccess) return false;
 
+  // Every socket runs on the poller's clock, DTLS timers included.
+  rv = SSL_SetTimeFunc(ssl_fd(), Poller::TimeFunc, nullptr);
+  EXPECT_EQ(SECSuccess, rv);
+  if (rv != SECSuccess) return false;
+
   if (role_ == SERVER) {
     EXPECT_TRUE(ConfigServerCert(name_, true));
 

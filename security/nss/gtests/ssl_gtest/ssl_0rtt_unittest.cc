@@ -1143,10 +1143,16 @@ TEST_F(TlsConnectDatagram13, ZeroRttShortReadDtls) {
 // that a small sleep results in rejection of early data. 0-RTT has a
 // configurable timer, which makes it ideal for this.
 TEST_F(TlsConnectStreamTls13, TimePassesByDefault) {
-  // Calling EnsureTlsSetup() replaces the time function on client and server,
-  // and sets up anti-replay, which we don't want, so initialize each directly.
+  auto UseDefaultClock = [this]() {
+    EXPECT_EQ(SECSuccess, SSL_SetTimeFunc(client_->ssl_fd(), nullptr, nullptr));
+    EXPECT_EQ(SECSuccess, SSL_SetTimeFunc(server_->ssl_fd(), nullptr, nullptr));
+  };
+  // TlsConnectTestBase::EnsureTlsSetup() sets up anti-replay, which we don't
+  // want, so initialize each agent directly. TlsAgent::EnsureTlsSetup() puts
+  // the sockets on the test clock, so restore the default.
   client_->EnsureTlsSetup();
   server_->EnsureTlsSetup();
+  UseDefaultClock();
   // StartConnect() calls EnsureTlsSetup(), so avoid that too.
   client_->StartConnect();
   server_->StartConnect();
@@ -1172,6 +1178,7 @@ TEST_F(TlsConnectStreamTls13, TimePassesByDefault) {
   Reset();
   client_->EnsureTlsSetup();
   server_->EnsureTlsSetup();
+  UseDefaultClock();
   client_->StartConnect();
   server_->StartConnect();
 

@@ -583,13 +583,20 @@ ssl3_GatherCompleteHandshake(sslSocket *ss, int flags)
         PORT_Assert(keepGoing);
         ssl_GetSSL3HandshakeLock(ss);
         if (ss->ssl3.hs.ws == idle_handshake) {
+            /* idle_handshake is also a client's state before it has sent its
+             * ClientHello, so it only means "handshake complete" once a
+             * handshake has actually finished. */
+            if (!ss->firstHsDone) {
+                ssl_ReleaseSSL3HandshakeLock(ss);
+                PORT_SetError(SSL_ERROR_HANDSHAKE_NOT_COMPLETED);
+                return -1;
+            }
             /* We are done with the current handshake so stop trying to
              * handshake. Note that it would be safe to test ss->firstHsDone
              * instead of ss->ssl3.hs.ws. By testing ss->ssl3.hs.ws instead,
              * we prioritize completing a renegotiation handshake over sending
              * application data.
              */
-            PORT_Assert(ss->firstHsDone);
             PORT_Assert(!ss->ssl3.hs.canFalseStart);
             keepGoing = PR_FALSE;
         } else if (ss->ssl3.hs.canFalseStart) {

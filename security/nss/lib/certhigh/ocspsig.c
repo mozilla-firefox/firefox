@@ -493,7 +493,7 @@ CERT_CreateEncodedOCSPSuccessResponse(
         if (!privKey)
             goto done;
 
-        algID = SEC_GetSignatureAlgorithmOidTag(privKey->keyType, SEC_OID_SHA1);
+        algID = SEC_GetSignatureAlgorithmOidTag(privKey->keyType, SEC_OID_SHA256);
         if (algID == SEC_OID_UNKNOWN)
             goto done;
 
