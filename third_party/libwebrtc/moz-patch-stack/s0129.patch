@@ -9,10 +9,10 @@ Mercurial Revision: https://hg.mozilla.org/mozilla-central/rev/f1981bae2720ec808
  1 file changed, 9 insertions(+), 12 deletions(-)
 
 diff --git a/video/video_stream_encoder.cc b/video/video_stream_encoder.cc
-index 986521ddc8..8a3e36107f 100644
+index 527d138b1f..653e523c21 100644
 --- a/video/video_stream_encoder.cc
 +++ b/video/video_stream_encoder.cc
-@@ -865,14 +865,13 @@ void VideoStreamEncoderImpl::AddAdaptationResource(
+@@ -870,14 +870,13 @@ void VideoStreamEncoderImpl::AddAdaptationResource(
    // Map any externally added resources as kCpu for the sake of stats reporting.
    // TODO(hbos): Make the manager map any unknown resources to kCpu and get rid
    // of this MapResourceToReason() call.
@@ -32,7 +32,7 @@ index 986521ddc8..8a3e36107f 100644
          RTC_DCHECK_RUN_ON(encoder_queue_.get());
          additional_resources_.push_back(resource);
          stream_resource_manager_.AddResource(resource,
-@@ -1750,8 +1749,7 @@ void VideoStreamEncoderImpl::TraceFrameDropStart() {
+@@ -1768,8 +1767,7 @@ void VideoStreamEncoderImpl::TraceFrameDropStart() {
    RTC_DCHECK_RUN_ON(encoder_queue_.get());
    // Start trace event only on the first frame after encoder is paused.
    if (!encoder_paused_and_dropped_frame_) {
@@ -42,7 +42,7 @@ index 986521ddc8..8a3e36107f 100644
    }
    encoder_paused_and_dropped_frame_ = true;
  }
-@@ -1760,8 +1758,7 @@ void VideoStreamEncoderImpl::TraceFrameDropEnd() {
+@@ -1778,8 +1776,7 @@ void VideoStreamEncoderImpl::TraceFrameDropEnd() {
    RTC_DCHECK_RUN_ON(encoder_queue_.get());
    // End trace event on first frame after encoder resumes, if frame was dropped.
    if (encoder_paused_and_dropped_frame_) {
@@ -52,7 +52,7 @@ index 986521ddc8..8a3e36107f 100644
    }
    encoder_paused_and_dropped_frame_ = false;
  }
-@@ -2217,8 +2214,8 @@ void VideoStreamEncoderImpl::EncodeVideoFrame(const VideoFrame& video_frame,
+@@ -2235,8 +2232,8 @@ void VideoStreamEncoderImpl::EncodeVideoFrame(const VideoFrame& video_frame,
    }
    accumulated_update_rect_is_valid_ = true;
  
