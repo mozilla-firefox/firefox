@@ -1067,28 +1067,33 @@ bool js::WasmModuleExecute(JSContext* cx, Handle<ModuleObject*> record) {
         cx, &resolution.toObject().as<ResolvedBindingObject>());
     Rooted<ModuleObject*> resolvedModule(cx, resolvedBinding->module());
 
+    // Step 9.6. Let resolvedName be resolution.[[BindingName]].
+    // Step 9.7. If resolvedName is ~namespace~,
     if (resolvedBinding->isNamespace()) {
-      Rooted<JSObject*> ns(cx, GetOrCreateModuleNamespace(
-                                   cx, resolvedModule,
-                                   resolvedBinding->namespacePhase()));
+      // Step 9.7.1. Let v be GetModuleNamespace(resolvedModule).
+      Rooted<JSObject*> ns(
+          cx, GetOrCreateModuleNamespace(cx, resolvedModule,
+                                         resolvedBinding->namespacePhase()));
       if (!ns) {
         return false;
       }
 
+      // Step 9.7.2. Read an import value v of type importtype into imports.
       RootedValue v(cx, ObjectValue(*ns));
       if (!AppendImportValue(cx, imp, importTypeIndex, importCodeMeta, v,
                              imports.address())) {
         return false;
       }
+
+      // Step 9.7.3. Continue.
       continue;
     }
 
-    // Step 9.6. Let resolvedName be resolution.[[BindingName]].
     RootedId resolvedName(cx, AtomToId(resolvedBinding->bindingName()));
 
-    // Step 9.7. If resolvedModule is a WebAssembly Module Record,
+    // Step 9.8. If resolvedModule is a WebAssembly Module Record,
     if (resolvedModule->isWasmModule()) {
-      // Step 9.7.1. If resolvedModule.[[Instance]] is ~empty~, throw a
+      // Step 9.8.1. If resolvedModule.[[Instance]] is ~empty~, throw a
       //             LinkError exception.
       Rooted<JSObject*> resolvedInstance(cx, resolvedModule->wasmInstance());
       if (!resolvedInstance) {
@@ -1097,23 +1102,23 @@ bool js::WasmModuleExecute(JSContext* cx, Handle<ModuleObject*> record) {
         return false;
       }
 
-      // Step 9.7.2. Assert: resolvedModule.[[Instance]] is a WebAssembly
+      // Step 9.8.2. Assert: resolvedModule.[[Instance]] is a WebAssembly
       //             Instance object.
       MOZ_ASSERT(resolvedInstance->is<WasmInstanceObject>());
 
-      // Step 9.7.3. Assert: resolvedModule.[[ModuleSource]] is a WebAssembly
+      // Step 9.8.3. Assert: resolvedModule.[[ModuleSource]] is a WebAssembly
       //             Module object.
       MOZ_ASSERT(resolvedModule->moduleSource()->is<WasmModuleObject>());
 
-      // Step 9.7.4. Let importedInstance be resolvedModule.[[Instance]].
-      // (This was read into resolvedInstance in step 9.7.1)
+      // Step 9.8.4. Let importedInstance be resolvedModule.[[Instance]].
+      // (This was read into resolvedInstance in step 9.8.1)
 
-      // Step 9.7.5. Let importedCoreModule be
+      // Step 9.8.5. Let importedCoreModule be
       //             resolvedModule.[[ModuleSource]].[[Module]].
       Rooted<WasmModuleObject*> module(
           cx, &resolvedModule->moduleSource()->as<WasmModuleObject>());
 
-      // Step 9.7.6. Let externval be
+      // Step 9.8.6. Let externval be
       //             instance_export(importedInstance.[[Instance]],
       //             resolvedName).
       Rooted<JSObject*> instanceExports(
@@ -1125,10 +1130,10 @@ bool js::WasmModuleExecute(JSContext* cx, Handle<ModuleObject*> record) {
         return false;
       }
 
-      // Step 9.7.7. Assert: externval is not error.
+      // Step 9.8.7. Assert: externval is not error.
       MOZ_ASSERT(!externVal.isUndefined());
 
-      // Step 9.7.8. Assert: module_exports(importedCoreModule) contains an
+      // Step 9.8.8. Assert: module_exports(importedCoreModule) contains an
       //             element (resolvedName, type).
       const ModuleMetadata* resolvedModuleMeta = &module->module().moduleMeta();
       auto resolvedModuleType =
@@ -1154,10 +1159,10 @@ bool js::WasmModuleExecute(JSContext* cx, Handle<ModuleObject*> record) {
               resolvedNameUTF8);
       MOZ_ASSERT(externType);
 
-      // Step 9.7.9. Let externtype be the value of type for the element
+      // Step 9.8.9. Let externtype be the value of type for the element
       //             (resolvedName, type) in module_exports(importedCoreModule).
 
-      // Step 9.7.10. If importtype is not an extern subtype of externtype,
+      // Step 9.8.10. If importtype is not an extern subtype of externtype,
       //              throw a LinkError exception.
       if (!CoreExternType::matches(*externType, importType.type)) {
         UniqueChars moduleNameQuoted = imp.module.toQuotedString(cx);
@@ -1173,18 +1178,18 @@ bool js::WasmModuleExecute(JSContext* cx, Handle<ModuleObject*> record) {
         return false;
       }
 
-      // Step 9.7.11. Append externval to imports.
+      // Step 9.8.11. Append externval to imports.
       if (!AppendImportValue(cx, imp, importTypeIndex, importCodeMeta,
                              externVal, imports.address())) {
         return false;
       }
     } else {
-      // Step 9.8. Otherwise,
-      // Step 9.8.1. Let env be resolvedModule.[[Environment]].
+      // Step 9.9. Otherwise,
+      // Step 9.9.1. Let env be resolvedModule.[[Environment]].
       Rooted<ModuleEnvironmentObject*> env(cx, resolvedModule->environment());
       MOZ_ASSERT(env);
 
-      // Step 9.8.2. Let v be ? env.GetBindingValue(resolvedName, true).
+      // Step 9.9.2. Let v be ? env.GetBindingValue(resolvedName, true).
       RootedValue v(cx);
       if (!GetProperty(cx, env, env, resolvedName, &v)) {
         return false;
@@ -1194,7 +1199,7 @@ bool js::WasmModuleExecute(JSContext* cx, Handle<ModuleObject*> record) {
         return false;
       }
 
-      // Step 9.8.3. Read an import value v of type importtype into imports.
+      // Step 9.9.3. Read an import value v of type importtype into imports.
       if (!AppendImportValue(cx, imp, importTypeIndex, importCodeMeta, v,
                              imports.address())) {
         return false;
