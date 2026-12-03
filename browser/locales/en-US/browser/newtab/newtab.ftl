@@ -547,12 +547,17 @@ newtab-wallpaper-firefox-sky-light = Light hills under a soft sky
 newtab-wallpaper-firefox-wrexham = The Wrexham AFC crest on a red background
 
 ## Seasonal Firefox wallpaper descriptions used for screen readers.
-## Each description is shared by the light and dark version of the wallpaper.
+## Each wallpaper has a light and a dark variation. The light variation shows
+## the scene during the day and the dark variation shows the same scene at
+## night. Each string describes one variation.
 ## “Kit” is the name of the Firefox mascot and should not be translated.
 
-newtab-wallpaper-firefox-seasonal-summer = Kit floating on an inner tube in a pool, wearing sunglasses
-newtab-wallpaper-firefox-seasonal-new-year = Kit blowing a party horn as fireworks light up over a city skyline
-newtab-wallpaper-firefox-seasonal-winter = Kit in a knit hat, looking at a fox-shaped snowman in the snow
+newtab-wallpaper-firefox-seasonal-summer-light = Kit floating on an inner tube in a pool during the day, wearing sunglasses
+newtab-wallpaper-firefox-seasonal-summer-dark = Kit floating on an inner tube in a pool at night, wearing sunglasses
+newtab-wallpaper-firefox-seasonal-new-year-light = Kit blowing a party horn as fireworks go off over a city skyline in a bright sky
+newtab-wallpaper-firefox-seasonal-new-year-dark = Kit blowing a party horn as fireworks light up a night sky over a city skyline
+newtab-wallpaper-firefox-seasonal-winter-light = Kit in a knit hat, looking at a fox-shaped snowman in the snow during the day
+newtab-wallpaper-firefox-seasonal-winter-dark = Kit in a knit hat, looking at a fox-shaped snowman in the snow at night
 
 ## Wallpaper attribution and feature highlight
 
