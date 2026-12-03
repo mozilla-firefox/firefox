@@ -1477,6 +1477,11 @@ class NativeObject : public JSObject {
  private:
   void prepareElementRangeForOverwrite(size_t start, size_t end) {
     MOZ_ASSERT(end <= getDenseInitializedLength());
+    // Note: this can be called off-thread during sweeping, similar to
+    // PreWriteBarrierImpl.
+    if (!shadowZoneFromAnyThread()->needsMarkingBarrier()) {
+      return;
+    }
     for (size_t i = start; i < end; i++) {
       elements_[i].destroy();
     }
@@ -1487,6 +1492,9 @@ class NativeObject : public JSObject {
    * reachable.
    */
   void prepareSlotRangeForOverwrite(size_t start, size_t end) {
+    if (!shadowZone()->needsMarkingBarrier()) {
+      return;
+    }
     for (size_t i = start; i < end; i++) {
       getSlotAddressUnchecked(i)->destroy();
     }
