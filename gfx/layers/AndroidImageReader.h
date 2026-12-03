@@ -124,6 +124,38 @@ class AndroidImageReaderImage final : public Image {
 };
 
 /**
+ * Owns the native AImageReader for an AndroidImageReader. AImageReader_delete()
+ * returns acquired images to the system without a fence, so acquired images
+ * hold this instead of the AndroidImageReader. This keeps the native reader
+ * alive for them without a reference cycle through the reader's cached image.
+ * It is also the frame listener context, because callbacks posted before the
+ * listener is removed are still delivered until AImageReader_delete() returns.
+ */
+class AImageReaderHandle final {
+ public:
+  NS_INLINE_DECL_THREADSAFE_REFCOUNTING(AImageReaderHandle)
+
+  AImageReaderHandle(AImageReader* aReader, AndroidImageReader* aOwner);
+
+  bool StartListening() MOZ_EXCLUDES(mMutex);
+  // Waits for an in-flight frame callback. Later callbacks are ignored.
+  void DetachOwner() MOZ_EXCLUDES(mMutex);
+
+  AImageReader* const mAImageReader;
+  mozilla::Atomic<int32_t> mAcquiredImageCount{0};
+
+ private:
+  // Deletion waits for an in-flight frame callback, which takes mMutex and the
+  // owner's monitor. Do not drop the last reference while holding either.
+  ~AImageReaderHandle();
+
+  static void OnFrameAvailable(void* aContext, AImageReader* aReader);
+
+  Mutex mMutex;
+  AndroidImageReader* mOwner MOZ_GUARDED_BY(mMutex);
+};
+
+/**
  * A class wraps AHardwareBuffer and AImage. The class is used by
  * AndroidImageReader user to access them.
  */
@@ -131,8 +163,8 @@ class AndroidImageWrapper {
  public:
   NS_INLINE_DECL_THREADSAFE_REFCOUNTING(AndroidImageWrapper);
 
-  explicit AndroidImageWrapper(AndroidImageReader* aImageReader, AImage* aImage,
-                               AHardwareBuffer* aHardwareBuffer,
+  explicit AndroidImageWrapper(AImageReaderHandle* aReaderHandle,
+                               AImage* aImage, AHardwareBuffer* aHardwareBuffer,
                                const gfx::IntSize aSize,
                                const gfx::SurfaceFormat aFormat,
                                mozilla::UniqueFileHandle&& aWriteFenceFd,
@@ -162,7 +194,7 @@ class AndroidImageWrapper {
 
   Mutex mMutex;
 
-  const RefPtr<AndroidImageReader> mImageReader;
+  const RefPtr<AImageReaderHandle> mReaderHandle;
   AImage* mImage;
   const mozilla::UniqueFileHandle mWriteFenceFd MOZ_GUARDED_BY(mMutex);
   mozilla::UniqueFileHandle mReadFenceFd MOZ_GUARDED_BY(mMutex);
@@ -193,8 +225,8 @@ class AndroidImageReader final
   void DisconnectRemote();
 
   // Stop acquiring images and drop the cached image when the decoder shuts
-  // down. Images retained by consumers keep this reader alive until they are
-  // released.
+  // down. Images retained by consumers keep the native reader alive until
+  // they are released.
   void Shutdown();
 
   // Retain the requested frame before releasing the monitor.
@@ -225,8 +257,6 @@ class AndroidImageReader final
   const GpuProcessAndroidImageReaderId mImageReaderId;
 
  protected:
-  friend class AndroidImageWrapper;
-
   enum class AcquireImageResult { Success, NoBufferAvailable, Failure };
   AcquireImageResult AcquirePendingImage() MOZ_REQUIRES(mMonitor);
 
@@ -236,8 +266,6 @@ class AndroidImageReader final
 
   bool Init();
   void ReleaseResources();
-
-  static void OnFrameAvailable(void* aContext, AImageReader* aReader);
 
   // Waits until the notification is received, the pending request is
   // cleared, the reader stops, or the deadline expires.
@@ -280,7 +308,7 @@ class AndroidImageReader final
 
   bool mRegistered = false;
   bool mInited MOZ_GUARDED_BY(mMonitor) = false;
-  AImageReader* mAImageReader MOZ_GUARDED_BY(mMonitor) = nullptr;
+  RefPtr<AImageReaderHandle> mReaderHandle MOZ_GUARDED_BY(mMonitor);
   ANativeWindow* mNativeWindow MOZ_GUARDED_BY(mMonitor) = nullptr;
   AndroidMediaCodecFrameId mCurrentFrameId MOZ_GUARDED_BY(mMonitor);
   RefPtr<AndroidImageWrapper> mCurrentImage MOZ_GUARDED_BY(mMonitor);
@@ -291,8 +319,6 @@ class AndroidImageReader final
   bool mWaitingFrameAvailable MOZ_GUARDED_BY(mMonitor) = false;
   bool mIsPendingNextImage MOZ_GUARDED_BY(mMonitor) = false;
   bool mShuttingDown MOZ_GUARDED_BY(mMonitor) = false;
-
-  mozilla::Atomic<int32_t> mAcquiredImageCount{0};
 
  private:
   enum class CachePolicy {
