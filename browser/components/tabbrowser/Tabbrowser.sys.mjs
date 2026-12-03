@@ -1042,6 +1042,24 @@ export class Tabbrowser {
     return this.selectedBrowser.reload();
   }
 
+  /**
+   * Reloads the selected tab and any other multiselected tabs.
+   *
+   * A tab that needs a different process for its URL gets a new browser,
+   * which loads the URL with `reloadFlags` and keeps the tab's temporary
+   * permissions.
+   *
+   * Any other tab reloads its current browser, adding
+   * `LOAD_FLAGS_USER_ACTIVATION` to `reloadFlags` when the reload comes from a
+   * click or key press in the window moments earlier, and clears the tab's
+   * temporarily blocked permissions.
+   *
+   * The identity and permission panels, which belong to the selected tab,
+   * close unless every tab reloaded needs a different process.
+   *
+   * @param {number} reloadFlags
+   *   `nsIWebNavigation` `LOAD_FLAGS_*` values.
+   */
   reloadWithFlags(reloadFlags) {
     const unchangedRemoteness = [];
 
@@ -7842,10 +7860,19 @@ export class Tabbrowser {
     }
   }
 
+  /**
+   * Reloads the selected tabs with `reloadTabs`.
+   */
   reloadMultiSelectedTabs() {
     this.reloadTabs(this.selectedTabs);
   }
 
+  /**
+   * Reloads each tab's browser, carrying on past a tab that fails to reload.
+   * Unlike `reloadTab`, this keeps temporary permissions.
+   *
+   * @param {MozTabbrowserTab[]} tabs
+   */
   reloadTabs(tabs) {
     for (let tab of tabs) {
       try {
@@ -7856,6 +7883,12 @@ export class Tabbrowser {
     }
   }
 
+  /**
+   * Reloads a tab as a user reload: it clears the tab's temporary block
+   * permissions and closes the identity and permission panels.
+   *
+   * @param {MozTabbrowserTab} aTab
+   */
   reloadTab(aTab) {
     let browser = this.getBrowserForTab(aTab);
     // Reset temporary permissions on the current tab. This is done here
@@ -9157,6 +9190,10 @@ export class Tabbrowser {
     }
   }
 
+  /**
+   * Removes every tab from the multiselection, leaving only the selected tab
+   * selected. Does nothing while `lockClearMultiSelectionOnce` holds.
+   */
   clearMultiSelectedTabs() {
     if (this.#clearMultiSelectionLocked) {
       if (this.#clearMultiSelectionLockedOnce) {
@@ -9176,6 +9213,9 @@ export class Tabbrowser {
     this.#lastMultiSelectedTabRef = null;
   }
 
+  /**
+   * Multiselects every visible tab.
+   */
   selectAllTabs() {
     let visibleTabs = this.visibleTabs;
     this.addRangeToMultiSelectedTabs(
@@ -9184,6 +9224,12 @@ export class Tabbrowser {
     );
   }
 
+  /**
+   * Whether every visible tab is selected, which is also true when there is
+   * only one.
+   *
+   * @returns {boolean}
+   */
   allTabsSelected() {
     return (
       this.visibleTabs.length == 1 ||
@@ -9191,11 +9237,21 @@ export class Tabbrowser {
     );
   }
 
+  /**
+   * Keeps the multiselection through the next `clearMultiSelectedTabs` call,
+   * e.g. the one a tab switch makes, so that selecting a tab that is already
+   * multiselected keeps the others selected. That call releases the lock, and
+   * so does `unlockClearMultiSelection`.
+   */
   lockClearMultiSelectionOnce() {
     this.#clearMultiSelectionLockedOnce = true;
     this.#clearMultiSelectionLocked = true;
   }
 
+  /**
+   * Releases a lock that `lockClearMultiSelectionOnce` took, if no
+   * `clearMultiSelectedTabs` call has released it yet.
+   */
   unlockClearMultiSelection() {
     this.#clearMultiSelectionLockedOnce = false;
     this.#clearMultiSelectionLocked = false;
@@ -9264,6 +9320,14 @@ export class Tabbrowser {
     }
   }
 
+  /**
+   * The selected tab and the visible multiselected tabs, in tab strip order.
+   * It's never empty; without multiselection, it holds the selected tab.
+   * Setting it selects the first of the given tabs and multiselects the rest,
+   * replacing the current multiselection.
+   *
+   * @returns {MozTabbrowserTab[]}
+   */
   get selectedTabs() {
     let { selectedTab } = this;
     let tabs = ChromeUtils.nondeterministicGetWeakSetKeys(
@@ -9295,12 +9359,26 @@ export class Tabbrowser {
     return Array.from(selectedElements.values());
   }
 
+  /**
+   * The number of visible multiselected tabs. This is 0, not 1, when only one
+   * tab is selected.
+   *
+   * @returns {number}
+   */
   get multiSelectedTabsCount() {
     return ChromeUtils.nondeterministicGetWeakSetKeys(
       this.#multiSelectedTabsSet
     ).filter(Tabbrowser.#mayTabBeMultiselected).length;
   }
 
+  /**
+   * The anchor that a Shift+click selects a range from: the tab last added
+   * to the multiselection with Ctrl+click (Cmd+click on macOS). Once that tab
+   * leaves the multiselection or the tab strip, the selected tab takes its
+   * place.
+   *
+   * @returns {MozTabbrowserTab}
+   */
   get lastMultiSelectedTab() {
     let tab = this.#lastMultiSelectedTabRef
       ? this.#lastMultiSelectedTabRef.get()
@@ -9362,6 +9440,14 @@ export class Tabbrowser {
     }
   }
 
+  /**
+   * Toggles muting on each selected tab that is in the same muted state as
+   * `aTab`, so that the whole selection ends up in the state `aTab` toggles
+   * to.
+   *
+   * @param {MozTabbrowserTab} aTab
+   *   One of `selectedTabs`, usually the tab the user acted on.
+   */
   toggleMuteAudioOnMultiSelectedTabs(aTab) {
     let tabMuted = aTab.linkedBrowser.audioMuted;
     let tabsToToggle = this.selectedTabs.filter(
@@ -9372,6 +9458,10 @@ export class Tabbrowser {
     }
   }
 
+  /**
+   * Plays the media that each selected tab holds back from playing,
+   * equivalent to pressing each tab's audio button.
+   */
   resumeDelayedMediaOnMultiSelectedTabs() {
     for (let tab of this.selectedTabs) {
       tab.resumeDelayedMedia();
