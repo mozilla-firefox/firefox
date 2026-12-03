@@ -7,7 +7,7 @@
  * non-local builds.
  */
 
-var DevelopmentHelpers = {
+export const DevelopmentHelpers = {
   init(window) {
     this.addRestartShortcut(window);
   },

@@ -24,6 +24,8 @@ run-if = [
 ["browser_DataNotificationInfoBar_windows.js"]
 run-if = ["datareporting"]
 
+["browser_DevelopmentHelpers_windows.js"]
+
 ["browser_EveryWindow.js"]
 
 ["browser_HomePage_add_button.js"]
