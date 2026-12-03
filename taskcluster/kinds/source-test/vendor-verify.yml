@@ -36,7 +36,7 @@ task-defaults:
     run:
         using: run-task
         cwd: '{checkout}'
-    # Some libraries' update-actions need tooling the image doesn't have: gfx/angle
+    # Some libraries' vendoring actions need tooling the image doesn't have: gfx/angle
     # runs gn, and dom/webgpu/tests/cts runs cargo, which in turn runs npm. Fetching
     # gn also stops the build system bootstrapping it at runtime, which fails in a
     # task that sets no UPLOAD_DIR. Fetch these for every group rather than tracking

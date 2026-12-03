@@ -109,7 +109,7 @@ VENDOR_VERIFY_SHARED_WHEN = [
     VENDOR_VERIFY_WRAPPER,
     VENDOR_VERIFY_EXPECTED_FAIL,
 ]
-# Some libraries' update-actions run a tool by name rather than by path, so the
+# Some libraries' vendoring actions run a tool by name rather than by path, so the
 # toolchains the tasks fetch also have to be on PATH. gn is found by path and so
 # needs no entry here.
 VENDOR_VERIFY_TOOL_PATH = "$MOZ_FETCHES_DIR/rustc/bin:$MOZ_FETCHES_DIR/node/bin"
