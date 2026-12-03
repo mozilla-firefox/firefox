@@ -9979,6 +9979,12 @@ PBackgroundIDBDatabaseFileParent*
 Database::AllocPBackgroundIDBDatabaseFileParent(const IPCBlob& aIPCBlob) {
   AssertIsOnBackgroundThread();
 
+  // The child can still send blobs after the origin was cleared, before it has
+  // processed the database invalidation.
+  if (IsInvalidated()) {
+    return nullptr;
+  }
+
   SafeRefPtr<DatabaseFileInfo> fileInfo = GetBlob(aIPCBlob);
   RefPtr<DatabaseFile> actor;
 
