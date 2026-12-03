@@ -340,6 +340,7 @@ class MediaManager final : public nsIMediaManagerService,
     AllowPermissionRequest,
     EnumerateAudioOutputs,
     ForceFakes,
+    ChromeCaller,
   };
   using EnumerationFlags = EnumSet<EnumerationFlag>;
 

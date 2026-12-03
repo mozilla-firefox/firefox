@@ -9,16 +9,15 @@
 #include "MediaEngineWebRTCAudio.h"
 #include "MediaManager.h"
 #include "mozilla/Logging.h"
+#include "mozilla/StaticPrefs_media.h"
 
 // Pipewire detection support
 #if defined(WEBRTC_USE_PIPEWIRE)
 #  include "modules/desktop_capture/desktop_capturer.h"
-#  include "mozilla/StaticPrefs_media.h"
 #endif
 
 #if defined(WEBRTC_MAC)
 #  include "modules/desktop_capture/mac/screen_capturer_sck.h"
-#  include "mozilla/StaticPrefs_media.h"
 #endif
 
 #define FAKE_ONDEVICECHANGE_EVENT_PERIOD_IN_MS 500
@@ -244,7 +243,7 @@ void MediaEngineWebRTC::EnumerateSpeakerDevices(
 }
 
 void MediaEngineWebRTC::EnumerateDevices(
-    MediaSourceEnum aMediaSource, MediaSinkEnum aMediaSink,
+    MediaSourceEnum aMediaSource, MediaSinkEnum aMediaSink, bool aChromeCaller,
     nsTArray<RefPtr<MediaDevice>>* aDevices) {
   AssertIsOnOwningThread();
   MOZ_ASSERT(aMediaSource != MediaSourceEnum::Other ||
@@ -257,7 +256,10 @@ void MediaEngineWebRTC::EnumerateDevices(
         // window and fullscreen into a single list of choices. The other values
         // are still useful for testing.
         EnumerateVideoDevices(MediaSourceEnum::Window, aDevices);
-        EnumerateVideoDevices(MediaSourceEnum::Browser, aDevices);
+        if (aChromeCaller ||
+            StaticPrefs::media_getusermedia_browser_enabled()) {
+          EnumerateVideoDevices(MediaSourceEnum::Browser, aDevices);
+        }
         EnumerateVideoDevices(MediaSourceEnum::Screen, aDevices);
         break;
       case MediaSourceEnum::Screen:

@@ -584,7 +584,7 @@ MediaEngineFake::MediaEngineFake() = default;
 MediaEngineFake::~MediaEngineFake() = default;
 
 void MediaEngineFake::EnumerateDevices(
-    MediaSourceEnum aMediaSource, MediaSinkEnum aMediaSink,
+    MediaSourceEnum aMediaSource, MediaSinkEnum aMediaSink, bool aChromeCaller,
     nsTArray<RefPtr<MediaDevice>>* aDevices) {
   AssertIsOnOwningThread();
   using IsScary = MediaDevice::IsScary;
