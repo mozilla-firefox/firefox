@@ -4930,12 +4930,17 @@ void nsWindow::NativeMoveResize(bool aMoved, bool aResized) {
   // the request is granted.
   bool isOrWillBeVisible = mHasReceivedSizeAllocate || mNeedsShow || mIsShown;
   if (!isOrWillBeVisible || IsPopup()) {
+    // The requests describe the outer frame, which includes any CSD
+    // decorations, whereas mClientArea excludes them.
+    auto clientRect = frameRect;
+    clientRect.Deflate(mClientMargin);
     if (aResized) {
-      mClientArea.SizeTo(mLastSizeRequest);
+      mClientArea.SizeTo(clientRect.Size());
     }
     if (aMoved) {
-      mClientArea.MoveTo(mLastMoveRequest);
-      NotifyWindowMoved(mClientArea.TopLeft());
+      mClientArea.MoveTo(clientRect.TopLeft());
+      // Report the outer position, like RecomputeBounds() does.
+      NotifyWindowMoved(frameRect.TopLeft());
     }
     if (aResized) {
       DispatchResized();

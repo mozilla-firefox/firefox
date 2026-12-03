@@ -1,0 +1,61 @@
+<?xml version="1.0"?>
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
+<?xml-stylesheet href="chrome://mochikit/content/tests/SimpleTest/test.css" type="text/css"?>
+<html xmlns="http://www.w3.org/1999/xhtml">
+  <head>
+    <title>Tests that a window sized to its content excludes decorations</title>
+    <script src="chrome://mochikit/content/tests/SimpleTest/SimpleTest.js"></script>
+  </head>
+  <body>
+    <script><![CDATA[
+      const { TestUtils } = ChromeUtils.importESModule(
+        "resource://testing-common/TestUtils.sys.mjs"
+      );
+
+      async function waitForStableWindowSize(win) {
+        let lastSize;
+        let stableSamples = 0;
+        await TestUtils.waitForCondition(() => {
+          const size = [
+            win.innerWidth,
+            win.innerHeight,
+            win.outerWidth,
+            win.outerHeight,
+          ].join(",");
+          stableSamples = size == lastSize ? stableSamples + 1 : 0;
+          lastSize = size;
+          return stableSamples >= 3;
+        }, "The window size should stabilize");
+      }
+
+      function is_approx(float1, float2, error, desc) {
+        ok(
+          Math.abs(float1 - float2) < error,
+          desc + ": " + float1 + " and " + float2 + " should be within " + error
+        );
+      }
+
+      // Without an explicit size, the window is sized to its content before it
+      // is shown. The client size used for that must not include window
+      // decorations (e.g. GTK client-side decorations), or a layout that fills
+      // the viewport grows by the size of the decorations (bug 2099476).
+      add_task(async function test_size_to_content_excludes_decorations() {
+        const url = new URL("window_size_to_content.xhtml", window.location.href);
+        const win = window.browsingContext.topChromeWindow.openDialog(
+          url.href,
+          "_blank",
+          "chrome,titlebar,dialog,centerscreen"
+        );
+        SimpleTest.registerCleanupFunction(() => win.close());
+        await SimpleTest.promiseFocus(win);
+        await waitForStableWindowSize(win);
+
+        is_approx(win.innerWidth, 300, 1, "The window should be as wide as its content");
+        is_approx(win.innerHeight, 150, 1, "The window should be as tall as its content");
+        win.close();
+      });
+    ]]></script>
+  </body>
+</html>
