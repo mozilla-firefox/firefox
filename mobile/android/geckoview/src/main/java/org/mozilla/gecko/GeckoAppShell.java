@@ -195,15 +195,6 @@ public class GeckoAppShell {
    */
   private static long sVibrationEndTime;
 
-  /*
-   * Keep in sync with constants found here:
-   * http://searchfox.org/firefox-main/source/uriloader/base/nsIWebProgressListener.idl
-   */
-  public static final int WPL_STATE_START = 0x00000001;
-  public static final int WPL_STATE_STOP = 0x00000010;
-  public static final int WPL_STATE_IS_DOCUMENT = 0x00020000;
-  public static final int WPL_STATE_IS_NETWORK = 0x00040000;
-
   public static final String PREFS_OOM_EXCEPTION = "OOMException";
 
   /* The Android-side API: API methods that Android calls */
