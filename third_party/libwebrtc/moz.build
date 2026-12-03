@@ -355,6 +355,7 @@ DIRS += [
     "/third_party/libwebrtc/modules/video_coding/h26x_packet_buffer_gn",
     "/third_party/libwebrtc/modules/video_coding/nack_requester_gn",
     "/third_party/libwebrtc/modules/video_coding/packet_buffer_gn",
+    "/third_party/libwebrtc/modules/video_coding/sframe_packet_buffer_gn",
     "/third_party/libwebrtc/modules/video_coding/svc/scalability_mode_util_gn",
     "/third_party/libwebrtc/modules/video_coding/svc/scalability_structures_gn",
     "/third_party/libwebrtc/modules/video_coding/svc/scalable_video_controller_gn",
