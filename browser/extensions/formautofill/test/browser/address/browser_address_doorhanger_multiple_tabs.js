@@ -23,7 +23,7 @@ add_setup(async function () {
 add_task(async function test_address_doorhanger_multiple_tabs() {
   const URL = ADDRESS_FORM_URL;
 
-  expectedSavedAddresses(0);
+  await expectedSavedAddresses(0);
 
   const tab1 = await BrowserTestUtils.openNewForegroundTab(gBrowser, URL);
   await showAddressDoorhanger(tab1.linkedBrowser, {
@@ -40,16 +40,18 @@ add_task(async function test_address_doorhanger_multiple_tabs() {
   });
 
   info(`Save an address in the second tab`);
-  await clickDoorhangerButton(MAIN_BUTTON, 0);
-  expectedSavedAddresses(1);
+  await withStorageChange("add", () => clickDoorhangerButton(MAIN_BUTTON, 0));
+  await expectedSavedAddresses(1);
 
   info(`Switch to the first tab and save the address`);
   gBrowser.selectedTab = tab1;
   let anchor = document.getElementById("autofill-address-notification-icon");
+  const onPopupShown = waitForPopupShown();
   anchor.click();
+  await onPopupShown;
 
-  await clickDoorhangerButton(MAIN_BUTTON, 0);
-  expectedSavedAddresses(2);
+  await withStorageChange("add", () => clickDoorhangerButton(MAIN_BUTTON, 0));
+  await expectedSavedAddresses(2);
 
   BrowserTestUtils.removeTab(tab1);
   BrowserTestUtils.removeTab(tab2);
