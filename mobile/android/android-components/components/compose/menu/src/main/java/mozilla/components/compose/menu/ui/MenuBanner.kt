@@ -5,6 +5,7 @@
 package mozilla.components.compose.menu.ui
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -71,9 +72,9 @@ internal fun MenuBanner(
         onClick = onClick,
         modifier = modifier.fillMaxWidth().heightIn(min = BANNER_MIN_HEIGHT),
         shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.secondaryContainer,
+        color = MaterialTheme.colorScheme.surfaceBright,
     ) {
-        Box {
+        Box(modifier = Modifier.background(AcornTheme.gradients.accentSubtle.brush)) {
             Row(
                 modifier = Modifier.padding(end = AcornTheme.layout.space.static50),
                 verticalAlignment = Alignment.Bottom,
