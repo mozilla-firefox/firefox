@@ -1,0 +1,37 @@
+From: Michael Froman <mfroman@mozilla.com>
+Date: Wed, 2 Dec 2026 15:14:00 -0600
+Subject: Bug 2096711 - (fix-5e6d0f3ba4) Only flush the transformation queue in
+ RTPSenderVideoFrameTransformerDelegate::Reset when the delegate owns it
+
+Mercurial Revision: https://hg.mozilla.org/mozilla-central/rev/c9fe28202d9897e3e12a8168975ceecaaf3a7733
+---
+ ...tp_sender_video_frame_transformer_delegate.cc | 16 +++++++++-------
+ 1 file changed, 9 insertions(+), 7 deletions(-)
+
+diff --git a/modules/rtp_rtcp/source/rtp_sender_video_frame_transformer_delegate.cc b/modules/rtp_rtcp/source/rtp_sender_video_frame_transformer_delegate.cc
+index 945374a3ea..c13d2f5609 100644
+--- a/modules/rtp_rtcp/source/rtp_sender_video_frame_transformer_delegate.cc
++++ b/modules/rtp_rtcp/source/rtp_sender_video_frame_transformer_delegate.cc
+@@ -337,13 +337,15 @@ void RTPSenderVideoFrameTransformerDelegate::Reset() {
+     sender_ = nullptr;
+   }
+   // Wait until all pending tasks are executed, to ensure that the last ref
+-  // standing is not on the transformation queue.
+-  Event flush;
+-  transformation_queue_->PostTask([this, &flush]() {
+-    RTC_DCHECK_RUN_ON(transformation_queue_.get());
+-    flush.Set();
+-  });
+-  flush.Wait(Event::kForever);
++  // standing is not on the owned transformation queue.
++  if (owned_transformation_queue_) {
++    Event flush;
++    transformation_queue_.PostTask([this, &flush]() {
++      RTC_DCHECK_RUN_ON(&transformation_queue_);
++      flush.Set();
++    });
++    flush.Wait(Event::kForever);
++  }
+ }
+ 
+ std::unique_ptr<TransformableVideoFrameInterface> CloneSenderVideoFrame(

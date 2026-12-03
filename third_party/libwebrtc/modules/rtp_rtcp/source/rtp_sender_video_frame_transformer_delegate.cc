@@ -337,13 +337,15 @@ void RTPSenderVideoFrameTransformerDelegate::Reset() {
     sender_ = nullptr;
   }
   // Wait until all pending tasks are executed, to ensure that the last ref
-  // standing is not on the transformation queue.
-  Event flush;
-  transformation_queue_->PostTask([this, &flush]() {
-    RTC_DCHECK_RUN_ON(transformation_queue_.get());
-    flush.Set();
-  });
-  flush.Wait(Event::kForever);
+  // standing is not on the owned transformation queue.
+  if (owned_transformation_queue_) {
+    Event flush;
+    transformation_queue_.PostTask([this, &flush]() {
+      RTC_DCHECK_RUN_ON(&transformation_queue_);
+      flush.Set();
+    });
+    flush.Wait(Event::kForever);
+  }
 }
 
 std::unique_ptr<TransformableVideoFrameInterface> CloneSenderVideoFrame(
