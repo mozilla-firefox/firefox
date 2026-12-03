@@ -4,7 +4,9 @@ title: Changelog
 permalink: /changelog/
 ---
 
-# 163.0 (In Development)
+# 164.0 (In Development)
+
+# 163.0
 * **compose-base**
   * 🆕 Added `CFRTooltip`, `CFR` and their supporting types in `mozilla.components.compose.base.cfr`. [Bug 2096210](https://bugzilla.mozilla.org/show_bug.cgi?id=2096210)
 * **compose-cfr**
