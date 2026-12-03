@@ -65,6 +65,7 @@ static void (*pw_thread_loop_unlock_fn)(struct pw_thread_loop *loop);
 static void (*pw_thread_loop_wait_fn)(struct pw_thread_loop *loop);
 static void (*pw_thread_loop_signal_fn)(struct pw_thread_loop *loop, bool wait_for_accept);
 static struct pw_properties* (*pw_properties_new_string_fn)(const char *str);
+static struct pw_properties* (*pw_properties_new_dict_fn)(const struct spa_dict *dict);
 static const char* (*pw_get_library_version_fn)();
 static struct pw_node_info * (*pw_node_info_update_fn)(struct pw_node_info *info,
                                                        const struct pw_node_info *update);
@@ -104,6 +105,7 @@ bool IsPwLibraryLoaded() {
           IS_FUNC_LOADED(pw_thread_loop_signal_fn) &&
           IS_FUNC_LOADED(pw_thread_loop_wait_fn) &&
           IS_FUNC_LOADED(pw_properties_new_string_fn) &&
+          IS_FUNC_LOADED(pw_properties_new_dict_fn) &&
           IS_FUNC_LOADED(pw_get_library_version_fn) &&
           IS_FUNC_LOADED(pw_node_info_update_fn) &&
           IS_FUNC_LOADED(pw_node_info_free_fn) &&
@@ -151,6 +153,7 @@ bool LoadPWLibrary() {
     GET_FUNC(pw_thread_loop_signal, pwLib);
     GET_FUNC(pw_thread_loop_wait, pwLib);
     GET_FUNC(pw_properties_new_string, pwLib);
+    GET_FUNC(pw_properties_new_dict, pwLib);
     GET_FUNC(pw_get_library_version, pwLib);
     GET_FUNC(pw_proxy_destroy, pwLib);
     GET_FUNC(pw_node_info_update, pwLib);
@@ -425,6 +428,15 @@ pw_properties_new_string(const char *str)
     return nullptr;
   }
   return pw_properties_new_string_fn(str);
+}
+
+struct pw_properties *
+pw_properties_new_dict(const struct spa_dict *dict)
+{
+  if (!LoadPWLibrary()) {
+    return nullptr;
+  }
+  return pw_properties_new_dict_fn(dict);
 }
 
 const char*
