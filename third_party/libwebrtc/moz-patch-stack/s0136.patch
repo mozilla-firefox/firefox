@@ -110,12 +110,12 @@ index 53c4f655ea..e97ee387b7 100644
      // audio/packet processing threads and must be thread-safe and non-blocking.
      absl::AnyInvocable<void(const RtpPacketInfos&, Timestamp) const>
 diff --git a/call/flexfec_receive_stream_impl.cc b/call/flexfec_receive_stream_impl.cc
-index 63d1b5d589..445811a1de 100644
+index a317541492..2686dbc201 100644
 --- a/call/flexfec_receive_stream_impl.cc
 +++ b/call/flexfec_receive_stream_impl.cc
-@@ -124,6 +124,10 @@ FlexfecReceiveStreamImpl::FlexfecReceiveStreamImpl(
+@@ -132,6 +132,10 @@ FlexfecReceiveStreamImpl::FlexfecReceiveStreamImpl(
             .rtcp_mode = config.rtcp_mode,
-            .remote_ssrc = config.remote_ssrc},
+            .remote_ssrc = remote_ssrc_},
            [packet_router] {
 +            // Mozilla: Unreachable as Flexfec is not implemented.
 +            //          When implementing, wire up signaled recvonly a=ssrc into
