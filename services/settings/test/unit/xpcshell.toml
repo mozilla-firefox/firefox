@@ -13,6 +13,7 @@ support-files = ["test_attachments_downloader/**"]
 ["test_database_closed_connection.js"]
 
 ["test_remote_settings.js"]
+requesttimeoutfactor = 2 # File has many tasks, increase to avoid timeout in chaos mode
 
 ["test_remote_settings_disabled_env.js"]
 environment = ["MOZ_REMOTE_SETTINGS_DISABLED=1"]
