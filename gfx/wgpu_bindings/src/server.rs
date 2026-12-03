@@ -367,6 +367,7 @@ pub extern "C" fn wgpu_server_new(owner: WebGPUParentPtr) -> *mut Global {
                     ..Default::default()
                 },
                 noop: wgt::NoopBackendOptions::default(),
+                vulkan: wgt::VulkanBackendOptions::default(),
             },
             memory_budget_thresholds: wgt::MemoryBudgetThresholds {
                 for_resource_creation: Some(95),
