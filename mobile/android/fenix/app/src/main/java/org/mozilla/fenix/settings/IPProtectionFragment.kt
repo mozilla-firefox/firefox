@@ -22,6 +22,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
 import androidx.navigation.fragment.navArgs
 import java.time.LocalDate
+import mozilla.components.ExperimentalAndroidComponentsApi
 import mozilla.components.feature.ipprotection.IPProtectionWarningBinding
 import mozilla.components.feature.ipprotection.auth.fxa.IPProtectionFxaAuthFlow
 import mozilla.components.feature.ipprotection.auth.fxa.IPProtectionFxaAuthFlow.Companion.INTENT_ON_COMPLETE
@@ -31,6 +32,7 @@ import mozilla.components.feature.ipprotection.store.state.AccountStatus
 import mozilla.components.feature.ipprotection.store.state.IPProtectionState
 import mozilla.components.lib.state.ext.observeAsComposableState
 import mozilla.components.support.base.feature.ViewBoundFeatureWrapper
+import mozilla.components.support.ktx.kotlin.toSnakeCase
 import mozilla.telemetry.glean.private.NoExtras
 import org.mozilla.fenix.GleanMetrics.Vpn
 import org.mozilla.fenix.R
@@ -49,6 +51,7 @@ import org.mozilla.fenix.snackbar.FenixSnackbarDelegate
 import org.mozilla.fenix.theme.FirefoxTheme
 
 /** Fragment hosting the IP Protection settings screen. */
+@OptIn(ExperimentalAndroidComponentsApi::class) // IPProtectionState.currentAuthProvider
 class IPProtectionFragment : Fragment(), SystemInsetsPaddedFragment {
 
     private var showDebugDialog by mutableStateOf(false)
@@ -101,10 +104,11 @@ class IPProtectionFragment : Fragment(), SystemInsetsPaddedFragment {
                 snackbarHostState = snackbarHostState,
                 promoDate = promoDate,
                 onVpnToggle = { enabled ->
+                    val authProvider = state.currentAuthProvider.name.toSnakeCase()
                     if (enabled) {
-                        Vpn.settingsTurnedOn.record(NoExtras())
+                        Vpn.settingsTurnedOn.record(Vpn.SettingsTurnedOnExtra(authProvider = authProvider))
                     } else {
-                        Vpn.settingsTurnedOff.record(NoExtras())
+                        Vpn.settingsTurnedOff.record(Vpn.SettingsTurnedOffExtra(authProvider = authProvider))
                     }
                     requireComponents.ipProtection.store.dispatch(IPProtectionAction.ActivationAction.Toggle)
                 },
