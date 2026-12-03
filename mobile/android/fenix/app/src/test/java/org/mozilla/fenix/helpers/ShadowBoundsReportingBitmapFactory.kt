@@ -36,7 +36,7 @@ class ShadowBoundsReportingBitmapFactory {
             outPadding: Rect?,
             opts: BitmapFactory.Options?,
         ): Bitmap? {
-            stream?.readBytes()?.let {}
+            val _ = stream?.readBytes()
 
             if (opts?.inJustDecodeBounds == true) {
                 opts.outWidth = SHADOW_WIDTH
