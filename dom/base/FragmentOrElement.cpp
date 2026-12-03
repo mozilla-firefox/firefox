@@ -1352,13 +1352,9 @@ void FragmentOrElement::SetInnerHTMLInternal(const nsAString& aInnerHTML,
                      : eUseCounter_custom_InnerHtmlFastPathRejected);
     }
     if (!parsedFast) {
-      nsContentUtils::FragmentParseFlags parseFlags{
-          nsContentUtils::FragmentParseFlag::PreventScriptExecution};
-      if (doc->GetCompatibilityMode() == eCompatibility_NavQuirks) {
-        parseFlags += nsContentUtils::FragmentParseFlag::Quirks;
-      }
       aError = nsContentUtils::ParseFragmentHTML(
-          aInnerHTML, target, contextLocalName, contextNameSpaceID, parseFlags,
+          aInnerHTML, target, contextLocalName, contextNameSpaceID,
+          doc->GetCompatibilityMode() == eCompatibility_NavQuirks, true,
           nsContentUtils::kParseFragmentPrivilegedDefaultSanitization,
           std::move(customElementRegistry));
     }

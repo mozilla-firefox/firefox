@@ -89,24 +89,6 @@ class nsHtml5DocumentBuilder : public nsContentSink {
 
   inline bool IsInDocUpdate() { return mFlushState == eInDocUpdate; }
 
-  inline void SetAllowTemplateForPatching(bool aAllow) {
-    mAllowTemplateForPatching = aAllow;
-  }
-
-  inline bool AllowsTemplateForPatching() { return mAllowTemplateForPatching; }
-
-  inline void SetFragmentParser(bool aFragmentParser) {
-    mFragmentParser = aFragmentParser;
-  }
-
-  inline bool IsFragmentParser() { return mFragmentParser; }
-
-  inline void SetFragmentParseRoot(nsIContent* aRoot) {
-    mFragmentParseRoot = aRoot;
-  }
-
-  inline nsIContent* FragmentParseRoot() { return mFragmentParseRoot; }
-
   inline bool IsInFlush() { return mFlushState == eInFlush; }
 
   /**
@@ -136,16 +118,6 @@ class nsHtml5DocumentBuilder : public nsContentSink {
    */
   nsresult mBroken;
   eHtml5FlushState mFlushState;
-  // False while parsing a fragment that a sanitizer will filter afterwards,
-  // so <template for> cannot patch content that sanitization would remove.
-  bool mAllowTemplateForPatching = true;
-  // True while parsing a fragment. The <template for> body-to-parent scope
-  // redirection applies only to a body inserted by its document's own parser.
-  bool mFragmentParser = false;
-  // The node this builder's fragment parse inserts top-level content into.
-  // Only compared against, never dereferenced; the caller of the parse keeps
-  // it alive for the duration of the parse.
-  nsIContent* mFragmentParseRoot = nullptr;
 };
 
 #endif  // nsHtml5DocumentBuilder_h

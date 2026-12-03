@@ -5785,13 +5785,9 @@ void Element::SetOuterHTML(const TrustedHTMLOrNullIsEmptyString& aOuterHTML,
     }
     auto* nim = NodeInfoManager();
     RefPtr<DocumentFragment> fragment = new (nim) DocumentFragment(nim);
-    nsContentUtils::FragmentParseFlags parseFlags{
-        nsContentUtils::FragmentParseFlag::PreventScriptExecution};
-    if (OwnerDoc()->GetCompatibilityMode() == eCompatibility_NavQuirks) {
-      parseFlags += nsContentUtils::FragmentParseFlag::Quirks;
-    }
     nsContentUtils::ParseFragmentHTML(
-        *compliantString, fragment, localName, namespaceID, parseFlags,
+        *compliantString, fragment, localName, namespaceID,
+        OwnerDoc()->GetCompatibilityMode() == eCompatibility_NavQuirks, true,
         nsContentUtils::kParseFragmentPrivilegedDefaultSanitization,
         mozilla::Nothing());
     parent->ReplaceChild(*fragment, *this, aError);
@@ -5890,10 +5886,6 @@ void Element::InsertAdjacentHTML(
   nsIContent* oldLastChild = destination->GetLastChild();
   bool oldLastChildIsText = oldLastChild && oldLastChild->IsText();
   if (doc->IsHTMLDocument() && !OwnerDoc()->MayHaveDOMMutationObservers() &&
-      // A <template for> parsed directly into destination could patch
-      // markers already in the tree, which the fragment parse of steps 4-5
-      // cannot see.
-      !StaticPrefs::dom_template_for_enabled() &&
       ((position == eBeforeEnd && !oldLastChildIsText) ||
        (position == eAfterEnd && !GetNextSibling()) ||
        (position == eAfterBegin && !GetFirstChild()))) {
@@ -5906,13 +5898,9 @@ void Element::InsertAdjacentHTML(
       // Spec bug: http://www.w3.org/Bugs/Public/show_bug.cgi?id=12434
       contextLocal = nsGkAtoms::body;
     }
-    nsContentUtils::FragmentParseFlags parseFlags{
-        nsContentUtils::FragmentParseFlag::PreventScriptExecution};
-    if (doc->GetCompatibilityMode() == eCompatibility_NavQuirks) {
-      parseFlags += nsContentUtils::FragmentParseFlag::Quirks;
-    }
     aError = nsContentUtils::ParseFragmentHTML(
-        *compliantString, destination, contextLocal, contextNs, parseFlags,
+        *compliantString, destination, contextLocal, contextNs,
+        doc->GetCompatibilityMode() == eCompatibility_NavQuirks, true,
         nsContentUtils::kParseFragmentPrivilegedDefaultSanitization,
         std::move(customElementRegistry));
     doc->ResumeDOMNotifications();

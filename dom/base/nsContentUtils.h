@@ -32,7 +32,6 @@
 #include "mozilla/BasicEvents.h"
 #include "mozilla/CORSMode.h"
 #include "mozilla/CallState.h"
-#include "mozilla/EnumSet.h"
 #include "mozilla/FunctionRef.h"
 #include "mozilla/Maybe.h"
 #include "mozilla/RefPtr.h"
@@ -2079,21 +2078,6 @@ class nsContentUtils {
   // sanitizer.
   static const int32_t kParseFragmentNoSanitization = -2;
 
-  enum class FragmentParseFlag : uint8_t {
-    // Parse in quirks mode, i.e. <table> does not close <p>.
-    Quirks,
-    // Mark scripts in the fragment as already started so they do not run.
-    // Don't omit when parsing into a target node that has been bound to a
-    // tree.
-    PreventScriptExecution,
-    // Safely sanitize, i.e. "remove javascript navigation URLs".
-    SanitizerSafe,
-    // The parsed fragment will be filtered by a sanitizer after parsing, so
-    // <template for> must not patch content before the sanitizer sees it.
-    SuppressTemplateForPatching,
-  };
-  using FragmentParseFlags = mozilla::EnumSet<FragmentParseFlag>;
-
   /**
    * Whether ParseFragmentHTML() and ParseFragmentXML() sanitize a fragment
    * parsed for a node with aPrincipal, given their aFlags.
@@ -2121,7 +2105,10 @@ class nsContentUtils {
    * @param aTargetNode the target container
    * @param aContextLocalName local name of context node
    * @param aContextNamespace namespace of context node
-   * @param aParseFlags the FragmentParseFlag options to parse with
+   * @param aQuirks true to make <table> not close <p>
+   * @param aPreventScriptExecution true to prevent scripts from executing;
+   *        don't set to false when parsing into a target node that has been
+   *        bound to tree.
    * @param aFlags defaults to kParseFragmentPrivilegedDefaultSanitization
    * indicating that ParseFragmentHTML will do default sanitization for system
    * privileged calls to it. Only ParserUtils::ParseFragment() should ever pass
@@ -2146,8 +2133,8 @@ class nsContentUtils {
    */
   static nsresult ParseFragmentHTML(
       const nsAString& aSourceBuffer, nsIContent* aTargetNode,
-      nsAtom* aContextLocalName, int32_t aContextNamespace,
-      FragmentParseFlags aParseFlags, int32_t aFlags,
+      nsAtom* aContextLocalName, int32_t aContextNamespace, bool aQuirks,
+      bool aPreventScriptExecution, int32_t aFlags,
       mozilla::Maybe<RefPtr<mozilla::dom::CustomElementRegistry>>
           aCustomElementRegistry,
       mozilla::dom::Sanitizer* aSanitizer = nullptr,
@@ -2971,21 +2958,6 @@ class nsContentUtils {
    */
   static bool GetPseudoAttributeValue(const nsString& aSource, nsAtom* aName,
                                       nsAString& aValue);
-
-  /**
-   * Implements "get a processing instruction attribute"
-   * (https://dom.spec.whatwg.org/#get-a-processing-instruction-attribute) on
-   * aSource, a ProcessingInstruction's data. Unlike GetPseudoAttributeValue,
-   * the whole string must match the PseudoAtts production of
-   * https://www.w3.org/TR/xml-stylesheet/#dt-parsing and no pseudo-attribute
-   * name may occur more than once; any violation is an error, in which case
-   * there are no pseudo-attributes at all.
-   *
-   * @return true if parsing succeeded and the attribute is present.
-   */
-  static bool GetProcessingInstructionAttribute(const nsString& aSource,
-                                                nsAtom* aName,
-                                                nsAString& aValue);
 
   /**
    * Returns true if the language name is a version of JavaScript and

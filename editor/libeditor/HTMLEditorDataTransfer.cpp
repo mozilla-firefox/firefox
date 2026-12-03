@@ -4378,8 +4378,7 @@ nsresult HTMLEditor::HTMLWithContextInserter::FragmentParser::ParseFragment(
   nsresult rv = nsContentUtils::ParseFragmentHTML(
       aFragStr, fragment,
       aContextLocalName ? aContextLocalName : nsGkAtoms::body,
-      kNameSpaceID_XHTML,
-      {nsContentUtils::FragmentParseFlag::PreventScriptExecution},
+      kNameSpaceID_XHTML, false, true,
       nsContentUtils::kParseFragmentPrivilegedDefaultSanitization,
       mozilla::Nothing());
   NS_WARNING_ASSERTION(NS_SUCCEEDED(rv),
