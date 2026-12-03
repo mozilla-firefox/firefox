@@ -217,7 +217,7 @@ COLD int dav1d_open(Dav1dContext **const c_out, const Dav1dSettings *const s) {
 
     get_num_threads(c, s, &c->n_tc, &c->n_fc);
 
-    c->fc = dav1d_alloc_aligned(ALLOC_THREAD_CTX, sizeof(*c->fc) * c->n_fc, 32);
+    c->fc = dav1d_alloc_aligned(ALLOC_THREAD_CTX, sizeof(*c->fc) * c->n_fc, 64);
     if (!c->fc) goto error;
     memset(c->fc, 0, sizeof(*c->fc) * c->n_fc);
 
@@ -251,16 +251,7 @@ COLD int dav1d_open(Dav1dContext **const c_out, const Dav1dSettings *const s) {
     for (unsigned n = 0; n < c->n_fc; n++) {
         Dav1dFrameContext *const f = &c->fc[n];
         if (c->n_tc > 1) {
-            if (pthread_mutex_init(&f->task_thread.lock, NULL)) goto error;
-            if (pthread_cond_init(&f->task_thread.cond, NULL)) {
-                pthread_mutex_destroy(&f->task_thread.lock);
-                goto error;
-            }
-            if (pthread_mutex_init(&f->task_thread.pending_tasks.lock, NULL)) {
-                pthread_cond_destroy(&f->task_thread.cond);
-                pthread_mutex_destroy(&f->task_thread.lock);
-                goto error;
-            }
+            if (pthread_cond_init(&f->task_thread.cond, NULL)) goto error;
         }
         f->c = c;
         f->task_thread.ttd = &c->task_thread;
@@ -274,14 +265,9 @@ COLD int dav1d_open(Dav1dContext **const c_out, const Dav1dSettings *const s) {
         t->c = c;
         memset(t->cf_16bpc, 0, sizeof(t->cf_16bpc));
         if (c->n_tc > 1) {
-            if (pthread_mutex_init(&t->task_thread.td.lock, NULL)) goto error;
-            if (pthread_cond_init(&t->task_thread.td.cond, NULL)) {
-                pthread_mutex_destroy(&t->task_thread.td.lock);
-                goto error;
-            }
+            if (pthread_cond_init(&t->task_thread.td.cond, NULL)) goto error;
             if (pthread_create(&t->task_thread.td.thread, &thread_attr, dav1d_worker_task, t)) {
                 pthread_cond_destroy(&t->task_thread.td.cond);
-                pthread_mutex_destroy(&t->task_thread.td.lock);
                 goto error;
             }
             t->task_thread.td.inited = 1;
@@ -353,33 +339,23 @@ static int output_picture_ready(Dav1dContext *const c, const int drain) {
 
 static int drain_picture(Dav1dContext *const c, Dav1dPicture *const out) {
     unsigned drain_count = 0;
-    int drained = 0;
     do {
-        const unsigned next = c->frame_thread.next;
-        Dav1dFrameContext *const f = &c->fc[next];
         pthread_mutex_lock(&c->task_thread.lock);
+        const unsigned first = c->task_thread.first;
+        Dav1dFrameContext *const f = &c->fc[first];
         while (f->n_tile_data > 0)
             pthread_cond_wait(&f->task_thread.cond,
                               &f->task_thread.ttd->lock);
         Dav1dThreadPicture *const out_delayed =
-            &c->frame_thread.out_delayed[next];
-        if (out_delayed->p.data[0] || atomic_load(&f->task_thread.error)) {
-            unsigned first = atomic_load(&c->task_thread.first);
-            if (first + 1U < c->n_fc)
-                atomic_fetch_add(&c->task_thread.first, 1U);
-            else
-                atomic_store(&c->task_thread.first, 0);
-            atomic_compare_exchange_strong(&c->task_thread.reset_task_cur,
-                                           &first, UINT_MAX);
-            if (c->task_thread.cur && c->task_thread.cur < c->n_fc)
-                c->task_thread.cur--;
-            drained = 1;
-        } else if (drained) {
+            &c->frame_thread.out_delayed[first];
+        if (!out_delayed->p.data[0] &&
+            !atomic_load_explicit(&f->task_thread.error, memory_order_relaxed))
+        {
             pthread_mutex_unlock(&c->task_thread.lock);
             break;
         }
-        if (++c->frame_thread.next == c->n_fc)
-            c->frame_thread.next = 0;
+        atomic_store_explicit(&f->task_thread.error, 0, memory_order_relaxed);
+        dav1d_task_advance_first(c);
         pthread_mutex_unlock(&c->task_thread.lock);
         const int error = f->task_thread.retval;
         if (error) {
@@ -556,7 +532,7 @@ void dav1d_flush(Dav1dContext *const c) {
     dav1d_data_props_unref_internal(&c->cached_error_props);
 
     if (c->n_fc == 1 && c->n_tc == 1) return;
-    atomic_store(c->flush, 1);
+    atomic_store_explicit(c->flush, 1, memory_order_relaxed);
 
     if (c->n_tc > 1) {
         pthread_mutex_lock(&c->task_thread.lock);
@@ -568,17 +544,14 @@ void dav1d_flush(Dav1dContext *const c) {
             }
         }
         for (unsigned i = 0; i < c->n_fc; i++) {
-            c->fc[i].task_thread.task_head = NULL;
-            c->fc[i].task_thread.task_tail = NULL;
+            c->fc[i].task_thread.taskq = NULL;
             c->fc[i].task_thread.task_cur_prev = NULL;
-            c->fc[i].task_thread.pending_tasks.head = NULL;
-            c->fc[i].task_thread.pending_tasks.tail = NULL;
-            atomic_init(&c->fc[i].task_thread.pending_tasks.merge, 0);
+            atomic_init(&c->fc[i].task_thread.pending_tasks, 0);
         }
-        atomic_init(&c->task_thread.first, 0);
+        c->task_thread.first = 0;
         c->task_thread.cur = c->n_fc;
-        atomic_store(&c->task_thread.reset_task_cur, UINT_MAX);
-        atomic_store(&c->task_thread.cond_signaled, 0);
+        atomic_store_explicit(&c->task_thread.reset_task_cur, UINT_MAX, memory_order_relaxed);
+        atomic_store_explicit(&c->task_thread.cond_signaled, 0, memory_order_relaxed);
         pthread_mutex_unlock(&c->task_thread.lock);
     }
 
@@ -589,7 +562,7 @@ void dav1d_flush(Dav1dContext *const c) {
             dav1d_decode_frame_exit(f, -1);
             f->n_tile_data = 0;
             f->task_thread.retval = 0;
-            f->task_thread.error = 0;
+            atomic_store_explicit(&f->task_thread.error, 0, memory_order_relaxed);
             Dav1dThreadPicture *out_delayed = &c->frame_thread.out_delayed[next];
             if (out_delayed->p.frame_hdr) {
                 dav1d_thread_picture_unref(out_delayed);
@@ -597,7 +570,7 @@ void dav1d_flush(Dav1dContext *const c) {
         }
         c->frame_thread.next = 0;
     }
-    atomic_store(c->flush, 0);
+    atomic_store_explicit(c->flush, 0, memory_order_relaxed);
 }
 
 COLD void dav1d_close(Dav1dContext **const c_out) {
@@ -627,7 +600,6 @@ static COLD void close_internal(Dav1dContext **const c_out, int flush) {
                 if (!pf->task_thread.td.inited) break;
                 pthread_join(pf->task_thread.td.thread, NULL);
                 pthread_cond_destroy(&pf->task_thread.td.cond);
-                pthread_mutex_destroy(&pf->task_thread.td.lock);
             }
             pthread_cond_destroy(&ttd->delayed_fg.cond);
             pthread_cond_destroy(&ttd->cond);
@@ -650,16 +622,14 @@ static COLD void close_internal(Dav1dContext **const c_out, int flush) {
             dav1d_free_aligned(f->frame_thread.pal);
         }
         if (c->n_tc > 1) {
-            pthread_mutex_destroy(&f->task_thread.pending_tasks.lock);
             pthread_cond_destroy(&f->task_thread.cond);
-            pthread_mutex_destroy(&f->task_thread.lock);
         }
         dav1d_free(f->frame_thread.frame_progress);
         dav1d_free(f->task_thread.tasks);
         dav1d_free(f->task_thread.tile_tasks[0]);
         dav1d_free_aligned(f->ts);
         dav1d_free_aligned(f->ipred_edge[0]);
-        dav1d_free(f->a);
+        dav1d_free_aligned(f->a);
         dav1d_free(f->tile);
         dav1d_free(f->lf.mask);
         dav1d_free_aligned(f->lf.level[0]);
