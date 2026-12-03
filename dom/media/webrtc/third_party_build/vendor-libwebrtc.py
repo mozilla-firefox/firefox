@@ -86,7 +86,6 @@ def get_included_path_overrides():
         "sdk/android/src/java/org/webrtc/VideoCodecMimeType.java",
         "sdk/android/src/java/org/webrtc/NativeAndroidVideoTrackSource.java",
         "sdk/android/src/java/org/webrtc/VideoDecoderWrapper.java",
-        "sdk/android/src/java/org/webrtc/JNILogging.java",
         "sdk/android/src/java/org/webrtc/CameraCapturer.java",
         "sdk/android/src/java/org/webrtc/CameraSession.java",
         "sdk/android/src/java/org/webrtc/H264Utils.java",
