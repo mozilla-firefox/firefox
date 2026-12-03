@@ -4,6 +4,7 @@
 
 const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
+  AppConstants: "resource://gre/modules/AppConstants.sys.mjs",
   isTrailingDotPolicyDuplicate:
     "resource://gre/modules/PoliciesHelpers.sys.mjs",
   SitePermissions: "resource:///modules/SitePermissions.sys.mjs",
@@ -19,10 +20,9 @@ ChromeUtils.defineLazyGetter(lazy, "collator", function () {
 
 export const NOTIFICATION_PERMISSION = "desktop-notification";
 
-// Nimbus owns this pref, and it is only declared on Windows, so reading it with
-// a false default doubles as the platform check. The companion
+// Nimbus owns this pref, and it is only declared on Windows. The companion
 // `.helper.enabled` is the user's switch and is not read here.
-const CLOSED_DELIVERY_AVAILABLE_PREF =
+export const CLOSED_DELIVERY_AVAILABLE_PREF =
   "app.backgroundNotifications.helper.available";
 
 /**
@@ -118,7 +118,10 @@ export function getNotificationSites() {
  * @returns {boolean}
  */
 export function isClosedDeliveryAvailable() {
-  return Services.prefs.getBoolPref(CLOSED_DELIVERY_AVAILABLE_PREF, false);
+  return (
+    lazy.AppConstants.MOZ_PUSH_NOTIFICATION_HELPER &&
+    Services.prefs.getBoolPref(CLOSED_DELIVERY_AVAILABLE_PREF, false)
+  );
 }
 
 /**
