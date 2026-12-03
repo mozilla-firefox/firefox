@@ -542,6 +542,10 @@ menupopup[emptyplacesresult] > .hide-if-empty-places-result {
     fill: white;
     animation: none;
   }
+
+  &[data-message-id="confirmation-hint-digest-updated"] {
+    margin-block-start: calc(var(--space-medium) - var(--panel-box-shadow-margin));
+  }
 }
 
 #confirmation-hint-checkmark-animation-container {

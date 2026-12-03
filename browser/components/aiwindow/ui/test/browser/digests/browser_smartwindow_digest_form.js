@@ -485,4 +485,89 @@ describe("smartwindow-digest-form", () => {
       ok(!$(el, ".submit-button").disabled, "The form can be submitted again");
     });
   });
+
+  describe("notifications", () => {
+    const toasts = () => [
+      ...win.document.querySelectorAll("smartwindow-digest-toast"),
+    ];
+    const hintShown = () =>
+      BrowserTestUtils.waitForEvent(
+        document,
+        "popupshown",
+        true,
+        event => event.target.id == "confirmation-hint"
+      );
+
+    afterEach(async () => {
+      const hint = document.getElementById("confirmation-hint");
+      if (hint && hint.state != "closed") {
+        const hidden = BrowserTestUtils.waitForPopupEvent(hint, "hidden");
+        hint.hidePopup();
+        await hidden;
+      }
+    });
+
+    it("shows a success toast after creating a digest", async () => {
+      const suggested = await suggestedDigest();
+      await openForm({ digest: suggested });
+      await typeInto(win, $(el, ".description-input"), "Dietary guidance");
+
+      const saved = BrowserTestUtils.waitForEvent(
+        el,
+        "digest-form:save-success"
+      );
+      await clickSubmit(win, el);
+      await saved;
+
+      const [toast] = toasts();
+      is(toast?.type, "success", "A success toast is shown");
+      is(toast.digest.id, suggested.id, "The toast is for the new digest");
+      await TestUtils.waitForCondition(
+        () => toast.matches(":popover-open"),
+        "The toast opens"
+      );
+    });
+
+    it("shows a confirmation hint below the toolbar after saving changes", async () => {
+      const existing = await DigestManager.enableDigest(
+        (await suggestedDigest()).id
+      );
+      await openForm({ mode: "edit", digest: existing });
+
+      const shown = hintShown();
+      await clickSubmit(win, el);
+      const { target: hint } = await shown;
+
+      is(
+        hint.getAttribute("data-message-id"),
+        "confirmation-hint-digest-updated",
+        "The hint confirms the digest was updated"
+      );
+      is(
+        hint.anchorNode,
+        document.getElementById("navigator-toolbox"),
+        "The hint is anchored to the toolbar"
+      );
+      is(toasts().length, 0, "No toast is shown for saved changes");
+    });
+
+    it("shows an error toast when saving fails", async () => {
+      const existing = await DigestManager.enableDigest(
+        (await suggestedDigest()).id
+      );
+      await openForm({ mode: "edit", digest: existing });
+      await DigestManager.deleteDigest(existing.id);
+
+      const failed = BrowserTestUtils.waitForEvent(
+        el,
+        "digest-form:save-error"
+      );
+      await clickSubmit(win, el);
+      await failed;
+
+      const [toast] = toasts();
+      is(toast?.type, "error", "An error toast is shown");
+      is(toast.mode, "edit", "The toast is for saving changes");
+    });
+  });
 });

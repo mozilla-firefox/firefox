@@ -20,6 +20,8 @@ import "chrome://global/content/elements/moz-button.mjs";
 import "chrome://global/content/elements/moz-button-group.mjs";
 // eslint-disable-next-line import-x/no-unassigned-import
 import "chrome://browser/content/aiwindow/components/smartwindow-chip.mjs";
+// eslint-disable-next-line import-x/no-unassigned-import
+import "chrome://browser/content/aiwindow/components/smartwindow-digest-toast.mjs";
 
 // Storybook's ChromeUtils stand-in can't load system modules, so the
 // defaults are a copy of the values for it.
@@ -92,6 +94,11 @@ const WEEKDAY_OPTIONS = Array.from({ length: 7 }, (_, weekday) => ({
  *  - digest-form:save-success, detail: { digest, mode, length }
  *  - digest-form:save-error, detail: { error, mode }
  *  - digest-form:cancel
+ *
+ * It also notifies the user of the outcome:
+ *  - Creating a digest shows a success toast.
+ *  - Saving changes shows a confirmation hint below the toolbar.
+ *  - A failed save shows an error toast.
  *
  * @property {"default"|"edit"} mode - "default" enables a suggested digest,
  *   "edit" saves changes to an enabled one.
@@ -362,6 +369,11 @@ export class SmartWindowDigestForm extends MozLitElement {
       if (!digest) {
         throw new Error("Digest not found");
       }
+      if (this.#isEdit) {
+        this.#showUpdatedHint();
+      } else {
+        this.#showToast({ type: "success", digest });
+      }
       this.#dispatch("digest-form:save-success", {
         digest,
         mode: this.mode,
@@ -369,10 +381,26 @@ export class SmartWindowDigestForm extends MozLitElement {
       });
     } catch (error) {
       console.error("Failed to save digest:", error);
+      this.#showToast({ type: "error", mode: this.mode });
       this.#dispatch("digest-form:save-error", { error, mode: this.mode });
     } finally {
       this.saving = false;
     }
+  }
+
+  #showToast(props) {
+    const toast = this.ownerDocument.createElement("smartwindow-digest-toast");
+    Object.assign(toast, props);
+    this.ownerDocument.body.append(toast);
+  }
+
+  #showUpdatedHint() {
+    const chromeWindow = window.browsingContext?.topChromeWindow;
+    chromeWindow?.ConfirmationHint.show(
+      chromeWindow.document.getElementById("navigator-toolbox"),
+      "confirmation-hint-digest-updated",
+      { position: "bottomcenter topcenter" }
+    );
   }
 
   #onCancel() {

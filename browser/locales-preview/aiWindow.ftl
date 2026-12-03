@@ -629,6 +629,9 @@ smartwindow-digest-toast-error-edit =
     .heading = Couldn’t save changes
     .message = Something went wrong. Try again.
 
+# Confirmation shown below the toolbar after the user saves changes to a digest.
+confirmation-hint-digest-updated = Digest updated
+
 ## Smart Window digest form
 ## Used to create a digest, or edit an existing one. A digest is a summary
 ## about a topic that is refreshed on a schedule the user sets.

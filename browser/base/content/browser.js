@@ -5107,6 +5107,11 @@ var ConfirmationHint = {
       MozXULElement.insertFTLIfNeeded("browser/ipProtection.ftl");
     }
 
+    // Smart Window digest strings are still in preview.
+    if (messageId === "confirmation-hint-digest-updated") {
+      MozXULElement.insertFTLIfNeeded("preview/aiWindow.ftl");
+    }
+
     document.l10n.setAttributes(this._message, messageId, l10nArgs);
     if (descriptionId) {
       document.l10n.setAttributes(this._description, descriptionId);
