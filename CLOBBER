@@ -22,4 +22,12 @@
 # changes to stick? As of bug 928195, this shouldn't be necessary! Please
 # don't change CLOBBER for WebIDL changes any more.
 
+Modified build files in third_party/libwebrtc - Bug 1903098 - Vendor libwebrtc from 8b7d89a85f
+Modified build files in third_party/libwebrtc - Bug 1903098 - Vendor libwebrtc from 111d957ada
+Modified build files in third_party/libwebrtc - Bug 1903098 - Vendor libwebrtc from 569849e885
+Modified build files in third_party/libwebrtc - Bug 1903098 - Vendor libwebrtc from 86298f7a84
+Modified build files in third_party/libwebrtc - Bug 1903098 - Vendor libwebrtc from f4673f97ed
+Modified build files in third_party/libwebrtc - Bug 1903098 - Vendor libwebrtc from 0afde7614d
+Modified build files in third_party/libwebrtc - Bug 1903098 - Vendor libwebrtc from de7e4ad1b1
+Modified build files in third_party/libwebrtc - Bug 1903098 - Vendor libwebrtc from 29d4062ff6
 Merge day clobber 2026-12-03

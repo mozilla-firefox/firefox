@@ -883,7 +883,7 @@ index 9093a68cf3..3003a585bd 100644
      } else {
        cflags = [
 diff --git a/modules/desktop_capture/BUILD.gn b/modules/desktop_capture/BUILD.gn
-index fcf1836930..344c8a1531 100644
+index d0c636a2bc..7ad562acb4 100644
 --- a/modules/desktop_capture/BUILD.gn
 +++ b/modules/desktop_capture/BUILD.gn
 @@ -343,37 +343,12 @@ rtc_library("desktop_capture") {
@@ -924,7 +924,7 @@ index fcf1836930..344c8a1531 100644
    }
  
    if (rtc_use_x11_extensions) {
-@@ -539,9 +514,7 @@ rtc_library("desktop_capture") {
+@@ -538,9 +513,7 @@ rtc_library("desktop_capture") {
      deps += [ "../../rtc_base:sanitizer" ]
    }
  
@@ -1225,10 +1225,10 @@ index 0005503341..f2fedb3063 100644
      visibility = [ "*" ]
      sources = [
 diff --git a/rtc_base/system/BUILD.gn b/rtc_base/system/BUILD.gn
-index 77f5139a2f..486b37590c 100644
+index 4360317d3b..777d46e05c 100644
 --- a/rtc_base/system/BUILD.gn
 +++ b/rtc_base/system/BUILD.gn
-@@ -101,7 +101,7 @@ if (is_mac || is_ios) {
+@@ -104,7 +104,7 @@ if (is_mac || is_ios) {
  rtc_source_set("warn_current_thread_is_deadlocked") {
    sources = [ "warn_current_thread_is_deadlocked.h" ]
    deps = []

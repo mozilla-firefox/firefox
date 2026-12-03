@@ -132,7 +132,7 @@ WebrtcVideoEncoderFactory::InternalFactory::Create(
   }
   if (fallback && encoder && platformEncoder) {
     return webrtc::CreateVideoEncoderSoftwareFallbackWrapper(
-        std::move(encoder), std::move(platformEncoder), false);
+        aEnv, std::move(encoder), std::move(platformEncoder), false);
   }
   if (platformEncoder) {
     return platformEncoder;
