@@ -119,10 +119,14 @@ add_task(async function test_end_of_conversation_record_includes_triggers() {
     id: "c1",
     currentTurnIndex: () => 3,
     systemPromptVersion: "v1",
+    _telemetryUniformProbability: 0.1,
+    getMessagesInChatCompletionsFormat: () => [],
   };
 
   sb.stub(ChatStore, "getConversationsForTelemetry").resolves([
     {
+      type: "chat",
+      event: "endOfConversation",
       convId: "c1",
       modelId: "model",
       telemetryJobs: { wasSuccessful: 0 },
@@ -133,14 +137,19 @@ add_task(async function test_end_of_conversation_record_includes_triggers() {
   ]);
   sb.stub(ChatStore, "findConversationById").resolves(conv);
   const markStub = sb.stub(ChatStore, "markLLMTelemetryProcessed").resolves();
-  sb.stub(TelemetryEngine.prototype, "buildTelemetryJobs").resolves([]);
-  sb.stub(TelemetryEngine.prototype, "sendTelemetryJobs").resolves([
+  sb.stub(TelemetryEngine.prototype, "_fetchRecords").resolves([
     {
       telemetry_name: "wasSuccessful",
-      result: { wasSuccessful: "yes" },
-      telemetry_version: "1.0",
+      version: "1.0",
+      model: "judge",
+      output_schema: { wasSuccessful: ["yes", "no"] },
+      prompt: "...",
     },
   ]);
+  sb.stub(TelemetryEngine.prototype, "_pause").resolves();
+  sb.stub(TelemetryPromptEngine, "build").resolves({
+    run: async () => ({ wasSuccessful: "yes" }),
+  });
 
   const restoreScheduler = startSchedulerNow();
   try {
@@ -163,6 +172,12 @@ add_task(async function test_end_of_conversation_record_includes_triggers() {
     Assert.equal(extra.uniform_sampled, "true");
     Assert.equal(extra.trigger_sampled, "true");
     Assert.equal(extra.chat_version, "v1");
+    Assert.equal(extra.chat_id, "c1");
+    Assert.equal(extra.turn_number, "3");
+    Assert.equal(extra.model, "model");
+    Assert.equal(extra.judge_model, "judge");
+    Assert.equal(extra.uniform_sampling_probability, "100");
+    Assert.equal(extra.trigger_sampling_probability, "500");
   } finally {
     restoreScheduler();
     sb.restore();
@@ -183,8 +198,9 @@ add_task(
       await Assert.rejects(
         engine.sendTelemetryJobs(
           ["a", "b", "c"].map(telemetry_name => ({
-            record: { telemetry_name },
             messages: [],
+            judge: {},
+            gleanMetadata: { telemetry_name },
           }))
         ),
         /429/,
@@ -216,8 +232,9 @@ add_task(async function test_sendTelemetryJobs_pauses_before_every_prompt() {
   try {
     const results = await engine.sendTelemetryJobs(
       ["a", "b", "c"].map(telemetry_name => ({
-        record: { telemetry_name },
         messages: [],
+        judge: {},
+        gleanMetadata: { telemetry_name },
       }))
     );
     Assert.equal(results.length, 3, "All prompts ran");
@@ -247,20 +264,19 @@ add_task(async function test_judge_model_is_recorded() {
   try {
     const results = await engine.sendTelemetryJobs([
       {
-        record: {
-          telemetry_name: "wasSuccessful",
-          version: "1.0",
-          model: "judge",
-        },
         messages: [],
+        judge: { model: "judge" },
+        gleanMetadata: {
+          chat_id: "c1",
+          turn_number: 0,
+          model: "inference",
+          judge_model: "judge",
+          telemetry_name: "wasSuccessful",
+          telemetry_version: "1.0",
+        },
       },
     ]);
-    submitTelemetryResult(
-      results,
-      { id: "c1", currentTurnIndex: () => 0 },
-      "inference",
-      {}
-    );
+    submitTelemetryResult(results);
 
     const { extra } = Glean.smartWindow.llmajBasedTelemetry.testGetValue()[0];
     Assert.equal(extra.judge_model, "judge", "Judge model is recorded");

@@ -1181,7 +1181,8 @@ class ChatStore extends SQLiteStoreBase {
 
   /**
    * Fetches unprocessed conversations awaiting end-of-conversation telemetry,
-   * oldest first.
+   * oldest first. Each record carries the telemetry `type` and `event` it
+   * was selected for.
    *
    * @param {number} [limit] - Maximum number of conversations to return
    */
@@ -1199,6 +1200,8 @@ class ChatStore extends SQLiteStoreBase {
       });
 
     return rows.map(row => ({
+      type: "chat",
+      event: "endOfConversation",
       convId: row.getResultByName("conv_id"),
       telemetryJobs: JSON.parse(row.getResultByName("telemetryJobs") ?? "{}"),
       telemetryProbs: JSON.parse(row.getResultByName("telemetryProbs") ?? "{}"),

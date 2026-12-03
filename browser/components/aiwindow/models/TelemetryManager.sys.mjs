@@ -176,28 +176,15 @@ export class TelemetryScheduler {
             continue;
           }
           const jobs = await telemetryEngine.buildTelemetryJobs(conversation, {
+            type: conversationObj.type,
+            event: conversationObj.event,
             telemetryNames,
+            samplingProbabilities: conversationObj.telemetryProbs,
+            triggers: conversationObj.triggers ?? [],
+            model: conversationObj.modelId,
           });
-          const results = (await telemetryEngine.sendTelemetryJobs(jobs)).map(
-            r => ({
-              ...r,
-              samplingProbability:
-                conversationObj.telemetryProbs[r.telemetry_name] ?? 0,
-            })
-          );
-
-          lazy.submitTelemetryResult(
-            results,
-            conversation,
-            conversationObj.modelId,
-            {
-              record_type: "endOfConversation",
-              uniform_sampling_probability:
-                conversationObj.uniformSamplingProbability ?? 0,
-              triggers: conversationObj.triggers ?? [],
-              chat_version: conversation.systemPromptVersion,
-            }
-          );
+          const results = await telemetryEngine.sendTelemetryJobs(jobs);
+          lazy.submitTelemetryResult(results);
           await lazy.ChatStore.markLLMTelemetryProcessed(
             conversationObj.convId,
             conversationObj.telemetryJobs,
