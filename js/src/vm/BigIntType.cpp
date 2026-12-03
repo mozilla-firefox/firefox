@@ -2407,6 +2407,19 @@ MOZ_ALWAYS_INLINE void BigInt::fixedModDigits(ConstDigits p, ConstDigits m,
   }
 }
 
+// A one-digit modulus needs no product: reduce the factors first.
+MOZ_NEVER_INLINE BigInt* BigInt::mulModByDigit(JSContext* cx, ConstDigits x,
+                                               ConstDigits y, Digit m,
+                                               bool isNegative) {
+  Digit a = modDigitsByDigit(x, m);
+  Digit b = modDigitsByDigit(y, m);
+  Digit high;
+  Digit low = digitMul(a, b, &high);
+  Digit mod;
+  digitDiv(high, low, m, &mod);
+  return mod ? createFromDigit(cx, mod, isNegative) : zero(cx);
+}
+
 // The fixed-size code paths are called out of line, so that they are compiled
 // in isolation from the generic paths of their callers.  The digits of `x`,
 // `y`, and `m` are not used after allocating the result.
@@ -2522,6 +2535,10 @@ BigInt* BigInt::mulMod(JSContext* cx, HandleBigInt x, HandleBigInt y,
   if (n <= 4) {
     ConstDigits xDigits = x->unguardedDigits();
     ConstDigits yDigits = y->unguardedDigits();
+    if (n == 1) {
+      return mulModByDigit(cx, xDigits, yDigits, m->individualDigit(0),
+                           isNegative);
+    }
     if (xDigits.size() <= n && yDigits.size() <= n) {
       ConstDigits mDigits = m->unguardedDigits();
       switch (n) {
@@ -2551,13 +2568,6 @@ BigInt* BigInt::mulMod(JSContext* cx, HandleBigInt x, HandleBigInt y,
       (length == n && absoluteCompare(product.First(length), mDigits) < 0)) {
     storage.shrinkTo(length);
     return createFromDigitVector(cx, storage, isNegative);
-  }
-
-  // Avoid writing the result to the scratch vector if the result will have at
-  // most one digit.
-  if (n == 1) {
-    Digit mod = modDigitsByDigit(product.First(length), mDigits[0]);
-    return mod ? createFromDigit(cx, mod, isNegative) : zero(cx);
   }
 
   Digits u = Digits(storage).First(length + 1);

@@ -520,6 +520,9 @@ class BigInt final : public js::gc::CellWithLengthAndFlags {
   template <size_t N>
   static BigInt* fixedMulMod(JSContext* cx, ConstDigits x, ConstDigits y,
                              ConstDigits m, bool isNegative);
+  // Return `(|x| * |y|) mod m`, negated if `isNegative`.
+  static BigInt* mulModByDigit(JSContext* cx, ConstDigits x, ConstDigits y,
+                               Digit m, bool isNegative);
   // Reduce `u` modulo `m` in place, leaving the remainder in the low `m.size()`
   // digits. `u` must have more digits than `m`, and its top digit must be zero,
   // for normalization. Return false on OOM, without reporting it.
