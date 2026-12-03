@@ -168,31 +168,42 @@ export class TelemetryPromptEngine {
   }
 
   /**
-   * Runs the evaluation prompt against the conversation.
+   * Sends already-rendered judge messages and verifies the response.
    *
-   * @param {object} conversation
-   * @returns {Promise<object>} Raw LLM response
+   * @param {object[]} messages - Chat completions messages for the judge model
+   * @returns {Promise<object>} Verified attribute mapping
    */
-  async run(conversation) {
+  async run(messages) {
     const token = await lazy.AuthProvider.getToken();
-    // The LLM-as-judge model needs the raw URLs, not the chat URL tokens.
-    const messages = conversation.getMessagesInChatCompletionsFormat({
-      applyUrlTokens: false,
-    });
-
-    const prompt = renderPrompt(this.#promptRecord.prompt, {
-      chatConversation: JSON.stringify(messages),
-      fields: JSON.stringify(Object.keys(this.#promptRecord.output_schema)),
-    });
-
     const result = await this.#engineInstance.run({
       token,
-      args: [{ role: "user", content: prompt }],
+      args: messages,
     });
 
     lazy.console.debug("Returning: ", result);
     return this.verifyResult(result);
   }
+}
+
+/**
+ * Renders a judge prompt record against a chat conversation.
+ *
+ * @param {object} promptRecord - RS telemetry prompt record
+ * @param {ChatConversation} conversation
+ * @returns {object[]} Chat completions messages for the judge model
+ */
+export function formatChatJudgeMessages(promptRecord, conversation) {
+  // The LLM-as-judge model needs the raw URLs, not the chat URL tokens.
+  const messages = conversation.getMessagesInChatCompletionsFormat({
+    applyUrlTokens: false,
+  });
+
+  const prompt = renderPrompt(promptRecord.prompt, {
+    chatConversation: JSON.stringify(messages),
+    fields: JSON.stringify(Object.keys(promptRecord.output_schema)),
+  });
+
+  return [{ role: "user", content: prompt }];
 }
 
 // ============================================================
@@ -390,7 +401,9 @@ export class TelemetryEngine {
       await this._pause(PROMPT_PAUSE_MS);
       try {
         const engine = await TelemetryPromptEngine.build(record);
-        const result = await engine.run(conversation);
+        const result = await engine.run(
+          formatChatJudgeMessages(record, conversation)
+        );
         results.push({
           telemetry_name: record.telemetry_name,
           result,
