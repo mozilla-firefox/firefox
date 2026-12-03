@@ -315,3 +315,47 @@ add_task(async function concurrentCallsShareOneRequest() {
 
   await MerinoTestUtils.initGeolocation();
 });
+
+// `geolocationWithStatus()` gives the status of the request to the call that
+// sent it, and null to a call that shared it or was served from the cache.
+add_task(async function geolocationWithStatus() {
+  MerinoTestUtils.server.reset();
+  await MerinoTestUtils.initGeolocation();
+  MerinoTestUtils.server.response.delay = 300;
+
+  let [first, second] = await Promise.all([
+    GeolocationUtils.geolocationWithStatus(),
+    GeolocationUtils.geolocationWithStatus(),
+  ]);
+  Assert.equal(MerinoTestUtils.server.requests.length, 1, "One request");
+  Assert.deepEqual(first, {
+    geolocation: MerinoTestUtils.GEOLOCATION,
+    status: "success",
+    httpStatus: 200,
+  });
+  Assert.deepEqual(
+    second,
+    {
+      geolocation: MerinoTestUtils.GEOLOCATION,
+      status: null,
+      httpStatus: null,
+    },
+    "The call that shared the request gets no status"
+  );
+
+  MerinoTestUtils.enableClientCache(true);
+  delete MerinoTestUtils.server.response.delay;
+  await GeolocationUtils.geolocationWithStatus();
+  Assert.deepEqual(
+    await GeolocationUtils.geolocationWithStatus(),
+    {
+      geolocation: MerinoTestUtils.GEOLOCATION,
+      status: null,
+      httpStatus: null,
+    },
+    "A call served from the cache gets no status"
+  );
+  MerinoTestUtils.enableClientCache(false);
+
+  await MerinoTestUtils.initGeolocation();
+});

@@ -718,7 +718,12 @@ add_task(async function test_merino_client_sends_source_and_accept_language() {
   const failed = await client.fetchPictureOfTheDay({
     endpointUrl: MerinoTestUtils.server.url.toString(),
   });
-  Assert.deepEqual(failed, { data: null, error: "load_error" });
+  Assert.deepEqual(failed, {
+    data: null,
+    error: "load_error",
+    status: "http_error",
+    httpStatus: 500,
+  });
 });
 
 add_task(async function test_merino_client_uses_platform_method_when_present() {

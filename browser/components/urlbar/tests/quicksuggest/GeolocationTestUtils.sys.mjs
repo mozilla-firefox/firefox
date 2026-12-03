@@ -39,7 +39,9 @@ class _GeolocationTestUtils {
   }
 
   /**
-   * Setup stub for GeolocationUtils.geolocation() using given geolocation.
+   * Setup stubs for GeolocationUtils.geolocation() and geolocationWithStatus()
+   * using given geolocation. geolocationWithStatus() reports no status, since
+   * no request is sent.
    *
    * @param {object} geolocation
    * @param {string} [geolocation.country_code]
@@ -50,6 +52,13 @@ class _GeolocationTestUtils {
   stubGeolocation(geolocation) {
     let sandbox = lazy.sinon.createSandbox();
     sandbox.stub(lazy.GeolocationUtils, "geolocation").resolves(geolocation);
+    // New Tab's train-hop tests use this helper on Firefox versions before 164,
+    // whose GeolocationUtils has no geolocationWithStatus().
+    if (lazy.GeolocationUtils.geolocationWithStatus) {
+      sandbox
+        .stub(lazy.GeolocationUtils, "geolocationWithStatus")
+        .resolves({ geolocation, status: null, httpStatus: null });
+    }
 
     let cleanup = () => {
       sandbox.restore();

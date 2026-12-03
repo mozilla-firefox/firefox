@@ -879,6 +879,46 @@ add_task(async function test_fetchHelper_hourly_failure_nonfatal() {
   sandbox.restore();
 });
 
+// MerinoClient's fetchHourlyForecasts() returns an object from 164 on and an
+// array before that. Either way, the feed gets the forecasts.
+add_task(async function test_fetchHelper_hourly_result_shapes() {
+  const forecasts = [{ hour: 0 }];
+  const cases = [
+    {
+      name: "object",
+      result: {
+        data: forecasts,
+        error: null,
+        status: "success",
+        httpStatus: 200,
+      },
+      expected: forecasts,
+    },
+    {
+      name: "object without data",
+      result: {
+        data: null,
+        error: "load_error",
+        status: "timeout",
+        httpStatus: null,
+      },
+      expected: [],
+    },
+    { name: "array", result: forecasts, expected: forecasts },
+  ];
+  for (let { name, result, expected } of cases) {
+    info(name);
+    const sandbox = sinon.createSandbox();
+    const { feed } = setupFetchHelperHarness(sandbox, ["resolve"], ["resolve"]);
+    feed.merino.fetchHourlyForecasts = sinon.stub().resolves(result);
+
+    const results = await feed._fetchHelper(1, "q");
+
+    Assert.deepEqual(results.hourlyForecasts, expected, "The forecasts");
+    sandbox.restore();
+  }
+});
+
 add_task(async function test_fetchHelper_small_size_skips_hourly() {
   const sandbox = sinon.createSandbox();
 

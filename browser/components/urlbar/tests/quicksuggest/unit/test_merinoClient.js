@@ -851,6 +851,94 @@ add_task(async function ohttp_noConfig() {
   sandbox.restore();
 });
 
+// `lastFetchHttpStatus` should be the HTTP status of the last fetch's response.
+add_task(async function lastFetchHttpStatus() {
+  let tests = [
+    { response: {}, expected: ["success", 200] },
+    { response: { status: 204 }, expected: ["no_suggestion", 204] },
+    { response: { status: 500 }, expected: ["http_error", 500] },
+  ];
+
+  for (let { response, expected } of tests) {
+    info("Testing response: " + JSON.stringify(response));
+    MerinoTestUtils.server.reset();
+    Object.assign(MerinoTestUtils.server.response, response);
+
+    let client = new MerinoClient("status");
+    await client.fetch({ query: "search" });
+
+    Assert.deepEqual(
+      [client.lastFetchStatus, client.lastFetchHttpStatus],
+      expected
+    );
+  }
+
+  MerinoTestUtils.server.reset();
+});
+
+// A fetch that times out has no HTTP status, even when its response arrives
+// later.
+add_task(async function lastFetchHttpStatus_timeoutThenLateResponse() {
+  MerinoTestUtils.server.response = { status: 500, delay: 400 };
+
+  let client = new MerinoClient("status");
+  let responsePromise = client.waitForNextResponse();
+  await client.fetch({ query: "search", timeoutMs: 1 });
+  Assert.deepEqual(
+    [client.lastFetchStatus, client.lastFetchHttpStatus],
+    ["timeout", null]
+  );
+
+  let httpResponse = await responsePromise;
+  Assert.equal(httpResponse.status, 500, "The late response was received");
+  Assert.deepEqual(
+    [client.lastFetchStatus, client.lastFetchHttpStatus],
+    ["timeout", null],
+    "The late response doesn't change the status"
+  );
+
+  MerinoTestUtils.server.reset();
+});
+
+// The status is reset when a fetch starts, so it's null after a fetch that
+// sends no request and for a fetch that a newer one aborted.
+add_task(async function lastFetchStatus_reset() {
+  let client = new MerinoClient("status", { cachePeriodMs: 60 * 1000 });
+  let check = (expected, message) =>
+    Assert.deepEqual(
+      [client.lastFetchStatus, client.lastFetchHttpStatus],
+      expected,
+      message
+    );
+
+  await client.fetch({ query: "search" });
+  check(["success", 200], "A fetch that sends a request");
+
+  await client.fetch({ query: "search", endpointUrl: "not a url" });
+  check([null, null], "A fetch with an invalid endpoint URL");
+
+  MerinoTestUtils.enableClientCache(true);
+  let args = { query: "search", providers: ["test-provider"] };
+  await client.fetch(args);
+  check(["success", 200], "A fetch that fills the cache");
+  await client.fetch(args);
+  check([null, null], "A fetch served from the cache");
+  MerinoTestUtils.enableClientCache(false);
+
+  MerinoTestUtils.server.response.delay = 100 * TEST_TIMEOUT_MS;
+  let requestPromise = MerinoTestUtils.server.waitForNextRequest();
+  let firstFetch = client.fetch({ query: "first" });
+  await requestPromise;
+  MerinoTestUtils.server.response.delay = 300;
+  let secondFetch = client.fetch({ query: "second" });
+  Assert.deepEqual(await firstFetch, [], "The first fetch is aborted");
+  check([null, null], "A fetch that a newer one aborted");
+  await secondFetch;
+  check(["success", 200], "The newer fetch");
+
+  MerinoTestUtils.server.reset();
+});
+
 async function fetchAndCheckSuggestions({
   expected,
   args = {

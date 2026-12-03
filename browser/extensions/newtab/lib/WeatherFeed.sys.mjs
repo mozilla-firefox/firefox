@@ -420,9 +420,18 @@ export class WeatherFeed {
             : Promise.resolve(null),
         ]);
 
+        let hourlyForecasts = hourlyResult;
+        /**
+         * @backward-compat { version 164 }
+         * Before 164 the forecasts come back as an array (or null).
+         */
+        if (hourlyResult && !Array.isArray(hourlyResult)) {
+          hourlyForecasts = hourlyResult.data;
+        }
+
         return {
           suggestions: reportResult ? [reportResult] : [],
-          hourlyForecasts: hourlyResult ?? [],
+          hourlyForecasts: hourlyForecasts ?? [],
         };
       } catch (e) {
         // If we get an error, we try again in 1 minute,

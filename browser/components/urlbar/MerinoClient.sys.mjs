@@ -28,6 +28,20 @@ const lazy = XPCOMUtils.declareLazy({
  * @typedef {{[key: string]:any} & MerinoClientBaseSuggestion} MerinoClientSuggestion
  *   Details of a suggestion received from Merino. Whilst the base properties are
  *   consistent the suggestion properties may vary depending on the provider.
+ *
+ * @typedef {object} MerinoClientJSONResult
+ *   What fetchHourlyForecasts(), fetchPictureOfTheDay() and fetchFramedWidgets()
+ *   resolve with.
+ * @property {?object} data
+ *   The response body, or null if there's no usable response.
+ * @property {null | "invalid_url" | "load_error"} error
+ *   `error: null` with `data: null` means the endpoint is not configured.
+ * @property {?string} [status]
+ *   How the request ended, one of the `lastFetchStatus` values, or null if no
+ *   request was sent. Optional because New Tab's own copies of these methods,
+ *   for Firefox versions without them, don't report it.
+ * @property {?number} [httpStatus]
+ *   The status code of the response, or null if there was no response.
  */
 
 const SEARCH_PARAMS = Object.freeze({
@@ -145,12 +159,24 @@ export class MerinoClient {
   }
 
   /**
-   * @returns {string}
+   * @returns {?string}
    *   A string that indicates the status of the last fetch. Possible values:
-   *   success, timeout, network_error, http_error
+   *   success, no_suggestion, timeout, network_error, http_error. It's null
+   *   while a fetch is pending, when the last fetch sent no request (it was
+   *   served from the cache or there was no valid endpoint URL), and when a
+   *   newer fetch aborted it.
    */
   get lastFetchStatus() {
     return this.#lastFetchStatus;
+  }
+
+  /**
+   * @returns {?number}
+   *   The HTTP status code of the last fetch's response, or null if there was
+   *   no response. It's reset at the same times as `lastFetchStatus`.
+   */
+  get lastFetchHttpStatus() {
+    return this.#lastFetchHttpStatus;
   }
 
   /**
@@ -175,7 +201,8 @@ export class MerinoClient {
    *   If specified, overrides the default `merinoEndpointURL` pref value.
    * @returns {Promise<MerinoClientSuggestion[]>}
    *   The Merino suggestions or null if there's an error or unexpected
-   *   response.
+   *   response. `lastFetchStatus` and `lastFetchHttpStatus` say how the
+   *   request ended.
    */
   async fetch({
     query,
@@ -185,6 +212,8 @@ export class MerinoClient {
     endpointUrl = lazy.UrlbarPrefs.get("merinoEndpointURL"),
   }) {
     this.#lazy.logger.debug("Fetch start", { query });
+    this.#lastFetchStatus = null;
+    this.#lastFetchHttpStatus = null;
 
     // If endpointUrl is explicitly provided, use it as-is
     // otherwise fall back to the general Merino endpoint pref
@@ -287,10 +316,11 @@ export class MerinoClient {
       url: url.toString(),
     });
 
-    /** @type {(category: string) => void} */
-    let recordResponse = category => {
+    /** @type {(category: string, httpStatus?: ?number) => void} */
+    let recordResponse = (category, httpStatus = null) => {
       this.#lazy.logger.debug("Fetch done", { status: category });
       this.#lastFetchStatus = category;
+      this.#lastFetchHttpStatus = httpStatus;
       recordResponse = null;
     };
 
@@ -339,7 +369,7 @@ export class MerinoClient {
             ...details,
           });
           if (!response?.ok) {
-            recordResponse?.("http_error");
+            recordResponse?.("http_error", response?.status ?? null);
           }
         } catch (error) {
           if (error.name != "AbortError") {
@@ -371,7 +401,7 @@ export class MerinoClient {
     if (response.status == 204) {
       // No content. We check for this because `response.json()` (below) throws
       // in this case, and since we log the error it can spam the console.
-      recordResponse?.("no_suggestion");
+      recordResponse?.("no_suggestion", response.status);
       return [];
     }
 
@@ -389,18 +419,18 @@ export class MerinoClient {
     }
 
     if (!body?.suggestions?.length) {
-      recordResponse?.("no_suggestion");
+      recordResponse?.("no_suggestion", response.status);
       return [];
     }
 
     let { suggestions, request_id } = body;
     if (!Array.isArray(suggestions)) {
       this.#lazy.logger.error("Unexpected response", body);
-      recordResponse?.("no_suggestion");
+      recordResponse?.("no_suggestion", response.status);
       return [];
     }
 
-    recordResponse?.("success");
+    recordResponse?.("success", response.status);
     suggestions = suggestions.map(suggestion => ({
       ...suggestion,
       request_id,
@@ -530,7 +560,7 @@ export class MerinoClient {
    * If the `locationName` is specified, it will be chosen over the others.
    *
    * Unlike fetchWeatherReport() which returns a single Merino suggestion
-   * object, fetchHourlyForecasts() returns an array of
+   * object, fetchHourlyForecasts()'s `data` is an array of
    * hourly forecast slots, so the structure is set to be different. Each
    * slot has: date_time, epoch_date_time, icon_id, temperature ({ c, f }),
    * and url.
@@ -548,9 +578,14 @@ export class MerinoClient {
    *   region codes.
    * @param {string=} options.city
    *   The city that should be a city name.
-   * @returns {Promise<Array<{date_time: string, epoch_date_time: number, icon_id: number, temperature: {c: number, f: number}, url: string}>|null>}
-   *   Array of hourly forecast slots, or null if the endpoint is not
-   *   configured or an error occurs.
+   * @param {number=} options.timeoutMs
+   *   Timeout in milliseconds, after which the request is aborted. Defaults to
+   *   the `merinoTimeoutMs` pref, as in fetch().
+   * @returns {Promise<MerinoClientJSONResult>}
+   *   `data` is the array of hourly forecast slots, or null if the response
+   *   isn't a non-empty array (`status` is then "no_suggestion"). `status` is
+   *   null when no request is sent: the endpoint isn't configured or valid, or
+   *   the geolocation fails.
    */
   async fetchHourlyForecasts({
     source,
@@ -558,26 +593,34 @@ export class MerinoClient {
     city = undefined,
     region = undefined,
     country = undefined,
+    timeoutMs = undefined,
   }) {
     const hourlyEndpointURL = lazy.UrlbarPrefs.get(
       "merino.weather.hourlyEndpointURL"
     );
+    const noRequest = {
+      data: null,
+      error: null,
+      status: null,
+      httpStatus: null,
+    };
 
     if (!hourlyEndpointURL) {
-      return null;
+      return noRequest;
     }
 
-    let url = URL.parse(hourlyEndpointURL);
-    if (!url) {
+    if (!URL.canParse(hourlyEndpointURL)) {
       this.#lazy.logger.error(
         "Invalid hourly forecast endpoint URL",
         hourlyEndpointURL
       );
-      return null;
+      return { ...noRequest, error: "invalid_url" };
     }
 
+    /** @type {{[key: string]: string}} */
+    let params = {};
     if (locationName) {
-      url.searchParams.set("q", locationName);
+      params.q = locationName;
     }
 
     // Unlike the suggest endpoint used by fetchWeatherReport(), the hourly
@@ -586,35 +629,19 @@ export class MerinoClient {
     // location, falling back to geolocation when they aren't provided.
     let geoParams = await this.#resolveGeoParams(city, country, region);
     if (!geoParams) {
-      return null;
+      return noRequest;
     }
-    for (let [key, value] of Object.entries(geoParams)) {
-      url.searchParams.set(key, value);
-    }
+    Object.assign(params, geoParams);
 
-    if (source) {
-      url.searchParams.set("source", source);
-    }
-
-    try {
-      const response = await fetch(url);
-      /**
-       * @type {Array<{
-       *   date_time: string,
-       *   epoch_date_time: number,
-       *   icon_id: number,
-       *   temperature: {c: number, f: number},
-       *   url: string
-       * }>}
-       */
-      const data = /** @type {any} */ (await response.json());
-
-      this.#lazy.logger.debug("fetchHourlyForecasts response", data);
-      return data;
-    } catch (e) {
-      this.#lazy.logger.error("Hourly forecast fetch error", e);
-      return null;
-    }
+    let result = await this.#fetchNewTabJSON("Hourly forecast", {
+      source,
+      endpointUrl: hourlyEndpointURL,
+      params,
+      timeoutMs,
+      isUsable: body => Array.isArray(body) && !!body.length,
+    });
+    this.#lazy.logger.debug("fetchHourlyForecasts response", result.data);
+    return result;
   }
 
   /**
@@ -629,14 +656,23 @@ export class MerinoClient {
    * @param {string} [options.acceptLanguage]
    *   Sent as the Accept-Language header so Merino can localize the
    *   description.
-   * @returns {Promise<{data: object|null, error: null | "invalid_url" | "load_error"}>}
-   *   `error: null` with `data: null` means the endpoint is not configured.
+   * @param {number} [options.timeoutMs]
+   *   Timeout in milliseconds, after which the request is aborted. Defaults to
+   *   the `merinoTimeoutMs` pref, as in fetch().
+   * @returns {Promise<MerinoClientJSONResult>}
+   *   Any JSON response counts as "success".
    */
-  async fetchPictureOfTheDay({ source, endpointUrl, acceptLanguage }) {
+  async fetchPictureOfTheDay({
+    source,
+    endpointUrl,
+    acceptLanguage,
+    timeoutMs,
+  }) {
     return this.#fetchNewTabJSON("Picture of the Day", {
       source,
       endpointUrl,
       acceptLanguage,
+      timeoutMs,
     });
   }
 
@@ -652,15 +688,18 @@ export class MerinoClient {
    * @param {string} [options.locale]
    *   Sent as the `locale` search param and the Accept-Language header.
    *   Merino defaults to en-US without it.
-   * @returns {Promise<{data: object|null, error: null | "invalid_url" | "load_error"}>}
+   * @param {number} [options.timeoutMs]
+   *   See fetchPictureOfTheDay().
+   * @returns {Promise<MerinoClientJSONResult>}
    *   Same contract as fetchPictureOfTheDay().
    */
-  async fetchFramedWidgets({ source, endpointUrl, locale }) {
+  async fetchFramedWidgets({ source, endpointUrl, locale, timeoutMs }) {
     return this.#fetchNewTabJSON("framed widgets", {
       source,
       endpointUrl,
       acceptLanguage: locale,
       params: locale ? { locale } : {},
+      timeoutMs,
     });
   }
 
@@ -805,8 +844,8 @@ export class MerinoClient {
   }
 
   /**
-   * GETs a Merino JSON endpoint for fetchPictureOfTheDay() and
-   * fetchFramedWidgets().
+   * GETs a Merino JSON endpoint for fetchHourlyForecasts(),
+   * fetchPictureOfTheDay() and fetchFramedWidgets().
    *
    * @param {string} label
    *   Names the request in log messages.
@@ -816,19 +855,38 @@ export class MerinoClient {
    * @param {string} [options.acceptLanguage]
    * @param {{[key: string]: string}} [options.params]
    *   Extra search params.
-   * @returns {Promise<{data: object|null, error: null | "invalid_url" | "load_error"}>}
+   * @param {number} [options.timeoutMs]
+   *   The request is aborted after this many milliseconds. Defaults to the
+   *   `merinoTimeoutMs` pref, as in fetch(). The timeout covers reading the
+   *   body, and unlike in fetch(), the request is aborted.
+   * @param {(body: any) => boolean} [options.isUsable]
+   *   If given and it returns false for the response body, the response is
+   *   treated as "no_suggestion" and `data` is null.
+   * @returns {Promise<MerinoClientJSONResult>}
    */
   async #fetchNewTabJSON(
     label,
-    { source, endpointUrl, acceptLanguage, params = {} }
+    {
+      source,
+      endpointUrl,
+      acceptLanguage,
+      params = {},
+      timeoutMs = lazy.UrlbarPrefs.get("merinoTimeoutMs"),
+      isUsable = null,
+    }
   ) {
     if (!endpointUrl) {
-      return { data: null, error: null };
+      return { data: null, error: null, status: null, httpStatus: null };
     }
     let url = URL.parse(endpointUrl);
     if (!url) {
       this.#lazy.logger.error(`Invalid ${label} endpoint URL`, endpointUrl);
-      return { data: null, error: "invalid_url" };
+      return {
+        data: null,
+        error: "invalid_url",
+        status: null,
+        httpStatus: null,
+      };
     }
     if (source) {
       url.searchParams.set("source", source);
@@ -836,23 +894,58 @@ export class MerinoClient {
     for (let [name, value] of Object.entries(params)) {
       url.searchParams.set(name, value);
     }
-    let fetchOptions = acceptLanguage
-      ? { headers: { "Accept-Language": acceptLanguage } }
-      : undefined;
+    let controller = new AbortController();
+    /** @type {RequestInit} */
+    let fetchOptions = { signal: controller.signal };
+    if (acceptLanguage) {
+      fetchOptions.headers = { "Accept-Language": acceptLanguage };
+    }
+    let timer = timeoutMs
+      ? new lazy.SkippableTimer({
+          name: `Merino ${label} timeout`,
+          time: timeoutMs,
+          logger: this.#lazy.logger,
+          callback: () => controller.abort(),
+        })
+      : null;
+
+    let data = null;
+    let status = "network_error";
+    let httpStatus = null;
     try {
       let response = await fetch(url, fetchOptions);
+      httpStatus = response.status;
       if (!response.ok) {
+        status = "http_error";
         this.#lazy.logger.error(
           `${label} fetch failed with status ${response.status}`
         );
-        return { data: null, error: "load_error" };
+      } else {
+        // As in fetch(), a body that can't be read as JSON is "no_suggestion".
+        status = "no_suggestion";
+        let body = /** @type {any} */ (await response.json());
+        if (!isUsable || isUsable(body)) {
+          status = "success";
+          data = body;
+        }
       }
-      let data = /** @type {any} */ (await response.json());
-      return { data, error: null };
     } catch (e) {
-      this.#lazy.logger.error(`${label} fetch error`, e);
-      return { data: null, error: "load_error" };
+      if (controller.signal.aborted) {
+        status = "timeout";
+        this.#lazy.logger.debug(`${label} fetch timed out`, { timeoutMs });
+      } else {
+        this.#lazy.logger.error(`${label} fetch error`, e);
+      }
+    } finally {
+      timer?.cancel();
     }
+
+    return {
+      data,
+      error: status == "success" ? null : "load_error",
+      status,
+      httpStatus,
+    };
   }
 
   static _test_disableCache = false;
@@ -884,6 +977,8 @@ export class MerinoClient {
   #fetchController = null;
   /** @type {?string} */
   #lastFetchStatus = null;
+  /** @type {?number} */
+  #lastFetchHttpStatus = null;
   /** @type {PromiseWithResolvers<?Response|?OHTTPResponse>} */
   #nextResponseDeferred = null;
   /** @type {PromiseWithResolvers<void>} */

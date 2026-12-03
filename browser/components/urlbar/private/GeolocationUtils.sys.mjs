@@ -58,7 +58,32 @@ class _GeolocationUtils {
    *     {number} radius
    *       Accuracy radius in km.
    */
-  geolocation() {
+  async geolocation() {
+    return (await this.#request()).geolocation;
+  }
+
+  /**
+   * Like `geolocation()`, and also says how the Merino request ended.
+   *
+   * @returns {Promise<{geolocation: ?object, status: ?string, httpStatus: ?number}>}
+   *   `geolocation` is what `geolocation()` returns. `status` and `httpStatus`
+   *   are MerinoClient's `lastFetchStatus` and `lastFetchHttpStatus` for the
+   *   request, or null if this call sent none: the response came from the cache
+   *   or this call shared a request that an earlier call sent.
+   */
+  async geolocationWithStatus() {
+    let sendsRequest = !this.#pendingGeolocation;
+    let result = await this.#request();
+    return sendsRequest
+      ? result
+      : { ...result, status: null, httpStatus: null };
+  }
+
+  /**
+   * @returns {Promise<{geolocation: ?object, status: ?string, httpStatus: ?number}>}
+   *   The pending request, or a new one if there's none.
+   */
+  #request() {
     if (!this.#pendingGeolocation) {
       this.#pendingGeolocation = this.#fetchGeolocation().finally(() => {
         this.#pendingGeolocation = null;
@@ -68,10 +93,9 @@ class _GeolocationUtils {
   }
 
   /**
-   * Fetches the geolocation from Merino. See `geolocation()` for the shape of
-   * the returned object.
+   * Fetches the geolocation from Merino.
    *
-   * @returns {Promise<object>}
+   * @returns {Promise<{geolocation: ?object, status: ?string, httpStatus: ?number}>}
    */
   async #fetchGeolocation() {
     if (!this.#merino) {
@@ -89,7 +113,11 @@ class _GeolocationUtils {
 
     lazy.logger.debug("Got geolocation from Merino", results);
 
-    return results?.[0]?.custom_details?.geolocation || null;
+    return {
+      geolocation: results?.[0]?.custom_details?.geolocation || null,
+      status: this.#merino.lastFetchStatus,
+      httpStatus: this.#merino.lastFetchHttpStatus,
+    };
   }
 
   /**
