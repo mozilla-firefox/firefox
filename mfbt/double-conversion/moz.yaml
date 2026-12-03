@@ -34,15 +34,18 @@ vendoring:
     - "double-conversion/*.h"
     - "double-conversion/*.cc"
 
-  patches:
-    - add-mfbt-api-markers.patch
-    - use-mozilla-assertions.patch
-    - debug-only-functions.patch
-    - to-fixed-dbl-max.patch
-
-  update-actions:
-    - action: move-file
-      from: '{vendor_dir}/README.md'
-      to: '{vendor_dir}/double-conversion/README.md'
-    - action: delete-path
-      path: '{vendor_dir}/double-conversion/.gitignore'
+  stages:
+    - name: fetch
+      actions:
+        - action: fetch
+        - action: move-file
+          from: '{vendor_dir}/README.md'
+          to: '{vendor_dir}/double-conversion/README.md'
+        - action: delete-path
+          path: '{vendor_dir}/double-conversion/.gitignore'
+    - name: patches
+      patches:
+        - add-mfbt-api-markers.patch
+        - use-mozilla-assertions.patch
+        - debug-only-functions.patch
+        - to-fixed-dbl-max.patch

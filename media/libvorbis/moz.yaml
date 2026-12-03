@@ -102,70 +102,73 @@ vendoring:
     - lib/books/floor/floor_books.h
     - lib/books/uncoupled/res_books_uncoupled.h
 
-  update-actions:
-    - action: move-file
-      from: '{vendor_dir}/lib/floor0.c'
-      to: '{vendor_dir}/lib/vorbis_floor0.c'
-    - action: move-file
-      from: '{vendor_dir}/lib/psy.c'
-      to: '{vendor_dir}/lib/vorbis_psy.c'
-    - action: move-file
-      from: '{vendor_dir}/lib/window.c'
-      to: '{vendor_dir}/lib/vorbis_window.c'
-    - action: move-file
-      from: '{vendor_dir}/lib/info.c'
-      to: '{vendor_dir}/lib/vorbis_info.c'
-    - action: move-file
-      from: '{vendor_dir}/lib/res0.c'
-      to: '{vendor_dir}/lib/vorbis_res0.c'
-    - action: move-file
-      from: '{vendor_dir}/lib/lookup.c'
-      to: '{vendor_dir}/lib/vorbis_lookup.c'
-    - action: move-file
-      from: '{vendor_dir}/lib/lsp.c'
-      to: '{vendor_dir}/lib/vorbis_lsp.c'
-    - action: replace-in-file
-      pattern: 'lookup.c'
-      with: 'vorbis_lookup.c'
-      file: '{vendor_dir}/lib/vorbis_lsp.c'
-    - action: move-file
-      from: '{vendor_dir}/lib/registry.c'
-      to: '{vendor_dir}/lib/vorbis_registry.c'
-    - action: move-file
-      from: '{vendor_dir}/lib/synthesis.c'
-      to: '{vendor_dir}/lib/vorbis_synthesis.c'
-    - action: move-file
-      from: '{vendor_dir}/lib/analysis.c'
-      to: '{vendor_dir}/lib/vorbis_analysis.c'
-    - action: move-file
-      from: '{vendor_dir}/lib/floor1.c'
-      to: '{vendor_dir}/lib/vorbis_floor1.c'
-    - action: move-file
-      from: '{vendor_dir}/lib/lpc.c'
-      to: '{vendor_dir}/lib/vorbis_lpc.c'
-    - action: move-file
-      from: '{vendor_dir}/lib/sharedbook.c'
-      to: '{vendor_dir}/lib/vorbis_sharedbook.c'
-    - action: move-file
-      from: '{vendor_dir}/lib/mapping0.c'
-      to: '{vendor_dir}/lib/vorbis_mapping0.c'
-    - action: move-file
-      from: '{vendor_dir}/lib/smallft.c'
-      to: '{vendor_dir}/lib/vorbis_smallft.c'
-    - action: move-file
-      from: '{vendor_dir}/lib/envelope.c'
-      to: '{vendor_dir}/lib/vorbis_envelope.c'
-    - action: move-file
-      from: '{vendor_dir}/lib/mdct.c'
-      to: '{vendor_dir}/lib/vorbis_mdct.c'
-    - action: move-file
-      from: '{vendor_dir}/lib/codebook.c'
-      to: '{vendor_dir}/lib/vorbis_codebook.c'
-    - action: move-file
-      from: '{vendor_dir}/lib/bitrate.c'
-      to: '{vendor_dir}/lib/vorbis_bitrate.c'
-    - action: move-file
-      from: '{vendor_dir}/lib/block.c'
-      to: '{vendor_dir}/lib/vorbis_block.c'
+  stages:
+    - name: fetch
+      actions:
+        - action: fetch
+        - action: move-file
+          from: '{vendor_dir}/lib/floor0.c'
+          to: '{vendor_dir}/lib/vorbis_floor0.c'
+        - action: move-file
+          from: '{vendor_dir}/lib/psy.c'
+          to: '{vendor_dir}/lib/vorbis_psy.c'
+        - action: move-file
+          from: '{vendor_dir}/lib/window.c'
+          to: '{vendor_dir}/lib/vorbis_window.c'
+        - action: move-file
+          from: '{vendor_dir}/lib/info.c'
+          to: '{vendor_dir}/lib/vorbis_info.c'
+        - action: move-file
+          from: '{vendor_dir}/lib/res0.c'
+          to: '{vendor_dir}/lib/vorbis_res0.c'
+        - action: move-file
+          from: '{vendor_dir}/lib/lookup.c'
+          to: '{vendor_dir}/lib/vorbis_lookup.c'
+        - action: move-file
+          from: '{vendor_dir}/lib/lsp.c'
+          to: '{vendor_dir}/lib/vorbis_lsp.c'
+        - action: replace-in-file
+          pattern: 'lookup.c'
+          with: 'vorbis_lookup.c'
+          file: '{vendor_dir}/lib/vorbis_lsp.c'
+        - action: move-file
+          from: '{vendor_dir}/lib/registry.c'
+          to: '{vendor_dir}/lib/vorbis_registry.c'
+        - action: move-file
+          from: '{vendor_dir}/lib/synthesis.c'
+          to: '{vendor_dir}/lib/vorbis_synthesis.c'
+        - action: move-file
+          from: '{vendor_dir}/lib/analysis.c'
+          to: '{vendor_dir}/lib/vorbis_analysis.c'
+        - action: move-file
+          from: '{vendor_dir}/lib/floor1.c'
+          to: '{vendor_dir}/lib/vorbis_floor1.c'
+        - action: move-file
+          from: '{vendor_dir}/lib/lpc.c'
+          to: '{vendor_dir}/lib/vorbis_lpc.c'
+        - action: move-file
+          from: '{vendor_dir}/lib/sharedbook.c'
+          to: '{vendor_dir}/lib/vorbis_sharedbook.c'
+        - action: move-file
+          from: '{vendor_dir}/lib/mapping0.c'
+          to: '{vendor_dir}/lib/vorbis_mapping0.c'
+        - action: move-file
+          from: '{vendor_dir}/lib/smallft.c'
+          to: '{vendor_dir}/lib/vorbis_smallft.c'
+        - action: move-file
+          from: '{vendor_dir}/lib/envelope.c'
+          to: '{vendor_dir}/lib/vorbis_envelope.c'
+        - action: move-file
+          from: '{vendor_dir}/lib/mdct.c'
+          to: '{vendor_dir}/lib/vorbis_mdct.c'
+        - action: move-file
+          from: '{vendor_dir}/lib/codebook.c'
+          to: '{vendor_dir}/lib/vorbis_codebook.c'
+        - action: move-file
+          from: '{vendor_dir}/lib/bitrate.c'
+          to: '{vendor_dir}/lib/vorbis_bitrate.c'
+        - action: move-file
+          from: '{vendor_dir}/lib/block.c'
+          to: '{vendor_dir}/lib/vorbis_block.c'
 
 

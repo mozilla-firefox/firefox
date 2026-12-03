@@ -64,91 +64,94 @@ vendoring:
     - src/mozzconf.h
     - src/moz.build
 
-  patches:
-    - mozzconf.patch
-
-  update-actions:
-    - action: move-file
-      from: '{vendor_dir}/adler32.c'
-      to: '{vendor_dir}/src/'
-    - action: move-file
-      from: '{vendor_dir}/compress.c'
-      to: '{vendor_dir}/src/'
-    - action: move-file
-      from: '{vendor_dir}/crc32.c'
-      to: '{vendor_dir}/src/'
-    - action: move-file
-      from: '{vendor_dir}/deflate.c'
-      to: '{vendor_dir}/src/'
-    - action: move-file
-      from: '{vendor_dir}/gzclose.c'
-      to: '{vendor_dir}/src/'
-    - action: move-file
-      from: '{vendor_dir}/gzlib.c'
-      to: '{vendor_dir}/src/'
-    - action: move-file
-      from: '{vendor_dir}/gzread.c'
-      to: '{vendor_dir}/src/'
-    - action: move-file
-      from: '{vendor_dir}/gzwrite.c'
-      to: '{vendor_dir}/src/'
-    - action: move-file
-      from: '{vendor_dir}/infback.c'
-      to: '{vendor_dir}/src/'
-    - action: move-file
-      from: '{vendor_dir}/inffast.c'
-      to: '{vendor_dir}/src/'
-    - action: move-file
-      from: '{vendor_dir}/inflate.c'
-      to: '{vendor_dir}/src/'
-    - action: move-file
-      from: '{vendor_dir}/inftrees.c'
-      to: '{vendor_dir}/src/'
-    - action: move-file
-      from: '{vendor_dir}/trees.c'
-      to: '{vendor_dir}/src/'
-    - action: move-file
-      from: '{vendor_dir}/uncompr.c'
-      to: '{vendor_dir}/src/'
-    - action: move-file
-      from: '{vendor_dir}/zutil.c'
-      to: '{vendor_dir}/src/'
-    - action: move-file
-      from: '{vendor_dir}/crc32.h'
-      to: '{vendor_dir}/src/'
-    - action: move-file
-      from: '{vendor_dir}/deflate.h'
-      to: '{vendor_dir}/src/'
-    - action: move-file
-      from: '{vendor_dir}/gzguts.h'
-      to: '{vendor_dir}/src/'
-    - action: move-file
-      from: '{vendor_dir}/inffast.h'
-      to: '{vendor_dir}/src/'
-    - action: move-file
-      from: '{vendor_dir}/inffixed.h'
-      to: '{vendor_dir}/src/'
-    - action: move-file
-      from: '{vendor_dir}/inflate.h'
-      to: '{vendor_dir}/src/'
-    - action: move-file
-      from: '{vendor_dir}/inftrees.h'
-      to: '{vendor_dir}/src/'
-    - action: move-file
-      from: '{vendor_dir}/trees.h'
-      to: '{vendor_dir}/src/'
-    - action: move-file
-      from: '{vendor_dir}/zconf.h'
-      to: '{vendor_dir}/src/'
-    - action: move-file
-      from: '{vendor_dir}/zlib.h'
-      to: '{vendor_dir}/src/'
-    - action: move-file
-      from: '{vendor_dir}/zutil.h'
-      to: '{vendor_dir}/src/'
-    - action: move-file
-      from: '{vendor_dir}/ChangeLog'
-      to: '{vendor_dir}/src/'
-    - action: move-file
-      from: '{vendor_dir}/README'
-      to: '{vendor_dir}/src/'
+  stages:
+    - name: fetch
+      actions:
+        - action: fetch
+        - action: move-file
+          from: '{vendor_dir}/adler32.c'
+          to: '{vendor_dir}/src/'
+        - action: move-file
+          from: '{vendor_dir}/compress.c'
+          to: '{vendor_dir}/src/'
+        - action: move-file
+          from: '{vendor_dir}/crc32.c'
+          to: '{vendor_dir}/src/'
+        - action: move-file
+          from: '{vendor_dir}/deflate.c'
+          to: '{vendor_dir}/src/'
+        - action: move-file
+          from: '{vendor_dir}/gzclose.c'
+          to: '{vendor_dir}/src/'
+        - action: move-file
+          from: '{vendor_dir}/gzlib.c'
+          to: '{vendor_dir}/src/'
+        - action: move-file
+          from: '{vendor_dir}/gzread.c'
+          to: '{vendor_dir}/src/'
+        - action: move-file
+          from: '{vendor_dir}/gzwrite.c'
+          to: '{vendor_dir}/src/'
+        - action: move-file
+          from: '{vendor_dir}/infback.c'
+          to: '{vendor_dir}/src/'
+        - action: move-file
+          from: '{vendor_dir}/inffast.c'
+          to: '{vendor_dir}/src/'
+        - action: move-file
+          from: '{vendor_dir}/inflate.c'
+          to: '{vendor_dir}/src/'
+        - action: move-file
+          from: '{vendor_dir}/inftrees.c'
+          to: '{vendor_dir}/src/'
+        - action: move-file
+          from: '{vendor_dir}/trees.c'
+          to: '{vendor_dir}/src/'
+        - action: move-file
+          from: '{vendor_dir}/uncompr.c'
+          to: '{vendor_dir}/src/'
+        - action: move-file
+          from: '{vendor_dir}/zutil.c'
+          to: '{vendor_dir}/src/'
+        - action: move-file
+          from: '{vendor_dir}/crc32.h'
+          to: '{vendor_dir}/src/'
+        - action: move-file
+          from: '{vendor_dir}/deflate.h'
+          to: '{vendor_dir}/src/'
+        - action: move-file
+          from: '{vendor_dir}/gzguts.h'
+          to: '{vendor_dir}/src/'
+        - action: move-file
+          from: '{vendor_dir}/inffast.h'
+          to: '{vendor_dir}/src/'
+        - action: move-file
+          from: '{vendor_dir}/inffixed.h'
+          to: '{vendor_dir}/src/'
+        - action: move-file
+          from: '{vendor_dir}/inflate.h'
+          to: '{vendor_dir}/src/'
+        - action: move-file
+          from: '{vendor_dir}/inftrees.h'
+          to: '{vendor_dir}/src/'
+        - action: move-file
+          from: '{vendor_dir}/trees.h'
+          to: '{vendor_dir}/src/'
+        - action: move-file
+          from: '{vendor_dir}/zconf.h'
+          to: '{vendor_dir}/src/'
+        - action: move-file
+          from: '{vendor_dir}/zlib.h'
+          to: '{vendor_dir}/src/'
+        - action: move-file
+          from: '{vendor_dir}/zutil.h'
+          to: '{vendor_dir}/src/'
+        - action: move-file
+          from: '{vendor_dir}/ChangeLog'
+          to: '{vendor_dir}/src/'
+        - action: move-file
+          from: '{vendor_dir}/README'
+          to: '{vendor_dir}/src/'
+    - name: patches
+      patches:
+        - mozzconf.patch

@@ -17,7 +17,7 @@ vendoring:
   url: https://github.com/mozilla/nestegg
   source-hosting: github
   vendor-directory: media/libnestegg
-  skip-vendoring-steps:
+  skip-steps:
     - update-moz-build
   exclude:
     - configure.ac

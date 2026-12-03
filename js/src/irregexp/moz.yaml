@@ -19,22 +19,24 @@ vendoring:
   url: https://chromium.googlesource.com/v8/v8.git
   source-hosting: googlesource
   vendor-directory: js/src/irregexp/
-  skip-vendoring-steps: ['fetch', 'move-contents']
-  patches:
-    - patches/public-regexp-destructor.patch
-    - patches/icu4x.patch
-    - patches/iostream-include.patch
-    - patches/remove-using-enum.patch
-    - patches/regexp-tracer-unique-ptr.patch
-    - patches/fix-include.patch
-    - patches/disable-bytecode-analysis.patch
-    - patches/unused-variables.patch
-
-  update-actions:
-    - action: run-script
-      script: 'import-irregexp.py'
-      args: ['{revision}']
-      cwd: '{yaml_dir}'
+  skip-steps: ['fetch']
+  stages:
+    - name: import
+      actions:
+        - action: run-script
+          script: 'import-irregexp.py'
+          args: ['{revision}']
+          cwd: '{yaml_dir}'
+    - name: patches
+      patches:
+        - patches/public-regexp-destructor.patch
+        - patches/icu4x.patch
+        - patches/iostream-include.patch
+        - patches/remove-using-enum.patch
+        - patches/regexp-tracer-unique-ptr.patch
+        - patches/fix-include.patch
+        - patches/disable-bytecode-analysis.patch
+        - patches/unused-variables.patch
 
 updatebot:
   maintainer-phab: iain

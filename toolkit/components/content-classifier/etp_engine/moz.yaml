@@ -36,6 +36,6 @@ vendoring:
   # skips the whole fetch-and-unpack block, which is what cleans the directory
   # and copies upstream over it. `update-moz-yaml` is skipped too, so that a run
   # cannot record a revision we have not actually taken.
-  skip-vendoring-steps:
+  skip-steps:
     - fetch
     - update-moz-yaml

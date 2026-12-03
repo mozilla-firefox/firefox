@@ -31,7 +31,10 @@ vendoring:
     - extract-sandbox.py
     - LICENSE
 
-  update-actions:
-    - action: run-script
-      script: '{yaml_dir}/extract-sandbox.py'
-      cwd: '{yaml_dir}'
+  stages:
+    - name: fetch
+      actions:
+        - action: fetch
+        - action: run-script
+          script: '{yaml_dir}/extract-sandbox.py'
+          cwd: '{yaml_dir}'

@@ -24,7 +24,7 @@ vendoring:
   source-hosting: github
   tracking: commit
 
-  skip-vendoring-steps:
+  skip-steps:
     - update-moz-build
 
   keep:
@@ -80,29 +80,32 @@ vendoring:
     - ggml/include/ggml-opt.h
     - ggml/include/gguf.h
 
-  update-actions:
-    - action: run-script
-      script: '{yaml_dir}/generate_sources_mozbuild.sh'
-      cwd: '{yaml_dir}'
-
-  patches:
-     - exceptions.patch # disable exception usage
-     - fs.patch # disable std::fs usage we don't need and is too recent for linux
-     - no-future.patch # same for future, switch to sequential
-     - no-wstring.patch # same, charset conversion is too recent
-     - get-terminate.patch # remove forbidden function usage, that we don't need
-     - random_device.patch # use of std::random_device, also too recent on linux
-     - detect-chat-template.patch # don't crash on exception caught for control flow
-     - load-from-buffer-or-fd.patch # add an API to load a model from a buffer or a fd
-     - static-ctors.patch # remove some static ctors
-     - fix-RLIMIT_MEMLOCK-solaris.patch # fix the build on solaris
-     - profiler-hooks.patch # add thread callbacks for Firefox Profiler integration
-     - missing-includes.patch # missing include cerrno in gguf.cpp, include mutex in llama-model-loader.cpp
-     - skip-metadata-dump.patch # skip dumping metadata strings that proved costly in profiling
-     - metal-event-availability.patch # guard a macOS 12 selector, we deploy to 10.15/11.0
-     - include-order.patch # include system headers before models.h, which pulls in moz-overrides.h
-     - metal-mul-mv-short-fallback.patch # macOS 15 lacks the _short mat-vec kernels, fall back to the general one
-     - metal-disable.patch # let caller decide to not attempt to use acceleration
-     - gemma4-chat-template.patch # render the Gemma 4 chat template
-     - vec-dot-signatures.patch # give the f32/f16/bf16 dot kernels the ggml_vec_dot_t signature, for UBSan
-     - wordpiece-tokenizer.patch # match HF/transformers.js WordPiece normalization
+  stages:
+    - name: fetch
+      actions:
+        - action: fetch
+        - action: run-script
+          script: '{yaml_dir}/generate_sources_mozbuild.sh'
+          cwd: '{yaml_dir}'
+    - name: patches
+      patches:
+        - exceptions.patch # disable exception usage
+        - fs.patch # disable std::fs usage we don't need and is too recent for linux
+        - no-future.patch # same for future, switch to sequential
+        - no-wstring.patch # same, charset conversion is too recent
+        - get-terminate.patch # remove forbidden function usage, that we don't need
+        - random_device.patch # use of std::random_device, also too recent on linux
+        - detect-chat-template.patch # don't crash on exception caught for control flow
+        - load-from-buffer-or-fd.patch # add an API to load a model from a buffer or a fd
+        - static-ctors.patch # remove some static ctors
+        - fix-RLIMIT_MEMLOCK-solaris.patch # fix the build on solaris
+        - profiler-hooks.patch # add thread callbacks for Firefox Profiler integration
+        - missing-includes.patch # missing include cerrno in gguf.cpp, include mutex in llama-model-loader.cpp
+        - skip-metadata-dump.patch # skip dumping metadata strings that proved costly in profiling
+        - metal-event-availability.patch # guard a macOS 12 selector, we deploy to 10.15/11.0
+        - include-order.patch # include system headers before models.h, which pulls in moz-overrides.h
+        - metal-mul-mv-short-fallback.patch # macOS 15 lacks the _short mat-vec kernels, fall back to the general one
+        - metal-disable.patch # let caller decide to not attempt to use acceleration
+        - gemma4-chat-template.patch # render the Gemma 4 chat template
+        - vec-dot-signatures.patch # give the f32/f16/bf16 dot kernels the ggml_vec_dot_t signature, for UBSan
+        - wordpiece-tokenizer.patch # match HF/transformers.js WordPiece normalization

@@ -19,10 +19,13 @@ vendoring:
   url: https://github.com/fmtlib/fmt
   source-hosting: github
   tracking: commit
-  patches:
-    - print-null-string.patch
-    - use-double-conversion.patch
-    - comment-format-system-error.patch
+  stages:
+    - name: fetch
+    - name: patches
+      patches:
+        - print-null-string.patch
+        - use-double-conversion.patch
+        - comment-format-system-error.patch
 
   exclude:
     - test

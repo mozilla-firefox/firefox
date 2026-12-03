@@ -45,17 +45,20 @@ vendoring:
   url: https://chromium.googlesource.com/libyuv/libyuv/
   source-hosting: googlesource
   vendor-directory: media/libyuv/libyuv/
-  skip-vendoring-steps: ["update-moz-build"]
+  skip-steps: ["update-moz-build"]
 
   exclude:
     - ".*"
     - "vpython.*"
 
-  patches:
-    - 00_fix_build_errors.patch
-    - 01_make_mjpeg_printfs_optional.patch
-    - 02_update_gyp.patch
-    - 03_add_neon64_and_sve_gyp_targets.patch
-    - 04_disable_sme.patch
-    - 05_include_win_sources_on_all_platforms.patch
+  stages:
+    - name: fetch
+    - name: patches
+      patches:
+        - 00_fix_build_errors.patch
+        - 01_make_mjpeg_printfs_optional.patch
+        - 02_update_gyp.patch
+        - 03_add_neon64_and_sve_gyp_targets.patch
+        - 04_disable_sme.patch
+        - 05_include_win_sources_on_all_platforms.patch
 

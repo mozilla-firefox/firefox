@@ -34,19 +34,23 @@ vendoring:
     - moz.build
     - moz_attributes.patch
     - LICENSE
-  skip-vendoring-steps:
+  skip-steps:
     - update-moz-build
   include:
     - perfetto.h
     - perfetto.cc
-  update-actions:
-    - action: move-file
-      from: perfetto.h
-      to: sdk/perfetto.h
-    - action: move-file
-      from: perfetto.cc
-      to: sdk/perfetto.cc
   # Add an implicit attribute to EventFinalizer() and use the
   # asan declarations from "mozilla/MemoryChecking.h".
-  patches:
-    - moz_attributes.patch
+  stages:
+    - name: fetch
+      actions:
+        - action: fetch
+        - action: move-file
+          from: perfetto.h
+          to: sdk/perfetto.h
+        - action: move-file
+          from: perfetto.cc
+          to: sdk/perfetto.cc
+    - name: patches
+      patches:
+        - moz_attributes.patch

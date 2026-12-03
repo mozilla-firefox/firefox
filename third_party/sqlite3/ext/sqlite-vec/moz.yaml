@@ -23,7 +23,7 @@ vendoring:
   source-hosting: github
   tracking: tag
   vendor-directory: third_party/sqlite3/ext/sqlite-vec
-  skip-vendoring-steps:
+  skip-steps:
     - update-moz-build
   exclude:
     - "**"
@@ -39,12 +39,16 @@ vendoring:
     - moz.yaml
     - patches/*
     - vendor.sh
-  patches:
-    - 'patches/*.patch'
-  update-actions:
-    - action: move-file
-      from: '{vendor_dir}/VERSION'
-      to: '{vendor_dir}/VERSION.txt'
-    - action: run-script
-      script: '{yaml_dir}/vendor.sh'
-      cwd: '{vendor_dir}'
+  stages:
+    - name: fetch
+      actions:
+        - action: fetch
+        - action: move-file
+          from: '{vendor_dir}/VERSION'
+          to: '{vendor_dir}/VERSION.txt'
+        - action: run-script
+          script: '{yaml_dir}/vendor.sh'
+          cwd: '{vendor_dir}'
+    - name: patches
+      patches:
+        - 'patches/*.patch'

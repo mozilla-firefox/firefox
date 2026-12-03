@@ -61,11 +61,14 @@ vendoring:
     - third_party/utf8_range/utf8_range_neon.inc
     - third_party/utf8_range/utf8_range_sse.inc
     - third_party/utf8_range/utf8_validity.h
-  update-actions:
-    - action: run-script
-      script: "{yaml_dir}/scripts/generate_files.py"
-      cwd: "{yaml_dir}"
-      args: ["{revision}"]
+  stages:
+    - name: fetch
+      actions:
+        - action: fetch
+        - action: run-script
+          script: "{yaml_dir}/scripts/generate_files.py"
+          cwd: "{yaml_dir}"
+          args: ["{revision}"]
 
 # !!!BIG WARNING!!!
 #

@@ -38,30 +38,33 @@ vendoring:
     - AUTHORS
     - COPYING
 
-  update-actions:
-    - action: move-file
-      from: '{vendor_dir}/libspeexdsp/resample.c'
-      to: '{vendor_dir}/src/resample.c'
-    - action: move-file
-      from: '{vendor_dir}/libspeexdsp/resample_sse.h'
-      to: '{vendor_dir}/src/resample_sse.c'
-    - action: move-file
-      from: '{vendor_dir}/libspeexdsp/resample_neon.h'
-      to: '{vendor_dir}/src/resample_neon.c'
-    - action: move-file
-      from: '{vendor_dir}/libspeexdsp/arch.h'
-      to: '{vendor_dir}/src/arch.h'
-    - action: move-file
-      from: '{vendor_dir}/libspeexdsp/fixed_generic.h'
-      to: '{vendor_dir}/src/fixed_generic.h'
-    - action: move-file
-      from: '{vendor_dir}/include/speex/speex_resampler.h'
-      to: '{vendor_dir}/src/speex_resampler.h'
-
-  patches:
-    - 01_outside-speex.patch
-    - 02_simd-detect-runtime.patch
-    - 03_set-skip-frac.patch
-    - 04_hugemem.patch
-    - 05_set-rate-overflow-no-return.patch
-    - 06_filter-length-rounding-overflow.patch
+  stages:
+    - name: fetch
+      actions:
+        - action: fetch
+        - action: move-file
+          from: '{vendor_dir}/libspeexdsp/resample.c'
+          to: '{vendor_dir}/src/resample.c'
+        - action: move-file
+          from: '{vendor_dir}/libspeexdsp/resample_sse.h'
+          to: '{vendor_dir}/src/resample_sse.c'
+        - action: move-file
+          from: '{vendor_dir}/libspeexdsp/resample_neon.h'
+          to: '{vendor_dir}/src/resample_neon.c'
+        - action: move-file
+          from: '{vendor_dir}/libspeexdsp/arch.h'
+          to: '{vendor_dir}/src/arch.h'
+        - action: move-file
+          from: '{vendor_dir}/libspeexdsp/fixed_generic.h'
+          to: '{vendor_dir}/src/fixed_generic.h'
+        - action: move-file
+          from: '{vendor_dir}/include/speex/speex_resampler.h'
+          to: '{vendor_dir}/src/speex_resampler.h'
+    - name: patches
+      patches:
+        - 01_outside-speex.patch
+        - 02_simd-detect-runtime.patch
+        - 03_set-skip-frac.patch
+        - 04_hugemem.patch
+        - 05_set-rate-overflow-no-return.patch
+        - 06_filter-length-rounding-overflow.patch

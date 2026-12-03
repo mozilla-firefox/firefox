@@ -75,12 +75,15 @@ vendoring:
     - crashtests
     - pnglibconf.h
 
-  update-actions:
-    - action: copy-file
-      from: 'contrib/arm-neon/linux.c'
-      to: 'arm/linux.c'
-    - action: delete-path
-      path: 'contrib'
-
-  patches:
-    - "*.patch"
+  stages:
+    - name: fetch
+      actions:
+        - action: fetch
+        - action: copy-file
+          from: 'contrib/arm-neon/linux.c'
+          to: 'arm/linux.c'
+        - action: delete-path
+          path: 'contrib'
+    - name: patches
+      patches:
+        - "*.patch"

@@ -436,6 +436,9 @@ vendoring:
   # Apply patches that are taken from upstream first as these will not be
   # needed at some point, so we want subsequent patches to work after the
   # upstream fix.
-  patches:
-    - ../chromium-shim/patches/upstream/*.patch
-    - ../chromium-shim/patches/*.patch
+  stages:
+    - name: fetch
+    - name: patches
+      patches:
+        - ../chromium-shim/patches/upstream/*.patch
+        - ../chromium-shim/patches/*.patch

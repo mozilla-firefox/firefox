@@ -39,5 +39,8 @@ vendoring:
     - .mailmap
     - .uncrustify
 
-  patches:
-    - patches/prevent-use-of-evsig.patch
+  stages:
+    - name: fetch
+    - name: patches
+      patches:
+        - patches/prevent-use-of-evsig.patch

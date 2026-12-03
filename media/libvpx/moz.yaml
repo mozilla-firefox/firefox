@@ -46,31 +46,30 @@ vendoring:
   url: https://chromium.googlesource.com/webm/libvpx
   source-hosting: googlesource
   vendor-directory: media/libvpx/libvpx/
-  skip-vendoring-steps: ['update-moz-build']
+  skip-steps: ['update-moz-build']
 
   exclude:
     - third_party/libwebm
     - tools/
 
-  patches:
-    - arm_cpu_runtime_detection_code_on_openbsd.patch
-    - missing_header.patch
-
-  update-actions:
-    - action: move-file
-      from: '{vendor_dir}/vpx_dsp/x86/loopfilter_sse2.c'
-      to: '{vendor_dir}/vpx_dsp/x86/loopfilter_intrin_sse2.c'
-    - action: move-file
-      from: '{vendor_dir}/vpx_dsp/loongarch/quantize_lsx.c'
-      to: '{vendor_dir}/vpx_dsp/loongarch/quantize_intrin_lsx.c'
-    - action: run-command
-      command: patch
-      args: ['-p1', '-i', '{yaml_dir}/rename_duplicate_files.patch', '-d', '{yaml_dir}/libvpx']
-      cwd: '{yaml_dir}'
-    - action: run-command
-      command: patch
-      args: ['-p1', '-i', '{yaml_dir}/win64_build_fix.patch', '-d', '{yaml_dir}/libvpx']
-      cwd: '{yaml_dir}'
-    - action: run-script
-      script: '{yaml_dir}/generate_sources_mozbuild.sh'
-      cwd: '{yaml_dir}'
+  stages:
+    - name: fetch
+      actions:
+        - action: fetch
+        - action: move-file
+          from: '{vendor_dir}/vpx_dsp/x86/loopfilter_sse2.c'
+          to: '{vendor_dir}/vpx_dsp/x86/loopfilter_intrin_sse2.c'
+        - action: move-file
+          from: '{vendor_dir}/vpx_dsp/loongarch/quantize_lsx.c'
+          to: '{vendor_dir}/vpx_dsp/loongarch/quantize_intrin_lsx.c'
+        - action: apply-patches
+          patches:
+            - rename_duplicate_files.patch
+            - win64_build_fix.patch
+        - action: run-script
+          script: '{yaml_dir}/generate_sources_mozbuild.sh'
+          cwd: '{yaml_dir}'
+    - name: patches
+      patches:
+        - arm_cpu_runtime_detection_code_on_openbsd.patch
+        - missing_header.patch

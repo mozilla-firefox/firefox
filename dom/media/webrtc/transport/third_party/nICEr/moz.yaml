@@ -113,5 +113,8 @@ vendoring:
     - src/util/ice_util.c
     - src/util/ice_util.h
 
-  patches:
-    - non-unified-build.patch
+  stages:
+    - name: fetch
+    - name: patches
+      patches:
+        - non-unified-build.patch

@@ -82,16 +82,19 @@ vendoring:
     - s_tanf.c
     - s_tanh.c
 
-  update-actions:
-    - action: 'move-file'
-      from: '{vendor_dir}/math.h'
-      to: '{vendor_dir}/fdlibm.h'
-    - action: 'run-script'
-      script: '{yaml_dir}/rename_c_to_cpp.sh'
-      cwd: '{vendor_dir}'
-
-  patches:
-    - 'patches/*.patch'
+  stages:
+    - name: fetch
+      actions:
+        - action: fetch
+        - action: 'move-file'
+          from: '{vendor_dir}/math.h'
+          to: '{vendor_dir}/fdlibm.h'
+        - action: 'run-script'
+          script: '{yaml_dir}/rename_c_to_cpp.sh'
+          cwd: '{vendor_dir}'
+    - name: patches
+      patches:
+        - 'patches/*.patch'
 
 updatebot:
     maintainer-phab: arai

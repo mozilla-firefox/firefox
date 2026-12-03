@@ -114,10 +114,13 @@ vendoring:
     - update.py
     - src/wrapper/moz.build
 
-  patches:
-    - mozilla.diff
-
-  post-patch-actions:
-    - action: run-script
-      script: '{yaml_dir}/update.py'
-      cwd: '{yaml_dir}'
+  stages:
+    - name: fetch
+    - name: patches
+      actions:
+        - action: apply-patches
+          patches:
+            - mozilla.diff
+        - action: run-script
+          script: '{yaml_dir}/update.py'
+          cwd: '{yaml_dir}'
