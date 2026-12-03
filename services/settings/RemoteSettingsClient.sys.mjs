@@ -770,7 +770,7 @@ export class RemoteSettingsClient extends EventEmitter {
         try {
           const imported = await this._importJSONDump();
           // The worker only returns an integer. List the imported records to build the sync event.
-          if (imported > 0) {
+          if (imported >= 0) {
             lazy.console.debug(
               `${this.identifier} ${imported} records loaded from JSON dump`
             );

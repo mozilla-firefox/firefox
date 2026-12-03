@@ -62,6 +62,10 @@ add_task(() => {
     "/v1/buckets/main/collections/with-local-fields/changeset",
     handleResponse
   );
+  server.registerPathHandler(
+    "/v1/buckets/main/collections/example/changeset",
+    handleResponse
+  );
   server.registerPathHandler("/fake-x5u", handleResponse);
 
   registerCleanupFunction(() => {
@@ -477,6 +481,28 @@ add_task(async function test_get_does_not_sync_if_empty_dump_is_provided() {
 
   equal(data.length, 0);
   Assert.ok(await Utils.hasLocalData(clientWithEmptyDump));
+});
+add_task(clear_state);
+
+add_task(async function test_sync_event_is_sent_if_empty_dump_is_provided() {
+  if (IS_ANDROID) {
+    // Skip test: we don't ship remote settings dumps on Android (see package-manifest).
+    return;
+  }
+
+  const clientWithEmptyDump = RemoteSettings("example");
+  clientWithEmptyDump.verifySignature = false;
+  await clientWithEmptyDump.db.clear();
+  let received;
+  clientWithEmptyDump.on("sync", ({ data }) => (received = data));
+
+  await clientWithEmptyDump.maybeSync(2000);
+
+  equal(received.current.length, 1);
+  equal(received.created.length, 1);
+  equal(received.created[0].id, "example-record");
+
+  await clientWithEmptyDump.db.clear();
 });
 add_task(clear_state);
 
@@ -1788,6 +1814,20 @@ wNuvFqc=
               selector: "#webpage[field-pwd]",
             },
           ],
+        },
+      },
+    "GET:/v1/buckets/main/collections/example/changeset?_expected=2000&_since=1337":
+      {
+        sampleHeaders: [
+          "Access-Control-Allow-Origin: *",
+          "Content-Type: application/json; charset=UTF-8",
+          'Etag: "2000"',
+        ],
+        status: { status: 200, statusText: "OK" },
+        responseBody: {
+          timestamp: 2000,
+          metadata: {},
+          changes: [{ id: "example-record", last_modified: 2000 }],
         },
       },
     "GET:/v1/buckets/main/collections/language-dictionaries/changeset": {
