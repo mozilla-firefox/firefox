@@ -37,16 +37,13 @@ generated_files := $(target_file) $(xptdata_h)
 code_gen_py := $(topsrcdir)/xpcom/reflect/xptinfo/xptcodegen.py
 code_gen_deps := $(topsrcdir)/xpcom/ds/tools/perfecthash.py
 
-# TODO we should use py_action, but that would require extra directories to be
-# in the virtualenv.
 %.xpt:
 	$(REPORT_BUILD)
-	$(call BUILDSTATUS,START_xpt $@)
-	$(PYTHON3) $(process_py) --depsdir $(idl_deps_dir) \
+	$(call py_action,xpidl-process $@,--depsdir $(idl_deps_dir) \
 		--bindings-conf $(topsrcdir)/dom/bindings/Bindings.conf \
 		$(foreach dir,$(all_idl_dirs),-I $(dir)) \
 		$(dist_include_dir) $(dist_xpcrs_dir) $(@D) \
-		$(basename $(notdir $@)) $($(basename $(notdir $@))_deps)
+		$(basename $(notdir $@)) $($(basename $(notdir $@))_deps))
 # When some IDL is added or removed, if the actual IDL file was already, or
 # still is, in the tree, simple dependencies can't detect that the XPT needs
 # to be rebuilt.
@@ -55,7 +52,6 @@ code_gen_deps := $(topsrcdir)/xpcom/ds/tools/perfecthash.py
 # indicate whether IDLs were added or removed.
 # Note that removing previously built files is not covered.
 	@echo $(basename $(notdir $@))_deps_built = $($(basename $(notdir $@))_deps) >> $(idl_deps_dir)/$(basename $(notdir $@)).pp
-	$(call BUILDSTATUS,END_xpt $@)
 
 xpidl_modules := @xpidl_modules@
 xpt_files := $(addsuffix .xpt,$(xpidl_modules))
