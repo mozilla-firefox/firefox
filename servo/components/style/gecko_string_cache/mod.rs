@@ -517,13 +517,7 @@ impl fmt::Display for Atom {
 impl From<&str> for Atom {
     #[inline]
     fn from(string: &str) -> Atom {
-        debug_assert!(string.len() <= u32::MAX as usize);
-        unsafe {
-            Atom::from_addrefed(Gecko_Atomize(
-                string.as_ptr() as *const _,
-                string.len() as u32,
-            ))
-        }
+        unsafe { Atom::from_addrefed(Gecko_Atomize(string.as_ptr() as *const _, string.len())) }
     }
 }
 
