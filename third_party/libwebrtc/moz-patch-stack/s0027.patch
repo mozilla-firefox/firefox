@@ -470,7 +470,7 @@ index dfd086d031..779705fe4b 100644
  if (rtc_include_tests) {
    rtc_source_set("test_feedback_generator_interface") {
 diff --git a/call/BUILD.gn b/call/BUILD.gn
-index 4b20b6420a..7e6d717e5b 100644
+index f42823a10f..394578f785 100644
 --- a/call/BUILD.gn
 +++ b/call/BUILD.gn
 @@ -56,7 +56,7 @@ rtc_library("call_interfaces") {
