@@ -102,7 +102,7 @@ def process(
 
 
 def main(argv):
-    parser = argparse.ArgumentParser()
+    parser = argparse.ArgumentParser(fromfile_prefix_chars="@")
     parser.add_argument(
         "--depsdir", help="Directory in which to write dependency files."
     )

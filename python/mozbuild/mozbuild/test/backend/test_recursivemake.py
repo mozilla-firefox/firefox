@@ -1030,6 +1030,12 @@ class TestRecursiveMakeBackend(BackendTester):
 
         self.assertTrue(os.path.isfile(mozpath.join(p, "Makefile")))
 
+        with open(mozpath.join(p, "my_module.idls.txt")) as fh:
+            self.assertEqual(
+                fh.read().splitlines(),
+                [f"{env.topsrcdir}/bar.idl", f"{env.topsrcdir}/foo.idl"],
+            )
+
         with open(mozpath.join(env.topobjdir, "root.mk")) as fh:
             export_dirs = [l for l in fh.readlines() if l.startswith("export_dirs")]
         self.assertEqual(export_dirs, ["export_dirs := config/makefiles/xpidl\n"])

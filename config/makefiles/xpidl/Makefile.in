@@ -37,21 +37,19 @@ generated_files := $(target_file) $(xptdata_h)
 code_gen_py := $(topsrcdir)/xpcom/reflect/xptinfo/xptcodegen.py
 code_gen_deps := $(topsrcdir)/xpcom/ds/tools/perfecthash.py
 
-%.xpt:
+# When some IDL is added or removed, if the actual IDL file was already, or
+# still is, in the tree, simple dependencies can't detect that the XPT needs
+# to be rebuilt.
+# The list of the IDL files of a module is a prerequisite of its XPT, and the
+# list is only rewritten when it changes.
+# Note that removing previously built files is not covered.
+%.xpt: %.idls.txt
 	$(REPORT_BUILD)
 	$(call py_action,xpidl-process $@,--depsdir $(idl_deps_dir) \
 		--bindings-conf $(topsrcdir)/dom/bindings/Bindings.conf \
 		$(foreach dir,$(all_idl_dirs),-I $(dir)) \
 		$(dist_include_dir) $(dist_xpcrs_dir) $(@D) \
-		$(basename $(notdir $@)) $($(basename $(notdir $@))_deps))
-# When some IDL is added or removed, if the actual IDL file was already, or
-# still is, in the tree, simple dependencies can't detect that the XPT needs
-# to be rebuilt.
-# Add the current value of $($(xpidl_module)_deps) in the depend file, such that
-# we can later check if the value has changed since last build, which will
-# indicate whether IDLs were added or removed.
-# Note that removing previously built files is not covered.
-	@echo $(basename $(notdir $@))_deps_built = $($(basename $(notdir $@))_deps) >> $(idl_deps_dir)/$(basename $(notdir $@)).pp
+		$(basename $(notdir $@)) @$<)
 
 xpidl_modules := @xpidl_modules@
 xpt_files := $(addsuffix .xpt,$(xpidl_modules))
@@ -80,9 +78,6 @@ $(stub_file) : $(xpt_files) $(code_gen_py) $(code_gen_deps)
 
 define xpt_deps
 $(1): $(call mkdir_deps,$(dir $(1)))
-ifneq ($($(basename $(notdir $(1)))_deps),$($(basename $(notdir $(1)))_deps_built))
-$(1): FORCE
-endif
 endef
 
 $(foreach xpt,$(xpt_files),$(eval $(call xpt_deps,$(xpt))))

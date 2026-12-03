@@ -1388,6 +1388,7 @@ class RecursiveMakeBackend(MakeBackend):
             backend_file.write("NO_DIST_INSTALL := 1\n")
 
     def _handle_idl_manager(self, manager):
+        self._write_xpidl_list_files(manager)
         build_files = self._install_manifests["xpidl"]
 
         for p in ("Makefile", "backend.mk", ".deps/.mkdir.done"):
@@ -1408,20 +1409,6 @@ class RecursiveMakeBackend(MakeBackend):
         for module_name in xpt_modules:
             module = manager.modules[module_name]
             all_directories |= module.directories
-            deps = sorted(module.idl_files)
-
-            # It may seem strange to have the .idl files listed as
-            # prerequisites both here and in the auto-generated .pp files.
-            # It is necessary to list them here to handle the case where a
-            # new .idl is added to an xpt. If we add a new .idl and nothing
-            # else has changed, the new .idl won't be referenced anywhere
-            # except in the command invocation. Therefore, the .xpt won't
-            # be rebuilt because the dependencies say it is up to date. By
-            # listing the .idls here, we ensure the make file has a
-            # reference to the new .idl. Since the new .idl presumably has
-            # an mtime newer than the .xpt, it will trigger xpt generation.
-
-            mk.add_statement("%s_deps := %s" % (module_name, " ".join(deps)))
 
             build_files.add_optional_exists("%s.xpt" % module_name)
 

@@ -209,6 +209,8 @@ def macos_bundle_spec(obj, topobjdir):
 class XPIDLManager:
     """Helps manage XPCOM IDLs in the context of the build system."""
 
+    relobjdir = "config/makefiles/xpidl"
+
     class Module:
         def __init__(self):
             self.idl_files = set()
@@ -804,6 +806,12 @@ class CommonBackend(BuildBackend):
             mozpath.join(bindings_rt_dir, "all.rs"),
             mozpath.join(bindings_bt_dir, "all.rs"),
         ])
+
+    def _write_xpidl_list_files(self, manager):
+        xpidl_objdir = mozpath.join(self.environment.topobjdir, manager.relobjdir)
+        for name, module in manager.modules.items():
+            with self._write_file(mozpath.join(xpidl_objdir, f"{name}.idls.txt")) as fh:
+                fh.write("".join(f"{f}\n" for f in sorted(module.idl_files)))
 
     def _handle_webidl_collection(self, webidls):
         bindings_dir = mozpath.join(self.environment.topobjdir, "dom", "bindings")
