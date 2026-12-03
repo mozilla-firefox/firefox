@@ -5,7 +5,7 @@
 # for some reason this test ends up with a subpixel misalignment for the '.'
 # character when using gfx.webrender.svg-filters.enable=true, but other text
 # works, however the text is not the purpose of this test, so just use fuzzy.
-fuzzy(0-170,0-16) == blend-difference-stacking.html blend-difference-stacking-ref.html
+fuzzy(0-178,0-16) == blend-difference-stacking.html blend-difference-stacking-ref.html
 
 fuzzy(0-1,0-30000) == background-blending-alpha.html background-blending-alpha-ref.html
 fuzzy(0-1,0-100) == background-blending-gradient-color.html background-blending-gradient-color-ref.html

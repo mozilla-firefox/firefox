@@ -2619,7 +2619,14 @@ pub fn prepare_picture_primitive(
         .expect("bug: no render task for composited picture");
 
     let surface = &frame_state.surfaces[raster_config.surface_index.0];
-    let pic_local_rect = raster_config.composite_mode.get_rect(surface, None);
+    let mut pic_local_rect = raster_config.composite_mode.get_rect(surface, None);
+    if let PictureCompositeMode::SVGFEGraph(..) = raster_config.composite_mode {
+        // The filter graph's output uv rect spans the device-rounded prim
+        // subregion (see RenderTask::new_svg_filter_graph), so the pattern rect
+        // has to be the same rounded rect for samples to land on texel centers.
+        let device_rect = surface.map_to_device_rect(&pic_local_rect.cast_unit()).round();
+        pic_local_rect = surface.device_to_picture_rect(&device_rect).cast_unit();
+    }
     let surface_spatial_node_index = surface.surface_spatial_node_index;
     let is_same_coord_system = surface_spatial_node_index == surface.raster_spatial_node_index;
 
