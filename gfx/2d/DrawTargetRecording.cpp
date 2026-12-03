@@ -665,11 +665,13 @@ void DrawTargetRecording::DrawSurfaceDescriptor(
     const DrawOptions& aOptions) {
   MarkChanged();
 
-  mRecorder->StoreImageRecording(aImageOfSurfaceDescriptor,
-                                 "DrawSurfaceDescriptor");
-
   RecordEventSelf(RecordedDrawSurfaceDescriptor(aDesc, aDest, aSource,
                                                 aSurfOptions, aOptions));
+
+  // Must be called after recording the draw event so that the image is kept
+  // alive until the event has been processed.
+  mRecorder->StoreImageRecording(aImageOfSurfaceDescriptor,
+                                 "DrawSurfaceDescriptor");
 }
 
 void DrawTargetRecording::DrawDependentSurface(uint64_t aId,
