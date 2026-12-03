@@ -29,7 +29,6 @@
 #include "mozilla/FontPropertyTypes.h"
 #include "mozilla/Monitor.h"
 #include "mozilla/Preferences.h"
-#include "mozilla/ScopeExit.h"
 #include "mozilla/StaticPrefs_gfx.h"
 #include "mozilla/StaticPrefs_layers.h"
 #include "mozilla/StaticPrefs_media.h"
@@ -238,89 +237,7 @@ void gfxPlatformGtk::InitDmabufConfig() {
   }
 }
 
-bool gfxPlatformGtk::RequiresWaylandAndDmabuf(FeatureState& aFeature) {
-  if (!GdkIsWaylandDisplay()) {
-    aFeature.ForceDisable(FeatureStatus::Unavailable, "Requires Wayland",
-                          "FEATURE_FAILURE_REQUIRES_WAYLAND"_ns);
-    return false;
-  }
-  if (!gfxConfig::IsEnabled(Feature::DMABUF)) {
-    aFeature.ForceDisable(FeatureStatus::Unavailable, "Requires Dmabuf",
-                          "FEATURE_FAILURE_REQUIRES_DMABUF"_ns);
-    return false;
-  }
-  return true;
-}
-
-void gfxPlatformGtk::InitHDRConfig() {
-  FeatureState& feature = gfxConfig::GetFeature(Feature::VIDEO_HDR);
-
-  auto setPref = MakeScopeExit([&]() {
-    gfxVars::SetVideoHDR(feature.IsEnabled());
-
-    if (!feature.IsEnabled() && !gfxConfig::IsEnabled(Feature::GPU_PROCESS)) {
-      FeatureState& featureCompositor =
-          gfxConfig::GetFeature(Feature::WEBRENDER_COMPOSITOR);
-      featureCompositor.Disable(FeatureStatus::Blocked,
-                                "Not used, HDR and GPU process are disabled",
-                                "FEATURE_FAILURE_NOT_USED"_ns);
-      if (!featureCompositor.IsEnabled()) {
-        gfxVars::SetUseWebRenderCompositor(false);
-      }
-    }
-  });
-
-  if (!RequiresWaylandAndDmabuf(feature)) {
-    return;
-  }
-
-#ifdef MOZ_WAYLAND
-  if (feature.IsEnabled()) {
-    bool displaySupport = WaylandDisplayGet()->IsHDREnabled() &&
-                          WaylandDisplayGet()->GetFractionalScaleManager();
-    if (!displaySupport) {
-      feature.Disable(FeatureStatus::Blocklisted,
-                      "Missing Wayland display HDR protocol support",
-                      "FEATURE_FAILURE_REQUIRES_DISPLAY"_ns);
-    }
-  }
-  if (feature.IsEnabled() && !gfxVars::UseDMABufYUVDirectComposition()) {
-    feature.Disable(FeatureStatus::Unavailable,
-                    "Requires YUV composition (DMABUF_YUV_DIRECT_COMPOSITION)",
-                    "FEATURE_FAILURE_REQUIRES_YUV"_ns);
-  }
-  if (feature.IsEnabled() &&
-      !GetGlobalDMABufFormats()->SupportsHDRComposition()) {
-    feature.Disable(FeatureStatus::Unavailable,
-                    "Missing dmabuf Wayland compositor support",
-                    "FEATURE_FAILURE_REQUIRES_HDR_DMABUF"_ns);
-  }
-#endif
-
-  if (!feature.IsEnabled() &&
-      StaticPrefs::gfx_color_management_hdr_force_enabled()) {
-    feature.UserForceEnable("Force enabled by pref");
-  }
-}
-
-void gfxPlatformGtk::InitPlatformGPUProcessPrefs() {
-  FeatureState& feature = gfxConfig::GetFeature(Feature::GPU_PROCESS);
-
-  // GPU process also needs WEBRENDER_COMPOSITOR but we configure that
-  // together with HDR setup at InitHDRConfig().
-  if (!RequiresWaylandAndDmabuf(feature)) {
-    return;
-  }
-
-  if (StaticPrefs::layers_gpu_process_force_enabled_AtStartup()) {
-    feature.UserForceEnable("Force enabled by pref");
-  }
-}
-
 void gfxPlatformGtk::InitPlatformHardwareVideoConfig() {
-  // Init HDR video playback setup first
-  InitHDRConfig();
-
   FeatureState& featureDec =
       gfxConfig::GetFeature(Feature::HARDWARE_VIDEO_DECODING);
   if (!gfxVars::UseEGL()) {

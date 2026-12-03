@@ -545,10 +545,6 @@ bool GlobalDMABufFormats::SupportsDirectComposition(
   }
 }
 
-bool GlobalDMABufFormats::SupportsHDRComposition() const {
-  return mFormatNV12 && mFormatP010 && mFormatABGR2101010;
-}
-
 void GlobalDMABufFormats::LoadFormatModifiers() {
   if (XRE_IsParentProcess()) {
     MOZ_ASSERT(NS_IsMainThread());

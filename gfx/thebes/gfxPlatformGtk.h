@@ -68,9 +68,6 @@ class gfxPlatformGtk final : public gfxPlatform {
   void InitPlatformHardwareVideoConfig() override;
   void InitWebRenderConfig() override;
   void InitMesaThreading();
-  void InitHDRConfig();
-  static bool RequiresWaylandAndDmabuf(mozilla::gfx::FeatureState& aFeature);
-  void InitPlatformGPUProcessPrefs() override;
   void BuildContentDeviceData(mozilla::gfx::ContentDeviceData* aOut) override;
 
  private:

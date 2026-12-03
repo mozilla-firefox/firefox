@@ -114,7 +114,6 @@ class GlobalDMABufFormats final {
   GlobalDMABufFormats();
 
   bool SupportsDirectComposition(mozilla::gfx::SurfaceFormat aFormat) const;
-  bool SupportsHDRComposition() const;
 
  private:
   void LoadFormatModifiers();
