@@ -604,3 +604,12 @@ add_task(async function test_mozilla_fxa_guard() {
   await normalExt.unload();
   await mozillaAddonsExt.unload();
 });
+
+add_task(async function test_fxa_default_hosts() {
+  Services.prefs.clearUserPref(FXA_PREF);
+  const uri = newURI("https://accounts.firefox.com/");
+  let [extension, policy] = await startExtension("fxa-default@test");
+  ok(!WebExtensionPolicy.isRestrictedURI(uri), "not a restricted domain");
+  strictEqual(policy.checkGuarded(uri), "mozilla-fxa", "guarded by default");
+  await extension.unload();
+});

@@ -50,6 +50,11 @@ function waitForAddonInstall(addonId) {
 }
 
 add_setup(async function setup() {
+  // The guardSets shapes asserted below are those of the enterprise layer.
+  Services.prefs.setStringPref("extensions.guards.fxa", "");
+  registerCleanupFunction(() =>
+    Services.prefs.clearUserPref("extensions.guards.fxa")
+  );
   await AddonTestUtils.promiseStartupManager();
 
   let webExtensionFile = AddonTestUtils.createTempWebExtensionFile({
