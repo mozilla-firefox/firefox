@@ -203,8 +203,8 @@ nsTArray<RefPtr<dom::RTCStatsPromise>> RTCRtpSender::GetStatsInternal(
   }
 
   nsAutoString trackName;
-  if (auto track = mPipeline->GetTrack()) {
-    track->GetId(trackName);
+  if (mSenderTrack) {
+    mSenderTrack->GetId(trackName);
   }
 
   std::string mid = mTransceiver->GetMidAscii();
