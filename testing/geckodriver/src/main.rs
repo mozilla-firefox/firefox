@@ -59,7 +59,7 @@ pub mod test;
 use crate::command::extension_routes;
 use crate::logging::Level;
 use crate::marionette::{MarionetteHandler, MarionetteSettings};
-use anyhow::{bail, Result as ProgramResult};
+use anyhow::{Result as ProgramResult, bail};
 use clap::ArgMatches;
 use mozdevice::AndroidStorageInput;
 use url::{Host, Url};

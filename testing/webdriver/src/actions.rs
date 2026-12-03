@@ -2,7 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-use crate::common::{WebElement, ELEMENT_KEY};
+use crate::common::{ELEMENT_KEY, WebElement};
 use icu_segmenter::GraphemeClusterSegmenter;
 use serde::de::{self, Deserialize, Deserializer};
 use serde::ser::{Serialize, Serializer};
@@ -430,9 +430,10 @@ where
 {
     let opt_value = deserialize_to_option_f64(deserializer)?;
     if let Some(value) = opt_value
-        && !(0f64..=1.0).contains(&value) {
-            return Err(de::Error::custom(format!("{} is outside range 0-1", value)));
-        };
+        && !(0f64..=1.0).contains(&value)
+    {
+        return Err(de::Error::custom(format!("{} is outside range 0-1", value)));
+    };
     Ok(opt_value)
 }
 
@@ -442,12 +443,13 @@ where
 {
     let opt_value = deserialize_to_option_f64(deserializer)?;
     if let Some(value) = opt_value
-        && !(-1.0..=1.0).contains(&value) {
-            return Err(de::Error::custom(format!(
-                "{} is outside range -1-1",
-                value
-            )));
-        };
+        && !(-1.0..=1.0).contains(&value)
+    {
+        return Err(de::Error::custom(format!(
+            "{} is outside range -1-1",
+            value
+        )));
+    };
     Ok(opt_value)
 }
 
@@ -457,12 +459,13 @@ where
 {
     let opt_value = deserialize_to_option_i64(deserializer)?;
     if let Some(value) = opt_value
-        && !(-90..=90).contains(&value) {
-            return Err(de::Error::custom(format!(
-                "{} is outside range -90-90",
-                value
-            )));
-        };
+        && !(-90..=90).contains(&value)
+    {
+        return Err(de::Error::custom(format!(
+            "{} is outside range -90-90",
+            value
+        )));
+    };
     Ok(opt_value)
 }
 
@@ -472,12 +475,13 @@ where
 {
     let opt_value = deserialize_to_option_u64(deserializer)?;
     if let Some(value) = opt_value
-        && !(0..=359).contains(&value) {
-            return Err(de::Error::custom(format!(
-                "{} is outside range 0-359",
-                value
-            )));
-        };
+        && !(0..=359).contains(&value)
+    {
+        return Err(de::Error::custom(format!(
+            "{} is outside range 0-359",
+            value
+        )));
+    };
     Ok(opt_value)
 }
 
@@ -487,12 +491,13 @@ where
 {
     let opt_value = deserialize_to_option_f64(deserializer)?;
     if let Some(value) = opt_value
-        && !(0f64..=f64::consts::FRAC_PI_2).contains(&value) {
-            return Err(de::Error::custom(format!(
-                "{} is outside range 0-PI/2",
-                value
-            )));
-        };
+        && !(0f64..=f64::consts::FRAC_PI_2).contains(&value)
+    {
+        return Err(de::Error::custom(format!(
+            "{} is outside range 0-PI/2",
+            value
+        )));
+    };
     Ok(opt_value)
 }
 
@@ -502,12 +507,13 @@ where
 {
     let opt_value = deserialize_to_option_f64(deserializer)?;
     if let Some(value) = opt_value
-        && !(0f64..=f64::consts::TAU).contains(&value) {
-            return Err(de::Error::custom(format!(
-                "{} is outside range 0-2*PI",
-                value
-            )));
-        };
+        && !(0f64..=f64::consts::TAU).contains(&value)
+    {
+        return Err(de::Error::custom(format!(
+            "{} is outside range 0-2*PI",
+            value
+        )));
+    };
     Ok(opt_value)
 }
 
@@ -515,7 +521,7 @@ where
 mod test {
     use super::*;
     use crate::test::{assert_de, assert_ser_de};
-    use serde_json::{self, json, Value};
+    use serde_json::{self, Value, json};
 
     #[test]
     fn test_json_action_sequence_null() {

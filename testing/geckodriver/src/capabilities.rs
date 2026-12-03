@@ -952,7 +952,7 @@ mod tests {
     use self::mozprofile::preferences::Pref;
     use super::*;
     use crate::test::build_zip;
-    use serde_json::{json, Map, Value};
+    use serde_json::{Map, Value, json};
     use url::{Host, Url};
     use webdriver::capabilities::Capabilities;
 
@@ -1419,7 +1419,12 @@ mod tests {
         firefox_opts.insert("androidPackage".into(), json!("foo.bar"));
         firefox_opts.insert(
             "androidIntentArguments".into(),
-            json!(["-a", "android.intent.action.MAIN", "-d", "https://example.com/"]),
+            json!([
+                "-a",
+                "android.intent.action.MAIN",
+                "-d",
+                "https://example.com/"
+            ]),
         );
 
         let opts = make_options(firefox_opts, None).expect("valid firefox options");
@@ -1443,8 +1448,7 @@ mod tests {
             json!(["--ez", "automationtest", "false"]),
         );
 
-        let opts = make_options(firefox_opts, None)
-            .expect("valid firefox options");
+        let opts = make_options(firefox_opts, None).expect("valid firefox options");
         assert_eq!(
             opts.android.unwrap().intent_arguments,
             Some(vec![
@@ -1536,12 +1540,10 @@ mod tests {
 
     #[test]
     fn test_profile() {
-        let profile_data = build_zip(&[
-            (
-                "user.js",
-                b"user_pref(\"startup.homepage_welcome_url\", \"foo\");\n",
-            ),
-        ]);
+        let profile_data = build_zip(&[(
+            "user.js",
+            b"user_pref(\"startup.homepage_welcome_url\", \"foo\");\n",
+        )]);
         let encoded_profile = Value::String(BASE64_STANDARD.encode(&profile_data));
         let mut firefox_opts = Capabilities::new();
         firefox_opts.insert("profile".into(), encoded_profile);
@@ -1608,9 +1610,7 @@ mod tests {
 
     #[test]
     fn unzip_valid_profile() {
-        let zip_data = build_zip(&[(
-            "user.js", b"user_pref(\"foo\", \"bar\");\n",
-        )]);
+        let zip_data = build_zip(&[("user.js", b"user_pref(\"foo\", \"bar\");\n")]);
 
         let dest = tempfile::tempdir().unwrap();
         let dest_path = dest.path().join("profile");
@@ -1626,7 +1626,10 @@ mod tests {
         let zip_data = build_zip(&[
             ("user.js", b"user_pref(\"foo\", \"bar\");\n"),
             ("../escape.txt", b"path traversal succeeded"),
-            ("sub/../../escape_via_sub.txt", b"traversal via subdirectory"),
+            (
+                "sub/../../escape_via_sub.txt",
+                b"traversal via subdirectory",
+            ),
         ]);
 
         let dest = tempfile::tempdir().unwrap();

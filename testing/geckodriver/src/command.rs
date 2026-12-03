@@ -5,10 +5,10 @@
 use crate::logging;
 use http::Method;
 use serde_json::Value;
+use webdriver::Parameters;
 use webdriver::command::{WebDriverCommand, WebDriverExtensionCommand};
 use webdriver::error::WebDriverResult;
 use webdriver::httpapi::WebDriverExtensionRoute;
-use webdriver::Parameters;
 
 pub fn extension_routes() -> Vec<(Method, &'static str, GeckoExtensionRoute)> {
     vec![

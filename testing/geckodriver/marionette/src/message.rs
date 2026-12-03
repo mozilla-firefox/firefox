@@ -251,30 +251,36 @@ mod tests {
 
     #[test]
     fn test_incoming_params_derived() {
-        assert!(serde_json::from_value::<Message>(
-            json!([0,42,"WebDriver:FindElement",{"using":"foo","value":"foo"}])
-        )
-        .is_err());
-        assert!(serde_json::from_value::<Message>(
-            json!([0,42,"Marionette:AcceptConnections",{"value":"foo"}])
-        )
-        .is_err());
+        assert!(
+            serde_json::from_value::<Message>(
+                json!([0,42,"WebDriver:FindElement",{"using":"foo","value":"foo"}])
+            )
+            .is_err()
+        );
+        assert!(
+            serde_json::from_value::<Message>(
+                json!([0,42,"Marionette:AcceptConnections",{"value":"foo"}])
+            )
+            .is_err()
+        );
     }
 
     #[test]
     fn test_incoming_no_params() {
-        assert!(serde_json::from_value::<Message>(
-            json!([0,42,"WebDriver:GetTimeouts",{"value":true}])
-        )
-        .is_err());
-        assert!(serde_json::from_value::<Message>(
-            json!([0,42,"Marionette:Context",{"value":"foo"}])
-        )
-        .is_err());
-        assert!(serde_json::from_value::<Message>(
-            json!([0,42,"Marionette:GetScreenOrientation",{"value":true}])
-        )
-        .is_err());
+        assert!(
+            serde_json::from_value::<Message>(json!([0,42,"WebDriver:GetTimeouts",{"value":true}]))
+                .is_err()
+        );
+        assert!(
+            serde_json::from_value::<Message>(json!([0,42,"Marionette:Context",{"value":"foo"}]))
+                .is_err()
+        );
+        assert!(
+            serde_json::from_value::<Message>(
+                json!([0,42,"Marionette:GetScreenOrientation",{"value":true}])
+            )
+            .is_err()
+        );
     }
 
     #[test]

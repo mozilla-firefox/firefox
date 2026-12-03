@@ -35,7 +35,7 @@ pub trait BrowserCapabilities {
     /// respectively. The format of the comparison string is
     /// implementation-defined.
     fn compare_browser_version(&mut self, version: &str, comparison: &str)
-        -> WebDriverResult<bool>;
+    -> WebDriverResult<bool>;
 
     /// Name of the platform/OS
     fn platform_name(&mut self, _: &Capabilities) -> WebDriverResult<Option<String>>;
@@ -214,14 +214,14 @@ impl SpecNewSessionParameters {
                     return Err(WebDriverError::new(
                         ErrorStatus::InvalidArgument,
                         format!("Invalid page load strategy: {}", x),
-                    ))
+                    ));
                 }
             },
             _ => {
                 return Err(WebDriverError::new(
                     ErrorStatus::InvalidArgument,
                     "pageLoadStrategy is not a string",
-                ))
+                ));
             }
         }
         Ok(())
@@ -243,13 +243,13 @@ impl SpecNewSessionParameters {
                         return Err(WebDriverError::new(
                             ErrorStatus::InvalidArgument,
                             format!("Invalid proxyType value: {}", x),
-                        ))
+                        ));
                     }
                     None => {
                         return Err(WebDriverError::new(
                             ErrorStatus::InvalidArgument,
                             format!("proxyType is not a string: {}", value),
-                        ))
+                        ));
                     }
                 },
 
@@ -266,7 +266,7 @@ impl SpecNewSessionParameters {
                         return Err(WebDriverError::new(
                             ErrorStatus::InvalidArgument,
                             "proxyAutoconfigUrl is not a string",
-                        ))
+                        ));
                     }
                 },
 
@@ -287,7 +287,7 @@ impl SpecNewSessionParameters {
                     return Err(WebDriverError::new(
                         ErrorStatus::InvalidArgument,
                         format!("Invalid proxy configuration entry: {}", x),
-                    ))
+                    ));
                 }
             }
         }
@@ -305,7 +305,7 @@ impl SpecNewSessionParameters {
                             return Err(WebDriverError::new(
                                 ErrorStatus::InvalidArgument,
                                 format!("noProxy item is not a string: {}", host),
-                            ))
+                            ));
                         }
                     }
                 }
@@ -314,7 +314,7 @@ impl SpecNewSessionParameters {
                 return Err(WebDriverError::new(
                     ErrorStatus::InvalidArgument,
                     format!("noProxy is not an array: {}", value),
-                ))
+                ));
             }
         }
 
@@ -358,7 +358,7 @@ impl SpecNewSessionParameters {
                 return Err(WebDriverError::new(
                     ErrorStatus::InvalidArgument,
                     format!("{} is not a string: {}", entry, value),
-                ))
+                ));
             }
         }
 
@@ -406,7 +406,7 @@ impl SpecNewSessionParameters {
                     return Err(WebDriverError::new(
                         ErrorStatus::InvalidArgument,
                         format!("Invalid timeouts capability entry: {}", x),
-                    ))
+                    ));
                 }
             }
         }
@@ -445,7 +445,7 @@ impl SpecNewSessionParameters {
                                             "'{}' unhandledPromptBehavior value is invalid: {}",
                                             x, behavior
                                         ),
-                                    ))
+                                    ));
                                 }
                             }
                         }
@@ -453,7 +453,7 @@ impl SpecNewSessionParameters {
                             return Err(WebDriverError::new(
                                 ErrorStatus::InvalidArgument,
                                 format!("Invalid unhandledPromptBehavior entry: {}", x),
-                            ))
+                            ));
                         }
                     }
                 }
@@ -464,7 +464,7 @@ impl SpecNewSessionParameters {
                     return Err(WebDriverError::new(
                         ErrorStatus::InvalidArgument,
                         format!("Invalid unhandledPromptBehavior value: {}", x),
-                    ))
+                    ));
                 }
             },
             _ => {
@@ -474,7 +474,7 @@ impl SpecNewSessionParameters {
                         "unhandledPromptBehavior is neither an object nor a string: {}",
                         value
                     ),
-                ))
+                ));
             }
         }
 

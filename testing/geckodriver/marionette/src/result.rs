@@ -99,7 +99,7 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::test::{assert_de, assert_ser_de, ELEMENT_KEY};
+    use crate::test::{ELEMENT_KEY, assert_de, assert_ser_de};
     use serde_json::json;
 
     #[test]

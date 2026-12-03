@@ -149,7 +149,7 @@ pub struct WindowRectResponse {
 
 #[cfg(test)]
 mod tests {
-    use serde_json::{json, Map};
+    use serde_json::{Map, json};
 
     use super::*;
     use crate::common::Date;

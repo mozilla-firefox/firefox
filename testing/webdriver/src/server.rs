@@ -9,6 +9,7 @@ use crate::httpapi::{
     Route, VoidWebDriverExtensionRoute, WebDriverExtensionRoute, standard_routes,
 };
 use crate::response::{CloseWindowResponse, WebDriverResponse};
+use bytes::Buf;
 use bytes::Bytes;
 use http::{Method, StatusCode};
 use std::marker::PhantomData;
@@ -16,7 +17,6 @@ use std::net::{SocketAddr, TcpListener as StdTcpListener};
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Mutex};
 use std::thread;
-use bytes::Buf;
 use tokio::net::TcpListener;
 use url::{Host, Url};
 use warp::{Filter, Rejection};

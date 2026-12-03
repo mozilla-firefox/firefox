@@ -5,9 +5,9 @@
 use http::Method;
 use serde_json::Value;
 
+use crate::Parameters;
 use crate::command::{VoidWebDriverExtensionCommand, WebDriverCommand, WebDriverExtensionCommand};
 use crate::error::WebDriverResult;
-use crate::Parameters;
 
 pub fn standard_routes<U: WebDriverExtensionRoute>() -> Vec<(Method, &'static str, Route<U>)> {
     vec![
@@ -307,7 +307,11 @@ pub fn standard_routes<U: WebDriverExtensionRoute>() -> Vec<(Method, &'static st
             "/session/{sessionId}/actions",
             Route::ReleaseActions,
         ),
-        (Method::POST, "/session/{sessionId}/permissions", Route::SetPermission),
+        (
+            Method::POST,
+            "/session/{sessionId}/permissions",
+            Route::SetPermission,
+        ),
         (Method::POST, "/session/{sessionId}/print", Route::Print),
         (
             Method::POST,
