@@ -140,11 +140,6 @@ class Sanitizer final : public nsISupports, public nsWrapperCache {
 
   bool CommentsAllowed() const { return mComments; }
 
-  // The HTML Standard's "sanitizer config allows processing instruction
-  // target".
-  // https://html.spec.whatwg.org/#sanitizer-config-allows-processing-instruction-target
-  bool ShouldAllowProcessingInstruction(nsAtom* aTarget) const;
-
   // Telemetry: records that this Sanitizer is about to be used to sanitize.
   // Call it once per sanitize, from every entry point: Sanitize() for the
   // pre-sanitize-while-parsing path, and the HTML parser for the
