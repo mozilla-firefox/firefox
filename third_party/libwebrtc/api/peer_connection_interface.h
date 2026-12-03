@@ -921,7 +921,9 @@ class RTC_EXPORT PeerConnectionInterface : public RefCountInterface {
   // AddTransceiver instead.
   PLAN_B_ONLY virtual scoped_refptr<RtpSenderInterface> CreateSender(
       const std::string& kind,
-      const std::string& stream_id) = 0;
+      const std::string& stream_id) {
+    return nullptr;
+  }
 
   // If Plan B semantics are specified, gets all RtpSenders, created either
   // through AddStream, AddTrack, or CreateSender. All senders of a specific
