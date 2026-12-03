@@ -9,24 +9,12 @@ support-files = ["../shared-head.js"]
 ["test_assertion_helper.js"]
 
 ["test_enterjit_osr.js"]
-skip-if = [
-  "os == 'linux' && os_version == '24.04' && arch == 'x86_64' && display == 'x11' && tsan", # bug 1783179, frequent failure since GCP machine type change from n2-standard- to c2-standard-4
-]
 
 ["test_enterjit_osr_disabling.js"]
-skip-if = [
-  "tsan",
-]
 
 ["test_enterjit_osr_enabling.js"]
-skip-if = [
-  "tsan",
-]
 
 ["test_feature_cpufreq.js"]
-skip-if = [
-  "tsan", # Times out, intermittently before (bug 1879744), perma after bug 1915433.
-]
 
 ["test_feature_fileioall.js"]
 skip-if = [
@@ -39,16 +27,12 @@ run-if = [
 ]
 
 ["test_feature_js.js"]
-skip-if = [
-  "tsan", # Times out on TSan, bug 1612707
-]
 
 # See the comment on test_feature_stackwalking.js
 
 ["test_feature_mainthreadio.js"]
 skip-if = [
   "release_or_beta",
-  "tsan", # bug 1885381
 ]
 
 ["test_feature_nativeallocations.js"]
@@ -66,7 +50,6 @@ run-if = [
 ]
 skip-if = [
   "ccov", # The signals for the profiler conflict with the ccov signals
-  "tsan", # We have intermittent timeout issues in TSan, see Bug 1889828
 ]
 
 # Native stackwalking is somewhat unreliable depending on the platform.
@@ -95,9 +78,6 @@ skip-if = [
 ["test_get_features.js"]
 
 ["test_get_profile.js"]
-skip-if = [
-  "tsan", # Times out on TSan, bug 1612707
-]
 
 ["test_marker_jit_sourceindex.js"]
 
@@ -111,16 +91,10 @@ skip-if = [
 ]
 
 ["test_pause.js"]
-skip-if = [
-  "os == 'linux' && os_version == '24.04' && arch == 'x86_64' && display == 'x11' && tsan", # bug 1783179, frequent failure since GCP machine type change from n2-standard- to c2-standard-4
-]
 
 ["test_profiler_counter.js"]
 
 ["test_responsiveness.js"]
-skip-if = [
-  "tsan", # Times out on TSan, bug 1612707
-]
 
 ["test_shared_library.js"]
 
