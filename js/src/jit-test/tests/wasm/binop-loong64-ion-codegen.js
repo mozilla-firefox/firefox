@@ -70,7 +70,7 @@ codegenTestLOONG64_adhoc(
          (i64.and (local.get 0) (i64.const 0xff00))))`,
     "f",
     `bstrpick\\.d   \\$a0, \\$a0, 0xf, 0x8
-     slli.d         \\$a0, \\$a0, 0x8`);
+     slli\\.d       \\$a0, \\$a0, 0x8`);
 
 codegenTestLOONG64_adhoc(
     `(module
@@ -78,7 +78,7 @@ codegenTestLOONG64_adhoc(
          (i64.and (local.get 0) (i64.const 0xffff0000))))`,
     "f",
     `bstrpick\\.d   \\$a0, \\$a0, 0x1f, 0x10
-     slli.d         \\$a0, \\$a0, 0x10`);
+     slli\\.d       \\$a0, \\$a0, 0x10`);
 
 codegenTestLOONG64_adhoc(
     `(module
@@ -86,7 +86,7 @@ codegenTestLOONG64_adhoc(
          (i64.and (local.get 0) (i64.const 0xffffffffffffff00))))`,
     "f",
     `bstrpick\\.d   \\$a0, \\$a0, 0x3f, 0x8
-     slli.d         \\$a0, \\$a0, 0x8`);
+     slli\\.d       \\$a0, \\$a0, 0x8`);
 
 // A contiguous run of one-bits in an i32 mask is applied with BSTRPICK.D
 // followed by an optional SLLI.D.
@@ -104,7 +104,7 @@ codegenTestLOONG64_adhoc(
          (i32.and (local.get 0) (i32.const 0xff00))))`,
     "f",
     `bstrpick\\.d   \\$a0, \\$a0, 0xf, 0x8
-     slli.d         \\$a0, \\$a0, 0x8`);
+     slli\\.d       \\$a0, \\$a0, 0x8`);
 
 codegenTestLOONG64_adhoc(
     `(module
@@ -112,7 +112,7 @@ codegenTestLOONG64_adhoc(
          (i32.and (local.get 0) (i32.const 0xffff0000))))`,
     "f",
     `bstrpick\\.d   \\$a0, \\$a0, 0x3f, 0x10
-     slli.d         \\$a0, \\$a0, 0x10`);
+     slli\\.d       \\$a0, \\$a0, 0x10`);
 
 // An AND with a complemented operand is fused into a single ANDN.
 
@@ -161,7 +161,7 @@ codegenTestLOONG64_adhoc(
      beqz           \\$a0, \\d+ -> ${HEX}+
      bge            \\$zero, \\$zero, \\d+ -> ${HEX}+
      ${NopIns}
-     addi.w         \\$a0, \\$zero, 1
+     addi\\.w       \\$a0, \\$zero, 1
      beq            \\$zero, \\$zero, \\d+ -> ${HEX}+
      ${NopIns}
      or             \\$a0, \\$zero, \\$zero`);
@@ -180,7 +180,7 @@ codegenTestLOONG64_adhoc(
      bnez           \\$a0, \\d+ -> ${HEX}+
      bge            \\$zero, \\$zero, \\d+ -> ${HEX}+
      ${NopIns}
-     addi.w         \\$a0, \\$zero, 1
+     addi\\.w       \\$a0, \\$zero, 1
      beq            \\$zero, \\$zero, \\d+ -> ${HEX}+
      ${NopIns}
      or             \\$a0, \\$zero, \\$zero`);
@@ -199,7 +199,7 @@ codegenTestLOONG64_adhoc(
      bnez           \\$a0, \\d+ -> ${HEX}+
      bge            \\$zero, \\$zero, \\d+ -> ${HEX}+
      ${NopIns}
-     addi.w         \\$a0, \\$zero, 1
+     addi\\.w       \\$a0, \\$zero, 1
      beq            \\$zero, \\$zero, \\d+ -> ${HEX}+
      ${NopIns}
      or             \\$a0, \\$zero, \\$zero`);
@@ -254,7 +254,7 @@ let neg32 =
 codegenTestLOONG64_adhoc(
     neg32,
     "f",
-    `sub.w           \\$a0, \\$zero, \\$a0`);
+    `sub\\.w         \\$a0, \\$zero, \\$a0`);
 assertEq(wasmEvalText(neg32).exports.f(-37), 37)
 assertEq(wasmEvalText(neg32).exports.f(42), -42)
 
@@ -265,7 +265,7 @@ let neg64 =
 codegenTestLOONG64_adhoc(
     neg64,
     "f",
-    `sub.d           \\$a0, \\$zero, \\$a0`);
+    `sub\\.d         \\$a0, \\$zero, \\$a0`);
 assertEq(wasmEvalText(neg64).exports.f(-37000000000n), 37000000000n)
 assertEq(wasmEvalText(neg64).exports.f(42000000000n), -42000000000n)
 
@@ -278,7 +278,7 @@ let zero32 =
 codegenTestLOONG64_adhoc(
     zero32,
     "f",
-    `slli.w          \\$a0, \\$zero, 0x0`);
+    `slli\\.w        \\$a0, \\$zero, 0x0`);
 assertEq(wasmEvalText(zero32).exports.f(-37), 0)
 assertEq(wasmEvalText(zero32).exports.f(42), 0)
 
@@ -326,7 +326,7 @@ let double32 =
 codegenTestLOONG64_adhoc(
     double32,
     "f",
-    `add.w           \\$a0, \\$a0, \\$a0`);
+    `add\\.w         \\$a0, \\$a0, \\$a0`);
 assertEq(wasmEvalText(double32).exports.f(-37), -74)
 assertEq(wasmEvalText(double32).exports.f(42), 84)
 
@@ -337,7 +337,7 @@ let double64 =
 codegenTestLOONG64_adhoc(
     double64,
     "f",
-    `add.d           \\$a0, \\$a0, \\$a0`);
+    `add\\.d         \\$a0, \\$a0, \\$a0`);
 assertEq(wasmEvalText(double64).exports.f(-37000000000n), -74000000000n)
 assertEq(wasmEvalText(double64).exports.f(42000000000n), 84000000000n)
 
@@ -350,7 +350,7 @@ let quad32 =
 codegenTestLOONG64_adhoc(
     quad32,
     "f",
-    `slli.w          \\$a0, \\$a0, 0x2`);
+    `slli\\.w        \\$a0, \\$a0, 0x2`);
 assertEq(wasmEvalText(quad32).exports.f(-37), -148)
 assertEq(wasmEvalText(quad32).exports.f(42), 168)
 
@@ -361,7 +361,7 @@ let quad64 =
 codegenTestLOONG64_adhoc(
     quad64,
     "f",
-    `slli.d          \\$a0, \\$a0, 0x2`);
+    `slli\\.d        \\$a0, \\$a0, 0x2`);
 assertEq(wasmEvalText(quad64).exports.f(-37000000000n), -148000000000n)
 assertEq(wasmEvalText(quad64).exports.f(42000000000n), 168000000000n)
 
@@ -374,7 +374,7 @@ let quint32 =
 codegenTestLOONG64_adhoc(
     quint32,
     "f",
-    `alsl.w          \\$a0, \\$a0, \\$a0, 0x2`);
+    `alsl\\.w        \\$a0, \\$a0, \\$a0, 0x2`);
 assertEq(wasmEvalText(quint32).exports.f(-37), -185)
 assertEq(wasmEvalText(quint32).exports.f(42), 210)
 
@@ -385,7 +385,7 @@ let quint64 =
 codegenTestLOONG64_adhoc(
     quint64,
     "f",
-    `alsl.d          \\$a0, \\$a0, \\$a0, 0x2`);
+    `alsl\\.d        \\$a0, \\$a0, \\$a0, 0x2`);
 assertEq(wasmEvalText(quint64).exports.f(-37000000000n), -185000000000n)
 assertEq(wasmEvalText(quint64).exports.f(42000000000n), 210000000000n)
 
@@ -398,9 +398,9 @@ let sext32 =
 codegenTestLOONG64_adhoc(
     sext32,
     "f",
-    `slli.w          \\$t6, \\$a0, 0x1
-     add.w           \\$a0, \\$t6, \\$a0
-     slli.w          \\$a0, \\$a0, 0x1`);
+    `slli\\.w        \\$t6, \\$a0, 0x1
+     add\\.w         \\$a0, \\$t6, \\$a0
+     slli\\.w        \\$a0, \\$a0, 0x1`);
 assertEq(wasmEvalText(sext32).exports.f(-37), -222)
 assertEq(wasmEvalText(sext32).exports.f(42), 252)
 
@@ -411,9 +411,9 @@ let sext64 =
 codegenTestLOONG64_adhoc(
     sext64,
     "f",
-    `slli.d          \\$t6, \\$a0, 0x1
-     add.d           \\$a0, \\$t6, \\$a0
-     slli.d          \\$a0, \\$a0, 0x1`);
+    `slli\\.d        \\$t6, \\$a0, 0x1
+     add\\.d         \\$a0, \\$t6, \\$a0
+     slli\\.d        \\$a0, \\$a0, 0x1`);
 assertEq(wasmEvalText(sext64).exports.f(-37000000000n), -222000000000n)
 assertEq(wasmEvalText(sext64).exports.f(42000000000n), 252000000000n)
 
@@ -426,8 +426,8 @@ let uint32max64 =
 codegenTestLOONG64_adhoc(
     uint32max64,
     "f",
-    `slli.d          \\$t6, \\$a0, 0x20
-     sub.d           \\$a0, \\$t6, \\$a0`);
+    `slli\\.d        \\$t6, \\$a0, 0x20
+     sub\\.d         \\$a0, \\$t6, \\$a0`);
 assertEq(wasmEvalText(uint32max64).exports.f(-37000000000n), BigInt.asIntN(64, -37000000000n * 0xffffffffn))
 assertEq(wasmEvalText(uint32max64).exports.f(42000000000n), BigInt.asIntN(64, 42000000000n * 0xffffffffn))
 
@@ -440,7 +440,7 @@ let subneg32 =
 codegenTestLOONG64_adhoc(
     subneg32,
     "f",
-    `sub.w           \\$a0, \\$zero, \\$a0`);
+    `sub\\.w         \\$a0, \\$zero, \\$a0`);
 assertEq(wasmEvalText(subneg32).exports.f(-37), 37)
 assertEq(wasmEvalText(subneg32).exports.f(42), -42)
 
@@ -451,7 +451,7 @@ let subneg64 =
 codegenTestLOONG64_adhoc(
     subneg64,
     "f",
-    `sub.d           \\$a0, \\$zero, \\$a0`);
+    `sub\\.d         \\$a0, \\$zero, \\$a0`);
 assertEq(wasmEvalText(subneg64).exports.f(-37000000000n), 37000000000n)
 assertEq(wasmEvalText(subneg64).exports.f(42000000000n), -42000000000n)
 
@@ -476,7 +476,7 @@ for ( [ty, const0, a, b, c, d] of
        bnez            \\$t6, \\d+ -> ${HEX}+
        bge             \\$zero, \\$zero, \\d+ -> ${HEX}+
        ${NopIns}
-       addi.w          \\$a0, \\$zero, 1
+       addi\\.w        \\$a0, \\$zero, 1
        beq             \\$zero, \\$zero, \\d+ -> ${HEX}+
        ${NopIns}
        or              \\$a0, \\$zero, \\$zero`);
@@ -517,7 +517,7 @@ for ( [ty, imm, expect] of
        bnez            \\$t6, \\d+ -> ${HEX}+
        bge             \\$zero, \\$zero, \\d+ -> ${HEX}+
        ${NopIns}
-       addi.w          \\$a0, \\$zero, 1
+       addi\\.w        \\$a0, \\$zero, 1
        beq             \\$zero, \\$zero, \\d+ -> ${HEX}+
        ${NopIns}
        or              \\$a0, \\$zero, \\$zero`);
@@ -542,19 +542,19 @@ for ( [ty, cmpOp, imm, expect] of
       [
         ['i32', 'lt_s', '0x80000000',
          `bstrpick\\.d    \\$a0, \\$a0, 0x3f, 0x1f
-          slli.d          \\$a0, \\$a0, 0x1f
+          slli\\.d        \\$a0, \\$a0, 0x1f
           bge             \\$a0, \\$zero, \\d+ -> ${HEX}+`],
         ['i64', 'lt_s', '0x8000000000000000',
          `bstrpick\\.d    \\$a0, \\$a0, 0x3f, 0x3f
-          slli.d          \\$a0, \\$a0, 0x3f
+          slli\\.d        \\$a0, \\$a0, 0x3f
           bge             \\$a0, \\$zero, \\d+ -> ${HEX}+`],
         ['i32', 'ge_s', '0x80000000',
          `bstrpick\\.d    \\$a0, \\$a0, 0x3f, 0x1f
-          slli.d          \\$a0, \\$a0, 0x1f
+          slli\\.d        \\$a0, \\$a0, 0x1f
           blt             \\$a0, \\$zero, \\d+ -> ${HEX}+`],
         ['i64', 'ge_s', '0x8000000000000000',
          `bstrpick\\.d    \\$a0, \\$a0, 0x3f, 0x3f
-          slli.d          \\$a0, \\$a0, 0x3f
+          slli\\.d        \\$a0, \\$a0, 0x3f
           blt             \\$a0, \\$zero, \\d+ -> ${HEX}+`],
         ['i32', 'lt_s', '0x7fffffff',
          `bstrpick\\.d    \\$a0, \\$a0, 0x1e, 0x0
@@ -566,7 +566,7 @@ for ( [ty, cmpOp, imm, expect] of
       `${expect}
        bge             \\$zero, \\$zero, \\d+ -> ${HEX}+
        ${NopIns}
-       addi.w          \\$a0, \\$zero, 1
+       addi\\.w        \\$a0, \\$zero, 1
        beq             \\$zero, \\$zero, \\d+ -> ${HEX}+
        ${NopIns}
        or              \\$a0, \\$zero, \\$zero`);
@@ -601,18 +601,18 @@ function andEq0Const(imm) {
 for ( [imm, expect] of
       [ // in signed-32 range => LU12I.W + ORI
         ['0x17654321',
-         `lu12i.w         \\$t6, 95828
+         `lu12i\\.w       \\$t6, 95828
           ori             \\$t6, \\$t6, 0x321`],
         // in unsigned-32 range => LU12I.W + ORI + LU32I.D
         ['0x87654321',
-         `lu12i.w         \\$t6, -493996
+         `lu12i\\.w       \\$t6, -493996
           ori             \\$t6, \\$t6, 0x321
-          lu32i.d         \\$t6, 0`],
+          lu32i\\.d       \\$t6, 0`],
         // above unsigned-32 range => LU12I.W + ORI + LU32I.D
         ['0x187654321',
-         `lu12i.w         \\$t6, -493996
+         `lu12i\\.w       \\$t6, -493996
           ori             \\$t6, \\$t6, 0x321
-          lu32i.d         \\$t6, 1`]] ) {
+          lu32i\\.d       \\$t6, 1`]] ) {
   codegenTestLOONG64_adhoc(
       andEq0Const(imm),
       "f",
@@ -621,7 +621,7 @@ for ( [imm, expect] of
        bnez            \\$t6, \\d+ -> ${HEX}+
        bge             \\$zero, \\$zero, \\d+ -> ${HEX}+
        ${NopIns}
-       addi.w          \\$a0, \\$zero, 1
+       addi\\.w        \\$a0, \\$zero, 1
        beq             \\$zero, \\$zero, \\d+ -> ${HEX}+
        ${NopIns}
        or              \\$a0, \\$zero, \\$zero`);
@@ -750,7 +750,7 @@ let selStack = select10(2, 8, 0, 1);
 codegenTestLOONG64_adhoc(
     selStack,
     "f",
-    `ld.d            \\$a3, \\$fp, 32
+    `ld\\.d          \\$a3, \\$fp, 32
      xor             \\$t6, \\$a0, \\$a1
      sltui           \\$t6, \\$t6, 1
      maskeqz         \\$a0, \\$a2, \\$t6
@@ -763,7 +763,7 @@ let selStackCmp = select10(2, 3, 8, 1);
 codegenTestLOONG64_adhoc(
     selStackCmp,
     "f",
-    `ld.d            \\$a0, \\$fp, 32
+    `ld\\.d          \\$a0, \\$fp, 32
      xor             \\$t6, \\$a0, \\$a1
      sltui           \\$t6, \\$t6, 1
      maskeqz         \\$a0, \\$a2, \\$t6

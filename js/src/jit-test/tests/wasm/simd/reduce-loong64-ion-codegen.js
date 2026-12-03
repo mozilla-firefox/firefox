@@ -27,8 +27,8 @@ for (const [op, insn] of [
      bceqz           \\$fcc0, \\d+ -> ${HEX}+
      bge             \\$zero, \\$zero, \\d+ -> ${HEX}+
      ${NopIns}
-     addi.w          \\$a0, \\$zero, 1
+     addi\\.w        \\$a0, \\$zero, 1
      beq             \\$zero, \\$zero, \\d+ -> ${HEX}+
      ${NopIns}
-     addi.w          \\$a0, \\$zero, 2`);
+     addi\\.w        \\$a0, \\$zero, 2`);
 }
