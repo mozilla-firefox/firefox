@@ -45,3 +45,4 @@ fuzzy(2,500) if(not(platform(swgl)),color_targets(2)) if(platform(swgl),color_ta
 == rotated-prim-device-clip.yaml rotated-prim-device-clip-ref.yaml
 fuzzy(130,500) == skewed-prim-small-scale-clip.yaml skewed-prim-small-scale-clip-ref.yaml
 fuzzy(130,500) == perspective-small-scale.yaml perspective-small-scale-ref.yaml
+== path-zero-area-edge.yaml path-zero-area-edge-ref.yaml
