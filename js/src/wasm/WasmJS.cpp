@@ -1067,20 +1067,20 @@ bool js::WasmModuleExecute(JSContext* cx, Handle<ModuleObject*> record) {
         cx, &resolution.toObject().as<ResolvedBindingObject>());
     Rooted<ModuleObject*> resolvedModule(cx, resolvedBinding->module());
 
-    // TODO: The spec doesn't handle a namespace binding here,
-    // see https://github.com/WebAssembly/esm-integration/issues/127.
     if (resolvedBinding->isNamespace()) {
-      UniqueChars moduleNameQuoted = imp.module.toQuotedString(cx);
-      UniqueChars nameQuoted = imp.field.toQuotedString(cx);
-      if (!moduleNameQuoted || !nameQuoted) {
-        ReportOutOfMemory(cx);
+      Rooted<JSObject*> ns(cx, GetOrCreateModuleNamespace(
+                                   cx, resolvedModule,
+                                   resolvedBinding->namespacePhase()));
+      if (!ns) {
         return false;
       }
 
-      JS_ReportErrorNumberUTF8(cx, GetErrorMessage, nullptr,
-                               JSMSG_WASM_ESM_NAMESPACE_IMPORT,
-                               moduleNameQuoted.get(), nameQuoted.get());
-      return false;
+      RootedValue v(cx, ObjectValue(*ns));
+      if (!AppendImportValue(cx, imp, importTypeIndex, importCodeMeta, v,
+                             imports.address())) {
+        return false;
+      }
+      continue;
     }
 
     // Step 9.6. Let resolvedName be resolution.[[BindingName]].
