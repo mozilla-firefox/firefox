@@ -3634,21 +3634,20 @@ export const tokensTable = {
   "table-header": [
     {
       value: {
-        default: "var(--color-accent-primary)",
         forcedColors: "AccentColor",
+        brand: {
+          light: "var(--color-gray-20)",
+          dark: "var(--color-gray-70)",
+          default: "light-dark(var(--color-gray-20), var(--color-gray-70))",
+        },
+        platform: {
+          default: "color-mix(in srgb, currentColor 10%, transparent)",
+        },
       },
       name: "--table-header-background-color",
     },
     {
-      value: {
-        forcedColors: "AccentColorText",
-        brand: {
-          light: "var(--color-white)",
-          dark: "var(--color-gray-100)",
-          default: "light-dark(var(--color-white), var(--color-gray-100))",
-        },
-        platform: { default: "AccentColorText" },
-      },
+      value: { default: "var(--text-color)", forcedColors: "AccentColorText" },
       name: "--table-header-text-color",
     },
   ],
@@ -4846,17 +4845,17 @@ export const variableLookupTable = {
     forcedColors: "CanvasText",
   },
   "table-header-background-color": {
-    default: "var(--color-accent-primary)",
     forcedColors: "AccentColor",
+    brand: {
+      light: "var(--color-gray-20)",
+      dark: "var(--color-gray-70)",
+      default: "light-dark(var(--color-gray-20), var(--color-gray-70))",
+    },
+    platform: { default: "color-mix(in srgb, currentColor 10%, transparent)" },
   },
   "table-header-text-color": {
+    default: "var(--text-color)",
     forcedColors: "AccentColorText",
-    brand: {
-      light: "var(--color-white)",
-      dark: "var(--color-gray-100)",
-      default: "light-dark(var(--color-white), var(--color-gray-100))",
-    },
-    platform: { default: "AccentColorText" },
   },
   "table-row-background-color": "var(--background-color-canvas)",
   "table-row-background-color-alternate": {

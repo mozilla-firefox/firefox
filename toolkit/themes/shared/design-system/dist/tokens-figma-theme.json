@@ -965,13 +965,13 @@
     "forcedColors": "{HCM Theme$CanvasText}"
   },
   "table/header/background/color": {
-    "light": "{Theme$color/accent/primary}",
-    "dark": "{Theme$color/accent/primary}",
+    "light": "{Colors$color/gray/20}",
+    "dark": "{Colors$color/gray/70}",
     "forcedColors": "{HCM Theme$AccentColor}"
   },
   "table/header/text/color": {
-    "light": "{Colors$color/white}",
-    "dark": "{Colors$color/gray/100}",
+    "light": "{Theme$text/color}",
+    "dark": "{Theme$text/color}",
     "forcedColors": "{HCM Theme$AccentColorText}"
   },
   "table/row/background/color": {

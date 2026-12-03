@@ -494,6 +494,11 @@
     "dark": "var(--chrome-content-separator-color, {Theme$card/border/color})",
     "forcedColors": "var(--chrome-content-separator-color, {Theme$card/border/color})"
   },
+  "table/header/background/color": {
+    "light": "{Colors$color/gray/20}",
+    "dark": "{Colors$color/gray/60}",
+    "forcedColors": "transparent"
+  },
   "table/row/background/color/alternate": {
     "light": "{Colors$color/gray/20}",
     "dark": "{Colors$color/gray/65}",

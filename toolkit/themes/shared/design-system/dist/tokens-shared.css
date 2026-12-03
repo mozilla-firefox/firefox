@@ -526,7 +526,7 @@
     /** table **/
     --table-background-color: light-dark(#f8f8fa, rgb(35, 34, 43));
     --table-border-color: color-mix(in srgb, currentColor 41%, transparent);
-    --table-header-background-color: var(--color-accent-primary);
+    --table-header-text-color: var(--text-color);
     --table-row-background-color: var(--background-color-canvas);
 
     /** text-color **/

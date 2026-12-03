@@ -64,7 +64,7 @@
     --sidebar-text-color: -moz-sidebartext;
 
     /** table **/
-    --table-header-text-color: AccentColorText;
+    --table-header-background-color: color-mix(in srgb, currentColor 10%, transparent);
     /* TODO Bug 1821203 - Gray use needs to be consolidated */
     --table-row-background-color-alternate: light-dark(rgba(0, 0, 0, 0.05), rgba(255, 255, 255, 0.05));
 
