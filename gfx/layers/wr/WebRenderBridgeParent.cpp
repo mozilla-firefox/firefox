@@ -1748,7 +1748,9 @@ bool WebRenderBridgeParent::ProcessEmptyTransactionUpdates(
     RollbackWrEpoch();
   }
 
-  if (!txn.IsEmpty()) {
+  // Async image ops queued for this transaction must be sent with it, rather
+  // than being picked up by a later one.
+  if (!txn.IsEmpty() || mLateInit->mApi->HasPendingAsyncImageWork()) {
     mLateInit->mApi->SendTransaction(txn);
   }
 

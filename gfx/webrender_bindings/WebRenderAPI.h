@@ -354,6 +354,9 @@ class WebRenderAPI final {
   layers::RemoteTextureInfoList* GetPendingRemoteTextureInfoList();
   layers::AsyncImagePipelineOps* GetPendingAsyncImagePipelineOps(
       TransactionBuilder& aTxn);
+  // Whether pending async image ops or remote textures are waiting for the
+  // next SendTransaction.
+  bool HasPendingAsyncImageWork() const;
 
   void FlushPendingWrTransactionEventsWithoutWait();
   void FlushPendingWrTransactionEventsWithWait();
