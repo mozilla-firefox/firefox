@@ -579,6 +579,10 @@ var SessionHistoryInternal = {
         if (!entry.children[i].url) {
           continue;
         }
+        if (entry.children[i].url.startsWith("javascript:")) {
+          // javascript: URIs don't enter SH anymore, this could crash.
+          continue;
+        }
 
         // We're getting sessionrestore.js files with a cycle in the
         // doc-identifier graph, likely due to bug 698656.  (That is, we have

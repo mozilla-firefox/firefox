@@ -239,6 +239,8 @@ tags = "os_integration"
 
 ["browser_restore_cookies_noOriginAttributes.js"]
 
+["browser_restore_javascript_uri.js"]
+
 ["browser_restore_pageProxyState.js"]
 
 ["browser_restore_private_tab_os.js"]
