@@ -540,6 +540,7 @@ DIRS += [
     "/third_party/libwebrtc/video/null_video_decoder_gn",
     "/third_party/libwebrtc/video/render/incoming_video_stream_gn",
     "/third_party/libwebrtc/video/render/video_render_frames_gn",
+    "/third_party/libwebrtc/video/sframe_video_receive_delegate_gn",
     "/third_party/libwebrtc/video/task_queue_frame_decode_scheduler_gn",
     "/third_party/libwebrtc/video/timing/default_video_jitter_timing_gn",
     "/third_party/libwebrtc/video/timing/frame_delay_variation_kalman_filter_gn",
