@@ -208,9 +208,17 @@ add_task(
       );
     });
 
+    // Confirm that the swipe has started by the touch gesture. Note that,
+    // on Windows, the touches are injected to the OS and delivered later while
+    // the pan is directly delivered, so this check also makes the case stable.
+    const swipeStarted = BrowserTestUtils.waitForEvent(
+      window,
+      "MozSwipeGestureStart",
+      true
+    );
     await synthesizeNativeTouch(tab.linkedBrowser, 100, 100, TOUCH_CONTACT);
     await synthesizeNativeTouch(tab.linkedBrowser, 200, 100, TOUCH_CONTACT);
-    await waitForWhile();
+    await swipeStarted;
 
     await panLeftToRight(tab.linkedBrowser, 100, 100, 1);
     await waitForWhile();
