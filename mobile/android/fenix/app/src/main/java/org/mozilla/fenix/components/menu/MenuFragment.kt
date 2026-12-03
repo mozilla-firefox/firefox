@@ -422,6 +422,9 @@ class MenuFragment : BottomSheetDialogFragment() {
                         accessPoint = args.accessPoint,
                         isRestored = isRestored,
                         appStore = requireComponents.appStore,
+                        customizedMenuInfo = {
+                            requireComponents.menuCustomizationRepository.customizedMenuInfo.value
+                        },
                         tabGroupsDiscovery = requireComponents.core.tabGroupDiscoveryFeatureConfiguration,
                         summarizeDiscovery = requireComponents.core.summarizeFeatureSettings,
                     ),

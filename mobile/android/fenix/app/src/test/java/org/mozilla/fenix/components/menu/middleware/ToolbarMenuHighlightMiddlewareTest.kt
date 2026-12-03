@@ -11,7 +11,10 @@ import org.junit.Test
 import org.mozilla.fenix.components.AppStore
 import org.mozilla.fenix.components.appstate.AppState
 import org.mozilla.fenix.components.appstate.SupportedMenuNotifications
+import org.mozilla.fenix.components.menu.CustomizedMenuInfo
 import org.mozilla.fenix.components.menu.MenuAccessPoint
+import org.mozilla.fenix.components.menu.configuration.BrowserMenuConfiguration.LIBRARY_GROUP_ID
+import org.mozilla.fenix.components.menu.configuration.BrowserMenuConfiguration.TOOLS_GROUP_ID
 import org.mozilla.fenix.settings.summarize.FakeSummarizationFeatureConfiguration
 import org.mozilla.fenix.tabgroups.fake.FakeTabGroupsFeatureDiscoveryConfiguration
 
@@ -73,10 +76,46 @@ class ToolbarMenuHighlightMiddlewareTest {
         assertEquals(0, summarizeDiscovery.toolbarOverflowMenuInteractionCount)
     }
 
+    @Test
+    fun `GIVEN tab groups and summarize notifications WHEN the tools section is hidden and the menu is opened from the browser THEN record nothing`() {
+        openMenu(
+            notifications =
+                setOf(
+                    SupportedMenuNotifications.TabGroups,
+                    SupportedMenuNotifications.Summarize,
+                    SupportedMenuNotifications.Downloads,
+                ),
+            customizedMenuInfo =
+                CustomizedMenuInfo(
+                    visibleSectionIds = listOf(LIBRARY_GROUP_ID),
+                    hiddenSectionIds = listOf(TOOLS_GROUP_ID),
+                ),
+        )
+
+        assertEquals(0, tabGroupsDiscovery.toolbarOpenedCount)
+        assertEquals(0, summarizeDiscovery.toolbarOverflowMenuInteractionCount)
+    }
+
+    @Test
+    fun `GIVEN tab groups and summarize notifications WHEN the tools section is shown and the menu is opened from the browser THEN record the toolbar open for both`() {
+        openMenu(
+            notifications = setOf(SupportedMenuNotifications.TabGroups, SupportedMenuNotifications.Summarize),
+            customizedMenuInfo =
+                CustomizedMenuInfo(
+                    visibleSectionIds = listOf(TOOLS_GROUP_ID),
+                    hiddenSectionIds = emptyList(),
+                ),
+        )
+
+        assertEquals(1, tabGroupsDiscovery.toolbarOpenedCount)
+        assertEquals(1, summarizeDiscovery.toolbarOverflowMenuInteractionCount)
+    }
+
     private fun openMenu(
         notifications: Set<SupportedMenuNotifications>,
         accessPoint: MenuAccessPoint = MenuAccessPoint.Browser,
         isRestored: Boolean = false,
+        customizedMenuInfo: CustomizedMenuInfo? = null,
     ) =
         MenuStore(
             initialState = MenuState(emptyList()),
@@ -86,6 +125,7 @@ class ToolbarMenuHighlightMiddlewareTest {
                         accessPoint = accessPoint,
                         isRestored = isRestored,
                         appStore = AppStore(initialState = AppState(supportedMenuNotifications = notifications)),
+                        customizedMenuInfo = { customizedMenuInfo },
                         tabGroupsDiscovery = tabGroupsDiscovery,
                         summarizeDiscovery = summarizeDiscovery,
                     )
