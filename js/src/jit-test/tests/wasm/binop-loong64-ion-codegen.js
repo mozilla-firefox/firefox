@@ -164,7 +164,7 @@ codegenTestLOONG64_adhoc(
      addi.w         \\$a0, \\$zero, 1
      beq            \\$zero, \\$zero, \\d+ -> ${HEX}+
      ${NopIns}
-     addi.w         \\$a0, \\$zero, 0`);
+     or             \\$a0, \\$zero, \\$zero`);
 
 codegenTestLOONG64_adhoc(
     `(module
@@ -183,7 +183,7 @@ codegenTestLOONG64_adhoc(
      addi.w         \\$a0, \\$zero, 1
      beq            \\$zero, \\$zero, \\d+ -> ${HEX}+
      ${NopIns}
-     addi.w         \\$a0, \\$zero, 0`);
+     or             \\$a0, \\$zero, \\$zero`);
 
 codegenTestLOONG64_adhoc(
     `(module
@@ -202,7 +202,7 @@ codegenTestLOONG64_adhoc(
      addi.w         \\$a0, \\$zero, 1
      beq            \\$zero, \\$zero, \\d+ -> ${HEX}+
      ${NopIns}
-     addi.w         \\$a0, \\$zero, 0`);
+     or             \\$a0, \\$zero, \\$zero`);
 
 // Test that signed comparisons against negative constants use SLTI directly.
 
@@ -479,7 +479,7 @@ for ( [ty, const0, a, b, c, d] of
        addi.w          \\$a0, \\$zero, 1
        beq             \\$zero, \\$zero, \\d+ -> ${HEX}+
        ${NopIns}
-       addi.w          \\$a0, \\$zero, 0`);
+       or              \\$a0, \\$zero, \\$zero`);
   assertEq(wasmEvalText(m).exports.f(a, a), 1)
   assertEq(wasmEvalText(m).exports.f(b, c), 1)
   assertEq(wasmEvalText(m).exports.f(d, d), 0)
@@ -520,7 +520,7 @@ for ( [ty, imm, expect] of
        addi.w          \\$a0, \\$zero, 1
        beq             \\$zero, \\$zero, \\d+ -> ${HEX}+
        ${NopIns}
-       addi.w          \\$a0, \\$zero, 0`);
+       or              \\$a0, \\$zero, \\$zero`);
 }
 assertEq(wasmEvalText(andEq0Mask('i64', '0xff')).exports.f(0x1ffn), 0)
 assertEq(wasmEvalText(andEq0Mask('i64', '0xff')).exports.f(0x100n), 1)
@@ -569,7 +569,7 @@ for ( [ty, cmpOp, imm, expect] of
        addi.w          \\$a0, \\$zero, 1
        beq             \\$zero, \\$zero, \\d+ -> ${HEX}+
        ${NopIns}
-       addi.w          \\$a0, \\$zero, 0`);
+       or              \\$a0, \\$zero, \\$zero`);
 }
 assertEq(wasmEvalText(andCmpSign0('i32', 'lt_s', '0x80000000')).exports.f(-1), 1)
 assertEq(wasmEvalText(andCmpSign0('i32', 'lt_s', '0x80000000')).exports.f(1), 0)
@@ -624,7 +624,7 @@ for ( [imm, expect] of
        addi.w          \\$a0, \\$zero, 1
        beq             \\$zero, \\$zero, \\d+ -> ${HEX}+
        ${NopIns}
-       addi.w          \\$a0, \\$zero, 0`);
+       or              \\$a0, \\$zero, \\$zero`);
 }
 assertEq(wasmEvalText(andEq0Const('0x17654321')).exports.f(0n), 1)
 assertEq(wasmEvalText(andEq0Const('0x17654321')).exports.f(0x17654321n), 0)
