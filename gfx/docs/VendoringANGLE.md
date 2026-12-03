@@ -12,15 +12,15 @@ ANGLE is vendored using the standard `mach vendor` command:
 
 where `revision` can be a branch name or specific revision. If omitted altogether, the version of ANGLE currently used by Chromium's Beta channel will be chosen.
 
-This will fetch and extract the specified version of ANGLE, along with a few of its required dependencies, into `third_party/angle`, apply our patches, then execute the `gfx/angle/update-angle.py` script.
+This will fetch and extract the specified version of ANGLE, along with a few of its required dependencies, then execute the `gfx/angle/update-angle.py` script.
 
-`update-angle.py` will generate the `moz.build` files required to build ANGLE, and remove the files that aren't required from tree.
+`update-angle.py` will apply our patches, generate `moz.build` files required to build ANGLE, and vendor the required files into tree.
 
 ## Patches
 
 Patches applied to ANGLE live in the `gfx/angle/patches` directory, and are applied in alphabetical order.
 
-They are applied by an `apply-patches` action in the `fetch` stage of `gfx/angle/moz.yaml`, rather than in a later stage of their own. We take care to only vendor the required source files into tree, and deciding which files to vendor must occur after applying patches, as the patches will affect the list of required files. Applying them in a later stage would therefore result in the first commit adding a huge number of unnecessary files to tree, which would then be removed by the next commit. Because `mach vendor` applies them, Updatebot can rebase a patch that no longer applies.
+They are applied by the `update-angle.py` script, rather than using `mach vendor`'s `patches` mechanism. This is because `updatebot` creates one commit before applying patches and another afterwards. We take care to only vendor the required source files into tree, and deciding which files to vendor must occur after applying patches, as the patches will affect the list of required files. Using the `patches` mechanism would therefore result in the first commit adding a huge number of unnecessary files to tree, which would then be removed by the second commit.
 
 Patches should be generated using `git format-patch --no-numbered`, and can be re-applied to a standalone ANGLE checkout using `git am`. Using `--no-numbered` avoids adding `[PATCH n/m]` to the patches' headers, which can become stale or cause churn as new patches are added.
 
