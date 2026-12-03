@@ -284,7 +284,7 @@ struct Statistics {
   const SliceData& sliceAt(size_t index) const { return slices_[index]; }
 
   const SliceData* lastSlice() const {
-    if (slices_.length() == 0) {
+    if (slices_.empty()) {
       return nullptr;
     }
 
