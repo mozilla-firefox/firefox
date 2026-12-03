@@ -154,7 +154,8 @@ nsresult nsCanvasFrame::CreateAnonymousContent(
 
   // Create a popupgroup element for system privileged non-XUL documents to
   // support context menus and tooltips.
-  if (XRE_IsParentProcess() && doc->NodePrincipal()->IsSystemPrincipal()) {
+  if (XRE_IsParentProcess() && doc->NodePrincipal()->IsSystemPrincipal() &&
+      doc->AllowXULXBL()) {
     nsNodeInfoManager* nodeInfoManager = doc->NodeInfoManager();
     RefPtr<NodeInfo> nodeInfo = nodeInfoManager->GetNodeInfo(
         nsGkAtoms::tooltip, nullptr, kNameSpaceID_XUL, nsINode::ELEMENT_NODE);
