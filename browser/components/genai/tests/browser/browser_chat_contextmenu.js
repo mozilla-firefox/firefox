@@ -12,8 +12,10 @@ async function openContextMenu(doc = document, targetEl) {
       doc.documentGlobal.gBrowser.selectedBrowser
     );
   } else {
+    // Without a target nothing flushes layout first, so on a fresh page the
+    // event can hit the document node, which ContextMenuChild ignores.
     await BrowserTestUtils.synthesizeMouse(
-      null,
+      "html",
       0,
       0,
       { type: "contextmenu" },
