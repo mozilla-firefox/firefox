@@ -88,7 +88,6 @@ class SandboxBroker {
  private:
   static bool sRunningFromNetworkDrive;
   std::unique_ptr<sandbox::TargetPolicy> mPolicy;
-  const char* mSandboxKindLabel = "unknown";
   bool mAllowRemoteImageLoads = false;
 };
 
