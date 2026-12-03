@@ -424,6 +424,7 @@ class BrowserMenuConfigurationTest {
         assertTrue(
             BrowserMenuConfiguration.hasNotificationToShow(listOf(SupportedMenuNotifications.ExtensionUpdate), null)
         )
+        assertTrue(BrowserMenuConfiguration.hasNotificationToShow(listOf(SupportedMenuNotifications.TabGroups), null))
     }
 
     @Test
@@ -477,6 +478,18 @@ class BrowserMenuConfigurationTest {
                 listOf(SupportedMenuNotifications.ExtensionUpdate),
                 customization,
             )
+        )
+        assertTrue(
+            BrowserMenuConfiguration.hasNotificationToShow(listOf(SupportedMenuNotifications.TabGroups), customization)
+        )
+    }
+
+    @Test
+    fun `GIVEN the tools section is hidden WHEN checking a tab groups notification THEN the menu button is not highlighted`() {
+        val customization = menuInfo(shown = listOf(LIBRARY_GROUP_ID), hidden = listOf(TOOLS_GROUP_ID))
+
+        assertFalse(
+            BrowserMenuConfiguration.hasNotificationToShow(listOf(SupportedMenuNotifications.TabGroups), customization)
         )
     }
 

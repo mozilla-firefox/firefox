@@ -3586,6 +3586,20 @@ class BrowserToolbarMiddlewareTest {
         }
 
     @Test
+    fun `GIVEN a tab groups notification WHEN the menu button is configured THEN it is highlighted`() =
+        runTest(testDispatcher) {
+            val appStore =
+                AppStore(
+                    initialState = AppState(supportedMenuNotifications = setOf(SupportedMenuNotifications.TabGroups))
+                )
+            val middleware = buildMiddleware(appStore = appStore)
+            val toolbarStore = buildStore(middleware)
+
+            val menuButton = toolbarStore.state.displayState.browserActionsEnd[2] as ActionButtonRes
+            assertEquals(expectedMenuButton(true), menuButton)
+        }
+
+    @Test
     fun `GIVEN the default browser notification is set for the menu WHEN the menu button is being configured THEN it is not highlighted`() =
         runTest(testDispatcher) {
             val appStore =

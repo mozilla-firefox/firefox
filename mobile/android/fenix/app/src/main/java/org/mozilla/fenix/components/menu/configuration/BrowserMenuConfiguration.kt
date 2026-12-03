@@ -401,8 +401,8 @@ object BrowserMenuConfiguration {
                 is SupportedMenuNotifications.OpenInApp -> OpenInApp
                 is SupportedMenuNotifications.Summarize -> SummarizePage
                 is SupportedMenuNotifications.ExtensionUpdate -> Extensions
-                is SupportedMenuNotifications.NotDefaultBrowser,
-                is SupportedMenuNotifications.TabGroups -> null
+                is SupportedMenuNotifications.TabGroups -> TabGroup
+                is SupportedMenuNotifications.NotDefaultBrowser -> null
             }
 
     private fun MenuSectionConfiguration.containsItem(targetItem: FenixMenuItem): Boolean = items.any { item ->
