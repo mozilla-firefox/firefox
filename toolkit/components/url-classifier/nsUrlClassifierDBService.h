@@ -22,7 +22,6 @@
 #include "Entries.h"
 #include "LookupCache.h"
 #include "HashStore.h"
-#include "V5FullHashCache.h"
 
 // The hash length for a domain key.
 #define DOMAIN_LENGTH 4
@@ -93,12 +92,6 @@ class nsUrlClassifierDBService final : public nsIUrlClassifierDBService,
   nsresult CacheCompletions(
       const mozilla::safebrowsing::ConstCacheResultArray& results);
 
-  // Main thread only. Stores a hashes.search response for 'aQueriedPrefixes'
-  // in the full hash cache that the V5 tables share.
-  nsresult CacheSearchHashesResponse(
-      nsTArray<mozilla::safebrowsing::Prefix>&& aQueriedPrefixes,
-      mozilla::safebrowsing::ParsedSearchHashesResponse&& aResponse);
-
   // Lookup without proxy callback wrapper. Use this when you need direct
   // control over how lookup results are handled (e.g., coordinating multiple
   // lookups or processing results off the main thread).
@@ -128,11 +121,6 @@ class nsUrlClassifierDBService final : public nsIUrlClassifierDBService,
   nsresult Shutdown();
 
   nsresult ReadDisallowCompletionsTablesFromPrefs();
-
-  // Runs aFunction(V5FullHashCache&) on the worker thread, unless the
-  // classifier isn't open.
-  template <typename Function>
-  nsresult DispatchWithV5FullHashCache(const char* aName, Function&& aFunction);
 
   // This method checks if the classification can be done just using
   // preferences. It returns true if the operation has been completed.
@@ -220,9 +208,6 @@ class nsUrlClassifierDBServiceWorker final : public nsIUrlClassifierDBService {
   // This is only used by about:url-classifier now.
   nsresult GetCacheInfo(const nsACString& aTable,
                         nsIUrlClassifierCacheInfo** aCache);
-
-  // Worker thread only. Null when the classifier isn't open.
-  mozilla::safebrowsing::V5FullHashCache* GetV5FullHashCache();
 
  private:
   // No subclassing

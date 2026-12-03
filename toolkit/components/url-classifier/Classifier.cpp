@@ -4,7 +4,6 @@
 
 #include "Classifier.h"
 #include "LookupCacheV4.h"
-#include "LookupCacheV5.h"
 #include "nsIFile.h"
 #include "nsNetCID.h"
 #include "nsPrintfCString.h"
@@ -189,15 +188,8 @@ bool Classifier::IsRealTimeModeEnabled() {
          sIsV5Enabled.valueOr(false);
 }
 
-static bool IsV5Table(const nsACString& aTable, const nsACString& aProvider) {
-  return aProvider.EqualsLiteral("google5") ||
-         (aProvider.EqualsLiteral(TESTING_TABLE_PROVIDER_NAME) &&
-          FindInReadable("google5"_ns, aTable));
-}
-
 Classifier::Classifier()
-    : mV5FullHashCache(new V5FullHashCache()),
-      mIsTableRequestResultOutdated(true),
+    : mIsTableRequestResultOutdated(true),
       mAsyncUpdateInProgress(false),
       mUpdateInterrupted(true),
       mIsClosed(false) {
@@ -386,7 +378,6 @@ void Classifier::Reset() {
 
   LOG(("Reset() is called so we interrupt the update."));
   mUpdateInterrupted = true;
-  mV5FullHashCache->Clear();
 
   // We don't pass the ref counted object 'Classifier' to resetFunc because we
   // don't want to release 'Classifier in the update thread, which triggers an
@@ -703,7 +694,6 @@ void Classifier::CopyAndInvalidateFullHashCache() {
   for (auto& newCache : mNewLookupCaches) {
     newCache->InvalidateExpiredCacheEntries();
   }
-  mV5FullHashCache->InvalidateExpiredEntries();
 }
 
 void Classifier::MergeNewLookupCaches() {
@@ -1614,13 +1604,10 @@ RefPtr<LookupCache> Classifier::GetLookupCache(const nsACString& aTable,
     }
   }
 
-  if (!StringEndsWith(aTable, "-proto"_ns)) {
-    cache = new LookupCacheV2(aTable, provider, rootStoreDirectory);
-  } else if (IsV5Table(aTable, provider) && ThreatTypeBitForTable(aTable)) {
-    cache = new LookupCacheV5(aTable, provider, rootStoreDirectory,
-                              mV5FullHashCache);
-  } else {
+  if (StringEndsWith(aTable, "-proto"_ns)) {
     cache = new LookupCacheV4(aTable, provider, rootStoreDirectory);
+  } else {
+    cache = new LookupCacheV2(aTable, provider, rootStoreDirectory);
   }
 
   nsresult rv = cache->Init();

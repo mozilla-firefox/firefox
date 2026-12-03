@@ -10,7 +10,6 @@
 #include "Entries.h"
 #include "mozilla/EndianUtils.h"
 #include "nsString.h"
-#include "nsTHashMap.h"
 
 NS_IMPL_ISUPPORTS(nsUrlClassifierTestUtils, nsIUrlClassifierTestUtils)
 
@@ -142,35 +141,35 @@ nsUrlClassifierTestUtils::MakeUpdateResponseV5_32b(const nsACString& aName,
 }
 
 NS_IMETHODIMP
-nsUrlClassifierTestUtils::MakeSearchHashesResponseV5(
-    const nsTArray<nsCString>& aFullHashes,
-    const nsTArray<uint32_t>& aThreatTypes, uint32_t aCacheDurationSec,
-    nsACString& aResponse) {
-  if (NS_WARN_IF(aFullHashes.Length() != aThreatTypes.Length())) {
+nsUrlClassifierTestUtils::MakeFindFullHashResponseV5(
+    const nsACString& aFullHash, nsACString& aResponse) {
+  if (NS_WARN_IF(aFullHash.IsEmpty())) {
     return NS_ERROR_INVALID_ARG;
   }
 
   v5::SearchHashesResponse response;
-  nsTHashMap<nsCStringHashKey, v5::FullHash*> fullHashes;
 
-  for (size_t i = 0; i < aFullHashes.Length(); i++) {
-    v5::FullHash* fullHash = fullHashes.LookupOrInsertWith(aFullHashes[i], [&] {
-      v5::FullHash* added = response.add_full_hashes();
-      added->set_full_hash(aFullHashes[i].get(), aFullHashes[i].Length());
-      return added;
-    });
-    fullHash->add_full_hash_details()->set_threat_type(
-        static_cast<v5::ThreatType>(aThreatTypes[i]));
-  }
+  nsAutoCString fullHashData(aFullHash);
 
-  if (aCacheDurationSec != UINT32_MAX) {
-    response.mutable_cache_duration()->set_seconds(aCacheDurationSec);
-  }
+  v5::FullHash* fullHash = response.add_full_hashes();
+
+  fullHash->set_full_hash(fullHashData.get(), fullHashData.Length());
+
+  v5::FullHash_FullHashDetail* fullHashDetail =
+      fullHash->add_full_hash_details();
+
+  fullHashDetail->set_threat_type(v5::MALWARE);
+
+  v5::Duration* duration = response.mutable_cache_duration();
+  duration->set_seconds(300);
+  duration->set_nanos(0);
 
   std::string s;
   (void)response.SerializeToString(&s);
 
-  aResponse.Assign(s.c_str(), s.size());
+  nsCString out(s.c_str(), s.size());
+
+  aResponse = std::move(out);
 
   return NS_OK;
 }

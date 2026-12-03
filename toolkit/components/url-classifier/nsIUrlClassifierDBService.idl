@@ -224,12 +224,6 @@ interface nsIUrlClassifierDBService : nsISupports
    * For testing purposes only.
    */
   void expireRealTimeSimulatorCache();
-
-  /**
-   * Force-expire all entries in the shared V5 full hash cache.
-   * For testing purposes only.
-   */
-  void expireSearchHashesCache();
 };
 
 /**

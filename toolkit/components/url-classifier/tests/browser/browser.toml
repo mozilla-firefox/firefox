@@ -34,6 +34,3 @@ support-files = [
 
 ["browser_v5_completion.js"]
 support-files = ["gethashV5.sjs"]
-
-["browser_v5_shared_cache.js"]
-support-files = ["searchHashesV5.sjs"]

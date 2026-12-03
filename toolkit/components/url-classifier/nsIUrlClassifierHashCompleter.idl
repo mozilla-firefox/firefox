@@ -62,20 +62,6 @@ interface nsIUrlClassifierHashCompleterCallback : nsISupports
                     in nsIArray fullHashes);
 
   /**
-   * This will be called when a V5 hashes.search response is received.
-   *
-   * @param partialHash
-   *        The hash that was sent for completion.
-   * @param table
-   *        The name of the table that this hash belongs to.
-   * @param responseBody
-   *        The unparsed body of the response.
-   */
-  void completionV5(in ACString partialHash,
-                    in ACString table,
-                    in ACString responseBody);
-
-  /**
    * The completion is complete.  This method is called once per
    * nsIUrlClassifierCompleter::complete() call, after all completion()
    * calls are finished.

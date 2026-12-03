@@ -42,7 +42,7 @@ function fullHashFor(prefix) {
 }
 
 function makeV5Response([prefix]) {
-  return gTestUtils.makeSearchHashesResponseV5([fullHashFor(prefix)], [1], 300);
+  return gTestUtils.makeFindFullHashResponseV5(fullHashFor(prefix));
 }
 
 function prefixesFromQuery(pathQuery) {
@@ -123,19 +123,18 @@ function quitObserverCount() {
 
 function complete(prefix, gethashUrl, table, useOHTTP) {
   return new Promise(resolve => {
-    let bodies = [];
+    let fullHashes = [];
     gCompleter.complete(prefix, gethashUrl, table, useOHTTP, {
       completionV2() {
         ok(false, "V2 completion is not expected");
       },
-      completionV4() {
-        ok(false, "V4 completion is not expected");
-      },
-      completionV5(partialHash, tableName, responseBody) {
-        bodies.push(responseBody);
+      completionV4(partialHash, tableName, negativeCacheDuration, matches) {
+        for (let match of matches.enumerate(Ci.nsIFullHashMatch)) {
+          fullHashes.push(match.fullHash);
+        }
       },
       completionFinished(status) {
-        resolve({ status, bodies });
+        resolve({ status, fullHashes });
       },
     });
   });
@@ -180,8 +179,8 @@ add_task(async function test_ohttp_request() {
 
   equal(result.status, Cr.NS_OK, "OHTTP completion succeeds");
   deepEqual(
-    result.bodies,
-    [makeV5Response(["abcd"])],
+    result.fullHashes,
+    [fullHashFor("abcd")],
     "Full hash from the encapsulated response is delivered"
   );
   equal(gRelayRequests.length, 1, "One request reaches the relay");
@@ -210,7 +209,7 @@ add_task(async function test_no_relay_url() {
   let result = await complete("bcde", gLocalGethashUrl, V5_TABLE, true);
 
   equal(result.status, Cr.NS_ERROR_NOT_AVAILABLE, "Completion fails");
-  deepEqual(result.bodies, [], "No full hash is delivered");
+  deepEqual(result.fullHashes, [], "No full hash is delivered");
   equal(gRelayRequests.length, 0, "No request reaches the relay");
   equal(gDirectRequests.length, 0, "No direct request is made");
   equal(quitObserverCount(), observers, "No quit-application observer leaks");
@@ -230,7 +229,7 @@ add_task(async function test_no_key_config() {
   ]);
 
   equal(result.status, Cr.NS_ERROR_NOT_AVAILABLE, "Completion fails");
-  deepEqual(result.bodies, [], "No full hash is delivered");
+  deepEqual(result.fullHashes, [], "No full hash is delivered");
   equal(gRelayRequests.length, 0, "No request reaches the relay");
   equal(direct.status, Cr.NS_OK, "A queued direct completion still runs");
   deepEqual(
@@ -253,9 +252,9 @@ add_task(async function test_ohttp_and_direct_are_separate_requests() {
   ]);
 
   equal(ohttp.status, Cr.NS_OK, "OHTTP completion succeeds");
-  deepEqual(ohttp.bodies, [makeV5Response(["defg"])], "OHTTP full hash");
+  deepEqual(ohttp.fullHashes, [fullHashFor("defg")], "OHTTP full hash");
   equal(direct.status, Cr.NS_OK, "Direct completion succeeds");
-  deepEqual(direct.bodies, [makeV5Response(["efgh"])], "Direct full hash");
+  deepEqual(direct.fullHashes, [fullHashFor("efgh")], "Direct full hash");
 
   equal(gRelayRequests.length, 1, "One request reaches the relay");
   deepEqual(
@@ -307,7 +306,7 @@ add_task(async function test_relay_empty_response() {
   let result = await complete("hijk", gLocalGethashUrl, V5_TABLE, true);
 
   equal(result.status, Cr.NS_ERROR_ABORT, "Completion fails");
-  deepEqual(result.bodies, [], "No full hash is delivered");
+  deepEqual(result.fullHashes, [], "No full hash is delivered");
   equal(relayRequests, 1, "The request reaches the relay");
   equal(gDirectRequests.length, 0, "No direct request is made");
 
@@ -328,7 +327,7 @@ add_task(async function test_key_config_timeout() {
   let result = await complete("ijkl", gLocalGethashUrl, V5_TABLE, true);
 
   equal(result.status, Cr.NS_ERROR_NOT_AVAILABLE, "Completion fails");
-  deepEqual(result.bodies, [], "No full hash is delivered");
+  deepEqual(result.fullHashes, [], "No full hash is delivered");
   equal(gRelayRequests.length, 0, "No request reaches the relay");
   equal(gDirectRequests.length, 0, "No direct request is made");
 
@@ -349,7 +348,7 @@ add_task(async function test_malformed_key_config() {
   let result = await complete("klmn", gLocalGethashUrl, V5_TABLE, true);
 
   ok(!Components.isSuccessCode(result.status), "Completion fails");
-  deepEqual(result.bodies, [], "No full hash is delivered");
+  deepEqual(result.fullHashes, [], "No full hash is delivered");
   equal(gRelayRequests.length, 0, "No request reaches the relay");
   equal(gDirectRequests.length, 0, "No direct request is made");
 
@@ -364,7 +363,7 @@ add_task(async function test_relay_error() {
   let result = await complete("ghij", gLocalGethashUrl, V5_TABLE, true);
 
   ok(!Components.isSuccessCode(result.status), "Completion fails");
-  deepEqual(result.bodies, [], "No full hash is delivered");
+  deepEqual(result.fullHashes, [], "No full hash is delivered");
   equal(gRelayRequests.length, 1, "The request reaches the relay");
   equal(gDirectRequests.length, 0, "No direct request is made");
 
@@ -389,8 +388,8 @@ add_task(async function test_ohttp_and_direct_back_off_separately() {
   let direct = await complete("nopq", gethashUrl, V5_TABLE, false);
   equal(direct.status, Cr.NS_OK, "The direct request is not backed off");
   deepEqual(
-    direct.bodies,
-    [makeV5Response(["nopq"])],
+    direct.fullHashes,
+    [fullHashFor("nopq")],
     "The direct request delivers its full hash"
   );
   equal(gDirectRequests.length, 1, "The direct request is sent");
@@ -426,8 +425,8 @@ add_task(async function test_key_change_resets_ohttp_backoff() {
   let result = await complete("qrst", gethashUrl, V5_TABLE, true);
   equal(result.status, Cr.NS_OK, "The OHTTP request succeeds after a new key");
   deepEqual(
-    result.bodies,
-    [makeV5Response(["qrst"])],
+    result.fullHashes,
+    [fullHashFor("qrst")],
     "The OHTTP request delivers its full hash"
   );
   equal(gRelayRequests.length, 2, "The request reaches the relay");
@@ -460,7 +459,7 @@ add_task(async function test_shutdown_during_key_wait() {
   let result = await completion;
 
   equal(result.status, Cr.NS_ERROR_NOT_AVAILABLE, "Completion fails");
-  deepEqual(result.bodies, [], "No full hash is delivered");
+  deepEqual(result.fullHashes, [], "No full hash is delivered");
   equal(gRelayRequests.length, 0, "No request reaches the relay");
   equal(gDirectRequests.length, 0, "No direct request is made");
 

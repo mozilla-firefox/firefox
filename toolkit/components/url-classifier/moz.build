@@ -31,13 +31,10 @@ UNIFIED_SOURCES += [
     "chromium/safebrowsing_v5.pb.cc",
     "ChunkSet.cpp",
     "Classifier.cpp",
-    "FullHashCache.cpp",
     "LookupCache.cpp",
     "LookupCacheV4.cpp",
-    "LookupCacheV5.cpp",
     "nsCheckSummedOutputStream.cpp",
     "nsUrlClassifierDBService.cpp",
-    "nsUrlClassifierHashCompleterBase.cpp",
     "nsUrlClassifierInfo.cpp",
     "nsUrlClassifierProxies.cpp",
     "nsUrlClassifierTestUtils.cpp",
@@ -46,7 +43,6 @@ UNIFIED_SOURCES += [
     "RealTimeRequestSimulator.cpp",
     "RiceDeltaDecoder.cpp",
     "UrlClassifierTelemetryUtils.cpp",
-    "V5FullHashCache.cpp",
 ]
 
 # define conflicting LOG() macros
@@ -81,7 +77,6 @@ EXPORTS += [
     "chromium/safebrowsing.pb.h",
     "chromium/safebrowsing_v5.pb.h",
     "Entries.h",
-    "FullHashCache.h",
     "LookupCache.h",
     "LookupCacheV4.h",
     "nsUrlClassifierPrefixSet.h",
@@ -119,10 +114,8 @@ SOURCE_HEADERS += [
     "ChunkSet.h",
     "Classifier.h",
     "HashStore.h",
-    "LookupCacheV5.h",
     "nsCheckSummedOutputStream.h",
     "nsUrlClassifierDBService.h",
-    "nsUrlClassifierHashCompleterBase.h",
     "nsUrlClassifierInfo.h",
     "nsUrlClassifierProxies.h",
     "nsUrlClassifierStreamUpdater.h",
@@ -131,5 +124,4 @@ SOURCE_HEADERS += [
     "ProtocolParser.h",
     "RiceDeltaDecoder.h",
     "UrlClassifierTelemetryUtils.h",
-    "V5FullHashCache.h",
 ]
