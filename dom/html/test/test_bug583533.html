@@ -20,60 +20,59 @@ https://bugzilla.mozilla.org/show_bug.cgi?id=583533
 
     /** Test for Bug 583533 */
 
-    var sbs = SpecialPowers.Cc['@mozilla.org/intl/stringbundle;1'].
-       getService(SpecialPowers.Ci.nsIStringBundleService);
-    var bundle = sbs.createBundle("chrome://global-platform/locale/platformKeys.properties");
-    
-    var shiftText = bundle.GetStringFromName("VK_SHIFT");
-    var altText = bundle.GetStringFromName("VK_ALT");
-    var controlText = bundle.GetStringFromName("VK_CONTROL");
-    var metaText = bundle.GetStringFromName("VK_COMMAND_OR_WIN");
-    var separatorText = bundle.GetStringFromName("MODIFIER_SEPARATOR");
+    add_task(async function test_accessKeyLabel() {
+        let [shiftText, altText, controlText, metaText, separatorText] =
+            await SpecialPowers.spawnChrome([], () => {
+                let { Localization } = Services.wm.getMostRecentWindow(null);
+                let l10n = new Localization(["toolkit/global/keys.ftl"], true);
+                let strings = l10n.formatValuesSync([
+                    { id: "keyboard-key-shift" },
+                    { id: "keyboard-key-alt" },
+                    { id: "keyboard-key-control" },
+                    { id: "keyboard-key-command-or-win" },
+                    { id: "keyboard-key-modifier-separator" },
+                ]);
+                // macOS doesn't display a separator between keys.
+                if (Services.appinfo.OS == "Darwin") {
+                    strings[4] = "";
+                }
+                return strings;
+            });
 
-    var modifier = SpecialPowers.getIntPref("ui.key.contentAccess");
+        let modifier = SpecialPowers.getIntPref("ui.key.contentAccess");
 
-    var isShift;
-    var isAlt;
-    var isControl;
-    var isMeta;
+        is(modifier < 16 && modifier >= 0, true, "Modifier in range");
 
-    is(modifier < 16 && modifier >= 0, true, "Modifier in range");
+        // There are no consts for the mask of this prefs.
+        let isMeta = modifier & 8;
+        let isShift = modifier & 1;
+        let isControl = modifier & 2;
+        let isAlt = modifier & 4;
 
-    // There are no consts for the mask of this prefs.
-    if (modifier & 8) {
-        isMeta = true;
-    }
-    if (modifier & 1) {
-        isShift = true;
-    }
-    if (modifier & 2) {
-        isControl = true;
-    }
-    if (modifier & 4) {
-        isAlt = true;
-    }
+        let label = "";
 
-    var label = "";
+        if (isControl)
+            label += controlText + separatorText;
+        if (isMeta)
+            label += metaText + separatorText;
+        if (isAlt)
+            label += altText + separatorText;
+        if (isShift)
+            label += shiftText + separatorText;
 
-    if (isControl)
-        label += controlText + separatorText;
-    if (isMeta)
-        label += metaText + separatorText;
-    if (isAlt)
-        label += altText + separatorText;
-    if (isShift)
-        label += shiftText + separatorText;
+        label += document.getElementById("e").accessKey;
 
-    label += document.getElementById("e").accessKey;
-
-    is(label, document.getElementById("e").accessKeyLabel, "JS and C++ agree on accessKeyLabel");
+        is(label, document.getElementById("e").accessKeyLabel, "JS and C++ agree on accessKeyLabel");
+    });
 
     /** Test for Bug 808964 */
 
-    var div = document.createElement("div");
-    document.body.appendChild(div);
+    add_task(function test_empty_accessKeyLabel() {
+        let div = document.createElement("div");
+        document.body.appendChild(div);
 
-    is(div.accessKeyLabel, "", "accessKeyLabel should be empty string");
+        is(div.accessKeyLabel, "", "accessKeyLabel should be empty string");
+    });
 
 </script>
 </pre>

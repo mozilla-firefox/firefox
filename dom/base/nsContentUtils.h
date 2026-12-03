@@ -290,6 +290,7 @@ enum class FluentResourceFile : uint8_t {
   DOM_DIALOGS,
   DOM_FORM_VALIDATION,
   DOM_ACCESSIBLE,
+  TOOLKIT_KEYS,
   _COUNT
 };
 
@@ -3876,8 +3877,6 @@ class nsContentUtils {
       bool* aDefaultAction = nullptr,
       ChromeOnlyDispatch = ChromeOnlyDispatch::eNo);
 
-  static void InitializeModifierStrings();
-
   static void DropFragmentParsers();
 
   static void DestroyClassNameArray(void* aData);
@@ -4035,12 +4034,6 @@ class nsContentUtils {
    * True if there's a fragment parser activation on the stack.
    */
   static bool sFragmentParsingActive;
-
-  static nsString* sShiftText;
-  static nsString* sControlText;
-  static nsString* sCommandOrWinText;
-  static nsString* sAltText;
-  static nsString* sModifierSeparator;
 
   // Alternate data mime types, used by the ScriptLoader to register and read
   // the bytecode out of the nsCacheInfoChannel.

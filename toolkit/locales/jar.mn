@@ -23,17 +23,10 @@
   locale/@AB_CD@/global/fallbackMenubar.properties      (%chrome/global/fallbackMenubar.properties)
   locale/@AB_CD@/global/filepicker.properties           (%chrome/global/filepicker.properties)
   locale/@AB_CD@/global/intl.css                        (%chrome/global/intl.css)
-  locale/@AB_CD@/global/keys.properties                 (%chrome/global/keys.properties)
 #if !defined(XP_WIN) && !defined(MOZ_GECKOVIEW)
   locale/@AB_CD@/global/printdialog.properties          (%chrome/global/printdialog.properties)
 #endif
   locale/@AB_CD@/global/wizard.properties               (%chrome/global/wizard.properties)
-% locale global-platform @AB_CD@ %locale/@AB_CD@/global-platform/unix/ os=LikeUnix os=Android
-% locale global-platform @AB_CD@ %locale/@AB_CD@/global-platform/mac/ os=Darwin
-% locale global-platform @AB_CD@ %locale/@AB_CD@/global-platform/win/ os=WINNT
-  locale/@AB_CD@/global-platform/mac/platformKeys.properties  (%chrome/global-platform/mac/platformKeys.properties)
-  locale/@AB_CD@/global-platform/unix/platformKeys.properties (%chrome/global-platform/unix/platformKeys.properties)
-  locale/@AB_CD@/global-platform/win/platformKeys.properties  (%chrome/global-platform/win/platformKeys.properties)
 % locale mozapps @AB_CD@ %locale/@AB_CD@/mozapps/
   locale/@AB_CD@/mozapps/downloads/unknownContentType.properties  (%chrome/mozapps/downloads/unknownContentType.properties)
   locale/@AB_CD@/mozapps/downloads/downloads.properties           (%chrome/mozapps/downloads/downloads.properties)

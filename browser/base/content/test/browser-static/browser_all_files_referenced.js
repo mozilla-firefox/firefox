@@ -228,20 +228,6 @@ var allowlist = [
   // toolkit/components/antitracking/bouncetrackingprotection/BounceTrackingProtection.cpp
   { file: "resource://gre/localization/en-US/toolkit/global/antiTracking.ftl" },
 
-  // The l10n build system can't package string files only for some platforms.
-  {
-    file: "resource://gre/chrome/en-US/locale/en-US/global-platform/mac/platformKeys.properties",
-    platforms: ["linux", "win"],
-  },
-  {
-    file: "resource://gre/chrome/en-US/locale/en-US/global-platform/unix/platformKeys.properties",
-    platforms: ["macosx", "win"],
-  },
-  {
-    file: "resource://gre/chrome/en-US/locale/en-US/global-platform/win/platformKeys.properties",
-    platforms: ["linux", "macosx"],
-  },
-
   // Files from upstream library
   { file: "resource://pdf.js/web/debugger.mjs" },
   { file: "resource://pdf.js/web/debugger.css" },
