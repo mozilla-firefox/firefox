@@ -83,7 +83,6 @@ DIRS += [
     "/third_party/libwebrtc/api/scoped_refptr_gn",
     "/third_party/libwebrtc/api/sequence_checker_gn",
     "/third_party/libwebrtc/api/sframe_decryptor_interface_gn",
-    "/third_party/libwebrtc/api/sframe_encryptor_interface_gn",
     "/third_party/libwebrtc/api/sframe_types_gn",
     "/third_party/libwebrtc/api/task_queue/default_task_queue_factory_gn",
     "/third_party/libwebrtc/api/task_queue/pending_task_safety_flag_gn",
