@@ -108,6 +108,7 @@ import org.mozilla.fenix.GleanMetrics.TermsOfUse
 import org.mozilla.fenix.GleanMetrics.UserAiSummarize
 import org.mozilla.fenix.addons.cancelSupportedAddonsChecks
 import org.mozilla.fenix.autofill.AutofillService
+import org.mozilla.fenix.browser.applinks.isBrowserFirstFeatureEnabled
 import org.mozilla.fenix.browser.browsingmode.BrowsingMode
 import org.mozilla.fenix.components.Components
 import org.mozilla.fenix.components.Core
@@ -566,6 +567,10 @@ open class FenixApplication : Application(), Provider, ThemeProvider {
                 components.core.fileUploadsDirCleaner.cleanUploadsDirectory()
                 components.settings.deletePocketDatabaseIfNeeded()
                 components.settings.deleteReportSiteDomainsDataStoreIfNeeded()
+
+                components.settings.migrateOpenLinksInVideoSharingIfNeeded(
+                    isVideoSharingFeatureEnabled = isBrowserFirstFeatureEnabled(components.settings)
+                )
 
                 CollectionsToTabGroupsMigrationWorker.enqueueIfNeeded(
                     context = this@FenixApplication,

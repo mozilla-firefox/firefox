@@ -364,6 +364,7 @@
     <string name="pref_key_open_links_in_video_sharing_always" translatable="false">pref_key_open_links_in_video_sharing_always</string>
     <string name="pref_key_open_links_in_video_sharing_ask" translatable="false">pref_key_open_links_in_video_sharing_ask</string>
     <string name="pref_key_open_links_in_video_sharing_never" translatable="false">pref_key_open_links_in_video_sharing_never</string>
+    <string name="pref_key_open_links_in_video_sharing_migrated" translatable="false">pref_key_open_links_in_video_sharing_migrated</string>
     <string name="pref_key_allow_screenshots_in_private_mode" translatable="false">pref_key_allow_screenshots_in_private_mode</string>
     <string name="pref_key_dev_debug_allow_capture_of_secure_screens" translatable="false">pref_key_dev_debug_allow_capture_of_secure_screens</string>
     <!-- This preference controls behaviour that corresponds to the private browsing mode lock feature being enabled. -->

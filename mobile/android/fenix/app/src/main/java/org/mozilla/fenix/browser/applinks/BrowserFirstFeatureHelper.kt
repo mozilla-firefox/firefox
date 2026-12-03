@@ -5,6 +5,7 @@
 package org.mozilla.fenix.browser.applinks
 
 import org.mozilla.fenix.nimbus.FxNimbus
+import org.mozilla.fenix.utils.Settings
 
 /** Feature helper gating browser-first handling. */
 interface BrowserFirstFeatureHelper {
@@ -17,3 +18,14 @@ data object DefaultBrowserFirstFeatureHelper : BrowserFirstFeatureHelper {
     override val enabled: Boolean
         get() = FxNimbus.features.browserFirst.value().enabled
 }
+
+/**
+ * Whether browser-first handling is active, via the Nimbus feature or the secret setting.
+ *
+ * @param settings The [Settings] holding the secret setting override.
+ * @param featureHelper Gates the Nimbus feature.
+ */
+fun isBrowserFirstFeatureEnabled(
+    settings: Settings,
+    featureHelper: BrowserFirstFeatureHelper = DefaultBrowserFirstFeatureHelper,
+): Boolean = featureHelper.enabled || settings.openLinksInVideoSharingFeatureEnabled

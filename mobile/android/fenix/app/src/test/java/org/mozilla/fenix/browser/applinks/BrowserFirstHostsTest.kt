@@ -109,4 +109,18 @@ class BrowserFirstHostsTest {
         assertEquals(true, hosts.launchInApp(videoSharingUrl))
         assertEquals(true, hosts.shouldPrompt(videoSharingUrl))
     }
+
+    @Test
+    fun `GIVEN an unmigrated always user WHEN a video sharing url is evaluated THEN the migration runs and it launches in the app`() {
+        settings.openLinksInExternalApp = testContext.getString(R.string.pref_key_open_links_in_apps_always)
+
+        val hosts = hosts(enabledFeatureHelper)
+
+        assertEquals(true, hosts.launchInApp(videoSharingUrl))
+        assertTrue(settings.hasMigratedOpenLinksInVideoSharing)
+        assertEquals(
+            testContext.getString(R.string.pref_key_open_links_in_video_sharing_always),
+            settings.openLinksInVideoSharing,
+        )
+    }
 }

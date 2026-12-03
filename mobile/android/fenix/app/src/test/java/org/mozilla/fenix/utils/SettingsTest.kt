@@ -1715,6 +1715,91 @@ class SettingsTest {
     }
 
     @Test
+    fun `GIVEN the global setting is always WHEN migrating video sharing THEN it maps to always and marks migrated`() {
+        settings.openLinksInExternalApp = testContext.getString(R.string.pref_key_open_links_in_apps_always)
+
+        settings.migrateOpenLinksInVideoSharingIfNeeded(isVideoSharingFeatureEnabled = true)
+
+        assertEquals(
+            testContext.getString(R.string.pref_key_open_links_in_video_sharing_always),
+            settings.openLinksInVideoSharing,
+        )
+        assertTrue(settings.hasMigratedOpenLinksInVideoSharing)
+    }
+
+    @Test
+    fun `GIVEN the global setting is ask WHEN migrating video sharing THEN the pref is left unset at the default`() {
+        settings.openLinksInExternalApp = testContext.getString(R.string.pref_key_open_links_in_apps_ask)
+
+        settings.migrateOpenLinksInVideoSharingIfNeeded(isVideoSharingFeatureEnabled = true)
+
+        assertFalse(settings.preferences.contains(testContext.getString(R.string.pref_key_open_links_in_video_sharing)))
+        assertEquals(
+            testContext.getString(R.string.pref_key_open_links_in_video_sharing_never),
+            settings.openLinksInVideoSharing,
+        )
+        assertTrue(settings.hasMigratedOpenLinksInVideoSharing)
+    }
+
+    @Test
+    fun `GIVEN the global setting is never WHEN migrating video sharing THEN the pref is left unset at the default`() {
+        settings.openLinksInExternalApp = testContext.getString(R.string.pref_key_open_links_in_apps_never)
+
+        settings.migrateOpenLinksInVideoSharingIfNeeded(isVideoSharingFeatureEnabled = true)
+
+        assertFalse(settings.preferences.contains(testContext.getString(R.string.pref_key_open_links_in_video_sharing)))
+        assertEquals(
+            testContext.getString(R.string.pref_key_open_links_in_video_sharing_never),
+            settings.openLinksInVideoSharing,
+        )
+        assertTrue(settings.hasMigratedOpenLinksInVideoSharing)
+    }
+
+    @Test
+    fun `GIVEN the feature is disabled WHEN migrating video sharing THEN it is a no-op and not marked migrated`() {
+        settings.openLinksInExternalApp = testContext.getString(R.string.pref_key_open_links_in_apps_always)
+
+        settings.migrateOpenLinksInVideoSharingIfNeeded(isVideoSharingFeatureEnabled = false)
+
+        assertFalse(settings.preferences.contains(testContext.getString(R.string.pref_key_open_links_in_video_sharing)))
+        assertFalse(settings.hasMigratedOpenLinksInVideoSharing)
+    }
+
+    @Test
+    fun `GIVEN the migration already ran WHEN migrating again THEN a manual choice is preserved`() {
+        settings.openLinksInExternalApp = testContext.getString(R.string.pref_key_open_links_in_apps_always)
+        settings.migrateOpenLinksInVideoSharingIfNeeded(isVideoSharingFeatureEnabled = true)
+
+        val manual = testContext.getString(R.string.pref_key_open_links_in_video_sharing_ask)
+        settings.openLinksInVideoSharing = manual
+        settings.migrateOpenLinksInVideoSharingIfNeeded(isVideoSharingFeatureEnabled = true)
+
+        assertEquals(manual, settings.openLinksInVideoSharing)
+    }
+
+    @Test
+    fun `GIVEN video sharing is already set WHEN migrating for the first time THEN the existing value is not overwritten`() {
+        val manual = testContext.getString(R.string.pref_key_open_links_in_video_sharing_ask)
+        settings.openLinksInVideoSharing = manual
+        settings.openLinksInExternalApp = testContext.getString(R.string.pref_key_open_links_in_apps_always)
+
+        settings.migrateOpenLinksInVideoSharingIfNeeded(isVideoSharingFeatureEnabled = true)
+
+        assertEquals(manual, settings.openLinksInVideoSharing)
+        assertTrue(settings.hasMigratedOpenLinksInVideoSharing)
+    }
+
+    @Test
+    fun `GIVEN already migrated and the pref unset WHEN migrating again THEN the pref stays unset`() {
+        settings.hasMigratedOpenLinksInVideoSharing = true
+        settings.openLinksInExternalApp = testContext.getString(R.string.pref_key_open_links_in_apps_always)
+
+        settings.migrateOpenLinksInVideoSharingIfNeeded(isVideoSharingFeatureEnabled = true)
+
+        assertFalse(settings.preferences.contains(testContext.getString(R.string.pref_key_open_links_in_video_sharing)))
+    }
+
+    @Test
     fun `GIVEN no data limit notice has been shown WHEN reading the reset time THEN it is null`() {
         assertNull(settings.ipProtectionLastDataLimitNoticeCycleResetTime)
     }

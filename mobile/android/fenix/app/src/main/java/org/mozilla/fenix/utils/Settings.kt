@@ -2156,6 +2156,35 @@ class Settings(
         return openLinksInVideoSharing == appContext.getString(R.string.pref_key_open_links_in_video_sharing_ask)
     }
 
+    /** Whether the Open Links in Video Sharing has been migrated. */
+    @VisibleForTesting
+    internal var hasMigratedOpenLinksInVideoSharing by
+        booleanPreference(
+            key = appContext.getPreferenceKey(R.string.pref_key_open_links_in_video_sharing_migrated),
+            default = false,
+        )
+
+    /**
+     * Seeds [openLinksInVideoSharing] from the global [openLinksInExternalApp] once the feature is enabled. Only the
+     * "always" choice carries over; any other value is left unset. Never overwrites a value the user already set.
+     *
+     * @param isVideoSharingFeatureEnabled Whether the video sharing browser-first feature is enabled.
+     */
+    fun migrateOpenLinksInVideoSharingIfNeeded(isVideoSharingFeatureEnabled: Boolean) {
+        if (!isVideoSharingFeatureEnabled) return
+        if (hasMigratedOpenLinksInVideoSharing) return
+
+        val videoSharingKey = appContext.getPreferenceKey(R.string.pref_key_open_links_in_video_sharing)
+        if (
+            !preferences.contains(videoSharingKey) &&
+                openLinksInExternalApp == appContext.getString(R.string.pref_key_open_links_in_apps_always)
+        ) {
+            openLinksInVideoSharing = appContext.getString(R.string.pref_key_open_links_in_video_sharing_always)
+        }
+
+        hasMigratedOpenLinksInVideoSharing = true
+    }
+
     /** Whether the in-development open links in video sharing sites preference is revealed via secret settings. */
     var openLinksInVideoSharingFeatureEnabled by
         booleanPreference(
