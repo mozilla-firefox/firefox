@@ -15,7 +15,7 @@ vars = {
   # chromium waterfalls. More info at: crbug.com/570091.
   'checkout_configuration': 'default',
   'checkout_instrumented_libraries': 'checkout_linux and checkout_configuration == "default"',
-  'chromium_revision': '42b98f5b93edb6459b47ab48c819ddcfc45acded',
+  'chromium_revision': 'ba18280de396e3ada22d5d1dbed55da38ef1adbe',
 
   # Fetch the prebuilt binaries for llvm-cov and llvm-profdata. Needed to
   # process the raw profiles produced by instrumented targets (built with
@@ -84,13 +84,13 @@ deps = {
     'condition': 'checkout_android',
   },
   'src/ios': {
-    'url': 'https://chromium.googlesource.com/chromium/src/ios@0f878b648c9557c1f13b58b629811910cfbd3c83',
+    'url': 'https://chromium.googlesource.com/chromium/src/ios@c27352cb50da5eed10835752170909d1b72fde90',
     'condition': 'checkout_ios',
   },
   'src/testing':
     'https://chromium.googlesource.com/chromium/src/testing@f85a9229e273b33d131a5a54edb64a592f99cf89',
   'src/third_party':
-    'https://chromium.googlesource.com/chromium/src/third_party@35be4eaa65866143e8945b72de0e36cc5d371d30',
+    'https://chromium.googlesource.com/chromium/src/third_party@42dcbf7bb5c5e1318aefbc0c226c38d8b687e1e7',
 
   'src/buildtools/third_party/mold/cipd': {
       'packages': [
@@ -348,13 +348,13 @@ deps = {
   'src/third_party/clang-format/script':
     'https://chromium.googlesource.com/external/github.com/llvm/llvm-project/clang/tools/clang-format.git@65b9a76faeba5f10c1f331ad729b3bae89defbbb',
   'src/third_party/compiler-rt/src':
-    'https://chromium.googlesource.com/external/github.com/llvm/llvm-project/compiler-rt.git@dfcaf3782c0ff818be24554712ce2e04352da92d',
+    'https://chromium.googlesource.com/external/github.com/llvm/llvm-project/compiler-rt.git@d10af25449fd0a16ae59e4a88582947f3adf53cd',
   'src/third_party/libc++/src':
     'https://chromium.googlesource.com/external/github.com/llvm/llvm-project/libcxx.git@94b3fb7cac4a5fbf7353ff26e6f23adf4ea7dbe8',
   'src/third_party/libc++abi/src':
     'https://chromium.googlesource.com/external/github.com/llvm/llvm-project/libcxxabi.git@53d9d9a264e0f2526e6dd8f2eba3a0d6cb2c3d2f',
   'src/third_party/llvm-libc/src':
-    'https://chromium.googlesource.com/external/github.com/llvm/llvm-project/libc.git@150dd464918cc5a61d509d6ff52fc9edcfc0a195',
+    'https://chromium.googlesource.com/external/github.com/llvm/llvm-project/libc.git@7fc0017c937ba7f741993d61b365c4a2199cdfef',
   'src/third_party/libunwind/src':
     'https://chromium.googlesource.com/external/github.com/llvm/llvm-project/libunwind.git@9e44ea2ff4f53a60c2a3d2b6f511d7bab9ab12f0',
 
@@ -543,7 +543,7 @@ deps = {
       'condition': 'checkout_android',
   },
   'src/third_party/googletest/src':
-    'https://chromium.googlesource.com/external/github.com/google/googletest.git@a46a6012a133c7c0929fdae55b321c2fe65f3c5f',
+    'https://chromium.googlesource.com/external/github.com/google/googletest.git@29c6d63146d587e062217a5dfbbbaaedfab04f9e',
 
   # Always download Linux x64 package regardless of host OS for RBE workers.
   'src/third_party/cpython3/linux-amd64': {
@@ -614,9 +614,9 @@ deps = {
       'dep_type': 'cipd',
   },
   'src/third_party/libFuzzer/src':
-    'https://chromium.googlesource.com/external/github.com/llvm/llvm-project/compiler-rt/lib/fuzzer.git@c7ea90fb61105752fa78e257e77a7c5d62fff7d3',
+    'https://chromium.googlesource.com/external/github.com/llvm/llvm-project/compiler-rt/lib/fuzzer.git@d4e508d39abe38b2d7c271820010c59f21c42537',
   'src/third_party/fuzztest/src':
-    'https://chromium.googlesource.com/external/github.com/google/fuzztest.git@b7ef234c594beeb90ef6089fa30d6b3c0c65e82b',
+    'https://chromium.googlesource.com/external/github.com/google/fuzztest.git@45d65d84fe1ee1489c3249560a5b386a2afb8ef6',
   'src/third_party/libprotobuf-mutator/src':
     Var('chromium_git') + '/external/github.com/google/libprotobuf-mutator.git@a0448e5055e4740774e00d496f016d9fcd572200',
   'src/third_party/libjpeg_turbo':
@@ -630,7 +630,7 @@ deps = {
   'src/third_party/libgav1/src':
     Var('chromium_git') + '/codecs/libgav1.git' + '@' + '9f78a5b81409f4880ec0c96cd422851aab9d6d74',
   'src/third_party/perfetto':
-    Var('chromium_git') + '/external/github.com/google/perfetto.git' + '@' + 'f98fd37411f2096b4eb382922511c485926db6e4',
+    Var('chromium_git') + '/external/github.com/google/perfetto.git' + '@' + '6ff067a989b7609a5887e26e966217db0f2d689a',
   'src/third_party/protobuf-javascript/src':
     Var('chromium_git') + '/external/github.com/protocolbuffers/protobuf-javascript' + '@' + 'eb59fef711c3d090d54b988b99b7c067d6b7e3a8',
   'src/third_party/libvpx/source/libvpx':
@@ -689,7 +689,7 @@ deps = {
     'condition': 'checkout_android',
   },
   'src/tools':
-    'https://chromium.googlesource.com/chromium/src/tools@b0de902b5d92d298ec9ea715491c4ed408ecf932',
+    'https://chromium.googlesource.com/chromium/src/tools@8edf83d12c14bef0e0f4c8202d664e69fb4e817c',
 
   'src/third_party/espresso': {
       'packages': [
