@@ -105,12 +105,7 @@ describe("Smart Form Fill initialization", () => {
         originalRegion = Region.home;
         Region._setHomeRegion("ZZ", false);
         await SpecialPowers.pushPrefEnv({
-          set: [
-            [
-              "browser.smartwindow.smartformfill.supportedRegions",
-              '[["*",["*"]],["!ZZ",["*"]]]',
-            ],
-          ],
+          set: [["browser.smartwindow.smartformfill.disallowedRegions", "ZZ"]],
         });
         await promiseNavigateAndLoad(browser, INITIAL_FORM_URL);
       });

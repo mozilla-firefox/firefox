@@ -33,8 +33,8 @@ const lazy = XPCOMUtils.declareLazy({
     "moz-src:///browser/components/aiwindow/ui/modules/AIWindowUI.sys.mjs",
   MENTION_TYPE:
     "moz-src:///browser/components/urlbar/SmartbarMentionsPanelSearch.sys.mjs",
-  SmartWindowAvailability:
-    "moz-src:///browser/components/aiwindow/ui/modules/SmartWindowAvailability.sys.mjs",
+  MonitorUIUtils:
+    "moz-src:///browser/components/aiwindow/ui/modules/MonitorUIUtils.sys.mjs",
   SkippableTimer: "moz-src:///browser/components/urlbar/UrlbarUtils.sys.mjs",
   SmartbarMentionsPanelSearch:
     "moz-src:///browser/components/urlbar/SmartbarMentionsPanelSearch.sys.mjs",
@@ -59,7 +59,10 @@ const COMMAND_TRIGGER = "inline-command";
  * @returns {boolean}
  */
 function isAgentCommandAvailable() {
-  return lazy.SmartWindowAvailability.isAvailable("agent");
+  return (
+    UrlbarPrefs.get("browser.smartwindow.agent.enabled") &&
+    lazy.MonitorUIUtils.isMonitorRegionSupported()
+  );
 }
 
 /**

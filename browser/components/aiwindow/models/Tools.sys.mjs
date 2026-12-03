@@ -144,8 +144,9 @@ export const MANAGE_TABS = "manage_tabs";
 export const GET_SKILL = "get_skill";
 export const ADD_MEMORY = "add_memory";
 
-// Tools gated behind the "aitab" SmartWindowAvailability key. Filtered out of
-// the model's tool list in Chat.sys.mjs when it is unavailable.
+// Tools gated behind a feature pref. Filtered out of the model's tool list
+// in Chat.sys.mjs when the pref is off.
+export const AITAB_PREF = "browser.smartwindow.aitab.enabled";
 export const AITAB_TOOLS = new Set([GENERATE_AITAB]);
 export const INCLUDE_CHAT_TAB_PREF =
   "browser.smartwindow.manageTabs.includeChatTab";

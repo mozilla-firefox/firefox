@@ -362,7 +362,6 @@ export interface Modules {
   "moz-src:///browser/components/aiwindow/ui/modules/SmartFormFillReviewSession.sys.mjs": typeof import("moz-src:///browser/components/aiwindow/ui/modules/SmartFormFillReviewSession.sys.mjs"),
   "moz-src:///browser/components/aiwindow/ui/modules/SmartFormFillSources.sys.mjs": typeof import("moz-src:///browser/components/aiwindow/ui/modules/SmartFormFillSources.sys.mjs"),
   "moz-src:///browser/components/aiwindow/ui/modules/SmartFormFillTelemetry.sys.mjs": typeof import("moz-src:///browser/components/aiwindow/ui/modules/SmartFormFillTelemetry.sys.mjs"),
-  "moz-src:///browser/components/aiwindow/ui/modules/SmartWindowAvailability.sys.mjs": typeof import("moz-src:///browser/components/aiwindow/ui/modules/SmartWindowAvailability.sys.mjs"),
   "moz-src:///browser/components/aiwindow/ui/modules/SmartWindowTelemetry.sys.mjs": typeof import("moz-src:///browser/components/aiwindow/ui/modules/SmartWindowTelemetry.sys.mjs"),
   "moz-src:///browser/components/aiwindow/ui/modules/TabManagementService.sys.mjs": typeof import("moz-src:///browser/components/aiwindow/ui/modules/TabManagementService.sys.mjs"),
   "moz-src:///browser/components/aiwindow/ui/modules/ToUSpotlight.sys.mjs": typeof import("moz-src:///browser/components/aiwindow/ui/modules/ToUSpotlight.sys.mjs"),

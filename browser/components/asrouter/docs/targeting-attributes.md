@@ -1208,10 +1208,9 @@ or equivalently
 
 Whether Smart Window's Organize Tabs (Auto Tab Grouping) can run for this user,
 delegating to `AutoTabGroupingSuggestions.isAvailable`: the feature is enabled
-(`browser.smartwindow.autoTabGrouping.enabled`), on-device ML is allowed, the home
-region and app locale are covered by
-`browser.smartwindow.autoTabGrouping.supportedRegions`, and the machine has enough
-memory.
+(`browser.smartwindow.autoTabGrouping.enabled`), on-device ML is allowed, the app
+locale is listed in `browser.smartwindow.autoTabGrouping.supportedLocales`, and
+the machine has enough memory.
 
 #### Definition
 

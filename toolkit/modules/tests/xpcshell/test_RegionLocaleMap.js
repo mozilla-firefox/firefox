@@ -69,48 +69,6 @@ add_task(function test_wildcardRegion() {
   Assert.ok(!map.matches(null, "en-US"), "An unknown region has no locales");
 });
 
-add_task(function test_exclusions() {
-  const everywhereButFrance = new RegionLocaleMap([
-    ["*", ["*"]],
-    ["!FR", ["*"]],
-  ]);
-  Assert.ok(everywhereButFrance.matches("US", "en-US"), "Other regions match");
-  Assert.ok(!everywhereButFrance.matches("FR", "fr-FR"), "France is excluded");
-  Assert.ok(
-    !everywhereButFrance.matches("fr", "en-US"),
-    "The exclusion is case insensitive"
-  );
-  Assert.ok(
-    everywhereButFrance.matches(null, "fr-FR"),
-    "An unknown region is not excluded"
-  );
-
-  const map = new RegionLocaleMap([
-    ["*", ["en-*", "fr-*"]],
-    ["!CA", ["fr-*"]],
-    ["!*", ["en-gb"]],
-  ]);
-  Assert.ok(map.matches("CA", "en-CA"), "Only the listed locales are excluded");
-  Assert.ok(!map.matches("CA", "fr-CA"), "The listed locale is excluded");
-  Assert.ok(map.matches("FR", "fr-FR"), "Other regions keep the locale");
-  Assert.ok(!map.matches("US", "en-GB"), "!* excludes in every region");
-  Assert.ok(!map.matches(null, "en-GB"), "!* excludes an unknown region");
-
-  Assert.ok(
-    !new RegionLocaleMap([["!FR", ["*"]]]).matches("US", "en-US"),
-    "Exclusions alone match nothing"
-  );
-});
-
-add_task(function test_repeatedRegion() {
-  const map = new RegionLocaleMap([
-    ["US", ["en-*"]],
-    ["US", ["es-*"]],
-  ]);
-  Assert.ok(map.matches("US", "en-US"), "The first entry applies");
-  Assert.ok(map.matches("US", "es-US"), "The repeated entry applies too");
-});
-
 add_task(function test_emptyMap() {
   Assert.ok(
     !new RegionLocaleMap().matches("US", "en-US"),

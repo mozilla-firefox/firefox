@@ -310,11 +310,13 @@ describe("Monitor button", () => {
   // button has to appear when that lands rather than waiting for a restart.
   describe("while the home region is unknown", () => {
     beforeEach(() => {
-      Region._setHomeRegion("");
+      Region._setHomeRegion("", false);
+      AIWindowToolbarButtons.updateMonitorRegistration();
     });
 
     afterEach(() => {
-      Region._setHomeRegion(TEST_REGION);
+      Region._setHomeRegion(TEST_REGION, false);
+      AIWindowToolbarButtons.updateMonitorRegistration();
     });
 
     it("appears once a supported region is detected", () => {
@@ -325,7 +327,7 @@ describe("Monitor button", () => {
       );
 
       // _setHomeRegion notifies browser-region-updated, which
-      // SmartWindowAvailability observes on behalf of AIWindowToolbarButtons.
+      // AIWindowToolbarButtons observes.
       Region._setHomeRegion(TEST_REGION);
 
       Assert.ok(

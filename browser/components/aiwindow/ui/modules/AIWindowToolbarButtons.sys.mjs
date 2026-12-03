@@ -15,6 +15,10 @@ export const GROUP_TABS_WIDGET_ID = "smartwindow-group-tabs-button";
 export const MONITOR_WIDGET_ID = "smartwindow-monitor-button";
 const ASK_BUTTON_ID = "smartwindow-ask-button";
 const SWITCHER_WIDGET_ID = "ai-window-toggle";
+const PREF_AGENT_SUPPORTED_REGIONS =
+  "browser.smartwindow.agent.supportedRegions";
+const PREF_AUTO_TAB_GROUPING_LOCALES =
+  "browser.smartwindow.autoTabGrouping.supportedLocales";
 // Nimbus-controlled, on the default branch: whether to announce the feature as
 // new. Dismissing writes false to the user branch, which outranks the default
 // branch, so the announcement does not come back when Nimbus re-applies it.
@@ -38,11 +42,15 @@ const lazy = XPCOMUtils.declareLazy({
     "moz-src:///browser/components/aiwindow/ui/modules/MonitorAttention.sys.mjs",
   MonitorPanel:
     "moz-src:///browser/components/aiwindow/ui/modules/MonitorPanel.sys.mjs",
+  MonitorUIUtils:
+    "moz-src:///browser/components/aiwindow/ui/modules/MonitorUIUtils.sys.mjs",
   PanelMultiView:
     "moz-src:///browser/components/customizableui/PanelMultiView.sys.mjs",
   PrivateBrowsingUtils: "resource://gre/modules/PrivateBrowsingUtils.sys.mjs",
-  SmartWindowAvailability:
-    "moz-src:///browser/components/aiwindow/ui/modules/SmartWindowAvailability.sys.mjs",
+  agentEnabled: {
+    pref: "browser.smartwindow.agent.enabled",
+    onUpdate: () => AIWindowToolbarButtons.updateMonitorRegistration(),
+  },
   agentToolbarEnabled: {
     pref: "browser.smartwindow.agent.toolbar.enabled",
     onUpdate: () => AIWindowToolbarButtons.updateMonitorRegistration(),
@@ -71,45 +79,43 @@ class ToolbarButtons {
   #initializedSwitcherViews = new WeakSet();
 
   init() {
-    lazy.SmartWindowAvailability.addListener(
-      "agent",
-      this.#onAgentAvailabilityChange
-    );
-    lazy.SmartWindowAvailability.addListener(
-      "autoTabGrouping",
-      this.#onAutoTabGroupingAvailabilityChange
-    );
+    Services.obs.addObserver(this, "browser-region-updated");
+    Services.obs.addObserver(this, "intl:app-locales-changed");
+    Services.prefs.addObserver(PREF_AGENT_SUPPORTED_REGIONS, this);
+    Services.prefs.addObserver(PREF_AUTO_TAB_GROUPING_LOCALES, this);
     this.updateRegistrations();
   }
 
   uninit() {
-    lazy.SmartWindowAvailability.removeListener(
-      "agent",
-      this.#onAgentAvailabilityChange
-    );
-    lazy.SmartWindowAvailability.removeListener(
-      "autoTabGrouping",
-      this.#onAutoTabGroupingAvailabilityChange
-    );
+    Services.obs.removeObserver(this, "browser-region-updated");
+    Services.obs.removeObserver(this, "intl:app-locales-changed");
+    Services.prefs.removeObserver(PREF_AGENT_SUPPORTED_REGIONS, this);
+    Services.prefs.removeObserver(PREF_AUTO_TAB_GROUPING_LOCALES, this);
   }
-
-  #onAgentAvailabilityChange = () => {
-    this.updateMonitorRegistration();
-  };
-
-  // Nimbus may change availability after session restore, so windows that
-  // built the button before then have to catch up.
-  #onAutoTabGroupingAvailabilityChange = () => {
-    this.#updateGroupTabsButtons();
-  };
 
   /**
    * @param {nsISupports} _subject
    * @param {string} topic
-   * @param {string} data - The monitor id.
+   * @param {string} data - The changed pref, or the monitor id for the monitor
+   *   topics.
    */
   observe(_subject, topic, data) {
     switch (topic) {
+      case "nsPref:changed":
+        if (data === PREF_AUTO_TAB_GROUPING_LOCALES) {
+          // Nimbus applies this pref after session restore, so windows that
+          // built the button before then have to catch up.
+          this.#updateGroupTabsButtons();
+        } else {
+          this.updateMonitorRegistration();
+        }
+        break;
+      // The supported markets, the home region and the app locale are all
+      // inputs to the region gate on the monitor button.
+      case "browser-region-updated":
+      case "intl:app-locales-changed":
+        this.updateMonitorRegistration();
+        break;
       case lazy.MONITOR_CONDITION_MET_TOPIC:
         lazy.MonitorAttention.recordMatch(data);
         this.updateMonitorButtons();
@@ -284,8 +290,9 @@ class ToolbarButtons {
   get #monitorButtonEnabled() {
     return (
       lazy.AIWindow.isAIWindowEnabled() &&
+      lazy.agentEnabled &&
       lazy.agentToolbarEnabled &&
-      lazy.SmartWindowAvailability.isAvailable("agent")
+      lazy.MonitorUIUtils.isMonitorRegionSupported()
     );
   }
 
@@ -414,6 +421,7 @@ class ToolbarButtons {
       return;
     }
     node.hidden = !(
+      lazy.autoTabGroupingEnabled &&
       lazy.AIWindow.isAIWindowActive(node.documentGlobal) &&
       lazy.AutoTabGroupingSuggestions.isAvailable
     );
