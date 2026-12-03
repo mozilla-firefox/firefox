@@ -163,10 +163,7 @@ void VideoRtpReceiver::GetRestartFunctionForMediaChannel_n(
     SetEncodedSinkEnabled(true);
   }
 
-  if (frame_transformer_ && video_channel) {
-    video_channel->SetDepacketizerToDecoderFrameTransformer(signaled_ssrc_,
-                                                            frame_transformer_);
-  }
+  ApplyFrameTransformer();
 
   if (video_channel && signaled_ssrc_) {
     if (frame_decryptor_) {

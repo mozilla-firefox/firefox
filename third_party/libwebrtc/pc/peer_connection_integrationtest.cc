@@ -84,6 +84,7 @@
 #include "pc/test/fake_periodic_video_source.h"
 #include "pc/test/integration_test_helpers.h"
 #include "pc/test/mock_peer_connection_observers.h"
+#include "rtc_base/containers/flat_set.h"
 #include "rtc_base/fake_mdns_responder.h"
 #include "rtc_base/firewall_socket_server.h"
 #include "rtc_base/logging.h"
@@ -5916,6 +5917,7 @@ class CountingPassThroughFrameTransformer : public FrameTransformerInterface {
     scoped_refptr<TransformedFrameCallback> callback;
     {
       MutexLock lock(&mutex_);
+      transformed_ssrcs_.insert(frame->GetSsrc());
       auto it = sink_callbacks_.find(frame->GetSsrc());
       if (it != sink_callbacks_.end()) {
         callback = it->second;
@@ -5955,11 +5957,17 @@ class CountingPassThroughFrameTransformer : public FrameTransformerInterface {
     return transformed_frames_.load(std::memory_order_relaxed);
   }
 
+  bool TransformedFrameWithSsrc(uint32_t ssrc) {
+    MutexLock lock(&mutex_);
+    return transformed_ssrcs_.contains(ssrc);
+  }
+
  private:
   Mutex mutex_;
   scoped_refptr<TransformedFrameCallback> callback_ RTC_GUARDED_BY(mutex_);
   std::map<uint32_t, scoped_refptr<TransformedFrameCallback>> sink_callbacks_
       RTC_GUARDED_BY(mutex_);
+  flat_set<uint32_t> transformed_ssrcs_ RTC_GUARDED_BY(mutex_);
   std::atomic<int> transformed_frames_{0};
 };
 
@@ -6021,6 +6029,60 @@ TEST_F(PeerConnectionIntegrationTestUnifiedPlan,
 
   EXPECT_GT(audio_transformer->transformed_frames(), 0);
   EXPECT_GT(video_transformer->transformed_frames(), 0);
+}
+
+// Test that a frame transformer set on a receiver with signaled SSRCs is also
+// applied to streams that the remote endpoint sends with SSRCs that aren't
+// signaled. Such streams are routed to the receiver's media channel by MID, and
+// must not bypass the transformer.
+TEST_F(PeerConnectionIntegrationTestUnifiedPlan,
+       FrameTransformerAppliedToUnsignaledSsrcOfSignaledReceiver) {
+  constexpr uint32_t kNewAudioSsrc = 1337;
+  constexpr uint32_t kNewVideoSsrc = 1338;
+  ASSERT_TRUE(CreatePeerConnectionWrappers());
+  ConnectFakeSignaling();
+  caller()->AddAudioVideoTracks();
+  caller()->CreateAndSetAndSignalOffer();
+  ASSERT_TRUE(WaitUntil([&] { return SignalingStateStable(); }));
+
+  std::vector<scoped_refptr<RtpReceiverInterface>> receivers =
+      callee()->pc()->GetReceivers();
+  ASSERT_THAT(receivers, SizeIs(2));
+  auto audio_transformer =
+      make_ref_counted<CountingPassThroughFrameTransformer>();
+  auto video_transformer =
+      make_ref_counted<CountingPassThroughFrameTransformer>();
+  for (const auto& receiver : receivers) {
+    receiver->SetFrameTransformer(receiver->media_type() == MediaType::AUDIO
+                                      ? audio_transformer
+                                      : video_transformer);
+  }
+
+  // Make the caller send with new SSRCs by applying a local offer with modified
+  // SSRCs. The offer isn't signaled, so the callee keeps the signaled SSRCs and
+  // receives the new SSRCs as unsignaled streams.
+  std::unique_ptr<SessionDescriptionInterface> offer =
+      caller()->CreateOfferAndWait();
+  ASSERT_NE(offer, nullptr);
+  for (ContentInfo& content : offer->description()->contents()) {
+    MediaContentDescription* media = content.media_description();
+    for (StreamParams& stream : media->mutable_streams()) {
+      ReplaceFirstSsrc(stream, media->type() == MediaType::AUDIO
+                                   ? kNewAudioSsrc
+                                   : kNewVideoSsrc);
+    }
+  }
+  auto observer = make_ref_counted<FakeSetLocalDescriptionObserver>();
+  caller()->pc()->SetLocalDescription(std::move(offer), observer);
+  ASSERT_TRUE(WaitUntil([&] { return observer->called(); }));
+  ASSERT_THAT(observer->error(), IsRtcOk());
+
+  EXPECT_TRUE(WaitUntil([&] {
+    return audio_transformer->TransformedFrameWithSsrc(kNewAudioSsrc);
+  }));
+  EXPECT_TRUE(WaitUntil([&] {
+    return video_transformer->TransformedFrameWithSsrc(kNewVideoSsrc);
+  }));
 }
 
 }  // namespace

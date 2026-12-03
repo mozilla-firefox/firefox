@@ -4762,6 +4762,7 @@ if (rtc_include_tests && !build_with_chromium) {
       "../rtc_base:stringutils",
       "../rtc_base:task_queue_for_test",
       "../rtc_base:threading",
+      "../rtc_base/containers:flat_set",
       "../rtc_base/synchronization:mutex",
       "../rtc_base/system:plan_b_only",
       "../system_wrappers:metrics",

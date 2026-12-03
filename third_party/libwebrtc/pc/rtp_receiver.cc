@@ -114,10 +114,23 @@ void RtpReceiverBase::set_media_channel(
     if (sframe_decryption_config_.has_value()) {
       media_channel_->SetSframeDecryptionConfig(*sframe_decryption_config_);
     }
-    if (frame_transformer_ != nullptr) {
-      media_channel_->SetDepacketizerToDecoderFrameTransformer(
-          signaled_ssrc_, frame_transformer_);
-    }
+    ApplyFrameTransformer();
+  }
+}
+
+void RtpReceiverBase::ApplyFrameTransformer() {
+  if (!frame_transformer_ || !media_channel_) {
+    return;
+  }
+  // The media channel creates receive streams for SSRCs that aren't signaled
+  // when packets for them are routed to it (e.g. by MID), also when this
+  // receiver has a signaled SSRC. Set the transformer for those streams too so
+  // that media received for this receiver can't bypass the transformer.
+  media_channel_->SetDepacketizerToDecoderFrameTransformer(std::nullopt,
+                                                           frame_transformer_);
+  if (signaled_ssrc_) {
+    media_channel_->SetDepacketizerToDecoderFrameTransformer(
+        signaled_ssrc_, frame_transformer_);
   }
 }
 
@@ -168,10 +181,7 @@ void RtpReceiverBase::SetFrameTransformer(
     scoped_refptr<FrameTransformerInterface> frame_transformer) {
   RTC_DCHECK_RUN_ON(network_thread_);
   frame_transformer_ = std::move(frame_transformer);
-  if (media_channel()) {
-    media_channel()->SetDepacketizerToDecoderFrameTransformer(
-        signaled_ssrc_, frame_transformer_);
-  }
+  ApplyFrameTransformer();
 }
 
 std::vector<RtpSource> RtpReceiverBase::GetSources() const {

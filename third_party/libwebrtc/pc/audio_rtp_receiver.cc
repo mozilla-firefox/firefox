@@ -324,10 +324,7 @@ void AudioRtpReceiver::Reconfigure(bool track_enabled, double volume) {
     voice_channel->SetFrameDecryptor(*signaled_ssrc_, frame_decryptor_);
   }
 
-  if (frame_transformer_) {
-    voice_channel->SetDepacketizerToDecoderFrameTransformer(signaled_ssrc_,
-                                                            frame_transformer_);
-  }
+  ApplyFrameTransformer();
 }
 
 void AudioRtpReceiver::SetJitterBufferMinimumDelay(

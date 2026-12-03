@@ -526,6 +526,8 @@ TEST(AudioRtpReceiver, ReconfiguresSameSsrcAfterChannelSwap) {
       [&] { receiver->SetFrameTransformer(transformer); });
 
   EXPECT_CALL(channel1, SetDepacketizerToDecoderFrameTransformer(
+                            Eq(std::nullopt), Eq(transformer)));
+  EXPECT_CALL(channel1, SetDepacketizerToDecoderFrameTransformer(
                             Eq(kSsrc), Eq(transformer)));
   auto setup1 = receiver->GetSetupForMediaChannel(kSsrc);
   worker_thread->BlockingCall([&] { std::move(setup1)(); });
@@ -538,11 +540,42 @@ TEST(AudioRtpReceiver, ReconfiguresSameSsrcAfterChannelSwap) {
   worker_thread->BlockingCall([&] { receiver->SetMediaChannel(&channel2); });
 
   EXPECT_CALL(channel2, SetDepacketizerToDecoderFrameTransformer(
+                            Eq(std::nullopt), Eq(transformer)));
+  EXPECT_CALL(channel2, SetDepacketizerToDecoderFrameTransformer(
                             Eq(kSsrc), Eq(transformer)));
   EXPECT_CALL(channel2, SetOutputVolume(kSsrc, 1.0));
   auto setup2 = receiver->GetSetupForMediaChannel(kSsrc);
   worker_thread->BlockingCall([&] { std::move(setup2)(); });
   ::testing::Mock::VerifyAndClearExpectations(&channel2);
+
+  worker_thread->BlockingCall([&] { receiver->SetMediaChannel(nullptr); });
+}
+
+TEST(AudioRtpReceiver, SetsFrameTransformerForUnsignaledSsrcsWhenSignaled) {
+  test::RunLoop loop;
+  std::unique_ptr<Thread> worker_thread = Thread::Create();
+  worker_thread->Start();
+  ::testing::NiceMock<MockVoiceMediaReceiveChannelInterface> channel;
+  auto receiver = make_ref_counted<AudioRtpReceiver>(
+      worker_thread.get(), std::string(), std::vector<std::string>(),
+      /*enable_sframe_at_owner=*/nullptr, &channel);
+  auto transformer =
+      make_ref_counted<::testing::NiceMock<MockFrameTransformer>>();
+  constexpr uint32_t kSsrc = 12345;
+
+  auto setup = receiver->GetSetupForMediaChannel(kSsrc);
+  worker_thread->BlockingCall([&] { std::move(setup)(); });
+
+  // The media channel can create streams for SSRCs that aren't signaled, e.g.
+  // when packets with such SSRCs are routed to it by MID. The transformer must
+  // be set for those streams as well as for the signaled SSRC.
+  EXPECT_CALL(channel, SetDepacketizerToDecoderFrameTransformer(
+                           Eq(std::nullopt), Eq(transformer)));
+  EXPECT_CALL(channel, SetDepacketizerToDecoderFrameTransformer(
+                           Eq(kSsrc), Eq(transformer)));
+  worker_thread->BlockingCall(
+      [&] { receiver->SetFrameTransformer(transformer); });
+  ::testing::Mock::VerifyAndClearExpectations(&channel);
 
   worker_thread->BlockingCall([&] { receiver->SetMediaChannel(nullptr); });
 }

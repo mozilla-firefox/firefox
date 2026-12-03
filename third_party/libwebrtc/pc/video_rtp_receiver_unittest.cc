@@ -394,6 +394,9 @@ TEST_F(VideoRtpReceiverTest, ReconfiguresSameSsrcAfterChannelSwap) {
                   ::testing::Eq(std::nullopt), ::testing::Eq(transformer)));
   RunOnWorkerThread([&] { receiver_->SetFrameTransformer(transformer); });
 
+  EXPECT_CALL(channel_,
+              SetDepacketizerToDecoderFrameTransformer(
+                  ::testing::Eq(std::nullopt), ::testing::Eq(transformer)));
   EXPECT_CALL(channel_, SetDepacketizerToDecoderFrameTransformer(
                             ::testing::Eq(kSsrc), ::testing::Eq(transformer)));
   RunOnWorkerThread(receiver_->GetSetupForMediaChannel(kSsrc));
@@ -407,11 +410,31 @@ TEST_F(VideoRtpReceiverTest, ReconfiguresSameSsrcAfterChannelSwap) {
                   ::testing::Eq(std::nullopt), ::testing::Eq(transformer)));
   SetMediaChannel(&channel2);
 
+  EXPECT_CALL(channel2,
+              SetDepacketizerToDecoderFrameTransformer(
+                  ::testing::Eq(std::nullopt), ::testing::Eq(transformer)));
   EXPECT_CALL(channel2, SetDepacketizerToDecoderFrameTransformer(
                             ::testing::Eq(kSsrc), ::testing::Eq(transformer)));
   RunOnWorkerThread(receiver_->GetSetupForMediaChannel(kSsrc));
 
   SetMediaChannel(nullptr);
+}
+
+TEST_F(VideoRtpReceiverTest,
+       SetsFrameTransformerForUnsignaledSsrcsWhenSignaled) {
+  constexpr uint32_t kSsrc = 12345;
+  RunOnWorkerThread(receiver_->GetSetupForMediaChannel(kSsrc));
+
+  // The media channel can create streams for SSRCs that aren't signaled, e.g.
+  // when packets with such SSRCs are routed to it by MID. The transformer must
+  // be set for those streams as well as for the signaled SSRC.
+  auto transformer = make_ref_counted<NiceMock<MockFrameTransformer>>();
+  EXPECT_CALL(channel_,
+              SetDepacketizerToDecoderFrameTransformer(
+                  ::testing::Eq(std::nullopt), ::testing::Eq(transformer)));
+  EXPECT_CALL(channel_, SetDepacketizerToDecoderFrameTransformer(
+                            ::testing::Eq(kSsrc), ::testing::Eq(transformer)));
+  RunOnWorkerThread([&] { receiver_->SetFrameTransformer(transformer); });
 }
 
 }  // namespace
