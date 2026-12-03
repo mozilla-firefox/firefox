@@ -8,7 +8,7 @@
 # documentation and how to modify this file.
 repo: mozilla-central
 created_at: '2021-10-14T12:50:40.073465'
-updated_at: '2026-12-02T12:49:19.196782+00:00'
+updated_at: '2026-12-03T16:08:24.212125+00:00'
 export:
   path: ./docs/mots/index.md
   format: md
@@ -3981,32 +3981,6 @@ modules:
           - *Gijs
         machine_name: download_manager
 
-      - name: Experiments/Rollouts
-        description: Desktop clients for our experiments and off-train deployments
-          systems.
-        includes:
-          - browser/components/nimbus/**/*
-          - toolkit/components/nimbus/**/*
-        meta:
-          owners_emeritus:
-            - Michael Cooper
-          peers_emeritus:
-            - Daniel Thorn
-            - Gijs Kruitbosch
-          components:
-            - Firefox::Normandy
-            - Firefox::Nimbus Desktop Client
-          review_group: nimbus-reviewers
-          url: <https://experimenter.info/>
-        owners:
-          - *beth
-        peers:
-          - *emcminn
-          - *charlie
-          - *aminomancer
-          - *ralkhulaidi
-        machine_name: normandy
-
       - machine_name: firefox_view
         name: Firefox View
         description: The Firefox View page and its modules.
@@ -4157,6 +4131,31 @@ modules:
           - *ninapy
           - *rhamoui
         machine_name: new_tab_page
+
+      - name: Nimbus
+        description: >
+          Desktop client for studies, rollouts, and opt-in experimentation.
+        includes:
+          - browser/components/nimbus/**/*
+          - toolkit/components/nimbus/**/*
+        meta:
+          owners_emeritus:
+            - Michael Cooper
+          peers_emeritus:
+            - Daniel Thorn
+            - Gijs Kruitbosch
+          components:
+            - Firefox::Nimbus Desktop Client
+          review_group: nimbus-reviewers
+          url: <https://experimenter.info/>
+        owners:
+          - *beth
+        peers:
+          - *emcminn
+          - *charlie
+          - *aminomancer
+          - *ralkhulaidi
+        machine_name: nimbus
 
       - name: Password Manager
         description: Managing, saving and filling logins.
@@ -5356,5 +5355,5 @@ modules:
         - Ryan Tilder
       group: dev-platform
 hashes:
-  config: 3669dcc51b733f4c0ff9985c9fbeb791cc6555f1
-  export: 5c86d6a62dea88a62f73bded0a58d061a6cfbb9b
+  config: ca3594cf0faa096abcde0b6b13d14f257621bf09
+  export: 599b027cd6fbd66bee7d5fbc5e2da5a33c6b1500
