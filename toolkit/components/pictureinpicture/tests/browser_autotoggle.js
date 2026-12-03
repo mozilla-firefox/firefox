@@ -353,5 +353,8 @@ add_task(async function autopip_suppress_on_deliberate_close() {
   pipWin = await domWindowOpened;
   ok(pipWin, "PiP window automatically opened.");
 
+  // Closing the originating window closes the PiP window asynchronously.
+  let pipClosed = BrowserTestUtils.domWindowClosed(pipWin);
   await BrowserTestUtils.closeWindow(win1);
+  await pipClosed;
 });
