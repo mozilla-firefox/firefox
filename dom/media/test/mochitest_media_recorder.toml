@@ -723,8 +723,6 @@ tags = "mtg capturestream"
 ["test_mediarecorder_onerror_pause.html"]
 scheme = "https"
 
-["test_mediarecorder_opus_encoder_user_comment.html"]
-
 ["test_mediarecorder_pause_resume_video.html"]
 skip-if = [
   "os == 'android'", # Bug 1232305
