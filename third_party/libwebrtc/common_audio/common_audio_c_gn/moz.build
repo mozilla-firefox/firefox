@@ -54,7 +54,6 @@ UNIFIED_SOURCES += [
     "/third_party/libwebrtc/common_audio/signal_processing/get_scaling_square.c",
     "/third_party/libwebrtc/common_audio/signal_processing/levinson_durbin.c",
     "/third_party/libwebrtc/common_audio/signal_processing/lpc_to_refl_coef.c",
-    "/third_party/libwebrtc/common_audio/signal_processing/min_max_operations.c",
     "/third_party/libwebrtc/common_audio/signal_processing/randomization_functions.c",
     "/third_party/libwebrtc/common_audio/signal_processing/refl_coef_to_lpc.c",
     "/third_party/libwebrtc/common_audio/signal_processing/resample.c",
@@ -212,8 +211,7 @@ if CONFIG["TARGET_CPU"] == "mips32":
     UNIFIED_SOURCES += [
         "/third_party/libwebrtc/common_audio/signal_processing/cross_correlation_mips.c",
         "/third_party/libwebrtc/common_audio/signal_processing/downsample_fast_mips.c",
-        "/third_party/libwebrtc/common_audio/signal_processing/filter_ar_fast_q12_mips.c",
-        "/third_party/libwebrtc/common_audio/signal_processing/min_max_operations_mips.c"
+        "/third_party/libwebrtc/common_audio/signal_processing/filter_ar_fast_q12_mips.c"
     ]
 
 if CONFIG["TARGET_CPU"] == "mips64":

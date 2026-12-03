@@ -38,8 +38,7 @@ LOCAL_INCLUDES += [
 
 UNIFIED_SOURCES += [
     "/third_party/libwebrtc/common_audio/signal_processing/cross_correlation_neon.c",
-    "/third_party/libwebrtc/common_audio/signal_processing/downsample_fast_neon.c",
-    "/third_party/libwebrtc/common_audio/signal_processing/min_max_operations_neon.c"
+    "/third_party/libwebrtc/common_audio/signal_processing/downsample_fast_neon.c"
 ]
 
 if not CONFIG["MOZ_DEBUG"]:

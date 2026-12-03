@@ -173,6 +173,7 @@ DIRS += [
     "/third_party/libwebrtc/common_audio/common_audio_c_gn",
     "/third_party/libwebrtc/common_audio/common_audio_cc_gn",
     "/third_party/libwebrtc/common_audio/common_audio_gn",
+    "/third_party/libwebrtc/common_audio/min_max_operations_gn",
     "/third_party/libwebrtc/common_audio/sinc_resampler_gn",
     "/third_party/libwebrtc/common_audio/third_party/ooura/fft_size_128_gn",
     "/third_party/libwebrtc/common_audio/third_party/ooura/fft_size_256_gn",
