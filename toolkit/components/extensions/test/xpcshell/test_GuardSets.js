@@ -6,6 +6,8 @@ const { setEnterpriseGuards } = ChromeUtils.importESModule(
 
 const { newURI } = Services.io;
 
+const FXA_PREF = "extensions.guards.fxa";
+
 function makePolicy({ id, uuid, allowedOrigins = [] }) {
   return new WebExtensionPolicy({
     id,
@@ -16,16 +18,23 @@ function makePolicy({ id, uuid, allowedOrigins = [] }) {
   });
 }
 
-async function startExtension(id) {
+async function startExtension(id, mozillaAddons = false) {
   let extension = ExtensionTestUtils.loadExtension({
+    isPrivileged: mozillaAddons,
     manifest: {
       browser_specific_settings: { gecko: { id } },
-      permissions: ["<all_urls>"],
+      permissions: ["<all_urls>", ...(mozillaAddons ? ["mozillaAddons"] : [])],
     },
   });
   await extension.startup();
   return [extension, WebExtensionPolicy.getByID(id)];
 }
+
+add_setup(() => {
+  // The guardSets shapes asserted below are those of the enterprise layer.
+  Services.prefs.setStringPref(FXA_PREF, "");
+  registerCleanupFunction(() => Services.prefs.clearUserPref(FXA_PREF));
+});
 
 const server = createHttpServer({ hosts: ["guard.example.com"] });
 server.registerPathHandler("/ok", (req, res) => {
@@ -521,3 +530,77 @@ add_task(
     setEnterpriseGuards({});
   }
 );
+
+add_task(async function test_mozilla_fxa_guard() {
+  const uri = newURI("https://guard.example.com/");
+  let [normalExt, normal] = await startExtension("fxa-normal@test");
+  let [mozillaAddonsExt, mozillaAddons] = await startExtension(
+    "fxa-mozillaAddons@test",
+    true
+  );
+
+  deepEqual(normal.guardSets, [], "no fxa guard while the pref is empty");
+
+  Services.prefs.setStringPref(FXA_PREF, "guard.example.com");
+  strictEqual(normal.checkGuarded(uri), "mozilla-fxa", "listed host guarded");
+  ok(!normal.canAccessURI(uri), "listed host not accessible");
+  strictEqual(
+    normal.checkGuarded(newURI("https://other.example.com/")),
+    null,
+    "unlisted host not guarded"
+  );
+  strictEqual(
+    mozillaAddons.checkGuarded(uri),
+    null,
+    "extension with mozillaAddons exempt"
+  );
+
+  setEnterpriseGuards({
+    "*": {
+      runtime_blocked_hosts: ["https://guard.example.com/*"],
+      runtime_allowed_hosts: [],
+    },
+  });
+  strictEqual(
+    normal.checkGuarded(uri),
+    "enterprise-global",
+    "enterprise guard reported before the fxa one"
+  );
+
+  setEnterpriseGuards({
+    "*": {
+      runtime_blocked_hosts: ["https://other.example.com/*"],
+      runtime_allowed_hosts: [],
+    },
+  });
+  strictEqual(mozillaAddons.checkGuarded(uri), null, "fxa still exempt");
+  strictEqual(
+    mozillaAddons.checkGuarded(newURI("https://other.example.com/")),
+    "enterprise-global",
+    "enterprise guard still applies"
+  );
+  setEnterpriseGuards({});
+
+  Services.prefs.setStringPref(
+    FXA_PREF,
+    " other.example.com , guard.example.com "
+  );
+  strictEqual(normal.checkGuarded(uri), "mozilla-fxa", "last host trimmed");
+  strictEqual(
+    normal.checkGuarded(newURI("https://other.example.com/")),
+    "mozilla-fxa",
+    "first host trimmed"
+  );
+
+  for (let value of ["", " ", ","]) {
+    Services.prefs.setStringPref(FXA_PREF, value);
+    deepEqual(
+      normal.guardSets,
+      [],
+      `no fxa guard for ${JSON.stringify(value)}`
+    );
+  }
+
+  await normalExt.unload();
+  await mozillaAddonsExt.unload();
+});

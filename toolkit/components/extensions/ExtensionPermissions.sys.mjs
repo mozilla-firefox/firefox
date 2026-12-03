@@ -1051,10 +1051,16 @@ export function setEnterpriseGuards(policyJson) {
 export var GuardSets = {
   /**
    * Per layer, guard inits by extension ID, and "*" for the default.
+   * Order is visible here: first layer that denies a URI is reported.
    *
    * @type {Map<string, Map<string, ExtensionGuardSetInit>>}
    */
-  layers: new Map(),
+  layers: new Map(Object.entries({ enterprise: new Map(), fxa: new Map() })),
+
+  init() {
+    this.observe();
+    Services.prefs.addObserver("extensions.guards.fxa", this);
+  },
 
   /** The extension's own entry per layer, false if the layer doesn't apply. */
   getOwn(extension) {
@@ -1065,7 +1071,22 @@ export var GuardSets = {
         guards[layer] = inits.get(extension.id);
       }
     }
+    // FxA guards get the same exemptions as restricted domains today.
+    if (extension.hasPermission("mozillaAddons")) {
+      guards.fxa = false;
+    }
     return guards;
+  },
+
+  /** Update the fxa layer from the pref. */
+  observe() {
+    let fxa = new Map();
+    let hosts = Services.prefs.getStringPref("extensions.guards.fxa", "");
+    let deny = hosts.split(/[\s,]+/).flatMap(h => (h ? `*://${h}/*` : []));
+    if (deny.length) {
+      fxa.set("*", { deny, source: "mozilla-fxa" });
+    }
+    this.set("fxa", fxa);
   },
 
   /**
@@ -1094,6 +1115,7 @@ export var GuardSets = {
     Services.ppmm.sharedData.flush();
   },
 };
+GuardSets.init();
 
 // Constants exported for testing purpose.
 export {

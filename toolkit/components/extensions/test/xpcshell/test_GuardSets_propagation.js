@@ -146,3 +146,65 @@ add_task(async function test_guard_blocks_content_scripts_mv2() {
 add_task(async function test_guard_blocks_content_scripts_mv3() {
   await do_guard_blocks_content_scripts(3);
 });
+
+// Verify that the fxa list reaches an existing content process.
+add_task(async function test_mozilla_fxa_propagation() {
+  Services.prefs.setStringPref("extensions.guards.fxa", "guard.example.com");
+
+  let extension = ExtensionTestUtils.loadExtension({
+    manifest: {
+      browser_specific_settings: { gecko: { id: "cs-fxa@test" } },
+      content_scripts: [
+        { matches: ["http://other.example.com/*"], js: ["cs.js"] },
+      ],
+      host_permissions: [
+        "http://guard.example.com/*",
+        "http://other.example.com/*",
+      ],
+    },
+    files: {
+      "cs.js"() {
+        browser.test.onMessage.addListener(async (msg, url) => {
+          let ok = await fetch(url).then(
+            r => r.ok,
+            () => false
+          );
+          browser.test.assertEq(msg === "fetch-allowed", ok, `${msg} ${url}`);
+          browser.test.sendMessage("done");
+        });
+        browser.test.sendMessage("content-script-ready");
+      },
+    },
+  });
+  await extension.startup();
+  let page = await ExtensionTestUtils.loadContentPage(
+    "http://other.example.com/ok"
+  );
+  await extension.awaitMessage("content-script-ready");
+
+  let exempt = ExtensionTestUtils.loadExtension({
+    isPrivileged: true,
+    manifest: { permissions: ["mozillaAddons"] },
+  });
+  await exempt.startup();
+  let guarded = await page.spawn([exempt.id], id => {
+    const { WebExtensionPolicy } = Cu.getGlobalForObject(Services);
+    return WebExtensionPolicy.getByID(id).checkGuarded(
+      Services.io.newURI("http://guard.example.com/ok")
+    );
+  });
+  equal(guarded, null, "mozillaAddons exemption reaches the content process");
+  await exempt.unload();
+
+  const url = "http://guard.example.com/ok";
+  extension.sendMessage("fetch-blocked", url);
+  await extension.awaitMessage("done");
+
+  Services.prefs.setStringPref("extensions.guards.fxa", "");
+  extension.sendMessage("fetch-allowed", url);
+  await extension.awaitMessage("done");
+
+  await page.close();
+  await extension.unload();
+  Services.prefs.clearUserPref("extensions.guards.fxa");
+});
