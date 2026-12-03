@@ -363,19 +363,6 @@ RTC_OBJC_EXPORT
 @end
 
 @interface RTC_OBJC_TYPE (RTCPeerConnection)
-(Media)
-
-    /** Create an RTCRtpSender with the specified kind and media stream ID.
-     *  See RTCMediaStreamTrack.h for available kinds.
-     *  This method is not supported with RTCSdpSemanticsUnifiedPlan. Please use
-     *  addTransceiver instead.
-     */
-    - (RTC_OBJC_TYPE(RTCRtpSender) *)senderWithKind : (NSString *)kind streamId
-    : (NSString *)streamId;
-
-@end
-
-@interface RTC_OBJC_TYPE (RTCPeerConnection)
 (DataChannel)
 
     /** Create a new data channel with the given label and configuration. */

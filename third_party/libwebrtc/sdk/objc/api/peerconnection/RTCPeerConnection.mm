@@ -881,20 +881,6 @@ void PeerConnectionDelegateAdapter::OnRemoveTrack(
   _hasStartedRtcEventLog = NO;
 }
 
-- (RTC_OBJC_TYPE(RTCRtpSender) *)senderWithKind:(NSString *)kind
-                                       streamId:(NSString *)streamId {
-  std::string nativeKind = [NSString stdStringForString:kind];
-  std::string nativeStreamId = [NSString stdStringForString:streamId];
-  RTC_ALLOW_PLAN_B_DEPRECATION_BEGIN();
-  webrtc::scoped_refptr<webrtc::RtpSenderInterface> nativeSender(
-      _peerConnection->CreateSender(nativeKind, nativeStreamId));
-  RTC_ALLOW_PLAN_B_DEPRECATION_END();
-  return nativeSender ?
-      [[RTC_OBJC_TYPE(RTCRtpSender) alloc] initWithFactory:self.factory
-                                           nativeRtpSender:nativeSender] :
-      nil;
-}
-
 - (NSArray<RTC_OBJC_TYPE(RTCRtpSender) *> *)senders {
   std::vector<webrtc::scoped_refptr<webrtc::RtpSenderInterface>> nativeSenders(
       _peerConnection->GetSenders());
