@@ -20,6 +20,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 import org.mozilla.gecko.util.GeckoBundle;
+import org.mozilla.gecko.xpidl.nsIWebProgressListener;
 
 /** Content Blocking API to hold and control anti-tracking, cookie and Safe Browsing settings. */
 @AnyThread
@@ -2350,44 +2351,35 @@ public class ContentBlocking {
     return SafeBrowsing.NONE;
   }
 
-  // Match flags with nsIWebProgressListener.idl.
-  private static final long STATE_COOKIES_LOADED = 0x8000L;
-  private static final long STATE_COOKIES_LOADED_TRACKER = 0x40000L;
-  private static final long STATE_COOKIES_LOADED_SOCIALTRACKER = 0x80000L;
-  private static final long STATE_COOKIES_BLOCKED_TRACKER = 0x20000000L;
-  private static final long STATE_COOKIES_BLOCKED_SOCIALTRACKER = 0x01000000L;
-  private static final long STATE_COOKIES_BLOCKED_ALL = 0x40000000L;
-  private static final long STATE_COOKIES_BLOCKED_FOREIGN = 0x80L;
-
   /* package */ static boolean isBlockingGeckoCbCat(final long geckoCat) {
     return (geckoCat
-            & (STATE_COOKIES_BLOCKED_TRACKER
-                | STATE_COOKIES_BLOCKED_SOCIALTRACKER
-                | STATE_COOKIES_BLOCKED_ALL
-                | STATE_COOKIES_BLOCKED_FOREIGN))
+            & (nsIWebProgressListener.STATE_COOKIES_BLOCKED_TRACKER
+                | nsIWebProgressListener.STATE_COOKIES_BLOCKED_SOCIALTRACKER
+                | nsIWebProgressListener.STATE_COOKIES_BLOCKED_ALL
+                | nsIWebProgressListener.STATE_COOKIES_BLOCKED_FOREIGN))
         != 0;
   }
 
   /* package */ static @CBCookieBehavior int geckoCatToCbCat(final long geckoCat) {
-    if ((geckoCat & STATE_COOKIES_LOADED) != 0) {
+    if ((geckoCat & nsIWebProgressListener.STATE_COOKIES_LOADED) != 0) {
       // We don't know which setting would actually block this cookie, so
       // we return the most strict value.
       return CookieBehavior.ACCEPT_NONE;
     }
-    if ((geckoCat & STATE_COOKIES_BLOCKED_FOREIGN) != 0) {
+    if ((geckoCat & nsIWebProgressListener.STATE_COOKIES_BLOCKED_FOREIGN) != 0) {
       return CookieBehavior.ACCEPT_FIRST_PARTY;
     }
     // If we receive STATE_COOKIES_LOADED_{SOCIAL,}TRACKER we know that this
     // setting would block this cookie.
     if ((geckoCat
-            & (STATE_COOKIES_BLOCKED_TRACKER
-                | STATE_COOKIES_BLOCKED_SOCIALTRACKER
-                | STATE_COOKIES_LOADED_TRACKER
-                | STATE_COOKIES_LOADED_SOCIALTRACKER))
+            & (nsIWebProgressListener.STATE_COOKIES_BLOCKED_TRACKER
+                | nsIWebProgressListener.STATE_COOKIES_BLOCKED_SOCIALTRACKER
+                | nsIWebProgressListener.STATE_COOKIES_LOADED_TRACKER
+                | nsIWebProgressListener.STATE_COOKIES_LOADED_SOCIALTRACKER))
         != 0) {
       return CookieBehavior.ACCEPT_NON_TRACKERS;
     }
-    if ((geckoCat & STATE_COOKIES_BLOCKED_ALL) != 0) {
+    if ((geckoCat & nsIWebProgressListener.STATE_COOKIES_BLOCKED_ALL) != 0) {
       return CookieBehavior.ACCEPT_NONE;
     }
     // TODO: There are more reasons why cookies may be blocked.

@@ -63,6 +63,7 @@ XPIDLJavaConstants(
     "org.mozilla.gecko.xpidl",
     [
         "/netwerk/base/nsINetworkLinkService.idl",
+        "/uriloader/base/nsIWebProgressListener.idl",
         "/xpcom/base/nsISupports.idl",
     ],
 )
