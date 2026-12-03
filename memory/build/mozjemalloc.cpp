@@ -3881,7 +3881,7 @@ inline void* BaseAllocator::realloc(void* aPtr, size_t aSize) {
 
 inline void BaseAllocator::free(void* aPtr) {
   // A version of idalloc that checks for nullptr pointer.
-  MOZ_RELEASE_ASSERT(malloc_initialized);
+  MOZ_RELEASE_ASSERT(malloc_initialized || !aPtr);
 
 #ifdef MOZ_PHC
   if (MOZ_UNLIKELY(phc::FastIsPHCPtr(aPtr))) {
@@ -3892,10 +3892,8 @@ inline void BaseAllocator::free(void* aPtr) {
 
   size_t offset = GetChunkOffsetForPtr(aPtr);
   if (offset != 0) {
-    MOZ_RELEASE_ASSERT(malloc_initialized);
     arena_dalloc(aPtr, offset, mArena);
   } else if (aPtr) {
-    MOZ_RELEASE_ASSERT(malloc_initialized);
     huge_dalloc(aPtr, mArena);
   }
 }
