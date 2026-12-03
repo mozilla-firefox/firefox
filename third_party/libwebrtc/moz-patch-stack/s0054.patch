@@ -26,10 +26,10 @@ index 936c597a71..b3350bf37a 100644
        deps += [ "api/audio:create_audio_device_module" ]
      }
 diff --git a/sdk/BUILD.gn b/sdk/BUILD.gn
-index d5ee6a5a18..bf3cd6e41b 100644
+index c073765b9e..a6b6ad7b70 100644
 --- a/sdk/BUILD.gn
 +++ b/sdk/BUILD.gn
-@@ -587,6 +587,7 @@ if (is_ios || is_mac) {
+@@ -566,6 +566,7 @@ if (is_ios || is_mac) {
        }
      }
  
@@ -37,7 +37,7 @@ index d5ee6a5a18..bf3cd6e41b 100644
      rtc_library("videosource_objc") {
        sources = [
          "objc/api/peerconnection/RTCVideoSource+Private.h",
-@@ -614,6 +615,7 @@ if (is_ios || is_mac) {
+@@ -593,6 +594,7 @@ if (is_ios || is_mac) {
          ":used_from_extension",
        ]
      }
@@ -45,7 +45,7 @@ index d5ee6a5a18..bf3cd6e41b 100644
  
      rtc_library("videoframebuffer_objc") {
        visibility = [ "*" ]
-@@ -646,6 +648,7 @@ if (is_ios || is_mac) {
+@@ -625,6 +627,7 @@ if (is_ios || is_mac) {
        ]
      }
  
@@ -53,7 +53,7 @@ index d5ee6a5a18..bf3cd6e41b 100644
      rtc_library("metal_objc") {
        visibility = [ "*" ]
        allow_poison = [
-@@ -708,6 +711,7 @@ if (is_ios || is_mac) {
+@@ -687,6 +690,7 @@ if (is_ios || is_mac) {
          ":videoframebuffer_objc",
        ]
      }
@@ -61,7 +61,7 @@ index d5ee6a5a18..bf3cd6e41b 100644
  
      rtc_library("videocapture_objc") {
        visibility = [ "*" ]
-@@ -736,6 +740,7 @@ if (is_ios || is_mac) {
+@@ -715,6 +719,7 @@ if (is_ios || is_mac) {
        ]
      }
  
@@ -69,7 +69,7 @@ index d5ee6a5a18..bf3cd6e41b 100644
      rtc_library("videocodec_objc") {
        visibility = [ "*" ]
        configs += [ "..:no_global_constructors" ]
-@@ -1857,5 +1862,6 @@ if (is_ios || is_mac) {
+@@ -1830,5 +1835,6 @@ if (is_ios || is_mac) {
          "VideoToolbox.framework",
        ]
      }

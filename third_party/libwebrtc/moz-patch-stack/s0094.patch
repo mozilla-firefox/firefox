@@ -700,7 +700,7 @@ index cfbd2ea64a..c2f5f58b78 100644
      output_extension = "so"
  
 diff --git a/sdk/BUILD.gn b/sdk/BUILD.gn
-index 6f77d80a95..2e29c4d6eb 100644
+index 23dcbeddbf..5afded3c8a 100644
 --- a/sdk/BUILD.gn
 +++ b/sdk/BUILD.gn
 @@ -9,12 +9,12 @@
@@ -729,7 +729,7 @@ index 6f77d80a95..2e29c4d6eb 100644
      }
    }
  
-@@ -1320,7 +1320,7 @@ if (is_ios || is_mac) {
+@@ -1297,7 +1297,7 @@ if (is_ios || is_mac) {
            }
  
            public_deps = [

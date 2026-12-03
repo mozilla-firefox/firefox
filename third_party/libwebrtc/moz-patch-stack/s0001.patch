@@ -1409,7 +1409,7 @@ index 96b400da4a..e71b7d91df 100644
      # Dependency on chromium's logging (in //base).
      deps += [ "//base" ]
 diff --git a/rtc_base/logging.cc b/rtc_base/logging.cc
-index 50085c225f..c6d0b96253 100644
+index 255811e03b..6ccde69c44 100644
 --- a/rtc_base/logging.cc
 +++ b/rtc_base/logging.cc
 @@ -29,6 +29,7 @@
@@ -1444,9 +1444,9 @@ index 50085c225f..c6d0b96253 100644
 +
  namespace {
  
- // Note: `g_min_sev` and `g_dbg_sev` can be changed while running.
+ // Note: `g_min_sev` can be changed while running.
 diff --git a/rtc_base/logging.h b/rtc_base/logging.h
-index 1362f138cf..bddcf81d03 100644
+index d1b784b4a6..9095e8f843 100644
 --- a/rtc_base/logging.h
 +++ b/rtc_base/logging.h
 @@ -233,7 +233,7 @@ class LoggingConfig {
@@ -1458,7 +1458,7 @@ index 1362f138cf..bddcf81d03 100644
    std::string log_prefix_;
    std::vector<std::unique_ptr<LogSink>> sinks_;
  };
-@@ -684,6 +684,12 @@ class LogMessage {
+@@ -639,6 +639,12 @@ class LogMessage {
    }
  #endif  // RTC_LOG_ENABLED()
  
@@ -1471,7 +1471,7 @@ index 1362f138cf..bddcf81d03 100644
   private:
    friend class LogMessageForTesting;
  
-@@ -719,6 +725,9 @@ class LogMessage {
+@@ -674,6 +680,9 @@ class LogMessage {
  
    // The stringbuilder that buffers the formatted message before output
    StringBuilder print_stream_;
