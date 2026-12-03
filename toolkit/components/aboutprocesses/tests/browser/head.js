@@ -1134,6 +1134,22 @@ function pauseTabViewPolling(doc) {
   return update;
 }
 
+// Returns a function giving the number of re-renders since its last call.
+function countRerenders(doc) {
+  let control = doc.defaultView.TabControl;
+  let rerender = control._rerender.bind(control);
+  let count = 0;
+  control._rerender = (...args) => {
+    count++;
+    return rerender(...args);
+  };
+  return () => {
+    let taken = count;
+    count = 0;
+    return taken;
+  };
+}
+
 // Unload/reload buttons ignore clicks until their row's action is done.
 function promiseRowActionDone(row) {
   return BrowserTestUtils.waitForMutationCondition(
@@ -1214,6 +1230,33 @@ async function openTabView() {
     "Waiting for at least one row to exist"
   );
   return { tabAboutProcesses, doc };
+}
+
+// Unlike a tab, the sidebar keeps the view visible while other tabs are
+// selected. Call SidebarController.hide() when done.
+async function openSidebarTabView() {
+  await SpecialPowers.pushPrefEnv({
+    set: [
+      [
+        "sidebar.newTool.migration.resourcemonitor",
+        JSON.stringify({ alreadyShown: true }),
+      ],
+      ["browser.resourceMonitor.enabled", true],
+    ],
+  });
+  await SidebarController.show("viewResourceMonitorSidebar");
+  let { browser } = SidebarController;
+  if (
+    !browser.currentURI.spec.startsWith("about:processes") ||
+    browser.contentDocument.readyState != "complete"
+  ) {
+    await BrowserTestUtils.waitForEvent(browser, "load", true, () =>
+      browser.currentURI.spec.startsWith("about:processes")
+    );
+  }
+  let doc = browser.contentDocument;
+  await doc.defaultView.TabControl.update();
+  return doc;
 }
 
 // Checks that metric recorded exactly one event with these extra values, and

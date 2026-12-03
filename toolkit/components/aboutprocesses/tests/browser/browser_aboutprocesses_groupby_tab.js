@@ -222,6 +222,130 @@ add_task(async function testAboutBlankTabIsIncluded() {
   BrowserTestUtils.removeTab(tab);
 });
 
+add_task(async function testActiveTabMarkerFollowsTabSelect() {
+  let tabOne = await setupTabWithOriginAndTitle(
+    "https://example.org",
+    "Active tab marker 1"
+  );
+  let tabSibling = await setupTabWithOriginAndTitle(
+    "https://example.org",
+    "Active tab marker sibling"
+  );
+  let win = await BrowserTestUtils.openNewBrowserWindow();
+  let otherWindowTab = await setupTabWithOriginAndTitle(
+    "https://example.net",
+    "Active tab marker other window",
+    win
+  );
+  win.gBrowser.selectedTab = otherWindowTab;
+  await SimpleTest.promiseFocus(window);
+  let firstTab = gBrowser.tabs[0];
+  gBrowser.selectedTab = firstTab;
+
+  let doc = await openSidebarTabView();
+  // TabSelect alone must move the marker.
+  pauseTabViewPolling(doc);
+  let takeRerenders = countRerenders(doc);
+  let header = findSiteHeaderRow(doc, "example.org");
+  let rowOne = findTabRow(doc, "Active tab marker 1");
+  let otherRow = findTabRow(doc, "Active tab marker other window");
+
+  gBrowser.selectedTab = tabOne;
+  Assert.ok(
+    rowOne.hasAttribute("active-tab"),
+    "This window's selected tab carries the active-tab marker"
+  );
+  Assert.equal(rowOne.getAttribute("aria-current"), "true");
+  Assert.ok(
+    header.hasAttribute("active-tab"),
+    "...and so does its collapsed group's header"
+  );
+  Assert.equal(header.getAttribute("aria-current"), "true");
+  Assert.ok(
+    !otherRow.hasAttribute("active-tab"),
+    "Another window's selected tab doesn't"
+  );
+
+  gBrowser.selectedTab = firstTab;
+  Assert.ok(
+    !rowOne.hasAttribute("active-tab") &&
+      !rowOne.hasAttribute("aria-current") &&
+      !header.hasAttribute("active-tab") &&
+      !header.hasAttribute("aria-current"),
+    "The marker moves off the tab that's no longer selected"
+  );
+
+  clickRow(header.caret);
+  gBrowser.selectedTab = tabOne;
+  Assert.ok(
+    rowOne.hasAttribute("active-tab") && !header.hasAttribute("active-tab"),
+    "An expanded group's header leaves the marker to the tab"
+  );
+  Assert.ok(!header.hasAttribute("aria-current"));
+  Assert.equal(
+    takeRerenders(),
+    0,
+    "Switching between loaded tabs doesn't re-render the view"
+  );
+
+  SidebarController.hide();
+  BrowserTestUtils.removeTab(tabOne);
+  BrowserTestUtils.removeTab(tabSibling);
+  await BrowserTestUtils.closeWindow(win);
+});
+
+add_task(async function testTabSelectSkipsHiddenView() {
+  let tab = await setupTabWithOriginAndTitle(
+    "https://example.org",
+    "Hidden view tab"
+  );
+  let { tabAboutProcesses, doc } = await openTabView();
+  let poll = pauseTabViewPolling(doc);
+  gBrowser.discardBrowser(tab);
+  await poll();
+  let takeRerenders = countRerenders(doc);
+
+  let hidden = BrowserTestUtils.waitForEvent(doc, "visibilitychange");
+  gBrowser.selectedTab = gBrowser.tabs[0];
+  await hidden;
+  takeRerenders();
+  gBrowser.selectedTab = tab;
+  Assert.equal(
+    takeRerenders(),
+    0,
+    "Selecting an unloaded tab doesn't re-render a hidden view"
+  );
+
+  BrowserTestUtils.removeTab(tabAboutProcesses);
+  BrowserTestUtils.removeTab(tab);
+});
+
+add_task(async function testSelectingUnloadedTabRefreshesItsRow() {
+  let tab = await setupTabWithOriginAndTitle(
+    "https://example.org",
+    "Select unloaded"
+  );
+  gBrowser.selectedTab = gBrowser.tabs[0];
+  let doc = await openSidebarTabView();
+  let poll = pauseTabViewPolling(doc);
+  let row = findTabRow(doc, "Select unloaded");
+
+  gBrowser.discardBrowser(tab);
+  await poll();
+  Assert.ok(row.classList.contains("killed"), "The unloaded row is dimmed");
+
+  gBrowser.selectedTab = tab;
+  Assert.ok(
+    !row.classList.contains("killed") &&
+      row.unloadButton.classList.contains("unload-icon"),
+    "Selecting the tab undims its row and offers unload, before any poll"
+  );
+
+  SidebarController.hide();
+  gBrowser.selectedTab = gBrowser.tabs[0];
+  BrowserTestUtils.removeTab(tab);
+});
+
 add_task(async function testInitialSortIsVisible() {
   let { tabAboutProcesses, doc } = await openTabView();
 
