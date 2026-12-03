@@ -6,7 +6,7 @@
     "package.json": "^2.0.1"
   },
   "devDependencies": {
-    "browsertime": "https://github.com/sitespeedio/browsertime/tarball/dae0b315c1746e3dc9964ff68cd6e26c9847b958",
+    "browsertime": "https://github.com/sitespeedio/browsertime/tarball/1f1afe23c25d4248534ef829be90bac2391f833b",
     "jimp": "0.22.12",
     "usb-power-profiling": "1.6.0"
   },
