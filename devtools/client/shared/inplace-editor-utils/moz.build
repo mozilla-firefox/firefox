@@ -6,6 +6,7 @@ DevToolsModules(
     "autocomplete-anchor-function.mjs",
     "autocomplete-anchor-size-function.mjs",
     "autocomplete-color-function.mjs",
+    "autocomplete-conic-gradient-function.mjs",
     "autocomplete-linear-gradient-function.mjs",
     "autocomplete-random-function.mjs",
     "constants.mjs",
