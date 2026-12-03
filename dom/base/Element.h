@@ -143,7 +143,6 @@ class Sanitizer;
 class ShadowRoot;
 class StylePropertyMapReadOnly;
 class TrustedHTMLOrString;
-class WritableStream;
 class UnrestrictedDoubleOrKeyframeAnimationOptions;
 template <typename T>
 class Optional;
@@ -2079,14 +2078,6 @@ class Element : public FragmentOrElement {
                              const SetHTMLUnsafeOptions& aOptions,
                              nsIPrincipal* aSubjectPrincipal,
                              ErrorResult& aError);
-
-  MOZ_CAN_RUN_SCRIPT
-  void AppendHTMLUnsafe(const TrustedHTMLOrString& aHTML,
-                        const SetHTMLUnsafeOptions& aOptions,
-                        nsIPrincipal* aSubjectPrincipal, ErrorResult& aError);
-
-  already_AddRefed<WritableStream> StreamAppendHTMLUnsafe(
-      const SetHTMLUnsafeOptions& aOptions, ErrorResult& aError);
 
   void GetHTML(const GetHTMLOptions& aOptions, nsAString& aResult);
 
