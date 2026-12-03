@@ -4661,6 +4661,20 @@ static Maybe<nsresult> MaybeDelegateToRemoteFrame(nsIContent* aContent,
   return Nothing();
 }
 
+static nsIContent* GetNextContentInTopLevelScope(nsIContent* aStartContent,
+                                                 bool aForward) {
+  MOZ_ASSERT(aStartContent);
+  MOZ_ASSERT(!FindScopeOwner(aStartContent));
+
+  nsIContent* resultContent =
+      aForward ? aStartContent->GetNextNode() : aStartContent->GetPrevNode();
+  while (resultContent && FindScopeOwner(resultContent)) {
+    resultContent =
+        aForward ? resultContent->GetNextNode() : resultContent->GetPrevNode();
+  }
+  return resultContent;
+}
+
 nsresult nsFocusManager::GetNextTabbableContent(
     PresShell* aPresShell, nsIContent* aRootContent,
     nsIContent* aOriginalStartContent, nsIContent* aStartContent, bool aForward,
@@ -4738,23 +4752,23 @@ nsresult nsFocusManager::GetNextTabbableContent(
         return NS_OK;
       }
 
-      // look for the next or previous content node in tree order
-      iterStartContent = aForward ? iterStartContent->GetNextNode()
-                                  : iterStartContent->GetPrevNode();
+      // look for the next or previous content node that is owned by document in
+      // tree order
+      iterStartContent =
+          GetNextContentInTopLevelScope(iterStartContent, aForward);
       if (!iterStartContent) {
         break;
       }
 
-      frame = nsLayoutUtils::GetPrimaryOrAreaImageFrame(iterStartContent);
-      // Host without frame, enter its scope.
-      if (!frame && IsScopeOwner(iterStartContent)) {
+      // If it is a scope owner, enter its scope.
+      if (IsScopeOwner(iterStartContent)) {
         int32_t tabIndex = ScopeOwnerTabIndexValue(iterStartContent);
         if (tabIndex >= 0 &&
             (aIgnoreTabIndex || aCurrentTabIndex == tabIndex)) {
           nsIContent* contentToFocus = GetNextTabbableContentInScope(
               iterStartContent, iterStartContent, aOriginalStartContent,
               aForward, aForward ? 1 : 0, aIgnoreTabIndex,
-              aForDocumentNavigation, aNavigateByKey, true /* aSkipOwner */,
+              aForDocumentNavigation, aNavigateByKey, false /* aSkipOwner */,
               aReachedToEndForDocumentNavigation);
           if (contentToFocus) {
             if (auto rv = MaybeDelegateToRemoteFrame(contentToFocus,
@@ -4767,6 +4781,8 @@ nsresult nsFocusManager::GetNextTabbableContent(
           }
         }
       }
+
+      frame = nsLayoutUtils::GetPrimaryOrAreaImageFrame(iterStartContent);
       // we've already skipped over the initial focused content, so we
       // don't want to traverse frames.
       getNextFrame = false;
