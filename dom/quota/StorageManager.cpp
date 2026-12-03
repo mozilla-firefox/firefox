@@ -114,14 +114,13 @@ class RequestResolver final : public nsIQuotaCallback {
 
 // This class is used to return promise on worker thread.
 class RequestResolver::FinishWorkerRunnable final
-    : public WorkerThreadRunnable {
+    : public MainThreadWorkerRunnable {
   RefPtr<RequestResolver> mResolver;
 
  public:
   explicit FinishWorkerRunnable(RequestResolver* aResolver)
-      : WorkerThreadRunnable("RequestResolver::FinishWorkerRunnable"),
+      : MainThreadWorkerRunnable("RequestResolver::FinishWorkerRunnable"),
         mResolver(aResolver) {
-    MOZ_ASSERT(NS_IsMainThread());
     MOZ_ASSERT(aResolver);
   }
 

@@ -294,16 +294,14 @@ class GetSubscriptionRunnable final : public Runnable {
   nsTArray<uint8_t> mAppServerKey;
 };
 
-class PermissionResultRunnable final : public WorkerThreadRunnable {
+class PermissionResultRunnable final : public MainThreadWorkerRunnable {
  public:
   PermissionResultRunnable(PromiseWorkerProxy* aProxy, nsresult aStatus,
                            PermissionState aState)
-      : WorkerThreadRunnable("PermissionResultRunnable"),
+      : MainThreadWorkerRunnable("PermissionResultRunnable"),
         mProxy(aProxy),
         mStatus(aStatus),
-        mState(aState) {
-    AssertIsOnMainThread();
-  }
+        mState(aState) {}
 
   bool WorkerRun(JSContext* aCx, WorkerPrivate* aWorkerPrivate) override {
     MOZ_ASSERT(aWorkerPrivate);
