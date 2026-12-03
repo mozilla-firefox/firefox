@@ -924,11 +924,19 @@ bool js::Execute(JSContext* cx, HandleScript script, HandleObject envChain,
                        rval);
 }
 
+bool js::InstanceofOperator(JSContext* cx, HandleObject obj, HandleValue v,
+                            bool* bp) {
+  if (obj->is<ProxyObject>()) {
+    return Proxy::instanceOf(cx, obj, v, bp);
+  }
+  return InstanceofOperatorGeneric(cx, obj, v, bp);
+}
+
 /*
  * ES6 (4-25-16) 12.10.4 InstanceofOperator
  */
-bool js::InstanceofOperator(JSContext* cx, HandleObject obj, HandleValue v,
-                            bool* bp) {
+bool js::InstanceofOperatorGeneric(JSContext* cx, HandleObject obj,
+                                   HandleValue v, bool* bp) {
   /* Step 1. is handled by caller. */
 
   /* Step 2. */

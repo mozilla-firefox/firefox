@@ -761,6 +761,15 @@ bool Proxy::getBuiltinClass(JSContext* cx, HandleObject proxy, ESClass* cls) {
   return proxy->as<ProxyObject>().handler()->getBuiltinClass(cx, proxy, cls);
 }
 
+bool Proxy::instanceOf(JSContext* cx, HandleObject proxy, HandleValue v,
+                       bool* bp) {
+  AutoCheckRecursionLimit recursion(cx);
+  if (!recursion.check(cx)) {
+    return false;
+  }
+  return proxy->as<ProxyObject>().handler()->instanceOf(cx, proxy, v, bp);
+}
+
 bool Proxy::isArray(JSContext* cx, HandleObject proxy,
                     JS::IsArrayAnswer* answer) {
   AutoCheckRecursionLimit recursion(cx);

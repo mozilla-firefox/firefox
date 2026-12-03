@@ -345,10 +345,15 @@ extern JSType TypeOfObject(JSObject* obj);
 
 extern JSType TypeOfValue(const Value& v);
 
-// Implementation of
-// https://www.ecma-international.org/ecma-262/6.0/#sec-instanceofoperator
+// Entry point for the instanceof operator. Dispatches to a proxy handler or
+// calls InstanceofOperatorGeneric.
 extern bool InstanceofOperator(JSContext* cx, HandleObject obj, HandleValue v,
                                bool* bp);
+
+// Implementation of
+// https://www.ecma-international.org/ecma-262/6.0/#sec-instanceofoperator
+extern bool InstanceofOperatorGeneric(JSContext* cx, HandleObject obj,
+                                      HandleValue v, bool* bp);
 
 // Unwind environment chain and iterator to match the scope corresponding to
 // the given bytecode position.

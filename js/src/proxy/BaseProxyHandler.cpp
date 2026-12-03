@@ -350,6 +350,11 @@ bool BaseProxyHandler::isArray(JSContext* cx, HandleObject proxy,
   return true;
 }
 
+bool BaseProxyHandler::instanceOf(JSContext* cx, HandleObject proxy,
+                                  HandleValue v, bool* bp) const {
+  return InstanceofOperatorGeneric(cx, proxy, v, bp);
+}
+
 void BaseProxyHandler::trace(JSTracer* trc, JSObject* proxy) const {}
 
 void BaseProxyHandler::finalize(JS::GCContext* gcx, JSObject* proxy) const {}

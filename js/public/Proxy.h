@@ -355,6 +355,15 @@ class JS_PUBLIC_API BaseProxyHandler {
   virtual bool isArray(JSContext* cx, JS::HandleObject proxy,
                        JS::IsArrayAnswer* answer) const;
   virtual const char* className(JSContext* cx, JS::HandleObject proxy) const;
+
+  /*
+   * Implements `v instanceof proxy`. The default implementation follows the
+   * spec: it looks up the proxy's @@hasInstance property and calls it, or falls
+   * back to OrdinaryHasInstance. Handlers whose [[Get]] has no observable
+   * behaviour can override this to answer more cheaply.
+   */
+  virtual bool instanceOf(JSContext* cx, JS::HandleObject proxy,
+                          JS::HandleValue v, bool* bp) const;
   virtual JSString* fun_toString(JSContext* cx, JS::HandleObject proxy,
                                  bool isToSource) const;
   virtual RegExpShared* regexp_toShared(JSContext* cx,

@@ -69,6 +69,8 @@ class Proxy {
   static bool nativeCall(JSContext* cx, IsAcceptableThis test, NativeImpl impl,
                          const CallArgs& args);
   static bool getBuiltinClass(JSContext* cx, HandleObject proxy, ESClass* cls);
+  static bool instanceOf(JSContext* cx, HandleObject proxy, HandleValue v,
+                         bool* bp);
   static bool isArray(JSContext* cx, HandleObject proxy,
                       JS::IsArrayAnswer* answer);
   static const char* className(JSContext* cx, HandleObject proxy);
