@@ -431,7 +431,9 @@ SurfaceTextureHost::SurfaceTextureHost(
   // Continuous update makes no sense with single buffer mode
   MOZ_ASSERT(!mSurfTex->IsSingleBuffer() || !mContinuousUpdate);
 
-  mSurfTex->IncrementUse();
+  if (!mSurfTex->IncrementUse()) {
+    mSurfTex = nullptr;
+  }
 }
 
 SurfaceTextureHost::~SurfaceTextureHost() {
