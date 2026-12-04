@@ -1311,7 +1311,7 @@ class HomeFragment : Fragment(), UserInteractionHandler, OnLongPressedListener {
 
         val appStore = components.appStore
         appStore.dispatch(AppAction.SportsWidgetAction.HomepageForegroundChanged(isInForeground = true))
-        if (appStore.state.sportsWidgetState.let { it.isFeatureEnabled && it.isVisible }) {
+        if (appStore.state.sportsWidgetState.isVisible) {
             appStore.dispatch(AppAction.SportsWidgetAction.FetchMatches)
         }
     }

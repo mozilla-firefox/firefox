@@ -517,7 +517,6 @@
     <string name="pref_key_enable_picture_in_picture_window" translatable="false">pref_key_enable_picture_in_picture_window</string>
     <string name="pref_key_enable_homepage_weather_widget" translatable="false">pref_key_enable_homepage_weather_widget</string>
     <string name="pref_key_show_homepage_weather_widget" translatable="false">pref_key_show_homepage_weather_widget</string>
-    <string name="pref_key_enable_homepage_wrexham_widget" translatable="false">pref_key_enable_homepage_wrexham_widget</string>
     <string name="pref_key_show_homepage_wrexham_widget" translatable="false">pref_key_show_homepage_wrexham_widget</string>
     <string name="pref_key_use_minimal_bottom_toolbar_while_entering_text" translatable="false">pref_key_use_minimal_bottom_toolbar_while_entering_text</string>"
     <string name="pref_key_enable_address_sync" translatable="false">pref_key_enable_address_sync</string>"

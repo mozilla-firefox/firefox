@@ -11,9 +11,6 @@ import org.mozilla.fenix.components.appstate.AppState
 internal object SportsWidgetReducer {
     fun reduce(state: AppState, action: SportsWidgetAction): AppState =
         when (action) {
-            is SportsWidgetAction.FeatureEnabledChanged ->
-                state.copy(sportsWidgetState = state.sportsWidgetState.copy(isFeatureEnabled = action.isEnabled))
-
             is SportsWidgetAction.VisibilityChanged ->
                 state.copy(sportsWidgetState = state.sportsWidgetState.copy(isVisible = action.isVisible))
 

@@ -1362,12 +1362,8 @@ features:
 
   homepage-wrexham-widget:
     no-lint: [MISSING_CONTACTS]
-    description: Feature to enable Homepage Wrexham Widget for users on Firefox for Android.
+    description: Feature to configure the Homepage Wrexham Widget for users on Firefox for Android.
     variables:
-      enabled:
-        description: If true, Homepage Wrexham Widget is enabled.
-        type: Boolean
-        default: true
       fetch-throttle-seconds:
         description: >
           Minimum interval, in seconds, that the client will wait between Sports Widget fetches.

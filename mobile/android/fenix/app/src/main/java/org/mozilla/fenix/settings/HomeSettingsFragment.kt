@@ -221,7 +221,6 @@ class HomeSettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFragm
 
     private fun setupWrexhamWidgetPreference() {
         requirePreference<SwitchPreferenceCompat>(R.string.pref_key_show_homepage_wrexham_widget).apply {
-            isVisible = fenixSettings.enableHomepageWrexhamWidget
             isChecked = fenixSettings.showHomepageWrexhamWidget
             val metricListener = createMetricPreferenceChangeListener("wrexham_widget")
             onPreferenceChangeListener = Preference.OnPreferenceChangeListener { preference, newValue ->

@@ -776,13 +776,6 @@ sealed class AppAction : Action {
     /** [AppAction]s related to the Wrexham widget on the homepage. */
     sealed class SportsWidgetAction : AppAction() {
         /**
-         * Dispatched when the Homepage Wrexham Widget feature is enabled or disabled.
-         *
-         * @property isEnabled Whether the feature is enabled.
-         */
-        data class FeatureEnabledChanged(val isEnabled: Boolean) : SportsWidgetAction()
-
-        /**
          * Dispatched when the user shows or hides the widget on the homepage.
          *
          * @property isVisible Whether the widget should be shown.

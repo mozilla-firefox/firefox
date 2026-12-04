@@ -2784,13 +2784,6 @@ class Settings(
             default = true,
         )
 
-    /** Indicates if the Homepage Wrexham Widget is enabled. */
-    var enableHomepageWrexhamWidget by
-        booleanPreference(
-            key = appContext.getPreferenceKey(R.string.pref_key_enable_homepage_wrexham_widget),
-            default = { FxNimbus.features.homepageWrexhamWidget.value().enabled },
-        )
-
     /** Indicates if the Homepage Wrexham Widget should be visible on the homepage. */
     var showHomepageWrexhamWidget by
         booleanPreference(

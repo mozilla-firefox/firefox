@@ -35,10 +35,9 @@ import org.mozilla.fenix.components.appstate.AppState
 private const val MILLIS_PER_SECOND = 1000L
 
 /**
- * [Middleware] that keeps the sports widget matches up to date while the widget is enabled and visible: it refreshes
- * the matches in the background so that the stored matches are up to date whenever the homepage is shown, and polls
- * them while the homepage is in the foreground in normal browsing mode and a match is ongoing or past its scheduled
- * kickoff.
+ * [Middleware] that keeps the sports widget matches up to date while the widget is visible: it refreshes the matches in
+ * the background so that the stored matches are up to date whenever the homepage is shown, and polls them while the
+ * homepage is in the foreground in normal browsing mode and a match is ongoing or past its scheduled kickoff.
  *
  * @param merinoSportsUpdater [MerinoSportsUpdater] used to schedule the background refresh of the matches.
  * @param merinoMatchesStorage [MerinoMatchesStorage] holding the latest fetched matches.
@@ -99,7 +98,6 @@ class SportsWidgetRefreshMiddleware(
             is AppAction.AppLifecycleAction.StartAction ->
                 visualCompletenessQueue.runIfReadyOrQueue { update(store, restartStoredMatches = true) }
 
-            is SportsWidgetAction.FeatureEnabledChanged,
             is SportsWidgetAction.VisibilityChanged -> {
                 update(store)
                 updateLivePolling(store)
@@ -117,7 +115,7 @@ class SportsWidgetRefreshMiddleware(
     }
 
     private fun update(store: Store<AppState, AppAction>, restartStoredMatches: Boolean = false) {
-        val isActive = store.state.sportsWidgetState.let { it.isFeatureEnabled && it.isVisible }
+        val isActive = store.state.sportsWidgetState.isVisible
 
         coroutineScope.launch {
             if (isActive) {
@@ -150,7 +148,7 @@ class SportsWidgetRefreshMiddleware(
     }
 
     private fun AppState.shouldPollMatches() =
-        sportsWidgetState.let { it.isFeatureEnabled && it.isVisible && it.isHomepageInForeground } && !mode.isPrivate
+        sportsWidgetState.let { it.isVisible && it.isHomepageInForeground } && !mode.isPrivate
 
     /**
      * Fetches the matches every poll interval, but no sooner than the fetch throttle allows, while a match is ongoing
@@ -206,7 +204,7 @@ class SportsWidgetRefreshMiddleware(
         val now = monotonicNowMs()
 
         when {
-            !store.state.sportsWidgetState.let { it.isFeatureEnabled && it.isVisible } ||
+            !store.state.sportsWidgetState.isVisible ||
                 fetchMatchesJob?.isActive == true ||
                 lastFetchAttemptMs?.let { now - it < fetchMinIntervalSeconds() * MILLIS_PER_SECOND } == true -> return
 

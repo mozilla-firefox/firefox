@@ -55,7 +55,7 @@ class SportsWidgetRefreshMiddlewareTest {
 
     @Test
     fun `WHEN FetchMatches is dispatched THEN the matches are refreshed`() = runTest {
-        val store = createStore(isFeatureEnabled = true, isVisible = true)
+        val store = createStore(isVisible = true)
 
         store.dispatch(SportsWidgetAction.FetchMatches)
         testScheduler.runCurrent()
@@ -66,8 +66,7 @@ class SportsWidgetRefreshMiddlewareTest {
     @Test
     fun `GIVEN errorState is set WHEN FetchMatches succeeds THEN errorState is cleared`() = runTest {
         coEvery { refreshMatchesUseCase() } returns true
-        val store =
-            createStore(isFeatureEnabled = true, isVisible = true, initialErrorState = SportCardErrorState.LoadFailed)
+        val store = createStore(isVisible = true, initialErrorState = SportCardErrorState.LoadFailed)
 
         store.dispatch(SportsWidgetAction.FetchMatches)
         testScheduler.runCurrent()
@@ -78,7 +77,7 @@ class SportsWidgetRefreshMiddlewareTest {
     @Test
     fun `WHEN FetchMatches fails THEN errorState is LoadFailed`() = runTest {
         coEvery { refreshMatchesUseCase() } returns false
-        val store = createStore(isFeatureEnabled = true, isVisible = true)
+        val store = createStore(isVisible = true)
 
         store.dispatch(SportsWidgetAction.FetchMatches)
         testScheduler.runCurrent()
@@ -89,7 +88,7 @@ class SportsWidgetRefreshMiddlewareTest {
     @Test
     fun `WHEN FetchMatches throws THEN errorState is LoadFailed`() = runTest {
         coEvery { refreshMatchesUseCase() } throws IOException("fetch failed")
-        val store = createStore(isFeatureEnabled = true, isVisible = true)
+        val store = createStore(isVisible = true)
 
         store.dispatch(SportsWidgetAction.FetchMatches)
         testScheduler.runCurrent()
@@ -98,18 +97,8 @@ class SportsWidgetRefreshMiddlewareTest {
     }
 
     @Test
-    fun `GIVEN the feature is disabled WHEN FetchMatches is dispatched THEN the matches are not refreshed`() = runTest {
-        val store = createStore(isFeatureEnabled = false, isVisible = true)
-
-        store.dispatch(SportsWidgetAction.FetchMatches)
-        testScheduler.runCurrent()
-
-        coVerify(exactly = 0) { refreshMatchesUseCase() }
-    }
-
-    @Test
     fun `GIVEN the widget is hidden WHEN FetchMatches is dispatched THEN the matches are not refreshed`() = runTest {
-        val store = createStore(isFeatureEnabled = true, isVisible = false)
+        val store = createStore(isVisible = false)
 
         store.dispatch(SportsWidgetAction.FetchMatches)
         testScheduler.runCurrent()
@@ -119,7 +108,7 @@ class SportsWidgetRefreshMiddlewareTest {
 
     @Test
     fun `GIVEN the device is offline WHEN FetchMatches is dispatched THEN the matches are not refreshed`() = runTest {
-        val store = createStore(isFeatureEnabled = true, isVisible = true, isOnline = { false })
+        val store = createStore(isVisible = true, isOnline = { false })
 
         store.dispatch(SportsWidgetAction.FetchMatches)
         testScheduler.runCurrent()
@@ -135,7 +124,6 @@ class SportsWidgetRefreshMiddlewareTest {
             var isOnline = false
             val store =
                 createStore(
-                    isFeatureEnabled = true,
                     isVisible = true,
                     isOnline = { isOnline },
                     fetchMinIntervalSeconds = { 60 },
@@ -161,7 +149,6 @@ class SportsWidgetRefreshMiddlewareTest {
             var clock = NOW
             val store =
                 createStore(
-                    isFeatureEnabled = true,
                     isVisible = true,
                     fetchMinIntervalSeconds = { 60 },
                     now = { clock },
@@ -184,7 +171,6 @@ class SportsWidgetRefreshMiddlewareTest {
             var clock = NOW
             val store =
                 createStore(
-                    isFeatureEnabled = true,
                     isVisible = true,
                     fetchMinIntervalSeconds = { 60 },
                     now = { clock },
@@ -207,7 +193,6 @@ class SportsWidgetRefreshMiddlewareTest {
             var clock = NOW
             val store =
                 createStore(
-                    isFeatureEnabled = true,
                     isVisible = true,
                     fetchMinIntervalSeconds = { 60 },
                     now = { clock },
@@ -228,7 +213,7 @@ class SportsWidgetRefreshMiddlewareTest {
         runTest {
             val result = CompletableDeferred<Boolean>()
             coEvery { refreshMatchesUseCase() } coAnswers { result.await() }
-            val store = createStore(isFeatureEnabled = true, isVisible = true, fetchMinIntervalSeconds = { 0 })
+            val store = createStore(isVisible = true, fetchMinIntervalSeconds = { 0 })
 
             store.dispatch(SportsWidgetAction.FetchMatches)
             testScheduler.runCurrent()
@@ -247,7 +232,7 @@ class SportsWidgetRefreshMiddlewareTest {
 
     @Test
     fun `WHEN RefreshRequested is dispatched THEN the matches are refreshed`() = runTest {
-        val store = createStore(isFeatureEnabled = true, isVisible = true)
+        val store = createStore(isVisible = true)
 
         store.dispatch(SportsWidgetAction.RefreshRequested(LiveMatchRefreshSource.LIVE_MATCH_CARD_ERROR_BUTTON))
         testScheduler.runCurrent()
@@ -258,8 +243,7 @@ class SportsWidgetRefreshMiddlewareTest {
     @Test
     fun `GIVEN errorState is LoadFailed WHEN RefreshRequested succeeds THEN errorState is cleared`() = runTest {
         coEvery { refreshMatchesUseCase() } returns true
-        val store =
-            createStore(isFeatureEnabled = true, isVisible = true, initialErrorState = SportCardErrorState.LoadFailed)
+        val store = createStore(isVisible = true, initialErrorState = SportCardErrorState.LoadFailed)
 
         store.dispatch(SportsWidgetAction.RefreshRequested(LiveMatchRefreshSource.LIVE_MATCH_CARD_ERROR_BUTTON))
         testScheduler.runCurrent()
@@ -268,9 +252,9 @@ class SportsWidgetRefreshMiddlewareTest {
     }
 
     @Test
-    fun `GIVEN the feature is disabled WHEN RefreshRequested is dispatched THEN the matches are not refreshed`() =
+    fun `GIVEN the widget is hidden WHEN RefreshRequested is dispatched THEN the matches are not refreshed`() =
         runTest {
-            val store = createStore(isFeatureEnabled = false, isVisible = true)
+            val store = createStore(isVisible = false)
 
             store.dispatch(SportsWidgetAction.RefreshRequested(LiveMatchRefreshSource.LIVE_MATCH_CARD_ERROR_BUTTON))
             testScheduler.runCurrent()
@@ -281,7 +265,7 @@ class SportsWidgetRefreshMiddlewareTest {
     @Test
     fun `GIVEN the device is offline WHEN RefreshRequested is dispatched THEN errorState is ConnectionInterrupted`() =
         runTest {
-            val store = createStore(isFeatureEnabled = true, isVisible = true, isOnline = { false })
+            val store = createStore(isVisible = true, isOnline = { false })
 
             store.dispatch(SportsWidgetAction.RefreshRequested(LiveMatchRefreshSource.LIVE_MATCH_CARD_ERROR_BUTTON))
             testScheduler.runCurrent()
@@ -291,10 +275,10 @@ class SportsWidgetRefreshMiddlewareTest {
         }
 
     @Test
-    fun `GIVEN stored matches and the widget is enabled and visible WHEN StartAction is dispatched THEN matchCards is set from the stored matches`() =
+    fun `GIVEN stored matches and the widget is visible WHEN StartAction is dispatched THEN matchCards is set from the stored matches`() =
         runTest {
             storage.setMatches(MERINO_MATCHES)
-            val store = createStore(isFeatureEnabled = true, isVisible = true)
+            val store = createStore(isVisible = true)
 
             store.dispatch(AppAction.AppLifecycleAction.StartAction)
             testScheduler.runCurrent()
@@ -303,8 +287,8 @@ class SportsWidgetRefreshMiddlewareTest {
         }
 
     @Test
-    fun `GIVEN the widget is enabled and visible WHEN new matches are stored THEN matchCards is updated`() = runTest {
-        val store = createStore(isFeatureEnabled = true, isVisible = true)
+    fun `GIVEN the widget is visible WHEN new matches are stored THEN matchCards is updated`() = runTest {
+        val store = createStore(isVisible = true)
         store.dispatch(AppAction.AppLifecycleAction.StartAction)
         testScheduler.runCurrent()
 
@@ -318,7 +302,7 @@ class SportsWidgetRefreshMiddlewareTest {
 
     @Test
     fun `GIVEN errorState is set WHEN new matches are stored THEN errorState is cleared`() = runTest {
-        val store = createStore(isFeatureEnabled = true, isVisible = true)
+        val store = createStore(isVisible = true)
         store.dispatch(AppAction.AppLifecycleAction.StartAction)
         store.dispatch(SportsWidgetAction.ErrorStateChanged(SportCardErrorState.LoadFailed))
         testScheduler.runCurrent()
@@ -332,10 +316,10 @@ class SportsWidgetRefreshMiddlewareTest {
     }
 
     @Test
-    fun `GIVEN stored matches and the feature is disabled WHEN StartAction is dispatched THEN matchCards is not set`() =
+    fun `GIVEN stored matches and the widget is hidden WHEN StartAction is dispatched THEN matchCards is not set`() =
         runTest {
             storage.setMatches(MERINO_MATCHES)
-            val store = createStore(isFeatureEnabled = false, isVisible = true)
+            val store = createStore(isVisible = false)
 
             store.dispatch(AppAction.AppLifecycleAction.StartAction)
             testScheduler.runCurrent()
@@ -346,7 +330,7 @@ class SportsWidgetRefreshMiddlewareTest {
     @Test
     fun `GIVEN the widget is hidden WHEN new matches are stored THEN matchCards is not updated`() = runTest {
         storage.setMatches(MERINO_MATCHES)
-        val store = createStore(isFeatureEnabled = true, isVisible = true)
+        val store = createStore(isVisible = true)
         store.dispatch(AppAction.AppLifecycleAction.StartAction)
         testScheduler.runCurrent()
 
@@ -365,7 +349,7 @@ class SportsWidgetRefreshMiddlewareTest {
     fun `GIVEN new matches were stored while the widget was hidden WHEN the widget is shown THEN matchCards is updated`() =
         runTest {
             storage.setMatches(MERINO_MATCHES)
-            val store = createStore(isFeatureEnabled = true, isVisible = true)
+            val store = createStore(isVisible = true)
             store.dispatch(AppAction.AppLifecycleAction.StartAction)
             testScheduler.runCurrent()
 
@@ -388,7 +372,7 @@ class SportsWidgetRefreshMiddlewareTest {
         runTest {
             storage.setMatches(MERINO_MATCHES)
             var zoneId = ZoneId.of("America/New_York")
-            val store = createStore(isFeatureEnabled = true, isVisible = true, zoneId = { zoneId })
+            val store = createStore(isVisible = true, zoneId = { zoneId })
             store.dispatch(AppAction.AppLifecycleAction.StartAction)
             testScheduler.runCurrent()
 
@@ -413,7 +397,7 @@ class SportsWidgetRefreshMiddlewareTest {
 
                     override suspend fun setMatches(matches: MerinoMatches?) = Unit
                 }
-            val store = createStore(isFeatureEnabled = true, isVisible = true, matchesStorage = failingStorage)
+            val store = createStore(isVisible = true, matchesStorage = failingStorage)
 
             store.dispatch(AppAction.AppLifecycleAction.StartAction)
             testScheduler.runCurrent()
@@ -423,31 +407,19 @@ class SportsWidgetRefreshMiddlewareTest {
         }
 
     @Test
-    fun `GIVEN the widget is enabled and visible WHEN StartAction is dispatched THEN start the periodic work`() =
-        runTest {
-            val store = createStore(isFeatureEnabled = true, isVisible = true)
-
-            store.dispatch(AppAction.AppLifecycleAction.StartAction)
-            testScheduler.runCurrent()
-
-            verify { updater.startPeriodicWork() }
-            verify(exactly = 0) { updater.stopPeriodicWork() }
-        }
-
-    @Test
-    fun `GIVEN the feature is disabled WHEN StartAction is dispatched THEN stop the periodic work`() = runTest {
-        val store = createStore(isFeatureEnabled = false, isVisible = true)
+    fun `GIVEN the widget is visible WHEN StartAction is dispatched THEN start the periodic work`() = runTest {
+        val store = createStore(isVisible = true)
 
         store.dispatch(AppAction.AppLifecycleAction.StartAction)
         testScheduler.runCurrent()
 
-        verify { updater.stopPeriodicWork() }
-        verify(exactly = 0) { updater.startPeriodicWork() }
+        verify { updater.startPeriodicWork() }
+        verify(exactly = 0) { updater.stopPeriodicWork() }
     }
 
     @Test
     fun `GIVEN the widget is hidden WHEN StartAction is dispatched THEN stop the periodic work`() = runTest {
-        val store = createStore(isFeatureEnabled = true, isVisible = false)
+        val store = createStore(isVisible = false)
 
         store.dispatch(AppAction.AppLifecycleAction.StartAction)
         testScheduler.runCurrent()
@@ -460,7 +432,7 @@ class SportsWidgetRefreshMiddlewareTest {
     fun `GIVEN the app is not visually complete WHEN StartAction is dispatched THEN wait before starting the periodic work`() =
         runTest {
             val queue = RunWhenReadyQueue(this)
-            val store = createStore(isFeatureEnabled = true, isVisible = true, queue = queue)
+            val store = createStore(isVisible = true, queue = queue)
 
             store.dispatch(AppAction.AppLifecycleAction.StartAction)
             testScheduler.runCurrent()
@@ -474,9 +446,9 @@ class SportsWidgetRefreshMiddlewareTest {
         }
 
     @Test
-    fun `GIVEN the feature is enabled and not visible WHEN VisibilityChanged is dispatched with true THEN start the periodic work`() =
+    fun `GIVEN the widget is not visible WHEN VisibilityChanged is dispatched with true THEN start the periodic work`() =
         runTest {
-            val store = createStore(isFeatureEnabled = true, isVisible = false)
+            val store = createStore(isVisible = false)
 
             store.dispatch(SportsWidgetAction.VisibilityChanged(isVisible = true))
             testScheduler.runCurrent()
@@ -485,9 +457,9 @@ class SportsWidgetRefreshMiddlewareTest {
         }
 
     @Test
-    fun `GIVEN the widget is enabled and visible WHEN VisibilityChanged is dispatched with false THEN stop the periodic work`() =
+    fun `GIVEN the widget is visible WHEN VisibilityChanged is dispatched with false THEN stop the periodic work`() =
         runTest {
-            val store = createStore(isFeatureEnabled = true, isVisible = true)
+            val store = createStore(isVisible = true)
 
             store.dispatch(SportsWidgetAction.VisibilityChanged(isVisible = false))
             testScheduler.runCurrent()
@@ -497,35 +469,12 @@ class SportsWidgetRefreshMiddlewareTest {
         }
 
     @Test
-    fun `GIVEN the widget is visible WHEN FeatureEnabledChanged is dispatched with true THEN start the periodic work`() =
+    fun `GIVEN the widget is visible WHEN the widget is hidden and shown again THEN stop and start the periodic work in order`() =
         runTest {
-            val store = createStore(isFeatureEnabled = false, isVisible = true)
+            val store = createStore(isVisible = true)
 
-            store.dispatch(SportsWidgetAction.FeatureEnabledChanged(isEnabled = true))
-            testScheduler.runCurrent()
-
-            verify { updater.startPeriodicWork() }
-        }
-
-    @Test
-    fun `GIVEN the widget is enabled and visible WHEN FeatureEnabledChanged is dispatched with false THEN stop the periodic work`() =
-        runTest {
-            val store = createStore(isFeatureEnabled = true, isVisible = true)
-
-            store.dispatch(SportsWidgetAction.FeatureEnabledChanged(isEnabled = false))
-            testScheduler.runCurrent()
-
-            verify { updater.stopPeriodicWork() }
-            verify(exactly = 0) { updater.startPeriodicWork() }
-        }
-
-    @Test
-    fun `GIVEN the widget is enabled and visible WHEN the feature is disabled and enabled again THEN stop and start the periodic work in order`() =
-        runTest {
-            val store = createStore(isFeatureEnabled = true, isVisible = true)
-
-            store.dispatch(SportsWidgetAction.FeatureEnabledChanged(isEnabled = false))
-            store.dispatch(SportsWidgetAction.FeatureEnabledChanged(isEnabled = true))
+            store.dispatch(SportsWidgetAction.VisibilityChanged(isVisible = false))
+            store.dispatch(SportsWidgetAction.VisibilityChanged(isVisible = true))
             testScheduler.runCurrent()
 
             verifyOrder {
@@ -542,7 +491,6 @@ class SportsWidgetRefreshMiddlewareTest {
             var is24HourFormat = false
             val store =
                 createStore(
-                    isFeatureEnabled = true,
                     isVisible = true,
                     zoneId = { ZoneId.of("Europe/Paris") },
                     locale = { locale },
@@ -649,18 +597,6 @@ class SportsWidgetRefreshMiddlewareTest {
         val store = createLivePollingStore()
 
         store.dispatch(SportsWidgetAction.VisibilityChanged(isVisible = false))
-        testScheduler.advanceTimeBy(LIVE_POLL_INTERVAL_MS * 2)
-        testScheduler.runCurrent()
-
-        assertTrue(dispatchedActions.none { it is SportsWidgetAction.FetchMatches })
-        coVerify(exactly = 0) { refreshMatchesUseCase() }
-    }
-
-    @Test
-    fun `GIVEN live matches are polled WHEN the feature is disabled THEN the polling stops`() = runTest {
-        val store = createLivePollingStore()
-
-        store.dispatch(SportsWidgetAction.FeatureEnabledChanged(isEnabled = false))
         testScheduler.advanceTimeBy(LIVE_POLL_INTERVAL_MS * 2)
         testScheduler.runCurrent()
 
@@ -865,7 +801,6 @@ class SportsWidgetRefreshMiddlewareTest {
         storage.setMatches(matches)
         val store =
             createStore(
-                isFeatureEnabled = true,
                 isVisible = true,
                 isOnline = isOnline,
                 fetchMinIntervalSeconds = fetchMinIntervalSeconds,
@@ -883,7 +818,6 @@ class SportsWidgetRefreshMiddlewareTest {
     }
 
     private fun TestScope.createStore(
-        isFeatureEnabled: Boolean,
         isVisible: Boolean,
         queue: RunWhenReadyQueue = RunWhenReadyQueue(this).also { it.ready() },
         matchesStorage: MerinoMatchesStorage = storage,
@@ -905,7 +839,6 @@ class SportsWidgetRefreshMiddlewareTest {
                     mode = initialMode,
                     sportsWidgetState =
                         SportsWidgetState(
-                            isFeatureEnabled = isFeatureEnabled,
                             isVisible = isVisible,
                             errorState = initialErrorState,
                         ),

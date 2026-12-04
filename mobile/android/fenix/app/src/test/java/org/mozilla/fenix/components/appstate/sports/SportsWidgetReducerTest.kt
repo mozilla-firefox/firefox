@@ -16,13 +16,6 @@ import org.mozilla.fenix.home.sports.fake.FakeMatchCardScenario
 
 class SportsWidgetReducerTest {
     @Test
-    fun `GIVEN isFeatureEnabled is false WHEN FeatureEnabledChanged is dispatched with true THEN isFeatureEnabled is true`() {
-        val updatedState = SportsWidgetReducer.reduce(AppState(), SportsWidgetAction.FeatureEnabledChanged(true))
-
-        assertTrue(updatedState.sportsWidgetState.isFeatureEnabled)
-    }
-
-    @Test
     fun `GIVEN isVisible is false WHEN VisibilityChanged is dispatched with true THEN isVisible is true`() {
         val updatedState = SportsWidgetReducer.reduce(AppState(), SportsWidgetAction.VisibilityChanged(true))
 
@@ -70,17 +63,16 @@ class SportsWidgetReducerTest {
     }
 
     @Test
-    fun `GIVEN isFeatureEnabled and isVisible are true and there are no matchCards or errorState WHEN isShown is checked THEN isShown is false`() {
-        val state = SportsWidgetState(isFeatureEnabled = true, isVisible = true)
+    fun `GIVEN isVisible is true and there are no matchCards or errorState WHEN isShown is checked THEN isShown is false`() {
+        val state = SportsWidgetState(isVisible = true)
 
         assertFalse(state.isShown)
     }
 
     @Test
-    fun `GIVEN isFeatureEnabled and isVisible are true and matchCards is set WHEN isShown is checked THEN isShown is true`() {
+    fun `GIVEN isVisible is true and matchCards is set WHEN isShown is checked THEN isShown is true`() {
         val state =
             SportsWidgetState(
-                isFeatureEnabled = true,
                 isVisible = true,
                 matchCards = FakeMatchCardScenario.Live.build(),
             )
@@ -89,10 +81,9 @@ class SportsWidgetReducerTest {
     }
 
     @Test
-    fun `GIVEN isFeatureEnabled and isVisible are true and errorState is set WHEN isShown is checked THEN isShown is true`() {
+    fun `GIVEN isVisible is true and errorState is set WHEN isShown is checked THEN isShown is true`() {
         val state =
             SportsWidgetState(
-                isFeatureEnabled = true,
                 isVisible = true,
                 errorState = SportCardErrorState.LoadFailed,
             )
@@ -101,22 +92,9 @@ class SportsWidgetReducerTest {
     }
 
     @Test
-    fun `GIVEN isFeatureEnabled is false and matchCards is set WHEN isShown is checked THEN isShown is false`() {
-        val state =
-            SportsWidgetState(
-                isFeatureEnabled = false,
-                isVisible = true,
-                matchCards = FakeMatchCardScenario.Live.build(),
-            )
-
-        assertFalse(state.isShown)
-    }
-
-    @Test
     fun `GIVEN isVisible is false and matchCards is set WHEN isShown is checked THEN isShown is false`() {
         val state =
             SportsWidgetState(
-                isFeatureEnabled = true,
                 isVisible = false,
                 matchCards = FakeMatchCardScenario.Live.build(),
             )

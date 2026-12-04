@@ -422,11 +422,7 @@ class Components(
         )
     }
 
-    private fun setupSportsWidgetState() =
-        SportsWidgetState(
-            isFeatureEnabled = settings.enableHomepageWrexhamWidget,
-            isVisible = settings.showHomepageWrexhamWidget,
-        )
+    private fun setupSportsWidgetState() = SportsWidgetState(isVisible = settings.showHomepageWrexhamWidget)
 
     private fun setupChecklistState() =
         if (settings.showSetupChecklist) {
@@ -507,10 +503,6 @@ class Components(
 
         if (!settings.enableHomepageWeatherWidget) {
             add(context.getString(R.string.pref_key_show_homepage_weather_widget))
-        }
-
-        if (!settings.enableHomepageWrexhamWidget) {
-            add(context.getString(R.string.pref_key_show_homepage_wrexham_widget))
         }
 
         if (!settings.enableHomepageCustomization) {
