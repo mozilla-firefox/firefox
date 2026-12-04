@@ -10,12 +10,15 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.io.File
 import java.util.Locale
 import kotlin.test.assertIs
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
 import mozilla.components.feature.listentopage.playback.DirectoryAudioFileCache
 import mozilla.components.feature.listentopage.voices.Voice
@@ -431,6 +434,23 @@ class AndroidTtsSpeechSynthesizerTest {
 
         assertEquals(firstId, first.await().nameWithoutExtension)
         assertEquals(secondId, second.await().nameWithoutExtension)
+    }
+
+    // A dead engine never calls back, so without a timeout the request would wait forever and the player would sit
+    // on Play with no error.
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    @Test
+    fun `test that an engine that never reports back fails the request and leaves no audio behind`() = runTest {
+        val synthesizer = AndroidTtsSpeechSynthesizer(testContext, cache, UnconfinedTestDispatcher(testScheduler))
+        engineShadow().onInitListener.onInit(TextToSpeech.SUCCESS)
+
+        val result = async { runCatching { synthesizer.synthesizeToFile("Article text") } }
+        advanceTimeBy(SYNTHESIS_TIMEOUT + 1.seconds)
+
+        val failure = result.await().exceptionOrNull() as SpeechSynthesisException
+        assertEquals(TextToSpeech.ERROR_SERVICE, failure.errorCode)
+        assertTrue(engineShadow().isStopped)
+        assertEquals(emptyList<String>(), temporaryFolder.root.list().orEmpty().toList())
     }
 
     /**
