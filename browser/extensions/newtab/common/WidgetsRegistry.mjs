@@ -584,7 +584,10 @@ export function getWidgetOrder(orderPref) {
 
 /**
  * Returns the effective widget render order. The user's saved order wins;
- * a trainhop suggestion applies only when no user order is saved.
+ * a trainhop suggestion applies only when no user order is saved, with
+ * trainhopConfig.widgetOrder.order taking precedence over
+ * trainhopConfig.widgets.order so experiments can set it independently.
+ * A trainhop value that is not a non-empty string is skipped.
  *
  * @param {object} prefs - current pref values from the Redux store
  * @returns {string[]} ordered array of widget IDs
@@ -594,11 +597,11 @@ export function resolveWidgetOrder(prefs) {
   if (userOrder) {
     return getWidgetOrder(userOrder);
   }
-  const trainhopOrder = prefs.trainhopConfig?.widgets?.order;
-  if (trainhopOrder) {
-    return getWidgetOrder(trainhopOrder);
-  }
-  return getWidgetOrder(null);
+  const trainhopOrder = [
+    prefs.trainhopConfig?.widgetOrder?.order,
+    prefs.trainhopConfig?.widgets?.order,
+  ].find(order => typeof order === "string" && order);
+  return getWidgetOrder(trainhopOrder);
 }
 
 /**
