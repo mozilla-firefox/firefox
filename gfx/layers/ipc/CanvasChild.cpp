@@ -157,7 +157,7 @@ class SourceSurfaceCanvasRecording final : public gfx::SourceSurface {
 
   already_AddRefed<gfx::DataSourceSurface> GetDataSurface() final {
     MutexAutoLock lock(mDataSurfaceLock);
-    EnsureDataSurfaceOnMainThread(lock);
+    PrepareDataSurfaceForAccess(lock);
     return do_AddRef(mDataSourceSurface);
   }
 
@@ -167,7 +167,7 @@ class SourceSurfaceCanvasRecording final : public gfx::SourceSurface {
 
     if (aInvalidate) {
       MutexAutoLock lock(mDataSurfaceLock);
-      InvalidateDataSurface(lock);
+      CopyDataSurfaceIfNeeded(lock);
     }
   }
 
@@ -213,7 +213,7 @@ class SourceSurfaceCanvasRecording final : public gfx::SourceSurface {
   }
 
  private:
-  void InvalidateDataSurface(const MutexAutoLock& aProofOfLock)
+  void CopyDataSurfaceIfNeeded(const MutexAutoLock& aProofOfLock)
       MOZ_REQUIRES(mDataSurfaceLock) {
     // The data is about to be invalidated and must be copied before it is
     // modified.
@@ -224,20 +224,20 @@ class SourceSurfaceCanvasRecording final : public gfx::SourceSurface {
     }
   }
 
-  void EnsureDataSurfaceOnMainThread(const MutexAutoLock& aProofOfLock)
+  void PrepareDataSurfaceForAccess(const MutexAutoLock& aProofOfLock)
       MOZ_REQUIRES(mDataSurfaceLock) {
-    if (NS_IsMainThread()) {
-      // The data can only be retrieved on the main thread.
-      if (!mDataSourceSurface) {
-        mDataSourceSurface = mCanvasChild->GetDataSurface(
-            mTextureOwnerId, mRecordedSurface, mDetached, mMayInvalidate);
-      }
-    } else {
+    if (!NS_IsMainThread()) {
       // If data is going to be accessed on another thread, then copy the data
       // if necessary before access. This avoids the main thread accidentally
       // trying to invalidate the data surface while the other thread is still
       // accessing it.
-      InvalidateDataSurface(aProofOfLock);
+      CopyDataSurfaceIfNeeded(aProofOfLock);
+      return;
+    }
+    // The data can only be retrieved on the main thread.
+    if (!mDataSourceSurface) {
+      mDataSourceSurface = mCanvasChild->GetDataSurface(
+          mTextureOwnerId, mRecordedSurface, mDetached, mMayInvalidate);
     }
   }
 
@@ -290,7 +290,7 @@ class CanvasDataShmemHolder {
 
     RefPtr<dom::StrongWorkerRef> workerRef = dom::StrongWorkerRef::Create(
         aWorkerRef->Private(), "CanvasChild::DataShmemHolder",
-        [this]() { DestroyWorker(); });
+        [this]() { OnWorkerShutdown(); });
     if (NS_WARN_IF(!workerRef)) {
       return false;
     }
@@ -301,45 +301,19 @@ class CanvasDataShmemHolder {
   }
 
   void Destroy() {
-    class DestroyRunnable final : public dom::WorkerThreadRunnable {
-     public:
-      explicit DestroyRunnable(CanvasDataShmemHolder* aShmemHolder)
-          : dom::WorkerThreadRunnable("CanvasDataShmemHolder::Destroy"),
-            mShmemHolder(aShmemHolder) {}
-
-      bool WorkerRun(JSContext* aCx,
-                     dom::WorkerPrivate* aWorkerPrivate) override {
-        mShmemHolder->Destroy();
-        return true;
-      }
-
-      void PostRun(JSContext* aCx, dom::WorkerPrivate* aWorkerPrivate,
-                   bool aRunResult) override {}
-
-      bool PreDispatch(dom::WorkerPrivate* aWorkerPrivate) override {
-        return true;
-      }
-
-      void PostDispatch(dom::WorkerPrivate* aWorkerPrivate,
-                        bool aDispatchResult) override {}
-
-     private:
-      CanvasDataShmemHolder* mShmemHolder;
-    };
-
-    mMutex.Lock();
+    ReleasableMutexAutoLock lock(mMutex);
 
     if (mCanvasChild) {
       if (mWorkerRef) {
         if (!mWorkerRef->Private()->IsOnCurrentThread()) {
           auto task = MakeRefPtr<DestroyRunnable>(this);
           dom::WorkerPrivate* worker = mWorkerRef->Private();
-          mMutex.Unlock();
+          lock.Unlock();
           task->Dispatch(worker);
           return;
         }
       } else if (!NS_IsMainThread()) {
-        mMutex.Unlock();
+        lock.Unlock();
         NS_DispatchToMainThread(NS_NewRunnableFunction(
             "CanvasDataShmemHolder::Destroy", [this]() { Destroy(); }));
         return;
@@ -350,17 +324,43 @@ class CanvasDataShmemHolder {
       mWorkerRef = nullptr;
     }
 
-    mMutex.Unlock();
+    lock.Unlock();
     delete this;
   }
 
-  void DestroyWorker() {
+  void OnWorkerShutdown() {
     MutexAutoLock lock(mMutex);
     mCanvasChild = nullptr;
     mWorkerRef = nullptr;
   }
 
  private:
+  class DestroyRunnable final : public dom::WorkerThreadRunnable {
+   public:
+    explicit DestroyRunnable(CanvasDataShmemHolder* aShmemHolder)
+        : dom::WorkerThreadRunnable("CanvasDataShmemHolder::Destroy"),
+          mShmemHolder(aShmemHolder) {}
+
+    bool WorkerRun(JSContext* aCx,
+                   dom::WorkerPrivate* aWorkerPrivate) override {
+      mShmemHolder->Destroy();
+      return true;
+    }
+
+    void PostRun(JSContext* aCx, dom::WorkerPrivate* aWorkerPrivate,
+                 bool aRunResult) override {}
+
+    bool PreDispatch(dom::WorkerPrivate* aWorkerPrivate) override {
+      return true;
+    }
+
+    void PostDispatch(dom::WorkerPrivate* aWorkerPrivate,
+                      bool aDispatchResult) override {}
+
+   private:
+    CanvasDataShmemHolder* mShmemHolder;
+  };
+
   Mutex mMutex;
   std::shared_ptr<ipc::ReadOnlySharedMemoryMapping> mShmem;
   RefPtr<CanvasChild> mCanvasChild MOZ_GUARDED_BY(mMutex);
