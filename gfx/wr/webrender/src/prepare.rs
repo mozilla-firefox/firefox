@@ -281,6 +281,8 @@ fn prepare_prim_for_render(
                 &frame_state.surfaces[pic_context.surface_index.0],
                 &dl_stores.clips,
                 dl_stores,
+                frame_context.spatial_tree,
+                frame_state.stroked_paths,
             );
 
             quad::prepare_quad(
@@ -403,6 +405,8 @@ fn prepare_prim_for_render(
         &frame_state.surfaces[pic_context.surface_index.0],
         &dl_stores.clips,
         dl_stores,
+        frame_context.spatial_tree,
+        frame_state.stroked_paths,
     );
 
     match &mut prim_instance.kind {
@@ -1278,6 +1282,10 @@ fn add_clip_mask_render_task(
         clip_node_range,
         clips,
         frame_context.dl_stores,
+        raster_spatial_node_index,
+        device_pixel_scale,
+        frame_context.spatial_tree,
+        frame_state.stroked_paths,
     );
 
     quad::prepare_clip_range(

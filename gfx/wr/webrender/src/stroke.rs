@@ -22,6 +22,8 @@ use api::units::{LayoutPixel, LayoutPoint, LayoutVector2D};
 use smallvec::SmallVec;
 
 use crate::bezier::{self, cubic_polynomial_roots};
+use crate::intern::ItemUid;
+use crate::internal_types::FastHashMap;
 
 type Point = LayoutPoint;
 type Vector = LayoutVector2D;
@@ -86,7 +88,7 @@ impl StrokeToFillOptions {
     pub const DEFAULT_LINE_CAP: LineCap = LineCap::Butt;
     pub const DEFAULT_LINE_JOIN: LineJoin = LineJoin::Miter;
     pub const DEFAULT_LINE_WIDTH: f32 = 1.0;
-    pub const DEFAULT_TOLERANCE: f32 = 0.1;
+    pub const DEFAULT_TOLERANCE: f32 = 0.2;
 
     #[inline]
     pub fn new(width: f32) -> Self {
@@ -176,6 +178,127 @@ pub fn stroke_path_to_fill(path: &Path, style: &StrokeStyle, tolerance: f32) -> 
     Stroker::new().stroke_to_fill(path.iter(), &options, &mut builder);
 
     builder.build()
+}
+
+/// Number of frames a stroked path stays in the `StrokedPathCache` without
+/// being used.
+const STROKED_PATH_MAX_AGE: u64 = 20;
+
+/// Rounds the scale that is used to compute the approximation tolerance of the
+/// stroke expansion up to a power of 1.25.
+///
+/// In other words, when continuously zooming, we only want to invalidate the cached stroke
+/// geometry when the scale has changed by more than 25%. This does not affect the actual
+/// scale applied, just the precision of the stroke-to-fill approximation.
+///
+/// Returns 1.0 for scales that are not positive or not finite.
+pub fn quantize_scale(scale: f32) -> f32 {
+    const RATIO: f32 = 1.25;
+    const LN_RATIO: f32 = 0.223_143_551_314_209_76; // ln(RATIO)
+
+    if scale <= 0.0 {
+        return 1.0;
+    }
+    let s = RATIO.powf((scale.ln() / LN_RATIO).ceil());
+
+    if !s.is_finite() {
+        return 1.0;
+    }
+
+    s
+}
+
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
+struct StrokedPathKey {
+    /// Identifies the source path within the document.
+    path: ItemUid,
+    style: StrokeStyle,
+    tolerance: u32,
+}
+
+struct StrokedPath {
+    path: Path,
+    last_used: u64,
+}
+
+/// The outlines of the stroked paths of a document, at the scales they were
+/// recently rasterized at.
+///
+/// Paths are identified by their uid in the document's interners.
+pub struct StrokedPathCache {
+    entries: FastHashMap<StrokedPathKey, StrokedPath>,
+    stroker: Stroker,
+    builder: PathBuilder,
+    frame: u64,
+}
+
+impl StrokedPathCache {
+    pub fn new() -> Self {
+        StrokedPathCache {
+            entries: FastHashMap::default(),
+            stroker: Stroker::new(),
+            builder: PathBuilder::new(),
+            frame: 0,
+        }
+    }
+
+    pub fn begin_frame(&mut self) {
+        self.frame += 1;
+    }
+
+    /// Drops the stroked paths that have not been used recently.
+    pub fn end_frame(&mut self) {
+        let frame = self.frame;
+        self.entries.retain(|_, entry| frame - entry.last_used < STROKED_PATH_MAX_AGE);
+    }
+
+    /// The outline of `path` stroked with `style`, to be filled with the
+    /// non-zero fill rule.
+    ///
+    /// `scale` is the scale from the path's space to device
+    /// pixels. We use a quantized version of it to choose the precision of the
+    /// stroke-to-fill approximation.
+    pub fn get_or_stroke(
+        &mut self,
+        path_uid: ItemUid,
+        path: &Path,
+        style: &StrokeStyle,
+        scale: f32,
+    ) -> Path {
+        let scale = quantize_scale(scale);
+        let tolerance = StrokeToFillOptions::DEFAULT_TOLERANCE / scale;
+        let tolerance = tolerance.clamp(1e-4, 1024.0);
+
+        let key = StrokedPathKey {
+            path: path_uid,
+            style: *style,
+            tolerance: tolerance.to_bits(),
+        };
+
+        let frame = self.frame;
+        let stroker = &mut self.stroker;
+        let builder = &mut self.builder;
+        let entry = self.entries.entry(key).or_insert_with(|| {
+            let options = StrokeToFillOptions::new(style.width)
+                .with_line_cap(style.line_cap)
+                .with_line_join(style.line_join)
+                .with_miter_limit(style.miter_limit)
+                .with_tolerance(tolerance);
+            stroker.stroke_to_fill(path.iter(), &options, builder);
+
+            StrokedPath {
+                path: builder.build(),
+                last_used: frame,
+            }
+        });
+        entry.last_used = frame;
+
+        entry.path.clone()
+    }
+
+    pub fn len(&self) -> usize {
+        self.entries.len()
+    }
 }
 
 /// A context object that can build the contour of a stroked path.

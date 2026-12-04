@@ -40,6 +40,7 @@ use crate::resource_cache::ResourceCache;
 use crate::scene::{BuiltScene, SceneProperties};
 use crate::scene_debug::SceneDebugOverride;
 use crate::space::SpaceMapper;
+use crate::stroke::StrokedPathCache;
 use crate::surface::{SubpixelMode, SurfaceBuilder, SurfaceIndex, SurfaceInfo};
 use crate::transform::{TransformPalette, TransformData};
 use std::sync::Arc;
@@ -114,6 +115,8 @@ pub struct FrameBuilder {
     /// Retained between frames to reuse its allocations.
     #[cfg_attr(feature = "capture", serde(skip))]
     path_tiler: PathTiler,
+    #[cfg_attr(feature = "capture", serde(skip))]
+    stroked_paths: StrokedPathCache,
 }
 
 pub struct FrameBuildingContext<'a> {
@@ -167,6 +170,7 @@ pub struct FrameBuildingState<'a> {
     pub cmd_buffers: &'a mut CommandBufferList,
     pub clip_tree: &'a ClipTree,
     pub frame_gpu_data: &'a mut GpuBufferBuilder,
+    pub stroked_paths: &'a mut StrokedPathCache,
     /// Whether primitives can use `QuadRenderStrategy::Path`.
     pub path_rendering_enabled: bool,
     /// Whether quad primitives can only apply rounded rectangle clips with a
@@ -276,6 +280,7 @@ impl FrameBuilder {
             composite_state_prealloc: CompositeStatePreallocator::default(),
             plane_splitters: Vec::new(),
             path_tiler: PathTiler::new(),
+            stroked_paths: StrokedPathCache::new(),
         }
     }
 
@@ -621,6 +626,7 @@ impl FrameBuilder {
             cmd_buffers,
             clip_tree: &scene.clip_tree,
             frame_gpu_data,
+            stroked_paths: &mut self.stroked_paths,
             image_dependencies: FastHashMap::default(),
             picture_scratch_handles: &mut picture_scratch_handles,
             path_rendering_enabled: !debug_flags.contains(DebugFlags::DISABLE_DIRECT_PATH_FILL),
@@ -786,6 +792,7 @@ impl FrameBuilder {
 
         let mut cmd_buffers = CommandBufferList::new();
 
+        self.stroked_paths.begin_frame();
         self.build_layer_screen_rects_and_cull_layers(
             scene,
             present,
@@ -807,6 +814,7 @@ impl FrameBuilder {
             &frame_memory,
             profile,
         );
+        self.stroked_paths.end_frame();
 
         self.render_minimap(&mut scratch.primitive, &spatial_tree, minimap_data);
 

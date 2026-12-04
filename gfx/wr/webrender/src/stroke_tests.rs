@@ -970,3 +970,64 @@ fn stroke_path_to_fill_applies_the_style() {
     assert_eq!(areas.len(), 1);
     assert!((areas[0] - 1100.0).abs() < 1e-3, "{:?}", areas);
 }
+
+#[test]
+fn stroked_path_cache() {
+    use crate::intern::ItemUid;
+
+    let mut builder = PathBuilder::new();
+    builder.begin(point(0.0, 0.0));
+    builder.quadratic_bezier_to(point(50.0, 100.0), point(100.0, 0.0));
+    builder.end(false);
+    let path = builder.build();
+    let uid = ItemUid::from_counter(1);
+    let style = StrokeStyle {
+        width: 10.0,
+        line_cap: LineCap::Round,
+        line_join: LineJoin::Round,
+        miter_limit: 4.0,
+    };
+
+    let mut cache = StrokedPathCache::new();
+    cache.begin_frame();
+    let a = cache.get_or_stroke(uid, &path, &style, 1.0);
+    let b = cache.get_or_stroke(uid, &path, &style, 1.0);
+    assert_eq!(a, b);
+    assert_eq!(cache.len(), 1);
+
+    // A larger scale gives a finer approximation, in a separate entry.
+    let fine = cache.get_or_stroke(uid, &path, &style, 8.0);
+    assert!(fine.iter().count() > a.iter().count());
+    assert_eq!(cache.len(), 2);
+    cache.end_frame();
+
+    // Entries expire after STROKED_PATH_MAX_AGE frames without being used.
+    for _ in 0..(STROKED_PATH_MAX_AGE - 1) {
+        cache.begin_frame();
+        cache.get_or_stroke(uid, &path, &style, 1.0);
+        cache.end_frame();
+    }
+    assert_eq!(cache.len(), 2);
+    cache.begin_frame();
+    cache.end_frame();
+    assert_eq!(cache.len(), 1);
+    for _ in 0..STROKED_PATH_MAX_AGE {
+        cache.begin_frame();
+        cache.end_frame();
+    }
+    assert_eq!(cache.len(), 0);
+}
+
+#[test]
+fn quantized_scales() {
+    for scale in [0.01f32, 0.3, 0.8, 1.0, 1.1, 2.0, 3.7, 100.0, 1.0e6] {
+        let q = quantize_scale(scale);
+        assert!(q >= scale * 0.9999 && q <= scale * 1.2501, "{} -> {}", scale, q);
+        // Scales that quantize to the same value share the cached outline.
+        assert_eq!(quantize_scale(q * 0.99), q, "{}", scale);
+    }
+
+    for scale in [0.0, -1.0, f32::NAN, f32::INFINITY] {
+        assert_eq!(quantize_scale(scale), 1.0, "{}", scale);
+    }
+}

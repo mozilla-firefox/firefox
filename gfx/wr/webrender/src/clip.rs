@@ -113,7 +113,7 @@ use crate::render_task_graph::RenderTaskGraphBuilder;
 use crate::resource_cache::{ImageRequest, ResourceCache};
 use crate::space::{SpaceMapper, SpaceSnapper};
 use crate::space::SnapRounding;
-use crate::stroke::{stroke_path_to_fill, StrokeToFillOptions};
+use crate::stroke::StrokedPathCache;
 use crate::util::{extract_inner_rect_safe, project_rect, MatrixHelpers, MaxRect, ScaleOffset};
 use euclid::approxeq::ApproxEq;
 use std::{iter, ops, mem};
@@ -1487,6 +1487,27 @@ impl ClipChainInstance {
     }
 }
 
+/// The largest of the x and y scales of the transform from the space of
+/// `spatial_node_index` to the device pixels of the raster space.
+fn device_scale(
+    spatial_node_index: SpatialNodeIndex,
+    raster_spatial_node_index: SpatialNodeIndex,
+    device_pixel_scale: DevicePixelScale,
+    spatial_tree: &SpatialTree,
+) -> f32 {
+    let raster = raster_spatial_node_index;
+    let (sx, sy) = if spatial_tree.can_get_relative_transform(spatial_node_index, raster) {
+        spatial_tree.get_relative_transform(spatial_node_index, raster).scale_factors()
+    } else if spatial_tree.can_get_relative_transform(raster, spatial_node_index) {
+        let (sx, sy) = spatial_tree.get_relative_transform(raster, spatial_node_index).scale_factors();
+        (1.0 / sx, 1.0 / sy)
+    } else {
+        (1.0, 1.0)
+    };
+
+    sx.max(sy) * device_pixel_scale.0
+}
+
 impl ClipStore {
     pub fn new() -> Self {
         ClipStore {
@@ -1528,8 +1549,19 @@ impl ClipStore {
         surface: &SurfaceInfo,
         interned_clips: &ClipDataStore,
         dl_stores: &DlStores,
+        spatial_tree: &SpatialTree,
+        stroked_paths: &mut StrokedPathCache,
     ) {
-        self.fill_quad_clips_from_range(dest, clip_chain.clips_range, interned_clips, dl_stores);
+        self.fill_quad_clips_from_range(
+            dest,
+            clip_chain.clips_range,
+            interned_clips,
+            dl_stores,
+            surface.raster_spatial_node_index,
+            surface.device_pixel_scale,
+            spatial_tree,
+            stroked_paths,
+        );
 
         dest.set_bounds(
             clip_chain.local_clip_rect,
@@ -1548,22 +1580,42 @@ impl ClipStore {
         range: ClipNodeRange,
         interned_clips: &ClipDataStore,
         dl_stores: &DlStores,
+        raster_spatial_node_index: SpatialNodeIndex,
+        device_pixel_scale: DevicePixelScale,
+        spatial_tree: &SpatialTree,
+        stroked_paths: &mut StrokedPathCache,
     ) {
         dest.clear();
 
         for instance in &self.clip_node_instances[range.to_range()] {
-            self.push_quad_clip(dest, instance, interned_clips, dl_stores);
+            self.push_quad_clip(
+                dest,
+                instance,
+                interned_clips,
+                dl_stores,
+                raster_spatial_node_index,
+                device_pixel_scale,
+                spatial_tree,
+                stroked_paths,
+            );
         }
     }
 
     /// Resolve a single clip node instance and append it to a `QuadClipStack`.
     /// For the mask paths that pick out a subset of a clip chain.
+    ///
+    /// Stroke clips are converted into fills, at a precision that depends on
+    /// the raster space the stack is rasterized in.
     pub fn push_quad_clip(
         &self,
         dest: &mut QuadClipStack,
         instance: &ClipNodeInstance,
         interned_clips: &ClipDataStore,
         dl_stores: &DlStores,
+        raster_spatial_node_index: SpatialNodeIndex,
+        device_pixel_scale: DevicePixelScale,
+        spatial_tree: &SpatialTree,
+        stroked_paths: &mut StrokedPathCache,
     ) {
         let uid = interned_clips.uid(instance.handle).get_uid();
 
@@ -1623,10 +1675,21 @@ impl ClipStore {
             ClipItemKind::Stroke { path, ref style, origin } => {
                 // The quad clip stack only knows about fills, so the stroke is
                 // converted into the path of its outline.
-                match dl_stores.path.get(instance.handle.sibling(path.slot())) {
+                let path_handle = instance.handle.sibling(path.slot());
+                match dl_stores.path.get(path_handle) {
                     Some(path) => dest.push_path(
                         instance.clip_rect,
-                        stroke_path_to_fill(path, style, StrokeToFillOptions::DEFAULT_TOLERANCE),
+                        stroked_paths.get_or_stroke(
+                            dl_stores.path.uid(path_handle),
+                            path,
+                            style,
+                            device_scale(
+                                instance.spatial_node_index,
+                                raster_spatial_node_index,
+                                device_pixel_scale,
+                                spatial_tree,
+                            ),
+                        ),
                         FillRule::Nonzero,
                         origin,
                         instance.spatial_node_index,
