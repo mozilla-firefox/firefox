@@ -140,6 +140,8 @@ nsresult ShowAlertWithCleanup(nsIAlertNotification* aAlert,
 nsresult RemovePermission(nsIPrincipal* aPrincipal);
 nsresult OpenSettings(nsIPrincipal* aPrincipal);
 
+nsresult DisableWhenClosed(nsIPrincipal* aPrincipal);
+
 enum class NotificationStatusChange { Shown, Closed };
 nsresult AdjustPushQuota(nsIPrincipal* aPrincipal,
                          NotificationStatusChange aChange);

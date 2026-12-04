@@ -83,6 +83,10 @@ class AlertCaptureCallbacks final : public nsIAlertCallbacks {
     return mCallbacks ? mCallbacks->OnAlertDisable() : NS_OK;
   }
 
+  NS_IMETHOD OnAlertDisableWhenClosed() override {
+    return mCallbacks ? mCallbacks->OnAlertDisableWhenClosed() : NS_OK;
+  }
+
  private:
   ~AlertCaptureCallbacks() = default;
 
@@ -227,6 +231,11 @@ class AlertObserverToCallbacks : public nsIAlertCallbacks {
 
   NS_IMETHOD OnAlertDisable() override {
     return mObserver->Observe(nullptr, "alertdisablecallback", mCookie.get());
+  }
+
+  NS_IMETHOD OnAlertDisableWhenClosed() override {
+    return mObserver->Observe(nullptr, "alertdisablewhenclosedcallback",
+                              mCookie.get());
   }
 
  private:
