@@ -164,7 +164,15 @@ NS_IMETHODIMP Http3ConnectUDPStream::InitWithAddress(
 }
 
 NS_IMETHODIMP Http3ConnectUDPStream::Close() {
+  // Closed from the inner connection's side, for example when an endpoint
+  // loses the race. The outer session still has this stream registered, and
+  // would route the proxy's response to it if that arrives later.
+  RefPtr<Http3SessionBase> session = mSession;
+  RefPtr<nsAHttpTransaction> transaction = mTransaction;
   Close(NS_ERROR_ABORT);
+  if (session) {
+    session->ForgetTunnelStream(this, transaction);
+  }
   return NS_OK;
 }
 

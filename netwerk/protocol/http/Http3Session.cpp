@@ -470,12 +470,14 @@ void Http3Session::Shutdown() {
   }
   mWebTransportSessions.Clear();
 
-  for (const auto& stream : mTunnelStreams) {
+  // Closing a stream can end in ForgetTunnelStream, which takes it out of
+  // mTunnelStreams, so walk a copy.
+  nsTArray<RefPtr<Http3StreamBase>> tunnelStreams = std::move(mTunnelStreams);
+  for (const auto& stream : tunnelStreams) {
     stream->Close(NS_ERROR_ABORT);
     ForgetStreamQueueMembership(stream);
     mStreamIdHash.Remove(stream->StreamId());
   }
-  mTunnelStreams.Clear();
 
   for (const auto& stream : mWebTransportStreams) {
     stream->Close(NS_ERROR_ABORT);
@@ -1177,7 +1179,7 @@ nsresult Http3Session::ProcessEvents() {
                  " streamId=0x%" PRIx64,
                  id));
             RefPtr<Http3StreamBase> stream = mStreamIdHash.Get(id);
-            if (!stream) {
+            if (!stream || stream->Done()) {
               LOG(
                   ("Http3Session::ProcessEvents - ConnectUdp Session - "
                    "stream not found "
@@ -2584,6 +2586,34 @@ void Http3Session::CloseStream(Http3StreamBase* aStream, nsresult aResult) {
   CloseStreamInternal(aStream, aResult);
 }
 
+void Http3Session::ForgetTunnelStream(Http3StreamBase* aStream,
+                                      nsAHttpTransaction* aTransaction) {
+  MOZ_ASSERT(OnSocketThread(), "not on socket thread");
+  LOG(("Http3Session::ForgetTunnelStream %p %p", this, aStream));
+  if (aStream->HasStreamId()) {
+    mStreamIdHash.Remove(aStream->StreamId());
+  }
+  if (aTransaction) {
+    mStreamTransactionHash.Remove(aTransaction);
+  }
+  mTunnelStreams.RemoveElement(aStream);
+  // A candidate that lost while waiting for stream credit is still queued.
+  RemoveStreamFromQueues(aStream);
+  // Tell the proxy as well, or it keeps the session and its UDP socket until
+  // this whole connection closes.
+  if (aStream->HasStreamId() && !IsClosing() &&
+      NS_SUCCEEDED(
+          mHttp3Connection->CloseConnectUdp(aStream->StreamId(), 0, ""_ns)) &&
+      mUdpConn) {
+    (void)mUdpConn->ForceSendNow();
+  }
+  // As CloseStreamInternal: this may have been the last stream standing.
+  if ((mShouldClose || mGoawayReceived) && HasNoActiveStreams() &&
+      !IsClosing()) {
+    Close(NS_OK);
+  }
+}
+
 void Http3Session::CloseStreamInternal(Http3StreamBase* aStream,
                                        nsresult aResult) {
   LOG3(("Http3Session::CloseStreamInternal %p %p 0x%" PRIx32, this, aStream,
@@ -2627,8 +2657,10 @@ void Http3Session::CloseStreamInternal(Http3StreamBase* aStream,
   // Close(NS_OK) implies that the NeqoHttp3Conn will be closed, so we can only
   // do this when there is no Http3Steeam, WebTransportSession and
   // WebTransportStream.
-  if ((mShouldClose || mGoawayReceived) && HasNoActiveStreams()) {
-    MOZ_ASSERT(!IsClosing());
+  // Closing the stream can have ended in ForgetTunnelStream, which closes the
+  // session on the same condition.
+  if ((mShouldClose || mGoawayReceived) && HasNoActiveStreams() &&
+      !IsClosing()) {
     Close(NS_OK);
   }
 }
