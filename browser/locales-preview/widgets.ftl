@@ -218,18 +218,6 @@ widget-generation-error-policy =
     .heading = We can’t help with this request
     .message = Try asking something else.
 
-## Operating system notification shown when a custom widget is ready or can’t be
-## created while the Custom Widgets sidebar is closed. Clicking the notification
-## opens the sidebar. Script reads .title and .body and shows them as the title
-## and text of the notification. Keep .title short, as some systems cut it off.
-
-custom-widgets-notification-created =
-    .title = Your widget is ready
-    .body = Open Custom Widgets to see it.
-custom-widgets-notification-failed =
-    .title = Your widget couldn’t be created
-    .body = Open Custom Widgets to try again.
-
 ## Prompt shown in Widget Studio when nobody is signed in.
 
 widget-studio-sign-in-title = Sign in to create custom widgets
