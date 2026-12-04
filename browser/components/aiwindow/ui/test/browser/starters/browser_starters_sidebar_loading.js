@@ -140,6 +140,65 @@ describe("sidebar conversation starter prompts", () => {
     });
   });
 
+  describe("when switching tabs while another tab's reply is pending", () => {
+    let secondTab;
+    afterEach(async () => {
+      if (secondTab) {
+        BrowserTestUtils.removeTab(secondTab);
+      }
+    });
+
+    it("should load starter prompts for the empty tab", async () => {
+      await navigateTo("https://example.com", gAiWindow);
+      const firstTab = gAiWindow.gBrowser.selectedTab;
+      await TestUtils.waitForCondition(
+        () => getSidebarPromptButtons(gAiWindow).includes("prompt 1"),
+        "First set of prompts should be rendered"
+      );
+
+      // Navigate tab 1 in the background before switching back to it, so it
+      // needs an uncached starter request.
+      secondTab = await BrowserTestUtils.openNewForegroundTab({
+        gBrowser: gAiWindow.gBrowser,
+        opening: "https://example.net",
+        waitForLoad: true,
+      });
+      const firstTabLoaded = BrowserTestUtils.browserLoaded(
+        firstTab.linkedBrowser
+      );
+      BrowserTestUtils.startLoadingURIString(
+        firstTab.linkedBrowser,
+        "https://example.org"
+      );
+      await firstTabLoaded;
+
+      const sidebarBrowser =
+        gAiWindow.document.getElementById("ai-window-browser");
+      await typeInSmartbar(sidebarBrowser, "Hello world");
+      await submitSmartbar(sidebarBrowser);
+      const { respond } = await mock.mockEngineManager.captureRequest({
+        purpose: "chat",
+      });
+      const aiWindow =
+        sidebarBrowser.contentDocument.querySelector("ai-window");
+      Assert.ok(aiWindow.isGenerating, "Tab 2's reply is pending");
+
+      const requestCountBeforeSwitch = mock.requestCount;
+      await BrowserTestUtils.switchTab(gAiWindow.gBrowser, firstTab);
+      await TestUtils.waitForCondition(
+        () => mock.requestCount > requestCountBeforeSwitch,
+        "Switching to tab 1 should request starter prompts"
+      );
+      Assert.ok(aiWindow.isGenerating, "Tab 2's reply is still pending");
+
+      respond("Hi");
+      await TestUtils.waitForCondition(
+        () => !aiWindow.isGenerating,
+        "Tab 2's reply should finish"
+      );
+    });
+  });
+
   it("should cancel the latest starter load after an older load finishes", async () => {
     await navigateTo("https://example.com", gAiWindow);
     await TestUtils.waitForCondition(
