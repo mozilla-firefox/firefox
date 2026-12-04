@@ -104,10 +104,22 @@
     box-shadow: var(--box-shadow-level-4);
 
     .solitaire-frame {
+      /* Unitless so aspect-ratio can use them directly; multiply by 1px for a length. */
+      --solitaire-game-ratio-width: 1008;
+      --solitaire-game-ratio-height: 616;
+
       flex: none;
+      block-size: auto;
+      aspect-ratio: var(--solitaire-game-ratio-width) / var(--solitaire-game-ratio-height);
       /* stylelint-disable stylelint-plugin-mozilla/use-design-tokens */
-      inline-size: min(950px, 90vw);
-      block-size: min(600px, calc(90vh - 5rem));
+      /* Show the game at its full size, but shrink it to fit the window's
+       * width or height, leaving 5rem for the dialog's padding and close button. */
+      inline-size: min(
+        var(--solitaire-game-ratio-width) * 1px,
+        90vw,
+        (90vh - 5rem) * var(--solitaire-game-ratio-width) / var(--solitaire-game-ratio-height)
+      );
+      min-inline-size: min(var(--solitaire-game-ratio-width) * 0.5px, 90vw);
       /* stylelint-enable stylelint-plugin-mozilla/use-design-tokens */
     }
   }
