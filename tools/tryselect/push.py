@@ -263,6 +263,14 @@ def get_try_project(remote):
         return github_repo.rsplit("/", 1)[-1]
 
 
+def get_treeherder_repo(remote):
+    """Return the Treeherder repo a push to ``remote`` shows up in, or None."""
+    if _is_hg_try(remote):
+        return get_try_repo(vcs.path)
+    if (github_repo := get_github_repo(remote)) in TREEHERDER_GITHUB_REMOTES:
+        return github_repo.rsplit("/", 1)[-1]
+
+
 def get_github_repo(remote):
     """Return the ``owner/repo`` of a GitHub remote, or None if not on GitHub."""
     if remote_url := vcs.get_remote_url(remote, push=True):
@@ -281,8 +289,9 @@ def _is_hg_try(remote):
     return HG_TRY_URL in remote
 
 
-def _is_git_try(remote):
-    return not _is_hg_try(remote)
+def should_push_to_vcs(remote):
+    """Return whether a push to ``remote`` bypasses Lando."""
+    return MACH_TRY_PUSH_TO_VCS or not _is_hg_try(remote)
 
 
 def check_tree_status(remote):
@@ -390,7 +399,7 @@ def push_to_try(
         sys.exit(1)
 
     # Use direct push if explicitly requested or we aren't pushing to hg.mozilla.org/try.
-    push_to_vcs |= MACH_TRY_PUSH_TO_VCS or not _is_hg_try(remote)
+    push_to_vcs = push_to_vcs or should_push_to_vcs(remote)
     check_working_directory(push)
 
     if (
@@ -453,7 +462,7 @@ def push_to_try(
             f"refs/heads/{prefix}/{backing_sha}"
         )
 
-    if _is_git_try(remote) and (try_task_config or {}).get("version") == 2:
+    if not _is_hg_try(remote) and (try_task_config or {}).get("version") == 2:
         # Github reports a null `before` revision for a push that creates the branch,
         # so the decision task can't tell what the push changed. Record the real base
         # for it.
@@ -490,14 +499,12 @@ def push_to_try(
                 allow_log_capture=allow_log_capture,
                 remote=remote,
             )
-            if rev and (github_repo := get_github_repo(remote)) in (
-                TREEHERDER_GITHUB_REMOTES
-            ):
-                repo_name = github_repo.rsplit("/", 1)[-1]
+            if rev and (repo_name := get_treeherder_repo(remote)):
                 treeherder_url = TREEHERDER_REVISION_URL.format(
                     repo_name=repo_name, revision=rev
                 )
                 print(f"\nView push in Treeherder:\n {treeherder_url}")
+            return {"revision": rev}
         else:
             try_repo = get_try_repo(vcs.path)
             push_data = push_to_lando_try(

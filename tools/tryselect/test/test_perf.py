@@ -10,12 +10,14 @@ from unittest import mock
 
 import mozunit
 import pytest
+from tryselect import push
 from tryselect.selectors import perf as perf_selector
 from tryselect.selectors.perf import (
     MAX_PERF_TASKS,
     InvalidCategoryException,
     InvalidRegressionDetectorQuery,
     PerfParser,
+    UnsupportedRepoException,
     run,
 )
 from tryselect.selectors.perf_preview import plain_display
@@ -1209,6 +1211,7 @@ def test_full_run(options, call_counts, log_ind, expected_log_message):
 
         fzf.side_effect = fzf_side_effects
         ccr.return_value = options.get("cached_revision", None)
+        ptt.return_value = None
 
         options["push_to_vcs"] = True
         with category_reset():
@@ -1254,8 +1257,11 @@ def test_full_run_lando(
     mock_push_to_lando_try, options, call_counts, log_ind, expected_log_message
 ):
     with mock_push_to_lando_try as ptt_lando, mock.patch(
-        "tryselect.selectors.perf.push_to_try"
-    ) as ptt, mock.patch("tryselect.selectors.perf.run_fzf") as fzf, mock.patch(
+        "tryselect.selectors.perf.should_push_to_vcs",
+        return_value=False,
+    ), mock.patch("tryselect.selectors.perf.push_to_try") as ptt, mock.patch(
+        "tryselect.selectors.perf.run_fzf"
+    ) as fzf, mock.patch(
         "tryselect.selectors.perf.get_repository_object", new=mock.MagicMock()
     ), mock.patch(
         "tryselect.selectors.perf.LogProcessor.revision",
@@ -2193,6 +2199,124 @@ def test_worker_override_new_only(
     assert base_config.get("worker-overrides") == expected_base_overrides
     assert check_cache.call_count == expected_cache_calls
     assert save_cache.call_count == expected_cache_calls
+
+
+def test_perf_push_to_try_uses_returned_revisions():
+    with mock.patch("tryselect.selectors.perf.get_repository_object"), mock.patch(
+        "tryselect.selectors.perf.PerfParser.get_revisions_to_run",
+        return_value=("base", "new"),
+    ), mock.patch(
+        "tryselect.selectors.perf.PerfParser.check_cached_revision", return_value=None
+    ), mock.patch(
+        "tryselect.selectors.perf.PerfParser.save_revision_treeherder"
+    ), mock.patch(
+        "tryselect.selectors.perf.push_to_try",
+        side_effect=[{"revision": "basesha"}, {"revision": "newsha"}],
+    ) as ptt, mock.patch(
+        "tryselect.selectors.perf.generate_try_task_config"
+    ), mock.patch.object(PerfParser, "push_info", PerfPushInfo(framework=1)):
+        PerfParser.perf_push_to_try(
+            ["task"],
+            [],
+            [],
+            {"try_task_config": {}},
+            False,
+            False,
+            [],
+            "BasePerfComparator",
+            [],
+            None,
+            True,
+            None,
+        )
+
+        assert ptt.call_count == 2
+        assert PerfParser.push_info.base_revision == "basesha"
+        assert PerfParser.push_info.new_revision == "newsha"
+        assert "Perf base revision=basesha" in ptt.call_args[0][1]
+
+
+@pytest.mark.parametrize(
+    "remote, push_to_vcs, expected_push_to_vcs, expected_repo, expected_try_run",
+    [
+        pytest.param(
+            "https://github.com/mozilla-firefox/firefox-dev",
+            False,
+            True,
+            "firefox-dev",
+            "https://treeherder.mozilla.org/jobs?repo=firefox-dev&revision=newsha",
+            id="firefox-dev",
+        ),
+        pytest.param(
+            "ssh://hg.mozilla.org/try",
+            False,
+            False,
+            "try",
+            "https://treeherder.mozilla.org/jobs?repo=try&landoInstance=lando&landoCommitID=2",
+            id="hg-lando",
+        ),
+        pytest.param(
+            "ssh://hg.mozilla.org/try",
+            True,
+            True,
+            "try",
+            "https://treeherder.mozilla.org/jobs?repo=try&revision=newsha",
+            id="hg-direct",
+        ),
+    ],
+)
+def test_run_resolves_try_remote(
+    remote, push_to_vcs, expected_push_to_vcs, expected_repo, expected_try_run
+):
+    def fake_run(**kwargs):
+        PerfParser.push_info.base_revision = "basesha"
+        PerfParser.push_info.new_revision = "newsha"
+        PerfParser.push_info.lando_instance = "lando"
+        PerfParser.push_info.base_lando_commit_id = 1
+        PerfParser.push_info.new_lando_commit_id = 2
+
+    push.vcs.get_remote_url.return_value = None
+    push._is_hg_try.cache_clear()
+    with mock.patch("tryselect.push.MACH_TRY_PUSH_TO_VCS", False), mock.patch(
+        "tryselect.selectors.perf.get_try_remote", return_value=remote
+    ), mock.patch(
+        "tryselect.selectors.perf.PerfParser.run", side_effect=fake_run
+    ) as perf_run, mock.patch(
+        "tryselect.selectors.perf.PerfParser.check_cached_revision"
+    ), mock.patch("tryselect.selectors.perf.print") as perf_print, mock.patch.object(
+        PerfParser, "push_info", PerfPushInfo(framework=1)
+    ):
+        run(push_to_vcs=push_to_vcs)
+
+        assert perf_run.call_args.kwargs["push_to_vcs"] == expected_push_to_vcs
+        assert PerfParser.push_info.repo == expected_repo
+    push._is_hg_try.cache_clear()
+
+    output = "".join(c.args[0] for c in perf_print.call_args_list)
+    if expected_push_to_vcs:
+        assert (
+            "https://perf.compare/compare-results?baseRev=basesha&newRev=newsha&"
+            f"baseRepo={expected_repo}&newRepo={expected_repo}&framework=1"
+        ) in output
+    assert f"Local revision's try run: {expected_try_run}\n" in output
+
+
+def test_run_rejects_unsupported_try_remote():
+    push.vcs.get_remote_url.return_value = None
+    push._is_hg_try.cache_clear()
+    with mock.patch("tryselect.push.MACH_TRY_PUSH_TO_VCS", False), mock.patch(
+        "tryselect.selectors.perf.get_try_remote",
+        return_value="https://github.com/someone/firefox",
+    ), mock.patch(
+        "tryselect.selectors.perf.PerfParser.run"
+    ) as perf_run, mock.patch.object(
+        PerfParser, "push_info", PerfPushInfo(framework=1)
+    ):
+        with pytest.raises(UnsupportedRepoException):
+            run()
+    push._is_hg_try.cache_clear()
+
+    perf_run.assert_not_called()
 
 
 if __name__ == "__main__":

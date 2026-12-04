@@ -14,6 +14,7 @@ class PerfPushInfo:
         base_lando_commit_id=None,
         new_lando_commit_id=None,
         framework=None,
+        repo="try",
     ):
         self.base_revision = base_revision
         self.new_revision = new_revision
@@ -21,6 +22,7 @@ class PerfPushInfo:
         self.base_lando_commit_id = base_lando_commit_id
         self.new_lando_commit_id = new_lando_commit_id
         self.framework = framework
+        self.repo = repo
         self.finished_run = False
 
     @property
@@ -70,6 +72,8 @@ class PerfPushInfo:
         return (
             self.base_revision,
             self.new_revision,
+            self.repo,
+            self.repo,
             self.framework,
         )
 
