@@ -58,6 +58,17 @@ export class MarketSuggestions extends RealtimeSuggestProvider {
     };
   }
 
+  enable(enabled) {
+    super.enable(enabled);
+
+    if (enabled) {
+      Services.obs.addObserver(this, "intl:app-locales-changed");
+    } else {
+      Services.obs.removeObserver(this, "intl:app-locales-changed");
+      this.#clearCachedFormats();
+    }
+  }
+
   getViewTemplateForDescriptionTop(_item, index) {
     return [
       {
@@ -132,6 +143,34 @@ export class MarketSuggestions extends RealtimeSuggestProvider {
       imageUri = arrowImageUri;
     }
 
+    let lastPrice = item.last_price;
+    if (item.last_price_details?.value && item.last_price_details?.currency) {
+      let format = this.#getOrInsertCurrencyFormat(
+        item.last_price_details.currency
+      );
+      if (format) {
+        lastPrice = format.format(item.last_price_details.value);
+      }
+    }
+
+    let todaysChangePerc = item.todays_change_perc;
+    if (!isNaN(changePercent)) {
+      if (!this.#percentFormat) {
+        this.#percentFormat = new Intl.NumberFormat(
+          lazy.UrlbarShared.locale(),
+          {
+            style: "percent",
+            signDisplay: "exceptZero",
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2,
+          }
+        );
+      }
+      // Unfortunately percent-style formatting multiplies the value by 100 and
+      // there's no way to prevent it, so divide by 100 first.
+      todaysChangePerc = this.#percentFormat.format(changePercent / 100);
+    }
+
     return {
       [`item_${index}`]: {
         attributes: {
@@ -155,14 +194,44 @@ export class MarketSuggestions extends RealtimeSuggestProvider {
         textContent: item.ticker,
       },
       [`todays_change_perc_${index}`]: {
-        textContent: `${item.todays_change_perc}%`,
+        textContent: todaysChangePerc,
       },
       [`last_price_${index}`]: {
-        textContent: item.last_price,
+        textContent: lastPrice,
       },
       [`exchange_${index}`]: {
         textContent: item.exchange,
       },
     };
   }
+
+  observe = (_subject, topic, _data) => {
+    switch (topic) {
+      case "intl:app-locales-changed":
+        this.#clearCachedFormats();
+        break;
+    }
+  };
+
+  #getOrInsertCurrencyFormat(currency) {
+    let format = null;
+    if (!this.#currencyFormats.has(currency)) {
+      try {
+        format = new Intl.NumberFormat(lazy.UrlbarShared.locale(), {
+          currency,
+          style: "currency",
+        });
+      } catch {}
+      this.#currencyFormats.set(currency, format);
+    }
+    return this.#currencyFormats.get(currency);
+  }
+
+  #clearCachedFormats() {
+    this.#currencyFormats.clear();
+    this.#percentFormat = null;
+  }
+
+  #currencyFormats = new Map();
+  #percentFormat;
 }

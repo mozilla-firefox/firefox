@@ -20,6 +20,11 @@ const TEST_MERINO_SINGLE = [
             ticker: "AAPL",
             todays_change_perc: "-0.54",
             last_price: "$181.98 USD",
+            last_price_details: {
+              value: "181.98",
+              currency: "USD",
+            },
+            exchange: "NYSE",
           },
         ],
       },
@@ -251,6 +256,11 @@ function marketResult() {
           ticker: "AAPL",
           todays_change_perc: "-0.54",
           last_price: "$181.98 USD",
+          last_price_details: {
+            value: "181.98",
+            currency: "USD",
+          },
+          exchange: "NYSE",
         },
       ],
       dynamicType: "realtime-market",
