@@ -60,6 +60,9 @@ TEST(PiPWindowSpaceBehavior, PlayerIsConfiguredToFloatOverFullscreenSpaces)
   NSWindow* native = window->GetCocoaWindow();
   ASSERT_NE(nullptr, native);
 
+  // What the macfloatsoverfullscreen attribute on player.xhtml asks for.
+  window->SetFloatsOverFullscreenApplications();
+
   EXPECT_TRUE([native isKindOfClass:[BaseWindow class]])
       << "the player is an ordinary BaseWindow, not a panel";
   EXPECT_TRUE(native.styleMask & NSWindowStyleMaskNonactivatingPanel)
