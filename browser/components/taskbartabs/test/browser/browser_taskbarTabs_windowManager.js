@@ -28,6 +28,24 @@ const userContextId2 = 1;
 const taskbarTab2 = createTaskbarTab(registry, url2, userContextId2);
 const id2 = taskbarTab2.id;
 
+// TODO (Bug 1938594): SessionStore throws when a tab moves to a new window
+// before it loads, so wait for the load first
+async function addLoadedTab(aUrl) {
+  let tab = BrowserTestUtils.addTab(window.gBrowser, aUrl);
+  await BrowserTestUtils.browserLoaded(tab.linkedBrowser);
+  return tab;
+}
+
+async function waitForTabLoaded(aTab) {
+  let browser = aTab.linkedBrowser;
+  await TestUtils.waitForCondition(
+    () =>
+      !browser.webProgress.isLoadingDocument &&
+      browser.currentURI.spec !== "about:blank",
+    "Waiting for the tab to load"
+  );
+}
+
 add_task(async function test_count_for_id() {
   const wm = new TaskbarTabsWindowManager();
   let testWindowCount = (aCount1, aCount2) => {
@@ -63,7 +81,7 @@ add_task(async function test_count_for_id() {
 
   testWindowCount(2, 1);
 
-  let tab1_adopted = await BrowserTestUtils.addTab(window.gBrowser, url1.spec);
+  let tab1_adopted = await addLoadedTab(url1.spec);
   windowPromise = BrowserTestUtils.waitForNewWindow();
   await wm.replaceTabWithWindow(taskbarTab1, tab1_adopted);
   let win4 = await windowPromise;
@@ -121,6 +139,7 @@ add_task(async function test_user_context_id() {
     let tab = (await tabOpenPromise).target;
     win = tab.documentGlobal;
     checkUserContextId(win, taskbarTab);
+    await waitForTabLoaded(tab);
 
     windowPromise = BrowserTestUtils.waitForNewWindow();
     await wm.replaceTabWithWindow(taskbarTab, tab);
@@ -280,7 +299,7 @@ add_task(async function test_window_class() {
   checkWindowAssociatedApp(taskbarTab1, winOpen);
   await BrowserTestUtils.closeWindow(winOpen);
 
-  let tab1_adopted = await BrowserTestUtils.addTab(window.gBrowser, url1.spec);
+  let tab1_adopted = await addLoadedTab(url1.spec);
   let winReplace = await wm.replaceTabWithWindow(taskbarTab1, tab1_adopted);
   is(
     TaskbarTabsUtils.getTaskbarTabIdFromWindow(winReplace),
@@ -311,7 +330,7 @@ add_task(async function test_aumid_set_before_shown() {
   );
   await BrowserTestUtils.closeWindow(winOpen);
 
-  let tab = await BrowserTestUtils.addTab(window.gBrowser, url1.spec);
+  let tab = await addLoadedTab(url1.spec);
   let { win: winReplace, aumid: aumidReplace } = await getAumidWhenShown(() =>
     wm.replaceTabWithWindow(taskbarTab1, tab)
   );
@@ -447,7 +466,7 @@ add_task(async function testTaskbarTabCount() {
   await BrowserTestUtils.closeWindow(window1);
   is(await count(), 1, "window count decreases on first close");
 
-  const addedTab = BrowserTestUtils.addTab(gBrowser, url1.spec);
+  const addedTab = await addLoadedTab(url1.spec);
   const window3 = await TaskbarTabs.replaceTabWithWindow(taskbarTab1, addedTab);
   is(await count(), 2, "window count increases on replace");
 
@@ -483,7 +502,7 @@ add_task(async function testLinuxWindowIconSet() {
   let win = await wm.openWindow(taskbarTab1);
   await check(win, "openWindow");
 
-  let tab = BrowserTestUtils.addTab(window.gBrowser, url1.spec);
+  let tab = await addLoadedTab(url1.spec);
   win = await wm.replaceTabWithWindow(taskbarTab1, tab);
   await check(win, "replaceTabWithWindow");
 }).skip(
@@ -540,7 +559,7 @@ add_task(async function testWindowIconSet() {
   let win = await wm.openWindow(taskbarTab1, img);
   await check(win, "openWindow (explicit)");
 
-  let tab = BrowserTestUtils.addTab(window.gBrowser, url1.spec);
+  let tab = await addLoadedTab(url1.spec);
   win = await wm.replaceTabWithWindow(taskbarTab1, tab, img);
   await check(win, "replaceTabWithWindow (explicit)");
 
