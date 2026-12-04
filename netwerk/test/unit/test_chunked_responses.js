@@ -106,13 +106,13 @@ function completeTest2(request) {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-// Test 3: OK in spite of non-hex digits after size in the length field
+// Test 3: FAIL because of non-hex digits after size in the length field
 
-test_flags[3] = CL_ALLOW_UNKNOWN_CL;
+test_flags[3] = CL_EXPECT_LATE_FAILURE | CL_ALLOW_UNKNOWN_CL;
 
 // eslint-disable-next-line no-unused-vars
 function handler3(metadata, response) {
-  var body = "c junkafter\r\ndata reached\r\n0\r\n\r\n";
+  var body = "c junkafter\r\ndata never reached\r\n0\r\n\r\n";
 
   response.seizePower();
   response.write("HTTP/1.1 200 OK\r\n");
@@ -125,7 +125,7 @@ function handler3(metadata, response) {
 
 // eslint-disable-next-line no-unused-vars
 function completeTest3(request) {
-  Assert.equal(request.status, 0);
+  Assert.equal(request.status, Cr.NS_ERROR_UNEXPECTED);
   run_test_number(4);
 }
 
