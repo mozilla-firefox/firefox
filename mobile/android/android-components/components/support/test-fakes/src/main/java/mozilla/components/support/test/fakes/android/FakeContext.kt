@@ -5,7 +5,7 @@
 // We hit Kotlin warnings (fatal due to Werror) about overriding deprecated methods in this file.
 // This is expected and we can't avoid them since we can't remove the overrides in question until
 // we bump our minimum SDK version to one where the methods no longer exist.
-@file:Suppress("DEPRECATION", "OVERRIDE_DEPRECATION")
+@file:Suppress("OVERRIDE_DEPRECATION")
 
 package mozilla.components.support.test.fakes.android
 
