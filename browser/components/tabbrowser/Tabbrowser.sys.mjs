@@ -385,6 +385,13 @@ export class Tabbrowser {
   static #pendingFindBars = new WeakMap();
 
   /**
+   * Tabs whose find bar had focus when another tab was selected.
+   *
+   * @type {WeakSet<MozTabbrowserTab>}
+   */
+  static #tabsWithFocusedFindBar = new WeakSet();
+
+  /**
    * The timestamp part of the last generated tab group ID, shared by all
    * windows so that group IDs stay unique across them.
    */
@@ -2427,8 +2434,14 @@ export class Tabbrowser {
 
     if (this.isFindBarInitialized(oldTab)) {
       let findBar = this.getCachedFindBar(oldTab);
-      oldTab._findBarFocused =
-        !findBar.hidden && findBar._findField.getAttribute("focused") == "true";
+      if (
+        !findBar.hidden &&
+        findBar._findField.getAttribute("focused") == "true"
+      ) {
+        Tabbrowser.#tabsWithFocusedFindBar.add(oldTab);
+      } else {
+        Tabbrowser.#tabsWithFocusedFindBar.delete(oldTab);
+      }
     }
 
     let activeEl = this.document.activeElement;
@@ -2551,7 +2564,7 @@ export class Tabbrowser {
     if (
       this.documentGlobal.gFindBarInitialized &&
       !this.documentGlobal.gFindBar.hidden &&
-      this.selectedTab._findBarFocused
+      Tabbrowser.#tabsWithFocusedFindBar.has(this.selectedTab)
     ) {
       this.documentGlobal.gFindBar._findField.focus();
       return;
@@ -9096,13 +9109,14 @@ export class Tabbrowser {
   moveTabForward({ metricsContext } = {}) {
     let { selectedTab } = this;
     let selectedTabOrSplitview = selectedTab.splitview || selectedTab;
-    let nextTab = this.tabContainer.findNextTab(
-      selectedTab.splitview?.lastElementChild || selectedTab,
-      {
-        direction: DIRECTION_FORWARD,
-        filter: tab => !tab.hidden && selectedTab.pinned == tab.pinned,
-      }
-    );
+    let startTab =
+      /** @type {MozTabbrowserTab} */ (
+        selectedTab.splitview?.lastElementChild
+      ) || selectedTab;
+    let nextTab = this.tabContainer.findNextTab(startTab, {
+      direction: DIRECTION_FORWARD,
+      filter: tab => !tab.hidden && selectedTab.pinned == tab.pinned,
+    });
     let nextTabOrSplitview = nextTab?.splitview || nextTab;
     if (nextTab) {
       this.#handleTabMove(
@@ -9147,13 +9161,14 @@ export class Tabbrowser {
   moveTabBackward({ metricsContext } = {}) {
     let { selectedTab } = this;
     let selectedTabOrSplitview = selectedTab.splitview || selectedTab;
-    let previousTab = this.tabContainer.findNextTab(
-      selectedTab.splitview?.firstElementChild || selectedTab,
-      {
-        direction: DIRECTION_BACKWARD,
-        filter: tab => !tab.hidden && selectedTab.pinned == tab.pinned,
-      }
-    );
+    let startTab =
+      /** @type {MozTabbrowserTab} */ (
+        selectedTab.splitview?.firstElementChild
+      ) || selectedTab;
+    let previousTab = this.tabContainer.findNextTab(startTab, {
+      direction: DIRECTION_BACKWARD,
+      filter: tab => !tab.hidden && selectedTab.pinned == tab.pinned,
+    });
     let previousTabOrSplitview = previousTab?.splitview || previousTab;
     if (previousTab) {
       this.#handleTabMove(
