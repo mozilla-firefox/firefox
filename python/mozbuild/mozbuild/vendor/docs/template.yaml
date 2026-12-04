@@ -185,6 +185,7 @@ vendoring:
   # control (hg-add) and updates moz.build files with the files that stage added
   # and removed (update-moz-build). The first stage then records the new revision
   # in this file (update-moz-yaml). Later stages use the revision recorded there.
+  # The moz.build and moz.yaml edits are registered with version control too.
   #
   # "patches" is a list of patch files to apply, relative to the directory this
   # file is in. Applied in the order specified, and alphabetically if globbing is

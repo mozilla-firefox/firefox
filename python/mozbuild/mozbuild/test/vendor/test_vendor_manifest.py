@@ -25,8 +25,10 @@ from mozbuild.vendor.host_base import TagNotFound
 from mozbuild.vendor.host_googlesource import GoogleSourceHost
 from mozbuild.vendor.moz_yaml import get_stages
 from mozbuild.vendor.rewrite_mozbuild import (
+    MozBuildFileAlreadyListedException,
     MozBuildFileNotListedException,
     MozBuildRewriteException,
+    add_file_to_moz_build_file,
 )
 from mozbuild.vendor.vendor_manifest import (
     MozBuildUpdateError,
@@ -924,6 +926,101 @@ def test_moz_build_error_still_records_the_revision(stage_repo):
             _vendor(vm, manifest, [0])
 
     assert "  revision: new\n" in (repo / "lib" / "moz.yaml").read_text()
+
+
+@pytest.mark.skipif(shutil.which("git") is None, reason="requires git")
+def test_stage_registers_its_moz_build_edits(stage_repo):
+    """A stage's moz.build edits are registered with version control like its other
+    changes, so a later stage doesn't stage them half-way through its own."""
+    vm, repo = stage_repo
+    manifest = _stage_manifest([{"name": "fetch"}])
+
+    def edit_moz_build(*args):
+        (repo / "lib" / "moz.build").write_text("SOURCES += []\n")
+
+    with mock.patch.object(
+        VendorManifest, "update_moz_build", side_effect=edit_moz_build
+    ):
+        _vendor(vm, manifest, [0])
+
+    def diff(*args):
+        return subprocess.run(
+            ["git", "diff", "--name-only", *args],
+            cwd=repo,
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout.split()
+
+    assert diff() == []
+    assert "lib/moz.build" in diff("--cached")
+
+
+@pytest.mark.parametrize(
+    "moz_build,other_files,listed",
+    [
+        pytest.param(
+            'include("sources.mozbuild")\n\nUNIFIED_SOURCES += lib_sources\n',
+            {"sources.mozbuild": "lib_sources = [\n    'src/a.c',\n]\n"},
+            "lib/sources.mozbuild",
+            id="listed-in-an-included-file",
+        ),
+        pytest.param(
+            'include("sources.mozbuild")\n\nUNIFIED_SOURCES += lib_sources\n',
+            {
+                "sources.mozbuild": 'include("more.mozbuild")\nlib_sources = more\n',
+                "more.mozbuild": 'more = [\n    "src/a.c",  # the alloc functions\n]\n',
+            },
+            "lib/more.mozbuild",
+            id="listed-in-a-file-an-included-file-includes",
+        ),
+        pytest.param(
+            "UNIFIED_SOURCES += lib_sources\n",
+            {"sources.mozbuild": "lib_sources = [\n    'src/a.c',\n]\n"},
+            None,
+            id="file-beside-it-not-included",
+        ),
+        pytest.param(
+            'include("sources.mozbuild")\n\nUNIFIED_SOURCES += lib_sources\n',
+            {
+                "sources.mozbuild": (
+                    "lib_sources = []\n"
+                    "# 'src/a.c',\n"
+                    'SOURCES["src/a.c"].flags += ["-O2"]\n'
+                    'EXCLUDED = ["src/a.c"]\n'
+                )
+            },
+            None,
+            id="mentioned-but-not-listed",
+        ),
+    ],
+)
+def test_add_file_listed_in_an_included_mozbuild_file(
+    tmp_path, monkeypatch, moz_build, other_files, listed
+):
+    """A file a moz.build file lists in a file it includes is already listed, so adding
+    it changes nothing and says so. A file only mentioned (in a comment, by SOURCES
+    flags, in a one-line list), or listed in a file the moz.build doesn't include, still
+    can't be added."""
+    (tmp_path / ".arcconfig").touch()
+    lib = tmp_path / "lib"
+    (lib / "src").mkdir(parents=True)
+    (lib / "moz.build").write_text(moz_build)
+    for name, contents in other_files.items():
+        (lib / name).write_text(contents)
+    monkeypatch.chdir(tmp_path)
+
+    if listed:
+        with pytest.raises(MozBuildFileAlreadyListedException, match=listed):
+            add_file_to_moz_build_file("lib/src/a.c")
+    else:
+        with pytest.raises(MozBuildRewriteException) as error:
+            add_file_to_moz_build_file("lib/src/a.c")
+        assert not isinstance(error.value, MozBuildFileAlreadyListedException)
+
+    assert (lib / "moz.build").read_text() == moz_build
+    for name, contents in other_files.items():
+        assert (lib / name).read_text() == contents
 
 
 @pytest.mark.skipif(shutil.which("git") is None, reason="requires git")

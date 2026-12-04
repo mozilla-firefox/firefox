@@ -142,7 +142,8 @@ Each stage has either a list of `patches` or a list of `actions`. After each
 stage, `mach vendor` registers its changes with version control and adds the
 files the stage added (and removes the ones it removed) in `moz.build` files.
 The first stage then records the new revision in `moz.yaml`; later stages use the
-revision recorded there.
+revision recorded there. The `moz.build` and `moz.yaml` edits are registered with
+version control too.
 
 ### The `fetch` stage
 

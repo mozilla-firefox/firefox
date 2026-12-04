@@ -12,6 +12,8 @@ import stat
 import sys
 import tarfile
 import tempfile
+import urllib.parse
+import urllib.request
 import zipfile
 from collections import defaultdict
 
@@ -28,6 +30,7 @@ from mozbuild.vendor.moz_yaml import (
     stage_patch_patterns,
 )
 from mozbuild.vendor.rewrite_mozbuild import (
+    MozBuildFileAlreadyListedException,
     MozBuildFileNotListedException,
     MozBuildRewriteException,
     add_file_to_moz_build_file,
@@ -402,6 +405,11 @@ class VendorManifest(MozbuildObject):
             else:
                 self.logInfo({}, "Skipping updating the moz.yaml file.")
 
+        if self.should_perform_step("hg-add"):
+            # So the moz.build and moz.yaml edits are registered like the rest of the
+            # stage, rather than by the next stage
+            self.repository.add_remove_files(vendor_dir, yaml_dir)
+
         if moz_build_error:
             raise moz_build_error
 
@@ -539,7 +547,8 @@ class VendorManifest(MozbuildObject):
             tmpextractdir = tempfile.TemporaryDirectory()
             try:
                 if url.startswith("file://"):
-                    with open(url[len("file://") :], "rb") as tarinput:
+                    path = urllib.request.url2pathname(urllib.parse.urlparse(url).path)
+                    with open(path, "rb") as tarinput:
                         tmptarfile.write(tarinput.read())
                 else:
                     req = self.source_host.session.get(url, stream=True)
@@ -968,6 +977,9 @@ class VendorManifest(MozbuildObject):
         for f in files_added:
             try:
                 add_file_to_moz_build_file(f, moz_yaml_dir, vendoring_dir)
+            except MozBuildFileAlreadyListedException as e:
+                self.logInfo({"message": str(e)}, "{message}, so it isn't added again")
+                continue
             except MozBuildRewriteException:
                 self.log(
                     logging.ERROR,

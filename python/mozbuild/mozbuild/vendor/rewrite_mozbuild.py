@@ -185,6 +185,7 @@ statistic
 import ast
 import copy
 import os
+import posixpath
 import re
 import shutil
 import subprocess
@@ -939,6 +940,63 @@ def name_in_moz_build_files(normalized_filename, normalized_mozbuild_filenames):
     return False
 
 
+RE_INCLUDE = re.compile(r"""^\s*include\(\s*["']([^"']+)["']\s*\)""")
+
+
+def included_build_files(normalized_mozbuild_filename, seen=None):
+    """
+    Given a normalized moz.build filename, return the files it include()s that exist,
+    directly or through the files they include. A path starting with / is relative to
+    the gecko root, and any other relative to the file that includes it.
+    """
+    seen = set() if seen is None else seen
+    included = []
+    with open(normalized_mozbuild_filename) as file:
+        lines = file.readlines()
+    for line in lines:
+        match = RE_INCLUDE.match(line)
+        if not match:
+            continue
+        path = match.group(1)
+        if path.startswith("/"):
+            path = path[1:]
+        else:
+            path = posixpath.join(
+                posixpath.dirname(normalized_mozbuild_filename.replace(os.sep, "/")),
+                path,
+            )
+        path = posixpath.normpath(path)
+        if path in seen or not os.path.isfile(path):
+            continue
+        seen.add(path)
+        included += [path] + included_build_files(path, seen)
+    return included
+
+
+def build_file_listing(normalized_filename, normalized_mozbuild_filenames):
+    """
+    Given a normalized filename and a list of normalized moz.build filenames, return the
+    file that lists it as an item of a list, or None: one of those moz.build files, or a
+    file one of them include()s, with a line that is only the file's path relative to
+    the moz.build file's directory, quoted (and an optional comma or comment). This finds
+    files listed where the source assignments can't, such as in a list defined in an
+    included .mozbuild file.
+    """
+    for normalized_mozbuild_filename in normalized_mozbuild_filenames:
+        directory = os.path.dirname(normalized_mozbuild_filename)
+        relative = os.path.relpath(normalized_filename, directory).replace(os.sep, "/")
+        if relative.startswith("../"):
+            continue
+        item = re.compile(r"""^\s*(["'])%s\1\s*,?\s*(#.*)?$""" % re.escape(relative))
+        for build_file in [normalized_mozbuild_filename] + included_build_files(
+            normalized_mozbuild_filename
+        ):
+            with open(build_file) as file:
+                if any(item.match(line) for line in file):
+                    return build_file.replace(os.sep, "/")
+    return None
+
+
 #########################################################
 # PUBLIC API
 #########################################################
@@ -946,6 +1004,11 @@ def name_in_moz_build_files(normalized_filename, normalized_mozbuild_filenames):
 
 class MozBuildRewriteException(Exception):
     pass
+
+
+class MozBuildFileAlreadyListedException(MozBuildRewriteException):
+    """The file to add is already listed, in a list that can't be edited, such as one in
+    a .mozbuild file that a moz.build file includes, so there is nothing to add."""
 
 
 class MozBuildFileNotListedException(MozBuildRewriteException):
@@ -1131,6 +1194,14 @@ def add_file_to_moz_build_file(
                 unnormalized_list_of_files,
             )
             return
+
+    listing = build_file_listing(
+        original_normalized_filename_to_add, all_possible_normalized_mozbuild_filenames
+    )
+    if listing:
+        raise MozBuildFileAlreadyListedException(
+            original_normalized_filename_to_add + " is already listed in " + listing
+        )
 
     raise MozBuildRewriteException(
         "Could not find a single moz.build file to add " + normalized_filename_to_add
