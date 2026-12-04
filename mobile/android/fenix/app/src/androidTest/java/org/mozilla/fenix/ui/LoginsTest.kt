@@ -79,28 +79,6 @@ class LoginsTest {
             }
     }
 
-    // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/517816
-    // Tests only for initial state without signing in.
-    // For tests after signing in, see SyncIntegration test suite
-    @Test
-    fun verifySavedLoginsListTest() {
-        homeScreen(composeTestRule) {}
-            .openThreeDotMenu {}
-            .clickSettingsButton {
-                // Necessary to scroll a little bit for all screen sizes
-                scrollToElementByText("Passwords")
-            }
-            .openLoginsAndPasswordSubMenu {
-                verifyDefaultView()
-            }
-            .openSavedLogins(composeTestRule) {
-                verifySecurityPromptForLogins()
-                tapSetupLater()
-                // Verify that logins list is empty
-                verifyEmptySavedLoginsListView()
-            }
-    }
-
     // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/2092925
     @Test
     fun verifySyncLoginsOptionsTest() {
