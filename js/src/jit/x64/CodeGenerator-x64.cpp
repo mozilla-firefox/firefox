@@ -99,7 +99,7 @@ void CodeGenerator::visitUnbox(LUnbox* unbox) {
   JSValueTag tag = MIRTypeToTag(mir->type());
   Label ok;
   masm.splitTag(input, ScratchReg);
-  masm.branch32(Assembler::Equal, ScratchReg, Imm32(tag), &ok);
+  masm.branch32(Assembler::Equal, ScratchReg, ImmTag(tag), &ok);
   masm.assumeUnreachable("Infallible unbox type mismatch");
   masm.bind(&ok);
 #endif

@@ -17,8 +17,18 @@ struct ImmShiftedTag : public ImmWord {
       : ImmWord(uintptr_t(JSVAL_TYPE_TO_SHIFTED_TAG(type))) {}
 };
 
+// Sign-extends the low |bits| bits of |value|.
+constexpr int32_t SignExtendTagBits(uint32_t value, unsigned bits) {
+  return int32_t(value << (32 - bits)) >> (32 - bits);
+}
+
+// A tag as splitTag leaves it. splitTag shifts arithmetically, so a non-double
+// tag is a small negative number and comparing with it takes an 8-bit
+// immediate. Sign extension keeps the unsigned order of the tags, so the range
+// tests use the same conditions as they would on zero-extended tags.
 struct ImmTag : public Imm32 {
-  explicit ImmTag(JSValueTag tag) : Imm32(tag) {}
+  explicit ImmTag(JSValueTag tag)
+      : Imm32(SignExtendTagBits(tag, 64 - JSVAL_TAG_SHIFT)) {}
 };
 
 // ScratchTagScope and ScratchTagScopeRelease are used to manage the tag
@@ -290,17 +300,17 @@ class MacroAssemblerX64 : public MacroAssemblerX86Shared {
   }
   Condition testDouble(Condition cond, Register tag) {
     MOZ_ASSERT(cond == Equal || cond == NotEqual);
-    cmp32(tag, Imm32(JSVAL_TAG_MAX_DOUBLE));
+    cmp32(tag, ImmTag(JSVAL_TAG_MAX_DOUBLE));
     return cond == Equal ? BelowOrEqual : Above;
   }
   Condition testNumber(Condition cond, Register tag) {
     MOZ_ASSERT(cond == Equal || cond == NotEqual);
-    cmp32(tag, Imm32(JS::detail::ValueUpperInclNumberTag));
+    cmp32(tag, ImmTag(JS::detail::ValueUpperInclNumberTag));
     return cond == Equal ? BelowOrEqual : Above;
   }
   Condition testGCThing(Condition cond, Register tag) {
     MOZ_ASSERT(cond == Equal || cond == NotEqual);
-    cmp32(tag, Imm32(JS::detail::ValueLowerInclGCThingTag));
+    cmp32(tag, ImmTag(JS::detail::ValueLowerInclGCThingTag));
     return cond == Equal ? AboveOrEqual : Below;
   }
 
@@ -748,14 +758,14 @@ class MacroAssemblerX64 : public MacroAssemblerX86Shared {
     if (src != dest) {
       movq(src, dest);
     }
-    shrq(Imm32(JSVAL_TAG_SHIFT), dest);
+    sarq(Imm32(JSVAL_TAG_SHIFT), dest);
   }
   void splitTag(const ValueOperand& operand, Register dest) {
     splitTag(operand.valueReg(), dest);
   }
   void splitTag(const Operand& operand, Register dest) {
     movq(operand, dest);
-    shrq(Imm32(JSVAL_TAG_SHIFT), dest);
+    sarq(Imm32(JSVAL_TAG_SHIFT), dest);
   }
   void splitTag(const Address& operand, Register dest) {
     splitTag(Operand(operand), dest);

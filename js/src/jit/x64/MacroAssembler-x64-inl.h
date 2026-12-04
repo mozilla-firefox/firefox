@@ -988,8 +988,12 @@ void MacroAssembler::branchTestNullOrUndefined(Condition cond,
   MOZ_ASSERT(cond == Equal || cond == NotEqual);
   ScratchRegisterScope scratch(*this);
   movq(value.valueReg(), scratch);
-  shrq(Imm32(JS::detail::ValueNullOrUndefinedShift), scratch);
-  cmp32(scratch, Imm32(JS::detail::ValueNullOrUndefinedBits));
+  // Shift arithmetically so that the bits fit an 8-bit immediate, as in
+  // ImmTag.
+  sarq(Imm32(JS::detail::ValueNullOrUndefinedShift), scratch);
+  cmp32(scratch,
+        Imm32(SignExtendTagBits(JS::detail::ValueNullOrUndefinedBits,
+                                64 - JS::detail::ValueNullOrUndefinedShift)));
   j(cond, label);
 }
 
