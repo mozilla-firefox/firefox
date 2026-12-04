@@ -2481,6 +2481,9 @@ void MediaFormatReader::Update(TrackType aTrack) {
          decoder.mOutput[0]->mType == MediaData::Type::NULL_DATA) {
     LOGV("Dropping null data. Time: {}",
          decoder.mOutput[0]->mTime.ToMicroseconds());
+    // A drain after WaitingForData resumes decoding from this sample.
+    decoder.mLastDecodedSampleTime = Some(TimeInterval(
+        decoder.mOutput[0]->mTime, decoder.mOutput[0]->GetEndTime()));
     decoder.mOutput.RemoveElementAt(0);
     decoder.mSizeOfQueue -= 1;
   }
