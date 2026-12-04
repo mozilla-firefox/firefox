@@ -18,6 +18,9 @@ with Files("performance/mozperfcommon/**"):
 with Files("perfdocs/**"):
     SCHEDULES.exclusive = ["docs"]
 
+with Files("webcompat/**"):
+    SCHEDULES.exclusive = []
+
 PYTHON_UNITTEST_MANIFESTS += [
     "performance/mozperfcommon/tests/manifest.toml",
     "test/python.toml",
