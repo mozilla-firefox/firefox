@@ -355,11 +355,149 @@ export class PictureInPictureLauncherChild extends JSWindowActorChild {
 }
 
 /**
+ * Tracks which <video> elements of a document are eligible for
+ * Picture-in-Picture and reports their count to the parent with
+ * PictureInPicture:UpdateEligiblePipVideoCount. Subclasses must be registered
+ * for the UAWidgetSetupOrChange event.
+ */
+export class PictureInPictureEligibilityChild extends JSWindowActorChild {
+  constructor() {
+    super();
+    this.urlbarToggleEligiblePipVideos = new WeakSet();
+    this.trackingVideos = new WeakSet();
+  }
+
+  didDestroy() {
+    for (let video of ChromeUtils.nondeterministicGetWeakSetKeys(
+      this.urlbarToggleEligiblePipVideos
+    )) {
+      video.removeEventListener("emptied", this);
+      video.removeEventListener("loadedmetadata", this);
+      video.removeEventListener("durationchange", this);
+    }
+
+    for (let video of ChromeUtils.nondeterministicGetWeakSetKeys(
+      this.trackingVideos
+    )) {
+      video.removeEventListener("emptied", this);
+      video.removeEventListener("loadedmetadata", this);
+      video.removeEventListener("durationchange", this);
+    }
+  }
+
+  handleEvent(event) {
+    if (!event.isTrusted) {
+      // We don't care about synthesized events that might be coming from
+      // content JS.
+      return;
+    }
+
+    // Don't capture events from Picture-in-Picture content windows
+    if (gPlayerContents.has(this.contentWindow)) {
+      return;
+    }
+
+    switch (event.type) {
+      case "UAWidgetSetupOrChange": {
+        if (
+          this.contentWindow.HTMLVideoElement.isInstance(event.target) &&
+          event.target.ownerDocument == this.document
+        ) {
+          this.registerVideo(event.target);
+        }
+        break;
+      }
+      case "durationchange":
+      // Intentional fall-through
+      case "emptied":
+      // Intentional fall-through
+      case "loadedmetadata": {
+        this.updateUrlbarPipVideoEligibility(event.target);
+        break;
+      }
+    }
+  }
+
+  /**
+   * Starts tracking a <video> for Picture-in-Picture eligibility.
+   *
+   * @param {Element} video The <video> element to register.
+   */
+  registerVideo(video) {
+    video.addEventListener("emptied", this);
+    video.addEventListener("loadedmetadata", this);
+    video.addEventListener("durationchange", this);
+
+    this.trackingVideos.add(video);
+
+    this.updateUrlbarPipVideoEligibility(video);
+  }
+
+  /**
+   * @param {Element} video The <video> element to check.
+   * @returns {boolean} Whether the video should be reported as eligible.
+   */
+  isVideoEligible(video) {
+    return PictureInPictureChild.videoIsPiPEligible(video);
+  }
+
+  updateUrlbarPipVideoEligibility(video) {
+    if (this.isVideoEligible(video)) {
+      if (!this.urlbarToggleEligiblePipVideos.has(video)) {
+        this.urlbarToggleEligiblePipVideos.add(video);
+
+        let mutationObserver = new this.contentWindow.MutationObserver(
+          mutationList => {
+            this.handleEligiblePipVideoMutation(mutationList);
+          }
+        );
+        mutationObserver.observe(video.parentNode, { childList: true });
+      }
+    } else if (this.urlbarToggleEligiblePipVideos.has(video)) {
+      this.urlbarToggleEligiblePipVideos.delete(video);
+    }
+
+    let videos = ChromeUtils.nondeterministicGetWeakSetKeys(
+      this.urlbarToggleEligiblePipVideos
+    );
+
+    this.sendAsyncMessage("PictureInPicture:UpdateEligiblePipVideoCount", {
+      pipCount: videos.length,
+      pipDisabledCount: videos.reduce(
+        (accumulator, currentVal) =>
+          accumulator + (currentVal.disablePictureInPicture ? 1 : 0),
+        0
+      ),
+    });
+  }
+
+  handleEligiblePipVideoMutation(mutationList) {
+    for (let mutationRecord of mutationList) {
+      let video = mutationRecord.removedNodes[0];
+      this.urlbarToggleEligiblePipVideos.delete(video);
+    }
+
+    let videos = ChromeUtils.nondeterministicGetWeakSetKeys(
+      this.urlbarToggleEligiblePipVideos
+    );
+
+    this.sendAsyncMessage("PictureInPicture:UpdateEligiblePipVideoCount", {
+      pipCount: videos.length,
+      pipDisabledCount: videos.reduce(
+        (accumulator, currentVal) =>
+          accumulator + (currentVal.disablePictureInPicture ? 1 : 0),
+        0
+      ),
+    });
+  }
+}
+
+/**
  * The PictureInPictureToggleChild is responsible for displaying the overlaid
  * Picture-in-Picture toggle over top of <video> elements that the mouse is
  * hovering.
  */
-export class PictureInPictureToggleChild extends JSWindowActorChild {
+export class PictureInPictureToggleChild extends PictureInPictureEligibilityChild {
   constructor() {
     super();
     // We need to maintain some state about various things related to the
@@ -383,9 +521,6 @@ export class PictureInPictureToggleChild extends JSWindowActorChild {
     Services.prefs.addObserver(PIP_ENABLED_PREF, this.observerFunction);
     Services.prefs.addObserver(TOGGLE_FIRST_SEEN_PREF, this.observerFunction);
     Services.cpmm.sharedData.addEventListener("change", this);
-
-    this.urlbarToggleEligiblePipVideos = new WeakSet();
-    this.trackingVideos = new WeakSet();
   }
 
   receiveMessage(message) {
@@ -418,21 +553,7 @@ export class PictureInPictureToggleChild extends JSWindowActorChild {
     this.videoWrapper?.destroy();
     this.videoWrapper = null;
 
-    for (let video of ChromeUtils.nondeterministicGetWeakSetKeys(
-      this.urlbarToggleEligiblePipVideos
-    )) {
-      video.removeEventListener("emptied", this);
-      video.removeEventListener("loadedmetadata", this);
-      video.removeEventListener("durationchange", this);
-    }
-
-    for (let video of ChromeUtils.nondeterministicGetWeakSetKeys(
-      this.trackingVideos
-    )) {
-      video.removeEventListener("emptied", this);
-      video.removeEventListener("loadedmetadata", this);
-      video.removeEventListener("durationchange", this);
-    }
+    super.didDestroy();
 
     // ensure we don't access the state
     this.isDestroyed = true;
@@ -580,15 +701,6 @@ export class PictureInPictureToggleChild extends JSWindowActorChild {
         }
         break;
       }
-      case "UAWidgetSetupOrChange": {
-        if (
-          this.contentWindow.HTMLVideoElement.isInstance(event.target) &&
-          event.target.ownerDocument == this.document
-        ) {
-          this.registerVideo(event.target);
-        }
-        break;
-      }
       case "contextmenu": {
         if (this.toggleEnabled) {
           this.checkContextMenu(event);
@@ -635,12 +747,8 @@ export class PictureInPictureToggleChild extends JSWindowActorChild {
         this.onVisibilityChange(event);
         break;
       }
-      case "durationchange":
-      // Intentional fall-through
-      case "emptied":
-      // Intentional fall-through
-      case "loadedmetadata": {
-        this.updateUrlbarPipVideoEligibility(event.target);
+      default: {
+        super.handleEvent(event);
         break;
       }
     }
@@ -666,20 +774,12 @@ export class PictureInPictureToggleChild extends JSWindowActorChild {
 
     state.intersectionObserver.observe(video);
 
-    if (!lazy.PIP_URLBAR_BUTTON) {
-      return;
+    if (lazy.PIP_URLBAR_BUTTON) {
+      super.registerVideo(video);
     }
-
-    video.addEventListener("emptied", this);
-    video.addEventListener("loadedmetadata", this);
-    video.addEventListener("durationchange", this);
-
-    this.trackingVideos.add(video);
-
-    this.updateUrlbarPipVideoEligibility(video);
   }
 
-  updateUrlbarPipVideoEligibility(video) {
+  isVideoEligible(video) {
     // Bug 2041113: use a video wrapper to exclude YouTube preview videos
     // from being marked as urlbar PiP eligible videos. But only apply
     // the wrapper lazily if the hasUrlbarEligibilityOverride override exists.
@@ -689,55 +789,7 @@ export class PictureInPictureToggleChild extends JSWindowActorChild {
     }
     let isWrapperEligible =
       this.videoWrapper?.isUrlbarToggleEligible(video) ?? true;
-    let isEligible =
-      isWrapperEligible && PictureInPictureChild.videoIsPiPEligible(video);
-    if (isEligible) {
-      if (!this.urlbarToggleEligiblePipVideos.has(video)) {
-        this.urlbarToggleEligiblePipVideos.add(video);
-
-        let mutationObserver = new this.contentWindow.MutationObserver(
-          mutationList => {
-            this.handleEligiblePipVideoMutation(mutationList);
-          }
-        );
-        mutationObserver.observe(video.parentElement, { childList: true });
-      }
-    } else if (this.urlbarToggleEligiblePipVideos.has(video)) {
-      this.urlbarToggleEligiblePipVideos.delete(video);
-    }
-
-    let videos = ChromeUtils.nondeterministicGetWeakSetKeys(
-      this.urlbarToggleEligiblePipVideos
-    );
-
-    this.sendAsyncMessage("PictureInPicture:UpdateEligiblePipVideoCount", {
-      pipCount: videos.length,
-      pipDisabledCount: videos.reduce(
-        (accumulator, currentVal) =>
-          accumulator + (currentVal.disablePictureInPicture ? 1 : 0),
-        0
-      ),
-    });
-  }
-
-  handleEligiblePipVideoMutation(mutationList) {
-    for (let mutationRecord of mutationList) {
-      let video = mutationRecord.removedNodes[0];
-      this.urlbarToggleEligiblePipVideos.delete(video);
-    }
-
-    let videos = ChromeUtils.nondeterministicGetWeakSetKeys(
-      this.urlbarToggleEligiblePipVideos
-    );
-
-    this.sendAsyncMessage("PictureInPicture:UpdateEligiblePipVideoCount", {
-      pipCount: videos.length,
-      pipDisabledCount: videos.reduce(
-        (accumulator, currentVal) =>
-          accumulator + (currentVal.disablePictureInPicture ? 1 : 0),
-        0
-      ),
-    });
+    return isWrapperEligible && super.isVideoEligible(video);
   }
 
   urlbarToggle(eventExtraKeys) {
