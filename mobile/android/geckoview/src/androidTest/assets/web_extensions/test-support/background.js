@@ -56,6 +56,9 @@ const APIS = {
   GetPrefs({ prefs }) {
     return browser.test.getPrefs(prefs);
   },
+  WaitForTopLevelRemoteAccessibleDoc({ tab, url }) {
+    return browser.test.waitForTopLevelRemoteAccessibleDoc(tab.id, url);
+  },
   GetActive({ tab }) {
     return browser.test.getActive(tab.id);
   },

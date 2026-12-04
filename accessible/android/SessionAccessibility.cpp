@@ -186,7 +186,7 @@ bool SessionAccessibility::Pivot(int32_t aID, int32_t aGranularity,
     Accessible* result =
         AccessibleWrap::DoPivot(acc, aGranularity, aForward, aInclusive);
     if (result) {
-      int32_t virtualViewID = AccessibleWrap::GetVirtualViewID(result);
+      int32_t virtualViewID = GetOrAssignVirtualViewID(result);
       nsAppShell::PostEvent([this, self, virtualViewID] {
         MonitorAutoLock mal(nsAccessibilityService::GetAndroidMonitor());
         if (Accessible* acc = GetAccessibleByID(virtualViewID)) {
@@ -217,7 +217,7 @@ void SessionAccessibility::ExploreByTouch(int32_t aID, float aX, float aY) {
       });
     } else {
       if (Accessible* result = AccessibleWrap::ExploreByTouch(origin, aX, aY)) {
-        int32_t resultID = AccessibleWrap::GetVirtualViewID(result);
+        int32_t resultID = GetOrAssignVirtualViewID(result);
         nsAppShell::PostEvent([this, self, resultID] {
           MonitorAutoLock mal(nsAccessibilityService::GetAndroidMonitor());
           if (Accessible* result = GetAccessibleByID(resultID)) {
@@ -413,7 +413,7 @@ void SessionAccessibility::SendAccessibilityFocusedEvent(
   MOZ_ASSERT(NS_IsMainThread());
   mSessionAccessibility->SendEvent(
       java::sdk::AccessibilityEvent::TYPE_VIEW_ACCESSIBILITY_FOCUSED,
-      AccessibleWrap::GetVirtualViewID(aAccessible),
+      GetOrAssignVirtualViewID(aAccessible),
       AccessibleWrap::AndroidClass(aAccessible), nullptr);
   if (aScrollIntoView) {
     aAccessible->ScrollTo(nsIAccessibleScrollType::SCROLL_TYPE_ANYWHERE);
@@ -424,7 +424,7 @@ void SessionAccessibility::SendHoverEnterEvent(Accessible* aAccessible) {
   MOZ_ASSERT(NS_IsMainThread());
   mSessionAccessibility->SendEvent(
       java::sdk::AccessibilityEvent::TYPE_VIEW_HOVER_ENTER,
-      AccessibleWrap::GetVirtualViewID(aAccessible),
+      GetOrAssignVirtualViewID(aAccessible),
       AccessibleWrap::AndroidClass(aAccessible), nullptr);
 }
 
@@ -438,7 +438,7 @@ void SessionAccessibility::SendFocusEvent(Accessible* aAccessible) {
 
   mSessionAccessibility->SendEvent(
       java::sdk::AccessibilityEvent::TYPE_VIEW_FOCUSED,
-      AccessibleWrap::GetVirtualViewID(aAccessible),
+      GetOrAssignVirtualViewID(aAccessible),
       AccessibleWrap::AndroidClass(aAccessible), nullptr);
 }
 
@@ -559,7 +559,7 @@ void SessionAccessibility::MaybeSendLiveRegionEvents(Accessible* aAccessible,
 void SessionAccessibility::SendWindowContentChangedEvent(
     Accessible* aAccessible) {
   int32_t virtualViewId =
-      aAccessible ? AccessibleWrap::GetVirtualViewID(aAccessible) : kNoID;
+      aAccessible ? GetOrAssignVirtualViewID(aAccessible) : kNoID;
   int32_t className = aAccessible
                           ? AccessibleWrap::AndroidClass(aAccessible)
                           : java::SessionAccessibility::CLASSNAME_WEBVIEW;
@@ -590,7 +590,7 @@ void SessionAccessibility::SendWindowStateChangedEvent(
 
   mSessionAccessibility->SendEvent(
       java::sdk::AccessibilityEvent::TYPE_WINDOW_STATE_CHANGED,
-      AccessibleWrap::GetVirtualViewID(aAccessible),
+      GetOrAssignVirtualViewID(aAccessible),
       AccessibleWrap::AndroidClass(aAccessible), nullptr);
 
   SendWindowContentChangedEvent();
@@ -626,7 +626,7 @@ void SessionAccessibility::SendTextSelectionChangedEvent(
 
   mSessionAccessibility->SendEvent(
       java::sdk::AccessibilityEvent::TYPE_VIEW_TEXT_SELECTION_CHANGED,
-      AccessibleWrap::GetVirtualViewID(aAccessible),
+      GetOrAssignVirtualViewID(aAccessible),
       AccessibleWrap::AndroidClass(aAccessible), eventInfo);
 }
 
@@ -671,7 +671,7 @@ void SessionAccessibility::SendTextChangedEvent(Accessible* aAccessible,
 
   mSessionAccessibility->SendEvent(
       java::sdk::AccessibilityEvent::TYPE_VIEW_TEXT_CHANGED,
-      AccessibleWrap::GetVirtualViewID(aAccessible),
+      GetOrAssignVirtualViewID(aAccessible),
       AccessibleWrap::AndroidClass(aAccessible), eventInfo);
 }
 
@@ -697,7 +697,7 @@ void SessionAccessibility::SendTextTraversedEvent(Accessible* aAccessible,
   mSessionAccessibility->SendEvent(
       java::sdk::AccessibilityEvent::
           TYPE_VIEW_TEXT_TRAVERSED_AT_MOVEMENT_GRANULARITY,
-      AccessibleWrap::GetVirtualViewID(aAccessible),
+      GetOrAssignVirtualViewID(aAccessible),
       AccessibleWrap::AndroidClass(aAccessible), eventInfo);
 }
 
@@ -709,7 +709,7 @@ void SessionAccessibility::SendClickedEvent(Accessible* aAccessible,
 
   mSessionAccessibility->SendEvent(
       java::sdk::AccessibilityEvent::TYPE_VIEW_CLICKED,
-      AccessibleWrap::GetVirtualViewID(aAccessible),
+      GetOrAssignVirtualViewID(aAccessible),
       AccessibleWrap::AndroidClass(aAccessible), eventInfo);
 }
 
@@ -724,7 +724,7 @@ void SessionAccessibility::SendSelectedEvent(Accessible* aAccessible,
 
   mSessionAccessibility->SendEvent(
       java::sdk::AccessibilityEvent::TYPE_VIEW_SELECTED,
-      AccessibleWrap::GetVirtualViewID(aAccessible),
+      GetOrAssignVirtualViewID(aAccessible),
       AccessibleWrap::AndroidClass(aAccessible), eventInfo);
 }
 
@@ -746,7 +746,7 @@ void SessionAccessibility::SendAnnouncementEvent(Accessible* aAccessible,
 void SessionAccessibility::SendValueChangedEvent(Accessible* aAccessible) {
   mSessionAccessibility->SendEvent(
       java::sdk::AccessibilityEvent::TYPE_VIEW_SCROLLED,
-      AccessibleWrap::GetVirtualViewID(aAccessible),
+      GetOrAssignVirtualViewID(aAccessible),
       AccessibleWrap::AndroidClass(aAccessible), nullptr);
 }
 
@@ -764,9 +764,9 @@ void SessionAccessibility::PopulateNodeInfo(
   aAccessible->Language(language);
   uint64_t state = aAccessible->State();
   LayoutDeviceIntRect bounds = aAccessible->Bounds();
-  int32_t virtualViewID = AccessibleWrap::GetVirtualViewID(aAccessible);
+  int32_t virtualViewID = GetOrAssignVirtualViewID(aAccessible);
   Accessible* parent = virtualViewID != kNoID ? aAccessible->Parent() : nullptr;
-  int32_t parentID = parent ? AccessibleWrap::GetVirtualViewID(parent) : 0;
+  int32_t parentID = parent ? GetOrAssignVirtualViewID(parent) : 0;
   role role = aAccessible->Role();
   if (role == roles::LINK && !(state & states::LINKED)) {
     // A link without the linked state (<a> with no href) shouldn't be presented
@@ -871,7 +871,7 @@ void SessionAccessibility::PopulateNodeInfo(
   if (!nsAccUtils::MustPrune(aAccessible)) {
     for (uint32_t i = 0; i < childCount; i++) {
       auto child = aAccessible->ChildAt(i);
-      children.AppendElement(AccessibleWrap::GetVirtualViewID(child));
+      children.AppendElement(GetOrAssignVirtualViewID(child));
     }
   }
 
@@ -1006,11 +1006,13 @@ void SessionAccessibility::RegisterAccessible(Accessible* aAccessible) {
   }
 
   nsAccessibilityService::GetAndroidMonitor().AssertCurrentThreadOwns();
-  RefPtr<SessionAccessibility> sessionAcc = GetInstanceFor(aAccessible);
-  if (!sessionAcc) {
-    return;
+  if (RefPtr<SessionAccessibility> sessionAcc = GetInstanceFor(aAccessible)) {
+    sessionAcc->AssignVirtualViewID(aAccessible);
   }
+}
 
+void SessionAccessibility::AssignVirtualViewID(Accessible* aAccessible) {
+  nsAccessibilityService::GetAndroidMonitor().AssertCurrentThreadOwns();
   bool isTopLevel = false;
   if (aAccessible->IsLocal() && aAccessible->IsDoc()) {
     DocAccessibleWrap* doc =
@@ -1022,7 +1024,7 @@ void SessionAccessibility::RegisterAccessible(Accessible* aAccessible) {
 
   int32_t virtualViewID = kNoID;
   if (!isTopLevel) {
-    if (sessionAcc->mIDToAccessibleMap.IsEmpty()) {
+    if (mIDToAccessibleMap.IsEmpty()) {
       // We expect there to already be at least one accessible
       // registered (the top-level one). If it isn't we are
       // probably in a shutdown process where it was already
@@ -1035,7 +1037,7 @@ void SessionAccessibility::RegisterAccessible(Accessible* aAccessible) {
   }
   AccessibleWrap::SetVirtualViewID(aAccessible, virtualViewID);
 
-  Accessible* oldAcc = sessionAcc->mIDToAccessibleMap.Get(virtualViewID);
+  Accessible* oldAcc = mIDToAccessibleMap.Get(virtualViewID);
   if (oldAcc) {
     // About to overwrite mapping of registered accessible. This should
     // only happen when the registered accessible is a detached document.
@@ -1044,7 +1046,25 @@ void SessionAccessibility::RegisterAccessible(Accessible* aAccessible) {
     AccessibleWrap::SetVirtualViewID(oldAcc, kUnsetID);
   }
 
-  sessionAcc->mIDToAccessibleMap.InsertOrUpdate(virtualViewID, aAccessible);
+  mIDToAccessibleMap.InsertOrUpdate(virtualViewID, aAccessible);
+}
+
+int32_t SessionAccessibility::GetOrAssignVirtualViewID(
+    Accessible* aAccessible) {
+  int32_t id = AccessibleWrap::GetVirtualViewID(aAccessible);
+  if (id != kUnsetID || !aAccessible->IsRemote()) {
+    return id;
+  }
+
+  // A remote accessible that was created before its window had a
+  // SessionAccessibility has no ID yet, so assign one now. Top-level documents
+  // are excluded because assigning one makes it the root.
+  RemoteAccessible* remote = aAccessible->AsRemote();
+  if (remote->IsDoc() && remote->AsDoc()->IsTopLevel()) {
+    return id;
+  }
+  AssignVirtualViewID(aAccessible);
+  return AccessibleWrap::GetVirtualViewID(aAccessible);
 }
 
 void SessionAccessibility::UnregisterAccessible(Accessible* aAccessible) {
@@ -1097,4 +1117,50 @@ void SessionAccessibility::UnregisterAll(PresShell* aPresShell) {
   if (sessionAcc) {
     sessionAcc->mIDToAccessibleMap.Clear();
   }
+}
+
+static bool IsAttachedToEmbedder(DocAccessibleParent* aDoc) {
+  Accessible* parent = aDoc->Parent();
+  return parent && parent->FirstChild() == aDoc;
+}
+
+void SessionAccessibility::RegisterExistingTopLevelDocs() {
+  MOZ_ASSERT(NS_IsMainThread());
+  if (IPCAccessibilityActive()) {
+    return;
+  }
+
+  const nsTArray<DocAccessibleParent*>* remoteDocs =
+      DocManager::TopLevelRemoteDocs();
+  if (!remoteDocs) {
+    return;
+  }
+
+  AutoTArray<DocAccessibleParent*, 2> docs;
+  for (DocAccessibleParent* doc : *remoteDocs) {
+    if (!doc->IsShutdown() && !doc->IsPrintDoc() &&
+        GetInstanceFor(doc).get() == this) {
+      docs.AppendElement(doc);
+    }
+  }
+  if (docs.IsEmpty()) {
+    return;
+  }
+
+  // While navigating, the window can have the previous document as well. Only
+  // the document attached to its embedder may become the root.
+  if (docs.Length() > 1 &&
+      std::any_of(docs.begin(), docs.end(), IsAttachedToEmbedder)) {
+    docs.RemoveElementsBy(
+        [](DocAccessibleParent* aDoc) { return !IsAttachedToEmbedder(aDoc); });
+  }
+
+  {
+    MonitorAutoLock mal(nsAccessibilityService::GetAndroidMonitor());
+    for (DocAccessibleParent* doc : docs) {
+      AssignVirtualViewID(doc);
+    }
+  }
+
+  SendWindowContentChangedEvent();
 }

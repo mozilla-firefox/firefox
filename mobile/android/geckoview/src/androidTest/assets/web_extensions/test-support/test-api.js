@@ -12,6 +12,9 @@ const { E10SUtils } = ChromeUtils.importESModule(
 const { Preferences } = ChromeUtils.importESModule(
   "resource://gre/modules/Preferences.sys.mjs"
 );
+const { setTimeout } = ChromeUtils.importESModule(
+  "resource://gre/modules/Timer.sys.mjs"
+);
 const { GeckoViewPictureInPictureController } = ChromeUtils.importESModule(
   "resource://gre/modules/GeckoViewPictureInPicture.sys.mjs"
 );
@@ -205,6 +208,24 @@ this.test = class extends ExtensionAPI {
               resolution,
             }
           );
+        },
+
+        async waitForTopLevelRemoteAccessibleDoc(tabId, url) {
+          const { browser } = context.extension.tabManager.get(tabId);
+          const accService = Cc[
+            "@mozilla.org/accessibilityService;1"
+          ].getService(Ci.nsIAccessibilityService);
+          for (;;) {
+            const doc = accService.getAccessibleFor(browser)?.firstChild;
+            if (
+              doc instanceof Ci.nsIAccessibleDocument &&
+              doc.URL == url &&
+              doc.childCount > 0
+            ) {
+              return doc.childCount;
+            }
+            await new Promise(resolve => setTimeout(resolve, 50));
+          }
         },
 
         async getActive(tabId) {

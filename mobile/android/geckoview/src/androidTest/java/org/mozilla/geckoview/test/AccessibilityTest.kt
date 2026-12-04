@@ -292,6 +292,57 @@ class AccessibilityTest : BaseSessionTest() {
     }
 
     @Test
+    fun testAttachViewAfterPageLoad() {
+        // Load a page in a session whose accessibility isn't attached yet, and
+        // wait until the parent process has the page's document accessible.
+        // The parent can't register that document, because the session has no
+        // native SessionAccessibility at this point. The display only makes
+        // sure that the page renders normally.
+        val altSession = sessionRule.createOpenSession()
+        altSession.addDisplay(DISPLAY_WIDTH, DISPLAY_HEIGHT)
+        altSession.loadTestPath(HELLO_HTML_PATH)
+        altSession.waitForPageStop()
+        sessionRule.waitForTopLevelRemoteAccessibleDoc(altSession, createTestUrl(HELLO_HTML_PATH))
+
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val altView = FrameLayout(context)
+        FrameLayout(context).addView(altView)
+        FrameLayout(context).addView(altView.parent as View)
+        val contentChanged = GeckoResult<Void>()
+        (altView.parent as View).setAccessibilityDelegate(
+            object : View.AccessibilityDelegate() {
+                override fun onRequestSendAccessibilityEvent(
+                    host: ViewGroup,
+                    child: View,
+                    event: AccessibilityEvent,
+                ): Boolean {
+                    if (event.eventType == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED) {
+                        contentChanged.complete(null)
+                    }
+                    return false
+                }
+            }
+        )
+        altSession.accessibility.view = altView
+        sessionRule.waitForResult(contentChanged)
+
+        // The descendants get their IDs while their parent's node is being
+        // populated. Looking them up checks that those IDs are mapped.
+        val altProvider = altView.accessibilityNodeProvider
+        val root = altProvider.createAccessibilityNodeInfo(View.NO_ID)!!
+        nodeInfos.add(root)
+        assertThat("Root node has children after a late attach", root.childCount, equalTo(1))
+        val paragraph = altProvider.createAccessibilityNodeInfo(root.getChildId(0))!!
+        nodeInfos.add(paragraph)
+        assertThat("Paragraph node is populated", paragraph.className, notNullValue())
+        assertThat("Paragraph node has one child", paragraph.childCount, equalTo(1))
+        val text = altProvider.createAccessibilityNodeInfo(paragraph.getChildId(0))!!
+        nodeInfos.add(text)
+        assertThat("Text node has the paragraph's text", text.text?.toString(), equalTo("Hello, world!"))
+        altSession.accessibility.view = null
+    }
+
+    @Test
     fun testPageLoad() {
         mainSession.loadTestPath(INPUTS_PATH)
 

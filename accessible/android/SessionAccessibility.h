@@ -98,6 +98,11 @@ class SessionAccessibility final
   static void UnregisterAccessible(Accessible* aAccessible);
   static void UnregisterAll(PresShell* aPresShell);
 
+  // Registers the top-level remote document of this window if it was created
+  // before this instance was attached to it. Its descendants get their IDs
+  // lazily from GetOrAssignVirtualViewID.
+  void RegisterExistingTopLevelDocs();
+
   NS_INLINE_DECL_THREADSAFE_REFCOUNTING(SessionAccessibility)
 
  private:
@@ -105,6 +110,15 @@ class SessionAccessibility final
 
   void PopulateNodeInfo(Accessible* aAccessible,
                         mozilla::jni::Object::Param aNodeInfo);
+
+  // Gives aAccessible a virtual view ID and maps it in this instance. Unlike
+  // RegisterAccessible, this doesn't look up the instance, so it is safe to
+  // call from the Android UI thread.
+  void AssignVirtualViewID(Accessible* aAccessible);
+
+  // Returns the virtual view ID of aAccessible. If it is a remote accessible
+  // without one, other than a top-level document, assigns one first.
+  int32_t GetOrAssignVirtualViewID(Accessible* aAccessible);
 
   void SetAttached(bool aAttached, already_AddRefed<Runnable> aRunnable);
 

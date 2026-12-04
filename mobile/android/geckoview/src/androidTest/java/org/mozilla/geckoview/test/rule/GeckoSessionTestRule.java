@@ -2631,6 +2631,26 @@ public class GeckoSessionTestRule implements TestRule {
         });
   }
 
+  /**
+   * Wait until the parent process has the accessible of the session's top-level remote document,
+   * for the given URL and with at least one child.
+   *
+   * @param session Session whose document to wait for.
+   * @param url URL of the document.
+   * @return The child count of the document accessible.
+   */
+  public int waitForTopLevelRemoteAccessibleDoc(
+      final @NonNull GeckoSession session, final @NonNull String url) {
+    return ((Number)
+            webExtensionApiCall(
+                session,
+                "WaitForTopLevelRemoteAccessibleDoc",
+                args -> {
+                  args.put("url", url);
+                }))
+        .intValue();
+  }
+
   public boolean getActive(final @NonNull GeckoSession session) {
     return (Boolean) webExtensionApiCall(session, "GetActive", null);
   }
