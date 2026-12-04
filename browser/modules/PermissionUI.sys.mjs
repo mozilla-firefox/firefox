@@ -77,6 +77,7 @@ ChromeUtils.defineESModuleGetters(lazy, {
   SitePermissions: "resource:///modules/SitePermissions.sys.mjs",
   clearTimeout: "resource://gre/modules/Timer.sys.mjs",
   setTimeout: "resource://gre/modules/Timer.sys.mjs",
+  PermissionL10n: "moz-src:///browser/modules/PermissionL10n.sys.mjs",
   PERMISSION_UI_FEATURE_ID:
     "resource:///modules/PermissionPromptTargeting.sys.mjs",
   evalPermissionPromptTargeting:
@@ -102,25 +103,6 @@ XPCOMUtils.defineLazyServiceGetter(
   "@mozilla.org/site-category;1",
   Ci.nsISiteCategory
 );
-
-ChromeUtils.defineLazyGetter(lazy, "gBrandBundle", function () {
-  return Services.strings.createBundle(
-    "chrome://branding/locale/brand.properties"
-  );
-});
-
-ChromeUtils.defineLazyGetter(lazy, "gBrowserBundle", function () {
-  return Services.strings.createBundle(
-    "chrome://browser/locale/browser.properties"
-  );
-});
-
-ChromeUtils.defineLazyGetter(lazy, "gFluentStrings", function () {
-  return new Localization(
-    ["branding/brand.ftl", "browser/permissions.ftl"],
-    true /* aSync */
-  );
-});
 
 import { SITEPERMS_ADDON_PROVIDER_PREF } from "resource://gre/modules/addons/siteperms-addon-utils.sys.mjs";
 
@@ -626,13 +608,14 @@ class PermissionPrompt {
       throw new Error("permissionKey is required to show a post-prompt");
     }
 
-    if (!this.postPromptActions) {
+    let postPromptActions = this.postPromptActions;
+    if (!postPromptActions) {
       throw new Error("postPromptActions are required to show a post-prompt");
     }
 
     // Transform the PermissionPrompt actions into PopupNotification actions.
     let popupNotificationActions = [];
-    for (let promptAction of this.postPromptActions) {
+    for (let promptAction of postPromptActions) {
       let action = {
         label: promptAction.label,
         accessKey: promptAction.accessKey,
@@ -926,8 +909,8 @@ class GeolocationPermissionPrompt extends PermissionPromptForRequest {
     }
 
     if (options.checkbox.show) {
-      options.checkbox.label = lazy.gBrowserBundle.GetStringFromName(
-        "geolocation.remember"
+      options.checkbox.label = lazy.PermissionL10n.formatValue(
+        "perm-geolocation-remember"
       );
     }
 
@@ -944,38 +927,33 @@ class GeolocationPermissionPrompt extends PermissionPromptForRequest {
 
   get message() {
     if (this.principal.schemeIs("file")) {
-      return lazy.gBrowserBundle.GetStringFromName(
-        "geolocation.shareWithFile4"
+      return lazy.PermissionL10n.formatValue(
+        "perm-geolocation-share-with-file"
       );
     }
 
     if (this.request.isRequestDelegatedToUnsafeThirdParty) {
-      return lazy.gBrowserBundle.formatStringFromName(
-        "geolocation.shareWithSiteUnsafeDelegation2",
-        ["<>", "{}"]
+      return lazy.PermissionL10n.formatValue(
+        "perm-geolocation-share-with-site-unsafe-delegation",
+        { host: "<>", thirdParty: "{}" }
       );
     }
 
-    return lazy.gBrowserBundle.formatStringFromName(
-      "geolocation.shareWithSite4",
-      ["<>"]
-    );
+    return lazy.PermissionL10n.formatValue("perm-geolocation-share-with-site", {
+      host: "<>",
+    });
   }
 
   get hintText() {
-    let productName = lazy.gBrandBundle.GetStringFromName("brandShortName");
-
     if (this.systemPermissionMsg == "sysdlg") {
-      return lazy.gBrowserBundle.formatStringFromName(
-        "geolocation.systemWillRequestPermission",
-        [productName]
+      return lazy.PermissionL10n.formatValue(
+        "perm-geolocation-system-will-request-permission"
       );
     }
 
     if (this.systemPermissionMsg == "syssetting") {
-      return lazy.gBrowserBundle.formatStringFromName(
-        "geolocation.needsSystemSetting",
-        [productName]
+      return lazy.PermissionL10n.formatValue(
+        "perm-geolocation-needs-system-setting"
       );
     }
 
@@ -985,17 +963,11 @@ class GeolocationPermissionPrompt extends PermissionPromptForRequest {
   get promptActions() {
     return [
       {
-        label: lazy.gBrowserBundle.GetStringFromName("geolocation.allow"),
-        accessKey: lazy.gBrowserBundle.GetStringFromName(
-          "geolocation.allow.accesskey"
-        ),
+        ...lazy.PermissionL10n.formatButton("perm-geolocation-allow"),
         action: lazy.SitePermissions.ALLOW,
       },
       {
-        label: lazy.gBrowserBundle.GetStringFromName("geolocation.block"),
-        accessKey: lazy.gBrowserBundle.GetStringFromName(
-          "geolocation.block.accesskey"
-        ),
+        ...lazy.PermissionL10n.formatButton("perm-geolocation-block"),
         action: lazy.SitePermissions.BLOCK,
       },
     ];
@@ -1079,7 +1051,7 @@ class XRPermissionPrompt extends PermissionPromptForRequest {
 
     if (options.checkbox.show) {
       options.checkbox.label =
-        lazy.gBrowserBundle.GetStringFromName("xr.remember");
+        lazy.PermissionL10n.formatValue("perm-xr-remember");
     }
 
     return options;
@@ -1095,24 +1067,22 @@ class XRPermissionPrompt extends PermissionPromptForRequest {
 
   get message() {
     if (this.principal.schemeIs("file")) {
-      return lazy.gBrowserBundle.GetStringFromName("xr.shareWithFile4");
+      return lazy.PermissionL10n.formatValue("perm-xr-share-with-file");
     }
 
-    return lazy.gBrowserBundle.formatStringFromName("xr.shareWithSite4", [
-      "<>",
-    ]);
+    return lazy.PermissionL10n.formatValue("perm-xr-share-with-site", {
+      host: "<>",
+    });
   }
 
   get promptActions() {
     return [
       {
-        label: lazy.gBrowserBundle.GetStringFromName("xr.allow2"),
-        accessKey: lazy.gBrowserBundle.GetStringFromName("xr.allow2.accesskey"),
+        ...lazy.PermissionL10n.formatButton("perm-xr-allow"),
         action: lazy.SitePermissions.ALLOW,
       },
       {
-        label: lazy.gBrowserBundle.GetStringFromName("xr.block"),
-        accessKey: lazy.gBrowserBundle.GetStringFromName("xr.block.accesskey"),
+        ...lazy.PermissionL10n.formatButton("perm-xr-block"),
         action: lazy.SitePermissions.BLOCK,
       },
     ];
@@ -1266,8 +1236,8 @@ class LoopbackNetworkPermissionPrompt extends LNAPermissionPromptBase {
     };
 
     if (options.checkbox.show) {
-      options.checkbox.label = lazy.gBrowserBundle.GetStringFromName(
-        "localhost.remember2"
+      options.checkbox.label = lazy.PermissionL10n.formatValue(
+        "perm-localhost-remember"
       );
     }
 
@@ -1283,26 +1253,19 @@ class LoopbackNetworkPermissionPrompt extends LNAPermissionPromptBase {
   }
 
   get message() {
-    return lazy.gBrowserBundle.formatStringFromName(
-      "localhost.allowWithSite2",
-      ["<>"]
-    );
+    return lazy.PermissionL10n.formatValue("perm-localhost-allow-with-site", {
+      host: "<>",
+    });
   }
 
   get promptActions() {
     return [
       {
-        label: lazy.gBrowserBundle.GetStringFromName("localhost.allowlabel"),
-        accessKey: lazy.gBrowserBundle.GetStringFromName(
-          "localhost.allow.accesskey"
-        ),
+        ...lazy.PermissionL10n.formatButton("perm-localhost-allow"),
         action: lazy.SitePermissions.ALLOW,
       },
       {
-        label: lazy.gBrowserBundle.GetStringFromName("localhost.blocklabel"),
-        accessKey: lazy.gBrowserBundle.GetStringFromName(
-          "localhost.block.accesskey"
-        ),
+        ...lazy.PermissionL10n.formatButton("perm-localhost-block"),
         action: lazy.SitePermissions.BLOCK,
       },
     ];
@@ -1362,7 +1325,9 @@ class DesktopNotificationPermissionPrompt extends PermissionPromptForRequest {
       return null;
     }
     try {
-      let [message] = lazy.gFluentStrings.formatMessagesSync([{ id, args }]);
+      let [message] = lazy.PermissionL10n.l10n.formatMessagesSync([
+        { id, args },
+      ]);
       if (!message) {
         return null;
       }
@@ -1467,9 +1432,11 @@ class DesktopNotificationPermissionPrompt extends PermissionPromptForRequest {
       return candidate;
     }
 
-    return lazy.gBrowserBundle.formatStringFromName(
-      "webNotifications.receiveFromSite3",
-      ["<>"]
+    return lazy.PermissionL10n.formatValue(
+      "perm-web-notifications-receive-from-site",
+      {
+        host: "<>",
+      }
     );
   }
 
@@ -1486,10 +1453,7 @@ class DesktopNotificationPermissionPrompt extends PermissionPromptForRequest {
     let siteCategory = lazy.SiteCategory.getCategory(this.principal);
 
     let allowAction = {
-      label: lazy.gBrowserBundle.GetStringFromName("webNotifications.allow2"),
-      accessKey: lazy.gBrowserBundle.GetStringFromName(
-        "webNotifications.allow2.accesskey"
-      ),
+      ...lazy.PermissionL10n.formatButton("perm-web-notifications-allow"),
       action: lazy.SitePermissions.ALLOW,
       scope: lazy.SitePermissions.SCOPE_PERSISTENT,
       callback: () => {
@@ -1506,16 +1470,11 @@ class DesktopNotificationPermissionPrompt extends PermissionPromptForRequest {
       this.browser
     );
     let blockAction = {
-      label: isBrowserPrivate
-        ? lazy.gBrowserBundle.GetStringFromName("webNotifications.block")
-        : lazy.gBrowserBundle.GetStringFromName("webNotifications.alwaysBlock"),
-      accessKey: isBrowserPrivate
-        ? lazy.gBrowserBundle.GetStringFromName(
-            "webNotifications.block.accesskey"
-          )
-        : lazy.gBrowserBundle.GetStringFromName(
-            "webNotifications.alwaysBlock.accesskey"
-          ),
+      ...lazy.PermissionL10n.formatButton(
+        isBrowserPrivate
+          ? "perm-web-notifications-block"
+          : "perm-web-notifications-always-block"
+      ),
       action: lazy.SitePermissions.BLOCK,
       scope: isBrowserPrivate
         ? lazy.SitePermissions.SCOPE_SESSION
@@ -1540,10 +1499,7 @@ class DesktopNotificationPermissionPrompt extends PermissionPromptForRequest {
     let siteCategory = lazy.SiteCategory.getCategory(this.principal);
 
     let allowAction = {
-      label: lazy.gBrowserBundle.GetStringFromName("webNotifications.allow2"),
-      accessKey: lazy.gBrowserBundle.GetStringFromName(
-        "webNotifications.allow2.accesskey"
-      ),
+      ...lazy.PermissionL10n.formatButton("perm-web-notifications-allow"),
       action: lazy.SitePermissions.ALLOW,
       callback: () => {
         Glean.webNotificationPermission.promptInteraction.record({
@@ -1559,16 +1515,11 @@ class DesktopNotificationPermissionPrompt extends PermissionPromptForRequest {
       this.browser
     );
     let blockAction = {
-      label: isBrowserPrivate
-        ? lazy.gBrowserBundle.GetStringFromName("webNotifications.block")
-        : lazy.gBrowserBundle.GetStringFromName("webNotifications.alwaysBlock"),
-      accessKey: isBrowserPrivate
-        ? lazy.gBrowserBundle.GetStringFromName(
-            "webNotifications.block.accesskey"
-          )
-        : lazy.gBrowserBundle.GetStringFromName(
-            "webNotifications.alwaysBlock.accesskey"
-          ),
+      ...lazy.PermissionL10n.formatButton(
+        isBrowserPrivate
+          ? "perm-web-notifications-block"
+          : "perm-web-notifications-always-block"
+      ),
       action: lazy.SitePermissions.BLOCK,
       callback: () => {
         Glean.webNotificationPermission.promptInteraction.record({
@@ -1824,8 +1775,8 @@ class LocalNetworkPermissionPrompt extends LNAPermissionPromptBase {
     };
 
     if (options.checkbox.show) {
-      options.checkbox.label = lazy.gBrowserBundle.GetStringFromName(
-        "localNetwork.remember2"
+      options.checkbox.label = lazy.PermissionL10n.formatValue(
+        "perm-local-network-remember"
       );
     }
 
@@ -1841,26 +1792,22 @@ class LocalNetworkPermissionPrompt extends LNAPermissionPromptBase {
   }
 
   get message() {
-    return lazy.gBrowserBundle.formatStringFromName(
-      "localNetwork.allowWithSite2",
-      ["<>"]
+    return lazy.PermissionL10n.formatValue(
+      "perm-local-network-allow-with-site",
+      {
+        host: "<>",
+      }
     );
   }
 
   get promptActions() {
     return [
       {
-        label: lazy.gBrowserBundle.GetStringFromName("localNetwork.allowLabel"),
-        accessKey: lazy.gBrowserBundle.GetStringFromName(
-          "localNetwork.allow.accesskey"
-        ),
+        ...lazy.PermissionL10n.formatButton("perm-local-network-allow"),
         action: lazy.SitePermissions.ALLOW,
       },
       {
-        label: lazy.gBrowserBundle.GetStringFromName("localNetwork.blockLabel"),
-        accessKey: lazy.gBrowserBundle.GetStringFromName(
-          "localNetwork.block.accesskey"
-        ),
+        ...lazy.PermissionL10n.formatButton("perm-local-network-block"),
         action: lazy.SitePermissions.BLOCK,
       },
     ];
@@ -1904,7 +1851,7 @@ class PersistentStoragePermissionPrompt extends PermissionPromptForRequest {
     };
 
     if (options.checkbox.show) {
-      options.checkbox.label = lazy.gFluentStrings.formatValueSync(
+      options.checkbox.label = lazy.PermissionL10n.formatValue(
         "perm-persistent-storage-remember"
       );
     }
@@ -1921,29 +1868,23 @@ class PersistentStoragePermissionPrompt extends PermissionPromptForRequest {
   }
 
   get message() {
-    return lazy.gBrowserBundle.formatStringFromName(
-      "persistentStorage.allowWithSite2",
-      ["<>"]
+    return lazy.PermissionL10n.formatValue(
+      "perm-persistent-storage-allow-with-site",
+      {
+        host: "<>",
+      }
     );
   }
 
   get promptActions() {
     return [
       {
-        label: lazy.gBrowserBundle.GetStringFromName("persistentStorage.allow"),
-        accessKey: lazy.gBrowserBundle.GetStringFromName(
-          "persistentStorage.allow.accesskey"
-        ),
+        ...lazy.PermissionL10n.formatButton("perm-persistent-storage-allow"),
         action: Ci.nsIPermissionManager.ALLOW_ACTION,
         scope: lazy.SitePermissions.SCOPE_PERSISTENT,
       },
       {
-        label: lazy.gBrowserBundle.GetStringFromName(
-          "persistentStorage.block.label"
-        ),
-        accessKey: lazy.gBrowserBundle.GetStringFromName(
-          "persistentStorage.block.accesskey"
-        ),
+        ...lazy.PermissionL10n.formatButton("perm-persistent-storage-block"),
         action: lazy.SitePermissions.BLOCK,
       },
     ];
@@ -1996,7 +1937,7 @@ class MIDIPermissionPrompt extends SitePermsAddonInstallRequest {
 
     if (options.checkbox.show) {
       options.checkbox.label =
-        lazy.gBrowserBundle.GetStringFromName("midi.remember");
+        lazy.PermissionL10n.formatValue("perm-midi-remember");
     }
 
     return options;
@@ -2014,21 +1955,23 @@ class MIDIPermissionPrompt extends SitePermsAddonInstallRequest {
     let message;
     if (this.principal.schemeIs("file")) {
       if (this.isSysexPerm) {
-        message = lazy.gBrowserBundle.GetStringFromName(
-          "midi.shareSysexWithFile"
+        message = lazy.PermissionL10n.formatValue(
+          "perm-midi-share-sysex-with-file"
         );
       } else {
-        message = lazy.gBrowserBundle.GetStringFromName("midi.shareWithFile");
+        message = lazy.PermissionL10n.formatValue("perm-midi-share-with-file");
       }
     } else if (this.isSysexPerm) {
-      message = lazy.gBrowserBundle.formatStringFromName(
-        "midi.shareSysexWithSite",
-        ["<>"]
+      message = lazy.PermissionL10n.formatValue(
+        "perm-midi-share-sysex-with-site",
+        {
+          host: "<>",
+        }
       );
     } else {
-      message = lazy.gBrowserBundle.formatStringFromName("midi.shareWithSite", [
-        "<>",
-      ]);
+      message = lazy.PermissionL10n.formatValue("perm-midi-share-with-site", {
+        host: "<>",
+      });
     }
     return message;
   }
@@ -2036,17 +1979,11 @@ class MIDIPermissionPrompt extends SitePermsAddonInstallRequest {
   get promptActions() {
     return [
       {
-        label: lazy.gBrowserBundle.GetStringFromName("midi.allow.label"),
-        accessKey: lazy.gBrowserBundle.GetStringFromName(
-          "midi.allow.accesskey"
-        ),
+        ...lazy.PermissionL10n.formatButton("perm-midi-allow"),
         action: Ci.nsIPermissionManager.ALLOW_ACTION,
       },
       {
-        label: lazy.gBrowserBundle.GetStringFromName("midi.block.label"),
-        accessKey: lazy.gBrowserBundle.GetStringFromName(
-          "midi.block.accesskey"
-        ),
+        ...lazy.PermissionL10n.formatButton("perm-midi-block"),
         action: Ci.nsIPermissionManager.DENY_ACTION,
       },
     ];
@@ -2206,10 +2143,7 @@ class SerialPermissionPrompt extends SitePermsAddonInstallRequest {
     // Show device picker doorhanger
     try {
       let selectAction = {
-        label: lazy.gBrowserBundle.GetStringFromName("serial.allow.label"),
-        accessKey: lazy.gBrowserBundle.GetStringFromName(
-          "serial.allow.accesskey"
-        ),
+        ...lazy.PermissionL10n.formatButton("perm-serial-allow"),
         callback: () => {
           // Get selected device index from menulist
           let document = this.browser.ownerDocument;
@@ -2228,10 +2162,7 @@ class SerialPermissionPrompt extends SitePermsAddonInstallRequest {
       };
 
       let cancelAction = {
-        label: lazy.gBrowserBundle.GetStringFromName("serial.block.label"),
-        accessKey: lazy.gBrowserBundle.GetStringFromName(
-          "serial.block.accesskey"
-        ),
+        ...lazy.PermissionL10n.formatButton("perm-serial-block"),
         callback: () => {
           this.cancel();
         },
@@ -2308,12 +2239,11 @@ class SerialPermissionPrompt extends SitePermsAddonInstallRequest {
   get message() {
     let message;
     if (this.principal.schemeIs("file")) {
-      message = lazy.gBrowserBundle.GetStringFromName("serial.shareWithFile");
+      message = lazy.PermissionL10n.formatValue("perm-serial-share-with-file");
     } else {
-      message = lazy.gBrowserBundle.formatStringFromName(
-        "serial.shareWithSite",
-        ["<>"]
-      );
+      message = lazy.PermissionL10n.formatValue("perm-serial-share-with-site", {
+        host: "<>",
+      });
     }
     return message;
   }
@@ -2393,10 +2323,9 @@ class StorageAccessPermissionPrompt extends PermissionPromptForRequest {
       Services.urlFormatter.formatURLPref("app.support.baseURL") +
       "third-party-cookies";
     let hostPort = this.prettifyHostPort(this.principal.hostPort);
-    let hintText = lazy.gBrowserBundle.formatStringFromName(
-      "storageAccess1.hintText",
-      [hostPort]
-    );
+    let hintText = lazy.PermissionL10n.formatValue("perm-storage-access-hint", {
+      host: hostPort,
+    });
     return {
       learnMoreURL,
       displayURI: false,
@@ -2420,10 +2349,10 @@ class StorageAccessPermissionPrompt extends PermissionPromptForRequest {
       embeddingHost = this.siteOption.split("://").at(-1);
     }
 
-    return lazy.gBrowserBundle.formatStringFromName("storageAccess4.message", [
-      this.prettifyHostPort(this.principal.hostPort),
-      this.prettifyHostPort(embeddingHost),
-    ]);
+    return lazy.PermissionL10n.formatValue("perm-storage-access-message", {
+      host: this.prettifyHostPort(this.principal.hostPort),
+      embeddingHost: this.prettifyHostPort(embeddingHost),
+    });
   }
 
   get promptActions() {
@@ -2431,24 +2360,14 @@ class StorageAccessPermissionPrompt extends PermissionPromptForRequest {
 
     return [
       {
-        label: lazy.gBrowserBundle.GetStringFromName(
-          "storageAccess1.Allow.label"
-        ),
-        accessKey: lazy.gBrowserBundle.GetStringFromName(
-          "storageAccess1.Allow.accesskey"
-        ),
+        ...lazy.PermissionL10n.formatButton("perm-storage-access-allow"),
         action: Ci.nsIPermissionManager.ALLOW_ACTION,
         callback() {
           self.allow({ "storage-access": "allow" });
         },
       },
       {
-        label: lazy.gBrowserBundle.GetStringFromName(
-          "storageAccess1.DontAllow.label"
-        ),
-        accessKey: lazy.gBrowserBundle.GetStringFromName(
-          "storageAccess1.DontAllow.accesskey"
-        ),
+        ...lazy.PermissionL10n.formatButton("perm-storage-access-block"),
         action: Ci.nsIPermissionManager.DENY_ACTION,
         callback() {
           self.cancel();
@@ -2522,7 +2441,7 @@ class SpeechRecognitionModelDownloadPermissionPrompt extends PermissionPromptFor
   }
 
   get message() {
-    return lazy.gFluentStrings.formatValueSync(
+    return lazy.PermissionL10n.formatValue(
       "speech-recognition-model-download-message",
       { sizeMB: this.#sizeMB }
     );
@@ -2530,7 +2449,7 @@ class SpeechRecognitionModelDownloadPermissionPrompt extends PermissionPromptFor
 
   get promptActions() {
     let [allowMessage, notNowMessage, cancelMessage, okMessage] =
-      lazy.gFluentStrings
+      lazy.PermissionL10n.l10n
         .formatMessagesSync([
           { id: "speech-recognition-model-download-allow" },
           { id: "speech-recognition-model-download-not-now" },
@@ -2621,7 +2540,7 @@ class SpeechRecognitionModelDownloadPermissionPrompt extends PermissionPromptFor
   #showProgress(allowMessage) {
     let browser = this.browser;
     let popupNotifications = browser.documentGlobal.PopupNotifications;
-    let message = lazy.gFluentStrings.formatValueSync(
+    let message = lazy.PermissionL10n.formatValue(
       "speech-recognition-model-download-progress-message"
     );
     let mainAction = {
@@ -2747,7 +2666,7 @@ class SpeechRecognitionModelDownloadPermissionPrompt extends PermissionPromptFor
     if (progress.done) {
       this.#stopObservingProgress();
 
-      this.#notification.message = lazy.gFluentStrings.formatValueSync(
+      this.#notification.message = lazy.PermissionL10n.formatValue(
         progress.ok
           ? "speech-recognition-model-download-complete-message"
           : "speech-recognition-model-download-failed-message"

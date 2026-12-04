@@ -62,6 +62,9 @@ with Files("ExtensionsUI.sys.mjs"):
 with Files("LaterRun.sys.mjs"):
     BUG_COMPONENT = ("Firefox", "Tours")
 
+with Files("PermissionL10n.sys.mjs"):
+    BUG_COMPONENT = ("Firefox", "Site Permissions")
+
 with Files("PermissionUI.sys.mjs"):
     BUG_COMPONENT = ("Firefox", "Site Permissions")
 
@@ -155,6 +158,7 @@ MOZ_SRC_FILES += [
     "CanvasPermissionPromptHelper.sys.mjs",
     "ContextId.sys.mjs",
     "ObserverForwarder.sys.mjs",
+    "PermissionL10n.sys.mjs",
     "PrivateBrowsingUI.sys.mjs",
     "SerialDeviceSharingHelper.sys.mjs",
     "UIDensityTelemetry.sys.mjs",

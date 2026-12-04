@@ -573,21 +573,21 @@ var FullScreen = {
     }
   },
 
-  _logWarningPermissionPromptFS(actionStringKey) {
+  async _logWarningPermissionPromptFS(l10nId) {
+    let uri = gBrowser.currentURI.spec;
+    let innerWindowID = gBrowser.selectedBrowser.innerWindowID;
+    let message = await document.l10n.formatValue(l10nId);
     let consoleMsg = Cc["@mozilla.org/scripterror;1"].createInstance(
       Ci.nsIScriptError
     );
-    let message = gBrowserBundle.GetStringFromName(
-      `permissions.fullscreen.${actionStringKey}`
-    );
     consoleMsg.initWithWindowID(
       message,
-      gBrowser.currentURI.spec,
+      uri,
       0,
       0,
       Ci.nsIScriptError.warningFlag,
       "FullScreen",
-      gBrowser.selectedBrowser.innerWindowID
+      innerWindowID
     );
     Services.console.logMessage(consoleMsg);
   },
@@ -601,7 +601,7 @@ var FullScreen = {
       ).filter(n => !n.dismissed).length
     ) {
       this.exitDomFullScreen();
-      this._logWarningPermissionPromptFS("fullScreenCanceled");
+      this._logWarningPermissionPromptFS("perm-fullscreen-exited");
     }
   },
 
@@ -679,7 +679,7 @@ var FullScreen = {
         /* withoutUserResponse = */ true
       );
       if (notifications.length) {
-        this._logWarningPermissionPromptFS("promptCanceled");
+        this._logWarningPermissionPromptFS("perm-fullscreen-prompt-canceled");
       }
     }
     document.documentElement.setAttribute("inDOMFullscreen", true);

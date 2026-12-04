@@ -21,24 +21,22 @@ const NOTIFICATION_ID = "web-notifications";
 const PERMISSION_KEY = "desktop-notification";
 const TEST_URL = "https://example.com";
 
-const gBrowserBundle = Services.strings.createBundle(
-  "chrome://browser/locale/browser.properties"
-);
-const DEFAULT_HEADLINE = gBrowserBundle.formatStringFromName(
-  "webNotifications.receiveFromSite3",
-  ["<>"]
-);
-const DEFAULT_ALLOW_LABEL = gBrowserBundle.GetStringFromName(
-  "webNotifications.allow2"
-);
-const DEFAULT_ALWAYS_BLOCK_LABEL = gBrowserBundle.GetStringFromName(
-  "webNotifications.alwaysBlock"
-);
-const DEFAULT_PRIVATE_BLOCK_LABEL = gBrowserBundle.GetStringFromName(
-  "webNotifications.block"
-);
-
 const gPermissionsL10n = new Localization(["browser/permissions.ftl"], true);
+const DEFAULT_HEADLINE = gPermissionsL10n.formatValueSync(
+  "perm-web-notifications-receive-from-site",
+  { host: "<>" }
+);
+const [
+  DEFAULT_ALLOW_LABEL,
+  DEFAULT_ALWAYS_BLOCK_LABEL,
+  DEFAULT_PRIVATE_BLOCK_LABEL,
+] = gPermissionsL10n
+  .formatMessagesSync([
+    "perm-web-notifications-allow",
+    "perm-web-notifications-always-block",
+    "perm-web-notifications-block",
+  ])
+  .map(message => message.attributes.find(attr => attr.name == "label").value);
 const EXISTING_L10N_ID = "perm-persistent-storage-remember";
 
 const FAVICON_DATA_URL =
