@@ -157,10 +157,13 @@ map_del(map_t *m, uintptr_t key)
 
 /* ---- state ---- */
 static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
-static map_t live;      /* live chunk address -> size */
-static map_t dead;      /* freed chunk address -> allocation counter at free */
-static map_t reported;  /* dedupe key -> 1 */
-enum { PC_WRAPPER = 1, PC_OWNER = 2, PC_ARENA = 4, PC_BYTE_BUFFER = 8 };
+static map_t live;     /* live chunk address -> size */
+static map_t dead;     /* freed chunk address -> allocation counter at free */
+static map_t reported; /* dedupe key -> 1 */
+enum { PC_WRAPPER = 1,
+       PC_OWNER = 2,
+       PC_ARENA = 4,
+       PC_BYTE_BUFFER = 8 };
 static map_t pc_class;  /* pc -> cached frame classification flags */
 static map_t pc_holder; /* pc -> 1 reportable holder site | 2 not */
 static map_t pc_supp;   /* pc -> 1 matches a suppression | 2 not */
