@@ -218,6 +218,7 @@ class nsWindow : public nsIWidget {
   LayoutDeviceIntSize GetClientSize() override;
   LayoutDeviceIntPoint GetClientOffset() override;
   LayoutDeviceIntPoint GetScreenEdgeSlop() override;
+  DesktopIntMargin GetClientMarginUnscaled() const;
   nsresult GetRestoredBounds(LayoutDeviceIntRect&) override;
   bool PersistClientBounds() const override { return true; }
   LayoutDeviceIntMargin NormalSizeModeClientToWindowMargin() override;
@@ -251,16 +252,11 @@ class nsWindow : public nsIWidget {
     // CSD decorations and system titlebar size on X11.
     DesktopIntMargin mClientMargin;
 
-    static Bounds Compute(const nsWindow*);
-#ifdef MOZ_X11
-    static Bounds ComputeX11(const nsWindow*);
-#endif
-#ifdef MOZ_WAYLAND
-    static Bounds ComputeWayland(const nsWindow*);
-#endif
     static DesktopIntMargin ComputeCSDMargin(GtkWidget* aShell,
                                              GtkWidget* aChild);
   };
+  virtual Bounds ComputeBounds() = 0;
+
   void SchedulePendingBounds();
   void MaybeRecomputeBounds();
 
@@ -396,6 +392,8 @@ class nsWindow : public nsIWidget {
   bool IsPopup() const;
   bool IsWaylandPopup() const;
   bool IsDragPopup() { return mIsDragPopup; };
+  bool ToplevelUsesCSD() const;
+  bool HasReceivedSizeAllocate() const { return mHasReceivedSizeAllocate; }
 
   nsAutoCString GetDebugTag() const;
 
@@ -635,7 +633,6 @@ class nsWindow : public nsIWidget {
   GtkTextDirection GetTextDirection();
 
   bool DrawsToCSDTitlebar() const;
-  bool ToplevelUsesCSD() const;
 
   void CreateAndPutGdkScrollEvent(mozilla::LayoutDeviceIntPoint aPoint,
                                   double aDeltaX, double aDeltaY);

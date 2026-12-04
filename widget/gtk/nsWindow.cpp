@@ -1421,6 +1421,10 @@ LayoutDeviceIntPoint nsWindow::GetClientOffset() {
                               int(round(mClientMargin.top * scale)));
 }
 
+DesktopIntMargin nsWindow::GetClientMarginUnscaled() const {
+  return mClientMargin;
+}
+
 nsresult nsWindow::GetRestoredBounds(LayoutDeviceIntRect& aRect) {
   if (SizeMode() != nsSizeMode_Normal) {
     return NS_ERROR_FAILURE;
@@ -1445,18 +1449,6 @@ LayoutDeviceIntMargin nsWindow::NormalSizeModeClientToWindowMargin() {
   // margin here.
   return {};
 }
-
-#ifdef MOZ_X11
-LayoutDeviceIntCoord GetXWindowBorder(GdkWindow* aWin) {
-  Display* display = GDK_DISPLAY_XDISPLAY(gdk_window_get_display(aWin));
-  auto xid = gdk_x11_window_get_xid(aWin);
-  Window root;
-  int wx, wy;
-  unsigned ww, wh, wb = 0, wd;
-  XGetGeometry(display, xid, &root, &wx, &wy, &ww, &wh, &wb, &wd);
-  return wb;
-}
-#endif
 
 /*
   Window bounds are computed differently on X11, X11 CSD and Wayland CSD.
@@ -1487,175 +1479,6 @@ LayoutDeviceIntCoord GetXWindowBorder(GdkWindow* aWin) {
     mGdkWindow position:  Relative position to toplevel decoration left
                           top corner, so matches CSD size - (40,40).
 */
-#ifdef MOZ_X11
-auto nsWindow::Bounds::ComputeX11(const nsWindow* aWindow) -> Bounds {
-  LOG_WIN(aWindow, "Bounds::ComputeX11()");
-
-  auto* toplevel = aWindow->GetToplevelGdkWindow();
-
-  // Window position and size with window decoration AND system titlebar.
-  auto GetFrameTitlebarBounds = [&](GdkWindow* aWin) {
-    GdkRectangle b{0};
-    gdk_window_get_frame_extents(aWin, &b);
-    if (gtk_check_version(3, 24, 35) &&
-        gdk_window_get_window_type(aWin) == GDK_WINDOW_TEMP) {
-      LOG_WIN(
-          aWindow,
-          "  GetFrameTitlebarBounds gtk 3.24.35 & GDK_WINDOW_TEMP workaround");
-      // Workaround for https://gitlab.gnome.org/GNOME/gtk/-/merge_requests/4820
-      // Bug 1775017 Gtk < 3.24.35 returns scaled values for
-      // override redirected window on X11.
-      double scale = aWindow->FractionalScaleFactor();
-      return DesktopIntRect(int(round(b.x / scale)), int(round(b.y / scale)),
-                            int(round(b.width / scale)),
-                            int(round(b.height / scale)));
-    }
-    auto result = DesktopIntRect(b.x, b.y, b.width, b.height);
-    if (gtk_check_version(3, 24, 50)) {
-      if (auto border = GetXWindowBorder(aWin)) {
-        LOG_WIN(aWindow, "  GetFrameTitlebarBounds gtk 3.24.50 workaround");
-        // Workaround for
-        // https://gitlab.gnome.org/GNOME/gtk/-/merge_requests/8423
-        // Bug 1958174 Gtk doesn't account for window border sizes on X11.
-        double scale = aWindow->FractionalScaleFactor();
-        result.width += 2 * border / scale;
-        result.height += 2 * border / scale;
-      }
-    }
-    return result;
-  };
-
-  // Window position and size with decoration but WITHOUT system titlebar.
-  auto GetBounds = [&](GdkWindow* aWin) {
-    GdkRectangle b{0};
-    if (aWindow->IsTopLevelWidget() && aWin == toplevel) {
-      // We want the up-to-date size from the X server, not the last configure
-      // event size, to avoid spurious resizes on e.g. sizemode changes.
-      gdk_window_get_geometry(aWin, nullptr, nullptr, &b.width, &b.height);
-      gdk_window_get_origin(aWin, &b.x, &b.y);
-    } else {
-      gdk_window_get_position(aWin, &b.x, &b.y);
-      b.width = gdk_window_get_width(aWin);
-      b.height = gdk_window_get_height(aWin);
-    }
-    return DesktopIntRect(b.x, b.y, b.width, b.height);
-  };
-
-  const auto toplevelBoundsWithTitlebar = GetFrameTitlebarBounds(toplevel);
-  LOG_WIN(aWindow, "  toplevelBoundsWithTitlebar %s",
-          ToString(toplevelBoundsWithTitlebar).c_str());
-
-  if (aWindow->GetSizeMode() == nsSizeMode_Fullscreen) {
-    // In order to avoid spurious extra resizes during fullscreen transitions,
-    // we assume we're not decorated.
-    PROFILER_MARKER_FMT("Window bounds from X11", GRAPHICS, {},
-                        "{} fullscreen, toplevel with titlebar {}",
-                        fmt::ptr(aWindow),
-                        ToString(toplevelBoundsWithTitlebar));
-    return {.mClientArea = toplevelBoundsWithTitlebar, .mClientMargin = {}};
-  }
-
-  const auto toplevelBounds = GetBounds(toplevel);
-  LOG_WIN(aWindow, "  toplevelBounds %s", ToString(toplevelBounds).c_str());
-
-  // Offset from system decoration to gtk decoration.
-  const auto systemDecorationOffset = [&] {
-    auto offset =
-        toplevelBounds.TopLeft() - toplevelBoundsWithTitlebar.TopLeft();
-    // If the WM sends us broken values, try to clamp to something sensible.
-    // The offset will never be more than the bounds difference, nor negative.
-    // See bug 2001722 for an example where this happened.
-    offset.x =
-        std::max(std::min(int32_t(offset.x), toplevelBoundsWithTitlebar.width -
-                                                 toplevelBounds.width),
-                 0);
-    offset.y =
-        std::max(std::min(int32_t(offset.y), toplevelBoundsWithTitlebar.height -
-                                                 toplevelBounds.height),
-                 0);
-    return offset;
-  }();
-
-  Bounds result;
-  // This is relative to our parent window, that is, to topLevelBounds.
-  result.mClientArea = GetBounds(aWindow->GetGdkWindow());
-  // Make it relative to topLevelBoundsWithTitlebar
-  result.mClientArea.MoveBy(systemDecorationOffset);
-  LOG_WIN(aWindow, "  mClientArea %s", ToString(result.mClientArea).c_str());
-
-  if (result.mClientArea.X() < 0 || result.mClientArea.Y() < 0 ||
-      (!aWindow->mHasReceivedSizeAllocate &&
-       (result.mClientArea.Width() <= 1 || result.mClientArea.Height() <= 1))) {
-    // For an invalid client position or a placeholder size before the first
-    // allocation, assume we take the whole toplevel except decorations.
-    result.mClientArea =
-        DesktopIntRect(systemDecorationOffset, toplevelBounds.Size());
-    if (aWindow->ToplevelUsesCSD()) {
-      result.mClientArea.Deflate(aWindow->mClientMargin);
-    }
-  }
-
-  result.mClientMargin =
-      DesktopIntRect(DesktopIntPoint(), toplevelBoundsWithTitlebar.Size()) -
-      result.mClientArea;
-  result.mClientMargin.EnsureAtLeast(DesktopIntMargin());
-
-  // We want mClientArea in global coordinates. We derive everything from here,
-  // so move it to global coords.
-  result.mClientArea.MoveBy(toplevelBoundsWithTitlebar.TopLeft());
-  PROFILER_MARKER_FMT("Window bounds from X11", GRAPHICS, {},
-                      "{} toplevel with titlebar {}, toplevel {}, client {}",
-                      fmt::ptr(aWindow), ToString(toplevelBoundsWithTitlebar),
-                      ToString(toplevelBounds), ToString(result.mClientArea));
-  return result;
-}
-#endif
-#ifdef MOZ_WAYLAND
-auto nsWindow::Bounds::ComputeWayland(const nsWindow* aWindow) -> Bounds {
-  LOG_WIN(aWindow, "Bounds::ComputeWayland()");
-  auto GetBounds = [&](GdkWindow* aWin) {
-    GdkRectangle b{0};
-    gdk_window_get_position(aWin, &b.x, &b.y);
-    b.width = gdk_window_get_width(aWin);
-    b.height = gdk_window_get_height(aWin);
-    return DesktopIntRect(b.x, b.y, b.width, b.height);
-  };
-
-  const auto toplevelBounds = GetBounds(aWindow->GetToplevelGdkWindow());
-  LOG_WIN(aWindow, "  toplevelBounds %s", ToString(toplevelBounds).c_str());
-
-  if (aWindow->GetSizeMode() == nsSizeMode_Fullscreen) {
-    return {.mClientArea = toplevelBounds, .mClientMargin = {}};
-  }
-
-  Bounds result;
-  result.mClientArea = GetBounds(aWindow->GetGdkWindow());
-  result.mClientMargin =
-      DesktopIntRect(DesktopIntPoint(), toplevelBounds.Size()) -
-      result.mClientArea;
-  result.mClientMargin.EnsureAtLeast(DesktopIntMargin());
-
-  LOG_WIN(aWindow, "  bounds %s margin %s",
-          ToString(result.mClientArea).c_str(),
-          ToString(result.mClientMargin).c_str());
-
-  if (result.mClientArea.X() < 0 || result.mClientArea.Y() < 0 ||
-      (!aWindow->mHasReceivedSizeAllocate &&
-       (result.mClientArea.Width() <= 1 || result.mClientArea.Height() <= 1))) {
-    // For an invalid client position or a placeholder size before the first
-    // allocation, assume we take the whole toplevel except CSD decorations.
-    result.mClientMargin = aWindow->ToplevelUsesCSD() ? aWindow->mClientMargin
-                                                      : DesktopIntMargin();
-    result.mClientArea = toplevelBounds;
-    result.mClientArea.Deflate(result.mClientMargin);
-  }
-  PROFILER_MARKER_FMT("Window bounds from Wayland", GRAPHICS, {},
-                      "{} toplevel {}, client {}, margin {}", fmt::ptr(aWindow),
-                      ToString(toplevelBounds), ToString(result.mClientArea),
-                      ToString(result.mClientMargin));
-  return result;
-}
-#endif
 
 DesktopIntMargin nsWindow::Bounds::ComputeCSDMargin(GtkWidget* aShell,
                                                     GtkWidget* aChild) {
@@ -1673,23 +1496,7 @@ DesktopIntMargin nsWindow::Bounds::ComputeCSDMargin(GtkWidget* aShell,
   return result;
 }
 
-auto nsWindow::Bounds::Compute(const nsWindow* aWindow) -> Bounds {
-#ifdef MOZ_X11
-  if (GdkIsX11Display()) {
-    return ComputeX11(aWindow);
-  }
-#endif
-#ifdef MOZ_WAYLAND
-  if (GdkIsWaylandDisplay()) {
-    return ComputeWayland(aWindow);
-  }
-#endif
-  MOZ_ASSERT_UNREACHABLE("How?");
-  return {};
-}
-
 void nsWindow::RecomputeBounds(bool aScaleChange) {
-  LOG("RecomputeBounds() scale change %d", aScaleChange);
   mPendingBoundsChange = false;
 
   auto* toplevel = GetToplevelGdkWindow();
@@ -1707,7 +1514,7 @@ void nsWindow::RecomputeBounds(bool aScaleChange) {
 
   const auto oldMargin = mClientMargin;
   const auto oldClientArea = mClientArea;
-  const auto newBounds = Bounds::Compute(this);
+  const auto newBounds = ComputeBounds();
   mClientArea = newBounds.mClientArea;
   mClientMargin = newBounds.mClientMargin;
 

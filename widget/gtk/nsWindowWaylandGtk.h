@@ -48,6 +48,8 @@ class nsWindowWaylandToplevelGtk final : public nsWindowWaylandToplevel {
 
   bool CreateRestoreSession(bool aRestoreWindow) override;
 
+  Bounds ComputeBounds() override;
+
   gulong mXdgToplevelRealizedID = 0;
 
   struct {
@@ -107,6 +109,8 @@ class nsWindowWaylandPopupGtk final : public nsWindowWaylandPopup {
                                               GdkPoint* aOffset);
   void WaylandPopupSetDirectPosition();
   bool WaylandPopupFitsToplevelWindow();
+
+  Bounds ComputeBounds() override;
 };
 
 }  // namespace mozilla::widget

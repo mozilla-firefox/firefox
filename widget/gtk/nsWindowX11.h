@@ -28,6 +28,8 @@ class nsWindowX11 final : public nsWindow {
   void UnlockNativePointer() override;
   void UpdateNativePointerBarriers();
 
+  Bounds ComputeBounds() override;
+
  protected:
   virtual ~nsWindowX11() = default;
 
