@@ -62,6 +62,7 @@ XPIDLJavaConstants(
     "geckoview/src/main/java",
     "org.mozilla.gecko.xpidl",
     [
+        "/modules/libpref/nsIPrefBranch.idl",
         "/netwerk/base/nsINetworkLinkService.idl",
         "/uriloader/base/nsIWebProgressListener.idl",
         "/xpcom/base/nsISupports.idl",
