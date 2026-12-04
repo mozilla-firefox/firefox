@@ -1293,13 +1293,10 @@ void nsIWidget::MayStartSwipeForTouchInput(const MultiTouchInput& aInput,
         rejectSwipe();
         return;
       }
-      if (aResult.mSwipableDirectionsForTouch) {
-        mTouchSwipeState.Start(*aResult.mSwipableDirectionsForTouch,
-                               aInput.mTouches[0].mScreenPoint);
-      } else {
-        mTouchSwipeState.Wait(aResult.mInputBlockId,
-                              aInput.mTouches[0].mScreenPoint);
-      }
+      // APZ tells the swipable directions on the first MULTITOUCH_MOVE out of
+      // slop, so don't narrow them here.
+      mTouchSwipeState.Start(SideBits::eLeftRight,
+                             aInput.mTouches[0].mScreenPoint);
       return;
     case MultiTouchInput::MULTITOUCH_END:
     case MultiTouchInput::MULTITOUCH_CANCEL:
@@ -1349,17 +1346,15 @@ void nsIWidget::MayStartSwipeForTouchInput(const MultiTouchInput& aInput,
     return;
   }
 
-  if (!aResult.mSwipableDirectionsForTouch) {
+  if (aResult.mWaitForTouchSwipableDirections) {
     // We don't know whether this event can start a swipe, so we need
     // to queue up events and wait for a response from APZ.
     mTouchSwipeState.Wait(aResult.mInputBlockId,
                           *mTouchSwipeState.previousTouchPoint);
     auto info = TouchSwipeInfo{.input = aInput, .result = aResult};
-    // Set some value, otherwise we would arrive here again when picking this
-    // info up from the queue and consuming it. The value itself is not used
-    // for MULTITOUCH_MOVE, because the swipable directions APZ notifies are
-    // used instead.
-    info.result.mSwipableDirectionsForTouch = Some(SideBits::eNone);
+    // Set false, otherwise we would arrive here again when picking this info up
+    // from the queue and consuming it.
+    info.result.mWaitForTouchSwipableDirections = false;
     mTouchSwipeState.QueueInfo(std::move(info));
     return;
   }
@@ -1489,18 +1484,9 @@ void nsIWidget::ReceiveTouchSwipableDirections(uint64_t aInputBlockId,
                          *mTouchSwipeState.previousTouchPoint);
 
   for (auto& info : queue->queuedInfo) {
-    // A queued touchmove of the same block started another content response
-    // wait. Transfer the remaining inputs to the new queue instead of
-    // processing them. This happens when that touchmove reached APZ after APZ
-    // had sent the swipable directions that this function is now handling,
-    // but before they arrived here. Since APZ had no pending notification for
-    // this block at that point, that touchmove started a new wait while this
-    // widget was still waiting.
-    if (mTouchSwipeState.phase == TouchSwipeState::Phase::WaitingForAPZ) {
-      mTouchSwipeState.QueueInfo(std::move(info));
-      continue;
-    }
-
+    // APZ requests the swipable directions at most once per block, so the
+    // queued inputs can't start another wait.
+    MOZ_ASSERT(mTouchSwipeState.phase != TouchSwipeState::Phase::WaitingForAPZ);
     mTouchSwipeState.touchCounter.Update(info.input);
     HandleTouchInputForSwipe(info.input, info.result);
   }
@@ -1512,18 +1498,10 @@ bool nsIWidget::IsTouchSwipeEnabled() const {
 }
 
 bool nsIWidget::MayTriggerSwipe(const MultiTouchInput& aInput) {
-  if (!IsTouchSwipeEnabled()) {
-    return false;
-  }
-  switch (aInput.mType) {
-    case MultiTouchInput::MULTITOUCH_START:
-      return mTouchSwipeState.phase == TouchSwipeState::Phase::Idle;
-    case MultiTouchInput::MULTITOUCH_MOVE:
-      return mTouchSwipeState.phase == TouchSwipeState::Phase::Pending ||
-             mTouchSwipeState.phase == TouchSwipeState::Phase::WaitingForAPZ;
-    default:
-      return false;
-  }
+  return IsTouchSwipeEnabled() &&
+         (aInput.mType == MultiTouchInput::MULTITOUCH_MOVE) &&
+         (mTouchSwipeState.phase == TouchSwipeState::Phase::Pending ||
+          mTouchSwipeState.phase == TouchSwipeState::Phase::WaitingForAPZ);
 }
 
 // Updates the touch swipe state with aInput, which APZ has handled with

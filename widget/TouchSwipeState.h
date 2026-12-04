@@ -18,15 +18,12 @@ class MultiTouchInput;
 
 // TouchSwipeState phase transition:
 // - Initially Idle:       wait for a MULTITOUCH_START.
-// - Idle -> Pending:      a MULTITOUCH_START records APZ's swipable
-//                         directions.
-// - Idle -> WaitingForAPZ:
-//                         APZ cannot tell the swipable directions on
-//                         MULTITOUCH_START yet. Subsequent inputs are queued.
+// - Idle -> Pending:      a MULTITOUCH_START records the start point.
 // - Pending -> WaitingForAPZ:
-//                         APZ starts waiting for a content response on the
-//                         first MULTITOUCH_MOVE out of slop. Subsequent
-//                         inputs are queued.
+//                         the first MULTITOUCH_MOVE out of slop always waits
+//                         for APZ to notify the swipable directions once
+//                         content has decided whether to prevent the block.
+//                         Subsequent inputs are queued.
 // - WaitingForAPZ -> Pending:
 //                         APZ notifies the swipable directions. The queued
 //                         inputs are replayed from Pending.

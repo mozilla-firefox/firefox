@@ -630,39 +630,40 @@ class TouchBlockState : public BrowserGesturableBlockState {
   bool NeedsContentResponseAfterLongTap(const MultiTouchInput& aEvent,
                                         InSlop aWasInSlop) const;
 
-  bool SetConfirmedTargetApzc(const RefPtr<AsyncPanZoomController>& aTargetApzc,
-                              TargetConfirmationState aState,
-                              InputQueueIterator aFirstInput,
-                              bool aForScrollbarDrag) override;
-
   SideBits GetSwipableDirections(const AsyncPanZoomController* aTarget) const;
 
   /**
-   * Whether the information from the main thread needed to compute the
-   * swipable directions for touch swipe-to-navigate is available, or APZ
-   * has stopped waiting for it because of the content response timeout.
+   * Whether content has decided on this block, so the widget can decide on
+   * touch swipe-to-navigate. This is IsReadyForHandling() except that it
+   * doesn't wait for the browser gesture response, which the widget sends
+   * after this decision. The long-tap result is also needed, because the
+   * context menu opened by the long-tap prevents the block.
    */
-  bool HasTouchSwipeInfo() const;
+  bool IsReadyForTouchSwipeDecision() const;
 
   /**
-   * Called when the widget has to wait for the swipable directions of this
-   * block. |aCallback| is invoked once they become available.
+   * Called on the first touchmove that may trigger a swipe. The widget waits
+   * for the swipable directions of this block, and |aCallback| is invoked
+   * once they become available. This is done at most once per block.
    */
-  void SetTouchSwipableDirectionsCallback(
+  void RequestTouchSwipableDirections(
       const TouchSwipableDirectionsCallback& aCallback) {
+    MOZ_ASSERT(!mForLongTap);
+    MOZ_ASSERT(!mTouchSwipableDirectionsRequested);
+    mTouchSwipableDirectionsRequested = true;
     mTouchSwipableDirectionsCallback = aCallback;
   }
-  bool HasTouchSwipableDirectionsCallback() const {
-    return !!mTouchSwipableDirectionsCallback;
+  bool HasRequestedTouchSwipableDirections() const {
+    return mTouchSwipableDirectionsRequested;
   }
 
-  bool SetContentResponse(bool aPreventDefault) override;
-
-  bool TimeoutContentResponse() override;
-
- private:
+  /**
+   * Invokes the callback set by RequestTouchSwipableDirections() if
+   * IsReadyForTouchSwipeDecision() is true.
+   */
   void MaybeNotifyTouchSwipableDirections();
 
+ private:
   nsTArray<TouchBehaviorFlags> mAllowedTouchBehaviors;
   bool mAllowedTouchBehaviorSet;
   bool mDuringFastFling;
@@ -685,6 +686,7 @@ class TouchBlockState : public BrowserGesturableBlockState {
   // content response for a touch move event. It will be set just before
   // triggering a long-press event.
   bool mNeedsWaitTouchMove;
+  bool mTouchSwipableDirectionsRequested;
   // Non-null while the widget is waiting for the swipable directions of this
   // block.
   TouchSwipableDirectionsCallback mTouchSwipableDirectionsCallback;

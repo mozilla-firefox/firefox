@@ -242,66 +242,39 @@ APZEventResult InputQueue::ReceiveTouchInput(
     }
   }
 
-  if (aEvent.mMayTriggerSwipe) {
-    switch (aEvent.mType) {
-      case MultiTouchInput::MULTITOUCH_START:
-        // Do not wait for a browser gesture response on touchstart. The widget
-        // only records the swipable directions here; it needs a move outside
-        // slop to decide whether to start a swipe and send a response. Moves
-        // within slop are suppressed, and ending or cancelling a touch before
-        // that decision does not send a response either. Waiting on touchstart
-        // would therefore leave a tap or stationary press queued indefinitely.
-        // APZ must also process touchstart to begin tap/long-press recognition.
-
-        // MaybeRequestContentResponse() above has already set the content
-        // response if the target is confirmed, so on touchstart
-        // HasContentResponded() matches IsTargetConfirmed().
-        if (!block->HasTouchSwipeInfo()) {
-          result.mSwipableDirectionsForTouch = Nothing();
-          block->SetTouchSwipableDirectionsCallback(
-              mTouchSwipableDirectionsCallback);
-          break;
-        }
-
-        result.mSwipableDirectionsForTouch =
-            Some(block->GetSwipableDirections(target));
-        break;
-      case MultiTouchInput::MULTITOUCH_MOVE:
-        // Wait for a browser gesture response before ProcessQueue() so that
-        // APZ cannot pan before widget decides if it triggers swipe. Moves
-        // whose status is set as eConsumeNoDefault never reach the widget
-        // and they get no response, so they must not wait. Note that the
-        // widget clears mMayTriggerSwipe after the first swipe decision, so
-        // later moves, which don't set browser gesture response, do not
-        // wait. (This is separate from the widget waiting below.)
-        if (result.GetStatus() != nsEventStatus_eConsumeNoDefault) {
-          // If APZ is waiting for a content response but no notification is
-          // pending for the widget, APZ has started a new wait on this
-          // touchmove (e.g. the first touchmove out of slop with a fast-path
-          // APZ-aware listener). Content may prevent this touchmove, so APZ and
-          // the widget have to wait for that.
-          // If a notification is pending, i.e. an earlier wait such as the one
-          // started on touchstart has not finished, we do not need to start
-          // another wait, because content sends only one response whether it
-          // prevents the touchstart or the first touchmove (it holds its
-          // response until the first touchmove when a touchstart is not
-          // prevented). So starting another wait would make the widget wait
-          // for a second notification that never comes.
-          const bool isAPZWaitingForContentResponse =
-              !block->HasContentResponded() &&
-              !block->IsContentResponseTimerExpired();
-          if (isAPZWaitingForContentResponse &&
-              !block->HasTouchSwipableDirectionsCallback()) {
-            result.mSwipableDirectionsForTouch = Nothing();
-            block->SetTouchSwipableDirectionsCallback(
-                mTouchSwipableDirectionsCallback);
-          }
-          block->SetNeedsToWaitForBrowserGestureResponse(true);
-        }
-        break;
-      default:
-        break;
+  // Do not wait for a browser gesture response on touchstart. The widget needs
+  // a move outside slop to decide whether to start a swipe and send a
+  // response. Moves within slop are suppressed, and ending or cancelling a
+  // touch before that decision does not send a response either. Waiting on
+  // touchstart would therefore leave a tap or stationary press queued
+  // indefinitely. APZ must also process touchstart to begin tap/long-press
+  // recognition.
+  if (aEvent.mMayTriggerSwipe &&
+      result.GetStatus() != nsEventStatus_eConsumeNoDefault) {
+    MOZ_ASSERT(aEvent.mType == MultiTouchInput::MULTITOUCH_MOVE);
+    // APZ always makes the widget wait on the first touchmove that may trigger
+    // a swipe, and notifies it of the swipable directions in ProcessQueue()
+    // once content has decided whether to prevent the block, e.g. by
+    // responding to the touch events or by opening the context menu on a
+    // long-tap. This lets content decide before browser gestures, and browser
+    // gestures before APZ. The same notification resolves the later moves the
+    // widget queued.
+    // APZ requests the notification on this touchmove, not on touchstart,
+    // because at this point everything that can affect the swipable directions
+    // has already happened. For example, a long-tap and a fast-path listener.
+    // In short, once IsReadyForTouchSwipeDecision() becomes true after this
+    // point, the swipable directions are guaranteed to be final.
+    if (!block->HasRequestedTouchSwipableDirections()) {
+      result.mWaitForTouchSwipableDirections = true;
+      block->RequestTouchSwipableDirections(mTouchSwipableDirectionsCallback);
     }
+    // Wait for a browser gesture response on touchmove before ProcessQueue() so
+    // that APZ cannot pan before widget decides if it triggers swipe. Moves
+    // whose status is set as eConsumeNoDefault never reach the widget and they
+    // get no response, so they must not wait. Note that the widget clears
+    // mMayTriggerSwipe after the first swipe decision, so later moves, which
+    // don't set browser gesture response, do not wait.
+    block->SetNeedsToWaitForBrowserGestureResponse(true);
   }
 
   mQueuedInputs.AppendElement(std::make_unique<QueuedInput>(aEvent, *block));
@@ -1163,6 +1136,14 @@ bool InputQueue::ProcessQueue() {
   while (!mQueuedInputs.IsEmpty()) {
     InputBlockState* curBlock = mQueuedInputs[0]->Block();
     CancelableBlockState* cancelable = curBlock->AsCancelableBlock();
+
+    // Once content has decided on the touch block, let the widget decide on
+    // the swipe. Until the widget sends the browser gesture response for it,
+    // IsReadyForHandling() is false and the block is skipped.
+    if (TouchBlockState* touchBlock = curBlock->AsTouchBlock()) {
+      touchBlock->MaybeNotifyTouchSwipableDirections();
+    }
+
     if (cancelable && !cancelable->IsReadyForHandling()) {
       if (MOZ_UNLIKELY(INPQ_LOG_TEST())) {
         nsAutoCString additionalLog;

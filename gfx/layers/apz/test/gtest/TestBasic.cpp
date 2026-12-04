@@ -35,7 +35,7 @@ class APZCTouchSwipeTester : public APZCBasicTester {
 
   void StartSwipeMove() {
     SendTouchWithMayTriggerSwipe(MultiTouchInput::MULTITOUCH_START,
-                                 ScreenIntPoint(50, 50));
+                                 ScreenIntPoint(50, 50), NOT_TRIGGER_SWIPE);
     ASSERT_NE(Block(), nullptr);
     EXPECT_FALSE(Block()->IsWaitingForBrowserGestureResponse());
     EXPECT_TRUE(Block()->IsReadyForHandling());
@@ -87,7 +87,7 @@ TEST_F(APZCTouchSwipeTester, NotConsumed) {
 TEST_F(APZCTouchSwipeTester, SlopAndTap) {
   // A tap never needs a browser response and does not scroll the page.
   SendTouchWithMayTriggerSwipe(MultiTouchInput::MULTITOUCH_START,
-                               ScreenIntPoint(50, 50));
+                               ScreenIntPoint(50, 50), NOT_TRIGGER_SWIPE);
   ASSERT_NE(Block(), nullptr);
   EXPECT_FALSE(Block()->IsWaitingForBrowserGestureResponse());
   EXPECT_TRUE(Block()->IsReadyForHandling());
@@ -98,7 +98,7 @@ TEST_F(APZCTouchSwipeTester, SlopAndTap) {
   EXPECT_FALSE(Block()->IsWaitingForBrowserGestureResponse());
   EXPECT_TRUE(Block()->IsReadyForHandling());
   SendTouchWithMayTriggerSwipe(MultiTouchInput::MULTITOUCH_END,
-                               ScreenIntPoint(50, 50));
+                               ScreenIntPoint(50, 50), NOT_TRIGGER_SWIPE);
   EXPECT_FALSE(Block()->IsWaitingForBrowserGestureResponse());
   EXPECT_EQ(CSSPoint(), apzc->GetFrameMetrics().GetVisualScrollOffset());
 }

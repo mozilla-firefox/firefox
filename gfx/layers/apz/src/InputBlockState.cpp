@@ -677,6 +677,7 @@ TouchBlockState::TouchBlockState(
       mLongTapWasProcessed(false),
       mIsWaitingLongTapResult(false),
       mNeedsWaitTouchMove(false),
+      mTouchSwipableDirectionsRequested(false),
       mSingleTapState(apz::SingleTapState::NotClick),
       mTouchCounter(aCounter),
       mStartTime(GetTargetApzc()->GetFrameTime().Time()) {
@@ -693,7 +694,6 @@ bool TouchBlockState::SetAllowedTouchBehaviors(
           aBehaviors.Length());
   mAllowedTouchBehaviors.AppendElements(aBehaviors);
   mAllowedTouchBehaviorSet = true;
-  MaybeNotifyTouchSwipableDirections();
   return true;
 }
 
@@ -719,11 +719,15 @@ void TouchBlockState::CopyPropertiesFrom(const TouchBlockState& aOther) {
 }
 
 bool TouchBlockState::IsReadyForHandling() const {
+  return IsReadyForTouchSwipeDecision() && !mWaitingForBrowserGestureResponse;
+}
+
+bool TouchBlockState::IsReadyForTouchSwipeDecision() const {
   if (!CancelableBlockState::IsReadyForHandling()) {
     return false;
   }
 
-  if (mIsWaitingLongTapResult || mWaitingForBrowserGestureResponse) {
+  if (mIsWaitingLongTapResult) {
     return false;
   }
 
@@ -938,45 +942,13 @@ SideBits TouchBlockState::GetSwipableDirections(
   return SideBits::eNone;
 }
 
-bool TouchBlockState::HasTouchSwipeInfo() const {
-  return (IsTargetConfirmed() && HasAllowedTouchBehaviors() &&
-          HasContentResponded()) ||
-         IsContentResponseTimerExpired();
-}
-
-bool TouchBlockState::SetConfirmedTargetApzc(
-    const RefPtr<AsyncPanZoomController>& aTargetApzc,
-    TargetConfirmationState aState, InputQueueIterator aFirstInput,
-    bool aForScrollbarDrag) {
-  const bool confirmed = InputBlockState::SetConfirmedTargetApzc(
-      aTargetApzc, aState, aFirstInput, aForScrollbarDrag);
-  if (confirmed) {
-    MaybeNotifyTouchSwipableDirections();
-  }
-  return confirmed;
-}
-
-bool TouchBlockState::TimeoutContentResponse() {
-  const bool timeout = CancelableBlockState::TimeoutContentResponse();
-  if (timeout) {
-    MaybeNotifyTouchSwipableDirections();
-  }
-  return timeout;
-}
-
-bool TouchBlockState::SetContentResponse(bool aPreventDefault) {
-  const auto contentResponded =
-      CancelableBlockState::SetContentResponse(aPreventDefault);
-  if (contentResponded) {
-    MaybeNotifyTouchSwipableDirections();
-  }
-  return contentResponded;
-}
-
 void TouchBlockState::MaybeNotifyTouchSwipableDirections() {
-  if (!mTouchSwipableDirectionsCallback || !HasTouchSwipeInfo()) {
+  if (!mTouchSwipableDirectionsCallback || !IsReadyForTouchSwipeDecision()) {
     return;
   }
+
+  MOZ_ASSERT(!mForLongTap,
+             "No callback is supposed to be set on touch blocks for long tap");
 
   // If the main thread did not respond in time, reject swipe rather than
   // navigate based on APZ's guess, because navigation discards the current

@@ -156,6 +156,16 @@ support-files = [
   "!/gfx/layers/apz/test/mochitest/apz_test_utils.js",
 ]
 
+["browser_test_touchscreen_swipe_gesture_after_contextmenu.js"]
+support-files = [
+  "helper_touchscreen_swipe_navigation.html",
+  "!/gfx/layers/apz/test/mochitest/apz_test_native_event_utils.js",
+  "!/gfx/layers/apz/test/mochitest/apz_test_utils.js",
+]
+skip-if = [
+  "os == 'win'", # The context menu opens when the finger is lifted.
+]
+
 ["browser_test_touchscreen_swipe_gesture_events.js"]
 support-files = [
   "helper_swipe_gesture.html",

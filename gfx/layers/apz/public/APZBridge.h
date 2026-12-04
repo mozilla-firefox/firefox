@@ -221,9 +221,10 @@ struct APZEventResult {
   // Whether APZ found a horizontal scroll target.
   bool mTargetCanScrollHorizontally = false;
 
-  // Nothing if APZ cannot tell the swipable directions yet. If so, APZ
-  // notifies the widget of them later with mInputBlockId.
-  Maybe<SideBits> mSwipableDirectionsForTouch = Some(SideBits::eNone);
+  // True on the first touchmove of a block that may trigger a swipe. The
+  // widget has to wait until APZ notifies it of the swipable directions with
+  // mInputBlockId.
+  bool mWaitForTouchSwipableDirections = false;
 };
 
 /**

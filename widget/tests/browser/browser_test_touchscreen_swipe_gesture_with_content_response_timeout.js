@@ -270,122 +270,95 @@ add_task(
 // Even if the long delay (ui_click_hold_context_menus_delay) is shorter
 // than the content response duration (apz_content_response_timeout), the
 // timeout is forced by InputQueue::MaybeLongTapTimeout().
-// Therefore, considering that the content response timeout rejects swipe,
-// swipe is always rejected after a long tap. That doesn't depend on
-// whether the cotext menu is opened or not.
-add_task(async function test_long_tap_rejects_swipe() {
-  if (AppConstants.platform == "win") {
-    // On Windows, the contextmenu event, which this test uses to know when the
-    // long tap happens, fires after lifting the finger.
-    ok(true, "Skip this test on Windows.");
-    return;
+// After the long tap, APZ waits for the content response again on the first
+// touchmove out of slop. Swipe follows that response, as panning does, rather
+// than the earlier timeout. So swipe starts if the page prevents the context
+// menu and doesn't prevent the touch events.
+add_task(
+  async function test_long_tap_without_context_menu_after_content_response_timeout_allows_swipe() {
+    if (AppConstants.platform == "win") {
+      // On Windows, the contextmenu event, which this test uses to know when the
+      // long tap happens, fires after lifting the finger.
+      ok(true, "Skip this test on Windows.");
+      return;
+    }
+
+    await SpecialPowers.pushPrefEnv({
+      set: [
+        ["apz.content_response_timeout", 60000],
+        ["ui.click_hold_context_menus.delay", 100],
+      ],
+    });
+
+    const URL_ROOT =
+      getRootDirectory(gTestPath).replace(
+        "chrome://mochitests/content/",
+        "http://mochi.test:8888/"
+      ) + "helper_touchscreen_swipe_navigation.html";
+
+    const firstPage = URL_ROOT + "?first";
+    const secondPage = URL_ROOT + "?second";
+
+    const tab = await BrowserTestUtils.openNewForegroundTab(
+      gBrowser,
+      firstPage,
+      true /* waitForLoad */
+    );
+    BrowserTestUtils.startLoadingURIString(tab.linkedBrowser, secondPage);
+    await BrowserTestUtils.browserLoaded(
+      tab.linkedBrowser,
+      false /* includeSubFrames */,
+      secondPage
+    );
+    ok(gBrowser.webNavigation.canGoBack);
+
+    await SpecialPowers.spawn(tab.linkedBrowser, [], async () => {
+      // A non-passive listener makes APZ wait for the content response.
+      content.document.addEventListener("touchstart", () => {}, {
+        passive: false,
+      });
+      // Prevent the context menu from opening, otherwise APZ treats the touch
+      // block as prevented.
+      content.wrappedJSObject.longTapped = new content.Promise(resolve => {
+        content.document.addEventListener(
+          "contextmenu",
+          event => {
+            event.preventDefault();
+            resolve();
+          },
+          { once: true }
+        );
+      });
+      await content.wrappedJSObject.promiseApzFlushedRepaints();
+    });
+
+    const started = BrowserTestUtils.browserStarted(
+      tab.linkedBrowser,
+      firstPage
+    );
+    const stopped = BrowserTestUtils.browserStopped(
+      tab.linkedBrowser,
+      firstPage
+    );
+
+    const { TOUCH_CONTACT, TOUCH_REMOVE } = SpecialPowers.DOMWindowUtils;
+    await synthesizeNativeTouch(tab.linkedBrowser, 100, 200, TOUCH_CONTACT);
+    await SpecialPowers.spawn(tab.linkedBrowser, [], async () => {
+      await content.wrappedJSObject.longTapped;
+    });
+    await synthesizeNativeTouch(tab.linkedBrowser, 200, 200, TOUCH_CONTACT);
+    await synthesizeNativeTouch(tab.linkedBrowser, 300, 200, TOUCH_CONTACT);
+    await synthesizeNativeTouch(tab.linkedBrowser, 300, 200, TOUCH_REMOVE);
+
+    await Promise.all([started, stopped]);
+
+    is(
+      tab.linkedBrowser.currentURI.spec,
+      firstPage,
+      "A swipe after a long tap without the context menu after the content response timeout on touchstart navigates back"
+    );
+
+    BrowserTestUtils.removeTab(tab);
+    await SpecialPowers.popPrefEnv();
   }
-
-  await SpecialPowers.pushPrefEnv({
-    set: [
-      ["apz.content_response_timeout", 60000],
-      ["ui.click_hold_context_menus.delay", 100],
-    ],
-  });
-
-  const URL_ROOT =
-    getRootDirectory(gTestPath).replace(
-      "chrome://mochitests/content/",
-      "http://mochi.test:8888/"
-    ) + "helper_touchscreen_swipe_navigation.html";
-
-  const firstPage = URL_ROOT + "?first";
-  const secondPage = URL_ROOT + "?second";
-
-  const tab = await BrowserTestUtils.openNewForegroundTab(
-    gBrowser,
-    firstPage,
-    true /* waitForLoad */
-  );
-  BrowserTestUtils.startLoadingURIString(tab.linkedBrowser, secondPage);
-  await BrowserTestUtils.browserLoaded(
-    tab.linkedBrowser,
-    false /* includeSubFrames */,
-    secondPage
-  );
-  ok(gBrowser.webNavigation.canGoBack);
-
-  await SpecialPowers.spawn(tab.linkedBrowser, [], async () => {
-    // A non-passive listener makes APZ wait for the content response.
-    content.document.addEventListener("touchstart", () => {}, {
-      passive: false,
-    });
-    // Prevent the context menu from opening, otherwise APZ treats the touch
-    // block as prevented.
-    content.wrappedJSObject.longTapped = new content.Promise(resolve => {
-      content.document.addEventListener(
-        "contextmenu",
-        event => {
-          event.preventDefault();
-          resolve();
-        },
-        { once: true }
-      );
-    });
-    content.wrappedJSObject.touchEnded = new content.Promise(resolve => {
-      content.document.addEventListener("touchend", resolve, { once: true });
-    });
-    await content.wrappedJSObject.promiseApzFlushedRepaints();
-  });
-
-  let swipeStarted = false;
-  const onSwipeStart = () => (swipeStarted = true);
-  window.addEventListener("MozSwipeGestureStart", onSwipeStart, true);
-
-  const { TOUCH_CONTACT, TOUCH_REMOVE } = SpecialPowers.DOMWindowUtils;
-  await synthesizeNativeTouch(tab.linkedBrowser, 100, 200, TOUCH_CONTACT);
-  await SpecialPowers.spawn(tab.linkedBrowser, [], async () => {
-    await content.wrappedJSObject.longTapped;
-  });
-  await synthesizeNativeTouch(tab.linkedBrowser, 200, 200, TOUCH_CONTACT);
-  await synthesizeNativeTouch(tab.linkedBrowser, 300, 200, TOUCH_CONTACT);
-  await synthesizeNativeTouch(tab.linkedBrowser, 300, 200, TOUCH_REMOVE);
-
-  await SpecialPowers.spawn(tab.linkedBrowser, [], async () => {
-    await content.wrappedJSObject.touchEnded;
-  });
-  await waitForWhile();
-  window.removeEventListener("MozSwipeGestureStart", onSwipeStart, true);
-
-  ok(!swipeStarted, "A long tap prevents swipe tracking");
-  is(
-    tab.linkedBrowser.currentURI.spec,
-    secondPage,
-    "A long tap prevents back navigation"
-  );
-
-  await SpecialPowers.popPrefEnv();
-
-  // Just in case, try again without a long tap and it will successfully navigate.
-  // Set the longer ui.click_hold_context_menus.delay just in case.
-  await SpecialPowers.pushPrefEnv({
-    set: [
-      ["apz.content_response_timeout", 60000],
-      ["ui.click_hold_context_menus.delay", 10000],
-    ],
-  });
-
-  const started = BrowserTestUtils.browserStarted(tab.linkedBrowser, firstPage);
-  const stopped = BrowserTestUtils.browserStopped(tab.linkedBrowser, firstPage);
-
-  await synthesizeNativeTouch(tab.linkedBrowser, 100, 200, TOUCH_CONTACT);
-  await synthesizeNativeTouch(tab.linkedBrowser, 200, 200, TOUCH_CONTACT);
-  await synthesizeNativeTouch(tab.linkedBrowser, 300, 200, TOUCH_CONTACT);
-  await synthesizeNativeTouch(tab.linkedBrowser, 300, 200, TOUCH_REMOVE);
-
-  await Promise.all([started, stopped]);
-
-  is(
-    tab.linkedBrowser.currentURI.spec,
-    firstPage,
-    "A swipe navigates back without a long tap"
-  );
-
-  BrowserTestUtils.removeTab(tab);
-  await SpecialPowers.popPrefEnv();
-});
+);
