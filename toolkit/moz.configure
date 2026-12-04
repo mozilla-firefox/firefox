@@ -4066,19 +4066,30 @@ option(
 )
 
 
+option(
+    env="MOZ_TEST_PACKAGE_ARCHIVES_COMMON_ONLY",
+    help="Only generate the common test package archive",
+)
+
+
 @depends(
     test_package_archive_choices,
     "MOZ_TEST_PACKAGE_ARCHIVES_SKIP",
+    "MOZ_TEST_PACKAGE_ARCHIVES_COMMON_ONLY",
     compile_environment,
     gtest_in_build,
 )
 def test_package_configuration(
     available_archives,
     skipped_archives,
+    common_only,
     compile_environment,
     gtest_in_build,
 ):
     archives = set(available_archives) - set(skipped_archives)
+    if common_only:
+        archives = set()
+        gtest_in_build = False
 
     stage_targets = [
         "stage-config",
