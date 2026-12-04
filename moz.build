@@ -270,6 +270,9 @@ with Files("**/browser/tools/mozscreenshots/**"):
 with Files("**/devtools/shared/test-helpers/**"):
     SCHEDULES.inclusive += ["test-verify", "test-verify-gpu"]
 
+with Files("**/gtest/**"):
+    SCHEDULES.exclusive = ["gtest"]
+
 CONFIGURE_SUBST_FILES += [
     "config/autoconf.mk",
     "config/emptyvars.mk",

@@ -5,6 +5,9 @@
 with Files("**"):
     SCHEDULES.exclusive = ["linux"]
 
+with Files("**/gtest/**"):
+    SCHEDULES.exclusive = ["gtest"]
+
 if CONFIG["MOZ_ENABLE_DBUS"]:
     SOURCES += ["GeoclueLocationProvider.cpp"]
     SOURCES += ["PortalLocationProvider.cpp"]

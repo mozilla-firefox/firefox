@@ -62,6 +62,9 @@ with Files("**"):
 with Files("docs/**"):
     SCHEDULES.exclusive = ["docs"]
 
+with Files("**/gtest/**"):
+    SCHEDULES.exclusive = ["gtest"]
+
 with Files("*.mk"):
     BUG_COMPONENT = ("Firefox Build System", "General")
 

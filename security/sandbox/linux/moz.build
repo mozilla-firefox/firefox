@@ -5,6 +5,9 @@
 with Files("**"):
     SCHEDULES.exclusive = ["linux", "android"]
 
+with Files("**/gtest/**"):
+    SCHEDULES.exclusive = ["gtest"]
+
 SharedLibrary("mozsandbox")
 
 # Depend on mozglue if and only if it's a shared library;

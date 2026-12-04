@@ -8,7 +8,6 @@ EXPORTS.gtest += [
 
 with Files("**"):
     BUG_COMPONENT = ("Testing", "GTest")
-    SCHEDULES.exclusive = ["gtest"]
 
 if CONFIG["ENABLE_TESTS"]:
     EXPORTS.gtest += [

@@ -6,6 +6,9 @@ with Files("**"):
     BUG_COMPONENT = ("Core", "Networking: HTTP")
     SCHEDULES.exclusive = ["windows"]
 
+with Files("**/gtest/**"):
+    SCHEDULES.exclusive = ["gtest"]
+
 TEST_DIRS += ["tests/gtest"]
 
 SOURCES += [

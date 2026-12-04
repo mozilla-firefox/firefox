@@ -26,6 +26,9 @@ with Files("**"):
     BUG_COMPONENT = ("DevTools", "General")
     SCHEDULES.exclusive = ["linux", "macosx", "windows"]
 
+with Files("**/gtest/**"):
+    SCHEDULES.exclusive = ["gtest"]
+
 with Files("docs/**"):
     BUG_COMPONENT = ("DevTools", "General")
 
