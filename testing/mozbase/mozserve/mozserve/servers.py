@@ -26,7 +26,7 @@ class Http3Server:
         self._env = copy.deepcopy(env)
         self._ports = {}
         self._echConfig = ""
-        self._isMochitest = options["isMochitest"]
+        self._mochitestHttpPort = options.get("mochitestHttpPort")
         self._http3ServerPath = options["http3ServerPath"]
         self._isWin = options["isWin"]
         self._http3ServerProc = {}
@@ -59,8 +59,8 @@ class Http3Server:
         self._log.info("mozserve | cert db path: %s" % dbPath)
 
         try:
-            if self._isMochitest:
-                self._env["MOZ_HTTP3_MOCHITEST"] = "1"
+            if self._mochitestHttpPort is not None:
+                self._env["MOZ_HTTP3_MOCHITEST"] = str(self._mochitestHttpPort)
             if self._proxyPort != -1:
                 self._env["MOZ_HTTP3_PROXY_PORT"] = str(self._proxyPort)
             process = Popen(
@@ -257,7 +257,6 @@ class Http2Server:
 
     def __init__(self, options, env, logger):
         options["searchStr"] = r"Http2 server listening on ports ([0-9]+)"
-        options["dstServerPort"] = -1
         options["alpn"] = ""
         self._server = NodeHttp2Server("Http/2", options, env, logger)
 

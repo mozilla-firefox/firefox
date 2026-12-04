@@ -28,6 +28,7 @@ if (!fs.existsSync(node_ws_root)) {
 
 const WebSocket = require(`${node_ws_root}/lib/websocket`);
 
+let serverPort = parseInt(process.argv[2].split("=")[1]);
 let listeningPort = parseInt(process.argv[3].split("=")[1]);
 let log = function () {};
 
@@ -58,7 +59,7 @@ function handle_h2_non_connect(stream, headers) {
   const options = {
     protocol: "http:",
     hostname: "127.0.0.1",
-    port: 8888,
+    port: serverPort,
     path: headers[":path"],
     method: headers[":method"],
     headers: newHeaders,

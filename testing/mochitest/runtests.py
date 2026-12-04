@@ -1534,7 +1534,7 @@ class MochitestDesktop:
         serverOptions = {}
         serverOptions["http3ServerPath"] = http3ServerPath
         serverOptions["profilePath"] = options.profilePath
-        serverOptions["isMochitest"] = True
+        serverOptions["mochitestHttpPort"] = options.httpPort
         serverOptions["isWin"] = mozinfo.isWin
         serverOptions["proxyPort"] = options.http3ServerPort
         env = test_environment(xrePath=options.xrePath, log=self.log)
@@ -1574,6 +1574,7 @@ class MochitestDesktop:
         serverOptions["nodeBin"] = self.findNodeBin()
         serverOptions["isWin"] = mozinfo.isWin
         serverOptions["port"] = options.http2ServerPort
+        serverOptions["dstServerPort"] = options.httpPort
         env = test_environment(xrePath=options.xrePath, log=self.log)
         self.http2Server = Http2Server(serverOptions, env, self.log)
         self.http2Server.start()

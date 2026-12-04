@@ -1884,10 +1884,10 @@ async fn main() -> Result<(), io::Error> {
 
     spawn_server(
         {
-            let server_config = if env::var("MOZ_HTTP3_MOCHITEST").is_ok() {
-                ("mochitest-cert", 8888)
-            } else {
-                (" HTTP2 Test Cert", -1)
+            // MOZ_HTTP3_MOCHITEST is the port of the mochitest HTTP server to proxy to.
+            let server_config = match env::var("MOZ_HTTP3_MOCHITEST") {
+                Ok(port) => ("mochitest-cert", port.parse::<i32>().unwrap()),
+                _ => (" HTTP2 Test Cert", -1),
             };
             let server = Http3ReverseProxyServer::new(
                 Http3Server::new(

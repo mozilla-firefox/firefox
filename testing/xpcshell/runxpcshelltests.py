@@ -1899,7 +1899,6 @@ class XPCShellTests:
         options = {}
         options["http3ServerPath"] = http3ServerPath
         options["profilePath"] = dbPath
-        options["isMochitest"] = False
         options["isWin"] = sys.platform == "win32"
         serverLog = self.env.get("MOZHTTP3_SERVER_LOG")
         if serverLog is not None:
