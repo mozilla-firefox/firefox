@@ -38,14 +38,36 @@ export class SidebarPanelSwitcher extends MozLitElement {
     this.open = false;
   }
 
+  connectedCallback() {
+    super.connectedCallback();
+    window.addEventListener("SidebarItemChanged", this);
+  }
+
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    window.removeEventListener("SidebarItemChanged", this);
+  }
+
+  handleEvent(e) {
+    // The list is rebuilt whenever the dropdown opens, so only an open
+    // dropdown needs refreshing (e.g. when a tool's badge changes).
+    if (e.type == "SidebarItemChanged" && this.open) {
+      this.#refreshItems();
+    }
+  }
+
   get #currentView() {
     return this.view || window.SidebarController.currentID;
+  }
+
+  async #refreshItems() {
+    this.items = await window.SidebarController.getRevampSwitcherItems();
   }
 
   async #onButtonClick(e) {
     // Rebuild the list each time so it reflects the currently enabled tools and
     // extensions, then open the dropdown anchored to the switcher button.
-    this.items = await window.SidebarController.getRevampSwitcherItems();
+    await this.#refreshItems();
     await this.updateComplete;
     this.panelList.toggle(e);
   }
@@ -80,6 +102,7 @@ export class SidebarPanelSwitcher extends MozLitElement {
           item => html`
             <panel-item
               type="checkbox"
+              ?badged=${item.attention}
               ?checked=${item.view === this.#currentView}
               @click=${() => this.#onItemClick(item.view)}
             >

@@ -933,7 +933,7 @@ var SidebarController = {
    * "close sidebar" and "move to other side". Tool labels are attribute-style
    * Fluent messages, so resolve their `.label` to plain strings for display.
    *
-   * @returns {Promise<Array<{view: string, label: string}>>}
+   * @returns {Promise<Array<{view: string, label: string, attention?: boolean}>>}
    */
   async getRevampSwitcherItems() {
     const resolveLabel = async l10nId => {
@@ -943,7 +943,11 @@ var SidebarController = {
     const items = [];
     // Only filter out tools that are hidden (disabled by pref)
     for (const tool of this.getTools().filter(t => !t.hidden)) {
-      items.push({ view: tool.view, label: await resolveLabel(tool.l10nId) });
+      items.push({
+        view: tool.view,
+        label: await resolveLabel(tool.l10nId),
+        attention: tool.attention,
+      });
     }
     for (const ext of this.getExtensions()) {
       items.push({ view: ext.view, label: ext.tooltiptext ?? "" });
@@ -1597,7 +1601,10 @@ var SidebarController = {
 
       // Don't show sidebar badge if sidebar is open and user is already viewing the tool panel
       if (badgePref && isCurrentView && this.isOpen) {
+        // Clearing the pref re-enters handleToolBadges() via the pref observer,
+        // which updates the badges, so badgePref is now stale.
         this.dismissSidebarBadge(commandID);
+        continue;
       }
 
       // Show badge on toolbar if we would have shown it on a visible tool but sidebar is closed

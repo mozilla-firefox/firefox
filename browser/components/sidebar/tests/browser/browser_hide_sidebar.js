@@ -281,6 +281,90 @@ async function getPanelItemForView(items, view) {
   return items.find(item => item.textContent.trim() === target?.label);
 }
 
+add_task(async function test_switcher_shows_tool_badge() {
+  await SpecialPowers.pushPrefEnv({
+    set: [
+      ["browser.ml.chat.enabled", true],
+      ["sidebar.main.tools", "aichat,history,bookmarks"],
+      ["sidebar.notification.badge.aichat", true],
+    ],
+  });
+
+  info("Open the history panel while the AI chatbot has a badge.");
+  await SidebarController.show("viewHistorySidebar");
+  await SidebarController.waitUntilStable();
+
+  const switcher = await getPanelSwitcher();
+  const switcherButton = switcher.shadowRoot.querySelector(".switcher-button");
+  const panelList = switcher.shadowRoot.querySelector("panel-list");
+
+  info("Open the panel switcher dropdown.");
+  await SimpleTest.promiseFocus(window);
+  const shown = BrowserTestUtils.waitForEvent(panelList, "shown");
+  switcherButton.click();
+  await shown;
+  await switcher.updateComplete;
+
+  const items = [...switcher.shadowRoot.querySelectorAll("panel-item")];
+  const aichatItem = await getPanelItemForView(items, "viewGenaiChatSidebar");
+  const historyItem = await getPanelItemForView(items, "viewHistorySidebar");
+  Assert.ok(aichatItem, "AI chatbot panel is listed in the switcher");
+  Assert.ok(historyItem, "History panel is listed in the switcher");
+  Assert.ok(
+    aichatItem.hasAttribute("badged"),
+    "AI chatbot item is badged in the switcher"
+  );
+  Assert.equal(
+    getComputedStyle(aichatItem.button, "::after").display,
+    "block",
+    "AI chatbot item renders the badge dot"
+  );
+  Assert.ok(
+    !historyItem.hasAttribute("badged"),
+    "Items without a badge request are not badged"
+  );
+
+  info("Clearing the badge pref updates the open dropdown.");
+  await SpecialPowers.pushPrefEnv({
+    set: [["sidebar.notification.badge.aichat", false]],
+  });
+  await TestUtils.waitForCondition(
+    () => !aichatItem.hasAttribute("badged"),
+    "AI chatbot item is no longer badged"
+  );
+
+  info("Setting the badge pref again updates the open dropdown.");
+  await SpecialPowers.popPrefEnv();
+  await TestUtils.waitForCondition(
+    () => aichatItem.hasAttribute("badged"),
+    "AI chatbot item is badged again"
+  );
+
+  info("Selecting the AI chatbot from the dropdown clears every badge.");
+  const hidden = BrowserTestUtils.waitForEvent(panelList, "hidden");
+  aichatItem.click();
+  await hidden;
+  await TestUtils.waitForCondition(
+    () => SidebarController.currentID === "viewGenaiChatSidebar",
+    "Waiting for the AI chatbot panel to open"
+  );
+  await SidebarController.waitUntilStable();
+  await TestUtils.waitForCondition(
+    () => !Services.prefs.getBoolPref("sidebar.notification.badge.aichat"),
+    "Opening the AI chatbot panel dismisses its badge"
+  );
+  Assert.ok(
+    !SidebarController.toolbarButton
+      .querySelector(".toolbarbutton-badge")
+      .classList.contains("feature-callout"),
+    "Toolbar button badge is cleared"
+  );
+
+  SidebarController.hide();
+  await SidebarController.waitUntilStable();
+  await SpecialPowers.popPrefEnv();
+});
+
 add_task(async function test_switcher_label_for_tool_missing_from_pref() {
   // A panel can be opened without being one of the enabled tools, e.g. with the
   // keyboard shortcut or the View menu and we don't want to show an empty string.
