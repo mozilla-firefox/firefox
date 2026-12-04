@@ -28,6 +28,3 @@ else:
 XPCSHELL_TESTS_MANIFESTS += ["test/xpcshell/xpcshell.toml"]
 
 SPHINX_TREES["toolkit_modules/subprocess"] = ["docs"]
-
-with Files("docs/**"):
-    SCHEDULES.exclusive = ["docs"]

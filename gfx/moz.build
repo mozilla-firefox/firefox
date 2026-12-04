@@ -52,9 +52,6 @@ TEST_DIRS += ["tests"]
 
 SPHINX_TREES["/gfx"] = "docs"
 
-with Files("docs/**"):
-    SCHEDULES.exclusive = ["docs"]
-
 LICENSED_UNDER += ["chromium"]
 LICENSED_UNDER["chromium"].paths = [
     "ots",

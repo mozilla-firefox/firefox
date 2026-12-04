@@ -7,9 +7,6 @@ with Files("**"):
 
 SPHINX_TREES["sslerrorreport"] = "content/docs/sslerrorreport"
 
-with Files("content/docs/sslerrorreport/**"):
-    SCHEDULES.exclusive = ["docs"]
-
 with Files("content/test/browser-safebrowsing/**"):
     BUG_COMPONENT = ("Toolkit", "Safe Browsing")
 

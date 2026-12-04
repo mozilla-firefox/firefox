@@ -6,6 +6,9 @@ with Files("**"):
     BUG_COMPONENT = ("Firefox for Android", "General")
     SCHEDULES.exclusive = ["android", "fenix"]
 
+with Files("**/docs/**"):
+    SCHEDULES.exclusive = ["docs"]
+
 with Files("app/src/*/java/org/mozilla/fenix/components/accounts/**"):
     BUG_COMPONENT = ("Firefox for Android", "Accounts and Sync")
 

@@ -9,9 +9,6 @@ DIRS += ["src"]
 
 SPHINX_TREES["prompts"] = "docs"
 
-with Files("docs/**"):
-    SCHEDULES.exclusive = ["docs"]
-
 TESTING_JS_MODULES += [
     "test/PromptTestUtils.sys.mjs",
 ]

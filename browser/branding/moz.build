@@ -3,6 +3,3 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 SPHINX_TREES["docs"] = "docs"
-
-with Files("docs/**"):
-    SCHEDULES.exclusive = ["docs"]

@@ -6,5 +6,8 @@ with Files("**"):
     BUG_COMPONENT = ("Focus", "General")
     SCHEDULES.exclusive = ["android", "focus-android"]
 
+with Files("**/docs/**"):
+    SCHEDULES.exclusive = ["docs"]
+
 with Files("app/src/androidTest/**"):
     BUG_COMPONENT = ("Focus", "UI Tests")

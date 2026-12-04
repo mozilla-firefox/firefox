@@ -183,5 +183,5 @@ SPHINX_TREES["/mobile/android"] = "docs"
 SPHINX_TREES["/mobile/android/fenix"] = "fenix/docs"
 SPHINX_TREES["/mobile/android/focus-android"] = "focus-android/docs"
 
-with Files("docs/**"):
+with Files("**/docs/**"):
     SCHEDULES.exclusive = ["docs"]

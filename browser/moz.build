@@ -59,7 +59,7 @@ with Files("**"):
     BUG_COMPONENT = ("Firefox", "General")
     SCHEDULES.exclusive = ["linux", "macosx", "windows", "firefox"]
 
-with Files("docs/**"):
+with Files("**/docs/**"):
     SCHEDULES.exclusive = ["docs"]
 
 with Files("**/gtest/**"):

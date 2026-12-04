@@ -71,9 +71,6 @@ with Files("**"):
 
 SPHINX_TREES["/accessible"] = "docs"
 
-with Files("docs/**"):
-    SCHEDULES.exclusive = ["docs"]
-
 with Files("tests/browser/atk/**"):
     SCHEDULES.exclusive = ["linux"]
 

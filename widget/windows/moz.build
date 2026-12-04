@@ -6,6 +6,9 @@ with Files("**"):
     BUG_COMPONENT = ("Core", "Widget: Win32")
     SCHEDULES.exclusive = ["windows"]
 
+with Files("**/docs/**"):
+    SCHEDULES.exclusive = ["docs"]
+
 with Files("**/gtest/**"):
     SCHEDULES.exclusive = ["gtest"]
 

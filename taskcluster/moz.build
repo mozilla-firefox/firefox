@@ -12,9 +12,6 @@ PYTHON_UNITTEST_MANIFESTS += [
 SPHINX_TREES["/taskcluster"] = "docs"
 SPHINX_PYTHON_PACKAGE_DIRS += ["gecko_taskgraph"]
 
-with Files("docs/**"):
-    SCHEDULES.exclusive = ["docs"]
-
 with Files(
     ".yamllint",
     "gecko_taskgraph/.ruff.toml",

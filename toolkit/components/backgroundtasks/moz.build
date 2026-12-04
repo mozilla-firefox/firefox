@@ -7,9 +7,6 @@ with Files("**"):
 
 SPHINX_TREES["/toolkit/components/backgroundtasks"] = "docs"
 
-with Files("docs/**"):
-    SCHEDULES.exclusive = ["docs"]
-
 FINAL_LIBRARY = "xul"
 
 for var in ("MOZ_APP_VENDOR",):

@@ -4,9 +4,6 @@
 
 SPHINX_TREES["crash-manager"] = "docs"
 
-with Files("docs/**"):
-    SCHEDULES.exclusive = ["docs"]
-
 DEFINES["OBJDIR"] = OBJDIR
 
 XPIDL_MODULE = "toolkit_crashservice"

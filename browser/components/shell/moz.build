@@ -159,8 +159,5 @@ if CONFIG["MOZ_WIDGET_TOOLKIT"] == "gtk":
 
 SPHINX_TREES["/widget/windows/shell"] = "docs"
 
-with Files("docs/**"):
-    SCHEDULES.exclusive = ["docs"]
-
 with Files("**"):
     BUG_COMPONENT = ("Firefox", "Shell Integration")

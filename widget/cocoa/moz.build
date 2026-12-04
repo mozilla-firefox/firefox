@@ -6,6 +6,9 @@ with Files("**"):
     BUG_COMPONENT = ("Core", "Widget: Cocoa")
     SCHEDULES.exclusive = ["macosx"]
 
+with Files("**/docs/**"):
+    SCHEDULES.exclusive = ["docs"]
+
 with Files("*TextInput*"):
     BUG_COMPONENT = ("Core", "DOM: UI Events & Focus Handling")
 

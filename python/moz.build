@@ -62,9 +62,6 @@ SPHINX_TREES["/mach"] = "mach/docs"
 SPHINX_TREES["/python"] = "docs"
 SPHINX_TREES["/mozbuild/vendor"] = "mozbuild/mozbuild/vendor/docs"
 
-with Files("mach/docs/**"):
-    SCHEDULES.exclusive = ["docs"]
-
 PYTHON_UNITTEST_MANIFESTS += [
     "mach/mach/test/python.toml",
     "mozboot/mozboot/test/python.toml",

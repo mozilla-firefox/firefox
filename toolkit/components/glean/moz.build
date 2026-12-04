@@ -260,8 +260,5 @@ DIRS += [
     "xpcom",
 ]
 
-with Files("docs/**"):
-    SCHEDULES.exclusive = ["docs"]
-
 with Files("**"):
     BUG_COMPONENT = ("Toolkit", "Telemetry")

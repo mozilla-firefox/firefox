@@ -20,6 +20,3 @@ MOZ_SRC_FILES += [
 
 with Files("**"):
     BUG_COMPONENT = ("Core", "Machine Learning: On Device")
-
-with Files("docs/**"):
-    SCHEDULES.exclusive = ["docs"]

@@ -46,7 +46,6 @@ with Files(".watchmanconfig"):
 
 with Files("docs/**"):
     BUG_COMPONENT = ("Developer Infrastructure", "Source Documentation")
-    SCHEDULES.exclusive = ["docs"]
 
 with Files("eslint*"):
     BUG_COMPONENT = ("Developer Infrastructure", "Linting and Formatting: JavaScript")
@@ -314,6 +313,9 @@ with Files(
     "stylelint*.config.js",
 ):
     SCHEDULES.exclusive = []
+
+with Files("**/docs/**"):
+    SCHEDULES.exclusive = ["docs"]
 
 CONFIGURE_SUBST_FILES += [
     "config/autoconf.mk",
