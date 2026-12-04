@@ -11,6 +11,7 @@
 #include "js/loader/ScriptFetchOptions.h"    // JS::loader::ScriptFetchOptions
 #include "js/loader/ScriptKind.h"            // JS::loader::ScriptKind
 #include "js/loader/ScriptLoadRequest.h"     // JS::loader::ScriptLoadRequest
+#include "mozilla/Atomics.h"                 // Atomic
 #include "mozilla/CORSMode.h"                // mozilla::CORSMode
 #include "mozilla/Encoding.h"                // mozilla::Encoding
 #include "mozilla/HashTable.h"               // mozilla::HashMap
@@ -355,6 +356,7 @@ class SharedScriptCache final
   UniquePtr<EverHitMapType> mEverHitMap;
 
   static StaticMutex sEncodeMutex;
+  static Atomic<bool, Relaxed> sShuttingDown;
   Vector<EncodeItem> mEncodeItems MOZ_GUARDED_BY(sEncodeMutex);
 
   nsCOMPtr<nsITimer> mDiskCacheTimer;

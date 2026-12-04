@@ -279,6 +279,7 @@ NS_IMPL_ISUPPORTS(SharedScriptCache, nsIMemoryReporter, nsIObserver)
 MOZ_DEFINE_MALLOC_SIZE_OF(SharedScriptCacheMallocSizeOf)
 
 StaticMutex SharedScriptCache::sEncodeMutex;
+Atomic<bool, Relaxed> SharedScriptCache::sShuttingDown(false);
 
 SharedScriptCache::SharedScriptCache() = default;
 
@@ -406,7 +407,13 @@ void SharedScriptCache::InvalidateInProcess() {
 
 /* static */
 void SharedScriptCache::PrepareForLastCC() {
+  MOZ_ASSERT(NS_IsMainThread());
+
+  // Encoders must release all JS state before SpiderMonkey shuts down.
+  sShuttingDown = true;
   if (sSingleton) {
+    StaticMutexAutoLock lock(sEncodeMutex);
+    sSingleton->mEncodeItems.clear();
     sSingleton->mComplete.Clear();
     sSingleton->mPending.Clear();
     sSingleton->mLoading.Clear();
@@ -555,7 +562,7 @@ void SharedScriptCache::UpdateDiskCache() {
 
   StaticMutexAutoLock lock(sEncodeMutex);
 
-  if (!mEncodeItems.empty()) {
+  if (sShuttingDown || !mEncodeItems.empty()) {
     return;
   }
 
@@ -591,12 +598,15 @@ void SharedScriptCache::UpdateDiskCache() {
 
 /* static */
 void SharedScriptCache::EncodeAndCompress() {
+  StaticMutexAutoLock lock(sEncodeMutex);
+  if (sShuttingDown) {
+    return;
+  }
+
   JS::FrontendContext* fc = JS::NewFrontendContext();
   if (!fc) {
     return;
   }
-
-  StaticMutexAutoLock lock(sEncodeMutex);
 
   for (auto& item : sSingleton->mEncodeItems) {
     if (!ScriptLoader::EncodeAndCompress(fc, item.mLoadedScript, item.mStencil,
@@ -613,6 +623,9 @@ void SharedScriptCache::SaveToDiskCache() {
   MOZ_ASSERT(NS_IsMainThread());
 
   StaticMutexAutoLock lock(sEncodeMutex);
+  if (sShuttingDown) {
+    return;
+  }
 
   for (const auto& item : sSingleton->mEncodeItems) {
     if (item.mCompressed.empty()) {
