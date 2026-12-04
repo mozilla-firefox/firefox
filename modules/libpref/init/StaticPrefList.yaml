@@ -21889,8 +21889,9 @@
 #  - 0: never
 #  - 1: always
 #  - 2: auto (for now only true for flatpak, see bug 1516290)
+# Atomic, so that nsIGIOService::GetAppForURIScheme() can read it on any thread.
 - name: widget.use-xdg-desktop-portal.mime-handler
-  type: int32_t
+  type: RelaxedAtomicInt32
   value: 2
   mirror: always
 
