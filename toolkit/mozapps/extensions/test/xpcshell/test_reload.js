@@ -152,7 +152,7 @@ add_task(async function test_reload_to_invalid_version_fails() {
   equal(addon.version, "1.0");
   equal(addon.appDisabled, false);
   equal(addon.userDisabled, false);
-  addonDir.remove(true);
+  manuallyUninstall(tempdir, "invalid_version");
 
   // update the manifest to make the add-on version incompatible, so the reload will reject
   manifest.browser_specific_settings.gecko.strict_min_version = "1";
