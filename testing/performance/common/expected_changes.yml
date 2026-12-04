@@ -1,3 +1,4 @@
+---
 # Accepted performance regressions, which XtremeRegression.detect does not flag.
 #
 # Add an entry in the patch causing the regression, for example:
@@ -20,3 +21,10 @@
 #   # The entry is ignored for revisions pushed after this date. Remove it once
 #   # it has expired.
 #   expires: 2099-11-01
+
+- bug: 2083786
+  suite: buzzfeed
+  test: SpeedIndex
+  platform: "macosx1500-*"
+  application: firefox
+  expires: 2026-12-31
