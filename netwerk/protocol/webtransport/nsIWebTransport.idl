@@ -140,9 +140,8 @@ interface nsIWebTransport : nsISupports {
   void setAnticipatedConcurrentIncomingUnidirectionalStreams(in unsigned short aValue);
   void setAnticipatedConcurrentIncomingBidirectionalStreams(in unsigned short aValue);
 
-  // This can be only called after onSessionReady().
-  // After this point, we can retarget the underlying WebTransportSessionProxy
-  // object off main thread.
+  // Deliver onSessionReady() and all later listener callbacks on aTarget
+  // instead of the main thread.  Must be called before asyncConnect().
   [noscript] void retargetTo(in nsIEventTarget aTarget);
 };
 

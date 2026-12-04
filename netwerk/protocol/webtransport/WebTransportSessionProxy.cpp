@@ -302,8 +302,8 @@ WebTransportSessionProxy::RetargetTo(nsIEventTarget* aTarget) {
   {
     MutexAutoLock lock(mMutex);
     LOG(("WebTransportSessionProxy::RetargetTo mState=%d", mState));
-    // RetargetTo should be only called after the session is ready.
-    if (mState != WebTransportSessionProxyState::ACTIVE) {
+    // Once connecting, events may already be on their way to the old target.
+    if (mState != WebTransportSessionProxyState::INIT) {
       return NS_ERROR_UNEXPECTED;
     }
 
@@ -1136,9 +1136,8 @@ WebTransportSessionProxy::OnStopRequest(nsIRequest* aRequest,
   nsCOMPtr<WebTransportSessionEventListener> listener;
   nsAutoCString reason;
   uint32_t closeStatus = 0;
-  uint64_t sessionId;
   bool succeeded = false;
-  nsTArray<std::function<void()>> pendingEvents;
+  nsCOMPtr<nsIEventTarget> target;
   nsTArray<std::function<void(nsresult)>> pendingCreateStreamEvents;
   {
     MutexAutoLock lock(mMutex);
@@ -1167,8 +1166,6 @@ WebTransportSessionProxy::OnStopRequest(nsIRequest* aRequest,
                                    // code 0 is used.
         } else {
           succeeded = true;
-          sessionId = mSessionId;
-          listener = mListener;
           ChangeState(WebTransportSessionProxyState::ACTIVE);
         }
         break;
@@ -1176,59 +1173,111 @@ WebTransportSessionProxy::OnStopRequest(nsIRequest* aRequest,
       case WebTransportSessionProxyState::DONE:
         break;
     }
+
+    if (succeeded) {
+      target = mTarget;
+    } else {
+      mPendingEvents.Clear();
+      pendingCreateStreamEvents = std::move(mPendingCreateStreamEvents);
+      if (!pendingCreateStreamEvents.IsEmpty()) {
+        if (NS_SUCCEEDED(aStatus) &&
+            (mState == WebTransportSessionProxyState::DONE ||
+             mState == WebTransportSessionProxyState::CLOSE_CALLBACK_PENDING ||
+             mState == WebTransportSessionProxyState::SESSION_CLOSE_PENDING)) {
+          aStatus = NS_ERROR_FAILURE;
+        }
+      }
+
+      mStopRequestCalled = true;
+    }
+  }
+
+  if (succeeded) {
+    if (target->IsOnCurrentThread()) {
+      NotifySessionReady();
+    } else {
+      (void)target->Dispatch(NS_NewRunnableFunction(
+          "WebTransportSessionProxy::NotifySessionReady",
+          [self = RefPtr{this}] { self->NotifySessionReady(); }));
+    }
+    return NS_OK;
+  }
+
+  if (listener) {
+    mozilla::dom::WebTransportStatsData stats;  // Zero-initialized
+    nsCOMPtr<nsIWebTransportSessionStats> statsWrapper =
+        new WebTransportSessionStatsWrapper(stats);
+    listener->OnSessionClosed(false, closeStatus, reason,
+                              statsWrapper);  // TODO: find a better error.
+                                              // Currently error code 0 is used.
+  }
+
+  DispatchPendingCreateStreamEvents(std::move(pendingCreateStreamEvents),
+                                    aStatus);
+  return NS_OK;
+}
+
+// Runs on mTarget.  Events queued while !mStopRequestCalled are released only
+// here, after OnSessionReady, so the listener never sees an event before it.
+void WebTransportSessionProxy::NotifySessionReady() {
+  nsCOMPtr<WebTransportSessionEventListener> listener;
+  uint64_t sessionId;
+  nsTArray<std::function<void()>> pendingEvents;
+  nsTArray<std::function<void(nsresult)>> pendingCreateStreamEvents;
+  {
+    MutexAutoLock lock(mMutex);
+    MOZ_ASSERT(mTarget->IsOnCurrentThread());
+    if (mState == WebTransportSessionProxyState::ACTIVE) {
+      listener = mListener;
+    }
+    sessionId = mSessionId;
     pendingEvents = std::move(mPendingEvents);
     pendingCreateStreamEvents = std::move(mPendingCreateStreamEvents);
-    if (!pendingCreateStreamEvents.IsEmpty()) {
-      if (NS_SUCCEEDED(aStatus) &&
-          (mState == WebTransportSessionProxyState::DONE ||
-           mState == WebTransportSessionProxyState::CLOSE_CALLBACK_PENDING ||
-           mState == WebTransportSessionProxyState::SESSION_CLOSE_PENDING)) {
-        aStatus = NS_ERROR_FAILURE;
-      }
-    }
-
     mStopRequestCalled = true;
   }
 
-  // Notify the listener before activating queued streams: OnSessionReady
-  // retargets event delivery to the socket thread, so activating streams only
-  // afterwards keeps their OnStopSending/OnResetReceived events off the main
-  // thread and out of a race with the retarget.
   if (listener) {
-    if (succeeded) {
-      listener->OnSessionReady(sessionId);
-    } else {
-      mozilla::dom::WebTransportStatsData stats;  // Zero-initialized
-      nsCOMPtr<nsIWebTransportSessionStats> statsWrapper =
-          new WebTransportSessionStatsWrapper(stats);
-      listener->OnSessionClosed(
-          false, closeStatus, reason,
-          statsWrapper);  // TODO: find a better error.
-                          // Currently error code 0 is used.
+    listener->OnSessionReady(sessionId);
+  }
+
+  // Activate queued streams only after OnSessionReady, so that their
+  // OnStopSending/OnResetReceived events follow it.
+  DispatchPendingCreateStreamEvents(std::move(pendingCreateStreamEvents),
+                                    listener ? NS_OK : NS_ERROR_FAILURE);
+
+  if (!listener || pendingEvents.IsEmpty()) {
+    return;
+  }
+  // On the socket thread, run them now: once mStopRequestCalled is set a new
+  // event would otherwise be delivered ahead of the queued ones.
+  if (OnSocketThread()) {
+    for (const auto& event : pendingEvents) {
+      event();
     }
+    return;
   }
+  (void)gSocketTransportService->Dispatch(
+      NS_NewRunnableFunction("WebTransportSessionProxy::DispatchPendingEvents",
+                             [pendingEvents = std::move(pendingEvents)]() {
+                               for (const auto& event : pendingEvents) {
+                                 event();
+                               }
+                             }));
+}
 
-  if (!pendingCreateStreamEvents.IsEmpty()) {
-    (void)gSocketTransportService->Dispatch(NS_NewRunnableFunction(
-        "WebTransportSessionProxy::DispatchPendingCreateStreamEvents",
-        [pendingCreateStreamEvents = std::move(pendingCreateStreamEvents),
-         status(aStatus)]() {
-          for (const auto& event : pendingCreateStreamEvents) {
-            event(status);
-          }
-        }));
-  }  // otherwise let the CreateStreams just go away
-
-  if (listener && succeeded && !pendingEvents.IsEmpty()) {
-    (void)gSocketTransportService->Dispatch(NS_NewRunnableFunction(
-        "WebTransportSessionProxy::DispatchPendingEvents",
-        [pendingEvents = std::move(pendingEvents)]() {
-          for (const auto& event : pendingEvents) {
-            event();
-          }
-        }));
+// static
+void WebTransportSessionProxy::DispatchPendingCreateStreamEvents(
+    nsTArray<std::function<void(nsresult)>>&& aEvents, nsresult aStatus) {
+  if (aEvents.IsEmpty()) {
+    return;  // otherwise let the CreateStreams just go away
   }
-  return NS_OK;
+  (void)gSocketTransportService->Dispatch(NS_NewRunnableFunction(
+      "WebTransportSessionProxy::DispatchPendingCreateStreamEvents",
+      [events = std::move(aEvents), status(aStatus)]() {
+        for (const auto& event : events) {
+          event(status);
+        }
+      }));
 }
 
 //-----------------------------------------------------------------------------

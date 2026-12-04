@@ -139,6 +139,8 @@ void WebTransportParent::Create(
         // 0 and "unset" are equivalent downstream: the limit is raise-only.
         uint16_t uniStreams = anticipatedUni.valueOr(0);
         uint16_t bidiStreams = anticipatedBidi.valueOr(0);
+        MOZ_ALWAYS_SUCCEEDS(
+            self->mWebTransport->RetargetTo(self->mSocketThread));
         nsresult rv = self->mWebTransport->AsyncConnectWithClient(
             uri, dedicated, std::move(nsServerCertHashes), principal,
             browsingContextID, flags, self, Some(clientInfo), protocols,
@@ -204,16 +206,15 @@ void WebTransportParent::ActorDestroy(ActorDestroyReason aWhy) {
   // ActorDestroy(), so CanSend() is already false here and a SendCloseAll()
   // call from this side would always be a no-op.
 
-  // Before mWebTransport is retargeted to the socket thread, the
-  // QueryNegotiatedProtocol runnable from OnSessionReady() closes it instead.
-  if (mRetargeted) {
+  // Before the session is ready, OnSessionReady() closes it instead.
+  if (mSessionReady) {
     CloseSessionForDestroyedActor();
   }
 }
 
 void WebTransportParent::CloseSessionForDestroyedActor() {
   MOZ_ASSERT(mSocketThread->IsOnCurrentThread());
-  MOZ_ASSERT(mRetargeted);
+  MOZ_ASSERT(mSessionReady);
   {
     MutexAutoLock lock(mMutex);
     if (mClosed) {
@@ -743,11 +744,11 @@ IPCResult WebTransportParent::RecvCreateBidirectionalStream(
 
 // We recieve this notification from the WebTransportSessionProxy if session was
 // successfully created at the end of
-// WebTransportSessionProxy::OnStopRequest
+// WebTransportSessionProxy::OnStopRequest.  It is delivered on the socket
+// thread (see the RetargetTo() in Create()), ahead of any other session event.
 NS_IMETHODIMP
 WebTransportParent::OnSessionReady(uint64_t aSessionId) {
-  MOZ_ASSERT(mOwningEventTarget);
-  MOZ_ASSERT(!mOwningEventTarget->IsOnCurrentThread());
+  MOZ_ASSERT(mSocketThread->IsOnCurrentThread());
 
   LOG(("Created web transport session, sessionID = %" PRIu64 ", for %p",
        aSessionId, this));
@@ -757,86 +758,59 @@ WebTransportParent::OnSessionReady(uint64_t aSessionId) {
   mDatagramCreditGranter.SetDatagramPrefixBytes(
       DatagramPrefixBytes(aSessionId));
 
-  // Retarget to socket thread. After this, WebTransportParent and
-  // |mWebTransport| should be only accessed on the socket thread.
-  nsresult rv = mWebTransport->RetargetTo(mSocketThread);
-  if (NS_FAILED(rv)) {
-    mOwningEventTarget->Dispatch(NS_NewRunnableFunction(
-        "WebTransportParent::OnSessionReady Failed",
-        [self = RefPtr{this}, result = rv] {
-          MutexAutoLock lock(self->mMutex);
-          if (!self->mClosed && self->mResolver) {
-            CallResolver(self->mResolver, result,
-                         static_cast<uint8_t>(
-                             WebTransportReliabilityMode::Supports_unreliable),
-                         0);
-            self->mResolver = nullptr;
-          }
-        }));
+  if (!CanSend()) {
+    CloseSessionForDestroyedActor();
     return NS_OK;
   }
 
-  mSocketThread->Dispatch(NS_NewRunnableFunction(
-      "WebTransportParent::QueryNegotiatedProtocol", [self = RefPtr{this}] {
-        self->mRetargeted = true;
-        if (!self->CanSend()) {
-          self->CloseSessionForDestroyedActor();
-          return;
-        }
+  nsAutoCString subprotocol;
+  if (mWebTransport) {
+    mWebTransport->GetNegotiatedProtocol(subprotocol);
+    LOG(("Negotiated protocol: %s", subprotocol.get()));
+    nsTArray<nsCString> names;
+    nsTArray<nsCString> values;
+    mWebTransport->GetResponseHeaders(names, values);
+    nsTArray<WebTransportHeader> headers(names.Length());
+    for (size_t i = 0; i < names.Length() && i < values.Length(); ++i) {
+      headers.AppendElement(WebTransportHeader(names[i], values[i]));
+    }
+    (void)SendNegotiatedProtocolAndHeaders(subprotocol, headers);
 
-        nsAutoCString subprotocol;
-        if (self->mWebTransport) {
-          self->mWebTransport->GetNegotiatedProtocol(subprotocol);
-          LOG(("Negotiated protocol: %s", subprotocol.get()));
-          if (self->CanSend()) {
-            nsTArray<nsCString> names;
-            nsTArray<nsCString> values;
-            self->mWebTransport->GetResponseHeaders(names, values);
-            nsTArray<WebTransportHeader> headers(names.Length());
-            for (size_t i = 0; i < names.Length() && i < values.Length(); ++i) {
-              headers.AppendElement(WebTransportHeader(names[i], values[i]));
-            }
-            (void)self->SendNegotiatedProtocolAndHeaders(subprotocol, headers);
+    // Fetch max datagram size synchronously on socket thread
+    // This will call OnMaxDatagramSize which stores it in
+    // mMaxDatagramSizeValue
+    mWebTransport->GetMaxDatagramSize();
+    mDatagramCreditGranter.SetMaxDatagramSize(mMaxDatagramSizeValue);
+    // Grant before any datagram arrives, so the first write()s can
+    // resolve immediately.
+    MaybeSendDatagramCapacity();
+  }
+
+  // Resolve ready promise AFTER sending the negotiated protocol and
+  // fetching max datagram size to ensure both are available when ready
+  // resolves
+  uint64_t maxDatagramSize = mMaxDatagramSizeValue;
+  mOwningEventTarget->Dispatch(NS_NewRunnableFunction(
+      "WebTransportParent::OnSessionReady",
+      [self = RefPtr{this}, maxDatagramSize]() {
+        MutexAutoLock lock(self->mMutex);
+        if (!self->mClosed && self->mResolver) {
+          CallResolver(self->mResolver, NS_OK,
+                       static_cast<uint8_t>(
+                           WebTransportReliabilityMode::Supports_unreliable),
+                       maxDatagramSize);
+          self->mResolver = nullptr;
+          if (self->mExecuteAfterResolverCallback) {
+            self->mExecuteAfterResolverCallback();
+            self->mExecuteAfterResolverCallback = nullptr;
           }
-
-          // Fetch max datagram size synchronously on socket thread
-          // This will call OnMaxDatagramSize which stores it in
-          // mMaxDatagramSizeValue
-          self->mWebTransport->GetMaxDatagramSize();
-          self->mDatagramCreditGranter.SetMaxDatagramSize(
-              self->mMaxDatagramSizeValue);
-          // Grant before any datagram arrives, so the first write()s can
-          // resolve immediately.
-          self->MaybeSendDatagramCapacity();
+        } else {
+          if (self->mClosed) {
+            LOG(("Session already closed at OnSessionReady %p", self.get()));
+          } else {
+            LOG(("No resolver at OnSessionReady %p", self.get()));
+          }
         }
-
-        // Resolve ready promise AFTER sending the negotiated protocol and
-        // fetching max datagram size to ensure both are available when ready
-        // resolves
-        uint64_t maxDatagramSize = self->mMaxDatagramSizeValue;
-        self->mOwningEventTarget->Dispatch(NS_NewRunnableFunction(
-            "WebTransportParent::OnSessionReady", [self, maxDatagramSize]() {
-              MutexAutoLock lock(self->mMutex);
-              if (!self->mClosed && self->mResolver) {
-                CallResolver(
-                    self->mResolver, NS_OK,
-                    static_cast<uint8_t>(
-                        WebTransportReliabilityMode::Supports_unreliable),
-                    maxDatagramSize);
-                self->mResolver = nullptr;
-                if (self->mExecuteAfterResolverCallback) {
-                  self->mExecuteAfterResolverCallback();
-                  self->mExecuteAfterResolverCallback = nullptr;
-                }
-              } else {
-                if (self->mClosed) {
-                  LOG(("Session already closed at OnSessionReady %p",
-                       self.get()));
-                } else {
-                  LOG(("No resolver at OnSessionReady %p", self.get()));
-                }
-              }
-            }));
       }));
 
   return NS_OK;

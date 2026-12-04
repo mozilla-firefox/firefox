@@ -158,10 +158,8 @@ class WebTransportParent : public PWebTransportParent,
     aFn(ResolveType(aRv, aReliability, aMaxDatagramSize));
   }
   nsCOMPtr<nsISerialEventTarget> mSocketThread;
+  // Set on the socket thread by OnSessionReady().
   Atomic<bool> mSessionReady{false};
-  // Set once mWebTransport has been retargeted to the socket thread.  Socket
-  // thread only.
-  bool mRetargeted = false;
   uint64_t mSessionId{0};
 
   mozilla::Mutex mMutex{"WebTransportParent::mMutex"};

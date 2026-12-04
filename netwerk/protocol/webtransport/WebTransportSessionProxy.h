@@ -91,8 +91,9 @@
  * main thread. OnStartRequest and OnStopRequest will be called on the main
  * thread. The session negotiation can have 2 outcomes:
  * - If both calls, i.e. OnStartRequest and OnStopRequest, indicate that the
- * request has succeeded and mState is NEGOTIATING_SUCCEEDED, the
- * mListener->OnSessionReady will be called during OnStopRequest.
+ * request has succeeded and mState is NEGOTIATING_SUCCEEDED, the state becomes
+ * ACTIVE and mListener->OnSessionReady will be called on mTarget, followed by
+ * any events queued before it.
  * - Otherwise, mListener->OnSessionClosed will be called, the state transferred
  * into SESSION_CLOSE_PENDING, and CloseSessionInternal will be dispatched to
  * the socket thread.
@@ -165,6 +166,9 @@ class WebTransportSessionProxy final
   void CloseSessionInternalLocked();
   void CallOnSessionClosed();
   void CallOnSessionClosedLocked();
+  void NotifySessionReady();
+  static void DispatchPendingCreateStreamEvents(
+      nsTArray<std::function<void(nsresult)>>&& aEvents, nsresult aStatus);
 
   enum WebTransportSessionProxyState {
     INIT,
@@ -222,9 +226,11 @@ class WebTransportSessionProxy final
   nsTArray<nsCString> mResponseHeaderValues MOZ_GUARDED_BY(mMutex);
   nsTArray<nsString> mOfferedProtocols MOZ_GUARDED_BY(mMutex);
   bool mCleanly MOZ_GUARDED_BY(mMutex) = false;
+  // Set by OnStopRequest on failure, or by NotifySessionReady on mTarget once
+  // the listener has been told the session is ready.
   bool mStopRequestCalled MOZ_GUARDED_BY(mMutex) = false;
   // This is used to store events happened before OnSessionReady.
-  // Note that these events will be dispatched to the socket thread.
+  // Note that these events will be run on the socket thread.
   nsTArray<std::function<void()>> mPendingEvents MOZ_GUARDED_BY(mMutex);
   nsTArray<std::function<void(nsresult)>> mPendingCreateStreamEvents
       MOZ_GUARDED_BY(mMutex);
