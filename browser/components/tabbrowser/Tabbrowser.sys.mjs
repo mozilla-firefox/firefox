@@ -5368,7 +5368,6 @@ export class Tabbrowser {
     let tabs = [];
     let tabsFragment = this.document.createDocumentFragment();
     let tabToSelect = null;
-    let hiddenTabs = new Map();
     /** @type {Map<TabGroupId, TabGroupWorkingData>} */
     let tabGroupWorkingData = new Map();
     /** @type {Map<TabSplitViewId, SplitViewWorkingData>} */
@@ -5506,19 +5505,9 @@ export class Tabbrowser {
           tabsFragment.appendChild(tabGroup.node);
         }
       } else {
-        if (tab.hidden) {
-          tab.hidden = true;
-          hiddenTabs.set(tab, tabData.extData && tabData.extData.hiddenBy);
-        }
-
         if (!splitView) {
           tabsFragment.appendChild(tab);
         } else if (splitView?.node) {
-          // Treat split views as a unit for hiding purposes -- both tabs and
-          // the split view wrapper itself should be hidden.
-          if (splitView.tabs.some(t => t.hidden)) {
-            splitView.node.toggleAttribute("hidden", true);
-          }
           tabsFragment.appendChild(splitView.node);
         }
 
@@ -5542,15 +5531,6 @@ export class Tabbrowser {
     for (const splitView of splitViewWorkingData.values()) {
       if (splitView.node) {
         splitView.node.addTabs(splitView.tabs, { isSessionRestore: true });
-      }
-    }
-
-    for (let [tab, hiddenBy] of hiddenTabs) {
-      let event = this.document.createEvent("Events");
-      event.initEvent("TabHide", true, false);
-      tab.dispatchEvent(event);
-      if (hiddenBy) {
-        lazy.SessionStore.setCustomTabValue(tab, "hiddenBy", hiddenBy);
       }
     }
 
