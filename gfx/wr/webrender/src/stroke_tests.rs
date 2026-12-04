@@ -944,3 +944,29 @@ fn offset_error_bound_holds() {
         }
     }
 }
+
+#[test]
+fn stroke_path_to_fill_applies_the_style() {
+    let mut builder = PathBuilder::new();
+    builder.begin(point(0.0, 0.0));
+    builder.line_to(point(100.0, 0.0));
+    builder.end(false);
+    let path = builder.build();
+
+    let style = |line_cap| StrokeStyle {
+        width: 10.0,
+        line_cap,
+        line_join: LineJoin::Miter,
+        miter_limit: 4.0,
+    };
+
+    let butt = stroke_path_to_fill(&path, &style(LineCap::Butt), 0.1);
+    let areas = contour_areas(&butt);
+    assert_eq!(areas.len(), 1);
+    assert!((areas[0] - 1000.0).abs() < 1e-3, "{:?}", areas);
+
+    let square = stroke_path_to_fill(&path, &style(LineCap::Square), 0.1);
+    let areas = contour_areas(&square);
+    assert_eq!(areas.len(), 1);
+    assert!((areas[0] - 1100.0).abs() < 1e-3, "{:?}", areas);
+}

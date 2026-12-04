@@ -93,7 +93,7 @@
 //!
 
 use api::{BorderRadius, ClipMode, ClipId, ClipChainId};
-use api::{FillRule, ImageKey, ImageRendering, Path};
+use api::{FillRule, ImageKey, ImageRendering, Path, StrokeStyle};
 use api::interning::Handle;
 use api::units::*;
 use crate::dl_interner::{DlHandle, DlResolve, DlResolveContext, DlStore};
@@ -113,6 +113,7 @@ use crate::render_task_graph::RenderTaskGraphBuilder;
 use crate::resource_cache::{ImageRequest, ResourceCache};
 use crate::space::{SpaceMapper, SpaceSnapper};
 use crate::space::SnapRounding;
+use crate::stroke::{stroke_path_to_fill, StrokeToFillOptions};
 use crate::util::{extract_inner_rect_safe, project_rect, MatrixHelpers, MaxRect, ScaleOffset};
 use euclid::approxeq::ApproxEq;
 use std::{iter, ops, mem};
@@ -1116,6 +1117,13 @@ impl From<ClipItemKey> for ClipNode {
                     origin: origin.into(),
                 }
             }
+            ClipItemKeyKind::Stroke(path, style, origin) => {
+                ClipItemKind::Stroke {
+                    path,
+                    style,
+                    origin: origin.into(),
+                }
+            }
         };
 
         ClipNode {
@@ -1612,6 +1620,26 @@ impl ClipStore {
                     ),
                 }
             }
+            ClipItemKind::Stroke { path, ref style, origin } => {
+                // The quad clip stack only knows about fills, so the stroke is
+                // converted into the path of its outline.
+                match dl_stores.path.get(instance.handle.sibling(path.slot())) {
+                    Some(path) => dest.push_path(
+                        instance.clip_rect,
+                        stroke_path_to_fill(path, style, StrokeToFillOptions::DEFAULT_TOLERANCE),
+                        FillRule::Nonzero,
+                        origin,
+                        instance.spatial_node_index,
+                        uid,
+                    ),
+                    None => dest.push_rect(
+                        LayoutRect::zero(),
+                        ClipMode::Clip,
+                        instance.spatial_node_index,
+                        uid,
+                    ),
+                }
+            }
         }
     }
 
@@ -1729,6 +1757,7 @@ impl ClipStore {
                 ClipItemKind::Border { .. } |
                 ClipItemKind::Image { .. } |
                 ClipItemKind::Path { .. } |
+                ClipItemKind::Stroke { .. } |
                 ClipItemKind::RoundedRectangle { mode: ClipMode::ClipOut, .. } => {
                     return None;
                 }
@@ -1864,7 +1893,8 @@ impl ClipStore {
                             ClipItemKind::RoundedRectangle { .. } |
                             ClipItemKind::Border { .. } |
                             ClipItemKind::Image { .. } |
-                            ClipItemKind::Path { .. } => {
+                            ClipItemKind::Path { .. } |
+                            ClipItemKind::Stroke { .. } => {
                                 true
                             }
 
@@ -1962,7 +1992,8 @@ impl ClipNodeKind {
             ClipItemKeyKind::RoundedRectangle(..) |
             ClipItemKeyKind::Border(..) |
             ClipItemKeyKind::ImageMask(..) |
-            ClipItemKeyKind::Path(..) => ClipNodeKind::Complex,
+            ClipItemKeyKind::Path(..) |
+            ClipItemKeyKind::Stroke(..) => ClipNodeKind::Complex,
         }
     }
 }
@@ -1989,6 +2020,13 @@ pub enum ClipItemKind {
         /// Resolved in the clip's namespace, see `ClipItemKeyKind::Path`.
         path: Handle<Path>,
         fill_rule: FillRule,
+        /// See `ClipItemKeyKind::Path`.
+        origin: LayoutPoint,
+    },
+    Stroke {
+        /// Resolved in the clip's namespace, see `ClipItemKeyKind::Path`.
+        path: Handle<Path>,
+        style: StrokeStyle,
         /// See `ClipItemKeyKind::Path`.
         origin: LayoutPoint,
     },
@@ -2065,7 +2103,8 @@ impl ClipItemKind {
             ClipItemKind::RoundedRectangle { mode: ClipMode::ClipOut, .. } => None,
             ClipItemKind::Border { .. } |
             ClipItemKind::Image { .. } |
-            ClipItemKind::Path { .. } => Some(clip_rect),
+            ClipItemKind::Path { .. } |
+            ClipItemKind::Stroke { .. } => Some(clip_rect),
         }
     }
 
@@ -2093,7 +2132,8 @@ impl ClipItemKind {
             }
             ClipItemKind::Border { .. } |
             ClipItemKind::Image { .. } |
-            ClipItemKind::Path { .. } => {
+            ClipItemKind::Path { .. } |
+            ClipItemKind::Stroke { .. } => {
                 (clip_rect, None, ClipMode::Clip)
             }
         };
@@ -2211,7 +2251,8 @@ impl ClipItemKind {
             }
             ClipItemKind::Border { .. } |
             ClipItemKind::Image { .. } |
-            ClipItemKind::Path { .. } => {
+            ClipItemKind::Path { .. } |
+            ClipItemKind::Stroke { .. } => {
                 let rect = clip_rect;
                 match rect.intersection(prim_rect) {
                     Some(..) => {

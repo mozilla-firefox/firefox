@@ -228,7 +228,8 @@ pub struct ImageMaskClipDisplayItem {
     pub clip: crate::interning::Handle<crate::interned_prims::ClipItemKey>,
 }
 
-/// Clips content to the interior of a path.
+/// Clips content to the interior of a path, or of the outline of a stroked
+/// path.
 #[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Serialize, PeekPoke)]
 pub struct PathClipDisplayItem {
     pub id: ClipId,
@@ -237,7 +238,8 @@ pub struct PathClipDisplayItem {
     /// path's coordinates are relative to the rect's origin, and content
     /// outside of the rect is clipped out.
     pub rect: LayoutRect,
-    /// The path, fill rule and origin live in the interned entry.
+    /// The path, fill rule or stroke style, and origin live in the interned
+    /// entry.
     pub clip: crate::interning::Handle<crate::interned_prims::ClipItemKey>,
 }
 
@@ -2350,6 +2352,81 @@ impl From<FillRule> for u8 {
             FillRule::Nonzero => 0x1,
             FillRule::Evenodd => 0x2,
         }
+    }
+}
+
+/// End cap as defined by the SVG specification.
+///
+/// See: <https://svgwg.org/specs/strokes/#StrokeLinecapProperty>
+#[derive(Clone, Copy, Debug, Deserialize, MallocSizeOf, PartialEq, Serialize, Eq, Hash)]
+pub enum LineCap {
+    /// The stroke for each sub-path does not extend beyond its two endpoints.
+    /// A zero length sub-path does not have any stroke.
+    Butt,
+    /// At the end of each sub-path, the shape representing the stroke will be
+    /// extended by a rectangle with the same width as the stroke width and
+    /// whose length is half of the stroke width.
+    /// If a sub-path has zero length, then the the stroke for that sub-path
+    /// is a square with side length equal to the stroke width, centered at
+    /// the sub-path's point.
+    Square,
+    /// At each end of each sub-path, the shape representing the stroke will be
+    /// extended by a half circle with a radius equal to half of the stroke width.
+    /// If a sub-path has zero length, then the resulting effect is the stroke
+    /// for that sub-path is full circle centered at the sub-path's point.
+    Round,
+}
+
+/// Line join as defined by the SVG specification.
+///
+/// See: <https://svgwg.org/specs/strokes/#StrokeLinejoinProperty>
+#[derive(Clone, Copy, Debug, Deserialize, MallocSizeOf, PartialEq, Serialize, Eq, Hash)]
+pub enum LineJoin {
+    /// A sharp corner is to be used to join path segments.
+    Miter,
+    /// Same as a miter join, but if the miter limit is exceeded,
+    /// the miter is clipped at a miter length equal to the miter limit value
+    /// multiplied by the stroke width.
+    MiterClip,
+    /// A round corner is to be used to join path segments.
+    Round,
+    /// A beveled corner is to be used to join path segments.
+    /// The bevel shape is a triangle that fills the area between the two stroked
+    /// segments.
+    Bevel,
+}
+
+/// How a path is stroked.
+///
+/// Equality and hashing compare the floats bit for bit, so that the style can
+/// be part of an interning key.
+#[derive(Clone, Copy, Debug, Deserialize, MallocSizeOf, Serialize)]
+pub struct StrokeStyle {
+    pub width: f32,
+    pub line_cap: LineCap,
+    pub line_join: LineJoin,
+    /// Ratio between the miter length and the stroke width beyond which miter
+    /// joins are beveled or clipped. At least 1.0.
+    pub miter_limit: f32,
+}
+
+impl PartialEq for StrokeStyle {
+    fn eq(&self, other: &Self) -> bool {
+        self.width.to_bits() == other.width.to_bits()
+            && self.line_cap == other.line_cap
+            && self.line_join == other.line_join
+            && self.miter_limit.to_bits() == other.miter_limit.to_bits()
+    }
+}
+
+impl Eq for StrokeStyle {}
+
+impl Hash for StrokeStyle {
+    fn hash<H: Hasher>(&self, state: &mut H) {
+        self.width.to_bits().hash(state);
+        self.line_cap.hash(state);
+        self.line_join.hash(state);
+        self.miter_limit.to_bits().hash(state);
     }
 }
 

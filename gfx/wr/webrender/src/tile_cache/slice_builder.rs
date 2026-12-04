@@ -584,6 +584,7 @@ fn create_tile_cache(
             match clip_node_data.kind {
                 ClipItemKeyKind::ImageMask(..) |
                 ClipItemKeyKind::Path(..) |
+                ClipItemKeyKind::Stroke(..) |
                 ClipItemKeyKind::Border(_) |
                 ClipItemKeyKind::Rectangle(ClipMode::ClipOut) |
                 ClipItemKeyKind::RoundedRectangle(_, _, ClipMode::ClipOut) => {

@@ -17,7 +17,7 @@
 
 use std::ops::Range;
 
-use api::{PathBuilder, PathEvent};
+use api::{LineCap, LineJoin, Path, PathBuilder, PathEvent, StrokeStyle};
 use api::units::{LayoutPixel, LayoutPoint, LayoutVector2D};
 use smallvec::SmallVec;
 
@@ -59,48 +59,6 @@ impl PathSink for PathBuilder {
     fn cubic_bezier_to(&mut self, ctrl1: Point, ctrl2: Point, to: Point) {
         PathBuilder::cubic_bezier_to(self, ctrl1, ctrl2, to);
     }
-}
-
-/// Line join as defined by the SVG specification.
-///
-/// See: <https://svgwg.org/specs/strokes/#StrokeLinejoinProperty>
-#[derive(Copy, Clone, Debug, PartialEq)]
-pub enum LineJoin {
-    /// A sharp corner is to be used to join path segments.
-    Miter,
-    /// Same as a miter join, but if the miter limit is exceeded,
-    /// the miter is clipped at a miter length equal to the miter limit value
-    /// multiplied by the stroke width.
-    MiterClip,
-    /// A round corner is to be used to join path segments.
-    Round,
-    /// A beveled corner is to be used to join path segments.
-    /// The bevel shape is a triangle that fills the area between the two stroked
-    /// segments.
-    Bevel,
-}
-
-/// End cap as defined by the SVG specification.
-///
-/// See: <https://svgwg.org/specs/strokes/#StrokeLinecapProperty>
-#[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
-pub enum LineCap {
-    /// The stroke for each sub-path does not extend beyond its two endpoints.
-    /// A zero length sub-path will therefore not have any stroke.
-    Butt,
-    /// At the end of each sub-path, the shape representing the stroke will be
-    /// extended by a rectangle with the same width as the stroke width and
-    /// whose length is half of the stroke width. If a sub-path has zero length,
-    /// then the resulting effect is that the stroke for that sub-path consists
-    /// solely of a square with side length equal to the stroke width, centered
-    /// at the sub-path's point.
-    Square,
-    /// At each end of each sub-path, the shape representing the stroke will be
-    /// extended by a half circle with a radius equal to the stroke width.
-    /// If a sub-path has zero length, then the resulting effect is that the
-    /// stroke for that sub-path consists solely of a full circle centered at
-    /// the sub-path's point.
-    Round,
 }
 
 /// Parameters for converting a stroked path into a fill.
@@ -203,6 +161,21 @@ impl Default for StrokeToFillOptions {
     fn default() -> Self {
         StrokeToFillOptions::new(StrokeToFillOptions::DEFAULT_LINE_WIDTH)
     }
+}
+
+/// Builds the outline of a stroked path, to be filled with the non-zero fill
+/// rule. `tolerance` is in the path's space.
+pub fn stroke_path_to_fill(path: &Path, style: &StrokeStyle, tolerance: f32) -> Path {
+    let options = StrokeToFillOptions::new(style.width)
+        .with_line_cap(style.line_cap)
+        .with_line_join(style.line_join)
+        .with_miter_limit(style.miter_limit)
+        .with_tolerance(tolerance);
+
+    let mut builder = PathBuilder::new();
+    Stroker::new().stroke_to_fill(path.iter(), &options, &mut builder);
+
+    builder.build()
 }
 
 /// A context object that can build the contour of a stroked path.

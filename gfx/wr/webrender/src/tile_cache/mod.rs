@@ -3102,7 +3102,8 @@ impl TileCacheInstance {
                 | ClipItemKind::RoundedRectangle { .. }
                 | ClipItemKind::Border { .. }
                 | ClipItemKind::Image { .. }
-                | ClipItemKind::Path { .. } => Some(clip_instance.clip_rect),
+                | ClipItemKind::Path { .. }
+                | ClipItemKind::Stroke { .. } => Some(clip_instance.clip_rect),
             };
             let clip_scratch = match clip_local_rect {
                 Some(rect) => self.corners_cache.compute_to_scratch(

@@ -3178,6 +3178,31 @@ impl DisplayListBuilder {
         id
     }
 
+    /// Clips content to the stroke of a path. The rect works as for
+    /// `define_clip_path`, so it must contain the stroke, not just the path.
+    pub fn define_clip_stroke(
+        &mut self,
+        spatial_id: di::SpatialId,
+        path: &Path,
+        rect: LayoutRect,
+        style: di::StrokeStyle,
+    ) -> di::ClipId {
+        let id = self.generate_clip_index();
+        let rect = self.normalize_rect(rect, spatial_id);
+        let path = self.interners.intern(path);
+        let clip = self.interners.intern(&ClipItemKey {
+            kind: ClipItemKeyKind::Stroke(path, style, rect.min.into()),
+        });
+
+        self.push_item(&di::DisplayItem::PathClip(di::PathClipDisplayItem {
+            id,
+            spatial_id,
+            rect,
+            clip,
+        }));
+        id
+    }
+
     pub fn define_clip_rect(
         &mut self,
         spatial_id: di::SpatialId,

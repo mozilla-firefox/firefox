@@ -2523,7 +2523,8 @@ impl<'a> SceneBuilder<'a> {
         // empty clip rather than dropped, so that later clip chain items
         // referring to this id still resolve and the content stays clipped.
         let rect = match self.scene_stores.clips[handle].kind {
-            ClipItemKeyKind::Path(path, ..) if self.scene_stores.path.get(handle.sibling(path.slot())).is_none() => {
+            ClipItemKeyKind::Path(path, ..) |
+            ClipItemKeyKind::Stroke(path, ..) if self.scene_stores.path.get(handle.sibling(path.slot())).is_none() => {
                 warn!("path clip refers to an unknown path {:?}", path);
                 LayoutRect::zero()
             }

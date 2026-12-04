@@ -16,7 +16,7 @@ use crate::serde::{Serialize, Deserialize};
 use crate::{
     AlphaMode, AlphaType, BorderRadius, BorderSide, BorderStyle, BoxShadowClipMode, ClipMode,
     ColorDepth, ColorF, ColorRange, ColorU, ExtendMode, FillRule, FontInstanceKey, GlyphOptions, GlyphShadowMode, ImageKey, ImageMask,
-    ImageRendering, LineOrientation, LineStyle, NormalBorder, PropertyBinding, RasterSpace, YuvColorSpace,
+    ImageRendering, LineOrientation, LineStyle, NormalBorder, PropertyBinding, RasterSpace, StrokeStyle, YuvColorSpace,
     YuvFormat,
 };
 use crate::interning::Handle;
@@ -343,6 +343,9 @@ pub enum ClipItemKeyKind {
     /// Clip rects are snapped to the device pixel grid, but the path stays at
     /// its unsnapped position.
     Path(Handle<Path>, FillRule, PointKey),
+    /// The interior of the outline of a stroked path. The path handle and the
+    /// point are the same as for `Path`.
+    Stroke(Handle<Path>, StrokeStyle, PointKey),
     Border(BorderClipKey),
 }
 

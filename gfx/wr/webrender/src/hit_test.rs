@@ -11,6 +11,7 @@ use crate::clip::{ClipItemKey, ClipItemKeyKind};
 use crate::prim_store::PolygonKey;
 use crate::scene_builder_thread::SceneDlStores;
 use crate::spatial_tree::{SpatialNodeIndex, SpatialTree};
+use crate::stroke::{stroke_path_to_fill, StrokeToFillOptions};
 use crate::internal_types::{FastHashMap, LayoutPrimitiveInfo};
 use std::sync::{Arc, Mutex};
 use crate::util::{FastTransform, LayoutToWorldFastTransform};
@@ -107,6 +108,16 @@ impl HitTestClipNode {
                 // rect, so it hits nothing either way.
                 match stores.path.get(handle.sibling(path.slot())) {
                     Some(path) => HitTestRegion::Path(clip_rect, path.clone(), fill_rule),
+                    None => HitTestRegion::Rectangle(clip_rect, ClipMode::Clip),
+                }
+            }
+            ClipItemKeyKind::Stroke(path, ref style, _) => {
+                match stores.path.get(handle.sibling(path.slot())) {
+                    Some(path) => HitTestRegion::Path(
+                        clip_rect,
+                        stroke_path_to_fill(path, style, StrokeToFillOptions::DEFAULT_TOLERANCE),
+                        FillRule::Nonzero,
+                    ),
                     None => HitTestRegion::Rectangle(clip_rect, ClipMode::Clip),
                 }
             }
