@@ -1076,20 +1076,24 @@ class InsertVisitedURIs final : public Runnable {
       mSuccessfulUpdatedCount++;
     }
 
+    bool frecencyUpdated = false;
     if (shouldUpdateFrecency) {
       VisitData& place = mPlaces.ElementAt(0);
-      if (NS_SUCCEEDED(UpdateFrecency(
-              place.placeId,
-              place.useFrecencyRedirectBonus && mPlaces.Length() == 1))) {
-        // Notifying a new visit should be sufficient to know that frecency
-        // changed, but since historically we notified a frecency change, for
-        // now we'll continue doing it, and re-evaluate in the future.
-        NS_DispatchToMainThread(new NotifyRankingChanged());
-      }
+      frecencyUpdated = NS_SUCCEEDED(UpdateFrecency(
+          place.placeId,
+          place.useFrecencyRedirectBonus && mPlaces.Length() == 1));
     }
 
     nsresult rv = transaction.Commit();
     NS_ENSURE_SUCCESS(rv, rv);
+
+    if (frecencyUpdated) {
+      // Listeners may read the new frecency from another connection.
+      // Notifying a new visit should be sufficient to know that frecency
+      // changed, but since historically we notified a frecency change, for
+      // now we'll continue doing it, and re-evaluate in the future.
+      NS_DispatchToMainThread(new NotifyRankingChanged());
+    }
 
     // If we don't need to chunk the notifications, just notify using the
     // original mPlaces array.
