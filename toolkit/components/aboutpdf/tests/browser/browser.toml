@@ -7,6 +7,8 @@ support-files = ["head.js"]
 
 ["browser_aboutPDF_appmenu.js"]
 
+["browser_aboutPDF_defaultInfoBar_nimbus.js"]
+
 ["browser_aboutPDF_features.js"]
 
 ["browser_aboutPDF_notification.js"]

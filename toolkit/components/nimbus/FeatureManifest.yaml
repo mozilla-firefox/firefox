@@ -2733,6 +2733,27 @@ pdfjs:
         branch: default
         pref: pdfjs.enableSignatureVerification
 
+pdfDefaultInfoBar:
+  description: >-
+    An info bar on about:pdf offering to set Firefox as the system default PDF
+    viewer.
+  owner: nbaumgardner@mozilla.com
+  hasExposure: true
+  exposureDescription: >-
+    Exposure is sent when the info bar is shown, or for the control branch,
+    when it would have been shown.
+  variables:
+    enabled:
+      description: Whether the set-default PDF viewer info bar can be shown.
+      type: boolean
+      fallbackPref: browser.aboutpdf.defaultInfoBar.enabled
+    impressionLimit:
+      description: >-
+        Maximum number of times the info bar is shown before it is no longer
+        offered.
+      type: int
+      fallbackPref: browser.aboutpdf.defaultInfoBar.impressionLimit
+
 fxms-message:
   description: A messaging channel that supports multiple simultaneous enrollments
   owner: omc@mozilla.com

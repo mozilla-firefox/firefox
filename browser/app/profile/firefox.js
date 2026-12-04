@@ -3802,6 +3802,15 @@ pref("browser.firefox-view.virtual-list.enabled", true);
 // message id, the id of the last screen they saw, and whether they completed the tour
 pref("browser.pdfjs.feature-tour", "{\"screen\":\"\",\"complete\":false}");
 
+// Enables the infobar that prompts users to set Firefox as the default app to open PDFs
+pref("browser.aboutpdf.defaultInfoBar.enabled", false);
+
+// Sets limit for the number of times the default PDF infobar is shown to users
+pref("browser.aboutpdf.defaultInfoBar.impressionLimit", 3);
+
+// Increments each time the default PDF infobar is shown to users
+pref("browser.aboutpdf.defaultInfoBar.impressionCount", 0);
+
 // Parameters for the swipe-to-navigation icon.
 //
 // `navigation-icon-{start|end}-position` is the start or the end position of
