@@ -284,6 +284,7 @@ void AppleVTDecoder::ProcessDecode(MediaRawData* aSample) {
 
   VTDecodeFrameFlags decodeFlags =
       kVTDecodeFrame_EnableAsynchronousDecompression;
+  AppleFrameRef* frameRef = CreateAppleFrameRef(aSample);
   // During the post-seek skip window, frames whose presentation interval ends
   // before the seek target are decoded only to satisfy reference dependencies
   // and are then dropped (see the matching threshold check in OutputFrame). Ask
@@ -295,12 +296,13 @@ void AppleVTDecoder::ProcessDecode(MediaRawData* aSample) {
     if (mSeekTargetThreshold.isSome() &&
         (aSample->mTime + aSample->mDuration) < mSeekTargetThreshold.ref()) {
       decodeFlags |= kVTDecodeFrame_DoNotOutputFrame;
+      frameRef->is_reference_only = true;
       LOG("seek skip: decoding pts {} for reference only (no output)",
           aSample->mTime.ToMicroseconds());
     }
   }
-  rv = VTDecompressionSessionDecodeFrame(
-      mSession, sample, decodeFlags, CreateAppleFrameRef(aSample), &infoFlags);
+  rv = VTDecompressionSessionDecodeFrame(mSession, sample, decodeFlags,
+                                         frameRef, &infoFlags);
   if (infoFlags & kVTDecodeInfo_FrameDropped) {
     MonitorAutoLock mon(mMonitor);
     // Smile and nod
@@ -508,6 +510,13 @@ void AppleVTDecoder::OutputFrame(CVPixelBufferRef aImage,
     // Image was dropped by decoder or none return yet.
     // We need more input to continue.
     MonitorAutoLock mon(mMonitor);
+    if (aFrameRef.is_reference_only) {
+      // Still report an output for the input, as for a frame dropped below.
+      RefPtr<MediaData> data =
+          new NullData(aFrameRef.byte_offset, aFrameRef.composition_timestamp,
+                       aFrameRef.duration);
+      mReorderQueue.Push(std::move(data));
+    }
     MaybeResolveBufferedFrames();
     return;
   }
