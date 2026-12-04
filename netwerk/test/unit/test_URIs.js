@@ -936,32 +936,6 @@ add_task(function test_extra_protocols() {
   Assert.equal(url.filePath, "/blog/vim-tips/");
 });
 
-add_task(function test_ai_scheme() {
-  let url = Services.io.newURI("ai://cookie-recipes/");
-  Assert.ok(url instanceof Ci.nsIStandardURL);
-  Assert.equal(url.host, "cookie-recipes");
-  Assert.equal(url.filePath, "/");
-
-  url = Services.io.newURI("ai://14b87955-c9a2-48b9-8efb-32fc8d029dc8/cat.jpg");
-  Assert.equal(url.host, "14b87955-c9a2-48b9-8efb-32fc8d029dc8");
-  Assert.equal(url.filePath, "/cat.jpg");
-
-  url = Services.io.newURI("../../other/x.png", null, url);
-  Assert.equal(
-    url.spec,
-    "ai://14b87955-c9a2-48b9-8efb-32fc8d029dc8/other/x.png"
-  );
-
-  url = Services.io.newURI("ai:///index.aitab");
-  Assert.equal(url.spec, "ai://index.aitab/");
-
-  const principal = Services.scriptSecurityManager.createContentPrincipal(
-    Services.io.newURI("ai://cookie-recipes/index.aitab"),
-    {}
-  );
-  Assert.equal(principal.origin, "ai://cookie-recipes");
-});
-
 // TEST MAIN FUNCTION
 // ------------------
 add_task(function mainTest() {

@@ -2532,9 +2532,6 @@ pref("browser.smartwindow.aitab.menus", false);
 #endif
 pref("browser.smartwindow.aitab.components", "");
 
-// Also stores generated pages in the storage of their ai: origin.
-pref("browser.smartwindow.aitab.ai-scheme.enabled", false);
-
 // Off until the model's use of manage_tabs' include_chat_tab is evaluated.
 pref("browser.smartwindow.manageTabs.includeChatTab", false);
 
