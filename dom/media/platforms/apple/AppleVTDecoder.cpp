@@ -59,6 +59,7 @@ AppleVTDecoder::AppleVTDecoder(const VideoInfo& aConfig,
       mTaskQueue(TaskQueue::Create(
           GetMediaThreadPool(MediaThreadType::PLATFORM_DECODER),
           "AppleVTDecoder")),
+      mTaskQueueCapability(mTaskQueue),
       mMaxRefFrames(GetMaxRefFrames(
           aOptions.contains(CreateDecoderParams::Option::LowLatency))),
       mImageContainer(aImageContainer),
@@ -75,6 +76,9 @@ AppleVTDecoder::AppleVTDecoder(const VideoInfo& aConfig,
       ,
       mTrackingId(aTrackingId),
       mIsFlushing(false),
+      mRaslSkipper(mStreamType == StreamType::HEVC
+                       ? std::make_unique<H265RaslSkipper>()
+                       : nullptr),
       mCallbackThreadId(),
       mMonitor("AppleVTDecoder"),
       mPromise(&mMonitor),  // To ensure our PromiseHolder is only ever accessed
@@ -196,6 +200,19 @@ void AppleVTDecoder::ProcessDecode(MediaRawData* aSample) {
   if (mIsFlushing) {
     MonitorAutoLock mon(mMonitor);
     mPromise.RejectIfExists(NS_ERROR_DOM_MEDIA_CANCELED, __func__);
+    return;
+  }
+
+  if (mRaslSkipper && mRaslSkipper->ShouldSkip(aSample)) {
+    LOG("skipping undecodable RASL frame");
+    MonitorAutoLock mon(mMonitor);
+    MaybeResolveBufferedFrames();
+    return;
+  }
+  if (mRaslSkipper && !mRaslSkipper->PrependKeptParameterSets(aSample)) {
+    MonitorAutoLock mon(mMonitor);
+    mPromise.RejectIfExists(MediaResult(NS_ERROR_OUT_OF_MEMORY, __func__),
+                            __func__);
     return;
   }
 
@@ -333,6 +350,9 @@ RefPtr<MediaDataDecoder::FlushPromise> AppleVTDecoder::ProcessFlush() {
     mReorderQueue.Pop();
   }
   mPerformanceRecorder.Record(std::numeric_limits<int64_t>::max());
+  if (mRaslSkipper) {
+    mRaslSkipper->Reset();
+  }
   mIsFlushing = false;
   return FlushPromise::CreateAndResolve(true, __func__);
 }
