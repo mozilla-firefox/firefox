@@ -880,8 +880,8 @@ export class SidebarBookmarks extends SidebarPage {
   }
 
   /**
-   * Builds the insertion point for a new item added from the context menu,
-   * based on the right-clicked node. Right-clicking a folder inserts at the
+   * Builds the insertion point for an item added or pasted from the context
+   * menu, based on the right-clicked node. Right-clicking a folder inserts at the
    * end of that folder, while right-clicking a bookmark or separator inserts
    * just before it. Returns undefined when the right-clicked bookmark can no
    * longer be fetched (e.g. it was removed between opening the menu and
@@ -910,15 +910,13 @@ export class SidebarBookmarks extends SidebarPage {
   }
 
   async #addSeparator() {
-    const fetchInfo = await lazy.PlacesUtils.bookmarks.fetch({
-      guid: this.triggerNode.guid,
-    });
-    if (!fetchInfo) {
+    const insertionPoint = await this.#getInsertionPoint();
+    if (!insertionPoint) {
       return;
     }
     await lazy.PlacesTransactions.NewSeparator({
-      parentGuid: fetchInfo.parentGuid,
-      index: fetchInfo.index,
+      parentGuid: insertionPoint.guid,
+      index: insertionPoint.getIndex(),
     }).transact();
   }
 
@@ -995,6 +993,8 @@ export class SidebarBookmarks extends SidebarPage {
       if (item.isSeparator) {
         return JSON.stringify({
           type: lazy.PlacesUtils.TYPE_X_MOZ_PLACE_SEPARATOR,
+          itemGuid: item.guid,
+          instanceId: lazy.PlacesUtils.instanceId,
         });
       }
       if (item.targetFolderGuid) {
@@ -1091,10 +1091,8 @@ export class SidebarBookmarks extends SidebarPage {
   }
 
   async #paste() {
-    const fetchInfo = await lazy.PlacesUtils.bookmarks.fetch({
-      guid: this.triggerNode.guid,
-    });
-    if (!fetchInfo) {
+    const insertionPoint = await this.#getInsertionPoint();
+    if (!insertionPoint) {
       return;
     }
     const xferable = Cc["@mozilla.org/widget/transferable;1"].createInstance(
@@ -1149,19 +1147,6 @@ export class SidebarBookmarks extends SidebarPage {
     if (!validNodes.length) {
       return;
     }
-    // When the target is a folder, paste inside it and append at the end.
-    // Otherwise, paste as a sibling right after the target bookmark.
-    const insertionPoint = this.triggerNode.isFolder
-      ? {
-          guid: this.#concreteGuid(this.triggerNode),
-          isTag: false,
-          getIndex: async () => lazy.PlacesUtils.bookmarks.DEFAULT_INDEX,
-        }
-      : {
-          guid: fetchInfo.parentGuid,
-          isTag: false,
-          getIndex: async () => fetchInfo.index + 1,
-        };
     await lazy.PlacesUIUtils.handleTransferItems(
       validNodes,
       insertionPoint,

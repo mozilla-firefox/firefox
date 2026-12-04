@@ -881,6 +881,174 @@ add_task(async function test_bookmarks_cut_moves_after_paste() {
   SidebarTestUtils.closePanel(window);
 });
 
+add_task(async function test_bookmarks_paste_before_right_clicked_bookmark() {
+  const bmA = await addBookmark({
+    title: "Alpha",
+    url: "https://example.com/a",
+  });
+  const bmB = await addBookmark({
+    title: "Beta",
+    url: "https://example.com/b",
+  });
+
+  const { component } = await showBookmarksSidebar(window);
+  const tabList = component.bookmarkList;
+  const rowA = await getBookmarkRow(tabList, bmA);
+  await activateContextMenuItem(rowA.mainEl, "sidebar-bookmarks-context-copy");
+
+  const rowB = await getBookmarkRow(tabList, bmB);
+  const { index: indexB } = await PlacesUtils.bookmarks.fetch(bmB.guid);
+  const promiseAdded = PlacesTestUtils.waitForNotification("bookmark-added");
+  await activateContextMenuItem(rowB.mainEl, "sidebar-bookmarks-context-paste");
+  const [added] = await promiseAdded;
+
+  is(
+    added.parentGuid,
+    PlacesUtils.bookmarks.toolbarGuid,
+    "The bookmark is pasted into the right-clicked bookmark's parent."
+  );
+  is(
+    added.index,
+    indexB,
+    "The bookmark is pasted just before the right-clicked bookmark."
+  );
+
+  Services.clipboard.emptyClipboard(Ci.nsIClipboard.kGlobalClipboard);
+  await PlacesUtils.bookmarks.eraseEverything();
+  SidebarTestUtils.closePanel(window);
+});
+
+async function getSeparatorEl(list, guid) {
+  await BrowserTestUtils.waitForMutationCondition(
+    list.shadowRoot,
+    { childList: true, subtree: true },
+    () =>
+      list.shadowRoot.querySelector(`.bookmark-separator[data-guid="${guid}"]`)
+  );
+  return list.shadowRoot.querySelector(
+    `.bookmark-separator[data-guid="${guid}"]`
+  );
+}
+
+function waitForSeparatorAdded() {
+  return PlacesTestUtils.waitForNotification("bookmark-added", events =>
+    events.some(e => e.itemType === PlacesUtils.bookmarks.TYPE_SEPARATOR)
+  );
+}
+
+add_task(async function test_bookmarks_cut_separator_moves_after_paste() {
+  await addBookmark({ title: "Before Separator" });
+  const separator = await PlacesUtils.bookmarks.insert({
+    type: PlacesUtils.bookmarks.TYPE_SEPARATOR,
+    parentGuid: PlacesUtils.bookmarks.toolbarGuid,
+  });
+  const folder = await addFolder("Paste Target Folder");
+  await addBookmark({
+    title: "Inside Folder Already",
+    url: "https://example.com/existing",
+    parentGuid: folder.guid,
+  });
+
+  const { component } = await showBookmarksSidebar(window);
+  const tabList = component.bookmarkList;
+  const toolbarList = await getBookmarkList(
+    tabList,
+    PlacesUtils.bookmarks.toolbarGuid
+  );
+  const separatorEl = await getSeparatorEl(toolbarList, separator.guid);
+  await activateContextMenuItem(separatorEl, "sidebar-bookmarks-context-cut");
+
+  const folderDetails = await getBookmarkFolder(tabList, folder);
+  const summary = folderDetails.querySelector("summary");
+  await activateContextMenuItem(summary, "sidebar-bookmarks-context-paste");
+
+  await TestUtils.waitForCondition(async () => {
+    const moved = await PlacesUtils.bookmarks.fetch(separator.guid);
+    return moved?.parentGuid === folder.guid;
+  }, "Cut separator is moved into the folder.");
+
+  const moved = await PlacesUtils.bookmarks.fetch(separator.guid);
+  is(moved.index, 1, "The separator is appended at the end of the folder.");
+
+  const toolbarTree = await PlacesUtils.promiseBookmarksTree(
+    PlacesUtils.bookmarks.toolbarGuid
+  );
+  const folderTree = toolbarTree.children.find(c => c.guid === folder.guid);
+  const separators = [...toolbarTree.children, ...folderTree.children].filter(
+    c => c.type === PlacesUtils.TYPE_X_MOZ_PLACE_SEPARATOR
+  );
+  is(separators.length, 1, "The separator was moved rather than copied.");
+
+  Services.clipboard.emptyClipboard(Ci.nsIClipboard.kGlobalClipboard);
+  await PlacesUtils.bookmarks.eraseEverything();
+  SidebarTestUtils.closePanel(window);
+});
+
+add_task(async function test_add_separator_before_right_clicked_bookmark() {
+  await addBookmark({ title: "Alpha", url: "https://example.com/a" });
+  const bmB = await addBookmark({
+    title: "Beta",
+    url: "https://example.com/b",
+  });
+
+  const { component } = await showBookmarksSidebar(window);
+  const rowB = await getBookmarkRow(component.bookmarkList, bmB);
+  const { index: indexB } = await PlacesUtils.bookmarks.fetch(bmB.guid);
+
+  const promiseAdded = waitForSeparatorAdded();
+  await activateContextMenuItem(
+    rowB.mainEl,
+    "sidebar-bookmarks-context-add-separator"
+  );
+  const [added] = await promiseAdded;
+
+  is(
+    added.parentGuid,
+    PlacesUtils.bookmarks.toolbarGuid,
+    "The separator is added to the right-clicked bookmark's parent."
+  );
+  is(
+    added.index,
+    indexB,
+    "The separator is added just before the right-clicked bookmark."
+  );
+
+  await PlacesUtils.bookmarks.eraseEverything();
+  SidebarTestUtils.closePanel(window);
+});
+
+add_task(async function test_add_separator_into_empty_folder() {
+  const folder = await addFolder("Empty Folder");
+
+  const { component } = await showBookmarksSidebar(window);
+  const toolbarList = await getBookmarkList(
+    component.bookmarkList,
+    PlacesUtils.bookmarks.toolbarGuid
+  );
+  await BrowserTestUtils.waitForMutationCondition(
+    toolbarList.shadowRoot,
+    { childList: true, subtree: true },
+    () => toolbarList.folderLabelEl
+  );
+
+  const promiseAdded = waitForSeparatorAdded();
+  await activateContextMenuItem(
+    toolbarList.folderLabelEl,
+    "sidebar-bookmarks-context-add-separator"
+  );
+  const [added] = await promiseAdded;
+
+  is(
+    added.parentGuid,
+    folder.guid,
+    "The separator is added inside the right-clicked empty folder."
+  );
+  is(added.index, 0, "The separator is the folder's first child.");
+
+  await PlacesUtils.bookmarks.eraseEverything();
+  SidebarTestUtils.closePanel(window);
+});
+
 add_task(async function test_bookmarks_delete_via_context_menu() {
   const bookmark = await addBookmark({ title: "Delete Me" });
 
