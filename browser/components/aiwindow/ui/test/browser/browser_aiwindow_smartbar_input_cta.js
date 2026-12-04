@@ -24,7 +24,7 @@ add_setup(async function () {
 
   const fakeIntentEngine = {
     run({ args: [[query]] }) {
-      const searchKeywords = ["search", "hello"];
+      const searchKeywords = ["search"];
       const formattedPrompt = query.toLowerCase();
       const isSearch = searchKeywords.some(keyword =>
         formattedPrompt.includes(keyword)
@@ -270,26 +270,22 @@ add_task(async function test_smartbar_cta_intent() {
     { query: "mozilla.com", expectedAction: "navigate" },
   ];
   for (const { query, expectedAction } of TEST_QUERIES) {
-    smartbar.focus();
-
-    info("Waiting for action to update to " + expectedAction);
-    let toExpected = BrowserTestUtils.waitForMutationCondition(
-      inputCta,
-      { attributes: true, subtree: true },
-      () => inputCta.action == expectedAction
+    await typeInSmartbar(browser, query);
+    await TestUtils.waitForCondition(
+      () => inputCta.action == expectedAction,
+      `The CTA shows ${expectedAction} for "${query}"`
     );
-    EventUtils.sendString(query, browser.contentWindow);
-    await toExpected;
 
     info("Backspace the whole string; the action falls back to the default.");
+    const emptied = BrowserTestUtils.waitForEvent(smartbar.inputField, "input");
     smartbar.setSelectionRange(0, query.length);
-    let toDefault = BrowserTestUtils.waitForMutationCondition(
-      inputCta,
-      { attributes: true, subtree: true },
-      () => inputCta.action == "chat"
-    );
     EventUtils.sendKey("BACK_SPACE", browser.contentWindow);
-    await toDefault;
+    await emptied;
+    await smartbar.lastQueryContextPromise;
+    await TestUtils.waitForCondition(
+      () => inputCta.action == "chat",
+      `The CTA falls back to chat after clearing "${query}"`
+    );
   }
 
   await BrowserTestUtils.closeWindow(win);
@@ -402,7 +398,7 @@ add_task(async function test_smartbar_selected_row_overrides_locked_action() {
   const win = await openAIWindow();
   const browser = win.gBrowser.selectedBrowser;
 
-  // The query stays in "chat" mode (no "search"/"hello" keyword), with the
+  // The query stays in "chat" mode (no "search" keyword), with the
   // seeded history visit appearing as a URL row below the heuristic.
   await promiseSmartbarSuggestionsOpen(browser, () =>
     typeInSmartbar(browser, "aiwindow-locked-row")
