@@ -11,6 +11,45 @@ skip-if = [
   "headless", # HeadlessClipboard doesn't support text/x-moz-url-priv
 ]
 
+["browser_custom_format_clipboard_write_clipboard_read.js"]
+support-files = ["head_custom_format.js"]
+skip-if = [
+  "headless", # HeadlessClipboard does not support web custom formats
+]
+
+["browser_custom_format_clipboard_write_command_paste.js"]
+support-files = ["head_custom_format.js"]
+skip-if = [
+  "headless", # HeadlessClipboard does not support web custom formats
+]
+
+["browser_custom_format_clipboard_write_paste_by_key.js"]
+support-files = ["head_custom_format.js"]
+skip-if = [
+  "headless", # HeadlessClipboard does not support web custom formats
+]
+
+["browser_custom_format_command_copy_clipboard_read.js"]
+support-files = ["head_custom_format.js"]
+skip-if = [
+  "headless", # HeadlessClipboard does not support web custom formats
+  "os != 'mac'", # bug 2098948: This is not apparent on macOS because reads are served from the clipboard cache by default there.
+]
+
+["browser_custom_format_command_copy_command_paste.js"]
+support-files = ["head_custom_format.js"]
+skip-if = [
+  "headless", # HeadlessClipboard does not support web custom formats
+  "os != 'mac'", # bug 2098948: This is not apparent on macOS because reads are served from the clipboard cache by default there.
+]
+
+["browser_custom_format_command_copy_paste_by_key.js"]
+support-files = ["head_custom_format.js"]
+skip-if = [
+  "headless", # HeadlessClipboard does not support web custom formats
+  "os != 'mac'", # bug 2098948: This is not apparent on macOS because reads are served from the clipboard cache by default there.
+]
+
 ["browser_document_command_copy.js"]
 
 ["browser_document_command_cut.js"]
@@ -117,11 +156,6 @@ skip-if = [
 
 ["browser_navigator_clipboard_readText_permission.js"]
 support-files = ["simple_navigator_clipboard_readText.html"]
-
-["browser_navigator_clipboard_read_custom_format_origin.js"]
-skip-if = [
-  "headless", # HeadlessClipboard does not support web custom formats
-]
 
 ["browser_navigator_clipboard_read_ext.js"]
 support-files = ["simple_page_ext.html"]
