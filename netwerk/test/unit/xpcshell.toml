@@ -1415,8 +1415,14 @@ usesNPM = true
 ["test_ntlm_authentication.js"]
 
 ["test_ntlm_proxy_and_web_auth.js"]
+# Without this the Windows SSPI module handles the proxy challenge using the
+# logged-in user's credentials, which the test has no control over.
+prefs = ["network.auth.force-generic-ntlm=true"]
 
 ["test_ntlm_proxy_auth.js"]
+# Without this the Windows SSPI module handles the proxy challenge using the
+# logged-in user's credentials, which the test has no control over.
+prefs = ["network.auth.force-generic-ntlm=true"]
 
 ["test_ntlm_web_auth.js"]
 skip-if = [
