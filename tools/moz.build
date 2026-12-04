@@ -106,6 +106,12 @@ with Files(
 ):
     SCHEDULES.exclusive = []
 
+with Files(
+    "clang-tidy/**",
+    "coverity/**",
+):
+    SCHEDULES.exclusive = []
+
 with Files("tryselect/**"):
     SCHEDULES.exclusive = []
 
