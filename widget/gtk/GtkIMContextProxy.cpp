@@ -75,6 +75,9 @@ void GtkIMContextProxy::ConnectEmulator(nsIGtkIMContextEmulator& aEmulator) {
     return;
   }
   mEmulator = &aEmulator;
+  // Update mIMContextID, etc. so that it isn't still the native value if
+  // the test doesn't set it explicitly.
+  mIMContextWrapper->UpdateIMContextID();
 }
 
 void GtkIMContextProxy::DisconnectEmulator(nsIGtkIMContextEmulator& aEmulator) {
@@ -169,8 +172,30 @@ void GtkIMContextProxy::SetCursorLocation(
 bool GtkIMContextProxy::FilterKeypress(GdkEventKey* aGdkEventKey) const {
   MOZ_ASSERT(!mAssumeNoScriptToRun);
   if (mEmulator) [[unlikely]] {
-    // TODO
-    return false;
+    JSContext* cx = mEmulatorTempJSContext;
+    MOZ_ASSERT(cx,
+               "FilterKeypress called with emulator, but not because of "
+               "synthesized key event.");
+    JS::Rooted<JSObject*> event(cx, JS_NewPlainObject(cx));
+    auto setProperty = [&](const char* aName, JS::Value aValue) {
+      JS::Rooted<JS::Value> value(cx, aValue);
+      JS_SetProperty(cx, event, aName, value);
+    };
+    setProperty("is_press",
+                JS::BooleanValue(aGdkEventKey->type == GDK_KEY_PRESS));
+    setProperty("time", JS::NumberValue(aGdkEventKey->time));
+    setProperty("state", JS::NumberValue(aGdkEventKey->state));
+    setProperty("keyval", JS::NumberValue(aGdkEventKey->keyval));
+    setProperty("hardware_keycode",
+                JS::NumberValue(aGdkEventKey->hardware_keycode));
+    setProperty("group", JS::NumberValue(aGdkEventKey->group));
+    setProperty("is_modifier", JS::BooleanValue(aGdkEventKey->is_modifier));
+    JS::Rooted<JS::Value> eventValue(cx);
+    eventValue.setObject(*event);
+    bool result = false;
+    DebugOnly<nsresult> rv = mEmulator->OnFilterKeyPress(eventValue, &result);
+    NS_WARNING_ASSERTION(NS_SUCCEEDED(rv), "OnFilterKeyPress failed");
+    return result;
   }
   return gtk_im_context_filter_keypress(mContext, aGdkEventKey) != FALSE;
 }
@@ -433,6 +458,76 @@ NS_IMETHODIMP GtkIMETester::SetContextID(nsIGtkIMContextEmulator* aSender,
   }
   mIMContextWrapper->mMultiContext->mEmulatorContextId = aID;
   mIMContextWrapper->UpdateIMContextID();
+  return NS_OK;
+}
+
+NS_IMETHODIMP GtkIMETester::SendKeyEvent(nsIGtkIMContextEmulator* aSender,
+                                         bool aIsPress,
+                                         JS::Handle<JS::Value> aOptions,
+                                         JSContext* aCx) {
+  RefPtr<const GtkIMContextProxy> proxy =
+      mIMContextWrapper ? mIMContextWrapper->GetCurrentContext() : nullptr;
+  if (NS_WARN_IF(!proxy) || NS_WARN_IF(proxy->mEmulator != aSender)) {
+    return NS_ERROR_FAILURE;
+  }
+  RefPtr<nsWindow> window = mIMContextWrapper->mOwnerWindow;
+  if (NS_WARN_IF(!window)) {
+    return NS_ERROR_FAILURE;
+  }
+
+  if (NS_WARN_IF(!aOptions.isObject())) {
+    return NS_ERROR_INVALID_ARG;
+  }
+  JS::Rooted<JSObject*> options(aCx, &aOptions.toObject());
+
+  JS::Rooted<JS::Value> isModifierJS(aCx);
+  JS_GetProperty(aCx, options, "is_modifier", &isModifierJS);
+  if (!isModifierJS.isUndefined() && NS_WARN_IF(!isModifierJS.isBoolean())) {
+    return NS_ERROR_INVALID_ARG;
+  }
+
+  auto getNumber = [&](const char* aName,
+                       double aDefault) -> Result<double, nsresult> {
+    JS::Rooted<JS::Value> value(aCx);
+    JS_GetProperty(aCx, options, aName, &value);
+    if (value.isUndefined()) {
+      return aDefault;
+    }
+    if (!value.isNumber()) {
+      NS_WARNING(fmt::format("Property {} is not a number", aName).c_str());
+      return Err(NS_ERROR_INVALID_ARG);
+    }
+    return value.toNumber();
+  };
+
+  const double keyval = MOZ_TRY(getNumber("keyval", NAN));
+  if (NS_WARN_IF(std::isnan(keyval))) {
+    return NS_ERROR_INVALID_ARG;
+  }
+
+  GdkEventKey event = {
+      .type = aIsPress ? GDK_KEY_PRESS : GDK_KEY_RELEASE,
+      .window = window->GetGdkWindow(),
+      .send_event = TRUE,
+      .time = AssertedCast<guint32>(MOZ_TRY(getNumber("time", 0))),
+      .state = AssertedCast<guint>(MOZ_TRY(getNumber("state", 0))),
+      .keyval = AssertedCast<guint32>(keyval),
+      // Default to "A" keycode
+      .hardware_keycode =
+          AssertedCast<guint16>(MOZ_TRY(getNumber("hardware_keycode", 0x26))),
+      .group = AssertedCast<guint8>(MOZ_TRY(getNumber("group", 0))),
+      .is_modifier = isModifierJS.isBoolean() && isModifierJS.toBoolean(),
+  };
+
+  MOZ_ASSERT(!proxy->mEmulatorTempJSContext,
+             "Shouldn't call SendKeyEvent from OnFilterKeypress.");
+  proxy->mEmulatorTempJSContext = aCx;
+  if (aIsPress) {
+    window->OnKeyPressEvent(&event);
+  } else {
+    window->OnKeyReleaseEvent(&event);
+  }
+  proxy->mEmulatorTempJSContext = nullptr;
   return NS_OK;
 }
 

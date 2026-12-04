@@ -104,6 +104,9 @@ class GtkIMContextProxy final {
   nsCOMPtr<nsIGtkIMContextEmulator> mEmulator;
   // Temporary storage for GetContextId when we're connected to an emulator.
   mutable nsCString mEmulatorContextId;
+  // JSContext stored from the call to GtkIMETester::SendKeyPress/Release,
+  // so that we can create a JS object for the argument of onFilterKeyPress.
+  mutable JSContext* mEmulatorTempJSContext = nullptr;
   ContextType mContextType;
 #ifdef DEBUG
   mutable bool mAssumeNoScriptToRun;
