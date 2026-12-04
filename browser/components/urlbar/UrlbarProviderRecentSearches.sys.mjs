@@ -44,18 +44,25 @@ export class UrlbarProviderRecentSearches extends UrlbarProvider {
   }
 
   async isActive(queryContext) {
-    if (queryContext.isSearchbarSAP) {
-      // In a search bar, we show recent searches of all engines, regardless of
-      // searchmode or prefs.
-      return !queryContext.searchString;
+    if (queryContext.searchString) {
+      return false;
     }
 
+    // The toolbar search bar shows recent searches regardless of prefs.
+    if (
+      queryContext.sapName != "searchbar" &&
+      !(
+        lazy.UrlbarPrefs.get(ENABLED_PREF) && lazy.UrlbarPrefs.get(SUGGEST_PREF)
+      )
+    ) {
+      return false;
+    }
+
+    // In a search bar, we show recent searches of all engines, regardless of
+    // searchmode.
     return (
-      lazy.UrlbarPrefs.get(ENABLED_PREF) &&
-      lazy.UrlbarPrefs.get(SUGGEST_PREF) &&
-      !queryContext.searchString &&
-      !queryContext.restrictInSearchMode() &&
-      !queryContext.restrictSource
+      queryContext.isSearchbarSAP ||
+      (!queryContext.restrictInSearchMode() && !queryContext.restrictSource)
     );
   }
 

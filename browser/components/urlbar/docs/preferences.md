@@ -34,8 +34,9 @@ Some search bars read a different preference, or ignore one:
   `browser.urlbar.maxRichResults` and
   `browser.urlbar.showSearchSuggestionsFirst`.
 - The toolbar and New Tab search bars ignore `keyword.enabled` and
-  `browser.urlbar.unifiedSearchButton.always`, and show recent searches
-  regardless of `browser.urlbar.suggest.recentsearches`.
+  `browser.urlbar.unifiedSearchButton.always`.
+- The toolbar search bar shows recent searches regardless of
+  `browser.urlbar.suggest.recentsearches`.
 
 ## User Exposed
 

@@ -39,6 +39,8 @@ support-files = ["../browser/slow-page.sjs"]
 
 ["browser_placeholder.js"]
 
+["browser_recentSearches.js"]
+
 ["browser_resultIcon.js"]
 
 ["browser_resultMenu.js"]
