@@ -50,14 +50,6 @@ already_AddRefed<SVGRect> SVGGraphicsElement::GetBBox(
     return ZeroBBox();
   }
 
-  if (!NS_SVGNewGetBBoxEnabled()) {
-    return MakeAndAddRef<SVGRect>(
-        this,
-        ToRect(SVGUtils::GetBBox(frame, {SVGBBoxFlag::IncludeFillGeometry,
-                                         SVGBBoxFlag::TextContentBounds,
-                                         SVGBBoxFlag::UseUserSpaceOfUseElement,
-                                         SVGBBoxFlag::DisregardCSSZoom})));
-  }
   SVGBBoxFlags flags;
   if (aOptions.mFill) {
     flags += SVGBBoxFlag::IncludeFillGeometry;

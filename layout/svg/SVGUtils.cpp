@@ -34,7 +34,6 @@
 #include "mozilla/SVGOuterSVGFrame.h"
 #include "mozilla/SVGTextFrame.h"
 #include "mozilla/StaticPrefs_gfx.h"
-#include "mozilla/StaticPrefs_svg.h"
 #include "mozilla/dom/Document.h"
 #include "mozilla/dom/SVGClipPathElement.h"
 #include "mozilla/dom/SVGGeometryElement.h"
@@ -62,10 +61,6 @@ using namespace mozilla::dom;
 using namespace mozilla::dom::SVGUnitTypes_Binding;
 using namespace mozilla::gfx;
 using namespace mozilla::image;
-
-bool NS_SVGNewGetBBoxEnabled() {
-  return mozilla::StaticPrefs::svg_new_getBBox_enabled();
-}
 
 namespace mozilla {
 

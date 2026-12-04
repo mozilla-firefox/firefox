@@ -20334,19 +20334,6 @@
   value: ""
   mirror: never
 
-# Is support for the new getBBox method from SVG 2 enabled?
-# See https://svgwg.org/svg2-draft/single-page.html#types-SVGBoundingBoxOptions
-- name: svg.new-getBBox.enabled
-  type: bool
-  value: true
-  mirror: always
-
-# Whether we use Moz2D Path::GetStrokedBounds to get the stroke bounds.
-- name: svg.Moz2D.strokeBounds.enabled
-  type: bool
-  value: true
-  mirror: always
-
 # Whether SVGImageElement loading is forced to be sync.
 - name: svg.image-element.force-sync-load
   type: bool
