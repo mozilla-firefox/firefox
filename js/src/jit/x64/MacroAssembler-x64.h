@@ -66,6 +66,12 @@ class MacroAssemblerX64 : public MacroAssemblerX86Shared {
   // The constant pool entry holding the shifted tag for |type|.
   Double* getShiftedTag(JSValueType type);
 
+  // Whether tags may be loaded from the constant pool. Ion code and Ion IC
+  // stubs opt in with allowTagPool(). Other code, such as Baseline code and
+  // Baseline IC stubs, is spread over many small blobs that each carry their
+  // own pool, so loads from it often miss the data TLB and L1d.
+  bool tagPoolAllowed_ = false;
+
   void vpRiprOpSimd128(const SimdConstant& v, FloatRegister reg,
                        JmpSrc (X86Encoding::BaseAssemblerX64::*op)(
                            X86Encoding::XMMRegisterID id));
@@ -86,6 +92,8 @@ class MacroAssemblerX64 : public MacroAssemblerX86Shared {
   using MacroAssemblerX86Shared::store32;
 
   MacroAssemblerX64() = default;
+
+  void allowTagPool() { tagPoolAllowed_ = true; }
 
   // The buffer is about to be linked, make sure any constant pools or excess
   // bookkeeping has been flushed to the instruction stream.

@@ -544,10 +544,12 @@ void MacroAssemblerX64::tagValue(JSValueType type, Register payload,
   MOZ_ASSERT(type != JSVAL_TYPE_UNDEFINED && type != JSVAL_TYPE_NULL);
 
   if (payload == dest.valueReg()) {
-    ScratchRegisterScope scratch(asMasm());
-    MOZ_ASSERT(dest.valueReg() != scratch);
+    {
+      ScratchRegisterScope scratch(asMasm());
+      MOZ_ASSERT(dest.valueReg() != scratch);
 
-    AssertValidPayload(asMasm(), type, payload, scratch);
+      AssertValidPayload(asMasm(), type, payload, scratch);
+    }
 
     orShiftedTag(type, dest.valueReg());
   } else {
@@ -574,6 +576,10 @@ MacroAssemblerX64::Double* MacroAssemblerX64::getShiftedTag(JSValueType type) {
 }
 
 void MacroAssemblerX64::movShiftedTag(JSValueType type, Register dest) {
+  if (!tagPoolAllowed_) {
+    mov(ImmShiftedTag(type), dest);
+    return;
+  }
   Double* tag = getShiftedTag(type);
   if (!tag) {
     return;
@@ -583,6 +589,13 @@ void MacroAssemblerX64::movShiftedTag(JSValueType type, Register dest) {
 }
 
 void MacroAssemblerX64::xorShiftedTag(JSValueType type, Register dest) {
+  if (!tagPoolAllowed_) {
+    ScratchRegisterScope scratch(asMasm());
+    MOZ_ASSERT(dest != scratch);
+    mov(ImmShiftedTag(type), scratch);
+    xorq(scratch, dest);
+    return;
+  }
   Double* tag = getShiftedTag(type);
   if (!tag) {
     return;
@@ -592,6 +605,13 @@ void MacroAssemblerX64::xorShiftedTag(JSValueType type, Register dest) {
 }
 
 void MacroAssemblerX64::orShiftedTag(JSValueType type, Register dest) {
+  if (!tagPoolAllowed_) {
+    ScratchRegisterScope scratch(asMasm());
+    MOZ_ASSERT(dest != scratch);
+    mov(ImmShiftedTag(type), scratch);
+    orq(scratch, dest);
+    return;
+  }
   Double* tag = getShiftedTag(type);
   if (!tag) {
     return;

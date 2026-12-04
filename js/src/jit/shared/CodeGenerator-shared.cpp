@@ -73,6 +73,9 @@ CodeGeneratorShared::CodeGeneratorShared(MIRGenerator* gen, LIRGraph* graph,
   if (gen->isProfilerInstrumentationEnabled()) {
     masm.enableProfilingInstrumentation();
   }
+#ifdef JS_CODEGEN_X64
+  masm.allowTagPool();
+#endif
 
   if (gen->compilingWasm()) {
     offsetOfArgsFromFP_ = sizeof(wasm::Frame);
