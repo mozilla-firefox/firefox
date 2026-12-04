@@ -117,14 +117,8 @@ async function startMutableProxy(node) {
       const p6 = net.createServer(s => fwd(s, "ipv6"));
       const p4 = net.createServer(s => fwd(s, "ipv4"));
       global.__proxy.p6 = p6; global.__proxy.p4 = p4;
-      return new Promise((res, rej) => {
-        p6.once("error", rej);
-        p6.listen(0, "::1", () => {
-          const port = p6.address().port;
-          p4.once("error", rej);
-          p4.listen(port, "127.0.0.1", () => res(port));
-        });
-      });
+      ${NODE_LISTEN_DUAL_STACK}
+      return listenDualStack(p6, p4);
     })()
   `);
 }

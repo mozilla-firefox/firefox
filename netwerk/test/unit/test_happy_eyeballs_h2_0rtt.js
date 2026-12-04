@@ -245,17 +245,11 @@ async function startFamilyDelayProxy(node, ipv6DelayMs, ipv4DelayMs) {
       }
       const proxy6 = makeProxy(${ipv6DelayMs});
       const proxy4 = makeProxy(${ipv4DelayMs});
-      return new Promise((resolve, reject) => {
-        proxy6.once("error", reject);
-        proxy6.listen(0, "::1", () => {
-          const port = proxy6.address().port;
-          proxy4.once("error", reject);
-          proxy4.listen(port, "127.0.0.1", () => {
-            global.delayProxy6 = proxy6;
-            global.delayProxy4 = proxy4;
-            resolve(port);
-          });
-        });
+      ${NODE_LISTEN_DUAL_STACK}
+      return listenDualStack(proxy6, proxy4).then(port => {
+        global.delayProxy6 = proxy6;
+        global.delayProxy4 = proxy4;
+        return port;
       });
     })()
   `);

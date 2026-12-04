@@ -676,3 +676,38 @@ function assertTokenResumption(aExpected) {
     }
   }
 }
+
+// Source of a Node function, to include in code run by NodeServer's execute():
+// listenDualStack(p6, p4) makes the net.Server p6 listen on a port the OS
+// picks on ::1 and p4 on that same port on 127.0.0.1, and resolves with it.
+// The port picked for ::1 can already be in use on 127.0.0.1: then it tries
+// another one, up to 10 times in all.
+const NODE_LISTEN_DUAL_STACK = `
+  function listenDualStack(p6, p4) {
+    return new Promise((res, rej) => {
+      function listen(attemptsLeft) {
+        p6.once("error", rej);
+        p6.listen(0, "::1", () => {
+          p6.removeListener("error", rej);
+          const port = p6.address().port;
+          const onError = e => {
+            p4.removeListener("listening", onListening);
+            if (e.code != "EADDRINUSE" || attemptsLeft <= 1) {
+              rej(e);
+              return;
+            }
+            p6.close(() => listen(attemptsLeft - 1));
+          };
+          const onListening = () => {
+            p4.removeListener("error", onError);
+            res(port);
+          };
+          p4.once("error", onError);
+          p4.once("listening", onListening);
+          p4.listen(port, "127.0.0.1");
+        });
+      }
+      listen(10);
+    });
+  }
+`;

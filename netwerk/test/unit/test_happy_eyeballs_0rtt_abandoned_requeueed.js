@@ -138,16 +138,10 @@ async function startRaceProxy(node, ipv6Ms, ipv4Ms) {
       }
       const p6 = net.createServer(s => forward(s, ${ipv6Ms}));
       const p4 = net.createServer(s => forward(s, ${ipv4Ms}));
-      return new Promise((res, rej) => {
-        p6.once("error", rej);
-        p6.listen(0, "::1", () => {
-          const port = p6.address().port;
-          p4.once("error", rej);
-          p4.listen(port, "127.0.0.1", () => {
-            global.__raceProxy = { p6, p4 };
-            res(port);
-          });
-        });
+      ${NODE_LISTEN_DUAL_STACK}
+      return listenDualStack(p6, p4).then(port => {
+        global.__raceProxy = { p6, p4 };
+        return port;
       });
     })()
   `);
