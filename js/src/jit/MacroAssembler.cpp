@@ -6097,6 +6097,12 @@ void MacroAssembler::branchTestObjectNeedsProxyResultValidation(
 
 void MacroAssembler::wasmTrap(wasm::Trap trap,
                               const wasm::TrapSiteDesc& trapSiteDesc) {
+#ifdef JS_CODEGEN_ARM64
+  // Treat the handling of a resumable trap as a call.
+  if (trap == wasm::Trap::CheckInterrupt) {
+    syncStackPtr();
+  }
+#endif
   FaultingCodeOffset fco = wasmTrapInstruction();
   MOZ_ASSERT_IF(!oom(),
                 currentOffset() - fco.get() == WasmTrapInstructionLength);
