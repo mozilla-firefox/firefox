@@ -2754,6 +2754,21 @@ pdfDefaultInfoBar:
       type: int
       fallbackPref: browser.aboutpdf.defaultInfoBar.impressionLimit
 
+pdfDefaultDownloadsPanel:
+  description: >-
+    Buttons in the downloads panel offering to set Firefox as the system
+    default PDF viewer.
+  owner: nbaumgardner@mozilla.com
+  hasExposure: true
+  exposureDescription: >-
+    Exposure is sent when the buttons are shown in the downloads panel, or
+    for the control branch, when they would have been shown.
+  variables:
+    enabled:
+      description: Whether the set-default PDF viewer buttons can be shown in the downloads panel.
+      type: boolean
+      fallbackPref: browser.download.pdfDefaultButtons.enabled
+
 fxms-message:
   description: A messaging channel that supports multiple simultaneous enrollments
   owner: omc@mozilla.com

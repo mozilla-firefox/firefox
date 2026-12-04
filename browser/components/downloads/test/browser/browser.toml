@@ -78,6 +78,8 @@ support-files = [
 
 ["browser_downloads_pauseResume.js"]
 
+["browser_downloads_pdfDefault_nimbus.js"]
+
 ["browser_downloads_taskbar.js"]
 
 ["browser_first_download_panel.js"]

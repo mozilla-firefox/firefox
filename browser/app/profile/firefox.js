@@ -963,6 +963,10 @@ pref("browser.download.openInSystemViewerContextMenuItem", true);
 // This records whether or not to show the 'Always open...' context menu item when appropriate
 pref("browser.download.alwaysOpenInSystemViewerContextMenuItem", true);
 
+// Controls whether the buttons that allows users to set Firefox as the default
+// PDF application appears in the downloads panel for PDF files
+pref("browser.download.pdfDefaultButtons.enabled", false);
+
 // Open downloaded file types internally for the given types.
 // This is a comma-separated list, the empty string ("") means no types are
 // viewable internally.
