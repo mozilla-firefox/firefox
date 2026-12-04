@@ -15,6 +15,7 @@ import mozilla.components.concept.engine.media.PictureInPictureVideoDetails
 import mozilla.components.support.test.mock
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PictureInPictureStateReducerTest {
@@ -166,6 +167,18 @@ class PictureInPictureStateReducerTest {
         val result = PictureInPictureStateReducer.reduce(state, PictureInPictureAction.CloseWindowAction)
 
         assertEquals(PictureInPictureWindowState(), result.pictureInPictureWindow)
+    }
+
+    @Test
+    fun `WHEN UpdateAvailabilityAction is dispatched THEN only that tab's availability is updated`() {
+        val other = createTab(url = "https://www.mozilla.org", id = "other")
+        val state = BrowserState(tabs = listOf(tab(), other))
+
+        val result =
+            PictureInPictureStateReducer.reduce(state, PictureInPictureAction.UpdateAvailabilityAction("tab", true))
+
+        assertTrue(result.findTab("tab")!!.content.pictureInPictureAvailable)
+        assertFalse(result.findTab("other")!!.content.pictureInPictureAvailable)
     }
 
     private fun tab() = createTab(url = "https://www.mozilla.org", id = "tab")

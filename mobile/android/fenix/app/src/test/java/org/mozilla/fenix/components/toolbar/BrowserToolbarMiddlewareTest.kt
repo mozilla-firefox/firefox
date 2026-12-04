@@ -34,6 +34,7 @@ import mozilla.components.browser.state.action.ContentAction.UpdateSecurityInfoA
 import mozilla.components.browser.state.action.ContentAction.UpdateUrlAction
 import mozilla.components.browser.state.action.EngineAction
 import mozilla.components.browser.state.action.MediaSessionAction
+import mozilla.components.browser.state.action.PictureInPictureAction
 import mozilla.components.browser.state.action.ShareResourceAction
 import mozilla.components.browser.state.action.TabListAction.AddTabAction
 import mozilla.components.browser.state.action.TabListAction.RemoveTabAction
@@ -3286,7 +3287,8 @@ class BrowserToolbarMiddlewareTest {
     @Test
     fun `WHEN the picture-in-picture button is shown THEN its display is recorded once`() =
         runTest(testDispatcher) {
-            val currentTab = createTab("test.com")
+            val tab = createTab("test.com")
+            val currentTab = tab.copy(content = tab.content.copy(pictureInPictureAvailable = true))
             val browserStore = BrowserStore(BrowserState(tabs = listOf(currentTab), selectedTabId = currentTab.id))
             buildStore(buildMiddleware(browserStore = browserStore, settings = pictureInPictureSettings()))
             testDispatcher.scheduler.advanceUntilIdle()
@@ -3303,7 +3305,8 @@ class BrowserToolbarMiddlewareTest {
     @Test
     fun `GIVEN the picture-in-picture button was hidden WHEN it is shown again THEN its display is recorded again`() =
         runTest(testDispatcher) {
-            val currentTab = createTab("test.com", mediaSessionState = MediaSessionState(mockk(relaxed = true)))
+            val tab = createTab("test.com", mediaSessionState = MediaSessionState(mockk(relaxed = true)))
+            val currentTab = tab.copy(content = tab.content.copy(pictureInPictureAvailable = true))
             val browserStore = BrowserStore(BrowserState(tabs = listOf(currentTab), selectedTabId = currentTab.id))
             buildStore(buildMiddleware(browserStore = browserStore, settings = pictureInPictureSettings()))
             testDispatcher.scheduler.advanceUntilIdle()
@@ -3316,8 +3319,90 @@ class BrowserToolbarMiddlewareTest {
             assertEquals(2, Pip.iconDisplayed.testGetValue()?.size)
         }
 
+    @Test
+    fun `GIVEN audio is playing without a video WHEN building the end page actions THEN there is no picture-in-picture button`() =
+        runTest(testDispatcher) {
+            val currentTab = createTab("test.com", mediaSessionState = MediaSessionState(mockk(relaxed = true)))
+            val browserStore = BrowserStore(BrowserState(tabs = listOf(currentTab), selectedTabId = currentTab.id))
+            val toolbarStore =
+                buildStore(buildMiddleware(browserStore = browserStore, settings = pictureInPictureSettings()))
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            assertFalse(toolbarStore.hasPictureInPictureButton())
+        }
+
+    @Test
+    fun `GIVEN audio is playing WHEN a video starts playing THEN the picture-in-picture button is shown`() =
+        runTest(testDispatcher) {
+            val currentTab = createTab("test.com", mediaSessionState = MediaSessionState(mockk(relaxed = true)))
+            val browserStore = BrowserStore(BrowserState(tabs = listOf(currentTab), selectedTabId = currentTab.id))
+            val toolbarStore =
+                buildStore(buildMiddleware(browserStore = browserStore, settings = pictureInPictureSettings()))
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            browserStore.dispatch(PictureInPictureAction.UpdateAvailabilityAction(currentTab.id, true))
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            assertTrue(toolbarStore.hasPictureInPictureButton())
+        }
+
+    @Test
+    fun `GIVEN a video has played WHEN its media session ends THEN the picture-in-picture button is hidden`() =
+        runTest(testDispatcher) {
+            val tab = createTab("test.com", mediaSessionState = MediaSessionState(mockk(relaxed = true)))
+            val currentTab = tab.copy(content = tab.content.copy(pictureInPictureAvailable = true))
+            val browserStore = BrowserStore(BrowserState(tabs = listOf(currentTab), selectedTabId = currentTab.id))
+            val toolbarStore =
+                buildStore(buildMiddleware(browserStore = browserStore, settings = pictureInPictureSettings()))
+            testDispatcher.scheduler.advanceUntilIdle()
+            assertTrue(toolbarStore.hasPictureInPictureButton())
+
+            browserStore.dispatch(MediaSessionAction.DeactivatedMediaSessionAction(currentTab.id))
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            assertFalse(toolbarStore.hasPictureInPictureButton())
+        }
+
+    @Test
+    fun `GIVEN the video of the selected tab is in picture-in-picture WHEN its media session ends THEN the picture-in-picture button is kept`() =
+        runTest(testDispatcher) {
+            val tab = createTab("test.com", mediaSessionState = MediaSessionState(mockk(relaxed = true)))
+            val currentTab = tab.copy(content = tab.content.copy(pictureInPictureAvailable = true))
+            val browserStore =
+                BrowserStore(
+                    BrowserState(
+                        tabs = listOf(currentTab),
+                        selectedTabId = currentTab.id,
+                        pictureInPictureWindow =
+                            PictureInPictureWindowState(
+                                session =
+                                    PictureInPictureSession(
+                                        currentTab.id,
+                                        mockk<EngineSession>(relaxed = true),
+                                        PictureInPictureVideoDetails(videoWidth = 1920, videoHeight = 1080),
+                                    )
+                            ),
+                    )
+                )
+            val toolbarStore =
+                buildStore(buildMiddleware(browserStore = browserStore, settings = pictureInPictureSettings()))
+            testDispatcher.scheduler.advanceUntilIdle()
+            assertTrue(toolbarStore.hasPictureInPictureButton())
+
+            browserStore.dispatch(MediaSessionAction.DeactivatedMediaSessionAction(currentTab.id))
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            assertTrue(toolbarStore.hasPictureInPictureButton())
+        }
+
     private fun pictureInPictureSettings() =
         spyk(Settings(testContext)) { every { isPictureInPictureWindowAvailable } returns true }
+
+    private fun BrowserToolbarStore.hasPictureInPictureButton() =
+        state.displayState.pageActionsEnd.any {
+            (it as? ActionButtonRes)?.contentDescription == R.string.browser_toolbar_picture_in_picture ||
+                (it as? ActionButtonRes)?.contentDescription == R.string.browser_toolbar_picture_in_picture_close
+        }
 
     @Test
     fun `GIVEN translation not done WHEN building Translate action THEN returns DEFAULT Translate ActionButton`() {

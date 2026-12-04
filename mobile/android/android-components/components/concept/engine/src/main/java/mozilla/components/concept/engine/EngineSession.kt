@@ -175,6 +175,9 @@ abstract class EngineSession(private val delegate: Observable<Observer> = Observ
         /** The picture-in-picture window opened for this session should be closed. */
         fun onExitPictureInPicture() = Unit
 
+        /** The page has a video this session can show in a picture-in-picture window. Called once per page load. */
+        fun onPictureInPictureAvailable() = Unit
+
         /**
          * Based on the webpage current state the toolbar should be expanded to it's full height previously specified in
          * [EngineView.setDynamicToolbarMaxHeight].

@@ -30,6 +30,10 @@ internal object PictureInPictureStateReducer {
                 }
             is PictureInPictureAction.CloseWindowAction ->
                 state.copyWithPictureInPictureWindow { PictureInPictureWindowState() }
+            is PictureInPictureAction.UpdateAvailabilityAction ->
+                state.updateTabOrCustomTabState(action.tabId) { tab ->
+                    tab.createCopy(content = tab.content.copy(pictureInPictureAvailable = action.available))
+                }
         }
 
     private inline fun BrowserState.copyWithPictureInPictureWindow(

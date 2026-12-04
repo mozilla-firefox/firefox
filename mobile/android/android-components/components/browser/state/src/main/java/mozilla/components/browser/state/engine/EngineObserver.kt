@@ -151,6 +151,7 @@ internal class EngineObserver(
             dispatchAsync(ContentAction.ClearFindResultsAction(tabId))
             dispatchAsync(ContentAction.UpdateRefreshCanceledStateAction(tabId, false))
             dispatchAsync(TrackingProtectionAction.ClearTrackersAction(tabId))
+            dispatchAsync(PictureInPictureAction.UpdateAvailabilityAction(tabId, false))
         }
     }
 
@@ -271,6 +272,10 @@ internal class EngineObserver(
 
     override fun onExitPictureInPicture() {
         dispatchAsync(PictureInPictureAction.ExitAction(tabId))
+    }
+
+    override fun onPictureInPictureAvailable() {
+        dispatchAsync(PictureInPictureAction.UpdateAvailabilityAction(tabId, true))
     }
 
     override fun onFullScreenChange(enabled: Boolean) {

@@ -1556,6 +1556,10 @@ sealed class PictureInPictureAction : BrowserAction() {
     /** The engine takes the video of the tab with the given [tabId] out of picture-in-picture. */
     data class ExitAction(override val tabId: String) : PictureInPictureAction(), ActionWithTab
 
+    /** Updates whether the tab with the given [tabId] has a video that a [RequestAction] can show. */
+    data class UpdateAvailabilityAction(override val tabId: String, val available: Boolean) :
+        PictureInPictureAction(), ActionWithTab
+
     /** The picture-in-picture window is going down, and its session is closed. */
     data object CloseWindowAction : PictureInPictureAction()
 }

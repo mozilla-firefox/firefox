@@ -2420,6 +2420,41 @@ class EngineObserverTest {
     }
 
     @Test
+    fun `onPictureInPictureAvailable dispatches UpdateAvailabilityAction`() = runTest {
+        val captureActionsMiddleware = CaptureActionsMiddleware<BrowserState, BrowserAction>()
+        val store = BrowserStore(middleware = listOf(captureActionsMiddleware))
+        val observer = createEngineObserver(tabId = "tab-id", store = store, scope = this)
+
+        observer.onPictureInPictureAvailable()
+        testScheduler.advanceUntilIdle()
+
+        captureActionsMiddleware.assertFirstAction(PictureInPictureAction.UpdateAvailabilityAction::class) { action ->
+            assertEquals("tab-id", action.tabId)
+            assertTrue(action.available)
+        }
+    }
+
+    @Test
+    fun `onLoadingStateChange resets picture-in-picture availability only when a load starts`() = runTest {
+        val captureActionsMiddleware = CaptureActionsMiddleware<BrowserState, BrowserAction>()
+        val store = BrowserStore(middleware = listOf(captureActionsMiddleware))
+        val observer = createEngineObserver(tabId = "tab-id", store = store, scope = this)
+
+        observer.onLoadingStateChange(false)
+        testScheduler.advanceUntilIdle()
+
+        captureActionsMiddleware.assertNotDispatched(PictureInPictureAction.UpdateAvailabilityAction::class)
+
+        observer.onLoadingStateChange(true)
+        testScheduler.advanceUntilIdle()
+
+        captureActionsMiddleware.assertFirstAction(PictureInPictureAction.UpdateAvailabilityAction::class) { action ->
+            assertEquals("tab-id", action.tabId)
+            assertFalse(action.available)
+        }
+    }
+
+    @Test
     fun `equality between tracking protection policies`() {
         val strict = EngineSession.TrackingProtectionPolicy.strict()
         val recommended = EngineSession.TrackingProtectionPolicy.recommended()

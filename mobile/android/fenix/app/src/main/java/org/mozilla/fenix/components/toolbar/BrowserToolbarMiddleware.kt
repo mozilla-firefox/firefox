@@ -345,8 +345,8 @@ class BrowserToolbarMiddleware(
                 observePageOriginUpdates(store)
                 observeSelectedTabBookmarkedUpdates(store)
                 observeReaderModeUpdates(store)
-                observeMediaSessionUpdates(store)
                 observePictureInPictureIconDisplayed()
+                observePictureInPictureAvailabilityUpdates(store)
                 observePageTranslationsUpdates(store)
                 observeTranslationsFeatureAvailabilityUpdates(store)
                 observePageRefreshUpdates(store)
@@ -1159,10 +1159,10 @@ class BrowserToolbarMiddleware(
         }
     }
 
-    private fun observeMediaSessionUpdates(store: Store<BrowserToolbarState, BrowserToolbarAction>) {
+    private fun observePictureInPictureAvailabilityUpdates(store: Store<BrowserToolbarState, BrowserToolbarAction>) {
         browserStore.observeWhileActive {
             distinctUntilChangedBy {
-                (it.selectedTab?.mediaSessionState != null) to it.isSelectedTabInPictureInPicture()
+                it.shouldShowPictureInPictureButton() to it.isSelectedTabInPictureInPicture()
             }
                 .collect {
                     updateEndPageActions(store)
@@ -1186,7 +1186,8 @@ class BrowserToolbarMiddleware(
     private fun BrowserState.shouldShowPictureInPictureButton(
         isPictureInPictureWindowAvailable: Boolean = settings.isPictureInPictureWindowAvailable
     ) =
-        selectedTab?.mediaSessionState != null &&
+        (isSelectedTabInPictureInPicture() ||
+            selectedTab?.let { it.mediaSessionState != null && it.content.pictureInPictureAvailable } == true) &&
             !browserScreenStore.state.readerModeStatus.isAvailable &&
             isPictureInPictureWindowAvailable
 

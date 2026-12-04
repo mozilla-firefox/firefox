@@ -51,6 +51,8 @@ import mozilla.components.concept.engine.window.WindowRequest
  * @property permissionRequestsList Holds unprocessed content requests.
  * @property appPermissionRequestsList Holds unprocessed app requests.
  * @property pictureInPictureEnabled True if the session is being displayed in PIP mode.
+ * @property pictureInPictureAvailable Whether the current page has had a video that can be shown in a
+ *   picture-in-picture window since it started loading.
  * @property loadRequest The last [LoadRequestState] of this session.
  * @property refreshCanceled Indicates if an intent of refreshing was canceled. True if a page refresh was cancelled by
  *   the user, defaults to false. Note that this is not about stopping an ongoing page load but useful in cases like
@@ -91,6 +93,7 @@ data class ContentState(
     val permissionRequestsList: List<PermissionRequest> = emptyList(),
     val appPermissionRequestsList: List<PermissionRequest> = emptyList(),
     val pictureInPictureEnabled: Boolean = false,
+    val pictureInPictureAvailable: Boolean = false,
     val loadRequest: LoadRequestState? = null,
     val refreshCanceled: Boolean = false,
     val recordingDevices: List<RecordingDevice> = emptyList(),
