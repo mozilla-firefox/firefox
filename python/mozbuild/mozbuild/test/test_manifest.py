@@ -2236,6 +2236,19 @@ vendoring:
     - name: fetch
 """),
             ),
+            # ... when the import stage must come first instead
+            (
+                "exception",
+                build("""
+  skip-steps: [fetch]
+  stages:
+    - name: regen
+      actions:
+        - action: run-script
+          script: update.sh
+          cwd: '{yaml_dir}'
+"""),
+            ),
             # The fetch stage needs exactly one fetch action...
             (
                 "exception",
@@ -2309,6 +2322,16 @@ vendoring:
 """),
             ),
             # Stage names: unique, reserved and well formed
+            # (not a number, which --stage would take as a position)
+            (
+                "exception",
+                build("""
+  stages:
+    - name: fetch
+    - name: "2"
+      patches: [a.patch]
+"""),
+            ),
             (
                 "exception",
                 build("""

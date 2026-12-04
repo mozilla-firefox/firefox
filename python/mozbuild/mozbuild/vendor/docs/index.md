@@ -112,43 +112,91 @@ Vendor a specific revision:
 ./mach vendor /path/to/moz.yaml -r $REVISION --force
 ```
 
-In the presence of patches, two steps are needed:
+## Vendoring Stages
 
-1. Vendor without applying patches (patches are applied *after*
-   `update-actions`) through `--patch-mode none`
-2. Apply patches on updated sources through `--patch-mode only`
-
-In the absence of patches, a single step is needed, and no extra argument is
-required.
-
-## Vendoring Actions
-
-Vendoring actions in the `moz.yaml` file can be configured to run either before
-or after patches are applied using separate sections:
-
-- Actions in `update-actions` run **before** patches are applied
-- Actions in `post-patch-actions` run **after** patches are applied
-
-This separation is useful when you need to run scripts that depend on Mozilla-specific
-patches being applied first, such as:
-
-- Code generation scripts that need patched configuration files
-- Build system updates that depend on patched build definitions
-- Processing steps that require Mozilla-specific modifications to be in place
-
-Example:
+An update is an ordered list of stages, and each stage becomes one commit. Most
+libraries are just upstream, so they have a single `fetch` stage and need no
+`stages` key at all. Others say what follows the fetch:
 
 ```yaml
-# Actions that run before patches are applied
-update-actions:
-  - action: run-script
-    script: '{yaml_dir}/pre_patch_script.sh'
-    cwd: '{yaml_dir}'
-
-# Actions that run after patches are applied
-post-patch-actions:
-  - action: run-script
-    script: '{yaml_dir}/post_patch_script.sh'
-    cwd: '{yaml_dir}'
-    args: ['{revision}']
+vendoring:
+  stages:
+    - name: fetch
+    - name: patches
+      patches:
+        - patches/*.patch
 ```
+
+A library with one stage is vendored with `./mach vendor path/to/moz.yaml`. One
+with several needs `--stage`:
+
+- `--stage all` runs every stage in order and commits after each one, with the
+  stage's commit message, which you can reword afterwards. It needs a working
+  directory without uncommitted changes. A stage that changes nothing isn't
+  committed.
+- `--stage <name>`, or `--stage <number>` counting from 1, runs just that stage,
+  on top of the working directory, and doesn't commit. Later stages build on the
+  earlier ones, so run them in order.
+
+Each stage has either a list of `patches` or a list of `actions`. After each
+stage, `mach vendor` registers its changes with version control and adds the
+files the stage added (and removes the ones it removed) in `moz.build` files.
+The first stage then records the new revision in `moz.yaml`; later stages use the
+revision recorded there.
+
+### The `fetch` stage
+
+The `fetch` stage brings in upstream, so it must come first. It is either bare
+(`- name: fetch`), or has `actions` that include exactly one `fetch` action, which
+marks where upstream is fetched and unpacked. Actions before it run on the
+current tree, and actions after it can use `{tmpextractdir}`, the unpacked
+upstream, as well as the vendored files.
+
+This lets patches that must be applied before code generation, or before anything
+is committed, go in the fetch stage:
+
+```yaml
+  stages:
+    - name: fetch
+      actions:
+        - action: fetch
+        - action: apply-patches
+          patches:
+            - patches/*.patch
+        - action: run-script
+          script: '{yaml_dir}/generate.py'
+          cwd: '{yaml_dir}'
+```
+
+Libraries that bring in upstream with their own script skip the fetch with
+`skip-steps: [fetch]`, and have no `fetch` stage. Their first stage, which must be
+named `import`, runs the script:
+
+```yaml
+  skip-steps: [fetch]
+  stages:
+    - name: import
+      actions:
+        - action: run-script
+          script: 'import.py'
+          args: ['{revision}']
+          cwd: '{yaml_dir}'
+```
+
+### Patches
+
+A stage's `patches`, and the `apply-patches` action, apply each patch with
+`patch -p1` in the vendor directory (or the action's `directory`). A patch that
+doesn't apply makes `mach vendor` fail with `Could not apply <patch>` and the
+rejected hunks. Updatebot uses this to find patches it can rebase, so put patches
+in `patches` or `apply-patches` rather than running `patch` yourself.
+
+To apply patches among other actions, such as before regenerating files, use an
+`apply-patches` action in a stage's `actions`.
+
+### Commit messages
+
+By default, the first stage's commit is "Update <library> to <revision>", a stage
+that applies patches is "Apply mozilla <stage> patches for <library>" ("Apply
+mozilla patches for <library>" for a stage named `patches`), and any other is
+"Stage <stage> for <library>". A stage's `title` replaces its message.
