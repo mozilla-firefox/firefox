@@ -736,10 +736,18 @@ void CodeGenerator::visitExtendInt32ToInt64(LExtendInt32ToInt64* ins) {
   const LAllocation* input = ins->input();
   Register output = ToRegister(ins->output());
 
-  if (ins->mir()->isUnsigned()) {
-    masm.move32To64ZeroExtend(ToRegister(input), Register64(output));
+  if (input->isMemory()) {
+    if (ins->mir()->isUnsigned()) {
+      masm.load32ZeroExtendToPtr(ToAddress(input), output);
+    } else {
+      masm.load32SignExtendToPtr(ToAddress(input), output);
+    }
   } else {
-    masm.SignExtendWord(output, ToRegister(input));
+    if (ins->mir()->isUnsigned()) {
+      masm.move32To64ZeroExtend(ToRegister(input), Register64(output));
+    } else {
+      masm.SignExtendWord(output, ToRegister(input));
+    }
   }
 }
 

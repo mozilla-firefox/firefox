@@ -1014,8 +1014,7 @@ void LIRGenerator::visitCopySign(MCopySign* ins) {
 }
 
 void LIRGenerator::visitExtendInt32ToInt64(MExtendInt32ToInt64* ins) {
-  defineInt64(
-      new (alloc()) LExtendInt32ToInt64(useRegisterAtStart(ins->input())), ins);
+  defineInt64(new (alloc()) LExtendInt32ToInt64(useAtStart(ins->input())), ins);
 }
 
 void LIRGenerator::visitSignExtendInt64(MSignExtendInt64* ins) {

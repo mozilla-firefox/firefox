@@ -884,10 +884,18 @@ void CodeGenerator::visitExtendInt32ToInt64(LExtendInt32ToInt64* lir) {
   const LAllocation* input = lir->input();
   Register output = ToRegister(lir->output());
 
-  if (lir->mir()->isUnsigned()) {
-    masm.as_bstrpick_d(output, ToRegister(input), 31, 0);
+  if (input->isMemory()) {
+    if (lir->mir()->isUnsigned()) {
+      masm.load32ZeroExtendToPtr(ToAddress(input), output);
+    } else {
+      masm.load32SignExtendToPtr(ToAddress(input), output);
+    }
   } else {
-    masm.as_slli_w(output, ToRegister(input), 0);
+    if (lir->mir()->isUnsigned()) {
+      masm.as_bstrpick_d(output, ToRegister(input), 31, 0);
+    } else {
+      masm.as_slli_w(output, ToRegister(input), 0);
+    }
   }
 }
 

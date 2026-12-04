@@ -2664,13 +2664,21 @@ void CodeGenerator::visitWrapInt64ToInt32(LWrapInt64ToInt32* lir) {
 }
 
 void CodeGenerator::visitExtendInt32ToInt64(LExtendInt32ToInt64* lir) {
-  Register input = ToRegister(lir->input());
+  const LAllocation* input = lir->input();
   Register64 output = ToOutRegister64(lir);
 
-  if (lir->mir()->isUnsigned()) {
-    masm.move32To64ZeroExtend(input, output);
+  if (input->isMemory()) {
+    if (lir->mir()->isUnsigned()) {
+      masm.load32ZeroExtendToPtr(ToAddress(input), output.reg);
+    } else {
+      masm.load32SignExtendToPtr(ToAddress(input), output.reg);
+    }
   } else {
-    masm.move32To64SignExtend(input, output);
+    if (lir->mir()->isUnsigned()) {
+      masm.move32To64ZeroExtend(ToRegister(input), output);
+    } else {
+      masm.move32To64SignExtend(ToRegister(input), output);
+    }
   }
 }
 
