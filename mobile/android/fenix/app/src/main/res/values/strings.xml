@@ -974,6 +974,8 @@
     <string name="browser_menu_customize_homepage">Customize homepage</string>
     <!-- Title for the customize home screen section with sponsored shortcuts. -->
     <string name="customize_toggle_contile">Sponsored shortcuts</string>
+    <!-- Label for the Customize Home preference toggle that shows or hides the Wrexham widget on the homepage. The widget shows matches and scores for the Wrexham AFC football club, which is a football club from Wrexham, Wales. “Wrexham AFC” is the club’s name. Use the name the club is known by in your language, if it has one: in Welsh, “CPD Wrecsam”. -->
+    <string name="customize_toggle_wrexham_widget">Wrexham widget</string>
 
     <!-- Wallpapers -->
     <!-- Content description for various wallpapers. %1$s is the name of the wallpaper. -->
@@ -4149,6 +4151,8 @@
     <!-- ==== End of Terms of use popup prompt. ==== -->
 
     <!-- Sports widget -->
+    <!-- Name of the football club shown in the Wrexham widget header, the Wrexham wallpapers section title and the title of shared match pages. Wrexham AFC is a football club from Wrexham, Wales. “Wrexham AFC” is the club’s name. Use the name the club is known by in your language, if it has one: in Welsh, “CPD Wrecsam”. -->
+    <string name="wrexham_afc_team_name">Wrexham AFC</string>
     <!-- Label shown on the sports widget scoreboard when a match is currently being played live. -->
     <string name="wrex_widget_match_live">LIVE</string>
     <!-- Label shown on the sports widget match status badge when the start of a match has been delayed. -->

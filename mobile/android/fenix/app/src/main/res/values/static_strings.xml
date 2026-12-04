@@ -433,14 +433,7 @@
 
     <!-- Label for the Customize Home preference to show the weather widget on the homepage. -->
     <string name="customize_toggle_weather" translatable="false">Weather</string>
-    <!-- Label for the Customize Home preference to show the Wrexham widget on the homepage. -->
-    <string name="customize_toggle_wrexham_widget" translatable="false">Wrexham Widget</string>
 
     <!--  Firefox brand name  -->
     <string name="app_name_firefox" tools:ignore="BrandUsage">Firefox</string>
-
-    <!--  Proper name for the Wrexham wallpaper section title. As it is a brand name we do not want it translated.-->
-    <string name="wallpaper_wrexham_title" translatable="false">Wrexham A.F.C.</string>
-    <!-- Proper name of the team shown in the Wrexham widget header. As it is a brand name we do not want it translated. -->
-    <string name="wrex_widget_team_name" translatable="false">Wrexham AFC</string>
 </resources>
