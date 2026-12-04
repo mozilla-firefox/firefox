@@ -1574,6 +1574,7 @@ export class SidebarBookmarks extends SidebarPage {
         data-l10n-args=${JSON.stringify({ count: this.searchResults.length })}
       ></span>
       <sidebar-bookmark-list
+        search-results
         maxTabsLength="-1"
         secondaryActionClass="delete-button"
         .tabItems=${this.searchResults}

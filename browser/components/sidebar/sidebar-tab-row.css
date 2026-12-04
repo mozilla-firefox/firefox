@@ -30,7 +30,7 @@
 
 .fxview-tab-row-main {
   padding-block: 4px;
-  padding-inline: 8px 4px;
+  padding-inline: var(--sidebar-tab-row-padding-inline-start, 8px) 4px;
   border-radius: var(--border-radius-medium);
   gap: 8px;
   flex: 1;

@@ -4,6 +4,14 @@
 
 @import url("chrome://global/skin/design-system/text-and-typography.css");
 
+:host {
+  /* Leading gutter shared by folders and bookmarks, so their icons line up at
+     each level. It is the leading inset (--space-small, where the chevron sits),
+     plus the chevron width (--space-medium), plus the gap between the chevron
+     and the icon (--space-large). */
+  --bookmark-item-padding-inline-start: calc(var(--space-small) + var(--space-medium) + var(--space-large));
+}
+
 .fxview-tab-list {
   /* The base fxview grid template assumes a multi-column tab list; the sidebar
      is a single shrink-to-fit column. Use minmax(0, 1fr) on both explicit and
@@ -72,12 +80,9 @@ details summary,
   overflow: hidden;
   user-select: none;
   /* Reserve a leading gutter for the expand/collapse chevron so the folder icon
-     stays aligned whether or not the folder has children. The gutter is the
-     leading inset (--space-small, where the chevron sits), plus the chevron width
-     (--space-medium), plus the gap between the chevron and the folder icon
-     (--space-large). The custom chevron is drawn in this gutter for expandable
-     folders below. */
-  padding-inline: calc(var(--space-small) + var(--space-medium) + var(--space-large)) var(--space-small);
+     stays aligned whether or not the folder has children. The custom chevron is
+     drawn in this gutter for expandable folders below. */
+  padding-inline: var(--bookmark-item-padding-inline-start) var(--space-small);
   border-radius: var(--border-radius-circle);
   grid-column: span 9;
 
@@ -161,6 +166,10 @@ details {
   div#content {
     margin-inline-start: var(--space-xlarge);
   }
+}
+
+:host(:not([search-results])) sidebar-bookmark-row {
+  --sidebar-tab-row-padding-inline-start: var(--bookmark-item-padding-inline-start);
 }
 
 sidebar-bookmark-row {
