@@ -439,3 +439,21 @@ async function ensureNoTRRModeChange(mode) {
     is(actualMode, mode, "No change in TRR mode");
   }
 }
+
+async function waitForOffReason(action, reason, trippedHeuristics = []) {
+  let offReason;
+  let offReasonPromise = TestUtils.topicObserved(
+    "doh:off-reason-changed",
+    () => {
+      offReason = DoHController.offReason;
+      return offReason.reason == reason;
+    }
+  );
+  await action();
+  await offReasonPromise;
+  Assert.deepEqual(offReason, { reason, trippedHeuristics });
+}
+
+function checkOffReason(reason, trippedHeuristics = []) {
+  Assert.deepEqual(DoHController.offReason, { reason, trippedHeuristics });
+}

@@ -57,8 +57,9 @@ add_task(async function test_ddr_enables_verified_resolver() {
   discoverStub.resolves(discovered());
   verifyStub.resolves(true);
 
-  await startDDR();
+  await waitForOffReason(startDDR, "incomplete");
   await ensureTRRMode(2);
+  checkOffReason(null);
   is(
     Services.dns.currentTrrURI,
     DDR_URI,
@@ -109,6 +110,7 @@ add_task(async function test_ddr_disabled_rolls_back() {
     "the rollout mode was rolled back"
   );
   Assert.ok(discoverStub.notCalled, "DDR did not run");
+  checkOffReason("manuallyDisabled");
 
   setPassingHeuristics();
   Services.prefs.setBoolPref(DDR_USE_RESOLVER_PREF, true);
@@ -132,6 +134,24 @@ add_task(async function test_ddr_failing_heuristics() {
   await ensureTRRMode(0);
   Assert.ok(discoverStub.notCalled, "no discovery when heuristics fail");
   setPassingHeuristics();
+});
+
+add_task(async function test_ddr_policy_off_reason() {
+  let policyStub = sandbox
+    .stub(Heuristics, "checkEnterprisePolicy")
+    .resolves("policy_without_doh");
+  discoverStub.resetHistory();
+
+  await startDDR();
+  checkOffReason("policyDisabled");
+
+  policyStub.resolves("enable_doh");
+  await startDDR();
+  Assert.ok(discoverStub.notCalled, "DDR did not run");
+  checkOffReason(null);
+
+  policyStub.restore();
+  Services.prefs.clearUserPref(prefs.SKIP_HEURISTICS_PREF);
 });
 
 function rolloutMode() {
