@@ -77,6 +77,12 @@ perm-storage-access-allow =
 perm-storage-access-block =
     .label = { COPY(from_path, "storageAccess1.DontAllow.label") }
     .accesskey = { COPY(from_path, "storageAccess1.DontAllow.accesskey") }
+perm-canvas-allow =
+    .label = { COPY(from_path, "canvas.allow2") }
+    .accesskey = { COPY(from_path, "canvas.allow2.accesskey") }
+perm-canvas-block =
+    .label = { COPY(from_path, "canvas.block") }
+    .accesskey = { COPY(from_path, "canvas.block.accesskey") }
 perm-geolocation-share-with-file = { COPY(from_path, "geolocation.shareWithFile4") }
 perm-geolocation-remember = { COPY(from_path, "geolocation.remember") }
 perm-fullscreen-prompt-canceled = { COPY(from_path, "permissions.fullscreen.promptCanceled") }
@@ -89,6 +95,8 @@ perm-midi-remember = { COPY(from_path, "midi.remember") }
 perm-midi-share-with-file = { COPY(from_path, "midi.shareWithFile") }
 perm-midi-share-sysex-with-file = { COPY(from_path, "midi.shareSysexWithFile") }
 perm-serial-share-with-file = { COPY(from_path, "serial.shareWithFile") }
+perm-canvas-site-prompt-warning = { COPY(from_path, "canvas.siteprompt2.warning") }
+perm-canvas-remember = { COPY(from_path, "canvas.remember2") }
 """,
             from_path=source,
         ),
@@ -161,6 +169,12 @@ perm-serial-share-with-file = { COPY(from_path, "serial.shareWithFile") }
                 id=FTL.Identifier("perm-serial-share-with-site"),
                 value=REPLACE(
                     source, "serial.shareWithSite", {"%1$S": VARIABLE_REFERENCE("host")}
+                ),
+            ),
+            FTL.Message(
+                id=FTL.Identifier("perm-canvas-site-prompt"),
+                value=REPLACE(
+                    source, "canvas.siteprompt2", {"%1$S": VARIABLE_REFERENCE("host")}
                 ),
             ),
             FTL.Message(

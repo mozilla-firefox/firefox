@@ -159,6 +159,23 @@ perm-storage-access-block =
     .label = Block
     .accesskey = B
 
+## Canvas permission prompt
+## Shown when a website tries to read the image data of an HTML5 canvas while
+## fingerprinting resistance is enabled.
+## Variables:
+##   $host (String) - the host name of the website requesting access.
+
+perm-canvas-site-prompt = Allow { $host } to use your HTML5 canvas image data?
+perm-canvas-site-prompt-warning = This may be used to uniquely identify your computer.
+# Label of the checkbox used to make the user’s choice permanent.
+perm-canvas-remember = Remember this decision
+perm-canvas-allow =
+    .label = Allow
+    .accesskey = A
+perm-canvas-block =
+    .label = Block
+    .accesskey = B
+
 ## Speech recognition model download prompt
 
 speech-recognition-model-download-header = Set up speech recognition?
