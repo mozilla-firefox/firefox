@@ -339,9 +339,10 @@ private fun scrollToNextCardFromSetToDefault(
     return isSetToDefault && currentPageIsSetToDefaultPage
 }
 
+@VisibleForTesting
 @Composable
 @Suppress("LongParameterList", "LongMethod")
-private fun OnboardingContent(
+internal fun OnboardingContent(
     pagesToDisplay: List<OnboardingPageUiData>,
     pagerState: PagerState,
     onMakeFirefoxDefaultClick: () -> Unit,
@@ -410,12 +411,14 @@ private fun OnboardingContent(
                 pageSize = PageSize.Fill,
                 beyondViewportPageCount = 2,
                 pageSpacing = pageSpacing(layout.isLarge, layout.isSmall, layout.pagePeekWidth),
-                key = { pagesToDisplay[it].type },
+                key = { index -> pagesToDisplay.getOrNull(index)?.type ?: index },
                 overscrollEffect = null,
             ) { pageIndex ->
+                val pageUiData = pagesToDisplay.getOrNull(pageIndex) ?: return@HorizontalPager
+                val pageState = pageStates.getOrNull(pageIndex) ?: return@HorizontalPager
                 OnboardingPageForType(
-                    type = pagesToDisplay[pageIndex].type,
-                    state = pageStates[pageIndex],
+                    type = pageUiData.type,
+                    state = pageState,
                     termsOfServiceEventHandler = termsOfServiceEventHandler,
                     onMarketingDataLearnMoreClick = onMarketingDataLearnMoreClick,
                     onMarketingOptInToggle = onMarketingOptInToggle,
