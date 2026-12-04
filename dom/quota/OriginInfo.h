@@ -94,7 +94,9 @@ class OriginInfo final : public SupportsThreadSafeWeakPtr<OriginInfo> {
 
   bool IsEncrypted() const { return mIsEncrypted; }
 
-  bool IsExtensionOrigin() const { return mIsExtension; }
+  // Only checks the origin scheme (moz-extension: or ai:). Persisted
+  // origins are non-evictable as well, see LockedPersisted().
+  bool IsNonEvictableOrigin() const { return mIsNonEvictable; }
 
   bool LockedDirectoryExists() const {
     AssertCurrentThreadOwnsQuotaMutex();
@@ -217,7 +219,7 @@ class OriginInfo final : public SupportsThreadSafeWeakPtr<OriginInfo> {
   bool mIsEncrypted;
   bool mAccessed;
   bool mPersisted;
-  const bool mIsExtension;
+  const bool mIsNonEvictable;
   /**
    * In some special cases like the LocalStorage client where it's possible to
    * create a Quota-using representation but not actually write any data, we

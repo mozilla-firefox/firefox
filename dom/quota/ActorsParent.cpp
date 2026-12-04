@@ -2231,9 +2231,12 @@ uint64_t QuotaManager::CollectOriginsForEviction(
         // Also, unlike a website the extensions are explicitly installed and
         // uninstalled by the user and all data associated to the extension
         // principal will be completely removed once the addon is uninstalled.
+        //
+        // The same applies to ai: origins, which hold AI-generated content
+        // that is only removed when the page or task owning it is deleted.
         if (originInfo->mGroupInfo->mPersistenceType !=
                 PERSISTENCE_TYPE_TEMPORARY &&
-            originInfo->IsExtensionOrigin()) {
+            originInfo->IsNonEvictableOrigin()) {
           continue;
         }
 
