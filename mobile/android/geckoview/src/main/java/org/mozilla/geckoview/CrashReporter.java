@@ -347,14 +347,14 @@ public class CrashReporter {
       annotations.put(CrashReport.Annotation.Android_Device, Build.DEVICE);
       annotations.put(CrashReport.Annotation.Android_Display, Build.DISPLAY);
       annotations.put(CrashReport.Annotation.Android_Fingerprint, Build.FINGERPRINT);
-      annotations.put(CrashReport.Annotation.Android_CPU_ABI, Build.CPU_ABI);
-      annotations.put(CrashReport.Annotation.Android_PackageName, context.getPackageName());
-      try {
-        annotations.put(CrashReport.Annotation.Android_CPU_ABI2, Build.CPU_ABI2);
-        annotations.put(CrashReport.Annotation.Android_Hardware, Build.HARDWARE);
-      } catch (final Exception ex) {
-        Log.e(LOGTAG, "Exception while sending SDK version 8 keys", ex);
+      if (Build.SUPPORTED_ABIS.length > 0) {
+        annotations.put(CrashReport.Annotation.Android_CPU_ABI, Build.SUPPORTED_ABIS[0]);
       }
+      if (Build.SUPPORTED_ABIS.length > 1) {
+        annotations.put(CrashReport.Annotation.Android_CPU_ABI2, Build.SUPPORTED_ABIS[1]);
+      }
+      annotations.put(CrashReport.Annotation.Android_PackageName, context.getPackageName());
+      annotations.put(CrashReport.Annotation.Android_Hardware, Build.HARDWARE);
       annotations.put(
           CrashReport.Annotation.Android_Version,
           Build.VERSION.SDK_INT + " (" + Build.VERSION.CODENAME + ")");
