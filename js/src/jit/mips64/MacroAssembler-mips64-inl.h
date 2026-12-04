@@ -73,6 +73,14 @@ void MacroAssembler::move32ZeroExtendToPtr(Register src, Register dest) {
 // ===============================================================
 // Load instructions
 
+void MacroAssembler::load8SignExtendToPtr(const Address& src, Register dest) {
+  load8SignExtend(src, dest);
+}
+
+void MacroAssembler::load16SignExtendToPtr(const Address& src, Register dest) {
+  load16SignExtend(src, dest);
+}
+
 void MacroAssembler::load32SignExtendToPtr(const Address& src, Register dest) {
   load32(src, dest);
 }

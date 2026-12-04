@@ -1087,6 +1087,12 @@ class MacroAssembler : public MacroAssemblerSpecific {
   // ===============================================================
   // Load instructions
 
+  inline void load8SignExtendToPtr(const Address& src, Register dest)
+      DEFINED_ON(arm64, mips64, loong64, riscv64);
+
+  inline void load16SignExtendToPtr(const Address& src, Register dest)
+      DEFINED_ON(arm64, mips64, loong64, riscv64);
+
   inline void load32SignExtendToPtr(const Address& src, Register dest) PER_ARCH;
 
   inline void load32ZeroExtendToPtr(const Address& src, Register dest) PER_ARCH;
