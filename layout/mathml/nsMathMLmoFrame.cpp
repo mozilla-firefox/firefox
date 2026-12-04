@@ -792,7 +792,8 @@ nsMathMLmoFrame::Stretch(DrawTarget* aDrawTarget,
         } else if (!largeopOnly) {
           // Align the center of the char with the center of the container
           mBoundingMetrics.descent =
-              height / 2 + (container.descent - container.ascent) >> 1;
+              height / 2 + (container.ascent + container.descent) / 2 -
+              container.ascent;
         }  // else align the baselines
         mBoundingMetrics.ascent = height - mBoundingMetrics.descent;
       }
