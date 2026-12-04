@@ -17,7 +17,7 @@ sidebar-menu-custom-widgets-label =
 # homepage or sidebar.
 preferences-ai-controls-custom-widgets-group =
     .label = Custom widgets
-    .description = Create widgets to add to your homepage or sidebar. We don’t store your prompts, widgets, or widget data.
+    .description = Create widgets to add to your homepage or sidebar. For your privacy, Mozilla can’t access your widgets.
 
 # Label of the dropdown in the AI controls section of Settings that makes
 # custom widgets available, enabled or blocked.
@@ -149,7 +149,7 @@ experimental-features-group-custom-widgets =
 # Custom widgets are widgets that people create by describing them to AI.
 experimental-features-custom-widgets =
     .label = Custom widgets
-experimental-features-custom-widgets-description = Build your own widgets for { -firefox-home-brand-name } or your sidebar just by describing what you want. For example, a habit tracker, word count tool, or dad joke generator. Each widget stays on your device. We don’t store your prompts, widgets, or widget data, and we don’t use your data to train AI.<br/><a data-l10n-name="learn-more">Learn more</a><br/><a data-l10n-name="connect">Share feedback</a>
+experimental-features-custom-widgets-description = Build widgets for your homepage or sidebar by simply describing what you want, like a habit tracker or word counter. For your privacy, Mozilla can’t access your widgets.<br/><a data-l10n-name="learn-more">Learn more</a><br/><a data-l10n-name="connect">Share feedback</a>
 
 # Labels the placeholder of a widget being made.
 widget-placeholder-building =
