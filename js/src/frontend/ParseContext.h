@@ -661,6 +661,10 @@ class MOZ_STACK_CLASS ParseContext : public Nestable<ParseContext> {
   // the nearest enclosing non-arrow function or script.
   bool isInNestedClassBody();
 
+  // Whether the current position is inside the heritage of a class defined
+  // within the nearest enclosing non-arrow function or script.
+  bool isInNestedClassHeritage();
+
   bool computeAnnexBAppliesToLexicalFunctionInInnermostScope(
       FunctionBox* funbox, ParserBase* parser, bool* annexBApplies);
 

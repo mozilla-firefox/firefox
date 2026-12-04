@@ -10903,6 +10903,10 @@ void ParserBase::recordSuperCallUseCounters() {
     compilationState_.useCounters +=
         JSUseCounter::SUPER_CALL_IN_NESTED_CLASS_COMPUTED_KEY;
   }
+  if (pc_->isInNestedClassHeritage()) {
+    compilationState_.useCounters +=
+        JSUseCounter::SUPER_CALL_IN_NESTED_CLASS_HERITAGE;
+  }
 }
 
 template <class ParseHandler, typename Unit>

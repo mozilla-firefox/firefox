@@ -100,7 +100,9 @@ extern JS_PUBLIC_API void JS_SetAccumulateTelemetryCallback(
   _(DATEPARSE_IMPL_DEF, DateParseImplDef)                    \
   _(OPTIMIZE_ARRAY_SPECIES_FUSE, OptimizeArraySpeciesFuse)   \
   _(OPTIMIZE_PROMISE_LOOKUP_FUSE, OptimizePromiseLookupFuse) \
-  _(SUPER_CALL_IN_NESTED_CLASS_COMPUTED_KEY, SuperCallInNestedClassComputedKey)
+  _(SUPER_CALL_IN_NESTED_CLASS_COMPUTED_KEY,                 \
+    SuperCallInNestedClassComputedKey)                       \
+  _(SUPER_CALL_IN_NESTED_CLASS_HERITAGE, SuperCallInNestedClassHeritage)
 
 /*
  * Use counter names passed to the accumulate use counter callback.
