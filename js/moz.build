@@ -29,6 +29,23 @@ with Files("src/**"):
 with Files("public/**"):
     SCHEDULES.inclusive += ["jittest", "jsreftest"]
 
+with Files(
+    "src/jit/loong64/**",
+    "src/jit/mips-shared/**",
+    "src/jit/mips64/**",
+    "src/jit/riscv64/**",
+):
+    SCHEDULES.exclusive = []
+
+with Files("src/jit-test/**"):
+    SCHEDULES.exclusive = ["jittest"]
+
+with Files("src/tests/**"):
+    SCHEDULES.exclusive = ["jsreftest"]
+
+with Files("src/tests/lib/**"):
+    SCHEDULES.exclusive = ["jittest", "jsreftest"]
+
 SPHINX_TREES["/js"] = "src/doc"
 
 # Listed here because artifact builds don't traverse js/src.
