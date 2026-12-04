@@ -20,9 +20,9 @@
 
 #include "mozilla/layers/NativeLayerWayland.h"
 
-#include <dlfcn.h>
-
 #include <algorithm>
+#include <dlfcn.h>
+#include <libdrm/drm_fourcc.h>
 #include <utility>
 
 #include "GLBlitHelper.h"
@@ -161,12 +161,12 @@ void NativeLayerRootWayland::Init() {
     RefPtr<DMABufFormats> formats = WaylandDisplayGet()->GetDMABufFormats();
     DRMFormat* format = nullptr;
     if (formats) {
-      if (!(format = formats->GetFormat(GBM_FORMAT_ARGB8888,
+      if (!(format = formats->GetFormat(DRM_FORMAT_ARGB8888,
                                         /* aScanoutFormat */ true))) {
         LOGVERBOSE(
             "NativeLayerRootWayland::Init() missing scanout format, use global "
             "one");
-        format = formats->GetFormat(GBM_FORMAT_ARGB8888,
+        format = formats->GetFormat(DRM_FORMAT_ARGB8888,
                                     /* aScanoutFormat */ false);
       }
     }
@@ -174,7 +174,7 @@ void NativeLayerRootWayland::Init() {
       LOGVERBOSE(
           "NativeLayerRootWayland::Init() fallback to format without "
           "modifiers");
-      format = new DRMFormat(GBM_FORMAT_ARGB8888);
+      format = new DRMFormat(DRM_FORMAT_ARGB8888);
     }
     SetDRMFormat(format);
   }
@@ -262,14 +262,14 @@ void NativeLayerRootWayland::Init() {
       StaticPrefs::widget_dmabuf_feedback_enabled_AtStartup()) {
     mRootSurface->EnableDMABufFormatsLocked(lock, [this, self = RefPtr{this}](
                                                       DMABufFormats* aFormats) {
-      if (DRMFormat* format = aFormats->GetFormat(GBM_FORMAT_ARGB8888,
+      if (DRMFormat* format = aFormats->GetFormat(DRM_FORMAT_ARGB8888,
                                                   /* aScanoutFormat */ true)) {
         LOG("NativeLayerRootWayland DMABuf format refresh: we have scanout "
             "format.");
         SetDRMFormat(format);
         return;
       }
-      if (DRMFormat* format = aFormats->GetFormat(GBM_FORMAT_ARGB8888,
+      if (DRMFormat* format = aFormats->GetFormat(DRM_FORMAT_ARGB8888,
                                                   /* aScanoutFormat */ false)) {
         LOG("NativeLayerRootWayland DMABuf format refresh: missing scanout "
             "format, use generic one.");

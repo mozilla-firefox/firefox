@@ -69,6 +69,7 @@ if CONFIG["MOZ_WIDGET_TOOLKIT"] == "gtk":
 
     CXXFLAGS += CONFIG["MOZ_GTK3_CFLAGS"]
     CXXFLAGS += CONFIG["MOZ_GBM_CFLAGS"]
+    CXXFLAGS += CONFIG["MOZ_LIBDRM_CFLAGS"]
     if CONFIG["MOZ_X11"]:
         SOURCES += [
             "TestX11UserTime.cpp",

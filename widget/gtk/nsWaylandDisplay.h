@@ -5,7 +5,6 @@
 #ifndef MOZ_WAYLAND_DISPLAY_H_
 #define MOZ_WAYLAND_DISPLAY_H_
 
-#include <gbm.h>
 #include <time.h>
 
 // clang-format off

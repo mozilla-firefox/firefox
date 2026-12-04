@@ -4,7 +4,7 @@
 
 #include "DMABufFormats.h"
 
-#include <gbm.h>
+#include <libdrm/drm_fourcc.h>
 #include <sys/mman.h>
 #include <sys/types.h>
 #include <xf86drm.h>
@@ -26,14 +26,6 @@
 #endif
 // clang-format on
 
-// drm_fourcc.h defines DRM_FORMAT_MOD_INVALID without a guard; undef the
-// fallback from DMABufFormats.h first so the unified build doesn't see a
-// redefinition (same pattern as DMABufSurface.cpp).
-#ifdef DRM_FORMAT_MOD_INVALID
-#  undef DRM_FORMAT_MOD_INVALID
-#endif
-#include <libdrm/drm_fourcc.h>
-
 #include "GfxInfo.h"
 #include "mozilla/Components.h"
 
@@ -48,12 +40,13 @@ using namespace mozilla::gfx;
 #  define LOGDMABUF(args)
 #endif /* MOZ_LOGGING */
 
-#ifndef GBM_FORMAT_P010
-#  define GBM_FORMAT_P010 \
-    __gbm_fourcc_code('P', '0', '1', '0') /* 2x2 subsampled Cr:Cb plane */
-#endif
-
 namespace mozilla::widget {
+
+bool DRMFormat::UseModifiers() const {
+  // Don't use modifiers if we don't have any or we have an invalid one.
+  return !(mModifiers.IsEmpty() || (mModifiers.Length() == 1 &&
+                                    mModifiers[0] == DRM_FORMAT_MOD_INVALID));
+}
 
 // Table of all supported DRM formats, every format is stored as
 // FOURCC format + modifier pair and
@@ -384,8 +377,8 @@ void DMABufFormats::EnsureBasicFormats() {
     mDMABufFeedback = std::make_unique<DMABufFeedback>();
   }
 
-  EnsureBasicFormat(GBM_FORMAT_XRGB8888);
-  EnsureBasicFormat(GBM_FORMAT_ARGB8888);
+  EnsureBasicFormat(DRM_FORMAT_XRGB8888);
+  EnsureBasicFormat(DRM_FORMAT_ARGB8888);
 
   mDMABufFeedback->PendingTrancheDone();
 }
@@ -459,58 +452,58 @@ void GlobalDMABufFormats::SetModifiersToGfxVars() {
   }
   formats->EnsureBasicFormats();
 
-  if (!ConfigureFormat(formats, mFormatRGBX, GBM_FORMAT_XRGB8888)) {
-    MOZ_DIAGNOSTIC_CRASH("Missing GBM_FORMAT_XRGB8888 dmabuf format!");
+  if (!ConfigureFormat(formats, mFormatRGBX, DRM_FORMAT_XRGB8888)) {
+    MOZ_DIAGNOSTIC_CRASH("Missing DRM_FORMAT_XRGB8888 dmabuf format!");
   }
   gfxVars::SetDMABufModifiersXRGB(*mFormatRGBX->GetModifiers());
 
-  if (!ConfigureFormat(formats, mFormatRGBA, GBM_FORMAT_ARGB8888)) {
-    MOZ_DIAGNOSTIC_CRASH("Missing GBM_FORMAT_ARGB8888 dmabuf format!");
+  if (!ConfigureFormat(formats, mFormatRGBA, DRM_FORMAT_ARGB8888)) {
+    MOZ_DIAGNOSTIC_CRASH("Missing DRM_FORMAT_ARGB8888 dmabuf format!");
   }
   gfxVars::SetDMABufModifiersARGB(*mFormatRGBA->GetModifiers());
 
-  if (ConfigureFormat(formats, mFormatP010, GBM_FORMAT_P010)) {
+  if (ConfigureFormat(formats, mFormatP010, DRM_FORMAT_P010)) {
     gfxVars::SetDMABufModifiersP010(*mFormatP010->GetModifiers());
   }
 
-  if (ConfigureFormat(formats, mFormatNV12, GBM_FORMAT_NV12)) {
+  if (ConfigureFormat(formats, mFormatNV12, DRM_FORMAT_NV12)) {
     gfxVars::SetDMABufModifiersNV12(*mFormatNV12->GetModifiers());
   }
 
-  ConfigureFormat(formats, mFormatYUV420, GBM_FORMAT_YUV420);
-  ConfigureFormat(formats, mFormatABGR2101010, GBM_FORMAT_ABGR2101010);
+  ConfigureFormat(formats, mFormatYUV420, DRM_FORMAT_YUV420);
+  ConfigureFormat(formats, mFormatABGR2101010, DRM_FORMAT_ABGR2101010);
 }
 
 void GlobalDMABufFormats::GetModifiersFromGfxVars() {
   mFormatRGBX =
-      new DRMFormat(GBM_FORMAT_XRGB8888, gfxVars::DMABufModifiersXRGB());
+      new DRMFormat(DRM_FORMAT_XRGB8888, gfxVars::DMABufModifiersXRGB());
   mFormatRGBA =
-      new DRMFormat(GBM_FORMAT_ARGB8888, gfxVars::DMABufModifiersARGB());
+      new DRMFormat(DRM_FORMAT_ARGB8888, gfxVars::DMABufModifiersARGB());
   if (!gfxVars::DMABufModifiersP010().IsEmpty()) {
     mFormatP010 =
-        new DRMFormat(GBM_FORMAT_P010, gfxVars::DMABufModifiersP010());
+        new DRMFormat(DRM_FORMAT_P010, gfxVars::DMABufModifiersP010());
   }
   if (!gfxVars::DMABufModifiersNV12().IsEmpty()) {
     mFormatNV12 =
-        new DRMFormat(GBM_FORMAT_NV12, gfxVars::DMABufModifiersNV12());
+        new DRMFormat(DRM_FORMAT_NV12, gfxVars::DMABufModifiersNV12());
   }
 }
 
 DRMFormat* GlobalDMABufFormats::GetDRMFormat(int32_t aFOURCCFormat) {
   switch (aFOURCCFormat) {
-    case GBM_FORMAT_XRGB8888:
+    case DRM_FORMAT_XRGB8888:
       MOZ_DIAGNOSTIC_ASSERT(mFormatRGBX, "Missing RGBX dmabuf format!");
       return mFormatRGBX;
-    case GBM_FORMAT_ARGB8888:
+    case DRM_FORMAT_ARGB8888:
       MOZ_DIAGNOSTIC_ASSERT(mFormatRGBA, "Missing RGBA dmabuf format!");
       return mFormatRGBA;
-    case GBM_FORMAT_P010:
+    case DRM_FORMAT_P010:
       return mFormatP010;
-    case GBM_FORMAT_NV12:
+    case DRM_FORMAT_NV12:
       return mFormatNV12;
-    case GBM_FORMAT_YUV420:
+    case DRM_FORMAT_YUV420:
       return mFormatYUV420;
-    case GBM_FORMAT_ABGR2101010:
+    case DRM_FORMAT_ABGR2101010:
       return mFormatABGR2101010;
     default:
       gfxCriticalNoteOnce << "DMABufDevice::GetDRMFormat() unknow format: "

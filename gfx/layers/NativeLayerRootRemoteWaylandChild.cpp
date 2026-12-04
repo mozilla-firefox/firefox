@@ -4,6 +4,8 @@
 
 #include "mozilla/layers/NativeLayerRootRemoteWaylandChild.h"
 
+#include <libdrm/drm_fourcc.h>
+
 #include "mozilla/gfx/gfxVars.h"
 #include "mozilla/layers/NativeLayerRemoteWayland.h"
 #include "mozilla/layers/SurfacePoolWayland.h"
@@ -144,10 +146,10 @@ NativeLayerRootRemoteWaylandChild::NativeLayerRootRemoteWaylandChild()
   // because we don't have a connection to the Wayland display.
   if (!gfx::gfxVars::UseDMABufSurfaceExport()) {
     if (auto* formats = widget::GetGlobalDMABufFormats()) {
-      mDRMFormat = formats->GetDRMFormat(GBM_FORMAT_ARGB8888);
+      mDRMFormat = formats->GetDRMFormat(DRM_FORMAT_ARGB8888);
     }
     if (!mDRMFormat) {
-      mDRMFormat = new widget::DRMFormat(GBM_FORMAT_ARGB8888);
+      mDRMFormat = new widget::DRMFormat(DRM_FORMAT_ARGB8888);
     }
   }
 }
