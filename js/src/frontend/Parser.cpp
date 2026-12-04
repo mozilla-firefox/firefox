@@ -8251,6 +8251,8 @@ GeneralParser<ParseHandler, Unit>::classDefinition(
       return errorResult();
     }
 
+    classStmt.inBody = true;
+
     ClassInitializedMembers classInitializedMembers{};
     {
       ParseContext::Statement bodyScopeStmt(pc_, StatementKind::Block);
@@ -10896,6 +10898,13 @@ bool ParserBase::checkAndMarkSuperScope() {
   return true;
 }
 
+void ParserBase::recordSuperCallUseCounters() {
+  if (pc_->isInNestedClassBody()) {
+    compilationState_.useCounters +=
+        JSUseCounter::SUPER_CALL_IN_NESTED_CLASS_COMPUTED_KEY;
+  }
+}
+
 template <class ParseHandler, typename Unit>
 bool GeneralParser<ParseHandler, Unit>::computeErrorMetadata(
     ErrorMetadata* err, const ErrorReportMixin::ErrorOffset& offset) const {
@@ -11022,6 +11031,8 @@ typename ParseHandler::NodeResult GeneralParser<ParseHandler, Unit>::memberExpr(
         }
 
         nextMember = MOZ_TRY(memberSuperCall(lhs, yieldHandling));
+
+        this->recordSuperCallUseCounters();
 
         if (!noteUsedName(
                 TaggedParserAtomIndex::WellKnown::dot_initializers_())) {

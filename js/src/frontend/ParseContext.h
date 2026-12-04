@@ -83,6 +83,9 @@ class MOZ_STACK_CLASS ParseContext : public Nestable<ParseContext> {
   struct ClassStatement : public Statement {
     FunctionBox* constructorBox;
 
+    // False while parsing the class heritage, true once in the class body.
+    bool inBody = false;
+
     explicit ClassStatement(ParseContext* pc)
         : Statement(pc, StatementKind::Class), constructorBox(nullptr) {}
   };
@@ -653,6 +656,10 @@ class MOZ_STACK_CLASS ParseContext : public Nestable<ParseContext> {
   }
 
   uint32_t scriptId() const { return scriptId_; }
+
+  // Whether the current position is inside the body of a class defined within
+  // the nearest enclosing non-arrow function or script.
+  bool isInNestedClassBody();
 
   bool computeAnnexBAppliesToLexicalFunctionInInnermostScope(
       FunctionBox* funbox, ParserBase* parser, bool* annexBApplies);

@@ -157,6 +157,13 @@ class SharedContext {
   bool inWith_ : 1;
   bool inClass_ : 1;
 
+  // For arrow functions, whether the arrow is inside the body of a class
+  // defined within the nearest enclosing non-arrow function or script.
+  //
+  // Only used for the use counter added in bug 2100579, and can likely be
+  // removed along with that telemetry in bug 2100581.
+  bool inNestedClassBody_ : 1;
+
   // See `strict()` below.
   bool localStrict : 1;
 
@@ -249,6 +256,7 @@ class SharedContext {
   bool allowArguments() const { return allowArguments_; }
   bool inWith() const { return inWith_; }
   bool inClass() const { return inClass_; }
+  bool inNestedClassBody() const { return inNestedClassBody_; }
 
   bool hasExplicitUseStrict() const { return hasExplicitUseStrict_; }
   void setExplicitUseStrict() { hasExplicitUseStrict_ = true; }

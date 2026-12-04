@@ -405,6 +405,8 @@ class MOZ_STACK_CLASS ParserBase : public ErrorReportMixin {
 
   bool checkAndMarkSuperScope();
 
+  void recordSuperCallUseCounters();
+
   bool leaveInnerFunction(ParseContext* outerpc);
 
   TaggedParserAtomIndex prefixAccessorName(PropertyType propType,

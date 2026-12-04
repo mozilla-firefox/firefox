@@ -39,6 +39,7 @@ SharedContext::SharedContext(FrontendContext* fc, Kind kind,
       allowArguments_(true),
       inWith_(false),
       inClass_(false),
+      inNestedClassBody_(false),
       localStrict(false),
       hasExplicitUseStrict_(false),
       isScriptExtraFieldCopiedToStencil(false),
@@ -161,6 +162,7 @@ void FunctionBox::initWithEnclosingParseContext(ParseContext* enclosing,
     allowSuperCall_ = sc->allowSuperCall();
     allowArguments_ = sc->allowArguments();
     thisBinding_ = sc->thisBinding();
+    inNestedClassBody_ = enclosing->isInNestedClassBody();
   } else {
     if (IsConstructorKind(kind)) {
       // Record this function into the enclosing class statement so that

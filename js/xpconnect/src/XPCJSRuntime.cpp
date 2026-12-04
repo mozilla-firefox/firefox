@@ -3019,6 +3019,10 @@ static void SetUseCounterCallback(JSObject* obj, JSUseCounter counter) {
     case JSUseCounter::DATEPARSE_IMPL_DEF:
       SetUseCounter(obj, eUseCounter_custom_JS_dateparse_impl_def);
       return;
+    case JSUseCounter::SUPER_CALL_IN_NESTED_CLASS_COMPUTED_KEY:
+      SetUseCounter(
+          obj, eUseCounter_custom_JS_super_call_in_nested_class_computed_key);
+      return;
     case JSUseCounter::COUNT:
       break;
   }
