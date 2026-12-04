@@ -599,7 +599,7 @@ double SMILAnimationFunction::ScaleSimpleProgress(double aProgress,
   if (std::floor(scaledSimpleProgress * aValueMultiplier) !=
           std::floor((scaledSimpleProgress + kFloatingPointFudgeFactor) *
                      aValueMultiplier) &&
-      scaledSimpleProgress + kFloatingPointFudgeFactor <= 1.0) {
+      scaledSimpleProgress + kFloatingPointFudgeFactor < 1.0) {
     scaledSimpleProgress += kFloatingPointFudgeFactor;
   }
   return scaledSimpleProgress * aValueMultiplier;
