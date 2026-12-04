@@ -2610,6 +2610,7 @@ package org.mozilla.geckoview {
   public static interface PictureInPictureController.SessionPictureInPicture.Delegate {
     method @UiThread default public void onEnterPictureInPicture(@NonNull GeckoSession, @NonNull String, @NonNull PictureInPictureController.VideoDetails);
     method @UiThread default public void onExitPictureInPicture(@NonNull GeckoSession);
+    method @UiThread default public void onPictureInPictureAvailable(@NonNull GeckoSession);
   }
 
   public static class PictureInPictureController.VideoDetails {

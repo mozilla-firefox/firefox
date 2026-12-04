@@ -137,6 +137,120 @@ class PictureInPictureTest : BaseSessionTest() {
 
     @WithDisplay(width = 100, height = 100)
     @Test
+    fun eligibleVideoNotifiesDelegateOnce() {
+        sessionRule.delegateUntilTestEnd(
+            object : PictureInPictureController.SessionPictureInPicture.Delegate {
+                @AssertCalled(count = 1)
+                override fun onPictureInPictureAvailable(session: GeckoSession) {
+                    assertThat("Should be notified for the video's session", session, equalTo(mainSession))
+                }
+            }
+        )
+
+        mainSession.loadTestPath(VIDEO_WEBM_PATH)
+        mainSession.waitForPageStop()
+        mainSession
+            .evaluatePromiseJS(
+                """
+                new Promise(r => {
+                    const video = document.querySelector("video");
+                    video.readyState >= 1 ? r() : video.addEventListener("loadedmetadata", r, { once: true });
+                })
+                """
+                    .trimIndent()
+            )
+            .value
+        mainSession.waitForRoundTrip()
+    }
+
+    @WithDisplay(width = 100, height = 100)
+    @Test
+    fun eligibleVideoInShadowRootNotifiesDelegate() {
+        mainSession.loadTestPath(HELLO_HTML_PATH)
+        mainSession.waitForPageStop()
+
+        sessionRule.delegateDuringNextWait(
+            object : PictureInPictureController.SessionPictureInPicture.Delegate {
+                @AssertCalled(count = 1)
+                override fun onPictureInPictureAvailable(session: GeckoSession) {
+                    assertThat("Should be notified for the video's session", session, equalTo(mainSession))
+                }
+            }
+        )
+
+        mainSession.evaluateJS(
+            """
+            const host = document.createElement("div");
+            document.body.appendChild(host);
+            const video = document.createElement("video");
+            video.src = "videos/gizmo.webm";
+            host.attachShadow({ mode: "closed" }).appendChild(video);
+            """
+                .trimIndent()
+        )
+        mainSession.waitUntilCalled(
+            PictureInPictureController.SessionPictureInPicture.Delegate::class,
+            "onPictureInPictureAvailable",
+        )
+    }
+
+    @WithDisplay(width = 100, height = 100)
+    @Test
+    fun tooSmallVideoDoesNotNotifyDelegate() {
+        mainSession.loadTestPath(HELLO_HTML_PATH)
+        mainSession.waitForPageStop()
+
+        sessionRule.delegateUntilTestEnd(
+            object : PictureInPictureController.SessionPictureInPicture.Delegate {
+                @AssertCalled(false)
+                override fun onPictureInPictureAvailable(session: GeckoSession) {
+                    fail("A video smaller than the minimum size must not be reported as eligible")
+                }
+            }
+        )
+
+        mainSession
+            .evaluatePromiseJS(
+                """
+                new Promise(r => {
+                    const video = document.createElement("video");
+                    video.style.width = "100px";
+                    video.style.height = "100px";
+                    video.addEventListener("loadedmetadata", r, { once: true });
+                    video.src = "videos/gizmo.webm";
+                    document.body.appendChild(video);
+                })
+                """
+                    .trimIndent()
+            )
+            .value
+        mainSession.waitForRoundTrip()
+    }
+
+    @WithDisplay(width = 100, height = 100)
+    @Test
+    fun audioDoesNotNotifyDelegate() {
+        sessionRule.delegateUntilTestEnd(
+            object : PictureInPictureController.SessionPictureInPicture.Delegate {
+                @AssertCalled(false)
+                override fun onPictureInPictureAvailable(session: GeckoSession) {
+                    fail("Audio must not be reported as an eligible video")
+                }
+            }
+        )
+
+        mainSession.loadTestPath(AUDIO_SESSION_TYPE_PLAYBACK_PATH)
+        mainSession.waitForPageStop()
+        mainSession
+            .evaluatePromiseJS(
+                "new Promise(r => audio.paused ? audio.addEventListener('playing', r, { once: true }) : r())"
+            )
+            .value
+        mainSession.waitForRoundTrip()
+    }
+
+    @WithDisplay(width = 100, height = 100)
+    @Test
     fun requestPictureInPictureWithoutPlayingVideoIsNoOp() {
         mainSession.loadTestPath(VIDEO_WEBM_PATH)
         mainSession.waitForPageStop()

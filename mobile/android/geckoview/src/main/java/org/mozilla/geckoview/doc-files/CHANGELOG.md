@@ -18,10 +18,13 @@ exclude: true
 - ⚠️ Deprecated the public constructors of classes that apps never instantiate; they will no longer be public in v167: `Autocomplete.SelectOption.Hint`, `Autocomplete.AddressSelectOption.Hint`, `Autocomplete.CreditCardSelectOption.Hint`, `Autofill`, `ContentBlocking.EtpLevel`, `ContentBlocking.EtpCategory`, `ContentBlockingController`, `CrashPullController`, `CrashReporter`, `GeckoSession.PromptDelegate.IdentityCredential`, `MediaSession.Feature`, `ProfilerController`, `StorageController`, `StorageController.ClearFlags`, `TranslationsController`, `TranslationsController.RuntimeTranslation`, `WebExtension.SignedStateFlags`, `WebExtension.BlocklistStateFlags`, `WebExtension.DisabledFlags` and `WebExtensionController.EnableSource`. Use `GeckoRuntime.getContentBlockingController` and `GeckoRuntime.getStorageController` to get the controllers. ([bug 2100239]({{bugzilla}}2100239))
 - ⚠️ The constructors of the experimental `AIFeaturesController`, `AIFeaturesController.RuntimeAIFeatures`, `GeckoPreferenceController`, `GeckoPreferenceController.Observer`, `PageExtractionController`, `PdfViewerController` and `PictureInPictureController` are now private. ([bug 2100239]({{bugzilla}}2100239))
 - ⚠️ `AIFeaturesController.RuntimeAIFeatures` and `GeckoPreferenceController.Observer` are now annotated with `@ExperimentalGeckoViewApi`, like their outer classes. ([bug 2100239]({{bugzilla}}2100239))
+- Added experimental [`PictureInPictureController.SessionPictureInPicture.Delegate.onPictureInPictureAvailable`][164.4], called once per page load when the page first has a video that [`SessionPictureInPicture.request`][164.5] can show in a picture-in-picture window. ([bug 2092305]({{bugzilla}}2092305))
 
 [164.1]: {{javadoc_uri}}/WebNotificationDelegate.html#onShowNotification(org.mozilla.geckoview.WebNotification)
 [164.2]: {{javadoc_uri}}/WebNotificationDelegate.html#onCloseNotification(org.mozilla.geckoview.WebNotification)
 [164.3]: {{javadoc_uri}}/WebExtension.DownloadDelegate.html#onDownload(org.mozilla.geckoview.WebExtension,org.mozilla.geckoview.WebExtension.DownloadRequest)
+[164.4]: {{javadoc_uri}}/PictureInPictureController.SessionPictureInPicture.Delegate.html#onPictureInPictureAvailable(org.mozilla.geckoview.GeckoSession)
+[164.5]: {{javadoc_uri}}/PictureInPictureController.SessionPictureInPicture.html#request()
 
 ## v163
 - ⚠️ [`onEnterPictureInPicture`][163.1] now also receives the [`VideoDetails`][163.2] of the video, such as its width and height, so the picture-in-picture window can be opened at its aspect ratio. ([bug 2095311]({{bugzilla}}2095311))
@@ -2171,4 +2174,4 @@ to allow adding gecko profiler markers.
 [65.24]: {{javadoc_uri}}/CrashReporter.html#sendCrashReport(android.content.Context,android.os.Bundle,java.lang.String)
 [65.25]: {{javadoc_uri}}/GeckoResult.html
 
-[api-version]: 7b9bf8c6a62822c6fb0c2d7959093e5251a4a4d9
+[api-version]: 3ec8b3e921e258f58feb86c452ef0e89baff10ac
