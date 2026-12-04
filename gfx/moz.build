@@ -13,6 +13,13 @@ with Files("skia/**"):
     BUG_COMPONENT = ("Core", "Graphics: Skia")
 with Files("angle/**"):
     BUG_COMPONENT = ("Core", "Graphics: ANGLE")
+with Files(
+    "wr/ci-scripts/**",
+    "wr/examples/**",
+    "wr/wrench/**",
+    "wr/wrshell/**",
+):
+    SCHEDULES.exclusive = []
 
 DIRS += [
     "cairo",
