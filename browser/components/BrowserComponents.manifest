@@ -232,7 +232,6 @@ category browser-idle-startup resource:///modules/UpdatePolicyEnforcer.sys.mjs U
 #ifdef XP_WIN
 category browser-idle-startup resource:///modules/WindowsJumpLists.sys.mjs WinTaskbarJumpList.startup
 category browser-idle-startup resource://gre/modules/PushNotificationHelper.sys.mjs PushNotificationHelper.init
-category browser-idle-startup moz-src:///browser/components/preferences/NotificationPermissionsCleanup.sys.mjs NotificationPermissionsCleanup.init
 #endif
 #ifdef MOZ_DEFAULT_BROWSER_AGENT
 category browser-idle-startup resource://gre/modules/DefaultAgentScheduler.sys.mjs DefaultAgentScheduler.maybeScheduleDefaultAgentTask

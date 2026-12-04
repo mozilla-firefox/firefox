@@ -1794,45 +1794,18 @@ notifications-list-header-state = Allow notifications
 notifications-list-header-empty =
     .label = Websites
 
-# Dropdown on each row of the website notifications list, under the column
-# headed "Allow notifications".
-# Variables:
-#   $site (string) - Host of the website the dropdown applies to, e.g. "example.com".
-notifications-site-select =
-    .aria-label = Notifications for { $site }
-
-## Options of the dropdown on each row of the website notifications list.
-## If notifications can also be delivered while the browser is closed, the
-## options are "Always", "When { -brand-short-name } is open" and "Never".
-## Otherwise they are "Allow" and "Never".
-
-# The website can send notifications at any time, even while the browser is
-# closed.
-notifications-option-always =
-    .label = Always
-# The website can send notifications only while the browser is running.
-notifications-option-when-open =
-    .label = When { -brand-short-name } is open
-notifications-option-never =
-    .label = Never
-# The website can send notifications. Used when notifications cannot be
-# delivered while the browser is closed, so the options `Always` and
-# `When Firefox is open` are not available.
-notifications-option-allow =
-    .label = Allow
-
-## Announced to screen readers after a change on the website notifications list,
-## since changes apply immediately without a confirmation. The state should
-## match the option chosen in the dropdown.
-## Variables:
-##   $site (string) - Host of the website that changed, e.g. "example.com".
-
-notifications-announce-always = { $site } set to Always
-notifications-announce-allow = { $site } set to Allow
-notifications-announce-when-open = { $site } set to When { -brand-short-name } is open
-notifications-announce-never = { $site } set to Never
-
-## Privacy Section - Permissions
+# Read-only state shown on each row of the website notifications list, in the
+# column headed "Allow notifications". "Always" is used where notifications can
+# also be delivered while Firefox is closed.
+notifications-state-always = Always
+# Read-only state shown on each row of the website notifications list, in the
+# column headed "Allow notifications". "Allow" is used where notifications
+# cannot be delivered while Firefox is closed.
+notifications-state-allow = Allow
+# Read-only state shown on each row of the website notifications list, in the
+# column headed "Allow notifications", for websites blocked from sending
+# notifications.
+notifications-state-never = Never
 
 # Shown as a row under the list header when no website has a stored
 # notification decision.
