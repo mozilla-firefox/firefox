@@ -16,8 +16,7 @@ import org.mozilla.gecko.util.ThreadUtils;
  */
 @ExperimentalGeckoViewApi
 public class PictureInPictureController {
-  /** Public constructor for PictureInPictureController. */
-  public PictureInPictureController() {}
+  private PictureInPictureController() {}
 
   /** Details of the video a picture-in-picture window is requested for. */
   public static class VideoDetails {

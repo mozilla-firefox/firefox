@@ -5377,7 +5377,11 @@ public class GeckoSession {
 
     /** Contains all the Identity credential prompts (FedCM) */
     final class IdentityCredential {
-      /** Public constructor for IdentityCredential. */
+      /**
+       * @deprecated Not meant to be instantiated. This constructor will become private.
+       */
+      @Deprecated
+      @DeprecationSchedule(id = "private-api-constructors", version = 167)
       public IdentityCredential() {}
 
       /**

@@ -920,7 +920,11 @@ public class WebExtensionController {
    * {@link #disable}.
    */
   public static class EnableSource {
-    /** Public constructor for EnableSource. */
+    /**
+     * @deprecated Not meant to be instantiated. This constructor will become private.
+     */
+    @Deprecated
+    @DeprecationSchedule(id = "private-api-constructors", version = 167)
     public EnableSource() {}
 
     /** Action has been requested by the user. */

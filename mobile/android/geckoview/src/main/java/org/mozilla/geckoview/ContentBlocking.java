@@ -1991,7 +1991,11 @@ public class ContentBlocking {
 
   /** Possible settings for ETP. */
   public static class EtpLevel {
-    /** Public constructor for EtpLevel. */
+    /**
+     * @deprecated Not meant to be instantiated. This constructor will become private.
+     */
+    @Deprecated
+    @DeprecationSchedule(id = "private-api-constructors", version = 167)
     public EtpLevel() {}
 
     /** Do not enable ETP at all. */
@@ -2013,7 +2017,11 @@ public class ContentBlocking {
 
   /** Possible settings for ETP category. */
   public static class EtpCategory {
-    /** Public constructor for EtpCategory. */
+    /**
+     * @deprecated Not meant to be instantiated. This constructor will become private.
+     */
+    @Deprecated
+    @DeprecationSchedule(id = "private-api-constructors", version = 167)
     public EtpCategory() {}
 
     /** The default ETP category, balancing privacy and web compatibility. */

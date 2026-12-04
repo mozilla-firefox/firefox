@@ -15,6 +15,9 @@ exclude: true
 
 ## v164
 - [`WebNotificationDelegate.onShowNotification`][164.1], [`onCloseNotification`][164.2] and [`WebExtension.DownloadDelegate.onDownload`][164.3] are now annotated `@UiThread`, the thread GeckoView already calls them on. ([bug 2101150]({{bugzilla}}2101150))
+- ⚠️ Deprecated the public constructors of classes that apps never instantiate; they will no longer be public in v167: `Autocomplete.SelectOption.Hint`, `Autocomplete.AddressSelectOption.Hint`, `Autocomplete.CreditCardSelectOption.Hint`, `Autofill`, `ContentBlocking.EtpLevel`, `ContentBlocking.EtpCategory`, `ContentBlockingController`, `CrashPullController`, `CrashReporter`, `GeckoSession.PromptDelegate.IdentityCredential`, `MediaSession.Feature`, `ProfilerController`, `StorageController`, `StorageController.ClearFlags`, `TranslationsController`, `TranslationsController.RuntimeTranslation`, `WebExtension.SignedStateFlags`, `WebExtension.BlocklistStateFlags`, `WebExtension.DisabledFlags` and `WebExtensionController.EnableSource`. Use `GeckoRuntime.getContentBlockingController` and `GeckoRuntime.getStorageController` to get the controllers. ([bug 2100239]({{bugzilla}}2100239))
+- ⚠️ The constructors of the experimental `AIFeaturesController`, `AIFeaturesController.RuntimeAIFeatures`, `GeckoPreferenceController`, `GeckoPreferenceController.Observer`, `PageExtractionController`, `PdfViewerController` and `PictureInPictureController` are now private. ([bug 2100239]({{bugzilla}}2100239))
+- ⚠️ `AIFeaturesController.RuntimeAIFeatures` and `GeckoPreferenceController.Observer` are now annotated with `@ExperimentalGeckoViewApi`, like their outer classes. ([bug 2100239]({{bugzilla}}2100239))
 
 [164.1]: {{javadoc_uri}}/WebNotificationDelegate.html#onShowNotification(org.mozilla.geckoview.WebNotification)
 [164.2]: {{javadoc_uri}}/WebNotificationDelegate.html#onCloseNotification(org.mozilla.geckoview.WebNotification)
@@ -2168,4 +2171,4 @@ to allow adding gecko profiler markers.
 [65.24]: {{javadoc_uri}}/CrashReporter.html#sendCrashReport(android.content.Context,android.os.Bundle,java.lang.String)
 [65.25]: {{javadoc_uri}}/GeckoResult.html
 
-[api-version]: ffaab4c31d2b824af9829599c4c7563b05efe118
+[api-version]: 7b9bf8c6a62822c6fb0c2d7959093e5251a4a4d9

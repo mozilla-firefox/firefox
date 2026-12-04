@@ -1823,7 +1823,11 @@ public class WebExtension {
    * in Firefox. </a>
    */
   public static class SignedStateFlags {
-    /** Public constructor for SignedStateFlags. */
+    /**
+     * @deprecated Not meant to be instantiated. This constructor will become private.
+     */
+    @Deprecated
+    @DeprecationSchedule(id = "private-api-constructors", version = 167)
     public SignedStateFlags() {}
 
     // Keep in sync with AddonManager.sys.mjs
@@ -1869,7 +1873,11 @@ public class WebExtension {
    * cause stability or security issues are put on a blocklist </a>.
    */
   public static class BlocklistStateFlags {
-    /** Public constructor for BlocklistStateFlags. */
+    /**
+     * @deprecated Not meant to be instantiated. This constructor will become private.
+     */
+    @Deprecated
+    @DeprecationSchedule(id = "private-api-constructors", version = 167)
     public BlocklistStateFlags() {}
 
     // Keep in sync with nsIBlocklistService.idl
@@ -1909,7 +1917,11 @@ public class WebExtension {
 
   /** Flags indicating reasons why an extension is disabled. */
   public static class DisabledFlags {
-    /** Public constructor for DisabledFlags. */
+    /**
+     * @deprecated Not meant to be instantiated. This constructor will become private.
+     */
+    @Deprecated
+    @DeprecationSchedule(id = "private-api-constructors", version = 167)
     public DisabledFlags() {}
 
     /** The extension has been disabled by the user */

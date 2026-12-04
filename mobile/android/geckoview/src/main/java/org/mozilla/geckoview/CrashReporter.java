@@ -39,7 +39,11 @@ import org.mozilla.gecko.util.ProxySelector;
  * report server.
  */
 public class CrashReporter {
-  /** Public constructor for CrashReporter. */
+  /**
+   * @deprecated Not meant to be instantiated. This constructor will become private.
+   */
+  @Deprecated
+  @DeprecationSchedule(id = "private-api-constructors", version = 167)
   public CrashReporter() {}
 
   private static final String LOGTAG = "GeckoCrashReporter";

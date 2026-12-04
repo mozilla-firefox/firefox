@@ -54,6 +54,7 @@ import java.lang.Boolean;
 import java.lang.CharSequence;
 import java.lang.Class;
 import java.lang.Comparable;
+import java.lang.Deprecated;
 import java.lang.Double;
 import java.lang.Exception;
 import java.lang.Float;
@@ -92,6 +93,7 @@ import org.mozilla.geckoview.ContentBlocking;
 import org.mozilla.geckoview.ContentBlockingController;
 import org.mozilla.geckoview.CrashHandler;
 import org.mozilla.geckoview.CrashPullController;
+import org.mozilla.geckoview.DeprecationSchedule;
 import org.mozilla.geckoview.ExperimentDelegate;
 import org.mozilla.geckoview.GeckoDisplay;
 import org.mozilla.geckoview.GeckoPreferenceController;
@@ -136,7 +138,6 @@ import org.mozilla.geckoview.WebResponse;
 package org.mozilla.geckoview {
 
   public class AIFeaturesController {
-    ctor public AIFeaturesController();
   }
 
   public static class AIFeaturesController.AIFeature {
@@ -161,7 +162,6 @@ package org.mozilla.geckoview {
   }
 
   public static class AIFeaturesController.RuntimeAIFeatures {
-    ctor public RuntimeAIFeatures();
     method @HandlerThread @NonNull public static GeckoResult<Map<String,AIFeaturesController.AIFeature>> listFeatures();
     method @HandlerThread @NonNull public static GeckoResult<Void> makeFeatureAvailable(@NonNull String);
     method @HandlerThread @NonNull public static GeckoResult<Void> setFeatureEnablement(@NonNull String, boolean);
@@ -227,7 +227,7 @@ package org.mozilla.geckoview {
   }
 
   public static class Autocomplete.AddressSelectOption.Hint {
-    ctor public Hint();
+    ctor @Deprecated @DeprecationSchedule(id="private-api-constructors",version=167) public Hint();
     field public static final int INSECURE_FORM = 2;
     field public static final int NONE = 0;
   }
@@ -290,7 +290,7 @@ package org.mozilla.geckoview {
   }
 
   public static class Autocomplete.CreditCardSelectOption.Hint {
-    ctor public Hint();
+    ctor @Deprecated @DeprecationSchedule(id="private-api-constructors",version=167) public Hint();
     field public static final int INSECURE_FORM = 2;
     field public static final int NONE = 0;
   }
@@ -353,7 +353,7 @@ package org.mozilla.geckoview {
   }
 
   public static class Autocomplete.SelectOption.Hint {
-    ctor public Hint();
+    ctor @Deprecated @DeprecationSchedule(id="private-api-constructors",version=167) public Hint();
     field public static final int DUPLICATE_USERNAME = 4;
     field public static final @org.mozilla.geckoview.ExperimentalGeckoViewApi int FIREFOX_RELAY = 16;
     field public static final int GENERATED = 1;
@@ -382,7 +382,7 @@ package org.mozilla.geckoview {
   }
 
   public class Autofill {
-    ctor public Autofill();
+    ctor @Deprecated @DeprecationSchedule(id="private-api-constructors",version=167) public Autofill();
   }
 
   @Retention(value=RetentionPolicy.SOURCE) public static interface Autofill.AutofillHint {
@@ -559,14 +559,14 @@ package org.mozilla.geckoview {
   }
 
   public static class ContentBlocking.EtpCategory {
-    ctor public EtpCategory();
+    ctor @Deprecated @DeprecationSchedule(id="private-api-constructors",version=167) public EtpCategory();
     field public static final int CUSTOM = 2;
     field public static final int STANDARD = 0;
     field public static final int STRICT = 1;
   }
 
   public static class ContentBlocking.EtpLevel {
-    ctor public EtpLevel();
+    ctor @Deprecated @DeprecationSchedule(id="private-api-constructors",version=167) public EtpLevel();
     field public static final int DEFAULT = 1;
     field public static final int NONE = 0;
     field public static final int STRICT = 2;
@@ -711,7 +711,7 @@ package org.mozilla.geckoview {
   }
 
   @AnyThread public class ContentBlockingController {
-    ctor public ContentBlockingController();
+    ctor @Deprecated @DeprecationSchedule(id="private-api-constructors",version=167) public ContentBlockingController();
     method @HandlerThread @NonNull public GeckoResult<Void> clearTrackingDb();
     method @NonNull @UiThread public GeckoResult<List<ContentBlockingController.LogEntry>> getLog(@NonNull GeckoSession);
     method @HandlerThread @NonNull public GeckoResult<Long> getTrackingDbEarliestRecordedDate();
@@ -803,7 +803,7 @@ package org.mozilla.geckoview {
   }
 
   public class CrashPullController {
-    ctor public CrashPullController();
+    ctor @Deprecated @DeprecationSchedule(id="private-api-constructors",version=167) public CrashPullController();
   }
 
   public static interface CrashPullController.Delegate {
@@ -811,7 +811,7 @@ package org.mozilla.geckoview {
   }
 
   public class CrashReporter {
-    ctor public CrashReporter();
+    ctor @Deprecated @DeprecationSchedule(id="private-api-constructors",version=167) public CrashReporter();
     method @AnyThread @NonNull public static GeckoResult<String> sendCrashReport(@NonNull Context, @NonNull Intent, @NonNull String);
     method @AnyThread @NonNull public static GeckoResult<String> sendCrashReport(@NonNull Context, @NonNull Bundle, @NonNull String);
     method @AnyThread @NonNull public static GeckoResult<String> sendCrashReport(@NonNull Context, @NonNull File, @NonNull File, @NonNull String);
@@ -887,7 +887,6 @@ package org.mozilla.geckoview {
   }
 
   public class GeckoPreferenceController {
-    ctor public GeckoPreferenceController();
     method @HandlerThread @NonNull public static GeckoResult<Void> clearGeckoUserPref(@NonNull String);
     method @HandlerThread @NonNull public static GeckoResult<GeckoPreferenceController.GeckoPreference<?>> getGeckoPref(@NonNull String);
     method @HandlerThread @NonNull public static GeckoResult<List<GeckoPreferenceController.GeckoPreference<?>>> getGeckoPrefs(@NonNull List<String>);
@@ -913,7 +912,6 @@ package org.mozilla.geckoview {
   }
 
   public static final class GeckoPreferenceController.Observer {
-    ctor public Observer();
     method @HandlerThread @NonNull public static GeckoResult<Void> registerPreference(@NonNull String);
     method @HandlerThread @NonNull public static GeckoResult<Void> registerPreferences(@NonNull List<String>);
     method @NonNull @UiThread public static GeckoResult<Void> unregisterPreference(@NonNull String);
@@ -1912,7 +1910,7 @@ package org.mozilla.geckoview {
   }
 
   public static final class GeckoSession.PromptDelegate.IdentityCredential {
-    ctor public IdentityCredential();
+    ctor @Deprecated @DeprecationSchedule(id="private-api-constructors",version=167) public IdentityCredential();
   }
 
   public static class GeckoSession.PromptDelegate.IdentityCredential.AccountSelectorPrompt extends GeckoSession.PromptDelegate.BasePrompt {
@@ -2446,7 +2444,7 @@ package org.mozilla.geckoview {
   }
 
   public static class MediaSession.Feature {
-    ctor public Feature();
+    ctor @Deprecated @DeprecationSchedule(id="private-api-constructors",version=167) public Feature();
     field public static final long FOCUS = 512L;
     field public static final long NEXT_TRACK = 128L;
     field public static final long NONE = 0L;
@@ -2499,7 +2497,6 @@ package org.mozilla.geckoview {
   }
 
   public class PageExtractionController {
-    ctor public PageExtractionController();
   }
 
   public static class PageExtractionController.ContentParams {
@@ -2585,7 +2582,6 @@ package org.mozilla.geckoview {
   }
 
   public class PdfViewerController {
-    ctor public PdfViewerController();
   }
 
   public static class PdfViewerController.PdfViewerException extends Exception {
@@ -2603,7 +2599,6 @@ package org.mozilla.geckoview {
   }
 
   public class PictureInPictureController {
-    ctor public PictureInPictureController();
   }
 
   public static class PictureInPictureController.SessionPictureInPicture {
@@ -2624,7 +2619,7 @@ package org.mozilla.geckoview {
   }
 
   @UiThread public class ProfilerController {
-    ctor public ProfilerController();
+    ctor @Deprecated @DeprecationSchedule(id="private-api-constructors",version=167) public ProfilerController();
     method public static void addMarker(@NonNull String, @Nullable Double, @Nullable Double, @Nullable String);
     method public static void addMarker(@NonNull String, @Nullable Double, @Nullable String);
     method public static void addMarker(@NonNull String, @Nullable Double);
@@ -2710,7 +2705,7 @@ package org.mozilla.geckoview {
   }
 
   public final class StorageController {
-    ctor public StorageController();
+    ctor @Deprecated @DeprecationSchedule(id="private-api-constructors",version=167) public StorageController();
     method @HandlerThread @NonNull public GeckoResult<Void> clearData(long);
     method @AnyThread public void clearDataForSessionContext(@NonNull String);
     method @HandlerThread @NonNull public GeckoResult<Void> clearDataFromBaseDomain(@NonNull String, long);
@@ -2724,7 +2719,7 @@ package org.mozilla.geckoview {
   }
 
   public static class StorageController.ClearFlags {
-    ctor public ClearFlags();
+    ctor @Deprecated @DeprecationSchedule(id="private-api-constructors",version=167) public ClearFlags();
     field public static final long ALL = 512L;
     field public static final long ALL_CACHES = 6L;
     field public static final long AUTH_SESSIONS = 32L;
@@ -2741,7 +2736,7 @@ package org.mozilla.geckoview {
   }
 
   public class TranslationsController {
-    ctor public TranslationsController();
+    ctor @Deprecated @DeprecationSchedule(id="private-api-constructors",version=167) public TranslationsController();
   }
 
   public static class TranslationsController.Language implements Comparable<TranslationsController.Language> {
@@ -2752,7 +2747,7 @@ package org.mozilla.geckoview {
   }
 
   public static class TranslationsController.RuntimeTranslation {
-    ctor public RuntimeTranslation();
+    ctor @Deprecated @DeprecationSchedule(id="private-api-constructors",version=167) public RuntimeTranslation();
     method @HandlerThread @NonNull public static GeckoResult<Long> checkPairDownloadSize(@NonNull String, @NonNull String);
     method @HandlerThread @NonNull public static GeckoResult<Long> checkPairDownloadSize(@NonNull TranslationsController.SessionTranslation.TranslationPair);
     method @HandlerThread @NonNull public static GeckoResult<String> getLanguageSetting(@NonNull String);
@@ -2924,7 +2919,7 @@ package org.mozilla.geckoview {
   }
 
   public static class WebExtension.BlocklistStateFlags {
-    ctor public BlocklistStateFlags();
+    ctor @Deprecated @DeprecationSchedule(id="private-api-constructors",version=167) public BlocklistStateFlags();
     field public static final int BLOCKED = 2;
     field public static final int NOT_BLOCKED = 0;
     field public static final int OUTDATED = 3;
@@ -2977,7 +2972,7 @@ package org.mozilla.geckoview {
   }
 
   public static class WebExtension.DisabledFlags {
-    ctor public DisabledFlags();
+    ctor @Deprecated @DeprecationSchedule(id="private-api-constructors",version=167) public DisabledFlags();
     field public static final int APP = 8;
     field public static final int APP_VERSION = 32;
     field public static final int BLOCKLIST = 4;
@@ -3209,7 +3204,7 @@ package org.mozilla.geckoview {
   }
 
   public static class WebExtension.SignedStateFlags {
-    ctor public SignedStateFlags();
+    ctor @Deprecated @DeprecationSchedule(id="private-api-constructors",version=167) public SignedStateFlags();
     field public static final int MISSING = 0;
     field public static final int PRELIMINARY = 1;
     field public static final int PRIVILEGED = 4;
@@ -3283,7 +3278,7 @@ package org.mozilla.geckoview {
   }
 
   public static class WebExtensionController.EnableSource {
-    ctor public EnableSource();
+    ctor @Deprecated @DeprecationSchedule(id="private-api-constructors",version=167) public EnableSource();
     field public static final int APP = 2;
     field public static final int USER = 1;
   }

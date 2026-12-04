@@ -26,7 +26,11 @@ import org.mozilla.geckoview.GeckoSession.PermissionDelegate.ContentPermission;
  * <p>Retrieve an instance via {@link GeckoRuntime#getStorageController}.
  */
 public final class StorageController {
-  /** Public constructor for StorageController. */
+  /**
+   * @deprecated Use {@link GeckoRuntime#getStorageController()} instead.
+   */
+  @Deprecated
+  @DeprecationSchedule(id = "private-api-constructors", version = 167)
   public StorageController() {}
 
   private static final String LOGTAG = "StorageController";
@@ -34,7 +38,11 @@ public final class StorageController {
   // Keep in sync with GeckoViewStorageController.ClearFlags.
   /** Flags used for data clearing operations. */
   public static class ClearFlags {
-    /** Public constructor for ClearFlags. */
+    /**
+     * @deprecated Not meant to be instantiated. This constructor will become private.
+     */
+    @Deprecated
+    @DeprecationSchedule(id = "private-api-constructors", version = 167)
     public ClearFlags() {}
 
     /** Cookies. */

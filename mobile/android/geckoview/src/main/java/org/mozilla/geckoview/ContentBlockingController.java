@@ -24,7 +24,11 @@ import org.mozilla.gecko.util.ThreadUtils;
  */
 @AnyThread
 public class ContentBlockingController {
-  /** Public constructor for ContentBlockingController. */
+  /**
+   * @deprecated Use {@link GeckoRuntime#getContentBlockingController()} instead.
+   */
+  @Deprecated
+  @DeprecationSchedule(id = "private-api-constructors", version = 167)
   public ContentBlockingController() {}
 
   private static final String LOGTAG = "GeckoContentBlocking";

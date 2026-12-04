@@ -264,21 +264,26 @@ public final class GeckoRuntime implements Parcelable {
   private WebNotificationDelegate mNotificationDelegate;
   private ActivityDelegate mActivityDelegate;
   private OrientationController mOrientationController;
-  private StorageController mStorageController;
   private final WebExtensionController mWebExtensionController;
   private WebPushController mPushController;
 
   @OptIn(markerClass = ExperimentalGeckoViewApi.class)
   private IPProtectionController mIPProtectionController;
 
-  private final ContentBlockingController mContentBlockingController;
+  // The constructors are deprecated for apps; 167 makes them package-private.
+  @SuppressWarnings("deprecation")
+  private final ContentBlockingController mContentBlockingController =
+      new ContentBlockingController();
+
+  @SuppressWarnings("deprecation")
+  private final StorageController mStorageController = new StorageController();
+
   private final Autocomplete.StorageProxy mAutocompleteStorageProxy;
   private final CrashPullController.CrashPullProxy mCrashPullProxy;
   private final GeckoScreenChangeListener mScreenChangeListener;
 
   private GeckoRuntime() {
     mWebExtensionController = new WebExtensionController(this);
-    mContentBlockingController = new ContentBlockingController();
     mAutocompleteStorageProxy = new Autocomplete.StorageProxy();
     mCrashPullProxy = new CrashPullController.CrashPullProxy();
     mScreenChangeListener = new GeckoScreenChangeListener();
@@ -1159,10 +1164,6 @@ public final class GeckoRuntime implements Parcelable {
   @UiThread
   public @NonNull StorageController getStorageController() {
     ThreadUtils.assertOnUiThread();
-
-    if (mStorageController == null) {
-      mStorageController = new StorageController();
-    }
     return mStorageController;
   }
 

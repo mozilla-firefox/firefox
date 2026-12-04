@@ -23,7 +23,11 @@ import org.mozilla.gecko.util.GeckoBundle;
  * of the handling, i.e., notifying the user to ask for those crash submission.
  */
 public class CrashPullController {
-  /** Public constructor for CrashPullController. */
+  /**
+   * @deprecated Not meant to be instantiated. This constructor will become private.
+   */
+  @Deprecated
+  @DeprecationSchedule(id = "private-api-constructors", version = 167)
   public CrashPullController() {}
 
   private static final String LOGTAG = "CrashPull";

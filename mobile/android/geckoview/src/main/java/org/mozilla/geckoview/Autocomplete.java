@@ -1312,7 +1312,11 @@ public class Autocomplete {
 
     /** Hint types for selection requests. */
     public static class Hint {
-      /** Public constructor for Hint. */
+      /**
+       * @deprecated Not meant to be instantiated. This constructor will become private.
+       */
+      @Deprecated
+      @DeprecationSchedule(id = "private-api-constructors", version = 167)
       public Hint() {}
 
       /** No hint specified. */
@@ -1537,7 +1541,11 @@ public class Autocomplete {
 
     /** Hint types for credit card selection requests. */
     public static class Hint {
-      /** Public constructor for Hint. */
+      /**
+       * @deprecated Not meant to be instantiated. This constructor will become private.
+       */
+      @Deprecated
+      @DeprecationSchedule(id = "private-api-constructors", version = 167)
       public Hint() {}
 
       /** No hint specified. */
@@ -1608,7 +1616,11 @@ public class Autocomplete {
 
     /** Hint types for credit card selection requests. */
     public static class Hint {
-      /** Public constructor for Hint. */
+      /**
+       * @deprecated Not meant to be instantiated. This constructor will become private.
+       */
+      @Deprecated
+      @DeprecationSchedule(id = "private-api-constructors", version = 167)
       public Hint() {}
 
       /** No hint specified. */
