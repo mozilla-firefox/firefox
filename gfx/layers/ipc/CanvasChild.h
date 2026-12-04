@@ -88,9 +88,8 @@ class CanvasChild final : public PCanvasChild, public SupportsWeakPtr {
   /**
    * Ensures that we have sent a begin transaction event, since the last
    * end transaction.
-   * @returns false on failure to begin transaction
    */
-  bool EnsureBeginTransaction();
+  void EnsureBeginTransaction();
 
   /**
    * Send an end transaction event to indicate the end of events for this frame.
@@ -201,7 +200,6 @@ class CanvasChild final : public PCanvasChild, public SupportsWeakPtr {
   std::shared_ptr<ipc::ReadOnlySharedMemoryMapping> mDataSurfaceShmem;
   bool mDataSurfaceShmemAvailable = false;
   uint32_t mNextDataSurfaceShmemId = 0;
-  int64_t mLastWriteLockCheckpoint = 0;
   uint32_t mTransactionsSinceGetDataSurface = kCacheDataSurfaceThreshold;
   struct TextureInfo {
     std::shared_ptr<mozilla::ipc::ReadOnlySharedMemoryMapping> mSnapshotShmem;

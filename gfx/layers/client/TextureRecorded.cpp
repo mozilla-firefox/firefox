@@ -13,8 +13,7 @@ namespace layers {
 
 RecordedTextureData::RecordedTextureData(
     already_AddRefed<CanvasChild> aCanvasChild, gfx::IntSize aSize,
-    gfx::SurfaceFormat aFormat, TextureType aTextureType,
-    TextureType aWebglTextureType)
+    gfx::SurfaceFormat aFormat)
     : mRemoteTextureOwnerId(RemoteTextureOwnerId::GetNext()),
       mCanvasChild(aCanvasChild),
       mSize(aSize),
@@ -44,9 +43,7 @@ void RecordedTextureData::FillInfo(TextureData::Info& aInfo) const {
 void RecordedTextureData::InvalidateContents() { mInvalidContents = true; }
 
 bool RecordedTextureData::Lock(OpenMode aMode) {
-  if (!mCanvasChild->EnsureBeginTransaction()) {
-    return false;
-  }
+  mCanvasChild->EnsureBeginTransaction();
 
   if (!mDT && mDrawTargetCreationAttempted) {
     // A failed creation attempt is final for this texture.
@@ -109,8 +106,7 @@ void RecordedTextureData::Unlock() {
 already_AddRefed<gfx::DrawTarget> RecordedTextureData::BorrowDrawTarget() {
   if (mLockedMode & OpenMode::OPEN_WRITE) {
     // The snapshot will be invalidated.
-    mSnapshot = nullptr;
-    DetachAndReleaseSnapshotWrapper(true);
+    DrawTargetWillChange();
   }
   return do_AddRef(mDT);
 }
@@ -148,10 +144,9 @@ already_AddRefed<gfx::SourceSurface> RecordedTextureData::BorrowSnapshot() {
     return nullptr;
   }
 
-  RefPtr<gfx::SourceSurface> wrapper = mCanvasChild->WrapSurface(
+  mSnapshotWrapper = mCanvasChild->WrapSurface(
       mSnapshot ? mSnapshot : mDT->Snapshot(), mRemoteTextureOwnerId);
-  mSnapshotWrapper = wrapper;
-  return wrapper.forget();
+  return do_AddRef(mSnapshotWrapper);
 }
 
 void RecordedTextureData::ReturnDrawTarget(

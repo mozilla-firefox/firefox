@@ -471,15 +471,13 @@ void CanvasChild::Destroy() {
   mWorkerRef = nullptr;
 }
 
-bool CanvasChild::EnsureBeginTransaction() {
+void CanvasChild::EnsureBeginTransaction() {
   NS_ASSERT_OWNINGTHREAD(CanvasChild);
 
   if (!mIsInTransaction) {
     RecordEvent(RecordedCanvasBeginTransaction());
     mIsInTransaction = true;
   }
-
-  return true;
 }
 
 void CanvasChild::EndTransaction() {
@@ -648,7 +646,6 @@ bool CanvasChild::EnsureDataSurfaceShmem(gfx::IntSize aSize,
 void CanvasChild::RecordEvent(const gfx::RecordedEvent& aEvent) {
   NS_ASSERT_OWNINGTHREAD(CanvasChild);
 
-  // We drop mRecorder in ActorDestroy to break the reference cycle.
   if (!mRecorder) {
     return;
   }
@@ -675,9 +672,7 @@ already_AddRefed<gfx::DataSourceSurface> CanvasChild::GetDataSurface(
     mTransactionsSinceGetDataSurface = 0;
   }
 
-  if (!EnsureBeginTransaction()) {
-    return nullptr;
-  }
+  EnsureBeginTransaction();
 
   gfx::IntSize ssSize = aSurface->GetSize();
   gfx::SurfaceFormat ssFormat = aSurface->GetFormat();
