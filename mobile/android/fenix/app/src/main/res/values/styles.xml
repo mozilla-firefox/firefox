@@ -367,6 +367,8 @@
         <item name="android:textColorPrimary">@color/state_list_text_color</item>
         <item name="android:textColorSecondary">@color/secondary_state_list_text_color</item>
         <item name="materialAlertDialogTheme">@style/BaseDialogStyle.Private</item>
+        <!-- Background of plain AppCompat AlertDialogs, e.g. androidx.biometric's fingerprint dialog. -->
+        <item name="colorBackgroundFloating">?attr/colorSurfaceContainerHigh</item>
         <item name="android:windowEnableSplitTouch">false</item>
         <item name="android:splitMotionEvents">false</item>
         <item name="bottomSheetDialogTheme">@style/BottomSheetPrivate</item>
