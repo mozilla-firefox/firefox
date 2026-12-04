@@ -690,13 +690,8 @@ void ImageDecoder::Initialize(const GlobalObject& aGlobal,
       aRv.StealExceptionFromJSContext(aGlobal.Context());
       return;
     }
-    bool inTransferList = false;
-    for (const auto& transferBuffer : aInit.mTransfer) {
-      if (arrayBuffer == transferBuffer.Obj()) {
-        inTransferList = true;
-        break;
-      }
-    }
+    const bool inTransferList =
+        !aInit.mTransfer.IsEmpty() && aInit.mTransfer[0].Obj() == arrayBuffer;
     size_t length;
     if (inTransferList) {
       length = JS_GetArrayBufferViewByteLength(view.Obj());
@@ -729,12 +724,8 @@ void ImageDecoder::Initialize(const GlobalObject& aGlobal,
     // 10.2.2.18.3.1. Assert that init.data is of type BufferSource.
     isBufferSource = true;
     const auto& buffer = aInit.mData.GetAsArrayBuffer();
-    for (const auto& transferBuffer : aInit.mTransfer) {
-      if (buffer.Obj() == transferBuffer.Obj()) {
-        transferOwnership = true;
-        break;
-      }
-    }
+    transferOwnership =
+        !aInit.mTransfer.IsEmpty() && aInit.mTransfer[0].Obj() == buffer.Obj();
     if (transferOwnership) {
       JS::Rooted<JSObject*> bufferObj(aGlobal.Context(), buffer.Obj());
       size_t length = JS::GetArrayBufferByteLength(bufferObj);

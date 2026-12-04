@@ -187,7 +187,8 @@ already_AddRefed<EncodedAudioChunk> EncodedAudioChunk::Constructor(
   if (data.IsArrayBuffer()) {
     JS::Rooted<JSObject*> transferBuffer(aGlobal.Context(),
                                          data.GetAsArrayBuffer().Obj());
-    if (transferSet.Contains(transferBuffer)) {
+    if (!aInit.mTransfer.IsEmpty() &&
+        aInit.mTransfer[0].Obj() == transferBuffer.get()) {
       if (!JS_WrapObject(aGlobal.Context(), &transferBuffer)) {
         aRv.NoteJSContextException(aGlobal.Context());
         return nullptr;
@@ -211,7 +212,8 @@ already_AddRefed<EncodedAudioChunk> EncodedAudioChunk::Constructor(
       aRv.NoteJSContextException(aGlobal.Context());
       return nullptr;
     }
-    if (transferSet.Contains(transferBuffer)) {
+    if (!aInit.mTransfer.IsEmpty() &&
+        aInit.mTransfer[0].Obj() == transferBuffer.get()) {
       transferOffset = JS_GetArrayBufferViewByteOffset(transferView);
       transferLength = JS_GetArrayBufferViewByteLength(transferView);
       transferData =
