@@ -25,6 +25,8 @@ import mozilla.components.browser.state.store.BrowserStore
 import mozilla.components.concept.ai.controls.AIFeatureBlock
 import mozilla.components.concept.ai.controls.AIFeatureRegistry
 import mozilla.components.concept.engine.Engine.HttpsOnlyMode
+import mozilla.components.feature.tab.settings.data.TabSettings
+import mozilla.components.feature.tabdata.coordinator.fakes.FakeTabDataCoordinator
 import mozilla.components.support.base.android.PowerManagerInfoProvider
 import mozilla.components.support.test.robolectric.DefaultBrowserUtils
 import mozilla.components.support.test.robolectric.testContext
@@ -96,6 +98,10 @@ class FenixApplicationTest {
 
         every { testContext.components.core } returns mockk(relaxed = true)
         every { testContext.components.nimbus } returns mockk(relaxed = true)
+        every { testContext.components.tabDataCoordinator } returns
+            FakeTabDataCoordinator(
+                initialTabSettings = TabSettings(tabGroupsEnabled = true, inactiveTabsEnabled = true)
+            )
         every { testContext.components.aiControlsFeatureBlock } returns AIFeatureBlock.inMemory()
         every { testContext.components.aiFeatureRegistry } returns AIFeatureRegistry.inMemory()
         every { testContext.components.distributionIdManager } returns
@@ -175,7 +181,6 @@ class FenixApplicationTest {
         every { settings.showContileFeature } returns true
         every { application.reportHomeScreenMetrics(settings) } just Runs
         every { application.deviceTotalRAM } returns 7L
-        every { settings.inactiveTabsAreEnabled } returns true
         every { settings.isIsolatedProcessEnabled } returns true
         every { settings.isAppZygoteEnabled } returns true
         every { application.isDeviceRamAboveThreshold } returns true
