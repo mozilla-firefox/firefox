@@ -314,7 +314,7 @@ def source_listdir(target_path, from_local):
     return entries
 
 
-def unpack(target, destination_dir, from_local=None, commit=None):
+def unpack(target, destination_dir, from_local=None, commit=None):  # noqa: PLR0912
     target_archive = target + ".tar.gz"
     if from_local:
         # Consume the local repo working tree directly, avoiding tar/untar.

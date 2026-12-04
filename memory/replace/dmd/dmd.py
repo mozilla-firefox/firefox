@@ -304,7 +304,7 @@ def fixStackTraces(inputFilename, isZipped, opener):
     shutil.move(tmpFilename, inputFilename)
 
 
-def getDigestFromFile(args, inputFile):
+def getDigestFromFile(args, inputFile):  # noqa: PLR0912, PLR0915
     # Handle gzipped input if necessary.
     isZipped = inputFile.endswith(".gz")
     opener = gzip.open if isZipped else open
@@ -586,7 +586,7 @@ def diffDigests(args, d1, d2):
     return d3
 
 
-def printDigest(args, digest):
+def printDigest(args, digest):  # noqa: PLR0915
     dmdEnvVar = digest["dmdEnvVar"]
     mode = digest["mode"]
     heapUsableSize = digest["heapUsableSize"]
