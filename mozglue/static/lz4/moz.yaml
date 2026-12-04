@@ -30,12 +30,15 @@ vendoring:
     - lib/lz4*.c
     - lib/lz4*.h
 
-  update-actions:
-    - action: move-dir
-      from: '{vendor_dir}/lib'
-      to: '{vendor_dir}'
-    - action: delete-path
-      path: '{vendor_dir}/lib'
+  stages:
+    - name: fetch
+      actions:
+        - action: fetch
+        - action: move-dir
+          from: '{vendor_dir}/lib'
+          to: '{vendor_dir}'
+        - action: delete-path
+          path: '{vendor_dir}/lib'
 
 updatebot:
   maintainer-phab: glandium

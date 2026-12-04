@@ -17,14 +17,18 @@ vendoring:
   url: https://github.com/openai/openai-node
   source-hosting: github
   tracking: commit
-  patches: 
-    - gecko.patch
+  stages:
+    - name: fetch
+      actions:
+        - action: fetch
+        - action: run-script
+          cwd: '{yaml_dir}'
+          script: yarn install && yarn build && yarn build:browser
+    - name: patches
+      patches: 
+        - gecko.patch
   exclude:
     - "*"
   include:
     - dist/openai.js
     - dist/openai-dev.js
-  update-actions:
-    - action: run-script
-      cwd: '{yaml_dir}'
-      script: yarn install && yarn build && yarn build:browser

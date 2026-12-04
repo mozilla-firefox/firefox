@@ -46,29 +46,32 @@ vendoring:
    - opentelemetry/proto/trace/v1/trace.pb.cc
    - opentelemetry/proto/trace/v1/trace.pb.h
 
-  patches:
-    - patches/add-lite_runtime-optimization-to-protos.patch
+  stages:
+    - name: fetch
+    - name: patches
+      actions:
+        - action: apply-patches
+          patches:
+            - patches/add-lite_runtime-optimization-to-protos.patch
+        - action: run-script
+          script: "{topsrcdir}/toolkit/components/protobuf/scripts/protoc_wrapper.py"
+          cwd: "{topsrcdir}"
+          args:
+            - opentelemetry/proto/collector/trace/v1/trace_service.proto
+            - opentelemetry/proto/common/v1/common.proto
+            - opentelemetry/proto/resource/v1/resource.proto
+            - opentelemetry/proto/trace/v1/trace.proto
+            - "-I"
+            - "{yaml_dir}"
+            - "--cpp_out"
+            - "{yaml_dir}"
 
-  post-patch-actions:
-    - action: run-script
-      script: "{topsrcdir}/toolkit/components/protobuf/scripts/protoc_wrapper.py"
-      cwd: "{topsrcdir}"
-      args:
-        - opentelemetry/proto/collector/trace/v1/trace_service.proto
-        - opentelemetry/proto/common/v1/common.proto
-        - opentelemetry/proto/resource/v1/resource.proto
-        - opentelemetry/proto/trace/v1/trace.proto
-        - "-I"
-        - "{yaml_dir}"
-        - "--cpp_out"
-        - "{yaml_dir}"
-
-    - action: run-script
-      script: "{topsrcdir}/toolkit/components/protobuf/scripts/protoc_wrapper.py"
-      cwd: "{topsrcdir}"
-      args:
-        - opentelemetry/proto/collector/trace/v1/trace_service.proto
-        - "-I"
-        - "{yaml_dir}"
-        - "--rust_out"
-        - "{yaml_dir}"
+        - action: run-script
+          script: "{topsrcdir}/toolkit/components/protobuf/scripts/protoc_wrapper.py"
+          cwd: "{topsrcdir}"
+          args:
+            - opentelemetry/proto/collector/trace/v1/trace_service.proto
+            - "-I"
+            - "{yaml_dir}"
+            - "--rust_out"
+            - "{yaml_dir}"

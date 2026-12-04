@@ -21,7 +21,7 @@ vendoring:
   source-hosting: gitlab
   tracking: tag
   vendor-directory: third_party/pipewire/
-  skip-vendoring-steps: ['update-moz-build']
+  skip-steps: ['update-moz-build']
   include:
     - 'spa/include/spa/*/*.h'
     - 'spa/include/spa/*/*/*.h'
@@ -46,23 +46,26 @@ vendoring:
     - 'libpipewire'
     - 'generate_version.sh'
     - 'README.md'
-  update-actions:
-    - action: run-script
-      script: generate_version.sh
-      cwd: .
-    - action: delete-path
-      path: '{yaml_dir}/src/pipewire/version.h.in'
-    - action: delete-path
-      path: '{yaml_dir}/meson.build'
-    # Move src/pipewire to the root directory
-    - action: move-dir
-      from: '{yaml_dir}/src/pipewire'
-      to: '{yaml_dir}/pipewire'
-    - action: delete-path
-      path: '{yaml_dir}/src'
-    # Move src/spa/include/spa to the root directory
-    - action: move-dir
-      from: '{yaml_dir}/spa/include/spa'
-      to: '{yaml_dir}/spa'
-    - action: delete-path
-      path: '{yaml_dir}/spa/include'
+  stages:
+    - name: fetch
+      actions:
+        - action: fetch
+        - action: run-script
+          script: generate_version.sh
+          cwd: .
+        - action: delete-path
+          path: '{yaml_dir}/src/pipewire/version.h.in'
+        - action: delete-path
+          path: '{yaml_dir}/meson.build'
+        # Move src/pipewire to the root directory
+        - action: move-dir
+          from: '{yaml_dir}/src/pipewire'
+          to: '{yaml_dir}/pipewire'
+        - action: delete-path
+          path: '{yaml_dir}/src'
+        # Move src/spa/include/spa to the root directory
+        - action: move-dir
+          from: '{yaml_dir}/spa/include/spa'
+          to: '{yaml_dir}/spa'
+        - action: delete-path
+          path: '{yaml_dir}/spa/include'

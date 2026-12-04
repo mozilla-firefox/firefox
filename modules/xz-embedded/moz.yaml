@@ -39,34 +39,37 @@ vendoring:
     - linux/lib/xz/xz_dec_stream.c
     - linux/lib/xz/xz_dec_lzma2.c
 
-  update-actions:
-    - action: move-file
-      from: '{vendor_dir}/userspace/xz_config.h'
-      to: '{vendor_dir}/src/'
-    - action: move-file
-      from: '{vendor_dir}/linux/include/linux/xz.h'
-      to: '{vendor_dir}/src/'
-    - action: move-file
-      from: '{vendor_dir}/linux/lib/xz/xz_private.h'
-      to: '{vendor_dir}/src/'
-    - action: move-file
-      from: '{vendor_dir}/linux/lib/xz/xz_lzma2.h'
-      to: '{vendor_dir}/src/'
-    - action: move-file
-      from: '{vendor_dir}/linux/lib/xz/xz_stream.h'
-      to: '{vendor_dir}/src/'
-    - action: move-file
-      from: '{vendor_dir}/linux/lib/xz/xz_crc32.c'
-      to: '{vendor_dir}/src/'
-    - action: move-file
-      from: '{vendor_dir}/linux/lib/xz/xz_crc64.c'
-      to: '{vendor_dir}/src/'
-    - action: move-file
-      from: '{vendor_dir}/linux/lib/xz/xz_dec_bcj.c'
-      to: '{vendor_dir}/src/'
-    - action: move-file
-      from: '{vendor_dir}/linux/lib/xz/xz_dec_stream.c'
-      to: '{vendor_dir}/src/'
-    - action: move-file
-      from: '{vendor_dir}/linux/lib/xz/xz_dec_lzma2.c'
-      to: '{vendor_dir}/src/'
+  stages:
+    - name: fetch
+      actions:
+        - action: fetch
+        - action: move-file
+          from: '{vendor_dir}/userspace/xz_config.h'
+          to: '{vendor_dir}/src/'
+        - action: move-file
+          from: '{vendor_dir}/linux/include/linux/xz.h'
+          to: '{vendor_dir}/src/'
+        - action: move-file
+          from: '{vendor_dir}/linux/lib/xz/xz_private.h'
+          to: '{vendor_dir}/src/'
+        - action: move-file
+          from: '{vendor_dir}/linux/lib/xz/xz_lzma2.h'
+          to: '{vendor_dir}/src/'
+        - action: move-file
+          from: '{vendor_dir}/linux/lib/xz/xz_stream.h'
+          to: '{vendor_dir}/src/'
+        - action: move-file
+          from: '{vendor_dir}/linux/lib/xz/xz_crc32.c'
+          to: '{vendor_dir}/src/'
+        - action: move-file
+          from: '{vendor_dir}/linux/lib/xz/xz_crc64.c'
+          to: '{vendor_dir}/src/'
+        - action: move-file
+          from: '{vendor_dir}/linux/lib/xz/xz_dec_bcj.c'
+          to: '{vendor_dir}/src/'
+        - action: move-file
+          from: '{vendor_dir}/linux/lib/xz/xz_dec_stream.c'
+          to: '{vendor_dir}/src/'
+        - action: move-file
+          from: '{vendor_dir}/linux/lib/xz/xz_dec_lzma2.c'
+          to: '{vendor_dir}/src/'

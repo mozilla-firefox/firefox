@@ -19,6 +19,6 @@ origin:
 vendoring:
   url: https://github.com/unicode-org/icu
   source-hosting: github
-  skip-vendoring-steps:
+  skip-steps:
     - fetch
     - update-moz-yaml

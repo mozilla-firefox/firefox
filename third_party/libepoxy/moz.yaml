@@ -35,13 +35,16 @@ vendoring:
   url: https://github.com/anholt/libepoxy
   source-hosting: github
   vendor-directory: third_party/libepoxy/libepoxy
-  skip-vendoring-steps: ['update-moz-build'] 
+  skip-steps: ['update-moz-build']
   exclude:
     - '.*'
   keep:
     - 'COPYING.md'
-  update-actions:
-    - action: run-script
-      script: ../update_libepoxy.sh
-      cwd: .
+  stages:
+    - name: fetch
+      actions:
+        - action: fetch
+        - action: run-script
+          script: ../update_libepoxy.sh
+          cwd: .
 

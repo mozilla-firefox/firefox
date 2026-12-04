@@ -25,5 +25,8 @@ vendoring:
     - README.md
     - webauthn.h
 
-  patches:
-    - include-guard.patch
+  stages:
+    - name: fetch
+    - name: patches
+      patches:
+        - include-guard.patch

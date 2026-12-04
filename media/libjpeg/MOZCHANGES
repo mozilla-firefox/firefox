@@ -11,7 +11,7 @@
 
 1. Fetch the new upstream source and register file changes with version control:
 
-       $ ./mach vendor media/libjpeg/moz.yaml -r <new-tag> --patch-mode none
+       $ ./mach vendor media/libjpeg/moz.yaml -r <new-tag> --stage fetch
 
    Review the VCS diff. For routine version bumps only existing files change
    (hg status shows only M). If files were added or removed (A or R in hg
@@ -20,7 +20,7 @@
 
 2. Apply the Mozilla patches and run the post-vendor update script:
 
-       $ ./mach vendor media/libjpeg/moz.yaml -r <new-tag> --patch-mode only
+       $ ./mach vendor media/libjpeg/moz.yaml --stage patches
 
    The update script (update.py) handles version string updates and the
    moz.yaml revision field automatically. If it exits non-zero, it will print

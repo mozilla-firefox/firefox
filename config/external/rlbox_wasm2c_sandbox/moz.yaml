@@ -32,5 +32,8 @@ vendoring:
     - README.md
     - build-wasiclang.sh
 
-  patches:
-    - old-wasm2c-support.patch
+  stages:
+    - name: fetch
+    - name: patches
+      patches:
+        - old-wasm2c-support.patch

@@ -48,12 +48,15 @@ vendoring:
   exclude:
     - "build/.git*"
 
-  update-actions:
-    - action: delete-path
-      path: '{yaml_dir}/config'
-    - action: run-script
-      script: '{yaml_dir}/generate_sources_mozbuild.sh'
-      cwd: '{yaml_dir}'
-
-  patches:
-    - mmloadusi64.patch
+  stages:
+    - name: fetch
+      actions:
+        - action: fetch
+        - action: delete-path
+          path: '{yaml_dir}/config'
+        - action: run-script
+          script: '{yaml_dir}/generate_sources_mozbuild.sh'
+          cwd: '{yaml_dir}'
+    - name: patches
+      patches:
+        - mmloadusi64.patch

@@ -41,31 +41,34 @@ vendoring:
     - release.sh
     - test
 
-  update-actions:
-    - action: copy-file
-      from: '{vendor_dir}/pixman/pixman-version.h.in'
-      to: '{vendor_dir}/pixman/pixman-version.h'
-    - action: replace-in-file
-      pattern: '@PIXMAN_VERSION_MAJOR@'
-      with: '0'
-      file: '{vendor_dir}/pixman/pixman-version.h'
-    - action: replace-in-file
-      pattern: '@PIXMAN_VERSION_MINOR@'
-      with: '46'
-      file: '{vendor_dir}/pixman/pixman-version.h'
-    - action: replace-in-file
-      pattern: '@PIXMAN_VERSION_MICRO@'
-      with: '4'
-      file: '{vendor_dir}/pixman/pixman-version.h'
-
-  patches:
-    - patches/0000-armasm.patch
-    - patches/0001-export.patch
-    - patches/0002-interp.patch
-    - patches/0003-rename.patch
-    - patches/0004-translation-round-in-wide.patch
-    - patches/0005-edge-saturate.patch
-    - patches/0006-midpoint.patch
+  stages:
+    - name: fetch
+      actions:
+        - action: fetch
+        - action: copy-file
+          from: '{vendor_dir}/pixman/pixman-version.h.in'
+          to: '{vendor_dir}/pixman/pixman-version.h'
+        - action: replace-in-file
+          pattern: '@PIXMAN_VERSION_MAJOR@'
+          with: '0'
+          file: '{vendor_dir}/pixman/pixman-version.h'
+        - action: replace-in-file
+          pattern: '@PIXMAN_VERSION_MINOR@'
+          with: '46'
+          file: '{vendor_dir}/pixman/pixman-version.h'
+        - action: replace-in-file
+          pattern: '@PIXMAN_VERSION_MICRO@'
+          with: '4'
+          file: '{vendor_dir}/pixman/pixman-version.h'
+    - name: patches
+      patches:
+        - patches/0000-armasm.patch
+        - patches/0001-export.patch
+        - patches/0002-interp.patch
+        - patches/0003-rename.patch
+        - patches/0004-translation-round-in-wide.patch
+        - patches/0005-edge-saturate.patch
+        - patches/0006-midpoint.patch
 
 updatebot:
   maintainer-phab: "#gfx-reviewers"

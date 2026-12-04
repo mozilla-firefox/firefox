@@ -20,10 +20,13 @@ vendoring:
   keep:
     - demo/handler_misbehaving.h
     - demo/modes.h
-  patches:
-    - agent_improvements.patch
-    - add_delayms.patch
-    - larger_read_buffer.patch
+  stages:
+    - name: fetch
+    - name: patches
+      patches:
+        - agent_improvements.patch
+        - add_delayms.patch
+        - larger_read_buffer.patch
 
 updatebot:
     maintainer-phab: "#dlp-reviewers"

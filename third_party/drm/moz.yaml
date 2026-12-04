@@ -37,7 +37,7 @@ vendoring:
   url: https://gitlab.freedesktop.org/mesa/drm
   source-hosting: gitlab
   vendor-directory: third_party/drm/drm
-  skip-vendoring-steps: ['update-moz-build']
+  skip-steps: ['update-moz-build']
   exclude:
     - '**'
 
@@ -48,8 +48,11 @@ vendoring:
     - xf86drm.h
   keep:
     - LICENSE
-  update-actions:
-    - action: move-dir
-      from: '{vendor_dir}/include/drm'
-      to: '{vendor_dir}/include/libdrm'
+  stages:
+    - name: fetch
+      actions:
+        - action: fetch
+        - action: move-dir
+          from: '{vendor_dir}/include/drm'
+          to: '{vendor_dir}/include/libdrm'
 

@@ -35,7 +35,10 @@ vendoring:
     - RLBoxWOFF2Host.*
     - RLBoxWOFF2Types.*
 
-  patches:
-    - ots-lz4.patch
-    - ots-rlbox.patch
-    - ots-visibility.patch
+  stages:
+    - name: fetch
+    - name: patches
+      patches:
+        - ots-lz4.patch
+        - ots-rlbox.patch
+        - ots-visibility.patch

@@ -58,14 +58,17 @@ vendoring:
   generated:
     - '{yaml_dir}/vcs_version.h'
 
-  update-actions:
-    - action: copy-file
-      from: include/vcs_version.h.in
-      to: '{yaml_dir}/vcs_version.h'
-    - action: replace-in-file
-      pattern: '@VCS_TAG@'
-      with: '{revision}'
-      file: '{yaml_dir}/vcs_version.h'
-    - action: copy-file
-      from: include/dav1d/version.h
-      to: '{yaml_dir}/version.h'
+  stages:
+    - name: fetch
+      actions:
+        - action: fetch
+        - action: copy-file
+          from: include/vcs_version.h.in
+          to: '{yaml_dir}/vcs_version.h'
+        - action: replace-in-file
+          pattern: '@VCS_TAG@'
+          with: '{revision}'
+          file: '{yaml_dir}/vcs_version.h'
+        - action: copy-file
+          from: include/dav1d/version.h
+          to: '{yaml_dir}/version.h'

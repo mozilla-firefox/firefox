@@ -35,21 +35,24 @@ vendoring:
     - "compiler-rt/lib/fuzzer/*.cpp"
     - "compiler-rt/lib/fuzzer/*.def"
 
-  patches:
-    - patches/10-ef-runtime.patch
-    - patches/11-callback-rv.patch
-    - patches/12-custom-mutator-fail.patch
-    - patches/13-unused-write.patch
-    - patches/15-return-to-exit.patch
-
-  update-actions:
-    - action: move-dir
-      from: '{yaml_dir}/compiler-rt/lib/fuzzer'
-      to: '{yaml_dir}'
-    - action: move-dir
-      from: '{yaml_dir}/compiler-rt/include/fuzzer'
-      to: '{yaml_dir}'
-    - action: delete-path
-      path: '{yaml_dir}/FuzzerMain*'
-    - action: delete-path
-      path: '{yaml_dir}/FuzzerInterceptors*'
+  stages:
+    - name: fetch
+      actions:
+        - action: fetch
+        - action: move-dir
+          from: '{yaml_dir}/compiler-rt/lib/fuzzer'
+          to: '{yaml_dir}'
+        - action: move-dir
+          from: '{yaml_dir}/compiler-rt/include/fuzzer'
+          to: '{yaml_dir}'
+        - action: delete-path
+          path: '{yaml_dir}/FuzzerMain*'
+        - action: delete-path
+          path: '{yaml_dir}/FuzzerInterceptors*'
+    - name: patches
+      patches:
+        - patches/10-ef-runtime.patch
+        - patches/11-callback-rv.patch
+        - patches/12-custom-mutator-fail.patch
+        - patches/13-unused-write.patch
+        - patches/15-return-to-exit.patch

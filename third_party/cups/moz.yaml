@@ -34,7 +34,10 @@ vendoring:
     - cups/pwg.h
     - cups/versioning.h
 
-  update-actions:
-    - action: move-dir
-      from: "{yaml_dir}/cups"
-      to: "{yaml_dir}/include/cups"
+  stages:
+    - name: fetch
+      actions:
+        - action: fetch
+        - action: move-dir
+          from: "{yaml_dir}/cups"
+          to: "{yaml_dir}/include/cups"

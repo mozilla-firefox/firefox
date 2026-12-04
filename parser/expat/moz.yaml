@@ -51,12 +51,15 @@ vendoring:
     - expat/lib/moz_xmlparse.c
     - expat/lib/moz_xmltok.c
 
-  patches:
-    - 00_xmlchar.patch
-    - 01_report_mismatched_tag.patch
-    - 02_dont_generate_salt.patch
-    - 03_always_set_eventptrs.patch
-    - 06_dont_ignore_undeclared_entity.patch
-    - 07_include_xmlns.patch
-    - 10_no_debug_report.patch
-    - 11_unused.patch
+  stages:
+    - name: fetch
+    - name: patches
+      patches:
+        - 00_xmlchar.patch
+        - 01_report_mismatched_tag.patch
+        - 02_dont_generate_salt.patch
+        - 03_always_set_eventptrs.patch
+        - 06_dont_ignore_undeclared_entity.patch
+        - 07_include_xmlns.patch
+        - 10_no_debug_report.patch
+        - 11_unused.patch

@@ -26,11 +26,14 @@ vendoring:
   keep:
     - LICENSE
 
-  update-actions:
-    - action: move-dir
-      from: '{vendor_dir}/MotionMark'
-      to: '{vendor_dir}/'
-
-  patches:
-    - score-tracking.patch
-    - warning.patch
+  stages:
+    - name: fetch
+      actions:
+        - action: fetch
+        - action: move-dir
+          from: '{vendor_dir}/MotionMark'
+          to: '{vendor_dir}/'
+    - name: patches
+      patches:
+        - score-tracking.patch
+        - warning.patch

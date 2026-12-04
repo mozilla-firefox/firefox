@@ -37,16 +37,19 @@ vendoring:
   keep:
     - LICENSE
 
-  update-actions:
-    - action: move-dir
-      from: '{vendor_dir}/src'
-      to: '{vendor_dir}'
-    - action: move-dir
-      from: '{vendor_dir}/include/Zycore'
-      to: '{vendor_dir}'
-    - action: move-file
-      from: '{vendor_dir}/String.c'
-      to: '{vendor_dir}/ZycoreString.c'
-    - action: run-script
-      script: "{vendor_dir}/../patch-include-headers.sh"
-      cwd: "{vendor_dir}"
+  stages:
+    - name: fetch
+      actions:
+        - action: fetch
+        - action: move-dir
+          from: '{vendor_dir}/src'
+          to: '{vendor_dir}'
+        - action: move-dir
+          from: '{vendor_dir}/include/Zycore'
+          to: '{vendor_dir}'
+        - action: move-file
+          from: '{vendor_dir}/String.c'
+          to: '{vendor_dir}/ZycoreString.c'
+        - action: run-script
+          script: "{vendor_dir}/../patch-include-headers.sh"
+          cwd: "{vendor_dir}"

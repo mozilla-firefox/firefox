@@ -46,7 +46,7 @@ vendoring:
   url: https://gitlab.xiph.org/xiph/opus
   source-hosting: gitlab
   vendor-directory: media/libopus
-  skip-vendoring-steps: ['move-contents', 'update-moz-build']
+  skip-steps: ['move-contents', 'update-moz-build']
 
   keep:
     - "*.patch"
@@ -58,13 +58,16 @@ vendoring:
     - sources.mozbuild
     - update.sh
 
-  update-actions:
-    - action: run-script
-      script: 'update.sh'
-      cwd: '{yaml_dir}'
-      args: ['{tmpextractdir}']
-    - action: replace-in-file-regex
-      file: moz.build
-      pattern: 'DEFINES\["OPUS_VERSION"\] = "(.+)"'
-      with: 'DEFINES["OPUS_VERSION"] = "{revision}"'
+  stages:
+    - name: fetch
+      actions:
+        - action: fetch
+        - action: run-script
+          script: 'update.sh'
+          cwd: '{yaml_dir}'
+          args: ['{tmpextractdir}']
+        - action: replace-in-file-regex
+          file: moz.build
+          pattern: 'DEFINES\["OPUS_VERSION"\] = "(.+)"'
+          with: 'DEFINES["OPUS_VERSION"] = "{revision}"'
 

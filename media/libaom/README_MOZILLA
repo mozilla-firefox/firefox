@@ -8,11 +8,10 @@ directory.
 
 To update the library source and build config files,
 
-1. Run `./mach vendor media/libaom/moz.yaml --patch-mode=none`, or
-   `./mach vendor media/libaom/moz.yaml -r <commit>` for a specific
-   commit, to update the sources
-2. Run `./mach vendor media/libaom/moz.yaml --patch-mode=only` to
-   apply the local patches.
+1. Run `./mach vendor media/libaom/moz.yaml --stage all`, adding
+   `-r <commit>` for a specific commit. This commits the updated
+   sources, then the local patches.
+2. Reword the commits as needed.
 
 The upstream git repository is https://aomedia.googlesource.com/aom
 

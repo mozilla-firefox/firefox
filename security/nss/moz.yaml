@@ -19,17 +19,20 @@ vendoring:
   url: https://github.com/mozilla/nss
   source-hosting: github
   vendor-directory: security/nss/
-  skip-vendoring-steps:
+  skip-steps:
     - update-moz-build
   exclude:
     - .hgignore
     - .hgtags
   keep:
     - TAG-INFO
-  update-actions:
-    - action: run-script
-      cwd: '{topsrcdir}'
-      script: '{cwd}/security/manager/tools/regen_root_ca_metadata.py'
+  stages:
+    - name: fetch
+      actions:
+        - action: fetch
+        - action: run-script
+          cwd: '{topsrcdir}'
+          script: '{cwd}/security/manager/tools/regen_root_ca_metadata.py'
 
 updatebot:
   maintainer-phab: "#nss-reviewers"

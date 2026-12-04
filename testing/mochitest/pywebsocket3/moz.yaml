@@ -30,7 +30,10 @@ vendoring:
   keep:
     - LICENSE
 
-  patches:
-    - hsts.patch
-    - sslcontext.patch
-    - cgi_py315.patch
+  stages:
+    - name: fetch
+    - name: patches
+      patches:
+        - hsts.patch
+        - sslcontext.patch
+        - cgi_py315.patch

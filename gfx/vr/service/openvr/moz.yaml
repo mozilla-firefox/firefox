@@ -33,19 +33,22 @@ vendoring:
     - src/*.cpp
     - src/vrcommon
 
-  update-actions:
-    - action: move-dir
-      from: '{vendor_dir}/src/vrcommon'
-      to: '{vendor_dir}/src'
+  stages:
+    - name: fetch
+      actions:
+        - action: fetch
+        - action: move-dir
+          from: '{vendor_dir}/src/vrcommon'
+          to: '{vendor_dir}/src'
 
-    # The "src/jsoncpp.cpp" file and the "src/json" directory can be skipped. OpenVR
-    # uses the jsoncpp library, which we have already imported elsewhere. If
-    # warnings about using deprecated jsoncpp classes show up during compilation
-    # you might need to reapply the patch in bug 1598288. It replaces uses of the
-    # `Json::Reader` and `Json::StyledWriter` classes with the more modern
-    # `Json::CharReaderBuilder` and `Json::StreamWriterBuilder`.
-    - action: delete-path
-      path: '{vendor_dir}/src/jsoncpp.cpp'
-
-  patches:
-    - "mozilla.patch"
+        # The "src/jsoncpp.cpp" file and the "src/json" directory can be skipped. OpenVR
+        # uses the jsoncpp library, which we have already imported elsewhere. If
+        # warnings about using deprecated jsoncpp classes show up during compilation
+        # you might need to reapply the patch in bug 1598288. It replaces uses of the
+        # `Json::Reader` and `Json::StyledWriter` classes with the more modern
+        # `Json::CharReaderBuilder` and `Json::StreamWriterBuilder`.
+        - action: delete-path
+          path: '{vendor_dir}/src/jsoncpp.cpp'
+    - name: patches
+      patches:
+        - "mozilla.patch"
