@@ -1028,8 +1028,10 @@ SessionHistoryEntry::GetShistory(nsISHistory** aShistory) {
 NS_IMETHODIMP
 SessionHistoryEntry::SetShistory(nsISHistory* aShistory) {
   nsWeakPtr shistory = do_GetWeakReference(aShistory);
-  // mSHistory can not be changed once it's set
-  MOZ_ASSERT(!SharedInfo()->mSHistory || (SharedInfo()->mSHistory == shistory));
+  if (SharedInfo()->mSHistory && (SharedInfo()->mSHistory != shistory)) {
+    MOZ_DIAGNOSTIC_CRASH("mSHistory cannot be changed once it's set");
+    return NS_ERROR_FAILURE;
+  }
   SharedInfo()->mSHistory = shistory;
   return NS_OK;
 }
@@ -1527,6 +1529,21 @@ nsFrameLoader* SessionHistoryEntry::GetFrameLoader() {
 void SessionHistoryEntry::SetInfo(SessionHistoryInfo* aInfo) {
   // FIXME Assert that we're not changing shared state!
   mInfo = MakeUnique<SessionHistoryInfo>(*aInfo);
+}
+
+void SessionHistoryEntry::ReplaceInfo(SessionHistoryInfo* aInfo) {
+  const RefPtr<SHEntrySharedParentState> oldState = SharedInfo();
+  SetInfo(aInfo);
+  SHEntrySharedParentState* newState = SharedInfo();
+  if (newState == oldState) {
+    return;
+  }
+  nsCOMPtr<nsISHistory> shistory = do_QueryReferent(oldState->mSHistory);
+  NS_ENSURE_SUCCESS_VOID(SetShistory(shistory));
+  newState->mDocShellID = oldState->mDocShellID;
+  newState->mIsFrameNavigation = oldState->mIsFrameNavigation;
+  newState->mDynamicallyCreated = oldState->mDynamicallyCreated;
+  mChildren.Clear();
 }
 
 already_AddRefed<nsIURI> SessionHistoryInfo::GetURIOrInheritedForAboutBlank()

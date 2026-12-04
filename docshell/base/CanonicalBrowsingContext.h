@@ -206,7 +206,7 @@ class CanonicalBrowsingContext final : public BrowsingContext {
   // Validates `aInfo` that has been sent over IPC: its shared state must be
   // bound to the current document, and its URI one the current document's
   // process could itself have loaded.
-  bool ValidateSessionHistoryInfo(SessionHistoryInfo* aInfo) const;
+  bool ValidateSessionHistoryInfo(SessionHistoryInfo* aInfo);
 
   // The active entry's shared state keeps the principals of the load that
   // created it, e.g. a system triggering principal for a URL typed into the URL
