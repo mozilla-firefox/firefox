@@ -307,7 +307,7 @@ class AddonsManagerAdapterTest {
         adapter.bindSection(addonViewHolder, Section(R.string.mozac_feature_addons_disabled_section), position)
 
         verify(divider).visibility = View.VISIBLE
-        verify(divider).setBackgroundColor(dividerColor)
+        verify(divider).setBackgroundColor(ContextCompat.getColor(testContext, dividerColor))
         verify(divider).layoutParams
         assertEquals(testContext.resources.getDimensionPixelOffset(dividerHeight), divider.layoutParams.height)
     }

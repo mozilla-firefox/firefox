@@ -432,7 +432,7 @@ class AddonsManagerAdapter(
 
         internal fun maybeSetSectionsDividerStyle(divider: View) {
             dividerColor?.let {
-                divider.setBackgroundColor(it)
+                divider.setBackgroundColor(ContextCompat.getColor(divider.context, it))
             }
             dividerHeight?.let {
                 divider.layoutParams.height = divider.context.resources.getDimensionPixelOffset(it)
