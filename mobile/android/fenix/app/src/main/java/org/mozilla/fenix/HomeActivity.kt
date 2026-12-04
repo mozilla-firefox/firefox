@@ -406,6 +406,7 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity, Crash
             // auth flow intent should be before HomeDeepLinkIntentProcessor because
             // the HomeDeepLinkIntentProcessor consumes/intercepts any built-in deeplink
             FxaAuthFlowIntentProcessor(
+                context = this,
                 accountManager = components.backgroundServices.accountManager,
                 syncConfig = components.backgroundServices.syncConfig,
                 coroutineScope = lifecycleScope,

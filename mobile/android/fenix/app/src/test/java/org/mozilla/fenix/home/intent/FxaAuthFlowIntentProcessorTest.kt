@@ -6,6 +6,7 @@ package org.mozilla.fenix.home.intent
 
 import android.app.Activity
 import android.content.ComponentName
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.navigation.NavController
@@ -120,7 +121,6 @@ class FxaAuthFlowIntentProcessorTest {
     @Test
     fun `GIVEN a valid auth flow deeplink intent, WHEN the account manager fails to begin the auth flow, THEN the activity is not started`() =
         runTest(testDispatcher) {
-            val processor = createProcessor(mockAccountManager(authUrl = null))
             val intent =
                 authIntent(
                     "entry_point" to FenixFxAEntryPoint.IPProtectionSettings.entryName,
@@ -128,7 +128,8 @@ class FxaAuthFlowIntentProcessorTest {
                 )
 
             withActivity { activity ->
-                assertTrue(processor.process(intent, NavController(activity), Intent(), settings))
+                val processor = createProcessor(mockAccountManager(authUrl = null), context = activity)
+                assertTrue(processor.process(intent, NavController(testContext), Intent(), settings))
                 testScheduler.advanceUntilIdle()
 
                 assertNull(shadowOf(activity).nextStartedActivity)
@@ -139,7 +140,6 @@ class FxaAuthFlowIntentProcessorTest {
     fun `GIVEN a valid auth flow deeplink intent, WHEN the account manager begins the auth flow correctly, THEN the auth activity is started`() =
         runTest(testDispatcher) {
             val authUrl = "https://example.com/oauth"
-            val processor = createProcessor(mockAccountManager(authUrl))
             val intent =
                 authIntent(
                     "entry_point" to FenixFxAEntryPoint.IPProtectionSettings.entryName,
@@ -147,7 +147,8 @@ class FxaAuthFlowIntentProcessorTest {
                 )
 
             withActivity { activity ->
-                assertTrue(processor.process(intent, NavController(activity), Intent(), settings))
+                val processor = createProcessor(mockAccountManager(authUrl), context = activity)
+                assertTrue(processor.process(intent, NavController(testContext), Intent(), settings))
                 testScheduler.advanceUntilIdle()
 
                 val startedIntent = assertNotNull(shadowOf(activity).nextStartedActivity)
@@ -238,10 +239,12 @@ class FxaAuthFlowIntentProcessorTest {
 
     private fun TestScope.createProcessor(
         accountManager: FxaAccountManager,
+        context: Context = testContext,
         syncConfig: SyncConfig =
             SyncConfig(supportedEngines = emptySet(), periodicSyncConfig = null, syncDecouplingEnabled = false),
     ): FxaAuthFlowIntentProcessor =
         FxaAuthFlowIntentProcessor(
+            context = context,
             accountManager = accountManager,
             syncConfig = syncConfig,
             coroutineScope = this,

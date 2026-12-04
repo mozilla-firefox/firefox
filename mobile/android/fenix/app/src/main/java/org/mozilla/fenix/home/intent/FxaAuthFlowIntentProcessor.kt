@@ -34,6 +34,7 @@ private const val FXA_AUTH_DEEPLINK_PARAM_SERVICE = "service"
  * An example of a deep link is
  * - `fenix://fxa_begin_auth?entry_point=vpn_integration_android_settings&service=vpn`.
  *
+ * @param context The context used to launch the authentication custom tab.
  * @param accountManager The account manager for processing the auth flow.
  * @param syncConfig The current sync config - used to determine whether the [SyncConfig.syncDecouplingEnabled] feature
  *   is on (in which case we don't want to send the sync scope with the auth)
@@ -42,6 +43,7 @@ private const val FXA_AUTH_DEEPLINK_PARAM_SERVICE = "service"
  * @param mainDispatcher The dispatcher for UI-based operations like launching the activity.
  */
 class FxaAuthFlowIntentProcessor(
+    private val context: Context,
     private val accountManager: FxaAccountManager,
     private val syncConfig: SyncConfig,
     private val coroutineScope: CoroutineScope,
@@ -55,22 +57,22 @@ class FxaAuthFlowIntentProcessor(
         settings: Settings,
     ): Boolean {
         val isDeeplink = intent.scheme?.equals(BuildConfig.DEEP_LINK_SCHEME, ignoreCase = true) ?: return false
-        return isDeeplink && intent.processMessageDeeplink(navController.context)
+        return isDeeplink && intent.processMessageDeeplink()
     }
 
-    private fun Intent.processMessageDeeplink(context: Context?): Boolean {
+    private fun Intent.processMessageDeeplink(): Boolean {
         val uri = data ?: return false
         return when (uri.host) {
             FXA_AUTH_DEEPLINK_HOST -> {
                 val params = uri.parseActionParams() ?: return false
-                beginAuthentication(params, context)
+                beginAuthentication(params)
                 true
             }
             else -> false
         }
     }
 
-    private fun beginAuthentication(params: AuthActionParams, context: Context?) {
+    private fun beginAuthentication(params: AuthActionParams) {
         coroutineScope.launch {
             val url =
                 withContext(ioDispatcher) {
@@ -89,10 +91,7 @@ class FxaAuthFlowIntentProcessor(
                 } ?: return@launch
 
             withContext(mainDispatcher) {
-                context?.let {
-                    val intent = SupportUtils.createAuthCustomTabIntent(it, url)
-                    it.startActivity(intent)
-                }
+                context.startActivity(SupportUtils.createAuthCustomTabIntent(context, url))
             }
         }
     }
