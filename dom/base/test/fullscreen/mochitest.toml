@@ -1,7 +1,6 @@
 [DEFAULT]
 tags = "fullscreen"
 support-files = [
-  "dummy_page.html",
   "file_fullscreen-api-race.html",
   "file_fullscreen-api.html",
   "file_fullscreen-async.html",
@@ -69,8 +68,6 @@ skip-if = [
   "os == 'mac'", # Bug 1928559
 ]
 
-["test_fullscreen_iframe_multiple_pagehide.html"]
-
 ["test_fullscreen_iframe_nested_multiple.html"]
 
 ["test_fullscreen_meta_viewport.html"]
@@ -81,5 +78,3 @@ skip-if = [
   "http3",
   "os == 'mac' && os_version == '15.30' && arch == 'aarch64'", # Bug 2019466
 ]
-
-["test_fullscreen_xslt_source_document.html"]
