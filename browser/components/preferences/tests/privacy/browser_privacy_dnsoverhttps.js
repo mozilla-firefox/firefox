@@ -150,6 +150,85 @@ add_task(async function testStatusBoxRedesignPane() {
   });
   await setMockParentalControlEnabled(false);
 
+  info("Known reasons for DoH being off should be shown below the heading");
+  await resetPrefs();
+  await withStatusBox(async statusBox => {
+    // [l10nId, l10nArgs, supportPage] of each reason shown.
+    function shownReasons() {
+      let list = statusBox.querySelector("ul[slot=message]");
+      if (list) {
+        return [...list.children].map(item => [
+          item.firstElementChild.getAttribute("data-l10n-id"),
+          {},
+          item.querySelector("a")?.getAttribute("support-page") ?? "",
+        ]);
+      }
+      let message = statusBox.querySelector("span[slot=message]");
+      if (!message) {
+        return [];
+      }
+      return [
+        [
+          message.getAttribute("data-l10n-id"),
+          JSON.parse(message.getAttribute("data-l10n-args") || "{}"),
+          statusBox.supportPage,
+        ],
+      ];
+    }
+
+    async function checkReasons(reasons) {
+      let l10nId = reasons.length
+        ? "preferences-doh-status-item-off-reasons"
+        : "preferences-doh-status-item-off";
+      await TestUtils.waitForCondition(
+        () =>
+          statusBox.getAttribute("data-l10n-id") == l10nId &&
+          JSON.stringify(shownReasons()) == JSON.stringify(reasons),
+        `waiting for ${JSON.stringify(reasons)}`
+      );
+      Assert.deepEqual(shownReasons(), reasons);
+    }
+
+    Services.prefs.clearUserPref("doh-rollout.home-region");
+    DoHController._setOffReason("rollback");
+    await checkReasons([["preferences-doh-off-reason-region-unknown", {}, ""]]);
+
+    Services.prefs.setStringPref("doh-rollout.home-region", "DE");
+    DoHController._setOffReason("rollback");
+    await checkReasons([
+      ["preferences-doh-off-reason-region", { region: "Germany" }, ""],
+    ]);
+
+    DoHController._setOffReason("manuallyDisabled");
+    await checkReasons([["preferences-doh-off-reason-manual", {}, ""]]);
+
+    DoHController._setOffReason("incomplete");
+    await checkReasons([["preferences-doh-off-reason-pending", {}, ""]]);
+
+    DoHController._setOffReason(null);
+    await checkReasons([]);
+
+    DoHController._setOffReason("disabled", ["vpn"]);
+    await checkReasons([["preferences-doh-heuristic-vpn", {}, "doh-status"]]);
+
+    DoHController._setOffReason("disabled", ["vpn", "nrpt", "thirdPartyRoots"]);
+    await checkReasons([
+      ["preferences-doh-heuristic-vpn", {}, "doh-status"],
+      ["preferences-doh-heuristic-nrpt", {}, ""],
+    ]);
+
+    DoHController._setOffReason("disabled", ["thirdPartyRoots"]);
+    await checkReasons([]);
+
+    Services.prefs.setIntPref(TRR_MODE_PREF, Ci.nsIDNSService.MODE_TRROFF);
+    await checkReasons([["preferences-doh-off-reason-user", {}, ""]]);
+
+    DoHController._setOffReason("policyDisabled");
+    await checkReasons([
+      ["preferences-doh-heuristic-policy", {}, "managed-browser-firefox"],
+    ]);
+  });
+
   await resetPrefs();
   await DoHTestUtils.loadRemoteSettingsConfig({
     providers: "",
@@ -161,6 +240,31 @@ add_task(async function testStatusBoxRedesignPane() {
     id: "global",
   });
   await SpecialPowers.popPrefEnv();
+});
+
+add_task(async function testAdvancedButtonStatus() {
+  await resetPrefs();
+  await openPreferencesViaOpenPreferencesAPI("privacy", { leaveOpen: true });
+  let doc = gBrowser.selectedBrowser.contentDocument;
+  let button = await TestUtils.waitForCondition(() =>
+    doc.getElementById("dohAdvancedButton")
+  );
+  async function checkL10nId(l10nId) {
+    await TestUtils.waitForCondition(
+      () => button.getAttribute("data-l10n-id") == l10nId,
+      `waiting for ${l10nId}`
+    );
+    is(button.getAttribute("data-l10n-id"), l10nId);
+  }
+
+  await checkL10nId("preferences-doh-advanced-button-off");
+  Services.prefs.setIntPref("doh-rollout.mode", Ci.nsIDNSService.MODE_TRRFIRST);
+  await checkL10nId("preferences-doh-advanced-button-on");
+  Services.prefs.clearUserPref("doh-rollout.mode");
+  await checkL10nId("preferences-doh-advanced-button-off");
+
+  gBrowser.removeCurrentTab();
+  await resetPrefs();
 });
 
 // Regression test for Bug 2043551: the dohFallbackIfCustom checkbox and the

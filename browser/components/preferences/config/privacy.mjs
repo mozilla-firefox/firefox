@@ -32,6 +32,7 @@ const lazy = XPCOMUtils.declareLazy({
   AppUpdater: "resource://gre/modules/AppUpdater.sys.mjs",
   BrowserWindowTracker: "resource:///modules/BrowserWindowTracker.sys.mjs",
   DoHConfigController: "moz-src:///toolkit/components/doh/DoHConfig.sys.mjs",
+  DoHController: "moz-src:///toolkit/components/doh/DoHController.sys.mjs",
   DownloadUtils: "resource://gre/modules/DownloadUtils.sys.mjs",
   ExtensionSettingsStore:
     "resource://gre/modules/ExtensionSettingsStore.sys.mjs",
@@ -906,7 +907,6 @@ SettingGroupManager.registerGroups({
           {
             id: "dohAdvancedButton",
             loadPane: "dnsOverHttps",
-            l10nId: "preferences-doh-advanced-button",
             control: "moz-box-button",
           },
         ],
@@ -3352,8 +3352,26 @@ Preferences.addSetting({
   id: "dohBox",
 });
 
+/**
+ * @param {number} mode A TRR mode.
+ * @returns {boolean} Whether the mode resolves names over DoH.
+ */
+function isTRREnabledMode(mode) {
+  return (
+    mode == Ci.nsIDNSService.MODE_TRRFIRST ||
+    mode == Ci.nsIDNSService.MODE_TRRONLY
+  );
+}
+
 Preferences.addSetting({
   id: "dohAdvancedButton",
+  deps: ["dohMode"],
+  getControlConfig: config => ({
+    ...config,
+    l10nId: isTRREnabledMode(Services.dns.currentTrrMode)
+      ? "preferences-doh-advanced-button-on"
+      : "preferences-doh-advanced-button-off",
+  }),
   onUserClick(e) {
     e.preventDefault();
     gotoPref("paneDnsOverHttps");
@@ -3411,10 +3429,7 @@ Preferences.addSetting({
     let l10nId = "preferences-doh-overview-off";
     if (deps.dohMode.value == Ci.nsIDNSService.MODE_NATIVEONLY) {
       l10nId = "preferences-doh-overview-default";
-    } else if (
-      deps.dohMode.value == Ci.nsIDNSService.MODE_TRRFIRST ||
-      deps.dohMode.value == Ci.nsIDNSService.MODE_TRRONLY
-    ) {
+    } else if (isTRREnabledMode(deps.dohMode.value)) {
       l10nId = "preferences-doh-overview-custom";
     }
     return {
@@ -3424,14 +3439,145 @@ Preferences.addSetting({
   },
 });
 
+const DOH_HEURISTIC_REASONS = {
+  google: { l10nId: "preferences-doh-heuristic-google" },
+  youtube: { l10nId: "preferences-doh-heuristic-youtube" },
+  zscalerCanary: { l10nId: "preferences-doh-heuristic-zscaler-canary" },
+  canary: {
+    l10nId: "preferences-doh-heuristic-canary",
+    supportPage: "doh-status",
+  },
+  browserParent: {
+    l10nId: "preferences-doh-heuristic-browser-parent",
+    supportPage: "doh-status",
+  },
+  policy: {
+    l10nId: "preferences-doh-heuristic-policy",
+    supportPage: "managed-browser-firefox",
+  },
+  vpn: { l10nId: "preferences-doh-heuristic-vpn", supportPage: "doh-status" },
+  proxy: {
+    l10nId: "preferences-doh-heuristic-proxy",
+    supportPage: "prefs-connection-settings",
+  },
+  nrpt: { l10nId: "preferences-doh-heuristic-nrpt" },
+};
+
+/**
+ * @param {{l10nId: string, supportPage?: string}} reason
+ * @returns {object} A list item option for the status box.
+ */
+function dohOffReasonListItem({ l10nId, supportPage }) {
+  let options = [{ control: "span", l10nId }];
+  if (supportPage) {
+    options.push(
+      { control: "span", controlAttrs: { ".textContent": " " } },
+      {
+        control: "a",
+        controlAttrs: { is: "moz-support-link", "support-page": supportPage },
+      }
+    );
+  }
+  return { control: "li", options };
+}
+
+/**
+ * @param {number} mode The effective TRR mode, not 2 or 3.
+ * @returns {?object[]} The reasons DoH is off, or null if none is known.
+ */
+function getDoHOffReasons(mode) {
+  let { reason, trippedHeuristics } = lazy.DoHController.offReason;
+  if (reason == "policyDisabled") {
+    return [DOH_HEURISTIC_REASONS.policy];
+  }
+  if (mode == Ci.nsIDNSService.MODE_TRROFF) {
+    return [{ l10nId: "preferences-doh-off-reason-user" }];
+  }
+  switch (reason) {
+    case "rollback": {
+      let region = Services.prefs.getStringPref("doh-rollout.home-region", "");
+      if (!region) {
+        return [{ l10nId: "preferences-doh-off-reason-region-unknown" }];
+      }
+      return [
+        {
+          l10nId: "preferences-doh-off-reason-region",
+          l10nArgs: {
+            region: new Intl.DisplayNames(undefined, { type: "region" }).of(
+              region
+            ),
+          },
+        },
+      ];
+    }
+    case "manuallyDisabled":
+      return [{ l10nId: "preferences-doh-off-reason-manual" }];
+    case "incomplete":
+      return [{ l10nId: "preferences-doh-off-reason-pending" }];
+    case "disabled": {
+      let reasons = trippedHeuristics
+        .map(heuristic => DOH_HEURISTIC_REASONS[heuristic])
+        .filter(Boolean);
+      return reasons.length ? reasons : null;
+    }
+  }
+  return null;
+}
+
+/**
+ * @param {object[]} reasons The reasons DoH is off.
+ * @returns {object} The status box config showing the reason as the message,
+ *   or a list of them.
+ */
+function dohOffReasonsConfig(reasons) {
+  if (reasons.length == 1) {
+    let [{ l10nId, l10nArgs = {}, supportPage = "" }] = reasons;
+    return {
+      supportPage,
+      options: [{ control: "span", slot: "message", l10nId, l10nArgs }],
+    };
+  }
+  return {
+    options: [
+      {
+        control: "ul",
+        slot: "message",
+        options: reasons.map(dohOffReasonListItem),
+      },
+    ],
+  };
+}
+
 Preferences.addSetting({
   id: "dohStatusBox",
   deps: ["dohMode", "dohURL"],
+  setup(emitChange) {
+    Services.obs.addObserver(emitChange, "doh:off-reason-changed");
+    return () =>
+      Services.obs.removeObserver(emitChange, "doh:off-reason-changed");
+  },
   getControlConfig: config => {
     let l10nId = "preferences-doh-status-item-off";
     let l10nArgs = {};
     let supportPage = "";
     let controlAttrs = { type: "info" };
+    // Clears a previous list of reasons.
+    let options;
+
+    let mode = Services.dns.currentTrrMode;
+    if (!isTRREnabledMode(mode)) {
+      let reasons = getDoHOffReasons(mode);
+      if (reasons) {
+        return {
+          ...config,
+          l10nId: "preferences-doh-status-item-off-reasons",
+          l10nArgs,
+          supportPage,
+          controlAttrs,
+          ...dohOffReasonsConfig(reasons),
+        };
+      }
+    }
 
     let trrURI = Services.dns.currentTrrURI;
     let hostname = URL.parse(trrURI)?.hostname;
@@ -3457,10 +3603,8 @@ Preferences.addSetting({
       }
     }
 
-    let mode = Services.dns.currentTrrMode;
     if (
-      (mode == Ci.nsIDNSService.MODE_TRRFIRST ||
-        mode == Ci.nsIDNSService.MODE_TRRONLY) &&
+      isTRREnabledMode(mode) &&
       lazy.gParentalControlsService?.parentalControlsEnabled
     ) {
       l10nId = "preferences-doh-status-item-not-active";
@@ -3473,10 +3617,7 @@ Preferences.addSetting({
       };
     } else {
       let confirmationState = Services.dns.currentTrrConfirmationState;
-      if (
-        mode != Ci.nsIDNSService.MODE_TRRFIRST &&
-        mode != Ci.nsIDNSService.MODE_TRRONLY
-      ) {
+      if (!isTRREnabledMode(mode)) {
         l10nId = "preferences-doh-status-item-off";
       } else if (
         confirmationState == Ci.nsIDNSService.CONFIRM_TRYING_OK ||
@@ -3531,6 +3672,7 @@ Preferences.addSetting({
       l10nArgs,
       supportPage,
       controlAttrs,
+      options,
     };
   },
 });
@@ -3602,10 +3744,7 @@ Preferences.addSetting({
     // When the mode is set to 2 or 3, we need to check if network.trr.uri is a empty string.
     // In this case, we need to update network.trr.uri to default to fallbackProviderURI.
     // This occurs when the mode is previously set to 0 (Default Protection).
-    if (
-      deps.dohMode.value == Ci.nsIDNSService.MODE_TRRFIRST ||
-      deps.dohMode.value == Ci.nsIDNSService.MODE_TRRONLY
-    ) {
+    if (isTRREnabledMode(deps.dohMode.value)) {
       if (!deps.dohURL.value) {
         deps.dohURL.value =
           lazy.DoHConfigController.currentConfig.fallbackProviderURI;

@@ -2021,8 +2021,13 @@ preferences-doh-overview-off =
     .label = Off
     .description = Use your default DNS resolver.
 
-preferences-doh-advanced-button =
+preferences-doh-advanced-button-on =
     .label = Advanced settings
+    .description = DNS over HTTPS is on.
+
+preferences-doh-advanced-button-off =
+    .label = Advanced settings
+    .description = DNS over HTTPS is off.
 
 preferences-doh-advanced-section =
     .label = Advanced settings
@@ -2049,6 +2054,18 @@ preferences-doh-fallback-label =
 
 preferences-doh-status-item-off =
     .message = DNS over HTTPS is off
+
+# The message below this heading is one or more preferences-doh-off-reason-* or preferences-doh-heuristic-* sentences.
+preferences-doh-status-item-off-reasons =
+    .heading = DNS over HTTPS is off
+
+# Variables:
+#   $region (string) - The localized name of the region DNS over HTTPS used for this decision, for example Germany.
+preferences-doh-off-reason-region = Automatic DNS over HTTPS isn’t available in { $region } yet.
+preferences-doh-off-reason-region-unknown = { -brand-short-name } couldn’t determine your region.
+preferences-doh-off-reason-user = You selected Off below.
+preferences-doh-off-reason-manual = A preference in about:config overrides the automatic setting.
+preferences-doh-off-reason-pending = { -brand-short-name } is still checking your network.
 
 # Variables:
 #   $reason (string) - A string representation of the reason DoH is not active. For example NS_ERROR_UNKNOWN_HOST or TRR_RCODE_FAIL.
@@ -2091,6 +2108,20 @@ preferences-doh-custom-provider-label =
 
 preferences-doh-header2 =
   .heading = DNS over HTTPS
+
+## Network conditions that keep DNS over HTTPS off, shown in the message of
+## preferences-doh-status-item-off-reasons.
+
+preferences-doh-heuristic-google = Your network enforces Google SafeSearch.
+preferences-doh-heuristic-youtube = Your network enforces YouTube Restricted Mode.
+preferences-doh-heuristic-zscaler-canary = Your network uses Zscaler Shift.
+preferences-doh-heuristic-canary = Your network asked { -brand-short-name } not to use DNS over HTTPS.
+preferences-doh-heuristic-browser-parent = Parental controls are on.
+preferences-doh-heuristic-policy = { -brand-short-name } is managed by your organization.
+preferences-doh-heuristic-vpn = A VPN is in use.
+preferences-doh-heuristic-proxy = A proxy is in use.
+# NRPT is the Windows Name Resolution Policy Table.
+preferences-doh-heuristic-nrpt = Your system has Name Resolution Policy Table rules.
 
 ## Connection and software security section
 
