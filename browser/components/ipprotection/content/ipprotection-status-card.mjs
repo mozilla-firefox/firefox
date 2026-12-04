@@ -119,8 +119,7 @@ export default class IPProtectionStatusCard extends MozLitElement {
 
     if (this.isActivating) {
       type = "connecting";
-      headerL10nId = "ipprotection-connection-status-connecting-1";
-      buttonL10nId = "ipprotection-button-connecting";
+      headerL10nId = "ipprotection-connection-status-trying-again-title-1";
       iconSrc =
         "chrome://browser/content/ipprotection/assets/states/ipprotection-loading.svg";
       buttonDisabled = true;
