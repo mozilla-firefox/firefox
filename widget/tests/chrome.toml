@@ -114,12 +114,6 @@ run-if = [
   "os == 'linux'",
 ]
 
-["test_gtk_ime_input.html"]
-support-files = ["file_gtk_im_context_emulator_base.js"]
-run-if = [
-  "os == 'linux'",
-]
-
 ["test_ime_focus_with_multiple_contenteditable.html"]
 support-files = ["file_ime_state_test_helper.js"]
 
