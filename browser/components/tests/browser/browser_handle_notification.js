@@ -133,6 +133,35 @@ add_task(async function test_site_action_named_snooze() {
   assertClickTelemetry("action-button", "unknown");
 });
 
+add_task(async function test_site_action_named_disable_when_closed() {
+  Services.fog.testResetFOG();
+
+  let stub = stubHelperStop();
+  await SpecialPowers.pushPrefEnv({ set: [[ENABLED_PREF, true]] });
+
+  let newTabPromise = BrowserTestUtils.waitForNewTab(
+    gBrowser,
+    "https://example.com/"
+  );
+
+  simulateNotificationClickWithExistingWindow({
+    action: "disableWhenClosed",
+    origin: "https://example.com",
+  });
+
+  let newTab = await newTabPromise;
+  ok(newTab, "The site tab should be opened.");
+  BrowserTestUtils.removeTab(newTab);
+
+  ok(Services.prefs.getBoolPref(ENABLED_PREF), "The pref should stay on.");
+  ok(!stub.called, "The helper should not be stopped.");
+
+  assertClickTelemetry("action-button", "unknown");
+
+  stub.restore();
+  await SpecialPowers.popPrefEnv();
+});
+
 // launchUrl was used pre-140, we can remove it when we are confident enough
 // that there's no old notification with launchUrl lying around anymore
 add_task(async function test_legacy_launchUrl() {
@@ -328,6 +357,114 @@ add_task(async function test_settings_initial_load() {
   controller.abort();
 
   assertClickTelemetry("settings", "closed");
+});
+
+const ENABLED_PREF = "app.backgroundNotifications.helper.enabled";
+
+function stubHelperStop() {
+  let { PushNotificationHelper } = ChromeUtils.importESModule(
+    "resource://gre/modules/PushNotificationHelper.sys.mjs"
+  );
+  let { sinon } = ChromeUtils.importESModule(
+    "resource://testing-common/Sinon.sys.mjs"
+  );
+  let stub = sinon.stub(PushNotificationHelper, "stop");
+  registerCleanupFunction(() => stub.restore());
+  return stub;
+}
+
+add_task(async function test_disable_when_closed() {
+  Services.fog.testResetFOG();
+
+  let stub = stubHelperStop();
+  await SpecialPowers.pushPrefEnv({ set: [[ENABLED_PREF, true]] });
+
+  let principal =
+    Services.scriptSecurityManager.createContentPrincipalFromOrigin(
+      "https://example.com"
+    );
+  Services.perms.addFromPrincipal(
+    principal,
+    "desktop-notification",
+    Services.perms.ALLOW_ACTION
+  );
+  registerCleanupFunction(() =>
+    Services.perms.removeFromPrincipal(principal, "desktop-notification")
+  );
+
+  let tabCount = gBrowser.tabs.length;
+  let settingsTabPromise = BrowserTestUtils.waitForNewTab(
+    gBrowser,
+    SETTINGS_URL
+  );
+
+  simulateNotificationClickWithExistingWindow({
+    menuAction: "disableWhenClosed",
+    origin: "https://example.com",
+  });
+
+  let settingsTab = await settingsTabPromise;
+  ok(settingsTab, "Settings tab should be opened.");
+  is(gBrowser.tabs.length, tabCount + 1, "Only the settings tab should open.");
+  BrowserTestUtils.removeTab(settingsTab);
+
+  ok(
+    !Services.prefs.getBoolPref(ENABLED_PREF),
+    "The pref should be turned off."
+  );
+  is(
+    Services.perms.testPermissionFromPrincipal(
+      principal,
+      "desktop-notification"
+    ),
+    Services.perms.ALLOW_ACTION,
+    "The notification permission should not change."
+  );
+
+  assertClickTelemetry("disable-when-closed", "unknown");
+
+  stub.restore();
+  await SpecialPowers.popPrefEnv();
+});
+
+add_task(async function test_disable_when_closed_initial_load() {
+  Services.fog.testResetFOG();
+
+  let stub = stubHelperStop();
+  await SpecialPowers.pushPrefEnv({ set: [[ENABLED_PREF, true]] });
+
+  let controller = new AbortController();
+  let { signal } = controller;
+
+  BrowserTestUtils.concealWindow(window, { signal });
+
+  let newWinPromise = BrowserTestUtils.waitForNewWindow();
+
+  simulateNotificationClickWithNewWindow({
+    menuAction: "disableWhenClosed",
+    origin: "https://example.com",
+  });
+
+  let newWin = await newWinPromise;
+  ok(newWin, "New window should be opened.");
+
+  await TestUtils.waitForCondition(
+    () => findTab(newWin, SETTINGS_URL),
+    "Settings page should be opened in the new window."
+  );
+  ok(!findTab(newWin, "https://example.com/"), "No site tab should open.");
+  ok(
+    !Services.prefs.getBoolPref(ENABLED_PREF),
+    "The pref should be turned off."
+  );
+  await BrowserTestUtils.closeWindow(newWin);
+
+  controller.abort();
+
+  assertClickTelemetry("disable-when-closed", "closed");
+
+  stub.restore();
+  await SpecialPowers.popPrefEnv();
 });
 
 add_task(async function test_disable_initial_load() {

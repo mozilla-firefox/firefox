@@ -106,7 +106,9 @@ web_notification:
         description: Category of the site that triggered the notification
         type: string
       action:
-        description: How this click happened
+        description: >
+          How this click happened. One of `body`, `action-button`, `settings`,
+          `disable` or `disable-when-closed`.
         type: string
       app_state_before_click:
         description: >
@@ -121,9 +123,13 @@ web_notification:
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2046221
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2082836
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2098183
     data_reviews:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2046221
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2082836
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2098183
+    data_sensitivity:
+      - interaction
     notification_emails:
       - krosylight@mozilla.com
     expires: 189

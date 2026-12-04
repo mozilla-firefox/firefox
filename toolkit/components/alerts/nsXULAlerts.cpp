@@ -96,6 +96,13 @@ NS_IMETHODIMP nsXULAlertCallbacks::OnAlertDisable() {
   return mCallbacks->OnAlertDisable();
 }
 
+NS_IMETHODIMP nsXULAlertCallbacks::OnAlertDisableWhenClosed() {
+  if (!mCallbacks) {
+    return NS_OK;
+  }
+  return mCallbacks->OnAlertDisableWhenClosed();
+}
+
 // We don't cycle collect nsXULAlerts since gXULAlerts will keep the instance
 // alive till shutdown anyway.
 NS_IMPL_ISUPPORTS(nsXULAlerts, nsIAlertsService, nsIAlertsDoNotDisturb)

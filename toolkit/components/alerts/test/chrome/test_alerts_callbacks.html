@@ -44,6 +44,9 @@ var callbacks = {
   onAlertDisable() {
     ok(false, "Did someone disable the notification while running mochitests? (Please don't.)");
   },
+  onAlertDisableWhenClosed() {
+    ok(false, "Did someone disable notifications when closed during mochitests? (Please don't.)");
+  },
 };
 
 function runTest() {

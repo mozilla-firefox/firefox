@@ -17434,6 +17434,8 @@ interface nsIAlertCallbacks extends nsISupports, Enums<typeof nsIAlertCallbacks_
   onAlertSettings(): void;
   /** <!-- binding_to(idl, method, XPIDL_nsIAlertCallbacks_onAlertDisable) --> */
   onAlertDisable(): void;
+  /** <!-- binding_to(idl, method, XPIDL_nsIAlertCallbacks_onAlertDisableWhenClosed) --> */
+  onAlertDisableWhenClosed(): void;
 }
 
 /** <!-- binding_to(idl, interface_name, XPIDL_nsIAlertsService) --> */

@@ -1475,6 +1475,9 @@ function recordUntrackedNotificationClick(
     case "snooze":
       actionType = "disable";
       break;
+    case "disableWhenClosed":
+      actionType = "disable-when-closed";
+      break;
     default:
       actionType = "action-button";
   }
@@ -1662,7 +1665,11 @@ nsDefaultCommandLineHandler.prototype = {
       // The user clicked an item of the toast's "..." menu while Firefox was
       // closed. Handle it here because respondOnClick ignores actions that
       // the site did not declare, so it would only open the site
-      if (menuAction == "snooze" || menuAction == "settings") {
+      if (
+        menuAction == "snooze" ||
+        menuAction == "settings" ||
+        menuAction == "disableWhenClosed"
+      ) {
         // Windows removes the toast after the click, so remove it from
         // the notification storage too
         Cc[
@@ -1681,7 +1688,9 @@ nsDefaultCommandLineHandler.prototype = {
         }
         Services.obs.notifyObservers(
           originPrincipal,
-          "notifications-open-settings"
+          menuAction == "disableWhenClosed"
+            ? "notifications-disable-when-closed"
+            : "notifications-open-settings"
         );
         return;
       }
