@@ -2822,10 +2822,14 @@ nsresult nsHttpTransaction::HandleContentStart() {
         // we only support the "chunked" transfer encoding right now.
         // HTTP/2 and HTTP/3 drop or reject Transfer-Encoding response headers.
         MOZ_DIAGNOSTIC_ASSERT(mConnection->Version() < HttpVersion::v2_0);
-        bool requireCRLF = StaticPrefs::network_http_chunked_require_crlf() &&
-                           mConnInfo->UsingHttpProxy() &&
-                           !mConnInfo->UsingConnect();
-        mChunkedDecoder = new nsHttpChunkedDecoder(requireCRLF);
+        bool proxied =
+            mConnInfo->UsingHttpProxy() && !mConnInfo->UsingConnect();
+        bool requireCRLF =
+            StaticPrefs::network_http_chunked_require_crlf() && proxied;
+        mChunkedDecoder = new nsHttpChunkedDecoder(
+            proxied ? nsHttpChunkedDecoder::Connection::Proxied
+                    : nsHttpChunkedDecoder::Connection::Direct,
+            requireCRLF);
         LOG(("nsHttpTransaction %p chunked decoder created\n", this));
         // Ignore server specified Content-Length.
         if (mContentLength != int64_t(-1)) {

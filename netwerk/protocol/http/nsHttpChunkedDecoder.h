@@ -19,9 +19,13 @@ class nsHttpChunkedDecoder {
   // the LF.
   static constexpr uint32_t kMaxLineLength = 16 * 1024;
 
+  // Whether the response came through an HTTP or HTTPS proxy without CONNECT.
+  // Only used for telemetry.
+  enum class Connection { Direct, Proxied };
+
   // aRequireCRLF: reject chunked lines that are not terminated by CRLF.
-  explicit nsHttpChunkedDecoder(bool aRequireCRLF)
-      : mRequireCRLF(aRequireCRLF) {}
+  nsHttpChunkedDecoder(Connection aConnection, bool aRequireCRLF)
+      : mConnection(aConnection), mRequireCRLF(aRequireCRLF) {}
   ~nsHttpChunkedDecoder() = default;
 
   bool ReachedEOF() { return mReachedEOF; }
@@ -47,6 +51,8 @@ class nsHttpChunkedDecoder {
   // rejects control characters in chunk extensions.
   static Maybe<uint32_t> ParseChunkSize(const nsACString& aLine, bool aStrict);
 
+  void RecordLineEndings();
+
  private:
   UniquePtr<nsHttpHeaderArray> mTrailers;
   uint32_t mChunkRemaining{0};
@@ -55,6 +61,8 @@ class nsHttpChunkedDecoder {
   bool mWaitEOF{false};
   // The current chunk-data has been read and its CRLF is expected next.
   bool mWaitChunkDataEnd{false};
+  bool mSawBareLF{false};
+  const Connection mConnection;
   const bool mRequireCRLF;
 };
 

@@ -557,6 +557,8 @@ skip-if = [
 
 ["test_channel_priority.js"]
 
+["test_chunked_framing_telemetry.js"]
+
 ["test_chunked_responses.js"]
 prefs = ["security.allow_eval_with_system_principal=true"]
 
