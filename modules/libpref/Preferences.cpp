@@ -4668,13 +4668,23 @@ void PreferencesImpl::SetupTelemetryPref() {
 #endif  // MOZ_WIDGET_ANDROID
 
 /* static */
-already_AddRefed<Preferences> Preferences::GetInstanceForService() {
+already_AddRefed<Preferences> Preferences::GetInstanceForService(
+    nsresult* aRv /* = nullptr*/) {
   if (sPreferences) {
+    if (aRv) {
+      *aRv = NS_OK;
+    }
     return do_AddRef(sPreferences);
   }
 
   if (sShutdown) {
+    if (aRv) {
+      *aRv = NS_ERROR_NOT_AVAILABLE;
+    }
     return nullptr;
+  }
+  if (aRv) {
+    *aRv = NS_OK;
   }
 
   sPreferences = new Preferences();
@@ -4695,6 +4705,9 @@ already_AddRefed<Preferences> Preferences::GetInstanceForService() {
 
   nsresult rv = PreferencesImpl::InitInitialObjects(/* isStartup */ true);
   if (NS_FAILED(rv)) {
+    if (aRv) {
+      *aRv = rv;
+    }
     sPreferences = nullptr;
     return nullptr;
   }
@@ -4721,6 +4734,9 @@ already_AddRefed<Preferences> Preferences::GetInstanceForService() {
     nsCOMPtr<nsIObserverService> observerService =
         services::GetObserverService();
     if (!observerService) {
+      if (aRv) {
+        *aRv = NS_ERROR_FAILURE;
+      }
       sPreferences = nullptr;
       return nullptr;
     }
@@ -4734,6 +4750,9 @@ already_AddRefed<Preferences> Preferences::GetInstanceForService() {
                                  true);
 
     if (NS_FAILED(rv)) {
+      if (aRv) {
+        *aRv = rv;
+      }
       sPreferences = nullptr;
       return nullptr;
     }
@@ -6156,16 +6175,18 @@ nsresult PreferencesImpl::InitInitialObjects(bool aIsStartup) {
     // Load jar:$gre/omni.jar!/greprefs.js.
     rv = pref_ReadPrefFromJar(jarReader, "greprefs.js");
 #endif
-    NS_ENSURE_SUCCESS(rv, rv);
+    // Failures to read from the omnijar must return NS_ERROR_OMNIJAR_CORRUPT;
+    // see Preferences::GetInitResult().
+    NS_ENSURE_SUCCESS(rv, NS_ERROR_OMNIJAR_CORRUPT);
 
     // Load jar:$gre/omni.jar!/defaults/pref/*.js.
     rv = pref_ReadDefaultPrefs(jarReader, "defaults/pref/*.js$");
-    NS_ENSURE_SUCCESS(rv, rv);
+    NS_ENSURE_SUCCESS(rv, NS_ERROR_OMNIJAR_CORRUPT);
 
 #ifdef MOZ_BACKGROUNDTASKS
     if (BackgroundTasks::IsBackgroundTaskMode()) {
       rv = pref_ReadDefaultPrefs(jarReader, "defaults/backgroundtasks/*.js$");
-      NS_ENSURE_SUCCESS(rv, rv);
+      NS_ENSURE_SUCCESS(rv, NS_ERROR_OMNIJAR_CORRUPT);
     }
 #endif
   } else {
@@ -6230,7 +6251,7 @@ nsresult PreferencesImpl::InitInitialObjects(bool aIsStartup) {
   if (appJarReader) {
     rv = appJarReader->FindInit("defaults/preferences/*.js$",
                                 getter_Transfers(find));
-    NS_ENSURE_SUCCESS(rv, rv);
+    NS_ENSURE_SUCCESS(rv, NS_ERROR_OMNIJAR_CORRUPT);
     prefEntries.Clear();
     while (NS_SUCCEEDED(find->FindNext(&entryName, &entryNameLen))) {
       prefEntries.AppendElement(Substring(entryName, entryNameLen));
@@ -6247,7 +6268,7 @@ nsresult PreferencesImpl::InitInitialObjects(bool aIsStartup) {
     if (BackgroundTasks::IsBackgroundTaskMode()) {
       rv = appJarReader->FindInit("defaults/backgroundtasks/*.js$",
                                   getter_Transfers(find));
-      NS_ENSURE_SUCCESS(rv, rv);
+      NS_ENSURE_SUCCESS(rv, NS_ERROR_OMNIJAR_CORRUPT);
       prefEntries.Clear();
       while (NS_SUCCEEDED(find->FindNext(&entryName, &entryNameLen))) {
         prefEntries.AppendElement(Substring(entryName, entryNameLen));

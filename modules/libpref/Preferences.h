@@ -111,7 +111,13 @@ class Preferences final : public nsIPrefService,
   static void FinishInitializingUserPrefs();
 
   // Returns the singleton instance which is addreffed.
-  static already_AddRefed<Preferences> GetInstanceForService();
+  // If passed in, aRv is set to why this failed to initialize
+  // the service, or NS_OK if it succeeded or wasn't attempted. A failure to
+  // read the default prefs from the omnijar is always reported as
+  // NS_ERROR_OMNIJAR_CORRUPT, and startup relies on this to decide whether to
+  // tell the user that the installation is damaged.
+  static already_AddRefed<Preferences> GetInstanceForService(
+      nsresult* aRv = nullptr);
 
   // Finallizes global members.
   static void Shutdown();
