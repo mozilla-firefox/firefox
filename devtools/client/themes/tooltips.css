@@ -324,7 +324,7 @@ strong {
 }
 
 /* stylelint-disable-next-line stylelint-plugin-mozilla/no-has-selector */
-.tooltip-container[type="doorhanger"] > .tooltip-panel:has(.devtools-tooltip-css-explainers) {
+.tooltip-container[type="arrow"] > .tooltip-panel:has(.devtools-tooltip-css-explainers) {
   --max-tooltip-width: 600px;
   max-width: var(--max-tooltip-width);
 }

@@ -421,6 +421,29 @@ class TooltipsOverlay {
       return true;
     }
 
+    if (type === TOOLTIP_CSS_EXPLAINERS) {
+      const tooltipAnchorEl = target.hasAttribute("data-length-expression")
+        ? target
+        : target.closest(
+            "[data-function-expression]:has(.css-explainers-function-name)"
+          );
+      if (!tooltipAnchorEl) {
+        return false;
+      }
+
+      if (!this.#cssExplainersTooltipHelper) {
+        this.#cssExplainersTooltipHelper = new CssExplainersTooltipHelper();
+      }
+
+      await this.#cssExplainersTooltipHelper.setContent(
+        nodeInfo.value,
+        this.getTooltip("previewTooltip")
+      );
+
+      this.sendOpenScalarToTelemetry(type);
+      return tooltipAnchorEl;
+    }
+
     return false;
   };
 
@@ -514,29 +537,6 @@ class TooltipsOverlay {
       // to the condition element as we're using the .tooltip-anchor class to style the
       // condition when showing the tooltip
       return conditionEl;
-    }
-
-    if (type === TOOLTIP_CSS_EXPLAINERS) {
-      const tooltipAnchorEl = target.hasAttribute("data-length-expression")
-        ? target
-        : target.closest(
-            "[data-function-expression]:has(.css-explainers-function-name)"
-          );
-      if (!tooltipAnchorEl) {
-        return false;
-      }
-
-      if (!this.#cssExplainersTooltipHelper) {
-        this.#cssExplainersTooltipHelper = new CssExplainersTooltipHelper();
-      }
-
-      await this.#cssExplainersTooltipHelper.setContent(
-        nodeInfo.value,
-        this.getTooltip("interactiveTooltip")
-      );
-
-      this.sendOpenScalarToTelemetry(type);
-      return tooltipAnchorEl;
     }
 
     if (type === TOOLTIP_CSS_SELECTOR_WARNINGS) {

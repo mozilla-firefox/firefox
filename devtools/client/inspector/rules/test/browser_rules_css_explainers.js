@@ -687,7 +687,7 @@ async function assertCssExplainersTooltip({
   // Ensure that the element can be targetted from EventUtils.
   el.scrollIntoView();
 
-  const tooltip = view.tooltips.getTooltip("interactiveTooltip");
+  const tooltip = view.tooltips.getTooltip("previewTooltip");
   const onTooltipReady = tooltip.once("shown");
 
   // We can't use synthesizeMouse(AtCenter) as it's using the element bounding client rect
