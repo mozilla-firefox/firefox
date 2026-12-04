@@ -276,6 +276,35 @@ with Files("**/*.m", "**/*.mm"):
 with Files("**/gtest/**"):
     SCHEDULES.exclusive = ["gtest"]
 
+with Files(
+    ".agents/**",
+    ".arcconfig",
+    ".claude/**",
+    ".codex/**",
+    ".editorconfig",
+    ".git-blame-ignore-revs",
+    ".github/**",
+    ".gitignore",
+    ".hg-annotate-ignore-revs",
+    ".hgignore",
+    ".hgtags",
+    ".idea/**",
+    ".lando.ini",
+    ".lldbinit",
+    ".mailmap",
+    ".mcp.json",
+    ".trackerignore",
+    ".vscode/**",
+    ".watchmanconfig",
+    ".ycm_extra_conf.py",
+    ".zed/**",
+    "**/AGENTS.md",
+    "**/CLAUDE.md",
+    "mots.yaml",
+    "review-context.toml",
+):
+    SCHEDULES.exclusive = []
+
 CONFIGURE_SUBST_FILES += [
     "config/autoconf.mk",
     "config/emptyvars.mk",
