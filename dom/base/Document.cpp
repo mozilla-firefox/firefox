@@ -13317,6 +13317,9 @@ void Document::OnPageHide(bool aPersisted, EventTarget* aDispatchStartTarget,
     PictureInPictureService::DispatchExitPictureInPictureRunnable(nullptr,
                                                                   element);
   }
+
+  // Perform a microtask checkpoint at the end of this method
+  nsAutoMicroTask mt;
 }
 
 void Document::WillRemoveRoot() {
