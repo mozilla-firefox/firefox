@@ -31,10 +31,8 @@ const { AppConstants } = ChromeUtils.importESModule(
   "resource://gre/modules/AppConstants.sys.mjs"
 );
 
-// FaultyServer listens on a fixed port (TLSServer.cpp LISTEN_PORT) and
-// matches behavior by SNI; these hostnames trigger the resumption-time
-// alerts we want to exercise.
-const kAltPort = 8443;
+// FaultyServer matches behavior by SNI; these hostnames trigger the
+// resumption-time alerts we want to exercise.
 const kIllegalParameterHost = "illegal-parameter-on-resume.example.com";
 const kDecryptErrorHost = "decrypt-error-on-resume.example.com";
 // URL port used by test channels. Nothing must be listening here so a
@@ -65,7 +63,7 @@ async function registerHTTPSRR(host) {
             name: host,
             values: [
               { key: "alpn", value: "h2" },
-              { key: "port", value: kAltPort },
+              { key: "port", value: gTLSServerPort },
             ],
           },
         },

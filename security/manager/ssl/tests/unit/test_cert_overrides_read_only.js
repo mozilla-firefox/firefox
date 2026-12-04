@@ -15,7 +15,13 @@ function add_read_only_cert_override(aHost, aSecurityInfo) {
   ].getService(Ci.nsICertOverrideService);
   // Setting the last argument to false here ensures that we attempt to store a
   // permanent override (which is what was failing in bug 1427273).
-  certOverrideService.rememberValidityOverride(aHost, 8443, {}, cert, false);
+  certOverrideService.rememberValidityOverride(
+    aHost,
+    gTLSServerPort,
+    {},
+    cert,
+    false
+  );
 }
 
 // Given a host and an expected error code, tests that an initial connection to

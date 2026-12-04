@@ -135,7 +135,7 @@ function fetchExpect200(url) {
 
 async function runHandshakeThenResume(host) {
   Services.prefs.setCharPref("network.dns.localDomains", host);
-  const url = `https://${host}:8443/`;
+  const url = `https://${host}:${gTLSServerPort}/`;
 
   resetCounts();
 
@@ -191,7 +191,7 @@ add_task(
 );
 
 // Reverse TCP proxy that listens on ::1 and 127.0.0.1 at the same
-// port and forwards raw bytes to the TLS server on 127.0.0.1:8443.
+// port and forwards raw bytes to the TLS server on 127.0.0.1.
 // Each family can be artificially delayed so HE picks a specific
 // winner in the 0-RTT resumption race. TLS is not terminated — the
 // ClientHello's SNI and early data pass through intact, so the
@@ -218,7 +218,7 @@ async function startFamilyDelayProxy(node, ipv6DelayMs, ipv4DelayMs) {
             try { clientSocket.destroy(); } catch(e) {}
             return;
           }
-          const backendSocket = net.connect(8443, "127.0.0.1", () => {
+          const backendSocket = net.connect(${gTLSServerPort}, "127.0.0.1", () => {
             for (const chunk of buffered) {
               backendSocket.write(chunk);
             }

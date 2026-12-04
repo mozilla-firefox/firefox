@@ -610,8 +610,6 @@ async function asyncConnectTo(
   /* optional */ aOriginAttributes = undefined,
   /* optional */ aEchConfig = undefined
 ) {
-  const REMOTE_PORT = 8443;
-
   function Connection(host) {
     this.host = host;
     this.thread = Services.tm.currentThread;
@@ -622,7 +620,7 @@ async function asyncConnectTo(
     this.transport = sts.createTransport(
       ["ssl"],
       host,
-      REMOTE_PORT,
+      gTLSServerPort,
       null,
       null
     );
@@ -757,6 +755,9 @@ function getCertDirCopy(certsPath) {
   return copy;
 }
 
+// The port of the server started by asyncStartTLSTestServer.
+var gTLSServerPort;
+
 async function asyncStartTLSTestServer(
   serverBinName,
   certsPath,
@@ -770,21 +771,21 @@ async function asyncStartTLSTestServer(
     addCertFromFile(certdb, `${certsPath}/test-ca.pem`, "CTu,u,u");
   }
 
-  const CALLBACK_PORT = 8444;
-
   let greBinDir = Services.dirsvc.get("GreBinD", Ci.nsIFile);
   Services.env.set("DYLD_LIBRARY_PATH", greBinDir.path);
   // TODO(bug 1107794): Android libraries are in /data/local/xpcb, but "GreBinD"
   // does not return this path on Android, so hard code it here.
   Services.env.set("LD_LIBRARY_PATH", greBinDir.path + ":/data/local/xpcb");
   Services.env.set("MOZ_TLS_SERVER_DEBUG_LEVEL", "3");
-  Services.env.set("MOZ_TLS_SERVER_CALLBACK_PORT", CALLBACK_PORT);
 
   let httpServer = new HttpServer();
   let serverReady = new Promise(resolve => {
     httpServer.registerPathHandler(
       "/",
       function handleServerCallback(aRequest, aResponse) {
+        gTLSServerPort = parseInt(
+          new URLSearchParams(aRequest.queryString).get("port")
+        );
         aResponse.setStatusLine(aRequest.httpVersion, 200, "OK");
         aResponse.setHeader("Content-Type", "text/plain");
         let responseBody = "OK!";
@@ -794,8 +795,12 @@ async function asyncStartTLSTestServer(
         });
       }
     );
-    httpServer.start(CALLBACK_PORT);
+    httpServer.start(-1);
   });
+  Services.env.set(
+    "MOZ_TLS_SERVER_CALLBACK_PORT",
+    httpServer.identity.primaryPort
+  );
 
   let serverBin = _getBinaryUtil(serverBinName);
   let process = Cc["@mozilla.org/process/util;1"].createInstance(Ci.nsIProcess);
@@ -1005,7 +1010,13 @@ function add_cert_override(aHost, aSecurityInfo) {
   let certOverrideService = Cc[
     "@mozilla.org/security/certoverride;1"
   ].getService(Ci.nsICertOverrideService);
-  certOverrideService.rememberValidityOverride(aHost, 8443, {}, cert, true);
+  certOverrideService.rememberValidityOverride(
+    aHost,
+    gTLSServerPort,
+    {},
+    cert,
+    true
+  );
 }
 
 // Given a host and an expected error code, tests that an initial connection to
@@ -1054,7 +1065,13 @@ function attempt_adding_cert_override(aHost, aSecurityInfo) {
     let certOverrideService = Cc[
       "@mozilla.org/security/certoverride;1"
     ].getService(Ci.nsICertOverrideService);
-    certOverrideService.rememberValidityOverride(aHost, 8443, {}, cert, true);
+    certOverrideService.rememberValidityOverride(
+      aHost,
+      gTLSServerPort,
+      {},
+      cert,
+      true
+    );
   }
 }
 

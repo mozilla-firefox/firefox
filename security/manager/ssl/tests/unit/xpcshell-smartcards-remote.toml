@@ -22,7 +22,6 @@ run-if = ["os != 'linux'"]
 ["test_pkcs11_moduleDB.js"]
 
 ["test_pkcs11_module_client_auth.js"]
-run-sequentially = ["true"] # hardcoded ports
 skip-if = [
   "msix", # Bug 1809477
 ]

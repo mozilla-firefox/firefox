@@ -4,7 +4,6 @@
 
 import os
 import shutil
-import socket
 import subprocess
 import sys
 import tempfile
@@ -12,6 +11,7 @@ import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
 
 from marionette_harness import MarionetteTestCase
 
@@ -20,7 +20,6 @@ sys.path.append(os.path.dirname(__file__))
 
 from ssl_tokens_cache_mixin import SSLTokensCacheMixin
 
-ZERORTT_PORT = 8443
 H1_HOST = "0rtt-accept-h1.example.com"
 H2_HOST = "0rtt-accept-h2.example.com"
 
@@ -428,8 +427,13 @@ class TLSTokenRestartTests(SSLTokensCacheMixin):
 class _CallbackHandler(BaseHTTPRequestHandler):
     def do_GET(self):
         server = self.server
+        url = urlsplit(self.path)
         with server.lock:
-            if self.path == "/callback/request/early":
+            if url.path == "/" and "port" in parse_qs(url.query):
+                # TLSServer's startup callback, with the port it listens on.
+                server.tls_port = int(parse_qs(url.query)["port"][0])
+                server.tls_ready.set()
+            elif self.path == "/callback/request/early":
                 server.counts["early"] += 1
             elif self.path == "/callback/request/std":
                 server.counts["std"] += 1
@@ -445,7 +449,6 @@ class ZeroRttServerMixin:
     """Runs ZeroRttAcceptServer, which reports per request whether it arrived
     as accepted 0-RTT early data."""
 
-    PORT = ZERORTT_PORT
     # The server negotiates a single ALPN per host.
     PROTOCOLS = {H1_HOST: "http/1.1", H2_HOST: "h2"}
     # NSS anti-replay window is 1 s and starts at server start.
@@ -467,28 +470,23 @@ class ZeroRttServerMixin:
 
         self.callback_server = ThreadingHTTPServer(("127.0.0.1", 0), _CallbackHandler)
         self.callback_server.lock = threading.Lock()
+        self.callback_server.tls_ready = threading.Event()
         self.reset_early_data_counts()
         threading.Thread(target=self.callback_server.serve_forever, daemon=True).start()
 
         env = _server_env(self.marionette)
         env["MOZ_TLS_SERVER_0RTT"] = "1"
-        env["MOZ_ZERORTT_ACCEPT_CALLBACK_PORT"] = str(
-            self.callback_server.server_address[1]
-        )
+        callback_port = str(self.callback_server.server_address[1])
+        env["MOZ_ZERORTT_ACCEPT_CALLBACK_PORT"] = callback_port
+        env["MOZ_TLS_SERVER_CALLBACK_PORT"] = callback_port
         # Launched from Python so the server outlives in-app restarts.
         self.server = subprocess.Popen(
             [server_bin, f"sql:{self.tmpdir}", str(os.getpid())], env=env
         )
 
-        deadline = time.monotonic() + 30
-        while time.monotonic() < deadline:
-            with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
-                s.settimeout(1)
-                if s.connect_ex(("127.0.0.1", self.PORT)) == 0:
-                    break
-            time.sleep(0.25)
-        else:
+        if not self.callback_server.tls_ready.wait(timeout=30):
             self.fail("ZeroRttAcceptServer did not start in time")
+        self.PORT = self.callback_server.tls_port
 
     def stop_server(self):
         try:

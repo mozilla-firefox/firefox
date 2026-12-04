@@ -197,7 +197,7 @@ add_task(async function testConnectWithECH() {
           name: "ech-private.example.com",
           values: [
             { key: "alpn", value: "http/1.1" },
-            { key: "port", value: 8443 },
+            { key: "port", value: gTLSServerPort },
             {
               key: "echconfig",
               value: ECH_CONFIG_FIXED,
@@ -269,7 +269,7 @@ add_task(async function testEchRetry() {
           name: "ech-private.example.com",
           values: [
             { key: "alpn", value: "http/1.1" },
-            { key: "port", value: 8443 },
+            { key: "port", value: gTLSServerPort },
             {
               key: "echconfig",
               value: ECH_CONFIG_TRUSTED_RETRY,

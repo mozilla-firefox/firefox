@@ -284,20 +284,32 @@ async function run_simple_tests() {
   let certOverrideService = Cc[
     "@mozilla.org/security/certoverride;1"
   ].getService(Ci.nsICertOverrideService);
-  certOverrideService.clearValidityOverride("mitm.example.com", 8443, {});
+  certOverrideService.clearValidityOverride(
+    "mitm.example.com",
+    gTLSServerPort,
+    {}
+  );
   await certOverrideTest("mitm.example.com", MOZILLA_PKIX_ERROR_MITM_DETECTED);
   Services.prefs.setStringPref(
     "security.pki.mitm_canary_issuer",
     "CN=Other MITM Root"
   );
-  certOverrideService.clearValidityOverride("mitm.example.com", 8443, {});
+  certOverrideService.clearValidityOverride(
+    "mitm.example.com",
+    gTLSServerPort,
+    {}
+  );
   // If the canary issuer doesn't match the one we see, we exepct and unknown
   // issuer error.
   await certOverrideTest("mitm.example.com", SEC_ERROR_UNKNOWN_ISSUER);
   // If security.pki.mitm_canary_issuer.enabled is false, there should always
   // be an unknown issuer error.
   Services.prefs.setBoolPref("security.pki.mitm_canary_issuer.enabled", false);
-  certOverrideService.clearValidityOverride("mitm.example.com", 8443, {});
+  certOverrideService.clearValidityOverride(
+    "mitm.example.com",
+    gTLSServerPort,
+    {}
+  );
   await certOverrideTest("mitm.example.com", SEC_ERROR_UNKNOWN_ISSUER);
   Services.prefs.clearUserPref("security.pki.mitm_canary_issuer");
 
@@ -333,7 +345,7 @@ async function run_simple_tests() {
   // Clear the override.
   certOverrideService.clearValidityOverride(
     "end-entity-issued-by-v1-cert.example.com",
-    8443,
+    gTLSServerPort,
     {}
   );
   // If we make that certificate a trust anchor, the connection will succeed.
@@ -401,14 +413,20 @@ async function run_simple_tests() {
   );
   let cert = constructCertFromFile("bad_certs/idn-certificate.pem");
   Assert.ok(
-    certOverrideService.hasMatchingOverride(uri.asciiHost, 8443, {}, cert, {}),
+    certOverrideService.hasMatchingOverride(
+      uri.asciiHost,
+      gTLSServerPort,
+      {},
+      cert,
+      {}
+    ),
     "IDN certificate should have matching override using ascii host"
   );
   Assert.throws(
     () =>
       !certOverrideService.hasMatchingOverride(
         uri.displayHost,
-        8443,
+        gTLSServerPort,
         {},
         cert,
         {}
@@ -421,7 +439,13 @@ async function run_simple_tests() {
   );
   Assert.throws(
     () =>
-      !certOverrideService.hasMatchingOverride(invalidHost, 8443, {}, cert, {}),
+      !certOverrideService.hasMatchingOverride(
+        invalidHost,
+        gTLSServerPort,
+        {},
+        cert,
+        {}
+      ),
     /NS_ERROR_ILLEGAL_VALUE/,
     "hasMatchingOverride should not truncate high-bytes"
   );

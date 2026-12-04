@@ -111,7 +111,7 @@ function bigHeaderValue() {
 function fetch(aHost, aBigHeader) {
   return new Promise(resolve => {
     let chan = NetUtil.newChannel({
-      uri: `https://${aHost}:8443/`,
+      uri: `https://${aHost}:${gTLSServerPort}/`,
       loadUsingSystemPrincipal: true,
     }).QueryInterface(Ci.nsIHttpChannel);
     chan.loadFlags = Ci.nsIChannel.LOAD_INITIAL_DOCUMENT_URI;

@@ -88,7 +88,7 @@ add_task(
     let countOfMlkem = handlerCount("/callback/4588");
     let countOfX25519 = handlerCount("/callback/29");
 
-    let chan = makeChan(`https://${retryDomain}:8443`);
+    let chan = makeChan(`https://${retryDomain}:${gTLSServerPort}`);
     let [req] = await channelOpenPromise(chan, CL_EXPECT_FAILURE);
     // PR_END_OF_FILE_ERROR maps to NS_ERROR_NET_RESET, so the transaction retries.
     equal(req.status, Cr.NS_ERROR_NET_RESET);
@@ -124,7 +124,7 @@ add_task(
     // ssl_grp_ec_curve25519 = 29
     let countOfMlkem = handlerCount("/callback/4588");
     let countOfX25519 = handlerCount("/callback/29");
-    let chan = makeChan(`https://${retryDomain}:8443`);
+    let chan = makeChan(`https://${retryDomain}:${gTLSServerPort}`);
     let [req] = await channelOpenPromise(chan, CL_EXPECT_FAILURE);
     equal(req.status, 0x805a2f4d); // psm::GetXPCOMFromNSSError(SSL_ERROR_HANDSHAKE_FAILED)
     // The server will make a mlkem768x25519 callback for the initial request and

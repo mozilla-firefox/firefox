@@ -101,7 +101,7 @@ async function startMutableProxy(node) {
         ["error","end","close"].forEach(e => client.on(e, () => { dead = true; }));
         setTimeout(() => {
           if (dead) { try { client.destroy(); } catch(_) {} return; }
-          const b = net.connect(8443, "127.0.0.1", () => {
+          const b = net.connect(${gTLSServerPort}, "127.0.0.1", () => {
             buf.forEach(c => b.write(c)); buf = null;
             client.removeAllListeners("data");
             client.on("data", c => b.write(c));
@@ -277,8 +277,7 @@ add_task(
   },
   async function test_he_0rtt_h2_txn_gone_closes_connection() {
     const host = "0rtt-reject-h2.example.com";
-    const TLS_PORT = 8443;
-    const url = `https://${host}:${TLS_PORT}/`;
+    const url = `https://${host}:${gTLSServerPort}/`;
 
     let nss = Cc["@mozilla.org/network/ssl-tokens-cache;1"].getService(
       Ci.nsISSLTokensCache
@@ -362,8 +361,7 @@ add_task(
     // must fail cleanly.
 
     const host = "0rtt-reject-h1.example.com";
-    const TLS_PORT = 8443;
-    const url = `https://${host}:${TLS_PORT}/`;
+    const url = `https://${host}:${gTLSServerPort}/`;
 
     let nss = Cc["@mozilla.org/network/ssl-tokens-cache;1"].getService(
       Ci.nsISSLTokensCache

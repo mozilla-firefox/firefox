@@ -22,7 +22,6 @@ var { setTimeout } = ChromeUtils.importESModule(
 );
 
 const ECH_HOST = "ech-private.example.com";
-const ECH_PORT = 8443;
 const ECH_CONFIG =
   "AEn+DQBFTQAgACCKB1Y5SfrGIyk27W82xPpzWTDs3q72c04xSurDWlb9CgAEAAEAA2QWZWNoLXB1YmxpYy5leGFtcGxlLmNvbQAA";
 // The server rejects this config and sends back its real one as retry config.
@@ -59,7 +58,6 @@ add_setup(async function setup() {
     `https://foo.example.com:${trrServer.port()}/dns-query`
   );
 
-  await setHTTPSRR([{ port: ECH_PORT, echConfig: ECH_CONFIG }]);
   await trrServer.registerDoHAnswers(ECH_HOST, "A", {
     answers: [
       {
@@ -84,6 +82,7 @@ add_setup(async function setup() {
     "../../../security/manager/ssl/tests/unit/test_encrypted_client_hello"
   );
   Services.env.set("MOZ_TLS_ECH_PROXY_PORT", "");
+  await setHTTPSRR([{ port: gTLSServerPort, echConfig: ECH_CONFIG }]);
 
   certOverrideService.setDisableAllSecurityChecksAndLetAttackersInterceptMyData(
     true
@@ -163,7 +162,7 @@ function openWebSocket() {
   );
 
   const msg = "hello over ECH";
-  let url = `wss://${ECH_HOST}:${ECH_PORT}/`;
+  let url = `wss://${ECH_HOST}:${gTLSServerPort}/`;
   let acceptedEch = false;
   let upgradeObserver = {
     observe(aSubject) {
@@ -303,20 +302,22 @@ add_task(async function test_websocket_ech_pref_disabled() {
 // Without Happy Eyeballs, the HTTPS RR fallback restarts the transaction, which
 // network.http.upgrade_use_https_rr allows for a sticky upgrade transaction.
 add_task(async function test_websocket_ech_retry() {
-  await setHTTPSRR([{ port: ECH_PORT, echConfig: ECH_CONFIG_TRUSTED_RETRY }]);
+  await setHTTPSRR([
+    { port: gTLSServerPort, echConfig: ECH_CONFIG_TRUSTED_RETRY },
+  ]);
   for (let config of DEFAULT_CONFIGS) {
     await checkWebSocket(config, true, "ECH retry");
   }
-  await setHTTPSRR([{ port: ECH_PORT, echConfig: ECH_CONFIG }]);
+  await setHTTPSRR([{ port: gTLSServerPort, echConfig: ECH_CONFIG }]);
 });
 
 add_task(async function test_websocket_https_rr_next_record() {
   await setHTTPSRR([
     { port: getClosedPort(), echConfig: ECH_CONFIG },
-    { port: ECH_PORT, echConfig: ECH_CONFIG },
+    { port: gTLSServerPort, echConfig: ECH_CONFIG },
   ]);
   for (let config of DEFAULT_CONFIGS) {
     await checkWebSocket(config, true, "next HTTPS RR record");
   }
-  await setHTTPSRR([{ port: ECH_PORT, echConfig: ECH_CONFIG }]);
+  await setHTTPSRR([{ port: gTLSServerPort, echConfig: ECH_CONFIG }]);
 });

@@ -79,7 +79,7 @@ add_task(
   },
   async function test_h2_renegotiation() {
     let chan = NetUtil.newChannel({
-      uri: `https://${HOST}:8443/`,
+      uri: `https://${HOST}:${gTLSServerPort}/`,
       loadUsingSystemPrincipal: true,
     }).QueryInterface(Ci.nsIHttpChannel);
     chan.loadFlags = Ci.nsIChannel.LOAD_INITIAL_DOCUMENT_URI;

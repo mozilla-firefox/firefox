@@ -360,6 +360,9 @@ function deserialize_from_escaped_string(str) {
   return objectInStream.readObject(true);
 }
 
+// The port of the server started by asyncStartTLSTestServer.
+var gTLSServerPort;
+
 async function asyncStartTLSTestServer(
   serverBinName,
   certsPath,
@@ -376,15 +379,12 @@ async function asyncStartTLSTestServer(
     addCertFromFile(certdb, `${certsPath}/test-ca.pem`, "CTu,u,u");
   }
 
-  const CALLBACK_PORT = 8444;
-
   let greBinDir = Services.dirsvc.get("GreBinD", Ci.nsIFile);
   Services.env.set("DYLD_LIBRARY_PATH", greBinDir.path);
   // TODO(bug 1107794): Android libraries are in /data/local/xpcb, but "GreBinD"
   // does not return this path on Android, so hard code it here.
   Services.env.set("LD_LIBRARY_PATH", greBinDir.path + ":/data/local/xpcb");
   Services.env.set("MOZ_TLS_SERVER_DEBUG_LEVEL", "3");
-  Services.env.set("MOZ_TLS_SERVER_CALLBACK_PORT", CALLBACK_PORT);
   Services.env.set("MOZ_TLS_ECH_ALPN_FLAG", "1");
 
   let httpServer = new HttpServer();
@@ -392,6 +392,9 @@ async function asyncStartTLSTestServer(
     httpServer.registerPathHandler(
       "/",
       function handleServerCallback(aRequest, aResponse) {
+        gTLSServerPort = parseInt(
+          new URLSearchParams(aRequest.queryString).get("port")
+        );
         aResponse.setStatusLine(aRequest.httpVersion, 200, "OK");
         aResponse.setHeader("Content-Type", "text/plain");
         let responseBody = "OK!";
@@ -401,8 +404,12 @@ async function asyncStartTLSTestServer(
         });
       }
     );
-    httpServer.start(CALLBACK_PORT);
+    httpServer.start(-1);
   });
+  Services.env.set(
+    "MOZ_TLS_SERVER_CALLBACK_PORT",
+    httpServer.identity.primaryPort
+  );
 
   let serverBin = _getBinaryUtil(serverBinName);
   let certDir = do_get_file(certsPath, /* allowNonexistent */ true);

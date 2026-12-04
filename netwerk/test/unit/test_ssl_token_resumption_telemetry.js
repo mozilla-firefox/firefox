@@ -28,7 +28,7 @@ const kStallOnResumeHost = "stall-on-resume.example.com";
 function openFreshConnection(
   aHost = kHost,
   aFlags = CL_ALLOW_UNKNOWN_CL,
-  aPort = 8443
+  aPort = gTLSServerPort
 ) {
   let chan = makeChan(`https://${aHost}:${aPort}/`);
   chan.loadFlags |=
@@ -83,7 +83,7 @@ add_task(needsFaultyServer(), async function test_session_token_rejected() {
   await resetTokensAndTelemetry();
   // The record decodes, but its NSS token doesn't.
   getCacheServices().testCache.putSSLTokenForTest(
-    `tlsflags0x00000000:${kHost}:8443`
+    `tlsflags0x00000000:${kHost}:${gTLSServerPort}`
   );
 
   let [, buf] = await openFreshConnection();
@@ -167,7 +167,9 @@ add_task(
 
     // The server declines the token and requests a client certificate, so the
     // unclaimed connection is canceled after looking it up.
-    let uri = Services.io.newURI(`https://${kDeclineRequestCertHost}:8443/`);
+    let uri = Services.io.newURI(
+      `https://${kDeclineRequestCertHost}:${gTLSServerPort}/`
+    );
     // Use the channel's origin attributes so the token cache key matches.
     Services.io
       .QueryInterface(Ci.nsISpeculativeConnect)

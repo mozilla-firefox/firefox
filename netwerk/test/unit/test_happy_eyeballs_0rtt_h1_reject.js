@@ -37,7 +37,6 @@ const override = Cc["@mozilla.org/network/native-dns-override;1"].getService(
 );
 
 const kHost = "0rtt-reject-h1.example.com";
-const kPort = 8443;
 
 let callbackServer;
 let gServerStarted = false;
@@ -124,7 +123,7 @@ add_task(
       AppConstants.MOZ_SYSTEM_NSS || !gServerStarted || mozinfo.os == "android",
   },
   async function test_he_h1_0rtt_early_data_rejected_reuses_connection() {
-    const url = `https://${kHost}:${kPort}/`;
+    const url = `https://${kHost}:${gTLSServerPort}/`;
 
     let nss = Cc["@mozilla.org/network/ssl-tokens-cache;1"].getService(
       Ci.nsISSLTokensCache

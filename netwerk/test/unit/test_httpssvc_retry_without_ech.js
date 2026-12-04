@@ -101,7 +101,7 @@ add_task(async function testRetryWithoutECH() {
             priority: 1,
             name: ".",
             values: [
-              { key: "port", value: 8443 },
+              { key: "port", value: gTLSServerPort },
               {
                 key: "echconfig",
                 value: ECH_CONFIG_FIXED,

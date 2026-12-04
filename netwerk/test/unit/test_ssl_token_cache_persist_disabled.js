@@ -61,7 +61,7 @@ async function makeConnection() {
   registerCleanupFunction(() =>
     Services.prefs.clearUserPref("network.dns.localDomains")
   );
-  let chan = makeChan(`https://${kHost}:8443/`);
+  let chan = makeChan(`https://${kHost}:${gTLSServerPort}/`);
   let [, buf] = await channelOpenPromise(chan, CL_ALLOW_UNKNOWN_CL);
   ok(buf, "connection succeeded and NewSessionTicket was issued");
 }

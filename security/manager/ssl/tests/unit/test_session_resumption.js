@@ -101,7 +101,7 @@ function add_resume_non_ev_with_override_test() {
       ].getService(Ci.nsICertOverrideService);
       certOverrideService.clearValidityOverride(
         "expired.example.com",
-        8443,
+        gTLSServerPort,
         {}
       );
     }

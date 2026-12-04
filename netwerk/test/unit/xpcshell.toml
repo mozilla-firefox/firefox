@@ -810,7 +810,6 @@ skip-if = [
 ["test_gre_resources.js"]
 
 ["test_h2_0rtt_early_data_limit.js"]
-run-sequentially = ["true"] # TlsServer listens to the same port
 skip-if = [
   "os == 'win' && msix", # Bug 1808049
 ]
@@ -818,7 +817,6 @@ skip-if = [
 ["test_h2_continuation_end_stream.js"]
 
 ["test_h2_renegotiation.js"]
-run-sequentially = ["true"] # TlsServer listens to the same port
 skip-if = [
   "os == 'win' && msix", # Bug 1808049
 ]
@@ -829,21 +827,18 @@ prefs = ["network.http.speculative-parallel-limit=0"]
 ["test_h2proxy_connection_limit.js"]
 
 ["test_happy_eyeballs_0rtt_abandoned_requeueed.js"]
-run-sequentially = ["true"] # TlsServer listens to the same port
 skip-if = [
   "os == 'android'",
   "os == 'win'",
 ]
 
 ["test_happy_eyeballs_0rtt_fallback.js"]
-run-sequentially = ["true"] # TlsServer listens to the same port
 skip-if = [
   "os == 'android'",
   "os == 'win'",
 ]
 
 ["test_happy_eyeballs_0rtt_h1_reject.js"]
-run-sequentially = ["true"] # TlsServer listens to the same port
 skip-if = [
   "os == 'android'",
   "os == 'win'",
@@ -874,13 +869,11 @@ skip-if = [
 ["test_happy_eyeballs_dns_prefetch_reuse.js"]
 
 ["test_happy_eyeballs_h1_0rtt.js"]
-run-sequentially = ["true"] # TlsServer listens to the same port
 skip-if = [
   "os == 'win' && msix", # Bug 1808049
 ]
 
 ["test_happy_eyeballs_h2_0rtt.js"]
-run-sequentially = ["true"] # TlsServer listens to the same port
 skip-if = [
   "os == 'win' && msix", # Bug 1808049
 ]
@@ -1428,7 +1421,6 @@ skip-if = [
   "os == 'win' && os_version == '11.26200' && arch == 'x86'", # Bug 1808048
   "os == 'win' && os_version == '11.26200' && arch == 'x86_64'", # Bug 1808048
 ]
-run-sequentially = ["true"] # uses common port for ECH server
 
 ["test_httpssvc_retry_without_ech.js"]
 skip-if = [
@@ -1737,31 +1729,26 @@ run-sequentially = [
 ["test_resumable_truncate.js"]
 
 ["test_retry_0rtt.js"]
-run-sequentially = ["true"] # tlsserver uses fixed port
 skip-if = [
   "os == 'win' && os_version == '11.26200' && arch == 'x86_64' && msix", # Bug 1808048
 ]
 
 ["test_retry_decrypt_error.js"]
-run-sequentially = ["true"] # tlsserver uses fixed port
 skip-if = [
   "os == 'win' && os_version == '11.26200' && arch == 'x86_64' && msix", # Bug 2034343
 ]
 
 ["test_retry_illegal_parameter.js"]
-run-sequentially = ["true"] # tlsserver uses fixed port
 skip-if = [
   "os == 'win' && os_version == '11.26200' && arch == 'x86_64' && msix", # Bug 2034343
 ]
 
 ["test_retry_psk_no_early_data.js"]
-run-sequentially = ["true"] # tlsserver uses fixed port
 skip-if = [
   "os == 'win' && os_version == '11.26200' && arch == 'x86_64' && msix", # Bug 2034343
 ]
 
 ["test_retry_resumption_https_rr.js"]
-run-sequentially = ["true"] # tlsserver uses fixed port
 skip-if = [
   "os == 'win' && os_version == '11.26200' && arch == 'x86_64' && msix", # Bug 2034343
 ]
@@ -1874,7 +1861,7 @@ skip-if = [
 
 ["test_ssl_token_cache_persist.js"]
 head = "head_channels.js head_cache.js head_cache2.js head_cookies.js head_trr.js head_http3.js head_telemetry.js head_websocket.js head_webtransport.js head_ssl_token_cache_load.js"
-run-sequentially = ["true"] # tlsserver uses fixed port; profile dir must be exclusive
+run-sequentially = ["true"] # profile dir must be exclusive
 # network.ssl_tokens_cache_persistence must be set here (before xpcshell
 # initialises the IO service and SSLTokensCache::Init runs) rather than
 # in the test add_setup.
@@ -1888,7 +1875,7 @@ skip-if = [
 ]
 
 ["test_ssl_token_cache_persist_disabled.js"]
-run-sequentially = ["true"] # tlsserver uses fixed port; profile dir must be exclusive
+run-sequentially = ["true"] # profile dir must be exclusive
 # Init() sees pref=true; the test flips it to false before profile-after-change.
 prefs = [
   "network.ssl_tokens_cache_persistence=true",
@@ -1910,7 +1897,6 @@ skip-if = [
 ]
 
 ["test_ssl_token_resumption_telemetry.js"]
-run-sequentially = ["true"] # tlsserver uses fixed port
 skip-if = [
   "os == 'win' && os_version == '11.26200' && arch == 'x86_64' && msix", # Bug 2034343
 ]
@@ -2134,7 +2120,6 @@ skip-if = [
 ]
 
 ["test_websocket_ech.js"]
-run-sequentially = ["true"] # uses common port for ECH server
 skip-if = [
   "os == 'win' && msix", # Bug 1808049
 ]
