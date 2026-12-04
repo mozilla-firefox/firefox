@@ -278,6 +278,8 @@ NS_IMPL_ISUPPORTS(SharedScriptCache, nsIMemoryReporter, nsIObserver)
 
 MOZ_DEFINE_MALLOC_SIZE_OF(SharedScriptCacheMallocSizeOf)
 
+StaticMutex SharedScriptCache::sEncodeMutex;
+
 SharedScriptCache::SharedScriptCache() = default;
 
 void SharedScriptCache::Init() { RegisterWeakMemoryReporter(this); }
@@ -551,7 +553,7 @@ void SharedScriptCache::UpdateDiskCache() {
     return;
   }
 
-  mozilla::MutexAutoLock lock(mEncodeMutex);
+  StaticMutexAutoLock lock(sEncodeMutex);
 
   if (!mEncodeItems.empty()) {
     return;
@@ -594,7 +596,7 @@ void SharedScriptCache::EncodeAndCompress() {
     return;
   }
 
-  mozilla::MutexAutoLock lock(sSingleton->mEncodeMutex);
+  StaticMutexAutoLock lock(sEncodeMutex);
 
   for (auto& item : sSingleton->mEncodeItems) {
     if (!ScriptLoader::EncodeAndCompress(fc, item.mLoadedScript, item.mStencil,
@@ -610,7 +612,7 @@ void SharedScriptCache::EncodeAndCompress() {
 void SharedScriptCache::SaveToDiskCache() {
   MOZ_ASSERT(NS_IsMainThread());
 
-  mozilla::MutexAutoLock lock(sSingleton->mEncodeMutex);
+  StaticMutexAutoLock lock(sEncodeMutex);
 
   for (const auto& item : sSingleton->mEncodeItems) {
     if (item.mCompressed.empty()) {

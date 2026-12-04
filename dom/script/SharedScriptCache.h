@@ -18,6 +18,7 @@
 #include "mozilla/Mutex.h"                   // Mutex, GUARDED_BY, MutexAutoLock
 #include "mozilla/RefPtr.h"                  // RefPtr
 #include "mozilla/SharedSubResourceCache.h"  // SharedSubResourceCache, SharedSubResourceCacheLoadingValueBase, SubResourceNetworkMetadataHolder
+#include "mozilla/StaticMutex.h"             // StaticMutex
 #include "mozilla/ThreadSafety.h"            // MOZ_GUARDED_BY
 #include "mozilla/UniquePtr.h"               // mozilla::UniquePtr
 #include "mozilla/WeakPtr.h"                 // SupportsWeakPtr
@@ -353,8 +354,8 @@ class SharedScriptCache final
   using EverHitMapType = HashMap<uint64_t, uint32_t>;
   UniquePtr<EverHitMapType> mEverHitMap;
 
-  Mutex mEncodeMutex{"SharedScriptCache::mEncodeMutex"};
-  Vector<EncodeItem> mEncodeItems MOZ_GUARDED_BY(mEncodeMutex);
+  static StaticMutex sEncodeMutex;
+  Vector<EncodeItem> mEncodeItems MOZ_GUARDED_BY(sEncodeMutex);
 
   nsCOMPtr<nsITimer> mDiskCacheTimer;
 };
