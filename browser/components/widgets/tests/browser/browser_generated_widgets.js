@@ -16,14 +16,8 @@ const { GeneratedWidgetsProvider } = ChromeUtils.importESModule(
 const { WidgetManager } = ChromeUtils.importESModule(
   "moz-src:///toolkit/components/widgets/WidgetManager.sys.mjs"
 );
-const { MockEngineManager } = ChromeUtils.importESModule(
-  "resource://testing-common/AIWindowTestUtils.sys.mjs"
-);
 const { PURPOSES } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/models/Utils.sys.mjs"
-);
-const { openAIEngine } = ChromeUtils.importESModule(
-  "moz-src:///browser/components/aiwindow/models/openAIEngine.sys.mjs"
 );
 
 const ZipReader = Components.Constructor(
@@ -31,8 +25,6 @@ const ZipReader = Components.Constructor(
   "nsIZipReader",
   "open"
 );
-
-const PROVIDER_PREF = "extensions.widgets.generated.enabled";
 
 const LOCAL_PROMPT_PREF = "browser.widgets.generated.localPrompt";
 
@@ -208,19 +200,9 @@ async function openNewTab() {
 }
 
 add_setup(async function () {
-  mockEngine = new MockEngineManager();
-  // The widget-generation service takes no `purpose`. MockEngineManager finds
-  // engines by purpose, so the tests add one.
-  build = sinon.stub(openAIEngine, "build").callsFake(options =>
-    build.wrappedMethod.call(openAIEngine, {
-      ...options,
-      purpose: PURPOSES.WIDGET_GENERATION,
-    })
-  );
-  await setGeneratorRecords();
+  ({ mockEngine, build } = await mockWidgetCreation());
   await SpecialPowers.pushPrefEnv({
     set: [
-      [PROVIDER_PREF, true],
       [`${NEW_TAB_BRANCH}feeds.discoverystreamfeed`, true],
       [`${NEW_TAB_BRANCH}discoverystream.endpoints`, "data:"],
       [
@@ -237,11 +219,6 @@ add_setup(async function () {
     ],
   });
   BrowserTestUtils.removePreloadedBrowser(gBrowser);
-
-  registerCleanupFunction(async () => {
-    build.restore();
-    await mockEngine.cleanupMocks();
-  });
 });
 
 add_task(async function test_the_model_writes_the_files() {
