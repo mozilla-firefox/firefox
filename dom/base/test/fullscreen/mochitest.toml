@@ -78,3 +78,5 @@ skip-if = [
   "http3",
   "os == 'mac' && os_version == '15.30' && arch == 'aarch64'", # Bug 2019466
 ]
+
+["test_fullscreen_xslt_source_document.html"]
