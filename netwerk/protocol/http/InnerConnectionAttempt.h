@@ -67,6 +67,8 @@ class ProxyConnectResponseHead;
 //      InsertIntoActiveConns
 //      DetachSetupTransaction .. the driver still owns the conn in this stack
 //      DispatchTransaction ..... the real transaction leaves the pending queue
+//                                (an h2 upgrade stays pending instead, for
+//                                the entry's extended CONNECT dispatch)
 //      CloseEndpoints ------------------------------------> Close (the loser)
 //      RemoveConnectionAttempt . runs ProcessPendingQForEntry
 //
@@ -141,12 +143,15 @@ class InnerConnectionAttempt final : public ConnectionAttempt,
   // Removes aId from the in-flight list and hands its establisher over.
   already_AddRefed<InnerConnectionEstablisher> TakeEndpoint(uint64_t aId);
   nsHttpTransaction* RealTransaction() const;
+  static bool NeedsExtendedCONNECT(nsHttpTransaction* aTrans);
 
   void OnEstablisherDone(
       uint64_t aId, Result<RefPtr<HttpConnectionBase>, nsresult>&& aResult);
   // Publishes and dispatches before leaving the pool: leaving triggers
   // ProcessPendingQForEntry, which must not find the transaction still pending
-  // with no attempt in flight.
+  // with no attempt in flight. The one exception is an upgrade on an HTTP/2
+  // connection, which is left pending on purpose for ProcessPendingQForEntry to
+  // dispatch as an extended CONNECT stream.
   void Succeeded(ConnectionEntry* aEntry, HttpConnectionBase* aConn);
   void Failed(ConnectionEntry* aEntry, nsresult aReason);
 
