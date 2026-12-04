@@ -57,6 +57,10 @@ void InnerConnectionEstablisher::Start(DoneCallback&& aCallback) {
 
   mResultConn = innerConn;
   innerConn->SetInTunnel();
+  // A candidate must not report itself while it races: that counts it as an
+  // active connection and can retire the others. The attempt reports the
+  // winner (see InnerConnectionAttempt::Succeeded).
+  innerConn->SetIsRacing(true);
 
   // An h3 handshake runs on its own QUIC session inside the tunnel and never
   // closes the driver, so ask the connection to report it.
@@ -144,7 +148,7 @@ void InnerConnectionEstablisher::Finish(nsresult aResult, bool aSynchronous) {
   mFinished = true;
 
   if (mTransaction) {
-    // Keep the ref; the caller still needs the captured response head.
+    // Keep the ref; the attempt still needs the captured response head.
     mTransaction->SetConnectedCallback(nullptr);
     mTransaction->SetProxyConnectCallback(nullptr);
   }
