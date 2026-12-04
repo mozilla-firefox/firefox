@@ -419,7 +419,7 @@ void MediaTrackGraphImpl::CheckDriver() {
   bool needAudioCallbackDriver =
       !mPendingResumeOperations.IsEmpty() || hasAudioDevice;
   if (!needAudioCallbackDriver) {
-    if (audioCallbackDriver && audioCallbackDriver->IsStarted()) {
+    if (audioCallbackDriver) {
       SwitchAtNextIteration(
           new SystemClockDriver(this, CurrentDriver(), mSampleRate));
     }

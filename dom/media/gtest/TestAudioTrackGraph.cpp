@@ -557,6 +557,70 @@ TEST_WithTailDispatch(TestAudioTrackGraph,
   WaitFor(cubeb->StreamDestroyEvent());
 }
 
+TEST_WithTailDispatch(TestAudioTrackGraph,
+                      InputClosedWhileAudioCallbackDriverStarting) {
+  MockCubeb* cubeb = new MockCubeb(MockCubeb::RunningMode::Manual);
+  CubebUtils::ForceSetCubebContext(cubeb->AsCubebContext());
+
+  MediaTrackGraphImpl* graph = MediaTrackGraphImpl::GetInstance(
+      MediaTrackGraph::SYSTEM_THREAD_DRIVER, /*Window ID*/ 1,
+      CubebUtils::PreferredSampleRate(/* aShouldResistFingerprinting */ false),
+      nullptr, AbstractThread::MainThread());
+
+  const CubebUtils::AudioDeviceID deviceId = (CubebUtils::AudioDeviceID)1;
+
+  RefPtr<AudioProcessingTrack> processingTrack;
+  RefPtr<AudioInputProcessing> listener;
+  DispatchFunction([&] {
+    processingTrack = AudioProcessingTrack::Create(graph);
+    listener = new AudioInputProcessing(2);
+    processingTrack->SetInputProcessing(listener);
+    processingTrack->GraphImpl()->AppendMessage(
+        std::make_unique<StartInputProcessing>(processingTrack, listener));
+    processingTrack->ConnectDeviceInput(deviceId, listener,
+                                        PRINCIPAL_HANDLE_NONE);
+  });
+
+  RefPtr<SmartMockCubebStream> stream = WaitFor(cubeb->StreamInitEvent());
+  EXPECT_TRUE(stream->mHasInput);
+  while (
+      stream->State()
+          .map([](cubeb_state aState) { return aState != CUBEB_STATE_STARTED; })
+          .valueOr(true)) {
+    std::this_thread::sleep_for(std::chrono::milliseconds(1));
+  }
+
+  // No data callback has run, so the AudioCallbackDriver is still starting and
+  // its fallback driver iterates the graph. Closing the only input means no
+  // audio device is needed, so the graph switches to a SystemClockDriver
+  // without waiting for the audio stream, which would otherwise deliver input
+  // with no native input track.
+  auto destroyPromise = TakeN(cubeb->StreamDestroyEvent(), 1);
+  DispatchFunction([&] {
+    processingTrack->GraphImpl()->AppendMessage(
+        std::make_unique<StopInputProcessing>(processingTrack, listener));
+    processingTrack->DisconnectDeviceInput();
+  });
+  WaitForGraphIteration(graph);
+  WaitForGraphIteration(graph);
+  {
+    MonitorAutoLock lock(graph->GetMonitor());
+    EXPECT_TRUE(graph->CurrentDriver()->AsSystemClockDriver());
+  }
+  RefPtr<SmartMockCubebStream> destroyedStream;
+  std::tie(destroyedStream) = WaitFor(destroyPromise).unwrap()[0];
+  EXPECT_EQ(destroyedStream.get(), stream.get());
+
+  // Test has finished. Add an output so that graph shutdown can be observed
+  // through the stream, then destroy the track to shutdown the MTG.
+  DispatchFunction([&] {
+    processingTrack->AddAudioOutput(reinterpret_cast<void*>(1), nullptr);
+  });
+  stream = WaitFor(cubeb->StreamInitEvent());
+  DispatchMethod(processingTrack, &AudioProcessingTrack::Destroy);
+  WaitFor(cubeb->StreamDestroyEvent());
+}
+
 TEST_WithTailDispatch(TestAudioTrackGraph, OfflineDestruction) {
   RefPtr graph = static_cast<MediaTrackGraphImpl*>(
       MediaTrackGraph::CreateNonRealtimeInstance(48000));
