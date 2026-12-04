@@ -5,10 +5,14 @@
 package mozilla.components.feature.listentopage.playback
 
 import android.app.Activity
+import android.app.ActivityManager
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.content.ComponentName
 import android.content.Intent
+import android.content.IntentFilter
+import android.content.pm.ActivityInfo
 import android.os.Bundle
 import android.os.Looper
 import android.os.Process
@@ -40,6 +44,7 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.android.controller.ServiceController
+import org.robolectric.shadows.ShadowAppTask
 
 @RunWith(AndroidJUnit4::class)
 class ListenMediaSessionServiceTest {
@@ -47,6 +52,9 @@ class ListenMediaSessionServiceTest {
     // Every service a test started, each holding a session. A session left open keeps its id, which no session built
     // later in the same process can then take.
     private val services = mutableListOf<ServiceController<ListenMediaSessionService>>()
+    private val browserActivity = ComponentName(testContext, "BrowserActivity")
+    private val launcherAlias = ComponentName(testContext, "App")
+    private val customTabActivity = ComponentName(testContext, "CustomTabActivity")
 
     @After
     fun tearDown() {
@@ -83,6 +91,54 @@ class ListenMediaSessionServiceTest {
     @Test
     fun `test that removing a task excluded from recents ends the service when nothing is playing`() {
         val service = startService()
+
+        service.onTaskRemoved(null)
+
+        assertTrue(shadowOf(service).isStoppedBySelf)
+    }
+
+    @OptIn(UnstableApi::class)
+    @Test
+    fun `test that removing a custom tab task keeps reading while the alias browser task is open`() {
+        val service = startReading()
+        registerLauncher()
+        openTasks(launcherAlias, customTabActivity)
+
+        service.onTaskRemoved(taskOf(customTabActivity))
+
+        assertFalse(shadowOf(service).isStoppedBySelf)
+        assertTrue(service.isPlaybackOngoing)
+    }
+
+    @OptIn(UnstableApi::class)
+    @Test
+    fun `test that removing a custom tab task keeps reading while the target browser task is open`() {
+        val service = startReading()
+        registerLauncher()
+        openTasks(browserActivity, customTabActivity)
+
+        service.onTaskRemoved(taskOf(customTabActivity))
+
+        assertFalse(shadowOf(service).isStoppedBySelf)
+        assertTrue(service.isPlaybackOngoing)
+    }
+
+    @Test
+    fun `test that removing the browser task ends the reading even when a custom tab task is open`() {
+        val service = startReading()
+        registerLauncher()
+        openTasks(customTabActivity)
+
+        service.onTaskRemoved(taskOf(launcherAlias))
+
+        assertTrue(shadowOf(service).isStoppedBySelf)
+    }
+
+    @Test
+    fun `test that removing a task with no root intent ends the reading`() {
+        val service = startReading()
+        registerLauncher()
+        openTasks()
 
         service.onTaskRemoved(null)
 
@@ -315,6 +371,37 @@ class ListenMediaSessionServiceTest {
      */
     private fun taskExcludedFromRecents() =
         Intent(Intent.ACTION_VIEW).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS)
+
+    /** Registers [launcherAlias] as the launcher entry, an alias of [browserActivity]. */
+    private fun registerLauncher() {
+        shadowOf(testContext.packageManager).apply {
+            addActivityIfNotPresent(browserActivity)
+            addOrUpdateActivity(
+                ActivityInfo().apply {
+                    packageName = launcherAlias.packageName
+                    name = launcherAlias.className
+                    targetActivity = browserActivity.className
+                }
+            )
+            addIntentFilterForActivity(
+                launcherAlias,
+                IntentFilter(Intent.ACTION_MAIN).apply { addCategory(Intent.CATEGORY_LAUNCHER) },
+            )
+        }
+    }
+
+    /** The root intent of a task started on [activity]. */
+    private fun taskOf(activity: ComponentName) = Intent(Intent.ACTION_MAIN).setComponent(activity)
+
+    /** Leaves the app with one open task for each of [baseActivities]. */
+    private fun openTasks(vararg baseActivities: ComponentName) {
+        val tasks = baseActivities.map { activity ->
+            ShadowAppTask.newInstance().also {
+                shadowOf(it).setTaskInfo(ActivityManager.RecentTaskInfo().apply { baseActivity = activity })
+            }
+        }
+        shadowOf(testContext.getSystemService(ActivityManager::class.java)).setAppTasks(tasks)
+    }
 
     private fun playerAt(speed: Float): Player = mock {
         whenever(this.playbackParameters).thenReturn(PlaybackParameters(speed))

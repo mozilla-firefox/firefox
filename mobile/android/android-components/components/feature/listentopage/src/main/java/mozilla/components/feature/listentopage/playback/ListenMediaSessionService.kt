@@ -4,9 +4,12 @@
 
 package mozilla.components.feature.listentopage.playback
 
+import android.app.ActivityManager
 import android.app.NotificationManager
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.content.res.Resources
 import android.os.Build
 import android.os.Bundle
@@ -104,9 +107,40 @@ internal class ListenMediaSessionService : MediaSessionService() {
 
     @OptIn(UnstableApi::class)
     override fun onTaskRemoved(rootIntent: Intent?) {
-        if (!(rootIntent.isExcludedFromRecents() && isPlaybackOngoing)) {
+        val isExcludedFromRecents =
+            rootIntent != null && (rootIntent.flags and Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS) != 0
+        // Keep reading if a browser task remains open, i.e. the removed task was not the browser task
+        val shouldKeepReading = isPlaybackOngoing && (isExcludedFromRecents || isBrowserTaskOpen())
+        if (!shouldKeepReading) {
             endPlayback()
         }
+    }
+
+    private fun isBrowserTaskOpen(): Boolean {
+        val browserActivities = browserActivities()
+        return browserActivities.isNotEmpty() &&
+            getSystemService(ActivityManager::class.java).appTasks.any {
+                val baseActivity =
+                    try {
+                        it.taskInfo?.baseActivity
+                    } catch (_: IllegalArgumentException) {
+                        // The task was removed after the list was read
+                        null
+                    }
+                baseActivity in browserActivities
+            }
+    }
+
+    /** The launcher entry and, when it is an alias, the activity it targets. A task can report either one. */
+    private fun browserActivities(): Set<ComponentName> {
+        val launcher = packageManager.getLaunchIntentForPackage(packageName)?.component ?: return emptySet()
+        val targetActivity =
+            try {
+                packageManager.getActivityInfo(launcher, 0).targetActivity
+            } catch (_: PackageManager.NameNotFoundException) {
+                null
+            }
+        return setOfNotNull(launcher, targetActivity?.let { ComponentName(launcher.packageName, it) })
     }
 
     /**
@@ -330,6 +364,3 @@ internal const val LISTEN_NOTIFICATION_ID = 1001
 @OptIn(UnstableApi::class)
 internal fun Intent.isNotificationDismissal(): Boolean =
     getBooleanExtra(MediaNotification.NOTIFICATION_DISMISSED_EVENT_KEY, false)
-
-internal fun Intent?.isExcludedFromRecents(): Boolean =
-    this != null && (flags and Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS) != 0
