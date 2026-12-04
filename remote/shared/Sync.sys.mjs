@@ -254,7 +254,10 @@ export function EventPromise(subject, eventName, options = {}) {
     let timer;
 
     function cleanUp() {
-      subject.removeEventListener(eventName, listener, capture);
+      subject.removeEventListener(eventName, listener, {
+        capture,
+        mozSystemGroup,
+      });
       timer?.cancel();
     }
 

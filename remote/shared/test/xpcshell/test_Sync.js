@@ -405,6 +405,21 @@ add_task(async function test_EventPromise_wantUntrustedEvent() {
   }
 });
 
+add_task(async function test_EventPromise_removesListener() {
+  const target = new EventTarget();
+
+  const fired = new EventPromise(target, "foo", {
+    capture: true,
+    mozSystemGroup: true,
+  });
+  equal(Services.els.getListenerInfoFor(target).length, 1);
+
+  target.dispatchEvent(new Event("foo"));
+  await fired;
+
+  equal(Services.els.getListenerInfoFor(target).length, 0);
+});
+
 add_task(function test_PollPromise_funcTypes() {
   for (let type of ["foo", 42, null, undefined, true, [], {}]) {
     Assert.throws(() => new PollPromise(type), /TypeError/);
