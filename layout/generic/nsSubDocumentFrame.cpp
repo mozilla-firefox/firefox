@@ -384,16 +384,6 @@ void nsSubDocumentFrame::BuildDisplayList(nsDisplayListBuilder* aBuilder,
     mLastPaintedPresShell = do_GetWeakReference(presShell);
   }
 
-  if (aBuilder->IsInFilter()) {
-    Document* outerDoc = PresShell()->GetDocument();
-    Document* innerDoc = presShell->GetDocument();
-    if (outerDoc && innerDoc) {
-      if (!outerDoc->NodePrincipal()->Equals(innerDoc->NodePrincipal())) {
-        outerDoc->SetUseCounter(eUseCounter_custom_FilteredCrossOriginIFrame);
-      }
-    }
-  }
-
   Document* subdoc = presShell->GetDocument();
   ViewTransition* vt = subdoc->GetActiveViewTransition();
   if (vt && aBuilder->IsPaintingToWindow() &&

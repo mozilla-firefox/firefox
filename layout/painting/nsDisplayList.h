@@ -760,12 +760,6 @@ class nsDisplayListBuilder {
    */
   void SetInTransform(bool aInTransform) { mInTransform = aInTransform; }
 
-  /**
-   * Returns true if we're currently building a display list that's
-   * under an nsDisplayFilters.
-   */
-  bool IsInFilter() const { return mInFilter; }
-
   bool IsInViewTransitionCapture() const { return mInViewTransitionCapture; }
 
   /**
@@ -1107,30 +1101,22 @@ class nsDisplayListBuilder {
   };
 
   /**
-   * A helper class to temporarily set the value of mFilterASR and
-   * mInFilter.
+   * A helper class to temporarily set the value of mFilterASR.
    */
   class AutoEnterFilter {
    public:
     AutoEnterFilter(nsDisplayListBuilder* aBuilder, bool aUsingFilter)
-        : mBuilder(aBuilder),
-          mOldValue(aBuilder->mFilterASR),
-          mOldInFilter(aBuilder->mInFilter) {
+        : mBuilder(aBuilder), mOldValue(aBuilder->mFilterASR) {
       if (!aBuilder->mFilterASR && aUsingFilter) {
         aBuilder->mFilterASR = aBuilder->CurrentActiveScrolledRoot();
-        aBuilder->mInFilter = true;
       }
     }
 
-    ~AutoEnterFilter() {
-      mBuilder->mFilterASR = mOldValue;
-      mBuilder->mInFilter = mOldInFilter;
-    }
+    ~AutoEnterFilter() { mBuilder->mFilterASR = mOldValue; }
 
    private:
     nsDisplayListBuilder* mBuilder;
     const ActiveScrolledRoot* mOldValue;
-    bool mOldInFilter;
   };
 
   class AutoEnterViewTransitionCapture {
@@ -1918,7 +1904,6 @@ class nsDisplayListBuilder {
   bool mInEventsOnly;
   // True while traversing clamped content to reach marked abspos frames.
   bool mInLineClampAbsPosTraversal = false;
-  bool mInFilter;
   bool mInViewTransitionCapture;
   bool mIsInChromePresContext;
   bool mSyncDecodeImages;

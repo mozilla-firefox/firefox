@@ -942,7 +942,6 @@ nsDisplayListBuilder::nsDisplayListBuilder(nsIFrame* aReferenceFrame,
       mAllowMergingAndFlattening(true),
       mInTransform(false),
       mInEventsOnly(false),
-      mInFilter(false),
       mInViewTransitionCapture(false),
       mIsInChromePresContext(false),
       mSyncDecodeImages(false),
@@ -989,7 +988,6 @@ void nsDisplayListBuilder::BeginFrame() {
   mUseHighQualityScaling = false;
   mIgnoreSuppression = false;
   mInTransform = false;
-  mInFilter = false;
   mSyncDecodeImages = false;
 }
 

@@ -108,8 +108,8 @@ use.counter:
     send_in_pings:
       - use-counters
 
-# Total of 2704 use counter metrics (excludes denominators).
-# Total of 445 'page' use counters.
+# Total of 2702 use counter metrics (excludes denominators).
+# Total of 444 'page' use counters.
 use.counter.page:
   svgsvgelement_getelementbyid:
     type: counter
@@ -1220,23 +1220,6 @@ use.counter.page:
     type: counter
     description: >
       Whether a page calls to the named getter on HTMLDocument that find something via the name lookup.
-      Compare against `use.counter.top_level_content_documents_destroyed`
-      to calculate the rate.
-    bugs:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1852098
-    data_reviews:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1852098
-    notification_emails:
-      - dom-core@mozilla.com
-      - emilio@mozilla.com
-    expires: never
-    send_in_pings:
-      - use-counters
-
-  filtered_cross_origin_iframe:
-    type: counter
-    description: >
-      Whether a page cross-origin <iframe> within a CSS/SVG filter.
       Compare against `use.counter.top_level_content_documents_destroyed`
       to calculate the rate.
     bugs:
@@ -7676,7 +7659,7 @@ use.counter.page:
     send_in_pings:
       - use-counters
 
-# Total of 445 'document' use counters.
+# Total of 444 'document' use counters.
 use.counter.doc:
   svgsvgelement_getelementbyid:
     type: counter
@@ -8787,23 +8770,6 @@ use.counter.doc:
     type: counter
     description: >
       Whether a document calls to the named getter on HTMLDocument that find something via the name lookup.
-      Compare against `use.counter.content_documents_destroyed`
-      to calculate the rate.
-    bugs:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1852098
-    data_reviews:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1852098
-    notification_emails:
-      - dom-core@mozilla.com
-      - emilio@mozilla.com
-    expires: never
-    send_in_pings:
-      - use-counters
-
-  filtered_cross_origin_iframe:
-    type: counter
-    description: >
-      Whether a document cross-origin <iframe> within a CSS/SVG filter.
       Compare against `use.counter.content_documents_destroyed`
       to calculate the rate.
     bugs:
