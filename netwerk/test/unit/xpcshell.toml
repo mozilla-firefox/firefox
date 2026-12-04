@@ -1264,6 +1264,16 @@ skip-if = [
   "os == 'android'",
 ]
 
+["test_http3_proxy_late_connect_udp_response.js"]
+head = "head_cookies.js head_channels.js head_cache.js head_http3.js http3_proxy_common.js"
+run-sequentially = ["true"] # http3server
+requesttimeoutfactor = 2
+skip-if = [
+  "os == 'android'",
+  "os == 'mac' && os_version == '10.15' && arch == 'x86_64'",
+  "os == 'win' && os_version == '11.26200' && arch == 'x86_64' && msix", # Bug 1808049
+]
+
 ["test_http3_proxy_no_speculative.js"]
 head = "head_cookies.js head_channels.js head_cache.js head_http3.js http3_proxy_common.js"
 run-sequentially = ["true"] # node server exceptions dont replay well

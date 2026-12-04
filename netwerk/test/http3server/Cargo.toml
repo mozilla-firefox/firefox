@@ -20,7 +20,7 @@ hyper = { version = "1", features = ["http1"] }
 hyper-util = { version = "0.1", features = ["client-legacy", "http1", "tokio"] }
 http-body-util = "0.1"
 socket2 = { version = "0.6", default-features = false }
-tokio = { version = "1", features = ["io-util", "rt-multi-thread"] }
+tokio = { version = "1", features = ["io-util", "rt-multi-thread", "time"] }
 mozilla-central-workspace-hack = { version = "0.1", features = ["http3server"], optional = true }
 
 [dependencies.nss-rs]
