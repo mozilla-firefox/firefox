@@ -85,6 +85,50 @@ export type PageMetadata = {
   isGated: boolean;
 };
 
+export type MetaTag = {
+  // The lowercased name or property, e.g. "description" or "og:description".
+  // Never has whitespace.
+  name: string;
+  value: string;
+};
+
+export type JsonValue =
+  | string
+  | number
+  | boolean
+  | null
+  | JsonValue[]
+  | JsonObject;
+
+export type JsonObject = { [key: string]: JsonValue };
+
+export type StructuredMetadata = {
+  // True when a limit left out a value, a tag or a JSON-LD block.
+  truncated: boolean;
+  // The address of the document the metadata was read from, or null when it
+  // is not http(s) or is over the length limit. The only URL here that the
+  // page does not choose.
+  documentUrl: string | null;
+  // The base URL that relative URLs resolve against, or null when it is not
+  // http(s) or is over the length limit. The page sets it with <base>, so it
+  // can point at another site.
+  baseUrl: string | null;
+  // Null when missing or over the length limit.
+  title: string | null;
+  // The resolved <link rel="canonical"> href, or null when missing, not
+  // http(s) or over the length limit. The page's claim, so it can name
+  // another site.
+  canonicalUrl: string | null;
+  // The lang attribute of the root element as a normalized language tag, e.g.
+  // "en-US", or null when it is missing or not a language tag.
+  language: string | null;
+  // SEO and social tags in document order, repeats and conflicts included.
+  metaTags: MetaTag[];
+  // JSON-LD blocks in document order, parsed. Blocks that are not JSON
+  // objects or arrays are skipped.
+  jsonLd: Array<JsonObject | JsonValue[]>;
+};
+
 /**
  * Reader mode doesn't provide the types for the result. This a stub for making
  * the results easier to interpret.

@@ -84,6 +84,40 @@ The type definitions in the component list the options and result fields.
 Options can request Reader Mode cleanup, viewport-only extraction, simple text,
 early stopping, or canvas capture.
 
+## Read the page's own metadata
+
+`getStructuredMetadata` returns the metadata a page declares about itself,
+separate from its text:
+
+- `documentUrl`: the address of the document, or null when it is not http(s)
+  or is too long. It is the only URL in the result that the page does not
+  choose, so key on it.
+- `baseUrl`: the URL that relative URLs resolve against, or null when it is
+  not http(s) or is too long. A page sets it with `<base>`, so it can point
+  at another site.
+- `title`, `canonicalUrl` and `language`: the `<title>`, the resolved
+  `<link rel="canonical">` when it is http(s), and the root element's `lang`
+  as a normalized language tag. The canonical URL is the page's claim and can
+  name another site.
+- `metaTags`: description, keywords, author and robots tags, plus Open Graph
+  and Twitter Card tags, in document order.
+- `jsonLd`: each valid JSON-LD block, parsed. The extractor does not expand
+  terms or fetch remote contexts.
+
+Repeats and conflicts stay: an HTML description and an Open Graph description
+come back separately, and so do two blocks that describe the same `@id`. The
+extractor does not read Microdata or RDFa.
+
+The result is bounded, so a hostile page cannot make it large, and `truncated`
+is true when a limit left something out. A value missing from a truncated
+result may still be on the page. A value over a limit is dropped, not cut,
+because a cut URL still parses as a different URL. The bounds are for safety
+and are not sized for a prompt, so a feature that gives the result to a model
+sets its own budget. If extraction fails, `getStructuredMetadata` rejects.
+
+Treat the values as untrusted hints. They can be long, missing, wrong, or
+contradict the page's own content, so keep your feature working without them.
+
 (pageextractor-hidden)=
 
 ## Extract in a hidden browser
