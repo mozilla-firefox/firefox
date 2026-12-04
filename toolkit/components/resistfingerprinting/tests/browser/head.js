@@ -129,7 +129,8 @@ function runFunctionInWorker(browser, fn) {
  * The result of the callback function is returned as a Promise.
  *
  * @param {object} browser - The browser context to spawn the service worker in.
- * @param {Function} fn - The callback function to send to the service worker.
+ * @param {Function} fn - The callback function to send to the service worker. It
+ *   is called with the ExtendableMessageEvent that delivered it.
  * @returns {Promise} A Promise that resolves to the result of the callback function.
  */
 function runFunctionInServiceWorker(browser, fn) {
@@ -155,6 +156,40 @@ function runFunctionInServiceWorker(browser, fn) {
       });
     });
   });
+}
+
+/**
+ *
+ * Registers serviceWorkerTester.js for the page's path and waits for it to be
+ * active, so that a later runFunctionInServiceWorker reuses this registration.
+ *
+ * @param {object} browser - The browser whose page registers the worker.
+ * @returns {Promise} A Promise that resolves once the worker is active.
+ */
+function registerTesterServiceWorker(browser) {
+  return SpecialPowers.spawn(browser, [], async () => {
+    await content.navigator.serviceWorker.register("serviceWorkerTester.js", {
+      scope: content.location.pathname,
+    });
+    await content.navigator.serviceWorker.ready;
+  });
+}
+
+/**
+ *
+ * Ensures we get spoofed values from [NeedsCallerType] getters and from page
+ * builtins such as Date.now, which SpecialPowers.spawn's system-principal
+ * sandbox would not.
+ *
+ * @param {object} browser - The browser whose page runs the function.
+ * @param {Function} fn - A self-contained function, stringified and evaluated
+ *   in the page.
+ * @returns {Promise} A Promise that resolves to the result of the function.
+ */
+function runFunctionInWindow(browser, fn) {
+  return SpecialPowers.spawn(browser, [fn.toString()], async fnStr =>
+    content.eval(`(${fnStr})`)()
+  );
 }
 
 /**

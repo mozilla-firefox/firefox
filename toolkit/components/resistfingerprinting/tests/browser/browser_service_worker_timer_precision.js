@@ -35,15 +35,77 @@ async function collectTimerSamples() {
   return { perf, date };
 }
 
-function collectInWindow(browser) {
-  return SpecialPowers.spawn(
-    browser,
-    [collectTimerSamples.toString()],
-    async fnStr => content.eval(`(${fnStr})`)()
-  );
+// Stringified and evaluated in the target scope, so it must be self-contained.
+// In the service worker, event is the ExtendableMessageEvent that delivered the
+// function; in the window it is undefined.
+async function collectTimestamps(event) {
+  const perf = self.performance;
+  perf.clearMarks();
+  perf.clearMeasures();
+  perf.clearResourceTimings();
+
+  perf.mark("start");
+  await new Promise(resolve => self.setTimeout(resolve, 20));
+  perf.mark("end");
+  perf.measure("measure", "start", "end");
+  const userTiming = perf
+    .getEntries()
+    .filter(entry => ["mark", "measure"].includes(entry.entryType))
+    .map(({ entryType, name, startTime, duration }) => ({
+      entryType,
+      name,
+      startTime,
+      duration,
+    }));
+
+  const url = new URL("empty.html?resource-timing", self.location.href).href;
+  await (await self.fetch(url, { cache: "no-store" })).text();
+  // The resource entry is queued after the response completes.
+  let entry;
+  for (let i = 0; i < 100 && !entry; i++) {
+    [entry] = perf.getEntriesByName(url, "resource");
+    if (!entry) {
+      await new Promise(resolve => self.setTimeout(resolve, 50));
+    }
+  }
+  const resource = entry
+    ? Object.fromEntries(
+        [
+          "startTime",
+          "fetchStart",
+          "requestStart",
+          "responseStart",
+          "responseEnd",
+          "duration",
+        ].map(name => [name, entry[name]])
+      )
+    : null;
+
+  return {
+    timeOrigin: perf.timeOrigin,
+    userTiming,
+    resource,
+    event: event
+      ? {
+          isExtendableMessageEvent:
+            event instanceof self.ExtendableMessageEvent,
+          timeStamp: event.timeStamp,
+        }
+      : null,
+  };
 }
 
-function checkClamped(samples, scope) {
+// Checks each [name, value] pair is a multiple of PRECISION_MS.
+function checkRounded(values, scope) {
+  for (const [name, value] of values) {
+    ok(
+      isTimeValueRounded(value, PRECISION_MS),
+      `${scope} ${name} ${value} should be a multiple of ${PRECISION_MS}ms`
+    );
+  }
+}
+
+function checkTimerSamplesClamped(samples, scope) {
   // The checks below run per sample, so an empty or partial set would pass them
   // all without testing anything.
   Assert.greater(samples.perf.length, 0, `${scope} collected timer samples`);
@@ -58,18 +120,63 @@ function checkClamped(samples, scope) {
     `${scope} performance.now() advanced between samples`
   );
 
-  for (const value of samples.perf) {
-    ok(
-      isTimeValueRounded(value, PRECISION_MS),
-      `${scope} performance.now() ${value} should be a multiple of ${PRECISION_MS}ms`
-    );
+  checkRounded(
+    [
+      ...samples.perf.map(value => ["performance.now()", value]),
+      ...samples.date.map(value => ["Date.now()", value]),
+    ],
+    scope
+  );
+}
+
+// Flattens the timestamps of collectTimestamps into labelled values
+// and checks the shape of the result, so that a missing entry cannot make the
+// per-value checks pass vacuously.
+function timestampValues(result, scope) {
+  Assert.deepEqual(
+    result.userTiming.map(e => `${e.entryType}:${e.name}`).sort(),
+    ["mark:end", "mark:start", "measure:measure"],
+    `${scope} performance.getEntries() returned the marks and the measure`
+  );
+  Assert.ok(result.resource, `${scope} recorded a PerformanceResourceTiming`);
+
+  const values = [["performance.timeOrigin", result.timeOrigin]];
+  for (const { entryType, name, startTime, duration } of result.userTiming) {
+    values.push([`${entryType} ${name} startTime`, startTime]);
+    values.push([`${entryType} ${name} duration`, duration]);
   }
-  for (const value of samples.date) {
-    ok(
-      isTimeValueRounded(value, PRECISION_MS),
-      `${scope} Date.now() ${value} should be a multiple of ${PRECISION_MS}ms`
-    );
+  for (const [name, value] of Object.entries(result.resource ?? {})) {
+    values.push([`PerformanceResourceTiming.${name}`, value]);
   }
+
+  if (scope == "SW") {
+    Assert.ok(
+      result.event?.isExtendableMessageEvent,
+      "the SW callback was delivered by an ExtendableMessageEvent"
+    );
+    Assert.greater(
+      result.event?.timeStamp,
+      0,
+      "ExtendableMessageEvent.timeStamp is set"
+    );
+    values.push(["ExtendableMessageEvent.timeStamp", result.event?.timeStamp]);
+  }
+  return values;
+}
+
+// Starts the service worker ahead of runFunctionInServiceWorker, which reuses
+// the registration, so that the message event is dispatched well past the
+// worker's time origin and a clamped timeStamp cannot be 0.
+async function startServiceWorkerEarly(browser) {
+  await registerTesterServiceWorker(browser);
+  await SpecialPowers.spawn(browser, [], async () => {
+    // eslint-disable-next-line mozilla/no-arbitrary-setTimeout
+    await new content.Promise(resolve => content.setTimeout(resolve, 500));
+  });
+}
+
+function checkTimestampsClamped(result, scope) {
+  checkRounded(timestampValues(result, scope), scope);
 }
 
 add_task(async function test_sw_timer_precision_clamped() {
@@ -83,9 +190,38 @@ add_task(async function test_sw_timer_precision_clamped() {
     ],
     TEST_EMPTY_PAGE,
     async browser => {
-      checkClamped(await collectInWindow(browser), "window");
-      checkClamped(
+      checkTimerSamplesClamped(
+        await runFunctionInWindow(browser, collectTimerSamples),
+        "window"
+      );
+      checkTimerSamplesClamped(
         await runFunctionInServiceWorker(browser, collectTimerSamples),
+        "SW"
+      );
+    }
+  );
+});
+
+// runFunctionInServiceWorker unregisters its worker, so each collection in a
+// service worker needs a fresh tab.
+add_task(async function test_sw_performance_timestamps_clamped() {
+  await withServiceWorkerTab(
+    [
+      ["privacy.resistFingerprinting", true],
+      [
+        "privacy.resistFingerprinting.reduceTimerPrecision.microseconds",
+        PRECISION_MS * 1000,
+      ],
+    ],
+    TEST_EMPTY_PAGE,
+    async browser => {
+      checkTimestampsClamped(
+        await runFunctionInWindow(browser, collectTimestamps),
+        "window"
+      );
+      await startServiceWorkerEarly(browser);
+      checkTimestampsClamped(
+        await runFunctionInServiceWorker(browser, collectTimestamps),
         "SW"
       );
     }
@@ -122,6 +258,41 @@ add_task(async function test_sw_timer_precision_disabled() {
         swSamples.date.some(value => !isTimeValueRounded(value, PRECISION_MS)),
         "SW Date.now() should expose unclamped values when timer precision reduction is disabled"
       );
+    }
+  );
+});
+
+add_task(async function test_sw_performance_timestamps_disabled() {
+  await withServiceWorkerTab(
+    [
+      ["privacy.resistFingerprinting", false],
+      ["privacy.reduceTimerPrecision", false],
+      ["privacy.reduceTimerPrecision.unconditional", false],
+    ],
+    TEST_EMPTY_PAGE,
+    async browser => {
+      await startServiceWorkerEarly(browser);
+      const values = timestampValues(
+        await runFunctionInServiceWorker(browser, collectTimestamps),
+        "SW"
+      );
+      const unclamped = name =>
+        values.some(
+          ([label, value]) =>
+            label.startsWith(name) && !isTimeValueRounded(value, PRECISION_MS)
+        );
+      for (const name of [
+        "performance.timeOrigin",
+        "mark",
+        "measure",
+        "PerformanceResourceTiming",
+        "ExtendableMessageEvent.timeStamp",
+      ]) {
+        ok(
+          unclamped(name),
+          `SW ${name} should expose unclamped values when timer precision reduction is disabled`
+        );
+      }
     }
   );
 });

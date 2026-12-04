@@ -39,21 +39,15 @@ async function readNavigatorLanguages() {
   };
 }
 
-// The reader has to run in page scope: SpecialPowers.spawn's sandbox has a
-// system principal, and userAgent, appVersion and platform are
-// [NeedsCallerType], so a system caller reads them unspoofed.
-function readInWindow(browser, fn) {
-  return SpecialPowers.spawn(browser, [fn.toString()], async fnStr =>
-    content.eval(`(${fnStr})`)()
-  );
-}
-
 async function runIdentityTest(resistFingerprinting) {
   await withServiceWorkerTab(
     [["privacy.resistFingerprinting", resistFingerprinting]],
     TEST_EMPTY_PAGE,
     async browser => {
-      const windowValues = await readInWindow(browser, readNavigatorIdentity);
+      const windowValues = await runFunctionInWindow(
+        browser,
+        readNavigatorIdentity
+      );
       const workerValues = await runFunctionInServiceWorker(
         browser,
         readNavigatorIdentity
@@ -116,7 +110,7 @@ add_task(async function test_sw_navigator_language_spoofing() {
       ],
       TEST_EMPTY_PAGE,
       async browser => {
-        const windowValues = await readInWindow(
+        const windowValues = await runFunctionInWindow(
           browser,
           readNavigatorLanguages
         );
@@ -137,6 +131,124 @@ add_task(async function test_sw_navigator_language_spoofing() {
             `navigator.${name} in the service worker should match the window ` +
               `(spoof_english=${spoofEnglish})`
           );
+        }
+      }
+    );
+  }
+});
+
+async function readHardwareConcurrency() {
+  return self.navigator.hardwareConcurrency;
+}
+
+// Pinning dom.maxHardwareConcurrency to 1 keeps the unprotected value apart
+// from the tiered ones (4 or 8).
+add_task(async function test_sw_navigator_hw_concurrency_tiered() {
+  for (const [overrides, tiered] of [
+    ["", true],
+    ["-NavigatorHWConcurrencyTiered", false],
+  ]) {
+    await withServiceWorkerTab(
+      [
+        ["dom.maxHardwareConcurrency", 1],
+        ["privacy.resistFingerprinting", false],
+        ["privacy.fingerprintingProtection", true],
+        ["privacy.fingerprintingProtection.overrides", overrides],
+      ],
+      TEST_EMPTY_PAGE,
+      async browser => {
+        const windowValue = await runFunctionInWindow(
+          browser,
+          readHardwareConcurrency
+        );
+        const workerValue = await runFunctionInServiceWorker(
+          browser,
+          readHardwareConcurrency
+        );
+
+        if (tiered) {
+          ok(
+            [4, 8].includes(workerValue),
+            `navigator.hardwareConcurrency in the service worker should be tiered, got ${workerValue}`
+          );
+        } else {
+          is(
+            workerValue,
+            1,
+            "navigator.hardwareConcurrency in the service worker should follow dom.maxHardwareConcurrency"
+          );
+        }
+        is(
+          workerValue,
+          windowValue,
+          `navigator.hardwareConcurrency in the service worker should match the window (overrides="${overrides}")`
+        );
+      }
+    );
+  }
+});
+
+async function readNetworkState() {
+  return {
+    onLine: self.navigator.onLine,
+    connectionType: self.navigator.connection?.type,
+  };
+}
+
+// Going offline makes navigator.onLine observable. The service worker is
+// registered while still online, since its script cannot be fetched offline;
+// runFunctionInServiceWorker then reuses that registration. On desktop the
+// unspoofed connection type is "none", the spoofed one "unknown".
+add_task(async function test_sw_navigator_network_state() {
+  for (const resistFingerprinting of [true, false]) {
+    await withServiceWorkerTab(
+      [
+        ["dom.netinfo.enabled", true],
+        ["privacy.resistFingerprinting", resistFingerprinting],
+      ],
+      TEST_EMPTY_PAGE,
+      async browser => {
+        await registerTesterServiceWorker(browser);
+
+        const manageOfflineStatus = Services.io.manageOfflineStatus;
+        const wasOffline = Services.io.offline;
+        Services.io.manageOfflineStatus = false;
+        Services.io.offline = true;
+        try {
+          await SpecialPowers.spawn(browser, [], () =>
+            ContentTaskUtils.waitForCondition(
+              () => Services.io.offline,
+              "the content process went offline"
+            )
+          );
+
+          const windowValues = await runFunctionInWindow(
+            browser,
+            readNetworkState
+          );
+          const workerValues = await runFunctionInServiceWorker(
+            browser,
+            readNetworkState
+          );
+
+          is(
+            workerValues.onLine,
+            resistFingerprinting,
+            `navigator.onLine in the service worker while offline (resistFingerprinting=${resistFingerprinting})`
+          );
+          is(
+            workerValues.connectionType,
+            resistFingerprinting ? "unknown" : "none",
+            `navigator.connection.type in the service worker (resistFingerprinting=${resistFingerprinting})`
+          );
+          Assert.deepEqual(
+            workerValues,
+            windowValues,
+            `navigator network state in the service worker should match the window (resistFingerprinting=${resistFingerprinting})`
+          );
+        } finally {
+          Services.io.offline = wasOffline;
+          Services.io.manageOfflineStatus = manageOfflineStatus;
         }
       }
     );
