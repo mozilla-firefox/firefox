@@ -37,6 +37,10 @@ add_task(async function test_tabGroupsUndo() {
   let tabGroup = gBrowser.addTabGroup(groupedTabs);
   let tabGroupId = tabGroup.id;
 
+  // A tab whose history hasn't reached the parent when the group closes only
+  // joins the closed group after its browser is gone, so flush before closing.
+  await TabStateFlusher.flushWindow(window);
+
   info("Waiting for tab group removed");
   let removePromise = BrowserTestUtils.waitForEvent(
     tabGroup,
@@ -44,8 +48,6 @@ add_task(async function test_tabGroupsUndo() {
   );
   await gBrowser.removeTabGroup(tabGroup);
   await removePromise;
-
-  await TabStateFlusher.flushWindow(window);
 
   info("Waiting for getLastClosedTabGroupId");
   await TestUtils.waitForCondition(
@@ -95,6 +97,7 @@ add_task(async function test_tabGroupsUndo() {
   let savedTabGroup = gBrowser.addTabGroup(savedGroupedTabs);
   let savedTabGroupId = savedTabGroup.id;
 
+  await TabStateFlusher.flushWindow(window);
   savedTabGroup.save();
   info("Waiting for tab group removed");
   removePromise = BrowserTestUtils.waitForEvent(
@@ -103,8 +106,6 @@ add_task(async function test_tabGroupsUndo() {
   );
   await gBrowser.removeTabGroup(savedTabGroup);
   await removePromise;
-
-  await TabStateFlusher.flushWindow(window);
 
   info("Waiting for getLastClosedTabGroupId");
   await TestUtils.waitForCondition(
