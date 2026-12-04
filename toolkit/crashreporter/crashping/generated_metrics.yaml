@@ -49,7 +49,8 @@ crash:
     - https://bugzilla.mozilla.org/2088913
     data_sensitivity:
     - technical
-    description: The Android primary CPU ABI being used. e.g. "arm64-v8a"
+    description: The device's preferred CPU ABI, which can differ from the crashing
+      process's ABI, for example in a 32-bit build on a 64-bit device. e.g. "arm64-v8a"
     expires: never
     notification_emails:
     - crash-reporting-wg@mozilla.org
@@ -64,7 +65,7 @@ crash:
     - https://bugzilla.mozilla.org/2088913
     data_sensitivity:
     - technical
-    description: The Android secondary CPU ABI being used. e.g. "armeabi-v7a"
+    description: The device's second preferred CPU ABI, if it has one. e.g. "armeabi-v7a"
     expires: never
     notification_emails:
     - crash-reporting-wg@mozilla.org
