@@ -72,6 +72,7 @@ skip-if = [
   "os == 'mac' && os_version == '15.30' && arch == 'aarch64' && opt && socketprocess_networking", # Bug 1936521
   "os == 'win' && os_version == '11.26100' && arch == 'x86_64' && opt", # Bug 1936521
   "os == 'win' && os_version == '11.26200' && arch == 'x86_64' && opt", # Bug 1936521
+  "os == 'win' && os_version == '11.26200' && arch == 'x86' && opt", # Bug 2064939
 ]
 
 ["browser_content_analysis_dnd_same_origin.js"]
