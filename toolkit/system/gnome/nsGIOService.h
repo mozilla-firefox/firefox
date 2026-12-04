@@ -16,6 +16,13 @@ class nsGIOService final : public nsIGIOService {
  public:
   NS_DECL_THREADSAFE_ISUPPORTS
   NS_DECL_NSIGIOSERVICE
+
+  // Whether GetAppForURIScheme() asks the MIME handler portal (by default in
+  // Flatpak and Snap). It then only returns a generic nsFlatpakHandlerApp, or
+  // fails, so it can't tell which application handles a scheme.
+  // nsGNOMEShellService relies on that; test_gtkDefaultBrowser_portal.js checks
+  // it. Like GetAppForURIScheme(), this can be called on any thread.
+  static bool UsesPortalForURISchemes();
 };
 
 #endif

@@ -713,6 +713,16 @@ nsGIOService::GetMimeTypeFromExtension(const nsACString& aExtension,
 #define OPENURI_INTERFACE_NAME "org.freedesktop.portal.OpenURI"
 #define SCHEME_SUPPORTED_METHOD "SchemeSupported"
 
+/* static */
+bool nsGIOService::UsesPortalForURISchemes() {
+  // GetAppForURIScheme() only asks the portal with DBus.
+#ifdef MOZ_ENABLE_DBUS
+  return widget::ShouldUsePortal(widget::PortalKind::MimeHandler);
+#else
+  return false;
+#endif
+}
+
 NS_IMETHODIMP
 nsGIOService::GetAppForURIScheme(const nsACString& aURIScheme,
                                  nsIHandlerApp** aApp) {
@@ -727,7 +737,10 @@ nsGIOService::GetAppForURIScheme(const nsACString& aURIScheme,
   // of installed applications on the system. We use SchemeSupported
   // method to check if the URI scheme is supported and then use
   // generic nsFlatpakHandlerApp which forwards launch call to the system.
-  if (widget::ShouldUsePortal(widget::PortalKind::MimeHandler)) {
+  //
+  // Callers rely on this only returning an nsFlatpakHandlerApp, or failing;
+  // see UsesPortalForURISchemes().
+  if (UsesPortalForURISchemes()) {
     LOG("  using portal");
     if (mozilla::net::IsLoopbackHostname(aURIScheme)) {
       LOG("  quit, IsLoopbackHostname");
