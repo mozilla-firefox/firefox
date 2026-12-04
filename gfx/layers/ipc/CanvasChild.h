@@ -180,10 +180,26 @@ class CanvasChild final : public PCanvasChild, public SupportsWeakPtr {
 
   ~CanvasChild() final;
 
-  size_t SizeOfDataSurfaceShmem(gfx::IntSize, gfx::SurfaceFormat aFormat);
-  bool ShouldGrowDataSurfaceShmem(size_t aSizeRequired);
+  static size_t SizeOfDataSurfaceShmem(gfx::IntSize,
+                                       gfx::SurfaceFormat aFormat);
   bool EnsureDataSurfaceShmem(size_t aSizeRequired);
-  bool EnsureDataSurfaceShmem(gfx::IntSize aSize, gfx::SurfaceFormat aFormat);
+
+  // Records a pause before sending the writable handle, because the translator
+  // only accepts a new buffer while paused.
+  bool AllocateAndSendDataSurfaceShmem(size_t aSizeRequired);
+
+  already_AddRefed<gfx::DataSourceSurface> ReadFromSnapshotShmem(
+      RemoteTextureOwnerId aTextureOwnerId,
+      const std::shared_ptr<ipc::ReadOnlySharedMemoryMapping>& aSnapshotShmem,
+      int32_t aStride, const gfx::IntSize& aSize, gfx::SurfaceFormat aFormat,
+      bool& aMayInvalidate);
+
+  // Records a checkpoint and waits for the translator to reach it.
+  bool WaitForTranslation();
+
+  already_AddRefed<gfx::DataSourceSurface> WrapShmem(
+      const std::shared_ptr<ipc::ReadOnlySharedMemoryMapping>& aShmem,
+      int32_t aStride, const gfx::IntSize& aSize, gfx::SurfaceFormat aFormat);
 
   static void ReleaseDataShmemHolder(void* aClosure);
 
