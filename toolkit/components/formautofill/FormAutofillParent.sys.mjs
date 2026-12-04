@@ -1226,7 +1226,13 @@ export class FormAutofillParent extends JSWindowActorParent {
         const ret = await actor.sendQuery(message, {
           focusedId: bc == this.manager.browsingContext ? focusedId : null,
           ids,
-          profile,
+          profile:
+            profile &&
+            Object.fromEntries(
+              Object.entries(profile).filter(([fieldName]) =>
+                this.shouldAutofill(bc, { fieldName })
+              )
+            ),
         });
         if (ret instanceof Map) {
           ret.forEach((value, key) => result.set(key, value));
