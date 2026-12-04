@@ -776,6 +776,19 @@
       "examples": [true]
     },
 
+    "CompressionDictionaryTransportEnabled": {
+      "type": "boolean",
+      "x-category": "Network security",
+      "x-compatibility": {
+        "firefox": { "version_added": "162" },
+        "firefox_esr": { "version_added": false },
+        "firefox_enterprise": { "version_added": "162" }
+      },
+      "x-restart-required": false,
+      "description": "Enable or disable HTTP compression dictionaries (the dcb and dcz content encodings). If enabled, dictionaries are also used on connections whose certificates were issued by a non-built-in root, such as those intercepted by enterprise TLS inspection. If unset, dictionaries are only stored from connections using built-in roots.",
+      "examples": [false]
+    },
+
     "Containers": {
       "type": "object",
       "x-category": "Extensions",

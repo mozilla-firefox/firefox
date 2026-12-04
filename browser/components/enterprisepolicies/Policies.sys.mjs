@@ -758,6 +758,21 @@ export var Policies = {
     },
   },
 
+  CompressionDictionaryTransportEnabled: {
+    onBeforeAddons(manager, param) {
+      lazy.PoliciesUtils.setAndLockPref(
+        "network.http.dictionaries.enable",
+        param
+      );
+      if (param) {
+        lazy.PoliciesUtils.setAndLockPref(
+          "network.http.dictionaries.require_built_in_root",
+          false
+        );
+      }
+    },
+  },
+
   Containers: {
     // Queried directly by ContextualIdentityService.sys.mjs
   },
