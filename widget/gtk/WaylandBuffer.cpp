@@ -7,7 +7,6 @@
 
 #include <errno.h>
 #include <fcntl.h>
-#include <libdrm/drm_fourcc.h>
 #include <sys/mman.h>
 
 #include "SHMBufSurface.h"
@@ -161,7 +160,7 @@ RefPtr<WaylandBuffer> WaylandBuffer::CreateSHM(
   LOGWAYLAND("WaylandBuffer::CreateSHM() [%p] [%d x %d]", (void*)buffer,
              aSize.width, aSize.height);
 
-  int32_t FOURCCFormat = aFormat ? aFormat->GetFormat() : DRM_FORMAT_ARGB8888;
+  int32_t FOURCCFormat = aFormat ? aFormat->GetFormat() : GBM_FORMAT_ARGB8888;
   buffer->mBufferSurface =
       SHMBufSurfaceRGBA::Create(aSize.ToUnknownSize(), FOURCCFormat);
   if (!buffer->mBufferSurface) {

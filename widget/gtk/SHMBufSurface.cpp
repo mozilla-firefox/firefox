@@ -4,7 +4,6 @@
 
 #include "SHMBufSurface.h"
 
-#include <libdrm/drm_fourcc.h>
 #include <string.h>
 
 #include "GLContextEGL.h"
@@ -376,13 +375,8 @@ bool SHMBufSurfaceYUV::CreateImpl(uint8_t* aBuffer,
   if (descriptor.hdrMetadata()) {
     mHDRMetadata = descriptor.hdrMetadata().value();
   }
-  if (descriptor.colorDepth() == gfx::ColorDepth::COLOR_10) {
-    mFOURCCFormat = DRM_FORMAT_S010;
-  } else {
-    MOZ_ASSERT(descriptor.colorDepth() == gfx::ColorDepth::COLOR_8);
-    mFOURCCFormat = DRM_FORMAT_YUV420;
-  }
-
+  mColorDepth = Some(descriptor.colorDepth());
+  mFOURCCFormat = VA_FOURCC_I420;
   // Right now we support YUV with separated planes only produced by
   // SW decoders.
   mBufferPlaneCount = 3;

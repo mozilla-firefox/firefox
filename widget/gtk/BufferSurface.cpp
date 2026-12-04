@@ -4,7 +4,7 @@
 
 #include "BufferSurface.h"
 
-#include <libdrm/drm_fourcc.h>
+#include <gbm.h>
 
 #ifdef MOZ_LOGGING
 #  include "gfxUtils.h"
@@ -133,31 +133,30 @@ bool BufferSurface::SupportsDirectComposition() {
 }
 
 bool BufferSurface::HasAlpha() const {
-  return mFOURCCFormat == DRM_FORMAT_ARGB8888 ||
-         mFOURCCFormat == DRM_FORMAT_ABGR8888 ||
-         mFOURCCFormat == DRM_FORMAT_RGBA8888 ||
-         mFOURCCFormat == DRM_FORMAT_BGRA8888 ||
-         mFOURCCFormat == DRM_FORMAT_ABGR2101010;
+  return mFOURCCFormat == GBM_FORMAT_ARGB8888 ||
+         mFOURCCFormat == GBM_FORMAT_ABGR8888 ||
+         mFOURCCFormat == GBM_FORMAT_RGBA8888 ||
+         mFOURCCFormat == GBM_FORMAT_BGRA8888 ||
+         mFOURCCFormat == GBM_FORMAT_ABGR2101010;
 }
 
 BufferSurface::SurfaceType BufferSurface::GetSurfaceType() const {
   switch (mFOURCCFormat) {
-    case DRM_FORMAT_ARGB8888:
-    case DRM_FORMAT_ABGR8888:
-    case DRM_FORMAT_BGRA8888:
-    case DRM_FORMAT_RGBA8888:
-    case DRM_FORMAT_XRGB8888:
-    case DRM_FORMAT_XBGR8888:
-    case DRM_FORMAT_BGRX8888:
-    case DRM_FORMAT_RGBX8888:
-    case DRM_FORMAT_ABGR2101010:
+    case GBM_FORMAT_ARGB8888:
+    case GBM_FORMAT_ABGR8888:
+    case GBM_FORMAT_BGRA8888:
+    case GBM_FORMAT_RGBA8888:
+    case GBM_FORMAT_XRGB8888:
+    case GBM_FORMAT_XBGR8888:
+    case GBM_FORMAT_BGRX8888:
+    case GBM_FORMAT_RGBX8888:
+    case GBM_FORMAT_ABGR2101010:
       return SURFACE_RGBA;
-    case DRM_FORMAT_P010:
-    case DRM_FORMAT_P016:
-    case DRM_FORMAT_S010:
-    case DRM_FORMAT_NV12:
-    case DRM_FORMAT_YUV420:
-    case DRM_FORMAT_YVU420:
+    case VA_FOURCC_P010:
+    case VA_FOURCC_P016:
+    case VA_FOURCC_NV12:
+    case VA_FOURCC_YV12:
+    case VA_FOURCC_I420:
       return SURFACE_YUV;
     default:
       gfxCriticalNoteOnce << "BufferSurface::GetSurfaceType(): unknown format: "
@@ -168,38 +167,38 @@ BufferSurface::SurfaceType BufferSurface::GetSurfaceType() const {
 
 mozilla::gfx::SurfaceFormat BufferSurface::GetFormat() const {
   switch (mFOURCCFormat) {
-    case DRM_FORMAT_ARGB8888:
+    case GBM_FORMAT_ARGB8888:
       return gfx::SurfaceFormat::B8G8R8A8;
-    case DRM_FORMAT_ABGR8888:
+    case GBM_FORMAT_ABGR8888:
       return gfx::SurfaceFormat::R8G8B8A8;
-    case DRM_FORMAT_BGRA8888:
+    case GBM_FORMAT_BGRA8888:
       return gfx::SurfaceFormat::A8R8G8B8;
-    case DRM_FORMAT_RGBA8888:
+    case GBM_FORMAT_RGBA8888:
       gfxCriticalError() << "DMABufSurfaceRGBA::GetFormat(): Unsupported "
-                            "format DRM_FORMAT_RGBA8888";
+                            "format GBM_FORMAT_RGBA8888";
       return gfx::SurfaceFormat::UNKNOWN;
-    case DRM_FORMAT_XRGB8888:
+    case GBM_FORMAT_XRGB8888:
       return gfx::SurfaceFormat::B8G8R8X8;
-    case DRM_FORMAT_XBGR8888:
+    case GBM_FORMAT_XBGR8888:
       return gfx::SurfaceFormat::R8G8B8X8;
-    case DRM_FORMAT_BGRX8888:
+    case GBM_FORMAT_BGRX8888:
       return gfx::SurfaceFormat::X8R8G8B8;
-    case DRM_FORMAT_RGBX8888:
+    case GBM_FORMAT_RGBX8888:
       gfxCriticalError() << "DMABufSurfaceRGBA::GetFormat(): Unsupported "
-                            "format DRM_FORMAT_RGBX8888";
+                            "format GBM_FORMAT_RGBX8888";
       return gfx::SurfaceFormat::UNKNOWN;
-    case DRM_FORMAT_P010:
+    case VA_FOURCC_P010:
       return gfx::SurfaceFormat::P010;
-    case DRM_FORMAT_P016:
+    case VA_FOURCC_P016:
       return gfx::SurfaceFormat::P016;
-    case DRM_FORMAT_S010:
-      return gfx::SurfaceFormat::YUV420P10;
-    case DRM_FORMAT_NV12:
+    case VA_FOURCC_NV12:
       return gfx::SurfaceFormat::NV12;
-    case DRM_FORMAT_YUV420:
-    case DRM_FORMAT_YVU420:
-      return gfx::SurfaceFormat::YUV420;
-    case DRM_FORMAT_ABGR2101010:
+    case VA_FOURCC_YV12:
+    case VA_FOURCC_I420:
+      return (GetColorDepth() == gfx::ColorDepth::COLOR_10)
+                 ? gfx::SurfaceFormat::YUV420P10
+                 : gfx::SurfaceFormat::YUV420;
+    case GBM_FORMAT_ABGR2101010:
       return gfx::SurfaceFormat::R10G10B10A2_UINT32;
     default:
       gfxCriticalNoteOnce << "DMABufSurfaceYUV::GetFormat() unknown format: "
@@ -223,19 +222,19 @@ void BufferSurface::SetFormat(mozilla::gfx::SurfaceFormat aFormat) {
   mFOURCCFormat = [aFormat]() {
     switch (aFormat) {
       case gfx::SurfaceFormat::B8G8R8A8:
-        return DRM_FORMAT_ARGB8888;
+        return GBM_FORMAT_ARGB8888;
       case gfx::SurfaceFormat::R8G8B8A8:
-        return DRM_FORMAT_ABGR8888;
+        return GBM_FORMAT_ABGR8888;
       case gfx::SurfaceFormat::A8R8G8B8:
-        return DRM_FORMAT_BGRA8888;
+        return GBM_FORMAT_BGRA8888;
       case gfx::SurfaceFormat::B8G8R8X8:
-        return DRM_FORMAT_XRGB8888;
+        return GBM_FORMAT_XRGB8888;
       case gfx::SurfaceFormat::R8G8B8X8:
-        return DRM_FORMAT_XBGR8888;
+        return GBM_FORMAT_XBGR8888;
       case gfx::SurfaceFormat::X8R8G8B8:
-        return DRM_FORMAT_BGRX8888;
+        return GBM_FORMAT_BGRX8888;
       case gfx::SurfaceFormat::R10G10B10A2_UINT32:
-        return DRM_FORMAT_ABGR2101010;
+        return GBM_FORMAT_ABGR2101010;
       default:
         gfxCriticalNoteOnce << "BufferSurface::SetFormat() unsupported format: "
                             << aFormat;
@@ -247,15 +246,15 @@ void BufferSurface::SetFormat(mozilla::gfx::SurfaceFormat aFormat) {
 
 int BufferSurface::GetFormatBPP() const {
   switch (mFOURCCFormat) {
-    case DRM_FORMAT_ARGB8888:
-    case DRM_FORMAT_ABGR8888:
-    case DRM_FORMAT_BGRA8888:
-    case DRM_FORMAT_RGBA8888:
-    case DRM_FORMAT_XRGB8888:
-    case DRM_FORMAT_XBGR8888:
-    case DRM_FORMAT_BGRX8888:
-    case DRM_FORMAT_RGBX8888:
-    case DRM_FORMAT_ABGR2101010:
+    case GBM_FORMAT_ARGB8888:
+    case GBM_FORMAT_ABGR8888:
+    case GBM_FORMAT_BGRA8888:
+    case GBM_FORMAT_RGBA8888:
+    case GBM_FORMAT_XRGB8888:
+    case GBM_FORMAT_XBGR8888:
+    case GBM_FORMAT_BGRX8888:
+    case GBM_FORMAT_RGBX8888:
+    case GBM_FORMAT_ABGR2101010:
       return 4;
     default:
       gfxCriticalNoteOnce
@@ -267,11 +266,13 @@ int BufferSurface::GetFormatBPP() const {
 }
 
 gfx::ColorDepth BufferSurface::GetColorDepth() const {
+  if (mColorDepth) {
+    return mColorDepth.value();
+  }
   switch (mFOURCCFormat) {
-    case DRM_FORMAT_ABGR2101010:
-    case DRM_FORMAT_P010:
-    case DRM_FORMAT_P016:
-    case DRM_FORMAT_S010:
+    case GBM_FORMAT_ABGR2101010:
+    case VA_FOURCC_P010:
+    case VA_FOURCC_P016:
       return gfx::ColorDepth::COLOR_10;
     default:
       return gfx::ColorDepth::COLOR_8;
@@ -281,21 +282,20 @@ gfx::ColorDepth BufferSurface::GetColorDepth() const {
 #ifdef MOZ_WAYLAND
 int BufferSurface::GetWLFormat() const {
   switch (mFOURCCFormat) {
-    case DRM_FORMAT_ARGB8888:
+    case GBM_FORMAT_ARGB8888:
       return WL_SHM_FORMAT_ARGB8888;
-    case DRM_FORMAT_XRGB8888:
+    case GBM_FORMAT_XRGB8888:
       return WL_SHM_FORMAT_XRGB8888;
-    case DRM_FORMAT_ABGR8888:
-    case DRM_FORMAT_BGRA8888:
-    case DRM_FORMAT_XBGR8888:
-    case DRM_FORMAT_BGRX8888:
-    case DRM_FORMAT_ABGR2101010:
-    case DRM_FORMAT_P010:
-    case DRM_FORMAT_P016:
-    case DRM_FORMAT_S010:
-    case DRM_FORMAT_NV12:
-    case DRM_FORMAT_YVU420:
-    case DRM_FORMAT_YUV420:
+    case GBM_FORMAT_ABGR8888:
+    case GBM_FORMAT_BGRA8888:
+    case GBM_FORMAT_XBGR8888:
+    case GBM_FORMAT_BGRX8888:
+    case GBM_FORMAT_ABGR2101010:
+    case VA_FOURCC_P010:
+    case VA_FOURCC_P016:
+    case VA_FOURCC_NV12:
+    case VA_FOURCC_YV12:
+    case VA_FOURCC_I420:
       return mFOURCCFormat;
     default:
       gfxCriticalNoteOnce << "BufferSurface::GetWLFormat() unknown format: "
@@ -341,14 +341,13 @@ const char* BufferSurface::GetWLColorCoeficientsName(int aWLColorCoeficients) {
 
 size_t BufferSurface::GetUsedMemory(int aWidth, int aHeight) const {
   switch (mFOURCCFormat) {
-    case DRM_FORMAT_P010:
-    case DRM_FORMAT_P016:
-    case DRM_FORMAT_S010:
+    case VA_FOURCC_P010:
+    case VA_FOURCC_P016:
       // one plane 16b + two planes 16b (half sized).
       return aWidth * aHeight * 2 + (aWidth >> 1) * (aHeight >> 1) * 4;
-    case DRM_FORMAT_NV12:
-    case DRM_FORMAT_YUV420:
-    case DRM_FORMAT_YVU420:
+    case VA_FOURCC_NV12:
+    case VA_FOURCC_YV12:
+    case VA_FOURCC_I420:
       // one plane 8b + two planes 8b (half sized).
       return aWidth * aHeight + (aWidth >> 1) * (aHeight >> 1) * 2;
     default:

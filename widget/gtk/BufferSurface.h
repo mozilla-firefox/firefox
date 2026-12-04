@@ -18,6 +18,26 @@
 typedef void* EGLImageKHR;
 struct wl_buffer;
 
+// The files bellow has exact description of all formats:
+// media/ffvpx/libavutil/pixdesc.h
+// media/ffvpx/libavutil/pixdesc.c
+
+#ifndef VA_FOURCC_NV12
+#  define VA_FOURCC_NV12 0x3231564E
+#endif
+#ifndef VA_FOURCC_I420
+#  define VA_FOURCC_I420 0x30323449
+#endif
+#ifndef VA_FOURCC_YV12
+#  define VA_FOURCC_YV12 0x32315659
+#endif
+#ifndef VA_FOURCC_P010
+#  define VA_FOURCC_P010 0x30313050
+#endif
+#ifndef VA_FOURCC_P016
+#  define VA_FOURCC_P016 0x36313050
+#endif
+
 #define BUFFER_SURFACE_PLANES 4
 
 namespace mozilla {
@@ -215,7 +235,10 @@ class BufferSurface {
   size_t GetUsedMemory(int aWidth, int aHeight) const;
 
   // Actual FOURCC format of whole surface (includes all planes).
+  // Some formats can't be described by fourcc only (YUV420P10 for instance)
+  // so we use additional ColorDepth.
   int32_t mFOURCCFormat = 0;
+  mozilla::Maybe<mozilla::gfx::ColorDepth> mColorDepth;
 
   // Size of the actual content of each plane. Single plane surfaces
   // use the first entry only.
