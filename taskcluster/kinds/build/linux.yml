@@ -279,9 +279,14 @@ linux64-gcc/opt:
         symbol: Bgcc
         tier: 2
     run-on-projects: ['mozilla-central']
+    attributes:
+        skip-verify-test-packaging: true
     worker:
         max-run-time: 7200
         env:
+            # Needed by artifact builds, even if no CI task runs them
+            MOZ_AUTOMATION_PACKAGE_TESTS: "1"
+            MOZ_TEST_PACKAGE_ARCHIVES_COMMON_ONLY: "1"
             PERFHERDER_EXTRA_OPTIONS: gcc
             FORCE_GCC: '1'
     run:
