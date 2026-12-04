@@ -39,6 +39,20 @@ def enable_artifact_build_symbols(value, automation, target):
 
 set_config("MOZ_ARTIFACT_BUILD_SYMBOLS", enable_artifact_build_symbols)
 
+option(
+    "--with-artifact-job",
+    nargs=1,
+    when=artifact_builds,
+    help="Build job for artifacts, e.g. linux64-gcc-opt, "
+    "defaults to the build target's job",
+)
+
+
+set_config(
+    "MOZ_ARTIFACT_JOB",
+    depends_if("--with-artifact-job", when=artifact_builds)(lambda v: v[0]),
+)
+
 
 @depends("--enable-artifact-builds", build_project)
 def imply_disable_compile_environment(value, build_project):

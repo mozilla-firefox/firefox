@@ -3,6 +3,7 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 import os
+import subprocess
 import tempfile
 import zipfile
 from unittest import TestCase, mock
@@ -10,6 +11,8 @@ from unittest import TestCase, mock
 import buildconfig
 import mozpack.path as mozpath
 import mozunit
+from mach.util import UserError
+from taskcluster.exceptions import TaskclusterRestFailure
 
 from mozbuild.artifacts import (
     AndroidArtifactJob,
@@ -18,6 +21,7 @@ from mozbuild.artifacts import (
     GeckoJobConfiguration,
     LinuxArtifactJob,
     MacArtifactJob,
+    TaskCache,
     ThunderbirdJobConfiguration,
     UnfilteredProjectPackageArtifactJob,
     WinArtifactJob,
@@ -373,6 +377,74 @@ class TestShallowCloneRevisions(TestCase):
 
         self.assertEqual(revs, ["a", "b"])
         self.assertEqual(fetches, [])
+
+
+class TestArtifactBuildJob(TestCase):
+    NOT_FOUND = TaskclusterRestFailure("not found", None, status_code=404)
+
+    def make_artifacts(self, substs, job=None):
+        tmpdir = tempfile.TemporaryDirectory()
+        self.addCleanup(tmpdir.cleanup)
+        return Artifacts(
+            "mozilla-central",
+            {"TARGET_CPU": "x86_64", **substs},
+            {"XP_LINUX": 1},
+            job,
+            git="git",
+            cache_dir=tmpdir.name,
+        )
+
+    def test_job_from_build_configuration(self):
+        artifacts = self.make_artifacts({"MOZ_ARTIFACT_JOB": "linux64-gcc-opt"})
+        self.assertEqual(artifacts._job, "linux64-gcc-opt")
+        self.assertIsInstance(artifacts._artifact_job, LinuxArtifactJob)
+
+    def test_unknown_platform_is_rejected(self):
+        with self.assertRaisesRegex(UserError, "Unknown platform in job"):
+            self.make_artifacts({}, job="solaris-opt")
+
+    def test_job_for_different_os_is_rejected(self):
+        with self.assertRaisesRegex(UserError, "doesn't match the target OS"):
+            self.make_artifacts({"MOZ_ARTIFACT_JOB": "android-aarch64-opt"})
+
+    @mock.patch("mozbuild.artifacts.get_taskcluster_client")
+    def test_non_default_job_tries_plain_index(self, client):
+        client.return_value.findTask.side_effect = self.NOT_FOUND
+        with tempfile.TemporaryDirectory() as tmpdir, self.assertRaises(ValueError):
+            TaskCache(tmpdir, skip_cache=True).artifacts(
+                "mozilla-central", "linux64-gcc-opt", GeckoJobConfiguration, "REV"
+            )
+        client.return_value.findTask.assert_any_call(
+            "gecko.v2.mozilla-central.revision.REV.firefox.linux64-gcc-opt"
+        )
+
+    @mock.patch("mozbuild.artifacts.get_taskcluster_client")
+    def test_unknown_job_is_rejected(self, client):
+        client.return_value.findTask.side_effect = self.NOT_FOUND
+        artifacts = self.make_artifacts({"MOZ_ARTIFACT_JOB": "linux64-nosuch-opt"})
+        with self.assertRaisesRegex(UserError, "Unknown build job"):
+            artifacts._check_job_is_indexed(["mozilla-central"])
+
+    @mock.patch("mozbuild.artifacts.get_taskcluster_client")
+    def test_indexed_job_is_accepted(self, client):
+        client.return_value.findTask.side_effect = [self.NOT_FOUND, {"taskId": "FOUND"}]
+        artifacts = self.make_artifacts({"MOZ_ARTIFACT_JOB": "linux64-gcc-opt"})
+        artifacts._check_job_is_indexed(["mozilla-central"])
+
+    @mock.patch("mozbuild.artifacts.get_taskcluster_client")
+    def test_listed_job_makes_no_index_call(self, client):
+        artifacts = self.make_artifacts({"MOZ_ARTIFACT_JOB": "linux64-aarch64-opt"})
+        artifacts._check_job_is_indexed(["mozilla-central"])
+        client.assert_not_called()
+
+    @mock.patch.object(Artifacts, "check_git_output")
+    @mock.patch("mozbuild.artifacts.get_taskcluster_client")
+    def test_pinned_revision_rejects_unknown_job(self, client, git):
+        client.return_value.findTask.side_effect = self.NOT_FOUND
+        git.side_effect = subprocess.CalledProcessError(1, "")
+        artifacts = self.make_artifacts({"MOZ_ARTIFACT_JOB": "linux64-nosuch-opt"})
+        with self.assertRaisesRegex(UserError, "Unknown build job .* try"):
+            artifacts.install_from_revset("a" * 40, "distdir")
 
 
 if __name__ == "__main__":

@@ -1097,20 +1097,12 @@ class UnfilteredProjectPackageArtifactJob(ArtifactJob):
                 )
 
 
-def startswithwhich(s, prefixes):
-    for prefix in prefixes:
-        if s.startswith(prefix):
-            return prefix
-
-
-JOB_DETAILS = {
-    j: {
-        "android": AndroidArtifactJob,
-        "linux": LinuxArtifactJob,
-        "macosx": MacArtifactJob,
-        "win": WinArtifactJob,
-    }[startswithwhich(j, ("android", "linux", "macosx", "win"))]
-    for j in JOB_CHOICES
+JOB_CLASSES = {
+    "android": AndroidArtifactJob,
+    "linux64": LinuxArtifactJob,
+    "macosx64": MacArtifactJob,
+    "win32": WinArtifactJob,
+    "win64": WinArtifactJob,
 }
 
 
@@ -1271,6 +1263,29 @@ class PushheadCache(CacheManager):
         return [p["changesets"][-1] for p in result["pushes"].values()]
 
 
+def _index_trees(tree, job):
+    """Index names under which tree may publish job, most likely first."""
+    # Grab the second part of the repo name, which is generally how things
+    # are indexed. Eg: 'integration/autoland' is indexed as 'autoland'
+    tree = tree.rpartition("/")[2]
+
+    # Optimized builds are normally only published to the `.shippable`
+    # index. Some consumers (e.g. the Android Gradle python tests) run on
+    # autoland, where shippable Android builds aren't scheduled by default;
+    # with MOZ_ARTIFACT_ALLOW_NON_SHIPPABLE they fall back to the regular
+    # per-push opt builds. The shippable index is still tried first, so
+    # branches that only publish shippable builds (central, beta, release,
+    # esr) are unaffected. See bug 1768186 for lifting this more generally.
+    # The app-services duplicates are not shippable builds, so they
+    # publish the plain namespace rather than the shippable one.
+    if job.endswith("-opt") and "-appservices-" not in job:
+        # With the opt-in, and for jobs outside JOB_CHOICES, try both.
+        if os.environ.get("MOZ_ARTIFACT_ALLOW_NON_SHIPPABLE") or job not in JOB_CHOICES:
+            return [f"{tree}.shippable", tree]
+        return [f"{tree}.shippable"]
+    return [tree]
+
+
 class TaskCache(CacheManager):
     """Map candidate pushheads to Task Cluster task IDs and artifact URLs."""
 
@@ -1286,32 +1301,10 @@ class TaskCache(CacheManager):
 
     @cachedmethod(operator.attrgetter("_cache"))
     def artifacts(self, tree, job, job_configuration, rev):
-        # Grab the second part of the repo name, which is generally how things
-        # are indexed. Eg: 'integration/autoland' is indexed as
-        # 'autoland'
-        tree = tree.split("/")[1] if "/" in tree else tree
-
-        # Optimized builds are normally only published to the `.shippable`
-        # index. Some consumers (e.g. the Android Gradle python tests) run on
-        # autoland, where shippable Android builds aren't scheduled by default;
-        # with MOZ_ARTIFACT_ALLOW_NON_SHIPPABLE they fall back to the regular
-        # per-push opt builds. The shippable index is still tried first, so
-        # branches that only publish shippable builds (central, beta, release,
-        # esr) are unaffected. See bug 1768186 for lifting this more generally.
-        # The app-services duplicates are not shippable builds, so they
-        # publish the plain namespace rather than the shippable one.
-        if job.endswith("-opt") and "-appservices-" not in job:
-            if os.environ.get("MOZ_ARTIFACT_ALLOW_NON_SHIPPABLE"):
-                trees = [f"{tree}.shippable", tree]
-            else:
-                trees = [f"{tree}.shippable"]
-        else:
-            trees = [tree]
-
         from taskcluster.exceptions import TaskclusterRestFailure
 
         index = get_taskcluster_client("index")
-        for candidate_tree in trees:
+        for candidate_tree in _index_trees(tree, job):
             namespace = f"{job_configuration.trust_domain}.v2.{candidate_tree}.revision.{rev}.{job_configuration.product}.{job}"
             self.log(
                 logging.DEBUG,
@@ -1370,7 +1363,8 @@ class Artifacts:
         self._substs = substs
         self._defines = defines
         self._tree = tree
-        self._job = job or self._guess_artifact_job()
+        default_job = self._guess_artifact_job()
+        self._job = job or substs.get("MOZ_ARTIFACT_JOB") or default_job
         self._log = log
         self._topsrcdir = topsrcdir
         self._hg = hg
@@ -1391,22 +1385,25 @@ class Artifacts:
             else None
         )
         if not self._unfiltered_project_package:
-            try:
-                cls = JOB_DETAILS[self._job]
-                self._artifact_job = cls(
-                    log=self._log,
-                    download_tests=download_tests,
-                    download_symbols=download_symbols,
-                    artifact_filters=artifact_filters,
-                    override_job_configuration=job_configuration,
-                    substs=self._substs,
-                    mozbuild=mozbuild,
+            cls = JOB_CLASSES.get(self._job.partition("-")[0])
+            if not cls:
+                raise UserError(
+                    f"Unknown platform in job {self._job} "
+                    f"(expected {'-, '.join(JOB_CLASSES)}-)"
                 )
-            except KeyError:
-                self.log(
-                    logging.INFO, "artifact", {"job": self._job}, "Unknown job {job}"
+            if cls is not JOB_CLASSES.get(default_job.partition("-")[0]):
+                raise UserError(
+                    f"Build job {self._job} doesn't match the target OS ({default_job})"
                 )
-                raise KeyError("Unknown job")
+            self._artifact_job = cls(
+                log=self._log,
+                download_tests=download_tests,
+                download_symbols=download_symbols,
+                artifact_filters=artifact_filters,
+                override_job_configuration=job_configuration,
+                substs=self._substs,
+                mozbuild=mozbuild,
+            )
         else:
             self._artifact_job = UnfilteredProjectPackageArtifactJob(
                 log=self._log,
@@ -1990,7 +1987,30 @@ https://firefox-source-docs.mozilla.org/contributing/vcs/mercurial_bundles.html
         )
         return 1
 
+    def _check_job_is_indexed(self, trees):
+        """Bail on an unknown job, not indexed on any of trees."""
+        from taskcluster.exceptions import TaskclusterRestFailure
+
+        if self._job in JOB_CHOICES:
+            return
+
+        config = self._artifact_job.job_configuration
+        index = get_taskcluster_client("index")
+        for tree in trees:
+            for n in _index_trees(tree, self._job):
+                ns = f"{config.trust_domain}.v2.{n}.latest.{config.product}.{self._job}"
+                try:
+                    index.findTask(ns)
+                    return
+                except TaskclusterRestFailure as e:
+                    if e.status_code != 404:
+                        raise
+        raise UserError(
+            f"Unknown build job {self._job}, not found on {', '.join(trees)}"
+        )
+
     def install_from_recent(self, distdir):
+        self._check_job_is_indexed(self._artifact_job.candidate_trees)
         hg_pushheads = self._find_pushheads()
         return self._install_from_hg_pushheads(hg_pushheads, distdir)
 
@@ -2044,14 +2064,11 @@ https://firefox-source-docs.mozilla.org/contributing/vcs/mercurial_bundles.html
             '(matched revset "{revset}").',
         )
         # Include try in our search to allow pulling from a specific push.
-        pushheads = [
-            (
-                self._artifact_job.candidate_trees
-                + [self._artifact_job.job_configuration.try_tree],
-                revision,
-            )
+        trees = self._artifact_job.candidate_trees + [
+            self._artifact_job.job_configuration.try_tree
         ]
-        return self._install_from_hg_pushheads(pushheads, distdir)
+        self._check_job_is_indexed(trees)
+        return self._install_from_hg_pushheads([(trees, revision)], distdir)
 
     def install_from_task(self, taskId, distdir):
         queue = get_taskcluster_client("queue")

@@ -92,6 +92,18 @@ override the default behavior of finding a recent candidate build with
 the required artifacts, and will cause builds to fail if the specified
 revision does not contain the required artifacts.
 
+## Pulling artifacts from a different build job
+
+By default the binaries come from the job matching your build configuration.
+To use another build job that automation publishes, such as `linux64-gcc-opt`
+or `macosx64-fuzzing-asan-opt`, set it in your mozconfig:
+
+```shell
+ac_add_options --with-artifact-job=linux64-gcc-opt
+```
+
+`mach artifact install --job` takes the same values, and must match your OS.
+
 ## Pulling artifacts from local build / remote URL
 
 If you need to do an artifact build against a local build or one hosted
