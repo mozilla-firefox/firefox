@@ -2772,6 +2772,8 @@ void FFmpegVideoDecoder<LIBAV_VER>::ProcessShutdown() {
 #ifdef MOZ_WIDGET_ANDROID
   // Keep the reader's output Surface alive while FFmpeg closes the codec.
   if (mAndroidImageReaderClient) {
+    // A selected frame rendered by ReleaseFramesMediaCodec() stays queued for
+    // the compositor.
     mAndroidImageReaderClient->Shutdown();
     mAndroidImageReaderClient = nullptr;
   }
@@ -3513,27 +3515,9 @@ bool FFmpegVideoDecoder<LIBAV_VER>::ReleaseFrameMediaCodec(void* aKey,
   // ensure that the underlying AMediaCodec decoder is not flushed or stopped on
   // the task queue while we are in the middle of releasing on the
   // MediaSupervisor thread.
-  bool success = true;
-  bool hasCodecBuffer = false;
+  bool success = false;
   const bool released = mFrameMap.Take(aKey, [&](MediaCodecFrame& aEntry) {
-    FFMPEG_LOG("Release MediaCodec frame {}, render={}",
-               fmt::ptr(aEntry.mFrame), aRender);
-    for (int i = 0; i < AV_NUM_DATA_POINTERS; ++i) {
-      if (aEntry.mFrame->data[i]) {
-        hasCodecBuffer = true;
-        auto* buffer = (AVMediaCodecBuffer*)aEntry.mFrame->data[i];
-        const int rv =
-            aRender && aEntry.mRenderTimestamp
-                ? mLib->av_mediacodec_render_buffer_at_time(
-                      buffer, *aEntry.mRenderTimestamp)
-                : mLib->av_mediacodec_release_buffer(buffer, aRender ? 1 : 0);
-        if (rv < 0) {
-          FFMPEG_LOG("Failed to release MediaCodec frame {}, render={}, rv={}",
-                     fmt::ptr(aEntry.mFrame), aRender, rv);
-          success = false;
-        }
-      }
-    }
+    success = ReleaseMediaCodecBuffers(aEntry, aRender);
     mLib->av_frame_free(&aEntry.mFrame);
   });
   if (released) {
@@ -3541,7 +3525,32 @@ bool FFmpegVideoDecoder<LIBAV_VER>::ReleaseFrameMediaCodec(void* aKey,
     // dropping the map lock, without reporting a successful image submission.
     QueueResumeDrain();
   }
-  return released && hasCodecBuffer && success;
+  return released && success;
+}
+
+bool FFmpegVideoDecoder<LIBAV_VER>::ReleaseMediaCodecBuffers(
+    const MediaCodecFrame& aEntry, bool aRender) {
+  FFMPEG_LOG("Release MediaCodec frame {}, render={}", fmt::ptr(aEntry.mFrame),
+             aRender);
+  bool hasCodecBuffer = false;
+  bool success = true;
+  for (int i = 0; i < AV_NUM_DATA_POINTERS; ++i) {
+    if (aEntry.mFrame->data[i]) {
+      hasCodecBuffer = true;
+      auto* buffer = (AVMediaCodecBuffer*)aEntry.mFrame->data[i];
+      const int rv =
+          aRender && aEntry.mRenderTimestamp
+              ? mLib->av_mediacodec_render_buffer_at_time(
+                    buffer, *aEntry.mRenderTimestamp)
+              : mLib->av_mediacodec_release_buffer(buffer, aRender ? 1 : 0);
+      if (rv < 0) {
+        FFMPEG_LOG("Failed to release MediaCodec frame {}, render={}, rv={}",
+                   fmt::ptr(aEntry.mFrame), aRender, rv);
+        success = false;
+      }
+    }
+  }
+  return hasCodecBuffer && success;
 }
 
 void FFmpegVideoDecoder<LIBAV_VER>::ReleaseSurfaceMediaCodec() {
@@ -3555,12 +3564,26 @@ void FFmpegVideoDecoder<LIBAV_VER>::ReleaseSurfaceMediaCodec() {
 }
 
 void FFmpegVideoDecoder<LIBAV_VER>::ReleaseFramesMediaCodec() {
+  // Render the frame selected for display, so the compositor can still
+  // acquire it after decoder shutdown, as on a dormancy flush. Under the map
+  // lock, it is rendered exactly once, here or by a concurrent compositor
+  // release.
+  Maybe<int64_t> selectedTimestamp;
+  if (mAndroidImageReaderClient) {
+    if (auto selectedFrame = mAndroidImageReaderClient->GetSelectedFrame()) {
+      selectedTimestamp = Some(layers::FrameIdToTimestamp(*selectedFrame));
+    }
+  }
   // Since we take the lock to explicitly release/clear, we know that we can't
   // be attempting to release on the MediaSupervisor thread. Freeing
   // automatically calls AMediaCodec_releaseOutputBuffer with render=0.
   mFrameMap.Clear([&](void*, MediaCodecFrame aEntry) {
-    FFMPEG_LOG("Flush/shutdown release MediaCodec frame {}",
-               fmt::ptr(aEntry.mFrame));
+    if (selectedTimestamp && aEntry.mRenderTimestamp == selectedTimestamp) {
+      ReleaseMediaCodecBuffers(aEntry, /* aRender */ true);
+    } else {
+      FFMPEG_LOG("Flush/shutdown release MediaCodec frame {}",
+                 fmt::ptr(aEntry.mFrame));
+    }
     mLib->av_frame_free(&aEntry.mFrame);
   });
   if (mAndroidImageReaderClient) {
