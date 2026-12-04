@@ -194,6 +194,7 @@ export const ASRouterScreenUtils = {
     const ALLOWED_IMPRESSION_ACTIONS = [
       "PIN_FIREFOX_TO_TASKBAR",
       "PIN_FIREFOX_TO_START_MENU",
+      "SUPPRESS_CHAT_SIDEBAR",
     ];
     if (!action) {
       return false;

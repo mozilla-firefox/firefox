@@ -6307,8 +6307,8 @@ const SingleSelect = ({
   };
   const autoTriggerAllowed = itemAction => {
     // Currently only enabled for sidebar experiment prefs
-    const allowedActions = ["SET_PREF"];
-    const allowedPrefs = ["sidebar.revamp", "sidebar.verticalTabs", "sidebar.visibility"];
+    const allowedActions = ["SET_PREF", "SET_SIDEBAR_CHAT_PROVIDER"];
+    const allowedPrefs = ["sidebar.revamp", "sidebar.verticalTabs", "sidebar.visibility", "browser.ml.chat.provider", "browser.ml.chat.enabled", "browser.ml.chat.openSidebarOnProviderChange"];
     const checkAction = action => {
       if (!allowedActions.includes(action.type)) {
         return false;
@@ -6328,7 +6328,7 @@ const SingleSelect = ({
   // When screen renders for first time or user navigates back, update state to
   // check default option.
   (0,react__WEBPACK_IMPORTED_MODULE_0__.useEffect)(() => {
-    if (isSingleSelect && !activeSingleSelectSelections[singleSelectId]) {
+    if (isSingleSelect && !activeSingleSelectSelections[singleSelectId] && content.tiles.selected !== "") {
       let newActiveSingleSelect = content.tiles?.selected || content.tiles?.data[0].id;
       setActiveSingleSelectSelection(newActiveSingleSelect, singleSelectId);
       let selectedTile = content.tiles?.data.find(opt => opt.id === newActiveSingleSelect);

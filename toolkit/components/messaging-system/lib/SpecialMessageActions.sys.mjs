@@ -430,7 +430,9 @@ export const SpecialMessageActions = {
       "browser.migrate.content-modal.about-welcome-behavior",
       "browser.migrate.content-modal.import-all.enabled",
       "browser.migrate.preferences-entrypoint.enabled",
+      "browser.ml.chat.enabled",
       "browser.ml.chat.provider",
+      "browser.ml.chat.openSidebarOnProviderChange",
       "browser.shell.checkDefaultBrowser",
       "browser.shell.setDefaultGuidanceNotifications",
       "browser.startup.homepage",
@@ -1315,6 +1317,25 @@ export const SpecialMessageActions = {
           throw new Error("Profile reset is not supported for this profile.");
         }
         await lazy.ResetProfile.openConfirmationDialog(window);
+        break;
+      }
+      case "SUPPRESS_CHAT_SIDEBAR": {
+        await Services.prefs.setBoolPref(
+          "browser.ml.chat.openSidebarOnProviderChange",
+          false
+        );
+        break;
+      }
+      case "SET_SIDEBAR_CHAT_PROVIDER": {
+        // Ensure the sidebar is open
+        if (!window.SidebarController.launcherVisible) {
+          await window.SidebarController.handleToolbarButtonClick();
+        }
+
+        await Services.prefs.setStringPref(
+          "browser.ml.chat.provider",
+          action.data.value
+        );
         break;
       }
       default:

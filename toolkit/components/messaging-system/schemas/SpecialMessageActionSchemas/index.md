@@ -821,3 +821,21 @@ Marking of a nested item is cancelled if the user opens a different subview.
   }
 }
 ```
+
+### `SUPPRESS_CHAT_SIDEBAR`
+
+On impression, sets the `browser.ml.chat.openSidebarOnProviderChange` pref to false, preventing the chat sidebar from opening.
+
+### `SET_SIDEBAR_CHAT_PROVIDER`
+
+Opens the sidebar launcher and sets the provider to use for AI chat. Unsets the pref when passed an empty string.
+
+* args:
+```ts
+{
+  data: {
+    // URL of the chat provider to set
+    value: string,
+  }
+}
+```
