@@ -54,6 +54,7 @@ const lazy = XPCOMUtils.declareLazy({
   setTimeout: "resource://gre/modules/Timer.sys.mjs",
   MemoriesManager:
     "moz-src:///browser/components/aiwindow/models/memories/MemoriesManager.sys.mjs",
+  AIStorage: "moz-src:///toolkit/components/ai/AIStorage.sys.mjs",
   PrivateBrowsingUtils: "resource://gre/modules/PrivateBrowsingUtils.sys.mjs",
   SessionStore:
     "moz-src:///browser/components/sessionstore/SessionStore.sys.mjs",
@@ -70,6 +71,12 @@ const lazy = XPCOMUtils.declareLazy({
       maxLogLevelPref: "browser.smartwindow.conversation.logLevel",
     }),
 });
+
+XPCOMUtils.defineLazyPreferenceGetter(
+  lazy,
+  "aiSchemeEnabled",
+  "browser.smartwindow.aitab.ai-scheme.enabled"
+);
 
 // Important! Changing or removing this value requires a security review.
 //
@@ -1616,11 +1623,14 @@ export async function addMemory(
   return `Memory ${result.action}: "${result.memory.memory_summary}"`;
 }
 
+const AITAB_CONTENT_TYPE = "application/vnd.mozilla.aitab+json";
+
 /**
  * Stores a generated page. A new page gets a slug of its own and belongs to
  * `conversation`; a modification is written as the next version of the slug it
  * revised, keeps the chat that owns it, and the versions it replaces are
- * dropped: only one is kept for now.
+ * dropped: only one is kept for now. When ai: storage is enabled, the page
+ * is also written as the AITab document of its ai: origin.
  *
  * @param {AITabResult} result - From AITab.generateAITab.
  * @param {ChatConversation} conversation - The chat that asked for the page.
@@ -1648,20 +1658,42 @@ async function persistAITabPage(
     components: { metadata: pageMetadata, surface },
   };
 
-  if (!isModification) {
-    return lazy.AITabStore.create(page);
+  const stored = isModification
+    ? await lazy.AITabStore.edit(page)
+    : await lazy.AITabStore.create(page);
+
+  if (isModification) {
+    // Nothing loads an older version yet, so keeping them would leave behind a
+    // full copy of the page once per revision. Best-effort: the version just
+    // written is already the one that resolves by slug, so a failed prune
+    // leaves a stale row rather than a broken page.
+    await lazy.AITabStore.deleteVersionsBefore(
+      stored.slug,
+      stored.version
+    ).catch(e =>
+      lazy.console.error("[Tool] aiTab could not prune old versions", e.message)
+    );
   }
 
-  const stored = await lazy.AITabStore.edit(page);
+  if (lazy.aiSchemeEnabled) {
+    if (!isModification) {
+      await lazy.AIStorage.clear(stored.slug).catch(e =>
+        lazy.console.error(
+          "[Tool] aiTab could not clear the ai: origin",
+          e.message
+        )
+      );
+    }
 
-  // Nothing loads an older version yet, so keeping them would leave behind a
-  // full copy of the page once per revision. Best-effort: the version just
-  // written is already the one that resolves by slug, so a failed prune leaves
-  // a stale row rather than a broken page.
-  await lazy.AITabStore.deleteVersionsBefore(stored.slug, stored.version).catch(
-    e =>
-      lazy.console.error("[Tool] aiTab could not prune old versions", e.message)
-  );
+    await lazy.AIStorage.put(
+      stored.slug,
+      "/index.aitab",
+      JSON.stringify({ title: page.title, components: page.components }),
+      AITAB_CONTENT_TYPE
+    ).catch(e =>
+      lazy.console.error("[Tool] aiTab could not store the page", e.message)
+    );
+  }
 
   return stored;
 }
