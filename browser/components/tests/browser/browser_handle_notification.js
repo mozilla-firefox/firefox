@@ -136,8 +136,7 @@ add_task(async function test_site_action_named_snooze() {
 add_task(async function test_site_action_named_disable_when_closed() {
   Services.fog.testResetFOG();
 
-  let stub = stubHelperStop();
-  await SpecialPowers.pushPrefEnv({ set: [[ENABLED_PREF, true]] });
+  let stub = await stubHelperStopAndEnable();
 
   let newTabPromise = BrowserTestUtils.waitForNewTab(
     gBrowser,
@@ -361,7 +360,7 @@ add_task(async function test_settings_initial_load() {
 
 const ENABLED_PREF = "app.backgroundNotifications.helper.enabled";
 
-function stubHelperStop() {
+async function stubHelperStopAndEnable() {
   let { PushNotificationHelper } = ChromeUtils.importESModule(
     "resource://gre/modules/PushNotificationHelper.sys.mjs"
   );
@@ -370,14 +369,17 @@ function stubHelperStop() {
   );
   let stub = sinon.stub(PushNotificationHelper, "stop");
   registerCleanupFunction(() => stub.restore());
+  await SpecialPowers.pushPrefEnv({ set: [[ENABLED_PREF, true]] });
+  // Turning the pref on can stop the helper when an earlier run already set
+  // up the pref observer, so only count calls made after this point
+  stub.resetHistory();
   return stub;
 }
 
 add_task(async function test_disable_when_closed() {
   Services.fog.testResetFOG();
 
-  let stub = stubHelperStop();
-  await SpecialPowers.pushPrefEnv({ set: [[ENABLED_PREF, true]] });
+  let stub = await stubHelperStopAndEnable();
 
   let principal =
     Services.scriptSecurityManager.createContentPrincipalFromOrigin(
@@ -430,8 +432,7 @@ add_task(async function test_disable_when_closed() {
 add_task(async function test_disable_when_closed_initial_load() {
   Services.fog.testResetFOG();
 
-  let stub = stubHelperStop();
-  await SpecialPowers.pushPrefEnv({ set: [[ENABLED_PREF, true]] });
+  let stub = await stubHelperStopAndEnable();
 
   let controller = new AbortController();
   let { signal } = controller;

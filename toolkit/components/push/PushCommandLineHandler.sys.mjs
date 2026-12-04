@@ -58,6 +58,8 @@ export class CommandLineHandler {
 
     Glean.backgroundNotificationHelper.wake.add(1);
 
+    this.markDeliveringWhileClosed();
+
     // Keep Firefox alive while receiving push messages
     Services.startup.enterLastWindowClosingSurvivalArea();
 
@@ -68,6 +70,30 @@ export class CommandLineHandler {
       .finally(() => {
         Services.startup.exitLastWindowClosingSurvivalArea();
       });
+  }
+
+  /**
+   * Tells the Windows alerts service that toasts shown from now on arrive while
+   * the browser is closed, until the first browser window finishes starting.
+   */
+  markDeliveringWhileClosed() {
+    if (!("nsIWindowsAlertsService" in Ci)) {
+      return;
+    }
+
+    let alertsService = Cc["@mozilla.org/system-alerts-service;1"]
+      ?.getService(Ci.nsIAlertsService)
+      ?.QueryInterface(Ci.nsIWindowsAlertsService);
+    if (!alertsService) {
+      return;
+    }
+
+    alertsService.deliveringWhileClosed = true;
+    let observer = () => {
+      Services.obs.removeObserver(observer, "browser-delayed-startup-finished");
+      alertsService.deliveringWhileClosed = false;
+    };
+    Services.obs.addObserver(observer, "browser-delayed-startup-finished");
   }
 
   /**

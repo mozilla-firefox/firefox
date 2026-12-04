@@ -72,6 +72,7 @@ class ToastNotification final : public nsIWindowsAlertsService,
   nsRefPtrHashtable<nsStringHashKey, ToastNotificationHandler> mActiveHandlers;
   Maybe<nsAutoString> mAumid;
   bool mSuppressForScreenSharing = false;
+  bool mDeliveringWhileClosed = false;
 };
 
 }  // namespace widget
