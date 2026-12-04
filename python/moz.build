@@ -43,6 +43,7 @@ with Files("mach_commands.py"):
 
 with Files("mozperftest/**"):
     BUG_COMPONENT = ("Testing", "mozperftest")
+    SCHEDULES.exclusive = []
 
 with Files("sites/**"):
     BUG_COMPONENT = ("Firefox Build System", "Mach Core")

@@ -15,6 +15,9 @@ with Files("remote*"):
 with Files("performance/mozperfcommon/**"):
     BUG_COMPONENT = ("Testing", "Performance")
 
+with Files("perfdocs/**"):
+    SCHEDULES.exclusive = ["docs"]
+
 PYTHON_UNITTEST_MANIFESTS += [
     "performance/mozperfcommon/tests/manifest.toml",
     "test/python.toml",
