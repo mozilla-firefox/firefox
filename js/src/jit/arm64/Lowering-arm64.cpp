@@ -1018,8 +1018,7 @@ void LIRGenerator::visitExtendInt32ToInt64(MExtendInt32ToInt64* ins) {
 }
 
 void LIRGenerator::visitSignExtendInt64(MSignExtendInt64* ins) {
-  defineInt64(new (alloc())
-                  LSignExtendInt64(useInt64RegisterAtStart(ins->input())),
+  defineInt64(new (alloc()) LSignExtendInt64(useInt64AtStart(ins->input())),
               ins);
 }
 
