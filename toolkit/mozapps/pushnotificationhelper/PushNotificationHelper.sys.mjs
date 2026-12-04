@@ -90,13 +90,6 @@ export const PushNotificationHelper = {
    * @param {boolean} value - Whether the helper should run.
    */
   setEnabled(value) {
-    // The lazy getter adds its pref observer on its first read. This can run
-    // before init() ever read it, for example from a toast action at startup,
-    // so read it here first. Then the observer sees the write below, counts
-    // the toggle and stops or starts the helper
-    if (lazy.enabled === value) {
-      return;
-    }
     Services.prefs.setBoolPref(ENABLED_PREF, value);
   },
 

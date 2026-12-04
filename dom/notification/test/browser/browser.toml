@@ -1,9 +1,5 @@
 [DEFAULT]
 
-["browser_disable_when_closed.js"]
-run-if = ["os == 'win'"]
-support-files = ["empty.html"]
-
 ["browser_openwindow_without_window.js"]
 support-files = [
   "empty.html",

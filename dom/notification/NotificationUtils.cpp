@@ -353,17 +353,6 @@ nsresult OpenSettings(nsIPrincipal* aPrincipal) {
   return NS_OK;
 }
 
-nsresult DisableWhenClosed(nsIPrincipal* aPrincipal) {
-  MOZ_ASSERT(XRE_IsParentProcess());
-  nsCOMPtr<nsIObserverService> obs = mozilla::services::GetObserverService();
-  if (!obs) {
-    return NS_ERROR_FAILURE;
-  }
-  obs->NotifyObservers(aPrincipal, "notifications-disable-when-closed",
-                       nullptr);
-  return NS_OK;
-}
-
 nsresult AdjustPushQuota(nsIPrincipal* aPrincipal,
                          NotificationStatusChange aChange) {
   MOZ_ASSERT(XRE_IsParentProcess());
@@ -411,14 +400,6 @@ NS_IMETHODIMP NotificationCallbacksCommon::OnAlertSettings() {
       Some(glean::web_notification::ClickedExtra{.action = Some("settings"_ns),
                                                  .siteCategory = mCategory}));
   return OpenSettings(mPrincipal);
-}
-
-NS_IMETHODIMP NotificationCallbacksCommon::OnAlertDisableWhenClosed() {
-  glean::web_notification::clicked.Record(
-      Some(glean::web_notification::ClickedExtra{
-          .action = Some("disable-when-closed"_ns),
-          .siteCategory = mCategory}));
-  return DisableWhenClosed(mPrincipal);
 }
 
 NS_IMETHODIMP NotificationCallbacksCommon::OnAlertShow() {

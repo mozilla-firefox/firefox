@@ -17,8 +17,6 @@ interface nsIURI;
 #include "nsString.h"
 static constexpr nsLiteralString kAlertActionDisable = u"snooze"_ns;
 static constexpr nsLiteralString kAlertActionSettings = u"settings"_ns;
-static constexpr nsLiteralString kAlertActionDisableWhenClosed =
-    u"disableWhenClosed"_ns;
 %}
 
 
@@ -256,7 +254,7 @@ interface nsIAlertNotification : nsISupports
   nsIAlertAction getAction(in AString aName);
 };
 
-[scriptable, uuid(dcc3f109-f514-48a2-b04a-7a0d0dfeafb3)]
+[scriptable, uuid(4b7c7108-0052-4117-881a-eab196d6bf8f)]
 interface nsIAlertCallbacks : nsISupports
 {
   // Called when the alert is shown.
@@ -302,10 +300,6 @@ interface nsIAlertCallbacks : nsISupports
 
   // Called when the user requested to disable alerts.
   void onAlertDisable();
-
-  // Called when the user requested to stop notifications while the browser is
-  // closed.
-  void onAlertDisableWhenClosed();
 };
 
 [scriptable, uuid(f7a36392-d98b-4141-a7d7-4e46642684e3)]

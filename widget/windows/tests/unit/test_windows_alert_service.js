@@ -216,7 +216,7 @@ function testAlert(when, { serverEnabled, profD, isBackgroundTaskMode } = {}) {
         arguments: parsedArgumentString(
           Object.assign(
             {
-              menuAction: "settings",
+              action: "settings",
             },
             origin && {
               origin,
@@ -237,7 +237,7 @@ function testAlert(when, { serverEnabled, profD, isBackgroundTaskMode } = {}) {
         arguments: parsedArgumentString(
           Object.assign(
             {
-              menuAction: "snooze",
+              action: "snooze",
             },
             origin && {
               origin,
@@ -382,7 +382,7 @@ function testAlert(when, { serverEnabled, profD, isBackgroundTaskMode } = {}) {
         {
           content: settingsLabel,
           arguments: parsedArgumentString({
-            menuAction: "settings",
+            action: "settings",
             privilegedName: name,
           }),
           placement: "contextmenu",
@@ -733,72 +733,4 @@ add_task(async function test_not_gif_xml() {
     !src,
     "Ensure that imagePathUnchecked is not set since there is no image."
   );
-});
-
-function whenClosedActions({ webAlert = true } = {}) {
-  let alertsService = Cc["@mozilla.org/system-alerts-service;1"]
-    .getService(Ci.nsIAlertsService)
-    .QueryInterface(Ci.nsIWindowsAlertsService);
-  let alert = makeAlert({
-    name: "name",
-    title: "title",
-    text: "text",
-    principal: webAlert
-      ? Services.scriptSecurityManager.createContentPrincipalFromOrigin(
-          "https://example.com"
-        )
-      : Services.scriptSecurityManager.getSystemPrincipal(),
-  });
-  let document = new DOMParser().parseFromString(
-    alertsService.getXmlStringForWindowsAlert(alert),
-    "text/xml"
-  );
-  return [...document.querySelectorAll("action")].map(action => ({
-    content: action.getAttribute("content"),
-    arguments: action.getAttribute("arguments"),
-  }));
-}
-
-add_task(async function test_disable_when_closed_action() {
-  const AVAILABLE_PREF = "app.backgroundNotifications.helper.available";
-  const ENABLED_PREF = "app.backgroundNotifications.helper.enabled";
-  let alertsService = Cc["@mozilla.org/system-alerts-service;1"]
-    .getService(Ci.nsIAlertsService)
-    .QueryInterface(Ci.nsIWindowsAlertsService);
-  registerCleanupFunction(() => {
-    alertsService.deliveringWhileClosed = false;
-    Services.prefs.clearUserPref(AVAILABLE_PREF);
-    Services.prefs.clearUserPref(ENABLED_PREF);
-  });
-
-  let label = "Don’t notify me when Mock is closed";
-  let find = actions => actions.find(action => action.content == label);
-
-  alertsService.deliveringWhileClosed = true;
-  Services.prefs.setBoolPref(AVAILABLE_PREF, true);
-  Services.prefs.setBoolPref(ENABLED_PREF, true);
-
-  let action = find(whenClosedActions());
-  Assert.ok(action, "The item is shown");
-  Assert.equal(
-    JSON.parse(action.arguments.split("\n").at(-1)).menuAction,
-    "disableWhenClosed",
-    "The item carries its action"
-  );
-
-  Assert.ok(
-    !find(whenClosedActions({ webAlert: false })),
-    "A system alert doesn't get the item"
-  );
-
-  alertsService.deliveringWhileClosed = false;
-  Assert.ok(!find(whenClosedActions()), "Not shown once a window opened");
-
-  alertsService.deliveringWhileClosed = true;
-  Services.prefs.setBoolPref(AVAILABLE_PREF, false);
-  Assert.ok(!find(whenClosedActions()), "Not shown when unavailable");
-
-  Services.prefs.setBoolPref(AVAILABLE_PREF, true);
-  Services.prefs.setBoolPref(ENABLED_PREF, false);
-  Assert.ok(!find(whenClosedActions()), "Not shown when turned off");
 });

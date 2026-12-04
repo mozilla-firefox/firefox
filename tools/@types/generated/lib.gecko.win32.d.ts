@@ -243,8 +243,6 @@ interface nsIWindowsAlertNotification extends nsIAlertNotification, Enums<typeof
 
 /** <!-- binding_to(idl, interface_name, XPIDL_nsIWindowsAlertsService) --> */
 interface nsIWindowsAlertsService extends nsIAlertsService {
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIWindowsAlertsService_deliveringWhileClosed) --> */
-  deliveringWhileClosed: boolean;
   /** <!-- binding_to(idl, method, XPIDL_nsIWindowsAlertsService_handleWindowsTag) --> */
   handleWindowsTag(aWindowsTag: string): Promise<any>;
   /** <!-- binding_to(idl, method, XPIDL_nsIWindowsAlertsService_getXmlStringForWindowsAlert) --> */

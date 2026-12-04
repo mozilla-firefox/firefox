@@ -52,8 +52,6 @@ ChromeUtils.defineESModuleGetters(lazy, {
   PrivateBrowsingUtils: "resource://gre/modules/PrivateBrowsingUtils.sys.mjs",
   ProfileDataUpgrader:
     "moz-src:///browser/components/ProfileDataUpgrader.sys.mjs",
-  PushNotificationHelper:
-    "resource://gre/modules/PushNotificationHelper.sys.mjs",
   RemoteSettings: "resource://services-settings/remote-settings.sys.mjs",
   SafeBrowsing:
     "moz-src:///toolkit/components/url-classifier/SafeBrowsing.sys.mjs",
@@ -216,11 +214,7 @@ BrowserGlue.prototype = {
   observe: async function BG_observe(subject, topic, data) {
     switch (topic) {
       case "notifications-open-settings":
-        this._openPreferences("privacy-permissions").catch(console.error);
-        break;
-      case "notifications-disable-when-closed":
-        lazy.PushNotificationHelper.setEnabled(false);
-        this._openPreferences("privacy-permissions").catch(console.error);
+        await this._openPreferences("privacy-permissions");
         break;
       case "final-ui-startup":
         this._beforeUIStartup();
@@ -341,7 +335,6 @@ BrowserGlue.prototype = {
     let os = Services.obs;
     [
       "notifications-open-settings",
-      "notifications-disable-when-closed",
       "final-ui-startup",
       "browser-delayed-startup-finished",
       "sessionstore-windows-restored",

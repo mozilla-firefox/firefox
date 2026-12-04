@@ -332,18 +332,6 @@ ToastNotification::SetSuppressForScreenSharing(bool aSuppress) {
   return NS_OK;
 }
 
-NS_IMETHODIMP
-ToastNotification::GetDeliveringWhileClosed(bool* aRetVal) {
-  *aRetVal = mDeliveringWhileClosed;
-  return NS_OK;
-}
-
-NS_IMETHODIMP
-ToastNotification::SetDeliveringWhileClosed(bool aValue) {
-  mDeliveringWhileClosed = aValue;
-  return NS_OK;
-}
-
 NS_IMETHODIMP ToastNotification::Teardown() {
   for (auto iter = mActiveHandlers.Iter(); !iter.Done(); iter.Next()) {
     RefPtr<ToastNotificationHandler> handler = iter.UserData();

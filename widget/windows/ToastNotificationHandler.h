@@ -78,7 +78,7 @@ class ToastNotificationHandler final : public nsISupports {
   void HandleCloseFromBrowser();
 
   nsString ActionArgsJSONString(
-      const char* aKey, const nsString& aAction,
+      const nsString& aAction,
       const nsString& aOpaqueRelaunchData /* = u""_ns */);
   nsresult CreateToastXmlString(const nsAString& aImageURL, nsAString& aString);
 
