@@ -20,9 +20,10 @@
 
 #include "mozilla/layers/NativeLayerWayland.h"
 
-#include <algorithm>
 #include <dlfcn.h>
 #include <libdrm/drm_fourcc.h>
+
+#include <algorithm>
 #include <utility>
 
 #include "GLBlitHelper.h"
