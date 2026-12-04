@@ -12,17 +12,14 @@ Run this through the standard vendor entry point:
 where `revision` can be a branch name or specific revision. If omitted, the
 version of ANGLE currently used by Chromium's Beta channel will be chosen.
 
-`mach vendor` fetches and extracts the specified version of ANGLE, along with a
-few of its required dependencies, then calls this script to apply our patches,
-generate `moz.build` files required to build ANGLE, and vendor the required
-files into tree.
+`mach vendor` fetches the specified version of ANGLE, along with a few of its
+required dependencies, into the vendor directory and applies our patches, then
+calls this script to generate the `moz.build` files required to build ANGLE and
+remove the files it doesn't need.
 """
 
 import argparse
 import os
-import shutil
-import subprocess
-import sys
 from pathlib import Path
 
 import gn_processor
@@ -51,44 +48,6 @@ def stub_dependencies(angle_src_dir: Path) -> None:
 
         with path.open("w", encoding="utf-8", newline="\n") as output:
             output.write(contents)
-
-
-def apply_patches(angle_src_dir: Path, patch_dir: Path) -> None:
-    if not patch_dir.is_dir():
-        return
-
-    patches = sorted(patch_dir.glob("*.patch"))
-    if not patches:
-        return
-
-    print("Applying patches")
-
-    for patch in patches:
-        print(f"Applying {patch}")
-        with mozfile.NamedTemporaryFile(suffix=".rej") as reject_file:
-            reject_path = Path(reject_file.name)
-            command = [
-                "patch",
-                "-r",
-                str(reject_path),
-                "-p1",
-                "--directory",
-                str(angle_src_dir),
-                "--input",
-                str(patch),
-                "--no-backup-if-mismatch",
-                "--batch",
-                "--forward",
-            ]
-            result = subprocess.run(command, check=False)
-            reject_content = reject_path.read_text()
-        if result.returncode != 0:
-            print(f"""Could not apply {patch}.
-
-    Please follow the instructions at https://firefox-source-docs.mozilla.org/gfx/VendoringANGLE.html to resolve.
-
-    Patch rejection details:\n{reject_content}""")
-            sys.exit(1)
 
 
 def prune_unused_files(angle_src_dir: Path, gn_configs) -> None:
@@ -163,21 +122,13 @@ def main() -> None:
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
-    parser.add_argument("tmpextractdir", type=Path)
     parser.add_argument("vendor_dir", type=Path)
     args = parser.parse_args()
 
-    apply_patches(args.tmpextractdir, SCRIPT_DIR / "patches")
-    stub_dependencies(args.tmpextractdir)
+    stub_dependencies(args.vendor_dir)
 
     # gn_processor must be executed from the TOPSRCDIR with the required files
-    # already vendored in tree, so copy the entire checkout over now then prune
-    # it later.
-    args.vendor_dir.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copytree(
-        args.tmpextractdir, args.vendor_dir, symlinks=True, dirs_exist_ok=True
-    )
-
+    # already vendored in tree, so prune the checkout afterwards.
     with open(GN_CONFIG) as fh:
         config = mozfile.json.load(fh)
     gn_configs, mozbuild_results = zip(
