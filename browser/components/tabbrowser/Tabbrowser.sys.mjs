@@ -715,6 +715,17 @@ export class Tabbrowser {
     return i;
   }
 
+  /**
+   * Selects a tab. `selectedTab`, `selectedBrowser` and the `TabSelect` event
+   * update before this returns; the async tab switcher shows the tab's
+   * content later.
+   *
+   * Does nothing while a window-modal dialog is open, or when the window or
+   * screen is being shared and the shared-tab warning shows instead.
+   *
+   * @param {MozTabbrowserTab} val
+   * @param {TabMetricsContext} [metricsContext]
+   */
   setSelectedTab(val, metricsContext = null) {
     if (this.selectedTab === val) {
       return;
@@ -741,18 +752,35 @@ export class Tabbrowser {
   /** @type {MozBrowser} */
   #selectedBrowser = null;
 
-  set selectedTab(val) {
-    this.setSelectedTab(val);
-  }
-
+  /**
+   * The selected tab. Setting it calls `setSelectedTab` without a metrics
+   * context.
+   *
+   * @returns {MozTabbrowserTab}
+   */
   get selectedTab() {
     return this.#selectedTab;
   }
 
+  set selectedTab(val) {
+    this.setSelectedTab(val);
+  }
+
+  /**
+   * The browser of the selected tab.
+   *
+   * @returns {MozBrowser}
+   */
   get selectedBrowser() {
     return this.#selectedBrowser;
   }
 
+  /**
+   * The browsers showing content: those of the active split view, or else
+   * just `selectedBrowser`.
+   *
+   * @returns {MozBrowser[]}
+   */
   get selectedBrowsers() {
     const splitViewBrowsers = this.splitViewBrowsers;
     return splitViewBrowsers.length
@@ -1536,6 +1564,17 @@ export class Tabbrowser {
     this.#notifyPinnedStatus(aTab, { metricsContext });
   }
 
+  /**
+   * Selects `aTab` while `aCallback` runs, then selects the previously
+   * selected tab again, even if `aCallback` throws. Neither switch dispatches
+   * `TabSelect` or changes the multiselection, last-accessed times or the
+   * window title. When `setSelectedTab` refuses the switch,
+   * `aCallback` runs with the selection unchanged.
+   *
+   * @param {MozTabbrowserTab} aTab
+   * @param {Function} aCallback
+   *   Called synchronously with no arguments.
+   */
   previewTab(aTab, aCallback) {
     let currentTab = this.selectedTab;
     try {
@@ -2097,6 +2136,18 @@ export class Tabbrowser {
     this.document.title = this.getWindowTitleForBrowser(this.selectedBrowser);
   }
 
+  /**
+   * Brings the window up to date with the tab selected in `tabContainer`:
+   * `selectedTab` and `selectedBrowser`, the replay to global progress
+   * listeners, the `TabSelect` event and the window title. The tabbrowser
+   * calls it when the selection changes, so callers select a tab through
+   * `selectedTab` instead.
+   *
+   * @param {boolean} [aForceUpdate]
+   *   Whether to update even when the selected browser hasn't changed, as
+   *   after swapping another browser's content into the selected tab. A
+   *   forced update doesn't start the async tab switcher.
+   */
   updateCurrentBrowser(aForceUpdate) {
     let newBrowser = this.getBrowserAtIndex(this.tabContainer.selectedIndex);
     if (this.selectedBrowser == newBrowser && !aForceUpdate) {
