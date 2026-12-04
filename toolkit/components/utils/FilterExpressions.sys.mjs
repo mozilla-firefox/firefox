@@ -5,8 +5,8 @@
 const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
-  mozjexl: "resource://gre/modules/components-utils/mozjexl.sys.mjs",
-  Sampling: "resource://gre/modules/components-utils/Sampling.sys.mjs",
+  mozjexl: "moz-src:///toolkit/components/utils/mozjexl.sys.mjs",
+  Sampling: "moz-src:///toolkit/components/utils/Sampling.sys.mjs",
 });
 
 function getPrefValue(prefKey, defaultValue) {

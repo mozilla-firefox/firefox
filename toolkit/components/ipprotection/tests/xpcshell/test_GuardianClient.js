@@ -13,7 +13,7 @@ const { IPPFxaActivateAuthProvider } = ChromeUtils.importESModule(
   "moz-src:///toolkit/components/ipprotection/fxa/IPPFxaActivateAuthProvider.sys.mjs"
 );
 const { JsonSchemaValidator } = ChromeUtils.importESModule(
-  "resource://gre/modules/components-utils/JsonSchemaValidator.sys.mjs"
+  "moz-src:///toolkit/components/utils/JsonSchemaValidator.sys.mjs"
 );
 
 do_get_profile();

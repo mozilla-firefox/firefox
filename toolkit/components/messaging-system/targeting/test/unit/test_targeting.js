@@ -1,5 +1,5 @@
 const { ClientEnvironmentBase } = ChromeUtils.importESModule(
-  "resource://gre/modules/components-utils/ClientEnvironment.sys.mjs"
+  "moz-src:///toolkit/components/utils/ClientEnvironment.sys.mjs"
 );
 const { TargetingContext } = ChromeUtils.importESModule(
   "resource://messaging-system/targeting/Targeting.sys.mjs"

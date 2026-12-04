@@ -19,7 +19,7 @@ ChromeUtils.defineESModuleGetters(lazy, {
   // eslint-disable-next-line mozilla/no-browser-refs-in-toolkit
   ShellService: "moz-src:///browser/components/shell/ShellService.sys.mjs",
   WindowsInstallsInfo:
-    "resource://gre/modules/components-utils/WindowsInstallsInfo.sys.mjs",
+    "moz-src:///toolkit/components/utils/WindowsInstallsInfo.sys.mjs",
 });
 XPCOMUtils.defineLazyServiceGetters(lazy, {
   AlertsService: ["@mozilla.org/alerts-service;1", Ci.nsIAlertsService],

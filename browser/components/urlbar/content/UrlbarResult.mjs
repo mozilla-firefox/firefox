@@ -22,7 +22,7 @@ const { XPCOMUtils } =
 
 const lazy = XPCOMUtils?.declareLazy({
   JsonSchemaValidator:
-    "resource://gre/modules/components-utils/JsonSchemaValidator.sys.mjs",
+    "moz-src:///toolkit/components/utils/JsonSchemaValidator.sys.mjs",
   UrlbarUtils: "moz-src:///browser/components/urlbar/UrlbarUtils.sys.mjs",
 });
 

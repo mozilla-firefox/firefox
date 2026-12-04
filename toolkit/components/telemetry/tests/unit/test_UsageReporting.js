@@ -9,7 +9,7 @@ const { UsageReporting } = ChromeUtils.importESModule(
 );
 
 const { ClientEnvironmentBase } = ChromeUtils.importESModule(
-  "resource://gre/modules/components-utils/ClientEnvironment.sys.mjs"
+  "moz-src:///toolkit/components/utils/ClientEnvironment.sys.mjs"
 );
 
 add_task(async function setup() {

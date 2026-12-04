@@ -45,7 +45,7 @@ exports.fixed = {
     "toolkit/components/crashes/CrashManager.in.sys.mjs",
   ],
   "resource://gre/modules/SomeModule.sys.mjs": undefined,
-  "resource://gre/modules/components-utils/ClientEnvironment.sys.mjs": [
+  "moz-src:///toolkit/components/utils/ClientEnvironment.sys.mjs": [
     "toolkit/components/utils/ClientEnvironment.sys.mjs",
   ],
   "resource://gre/modules/worker/myModule.js": undefined,

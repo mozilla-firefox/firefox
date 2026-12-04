@@ -445,13 +445,6 @@ toolkit/components/thumbnails/PageThumbUtils.sys.mjs
 toolkit/components/thumbnails/PageThumbs.sys.mjs
 toolkit/components/thumbnails/PageThumbs.worker.js
 toolkit/components/thumbnails/PageThumbsStorageService.sys.mjs
-toolkit/components/utils/ClientEnvironment.sys.mjs
-toolkit/components/utils/FilterExpressions.sys.mjs
-toolkit/components/utils/JsonSchemaValidator.sys.mjs
-toolkit/components/utils/Sampling.sys.mjs
-toolkit/components/utils/SimpleServices.sys.mjs
-toolkit/components/utils/WindowsInstallsInfo.sys.mjs
-toolkit/components/utils/mozjexl.sys.mjs
 toolkit/components/workerloader/require.js
 toolkit/components/xulstore/XULStore.sys.mjs
 toolkit/crashreporter/networking/BackgroundTask_crashreporterNetworkBackend.sys.mjs

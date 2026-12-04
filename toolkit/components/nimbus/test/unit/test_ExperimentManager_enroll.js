@@ -1,14 +1,14 @@
 "use strict";
 
 const { Sampling } = ChromeUtils.importESModule(
-  "resource://gre/modules/components-utils/Sampling.sys.mjs"
+  "moz-src:///toolkit/components/utils/Sampling.sys.mjs"
 );
 
 const { ClientID } = ChromeUtils.importESModule(
   "resource://gre/modules/ClientID.sys.mjs"
 );
 const { ClientEnvironmentBase } = ChromeUtils.importESModule(
-  "resource://gre/modules/components-utils/ClientEnvironment.sys.mjs"
+  "moz-src:///toolkit/components/utils/ClientEnvironment.sys.mjs"
 );
 const { ExperimentStore } = ChromeUtils.importESModule(
   "resource://nimbus/lib/ExperimentStore.sys.mjs"

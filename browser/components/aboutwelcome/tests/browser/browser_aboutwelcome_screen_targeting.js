@@ -13,7 +13,7 @@ const { OnboardingMessageProvider } = ChromeUtils.importESModule(
 );
 
 const { ClientEnvironmentBase } = ChromeUtils.importESModule(
-  "resource://gre/modules/components-utils/ClientEnvironment.sys.mjs"
+  "moz-src:///toolkit/components/utils/ClientEnvironment.sys.mjs"
 );
 
 // All `os.*` targeting attributes resolve to ClientEnvironmentBase.os,

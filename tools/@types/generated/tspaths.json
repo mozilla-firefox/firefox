@@ -6640,21 +6640,6 @@
       "resource://gre/modules/backgroundtasks/dbg-actors.js": [
         "../../../toolkit/components/backgroundtasks/dbg-actors.js"
       ],
-      "resource://gre/modules/components-utils/FilterExpressions.sys.mjs": [
-        "../../../toolkit/components/utils/FilterExpressions.sys.mjs"
-      ],
-      "resource://gre/modules/components-utils/JsonSchemaValidator.sys.mjs": [
-        "../../../toolkit/components/utils/JsonSchemaValidator.sys.mjs"
-      ],
-      "resource://gre/modules/components-utils/Sampling.sys.mjs": [
-        "../../../toolkit/components/utils/Sampling.sys.mjs"
-      ],
-      "resource://gre/modules/components-utils/WindowsInstallsInfo.sys.mjs": [
-        "../../../toolkit/components/utils/WindowsInstallsInfo.sys.mjs"
-      ],
-      "resource://gre/modules/components-utils/mozjexl.sys.mjs": [
-        "../../../toolkit/components/utils/mozjexl.sys.mjs"
-      ],
       "resource://gre/modules/handlers/HandlerList.sys.mjs": [
         "../../../uriloader/exthandler/HandlerList.sys.mjs"
       ],
@@ -7840,7 +7825,7 @@
       "resource://gre/modules/CrashManager.sys.mjs": [
         "../../../toolkit/components/crashes/CrashManager.in.sys.mjs"
       ],
-      "resource://gre/modules/components-utils/ClientEnvironment.sys.mjs": [
+      "moz-src:///toolkit/components/utils/ClientEnvironment.sys.mjs": [
         "../../../toolkit/components/utils/ClientEnvironment.sys.mjs"
       ],
       "resource://passwordmgr/passwordstorage.sys.mjs": [

@@ -12,7 +12,7 @@ const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
   ClientEnvironmentBase:
-    "resource://gre/modules/components-utils/ClientEnvironment.sys.mjs",
+    "moz-src:///toolkit/components/utils/ClientEnvironment.sys.mjs",
   ClientID: "resource://gre/modules/ClientID.sys.mjs",
   ProfileAge: "resource://gre/modules/ProfileAge.sys.mjs",
   ShellService: "moz-src:///browser/components/shell/ShellService.sys.mjs",
