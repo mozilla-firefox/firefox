@@ -318,8 +318,8 @@ gfxSVGGlyphsDocument::gfxSVGGlyphsDocument(const uint8_t* aBuffer,
   }
 
   Element* root = mDocument->GetRootElement();
-  if (!root) {
-    NS_WARNING("Could not parse SVG glyphs document");
+  if (!root || !root->IsSVGElement(nsGkAtoms::svg)) {
+    NS_WARNING("Could not parse SVG glyphs document, or not an SVG root");
     return;
   }
 
