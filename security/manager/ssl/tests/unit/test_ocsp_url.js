@@ -13,15 +13,12 @@ const certdb = Cc["@mozilla.org/security/x509certdb;1"].getService(
   Ci.nsIX509CertDB
 );
 
-const SERVER_PORT = 8888;
-
 function failingOCSPResponder() {
-  return getFailingHttpServer(SERVER_PORT, ["www.example.com"]);
+  return getFailingHttpServer(["www.example.com"]);
 }
 
 function start_ocsp_responder(expectedCertNames, expectedPaths) {
   return startOCSPResponder(
-    SERVER_PORT,
     "www.example.com",
     "test_ocsp_url",
     expectedCertNames,

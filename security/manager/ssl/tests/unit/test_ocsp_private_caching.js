@@ -11,8 +11,6 @@
 
 do_get_profile(); // must be called before getting nsIX509CertDB
 
-const SERVER_PORT = 8888;
-
 function add_flush_cache() {
   add_test(() => {
     // This appears to either fire multiple times or fire once for every
@@ -44,7 +42,6 @@ function add_ocsp_necko_cache_test(loadContext) {
     clearOCSPCache();
     clearSessionCache();
     responder = startOCSPResponder(
-      SERVER_PORT,
       "localhost",
       "ocsp_certs",
       ["default-ee"],

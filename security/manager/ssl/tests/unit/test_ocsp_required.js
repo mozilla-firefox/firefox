@@ -33,7 +33,7 @@ function run_test() {
     response.write(gOCSPResponse);
     gOCSPRequestCount++;
   });
-  ocspResponder.start(8888);
+  startHttpServerOnOCSPPort(ocspResponder);
 
   add_tests();
 

@@ -10,8 +10,6 @@ const gCertDB = Cc["@mozilla.org/security/x509certdb;1"].getService(
   Ci.nsIX509CertDB
 );
 
-const SERVER_PORT = 8888;
-
 function certFromFile(filename) {
   return constructCertFromFile(`test_ev_certs/${filename}.pem`);
 }
@@ -21,12 +19,11 @@ function loadCert(certName, trustString) {
 }
 
 function getFailingOCSPResponder() {
-  return getFailingHttpServer(SERVER_PORT, ["www.example.com"]);
+  return getFailingHttpServer(["www.example.com"]);
 }
 
 function getOCSPResponder(expectedCertNames) {
   return startOCSPResponder(
-    SERVER_PORT,
     "www.example.com",
     "test_ev_certs",
     expectedCertNames,

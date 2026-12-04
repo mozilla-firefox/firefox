@@ -8,7 +8,7 @@
 // ocsp-stapling-none.example.com doesn't staple an OCSP response, so
 // connecting to it will cause a request to the OCSP responder. As with all of
 // these tests, the OCSP AIA (i.e. the url of the responder) in the certificate
-// is http://localhost:8888. Since this test opens a TCP socket listening on
+// is http://localhost:8888. Since this test opens a TCP socket answering for
 // port 8888 that just accepts connections and then ignores them (with
 // connect/read/write timeouts of 30 seconds), the OCSP requests should cancel
 // themselves. When OCSP hard-fail is enabled, connections will be terminated.
@@ -32,7 +32,8 @@ function run_test() {
   let socket = Cc["@mozilla.org/network/server-socket;1"].createInstance(
     Ci.nsIServerSocket
   );
-  socket.init(8888, true, -1);
+  socket.init(-1, true, -1);
+  routeOCSPPortTo(socket.port);
   socket.asyncListen(gSocketListener);
 
   add_one_test(false, "security.OCSP.timeoutMilliseconds.soft", 1000);

@@ -38,10 +38,8 @@ Services.prefs.setIntPref("security.OCSP.enabled", 1);
 const evroot = addCertFromFile(certdb, "test_ev_certs/evroot.pem", "CTu,,");
 addCertFromFile(certdb, "test_ev_certs/non-evroot-ca.pem", "CTu,,");
 
-const SERVER_PORT = 8888;
-
 function failingOCSPResponder() {
-  return getFailingHttpServer(SERVER_PORT, ["www.example.com"]);
+  return getFailingHttpServer(["www.example.com"]);
 }
 
 class EVCertVerificationResult {
@@ -85,7 +83,6 @@ function asyncTestEV(
   return new Promise(resolve => {
     let ocspResponder = expectedOCSPRequestPaths.length
       ? startOCSPResponder(
-          SERVER_PORT,
           "www.example.com",
           "test_ev_certs",
           expectedOCSPRequestPaths,

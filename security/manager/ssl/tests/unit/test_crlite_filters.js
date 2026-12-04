@@ -890,7 +890,7 @@ function run_test() {
   ocspResponder.registerPrefixHandler("/", function (_request, _response) {
     gOCSPRequestCount++;
   });
-  ocspResponder.start(8888);
+  startHttpServerOnOCSPPort(ocspResponder);
   registerCleanupFunction(() => ocspResponder.stop(() => {}));
 
   Services.prefs.setCharPref(

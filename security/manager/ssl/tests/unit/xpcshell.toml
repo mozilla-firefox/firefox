@@ -112,10 +112,8 @@ prefs = ["security.storage.encryption.sqlite.enabled=false"]
 ["test_cert_override_user_context_resumption.js"]
 
 ["test_cert_overrides.js"]
-run-sequentially = ["true"] # hardcoded ports
 
 ["test_cert_overrides_read_only.js"]
-run-sequentially = ["true"] # hardcoded ports
 
 ["test_cert_sha1.js"]
 
@@ -157,7 +155,6 @@ prefs = ["security.storage.encryption.sqlite.enabled=false"]
 run-if = [
   "debug", # Requires hard-coded debug-only data
 ]
-run-sequentially = ["true"] # hardcoded ports
 tags = "remote-settings psm"
 
 ["test_crlite_preexisting.js"]
@@ -222,7 +219,6 @@ skip-if = [
 
 ["test_ev_certs.js"]
 tags = "blocklist psm"
-run-sequentially = ["true"] # hardcoded ports
 
 ["test_faulty_server.js"]
 
@@ -241,7 +237,6 @@ tags = "blocklist psm remote-settings"
 ["test_keysize.js"]
 
 ["test_keysize_ev.js"]
-run-sequentially = ["true"] # hardcoded ports
 
 ["test_logoutAndTeardown.js"]
 
@@ -264,38 +259,27 @@ run-sequentially = ["true"] # hardcoded ports
 ["test_nss_errors_service.js"]
 
 ["test_ocsp_caching.js"]
-run-sequentially = ["true"] # hardcoded ports
 
 ["test_ocsp_enabled_pref.js"]
-run-sequentially = ["true"] # hardcoded ports
 
 ["test_ocsp_must_staple.js"]
-run-sequentially = ["true"] # hardcoded ports
 
 ["test_ocsp_no_hsts_upgrade.js"]
-run-sequentially = ["true"] # hardcoded ports
 
 ["test_ocsp_private_caching.js"]
-run-sequentially = ["true"] # hardcoded ports
 
 ["test_ocsp_required.js"]
-run-sequentially = ["true"] # hardcoded ports
 
 ["test_ocsp_stapling.js"]
-run-sequentially = ["true"] # hardcoded ports
 
 ["test_ocsp_stapling_expired.js"]
-run-sequentially = ["true"] # hardcoded ports
 
 ["test_ocsp_stapling_with_intermediate.js"]
-run-sequentially = ["true"] # hardcoded ports
 
 ["test_ocsp_timeout.js"]
 requesttimeoutfactor = 2  # Slow on Linux and Windows
-run-sequentially = ["true"] # hardcoded ports
 
 ["test_ocsp_url.js"]
-run-sequentially = ["true"] # hardcoded ports
 
 ["test_onecrl_loads_bundle.js"]
 
@@ -334,7 +318,6 @@ run-if = [
 prefs = ["security.storage.encryption.sqlite.enabled=false"]
 
 ["test_session_resumption.js"]
-run-sequentially = ["true"] # hardcoded ports
 
 ["test_signed_apps.js"]
 
@@ -346,7 +329,6 @@ prefs = [
 ["test_ssl_session_cache_pbm_exit.js"]
 
 ["test_ssl_status.js"]
-run-sequentially = ["true"] # hardcoded ports
 
 ["test_sss_eviction.js"]
 prefs = ["security.storage.encryption.sqlite.enabled=false"]

@@ -13,7 +13,7 @@ function run_test() {
   fakeOCSPResponder.registerPrefixHandler("/", function (request, response) {
     response.setStatusLine(request.httpVersion, 500, "Internal Server Error");
   });
-  fakeOCSPResponder.start(8888);
+  startHttpServerOnOCSPPort(fakeOCSPResponder);
 
   // Test successful connection (both handshakeCertificates and
   // succeededCertChain should be set as expected).

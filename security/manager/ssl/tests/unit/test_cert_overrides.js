@@ -205,7 +205,7 @@ add_task(async function run_test() {
   fakeOCSPResponder.registerPrefixHandler("/", function (request, response) {
     response.setStatusLine(request.httpVersion, 500, "Internal Server Error");
   });
-  fakeOCSPResponder.start(8888);
+  startHttpServerOnOCSPPort(fakeOCSPResponder);
 
   await run_simple_tests();
   await run_localhost_tests();

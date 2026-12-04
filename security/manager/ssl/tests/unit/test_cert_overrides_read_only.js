@@ -73,7 +73,7 @@ function run_test() {
   fakeOCSPResponder.registerPrefixHandler("/", function (request, response) {
     response.setStatusLine(request.httpVersion, 500, "Internal Server Error");
   });
-  fakeOCSPResponder.start(8888);
+  startHttpServerOnOCSPPort(fakeOCSPResponder);
 
   // Since we can't add the root CA to the (read-only) trust db, all of these
   // will result in an "unknown issuer error" and need the "untrusted" error bit

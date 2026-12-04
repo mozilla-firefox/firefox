@@ -145,7 +145,7 @@ function run_test() {
       "Should be getting an OCSP request only when expected"
     );
   });
-  fakeOCSPResponder.start(8888);
+  startHttpServerOnOCSPPort(fakeOCSPResponder);
 
   add_tls_server_setup("OCSPStaplingServer", "ocsp_certs");
 

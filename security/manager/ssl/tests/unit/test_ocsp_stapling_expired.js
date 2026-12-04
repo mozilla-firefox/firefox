@@ -104,7 +104,7 @@ function run_test() {
     }
     gOCSPRequestCount++;
   });
-  ocspResponder.start(8888);
+  startHttpServerOnOCSPPort(ocspResponder);
   add_tls_server_setup("OCSPStaplingServer", "ocsp_certs");
 
   // In these tests, the OCSP stapling server gives us a stapled
