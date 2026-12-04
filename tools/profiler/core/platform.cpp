@@ -5967,7 +5967,7 @@ void profiler_init_threadmanager() {
         aOnThreadRef.WithLockedRWOnThread(
             [](ThreadRegistration::LockedRWOnThread& aThreadData) {
               if (!aThreadData.GetEventTarget()) {
-                aThreadData.ResetMainThread(NS_GetCurrentThreadNoCreate());
+                aThreadData.SetThread(NS_GetCurrentThreadNoCreate());
               }
             });
       });

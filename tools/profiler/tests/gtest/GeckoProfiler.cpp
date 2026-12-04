@@ -463,7 +463,7 @@ static void TestLockedRWFromAnyThread(
                                    std::declval<PSAutoLock>())),
                                void>);
 
-  aData.ResetMainThread(nullptr);
+  aData.SetThread(nullptr);
 
   TimeDuration delay = TimeDuration::FromSeconds(1);
   TimeDuration running = TimeDuration::FromSeconds(1);
@@ -1868,6 +1868,36 @@ TEST(GeckoProfiler, MultiRegistration)
     });
     thread.join();
   }
+}
+
+TEST(GeckoProfiler, RegisteredNsThreadHasEventTarget)
+{
+  nsCOMPtr<nsIThread> thread;
+  nsresult rv = NS_NewNamedThread("GeckoProfTestET", getter_AddRefs(thread));
+  ASSERT_NS_SUCCEEDED(rv);
+
+  NS_DispatchAndSpinEventLoopUntilComplete(
+      "GeckoProfiler_RegisteredNsThreadHasEventTarget_Test::TestBody"_ns,
+      thread,
+      NS_NewRunnableFunction(
+          "GeckoProfiler_RegisteredNsThreadHasEventTarget_Test::TestBody",
+          []() {
+            nsCOMPtr<nsIEventTarget> eventTarget;
+            EXPECT_TRUE(profiler::ThreadRegistration::WithOnThreadRefOr(
+                [&](profiler::ThreadRegistration::OnThreadRef aOnThreadRef) {
+                  aOnThreadRef.WithLockedRWOnThread(
+                      [&](profiler::ThreadRegistration::LockedRWOnThread&
+                              aThreadData) {
+                        eventTarget = aThreadData.GetEventTarget();
+                      });
+                  return true;
+                },
+                false));
+            EXPECT_EQ(eventTarget.get(),
+                      static_cast<nsIEventTarget*>(NS_GetCurrentThread()));
+          }));
+
+  thread->Shutdown();
 }
 
 TEST(GeckoProfiler, DifferentThreads)
