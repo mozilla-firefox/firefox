@@ -34,10 +34,6 @@ loader.lazyRequireGetter(
   "resource://devtools/server/actors/inspector/utils.js",
   true
 );
-const { LocalizationHelper } = require("resource://devtools/shared/l10n.js");
-const styleInspectorL10N = new LocalizationHelper(
-  "devtools/shared/locales/styleinspector.properties"
-);
 
 /**
  * Special values for filter, in addition to an href these values can be used
@@ -103,15 +99,6 @@ exports.getCSSAtRuleTypeName = function (cssRule) {
 
   return "";
 };
-
-/**
- * Lookup a l10n string in the shared styleinspector string bundle.
- *
- * @param {string} name
- *        The key to lookup.
- * @returns {string} A localized version of the given key.
- */
-exports.l10n = name => styleInspectorL10N.getStr(name);
 
 /**
  * Is the given property sheet an author stylesheet?

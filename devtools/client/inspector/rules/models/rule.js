@@ -181,10 +181,10 @@ class Rule {
     }
 
     if (this.domRule.type === PRES_HINTS) {
-      return CssLogic.l10n("rule.sourceElementAttributesStyle");
+      return STYLE_INSPECTOR_L10N.getStr("rule.sourceElementAttributesStyle");
     }
 
-    return CssLogic.l10n("rule.sourceElement");
+    return STYLE_INSPECTOR_L10N.getStr("rule.sourceElement");
   }
 
   get selectorsSpecificity() {

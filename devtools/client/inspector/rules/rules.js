@@ -5,7 +5,6 @@
 "use strict";
 
 const flags = require("resource://devtools/shared/flags.js");
-const { l10n } = require("resource://devtools/shared/inspector/css-logic.js");
 const {
   style: { ELEMENT_STYLE },
 } = require("resource://devtools/shared/constants.js");
@@ -30,6 +29,11 @@ const {
   setPrintEmulationEnabled,
   setReducedMotionEmulation,
 } = require("resource://devtools/client/inspector/emulation/actions/emulation.js");
+const { LocalizationHelper } = require("resource://devtools/shared/l10n.js");
+
+const STYLE_INSPECTOR_PROPERTIES =
+  "devtools/shared/locales/styleinspector.properties";
+const STYLE_INSPECTOR_L10N = new LocalizationHelper(STYLE_INSPECTOR_PROPERTIES);
 
 loader.lazyRequireGetter(
   this,
@@ -1559,7 +1563,7 @@ class CssRuleView extends EventEmitter {
       createChild(this.element, "div", {
         id: "ruleview-no-results",
         class: "devtools-sidepanel-no-result",
-        textContent: l10n("rule.empty"),
+        textContent: STYLE_INSPECTOR_L10N.getStr("rule.empty"),
       });
     }
   }
@@ -1588,7 +1592,9 @@ class CssRuleView extends EventEmitter {
     if (this.#selectedElementLabel) {
       return this.#selectedElementLabel;
     }
-    this.#selectedElementLabel = l10n("rule.selectedElement");
+    this.#selectedElementLabel = STYLE_INSPECTOR_L10N.getStr(
+      "rule.selectedElement"
+    );
     return this.#selectedElementLabel;
   }
 
@@ -1600,7 +1606,8 @@ class CssRuleView extends EventEmitter {
     if (this.#pseudoElementLabel) {
       return this.#pseudoElementLabel;
     }
-    this.#pseudoElementLabel = l10n("rule.pseudoElement");
+    this.#pseudoElementLabel =
+      STYLE_INSPECTOR_L10N.getStr("rule.pseudoElement");
     return this.#pseudoElementLabel;
   }
 
@@ -1667,7 +1674,7 @@ class CssRuleView extends EventEmitter {
     const toggleButton = this.styleDocument.createElementNS(HTML_NS, "button");
     toggleButton.setAttribute(
       "title",
-      l10n("rule.expandableContainerToggleButton.title")
+      STYLE_INSPECTOR_L10N.getStr("rule.expandableContainerToggleButton.title")
     );
     toggleButton.setAttribute("aria-expanded", "true");
     toggleButton.setAttribute("aria-controls", containerId);
