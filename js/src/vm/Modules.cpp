@@ -3163,8 +3163,6 @@ static bool EvaluateDynamicImportOptions(
     return false;
   }
 
-  size_t numberOfValidAttributes = 0;
-
   //   Step iv. For each element entry of entries, do
   RootedId key(cx);
   RootedValue value(cx);
@@ -3226,11 +3224,6 @@ static bool EvaluateDynamicImportOptions(
     // [[Value]]: value } to attributes.
     valueString = value.toString();
     attributesArrayArg.infallibleEmplaceBack(keyAtom, valueString);
-    ++numberOfValidAttributes;
-  }
-
-  if (numberOfValidAttributes == 0) {
-    return true;
   }
 
   // Step 11.f (skipped). Sort attributes according to the lexicographic order
