@@ -46,9 +46,6 @@ fail-if = [
 ["test_debugger_malloc_size_of.js"]
 
 ["test_error_iserror.js"]
-prefs = [
-  "javascript.options.experimental.error_iserror=true",
-]
 
 ["test_file_copyTo_permissions.js"]
 # Unix permissions on directories only prevent creating children on Linux and macOS.

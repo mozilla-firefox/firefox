@@ -36,7 +36,6 @@ support-files = [
 prefs = [
   "security.allow_eval_with_system_principal=true",
   "javascript.options.large_arraybuffers=true",
-  "javascript.options.experimental.error_iserror=true",
 ]
 
 ["test_APIExposer.xhtml"]

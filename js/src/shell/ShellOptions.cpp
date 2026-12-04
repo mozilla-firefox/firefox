@@ -617,8 +617,6 @@ bool shell::InitOptionParser() {
           "Enable WebAssembly js-string-builtins proposal.") ||
       !gOptions.addBoolOption('\0', "enable-iterator-sequencing",
                               "Enable Iterator Sequencing") ||
-      !gOptions.addBoolOption('\0', "enable-error-iserror",
-                              "Enable Error.isError") ||
       !gOptions.addBoolOption('\0', "enable-error-stack-trace-limit",
                               "Enable Error.stackTraceLimit") ||
       !gOptions.addBoolOption('\0', "enable-iterator-range",
@@ -939,9 +937,6 @@ bool shell::SetGlobalOptionsPreJSInit() {
   // If you're adding a new feature, consider using --setpref instead.
   if (gOptions.getBoolOption("enable-atomics-pause")) {
     JS::Prefs::setAtStartup_experimental_atomics_pause(true);
-  }
-  if (gOptions.getBoolOption("enable-error-iserror")) {
-    JS::Prefs::set_experimental_error_iserror(true);
   }
 
   bool symbolsAsWeakMapKeys = true;

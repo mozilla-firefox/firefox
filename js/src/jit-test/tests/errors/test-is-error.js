@@ -1,10 +1,3 @@
-// |jit-test| --enable-error-iserror
-
-// Check if Error.isError is available
-if (typeof Error.isError !== "function") {
-    quit();
-}
-
 // Test non-object input should return false
 assertEq(Error.isError(null), false);
 assertEq(Error.isError(undefined), false);
