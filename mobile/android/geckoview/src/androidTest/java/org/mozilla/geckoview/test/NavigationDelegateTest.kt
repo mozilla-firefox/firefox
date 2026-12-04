@@ -2633,6 +2633,34 @@ class NavigationDelegateTest : BaseSessionTest() {
             Loader().referrer("test-referrer").data("testtest", "text/plain"),
             false,
         )
+
+        testLoaderEquals(
+            Loader().uri("http://test-uri-equals.com").originalInput("test-uri-equals.com"),
+            Loader().uri("http://test-uri-equals.com").originalInput("test-uri-equals.com"),
+            true,
+        )
+        testLoaderEquals(
+            Loader().uri("http://test-uri-equals.com").originalInput("test-uri-equals.com"),
+            Loader().uri("http://test-uri-equals.com"),
+            false,
+        )
+
+        testLoaderEquals(
+            Loader().uri("http://test-uri-equals.com").textDirectiveUserActivation(true),
+            Loader().uri("http://test-uri-equals.com"),
+            false,
+        )
+
+        testLoaderEquals(
+            Loader().uri("http://test-uri-equals.com").appLinkLaunchType(GeckoSession.APP_LINK_LAUNCH_TYPE_COLD),
+            Loader().uri("http://test-uri-equals.com").appLinkLaunchType(GeckoSession.APP_LINK_LAUNCH_TYPE_COLD),
+            true,
+        )
+        testLoaderEquals(
+            Loader().uri("http://test-uri-equals.com").appLinkLaunchType(GeckoSession.APP_LINK_LAUNCH_TYPE_COLD),
+            Loader().uri("http://test-uri-equals.com"),
+            false,
+        )
     }
 
     @Test

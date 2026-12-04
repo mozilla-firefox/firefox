@@ -709,16 +709,19 @@ class GeckoEngineSessionTest {
             .load(
                 GeckoSession.Loader()
                     .uri("https://example.com")
-                    .appLinkLaunchType(LoadUrlFlags.APP_LINK_LAUNCH_TYPE_UNKNOWN)
+                    .appLinkLaunchType(GeckoSession.APP_LINK_LAUNCH_TYPE_UNKNOWN)
             )
 
-        engineSession.loadUrl("http://mozilla.org")
-        verify(geckoSession)
-            .load(
-                GeckoSession.Loader()
-                    .uri("https://example.com")
-                    .appLinkLaunchType(LoadUrlFlags.APP_LINK_LAUNCH_TYPE_COLD)
+        listOf(
+                LoadUrlFlags.APP_LINK_LAUNCH_TYPE_COLD to GeckoSession.APP_LINK_LAUNCH_TYPE_COLD,
+                LoadUrlFlags.APP_LINK_LAUNCH_TYPE_WARM to GeckoSession.APP_LINK_LAUNCH_TYPE_WARM,
+                LoadUrlFlags.APP_LINK_LAUNCH_TYPE_HOT to GeckoSession.APP_LINK_LAUNCH_TYPE_HOT,
             )
+            .forEach { (flag, launchType) ->
+                engineSession.loadUrl("https://example.com", flags = LoadUrlFlags.select(flag))
+                verify(geckoSession)
+                    .load(GeckoSession.Loader().uri("https://example.com").appLinkLaunchType(launchType))
+            }
     }
 
     @Test
@@ -791,6 +794,15 @@ class GeckoEngineSessionTest {
         assertTrue(flags.contains(LOAD_FLAGS_BYPASS_LOAD_URI_DELEGATE))
         assertFalse(flags.contains(LoadUrlFlags.ALLOW_ADDITIONAL_HEADERS))
         assertFalse(flags.contains(LoadUrlFlags.ALLOW_JAVASCRIPT_URL))
+
+        val launchTypes =
+            LoadUrlFlags.select(
+                LoadUrlFlags.BYPASS_CACHE,
+                LoadUrlFlags.APP_LINK_LAUNCH_TYPE_COLD,
+                LoadUrlFlags.APP_LINK_LAUNCH_TYPE_WARM,
+                LoadUrlFlags.APP_LINK_LAUNCH_TYPE_HOT,
+            )
+        assertEquals(GeckoSession.LOAD_FLAGS_BYPASS_CACHE, launchTypes.getGeckoFlags())
     }
 
     @Test
