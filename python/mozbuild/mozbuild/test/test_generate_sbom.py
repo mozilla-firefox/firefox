@@ -258,43 +258,56 @@ class TestBuildDocument(unittest.TestCase):
         self.assertNotIn("third_party/js/PKI.js", tooling)
 
     def test_crates_for_other_platforms_leave_both_documents(self):
-        product, tooling = self.target_documents({("hyper", "1.0.0"): ["tooling"]})
+        with mock.patch.dict(KINDS, {("serde", "1.0.200"): ["normal"]}):
+            product, tooling = self.target_documents(set())
         self.assertNotIn("cargo:serde@1.0.200", product)
         self.assertIn("third_party/js/PKI.js", product)
         self.assertNotIn("cargo:serde@1.0.200", tooling)
 
-    def test_crates_this_platform_only_builds_for_tooling(self):
-        product, tooling = self.target_documents({("serde", "1.0.200"): ["tooling"]})
+    def test_crates_the_build_does_not_link_are_tooling(self):
+        product, tooling = self.target_documents(set())
         self.assertNotIn("cargo:serde@1.0.200", product)
         self.assertIn("cargo:serde@1.0.200", tooling)
 
-    def test_crates_stay_when_the_target_run_fails(self):
-        self.assertIn("cargo:serde@1.0.200", self.target_documents({})[0])
-
-    def test_crates_cargo_metadata_does_not_reach_stay(self):
+    def test_crates_the_build_links_ship(self):
         with mock.patch.dict(KINDS, {("serde", "1.0.200"): []}):
-            product, _ = self.target_documents({("hyper", "1.0.0"): ["tooling"]})
+            product, _ = self.target_documents({("serde", "1.0.200")})
         self.assertIn("cargo:serde@1.0.200", product)
+
+    def test_crates_stay_when_cargo_tree_fails(self):
+        self.assertIn("cargo:serde@1.0.200", self.target_documents(None)[0])
+
+    def test_tooling_roots_are_not_passed_to_cargo_tree(self):
+        self.write(
+            "sbom-inputs.json",
+            json.dumps({"rust": [{"cargo_file": "testing/geckodriver/Cargo.toml"}]}),
+        )
+        with mock.patch("mozbuild.vendor.sbom_cargo.shipped_crates") as shipped:
+            self.assertIn("cargo:serde@1.0.200", self.refs(self.build()))
+        shipped.assert_not_called()
 
     def test_noticed_crates_for_other_platforms_do_not_come_back(self):
         self.write_notice("serde")
-        product, _ = self.target_documents({("hyper", "1.0.0"): ["tooling"]})
+        with mock.patch.dict(KINDS, {("serde", "1.0.200"): ["normal"]}):
+            product, _ = self.target_documents(set())
         self.assertFalse([
             r for r in product if "serde" in r or r.startswith("license:")
         ])
 
-    def target_documents(self, target_kinds):
-        def kinds(*args, target=None, **kwargs):
-            return target_kinds if target else KINDS
-
+    def target_documents(self, built):
+        roots = [{"cargo_file": "toolkit/library/rust/Cargo.toml", "features": []}]
+        self.write("sbom-inputs.json", json.dumps({"rust": roots}))
         substs = {"RUST_TARGET": "aarch64-linux-android"}
         with mock.patch(
-            "mozbuild.vendor.sbom_cargo.collect_dependency_kinds", side_effect=kinds
-        ):
-            return (
+            "mozbuild.vendor.sbom_cargo.shipped_crates", return_value=built
+        ) as shipped:
+            documents = (
                 self.refs(self.build(substs=substs)),
                 self.refs(self.tooling_document(substs=substs)),
             )
+        self.assertEqual(shipped.call_args.args[2], roots)
+        self.assertEqual(shipped.call_args.kwargs["target"], "aarch64-linux-android")
+        return documents
 
     def test_libraries_for_other_platforms_leave_the_product_document(self):
         for directory in (

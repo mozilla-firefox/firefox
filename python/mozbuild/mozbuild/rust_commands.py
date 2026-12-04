@@ -648,8 +648,8 @@ def compose_env(
     return env
 
 
-def _features_arg(cmd, workspace_hack=True):
-    features = list(cmd.features)
+def features_arg(features, workspace_hack=True):
+    features = list(features)
     if workspace_hack:
         features.append("mozilla-central-workspace-hack")
     return ["--features", ",".join(features)] if features else []
@@ -677,7 +677,7 @@ def compose_cargo_build_edge_argv(
         # Don't stop at the first failure. We want to list all failures together.
         argv.append("--no-fail-fast")
         argv.extend(_subcommand_args(cmd))
-        argv.extend(_features_arg(cmd, workspace_hack))
+        argv.extend(features_arg(cmd.features, workspace_hack))
         argv.extend(build_flags)
         argv.extend(extra)
         return argv
@@ -700,7 +700,7 @@ def compose_cargo_build_edge_argv(
         argv += ["--crate-type", cmd.cargo_crate_type]
 
     argv.extend(_target_args(cmd, substs))
-    argv.extend(_features_arg(cmd))
+    argv.extend(features_arg(cmd.features))
 
     if cmd.kind in ("library", "program"):
         argv.append("--")
@@ -743,6 +743,6 @@ def compose_mach_cargo_argv(
         else:
             argv.extend(_subcommand_args(cmd))
         argv.extend(_target_args(cmd, substs))
-        argv.extend(_features_arg(cmd))
+        argv.extend(features_arg(cmd.features))
 
     return argv

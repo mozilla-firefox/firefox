@@ -23,6 +23,8 @@ import subprocess
 import mozpack.path as mozpath
 import toml
 
+from mozbuild.rust_commands import features_arg
+
 VENDOR_DIR = "third_party/rust"
 
 # Cargo once took "MIT/Apache-2.0" to mean "MIT OR Apache-2.0", and crates
@@ -230,8 +232,40 @@ def dependency_kinds(metadata, tooling_members=TOOLING_MEMBERS, report=None):
     }
 
 
+def _run_cargo(arguments, topsrcdir, topobjdir, cargo, rustc, report):
+    """Run cargo offline against the vendored sources, returning its stdout,
+    or None after telling ``report`` why it could not."""
+    environment = dict(os.environ)
+    if topobjdir:
+        cargo_home = mozpath.join(topobjdir, ".cargo")
+        if not os.path.isdir(cargo_home):
+            report(
+                f"{cargo_home} does not exist, so the vendored sources are "
+                "not configured"
+            )
+            return None
+        environment["CARGO_HOME"] = cargo_home
+    if rustc:
+        environment["RUSTC"] = rustc
+
+    try:
+        return subprocess.run(
+            [cargo or "cargo"] + arguments + ["--offline"],
+            cwd=topsrcdir,
+            env=environment,
+            capture_output=True,
+            check=True,
+            encoding="utf-8",
+        ).stdout
+    except OSError as error:
+        report(f"cannot run {cargo or 'cargo'}: {error}")
+    except subprocess.CalledProcessError as error:
+        report(f"exited {error.returncode}: {(error.stderr or '').strip()}")
+    return None
+
+
 def collect_dependency_kinds(
-    topsrcdir, topobjdir=None, cargo=None, log=None, rustc=None, target=None
+    topsrcdir, topobjdir=None, cargo=None, log=None, rustc=None
 ):
     """Run `cargo metadata` and reduce it to dependency kinds.
 
@@ -240,9 +274,7 @@ def collect_dependency_kinds(
     ``rustc`` is the RUSTC subst, passed through as the `RUSTC` environment
     variable: resolving the dependency graph makes cargo run `rustc -vV` for
     the host target and cfgs, and it looks for it on PATH, where the Linux
-    build tasks do not have it. Cargo reads `RUSTC` ahead of PATH. A
-    ``target`` triple leaves out the dependencies only another platform's
-    `cfg` selects.
+    build tasks do not have it. Cargo reads `RUSTC` ahead of PATH.
 
     Returns {} when the answer is not available rather than failing: the
     vendored-source replacement lives in the objdir's generated cargo config,
@@ -256,34 +288,15 @@ def collect_dependency_kinds(
         if log:
             log(f"cargo metadata: {message}")
 
-    environment = dict(os.environ)
-    if topobjdir:
-        cargo_home = mozpath.join(topobjdir, ".cargo")
-        if not os.path.isdir(cargo_home):
-            report(
-                f"{cargo_home} does not exist, so the vendored sources are "
-                "not configured"
-            )
-            return {}
-        environment["CARGO_HOME"] = cargo_home
-    if rustc:
-        environment["RUSTC"] = rustc
-
-    try:
-        output = subprocess.run(
-            [cargo or "cargo", "metadata", "--format-version", "1", "--offline"]
-            + (["--filter-platform", target] if target else []),
-            cwd=topsrcdir,
-            env=environment,
-            capture_output=True,
-            check=True,
-            encoding="utf-8",
-        ).stdout
-    except OSError as error:
-        report(f"cannot run {cargo or 'cargo'}: {error}")
-        return {}
-    except subprocess.CalledProcessError as error:
-        report(f"exited {error.returncode}: {(error.stderr or '').strip()}")
+    output = _run_cargo(
+        ["metadata", "--format-version", "1"],
+        topsrcdir,
+        topobjdir,
+        cargo,
+        rustc,
+        report,
+    )
+    if output is None:
         return {}
 
     try:
@@ -291,6 +304,39 @@ def collect_dependency_kinds(
     except (ValueError, KeyError) as error:
         report(f"output not understood: {type(error).__name__}: {error}")
         return {}
+
+
+def shipped_crates(
+    topsrcdir, topobjdir, roots, cargo=None, log=None, rustc=None, target=None
+):
+    """The (name, version) of every crate `cargo tree` links into ``roots``.
+
+    ``roots`` are the {"cargo_file", "features"} the build compiles for
+    ``target``. Unlike `cargo metadata`, `cargo tree` resolves features per
+    root as the build does, so a crate only another platform, a feature the
+    build leaves off or a build dependency pulls in is not reached.
+
+    Returns None when cargo cannot answer, reported through ``log``.
+    """
+
+    def report(message):
+        if log:
+            log(f"cargo tree: {message}")
+
+    crates = set()
+    for root in roots:
+        arguments = ["tree", "--manifest-path", root["cargo_file"]]
+        arguments += ["-e", "normal,no-proc-macro", "--prefix", "none", "-f", "{p}"]
+        if target:
+            arguments += ["--target", target]
+        arguments += features_arg(root["features"])
+        output = _run_cargo(arguments, topsrcdir, topobjdir, cargo, rustc, report)
+        if output is None:
+            return None
+        for line in filter(None, output.splitlines()):
+            name, version = line.split()[:2]
+            crates.add((name, version.removeprefix("v")))
+    return crates
 
 
 def crate_records(topsrcdir, lock_path=None, kinds=None):

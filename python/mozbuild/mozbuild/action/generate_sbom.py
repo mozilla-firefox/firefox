@@ -26,18 +26,22 @@ def _crate_records(topsrcdir, topobjdir, substs, log):
     what Cargo.lock cannot express: whether a crate is reached as a normal, a
     build or a dev dependency, and so whether it ships at all.
 
-    A crate `cargo metadata --filter-platform RUST_TARGET` does not build into
-    the product is in ``other_platforms``, or tooling if this platform builds
-    it.
+    Only the crates `cargo tree` links into the Rust libraries and programs
+    sbom-inputs.json lists ship. Of the others, those `cargo metadata` reaches
+    only as a normal dependency are in ``other_platforms``, the rest tooling.
 
     Returns (shipped, tooling, other_platforms, edges, kinds). Without
     `cargo metadata` nothing can be told apart, so every crate counts as
     shipped and ``kinds`` is empty.
     """
+    import mozpack.path as mozpath
+
     from mozbuild.vendor.sbom_cargo import (
+        TOOLING_MEMBERS,
         collect_dependency_kinds,
         crate_records,
         is_tooling,
+        shipped_crates,
     )
 
     kinds = collect_dependency_kinds(
@@ -47,32 +51,47 @@ def _crate_records(topsrcdir, topobjdir, substs, log):
         log=log,
         rustc=substs.get("RUSTC"),
     )
-    target_kinds = {}
-    if kinds and substs.get("RUST_TARGET"):
-        target_kinds = collect_dependency_kinds(
+    roots = [
+        root
+        for root in _sbom_inputs(topobjdir).get("rust", [])
+        if mozpath.dirname(root["cargo_file"]) not in TOOLING_MEMBERS
+    ]
+    built = None
+    if kinds and roots:
+        built = shipped_crates(
             topsrcdir,
             topobjdir,
+            roots,
             substs.get("CARGO"),
             log=log,
             rustc=substs.get("RUSTC"),
-            target=substs["RUST_TARGET"],
+            target=substs.get("RUST_TARGET"),
         )
     crates, edges = crate_records(topsrcdir, kinds=kinds)
     shipped, tooling, other_platforms = [], [], []
     for crate in crates:
-        target = target_kinds.get((crate["name"], crate["version"]), [])
-        built_here = (
-            not target_kinds or "normal" not in crate["kinds"] or "normal" in target
-        )
-        if is_tooling(crate) or (target and not built_here):
-            tooling.append(crate)
-        elif built_here:
+        if built is None:
+            (tooling if is_tooling(crate) else shipped).append(crate)
+        elif (crate["name"], crate["version"]) in built:
             shipped.append(crate)
+        elif set(crate["kinds"]) - {"normal"}:
+            tooling.append(crate)
         else:
             other_platforms.append(crate)
     if other_platforms:
         log(f"{len(other_platforms)} crate(s) only other platforms build left out.")
     return shipped, tooling, other_platforms, edges, kinds
+
+
+def _sbom_inputs(topobjdir):
+    """The sbom-inputs.json the build backend writes, or {} without one."""
+    import json
+
+    try:
+        with open(os.path.join(topobjdir, "sbom-inputs.json"), encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {}
 
 
 def _built_predicate(topsrcdir, topobjdir, substs):
@@ -84,16 +103,14 @@ def _built_predicate(topsrcdir, topobjdir, substs):
     sbom-inputs.json. An artifact build traverses no compiled directory, so
     only a build that compiles is filtered.
     """
-    import json
     import re
 
     if not substs.get("COMPILE_ENVIRONMENT"):
         return None
-    try:
-        with open(os.path.join(topobjdir, "sbom-inputs.json"), encoding="utf-8") as f:
-            traversed = set(json.load(f)["directories"])
-    except (OSError, ValueError, KeyError):
+    traversed = _sbom_inputs(topobjdir).get("directories")
+    if traversed is None:
         return None
+    traversed = set(traversed)
     compiles = re.compile(r"^\s*(UNIFIED_)?SOURCES\b", re.M)
 
     def is_built(directory):

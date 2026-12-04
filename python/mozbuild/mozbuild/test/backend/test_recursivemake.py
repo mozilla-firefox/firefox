@@ -3008,6 +3008,26 @@ class TestRecursiveMakeBackend(BackendTester):
         with open(mozpath.join(env.topobjdir, "sbom-inputs.json")) as fh:
             self.assertIn("lib", json.load(fh)["directories"])
 
+    def test_sbom_inputs_rust(self):
+        """The target Rust edges the build compiles by default are listed."""
+
+        def rust(name):
+            env = self._consume(name, RecursiveMakeBackend)
+            with open(mozpath.join(env.topobjdir, "sbom-inputs.json")) as fh:
+                return json.load(fh)["rust"]
+
+        self.assertEqual(
+            rust("rust-library-features"),
+            [{"cargo_file": "Cargo.toml", "features": ["cantlivewithout", "musthave"]}],
+        )
+        self.assertEqual(
+            rust("rust-programs"), [{"cargo_file": "code/Cargo.toml", "features": []}]
+        )
+        self.assertEqual(
+            rust("rust-program-output-category"),
+            [{"cargo_file": "without-output-category/Cargo.toml", "features": []}],
+        )
+
 
 if __name__ == "__main__":
     main()

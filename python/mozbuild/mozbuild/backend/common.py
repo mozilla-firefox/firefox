@@ -587,10 +587,28 @@ class CommonBackend(BuildBackend):
                 {"licenses": self._licenses.records()}, fh, sort_keys=True, indent=2
             )
         # The directories this configuration traverses, for the SBOM to tell a
-        # vendored library another platform builds from one this one does.
+        # vendored library another platform builds from one this one does, and
+        # the Rust libraries and programs it builds by default for the target.
+        inputs = {"directories": sorted(self._traversed_dirs)}
+        if self.environment.substs.get("COMPILE_ENVIRONMENT"):
+            rust = {
+                (
+                    mozpath.relpath(obj.cargo_file, self.environment.topsrcdir),
+                    tuple(sorted(obj.features or ())),
+                )
+                for obj in itertools.chain(
+                    self._rust_libraries_for_spec,
+                    *self._rust_programs_for_spec.values(),
+                )
+                if obj.KIND == "target" and not obj.output_category
+            }
+            inputs["rust"] = [
+                {"cargo_file": cargo_file, "features": list(features)}
+                for cargo_file, features in sorted(rust)
+            ]
         path = mozpath.join(self.environment.topobjdir, "sbom-inputs.json")
         with self._write_file(path) as fh:
-            json.dump({"directories": sorted(self._traversed_dirs)}, fh, indent=2)
+            json.dump(inputs, fh, indent=2)
 
     def consume_finished(self):
         if len(self._idl_manager.modules):

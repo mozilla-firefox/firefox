@@ -19,6 +19,7 @@ from mozbuild.vendor.sbom_cargo import (
     crate_records,
     dependency_kinds,
     is_tooling,
+    shipped_crates,
 )
 
 LOCK = textwrap.dedent(
@@ -268,16 +269,43 @@ class TestCrateRecords(unittest.TestCase):
             )
         self.assertEqual(run.call_args.kwargs["env"]["RUSTC"], "/path/to/rustc")
 
-    def test_target_is_passed_to_cargo(self):
+    def test_shipped_crates(self):
         os.makedirs(os.path.join(self.topsrcdir, ".cargo"), exist_ok=True)
-        completed = subprocess.CompletedProcess([], 0, stdout="{}", stderr="")
+        output = (
+            "gkrust v0.1.0 (/src/toolkit/library/rust)\n"
+            "serde v1.0.200\n"
+            "cubeb-pulse v0.5.0 (https://github.com/mozilla/cubeb-pulse-rs#43e6ffe0)\n"
+            "serde v1.0.200 (*)\n"
+        )
+        completed = subprocess.CompletedProcess([], 0, stdout=output, stderr="")
+        roots = [
+            {"cargo_file": "toolkit/library/rust/Cargo.toml", "features": ["a", "b"]},
+            {"cargo_file": "browser/app/nmhproxy/Cargo.toml", "features": []},
+        ]
         with mock.patch("subprocess.run", return_value=completed) as run:
-            collect_dependency_kinds(
-                self.topsrcdir, self.topsrcdir, target="x86_64-pc-windows-msvc"
+            crates = shipped_crates(
+                self.topsrcdir, self.topsrcdir, roots, target="x86_64-pc-windows-msvc"
             )
         self.assertEqual(
-            run.call_args.args[0][-2:], ["--filter-platform", "x86_64-pc-windows-msvc"]
+            crates,
+            {("gkrust", "0.1.0"), ("serde", "1.0.200"), ("cubeb-pulse", "0.5.0")},
         )
+        first, second = (call.args[0] for call in run.call_args_list)
+        self.assertEqual(
+            first[first.index("--manifest-path") + 1],
+            "toolkit/library/rust/Cargo.toml",
+        )
+        self.assertEqual(
+            first[first.index("--features") + 1], "a,b,mozilla-central-workspace-hack"
+        )
+        self.assertEqual(first[first.index("--target") + 1], "x86_64-pc-windows-msvc")
+        self.assertEqual(
+            second[second.index("--features") + 1], "mozilla-central-workspace-hack"
+        )
+
+    def test_shipped_crates_without_cargo(self):
+        roots = [{"cargo_file": "Cargo.toml", "features": []}]
+        self.assertIsNone(shipped_crates(self.topsrcdir, "/nonexistent/objdir", roots))
 
     def test_missing_cargo_lock_is_not_an_error(self):
         os.remove(os.path.join(self.topsrcdir, "Cargo.lock"))
