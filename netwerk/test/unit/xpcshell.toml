@@ -367,7 +367,6 @@ skip-if = [
 ["test_bug2034752.js"]
 
 ["test_bug2052534.js"]
-run-sequentially = ["true"] # http3server
 skip-if = [
   "os == 'android'",
   "os == 'win'",
@@ -566,7 +565,6 @@ skip-if = [
 ]
 
 ["test_coaleasing_h2_and_h3_connection.js"]
-run-sequentially = ["true"] # http3server
 skip-if = [
   "os == 'win' && os_version == '11.26200' && arch == 'x86_64' && msix", # Bug 1808049
 ]
@@ -885,7 +883,6 @@ skip-if = [
 ]
 
 ["test_happy_eyeballs_h3_0rtt.js"]
-run-sequentially = ["true"] # http3server
 skip-if = [
   "os == 'android' && os_version == '14' && arch == 'x86_64'", # Bug 1982955
   "os == 'win' && os_version == '10.2009' && arch == 'x86_64'",
@@ -1035,7 +1032,6 @@ head = "head_channels.js head_cache.js head_cookies.js head_trr.js head_http3.js
 
 ["test_http3.js"]
 head = "head_cookies.js head_channels.js head_cache.js head_http3.js http3_common.js"
-run-sequentially = ["true"] # http3server
 # Some platform consumers may default speculative-parallel-limit to 0, which
 # starves the alt-svc/h3 connection these requests route over. Enforce the
 # value the test requires to pass.
@@ -1064,7 +1060,6 @@ skip-if = [
 ]
 
 ["test_http3_421.js"]
-run-sequentially = ["true"] # http3server
 # Some platform consumers may default speculative-parallel-limit to 0, which
 # starves the alt-svc/h3 connection this test routes over before its 421
 # fallback. Enforce the value the test requires to pass.
@@ -1077,7 +1072,6 @@ skip-if = [
 ]
 
 ["test_http3_alt_svc.js"]
-run-sequentially = ["true"] # http3server
 # Some platform consumers may default speculative-parallel-limit to 0, which
 # disables the speculative connect this test exercises. Enforce the value the
 # test requires to pass.
@@ -1121,7 +1115,6 @@ skip-if = [
 ]
 
 ["test_http3_early_hint_listener.js"]
-run-sequentially = ["true"] # http3server
 skip-if = [
   "os == 'android' && os_version == '14' && arch == 'x86_64'", # Bug 1982955
   "os == 'win' && os_version == '10.2009' && arch == 'x86_64'", # Bug 1808049
@@ -1156,7 +1149,6 @@ skip-if = [
 ]
 
 ["test_http3_ipv6_send_would_block.js"]
-run-sequentially = ["true"] # http3server + node server
 skip-if = [
   "os == 'android'",
   "os == 'win'",
@@ -1171,7 +1163,6 @@ skip-if = [
 ]
 
 ["test_http3_large_post.js"]
-run-sequentially = ["true"] # http3server
 skip-if = [
   "os == 'android' && os_version == '14' && arch == 'x86_64'", # Bug 1982955
   "os == 'win' && os_version == '10.2009' && arch == 'x86_64'",
@@ -1190,14 +1181,12 @@ skip-if = [
 
 ["test_http3_non_ascii_header.js"]
 head = "head_cookies.js head_channels.js head_cache.js head_http3.js"
-run-sequentially = ["true"] # http3server
 skip-if = [
   "os == 'android'", # Bug 1982955
   "os == 'win' && msix",
 ]
 
 ["test_http3_perf.js"]
-run-sequentially = ["true"] # http3server
 skip-if = [
   "os == 'android' && os_version == '14' && arch == 'x86_64'",
   "os == 'win' && os_version == '10.2009' && arch == 'x86_64'", # Bug 1807931
@@ -1206,7 +1195,6 @@ skip-if = [
 ]
 
 ["test_http3_prio_disabled.js"]
-run-sequentially = ["true"] # http3server
 skip-if = [
   "os == 'android' && os_version == '14' && arch == 'x86_64'", # Bug 1982955
   "os == 'win' && os_version == '10.2009' && arch == 'x86_64'", # Bug 1807931
@@ -1215,7 +1203,6 @@ skip-if = [
 ]
 
 ["test_http3_prio_enabled.js"]
-run-sequentially = ["true"] # http3server
 skip-if = [
   "os == 'win' && msix", # Bug 1807931
 ]
@@ -1269,7 +1256,6 @@ skip-if = [
 
 ["test_http3_proxy_reset_keeps_alt_svc.js"]
 head = "head_cookies.js head_channels.js head_cache.js head_http3.js http3_common.js"
-run-sequentially = ["true"] # http3server
 skip-if = [
   "os == 'android'", # The MASQUE proxy runs on the host machine
   "os == 'mac' && os_version == '10.15' && arch == 'x86_64'", # dontfragment, see test_http3_with_proxy.js
@@ -1315,7 +1301,6 @@ skip-if = [
 ]
 
 ["test_http3_trans_close.js"]
-run-sequentially = ["true"] # http3server
 skip-if = [
   "os == 'android' && os_version == '14' && arch == 'x86_64'", # Bug 1982955
   "os == 'win' && os_version == '10.2009' && arch == 'x86_64'", # Bug 1807931
@@ -1333,7 +1318,6 @@ skip-if = [
 
 ["test_http3_with_proxy.js"]
 head = "head_cookies.js head_channels.js head_cache.js head_http3.js http3_common.js"
-run-sequentially = ["true"] # http3server
 skip-if = [
   "os == 'android' && os_version == '14' && arch == 'x86_64'", # Bug 1982955
   "os == 'mac' && os_version == '10.15' && arch == 'x86_64'",
@@ -1348,7 +1332,6 @@ skip-if = [
 
 ["test_http3_with_proxy_capsules.js"]
 head = "head_cookies.js head_channels.js head_cache.js head_http3.js http3_common.js"
-run-sequentially = ["true"] # http3server
 skip-if = [
   # Entries copied from `test_http3_with_proxy.js`
   "os == 'android' && os_version == '14' && arch == 'x86_64'", # Bug 1982955
@@ -2160,7 +2143,6 @@ skip-if = [
 
 ["test_webtransport_datagram_open_at_shutdown.js"]
 prefs = ["network.http.happy_eyeballs_enabled=true"]
-run-sequentially = ["true"] # http3server
 skip-if = [
   "os == 'android'",
   "os == 'win' && msix", # Bug 1807931
