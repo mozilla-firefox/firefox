@@ -72,6 +72,26 @@ add_task(async function test_windows_create_update_roundtrip_top_and_left() {
         width: 90,
         height: 120,
       });
+
+      async function waitForWinCondition(condition, message) {
+        for (let i = 0; i < 100 && !condition(win); ++i) {
+          browser.test.log(`${message} (${i})`);
+          // eslint-disable-next-line mozilla/no-arbitrary-setTimeout
+          await new Promise(r => setTimeout(r, 50));
+          win = await browser.windows.get(win.id);
+        }
+      }
+
+      // On X11, right after the window is mapped, the window manager may not
+      // have placed its frame yet, and the window is reported at 0,0 until it
+      // does.
+      if (!isWayland) {
+        await waitForWinCondition(
+          w => w.left !== 0 || w.top !== 0,
+          "Waiting for the window to be placed"
+        );
+      }
+
       assertDimension(30, win.top, "windows.create() preserves top");
       assertDimension(60, win.left, "windows.create() preserves left");
 
@@ -81,13 +101,11 @@ add_task(async function test_windows_create_update_roundtrip_top_and_left() {
       });
 
       // moveTo() may be applied asynchronously, e.g. with on Linux / X11. So
-      // we wait a bit. This loop here is comparable to waitForCondition.
-      for (let i = 0; i < 100 && win.left === 60; ++i) {
-        browser.test.log(`Waiting for internal moveTo() to be applied (${i})`);
-        // eslint-disable-next-line mozilla/no-arbitrary-setTimeout
-        await new Promise(r => setTimeout(r, 50));
-        win = await browser.windows.get(win.id);
-      }
+      // we wait a bit.
+      await waitForWinCondition(
+        w => w.left !== 60,
+        "Waiting for internal moveTo() to be applied"
+      );
 
       assertDimension(60, win.top, "windows.update() preserves top");
       assertDimension(30, win.left, "windows.update() preserves left");
