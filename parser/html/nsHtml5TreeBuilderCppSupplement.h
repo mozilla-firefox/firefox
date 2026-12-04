@@ -914,12 +914,14 @@ nsIContentHandle* nsHtml5TreeBuilder::createElement(
           if (url) {
             nsHtml5String crossOrigin =
                 aAttributes->getValue(nsHtml5AttributeName::ATTR_CROSSORIGIN);
+            nsHtml5String referrerPolicy = aAttributes->getValue(
+                nsHtml5AttributeName::ATTR_REFERRERPOLICY);
             nsHtml5String fetchPriority =
                 aAttributes->getValue(nsHtml5AttributeName::ATTR_FETCHPRIORITY);
 
             mSpeculativeLoadQueue.AppendElement()->InitImage(
-                url, crossOrigin, /* aMedia = */ nullptr, nullptr, nullptr,
-                nullptr, false, fetchPriority, nullptr);
+                url, crossOrigin, /* aMedia = */ nullptr, referrerPolicy,
+                nullptr, nullptr, false, fetchPriority, nullptr);
           }
         } else if (nsGkAtoms::script == aName) {
           nsHtml5TreeOperation* treeOp =
