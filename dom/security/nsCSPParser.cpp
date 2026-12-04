@@ -247,16 +247,10 @@ bool nsCSPParser::subPath(nsCSPHostSrc* aCspHost) {
   // is longer than 512 characters, or also to avoid endless loops
   // in case we are parsing unrecognized characters in the following loop.
   uint32_t charCounter = 0;
-  nsString pctDecodedSubPath;
 
   while (!atEndOfPath()) {
     if (peek(SLASH)) {
-      // before appendig any additional portion of a subpath we have to
-      // pct-decode that portion of the subpath. atValidPathChar() already
-      // verified a correct pct-encoding, now we can safely decode and append
-      // the decoded-sub path.
-      CSP_PercentDecodeStr(mCurValue, pctDecodedSubPath);
-      aCspHost->appendPath(pctDecodedSubPath);
+      aCspHost->appendPath(mCurValue);
       // Resetting current value since we are appending parts of the path
       // to aCspHost, e.g; "http://www.example.com/path1/path2" then the
       // first part is "/path1", second part "/path2"
@@ -279,11 +273,7 @@ bool nsCSPParser::subPath(nsCSPHostSrc* aCspHost) {
       return false;
     }
   }
-  // before appendig any additional portion of a subpath we have to pct-decode
-  // that portion of the subpath. atValidPathChar() already verified a correct
-  // pct-encoding, now we can safely decode and append the decoded-sub path.
-  CSP_PercentDecodeStr(mCurValue, pctDecodedSubPath);
-  aCspHost->appendPath(pctDecodedSubPath);
+  aCspHost->appendPath(mCurValue);
   resetCurValue();
   return true;
 }

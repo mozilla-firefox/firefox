@@ -843,7 +843,7 @@ bool nsCSPHostSrc::permits(nsIURI* aUri, bool aWasRedirected, bool aReportOnly,
   // 4.9) Path matching: If there is a path, we have to enforce
   // path-level matching, unless the channel got redirected, see:
   // http://www.w3.org/TR/CSP11/#source-list-paths-and-redirects
-  if (!aWasRedirected && !mPath.IsEmpty()) {
+  if (!aWasRedirected && !mDecodedPath.IsEmpty()) {
     // converting aUri into nsIURL so we can strip query and ref
     // example.com/test#foo     -> example.com/test
     // example.com/test?val=foo -> example.com/test
@@ -864,20 +864,13 @@ bool nsCSPHostSrc::permits(nsIURI* aUri, bool aWasRedirected, bool aReportOnly,
     nsString decodedUriPath;
     CSP_PercentDecodeStr(NS_ConvertUTF8toUTF16(uriPath), decodedUriPath);
 
-    // check if the last character of mPath is '/'; if so
-    // we just have to check loading resource is within
-    // the allowed path.
-    if (mPath.Last() == '/') {
-      if (!StringBeginsWith(decodedUriPath, mPath)) {
+    // A trailing slash allows any resource within the source directory.
+    if (mDecodedPath.Last() == '/') {
+      if (!StringBeginsWith(decodedUriPath, mDecodedPath)) {
         return false;
       }
-    }
-    // otherwise mPath refers to a specific file, and we have to
-    // check if the loading resource matches the file.
-    else {
-      if (!mPath.Equals(decodedUriPath)) {
-        return false;
-      }
+    } else if (!mDecodedPath.Equals(decodedUriPath)) {
+      return false;
     }
   }
 
@@ -925,7 +918,13 @@ void nsCSPHostSrc::setScheme(const nsAString& aScheme) {
 
 void nsCSPHostSrc::setPort(const nsAString& aPort) { mPort = aPort; }
 
-void nsCSPHostSrc::appendPath(const nsAString& aPath) { mPath.Append(aPath); }
+void nsCSPHostSrc::appendPath(const nsAString& aPath) {
+  mPath.Append(aPath);
+
+  nsAutoString decodedPart;
+  CSP_PercentDecodeStr(aPath, decodedPart);
+  mDecodedPath.Append(decodedPart);
+}
 
 /* ===== nsCSPKeywordSrc ===================== */
 

@@ -297,7 +297,9 @@ class nsCSPHostSrc : public nsCSPBaseSrc {
   nsString mScheme;
   nsString mHost;
   nsString mPort;
+  // Preserve the original spelling for serialization.
   nsString mPath;
+  nsString mDecodedPath;
   mutable bool mGeneratedFromSelfKeyword;
   mutable bool mIsUniqueOrigin;
   mutable bool mWithinFrameAncstorsDir;
