@@ -100,6 +100,12 @@ with Files(
 ):
     SCHEDULES.exclusive = ["docs"]
 
+with Files(
+    "@types/**",
+    "ts/**",
+):
+    SCHEDULES.exclusive = []
+
 with Files("tryselect/docs/**"):
     SCHEDULES.exclusive = ["docs"]
 
