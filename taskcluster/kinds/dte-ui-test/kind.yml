@@ -13,6 +13,7 @@ transforms:
 kind-dependencies:
     - build
     - fetch
+    - toolchain
 
 task-defaults:
     optimization:
@@ -42,6 +43,8 @@ tasks:
             build:
                 - artifact: target.tar.xz
                   extract: true
+            toolchain:
+                - linux64-geckodriver
         worker-type: t-linux-docker-amd
         worker:
             docker-image:
@@ -64,6 +67,8 @@ tasks:
             build:
                 - artifact: target.zip
                   extract: true
+            toolchain:
+                - win64-geckodriver
         worker-type: win11-64-25h2-source
         treeherder:
             platform: windows2012-64/opt
@@ -80,6 +85,8 @@ tasks:
             build:
                 - artifact: target.dmg
                   extract: false
+            toolchain:
+                - macosx64-geckodriver
         worker-type: t-osx-1500-m4
         treeherder:
             platform: macosx64/opt

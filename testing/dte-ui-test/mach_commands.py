@@ -156,7 +156,7 @@ def build(command_context, binary_path, **kwargs):
             return 1
 
     cmd = ["testing/dte-ui-test/"]
-    flags = ["-s"]
+    flags = ["-s", "-n", "auto"]
     conditions = "" if kwargs["allow_nonpass"] else "result=pass"
 
     if kwargs.get("select_splits"):
@@ -173,10 +173,8 @@ def build(command_context, binary_path, **kwargs):
             raise ValueError("All tests eliminated by command line arguments")
         cmd = [str(dte_root / test) for test in selected if (dte_root / test).is_file()]
 
-    if kwargs.get("local"):
-        if binary_path is None:
-            environ["LOCAL_FX"] = command_context.get_binary_path()
-        flags.extend(["-n", "auto"])
+    if kwargs.get("local") and binary_path is None:
+        environ["LOCAL_FX"] = command_context.get_binary_path()
 
     if binary_path is not None:
         environ["LOCAL_FX"] = binary_path
