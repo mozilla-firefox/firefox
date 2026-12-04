@@ -53,6 +53,12 @@
 #include <atomic>
 #include <string>
 
+#ifdef XP_LINUX
+#  include <poll.h>
+
+#  include "private/pprio.h"
+#endif
+
 #include "ScopedNSSTypes.h"
 #include "TLSServer.h"
 #include "mozilla/Sprintf.h"
@@ -224,12 +230,43 @@ void HandleH1Session(Connection& conn) {
   }
 }
 
+// Returns the sHosts entry named by the host_name of a server_name
+// extension's data, or nullptr.
+static const ZeroRttAcceptHost* FindServerNameHost(const uint8_t* aData,
+                                                   size_t aLen) {
+  size_t q = 0;
+  if (q + 2 > aLen) return nullptr;
+  size_t listLen = (size_t(aData[q]) << 8) | aData[q + 1];
+  q += 2;
+  if (q + listLen > aLen) return nullptr;
+  size_t listEnd = q + listLen;
+  while (q + 3 <= listEnd) {
+    uint8_t nameType = aData[q++];
+    uint16_t nameLen = (uint16_t(aData[q]) << 8) | aData[q + 1];
+    q += 2;
+    if (q + nameLen > listEnd) return nullptr;
+    if (nameType == 0x00) {
+      // host_name — match against sHosts.
+      for (const ZeroRttAcceptHost* h = sHosts; h->mHostName; ++h) {
+        size_t hn = strlen(h->mHostName);
+        if (hn == nameLen && memcmp(h->mHostName, aData + q, hn) == 0) {
+          return h;
+        }
+      }
+      return nullptr;
+    }
+    q += nameLen;
+  }
+  return nullptr;
+}
+
 // Peek the ClientHello off aSocket (MSG_PEEK — bytes stay in the
 // kernel buffer for NSS to consume during the real handshake) and
 // pick the ALPN list this connection should advertise. Looks up the
 // SNI host_name in sHosts and returns the host's narrow list; on any
 // parse / IO failure returns nullptr so the caller falls back to the
-// pre-handshake superset.
+// pre-handshake superset. Sets *aOffersEarlyData when the ClientHello
+// carries the early_data extension.
 //
 // TLS record layout we walk:
 //   record: type(1) version(2) length(2) fragment
@@ -240,7 +277,8 @@ void HandleH1Session(Connection& conn) {
 //     extensions(2+n) = [ext_type(2) ext_len(2) ext_data(ext_len)]*
 //   server_name extension (type 0x0000) data:
 //     list_length(2) [name_type(1) name_len(2) name(name_len)]*
-static const ZeroRttAcceptHost* PeekSniAndPickHost(PRFileDesc* aSocket) {
+static const ZeroRttAcceptHost* PeekSniAndPickHost(PRFileDesc* aSocket,
+                                                   bool* aOffersEarlyData) {
   // 5-byte record header + up to ~4KB of ClientHello is plenty for
   // SNI. A client that can't fit SNI in 4KB is outside our test
   // matrix.
@@ -317,42 +355,56 @@ static const ZeroRttAcceptHost* PeekSniAndPickHost(PRFileDesc* aSocket) {
   if (p + extLen > avail) return nullptr;
   size_t extEnd = p + extLen;
 
+  const ZeroRttAcceptHost* host = nullptr;
   while (p + 4 <= extEnd) {
     uint16_t extType = (uint16_t(buf[p]) << 8) | buf[p + 1];
     uint16_t extSize = (uint16_t(buf[p + 2]) << 8) | buf[p + 3];
     p += 4;
     if (p + extSize > extEnd) return nullptr;
     if (extType == 0x0000) {
-      // server_name extension.
-      size_t q = p;
-      size_t e = p + extSize;
-      if (q + 2 > e) return nullptr;
-      size_t listLen = (size_t(buf[q]) << 8) | buf[q + 1];
-      q += 2;
-      if (q + listLen > e) return nullptr;
-      size_t listEnd = q + listLen;
-      while (q + 3 <= listEnd) {
-        uint8_t nameType = buf[q++];
-        uint16_t nameLen = (uint16_t(buf[q]) << 8) | buf[q + 1];
-        q += 2;
-        if (q + nameLen > listEnd) return nullptr;
-        if (nameType == 0x00) {
-          // host_name — match against sHosts.
-          for (const ZeroRttAcceptHost* h = sHosts; h->mHostName; ++h) {
-            size_t hn = strlen(h->mHostName);
-            if (hn == nameLen && memcmp(h->mHostName, buf + q, hn) == 0) {
-              return h;
-            }
-          }
-          return nullptr;
-        }
-        q += nameLen;
-      }
-      return nullptr;
+      host = FindServerNameHost(buf + p, extSize);
+    } else if (extType == 0x002a) {
+      *aOffersEarlyData = true;
     }
     p += extSize;
   }
-  return nullptr;
+  return host;
+}
+
+// If the client finds the server's reply readable right after writing
+// its ClientHello, it finishes the resumed handshake without sending
+// early data, and the 0-RTT paths the tests drive never run. So wait
+// (at most a second, as a client may offer early data and send none)
+// for an application_data record after the ClientHello, or an alert.
+// This polls, as the ClientHello already makes the socket readable:
+// PR_Poll can't tell when more bytes arrive. For the same reason a peek
+// never reports the client closing, so on Linux that is checked with
+// POLLRDHUP; elsewhere a closed connection waits the second.
+static void WaitForEarlyData(PRFileDesc* aSocket) {
+  uint8_t buf[16384];
+  const int kMaxPeekIters = 200;
+  for (int i = 0; i < kMaxPeekIters; ++i) {
+    int32_t got =
+        PR_Recv(aSocket, buf, sizeof(buf), PR_MSG_PEEK, PR_INTERVAL_NO_TIMEOUT);
+    if (got <= 0) {
+      return;
+    }
+    size_t p = 0;
+    while (p + 5 <= size_t(got)) {
+      if (buf[p] == 0x17 || buf[p] == 0x15) {  // application_data, alert
+        return;
+      }
+      p += 5 + ((size_t(buf[p + 3]) << 8) | buf[p + 4]);
+    }
+#ifdef XP_LINUX
+    struct pollfd pfd = {static_cast<int>(PR_FileDesc2NativeHandle(aSocket)),
+                         POLLRDHUP, 0};
+    if (poll(&pfd, 1, 0) > 0) {
+      return;
+    }
+#endif
+    PR_Sleep(PR_MillisecondsToInterval(5));
+  }
 }
 
 // Read exactly aCount bytes from aSocket into aBuf. Returns false on
@@ -531,9 +583,14 @@ void HandleHttpConnection(PRFileDesc* aSocket,
   // advertised list at SSL_ResetHandshake time, before the SNI hook
   // fires. Peeking with PR_MSG_PEEK leaves the bytes in the kernel
   // buffer so NSS still consumes them during the real handshake.
-  const ZeroRttAcceptHost* sniHost = PeekSniAndPickHost(aSocket);
+  bool offersEarlyData = false;
+  const ZeroRttAcceptHost* sniHost =
+      PeekSniAndPickHost(aSocket, &offersEarlyData);
   fprintf(stderr, "ZeroRttAcceptServer: peek picked host=%s\n",
           sniHost ? sniHost->mHostName : "<none>");
+  if (offersEarlyData) {
+    WaitForEarlyData(aSocket);
+  }
 
   // Inline SetupTLS so we can inject SSL_SetNextProtoNego between
   // SSL_ImportFD and SSL_ResetHandshake. Setting ALPN after
