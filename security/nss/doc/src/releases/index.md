@@ -8,6 +8,7 @@
    :glob:
    :hidden:
 
+   nss_3_135.md
    nss_3_134.md
    nss_3_133.md
    nss_3_132.md
@@ -126,8 +127,8 @@
 ```
 
 :::{note}
-**NSS 3.134** is the latest version of NSS.
-Complete release notes are available here: {ref}`mozilla-projects-nss-nss-3-134-release-notes`
+**NSS 3.135** is the latest version of NSS.
+Complete release notes are available here: {ref}`mozilla-projects-nss-nss-3-135-release-notes`
 
 **NSS 3.125.1 (ESR)** is the latest ESR version of NSS.
 Complete release notes are available here: {ref}`mozilla-projects-nss-nss-3-125-1-release-notes`
