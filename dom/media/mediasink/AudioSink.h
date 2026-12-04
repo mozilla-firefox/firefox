@@ -39,6 +39,10 @@ class AudioSink : private AudioStream::DataSource {
     nsString mStreamName;
   };
 
+  // Gaps in the input of up to this many frames are filled by repeating the
+  // first frame of the next packet rather than with silence.
+  static constexpr int64_t kMaxHeldGapFrames = 16;
+
   AudioSink(AbstractThread* aThread, MediaQueue<AudioData>& aAudioQueue,
             const AudioInfo& aInfo, bool aShouldResistFingerprinting);
 
