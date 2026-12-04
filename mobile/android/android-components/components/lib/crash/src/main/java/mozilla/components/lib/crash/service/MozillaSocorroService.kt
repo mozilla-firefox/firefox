@@ -107,8 +107,14 @@ class MozillaSocorroService(
     private val distributionId: String = DEFAULT_DISTRIBUTION_ID,
     private val startTime: Long = System.currentTimeMillis(),
 ) : CrashReporterService {
+    companion object {
+        // Always remove URL annotations, as we don't ask the user whether we can send them.
+        private fun isAllowedAnnotation(a: Annotation) = a != Annotation.URL && a.allowedInReport()
+
+        private val allowedKeys = Annotation.entries.filter(::isAllowedAnnotation).map { it.toString() }.toHashSet()
+    }
+
     private val logger = Logger("mozac/MozillaSocorroCrashHelperService")
-    private val ignoreKeys = hashSetOf("URL", "ServerURL", "StackTraces")
 
     override val id: String = "socorro"
 
@@ -383,6 +389,12 @@ class MozillaSocorroService(
             annotation: Annotation,
             data: String?,
         ) {
+            if (!isAllowedAnnotation(annotation)) {
+                // Log an error as this is a logic error. `sendAnnotation` should never be called with an `Annotation`
+                // that isn't allowed in reports.
+                logger.error("Ignoring annotation $annotation which is not allowed in reports")
+                return
+            }
             sendPart(annotation.toString(), data)
         }
 
@@ -503,7 +515,7 @@ class MozillaSocorroService(
                 if ((equalsPos) != -1) {
                     val key = line.substring(0, equalsPos)
                     val value = unescape(line.substring(equalsPos + 1))
-                    if (!ignoreKeys.contains(key)) {
+                    if (allowedKeys.contains(key)) {
                         map[key] = value
                     }
                 }
@@ -535,7 +547,7 @@ class MozillaSocorroService(
 
                 val jsonObject = JSONObject(input)
                 for (key in jsonObject.keys()) {
-                    if (!key.isNullOrEmpty() && !ignoreKeys.contains(key)) {
+                    if (allowedKeys.contains(key)) {
                         resultMap[key] = jsonUnescape(jsonObject.getString(key))
                     }
                 }
