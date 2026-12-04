@@ -1833,12 +1833,13 @@ void MediaFormatReader::NotifyNewOutput(
                 .Set(!!decoder.mIsHardwareAccelerated);
           }
         }
-        // As the real video decoder creation might be delayed, we want to
-        // update the decoder name again, instead of using the wrong name.
-        if (decoder.mNumSamplesOutput == 1) {
-          decoder.mDescription = mVideo.mDecoder->GetDescriptionName();
-          decoder.LoadDecodeProperties();
-        }
+      }
+      // As the real video decoder creation might be delayed, we want to
+      // update the decoder name again, instead of using the wrong name. The
+      // first output may be NullData for a frame before the seek threshold.
+      if (aTrack == TrackInfo::kVideoTrack && decoder.mNumSamplesOutput == 1) {
+        decoder.mDescription = mVideo.mDecoder->GetDescriptionName();
+        decoder.LoadDecodeProperties();
       }
       decoder.mDecodePerfRecorder->Record(
           sample->mTime.ToMicroseconds(),
