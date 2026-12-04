@@ -119,10 +119,6 @@ src:*/mozglue/static/lz4/lz4.c
 # to work here for operator new.
 src:*/xpcom/ds/nsArrayEnumerator.cpp
 
-# Memory usage reporting code in gfx/thebes/gfxASurface.cpp
-# We probably don't care about the frequent overflows there.
-fun:*SurfaceMemoryReporter*AdjustUsedMemory*
-
 # Frequent overflower in gfx/thebes/gfxFontEntry.cpp
 fun:*WeightDistance*
 

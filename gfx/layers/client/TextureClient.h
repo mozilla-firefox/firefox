@@ -38,7 +38,6 @@
 #include "nsThreadUtils.h"
 #include "pratom.h"
 
-class gfxImageSurface;
 struct ID3D11Device;
 
 namespace mozilla {
@@ -789,7 +788,7 @@ class TextureClient : public AtomicRefCountedWithFinalize<TextureClient> {
   static mozilla::Atomic<uint64_t> sSerialCounter;
 
   friend class TextureChild;
-  friend void TestTextureClientSurface(TextureClient*, gfxImageSurface*);
+  friend void TestTextureClientSurface(TextureClient*, gfx::DataSourceSurface*);
   friend void TestTextureClientYCbCr(TextureClient*, PlanarYCbCrData&);
   friend void TestYCbCrDescriptorTransferFunction(gfx::TransferFunction,
                                                   Maybe<gfx::HDRMetadata>,

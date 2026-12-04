@@ -95,9 +95,6 @@ class gfxWindowsPlatform final : public gfxPlatform {
 
   bool CreatePlatformFontList() override;
 
-  virtual already_AddRefed<gfxASurface> CreateOffscreenSurface(
-      const IntSize& aSize, gfxImageFormat aFormat) override;
-
   /**
    * Updates render mode with relation to the current preferences and
    * available devices.

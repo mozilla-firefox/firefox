@@ -14,7 +14,6 @@
 #include <winternl.h>
 
 #include "base/thread.h"
-#include "cairo.h"
 #include "d3dkmtQueryStatistics.h"
 #include "gfx2DGlue.h"
 #include "gfxBlur.h"
@@ -22,7 +21,6 @@
 #include "gfxDWriteCommon.h"
 #include "gfxDWriteFontList.h"
 #include "gfxDWriteFonts.h"
-#include "gfxImageSurface.h"
 #include "gfxTextRun.h"
 #include "gfxUserFontSet.h"
 #include "imgLoader.h"
@@ -601,15 +599,6 @@ mozilla::gfx::BackendType gfxWindowsPlatform::GetPreferredCanvasBackend() {
 
 bool gfxWindowsPlatform::CreatePlatformFontList() {
   return gfxPlatformFontList::Initialize(new gfxDWriteFontList);
-}
-
-already_AddRefed<gfxASurface> gfxWindowsPlatform::CreateOffscreenSurface(
-    const IntSize& aSize, gfxImageFormat aFormat) {
-  if (!Factory::AllowedSurfaceSize(aSize)) {
-    return nullptr;
-  }
-
-  return MakeAndAddRef<gfxImageSurface>(aSize, aFormat);
 }
 
 void gfxWindowsPlatform::GetCommonFallbackFonts(
