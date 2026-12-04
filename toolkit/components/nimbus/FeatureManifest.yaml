@@ -6066,6 +6066,17 @@ web-rtc-global-mute-toggles:
         branch: user
         pref: "privacy.webrtc.globalMuteToggles"
 
+screenSharing:
+  description: New Screen Sharing UI
+  owner: jbrown@mozilla.com
+  hasExposure: true
+  exposureDescription: Exposure is sent when a user starts a screen share.
+  variables:
+    enabled:
+      type: boolean
+      fallbackPref: browser.screensharing-revamp.enabled
+      description: Whether the revamped screen sharing UX is enabled.
+
 jpeg-xl:
   description: "JPEG-XL"
   owner: krosylight@mozilla.com

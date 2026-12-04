@@ -2989,6 +2989,9 @@ pref("privacy.webrtc.showIndicatorsOnMacos14AndAbove", true);
 // Used for testing abort logic. 0 means no delay.
 pref("privacy.webrtc.preview.testGumDelayMs", 0);
 
+// Enable new screen sharing UI.
+pref("browser.screensharing-revamp.enabled", false);
+
 // Enable Smartblock embed placeholders
 pref("extensions.webcompat.smartblockEmbeds.enabled", true);
 
