@@ -511,3 +511,99 @@ add_task(
     BrowserTestUtils.removeTab(tab);
   }
 );
+
+// Same as test_swipe_while_waiting_for_prevented_long_tap_response_navigates,
+// but the long-tap times out instead of content responding to it. The swipe
+// shouldn't start, because APZ doesn't know whether the context menu will open.
+// It shouldn't start later on another input, e.g. a wheel, either.
+add_task(
+  async function test_swipe_while_long_tap_response_times_out_does_not_navigate() {
+    await SpecialPowers.pushPrefEnv({
+      // Shorter than the busy loop below, so that the long-tap times out.
+      set: [["apz.content_response_timeout", 1000]],
+    });
+
+    const firstPage = "about:about";
+    const URL_ROOT = getRootDirectory(gTestPath).replace(
+      "chrome://mochitests/content/",
+      "http://mochi.test:8888/"
+    );
+    const secondPage = URL_ROOT + "helper_touchscreen_swipe_navigation.html";
+    const tab = await BrowserTestUtils.openNewForegroundTab(
+      gBrowser,
+      firstPage
+    );
+
+    BrowserTestUtils.startLoadingURIString(tab.linkedBrowser, secondPage);
+    await BrowserTestUtils.browserLoaded(tab.linkedBrowser, false, secondPage);
+    ok(
+      tab.linkedBrowser.webNavigation.canGoBack,
+      "Back navigation is available"
+    );
+
+    const contextMenuEventFired = BrowserTestUtils.waitForContentEvent(
+      tab.linkedBrowser,
+      "contextmenu",
+      true
+    );
+
+    // Keep content busy in the contextmenu listener longer than the content
+    // response timeout. The page prevents the contextmenu event so that the
+    // context menu doesn't open after the busy loop.
+    await SpecialPowers.spawn(tab.linkedBrowser, [], async () => {
+      content.wrappedJSObject.contextMenuHandled = new content.Promise(
+        resolve => {
+          content.addEventListener(
+            "contextmenu",
+            event => {
+              const start = content.performance.now();
+              while (content.performance.now() - start < 1500) {
+                // Keep the content process busy while the long-tap times out.
+              }
+              event.preventDefault();
+              resolve();
+            },
+            { once: true }
+          );
+        }
+      );
+      await content.wrappedJSObject.promiseApzFlushedRepaints();
+    });
+
+    let swipeStarted = false;
+    const onSwipeStart = () => (swipeStarted = true);
+    window.addEventListener("MozSwipeGestureStart", onSwipeStart, true);
+
+    const { TOUCH_CONTACT, TOUCH_REMOVE } = SpecialPowers.DOMWindowUtils;
+    await synthesizeNativeTouch(tab.linkedBrowser, 100, 100, TOUCH_CONTACT);
+    await contextMenuEventFired;
+
+    // Move and lift the finger before the long-tap times out, so that no touch
+    // input follows the timeout.
+    await synthesizeNativeTouch(tab.linkedBrowser, 200, 100, TOUCH_CONTACT);
+    await synthesizeNativeTouch(tab.linkedBrowser, 300, 100, TOUCH_CONTACT);
+    await synthesizeNativeTouch(tab.linkedBrowser, 300, 100, TOUCH_REMOVE);
+
+    await SpecialPowers.spawn(tab.linkedBrowser, [], async () => {
+      await content.wrappedJSObject.contextMenuHandled;
+    });
+
+    // Input of any type runs the queue of APZ.
+    await synthesizeNativeWheel(tab.linkedBrowser, 100, 100, 0, -1);
+
+    try {
+      await waitForWhile();
+      ok(!swipeStarted, "The swipe doesn't start when the long-tap times out");
+      is(
+        tab.linkedBrowser.currentURI.spec,
+        secondPage,
+        "The swipe doesn't navigate when the long-tap times out"
+      );
+    } finally {
+      window.removeEventListener("MozSwipeGestureStart", onSwipeStart, true);
+    }
+
+    BrowserTestUtils.removeTab(tab);
+    await SpecialPowers.popPrefEnv();
+  }
+);

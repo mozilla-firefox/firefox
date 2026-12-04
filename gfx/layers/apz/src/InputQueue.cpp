@@ -12,6 +12,7 @@
 #include "OverscrollHandoffState.h"
 #include "QueuedInput.h"
 #include "mozilla/Assertions.h"
+#include "mozilla/DebugOnly.h"
 #include "mozilla/EventForwards.h"
 #include "mozilla/RefPtr.h"
 #include "mozilla/StaticPrefs_apz.h"
@@ -959,7 +960,15 @@ void InputQueue::MainThreadTimeout(uint64_t aInputBlockId) {
       // handling the block at all.
       inputBlock->AsTouchBlock()->SetNeedsToWaitTouchMove(true);
     }
-    ProcessQueue();
+    // ProcessQueue() may discard the block, so check this beforehand.
+    DebugOnly<bool> forLongTap =
+        inputBlock->AsTouchBlock() && inputBlock->AsTouchBlock()->ForLongTap();
+    if (ProcessQueue()) {
+      // If we've switched the active touch block back to the original touch
+      // block from the block for long-tap, run ProcessQueue again.
+      MOZ_ASSERT(forLongTap);
+      ProcessQueue();
+    }
   }
 }
 
@@ -1240,16 +1249,21 @@ bool InputQueue::ProcessQueue() {
   if (CanDiscardBlock(mActiveTouchBlock)) {
     const bool forLongTap = mActiveTouchBlock->ForLongTap();
     const bool wasDefaultPrevented = mActiveTouchBlock->IsDefaultPrevented();
+    const bool wasTimedOut = mActiveTouchBlock->IsContentResponseTimerExpired();
     INPQ_LOG("discarding a touch block %p id %" PRIu64 "\n",
              mActiveTouchBlock.get(), mActiveTouchBlock->GetBlockId());
     mActiveTouchBlock = nullptr;
     MOZ_ASSERT_IF(forLongTap, mPrevActiveTouchBlock);
     if (forLongTap) {
-      INPQ_LOG("switching back to the original touch block %p id %" PRIu64 "\n",
-               mPrevActiveTouchBlock.get(),
-               mPrevActiveTouchBlock->GetBlockId());
+      INPQ_LOG("switching back to the original touch block %p id %" PRIu64
+               " (long-tap timed out: %d, prevented: %d)\n",
+               mPrevActiveTouchBlock.get(), mPrevActiveTouchBlock->GetBlockId(),
+               wasTimedOut, wasDefaultPrevented);
 
       mPrevActiveTouchBlock->SetLongTapProcessed();
+      if (wasTimedOut) {
+        mPrevActiveTouchBlock->SetLongTapTimedOut();
+      }
       if (wasDefaultPrevented && !mPrevActiveTouchBlock->IsDefaultPrevented()) {
         // Take over the preventDefaulted info for the long-tap event (i.e. for
         // the contextmenu event) to the original touch block so that the

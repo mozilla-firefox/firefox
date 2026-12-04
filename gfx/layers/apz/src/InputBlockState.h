@@ -573,6 +573,10 @@ class TouchBlockState : public BrowserGesturableBlockState {
     mLongTapWasProcessed = true;
     mIsWaitingLongTapResult = false;
   }
+  void SetLongTapTimedOut() {
+    MOZ_ASSERT(!mForLongTap);
+    mLongTapTimedOut = true;
+  }
 
   void SetWaitingLongTapResult(bool aResult) {
     MOZ_ASSERT(!mForLongTap);
@@ -675,6 +679,9 @@ class TouchBlockState : public BrowserGesturableBlockState {
   // on the first touch block after the long tap was processed.
   bool mForLongTap;
   bool mLongTapWasProcessed;
+  // Set on the first touch block if the content response for the long tap
+  // timed out.
+  bool mLongTapTimedOut;
 
   // A flag representing a state while we are waiting for a content response for
   // the long tap.

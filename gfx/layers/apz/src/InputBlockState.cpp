@@ -675,6 +675,7 @@ TouchBlockState::TouchBlockState(
       mInSlop(false),
       mForLongTap(false),
       mLongTapWasProcessed(false),
+      mLongTapTimedOut(false),
       mIsWaitingLongTapResult(false),
       mNeedsWaitTouchMove(false),
       mTouchSwipableDirectionsRequested(false),
@@ -952,10 +953,12 @@ void TouchBlockState::MaybeNotifyTouchSwipableDirections() {
 
   // If the main thread did not respond in time, reject swipe rather than
   // navigate based on APZ's guess, because navigation discards the current
-  // page.
+  // page. The same applies to the long-tap, because the context menu may
+  // still open after the timeout.
   const RefPtr<AsyncPanZoomController>& target = GetTargetApzc();
   const SideBits swipableDirections =
-      target && !IsContentResponseTimerExpired() && !IsDefaultPrevented()
+      target && !IsContentResponseTimerExpired() && !mLongTapTimedOut &&
+              !IsDefaultPrevented()
           ? GetSwipableDirections(target)
           : SideBits::eNone;
 
