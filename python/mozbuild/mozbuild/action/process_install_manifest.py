@@ -29,6 +29,9 @@ def process_manifest(destdir, paths, track, no_symlinks=False):
 
         finder = FileFinder(destdir, find_dotfiles=True)
         for dest in manifest._dests:
+            if os.path.islink(os.path.join(destdir, dest)):
+                remove_unaccounted.add(dest, dummy_file)
+                continue
             for p, f in finder.find(dest):
                 remove_unaccounted.add(p, dummy_file)
 

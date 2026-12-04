@@ -59,6 +59,37 @@ class TestGenerateManifest(TestWithTmpDir):
             self.assertFalse(os.path.exists(self.tmppath("dest/foo/file2")))
             self.assertFalse(os.path.exists(self.tmppath("dest/foo/file3")))
 
+    def test_process_manifest_directory_link(self):
+        if not self.symlink_supported:
+            return
+
+        source = self.tmppath("source")
+        os.makedirs(f"{source}/dir")
+        with open(f"{source}/dir/file1", "a"):
+            pass
+
+        m = InstallManifest()
+        m.add_link(f"{source}/dir", "foo/dir")
+        p = self.tmppath("m")
+        m.write(path=p)
+
+        dest = self.tmppath("dest")
+        track = self.tmppath("track")
+
+        for _ in range(2):
+            process_install_manifest.process_manifest(dest, [p], track)
+
+            self.assertTrue(os.path.islink(f"{dest}/foo/dir"))
+            self.assertTrue(os.path.exists(f"{source}/dir/file1"))
+
+        m = InstallManifest()
+        m.write(path=p)
+
+        process_install_manifest.process_manifest(dest, [p], track)
+
+        self.assertFalse(os.path.lexists(f"{dest}/foo/dir"))
+        self.assertTrue(os.path.exists(f"{source}/dir/file1"))
+
     def test_a_first_run_does_not_read_the_destination(self):
         """Without a track there is nothing to remove, so a destination such as
         the object directory is not walked to find out."""
