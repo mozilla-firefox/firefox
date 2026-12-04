@@ -66,6 +66,12 @@ static bool SymbolClassFinish(JSContext* cx, HandleObject ctor,
   unsigned attrs = JSPROP_READONLY | JSPROP_PERMANENT;
   WellKnownSymbols* wks = cx->runtime()->wellKnownSymbols;
   for (size_t i = 0; i < JS::WellKnownSymbolLimit; i++) {
+#ifndef ENABLE_EXPLICIT_RESOURCE_MANAGEMENT
+    if (JS::SymbolCode(i) == JS::SymbolCode::dispose ||
+        JS::SymbolCode(i) == JS::SymbolCode::asyncDispose) {
+      continue;
+    }
+#endif
     value.setSymbol(wks->get(i));
     if (!NativeDefineDataProperty(cx, nativeCtor, names[i], value, attrs)) {
       return false;

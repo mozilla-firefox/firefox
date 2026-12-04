@@ -9627,14 +9627,16 @@
   mirror: always
   set_spidermonkey_pref: startup
 
-#ifdef ENABLE_EXPLICIT_RESOURCE_MANAGEMENT
   # Experimental support for Explicit Resource Management in JavaScript.
--   name: javascript.options.experimental.explicit_resource_management
-    type: bool
-    value: true
-    mirror: always
-    set_spidermonkey_pref: always
-#endif  // ENABLE_EXPLICIT_RESOURCE_MANAGEMENT
+- name: javascript.options.experimental.explicit_resource_management
+  type: bool
+#ifdef ENABLE_EXPLICIT_RESOURCE_MANAGEMENT
+  value: true
+#else
+  value: false
+#endif
+  mirror: always
+  set_spidermonkey_pref: always
 
   # Experimental support for source phase imports in JavaScript.
 - name: javascript.options.experimental.source_phase_imports

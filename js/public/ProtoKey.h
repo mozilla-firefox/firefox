@@ -27,6 +27,8 @@
  * JS_FOR_EACH_PROTOTYPE does.
  */
 
+#include "js/TypeDecls.h"  // for IF_EXPLICIT_RESOURCE_MANAGEMENT
+
 #define CLASP(NAME) (&NAME##Class)
 #define OCLASP(NAME) (&NAME##Object::class_)
 #define TYPED_ARRAY_CLASP(TYPE) \
@@ -65,6 +67,7 @@
 
 #define JS_FOR_PROTOTYPES_(REAL, IMAGINARY, REAL_IF_INTL, REAL_IF_WASM_TYPE, \
                            REAL_IF_WASM_JSPI, REAL_IF_WASM_COMPONENTS,       \
+                           REAL_IF_EXPLICIT_RESOURCE_MANAGEMENT,             \
                            REAL_IF_NIGHTLY)                                  \
   IMAGINARY(Null, dummy)                                                     \
   REAL(Object, OCLASP(Plain))                                                \
@@ -84,8 +87,8 @@
   REAL(EvalError, ERROR_CLASP(JSEXN_EVALERR))                                \
   REAL(RangeError, ERROR_CLASP(JSEXN_RANGEERR))                              \
   REAL(ReferenceError, ERROR_CLASP(JSEXN_REFERENCEERR))                      \
-  IF_EXPLICIT_RESOURCE_MANAGEMENT(                                           \
-      REAL(SuppressedError, ERROR_CLASP(JSEXN_SUPPRESSEDERR)))               \
+  REAL_IF_EXPLICIT_RESOURCE_MANAGEMENT(SuppressedError,                      \
+                                       ERROR_CLASP(JSEXN_SUPPRESSEDERR))     \
   REAL(SyntaxError, ERROR_CLASP(JSEXN_SYNTAXERR))                            \
   REAL(TypeError, ERROR_CLASP(JSEXN_TYPEERR))                                \
   REAL(URIError, ERROR_CLASP(JSEXN_URIERR))                                  \
@@ -151,10 +154,10 @@
   REAL(Iterator, OCLASP(Iterator))                                           \
   REAL(AsyncIterator, OCLASP(AsyncIterator))                                 \
   REAL(AbstractModuleSource, &js::AbstractModuleSourceObject::class_)        \
-  IF_EXPLICIT_RESOURCE_MANAGEMENT(                                           \
-      REAL(DisposableStack, OCLASP(DisposableStack)))                        \
-  IF_EXPLICIT_RESOURCE_MANAGEMENT(                                           \
-      REAL(AsyncDisposableStack, OCLASP(AsyncDisposableStack)))              \
+  REAL_IF_EXPLICIT_RESOURCE_MANAGEMENT(DisposableStack,                      \
+                                       OCLASP(DisposableStack))              \
+  REAL_IF_EXPLICIT_RESOURCE_MANAGEMENT(AsyncDisposableStack,                 \
+                                       OCLASP(AsyncDisposableStack))         \
   REAL_IF_INTL(Temporal, OCLASP(temporal::Temporal))                         \
   REAL_IF_INTL(Duration, OCLASP(temporal::Duration))                         \
   REAL_IF_INTL(Instant, OCLASP(temporal::Instant))                           \
@@ -175,11 +178,13 @@
 // list do not change depending on configuration settings of the same version of
 // the source.
 
-#define JS_FOR_PROTOTYPES(REAL, IMAGINARY)                          \
-  JS_FOR_PROTOTYPES_(                                               \
-      REAL, IMAGINARY, IF_INTL(REAL, IMAGINARY),                    \
-      IF_WASM_TYPE(REAL, IMAGINARY), IF_WASM_JSPI(REAL, IMAGINARY), \
-      IF_WASM_COMPONENTS(REAL, IMAGINARY), IF_NIGHTLY(REAL, IMAGINARY))
+#define JS_FOR_PROTOTYPES(REAL, IMAGINARY)                             \
+  JS_FOR_PROTOTYPES_(REAL, IMAGINARY, IF_INTL(REAL, IMAGINARY),        \
+                     IF_WASM_TYPE(REAL, IMAGINARY),                    \
+                     IF_WASM_JSPI(REAL, IMAGINARY),                    \
+                     IF_WASM_COMPONENTS(REAL, IMAGINARY),              \
+                     IF_EXPLICIT_RESOURCE_MANAGEMENT(REAL, IMAGINARY), \
+                     IF_NIGHTLY(REAL, IMAGINARY))
 
 #define JS_FOR_EACH_PROTOTYPE(MACRO) JS_FOR_PROTOTYPES(MACRO, MACRO)
 

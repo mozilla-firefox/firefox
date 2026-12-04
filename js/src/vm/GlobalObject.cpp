@@ -230,11 +230,13 @@ bool GlobalObject::skipDeselectedConstructor(JSContext* cx, JSProtoKey key) {
     case JSProto_AsyncIterator:
       return !IsAsyncIteratorHelpersEnabled();
 
-#ifdef ENABLE_EXPLICIT_RESOURCE_MANAGEMENT
     case JSProto_SuppressedError:
     case JSProto_DisposableStack:
     case JSProto_AsyncDisposableStack:
+#ifdef ENABLE_EXPLICIT_RESOURCE_MANAGEMENT
       return !JS::Prefs::experimental_explicit_resource_management();
+#else
+      return true;
 #endif
 
     case JSProto_AbstractModuleSource:

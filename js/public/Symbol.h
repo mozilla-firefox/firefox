@@ -49,22 +49,22 @@ extern JS_PUBLIC_API JSString* GetSymbolDescription(JSContext* cx,
                                                     Handle<Symbol*> symbol);
 
 /* Well-known symbols. */
-#define JS_FOR_EACH_WELL_KNOWN_SYMBOL(MACRO)      \
-  MACRO(isConcatSpreadable)                       \
-  MACRO(iterator)                                 \
-  MACRO(match)                                    \
-  MACRO(replace)                                  \
-  MACRO(search)                                   \
-  MACRO(species)                                  \
-  MACRO(hasInstance)                              \
-  MACRO(split)                                    \
-  MACRO(toPrimitive)                              \
-  MACRO(toStringTag)                              \
-  MACRO(unscopables)                              \
-  MACRO(asyncIterator)                            \
-  MACRO(matchAll)                                 \
-  IF_EXPLICIT_RESOURCE_MANAGEMENT(MACRO(dispose)) \
-  IF_EXPLICIT_RESOURCE_MANAGEMENT(MACRO(asyncDispose))
+#define JS_FOR_EACH_WELL_KNOWN_SYMBOL(MACRO) \
+  MACRO(isConcatSpreadable)                  \
+  MACRO(iterator)                            \
+  MACRO(match)                               \
+  MACRO(replace)                             \
+  MACRO(search)                              \
+  MACRO(species)                             \
+  MACRO(hasInstance)                         \
+  MACRO(split)                               \
+  MACRO(toPrimitive)                         \
+  MACRO(toStringTag)                         \
+  MACRO(unscopables)                         \
+  MACRO(asyncIterator)                       \
+  MACRO(matchAll)                            \
+  MACRO(dispose)                             \
+  MACRO(asyncDispose)
 
 enum class SymbolCode : uint32_t {
 // There is one SymbolCode for each well-known symbol.
