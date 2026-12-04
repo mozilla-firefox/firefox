@@ -1345,6 +1345,9 @@ void Console::MethodInternal(JSContext* aCx, MethodName aMethodName,
   if (stack) {
     callData->mTopStackFrame.emplace();
     StackFrameToStackEntry(aCx, stack, *callData->mTopStackFrame);
+  } else {
+    // Stack capture is best-effort, but later argument processing can run JS.
+    JS_ClearPendingException(aCx);
   }
 
   if (NS_IsMainThread()) {
@@ -2098,6 +2101,9 @@ Console::TimerStatus Console::StartTimer(JSContext* aCx, const JS::Value& aName,
   AssertIsOnOwningThread();
   MOZ_ASSERT(aTimerValue);
 
+  // Consistent with LogTimer, so that no exception is left pending.
+  ConsoleCommon::ClearException ce(aCx);
+
   *aTimerValue = 0;
 
   if (NS_WARN_IF(mTimerRegistry.Count() >= MAX_PAGE_TIMERS)) {
@@ -2160,6 +2166,8 @@ Console::TimerStatus Console::LogTimer(JSContext* aCx, const JS::Value& aName,
                                        bool aCancelTimer) {
   AssertIsOnOwningThread();
   MOZ_ASSERT(aTimerDuration);
+
+  ConsoleCommon::ClearException ce(aCx);
 
   *aTimerDuration = 0;
 
