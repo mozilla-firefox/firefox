@@ -2614,6 +2614,7 @@ static void FunctionsFromExistingLazy(CompilationInput& input,
 void CompilationStencil::borrowFromExtensibleCompilationStencil(
     ExtensibleCompilationStencil& extensibleStencil) {
   canLazilyParse = extensibleStencil.canLazilyParse;
+  useCounters = extensibleStencil.useCounters;
   functionKey = extensibleStencil.functionKey;
 
   // Borrow the vector content as span.
@@ -2644,6 +2645,7 @@ void CompilationStencil::borrowFromExtensibleCompilationStencil(
 void CompilationStencil::assertBorrowingFromExtensibleCompilationStencil(
     const ExtensibleCompilationStencil& extensibleStencil) const {
   MOZ_ASSERT(canLazilyParse == extensibleStencil.canLazilyParse);
+  MOZ_ASSERT(useCounters == extensibleStencil.useCounters);
   MOZ_ASSERT(functionKey == extensibleStencil.functionKey);
 
   AssertBorrowingSpan(scriptData, extensibleStencil.scriptData);
@@ -2892,6 +2894,13 @@ bool CompilationStencil::instantiateStencilAfterPreparation(
 
     if (isInitialParse) {
       LinkEnclosingLazyScript(stencil, gcOutput);
+    }
+  }
+
+  // Phase 7: Report use counters.
+  if (isInitialParse) {
+    for (JSUseCounter counter : stencil.useCounters) {
+      cx->runtime()->setUseCounter(cx->global(), counter);
     }
   }
 
@@ -3601,6 +3610,7 @@ bool ExtensibleCompilationStencil::cloneFromImpl(FrontendContext* fc,
   MOZ_ASSERT(alloc.isEmpty());
 
   canLazilyParse = other.canLazilyParse;
+  useCounters = other.useCounters;
   functionKey = other.functionKey;
 
   if (!CopyToVector(fc, scriptData, other.scriptData)) {
@@ -3726,6 +3736,7 @@ bool ExtensibleCompilationStencil::steal(FrontendContext* fc,
     auto& otherExtensible = other->ownedBorrowStencil;
 
     canLazilyParse = otherExtensible->canLazilyParse;
+    useCounters = otherExtensible->useCounters;
     functionKey = otherExtensible->functionKey;
 
     alloc.steal(&otherExtensible->alloc);
@@ -3761,6 +3772,7 @@ bool ExtensibleCompilationStencil::steal(FrontendContext* fc,
   MOZ_ASSERT(storageType == StorageType::Owned);
 
   canLazilyParse = other->canLazilyParse;
+  useCounters = other->useCounters;
   functionKey = other->functionKey;
 
 #ifdef DEBUG

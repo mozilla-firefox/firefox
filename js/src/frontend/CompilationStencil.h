@@ -9,6 +9,7 @@
 #include "mozilla/Assertions.h"  // MOZ_ASSERT, MOZ_RELEASE_ASSERT, MOZ_MAKE_COMPILER_ASSUME_IS_UNREACHABLE
 #include "mozilla/Atomics.h"     // mozilla::Atomic
 #include "mozilla/Attributes.h"  // MOZ_RAII, MOZ_STACK_CLASS
+#include "mozilla/EnumSet.h"     // mozilla::EnumSet
 #include "mozilla/HashTable.h"   // mozilla::HashMap, mozilla::DefaultHasher
 #include "mozilla/Maybe.h"       // mozilla::Maybe
 #include "mozilla/MemoryReporting.h"  // mozilla::MallocSizeOf
@@ -35,10 +36,11 @@
 #include "frontend/Stencil.h"  // ScriptStencil, ScriptStencilExtra, ScopeStencil, RegExpStencil, BigIntStencil, ObjLiteralStencil, BaseParserScopeData, StencilModuleMetadata
 #include "frontend/TaggedParserAtomIndexHasher.h"  // TaggedParserAtomIndexHasher
 #include "frontend/UsedNameTracker.h"              // UsedNameTracker
-#include "js/AllocPolicy.h"    // SystemAllocPolicy, ReportOutOfMemory
-#include "js/GCVector.h"       // JS::GCVector
-#include "js/RefCounted.h"     // AtomicRefCounted
-#include "js/RootingAPI.h"     // JS::Handle
+#include "js/AllocPolicy.h"             // SystemAllocPolicy, ReportOutOfMemory
+#include "js/friend/UsageStatistics.h"  // JSUseCounter
+#include "js/GCVector.h"                // JS::GCVector
+#include "js/RefCounted.h"              // AtomicRefCounted
+#include "js/RootingAPI.h"              // JS::Handle
 #include "js/Transcoding.h"    // JS::TranscodeBuffer, JS::TranscodeRange
 #include "js/UniquePtr.h"      // js::UniquePtr
 #include "js/Vector.h"         // Vector
@@ -1169,6 +1171,9 @@ struct SharedDataContainer {
 
 struct ExtensibleCompilationStencil;
 
+using StencilUseCounters = mozilla::EnumSet<JSUseCounter, uint64_t>;
+static_assert(size_t(JSUseCounter::COUNT) <= 64);
+
 // The top level struct of stencil specialized for non-extensible case.
 // Used as the compilation output, and also XDR decode output.
 //
@@ -1222,6 +1227,10 @@ struct CompilationStencil {
   // Used during instantiation, and also queried by
   // InitialStencilAndDelazifications.
   bool canLazilyParse = false;
+
+  // Use counters for syntax seen while parsing. Reported to the global when
+  // the initial stencil is instantiated.
+  StencilUseCounters useCounters;
 
   // If this stencil is a delazification, this identifies location of the
   // function in the source text.
@@ -1690,6 +1699,8 @@ struct InitialStencilAndDelazifications {
 struct ExtensibleCompilationStencil {
   bool canLazilyParse = false;
 
+  StencilUseCounters useCounters;
+
   using FunctionKey = SourceExtent::FunctionKey;
 
   FunctionKey functionKey = SourceExtent::NullFunctionKey;
@@ -1732,6 +1743,7 @@ struct ExtensibleCompilationStencil {
 
   ExtensibleCompilationStencil(ExtensibleCompilationStencil&& other) noexcept
       : canLazilyParse(other.canLazilyParse),
+        useCounters(other.useCounters),
         functionKey(other.functionKey),
         alloc(CompilationStencil::LifoAllocChunkSize,
               js::BackgroundMallocArena),
@@ -1756,6 +1768,7 @@ struct ExtensibleCompilationStencil {
     MOZ_ASSERT(alloc.isEmpty());
 
     canLazilyParse = other.canLazilyParse;
+    useCounters = other.useCounters;
     functionKey = other.functionKey;
     source = std::move(other.source);
     scriptData = std::move(other.scriptData);

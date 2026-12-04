@@ -803,6 +803,18 @@ template <XDRMode mode>
     stencil.canLazilyParse = canLazilyParse;
   }
 
+  uint64_t useCounters = 0;
+  if (mode == XDR_ENCODE) {
+    useCounters = stencil.useCounters.serialize();
+  }
+  MOZ_TRY(xdr->codeUint64(&useCounters));
+  if (mode == XDR_DECODE) {
+    stencil.useCounters.deserialize(useCounters);
+    if (useCounters >> size_t(JSUseCounter::COUNT)) {
+      return xdr->fail(JS::TranscodeResult::Failure_BadDecode);
+    }
+  }
+
   MOZ_TRY(xdr->codeUint32(&stencil.functionKey));
 
   uint32_t scriptSize, gcThingSize, scopeSize, scriptExtraSize;
