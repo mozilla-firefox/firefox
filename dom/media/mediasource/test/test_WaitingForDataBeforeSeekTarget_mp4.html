@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html><head>
+  <title>MSE: resume playback when data runs out before an accurate seek target</title>
+  <script src="/tests/SimpleTest/SimpleTest.js"></script>
+  <script type="text/javascript" src="mediasource.js"></script>
+  <link rel="stylesheet" type="text/css" href="/tests/SimpleTest/test.css" />
+</head>
+<body>
+<pre id="test"><script class="testbody" type="text/javascript">
+
+// 11s of 30 fps 320x240 VP9 with keyframes at 0s and 10s, and one frame per
+// fragment. 320 pixels is the smallest width for which FFmpegVideoDecoder
+// decodes with frame threads. Made with:
+//
+//   ffmpeg -f lavfi -i testsrc2=size=320x240:rate=30:duration=11 \
+//     -c:v libvpx-vp9 -b:v 100k -g 300 -keyint_min 300 -auto-alt-ref 0 \
+//     -lag-in-frames 0 -an \
+//     -movflags frag_every_frame+empty_moov+default_base_moof \
+//     vp9_one_frame_per_fragment.mp4
+//
+// and the trailing mfra box removed.
+const kFile = "vp9_one_frame_per_fragment.mp4";
+const kFps = 30;
+const kSecondKeyframe = 10;
+const kDuration = 11;
+const kTotalFrames = kDuration * kFps;
+
+// The seek lands on the first keyframe and has to decode most of the first GOP
+// before it reaches the target.
+const kSeekTarget = kSecondKeyframe - 0.5;
+
+// Once decoding after the seek has started, the first keyframe is appended
+// again. That removes the frames that depend on it, so the reader runs out of
+// data before the target wherever it is in the GOP, as when a page replaces
+// the GOP it is seeking into. The rest of the GOP is appended afterwards.
+
+const kPollIntervalMs = 10;
+
+SimpleTest.waitForExplicitFinish();
+SimpleTest.requestFlakyTimeout(
+  "The reader's debug state has no event, so it is polled."
+);
+
+async function waitForVideoState(el, aPredicate) {
+  for (;;) {
+    const debugInfo = await SpecialPowers.wrap(el).mozRequestDebugInfo();
+    const state = debugInfo.decoder.reader.videoState;
+    if (aPredicate(state)) {
+      info(
+        `${debugInfo.decoder.reader.videoDecoderName}: ${JSON.stringify(state)}`
+      );
+      return state;
+    }
+    await wait(kPollIntervalMs);
+  }
+}
+
+function concat(aBuffers) {
+  const result = new Uint8Array(
+    aBuffers.reduce((size, b) => size + b.byteLength, 0)
+  );
+  let offset = 0;
+  for (const b of aBuffers) {
+    result.set(new Uint8Array(b), offset);
+    offset += b.byteLength;
+  }
+  return result;
+}
+
+// On Windows, ffvpx with hardware decoding is preferred to the WMF VP9 decoder,
+// so the WMF decoder is only used without it.
+const kPrefSets = [[]];
+if (navigator.platform.startsWith("Win")) {
+  kPrefSets.push([["media.ffvpx-hw.enabled", false]]);
+}
+
+async function testSeekTarget(ms, el) {
+  logEvents(el);
+  await once(ms, "sourceopen");
+  const sb = ms.addSourceBuffer('video/mp4; codecs="vp09.00.20.08"');
+  const [init, ...frames] = splitIntoFragments(await fetchWithXHR(kFile));
+  is(frames.length, kTotalFrames, "one fragment per frame");
+
+  const loadedmetadata = once(el, "loadedmetadata");
+  await loadSegment(sb, init);
+  ms.duration = kDuration;
+  await loadedmetadata;
+
+  const firstFrameTime = new Promise(resolve =>
+    el.requestVideoFrameCallback((now, metadata) => resolve(metadata.mediaTime))
+  );
+  // Nothing is buffered yet, so the reader retries the seek once the frames
+  // arrive, and nothing is decoded before the seek.
+  el.currentTime = kSeekTarget;
+  await once(el, "seeking");
+  await loadSegment(sb, concat(frames));
+  await waitForVideoState(el, s => s.numSamplesInput > 0);
+
+  // The seek completes only once the frame at the target is decoded, so if it
+  // has not completed when the reader waits for data, the reader ran out
+  // before the target.
+  let hasSeeked = false;
+  const seeked = once(el, "seeked").then(() => (hasSeeked = true));
+  await loadSegment(sb, frames[0]);
+  await waitForVideoState(
+    el,
+    s => hasSeeked || (s.waitingForData && s.waitingPromise)
+  );
+  ok(!hasSeeked, "reader ran out of data before the seek target");
+
+  await loadSegment(sb, concat(frames.slice(1)));
+  ms.endOfStream();
+  await seeked;
+  ok(
+    Math.abs(el.currentTime - kSeekTarget) < 1 / kFps,
+    `seeked to ${el.currentTime}, wanted ${kSeekTarget}`
+  );
+  const shownTime = await firstFrameTime;
+  ok(
+    Math.abs(shownTime - kSeekTarget) < 1 / kFps,
+    `showed the frame at ${shownTime}, wanted ${kSeekTarget}`
+  );
+
+  const framesAtSeek = el.getVideoPlaybackQuality().totalVideoFrames;
+  el.play();
+  await once(el, "ended");
+  ok(
+    el.currentTime > kDuration - 1 / kFps,
+    `ended at ${el.currentTime}, duration ${kDuration}`
+  );
+  const framesPlayed =
+    el.getVideoPlaybackQuality().totalVideoFrames - framesAtSeek;
+  const framesAfterSecondKeyframe = kTotalFrames - kSecondKeyframe * kFps;
+  ok(
+    framesPlayed >= framesAfterSecondKeyframe,
+    `played ${framesPlayed} frames after the seek`
+  );
+}
+
+(async () => {
+  for (const prefs of kPrefSets) {
+    info(`Running with prefs ${JSON.stringify(prefs)}`);
+    await SpecialPowers.pushPrefEnv({ set: prefs });
+    await runWithMSE(testSeekTarget);
+  }
+  SimpleTest.finish();
+})();
+
+</script>
+</pre>
+</body>
+</html>

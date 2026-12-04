@@ -15,6 +15,7 @@ support-files = [
   "one_frame_per_fragment.mp4",
   "overlap_across_fragments.mp4",
   "split_gop_across_fragments.mp4",
+  "vp9_one_frame_per_fragment.mp4",
   "bipbop/bipbop_300-3s.webm",
   "bipbop/bipbop_300-3s.webm^headers^",
   "bipbop/bipbop2s.mp4",
@@ -360,6 +361,8 @@ skip-if = [
 ["test_TimestampOffset_mp4.html"]
 
 ["test_WMFUnmatchedAudioDataTime.html"]
+
+["test_WaitingForDataBeforeSeekTarget_mp4.html"]
 
 ["test_WaitingOnMissingData.html"]
 
