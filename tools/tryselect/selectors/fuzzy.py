@@ -127,7 +127,7 @@ class FuzzyParser(BaseTryParser):
     ]
 
 
-def run(
+def run(  # noqa: PLR0913
     metrics,
     update=False,
     query=None,

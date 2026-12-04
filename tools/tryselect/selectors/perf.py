@@ -1216,7 +1216,7 @@ class PerfParser(CompareParser):
                 max(suite_counts, key=suite_counts.get)
             ]["framework"]
 
-    def perf_push_to_try(
+    def perf_push_to_try(  # noqa: PLR0913
         selected_tasks,
         selected_categories,
         queries,
@@ -1484,7 +1484,7 @@ class PerfParser(CompareParser):
             try_config_params.setdefault("try_task_config", {})["rebuild"] = rebuild
         return try_config_params
 
-    def run(
+    def run(  # noqa: PLR0913
         update=False,
         show_all=False,
         parameters=None,

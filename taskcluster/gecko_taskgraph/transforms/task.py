@@ -559,7 +559,7 @@ class DockerWorkerSchema(Schema, forbid_unknown_fields=False, kw_only=True):
 
 
 @payload_builder("docker-worker", schema=DockerWorkerSchema)
-def build_docker_worker_payload(config, task, task_def):
+def build_docker_worker_payload(config, task, task_def):  # noqa: PLR0912
     worker = task["worker"]
     level = int(config.params["level"])
 

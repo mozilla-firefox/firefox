@@ -323,7 +323,7 @@ def add_perfherder_fetch_content_artifact(config, jobs):
 
 
 @transforms.add
-def use_fetches(config, jobs):
+def use_fetches(config, jobs):  # noqa: PLR0912
     artifact_names = {}
     extra_env = {}
     should_extract = {}

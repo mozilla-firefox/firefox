@@ -83,7 +83,7 @@ class ReleaseParser(BaseTryParser):
         self.set_defaults(migrations=[])
 
 
-def run(
+def run(  # noqa: PLR0913
     metrics,
     version,
     migrations,

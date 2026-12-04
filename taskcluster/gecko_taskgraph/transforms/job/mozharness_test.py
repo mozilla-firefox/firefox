@@ -269,7 +269,7 @@ def mozharness_test_on_docker(config, job, taskdesc):
     schema=MozharnessTestRunSchema,
     defaults={"clone-with": "git"},
 )
-def mozharness_test_on_generic_worker(config, job, taskdesc):
+def mozharness_test_on_generic_worker(config, job, taskdesc):  # noqa: PLR0912
     run = job["run"]
     test = taskdesc["run"]["test"]
     mozharness = test["mozharness"]
