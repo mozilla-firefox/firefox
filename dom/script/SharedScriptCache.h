@@ -245,8 +245,8 @@ class SharedScriptCache final
   bool MaybeScheduleUpdateDiskCache();
   void UpdateDiskCache();
 
-  void EncodeAndCompress();
-  void SaveToDiskCache();
+  static void EncodeAndCompress();
+  static void SaveToDiskCache();
 
   void InvalidateInProcess();
 

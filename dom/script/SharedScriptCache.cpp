@@ -522,7 +522,7 @@ class ScriptEncodeAndCompressionTask : public mozilla::Task {
 #endif
 
   TaskResult Run() override {
-    SharedScriptCache::Get()->EncodeAndCompress();
+    SharedScriptCache::EncodeAndCompress();
     return TaskResult::Complete;
   }
 };
@@ -540,7 +540,7 @@ class ScriptSaveTask : public mozilla::Task {
 #endif
 
   TaskResult Run() override {
-    SharedScriptCache::Get()->SaveToDiskCache();
+    SharedScriptCache::SaveToDiskCache();
     return TaskResult::Complete;
   }
 };
@@ -587,15 +587,16 @@ void SharedScriptCache::UpdateDiskCache() {
   TaskController::Get()->AddTask(saveTask.forget());
 }
 
+/* static */
 void SharedScriptCache::EncodeAndCompress() {
   JS::FrontendContext* fc = JS::NewFrontendContext();
   if (!fc) {
     return;
   }
 
-  mozilla::MutexAutoLock lock(mEncodeMutex);
+  mozilla::MutexAutoLock lock(sSingleton->mEncodeMutex);
 
-  for (auto& item : mEncodeItems) {
+  for (auto& item : sSingleton->mEncodeItems) {
     if (!ScriptLoader::EncodeAndCompress(fc, item.mLoadedScript, item.mStencil,
                                          item.mSRI, item.mCompressed)) {
       item.mCompressed.clear();
@@ -605,12 +606,13 @@ void SharedScriptCache::EncodeAndCompress() {
   JS::DestroyFrontendContext(fc);
 }
 
+/* static */
 void SharedScriptCache::SaveToDiskCache() {
   MOZ_ASSERT(NS_IsMainThread());
 
-  mozilla::MutexAutoLock lock(mEncodeMutex);
+  mozilla::MutexAutoLock lock(sSingleton->mEncodeMutex);
 
-  for (const auto& item : mEncodeItems) {
+  for (const auto& item : sSingleton->mEncodeItems) {
     if (item.mCompressed.empty()) {
       item.mLoadedScript->DropDiskCacheReference();
       item.mLoadedScript->DropSRIOrSRIAndSerializedStencil();
@@ -637,7 +639,7 @@ void SharedScriptCache::SaveToDiskCache() {
     TRACE_FOR_TEST(item.mLoadedScript, "diskcache:saved");
   }
 
-  mEncodeItems.clear();
+  sSingleton->mEncodeItems.clear();
 }
 
 void SharedScriptCache::OnEntryInserted() { mEntryInserted++; }
