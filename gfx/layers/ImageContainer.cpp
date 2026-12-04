@@ -937,15 +937,10 @@ static void CopyPlane(uint8_t* aDst, const uint8_t* aSrc,
 }
 
 nsresult RecyclingPlanarYCbCrImage::CopyData(const Data& aData) {
-  const auto sizes = aData.GetPlaneSizes();
-  if (!sizes) {
-    return NS_ERROR_INVALID_ARG;
-  }
-
   // update buffer size
   // Use uint32_t throughout to match AllocateBuffer's param and mBufferSize
-  const auto& ySize = sizes->mY;
-  const auto& cbcrSize = sizes->mCbCr;
+  auto ySize = aData.YDataSize();
+  auto cbcrSize = aData.CbCrDataSize();
 
   // compute buffer stride values
   const CheckedInt<uint32_t> yStrideTimesHeight = CheckedInt<uint32_t>(aData.mYStride) * ySize.height;
