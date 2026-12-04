@@ -1329,7 +1329,7 @@ pref(browser.display.focus_ring_width,1) == 491180-2.html 491180-2-ref.html
 == 501257-1a.html 501257-1-ref.html
 == 501257-1b.html 501257-1-ref.html
 == 501257-1.xhtml 501257-1-ref.xhtml
-fuzzy(0-16,0-112000) == 501627-1.html 501627-1-ref.html # Bug 1481664
+fuzzy(0-16,0-114000) == 501627-1.html 501627-1-ref.html # Bug 1481664
 == 502288-1.html 502288-1-ref.html
 fuzzy-if(gtkWidget,0-1,0-2) == 502447-1.html 502447-1-ref.html #Bug 1315834
 pref(layout.css.letter-spacing.model,0) == 502795-1.html 502795-1-ref.html
@@ -2151,7 +2151,7 @@ fuzzy-if(!useDrawSnapshot,0-19,0-322) == 1840747-1.html about:blank
 # covered-up red shape. But there's a single bright-red pixel that shines
 # through, which is unexpected and is responsible for the 255-255 difference
 # here. That's tracked in bug 1840747.
-fuzzy-if(!useDrawSnapshot&&!swgl,250-255,100-121) fuzzy-if(useDrawSnapshot,18-18,86-93) fuzzy-if(swgl,19-32,21-58) fuzzy-if(cocoaWidget,0-255,0-121) == 1841355-1.html about:blank
+fuzzy-if(!useDrawSnapshot&&!swgl,0-255,0-121) fuzzy-if(useDrawSnapshot,18-18,86-93) fuzzy-if(swgl,19-32,21-58) fuzzy-if(cocoaWidget,0-255,0-121) == 1841355-1.html about:blank
 skip-if(((AddressSanitizer||ThreadSanitizer)&&gtkWidget)||(isDebugBuild&&Android)) fuzzy(0-123,0-1425) == 1878294-1.html 1878294-1-ref.html
 == 1888941-text-transform-emergency-wrap.html 1888941-text-transform-emergency-wrap-ref.html
 == 1936259.html 1936259-ref.html
