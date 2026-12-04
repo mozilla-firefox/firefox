@@ -277,6 +277,29 @@ def test_push_to_git_try(repo, mocker):
     )
 
 
+def test_push_to_git_try_detached_head(repo, mocker):
+    if repo.vcs != "git":
+        pytest.skip("detached HEAD only applies to git")
+
+    vcs = get_repository_object(repo.dir)
+    head = vcs.head_rev
+    subprocess.check_call(["git", "checkout", "--detach", head], cwd=repo.dir)
+    assert vcs.branch is None
+
+    mock_try_commit = mocker.patch.object(vcs, "try_commit")
+    mock_try_commit.return_value.__enter__.return_value = "fakehead"
+    mock_push = mocker.patch.object(vcs, "push")
+
+    vcs.push_to_try("msg", remote="upstream")
+
+    mock_push.assert_called_once_with(
+        "upstream",
+        ref="fakehead",
+        dest_branch=f"user/test/push-{head[:12]}",
+        force=True,
+    )
+
+
 def test_push_to_git_try_creates_bookmark(repo, mocker):
     if repo.vcs != "jj":
         pytest.skip("bookmark creation only applies to jj")
