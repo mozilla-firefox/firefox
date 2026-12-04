@@ -2944,7 +2944,7 @@ toolbar#nav-bar {
             self.log.warning("Found 'firefox' running before starting test browser!")
             self.log.warning(firefoxes)
 
-    def runApp(
+    def runApp(  # noqa: PLR0912, PLR0913, PLR0915
         self,
         testUrl,
         env,
@@ -3584,7 +3584,7 @@ toolbar#nav-bar {
         remaining = [t for t in tests if t not in self.tests_started]
         return remaining if len(remaining) < len(tests) else []
 
-    def runMochitests(self, options, testsToRun, manifestToFilter=None):
+    def runMochitests(self, options, testsToRun, manifestToFilter=None):  # noqa: PLR0912
         "This is a base method for calling other methods in this class for --bisect-chunk."
         # Making an instance of bisect class for --bisect-chunk option.
         bisect = bisection.Bisect(self)
@@ -3726,7 +3726,7 @@ toolbar#nav-bar {
             paths = options.test_paths or []
         return paths[0] if len(paths) == 1 else None
 
-    def verifyTests(self, options):
+    def verifyTests(self, options):  # noqa: PLR0915
         """
         Support --verify mode: Run test(s) many times in a variety of
         configurations/environments in an effort to find intermittent
@@ -4124,7 +4124,7 @@ toolbar#nav-bar {
             if self.profiler_tempdir:
                 shutil.rmtree(self.profiler_tempdir)
 
-    def doTests(self, options, testsToFilter=None, manifestToFilter=None):
+    def doTests(self, options, testsToFilter=None, manifestToFilter=None):  # noqa: PLR0912, PLR0915
         # A call to initializeLooping method is required in case of --run-by-dir or --bisect-chunk
         # since we need to initialize variables for each loop.
         if (
@@ -4533,7 +4533,7 @@ toolbar#nav-bar {
     class OutputHandler:
         """line output handler for mozrunner"""
 
-        def __init__(
+        def __init__(  # noqa: PLR0913
             self,
             harness,
             utilityPath,

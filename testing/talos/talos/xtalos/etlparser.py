@@ -332,7 +332,7 @@ def checkAllowlist(filename, allowlist):
     return False
 
 
-def etlparser(
+def etlparser(  # noqa: PLR0912, PLR0913
     xperf_path,
     etl_filename,
     processID,

@@ -177,7 +177,7 @@ class Runner:
         self.changelog.save(self.archive)
 
 
-def run(
+def run(  # noqa: PLR0913
     archive,
     firefox=None,
     scenario="all",

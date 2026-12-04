@@ -275,7 +275,7 @@ class MochiRemoteIos(MochitestDesktop):
         browserEnv["MOZ_UPLOAD_DIR"] = self.remoteMozLog
         return browserEnv
 
-    def runApp(
+    def runApp(  # noqa: PLR0913
         self,
         testUrl,
         env,

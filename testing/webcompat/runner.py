@@ -12,7 +12,7 @@ import pytest
 GVE = "org.mozilla.geckoview_example"
 
 
-def run(
+def run(  # noqa: PLR0913
     logger,
     path,
     webdriver_binary,

@@ -194,7 +194,7 @@ class AndroidProfileRun(TestingMixin, BaseScript, MozbaseMixin, AndroidMixin):
 
         self.info(f"Training finished after {int(time.monotonic() - start)}s")
 
-    def run_tests(self):
+    def run_tests(self):  # noqa: PLR0915
         """
         Generate the PGO profile data
         """

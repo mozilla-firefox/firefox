@@ -71,7 +71,7 @@ class ListManifestParser:
         if self.verbose:
             self.info(e)
 
-    def should_merge(self, condition, fuzzy_if_condition):
+    def should_merge(self, condition, fuzzy_if_condition):  # noqa: PLR0912
         """
         Return True if existing condition and proposed fuzzy_if
         differ by one dimension (or less)
@@ -172,7 +172,7 @@ class ListManifestParser:
                     delta += 1  # OTHER adds a dimension
         return delta <= 1
 
-    def merge(self, condition, fuzzy_if_condition):
+    def merge(self, condition, fuzzy_if_condition):  # noqa: PLR0912, PLR0915
         """
         A. if 2 of the 5 build-types are present -- eliminate ALL build types
         (i.e. the condition will apply to all build types)

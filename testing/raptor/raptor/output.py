@@ -1637,7 +1637,7 @@ class RaptorOutput(PerftestOutput):
 class BrowsertimeOutput(PerftestOutput):
     """class for browsertime output"""
 
-    def summarize(self, test_names):
+    def summarize(self, test_names):  # noqa: PLR0912, PLR0915
         """
         Summarize the parsed browsertime test output, and format accordingly so the output can
         be ingested by Perfherder.

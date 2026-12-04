@@ -649,7 +649,7 @@ def create_parser(mach_interface=False):
     return parser
 
 
-def verify_options(parser, args):
+def verify_options(parser, args):  # noqa: PLR0912
     ctx = vars(args)
     if args.binary is None and args.app != "chrome-m":
         args.binary = APP_BINARIES.get(args.app) or default_desktop_binary(args.app)

@@ -247,7 +247,7 @@ def test_get_variants():
     assert variants["aab"] == "aab"
 
 
-def test_task_to_skip_if():
+def test_task_to_skip_if():  # noqa: PLR0915
     """Test task_to_skip_if"""
 
     # Windows 2009 task

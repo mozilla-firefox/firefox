@@ -1243,7 +1243,7 @@ class ScriptMixin(PlatformMixin):
         return None
 
     # More complex commands {{{2
-    def retry(
+    def retry(  # noqa: PLR0913
         self,
         action,
         attempts=None,
@@ -1527,7 +1527,7 @@ class ScriptMixin(PlatformMixin):
     def _on_sigterm(self, signum, frame):
         self.received_sigterm = True
 
-    def run_command(
+    def run_command(  # noqa: PLR0912, PLR0913
         self,
         command,
         cwd=None,
@@ -1733,7 +1733,7 @@ class ScriptMixin(PlatformMixin):
             return parser.num_errors
         return returncode
 
-    def get_output_from_command(
+    def get_output_from_command(  # noqa: PLR0912, PLR0913
         self,
         command,
         cwd=None,

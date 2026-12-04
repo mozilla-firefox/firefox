@@ -107,7 +107,7 @@ class StructuredOutputParser(OutputParser):
         finally:
             self._flush_error_lines()
 
-    def _parse_single_line(self, line):
+    def _parse_single_line(self, line):  # noqa: PLR0912
         level = INFO
         tbpl_level = TBPL_SUCCESS
 
