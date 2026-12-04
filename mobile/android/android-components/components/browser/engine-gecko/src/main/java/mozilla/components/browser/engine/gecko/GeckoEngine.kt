@@ -1614,6 +1614,12 @@ class GeckoEngine(
                         defaultSettings?.suspendMediaWhenInactive = value
                     }
 
+                override var pictureInPictureWindowAvailable: Boolean
+                    get() = defaultSettings?.pictureInPictureWindowAvailable ?: false
+                    set(value) {
+                        defaultSettings?.pictureInPictureWindowAvailable = value
+                    }
+
                 override var clearColor: Int?
                     get() = defaultSettings?.clearColor
                     set(value) {

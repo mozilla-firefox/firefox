@@ -109,7 +109,7 @@
     <!-- Label for migrating Collections to Tab Groups -->
     <string name="preferences_debug_settings_migrate_collections_to_tab_groups" translatable="false">Migrate Collections to Tab Groups</string>
     <!-- Label for enabling the picture-in-picture window -->
-    <string name="preferences_debug_settings_picture_in_picture_window" translatable="false">Enable Picture-in-Picture Window</string>
+    <string name="preferences_debug_settings_picture_in_picture_window" translatable="false">Enable Picture-in-Picture Window (requires restart)</string>
     <!-- Label for enabling Homepage Weather Widget -->
     <string name="preferences_debug_settings_homepage_weather_widget" translatable="false">Enable Homepage Weather Widget</string>
     <!-- Label for enabling Mozilla Ads Client for Sponsored Stories -->
