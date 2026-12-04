@@ -6,11 +6,6 @@ package org.mozilla.fenix.settings
 
 import android.content.Context
 import android.util.AttributeSet
-import android.view.View.GONE
-import android.view.View.VISIBLE
-import android.widget.ImageView
-import androidx.preference.PreferenceViewHolder
-import org.mozilla.fenix.R
 import org.mozilla.fenix.ext.components
 import org.mozilla.fenix.nimbus.FxNimbus
 
@@ -36,18 +31,6 @@ constructor(
     }
 
     override fun getToolbarType(): String = EXPANDED_TOOLBAR_TYPE
-
-    override fun getSelectedIconImageView(holder: PreferenceViewHolder): ImageView {
-        val simplePreview = holder.findViewById(R.id.toolbar_simple_shortcut_preview)
-        val simpleNoShortcutPreview = holder.findViewById(R.id.toolbar_simple_no_shortcut_preview)
-        val expandedPreview = holder.findViewById(R.id.toolbar_expanded_shortcut_preview)
-
-        simplePreview.visibility = GONE
-        simpleNoShortcutPreview.visibility = GONE
-        expandedPreview.visibility = VISIBLE
-
-        return expandedPreview.findViewById(R.id.selected_expanded_shortcut_icon)
-    }
 
     private val isTranslationsFeatureAvailable: Boolean
         get() {

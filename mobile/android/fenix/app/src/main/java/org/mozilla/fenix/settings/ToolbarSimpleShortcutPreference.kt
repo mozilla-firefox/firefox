@@ -6,11 +6,6 @@ package org.mozilla.fenix.settings
 
 import android.content.Context
 import android.util.AttributeSet
-import android.view.View.GONE
-import android.view.View.VISIBLE
-import android.widget.ImageView
-import androidx.preference.PreferenceViewHolder
-import org.mozilla.fenix.R
 import org.mozilla.fenix.browser.browsingmode.BrowsingMode.Normal
 import org.mozilla.fenix.ext.components
 import org.mozilla.fenix.nimbus.FxNimbus
@@ -46,18 +41,6 @@ constructor(
     }
 
     override fun getToolbarType(): String = SIMPLE_TOOLBAR_TYPE
-
-    override fun getSelectedIconImageView(holder: PreferenceViewHolder): ImageView {
-        val simplePreview = holder.findViewById(R.id.toolbar_simple_shortcut_preview)
-        val simpleNoShortcutPreview = holder.findViewById(R.id.toolbar_simple_no_shortcut_preview)
-        val expandedPreview = holder.findViewById(R.id.toolbar_expanded_shortcut_preview)
-
-        simplePreview.visibility = VISIBLE
-        simpleNoShortcutPreview.visibility = GONE
-        expandedPreview.visibility = GONE
-
-        return simplePreview.findViewById(R.id.selected_simple_shortcut_icon)
-    }
 
     private val isSummarizationAvailable: Boolean
         get() = context.components.core.summarizeFeatureSettings.shouldShowFeature

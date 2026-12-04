@@ -6,6 +6,7 @@ package org.mozilla.fenix.settings
 
 import android.content.Context
 import android.util.AttributeSet
+import android.view.View
 import android.widget.ImageView
 import android.widget.RadioButton
 import android.widget.TextView
@@ -62,8 +63,8 @@ constructor(
         val preferences = context.components.settings.preferences
         val selected = preferences.getBoolean(sharedKey, false)
 
-        val optionTrueView = holder.findViewById(R.id.option_true)
-        val optionFalseView = holder.findViewById(R.id.option_false)
+        val optionTrueView = holder.findViewById(R.id.option_true) as View
+        val optionFalseView = holder.findViewById(R.id.option_false) as View
 
         val optionTrueRadio = optionTrueView.findViewById<RadioButton>(R.id.radio_button)
         val optionFalseRadio = optionFalseView.findViewById<RadioButton>(R.id.radio_button)

@@ -10,18 +10,22 @@ import android.view.Gravity
 import android.view.View
 import android.widget.ImageView
 import android.widget.LinearLayout
-import androidx.annotation.AttrRes
-import androidx.annotation.ColorInt
+import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
 import androidx.preference.Preference
 import androidx.preference.PreferenceViewHolder
-import com.google.android.material.R as materialR
-import com.google.android.material.color.MaterialColors
 import mozilla.components.support.ktx.android.content.pixelSizeFor
 import org.mozilla.fenix.GleanMetrics.CustomizationSettings
 import org.mozilla.fenix.R
 import org.mozilla.fenix.ext.isWideWindow
 import org.mozilla.fenix.utils.view.addToRadioGroup
+
+private val shortcutPreviewIds =
+    listOf(
+        R.id.toolbar_simple_shortcut_preview,
+        R.id.toolbar_simple_no_shortcut_preview,
+        R.id.toolbar_expanded_shortcut_preview,
+    )
 
 /**
  * Custom Preference that renders the options list. Selecting an option moves it to the top and persists to
@@ -33,12 +37,6 @@ constructor(
     context: Context,
     attrs: AttributeSet? = null,
 ) : Preference(context, attrs) {
-
-    @ColorInt private var colorTertiary: Int = 0
-
-    @ColorInt private var colorOnSurface: Int = 0
-
-    @ColorInt private var colorOnSurfaceVariant: Int = 0
 
     init {
         layoutResource = R.layout.preference_toolbar_shortcut
@@ -59,8 +57,6 @@ constructor(
 
     protected abstract fun getToolbarType(): String
 
-    protected abstract fun getSelectedIconImageView(holder: PreferenceViewHolder): ImageView?
-
     /**
      * The toolbar type reported in telemetry. Separate from [getToolbarType] so a preference can reuse another type's
      * preview layout but still be reported on its own.
@@ -74,29 +70,17 @@ constructor(
     override fun onBindViewHolder(holder: PreferenceViewHolder) {
         super.onBindViewHolder(holder)
 
-        configureShortcutPreview(holder)
-
-        getSelectedIconImageView(holder)?.let { imageView ->
-            getSelectedOption().icon?.let { iconResource ->
-                colorTertiary = holder.itemView.getMaterialColor(materialR.attr.colorTertiary)
-                colorOnSurface = holder.itemView.getMaterialColor(materialR.attr.colorOnSurface)
-                colorOnSurfaceVariant = holder.itemView.getMaterialColor(materialR.attr.colorOnSurfaceVariant)
-
-                imageView.setImageResource(iconResource)
-            }
-        }
-    }
-
-    private fun configureShortcutPreview(holder: PreferenceViewHolder) {
-        val shortcutPreviewId =
+        val (shortcutPreviewId, selectedIconId) =
             when (getToolbarType()) {
-                EXPANDED_TOOLBAR_TYPE -> R.id.toolbar_expanded_shortcut_preview
-                NO_SHORTCUT_SIMPLE_TOOLBAR_TYPE -> R.id.toolbar_simple_no_shortcut_preview
-                else -> R.id.toolbar_simple_shortcut_preview
+                EXPANDED_TOOLBAR_TYPE -> R.id.toolbar_expanded_shortcut_preview to R.id.selected_expanded_shortcut_icon
+                NO_SHORTCUT_SIMPLE_TOOLBAR_TYPE -> R.id.toolbar_simple_no_shortcut_preview to null
+                else -> R.id.toolbar_simple_shortcut_preview to R.id.selected_simple_shortcut_icon
             }
-        val shortcutPreview = holder.itemView.findViewById<View>(shortcutPreviewId)
 
-        shortcutPreview?.updateLayoutParams<LinearLayout.LayoutParams> {
+        for (previewId in shortcutPreviewIds) {
+            (holder.findViewById(previewId) as View).isVisible = previewId == shortcutPreviewId
+        }
+        (holder.findViewById(shortcutPreviewId) as View).updateLayoutParams<LinearLayout.LayoutParams> {
             if (context.isWideWindow()) {
                 gravity = Gravity.NO_GRAVITY
                 marginStart = context.pixelSizeFor(R.dimen.top_bar_alignment_margin_start)
@@ -106,6 +90,12 @@ constructor(
                 val horizontalMargin = context.pixelSizeFor(R.dimen.radiobutton_preference_margin_start)
                 marginStart = horizontalMargin
                 marginEnd = horizontalMargin
+            }
+        }
+
+        if (selectedIconId != null) {
+            getSelectedOption().icon?.let { iconResource ->
+                (holder.findViewById(selectedIconId) as ImageView).setImageResource(iconResource)
             }
         }
     }
@@ -153,8 +143,4 @@ constructor(
                 notifyChanged()
             }
         }
-
-    private fun View.getMaterialColor(@AttrRes attr: Int): Int {
-        return MaterialColors.getColor(this, attr)
-    }
 }
