@@ -74,14 +74,11 @@ export const SingleSelect = ({
 
   const autoTriggerAllowed = itemAction => {
     // Currently only enabled for sidebar experiment prefs
-    const allowedActions = ["SET_PREF", "SET_SIDEBAR_CHAT_PROVIDER"];
+    const allowedActions = ["SET_PREF"];
     const allowedPrefs = [
       "sidebar.revamp",
       "sidebar.verticalTabs",
       "sidebar.visibility",
-      "browser.ml.chat.provider",
-      "browser.ml.chat.enabled",
-      "browser.ml.chat.openSidebarOnProviderChange",
     ];
     const checkAction = action => {
       if (!allowedActions.includes(action.type)) {
@@ -105,11 +102,7 @@ export const SingleSelect = ({
   // When screen renders for first time or user navigates back, update state to
   // check default option.
   useEffect(() => {
-    if (
-      isSingleSelect &&
-      !activeSingleSelectSelections[singleSelectId] &&
-      content.tiles.selected !== ""
-    ) {
+    if (isSingleSelect && !activeSingleSelectSelections[singleSelectId]) {
       let newActiveSingleSelect =
         content.tiles?.selected || content.tiles?.data[0].id;
 
