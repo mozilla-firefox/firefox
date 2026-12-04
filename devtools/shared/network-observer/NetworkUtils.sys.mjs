@@ -232,15 +232,19 @@ function isPreloadRequest(channel) {
  *
  * @param {nsIChannel} channel
  * @returns {object}
- *          - loadingDocumentUri {string} uri of the document which created the
- *            channel
+ *          - loadingDocumentUri {string|null} uri of the document which
+ *            created the channel
  *          - type {string} cause type as string
  */
 function getCauseDetails(channel) {
+  const { loadingPrincipal } = channel.loadInfo;
+  const principalURI = loadingPrincipal?.URI;
+  // Resolves null principals (e.g. sandboxed documents) to their precursor.
+  const loadingDocumentUri =
+    principalURI &&
+    WebExtensionPolicy.getURLForMatching(loadingPrincipal, principalURI);
   return {
-    loadingDocumentUri: channel.loadInfo.loadingPrincipal
-      ? channel.loadInfo.loadingPrincipal.spec
-      : null,
+    loadingDocumentUri: loadingDocumentUri?.spec ?? null,
     type: getChannelCauseType(channel),
   };
 }

@@ -12,6 +12,7 @@ support-files = [
   "head.js",
   "head_devtools.js",
   "file_dummy.html",
+  "file_dummy.txt",
 ]
 
 ["browser_ext_devtools_inspectedWindow.js"]
@@ -28,6 +29,8 @@ support-files = ["file_inspectedwindow_reload_target.sjs"]
 
 ["browser_ext_devtools_network.js"]
 https_first_disabled = true
+
+["browser_ext_devtools_network_access.js"]
 
 ["browser_ext_devtools_network_targetSwitch.js"]
 https_first_disabled = true
