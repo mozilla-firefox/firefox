@@ -2741,8 +2741,8 @@ void MacroAssembler::fallibleUnboxPtr(const ValueOperand& src, Register dest,
   const ARMRegister src64(src.valueReg(), 64);
   const ARMRegister dest64(dest, 64);
   Eor(dest64, src64, Operand(JSVAL_TYPE_TO_SHIFTED_TAG(type)));
-  Cmp(vixl::xzr, Operand(dest64, vixl::LSR, JSVAL_TAG_SHIFT));
-  j(Assembler::NotEqual, fail);
+  Tst(dest64, Operand(~uint64_t(0) << JSVAL_TAG_SHIFT));
+  j(Assembler::NonZero, fail);
 }
 
 void MacroAssembler::fallibleUnboxPtr(const Address& src, Register dest,
