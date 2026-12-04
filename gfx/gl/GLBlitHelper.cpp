@@ -1006,13 +1006,9 @@ bool GLBlitHelper::BlitSdToFramebuffer(const layers::SurfaceDescriptor& asd,
     case layers::SurfaceDescriptor::TAndroidImageReaderImageDescriptor: {
       const auto& sd = asd.get_AndroidImageReaderImageDescriptor();
 
-      auto imageReaderMap = layers::GpuProcessAndroidImageReaderMap::Get();
-      if (!imageReaderMap) {
-        return false;
-      }
-
       RefPtr<layers::AndroidImageReader> imageReader =
-          imageReaderMap->GetImageReader(sd.imageReaderId());
+          layers::GpuProcessAndroidImageReaderMap::LookupImageReader(
+              sd.imageReaderId());
       if (!imageReader) {
         return false;
       }

@@ -19,13 +19,13 @@ namespace wr {
 
 RenderAndroidImageReaderImageTextureHost::
     RenderAndroidImageReaderImageTextureHost(
-        const layers::GpuProcessAndroidImageReaderId aImageReaderId,
         const layers::AndroidMediaCodecFrameId aFrameId,
-        const gfx::IntSize aSize, const gfx::SurfaceFormat aFormat)
-    : mImageReaderId(aImageReaderId),
-      mFrameId(aFrameId),
+        const gfx::IntSize aSize, const gfx::SurfaceFormat aFormat,
+        layers::AndroidImageReader* aImageReader)
+    : mFrameId(aFrameId),
       mSize(aSize),
-      mFormat(aFormat) {
+      mFormat(aFormat),
+      mImageReader(aImageReader) {
   MOZ_COUNT_CTOR_INHERITED(RenderAndroidImageReaderImageTextureHost,
                            RenderTextureHost);
 }
@@ -52,13 +52,10 @@ bool RenderAndroidImageReaderImageTextureHost::EnsureLockable() {
   MOZ_RELEASE_ASSERT(mGL);
 
   if (!mAndroidImageConsumer) {
-    auto imageReaderMap = layers::GpuProcessAndroidImageReaderMap::Get();
-    if (!imageReaderMap) {
+    if (!mImageReader) {
       return false;
     }
-
-    mAndroidImageConsumer =
-        imageReaderMap->GetImageConsumer(mImageReaderId, mGL);
+    mAndroidImageConsumer = mImageReader->GetOrCreateImageConsumer(mGL);
     if (!mAndroidImageConsumer) {
       return false;
     }

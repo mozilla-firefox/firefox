@@ -54,6 +54,7 @@ already_AddRefed<gfx::SourceSurface> GetAndroidImageReaderSurfaceForCanvas(
 
 class AndroidHardwareBuffer;
 class AndroidImageConsumer;
+class AndroidImageReader;
 class SurfaceDescriptorAndroidHardwareBuffer;
 class TextureImageTextureSourceOGL;
 class GLTextureSource;
@@ -617,10 +618,14 @@ class AndroidImageReaderImageTextureHost : public TextureHost {
   SurfaceDescriptor GetSurfaceDescriptor() override;
 
   const AndroidImageReaderImageDescriptor mDescriptor;
-  const layers::GpuProcessAndroidImageReaderId mImageReaderId;
   const layers::AndroidMediaCodecFrameId mFrameId;
   const gfx::IntSize mSize;
   const gfx::SurfaceFormat mFormat;
+
+ private:
+  // Taken when the descriptor arrives, so the reader and its cached frame
+  // stay alive after decoder shutdown. The render texture host shares it.
+  const RefPtr<AndroidImageReader> mImageReader;
 };
 
 #endif  // MOZ_WIDGET_ANDROID

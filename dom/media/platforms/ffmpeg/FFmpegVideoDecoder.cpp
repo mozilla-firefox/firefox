@@ -1057,8 +1057,8 @@ FFmpegVideoDecoder<LIBAV_VER>::InitHWDecoderIfAllowed() {
 FFmpegVideoDecoder<LIBAV_VER>::~FFmpegVideoDecoder() {
 #ifdef MOZ_WIDGET_ANDROID
   if (mAndroidImageReaderClient) {
-    // Stop the reader and drop its cached image. Images still held by the
-    // compositor keep their AImages alive.
+    // Retire the codec producer. Display users that hold the reader keep its
+    // cached image.
     mAndroidImageReaderClient->Shutdown();
   }
   // We must wait to release mSurfaceTextureHandle because there may be

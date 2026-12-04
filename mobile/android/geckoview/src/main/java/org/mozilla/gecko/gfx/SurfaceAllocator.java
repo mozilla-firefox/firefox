@@ -63,6 +63,27 @@ import org.mozilla.gecko.process.GeckoServiceChildProcess;
   @WrapForJNI
   private static native void discardImageReaderFrames(long readerId);
 
+  @WrapForJNI
+  private static void disposeImageReaderSurface(
+      final GeckoSurface surface, final boolean graceful) {
+    final ISurfaceAllocator allocator;
+    synchronized (SurfaceAllocator.class) {
+      if (surface.isReleased()) {
+        return;
+      }
+      sSurfaces.remove(surface.getHandle());
+      surface.release();
+      allocator = sAllocator;
+    }
+    if (allocator != null) {
+      try {
+        allocator.releaseImageReaderSurface(surface.getHandle(), graceful);
+      } catch (final RemoteException | SecurityException e) {
+        Log.w(LOGTAG, "Failed to release remote ImageReader surface", e);
+      }
+    }
+  }
+
   /**
    * Requests the initial image from the compositor-owned reader through a synchronous Binder call.
    * Release the class lock before calling out so RDD can report a release failure while the

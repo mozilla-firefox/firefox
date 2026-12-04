@@ -13,6 +13,7 @@ namespace mozilla {
 
 namespace layers {
 class AndroidImageConsumer;
+class AndroidImageReader;
 class AndroidHardwareBuffer;
 }  // namespace layers
 
@@ -22,9 +23,9 @@ class RenderAndroidImageReaderImageTextureHost final
     : public RenderTextureHostSWGL {
  public:
   explicit RenderAndroidImageReaderImageTextureHost(
-      const layers::GpuProcessAndroidImageReaderId aImageReaderId,
       const layers::AndroidMediaCodecFrameId aFrameId, const gfx::IntSize aSize,
-      const gfx::SurfaceFormat aFormat);
+      const gfx::SurfaceFormat aFormat,
+      layers::AndroidImageReader* aImageReader);
 
   wr::WrExternalImage Lock(uint8_t aChannelIndex, gl::GLContext* aGL) override;
   void Unlock() override;
@@ -50,7 +51,6 @@ class RenderAndroidImageReaderImageTextureHost final
 
   gfx::IntSize GetSize() const;
 
-  const layers::GpuProcessAndroidImageReaderId mImageReaderId;
   const layers::AndroidMediaCodecFrameId mFrameId;
   const gfx::IntSize mSize;
   const gfx::SurfaceFormat mFormat;
@@ -62,6 +62,9 @@ class RenderAndroidImageReaderImageTextureHost final
 
   RefPtr<gl::GLContext> mGL;
 
+  // Shared with the TextureHost. Null if the reader was already gone when the
+  // TextureHost was created.
+  const RefPtr<layers::AndroidImageReader> mImageReader;
   RefPtr<layers::AndroidImageConsumer> mAndroidImageConsumer;
 
   RefPtr<gfx::DataSourceSurface> mReadback;

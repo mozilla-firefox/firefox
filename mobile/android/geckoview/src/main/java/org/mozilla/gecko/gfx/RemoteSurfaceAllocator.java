@@ -38,7 +38,7 @@ public final class RemoteSurfaceAllocator extends ISurfaceAllocator.Stub
 
   /** Removes the native allocation and disconnects the reader from its remote frame callback. */
   @WrapForJNI
-  private static native void disposeImageReaderSurface(long handle);
+  private static native void disposeImageReaderSurface(long handle, boolean graceful);
 
   /**
    * Requests the reader's initial image in native code. Call without the allocator instance lock so
@@ -131,12 +131,12 @@ public final class RemoteSurfaceAllocator extends ISurfaceAllocator.Stub
    * callback, or decrements a SurfaceTexture's use count. The caller holds the allocator instance
    * lock and removes the ownership entry after release, or clears all entries after client death.
    */
-  private void releaseOwnedSurface(final long handle) {
+  private void releaseOwnedSurface(final long handle, final boolean graceful) {
     if (mOwnedHandles.get(handle) == AllocationType.IMAGE_READER) {
       synchronized (sImageReaderCallbacks) {
         sImageReaderCallbacks.remove(handle);
       }
-      disposeImageReaderSurface(handle);
+      disposeImageReaderSurface(handle, graceful);
       return;
     }
     final GeckoSurfaceTexture gst = GeckoSurfaceTexture.lookup(handle);
@@ -207,7 +207,17 @@ public final class RemoteSurfaceAllocator extends ISurfaceAllocator.Stub
   @Override
   public synchronized void releaseSurface(final long handle) {
     ensureOwned(handle);
-    releaseOwnedSurface(handle);
+    releaseOwnedSurface(handle, false);
+    mOwnedHandles.remove(handle);
+  }
+
+  @Override
+  public synchronized void releaseImageReaderSurface(final long handle, final boolean graceful) {
+    ensureOwned(handle);
+    if (mOwnedHandles.get(handle) != AllocationType.IMAGE_READER) {
+      return;
+    }
+    releaseOwnedSurface(handle, graceful);
     mOwnedHandles.remove(handle);
   }
 
@@ -215,7 +225,7 @@ public final class RemoteSurfaceAllocator extends ISurfaceAllocator.Stub
   public synchronized void binderDied() {
     mClientConnected = false;
     for (int i = 0; i < mOwnedHandles.size(); i++) {
-      releaseOwnedSurface(mOwnedHandles.keyAt(i));
+      releaseOwnedSurface(mOwnedHandles.keyAt(i), false);
     }
     mOwnedHandles.clear();
   }
