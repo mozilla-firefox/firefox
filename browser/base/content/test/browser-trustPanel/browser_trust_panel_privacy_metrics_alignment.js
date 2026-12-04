@@ -121,8 +121,12 @@ add_task(
           [],
           async () => {
             const card = content.document.querySelector("privacy-metrics-card");
+            // The total attribute is reflected as 0 before the stats are
+            // fetched.
             await ContentTaskUtils.waitForCondition(
-              () => card.hasAttribute("total"),
+              () =>
+                card.shadowRoot.querySelector("moz-card") &&
+                !card.shadowRoot.querySelector(".loading-state"),
               "Waiting for the privacy metrics card to load its stats"
             );
             return Number(card.getAttribute("total"));

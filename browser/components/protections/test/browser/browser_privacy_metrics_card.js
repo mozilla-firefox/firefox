@@ -71,9 +71,12 @@ add_task(async function test_card_renders_with_stats() {
       const card = content.document.querySelector("privacy-metrics-card");
       Assert.ok(card, "Card element should exist in the page");
 
+      // The total attribute is reflected as 0 before the stats are fetched.
       await ContentTaskUtils.waitForCondition(
-        () => card.hasAttribute("total"),
-        "Waiting for card to reflect total attribute"
+        () =>
+          card.shadowRoot.querySelector("moz-card") &&
+          !card.shadowRoot.querySelector(".loading-state"),
+        "Waiting for the card to load its stats"
       );
 
       return {
@@ -111,9 +114,12 @@ add_task(async function test_card_renders_empty_state() {
       const card = content.document.querySelector("privacy-metrics-card");
       Assert.ok(card, "Card element should exist in the page");
 
+      // The total attribute is reflected as 0 before the stats are fetched.
       await ContentTaskUtils.waitForCondition(
-        () => card.hasAttribute("total"),
-        "Waiting for card to reflect total attribute"
+        () =>
+          card.shadowRoot.querySelector("moz-card") &&
+          !card.shadowRoot.querySelector(".loading-state"),
+        "Waiting for the card to load its stats"
       );
 
       return {
