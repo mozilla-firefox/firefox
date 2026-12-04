@@ -3737,6 +3737,9 @@ pref("first-startup.category-tasks-enabled", true);
   pref("browser.menu.showViewImageInfo", false);
 #endif
 
+// Shows the 'Look Up "<selection>"' item in the context menu on macOS.
+pref("browser.menu.lookUp.enabled", true);
+
 // Handing URLs to external apps via the "Share URL" menu item could allow a proxy bypass
 #ifdef MOZ_PROXY_BYPASS_PROTECTION
   pref("browser.menu.share_url.allow", false);

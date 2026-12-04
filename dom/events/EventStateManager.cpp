@@ -7299,7 +7299,7 @@ nsresult EventStateManager::DoContentCommandEvent(
       cmd = "cmd_pasteTransferable";
       break;
     case eContentCommandLookUpDictionary:
-      cmd = "cmd_lookUpDictionary";
+      cmd = "cmd_lookUpDictionaryAtPoint";
       break;
     default:
       return NS_ERROR_NOT_IMPLEMENTED;

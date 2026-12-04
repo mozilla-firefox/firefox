@@ -81,7 +81,9 @@ function getVisibleMenuItems(aMenu) {
         item.id != "context-inspect-a11y" &&
         !item.id.includes("context-media-playbackrate") &&
         item.id != "context-copy-link-to-highlight" &&
-        item.id != "context-copy-clean-link-to-highlight"
+        item.id != "context-copy-clean-link-to-highlight" &&
+        // Look Up is only shown on macOS.
+        item.id != "context-look-up"
       ) {
         if (item.id != FRAME_OS_PID) {
           ok(key, "menuitem " + item.id + " has an access key");

@@ -647,14 +647,30 @@ nsresult nsClipboardSelectAllNoneCommands::DoClipboardCommand(
   return aEdit->ClearSelection();
 }
 
+enum class LookUpTarget {
+  // The word at the point given in the "x" and "y" params.
+  Point,
+  // The selected text.
+  Selection,
+};
+
 class nsLookUpDictionaryCommand final : public ControllerCommand {
  public:
+  explicit nsLookUpDictionaryCommand(LookUpTarget aTarget) : mTarget(aTarget) {}
+
   DECL_CONTROLLER_COMMAND_NO_PARAMS
+
+ private:
+  const LookUpTarget mTarget;
 };
 
 bool nsLookUpDictionaryCommand::IsCommandEnabled(const nsACString& aCommandName,
                                                  nsISupports* aCommandContext) {
-  return true;
+  if (mTarget == LookUpTarget::Point) {
+    return true;
+  }
+  nsCOMPtr<nsPIDOMWindowOuter> window = do_QueryInterface(aCommandContext);
+  return window && nsCopySupport::CanCopy(window->GetExtantDoc());
 }
 
 nsresult nsLookUpDictionaryCommand::DoCommand(const nsACString& aCommandName,
@@ -663,19 +679,25 @@ nsresult nsLookUpDictionaryCommand::DoCommand(const nsACString& aCommandName,
   if (NS_WARN_IF(!nsContentUtils::IsSafeToRunScript())) {
     return NS_ERROR_NOT_AVAILABLE;
   }
-  if (!aParams) {
+
+  const bool hasPoint = mTarget == LookUpTarget::Point;
+  if (hasPoint && !aParams) {
     return NS_ERROR_NOT_IMPLEMENTED;
   }
-  nsCommandParams* params = aParams->AsCommandParams();
+  int32_t x = 0;
+  int32_t y = 0;
+  if (hasPoint) {
+    nsCommandParams* params = aParams->AsCommandParams();
 
-  ErrorResult error;
-  int32_t x = params->GetInt("x", error);
-  if (NS_WARN_IF(error.Failed())) {
-    return error.StealNSResult();
-  }
-  int32_t y = params->GetInt("y", error);
-  if (NS_WARN_IF(error.Failed())) {
-    return error.StealNSResult();
+    ErrorResult error;
+    x = params->GetInt("x", error);
+    if (NS_WARN_IF(error.Failed())) {
+      return error.StealNSResult();
+    }
+    y = params->GetInt("y", error);
+    if (NS_WARN_IF(error.Failed())) {
+      return error.StealNSResult();
+    }
   }
 
   LayoutDeviceIntPoint point(x, y);
@@ -710,11 +732,13 @@ nsresult nsLookUpDictionaryCommand::DoCommand(const nsACString& aCommandName,
   queryCharAtPointEvent.mRefPoint.x = x;
   queryCharAtPointEvent.mRefPoint.y = y;
   ContentEventHandler handler(presContext);
-  handler.OnQueryCharacterAtPoint(&queryCharAtPointEvent);
+  if (hasPoint) {
+    handler.OnQueryCharacterAtPoint(&queryCharAtPointEvent);
 
-  if (NS_WARN_IF(queryCharAtPointEvent.Failed()) ||
-      queryCharAtPointEvent.DidNotFindChar()) {
-    return NS_ERROR_FAILURE;
+    if (NS_WARN_IF(queryCharAtPointEvent.Failed()) ||
+        queryCharAtPointEvent.DidNotFindChar()) {
+      return NS_ERROR_FAILURE;
+    }
   }
 
   WidgetQueryContentEvent querySelectedTextEvent(true, eQuerySelectedText,
@@ -724,13 +748,13 @@ nsresult nsLookUpDictionaryCommand::DoCommand(const nsACString& aCommandName,
     return NS_ERROR_FAILURE;
   }
 
-  uint32_t offset = queryCharAtPointEvent.mReply->StartOffset();
+  uint32_t offset = hasPoint ? queryCharAtPointEvent.mReply->StartOffset() : 0;
   uint32_t begin, length;
 
   // macOS prioritizes user selected text if the current point falls within the
   // selection range. So we check the selection first.
-  if (querySelectedTextEvent.FoundSelection() &&
-      querySelectedTextEvent.mReply->IsOffsetInRange(offset)) {
+  if (!hasPoint || (querySelectedTextEvent.FoundSelection() &&
+                    querySelectedTextEvent.mReply->IsOffsetInRange(offset))) {
     begin = querySelectedTextEvent.mReply->StartOffset();
     length = querySelectedTextEvent.mReply->DataLength();
   } else {
@@ -851,8 +875,12 @@ void nsWindowCommandRegistration::RegisterWindowCommands(
     }
   }
 
-  aCommandTable->RegisterCommand("cmd_lookUpDictionary"_ns,
-                                 new nsLookUpDictionaryCommand());
+  aCommandTable->RegisterCommand(
+      "cmd_lookUpDictionaryAtPoint"_ns,
+      new nsLookUpDictionaryCommand(LookUpTarget::Point));
+  aCommandTable->RegisterCommand(
+      "cmd_lookUpDictionaryForSelection"_ns,
+      new nsLookUpDictionaryCommand(LookUpTarget::Selection));
 }
 
 /* static */

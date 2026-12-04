@@ -201,6 +201,9 @@ document.addEventListener(
           }
           gContextMenu.addSearchFieldAsEngine().catch(console.error);
           break;
+        case "context-look-up":
+          gContextMenu.lookUpDictionary();
+          break;
         case "context-searchselect":
         case "context-searchselect-private":
           gContextMenu.loadSearch({ event });

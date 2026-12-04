@@ -970,6 +970,7 @@ export class nsContextMenu {
       this.setItemAttr("context-frameOsPid", "label", "PID: " + frameOsPid);
     }
 
+    this.showLookUpItem();
     this.showAndFormatSearchContextItem();
     this.showTranslateSelectionItem();
     this.showItem(
@@ -2883,6 +2884,39 @@ export class nsContextMenu {
     this.#translationsLangPairPromise =
       this.window.SelectTranslationsPanel.getLangPairPromise(textToTranslate);
     this.localizeTranslateSelectionItem(translateSelectionItem);
+  }
+
+  /**
+   * Displays or hides the macOS 'Look Up "<selection>"' item.
+   */
+  showLookUpItem() {
+    if (AppConstants.platform != "macosx") {
+      return;
+    }
+    let text = this.selectedText.trim();
+    let show =
+      Services.prefs.getBoolPref("browser.menu.lookUp.enabled", false) &&
+      this.isTextSelected &&
+      text &&
+      !this.onPassword &&
+      !this.onLink &&
+      !this.onPlainTextLink &&
+      !this.onImage &&
+      !this.onCanvas &&
+      !this.onVideo &&
+      !this.onAudio;
+    this.showItem("context-look-up", show);
+    if (show) {
+      this.document.l10n.setAttributes(
+        this.document.getElementById("context-look-up"),
+        "main-context-menu-look-up",
+        { text: lazy.SelectionUtils.truncateForDisplay(text, 15) }
+      );
+    }
+  }
+
+  lookUpDictionary() {
+    this.actor.lookUpDictionary();
   }
 
   // Formats the 'Search <engine> for "<selection or link text>"' context menu.

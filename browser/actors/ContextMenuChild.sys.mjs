@@ -275,6 +275,15 @@ export class ContextMenuChild extends JSWindowActorChild {
         });
       }
 
+      case "ContextMenu:LookUpDictionary": {
+        if (
+          this.docShell?.isCommandEnabled("cmd_lookUpDictionaryForSelection")
+        ) {
+          this.docShell.doCommand("cmd_lookUpDictionaryForSelection");
+        }
+        break;
+      }
+
       case "ContextMenu:GetTextDirective": {
         const sel = this.contentWindow.getSelection();
         const ranges = !sel.isCollapsed

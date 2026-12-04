@@ -19,7 +19,7 @@ export class ControllersChild extends JSWindowActorChild {
           let x = 0;
           let y = 0;
           if (
-            data.cmd == "cmd_lookUpDictionary" &&
+            data.cmd == "cmd_lookUpDictionaryAtPoint" &&
             "x" in data.params &&
             "y" in data.params &&
             data.params.x.type == "long" &&

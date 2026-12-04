@@ -130,6 +130,10 @@ export class ContextMenuParent extends JSWindowActorParent {
     });
   }
 
+  lookUpDictionary() {
+    this.sendAsyncMessage("ContextMenu:LookUpDictionary", {});
+  }
+
   getTextDirective() {
     return this.sendQuery("ContextMenu:GetTextDirective");
   }
