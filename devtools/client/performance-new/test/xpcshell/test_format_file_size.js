@@ -19,22 +19,22 @@ add_task(function test_basic_units() {
 
   deepEqual(
     formatFileSize(0),
-    { size: 0, unitL10nId: "perftools-memory-unit-b" },
+    { size: 0, unitL10nId: "perftools-memory-unit-b2" },
     "0 bytes"
   );
   deepEqual(
     formatFileSize(1),
-    { size: 1, unitL10nId: "perftools-memory-unit-b" },
+    { size: 1, unitL10nId: "perftools-memory-unit-b2" },
     "1 byte"
   );
   deepEqual(
     formatFileSize(100),
-    { size: 100, unitL10nId: "perftools-memory-unit-b" },
+    { size: 100, unitL10nId: "perftools-memory-unit-b2" },
     "100 bytes"
   );
   deepEqual(
     formatFileSize(1023),
-    { size: 1020, unitL10nId: "perftools-memory-unit-b" },
+    { size: 1020, unitL10nId: "perftools-memory-unit-b2" },
     "1023 bytes rounds to 1020 via toPrecision(3)"
   );
 });
@@ -44,17 +44,17 @@ add_task(function test_kib() {
 
   deepEqual(
     formatFileSize(1024),
-    { size: 1, unitL10nId: "perftools-memory-unit-kib" },
+    { size: 1, unitL10nId: "perftools-memory-unit-kib2" },
     "1 KiB"
   );
   deepEqual(
     formatFileSize(1536),
-    { size: 1.5, unitL10nId: "perftools-memory-unit-kib" },
+    { size: 1.5, unitL10nId: "perftools-memory-unit-kib2" },
     "1.5 KiB"
   );
   deepEqual(
     formatFileSize(10240),
-    { size: 10, unitL10nId: "perftools-memory-unit-kib" },
+    { size: 10, unitL10nId: "perftools-memory-unit-kib2" },
     "10 KiB"
   );
 });
@@ -64,12 +64,12 @@ add_task(function test_mib() {
 
   deepEqual(
     formatFileSize(1048576),
-    { size: 1, unitL10nId: "perftools-memory-unit-mib" },
+    { size: 1, unitL10nId: "perftools-memory-unit-mib2" },
     "1 MiB"
   );
   deepEqual(
     formatFileSize(8388608),
-    { size: 8, unitL10nId: "perftools-memory-unit-mib" },
+    { size: 8, unitL10nId: "perftools-memory-unit-mib2" },
     "8 MiB"
   );
 });
@@ -79,7 +79,7 @@ add_task(function test_gib() {
 
   deepEqual(
     formatFileSize(1073741824),
-    { size: 1, unitL10nId: "perftools-memory-unit-gib" },
+    { size: 1, unitL10nId: "perftools-memory-unit-gib2" },
     "1 GiB"
   );
 });
@@ -95,14 +95,14 @@ add_task(function test_profile_entry_sizes() {
   // 128k entries = 1 MiB
   deepEqual(
     formatFileSize(131072 * PROFILE_ENTRY_SIZE),
-    { size: 1, unitL10nId: "perftools-memory-unit-mib" },
+    { size: 1, unitL10nId: "perftools-memory-unit-mib2" },
     "128k entries = 1 MiB"
   );
 
   // 10M entries = 80000000 bytes = ~76.3 MiB
   deepEqual(
     formatFileSize(10000000 * PROFILE_ENTRY_SIZE),
-    { size: 76.3, unitL10nId: "perftools-memory-unit-mib" },
+    { size: 76.3, unitL10nId: "perftools-memory-unit-mib2" },
     "10M entries"
   );
 });

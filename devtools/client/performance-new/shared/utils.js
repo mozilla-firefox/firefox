@@ -10,15 +10,15 @@
 "use strict";
 
 const UNIT_L10N_IDS = [
-  "perftools-memory-unit-b",
-  "perftools-memory-unit-kib",
-  "perftools-memory-unit-mib",
-  "perftools-memory-unit-gib",
-  "perftools-memory-unit-tib",
-  "perftools-memory-unit-pib",
-  "perftools-memory-unit-eib",
-  "perftools-memory-unit-zib",
-  "perftools-memory-unit-yib",
+  "perftools-memory-unit-b2",
+  "perftools-memory-unit-kib2",
+  "perftools-memory-unit-mib2",
+  "perftools-memory-unit-gib2",
+  "perftools-memory-unit-tib2",
+  "perftools-memory-unit-pib2",
+  "perftools-memory-unit-eib2",
+  "perftools-memory-unit-zib2",
+  "perftools-memory-unit-yib2",
 ];
 
 const AppConstants = ChromeUtils.importESModule(

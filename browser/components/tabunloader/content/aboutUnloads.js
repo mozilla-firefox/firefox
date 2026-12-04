@@ -20,7 +20,7 @@ async function refreshData() {
   const updateTimestamp = () => {
     document.l10n.setAttributes(
       document.getElementById("label-last-updated"),
-      "about-unloads-last-updated",
+      "about-unloads-last-updated2",
       { date: Date.now() }
     );
   };
@@ -61,7 +61,7 @@ async function refreshData() {
     if ("lastAccessed" in tabInfo.tab) {
       document.l10n.setAttributes(
         row.children[2],
-        "about-unloads-last-accessed",
+        "about-unloads-last-accessed2",
         { date: tabInfo.tab.lastAccessed }
       );
     }
@@ -70,7 +70,7 @@ async function refreshData() {
     if ("memory" in tabInfo) {
       document.l10n.setAttributes(
         row.children[5],
-        "about-unloads-memory-in-mb",
+        "about-unloads-memory-in-mb2",
         { mem: tabInfo.memory / 1024 / 1024 }
       );
     }
@@ -94,7 +94,7 @@ async function refreshData() {
         procLabel.textContent = pid;
         document.l10n.setAttributes(
           procLabel,
-          "about-unloads-memory-in-mb-tooltip",
+          "about-unloads-memory-in-mb-tooltip2",
           { mem: procInfo.memory / 1024 / 1024 }
         );
         row.children[6].appendChild(procLabel);

@@ -631,7 +631,7 @@ function _threadTextToList(threads) {
  */
 function _intervalTextDisplay(value) {
   return Localized({
-    id: "perftools-range-interval-milliseconds",
+    id: "perftools-range-interval-milliseconds2",
     $interval: value,
   });
 }

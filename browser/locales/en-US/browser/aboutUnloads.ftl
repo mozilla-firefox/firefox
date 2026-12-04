@@ -21,11 +21,11 @@ about-unloads-learn-more =
     See <a data-l10n-name="doc-link">Tab Unloading</a> to learn more about
     the feature and this page.
 
-about-unloads-last-updated =
+about-unloads-last-updated2 =
     Last updated: { DATETIME($date,
         year: "numeric", month: "numeric", day: "numeric",
         hour: "numeric", minute: "numeric", second: "numeric",
-        hour12: "false") }
+        hourCycle: "h23") }
 about-unloads-button-unload = Unload
   .title = Unload tab with the highest priority
 about-unloads-no-unloadable-tab = There are no unloadable tabs.
@@ -42,10 +42,10 @@ about-unloads-column-memory = Memory
 about-unloads-column-processes = Process IDs
   .title = IDs of the processes hosting tab’s content
 
-about-unloads-last-accessed = { DATETIME($date,
+about-unloads-last-accessed2 = { DATETIME($date,
         year: "numeric", month: "numeric", day: "numeric",
         hour: "numeric", minute: "numeric", second: "numeric",
-        hour12: "false") }
-about-unloads-memory-in-mb = { NUMBER($mem, maxFractionalUnits: 2) } MB
-about-unloads-memory-in-mb-tooltip =
-  .title = { NUMBER($mem, maxFractionalUnits: 2) } MB
+        hourCycle: "h23") }
+about-unloads-memory-in-mb2 = { NUMBER($mem, maximumFractionDigits: 2) } MB
+about-unloads-memory-in-mb-tooltip2 =
+  .title = { NUMBER($mem, maximumFractionDigits: 2) } MB

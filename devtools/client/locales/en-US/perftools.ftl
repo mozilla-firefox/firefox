@@ -37,28 +37,28 @@ perftools-pick-local-build-directory = Pick build directory
 ## The controls for the interval at which the profiler samples the code.
 
 perftools-range-interval-label = Sampling interval:
-perftools-range-interval-milliseconds = {NUMBER($interval, maxFractionalUnits: 2)} ms
+perftools-range-interval-milliseconds2 = {NUMBER($interval, maximumFractionDigits: 2)} ms
 
 ## Generic memory units that can be used in various places, eg for the buffer size.
 
 # Byte
-perftools-memory-unit-b = { NUMBER($num, maxFractionalUnits: 2) } B
+perftools-memory-unit-b2 = { NUMBER($num, maximumFractionDigits: 2) } B
 # Kibibyte
-perftools-memory-unit-kib = { NUMBER($num, maxFractionalUnits: 2) } KiB
+perftools-memory-unit-kib2 = { NUMBER($num, maximumFractionDigits: 2) } KiB
 # Mebibyte
-perftools-memory-unit-mib = { NUMBER($num, maxFractionalUnits: 2) } MiB
+perftools-memory-unit-mib2 = { NUMBER($num, maximumFractionDigits: 2) } MiB
 # Gibibyte
-perftools-memory-unit-gib = { NUMBER($num, maxFractionalUnits: 2) } GiB
+perftools-memory-unit-gib2 = { NUMBER($num, maximumFractionDigits: 2) } GiB
 # Tebibyte
-perftools-memory-unit-tib = { NUMBER($num, maxFractionalUnits: 2) } TiB
+perftools-memory-unit-tib2 = { NUMBER($num, maximumFractionDigits: 2) } TiB
 # Pebibyte
-perftools-memory-unit-pib = { NUMBER($num, maxFractionalUnits: 2) } PiB
+perftools-memory-unit-pib2 = { NUMBER($num, maximumFractionDigits: 2) } PiB
 # Exbibyte
-perftools-memory-unit-eib = { NUMBER($num, maxFractionalUnits: 2) } EiB
+perftools-memory-unit-eib2 = { NUMBER($num, maximumFractionDigits: 2) } EiB
 # Zebibyte
-perftools-memory-unit-zib = { NUMBER($num, maxFractionalUnits: 2) } ZiB
+perftools-memory-unit-zib2 = { NUMBER($num, maximumFractionDigits: 2) } ZiB
 # Yobibyte
-perftools-memory-unit-yib = { NUMBER($num, maxFractionalUnits: 2) } YiB
+perftools-memory-unit-yib2 = { NUMBER($num, maximumFractionDigits: 2) } YiB
 
 ##
 
