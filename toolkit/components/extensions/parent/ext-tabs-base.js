@@ -118,10 +118,12 @@ class TabBase {
 
     let wgp = this.browsingContext.currentWindowGlobal;
 
-    let blur =
-      wgp.documentPrincipal.isSystemPrincipal ||
-      (wgp.documentPrincipal.addonId &&
-        wgp.documentPrincipal.addonId !== this.extension.id);
+    let blur = !this.extension.policy.canAccessDocument(
+      wgp,
+      WebExtensionPolicy.ACCESS_WITHOUT_HOST_PERMISSIONS |
+        WebExtensionPolicy.ACCESS_FILE_WITH_OPT_IN |
+        WebExtensionPolicy.ACCESS_OWN_EXTENSION
+    );
 
     if (blur && options?.rect) {
       return options.format === "jpeg" ? GRAY_1PX_JPEG : BLACK_1PX_PNG;
