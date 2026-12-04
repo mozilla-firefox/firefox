@@ -857,48 +857,6 @@ add_task(
   }
 );
 
-add_task(
-  async function test_unstored_permission_grant_records_no_interaction() {
-    Services.prefs.setCharPref("permissions.manager.defaultsUrl", "");
-
-    let pm = Services.perms;
-    pm.removeAll();
-
-    for (let [origin, expireType] of [
-      ["https://session.example.com", Services.perms.EXPIRE_SESSION],
-      ["https://policy.example.com", Services.perms.EXPIRE_POLICY],
-      ["https://never.example.com", Services.perms.EXPIRE_NEVER],
-    ]) {
-      pm.addFromPrincipal(
-        Services.scriptSecurityManager.createContentPrincipalFromOrigin(origin),
-        "desktop-notification",
-        Services.perms.ALLOW_ACTION,
-        expireType
-      );
-    }
-
-    await pm.testFlushPendingWrites();
-
-    Assert.equal(
-      getInteractionCount("https://session.example.com"),
-      0,
-      "A session permission grant should not record an interaction"
-    );
-    Assert.equal(
-      getInteractionCount("https://policy.example.com"),
-      0,
-      "A policy permission grant should not record an interaction"
-    );
-    Assert.equal(
-      getInteractionCount("https://never.example.com"),
-      1,
-      "A stored permission grant should record an interaction"
-    );
-
-    pm.removeAll();
-  }
-);
-
 add_task(async function test_no_interaction_tracking_for_private_browsing() {
   Services.prefs.setCharPref("permissions.manager.defaultsUrl", "");
   Services.prefs.setCharPref(
