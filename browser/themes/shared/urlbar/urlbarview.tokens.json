@@ -82,10 +82,18 @@
   },
   "favicon": {
     "size": {
-      "value": "{icon.size.@base}"
+      "ignoreFigma": "Figma still has icon/size (16px) for the Nova favicon size",
+      "value": "{icon.size.medium}"
     }
   },
   "row": {
+    "icon": {
+      "column": {
+        "width": {
+          "value": "{size.item.large}"
+        }
+      }
+    },
     "min": {
       "height": {
         "value": "{size.item.large}"

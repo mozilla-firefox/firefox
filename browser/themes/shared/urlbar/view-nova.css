@@ -37,6 +37,7 @@
      Larger icons should be left-aligned with rich search suggestion icons. */
   --urlbarview-rich-search-suggestion-icon-size: 28px;
   --urlbarview-rich-search-suggestion-icon-border-radius: var(--border-radius-small);
+  --urlbarview-acorn-icon-size: var(--icon-size);
 
   /* Keep `--urlbarview-top-pick-icon-size` in sync with `UrlbarShared.TOP_PICK_ICON_SIZE` */
   --urlbarview-top-pick-icon-size: 58px;
@@ -47,11 +48,16 @@
   /* Icon margin-end not taking into account the size of the icon */
   --urlbarview-icon-margin-end-base: calc(var(--urlbar-icon-padding) + var(--identity-box-margin-inline));
 
-  --urlbarview-favicon-margin-start: calc((var(--urlbarview-rich-search-suggestion-icon-size) - var(--urlbarview-favicon-size)) / 2);
+  --urlbarview-favicon-margin-start: calc((var(--urlbarview-row-icon-column-width) - var(--urlbarview-favicon-size)) / 2);
   --urlbarview-favicon-margin-end: calc(var(--urlbarview-icon-margin-end-base) + var(--urlbarview-favicon-margin-start));
 
   --urlbarview-favicon-mask-size: var(--size-item-medium);
   --urlbarview-favicon-mask-position: calc((var(--urlbarview-favicon-size) - var(--urlbarview-favicon-mask-size)) / 2);
+
+  @media not -moz-pref("browser.urlbar.uiImprovements2098337.featureGate") {
+    --urlbarview-favicon-size: var(--icon-size);
+    --urlbarview-row-icon-column-width: var(--urlbarview-rich-search-suggestion-icon-size);
+  }
 
   /* The flex-basis of the URL and no-wrap are set such that the title can take up
      most of the space but the URL will remain at least partially visible. */
@@ -145,7 +151,7 @@
 .urlbarView-row {
   --urlbarview-icon-size: var(--urlbarview-favicon-size);
   --urlbarview-icon-border-radius: 0;
-  --urlbarview-icon-margin-start: max(0px, (var(--urlbarview-rich-search-suggestion-icon-size) - var(--urlbarview-icon-size)) / 2);
+  --urlbarview-icon-margin-start: max(0px, (var(--urlbarview-row-icon-column-width) - var(--urlbarview-icon-size)) / 2);
   --urlbarview-icon-margin-end: calc(var(--urlbarview-icon-margin-end-base) + var(--urlbarview-icon-margin-start));
 
   /* Block padding that belongs inside the row's background. It goes on the row's
@@ -200,6 +206,11 @@
     :root[uidensity="touch"] & {
       --urlbarview-row-extra-padding-block: 4px;
     }
+  }
+
+  &[acorn-icon]:not([top-pick-type], [type="rich-search"], [tip-type="dismissalAcknowledgment"]) {
+    --urlbarview-icon-size: var(--urlbarview-acorn-icon-size);
+    --urlbarview-favicon-mask-position: calc((var(--urlbarview-icon-size) - var(--urlbarview-favicon-mask-size)) / 2);
   }
 }
 
@@ -734,10 +745,10 @@
     -moz-context-properties: fill, fill-opacity;
 
     &.urlbarView-switchToTab {
-      padding-inline-start: calc(var(--space-medium) + var(--urlbarview-favicon-size) + var(--space-small));
+      padding-inline-start: calc(var(--space-medium) + var(--urlbarview-acorn-icon-size) + var(--space-small));
       background-image: url("chrome://browser/skin/open-tabs.svg");
       background-position-x: var(--space-medium);
-      background-size: var(--urlbarview-favicon-size);
+      background-size: var(--urlbarview-acorn-icon-size);
 
       &:dir(rtl) {
         background-position-x: right var(--space-medium);

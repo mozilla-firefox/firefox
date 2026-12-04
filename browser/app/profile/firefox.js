@@ -550,6 +550,13 @@ pref("browser.urlbar.recentsearches.featureGate", true);
 // Enable Rich Entities.
 pref("browser.urlbar.richSuggestions.featureGate", true);
 
+// Temporary feature gate pref for urlbar UI changes in bug 2098337.
+#ifdef NIGHTLY_BUILD
+pref("browser.urlbar.uiImprovements2098337.featureGate", true);
+#else
+pref("browser.urlbar.uiImprovements2098337.featureGate", false);
+#endif
+
 // Feature gate pref for weather suggestions in the urlbar.
 pref("browser.urlbar.weather.featureGate", false);
 

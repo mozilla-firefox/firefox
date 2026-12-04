@@ -304,7 +304,8 @@
   "urlbar/margin/inline": 5,
   "urlbar/padding/block": 4,
   "urlbarview/border/radius": 10,
-  "urlbarview/favicon/size": "{Primitives$icon/size}",
+  "urlbarview/favicon/size": "{Primitives$icon/size/medium}",
+  "urlbarview/row/icon/column/width": "{Primitives$size/item/large}",
   "urlbarview/row/min/height": "{Primitives$size/item/large}",
   "urlbarview/row/padding/block": "{Primitives$space/small}"
 }

@@ -2179,7 +2179,11 @@ export const tokensTable = {
     },
     { value: "40px", name: "--tab-background-width-pinned-expanded" },
     { value: "1.7", name: "--tab-label-line-height" },
-    { value: "var(--icon-size)", name: "--urlbarview-favicon-size" },
+    { value: "var(--icon-size-medium)", name: "--urlbarview-favicon-size" },
+    {
+      value: "var(--size-item-large)",
+      name: "--urlbarview-row-icon-column-width",
+    },
     { value: "var(--size-item-large)", name: "--urlbarview-row-min-height" },
   ],
   space: [
@@ -5990,7 +5994,8 @@ export const variableLookupTable = {
       },
     },
   },
-  "urlbarview-favicon-size": "var(--icon-size)",
+  "urlbarview-favicon-size": "var(--icon-size-medium)",
+  "urlbarview-row-icon-column-width": "var(--size-item-large)",
   "urlbarview-row-min-height": "var(--size-item-large)",
   "urlbarview-row-padding-block": "var(--space-small)",
   "urlbarview-text-color-action": {
