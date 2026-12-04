@@ -5,6 +5,7 @@
 import { Preferences } from "chrome://global/content/preferences/Preferences.mjs";
 import { SettingGroupManager } from "chrome://browser/content/preferences/config/SettingGroupManager.mjs";
 import {
+  CLOSED_DELIVERY_AVAILABLE_PREF,
   getNotificationSites,
   isClosedDeliveryAvailable,
   isNotificationChange,
@@ -12,6 +13,9 @@ import {
 
 const FILTER_ID = "notificationsFilter";
 const LIST_ID = "notification-sites-list";
+const CLOSED_DELIVERY_ID = "closedBrowserNotifications";
+const CLOSED_DELIVERY_ENABLED_PREF =
+  "app.backgroundNotifications.helper.enabled";
 
 /**
  * Case- and diacritic-insensitive, so searching "uber" matches "über.example".
@@ -60,6 +64,23 @@ function listHeader(withState) {
 function messageRow(id, l10nId) {
   return { id, key: id, control: "moz-box-item", l10nId };
 }
+
+Preferences.addAll([
+  { id: CLOSED_DELIVERY_AVAILABLE_PREF, type: "bool" },
+  { id: CLOSED_DELIVERY_ENABLED_PREF, type: "bool" },
+]);
+
+Preferences.addSetting({
+  id: "closedDeliveryAvailable",
+  pref: CLOSED_DELIVERY_AVAILABLE_PREF,
+});
+
+Preferences.addSetting({
+  id: CLOSED_DELIVERY_ID,
+  pref: CLOSED_DELIVERY_ENABLED_PREF,
+  deps: ["closedDeliveryAvailable"],
+  visible: isClosedDeliveryAvailable,
+});
 
 Preferences.addSetting({
   id: FILTER_ID,
@@ -193,6 +214,17 @@ SettingGroupManager.registerGroups({
         controlAttrs: {
           type: "list",
         },
+      },
+      {
+        id: CLOSED_DELIVERY_ID,
+        l10nId: "permissions-site-notification-closed-delivery-label",
+        options: [
+          {
+            control: "span",
+            slot: "description",
+            l10nId: "permissions-site-notification-closed-delivery-desc",
+          },
+        ],
       },
     ],
   },

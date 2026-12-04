@@ -351,14 +351,13 @@ add_task(async function test_state_label_with_closed_delivery() {
 
   let { tab, control } = await openNotificationsPane();
 
+  let granted = AppConstants.MOZ_PUSH_NOTIFICATION_HELPER
+    ? "notifications-state-always"
+    : "notifications-state-allow";
   Assert.deepEqual(
     getStateL10nIds(getTestRows(control)),
-    [
-      "notifications-state-never",
-      "notifications-state-always",
-      "notifications-state-always",
-    ],
-    "Allowed sites read Always where closed-browser delivery is available"
+    ["notifications-state-never", granted, granted],
+    "Allowed sites read Always only where the helper is built"
   );
 
   BrowserTestUtils.removeTab(tab);
