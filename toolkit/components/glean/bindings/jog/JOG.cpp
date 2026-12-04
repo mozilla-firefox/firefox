@@ -7,6 +7,7 @@
 #include <locale>
 
 #include "mozilla/AppShutdown.h"
+#include "mozilla/Atomics.h"
 #include "mozilla/ClearOnShutdown.h"
 #include "mozilla/glean/bindings/jog/jog_ffi_generated.h"
 #include "mozilla/Logging.h"
@@ -44,16 +45,12 @@ bool JOG::HasCategory(const nsACString& aCategoryName) {
   return gCategories && gCategories->Contains(aCategoryName);
 }
 
-static Maybe<bool> sFoundAndLoadedJogfile;
+static Atomic<bool> sHasTriedToLoadJogfile;
+static Atomic<bool> sFoundAndLoadedJogfile;
 
-// static
-bool JOG::EnsureRuntimeMetricsRegistered(bool aForce) {
+void RegisterRuntimeMetrics(bool aForce) {
+  MOZ_ASSERT(!sHasTriedToLoadJogfile);
   MOZ_ASSERT(NS_IsMainThread());
-
-  if (sFoundAndLoadedJogfile) {
-    return sFoundAndLoadedJogfile.value();
-  }
-  sFoundAndLoadedJogfile = Some(false);
 
   MOZ_LOG(sJOGLog, LogLevel::Debug,
           ("Determining whether there's JOG for you."));
@@ -64,7 +61,7 @@ bool JOG::EnsureRuntimeMetricsRegistered(bool aForce) {
     // Let's not spend any more time than we need to.
     MOZ_LOG(sJOGLog, LogLevel::Debug,
             ("!telemetry.fog.artifact_build. No JOG for you."));
-    return false;
+    return;
   }
 
 #ifdef ANDROID
@@ -77,7 +74,7 @@ bool JOG::EnsureRuntimeMetricsRegistered(bool aForce) {
           getter_AddRefs(uri), "resource://android/assets/jogfile.json"))) ||
       NS_WARN_IF(!uri)) {
     MOZ_LOG(sJOGLog, LogLevel::Debug, ("Unable to create URI to jogfile."));
-    return false;
+    return;
   }
   nsCOMPtr<nsIChannel> channel;
   nsresult rv = NS_NewChannel(
@@ -91,19 +88,19 @@ bool JOG::EnsureRuntimeMetricsRegistered(bool aForce) {
   if (NS_WARN_IF(NS_FAILED(rv))) {
     MOZ_LOG(sJOGLog, LogLevel::Debug,
             ("Unable to create channel for jogfile."));
-    return false;
+    return;
   }
   nsCOMPtr<nsIInputStream> input;
   if (NS_WARN_IF(NS_FAILED(channel->Open(getter_AddRefs(input))))) {
     MOZ_LOG(sJOGLog, LogLevel::Debug, ("Unable to open stream for jogfile."));
-    return false;
+    return;
   }
   nsCString contents;
   if (NS_WARN_IF(NS_FAILED(NS_ReadInputStreamToString(input, contents, -1)))) {
     MOZ_LOG(sJOGLog, LogLevel::Debug, ("Unable to read jogfile to string."));
-    return false;
+    return;
   }
-  sFoundAndLoadedJogfile = Some(jog::jog_load_jogfile_str(&contents));
+  sFoundAndLoadedJogfile = jog::jog_load_jogfile_str(&contents);
 
 #else
   // The metrics we need to process were placed in GreD in jogfile.json
@@ -112,38 +109,46 @@ bool JOG::EnsureRuntimeMetricsRegistered(bool aForce) {
   nsCOMPtr<nsIFile> jogfile;
   if (NS_WARN_IF(NS_FAILED(
           NS_GetSpecialDirectory(NS_GRE_DIR, getter_AddRefs(jogfile))))) {
-    return false;
+    return;
   }
   if (NS_WARN_IF(NS_FAILED(jogfile->Append(u"jogfile.json"_ns)))) {
-    return false;
+    return;
   }
   bool jogfileExists = false;
   if (NS_WARN_IF(NS_FAILED(jogfile->Exists(&jogfileExists))) ||
       !jogfileExists) {
-    return false;
+    return;
   }
 
   // We _could_ register everything here in C++ land,
   // but let's use Rust because (among other reasons) it's more fun.
   nsAutoString jogfileString;
   if (NS_WARN_IF(NS_FAILED(jogfile->GetPath(jogfileString)))) {
-    return false;
+    return;
   }
-  sFoundAndLoadedJogfile = Some(jog::jog_load_jogfile(&jogfileString));
+  sFoundAndLoadedJogfile = jog::jog_load_jogfile(&jogfileString);
 
 #endif
 
   MOZ_LOG(sJOGLog, LogLevel::Debug,
-          ("%s", sFoundAndLoadedJogfile.value()
+          ("%s", sFoundAndLoadedJogfile
                      ? "Found and loaded jogfile. Yes! JOG for you!"
                      : "Couldn't find and load jogfile. No JOG for you."));
-  return sFoundAndLoadedJogfile.value();
+  return;
+}
+
+// static
+void JOG::EnsureRuntimeMetricsRegistered(bool aForce) {
+  if (sHasTriedToLoadJogfile) {
+    return;
+  }
+  RegisterRuntimeMetrics(aForce);
+  sHasTriedToLoadJogfile = true;
 }
 
 // static
 bool JOG::AreRuntimeMetricsComprehensive() {
-  MOZ_ASSERT(NS_IsMainThread());
-  return sFoundAndLoadedJogfile && sFoundAndLoadedJogfile.value();
+  return sHasTriedToLoadJogfile && sFoundAndLoadedJogfile;
 }
 
 // static
@@ -313,7 +318,8 @@ extern "C" NS_EXPORT void JOG_MaybeReload() {
   // Don't clear JOG's registries if there's no jogfile.
   // There might be registered pings and metrics in here that won't know they
   // need to re-register.
-  if (!mozilla::glean::sFoundAndLoadedJogfile.valueOr(false)) {
+  if (!mozilla::glean::sHasTriedToLoadJogfile ||
+      !mozilla::glean::sFoundAndLoadedJogfile) {
     return;
   }
 
@@ -322,7 +328,7 @@ extern "C" NS_EXPORT void JOG_MaybeReload() {
   gMetrics = nullptr;
   gPings = nullptr;
   jog_test_clear_registered_metrics_and_pings();
-  mozilla::glean::sFoundAndLoadedJogfile = mozilla::Nothing();
+  mozilla::glean::sHasTriedToLoadJogfile = false;
   mozilla::glean::JOG::EnsureRuntimeMetricsRegistered();
 }
 

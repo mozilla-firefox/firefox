@@ -23,7 +23,7 @@ class JOG {
   static bool HasCategory(const nsACString& aCategoryName);
 
   /**
-   * Runs the runtime registrar.
+   * Runs the runtime registrar if it has not already been run.
    *
    * Locates the runtime metrics file and, if present, loads and processes it.
    *
@@ -36,10 +36,8 @@ class JOG {
    * @param aForce Set to `true` if you want to force the I/O to run. Defaults
    *        to `false`, which doesn't run the I/O if it's already run and
    *        returns the previous return value.
-   * @returns whether it found the runtime metrics file and succesfully loaded,
-   *          processed, and registered the described metrics.
    */
-  static bool EnsureRuntimeMetricsRegistered(bool aForce = false);
+  static void EnsureRuntimeMetricsRegistered(bool aForce = false);
 
   /**
    * Returns whether, if a metric is absent in the runtime-registered metrics,

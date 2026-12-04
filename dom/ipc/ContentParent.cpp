@@ -144,6 +144,7 @@
 #include "mozilla/extensions/StreamFilterParent.h"
 #include "mozilla/gfx/GPUProcessManager.h"
 #include "mozilla/gfx/gfxVars.h"
+#include "mozilla/glean/bindings/jog/JOG.h"
 #ifdef MOZ_WMF
 #  include "mozilla/glean/DomMediaPlatformsWmfMetrics.h"
 #endif
@@ -2907,6 +2908,11 @@ bool ContentParent::InitInternal(ProcessPriority aInitialPriority) {
       ("FOG transport enabled: %s",
        StaticPrefs::telemetry_fog_enable_fog_transport() ? "true" : "false"));
   if (StaticPrefs::telemetry_fog_enable_fog_transport()) {
+    // `EnsureRuntimeMetricsRegistered` is called here to ensure it has been run
+    // at least once before child processes call `FOGData`, which subsequently
+    // call `EnsureRuntimeMetricsRegistered` off the main thread.
+    glean::JOG::EnsureRuntimeMetricsRegistered();
+
     // Set up FOGTransport
     Endpoint<PFOGTransportParent> parentEndpoint;
     Endpoint<PFOGTransportChild> childEndpoint;
