@@ -3757,6 +3757,25 @@ nsresult nsHttpChannel::ContinueProcessNormal(nsresult rv) {
     if (StaticPrefs::network_http_dictionaries_enable() && IsHTTPS() &&
         IsReadableForDictionaries(true)) {
       (void)mResponseHead->GetHeader(nsHttp::Use_As_Dictionary, dictionary);
+      // Middleboxes that intercept TLS with a non-built-in root may strip
+      // dcb/dcz from Accept-Encoding or mangle dictionary-compressed bodies.
+      // Since we only offer dictionaries we've stored, not storing them here
+      // keeps dictionary compression off for these connections.
+      if (!dictionary.IsEmpty() &&
+          StaticPrefs::network_http_dictionaries_require_built_in_root() &&
+          !nsMixedContentBlocker::IsPotentiallyTrustworthyLoopbackURL(mURI)) {
+        bool builtInRoot = false;
+        if (!mSecurityInfo ||
+            NS_FAILED(mSecurityInfo->GetIsBuiltCertChainRootBuiltInRoot(
+                &builtInRoot)) ||
+            !builtInRoot) {
+          LOG_DICTIONARIES(
+              ("Not storing dictionary for %s: cert chain root is not "
+               "built-in [this=%p]",
+               mSpec.get(), this));
+          dictionary.Truncate();
+        }
+      }
       if (!dictionary.IsEmpty()) {
         if (!ParseDictionary(mCacheEntry, mResponseHead.get(), true)) {
           LOG_DICTIONARIES(("Failed to parse use-as-dictionary"));

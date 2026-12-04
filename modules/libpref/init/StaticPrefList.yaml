@@ -18128,6 +18128,15 @@
   value: true
   mirror: always
 
+# Only store compression dictionaries received over connections whose
+# certificate chain ends in a built-in root (or to loopback hosts).  TLS
+# intercepting middleboxes may strip dcb/dcz from Accept-Encoding or mangle
+# dictionary-compressed responses.
+- name: network.http.dictionaries.require_built_in_root
+  type: RelaxedAtomicBool
+  value: true
+  mirror: always
+
 # Whether to collect telemetry about Akamai responses and Akamai WAF blocks.
 - name: network.http.akamai_waf_telemetry.enabled
   type: RelaxedAtomicBool

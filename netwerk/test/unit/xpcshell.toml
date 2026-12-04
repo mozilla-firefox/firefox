@@ -662,6 +662,8 @@ skip-if = [
 
 ["test_defaultURI.js"]
 
+["test_dictionary_built_in_root.js"]
+
 ["test_dictionary_compression_dcb.js"]
 
 ["test_dictionary_oa_isolation.js"]
