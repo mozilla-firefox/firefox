@@ -6,14 +6,31 @@
 const { WidgetsController } = ChromeUtils.importESModule(
   "moz-src:///browser/components/widgets/WidgetsController.sys.mjs"
 );
+const { MockEngineManager } = ChromeUtils.importESModule(
+  "resource://testing-common/AIWindowTestUtils.sys.mjs"
+);
 const { MockRegistrar } = ChromeUtils.importESModule(
   "resource://testing-common/MockRegistrar.sys.mjs"
 );
 const { PURPOSES } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/models/Utils.sys.mjs"
 );
+const { openAIEngine } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/aiwindow/models/openAIEngine.sys.mjs"
+);
+const { GeneratedWidgetsProvider } = ChromeUtils.importESModule(
+  "moz-src:///toolkit/components/widgets/GeneratedWidgetsProvider.sys.mjs"
+);
 
+const PROVIDER_PREF = "extensions.widgets.generated.enabled";
 const PROMPT = "weather in Paris";
+const FILES = {
+  "manifest.json": JSON.stringify({
+    manifest_version: 3,
+    name: "Test weather",
+  }),
+  "widget.html": "<!doctype html>",
+};
 
 const gShown = [];
 let gL10n;
@@ -23,7 +40,15 @@ let controller;
 add_setup(async function () {
   await mockAuthentication();
   setSignedIn(true);
-  ({ mockEngine } = await mockWidgetCreation());
+  mockEngine = new MockEngineManager();
+  let build = sinon.stub(openAIEngine, "build").callsFake(options =>
+    build.wrappedMethod.call(openAIEngine, {
+      ...options,
+      purpose: PURPOSES.WIDGET_GENERATION,
+    })
+  );
+  await setGeneratorRecords();
+  await SpecialPowers.pushPrefEnv({ set: [[PROVIDER_PREF, true]] });
 
   let service = {
     QueryInterface: ChromeUtils.generateQI(["nsIAlertsService"]),
@@ -38,7 +63,14 @@ add_setup(async function () {
   gL10n = new Localization(["preview/widgets.ftl"]);
   controller = new WidgetsController({ addController() {} });
 
-  registerCleanupFunction(() => {
+  registerCleanupFunction(async () => {
+    for (let addon of await GeneratedWidgetsProvider.getAddonsByTypes([
+      "generatedwidget",
+    ])) {
+      await GeneratedWidgetsProvider.uninstall(addon.id);
+    }
+    build.restore();
+    await mockEngine.cleanupMocks();
     WidgetsController.lastFailure.clear();
     Services.prefs.clearUserPref("browser.widgets.studio.order");
     Services.prefs.clearUserPref(
@@ -56,7 +88,7 @@ async function startCreation() {
 }
 
 async function succeed(c) {
-  c.respond(simulateWriteFileResponse(WIDGET_FILES));
+  c.respond(simulateWriteFileResponse(FILES));
   await mockEngine.respondTo({
     purpose: PURPOSES.WIDGET_GENERATION,
     response: "Done.",

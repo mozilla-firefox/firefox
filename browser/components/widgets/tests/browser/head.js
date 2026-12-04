@@ -150,59 +150,6 @@ async function setGeneratorRecords(records = [GENERATOR_RECORD]) {
   registerCleanupFunction(() => client.db.clear());
 }
 
-const WIDGET_FILES = {
-  "manifest.json": JSON.stringify({
-    manifest_version: 3,
-    name: "Test weather",
-  }),
-  "widget.html": "<!doctype html>",
-};
-
-/**
- * Mocks the model that generates widgets and turns on generated widgets. At
- * cleanup, uninstalls every generated widget.
- *
- * @returns {Promise<{mockEngine: MockEngineManager, build: object}>} the mock
- *   engine and the sinon stub on openAIEngine.build
- */
-async function mockWidgetCreation() {
-  let { MockEngineManager } = ChromeUtils.importESModule(
-    "resource://testing-common/AIWindowTestUtils.sys.mjs"
-  );
-  let { PURPOSES } = ChromeUtils.importESModule(
-    "moz-src:///browser/components/aiwindow/models/Utils.sys.mjs"
-  );
-  let { openAIEngine } = ChromeUtils.importESModule(
-    "moz-src:///browser/components/aiwindow/models/openAIEngine.sys.mjs"
-  );
-  let { GeneratedWidgetsProvider } = ChromeUtils.importESModule(
-    "moz-src:///toolkit/components/widgets/GeneratedWidgetsProvider.sys.mjs"
-  );
-  let mockEngine = new MockEngineManager();
-  // The widget-generation service takes no `purpose`. MockEngineManager finds
-  // engines by purpose, so this stub adds one.
-  let build = sinon.stub(openAIEngine, "build").callsFake(options =>
-    build.wrappedMethod.call(openAIEngine, {
-      ...options,
-      purpose: PURPOSES.WIDGET_GENERATION,
-    })
-  );
-  await setGeneratorRecords();
-  await SpecialPowers.pushPrefEnv({
-    set: [["extensions.widgets.generated.enabled", true]],
-  });
-  registerCleanupFunction(async () => {
-    for (let addon of await GeneratedWidgetsProvider.getAddonsByTypes([
-      "generatedwidget",
-    ])) {
-      await GeneratedWidgetsProvider.uninstall(addon.id);
-    }
-    build.restore();
-    await mockEngine.cleanupMocks();
-  });
-  return { mockEngine, build };
-}
-
 /**
  * Builds a model reply that calls write_file once for each file.
  *

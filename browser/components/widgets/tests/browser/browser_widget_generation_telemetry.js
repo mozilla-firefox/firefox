@@ -9,11 +9,25 @@ const { WidgetCreator } = ChromeUtils.importESModule(
 const { GeneratedWidgetsProvider } = ChromeUtils.importESModule(
   "moz-src:///toolkit/components/widgets/GeneratedWidgetsProvider.sys.mjs"
 );
+const { MockEngineManager } = ChromeUtils.importESModule(
+  "resource://testing-common/AIWindowTestUtils.sys.mjs"
+);
 const { PURPOSES } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/models/Utils.sys.mjs"
 );
+const { openAIEngine } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/aiwindow/models/openAIEngine.sys.mjs"
+);
 
 const PROMPT = "weather in Paris";
+
+const FILES = {
+  "manifest.json": JSON.stringify({
+    manifest_version: 3,
+    name: "Test weather",
+  }),
+  "widget.html": "<!doctype html>",
+};
 
 const FIRST_USAGE = {
   prompt_tokens: 100,
@@ -36,7 +50,24 @@ const RECORD_EXTRA = {
 let mockEngine;
 
 add_setup(async function () {
-  ({ mockEngine } = await mockWidgetCreation());
+  mockEngine = new MockEngineManager();
+  let build = sinon.stub(openAIEngine, "build").callsFake(options =>
+    build.wrappedMethod.call(openAIEngine, {
+      ...options,
+      purpose: PURPOSES.WIDGET_GENERATION,
+    })
+  );
+  await setGeneratorRecords();
+
+  registerCleanupFunction(async () => {
+    for (let addon of await GeneratedWidgetsProvider.getAddonsByTypes([
+      "generatedwidget",
+    ])) {
+      await GeneratedWidgetsProvider.uninstall(addon.id);
+    }
+    build.restore();
+    await mockEngine.cleanupMocks();
+  });
 });
 
 async function answer(...responses) {
@@ -52,7 +83,7 @@ function captureRequest() {
   return mockEngine.captureRequest({ purpose: PURPOSES.WIDGET_GENERATION });
 }
 
-function writeFiles(usage, files = WIDGET_FILES) {
+function writeFiles(usage, files = FILES) {
   return { ...simulateWriteFileResponse(files), usage };
 }
 
@@ -151,9 +182,7 @@ add_task(async function test_a_missing_page_records_generation() {
   Services.fog.testResetFOG();
   let creating = WidgetCreator.create({ prompt: PROMPT });
   await answer(
-    writeFiles(FIRST_USAGE, {
-      "manifest.json": WIDGET_FILES["manifest.json"],
-    }),
+    writeFiles(FIRST_USAGE, { "manifest.json": FILES["manifest.json"] }),
     done(SECOND_USAGE)
   );
   await Assert.rejects(

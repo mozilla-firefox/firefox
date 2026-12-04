@@ -6,8 +6,14 @@
 const { CREATION_ERRORS, WidgetCreator } = ChromeUtils.importESModule(
   "moz-src:///browser/components/widgets/WidgetCreator.sys.mjs"
 );
+const { MockEngineManager } = ChromeUtils.importESModule(
+  "resource://testing-common/AIWindowTestUtils.sys.mjs"
+);
 const { PURPOSES } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/models/Utils.sys.mjs"
+);
+const { openAIEngine } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/aiwindow/models/openAIEngine.sys.mjs"
 );
 const { GeneratedWidgetsProvider } = ChromeUtils.importESModule(
   "moz-src:///toolkit/components/widgets/GeneratedWidgetsProvider.sys.mjs"
@@ -25,15 +31,41 @@ const OTHER_PROMPT = "tides in Brest";
 const STORED_PROMPT = "sunrise in Lyon";
 const EDITED_PROMPT = "sunset in Lyon";
 
+const FILES = {
+  "manifest.json": JSON.stringify({
+    manifest_version: 3,
+    name: "Test weather",
+  }),
+  "widget.html": "<!doctype html>",
+};
+
 let mockEngine;
 let createSpy;
 
 add_setup(async function () {
   await mockAuthentication();
   setSignedIn(true);
-  ({ mockEngine } = await mockWidgetCreation());
+  mockEngine = new MockEngineManager();
+  let build = sinon.stub(openAIEngine, "build").callsFake(options =>
+    build.wrappedMethod.call(openAIEngine, {
+      ...options,
+      purpose: PURPOSES.WIDGET_GENERATION,
+    })
+  );
+  await setGeneratorRecords();
   createSpy = sinon.spy(WidgetCreator, "create");
-  registerCleanupFunction(() => createSpy.restore());
+  await SpecialPowers.pushPrefEnv({ set: [[PROVIDER_PREF, true]] });
+
+  registerCleanupFunction(async () => {
+    for (let addon of await GeneratedWidgetsProvider.getAddonsByTypes([
+      "generatedwidget",
+    ])) {
+      await GeneratedWidgetsProvider.uninstall(addon.id);
+    }
+    build.restore();
+    createSpy.restore();
+    await mockEngine.cleanupMocks();
+  });
 });
 
 function waitForComposerFocus(panel) {
@@ -66,14 +98,14 @@ async function submitPrompt(panel) {
 }
 
 /**
- * Answers a generation's model request with WIDGET_FILES and waits for the
- * widget to install.
+ * Answers a generation's model request with FILES and waits for the widget to
+ * install.
  *
  * @param {{respond: Function, run: Promise}} submitted - from submitPrompt
  * @returns {Promise<object>} the installed widget's add-on
  */
 async function finishCreation({ respond, run }) {
-  respond(simulateWriteFileResponse(WIDGET_FILES));
+  respond(simulateWriteFileResponse(FILES));
   await mockEngine.respondTo({
     purpose: PURPOSES.WIDGET_GENERATION,
     response: "Done.",
