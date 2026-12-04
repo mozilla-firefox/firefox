@@ -363,6 +363,7 @@ void LCovSource::writeScript(JSScript* script, const char* scriptName) {
           caseId++;
         }
       }
+      branchId++;
     }
   }
 
