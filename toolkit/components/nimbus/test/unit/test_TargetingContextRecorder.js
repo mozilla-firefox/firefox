@@ -2,6 +2,10 @@
  * http://creativecommons.org/publicdomain/zero/1.0/
  */
 
+const { ASRouterTargeting } = ChromeUtils.importESModule(
+  "resource:///modules/asrouter/ASRouterTargeting.sys.mjs"
+);
+
 const { NewTabUtils } = ChromeUtils.importESModule(
   "resource://gre/modules/NewTabUtils.sys.mjs"
 );
@@ -48,6 +52,10 @@ async function setupTest({ ...args } = {}) {
   });
 
   Services.locale = mockLocaleService;
+
+  ctx.sandbox
+    .stub(ASRouterTargeting.Environment, "newtabAddonVersion")
+    .get(() => "148.0.0");
 
   return {
     ...ctx,
@@ -166,6 +174,63 @@ add_task(async function testAttributeTransforms() {
       `Attribute ${attribute} has a callable transform`
     );
   }
+});
+
+add_task(async function testNewtabAddonVersion() {
+  const { cleanup } = await setupTest();
+
+  await GleanPings.nimbusTargetingContext.testSubmission(() => {
+    assertRecordingFailures();
+    Assert.equal(
+      Glean.nimbusTargetingContext.newtabAddonVersion.testGetValue(),
+      "148.0.0"
+    );
+  }, recordTargetingContextAndSubmit);
+
+  await cleanup();
+});
+
+add_task(async function testNewtabSettings() {
+  const { cleanup, sandbox } = await setupTest();
+
+  sandbox.stub(ASRouterTargeting.Environment, "newtabSettings").get(() => ({
+    isWebExt: false,
+    isCustomUrl: false,
+    isDefault: true,
+    url: "about:newtab",
+    host: "newtab",
+  }));
+
+  await GleanPings.nimbusTargetingContext.testSubmission(() => {
+    assertRecordingFailures();
+    Assert.deepEqual(
+      Glean.nimbusTargetingContext.newtabSettings.testGetValue(),
+      { isCustomUrl: false, isDefault: true, isWebExt: false },
+      "url and host are not recorded"
+    );
+  }, recordTargetingContextAndSubmit);
+
+  await cleanup();
+});
+
+add_task(async function testSearchEngines() {
+  const { cleanup, sandbox } = await setupTest();
+
+  sandbox.stub(ASRouterTargeting.Environment, "searchEngines").get(() => ({
+    installed: ["google", "bing"],
+    current: "google",
+  }));
+
+  await GleanPings.nimbusTargetingContext.testSubmission(() => {
+    assertRecordingFailures();
+    Assert.deepEqual(
+      Glean.nimbusTargetingContext.searchEngines.testGetValue(),
+      { current: "google" },
+      "the installed engines are not recorded"
+    );
+  }, recordTargetingContextAndSubmit);
+
+  await cleanup();
 });
 
 add_task(async function testForgetButtonAreaType() {

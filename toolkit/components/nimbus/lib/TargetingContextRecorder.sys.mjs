@@ -157,6 +157,8 @@ export const ATTRIBUTE_TRANSFORMS = Object.freeze({
   launchOnLoginEnabled: typeAssertions.boolean,
   locale: typeAssertions.string,
   memoryMB: typeAssertions.quantity,
+  newtabAddonVersion: typeAssertions.string,
+  newtabSettings: pick("isCustomUrl", "isDefault", "isWebExt"),
   os: pick(
     "isLinux",
     "isMac",
@@ -170,6 +172,7 @@ export const ATTRIBUTE_TRANSFORMS = Object.freeze({
   profileGroupProfileCount: typeAssertions.quantity,
   profileLastUse: typeAssertions.quantity,
   region: typeAssertions.string,
+  searchEngines: pick("current"),
   totalBookmarksCount: typeAssertions.quantity,
   userMonthlyActivity: userMonthlyActivity =>
     userMonthlyActivity.map(([numberOfURLsVisited, date]) => ({
