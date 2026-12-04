@@ -3998,6 +3998,8 @@ pref("browser.settings-redesign.enabled", true, locked);
 // Permissions and data. Not part of the settings-redesign section scheme, since
 // those are all enabled by browser.settings-redesign.enabled being true.
 pref("browser.preferences.notifications-section.enabled", false);
+// Offers "When Firefox is open" per site, once closed-browser delivery supports it.
+pref("browser.preferences.notifications-section.when-open.enabled", false);
 
 // A preference that will be locked to reflect whether this build has support
 // for XDG Config Home handling. Mostly used to be able to keep tests around
