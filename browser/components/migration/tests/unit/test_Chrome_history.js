@@ -7,6 +7,10 @@ const { ChromeMigrationUtils } = ChromeUtils.importESModule(
   "moz-src:///browser/components/migration/ChromeMigrationUtils.sys.mjs"
 );
 
+const { sinon } = ChromeUtils.importESModule(
+  "resource://testing-common/Sinon.sys.mjs"
+);
+
 const DAY_MS = 24 * 60 * 60 * 1000;
 const NOW = Date.now();
 const PAGE_TRANSITION_CHAIN_START = 0x10000000;
@@ -509,5 +513,49 @@ add_task(async function test_import_visits_limit() {
         transition: LINK,
       }))
     );
+  }
+});
+
+add_task(async function test_import_without_improvements() {
+  await setupHistoryFile();
+  let sandbox = sinon.createSandbox();
+  sandbox.stub(MigrationUtils, "importImprovementsEnabled").get(() => false);
+  try {
+    await PlacesUtils.history.clear();
+    await populateHistoryDB([
+      {
+        url: "https://typed-before.example/",
+        typedCount: 3,
+        visits: [
+          { daysAgo: 1, transition: 0 }, // LINK
+          { daysAgo: 2, transition: 1 }, // TYPED
+          { daysAgo: 3, transition: 1 },
+        ],
+      },
+      {
+        url: "https://never-typed.example/",
+        visits: [
+          { daysAgo: 1, transition: 8 }, // RELOAD
+          { daysAgo: 2, transition: 2 }, // AUTO_BOOKMARK
+        ],
+      },
+    ]);
+
+    let migrator = await MigrationUtils.getMigrator("chrome");
+    await promiseMigration(
+      migrator,
+      MigrationUtils.resourceTypes.HISTORY,
+      PROFILE
+    );
+
+    const { LINK, TYPED } = PlacesUtils.history.TRANSITIONS;
+    await assertVisits("https://typed-before.example/", [
+      { daysAgo: 1, transition: TYPED },
+    ]);
+    await assertVisits("https://never-typed.example/", [
+      { daysAgo: 1, transition: LINK },
+    ]);
+  } finally {
+    sandbox.restore();
   }
 });

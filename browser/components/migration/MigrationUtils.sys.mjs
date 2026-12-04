@@ -1316,9 +1316,15 @@ class MigrationUtils {
    * more wouldn't change it.
    *
    * @param {string} prefName
-   * @returns {number} A value between 1 and numSampledVisits.
+   * @param {number} limitWithoutImprovements
+   *   Returned when importImprovementsEnabled is false.
+   * @returns {number} A value between 1 and numSampledVisits, or
+   *   limitWithoutImprovements.
    */
-  getHistoryVisitLimit(prefName) {
+  getHistoryVisitLimit(prefName, limitWithoutImprovements) {
+    if (!this.importImprovementsEnabled) {
+      return limitWithoutImprovements;
+    }
     return Math.max(
       1,
       Math.min(

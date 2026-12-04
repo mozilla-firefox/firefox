@@ -377,6 +377,47 @@ add_task(async function test_import_visits_limit() {
   }
 });
 
+add_task(async function test_import_without_improvements() {
+  let sandbox = sinon.createSandbox();
+  sandbox.stub(MigrationUtils, "importImprovementsEnabled").get(() => false);
+  // The cached history resource chose its visit filter when it was built.
+  let migrator = await MigrationUtils.getMigrator("safari");
+  migrator._resourcesByProfile = null;
+  try {
+    await PlacesUtils.history.clear();
+    await populateHistoryDB([
+      {
+        url: "https://visits.example/",
+        visits: Array.from({ length: 15 }, (_, i) => ({ daysAgo: i + 1 })),
+      },
+      {
+        url: "https://mixed.example/",
+        visits: [
+          { daysAgo: 1, score: 0 },
+          { daysAgo: 2, failed: true },
+          { daysAgo: 4 },
+          { daysAgo: 200 },
+        ],
+      },
+      {
+        url: "http://mixed.example/",
+        visits: [{ daysAgo: 3, redirectsTo: "https://mixed.example/" }],
+      },
+    ]);
+    await migrateHistory();
+
+    await assertVisits(
+      "https://visits.example/",
+      Array.from({ length: 15 }, (_, i) => i + 1)
+    );
+    await assertVisits("https://mixed.example/", [1, 2, 4]);
+    await assertVisits("http://mixed.example/", [3]);
+  } finally {
+    sandbox.restore();
+    migrator._resourcesByProfile = null;
+  }
+});
+
 add_task(async function test_import_history_limit() {
   registerCleanupFunction(() => {
     Services.prefs.clearUserPref("browser.migrate.safari.history.limit");
