@@ -82,6 +82,7 @@ void Http3ConnectUDPStream::FlushIncomingDatagrams() {
 bool Http3ConnectUDPStream::OnActivated() {
   LOG(("Http3ConnectUDPStream::OnActivated %p", this));
   mSession->FinishTunnelSetup(mTransaction);
+  OnOutgoingDatagramSpaceAvailable();
   return false;
 }
 
@@ -228,10 +229,20 @@ NS_IMETHODIMP Http3ConnectUDPStream::SendWithAddress(
     uint32_t* _retval) {
   LOG(("Http3ConnectUDPStream::SendWithAddress %p mSendState=%d length=%d",
        this, static_cast<uint32_t>(mSendState), length));
-  if (mSendState != PROCESSING_DATAGRAM) {
+  if (mSendState == SEND_DONE) {
+    // The tunnel is gone, so nothing can carry the datagram.
     return NS_ERROR_NOT_AVAILABLE;
   }
   if (mDatagramSendingPaused) {
+    return NS_BASE_STREAM_WOULD_BLOCK;
+  }
+
+  // neqo refuses datagrams until the proxy's response has arrived, and
+  // Http3Session::ProcessOutput treats that failure as fatal for the inner
+  // connection. Pause it instead; OnActivated resumes it.
+  if (mRecvState == BEFORE_HEADERS || mRecvState == READING_HEADERS ||
+      mRecvState == READING_INTERIM_HEADERS) {
+    mDatagramSendingPaused = true;
     return NS_BASE_STREAM_WOULD_BLOCK;
   }
 
