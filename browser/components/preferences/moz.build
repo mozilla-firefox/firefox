@@ -39,5 +39,7 @@ if CONFIG["MOZ_UPDATE_AGENT"]:
 
 JAR_MANIFESTS += ["jar.mn"]
 
+MOZ_SRC_FILES += ["NotificationPermissionsCleanup.sys.mjs"]
+
 with Files("**"):
     BUG_COMPONENT = ("Firefox", "Settings UI")
