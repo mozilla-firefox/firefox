@@ -9,6 +9,7 @@ sqlite3_backup_finish
 sqlite3_backup_init
 sqlite3_backup_step
 sqlite3_bind_blob
+sqlite3_bind_blob64
 sqlite3_bind_double
 sqlite3_bind_int
 sqlite3_bind_int64
@@ -18,8 +19,10 @@ sqlite3_bind_parameter_index
 sqlite3_bind_parameter_name
 sqlite3_bind_text
 sqlite3_bind_text16
+sqlite3_bind_text64
 sqlite3_bind_value
 sqlite3_bind_zeroblob
+sqlite3_bind_zeroblob64
 sqlite3_busy_handler
 sqlite3_busy_timeout
 sqlite3_cancel_auto_extension
@@ -91,6 +94,7 @@ sqlite3_get_table
 sqlite3_initialize
 sqlite3_interrupt
 sqlite3_is_interrupted
+sqlite3_keyword_check
 sqlite3_last_insert_rowid
 sqlite3_libversion
 sqlite3_libversion_number
