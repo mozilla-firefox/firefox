@@ -12,6 +12,7 @@
 
 #include <vector>
 
+#include "CFTypeRefPtr.h"
 #include "mozilla/Atomics.h"
 #include "mozilla/Mutex.h"
 #include "mozilla/Sprintf.h"
@@ -102,7 +103,7 @@ class Gamepad {
     axes.Clear();
     mHandle = GamepadHandle{};
   }
-  void init(IOHIDDeviceRef device, bool defaultRemapper);
+  bool init(IOHIDDeviceRef device, bool defaultRemapper);
   void ReportChanged(uint8_t* report, CFIndex report_length);
 
   size_t numButtons() { return buttons.Length(); }
@@ -128,16 +129,20 @@ class Gamepad {
   UniquePtr<GamepadInputReportContext> mInputReportContext;
 };
 
-void Gamepad::init(IOHIDDeviceRef aDevice, bool aDefaultRemapper) {
+bool Gamepad::init(IOHIDDeviceRef aDevice, bool aDefaultRemapper) {
   clear();
-  mDevice = aDevice;
 
-  CFArrayRef elements =
-      IOHIDDeviceCopyMatchingElements(aDevice, nullptr, kIOHIDOptionsTypeNone);
-  CFIndex n = CFArrayGetCount(elements);
+  auto elements = CFTypeRefPtr<CFArrayRef>::WrapUnderCreateRule(
+      IOHIDDeviceCopyMatchingElements(aDevice, nullptr, kIOHIDOptionsTypeNone));
+  if (!elements) {
+    return false;
+  }
+
+  mDevice = aDevice;
+  CFIndex n = CFArrayGetCount(elements.get());
   for (CFIndex i = 0; i < n; i++) {
     IOHIDElementRef element =
-        (IOHIDElementRef)CFArrayGetValueAtIndex(elements, i);
+        (IOHIDElementRef)CFArrayGetValueAtIndex(elements.get(), i);
     uint32_t usagePage = IOHIDElementGetUsagePage(element);
     uint32_t usage = IOHIDElementGetUsage(element);
 
@@ -192,6 +197,8 @@ void Gamepad::init(IOHIDDeviceRef aDevice, bool aDefaultRemapper) {
       // TODO: handle other usage pages
     }
   }
+
+  return true;
 }
 
 // This service is created and destroyed in Background thread while
@@ -340,7 +347,9 @@ void DarwinGamepadService::DeviceAdded(IOHIDDeviceRef device) {
   RefPtr<GamepadRemapper> remapper =
       GetGamepadRemapper(vendorId, productId, defaultRemapper);
   MOZ_ASSERT(remapper);
-  mGamepads[slot].init(device, defaultRemapper);
+  if (!mGamepads[slot].init(device, defaultRemapper)) {
+    return;
+  }
 
   remapper->SetAxisCount(mGamepads[slot].numAxes());
   remapper->SetButtonCount(mGamepads[slot].numButtons());
