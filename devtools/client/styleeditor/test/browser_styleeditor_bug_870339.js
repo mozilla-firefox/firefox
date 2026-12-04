@@ -46,4 +46,10 @@ add_task(async function () {
       }
     });
   });
+
+  // The style sheet text is only fetched once its editor gets selected, so
+  // wait for it in order to avoid closing the tab while the request is pending.
+  info("Wait for the selected editor to load its source");
+  await ui.editors[0].getSourceEditor();
+  ok(ui.editors[0].sourceEditor, "The style sheet source is loaded");
 });
