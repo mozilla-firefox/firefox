@@ -1062,7 +1062,7 @@ urlbar-group-quickactions =
 # Variables
 #  $engine (String): the name of the search engine used to search.
 urlbar-group-recent-searches =
-  .label = Recent Searches
+  .label = Recent searches
 
 # A label shown above the Shortcuts aka Top Sites group in the urlbar results
 # if there's another result before that group. This should be consistent with
