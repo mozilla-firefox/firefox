@@ -1636,7 +1636,7 @@ prefs = ["network.auth.force-generic-ntlm=true"]
 ["test_progress.js"]
 
 ["test_progress_no_proxy_and_proxy.js"]
-run-sequentially = ["true"] # node server exceptions dont replay well
+requesttimeoutfactor = 2 # 3 MB responses through many server and proxy combinations
 skip-if = [
   "os == 'android' && os_version == '14' && arch == 'x86_64'", # Bug 1982955
   "os == 'win' && os_version == '10.2009' && arch == 'x86_64'",

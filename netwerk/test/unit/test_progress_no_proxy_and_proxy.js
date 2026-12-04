@@ -68,7 +68,11 @@ ProgressCallback.prototype = {
     this._got_onstartrequest = true;
     this._last_callback_handled = TYPE_ONSTARTREQUEST;
 
-    this._listener = new ChannelListener(checkRequest, request);
+    this._listener = new ChannelListener(
+      checkRequest,
+      request,
+      CL_IGNORE_DELAYS
+    );
     this._listener.onStartRequest(request);
   },
 
