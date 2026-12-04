@@ -109,6 +109,7 @@ async function http3_setup_tests(http3version, reload) {
   addCertFromFile(certdb, "../unit/http2-ca.pem", "CTu,u,u");
 
   await setup_altsvc("https://foo.example.com/", h3Route, http3version);
+  return h3Port;
 }
 
 function makeChan(uri) {

@@ -21,11 +21,10 @@ registerCleanupFunction(async () => {
 });
 
 add_task(async function setup() {
-  await http3_setup_tests("h3");
-
-  h3Port = Services.env.get("MOZHTTP3_PORT");
-  Assert.notEqual(h3Port, null);
-  Assert.notEqual(h3Port, "");
+  // The server keeps only the last received datagram for
+  // /get_webtransport_datagram, so on a shared server another test sending
+  // a WebTransport datagram in parallel could overwrite or take it.
+  h3Port = await http3_setup_tests("h3", true);
   host = "foo.example.com:" + h3Port;
 });
 
