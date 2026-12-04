@@ -15790,6 +15790,12 @@
   value: false
   mirror: always
 
+# When true, file: and jar: URLs can't load paths under /proc.
+- name: network.file.block_proc.enabled
+  type: RelaxedAtomicBool
+  value: true
+  mirror: always
+
 # Indicates whether the `fetchpriority` attribute for elements which support it
 # (e.g. `<script>`) is enabled.
 - name: network.fetchpriority.enabled

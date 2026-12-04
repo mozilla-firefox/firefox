@@ -790,6 +790,9 @@ skip-if = [
   "os == 'win' && msix",
 ]
 
+["test_file_proc.js"]
+run-if = ["os == 'linux'"]
+
 ["test_file_protocol.js"]
 
 ["test_file_root.js"]
