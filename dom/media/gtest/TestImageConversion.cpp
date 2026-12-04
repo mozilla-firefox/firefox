@@ -2,6 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
+#include <algorithm>
 #include <array>
 #include <iterator>
 #include <memory>
@@ -318,13 +319,15 @@ static bool CountingFits(const IntSize& aSize) {
   return kCountingFirst + aSize.width * aSize.height - 1 <= UINT8_MAX;
 }
 
+// Whether Cb and Cr share one plane, and which comes first in each pair.
+enum class Interleaved { None, CbFirst, CrFirst };
+
 // The plane layout of a YUV ImagePixelFormat.
 struct YUVLayout {
   ChromaSubsampling mSubsampling = ChromaSubsampling::HALF_WIDTH_AND_HEIGHT;
   ColorDepth mDepth = ColorDepth::COLOR_8;
   bool mAlpha = false;
-  // Cb and Cr share one plane, Cb first.
-  bool mInterleaved = false;
+  Interleaved mInterleaved = Interleaved::None;
 };
 
 // The layout of each format that CreatePatternedYUVImage builds, or Nothing().
@@ -343,17 +346,24 @@ static Maybe<YUVLayout> YUVLayoutOf(ImagePixelFormat aFormat) {
     case ImagePixelFormat::I444:
       return Some(YUVLayout{.mSubsampling = ChromaSubsampling::FULL});
     case ImagePixelFormat::NV12:
-      return Some(YUVLayout{.mInterleaved = true});
+      return Some(YUVLayout{.mInterleaved = Interleaved::CbFirst});
+    case ImagePixelFormat::NV21:
+      return Some(YUVLayout{.mInterleaved = Interleaved::CrFirst});
     default:
       return Nothing();
   }
 }
 
 // A YUV image of aFormat with counting planes of aSize, so every sample of a
-// plane differs. The picture is aPicture, which must lie within the
-// planes.
+// plane differs. The Cr plane counts down where the others count up, so Cb and
+// Cr differ at every sample when the chroma planes have an even number of
+// samples. Formats that share a subsampling and depth hold the same samples
+// whether their chroma is planar or interleaved. The picture is aPicture, which
+// must lie within the planes.
 static already_AddRefed<Image> CreatePatternedYUVImage(
-    const IntSize& aSize, ImagePixelFormat aFormat, const IntRect& aPicture) {
+    const IntSize& aSize, ImagePixelFormat aFormat, const IntRect& aPicture,
+    YUVColorSpace aColorSpace = YUVColorSpace::BT601,
+    ColorRange aColorRange = ColorRange::LIMITED) {
   MOZ_ASSERT(!aPicture.IsEmpty());
   MOZ_ASSERT(IntRect(IntPoint(), aSize).Contains(aPicture));
   const Maybe<YUVLayout> layout = YUVLayoutOf(aFormat);
@@ -370,12 +380,16 @@ static already_AddRefed<Image> CreatePatternedYUVImage(
       mozilla::gfx::BitDepthForColorDepth(layout->mDepth) -
       mozilla::gfx::BitDepthForColorDepth(ColorDepth::COLOR_8);
   const auto fillPlane = [&](uint8_t* aPlane, const IntSize& aPlaneSize,
-                             int32_t aStride) {
+                             int32_t aStride, bool aCountDown = false) {
     MOZ_RELEASE_ASSERT(CountingFits(aPlaneSize));
     for (int32_t row = 0; row < aPlaneSize.height; ++row) {
       uint8_t* line = aPlane + row * aStride;
       for (int32_t col = 0; col < aPlaneSize.width; ++col) {
-        const int32_t value = CountingValue(aPlaneSize.width, col, row);
+        const int32_t value =
+            aCountDown
+                ? CountingValue(aPlaneSize.width, aPlaneSize.width - 1 - col,
+                                aPlaneSize.height - 1 - row)
+                : CountingValue(aPlaneSize.width, col, row);
         if (layout->mDepth == ColorDepth::COLOR_8) {
           line[col] = static_cast<uint8_t>(value);
         } else {
@@ -399,24 +413,43 @@ static already_AddRefed<Image> CreatePatternedYUVImage(
   data.mYStride = yStride;
   data.mChromaSubsampling = layout->mSubsampling;
   data.mColorDepth = layout->mDepth;
-  data.mYUVColorSpace = YUVColorSpace::BT601;
+  data.mYUVColorSpace = aColorSpace;
+  data.mColorRange = aColorRange;
 
-  if (layout->mInterleaved) {
+  nsTArray<uint8_t> cb;
+  nsTArray<uint8_t> cr;
+  cb.SetLength(size_t(chromaStride) * chromaSize.height);
+  cr.SetLength(size_t(chromaStride) * chromaSize.height);
+  fillPlane(cb.Elements(), chromaSize, chromaStride);
+  fillPlane(cr.Elements(), chromaSize, chromaStride, /* aCountDown */ true);
+
+  if (layout->mInterleaved != Interleaved::None) {
+    MOZ_ASSERT(layout->mDepth == ColorDepth::COLOR_8);
+    const bool crFirst = layout->mInterleaved == Interleaved::CrFirst;
     // NVImage::SetData copies both planes from the luma pointer, so they share
     // one buffer.
     const size_t yLength = y.Length();
+    const int32_t uvStride = chromaStride * 2;
     nsTArray<uint8_t> planes;
-    planes.SetLength(yLength + size_t(chromaStride) * 2 * chromaSize.height);
+    planes.SetLength(yLength + size_t(uvStride) * chromaSize.height);
     memcpy(planes.Elements(), y.Elements(), yLength);
     uint8_t* uv = planes.Elements() + yLength;
-    fillPlane(uv, IntSize(chromaSize.width * 2, chromaSize.height),
-              chromaStride * 2);
+    const nsTArray<uint8_t>& first = crFirst ? cr : cb;
+    const nsTArray<uint8_t>& second = crFirst ? cb : cr;
+    for (int32_t row = 0; row < chromaSize.height; ++row) {
+      for (int32_t col = 0; col < chromaSize.width; ++col) {
+        const size_t src = size_t(row) * chromaStride + col;
+        const size_t dest = size_t(row) * uvStride + size_t(col) * 2;
+        uv[dest] = first[src];
+        uv[dest + 1] = second[src];
+      }
+    }
     data.mYChannel = planes.Elements();
-    data.mCbChannel = uv;
-    data.mCrChannel = uv + 1;
+    data.mCbChannel = uv + (crFirst ? 1 : 0);
+    data.mCrChannel = uv + (crFirst ? 0 : 1);
     data.mCbSkip = 1;
     data.mCrSkip = 1;
-    data.mCbCrStride = chromaStride * 2;
+    data.mCbCrStride = uvStride;
     RefPtr<NVImage> image = new NVImage();
     if (NS_FAILED(image->SetData(data))) {
       return nullptr;
@@ -424,12 +457,6 @@ static already_AddRefed<Image> CreatePatternedYUVImage(
     return image.forget();
   }
 
-  nsTArray<uint8_t> cb;
-  nsTArray<uint8_t> cr;
-  cb.SetLength(size_t(chromaStride) * chromaSize.height);
-  cr.SetLength(size_t(chromaStride) * chromaSize.height);
-  fillPlane(cb.Elements(), chromaSize, chromaStride);
-  fillPlane(cr.Elements(), chromaSize, chromaStride);
   data.mCbChannel = cb.Elements();
   data.mCrChannel = cr.Elements();
   data.mCbCrStride = chromaStride;
@@ -523,21 +550,35 @@ static void ExpectSubRegionsMatchFullConversion(
   }
 }
 
+// The sizes of the images whose regions the sub-region tests convert, one with
+// even and one with odd dimensions.
+static const IntSize kEvenRegionsImageSize(12, 10);
+static const IntSize kOddRegionsImageSize(11, 9);
+
+// The whole of an image of aSize, regions at even and odd offsets with even and
+// odd sizes, and the bottom-right corner. Only the first and last follow the
+// image size, so that the others keep their offsets and sizes; aSize must hold
+// them, as both sizes above do.
+static std::array<IntRect, 6> RegionsIn(const IntSize& aSize) {
+  const std::array<IntRect, 6> regions = {
+      IntRect(IntPoint(), aSize),
+      IntRect(2, 2, 6, 4),
+      IntRect(3, 2, 6, 4),
+      IntRect(2, 3, 6, 4),
+      IntRect(3, 3, 5, 5),
+      IntRect(aSize.width - 5, aSize.height - 3, 5, 3)};
+  MOZ_ASSERT(std::all_of(regions.begin(), regions.end(),
+                         [&](const IntRect& aRegion) {
+                           return IntRect(IntPoint(), aSize).Contains(aRegion);
+                         }),
+             "The image must hold every region");
+  return regions;
+}
+
 TEST(MediaImageConversion, ConvertToRGBASubRegionMatchesFullConversion)
 {
-  const IntSize even(12, 10);
-  const IntSize odd(11, 9);
-  // The whole image, regions at even and odd offsets with even and odd sizes,
-  // and the bottom-right corner. Only the first and last follow the image size,
-  // so that the others keep their offsets and sizes.
-  const auto regionsIn = [](const IntSize& aSize) {
-    return std::array{IntRect(IntPoint(), aSize),
-                      IntRect(2, 2, 6, 4),
-                      IntRect(3, 2, 6, 4),
-                      IntRect(2, 3, 6, 4),
-                      IntRect(3, 3, 5, 5),
-                      IntRect(aSize.width - 5, aSize.height - 3, 5, 3)};
-  };
+  const IntSize& even = kEvenRegionsImageSize;
+  const IntSize& odd = kOddRegionsImageSize;
   const struct {
     ImagePixelFormat mFormat;
     IntSize mSize;
@@ -545,10 +586,11 @@ TEST(MediaImageConversion, ConvertToRGBASubRegionMatchesFullConversion)
       {ImagePixelFormat::I420, even},     {ImagePixelFormat::I420, odd},
       {ImagePixelFormat::I422, even},     {ImagePixelFormat::I444, even},
       {ImagePixelFormat::I420P10, even},  {ImagePixelFormat::I420A, even},
-      {ImagePixelFormat::I420AP10, even}, {ImagePixelFormat::NV12, even}};
+      {ImagePixelFormat::I420AP10, even}, {ImagePixelFormat::NV12, even},
+      {ImagePixelFormat::NV21, even}};
   for (const auto& yuv : yuvImages) {
     RefPtr<Image> image = CreatePatternedYUVImage(yuv.mSize, yuv.mFormat);
-    ExpectSubRegionsMatchFullConversion(image, regionsIn(yuv.mSize),
+    ExpectSubRegionsMatchFullConversion(image, RegionsIn(yuv.mSize),
                                         EnumValueToString(yuv.mFormat));
   }
   for (const SurfaceFormat format :
@@ -557,7 +599,60 @@ TEST(MediaImageConversion, ConvertToRGBASubRegionMatchesFullConversion)
         SurfaceFormat::A8R8G8B8, SurfaceFormat::X8R8G8B8}) {
     RefPtr<Image> surface = CreatePatternedSurfaceImage(even, even, format);
     const std::string name = mozilla::ToString(format) + " surface";
-    ExpectSubRegionsMatchFullConversion(surface, regionsIn(even), name.c_str());
+    ExpectSubRegionsMatchFullConversion(surface, RegionsIn(even), name.c_str());
+  }
+}
+
+// NV12 and NV21 hold the same samples as I420 with each Cb and Cr pair
+// interleaved in one plane, so every region of them converts to the same
+// pixels as that region of the planar image.
+TEST(MediaImageConversion, ConvertToRGBAInterleavedChromaMatchesPlanar)
+{
+  const struct {
+    YUVColorSpace mColorSpace;
+    ColorRange mColorRange;
+  } colorSpaces[] = {{YUVColorSpace::BT601, ColorRange::LIMITED},
+                     {YUVColorSpace::BT601, ColorRange::FULL},
+                     {YUVColorSpace::BT709, ColorRange::LIMITED},
+                     {YUVColorSpace::BT709, ColorRange::FULL},
+                     {YUVColorSpace::BT2020, ColorRange::LIMITED}};
+  for (const IntSize& size : {kEvenRegionsImageSize, kOddRegionsImageSize}) {
+    const IntRect whole(IntPoint(), size);
+    for (const auto& cs : colorSpaces) {
+      RefPtr<Image> planar = CreatePatternedYUVImage(
+          size, ImagePixelFormat::I420, whole, cs.mColorSpace, cs.mColorRange);
+      ASSERT_TRUE(!!planar);
+      for (const ImagePixelFormat interleavedFormat :
+           {ImagePixelFormat::NV12, ImagePixelFormat::NV21}) {
+        RefPtr<Image> interleaved = CreatePatternedYUVImage(
+            size, interleavedFormat, whole, cs.mColorSpace, cs.mColorRange);
+        ASSERT_TRUE(!!interleaved);
+        for (const SurfaceFormat destFormat :
+             {SurfaceFormat::B8G8R8A8, SurfaceFormat::B8G8R8X8,
+              SurfaceFormat::R8G8B8A8, SurfaceFormat::R8G8B8X8,
+              SurfaceFormat::A8R8G8B8, SurfaceFormat::X8R8G8B8}) {
+          for (const IntRect& rect : RegionsIn(size)) {
+            SCOPED_TRACE(testing::Message()
+                         << EnumValueToString(interleavedFormat) << ", size "
+                         << size << ", color space " << int(cs.mColorSpace)
+                         << ", " << cs.mColorRange << ", dest "
+                         << mozilla::ToString(destFormat) << ", rect " << rect);
+            const int32_t stride = rect.width * BytesPerPixel(destFormat);
+            nsTArray<uint8_t> got;
+            nsTArray<uint8_t> want;
+            got.SetLength(size_t(stride) * rect.height);
+            want.SetLength(size_t(stride) * rect.height);
+            ASSERT_EQ(ConvertToRGBA(interleaved, rect, destFormat,
+                                    got.Elements(), stride),
+                      NS_OK);
+            ASSERT_EQ(ConvertToRGBA(planar, rect, destFormat, want.Elements(),
+                                    stride),
+                      NS_OK);
+            EXPECT_EQ(got, want);
+          }
+        }
+      }
+    }
   }
 }
 
