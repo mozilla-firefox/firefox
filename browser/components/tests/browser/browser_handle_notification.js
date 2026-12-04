@@ -91,6 +91,48 @@ add_task(async function test_action_button() {
   assertClickTelemetry("action-button", "unknown");
 });
 
+add_task(async function test_site_action_named_snooze() {
+  Services.fog.testResetFOG();
+
+  let principal =
+    Services.scriptSecurityManager.createContentPrincipalFromOrigin(
+      "https://example.com"
+    );
+  Services.perms.addFromPrincipal(
+    principal,
+    "desktop-notification",
+    Services.perms.ALLOW_ACTION
+  );
+  registerCleanupFunction(() =>
+    Services.perms.removeFromPrincipal(principal, "desktop-notification")
+  );
+
+  let newTabPromise = BrowserTestUtils.waitForNewTab(
+    gBrowser,
+    "https://example.com/"
+  );
+
+  simulateNotificationClickWithExistingWindow({
+    action: "snooze",
+    origin: "https://example.com",
+  });
+
+  let newTab = await newTabPromise;
+  ok(newTab, "The site tab should be opened.");
+  BrowserTestUtils.removeTab(newTab);
+
+  is(
+    Services.perms.testPermissionFromPrincipal(
+      principal,
+      "desktop-notification"
+    ),
+    Services.perms.ALLOW_ACTION,
+    "The notification permission should not change."
+  );
+
+  assertClickTelemetry("action-button", "unknown");
+});
+
 // launchUrl was used pre-140, we can remove it when we are confident enough
 // that there's no old notification with launchUrl lying around anymore
 add_task(async function test_legacy_launchUrl() {
@@ -202,7 +244,7 @@ add_task(async function test_settings() {
   );
 
   simulateNotificationClickWithExistingWindow({
-    action: "settings",
+    menuAction: "settings",
     origin: "https://example.com",
   });
 
@@ -237,7 +279,7 @@ add_task(async function test_disable() {
   );
 
   simulateNotificationClickWithExistingWindow({
-    action: "snooze",
+    menuAction: "snooze",
     origin: "https://example.com",
   });
 
@@ -269,7 +311,7 @@ add_task(async function test_settings_initial_load() {
   let newWinPromise = BrowserTestUtils.waitForNewWindow();
 
   simulateNotificationClickWithNewWindow({
-    action: "settings",
+    menuAction: "settings",
     origin: "https://example.com",
   });
 
@@ -312,7 +354,7 @@ add_task(async function test_disable_initial_load() {
   let newWinPromise = BrowserTestUtils.waitForNewWindow();
 
   simulateNotificationClickWithNewWindow({
-    action: "snooze",
+    menuAction: "snooze",
     origin: "https://example.com",
   });
 

@@ -71,6 +71,14 @@ using IVectorView_ToastNotification =
 
 NS_IMPL_ISUPPORTS0(ToastNotificationHandler)
 
+// Keys of the JSON object in the arguments of a toast item:
+// - kActionKey: the toast body (empty value) and the site's own buttons (the
+//   site's action name).
+// - kMenuActionKey: the built-in "..." menu items, e.g. kAlertActionSettings
+//   Sites cannot set this key, so a site action can never match one of them.
+static constexpr char kActionKey[] = "action";
+static constexpr char kMenuActionKey[] = "menuAction";
+
 static bool SetNodeValueString(const nsString& aString, IXmlNode* node,
                                IXmlDocument* xml) {
   ComPtr<IXmlText> inputText;
@@ -344,14 +352,15 @@ nsresult ToastNotificationHandler::InitAlertAsync() {
 }
 
 nsString ToastNotificationHandler::ActionArgsJSONString(
-    const nsString& aAction, const nsString& aOpaqueRelaunchData = u""_ns) {
+    const char* aKey, const nsString& aAction,
+    const nsString& aOpaqueRelaunchData = u""_ns) {
   nsAutoCString actionArgsData;
 
   JSONStringRefWriteFunc js(actionArgsData);
   JSONWriter w(js, JSONWriter::SingleLineStyle);
   w.Start();
 
-  w.StringProperty("action", NS_ConvertUTF16toUTF8(aAction));
+  w.StringProperty(MakeStringSpan(aKey), NS_ConvertUTF16toUTF8(aAction));
 
   if (mIsSystemPrincipal) {
     // Privileged/chrome alerts (not activated by Windows) can have custom
@@ -491,7 +500,7 @@ ComPtr<IXmlDocument> ToastNotificationHandler::CreateToastXmlDocument() {
   }
 
   launchArg += u"\n"_ns + nsDependentString(kLaunchArgAction) + u"\n"_ns +
-               ActionArgsJSONString(u""_ns, mOpaqueRelaunchData);
+               ActionArgsJSONString(kActionKey, u""_ns, mOpaqueRelaunchData);
 
   success = SetAttribute(toastElement, HStringReference(L"launch"), launchArg);
   NS_ENSURE_TRUE(success, nullptr);
@@ -570,7 +579,8 @@ ComPtr<IXmlDocument> ToastNotificationHandler::CreateToastXmlDocument() {
     AddActionNode(toastXml, actionsNode, disableButtonTitle,
                   // TODO: launch into `about:preferences`?
                   launchArgWithoutAction,
-                  ActionArgsJSONString(kAlertActionDisable), u"contextmenu"_ns);
+                  ActionArgsJSONString(kMenuActionKey, kAlertActionDisable),
+                  u"contextmenu"_ns);
   }
 
   bool wantSettings = true;
@@ -601,7 +611,8 @@ ComPtr<IXmlDocument> ToastNotificationHandler::CreateToastXmlDocument() {
         toastXml, actionsNode, NS_ConvertUTF8toUTF16(settingsTitle),
         launchArgWithoutAction,
         // TODO: launch into `about:preferences`?
-        ActionArgsJSONString(kAlertActionSettings), u"contextmenu"_ns);
+        ActionArgsJSONString(kMenuActionKey, kAlertActionSettings),
+        u"contextmenu"_ns);
     NS_ENSURE_TRUE(success, nullptr);
   }
 
@@ -653,7 +664,8 @@ ComPtr<IXmlDocument> ToastNotificationHandler::CreateToastXmlDocument() {
                            "action with `windowsSystemActivationType=true` "
                            "should have trivial `opaqueRelaunchData`");
     } else {
-      actionArgs = ActionArgsJSONString(actionString, opaqueRelaunchData);
+      actionArgs =
+          ActionArgsJSONString(kActionKey, actionString, opaqueRelaunchData);
     }
 
     success = AddActionNode(toastXml, actionsNode, title,
@@ -897,14 +909,17 @@ ToastNotificationHandler::OnActivate(
     Json::Value jsonData;
     Json::Reader jsonReader;
     Maybe<nsString> actionValue;
+    Maybe<nsString> menuActionValue;
 
     if (jsonReader.parse(NS_ConvertUTF16toUTF8(actionString).get(), jsonData,
                          false)) {
-      char actionKey[] = "action";
-      if (jsonData.isMember(actionKey) && jsonData[actionKey].isString()) {
-        actionValue.emplace(
-            NS_ConvertUTF8toUTF16(jsonData[actionKey].asCString()));
-      }
+      auto readString = [&jsonData](const char* aKey, Maybe<nsString>& aOut) {
+        if (jsonData.isMember(aKey) && jsonData[aKey].isString()) {
+          aOut.emplace(NS_ConvertUTF8toUTF16(jsonData[aKey].asCString()));
+        }
+      };
+      readString(kActionKey, actionValue);
+      readString(kMenuActionKey, menuActionValue);
     }
 
     if (argumentsString.EqualsLiteral("dismiss")) {
@@ -914,9 +929,9 @@ ToastNotificationHandler::OnActivate(
       // dismiss action. For this case `arguments` only includes a keyword so we
       // don't need to compare with a parsed result.
       SendFinished();
-    } else if (actionValue && *actionValue == kAlertActionSettings) {
+    } else if (menuActionValue && *menuActionValue == kAlertActionSettings) {
       mAlertCallbacks->OnAlertSettings();
-    } else if (actionValue && *actionValue == kAlertActionDisable) {
+    } else if (menuActionValue && *menuActionValue == kAlertActionDisable) {
       mAlertCallbacks->OnAlertDisable();
 
       // Without a browser window the user would see no result, so show the

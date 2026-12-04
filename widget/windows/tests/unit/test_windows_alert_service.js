@@ -216,7 +216,7 @@ function testAlert(when, { serverEnabled, profD, isBackgroundTaskMode } = {}) {
         arguments: parsedArgumentString(
           Object.assign(
             {
-              action: "settings",
+              menuAction: "settings",
             },
             origin && {
               origin,
@@ -237,7 +237,7 @@ function testAlert(when, { serverEnabled, profD, isBackgroundTaskMode } = {}) {
         arguments: parsedArgumentString(
           Object.assign(
             {
-              action: "snooze",
+              menuAction: "snooze",
             },
             origin && {
               origin,
@@ -382,7 +382,7 @@ function testAlert(when, { serverEnabled, profD, isBackgroundTaskMode } = {}) {
         {
           content: settingsLabel,
           arguments: parsedArgumentString({
-            action: "settings",
+            menuAction: "settings",
             privilegedName: name,
           }),
           placement: "contextmenu",
