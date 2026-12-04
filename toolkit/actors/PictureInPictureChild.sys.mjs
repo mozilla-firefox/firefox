@@ -2594,18 +2594,6 @@ export class PictureInPictureChild extends JSWindowActorChild {
       await loadPromise;
     }
 
-    // If the originating document went away while we were waiting, its
-    // pagehide already fired and trackOriginatingVideo would never hear it.
-    if (
-      Cu.isDeadWrapper(originatingVideo) ||
-      !originatingVideo.ownerDocument.isActive()
-    ) {
-      gOriginatingVideoMap.delete(originatingVideo);
-      this.weakVideo = null;
-      await this.closePictureInPicture({ reason: "Pagehide" });
-      return;
-    }
-
     // We're committed to adding the video to this window now. Ensure we track
     // the content window before we do so, so that the toggle actor can
     // distinguish this new video we're creating from web-controlled ones.
