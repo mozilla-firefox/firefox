@@ -11,8 +11,7 @@
  *   selected element.
  *   Its key methods are highlight(), getPropertyInfo() and forEachSheet(), etc
  *
- * - CssSheet provides a more useful API to a DOM CSSSheet for our purposes,
- *   including shortSource and href.
+ * - CssSheet provides a more useful API to a DOM CSSSheet for our purposes.
  * - CssRule a more useful API to a DOM CSSRule including access to the group
  *   of CssSelectors that the rule provides properties for
  * - CssSelector A single selector - i.e. not a selector group. In other words
@@ -35,7 +34,6 @@ const {
   isAgentStylesheet,
   isAuthorStylesheet,
   isUserStylesheet,
-  shortSource,
   ELEMENT_BACKED_PSEUDO_ELEMENTS,
   FILTER,
   STATUS,
@@ -839,9 +837,6 @@ class CssSheet {
   // Cache of the sheets href. Cached by the getter.
   #href = null;
 
-  // Short version of href for use in select boxes etc. Cached by getter.
-  #shortSource = null;
-
   // Cached CssRules from the given stylesheet.
   #rules = {};
 
@@ -913,20 +908,6 @@ class CssSheet {
 
     this.#href = CssLogic.href(this.domSheet);
     return this.#href;
-  }
-
-  /**
-   * Create a shorthand version of the href of a stylesheet.
-   *
-   * @return {string} the shorthand source of the stylesheet.
-   */
-  get shortSource() {
-    if (this.#shortSource) {
-      return this.#shortSource;
-    }
-
-    this.#shortSource = shortSource(this.domSheet);
-    return this.#shortSource;
   }
 
   /**
@@ -1017,10 +998,6 @@ class CssSheet {
     }
 
     return rule;
-  }
-
-  toString() {
-    return "CssSheet[" + this.shortSource + "]";
   }
 }
 
