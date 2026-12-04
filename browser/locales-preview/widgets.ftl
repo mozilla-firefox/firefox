@@ -99,7 +99,7 @@ widget-composer-disclaimer = Widgets are built with AI. Check that yours works a
 
 ## Tip shown once, above the text field for describing a widget, the first
 ## time someone types in it. It can be dismissed. The heading is followed by a
-## bulleted list of the three messages below.
+## bulleted list (the first two messages) and a closing line.
 
 widget-composer-tip =
     .heading = More details make better widgets

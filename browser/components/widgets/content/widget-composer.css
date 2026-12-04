@@ -55,8 +55,14 @@
 }
 
 .tip-body {
-  margin-block: 0;
-  padding-inline-start: var(--space-large);
+  & ul {
+    margin-block: 0;
+    padding-inline-start: var(--space-large);
+  }
+
+  & p {
+    margin-block: 0;
+  }
 }
 
 .examples {
