@@ -568,7 +568,7 @@ class JS_PUBLIC_API StructuredPrinter final : public GenericPrinter {
 
   // The number of spaces to insert for each indent.
   int indentAmount_;
-  bool pendingIndent_;
+  bool pendingIndent_ = false;
 
   // The index of the last expanded scope (or -1 if all scopes are collapsed).
   int expandedDepth_ = -1;
