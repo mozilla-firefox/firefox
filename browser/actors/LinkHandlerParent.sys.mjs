@@ -195,7 +195,7 @@ export class LinkHandlerParent extends JSWindowActorParent {
         )
       ) {
         console.error(`Ignoring invalid images for favicon "${originalURL}".`);
-        if (isTabIcon) {
+        if (!isRichIcon) {
           this.clearPendingIcon(gBrowser, browser);
         }
         return;
