@@ -1515,6 +1515,12 @@ features:
       - channel: developer
         value:
           enabled: true
+      - channel: nightly
+        value:
+          enabled: true
+      - channel: beta
+        value:
+          enabled: true
 
   account-sync-decouple:
     no-lint: [MISSING_CONTACTS]
