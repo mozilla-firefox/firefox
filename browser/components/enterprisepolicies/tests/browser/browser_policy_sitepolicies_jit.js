@@ -144,34 +144,16 @@ async function verifyWorkers(
   expectJitDisabled,
   siteJitDisabled
 ) {
-  info("Waiting for workers to respond");
-  let [serviceWorkerStatus, sharedWorkerStatus] = await SpecialPowers.spawn(
-    browsingContext,
-    [],
-    async () => {
-      let doc = content.document;
-      let statuses = () => [
-        doc.getElementById("service-worker-status").textContent,
-        doc.getElementById("shared-worker-status").textContent,
-      ];
-      await ContentTaskUtils.waitForMutationCondition(
-        doc.body,
-        { childList: true, subtree: true },
-        () => statuses().every(status => !status.endsWith("-pending"))
+  await TestUtils.waitForCondition(() => {
+    return SpecialPowers.spawn(browsingContext, [], () => {
+      return (
+        content.document.getElementById("service-worker-status").textContent ==
+          "service-worker-success" &&
+        content.document.getElementById("shared-worker-status").textContent ==
+          "shared-worker-success"
       );
-      return statuses();
-    }
-  );
-  Assert.equal(
-    serviceWorkerStatus,
-    "service-worker-success",
-    "Service worker should respond"
-  );
-  Assert.equal(
-    sharedWorkerStatus,
-    "shared-worker-success",
-    "Shared worker should respond"
-  );
+    });
+  }, "Waiting for workers to respond");
 
   let processes = ChromeUtils.getAllDOMProcesses();
   let webProcesses = processes.filter(p =>
