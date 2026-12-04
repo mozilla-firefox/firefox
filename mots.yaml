@@ -8,7 +8,7 @@
 # documentation and how to modify this file.
 repo: mozilla-central
 created_at: '2021-10-14T12:50:40.073465'
-updated_at: '2026-12-04T16:46:43.733638+00:00'
+updated_at: '2026-12-04T22:28:59.064423+00:00'
 export:
   path: ./docs/mots/index.md
   format: md
@@ -2964,6 +2964,7 @@ modules:
     owners:
     peers:
       - *glandium
+      - *gstoll
     machine_name: core_preferences
 
   - name: 'Core: Private Browsing'
@@ -5381,5 +5382,5 @@ modules:
         - Ryan Tilder
       group: dev-platform
 hashes:
-  config: 39d7dea5400ca01f948f428649aeb12aad2ca21f
-  export: 24f9f8dc84dc2cfd2846eba71f5ee42e0658fd15
+  config: 8f54261546b9e36943b08b0de69315d9544e2d6c
+  export: c637ffd68828d4fb92e9f8fdb6c90c49ddb35cea
