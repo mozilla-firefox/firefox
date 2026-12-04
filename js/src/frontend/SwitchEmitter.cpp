@@ -180,20 +180,52 @@ bool SwitchEmitter::emitTable(const TableGenerator& tableGen) {
   }
 
   MOZ_ASSERT(top_ == bce_->bytecodeSection().offset());
+  if (!emitTableSwitchOp(tableGen)) {
+    return false;
+  }
+
+  state_ = State::Table;
+  return true;
+}
+
+bool SwitchEmitter::emitTableSwitchOp(const TableGenerator& tableGen) {
+  BytecodeOffset offset = bce_->bytecodeSection().offset();
   if (!bce_->emitN(JSOp::TableSwitch,
                    JSOpLength_TableSwitch - sizeof(jsbytecode))) {
     return false;
   }
 
   // Skip default offset.
-  jsbytecode* pc =
-      bce_->bytecodeSection().code(top_ + BytecodeOffsetDiff(JUMP_OFFSET_LEN));
+  jsbytecode* pc = bce_->bytecodeSection().code(
+      offset + BytecodeOffsetDiff(JUMP_OFFSET_LEN));
 
   // Fill in switch bounds, which we know fit in 16-bit offsets.
   SET_JUMP_OFFSET(pc, tableGen.low());
   SET_JUMP_OFFSET(pc + JUMP_OFFSET_LEN, tableGen.high());
+  return true;
+}
 
-  state_ = State::Table;
+bool SwitchEmitter::patchTableSwitchOp(
+    BytecodeOffset tableOffset, BytecodeOffset defaultOffset,
+    mozilla::Span<BytecodeOffset> caseOffsets) {
+  // Allocate resume index range.
+  uint32_t firstResumeIndex = 0;
+  if (!bce_->allocateTableSwitchResumeIndexRange(caseOffsets, tableOffset,
+                                                 &firstResumeIndex)) {
+    return false;
+  }
+
+  // Fill in the default jump target.
+  jsbytecode* pc = bce_->bytecodeSection().code(tableOffset);
+  MOZ_ASSERT(JSOp(*pc) == JSOp::TableSwitch);
+  MOZ_ASSERT(defaultOffset > tableOffset);
+  SET_JUMP_OFFSET(pc, (defaultOffset - tableOffset).value());
+  pc += JUMP_OFFSET_LEN;
+
+  // Skip over the already-initialized switch bounds.
+  pc += 2 * JUMP_OFFSET_LEN;
+
+  SET_RESUMEINDEX(pc, firstResumeIndex);
   return true;
 }
 
@@ -230,6 +262,14 @@ bool SwitchEmitter::prepareForCaseValue() {
 }
 
 bool SwitchEmitter::emitCaseJump() {
+  if (!emitCaseJump(caseIndex_)) {
+    return false;
+  }
+  caseIndex_++;
+  return true;
+}
+
+bool SwitchEmitter::emitCaseJump(uint32_t caseIndex) {
   MOZ_ASSERT(kind_ == Kind::Cond);
   MOZ_ASSERT(state_ == State::CaseValue);
 
@@ -237,10 +277,9 @@ bool SwitchEmitter::emitCaseJump() {
     return false;
   }
 
-  if (!emitCaseOrDefaultJump(caseIndex_, false)) {
+  if (!emitCaseOrDefaultJump(caseIndex, false)) {
     return false;
   }
-  caseIndex_++;
 
   state_ = State::Case;
   return true;
@@ -352,22 +391,10 @@ bool SwitchEmitter::emitEnd() {
   MOZ_ASSERT(defaultJumpTargetOffset_.offset.valid());
 
   // Set the default offset (to end of switch if no default).
-  jsbytecode* pc;
   if (kind_ == Kind::Cond) {
-    pc = nullptr;
     bce_->patchJumpsToTarget(condSwitchDefaultOffset_,
                              defaultJumpTargetOffset_);
   } else {
-    // Fill in the default jump target.
-    pc = bce_->bytecodeSection().code(top_);
-    SET_JUMP_OFFSET(pc, (defaultJumpTargetOffset_.offset - top_).value());
-    pc += JUMP_OFFSET_LEN;
-  }
-
-  if (kind_ == Kind::Table) {
-    // Skip over the already-initialized switch bounds.
-    pc += 2 * JUMP_OFFSET_LEN;
-
     // Use the 'default' offset for missing cases.
     for (uint32_t i = 0, length = caseOffsets_.length(); i < length; i++) {
       if (caseOffsets_[i].value() == 0) {
@@ -375,15 +402,11 @@ bool SwitchEmitter::emitEnd() {
       }
     }
 
-    // Allocate resume index range.
-    uint32_t firstResumeIndex = 0;
-    mozilla::Span<BytecodeOffset> offsets =
-        mozilla::Span(caseOffsets_.begin(), caseOffsets_.end());
-    if (!bce_->allocateTableSwitchResumeIndexRange(offsets, top_,
-                                                   &firstResumeIndex)) {
+    if (!patchTableSwitchOp(
+            top_, defaultJumpTargetOffset_.offset,
+            mozilla::Span(caseOffsets_.begin(), caseOffsets_.end()))) {
       return false;
     }
-    SET_RESUMEINDEX(pc, firstResumeIndex);
   }
 
   // Patch breaks before leaving the scope, as all breaks are under the

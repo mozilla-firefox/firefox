@@ -8,6 +8,7 @@
 #include "mozilla/Assertions.h"  // MOZ_ASSERT
 #include "mozilla/Attributes.h"  // MOZ_STACK_CLASS
 #include "mozilla/Maybe.h"       // mozilla::Maybe
+#include "mozilla/Span.h"        // mozilla::Span
 
 #include <stddef.h>  // size_t
 #include <stdint.h>  // int32_t, uint32_t
@@ -453,6 +454,21 @@ class MOZ_STACK_CLASS SwitchEmitter {
   [[nodiscard]] bool emitEnd();
 
  private:
+  // Emits a JSOp::TableSwitch with the bounds from `tableGen`. Its default
+  // offset and resume index are filled in later by patchTableSwitchOp.
+  [[nodiscard]] bool emitTableSwitchOp(const TableGenerator& tableGen);
+
+  // Fills in the default offset and the resume index range of the
+  // JSOp::TableSwitch at `tableOffset`. `caseOffsets` should hold the jump
+  // target of each table entry.
+  [[nodiscard]] bool patchTableSwitchOp(
+      BytecodeOffset tableOffset, BytecodeOffset defaultOffset,
+      mozilla::Span<BytecodeOffset> caseOffsets);
+
+  // Emits the comparison and the jump to the body of the case at `caseIndex`.
+  // Unlike the public emitCaseJump(), this doesn't use or advance caseIndex_ in
+  // SwitchEmitter, so cases can be emitted out of source order.
+  [[nodiscard]] bool emitCaseJump(uint32_t caseIndex);
   [[nodiscard]] bool emitCaseOrDefaultJump(uint32_t caseIndex, bool isDefault);
   [[nodiscard]] bool emitImplicitDefault();
 };
