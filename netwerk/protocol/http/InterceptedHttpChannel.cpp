@@ -504,6 +504,7 @@ InterceptedHttpChannel::CreateForSynthesis(
   ref->mResponseHead = std::make_unique<nsHttpResponseHead>(*aHead);
   ref->mBodyReader = aBody;
   ref->mBodyCallback = aBodyCallback;
+  ref->mInterceptionHandled = true;
 
   return ref.forget();
 }
@@ -746,11 +747,16 @@ InterceptedHttpChannel::ResetInterception(bool aBypass) {
     return mStatus;
   }
 
+  if (NS_WARN_IF(mInterceptionHandled)) {
+    return NS_ERROR_NOT_AVAILABLE;
+  }
+
   // A streaming body handed to the worker must be returned before fallback.
   if (LoadUploadStreamIsStreaming() && !mUploadStream) {
     return NS_ERROR_NET_BODY_NOT_REPLAYABLE;
   }
 
+  mInterceptionHandled = true;
   mInterceptionReset = true;
 
   uint32_t flags = nsIChannelEventSink::REDIRECT_INTERNAL;
@@ -916,6 +922,12 @@ InterceptedHttpChannel::StartSynthesizedResponse(
     // if it was cancelled before this point.
     return NS_OK;
   }
+
+  // Not assigned to rv so that the in-progress response isn't canceled.
+  if (NS_WARN_IF(mInterceptionHandled)) {
+    return NS_ERROR_NOT_AVAILABLE;
+  }
+  mInterceptionHandled = true;
 
   // Take ownership of the body callbacks  If a failure occurs we will
   // automatically Cancel() the channel.  This will then invoke OnStopRequest()

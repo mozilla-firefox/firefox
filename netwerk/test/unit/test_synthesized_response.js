@@ -283,6 +283,40 @@ add_test(function () {
   chan.asyncOpen(new ChannelListener(handle_remote_response, null));
 });
 
+// ensure that the interception can't be reset after a response was synthesized
+add_test(function () {
+  var chan = make_channel(URL + "/body", NON_REMOTE_BODY, function (channel) {
+    Assert.throws(
+      () => channel.resetInterception(false),
+      /NS_ERROR_NOT_AVAILABLE/
+    );
+  });
+  chan.asyncOpen(
+    new ChannelListener(handle_synthesized_response, null, CL_ALLOW_UNKNOWN_CL)
+  );
+});
+
+// ensure that a response can't be synthesized or reset twice after a reset
+add_test(function () {
+  var chan = make_channel(URL + "/body", null, function (channel) {
+    channel.resetInterception(false);
+    var synthesized = Cc[
+      "@mozilla.org/io/string-input-stream;1"
+    ].createInstance(Ci.nsIStringInputStream);
+    synthesized.setByteStringData(NON_REMOTE_BODY);
+    Assert.throws(
+      () =>
+        channel.startSynthesizedResponse(synthesized, null, null, "", false),
+      /NS_ERROR_NOT_AVAILABLE/
+    );
+    Assert.throws(
+      () => channel.resetInterception(false),
+      /NS_ERROR_NOT_AVAILABLE/
+    );
+  });
+  chan.asyncOpen(new ChannelListener(handle_remote_response, null));
+});
+
 add_test(function () {
   httpServer.stop(run_next_test);
 });
