@@ -3027,18 +3027,29 @@ def security_hardening_cflags(
             flags.append("-fstack-protector-strong")
             ldflags.append("-fstack-protector-strong")
 
+            # fstack-clash-protection -----------------------------
+            # Probe each page of a large stack allocation so it can't jump over
+            # the guard page.  clang doesn't support it on Windows/macOS/iOS/
+            # OpenBSD.  The table gives, per target CPU, the minimum clang and
+            # gcc version supporting the flag: the common CPUs are covered by the
+            # minimum compilers we accept (clang 19, gcc 11.1), while riscv64 and
+            # loongarch64 gained support later.
+            clash_protection_min_version = {
+                "x86": {"clang": "19", "gcc": "11.1"},
+                "x86_64": {"clang": "19", "gcc": "11.1"},
+                "ppc64": {"clang": "19", "gcc": "11.1"},
+                "s390x": {"clang": "19", "gcc": "11.1"},
+                "aarch64": {"clang": "19", "gcc": "11.1"},
+                "riscv64": {"clang": "22.1.8", "gcc": "14"},
+                "loongarch64": {"clang": "23.1.0", "gcc": "14"},
+            }
+            min_version = clash_protection_min_version.get(target.cpu, {}).get(
+                c_compiler.type
+            )
             if (
-                c_compiler.type == "clang"
-                and target.os not in ("WINNT", "OSX", "OpenBSD", "iOS")
-                and (
-                    (
-                        c_compiler.version >= "11.0.1"
-                        and target.cpu in ("x86", "x86_64", "ppc64", "s390x")
-                    )
-                    or (c_compiler.version >= "18.1.0" and target.cpu == "aarch64")
-                    or (c_compiler.version >= "22.1.8" and target.cpu == "riscv64")
-                    or (c_compiler.version >= "23.1.0" and target.cpu == "loongarch64")
-                )
+                target.os not in ("WINNT", "OSX", "OpenBSD", "iOS")
+                and min_version
+                and c_compiler.version >= min_version
             ):
                 flags.append("-fstack-clash-protection")
                 ldflags.append("-fstack-clash-protection")
