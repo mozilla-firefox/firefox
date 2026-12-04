@@ -10,6 +10,7 @@ UNIFIED_SOURCES += [
     "TestAvar2.cpp",
     "TestBSPTree.cpp",
     "TestBufferRotation.cpp",
+    "TestCOLRFonts.cpp",
     "TestConfigManager.cpp",
     "TestConvolutionFilter.cpp",
     "TestCoord.cpp",
@@ -58,6 +59,13 @@ if CONFIG["OS_TARGET"] == "Darwin":
     SOURCES += [
         "TestMacIOSurfaceHelpers.cpp",
         "TestNativeLayerCA.mm",
+    ]
+
+if CONFIG["MOZ_WIDGET_TOOLKIT"] == "gtk":
+    CXXFLAGS += CONFIG["CAIRO_FT_CFLAGS"]
+    LOCAL_INCLUDES += CONFIG["SKIA_INCLUDES"]
+    TEST_HARNESS_FILES.gtest += [
+        "/layout/reftests/font-face/CAhem.ttf",
     ]
 
 if CONFIG["OS_ARCH"] == "WINNT":
