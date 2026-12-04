@@ -71,30 +71,46 @@
   <string name="mozac_browser_errorpages_net_timeout_message"><![CDATA[<p>অনুরোধকৃত সাইটটি সংযোগ স্থাপনের জন্য করা অনুরোধে সাড়া দেয়নি এবং ব্রাউজারটি রিপ্লাইয়ের জন্য অপেক্ষা করা বন্ধ করে দিয়েছে। </p><ul><li>হয়তো সার্ভারটি অতিরিক্ত ডিমান্ড অথবা সাময়িক বিভ্রাটের মাঝ দিয়ে যাচ্ছে? কিছুক্ষণ পর পুনরায় চেষ্টা করুন।</li><li>আপনি কি অন্যান্য সাইট ব্রাউজ করতে পারছেন না? ডিভাইসের নেটওয়ার্ক সংযোগ পরীক্ষা করুন।</li><li>আপনার ডিভাইস অথবা নেটওয়ার্ক কি কোনো ফায়ারওয়াল অথবা প্রক্সি দ্বারা সুরক্ষিত করা হয়েছে? ভুল সেটিংস ওয়েব ব্রাউজ করতে বাধা সৃষ্টি করতে পারে।</li><li>এখনো সমস্যা হচ্ছে? সহায়তার জন্য আপনার নেটওয়ার্ক অ্যাডমিনিস্ট্রেটর অথবা ইন্টারনেট সেবাদানকারী প্রতিষ্ঠানের সাথে যোগাযোগ করুন।</li></ul>]]></string>
   <!-- The document title and heading of the error page shown when a website could not be reached. -->
   <string name="mozac_browser_errorpages_connection_failure_title">সংযোগ স্থাপন করতে ব্যর্থ</string>
+  <!-- The error message shown when a website could not be reached. -->
+  <string name="mozac_browser_errorpages_connection_failure_message"><![CDATA[<ul>\n<li>সাইটটি সাময়িকভাবে অনুপলব্ধ বা খুব ব্যস্ত থাকতে পারে। কিছুক্ষণ পর আবার চেষ্টা করুন।</li>\n<li>আপনি যদি কোনো পৃষ্ঠা লোড করতে না পারেন, তাহলে আপনার ডিভাইসের ডেটা বা ওয়াই-ফাই সংযোগ পরীক্ষা করুন।</li>\n</ul>]]></string>
   <!-- The document title and heading of the error page shown when a website responds in an unexpected way and the browser cannot continue. -->
   <string name="mozac_browser_errorpages_unknown_socket_type_title">সার্ভার থেকে অপ্রত্যাশিত প্রতিক্রিয়া দেখাচ্ছে</string>
   <!-- The error message shown when a website responds in an unexpected way and the browser cannot continue. -->
   <string name="mozac_browser_errorpages_unknown_socket_type_message"><![CDATA[<p>সাইটটি একটি নেটওয়ার্ক অনুরোধের অপ্রত্যাশিত উত্তর দিয়েছে যার ফলে ব্রাউজার এটি চালিয়ে যেতে পারছে না।</p>]]></string>
   <!-- The document title and heading of the error page shown when the browser gets stuck in an infinite loop when loading a website. -->
   <string name="mozac_browser_errorpages_redirect_loop_title">পাতাটি সঠিকভাবে পুনঃনির্দেশনা দিচ্ছে না</string>
+  <!-- The error message shown when the browser gets stuck in an infinite loop when loading a website. -->
+  <string name="mozac_browser_errorpages_redirect_loop_message"><![CDATA[<p>ব্রাউজারটি অনুরোধ করা আইটেমটি পুনরুদ্ধার করার চেষ্টা বন্ধ করে দিয়েছে। সাইটটি অনুরোধটিকে এমনভাবে পুনঃনির্দেশিত করছে যা কখনও সম্পূর্ণ হবে না।</p>\n<ul>\n<li>আপনি কি এই সাইটের জন্য প্রয়োজনীয় কুকি নিষ্ক্রিয় বা ব্লক করেছেন?</li>\n<li>সাইটের কুকি গ্রহণ করার পরেও যদি সমস্যার সমাধান না হয়, তবে সম্ভবত এটি সার্ভার কনফিগারেশনের সমস্যা, আপনার ডিভাইসের নয়।</li>\n</ul>]]></string>
   <!-- The document title and heading of the error page shown when a website cannot be loaded because the browser is in offline mode. -->
   <string name="mozac_browser_errorpages_offline_title">অফলাইন মোড</string>
+  <!-- The error message shown when a website cannot be loaded because the browser is in offline mode. -->
+  <string name="mozac_browser_errorpages_offline_message"><![CDATA[<p>ব্রাউজারটি অফলাইন মোডে চলছে এবং অনুরোধ করা আইটেমটির সাথে সংযোগ করতে পারছে না।</p>\n<ul>\n<li>ডিভাইসটি কি কোনো সক্রিয় নেটওয়ার্কের সাথে সংযুক্ত আছে?</li>\n<li>অনলাইন মোডে ফিরে যেতে এবং পৃষ্ঠাটি পুনরায় লোড করতে “আবার চেষ্টা করুন” চাপুন।</li>\n</ul>]]></string>
   <!-- The document title and heading of the error page shown when the browser prevents loading a website on a restricted port. -->
   <string name="mozac_browser_errorpages_port_blocked_title">নিরাপত্তাজনিত কারণে পোর্টটি সীমাবদ্ধ করা হয়েছে</string>
+  <!-- The error message shown when the browser prevents loading a website on a restricted port. -->
+  <string name="mozac_browser_errorpages_port_blocked_message"><![CDATA[<p>অনুরোধ করা ঠিকানায় এমন একটি পোর্ট উল্লেখ করা হয়েছে (যেমন, mozilla.org-এর পোর্ট ৮০-এর জন্য <q>mozilla.org:80</q>) যা সাধারণত ওয়েব ব্রাউজিং ছাড়া <em>অন্যান্য</em> কাজের জন্য ব্যবহৃত হয়। আপনার সুরক্ষা ও নিরাপত্তার স্বার্থে ব্রাউজারটি অনুরোধটি বাতিল করে দিয়েছে।</p>]]></string>
   <!-- The document title and heading of the error page shown when the Internet connection is disrupted while loading a website. -->
   <string name="mozac_browser_errorpages_net_reset_title">সংযোগটি পুনস্থাপিত করা হয়েছে</string>
+  <!-- The error message shown when the Internet connection is disrupted while loading a website. -->
+  <string name="mozac_browser_errorpages_net_reset_message"><![CDATA[<p>সংযোগ স্থাপনের সময় নেটওয়ার্ক সংযোগে বাধা সৃষ্টি হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।</p>\n<ul>\n<li>সাইটটি সাময়িকভাবে অনুপলব্ধ বা খুব ব্যস্ত থাকতে পারে। কিছুক্ষণ পর আবার চেষ্টা করুন।</li>\n<li>আপনি যদি কোনো পৃষ্ঠা লোড করতে না পারেন, তাহলে আপনার ডিভাইসের ডেটা বা ওয়াই-ফাই সংযোগ পরীক্ষা করুন।</li>\n</ul>]]></string>
   <!-- The document title and heading of the error page shown when the browser refuses to load a type of file that is considered unsafe. -->
   <string name="mozac_browser_errorpages_unsafe_content_type_title">অনিরাপদ শ্রেণীর ফাইল</string>
   <!-- The error message shown when the browser refuses to load a type of file that is considered unsafe. -->
   <string name="mozac_browser_errorpages_unsafe_content_type_message"><![CDATA[<ul>\n<li>অনুগ্রহ করে এই সমস্যা সম্পর্কে ওয়েব সাইট নির্মাতাদের অবগত করুন।</li>\n</ul>]]></string>
   <!-- The document title and heading of the error page shown when a file cannot be loaded because of a detected data corruption. -->
   <string name="mozac_browser_errorpages_corrupted_content_title">ক্ষতিগ্রস্ত কন্টেন্টের ত্রুটি</string>
+  <!-- The error message shown when shown when a file cannot be loaded because of a detected data corruption. -->
+  <string name="mozac_browser_errorpages_corrupted_content_message"><![CDATA[<p>ডেটা প্রেরণে একটি ত্রুটি শনাক্ত হওয়ায় আপনি যে পৃষ্ঠাটি দেখার চেষ্টা করছেন তা দেখানো যাচ্ছে না।</p>\n<ul>\n<li>এই সমস্যাটি সম্পর্কে জানাতে অনুগ্রহ করে ওয়েবসাইটের মালিকদের সাথে যোগাযোগ করুন।</li>\n</ul>]]></string>
   <!-- The document title and heading of an error page. -->
   <string name="mozac_browser_errorpages_content_crashed_title">কন্টেন্ট ক্র্যাশ করেছে</string>
+  <string name="mozac_browser_errorpages_content_crashed_message"><![CDATA[<p>ডেটা প্রেরণে একটি ত্রুটি শনাক্ত হওয়ায় আপনি যে পৃষ্ঠাটি দেখার চেষ্টা করছেন তা দেখানো যাচ্ছে না।</p>\n<ul>\n<li>এই সমস্যাটি সম্পর্কে জানাতে অনুগ্রহ করে ওয়েবসাইটের মালিকদের সাথে যোগাযোগ করুন।</li>\n</ul>]]></string>
   <!-- The document title and heading of an error page. -->
   <string name="mozac_browser_errorpages_invalid_content_encoding_title">কন্টেন্টের এনকোডিং-এ ত্রুটি</string>
+  <string name="mozac_browser_errorpages_invalid_content_encoding_message"><![CDATA[<p>আপনি যে পৃষ্ঠাটি দেখার চেষ্টা করছেন তা দেখানো যাচ্ছে না, কারণ এটি একটি অবৈধ বা অসমর্থিত কম্প্রেশন পদ্ধতি ব্যবহার করছে।</p>\n<ul>\n<li>এই সমস্যাটি সম্পর্কে জানাতে অনুগ্রহ করে ওয়েবসাইটের মালিকদের সাথে যোগাযোগ করুন।</li>\n</ul>]]></string>
   <!-- The document title and heading of an error page. -->
   <string name="mozac_browser_errorpages_unknown_host_title">ঠিকানা পাওয়া যায়নি</string>
+  <!-- In the example, the two URLs in markup do not need to be translated. -->
+  <string name="mozac_browser_errorpages_unknown_host_message"><![CDATA[<p>ব্রাউজারটি প্রদত্ত ঠিকানার জন্য হোস্ট সার্ভার খুঁজে পায়নি।</p>\n<ul>\n<li>ঠিকানায় টাইপিংয়ের ভুল আছে কিনা তা পরীক্ষা করুন, যেমন <strong>www</strong>.example.com-এর পরিবর্তে <strong>ww</strong>.example.com।</li>\n<li>আপনি যদি কোনো পৃষ্ঠা লোড করতে না পারেন, তাহলে আপনার ডিভাইসের ডেটা বা ওয়াই-ফাই সংযোগ পরীক্ষা করুন।</li>\n</ul>]]></string>
   <!-- The document title and heading of an error page. -->
   <string name="mozac_browser_errorpages_no_internet_title_2">মনে হচ্ছে আপনার ইন্টারনেট সংযোগে কোনো সমস্যা আছে</string>
   <!-- The main body text of this error page. It will be shown beneath the title -->
@@ -105,30 +121,50 @@
   <string name="mozac_browser_errorpages_no_internet_refresh_button">পুনরায় লোড করুন</string>
   <!-- The document title and heading of an error page. -->
   <string name="mozac_browser_errorpages_malformed_uri_title">অকার্যকর ঠিকানা</string>
+  <string name="mozac_browser_errorpages_malformed_uri_message"><![CDATA[<p>প্রদত্ত ঠিকানাটি স্বীকৃত বিন্যাসে নেই। অনুগ্রহ করে কোনো ভুল আছে কিনা তা দেখতে লোকেশন বারটি পরীক্ষা করুন এবং আবার চেষ্টা করুন।</p>]]></string>
   <!-- The document title and heading of an error page. -->
   <string name="mozac_browser_errorpages_malformed_uri_title_alternative">ঠিকানাটি কার্যকর নয়</string>
+  <!-- This string contains markup. The URL should not be localized. -->
+  <string name="mozac_browser_errorpages_malformed_uri_message_alternative"><![CDATA[<ul>\n<li>ওয়েব ঠিকানা সাধারণত <strong>http://www.example.com/</strong></li> এর মতো করে লেখা হয়।\n<li>নিশ্চিত করুন যে আপনি ফরওয়ার্ড স্ল্যাশ (অর্থাৎ <strong>/</strong>) ব্যবহার করছেন।</li>\n</ul>]]></string>
   <!-- The document title and heading of an error page. -->
   <string name="mozac_browser_errorpages_unknown_protocol_title">অপরিচিত প্রোটোকল</string>
+  <string name="mozac_browser_errorpages_unknown_protocol_message"><![CDATA[<p>ঠিকানাটিতে এমন একটি প্রোটোকল (যেমন, <q>wxyz://</q>) উল্লেখ করা আছে যা ব্রাউজারটি চিনতে পারে না, তাই ব্রাউজারটি সাইটটির সাথে সঠিকভাবে সংযোগ করতে পারছে না।</p>\n<ul>\n<li>আপনি কি মাল্টিমিডিয়া বা অন্যান্য অ-পাঠ্য পরিষেবা অ্যাক্সেস করার চেষ্টা করছেন? অতিরিক্ত প্রয়োজনীয়তার জন্য সাইটটি দেখুন।</li>\n<li>কিছু প্রোটোকল ব্রাউজার দ্বারা স্বীকৃত হওয়ার আগে তৃতীয় পক্ষের সফ্টওয়্যার বা প্লাগইনের প্রয়োজন হতে পারে।</li>\n</ul>]]></string>
   <!-- The document title and heading of an error page. -->
   <string name="mozac_browser_errorpages_file_not_found_title">ফাইল পাওয়া যায়নি</string>
+  <string name="mozac_browser_errorpages_file_not_found_message"><![CDATA[<ul>\n<li>আইটেমটির নাম পরিবর্তন করা, সরিয়ে ফেলা বা স্থানান্তরিত করা হয়েছে কি?</li>\n<li>ঠিকানায় কি কোনো বানান, বড় হাতের অক্ষর বা অন্য কোনো মুদ্রণজনিত ভুল আছে?</li>\n<li>অনুরোধকৃত আইটেমটিতে আপনার কি পর্যাপ্ত প্রবেশাধিকার আছে?</li>\n</ul>]]></string>
   <!-- The document title and heading of an error page. -->
   <string name="mozac_browser_errorpages_file_access_denied_title">ফাইলে প্রবেশাধিকার প্রত্যাখ্যাত হয়েছে</string>
+  <string name="mozac_browser_errorpages_file_access_denied_message"><![CDATA[<ul>\n<li>এটি হয়তো সরিয়ে ফেলা হয়েছে, স্থানান্তরিত করা হয়েছে, অথবা ফাইল পারমিশনের কারণে প্রবেশ করা যাচ্ছে না।</li>\n</ul>]]></string>
   <!-- The document title and heading of an error page. -->
   <string name="mozac_browser_errorpages_proxy_connection_refused_title">প্রক্সি সার্ভার সংযোগ প্রত্যাখ্যান করেছে</string>
+  <string name="mozac_browser_errorpages_proxy_connection_refused_message"><![CDATA[<p>ব্রাউজারটি একটি প্রক্সি সার্ভার ব্যবহার করার জন্য কনফিগার করা আছে, কিন্তু প্রক্সিটি সংযোগটি প্রত্যাখ্যান করেছে।</p>\n<ul>\n<li>ব্রাউজারের প্রক্সি কনফিগারেশন কি সঠিক? সেটিংস পরীক্ষা করে আবার চেষ্টা করুন।</li>\n<li>প্রক্সি পরিষেবাটি কি এই নেটওয়ার্ক থেকে সংযোগের অনুমতি দেয়?</li>\n<li>এখনও সমস্যা হচ্ছে? সাহায্যের জন্য আপনার নেটওয়ার্ক অ্যাডমিনিস্ট্রেটর বা ইন্টারনেট প্রদানকারীর সাথে পরামর্শ করুন।</li>\n</ul>]]></string>
   <!-- The document title and heading of an error page. -->
   <string name="mozac_browser_errorpages_unknown_proxy_host_title">প্রক্সি সার্ভার পাওয়া যায়নি</string>
+  <string name="mozac_browser_errorpages_unknown_proxy_host_message"><![CDATA[<p>ব্রাউজারটি একটি প্রক্সি সার্ভার ব্যবহার করার জন্য কনফিগার করা আছে, কিন্তু প্রক্সিটি খুঁজে পাওয়া যায়নি।</p>\n<ul>\n<li>ব্রাউজারের প্রক্সি কনফিগারেশন কি সঠিক? সেটিংস পরীক্ষা করে আবার চেষ্টা করুন।</li>\n<li>ডিভাইসটি কি একটি সক্রিয় নেটওয়ার্কের সাথে সংযুক্ত আছে?</li>\n<li>এখনও সমস্যা হচ্ছে? সাহায্যের জন্য আপনার নেটওয়ার্ক অ্যাডমিনিস্ট্রেটর বা ইন্টারনেট প্রদানকারীর সাথে পরামর্শ করুন।</li>\n</ul>]]></string>
   <!-- The document title and heading of an error page. -->
   <string name="mozac_browser_errorpages_safe_browsing_malware_uri_title">ম্যালওয়্যার সাইটের সমস্যা</string>
+  <!-- The %1$s will be replaced by the malicious website URL -->
+  <string name="mozac_browser_errorpages_safe_browsing_malware_uri_message"><![CDATA[<p>%1$s-এ থাকা সাইটটিকে একটি আক্রমণাত্মক সাইট হিসেবে চিহ্নিত করা হয়েছে এবং আপনার নিরাপত্তা পছন্দের ভিত্তিতে এটি ব্লক করা হয়েছে।</p>]]></string>
   <!-- The document title and heading of an error page. -->
   <string name="mozac_browser_errorpages_safe_browsing_unwanted_uri_title">অযাচিত সাইট সমস্যা</string>
+  <!-- The %1$s will be replaced by the malicious website URL -->
+  <string name="mozac_browser_errorpages_safe_browsing_unwanted_uri_message"><![CDATA[<p>%1$s-এ অবস্থিত সাইটটি অবাঞ্ছিত সফটওয়্যার পরিবেশন করছে বলে রিপোর্ট করা হয়েছে এবং আপনার নিরাপত্তা পছন্দের ভিত্তিতে এটি ব্লক করা হয়েছে।</p>]]></string>
   <!-- The document title and heading of an error page. -->
   <string name="mozac_browser_errorpages_safe_harmful_uri_title">ক্ষতিকারক সাইটের সমস্যা</string>
+  <!-- The %1$s will be replaced by the malicious website URL -->
+  <string name="mozac_browser_errorpages_safe_harmful_uri_message"><![CDATA[<p>%1$s-এ থাকা সাইটটিকে একটি সম্ভাব্য ক্ষতিকর সাইট হিসেবে চিহ্নিত করা হয়েছে এবং আপনার নিরাপত্তা পছন্দের ভিত্তিতে এটি ব্লক করা হয়েছে।</p>]]></string>
   <!-- The document title and heading of an error page. -->
   <string name="mozac_browser_errorpages_safe_phishing_uri_title">বিভ্রান্তিকর সাইটের সমস্যা</string>
+  <!-- The %1$s will be replaced by the malicious website URL -->
+  <string name="mozac_browser_errorpages_safe_phishing_uri_message"><![CDATA[<p>%1$s-এ অবস্থিত এই ওয়েব পেজটিকে একটি প্রতারণামূলক সাইট হিসেবে চিহ্নিত করা হয়েছে এবং আপনার নিরাপত্তা পছন্দের ভিত্তিতে এটি ব্লক করা হয়েছে।</p>]]></string>
   <!-- The document title and heading of an error page. -->
   <string name="mozac_browser_errorpages_harmful_addon_uri_title">আপনার নিরাপত্তার জন্য সাইটটি ব্লক করা হয়েছে।</string>
   <!-- The %1$s will be replaced by the malicious website URL -->
   <string name="mozac_browser_errorpages_harmful_addon_uri_message"><![CDATA[<p>আপনার কোনো একটি অ্যাড-অন এই ওয়েবপেজটি খোলার চেষ্টা করায় %1$s ঠিকানার ওয়েবপেজটি ব্লক করা হয়েছে। এই সাইটটি আপনার তথ্য, যেমন পাসওয়ার্ড বা ক্রেডিট কার্ড নম্বর চুরি করতে ব্যবহার করা হতে পারে।</p>]]></string>
+  <!-- The title of the error page for websites that do not support HTTPS when HTTPS-Only is turned on -->
+  <string name="mozac_browser_errorpages_httpsonly_title">সুরক্ষিত সাইট উপলব্ধ নয়</string>
+  <!-- The text of the error page for websites that do not support HTTPS when HTTPS-Only is turned on. %1$s will be replaced with the URL of the website. -->
+  <string name="mozac_browser_errorpages_httpsonly_message"><![CDATA[আপনি উন্নত নিরাপত্তার জন্য HTTPS-Only Mode চালু করেছেন, এবং <em>%1$s</em> এর কোনো HTTPS সংস্করণ উপলব্ধ নেই।]]></string>
   <!-- Button on error page for websites that do not support HTTPS when HTTPS-Only is turned on.  Clicking the button allows the user to go back. -->
   <string name="mozac_browser_errorpages_httpsonly_back">ফিরে যান (সুপারিশকৃত)</string>
 </resources>

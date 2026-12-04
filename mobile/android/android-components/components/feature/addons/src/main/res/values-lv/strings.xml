@@ -131,6 +131,10 @@
   <string name="mozac_feature_addons_permissions_data_collection_websiteContent_short_description">tīmekļa vietnes saturs</string>
   <!-- Long description for the authenticationInfo data collection permission -->
   <string name="mozac_feature_addons_permissions_data_collection_authenticationInfo_long_description">Nodot autentifikācijas informāciju paplašinājuma izstrādātājam</string>
+  <!-- Long description for the bookmarksInfo data collection permission -->
+  <string name="mozac_feature_addons_permissions_data_collection_bookmarksInfo_long_description">Nodot informāciju par grāmatzīmēm paplašinājuma izstrādātājam</string>
+  <!-- Long description for the browsingActivity data collection permission -->
+  <string name="mozac_feature_addons_permissions_data_collection_browsingActivity_long_description">Kopīgot pārlūkošanas darbības ar paplašinājuma izstrādātāju</string>
   <!-- The developer website (Homepage) of the add-on. -->
   <string name="mozac_feature_addons_home_page">Sākumlapa</string>
   <!-- Displays a page with all the permissions of an add-on. -->

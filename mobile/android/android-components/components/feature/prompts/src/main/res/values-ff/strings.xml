@@ -23,10 +23,16 @@
   <string name="mozac_feature_prompt_username_hint">Innde kuutoro</string>
   <!-- Text for password field in an authentication dialog. -->
   <string name="mozac_feature_prompt_password_hint">Finnde</string>
+  <!-- Negative confirmation that we should not save the new or updated login -->
+  <string name="mozac_feature_prompt_dont_save_2">Wonaa jooni</string>
   <!-- Negative confirmation that we should never save a login for this site -->
   <string name="mozac_feature_prompt_never_save">Hoto danndu abada</string>
+  <!-- Negative confirmation that we should not save a credit card for this site -->
+  <string name="mozac_feature_prompt_not_now">Wonaa jooni</string>
   <!-- Positive confirmation that we should save the new or updated login -->
   <string name="mozac_feature_prompt_save_confirmation">Danndu</string>
+  <!-- Negative confirmation that we should not save the updated login -->
+  <string name="mozac_feature_prompt_dont_update_2">Wonaa jooni</string>
   <!-- Positive confirmation that we should save the updated login -->
   <string name="mozac_feature_prompt_update_confirmation">Hesɗitin</string>
   <!-- Text of a confirm button in dialog requesting to open a new window. -->
@@ -59,8 +65,18 @@
   <string name="mozac_feature_prompts_nov">Jolal</string>
   <!-- December month of the year (short description), used on the month chooser dialog. -->
   <string name="mozac_feature_prompts_dec">Bowte</string>
+  <!-- Pressing this will dismiss the suggested strong password dialog -->
+  <string name="mozac_feature_prompts_suggest_strong_password_dismiss">Wonaa jooni</string>
+  <!-- Pressing this will dismiss the dialog and not refresh the webpage -->
+  <string name="mozac_feature_prompt_repost_negative_button_text">Haaytu</string>
+  <!-- Pressing this will dismiss the dialog and disallow to upload folder -->
+  <string name="mozac_feature_prompt_folder_upload_confirm_negative_button_text">Haaytu</string>
   <!-- Text for the title of a save credit card dialog. -->
   <string name="mozac_feature_prompts_save_credit_card_prompt_title">Danndu ngal kartal e kisnal?</string>
   <!-- Text for the title of an update credit card dialog. -->
   <string name="mozac_feature_prompts_update_credit_card_prompt_title">Hesɗitin ñalngu kiiɗtugol kartal?</string>
+  <!-- Text for the button that closes a save or update credit card dialog without saving. -->
+  <string name="mozac_feature_prompts_save_payment_method_dismiss">Salo</string>
+  <!-- Text for the cancel button of the Identity Credential dialogs. -->
+  <string name="mozac_feature_prompts_identity_credentials_cancel">Haaytu</string>
 </resources>

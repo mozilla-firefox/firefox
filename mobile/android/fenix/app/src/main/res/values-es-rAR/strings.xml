@@ -3210,7 +3210,7 @@
   <!-- Badge label shown in the menu item when the browser VPN has an error -->
   <string name="ip_protection_menu_error">Error</string>
   <!-- Badge label shown in the VPN menu item when the user is eligible for the feature but needs to authenticate / authorize to enable it. Tapping the badge opens the VPN settings screen. -->
-  <string name="ip_protection_menu_try_vpn_cta_2">Pruébelo</string>
+  <string name="ip_protection_menu_try_vpn_cta_2">Probalo</string>
   <!-- Badge label shown in the VPN menu item when the user is eligible for the feature but needs to authenticate / authorize to enable it -->
   <string name="ip_protection_menu_try_vpn_cta">Probalo gratis</string>
   <!-- Content description for the chevron button that opens the browser VPN settings screen -->
