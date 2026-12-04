@@ -412,6 +412,7 @@ void SharedScriptCache::PrepareForLastCC() {
   // Encoders must release all JS state before SpiderMonkey shuts down.
   sShuttingDown = true;
   if (sSingleton) {
+    sSingleton->ClearDiskCacheTimer();
     StaticMutexAutoLock lock(sEncodeMutex);
     sSingleton->mEncodeItems.clear();
     sSingleton->mComplete.Clear();
@@ -476,6 +477,10 @@ bool SharedScriptCache::MaybeScheduleUpdateDiskCache() {
 }
 
 void SharedScriptCache::SetDiskCacheTimer() {
+  if (sShuttingDown) {
+    return;
+  }
+
   if (mDiskCacheTimer) {
     mRetryDiskCacheTimer = true;
     return;
