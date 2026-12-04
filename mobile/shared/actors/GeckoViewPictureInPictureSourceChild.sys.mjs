@@ -39,20 +39,20 @@ export class GeckoViewPictureInPictureSourceChild extends PictureInPictureEligib
   }
 
   /**
-   * The first video this frame is playing, in document order, or otherwise the
-   * first paused one that has played. Null if there is neither.
+   * A playing eligible video of this frame, or otherwise the paused
+   * eligible one that has played. Null if there is neither.
    *
    * @returns {?{videoRef: object, paused: boolean, videoDetails: {videoWidth: number, videoHeight: number}}}
    */
   findVideo() {
-    const doc = this.document;
-    if (!doc) {
-      return null;
-    }
-
-    // A video with no dimensions has no frames to clone yet.
-    const videos = [...doc.querySelectorAll("video")].filter(
-      v => v.videoWidth > 0 && v.videoHeight > 0
+    const videos = ChromeUtils.nondeterministicGetWeakSetKeys(
+      this.urlbarToggleEligiblePipVideos
+    ).filter(
+      v =>
+        v.isConnected &&
+        !v.disablePictureInPicture &&
+        v.videoWidth > 0 &&
+        v.videoHeight > 0
     );
     // Find a playing video, if none found then pick a video that has played before.
     // A video that has only loaded but never played should not be picked.
