@@ -1408,8 +1408,8 @@ nsresult CacheEntry::OpenOutputStream(int64_t offset, int64_t predictedSize,
 }
 
 nsresult CacheEntry::OpenAlternativeOutputStream(
-    const nsACString& type, int64_t predictedSize,
-    nsIAsyncOutputStream** _retval) {
+    const nsACString& type, int64_t predictedSize, const nsACString& remoteType,
+    const nsACString& origin, nsIAsyncOutputStream** _retval) {
   LOG(("CacheEntry::OpenAlternativeOutputStream [this=%p, type=%s]", this,
        PromiseFlatCString(type).get()));
 
@@ -1434,7 +1434,8 @@ nsresult CacheEntry::OpenAlternativeOutputStream(
 
   nsCOMPtr<nsIAsyncOutputStream> stream;
   rv = mFile->OpenAlternativeOutputStream(
-      nullptr, PromiseFlatCString(type).get(), getter_AddRefs(stream));
+      nullptr, PromiseFlatCString(type).get(), remoteType, origin,
+      getter_AddRefs(stream));
   NS_ENSURE_SUCCESS(rv, rv);
 
   stream.swap(*_retval);
