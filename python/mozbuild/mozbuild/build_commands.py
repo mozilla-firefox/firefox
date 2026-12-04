@@ -170,7 +170,7 @@ def _set_priority(command_context, priority, verbose):
     action="store_true",
     help="Suppress the build completion messages (useful for nested builds).",
 )
-def build(
+def build(  # noqa: PLR0913
     command_context,
     what=None,
     jobs=0,

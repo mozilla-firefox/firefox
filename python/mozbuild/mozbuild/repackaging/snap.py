@@ -23,7 +23,7 @@ DEPS = [
 ]
 
 
-def repackage_snap(
+def repackage_snap(  # noqa: PLR0913
     log,
     srcdir,
     objdir,

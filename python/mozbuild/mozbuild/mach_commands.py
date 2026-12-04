@@ -339,7 +339,7 @@ def cargo(
     return 0
 
 
-def _run_cargo_command(
+def _run_cargo_command(  # noqa: PLR0913
     command_context,
     crate,
     crate_info,
@@ -1105,7 +1105,7 @@ def join_ensure_dir(dir1, dir2):
     help="Command-line arguments to pass to the debugger itself; "
     "split as the Bourne shell would.",
 )
-def gtest(
+def gtest(  # noqa: PLR0912, PLR0913, PLR0915
     command_context,
     shuffle,
     jobs,
@@ -2158,7 +2158,7 @@ def run(command_context, **kwargs):
     return _run_desktop(command_context, **kwargs)
 
 
-def _run_android(
+def _run_android(  # noqa: PLR0912, PLR0913, PLR0915
     command_context,
     app="org.mozilla.geckoview_example",
     intent=None,
@@ -2594,7 +2594,7 @@ def _macos_is_signed_by_mozilla(path):
     return bool(m) and m.group(1) == MOZILLA_MACOS_TEAM_ID
 
 
-def _run_desktop(
+def _run_desktop(  # noqa: PLR0912, PLR0913, PLR0915
     command_context,
     params,
     packaged,
@@ -3497,7 +3497,7 @@ def repackage_msi(
     action="store_true",
     help="Support `Add-AppxPackage ... -AllowUnsigned` on Windows 11.(Default: false)",
 )
-def repackage_msix(
+def repackage_msix(  # noqa: PLR0913
     command_context,
     input,
     version=None,
@@ -3735,7 +3735,7 @@ def repackage_mar(command_context, input, mar, output, arch, mar_channel_id):
     required=False,
     help="The StartupWMClass entry key for the desktop file.",
 )
-def repackage_snap(
+def repackage_snap(  # noqa: PLR0913
     command_context,
     snapcraft=None,
     snap_name=None,
@@ -4392,7 +4392,7 @@ def repackage_single_locales(command_context, verbose=False, locales=[], dest=No
     type=str,
     help="shell pattern matching language packs to include in the flatpak",
 )
-def repackage_flatpak(
+def repackage_flatpak(  # noqa: PLR0913
     command_context,
     input,
     output,

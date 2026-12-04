@@ -315,7 +315,7 @@ def _schema_1():
     })
 
 
-def _schema_1_additional(filename, manifest, require_license_file=True):
+def _schema_1_additional(filename, manifest, require_license_file=True):  # noqa: PLR0912
     """Additional schema/validity checks"""
 
     vendor_directory = os.path.dirname(filename)

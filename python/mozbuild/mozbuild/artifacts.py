@@ -1331,7 +1331,7 @@ class TaskCache(CacheManager):
 class Artifacts:
     """Maintain state to efficiently fetch build artifacts from a Firefox tree."""
 
-    def __init__(
+    def __init__(  # noqa: PLR0913
         self,
         tree,
         substs,

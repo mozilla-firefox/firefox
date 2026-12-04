@@ -457,7 +457,7 @@ class RecursiveMakeBackend(MakeBackend):
             )
         return self._backend_files[objdir]
 
-    def consume_object(self, obj):
+    def consume_object(self, obj):  # noqa: PLR0912, PLR0915
         """Write out build files necessary to build with recursive make."""
 
         if not isinstance(obj, ContextDerived):
@@ -754,7 +754,7 @@ class RecursiveMakeBackend(MakeBackend):
 
         return True
 
-    def _fill_root_mk(self):
+    def _fill_root_mk(self):  # noqa: PLR0912, PLR0915
         """
         Create two files, root.mk and root-deps.mk, the first containing
         convenience variables, and the other dependency definitions for a

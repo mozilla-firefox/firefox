@@ -118,7 +118,7 @@ def handle_copies(copies, context):
         exports += sorted(copy["files"], key=lambda x: x.lower())
 
 
-def process_gyp_result(
+def process_gyp_result(  # noqa: PLR0912, PLR0915
     gyp_result,
     gyp_dir_attrs,
     path,

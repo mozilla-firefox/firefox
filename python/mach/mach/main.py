@@ -307,7 +307,7 @@ To see more help for a specific command, run:
             sys.stdout = orig_stdout
             sys.stderr = orig_stderr
 
-    def _run(self, argv):
+    def _run(self, argv):  # noqa: PLR0915
         from mozversioncontrol import StaleWorkspaceError
 
         if self.populate_context_handler:

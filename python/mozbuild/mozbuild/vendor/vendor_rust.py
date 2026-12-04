@@ -689,7 +689,7 @@ license file's hash.
             ret = False
         return ret
 
-    def vendor(self, ignore_modified=False, force=False):
+    def vendor(self, ignore_modified=False, force=False):  # noqa: PLR0912, PLR0915
         from mozbuild.mach_commands import cargo_vet
 
         self.populate_logger()
