@@ -16,18 +16,54 @@ import { ThemePickerRemoteController } from "chrome://global/content/elements/th
  */
 
 const THEME_L10N_IDS = {
-  "default-theme@mozilla.org": "theme-picker-default",
-  "nova-sun@mozilla.org": "theme-picker-sun",
-  "nova-spark@mozilla.org": "theme-picker-spark",
-  "nova-flame@mozilla.org": "theme-picker-flame",
-  "nova-flare@mozilla.org": "theme-picker-flare",
-  "nova-lavender@mozilla.org": "theme-picker-lavender",
-  "nova-dusk@mozilla.org": "theme-picker-dusk",
-  "nova-lagoon@mozilla.org": "theme-picker-lagoon",
-  "nova-pine@mozilla.org": "theme-picker-pine",
-  "nova-tide@mozilla.org": "theme-picker-tide",
-  "nova-ash@mozilla.org": "theme-picker-ash",
-  "nova-smoke@mozilla.org": "theme-picker-smoke",
+  "default-theme@mozilla.org": {
+    label: "theme-picker-default",
+    ariaLabel: "theme-picker-default-aria-label",
+  },
+  "nova-sun@mozilla.org": {
+    label: "theme-picker-sun",
+    ariaLabel: "theme-picker-sun-aria-label",
+  },
+  "nova-spark@mozilla.org": {
+    label: "theme-picker-spark",
+    ariaLabel: "theme-picker-spark-aria-label",
+  },
+  "nova-flame@mozilla.org": {
+    label: "theme-picker-flame",
+    ariaLabel: "theme-picker-flame-aria-label",
+  },
+  "nova-flare@mozilla.org": {
+    label: "theme-picker-flare",
+    ariaLabel: "theme-picker-flare-aria-label",
+  },
+  "nova-lavender@mozilla.org": {
+    label: "theme-picker-lavender",
+    ariaLabel: "theme-picker-lavender-aria-label",
+  },
+  "nova-dusk@mozilla.org": {
+    label: "theme-picker-dusk",
+    ariaLabel: "theme-picker-dusk-aria-label",
+  },
+  "nova-lagoon@mozilla.org": {
+    label: "theme-picker-lagoon",
+    ariaLabel: "theme-picker-lagoon-aria-label",
+  },
+  "nova-pine@mozilla.org": {
+    label: "theme-picker-pine",
+    ariaLabel: "theme-picker-pine-aria-label",
+  },
+  "nova-tide@mozilla.org": {
+    label: "theme-picker-tide",
+    ariaLabel: "theme-picker-tide-aria-label",
+  },
+  "nova-ash@mozilla.org": {
+    label: "theme-picker-ash",
+    ariaLabel: "theme-picker-ash-aria-label",
+  },
+  "nova-smoke@mozilla.org": {
+    label: "theme-picker-smoke",
+    ariaLabel: "theme-picker-smoke-aria-label",
+  },
 };
 
 /** @type {typeof ThemePickerDirectController | null} */
@@ -257,13 +293,13 @@ export class ThemePicker extends MozLitElement {
         @change=${this.themeChange}
       >
         ${this.themes.map(theme => {
-          const baseL10nId = THEME_L10N_IDS[theme.id];
+          const l10nIds = THEME_L10N_IDS[theme.id];
           return html`<moz-visual-picker-item
             value=${theme.id}
             labelposition="outside"
             data-l10n-id=${this.showLabels
-              ? baseL10nId
-              : `${baseL10nId}-aria-label`}
+              ? l10nIds?.label
+              : l10nIds?.ariaLabel}
             ><span class="theme-preview" style=${this.themeStyle(theme)}></span
           ></moz-visual-picker-item>`;
         })}
