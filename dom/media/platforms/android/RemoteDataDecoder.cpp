@@ -385,7 +385,7 @@ class RemoteVideoDecoder final : public RemoteDataDecoder {
     }
   }
 
-  bool IsUsefulData(const RefPtr<MediaData>& aSample) override {
+  bool IsUsefulData(RefPtr<MediaData>& aSample) override {
     AssertOnTaskQueue();
 
     if (mLatestOutputTime && aSample->mTime < mLatestOutputTime.value()) {
@@ -394,7 +394,9 @@ class RemoteVideoDecoder final : public RemoteDataDecoder {
 
     const TimeUnit endTime = aSample->GetEndTime();
     if (mSeekTarget && endTime <= mSeekTarget.value()) {
-      return false;
+      aSample =
+          new NullData(aSample->mOffset, aSample->mTime, aSample->mDuration);
+      return true;
     }
 
     mSeekTarget.reset();

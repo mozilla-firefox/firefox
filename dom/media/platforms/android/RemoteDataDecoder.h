@@ -84,8 +84,9 @@ class RemoteDataDecoder : public MediaDataDecoder,
     return mState;
   }
 
-  // Whether the sample will be used.
-  virtual bool IsUsefulData(const RefPtr<MediaData>& aSample) { return true; }
+  // Whether the sample will be used. May replace aSample with NullData for a
+  // sample that will not be shown but still counts as the output for its input.
+  virtual bool IsUsefulData(RefPtr<MediaData>& aSample) { return true; }
 
   MediaData::Type mType;
 
