@@ -22,7 +22,7 @@ const { PrefObserver } = require("resource://devtools/client/shared/prefs.js");
 const KeyShortcuts = require("resource://devtools/client/shared/key-shortcuts.js");
 const {
   shortSource,
-} = require("resource://devtools/shared/inspector/css-logic.js");
+} = require("resource://devtools/client/shared/stylesheet-utils.js");
 
 const lazy = {};
 

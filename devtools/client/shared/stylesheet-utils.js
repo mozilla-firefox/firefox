@@ -4,6 +4,13 @@
 
 "use strict";
 
+loader.lazyGetter(this, "L10N", function () {
+  const { LocalizationHelper } = require("resource://devtools/shared/l10n.js");
+  return new LocalizationHelper(
+    "devtools/shared/locales/styleinspector.properties"
+  );
+});
+
 function stylesheetLoadPromise(styleSheet) {
   return new Promise((resolve, reject) => {
     styleSheet.addEventListener("load", resolve, { once: true });
@@ -67,3 +74,75 @@ function appendStyleSheet(doc, url) {
 }
 
 exports.appendStyleSheet = appendStyleSheet;
+
+const MAX_DATA_URL_LENGTH = 40;
+
+/**
+ * Return a shortened version of a style sheet's source.
+ *
+ * @param {CSSStyleSheet} sheet the DOM object for the style sheet.
+ */
+exports.shortSource = function (sheet) {
+  if (!sheet) {
+    return L10N.getStr("rule.sourceInline");
+  }
+
+  if (!sheet.href) {
+    return L10N.getStr(
+      sheet.constructed ? "rule.sourceConstructed" : "rule.sourceInline"
+    );
+  }
+
+  let name = sheet.href;
+
+  // If the sheet is a data URL, return a trimmed version of it.
+  const dataUrl = sheet.href.trim().match(/^data:.*?,((?:.|\r|\n)*)$/);
+  if (dataUrl) {
+    name =
+      dataUrl[1].length > MAX_DATA_URL_LENGTH
+        ? `${dataUrl[1].substr(0, MAX_DATA_URL_LENGTH - 1)}…`
+        : dataUrl[1];
+  } else {
+    // We try, in turn, the filename, filePath, query string, whole thing
+    const url = URL.parse(sheet.href);
+    if (url) {
+      if (url.pathname) {
+        const index = url.pathname.lastIndexOf("/");
+        if (index !== -1 && index < url.pathname.length) {
+          name = url.pathname.slice(index + 1);
+        } else {
+          name = url.pathname;
+        }
+      } else if (url.query) {
+        name = url.query;
+      }
+    } // else some UA-provided stylesheets are not valid URLs.
+  }
+
+  try {
+    name = decodeURIComponent(name);
+  } catch (e) {
+    // This may still fail if the URL contains invalid % numbers (for ex)
+  }
+
+  return name;
+};
+
+/**
+ * Return the style sheet's source, handling element, inline and constructed stylesheets.
+ *
+ * @param {CSSStyleSheet} sheet the DOM object for the style sheet.
+ */
+exports.longSource = function (sheet) {
+  if (!sheet) {
+    return L10N.getStr("rule.sourceInline");
+  }
+
+  if (!sheet.href) {
+    return L10N.getStr(
+      sheet.constructed ? "rule.sourceConstructed" : "rule.sourceInline"
+    );
+  }
+
+  return sheet.href;
+};

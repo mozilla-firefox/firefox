@@ -32,7 +32,9 @@ const {
   SELECTOR_PSEUDO_CLASS,
 } = require("resource://devtools/shared/css/parsing-utils.js");
 const EventEmitter = require("resource://devtools/shared/event-emitter.js");
-const CssLogic = require("resource://devtools/shared/inspector/css-logic.js");
+const {
+  shortSource,
+} = require("resource://devtools/client/shared/stylesheet-utils.js");
 
 loader.lazyRequireGetter(
   this,
@@ -603,7 +605,7 @@ class RuleEditor extends EventEmitter {
       line = originalLocation.line;
     }
 
-    let sourceTextContent = CssLogic.shortSource({
+    let sourceTextContent = shortSource({
       constructed,
       href: displayURL,
     });

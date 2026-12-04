@@ -9,9 +9,11 @@ import {
 
 const Editor = require("resource://devtools/client/shared/sourceeditor/editor.js");
 const {
-  shortSource,
   prettifyCSS,
 } = require("resource://devtools/shared/inspector/css-logic.js");
+const {
+  shortSource,
+} = require("resource://devtools/client/shared/stylesheet-utils.js");
 const { throttle } = require("resource://devtools/shared/throttle.js");
 const EventEmitter = require("resource://devtools/shared/event-emitter.js");
 
