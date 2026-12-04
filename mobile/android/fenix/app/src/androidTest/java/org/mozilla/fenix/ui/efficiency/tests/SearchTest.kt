@@ -173,6 +173,7 @@ class SearchTest : BaseTest(LaunchConfig(isPocketEnabled = false)) {
                 .mozVerify(ToolbarSelectors.SEARCH_ENGINE_SELECTOR_ICON(searchEngine))
                 .mozEnterText("mozilla ", SearchBarSelectors.TOOLBAR_IN_EDIT_MODE)
                 .mozPressEnter(SearchBarSelectors.TOOLBAR_IN_EDIT_MODE)
+                .mozWaitUntilAbsent(SearchBarSelectors.TOOLBAR_IN_EDIT_MODE)
 
             on.browserPage.navigateToPage().verifyUrl("mozilla")
 

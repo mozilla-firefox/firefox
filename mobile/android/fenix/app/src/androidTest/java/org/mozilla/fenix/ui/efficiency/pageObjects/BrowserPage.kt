@@ -88,14 +88,19 @@ class BrowserPage(composeRule: AndroidComposeTestRule<HomeActivityIntentTestRule
                 ),
         )
 
-        // Use UIAutomator selector to avoid Compose sync hanging when GeckoView is active.
+        // Opening a new tab lands on the homepage with the search bar in edit mode (keyboard up). A single blind
+        // PressBack races that transition: fired before edit mode is up it reaches the activity's back handler and
+        // finishes HomeActivity (exits the app), after which the HomePage readiness check can never resolve and times
+        // out with "No compose hierarchies found". Press back only while the edit-mode box is actually present and stop
+        // the instant it is gone — mirroring legacy BrowserRobot.goToHomescreen, which waited for the homepage before
+        // pressing back. Use UIAutomator selector to avoid Compose sync hanging when GeckoView is active.
         builder.register(
             from = pageName,
             to = "HomePage",
             steps =
                 listOf(
                     NavigationStep.Click(ToolbarSelectors.NEW_TAB_BUTTON),
-                    NavigationStep.PressBack,
+                    NavigationStep.PressBackUntilGone(SearchBarSelectors.TOOLBAR_IN_EDIT_MODE),
                 ),
         )
 
