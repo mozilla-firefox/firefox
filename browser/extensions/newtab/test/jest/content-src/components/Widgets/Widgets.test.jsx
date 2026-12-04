@@ -1007,31 +1007,31 @@ describe("<Widgets> widget order", () => {
     [PREF_WIDGETS_SYSTEM_TIMER_ENABLED]: true,
   };
 
-  it("should render Lists before FocusTimer with default order (empty pref)", () => {
+  it("should render FocusTimer before Lists with default order (empty pref)", () => {
     const { container } = renderWidgets(
       widgetsState({ ...ORDER_PREFS, [PREF_WIDGETS_ORDER]: "" })
-    );
-    const listsNode = container.querySelector(".lists.widget");
-    const timerNode = container.querySelector(".focus-timer.widget");
-    // DOCUMENT_POSITION_FOLLOWING (4): timerNode comes after listsNode
-    expect(
-      listsNode.compareDocumentPosition(timerNode) &
-        Node.DOCUMENT_POSITION_FOLLOWING
-    ).toBeTruthy();
-  });
-
-  it("should render FocusTimer before Lists when order pref reverses them", () => {
-    const { container } = renderWidgets(
-      widgetsState({
-        ...ORDER_PREFS,
-        [PREF_WIDGETS_ORDER]: "focusTimer,lists,weather",
-      })
     );
     const timerNode = container.querySelector(".focus-timer.widget");
     const listsNode = container.querySelector(".lists.widget");
     // DOCUMENT_POSITION_FOLLOWING (4): listsNode comes after timerNode
     expect(
       timerNode.compareDocumentPosition(listsNode) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+  });
+
+  it("should render Lists before FocusTimer when order pref reverses them", () => {
+    const { container } = renderWidgets(
+      widgetsState({
+        ...ORDER_PREFS,
+        [PREF_WIDGETS_ORDER]: "lists,focusTimer,weather",
+      })
+    );
+    const listsNode = container.querySelector(".lists.widget");
+    const timerNode = container.querySelector(".focus-timer.widget");
+    // DOCUMENT_POSITION_FOLLOWING (4): timerNode comes after listsNode
+    expect(
+      listsNode.compareDocumentPosition(timerNode) &
         Node.DOCUMENT_POSITION_FOLLOWING
     ).toBeTruthy();
   });
@@ -1210,7 +1210,7 @@ describe("<Widgets> sidebar widget leaves the row", () => {
       PRIVACY_SIDEBAR
     );
     const { container } = renderWidgets(state);
-    expect(rowWidgetIds(container)).toEqual(["lists", "privacy"]);
+    expect(rowWidgetIds(container)).toEqual(["lists", "weather"]);
   });
 });
 
@@ -1995,13 +1995,13 @@ describe("<Widgets> maximize toggle size sync", () => {
     expect(sets).toContainEqual(
       expect.objectContaining({
         data: expect.objectContaining({
-          name: "widgets.privacy.size",
+          name: "widgets.weather.size",
           value: "large",
         }),
       })
     );
     expect(
-      sets.filter(action => action.data.name === "widgets.weather.size")
+      sets.filter(action => action.data.name === "widgets.privacy.size")
     ).toHaveLength(0);
   });
 
