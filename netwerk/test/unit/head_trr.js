@@ -271,10 +271,29 @@ function answerHandler(req, resp) {
   processRequest(req, resp);
 }
 
+/// RFC 8484 section 4.1: POST requests must use the application/dns-message
+/// content type. Responds with 415 and returns true if the request doesn't.
+function rejectInvalidDoHPost(req, resp) {
+  let method =
+    req.method || req.headers[global.http2.constants.HTTP2_HEADER_METHOD];
+  if (
+    method == "POST" &&
+    req.headers["content-type"] != "application/dns-message"
+  ) {
+    resp.writeHead(415);
+    resp.end("Unsupported Media Type");
+    return true;
+  }
+  return false;
+}
+
 /// This is the default handler for /dns-query
 /// It implements basic functionality for parsing the DoH packet, then
 /// queries global.dns_query_answers for available answers for the DNS query.
 function trrQueryHandler(req, resp) {
+  if (rejectInvalidDoHPost(req, resp)) {
+    return;
+  }
   let requestBody = Buffer.from("");
   let method =
     req.method || req.headers[global.http2.constants.HTTP2_HEADER_METHOD];
@@ -388,6 +407,9 @@ function trrQueryHandler(req, resp) {
 }
 
 function dohHandler(req, res) {
+  if (rejectInvalidDoHPost(req, res)) {
+    return;
+  }
   let u = global.url.parse(req.url, true);
 
   function handleAuth() {
@@ -834,6 +856,9 @@ function dohHandler(req, res) {
 }
 
 function cnameHandler(req, res) {
+  if (rejectInvalidDoHPost(req, res)) {
+    return;
+  }
   // asking for cname.example.com
 
   function createCNameContent(payload) {
@@ -1065,6 +1090,7 @@ class TRRServer extends TRRNodeHttp2Server {
     });
 
     await this.execute(getRequestCount);
+    await this.execute(rejectInvalidDoHPost);
     await this.execute(`global.serverPort = ${this.port()}`);
   }
 
@@ -1122,6 +1148,7 @@ class PlainHttpTRRServer extends TRRNodeHttpServer {
     await this.registerPathHandler("/dns-query", trrQueryHandler);
 
     await this.execute(getRequestCount);
+    await this.execute(rejectInvalidDoHPost);
     await this.execute(`global.serverPort = ${this.port()}`);
   }
 

@@ -90,6 +90,24 @@ add_task(async function test_server_up() {
     .catch(e => equal(e.message, "Error: could not find id"));
 });
 
+add_task(async function test_post_requires_dns_message_content_type() {
+  let query = Uint8Array.fromBase64(
+    "AAAAAAABAAAAAAAABHB1c2gHZXhhbXBsZQNvcmcAABwAAQ"
+  );
+  for (let path of ["dns-query", "doh", "dns-cname"]) {
+    let url = `https://localhost:${h2Port}/${path}`;
+    let response = await fetch(url, { method: "POST", body: query });
+    equal(response.status, 415, `${path} rejects POST without content type`);
+
+    response = await fetch(url, {
+      method: "POST",
+      body: query,
+      headers: { "Content-Type": "application/dns-message" },
+    });
+    equal(response.status, 200, `${path} accepts application/dns-message`);
+  }
+});
+
 add_task(async function test_trr_flags() {
   Services.prefs.setBoolPref("network.trr.fallback-on-zero-response", true);
   Services.prefs.setIntPref("network.trr.request_timeout_ms", 10000);
