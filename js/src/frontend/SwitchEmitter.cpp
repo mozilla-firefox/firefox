@@ -7,18 +7,20 @@
 #include "mozilla/Assertions.h"  // MOZ_ASSERT
 #include "mozilla/Span.h"        // mozilla::Span
 
-#include <algorithm>  // std::min, std::max
+#include <algorithm>  // std::min, std::max, std::sort
 
 #include "jstypes.h"  // JS_BIT
 
 #include "ds/BitArray.h"
 #include "frontend/BytecodeEmitter.h"  // BytecodeEmitter
+#include "frontend/ParserAtom.h"       // TaggedParserAtomIndex
 #include "frontend/SharedContext.h"    // StatementKind
 #include "js/friend/ErrorMessages.h"   // JSMSG_*
 #include "js/TypeDecls.h"              // jsbytecode
 #include "vm/BytecodeUtil.h"  // SET_JUMP_OFFSET, JUMP_OFFSET_LEN, SET_RESUMEINDEX
 #include "vm/Opcodes.h"       // JSOp, JSOpLength_TableSwitch
 #include "vm/Runtime.h"       // ReportOutOfMemory
+#include "vm/TypeofEqOperand.h"  // TypeofEqOperand
 
 using namespace js;
 using namespace js::frontend;
@@ -226,6 +228,145 @@ bool SwitchEmitter::patchTableSwitchOp(
   pc += 2 * JUMP_OFFSET_LEN;
 
   SET_RESUMEINDEX(pc, firstResumeIndex);
+  return true;
+}
+
+bool SwitchEmitter::canEmitStringCond(
+    mozilla::Span<const TaggedParserAtomIndex> caseValues, bool* result) {
+  MOZ_ASSERT(state_ == State::CaseCount);
+  MOZ_ASSERT(caseValues.size() == caseCount_);
+  MOZ_ASSERT(stringCases_.empty());
+  *result = false;
+
+  if (caseCount_ < MinStringCaseCount) {
+    return true;
+  }
+
+  // Group the cases by length, keeping source order within each group so that
+  // duplicate labels still match the first occurrence.
+  for (uint32_t i = 0; i < caseCount_; i++) {
+    uint32_t length = bce_->parserAtoms().length(caseValues[i]);
+    if (!stringCases_.append(StringCase{caseValues[i], i, length})) {
+      ReportOutOfMemory(bce_->fc);
+      return false;
+    }
+  }
+  std::sort(stringCases_.begin(), stringCases_.end(),
+            [](const StringCase& lhs, const StringCase& rhs) {
+              return lhs.length < rhs.length ||
+                     (lhs.length == rhs.length && lhs.index < rhs.index);
+            });
+
+  // Dispatching on the length saves few comparisons if one length holds more
+  // than half of the cases. As for integer switches, the table over the
+  // distinct lengths must not be more than half empty, so it is sized against
+  // the number of distinct lengths rather than the number of cases.
+  stringLengthTable_.emplace(bce_);
+  uint32_t largestGroup = 0;
+  uint32_t distinctLengths = 0;
+  for (size_t i = 0, start = 0; i < stringCases_.length(); i++) {
+    if (i == 0 || stringCases_[i].length != stringCases_[start].length) {
+      start = i;
+      distinctLengths++;
+      if (!stringLengthTable_->addNumber(stringCases_[i].length)) {
+        return false;
+      }
+    }
+    largestGroup = std::max(largestGroup, uint32_t(i - start + 1));
+  }
+  stringLengthTable_->finish(distinctLengths);
+
+  *result = 2 * largestGroup <= caseCount_ && stringLengthTable_->isValid();
+  return true;
+}
+
+bool SwitchEmitter::emitStringCond() {
+  MOZ_ASSERT(state_ == State::CaseCount);
+  MOZ_ASSERT(stringLengthTable_ && stringLengthTable_->isValid());
+  const TableGenerator& tableGen = *stringLengthTable_;
+
+  if (!emitCond()) {
+    return false;
+  }
+
+  // Non-string discriminants can't match any case.
+  JumpList noMatch;
+  if (!bce_->emit1(JSOp::Dup)) {
+    return false;
+  }
+  if (!bce_->emit2(JSOp::TypeofEq,
+                   TypeofEqOperand(JSTYPE_STRING, JSOp::Eq).rawValue())) {
+    return false;
+  }
+  if (!bce_->emitJump(JSOp::JumpIfFalse, &noMatch)) {
+    return false;
+  }
+
+  // Get the length of the string discriminant
+  if (!bce_->emit1(JSOp::Dup)) {
+    return false;
+  }
+  if (!bce_->emitAtomOp(JSOp::GetProp,
+                        TaggedParserAtomIndex::WellKnown::length())) {
+    return false;
+  }
+  BytecodeOffset tableOffset = bce_->bytecodeSection().offset();
+  if (!emitTableSwitchOp(tableGen)) {
+    return false;
+  }
+
+  Vector<BytecodeOffset, 32, SystemAllocPolicy> offsets;
+  if (!offsets.appendN(BytecodeOffset::invalidOffset(),
+                       tableGen.tableLength())) {
+    ReportOutOfMemory(bce_->fc);
+    return false;
+  }
+
+  // For each length, compare the discriminant with the cases of that length,
+  // and jump to noMatch if none of them matches.
+  for (size_t i = 0; i < stringCases_.length();) {
+    uint32_t length = stringCases_[i].length;
+    JumpTarget group;
+    if (!bce_->emitJumpTarget(&group)) {
+      return false;
+    }
+    offsets[tableGen.toCaseIndex(length)] = group.offset;
+    do {
+      const auto& item = stringCases_[i++];
+      if (!prepareForCaseValue()) {
+        return false;
+      }
+      if (!bce_->emitStringOp(JSOp::String, item.atom)) {
+        return false;
+      }
+      if (!emitCaseJump(item.index)) {
+        return false;
+      }
+    } while (i < stringCases_.length() && stringCases_[i].length == length);
+    // The last group falls through to noMatch.
+    if (i < stringCases_.length() && !bce_->emitJump(JSOp::Goto, &noMatch)) {
+      return false;
+    }
+  }
+
+  // The default jump is emitted here by the first emitCaseBody call. Finally,
+  // fill in the table switch, whose default and entries for lengths without
+  // cases also jump here.
+  JumpTarget fallback;
+  if (!bce_->emitJumpTarget(&fallback)) {
+    return false;
+  }
+  bce_->patchJumpsToTarget(noMatch, fallback);
+  for (BytecodeOffset& offset : offsets) {
+    if (!offset.valid()) {
+      offset = fallback.offset;
+    }
+  }
+  if (!patchTableSwitchOp(tableOffset, fallback.offset,
+                          mozilla::Span(offsets.begin(), offsets.end()))) {
+    return false;
+  }
+
   return true;
 }
 

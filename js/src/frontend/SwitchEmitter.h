@@ -16,6 +16,7 @@
 #include "frontend/BytecodeControlStructures.h"  // BreakableControl
 #include "frontend/EmitterScope.h"               // EmitterScope
 #include "frontend/JumpList.h"                   // JumpList, JumpTarget
+#include "frontend/ParserAtom.h"                 // TaggedParserAtomIndex
 #include "frontend/TDZCheckCache.h"              // TDZCheckCache
 #include "js/AllocPolicy.h"                      // SystemAllocPolicy
 #include "js/Value.h"                            // JSVAL_INT_MAX, JSVAL_INT_MIN
@@ -126,6 +127,31 @@ struct BytecodeEmitter;
 //
 //     se.emitEnd();
 //
+//   `switch (discriminant) { case "a": c1_body; case "bb": c2_body;
+//                            ...; case "iiiiiiiii": c9_body; }`
+//   with exclusively string literal cases (and optionally a default clause)
+//     SwitchEmitter se(this);
+//     se.emitDiscriminant(offset_of_switch);
+//     emit(discriminant);
+//     se.validateCaseCount(9);
+//
+//     bool canEmit;
+//     se.canEmitStringCond(atoms_of_c1_to_c9, &canEmit);
+//
+//     // If `!canEmit` here, `emitCond` should be used instead.
+//
+//     se.emitStringCond();
+//
+//     se.emitCaseBody();
+//     emit(c1_body);
+//
+//     ...
+//
+//     se.emitCaseBody();
+//     emit(c9_body);
+//
+//     se.emitEnd();
+//
 //   `switch (discriminant) { case c1_expr: c1_body; }`
 //   in case c1_body contains lexical bindings
 //     SwitchEmitter se(this);
@@ -201,6 +227,40 @@ class MOZ_STACK_CLASS SwitchEmitter {
   //   end:
   //     JSOp::JumpTarget
   //
+  // Cond Switch with string literal cases (see emitStringCond)
+  //     {discriminant}
+  //     JSOp::Dup
+  //     JSOp::TypeofEq string
+  //     JSOp::JumpIfFalse noMatch
+  //
+  //     JSOp::JumpTarget
+  //     JSOp::Dup
+  //     JSOp::GetProp length
+  //     JSOp::TableSwitch len1, len2, ...
+  //
+  //     (the table's default and its entries for missing lengths: noMatch)
+  //
+  //   len1:
+  //     JSOp::JumpTarget
+  //     JSOp::Dup
+  //     {c1_expr}
+  //     JSOp::StrictEq
+  //     JSOp::Case c1
+  //
+  //     ...
+  //
+  //     JSOp::JumpTarget
+  //     JSOp::Goto noMatch
+  //
+  //   ...
+  //
+  //   noMatch:
+  //     JSOp::JumpTarget
+  //     JSOp::Default default
+  //
+  //   c1:
+  //     ... same as Cond Switch
+  //
   // Table Switch
   //     {discriminant}
   //     JSOp::TableSwitch c1, c2, ...
@@ -222,6 +282,13 @@ class MOZ_STACK_CLASS SwitchEmitter {
 
  public:
   enum class Kind { Table, Cond };
+
+  // Smaller switches keep sequential comparisons. This cutoff was picked by
+  // benchmarking string switches extracted from JetStream 3 with their recorded
+  // inputs: the length dispatch was consistently faster for larger switches,
+  // but often slower for smaller ones when the source order already puts
+  // frequent cases first.
+  static constexpr uint32_t MinStringCaseCount = 9;
 
   // Class for generating optimized table switch data.
   class MOZ_STACK_CLASS TableGenerator {
@@ -333,6 +400,16 @@ class MOZ_STACK_CLASS SwitchEmitter {
   //   Offset of each JSOp::JumpTarget for case.
   js::Vector<BytecodeOffset, 32, SystemAllocPolicy> caseOffsets_;
 
+  // Set by canEmitStringCond: the string literal cases sorted by length, and
+  // the table switch over their distinct lengths.
+  struct StringCase {
+    TaggedParserAtomIndex atom;
+    uint32_t index;
+    uint32_t length;
+  };
+  js::Vector<StringCase, 32, SystemAllocPolicy> stringCases_;
+  mozilla::Maybe<TableGenerator> stringLengthTable_;
+
   // The state of this emitter.
   //
   // +-------+ emitDiscriminant +--------------+
@@ -443,6 +520,24 @@ class MOZ_STACK_CLASS SwitchEmitter {
 
   [[nodiscard]] bool emitCond();
   [[nodiscard]] bool emitTable(const TableGenerator& tableGen);
+
+  // Decides whether the case dispatch of a switch whose cases are all string
+  // literals can use a table switch on the discriminant's length, which jumps
+  // to the comparisons for the cases of that length. Sets `*result` to true if
+  // there are at least MinStringCaseCount cases, no length holds more than half
+  // of them, and the lengths fit in a table switch. Otherwise sets `*result` to
+  // false, and `emitCond` should be used instead.
+  //
+  // `caseValues` should be the string literals of all cases in the switch
+  // statement, excluding the default case, in source order. A case's position
+  // in `caseValues` must match the order in which emitCaseBody is called for
+  // its body, even though the comparisons are emitted grouped by length.
+  [[nodiscard]] bool canEmitStringCond(
+      mozilla::Span<const TaggedParserAtomIndex> caseValues, bool* result);
+
+  // Emits the length dispatch, after canEmitStringCond set its `*result` to
+  // true.
+  [[nodiscard]] bool emitStringCond();
 
   [[nodiscard]] bool prepareForCaseValue();
   [[nodiscard]] bool emitCaseJump();

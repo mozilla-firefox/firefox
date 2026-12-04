@@ -1973,6 +1973,32 @@ bool BytecodeEmitter::emitNumberOp(double dval) {
   return emitDouble(dval);
 }
 
+// Appends the string literal of each non-default case in `cases` to
+// `caseValues`, in source order. Leaves `caseValues` empty if any case isn't a
+// string literal.
+static bool AnalyzeSwitchForStringCases(
+    FrontendContext* fc, ListNode* cases,
+    Vector<TaggedParserAtomIndex, 32, SystemAllocPolicy>* caseValues) {
+  for (ParseNode* item : cases->contents()) {
+    CaseClause* caseClause = &item->as<CaseClause>();
+    if (caseClause->isDefault()) {
+      continue;
+    }
+
+    ParseNode* caseValue = caseClause->caseExpression();
+    if (!caseValue->isKind(ParseNodeKind::StringExpr)) {
+      caseValues->clear();
+      return true;
+    }
+
+    if (!caseValues->append(caseValue->as<NameNode>().atom())) {
+      js::ReportOutOfMemory(fc);
+      return false;
+    }
+  }
+  return true;
+}
+
 /*
  * Using MOZ_NEVER_INLINE in here is a workaround for llvm.org/pr14047.
  * LLVM is deciding to inline this function which uses a lot of stack space
@@ -2059,8 +2085,26 @@ MOZ_NEVER_INLINE bool BytecodeEmitter::emitSwitch(SwitchStatement* switchStmt) {
   }
 
   bool isTableSwitch = tableGen.isValid();
+  bool isStringCond = false;
+  if (!isTableSwitch) {
+    Vector<TaggedParserAtomIndex, 32, SystemAllocPolicy> caseValues;
+    if (!AnalyzeSwitchForStringCases(fc, cases, &caseValues)) {
+      return false;
+    }
+    if (!caseValues.empty() &&
+        !se.canEmitStringCond(
+            mozilla::Span(caseValues.begin(), caseValues.end()),
+            &isStringCond)) {
+      return false;
+    }
+  }
+
   if (isTableSwitch) {
     if (!se.emitTable(tableGen)) {
+      return false;
+    }
+  } else if (isStringCond) {
+    if (!se.emitStringCond()) {
       return false;
     }
   } else {
