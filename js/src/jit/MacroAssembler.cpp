@@ -6541,6 +6541,18 @@ static void CollapseWasmFrameFast(MacroAssembler& masm,
 #ifndef JS_USE_LINK_REGISTER
   masm.push(tempForRA);
 #endif
+#ifdef JS_CODEGEN_ARM
+  // tempForRA is lr, which is also the default second scratch register that
+  // storePtr uses for large offsets below. Use another one while the return
+  // address is live.
+  static constexpr Register secondScratch = WasmTailCallSecondScratchReg;
+  static_assert(tempForRA == lr);
+  static_assert(secondScratch != tempForCaller && secondScratch != tempForFP);
+  const Address secondScratchSave(
+      InstanceReg, wasm::Instance::offsetOfBaselineScratchWords());
+  masm.storePtr(secondScratch, secondScratchSave);
+  masm.setSecondScratchReg(secondScratch);
+#endif
 
   // Load the FP, RA, and instance slots into registers to preserve them while
   // the new frame is collapsed over the current one.
@@ -6577,6 +6589,11 @@ static void CollapseWasmFrameFast(MacroAssembler& masm,
   masm.storePtr(
       InstanceReg,
       Address(FramePointer, newArgDest + WasmCalleeInstanceOffsetBeforeCall));
+
+#ifdef JS_CODEGEN_ARM
+  masm.setSecondScratchReg(lr);
+  masm.loadPtr(secondScratchSave, secondScratch);
+#endif
 
 #ifdef JS_USE_LINK_REGISTER
   // RA is already in its place, just move stack.
