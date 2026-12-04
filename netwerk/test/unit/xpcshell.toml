@@ -2078,6 +2078,8 @@ skip-if = [
 
 ["test_trr_noPrefetch.js"]
 
+["test_trr_ocsp.js"]
+
 ["test_trr_preemptive_proxy_auth.js"]
 
 ["test_trr_proxy.js"]

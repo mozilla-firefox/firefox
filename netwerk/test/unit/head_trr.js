@@ -997,8 +997,9 @@ class TRRServer extends TRRNodeHttp2Server {
   /// Starts the server
   /// @port - default 0
   ///    when provided, will attempt to listen on that port.
-  async start(port = 0) {
-    await super.start(port);
+  /// @hostnames - optional array of hostnames to generate a certificate for
+  async start(port = 0, hostnames) {
+    await super.start(port, hostnames);
     await this.execute(`( () => {
       // key: string "name/type"
       // value: array [answer1, answer2]

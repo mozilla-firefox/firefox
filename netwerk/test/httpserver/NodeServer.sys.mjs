@@ -131,8 +131,9 @@ export class ADB {
 // certificate covering the given DNS hostnames, signed by the same key
 // the test CA (http2-ca.pem) uses (which is the key in
 // testing/xpcshell/moz-http2/http2-cert.key — pykey's shared default).
-// Uses only Node builtins: `crypto` and `fs`.
-class CertGenCode {
+// Uses only Node builtins: `crypto` and `fs`. Exported so tests can reuse
+// its DER helpers in a node child (after `execute(CertGenCode)`).
+export class CertGenCode {
   static derLen(n) {
     if (n < 0x80) {
       return Buffer.from([n]);
@@ -308,7 +309,8 @@ class CertGenCode {
     );
   }
 
-  static generate(hostnames) {
+  // extraExtensions: optional array of base64 DER-encoded Extensions to add.
+  static generate(hostnames, extraExtensions = []) {
     const nodeCrypto = require("crypto");
     const fs = require("fs");
 
@@ -332,6 +334,14 @@ class CertGenCode {
     const notBefore = new Date(now.getTime() - 5 * 60 * 1000);
     const notAfter = new Date(now.getTime() + 365 * 24 * 60 * 60 * 1000);
 
+    const extensions = [
+      CertGenCode.sanExtension(hostnames),
+      CertGenCode.basicConstraintsExt(),
+      CertGenCode.keyUsageExt(),
+      CertGenCode.ekuExt(),
+      ...extraExtensions.map(ext => Buffer.from(ext, "base64")),
+    ];
+
     const tbs = CertGenCode.derSeq(
       CertGenCode.derCtx(0, CertGenCode.derIntFromNumber(2)),
       CertGenCode.derTLV(0x02, serial),
@@ -344,15 +354,7 @@ class CertGenCode {
       ),
       CertGenCode.commonName(hostnames[0]),
       spkiDer,
-      CertGenCode.derCtx(
-        3,
-        CertGenCode.derSeq(
-          CertGenCode.sanExtension(hostnames),
-          CertGenCode.basicConstraintsExt(),
-          CertGenCode.keyUsageExt(),
-          CertGenCode.ekuExt()
-        )
-      )
+      CertGenCode.derCtx(3, CertGenCode.derSeq(...extensions))
     );
 
     const sig = nodeCrypto.sign("sha256", tbs, caKey);
@@ -368,7 +370,12 @@ class CertGenCode {
       certB64.match(/.{1,64}/g).join("\n") +
       "\n-----END CERTIFICATE-----\n";
 
-    return { keyPem: leafKeyPem, certPem, certBase64: certB64 };
+    return {
+      keyPem: leafKeyPem,
+      certPem,
+      certBase64: certB64,
+      serialHex: serial.toString("hex"),
+    };
   }
 }
 
@@ -404,6 +411,10 @@ export async function startOnSharedPort(start, claim, stop, maxRetries = 20) {
 }
 
 export class BaseNodeServer {
+  /// Base64 DER-encoded Extensions added to certs generated for hostnames.
+  /// Set before start().
+  extraCertExtensions = [];
+
   protocol() {
     return this._protocol;
   }
@@ -446,10 +457,13 @@ export class BaseNodeServer {
     this.processId = this.processId || (await NodeServer.fork());
     await this.execute(CertGenCode);
     let result = await this.execute(
-      `CertGenCode.generate(${JSON.stringify(hostnames)})`
+      `CertGenCode.generate(${JSON.stringify(hostnames)}, ${JSON.stringify(
+        this.extraCertExtensions
+      )})`
     );
     this._keyPem = result.keyPem;
     this._certPem = result.certPem;
+    this._certSerial = result.serialHex;
     this._domain = hostnames[0];
   }
 
@@ -554,6 +568,11 @@ export class BaseNodeServer {
         );
       }
     }
+  }
+
+  /// Hex serial number of the cert generated for hostnames, if any.
+  certSerial() {
+    return this._certSerial;
   }
 
   // Pushes the generated TLS material into the node child as globals so
