@@ -651,6 +651,11 @@ Keyboard shortcuts for the {doc}`Firefox JavaScript Debugger <../debugger/index>
     - :kbd:`Cmd` + :kbd:`Shift` + :kbd:`B`
     - :kbd:`Ctrl` + :kbd:`Shift` + :kbd:`B`
 
+  * - Enable or disable all breakpoints
+    - :kbd:`Ctrl` + :kbd:`Alt` + :kbd:`B`
+    - :kbd:`Cmd` + :kbd:`Alt` + :kbd:`B`
+    - :kbd:`Ctrl` + :kbd:`Alt` + :kbd:`B`
+
 ```
 
 **Note 2:** By default, on some Macs, the function key is remapped to use a special feature: for example, to change the screen brightness or the volume. See this [guide to using these keys as standard function keys](https://support.apple.com/kb/HT3399). To use a remapped key as a standard function key, hold the Function key down as well (so to open the Profiler, use {kbd}`Shift` + {kbd}`Function` + {kbd}`F5`).
