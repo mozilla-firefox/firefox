@@ -5,6 +5,7 @@
 #define include_dom_media_ipc_RemoteDecoderChild_h
 
 #include "mozilla/EnumeratedArray.h"
+#include "mozilla/EventTargetCapability.h"
 #include "mozilla/PRemoteDecoderChild.h"
 #include "mozilla/RemoteMediaManagerChild.h"
 #include "mozilla/ShmemRecycleAllocator.h"
@@ -56,19 +57,24 @@ class RemoteDecoderChild : public ShmemRecycleAllocator<RemoteDecoderChild>,
 
  protected:
   virtual ~RemoteDecoderChild();
-  void AssertOnManagerThread() const;
+  void AssertOnManagerThread() const MOZ_ASSERT_CAPABILITY(mManagerThread) {
+    mManagerThread.AssertOnCurrentThread();
+  }
 
   nsresult GetCrashedErrorCode() const;
 
   virtual MediaResult ProcessOutput(DecodedOutputIPDL&& aDecodedData) = 0;
   virtual void RecordShutdownTelemetry(bool aForAbnormalShutdown) {}
+  // Called with the samples about to be sent to the remote decoder.
+  virtual void OnDecode(const nsTArray<RefPtr<MediaRawData>>& aSamples) {}
+  // Called when pending decoded output is discarded.
+  virtual void OnFlush() {}
 
   MediaDataDecoder::DecodedData mDecodedData;
   const RemoteMediaIn mLocation;
+  const EventTargetCapability<nsISerialEventTarget> mManagerThread;
 
  private:
-  const nsCOMPtr<nsISerialEventTarget> mThread;
-
   MozPromiseHolder<MediaDataDecoder::InitPromise> mInitPromise;
   MozPromiseRequestHolder<PRemoteDecoderChild::InitPromise> mInitPromiseRequest;
   MozPromiseHolder<MediaDataDecoder::DecodePromise> mDecodePromise;
