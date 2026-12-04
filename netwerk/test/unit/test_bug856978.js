@@ -21,8 +21,8 @@ var httpServer = null;
 
 var authCredentials = "guest:guest";
 var authPath = "/authTest";
-var authCredsURL = "http://" + authCredentials + "@localhost:8888" + authPath;
-var authURL = "http://localhost:8888" + authPath;
+var authCredsURL;
+var authURL;
 
 function authHandler(metadata, response) {
   if (metadata.hasHeader("Test")) {
@@ -113,7 +113,10 @@ var requestObserver = null;
 function run_test() {
   httpServer = new HttpServer();
   httpServer.registerPathHandler(authPath, authHandler);
-  httpServer.start(8888);
+  httpServer.start(-1);
+  let port = httpServer.identity.primaryPort;
+  authCredsURL = `http://${authCredentials}@localhost:${port}${authPath}`;
+  authURL = `http://localhost:${port}${authPath}`;
 
   tests[0]();
 }
