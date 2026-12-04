@@ -60,15 +60,12 @@ add_task(async function test_data_from_page() {
   await writeCustomFormatFromPage(kSameOriginUrl, text);
 
   // Same-origin
-  // XXX: same-origin page should be able to get custom data.
-  await testReadClipboardDataFromPage(kSameOriginUrl, text, false);
-  // XXX: extension content script without clipboardRead permission for
-  // same-origin page should be able to get custom data.
+  await testReadClipboardDataFromPage(kSameOriginUrl, text, true);
   await testReadClipboardDataFromExtensionContentScript(
     kSameOriginUrl,
     false,
     text,
-    false
+    true
   );
   await testReadClipboardDataFromExtensionContentScript(
     kSameOriginUrl,
@@ -99,15 +96,12 @@ add_task(async function test_data_from_extension_content_script() {
   await writeCustomFormatFromExtensionContentScript(kSameOriginUrl, text);
 
   // Same-origin
-  // XXX: same-origin page should be able to get custom data.
-  await testReadClipboardDataFromPage(kSameOriginUrl, text, false);
-  // XXX: extension content script without clipboardRead permission for
-  // same-origin page should be able to get custom data.
+  await testReadClipboardDataFromPage(kSameOriginUrl, text, true);
   await testReadClipboardDataFromExtensionContentScript(
     kSameOriginUrl,
     false,
     text,
-    false
+    true
   );
   await testReadClipboardDataFromExtensionContentScript(
     kSameOriginUrl,
@@ -195,14 +189,12 @@ add_task(async function test_cross_origin_pref_enabled() {
 
   // Pages
   for (const url of [kSameOriginUrl, kCrossOriginUrl]) {
-    // XXX: should be able to get custom data when pref is on.
-    await testReadClipboardDataFromPage(url, text, false);
-    // XXX: should be able to get custom data when pref is on.
+    await testReadClipboardDataFromPage(url, text, true);
     await testReadClipboardDataFromExtensionContentScript(
       url,
       false,
       text,
-      false
+      true
     );
     await testReadClipboardDataFromExtensionContentScript(
       url,
