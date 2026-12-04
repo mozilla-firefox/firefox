@@ -402,7 +402,10 @@ class TooltipsOverlay {
         computed: variableComputed,
         registeredProperty,
         startingStyle: startingStyleVariable,
-        outputParserOptions,
+        outputParserOptions: {
+          ...outputParserOptions,
+          cssExplainersEnabled: false,
+        },
         cssProperties,
         variableName: value,
       });

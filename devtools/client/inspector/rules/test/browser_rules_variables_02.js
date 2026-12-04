@@ -26,37 +26,38 @@ async function testBasic(inspector, view) {
   );
 
   await selectNode("#a", inspector);
-  const unsetVar = getRuleViewProperty(
+  const fontSizeValueSpan = getRuleViewProperty(
     view,
     "#a",
     "font-size"
-  ).valueSpan.querySelector(".inspector-unmatched");
-  const setVarParent = unsetVar.nextElementSibling;
-  const setVar = getVarFromParent(setVarParent);
+  ).valueSpan;
+  const unsetVar = fontSizeValueSpan.querySelector(".inspector-unmatched");
+  const setVar = fontSizeValueSpan.querySelector(".inspector-variable");
+  const setVarParent = setVar.parentElement;
   is(
     unsetVar.textContent,
     "--var-not-defined",
-    "--var-not-defined is not set correctly"
+    "got expected text for unset var"
   );
   is(
     unsetVar.dataset.variable,
     "--var-not-defined is not set",
-    "--var-not-defined's dataset.variable is not set correctly"
+    "--var-not-defined's dataset.variable is not set"
   );
   is(
     setVarParent.textContent,
-    " var(--var-defined-font-size)",
-    "var(--var-defined-font-size) parsed incorrectly"
+    "var(--var-defined-font-size)",
+    "got expected text for var in fallback parent"
   );
   is(
     setVar.textContent,
     "--var-defined-font-size",
-    "--var-defined-font-size is not set correctly"
+    "got expected text for var in fallback"
   );
   is(
     setVar.dataset.variable,
     "60px",
-    "--bg's dataset.variable is not set correctly"
+    "--var-defined-font-size dataset.variable has expected value"
   );
 }
 
@@ -67,37 +68,33 @@ async function testNestedCssFunctions(inspector, view) {
   );
 
   await selectNode("#b", inspector);
-  const unsetVarParent = getRuleViewProperty(
-    view,
-    "#b",
-    "color"
-  ).valueSpan.querySelector(".inspector-unmatched");
-  const unsetVar = getVarFromParent(unsetVarParent);
-  const setVar = unsetVarParent.previousElementSibling;
-  is(
-    unsetVarParent.textContent,
-    " var(--var-defined-r-2)",
-    "var(--var-defined-r-2) not parsed correctly"
+  const [r1Var, r2Var] = Array.from(
+    getRuleViewProperty(view, "#b", "color").valueSpan.querySelectorAll(
+      ".inspector-variable"
+    )
   );
+
+  is(r1Var.textContent, "--var-defined-r-1", "got expected text for first var");
   is(
-    unsetVar.textContent,
-    "--var-defined-r-2",
-    "--var-defined-r-2 is not set correctly"
-  );
-  is(
-    unsetVar.dataset.variable,
-    "0",
-    "--var-defined-r-2's dataset.variable is not set correctly"
-  );
-  is(
-    setVar.textContent,
-    "--var-defined-r-1",
-    "--var-defined-r-1 is not set correctly"
-  );
-  is(
-    setVar.dataset.variable,
+    r1Var.dataset.variable,
     "255",
-    "--var-defined-r-1's dataset.variable is not set correctly"
+    "--var-defined-r-1's dataset.variable has expected value"
+  );
+
+  is(
+    r2Var.parentElement.textContent,
+    "var(--var-defined-r-2)",
+    "got expected text for first var parent"
+  );
+  is(
+    r2Var.textContent,
+    "--var-defined-r-2",
+    "got expected text for second var"
+  );
+  is(
+    r2Var.dataset.variable,
+    "0",
+    "--var-defined-r-2's dataset.variable has expected value"
   );
 }
 
@@ -109,96 +106,79 @@ async function testBorderShorthandAndInheritance(inspector, view) {
   );
 
   await selectNode("#c", inspector);
-  const unsetVarL = getRuleViewProperty(
-    view,
-    "#c",
-    "border"
-  ).valueSpan.querySelector(".inspector-unmatched");
-  const setVarMParent = unsetVarL.nextElementSibling;
-
-  // var(x) is the next sibling of the parent of M
-  const setVarXParent = setVarMParent.parentNode.nextElementSibling;
-
-  // var(x) next sibling is the element that wraps the color
-  const colorParent =
-    setVarXParent.nextElementSibling.querySelector(".ruleview-color");
-  // var(r) is the first childElement of the ruleview-color element
-  const setVarRParent = colorParent.firstElementChild;
-  // var(g) is the next sibling of var(r),
-  const setVarGParent = setVarRParent.nextElementSibling;
-  // and var(b) is the next sibling of var(g),
-  const setVarBParent = setVarGParent.nextElementSibling;
-
-  const setVarM = getVarFromParent(setVarMParent);
-  const setVarX = setVarXParent.firstElementChild;
-  const setVarR = setVarRParent.firstElementChild;
-  const setVarG = setVarGParent.firstElementChild;
-  const setVarB = setVarBParent.firstElementChild;
-
-  is(
-    unsetVarL.textContent,
-    "--var-undefined",
-    "--var-undefined is not set correctly"
+  const [
+    varUndefined,
+    varBorderPx,
+    varBorderStyle,
+    varBorderR,
+    varBorderG,
+    varBorderB,
+  ] = Array.from(
+    getRuleViewProperty(view, "#c", "border").valueSpan.querySelectorAll(
+      ".inspector-unmatched, .inspector-variable"
+    )
   );
+
+  is(varUndefined.textContent, "--var-undefined", "--var-undefined is not set");
   is(
-    unsetVarL.dataset.variable,
+    varUndefined.dataset.variable,
     "--var-undefined is not set",
-    "--var-undefined's dataset.variable is not set correctly"
+    "--var-undefined's dataset.variable has expected value"
   );
 
   is(
-    setVarM.textContent,
+    varBorderPx.textContent,
     "--var-border-px",
-    "--var-border-px is not set correctly"
+    "got expected text for varBorderPx"
   );
   is(
-    setVarM.dataset.variable,
+    varBorderPx.dataset.variable,
     "10px",
-    "--var-border-px's dataset.variable is not set correctly"
+    "--var-border-px's dataset.variable has expected value"
   );
 
   is(
-    setVarX.textContent,
+    varBorderStyle.textContent,
     "--var-border-style",
-    "--var-border-style is not set correctly"
+    "got expected text for varBorderStyle"
   );
   is(
-    setVarX.dataset.variable,
+    varBorderStyle.dataset.variable,
     "solid",
-    "var-border-style's dataset.variable is not set correctly"
+    "var-border-style's dataset.variable has expected value"
   );
 
   is(
-    setVarR.textContent,
+    varBorderR.textContent,
     "--var-border-r",
-    "--var-defined-r is not set correctly"
+    "got expected text for varBorderR"
   );
   is(
-    setVarR.dataset.variable,
+    varBorderR.dataset.variable,
     "255",
-    "--var-defined-r's dataset.variable is not set correctly"
+    "--var-defined-r's dataset.variable has expected value"
   );
 
   is(
-    setVarG.textContent,
+    varBorderG.textContent,
     "--var-border-g",
-    "--var-defined-g is not set correctly"
+    "got expected text for varBorderG"
   );
   is(
-    setVarG.dataset.variable,
+    varBorderG.dataset.variable,
     "0",
-    "--var-defined-g's dataset.variable is not set correctly"
+    "--var-defined-g's dataset.variable has expected value"
   );
 
   is(
-    setVarB.textContent,
+    varBorderB.textContent,
     "--var-border-b",
-    "--var-defined-b is not set correctly"
+    "got expected text for varBorderB"
   );
   is(
-    setVarB.dataset.variable,
+    varBorderB.dataset.variable,
     "0",
-    "--var-defined-b's dataset.variable is not set correctly"
+    "--var-defined-b's dataset.variable has expected value"
   );
 }
 
@@ -319,8 +299,4 @@ async function testTripleLevelVariable(inspector, view) {
     "--var-undefined-3 is not set",
     "--var-defined-r-3's dataset.variable is not set correctly"
   );
-}
-
-function getVarFromParent(varParent) {
-  return varParent.firstElementChild.firstElementChild;
 }

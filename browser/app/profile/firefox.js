@@ -3383,8 +3383,12 @@ pref("devtools.inspector.simple-highlighters-reduced-motion", false);
 // Wheter or not Enter on inplace editor in the Rules view moves focus and activates
 // next inplace editor.
 pref("devtools.inspector.rule-view.focusNextOnEnter", true);
+#if defined(NIGHTLY_BUILD)
 // Enable Rules view CSS explainers
-pref("devtools.inspector.css-explainers", false);
+  pref("devtools.inspector.css-explainers", true);
+#else
+  pref("devtools.inspector.css-explainers", false);
+#endif
 
 // Whether or not the box model panel is opened in the layout view
 pref("devtools.layout.boxmodel.opened", true);
@@ -3689,7 +3693,7 @@ pref("devtools.debugger.features.async-live-stacks", false);
 #if defined(NIGHTLY_BUILD)
   pref("devtools.debugger.features.stylesheets-in-debugger", true);
 #else
-  pref("devtools.debugger.features.stylesheets-in-debugger", false); 
+  pref("devtools.debugger.features.stylesheets-in-debugger", false);
 #endif
 
 // When debugging a website, this pref controls if extension content scripts applied
