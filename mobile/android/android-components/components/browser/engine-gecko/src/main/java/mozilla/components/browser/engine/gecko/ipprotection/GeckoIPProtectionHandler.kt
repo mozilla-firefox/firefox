@@ -30,10 +30,12 @@ internal class GeckoIPProtectionHandler(private val runtime: GeckoRuntime) : IPP
         // defaulting `inPrivateBrowsing` to `false` for android is fine.
         val userAction = true
         val inPrivateBrowsing = false
+        logger.info("activate() started")
         runtime.ipProtectionController
             .activate(userAction, inPrivateBrowsing, countryCode)
             .then(
                 {
+                    logger.info("activate() succeeded")
                     onResult(null)
                     GeckoResult.fromValue(null)
                 },
@@ -46,10 +48,12 @@ internal class GeckoIPProtectionHandler(private val runtime: GeckoRuntime) : IPP
     }
 
     override fun deactivate(onResult: (Throwable?) -> Unit) {
+        logger.info("deactivate() started")
         runtime.ipProtectionController
             .deactivate()
             .then(
                 {
+                    logger.info("deactivate() succeeded")
                     onResult(null)
                     GeckoResult.fromValue(null)
                 },
@@ -91,6 +95,7 @@ internal class GeckoIPProtectionHandler(private val runtime: GeckoRuntime) : IPP
     }
 
     override fun init(signedOutAuth: IPProtectionHandler.SignedOutAuth) {
+        logger.info("init() signedOutAuth: $signedOutAuth")
         runtime.ipProtectionController.init(
             when (signedOutAuth) {
                 IPProtectionHandler.SignedOutAuth.None -> IPProtectionController.SIGNED_OUT_AUTH_NONE
@@ -100,6 +105,7 @@ internal class GeckoIPProtectionHandler(private val runtime: GeckoRuntime) : IPP
     }
 
     override fun uninit() {
+        logger.info("uninit()")
         runtime.ipProtectionController.uninit()
     }
 
@@ -150,6 +156,7 @@ internal class GeckoIPProtectionHandler(private val runtime: GeckoRuntime) : IPP
     }
 
     override fun notifyAccountStatus(signedIn: Boolean) {
+        logger.info("notifyAccountStatus() signedIn: $signedIn")
         runtime.ipProtectionController.notifySignInStateChanged(signedIn)
     }
 
