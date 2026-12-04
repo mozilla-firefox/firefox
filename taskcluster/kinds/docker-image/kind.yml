@@ -266,12 +266,6 @@ tasks:
         definition: debian-repackage
         packages:
             - deb12-mercurial
-    debian12-flatpak:
-        symbol: I(deb12-flatpak)
-        parent: debian12-base
-        definition: debian-flatpak
-        packages:
-            - deb12-mercurial
     deb12-toolchain-build:
         symbol: I(deb12-toolchain)
         parent: debian12-base
@@ -306,10 +300,6 @@ tasks:
         symbol: I(deb13-rpk)
         parent: debian13-base
         definition: debian-repackage
-    debian13-flatpak:
-        symbol: I(deb13-flatpak)
-        parent: debian13-base
-        definition: debian-flatpak
     deb13-toolchain-build:
         symbol: I(deb13-toolchain)
         parent: debian13-base

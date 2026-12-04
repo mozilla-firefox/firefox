@@ -369,10 +369,6 @@ release-binary-transparency
 Binary transparency creates a publicly verifiable log of binary shas for downstream
 release auditing. https://wiki.mozilla.org/Security/Binary_Transparency
 
-release-flatpak-push
---------------------
-Pushes Flatpak repackage on Flathub
-
 release-notify-av-announce
 --------------------------
 Notify anti-virus vendors when a release is likely shipping.
@@ -630,10 +626,6 @@ Repackage-l10n-pkg-signing takes the l10n repackaged macOS .pkg installers and s
 repackage-l10n-pkg-notarization
 -------------------------------
 Notarization of signed macOS .pkg installers via Apple's notarization service.
-
-repackage-flatpak
------------------
-These repackage tasks take signed Firefox Linux binaries and langpacks, and builds a flatpak.
 
 repackage-signing
 -----------------
