@@ -155,7 +155,7 @@ class GitRepository(Repository):
             "rev-list", "HEAD", "--topo-order", "--boundary", "--not", *remote_args
         ).splitlines()
         if refs:
-            return refs[-1][1:]  # boundary starts with a prefix `-`
+            return refs[-1].removeprefix("-")  # boundary starts with a prefix `-`
         return self.head_rev
 
     def base_ref_as_hg(self):
