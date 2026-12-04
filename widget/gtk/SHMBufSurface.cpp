@@ -376,8 +376,13 @@ bool SHMBufSurfaceYUV::CreateImpl(uint8_t* aBuffer,
   if (descriptor.hdrMetadata()) {
     mHDRMetadata = descriptor.hdrMetadata().value();
   }
-  mColorDepth = Some(descriptor.colorDepth());
-  mFOURCCFormat = DRM_FORMAT_YUV420;
+  if (descriptor.colorDepth() == gfx::ColorDepth::COLOR_10) {
+    mFOURCCFormat = DRM_FORMAT_S010;
+  } else {
+    MOZ_ASSERT(descriptor.colorDepth() == gfx::ColorDepth::COLOR_8);
+    mFOURCCFormat = DRM_FORMAT_YUV420;
+  }
+
   // Right now we support YUV with separated planes only produced by
   // SW decoders.
   mBufferPlaneCount = 3;
