@@ -1099,6 +1099,40 @@ add_task(async function test_retryable_digest_failure_backs_off() {
 });
 
 /**
+ * A permanent generation failure, such as failing to create the ML engine,
+ * stamps the cooldown clock so the scheduler waits out a full cooldown instead
+ * of retrying on every tick.
+ */
+add_task(async function test_permanent_failure_stamps_the_cooldown_clock() {
+  await withScheduler(
+    { watermarkMs: Date.now() - COOLDOWN_MS - HOUR_MS },
+    async ({ scheduler, generate, merge }) => {
+      generate.rejects(new Error("Failed to create engine"));
+      await visitPage("https://example.com/permanent-failure");
+      const beforeTickMs = Date.now();
+
+      await scheduler.runNowForTesting();
+
+      Assert.ok(generate.calledOnce, "Generation should have been attempted.");
+      Assert.ok(merge.notCalled, "A failed generation should not merge.");
+      Assert.greaterOrEqual(
+        await MemoriesManager.getLastGenerationRunTimestamp(),
+        beforeTickMs,
+        "A permanent failure should stamp the persisted cooldown clock."
+      );
+
+      await visitPage("https://example.com/permanent-failure-retry");
+      await scheduler.runNowForTesting();
+
+      Assert.ok(
+        generate.calledOnce,
+        "Generate should not get an additional call because cooldown period has not elapsed."
+      );
+    }
+  );
+});
+
+/**
  * A retryable journey generation failure puts the scheduler into the transient
  * backoff, but the generation clock is already stamped so memories are not
  * regenerated when the backoff clears.

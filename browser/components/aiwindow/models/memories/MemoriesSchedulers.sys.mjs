@@ -560,7 +560,25 @@ export class MemoriesSchedulers {
           error
         );
       } else {
-        lazy.console.error("Memories pipeline failed", error);
+        lazy.console.error(
+          `Memories pipeline failed; deferring next memories run by ${Math.floor(
+            MEMORIES_SCHEDULER_COOLDOWN_MS / (60 * 60 * 1000)
+          )}h.`,
+          error
+        );
+        // Permanent failures (e.g. ML engine creation) won't clear on the next
+        // tick, so wait out the full cooldown rather than retrying every tick.
+        this.#lastGenerationMs = Date.now();
+        try {
+          await lazy.MemoriesManager.setLastGenerationRunTimestamp(
+            this.#lastGenerationMs
+          );
+        } catch (persistError) {
+          lazy.console.error(
+            "Failed to persist last generation run timestamp",
+            persistError
+          );
+        }
       }
     } finally {
       if (runStats) {
