@@ -171,8 +171,10 @@ class FFmpegVideoDecoder<LIBAV_VER>
                                   MediaDataDecoder::DecodedData& aResults);
 #endif
   // Returns true if mFrame should not be output, such as when it ends before
-  // mSeekTarget.
-  bool MaybeDropFrame(int64_t aPts, int64_t aDuration);
+  // mSeekTarget. A dropped frame is reported as NullData in aResults, so that
+  // the caller still sees one output for it.
+  bool MaybeDropFrame(int64_t aOffset, int64_t aPts, int64_t aDuration,
+                      MediaDataDecoder::DecodedData& aResults);
 
   // Only accessed on the task queue.
   Maybe<media::TimeUnit> mSeekTarget;
