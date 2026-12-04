@@ -53,10 +53,7 @@ vendoring:
     - wasm2c/wasm-rt-exceptions*
     - wasm2c/README.md
 
-  stages:
-    - name: fetch
-    - name: patches
-      patches:
-        - revert-cpp20-changes.patch
-        - openbsd-no-strtod-l.patch
-        - allow-guard-pages-with-clang-cl.patch
+  patches:
+    - revert-cpp20-changes.patch
+    - openbsd-no-strtod-l.patch
+    - allow-guard-pages-with-clang-cl.patch

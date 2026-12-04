@@ -87,22 +87,18 @@ vendoring:
   # If omitted, will default to the location the moz.yaml file is in.
   vendor-directory: third_party/directory
 
-  # Built-in steps of the vendoring process to skip. These are all of them:
-  #   fetch: don't fetch upstream at all. Useful if bringing in upstream is
-  #     complicated and done by a script, in a first stage of the library's own,
-  #     which must be named 'import'. There is then no 'fetch' stage.
-  #   keep, include, exclude, move-contents: the parts of the fetch (see "keep",
-  #     "include" and "exclude" below; move-contents copies the unpacked upstream
-  #     into the vendor-directory). Skipping one of these along with fetch is an
-  #     error.
-  #   hg-add: registering added and removed files with version control, after
-  #     every stage
-  #   update-moz-build: adding and removing files in moz.build files, after every
-  #     stage
-  #   update-moz-yaml: recording the new revision in this file, at the end of the
-  #     first stage
-  # optional
-  skip-steps:
+  # Allows skipping certain steps of the vendoring process.
+  # Most useful if e.g. vendoring upstream is complicated and should be done by a script
+  # The valid steps that can be skipped are listed below
+  skip-vendoring-steps:
+    - fetch
+    - keep
+    - include
+    - exclude
+    - move-contents
+    - hg-add
+    - spurious-check
+    - update-moz-yaml
     - update-moz-build
 
   # Disable git object validation for clones/fetches of this repository
@@ -112,9 +108,24 @@ vendoring:
   # optional
   tolerate-git-fsck-errors: true
 
+  # List of patch files to apply after vendoring. Applied in the order
+  # specified, and alphabetically if globbing is used. Patches must apply
+  # cleanly before changes are pushed.
+  # Patch files should be relative to the vendor-directory rather than the gecko
+  # root directory.
+  # All patch files are implicitly added to the keep file list.
+  # optional
+  patches:
+    - file
+    - path/to/file
+    - path/*.patch
+    - path/**  # Captures all files and subdirectories below path
+    - path/*   # Captures all files but _not_ subdirectories below path. Equivalent to `path/`
+
   # List of files that are not removed from the destination directory while vendoring
   # in a new version of the library. Intended for mozilla files not present in upstream.
-  # Implicitly contains "moz.yaml", "moz.build", and the patch files of every stage
+  # Implicitly contains "moz.yaml", "moz.build", and any files referenced in
+  # "patches"
   # optional
   keep:
     - file
@@ -142,11 +153,10 @@ vendoring:
     - docs/LICENSE.*
 
   # Files that are modified as part of the update process.
-  # To avoid creating updates that don't update anything, Updatebot (and the
-  # vendor-verify job) check whether vendoring changed any in-tree files. If there
-  # are files that are always changed during an update process (e.g. version
-  # numbers or source revisions), list them here to avoid having them counted as
-  # substantive changes.
+  # To avoid creating updates that don't update anything, ./mach vendor will detect
+  # if any in-tree files have changed. If there are files that are always changed
+  # during an update process (e.g. version numbers or source revisions), list them
+  # here to avoid having them counted as substative changes.
   # This field does NOT support directories or globbing
   # optional
   generated:
@@ -160,43 +170,8 @@ vendoring:
   # All three file/path parameters ("keep", "exclude", and "include") support
   # filenames, directory names, and globs/wildcards.
 
-  # The update, as an ordered list of stages. Each stage becomes one commit:
-  # `./mach vendor --stage all` commits after each one. Without "stages", a library
-  # has a single bare 'fetch' stage (or none, if skip-steps includes fetch).
-  #
-  # A stage has:
-  #   name: required, unique, starting with a lowercase letter and using
-  #     lowercase letters, digits and '-'. 'all' can't be used, and 'fetch' only
-  #     for the first stage.
-  #   patches or actions: exactly one of them, except that the 'fetch' stage can
-  #     have neither (a bare fetch).
-  #   title: optional, the commit message. By default it is
-  #     "Update <name> to <revision>" for the first stage,
-  #     "Apply mozilla <stage> patches for <name>" for a stage that applies
-  #       patches ("Apply mozilla patches for <name>" for one named 'patches'),
-  #     and "Stage <stage> for <name>" otherwise.
-  #
-  # The first stage must be named 'fetch', or 'import' if skip-steps includes
-  # fetch. A
-  # 'fetch' stage with actions must include exactly one 'fetch' action, which is
-  # where upstream is fetched; the 'fetch' action can't be used anywhere else.
-  #
-  # After each stage, mach vendor registers the stage's changes with version
-  # control (hg-add) and updates moz.build files with the files that stage added
-  # and removed (update-moz-build). The first stage then records the new revision
-  # in this file (update-moz-yaml). Later stages use the revision recorded there.
-  #
-  # "patches" is a list of patch files to apply, relative to the directory this
-  # file is in. Applied in the order specified, and alphabetically if globbing is
-  # used. Patches must apply cleanly before changes are pushed.
-  #   - path/to/file
-  #   - path/*.patch
-  #   - path/**  # Captures all files and subdirectories below path
-  #   - path/*   # Captures all files but _not_ subdirectories below path. Equivalent to `path/`
-  #
-  # "actions" are run in order. The action subfield is required. It must be one of:
-  #   - fetch
-  #   - apply-patches
+  # Actions to take after updating but before applying patches. Applied in order.
+  # The action subfield is required. It must be one of:
   #   - copy-file
   #   - move-file
   #   - move-dir
@@ -204,18 +179,8 @@ vendoring:
   #   - replace-in-file-regex
   #   - delete-path
   #   - run-script
-  #   - run-command
   #   - vcs-add-remove-files
   # Unless otherwise noted, all subfields of action are required.
-  #
-  # If the action is fetch, it takes no other subfields. It fetches upstream and
-  #   unpacks it into the vendor-directory, then applies "keep", "include" and
-  #   "exclude".
-  #
-  # If the action is apply-patches:
-  #   patches is a list of patch files, as in a stage's "patches"
-  #   directory is the directory to apply them in (optional, defaults to
-  #     '{vendor_dir}')
   #
   # If the action is copy-file, move-file, or move-dir:
   #   from is the source file
@@ -259,45 +224,33 @@ vendoring:
   #     makes the path relative to the yaml directory.
   #     For 'run-script'/'run-command', '{cwd}' is additionally supported and
   #     must only be used at the beginning of a path.
-  #     '{tmpextractdir}', the unpacked upstream, can only be used in the 'fetch'
-  #     stage, after the 'fetch' action.
   #
   # optional
-  stages:
-    - name: fetch
-      actions:
-        - action: fetch
+  update-actions:
+    - action: copy-file
+      from: include/vcs_version.h.in
+      to: '{yaml_dir}/vcs_version.h'
 
-        - action: copy-file
-          from: include/vcs_version.h.in
-          to: '{yaml_dir}/vcs_version.h'
+    - action: replace-in-file
+      pattern: '@VCS_TAG@'
+      with: '{revision}'
+      file: '{yaml_dir}/vcs_version.h'
 
-        - action: replace-in-file
-          pattern: '@VCS_TAG@'
-          with: '{revision}'
-          file: '{yaml_dir}/vcs_version.h'
+    - action: delete-path
+      path: '{yaml_dir}/config'
 
-        - action: delete-path
-          path: '{yaml_dir}/config'
+    - action: run-script
+      script: '{cwd}/generate_sources.sh'
+      cwd: '{yaml_dir}'
 
-        - action: run-script
-          script: '{cwd}/generate_sources.sh'
-          cwd: '{yaml_dir}'
-
-    - name: patches
-      patches:
-        - patches/*.patch
-
-    - name: regenerate
-      title: Regenerate the sources list for library-name
-      actions:
-        - action: apply-patches
-          patches:
-            - build-patches/*.patch
-        - action: run-script
-          script: '{yaml_dir}/post_patch_script.py'
-          cwd: '{yaml_dir}'
-          args: ['{revision}']
+  # Actions to take after patches have been applied. Applied in order.
+  # Uses the same action types as update-actions.
+  # optional
+  post-patch-actions:
+    - action: run-script
+      script: '{yaml_dir}/post_patch_script.py'
+      cwd: '{yaml_dir}'
+      args: ['{revision}']
 
 
 # Configuration for automatic updating system.

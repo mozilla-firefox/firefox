@@ -60,14 +60,16 @@ vendoring:
   source-host-path: appservices_version_bump.ASHost
   tracking: tag
 
-  skip-steps:
+  skip-vendoring-steps:
     - fetch
+    - keep
+    - include
+    - exclude
+    - move-contents
     - update-moz-build
 
-  stages:
-    - name: import
-      actions:
-        - action: run-script
-          script: '{yaml_dir}/appservices_version_bump.py'
-          cwd: '.'
-          args: ['{revision}']
+  update-actions:
+    - action: run-script
+      script: '{yaml_dir}/appservices_version_bump.py'
+      cwd: '.'
+      args: ['{revision}']

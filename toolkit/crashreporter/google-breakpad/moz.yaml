@@ -20,6 +20,6 @@ origin:
 vendoring:
   url: https://chromium.googlesource.com/breakpad/breakpad
   source-hosting: googlesource
-  skip-steps:
+  skip-vendoring-steps:
     - fetch
     - update-moz-yaml

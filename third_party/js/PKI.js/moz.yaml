@@ -75,17 +75,14 @@ vendoring:
     - make_bundle.sh
     - make-esmodule-bundle.patch
 
-  stages:
-    - name: fetch
-      actions:
-        - action: fetch
-        - action: run-script
-          script: 'make_bundle.sh'
-          cwd: '{yaml_dir}'
+  update-actions:
+    - action: run-script
+      script: 'make_bundle.sh'
+      cwd: '{yaml_dir}'
 
-        - action: move-file
-          from: 'build/index.es.js'
-          to: '{topsrcdir}/toolkit/components/certviewer/content/vendor/pkijs.js'
+    - action: move-file
+      from: 'build/index.es.js'
+      to: '{topsrcdir}/toolkit/components/certviewer/content/vendor/pkijs.js'
 
-        - action: delete-path
-          path: 'build'
+    - action: delete-path
+      path: 'build'

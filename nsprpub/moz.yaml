@@ -24,10 +24,7 @@ vendoring:
     - .hgignore
   keep:
     - prdepend.py
-  stages:
-    - name: fetch
-      actions:
-        - action: fetch
-        - action: run-script
-          cwd: '{topsrcdir}'
-          script: '{cwd}/nsprpub/prdepend.py'
+  update-actions:
+    - action: run-script
+      cwd: '{topsrcdir}'
+      script: '{cwd}/nsprpub/prdepend.py'

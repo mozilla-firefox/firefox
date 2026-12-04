@@ -21,7 +21,7 @@ vendoring:
   flavor: individual-files
   tracking: commit
 
-  skip-steps:
+  skip-vendoring-steps:
     - update-moz-build
 
   individual-files-default-upstream: "third_party/WebKit/Source/platform/"
@@ -33,18 +33,15 @@ vendoring:
   # Apply patches that are taken from upstream first as these will not be
   # needed at some point, so we want subsequent patches to work after the
   # upstream fix.
-  stages:
-    - name: fetch
-    - name: patches
-      patches:
-        - patches/zero-serialization.patch
-        - patches/comparison-with-nan.patch
-        - patches/mfbt-abi-markers.patch
-        - patches/to-moz-dependencies.patch
-        - patches/add-doubleconversion-impl.patch
-        - patches/moz-constexpr-decimal.patch
-        - patches/moz-constexpr-nan.patch
-        - patches/tostring-more-digits.patch
-        # The following is disabled. See
-        # https://bugzilla.mozilla.org/show_bug.cgi?id=1208357#c7
-        # patches/fix-wshadow-warnings.patch
+  patches:
+    - patches/zero-serialization.patch
+    - patches/comparison-with-nan.patch
+    - patches/mfbt-abi-markers.patch
+    - patches/to-moz-dependencies.patch
+    - patches/add-doubleconversion-impl.patch
+    - patches/moz-constexpr-decimal.patch
+    - patches/moz-constexpr-nan.patch
+    - patches/tostring-more-digits.patch
+    # The following is disabled. See
+    # https://bugzilla.mozilla.org/show_bug.cgi?id=1208357#c7
+    # patches/fix-wshadow-warnings.patch

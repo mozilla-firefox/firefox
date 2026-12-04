@@ -27,10 +27,7 @@ vendoring:
 
   vendor-directory: toolkit/content/vendor/lit/lit
 
-  stages:
-    - name: fetch
-      actions:
-        - action: fetch
-        - action: run-script
-          script: '{yaml_dir}/bundle-lit.sh'
-          cwd: '{yaml_dir}'
+  update-actions:
+    - action: run-script
+      script: '{yaml_dir}/bundle-lit.sh'
+      cwd: '{yaml_dir}'

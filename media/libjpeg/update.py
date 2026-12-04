@@ -555,7 +555,7 @@ def check_vcs_changes():
         print()
         print("  These changes are uncommitted. If they are from the fetch step,")
         print("  commit them (and update moz.build/moz.yaml as needed) before")
-        print("  re-running --stage patches.")
+        print("  re-running --patch-mode only.")
 
     return ok
 
@@ -566,7 +566,7 @@ def main():
     if not update_version_strings():
         print(
             "\nFailed to auto-update version strings. Fix the errors above and re-run:\n"
-            "  ./mach vendor media/libjpeg/moz.yaml --stage patches"
+            "  ./mach vendor media/libjpeg/moz.yaml --patch-mode only"
         )
         sys.exit(1)
 
@@ -591,7 +591,7 @@ def main():
     if not ok:
         print(
             "\nSee guidance above. After making changes, commit them and re-run:\n"
-            "  ./mach vendor media/libjpeg/moz.yaml --stage patches"
+            "  ./mach vendor media/libjpeg/moz.yaml --patch-mode only"
         )
         sys.exit(1)
 

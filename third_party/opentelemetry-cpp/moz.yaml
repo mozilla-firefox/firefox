@@ -74,13 +74,10 @@ vendoring:
    - opentelemetry-config.mozbuild
    - third_party/
 
-  stages:
-    - name: fetch
-    - name: patches
-      patches:
-        - patches/remove-non-vendored-context_value-variant.patch
-        - patches/remove-log-related-entries-from-otlp-exporter.patch
-        - patches/remove-environment-span-limits.patch
+  patches:
+   - patches/remove-non-vendored-context_value-variant.patch
+   - patches/remove-log-related-entries-from-otlp-exporter.patch
+   - patches/remove-environment-span-limits.patch
 
 updatebot:
   maintainer-phab: jari

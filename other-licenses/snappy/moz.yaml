@@ -38,14 +38,11 @@ vendoring:
     - snappy*.h
     - snappy-stubs-public.h.in
 
-  stages:
-    - name: fetch
-      actions:
-        - action: fetch
-        - action: run-script
-          script: '{yaml_dir}/update-version.py'
-          cwd: '{yaml_dir}'
-          args: ['{revision}']
-    - name: patches
-      patches:
-        - 01-explicit.patch
+  update-actions:
+    - action: run-script
+      script: '{yaml_dir}/update-version.py'
+      cwd: '{yaml_dir}'
+      args: ['{revision}']
+
+  patches:
+    - 01-explicit.patch

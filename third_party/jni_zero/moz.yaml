@@ -21,7 +21,7 @@ vendoring:
   flavor: individual-files
   tracking: commit
 
-  skip-steps:
+  skip-vendoring-steps:
     - update-moz-build
 
   individual-files-default-upstream: "third_party/jni_zero/"

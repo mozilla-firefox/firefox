@@ -21,7 +21,7 @@ vendoring:
   flavor: individual-files
   tracking: commit
 
-  skip-steps:
+  skip-vendoring-steps:
     - update-moz-build
 
   individual-files-default-upstream: ""
@@ -491,9 +491,6 @@ vendoring:
   # Apply patches that are taken from upstream first as these will not be
   # needed at some point, so we want subsequent patches to work after the
   # upstream fix.
-  stages:
-    - name: fetch
-    - name: patches
-      patches:
-        - ../chromium-shim/patches/upstream/*.patch
-        - ../chromium-shim/patches/*.patch
+  patches:
+    - ../chromium-shim/patches/upstream/*.patch
+    - ../chromium-shim/patches/*.patch

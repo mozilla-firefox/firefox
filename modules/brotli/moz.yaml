@@ -56,21 +56,18 @@ vendoring:
   keep:
     - LICENSE
 
-  stages:
-    - name: fetch
-      actions:
-        - action: fetch
-        - action: move-dir
-          from: '{vendor_dir}/c/include'
-          to: '{vendor_dir}/include'
-        - action: move-dir
-          from: '{vendor_dir}/c/common'
-          to: '{vendor_dir}/common'
-        - action: move-dir
-          from: '{vendor_dir}/c/dec'
-          to: '{vendor_dir}/dec'
-        - action: move-dir
-          from: '{vendor_dir}/c/enc'
-          to: '{vendor_dir}/enc'
-        - action: delete-path
-          path: '{vendor_dir}/c'
+  update-actions:
+    - action: move-dir
+      from: '{vendor_dir}/c/include'
+      to: '{vendor_dir}/include'
+    - action: move-dir
+      from: '{vendor_dir}/c/common'
+      to: '{vendor_dir}/common'
+    - action: move-dir
+      from: '{vendor_dir}/c/dec'
+      to: '{vendor_dir}/dec'
+    - action: move-dir
+      from: '{vendor_dir}/c/enc'
+      to: '{vendor_dir}/enc'
+    - action: delete-path
+      path: '{vendor_dir}/c'

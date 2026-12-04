@@ -25,7 +25,7 @@ release tag and is the anchor for the update procedure below, so it must be bump
 whenever upstream changes are pulled in.
 
 **This crate is not updated via `./mach vendor`.** `moz.yaml` sets
-`skip-steps`, so a vendor run fetches nothing and exits without doing
+`skip-vendoring-steps`, so a vendor run fetches nothing and exits without doing
 the update. There is no `patches:` list either, because the local changes are
 edited directly into the files. See "Updating from upstream".
 

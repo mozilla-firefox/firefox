@@ -35,25 +35,17 @@ vendoring:
   url: https://chromium.googlesource.com/angle/angle
   source-hosting: angle
   vendor-directory: third_party/angle
-  # update-angle.py writes ANGLE's moz.build files
-  skip-steps:
+  skip-vendoring-steps:
+    - move-contents
     - update-moz-build
 
-  # The patches are applied before anything is committed, because they decide
-  # which files update-angle.py keeps: applying them in a later stage would
-  # commit a huge number of files only to remove them again.
-  stages:
-    - name: fetch
-      actions:
-        - action: fetch
-        - action: apply-patches
-          patches:
-            - patches/*.patch
-        - action: run-command
-          command: ./mach
-          args:
-            - python
-            - --
-            - '{yaml_dir}/update-angle.py'
-            - '{vendor_dir}'
-          cwd: '{topsrcdir}'
+  update-actions:
+    - action: run-command
+      command: ./mach
+      args:
+        - python
+        - --
+        - '{yaml_dir}/update-angle.py'
+        - '{tmpextractdir}'
+        - '{vendor_dir}'
+      cwd: '{topsrcdir}'

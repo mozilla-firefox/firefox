@@ -17,16 +17,13 @@ vendoring:
   url: https://github.com/mozilla/cubeb
   source-hosting: github
   vendor-directory: media/libcubeb
-  stages:
-    - name: fetch
-    - name: patches
-      patches:
-        - 0001-disable-aaudio-before-android-31.patch
-        - 0002-disable-crash-reporter-death-test.patch
-        - 0003-audiounit-ios-compile-fixes.patch
-        - 0004-disable-cubeb_one_duplex_one_input-macos10.15.patch
-        - 0005-disable-obsolete-mozilla-default-delete.patch
-  skip-steps:
+  patches:
+    - 0001-disable-aaudio-before-android-31.patch
+    - 0002-disable-crash-reporter-death-test.patch
+    - 0003-audiounit-ios-compile-fixes.patch
+    - 0004-disable-cubeb_one_duplex_one_input-macos10.15.patch
+    - 0005-disable-obsolete-mozilla-default-delete.patch
+  skip-vendoring-steps:
     - update-moz-build
   exclude:
     - ".*"

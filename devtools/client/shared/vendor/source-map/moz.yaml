@@ -33,14 +33,11 @@ vendoring:
     - "lib/*.mjs"
     - "lib/*.wasm"
 
-  stages:
-    - name: fetch
-      actions:
-        - action: fetch
-        - action: move-file
-          from: '{vendor_dir}/lib/read-wasm-browser.js'
-          to: '{vendor_dir}/lib/read-wasm.js'
-    - name: patches
-      patches:
-        # Tweak read-wasm in order to support running in both Jest/Node and Firefox
-        - read_wasm.patch
+  update-actions:
+    - action: move-file
+      from: '{vendor_dir}/lib/read-wasm-browser.js'
+      to: '{vendor_dir}/lib/read-wasm.js'
+
+  patches:
+    # Tweak read-wasm in order to support running in both Jest/Node and Firefox
+    - read_wasm.patch

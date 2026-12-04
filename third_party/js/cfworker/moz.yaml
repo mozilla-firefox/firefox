@@ -16,7 +16,7 @@ vendoring:
   url: https://github.com/cfworker/cfworker
   source-hosting: github
   tracking: tag
-  skip-steps: ["update-moz-build"]
+  skip-vendoring-steps: ["update-moz-build"]
 
   keep:
     - build.sh
@@ -34,10 +34,7 @@ vendoring:
     - packages/json-schema/tsconfig.json
     - tsconfig-base.json
 
-  stages:
-    - name: fetch
-      actions:
-        - action: fetch
-        - action: run-script
-          script: 'build.sh'
-          cwd: '{yaml_dir}'
+  update-actions:
+    - action: run-script
+      script: 'build.sh'
+      cwd: '{yaml_dir}'

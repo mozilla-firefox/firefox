@@ -32,15 +32,20 @@ origin:
 vendoring:
   url: https://github.com/mozilla/pdf.js
   source-hosting: github
-  skip-steps: ['fetch', 'update-moz-build']
+  skip-vendoring-steps: ['fetch', 'update-moz-build']
 
-  stages:
-    - name: import
-      actions:
-        - action: run-script
-          script: 'update.sh'
-          cwd: '{yaml_dir}'
-          args: ['{revision}']
+  keep:
+    - chrome.manifest
+    - components.conf
+    - jar.mn
+    - update.sh
+    - test
+
+  update-actions:
+    - action: run-script
+      script: 'update.sh'
+      cwd: '{yaml_dir}'
+      args: ['{revision}']
 
 updatebot:
     maintainer-phab: "#pdfjs-reviewers"

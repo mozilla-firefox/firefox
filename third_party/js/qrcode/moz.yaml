@@ -27,8 +27,5 @@ vendoring:
     - upstream: js/dist/qrcode.d.ts
       destination: qrcode.d.ts
 
-  stages:
-    - name: fetch
-    - name: patches
-      patches:
-        - add_exports.patch
+  patches:
+    - add_exports.patch

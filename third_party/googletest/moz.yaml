@@ -41,19 +41,16 @@ vendoring:
   keep:
     - gen_moz_build.py
 
-  skip-steps:
+  skip-vendoring-steps:
     - update-moz-build # Handled by gen_moz_build.py
 
-  stages:
-    - name: fetch
-      actions:
-        - action: fetch
-        - action: run-script
-          script: "{yaml_dir}/gen_moz_build.py"
-          cwd: "{yaml_dir}"
-    - name: patches
-      patches:
-        - "*.patch"
+  update-actions:
+    - action: run-script
+      script: "{yaml_dir}/gen_moz_build.py"
+      cwd: "{yaml_dir}"
+
+  patches:
+    - "*.patch"
 
 updatebot:
   maintainer-phab: ahal

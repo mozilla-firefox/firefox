@@ -63,11 +63,8 @@ vendoring:
     - MOZCHANGES
     - src/moz
 
-  stages:
-    - name: fetch
-      actions:
-        - action: fetch
-        - action: delete-path
-          path: src/dsp/cpu.c
-        - action: delete-path
-          path: sharpyuv/sharpyuv_cpu.c
+  update-actions:
+    - action: delete-path
+      path: src/dsp/cpu.c
+    - action: delete-path
+      path: sharpyuv/sharpyuv_cpu.c

@@ -32,19 +32,9 @@ vendoring:
   exclude:
     - "**"
 
-  stages:
-    - name: fetch
-      actions:
-        - action: fetch
-        # Upstream generates config.h at build time so it isn't in the sources we fetch, but
-        # moz.build defines HAVE_CONFIG_H, so put our placeholder back after unpacking.
-        - action: copy-file
-          from: '{yaml_dir}/config.h'
-          to: '{yaml_dir}/src/include/config.h'
-    - name: patches
-      patches:
-        - 00_use_consistent_printf_types.patch
-        - 01_nss_fips_mode_fix.patch
+  patches:
+    - 00_use_consistent_printf_types.patch
+    - 01_nss_fips_mode_fix.patch
 
   include:
     - srtp
@@ -54,3 +44,10 @@ vendoring:
     - LICENSE
     - CHANGES
     - README.md
+
+  update-actions:
+    # Upstream generates config.h at build time so it isn't in the sources we fetch, but
+    # moz.build defines HAVE_CONFIG_H, so put our placeholder back after unpacking.
+    - action: copy-file
+      from: '{yaml_dir}/config.h'
+      to: '{yaml_dir}/src/include/config.h'

@@ -37,7 +37,7 @@ vendoring:
   url: https://gitlab.freedesktop.org/mesa/mesa
   source-hosting: gitlab
   vendor-directory: third_party/gbm/gbm
-  skip-steps: ['update-moz-build']
+  skip-vendoring-steps: ['update-moz-build'] 
   exclude:
     - '**'
 
@@ -47,11 +47,8 @@ vendoring:
   keep:
     - LICENSE
 
-  stages:
-    - name: fetch
-      actions:
-        - action: fetch
-        - action: move-file
-          from: '{vendor_dir}/src/gbm/main/gbm.h'
-          to: '{vendor_dir}/gbm.h'
+  update-actions:
+    - action: move-file
+      from: '{vendor_dir}/src/gbm/main/gbm.h'
+      to: '{vendor_dir}/gbm.h'
 

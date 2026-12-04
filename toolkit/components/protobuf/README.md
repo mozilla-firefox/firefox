@@ -29,7 +29,13 @@ the vendored content carefully.
    Run:
 
 ```bash
-mach vendor toolkit/components/protobuf/moz.yaml -r v36.0
+mach vendor toolkit/components/protobuf/moz.yaml -r v36.0 --patch-mode none
+```
+
+   and then apply local patches:
+
+```bash
+mach vendor toolkit/components/protobuf/moz.yaml --patch-mode only
 ```
 
    Where `-r v36.0` specifies the protobuf version.

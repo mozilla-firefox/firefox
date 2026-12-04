@@ -49,8 +49,5 @@ vendoring:
     - OWNERS
     - README.md
 
-  stages:
-    - name: fetch
-    - name: patches
-      patches:
-        - "*.patch"
+  patches:
+    - "*.patch"

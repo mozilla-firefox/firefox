@@ -40,66 +40,63 @@ vendoring:
     - COPYING
     - README.md
 
-  stages:
-    - name: fetch
-      actions:
-        - action: fetch
-        - action: move-file
-          from: '{vendor_dir}/README.md'
-          to: '{vendor_dir}/README'
-        - action: move-file
-          from: '{vendor_dir}/src/bitwise.c'
-          to: '{vendor_dir}/src/ogg_bitwise.c'
-        - action: move-file
-          from: '{vendor_dir}/src/crctable.h'
-          to: '{vendor_dir}/src/crctable.h'
-        - action: move-file
-          from: '{vendor_dir}/src/framing.c'
-          to: '{vendor_dir}/src/ogg_framing.c'
+  update-actions:
+    - action: move-file
+      from: '{vendor_dir}/README.md'
+      to: '{vendor_dir}/README'
+    - action: move-file
+      from: '{vendor_dir}/src/bitwise.c'
+      to: '{vendor_dir}/src/ogg_bitwise.c'
+    - action: move-file
+      from: '{vendor_dir}/src/crctable.h'
+      to: '{vendor_dir}/src/crctable.h'
+    - action: move-file
+      from: '{vendor_dir}/src/framing.c'
+      to: '{vendor_dir}/src/ogg_framing.c'
 
-        # Manually reproduce configure step here
-        - action: replace-in-file
-          pattern: '@INCLUDE_INTTYPES_H@'
-          with: '1'
-          file: '{vendor_dir}/include/ogg/config_types.h.in'
-        - action: replace-in-file
-          pattern: '@INCLUDE_STDINT_H@'
-          with: '1'
-          file: '{vendor_dir}/include/ogg/config_types.h.in'
-        - action: replace-in-file
-          pattern: '@INCLUDE_SYS_TYPES_H@'
-          with: '1'
-          file: '{vendor_dir}/include/ogg/config_types.h.in'
-        - action: replace-in-file
-          pattern: '@SIZE16@'
-          with: 'int16_t'
-          file: '{vendor_dir}/include/ogg/config_types.h.in'
-        - action: replace-in-file
-          pattern: '@USIZE16@'
-          with: 'uint16_t'
-          file: '{vendor_dir}/include/ogg/config_types.h.in'
-        - action: replace-in-file
-          pattern: '@SIZE32@'
-          with: 'int32_t'
-          file: '{vendor_dir}/include/ogg/config_types.h.in'
-        - action: replace-in-file
-          pattern: '@USIZE32@'
-          with: 'uint32_t'
-          file: '{vendor_dir}/include/ogg/config_types.h.in'
-        - action: replace-in-file
-          pattern: '@SIZE64@'
-          with: 'int64_t'
-          file: '{vendor_dir}/include/ogg/config_types.h.in'
-        - action: replace-in-file
-          pattern: '@USIZE64@'
-          with: 'uint64_t'
-          file: '{vendor_dir}/include/ogg/config_types.h.in'
-        - action: move-file
-          from: '{vendor_dir}/include/ogg/config_types.h.in'
-          to: '{vendor_dir}/include/ogg/config_types.h'
-    - name: patches
-      patches:
-        - memory-reporting.patch
+    # Manually reproduce configure step here
+    - action: replace-in-file
+      pattern: '@INCLUDE_INTTYPES_H@'
+      with: '1'
+      file: '{vendor_dir}/include/ogg/config_types.h.in'
+    - action: replace-in-file
+      pattern: '@INCLUDE_STDINT_H@'
+      with: '1'
+      file: '{vendor_dir}/include/ogg/config_types.h.in'
+    - action: replace-in-file
+      pattern: '@INCLUDE_SYS_TYPES_H@'
+      with: '1'
+      file: '{vendor_dir}/include/ogg/config_types.h.in'
+    - action: replace-in-file
+      pattern: '@SIZE16@'
+      with: 'int16_t'
+      file: '{vendor_dir}/include/ogg/config_types.h.in'
+    - action: replace-in-file
+      pattern: '@USIZE16@'
+      with: 'uint16_t'
+      file: '{vendor_dir}/include/ogg/config_types.h.in'
+    - action: replace-in-file
+      pattern: '@SIZE32@'
+      with: 'int32_t'
+      file: '{vendor_dir}/include/ogg/config_types.h.in'
+    - action: replace-in-file
+      pattern: '@USIZE32@'
+      with: 'uint32_t'
+      file: '{vendor_dir}/include/ogg/config_types.h.in'
+    - action: replace-in-file
+      pattern: '@SIZE64@'
+      with: 'int64_t'
+      file: '{vendor_dir}/include/ogg/config_types.h.in'
+    - action: replace-in-file
+      pattern: '@USIZE64@'
+      with: 'uint64_t'
+      file: '{vendor_dir}/include/ogg/config_types.h.in'
+    - action: move-file
+      from: '{vendor_dir}/include/ogg/config_types.h.in'
+      to: '{vendor_dir}/include/ogg/config_types.h'
+
+  patches:
+    - memory-reporting.patch
 
 updatebot:
   maintainer-phab: "#media-playback-reviewers"

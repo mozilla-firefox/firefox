@@ -8,11 +8,7 @@ import sys
 
 from mach.decorators import Command, CommandArgument, SubCommand
 
-from mozbuild.vendor.moz_yaml import (
-    MozYamlVerifyError,
-    load_moz_yaml,
-    select_stages,
-)
+from mozbuild.vendor.moz_yaml import MozYamlVerifyError, load_moz_yaml
 
 
 # Fun quirk of ./mach - you can specify a default argument as well as subcommands.
@@ -52,10 +48,10 @@ from mozbuild.vendor.moz_yaml import (
     "--verify", "-v", action="store_true", help="(Only) verify the manifest."
 )
 @CommandArgument(
-    "--stage",
-    help="The stage to run, by name or number (from 1), for a library with several "
-    "vendoring stages. It runs on top of the working directory and isn't committed. "
-    "'all' runs every stage, committing after each one.",
+    "--patch-mode",
+    help="Select how vendored patches will be imported. 'none' skips patch import, and"
+    "'only' imports patches and skips library vendoring.",
+    default="",
 )
 @CommandArgument(
     "--new-files-only",
@@ -73,7 +69,7 @@ def vendor(
     add_to_exports=False,
     force=False,
     verify=False,
-    stage=None,
+    patch_mode=None,
     new_files_only=False,
 ):
     """
@@ -108,71 +104,59 @@ def vendor(
         if manifest["vendoring"].get("flavor") != "individual-files":
             print("--new-files-only can only be used with individual-files flavor")
             sys.exit(1)
-        if stage:
-            print("--new-files-only can't be used with --stage")
-            sys.exit(1)
 
-        # New files only implies the current revision, ignoring modified files, and
-        # only the fetch stage.
+        # New files only implies current revision, ignore modified and patch mode of none.
         revision = manifest["origin"]["revision"]
         ignore_modified = True
-        stage = "1"
+        patch_mode = "none"
 
-    if check_for_update or manifest["vendoring"].get("flavor") == "rust":
-        if stage:
-            print(
-                "--stage can't be used with %s"
-                % ("--check-for-update" if check_for_update else "a rust library")
-            )
-            sys.exit(1)
-        stages, commit = [], False
-    else:
-        try:
-            stages, commit = select_stages(library, manifest, stage)
-        except ValueError as e:
-            print(e)
-            sys.exit(1)
+    patch_modes = "none", "only", "check"
+    if patch_mode and patch_mode not in patch_modes:
+        print(
+            "Unknown patch mode given '%s'. Please use one of: 'none' or 'only'."
+            % patch_mode
+        )
+        sys.exit(1)
 
-    if commit:
-        if ignore_modified:
-            print(
-                "--stage all commits each stage, so it can't be used with --ignore-modified."
-            )
-            sys.exit(1)
-        if not command_context.repository.working_directory_clean():
-            print(
-                "--stage all commits each stage, so it needs a working directory "
-                "without uncommitted changes."
-            )
-            sys.exit(1)
-    elif not ignore_modified and not check_for_update and 0 in stages:
-        # Later stages run on top of the uncommitted result of the ones before
-        # them, so only the first needs an unmodified tree.
+    patches = manifest["vendoring"].get("patches")
+    if patches and not patch_mode and not check_for_update:
+        print(
+            "Patch mode was not given when required. Please use one of: 'none' or 'only'"
+        )
+        sys.exit(1)
+    if patch_mode == "only" and not patches:
+        print(
+            "Patch import was specified for %s but there are no vendored patches defined."
+            % library
+        )
+        sys.exit(1)
+
+    if not ignore_modified and not check_for_update:
         check_modified_files(command_context)
+    elif ignore_modified and not check_for_update and not new_files_only:
+        print(
+            "Because you passed --ignore-modified we will not be "
+            + "able to detect spurious upstream updates."
+        )
 
     if not revision:
         revision = "HEAD"
 
-    from mozbuild.vendor.vendor_manifest import MozBuildUpdateError, VendorManifest
+    from mozbuild.vendor.vendor_manifest import VendorManifest
 
     vendor_command = command_context._spawn(VendorManifest)
-    try:
-        vendor_command.vendor(
-            command_context,
-            library,
-            manifest,
-            revision,
-            ignore_modified,
-            check_for_update,
-            force,
-            add_to_exports,
-            stages,
-            commit,
-            new_files_only,
-        )
-    except MozBuildUpdateError:
-        # Exit with -1 to distinguish this from the Exception case of exiting with 1
-        sys.exit(-1)
+    vendor_command.vendor(
+        command_context,
+        library,
+        manifest,
+        revision,
+        ignore_modified,
+        check_for_update,
+        force,
+        add_to_exports,
+        patch_mode,
+        new_files_only,
+    )
 
     return 0
 

@@ -69,34 +69,6 @@ VALID_SOURCE_HOSTS = [
     "yaml-dir",
 ]
 
-# Steps mach vendor runs itself, which `skip-steps` can turn off. keep, include,
-# exclude and move-contents are part of the fetch action; the rest run after
-# every stage.
-VALID_SKIP_STEPS = [
-    "fetch",
-    "keep",
-    "include",
-    "exclude",
-    "move-contents",
-    "hg-add",
-    "update-moz-build",
-    "update-moz-yaml",
-]
-FETCH_PARTS = ["keep", "include", "exclude", "move-contents"]
-
-FETCH_STAGE = "fetch"
-IMPORT_STAGE = "import"
-RESERVED_STAGE_NAMES = ["all", FETCH_STAGE]
-
-# Replaced by `stages` and `skip-steps`.
-REMOVED_VENDORING_FIELDS = [
-    "patches",
-    "update-actions",
-    "post-patch-actions",
-    "skip-vendoring-steps",
-]
-VENDORING_DOCS = "https://firefox-source-docs.mozilla.org/mozbuild/vendor/index.html"
-
 RE_SECTION = re.compile(r"^(\S[^:]*):").search
 RE_FIELD = re.compile(r"^\s\s([^:]+):\s+(\S+)$").search
 
@@ -130,22 +102,6 @@ def load_moz_yaml(filename, verify=True, require_license_file=True):
     # Verify schema.
     if "schema" not in manifest:
         raise MozYamlVerifyError(filename, 'Missing manifest "schema"')
-    vendoring = manifest.get("vendoring")
-    removed = (
-        [f for f in REMOVED_VENDORING_FIELDS if f in vendoring]
-        if isinstance(vendoring, dict)
-        else []
-    )
-    if removed:
-        raise MozYamlVerifyError(
-            filename,
-            "'{}' {} no longer supported: describe the update as vendoring "
-            "'stages', and use 'skip-steps' to skip built-in steps. See {}".format(
-                "', '".join(removed),
-                "is" if len(removed) == 1 else "are",
-                VENDORING_DOCS,
-            ),
-        )
     if manifest["schema"] == "1":
         schema = _schema_1()
         schema_additional = _schema_1_additional
@@ -170,8 +126,6 @@ def _schema_1():
             {
                 Required("action"): In(
                     [
-                        "fetch",
-                        "apply-patches",
                         "copy-file",
                         "move-file",
                         "move-dir",
@@ -194,27 +148,8 @@ def _schema_1():
                 "args": All([All(str, Length(min=1))]),
                 "cwd": All(str, Length(min=1)),
                 "path": All(str, Length(min=1)),
-                "patches": All([All(str, Length(min=1))], Unique(), Length(min=1)),
-                "directory": All(str, Length(min=1)),
             }
         ],
-        Length(min=1),
-    )
-
-    stages_schema = All(
-        [
-            {
-                Required("name"): Match(
-                    r"^[a-z][a-z0-9-]*$",
-                    msg="Stage names must start with a lowercase letter, and may "
-                    "only use lowercase letters, digits and '-'",
-                ),
-                "title": All(str, Length(min=1)),
-                "patches": All([All(str, Length(min=1))], Unique(), Length(min=1)),
-                "actions": actions_schema,
-            }
-        ],
-        Length(min=1),
     )
 
     return Schema({
@@ -285,18 +220,10 @@ def _schema_1():
             "tracking": Match(r"^(commit|tag)$"),
             "release-artifact": All(str, Length(min=1)),
             "flavor": Match(r"^(regular|rust|individual-files)$"),
-            "skip-steps": All(
-                [
-                    In(
-                        VALID_SKIP_STEPS,
-                        msg="Invalid skip-steps value; valid values are: "
-                        + ", ".join(VALID_SKIP_STEPS),
-                    )
-                ],
-                Unique(),
-            ),
+            "skip-vendoring-steps": Unique([str]),
             "tolerate-git-fsck-errors": Boolean(),
             "vendor-directory": All(str, Length(min=1)),
+            "patches": Unique([str]),
             "keep": Unique([str]),
             "exclude": Unique([str]),
             "include": Unique([str]),
@@ -310,7 +237,8 @@ def _schema_1():
             "individual-files-default-upstream": str,
             "individual-files-default-destination": All(str, Length(min=1)),
             "individual-files-list": Unique([str]),
-            "stages": stages_schema,
+            "update-actions": actions_schema,
+            "post-patch-actions": actions_schema,
         },
     })
 
@@ -377,14 +305,11 @@ def _schema_1_additional(filename, manifest, require_license_file=True):
 
         if manifest["vendoring"].get("flavor", "regular") == "rust":
             for i in [
-                "skip-steps",
-                "stages",
+                "skip-vendoring-steps",
+                "update-actions",
             ]:
                 if i in manifest["vendoring"]:
                     raise ValueError("A rust flavor of update cannot use '%s'" % i)
-
-    if "vendoring" in manifest:
-        _validate_stages(manifest["vendoring"])
 
     # Ensure that only individual-files flavor uses those options
     if (
@@ -503,162 +428,6 @@ def _schema_1_additional(filename, manifest, require_license_file=True):
             raise ValueError("Not simple YAML")
 
 
-def _validate_stages(vendoring):
-    skip_steps = vendoring.get("skip-steps", [])
-    skips_fetch = "fetch" in skip_steps
-    flavor = vendoring.get("flavor", "regular")
-
-    if skips_fetch or flavor != "regular":
-        why = "skip-steps includes 'fetch'" if skips_fetch else "of its flavor"
-        for step in FETCH_PARTS:
-            if step in skip_steps:
-                raise ValueError(
-                    f"skip-steps includes '{step}', but because {why} there is no "
-                    "fetch for it to be part of"
-                )
-    if skips_fetch:
-        for field in ["keep", "include", "exclude"]:
-            if field in vendoring:
-                raise ValueError(
-                    f"'{field}' only applies to the fetch, which skip-steps skips"
-                )
-
-    stages = vendoring.get("stages")
-    if stages is None:
-        return
-
-    seen = set()
-    for index, stage in enumerate(stages):
-        name = stage["name"]
-        if name in seen:
-            raise ValueError(f"There is more than one stage named '{name}'")
-        seen.add(name)
-        if name == "all":
-            raise ValueError(
-                "'all' can't be a stage name: `mach vendor --stage all` means every stage"
-            )
-        if "patches" in stage and "actions" in stage:
-            raise ValueError(
-                f"Stage '{name}' has both 'patches' and 'actions'. Use an "
-                "'apply-patches' action to apply patches among other actions."
-            )
-
-        actions = stage.get("actions", [])
-        fetches = [i for i, a in enumerate(actions) if a["action"] == "fetch"]
-        if name == FETCH_STAGE:
-            if skips_fetch:
-                raise ValueError(
-                    "There can't be a 'fetch' stage when skip-steps includes 'fetch'"
-                )
-            if index != 0:
-                raise ValueError("The 'fetch' stage must be the first stage")
-            if "patches" in stage:
-                raise ValueError(
-                    "The 'fetch' stage can't have 'patches'. Use an 'apply-patches' "
-                    "action after its 'fetch' action, or a later stage."
-                )
-            if "actions" in stage and len(fetches) != 1:
-                raise ValueError(
-                    "The 'fetch' stage's actions must include exactly one 'fetch' "
-                    "action, to say where upstream is fetched"
-                )
-        else:
-            if index == 0 and (not skips_fetch or name != IMPORT_STAGE):
-                raise ValueError(
-                    "The first stage must be the 'fetch' stage, or the 'import' stage "
-                    f"when skip-steps includes 'fetch' (found '{name}')"
-                )
-            if "patches" not in stage and "actions" not in stage:
-                raise ValueError(f"Stage '{name}' needs 'patches' or 'actions'")
-            if fetches:
-                raise ValueError(
-                    "The 'fetch' action can only be used in the 'fetch' stage "
-                    f"(found in '{name}')"
-                )
-
-        for i, action in enumerate(actions):
-            uses_extract_dir = any(
-                "{tmpextractdir}" in v for v in action.values() if isinstance(v, str)
-            ) or any("{tmpextractdir}" in a for a in action.get("args", []))
-            if uses_extract_dir and not (fetches and i > fetches[0]):
-                raise ValueError(
-                    "{tmpextractdir} can only be used in the 'fetch' stage, after "
-                    f"the 'fetch' action (found in a {action['action']} action in "
-                    f"'{name}')"
-                )
-
-
-def get_stages(manifest):
-    """The vendoring stages of a manifest, in order. A manifest without
-    `stages` has a single bare fetch stage, or none if it skips the fetch."""
-    vendoring = manifest.get("vendoring", {})
-    if "stages" in vendoring:
-        return vendoring["stages"]
-    if "fetch" in vendoring.get("skip-steps", []):
-        return []
-    return [{"name": FETCH_STAGE}]
-
-
-def stage_patch_patterns(stage):
-    """The patch file patterns a stage applies, relative to the moz.yaml's
-    directory."""
-    patterns = list(stage.get("patches", []))
-    for action in stage.get("actions", []):
-        if action["action"] == "apply-patches":
-            patterns += action["patches"]
-    return patterns
-
-
-def stage_commit_message(manifest, index, revision):
-    stages = get_stages(manifest)
-    stage = stages[index]
-    if "title" in stage:
-        return stage["title"]
-    library = manifest["origin"]["name"]
-    if index == 0:
-        return f"Update {library} to {revision}"
-    if stage_patch_patterns(stage):
-        if stage["name"] == "patches":
-            return f"Apply mozilla patches for {library}"
-        return f"Apply mozilla {stage['name']} patches for {library}"
-    return f"Stage {stage['name']} for {library}"
-
-
-def select_stages(library, manifest, stage):
-    """The indexes of the stages `mach vendor --stage <stage>` runs, and whether it
-    commits them. Raises ValueError, explaining the choices, for a stage the
-    library doesn't have, or no stage when it has several."""
-    stages = get_stages(manifest)
-
-    def stage_list():
-        return "\n".join(
-            f"  {i + 1}. {s['name']}: {stage_commit_message(manifest, i, '<revision>')}"
-            for i, s in enumerate(stages)
-        )
-
-    if stage is None:
-        if len(stages) > 1:
-            raise ValueError(
-                f"{library} has {len(stages)} vendoring stages:\n{stage_list()}\n\n"
-                "Choose one with --stage <name or number>, or run them all, "
-                "committing each one, with --stage all."
-            )
-        return list(range(len(stages))), False
-    if stage == "all":
-        return list(range(len(stages))), True
-
-    names = [s["name"] for s in stages]
-    if stage in names:
-        return [names.index(stage)], False
-    if stage.isdigit() and 1 <= int(stage) <= len(stages):
-        return [int(stage) - 1], False
-    if not stages:
-        raise ValueError(f"{library} has no stages to run.")
-    raise ValueError(
-        f"{library} has no stage '{stage}'. Its stages are:\n{stage_list()}"
-    )
-
-
 class VendoringActions:
     """Voluptuous validator which verifies the vendoring actions(s) are valid."""
 
@@ -666,17 +435,7 @@ class VendoringActions:
         for v in values:
             if "action" not in v:
                 raise Invalid("All file-update entries must specify a valid action")
-            if v["action"] == "fetch":
-                if len(v.keys()) != 1:
-                    raise Invalid("fetch action takes no other keys")
-            elif v["action"] == "apply-patches":
-                if "patches" not in v:
-                    raise Invalid("apply-patches action must specify 'patches'")
-                if set(v.keys()) - set(["action", "patches", "directory"]) != set():
-                    raise Invalid(
-                        "apply-patches action may only specify 'patches' and 'directory' keys"
-                    )
-            elif v["action"] in ["copy-file", "move-file", "move-dir"]:
+            if v["action"] in ["copy-file", "move-file", "move-dir"]:
                 if "from" not in v or "to" not in v or len(v.keys()) != 3:
                     raise Invalid(
                         "%s action must (only) specify 'from' and 'to' keys"

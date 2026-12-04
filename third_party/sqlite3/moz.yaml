@@ -26,21 +26,11 @@ vendoring:
   source-hosting: github
   tracking: tag
   vendor-directory: third_party/sqlite3/src
-  stages:
-    - name: fetch
-      actions:
-        - action: fetch
-        - action: move-file
-          from: '{vendor_dir}/VERSION'
-          to: '{vendor_dir}/VERSION.txt'
-        - action: run-script
-          script: '{yaml_dir}/vendor.sh'
-          cwd: '{yaml_dir}'
-    - name: patches
-      patches:
-        - patches/*.patch
-  skip-steps:
+  patches:
+    - patches/*.patch
+  skip-vendoring-steps:
     - hg-add
+    - spurious-check
     - update-moz-build
   exclude:
     - "**"
@@ -52,3 +42,11 @@ vendoring:
     - sqlite3.c
     - sqlite3.h
     - sqlite.symbols
+
+  update-actions:
+    - action: move-file
+      from: '{vendor_dir}/VERSION'
+      to: '{vendor_dir}/VERSION.txt'
+    - action: run-script
+      script: '{yaml_dir}/vendor.sh'
+      cwd: '{yaml_dir}'

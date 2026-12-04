@@ -65,23 +65,20 @@ vendoring:
     - src/soundtouch_config.h
     - src/soundtouch_perms.h
 
-  stages:
-    - name: fetch
-      actions:
-        - action: fetch
-        - action: move-file
-          from: '{vendor_dir}/COPYING.TXT'
-          to: '{vendor_dir}/LICENSE'
-        - action: move-dir
-          from: '{vendor_dir}/source/SoundTouch'
-          to: '{vendor_dir}/src'
-        - action: move-dir
-          from: '{vendor_dir}/include'
-          to: '{vendor_dir}/src'
-        - action: run-script
-          script: '{yaml_dir}/clear-lf.sh'
-          cwd: '{yaml_dir}'
-    - name: patches
-      patches:
-        - moz-libsoundtouch.patch
-        - ratetransposer.patch
+  patches:
+    - moz-libsoundtouch.patch
+    - ratetransposer.patch
+
+  update-actions:
+    - action: move-file
+      from: '{vendor_dir}/COPYING.TXT'
+      to: '{vendor_dir}/LICENSE'
+    - action: move-dir
+      from: '{vendor_dir}/source/SoundTouch'
+      to: '{vendor_dir}/src'
+    - action: move-dir
+      from: '{vendor_dir}/include'
+      to: '{vendor_dir}/src'
+    - action: run-script
+      script: '{yaml_dir}/clear-lf.sh'
+      cwd: '{yaml_dir}'

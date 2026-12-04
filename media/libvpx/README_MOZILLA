@@ -11,7 +11,8 @@ See moz.yaml for the current in-tree version.
 
 To update run 
 
-$ ./mach vendor media/libvpx/moz.yaml --stage all
-
-which commits the update, then the local patches.
+$ ./mach vendor media/libvpx/moz.yaml --patch-mode=none
+$ git commit -m "Update libvpx"
+$ ./mach vendor media/libvpx/moz.yaml --patch-mode=only
+$ git commit -m "Apply local patches to libvpx"
 

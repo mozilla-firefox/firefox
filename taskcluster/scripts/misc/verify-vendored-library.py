@@ -4,10 +4,9 @@
 
 """Verify that re-vendoring a library reproduces what is committed.
 
-For each moz.yaml given, re-vendors it at the revision pinned in its moz.yaml,
-running each of its vendoring stages in turn into the working directory
-(`./mach vendor <moz.yaml> -r <rev> --force --stage 1`, then `--stage 2` and so
-on), and confirms the result exactly matches what is committed. This catches changes to a vendored
+For each moz.yaml given, re-vendors it at the revision pinned in its moz.yaml
+(`./mach vendor <moz.yaml> -r <rev> --patch-mode check --force`) and confirms the
+result exactly matches what is committed. This catches changes to a vendored
 library (its sources or its patches) that were not re-vendored properly.
 
 Libraries listed in the `expected-fail` file passed with --expected-fail are
@@ -20,9 +19,12 @@ The whole working tree is restored between libraries, because some libraries
 (e.g. libvpx) write files outside their own vendor-directory, so a per-directory
 restore would leak into the next library's check.
 
-A non-zero exit from `./mach vendor` means vendoring failed. Otherwise the signal
-is whether the working directory is clean afterwards, once the library's
-`generated` files (which every re-vendor rewrites) and its moz.yaml are restored.
+Note on `./mach vendor ... --patch-mode check` exit codes: they are inverted for
+our purposes -- 254 (from spurious_check's sys.exit(-2)) means the re-vendored result
+matched, and 0 means it differed and left the tree dirty. So the reliable signal
+is whether the working directory is clean afterwards; the exit code only
+distinguishes "matched" (254) from "errored before re-vendoring finished" (anything
+else) when the tree is clean.
 
 Usage:
     ./mach python taskcluster/scripts/misc/verify-vendored-library.py \\
@@ -40,8 +42,12 @@ import subprocess
 import sys
 
 import yaml
-from mozbuild.vendor.moz_yaml import get_stages, load_moz_yaml
+from mozbuild.vendor.moz_yaml import load_moz_yaml
 from mozversioncontrol import get_repository_object
+
+# `./mach vendor ... --patch-mode check` exits with this code (256 + -2) when the
+# re-vendored result matched the tree, via spurious_check's sys.exit(-2).
+VENDOR_MATCHED_EXIT_CODE = 254
 
 _NOISE = (
     "Press Ctrl-C",
@@ -132,110 +138,33 @@ def restore_or_bail(repo):
         sys.exit(1)
 
 
-def vendor_commands(moz_yaml, revision, stages):
-    """The `./mach vendor` command for each stage. Later stages build on the
-    working directory the earlier ones leave, and use the revision the first one
-    recorded."""
-    return [
-        ["./mach", "vendor", moz_yaml]
-        + (["-r", revision, "--force"] if n == 1 else [])
-        + ["--stage", str(n)]
-        for n in range(1, len(stages) + 1)
-    ]
-
-
-def reproduce_command(moz_yaml, revision, stages):
-    commands = [" ".join(c) for c in vendor_commands(moz_yaml, revision, stages)]
-    return "`" + "`, then `".join(commands) + "`"
-
-
-def generated_paths(manifest, moz_yaml):
-    """The library's `generated` files, which re-vendoring rewrites (e.g. with
-    the time it ran), relative to the top of the tree."""
-    yaml_dir = os.path.dirname(moz_yaml)
-    vendor_dir = manifest["vendoring"].get("vendor-directory", yaml_dir)
-    paths = []
-    for entry in manifest["vendoring"].get("generated", []):
-        path = entry
-        for placeholder, value in [
-            ("{yaml_dir}", yaml_dir),
-            ("{vendor_dir}", vendor_dir),
-            ("{topsrcdir}", "."),
-        ]:
-            if placeholder in path:
-                path = path.replace(placeholder, value)
-                break
-        else:
-            path = os.path.join(vendor_dir, path)
-        paths.append(os.path.normpath(path))
-    return paths
-
-
-def restore_path(repo, path):
-    """Put a file or directory back as it is in the checked-out revision.
-
-    Not mozversioncontrol's clean_directory, which in git restores the index's
-    version, and later stages register their changes, including the first
-    stage's, in the index.
-    """
-    run = functools.partial(subprocess.run, capture_output=True, check=False)
-    if repo.name == "git":
-        if run(["git", "cat-file", "-e", f"HEAD:{path}"]).returncode == 0:
-            run(["git", "checkout", "HEAD", "--", path], check=True)
-            return
-        run(["git", "rm", "-r", "-q", "--cached", "--ignore-unmatch", "--", path])
-    elif repo.name == "hg":
-        if os.path.exists(path):
-            repo.clean_directory(path)
-        return
-    else:
-        raise NotImplementedError(
-            f"restore_path does not support the '{repo.name}' VCS"
-        )
-    if os.path.isdir(path):
-        shutil.rmtree(path)
-    elif os.path.exists(path):
-        os.remove(path)
-
-
 def re_vendor(moz_yaml, repo):
     """Re-vendor one library on an already-clean tree and classify the result.
 
     Returns a dict: status (reproduces|drift|error), revision, reason,
-    changed_files, output, reproduce. Does not restore the tree.
+    changed_files, output. Does not restore the tree.
     """
     manifest = load_moz_yaml(moz_yaml, verify=False)
     revision = manifest["origin"]["revision"]
-    stages = get_stages(manifest)
-    reproduce = reproduce_command(moz_yaml, revision, stages)
-    output = ""
+    command = [
+        "./mach",
+        "vendor",
+        moz_yaml,
+        "-r",
+        revision,
+        "--patch-mode",
+        "check",
+        "--force",
+    ]
     logging.info("Re-vendoring %s at revision %s ...", moz_yaml, revision)
-    for n, command in enumerate(vendor_commands(moz_yaml, revision, stages), 1):
-        # errors="replace": some libraries emit non-utf-8 bytes while vendoring, and
-        # decoding must not crash the check.
-        completed = subprocess.run(
-            command, capture_output=True, text=True, errors="replace", check=False
-        )
-        output += completed.stdout + completed.stderr
-        if completed.returncode != 0:
-            reason = extract_reason(
-                completed.stdout + completed.stderr, completed.returncode
-            )
-            if len(stages) > 1:
-                reason = f"stage {n} ({stages[n - 1]['name']}): {reason}"
-            return {
-                "status": "error",
-                "revision": revision,
-                "reason": reason,
-                "changed_files": [],
-                "output": output,
-                "reproduce": reproduce,
-            }
-
-    # The first stage records the revision in the moz.yaml again, which can
-    # reformat its release line; the moz.yaml is what is being verified, not output.
-    for path in generated_paths(manifest, moz_yaml) + [moz_yaml]:
-        restore_path(repo, path)
+    # check=False is deliberate: `mach vendor --patch-mode check` exits 254 when the
+    # re-vendored result MATCHED and 0 when it differed, so a non-zero exit is not an
+    # error to raise on -- the code is classified below instead.
+    # errors="replace": some libraries emit non-utf-8 bytes while vendoring, and
+    # decoding must not crash the check.
+    completed = subprocess.run(
+        command, capture_output=True, text=True, errors="replace", check=False
+    )
 
     if not repo.working_directory_clean(untracked=True):
         # Best-effort details only: getting the changed-file list must not crash
@@ -254,16 +183,24 @@ def re_vendor(moz_yaml, repo):
                 else "re-vendored result differs"
             ),
             "changed_files": changed,
-            "output": output,
-            "reproduce": reproduce,
+            "output": completed.stdout + completed.stderr,
+        }
+    if completed.returncode == VENDOR_MATCHED_EXIT_CODE:
+        return {
+            "status": "reproduces",
+            "revision": revision,
+            "reason": "",
+            "changed_files": [],
+            "output": "",
         }
     return {
-        "status": "reproduces",
+        "status": "error",
         "revision": revision,
-        "reason": "",
+        "reason": extract_reason(
+            completed.stdout + completed.stderr, completed.returncode
+        ),
         "changed_files": [],
-        "output": "",
-        "reproduce": reproduce,
+        "output": completed.stdout + completed.stderr,
     }
 
 
@@ -362,9 +299,9 @@ def main():
             message = (
                 f"Vendoring {moz_yaml} FAILED before it could be verified: "
                 f"{result['reason']}. This is a problem with the vendoring itself (the "
-                f"moz.yaml, its stages' actions/scripts, or the pinned revision {rev}), "
-                f"not a source drift. Reproduce with {result['reproduce']} and fix the "
-                f"cause. {escape}"
+                f"moz.yaml, its update-actions/scripts, or the pinned revision {rev}), "
+                f"not a source drift. Reproduce with `./mach vendor {moz_yaml} -r {rev} "
+                f"--patch-mode check --force` and fix the cause. {escape}"
             )
             failures.append((moz_yaml, "UNEXPECTED-FAIL", message))
             logging.error("UNEXPECTED-FAIL: %s", message)
@@ -382,9 +319,9 @@ def main():
                 f"changed without redoing the vendoring (or the vendoring tooling "
                 f"changed). To fix: capture the change as a patch under {lib_dir}/"
                 f"patches/ (create the dir if it doesn't exist) and add it to the "
-                f"`patches` of a stage in {moz_yaml}, confirm with "
-                f"{result['reproduce']}, then commit the new patch and the {moz_yaml} "
-                f"change. {escape}"
+                f"`patches:` list in {moz_yaml}, confirm with `./mach vendor {moz_yaml} "
+                f"-r {rev} --patch-mode check --force`, then commit the new patch and "
+                f"the {moz_yaml} change. {escape}"
             )
             failures.append((moz_yaml, "UNEXPECTED-FAIL", message))
             if result["changed_files"]:

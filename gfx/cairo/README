@@ -19,13 +19,13 @@ To change Cairo in Mozilla Central:
   appropriate point in the list --- typically the end.
 
 - Test that UpdateBot can actually reconstruct the vendored Cairo
-  sources, on a checkout without uncommitted changes, with the
-  following command:
+  sources with the following command:
 
-      mach python taskcluster/scripts/misc/verify-vendored-library.py gfx/cairo/moz.yaml
+      mach vendor gfx/cairo/moz.yaml -r $REVISION --patch-mode check --force
 
-  It re-vendors the `revision` currently listed in `moz.yaml`, applies
-  the patches, and checks that nothing differs from what is committed.
+  where `$REVISION` is the `revision` currently listed in `moz.yaml`.
+  UpdateBot should say that the "upstream hasn't modified files
+  locally", and `git status` should be clean.
 
 - Submit a patch for review that includes both the changes to
   `gfx/cairo/cairo` as well as the changes to `moz.yaml` and the new

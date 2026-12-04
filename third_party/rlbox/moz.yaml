@@ -27,16 +27,13 @@ vendoring:
     - "code/include"
     - "LICENSE"
 
-  stages:
-    - name: fetch
-      actions:
-        - action: fetch
-        - action: move-dir
-          from: '{vendor_dir}/code/include'
-          to: '{vendor_dir}/include'
-    - name: patches
-      patches:
-        - rlbox-updates.patch
+  patches:
+    - rlbox-updates.patch
+
+  update-actions:
+    - action: move-dir
+      from: '{vendor_dir}/code/include'
+      to: '{vendor_dir}/include'
 
 updatebot:
   maintainer-phab: shravanrn

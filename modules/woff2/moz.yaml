@@ -48,9 +48,6 @@ vendoring:
     - "RLBoxWOFF2Sandbox.*"
     - sources.mozbuild
 
-  stages:
-    - name: fetch
-    - name: patches
-      patches:
-        - woff2-rlbox.patch
+  patches:
+    - woff2-rlbox.patch
 
