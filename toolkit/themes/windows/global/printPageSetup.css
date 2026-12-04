@@ -24,3 +24,26 @@ fieldset {
   display: grid;
   grid-template-columns: auto auto auto;
 }
+
+.invisible-label {
+  visibility: hidden;
+}
+
+#marginPage {
+  background-color: white;
+  height: 29.7mm;
+}
+
+#marginTop,
+#marginBottom {
+  height: 0.05in;
+}
+
+#marginLeft,
+#marginRight {
+  width: 0.025in;
+}
+
+#marginBox {
+  border: 1px dashed gray;
+}
