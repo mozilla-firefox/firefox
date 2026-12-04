@@ -2609,6 +2609,17 @@ export class Tabbrowser {
     aTab.dispatchEvent(event);
   }
 
+  /**
+   * Clears a browser's device sharing state and removes the `sharing`
+   * attribute from its tab, so neither the tab nor the site permission panel
+   * shows a sharing indicator. Called when a tab's browser is discarded and
+   * whenever a browser's top-level document is replaced, e.g. by navigating or
+   * reloading, but not on a same-document navigation such as `pushState`. A
+   * browser that has used WebRTC keeps an empty `webRTC` entry in its state.
+   *
+   * @param {MozBrowser} aBrowser
+   *   The browser to reset. Does nothing for a browser without a tab.
+   */
   resetBrowserSharing(aBrowser) {
     let tab = this.getTabForBrowser(aBrowser);
     if (!tab) {
@@ -2625,6 +2636,26 @@ export class Tabbrowser {
     }
   }
 
+  /**
+   * Merges device sharing state into a browser's `_sharingState` and updates
+   * the indicators. Only WebRTC and serial sharing set the tab's `sharing`
+   * attribute, and WebRTC is prioritized over serial; geolocation and XR show
+   * only in the site permission panel.
+   *
+   * @param {MozBrowser} aBrowser
+   *   The browser that is sharing. Does nothing for a browser without a tab.
+   * @param {object} aState
+   *   The kinds of sharing to replace. Kinds left out keep their state.
+   * @param {object} [aState.webRTC]
+   *   The camera, microphone and screen sharing state from `webrtcUI`.
+   * @param {boolean} [aState.geo]
+   *   Whether the page is using the location.
+   * @param {boolean} [aState.xr]
+   *   Whether the page is using a virtual reality device.
+   * @param {"serial"|false|null} [aState.serial]
+   *   `"serial"` while the page is connected to a serial port, otherwise
+   *   falsy.
+   */
   updateBrowserSharing(aBrowser, aState) {
     let tab = this.getTabForBrowser(aBrowser);
     if (!tab) {
@@ -2656,6 +2687,16 @@ export class Tabbrowser {
     }
   }
 
+  /**
+   * Returns a tab's WebRTC sharing state in the shape the extension `tabs` API
+   * reports. Geolocation, XR and serial sharing are left out.
+   *
+   * @param {MozTabbrowserTab} aTab
+   * @returns {{camera: boolean, microphone: boolean, screen: string|undefined}}
+   *   Whether the tab shares the camera and the microphone, and what it shares
+   *   of the screen (i.e. `"Screen"`, `"Window"` or `"Browser"`). A paused
+   *   device is reported as shared.
+   */
   static getTabSharingState(aTab) {
     // Normalize the state object for consumers (ie.extensions).
     let browser = aTab.linkedBrowser;
@@ -8097,6 +8138,14 @@ export class Tabbrowser {
     return aTab.linkedBrowser;
   }
 
+  /**
+   * Shows a hidden tab and dispatches `TabShow` on it. Showing a tab in a
+   * split view shows the whole view. Does nothing for a tab that isn't hidden
+   * or for the Firefox View tab, which is always hidden.
+   * The session forgets which extension hid the tab.
+   *
+   * @param {MozTabbrowserTab} aTab
+   */
   showTab(aTab) {
     if (!aTab.hidden || aTab == this.documentGlobal.FirefoxViewHandler.tab) {
       return;
@@ -8127,6 +8176,20 @@ export class Tabbrowser {
     }
   }
 
+  /**
+   * Hides a tab from the tab strip and dispatches `TabHide` on it. Hiding a
+   * tab in a split view hides the whole view, though a selected tab in it
+   * doesn't get the `hidden` attribute. Silently does nothing for a tab
+   * that is pinned, selected, closing or sharing the camera, microphone or
+   * screen, so a caller that needs to know checks `aTab.hidden` afterwards.
+   * A hidden tab drops out of every line of succession.
+   *
+   * @param {MozTabbrowserTab} aTab
+   * @param {string} [aSource]
+   *   The ID of the extension hiding the tab, kept in the session so the tab
+   *   is shown again when that extension is disabled or loses the `tabHide`
+   *   permission.
+   */
   hideTab(aTab, aSource) {
     if (
       aTab.hidden ||
