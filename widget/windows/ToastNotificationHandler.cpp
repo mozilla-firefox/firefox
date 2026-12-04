@@ -547,6 +547,26 @@ ComPtr<IXmlDocument> ToastNotificationHandler::CreateToastXmlDocument() {
                     getter_AddRefs(bundle));
   NS_ENSURE_TRUE(bundle, nullptr);
 
+  bool wantSettings = true;
+#ifdef MOZ_BACKGROUNDTASKS
+  if (BackgroundTasks::IsBackgroundTaskMode()) {
+    // Notifications popped from a background task want to invoke Firefox with a
+    // different profile -- the default browsing profile.  Don't link to Firefox
+    // settings in some different profile: the relevant Firefox settings won't
+    // take effect.
+    wantSettings = false;
+  }
+#endif
+  RefPtr<intl::Localization> l10n;
+  if (wantSettings || (mRequireInteraction && !mActions.Length()) ||
+      !mHostPort.IsEmpty()) {
+    nsTArray<nsCString> resIds = {
+        "branding/brand.ftl"_ns,
+        "toolkit/global/alert.ftl"_ns,
+    };
+    l10n = intl::Localization::Create(resIds, true);
+  }
+
   if (!mHostPort.IsEmpty()) {
     AutoTArray<nsString, 1> formatStrings = {mHostPort};
 
@@ -581,26 +601,27 @@ ComPtr<IXmlDocument> ToastNotificationHandler::CreateToastXmlDocument() {
                   launchArgWithoutAction,
                   ActionArgsJSONString(kMenuActionKey, kAlertActionDisable),
                   u"contextmenu"_ns);
+
+    bool deliveringWhileClosed = false;
+    mBackend->GetDeliveringWhileClosed(&deliveringWhileClosed);
+    if (deliveringWhileClosed &&
+        Preferences::GetBool("app.backgroundNotifications.helper.available") &&
+        Preferences::GetBool("app.backgroundNotifications.helper.enabled")) {
+      IgnoredErrorResult rv;
+      nsAutoCString whenClosedTitleUtf8;
+      l10n->FormatValueSync("notification-disable-when-closed"_ns,
+                            whenClosedTitleUtf8, rv);
+      if (!rv.Failed() && !whenClosedTitleUtf8.IsEmpty()) {
+        success = AddActionNode(
+            toastXml, actionsNode, NS_ConvertUTF8toUTF16(whenClosedTitleUtf8),
+            launchArgWithoutAction,
+            ActionArgsJSONString(kMenuActionKey, kAlertActionDisableWhenClosed),
+            u"contextmenu"_ns);
+        NS_ENSURE_TRUE(success, nullptr);
+      }
+    }
   }
 
-  bool wantSettings = true;
-#ifdef MOZ_BACKGROUNDTASKS
-  if (BackgroundTasks::IsBackgroundTaskMode()) {
-    // Notifications popped from a background task want to invoke Firefox with a
-    // different profile -- the default browsing profile.  Don't link to Firefox
-    // settings in some different profile: the relevant Firefox settings won't
-    // take effect.
-    wantSettings = false;
-  }
-#endif
-  RefPtr<intl::Localization> l10n;
-  if (wantSettings || (mRequireInteraction && !mActions.Length())) {
-    nsTArray<nsCString> resIds = {
-        "branding/brand.ftl"_ns,
-        "toolkit/global/alert.ftl"_ns,
-    };
-    l10n = intl::Localization::Create(resIds, true);
-  }
   if (MOZ_LIKELY(wantSettings)) {
     IgnoredErrorResult rv;
     nsAutoCString settingsTitle;

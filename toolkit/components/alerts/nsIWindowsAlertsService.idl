@@ -41,9 +41,16 @@ interface nsIWindowsAlertNotification : nsIAlertNotification
   attribute AString imagePathUnchecked;
 };
 
-[scriptable, uuid(e01c8066-fb4b-4304-b9c9-ab6ed4a8322c)]
+[scriptable, uuid(c1e0a9cb-080c-4897-a7c8-6e0687ff9881)]
 interface nsIWindowsAlertsService : nsIAlertsService
 {
+  /**
+   * True while this Firefox was started by the push notification helper and no
+   * browser window has opened yet. Toasts shown meanwhile offer a menu item to
+   * turn off notifications while the browser is closed.
+   */
+  attribute boolean deliveringWhileClosed;
+
   /**
    * If callbacks for the given Windows-specific tag string will be handled by
    * this Firefox process, set the associated event.

@@ -78,6 +78,33 @@ add_task(async function test_push_messages_received_without_firefox_running() {
   );
 });
 
+add_task(async function test_delivering_while_closed_until_window_opens() {
+  if (!("nsIWindowsAlertsService" in Ci)) {
+    ok(true, "Only Windows has the alerts service");
+    return;
+  }
+
+  let alertsService = Cc["@mozilla.org/system-alerts-service;1"]
+    .getService(Ci.nsIAlertsService)
+    .QueryInterface(Ci.nsIWindowsAlertsService);
+  registerCleanupFunction(() => {
+    alertsService.deliveringWhileClosed = false;
+  });
+  alertsService.deliveringWhileClosed = false;
+
+  pushMessagesAreReceived(Ci.nsICommandLine.STATE_REMOTE_AUTO);
+  ok(
+    !alertsService.deliveringWhileClosed,
+    "Not set when Firefox was already running"
+  );
+
+  pushMessagesAreReceived(Ci.nsICommandLine.STATE_INITIAL_LAUNCH);
+  ok(alertsService.deliveringWhileClosed, "Set on the initial launch");
+
+  Services.obs.notifyObservers(window, "browser-delayed-startup-finished");
+  ok(!alertsService.deliveringWhileClosed, "Cleared once a window opened");
+});
+
 add_task(async function test_push_messages_not_received_with_firefox_running() {
   ok(
     !pushMessagesAreReceived(Ci.nsICommandLine.STATE_REMOTE_AUTO),
