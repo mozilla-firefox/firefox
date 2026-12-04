@@ -14,6 +14,7 @@
 #include "prenv.h"
 #include "nsString.h"
 #include "nsIGIOService.h"
+#include "nsGIOService.h"
 #include "nsIStringBundle.h"
 #include "nsServiceManagerUtils.h"
 #include "nsIINIParser.h"
@@ -223,6 +224,13 @@ nsGNOMEShellService::IsDefaultBrowserAsync(bool aForAllTypes,
 
 bool nsGNOMEShellService::IsDefaultForSchemeHelper(
     const nsACString& aScheme, nsIGIOService* giovfs) const {
+  // With the MIME handler portal, GetAppForURIScheme() only returns a generic
+  // nsFlatpakHandlerApp, or fails, so we can never tell that we're the
+  // default. Don't make it do a synchronous D-Bus round trip for that.
+  if (nsGIOService::UsesPortalForURISchemes()) {
+    return false;
+  }
+
   nsCOMPtr<nsIGIOService> gioService;
   if (!giovfs) {
     gioService = do_GetService(NS_GIOSERVICE_CONTRACTID);

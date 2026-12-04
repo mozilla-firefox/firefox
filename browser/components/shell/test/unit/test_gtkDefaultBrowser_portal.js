@@ -49,10 +49,10 @@ add_task(async function test_isDefaultBrowser() {
     !gnomeShellService().isDefaultBrowser(),
     "We're not the default browser when the portal is used"
   );
-  Assert.greater(
+  Assert.equal(
     await countSchemeSupportedCalls(),
     callsBefore,
-    "The portal was asked whether the scheme is supported"
+    "The portal wasn't asked, since it can't tell us anyway"
   );
 });
 
@@ -62,9 +62,9 @@ add_task(async function test_isDefaultForScheme() {
     !gnomeShellService().isDefaultForScheme("http"),
     "Not the default for http when the portal is used"
   );
-  Assert.greater(
+  Assert.equal(
     await countSchemeSupportedCalls(),
     callsBefore,
-    "The portal was asked whether the scheme is supported"
+    "The portal wasn't asked, since it can't tell us anyway"
   );
 });
