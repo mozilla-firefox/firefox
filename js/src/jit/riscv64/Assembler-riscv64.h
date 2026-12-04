@@ -239,7 +239,10 @@ class Assembler : public AssemblerShared,
 
   void flush() { m_buffer.flushPool(); }
   void flushBuffer() { m_buffer.flushPool(); }
-  void flushBufferIfDue() { flushBuffer(); }
+
+  // Like flushBuffer(), but only give veneers to the branches about to go out
+  // of range. There is no constant pool, so this may emit nothing at all.
+  void flushBufferIfDue() { m_buffer.flushPool(0); }
 
   void enterNoPool(size_t maxInst, size_t maxNewDeadlines = 0) {
     m_buffer.enterNoPool(maxInst, maxNewDeadlines);
