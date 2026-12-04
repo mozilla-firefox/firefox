@@ -1,0 +1,290 @@
+# Vertical strokes of decreasing widths, at a scale of 1, 1.5 and 0.5.
+# Strokes thinner than a device pixel are widened to one device pixel and
+# fade out in proportion. Each stroke's left edge is on a device pixel
+# boundary, and the thin ones are centered on a device pixel.
+---
+root:
+  items:
+    - type: clip
+      id: 1
+      stroke:
+        rect: [24, 10, 20, 80]
+        data: "M 10 10 L 10 70"
+        width: 8
+    - type: clip-chain
+      id: 1001
+      clips: [1]
+    - type: rect
+      bounds: [24, 10, 20, 80]
+      color: [0, 0, 0, 1.0]
+      clip-chain: 1001
+    - type: clip
+      id: 2
+      stroke:
+        rect: [52, 10, 20, 80]
+        data: "M 10 10 L 10 70"
+        width: 4
+    - type: clip-chain
+      id: 1002
+      clips: [2]
+    - type: rect
+      bounds: [52, 10, 20, 80]
+      color: [0, 0, 0, 1.0]
+      clip-chain: 1002
+    - type: clip
+      id: 3
+      stroke:
+        rect: [81, 10, 20, 80]
+        data: "M 10 10 L 10 70"
+        width: 2
+    - type: clip-chain
+      id: 1003
+      clips: [3]
+    - type: rect
+      bounds: [81, 10, 20, 80]
+      color: [0, 0, 0, 1.0]
+      clip-chain: 1003
+    - type: clip
+      id: 4
+      stroke:
+        rect: [110.5, 10, 20, 80]
+        data: "M 10 10 L 10 70"
+        width: 1
+    - type: clip-chain
+      id: 1004
+      clips: [4]
+    - type: rect
+      bounds: [110.5, 10, 20, 80]
+      color: [0, 0, 0, 1.0]
+      clip-chain: 1004
+    - type: clip
+      id: 5
+      stroke:
+        rect: [140.5, 10, 20, 80]
+        data: "M 10 10 L 10 70"
+        width: 0.75
+    - type: clip-chain
+      id: 1005
+      clips: [5]
+    - type: rect
+      bounds: [140.5, 10, 20, 80]
+      color: [0, 0, 0, 1.0]
+      clip-chain: 1005
+    - type: clip
+      id: 6
+      stroke:
+        rect: [170.5, 10, 20, 80]
+        data: "M 10 10 L 10 70"
+        width: 0.5
+    - type: clip-chain
+      id: 1006
+      clips: [6]
+    - type: rect
+      bounds: [170.5, 10, 20, 80]
+      color: [0, 0, 0, 1.0]
+      clip-chain: 1006
+    - type: clip
+      id: 7
+      stroke:
+        rect: [200.5, 10, 20, 80]
+        data: "M 10 10 L 10 70"
+        width: 0.25
+    - type: clip-chain
+      id: 1007
+      clips: [7]
+    - type: rect
+      bounds: [200.5, 10, 20, 80]
+      color: [0, 0, 0, 1.0]
+      clip-chain: 1007
+    - type: stacking-context
+      bounds: [0, 0, 1000, 1000]
+      transform-origin: 0 0
+      transform: scale(1.5)
+      items:
+        - type: clip
+          id: 8
+          stroke:
+            rect: [14, 70, 20, 60]
+            data: "M 10 10 L 10 50"
+            width: 8
+        - type: clip-chain
+          id: 1008
+          clips: [8]
+        - type: rect
+          bounds: [14, 70, 20, 60]
+          color: [0, 0, 0, 1.0]
+          clip-chain: 1008
+        - type: clip
+          id: 9
+          stroke:
+            rect: [32, 70, 20, 60]
+            data: "M 10 10 L 10 50"
+            width: 4
+        - type: clip-chain
+          id: 1009
+          clips: [9]
+        - type: rect
+          bounds: [32, 70, 20, 60]
+          color: [0, 0, 0, 1.0]
+          clip-chain: 1009
+        - type: clip
+          id: 10
+          stroke:
+            rect: [51, 70, 20, 60]
+            data: "M 10 10 L 10 50"
+            width: 2
+        - type: clip-chain
+          id: 1010
+          clips: [10]
+        - type: rect
+          bounds: [51, 70, 20, 60]
+          color: [0, 0, 0, 1.0]
+          clip-chain: 1010
+        - type: clip
+          id: 11
+          stroke:
+            rect: [70.5, 70, 20, 60]
+            data: "M 10 10 L 10 50"
+            width: 1
+        - type: clip-chain
+          id: 1011
+          clips: [11]
+        - type: rect
+          bounds: [70.5, 70, 20, 60]
+          color: [0, 0, 0, 1.0]
+          clip-chain: 1011
+        - type: clip
+          id: 12
+          stroke:
+            rect: [90.375, 70, 20, 60]
+            data: "M 10 10 L 10 50"
+            width: 0.75
+        - type: clip-chain
+          id: 1012
+          clips: [12]
+        - type: rect
+          bounds: [90.375, 70, 20, 60]
+          color: [0, 0, 0, 1.0]
+          clip-chain: 1012
+        - type: clip
+          id: 13
+          stroke:
+            rect: [110.333333, 70, 20, 60]
+            data: "M 10 10 L 10 50"
+            width: 0.5
+        - type: clip-chain
+          id: 1013
+          clips: [13]
+        - type: rect
+          bounds: [110.333333, 70, 20, 60]
+          color: [0, 0, 0, 1.0]
+          clip-chain: 1013
+        - type: clip
+          id: 14
+          stroke:
+            rect: [130.333333, 70, 20, 60]
+            data: "M 10 10 L 10 50"
+            width: 0.25
+        - type: clip-chain
+          id: 1014
+          clips: [14]
+        - type: rect
+          bounds: [130.333333, 70, 20, 60]
+          color: [0, 0, 0, 1.0]
+          clip-chain: 1014
+    - type: stacking-context
+      bounds: [0, 0, 1000, 1000]
+      transform-origin: 0 0
+      transform: scale(0.5)
+      items:
+        - type: clip
+          id: 15
+          stroke:
+            rect: [54, 430, 20, 140]
+            data: "M 10 10 L 10 130"
+            width: 8
+        - type: clip-chain
+          id: 1015
+          clips: [15]
+        - type: rect
+          bounds: [54, 430, 20, 140]
+          color: [0, 0, 0, 1.0]
+          clip-chain: 1015
+        - type: clip
+          id: 16
+          stroke:
+            rect: [112, 430, 20, 140]
+            data: "M 10 10 L 10 130"
+            width: 4
+        - type: clip-chain
+          id: 1016
+          clips: [16]
+        - type: rect
+          bounds: [112, 430, 20, 140]
+          color: [0, 0, 0, 1.0]
+          clip-chain: 1016
+        - type: clip
+          id: 17
+          stroke:
+            rect: [171, 430, 20, 140]
+            data: "M 10 10 L 10 130"
+            width: 2
+        - type: clip-chain
+          id: 1017
+          clips: [17]
+        - type: rect
+          bounds: [171, 430, 20, 140]
+          color: [0, 0, 0, 1.0]
+          clip-chain: 1017
+        - type: clip
+          id: 18
+          stroke:
+            rect: [231, 430, 20, 140]
+            data: "M 10 10 L 10 130"
+            width: 1
+        - type: clip-chain
+          id: 1018
+          clips: [18]
+        - type: rect
+          bounds: [231, 430, 20, 140]
+          color: [0, 0, 0, 1.0]
+          clip-chain: 1018
+        - type: clip
+          id: 19
+          stroke:
+            rect: [291, 430, 20, 140]
+            data: "M 10 10 L 10 130"
+            width: 0.75
+        - type: clip-chain
+          id: 1019
+          clips: [19]
+        - type: rect
+          bounds: [291, 430, 20, 140]
+          color: [0, 0, 0, 1.0]
+          clip-chain: 1019
+        - type: clip
+          id: 20
+          stroke:
+            rect: [351, 430, 20, 140]
+            data: "M 10 10 L 10 130"
+            width: 0.5
+        - type: clip-chain
+          id: 1020
+          clips: [20]
+        - type: rect
+          bounds: [351, 430, 20, 140]
+          color: [0, 0, 0, 1.0]
+          clip-chain: 1020
+        - type: clip
+          id: 21
+          stroke:
+            rect: [411, 430, 20, 140]
+            data: "M 10 10 L 10 130"
+            width: 0.25
+        - type: clip-chain
+          id: 1021
+          clips: [21]
+        - type: rect
+          bounds: [411, 430, 20, 140]
+          color: [0, 0, 0, 1.0]
+          clip-chain: 1021

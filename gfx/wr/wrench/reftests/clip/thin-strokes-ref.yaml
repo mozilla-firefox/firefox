@@ -1,0 +1,73 @@
+# Emulates thin-strokes.yaml with opaque and semi-transparent rects.
+---
+root:
+  items:
+    - type: rect
+      bounds: [30, 20, 8, 60]
+      color: [0, 0, 0, 1.0]
+    - type: rect
+      bounds: [60, 20, 4, 60]
+      color: [0, 0, 0, 1.0]
+    - type: rect
+      bounds: [90, 20, 2, 60]
+      color: [0, 0, 0, 1.0]
+    - type: rect
+      bounds: [120, 20, 1, 60]
+      color: [0, 0, 0, 1.0]
+    - type: rect
+      bounds: [150, 20, 1, 60]
+      color: [0, 0, 0, 0.75]
+    - type: rect
+      bounds: [180, 20, 1, 60]
+      color: [0, 0, 0, 0.5]
+    - type: rect
+      bounds: [210, 20, 1, 60]
+      color: [0, 0, 0, 0.25]
+    - type: rect
+      bounds: [30, 120, 12, 60]
+      color: [0, 0, 0, 1.0]
+    - type: rect
+      bounds: [60, 120, 6, 60]
+      color: [0, 0, 0, 1.0]
+    - type: rect
+      bounds: [90, 120, 3, 60]
+      color: [0, 0, 0, 1.0]
+    - type: rect
+      bounds: [120, 120, 1, 60]
+      color: [0, 0, 0, 1.0]
+    - type: rect
+      bounds: [121, 120, 1, 60]
+      color: [0, 0, 0, 0.5]
+    - type: rect
+      bounds: [150, 120, 1, 60]
+      color: [0, 0, 0, 1.0]
+    - type: rect
+      bounds: [151, 120, 1, 60]
+      color: [0, 0, 0, 0.125]
+    - type: rect
+      bounds: [180, 120, 1, 60]
+      color: [0, 0, 0, 0.75]
+    - type: rect
+      bounds: [210, 120, 1, 60]
+      color: [0, 0, 0, 0.375]
+    - type: rect
+      bounds: [30, 220, 4, 60]
+      color: [0, 0, 0, 1.0]
+    - type: rect
+      bounds: [60, 220, 2, 60]
+      color: [0, 0, 0, 1.0]
+    - type: rect
+      bounds: [90, 220, 1, 60]
+      color: [0, 0, 0, 1.0]
+    - type: rect
+      bounds: [120, 220, 1, 60]
+      color: [0, 0, 0, 0.5]
+    - type: rect
+      bounds: [150, 220, 1, 60]
+      color: [0, 0, 0, 0.375]
+    - type: rect
+      bounds: [180, 220, 1, 60]
+      color: [0, 0, 0, 0.25]
+    - type: rect
+      bounds: [210, 220, 1, 60]
+      color: [0, 0, 0, 0.125]

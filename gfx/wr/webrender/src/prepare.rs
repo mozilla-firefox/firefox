@@ -1286,6 +1286,7 @@ fn add_clip_mask_render_task(
         device_pixel_scale,
         frame_context.spatial_tree,
         frame_state.stroked_paths,
+        false,
     );
 
     quad::prepare_clip_range(

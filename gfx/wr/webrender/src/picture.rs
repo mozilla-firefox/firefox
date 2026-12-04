@@ -2411,6 +2411,7 @@ pub fn prepare_picture_clips(
                 source_device_pixel_scale,
                 frame_context.spatial_tree,
                 frame_state.stroked_paths,
+                false,
             );
         }
 
@@ -2464,6 +2465,7 @@ pub fn prepare_picture_clips(
                 target_device_pixel_scale,
                 frame_context.spatial_tree,
                 frame_state.stroked_paths,
+                false,
             );
         }
 

@@ -216,6 +216,16 @@ impl Pattern {
         self
     }
 
+    /// Multiplies the opacity of the pattern, through its base color.
+    pub fn with_opacity(mut self, opacity: f32) -> Self {
+        if opacity < 1.0 {
+            self.base_color.a *= opacity;
+            self.is_opaque = false;
+        }
+
+        self
+    }
+
     pub fn as_render_task(&self) -> Option<RenderTaskId> {
         if self.kind != PatternKind::ColorOrTexture || self.texture_input.task_id() == RenderTaskId::INVALID {
             return None;

@@ -673,6 +673,18 @@ fn prepare_quad_impl(
     frame_state: &mut FrameBuildingState,
     scratch: &mut PrimitiveScratchBuffer,
 ) {
+    let faded_pattern;
+    let pattern = if clips.opacity() < 1.0 {
+        faded_pattern = pattern.clone().with_opacity(clips.opacity());
+        &faded_pattern
+    } else {
+        pattern
+    };
+
+    if pattern.base_color.a < 0.002 {
+        return;
+    }
+
     // If the local-to-device transform can be expressed as a 2D scale-offset,
     // We'll apply the transformation on the CPU and submit geometry in device
     // space to the shaders. Otherwise, the geometry is sent to the shaders in

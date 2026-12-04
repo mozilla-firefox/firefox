@@ -1,0 +1,83 @@
+# Strokes thinner than a device pixel are widened to a pixel and fade out
+# in proportion. The one at y=150 is a pixel wide and stays opaque.
+---
+root:
+  items:
+    - type: clip
+      id: 1
+      stroke:
+        rect: [20, 20, 200, 40]
+        data: "M 20 10.5 L 180 10.5"
+        width: 0.5
+    - type: clip-chain
+      id: 101
+      clips: [1]
+    - type: rect
+      bounds: [20, 20, 200, 40]
+      color: [0, 128, 0, 1.0]
+      clip-chain: 101
+    - type: clip
+      id: 2
+      stroke:
+        rect: [240, 20, 100, 100]
+        data: "M 10.5 10.5 L 89.5 10.5 L 89.5 89.5 L 10.5 89.5 Z"
+        width: 0.5
+    - type: clip-chain
+      id: 102
+      clips: [2]
+    - type: rect
+      bounds: [240, 20, 100, 100]
+      color: [0, 128, 0, 1.0]
+      clip-chain: 102
+    - type: clip
+      id: 3
+      stroke:
+        rect: [360, 20, 40, 200]
+        data: "M 20.5 20 L 20.5 180"
+        width: 0.25
+    - type: clip-chain
+      id: 103
+      clips: [3]
+    - type: rect
+      bounds: [360, 20, 40, 200]
+      color: [0, 128, 0, 1.0]
+      clip-chain: 103
+    - type: clip
+      id: 4
+      stroke:
+        rect: [420, 20, 200, 40]
+        data: "M 20 10.5 L 180 10.5"
+        width: 0
+    - type: clip-chain
+      id: 104
+      clips: [4]
+    - type: rect
+      bounds: [420, 20, 200, 40]
+      color: [0, 128, 0, 1.0]
+      clip-chain: 104
+    - type: clip
+      id: 5
+      stroke:
+        rect: [20, 140, 200, 40]
+        data: "M 20 10.5 L 180 10.5"
+        width: 1
+    - type: clip-chain
+      id: 105
+      clips: [5]
+    - type: rect
+      bounds: [20, 140, 200, 40]
+      color: [0, 128, 0, 1.0]
+      clip-chain: 105
+    - type: clip
+      id: 6
+      stroke:
+        rect: [640, 20, 40, 200]
+        data: "M 20.5 20 L 20.5 180"
+        width: 0.1
+    - type: clip-chain
+      id: 106
+      clips: [6]
+    - type: rect
+      bounds: [640, 20, 40, 200]
+      color: [0, 128, 0, 1.0]
+      clip-chain: 106

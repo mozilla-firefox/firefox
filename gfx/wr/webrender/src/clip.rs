@@ -1561,6 +1561,7 @@ impl ClipStore {
             surface.device_pixel_scale,
             spatial_tree,
             stroked_paths,
+            true,
         );
 
         dest.set_bounds(
@@ -1574,6 +1575,8 @@ impl ClipStore {
     /// Resolve a range of clip node instances into a `QuadClipStack`, leaving the
     /// stack's bounds alone. For the mask paths that assemble an ad-hoc range
     /// rather than consuming a whole clip chain.
+    ///
+    /// See `push_quad_clip` for `widen_thin_strokes`.
     pub fn fill_quad_clips_from_range(
         &self,
         dest: &mut QuadClipStack,
@@ -1584,6 +1587,7 @@ impl ClipStore {
         device_pixel_scale: DevicePixelScale,
         spatial_tree: &SpatialTree,
         stroked_paths: &mut StrokedPathCache,
+        widen_thin_strokes: bool,
     ) {
         dest.clear();
 
@@ -1597,6 +1601,7 @@ impl ClipStore {
                 device_pixel_scale,
                 spatial_tree,
                 stroked_paths,
+                widen_thin_strokes,
             );
         }
     }
@@ -1605,7 +1610,10 @@ impl ClipStore {
     /// For the mask paths that pick out a subset of a clip chain.
     ///
     /// Stroke clips are converted into fills, at a precision that depends on
-    /// the raster space the stack is rasterized in.
+    /// the raster space the stack is rasterized in. With `widen_thin_strokes`,
+    /// strokes thinner than a device pixel are widened and lower the stack's
+    /// opacity instead, which only works if the caller applies that opacity to
+    /// the pattern the clips mask.
     pub fn push_quad_clip(
         &self,
         dest: &mut QuadClipStack,
@@ -1616,6 +1624,7 @@ impl ClipStore {
         device_pixel_scale: DevicePixelScale,
         spatial_tree: &SpatialTree,
         stroked_paths: &mut StrokedPathCache,
+        widen_thin_strokes: bool,
     ) {
         let uid = interned_clips.uid(instance.handle).get_uid();
 
@@ -1677,24 +1686,39 @@ impl ClipStore {
                 // converted into the path of its outline.
                 let path_handle = instance.handle.sibling(path.slot());
                 match dl_stores.path.get(path_handle) {
-                    Some(path) => dest.push_path(
-                        instance.clip_rect,
-                        stroked_paths.get_or_stroke(
-                            dl_stores.path.uid(path_handle),
-                            path,
-                            style,
-                            device_scale(
-                                instance.spatial_node_index,
-                                raster_spatial_node_index,
-                                device_pixel_scale,
-                                spatial_tree,
+                    Some(path) => {
+                        let scale = device_scale(
+                            instance.spatial_node_index,
+                            raster_spatial_node_index,
+                            device_pixel_scale,
+                            spatial_tree,
+                        );
+
+                        // Strokes thinner than a pixel look bad with the
+                        // limited precision of the path rasterizer's
+                        // anti-aliasing, so they are widened to a pixel and
+                        // fade out instead.
+                        let mut style = *style;
+                        let device_width = style.width * scale;
+                        if widen_thin_strokes && device_width < 1.0 && scale > 0.0 && scale.is_finite() {
+                            dest.multiply_opacity(device_width.max(0.0));
+                            style.width = 1.0 / scale;
+                        }
+
+                        dest.push_path(
+                            instance.clip_rect,
+                            stroked_paths.get_or_stroke(
+                                dl_stores.path.uid(path_handle),
+                                path,
+                                &style,
+                                scale,
                             ),
-                        ),
-                        FillRule::Nonzero,
-                        origin,
-                        instance.spatial_node_index,
-                        uid,
-                    ),
+                            FillRule::Nonzero,
+                            origin,
+                            instance.spatial_node_index,
+                            uid,
+                        );
+                    }
                     None => dest.push_rect(
                         LayoutRect::zero(),
                         ClipMode::Clip,

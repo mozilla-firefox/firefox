@@ -42,6 +42,8 @@ fuzzy(86,4200) fuzzy-if(platform(swgl),108,4200) fuzzy-if(platform(android),108,
 == path-far-origin.yaml path-far-origin-ref.yaml
 == stroke-lines.yaml stroke-lines-ref.yaml
 == stroke-joins.yaml stroke-joins-ref.yaml
+== stroke-thin.yaml stroke-thin-ref.yaml
+fuzzy-if(platform(android),32,60) == thin-strokes.yaml thin-strokes-ref.yaml
 fuzzy(106,4) == nested-rotation-elliptical-clip.yaml nested-rotation-elliptical-clip-ref.yaml
 fuzzy(2,500) if(not(platform(swgl)),color_targets(2)) if(platform(swgl),color_targets(3)) == rounded-clip-direct.yaml rounded-clip-direct-ref.yaml
 == rotated-prim-device-clip.yaml rotated-prim-device-clip-ref.yaml

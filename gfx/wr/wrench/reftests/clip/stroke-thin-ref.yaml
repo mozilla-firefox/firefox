@@ -1,0 +1,27 @@
+---
+root:
+  items:
+    - type: rect
+      bounds: [40, 30, 160, 1]
+      color: [0, 128, 0, 0.5]
+    - type: rect
+      bounds: [250, 30, 80, 1]
+      color: [0, 128, 0, 0.5]
+    - type: rect
+      bounds: [250, 109, 80, 1]
+      color: [0, 128, 0, 0.5]
+    - type: rect
+      bounds: [250, 31, 1, 78]
+      color: [0, 128, 0, 0.5]
+    - type: rect
+      bounds: [329, 31, 1, 78]
+      color: [0, 128, 0, 0.5]
+    - type: rect
+      bounds: [380, 40, 1, 160]
+      color: [0, 128, 0, 0.25]
+    - type: rect
+      bounds: [40, 150, 160, 1]
+      color: [0, 128, 0, 1.0]
+    - type: rect
+      bounds: [660, 40, 1, 160]
+      color: [0, 128, 0, 0.1]

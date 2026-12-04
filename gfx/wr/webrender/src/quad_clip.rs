@@ -86,6 +86,7 @@ pub struct QuadClipStack {
     coverage_rect: DeviceRect,
     surface_clip_rect: DeviceRect,
     needs_mask: bool,
+    opacity: f32,
 }
 
 impl QuadClipStack {
@@ -97,6 +98,7 @@ impl QuadClipStack {
             coverage_rect: DeviceRect::zero(),
             surface_clip_rect: DeviceRect::max_rect(),
             needs_mask: false,
+            opacity: 1.0,
         }
     }
 
@@ -151,6 +153,14 @@ impl QuadClipStack {
         self.surface_clip_rect
     }
 
+    pub fn opacity(&self) -> f32 {
+        self.opacity
+    }
+
+    pub fn multiply_opacity(&mut self, opacity: f32) {
+        self.opacity *= opacity;
+    }
+
     pub fn clear(&mut self) {
         self.clips.clear();
         self.mask_tiles.clear();
@@ -158,6 +168,7 @@ impl QuadClipStack {
         self.coverage_rect = DeviceRect::zero();
         self.surface_clip_rect = DeviceRect::max_rect();
         self.needs_mask = false;
+        self.opacity = 1.0;
     }
 
     pub fn set_bounds(
