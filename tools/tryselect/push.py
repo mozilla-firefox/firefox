@@ -366,7 +366,7 @@ def push_to_git_backing(
         os.remove(keyfile_name)
 
 
-def push_to_try(  # noqa: PLR0913
+def push_to_try(
     method,
     msg,
     metrics,

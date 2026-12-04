@@ -179,7 +179,7 @@ utility_types = [
 
 # Core of the code generator. Takes a list of raw JSON XPT interfaces, and
 # writes out a file containing the necessary static declarations into fd.
-def link_to_cpp(interfaces, fd, header_fd):  # noqa: PLR0915
+def link_to_cpp(interfaces, fd, header_fd):
     # Perfect Hash from IID to interface.
     iid_phf = PerfectHash(interfaces, key=lambda i: iid_bytes(i["uuid"]))
     for idx, iface in enumerate(iid_phf.entries):

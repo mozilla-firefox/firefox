@@ -116,7 +116,7 @@ PUBLISHED_LINK = "https://source.firefox.com/"
     default=None,
     help="File to store errors in, in JSON format. Typically used for code review bot.",
 )
-def build_docs(  # noqa: PLR0913
+def build_docs(
     command_context,
     path=None,
     fmt="html",

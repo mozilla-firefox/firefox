@@ -1094,7 +1094,7 @@ def test_info_tests(
 @CommandArgument(
     "--end", default=date.today().strftime("%Y-%m-%d"), help="End date (YYYY-MM-DD)"
 )
-def test_report(  # noqa: PLR0913
+def test_report(
     command_context,
     components,
     flavor,

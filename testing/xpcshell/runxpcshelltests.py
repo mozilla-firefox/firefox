@@ -999,7 +999,7 @@ class XPCShellTestThread(Thread):
         elif action == "log" and line_object["message"] == "CHILD-TEST-COMPLETED":
             self.saw_proc_end = True
 
-    def run_test(self):  # noqa: PLR0912, PLR0915
+    def run_test(self):
         """Run an individual xpcshell test."""
         global gotSIGINT
 
@@ -2188,7 +2188,7 @@ class XPCShellTests:
         finally:
             self.removeOwnedTempDir()
 
-    def _runTests(self, options, testClass, mobileArgs):  # noqa: PLR0912, PLR0915
+    def _runTests(self, options, testClass, mobileArgs):
         # Number of times to repeat test(s) in --verify mode
         VERIFY_REPEAT = 10
 
@@ -2719,7 +2719,7 @@ class XPCShellTests:
         while not test.done:
             test.join(1)
 
-    def runTestList(  # noqa: PLR0912, PLR0915
+    def runTestList(
         self, tests_queue, sequential_tests, testClass, mobileArgs, **kwargs
     ):
         if self.sequential:

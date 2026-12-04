@@ -310,7 +310,7 @@ class AndroidEmulatorTest(
 
         return suite_test_paths
 
-    def _build_command(self):  # noqa: PLR0912
+    def _build_command(self):
         c = self.config
         dirs = self.query_abs_dirs()
 

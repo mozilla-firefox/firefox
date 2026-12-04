@@ -1,7 +1,7 @@
 import WebIDL
 
 
-def WebIDLTest(parser, harness):  # noqa: PLR0915
+def WebIDLTest(parser, harness):
     def checkArgument(argument, QName, name, type, optional, variadic):
         harness.ok(isinstance(argument, WebIDL.IDLArgument), "Should be an IDLArgument")
         harness.check(
@@ -16,7 +16,7 @@ def WebIDLTest(parser, harness):  # noqa: PLR0915
             argument.variadic, variadic, "Argument has the right variadic value"
         )
 
-    def checkMethod(  # noqa: PLR0913
+    def checkMethod(
         method,
         QName,
         name,

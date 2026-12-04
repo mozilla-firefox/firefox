@@ -48,7 +48,7 @@ def web_socket_passive_closing_handshake(request):
     return request.ws_close_code, request.ws_close_reason
 
 
-def web_socket_transfer_data(request):  # noqa: PLR0912
+def web_socket_transfer_data(request):
     if request.ws_protocol in {"test-1", "test-4"}:
         msgutil.send_message(request, "server data")
         msgutil.close_connection(request)

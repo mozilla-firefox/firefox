@@ -255,7 +255,7 @@ class Browsertime(Perftest, metaclass=ABCMeta):
             and self.config["app"] in GECKO_PROFILER_APPS + TRACE_APPS
         )
 
-    def _compose_cmd(self, test, timeout, extra_profiler_run=False):  # noqa: PLR0912, PLR0915
+    def _compose_cmd(self, test, timeout, extra_profiler_run=False):
         """Browsertime has the following overwrite priorities(in order of highest-lowest)
         (1) User - input commandline flag.
         (2) Browsertime args mentioned for a test
@@ -949,7 +949,7 @@ class Browsertime(Perftest, metaclass=ABCMeta):
         except Exception as e:
             LOG.info("Failed during the extra profiler run: " + str(e))
 
-    def run_test(self, test, timeout):  # noqa: PLR0912, PLR0915
+    def run_test(self, test, timeout):
         self.timed_out = False
         self.output_timed_out = False
 

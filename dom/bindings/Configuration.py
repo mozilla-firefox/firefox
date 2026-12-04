@@ -92,7 +92,7 @@ class Configuration(DescriptorProvider):
         def isStatic(self):
             return False
 
-    def __init__(self, filename, webRoots, parseData, generatedEvents=[]):  # noqa: PLR0912, PLR0915
+    def __init__(self, filename, webRoots, parseData, generatedEvents=[]):
         DescriptorProvider.__init__(self)
 
         # Read the configuration file.
@@ -660,7 +660,7 @@ class Descriptor(DescriptorProvider):
     Represents a single descriptor for an interface. See Bindings.conf.
     """
 
-    def __init__(self, config, interface: IDLInterface, desc, attributeTemplates):  # noqa: PLR0912, PLR0915
+    def __init__(self, config, interface: IDLInterface, desc, attributeTemplates):
         DescriptorProvider.__init__(self)
         self.config = config
         self.interface = interface

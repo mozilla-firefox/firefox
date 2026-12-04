@@ -70,7 +70,7 @@ class Perftest(metaclass=ABCMeta):
     """Abstract base class for perftests that execute via a subharness,
     either Raptor or browsertime."""
 
-    def __init__(  # noqa: PLR0913
+    def __init__(
         self,
         app,
         binary,

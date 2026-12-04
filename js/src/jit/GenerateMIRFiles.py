@@ -191,7 +191,7 @@ def arg_type_sig_to_init(type_sig, arg_name):
         return arg_name
 
 
-def gen_mir_class(  # noqa: PLR0912, PLR0913, PLR0915
+def gen_mir_class(
     name,
     operands,
     arguments,

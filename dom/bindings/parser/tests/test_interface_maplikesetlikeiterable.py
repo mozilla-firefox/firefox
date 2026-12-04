@@ -1,7 +1,7 @@
 import WebIDL
 
 
-def WebIDLTest(parser, harness):  # noqa: PLR0915
+def WebIDLTest(parser, harness):
     def shouldPass(prefix, iface, expectedMembers, numProductions=1):
         p = parser.reset()
         p.parse(iface)

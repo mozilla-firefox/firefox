@@ -462,7 +462,7 @@ def package_member(rel_path, old_xz, new_xz, partials_dir, manifest_file):
         return f"{rel_path}.patch"
 
 
-def make_partial(  # noqa: PLR0913
+def make_partial(
     from_mar_url,
     to_mar_dir,
     target_mar,
@@ -701,7 +701,7 @@ def cleanup_workdir(workdir):
         log(f"Could not remove work directory {workdir}: {e}", "cleanup_workdir")
 
 
-def process_single(  # noqa: PLR0913
+def process_single(
     update_number,
     from_mar_url,
     to_mar_dir,

@@ -335,7 +335,7 @@ class MochiRemote(MochitestDesktop):
 
         return browserEnv
 
-    def runApp(  # noqa: PLR0913
+    def runApp(
         self,
         testUrl,
         env,

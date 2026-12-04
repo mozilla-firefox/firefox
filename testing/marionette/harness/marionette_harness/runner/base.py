@@ -622,7 +622,7 @@ class BaseMarionetteTestRunner:
     textrunnerclass = MarionetteTextTestRunner
     driverclass = Marionette
 
-    def __init__(  # noqa: PLR0913
+    def __init__(
         self,
         address=None,
         app=None,

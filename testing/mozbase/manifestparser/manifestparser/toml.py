@@ -213,7 +213,7 @@ def unused_condition(condition: str) -> bool:
     return False
 
 
-def idiomatic_condition(cond: str, condition: str) -> TupleOptStrListStr:  # noqa: PLR0912, PLR0915
+def idiomatic_condition(cond: str, condition: str) -> TupleOptStrListStr:
     """
     Given the cond (skip-if, run-if)...
     Converts a manifest condtiion into an idiomatic form
@@ -515,7 +515,7 @@ def add_unique_condition(
     return conds
 
 
-def alphabetize_toml_str(manifest, fix: bool = False):  # noqa: PLR0912, PLR0915
+def alphabetize_toml_str(manifest, fix: bool = False):
     """
     Will take a TOMLkit manifest document (i.e. from a previous invocation
     of read_toml(..., document=True) and accessing the document
@@ -836,7 +836,7 @@ class Carry:
         return False
 
 
-def add_skip_if(  # noqa: PLR0912
+def add_skip_if(
     manifest: TOMLDocument,
     filename: str,
     condition: str,

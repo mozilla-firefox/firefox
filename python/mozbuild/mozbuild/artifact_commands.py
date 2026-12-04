@@ -182,7 +182,7 @@ def _make_artifacts(
     action="append",
     help="Filter artifacts by full path (e.g., 'public/build/target.maven.zip'). Can specify multiple times.",
 )
-def artifact_install(  # noqa: PLR0913
+def artifact_install(
     command_context,
     source=None,
     skip_cache=False,
@@ -293,7 +293,7 @@ def artifact_clear_cache(command_context, tree=None, job=None, verbose=False):
     metavar="FILE",
     help="Store a manifest about the downloaded taskcluster artifacts",
 )
-def artifact_toolchain(  # noqa: PLR0912, PLR0913, PLR0915
+def artifact_toolchain(
     command_context,
     verbose=False,
     cache_dir=None,

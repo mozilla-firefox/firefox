@@ -121,7 +121,7 @@ logger = logging.getLogger(__name__)
     },
     available=lambda parameters: True,
 )
-def geckoprofile_action(parameters, graph_config, input, task_group_id, task_id):  # noqa: PLR0915
+def geckoprofile_action(parameters, graph_config, input, task_group_id, task_id):
     task = get_task_definition(task_id)
     label = task["metadata"]["name"]
     pushes = []

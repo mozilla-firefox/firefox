@@ -31,7 +31,7 @@ from selenium.webdriver.support.ui import WebDriverWait
 class SnapTestsBase:
     _INSTANCE = None
 
-    def __init__(self, exp):  # noqa: PLR0915
+    def __init__(self, exp):
         self._INSTANCE = os.environ.get("TEST_SNAP_INSTANCE")
 
         self._PROFILE_PATH = f"~/snap/{self._INSTANCE}/common/.mozilla/firefox/"

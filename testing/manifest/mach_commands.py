@@ -130,7 +130,7 @@ def manifest(_command_context):
     help="User-Agent to use for mozci if queries are forbidden from treeherder",
 )
 @CommandArgument("-v", "--verbose", action="store_true", help="Verbose mode")
-def skipfails(  # noqa: PLR0913
+def skipfails(
     command_context,
     try_url,
     bugzilla: Optional[str] = None,

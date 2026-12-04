@@ -89,7 +89,7 @@ class ProcessHandlerMixin:
         MAX_IOCOMPLETION_PORT_NOTIFICATION_DELAY = 180
         TIMEOUT_BEFORE_SIGKILL = 1.0
 
-        def __init__(  # noqa: PLR0913
+        def __init__(
             self,
             args,
             bufsize=0,

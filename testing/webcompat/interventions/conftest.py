@@ -6,7 +6,7 @@
 from ..fixtures import *  # noqa: F403
 
 
-def pytest_generate_tests(metafunc):  # noqa: PLR0912
+def pytest_generate_tests(metafunc):
     """Generate tests based on markers."""
 
     if "session" not in metafunc.fixturenames:

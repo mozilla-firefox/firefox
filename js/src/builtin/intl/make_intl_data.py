@@ -90,7 +90,7 @@ def writeMappingsVar(println, mapping, name, description, source, url):
     println("};")
 
 
-def writeMappingsBinarySearch(  # noqa: PLR0913
+def writeMappingsBinarySearch(
     println,
     fn_name,
     type_name,
@@ -832,7 +832,7 @@ bool mozilla::intl::Locale::SignLanguageMapping(LanguageSubtag& language,
     )
 
 
-def readSupplementalData(core_file):  # noqa: PLR0912, PLR0915
+def readSupplementalData(core_file):
     """Reads CLDR Supplemental Data and extracts information for Intl.js.
 
     Information extracted:

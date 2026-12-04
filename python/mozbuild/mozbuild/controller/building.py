@@ -834,7 +834,7 @@ class BuildOutputManager(OutputManager):
         elif state_changed:
             self._refresh_with_lock()
 
-    def on_stderr_line(self, line):  # noqa: PLR0912
+    def on_stderr_line(self, line):
         """Handle stderr output - parse for warnings/errors."""
         warning, state_changed, message = self.monitor.on_line(line)
         if message:
@@ -1365,7 +1365,7 @@ class BuildDriver(MozbuildObject):
         self.metrics = None
         self.mach_context = None
 
-    def build(  # noqa: PLR0913
+    def build(
         self,
         metrics,
         what=None,
@@ -1409,7 +1409,7 @@ class BuildDriver(MozbuildObject):
 
         return status
 
-    def _build(  # noqa: PLR0912, PLR0913, PLR0915
+    def _build(
         self,
         monitor,
         metrics,

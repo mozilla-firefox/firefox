@@ -849,7 +849,7 @@ def check_binary(prog, binary):
     return None
 
 
-def run(args, prog, body):  # noqa: PLR0915
+def run(args, prog, body):
     """Launch per `args`, call `body(client)` and return the exit code, which
     is body's return value when it returns one."""
     Marionette = import_marionette(prog)

@@ -687,7 +687,7 @@ def is_relevant_expectation(
     default=True,
     help="Do not install the Puppeteer package",
 )
-def puppeteer_test(  # noqa: PLR0913
+def puppeteer_test(
     command_context,
     binary=None,
     ci=False,

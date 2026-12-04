@@ -187,7 +187,7 @@ def mock_mozinfo():
         dict: Dictionary mimickign the results from guess_mozinfo_from_task.
     """
 
-    def inner(  # noqa: PLR0913
+    def inner(
         os,
         processor,
         asan=False,

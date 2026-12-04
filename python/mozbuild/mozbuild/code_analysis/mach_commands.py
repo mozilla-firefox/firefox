@@ -291,7 +291,7 @@ def static_analysis(command_context):
     action="store_true",
     help="Run static analysis checks on outgoing files from mercurial repository",
 )
-def check(  # noqa: PLR0913
+def check(
     command_context,
     patterns,
     jobs,

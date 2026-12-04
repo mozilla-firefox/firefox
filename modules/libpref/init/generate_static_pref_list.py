@@ -138,7 +138,7 @@ def mk_group(pref):
     return mk_id(name.split(".", 1)[0])
 
 
-def check_pref_list(pref_list):  # noqa: PLR0912
+def check_pref_list(pref_list):
     # Pref names seen so far. Used to detect any duplicates.
     seen_names = set()
 

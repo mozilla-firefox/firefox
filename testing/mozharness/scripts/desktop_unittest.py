@@ -687,7 +687,7 @@ class DesktopUnittest(TestingMixin, MercurialScript, MozbaseMixin, CodeCoverageM
 
         return suite_test_paths
 
-    def _query_abs_base_cmd(self, suite_category, suite):  # noqa: PLR0912, PLR0915
+    def _query_abs_base_cmd(self, suite_category, suite):
         if self.binary_path:
             c = self.config
             dirs = self.query_abs_dirs()

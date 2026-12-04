@@ -105,7 +105,7 @@ def google_telemetry_runner():
 
         return False
 
-    def _run(  # noqa: PLR0913
+    def _run(
         driver,
         telemetry_cls,
         search_action,

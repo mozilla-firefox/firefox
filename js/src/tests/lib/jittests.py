@@ -241,7 +241,7 @@ class JitTest:
         return meta
 
     @classmethod
-    def from_file(cls, path, options):  # noqa: PLR0912
+    def from_file(cls, path, options):
         test = cls(path)
 
         # If directives.txt exists in the test's directory then it may

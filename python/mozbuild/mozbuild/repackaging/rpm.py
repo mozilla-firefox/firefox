@@ -44,7 +44,7 @@ _RPM_ARCH = {
 }
 
 
-def repackage_rpm(  # noqa: PLR0913
+def repackage_rpm(
     log,
     infile,
     xpi_directory,

@@ -122,7 +122,7 @@ class CommonTestCase(unittest.TestCase, metaclass=MetaParameterized):
             **kwargs,
         )
 
-    def run(self, result=None):  # noqa: PLR0912, PLR0915
+    def run(self, result=None):
         # Bug 967566 suggests refactoring run, which would hopefully
         # mean getting rid of this inner function, which only sits
         # here to reduce code duplication:

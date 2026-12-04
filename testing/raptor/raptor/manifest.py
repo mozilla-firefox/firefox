@@ -347,7 +347,7 @@ def write_test_settings_json(args, test_details, oskey):
         LOG.info("abort: exception writing test settings json!")
 
 
-def get_raptor_test_list(args, oskey):  # noqa: PLR0912, PLR0915
+def get_raptor_test_list(args, oskey):
     """
     A test toml (i.e. raptor-firefox-tp6.toml) will have one or more subtests inside,
     each with it's own name ([the-toml-file-test-section]).

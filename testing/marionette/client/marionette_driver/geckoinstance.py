@@ -214,7 +214,7 @@ class GeckoInstance:
 
     _appdata_tmpdir = None
 
-    def __init__(  # noqa: PLR0913
+    def __init__(
         self,
         host=None,
         port=None,

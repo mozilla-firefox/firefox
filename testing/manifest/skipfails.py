@@ -396,7 +396,7 @@ class Skipfails:
     BUGZILLA_SERVER = "bugzilla.allizom.org"
     BUGZILLA_SERVER_DEFAULT = BUGZILLA_DISABLE
 
-    def __init__(  # noqa: PLR0913
+    def __init__(
         self,
         command_context=None,
         try_url="",
@@ -591,7 +591,7 @@ class Skipfails:
             raise NotADirectoryError(f"Not a directory: {abs_path}")
         shutil.rmtree(abs_path)
 
-    def run(  # noqa: PLR0912, PLR0915
+    def run(
         self,
         meta_bug_id: OptInt = None,
         save_tasks: OptStr = None,
@@ -848,7 +848,7 @@ class Skipfails:
         except ValueError:
             return task.label
 
-    def get_failures(  # noqa: PLR0912, PLR0915
+    def get_failures(
         self,
         tasks: Tasks,
         failure_ratio: float = FAILURE_RATIO,
@@ -1299,7 +1299,7 @@ class Skipfails:
             )
             self._bzapi.update_bugs([id], updateinfo)
 
-    def generate_bugzilla_comment(  # noqa: PLR0913
+    def generate_bugzilla_comment(
         self,
         manifest: str,
         kind: str,
@@ -1462,7 +1462,7 @@ class Skipfails:
             raise Exception(f"Could not resolve WPT manifest for path {path}")
         return manifest
 
-    def skip_failure(  # noqa: PLR0912, PLR0913, PLR0915
+    def skip_failure(
         self,
         manifest: str,
         kind: str,

@@ -575,7 +575,7 @@ class VisualStudioBackend(CommonBackend):
         return project_id
 
     @staticmethod
-    def write_vs_project(  # noqa: PLR0913
+    def write_vs_project(
         fh,
         version,
         project_id,

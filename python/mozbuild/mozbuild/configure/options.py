@@ -204,7 +204,7 @@ class Option:
         "define_depth",
     )
 
-    def __init__(  # noqa: PLR0912
+    def __init__(
         self,
         name=None,
         env=None,

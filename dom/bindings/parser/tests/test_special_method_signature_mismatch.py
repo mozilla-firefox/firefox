@@ -1,7 +1,7 @@
 import WebIDL
 
 
-def WebIDLTest(parser, harness):  # noqa: PLR0915
+def WebIDLTest(parser, harness):
     threw = False
     try:
         parser.parse(

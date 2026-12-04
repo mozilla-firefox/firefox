@@ -711,7 +711,7 @@ class TreeMetadataEmitter(LoggingMixin):
             **static_args,
         )
 
-    def _handle_linkables(self, context, passthru, generated_files):  # noqa: PLR0912, PLR0915
+    def _handle_linkables(self, context, passthru, generated_files):
         linkables = []
         host_linkables = []
         wasm_linkables = []
@@ -1333,7 +1333,7 @@ class TreeMetadataEmitter(LoggingMixin):
                         l.cxx_link = True
                     break
 
-    def emit_from_context(self, context):  # noqa: PLR0912, PLR0915
+    def emit_from_context(self, context):
         """Convert a Context to tree metadata objects.
 
         This is a generator of mozbuild.frontend.data.ContextDerived instances.

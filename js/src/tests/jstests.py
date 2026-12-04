@@ -101,7 +101,7 @@ class PathOptions:
         return True
 
 
-def parse_args():  # noqa: PLR0915
+def parse_args():
     """
     Parse command line arguments.
     Returns a tuple of: (options, js_shell, requested_paths, excluded_paths)

@@ -72,7 +72,7 @@ _DEB_SYSROOT_DIST = {
 }
 
 
-def repackage_deb(  # noqa: PLR0913
+def repackage_deb(
     log,
     infile,
     output,

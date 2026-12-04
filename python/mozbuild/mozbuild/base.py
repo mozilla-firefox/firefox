@@ -829,7 +829,7 @@ class MozbuildObject(ProcessExecutionMixin):
 
         return num_jobs
 
-    def _run_make(  # noqa: PLR0913
+    def _run_make(
         self,
         directory=None,
         filename=None,

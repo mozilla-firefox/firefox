@@ -1,7 +1,7 @@
 import WebIDL
 
 
-def WebIDLTest(parser, harness):  # noqa: PLR0915
+def WebIDLTest(parser, harness):
     parser.parse("interface mixin Foo { };")
     results = parser.finish()
     harness.ok(True, "Empty interface mixin parsed without error.")

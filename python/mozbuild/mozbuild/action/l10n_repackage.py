@@ -46,7 +46,7 @@ _NON_CHROME = frozenset((
 ))
 
 
-def l10n_repackage(  # noqa: PLR0913
+def l10n_repackage(
     locale: str,
     mach: Path,
     l10n_stage: Path,

@@ -86,7 +86,7 @@ class AutoParser(BaseTryParser):
                 self.error(f"object at '{args.strategy}' must be a dict")
 
 
-def run(  # noqa: PLR0913
+def run(
     metrics,
     message="{msg}",
     stage_changes=False,

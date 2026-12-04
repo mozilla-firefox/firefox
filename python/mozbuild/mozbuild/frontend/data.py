@@ -842,7 +842,7 @@ class RustLibrary(BaseRustLibrary, StaticLibrary):
     LIB_FILE_VAR = "RUST_LIBRARY_FILE"
     __slots__ = BaseRustLibrary.slots
 
-    def __init__(  # noqa: PLR0913
+    def __init__(
         self,
         context,
         basename,

@@ -28,7 +28,7 @@ class Output:
         self.results = results
         self.tsresult_class = tsresult_class
 
-    def __call__(self):  # noqa: PLR0912
+    def __call__(self):
         suites = []
         test_results = {
             "application": {

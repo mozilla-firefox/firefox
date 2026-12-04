@@ -1965,7 +1965,7 @@ class BaseResourceMonitor:
             },
         )
 
-    def as_profile(self):  # noqa: PLR0915
+    def as_profile(self):
         """Convert the recorded data to an object suitable for import into the firefox profiler"""
         profile_time = time.monotonic()
         start_time = self.start_time

@@ -23,7 +23,7 @@ from mozbuild.util import FileAvoidWrite
 SPEC_FILENAME = "nsis-stage.json"
 
 
-def nsis_stage(  # noqa: PLR0913
+def nsis_stage(
     config_dir: Path,
     installs: list[str],
     defines_in: str,

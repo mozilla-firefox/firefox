@@ -345,7 +345,7 @@ class RefTest:
         "Get an absolute path relative to self.oldcwd."
         return os.path.normpath(os.path.join(self.oldcwd, os.path.expanduser(path)))
 
-    def createReftestProfile(  # noqa: PLR0912
+    def createReftestProfile(
         self,
         options,
         tests=None,

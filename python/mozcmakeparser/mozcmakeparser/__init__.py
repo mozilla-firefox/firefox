@@ -160,7 +160,7 @@ def append(sources, source_file, pwd, flavor):
         sources.append(source_file)
 
 
-def evaluate(variables, cache_variables, parsed, pwd, flavor):  # noqa: PLR0912, PLR0915
+def evaluate(variables, cache_variables, parsed, pwd, flavor):
     """Evaluate a list of parsed commands, returning sources to build"""
     i = 0
     sources = []

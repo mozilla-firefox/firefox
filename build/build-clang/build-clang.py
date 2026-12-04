@@ -193,7 +193,7 @@ def is_cross_compile(target):
     return machine != target_machine
 
 
-def build_one_stage(  # noqa: PLR0913
+def build_one_stage(
     cc,
     cxx,
     asm,
@@ -517,7 +517,7 @@ def prune_final_dir_for_clang_tidy(final_dir, target):
             delete(f)
 
 
-def main():  # noqa: PLR0912, PLR0915
+def main():
     parser = argparse.ArgumentParser()
     parser.add_argument(
         "-c",

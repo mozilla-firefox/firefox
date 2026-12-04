@@ -305,7 +305,7 @@ class JUnitTestRunner(MochitestDesktop):
             return True
         return False
 
-    def run_tests(self, test_filters_file=None, test_filters=None):  # noqa: PLR0915
+    def run_tests(self, test_filters_file=None, test_filters=None):
         """
         Run the tests.
         """

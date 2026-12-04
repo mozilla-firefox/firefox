@@ -359,7 +359,7 @@ def get_available_metrics(
     return storage.get_available_metrics(group_name=group_name, transformer=transformer)
 
 
-def filtered_metrics(  # noqa: PLR0913
+def filtered_metrics(
     metadata,
     path,
     prefix,

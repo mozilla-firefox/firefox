@@ -18,7 +18,7 @@ from ipdl.exporter import JSONExporter
 class WorkerPool:
     per_process_context = None
 
-    def __init__(  # noqa: PLR0913
+    def __init__(
         self,
         manager,
         files,
@@ -105,7 +105,7 @@ class WorkerPool:
             ) from exc
 
 
-def main():  # noqa: PLR0915
+def main():
     def log(minv, fmt, *args):
         if _verbosity >= minv:
             print(fmt % args)

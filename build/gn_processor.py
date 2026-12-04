@@ -348,7 +348,7 @@ def filter_gn_config(
     return gn_out
 
 
-def process_gn_config(  # noqa: PLR0912, PLR0915
+def process_gn_config(
     gn_config,
     gn_config_dir,
     topsrcdir,
@@ -1064,7 +1064,7 @@ def write_mozbuild_files(
                 os.unlink(file)
 
 
-def generate_gn_config(  # noqa: PLR0913
+def generate_gn_config(
     topsrcdir,
     build_root_dir,
     target_dir,

@@ -369,7 +369,7 @@ def get_exclude_list_output(result, paths):
     return out
 
 
-def run(  # noqa: PLR0913
+def run(
     paths,
     linters,
     formats,
