@@ -33,6 +33,7 @@ with Files("mozversioncontrol/**"):
 
 with Files("l10n/**"):
     BUG_COMPONENT = ("Firefox Build System", "General")
+    SCHEDULES.exclusive = []
 
 with Files("mozrelease/**"):
     BUG_COMPONENT = ("Release Engineering", "General")
