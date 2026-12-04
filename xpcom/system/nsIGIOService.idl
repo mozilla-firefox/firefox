@@ -20,7 +20,8 @@ interface nsIGIOHandlerApp : nsIHandlerApp
 };
 
 /* nsIGIOMimeApp holds information about an application that is looked up
-   with nsIGIOService::GetAppForMimeType. */
+   with nsIGIOService::GetAppForMimeType. Like nsIGIOService, use it on the
+   main thread, except for what is said to be safe on any thread. */
 // 66009894-9877-405b-9321-bf30420e34e6 prev uuid
 
 [scriptable, uuid(ca6bad0c-8a48-48ac-82c7-27bb8f510fbe)]
@@ -30,6 +31,7 @@ interface nsIGIOMimeApp : nsIHandlerApp
   const long EXPECTS_PATHS = 1;
   const long EXPECTS_URIS_FOR_NON_FILES = 2;
 
+  /* id and command can be read on any thread. */
   readonly attribute AUTF8String         id;
   readonly attribute AUTF8String         command;
   readonly attribute long                expectsURIs;  // see constants above
@@ -50,6 +52,9 @@ interface nsIGIOMimeApp : nsIHandlerApp
  * The MIME registry holds information about MIME types, such as which
  * extensions map to a given MIME type.  The MIME registry also stores the
  * id of the application selected to handle each MIME type.
+ *
+ * Use this service on the main thread, except for the methods that are said
+ * to be safe on any thread.
  */
 
 // prev id eda22a30-84e1-4e16-9ca0-cd1553c2b34a
@@ -63,7 +68,10 @@ interface nsIGIOService : nsISupports
      should not include a leading dot. */
   AUTF8String        getMimeTypeFromExtension(in AUTF8String extension);
 
-  /* Obtain the preferred application for opening a given URI scheme */
+  /* Obtain the preferred application for opening a given URI scheme.
+     Can be called on any thread. It reads desktop files, or, with the MIME
+     handler portal, makes a synchronous D-Bus call, so prefer calling it off
+     the main thread. Launch the application on the main thread. */
   nsIHandlerApp      getAppForURIScheme(in AUTF8String aURIScheme);
 
   /* Obtain list of application capable of opening given URI scheme */

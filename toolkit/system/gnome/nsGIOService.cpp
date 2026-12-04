@@ -739,8 +739,6 @@ nsGIOService::GetAppForURIScheme(const nsACString& aURIScheme,
       return NS_ERROR_FAILURE;
     }
     GUniquePtr<GError> error;
-
-    nsAppShell::DBusConnectionCheck();
     RefPtr<GDBusProxy> proxy = dont_AddRef(g_dbus_proxy_new_for_bus_sync(
         G_BUS_TYPE_SESSION, G_DBUS_PROXY_FLAGS_NONE, nullptr, OPENURI_BUS_NAME,
         OPENURI_OBJECT_PATH, OPENURI_INTERFACE_NAME,
