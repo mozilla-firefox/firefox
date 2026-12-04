@@ -7,6 +7,8 @@
 const EventEmitter = require("resource://devtools/shared/event-emitter.js");
 const { debounce } = require("resource://devtools/shared/debounce.js");
 
+const DISABLE_CSS_EXPLAINERS_CUSTOM_PROPERTY = "--disable-css-explainers";
+
 /**
  * The ShapesInContextEditor:
  * - communicates with the ShapesHighlighter actor from the server;
@@ -161,6 +163,10 @@ class ShapesInContextEditor extends EventEmitter {
 
     if (this.swatch) {
       this.swatch.setAttribute("aria-pressed", false);
+      const container = this.swatch.closest(".shape-container");
+      if (container) {
+        container.style.removeProperty(DISABLE_CSS_EXPLAINERS_CUSTOM_PROPERTY);
+      }
     }
     this.swatch = null;
     this.rule = null;
@@ -189,6 +195,13 @@ class ShapesInContextEditor extends EventEmitter {
     this.swatch = valueSpan.querySelector(".inspector-shapeswatch");
     if (this.swatch) {
       this.swatch.setAttribute("aria-pressed", true);
+      const container = this.swatch.closest(".shape-container");
+      if (container) {
+        container.style.setProperty(
+          DISABLE_CSS_EXPLAINERS_CUSTOM_PROPERTY,
+          "true"
+        );
+      }
     }
   }
 

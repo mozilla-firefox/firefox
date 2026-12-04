@@ -813,7 +813,7 @@ function testParseShape(doc, parser) {
       definition: "polygon(0px 0px, 10px 10px, 10px 20px)",
       markup:
         // prettier-ignore
-        `<span>` +
+        `<span class="shape-container">` +
           `<button class="inspector-shape-swatch"></button>` +
           `<span class="inspector-shape">` +
             `polygon(` +
@@ -843,7 +843,7 @@ function testParseShape(doc, parser) {
       definition: "polygon( 0px 0px , 10px 10px , 10px 20px )",
       markup:
         // prettier-ignore
-        `<span>` +
+        `<span class="shape-container">` +
           `<button class="inspector-shape-swatch"></button>` +
           `<span class="inspector-shape">` +
             `polygon( ` +
@@ -873,7 +873,7 @@ function testParseShape(doc, parser) {
       definition: "polygon(nonzero, 0px 0px, 10px 10px, 10px 20px)",
       markup:
         // prettier-ignore
-        `<span>` +
+        `<span class="shape-container">` +
           `<button class="inspector-shape-swatch"></button>` +
           `<span class="inspector-shape">` +
             `polygon(nonzero, ` +
@@ -905,7 +905,7 @@ function testParseShape(doc, parser) {
         "12em var(--variable), 100% 100%) margin-box",
       markup:
         // prettier-ignore
-        `<span>` +
+        `<span class="shape-container">` +
           `<button class="inspector-shape-swatch"></button>` +
           `<span class="inspector-shape">` +
             `polygon(` +
@@ -955,7 +955,7 @@ function testParseShape(doc, parser) {
         "12em var(--variable), 100% 100%) margin-box",
       markup:
         // prettier-ignore
-        `<span>` +
+        `<span class="shape-container">` +
           `<button class="inspector-shape-swatch"></button>` +
           `<span class="inspector-shape">` +
             `POLYGON(` +
@@ -1008,7 +1008,7 @@ function testParseShape(doc, parser) {
       definition: "circle(25% at\n 30% 200px) border-box",
       markup:
         // prettier-ignore
-        `<span>` +
+        `<span class="shape-container">` +
           `<button class="inspector-shape-swatch"></button>` +
           `<span class="inspector-shape">` +
             `circle(` +
@@ -1029,7 +1029,7 @@ function testParseShape(doc, parser) {
       definition: "circle(25em at 40%)",
       markup:
         // prettier-ignore
-        `<span>` +
+        `<span class="shape-container">` +
           `<button class="inspector-shape-swatch"></button>` +
           `<span class="inspector-shape">` +
             `circle(` +
@@ -1047,7 +1047,7 @@ function testParseShape(doc, parser) {
       definition: "circle(at 30% 40%)",
       markup:
         // prettier-ignore
-        `<span>` +
+        `<span class="shape-container">` +
           `<button class="inspector-shape-swatch"></button>` +
           `<span class="inspector-shape">` +
             `circle(` +
@@ -1066,7 +1066,7 @@ function testParseShape(doc, parser) {
       definition: "circle(at right center)",
       markup:
         // prettier-ignore
-        `<span>` +
+        `<span class="shape-container">` +
           `<button class="inspector-shape-swatch"></button>` +
           `<span class="inspector-shape">` +
             `circle(` +
@@ -1085,7 +1085,7 @@ function testParseShape(doc, parser) {
       definition: "circle(at left 10px top 15px)",
       markup:
         // prettier-ignore
-        `<span>` +
+        `<span class="shape-container">` +
           `<button class="inspector-shape-swatch"></button>` +
           `<span class="inspector-shape">` +
             `circle(` +
@@ -1108,7 +1108,7 @@ function testParseShape(doc, parser) {
       definition: "circle(12em)",
       markup:
         // prettier-ignore
-        `<span>` +
+        `<span class="shape-container">` +
           `<button class="inspector-shape-swatch"></button>` +
           `<span class="inspector-shape">` +
             `circle(` +
@@ -1122,7 +1122,7 @@ function testParseShape(doc, parser) {
       definition: "circle(farthest-side)",
       markup:
         // prettier-ignore
-        `<span>` +
+        `<span class="shape-container">` +
           `<button class="inspector-shape-swatch"></button>` +
           `<span class="inspector-shape">` +
             `circle(` +
@@ -1136,7 +1136,7 @@ function testParseShape(doc, parser) {
       definition: "circle(calc(10% + 12em))",
       markup:
         // prettier-ignore
-        `<span>` +
+        `<span class="shape-container">` +
           `<button class="inspector-shape-swatch"></button>` +
           `<span class="inspector-shape">` +
             `circle(` +
@@ -1150,7 +1150,7 @@ function testParseShape(doc, parser) {
       definition: "circle(25% at calc(30% + 1px) calc(200px - 10%))",
       markup:
         // prettier-ignore
-        `<span>` +
+        `<span class="shape-container">` +
           `<button class="inspector-shape-swatch"></button>` +
           `<span class="inspector-shape">` +
             `circle(` +
@@ -1170,7 +1170,7 @@ function testParseShape(doc, parser) {
       definition: "circle()",
       markup:
         // prettier-ignore
-        `<span>` +
+        `<span class="shape-container">` +
           `<button class="inspector-shape-swatch"></button>` +
           `<span class="inspector-shape">` +
             `circle()` +
@@ -1182,7 +1182,7 @@ function testParseShape(doc, parser) {
       definition: "circle(25%at 30% 30%)",
       markup:
         // prettier-ignore
-        `<span>` +
+        `<span class="shape-container">` +
           `<button class="inspector-shape-swatch"></button>` +
           `<span class="inspector-shape">` +
             `circle(` +
@@ -1202,7 +1202,7 @@ function testParseShape(doc, parser) {
       definition: "CIRCLE(12em)",
       markup:
         // prettier-ignore
-        `<span>` +
+        `<span class="shape-container">` +
           `<button class="inspector-shape-swatch"></button>` +
           `<span class="inspector-shape">` +
             `CIRCLE(` +
@@ -1221,7 +1221,7 @@ function testParseShape(doc, parser) {
       definition: "ellipse(200px 10em at 25% 120px) content-box",
       markup:
         // prettier-ignore
-        `<span>` +
+        `<span class="shape-container">` +
           `<button class="inspector-shape-swatch"></button>` +
           `<span class="inspector-shape">` +
             `ellipse(` +
@@ -1244,7 +1244,7 @@ function testParseShape(doc, parser) {
       definition: "ellipse(200px 10% at 120px)",
       markup:
         // prettier-ignore
-        `<span>` +
+        `<span class="shape-container">` +
           `<button class="inspector-shape-swatch"></button>` +
           `<span class="inspector-shape">` +
             `ellipse(` +
@@ -1264,7 +1264,7 @@ function testParseShape(doc, parser) {
       definition: "ellipse(at 25% 120px)",
       markup:
         // prettier-ignore
-        `<span>` +
+        `<span class="shape-container">` +
           `<button class="inspector-shape-swatch"></button>` +
           `<span class="inspector-shape">` +
             `ellipse(` +
@@ -1283,7 +1283,7 @@ function testParseShape(doc, parser) {
       definition: "ellipse(200px\n10em)",
       markup:
         // prettier-ignore
-        `<span>` +
+        `<span class="shape-container">` +
           `<button class="inspector-shape-swatch"></button>` +
           `<span class="inspector-shape">` +
             `ellipse(` +
@@ -1299,7 +1299,7 @@ function testParseShape(doc, parser) {
       definition: "ellipse(farthest-side closest-side)",
       markup:
         // prettier-ignore
-        `<span>` +
+        `<span class="shape-container">` +
           `<button class="inspector-shape-swatch"></button>` +
           `<span class="inspector-shape">` +
             `ellipse(` +
@@ -1316,7 +1316,7 @@ function testParseShape(doc, parser) {
         "ellipse(calc(25% + 1px) calc(50% - 2px) at calc(30% + 1px) calc(200px - 10%))",
       markup:
         // prettier-ignore
-        `<span>` +
+        `<span class="shape-container">` +
           `<button class="inspector-shape-swatch"></button>` +
           `<span class="inspector-shape">` +
             `ellipse(` +
@@ -1338,7 +1338,7 @@ function testParseShape(doc, parser) {
       definition: "ellipse()",
       markup:
         // prettier-ignore
-        `<span>` +
+        `<span class="shape-container">` +
           `<button class="inspector-shape-swatch"></button>` +
           `<span class="inspector-shape">` +
             `ellipse()` +
@@ -1350,7 +1350,7 @@ function testParseShape(doc, parser) {
       definition: "ELLIPSE(200px 10em)",
       markup:
         // prettier-ignore
-        `<span>` +
+        `<span class="shape-container">` +
           `<button class="inspector-shape-swatch"></button>` +
           `<span class="inspector-shape">` +
             `ELLIPSE(` +
@@ -1371,7 +1371,7 @@ function testParseShape(doc, parser) {
       definition: "inset(200px 100px\n 30%15%)",
       markup:
         // prettier-ignore
-        `<span>` +
+        `<span class="shape-container">` +
           `<button class="inspector-shape-swatch"></button>` +
           `<span class="inspector-shape">` +
             `inset(` +
@@ -1390,7 +1390,7 @@ function testParseShape(doc, parser) {
       definition: "inset(200px 100px 15%)",
       markup:
         // prettier-ignore
-        `<span>` +
+        `<span class="shape-container">` +
           `<button class="inspector-shape-swatch"></button>` +
           `<span class="inspector-shape">` +
             `inset(` +
@@ -1408,7 +1408,7 @@ function testParseShape(doc, parser) {
       definition: "inset(200px 100px)",
       markup:
         // prettier-ignore
-        `<span>` +
+        `<span class="shape-container">` +
           `<button class="inspector-shape-swatch"></button>` +
           `<span class="inspector-shape">` +
             `inset(` +
@@ -1424,7 +1424,7 @@ function testParseShape(doc, parser) {
       definition: "inset(200px)",
       markup:
         // prettier-ignore
-        `<span>` +
+        `<span class="shape-container">` +
           `<button class="inspector-shape-swatch"></button>` +
           `<span class="inspector-shape">` +
             `inset(` +
@@ -1443,7 +1443,7 @@ function testParseShape(doc, parser) {
       definition: "INSET(200px)",
       markup:
         // prettier-ignore
-        `<span>` +
+        `<span class="shape-container">` +
           `<button class="inspector-shape-swatch"></button>` +
           `<span class="inspector-shape">` +
             `INSET(` +
@@ -1458,7 +1458,7 @@ function testParseShape(doc, parser) {
       definition: "inset(200px)",
       markup:
         // prettier-ignore
-        `<span>` +
+        `<span class="shape-container">` +
           `<button class="inspector-shape-swatch"></button>` +
           `<span class="inspector-shape">` +
             `inset(` +
@@ -1472,7 +1472,7 @@ function testParseShape(doc, parser) {
       definition: "inset(200px calc(100px + 10%) 15%)",
       markup:
         // prettier-ignore
-        `<span>` +
+        `<span class="shape-container">` +
           `<button class="inspector-shape-swatch"></button>` +
           `<span class="inspector-shape">` +
             `inset(` +
@@ -1490,7 +1490,7 @@ function testParseShape(doc, parser) {
       definition: "inset(4rem round 1rem 2rem 3rem 4rem)",
       markup:
         // prettier-ignore
-        `<span>` +
+        `<span class="shape-container">` +
           `<button class="inspector-shape-swatch"></button>` +
           `<span class="inspector-shape">` +
             `inset(` +

@@ -1152,7 +1152,7 @@ class OutputParser {
       return stackEntry.parts;
     }
 
-    const container = this.#createNode("span", {});
+    const container = this.#createNode("span", { class: "shape-container" });
     const valContainer = this.#createNode("span", {
       class: options.shapeClass,
     });

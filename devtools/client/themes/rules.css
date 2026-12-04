@@ -1107,61 +1107,67 @@
 
 [data-function-expression],
 [data-length-expression] {
-  /* borrowed from Nova tab border colors */
-  --color-violet-20: oklch(83% 0.17 290);
-  --color-violet-30: oklch(76% 0.2 290);
-  --color-orange-20: oklch(86% 0.14 50);
-  --color-orange-30: oklch(79% 0.17 50);
-
-  --gradient-color-accent: linear-gradient(
-    96deg,
-    light-dark(var(--color-violet-30), var(--color-violet-20)) 20.68%,
-    light-dark(var(--color-orange-30), var(--color-orange-20)) 79.34%
-  );
-  --gradient-underline-offset: 1px;
-
-  @media not (prefers-reduced-motion) {
-    background-size: 0% var(--gradient-underline-thickness);
-    transition: background-size 0.1s;
+  @container style(--disable-css-explainers) {
+    pointer-events: none;
   }
 
-  &:not(.tooltip-anchor) .css-explainers-function-name,
-  &:not(.tooltip-anchor)[data-length-expression] {
-    background-image: var(--gradient-color-accent);
-    background-repeat: no-repeat;
-    background-position-y: bottom;
-    background-size: 100% var(--gradient-underline-thickness);
-    padding-block-end: var(--gradient-underline-offset);
-    margin-block-end: calc(var(--gradient-underline-offset) * -1);
+  @container not style(--disable-css-explainers) {
+    /* borrowed from Nova tab border colors */
+    --color-violet-20: oklch(83% 0.17 290);
+    --color-violet-30: oklch(76% 0.2 290);
+    --color-orange-20: oklch(86% 0.14 50);
+    --color-orange-30: oklch(79% 0.17 50);
 
-    :root[forced-colors-active] & {
-      text-decoration: underline;
-      text-decoration-color: AccentColor;
-      text-decoration-style: dotted;
-      text-decoration-skip-ink: none;
-      text-decoration-thickness: var(--gradient-underline-thickness);
-      text-underline-offset: var(--gradient-underline-offset);
+    --gradient-color-accent: linear-gradient(
+      96deg,
+      light-dark(var(--color-violet-30), var(--color-violet-20)) 20.68%,
+      light-dark(var(--color-orange-30), var(--color-orange-20)) 79.34%
+    );
+    --gradient-underline-offset: 1px;
+
+    @media not (prefers-reduced-motion) {
+      background-size: 0% var(--gradient-underline-thickness);
+      transition: background-size 0.1s;
     }
-  }
 
-  &.tooltip-anchor {
-    --gradient-underline-offset: 2px;
-    --gradient-underline-thickness: 2px;
+    &:not(.tooltip-anchor) .css-explainers-function-name,
+    &:not(.tooltip-anchor)[data-length-expression] {
+      background-image: var(--gradient-color-accent);
+      background-repeat: no-repeat;
+      background-position-y: bottom;
+      background-size: 100% var(--gradient-underline-thickness);
+      padding-block-end: var(--gradient-underline-offset);
+      margin-block-end: calc(var(--gradient-underline-offset) * -1);
 
-    background-image: var(--gradient-color-accent);
-    background-repeat: no-repeat;
-    background-position-y: bottom;
-    background-size: 100% var(--gradient-underline-thickness);
-    padding-block-end: var(--gradient-underline-offset);
-    margin-block-end: calc(var(--gradient-underline-offset) * -1);
+      :root[forced-colors-active] & {
+        text-decoration: underline;
+        text-decoration-color: AccentColor;
+        text-decoration-style: dotted;
+        text-decoration-skip-ink: none;
+        text-decoration-thickness: var(--gradient-underline-thickness);
+        text-underline-offset: var(--gradient-underline-offset);
+      }
+    }
 
-    :root[forced-colors-active] & {
-      text-decoration: underline;
-      text-decoration-color: AccentColor;
-      text-decoration-style: dotted;
-      text-decoration-skip-ink: none;
-      text-decoration-thickness: var(--gradient-underline-thickness);
-      text-underline-offset: var(--gradient-underline-offset);
+    &.tooltip-anchor {
+      --gradient-underline-offset: 2px;
+      --gradient-underline-thickness: 2px;
+
+      background-image: var(--gradient-color-accent);
+      background-repeat: no-repeat;
+      background-position-y: bottom;
+      background-size: 100% var(--gradient-underline-thickness);
+      padding-block-end: var(--gradient-underline-offset);
+      margin-block-end: calc(var(--gradient-underline-offset) * -1);
+
+      :root[forced-colors-active] & {
+        text-decoration: underline;
+        text-decoration-color: AccentColor;
+        text-decoration-style: dotted;
+        text-decoration-skip-ink: none;
+        text-decoration-thickness: var(--gradient-underline-thickness);
+        text-underline-offset: var(--gradient-underline-offset);
+      }
     }
   }
 }

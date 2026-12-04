@@ -421,6 +421,9 @@ class TooltipsOverlay {
       return true;
     }
 
+    // Note that in some cases (e.g. when the shape highlighters is enabled),
+    // the [data-length-expression|data-function-expression] node has `pointer-events: none`
+    // which will prevent the CSS EXplainers tooltip to be triggered
     if (type === TOOLTIP_CSS_EXPLAINERS) {
       const tooltipAnchorEl = target.hasAttribute("data-length-expression")
         ? target
