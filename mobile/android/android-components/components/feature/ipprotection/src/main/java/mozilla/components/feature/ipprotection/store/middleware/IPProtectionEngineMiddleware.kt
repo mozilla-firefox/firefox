@@ -61,6 +61,7 @@ class IPProtectionEngineMiddleware(
     ) {
         val before = store.state
         next(action)
+        logAccountChanges(before, store.state)
 
         when (action) {
             is IPProtectionAction.ActivationAction.Toggle -> toggle(store)
@@ -85,6 +86,7 @@ class IPProtectionEngineMiddleware(
             is IPProtectionAction.ProxyAction.ProxyStateChanged -> proxyStateChanged(store, before)
 
             is IPProtectionAction.ActivationAction.ToggleFailed -> {
+                logger.info("Toggle failed. Operation: ${action.operation}")
                 if (action.operation == ActivationOperation.Deactivate && latestRequest == ProxyRequest.Deactivate) {
                     latestRequest = null
                 }
@@ -113,16 +115,24 @@ class IPProtectionEngineMiddleware(
         }
     }
 
+    private fun logAccountChanges(before: IPProtectionState, after: IPProtectionState) {
+        if (before.accountState.status != after.accountState.status) {
+            logger.info("Account state changed from ${before.accountState.status} to ${after.accountState.status}")
+        }
+        if (before.currentAuthProvider != after.currentAuthProvider) {
+            logger.info("Auth provider changed from ${before.currentAuthProvider} to ${after.currentAuthProvider}")
+        }
+    }
+
     private fun toggle(store: Store<IPProtectionState, IPProtectionAction>) {
         if (store.state.serviceStatus != ServiceState.Ready) {
+            logger.info("Toggle ignored. Service state: ${store.state.serviceStatus}")
             return
         }
 
         when (unfinishedRequest) {
             is ProxyRequest.Activate -> cancelAndDeactivate(store)
-            ProxyRequest.Deactivate -> {
-                // no-op
-            }
+            ProxyRequest.Deactivate -> logger.info("Toggle ignored. Deactivate has not finished")
             else ->
                 when (store.state.proxyStatus) {
                     Authorized.Idle ->
@@ -130,9 +140,7 @@ class IPProtectionEngineMiddleware(
                     Authorized.Activating,
                     Authorized.Active,
                     Authorized.ConnectionError -> run(store, ProxyRequest.Deactivate)
-                    else -> {
-                        // no-op
-                    }
+                    else -> logger.info("Toggle ignored. Proxy state: ${store.state.proxyStatus}")
                 }
         }
     }
@@ -278,6 +286,7 @@ class IPProtectionEngineMiddleware(
 
             is ProxyRequest.SwitchLocation -> {
                 if (store.state.proxyStatus != Authorized.Active) {
+                    logger.info("SwitchLocation skipped. Proxy state: ${store.state.proxyStatus}")
                     return
                 }
 

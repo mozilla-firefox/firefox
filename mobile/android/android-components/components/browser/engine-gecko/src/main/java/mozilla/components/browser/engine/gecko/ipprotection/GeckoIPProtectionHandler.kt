@@ -66,6 +66,7 @@ internal class GeckoIPProtectionHandler(private val runtime: GeckoRuntime) : IPP
     }
 
     override fun enroll(onResult: (IPProtectionHandler.EnrollResult) -> Unit) {
+        logger.info("enroll() started")
         runtime.ipProtectionController
             .enroll()
             .then(
@@ -140,13 +141,14 @@ internal class GeckoIPProtectionHandler(private val runtime: GeckoRuntime) : IPP
     }
 
     override fun setAuthProvider(provider: IPProtectionHandler.AuthProvider?) {
-        logger.debug("setAuthProvider")
+        logger.info("setAuthProvider() Provider present: ${provider != null}")
         runtime.ipProtectionController.setAuthProvider(
             object : IPProtectionController.AuthProvider {
                 override fun onTokenRequest(): GeckoResult<String?> {
+                    logger.info("Token requested. Provider present: ${provider != null}")
                     val result = GeckoResult<String?>()
                     provider?.getToken { token ->
-                        logger.info("Retrieved access token.")
+                        logger.info("Retrieved access token. Present: ${token != null}")
                         result.complete(token)
                     }
                     return result
@@ -157,10 +159,22 @@ internal class GeckoIPProtectionHandler(private val runtime: GeckoRuntime) : IPP
 
     override fun notifyAccountStatus(signedIn: Boolean) {
         logger.info("notifyAccountStatus() signedIn: $signedIn")
-        runtime.ipProtectionController.notifySignInStateChanged(signedIn)
+        runtime.ipProtectionController
+            .notifySignInStateChanged(signedIn)
+            .then(
+                {
+                    logger.info("notifyAccountStatus() succeeded")
+                    GeckoResult.fromValue(null)
+                },
+                { ex ->
+                    logger.error("notifyAccountStatus() failed", ex)
+                    GeckoResult.fromValue(null)
+                },
+            )
     }
 
     override fun setGpiProvider(provider: IPProtectionHandler.GpiProvider?) {
+        logger.info("setGpiProvider() Provider present: ${provider != null}")
         if (provider == null) {
             runtime.ipProtectionController.setGpiProvider(null)
             return
@@ -168,8 +182,10 @@ internal class GeckoIPProtectionHandler(private val runtime: GeckoRuntime) : IPP
         runtime.ipProtectionController.setGpiProvider(
             object : IPProtectionController.GpiProvider {
                 override fun warmUp(): GeckoResult<Void> {
+                    logger.info("GPI warm-up requested")
                     val result = GeckoResult<Void>()
                     provider.warmUp { success ->
+                        logger.info("GPI warm-up finished. Success: $success")
                         if (success) {
                             result.complete(null)
                         } else {
@@ -180,8 +196,10 @@ internal class GeckoIPProtectionHandler(private val runtime: GeckoRuntime) : IPP
                 }
 
                 override fun onTokenRequest(): GeckoResult<String> {
+                    logger.info("GPI token requested")
                     val result = GeckoResult<String>()
                     provider.getToken { token ->
+                        logger.info("GPI token returned. Present: ${token != null}")
                         if (token != null) {
                             result.complete(token)
                         } else {
