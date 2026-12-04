@@ -26,6 +26,7 @@ with Files("mozbuild/**"):
 
 with Files("mozlint/**"):
     BUG_COMPONENT = ("Developer Infrastructure", "Linting and Formatting: Python")
+    SCHEDULES.exclusive = []
 
 with Files("mozversioncontrol/**"):
     BUG_COMPONENT = ("Firefox Build System", "General")

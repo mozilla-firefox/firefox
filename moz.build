@@ -305,6 +305,16 @@ with Files(
 ):
     SCHEDULES.exclusive = []
 
+with Files(
+    ".prettierignore*",
+    ".prettierrc.js",
+    ".stylelintignore",
+    ".stylelintrc.js",
+    "eslint*.config.mjs",
+    "stylelint*.config.js",
+):
+    SCHEDULES.exclusive = []
+
 CONFIGURE_SUBST_FILES += [
     "config/autoconf.mk",
     "config/emptyvars.mk",
