@@ -202,7 +202,6 @@ const INVALID_UPDATER_STATUS_CODE = 99;
 
 const SILENT_UPDATE_NEEDED_ELEVATION_ERROR = 105;
 const BACKGROUND_TASK_SHARING_VIOLATION = 106;
-const ELEVATED_UPDATE_HELPER_INSTALL_ERROR = 115;
 
 // Array of write errors to simplify checks for write errors
 const WRITE_ERRORS = [
@@ -1655,12 +1654,7 @@ function handleUpdateFailure(update) {
     return true;
   }
 
-  // A failed helper install is handled like a dismissed authentication dialog,
-  // and only its status code differs.
-  if (
-    update.errorCode == ELEVATION_CANCELED ||
-    update.errorCode == ELEVATED_UPDATE_HELPER_INSTALL_ERROR
-  ) {
+  if (update.errorCode == ELEVATION_CANCELED) {
     let elevationAttempts = Services.prefs.getIntPref(
       PREF_APP_UPDATE_ELEVATE_ATTEMPTS,
       0

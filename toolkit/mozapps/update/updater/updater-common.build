@@ -105,9 +105,10 @@ if CONFIG["MOZ_WIDGET_TOOLKIT"] == "cocoa":
     ]
     if link_with_nss:
         LDFLAGS += ["-Wl,-rpath,@executable_path/../../../"]
-    OS_LIBS += [
-        "-framework Security",
-    ]
+    else:
+        OS_LIBS += [
+            "-framework Security",
+        ]
     UNIFIED_SOURCES += [
         "/toolkit/xre/updaterfileutils_osx.mm",
     ]
