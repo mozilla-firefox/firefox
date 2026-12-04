@@ -26,158 +26,143 @@
   }
 }
 
-@media -moz-pref("browser.nova.enabled") {
-  #navigator-toolbox {
-    will-change: background-color;
-    transition: background-color var(--inactive-window-transition);
-    overflow: clip;
+#navigator-toolbox {
+  will-change: background-color;
+  transition: background-color var(--inactive-window-transition);
+  overflow: clip;
+}
+
+#browser {
+  display: flex;
+  box-sizing: border-box;
+  /* Needed to ensure #sidebar-wrapper is full height when vertical tabs are not enabled */
+  position: relative;
+}
+
+#tabbrowser-tabbox {
+  flex: 1;
+  box-sizing: border-box;
+  position: relative;
+  z-index: var(--browser-area-z-index-tabbox);
+  margin: 0;
+}
+
+/* Match the .browserContainer of any tab panel that is not a split-view
+ * panel. This covers the initial state, the state after split-view is fully
+ * dissolved, and the suspended state — where #tabbrowser-tabpanels still
+ * has [splitview] (because suspended split-view panels remain in the
+ * tabbox) but the currently-selected tab is a non-split-view one. Without
+ * this, the visible tab would keep the split-view panel decoration until
+ * split-view is fully dissolved. */
+#tabbrowser-tabpanels > :not(.split-view-panel) .browserContainer {
+  --content-area-start-radius: var(--border-radius-medium);
+
+  @media (-moz-platform: macos) {
+    --content-scrollbar-inset-block: 0 var(--border-radius-medium);
+    --content-scrollbar-inset-inline-start: var(--border-radius-medium);
+    --content-scrollbar-inset-inline-end: var(--border-radius-medium);
+
+    :root[macOSNativeFullscreen] & {
+      --content-scrollbar-inset-block: 0;
+      --content-scrollbar-inset-inline-start: 0;
+      --content-scrollbar-inset-inline-end: 0;
+    }
   }
 
-  #browser {
-    display: flex;
-    box-sizing: border-box;
+  outline: none;
+  box-shadow: none;
+  border-block-start: var(--border-width) solid var(--chrome-content-separator-color);
+
+  /* Fullscreen slides the toolbox off-screen (and DOM fullscreen hides the
+   * chrome outright), so the block-start edge then meets the screen and the
+   * corners on it have nothing left to round away from. */
+  :root:is([inDOMFullscreen], [fullscreenNavToolboxHidden]) & {
+    --content-area-start-radius: 0;
+
+    border-block-start: none;
   }
 
-  #tabbrowser-tabbox {
-    flex: 1;
-    box-sizing: border-box;
-  }
-
-  /* Match the .browserContainer of any tab panel that is not a split-view
-   * panel. This covers the initial state, the state after split-view is fully
-   * dissolved, and the suspended state — where #tabbrowser-tabpanels still
-   * has [splitview] (because suspended split-view panels remain in the
-   * tabbox) but the currently-selected tab is a non-split-view one. Without
-   * this, the visible tab would keep the split-view panel decoration until
-   * split-view is fully dissolved. */
-  #tabbrowser-tabpanels > :not(.split-view-panel) .browserContainer {
-    --content-area-start-radius: var(--border-radius-medium);
+  /* A .browserContainer edge is only separated and rounded when it faces chrome.
+   * SidebarController.setPosition updates the order of all of #browser's
+   * (flex) children according to the sidebar.position_start pref.
+   * The AI sidebar always docks opposite the browser sidebar. */
+  :root:not([inDOMFullscreen]) #tabbrowser-tabbox:not([sidebar-positionend]):is([sidebar-shown], [sidebar-panel-open]) &,
+  :root:not([inDOMFullscreen]) #tabbrowser-tabbox[sidebar-positionend][ai-window-open] & {
+    border-inline-start: var(--border-width) solid var(--chrome-content-separator-color);
+    border-start-start-radius: var(--content-area-start-radius);
 
     @media (-moz-platform: macos) {
-      --content-scrollbar-inset-block: 0 var(--border-radius-medium);
-      --content-scrollbar-inset-inline-start: var(--border-radius-medium);
+      --content-scrollbar-inset-block: 0 var(--content-area-start-radius);
+      --content-scrollbar-inset-inline-start: 0;
+      :root:dir(rtl) & {
+        --content-scrollbar-inset-block: var(--content-area-start-radius) 0;
+      }
+
+      :root:is([macOSNativeFullscreen]) #tabbrowser-tabbox & {
+        --content-scrollbar-inset-block: 0;
+      }
+    }
+  }
+
+  :root:not([inDOMFullscreen]) #tabbrowser-tabbox:is([sidebar-positionend]:is([sidebar-shown], [sidebar-panel-open]), [ai-window-open]) & {
+    border-inline-end: var(--border-width) solid var(--chrome-content-separator-color);
+    border-start-end-radius: var(--content-area-start-radius);
+
+    @media (-moz-platform: macos) {
+      --content-scrollbar-inset-inline-end: 0;
+
+      :root:dir(ltr) & {
+        --content-scrollbar-inset-block: var(--content-area-start-radius) 0;
+      }
+    }
+  }
+
+  :root:not([inDOMFullscreen], [macOSNativeFullscreen]) #tabbrowser-tabbox[sidebar-positionend][ai-window-open]:not([sidebar-shown], [sidebar-panel-open]) & {
+    @media (-moz-platform: macos) {
       --content-scrollbar-inset-inline-end: var(--border-radius-medium);
 
-      :root[macOSNativeFullscreen] & {
-        --content-scrollbar-inset-block: 0;
-        --content-scrollbar-inset-inline-start: 0;
-        --content-scrollbar-inset-inline-end: 0;
+      :root:dir(ltr) & {
+        --content-scrollbar-inset-block: var(--content-area-start-radius) var(--border-radius-medium);
       }
     }
-
-    outline: none;
-    box-shadow: none;
-    border-block-start: var(--border-width) solid var(--chrome-content-separator-color);
-
-    /* Fullscreen slides the toolbox off-screen (and DOM fullscreen hides the
-     * chrome outright), so the block-start edge then meets the screen and the
-     * corners on it have nothing left to round away from. */
-    :root:is([inDOMFullscreen], [fullscreenNavToolboxHidden]) & {
-      --content-area-start-radius: 0;
-
-      border-block-start: none;
-    }
-
-    /* A .browserContainer edge is only separated and rounded when it faces chrome.
-     * SidebarController.setPosition updates the order of all of #browser's
-     * (flex) children according to the sidebar.position_start pref.
-     * The AI sidebar always docks opposite the browser sidebar. */
-    :root:not([inDOMFullscreen]) #tabbrowser-tabbox:not([sidebar-positionend]):is([sidebar-shown], [sidebar-panel-open]) &,
-    :root:not([inDOMFullscreen]) #tabbrowser-tabbox[sidebar-positionend][ai-window-open] & {
-      border-inline-start: var(--border-width) solid var(--chrome-content-separator-color);
-      border-start-start-radius: var(--content-area-start-radius);
-
-      @media (-moz-platform: macos) {
-        --content-scrollbar-inset-block: 0 var(--content-area-start-radius);
-        --content-scrollbar-inset-inline-start: 0;
-        :root:dir(rtl) & {
-          --content-scrollbar-inset-block: var(--content-area-start-radius) 0;
-        }
-
-        :root:is([macOSNativeFullscreen]) #tabbrowser-tabbox & {
-          --content-scrollbar-inset-block: 0;
-        }
-      }
-    }
-
-    :root:not([inDOMFullscreen]) #tabbrowser-tabbox:is([sidebar-positionend]:is([sidebar-shown], [sidebar-panel-open]), [ai-window-open]) & {
-      border-inline-end: var(--border-width) solid var(--chrome-content-separator-color);
-      border-start-end-radius: var(--content-area-start-radius);
-
-      @media (-moz-platform: macos) {
-        --content-scrollbar-inset-inline-end: 0;
-
-        :root:dir(ltr) & {
-          --content-scrollbar-inset-block: var(--content-area-start-radius) 0;
-        }
-      }
-    }
-
-    :root:not([inDOMFullscreen], [macOSNativeFullscreen]) #tabbrowser-tabbox[sidebar-positionend][ai-window-open]:not([sidebar-shown], [sidebar-panel-open]) & {
-      @media (-moz-platform: macos) {
-        --content-scrollbar-inset-inline-end: var(--border-radius-medium);
-
-        :root:dir(ltr) & {
-          --content-scrollbar-inset-block: var(--content-area-start-radius) var(--border-radius-medium);
-        }
-      }
-    }
-  }
-
-  /* Splitter between split-view panels. The active panel's focus outline
-   * (--focus-outline-width minus the panel border already inside its box)
-   * extends 1px into the splitter margin on the active panel's side, so we
-   * widen that side's margin to 2px (1px outline + 1px clear) and keep the
-   * other side at 1px. See the [splitview-selected-column] rules below for
-   * the asymmetric overrides. */
-  #tabbrowser-tabpanels[splitview] .split-view-splitter {
-    background-color: transparent;
-    border: none;
-    border-radius: var(--border-radius-large);
-    min-width: auto;
-    min-height: auto;
-    width: 4px;
-    margin-inline: 1px;
-    transition: background-color 0.5s ease-in-out;
-
-    &:hover {
-      background-color: var(--focus-outline-color);
-    }
-
-    :root[uidensity="compact"] & {
-      width: 2px;
-    }
-  }
-
-  /* When column-0 is selected, its right outline extends into the splitter's
-   * inline-start margin: widen that side to 2px (1px outline + 1px clear). */
-  :root[splitview-selected-column="0"] #tabbrowser-tabpanels[splitview] .split-view-splitter {
-    margin-inline-start: 2px;
-  }
-
-  /* When column-1 is selected, its left outline extends into the splitter's
-   * inline-end margin: widen that side to 2px (1px outline + 1px clear). */
-  :root[splitview-selected-column="1"] #tabbrowser-tabpanels[splitview] .split-view-splitter {
-    margin-inline-end: 2px;
   }
 }
 
-#navigator-toolbox {
-  border-bottom: 0.01px solid var(--chrome-content-separator-color);
+/* Splitter between split-view panels. The active panel's focus outline
+ * (--focus-outline-width minus the panel border already inside its box)
+ * extends 1px into the splitter margin on the active panel's side, so we
+ * widen that side's margin to 2px (1px outline + 1px clear) and keep the
+ * other side at 1px. See the [splitview-selected-column] rules below for
+ * the asymmetric overrides. */
+#tabbrowser-tabpanels[splitview] .split-view-splitter {
+  background-color: transparent;
+  border: none;
+  border-radius: var(--border-radius-large);
+  min-width: auto;
+  min-height: auto;
+  width: 4px;
+  margin-inline: 1px;
+  transition: background-color 0.5s ease-in-out;
 
-  @media -moz-pref("sidebar.revamp") {
-    /* This reserves space for the content area outline */
-    border-bottom-color: var(--toolbar-background-color);
+  &:hover {
+    background-color: var(--focus-outline-color);
   }
 
-  @media -moz-pref("sidebar.verticalTabs") or -moz-pref("browser.nova.enabled") {
-    border-bottom-style: none;
+  :root[uidensity="compact"] & {
+    width: 2px;
   }
 }
 
-/* Needed to ensure #sidebar-wrapper is full height when vertical tabs are not enabled */
-#browser {
-  position: relative;
+/* When column-0 is selected, its right outline extends into the splitter's
+ * inline-start margin: widen that side to 2px (1px outline + 1px clear). */
+:root[splitview-selected-column="0"] #tabbrowser-tabpanels[splitview] .split-view-splitter {
+  margin-inline-start: 2px;
+}
+
+/* When column-1 is selected, its left outline extends into the splitter's
+ * inline-end margin: widen that side to 2px (1px outline + 1px clear). */
+:root[splitview-selected-column="1"] #tabbrowser-tabpanels[splitview] .split-view-splitter {
+  margin-inline-end: 2px;
 }
 
 #browser,
@@ -194,12 +179,6 @@
     background-color: var(--toolbar-background-color);
     color: var(--toolbar-text-color);
   }
-}
-
-#tabbrowser-tabbox {
-  position: relative;
-  z-index: var(--browser-area-z-index-tabbox);
-  margin: 0;
 }
 
 /* We set large flex on both containers to allow the devtools toolbox to
@@ -366,26 +345,7 @@
   @media -moz-pref("sidebar.revamp") {
     outline: 0.01px solid var(--chrome-content-separator-color);
     box-shadow: var(--content-area-shadow);
-  }
-
-  @media -moz-pref("sidebar.revamp") {
     overflow: clip;
-
-    @media not -moz-pref("browser.nova.enabled") {
-      :root:not([inDOMFullscreen]) #tabbrowser-tabbox[sidebar-shown] & {
-        @media -moz-pref("sidebar.position_start") {
-          border-start-start-radius: var(--border-radius-medium);
-        }
-        @media not -moz-pref("sidebar.position_start") {
-          border-start-end-radius: var(--border-radius-medium);
-        }
-      }
-
-      :root[ai-window]:not([inDOMFullscreen]) & {
-        border-start-start-radius: var(--border-radius-medium);
-        border-start-end-radius: var(--border-radius-medium);
-      }
-    }
   }
 }
 
@@ -471,12 +431,10 @@
     :root:not([inDOMFullscreen]) & > .split-view-panel:not(.deck-selected) {
       overflow: clip;
 
-      /* Match the .browserContainer's radius so its card box-shadow (added
-       * under nova) gets clipped along the same rounded shape instead of
-       * leaving unclipped shadow in the square corners of this ancestor. */
-      @media -moz-pref("browser.nova.enabled") {
-        border-radius: var(--border-radius-medium);
-      }
+      /* Match the .browserContainer's radius so its card box-shadow gets
+       * clipped along the same rounded shape instead of leaving unclipped
+       * shadow in the square corners of this ancestor. */
+      border-radius: var(--border-radius-medium);
     }
 
     /* Ensure split view panels can display in fullscreen mode */
@@ -590,49 +548,47 @@
   }
 }
 
-@media -moz-pref("browser.nova.enabled") {
-  /* Match the corner radius and separator border of unsplit panels. */
-  #tabbrowser-tabpanels[splitview] .split-view-panel > .browserContainer {
-    border-radius: var(--border-radius-medium);
+/* Match the corner radius and separator border of unsplit panels. */
+#tabbrowser-tabpanels[splitview] .split-view-panel > .browserContainer {
+  border-radius: var(--border-radius-medium);
 
-    @media (-moz-platform: macos) {
-      --content-scrollbar-inset-block: var(--border-radius-medium);
-      --content-scrollbar-inset-inline-start: var(--border-radius-medium);
-      --content-scrollbar-inset-inline-end: var(--border-radius-medium);
-    }
+  @media (-moz-platform: macos) {
+    --content-scrollbar-inset-block: var(--border-radius-medium);
+    --content-scrollbar-inset-inline-start: var(--border-radius-medium);
+    --content-scrollbar-inset-inline-end: var(--border-radius-medium);
   }
+}
 
-  /* Maintain border around panels to avoid content box changing when activated */
-  #tabbrowser-tabpanels[splitview] .split-view-panel > .browserContainer {
-    border: var(--border-width) solid var(--chrome-content-separator-color);
-  }
+/* Maintain border around panels to avoid content box changing when activated */
+#tabbrowser-tabpanels[splitview] .split-view-panel > .browserContainer {
+  border: var(--border-width) solid var(--chrome-content-separator-color);
+}
 
-  /* Set active panel border color to match the focus outline, and pull the
-   * outline in over the border so the ring keeps its expected size while
-   * being painted as a single shape. */
-  #tabbrowser-tabpanels[splitview] .split-view-panel.deck-selected > .browserContainer {
-    border-color: var(--focus-outline-color);
-  }
+/* Set active panel border color to match the focus outline, and pull the
+ * outline in over the border so the ring keeps its expected size while
+ * being painted as a single shape. */
+#tabbrowser-tabpanels[splitview] .split-view-panel.deck-selected > .browserContainer {
+  border-color: var(--focus-outline-color);
+}
 
-  #tabbrowser-tabpanels[splitview] .split-view-panel.deck-selected::after {
-    outline-offset: calc(-1 * var(--border-width));
-  }
+#tabbrowser-tabpanels[splitview] .split-view-panel.deck-selected::after {
+  outline-offset: calc(-1 * var(--border-width));
+}
 
-  /* In split view the notification box is inside the panel's browserContainer.
-   * So we move the border to the bottom to face the web content. */
-  #tabbrowser-tabpanels[splitview] .split-view-panel > .browserContainer > .notificationbox-stack > notification-message {
-    margin: 0;
-    border-block-start: none;
-    border-block-end: var(--border-width) solid var(--chrome-content-separator-color);
-    --info-bar-background-color: var(--toolbar-background-color);
-  }
+/* In split view the notification box is inside the panel's browserContainer.
+ * So we move the border to the bottom to face the web content. */
+#tabbrowser-tabpanels[splitview] .split-view-panel > .browserContainer > .notificationbox-stack > notification-message {
+  margin: 0;
+  border-block-start: none;
+  border-block-end: var(--border-width) solid var(--chrome-content-separator-color);
+  --info-bar-background-color: var(--toolbar-background-color);
+}
 
-  /* Make sure the address-footer aligns with the true outer edge after
-   * factoring in the browserContainer's border width. */
-  #tabbrowser-tabpanels[splitview] .split-view-panel:not(.deck-selected) > .browserContainer address-footer {
-    inset-block-end: calc(-1 * var(--border-width));
-    inset-inline-end: calc(-1 * var(--border-width));
-  }
+/* Make sure the address-footer aligns with the true outer edge after
+ * factoring in the browserContainer's border width. */
+#tabbrowser-tabpanels[splitview] .split-view-panel:not(.deck-selected) > .browserContainer address-footer {
+  inset-block-end: calc(-1 * var(--border-width));
+  inset-inline-end: calc(-1 * var(--border-width));
 }
 
 /* Address footer */
@@ -1396,55 +1352,41 @@ address-footer {
   width: 34em;
 }
 
-/* Radius the backdrop so it doesnt occlude the radiused .browserContainer below it */
-@media not -moz-pref("browser.nova.enabled") {
-  :root:not([inDOMFullscreen]) #tabbrowser-tabbox[sidebar-shown] .browserSidebarContainer:not(.responsive-mode) .dialogOverlay[topmost="true"] {
-    border-start-end-radius: var(--border-radius-medium);
-
-    @media -moz-pref("sidebar.position_start") {
-      border-start-start-radius: var(--border-radius-medium);
-      border-start-end-radius: 0;
-    }
-  }
-}
-
 .dialogOverlay[topmost="true"],
 #window-modal-dialog::backdrop {
   background-color: var(--background-color-overlay);
 }
 
-@media -moz-pref("browser.nova.enabled") {
-  #tabbrowser-tabpanels > :not(.split-view-panel) .dialogOverlay[topmost="true"] {
-    border-radius: 0;
+#tabbrowser-tabpanels > :not(.split-view-panel) .dialogOverlay[topmost="true"] {
+  border-radius: 0;
+}
+
+:root:not([inDOMFullscreen], [inFullscreen]) {
+  #tabbrowser-tabbox:is([sidebar-shown], [sidebar-panel-open]):not([sidebar-positionend])
+    #tabbrowser-tabpanels
+    > :not(.split-view-panel)
+    .dialogOverlay[topmost="true"] {
+    border-start-start-radius: calc(var(--border-radius-medium) - var(--border-width));
   }
 
-  :root:not([inDOMFullscreen], [inFullscreen]) {
-    #tabbrowser-tabbox:is([sidebar-shown], [sidebar-panel-open]):not([sidebar-positionend])
-      #tabbrowser-tabpanels
-      > :not(.split-view-panel)
-      .dialogOverlay[topmost="true"] {
-      border-start-start-radius: calc(var(--border-radius-medium) - var(--border-width));
-    }
-
-    #tabbrowser-tabbox:is([sidebar-positionend]:is([sidebar-shown], [sidebar-panel-open]), [ai-window-open])
-      #tabbrowser-tabpanels
-      > :not(.split-view-panel)
-      .dialogOverlay[topmost="true"] {
-      border-start-end-radius: calc(var(--border-radius-medium) - var(--border-width));
-    }
-
-    #tabbrowser-tabpanels[splitview] .split-view-panel .dialogOverlay[topmost="true"] {
-      border-radius: calc(var(--border-radius-medium) - var(--border-width));
-    }
-
-    #tabbrowser-tabpanels[splitview] .split-view-panel.deck-selected .dialogOverlay[topmost="true"] {
-      border-radius: var(--border-radius-medium);
-    }
+  #tabbrowser-tabbox:is([sidebar-positionend]:is([sidebar-shown], [sidebar-panel-open]), [ai-window-open])
+    #tabbrowser-tabpanels
+    > :not(.split-view-panel)
+    .dialogOverlay[topmost="true"] {
+    border-start-end-radius: calc(var(--border-radius-medium) - var(--border-width));
   }
 
-  :root:is([inDOMFullscreen], [inFullscreen]) .dialogOverlay[topmost="true"] {
-    border-radius: 0;
+  #tabbrowser-tabpanels[splitview] .split-view-panel .dialogOverlay[topmost="true"] {
+    border-radius: calc(var(--border-radius-medium) - var(--border-width));
   }
+
+  #tabbrowser-tabpanels[splitview] .split-view-panel.deck-selected .dialogOverlay[topmost="true"] {
+    border-radius: var(--border-radius-medium);
+  }
+}
+
+:root:is([inDOMFullscreen], [inFullscreen]) .dialogOverlay[topmost="true"] {
+  border-radius: 0;
 }
 
 .dialogOverlay[hideContent="true"][topmost="true"] {

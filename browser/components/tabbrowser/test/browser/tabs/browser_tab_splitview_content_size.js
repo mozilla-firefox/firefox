@@ -137,8 +137,6 @@ function hasSeparator(tab) {
 }
 
 add_task(async function test_selecting_a_panel_does_not_resize_content() {
-  await SpecialPowers.pushPrefEnv({ set: [["browser.nova.enabled", true]] });
-
   const tab1 = BrowserTestUtils.addTab(gBrowser, PAGE);
   const tab2 = BrowserTestUtils.addTab(gBrowser, PAGE);
   await Promise.all([
@@ -246,8 +244,6 @@ function dialogBoxRect(box) {
 // A tab-modal dialog anchored to one split view panel must not move when the
 // other panel is selected and deselected (bug 2004297).
 add_task(async function test_selecting_a_panel_does_not_move_its_dialog() {
-  await SpecialPowers.pushPrefEnv({ set: [["browser.nova.enabled", true]] });
-
   const tab1 = BrowserTestUtils.addTab(gBrowser, PAGE);
   const tab2 = BrowserTestUtils.addTab(gBrowser, PAGE);
   await Promise.all([
