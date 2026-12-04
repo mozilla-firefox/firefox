@@ -1345,6 +1345,25 @@ already_AddRefed<nsITransferable> DataTransfer::GetTransferable(
           continue;
         }
 
+        // Per the Clipboard API spec, web custom format data is written as text
+        // after UTF-8 decoding. navigator.clipboard.write() stores it as UTF-8,
+        // which is also the encoding expected by native clipboards.
+        if (StringBeginsWith(format,
+                             nsLiteralCString(kWebCustomFormatPrefix))) {
+          if (nsCOMPtr<nsISupportsString> str =
+                  do_QueryInterface(convertedData)) {
+            nsAutoString data;
+            str->GetData(data);
+            nsCOMPtr<nsISupportsCString> cStr =
+                do_CreateInstance(NS_SUPPORTS_CSTRING_CONTRACTID);
+            if (!cStr) {
+              return nullptr;
+            }
+            cStr->SetData(NS_ConvertUTF16toUTF8(data));
+            convertedData = cStr.forget();
+          }
+        }
+
         nsresult rv =
             transferable->SetTransferData(format.get(), convertedData);
         if (NS_FAILED(rv)) {
