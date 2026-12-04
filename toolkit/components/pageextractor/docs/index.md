@@ -115,6 +115,69 @@ because a cut URL still parses as a different URL. The bounds are for safety
 and are not sized for a prompt, so a feature that gives the result to a model
 sets its own budget. If extraction fails, `getStructuredMetadata` rejects.
 
+### Build a feature on it
+
+`StructuredMetadataReader.sys.mjs` gives a feature the tools to read the
+result:
+
+```js
+const reader = new StructuredMetadataReader(
+  await pageExtractor.getStructuredMetadata()
+);
+for (const event of reader.findItems("Event", "MusicEvent", "SportsEvent")) {
+  const place = reader.resolve(event.location);
+  const link = reader.resolveUrl(event.url);
+}
+const [description] = reader.metaValues("og:description");
+```
+
+- `items` lists every typed JSON-LD item in document order, nested ones
+  included. A reference to an item the page has is not listed again.
+- `findItems` matches types written as terms (`Recipe`), compact IRIs
+  (`schema:Recipe`) or IRIs, nested items included, such as an `ItemList`'s
+  events. It does not infer schema.org subtypes, so list the ones your feature
+  handles.
+- `resolve` follows a `{ "@id" }` reference to the item it names elsewhere on
+  the page.
+- `objects(value)` returns a property's items, whether the page wrote one, a
+  list, or references.
+- `text(value)` returns a property as text, whether the page wrote a string,
+  a number or a `{ "@value" }` object. From a list it returns the first
+  entry only.
+- `schemaOrgName(name)`, exported next to the reader, strips the schema.org
+  prefix from a type or an enumeration value like
+  `https://schema.org/InStock`.
+- `metaValues(name)` returns every value of a tag.
+- `resolveUrl` turns a URL the page wrote into an absolute http(s) URL, or
+  `null`. Pages write relative URLs and schemes like `javascript:`, so resolve
+  a URL before you load or show it.
+
+The reader does not pick the item a page is about, or which source wins when
+its JSON-LD, Open Graph and HTML tags disagree. Those choices depend on the
+pages a feature targets, so each feature makes its own.
+
+#### Supported JSON-LD subset
+
+Types match by term, compact IRI or IRI. `@id` references resolve by exact
+string match. The reader does not support custom `@context` aliases, matching
+relative to absolute `@id` values, or schema.org type inheritance. Grow the
+subset only for a concrete consumer, with a fixture page in the tests, and not
+for one site's quirks.
+
+#### Example: read a product price
+
+```js
+const reader = new StructuredMetadataReader(
+  await pageExtractor.getStructuredMetadata()
+);
+const [product] = reader.findItems("Product");
+const price =
+  reader
+    .objects(product?.offers)
+    .map(offer => reader.text(offer.price))
+    .find(Boolean) ?? reader.metaValues("product:price:amount")[0];
+```
+
 Treat the values as untrusted hints. They can be long, missing, wrong, or
 contradict the page's own content, so keep your feature working without them.
 
