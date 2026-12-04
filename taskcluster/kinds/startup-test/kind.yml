@@ -25,7 +25,6 @@ transforms:
 task-defaults:
     name: startup-test
     description: Check whether or not a product crashes on startup
-    run-on-projects: ['mozilla-central']
     worker:
         max-run-time: 3600
     run:
@@ -53,10 +52,31 @@ tasks:
         worker:
             docker-image: {in-tree: ubuntu2404-test}
         shipping-product: firefox
+        run-on-projects: ['mozilla-central']
         attributes:
             build_platform: linux64-shippable
         treeherder:
             platform: linux64-shippable/opt
+
+    linux64-devedition:
+        dependencies:
+            build-signing: build-signing-linux64-devedition/opt
+        run:
+            using: run-task
+            cwd: "{checkout}"
+        extra-config:
+            upstream_kind: build-signing
+            upstream_artifact: target.tar.xz
+            binary: firefox
+        worker-type: t-linux-docker-amd
+        worker:
+            docker-image: {in-tree: ubuntu2404-test}
+        shipping-product: devedition
+        run-on-projects: []
+        attributes:
+            build_platform: linux64-devedition
+        treeherder:
+            platform: linux64-devedition/opt
 
     linux64-aarch64:
         dependencies:
@@ -72,10 +92,31 @@ tasks:
         worker:
             docker-image: {in-tree: ubuntu2404-arm64-test}
         shipping-product: firefox
+        run-on-projects: ['mozilla-central']
         attributes:
             build_platform: linux64-aarch64-shippable
         treeherder:
             platform: linux64-aarch64-shippable/opt
+
+    linux64-aarch64-devedition:
+        dependencies:
+            build-signing: build-signing-linux64-aarch64-devedition/opt
+        run:
+            using: run-task
+            cwd: "{checkout}"
+        extra-config:
+            upstream_kind: build-signing
+            upstream_artifact: target.tar.xz
+            binary: firefox
+        worker-type: t-linux-arm64-docker
+        worker:
+            docker-image: {in-tree: ubuntu2404-arm64-test}
+        shipping-product: devedition
+        run-on-projects: []
+        attributes:
+            build_platform: linux64-aarch64-devedition
+        treeherder:
+            platform: linux64-aarch64-devedition/opt
 
     macosx64:
         dependencies:
@@ -88,6 +129,7 @@ tasks:
             binary: Contents/MacOS/firefox
         worker-type: t-osx-1400-r8
         shipping-product: firefox
+        run-on-projects: ['mozilla-central']
         attributes:
             build_platform: macosx64-shippable
         treeherder:
@@ -96,6 +138,23 @@ tasks:
             by-project:
                 mozilla-central: high
                 default: null
+
+    macosx64-devedition:
+        dependencies:
+            repackage: repackage-macosx64-devedition/opt
+        run:
+            using: mach
+        extra-config:
+            upstream_kind: repackage
+            upstream_artifact: target.dmg
+            binary: Contents/MacOS/firefox
+        worker-type: t-osx-1400-r8
+        shipping-product: devedition
+        run-on-projects: []
+        attributes:
+            build_platform: macosx64-devedition
+        treeherder:
+            platform: macosx64-devedition/opt
 
     win32:
         dependencies:
@@ -108,10 +167,28 @@ tasks:
             binary: core/firefox.exe
         worker-type: win11-64-25h2-source
         shipping-product: firefox
+        run-on-projects: ['mozilla-central']
         attributes:
             build_platform: win32-shippable
         treeherder:
             platform: windows2012-32-shippable/opt
+
+    win32-devedition:
+        dependencies:
+            repackage-signing: repackage-signing-win32-devedition/opt
+        run:
+            using: mach
+        extra-config:
+            upstream_kind: repackage-signing
+            upstream_artifact: target.installer.exe
+            binary: core/firefox.exe
+        worker-type: win11-64-25h2-source
+        shipping-product: devedition
+        run-on-projects: []
+        attributes:
+            build_platform: win32-devedition
+        treeherder:
+            platform: windows2012-32-devedition/opt
 
     win64:
         dependencies:
@@ -124,10 +201,28 @@ tasks:
             binary: core/firefox.exe
         worker-type: win11-64-25h2-source
         shipping-product: firefox
+        run-on-projects: ['mozilla-central']
         attributes:
             build_platform: win64-shippable
         treeherder:
             platform: windows2012-64-shippable/opt
+
+    win64-devedition:
+        dependencies:
+            repackage-signing: repackage-signing-win64-devedition/opt
+        run:
+            using: mach
+        extra-config:
+            upstream_kind: repackage-signing
+            upstream_artifact: target.installer.exe
+            binary: core/firefox.exe
+        worker-type: win11-64-25h2-source
+        shipping-product: devedition
+        run-on-projects: []
+        attributes:
+            build_platform: win64-devedition
+        treeherder:
+            platform: windows2012-64-devedition/opt
 
     win64-aarch64:
         dependencies:
@@ -140,7 +235,25 @@ tasks:
             binary: core/firefox.exe
         worker-type: win11-a64-25h2
         shipping-product: firefox
+        run-on-projects: ['mozilla-central']
         attributes:
             build_platform: win64-aarch64-shippable
         treeherder:
             platform: windows2012-aarch64-shippable/opt
+
+    win64-aarch64-devedition:
+        dependencies:
+            repackage-signing: repackage-signing-win64-aarch64-devedition/opt
+        run:
+            using: mach
+        extra-config:
+            upstream_kind: repackage-signing
+            upstream_artifact: target.installer.exe
+            binary: core/firefox.exe
+        worker-type: win11-a64-25h2
+        shipping-product: devedition
+        run-on-projects: []
+        attributes:
+            build_platform: win64-aarch64-devedition
+        treeherder:
+            platform: windows2012-aarch64-devedition/opt
