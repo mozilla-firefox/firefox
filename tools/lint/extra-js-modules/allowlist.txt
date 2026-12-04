@@ -445,7 +445,6 @@ toolkit/components/thumbnails/PageThumbUtils.sys.mjs
 toolkit/components/thumbnails/PageThumbs.sys.mjs
 toolkit/components/thumbnails/PageThumbs.worker.js
 toolkit/components/thumbnails/PageThumbsStorageService.sys.mjs
-toolkit/components/urlformatter/URLFormatter.sys.mjs
 toolkit/components/utils/ClientEnvironment.sys.mjs
 toolkit/components/utils/FilterExpressions.sys.mjs
 toolkit/components/utils/JsonSchemaValidator.sys.mjs
