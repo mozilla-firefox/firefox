@@ -1,0 +1,80 @@
+# Axis-aligned stroke clips that cover whole pixels: butt and square caps on
+# horizontal and vertical lines, a closed square and a miter join.
+---
+root:
+  items:
+    - type: clip
+      id: 1
+      stroke:
+        rect: [20, 20, 200, 60]
+        data: "M 20 30 L 180 30"
+        width: 20
+        line-cap: butt
+        line-join: miter
+    - type: clip-chain
+      id: 101
+      clips: [1]
+    - type: rect
+      bounds: [20, 20, 200, 60]
+      color: green
+      clip-chain: 101
+    - type: clip
+      id: 2
+      stroke:
+        rect: [240, 20, 200, 60]
+        data: "M 20 30 L 180 30"
+        width: 20
+        line-cap: square
+        line-join: miter
+    - type: clip-chain
+      id: 102
+      clips: [2]
+    - type: rect
+      bounds: [240, 20, 200, 60]
+      color: green
+      clip-chain: 102
+    - type: clip
+      id: 3
+      stroke:
+        rect: [460, 20, 60, 200]
+        data: "M 30 20 L 30 180"
+        width: 20
+        line-cap: butt
+        line-join: miter
+    - type: clip-chain
+      id: 103
+      clips: [3]
+    - type: rect
+      bounds: [460, 20, 60, 200]
+      color: green
+      clip-chain: 103
+    - type: clip
+      id: 4
+      stroke:
+        rect: [20, 240, 200, 200]
+        data: "M 50 50 L 150 50 L 150 150 L 50 150 Z"
+        width: 20
+        line-cap: butt
+        line-join: miter
+    - type: clip-chain
+      id: 104
+      clips: [4]
+    - type: rect
+      bounds: [20, 240, 200, 200]
+      color: green
+      clip-chain: 104
+    - type: clip
+      id: 5
+      stroke:
+        rect: [240, 240, 200, 200]
+        data: "M 50 50 L 150 50 L 150 150"
+        width: 20
+        line-cap: butt
+        line-join: miter
+    - type: clip-chain
+      id: 105
+      clips: [5]
+    - type: rect
+      bounds: [240, 240, 200, 200]
+      color: green
+      clip-chain: 105

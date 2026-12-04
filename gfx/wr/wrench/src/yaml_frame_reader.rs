@@ -2062,6 +2062,36 @@ impl YamlFrameReader {
             ));
         }
 
+        if !yaml["stroke"].is_badvalue() {
+            assert!(clip_id.is_none(), "invalid clip definition");
+
+            let stroke_yaml = &yaml["stroke"];
+            let rect = stroke_yaml["rect"].as_rect().expect("stroke clips need a rect");
+            let data = stroke_yaml["data"].as_str().expect("stroke clips need path data");
+            let width = stroke_yaml["width"].as_f32().expect("stroke clips need a width");
+            let line_cap = match stroke_yaml["line-cap"].as_str() {
+                Some("butt") | None => LineCap::Butt,
+                Some("square") => LineCap::Square,
+                Some("round") => LineCap::Round,
+                Some(other) => panic!("unknown line cap {:?}", other),
+            };
+            let line_join = match stroke_yaml["line-join"].as_str() {
+                Some("miter") | None => LineJoin::Miter,
+                Some("miter-clip") => LineJoin::MiterClip,
+                Some("round") => LineJoin::Round,
+                Some("bevel") => LineJoin::Bevel,
+                Some(other) => panic!("unknown line join {:?}", other),
+            };
+            let miter_limit = stroke_yaml["miter-limit"].as_f32().unwrap_or(4.0);
+
+            clip_id = Some(dl.define_clip_stroke(
+                spatial_id,
+                &parse_svg_path(data),
+                rect,
+                StrokeStyle { width, line_cap, line_join, miter_limit },
+            ));
+        }
+
         if !complex_clips.is_empty() {
             // Only 1 complex clip is supported per clip (todo: change yaml format)
             assert_eq!(complex_clips.len(), 1);

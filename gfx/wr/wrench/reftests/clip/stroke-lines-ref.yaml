@@ -1,0 +1,30 @@
+---
+root:
+  items:
+    - type: rect
+      bounds: [40, 40, 160, 20]
+      color: green
+    - type: rect
+      bounds: [250, 40, 180, 20]
+      color: green
+    - type: rect
+      bounds: [480, 40, 20, 160]
+      color: green
+    - type: rect
+      bounds: [60, 280, 120, 20]
+      color: green
+    - type: rect
+      bounds: [60, 380, 120, 20]
+      color: green
+    - type: rect
+      bounds: [60, 300, 20, 80]
+      color: green
+    - type: rect
+      bounds: [160, 300, 20, 80]
+      color: green
+    - type: rect
+      bounds: [290, 280, 110, 20]
+      color: green
+    - type: rect
+      bounds: [380, 300, 20, 90]
+      color: green

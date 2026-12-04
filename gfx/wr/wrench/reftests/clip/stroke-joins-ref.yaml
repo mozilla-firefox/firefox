@@ -1,0 +1,39 @@
+---
+root:
+  items:
+    - type: clip
+      id: 1
+      path:
+        rect: [20, 20, 200, 200]
+        data: "M 50 40 L 150 40 L 160 50 L 160 150 L 140 150 L 140 60 L 50 60 Z"
+    - type: clip-chain
+      id: 101
+      clips: [1]
+    - type: rect
+      bounds: [20, 20, 200, 200]
+      color: green
+      clip-chain: 101
+    - type: clip
+      id: 2
+      path:
+        rect: [240, 20, 200, 200]
+        data: "M 50 40 L 150 40 C 155.5228 40 160 44.4772 160 50 L 160 150 L 140 150 L 140 60 L 50 60 Z"
+    - type: clip-chain
+      id: 102
+      clips: [2]
+    - type: rect
+      bounds: [240, 20, 200, 200]
+      color: green
+      clip-chain: 102
+    - type: clip
+      id: 3
+      path:
+        rect: [460, 20, 200, 60]
+        data: "M 20 20 L 180 20 C 185.5228 20 190 24.4772 190 30 C 190 35.5228 185.5228 40 180 40 L 20 40 C 14.4772 40 10 35.5228 10 30 C 10 24.4772 14.4772 20 20 20 Z"
+    - type: clip-chain
+      id: 103
+      clips: [3]
+    - type: rect
+      bounds: [460, 20, 200, 60]
+      color: green
+      clip-chain: 103

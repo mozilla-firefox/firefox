@@ -1,0 +1,46 @@
+# Stroke clips with bevel and round joins and round caps.
+---
+root:
+  items:
+    - type: clip
+      id: 1
+      stroke:
+        rect: [20, 20, 200, 200]
+        data: "M 50 50 L 150 50 L 150 150"
+        width: 20
+        line-join: bevel
+    - type: clip-chain
+      id: 101
+      clips: [1]
+    - type: rect
+      bounds: [20, 20, 200, 200]
+      color: green
+      clip-chain: 101
+    - type: clip
+      id: 2
+      stroke:
+        rect: [240, 20, 200, 200]
+        data: "M 50 50 L 150 50 L 150 150"
+        width: 20
+        line-join: round
+    - type: clip-chain
+      id: 102
+      clips: [2]
+    - type: rect
+      bounds: [240, 20, 200, 200]
+      color: green
+      clip-chain: 102
+    - type: clip
+      id: 3
+      stroke:
+        rect: [460, 20, 200, 60]
+        data: "M 20 30 L 180 30"
+        width: 20
+        line-cap: round
+    - type: clip-chain
+      id: 103
+      clips: [3]
+    - type: rect
+      bounds: [460, 20, 200, 60]
+      color: green
+      clip-chain: 103
