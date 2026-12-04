@@ -228,8 +228,8 @@ with Files("**/browser.toml"):
     SCHEDULES.inclusive += ["test-verify", "test-verify-gpu"]
     SCHEDULES.exclusive = ["mochitest-browser-chrome"]
 
-with Files("**/test*/**browser_*"):
-    SCHEDULES.exclusive = ["mochitest-browser-chrome"]
+with Files("**/test*/**/browser_*"):
+    SCHEDULES.exclusive = ["mochitest"]
 
 with Files("**/chrome.toml"):
     SCHEDULES.inclusive += ["test-verify", "test-verify-gpu"]
