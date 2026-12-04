@@ -129,6 +129,7 @@ class FFmpegVideoDecoder<LIBAV_VER>
 #ifdef MOZ_WIDGET_ANDROID
   Maybe<MediaDataDecoder::PropertyValue> GetDecodeProperty(
       MediaDataDecoder::PropertyName aName) const override;
+  bool SupportDecoderRecycling() const override;
 #endif
   void SetSeekThreshold(const media::TimeUnit& aTime) override;
 
@@ -166,6 +167,7 @@ class FFmpegVideoDecoder<LIBAV_VER>
   // Creates the image for mFrame with the current decoding backend.
   MediaResult CreateImageForFrame(int64_t aOffset, int64_t aPts,
                                   int64_t aDuration, int64_t aTimecode,
+                                  const gfx::IntSize& aDisplay,
                                   MediaDataDecoder::DecodedData& aResults);
 #endif
   // Returns true if mFrame should not be output, such as when it ends before
@@ -261,6 +263,7 @@ class FFmpegVideoDecoder<LIBAV_VER>
   MediaResult InitMediaCodecDecoder();
   MediaResult CreateImageMediaCodec(int64_t aOffset, int64_t aPts,
                                     int64_t aTimecode, int64_t aDuration,
+                                    const gfx::IntSize& aDisplay,
                                     MediaDataDecoder::DecodedData& aResults);
   struct MediaCodecFrame {
     AVFrame* mFrame;
@@ -272,6 +275,9 @@ class FFmpegVideoDecoder<LIBAV_VER>
   void ReleaseSurfaceMediaCodec();
   int32_t mTextureAlignment;
   AVBufferRef* mMediaCodecDeviceContext = nullptr;
+  // True if MediaCodec was configured for adaptive playback, so it can change
+  // resolution without being recreated. Only written during initialization.
+  bool mMediaCodecAdaptivePlayback = false;
   // Only used for the SurfaceTexture case
   java::GeckoSurface::GlobalRef mSurfaceTextureSurface;
   // Only used for the ImageReader case
@@ -367,7 +373,8 @@ class FFmpegVideoDecoder<LIBAV_VER>
         : mDuration(aSample->mDuration.ToMicroseconds())
 #  ifdef MOZ_WIDGET_ANDROID
           ,
-          mTimecode(aSample->mTimecode.ToMicroseconds())
+          mTimecode(aSample->mTimecode.ToMicroseconds()),
+          mDisplay(GetDisplay(aSample))
 #  endif
     {
     }
@@ -375,6 +382,18 @@ class FFmpegVideoDecoder<LIBAV_VER>
     int64_t mDuration;
 #  ifdef MOZ_WIDGET_ANDROID
     int64_t mTimecode;
+    // The display size from the sample's track info, which changes when a
+    // recycled decoder is given a new resolution.
+    Maybe<gfx::IntSize> mDisplay;
+
+    static Maybe<gfx::IntSize> GetDisplay(const MediaRawData* aSample) {
+      if (aSample->mTrackInfo) {
+        if (const VideoInfo* info = aSample->mTrackInfo->GetAsVideoInfo()) {
+          return Some(info->mDisplay);
+        }
+      }
+      return Nothing();
+    }
 #  endif
   };
 

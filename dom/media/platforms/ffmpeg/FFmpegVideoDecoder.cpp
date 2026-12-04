@@ -1802,6 +1802,7 @@ MediaResult FFmpegVideoDecoder<LIBAV_VER>::DoDecode(
     int64_t pts = GetFramePts(mFrame);
     int64_t duration = Duration(mFrame);
     int64_t timecode = -1;
+    gfx::IntSize display = mInfo.mDisplay;
 #  ifdef MOZ_USE_HWDECODE
     if (IsHardwareAccelerated()) {
 #    ifdef MOZ_WIDGET_GTK
@@ -1818,9 +1819,11 @@ MediaResult FFmpegVideoDecoder<LIBAV_VER>::DoDecode(
 #    elif defined(MOZ_WIDGET_ANDROID)
       InputInfo info(aSample);
       info.mTimecode = -1;
+      info.mDisplay.reset();
       TakeInputInfo(mFrame, info);
       duration = info.mDuration;
       timecode = info.mTimecode;
+      display = info.mDisplay.valueOr(mInfo.mDisplay);
       mDecodeStats.UpdateDecodeTimes(duration);
 #    else
       mDecodeStats.UpdateDecodeTimes(duration);
@@ -1836,7 +1839,7 @@ MediaResult FFmpegVideoDecoder<LIBAV_VER>::DoDecode(
     }
 
     MediaResult rv =
-        CreateImageForFrame(fpos, pts, duration, timecode, aResults);
+        CreateImageForFrame(fpos, pts, duration, timecode, display, aResults);
     if (NS_FAILED(rv)) {
       return rv;
     }
@@ -2610,7 +2613,7 @@ bool FFmpegVideoDecoder<LIBAV_VER>::MaybeDropFrame(int64_t aPts,
 #if LIBAVCODEC_VERSION_MAJOR >= 58
 MediaResult FFmpegVideoDecoder<LIBAV_VER>::CreateImageForFrame(
     int64_t aOffset, int64_t aPts, int64_t aDuration, int64_t aTimecode,
-    MediaDataDecoder::DecodedData& aResults) {
+    const gfx::IntSize& aDisplay, MediaDataDecoder::DecodedData& aResults) {
 #  ifdef MOZ_USE_HWDECODE
   if (IsHardwareAccelerated()) {
 #    ifdef MOZ_WIDGET_GTK
@@ -2637,7 +2640,8 @@ MediaResult FFmpegVideoDecoder<LIBAV_VER>::CreateImageForFrame(
 #    elif defined(MOZ_ENABLE_D3D11VA)
     return CreateImageD3D11(aOffset, aPts, aDuration, aResults);
 #    elif defined(MOZ_WIDGET_ANDROID)
-    return CreateImageMediaCodec(aOffset, aPts, aTimecode, aDuration, aResults);
+    return CreateImageMediaCodec(aOffset, aPts, aTimecode, aDuration, aDisplay,
+                                 aResults);
 #    else
     return MediaResult(NS_ERROR_DOM_MEDIA_DECODE_ERR,
                        RESULT_DETAIL("No HW decoding implementation!"));
@@ -2693,6 +2697,10 @@ bool FFmpegVideoDecoder<LIBAV_VER>::MediaCodecSupportsColorDepth(
               media::MCSInfo::GetMediaCodecFromMimeType(aMimeType), support,
               aColorDepth)
               .isEmpty();
+}
+
+bool FFmpegVideoDecoder<LIBAV_VER>::SupportDecoderRecycling() const {
+  return mMediaCodecDeviceContext && mMediaCodecAdaptivePlayback;
 }
 
 /* static */ bool FFmpegVideoDecoder<LIBAV_VER>::ShouldDecodeInGPUProcess() {
@@ -3301,6 +3309,7 @@ MediaResult FFmpegVideoDecoder<LIBAV_VER>::InitMediaCodecDecoder() {
   mCodecContext->opaque = this;
   InitHWCodecContext(ContextType::MediaCodec);
 
+  bool adaptivePlayback = false;
 #  ifdef USING_MOZFFVPX
   const gfx::IntSize maxSize =
       media::MCSInfo::GetMediaCodecAdaptivePlaybackMaxSize(
@@ -3313,6 +3322,7 @@ MediaResult FFmpegVideoDecoder<LIBAV_VER>::InitMediaCodecDecoder() {
                          0);
     mLib->av_opt_set_int(mCodecContext->priv_data, "max_height", maxSize.height,
                          0);
+    adaptivePlayback = true;
   }
 #  endif
 
@@ -3413,13 +3423,14 @@ MediaResult FFmpegVideoDecoder<LIBAV_VER>::InitMediaCodecDecoder() {
   }
 
   FFMPEG_LOG("  MediaCodec FFmpeg init successful");
+  mMediaCodecAdaptivePlayback = adaptivePlayback;
   releaseResources.release();
   return NS_OK;
 }
 
 MediaResult FFmpegVideoDecoder<LIBAV_VER>::CreateImageMediaCodec(
     int64_t aOffset, int64_t aPts, int64_t aTimecode, int64_t aDuration,
-    MediaDataDecoder::DecodedData& aResults) {
+    const gfx::IntSize& aDisplay, MediaDataDecoder::DecodedData& aResults) {
   MOZ_DIAGNOSTIC_ASSERT(mFrame);
 
   if (!mFrame || !mFrame->buf[0]) {
@@ -3487,7 +3498,7 @@ MediaResult FFmpegVideoDecoder<LIBAV_VER>::CreateImageMediaCodec(
   }
 
   RefPtr<VideoData> v = VideoData::CreateFromImage(
-      mInfo.mDisplay, aOffset, TimeUnit::FromMicroseconds(aPts),
+      aDisplay, aOffset, TimeUnit::FromMicroseconds(aPts),
       TimeUnit::FromMicroseconds(aDuration),
       img.forget().downcast<layers::Image>(), mFrame->flags & AV_FRAME_FLAG_KEY,
       TimeUnit::FromMicroseconds(aTimecode));
