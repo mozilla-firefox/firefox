@@ -9,10 +9,13 @@
 #include "YCbCrUtils.h"
 #include "libyuv/convert.h"
 #include "libyuv/convert_from_argb.h"
+#include "libyuv/planar_functions.h"
 #include "libyuv/scale_argb.h"
 #include "mozilla/PodOperations.h"
 #include "mozilla/RefPtr.h"
+#include "mozilla/Result.h"
 #include "mozilla/ToString.h"
+#include "mozilla/UniquePtrExtensions.h"
 #include "mozilla/gfx/Point.h"
 #include "mozilla/gfx/Swizzle.h"
 #include "nsPrintfCString.h"
@@ -816,6 +819,47 @@ static nsresult SwapRGBA(DataSourceSurface* aSurface,
   return NS_OK;
 }
 
+// A copy of the data of an NV12 or NV21 image whose Cb and Cr point at planar
+// copies of its interleaved chroma, owned by mChroma. Its luma still points
+// into the image, so it must not outlive the image.
+struct SplitChromaData {
+  PlanarYCbCrData mData;
+  UniquePtr<uint8_t[]> mChroma;
+};
+
+static Result<SplitChromaData, nsresult> SplitInterleavedChroma(
+    const PlanarYCbCrData& aData, ImagePixelFormat aFormat) {
+  MOZ_ASSERT(aFormat == ImagePixelFormat::NV12 ||
+             aFormat == ImagePixelFormat::NV21);
+  const Maybe<PlanarYCbCrData::PlaneSizes> sizes = aData.GetPlaneSizes();
+  if (!sizes) {
+    return Err(NS_ERROR_INVALID_ARG);
+  }
+  const IntSize chromaSize = sizes->mCbCr;
+  const CheckedInt<size_t> planeLength =
+      CheckedInt<size_t>(chromaSize.width) * chromaSize.height;
+  const CheckedInt<size_t> length = planeLength * 2;
+  if (!length.isValid()) {
+    return Err(NS_ERROR_INVALID_ARG);
+  }
+  SplitChromaData split{aData, MakeUniqueFallible<uint8_t[]>(length.value())};
+  if (!split.mChroma) {
+    return Err(NS_ERROR_OUT_OF_MEMORY);
+  }
+  const bool crFirst = aFormat == ImagePixelFormat::NV21;
+  uint8_t* first = split.mChroma.get();
+  uint8_t* second = first + planeLength.value();
+  libyuv::SplitUVPlane(crFirst ? aData.mCrChannel : aData.mCbChannel,
+                       aData.mCbCrStride, first, chromaSize.width, second,
+                       chromaSize.width, chromaSize.width, chromaSize.height);
+  split.mData.mCbChannel = crFirst ? second : first;
+  split.mData.mCrChannel = crFirst ? first : second;
+  split.mData.mCbCrStride = chromaSize.width;
+  split.mData.mCbSkip = 0;
+  split.mData.mCrSkip = 0;
+  return split;
+}
+
 nsresult ConvertToRGBA(Image* aImage, const SurfaceFormat& aDestFormat,
                        uint8_t* aDestBuffer, int aDestStride) {
   if (!aImage) {
@@ -870,9 +914,25 @@ nsresult ConvertToRGBA(Image* aImage, const IntRect& aSourceRect,
     // the data whose picture is the region.
     PlanarYCbCrData region = *data;
     region.mPictureRect = aSourceRect;
-    nsresult result =
-        ConvertYCbCrToRGB32(region, convertedFormat, aDestBuffer,
-                            AssertedCast<int32_t>(aDestStride), premultOp);
+    // ConvertYCbCrToRGB32 reads Cb and Cr from two planes of consecutive
+    // samples, so interleaved chroma has to be split into such planes first.
+    Maybe<SplitChromaData> split;
+    if (data->mYSkip || data->mCbSkip || data->mCrSkip) {
+      const Maybe<ImagePixelFormat> format = ImageToPixelFormat(aImage);
+      if (format != Some(ImagePixelFormat::NV12) &&
+          format != Some(ImagePixelFormat::NV21)) {
+        return NS_ERROR_NOT_IMPLEMENTED;
+      }
+      Result<SplitChromaData, nsresult> res =
+          SplitInterleavedChroma(region, *format);
+      if (res.isErr()) {
+        return res.unwrapErr();
+      }
+      split.emplace(res.unwrap());
+    }
+    nsresult result = ConvertYCbCrToRGB32(
+        split ? split->mData : region, convertedFormat, aDestBuffer,
+        AssertedCast<int32_t>(aDestStride), premultOp);
     if (NS_FAILED(result)) {
       return result;
     }
