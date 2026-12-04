@@ -490,6 +490,7 @@
     <string name="pref_key_start_on_home_never" translatable="false">pref_key_start_on_home_never</string>
     <string name="pref_key_camera_permissions_needed" translatable="false">pref_key_camera_permissions_needed</string>
     <string name="pref_key_inactive_tabs" translatable="false">pref_key_inactive_tabs</string>
+    <string name="pref_key_tab_organization" translatable="false">pref_key_tab_organization</string>
 
     <string name="pref_key_return_to_browser" translatable="false">pref_key_return_to_browser</string>
     <string name="pref_key_show_menu_banner" translatable="false">pref_key_show_menu_banner</string>
