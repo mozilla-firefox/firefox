@@ -49,28 +49,19 @@ tab-groups-list {
 }
 
 .tab-group-row-icon {
-  width: var(--icon-size-small);
-  height: var(--icon-size-small);
+  /* This icon is intentionally sized between existing icon-size tokens. */
+  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
+  width: 22px;
+  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
+  height: 22px;
   flex-shrink: 0;
   pointer-events: none;
   -moz-context-properties: fill, stroke;
   /* These variable values are set inline by the TabGroupsList component */
   /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
-  fill: light-dark(var(--tab-group-color), var(--tab-group-color-invert));
+  fill: var(--tab-group-background-color);
   /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
-  stroke: light-dark(var(--tab-group-color), var(--tab-group-color-invert));
-  @media -moz-pref("browser.nova.enabled") {
-    /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
-    fill: var(--tab-group-background-color);
-    /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
-    stroke: var(--tab-group-background-color);
-    /* This icon is intentionally sized between existing icon-size tokens. */
-    /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
-    width: 22px;
-    /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
-    height: 22px;
-    content: url("chrome://browser/skin/tabbrowser/tab-group-label-22.svg");
-  }
+  stroke: var(--tab-group-background-color);
 
   &.tab-group-icon-closed {
     fill: transparent;

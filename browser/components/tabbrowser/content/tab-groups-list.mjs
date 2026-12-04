@@ -102,9 +102,6 @@ class TabGroupsList extends MozLitElement {
   #groupRow(group, isOpen) {
     const groupName = group.name || this._defaultGroupName;
     const style = styleMap({
-      "--tab-group-color": `var(--tab-group-${group.color})`,
-      "--tab-group-color-invert": `var(--tab-group-${group.color}-invert)`,
-      "--tab-group-color-pale": `var(--tab-group-${group.color}-pale)`,
       "--tab-group-background-color": `var(--tab-group-${group.color})`,
     });
     return html`
@@ -126,9 +123,7 @@ class TabGroupsList extends MozLitElement {
             "tab-group-row-icon": true,
             "tab-group-icon-closed": !isOpen,
           })}
-          src="chrome://browser/skin/tabbrowser/tab-group-chicklet.svg"
-          width="16"
-          height="16"
+          src="chrome://browser/skin/tabbrowser/tab-group-label-22.svg"
           alt=""
           role="presentation"
         />

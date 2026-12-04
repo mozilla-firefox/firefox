@@ -3306,38 +3306,29 @@ toolbar:not(#TabsToolbar) #firefox-view-button {
       background-color: var(--button-background-color-ghost-active);
     }
 
+    /* Show the container icon at the trailing edge (next to the close
+       button). */
     &.all-tabs-container-indicator {
       position: relative;
+      /* Reserve room so the cropped label ends before the indicator. */
+      padding-inline-end: calc(24px + var(--space-small));
       &::before {
         content: "";
         position: absolute;
-        inset: 2px -3px;
-        background: var(--identity-tab-color);
-        width: 2px;
-      }
-
-      /* Show the container icon at the trailing edge (next to the close
-         button). */
-      @media -moz-pref("browser.nova.enabled") {
-        /* Reserve room so the cropped label ends before the indicator. */
-        padding-inline-end: calc(24px + var(--space-small));
-
-        &::before {
-          inset: 50% var(--space-xsmall) auto auto;
-          transform: translateY(-50%);
-          box-sizing: content-box;
-          width: 16px;
-          height: 16px;
-          padding: var(--space-xsmall);
-          background-color: transparent;
-          background-image: var(--identity-icon);
-          background-origin: content-box;
-          background-repeat: no-repeat;
-          background-position: center;
-          background-size: 16px;
-          -moz-context-properties: fill;
-          fill: var(--identity-color);
-        }
+        inset: 50% var(--space-xsmall) auto auto;
+        transform: translateY(-50%);
+        box-sizing: content-box;
+        width: 16px;
+        height: 16px;
+        padding: var(--space-xsmall);
+        background-color: transparent;
+        background-image: var(--identity-icon);
+        background-origin: content-box;
+        background-repeat: no-repeat;
+        background-position: center;
+        background-size: 16px;
+        -moz-context-properties: fill;
+        fill: var(--identity-color);
       }
     }
   }
@@ -3370,14 +3361,6 @@ toolbar:not(#TabsToolbar) #firefox-view-button {
 
 .all-tabs-close-button {
   list-style-image: url(chrome://global/skin/icons/close.svg);
-
-  @media not -moz-pref("browser.nova.enabled") {
-    list-style-image: url(resource://content-accessible/close-12.svg);
-
-    > .toolbarbutton-icon {
-      margin-inline: 2px !important; /* override panelUI-shared.css */
-    }
-  }
 }
 
 .tab-throbber-tabslist {
