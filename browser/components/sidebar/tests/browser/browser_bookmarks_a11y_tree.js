@@ -41,25 +41,25 @@ registerCleanupFunction(async () => {
 });
 
 add_task(async function test_bookmarks_exposed_as_tree() {
-  const outer = await PlacesUtils.bookmarks.insert({
-    type: PlacesUtils.bookmarks.TYPE_FOLDER,
-    title: "Outer",
-    parentGuid: PlacesUtils.bookmarks.toolbarGuid,
+  const [outer, inner, firstBulk] = await PlacesUtils.bookmarks.insertTree({
+    guid: PlacesUtils.bookmarks.toolbarGuid,
+    children: [
+      {
+        type: PlacesUtils.bookmarks.TYPE_FOLDER,
+        title: "Outer",
+        children: [
+          {
+            type: PlacesUtils.bookmarks.TYPE_FOLDER,
+            title: "Inner",
+            children: Array.from({ length: BULK_COUNT }, (_, i) => ({
+              url: `https://example.com/${i}`,
+              title: `Bulk ${i}`,
+            })),
+          },
+        ],
+      },
+    ],
   });
-  const inner = await PlacesUtils.bookmarks.insert({
-    type: PlacesUtils.bookmarks.TYPE_FOLDER,
-    title: "Inner",
-    parentGuid: outer.guid,
-  });
-  let firstBulk;
-  for (let i = 0; i < BULK_COUNT; i++) {
-    const bulk = await PlacesUtils.bookmarks.insert({
-      url: `https://example.com/${i}`,
-      title: `Bulk ${i}`,
-      parentGuid: inner.guid,
-    });
-    firstBulk ??= bulk;
-  }
 
   const { component } = await showBookmarksSidebar(window);
   const tabList = component.bookmarkList;
