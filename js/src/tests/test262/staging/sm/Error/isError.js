@@ -1,4 +1,3 @@
-// |reftest| skip-if(!Error.isError) -- Error.isError is not enabled unconditionally
 // Copyright (C) 2025 Mozilla Corporation. All rights reserved.
 // This code is governed by the BSD license found in the LICENSE file.
 
