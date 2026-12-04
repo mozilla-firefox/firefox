@@ -85,6 +85,17 @@ def get_label_by_suffix(labels: list, suffix: str):
 
 @transforms.add
 def make_task_description(config, jobs):
+    startup_tests = {}
+    if config.params["release_type"] in ("nightly", "beta"):
+        startup_tests = {
+            (
+                kind_dep.attributes["build_platform"],
+                kind_dep.attributes["build_type"],
+                kind_dep.attributes.get("shipping_product"),
+            ): kind_dep
+            for kind_dep in config.kind_dependencies_tasks.values()
+            if kind_dep.kind == "startup-test"
+        }
     for job in jobs:
         dep_job = get_primary_dependency(config, job)
         assert dep_job
@@ -167,6 +178,17 @@ def make_task_description(config, jobs):
         for dep_key, upstream_name in optional_deps:
             if upstream_name in upstream_deps:
                 dependencies[dep_key] = upstream_deps[upstream_name]
+
+        # Don't publish builds that crash on startup.  Like balrog, release/esr
+        # rely on manual testing instead.  l10n builds are gated on the en-US
+        # startup test.
+        startup_test = startup_tests.get((
+            attributes.get("build_platform"),
+            attributes.get("build_type"),
+            attributes.get("shipping_product"),
+        ))
+        if startup_test:
+            dependencies["startup-test"] = startup_test
 
         attributes = copy_attributes_from_dependent_job(dep_job)
         attributes.update(job.get("attributes", {}))

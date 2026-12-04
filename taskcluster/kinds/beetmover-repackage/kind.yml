@@ -39,6 +39,7 @@ kind-dependencies:
     - repackage-deb-l10n
     - upload-symbols
     - upload-symbols-dummy
+    - startup-test
 
 only-for-build-platforms:
     - linux64-shippable/opt
