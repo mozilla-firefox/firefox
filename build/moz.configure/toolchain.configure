@@ -3559,8 +3559,17 @@ def defines_cpp_flags(c_compiler, build_environment, build_project):
     return ["-DMOZILLA_CLIENT", flag, f"{build_environment.topobjdir}/{config_h}"]
 
 
-set_config("OS_COMPILE_CFLAGS", defines_cpp_flags)
-set_config("OS_COMPILE_CXXFLAGS", defines_cpp_flags)
+@depends(defines_cpp_flags, c_compiler)
+def os_compile_flags(defines_cpp_flags, c_compiler):
+    flags = list(defines_cpp_flags)
+    # Disable new optimization that causes performance regressions.
+    if c_compiler.type in ("clang", "clang-cl") and c_compiler.version >= "23.1.0":
+        flags.append("-mllvm=-slp-copyable-elements=false")
+    return flags
+
+
+set_config("OS_COMPILE_CFLAGS", os_compile_flags)
+set_config("OS_COMPILE_CXXFLAGS", os_compile_flags)
 
 
 # Support various fuzzing options

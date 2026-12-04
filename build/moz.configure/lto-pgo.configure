@@ -418,6 +418,15 @@ def lto(
         ldflags.append("-flto=%s" % num_cores)
         ldflags.append("-flifetime-dse=1")
 
+    if c_compiler.type in ("clang", "clang-cl") and c_compiler.version >= "23.1.0":
+        # See toolchain.configure.
+        if c_compiler.type == "clang-cl":
+            ldflags.append("-mllvm:-slp-copyable-elements=false")
+        elif target.kernel == "Darwin":
+            ldflags.append("-Wl,-mllvm,-slp-copyable-elements=false")
+        else:
+            ldflags.append("-Wl,-plugin-opt=-slp-copyable-elements=false")
+
     # Tell LTO not to inline functions above a certain size, to mitigate
     # binary size growth while still getting good performance.
     # (For hot functions, PGO will put a multiplier on this limit.)
