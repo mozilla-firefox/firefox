@@ -1,0 +1,166 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Test for bug 2090897</title>
+<script src="/tests/SimpleTest/SimpleTest.js"></script>
+<link rel="stylesheet" href="/tests/SimpleTest/test.css">
+</head>
+<body>
+<iframe id="middle" allowfullscreen="yes" src="file_fullscreen-iframe-multiple-middle.html"></iframe>
+<iframe id="iframe" allowfullscreen="yes" src="file_fullscreen-iframe-inner.html"></iframe>
+<script>
+
+// The frame tree built by this test is
+//   this document
+//      - middle iframe (middle document)
+//          |- inner iframe 1 (inner document 1)
+//           - inner iframe 2 (inner document 2)
+//      - iframe (iframe document)
+
+function waitForEvent(aTarget, aType, aCallback) {
+  return new Promise(resolve => {
+    aTarget.addEventListener(aType, (e) => {
+      info(`Got ${e.type} event`);
+      if (aCallback) {
+        aCallback(e);
+      }
+      // Resolve in a later task, so code awaiting the promise runs after the
+      // event dispatch and the rest of its handling have finished.
+      SpecialPowers.executeSoon(resolve);
+    }, { once: true });
+  });
+}
+
+async function requestFullscreen(aElement) {
+  try {
+    let document = aElement.ownerDocument;
+    if (document.fullscreenElement === aElement) {
+      return;
+    }
+
+    let promise = waitForEvent(document, "fullscreenchange");
+    await aElement.requestFullscreen();
+    await promise;
+  } catch (e) {
+    info(`requestFullscreen was rejected: ${e}`);
+  }
+}
+
+async function exitFullscreen(aDocument) {
+  try {
+    if (!aDocument.fullscreenElement) {
+      return;
+    }
+
+    let promise = waitForEvent(aDocument, "fullscreenchange");
+    await aDocument.exitFullscreen();
+    await promise;
+  } catch (e) {
+    info(`exitFullscreen was rejected: ${e}`);
+  }
+}
+
+function checkFullscreenState(aElement, aDocumentName, aShouldBeInFullscreen = true) {
+  let doc = aElement.ownerDocument;
+  is(doc.fullscreenElement, aShouldBeInFullscreen ? aElement : null,
+     `${aDocumentName} should ${aShouldBeInFullscreen ? "" : "not "}be in fullscreen`);
+  is(aElement.matches(":fullscreen"), aShouldBeInFullscreen,
+     `Element in ${aDocumentName} should ${aShouldBeInFullscreen ? "" : "not "}be in fullscreen state`);
+}
+
+let middleIframe;
+let middleDoc;
+let innerIframe1;
+let innerDoc1;
+let innerIframe2;
+let innerDoc2;
+
+let iframe;
+let iframeDoc;
+
+add_setup(async function () {
+  await SpecialPowers.pushPrefEnv({
+    set: [
+      ["full-screen-api.allow-trusted-requests-only", false],
+      ["full-screen-api.transition-duration.enter", "0 0"],
+      ["full-screen-api.transition-duration.leave", "0 0"],
+      ["full-screen-api.warning.timeout", 0],
+    ],
+  });
+  await SimpleTest.promiseFocus();
+
+  middleIframe = document.getElementById("middle");
+  middleDoc = middleIframe.contentDocument;
+  [[innerIframe1, innerDoc1], [innerIframe2, innerDoc2]] =
+    Array.from(middleDoc.querySelectorAll("iframe"), (f) => [f, f.contentDocument]);
+
+  iframe = document.getElementById("iframe");
+  iframeDoc = iframe.contentDocument;
+});
+
+add_task(async function test_remove_fullscreen_element_on_pagehide() {
+  const target = iframeDoc.getElementById("div");
+
+  info("Enter fullscreen on the element in the subdocument");
+  await requestFullscreen(target);
+  checkFullscreenState(iframe, "Top document");
+  checkFullscreenState(target, "Subdocument");
+
+  info("Navigate the fullscreen subdocument away");
+  const pagehideHandled = waitForEvent(iframe.contentWindow, "pagehide", (e) => {
+    info("Remove the fullscreen element on pagehide");
+    target.remove();
+    checkFullscreenState(iframe, "Top document", false);
+    checkFullscreenState(target, "Subdocument", false);
+  });
+  iframe.src = "dummy_page.html";
+  await pagehideHandled;
+
+  info("Check fullscreen state again after pagehide event");
+  checkFullscreenState(iframe, "Top document", false);
+  checkFullscreenState(target, "Subdocument", false);
+
+  info("Clean up");
+  await exitFullscreen(document);
+});
+
+add_task(async function test_remove_fullscreen_element_on_pagehide_nested() {
+  const innerTarget1 = innerDoc1.getElementById("div");
+  const innerTarget2 = innerDoc2.getElementById("div");
+
+  info("Trigger fullscreen on both inner documents");
+  await requestFullscreen(innerTarget1);
+  await requestFullscreen(innerTarget2);
+  checkFullscreenState(middleIframe, "Top document");
+  checkFullscreenState(innerIframe2, "Middle document");
+  checkFullscreenState(innerTarget1, "First inner document");
+  checkFullscreenState(innerTarget2, "Second inner document");
+
+  info("Navigate the fullscreen middle document away");
+  const pagehideHandled = waitForEvent(middleIframe.contentWindow, "pagehide", (e) => {
+    info("Remove the fullscreen element on pagehide");
+    innerTarget2.remove();
+    checkFullscreenState(middleIframe, "Top document", false);
+    // The fullscreen state of middle and first inner document should be reset
+    // after pagehide event.
+    checkFullscreenState(innerIframe2, "Middle document");
+    checkFullscreenState(innerTarget1, "First inner document");
+    checkFullscreenState(innerTarget2, "Second inner document", false);
+  });
+  middleIframe.src = "dummy_page.html";
+  await pagehideHandled;
+
+  info("Check fullscreen state again");
+  checkFullscreenState(middleIframe, "Top document", false);
+  checkFullscreenState(innerIframe2, "Middle document", false);
+  checkFullscreenState(innerTarget1, "First inner document", false);
+  checkFullscreenState(innerTarget2, "Second inner document", false);
+
+  info("Clean up");
+  await exitFullscreen(document);
+});
+
+</script>
+</body>
+</html>

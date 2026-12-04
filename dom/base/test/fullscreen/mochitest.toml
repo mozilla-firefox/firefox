@@ -1,6 +1,7 @@
 [DEFAULT]
 tags = "fullscreen"
 support-files = [
+  "dummy_page.html",
   "file_fullscreen-api-race.html",
   "file_fullscreen-api.html",
   "file_fullscreen-async.html",
@@ -67,6 +68,8 @@ scheme = "https"
 skip-if = [
   "os == 'mac'", # Bug 1928559
 ]
+
+["test_fullscreen_iframe_multiple_pagehide.html"]
 
 ["test_fullscreen_iframe_nested_multiple.html"]
 
