@@ -155,7 +155,9 @@ WMFMediaDataDecoder::ProcessOutput(DecodedData& aResults) {
     aResults.AppendElement(std::move(output));
     // If zero-copy video is enabled, multiple WMFVideoMFTManager::Output()
     // calls must be prevented within WMFMediaDataDecoder::ProcessOutput().
-    if (mMFTManager->UseZeroCopyVideoFrame()) {
+    // NullData holds no texture, so keep pulling outputs after it.
+    if (aResults.LastElement()->mType == MediaData::Type::VIDEO_DATA &&
+        mMFTManager->UseZeroCopyVideoFrame()) {
       break;
     }
     if (mDrainStatus == DrainStatus::DRAINING) {
