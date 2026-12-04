@@ -261,6 +261,15 @@ impl FidoDevice for TestToken {
             Err(HIDError::UnexpectedVersion)
         }
     }
+
+    fn get_ctap2_failed(&self) -> bool {
+        false
+    }
+
+    fn set_ctap2_failed(&mut self) -> Result<(), HIDError> {
+        // TestToken accurately reports capabilities, so we should never hit this.
+        Err(HIDError::UnexpectedVersion)
+    }
 }
 
 impl CtapVersionSupport for TestToken {
