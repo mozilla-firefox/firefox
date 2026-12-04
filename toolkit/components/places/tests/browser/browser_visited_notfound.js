@@ -24,6 +24,10 @@ add_task(async function test() {
   // Used to verify errors are not marked as typed.
   PlacesUtils.history.markPageAsTyped(Services.io.newURI(url));
 
+  // The tab finishes loading before the visit is committed to the database.
+  let visited = PlacesTestUtils.waitForNotification("page-visited", events =>
+    events.some(e => e.url == url)
+  );
   await BrowserTestUtils.withNewTab(
     {
       gBrowser,
@@ -31,6 +35,7 @@ add_task(async function test() {
     },
     async () => {
       info("awaiting for the visit");
+      await visited;
 
       Assert.equal(
         await PlacesTestUtils.getDatabaseValue("moz_places", "frecency", {
