@@ -61,6 +61,7 @@ this.builtinWidget = class extends ExtensionAPI {
     WidgetManager.register({
       id: extension.id,
       name: extension.name,
+      description: extension.manifest.description,
       src: options.page,
       sizes: options.sizes,
       defaultSize: options.default_size,

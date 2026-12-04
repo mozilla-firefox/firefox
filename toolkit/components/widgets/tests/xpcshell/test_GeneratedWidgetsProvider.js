@@ -41,6 +41,9 @@ const { GeneratedWidgetsProvider, widgetsDirectory } =
 const { GeneratedWidgetExtension } = ChromeUtils.importESModule(
   "moz-src:///toolkit/components/widgets/GeneratedWidgetExtension.sys.mjs"
 );
+const { WidgetManager } = ChromeUtils.importESModule(
+  "moz-src:///toolkit/components/widgets/WidgetManager.sys.mjs"
+);
 const { ExtensionPermissions } = ChromeUtils.importESModule(
   "resource://gre/modules/ExtensionPermissions.sys.mjs"
 );
@@ -519,13 +522,30 @@ add_task(async function test_an_update_keeps_the_origin_and_data() {
   let widget = ExtensionTestUtils.expectExtension(id);
   Assert.equal(await loadWidgetPage(widget), false, "Nothing saved yet");
   let host = WebExtensionPolicy.getByID(id).mozExtensionHostname;
+  let installedWidget = WidgetManager.getWidgetByID(id);
+  let { installDate, updateDate } = await AddonManager.getAddonByID(id);
+  Assert.equal(installedWidget.description, PROMPT, "Widget description");
+  Assert.equal(
+    await installedWidget.getInstallDate(),
+    installDate.getTime(),
+    "Install date"
+  );
+  Assert.equal(
+    await installedWidget.getUpdateDate(),
+    updateDate.getTime(),
+    "Update date"
+  );
   let installed = AddonTestUtils.promiseAddonEvent(
     "onInstalled",
     addon => addon.id == id
   );
   await GeneratedWidgetsProvider.update(
     id,
-    await writePackage({ name: "Updated widget", files: STORING_FILES })
+    await writePackage({
+      name: "Updated widget",
+      prompt: "An updated widget",
+      files: STORING_FILES,
+    })
   );
   let [installedAddon] = await installed;
   Assert.deepEqual(
@@ -537,6 +557,22 @@ add_task(async function test_an_update_keeps_the_origin_and_data() {
     },
     { id, name: "Updated widget", version: "2", isActive: true },
     "Install notification"
+  );
+  let updatedWidget = WidgetManager.getWidgetByID(id);
+  Assert.equal(
+    updatedWidget.description,
+    "An updated widget",
+    "Updated description"
+  );
+  Assert.equal(
+    await updatedWidget.getInstallDate(),
+    installDate.getTime(),
+    "Install date kept"
+  );
+  Assert.equal(
+    await updatedWidget.getUpdateDate(),
+    installedAddon.updateDate.getTime(),
+    "Updated date"
   );
   Assert.equal(
     WebExtensionPolicy.getByID(id).mozExtensionHostname,
