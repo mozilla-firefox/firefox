@@ -184,6 +184,7 @@ mod segment;
 #[cfg(test)]
 mod shutdown_test;
 mod spatial_node;
+mod stroke;
 mod surface;
 mod texture_pack;
 mod texture_cache;
