@@ -607,6 +607,10 @@ struct ScopeContext {
   bool inClass = false;
   bool inWith = false;
 
+  // True if a class body scope is on the enclosing scope chain between the
+  // compilation and the derived class constructor that super() calls refer to.
+  bool superCallInNestedClassBody = false;
+
   // True if the enclosing scope is for FunctionScope of arrow function.
   bool enclosingScopeIsArrow = false;
 

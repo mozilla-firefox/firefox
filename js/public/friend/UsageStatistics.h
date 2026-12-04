@@ -88,21 +88,23 @@ using JSAccumulateTelemetryDataCallback = void (*)(JSMetric,
 extern JS_PUBLIC_API void JS_SetAccumulateTelemetryCallback(
     JSContext* cx, JSAccumulateTelemetryDataCallback callback);
 
-#define FOR_EACH_JS_USE_COUNTER(_)                           \
-  _(WASM, Wasm)                                              \
-  _(WASM_LEGACY_EXCEPTIONS, WasmLegacyExceptions)            \
-  _(ISHTMLDDA_FUSE, IsHTMLDDAFuse)                           \
-  _(OPTIMIZE_GET_ITERATOR_FUSE, OptimizeGetIteratorFuse)     \
-  _(LEGACY_LANG_SUBTAG, LegacyLangSubtag)                    \
-  _(IC_STUB_TOO_LARGE, ICStubTooLarge)                       \
-  _(IC_STUB_OOM, ICStubOOM)                                  \
-  _(DATEPARSE, DateParse)                                    \
-  _(DATEPARSE_IMPL_DEF, DateParseImplDef)                    \
-  _(OPTIMIZE_ARRAY_SPECIES_FUSE, OptimizeArraySpeciesFuse)   \
-  _(OPTIMIZE_PROMISE_LOOKUP_FUSE, OptimizePromiseLookupFuse) \
-  _(SUPER_CALL_IN_NESTED_CLASS_COMPUTED_KEY,                 \
-    SuperCallInNestedClassComputedKey)                       \
-  _(SUPER_CALL_IN_NESTED_CLASS_HERITAGE, SuperCallInNestedClassHeritage)
+#define FOR_EACH_JS_USE_COUNTER(_)                                       \
+  _(WASM, Wasm)                                                          \
+  _(WASM_LEGACY_EXCEPTIONS, WasmLegacyExceptions)                        \
+  _(ISHTMLDDA_FUSE, IsHTMLDDAFuse)                                       \
+  _(OPTIMIZE_GET_ITERATOR_FUSE, OptimizeGetIteratorFuse)                 \
+  _(LEGACY_LANG_SUBTAG, LegacyLangSubtag)                                \
+  _(IC_STUB_TOO_LARGE, ICStubTooLarge)                                   \
+  _(IC_STUB_OOM, ICStubOOM)                                              \
+  _(DATEPARSE, DateParse)                                                \
+  _(DATEPARSE_IMPL_DEF, DateParseImplDef)                                \
+  _(OPTIMIZE_ARRAY_SPECIES_FUSE, OptimizeArraySpeciesFuse)               \
+  _(OPTIMIZE_PROMISE_LOOKUP_FUSE, OptimizePromiseLookupFuse)             \
+  _(SUPER_CALL_IN_NESTED_CLASS_COMPUTED_KEY,                             \
+    SuperCallInNestedClassComputedKey)                                   \
+  _(SUPER_CALL_IN_NESTED_CLASS_HERITAGE, SuperCallInNestedClassHeritage) \
+  _(SUPER_CALL_IN_EVAL_IN_NESTED_CLASS_COMPUTED_KEY,                     \
+    SuperCallInEvalInNestedClassComputedKey)
 
 /*
  * Use counter names passed to the accumulate use counter callback.

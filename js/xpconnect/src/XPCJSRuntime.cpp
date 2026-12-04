@@ -3027,6 +3027,11 @@ static void SetUseCounterCallback(JSObject* obj, JSUseCounter counter) {
       SetUseCounter(obj,
                     eUseCounter_custom_JS_super_call_in_nested_class_heritage);
       return;
+    case JSUseCounter::SUPER_CALL_IN_EVAL_IN_NESTED_CLASS_COMPUTED_KEY:
+      SetUseCounter(
+          obj,
+          eUseCounter_custom_JS_super_call_in_eval_in_nested_class_computed_key);
+      return;
     case JSUseCounter::COUNT:
       break;
   }

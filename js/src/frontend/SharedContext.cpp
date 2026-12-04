@@ -41,6 +41,7 @@ SharedContext::SharedContext(FrontendContext* fc, Kind kind,
       inClass_(false),
       inNestedClassBody_(false),
       inNestedClassHeritage_(false),
+      evalSuperCallInNestedClassBody_(false),
       localStrict(false),
       hasExplicitUseStrict_(false),
       isScriptExtraFieldCopiedToStencil(false),
@@ -100,6 +101,8 @@ EvalSharedContext::EvalSharedContext(FrontendContext* fc,
   allowSuperCall_ = compilationState.scopeContext.allowSuperCall;
   allowArguments_ = compilationState.scopeContext.allowArguments;
   thisBinding_ = compilationState.scopeContext.thisBinding;
+  evalSuperCallInNestedClassBody_ =
+      compilationState.scopeContext.superCallInNestedClassBody;
   inWith_ = compilationState.scopeContext.inWith;
 }
 
@@ -165,6 +168,7 @@ void FunctionBox::initWithEnclosingParseContext(ParseContext* enclosing,
     thisBinding_ = sc->thisBinding();
     inNestedClassBody_ = enclosing->isInNestedClassBody();
     inNestedClassHeritage_ = enclosing->isInNestedClassHeritage();
+    evalSuperCallInNestedClassBody_ = sc->evalSuperCallInNestedClassBody();
   } else {
     if (IsConstructorKind(kind)) {
       // Record this function into the enclosing class statement so that

@@ -169,6 +169,11 @@ class SharedContext {
   // defined within the nearest enclosing non-arrow function or script.
   bool inNestedClassHeritage_ : 1;
 
+  // For eval and arrow functions, whether super() calls refer to a derived
+  // class constructor outside the compilation, through the body of a class
+  // nested in that constructor.
+  bool evalSuperCallInNestedClassBody_ : 1;
+
   // See `strict()` below.
   bool localStrict : 1;
 
@@ -263,6 +268,9 @@ class SharedContext {
   bool inClass() const { return inClass_; }
   bool inNestedClassBody() const { return inNestedClassBody_; }
   bool inNestedClassHeritage() const { return inNestedClassHeritage_; }
+  bool evalSuperCallInNestedClassBody() const {
+    return evalSuperCallInNestedClassBody_;
+  }
 
   bool hasExplicitUseStrict() const { return hasExplicitUseStrict_; }
   void setExplicitUseStrict() { hasExplicitUseStrict_ = true; }

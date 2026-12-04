@@ -108,8 +108,8 @@ use.counter:
     send_in_pings:
       - use-counters
 
-# Total of 2706 use counter metrics (excludes denominators).
-# Total of 446 'page' use counters.
+# Total of 2708 use counter metrics (excludes denominators).
+# Total of 447 'page' use counters.
 use.counter.page:
   svgsvgelement_getelementbyid:
     type: counter
@@ -693,6 +693,23 @@ use.counter.page:
     type: counter
     description: >
       Whether a page contains super() in the extends clause of a class nested in a derived class constructor.
+      Compare against `use.counter.top_level_content_documents_destroyed`
+      to calculate the rate.
+    bugs:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=1852098
+    data_reviews:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=1852098
+    notification_emails:
+      - dom-core@mozilla.com
+      - emilio@mozilla.com
+    expires: never
+    send_in_pings:
+      - use-counters
+
+  js_super_call_in_eval_in_nested_class_computed_key:
+    type: counter
+    description: >
+      Whether a page contains super() in a direct eval in the computed property name of a class nested in a derived class constructor.
       Compare against `use.counter.top_level_content_documents_destroyed`
       to calculate the rate.
     bugs:
@@ -7693,7 +7710,7 @@ use.counter.page:
     send_in_pings:
       - use-counters
 
-# Total of 446 'document' use counters.
+# Total of 447 'document' use counters.
 use.counter.doc:
   svgsvgelement_getelementbyid:
     type: counter
@@ -8277,6 +8294,23 @@ use.counter.doc:
     type: counter
     description: >
       Whether a document contains super() in the extends clause of a class nested in a derived class constructor.
+      Compare against `use.counter.content_documents_destroyed`
+      to calculate the rate.
+    bugs:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=1852098
+    data_reviews:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=1852098
+    notification_emails:
+      - dom-core@mozilla.com
+      - emilio@mozilla.com
+    expires: never
+    send_in_pings:
+      - use-counters
+
+  js_super_call_in_eval_in_nested_class_computed_key:
+    type: counter
+    description: >
+      Whether a document contains super() in a direct eval in the computed property name of a class nested in a derived class constructor.
       Compare against `use.counter.content_documents_destroyed`
       to calculate the rate.
     bugs:

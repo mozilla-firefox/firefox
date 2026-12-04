@@ -515,7 +515,12 @@ bool ScopeContext::init(FrontendContext* fc, CompilationInput& input,
 
 void ScopeContext::computeThisEnvironment(const InputScope& enclosingScope) {
   uint32_t envCount = 0;
+  bool sawClassBody = false;
   for (InputScopeIter si(enclosingScope); si; si++) {
+    if (si.kind() == ScopeKind::ClassBody) {
+      sawClassBody = true;
+    }
+
     if (si.kind() == ScopeKind::Function) {
       // Arrow function inherit the "this" environment of the enclosing script,
       // so continue ignore them.
@@ -541,6 +546,7 @@ void ScopeContext::computeThisEnvironment(const InputScope& enclosingScope) {
 
         if (si.scope().isDerivedClassConstructor()) {
           allowSuperCall = true;
+          superCallInNestedClassBody = sawClassBody;
         }
 
         // Found the effective "this" environment, so stop.
