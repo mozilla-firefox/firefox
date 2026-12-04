@@ -8,7 +8,7 @@
 # documentation and how to modify this file.
 repo: mozilla-central
 created_at: '2021-10-14T12:50:40.073465'
-updated_at: '2026-12-03T23:03:05.485540+00:00'
+updated_at: '2026-12-04T16:46:43.733638+00:00'
 export:
   path: ./docs/mots/index.md
   format: md
@@ -1651,6 +1651,11 @@ modules:
           and releases; as well as Docker and VM images used to execute those tasks.
         includes:
           - taskcluster
+        excludes:
+          - taskcluster/kinds/fetch/toolchain*.yml
+          - taskcluster/kinds/toolchain/**/*
+          - taskcluster/scripts/misc/build-*.sh
+          - taskcluster/scripts/misc/repack-*
         meta:
           components:
             - Firefox Build System::Task Configuration
@@ -1671,6 +1676,26 @@ modules:
           - *jlorenzo
           - *jmaher
         machine_name: core_build_config_taskgraph
+
+      - name: 'Core: Build Config - Toolchains'
+        description: Toolchain build and fetch tasks, used in CI and installed locally
+          by `mach bootstrap`.
+        includes:
+          - taskcluster/kinds/fetch/toolchain*.yml
+          - taskcluster/kinds/toolchain/**/*
+          - taskcluster/scripts/misc/build-*.sh
+          - taskcluster/scripts/misc/repack-*
+        meta:
+          group: dev-builds
+          components:
+            - Firefox Build System::Toolchains
+          review_group: firefox-build-system-reviewers
+        owners:
+          - *glandium
+        peers:
+          - *ahochheiden
+          - *sergesanspaille
+        machine_name: core_build_config_toolchains
     machine_name: core_build_config
 
   - name: 'Core: Canvas (Graphics submodule)'
@@ -5356,5 +5381,5 @@ modules:
         - Ryan Tilder
       group: dev-platform
 hashes:
-  config: e14b7942d85f41b5f43afa6c2db263a5a7c4e7eb
-  export: f8357a12d8c1cc6d5c7258a8ba84b324c42d6c65
+  config: 39d7dea5400ca01f948f428649aeb12aad2ca21f
+  export: 24f9f8dc84dc2cfd2846eba71f5ee42e0658fd15
