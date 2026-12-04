@@ -536,8 +536,11 @@ export class SidebarHistory extends SidebarPage {
   }
 
   #historyCardsTemplate() {
-    const { historyVisits } = this.controller;
-    switch (this.controller.sortOption) {
+    const {
+      historyVisits,
+      historyCache: { sortOption },
+    } = this.controller;
+    switch (sortOption) {
       case "date": {
         return historyVisits.map((dateCardEntry, i) => {
           const template = this.#dateCardTemplate(
@@ -553,11 +556,18 @@ export class SidebarHistory extends SidebarPage {
         });
       }
       case "site":
-        return historyVisits.map(({ domain, items }, i) =>
-          this.#siteCardTemplate(domain, i, items, {
-            setSize: historyVisits.length,
-          })
-        );
+        return historyVisits.map((siteCardEntry, i) => {
+          const template = this.#siteCardTemplate(
+            siteCardEntry.domain,
+            i,
+            siteCardEntry.items,
+            {
+              setSize: historyVisits.length,
+              siteCardEntry,
+            }
+          );
+          return keyed(siteCardEntry.container, template);
+        });
       case "datesite":
         return historyVisits.map(({ l10nId, items }, i) =>
           this.#dateCardTemplate(l10nId, i, items, {
@@ -624,7 +634,7 @@ export class SidebarHistory extends SidebarPage {
     domain,
     index,
     items,
-    { isDateSite = false, isLastCard = false, setSize }
+    { isDateSite = false, isLastCard = false, setSize, siteCardEntry }
   ) {
     return html` <moz-card
       class=${classMap({
@@ -637,11 +647,11 @@ export class SidebarHistory extends SidebarPage {
       aria-level=${isDateSite ? 2 : 1}
       aria-posinset=${index + 1}
       aria-setsize=${setSize}
-      ?expanded=${!isDateSite}
+      ?expanded=${!isDateSite && !siteCardEntry?.container}
       .historyItems=${items}
       heading=${domain}
       @keydown=${this.keydownHandler}
-      @toggle=${this.#onCardToggle}
+      @toggle=${event => this.#onCardToggle(event, siteCardEntry)}
       data-l10n-id=${domain ? nothing : "sidebar-history-site-localhost"}
       data-l10n-attrs=${domain ? nothing : "heading"}
     >
@@ -651,10 +661,10 @@ export class SidebarHistory extends SidebarPage {
     </moz-card>`;
   }
 
-  #onCardToggle(event, dateCardEntry) {
-    if (dateCardEntry?.container) {
+  #onCardToggle(event, cardEntry) {
+    if (cardEntry?.container) {
       this.controller.toggleContainerExpanded(
-        dateCardEntry,
+        cardEntry,
         event.currentTarget.expanded
       );
     }

@@ -101,27 +101,70 @@ add_task(async function test_container_rows_and_badge() {
     !findRow(rows, DEFAULT_URL, 0).containerObj,
     "The default row has no container."
   );
+
+  SidebarTestUtils.closePanel(window);
 });
 
-add_task(async function test_container_rows_with_all_history() {
+async function test_container_rows_with_all_history(sortOption) {
   await SpecialPowers.pushPrefEnv({
-    set: [["sidebar.history.showAllHistory", true]],
+    set: [
+      ["sidebar.history.showAllHistory", true],
+      ["sidebar.history.sortOption", sortOption],
+    ],
   });
-  const { component } = await showHistorySidebar();
-  await component.controller.updateCache();
-  const { rows } = await getHistoryRows(3);
+  const { component, contentWindow } = await showHistorySidebar();
+  let card;
+  switch (sortOption) {
+    case "date":
+      card = component.cards[0];
+      break;
+    case "site":
+      card = [...component.cards].find(
+        ({ heading }) => heading === new URL(CONTAINER_URL).hostname
+      );
+      break;
+  }
+  Assert.ok(card, `Found the ${sortOption} card that contains the visits.`);
+  if (!card.expanded) {
+    const expanded = BrowserTestUtils.waitForEvent(card, "toggle");
+    EventUtils.synthesizeMouseAtCenter(card.summaryEl, {}, contentWindow);
+    await expanded;
+  }
+  const list = card.querySelector("sidebar-tab-list");
+  const rows = await BrowserTestUtils.waitForMutationCondition(
+    list.shadowRoot,
+    { childList: true, subtree: true },
+    () => {
+      const containerRows = [...list.rowEls].filter(
+        ({ url }) => url === CONTAINER_URL
+      );
+      return containerRows.length ? containerRows : null;
+    },
+    { msg: "Rows are rendered." }
+  );
 
+  Assert.deepEqual(
+    rows.map(({ userContextId }) => userContextId).sort(),
+    [0, CONTAINER_ID],
+    `The ${sortOption} card has one row for each context.`
+  );
   const containerRow = findRow(rows, CONTAINER_URL, CONTAINER_ID);
-  ok(containerRow, "The container visit has its own row.");
-  ok(findRow(rows, CONTAINER_URL, 0), "The default visit has its own row.");
   is(
     containerRow.containerObj?.userContextId,
     CONTAINER_ID,
     "The container row knows its container."
   );
 
+  SidebarTestUtils.closePanel(window);
   await SpecialPowers.popPrefEnv();
-  await component.controller.updateCache();
+}
+
+add_task(async function test_container_rows_with_all_history_by_date() {
+  await test_container_rows_with_all_history("date");
+});
+
+add_task(async function test_container_rows_with_all_history_by_site() {
+  await test_container_rows_with_all_history("site");
 });
 
 add_task(async function test_open_container_row_in_new_tab() {

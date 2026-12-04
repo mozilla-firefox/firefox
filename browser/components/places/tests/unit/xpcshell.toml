@@ -13,6 +13,8 @@ support-files = [
 
 ["test_HistoryDateContainer.js"]
 
+["test_HistorySiteContainer.js"]
+
 ["test_PUIU_batchUpdatesForNode.js"]
 
 ["test_PUIU_setCharsetForPage.js"]
