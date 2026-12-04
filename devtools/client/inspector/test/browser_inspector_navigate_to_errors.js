@@ -60,6 +60,19 @@ add_task(async function () {
   const bodyNode2 = await getNodeFront("body", inspector);
   ok(bodyNode2, "Inspector still works after navigating to another error page");
 
+  const { targetCommand } = inspector.commands;
+  const { watcherFront } = targetCommand;
+  const errorPageTargetActorID = targetCommand.targetFront.actorID;
+  const onErrorPageTargetDestroyed = new Promise(resolve => {
+    const onTargetDestroyedForm = form => {
+      if (form.actor == errorPageTargetActorID) {
+        watcherFront.off("target-destroyed-form", onTargetDestroyedForm);
+        resolve();
+      }
+    };
+    watcherFront.on("target-destroyed-form", onTargetDestroyedForm);
+  });
+
   info("Navigate to a valid url");
   await navigateTo(TEST_URL_4);
 
@@ -68,4 +81,8 @@ add_task(async function () {
     "test-doc-4",
     "Inspector really inspects the valid url"
   );
+
+  // Closing the toolbox before the server destroys the error page target leaks it.
+  info("Wait for the error page target to be destroyed on the server");
+  await onErrorPageTargetDestroyed;
 });
