@@ -90,6 +90,12 @@ At the end, we're capable of transforming JSON notation into CSS:
 
 Neat!
 
+## Motion previews
+
+Motion previews stay still until you press **Run all** in the Motion table.
+Each visible preview moves out and back once. Press **Run all** again to
+restart the previews that match the current filters.
+
 ## Testing
 
 We have basic tests in place to ensure that our built CSS files stay up to date

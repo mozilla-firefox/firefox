@@ -6,17 +6,28 @@ import {
   html,
   LitElement,
   classMap,
+  keyed,
   styleMap,
 } from "chrome://global/content/vendor/lit.all.mjs";
+import { MozLitElement } from "chrome://global/content/lit-utils.mjs";
 import { tokensTable, variableLookupTable } from "../dist/tokens-table.mjs";
 import styles from "./tokens-table.css";
 
+// eslint-disable-next-line import-x/no-unassigned-import
+import "chrome://global/content/elements/moz-button.mjs";
+
 export default {
   title: "Docs/Tokens Table",
+  component: "tokens-table",
   parameters: {
     options: {
       showPanel: false,
     },
+    fluent: `
+motion-tokens-run-all =
+  .label = Run all
+  .aria-label = Run all visible motion token animations
+`,
   },
 };
 
@@ -60,7 +71,7 @@ const THEMED_TABLES = [
 /**
  *
  */
-class TablesPage extends LitElement {
+class TablesPage extends MozLitElement {
   #query = "";
 
   static properties = {
@@ -268,6 +279,15 @@ class TokensTable extends LitElement {
     return this;
   }
 
+  runAllMotionPreviews() {
+    for (let animation of this.querySelector("tbody").getAnimations({
+      subtree: true,
+    })) {
+      animation.currentTime = 0;
+      animation.play();
+    }
+  }
+
   getDisplayValues(theme, token) {
     let value = this.getResolvedValue(theme, token);
     let raw = this.getRawValue(theme, value);
@@ -432,28 +452,32 @@ class TokensTable extends LitElement {
   motionTemplate(_, value, tokenName) {
     // The category holds durations, easing curves and the transforms panels
     // animate from, which preview as different parts of the same animation.
+    let animatedPreview;
     if (tokenName.includes("scale") || tokenName.includes("translate")) {
       let transform = tokenName.includes("scale")
         ? `scale(${value})`
         : `translateY(${value})`;
-      return html`
-        <div class="motion-preview">
-          <div
-            class="surface"
-            style=${styleMap({ "--motion-preview-transform": transform })}
-          ></div>
-        </div>
+      animatedPreview = html`
+        <div
+          class="surface"
+          style=${styleMap({ "--motion-preview-transform": transform })}
+        ></div>
+      `;
+    } else {
+      let property = /^[\d.]+m?s$/.test(value)
+        ? "animation-duration"
+        : "animation-timing-function";
+      animatedPreview = html`
+        <div class="item" style=${styleMap({ [property]: value })}></div>
       `;
     }
 
-    let property = /^[\d.]+m?s$/.test(value)
-      ? "animation-duration"
-      : "animation-timing-function";
-    return html`
-      <div class="motion-preview">
-        <div class="item" style=${styleMap({ [property]: value })}></div>
-      </div>
-    `;
+    return keyed(
+      `${this.surface}:${tokenName}:${value}`,
+      html`<div class="motion-preview" aria-hidden="true">
+        ${animatedPreview}
+      </div>`
+    );
   }
 
   paddingTemplate(_, value) {
@@ -517,11 +541,23 @@ class TokensTable extends LitElement {
 
   render() {
     let themedTable = THEMED_TABLES.includes(this.name);
+    let isMotionTable = this.name == "motion";
     return html`
       <details class="table-wrapper" open="">
         <summary class="table-heading">
           <h3>${this.name}</h3>
         </summary>
+        ${isMotionTable
+          ? html`
+              <div class="motion-controls">
+                <moz-button
+                  data-l10n-id="motion-tokens-run-all"
+                  data-l10n-attrs="label,aria-label"
+                  @click=${this.runAllMotionPreviews}
+                ></moz-button>
+              </div>
+            `
+          : ""}
         <table>
           <thead>
             <tr>

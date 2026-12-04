@@ -329,6 +329,7 @@ td:first-of-type {
 
 .motion-preview {
   display: flex;
+  align-self: start;
   align-items: center;
   height: 50px;
   width: 75%;
@@ -341,7 +342,8 @@ td:first-of-type {
     width: var(--size-item-small);
     background-color: var(--background-color-padding-demo);
     border-radius: var(--border-radius-circle);
-    animation: motion-preview-slide 1.5s infinite alternate;
+    /* Keep finished animations available for replay. */
+    animation: motion-preview-slide 1.5s 2 alternate forwards paused;
   }
 }
 
@@ -358,19 +360,12 @@ td:first-of-type {
   width: 100%;
   background-color: var(--background-color-padding-demo);
   border-radius: var(--border-radius-small);
-  animation: motion-preview-transform 1.5s infinite alternate;
+  animation: motion-preview-transform 1.5s 2 alternate forwards paused;
 }
 
 @keyframes motion-preview-transform {
   to {
     transform: var(--motion-preview-transform);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .motion-preview .item,
-  .motion-preview .surface {
-    animation: none;
   }
 }
 
