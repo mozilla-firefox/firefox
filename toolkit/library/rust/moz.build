@@ -61,6 +61,7 @@ if not CONFIG["MOZ_CODE_COVERAGE"]:
         "dom_fragmentdirectives",
         "dom_speculationrules",
         "lockstore_rs",
+        "neqo_glue",
         "style",
         "stylo_tests",
     ]

@@ -1381,10 +1381,7 @@ nsresult Http3Session::ProcessOutput(nsIUDPSocket* socket) {
           self->mLastWriteTime = PR_IntervalNow();
           return NS_OK;
         },
-        [](void* aContext, uint64_t timeout) {
-          Http3Session* self = (Http3Session*)aContext;
-          self->SetupTimer(timeout);
-        });
+        SetupTimerCallback);
     mSocket = nullptr;
     if (NS_SUCCEEDED(rv)) {
       NotifyOutgoingDatagramProgress();
@@ -1394,11 +1391,7 @@ nsresult Http3Session::ProcessOutput(nsIUDPSocket* socket) {
 
   // Not using NSPR.
 
-  auto rv = mHttp3Connection->ProcessOutputAndSend(
-      this, [](void* aContext, uint64_t timeout) {
-        Http3Session* self = (Http3Session*)aContext;
-        self->SetupTimer(timeout);
-      });
+  auto rv = mHttp3Connection->ProcessOutputAndSend(this, SetupTimerCallback);
   if (rv.result == NS_BASE_STREAM_WOULD_BLOCK) {
     // The OS buffer was full. Tell the UDP socket to poll for
     // write-availability.
@@ -1501,13 +1494,22 @@ Http3Session::OnQuicTimeout::GetName(nsACString& aName) {
   return NS_OK;
 }
 
-void Http3Session::SetupTimer(uint64_t aTimeout) {
+// static
+void Http3Session::SetupTimerCallback(void* aContext, uint64_t aTimeoutUs) {
+  static_cast<Http3Session*>(aContext)->SetupTimer(aTimeoutUs);
+}
+
+void Http3Session::SetupTimer(uint64_t aTimeoutUs) {
   MOZ_ASSERT(OnSocketThread(), "not on socket thread");
   // UINT64_MAX indicated a no-op from neqo, which only happens when a
   // connection is in or going to be Closed state.
-  if (aTimeout == UINT64_MAX) {
+  if (aTimeoutUs == UINT64_MAX) {
     return;
   }
+
+  TimeStamp now = TimeStamp::Now();
+  TimeDuration timeout =
+      TimeDuration::FromMicroseconds(static_cast<double>(aTimeoutUs));
 
   // If we're in ZERORTT state, ensure the timeout doesn't exceed the
   // 0-RTT timeout to prevent the session from being closed later than expected.
@@ -1515,25 +1517,24 @@ void Http3Session::SetupTimer(uint64_t aTimeout) {
     MOZ_ASSERT(mZeroRttStarted);
     uint32_t zeroRttTimeout = StaticPrefs::network_http_http3_0rtt_timeout();
     if (zeroRttTimeout > 0) {
-      TimeDuration elapsed = TimeStamp::Now() - mZeroRttStarted;
-      uint64_t remainingMs =
-          static_cast<uint64_t>(zeroRttTimeout - elapsed.ToMilliseconds());
+      TimeDuration remaining = TimeDuration::FromMilliseconds(zeroRttTimeout) -
+                               (now - mZeroRttStarted);
 
-      if (elapsed.ToMilliseconds() < zeroRttTimeout && aTimeout > remainingMs) {
-        LOG3(("Http3Session::SetupTimer capping timeout from %" PRIu64
-              "ms to %" PRIu64 "ms (0-RTT timeout remaining) [this=%p].",
-              aTimeout, remainingMs, this));
-        aTimeout = remainingMs;
+      if (remaining > TimeDuration() && timeout > remaining) {
+        LOG3(
+            ("Http3Session::SetupTimer capping timeout from %.0fus to %.0fus "
+             "(0-RTT timeout remaining) [this=%p].",
+             timeout.ToMicroseconds(), remaining.ToMicroseconds(), this));
+        timeout = remaining;
       }
     }
   }
 
-  LOG3(
-      ("Http3Session::SetupTimer to %" PRIu64 "ms [this=%p].", aTimeout, this));
+  LOG3(("Http3Session::SetupTimer to %.0fus [this=%p].",
+        timeout.ToMicroseconds(), this));
 
   // Remember the time when the timer should trigger.
-  mTimerShouldTrigger =
-      TimeStamp::Now() + TimeDuration::FromMilliseconds(aTimeout);
+  mTimerShouldTrigger = now + timeout;
 
   if (!mTimerCallback) {
     // We can keep the same callback object for all our lifetime.
@@ -1545,8 +1546,13 @@ void Http3Session::SetupTimer(uint64_t aTimeout) {
     mTimer = NS_NewTimer();
   }
 
-  DebugOnly<nsresult> rv = mTimer->InitWithCallback(mTimerCallback, aTimeout,
-                                                    nsITimer::TYPE_ONE_SHOT);
+  // The timer thread fires timers up to this early.
+  uint32_t earlyUs = 0;
+  (void)mTimer->GetAllowedEarlyFiringMicroseconds(&earlyUs);
+
+  DebugOnly<nsresult> rv = mTimer->InitHighResolutionWithCallback(
+      mTimerCallback, timeout + TimeDuration::FromMicroseconds(earlyUs),
+      nsITimer::TYPE_ONE_SHOT);
   // There is no meaningful error handling we can do here. But an error here
   // should only be possible if the timer thread did already shut down.
   MOZ_ASSERT(NS_SUCCEEDED(rv));

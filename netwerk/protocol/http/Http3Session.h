@@ -405,7 +405,8 @@ class Http3Session final : public Http3SessionBase,
   nsresult ProcessTransactionRead(Http3StreamBase* stream);
   nsresult ProcessSlowConsumers();
 
-  void SetupTimer(uint64_t aTimeout);
+  void SetupTimer(uint64_t aTimeoutUs);
+  static void SetupTimerCallback(void* aContext, uint64_t aTimeoutUs);
 
   enum ResetType {
     RESET,

@@ -375,7 +375,17 @@ type SendFunc = extern "C" fn(
     size: u32,
 ) -> nsresult;
 
-type SetTimerFunc = extern "C" fn(context: *mut c_void, timeout: u64);
+type SetTimerFunc = extern "C" fn(context: *mut c_void, timeout_us: u64);
+
+/// Rounds up so the timer never fires before the deadline.
+fn callback_timeout_us(to: Duration) -> Option<u64> {
+    let to = if to.is_zero() {
+        Duration::from_millis(1)
+    } else {
+        to
+    };
+    u64::try_from(to.as_nanos().div_ceil(1_000)).ok()
+}
 
 #[cfg(unix)]
 type BorrowedSocket = std::os::fd::BorrowedFd<'static>;
@@ -1375,15 +1385,10 @@ pub extern "C" fn neqo_http3conn_process_output_and_send_use_nspr_for_io(
             None => match conn.conn.process_output(Instant::now()) {
                 Output::Datagram(dg) => datagram::Batch::from(dg),
                 Output::Callback(to) => {
-                    let timeout = if to.is_zero() {
-                        Duration::from_millis(1)
-                    } else {
-                        to
-                    };
-                    let Ok(timeout) = u64::try_from(timeout.as_millis()) else {
+                    let Some(timeout_us) = callback_timeout_us(to) else {
                         return NS_ERROR_UNEXPECTED;
                     };
-                    set_timer_func(context, timeout);
+                    set_timer_func(context, timeout_us);
                     break;
                 }
                 Output::None => {
@@ -1553,15 +1558,10 @@ pub extern "C" fn neqo_http3conn_process_output_and_send(
                 );
             }
             OutputBatch::Callback(to) => {
-                let timeout = if to.is_zero() {
-                    Duration::from_millis(1)
-                } else {
-                    to
-                };
-                let Ok(timeout) = u64::try_from(timeout.as_millis()) else {
+                let Some(timeout_us) = callback_timeout_us(to) else {
                     break NS_ERROR_UNEXPECTED;
                 };
-                set_timer_func(context, timeout);
+                set_timer_func(context, timeout_us);
                 break NS_OK;
             }
             OutputBatch::None => {
@@ -3639,5 +3639,23 @@ pub extern "C" fn neqo_glue_test_parse_headers(
             true
         }
         Err(_) => false,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::time::Duration;
+
+    use super::callback_timeout_us;
+
+    #[test]
+    fn callback_timeout_us_rounds_up() {
+        let timeout_us = |nanos| callback_timeout_us(Duration::from_nanos(nanos));
+        assert_eq!(timeout_us(0), Some(1_000));
+        assert_eq!(timeout_us(1), Some(1));
+        assert_eq!(timeout_us(999_999), Some(1_000));
+        assert_eq!(timeout_us(1_000_000), Some(1_000));
+        assert_eq!(timeout_us(1_000_001), Some(1_001));
+        assert_eq!(callback_timeout_us(Duration::MAX), None);
     }
 }
