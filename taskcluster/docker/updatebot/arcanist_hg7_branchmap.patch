@@ -1,0 +1,25 @@
+diff --git a/support/hg/arc-hg.py b/support/hg/arc-hg.py
+index bedd6ae..72cf489 100644
+--- a/support/hg/arc-hg.py
++++ b/support/hg/arc-hg.py
+@@ -191,7 +191,19 @@ def localmarkers(ui, repo):
+   all_heads = set(repo.heads())
+   current_name = repo.dirstate.branch()
+ 
+-  branch_list = repo.branchmap().iterbranches()
++  branchmap = repo.branchmap()
++  if hasattr(branchmap, 'iterbranches'):
++    branch_list = branchmap.iterbranches()
++  else:
++    # Mozilla: Mercurial 7 removed iterbranches(), so build the same
++    # (name, heads, tip, closed) tuples from what remains.
++    branch_list = [
++      (branch_name,
++       branchmap.branchheads(branch_name, closed=True),
++       branchmap.branchtip(branch_name),
++       not branchmap.hasbranch(branch_name, open_only=True))
++      for branch_name in branchmap
++    ]
+   for branch_name, branch_heads, tip_node, is_closed in branch_list:
+     for head_node in branch_heads:
+ 

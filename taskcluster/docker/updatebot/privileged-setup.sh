@@ -55,6 +55,9 @@ git apply /setup/arcanist_no_gzip.patch
 # because there is no TTY to answer on; take its default and mark them binary.
 # Also stop marking an added file as binary from failing on PHP 8.
 git apply /setup/arcanist_non_utf8_binary.patch
+# arc diff lists the repository's branches with its Mercurial extension, which
+# calls branchmap().iterbranches(); Mercurial 7 removed it.
+git apply /setup/arcanist_hg7_branchmap.patch
 ln -s /builds/worker/.mozbuild/arcanist/bin/arc /usr/local/bin/arc
 popd
 
