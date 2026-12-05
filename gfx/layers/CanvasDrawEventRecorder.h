@@ -141,9 +141,7 @@ class CanvasDrawEventRecorder final : public gfx::DrawEventRecorderPrivate,
 
   void DropFreeBuffers();
 
-  void ClearProcessedExternalSurfaces();
-
-  void ClearProcessedExternalImages();
+  void ClearProcessedExternalResources();
 
   already_AddRefed<layers::CanvasChild> GetCanvasChild() const override {
     return mHelpers->GetCanvasChild();
@@ -156,6 +154,8 @@ class CanvasDrawEventRecorder final : public gfx::DrawEventRecorderPrivate,
 
  private:
   void WriteInternalEvent(EventType aEventType);
+
+  void ClearProcessedExternalImages();
 
   void CheckAndSignalReader();
 

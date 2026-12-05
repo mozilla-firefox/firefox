@@ -121,8 +121,7 @@ int64_t CanvasDrawEventRecorder::CreateCheckpoint() {
   NS_ASSERT_OWNINGTHREAD(CanvasDrawEventRecorder);
   int64_t checkpoint = mHeader->eventCount;
   RecordEvent(RecordedCheckpoint());
-  ClearProcessedExternalSurfaces();
-  ClearProcessedExternalImages();
+  ClearProcessedExternalResources();
   return checkpoint;
 }
 
@@ -270,8 +269,7 @@ void CanvasDrawEventRecorder::DropFreeBuffers() {
     mRecycledBuffers.pop();
   }
 
-  ClearProcessedExternalSurfaces();
-  ClearProcessedExternalImages();
+  ClearProcessedExternalResources();
 }
 
 void CanvasDrawEventRecorder::IncrementEventCount() {
@@ -461,8 +459,9 @@ static void ClearProcessedEntries(Holder& aEntries, int64_t aProcessedCount) {
   }
 }
 
-void CanvasDrawEventRecorder::ClearProcessedExternalSurfaces() {
+void CanvasDrawEventRecorder::ClearProcessedExternalResources() {
   ClearProcessedEntries(mExternalSurfaces, mHeader->processedCount);
+  ClearProcessedExternalImages();
 }
 
 void CanvasDrawEventRecorder::ClearProcessedExternalImages() {

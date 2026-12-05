@@ -510,8 +510,7 @@ void CanvasChild::EndTransaction() {
   // flush our external surface/image references, to ensure they actually get
   // freed on a timely basis.
   if (mRecorder) {
-    mRecorder->ClearProcessedExternalSurfaces();
-    mRecorder->ClearProcessedExternalImages();
+    mRecorder->ClearProcessedExternalResources();
   }
 
   ++mTransactionsSinceGetDataSurface;
