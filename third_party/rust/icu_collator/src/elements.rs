@@ -514,16 +514,18 @@ impl CollationElement32 {
     }
 
     /// Extract only the first primary in the quick check after the identical
-    /// prefix. Unlike `to_primary_in_quick_check`, this method variant can
-    /// handle `Tag::Digit` if the numeric mode is not enabled. (The numeric
-    /// mode requires looking ahead.)
+    /// prefix. Unlike `to_primary_in_quick_check`, this is called after
+    /// excluding reorderables, so this one does not need to be careful about
+    /// those.
     ///
-    /// A return value of zero means no primary.
+    /// A return value of zero means no primary (including when giving up).
     #[inline(always)]
-    pub(crate) fn to_primary_in_quick_check_numeric(
+    pub(crate) fn to_primary_after_identical_prefix(
         self,
         data: &CollationData,
         numeric: bool,
+        c: char,
+        jamo: &[<u32 as AsULE>::ULE; JAMO_COUNT],
     ) -> u32 {
         let mut ce32 = self;
         loop {
@@ -535,20 +537,95 @@ impl CollationElement32 {
             if t == LONG_PRIMARY_CE32_LOW_BYTE {
                 return ce32.0 - u32::from(t);
             }
-            let tag = ce32.tag();
-            if tag == Tag::Expansion {
-                // Hiragana in `ja` tailoring
-                return data.get_primary_from_ces(ce32.index());
+            return match ce32.tag() {
+                Tag::Expansion => data.get_primary_from_ces(ce32.index()),
+                // A LongPrimary decoding to zero is possible but counts as GIGO.
+                Tag::Digit => {
+                    if !numeric {
+                        // Digit case for JetStream 3; see https://github.com/WebKit/JetStream/issues/294
+                        ce32 = data.get_ce32(ce32.index());
+                        continue;
+                    }
+                    0 // Not necessarily bad boundary, but we can't produce a concrete primary here.
+                }
+                Tag::LongSecondary | Tag::Contraction | Tag::Prefix => 0,
+                Tag::Implicit => {
+                    let hangul_offset = u32::from(c).wrapping_sub(HANGUL_S_BASE); // SIndex in the spec
+                    #[allow(clippy::indexing_slicing)] // In range by construction
+                    if hangul_offset < HANGUL_S_COUNT {
+                        // Hangul syllable
+                        // The math here comes from page 144 of Unicode 14.0
+                        let l = hangul_offset / HANGUL_N_COUNT;
+                        ce32 = CollationElement32::new_from_ule(jamo[l as usize]);
+                        continue;
+                    }
+                    let jamo_index = (c as usize).wrapping_sub(HANGUL_L_BASE as usize);
+                    if let Some(ule) = jamo.get(jamo_index) {
+                        ce32 = CollationElement32::new_from_ule(*ule);
+                        continue;
+                    }
+                    implicit_primary_from_char(c)
+                }
+                Tag::Offset => data.primary_from_offset_ce32(c, ce32),
+                Tag::Expansion32 => {
+                    ce32 = data.get_ce32(ce32.index());
+                    continue;
+                }
+                _ => {
+                    // The rest is one of 1) GIGO, 2) already excluded, or 3) not supposed to occur in ICU4X data.
+                    debug_assert!(false);
+                    0
+                }
+            };
+        }
+    }
+
+    /// Returns `false` if the first collation element that this CE32 maps to
+    /// is known to have a non-zero primary weight and `true` otherwise.
+    #[inline(always)]
+    pub(crate) fn may_start_with_primary_ignorable(self, data: &CollationData) -> bool {
+        if self == IDENTICAL_PREFIX_HANGUL_MARKER_CE32 {
+            // If `IDENTICAL_PREFIX_HANGUL_MARKER_CE32` was read from data,
+            // this is a GIGO case and we don't guarentee anything.
+            return false;
+        }
+        let mut ce32 = self;
+        loop {
+            let t = ce32.low_byte();
+            if t < SPECIAL_CE32_LOW_BYTE {
+                // Not special
+                return (ce32.0 & 0xFFFF0000) == 0;
             }
-            // Digit case for JetStream 3; see https://github.com/WebKit/JetStream/issues/294
-            if tag == Tag::Digit && !numeric {
-                ce32 = data.get_ce32(ce32.index());
-                continue;
-            }
-            return 0;
-            // Do not add support for additional tag types here
-            // without ensuring in datagen that reorderable characters
-            // don't end up with CE32s with tags that are handled here.
+            return match ce32.tag() {
+                Tag::Expansion => data.get_primary_from_ces(ce32.index()) == 0,
+                // A LongPrimary decoding to zero is possible but counts as GIGO.
+                Tag::LongPrimary => false,
+                Tag::Digit => {
+                    // In the numeric case, digits get the numeric primary,
+                    // which is non-zero in well-formed data. Bogus data can
+                    // have a zero numeric primary or map digits to
+                    // primary-ignorables in the non-numeric case, but that's
+                    // GIGO for practical purposes, and we don't guarantee
+                    // coherent behavior.
+                    false
+                }
+                Tag::LongSecondary => true,
+                // Assume that contractions and prefixes may
+                // result in a primary-ignorable.
+                Tag::Contraction | Tag::Prefix => true,
+                // Offset and Implicit are non-zero by construction even
+                // with bogus data.
+                Tag::Offset | Tag::Implicit => false,
+                Tag::Expansion32 => {
+                    ce32 = data.get_ce32(ce32.index());
+                    continue;
+                }
+                _ => {
+                    // The rest is one of 1) GIGO, 2) already excluded, or 3) not supposed to occur in ICU4X data.
+                    debug_assert!(false);
+                    true
+                }
+            };
         }
     }
 
@@ -660,6 +737,31 @@ impl Default for CollationElement32 {
     }
 }
 
+/// Compute implicit primary, never inlined.
+#[inline(never)]
+fn implicit_primary_from_char(c: char) -> u32 {
+    implicit_primary_from_char_inline(c)
+}
+
+/// Compute implicit primary, always inlined.
+#[inline(always)]
+fn implicit_primary_from_char_inline(c: char) -> u32 {
+    // Collation::unassignedPrimaryFromCodePoint
+    // Create a gap before U+0000. Use c-1 for [first unassigned].
+    let mut c_with_offset = u32::from(c) + 1;
+    // Fourth byte: 18 values, every 14th byte value (gap of 13).
+    let mut primary: u32 = 2 + (c_with_offset % 18) * 14;
+    c_with_offset /= 18;
+    // Third byte: 254 values
+    primary |= (2 + (c_with_offset % 254)) << 8;
+    c_with_offset /= 254;
+    // Second byte: 251 values 04..FE excluding the primary compression bytes.
+    primary |= (4 + (c_with_offset % 251)) << 16;
+    // One lead byte covers all code points (c < 0x1182B4 = 1*251*254*18).
+    primary |= u32::from(UNASSIGNED_IMPLICIT_BYTE) << 24;
+    primary
+}
+
 /// A collation element is a 64-bit value.
 ///
 /// Bits 63..32 are the primary weight.
@@ -688,20 +790,7 @@ impl CollationElement {
 
     #[inline(always)]
     pub fn new_implicit_from_char(c: char) -> Self {
-        // Collation::unassignedPrimaryFromCodePoint
-        // Create a gap before U+0000. Use c-1 for [first unassigned].
-        let mut c_with_offset = u32::from(c) + 1;
-        // Fourth byte: 18 values, every 14th byte value (gap of 13).
-        let mut primary: u32 = 2 + (c_with_offset % 18) * 14;
-        c_with_offset /= 18;
-        // Third byte: 254 values
-        primary |= (2 + (c_with_offset % 254)) << 8;
-        c_with_offset /= 254;
-        // Second byte: 251 values 04..FE excluding the primary compression bytes.
-        primary |= (4 + (c_with_offset % 251)) << 16;
-        // One lead byte covers all code points (c < 0x1182B4 = 1*251*254*18).
-        primary |= u32::from(UNASSIGNED_IMPLICIT_BYTE) << 24;
-        CollationElement::new_from_primary(primary)
+        CollationElement::new_from_primary(implicit_primary_from_char_inline(c))
     }
 
     #[inline(always)]

@@ -25,10 +25,9 @@ use crate::elements::HANGUL_T_COUNT;
 use crate::elements::IDENTICAL_PREFIX_HANGUL_MARKER_CE32;
 use crate::elements::NON_ROUND_TRIP_MARKER;
 use crate::elements::{
-    char_from_u32, CollationElement, CollationElements, NonPrimary, FFFD_CE32,
-    HANGUL_SYLLABLE_MARKER, HIGH_ZEROS_MASK, JAMO_COUNT, LOW_ZEROS_MASK, NO_CE, NO_CE_PRIMARY,
-    NO_CE_QUATERNARY, NO_CE_SECONDARY, NO_CE_TERTIARY, OPTIMIZED_DIACRITICS_MAX_COUNT,
-    QUATERNARY_MASK,
+    char_from_u32, CollationElement, CollationElements, NonPrimary, HANGUL_SYLLABLE_MARKER,
+    HIGH_ZEROS_MASK, JAMO_COUNT, LOW_ZEROS_MASK, NO_CE, NO_CE_PRIMARY, NO_CE_QUATERNARY,
+    NO_CE_SECONDARY, NO_CE_TERTIARY, OPTIMIZED_DIACRITICS_MAX_COUNT, QUATERNARY_MASK,
 };
 use crate::options::CollatorOptionsBitField;
 use crate::options::{
@@ -1313,6 +1312,10 @@ impl<'data> CollatorBorrowed<'data> {
         let mut left = collation_elements!(self, left_chars, numeric_primary);
         let mut right = collation_elements!(self, right_chars, numeric_primary);
 
+        #[expect(clippy::unwrap_used)] // Length validated in the constructor
+        let jamo =
+            <&[<u32 as AsULE>::ULE; JAMO_COUNT]>::try_from(self.jamo.ce32s.as_ule_slice()).unwrap();
+
         // Start identical prefix
 
         // The logic here to check whether the boundary found by skipping
@@ -1332,6 +1335,15 @@ impl<'data> CollatorBorrowed<'data> {
         // However, the values read from the normalization trie _are_ kept around,
         // since there is already a place where to put them.
 
+        // A boundary before a primary ignorable is not OK when variable
+        // characters are shifted, because the prefix may have ended with a
+        // variable character, or when the second level is backward, because
+        // the backward secondary comparison works on segments that end at
+        // non-zero primaries, and such a boundary would split a segment
+        // whose secondaries are compared from the end.
+        let primary_ignorable_after_prefix_not_ok =
+            variable_top != 0 || self.options.backward_second_level();
+
         // This loop is only broken out of as goto forward.
         #[expect(clippy::never_loop)]
         'prefix: loop {
@@ -1341,6 +1353,8 @@ impl<'data> CollatorBorrowed<'data> {
                     head_last_trie_val,
                 );
                 let mut head_last_ce32 = CollationElement32::default();
+                // This needs to be kept in sync with `head_last_ce32`.
+                let mut head_last_data = self.tailoring;
                 let mut head_last_ok = false;
                 if let Some(left_different) = left.iter_next_before_init() {
                     left.prepend_upcoming_before_init(left_different.clone());
@@ -1425,6 +1439,7 @@ impl<'data> CollatorBorrowed<'data> {
                                 head_last_c = char_from_u32(decomposition & 0x7FFF);
                             } else if decomposition == HANGUL_SYLLABLE_MARKER {
                                 head_last_ce32 = IDENTICAL_PREFIX_HANGUL_MARKER_CE32;
+                                // `head_last_data` is irrelevant
                             } else {
                                 break;
                             }
@@ -1494,8 +1509,13 @@ impl<'data> CollatorBorrowed<'data> {
                             // in which case `head_last_ce32` already is a non-default placeholder.
                             if head_last_ce32 == CollationElement32::default() {
                                 head_last_ce32 = self.tailoring.ce32_for_char(head_last_c);
+                                debug_assert_eq!(
+                                    head_last_data as *const _,
+                                    self.tailoring as *const _
+                                );
                                 if head_last_ce32 == FALLBACK_CE32 {
                                     head_last_ce32 = self.root.ce32_for_char(head_last_c);
+                                    head_last_data = self.root;
                                 }
                                 if head_last_ce32.tag_checked() == Some(Tag::Contraction)
                                     && head_last_ce32.at_least_one_suffix_contains_starter()
@@ -1521,17 +1541,37 @@ impl<'data> CollatorBorrowed<'data> {
 
                             // Now check if the ce32s we have are simple enough to
                             // make a quick decision here.
-                            let mut left_primary = left_ce32.to_primary_in_quick_check_numeric(
+                            let mut left_primary = left_ce32.to_primary_after_identical_prefix(
                                 left_data,
                                 numeric_primary.is_some(),
+                                left_c,
+                                jamo,
                             );
                             // If `left_primary` is now zero, we don't really need
                             // to extract `right_primary`, but let's avoid the branch
                             // on the likely path.
-                            let mut right_primary = right_ce32.to_primary_in_quick_check_numeric(
+                            let mut right_primary = right_ce32.to_primary_after_identical_prefix(
                                 right_data,
                                 numeric_primary.is_some(),
+                                right_c,
+                                jamo,
                             );
+
+                            // See `primary_ignorable_after_prefix_not_ok`. However, in the numeric
+                            // mode, if the tag is `Digit`, we computed the primary to zero for
+                            // `quick_primary_compare!` below and not for this check. We can assume
+                            // that digits are not primary-ignorables even though we cannot know at
+                            // this point what the concrete primary would be, because that would
+                            // require lookahead.
+                            if primary_ignorable_after_prefix_not_ok
+                                && ((left_primary == 0
+                                    && left_ce32.tag_checked() != Some(Tag::Digit))
+                                    || (right_primary == 0
+                                        && right_ce32.tag_checked() != Some(Tag::Digit)))
+                            {
+                                break;
+                            }
+
                             quick_primary_compare!(left_primary, right_primary, variable_top, self,);
 
                             if left_ce32.tag_checked() == Some(Tag::Prefix)
@@ -1568,6 +1608,8 @@ impl<'data> CollatorBorrowed<'data> {
                 }
                 let mut tail_first_c;
                 let mut tail_first_ce32;
+                // This needs to be kept in sync with `tail_first_ce32`.
+                let mut tail_first_data;
                 let mut tail_first_ok;
                 loop {
                     // Take a step back.
@@ -1576,6 +1618,7 @@ impl<'data> CollatorBorrowed<'data> {
 
                     tail_first_c = head_last_c;
                     tail_first_ce32 = head_last_ce32;
+                    tail_first_data = head_last_data;
                     tail_first_ok = head_last_ok;
 
                     let Some((head_last_c_new, decomposition)) = head_chars.next_back() else {
@@ -1589,6 +1632,7 @@ impl<'data> CollatorBorrowed<'data> {
                         decomposition,
                     );
                     head_last_ce32 = CollationElement32::default();
+                    head_last_data = self.tailoring;
                     head_last_ok = false;
 
                     if (decomposition & !(BACKWARD_COMBINING_MARKER | NON_ROUND_TRIP_MARKER)) == 0 {
@@ -1602,7 +1646,8 @@ impl<'data> CollatorBorrowed<'data> {
                         // Let's take the starter
                         head_last_c = char_from_u32(decomposition & 0x7FFF);
                     } else if decomposition == HANGUL_SYLLABLE_MARKER {
-                        head_last_ce32 = FFFD_CE32;
+                        head_last_ce32 = IDENTICAL_PREFIX_HANGUL_MARKER_CE32;
+                        // `head_last_data` is irrelevant
                     } else {
                         continue;
                     }
@@ -1614,8 +1659,10 @@ impl<'data> CollatorBorrowed<'data> {
                     // level. Now let's check its ce32 unless it's a Hangul syllable.
                     if head_last_ce32 == CollationElement32::default() {
                         head_last_ce32 = self.tailoring.ce32_for_char(head_last_c);
+                        debug_assert_eq!(head_last_data as *const _, self.tailoring as *const _);
                         if head_last_ce32 == FALLBACK_CE32 {
                             head_last_ce32 = self.root.ce32_for_char(head_last_c);
+                            head_last_data = self.root;
                         }
                         if head_last_ce32.tag_checked() == Some(Tag::Contraction)
                             && head_last_ce32.at_least_one_suffix_contains_starter()
@@ -1628,11 +1675,19 @@ impl<'data> CollatorBorrowed<'data> {
                     // trip if applicable.
                     if tail_first_ce32 == CollationElement32::default() {
                         tail_first_ce32 = self.tailoring.ce32_for_char(tail_first_c);
+                        tail_first_data = self.tailoring;
                         if tail_first_ce32 == FALLBACK_CE32 {
                             tail_first_ce32 = self.root.ce32_for_char(tail_first_c);
+                            tail_first_data = self.root;
                         }
                     } // else we already have a trie value from the previous loop iteration or we have Hangul syllable
                     if tail_first_ce32.tag_checked() == Some(Tag::Prefix) {
+                        continue;
+                    }
+                    // See `primary_ignorable_after_prefix_not_ok`.
+                    if primary_ignorable_after_prefix_not_ok
+                        && tail_first_ce32.may_start_with_primary_ignorable(tail_first_data)
+                    {
                         continue;
                     }
                     if numeric_primary.is_some()
