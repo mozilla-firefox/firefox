@@ -408,10 +408,10 @@ add_setup(async function () {
     ],
   });
 
-  // The smartbar submits a real SERP navigation whenever it resolves to the
-  // "search" action, which no amount of engine stubbing prevents. Point the
-  // default engine at a local host so a stray search can never reach the
-  // network and crash the harness (bug 2050017).
+  // Typing in the smartbar fetches suggestions from the default engine, and a
+  // submit that resolves to the "search" action loads its results page. Point
+  // the default engine at a local host so neither can reach the network and
+  // crash the harness (bug 2050017).
   await SearchTestUtils.installSearchExtension(
     {
       name: "AIWindowTestEngine",
@@ -1032,32 +1032,50 @@ async function getSmartbarContextChipLabels(browser, expectedUrl) {
  * @param {MozBrowser} browser - The browser element
  * @param {object} [options] - Options for submission
  * @param {boolean} [options.useButton=false] - If true, submit via CTA button
+ * @param {?string} [options.action="chat"] - The action to pick from the CTA
+ *   menu first, so the intent guess can't turn the submit into another one,
+ *   such as a search. Null keeps the current action, either the guess or an
+ *   earlier pick. No pick is made while the CTA shows stop.
  */
-async function submitSmartbar(browser, { useButton = false } = {}) {
-  await SpecialPowers.spawn(browser, [useButton], async clickButton => {
-    const aiWindow = content.document.querySelector("ai-window");
-    await ContentTaskUtils.waitForMutationCondition(
-      aiWindow.shadowRoot,
-      { childList: true, subtree: true },
-      () => aiWindow.shadowRoot.querySelector("#ai-window-smartbar")
-    );
-    const smartbar = aiWindow.shadowRoot.querySelector("#ai-window-smartbar");
-    if (clickButton) {
-      const inputCta = smartbar.querySelector("input-cta");
-      const mozButton = inputCta.shadowRoot.querySelector("moz-button");
-      const button = mozButton.shadowRoot.querySelector("button");
-      button.click();
-    } else {
-      const inputCta = smartbar.querySelector("input-cta");
-      await ContentTaskUtils.waitForCondition(
-        () => inputCta.getAttribute("action") !== "stop",
-        "Wait for generation to complete before submitting via Enter"
+async function submitSmartbar(
+  browser,
+  { useButton = false, action = "chat" } = {}
+) {
+  await SpecialPowers.spawn(
+    browser,
+    [useButton, action],
+    async (clickButton, pickedAction) => {
+      const aiWindow = content.document.querySelector("ai-window");
+      await ContentTaskUtils.waitForMutationCondition(
+        aiWindow.shadowRoot,
+        { childList: true, subtree: true },
+        () => aiWindow.shadowRoot.querySelector("#ai-window-smartbar")
       );
-      const inputField = smartbar.inputField;
-      inputField.focus();
-      EventUtils.synthesizeKey("KEY_Enter", {}, content);
+      const smartbar = aiWindow.shadowRoot.querySelector("#ai-window-smartbar");
+      const inputCta = smartbar.querySelector("input-cta");
+      if (!clickButton) {
+        await ContentTaskUtils.waitForCondition(
+          () => inputCta.getAttribute("action") !== "stop",
+          "Wait for generation to complete before submitting via Enter"
+        );
+      }
+      const shownAction = inputCta.getAttribute("action");
+      if (pickedAction && shownAction && shownAction != "stop") {
+        inputCta.shadowRoot
+          .querySelector(`panel-item[icon="${pickedAction}"]`)
+          .click();
+      }
+      if (clickButton) {
+        const mozButton = inputCta.shadowRoot.querySelector("moz-button");
+        const button = mozButton.shadowRoot.querySelector("button");
+        button.click();
+      } else {
+        const inputField = smartbar.inputField;
+        inputField.focus();
+        EventUtils.synthesizeKey("KEY_Enter", {}, content);
+      }
     }
-  });
+  );
 }
 
 /**

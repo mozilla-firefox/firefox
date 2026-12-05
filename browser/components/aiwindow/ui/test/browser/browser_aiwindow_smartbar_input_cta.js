@@ -124,7 +124,7 @@ add_task(async function test_search_with_locks_and_remembers_engine() {
     "Selecting a search engine should not submit on its own"
   );
 
-  await submitSmartbar(browser);
+  await submitSmartbar(browser, { action: null });
   const searchResult = await getStubOpenSERPResult(browser);
   Assert.ok(
     searchResult.called,
@@ -204,7 +204,7 @@ add_task(async function test_smartbar_resets_after_submit() {
   await typeInSmartbar(browser, "tell me about cats");
   await selectExplicitSmartbarAction(browser, "search");
   await waitForSmartbarAction(browser, "search");
-  await submitSmartbar(browser);
+  await submitSmartbar(browser, { action: null });
 
   // Submitting clears the manual lock and restores the default action, so the
   // bar guesses again from scratch.
@@ -235,7 +235,7 @@ add_task(async function test_smartbar_go_guardrail() {
     () => inputCta.hasAttribute("submit-disabled")
   );
 
-  await submitSmartbar(browser);
+  await submitSmartbar(browser, { action: null });
   const blocked = await getStubLoadURLResult(browser);
   Assert.ok(!blocked.called, "Blocked Go submission should do nothing");
 
@@ -362,7 +362,7 @@ add_task(
       await searchExtension.unload();
       extensionUnloaded = true;
 
-      await submitSmartbar(browser, { useButton: true });
+      await submitSmartbar(browser, { useButton: true, action: null });
 
       const searchResult = await getStubOpenSERPResult(browser);
       Assert.ok(

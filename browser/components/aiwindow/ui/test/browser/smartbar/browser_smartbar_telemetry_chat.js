@@ -25,7 +25,7 @@ describe("Smartbar chat telemetry", () => {
       await typeInSmartbar(browser, "tell me a joke");
       await waitForSmartbarAction(browser, "chat");
 
-      await submitSmartbar(browser);
+      await submitSmartbar(browser, { action: null });
 
       const events = Glean.smartWindow.chatSubmit.testGetValue();
       Assert.equal(events.length, 1, "Should have one chat_submit event");
@@ -65,7 +65,7 @@ describe("Smartbar chat telemetry", () => {
       await typeInSmartbar(browser, "tell me a joke");
       await waitForSmartbarAction(browser, "chat");
 
-      await submitSmartbar(browser, { useButton: true });
+      await submitSmartbar(browser, { useButton: true, action: null });
 
       const events = Glean.smartWindow.chatSubmit.testGetValue();
       Assert.equal(events.length, 1, "Should have one chat_submit event");
@@ -116,7 +116,7 @@ describe("Smartbar chat telemetry", () => {
       await selectExplicitSmartbarAction(browser, "chat");
       await waitForSmartbarAction(browser, "chat");
 
-      await submitSmartbar(browser);
+      await submitSmartbar(browser, { action: null });
 
       const events = Glean.smartWindow.chatSubmit.testGetValue();
       Assert.equal(

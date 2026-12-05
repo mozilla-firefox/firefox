@@ -241,7 +241,7 @@ add_task(async function test_blur_then_ask_button_still_asks() {
       "Blurring should not discard the query"
     );
 
-    await submitSmartbar(browser, { useButton: true });
+    await submitSmartbar(browser, { useButton: true, action: null });
     await promise;
 
     const conversation = fetchWithHistoryStub.firstCall.args[0].conversation;

@@ -354,7 +354,7 @@ add_task(async function test_slash_command_submit_does_not_navigate() {
   await stubLoadURL(sidebarBrowser, { captureURL: true });
 
   await typeInSmartbar(sidebarBrowser, "/watch watch the price");
-  await submitSmartbar(sidebarBrowser);
+  await submitSmartbar(sidebarBrowser, { action: null });
 
   const { called } = await getStubLoadURLResult(sidebarBrowser);
   Assert.ok(!called, "Submitting a '/command' does not navigate Go");

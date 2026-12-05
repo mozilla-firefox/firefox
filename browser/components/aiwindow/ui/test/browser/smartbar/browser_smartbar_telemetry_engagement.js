@@ -33,7 +33,7 @@ describe("Smartbar engagement telemetry", () => {
       sandbox.stub(openAIEngine, "build");
       await typeInSmartbar(browser, "tell me a joke");
 
-      await submitSmartbar(browser);
+      await submitSmartbar(browser, { action: null });
 
       const events = Glean.urlbar.engagement.testGetValue() ?? [];
       const smartbarEvent = events.find(e => e.extra.sap === "smartbar");
