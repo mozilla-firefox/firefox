@@ -2588,9 +2588,33 @@ class Settings(
             default = -1L,
         )
 
+    /**
+     * When the last stage of continuous onboarding via the Messaging System was completed, initial onboarding being the
+     * first stage. The next stage is due a number of local calendar days after it.
+     */
+    var continuousOnboardingLastStageCompletedTimestamp by
+        longPreference(
+            key = appContext.getPreferenceKey(R.string.pref_key_continuous_onboarding_last_stage_completed_timestamp),
+            default = -1L,
+        )
+
     /** Indicates if continuous onboarding has been completed, meaning its final day-7 stage has finished. */
     val continuousOnboardingCompleted: Boolean
         get() = seventhDayOnboardingCompletedTimestamp != -1L
+
+    // Remove with ContinuousOnboardingFeature, bug 2099181.
+    /**
+     * Indicates if continuous onboarding is driven by the Messaging System instead of `ContinuousOnboardingFeature`.
+     *
+     * Decided once, when initial onboarding completes, so users who onboarded before the switch finish their continuous
+     * onboarding with `ContinuousOnboardingFeature`.
+     */
+    var continuousOnboardingViaMessaging by
+        booleanPreference(
+            key = appContext.getPreferenceKey(R.string.pref_key_continuous_onboarding_via_messaging),
+            default = false,
+        )
+    // END
 
     /** Indicates if the migrate onboarding state feature is enabled. */
     var migrateOnboardingStateFeatureEnabled by
@@ -3162,11 +3186,12 @@ class Settings(
 
     /** Indicates if the Set as default Browser prompt should be displayed to the user. */
     fun shouldShowSetAsDefaultPrompt(
-        nimbusFeature: DefaultBrowserPrompt = FxNimbus.features.defaultBrowserPrompt.value()
+        nimbusFeature: DefaultBrowserPrompt = FxNimbus.features.defaultBrowserPrompt.value(),
+        continuousOnboardingInProgress: Boolean = continuousOnboardingFeatureEnabled && !continuousOnboardingCompleted,
     ): Boolean {
         if (!nimbusFeature.enabled) return false
 
-        if (continuousOnboardingFeatureEnabled && !continuousOnboardingCompleted) return false
+        if (continuousOnboardingInProgress) return false
 
         val now = currentTimeMillis()
 

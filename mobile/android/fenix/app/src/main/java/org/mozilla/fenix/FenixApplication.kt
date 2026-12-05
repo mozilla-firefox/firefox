@@ -815,7 +815,10 @@ open class FenixApplication : Application(), Provider, ThemeProvider, LegacyTabS
 
     @VisibleForTesting
     internal fun restoreMessaging() {
-        if (components.settings.isExperimentationEnabled) {
+        val settings = components.settings
+        // `|| continuousOnboardingViaMessaging`: once ContinuousOnboardingFeature is removed, bug 2099181, restore
+        // whenever continuous onboarding is enabled instead.
+        if (settings.isExperimentationEnabled || settings.continuousOnboardingViaMessaging) {
             components.appStore.dispatch(AppAction.MessagingAction.Restore)
         }
     }

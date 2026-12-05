@@ -93,6 +93,22 @@ features:
         description: If true, the feature is enabled.
         type: Boolean
         default: true
+      # Remove with ContinuousOnboardingFeature, bug 2099181.
+      messaging-system-enabled:
+        description: >
+          If true, continuous onboarding is driven by Nimbus Messaging messages on the `continuous_onboarding`
+          surface instead of `ContinuousOnboardingFeature`.
+          Read once, when initial onboarding completes: users who onboarded earlier keep
+          `ContinuousOnboardingFeature` until they finish.
+        type: Boolean
+        default: false
+      # END
+    # Remove with ContinuousOnboardingFeature, bug 2099181.
+    defaults:
+      - channel: developer
+        value:
+          messaging-system-enabled: true
+    # END
 
   onboarding-notification-prompt:
     description: >
@@ -107,7 +123,7 @@ features:
     defaults:
       - channel: developer
         value:
-          enabled: true
+          enabled: false
       - channel: nightly
         value:
           enabled: true

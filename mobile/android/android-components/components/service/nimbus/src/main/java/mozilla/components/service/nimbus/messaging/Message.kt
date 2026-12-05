@@ -40,6 +40,13 @@ data class Message(
     val buttonLabel: String?
         get() = data.buttonLabel
 
+    /**
+     * The deep link of the message's action, as configured in the `actions` of the messaging feature, e.g.
+     * `://turn_on_sync`. A surface can use it to tell what a message is for.
+     */
+    val actionDeepLink: String
+        get() = action
+
     val priority: Int
         get() = style.priority
 

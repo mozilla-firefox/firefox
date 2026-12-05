@@ -4,6 +4,7 @@
 
 package org.mozilla.fenix.onboarding.continuous
 
+// Remove this file with ContinuousOnboardingFeature, bug 2099181.
 /** Stages of the continuous onboarding flow. */
 enum class ContinuousOnboardingStage {
     DAY_2,
