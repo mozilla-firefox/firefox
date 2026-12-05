@@ -47,12 +47,6 @@ const BACKEND_TAGS = { "onnx-native": "NATIVE", onnx: "WASM" };
 /** The ONNX backends a pinned engine may resolve to. */
 const ONNX_BACKENDS = Object.keys(BACKEND_TAGS);
 
-/** Routes llama.cpp engines to the HWInference process when set. */
-const LLAMA_HW_INFERENCE_PREF = "browser.ml.llama.hwInference";
-
-/** Series tag for llama.cpp engines served by the HWInference process. */
-const HW_INFERENCE_TAG = "HWINF";
-
 /**
  * The run capture currently attached to MLEngine and TextGenerationEngine.
  *
@@ -78,16 +72,6 @@ function pinnedBackend() {
   }
 
   return backend;
-}
-
-/**
- * Whether the MOZ_ML_LLAMA_HWINFERENCE environment variable, which CI sets
- * per task, routes llama.cpp engines to the HWInference process.
- *
- * @returns {boolean} Whether llama.cpp engines run in HWInference.
- */
-function pinsHWInferenceProcess() {
-  return Services.env.get("MOZ_ML_LLAMA_HWINFERENCE") === "1";
 }
 
 /**
@@ -139,12 +123,17 @@ async function destroyEngines() {
 }
 
 /**
- * Samples inference-process memory until stopped.
+ * Samples the memory of the process serving the engines until stopped.
  *
  * @param {number} [intervalMs=100] - The sampling interval.
+ * @param {string} [process="inference"] - The process to sample, as named by
+ *   getInferenceProcessInfo.
  * @returns {PeakInferenceMemorySampler} The active sampler.
  */
-function startPeakInferenceMemorySampler(intervalMs = 100) {
+function startPeakInferenceMemorySampler(
+  intervalMs = 100,
+  process = "inference"
+) {
   let peakMemory = 0;
   let samplingError = null;
   let sampleChain = Promise.resolve();
@@ -157,9 +146,7 @@ function startPeakInferenceMemorySampler(intervalMs = 100) {
   const sample = () => {
     sampleChain = sampleChain
       .then(async () => {
-        const { memory } = await getInferenceProcessInfo(
-          pinsHWInferenceProcess() ? "hwInference" : "inference"
-        );
+        const { memory } = await getInferenceProcessInfo(process);
         if (Number.isFinite(memory)) {
           peakMemory = Math.max(peakMemory, memory);
         }
@@ -482,6 +469,8 @@ function startEngineRunCapture(enginesByFeatureId) {
  *   creation should be intercepted.
  * @param {boolean} [options.samplePeakMemory=false] - Whether peak memory is sampled.
  * @param {number} [options.peakMemorySampleIntervalMs=100] - Delay between memory samples.
+ * @param {string} [options.peakMemoryProcess="inference"] - The process whose
+ *   memory is sampled, as named by getInferenceProcessInfo.
  * @returns {Promise<MLPerfScenarioObservation>} The scenario and engine measurements.
  */
 async function measureScenarioInvocation(
@@ -492,6 +481,7 @@ async function measureScenarioInvocation(
     captureEngineCreation = true,
     samplePeakMemory = false,
     peakMemorySampleIntervalMs = 100,
+    peakMemoryProcess = "inference",
   } = {}
 ) {
   const enginesByFeatureId = indexEngines(engines);
@@ -519,7 +509,10 @@ async function measureScenarioInvocation(
     }
 
     sampler = samplePeakMemory
-      ? startPeakInferenceMemorySampler(peakMemorySampleIntervalMs)
+      ? startPeakInferenceMemorySampler(
+          peakMemorySampleIntervalMs,
+          peakMemoryProcess
+        )
       : null;
     measurements = await scenario(context);
   } finally {
@@ -798,23 +791,36 @@ function assertPinnedBackend(ctx, observation, backend) {
 
 /**
  * Verifies that every llama.cpp engine observed on a run was served by the
- * process MOZ_ML_LLAMA_HWINFERENCE selects.
+ * HWInference process.
  *
  * @param {MLPerfAssertions} Assert - The Mochitest assertions.
  * @param {MLPerfScenarioObservation} observation - The observed scenario.
- * @param {boolean} hwInference - Whether HWInference must serve the engines.
  * @returns {void}
  */
-function assertLlamaProcess(Assert, observation, hwInference) {
+function assertLlamaProcess(Assert, observation) {
   for (const engine of new Set(observation.engineRuns.map(run => run.engine))) {
     if (engine.pipelineOptions.backend === "llama.cpp") {
-      Assert.equal(
+      Assert.ok(
         engine instanceof TextGenerationEngine,
-        hwInference,
-        `${engine.pipelineOptions.featureId} ran in the ${hwInference ? "HWInference" : "inference"} process`
+        `${engine.pipelineOptions.featureId} ran in the HWInference process`
       );
     }
   }
+}
+
+/**
+ * Names the process whose memory represents a scenario: HWInference when it
+ * served one of the observed engines, the inference process otherwise.
+ *
+ * @param {MLPerfScenarioObservation} observation - The observed scenario.
+ * @returns {string} The process, as named by getInferenceProcessInfo.
+ */
+function servingProcess(observation) {
+  return observation.engineRuns.some(
+    run => run.engine instanceof TextGenerationEngine
+  )
+    ? "hwInference"
+    : "inference";
 }
 
 /**
@@ -895,10 +901,8 @@ function validateIterationCount(name, value) {
  * Engines must therefore be created within the measured scenario for the pin
  * to apply.
  *
- * When MOZ_ML_LLAMA_HWINFERENCE is set to "1", llama.cpp engines are served by
- * the HWInference process instead of the inference process, verified to run
- * there, and every series is suffixed with HWINF. Without it, they must run in
- * the inference process.
+ * llama.cpp engines are verified to run in the HWInference process, whose
+ * memory is then the one sampled for peak memory.
  *
  * Configured engines report creation and run time, before/after inference
  * process memory, and available generated-token measurements.
@@ -947,16 +951,6 @@ async function runPerfScenario(
     engines = pinEngineBackends(engines, backend);
   }
 
-  const hwInference = pinsHWInferenceProcess();
-  if (hwInference) {
-    ctx.info(
-      "MOZ_ML_LLAMA_HWINFERENCE routes llama.cpp to the HWInference process"
-    );
-    metricSuffix = metricSuffix
-      ? `${metricSuffix}-${HW_INFERENCE_TAG}`
-      : HW_INFERENCE_TAG;
-  }
-
   const enginesByFeatureId = validateEngineConfigs(engines);
   const journal = createJournal(ctx, metricSuffix);
 
@@ -979,7 +973,7 @@ async function runPerfScenario(
       assertPinnedBackend(ctx, observation, backend);
     }
 
-    assertLlamaProcess(ctx.Assert, observation, hwInference);
+    assertLlamaProcess(ctx.Assert, observation);
 
     return observation;
   };
@@ -1016,19 +1010,7 @@ async function runPerfScenario(
     journal.add(`${metricPrefix}-peak-memory`, observation.peakMemory);
   };
 
-  const hadHWInferencePref = Services.prefs.prefHasUserValue(
-    LLAMA_HW_INFERENCE_PREF
-  );
-  const previousHWInferencePref = Services.prefs.getBoolPref(
-    LLAMA_HW_INFERENCE_PREF,
-    false
-  );
-
   try {
-    if (hwInference) {
-      Services.prefs.setBoolPref(LLAMA_HW_INFERENCE_PREF, true);
-    }
-
     if (backend === "onnx") {
       // Engines created concurrently each download the wasm runtime into the
       // same OPFS file, and the earlier writer's snapshot is invalidated when
@@ -1108,24 +1090,14 @@ async function runPerfScenario(
           captureEngineCreation: false,
           samplePeakMemory: true,
           peakMemorySampleIntervalMs,
+          peakMemoryProcess: servingProcess(firstUse),
         }
       );
 
       addPeakMemoryMeasurement(observation);
     }
   } finally {
-    try {
-      await destroyEngines();
-    } finally {
-      if (hwInference && hadHWInferencePref) {
-        Services.prefs.setBoolPref(
-          LLAMA_HW_INFERENCE_PREF,
-          previousHWInferencePref
-        );
-      } else if (hwInference) {
-        Services.prefs.clearUserPref(LLAMA_HW_INFERENCE_PREF);
-      }
-    }
+    await destroyEngines();
   }
 
   journal.report();

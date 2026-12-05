@@ -52,7 +52,7 @@ let numEngines = 0;
 
 for (const model of [smollm2Model, qwen3Model]) {
   for (const article of articles) {
-    const perfName = `${model.perfModelId}_${article.type}${hwInferenceSuffix()}`;
+    const perfName = `${model.perfModelId}_${article.type}`;
 
     const engineId = `engine-${numEngines}`;
 
@@ -161,9 +161,7 @@ async function run_summarizer_with_perf({
   const request = {
     prompt: chatInput,
     nPredict: numNewTokens,
-    skipPrompt: false,
     stopOnEndOfGenerationTokens: false,
-    context: { swaFull: false, flashAttn: false },
   };
 
   await runMLPerfTest({
