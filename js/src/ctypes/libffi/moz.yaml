@@ -9,8 +9,8 @@ origin:
   description: A portable foreign-function interface library
   url: http://sourceware.org/libffi
 
-  release: v3.8.1 (2026-11-14T13:15:07Z).
-  revision: v3.8.1
+  release: v3.8.3 (2026-12-04T07:59:14-05:00).
+  revision: v3.8.3
 
   license: MIT
   license-file: LICENSE
@@ -42,3 +42,10 @@ vendoring:
     - LICENSE
     - README.md
     - fficonfig.h.in
+    - x86-ffi-call-int-asan.patch
+
+  stages:
+    - name: fetch
+    - name: patches
+      patches:
+        - x86-ffi-call-int-asan.patch
