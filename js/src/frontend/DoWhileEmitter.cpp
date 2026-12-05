@@ -54,7 +54,11 @@ bool DoWhileEmitter::emitCond() {
 bool DoWhileEmitter::emitEnd() {
   MOZ_ASSERT(state_ == State::Cond);
 
-  if (!loopInfo_->emitLoopEnd(bce_, JSOp::JumpIfTrue, TryNoteKind::Loop)) {
+  if (!bce_->emitJump(JSOp::JumpIfFalse, &loopInfo_->breaks)) {
+    return false;
+  }
+
+  if (!loopInfo_->emitLoopEnd(bce_, TryNoteKind::Loop)) {
     return false;
   }
 

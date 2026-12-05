@@ -217,13 +217,7 @@ static inline void SetLoopHeadDepthHint(jsbytecode* pc, unsigned loopDepth) {
 }
 
 static inline bool IsBackedgePC(jsbytecode* pc) {
-  switch (JSOp(*pc)) {
-    case JSOp::Goto:
-    case JSOp::JumpIfTrue:
-      return GET_JUMP_OFFSET(pc) < 0;
-    default:
-      return false;
-  }
+  return JSOp(*pc) == JSOp::Goto && GET_JUMP_OFFSET(pc) < 0;
 }
 
 static inline bool IsBackedgeForLoopHead(jsbytecode* pc, jsbytecode* loopHead) {

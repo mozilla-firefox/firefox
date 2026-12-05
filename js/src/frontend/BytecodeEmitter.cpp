@@ -5875,7 +5875,7 @@ bool BytecodeEmitter::emitSpread(SelfHostedIter selfHostedIter) {
       return false;
     }
 
-    if (!loopInfo.emitLoopEnd(this, JSOp::Goto, TryNoteKind::ForOf)) {
+    if (!loopInfo.emitLoopEnd(this, TryNoteKind::ForOf)) {
       //            [stack] NEXT ITER ARR I
       return false;
     }
@@ -7390,7 +7390,7 @@ bool BytecodeEmitter::emitYieldStar(ParseNode* iter) {
     //              [stack] NEXT ITER RVAL RESUMEKIND
     return false;
   }
-  if (!loopInfo.emitLoopEnd(this, JSOp::Goto, TryNoteKind::Loop)) {
+  if (!loopInfo.emitLoopEnd(this, TryNoteKind::Loop)) {
     //              [stack] NEXT ITER RVAL RESUMEKIND
     return false;
   }

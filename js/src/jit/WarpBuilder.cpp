@@ -1630,7 +1630,7 @@ bool WarpBuilder::build_LoopHead(BytecodeLocation loc) {
   //
   //    LoopHead
   //    ...
-  //    JumpIfTrue/Goto to LoopHead
+  //    Goto to LoopHead
 
   if (hasTerminatedBlock()) {
     // The whole loop is unreachable.
@@ -1713,10 +1713,6 @@ bool WarpBuilder::buildTestOp(BytecodeLocation loc) {
     }
   }
 
-  if (loc.isBackedge()) {
-    return buildTestBackedge(loc);
-  }
-
   JSOp op = loc.getOp();
   BytecodeLocation target1 = loc.next();
   BytecodeLocation target2 = loc.getJumpTarget();
@@ -1763,40 +1759,6 @@ bool WarpBuilder::buildTestOp(BytecodeLocation loc) {
 
   setTerminatedBlock();
   return true;
-}
-
-bool WarpBuilder::buildTestBackedge(BytecodeLocation loc) {
-  MOZ_ASSERT(loc.is(JSOp::JumpIfTrue));
-  MOZ_ASSERT(loopDepth() > 0);
-
-  MDefinition* value = current->pop();
-
-  BytecodeLocation loopHead = loc.getJumpTarget();
-  MOZ_ASSERT(loopHead.is(JSOp::LoopHead));
-
-  BytecodeLocation successor = loc.next();
-
-  // We can finish the loop now. Use the loophead pc instead of the current pc
-  // because the stack depth at the start of that op matches the current stack
-  // depth (after popping our operand).
-  MBasicBlock* pred = current;
-  if (!startNewBlock(current, loopHead)) {
-    return false;
-  }
-
-  MTest* test = MTest::New(alloc(), value, /* ifTrue = */ current,
-                           /* ifFalse = */ nullptr);
-  pred->end(test);
-
-  if (const auto* typesSnapshot = getOpSnapshot<WarpPolymorphicTypes>(loc)) {
-    test->setObservedTypes(typesSnapshot->list());
-  }
-
-  if (!addPendingEdge(successor, pred, MTest::FalseBranchIndex)) {
-    return false;
-  }
-
-  return buildBackedge();
 }
 
 bool WarpBuilder::build_JumpIfFalse(BytecodeLocation loc) {

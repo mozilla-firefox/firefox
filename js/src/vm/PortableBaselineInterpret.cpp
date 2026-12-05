@@ -6334,7 +6334,6 @@ PBIResult PortableBaselineInterpret(
         if (!result) {
           ADVANCE(jumpOffset);
           PREDICT_NEXT(JumpTarget);
-          PREDICT_NEXT(LoopHead);
         } else {
           ADVANCE(JSOpLength_And);
         }
@@ -6360,7 +6359,6 @@ PBIResult PortableBaselineInterpret(
         if (result) {
           ADVANCE(jumpOffset);
           PREDICT_NEXT(JumpTarget);
-          PREDICT_NEXT(LoopHead);
         } else {
           ADVANCE(JSOpLength_Or);
         }
@@ -6388,7 +6386,6 @@ PBIResult PortableBaselineInterpret(
         if (result) {
           ADVANCE(jumpOffset);
           PREDICT_NEXT(JumpTarget);
-          PREDICT_NEXT(LoopHead);
         } else {
           ADVANCE(JSOpLength_JumpIfTrue);
         }
@@ -6416,7 +6413,6 @@ PBIResult PortableBaselineInterpret(
         if (!result) {
           ADVANCE(jumpOffset);
           PREDICT_NEXT(JumpTarget);
-          PREDICT_NEXT(LoopHead);
         } else {
           ADVANCE(JSOpLength_JumpIfFalse);
         }

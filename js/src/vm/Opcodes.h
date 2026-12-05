@@ -57,8 +57,8 @@
  * `forwardOffset` or `defaultOffset` must be positive.
  *
  * Forward jumps must jump to a `JSOp::JumpTarget` instruction.  Backward jumps,
- * indicated by negative offsets, must jump to a `JSOp::LoopHead` instruction.
- * Jump offsets can't be zero.
+ * indicated by negative offsets, must be a `JSOp::Goto` to a `JSOp::LoopHead`
+ * instruction. Jump offsets can't be zero.
  *
  * Needless to say, scripts must not contain overlapping instruction sequences
  * (in the sense of <https://en.wikipedia.org/wiki/Overlapping_gene>).
@@ -2323,12 +2323,9 @@
      * If ToBoolean(`cond`) is true, jump to a 32-bit offset from the current
      * instruction.
      *
-     * `offset` may be positive or negative. This is the instruction used at the
-     * end of a do-while loop to jump back to the top.
-     *
      *   Category: Control flow
      *   Type: Jumps
-     *   Operands: int32_t offset
+     *   Operands: int32_t forwardOffset
      *   Stack: cond =>
      */ \
     MACRO(JumpIfTrue, jump_if_true, NULL, 5, 1, 0, JOF_JUMP|JOF_IC) \

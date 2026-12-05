@@ -70,7 +70,7 @@ bool WhileEmitter::emitEnd() {
     return false;
   }
 
-  if (!loopInfo_->emitLoopEnd(bce_, JSOp::Goto, TryNoteKind::Loop)) {
+  if (!loopInfo_->emitLoopEnd(bce_, TryNoteKind::Loop)) {
     return false;
   }
 
