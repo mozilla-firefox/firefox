@@ -7,6 +7,8 @@
 -->
 
 <resources>
+  <!-- Content description for the clear URL text button. -->
+  <string name="mozac_clear_button_description">পরিষ্কার</string>
   <!-- Placeholder text shown in the search bar before a user enters text for the default engine -->
   <string name="mozac_browser_toolbar_search_hint">অনুসন্ধান করুন অথবা ঠিকানা লিখুন</string>
   <!-- Contextual menu option for long pressing on the toolbar URL. Clicking it will copy the current URL -->

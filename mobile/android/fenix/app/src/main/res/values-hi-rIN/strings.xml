@@ -253,8 +253,6 @@
   <string name="resync_button_content_description">री-सिंक करें</string>
   <!-- Browser menu button that opens the find in page menu -->
   <string name="browser_menu_find_in_page">पेज में खोजें</string>
-  <!-- Browser menu button that opens the translations dialog, which has options to translate the current browser page. -->
-  <string name="browser_menu_translations">पेज का अनुवाद करें</string>
   <!-- Browser menu button that saves the current tab to a collection -->
   <string name="browser_menu_save_to_collection_2">कलेक्शन में सेव करें</string>
   <!-- Browser menu button that open a share menu to share the current site -->
@@ -295,8 +293,6 @@
   <string name="browser_close_main_menu_handlebar_content_description">मेन्यू बंद करें</string>
   <!-- Content description (not visible, used by screen readers, etc.) for the heading of the menu opened from the customize menu screen to preview pending changes. It is read before the menu items. The items are shown for preview only and do nothing when tapped. -->
   <string name="browser_menu_preview_heading_content_description">मेन्यू का प्रीव्यू। यहां आइटम चालू नहीं किए जा सकते।</string>
-  <!-- Content description (not visible, for screen readers etc.) for main menu navigation header. -->
-  <string name="browser_main_menu_content_description_navigation_header">नेविगेशन</string>
   <!-- Content description (not visible, for screen readers etc.) for bottom sheet handlebar custom tab menu. -->
   <string name="browser_custom_tab_menu_handlebar_content_description">कस्टम टैब मेन्यू शीट को बंद करें</string>
   <!-- URL bar indicator shown on a cached version of the website, when the tab is reloading, but the content is not live yet -->
@@ -315,10 +311,6 @@
   <string name="browser_menu_translate_page_2">पेज का अनुवाद करें</string>
   <!-- Browser menu label for navigating to the summarization feature, which provides site summarization for the current visited page -->
   <string name="browser_menu_summarize_page">पेज का सारांश बनाएं</string>
-  <!-- Browser menu badge text for summarization feature -->
-  <string name="browser_menu_summarize_page_badge">नया</string>
-  <!-- Browser menu badge text for new, highlighted feature -->
-  <string name="browser_menu_page_badge_text">नया</string>
   <!-- Browser menu label for navigating to the Web Compat Reporter feature, which provides users the ability to send bug reports for broken sites. -->
   <string name="browser_menu_webcompat_reporter_2">खराब साइट की रिपोर्ट करें</string>
   <!-- Browser menu label for adding a tab to a tab group -->
@@ -341,8 +333,6 @@
   <string name="browser_menu_default_banner_title">%1$s को अपना डिफ़ॉल्ट बनाएं</string>
   <!-- Label text within the set as default banner -->
   <string name="browser_menu_default_banner_subtitle_2">तेज़, प्राइवेट और खास आपके लिए बनाया गया।</string>
-  <!-- Content description (not visible, for screen readers etc.) for recommended extensions in main menu -->
-  <string name="browser_menu_recommended_extensions_content_description">और जानकारी</string>
   <!--
     Extensions management fragment
 
@@ -755,8 +745,6 @@
   <string name="preferences_search_engines">सर्च इंजन</string>
   <!-- Settings item that adds the Firefox search widget to the device's home screen (tapping it opens the confirmation dialogue) -->
   <string name="preferences_search_widget_in_home_screen">होम स्क्रीन पर सर्च विजेट जोड़ें</string>
-  <!-- Settings item to add a search widget on the device's homescreen. -->
-  <string name="preferences_add_search_widget_from_settings">होम स्क्रीन विजेट</string>
   <!-- Preference for settings related to Search engines suggestions -->
   <string name="preferences_search_engines_suggestions">सर्च इंजन से सुझाव पाएं</string>
   <!-- Preference Category for settings related to Search address bar -->
@@ -1189,8 +1177,6 @@
   <string name="preferences_enable_sync_summary_sync_enabled">आपके डेटा का बैकअप लिया गया है और यह सिंक किए गए डिवाइसों पर उपलब्ध है।</string>
   <!-- Preference summary for the toggle that turns sync on or off for the device, shown when sync is off. It explains where synced data comes from. -->
   <string name="preferences_enable_sync_summary_sync_disabled_2">आपके अकाउंट में सेव किया गया डेटा इस्तेमाल किया जा रहा है।</string>
-  <!-- Preference summary for the toggle that turns sync on or off for the device, shown when sync is off. It explains where synced data comes from. %1$s is the Firefox brand name. -->
-  <string name="preferences_enable_sync_summary_sync_disabled">आपके %1$s अकाउंट में सेव किया गया डेटा इस्तेमाल किया जा रहा है।</string>
   <!-- Summary for the sync preference category. -->
   <string name="preferences_sync_category_summary">अपने सभी कनेक्ट किए गए डिवाइसों पर सिंक होने वाली चीज़ें मैनेज करें</string>
   <!-- Summary for the sync preference category, when user has disabled all synchronisation items. -->
@@ -4554,11 +4540,7 @@
   <string name="terms_of_use_prompt_body_line_two_alternative" tools:ignore="UnusedResources">आप %1$s के बारे में और जान सकते हैं।</string>
   <!-- Link text for terms_of_use_prompt_body_line_two_alternative that links to a site with more information about the Terms of Use -->
   <string name="terms_of_use_prompt_body_line_two_alternative_link" tools:ignore="UnusedResources">यहां</string>
-  <!--
-    Sports widget
-
-    Label shown on the sports widget scoreboard when a match is currently being played live.
-  -->
+  <!-- Label shown on the sports widget scoreboard when a match is currently being played live. -->
   <string name="wrex_widget_match_live">लाइव</string>
   <!-- Label shown on the sports widget match status badge when the start of a match has been delayed. -->
   <string name="wrex_widget_match_delayed">देरी से</string>
@@ -4623,8 +4605,6 @@
   <string name="wrex_widget_error_try_refreshing">रीफ़्रेश करके देखें या बाद में फिर से चेक करें।</string>
   <!-- Sports widget error card title shown when the latest match results fail to load. -->
   <string name="wrex_widget_error_results_load_failed_title">अभी नतीजे नहीं दिखाए जा सकते</string>
-  <!-- Content description (for accessibility, not displayed) for teams which have not yet been determined in the match schedule. -->
-  <string name="wrex_widget_team_to_be_determined">टीम अभी तय नहीं हुई है</string>
   <!--
     Privacy notice homepage banner
 

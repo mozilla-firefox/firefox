@@ -192,8 +192,6 @@
   <string name="resync_button_content_description">Sincrunizza arrè</string>
   <!-- Browser menu button that opens the find in page menu -->
   <string name="browser_menu_find_in_page">Attrova nnâ pàggina</string>
-  <!-- Browser menu button that opens the translations dialog, which has options to translate the current browser page. -->
-  <string name="browser_menu_translations">Traduci pàggina</string>
   <!-- Browser menu button that saves the current tab to a collection -->
   <string name="browser_menu_save_to_collection_2">Sarba nnâ ricota</string>
   <!-- Browser menu button that open a share menu to share the current site -->
@@ -230,8 +228,6 @@
   <string name="browser_menu_passwords">Chiavi</string>
   <!-- Content description (not visible, for screen readers etc.) for the handle used to drag the main menu at the bottom of the screen. -->
   <string name="browser_close_main_menu_handlebar_content_description">Chiuji u minù</string>
-  <!-- Content description (not visible, for screen readers etc.) for main menu navigation header. -->
-  <string name="browser_main_menu_content_description_navigation_header">Navicazzioni</string>
   <!-- Content description (not visible, for screen readers etc.) for bottom sheet handlebar custom tab menu. -->
   <string name="browser_custom_tab_menu_handlebar_content_description">Chiuji u minù dâ pirsunalizzazzioni dî schedi</string>
   <!-- Browser menu label that bookmarks the currently visited page -->
@@ -260,8 +256,6 @@
   <string name="browser_menu_default_banner_title">Mposta %1$s pi app pridifinuta</string>
   <!-- Label text within the set as default banner -->
   <string name="browser_menu_default_banner_subtitle_2">Lestu, privatu, fattu pi tia.</string>
-  <!-- Content description (not visible, for screen readers etc.) for recommended extensions in main menu -->
-  <string name="browser_menu_recommended_extensions_content_description">Cchiù nfurmazzioni</string>
   <!--
     Extensions management fragment
 

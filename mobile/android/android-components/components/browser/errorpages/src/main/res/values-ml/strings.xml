@@ -9,6 +9,10 @@
 <resources>
   <!-- The button that appears at the bottom of an error page. -->
   <string name="mozac_browser_errorpages_page_refresh">വീണ്ടും ശ്രമിക്കുക</string>
+  <!-- The button on an error page that checks whether an archived copy of the unreachable page exists. -->
+  <string name="mozac_browser_errorpages_archive_check_button">കരുതിവച്ച പതിപ്പു്</string>
+  <!-- A link, shown after the archive service could not be reached, that retries the lookup. -->
+  <string name="mozac_browser_errorpages_archive_retry">വീണ്ടും ശ്രമിക്കുക.</string>
   <!-- The document title and heading of an error page shown when a website cannot be loaded for an unknown reason. -->
   <string name="mozac_browser_errorpages_generic_title">അഭ്യർത്ഥന പൂർത്തിയാക്കാൻ കഴിയില്ല</string>
   <!-- The error message shown when a website cannot be loaded for an unknown reason. -->

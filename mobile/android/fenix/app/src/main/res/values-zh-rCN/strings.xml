@@ -255,8 +255,6 @@
   <string name="resync_button_content_description">重新同步</string>
   <!-- Browser menu button that opens the find in page menu -->
   <string name="browser_menu_find_in_page">在页面中查找</string>
-  <!-- Browser menu button that opens the translations dialog, which has options to translate the current browser page. -->
-  <string name="browser_menu_translations">翻译页面</string>
   <!-- Browser menu button that saves the current tab to a collection -->
   <string name="browser_menu_save_to_collection_2">保存到收藏集</string>
   <!-- Browser menu button that open a share menu to share the current site -->
@@ -297,8 +295,6 @@
   <string name="browser_close_main_menu_handlebar_content_description">关闭菜单</string>
   <!-- Content description (not visible, used by screen readers, etc.) for the heading of the menu opened from the customize menu screen to preview pending changes. It is read before the menu items. The items are shown for preview only and do nothing when tapped. -->
   <string name="browser_menu_preview_heading_content_description">菜单预览。无法在此处使用菜单项目。</string>
-  <!-- Content description (not visible, for screen readers etc.) for main menu navigation header. -->
-  <string name="browser_main_menu_content_description_navigation_header">导航</string>
   <!-- Content description (not visible, for screen readers etc.) for bottom sheet handlebar custom tab menu. -->
   <string name="browser_custom_tab_menu_handlebar_content_description">关闭定制标签页菜单表单</string>
   <!-- URL bar indicator shown on a cached version of the website, when the tab is reloading, but the content is not live yet -->
@@ -317,10 +313,6 @@
   <string name="browser_menu_translate_page_2">翻译页面</string>
   <!-- Browser menu label for navigating to the summarization feature, which provides site summarization for the current visited page -->
   <string name="browser_menu_summarize_page">生成页面摘要</string>
-  <!-- Browser menu badge text for summarization feature -->
-  <string name="browser_menu_summarize_page_badge">新</string>
-  <!-- Browser menu badge text for new, highlighted feature -->
-  <string name="browser_menu_page_badge_text">新</string>
   <!-- Browser menu label for navigating to the Web Compat Reporter feature, which provides users the ability to send bug reports for broken sites. -->
   <string name="browser_menu_webcompat_reporter_2">反馈网站问题</string>
   <!-- Browser menu label for adding a tab to a tab group -->
@@ -343,8 +335,6 @@
   <string name="browser_menu_default_banner_title">将 %1$s 设为默认浏览器</string>
   <!-- Label text within the set as default banner -->
   <string name="browser_menu_default_banner_subtitle_2">快速、私密，专属于您。</string>
-  <!-- Content description (not visible, for screen readers etc.) for recommended extensions in main menu -->
-  <string name="browser_menu_recommended_extensions_content_description">更多信息</string>
   <!--
     Extensions management fragment
 
@@ -752,8 +742,6 @@
   <string name="preferences_search">搜索</string>
   <!-- Preference for settings related to Search engines -->
   <string name="preferences_search_engines">搜索引擎</string>
-  <!-- Settings item to add a search widget on the device's homescreen. -->
-  <string name="preferences_add_search_widget_from_settings">主屏幕小组件</string>
   <!-- Preference for settings related to Search engines suggestions -->
   <string name="preferences_search_engines_suggestions">来自搜索引擎的建议</string>
   <!-- Preference Category for settings related to Search address bar -->
@@ -1182,8 +1170,6 @@
   <string name="preferences_category_sync">同步的数据</string>
   <!-- Preference title for the toggle that allows user to turn sync on or off for the device they are on -->
   <string name="preferences_enable_sync_title">同步此设备</string>
-  <!-- Preference summary for the toggle that turns sync on or off for the device, shown when sync is off. It explains where synced data comes from. %1$s is the Firefox brand name. -->
-  <string name="preferences_enable_sync_summary_sync_disabled">使用您 %1$s 账户中保存的数据。</string>
   <!-- Summary for the sync preference category. -->
   <string name="preferences_sync_category_summary">管理需要同步到所有已连接设备上的项目</string>
   <!-- Summary for the sync preference category, when user has disabled all synchronisation items. -->
@@ -4511,11 +4497,7 @@
   <string name="terms_of_use_prompt_body_line_two_alternative" tools:ignore="UnusedResources">您可在%1$s详细了解。</string>
   <!-- Link text for terms_of_use_prompt_body_line_two_alternative that links to a site with more information about the Terms of Use -->
   <string name="terms_of_use_prompt_body_line_two_alternative_link" tools:ignore="UnusedResources">此处</string>
-  <!--
-    Sports widget
-
-    Label shown on the sports widget scoreboard when a match is currently being played live.
-  -->
+  <!-- Label shown on the sports widget scoreboard when a match is currently being played live. -->
   <string name="wrex_widget_match_live">进行中</string>
   <!-- Label shown on the sports widget match status badge when the start of a match has been delayed. -->
   <string name="wrex_widget_match_delayed">推迟</string>
@@ -4576,8 +4558,6 @@
   <string name="wrex_widget_error_try_refreshing">请尝试刷新，或稍后再来查看。</string>
   <!-- Sports widget error card title shown when the latest match results fail to load. -->
   <string name="wrex_widget_error_results_load_failed_title">暂时无法显示比赛结果</string>
-  <!-- Content description (for accessibility, not displayed) for teams which have not yet been determined in the match schedule. -->
-  <string name="wrex_widget_team_to_be_determined">球队待定</string>
   <!--
     Privacy notice homepage banner
 

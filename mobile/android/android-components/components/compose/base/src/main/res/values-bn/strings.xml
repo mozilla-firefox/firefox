@@ -7,6 +7,18 @@
 -->
 
 <resources>
+  <!--
+    TextField Design System Component
+
+    The default content description (not visible, for screen readers etc.): Eye trailing icon button in TextField used to show hidden password text.
+  -->
+  <string name="text_field_eye_trailing_icon_default_content_description">লুকানো লেখা দেখান</string>
+  <!-- The default content description (not visible, for screen readers etc.): Cross trailing icon button in TextField used to clear input. -->
+  <string name="text_field_cross_trailing_icon_default_content_description">লেখা মুছুন</string>
+  <!-- Announcement made by the screen reader when the progress bar is shown and a page is loading -->
+  <string name="mozac_compose_base_progress_loading">লোড হচ্ছে</string>
+  <!-- Content description for the dismiss icon of a Snackbar -->
+  <string name="mozac_compose_base_snackbar_dismiss_content_description">বার্তা খারিজ করুন</string>
   <!-- Content description for the close icon of a Banner -->
   <string name="mozac_compose_base_close_button_content_description">বন্ধ</string>
   <!-- Content description (not visible, for screen readers etc.): Description for the close button of a Contextual Feature Recommendation tooltip. -->

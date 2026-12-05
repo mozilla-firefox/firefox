@@ -259,8 +259,6 @@
   <string name="resync_button_content_description">Znowa synchronizować</string>
   <!-- Browser menu button that opens the find in page menu -->
   <string name="browser_menu_find_in_page">Na stronje pytać</string>
-  <!-- Browser menu button that opens the translations dialog, which has options to translate the current browser page. -->
-  <string name="browser_menu_translations">Stronu přełožić</string>
   <!-- Browser menu button that saves the current tab to a collection -->
   <string name="browser_menu_save_to_collection_2">Do zběrki składować</string>
   <!-- Browser menu button that open a share menu to share the current site -->
@@ -301,8 +299,6 @@
   <string name="browser_close_main_menu_handlebar_content_description">Meni začinić</string>
   <!-- Content description (not visible, used by screen readers, etc.) for the heading of the menu opened from the customize menu screen to preview pending changes. It is read before the menu items. The items are shown for preview only and do nothing when tapped. -->
   <string name="browser_menu_preview_heading_content_description">Přehlad menija. Zapiska dadźa so tu aktiwizować.</string>
-  <!-- Content description (not visible, for screen readers etc.) for main menu navigation header. -->
-  <string name="browser_main_menu_content_description_navigation_header">Nawigacija</string>
   <!-- Content description (not visible, for screen readers etc.) for bottom sheet handlebar custom tab menu. -->
   <string name="browser_custom_tab_menu_handlebar_content_description">Swójski meni rajtarkow začinić</string>
   <!-- URL bar indicator shown on a cached version of the website, when the tab is reloading, but the content is not live yet -->
@@ -321,10 +317,6 @@
   <string name="browser_menu_translate_page_2">Stronu přełožić</string>
   <!-- Browser menu label for navigating to the summarization feature, which provides site summarization for the current visited page -->
   <string name="browser_menu_summarize_page">Stronu zjimać</string>
-  <!-- Browser menu badge text for summarization feature -->
-  <string name="browser_menu_summarize_page_badge">Nowy</string>
-  <!-- Browser menu badge text for new, highlighted feature -->
-  <string name="browser_menu_page_badge_text">Nowy</string>
   <!-- Browser menu label for navigating to the Web Compat Reporter feature, which provides users the ability to send bug reports for broken sites. -->
   <string name="browser_menu_webcompat_reporter_2">Wobškodźene sydło zdźělić</string>
   <!-- Browser menu label for adding a tab to a tab group -->
@@ -355,8 +347,6 @@
   <string name="browser_menu_customize_banner_subtitle">Změńće porjad abo schowajće, štož njewužiwaće.</string>
   <!-- Label of the button in a banner within the menu to promote the customize menu feature. Tapping it opens the screen where the user can customize the menu. -->
   <string name="browser_menu_customize_banner_button">Meni přiměrić</string>
-  <!-- Content description (not visible, for screen readers etc.) for recommended extensions in main menu -->
-  <string name="browser_menu_recommended_extensions_content_description">Dalše informacije</string>
   <!--
     Extensions management fragment
 
@@ -771,8 +761,6 @@
   <string name="preferences_search_engines">Pytawy</string>
   <!-- Settings item that adds the Firefox search widget to the device's home screen (tapping it opens the confirmation dialogue) -->
   <string name="preferences_search_widget_in_home_screen">Startowej wobrazowce pytanski asistent přidać</string>
-  <!-- Settings item to add a search widget on the device's homescreen. -->
-  <string name="preferences_add_search_widget_from_settings">Asistent startoweje wobrazowki</string>
   <!-- Preference for settings related to Search engines suggestions -->
   <string name="preferences_search_engines_suggestions">Namjety wot pytawow</string>
   <!-- Preference Category for settings related to Search address bar -->
@@ -1215,8 +1203,6 @@
   <string name="preferences_enable_sync_summary_sync_enabled">Waše daty su so zawěsćili a su na synchronizowanych gratach k dispoziciji.</string>
   <!-- Preference summary for the toggle that turns sync on or off for the device, shown when sync is off. It explains where synced data comes from. -->
   <string name="preferences_enable_sync_summary_sync_disabled_2">Składowane daty so we wašim konće wužiwaja.</string>
-  <!-- Preference summary for the toggle that turns sync on or off for the device, shown when sync is off. It explains where synced data comes from. %1$s is the Firefox brand name. -->
-  <string name="preferences_enable_sync_summary_sync_disabled">Składowane daty z wašeho konta %1$s so wužiwaja.</string>
   <!-- Summary for the sync preference category. -->
   <string name="preferences_sync_category_summary">Rjadujće daty synchronizacijow na wšěch wašich zwjazanych gratach</string>
   <!-- Summary for the sync preference category, when user has disabled all synchronisation items. -->
@@ -4649,11 +4635,7 @@
   <string name="terms_of_use_prompt_body_line_two_alternative" tools:ignore="UnusedResources">Móžeće %1$s wjace zhonić.</string>
   <!-- Link text for terms_of_use_prompt_body_line_two_alternative that links to a site with more information about the Terms of Use -->
   <string name="terms_of_use_prompt_body_line_two_alternative_link" tools:ignore="UnusedResources">tu</string>
-  <!--
-    Sports widget
-
-    Label shown on the sports widget scoreboard when a match is currently being played live.
-  -->
+  <!-- Label shown on the sports widget scoreboard when a match is currently being played live. -->
   <string name="wrex_widget_match_live">LIVE</string>
   <!-- Label shown on the sports widget match status badge when the start of a match has been delayed. -->
   <string name="wrex_widget_match_delayed">Zapozdźeny</string>
@@ -4726,8 +4708,6 @@
   <string name="wrex_widget_error_try_refreshing">Aktualizujće abo spytajće pozdźišo hišće raz.</string>
   <!-- Sports widget error card title shown when the latest match results fail to load. -->
   <string name="wrex_widget_error_results_load_failed_title">Wuslědki tuchwilu k dispoziciji njejsu</string>
-  <!-- Content description (for accessibility, not displayed) for teams which have not yet been determined in the match schedule. -->
-  <string name="wrex_widget_team_to_be_determined">Mustwo, kotrež so ma postajić</string>
   <!--
     Privacy notice homepage banner
 

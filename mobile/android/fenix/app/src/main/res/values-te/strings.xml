@@ -108,8 +108,6 @@
   <string name="browser_menu_add_to_homescreen">ముంగిలి తెరకు చేర్చు</string>
   <!-- Browser menu button that opens the find in page menu -->
   <string name="browser_menu_find_in_page">పేజీలో వెతుకు</string>
-  <!-- Browser menu button that opens the translations dialog, which has options to translate the current browser page. -->
-  <string name="browser_menu_translations">పేజీని అనువదించు</string>
   <!-- Browser menu button that saves the current tab to a collection -->
   <string name="browser_menu_save_to_collection_2">సేకరణకు భద్రపరుచు</string>
   <!-- Browser menu button that open a share menu to share the current site -->

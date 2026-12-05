@@ -213,8 +213,6 @@
   <string name="resync_button_content_description">Tornar sincronizar</string>
   <!-- Browser menu button that opens the find in page menu -->
   <string name="browser_menu_find_in_page">Recercar dins la pagina</string>
-  <!-- Browser menu button that opens the translations dialog, which has options to translate the current browser page. -->
-  <string name="browser_menu_translations">Traduire la pagina</string>
   <!-- Browser menu button that saves the current tab to a collection -->
   <string name="browser_menu_save_to_collection_2">Salvar a la colleccion</string>
   <!-- Browser menu button that open a share menu to share the current site -->
@@ -253,8 +251,6 @@
   <string name="browser_menu_passwords">Senhals</string>
   <!-- Content description (not visible, for screen readers etc.) for the handle used to drag the main menu at the bottom of the screen. -->
   <string name="browser_close_main_menu_handlebar_content_description">Tampar lo menú</string>
-  <!-- Content description (not visible, for screen readers etc.) for main menu navigation header. -->
-  <string name="browser_main_menu_content_description_navigation_header">Navegacion</string>
   <!-- Content description (not visible, for screen readers etc.) for bottom sheet handlebar custom tab menu. -->
   <string name="browser_custom_tab_menu_handlebar_content_description">Tampar lo panèl del menú dels onglets personalizats</string>
   <!-- Browser menu label that bookmarks the currently visited page -->
@@ -267,8 +263,6 @@
   <string name="browser_menu_translate_page_2">Traduire la pagina</string>
   <!-- Browser menu label for navigating to the summarization feature, which provides site summarization for the current visited page -->
   <string name="browser_menu_summarize_page">Resumir la pagina</string>
-  <!-- Browser menu badge text for summarization feature -->
-  <string name="browser_menu_summarize_page_badge">Nòu</string>
   <!-- Browser menu label for navigating to the Web Compat Reporter feature, which provides users the ability to send bug reports for broken sites. -->
   <string name="browser_menu_webcompat_reporter_2">Senhalar un site copat</string>
   <!-- Browser menu label for adding a tab to a tab group -->
@@ -521,8 +515,6 @@
   <string name="preferences_search">Recèrca</string>
   <!-- Preference for settings related to Search engines -->
   <string name="preferences_search_engines">Motors de recèrca</string>
-  <!-- Settings item to add a search widget on the device's homescreen. -->
-  <string name="preferences_add_search_widget_from_settings">Widget sus l’ecran d’acuèlh</string>
   <!-- Preference for settings related to Search engines suggestions -->
   <string name="preferences_search_engines_suggestions">Suggestions dels motors de recèrcas</string>
   <!-- Preference Category for settings related to Search address bar -->
