@@ -9,8 +9,8 @@ origin:
   description: A portable foreign-function interface library
   url: http://sourceware.org/libffi
 
-  release: v3.8.1 (2026-11-14T13:15:07Z).
-  revision: v3.8.1
+  release: v3.8.3 (2026-12-04T12:59:14Z).
+  revision: v3.8.3
 
   license: MIT
   license-file: LICENSE

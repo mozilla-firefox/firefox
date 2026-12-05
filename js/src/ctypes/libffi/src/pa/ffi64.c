@@ -49,7 +49,7 @@
 
 static inline int ffi_struct_type(ffi_type *t)
 {
-  int sz = t->size;
+  size_t sz = t->size;
 
   /* Small structure results are returned in registers 28 and 29,
      larger ones are in a buffer allocated by the callee.  The
@@ -58,7 +58,7 @@ static inline int ffi_struct_type(ffi_type *t)
      padded on the right.  The pad bits on the right are undefined.  */
 
   if (sz <= 16)
-    return -sz;
+    return -(int) sz;
   else
     return FFI_TYPE_STRUCT;
 }
@@ -251,7 +251,7 @@ static void ffi_size_stack_pa64(ffi_cif *cif)
   for (ptr = cif->arg_types, i = 0; i < cif->nargs; ptr++, i++)
     {
       int type = (*ptr)->type;
-      int size = (*ptr)->size;
+      size_t size = (*ptr)->size;
 
       switch (type)
 	{
