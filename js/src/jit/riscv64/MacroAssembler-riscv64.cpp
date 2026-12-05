@@ -895,10 +895,6 @@ void MacroAssemblerRiscv64::RoundHelper(FPURegister dst, FPURegister src,
   // Need at least two FPRs, so check against dst == src == fpu_scratch
   MOZ_ASSERT(!(dst == src && dst == fpu_scratch));
 
-  // TODO: It's unclear why forbidding pools is necessary here. It should either
-  // be documented or pools should be allowed.
-  AutoForbidPoolsAndNops afp(this, 20, 2);
-
   UseScratchRegisterScope temps(this);
   Register scratch2 = temps.Acquire();
 
@@ -1010,10 +1006,6 @@ void MacroAssemblerRiscv64::RoundFloatingPointToInteger(Register rd,
                                                         bool Inexact) {
   // Save csr_fflags to scratch & clear exception flags
   if (result != Register::Invalid()) {
-    // TODO: It's unclear why forbidding pools is necessary here. It should
-    // either be documented or pools should be allowed.
-    AutoForbidPoolsAndNops afp(this, 6);
-
     UseScratchRegisterScope temps(this);
     Register scratch = temps.Acquire();
 
@@ -6902,10 +6894,6 @@ void MacroAssemblerRiscv64::ByteSwap(Register dest, Register src,
     }
     or_(dest, dest, scratch);
   } else if (operand_size == 4) {
-    // TODO: It's unclear why forbidding pools is necessary here. It should
-    // either be documented or pools should be allowed.
-    AutoForbidPoolsAndNops afp(this, 17);
-
     // Uint32_t x1 = 0x00FF00FF;
     // x0 = (x0 << 16 | x0 >> 16);
     // x0 = (((x0 & x1) << 8)  | ((x0 & (x1 << 8)) >> 8));
@@ -6924,10 +6912,6 @@ void MacroAssemblerRiscv64::ByteSwap(Register dest, Register src,
     srliw(dest, dest, 8);
     or_(dest, dest, x2);  // (((x0 & x1) << 8)  | ((x0 & (x1 << 8)) >> 8))
   } else {
-    // TODO: It's unclear why forbidding pools is necessary here. It should
-    // either be documented or pools should be allowed.
-    AutoForbidPoolsAndNops afp(this, 30);
-
     // uinx24_t x1 = 0x0000FFFF0000FFFFl;
     // uinx24_t x1 = 0x00FF00FF00FF00FFl;
     // x0 = (x0 << 32 | x0 >> 32);
