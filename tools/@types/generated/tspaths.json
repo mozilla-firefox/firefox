@@ -823,9 +823,6 @@
       "chrome://global/content/ml/StopWords.sys.mjs": [
         "../../../toolkit/components/ml/content/nlp/StopWords.sys.mjs"
       ],
-      "chrome://global/content/ml/backends/LlamaCppPipeline.mjs": [
-        "../../../toolkit/components/ml/content/backends/LlamaCppPipeline.mjs"
-      ],
       "chrome://global/content/ml/backends/ONNXPipeline.mjs": [
         "../../../toolkit/components/ml/content/backends/ONNXPipeline.mjs"
       ],

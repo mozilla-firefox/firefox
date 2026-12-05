@@ -2985,149 +2985,6 @@ interface LibcConstants {
     WNOHANG?: number;
 }
 
-interface LlamaChatMessage {
-    /** <!-- binding_to(idl, attribute, WEBIDL_LlamaChatMessage_content) --> */
-    content: string;
-    /** <!-- binding_to(idl, attribute, WEBIDL_LlamaChatMessage_role) --> */
-    role: string;
-}
-
-interface LlamaChatOptions {
-    /** <!-- binding_to(idl, attribute, WEBIDL_LlamaChatOptions_deTokenizationOptions) --> */
-    deTokenizationOptions?: LlamaDeTokenizationOptions;
-    /** <!-- binding_to(idl, attribute, WEBIDL_LlamaChatOptions_maxGeneratedTokens) --> */
-    maxGeneratedTokens?: number;
-    /** <!-- binding_to(idl, attribute, WEBIDL_LlamaChatOptions_minOutputBufferSize) --> */
-    minOutputBufferSize?: number;
-    /** <!-- binding_to(idl, attribute, WEBIDL_LlamaChatOptions_prompt) --> */
-    prompt: string;
-    /** <!-- binding_to(idl, attribute, WEBIDL_LlamaChatOptions_samplers) --> */
-    samplers?: LlamaSamplerConfig[];
-    /** <!-- binding_to(idl, attribute, WEBIDL_LlamaChatOptions_stopOnEndOfGenerationTokens) --> */
-    stopOnEndOfGenerationTokens?: boolean;
-    /** <!-- binding_to(idl, attribute, WEBIDL_LlamaChatOptions_stopTokens) --> */
-    stopTokens?: number[];
-    /** <!-- binding_to(idl, attribute, WEBIDL_LlamaChatOptions_tokenizationOptions) --> */
-    tokenizationOptions?: LlamaTokenizationOptions;
-}
-
-interface LlamaContextOptions {
-    /** <!-- binding_to(idl, attribute, WEBIDL_LlamaContextOptions_flashAttn) --> */
-    flashAttn?: boolean;
-    /** <!-- binding_to(idl, attribute, WEBIDL_LlamaContextOptions_kCacheDtype) --> */
-    kCacheDtype?: LlamaKVCacheDtype;
-    /** <!-- binding_to(idl, attribute, WEBIDL_LlamaContextOptions_nBatch) --> */
-    nBatch?: number;
-    /** <!-- binding_to(idl, attribute, WEBIDL_LlamaContextOptions_nSeqMax) --> */
-    nSeqMax?: number;
-    /** <!-- binding_to(idl, attribute, WEBIDL_LlamaContextOptions_nThreads) --> */
-    nThreads: number;
-    /** <!-- binding_to(idl, attribute, WEBIDL_LlamaContextOptions_nThreadsBatch) --> */
-    nThreadsBatch: number;
-    /** <!-- binding_to(idl, attribute, WEBIDL_LlamaContextOptions_noPerf) --> */
-    noPerf?: boolean;
-    /** <!-- binding_to(idl, attribute, WEBIDL_LlamaContextOptions_swaFull) --> */
-    swaFull?: boolean;
-    /** <!-- binding_to(idl, attribute, WEBIDL_LlamaContextOptions_vCacheDtype) --> */
-    vCacheDtype?: LlamaKVCacheDtype;
-}
-
-interface LlamaDeTokenizationOptions {
-    /** <!-- binding_to(idl, attribute, WEBIDL_LlamaDeTokenizationOptions_maxCharsPerToken) --> */
-    maxCharsPerToken?: number;
-    /** <!-- binding_to(idl, attribute, WEBIDL_LlamaDeTokenizationOptions_renderSpecialTokens) --> */
-    renderSpecialTokens?: boolean;
-}
-
-interface LlamaFormatChatOptions {
-    /** <!-- binding_to(idl, attribute, WEBIDL_LlamaFormatChatOptions_addAssistant) --> */
-    addAssistant?: boolean;
-    /** <!-- binding_to(idl, attribute, WEBIDL_LlamaFormatChatOptions_messages) --> */
-    messages: LlamaChatMessage[];
-}
-
-interface LlamaLogitBias {
-    /** <!-- binding_to(idl, attribute, WEBIDL_LlamaLogitBias_bias) --> */
-    bias: number;
-    /** <!-- binding_to(idl, attribute, WEBIDL_LlamaLogitBias_token) --> */
-    token: number;
-}
-
-interface LlamaModelOptions {
-    /** <!-- binding_to(idl, attribute, WEBIDL_LlamaModelOptions_checkTensors) --> */
-    checkTensors?: boolean;
-    /** <!-- binding_to(idl, attribute, WEBIDL_LlamaModelOptions_context) --> */
-    context?: LlamaContextOptions;
-    /** <!-- binding_to(idl, attribute, WEBIDL_LlamaModelOptions_placement) --> */
-    placement?: HWInferencePlacement;
-    /** <!-- binding_to(idl, attribute, WEBIDL_LlamaModelOptions_useMlock) --> */
-    useMlock?: boolean;
-    /** <!-- binding_to(idl, attribute, WEBIDL_LlamaModelOptions_useMmap) --> */
-    useMmap?: boolean;
-}
-
-interface LlamaSamplerConfig {
-    /** <!-- binding_to(idl, attribute, WEBIDL_LlamaSamplerConfig_dryAllowedLength) --> */
-    dryAllowedLength?: number;
-    /** <!-- binding_to(idl, attribute, WEBIDL_LlamaSamplerConfig_dryBase) --> */
-    dryBase?: number;
-    /** <!-- binding_to(idl, attribute, WEBIDL_LlamaSamplerConfig_dryMultiplier) --> */
-    dryMultiplier?: number;
-    /** <!-- binding_to(idl, attribute, WEBIDL_LlamaSamplerConfig_dryPenaltyLastN) --> */
-    dryPenaltyLastN?: number;
-    /** <!-- binding_to(idl, attribute, WEBIDL_LlamaSamplerConfig_dynatempExponent) --> */
-    dynatempExponent?: number;
-    /** <!-- binding_to(idl, attribute, WEBIDL_LlamaSamplerConfig_dynatempRange) --> */
-    dynatempRange?: number;
-    /** <!-- binding_to(idl, attribute, WEBIDL_LlamaSamplerConfig_logitBias) --> */
-    logitBias?: LlamaLogitBias[];
-    /** <!-- binding_to(idl, attribute, WEBIDL_LlamaSamplerConfig_minKeep) --> */
-    minKeep?: number;
-    /** <!-- binding_to(idl, attribute, WEBIDL_LlamaSamplerConfig_minP) --> */
-    minP?: number;
-    /** <!-- binding_to(idl, attribute, WEBIDL_LlamaSamplerConfig_mirostat) --> */
-    mirostat?: number;
-    /** <!-- binding_to(idl, attribute, WEBIDL_LlamaSamplerConfig_mirostatEta) --> */
-    mirostatEta?: number;
-    /** <!-- binding_to(idl, attribute, WEBIDL_LlamaSamplerConfig_mirostatTau) --> */
-    mirostatTau?: number;
-    /** <!-- binding_to(idl, attribute, WEBIDL_LlamaSamplerConfig_noPerf) --> */
-    noPerf?: boolean;
-    /** <!-- binding_to(idl, attribute, WEBIDL_LlamaSamplerConfig_penaltyFreq) --> */
-    penaltyFreq?: number;
-    /** <!-- binding_to(idl, attribute, WEBIDL_LlamaSamplerConfig_penaltyLastN) --> */
-    penaltyLastN?: number;
-    /** <!-- binding_to(idl, attribute, WEBIDL_LlamaSamplerConfig_penaltyPresent) --> */
-    penaltyPresent?: number;
-    /** <!-- binding_to(idl, attribute, WEBIDL_LlamaSamplerConfig_penaltyRepeat) --> */
-    penaltyRepeat?: number;
-    /** <!-- binding_to(idl, attribute, WEBIDL_LlamaSamplerConfig_seed) --> */
-    seed?: number;
-    /** <!-- binding_to(idl, attribute, WEBIDL_LlamaSamplerConfig_temp) --> */
-    temp?: number;
-    /** <!-- binding_to(idl, attribute, WEBIDL_LlamaSamplerConfig_topK) --> */
-    topK?: number;
-    /** <!-- binding_to(idl, attribute, WEBIDL_LlamaSamplerConfig_topNSigma) --> */
-    topNSigma?: number;
-    /** <!-- binding_to(idl, attribute, WEBIDL_LlamaSamplerConfig_topP) --> */
-    topP?: number;
-    /** <!-- binding_to(idl, attribute, WEBIDL_LlamaSamplerConfig_typP) --> */
-    typP?: number;
-    /** <!-- binding_to(idl, attribute, WEBIDL_LlamaSamplerConfig_type) --> */
-    type: LlamaSamplerType;
-    /** <!-- binding_to(idl, attribute, WEBIDL_LlamaSamplerConfig_xtcProbability) --> */
-    xtcProbability?: number;
-    /** <!-- binding_to(idl, attribute, WEBIDL_LlamaSamplerConfig_xtcThreshold) --> */
-    xtcThreshold?: number;
-}
-
-interface LlamaTokenizationOptions {
-    /** <!-- binding_to(idl, attribute, WEBIDL_LlamaTokenizationOptions_addBosAndEos) --> */
-    addBosAndEos?: boolean;
-    /** <!-- binding_to(idl, attribute, WEBIDL_LlamaTokenizationOptions_parseSpecilControlTokens) --> */
-    parseSpecilControlTokens?: boolean;
-}
-
 interface LoadURIOptions {
     /** <!-- binding_to(idl, attribute, WEBIDL_LoadURIOptions_appLinkLaunchType) --> */
     appLinkLaunchType?: number;
@@ -23998,23 +23855,6 @@ interface LinkStyle {
     /** <!-- binding_to(idl, attribute, WEBIDL_LinkStyle_sheet) --> */
     readonly sheet: StyleSheet | null;
 }
-
-/** <!-- binding_to(idl, class, WEBIDL_LlamaRunner) --> */
-interface LlamaRunner {
-    /** <!-- binding_to(idl, method, WEBIDL_LlamaRunner_createGenerationStream) --> */
-    createGenerationStream(options: LlamaChatOptions): ReadableStream;
-    /** <!-- binding_to(idl, method, WEBIDL_LlamaRunner_formatChat) --> */
-    formatChat(options: LlamaFormatChatOptions): Promise<string>;
-    /** <!-- binding_to(idl, method, WEBIDL_LlamaRunner_initialize) --> */
-    initialize(options: LlamaModelOptions, modelBlob: Blob): Promise<void>;
-}
-
-declare var LlamaRunner: {
-    prototype: LlamaRunner;
-    new(): LlamaRunner;
-    /** <!-- binding_to(idl, attribute, WEBIDL_LlamaRunner_isInstance) --> */
-    isInstance: IsInstance<LlamaRunner>;
-};
 
 /** <!-- binding_to(idl, class, WEBIDL_LoadContextMixin) --> */
 interface LoadContextMixin {
@@ -45327,8 +45167,6 @@ type JSRFPTarget = "CSSPrefersColorScheme" | "HttpUserAgent" | "JSLocalePrompt" 
 type L10nFileSourceHasFileStatus = "missing" | "present" | "unknown";
 type LatencyMode = "quality" | "realtime";
 type LineAlignSetting = "center" | "end" | "start";
-type LlamaKVCacheDtype = "f16" | "f32" | "q4_0" | "q4_1" | "q5_0" | "q5_1" | "q8_0";
-type LlamaSamplerType = "dist" | "dry" | "infill" | "logit-bias" | "min-p" | "mirostat" | "penalties" | "temperature" | "temperature-ext" | "top-k" | "top-n-sigma" | "top-p" | "typical" | "xtc";
 type LockMode = "exclusive" | "shared";
 type LoginStatus = "logged-in" | "logged-out";
 type MIDIPortConnectionState = "closed" | "open" | "pending";

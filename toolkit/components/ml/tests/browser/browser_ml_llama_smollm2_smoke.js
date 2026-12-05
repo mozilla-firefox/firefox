@@ -305,11 +305,6 @@ add_task(async function test_link_preview_run_smoke_test_records_telemetry() {
       "llama.cpp",
       "engine_run backend is llama.cpp"
     );
-    Assert.equal(
-      sibling.extra.backend_source_revision,
-      "74ade52741203e5c8f81eaf06a96cb1cfe15f2a3",
-      "engine_run.backend_source_revision equals the pinned LLAMA_CPP_VERSION"
-    );
 
     // Second call with the same buildID must be a no-op.
     await runSmokeTest({ engine, buildID: "test-build-id" });

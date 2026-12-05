@@ -65,10 +65,6 @@ function runTokenCounts(metrics, usage) {
 const ONE_GiB = 1024 * 1024 * 1024;
 const RS_RUNTIME_COLLECTION = "ml-onnx-runtime";
 
-// Vendored llama.cpp revision, mirrored from third_party/llama.cpp/moz.yaml.
-// Update alongside a vendor bump so engine_run telemetry reflects the
-// running library. See the matching comment in that moz.yaml.
-export const LLAMA_CPP_VERSION = "74ade52741203e5c8f81eaf06a96cb1cfe15f2a3";
 const RS_INFERENCE_OPTIONS_COLLECTION = "ml-inference-options";
 const RS_ALLOW_DENY_COLLECTION = "ml-model-allow-deny-list";
 const TERMINATE_TIMEOUT = 5000;
@@ -1994,8 +1990,6 @@ export class MLEngine {
       engineId: this.engineId,
       modelId: this.modelId,
       backend: this.pipelineOptions.backend,
-      backendSourceRevision:
-        this.pipelineOptions.backend === "llama.cpp" ? LLAMA_CPP_VERSION : null,
       beforeRun,
       error,
       resourcesBefore,

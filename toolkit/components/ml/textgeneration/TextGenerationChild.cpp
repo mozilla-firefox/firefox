@@ -35,26 +35,26 @@ namespace mozilla::hwinference {
 #define LOGD(fmt, ...) \
   MOZ_LOG_FMT(gHWInferenceLog, LogLevel::Debug, fmt, ##__VA_ARGS__)
 
-using dom::LlamaChatMessage;
-using dom::LlamaChatOptions;
-using dom::LlamaChatPhase;
-using dom::LlamaChatResponse;
-using dom::LlamaFormatChatOptions;
-using dom::LlamaKVCacheDtype;
-using dom::LlamaModelOptions;
-using dom::LlamaSamplerConfig;
-using dom::LlamaSamplerType;
 using dom::TextGenerationFinishReason;
+using llama::LlamaChatMessage;
+using llama::LlamaChatOptions;
+using llama::LlamaChatPhase;
+using llama::LlamaChatResponse;
+using llama::LlamaFormatChatOptions;
+using llama::LlamaKVCacheDtype;
+using llama::LlamaModelOptions;
+using llama::LlamaSamplerConfig;
+using llama::LlamaSamplerType;
 
 static LlamaSamplerType ToLlamaSamplerType(
     dom::TextGenerationSamplerType aType) {
   switch (aType) {
     case dom::TextGenerationSamplerType::Logit_bias:
-      return LlamaSamplerType::Logit_bias;
+      return LlamaSamplerType::LogitBias;
     case dom::TextGenerationSamplerType::Top_k:
-      return LlamaSamplerType::Top_k;
+      return LlamaSamplerType::TopK;
     case dom::TextGenerationSamplerType::Top_p:
-      return LlamaSamplerType::Top_p;
+      return LlamaSamplerType::TopP;
     case dom::TextGenerationSamplerType::Temperature:
       return LlamaSamplerType::Temperature;
     case dom::TextGenerationSamplerType::Dist:
@@ -151,7 +151,6 @@ static LlamaChatOptions ToLlamaChatOptions(const GenerateRequest& aRequest,
   options.mPrompt = std::move(aFormattedPrompt);
   options.mMaxGeneratedTokens = static_cast<int32_t>(aMaxTokens);
   options.mStopOnEndOfGenerationTokens = aRequest.stopOnEndOfGenerationTokens();
-  options.mMinOutputBufferSize = 1;
   for (int32_t stopToken : aRequest.stopTokens()) {
     MOZ_RELEASE_ASSERT(options.mStopTokens.AppendElement(stopToken, fallible));
   }
@@ -162,12 +161,10 @@ static LlamaChatOptions ToLlamaChatOptions(const GenerateRequest& aRequest,
     config->mTopK = sampler.topK();
     config->mTopP = sampler.topP();
     config->mTemp = sampler.temp();
-    config->mSeed.Construct(sampler.seed());
+    config->mSeed = sampler.seed();
     for (const LogitBias& bias : sampler.logitBias()) {
-      dom::LlamaLogitBias* entry = config->mLogitBias.AppendElement(fallible);
-      MOZ_RELEASE_ASSERT(entry);
-      entry->mToken = bias.token();
-      entry->mBias = bias.bias();
+      MOZ_RELEASE_ASSERT(config->mLogitBias.AppendElement(
+          llama_logit_bias{bias.token(), bias.bias()}, fallible));
     }
   }
   return options;

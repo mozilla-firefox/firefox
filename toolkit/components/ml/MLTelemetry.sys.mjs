@@ -236,7 +236,6 @@ export class MLTelemetry {
    * @param {number | null} [options.averageChunkTime]
    * @param {string | null} [options.finishReason] - Why the generation
    *   stopped, as the backend reports it.
-   * @param {string | null} [options.backendSourceRevision]
    * @param {string | null} [options.deviceKind]
    * @param {string | symbol} [options.flowId] - The flow of the run.
    *   Defaults to the instance's flow. NO_FLOW records none.
@@ -257,7 +256,6 @@ export class MLTelemetry {
     timeToFirstChunk = null,
     averageChunkTime = null,
     finishReason = null,
-    backendSourceRevision = null,
     deviceKind = null,
     flowId = this.#flowId,
     purpose = null,
@@ -311,7 +309,6 @@ export class MLTelemetry {
       engine_id: engineId,
       model_id: modelId,
       backend,
-      backend_source_revision: backendSourceRevision,
       device_kind: deviceKind,
       // Specifically use the "||" operator since Glean expects "null" rather than
       // "undefined". When the counts are 0, this can mean nothing was generated for

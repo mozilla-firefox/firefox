@@ -11,10 +11,11 @@
 #include "ggml-backend.h"
 #include "ggml-cpu.h"
 #include "mozilla/dom/HWInferenceBinding.h"
-#include "mozilla/dom/LlamaRunnerBinding.h"
 #include "mozilla/Result.h"
 #include "mozilla/ResultVariant.h"
 #include "mozilla/UniquePtr.h"
+#include "nsString.h"
+#include "nsTArray.h"
 
 namespace mozilla::llama {
 
@@ -24,14 +25,91 @@ struct Error {
 
 using ChatMessageResult = mozilla::Result<nsCString, Error>;
 using ResultStatus = mozilla::Result<mozilla::Ok, Error>;
-using LlamaChatResponse = mozilla::dom::LlamaChatResponse;
-using LlamaChatPhase = mozilla::dom::LlamaChatPhase;
-using LlamaModelOptions = mozilla::dom::LlamaModelOptions;
-using LlamaKVCacheDtype = mozilla::dom::LlamaKVCacheDtype;
-using LlamaChatOptions = mozilla::dom::LlamaChatOptions;
-using LlamaSamplerType = mozilla::dom::LlamaSamplerType;
-using LlamaContextOptions = mozilla::dom::LlamaContextOptions;
-using LlamaSamplerConfig = mozilla::dom::LlamaSamplerConfig;
+
+struct LlamaChatMessage {
+  nsCString mRole;
+  nsCString mContent;
+};
+
+struct LlamaFormatChatOptions {
+  nsTArray<LlamaChatMessage> mMessages;
+  // Ends the prompt with the opening of an assistant turn.
+  bool mAddAssistant = true;
+};
+
+enum class LlamaChatPhase : uint8_t { Prompt, Generation };
+
+struct LlamaChatResponse {
+  nsCString mPiece;
+  nsTArray<int32_t> mTokens;
+  LlamaChatPhase mPhase = LlamaChatPhase::Prompt;
+  bool mIsPhaseCompleted = false;
+};
+
+enum class LlamaKVCacheDtype : uint8_t {
+  F32,
+  F16,
+  Q8_0,
+  Q5_1,
+  Q5_0,
+  Q4_1,
+  Q4_0,
+};
+
+struct LlamaContextOptions {
+  // Sets llama.cpp n_batch and n_ubatch.
+  uint32_t mNBatch = 512;
+  uint32_t mNSeqMax = 1;
+  int32_t mNThreads = 0;
+  int32_t mNThreadsBatch = 0;
+  // Quantized values require mFlashAttn, which llama.cpp enforces.
+  LlamaKVCacheDtype mKCacheDtype = LlamaKVCacheDtype::F16;
+  LlamaKVCacheDtype mVCacheDtype = LlamaKVCacheDtype::F16;
+  bool mFlashAttn = false;
+  bool mNoPerf = false;
+  bool mSwaFull = true;
+};
+
+struct LlamaModelOptions {
+  bool mUseMmap = true;
+  bool mUseMlock = false;
+  bool mCheckTensors = false;
+  dom::HWInferencePlacement mPlacement;
+  LlamaContextOptions mContext;
+};
+
+enum class LlamaSamplerType : uint8_t {
+  LogitBias,
+  TopK,
+  TopP,
+  Temperature,
+  Dist,
+};
+
+struct LlamaSamplerConfig {
+  LlamaSamplerType mType = LlamaSamplerType::Dist;
+  int32_t mTopK = 40;
+  float mTopP = 0.95f;
+  // Tokens top-p always keeps.
+  int32_t mMinKeep = 0;
+  float mTemp = 0.80f;
+  nsTArray<llama_logit_bias> mLogitBias;
+  // Only the dist sampler reads this. The default lets llama.cpp choose.
+  uint32_t mSeed = LLAMA_DEFAULT_SEED;
+};
+
+struct LlamaChatOptions {
+  // Empty selects greedy decoding.
+  nsTArray<LlamaSamplerConfig> mSamplers;
+  nsCString mPrompt;
+  int32_t mMaxGeneratedTokens = 512;
+  bool mStopOnEndOfGenerationTokens = true;
+  nsTArray<int32_t> mStopTokens;
+  bool mAddBosAndEos = true;
+  bool mParseSpecialTokens = true;
+  int32_t mMaxCharsPerToken = 256;
+  bool mRenderSpecialTokens = true;
+};
 
 ggml_type GgmlTypeFromKVCacheDtype(LlamaKVCacheDtype aDtype);
 
@@ -53,7 +131,7 @@ const nsTArray<Device>& Devices(const LlamaLibWrapper* aLib);
 // token-by-token generation with streaming callbacks.
 //
 // This class is **not** exposed to JS or WebIDL — it's intended for internal
-// orchestration only, typically via LlamaRunner or LlamaGenerateTask.
+// orchestration only, typically via TextGenerationChild.
 //
 // Usage Pattern:
 // 1. Construct the class using the default constructor.
@@ -78,8 +156,7 @@ class LlamaBackend {
 
   // Converts structured chat messages into a flat prompt string.
   // Useful for models expecting a plain-text prompt.
-  ChatMessageResult FormatChat(
-      const mozilla::dom::LlamaFormatChatOptions& aOptions);
+  ChatMessageResult FormatChat(const LlamaFormatChatOptions& aOptions);
 
   // Generates a sequence of tokens using the current model/context.
   // Calls `aTokenCallback` with each token; supports early termination via
@@ -136,9 +213,8 @@ class LlamaBackend {
   ~LlamaBackend();
 
  private:
-  SamplerResult InitializeSampler(
-      const mozilla::dom::Sequence<LlamaSamplerConfig>& aSamplers,
-      const llama_vocab* vocab);
+  SamplerResult InitializeSampler(const nsTArray<LlamaSamplerConfig>& aSamplers,
+                                  const llama_vocab* vocab);
 
   // Loads on the first device matching aOptions.mPlacement that takes the
   // model.
