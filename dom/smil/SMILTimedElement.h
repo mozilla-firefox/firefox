@@ -578,7 +578,7 @@ class SMILTimedElement {
   InstanceTimeList mBeginInstances;
   InstanceTimeList mEndInstances;
   IntervalList mOldIntervals;
-  uint32_t mInstanceSerialIndex = 0;
+  uint64_t mInstanceSerialIndex = 0;
 
   uint32_t mCurrentRepeatIteration = 0;
   static constexpr SMILMilestone sMaxMilestone = {
