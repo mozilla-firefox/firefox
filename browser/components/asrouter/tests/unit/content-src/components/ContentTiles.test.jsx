@@ -101,7 +101,7 @@ describe("ContentTiles component", () => {
       AWFindBackupsInWellKnownLocations: sandbox.stub().resolves({
         found: false,
         multipleBackupsFound: false,
-        backupFileToRestore: null,
+        backupFileToRestore: false,
       }),
     });
     wrapper = shallow(
