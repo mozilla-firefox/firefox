@@ -2501,7 +2501,17 @@ impl Device {
         fbo
     }
 
+    /// GL resets the bindings of a deleted framebuffer to 0 and may hand its
+    /// id to the next framebuffer it creates, so the binding cache must not
+    /// keep referring to it. Otherwise a bind of the new framebuffer would be
+    /// skipped and its attachments would go to framebuffer 0.
     pub fn delete_fbo(&mut self, fbo: FBOId) {
+        if self.bound_draw_fbo == fbo {
+            self.bound_draw_fbo = FBOId(0);
+        }
+        if self.bound_read_fbo.0 == fbo {
+            self.bound_read_fbo = (FBOId(0), DeviceIntPoint::zero());
+        }
         self.gl.delete_framebuffers(&[fbo.0]);
     }
 
@@ -3096,11 +3106,11 @@ impl Device {
         debug_assert!(self.inside_frame);
         let had_depth = texture.supports_depth();
         if let Some(fbo) = texture.fbo {
-            self.gl.delete_framebuffers(&[fbo.0]);
+            self.delete_fbo(fbo);
             texture.fbo = None;
         }
         if let Some(fbo) = texture.fbo_with_depth {
-            self.gl.delete_framebuffers(&[fbo.0]);
+            self.delete_fbo(fbo);
             texture.fbo_with_depth = None;
         }
 
