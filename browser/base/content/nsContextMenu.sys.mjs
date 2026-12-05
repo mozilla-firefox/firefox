@@ -973,6 +973,7 @@ export class nsContextMenu {
     this.showLookUpItem();
     this.showAndFormatSearchContextItem();
     this.showTranslateSelectionItem();
+    this.showTranslatePageItem();
     this.showItem(
       "context-turn-on-highlight-menu",
       !(this.onLink || this.onPlainTextLink) &&
@@ -2773,30 +2774,10 @@ export class nsContextMenu {
     const { sourceLanguage, targetLanguage } =
       await this.#translationsLangPairPromise;
 
-    if (targetLanguage) {
-      if (
-        lazy.TranslationsUtils.langTagsMatch(sourceLanguage, targetLanguage)
-      ) {
-        translateSelectionItem.removeAttribute("target-language");
-        this.document.l10n.setAttributes(
-          translateSelectionItem,
-          this.isTextSelected
-            ? "main-context-menu-translate-selection"
-            : "main-context-menu-translate-link-text"
-        );
-        return;
-      }
+    let displayName;
 
-      let displayName;
-
-      try {
-        const languageDisplayNames =
-          lazy.TranslationsParent.createLanguageDisplayNames();
-        displayName = languageDisplayNames.of(targetLanguage);
-      } catch {
-        // languageDisplayNames.of threw, do nothing.
-      }
-
+    using onExit = new DisposableStack();
+    onExit.defer(() => {
       if (displayName) {
         translateSelectionItem.setAttribute("target-language", targetLanguage);
         this.document.l10n.setAttributes(
@@ -2806,19 +2787,33 @@ export class nsContextMenu {
             : "main-context-menu-translate-link-text-to-language",
           { language: displayName }
         );
-        return;
+      } else {
+        // Localize the menu item without target language if it matches
+        // the source language or does not exist (or an error occurred).
+        translateSelectionItem.removeAttribute("target-language");
+        this.document.l10n.setAttributes(
+          translateSelectionItem,
+          this.isTextSelected
+            ? "main-context-menu-translate-selection"
+            : "main-context-menu-translate-link-text"
+        );
       }
+    });
+
+    if (
+      !targetLanguage ||
+      lazy.TranslationsUtils.langTagsMatch(sourceLanguage, targetLanguage)
+    ) {
+      return;
     }
 
-    // Either no to-language exists, or an error occurred,
-    // so localize the menuitem without a target language.
-    translateSelectionItem.removeAttribute("target-language");
-    this.document.l10n.setAttributes(
-      translateSelectionItem,
-      this.isTextSelected
-        ? "main-context-menu-translate-selection"
-        : "main-context-menu-translate-link-text"
-    );
+    try {
+      const languageDisplayNames =
+        lazy.TranslationsParent.createLanguageDisplayNames();
+      displayName = languageDisplayNames.of(targetLanguage);
+    } catch {
+      // languageDisplayNames.of threw, do nothing.
+    }
   }
 
   /**
@@ -2884,6 +2879,95 @@ export class nsContextMenu {
     this.#translationsLangPairPromise =
       this.window.SelectTranslationsPanel.getLangPairPromise(textToTranslate);
     this.localizeTranslateSelectionItem(translateSelectionItem);
+  }
+
+  /**
+   * Localizes the translate-page menuitem.
+   *
+   * The item will either be localized with a target language's display name
+   * or localized in a generic way without a target language. If the page's
+   * language turns out to be unsupported, the item is hidden instead.
+   *
+   * @param {Element} translatePageItem
+   * @returns {Promise<void>}
+   */
+  async localizeTranslatePageItem(translatePageItem) {
+    const langTags = await lazy.TranslationsParent.getTranslationsActor(
+      this.browser
+    ).getLangTags();
+
+    if (!langTags?.isDocLangTagSupported) {
+      translatePageItem.hidden = true;
+      return;
+    }
+
+    const targetLanguage =
+      await lazy.TranslationsParent.getTopPreferredSupportedToLang();
+
+    let displayName;
+
+    using onExit = new DisposableStack();
+    onExit.defer(() => {
+      if (displayName) {
+        this.document.l10n.setAttributes(
+          translatePageItem,
+          "main-context-menu-translate-page-to-language",
+          { language: displayName }
+        );
+      } else {
+        this.document.l10n.setAttributes(
+          translatePageItem,
+          "main-context-menu-translate-page"
+        );
+      }
+    });
+
+    if (
+      lazy.TranslationsUtils.langTagsMatch(langTags.docLangTag, targetLanguage)
+    ) {
+      return;
+    }
+
+    try {
+      const languageDisplayNames =
+        lazy.TranslationsParent.createLanguageDisplayNames();
+      displayName = languageDisplayNames.of(targetLanguage);
+    } catch {
+      // languageDisplayNames.of threw, do nothing.
+    }
+  }
+
+  /**
+   * Displays or hides the translate-page item in the context menu.
+   */
+  showTranslatePageItem() {
+    const translatePageItem = this.document.getElementById(
+      "context-translate-page"
+    );
+
+    const isTargetingSpecificContent =
+      this.onTextInput ||
+      this.onLink ||
+      this.isContentSelected ||
+      this.onImage ||
+      this.onCanvas ||
+      this.onVideo ||
+      this.onAudio;
+
+    translatePageItem.hidden =
+      !this.inTabBrowser ||
+      isTargetingSpecificContent ||
+      !lazy.TranslationsParent.AIFeature.isEnabled ||
+      !lazy.TranslationsParent.getIsTranslationsEngineSupported() ||
+      lazy.TranslationsParent.isFullPageTranslationsRestrictedForPage(
+        this.browser
+      );
+
+    if (translatePageItem.hidden) {
+      return;
+    }
+
+    this.localizeTranslatePageItem(translatePageItem).catch(console.error);
   }
 
   /**
