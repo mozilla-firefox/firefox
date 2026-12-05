@@ -8467,13 +8467,10 @@ nsPIDOMWindowOuter* Document::GetWindowInternal() const {
 }
 
 bool Document::InternalAllowXULXBL() {
-  if (nsContentUtils::AllowXULXBLForPrincipal(NodePrincipal())) {
-    mAllowXULXBL = eTriTrue;
-    return true;
-  }
-
-  mAllowXULXBL = eTriFalse;
-  return false;
+  const bool allow = nsContentUtils::AllowXULXBLForPrincipal(NodePrincipal()) &&
+                     !IsResourceDoc();
+  mAllowXULXBL = allow ? eTriTrue : eTriFalse;
+  return allow;
 }
 
 // Note: We don't hold a reference to the document observer; we assume
