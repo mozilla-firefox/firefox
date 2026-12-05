@@ -1055,16 +1055,6 @@ features:
           Whether or not to enable the tab groups strip.
         type: Boolean
         default: false
-    defaults:
-      - channel: release
-        value:
-          enabled: false
-      - channel: beta
-        value:
-          enabled: false
-      - channel: nightly
-        value:
-          enabled: true
   tab-groups-menu:
     description: Control whether Tab Group options are shown in the browser menu.
     contacts:
