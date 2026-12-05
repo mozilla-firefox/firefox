@@ -446,6 +446,7 @@ class DataChannel {
   nsresult AddDataToBinaryMsg(const char* data, uint32_t size);
   void SendBuffer(nsCString&& aMsg, bool aBinary);
   void UnsetMessagesSentPromiseWhenSettled();
+  nsISerialEventTarget* GetIOThread();
 
   const nsCString mLabel;
   const nsCString mProtocol;
