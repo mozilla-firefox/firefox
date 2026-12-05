@@ -13,6 +13,7 @@
 #include "mozilla/NotNull.h"
 #include "mozilla/ThreadEventQueue.h"
 #include "mozilla/UniquePtr.h"
+#include "mozilla/dom/ScriptSettings.h"
 #include "mozilla/ipc/BackgroundChild.h"
 #include "nsCOMPtr.h"
 #include "nsDebug.h"
@@ -76,6 +77,7 @@ WorkerThread::WorkerThread(ConstructorKey)
       mAcceptingNonWorkerRunnables(true)
 #endif
 {
+  mDirectTaskQueues.AppendElement(std::make_unique<SimpleTaskQueue>());
 }
 
 WorkerThread::~WorkerThread() {
@@ -297,6 +299,57 @@ uint32_t WorkerThread::RecursionDepth(
   MOZ_ASSERT(PR_GetCurrentThread() == mThread);
 
   return mNestedEventLoopDepth;
+}
+
+void WorkerThread::PushDirectTaskQueue(
+    const WorkerThreadFriendKey& /* aKey */) {
+  MOZ_ASSERT(PR_GetCurrentThread() == mThread);
+
+  mDirectTaskQueues.AppendElement(std::make_unique<SimpleTaskQueue>());
+}
+
+void WorkerThread::PopDirectTaskQueue(const WorkerThreadFriendKey& /* aKey */) {
+  MOZ_ASSERT(PR_GetCurrentThread() == mThread);
+  MOZ_ASSERT(mDirectTaskQueues.Length() > 1);
+
+  {
+    AutoNoJSAPI noJSAPI;
+    mDirectTaskQueues.LastElement()->DrainTasks();
+  }
+  mDirectTaskQueues.RemoveLastElement();
+}
+
+NS_IMETHODIMP
+WorkerThread::DispatchDirectTask(already_AddRefed<nsIRunnable> aEvent) {
+  if (PR_GetCurrentThread() != mThread) {
+    return NS_ERROR_FAILURE;
+  }
+  mDirectTaskQueues.LastElement()->AddTask(std::move(aEvent));
+  return NS_OK;
+}
+
+NS_IMETHODIMP
+WorkerThread::DrainDirectTasks() {
+  if (PR_GetCurrentThread() != mThread) {
+    return NS_ERROR_FAILURE;
+  }
+#ifdef DEBUG
+  bool nsThreadHasDirectTasks = false;
+  nsThread::HaveDirectTasks(&nsThreadHasDirectTasks);
+  MOZ_ASSERT(!nsThreadHasDirectTasks,
+             "Direct tasks must be queued through WorkerThread");
+#endif
+  mDirectTaskQueues.LastElement()->DrainTasks();
+  return NS_OK;
+}
+
+NS_IMETHODIMP
+WorkerThread::HaveDirectTasks(bool* aValue) {
+  if (PR_GetCurrentThread() != mThread) {
+    return NS_ERROR_FAILURE;
+  }
+  *aValue = mDirectTaskQueues.LastElement()->HaveTasks();
+  return NS_OK;
 }
 
 NS_IMETHODIMP
