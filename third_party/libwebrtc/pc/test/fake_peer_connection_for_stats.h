@@ -326,8 +326,11 @@ class FakeVideoEngineForStats : public FakeVideoEngine {
       const CryptoOptions& crypto_options,
       VideoBitrateAllocatorFactory* video_bitrate_allocator_factory,
       VideoMediaSendChannelInterface::EncoderSwitchRequestCallback
-          video_encoder_switch_request_callback,
-      absl::AnyInvocable<void()> parameters_changed_callback) override {
+          video_encoder_switch_request_callback =
+              VideoMediaSendChannelInterface::
+                  DefaultEncoderSwitchRequestCallback,
+      absl::AnyInvocable<void()> parameters_changed_callback =
+          nullptr) override {
     return std::make_unique<FakeVideoMediaSendChannelForStats>(network_thread_);
   }
 
@@ -359,7 +362,6 @@ class FakePeerConnectionForStats : public FakePeerConnectionBase,
       Thread* network_thread = Thread::Current())
       : FakePeerConnectionBase(env),
         network_thread_(network_thread),
-        worker_thread_(network_thread_),
         signaling_thread_(Thread::Current()),
         // TODO(hta): remove separate thread variables and use context.
         dependencies_(MakeDependencies(signaling_thread_, network_thread_)),
@@ -436,7 +438,7 @@ class FakePeerConnectionForStats : public FakePeerConnectionBase,
             RtpSenderProxyWithInternal<RtpSenderInternal>::Create(
                 signaling_thread_, std::move(sender)),
             RtpReceiverProxyWithInternal<RtpReceiverInternal>::Create(
-                signaling_thread_, worker_thread_, std::move(receiver)),
+                signaling_thread_, network_thread_, std::move(receiver)),
             context_.get(), &codec_lookup_helper_,
             /*HeaderExtensionsToNegotiate=*/
             std::vector<RtpHeaderExtensionCapability>(),
@@ -563,8 +565,6 @@ class FakePeerConnectionForStats : public FakePeerConnectionBase,
 
   Thread* network_thread() const override { return network_thread_; }
 
-  Thread* worker_thread() const override { return worker_thread_; }
-
   JsepTransportController* transport_controller_n() override {
     return transport_controller_.get();
   }
@@ -656,18 +656,13 @@ class FakePeerConnectionForStats : public FakePeerConnectionBase,
                              const std::string& transport_name) {
     RtpTransceiver* transceiver = GetTransceiverForMid(media_type, mid);
     UpdateJsepTransportController(mid, transport_name);
-    ScopedOperationsBatcher worker_tasks(worker_thread_);
     ScopedOperationsBatcher network_tasks(network_thread_);
     transceiver->CreateChannel(
         mid, /*call_ptr=*/nullptr, MediaConfig(), kDefaultSrtpRequired,
         CryptoOptions(), /*video_bitrate_allocator_factory=*/nullptr,
         [this, mid]() { return transport_controller_->GetRtpTransport(mid); },
-        worker_tasks, network_tasks);
-    // The network tasks need the channel that the worker tasks create, so run
-    // the worker tasks first, like SdpOfferAnswerHandler does.
-    RTCError error = worker_tasks.Run();
-    RTC_DCHECK(error.ok());
-    error = network_tasks.Run();
+        network_tasks);
+    RTCError error = network_tasks.Run();
     RTC_CHECK(error.ok()) << error.message();
     auto dtls_transport = transport_controller_->LookupDtlsTransportByMid(mid);
     if (!dtls_transport) {
@@ -769,7 +764,6 @@ class FakePeerConnectionForStats : public FakePeerConnectionBase,
   }
 
   Thread* const network_thread_;
-  Thread* const worker_thread_;
   Thread* const signaling_thread_;
   ScopedTaskSafety signaling_safety_;
 

@@ -19,10 +19,10 @@ Bug 1654112 - Replace custom upstream code for remote received audio stats with 
  6 files changed, 15 insertions(+), 7 deletions(-)
 
 diff --git a/call/video_receive_stream.h b/call/video_receive_stream.h
-index ab0736d1ee..3d5c202c7b 100644
+index 21ccde6cf1..2c34083e33 100644
 --- a/call/video_receive_stream.h
 +++ b/call/video_receive_stream.h
-@@ -180,6 +180,7 @@ class VideoReceiveStreamInterface : public MediaReceiveStreamInterface {
+@@ -181,6 +181,7 @@ class VideoReceiveStreamInterface : public MediaReceiveStreamInterface {
  
      uint32_t rtcp_sender_packets_sent;
      uint32_t rtcp_sender_octets_sent;
@@ -31,10 +31,10 @@ index ab0736d1ee..3d5c202c7b 100644
      // Timing frame info: all important timestamps for a full lifetime of a
      // single 'timing frame'.
 diff --git a/modules/rtp_rtcp/source/rtcp_receiver.cc b/modules/rtp_rtcp/source/rtcp_receiver.cc
-index ee15673ebc..7fc478dee4 100644
+index a2d411643d..9a9c705776 100644
 --- a/modules/rtp_rtcp/source/rtcp_receiver.cc
 +++ b/modules/rtp_rtcp/source/rtcp_receiver.cc
-@@ -315,10 +315,12 @@ RTCPReceiver::ConsumeReceivedXrReferenceTimeInfo() {
+@@ -316,10 +316,12 @@ RTCPReceiver::ConsumeReceivedXrReferenceTimeInfo() {
  }
  
  void RTCPReceiver::RemoteRTCPSenderInfo(uint32_t* packet_count,

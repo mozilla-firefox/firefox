@@ -46,6 +46,7 @@
 #include "api/rtp_parameters.h"
 #include "api/scoped_refptr.h"
 #include "api/sframe/sframe_types.h"
+#include "api/test/mock_frame_transformer.h"
 #include "api/transport/bitrate_settings.h"
 #include "api/units/timestamp.h"
 #include "call/audio_receive_stream.h"
@@ -1661,6 +1662,22 @@ TEST_P(WebRtcVoiceEngineTestFake, SetSendCodecsRed) {
   EXPECT_EQ(111, send_codec_spec.payload_type);
   EXPECT_STRCASEEQ("opus", send_codec_spec.format.name.c_str());
   EXPECT_EQ(112, send_codec_spec.red_payload_type);
+}
+
+TEST_P(WebRtcVoiceEngineTestFake, SetSendCodecsDoesNotUseRedWithSframe) {
+  EXPECT_TRUE(SetupSendStream());
+  send_channel_->EnableSframe();
+  AudioSenderParameter parameters;
+  parameters.codecs.push_back(kRed48000Codec);
+  parameters.codecs[0].params[""] = "111/111";
+  parameters.codecs.push_back(kOpusCodec);
+
+  SetSenderParameters(parameters);
+
+  const AudioSendStream::Config::SendCodecSpec& send_codec_spec =
+      *GetSendStreamConfig(kSsrcX).send_codec_spec;
+  EXPECT_EQ(send_codec_spec.payload_type, 111);
+  EXPECT_EQ(send_codec_spec.red_payload_type, std::nullopt);
 }
 
 // Test that we do not use Opus/Red by default when it is
@@ -3293,6 +3310,74 @@ TEST_P(WebRtcVoiceEngineTestFake, StreamCleanup) {
 TEST_P(WebRtcVoiceEngineTestFake, TestAddRecvStreamSuccessWithZeroSsrc) {
   EXPECT_TRUE(SetupSendStream());
   EXPECT_TRUE(AddRecvStream(0));
+}
+
+TEST_P(WebRtcVoiceEngineTestFake,
+       SetFrameTransformerWithZeroSsrcUpdatesSignaledZeroSsrcStream) {
+  ASSERT_TRUE(SetupChannel());
+  ASSERT_TRUE(AddRecvStream(0));
+
+  auto transformer =
+      make_ref_counted<::testing::NiceMock<MockFrameTransformer>>();
+  receive_channel_->SetDepacketizerToDecoderFrameTransformer(/*ssrc=*/0,
+                                                             transformer);
+  EXPECT_EQ(GetRecvStreamConfig(0).frame_transformer, transformer);
+}
+
+TEST_P(WebRtcVoiceEngineTestFake,
+       SetFrameTransformerWithNulloptUpdatesExistingAndFutureUnsignaled) {
+  ASSERT_TRUE(SetupChannel());
+
+  // Spawn an unsignaled stream (SSRC 1 in kPcmuFrame) before setting the
+  // transformer.
+  DeliverPacket(kPcmuFrame);
+  ASSERT_EQ(call_.GetAudioReceiveStreams().size(), 1u);
+  EXPECT_EQ(GetRecvStreamConfig(1).frame_transformer, nullptr);
+
+  auto transformer =
+      make_ref_counted<::testing::NiceMock<MockFrameTransformer>>();
+  receive_channel_->SetDepacketizerToDecoderFrameTransformer(std::nullopt,
+                                                             transformer);
+  EXPECT_EQ(GetRecvStreamConfig(1).frame_transformer, transformer);
+
+  // Subsequent unsignaled stream also receives the cached transformer.
+  uint8_t packet[sizeof(kPcmuFrame)];
+  memcpy(packet, kPcmuFrame, sizeof(kPcmuFrame));
+  SetBE32(std::span<uint8_t>(&packet[8], 4), 7011);
+  DeliverPacket(packet);
+  EXPECT_EQ(GetRecvStreamConfig(7011).frame_transformer, transformer);
+}
+
+TEST_P(WebRtcVoiceEngineTestFake,
+       SetFrameTransformerSeparatesZeroSsrcFromUnsignaled) {
+  ASSERT_TRUE(SetupChannel());
+  ASSERT_TRUE(AddRecvStream(0));
+
+  // Spawn an unsignaled stream (SSRC 1 in kPcmuFrame).
+  DeliverPacket(kPcmuFrame);
+  ASSERT_EQ(call_.GetAudioReceiveStreams().size(), 2u);
+
+  auto signaled_transformer =
+      make_ref_counted<::testing::NiceMock<MockFrameTransformer>>();
+  receive_channel_->SetDepacketizerToDecoderFrameTransformer(
+      0u, signaled_transformer);
+  EXPECT_EQ(GetRecvStreamConfig(0).frame_transformer, signaled_transformer);
+  EXPECT_EQ(GetRecvStreamConfig(1).frame_transformer, nullptr);
+
+  auto unsignaled_transformer =
+      make_ref_counted<::testing::NiceMock<MockFrameTransformer>>();
+  receive_channel_->SetDepacketizerToDecoderFrameTransformer(
+      std::nullopt, unsignaled_transformer);
+  EXPECT_EQ(GetRecvStreamConfig(0).frame_transformer, signaled_transformer);
+  EXPECT_EQ(GetRecvStreamConfig(1).frame_transformer, unsignaled_transformer);
+
+  // Subsequent unsignaled stream also receives the cached transformer.
+  uint8_t packet[sizeof(kPcmuFrame)];
+  memcpy(packet, kPcmuFrame, sizeof(kPcmuFrame));
+  SetBE32(std::span<uint8_t>(packet).subspan(8, 4), 7011);
+  DeliverPacket(packet);
+  EXPECT_EQ(GetRecvStreamConfig(7011).frame_transformer,
+            unsignaled_transformer);
 }
 
 TEST_P(WebRtcVoiceEngineTestFake, TestAddRecvStreamFailWithSameSsrc) {

@@ -1,26 +1,47 @@
-From: Byron Campen <docfaraday@gmail.com>
-Date: Thu, 29 Oct 2026 14:46:00 -0500
-Subject: Bug 2086269 - (fix-f00ee0bdfc) Revert f00ee0bdfc, which introduced a
- dependency on an in-tree python executable.
+From: Ryan VanderMeulen <rvandermeulen@mozilla.com>
+Date: Mon, 9 Nov 2026 14:55:00 +0000
+Subject: Bug 1914741 - Suppress the this-escape and serial javac lints in
+ libwebrtc's Android Java. r=webrtc-reviewers,ahochheiden,mjf
 
-Mercurial Revision: https://hg.mozilla.org/mozilla-central/rev/d5803eca60b77e33d4769a2d5e49acec5ac8b8a2
+GeckoView compiles these sources in the same javac invocation as its own Java, so they get its -Werror, which
+javac can't turn off for individual source paths. Later commits turn on both lints.
+
+Differential Revision: https://phabricator.services.mozilla.com/D340812
+Mercurial Revision: https://hg.mozilla.org/mozilla-central/rev/6d213db7dd1bd51a0d77d53e4c97a003ebe60bfb
 ---
- .gn | 5 +++--
- 1 file changed, 3 insertions(+), 2 deletions(-)
+ sdk/android/api/org/webrtc/GlUtil.java              | 1 +
+ sdk/android/api/org/webrtc/SurfaceViewRenderer.java | 2 ++
+ 2 files changed, 3 insertions(+)
 
-diff --git a/.gn b/.gn
-index 19ab1af662..0d00c8d612 100644
---- a/.gn
-+++ b/.gn
-@@ -15,8 +15,9 @@ import("//build/strict_deps_failures.gni")
- # The location of the build configuration file.
- buildconfig = "//chromium/build/config/BUILDCONFIG.gn"
+diff --git a/sdk/android/api/org/webrtc/GlUtil.java b/sdk/android/api/org/webrtc/GlUtil.java
+index e2dd0c56d6..ce81ba03dd 100644
+--- a/sdk/android/api/org/webrtc/GlUtil.java
++++ b/sdk/android/api/org/webrtc/GlUtil.java
+@@ -22,6 +22,7 @@ import java.nio.FloatBuffer;
+ public class GlUtil {
+   private GlUtil() {}
  
--# The hermetic Python interpreter to use by default.
--script_executable = "//third_party/cpython3/host/bin/python3"
-+# The python interpreter to use by default. On Windows, this will look
-+# for python3.exe and python3.bat.
-+script_executable = "python3"
- 
- # The secondary source root is a parallel directory tree where
- # GN build files are placed when they can not be placed directly
++  @SuppressWarnings("serial")
+   public static class GlOutOfMemoryException extends GLException {
+     public GlOutOfMemoryException(int error, String msg) {
+       super(error, msg);
+diff --git a/sdk/android/api/org/webrtc/SurfaceViewRenderer.java b/sdk/android/api/org/webrtc/SurfaceViewRenderer.java
+index 6c9140abbd..bf312e6166 100644
+--- a/sdk/android/api/org/webrtc/SurfaceViewRenderer.java
++++ b/sdk/android/api/org/webrtc/SurfaceViewRenderer.java
+@@ -44,6 +44,7 @@ public class SurfaceViewRenderer extends SurfaceView
+   /**
+    * Standard View constructor. In order to render something, you must first call init().
+    */
++  @SuppressWarnings("this-escape")
+   public SurfaceViewRenderer(Context context) {
+     super(context);
+     this.resourceName = getResourceName();
+@@ -55,6 +56,7 @@ public class SurfaceViewRenderer extends SurfaceView
+   /**
+    * Standard View constructor. In order to render something, you must first call init().
+    */
++  @SuppressWarnings("this-escape")
+   public SurfaceViewRenderer(Context context, AttributeSet attrs) {
+     super(context, attrs);
+     this.resourceName = getResourceName();

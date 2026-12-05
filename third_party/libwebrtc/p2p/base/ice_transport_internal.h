@@ -21,6 +21,7 @@
 
 #include "absl/functional/any_invocable.h"
 #include "api/candidate.h"
+#include "api/field_trials_view.h"
 #include "api/peer_connection_interface.h"
 #include "api/rtc_error.h"
 #include "api/task_queue/task_queue_base.h"
@@ -36,6 +37,7 @@
 #include "rtc_base/callback_list.h"
 #include "rtc_base/checks.h"
 #include "rtc_base/network_constants.h"
+#include "rtc_base/socket_address.h"
 #include "rtc_base/system/rtc_export.h"
 
 namespace webrtc {
@@ -116,6 +118,13 @@ RTCError VerifyCandidate(const Candidate& cand);
 // for each one, stopping on the first error encounted and returning that error
 // value if so. On success returns RTCError::OK().
 RTCError VerifyCandidates(const Candidates& candidates);
+
+// Returns true if `address` matches one of the restricted remote candidate
+// addresses configured via the `WebRTC-NoSdpMangleUfragRestrictedAddresses`
+// field trial (or the default restricted address list when unset).
+RTC_EXPORT bool IsRestrictedRemoteCandidateAddress(
+    const SocketAddress& address,
+    const FieldTrialsView& trials);
 
 // Information about ICE configuration.
 // TODO(bugs.webrtc.org/15609): Define a public API for this.
@@ -295,6 +304,11 @@ class RTC_EXPORT IceTransportInternal : public PacketTransportInternal {
   virtual void RemoveRemoteCandidate(const Candidate& candidate) = 0;
 
   virtual void RemoveAllRemoteCandidates() = 0;
+
+  // Enables restricted remote candidate address enforcement (used when local
+  // ICE credentials have been SDP-munged), purging any previously added
+  // restricted remote candidates and connections and rejecting future ones.
+  virtual void RestrictRemoteCandidateAddresses() {}
 
   virtual IceGatheringState gathering_state() const = 0;
 

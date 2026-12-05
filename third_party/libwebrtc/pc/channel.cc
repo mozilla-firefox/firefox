@@ -20,7 +20,6 @@
 
 #include "absl/algorithm/container.h"
 #include "absl/base/nullability.h"
-#include "absl/cleanup/cleanup.h"
 #include "absl/functional/any_invocable.h"
 #include "absl/strings/string_view.h"
 #include "api/crypto/crypto_options.h"
@@ -233,8 +232,6 @@ bool BaseChannel::ConnectToRtpTransport_n(RtpTransportInternal* rtp_transport) {
   RTC_DCHECK(rtp_transport);
   RTC_DCHECK(media_send_channel());
 
-  // We don't need to call OnDemuxerCriteriaUpdatePending/Complete because
-  // there's no previous criteria to worry about.
   RtpDemuxerCriteria criteria = demuxer_criteria();
   if (!rtp_transport->RegisterRtpDemuxerSink(criteria, this)) {
     return false;
@@ -475,16 +472,6 @@ RTCError BaseChannel::MaybeUpdateDemuxerAndRtpExtensions_n(
     const RtpHeaderExtensions& extensions,
     std::optional<flat_set<uint32_t>> ssrcs) {
   RTC_DCHECK_RUN_ON(network_thread_);
-  const bool pending_update =
-      update_demuxer || payload_types.has_value() || ssrcs.has_value();
-  if (pending_update) {
-    media_receive_channel()->OnDemuxerCriteriaUpdatePending();
-  }
-  absl::Cleanup cleanup = [this, pending_update] {
-    if (pending_update) {
-      media_receive_channel()->OnDemuxerCriteriaUpdateComplete();
-    }
-  };
 
   RTCError error =
       rtp_transport_
@@ -960,10 +947,6 @@ RTCError BaseChannel::UpdateRemoteStreams_n(
     SdpType type) {
   RTC_DCHECK_RUN_ON(network_thread_);
   RTC_DCHECK_DISALLOW_THREAD_BLOCKING_CALLS();
-  media_receive_channel()->OnDemuxerCriteriaUpdatePending();
-  absl::Cleanup cleanup = [this] {
-    media_receive_channel()->OnDemuxerCriteriaUpdateComplete();
-  };
 
   const std::vector<StreamParams>& streams = content->streams();
   const bool new_has_unsignaled_ssrcs = HasStreamWithNoSsrcs(streams);

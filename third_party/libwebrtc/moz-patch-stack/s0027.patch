@@ -117,7 +117,7 @@ index 026340da6a..e6c204e288 100644
    # TODO(https://bugs.webrtc.org/14437):  Remove this section if general
    # Chromium fix resolves the problem.
 diff --git a/BUILD.gn b/BUILD.gn
-index 65fc7490e3..aa84f3781c 100644
+index 90ede66fc3..3dd0a146b0 100644
 --- a/BUILD.gn
 +++ b/BUILD.gn
 @@ -39,7 +39,7 @@ if (is_android) {
@@ -140,7 +140,7 @@ index 65fc7490e3..aa84f3781c 100644
    if (!rtc_builtin_ssl_root_certificates) {
      defines += [ "WEBRTC_EXCLUDE_BUILT_IN_SSL_ROOT_CERTS" ]
    }
-@@ -520,9 +524,11 @@ config("common_config") {
+@@ -524,9 +528,11 @@ config("common_config") {
    }
  }
  
@@ -152,7 +152,7 @@ index 65fc7490e3..aa84f3781c 100644
  
  if (!rtc_build_ssl) {
    config("external_ssl_library") {
-@@ -585,6 +591,33 @@ if (!build_with_chromium) {
+@@ -590,6 +596,33 @@ if (!build_with_chromium) {
        "pc:webrtc_sdp",
        "video",
      ]
@@ -186,7 +186,7 @@ index 65fc7490e3..aa84f3781c 100644
  
      if (rtc_include_builtin_audio_codecs) {
        deps += [
-@@ -595,8 +628,23 @@ if (!build_with_chromium) {
+@@ -600,8 +633,23 @@ if (!build_with_chromium) {
  
      if (build_with_mozilla) {
        deps += [
@@ -211,7 +211,7 @@ index 65fc7490e3..aa84f3781c 100644
      }
  
 diff --git a/api/BUILD.gn b/api/BUILD.gn
-index e9b39611a6..78b3b83948 100644
+index c5aff921cb..8ac0a18be1 100644
 --- a/api/BUILD.gn
 +++ b/api/BUILD.gn
 @@ -34,6 +34,9 @@ rtc_library("enable_media") {
@@ -252,7 +252,7 @@ index e9b39611a6..78b3b83948 100644
  
  rtc_library("dtmf_sender_interface") {
    visibility = [ "*" ]
-@@ -295,6 +303,10 @@ rtc_library("sframe_decryptor_interface") {
+@@ -297,6 +305,10 @@ rtc_library("sframe_decryptor_interface") {
  }
  
  rtc_library("rtp_sender_interface") {
@@ -263,7 +263,7 @@ index e9b39611a6..78b3b83948 100644
    visibility = [ "*" ]
  
    sources = [
-@@ -311,6 +323,7 @@ rtc_library("rtp_sender_interface") {
+@@ -313,6 +325,7 @@ rtc_library("rtp_sender_interface") {
      ":ref_count",
      ":rtc_error",
      ":rtp_parameters",
@@ -271,7 +271,7 @@ index e9b39611a6..78b3b83948 100644
      ":scoped_refptr",
      ":sframe_encryptor_interface",
      "../rtc_base:checks",
-@@ -320,6 +333,20 @@ rtc_library("rtp_sender_interface") {
+@@ -322,6 +335,20 @@ rtc_library("rtp_sender_interface") {
      "//third_party/abseil-cpp/absl/functional:any_invocable",
    ]
  }
@@ -292,7 +292,7 @@ index e9b39611a6..78b3b83948 100644
  
  rtc_library("sctp_transport_interface") {
    visibility = [ "*" ]
-@@ -848,6 +875,7 @@ rtc_source_set("peer_network_dependencies") {
+@@ -850,6 +877,7 @@ rtc_source_set("peer_network_dependencies") {
  }
  
  rtc_source_set("peer_connection_quality_test_fixture_api") {
@@ -300,7 +300,7 @@ index e9b39611a6..78b3b83948 100644
    visibility = [ "*" ]
    testonly = true
    sources = [ "test/peerconnection_quality_test_fixture.h" ]
-@@ -862,6 +890,7 @@ rtc_source_set("peer_connection_quality_test_fixture_api") {
+@@ -864,6 +892,7 @@ rtc_source_set("peer_connection_quality_test_fixture_api") {
      "//third_party/abseil-cpp/absl/strings:string_view",
    ]
  }
@@ -308,7 +308,7 @@ index e9b39611a6..78b3b83948 100644
  
  rtc_library("frame_generator_api") {
    visibility = [ "*" ]
-@@ -964,6 +993,7 @@ rtc_library("create_frame_generator") {
+@@ -966,6 +995,7 @@ rtc_library("create_frame_generator") {
    ]
  }
  
@@ -316,7 +316,7 @@ index e9b39611a6..78b3b83948 100644
  rtc_library("create_peer_connection_quality_test_frame_generator") {
    visibility = [ "*" ]
    testonly = true
-@@ -981,6 +1011,7 @@ rtc_library("create_peer_connection_quality_test_frame_generator") {
+@@ -983,6 +1013,7 @@ rtc_library("create_peer_connection_quality_test_frame_generator") {
      "units:time_delta",
    ]
  }
@@ -324,7 +324,7 @@ index e9b39611a6..78b3b83948 100644
  
  rtc_source_set("data_channel_event_observer_interface") {
    visibility = [ "*" ]
-@@ -1161,6 +1192,7 @@ rtc_source_set("refcountedbase") {
+@@ -1163,6 +1194,7 @@ rtc_source_set("refcountedbase") {
  }
  
  rtc_library("ice_transport_factory") {
@@ -332,7 +332,7 @@ index e9b39611a6..78b3b83948 100644
    visibility = [ "*" ]
    sources = [
      "ice_transport_factory.cc",
-@@ -1178,6 +1210,7 @@ rtc_library("ice_transport_factory") {
+@@ -1180,6 +1212,7 @@ rtc_library("ice_transport_factory") {
      "../rtc_base/system:rtc_export",
    ]
  }
@@ -341,7 +341,7 @@ index e9b39611a6..78b3b83948 100644
  rtc_library("neteq_simulator_api") {
    visibility = [ "*" ]
 diff --git a/api/rtp_sender_interface.h b/api/rtp_sender_interface.h
-index 72a859aca7..9ea5e2b024 100644
+index 23a19fd464..3955d828f0 100644
 --- a/api/rtp_sender_interface.h
 +++ b/api/rtp_sender_interface.h
 @@ -38,6 +38,8 @@
@@ -450,10 +450,10 @@ index 0ccee55df4..2d27ffad2e 100644
  rtc_library("default_task_queue_factory") {
    visibility = [ "*" ]
 diff --git a/api/transport/BUILD.gn b/api/transport/BUILD.gn
-index 631c3a0c2c..d5ed4ec38b 100644
+index dfd086d031..779705fe4b 100644
 --- a/api/transport/BUILD.gn
 +++ b/api/transport/BUILD.gn
-@@ -96,6 +96,7 @@ rtc_source_set("sctp_transport_factory_interface") {
+@@ -98,6 +98,7 @@ rtc_source_set("sctp_transport_factory_interface") {
  }
  
  rtc_library("stun_types") {
@@ -461,7 +461,7 @@ index 631c3a0c2c..d5ed4ec38b 100644
    visibility = [ "*" ]
    sources = [
      "stun.cc",
-@@ -119,6 +120,7 @@ rtc_library("stun_types") {
+@@ -122,6 +123,7 @@ rtc_library("stun_types") {
      "//third_party/abseil-cpp/absl/strings:string_view",
    ]
  }
@@ -470,10 +470,10 @@ index 631c3a0c2c..d5ed4ec38b 100644
  if (rtc_include_tests) {
    rtc_source_set("test_feedback_generator_interface") {
 diff --git a/call/BUILD.gn b/call/BUILD.gn
-index 49ab9092c6..9a8b93e51f 100644
+index f42823a10f..394578f785 100644
 --- a/call/BUILD.gn
 +++ b/call/BUILD.gn
-@@ -53,7 +53,7 @@ rtc_library("call_interfaces") {
+@@ -56,7 +56,7 @@ rtc_library("call_interfaces") {
      "../api:rtp_headers",
      "../api:rtp_packet_info",
      "../api:rtp_parameters",
@@ -509,10 +509,10 @@ index 01c4e773d5..5924f9d9d1 100644
  #include "api/units/data_rate.h"
  #include "api/video/encoded_image.h"
 diff --git a/common_audio/BUILD.gn b/common_audio/BUILD.gn
-index 04c7aaab25..7875db5d4d 100644
+index d46d18b4e8..3dc81ac94d 100644
 --- a/common_audio/BUILD.gn
 +++ b/common_audio/BUILD.gn
-@@ -256,14 +256,10 @@ if (current_cpu == "x86" || current_cpu == "x64") {
+@@ -314,14 +314,10 @@ if (current_cpu == "x86" || current_cpu == "x64") {
        "resampler/sinc_resampler_avx2.cc",
      ]
  
@@ -541,7 +541,7 @@ index 88890be798..c9aefc297b 100644
  #include "rtc_base/memory/aligned_malloc.h"
  
 diff --git a/media/BUILD.gn b/media/BUILD.gn
-index 27db4eedb7..238b2f4982 100644
+index 205476bbe9..d49df80695 100644
 --- a/media/BUILD.gn
 +++ b/media/BUILD.gn
 @@ -45,6 +45,9 @@ rtc_library("rtc_sdp_video_format_utils") {
@@ -579,7 +579,7 @@ index 27db4eedb7..238b2f4982 100644
  
  rtc_source_set("media_channel") {
    sources = [ "base/media_channel.h" ]
-@@ -243,6 +254,7 @@ rtc_library("codec_list") {
+@@ -244,6 +255,7 @@ rtc_library("codec_list") {
  }
  
  rtc_library("rtp_utils") {
@@ -587,7 +587,7 @@ index 27db4eedb7..238b2f4982 100644
    sources = [
      "base/rtp_utils.cc",
      "base/rtp_utils.h",
-@@ -258,8 +270,10 @@ rtc_library("rtp_utils") {
+@@ -259,8 +271,10 @@ rtc_library("rtp_utils") {
      "//third_party/abseil-cpp/absl/strings:string_view",
    ]
  }
@@ -598,7 +598,7 @@ index 27db4eedb7..238b2f4982 100644
    sources = [
      "base/stream_params.cc",
      "base/stream_params.h",
-@@ -274,6 +288,7 @@ rtc_library("stream_params") {
+@@ -275,6 +289,7 @@ rtc_library("stream_params") {
      "//third_party/abseil-cpp/absl/strings:string_view",
    ]
  }
@@ -606,7 +606,7 @@ index 27db4eedb7..238b2f4982 100644
  
  rtc_library("media_constants") {
    sources = [
-@@ -287,6 +302,7 @@ rtc_library("media_constants") {
+@@ -288,6 +303,7 @@ rtc_library("media_constants") {
  }
  
  rtc_library("turn_utils") {
@@ -614,7 +614,7 @@ index 27db4eedb7..238b2f4982 100644
    sources = [
      "base/turn_utils.cc",
      "base/turn_utils.h",
-@@ -297,8 +313,10 @@ rtc_library("turn_utils") {
+@@ -298,8 +314,10 @@ rtc_library("turn_utils") {
      "../rtc_base/system:rtc_export",
    ]
  }
@@ -625,7 +625,7 @@ index 27db4eedb7..238b2f4982 100644
    sources = [
      "base/rid_description.cc",
      "base/rid_description.h",
-@@ -308,6 +326,7 @@ rtc_library("rid_description") {
+@@ -309,6 +327,7 @@ rtc_library("rid_description") {
      "//third_party/abseil-cpp/absl/strings:string_view",
    ]
  }
@@ -633,7 +633,7 @@ index 27db4eedb7..238b2f4982 100644
  
  rtc_library("rtc_simulcast_encoder_adapter") {
    visibility = [ "*" ]
-@@ -392,6 +411,11 @@ rtc_library("rtc_internal_video_codecs") {
+@@ -393,6 +412,11 @@ rtc_library("rtc_internal_video_codecs") {
      "//third_party/abseil-cpp/absl/container:inlined_vector",
      "//third_party/abseil-cpp/absl/strings",
    ]
@@ -645,7 +645,7 @@ index 27db4eedb7..238b2f4982 100644
  
    if (enable_libaom) {
      defines += [ "RTC_USE_LIBAOM_AV1_ENCODER" ]
-@@ -411,6 +435,13 @@ rtc_library("rtc_internal_video_codecs") {
+@@ -412,6 +436,13 @@ rtc_library("rtc_internal_video_codecs") {
      "engine/internal_encoder_factory.cc",
      "engine/internal_encoder_factory.h",
    ]
@@ -660,10 +660,10 @@ index 27db4eedb7..238b2f4982 100644
  
  rtc_library("rtc_audio_video") {
 diff --git a/media/base/media_channel.h b/media/base/media_channel.h
-index 8ed0e529d8..4766f83755 100644
+index 2c938a5122..0b19a1ad60 100644
 --- a/media/base/media_channel.h
 +++ b/media/base/media_channel.h
-@@ -72,9 +72,6 @@ namespace webrtc {
+@@ -73,9 +73,6 @@ namespace webrtc {
  class VideoFrame;
  struct VideoFormat;
  
@@ -694,7 +694,7 @@ index 85fefd4524..a6eb275d0f 100644
      : content_hint(VideoTrackInterface::ContentHint::kNone) {}
  VideoOptions::~VideoOptions() = default;
 diff --git a/modules/audio_coding/BUILD.gn b/modules/audio_coding/BUILD.gn
-index bde3cde738..b9ef9b4a71 100644
+index 45df4ac348..7501204aa6 100644
 --- a/modules/audio_coding/BUILD.gn
 +++ b/modules/audio_coding/BUILD.gn
 @@ -340,7 +340,7 @@ rtc_library("webrtc_opus_wrapper") {
@@ -707,7 +707,7 @@ index bde3cde738..b9ef9b4a71 100644
  }
  
 diff --git a/modules/audio_device/BUILD.gn b/modules/audio_device/BUILD.gn
-index 12050386e3..b1933dcb25 100644
+index 4e29aacfe3..9e0119458c 100644
 --- a/modules/audio_device/BUILD.gn
 +++ b/modules/audio_device/BUILD.gn
 @@ -30,6 +30,7 @@ rtc_source_set("audio_device_default") {
@@ -838,7 +838,7 @@ index 9998301331..1362cbc932 100644
      } else {
        cflags = [
 diff --git a/modules/desktop_capture/BUILD.gn b/modules/desktop_capture/BUILD.gn
-index f0cf323bc0..fbe1fe6098 100644
+index 300a6cff44..98935cf0e3 100644
 --- a/modules/desktop_capture/BUILD.gn
 +++ b/modules/desktop_capture/BUILD.gn
 @@ -681,37 +681,12 @@ rtc_library("desktop_capture") {
@@ -879,7 +879,7 @@ index f0cf323bc0..fbe1fe6098 100644
    }
  
    if (rtc_use_x11_extensions) {
-@@ -874,9 +849,7 @@ rtc_library("desktop_capture") {
+@@ -875,9 +850,7 @@ rtc_library("desktop_capture") {
      deps += [ "../../rtc_base:sanitizer" ]
    }
  
@@ -944,7 +944,7 @@ index fe8f7b26b3..a91c89d297 100644
  }
 +
 diff --git a/modules/sframe/BUILD.gn b/modules/sframe/BUILD.gn
-index 8439775cfa..fa73ef88bd 100644
+index 6221a0d6ed..7e857f7bcb 100644
 --- a/modules/sframe/BUILD.gn
 +++ b/modules/sframe/BUILD.gn
 @@ -9,6 +9,7 @@
@@ -1005,7 +1005,7 @@ index c2cd569423..76fdeb6011 100644
          "/config/external/nspr",
          "/nsprpub/lib/ds",
 diff --git a/rtc_base/BUILD.gn b/rtc_base/BUILD.gn
-index a3aaff09dd..5dbcada4ab 100644
+index e71b7d91df..012a28a103 100644
 --- a/rtc_base/BUILD.gn
 +++ b/rtc_base/BUILD.gn
 @@ -406,6 +406,7 @@ rtc_library("sample_counter") {
@@ -1024,7 +1024,7 @@ index a3aaff09dd..5dbcada4ab 100644
  
  rtc_library("zero_memory") {
    visibility = [ "*" ]
-@@ -903,7 +905,9 @@ rtc_library("rtc_json") {
+@@ -901,7 +903,9 @@ rtc_library("rtc_json") {
      "//third_party/abseil-cpp/absl/strings",
      "//third_party/abseil-cpp/absl/strings:string_view",
    ]
@@ -1034,7 +1034,7 @@ index a3aaff09dd..5dbcada4ab 100644
    if (rtc_build_json) {
      deps += [ "//third_party/jsoncpp" ]
    } else {
-@@ -1288,6 +1292,7 @@ if (!build_with_chromium) {
+@@ -1286,6 +1290,7 @@ if (!build_with_chromium) {
  }
  
  rtc_library("network") {
@@ -1042,7 +1042,7 @@ index a3aaff09dd..5dbcada4ab 100644
    visibility = [ "*" ]
    sources = [
      "network.cc",
-@@ -1329,16 +1334,20 @@ rtc_library("network") {
+@@ -1327,16 +1332,20 @@ rtc_library("network") {
      deps += [ ":win32" ]
    }
  }
@@ -1063,7 +1063,7 @@ index a3aaff09dd..5dbcada4ab 100644
    visibility = [ "*" ]
    sources = [
      "net_helper.cc",
-@@ -1349,8 +1358,10 @@ rtc_library("net_helper") {
+@@ -1347,8 +1356,10 @@ rtc_library("net_helper") {
      "//third_party/abseil-cpp/absl/strings",
    ]
  }
@@ -1074,7 +1074,7 @@ index a3aaff09dd..5dbcada4ab 100644
    visibility = [ "*" ]
    sources = [
      "socket_adapters.cc",
-@@ -1367,6 +1378,7 @@ rtc_library("socket_adapters") {
+@@ -1365,6 +1376,7 @@ rtc_library("socket_adapters") {
      "//third_party/abseil-cpp/absl/strings:string_view",
    ]
  }
@@ -1082,7 +1082,7 @@ index a3aaff09dd..5dbcada4ab 100644
  
  rtc_library("network_route") {
    sources = [
-@@ -1381,6 +1393,7 @@ rtc_library("network_route") {
+@@ -1379,6 +1391,7 @@ rtc_library("network_route") {
  }
  
  rtc_library("async_tcp_socket") {
@@ -1090,7 +1090,7 @@ index a3aaff09dd..5dbcada4ab 100644
    sources = [
      "async_tcp_socket.cc",
      "async_tcp_socket.h",
-@@ -1400,6 +1413,7 @@ rtc_library("async_tcp_socket") {
+@@ -1398,6 +1411,7 @@ rtc_library("async_tcp_socket") {
      "//third_party/abseil-cpp/absl/memory",
    ]
  }
@@ -1098,7 +1098,7 @@ index a3aaff09dd..5dbcada4ab 100644
  
  rtc_library("clock_aligner") {
    visibility = [ "*" ]
-@@ -1419,6 +1433,7 @@ rtc_library("clock_aligner") {
+@@ -1417,6 +1431,7 @@ rtc_library("clock_aligner") {
  }
  
  rtc_library("async_udp_socket") {
@@ -1106,7 +1106,7 @@ index a3aaff09dd..5dbcada4ab 100644
    visibility = [ "*" ]
    sources = [
      "async_udp_socket.cc",
-@@ -1443,8 +1458,10 @@ rtc_library("async_udp_socket") {
+@@ -1441,8 +1456,10 @@ rtc_library("async_udp_socket") {
      "//third_party/abseil-cpp/absl/base:nullability",
    ]
  }
@@ -1117,7 +1117,7 @@ index a3aaff09dd..5dbcada4ab 100644
    visibility = [ "*" ]
    sources = [
      "async_packet_socket.cc",
-@@ -1465,6 +1482,7 @@ rtc_library("async_packet_socket") {
+@@ -1463,6 +1480,7 @@ rtc_library("async_packet_socket") {
      "//third_party/abseil-cpp/absl/functional:any_invocable",
    ]
  }
@@ -1125,7 +1125,7 @@ index a3aaff09dd..5dbcada4ab 100644
  
  if (rtc_include_tests) {
    rtc_cc_test("async_packet_socket_unittest") {
-@@ -1563,6 +1581,7 @@ rtc_library("data_rate_limiter") {
+@@ -1562,6 +1580,7 @@ rtc_library("data_rate_limiter") {
  }
  
  rtc_library("unique_id_generator") {
@@ -1133,7 +1133,7 @@ index a3aaff09dd..5dbcada4ab 100644
    sources = [
      "unique_id_generator.cc",
      "unique_id_generator.h",
-@@ -1579,6 +1598,7 @@ rtc_library("unique_id_generator") {
+@@ -1578,6 +1597,7 @@ rtc_library("unique_id_generator") {
      "//third_party/abseil-cpp/absl/strings:string_view",
    ]
  }
@@ -1141,7 +1141,7 @@ index a3aaff09dd..5dbcada4ab 100644
  
  rtc_library("crc32") {
    sources = [
-@@ -1605,6 +1625,7 @@ rtc_library("stream") {
+@@ -1604,6 +1624,7 @@ rtc_library("stream") {
  }
  
  rtc_library("rtc_certificate_generator") {
@@ -1149,7 +1149,7 @@ index a3aaff09dd..5dbcada4ab 100644
    visibility = [ "*" ]
    sources = [
      "rtc_certificate_generator.cc",
-@@ -1619,6 +1640,7 @@ rtc_library("rtc_certificate_generator") {
+@@ -1618,6 +1639,7 @@ rtc_library("rtc_certificate_generator") {
      "//third_party/abseil-cpp/absl/functional:any_invocable",
    ]
  }
@@ -1157,7 +1157,7 @@ index a3aaff09dd..5dbcada4ab 100644
  
  rtc_source_set("ssl_header") {
    visibility = [ "*" ]
-@@ -1682,6 +1704,7 @@ rtc_library("crypto_random") {
+@@ -1681,6 +1703,7 @@ rtc_library("crypto_random") {
  }
  
  rtc_library("ssl") {
@@ -1165,7 +1165,7 @@ index a3aaff09dd..5dbcada4ab 100644
    visibility = [ "*" ]
    sources = [
      "openssl_key_pair.cc",
-@@ -1755,6 +1778,7 @@ rtc_library("ssl") {
+@@ -1754,6 +1777,7 @@ rtc_library("ssl") {
      deps += [ ":win32" ]
    }
  }
@@ -1173,7 +1173,7 @@ index a3aaff09dd..5dbcada4ab 100644
  
  rtc_library("ssl_adapter") {
    visibility = [ "*" ]
-@@ -3147,7 +3171,7 @@ if (rtc_include_tests) {
+@@ -3148,7 +3172,7 @@ if (rtc_include_tests) {
    }
  }
  
@@ -1196,7 +1196,7 @@ index 30e97e560e..59bcdced59 100644
      deps += [
        "..:logging",
 diff --git a/test/BUILD.gn b/test/BUILD.gn
-index e7e33658b3..792104e3ff 100644
+index d298746299..549ec39e9d 100644
 --- a/test/BUILD.gn
 +++ b/test/BUILD.gn
 @@ -295,6 +295,7 @@ rtc_library("audio_test_common") {
@@ -1228,7 +1228,7 @@ index e7e33658b3..792104e3ff 100644
  
    deps = [
      "../api:rtp_parameters",
-@@ -548,7 +554,9 @@ rtc_library("video_frame_writer") {
+@@ -550,7 +556,9 @@ rtc_library("video_frame_writer") {
    ]
  
    if (!is_ios) {
@@ -1238,7 +1238,7 @@ index e7e33658b3..792104e3ff 100644
      sources += [ "testsupport/jpeg_frame_writer.cc" ]
    } else {
      sources += [ "testsupport/jpeg_frame_writer_ios.cc" ]
-@@ -1940,6 +1948,7 @@ if (!build_with_chromium) {
+@@ -1999,6 +2007,7 @@ if (!build_with_chromium) {
    }
  }
  
@@ -1246,7 +1246,7 @@ index e7e33658b3..792104e3ff 100644
  if (!build_with_chromium && is_android) {
    rtc_android_library("native_test_java") {
      testonly = true
-@@ -1982,6 +1991,7 @@ if (!build_with_chromium && is_android) {
+@@ -2041,6 +2050,7 @@ if (!build_with_chromium && is_android) {
      sources = [ "android/org/webrtc/native_test/NativeTestWebrtc.java" ]
    }
  }
@@ -1255,7 +1255,7 @@ index e7e33658b3..792104e3ff 100644
  rtc_library("call_config_utils") {
    testonly = true
 diff --git a/video/BUILD.gn b/video/BUILD.gn
-index 1bc4083f1f..8542b055c8 100644
+index 46e9c60828..2b4dee4c30 100644
 --- a/video/BUILD.gn
 +++ b/video/BUILD.gn
 @@ -16,7 +16,7 @@ rtc_library("video_stream_encoder_interface") {
@@ -1267,7 +1267,7 @@ index 1bc4083f1f..8542b055c8 100644
      "../api:scoped_refptr",
      "../api/adaptation:resource_adaptation_api",
      "../api/units:data_rate",
-@@ -431,7 +431,7 @@ rtc_library("video_stream_encoder_impl") {
+@@ -437,7 +437,7 @@ rtc_library("video_stream_encoder_impl") {
      "../api:rtc_error",
      "../api:rtp_packet_info",
      "../api:rtp_parameters",
@@ -1277,7 +1277,7 @@ index 1bc4083f1f..8542b055c8 100644
      "../api:sequence_checker",
      "../api/adaptation:resource_adaptation_api",
 diff --git a/webrtc.gni b/webrtc.gni
-index 7f3c987022..88341b9e8a 100644
+index 03f665b607..1977e59258 100644
 --- a/webrtc.gni
 +++ b/webrtc.gni
 @@ -39,6 +39,11 @@ if (is_mac) {
@@ -1367,8 +1367,8 @@ index 7f3c987022..88341b9e8a 100644
  
    # Set this to true to enable the avx2 support in webrtc.
    # TODO: Make sure that AVX2 works also for non-clang compilers.
-@@ -335,6 +342,9 @@ declare_args() {
-   rtc_enable_grpc = rtc_enable_protobuf && (is_linux || is_mac)
+@@ -349,6 +356,9 @@ declare_args() {
+   }
  }
  
 +# Enable liboam only on non-mozilla builds.
@@ -1377,7 +1377,7 @@ index 7f3c987022..88341b9e8a 100644
  # Make it possible to provide custom locations for some libraries (move these
  # up into declare_args should we need to actually use them for the GN build).
  rtc_libvpx_dir = "//third_party/libvpx"
-@@ -1286,7 +1296,7 @@ if (is_mac || is_ios) {
+@@ -1300,7 +1310,7 @@ if (is_mac || is_ios) {
    }
  }
  

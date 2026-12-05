@@ -783,18 +783,6 @@ class RTC_EXPORT PeerConnectionInterface : public RefCountInterface {
     kStatsOutputLevelDebug,
   };
 
-  // Accessor methods to active local streams.
-  // This method is not supported with kUnifiedPlan semantics. Please use
-  // GetSenders() instead.
-  PLAN_B_ONLY virtual scoped_refptr<StreamCollectionInterface>
-  local_streams() = 0;
-
-  // Accessor methods to remote streams.
-  // This method is not supported with kUnifiedPlan semantics. Please use
-  // GetReceivers() instead.
-  PLAN_B_ONLY virtual scoped_refptr<StreamCollectionInterface>
-  remote_streams() = 0;
-
   // Add a new MediaStream to be sent on this PeerConnection.
   // Note that a SessionDescription negotiation is needed before the
   // remote peer can receive the stream.
@@ -807,7 +795,9 @@ class RTC_EXPORT PeerConnectionInterface : public RefCountInterface {
   //
   // This method is not supported with kUnifiedPlan semantics. Please use
   // AddTrack instead.
-  PLAN_B_ONLY virtual bool AddStream(MediaStreamInterface* stream) = 0;
+  PLAN_B_ONLY virtual bool AddStream(MediaStreamInterface* stream) {
+    return false;
+  }
 
   // Remove a MediaStream from this PeerConnection.
   // Note that a SessionDescription negotiation is needed before the
@@ -815,7 +805,7 @@ class RTC_EXPORT PeerConnectionInterface : public RefCountInterface {
   //
   // This method is not supported with kUnifiedPlan semantics. Please use
   // RemoveTrack instead.
-  PLAN_B_ONLY virtual void RemoveStream(MediaStreamInterface* stream) = 0;
+  PLAN_B_ONLY virtual void RemoveStream(MediaStreamInterface* stream) {}
 
   // Add a new MediaStreamTrack to be sent on this PeerConnection, and return
   // the newly created RtpSender. The RtpSender will be associated with the
@@ -916,7 +906,9 @@ class RTC_EXPORT PeerConnectionInterface : public RefCountInterface {
   // AddTransceiver instead.
   PLAN_B_ONLY virtual scoped_refptr<RtpSenderInterface> CreateSender(
       const std::string& kind,
-      const std::string& stream_id) = 0;
+      const std::string& stream_id) {
+    return nullptr;
+  }
 
   // If Plan B semantics are specified, gets all RtpSenders, created either
   // through AddStream, AddTrack, or CreateSender. All senders of a specific
@@ -1290,9 +1282,10 @@ void AbslStringify(Sink& sink,
 // Application should implement these methods.
 //
 // The PeerConnection may still be running the operation that triggered a
-// callback when the callback is made. Releasing the last reference to the
-// PeerConnection from within a callback is therefore not supported; release it
-// from a separate task instead.
+// callback when the callback is made. Calling PeerConnection::Close() from
+// within a callback is supported, and no further callbacks are made once it
+// returns. Releasing the last reference to the PeerConnection from within a
+// callback is not supported; release it from a separate task instead.
 class PeerConnectionObserver {
  public:
   virtual ~PeerConnectionObserver() = default;
@@ -1514,9 +1507,9 @@ struct RTC_EXPORT PeerConnectionFactoryDependencies final {
   // manage video frame timing for rendering.
   std::unique_ptr<VideoJitterTimingFactory> video_jitter_timing_factory;
   std::unique_ptr<SctpTransportFactoryInterface> sctp_factory;
-  // Metronome used for decoding, must be called on the worker thread.
+  // Metronome used for decoding, must be called on the network thread.
   std::unique_ptr<Metronome> decode_metronome;
-  // Metronome used for encoding, must be called on the worker thread.
+  // Metronome used for encoding, must be called on the network thread.
   // TODO(b/304158952): Consider merging into a single metronome for all codec
   // usage.
   std::unique_ptr<Metronome> encode_metronome;

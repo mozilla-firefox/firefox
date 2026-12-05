@@ -556,10 +556,7 @@ rtc_library("logging") {
       "logging.cc",
       "logging.h",
     ]
-    deps += [
-      "system:ignore_warnings",
-      "system:inline",
-    ]
+    deps += [ "system:inline" ]
 
     if (is_mac) {
       frameworks = [ "Foundation.framework" ]
@@ -867,6 +864,7 @@ rtc_library("rtc_numerics") {
   deps = [
     ":checks",
     ":mod_ops",
+    "../api:field_trials_view",
     "../api/numerics:sequence_number_unwrapper",
   ]
 }
@@ -1525,6 +1523,7 @@ if (rtc_include_tests) {
       "../test:near_matcher",
       "../test:test_support",
       "network:received_packet",
+      "network:sent_packet",
       "//third_party/abseil-cpp/absl/memory",
     ]
   }
@@ -2711,6 +2710,8 @@ if (rtc_include_tests) {
           [ "numerics/event_based_exponential_moving_average_unittest.cc" ]
       deps = [
         ":rtc_numerics",
+        "../api:field_trials",
+        "../test:create_test_field_trials",
         "../test:test_support",
       ]
     }
@@ -3203,6 +3204,7 @@ if (is_android && !build_with_mozilla) {
       "java/src/org/webrtc/ContextUtils.java",
       "java/src/org/webrtc/Loggable.java",
       "java/src/org/webrtc/Logging.java",
+      "java/src/org/webrtc/LoggingConfig.java",
       "java/src/org/webrtc/Size.java",
       "java/src/org/webrtc/ThreadUtils.java",
     ]

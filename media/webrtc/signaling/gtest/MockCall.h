@@ -202,6 +202,9 @@ class MockVideoReceiveStream : public webrtc::VideoReceiveStreamInterface {
 
   virtual void UpdateRtxSsrc(uint32_t ssrc) override {};
 
+  void UpdateSframeOptions(
+      const webrtc::SframeReceiveOptions& options) override {}
+
   virtual ~MockVideoReceiveStream() {}
 
   const RefPtr<MockCallWrapper> mCallWrapper;
@@ -331,10 +334,6 @@ class MockCall : public webrtc::Call {
   }
 
   virtual void DisconnectFromNetworkThread() override { }
-
-  virtual webrtc::TaskQueueBase* worker_thread() const override {
-    return nullptr;
-  }
 
   virtual ~MockCall() {};
 

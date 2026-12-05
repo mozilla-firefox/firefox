@@ -886,24 +886,20 @@ TEST_P(RTCStatsCollectorTest, StatsPreservedWhenChannelClearedConcurrently) {
   auto* transceiver = transceivers[0]->internal();
   EXPECT_TRUE(transceiver->HasChannel());
 
-  auto network_task = transceiver->GetClearChannelNetworkTask();
-  pc_->network_thread()->BlockingCall([&]() { std::move(network_task)(); });
-
-  auto delete_worker_task =
-      transceiver->GetDeleteChannelWorkerTask(/*stop_senders=*/false);
+  auto teardown_task = transceiver->GetTeardownChannelTask();
   // Now the state of the transceiver is that on the signaling thread,
   // there is no channel. However, the work of actually deleting the channels
-  // belongs to the worker thread task, which hasn't run yet.
+  // belongs to the network thread task, which hasn't run yet.
   // Let's post the execution of that task so that it ends up running
   // *after* the task that the `stats_collector` has queued up for
   // gathering the stats from the channel. The stats collector should
   // be able to get the stats safely even though technically the
   // transceiver by now, doesn't have a channel.
   EXPECT_FALSE(transceiver->HasChannel());
-  Event worker_task_done;
-  pc_->worker_thread()->PostTask([&]() {
-    std::move(delete_worker_task)();
-    worker_task_done.Set();
+  Event teardown_done;
+  pc_->network_thread()->PostTask([&]() {
+    std::move(teardown_task)();
+    teardown_done.Set();
   });
 
   main_thread_.Run();
@@ -912,7 +908,7 @@ TEST_P(RTCStatsCollectorTest, StatsPreservedWhenChannelClearedConcurrently) {
   auto inbound_rtps = report->GetStatsOfType<RTCInboundRtpStreamStats>();
   EXPECT_EQ(inbound_rtps.size(), 1u);
   // Wait for the cleanup task to complete.
-  worker_task_done.Wait(Event::kForever);
+  teardown_done.Wait(Event::kForever);
 }
 
 TEST_P(RTCStatsCollectorTest, ToJsonProducesParseableJson) {
@@ -3052,6 +3048,7 @@ TEST_P(RTCStatsCollectorTest, CollectRTCTransportStatsWithCrypto) {
   pc_->SetTransportStats(kTransportName, {rtp_transport_channel_stats});
 
   Call::Stats call_stats;
+  call_stats.ccfb_messages_sent = 4;
   call_stats.ccfb_messages_received = 5;
   pc_->SetCallStats(call_stats);
 
@@ -3078,6 +3075,7 @@ TEST_P(RTCStatsCollectorTest, CollectRTCTransportStatsWithCrypto) {
   expected_rtp_transport.dtls_cipher = "TLS_RSA_WITH_AES_128_CBC_SHA";
   expected_rtp_transport.srtp_cipher = "SRTP_AES128_CM_HMAC_SHA1_80";
   // CCFB stats.
+  expected_rtp_transport.ccfb_messages_sent = 4;
   expected_rtp_transport.ccfb_messages_received = 5;
 
   ASSERT_TRUE(report->Get(expected_rtp_transport.id()));
@@ -3821,9 +3819,10 @@ TEST_P(RTCStatsCollectorTest,
   // thread because the test base uses the current thread for all three, which
   // bypasses the thread hop and avoids the
   // RTC_DCHECK_DISALLOW_THREAD_BLOCKING_CALLS check.
-  auto worker_thread = Thread::Create();
-  worker_thread->Start();
-  pc_ = make_ref_counted<FakePeerConnectionForStats>(env_, worker_thread.get());
+  auto network_thread = Thread::Create();
+  network_thread->Start();
+  pc_ =
+      make_ref_counted<FakePeerConnectionForStats>(env_, network_thread.get());
   SetStatsTimestampWithEnvironmentClock(GetParam());
   // Create a track and a real sender to ensure we test the actual blocking
   // behavior in RtpSenderBase::GetParametersInternal.
@@ -3834,18 +3833,19 @@ TEST_P(RTCStatsCollectorTest,
       webrtc::AudioOptions(), pc_->network_thread());
 
   scoped_refptr<AudioRtpSender> sender = AudioRtpSender::Create(
-      env_, pc_->signaling_thread(), pc_->worker_thread(), "sender_id",
+      env_, pc_->signaling_thread(), pc_->network_thread(), "sender_id",
       /*stats=*/nullptr, /*set_streams_observer=*/nullptr,
       /*enable_sframe_at_owner=*/nullptr,
       /*media_channel=*/nullptr);
 
   {
-    ScopedOperationsBatcher worker_tasks(pc_->worker_thread());
-    worker_tasks.Add([&]() {
+    ScopedOperationsBatcher network_tasks(pc_->network_thread());
+    network_tasks.Add([&]() {
       fake_media_channel->AddSendStream(StreamParams::CreateLegacy(1234));
       sender->SetMediaChannel(fake_media_channel.get());
     });
-    worker_tasks.AddWithFinalizer(sender->SetSsrcTask(1234, /*layer_count=*/1));
+    network_tasks.AddWithFinalizer(
+        sender->SetSsrcTask(1234, /*layer_count=*/1));
   }
   sender->SetTrack(track.get());
 

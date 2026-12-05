@@ -575,7 +575,7 @@ ReceiveVideoStream::ReceiveVideoStream(CallClient* receiver,
       flexfec.payload_type = VideoTestConstants::kFlexfecPayloadType;
       flexfec.remote_ssrc = VideoTestConstants::kFlexfecSendSsrc;
       flexfec.protected_media_ssrcs = send_stream->rtx_ssrcs_;
-      receiver_->ssrc_media_types_[flexfec.remote_ssrc] = MediaType::VIDEO;
+      receiver_->ssrc_media_types_[*flexfec.remote_ssrc] = MediaType::VIDEO;
 
       receiver_->SendTask([this, &flexfec] {
         flecfec_stream_ = receiver_->call_->CreateFlexfecReceiveStream(flexfec);
@@ -583,8 +583,9 @@ ReceiveVideoStream::ReceiveVideoStream(CallClient* receiver,
     }
     receiver_->ssrc_media_types_[recv_config.rtp.remote_ssrc] =
         MediaType::VIDEO;
-    if (config.stream.use_rtx)
-      receiver_->ssrc_media_types_[recv_config.rtp.rtx_ssrc] = MediaType::VIDEO;
+    if (config.stream.use_rtx && recv_config.rtp.rtx_ssrc.has_value())
+      receiver_->ssrc_media_types_[*recv_config.rtp.rtx_ssrc] =
+          MediaType::VIDEO;
     receiver_->SendTask([this, &recv_config] {
       receive_streams_.push_back(
           receiver_->call_->CreateVideoReceiveStream(std::move(recv_config)));

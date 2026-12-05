@@ -112,7 +112,7 @@ declare_args() {
 
   # Used to specify an external Jsoncpp include path when not compiling the
   # library that comes with WebRTC (i.e. rtc_build_json == 0).
-  rtc_jsoncpp_root = "//third_party/jsoncpp/source/include"
+  rtc_jsoncpp_root = "//third_party/jsoncpp/src/include"
 
   # Used to specify an external OpenSSL include path when not compiling the
   # library that comes with WebRTC (i.e. rtc_build_ssl == 0).
@@ -340,6 +340,20 @@ declare_args() {
 
   # Enable gRPC used for negotiation in multiprocess tests
   rtc_enable_grpc = rtc_enable_protobuf && (is_linux || is_mac)
+
+  # Enables writing perf results as Catapult HistogramSet protos, the format
+  # uploaded to the Chrome Perf Dashboard. When false, perf results are only
+  # printed to stdout and ChromePerfDashboardMetricsExporter::Export() fails.
+  rtc_use_catapult_histograms = rtc_enable_protobuf
+
+  # Enable the Rust port of OpenH264 (`//third_party/openh264rs`) alongside
+  # Cisco's C++ OpenH264 encoder in Chromium builds.
+  if (build_with_chromium) {
+    rtc_use_rust_openh264 = media_use_rust_openh264 && rtc_use_h264 &&
+                            rtc_rust && !rtc_system_openh264
+  } else {
+    rtc_use_rust_openh264 = false
+  }
 }
 
 # Enable liboam only on non-mozilla builds.

@@ -103,15 +103,10 @@ scoped_refptr<RtpTransceiver> CreateAudioTransceiverWithChannel(
       CryptoOptions(), nullptr, std::vector<RtpHeaderExtensionCapability>(),
       false, std::vector<SimulcastLayer>(), [] {});
 
-  ScopedOperationsBatcher worker_tasks(context->network_thread());
   ScopedOperationsBatcher network_tasks(context->network_thread());
   transceiver->CreateChannel("0", call, MediaConfig(), false, CryptoOptions(),
-                             nullptr, std::move(transport_lookup), worker_tasks,
+                             nullptr, std::move(transport_lookup),
                              network_tasks);
-
-  // CreateChannel does not schedule any worker tasks when the transceiver is
-  // constructed with pre-allocated channels, so `worker_tasks` should be empty.
-  RTC_CHECK(worker_tasks.IsEmpty());
   RTC_CHECK(network_tasks.Run().ok());
 
   return transceiver;
@@ -133,15 +128,10 @@ scoped_refptr<RtpTransceiver> CreateVideoTransceiverWithChannel(
       CryptoOptions(), nullptr, std::vector<RtpHeaderExtensionCapability>(),
       false, std::vector<SimulcastLayer>(), [] {});
 
-  ScopedOperationsBatcher worker_tasks(context->network_thread());
   ScopedOperationsBatcher network_tasks(context->network_thread());
   transceiver->CreateChannel("0", call, MediaConfig(), false, CryptoOptions(),
-                             nullptr, std::move(transport_lookup), worker_tasks,
+                             nullptr, std::move(transport_lookup),
                              network_tasks);
-
-  // CreateChannel does not schedule any worker tasks when the transceiver is
-  // constructed with pre-allocated channels, so `worker_tasks` should be empty.
-  RTC_CHECK(worker_tasks.IsEmpty());
   RTC_CHECK(network_tasks.Run().ok());
 
   return transceiver;
@@ -239,10 +229,7 @@ class RtpTransceiverDoubleThreadTest : public testing::Test {
 
 class RtpTransceiverTestWithFakeCall : public RtpTransceiverTest {
  public:
-  RtpTransceiverTestWithFakeCall()
-      : call_(std::make_unique<FakeCall>(env(),
-                                         Thread::Current(),
-                                         Thread::Current())) {}
+  RtpTransceiverTestWithFakeCall() : call_(std::make_unique<FakeCall>(env())) {}
 
  protected:
   std::unique_ptr<FakeCall> call_;
@@ -305,8 +292,6 @@ TEST_F(RtpTransceiverTest, CanUnsetChannelOnStoppedTransceiver) {
 }
 
 TEST_F(RtpTransceiverTestWithFakeCall, TransportNameIsUpdated) {
-  const std::string content_name("my_mid");
-
   auto fake_dtls =
       std::make_unique<FakeDtlsTransport>(env(), "test_transport", false);
   auto rtp_transport = std::make_unique<RtpTransport>(/*rtcp_mux_enabled=*/true,
@@ -1165,16 +1150,10 @@ TEST_F(RtpTransceiverTestWithFakeCall,
   auto* fake_channel = static_cast<FakeVoiceMediaSendChannel*>(voice_channel);
   EXPECT_TRUE(fake_channel->options().audio_network_adaptor);
 
-  ScopedOperationsBatcher worker_tasks(context()->network_thread());
-  ScopedOperationsBatcher network_tasks(context()->network_thread());
-  network_tasks.Add(transceiver->GetClearChannelNetworkTask());
-  worker_tasks.Add(
-      transceiver->GetDeleteChannelWorkerTask(/*stop_senders=*/true));
+  transceiver->ClearChannel();
 }
 
 TEST_F(RtpTransceiverTestWithFakeCall, OnNetworkRouteChangedForwardsToChannel) {
-  const std::string content_name("my_mid");
-
   auto fake_dtls =
       std::make_unique<FakeDtlsTransport>(env(), "test_transport", false);
   auto rtp_transport = std::make_unique<RtpTransport>(/*rtcp_mux_enabled=*/true,
@@ -1211,17 +1190,11 @@ TEST_F(RtpTransceiverTestWithFakeCall, OnNetworkRouteChangedForwardsToChannel) {
   EXPECT_EQ(100, fake_channel->last_network_route().last_sent_packet_id);
   EXPECT_EQ(28, fake_channel->transport_overhead_per_packet());
 
-  ScopedOperationsBatcher worker_tasks(context()->network_thread());
-  ScopedOperationsBatcher network_tasks(context()->network_thread());
-  network_tasks.Add(transceiver->GetClearChannelNetworkTask());
-  worker_tasks.Add(
-      transceiver->GetDeleteChannelWorkerTask(/*stop_senders=*/true));
+  transceiver->ClearChannel();
 }
 
 TEST_F(RtpTransceiverTestWithFakeCall,
        OnNetworkRouteChangedForwardsToVideoChannel) {
-  const std::string content_name("my_mid");
-
   auto fake_dtls =
       std::make_unique<FakeDtlsTransport>(env(), "test_transport", false);
   auto rtp_transport = std::make_unique<RtpTransport>(/*rtcp_mux_enabled=*/true,
@@ -1258,16 +1231,11 @@ TEST_F(RtpTransceiverTestWithFakeCall,
   EXPECT_EQ(100, fake_channel->last_network_route().last_sent_packet_id);
   EXPECT_EQ(28, fake_channel->transport_overhead_per_packet());
 
-  ScopedOperationsBatcher worker_tasks(context()->network_thread());
-  ScopedOperationsBatcher network_tasks(context()->network_thread());
-  network_tasks.Add(transceiver->GetClearChannelNetworkTask());
-  worker_tasks.Add(
-      transceiver->GetDeleteChannelWorkerTask(/*stop_senders=*/true));
+  transceiver->ClearChannel();
 }
 
 TEST_F(RtpTransceiverDoubleThreadTest,
        OnNetworkRouteChangedForwardsToChannel_DoubleThread) {
-  const std::string content_name("my_mid");
   RTC_LOG(LS_INFO) << "TestBody current_thread=" << Thread::Current();
   RTC_LOG(LS_INFO) << "TestBody signaling_thread="
                    << context()->signaling_thread();
@@ -1282,8 +1250,7 @@ TEST_F(RtpTransceiverDoubleThreadTest,
     rtp_transport->SetRtpPacketTransport(fake_dtls.get());
   });
 
-  auto call = std::make_unique<FakeCall>(env(), context()->network_thread(),
-                                         context()->network_thread());
+  auto call = std::make_unique<FakeCall>(env(), context()->network_thread());
 
   auto transceiver = CreateAudioTransceiverWithChannel(
       env(), call.get(), context(), codec_lookup_helper(), AudioOptions(),
@@ -1323,14 +1290,7 @@ TEST_F(RtpTransceiverDoubleThreadTest,
       [&]() { return fake_channel->transport_overhead_per_packet(); });
   EXPECT_EQ(28, overhead);
 
-  ScopedOperationsBatcher worker_tasks(context()->network_thread());
-  ScopedOperationsBatcher network_tasks(context()->network_thread());
-  network_tasks.Add(transceiver->GetClearChannelNetworkTask());
-  worker_tasks.Add(
-      transceiver->GetDeleteChannelWorkerTask(/*stop_senders=*/true));
-
-  RTC_CHECK(network_tasks.Run().ok());
-  RTC_CHECK(worker_tasks.Run().ok());
+  transceiver->ClearChannel();
 
   context()->network_thread()->BlockingCall([&]() { fake_dtls.reset(); });
 }

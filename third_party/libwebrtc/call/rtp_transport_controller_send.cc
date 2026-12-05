@@ -246,14 +246,6 @@ void RtpTransportControllerSend::SetAllocatedSendBitrateLimits(
   streams_config_.max_total_allocated_bitrate = limits.max_allocatable_rate;
   UpdateStreamsConfig();
 }
-void RtpTransportControllerSend::SetPacingFactor(float pacing_factor) {
-  RTC_DCHECK_RUN_ON(network_thread_);
-  // TODO: bugs.webrtc.org/447037083 - Remove or update usage of SetPacingFactor
-  // if RFC 8888 is enabled. With RFC 8888 feedback, this method is not
-  // invoked. Goog CC sets a sensible pacing factor by itself.
-  streams_config_.pacing_factor = pacing_factor;
-  UpdateStreamsConfig();
-}
 void RtpTransportControllerSend::SetQueueTimeLimit(int limit_ms) {
   pacer_.SetQueueTimeLimit(TimeDelta::Millis(limit_ms));
 }
@@ -359,24 +351,18 @@ void RtpTransportControllerSend::OnNetworkRouteChanged(
   }
   const NetworkRoute old_route = kv->second;
   kv->second = network_route;
+  if (old_route.connected == network_route.connected &&
+      old_route.local == network_route.local &&
+      old_route.remote == network_route.remote &&
+      old_route.last_sent_packet_id == network_route.last_sent_packet_id) {
+    // Nothing changed except possibly packet overhead (already handled above) -
+    // no need to notify the controller.
+    return;
+  }
 
   // Check if the new/old route is significantly different from the old route.
   // If it is, restart BWE.
   bool restart_bwe = IsRelevantRouteChange(old_route, network_route);
-
-  // If Scream is used, notify the controller of the route change regardless
-  // of what changed in order for it to understand that the route has changed,
-  // and thus RTT may have changed. Always log the route change and ensure the
-  // feedback adapter only reports packets sent on the new route since ECN
-  // support may be different.
-  bool is_controller_supporting_ecn = rfc_8888_feedback_negotiated_ &&
-                                      controller_ &&
-                                      controller_->SupportsEcnAdaptation();
-  if (!restart_bwe && !is_controller_supporting_ecn) {
-    // Nothing changed - no need to notify the controller.
-    return;
-  }
-
   if (restart_bwe) {
     BitrateConstraints bitrate_config = bitrate_configurator_.GetConfig();
     RTC_LOG(LS_INFO) << "Reset bitrates to min: "
@@ -390,10 +376,6 @@ void RtpTransportControllerSend::OnNetworkRouteChanged(
       network_route.connected, network_route.packet_overhead));
   transport_feedback_adapter_.SetNetworkRoute(network_route);
 
-  // Reset the congested state.
-  is_congested_ = false;
-  pacer_.SetCongested(false);
-
   NetworkRouteChange msg;
   msg.at_time = env_.clock().CurrentTime();
   msg.constraints =
@@ -404,6 +386,7 @@ void RtpTransportControllerSend::OnNetworkRouteChanged(
   } else {
     UpdateInitialConstraints(msg.constraints);
   }
+  UpdateCongestedState();
 
   // The new path may preserve the ECT(1) marking even if the old one did not.
   ect1_policy_.OnNetworkRouteChanged();
@@ -600,27 +583,27 @@ void RtpTransportControllerSend::SetPreferredRtcpCcAckType(
   RTC_DCHECK_RUN_ON(network_thread_);
   RTC_DCHECK(preferred_rtcp_cc_ack_type == RtcpFeedbackType::CCFB ||
              preferred_rtcp_cc_ack_type == RtcpFeedbackType::TRANSPORT_CC);
-  rfc_8888_feedback_negotiated_ =
+  preferred_rtcp_cc_ack_type_ = preferred_rtcp_cc_ack_type;
+  bool rfc_8888_feedback_negotiated =
       preferred_rtcp_cc_ack_type == RtcpFeedbackType::CCFB;
   RTC_LOG_F(LS_INFO) << "Assume "
-                     << (rfc_8888_feedback_negotiated_ ? "RFC 8888" : "TWCC")
+                     << (rfc_8888_feedback_negotiated ? "RFC 8888" : "TWCC")
                      << " feedback.";
   packet_router_.SetGenerateTransportSequenceNumbers(
-      rfc_8888_feedback_negotiated_);
-  ect1_policy_.SetFeedbackSupportsEcn(rfc_8888_feedback_negotiated_);
+      rfc_8888_feedback_negotiated);
+  ect1_policy_.SetFeedbackSupportsEcn(rfc_8888_feedback_negotiated);
   packet_router_.SetSendPacketsAsEct1(ect1_policy_.ShouldSendEct1());
   // TODO: bugs.webrtc.org/447037083 - Remove method
-  // IncludeOverheadInPacedSender once once support for
-  // RFC8888 is per default enabled. Also remove or update and SetPacingFactor
-  // since it is not used with RFC 8888. SetPreferredRtcpCcAckType is only
-  // called if field trial "WebRTC-RFC8888CongestionControlFeedback" is enabled.
+  // IncludeOverheadInPacedSender once support for RFC 8888 is permanently
+  // enabled. SetPreferredRtcpCcAckType is only called if field trial
+  // "WebRTC-RFC8888CongestionControlFeedback" is enabled.
   pacer_.SetIncludeOverhead();
 }
 
 std::optional<int>
 RtpTransportControllerSend::ReceivedCongestionControlFeedbackCount() const {
   RTC_DCHECK_RUN_ON(network_thread_);
-  if (!rfc_8888_feedback_negotiated_) {
+  if (preferred_rtcp_cc_ack_type_ != RtcpFeedbackType::CCFB) {
     return std::nullopt;
   }
   return feedback_count_;
@@ -635,7 +618,7 @@ RtpTransportControllerSend::GetCongestionControlFeedbackStatsPerSsrc() const {
 std::optional<int>
 RtpTransportControllerSend::ReceivedTransportCcFeedbackCount() const {
   RTC_DCHECK_RUN_ON(network_thread_);
-  if (rfc_8888_feedback_negotiated_) {
+  if (preferred_rtcp_cc_ack_type_ == RtcpFeedbackType::CCFB) {
     return std::nullopt;
   }
   return transport_cc_feedback_count_;
@@ -760,8 +743,8 @@ void RtpTransportControllerSend::MaybeCreateControllers() {
     process_interval_ = controller_factory_override_->GetProcessInterval();
   } else {
     RTC_LOG(LS_INFO) << "Creating Goog CC Factory.";
-    GoogCcNetworkControllerFactory factory(GoogCcFactoryConfig(
-        {.rfc_8888_feedback_negotiated = rfc_8888_feedback_negotiated_}));
+    GoogCcNetworkControllerFactory factory(
+        {.feedback_type = preferred_rtcp_cc_ack_type_});
     controller_ = factory.Create(initial_config_);
     process_interval_ = factory.GetProcessInterval();
   }

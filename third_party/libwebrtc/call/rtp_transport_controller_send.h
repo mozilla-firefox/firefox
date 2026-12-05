@@ -99,7 +99,6 @@ class RtpTransportControllerSend final
   void ReconfigureBandwidthEstimation(
       const BandwidthEstimationSettings& settings) override;
 
-  void SetPacingFactor(float pacing_factor) override;
   void SetQueueTimeLimit(int limit_ms) override;
   StreamFeedbackProvider* GetStreamFeedbackProvider() override;
   void RegisterTargetTransferRateObserver(
@@ -239,7 +238,8 @@ class RtpTransportControllerSend final
 
   DataSize congestion_window_size_ RTC_GUARDED_BY(network_thread_);
   bool is_congested_ RTC_GUARDED_BY(network_thread_);
-  bool rfc_8888_feedback_negotiated_ = false;
+  std::optional<RtcpFeedbackType> preferred_rtcp_cc_ack_type_
+      RTC_GUARDED_BY(network_thread_);
   Ect1Policy ect1_policy_ RTC_GUARDED_BY(network_thread_);
   // Count of feedback messages received.
   int feedback_count_ RTC_GUARDED_BY(network_thread_) = 0;

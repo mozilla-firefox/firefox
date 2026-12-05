@@ -11,10 +11,10 @@ Mercurial Revision: https://hg.mozilla.org/mozilla-central/rev/b0658888969395dca
  2 files changed, 10 insertions(+)
 
 diff --git a/BUILD.gn b/BUILD.gn
-index b7687e2fd1..c8496c6508 100644
+index 936c597a71..b3350bf37a 100644
 --- a/BUILD.gn
 +++ b/BUILD.gn
-@@ -651,6 +651,10 @@ if (!build_with_chromium) {
+@@ -656,6 +656,10 @@ if (!build_with_chromium) {
        ]
      }
  
@@ -26,10 +26,10 @@ index b7687e2fd1..c8496c6508 100644
        deps += [ "api/audio:create_audio_device_module" ]
      }
 diff --git a/sdk/BUILD.gn b/sdk/BUILD.gn
-index 62fb3d29aa..4383af6de4 100644
+index c073765b9e..a6b6ad7b70 100644
 --- a/sdk/BUILD.gn
 +++ b/sdk/BUILD.gn
-@@ -565,6 +565,7 @@ if (is_ios || is_mac) {
+@@ -566,6 +566,7 @@ if (is_ios || is_mac) {
        }
      }
  
@@ -37,7 +37,7 @@ index 62fb3d29aa..4383af6de4 100644
      rtc_library("videosource_objc") {
        sources = [
          "objc/api/peerconnection/RTCVideoSource+Private.h",
-@@ -592,6 +593,7 @@ if (is_ios || is_mac) {
+@@ -593,6 +594,7 @@ if (is_ios || is_mac) {
          ":used_from_extension",
        ]
      }
@@ -45,7 +45,7 @@ index 62fb3d29aa..4383af6de4 100644
  
      rtc_library("videoframebuffer_objc") {
        visibility = [ "*" ]
-@@ -624,6 +626,7 @@ if (is_ios || is_mac) {
+@@ -625,6 +627,7 @@ if (is_ios || is_mac) {
        ]
      }
  
@@ -53,7 +53,7 @@ index 62fb3d29aa..4383af6de4 100644
      rtc_library("metal_objc") {
        visibility = [ "*" ]
        allow_poison = [
-@@ -686,6 +689,7 @@ if (is_ios || is_mac) {
+@@ -687,6 +690,7 @@ if (is_ios || is_mac) {
          ":videoframebuffer_objc",
        ]
      }
@@ -61,7 +61,7 @@ index 62fb3d29aa..4383af6de4 100644
  
      rtc_library("videocapture_objc") {
        visibility = [ "*" ]
-@@ -714,6 +718,7 @@ if (is_ios || is_mac) {
+@@ -715,6 +719,7 @@ if (is_ios || is_mac) {
        ]
      }
  
@@ -69,7 +69,7 @@ index 62fb3d29aa..4383af6de4 100644
      rtc_library("videocodec_objc") {
        visibility = [ "*" ]
        configs += [ "..:no_global_constructors" ]
-@@ -1828,5 +1833,6 @@ if (is_ios || is_mac) {
+@@ -1830,5 +1835,6 @@ if (is_ios || is_mac) {
          "VideoToolbox.framework",
        ]
      }

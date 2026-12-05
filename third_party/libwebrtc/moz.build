@@ -82,7 +82,7 @@ DIRS += [
     "/third_party/libwebrtc/api/rtp_transceiver_direction_gn",
     "/third_party/libwebrtc/api/scoped_refptr_gn",
     "/third_party/libwebrtc/api/sequence_checker_gn",
-    "/third_party/libwebrtc/api/sframe_encryptor_interface_gn",
+    "/third_party/libwebrtc/api/sframe_decryptor_interface_gn",
     "/third_party/libwebrtc/api/sframe_types_gn",
     "/third_party/libwebrtc/api/task_queue/default_task_queue_factory_gn",
     "/third_party/libwebrtc/api/task_queue/pending_task_safety_flag_gn",
@@ -172,6 +172,9 @@ DIRS += [
     "/third_party/libwebrtc/common_audio/common_audio_c_gn",
     "/third_party/libwebrtc/common_audio/common_audio_cc_gn",
     "/third_party/libwebrtc/common_audio/common_audio_gn",
+    "/third_party/libwebrtc/common_audio/cross_correlation_gn",
+    "/third_party/libwebrtc/common_audio/downsample_fast_gn",
+    "/third_party/libwebrtc/common_audio/min_max_operations_gn",
     "/third_party/libwebrtc/common_audio/sinc_resampler_gn",
     "/third_party/libwebrtc/common_audio/third_party/ooura/fft_size_128_gn",
     "/third_party/libwebrtc/common_audio/third_party/ooura/fft_size_256_gn",
@@ -326,7 +329,10 @@ DIRS += [
     "/third_party/libwebrtc/modules/rtp_rtcp/rtp_video_header_gn",
     "/third_party/libwebrtc/modules/rtp_rtcp/sframe_descriptor_gn",
     "/third_party/libwebrtc/modules/rtp_rtcp/sframe_rtp_packet_received_gn",
+    "/third_party/libwebrtc/modules/sframe/sframe_decrypt_error_reporter_gn",
+    "/third_party/libwebrtc/modules/sframe/sframe_decryption_config_gn",
     "/third_party/libwebrtc/modules/sframe/sframe_encryption_config_gn",
+    "/third_party/libwebrtc/modules/sframe/sframe_media_decryptor_interface_gn",
     "/third_party/libwebrtc/modules/sframe/sframe_media_encryptor_interface_gn",
     "/third_party/libwebrtc/modules/third_party/fft/fft_gn",
     "/third_party/libwebrtc/modules/third_party/g711/g711_3p_gn",
@@ -349,6 +355,7 @@ DIRS += [
     "/third_party/libwebrtc/modules/video_coding/h26x_packet_buffer_gn",
     "/third_party/libwebrtc/modules/video_coding/nack_requester_gn",
     "/third_party/libwebrtc/modules/video_coding/packet_buffer_gn",
+    "/third_party/libwebrtc/modules/video_coding/sframe_packet_buffer_gn",
     "/third_party/libwebrtc/modules/video_coding/svc/scalability_mode_util_gn",
     "/third_party/libwebrtc/modules/video_coding/svc/scalability_structures_gn",
     "/third_party/libwebrtc/modules/video_coding/svc/scalable_video_controller_gn",
@@ -533,6 +540,7 @@ DIRS += [
     "/third_party/libwebrtc/video/null_video_decoder_gn",
     "/third_party/libwebrtc/video/render/incoming_video_stream_gn",
     "/third_party/libwebrtc/video/render/video_render_frames_gn",
+    "/third_party/libwebrtc/video/sframe_video_receive_delegate_gn",
     "/third_party/libwebrtc/video/task_queue_frame_decode_scheduler_gn",
     "/third_party/libwebrtc/video/timing/default_video_jitter_timing_gn",
     "/third_party/libwebrtc/video/timing/frame_delay_variation_kalman_filter_gn",
@@ -595,14 +603,12 @@ if CONFIG["OS_TARGET"] == "WINNT":
 if CONFIG["TARGET_CPU"] == "aarch64":
 
     DIRS += [
-        "/third_party/libwebrtc/common_audio/common_audio_neon_c_gn",
         "/third_party/libwebrtc/common_audio/common_audio_neon_gn"
     ]
 
 if CONFIG["TARGET_CPU"] == "arm":
 
     DIRS += [
-        "/third_party/libwebrtc/common_audio/common_audio_neon_c_gn",
         "/third_party/libwebrtc/common_audio/common_audio_neon_gn",
         "/third_party/libwebrtc/rtc_base/system/asm_defines_gn"
     ]

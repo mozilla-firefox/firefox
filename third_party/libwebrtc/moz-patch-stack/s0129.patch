@@ -5,14 +5,14 @@ Subject: Bug 2030139 - (fix-15fd636394) disable perfetto usage to avoid new
 
 Mercurial Revision: https://hg.mozilla.org/mozilla-central/rev/f1981bae2720ec8087be98eb7f5f323c1d233640
 ---
- video/video_stream_encoder.cc | 20 ++++++++------------
- 1 file changed, 8 insertions(+), 12 deletions(-)
+ video/video_stream_encoder.cc | 21 +++++++++------------
+ 1 file changed, 9 insertions(+), 12 deletions(-)
 
 diff --git a/video/video_stream_encoder.cc b/video/video_stream_encoder.cc
-index 5c25f2520e..07e5cf3b6c 100644
+index 64de555130..6f7c275db4 100644
 --- a/video/video_stream_encoder.cc
 +++ b/video/video_stream_encoder.cc
-@@ -849,13 +849,11 @@ void VideoStreamEncoder::AddAdaptationResource(
+@@ -866,14 +866,13 @@ void VideoStreamEncoderImpl::AddAdaptationResource(
    // Map any externally added resources as kCpu for the sake of stats reporting.
    // TODO(hbos): Make the manager map any unknown resources to kCpu and get rid
    // of this MapResourceToReason() call.
@@ -21,16 +21,18 @@ index 5c25f2520e..07e5cf3b6c 100644
 -                    perfetto::Track::FromPointer(this));
 +  TRACE_EVENT_ASYNC_BEGIN0(
 +      "webrtc", "VideoStreamEncoder::AddAdaptationResource(latency)", this);
-   encoder_queue_->PostTask([this, resource = std::move(resource)] {
--    TRACE_EVENT_END("webrtc",
--                    /* VideoStreamEncoder::AddAdaptationResource(latency) */
--                    perfetto::Track::FromPointer(this));
-+    TRACE_EVENT_ASYNC_END0(
-+        "webrtc", "VideoStreamEncoder::AddAdaptationResource(latency)", this);
-     RTC_DCHECK_RUN_ON(encoder_queue_.get());
-     additional_resources_.push_back(resource);
-     stream_resource_manager_.AddResource(resource, VideoAdaptationReason::kCpu);
-@@ -1724,8 +1722,7 @@ void VideoStreamEncoder::TraceFrameDropStart() {
+   encoder_queue_->PostTask(
+       SafeTask(encoder_task_safety_, [this, resource = std::move(resource)] {
+-        TRACE_EVENT_END("webrtc",
+-                        /* VideoStreamEncoder::AddAdaptationResource(latency) */
+-                        perfetto::Track::FromPointer(this));
++        TRACE_EVENT_ASYNC_END0(
++            "webrtc", "VideoStreamEncoder::AddAdaptationResource(latency)",
++            this);
+         RTC_DCHECK_RUN_ON(encoder_queue_.get());
+         additional_resources_.push_back(resource);
+         stream_resource_manager_.AddResource(resource,
+@@ -1837,8 +1836,7 @@ void VideoStreamEncoderImpl::TraceFrameDropStart() {
    RTC_DCHECK_RUN_ON(encoder_queue_.get());
    // Start trace event only on the first frame after encoder is paused.
    if (!encoder_paused_and_dropped_frame_) {
@@ -40,7 +42,7 @@ index 5c25f2520e..07e5cf3b6c 100644
    }
    encoder_paused_and_dropped_frame_ = true;
  }
-@@ -1734,8 +1731,7 @@ void VideoStreamEncoder::TraceFrameDropEnd() {
+@@ -1847,8 +1845,7 @@ void VideoStreamEncoderImpl::TraceFrameDropEnd() {
    RTC_DCHECK_RUN_ON(encoder_queue_.get());
    // End trace event on first frame after encoder resumes, if frame was dropped.
    if (encoder_paused_and_dropped_frame_) {
@@ -50,7 +52,7 @@ index 5c25f2520e..07e5cf3b6c 100644
    }
    encoder_paused_and_dropped_frame_ = false;
  }
-@@ -2191,8 +2187,8 @@ void VideoStreamEncoder::EncodeVideoFrame(const VideoFrame& video_frame,
+@@ -2304,8 +2301,8 @@ void VideoStreamEncoderImpl::EncodeVideoFrame(const VideoFrame& video_frame,
    }
    accumulated_update_rect_is_valid_ = true;
  

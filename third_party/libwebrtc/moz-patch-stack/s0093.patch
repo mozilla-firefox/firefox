@@ -10,10 +10,10 @@ Mercurial Revision: https://hg.mozilla.org/mozilla-central/rev/45b99d1ba95b46896
  1 file changed, 71 insertions(+)
 
 diff --git a/webrtc.gni b/webrtc.gni
-index a19afbea76..d4f71d74fb 100644
+index 7d9ccbaf42..283efb2b32 100644
 --- a/webrtc.gni
 +++ b/webrtc.gni
-@@ -738,6 +738,36 @@ template("rtc_source_set") {
+@@ -752,6 +752,36 @@ template("rtc_source_set") {
          deps += [ "//third_party/abseil-cpp:absl" ]
        }
      }
@@ -50,7 +50,7 @@ index a19afbea76..d4f71d74fb 100644
    }
  }
  
-@@ -975,6 +1005,47 @@ template("rtc_library") {
+@@ -989,6 +1019,47 @@ template("rtc_library") {
          deps += [ "//third_party/abseil-cpp:absl" ]
        }
      }

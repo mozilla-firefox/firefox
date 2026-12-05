@@ -489,9 +489,6 @@ PeerConnection::PeerConnection(
       network_thread_safety_(
           PendingTaskSafetyFlag::CreateAttachedToTaskQueue(true,
                                                            network_thread())),
-      worker_thread_safety_(PendingTaskSafetyFlag::CreateAttachedToTaskQueue(
-          /*alive=*/call_ != nullptr,
-          worker_thread())),
       call_ptr_(call_.get()),
       legacy_stats_(std::make_unique<LegacyStatsCollector>(this, env_.clock())),
       stats_collector_(this, env_),
@@ -505,6 +502,8 @@ PeerConnection::PeerConnection(
       tracer_(std::move(dependencies.tracer)),
       codec_lookup_helper_(
           std::make_unique<CodecLookupHelperForPeerConnection>(this)) {
+  RTC_LOG_THREAD_BLOCK_COUNT();
+
   // Field trials specific to the peerconnection should be owned by the `env`,
   RTC_DCHECK(dependencies.trials == nullptr);
 
@@ -522,16 +521,6 @@ PeerConnection::PeerConnection(
   std::tie(transport_controller_copy_, pooled_credentials) =
       InitializeNetworkThread(stun_servers, turn_servers);
 
-  if (call_ptr_) {
-    worker_thread()->BlockingCall([this] {
-      RTC_DCHECK_RUN_ON(worker_thread());
-      if (context_->is_configured_for_media()) {
-        media_engine_ref_ =
-            std::make_unique<ConnectionContext::MediaEngineReference>(context_);
-      }
-    });
-  }
-
   sdp_handler_ = SdpOfferAnswerHandler::Create(
       env_, this, std::move(dependencies.cert_generator),
       std::move(dependencies.video_bitrate_allocator_factory), context_.get(),
@@ -539,8 +528,13 @@ PeerConnection::PeerConnection(
   sdp_handler_->UpdateCachedIceCredentials(std::move(pooled_credentials));
   rtp_manager_ = std::make_unique<RtpTransmissionManager>(
       env_, call_ptr_, IsUnifiedPlan(), context_.get(),
-      codec_lookup_helper_.get(), &usage_pattern_, observer_,
-      legacy_stats_.get(), [this]() {
+      codec_lookup_helper_.get(), &usage_pattern_,
+      [this](auto task) {
+        RTC_DCHECK_RUN_ON(signaling_thread());
+        return RunWithObserver(std::move(task));
+      },
+      legacy_stats_.get(),
+      [this]() {
         RTC_DCHECK_RUN_ON(signaling_thread());
         sdp_handler_->UpdateNegotiationNeeded();
       });
@@ -571,11 +565,19 @@ PeerConnection::PeerConnection(
         ReportUsagePattern();
       },
       delay_ms);
+
+  RTC_DCHECK_BLOCK_COUNT_NO_MORE_THAN(1);
 }
 
 PeerConnection::~PeerConnection() {
   TRACE_EVENT0("webrtc", "PeerConnection::~PeerConnection");
   RTC_DCHECK_RUN_ON(signaling_thread());
+
+  // Mark `this` as not alive before tearing down state so that a
+  // RunWithObserver() call on the stack knows that `this` was destroyed, and
+  // detach the observer so that no callbacks are made during destruction.
+  signaling_thread_safety_.flag()->SetNotAlive();
+  observer_ = nullptr;
 
   sdp_handler_->PrepareForShutdown();
 
@@ -584,28 +586,31 @@ PeerConnection::~PeerConnection() {
   data_channel_controller_.PrepareForShutdown();
 
   ScopedOperationsBatcher network_tasks(network_thread());
-  ScopedOperationsBatcher worker_tasks(worker_thread());
+
+  // In case `Close()` wasn't called, stop the transceivers as it does. This
+  // releases the media channels of transceivers that were never negotiated
+  // before `call_` is destroyed, and stops the transceivers and senders that
+  // the application may still reference.
+  StopTransceivers(network_tasks);
 
   // Stop transceivers before destroying the stats collector because
   // AudioRtpSender has a reference to the LegacyStatsCollector that it will
   // update when stopping. The BaseChannels will eventually be deleted below
-  // when all the network and worker tasks are executed.
-  sdp_handler_->GetMediaChannelTeardownTasks(network_tasks, worker_tasks);
+  // when the network tasks are executed.
+  sdp_handler_->GetMediaChannelTeardownTasks(network_tasks);
 
   legacy_stats_.reset(nullptr);
   stats_collector_.CancelPendingRequestAndGetShutdownTasks(network_tasks);
   network_tasks.AddWithFinalizer(MakeCloseOnNetworkThreadTask());
 
-  // call_ must be destroyed on the worker thread.
-  worker_tasks.Add([this]() {
-    RTC_DCHECK_RUN_ON(worker_thread());
-    worker_thread_safety_->SetNotAlive();
+  // Destroy `call_` last, since the channels and transports use it.
+  network_tasks.Add([this]() {
+    RTC_DCHECK_RUN_ON(network_thread());
     call_.reset();
     media_engine_ref_.reset();
   });
 
   network_tasks.Run();
-  worker_tasks.Run();
 
   if (sdp_handler_) {
     sdp_handler_->ResetSessionDescFactory();
@@ -745,6 +750,12 @@ PeerConnection::InitializeNetworkThread(
         InitializeTransportController_n(std::move(controller), *config);
     std::vector<IceParameters> credentials =
         port_allocator_->GetPooledIceCredentials();
+    // Taken here rather than in a separate blocking call to save a round trip
+    // to the network thread.
+    if (call_ && context_->is_configured_for_media()) {
+      media_engine_ref_ =
+          std::make_unique<ConnectionContext::MediaEngineReference>(context_);
+    }
     return std::make_pair(controller_ptr, credentials);
   });
 }
@@ -766,8 +777,8 @@ PeerConnection::MakeCloseOnNetworkThreadTask() {
       // port_allocator_ and transport_controller_ live on the network thread
       // and must be destroyed there.
       TeardownDataChannelTransport_n(RTCError::OK());
-      if (call_ptr_) {
-        call_ptr_->DisconnectFromNetworkThread();
+      if (call_) {
+        call_->DisconnectFromNetworkThread();
       }
       port_allocator_->DiscardCandidatePool();
 
@@ -802,22 +813,6 @@ JsepTransportController* PeerConnection::InitializeTransportController_n(
 
   transport_controller_->SetIceConfig(ice_config);
   return transport_controller_.get();
-}
-
-scoped_refptr<StreamCollectionInterface> PeerConnection::local_streams() {
-  RTC_DCHECK_RUN_ON(signaling_thread());
-  RTC_CHECK(!IsUnifiedPlan()) << "local_streams is not available with Unified "
-                                 "Plan SdpSemantics. Please use GetSenders "
-                                 "instead.";
-  return sdp_handler_->local_streams();
-}
-
-scoped_refptr<StreamCollectionInterface> PeerConnection::remote_streams() {
-  RTC_DCHECK_RUN_ON(signaling_thread());
-  RTC_CHECK(!IsUnifiedPlan()) << "remote_streams is not available with Unified "
-                                 "Plan SdpSemantics. Please use GetReceivers "
-                                 "instead.";
-  return sdp_handler_->remote_streams();
 }
 
 bool PeerConnection::AddStream(MediaStreamInterface* local_stream) {
@@ -900,8 +895,10 @@ RTCErrorOr<scoped_refptr<RtpSenderInterface>> PeerConnection::AddTrack(
     if (tracer_) {
       tracer_->OnAddTrack(*track, stream_ids);
     }
-    sdp_handler_->UpdateNegotiationNeeded();
+    // Update stats before firing OnRenegotiationNeeded(), which may release
+    // `this`.
     legacy_stats_->AddTrack(track.get());
+    sdp_handler_->UpdateNegotiationNeeded();
   }
   return sender_or_error;
 }
@@ -1218,7 +1215,7 @@ scoped_refptr<RtpSenderInterface> PeerConnection::CreateSender(
 
   if (kind == MediaStreamTrackInterface::kAudioKind) {
     auto audio_sender = AudioRtpSender::Create(
-        env_, signaling_thread(), worker_thread(), CreateRandomUuid(),
+        env_, signaling_thread(), network_thread(), CreateRandomUuid(),
         legacy_stats_.get(), nullptr,
         /*enable_sframe_at_owner=*/nullptr,
         rtp_manager()->voice_media_send_channel(), stream_ids,
@@ -1230,7 +1227,7 @@ scoped_refptr<RtpSenderInterface> PeerConnection::CreateSender(
         new_sender);
   } else if (kind == MediaStreamTrackInterface::kVideoKind) {
     auto video_sender = VideoRtpSender::Create(
-        env_, signaling_thread(), worker_thread(), CreateRandomUuid(), nullptr,
+        env_, signaling_thread(), network_thread(), CreateRandomUuid(), nullptr,
         /*enable_sframe_at_owner=*/nullptr,
         rtp_manager()->video_media_send_channel(),
         /*init_send_encodings=*/{}, /*simulcast_rejected=*/false,
@@ -1296,9 +1293,11 @@ bool PeerConnection::GetStats(StatsObserver* observer,
   }
   RTC_LOG_THREAD_BLOCK_COUNT();
 
+  legacy_stats_requested_ = true;
   legacy_stats_->UpdateStats(level);
 
-  RTC_DCHECK_BLOCK_COUNT_NO_MORE_THAN(4);
+  // One per batched network task in UpdateStats(), if the batch yields.
+  RTC_DCHECK_BLOCK_COUNT_NO_MORE_THAN(3);
 
   // The LegacyStatsCollector is used to tell if a track is valid because it may
   // remember tracks that the PeerConnection previously removed.
@@ -1469,13 +1468,15 @@ PeerConnection::CreateDataChannelOrError(const std::string& label,
     tracer_->OnCreateDataChannel(*channel, id);
   }
 
+  // Record usage before firing OnRenegotiationNeeded(), which may release
+  // `this`.
+  NoteUsageEvent(UsageEvent::DATA_ADDED);
   // Check the onRenegotiationNeeded event (with plan-b backward compat)
   if (configuration_.sdp_semantics == SdpSemantics::kUnifiedPlan ||
       (configuration_.sdp_semantics == SdpSemantics::kPlanB_DEPRECATED &&
        first_datachannel)) {
     sdp_handler_->UpdateNegotiationNeeded();
   }
-  NoteUsageEvent(UsageEvent::DATA_ADDED);
   return channel;
 }
 
@@ -1669,12 +1670,13 @@ RTCError PeerConnection::SetConfiguration(
   sdp_handler_->UpdateCachedIceCredentials(std::move(pooled_credentials));
   configuration_ = modified_config;
 
-  if (needs_ice_restart) {
-    sdp_handler_->UpdateNegotiationNeeded();
-  }
-
   if (tracer_) {
     tracer_->OnSetConfiguration(configuration_);
+  }
+
+  // Fire OnRenegotiationNeeded() last in case the observer releases `this`.
+  if (needs_ice_restart) {
+    sdp_handler_->UpdateNegotiationNeeded();
   }
   return RTCError::OK();
 }
@@ -1736,10 +1738,7 @@ bool PeerConnection::RemoveIceCandidate(const IceCandidate* candidate) {
 }
 
 RTCError PeerConnection::SetBitrate(const BitrateSettings& bitrate) {
-  if (!worker_thread()->IsCurrent()) {
-    return worker_thread()->BlockingCall([&]() { return SetBitrate(bitrate); });
-  }
-  RTC_DCHECK_RUN_ON(worker_thread());
+  RTC_DCHECK_RUN_ON(network_thread());
 
   if (!call_) {
     return RTC_LOG_ERROR(RTCError(RTCErrorType::INVALID_STATE)
@@ -1782,43 +1781,33 @@ RTCError PeerConnection::SetBitrate(const BitrateSettings& bitrate) {
 
 void PeerConnection::ReconfigureBandwidthEstimation(
     const BandwidthEstimationSettings& settings) {
-  worker_thread()->PostTask(SafeTask(worker_thread_safety_, [this, settings]() {
-    RTC_DCHECK_RUN_ON(worker_thread());
-    call_->GetTransportControllerSend()->ReconfigureBandwidthEstimation(
-        settings);
-  }));
+  network_thread()->PostTask(
+      SafeTask(network_thread_safety_, [this, settings]() {
+        RTC_DCHECK_RUN_ON(network_thread());
+        // There is no Call without media.
+        if (call_) {
+          call_->GetTransportControllerSend()->ReconfigureBandwidthEstimation(
+              settings);
+        }
+      }));
 }
 
 void PeerConnection::SetAudioPlayout(bool playout) {
   RTC_DCHECK(ConfiguredForMedia());
-  if (!worker_thread()->IsCurrent()) {
-    worker_thread()->BlockingCall(
-        [this, playout] { SetAudioPlayout(playout); });
-    return;
-  }
-  RTC_DCHECK_RUN_ON(worker_thread());
+  RTC_DCHECK_RUN_ON(network_thread());
   auto audio_state = media_engine()->voice().GetAudioState();
   audio_state->SetPlayout(playout);
 }
 
 void PeerConnection::SetAudioRecording(bool recording) {
   RTC_DCHECK(ConfiguredForMedia());
-  if (!worker_thread()->IsCurrent()) {
-    worker_thread()->BlockingCall(
-        [this, recording] { SetAudioRecording(recording); });
-    return;
-  }
-  RTC_DCHECK_RUN_ON(worker_thread());
+  RTC_DCHECK_RUN_ON(network_thread());
   auto audio_state = media_engine()->voice().GetAudioState();
   audio_state->SetRecording(recording);
 }
 
 void PeerConnection::AddAdaptationResource(scoped_refptr<Resource> resource) {
-  if (!worker_thread()->IsCurrent()) {
-    return worker_thread()->BlockingCall(
-        [this, resource]() { return AddAdaptationResource(resource); });
-  }
-  RTC_DCHECK_RUN_ON(worker_thread());
+  RTC_DCHECK_RUN_ON(network_thread());
   if (!call_) {
     // The PeerConnection has been closed.
     return;
@@ -1832,10 +1821,12 @@ bool PeerConnection::ConfiguredForMedia() const {
 
 bool PeerConnection::StartRtcEventLog(std::unique_ptr<RtcEventLogOutput> output,
                                       int64_t output_period_ms) {
-  return worker_thread()->BlockingCall(
-      [this, output = std::move(output), output_period_ms]() mutable {
-        return StartRtcEventLog_w(std::move(output), output_period_ms);
-      });
+  RTC_DCHECK_RUN_ON(signaling_thread());
+  // There is no Call to log for without media or after Close().
+  if (!ConfiguredForMedia() || IsClosed()) {
+    return false;
+  }
+  return env_.event_log().StartLogging(std::move(output), output_period_ms);
 }
 
 bool PeerConnection::StartRtcEventLog(
@@ -1845,7 +1836,8 @@ bool PeerConnection::StartRtcEventLog(
 }
 
 void PeerConnection::StopRtcEventLog() {
-  worker_thread()->BlockingCall([this] { StopRtcEventLog_w(); });
+  RTC_DCHECK_RUN_ON(signaling_thread());
+  env_.event_log().StopLogging();
 }
 
 void PeerConnection::SetDataChannelEventObserver(
@@ -1916,75 +1908,98 @@ void PeerConnection::Close() {
   RTC_LOG_THREAD_BLOCK_COUNT();
 
   if (IsClosed()) {
+    // Close() may be called re-entrantly from an observer callback made by an
+    // ongoing Close(). Detach the observer so that no callbacks are made after
+    // this call returns, and complete the teardown so that media and transports
+    // are closed when it returns.
+    observer_ = nullptr;
+    CompleteClose();
     return;
   }
-  if (tracer_) {
-    tracer_->OnClose();
+  // The callbacks below may call Close() re-entrantly, which then completes
+  // the teardown. Check the states so that each is only signaled once.
+  if (ice_connection_state_ != PeerConnectionInterface::kIceConnectionClosed) {
+    // Only Close() sets this state, so the call is traced and stats are
+    // updated only on the first call.
+    if (tracer_) {
+      tracer_->OnClose();
+    }
+    // Update stats here so that we have the most recent stats for tracks and
+    // streams before the channels are closed, if legacy stats are in use.
+    if (legacy_stats_requested_) {
+      legacy_stats_->UpdateStats(kStatsOutputLevelStandard);
+    }
+    ice_connection_state_ = PeerConnectionInterface::kIceConnectionClosed;
+    if (!RunWithObserver([&](auto observer) {
+          RTC_DCHECK_RUN_ON(signaling_thread());
+          observer->OnIceConnectionChange(ice_connection_state_);
+        })) {
+      return;
+    }
   }
-  // Update stats here so that we have the most recent stats for tracks and
-  // streams before the channels are closed.
-  legacy_stats_->UpdateStats(kStatsOutputLevelStandard);
-
-  ice_connection_state_ = PeerConnectionInterface::kIceConnectionClosed;
-  RunWithObserver([&](auto observer) {
-    RTC_DCHECK_RUN_ON(signaling_thread());
-    observer->OnIceConnectionChange(ice_connection_state_);
-  });
   standardized_ice_connection_state_ =
       PeerConnectionInterface::IceConnectionState::kIceConnectionClosed;
-  connection_state_ = PeerConnectionInterface::PeerConnectionState::kClosed;
-  RunWithObserver([&](auto observer) {
-    RTC_DCHECK_RUN_ON(signaling_thread());
-    observer->OnConnectionChange(connection_state_);
-  });
-
-  sdp_handler_->Close();
-
-  NoteUsageEvent(UsageEvent::CLOSE_CALLED);
-
-  ScopedOperationsBatcher worker_tasks(worker_thread());
-
-  if (ConfiguredForMedia()) {
-    for (RtpTransceiver* transceiver :
-         rtp_manager()->transceivers()->ListInternal()) {
-      if (!transceiver->stopped()) {
-        worker_tasks.Add(transceiver->GetStopTransceiverProcedure());
-      }
+  if (connection_state_ !=
+      PeerConnectionInterface::PeerConnectionState::kClosed) {
+    connection_state_ = PeerConnectionInterface::PeerConnectionState::kClosed;
+    if (!RunWithObserver([&](auto observer) {
+          RTC_DCHECK_RUN_ON(signaling_thread());
+          observer->OnConnectionChange(connection_state_);
+        })) {
+      return;
     }
   }
 
-  // Don't destroy BaseChannels until after stats has been cleaned up so that
-  // the last stats request can still read from the channels.
-  // TODO(tommi): The voice/video channels will be partially uninitialized on
-  // the network thread (see `RtpTransceiver::ClearChannel`), partially on the
-  // worker thread (see `PushNewMediaChannelAndDeleteChannel`) and then
-  // eventually freed on the signaling thread.
-  // It would be good to combine those steps with the teardown steps here.
-  {
-    ScopedOperationsBatcher network_tasks(network_thread());
-    sdp_handler_->GetMediaChannelTeardownTasks(network_tasks, worker_tasks);
-    network_tasks.AddWithFinalizer(MakeCloseOnNetworkThreadTask());
+  if (!sdp_handler_->Close()) {
+    return;
   }
 
-  // The event log is used in the transport controller, which must be outlived
-  // by the former. CreateOffer by the peer connection is implemented
-  // asynchronously and if the peer connection is closed without resetting the
-  // WebRTC session description factory, the session description factory would
-  // call the transport controller.
+  CompleteClose();
+}
+
+void PeerConnection::CompleteClose() {
+  RTC_DCHECK_RUN_ON(signaling_thread());
+  RTC_DCHECK(IsClosed());
+  // Runs only once. The first caller is either the Close() call that closed
+  // the signaling state or a Close() call that one of its callbacks made
+  // re-entrantly.
+  if (close_completion_started_) {
+    return;
+  }
+  close_completion_started_ = true;
+
+  NoteUsageEvent(UsageEvent::CLOSE_CALLED);
+
+  // Don't destroy BaseChannels until after stats has been cleaned up so that
+  // the last stats request can still read from the channels.
+  {
+    ScopedOperationsBatcher network_tasks(network_thread());
+    // Stop the transceivers in the same batch, before their channels are
+    // deleted, so that the senders can still clear their send streams.
+    StopTransceivers(network_tasks);
+    sdp_handler_->GetMediaChannelTeardownTasks(network_tasks);
+    network_tasks.AddWithFinalizer(MakeCloseOnNetworkThreadTask());
+    // Destroy `call_` last, since the channels and the transport controller
+    // use it.
+    network_tasks.Add([this]() {
+      RTC_DCHECK_RUN_ON(network_thread());
+      call_.reset();
+    });
+  }
+
+  // Stop the event log after the channels, the transport controller and
+  // `call_` are gone, since they log to it.
+  StopRtcEventLog();
+
+  // CreateOffer by the peer connection is implemented asynchronously and if
+  // the peer connection is closed without resetting the WebRTC session
+  // description factory, the session description factory would call the
+  // transport controller.
   sdp_handler_->ResetSessionDescFactory();
   if (ConfiguredForMedia()) {
     rtp_manager_->Close();
   }
 
-  worker_tasks.Add([this]() {
-    RTC_DCHECK_RUN_ON(worker_thread());
-    worker_thread_safety_->SetNotAlive();
-    call_.reset();
-    StopRtcEventLog_w();
-  });
-
-  worker_tasks.Run();
-  ReportUsagePattern();
   ReportCloseUsageMetrics();
 
   // Signal shutdown to the sdp handler. This invalidates weak pointers for
@@ -1993,20 +2008,35 @@ void PeerConnection::Close() {
   data_channel_controller_.PrepareForShutdown();
 
   // The .h file says that observer can be discarded after close() returns.
-  // Make sure this is true.
-  observer_ = nullptr;
+  // Make sure this is true. The usage pattern is reported last since
+  // OnInterestingUsage() may call Close() re-entrantly or release the last
+  // reference to `this`.
+  usage_pattern_.ReportUsagePattern(std::exchange(observer_, nullptr));
 }
 
-void PeerConnection::SetIceConnectionState(IceConnectionState new_state) {
+void PeerConnection::StopTransceivers(ScopedOperationsBatcher& tasks) {
+  RTC_DCHECK_RUN_ON(signaling_thread());
+  if (!ConfiguredForMedia()) {
+    return;
+  }
+  for (RtpTransceiver* transceiver :
+       rtp_manager()->transceivers()->ListInternal()) {
+    if (!transceiver->stopped()) {
+      tasks.Add(transceiver->GetStopTransceiverProcedure());
+    }
+  }
+}
+
+bool PeerConnection::SetIceConnectionState(IceConnectionState new_state) {
   RTC_DCHECK_RUN_ON(signaling_thread());
   if (ice_connection_state_ == new_state) {
-    return;
+    return true;
   }
 
   // After transitioning to "closed", ignore any additional states from
   // TransportController (such as "disconnected").
   if (IsClosed()) {
-    return;
+    return true;
   }
 
   RTC_LOG(LS_INFO) << "Changing IceConnectionState " << ice_connection_state_
@@ -2015,7 +2045,7 @@ void PeerConnection::SetIceConnectionState(IceConnectionState new_state) {
              PeerConnectionInterface::kIceConnectionClosed);
 
   ice_connection_state_ = new_state;
-  RunWithObserver([&](auto observer) {
+  return RunWithObserver([&](auto observer) {
     RTC_DCHECK_RUN_ON(signaling_thread());
     observer->OnIceConnectionChange(ice_connection_state_);
   });
@@ -2050,18 +2080,21 @@ void PeerConnection::SetConnectionState(
   if (IsClosed())
     return;
   connection_state_ = new_state;
+  ClearStatsCache();
   if (tracer_) {
     tracer_->OnConnectionStateChanged(new_state);
   }
-  RunWithObserver(
-      [&](auto observer) { observer->OnConnectionChange(new_state); });
 
   // The first connection state change to connected happens once per
-  // connection which makes it a good point to report metrics.
+  // connection which makes it a good point to report metrics. Reported before
+  // the callback below, which may close the PeerConnection and thereby report
+  // the close metrics that depend on `was_ever_connected_`.
   if (new_state == PeerConnectionState::kConnected && !was_ever_connected_) {
     was_ever_connected_ = true;
     ReportFirstConnectUsageMetrics();
   }
+  RunWithObserver(
+      [&](auto observer) { observer->OnConnectionChange(new_state); });
 }
 
 void PeerConnection::ReportFirstConnectUsageMetrics() {
@@ -2277,16 +2310,16 @@ void PeerConnection::OnIceGatheringChange(
   });
 }
 
-void PeerConnection::OnIceCandidate(std::unique_ptr<IceCandidate> candidate) {
+bool PeerConnection::OnIceCandidate(std::unique_ptr<IceCandidate> candidate) {
   if (IsClosed()) {
-    return;
+    return true;
   }
   ReportIceCandidateCollected(candidate->candidate());
   ClearStatsCache();
   if (tracer_) {
     tracer_->OnIceCandidate(*candidate);
   }
-  RunWithObserver(
+  return RunWithObserver(
       [&](auto observer) { observer->OnIceCandidate(candidate.get()); });
 }
 
@@ -2315,7 +2348,9 @@ void PeerConnection::OnIceCandidatesRemoved(
 
   for (const Candidate& candidate : candidates) {
     IceCandidate c(mid, -1, candidate);
-    RunWithObserver([&](auto o) { o->OnIceCandidateRemoved(&c); });
+    if (!RunWithObserver([&](auto o) { o->OnIceCandidateRemoved(&c); })) {
+      return;
+    }
   }
 }
 
@@ -2338,6 +2373,12 @@ void PeerConnection::OnSelectedCandidatePairChanged(
 bool PeerConnection::CreateDataChannelTransport(absl::string_view mid) {
   RTC_DCHECK_RUN_ON(signaling_thread());
   RTC_DCHECK(!sctp_mid().has_value() || mid == sctp_mid().value());
+  if (sctp_mid_s_ == mid) {
+    // Already set up. OnTransportChanged() follows changes of the transport
+    // for `mid`, e.g. when the m-section gets bundled, or when the transport
+    // is created again after a rollback removed it.
+    return true;
+  }
   RTC_LOG(LS_INFO) << "Creating data channel, mid=" << mid;
 
   std::optional<std::string> transport_name =
@@ -2465,21 +2506,6 @@ bool PeerConnection::ReconfigurePortAllocator_n(
       stun_candidate_keepalive_interval);
 }
 
-bool PeerConnection::StartRtcEventLog_w(
-    std::unique_ptr<RtcEventLogOutput> output,
-    int64_t output_period_ms) {
-  RTC_DCHECK_RUN_ON(worker_thread());
-  if (!worker_thread_safety_->alive()) {
-    return false;
-  }
-  return env_.event_log().StartLogging(std::move(output), output_period_ms);
-}
-
-void PeerConnection::StopRtcEventLog_w() {
-  RTC_DCHECK_RUN_ON(worker_thread());
-  env_.event_log().StopLogging();
-}
-
 bool PeerConnection::GetSslRole(const std::string& content_name,
                                 SSLRole* role) {
   RTC_DCHECK_RUN_ON(signaling_thread());
@@ -2517,7 +2543,7 @@ void PeerConnection::SetSctpTransportName(std::string sctp_transport_name) {
   ClearStatsCache();
 }
 
-// RTC_RUN_ON(worker_thread())
+// RTC_RUN_ON(network_thread())
 MediaEngineInterface* PeerConnection::media_engine() const {
   RTC_DCHECK(media_engine_ref_);
   return media_engine_ref_->media_engine();
@@ -2632,21 +2658,33 @@ void PeerConnection::OnTransportControllerConnectionState(
             }));
       }
 
-      SetIceConnectionState(PeerConnectionInterface::kIceConnectionConnected);
+      // Noted before the callbacks below, which may close the PeerConnection
+      // and thereby report the usage pattern.
       NoteUsageEvent(UsageEvent::ICE_STATE_CONNECTED);
+      if (!SetIceConnectionState(
+              PeerConnectionInterface::kIceConnectionConnected)) {
+        return;
+      }
       break;
     case webrtc::kIceConnectionCompleted:
       RTC_LOG(LS_INFO) << "Changing to ICE completed state because "
                           "all transports are complete.";
+      // Noted before the callbacks below, which may close the PeerConnection
+      // and thereby report the usage pattern.
+      NoteUsageEvent(UsageEvent::ICE_STATE_CONNECTED);
       if (ice_connection_state_ !=
           PeerConnectionInterface::kIceConnectionConnected) {
         // If jumping directly from "checking" to "connected",
         // signal "connected" first.
-        SetIceConnectionState(PeerConnectionInterface::kIceConnectionConnected);
+        if (!SetIceConnectionState(
+                PeerConnectionInterface::kIceConnectionConnected)) {
+          return;
+        }
       }
-      SetIceConnectionState(PeerConnectionInterface::kIceConnectionCompleted);
-
-      NoteUsageEvent(UsageEvent::ICE_STATE_CONNECTED);
+      if (!SetIceConnectionState(
+              PeerConnectionInterface::kIceConnectionCompleted)) {
+        return;
+      }
       break;
     default:
       RTC_DCHECK_NOTREACHED();
@@ -2672,7 +2710,9 @@ void PeerConnection::OnTransportControllerCandidatesGathered(
     std::unique_ptr<IceCandidate> candidate(
         new IceCandidate(transport_name, sdp_mline_index, *citer));
     sdp_handler_->AddLocalIceCandidate(candidate.get());
-    OnIceCandidate(std::move(candidate));
+    if (!OnIceCandidate(std::move(candidate))) {
+      return;
+    }
   }
 }
 
@@ -2715,10 +2755,7 @@ bool PeerConnection::GetLocalCandidateMediaIndex(absl::string_view content_name,
 }
 
 Call::Stats PeerConnection::GetCallStats() {
-  if (!worker_thread()->IsCurrent()) {
-    return worker_thread()->BlockingCall([this] { return GetCallStats(); });
-  }
-  RTC_DCHECK_RUN_ON(worker_thread());
+  RTC_DCHECK_RUN_ON(network_thread());
   Thread::ScopedDisallowBlockingCalls no_blocking_calls;
   if (call_) {
     return call_->GetStats();
@@ -2728,7 +2765,7 @@ Call::Stats PeerConnection::GetCallStats() {
 }
 
 std::optional<AudioDeviceModule::Stats> PeerConnection::GetAudioDeviceStats() {
-  RTC_DCHECK_RUN_ON(worker_thread());
+  RTC_DCHECK_RUN_ON(network_thread());
   if (context_->is_configured_for_media()) {
     return media_engine()->voice().GetAudioDeviceStats();
   }
@@ -3157,11 +3194,17 @@ bool PeerConnection::OnTransportChanged(
   return ret;
 }
 
-void PeerConnection::RunWithObserver(
+bool PeerConnection::RunWithObserver(
     absl::AnyInvocable<void(PeerConnectionObserver*) &&> task) {  // NOLINT
   RTC_DCHECK_RUN_ON(signaling_thread());
-  RTC_DCHECK(observer_);
+  if (!observer_) {
+    return true;
+  }
+  scoped_refptr<PendingTaskSafetyFlag> alive = signaling_thread_safety_.flag();
   std::move(task)(observer_);
+  // Don't touch `this` if `task` released the last reference to it. Close()
+  // detaches the observer, also when `task` calls it re-entrantly.
+  return alive->alive() && observer_ != nullptr;
 }
 
 void PeerConnection::RunWithMaybeNullObserver(
@@ -3171,20 +3214,25 @@ void PeerConnection::RunWithMaybeNullObserver(
   std::move(task)(observer_);
 }
 
-RTCError PeerConnection::StartSctpTransport(const SctpOptions& options) {
+void PeerConnection::StartSctpTransport(
+    const SctpOptions& options,
+    ScopedOperationsBatcher& network_tasks) {
   RTC_DCHECK_RUN_ON(signaling_thread());
   RTC_DCHECK(sctp_mid_s_);
 
-  return network_thread()->BlockingCall([this, mid = *sctp_mid_s_, options] {
-    scoped_refptr<SctpTransport> sctp_transport =
-        transport_controller_n()->GetSctpTransport(mid);
-    RTC_DCHECK(sctp_transport);
-    if (!sctp_transport || !sctp_transport->Start(options)) {
-      return RTC_LOG_ERROR(RTCError(RTCErrorType::INVALID_MODIFICATION)
-                           << "Failed to start SCTP transport.");
-    }
-    return RTCError::OK();
-  });
+  network_tasks.AddWithFinalizer(
+      [this, mid = *sctp_mid_s_,
+       options]() -> ScopedOperationsBatcher::BatchTaskResult {
+        RTC_DCHECK_RUN_ON(network_thread());
+        scoped_refptr<SctpTransport> sctp_transport =
+            transport_controller_n()->GetSctpTransport(mid);
+        RTC_DCHECK(sctp_transport);
+        if (!sctp_transport || !sctp_transport->Start(options)) {
+          return RTC_LOG_ERROR(RTCError(RTCErrorType::INVALID_MODIFICATION)
+                               << "Failed to start SCTP transport.");
+        }
+        return ScopedOperationsBatcher::BatchTaskResult();
+      });
 }
 
 CryptoOptions PeerConnection::GetCryptoOptions() {
@@ -3220,15 +3268,15 @@ void PeerConnection::RequestUsagePatternReportForTesting() {
 }
 
 int PeerConnection::FeedbackAccordingToRfc8888CountForTesting() const {
-  return worker_thread()->BlockingCall([this]() {
-    RTC_DCHECK_RUN_ON(worker_thread());
+  return network_thread()->BlockingCall([this]() {
+    RTC_DCHECK_RUN_ON(network_thread());
     return call_->FeedbackAccordingToRfc8888Count().value_or(0);
   });
 }
 
 int PeerConnection::FeedbackAccordingToTransportCcCountForTesting() const {
-  return worker_thread()->BlockingCall([this]() {
-    RTC_DCHECK_RUN_ON(worker_thread());
+  return network_thread()->BlockingCall([this]() {
+    RTC_DCHECK_RUN_ON(network_thread());
     return call_->FeedbackAccordingToTransportCcCount().value_or(0);
   });
 }
@@ -3238,7 +3286,7 @@ absl::AnyInvocable<void(const CopyOnWriteBuffer& packet, int64_t packet_time_us)
 PeerConnection::InitializeRtcpCallback() {
   return [this](const CopyOnWriteBuffer& packet, int64_t /*packet_time_us*/) {
     RTC_DCHECK_RUN_ON(network_thread());
-    call_ptr_->Receiver()->DeliverRtcpPacket(packet);
+    call_->Receiver()->DeliverRtcpPacket(packet);
   };
 }
 
@@ -3249,7 +3297,7 @@ PeerConnection::InitializeUnDemuxablePacketHandler() {
     // Deliver the packet anyway to Call to allow Call to do BWE.
     // Even if there is no media receiver, the packet has still
     // been received on the network and has been correctly parsed.
-    call_ptr_->Receiver()->DeliverRtpPacket(
+    call_->Receiver()->DeliverRtpPacket(
         MediaType::ANY, parsed_packet,
         /*undemuxable_packet_handler=*/
         [](const RtpPacketReceived& packet) { return false; });

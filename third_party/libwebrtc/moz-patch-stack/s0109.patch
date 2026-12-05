@@ -9,10 +9,10 @@ Mercurial Revision: https://hg.mozilla.org/mozilla-central/rev/8fee7e6d9736f8d1d
  1 file changed, 3 insertions(+), 2 deletions(-)
 
 diff --git a/rtc_base/ssl_stream_adapter.h b/rtc_base/ssl_stream_adapter.h
-index 0568bd0310..499c76e151 100644
+index 07fac22721..de6883d1f9 100644
 --- a/rtc_base/ssl_stream_adapter.h
 +++ b/rtc_base/ssl_stream_adapter.h
-@@ -270,11 +270,12 @@ class SSLStreamAdapter : public StreamInterface {
+@@ -269,11 +269,12 @@ class SSLStreamAdapter : public StreamInterface {
    static bool IsAcceptableCipher(int cipher, KeyType key_type);
    static bool IsAcceptableCipher(absl::string_view cipher, KeyType key_type);
  

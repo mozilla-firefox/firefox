@@ -16,8 +16,10 @@
 // slow_peer_connection_integrationtest.cc
 
 #include <algorithm>
+#include <atomic>
 #include <cstddef>
 #include <cstdint>
+#include <map>
 #include <memory>
 #include <optional>
 #include <string>
@@ -34,6 +36,7 @@
 #include "api/data_channel_interface.h"
 #include "api/dtls_transport_interface.h"
 #include "api/dtmf_sender_interface.h"
+#include "api/frame_transformer_interface.h"
 #include "api/jsep.h"
 #include "api/make_ref_counted.h"
 #include "api/media_stream_interface.h"
@@ -81,6 +84,7 @@
 #include "pc/test/fake_periodic_video_source.h"
 #include "pc/test/integration_test_helpers.h"
 #include "pc/test/mock_peer_connection_observers.h"
+#include "rtc_base/containers/flat_set.h"
 #include "rtc_base/fake_mdns_responder.h"
 #include "rtc_base/firewall_socket_server.h"
 #include "rtc_base/logging.h"
@@ -91,10 +95,12 @@
 #include "rtc_base/ssl_identity.h"
 #include "rtc_base/ssl_stream_adapter.h"
 #include "rtc_base/string_encode.h"
+#include "rtc_base/synchronization/mutex.h"
 #include "rtc_base/system/plan_b_only.h"
 #include "rtc_base/task_queue_for_test.h"
 #include "rtc_base/test_certificate_verifier.h"
 #include "rtc_base/thread.h"
+#include "rtc_base/thread_annotations.h"
 #include "rtc_base/virtual_socket_server.h"
 #include "system_wrappers/include/metrics.h"
 #include "test/gmock.h"
@@ -110,7 +116,9 @@ using ::testing::ByMove;
 using ::testing::Contains;
 using ::testing::Eq;
 using ::testing::Field;
+using ::testing::Ge;
 using ::testing::Gt;
+using ::testing::HasSubstr;
 using ::testing::InSequence;
 using ::testing::IsTrue;
 using ::testing::MockFunction;
@@ -298,6 +306,41 @@ TEST_P(PeerConnectionIntegrationTest,
                 });
           },
           {.timeout = kMaxWaitForFrames}));
+}
+
+TEST_F(PeerConnectionIntegrationTestUnifiedPlan,
+       RtpReceiverObserverOnFirstPacketReceivedAfterImplicitRollback) {
+  RTCConfiguration config;
+  config.sdp_semantics = SdpSemantics::kUnifiedPlan;
+  config.enable_implicit_rollback = true;
+  ASSERT_TRUE(CreatePeerConnectionWrappersWithConfig(config, config));
+  ConnectFakeSignaling();
+  caller()->AddAudioVideoTracks();
+  callee()->AddAudioVideoTracks();
+
+  SetSignalIceCandidates(false);
+  auto observer = make_ref_counted<MockSetSessionDescriptionObserver>();
+  callee()->pc()->SetLocalDescription(observer.get(),
+                                      callee()->CreateOfferAndWait().release());
+  EXPECT_TRUE(WaitUntil([&] { return observer->called(); }));
+  ASSERT_TRUE(WaitUntil([&] {
+    return callee()->ice_gathering_state() ==
+           PeerConnectionInterface::kIceGatheringComplete;
+  }));
+  SetSignalIceCandidates(true);
+  caller()->CreateAndSetAndSignalOffer();  // Implicit rollback on the callee.
+  ASSERT_TRUE(WaitUntil([&] { return SignalingStateStable(); }));
+
+  EXPECT_EQ(callee()->rtp_receiver_observers().size(), 2u);
+  EXPECT_TRUE(WaitUntil(
+      [&] {
+        return absl::c_all_of(
+            callee()->rtp_receiver_observers(),
+            [](const std::unique_ptr<MockRtpReceiverObserver>& o) {
+              return o->first_packet_received_after_receptive_change();
+            });
+      },
+      {.timeout = kMaxWaitForFrames}));
 }
 
 TEST_P(PeerConnectionIntegrationTest, RtpSenderObserverOnFirstPacketSent) {
@@ -1568,8 +1611,14 @@ TEST_F(PeerConnectionIntegrationTestUnifiedPlan,
 
   auto caller_stats = caller()->OldGetStats();
   EXPECT_THAT(caller_stats->TrackIds(), UnorderedElementsAreArray(track_ids));
+
+  std::vector<std::string> callee_track_ids;
+  for (const auto& receiver : callee()->pc()->GetReceivers()) {
+    callee_track_ids.push_back(receiver->track()->id());
+  }
   auto callee_stats = callee()->OldGetStats();
-  EXPECT_THAT(callee_stats->TrackIds(), UnorderedElementsAreArray(track_ids));
+  EXPECT_THAT(callee_stats->TrackIds(),
+              UnorderedElementsAreArray(callee_track_ids));
 }
 
 // Test that the new GetStats() returns stats for all outgoing/incoming streams
@@ -1636,7 +1685,12 @@ TEST_P(PeerConnectionIntegrationTest, NewGetStatsManyAudioAndManyVideoStreams) {
     }
     inbound_track_ids.push_back(*stat->track_identifier);
   }
-  EXPECT_THAT(inbound_track_ids, UnorderedElementsAreArray(track_ids));
+  std::vector<std::string> expected_inbound_track_ids;
+  for (const auto& receiver : callee()->pc()->GetReceivers()) {
+    expected_inbound_track_ids.push_back(receiver->track()->id());
+  }
+  EXPECT_THAT(inbound_track_ids,
+              UnorderedElementsAreArray(expected_inbound_track_ids));
 }
 
 // Test that we can get stats (using the new stats implementation) for
@@ -2652,11 +2706,14 @@ TEST_F(PeerConnectionIntegrationTestPlanB, CanSendRemoteVideoTrack) {
   caller()->CreateAndSetAndSignalOffer();
   ASSERT_TRUE(WaitUntil([&] { return SignalingStateStable(); },
                         {.timeout = kMaxWaitForActivation}));
-  ASSERT_EQ(1U, callee()->remote_streams()->count());
+  auto receivers = callee()->pc()->GetReceivers();
+  ASSERT_EQ(1U, receivers.size());
+  auto remote_streams = receivers[0]->streams();
+  ASSERT_EQ(1U, remote_streams.size());
 
   // Echo the stream back, and do a new offer/anwer (initiated by callee this
   // time).
-  callee()->pc()->AddStream(callee()->remote_streams()->at(0));
+  callee()->pc()->AddStream(remote_streams[0].get());
   RTC_ALLOW_PLAN_B_DEPRECATION_END()
   callee()->CreateAndSetAndSignalOffer();
   ASSERT_TRUE(WaitUntil([&] { return SignalingStateStable(); },
@@ -2833,6 +2890,47 @@ TEST_P(PeerConnectionIntegrationTestWithFakeClock,
 }
 
 #endif  // !defined(THREAD_SANITIZER)
+
+TEST_P(PeerConnectionIntegrationTest,
+       ConnectionStateChangeFlushesGetStatsCache) {
+  ASSERT_TRUE(CreatePeerConnectionWrappers());
+  caller()->AddAudioTrack();
+
+  // Non-trickle, so that no candidate flushes the caller's cache.
+  auto caller_observer = make_ref_counted<FakeSetLocalDescriptionObserver>();
+  caller()->pc()->SetLocalDescription(caller()->CreateOfferAndWait(),
+                                      caller_observer);
+  ASSERT_TRUE(WaitUntil([&] { return caller()->IceGatheringStateComplete(); }));
+  std::string offer_sdp;
+  ASSERT_TRUE(caller()->pc()->local_description()->ToString(&offer_sdp));
+  ASSERT_TRUE(callee()->SetRemoteDescription(
+      CreateSessionDescription(SdpType::kOffer, offer_sdp)));
+
+  auto callee_observer = make_ref_counted<FakeSetLocalDescriptionObserver>();
+  callee()->pc()->SetLocalDescription(callee()->CreateAnswerForTest(),
+                                      callee_observer);
+  ASSERT_TRUE(WaitUntil([&] { return callee()->IceGatheringStateComplete(); }));
+  std::string answer_sdp;
+  ASSERT_TRUE(callee()->pc()->local_description()->ToString(&answer_sdp));
+  ASSERT_TRUE(caller()->SetRemoteDescription(
+      CreateSessionDescription(SdpType::kAnswer, answer_sdp)));
+
+  ASSERT_THAT(caller()->NewGetStats(), NotNull());
+  ASSERT_TRUE(WaitUntil([&] {
+    return caller()->pc()->peer_connection_state() ==
+           PeerConnectionInterface::PeerConnectionState::kConnected;
+  }));
+
+  scoped_refptr<const RTCStatsReport> report = caller()->NewGetStats();
+  ASSERT_THAT(report, NotNull());
+  auto transport_stats = report->GetStatsOfType<RTCTransportStats>();
+  ASSERT_THAT(transport_stats, SizeIs(1));
+  EXPECT_EQ(transport_stats[0]->dtls_state, "connected");
+  EXPECT_TRUE(transport_stats[0]->remote_certificate_id.has_value());
+  EXPECT_TRUE(transport_stats[0]->srtp_cipher.has_value());
+  EXPECT_TRUE(transport_stats[0]->tls_version.has_value());
+  EXPECT_EQ(transport_stats[0]->dtls_role, "server");
+}
 
 // Verify that a TurnCustomizer passed in through RTCConfiguration
 // is actually used by the underlying TURN candidate pair.
@@ -3990,12 +4088,17 @@ TEST_P(PeerConnectionIntegrationInteropTest, OneAudioLocalToNoMediaRemote) {
   caller()->CreateAndSetAndSignalOffer();
   ASSERT_TRUE(WaitUntil([&] { return SignalingStateStable(); }));
 
-  // Verify that one audio receiver has been created on the remote and that it
-  // has the same track ID as the sending track.
+  // Verify that one audio receiver has been created on the remote and that its
+  // track ID matches the sending track for Plan B, or is locally generated for
+  // Unified Plan.
   auto receivers = callee()->pc()->GetReceivers();
   ASSERT_EQ(1u, receivers.size());
   EXPECT_EQ(MediaType::AUDIO, receivers[0]->media_type());
-  EXPECT_EQ(receivers[0]->track()->id(), audio_sender->track()->id());
+  if (callee_semantics_ == SdpSemantics::kPlanB_DEPRECATED) {
+    EXPECT_EQ(receivers[0]->track()->id(), audio_sender->track()->id());
+  } else {
+    EXPECT_NE(receivers[0]->track()->id(), audio_sender->track()->id());
+  }
 
   MediaExpectations media_expectations;
   media_expectations.CalleeExpectsSomeAudio();
@@ -4012,13 +4115,19 @@ TEST_P(PeerConnectionIntegrationInteropTest, OneAudioOneVideoToNoMediaRemote) {
   ASSERT_TRUE(WaitUntil([&] { return SignalingStateStable(); }));
 
   // Verify that one audio and one video receiver have been created on the
-  // remote and that they have the same track IDs as the sending tracks.
+  // remote and that their track IDs match the sending tracks for Plan B, or
+  // are locally generated for Unified Plan.
   auto audio_receivers = callee()->GetReceiversOfType(MediaType::AUDIO);
   ASSERT_EQ(1u, audio_receivers.size());
-  EXPECT_EQ(audio_receivers[0]->track()->id(), audio_sender->track()->id());
   auto video_receivers = callee()->GetReceiversOfType(MediaType::VIDEO);
   ASSERT_EQ(1u, video_receivers.size());
-  EXPECT_EQ(video_receivers[0]->track()->id(), video_sender->track()->id());
+  if (callee_semantics_ == SdpSemantics::kPlanB_DEPRECATED) {
+    EXPECT_EQ(audio_receivers[0]->track()->id(), audio_sender->track()->id());
+    EXPECT_EQ(video_receivers[0]->track()->id(), video_sender->track()->id());
+  } else {
+    EXPECT_NE(audio_receivers[0]->track()->id(), audio_sender->track()->id());
+    EXPECT_NE(video_receivers[0]->track()->id(), video_sender->track()->id());
+  }
 
   MediaExpectations media_expectations;
   media_expectations.CalleeExpectsSomeAudioAndVideo();
@@ -5622,6 +5731,101 @@ TEST_P(PeerConnectionIntegrationTest,
   ASSERT_FALSE(caller()->SetRemoteDescription(std::move(final_answer)));
 }
 
+// Verifies that a local BUNDLE-declining prAnswer is rejected when the remote
+// offer omitted a DTLS fingerprint for the standalone SCTP data channel
+// section, preventing a downgrade to unencrypted SCTP.
+TEST_P(PeerConnectionIntegrationTest,
+       RejectLocalPrAnswerWithoutRemoteFingerprintForUnbundledDataChannel) {
+  RTCConfiguration config;
+  config.bundle_policy = PeerConnectionInterface::kBundlePolicyBalanced;
+  // Munging allowed: kBundle (33)
+  SetFieldTrials("Callee", "WebRTC-NoSdpMangleAllowForTesting/Enabled,33/");
+  ASSERT_TRUE(CreatePeerConnectionWrappersWithConfig(config, config));
+  ConnectFakeSignaling();
+
+  // 1. Initial negotiation without BUNDLE so video and SCTP have separate
+  // transports.
+  callee()->SetGeneratedSdpMunger(
+      [](std::unique_ptr<SessionDescriptionInterface>& desc) {
+        desc->description()->RemoveGroupByName(GROUP_TYPE_BUNDLE);
+      });
+
+  caller()->AddVideoTrack();
+  caller()->CreateDataChannel();
+  caller()->CreateAndSetAndSignalOffer();
+  ASSERT_TRUE(WaitUntil([&] { return SignalingStateStable(); }));
+  ASSERT_TRUE(WaitUntil([&] { return DtlsConnected(); }));
+  ASSERT_TRUE(WaitUntil([&] { return callee()->data_observer() != nullptr; }));
+
+  // 2. Re-offer from caller with BUNDLE, but with the data section's DTLS
+  // fingerprint stripped.
+  std::unique_ptr<SessionDescriptionInterface> reoffer =
+      caller()->CreateOfferAndWait();
+  ASSERT_THAT(reoffer, NotNull());
+  SessionDescription* reoffer_desc = reoffer->description();
+  ASSERT_THAT(reoffer_desc->GetGroupByName(GROUP_TYPE_BUNDLE), NotNull());
+  ASSERT_THAT(reoffer_desc->contents(), SizeIs(Ge(2)));
+  TransportInfo* data_transport_info =
+      reoffer_desc->GetTransportInfoByName(reoffer_desc->contents()[1].mid());
+  ASSERT_THAT(data_transport_info, NotNull());
+  data_transport_info->description.identity_fingerprint.reset();
+
+  ASSERT_TRUE(callee()->SetRemoteDescription(std::move(reoffer)));
+
+  // 3. Callee creates an answer, declines BUNDLE, and applies it as a local
+  // prAnswer.
+  auto answer_observer =
+      make_ref_counted<MockCreateSessionDescriptionObserver>();
+  callee()->pc()->CreateAnswer(answer_observer.get(), {});
+  ASSERT_TRUE(WaitUntil([&] { return answer_observer->called(); }));
+  std::unique_ptr<SessionDescriptionInterface> answer =
+      answer_observer->MoveDescription();
+  ASSERT_THAT(answer, NotNull());
+
+  answer->description()->RemoveGroupByName(GROUP_TYPE_BUNDLE);
+  // Restore the local DTLS fingerprint on the unbundled data section so it
+  // passes VerifyCrypto and reaches
+  // JsepTransport::NegotiateAndSetDtlsParameters.
+  const TransportInfo* first_transport_info =
+      answer->description()->GetTransportInfoByName(
+          answer->description()->contents()[0].mid());
+  TransportInfo* answer_data_transport_info =
+      answer->description()->GetTransportInfoByName(
+          answer->description()->contents()[1].mid());
+  ASSERT_THAT(first_transport_info, NotNull());
+  ASSERT_THAT(first_transport_info->description.identity_fingerprint,
+              NotNull());
+  ASSERT_THAT(answer_data_transport_info, NotNull());
+  answer_data_transport_info->description.identity_fingerprint =
+      std::make_unique<SSLFingerprint>(
+          *first_transport_info->description.identity_fingerprint);
+
+  std::string sdp = answer->ToString();
+  ASSERT_FALSE(sdp.empty());
+  std::unique_ptr<SessionDescriptionInterface> pr_answer =
+      CreateSessionDescription(SdpType::kPrAnswer, sdp);
+  ASSERT_THAT(pr_answer, NotNull());
+
+  auto sld_observer = make_ref_counted<FakeSetLocalDescriptionObserver>();
+  callee()->pc()->SetLocalDescription(std::move(pr_answer), sld_observer);
+  ASSERT_TRUE(WaitUntil([&] { return sld_observer->called(); }));
+  EXPECT_FALSE(sld_observer->error().ok());
+  EXPECT_THAT(
+      sld_observer->error().message(),
+      HasSubstr("Local fingerprint supplied when caller didn't offer DTLS."));
+
+  // DTLS must remain active on the data channel transport.
+  SendTask(network_thread(), [&] {
+    scoped_refptr<SctpTransportInterface> sctp_transport =
+        callee()->pc()->GetSctpTransport();
+    ASSERT_THAT(sctp_transport, NotNull());
+    EXPECT_TRUE(static_cast<SctpTransport&>(*sctp_transport)
+                    .internal()
+                    ->dtls_transport()
+                    ->IsDtlsActive());
+  });
+}
+
 #endif  // WEBRTC_HAVE_SCTP
 
 TEST_F(PeerConnectionIntegrationTestUnifiedPlan,
@@ -5707,6 +5911,181 @@ TEST_F(PeerConnectionIntegrationTestUnifiedPlan,
   ASSERT_TRUE(WaitUntil([&] { return observer->called(); }));
   // Observe failure.
   EXPECT_FALSE(observer->result());
+}
+
+class CountingPassThroughFrameTransformer : public FrameTransformerInterface {
+ public:
+  void Transform(std::unique_ptr<TransformableFrameInterface> frame) override {
+    transformed_frames_.fetch_add(1, std::memory_order_relaxed);
+    scoped_refptr<TransformedFrameCallback> callback;
+    {
+      MutexLock lock(&mutex_);
+      transformed_ssrcs_.insert(frame->GetSsrc());
+      auto it = sink_callbacks_.find(frame->GetSsrc());
+      if (it != sink_callbacks_.end()) {
+        callback = it->second;
+      } else {
+        callback = callback_;
+      }
+    }
+    if (callback) {
+      callback->OnTransformedFrame(std::move(frame));
+    }
+  }
+
+  void RegisterTransformedFrameCallback(
+      scoped_refptr<TransformedFrameCallback> callback) override {
+    MutexLock lock(&mutex_);
+    callback_ = std::move(callback);
+  }
+
+  void RegisterTransformedFrameSinkCallback(
+      scoped_refptr<TransformedFrameCallback> callback,
+      uint32_t ssrc) override {
+    MutexLock lock(&mutex_);
+    sink_callbacks_[ssrc] = std::move(callback);
+  }
+
+  void UnregisterTransformedFrameCallback() override {
+    MutexLock lock(&mutex_);
+    callback_ = nullptr;
+  }
+
+  void UnregisterTransformedFrameSinkCallback(uint32_t ssrc) override {
+    MutexLock lock(&mutex_);
+    sink_callbacks_.erase(ssrc);
+  }
+
+  int transformed_frames() const {
+    return transformed_frames_.load(std::memory_order_relaxed);
+  }
+
+  bool TransformedFrameWithSsrc(uint32_t ssrc) {
+    MutexLock lock(&mutex_);
+    return transformed_ssrcs_.contains(ssrc);
+  }
+
+ private:
+  Mutex mutex_;
+  scoped_refptr<TransformedFrameCallback> callback_ RTC_GUARDED_BY(mutex_);
+  std::map<uint32_t, scoped_refptr<TransformedFrameCallback>> sink_callbacks_
+      RTC_GUARDED_BY(mutex_);
+  flat_set<uint32_t> transformed_ssrcs_ RTC_GUARDED_BY(mutex_);
+  std::atomic<int> transformed_frames_{0};
+};
+
+TEST_F(PeerConnectionIntegrationTestUnifiedPlan,
+       FrameTransformerAppliedAfterRemoteOfferRollbackWithSameSsrc) {
+  ASSERT_TRUE(CreatePeerConnectionWrappers());
+  ConnectFakeSignaling();
+  caller()->AddAudioVideoTracks();
+  callee()->AddAudioVideoTracks();
+
+  auto transceivers = callee()->pc()->GetTransceivers();
+  ASSERT_EQ(transceivers.size(), 2u);
+  auto audio_transformer =
+      make_ref_counted<CountingPassThroughFrameTransformer>();
+  auto video_transformer =
+      make_ref_counted<CountingPassThroughFrameTransformer>();
+  for (const auto& transceiver : transceivers) {
+    if (transceiver->media_type() == MediaType::AUDIO) {
+      transceiver->receiver()->SetFrameTransformer(audio_transformer);
+    } else {
+      transceiver->receiver()->SetFrameTransformer(video_transformer);
+    }
+  }
+
+  // Apply the caller's offer once so the callee associates its addTrack
+  // transceivers and sets signaled_ssrc_ on both receivers, then roll back so
+  // the channels are torn down while keeping the transceivers alive.
+  auto offer = caller()->CreateOfferAndWait();
+  ASSERT_THAT(offer, NotNull());
+  std::string offer_sdp;
+  ASSERT_TRUE(offer->ToString(&offer_sdp));
+
+  ASSERT_TRUE(callee()->SetRemoteDescription(
+      CreateSessionDescription(SdpType::kOffer, offer_sdp)));
+  ASSERT_EQ(callee()->pc()->GetTransceivers().size(), 2u);
+  EXPECT_EQ(callee()->pc()->signaling_state(),
+            PeerConnectionInterface::kHaveRemoteOffer);
+
+  auto rollback_observer =
+      make_ref_counted<MockSetSessionDescriptionObserver>();
+  callee()->pc()->SetRemoteDescription(
+      rollback_observer.get(),
+      CreateSessionDescription(SdpType::kRollback, "").release());
+  ASSERT_TRUE(WaitUntil([&] { return rollback_observer->called(); }));
+  ASSERT_TRUE(rollback_observer->result()) << rollback_observer->error();
+  ASSERT_EQ(callee()->pc()->GetTransceivers().size(), 2u);
+  EXPECT_EQ(callee()->pc()->signaling_state(),
+            PeerConnectionInterface::kStable);
+
+  // Now deliver the exact same offer (with the same signaled SSRCs) and
+  // complete negotiation. Both new channels must still invoke the transformers.
+  ASSERT_TRUE(caller()->SetLocalDescriptionAndSendSdpMessage(std::move(offer)));
+  ASSERT_TRUE(WaitUntil([&] { return SignalingStateStable(); }));
+  ASSERT_EQ(callee()->pc()->GetTransceivers().size(), 2u);
+
+  MediaExpectations media_expectations;
+  media_expectations.CalleeExpectsSomeAudioAndVideo();
+  ASSERT_TRUE(ExpectNewFrames(media_expectations));
+
+  EXPECT_GT(audio_transformer->transformed_frames(), 0);
+  EXPECT_GT(video_transformer->transformed_frames(), 0);
+}
+
+// Test that a frame transformer set on a receiver with signaled SSRCs is also
+// applied to streams that the remote endpoint sends with SSRCs that aren't
+// signaled. Such streams are routed to the receiver's media channel by MID, and
+// must not bypass the transformer.
+TEST_F(PeerConnectionIntegrationTestUnifiedPlan,
+       FrameTransformerAppliedToUnsignaledSsrcOfSignaledReceiver) {
+  constexpr uint32_t kNewAudioSsrc = 1337;
+  constexpr uint32_t kNewVideoSsrc = 1338;
+  ASSERT_TRUE(CreatePeerConnectionWrappers());
+  ConnectFakeSignaling();
+  caller()->AddAudioVideoTracks();
+  caller()->CreateAndSetAndSignalOffer();
+  ASSERT_TRUE(WaitUntil([&] { return SignalingStateStable(); }));
+
+  std::vector<scoped_refptr<RtpReceiverInterface>> receivers =
+      callee()->pc()->GetReceivers();
+  ASSERT_THAT(receivers, SizeIs(2));
+  auto audio_transformer =
+      make_ref_counted<CountingPassThroughFrameTransformer>();
+  auto video_transformer =
+      make_ref_counted<CountingPassThroughFrameTransformer>();
+  for (const auto& receiver : receivers) {
+    receiver->SetFrameTransformer(receiver->media_type() == MediaType::AUDIO
+                                      ? audio_transformer
+                                      : video_transformer);
+  }
+
+  // Make the caller send with new SSRCs by applying a local offer with modified
+  // SSRCs. The offer isn't signaled, so the callee keeps the signaled SSRCs and
+  // receives the new SSRCs as unsignaled streams.
+  std::unique_ptr<SessionDescriptionInterface> offer =
+      caller()->CreateOfferAndWait();
+  ASSERT_NE(offer, nullptr);
+  for (ContentInfo& content : offer->description()->contents()) {
+    MediaContentDescription* media = content.media_description();
+    for (StreamParams& stream : media->mutable_streams()) {
+      ReplaceFirstSsrc(stream, media->type() == MediaType::AUDIO
+                                   ? kNewAudioSsrc
+                                   : kNewVideoSsrc);
+    }
+  }
+  auto observer = make_ref_counted<FakeSetLocalDescriptionObserver>();
+  caller()->pc()->SetLocalDescription(std::move(offer), observer);
+  ASSERT_TRUE(WaitUntil([&] { return observer->called(); }));
+  ASSERT_THAT(observer->error(), IsRtcOk());
+
+  EXPECT_TRUE(WaitUntil([&] {
+    return audio_transformer->TransformedFrameWithSsrc(kNewAudioSsrc);
+  }));
+  EXPECT_TRUE(WaitUntil([&] {
+    return video_transformer->TransformedFrameWithSsrc(kNewVideoSsrc);
+  }));
 }
 
 }  // namespace

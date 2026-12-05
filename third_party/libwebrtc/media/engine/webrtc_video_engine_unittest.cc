@@ -43,8 +43,10 @@
 #include "api/rtp_packet_infos.h"
 #include "api/rtp_parameters.h"
 #include "api/scoped_refptr.h"
+#include "api/sframe/sframe_decryptor_interface.h"
 #include "api/sframe/sframe_types.h"
 #include "api/test/mock_encoder_selector.h"
+#include "api/test/mock_frame_transformer.h"
 #include "api/test/mock_video_bitrate_allocator.h"
 #include "api/test/mock_video_bitrate_allocator_factory.h"
 #include "api/test/mock_video_decoder_factory.h"
@@ -112,6 +114,9 @@
 #include "modules/rtp_rtcp/source/rtp_packet.h"
 #include "modules/rtp_rtcp/source/rtp_packet_received.h"
 #include "modules/rtp_rtcp/source/source_tracker.h"
+#include "modules/sframe/sframe_decrypt_error_reporter.h"
+#include "modules/sframe/sframe_decryption_config.h"
+#include "modules/sframe/sframe_decryptor.h"
 #include "modules/sframe/sframe_encryption_config.h"
 #include "modules/sframe/sframe_encryptor.h"
 #include "modules/video_coding/svc/scalability_mode_util.h"
@@ -724,9 +729,9 @@ TEST_F(WebRtcVideoEngineTest, SetSendFailsBeforeSettingCodecs) {
   AddSupportedVideoCodecType("VP8");
 
   std::unique_ptr<VideoMediaSendChannelInterface> send_channel =
-      engine_->CreateSendChannel(
-          env_, call_.get(), GetMediaConfig(), VideoOptions(), CryptoOptions(),
-          video_bitrate_allocator_factory_.get(), nullptr, nullptr);
+      engine_->CreateSendChannel(env_, call_.get(), GetMediaConfig(),
+                                 VideoOptions(), CryptoOptions(),
+                                 video_bitrate_allocator_factory_.get());
 
   EXPECT_TRUE(send_channel->AddSendStream(StreamParams::CreateLegacy(123)));
 
@@ -740,9 +745,9 @@ TEST_F(WebRtcVideoEngineTest, GetStatsWithoutCodecsSetDoesNotCrash) {
   AddSupportedVideoCodecType("VP8");
 
   std::unique_ptr<VideoMediaSendChannelInterface> send_channel =
-      engine_->CreateSendChannel(
-          env_, call_.get(), GetMediaConfig(), VideoOptions(), CryptoOptions(),
-          video_bitrate_allocator_factory_.get(), nullptr, nullptr);
+      engine_->CreateSendChannel(env_, call_.get(), GetMediaConfig(),
+                                 VideoOptions(), CryptoOptions(),
+                                 video_bitrate_allocator_factory_.get());
   EXPECT_TRUE(send_channel->AddSendStream(StreamParams::CreateLegacy(123)));
   VideoMediaSendInfo send_info;
   send_channel->GetStats(&send_info);
@@ -857,7 +862,7 @@ TEST_F(WebRtcVideoEngineTest, EncoderSwitchRequestCallback) {
   std::unique_ptr<VideoMediaSendChannelInterface> send_channel =
       engine_->CreateSendChannel(
           env_, call_.get(), GetMediaConfig(), VideoOptions(), CryptoOptions(),
-          video_bitrate_allocator_factory_.get(), std::move(callback), nullptr);
+          video_bitrate_allocator_factory_.get(), std::move(callback));
 
   VideoSenderParameters parameters;
   parameters.codecs.push_back(GetEngineCodec("VP8"));
@@ -1003,9 +1008,9 @@ void WebRtcVideoEngineTest::AddSupportedVideoCodec(SdpVideoFormat format) {
 std::unique_ptr<VideoMediaSendChannelInterface>
 WebRtcVideoEngineTest::SetSendParamsWithAllSupportedCodecs() {
   std::unique_ptr<VideoMediaSendChannelInterface> channel =
-      engine_->CreateSendChannel(
-          env_, call_.get(), GetMediaConfig(), VideoOptions(), CryptoOptions(),
-          video_bitrate_allocator_factory_.get(), nullptr, nullptr);
+      engine_->CreateSendChannel(env_, call_.get(), GetMediaConfig(),
+                                 VideoOptions(), CryptoOptions(),
+                                 video_bitrate_allocator_factory_.get());
   VideoSenderParameters parameters;
   // We need to look up the codec in the engine to get the correct payload type.
   for (const SdpVideoFormat& format : encoder_factory_->GetSupportedFormats()) {
@@ -1193,9 +1198,9 @@ TEST_F(WebRtcVideoEngineTest, ChannelWithH264CanChangeToVp8) {
                                env_.clock().CurrentTime());
 
   std::unique_ptr<VideoMediaSendChannelInterface> send_channel =
-      engine_->CreateSendChannel(
-          env_, call_.get(), GetMediaConfig(), VideoOptions(), CryptoOptions(),
-          video_bitrate_allocator_factory_.get(), nullptr, nullptr);
+      engine_->CreateSendChannel(env_, call_.get(), GetMediaConfig(),
+                                 VideoOptions(), CryptoOptions(),
+                                 video_bitrate_allocator_factory_.get());
   VideoSenderParameters parameters;
   parameters.codecs.push_back(GetEngineCodec("H264"));
   EXPECT_TRUE(send_channel->SetSenderParameters(parameters));
@@ -1225,9 +1230,9 @@ TEST_F(WebRtcVideoEngineTest,
   AddSupportedVideoCodecType("H264");
 
   std::unique_ptr<VideoMediaSendChannelInterface> send_channel =
-      engine_->CreateSendChannel(
-          env_, call_.get(), GetMediaConfig(), VideoOptions(), CryptoOptions(),
-          video_bitrate_allocator_factory_.get(), nullptr, nullptr);
+      engine_->CreateSendChannel(env_, call_.get(), GetMediaConfig(),
+                                 VideoOptions(), CryptoOptions(),
+                                 video_bitrate_allocator_factory_.get());
   VideoSenderParameters parameters;
   parameters.codecs.push_back(GetEngineCodec("VP8"));
   EXPECT_TRUE(send_channel->SetSenderParameters(parameters));
@@ -1264,9 +1269,9 @@ TEST_F(WebRtcVideoEngineTest,
   AddSupportedVideoCodecType("H264");
 
   std::unique_ptr<VideoMediaSendChannelInterface> send_channel =
-      engine_->CreateSendChannel(
-          env_, call_.get(), GetMediaConfig(), VideoOptions(), CryptoOptions(),
-          video_bitrate_allocator_factory_.get(), nullptr, nullptr);
+      engine_->CreateSendChannel(env_, call_.get(), GetMediaConfig(),
+                                 VideoOptions(), CryptoOptions(),
+                                 video_bitrate_allocator_factory_.get());
   VideoSenderParameters parameters;
   parameters.codecs.push_back(GetEngineCodec("H264"));
   EXPECT_TRUE(send_channel->SetSenderParameters(parameters));
@@ -1295,9 +1300,9 @@ TEST_F(WebRtcVideoEngineTest, SimulcastEnabledForH264) {
   AddSupportedVideoCodecType("H264");
 
   std::unique_ptr<VideoMediaSendChannelInterface> send_channel =
-      engine_->CreateSendChannel(
-          env_, call_.get(), GetMediaConfig(), VideoOptions(), CryptoOptions(),
-          video_bitrate_allocator_factory_.get(), nullptr, nullptr);
+      engine_->CreateSendChannel(env_, call_.get(), GetMediaConfig(),
+                                 VideoOptions(), CryptoOptions(),
+                                 video_bitrate_allocator_factory_.get());
 
   VideoSenderParameters parameters;
   parameters.codecs.push_back(GetEngineCodec("H264"));
@@ -1548,7 +1553,7 @@ TEST(WebRtcVideoEngineNewVideoCodecFactoryTest, Vp8) {
   std::unique_ptr<VideoMediaSendChannelInterface> send_channel =
       engine.CreateSendChannel(env, call.get(), GetMediaConfig(),
                                VideoOptions(), CryptoOptions(),
-                               rate_allocator_factory.get(), nullptr, nullptr);
+                               rate_allocator_factory.get());
 
   VideoSenderParameters send_parameters;
   send_parameters.codecs.push_back(engine_codecs.at(0));
@@ -1690,7 +1695,7 @@ class WebRtcVideoChannelEncodedFrameCallbackTest : public ::testing::Test {
         network_interface_(env_) {
     send_channel_ = engine_.CreateSendChannel(
         env_, call_.get(), MediaConfig(), VideoOptions(), CryptoOptions(),
-        video_bitrate_allocator_factory_.get(), nullptr, nullptr);
+        video_bitrate_allocator_factory_.get());
     receive_channel_ = engine_.CreateReceiveChannel(
         env_, call_.get(), MediaConfig(), CryptoOptions(), nullptr,
         [](uint32_t, const RtpPacketInfos&, Timestamp) {});
@@ -1876,7 +1881,7 @@ class WebRtcVideoChannelBaseTest : public ::testing::Test {
     media_config.video.enable_cpu_adaptation = false;
     send_channel_ = engine_->CreateSendChannel(
         env_, call_.get(), media_config, VideoOptions(), CryptoOptions(),
-        video_bitrate_allocator_factory_.get(), nullptr, nullptr);
+        video_bitrate_allocator_factory_.get());
     receive_channel_ = engine_->CreateReceiveChannel(
         env_, call_.get(), media_config, CryptoOptions(), nullptr,
         [](uint32_t, const RtpPacketInfos&, Timestamp) {});
@@ -2898,8 +2903,7 @@ class WebRtcVideoChannelTest : public WebRtcVideoEngineTest {
     fake_call_ = std::make_unique<FakeCall>(env_);
     send_channel_ = engine_->CreateSendChannel(
         env_, fake_call_.get(), GetMediaConfig(), VideoOptions(),
-        CryptoOptions(), video_bitrate_allocator_factory_.get(), nullptr,
-        nullptr);
+        CryptoOptions(), video_bitrate_allocator_factory_.get());
     receive_channel_ = engine_->CreateReceiveChannel(
         env_, fake_call_.get(), GetMediaConfig(), CryptoOptions(), nullptr,
         [](uint32_t, const RtpPacketInfos&, Timestamp) {});
@@ -3341,6 +3345,56 @@ TEST_F(WebRtcVideoChannelTest, SframeEncryptorModeUpdatesExistingSendStream) {
   }
 }
 
+TEST_F(WebRtcVideoChannelTest,
+       SframeDecryptionConfigPropagatesToExistingReceiveStream) {
+  FakeVideoReceiveStream* stream = AddRecvStream();
+  SframeDecryptionConfig config{
+      .decryptor =
+          SframeDecryptor::Create(SframeCipherSuite::kAes128GcmSha256_128),
+      .error_reporter = SframeDecryptErrorReporter::Create(
+          /*error_callback=*/[](SframeDecryptError) {})};
+
+  receive_channel_->SetSframeDecryptionConfig(config);
+
+  const SframeReceiveOptions& options = stream->GetConfig().rtp.sframe_options;
+  ASSERT_TRUE(options.decryption_config.has_value());
+  EXPECT_EQ(options.decryption_config->decryptor, config.decryptor);
+  EXPECT_EQ(options.decryption_config->error_reporter, config.error_reporter);
+}
+
+TEST_F(WebRtcVideoChannelTest,
+       SframeDecryptionConfigPropagatesToNewReceiveStream) {
+  SframeDecryptionConfig config{
+      .decryptor =
+          SframeDecryptor::Create(SframeCipherSuite::kAes128GcmSha256_128),
+      .error_reporter = SframeDecryptErrorReporter::Create(
+          /*error_callback=*/[](SframeDecryptError) {})};
+  receive_channel_->SetSframeDecryptionConfig(config);
+
+  FakeVideoReceiveStream* stream = AddRecvStream();
+
+  const SframeReceiveOptions& options = stream->GetConfig().rtp.sframe_options;
+  ASSERT_TRUE(options.decryption_config.has_value());
+  EXPECT_EQ(options.decryption_config->decryptor, config.decryptor);
+  EXPECT_EQ(options.decryption_config->error_reporter, config.error_reporter);
+}
+
+TEST_F(WebRtcVideoChannelTest, EnableSframePropagatesToExistingReceiveStream) {
+  FakeVideoReceiveStream* stream = AddRecvStream();
+
+  receive_channel_->EnableSframe();
+
+  EXPECT_TRUE(stream->GetConfig().rtp.sframe_options.required);
+}
+
+TEST_F(WebRtcVideoChannelTest, EnableSframePropagatesToNewReceiveStream) {
+  receive_channel_->EnableSframe();
+
+  FakeVideoReceiveStream* stream = AddRecvStream();
+
+  EXPECT_TRUE(stream->GetConfig().rtp.sframe_options.required);
+}
+
 TEST_F(WebRtcVideoChannelTest, RecvStreamWithSimAndRtx) {
   VideoSenderParameters parameters;
   parameters.codecs = engine_->LegacySendCodecs();
@@ -3391,7 +3445,14 @@ TEST_F(WebRtcVideoChannelTest, RecvStreamNoRtx) {
   // Setup one channel without an associated RTX stream.
   StreamParams params = StreamParams::CreateLegacy(kSsrcs1[0]);
   FakeVideoReceiveStream* recv_stream = AddRecvStream(params);
-  ASSERT_EQ(0U, recv_stream->GetConfig().rtp.rtx_ssrc);
+  ASSERT_EQ(std::nullopt, recv_stream->GetConfig().rtp.rtx_ssrc);
+}
+
+TEST_F(WebRtcVideoChannelTest, RecvStreamWithRtxSsrcZero) {
+  StreamParams params = StreamParams::CreateLegacy(kSsrcs1[0]);
+  params.AddFidSsrc(kSsrcs1[0], 0);
+  FakeVideoReceiveStream* recv_stream = AddRecvStream(params);
+  EXPECT_EQ(0u, recv_stream->GetConfig().rtp.rtx_ssrc);
 }
 
 // Test propagation of extmap allow mixed setting.
@@ -3792,7 +3853,7 @@ TEST_F(WebRtcVideoChannelTest, SetMediaConfigSuspendBelowMinBitrate) {
 
   send_channel_ = engine_->CreateSendChannel(
       env_, fake_call_.get(), media_config, VideoOptions(), CryptoOptions(),
-      video_bitrate_allocator_factory_.get(), nullptr, nullptr);
+      video_bitrate_allocator_factory_.get());
   receive_channel_ = engine_->CreateReceiveChannel(
       env_, fake_call_.get(), media_config, CryptoOptions(), nullptr,
       [](uint32_t, const RtpPacketInfos&, Timestamp) {});
@@ -3806,7 +3867,7 @@ TEST_F(WebRtcVideoChannelTest, SetMediaConfigSuspendBelowMinBitrate) {
   media_config.video.suspend_below_min_bitrate = false;
   send_channel_ = engine_->CreateSendChannel(
       env_, fake_call_.get(), media_config, VideoOptions(), CryptoOptions(),
-      video_bitrate_allocator_factory_.get(), nullptr, nullptr);
+      video_bitrate_allocator_factory_.get());
   receive_channel_ = engine_->CreateReceiveChannel(
       env_, fake_call_.get(), media_config, CryptoOptions(), nullptr,
       [](uint32_t, const RtpPacketInfos&, Timestamp) {});
@@ -4423,7 +4484,7 @@ TEST_F(WebRtcVideoChannelTest, PreviousAdaptationDoesNotApplyToScreenshare) {
   media_config.video.enable_cpu_adaptation = true;
   send_channel_ = engine_->CreateSendChannel(
       env_, fake_call_.get(), media_config, VideoOptions(), CryptoOptions(),
-      video_bitrate_allocator_factory_.get(), nullptr, nullptr);
+      video_bitrate_allocator_factory_.get());
   receive_channel_ = engine_->CreateReceiveChannel(
       env_, fake_call_.get(), media_config, CryptoOptions(), nullptr,
       [](uint32_t, const RtpPacketInfos&, Timestamp) {});
@@ -4478,7 +4539,7 @@ void WebRtcVideoChannelTest::TestDegradationPreference(
   media_config.video.enable_cpu_adaptation = true;
   send_channel_ = engine_->CreateSendChannel(
       env_, fake_call_.get(), media_config, VideoOptions(), CryptoOptions(),
-      video_bitrate_allocator_factory_.get(), nullptr, nullptr);
+      video_bitrate_allocator_factory_.get());
   receive_channel_ = engine_->CreateReceiveChannel(
       env_, fake_call_.get(), media_config, CryptoOptions(), nullptr,
       [](uint32_t, const RtpPacketInfos&, Timestamp) {});
@@ -4515,7 +4576,7 @@ void WebRtcVideoChannelTest::TestCpuAdaptation(bool enable_overuse,
   }
   send_channel_ = engine_->CreateSendChannel(
       env_, fake_call_.get(), media_config, VideoOptions(), CryptoOptions(),
-      video_bitrate_allocator_factory_.get(), nullptr, nullptr);
+      video_bitrate_allocator_factory_.get());
   receive_channel_ = engine_->CreateReceiveChannel(
       env_, fake_call_.get(), media_config, CryptoOptions(), nullptr,
       [](uint32_t, const RtpPacketInfos&, Timestamp) {});
@@ -4649,7 +4710,7 @@ TEST_F(WebRtcVideoChannelTest, FlexfecSendCodecWithoutSsrcNotExposedByDefault) {
   const VideoSendStream::Config& config = stream->GetConfig();
 
   EXPECT_EQ(-1, config.rtp.flexfec.payload_type);
-  EXPECT_EQ(0U, config.rtp.flexfec.ssrc);
+  EXPECT_EQ(std::nullopt, config.rtp.flexfec.ssrc);
   EXPECT_TRUE(config.rtp.flexfec.protected_media_ssrcs.empty());
 }
 
@@ -4659,7 +4720,7 @@ TEST_F(WebRtcVideoChannelTest, FlexfecSendCodecWithSsrcNotExposedByDefault) {
   const VideoSendStream::Config& config = stream->GetConfig();
 
   EXPECT_EQ(-1, config.rtp.flexfec.payload_type);
-  EXPECT_EQ(0U, config.rtp.flexfec.ssrc);
+  EXPECT_EQ(std::nullopt, config.rtp.flexfec.ssrc);
   EXPECT_TRUE(config.rtp.flexfec.protected_media_ssrcs.empty());
 }
 
@@ -4857,7 +4918,7 @@ TEST_F(WebRtcVideoChannelFlexfecSendRecvTest, SetDefaultSendCodecsWithoutSsrc) {
   const VideoSendStream::Config& config = stream->GetConfig();
 
   EXPECT_EQ(GetEngineCodec("flexfec-03").id, config.rtp.flexfec.payload_type);
-  EXPECT_EQ(0U, config.rtp.flexfec.ssrc);
+  EXPECT_EQ(std::nullopt, config.rtp.flexfec.ssrc);
   EXPECT_TRUE(config.rtp.flexfec.protected_media_ssrcs.empty());
 }
 
@@ -4868,6 +4929,18 @@ TEST_F(WebRtcVideoChannelFlexfecSendRecvTest, SetDefaultSendCodecsWithSsrc) {
 
   EXPECT_EQ(GetEngineCodec("flexfec-03").id, config.rtp.flexfec.payload_type);
   EXPECT_EQ(kFlexfecSsrc, config.rtp.flexfec.ssrc);
+  ASSERT_EQ(1U, config.rtp.flexfec.protected_media_ssrcs.size());
+  EXPECT_EQ(kSsrcs1[0], config.rtp.flexfec.protected_media_ssrcs[0]);
+}
+
+TEST_F(WebRtcVideoChannelFlexfecSendRecvTest,
+       SetDefaultSendCodecsWithSsrcZero) {
+  FakeVideoSendStream* stream =
+      AddSendStream(CreatePrimaryWithFecFrStreamParams("cname", kSsrcs1[0], 0));
+  const VideoSendStream::Config& config = stream->GetConfig();
+
+  EXPECT_EQ(GetEngineCodec("flexfec-03").id, config.rtp.flexfec.payload_type);
+  EXPECT_EQ(0u, config.rtp.flexfec.ssrc);
   ASSERT_EQ(1U, config.rtp.flexfec.protected_media_ssrcs.size());
   EXPECT_EQ(kSsrcs1[0], config.rtp.flexfec.protected_media_ssrcs[0]);
 }
@@ -4926,6 +4999,20 @@ TEST_F(WebRtcVideoChannelFlexfecRecvTest, SetRecvCodecsWithFec) {
   EXPECT_EQ(video_stream_config.rtp.rtcp_mode, flexfec_stream_config.rtcp_mode);
 }
 
+TEST_F(WebRtcVideoChannelFlexfecRecvTest, SetRecvCodecsWithFecSsrcZero) {
+  AddRecvStream(CreatePrimaryWithFecFrStreamParams("cname", kSsrcs1[0], 0));
+
+  VideoReceiverParameters recv_parameters;
+  recv_parameters.codecs.push_back(GetEngineCodec("VP8"));
+  recv_parameters.codecs.push_back(GetEngineCodec("flexfec-03"));
+  ASSERT_TRUE(receive_channel_->SetReceiverParameters(recv_parameters));
+
+  const std::vector<FakeFlexfecReceiveStream*>& flexfec_streams =
+      fake_call_->GetFlexfecReceiveStreams();
+  ASSERT_EQ(1U, flexfec_streams.size());
+  EXPECT_EQ(0u, flexfec_streams.front()->GetConfig().remote_ssrc);
+}
+
 // We should not send FlexFEC, even if we advertise it, unless the right
 // field trial is set.
 // TODO(brandtr): Remove when FlexFEC is enabled by default.
@@ -4940,7 +5027,7 @@ TEST_F(WebRtcVideoChannelFlexfecRecvTest,
   const VideoSendStream::Config& config = stream->GetConfig();
 
   EXPECT_EQ(-1, config.rtp.flexfec.payload_type);
-  EXPECT_EQ(0u, config.rtp.flexfec.ssrc);
+  EXPECT_EQ(std::nullopt, config.rtp.flexfec.ssrc);
   EXPECT_TRUE(config.rtp.flexfec.protected_media_ssrcs.empty());
 }
 
@@ -4956,7 +5043,7 @@ TEST_F(WebRtcVideoChannelFlexfecRecvTest,
   const VideoSendStream::Config& config = stream->GetConfig();
 
   EXPECT_EQ(-1, config.rtp.flexfec.payload_type);
-  EXPECT_EQ(0u, config.rtp.flexfec.ssrc);
+  EXPECT_EQ(std::nullopt, config.rtp.flexfec.ssrc);
   EXPECT_TRUE(config.rtp.flexfec.protected_media_ssrcs.empty());
 }
 
@@ -6001,7 +6088,7 @@ TEST_F(WebRtcVideoChannelTest, TestSetDscpOptions) {
 
   send_channel = engine_->CreateSendChannel(
       env_, call_.get(), config, VideoOptions(), CryptoOptions(),
-      video_bitrate_allocator_factory_.get(), nullptr, nullptr);
+      video_bitrate_allocator_factory_.get());
 
   send_channel->SetInterface(network_interface.get());
   // Default value when DSCP is disabled should be DSCP_DEFAULT.
@@ -6013,7 +6100,7 @@ TEST_F(WebRtcVideoChannelTest, TestSetDscpOptions) {
   config.enable_dscp = true;
   send_channel = engine_->CreateSendChannel(
       env_, call_.get(), config, VideoOptions(), CryptoOptions(),
-      video_bitrate_allocator_factory_.get(), nullptr, nullptr);
+      video_bitrate_allocator_factory_.get());
   send_channel->SetInterface(network_interface.get());
   EXPECT_EQ(DSCP_DEFAULT, network_interface->dscp());
 
@@ -6044,7 +6131,7 @@ TEST_F(WebRtcVideoChannelTest, TestSetDscpOptions) {
   config.enable_dscp = false;
   send_channel = engine_->CreateSendChannel(
       env_, call_.get(), config, VideoOptions(), CryptoOptions(),
-      video_bitrate_allocator_factory_.get(), nullptr, nullptr);
+      video_bitrate_allocator_factory_.get());
   send_channel->SetInterface(network_interface.get());
   EXPECT_EQ(DSCP_DEFAULT, network_interface->dscp());
   send_channel->SetInterface(nullptr);
@@ -7186,7 +7273,7 @@ TEST_F(WebRtcVideoChannelTest, DefaultReceiveStreamReconfiguresToUseRtx) {
   ASSERT_EQ(1u, fake_call_->GetVideoReceiveStreams().size())
       << "No default receive stream created.";
   FakeVideoReceiveStream* recv_stream = fake_call_->GetVideoReceiveStreams()[0];
-  EXPECT_EQ(0u, recv_stream->GetConfig().rtp.rtx_ssrc)
+  EXPECT_EQ(std::nullopt, recv_stream->GetConfig().rtp.rtx_ssrc)
       << "Default receive stream should not have configured RTX";
 
   EXPECT_TRUE(receive_channel_->AddRecvStream(
@@ -7335,8 +7422,6 @@ TEST_F(WebRtcVideoChannelTest, RecvUnsignaledSsrcWithSignaledStreamId) {
   StreamParams unsignaled_stream;
   unsignaled_stream.set_stream_ids({kSyncLabel});
   ASSERT_TRUE(receive_channel_->AddRecvStream(unsignaled_stream));
-  receive_channel_->OnDemuxerCriteriaUpdatePending();
-  receive_channel_->OnDemuxerCriteriaUpdateComplete();
   time_controller_.AdvanceTime(TimeDelta::Zero());
   // The stream shouldn't have been created at this point because it doesn't
   // have any SSRCs.
@@ -7355,18 +7440,10 @@ TEST_F(WebRtcVideoChannelTest, RecvUnsignaledSsrcWithSignaledStreamId) {
   // Reset the unsignaled stream to clear the cache. This deletes the receive
   // stream.
   receive_channel_->ResetUnsignaledRecvStream();
-  receive_channel_->OnDemuxerCriteriaUpdatePending();
   EXPECT_EQ(0u, fake_call_->GetVideoReceiveStreams().size());
 
-  // Until the demuxer criteria has been updated, we ignore in-flight ssrcs of
-  // the recently removed unsignaled receive stream.
-  ReceivePacketAndAdvanceTime(packet);
-  EXPECT_EQ(0u, fake_call_->GetVideoReceiveStreams().size());
-
-  // After the demuxer criteria has been updated, we should proceed to create
-  // unsignalled receive streams. This time when a default video receive stream
-  // is created it won't have a sync_group.
-  receive_channel_->OnDemuxerCriteriaUpdateComplete();
+  // The next packet creates a new unsignalled receive stream. This time the
+  // default video receive stream won't have a sync_group.
   ReceivePacketAndAdvanceTime(packet);
   EXPECT_EQ(1u, fake_call_->GetVideoReceiveStreams().size());
   EXPECT_TRUE(
@@ -7444,234 +7521,6 @@ TEST_F(WebRtcVideoChannelTest,
           .build();
   recv_stream->InjectFrame(video_frame);
   EXPECT_EQ(1, renderer.num_rendered_frames());
-}
-
-TEST_F(WebRtcVideoChannelTest,
-       RecentlyAddedSsrcsDoNotCreateUnsignalledRecvStreams) {
-  const uint32_t kSsrc1 = 1;
-  const uint32_t kSsrc2 = 2;
-
-  // Starting point: receiving kSsrc1.
-  EXPECT_TRUE(
-      receive_channel_->AddRecvStream(StreamParams::CreateLegacy(kSsrc1)));
-  receive_channel_->OnDemuxerCriteriaUpdatePending();
-  receive_channel_->OnDemuxerCriteriaUpdateComplete();
-  time_controller_.AdvanceTime(TimeDelta::Zero());
-  EXPECT_EQ(fake_call_->GetVideoReceiveStreams().size(), 1u);
-
-  // If this is the only m= section the demuxer might be configure to forward
-  // all packets, regardless of ssrc, to this channel. When we go to multiple m=
-  // sections, there can thus be a window of time where packets that should
-  // never have belonged to this channel arrive anyway.
-
-  // Emulate a second m= section being created by updating the demuxer criteria
-  // without adding any streams.
-  receive_channel_->OnDemuxerCriteriaUpdatePending();
-
-  // Emulate there being in-flight packets for kSsrc1 and kSsrc2 arriving before
-  // the demuxer is updated.
-  {
-    // Receive a packet for kSsrc1.
-    RtpPacketReceived packet;
-    packet.SetSsrc(kSsrc1);
-    ReceivePacketAndAdvanceTime(packet);
-  }
-  {
-    // Receive a packet for kSsrc2.
-    RtpPacketReceived packet;
-    packet.SetSsrc(kSsrc2);
-    ReceivePacketAndAdvanceTime(packet);
-  }
-
-  // No unsignaled ssrc for kSsrc2 should have been created, but kSsrc1 should
-  // arrive since it already has a stream.
-  EXPECT_EQ(fake_call_->GetVideoReceiveStreams().size(), 1u);
-  EXPECT_EQ(fake_call_->GetDeliveredPacketsForSsrc(kSsrc1), 1u);
-  EXPECT_EQ(fake_call_->GetDeliveredPacketsForSsrc(kSsrc2), 0u);
-
-  // Signal that the demuxer update is complete. Because there are no more
-  // pending demuxer updates, receiving unknown ssrcs (kSsrc2) should again
-  // result in unsignalled receive streams being created.
-  receive_channel_->OnDemuxerCriteriaUpdateComplete();
-  time_controller_.AdvanceTime(TimeDelta::Zero());
-
-  // Receive packets for kSsrc1 and kSsrc2 again.
-  {
-    // Receive a packet for kSsrc1.
-    RtpPacketReceived packet;
-    packet.SetSsrc(kSsrc1);
-    ReceivePacketAndAdvanceTime(packet);
-  }
-  {
-    // Receive a packet for kSsrc2.
-    RtpPacketReceived packet;
-    packet.SetSsrc(kSsrc2);
-    ReceivePacketAndAdvanceTime(packet);
-  }
-
-  // An unsignalled ssrc for kSsrc2 should be created and the packet counter
-  // should increase for both ssrcs.
-  EXPECT_EQ(fake_call_->GetVideoReceiveStreams().size(), 2u);
-  EXPECT_EQ(fake_call_->GetDeliveredPacketsForSsrc(kSsrc1), 2u);
-  EXPECT_EQ(fake_call_->GetDeliveredPacketsForSsrc(kSsrc2), 1u);
-}
-
-TEST_F(WebRtcVideoChannelTest,
-       RecentlyRemovedSsrcsDoNotCreateUnsignalledRecvStreams) {
-  const uint32_t kSsrc1 = 1;
-  const uint32_t kSsrc2 = 2;
-
-  // Starting point: receiving kSsrc1 and kSsrc2.
-  EXPECT_TRUE(
-      receive_channel_->AddRecvStream(StreamParams::CreateLegacy(kSsrc1)));
-  EXPECT_TRUE(
-      receive_channel_->AddRecvStream(StreamParams::CreateLegacy(kSsrc2)));
-  receive_channel_->OnDemuxerCriteriaUpdatePending();
-  receive_channel_->OnDemuxerCriteriaUpdateComplete();
-  time_controller_.AdvanceTime(TimeDelta::Zero());
-  EXPECT_EQ(fake_call_->GetVideoReceiveStreams().size(), 2u);
-  EXPECT_EQ(fake_call_->GetDeliveredPacketsForSsrc(kSsrc1), 0u);
-  EXPECT_EQ(fake_call_->GetDeliveredPacketsForSsrc(kSsrc2), 0u);
-
-  // Remove kSsrc1, signal that a demuxer criteria update is pending, but not
-  // completed yet.
-  EXPECT_TRUE(receive_channel_->RemoveRecvStream(kSsrc1));
-  receive_channel_->OnDemuxerCriteriaUpdatePending();
-
-  // We only have a receiver for kSsrc2 now.
-  EXPECT_EQ(fake_call_->GetVideoReceiveStreams().size(), 1u);
-
-  // Emulate there being in-flight packets for kSsrc1 and kSsrc2 arriving before
-  // the demuxer is updated.
-  {
-    // Receive a packet for kSsrc1.
-    RtpPacketReceived packet;
-    packet.SetSsrc(kSsrc1);
-    ReceivePacketAndAdvanceTime(packet);
-  }
-  {
-    // Receive a packet for kSsrc2.
-    RtpPacketReceived packet;
-    packet.SetSsrc(kSsrc2);
-    ReceivePacketAndAdvanceTime(packet);
-  }
-
-  // No unsignaled ssrc for kSsrc1 should have been created, but the packet
-  // count for kSsrc2 should increase.
-  EXPECT_EQ(fake_call_->GetVideoReceiveStreams().size(), 1u);
-  EXPECT_EQ(fake_call_->GetDeliveredPacketsForSsrc(kSsrc1), 0u);
-  EXPECT_EQ(fake_call_->GetDeliveredPacketsForSsrc(kSsrc2), 1u);
-
-  // Signal that the demuxer update is complete. This means we should stop
-  // ignorning kSsrc1.
-  receive_channel_->OnDemuxerCriteriaUpdateComplete();
-  time_controller_.AdvanceTime(TimeDelta::Zero());
-
-  // Receive packets for kSsrc1 and kSsrc2 again.
-  {
-    // Receive a packet for kSsrc1.
-    RtpPacketReceived packet;
-    packet.SetSsrc(kSsrc1);
-    ReceivePacketAndAdvanceTime(packet);
-  }
-  {
-    // Receive a packet for kSsrc2.
-    RtpPacketReceived packet;
-    packet.SetSsrc(kSsrc2);
-    ReceivePacketAndAdvanceTime(packet);
-  }
-
-  // An unsignalled ssrc for kSsrc1 should be created and the packet counter
-  // should increase for both ssrcs.
-  EXPECT_EQ(fake_call_->GetVideoReceiveStreams().size(), 2u);
-  EXPECT_EQ(fake_call_->GetDeliveredPacketsForSsrc(kSsrc1), 1u);
-  EXPECT_EQ(fake_call_->GetDeliveredPacketsForSsrc(kSsrc2), 2u);
-}
-
-TEST_F(WebRtcVideoChannelTest, MultiplePendingDemuxerCriteriaUpdates) {
-  // Starting point: receiving kSsrc.
-  EXPECT_TRUE(
-      receive_channel_->AddRecvStream(StreamParams::CreateLegacy(kSsrc)));
-  receive_channel_->OnDemuxerCriteriaUpdatePending();
-  receive_channel_->OnDemuxerCriteriaUpdateComplete();
-  time_controller_.AdvanceTime(TimeDelta::Zero());
-  ASSERT_EQ(fake_call_->GetVideoReceiveStreams().size(), 1u);
-
-  // Remove kSsrc...
-  EXPECT_TRUE(receive_channel_->RemoveRecvStream(kSsrc));
-  receive_channel_->OnDemuxerCriteriaUpdatePending();
-  EXPECT_EQ(fake_call_->GetVideoReceiveStreams().size(), 0u);
-  // And then add it back again, before the demuxer knows about the new
-  // criteria!
-  EXPECT_TRUE(
-      receive_channel_->AddRecvStream(StreamParams::CreateLegacy(kSsrc)));
-  receive_channel_->OnDemuxerCriteriaUpdatePending();
-  EXPECT_EQ(fake_call_->GetVideoReceiveStreams().size(), 1u);
-
-  // In-flight packets should arrive because the stream was recreated, even
-  // though demuxer criteria updates are pending...
-  {
-    RtpPacketReceived packet;
-    packet.SetSsrc(kSsrc);
-    ReceivePacketAndAdvanceTime(packet);
-  }
-  EXPECT_EQ(fake_call_->GetDeliveredPacketsForSsrc(kSsrc), 1u);
-
-  // Signal that the demuxer knows about the first update: the removal.
-  receive_channel_->OnDemuxerCriteriaUpdateComplete();
-  time_controller_.AdvanceTime(TimeDelta::Zero());
-
-  // This still should not prevent in-flight packets from arriving because we
-  // have a receive stream for it.
-  {
-    RtpPacketReceived packet;
-    packet.SetSsrc(kSsrc);
-    ReceivePacketAndAdvanceTime(packet);
-  }
-  EXPECT_EQ(fake_call_->GetDeliveredPacketsForSsrc(kSsrc), 2u);
-
-  // Remove the kSsrc again while previous demuxer updates are still pending.
-  EXPECT_TRUE(receive_channel_->RemoveRecvStream(kSsrc));
-  receive_channel_->OnDemuxerCriteriaUpdatePending();
-  EXPECT_EQ(fake_call_->GetVideoReceiveStreams().size(), 0u);
-
-  // Now the packet should be dropped and not create an unsignalled receive
-  // stream.
-  {
-    RtpPacketReceived packet;
-    packet.SetSsrc(kSsrc);
-    ReceivePacketAndAdvanceTime(packet);
-  }
-  EXPECT_EQ(fake_call_->GetVideoReceiveStreams().size(), 0u);
-  EXPECT_EQ(fake_call_->GetDeliveredPacketsForSsrc(kSsrc), 2u);
-
-  // Signal that the demuxer knows about the second update: adding it back.
-  receive_channel_->OnDemuxerCriteriaUpdateComplete();
-  time_controller_.AdvanceTime(TimeDelta::Zero());
-
-  // The packets should continue to be dropped because removal happened after
-  // the most recently completed demuxer update.
-  {
-    RtpPacketReceived packet;
-    packet.SetSsrc(kSsrc);
-    ReceivePacketAndAdvanceTime(packet);
-  }
-  EXPECT_EQ(fake_call_->GetVideoReceiveStreams().size(), 0u);
-  EXPECT_EQ(fake_call_->GetDeliveredPacketsForSsrc(kSsrc), 2u);
-
-  // Signal that the demuxer knows about the last update: the second removal.
-  receive_channel_->OnDemuxerCriteriaUpdateComplete();
-  time_controller_.AdvanceTime(TimeDelta::Zero());
-
-  // If packets still arrive after the demuxer knows about the latest removal we
-  // should finally create an unsignalled receive stream.
-  {
-    RtpPacketReceived packet;
-    packet.SetSsrc(kSsrc);
-    ReceivePacketAndAdvanceTime(packet);
-  }
-  EXPECT_EQ(fake_call_->GetVideoReceiveStreams().size(), 1u);
-  EXPECT_EQ(fake_call_->GetDeliveredPacketsForSsrc(kSsrc), 3u);
 }
 
 TEST_F(WebRtcVideoChannelTest, UnsignalledSsrcHasACooldown) {
@@ -7887,6 +7736,43 @@ TEST_F(WebRtcVideoChannelTest, RtxAfterMediaPacketUpdatesUnsignalledRtxSsrc) {
   EXPECT_EQ(fake_call_->GetDeliveredPacketsForSsrc(rtx_ssrc), 1u);
 }
 
+TEST_F(WebRtcVideoChannelTest,
+       CooldownThrottlesRotatingUnsignalledRtxSsrcUpdates) {
+  AssignDefaultAptRtxTypes();
+  const Codec vp8 = GetEngineCodec("VP8");
+  const int rtx_vp8_payload_type = default_apt_rtx_types_[vp8.id];
+  const uint32_t initial_rtx_ssrc = kIncomingUnsignalledSsrc + 1;
+  auto deliver = [&](int pt, uint32_t pkt_ssrc) {
+    RtpPacketReceived pkt;
+    pkt.SetPayloadType(pt);
+    pkt.SetSsrc(pkt_ssrc);
+    receive_channel_->OnPacketReceived(pkt);
+  };
+
+  deliver(vp8.id, kIncomingUnsignalledSsrc);
+  deliver(rtx_vp8_payload_type, initial_rtx_ssrc);
+  ASSERT_THAT(fake_call_->GetVideoReceiveStreams(), SizeIs(1));
+  EXPECT_EQ(
+      fake_call_->GetVideoReceiveStreams().front()->GetConfig().rtp.rtx_ssrc,
+      initial_rtx_ssrc);
+
+  for (uint32_t rotated = initial_rtx_ssrc + 1; rotated < initial_rtx_ssrc + 10;
+       ++rotated) {
+    deliver(rtx_vp8_payload_type, rotated);
+  }
+  EXPECT_EQ(
+      fake_call_->GetVideoReceiveStreams().front()->GetConfig().rtp.rtx_ssrc,
+      initial_rtx_ssrc);
+
+  time_controller_.AdvanceTime(
+      TimeDelta::Millis(kUnsignalledReceiveStreamCooldownMs));
+  const uint32_t next_rtx_ssrc = initial_rtx_ssrc + 100;
+  deliver(rtx_vp8_payload_type, next_rtx_ssrc);
+  EXPECT_EQ(
+      fake_call_->GetVideoReceiveStreams().front()->GetConfig().rtp.rtx_ssrc,
+      next_rtx_ssrc);
+}
+
 TEST_F(WebRtcVideoChannelTest, UnsignaledStreamCreatedAfterMediaPacket) {
   AssignDefaultAptRtxTypes();
   const Codec vp8 = GetEngineCodec("VP8");
@@ -8039,6 +7925,61 @@ TEST_F(WebRtcVideoChannelTest,
   FakeVideoReceiveStream* recv_stream1 =
       fake_call_->GetVideoReceiveStreams()[1];
   EXPECT_EQ(kSsrcs3[1], recv_stream1->GetConfig().rtp.remote_ssrc);
+}
+
+TEST_F(WebRtcVideoChannelTest,
+       SetFrameTransformerWithZeroSsrcUpdatesSignaledZeroSsrcStream) {
+  VideoReceiverParameters parameters;
+  parameters.codecs.push_back(GetEngineCodec("VP8"));
+  ASSERT_TRUE(receive_channel_->SetReceiverParameters(parameters));
+
+  ASSERT_TRUE(
+      receive_channel_->AddRecvStream(StreamParams::CreateLegacy(/*ssrc=*/0)));
+  const FakeVideoReceiveStream* stream0 =
+      fake_call_->GetVideoReceiveStream(/*ssrc=*/0);
+  ASSERT_NE(stream0, nullptr);
+  EXPECT_EQ(stream0->GetConfig().frame_transformer, nullptr);
+
+  auto transformer =
+      make_ref_counted<::testing::NiceMock<MockFrameTransformer>>();
+  receive_channel_->SetDepacketizerToDecoderFrameTransformer(/*ssrc=*/0,
+                                                             transformer);
+  EXPECT_EQ(stream0->GetConfig().frame_transformer, transformer);
+}
+
+TEST_F(WebRtcVideoChannelTest,
+       SetFrameTransformerWithNulloptUpdatesExistingAndFutureDefaultStreams) {
+  VideoReceiverParameters parameters;
+  parameters.codecs.push_back(GetEngineCodec("VP8"));
+  ASSERT_TRUE(receive_channel_->SetReceiverParameters(parameters));
+  time_controller_.AdvanceTime(TimeDelta::Zero());
+
+  // Spawn a default stream before setting the frame transformer.
+  RtpPacketReceived rtp_packet;
+  rtp_packet.SetPayloadType(GetEngineCodec("VP8").id);
+  rtp_packet.SetSsrc(kSsrcs3[0]);
+  ReceivePacketAndAdvanceTime(rtp_packet);
+
+  const FakeVideoReceiveStream* default_stream =
+      fake_call_->GetVideoReceiveStream(kSsrcs3[0]);
+  ASSERT_NE(default_stream, nullptr);
+  EXPECT_EQ(default_stream->GetConfig().frame_transformer, nullptr);
+
+  auto transformer =
+      make_ref_counted<::testing::NiceMock<MockFrameTransformer>>();
+  receive_channel_->SetDepacketizerToDecoderFrameTransformer(std::nullopt,
+                                                             transformer);
+  EXPECT_EQ(default_stream->GetConfig().frame_transformer, transformer);
+
+  // Wait past unsignaled SSRC cooldown so a new default stream is created on
+  // SSRC change, and verify it inherits the cached transformer.
+  time_controller_.AdvanceTime(TimeDelta::Seconds(1));
+  rtp_packet.SetSsrc(kSsrcs3[1]);
+  ReceivePacketAndAdvanceTime(rtp_packet);
+  const FakeVideoReceiveStream* new_default_stream =
+      fake_call_->GetVideoReceiveStream(kSsrcs3[1]);
+  ASSERT_NE(new_default_stream, nullptr);
+  EXPECT_EQ(new_default_stream->GetConfig().frame_transformer, transformer);
 }
 
 TEST_F(WebRtcVideoChannelTest, CanSetMaxBitrateForExistingStream) {
@@ -8631,7 +8572,6 @@ TEST_F(WebRtcVideoChannelTest,
 
 TEST_F(WebRtcVideoChannelTest,
        DefaultValuePropagatedToEncoderForUnsetFramerate) {
-  const std::vector<VideoStream> kDefault = GetSimulcastBitrates720p();
   FakeVideoSendStream* stream = SetUpSimulcast(true, /*with_rtx=*/false);
 
   // Send a full size frame so all simulcast layers are used when reconfiguring.
@@ -10150,7 +10090,7 @@ class WebRtcVideoChannelSimulcastTest : public ::testing::Test {
     decoder_factory_->AddSupportedVideoCodecType("VP8");
     send_channel_ = engine_.CreateSendChannel(
         env_, &fake_call_, GetMediaConfig(), VideoOptions(), CryptoOptions(),
-        mock_rate_allocator_factory_.get(), nullptr, nullptr);
+        mock_rate_allocator_factory_.get());
     receive_channel_ = engine_.CreateReceiveChannel(
         env_, &fake_call_, GetMediaConfig(), CryptoOptions(), nullptr,
         [](uint32_t, const RtpPacketInfos&, Timestamp) {});
@@ -10445,6 +10385,77 @@ TEST_F(WebRtcVideoChannelBaseTest, EncoderSelectorSwitchCodec) {
   send_channel_->SetEncoderSelector(kSsrc, nullptr);
 }
 
+class TrackingVideoEncoderFactory : public FakeWebRtcVideoEncoderFactory {
+ public:
+  explicit TrackingVideoEncoderFactory(bool* factory_alive)
+      : factory_alive_(factory_alive) {
+    AddSupportedVideoCodecType("VP8");
+  }
+  ~TrackingVideoEncoderFactory() override {
+    // All encoders created by this factory (and the VideoSendStream owning
+    // them) must be destroyed before the factory itself is destroyed.
+    EXPECT_TRUE(encoders().empty());
+    *factory_alive_ = false;
+  }
+
+ private:
+  bool* const factory_alive_;
+};
+
+TEST_F(WebRtcVideoChannelBaseTest,
+       ResetEncoderFactoryOverrideDestroysStreamBeforeFactory) {
+  EXPECT_TRUE(SetDefaultCodec());
+  EXPECT_TRUE(SetSend(true));
+
+  bool factory_alive = true;
+  auto override_factory =
+      std::make_unique<TrackingVideoEncoderFactory>(&factory_alive);
+  TrackingVideoEncoderFactory* override_factory_ptr = override_factory.get();
+  ASSERT_TRUE(send_channel_->SetEncoderFactoryOverride(
+      kSsrc, std::move(override_factory)));
+
+  SendFrame();
+  ASSERT_GT(override_factory_ptr->GetNumCreatedEncoders(), 0);
+  ASSERT_FALSE(override_factory_ptr->encoders().empty());
+
+  send_channel_->ResetEncoderFactoryOverride(kSsrc);
+  EXPECT_FALSE(factory_alive);
+}
+
+TEST_F(WebRtcVideoChannelBaseTest,
+       SetEncoderFactoryOverrideReplacementDestroysStreamBeforeOldFactory) {
+  EXPECT_TRUE(SetDefaultCodec());
+  EXPECT_TRUE(SetSend(true));
+
+  bool first_factory_alive = true;
+  auto first_factory =
+      std::make_unique<TrackingVideoEncoderFactory>(&first_factory_alive);
+  TrackingVideoEncoderFactory* first_factory_ptr = first_factory.get();
+  ASSERT_TRUE(send_channel_->SetEncoderFactoryOverride(
+      kSsrc, std::move(first_factory)));
+
+  SendFrame();
+  ASSERT_GT(first_factory_ptr->GetNumCreatedEncoders(), 0);
+  ASSERT_FALSE(first_factory_ptr->encoders().empty());
+
+  bool second_factory_alive = true;
+  auto second_factory =
+      std::make_unique<TrackingVideoEncoderFactory>(&second_factory_alive);
+  TrackingVideoEncoderFactory* second_factory_ptr = second_factory.get();
+  ASSERT_TRUE(send_channel_->SetEncoderFactoryOverride(
+      kSsrc, std::move(second_factory)));
+
+  EXPECT_FALSE(first_factory_alive);
+  EXPECT_TRUE(second_factory_alive);
+
+  SendFrame();
+  ASSERT_GT(second_factory_ptr->GetNumCreatedEncoders(), 0);
+  ASSERT_FALSE(second_factory_ptr->encoders().empty());
+
+  send_channel_->ResetEncoderFactoryOverride(kSsrc);
+  EXPECT_FALSE(second_factory_alive);
+}
+
 TEST_F(WebRtcVideoChannelTest, ScaleResolutionDownToSinglecast) {
   VideoSenderParameters parameters;
   FakeVideoSendStream* stream = AddSendStream();
@@ -10657,6 +10668,127 @@ TEST_F(WebRtcVideoChannelTest, ScaleResolutionDownToSimulcast) {
   }
 
   EXPECT_TRUE(send_channel_->SetVideoSend(last_ssrc_, nullptr, nullptr));
+}
+
+TEST_F(WebRtcVideoChannelTest,
+       SetFrameTransformerSeparatesZeroSsrcFromUnsignaled) {
+  FakeVideoReceiveStream* zero_stream =
+      AddRecvStream(StreamParams::CreateLegacy(0));
+  ASSERT_NE(zero_stream, nullptr);
+
+  RtpPacketReceived rtp_packet;
+  rtp_packet.SetPayloadType(GetEngineCodec("VP8").id);
+  rtp_packet.SetSsrc(kSsrcs3[0]);
+  ReceivePacketAndAdvanceTime(rtp_packet);
+  const FakeVideoReceiveStream* default_stream =
+      fake_call_->GetVideoReceiveStream(kSsrcs3[0]);
+  ASSERT_NE(default_stream, nullptr);
+
+  auto signaled_transformer =
+      make_ref_counted<::testing::NiceMock<MockFrameTransformer>>();
+  receive_channel_->SetDepacketizerToDecoderFrameTransformer(
+      0u, signaled_transformer);
+  EXPECT_EQ(zero_stream->GetConfig().frame_transformer, signaled_transformer);
+  EXPECT_EQ(default_stream->GetConfig().frame_transformer, nullptr);
+
+  auto unsignaled_transformer =
+      make_ref_counted<::testing::NiceMock<MockFrameTransformer>>();
+  receive_channel_->SetDepacketizerToDecoderFrameTransformer(
+      std::nullopt, unsignaled_transformer);
+  EXPECT_EQ(zero_stream->GetConfig().frame_transformer, signaled_transformer);
+  EXPECT_EQ(default_stream->GetConfig().frame_transformer,
+            unsignaled_transformer);
+
+  time_controller_.AdvanceTime(TimeDelta::Seconds(1));
+  rtp_packet.SetSsrc(kSsrcs3[1]);
+  ReceivePacketAndAdvanceTime(rtp_packet);
+  const FakeVideoReceiveStream* new_default_stream =
+      fake_call_->GetVideoReceiveStream(kSsrcs3[1]);
+  ASSERT_NE(new_default_stream, nullptr);
+  EXPECT_EQ(new_default_stream->GetConfig().frame_transformer,
+            unsignaled_transformer);
+}
+
+TEST_F(WebRtcVideoChannelTest,
+       UnchangedExtmapAllowMixedDoesNotRecreateSendStream) {
+  ASSERT_TRUE(send_channel_->AddSendStream(StreamParams::CreateLegacy(kSsrc)));
+  ASSERT_EQ(1, fake_call_->GetNumCreatedSendStreams());
+  EXPECT_FALSE(SendImpl()->ExtmapAllowMixed());
+  const auto& initial_config =
+      fake_call_->GetVideoSendStreams()[0]->GetConfig();
+  EXPECT_FALSE(initial_config.rtp.extmap_allow_mixed);
+
+  // Reapplying the current configuration does not recreate the stream.
+  EXPECT_TRUE(send_channel_->SetSenderParameters(send_parameters_));
+  EXPECT_EQ(1, fake_call_->GetNumCreatedSendStreams());
+
+  // Local offer: channel mixed=true, existing stream remains false.
+  send_channel_->SetExtmapAllowMixed(true);
+  EXPECT_TRUE(SendImpl()->ExtmapAllowMixed());
+  EXPECT_EQ(1, fake_call_->GetNumCreatedSendStreams());
+  EXPECT_FALSE(
+      fake_call_->GetVideoSendStreams()[0]->GetConfig().rtp.extmap_allow_mixed);
+
+  // Remote answer without a=extmap-allow-mixed supplies mixed=false.
+  VideoSenderParameters parameters = send_parameters_;
+  parameters.extmap_allow_mixed = false;
+  EXPECT_TRUE(send_channel_->SetSenderParameters(parameters));
+
+  EXPECT_FALSE(SendImpl()->ExtmapAllowMixed());
+  EXPECT_FALSE(
+      fake_call_->GetVideoSendStreams()[0]->GetConfig().rtp.extmap_allow_mixed);
+  // Unchanged mixed-header configuration must not increase the creation count.
+  EXPECT_EQ(1, fake_call_->GetNumCreatedSendStreams());
+}
+
+TEST_F(WebRtcVideoChannelTest, ChangedExtmapAllowMixedRecreatesSendStream) {
+  ASSERT_TRUE(send_channel_->AddSendStream(StreamParams::CreateLegacy(kSsrc)));
+  ASSERT_EQ(1, fake_call_->GetNumCreatedSendStreams());
+  EXPECT_FALSE(
+      fake_call_->GetVideoSendStreams()[0]->GetConfig().rtp.extmap_allow_mixed);
+
+  VideoSenderParameters parameters = send_parameters_;
+  parameters.extmap_allow_mixed = true;
+  EXPECT_TRUE(send_channel_->SetSenderParameters(parameters));
+  EXPECT_EQ(2, fake_call_->GetNumCreatedSendStreams());
+  EXPECT_TRUE(SendImpl()->ExtmapAllowMixed());
+  EXPECT_TRUE(
+      fake_call_->GetVideoSendStreams()[0]->GetConfig().rtp.extmap_allow_mixed);
+
+  parameters.extmap_allow_mixed = false;
+  EXPECT_TRUE(send_channel_->SetSenderParameters(parameters));
+  EXPECT_EQ(3, fake_call_->GetNumCreatedSendStreams());
+  EXPECT_FALSE(SendImpl()->ExtmapAllowMixed());
+  EXPECT_FALSE(
+      fake_call_->GetVideoSendStreams()[0]->GetConfig().rtp.extmap_allow_mixed);
+}
+
+TEST_F(WebRtcVideoChannelTest,
+       UnchangedExtmapAllowMixedWithRtpExtensionChangeRecreatesSendStream) {
+  ASSERT_TRUE(send_channel_->AddSendStream(StreamParams::CreateLegacy(kSsrc)));
+  ASSERT_EQ(1, fake_call_->GetNumCreatedSendStreams());
+
+  // A local offer updates the channel-level mixed state, while the existing
+  // send stream remains configured with mixed=false.
+  send_channel_->SetExtmapAllowMixed(true);
+  ASSERT_TRUE(SendImpl()->ExtmapAllowMixed());
+  ASSERT_FALSE(
+      fake_call_->GetVideoSendStreams()[0]->GetConfig().rtp.extmap_allow_mixed);
+
+  // The answer restores channel mixed=false, matching the stream. The new RTP
+  // header extension still requires recreation.
+  VideoSenderParameters parameters = send_parameters_;
+  parameters.extmap_allow_mixed = false;
+  parameters.extensions.push_back(
+      RtpExtension(RtpExtension::kAbsSendTimeUri, RtpHeaderExtensionId(1)));
+  EXPECT_TRUE(send_channel_->SetSenderParameters(parameters));
+
+  EXPECT_EQ(2, fake_call_->GetNumCreatedSendStreams());
+  EXPECT_FALSE(SendImpl()->ExtmapAllowMixed());
+  const auto& config = fake_call_->GetVideoSendStreams()[0]->GetConfig();
+  EXPECT_FALSE(config.rtp.extmap_allow_mixed);
+  ASSERT_EQ(1u, config.rtp.extensions.size());
+  EXPECT_EQ(RtpExtension::kAbsSendTimeUri, config.rtp.extensions[0].uri);
 }
 
 }  // namespace

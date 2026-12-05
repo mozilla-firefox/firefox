@@ -136,9 +136,6 @@ class PeerConnection : public PeerConnectionInternal,
       const ServerAddresses& stun_servers,
       const std::vector<RelayServerConfig>& turn_servers);
 
-  PLAN_B_ONLY scoped_refptr<StreamCollectionInterface> local_streams() override;
-  PLAN_B_ONLY scoped_refptr<StreamCollectionInterface> remote_streams()
-      override;
   PLAN_B_ONLY bool AddStream(MediaStreamInterface* local_stream) override;
   PLAN_B_ONLY void RemoveStream(MediaStreamInterface* local_stream) override;
 
@@ -280,7 +277,6 @@ class PeerConnection : public PeerConnectionInternal,
   }
 
   Thread* network_thread() const final { return context_->network_thread(); }
-  Thread* worker_thread() const final { return context_->network_thread(); }
 
   std::string session_id() const override { return session_id_; }
 
@@ -326,7 +322,7 @@ class PeerConnection : public PeerConnectionInternal,
   // Functions needed by DataChannelController
   void NoteDataAddedEvent() override { NoteUsageEvent(UsageEvent::DATA_ADDED); }
 
-  void RunWithObserver(
+  bool RunWithObserver(
       absl::AnyInvocable<void(webrtc::PeerConnectionObserver*) &&>) override
       RTC_RUN_ON(signaling_thread());
 
@@ -399,7 +395,7 @@ class PeerConnection : public PeerConnectionInternal,
   const PeerConnectionFactoryInterface::Options* options() const override {
     return &options_;
   }
-  void SetIceConnectionState(IceConnectionState new_state) override;
+  bool SetIceConnectionState(IceConnectionState new_state) override;
   void NoteUsageEvent(UsageEvent event) override;
 
   // Asynchronously adds a remote candidate on the network thread.
@@ -435,7 +431,8 @@ class PeerConnection : public PeerConnectionInternal,
   // Synchronously calls SctpTransport::Start() on the network thread for
   // `sctp_mid()` if set. Called as part of pushing down the media descriptions
   // after a complete offer/answer.
-  RTCError StartSctpTransport(const SctpOptions& options) override;
+  void StartSctpTransport(const SctpOptions& options,
+                          ScopedOperationsBatcher& network_tasks) override;
 
   // Returns the CryptoOptions set as RTCConfiguration.crypto_options for this
   // PeerConnection.
@@ -501,13 +498,22 @@ class PeerConnection : public PeerConnectionInternal,
  private:
   // Called from the constructor to apply the server configuration on the
   // network thread and initialize network thread related state (see
-  // InitializeTransportController_n). The return value of this function is used
-  // to set the initial value of `transport_controller_copy_`.
+  // InitializeTransportController_n), including `media_engine_ref_` when
+  // configured for media. The return value of this function is used to set the
+  // initial value of `transport_controller_copy_`.
   std::pair<JsepTransportController*, std::vector<IceParameters>>
   InitializeNetworkThread(const ServerAddresses& stun_servers,
                           const std::vector<RelayServerConfig>& turn_servers);
   ScopedOperationsBatcher::BatchTaskWithFinalizer
   MakeCloseOnNetworkThreadTask();
+  // The part of Close() after the signaling state has changed to closed: tears
+  // down media and transports, reports usage metrics and detaches the
+  // observer. Runs only once.
+  void CompleteClose() RTC_RUN_ON(signaling_thread());
+  // Stops the transceivers that aren't stopped yet and adds the tasks that
+  // complete stopping them to `tasks`.
+  void StopTransceivers(ScopedOperationsBatcher& tasks)
+      RTC_RUN_ON(signaling_thread());
   JsepTransportController* InitializeTransportController_n(
       std::unique_ptr<JsepTransportController> controller,
       const RTCConfiguration& configuration) RTC_RUN_ON(network_thread());
@@ -526,8 +532,9 @@ class PeerConnection : public PeerConnectionInternal,
   // Called any time the IceGatheringState changes.
   void OnIceGatheringChange(IceGatheringState new_state)
       RTC_RUN_ON(signaling_thread());
-  // New ICE candidate has been gathered.
-  void OnIceCandidate(std::unique_ptr<IceCandidate> candidate)
+  // New ICE candidate has been gathered. Returns false if the observer closed
+  // or released the PeerConnection.
+  bool OnIceCandidate(std::unique_ptr<IceCandidate> candidate)
       RTC_RUN_ON(signaling_thread());
   // Gathering of an ICE candidate failed.
   void OnIceCandidateError(const std::string& address,
@@ -568,15 +575,6 @@ class PeerConnection : public PeerConnectionInternal,
       TurnCustomizer* turn_customizer,
       std::optional<int> stun_candidate_keepalive_interval,
       bool have_local_description);
-
-  // Starts output of an RTC event log to the given output object.
-  // This function should only be called from the worker thread.
-  bool StartRtcEventLog_w(std::unique_ptr<RtcEventLogOutput> output,
-                          int64_t output_period_ms);
-
-  // Stops recording an RTC event log.
-  // This function should only be called from the worker thread.
-  void StopRtcEventLog_w();
 
   // Returns the media index for a local ice candidate given the content name.
   // Returns false if the local session description does not have a media
@@ -635,7 +633,7 @@ class PeerConnection : public PeerConnectionInternal,
 
   void SetSctpTransportName(std::string sctp_transport_name);
 
-  MediaEngineInterface* media_engine() const RTC_RUN_ON(worker_thread());
+  MediaEngineInterface* media_engine() const RTC_RUN_ON(network_thread());
 
   absl::AnyInvocable<void(const CopyOnWriteBuffer& packet,
                           int64_t packet_time_us) const>
@@ -655,6 +653,8 @@ class PeerConnection : public PeerConnectionInternal,
   const PeerConnectionFactoryInterface::Options options_;
   PeerConnectionObserver* observer_ RTC_GUARDED_BY(signaling_thread()) =
       nullptr;
+  // Set once CompleteClose() has started, so that it runs only once.
+  bool close_completion_started_ RTC_GUARDED_BY(signaling_thread()) = false;
 
   const bool is_unified_plan_;
   const bool dtls_enabled_;
@@ -694,14 +694,13 @@ class PeerConnection : public PeerConnectionInternal,
   const std::unique_ptr<SSLCertificateVerifier> tls_cert_verifier_
       RTC_GUARDED_BY(network_thread());
 
-  // The unique_ptr belongs to the worker thread, but the Call object manages
+  // The unique_ptr belongs to the network thread, but the Call object manages
   // its own thread safety.
-  std::unique_ptr<Call> call_ RTC_GUARDED_BY(worker_thread());
+  std::unique_ptr<Call> call_ RTC_GUARDED_BY(network_thread());
   std::unique_ptr<ConnectionContext::MediaEngineReference> media_engine_ref_
-      RTC_GUARDED_BY(worker_thread());
+      RTC_GUARDED_BY(network_thread());
   ScopedTaskSafety signaling_thread_safety_;
   scoped_refptr<PendingTaskSafetyFlag> network_thread_safety_;
-  scoped_refptr<PendingTaskSafetyFlag> worker_thread_safety_;
 
   // Points to the same thing as `call_`. Since it's const, we may read the
   // pointer from any thread.
@@ -711,6 +710,9 @@ class PeerConnection : public PeerConnectionInternal,
 
   std::unique_ptr<LegacyStatsCollector> legacy_stats_
       RTC_GUARDED_BY(signaling_thread());  // A pointer is passed to senders_
+  // Whether the legacy GetStats() has been called. Close() only updates the
+  // legacy stats if so.
+  bool legacy_stats_requested_ RTC_GUARDED_BY(signaling_thread()) = false;
   RTCStatsCollector stats_collector_ RTC_GUARDED_BY(signaling_thread());
 
   const std::string session_id_;

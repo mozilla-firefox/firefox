@@ -16,10 +16,10 @@ Mercurial Revision: https://hg.mozilla.org/mozilla-central/rev/4527c41ef71d7683c
  4 files changed, 21 insertions(+), 9 deletions(-)
 
 diff --git a/BUILD.gn b/BUILD.gn
-index 20386a05e6..c89d7b687e 100644
+index 040154b199..3aa0eb7d57 100644
 --- a/BUILD.gn
 +++ b/BUILD.gn
-@@ -542,6 +542,9 @@ if (!rtc_build_ssl) {
+@@ -546,6 +546,9 @@ if (!rtc_build_ssl) {
        "crypto",
        "ssl",
      ]
@@ -29,7 +29,7 @@ index 20386a05e6..c89d7b687e 100644
    }
  }
  
-@@ -639,6 +642,7 @@ if (!build_with_chromium) {
+@@ -644,6 +647,7 @@ if (!build_with_chromium) {
          "api/environment:environment_factory",
          "api/video:video_frame",
          "api/video:video_rtp_headers",
@@ -38,7 +38,7 @@ index 20386a05e6..c89d7b687e 100644
        ]
        # Added when we removed deps in other places to avoid building
 diff --git a/media/BUILD.gn b/media/BUILD.gn
-index b8e526291e..97e893e5d8 100644
+index c4031e9b01..161486bc3b 100644
 --- a/media/BUILD.gn
 +++ b/media/BUILD.gn
 @@ -12,9 +12,7 @@ import("../webrtc.gni")
@@ -62,7 +62,7 @@ index b8e526291e..97e893e5d8 100644
    }
  }
  
-@@ -253,6 +254,7 @@ rtc_library("codec_list") {
+@@ -254,6 +255,7 @@ rtc_library("codec_list") {
    ]
  }
  
@@ -70,7 +70,7 @@ index b8e526291e..97e893e5d8 100644
  rtc_library("rtp_utils") {
  if (!build_with_mozilla) {
    sources = [
-@@ -302,7 +304,6 @@ rtc_library("media_constants") {
+@@ -303,7 +305,6 @@ rtc_library("media_constants") {
  }
  
  rtc_library("turn_utils") {
@@ -78,7 +78,7 @@ index b8e526291e..97e893e5d8 100644
    sources = [
      "base/turn_utils.cc",
      "base/turn_utils.h",
-@@ -313,10 +314,8 @@ if (!build_with_mozilla) {
+@@ -314,10 +315,8 @@ if (!build_with_mozilla) {
      "../rtc_base/system:rtc_export",
    ]
  }
@@ -89,7 +89,7 @@ index b8e526291e..97e893e5d8 100644
    sources = [
      "base/rid_description.cc",
      "base/rid_description.h",
-@@ -326,7 +325,6 @@ if (!build_with_mozilla) {
+@@ -327,7 +326,6 @@ if (!build_with_mozilla) {
      "//third_party/abseil-cpp/absl/strings:string_view",
    ]
  }
@@ -97,7 +97,7 @@ index b8e526291e..97e893e5d8 100644
  
  rtc_library("rtc_simulcast_encoder_adapter") {
    visibility = [ "*" ]
-@@ -557,6 +555,12 @@ rtc_library("rtc_audio_video") {
+@@ -559,6 +557,12 @@ rtc_library("rtc_audio_video") {
      "engine/webrtc_voice_engine.cc",
      "engine/webrtc_voice_engine.h",
    ]
@@ -111,10 +111,10 @@ index b8e526291e..97e893e5d8 100644
    public_configs = []
    if (!build_with_chromium) {
 diff --git a/rtc_base/BUILD.gn b/rtc_base/BUILD.gn
-index 6050d395ff..4ff0ac1636 100644
+index 25402c1afe..595a5a3511 100644
 --- a/rtc_base/BUILD.gn
 +++ b/rtc_base/BUILD.gn
-@@ -1671,6 +1671,7 @@ rtc_source_set("ssl_header") {
+@@ -1670,6 +1670,7 @@ rtc_source_set("ssl_header") {
  }
  
  rtc_library("digest") {
@@ -122,7 +122,7 @@ index 6050d395ff..4ff0ac1636 100644
    visibility = [ "*" ]
    sources = [
      "message_digest.cc",
-@@ -1692,8 +1693,10 @@ rtc_library("digest") {
+@@ -1691,8 +1692,10 @@ rtc_library("digest") {
      configs += [ "..:external_ssl_library" ]
    }
  }
@@ -133,7 +133,7 @@ index 6050d395ff..4ff0ac1636 100644
    visibility = [ "*" ]
    sources = [
      "crypto_random.cc",
-@@ -1714,6 +1717,7 @@ rtc_library("crypto_random") {
+@@ -1713,6 +1716,7 @@ rtc_library("crypto_random") {
      configs += [ "..:external_ssl_library" ]
    }
  }
@@ -142,7 +142,7 @@ index 6050d395ff..4ff0ac1636 100644
  rtc_library("ssl") {
  if (!build_with_mozilla) {
 diff --git a/webrtc.gni b/webrtc.gni
-index 3636949120..0e76bd2c78 100644
+index d7011edb93..7cea1edc73 100644
 --- a/webrtc.gni
 +++ b/webrtc.gni
 @@ -116,7 +116,7 @@ declare_args() {
@@ -154,7 +154,7 @@ index 3636949120..0e76bd2c78 100644
  
    # Selects whether debug dumps for the audio processing module
    # should be generated.
-@@ -343,7 +343,7 @@ declare_args() {
+@@ -357,7 +357,7 @@ declare_args() {
  }
  
  # Enable liboam only on non-mozilla builds.

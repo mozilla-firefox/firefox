@@ -64,6 +64,7 @@
 #include "media/base/media_engine.h"
 #include "media/base/stream_params.h"
 #include "modules/rtp_rtcp/source/rtp_packet_received.h"
+#include "modules/sframe/sframe_decryption_config.h"
 #include "modules/sframe/sframe_encryption_config.h"
 #include "rtc_base/checks.h"
 #include "rtc_base/network/sent_packet.h"
@@ -410,9 +411,6 @@ class WebRtcVoiceReceiveChannel final
   std::optional<uint32_t> GetUnsignaledSsrc() const override;
   std::vector<uint32_t> GetUnsignaledSsrcs() const override;
 
-  void OnDemuxerCriteriaUpdatePending() override;
-  void OnDemuxerCriteriaUpdateComplete() override;
-
   // E2EE Frame API
   // Set a frame decryptor to a particular ssrc that will intercept all
   // incoming audio payloads and attempt to decrypt them before forwarding the
@@ -422,6 +420,8 @@ class WebRtcVoiceReceiveChannel final
       scoped_refptr<FrameDecryptorInterface> frame_decryptor) override;
 
   void EnableSframe() override;
+  void SetSframeDecryptionConfig(
+      SframeDecryptionConfig sframe_decryption_config) override;
 
   bool SetOutputVolume(uint32_t ssrc, double volume) override;
   // Applies the new volume to current and future unsignaled streams.
@@ -445,7 +445,7 @@ class WebRtcVoiceReceiveChannel final
       std::unique_ptr<AudioSinkInterface> sink) override;
 
   void SetDepacketizerToDecoderFrameTransformer(
-      uint32_t ssrc,
+      std::optional<uint32_t> ssrc,
       scoped_refptr<FrameTransformerInterface> frame_transformer) override;
 
   void SetRtcpMode(enum RtcpMode mode) override;

@@ -96,6 +96,7 @@ ScreamV2Parameters::ScreamV2Parameters(const FieldTrialsView* trials)
       allow_large_pacing_bursts_after_congestion_time(
           "AllowLargePacingBurstsAfterCongestionTime",
           TimeDelta::Seconds(15)),
+      burst_size("BurstSize", TimeDelta::Millis(2)),
       enable_alr("EnableAlr", true),
       alr_threshold("AlrThreshold", 0.9),
       received_rate_window("ReceivedRateWindow", TimeDelta::Millis(100)),
@@ -103,6 +104,9 @@ ScreamV2Parameters::ScreamV2Parameters(const FieldTrialsView* trials)
                                     TimeDelta::Millis(100)),
       max_pacing_delay_for_pushback("MaxPacingDelayForPushback",
                                     TimeDelta::Millis(500)),
+      pause_encoder_pacing_delay("PauseEncoderPacingDelay",
+                                 TimeDelta::Millis(100)),
+      resume_when_total_fits_cwnd("ResumeWhenTotalFitsCwnd", true),
       safe_reset_on_route_change("SafeResetOnRouteChange", true) {
   ParseFieldTrial(
       {&min_ref_window,
@@ -162,11 +166,14 @@ ScreamV2Parameters::ScreamV2Parameters(const FieldTrialsView* trials)
        &backoff_scale_low_target_rate,
        &inhibit_backoff_if_data_in_flight_decreases,
        &allow_large_pacing_bursts_after_congestion_time,
+       &burst_size,
        &enable_alr,
        &alr_threshold,
        &received_rate_window,
        &min_pacing_delay_for_pushback,
        &max_pacing_delay_for_pushback,
+       &pause_encoder_pacing_delay,
+       &resume_when_total_fits_cwnd,
        &safe_reset_on_route_change},
       trials != nullptr ? trials->Lookup("WebRTC-Bwe-ScreamV2") : "");
 }

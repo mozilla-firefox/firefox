@@ -26,12 +26,10 @@
 
 #include "absl/algorithm/container.h"
 #include "absl/base/nullability.h"
-#include "absl/cleanup/cleanup.h"
 #include "absl/functional/any_invocable.h"
 #include "absl/memory/memory.h"
 #include "absl/strings/match.h"
 #include "absl/strings/str_cat.h"
-#include "absl/strings/str_split.h"
 #include "absl/strings/string_view.h"
 #include "api/audio_options.h"
 #include "api/candidate.h"
@@ -58,6 +56,7 @@
 #include "api/uma_metrics.h"
 #include "api/video/builtin_video_bitrate_allocator_factory.h"
 #include "api/video/video_codec_constants.h"
+#include "call/call.h"
 #include "media/base/codec.h"
 #include "media/base/codec_comparators.h"
 #include "media/base/media_channel.h"
@@ -128,7 +127,7 @@ void MaybeHandleLocallyRejectedTransceiver(
     const SessionDescriptionInterface& new_session,
     const ContentInfo& new_content,
     scoped_refptr<RtpTransceiverProxyWithInternal<RtpTransceiver>> transceiver,
-    ScopedOperationsBatcher& worker_tasks) {
+    ScopedOperationsBatcher& network_tasks) {
   if (source != ContentSource::CS_LOCAL || !new_content.rejected) {
     return;
   }
@@ -137,8 +136,10 @@ void MaybeHandleLocallyRejectedTransceiver(
     // transceiver stopping. But if the rejection was caused by SDP
     // munging then we need to ensure the transceiver is stopping here.
     if (!transceiver->internal()->stopping()) {
-      worker_tasks.AddWithFinalizer(
-          transceiver->internal()->StopStandardAsync());
+      // Unlike stop(), don't update the negotiation-needed flag: that could
+      // run an observer callback while the description is being applied.
+      // DoSetLocalDescription() updates the flag once it has been applied.
+      network_tasks.Add(transceiver->internal()->GetStopSendingAndReceiving());
     }
     RTC_DCHECK(transceiver->internal()->stopping());
   } else {
@@ -152,10 +153,26 @@ void MaybeHandleLocallyRejectedTransceiver(
     // is not already stopped, SDP munging has happened and we need to
     // ensure the transceiver is stopped.
     if (!transceiver->internal()->stopped()) {
-      worker_tasks.Add(transceiver->internal()->GetStopTransceiverProcedure());
+      network_tasks.Add(transceiver->internal()->GetStopTransceiverProcedure());
     }
     RTC_DCHECK(transceiver->internal()->stopped());
   }
+}
+
+// Returns the SSRC and the number of send layers of the channel's first send
+// stream, which applying the local description created.
+RtpSenderInternal::SsrcAndLayerCount GetLocalSendStreamSsrc(
+    const RtpTransceiver& transceiver) {
+  const std::vector<StreamParams>& streams =
+      transceiver.channel_local_streams();
+  RTC_DCHECK(!streams.empty());
+  // The local description is authoritative for the number of send layers.
+  // This is the same view that the media channel has, since the channel
+  // derives its encodings from these same `StreamParams` (see
+  // `CreateRtpParametersWithEncodings()`).
+  std::vector<uint32_t> primary_ssrcs;
+  streams[0].GetPrimarySsrcs(&primary_ssrcs);
+  return {.ssrc = streams[0].first_ssrc(), .layer_count = primary_ssrcs.size()};
 }
 
 struct DtlsTransportAndName {
@@ -188,6 +205,9 @@ const char kSframeNotInOffer[] =
 
 const char kSessionError[] = "Session error code: ";
 const char kSessionErrorDesc[] = "Session error description: ";
+// Reported when an observer callback closed or released the PeerConnection
+// while a session description was being applied.
+const char kSessionShutDown[] = "Session was shut down";
 
 // The length of RTCP CNAMEs.
 const int kRtcpCnameLength = 16;
@@ -199,6 +219,39 @@ const char kDefaultStreamId[] = "default";
 // NOTE: Duplicated in peer_connection.cc:
 const char kDefaultAudioSenderId[] = "defaulta0";
 const char kDefaultVideoSenderId[] = "defaultv0";
+
+// Invokes `callback` with the PeerConnectionObserver for each of `items`.
+// Returns false, without invoking the remaining callbacks, if a callback closed
+// or released the PeerConnection.
+template <typename Items, typename Callback>
+bool RunWithObserverForEach(PeerConnectionSdpMethods& pc,
+                            const Items& items,
+                            const Callback& callback) {
+  for (const auto& item : items) {
+    if (!pc.RunWithObserver([&](PeerConnectionObserver* observer) {
+          callback(observer, item);
+        })) {
+      return false;
+    }
+  }
+  return true;
+}
+
+// Fires OnTrack() and OnAddTrack() for a transceiver that started receiving.
+// Returns false if a callback closed or released the PeerConnection.
+bool RunOnTrackCallbacks(
+    PeerConnectionSdpMethods& pc,
+    const scoped_refptr<RtpTransceiverInterface>& transceiver) {
+  if (!pc.RunWithObserver([&](PeerConnectionObserver* observer) {
+        observer->OnTrack(transceiver);
+      })) {
+    return false;
+  }
+  return pc.RunWithObserver([&](PeerConnectionObserver* observer) {
+    observer->OnAddTrack(transceiver->receiver(),
+                         transceiver->receiver()->streams());
+  });
+}
 
 flat_map<std::string, const ContentGroup*> GetBundleGroupsByMid(
     const SessionDescription* desc) {
@@ -976,11 +1029,11 @@ RTCError DisableSimulcastInSender(scoped_refptr<RtpSenderInternal> sender) {
 PLAN_B_ONLY std::string GetDefaultMidForPlanB(MediaType media_type) {
   switch (media_type) {
     case MediaType::AUDIO:
-      return CN_AUDIO;
+      return "audio";
     case MediaType::VIDEO:
-      return CN_VIDEO;
+      return "video";
     case MediaType::DATA:
-      return CN_DATA;
+      return "data";
     case MediaType::UNSUPPORTED:
       return "not supported";
     default:
@@ -1121,20 +1174,6 @@ std::string GenerateRtcpCname() {
   return cname;
 }
 
-// Check if we can send `new_stream` on a PeerConnection.
-bool CanAddLocalMediaStream(StreamCollectionInterface* current_streams,
-                            MediaStreamInterface* new_stream) {
-  if (!new_stream || !current_streams) {
-    return false;
-  }
-  if (current_streams->find(new_stream->id()) != nullptr) {
-    RTC_LOG(LS_ERROR) << "MediaStream with ID " << new_stream->id()
-                      << " is already added.";
-    return false;
-  }
-  return true;
-}
-
 bool ContentHasHeaderExtension(const ContentInfo& content_info,
                                absl::string_view header_extension_uri) {
   for (const RtpExtension& rtp_header_extension :
@@ -1144,21 +1183,6 @@ bool ContentHasHeaderExtension(const ContentInfo& content_info,
     }
   }
   return false;
-}
-
-// Matches the given host with the wildcard host. A wildcard `*` matches the
-// current character and anything that comes after it. For instance, 127.0.*
-// matches any string that starts with `127.0.`. For IPv6 addresses, the
-// wildcard host should also start with `[` and end with `]` or a wildcard.
-bool WildcardHostPrefixMatch(absl::string_view host,
-                             absl::string_view wildcard_host) {
-  for (size_t i = 0; i < std::min(host.size(), wildcard_host.size()); ++i) {
-    if (host[i] == wildcard_host[i]) {
-      continue;
-    }
-    return wildcard_host[i] == '*';
-  }
-  return host.size() == wildcard_host.size();
 }
 
 #if RTC_DCHECK_IS_ON
@@ -1299,12 +1323,12 @@ class SdpOfferAnswerHandler::RemoteDescriptionOperation {
       std::unique_ptr<SessionDescriptionInterface> desc,
       scoped_refptr<SetRemoteDescriptionObserverInterface> observer,
       std::function<void()> operations_chain_callback)
-      : handler_(handler),
+      : handler_(handler->weak_ptr_factory_.GetWeakPtr()),
         desc_(std::move(desc)),
         observer_(std::move(observer)),
         operations_chain_callback_(std::move(operations_chain_callback)),
         type_(desc_->GetType()),
-        unified_plan_(handler_->IsUnifiedPlan()) {}
+        unified_plan_(handler->IsUnifiedPlan()) {}
 
   ~RemoteDescriptionOperation() {
     // If the observer has already been notified, it may have released the last
@@ -1357,7 +1381,9 @@ class SdpOfferAnswerHandler::RemoteDescriptionOperation {
           handler_->pc_->configuration()->enable_implicit_rollback &&
           handler_->signaling_state() ==
               PeerConnectionInterface::kHaveLocalOffer) {
-        handler_->Rollback(type_);
+        // Fails if an observer callback closed or released the PeerConnection.
+        error_ = handler_->Rollback(type_);
+        return !ok();
       }
       return false;
     }
@@ -1370,6 +1396,10 @@ class SdpOfferAnswerHandler::RemoteDescriptionOperation {
 
     return true;
   }
+
+  // Fails the operation since an observer callback closed or released the
+  // PeerConnection.
+  void AbortForShutdown() { InternalError(kSessionShutDown); }
 
   // Report to UMA the format of the received offer or answer.
   void ReportOfferAnswerUma() {
@@ -1515,10 +1545,13 @@ class SdpOfferAnswerHandler::RemoteDescriptionOperation {
   // SetLocalDescription/SetRemoteDescription fail.
   void SetAsSessionError() {
     RTC_DCHECK(!ok());
-    handler_->SetSessionError(SessionError::kContent, error_.message());
+    if (handler_) {
+      handler_->SetSessionError(SessionError::kContent, error_.message());
+    }
   }
 
-  SdpOfferAnswerHandler* const handler_;
+  // Null once an observer callback has released the PeerConnection.
+  const WeakPtr<SdpOfferAnswerHandler> handler_;
   std::unique_ptr<SessionDescriptionInterface> desc_;
   // Keeps the replaced session description object alive while the operation
   // is taking place since methods that depend on `old_remote_description()`
@@ -1797,7 +1830,6 @@ SdpOfferAnswerHandler::SdpOfferAnswerHandler(const Environment& env,
     : env_(env),
       pc_(pc),
       context_(context),
-      local_streams_(StreamCollection::Create()),
       remote_streams_(StreamCollection::Create()),
       operations_chain_(OperationsChain::Create()),
       rtcp_cname_(GenerateRtcpCname()),
@@ -1971,9 +2003,9 @@ void SdpOfferAnswerHandler::OnPooledIceCredentials(
   }
 }
 
-void SdpOfferAnswerHandler::Close() {
+bool SdpOfferAnswerHandler::Close() {
   RTC_LOG_THREAD_BLOCK_COUNT();
-  ChangeSignalingState(PeerConnectionInterface::kClosed);
+  return ChangeSignalingState(PeerConnectionInterface::kClosed);
 }
 
 void SdpOfferAnswerHandler::RestartIce() {
@@ -2329,14 +2361,17 @@ RTCError SdpOfferAnswerHandler::ApplyLocalDescription(
             RtpTransceiverDirectionHasRecv(media_desc->direction()));
         transceiver->ApplySframeEnabled(media_desc->sframe_enabled());
       }
-      pc_->RunWithObserver([&](auto observer) {
-        for (const auto& transceiver : remove_list) {
-          observer->OnRemoveTrack(transceiver->receiver());
-        }
-        for (const auto& stream : removed_streams) {
-          observer->OnRemoveStream(stream);
-        }
-      });
+      if (!RunWithObserverForEach(*pc_, remove_list,
+                                  [](auto observer, const auto& transceiver) {
+                                    observer->OnRemoveTrack(
+                                        transceiver->receiver());
+                                  }) ||
+          !RunWithObserverForEach(*pc_, removed_streams,
+                                  [](auto observer, const auto& stream) {
+                                    observer->OnRemoveStream(stream);
+                                  })) {
+        return RTCError::InternalError(kSessionShutDown);
+      }
     }
   } else {
     // Media channels will be created only when offer is set. These may use new
@@ -2369,22 +2404,8 @@ RTCError SdpOfferAnswerHandler::ApplyLocalDescription(
     RemoveUnusedChannels(local_description()->description());
   }
 
-  error = UpdateSessionState(type, CS_LOCAL, local_description()->description(),
-                             bundle_groups_by_mid);
-  if (!error.ok()) {
-    return RTC_LOG_ERROR(error);
-  }
-
-  // Now that we have a local description, we can push down remote candidates.
-  UseCandidatesInRemoteDescription();
-
-  pending_ice_restarts_.clear();
-  if (session_error() != SessionError::kNone) {
-    return RTC_LOG_ERROR(RTCError(RTCErrorType::INTERNAL_ERROR)
-                         << GetSessionErrorMsg());
-  }
-
-  // Validate SSRCs, we do not allow duplicates.
+  // Validate SSRCs, we do not allow duplicates. This is done before the
+  // description is applied, since applying it assigns the SSRCs to the senders.
   if (ConfiguredForMedia()) {
     flat_set<uint32_t> used_ssrcs;
     for (const auto& content : local_description()->description()->contents()) {
@@ -2401,9 +2422,24 @@ RTCError SdpOfferAnswerHandler::ApplyLocalDescription(
     }
   }
 
-  if (IsUnifiedPlan()) {
-    UpdateSenderSsrcsFromLocalDescription();
-  } else {
+  error = UpdateSessionState(type, CS_LOCAL, local_description()->description(),
+                             bundle_groups_by_mid);
+  if (!error.ok()) {
+    return RTC_LOG_ERROR(error);
+  }
+
+  // Now that we have a local description, we can push down remote candidates.
+  UseCandidatesInRemoteDescription();
+
+  pending_ice_restarts_.clear();
+  if (session_error() != SessionError::kNone) {
+    return RTC_LOG_ERROR(RTCError(RTCErrorType::INTERNAL_ERROR)
+                         << GetSessionErrorMsg());
+  }
+
+  // In Unified Plan, the sender SSRCs have been updated by
+  // UpdateSessionState(), before the signaling state change was signaled.
+  if (!IsUnifiedPlan()) {
     // Plan B semantics.
 
     // Update state and SSRC of local MediaStreams and DataChannels based on the
@@ -2413,7 +2449,9 @@ RTCError SdpOfferAnswerHandler::ApplyLocalDescription(
     if (audio_content) {
       RTC_ALLOW_PLAN_B_DEPRECATION_BEGIN();
       if (audio_content->rejected) {
-        RemoveSenders(MediaType::AUDIO);
+        if (!RemoveSenders(MediaType::AUDIO)) {
+          return RTCError::InternalError(kSessionShutDown);
+        }
       } else {
         const MediaContentDescription* audio_desc =
             audio_content->media_description();
@@ -2427,7 +2465,9 @@ RTCError SdpOfferAnswerHandler::ApplyLocalDescription(
     if (video_content) {
       RTC_ALLOW_PLAN_B_DEPRECATION_BEGIN();
       if (video_content->rejected) {
-        RemoveSenders(MediaType::VIDEO);
+        if (!RemoveSenders(MediaType::VIDEO)) {
+          return RTCError::InternalError(kSessionShutDown);
+        }
       } else {
         const MediaContentDescription* video_desc =
             video_content->media_description();
@@ -2453,13 +2493,14 @@ RTCError SdpOfferAnswerHandler::ApplyLocalDescription(
   return RTCError::OK();
 }
 
-void SdpOfferAnswerHandler::UpdateSenderSsrcsFromLocalDescription() {
+void SdpOfferAnswerHandler::UpdateSenderSsrcsFromLocalDescription(
+    SdpType type,
+    ScopedOperationsBatcher& network_tasks) {
   RTC_DCHECK_RUN_ON(signaling_thread());
   RTC_DCHECK(IsUnifiedPlan());
   if (!ConfiguredForMedia()) {
     return;
   }
-  ScopedOperationsBatcher worker_tasks(context_->network_thread());
   // We must use List and not ListInternal here because
   // transceivers()->StableState() is indexed by the non-internal refptr.
   for (const auto& transceiver_ext : transceivers()->List()) {
@@ -2473,36 +2514,73 @@ void SdpOfferAnswerHandler::UpdateSenderSsrcsFromLocalDescription() {
       continue;
     }
     scoped_refptr<RtpSenderInternal> sender = transceiver->sender_internal();
-    if (content->rejected || !transceiver->HasChannel() ||
-        transceiver->channel_local_streams().empty()) {
+    // Applying the local description gives the channel a send stream for each
+    // stream in the description, see `BaseChannel::UpdateLocalStreams_n()`.
+    const std::vector<StreamParams>& streams =
+        content->media_description()->streams();
+    if (content->rejected || !transceiver->HasChannel() || streams.empty()) {
       // 0 is a special value meaning "this sender has no associated send
       // stream". Need to call this so the sender won't attempt to configure
       // a no longer existing stream and run into DCHECKs in the lower
       // layers.
-      worker_tasks.AddWithFinalizer(sender->SetSsrcTask(0, /*layer_count=*/0));
+      // TODO: https://crbug.com/webrtc/42233839 - When SSRC is no longer a
+      // special value, change this to `has_value()`.
+      if (sender->ssrc() != 0) {
+        network_tasks.AddWithFinalizer(sender->SetSsrcTask(
+            [] { return RtpSenderInternal::SsrcAndLayerCount(); }));
+      }
     } else {
-      const std::vector<StreamParams>& streams =
-          transceiver->channel_local_streams();
-      sender->set_stream_ids(streams[0].stream_ids());
-      std::vector<RtpEncodingParameters> encodings =
-          sender->init_send_encodings();
-      // The local description is authoritative for the number of send layers.
-      // This is the same view that the media channel has, since the channel
-      // derives its encodings from these same `StreamParams` (see
-      // `CreateRtpParametersWithEncodings()`). Computing it here means the
-      // sender does not have to discover a mismatch on the worker thread,
-      // where the context needed to act on it is gone.
-      std::vector<uint32_t> primary_ssrcs;
-      streams[0].GetPrimarySsrcs(&primary_ssrcs);
-      worker_tasks.AddWithFinalizer(
-          sender->SetSsrcTask(streams[0].first_ssrc(), primary_ssrcs.size()));
-      if (!encodings.empty()) {
-        transceivers()
-            ->StableState(transceiver_ext)
-            ->SetInitSendEncodings(std::move(encodings));
+      AddSenderStreamIdsTask(transceiver_ext, streams[0], type, network_tasks);
+      // If the description has the sender's SSRC, the channel keeps the send
+      // stream it has for it, so the SSRC doesn't change. Otherwise, the SSRC
+      // is looked up when the task runs, since the channel generates the SSRCs
+      // of a stream that only has RIDs.
+      if (!streams[0].has_ssrcs() ||
+          streams[0].first_ssrc() != sender->ssrc()) {
+        network_tasks.AddWithFinalizer(sender->SetSsrcTask(
+            [transceiver] { return GetLocalSendStreamSsrc(*transceiver); }));
       }
     }
   }
+}
+
+void SdpOfferAnswerHandler::AddSenderStreamIdsTask(
+    const scoped_refptr<RtpTransceiverProxyWithInternal<RtpTransceiver>>&
+        transceiver,
+    const StreamParams& stream,
+    SdpType type,
+    ScopedOperationsBatcher& network_tasks) {
+  RTC_DCHECK_RUN_ON(signaling_thread());
+  scoped_refptr<RtpSenderInternal> sender =
+      transceiver->internal()->sender_internal();
+  // Take the stream ids from the description, and keep the init send
+  // encodings for rollback, since attaching the sender to the send stream
+  // consumes them. Both only if the tasks that apply the description succeed.
+  // Only an offer can be rolled back. For an answer, `UpdateSessionState()`
+  // has already discarded the stable states, and keeping the encodings would
+  // create a stable state that a later rollback would act on.
+  std::vector<RtpEncodingParameters> encodings;
+  if (type == SdpType::kOffer) {
+    encodings = sender->init_send_encodings();
+  }
+  if (sender->stream_ids() == stream.stream_ids() && encodings.empty()) {
+    return;
+  }
+  network_tasks.AddWithFinalizer(
+      [finalizer = ScopedOperationsBatcher::FinalizerTask(
+           [this, sender = std::move(sender), transceiver,
+            stream_ids = stream.stream_ids(),
+            encodings = std::move(encodings)]() mutable {
+             RTC_DCHECK_RUN_ON(signaling_thread());
+             sender->set_stream_ids(stream_ids);
+             if (!encodings.empty()) {
+               transceivers()
+                   ->StableState(transceiver)
+                   ->SetInitSendEncodings(std::move(encodings));
+             }
+           })]() mutable -> ScopedOperationsBatcher::BatchTaskResult {
+        return std::move(finalizer);
+      });
 }
 
 void SdpOfferAnswerHandler::SetRemoteDescription(
@@ -2650,11 +2728,18 @@ void SdpOfferAnswerHandler::ApplyRemoteDescription(
       remote_description()->number_of_mediasections() > 0u &&
       pc_->ice_connection_state_internal() ==
           PeerConnectionInterface::kIceConnectionNew) {
-    pc_->SetIceConnectionState(PeerConnectionInterface::kIceConnectionChecking);
+    if (!pc_->SetIceConnectionState(
+            PeerConnectionInterface::kIceConnectionChecking)) {
+      operation->AbortForShutdown();
+      return;
+    }
   }
 
   if (operation->unified_plan()) {
-    ApplyRemoteDescriptionUpdateTransceiverState(operation->type());
+    if (!ApplyRemoteDescriptionUpdateTransceiverState(operation->type())) {
+      operation->AbortForShutdown();
+      return;
+    }
   }
   remote_peer_supports_msid_ =
       remote_description()->description()->msid_signaling() !=
@@ -2662,12 +2747,16 @@ void SdpOfferAnswerHandler::ApplyRemoteDescription(
 
   if (!operation->unified_plan()) {
     RTC_ALLOW_PLAN_B_DEPRECATION_BEGIN();
-    PlanBUpdateSendersAndReceivers(
+    bool ok = PlanBUpdateSendersAndReceivers(
         GetFirstAudioContent(remote_description()->description()),
         GetFirstAudioContentDescription(remote_description()->description()),
         GetFirstVideoContent(remote_description()->description()),
         GetFirstVideoContentDescription(remote_description()->description()));
     RTC_ALLOW_PLAN_B_DEPRECATION_END();
+    if (!ok) {
+      operation->AbortForShutdown();
+      return;
+    }
 
     // Plan B transport synchronization.
     flat_map<std::string, DtlsTransportAndName> dtls_transports_by_mid =
@@ -2709,12 +2798,12 @@ void SdpOfferAnswerHandler::ApplyRemoteDescription(
   SetRemoteDescriptionPostProcess(operation->type() == SdpType::kAnswer);
 }
 
-void SdpOfferAnswerHandler::ApplyRemoteDescriptionUpdateTransceiverState(
+bool SdpOfferAnswerHandler::ApplyRemoteDescriptionUpdateTransceiverState(
     SdpType sdp_type) {
   RTC_DCHECK_RUN_ON(signaling_thread());
   RTC_DCHECK(IsUnifiedPlan());
   if (!ConfiguredForMedia()) {
-    return;
+    return true;
   }
   std::vector<scoped_refptr<RtpTransceiverInterface>>
       now_receiving_transceivers;
@@ -2722,7 +2811,6 @@ void SdpOfferAnswerHandler::ApplyRemoteDescriptionUpdateTransceiverState(
   std::vector<scoped_refptr<MediaStreamInterface>> added_streams;
   std::vector<scoped_refptr<MediaStreamInterface>> removed_streams;
   ScopedOperationsBatcher network_tasks(context_->network_thread());
-  ScopedOperationsBatcher worker_tasks(context_->network_thread());
   flat_map<std::string, DtlsTransportAndName> dtls_transports_by_mid =
       GetDtlsTransports(*transceivers(), transport_controller_s());
 
@@ -2756,14 +2844,16 @@ void SdpOfferAnswerHandler::ApplyRemoteDescriptionUpdateTransceiverState(
 
       RTC_LOG(LS_INFO) << "Processing the MSIDs for MID=" << content->mid()
                        << " (" << GetStreamIdsString(stream_ids) << ").";
-      SetAssociatedRemoteStreams(transceiver->receiver_internal(), stream_ids,
-                                 &added_streams, &removed_streams);
-      // From the WebRTC specification, steps 2.2.8.5/6 of section 4.4.1.6
-      // "Set the RTCSessionDescription: If direction is sendrecv or recvonly,
-      // and transceiver's current direction is neither sendrecv nor recvonly,
-      // process the addition of a remote track for the media description.
+      bool receiver_gained_stream = SetAssociatedRemoteStreams(
+          transceiver->receiver_internal(), stream_ids, &added_streams,
+          &removed_streams);
+      // If direction is "sendrecv" or "recvonly" and [[FiredDirection]] is
+      // neither, or the previous step increased the length of addList, process
+      // the addition of a remote track.
+      // https://w3c.github.io/webrtc-pc/#process-remote-tracks
       if (!transceiver->fired_direction() ||
-          !RtpTransceiverDirectionHasRecv(*transceiver->fired_direction())) {
+          !RtpTransceiverDirectionHasRecv(*transceiver->fired_direction()) ||
+          receiver_gained_stream) {
         RTC_LOG(LS_INFO) << "Processing the addition of a remote track for MID="
                          << content->mid() << ".";
         // Since the transceiver is passed to the user in an
@@ -2813,7 +2903,7 @@ void SdpOfferAnswerHandler::ApplyRemoteDescriptionUpdateTransceiverState(
     if (content->rejected && !transceiver->stopped()) {
       RTC_LOG(LS_INFO) << "Stopping transceiver for MID=" << content->mid()
                        << " since the media section was rejected.";
-      worker_tasks.Add(transceiver->GetStopTransceiverProcedure());
+      network_tasks.Add(transceiver->GetStopTransceiverProcedure());
     }
     // If the local offer included Sframe but the remote answer does not,
     // stop the transceiver since Sframe cannot be downgraded.
@@ -2825,10 +2915,8 @@ void SdpOfferAnswerHandler::ApplyRemoteDescriptionUpdateTransceiverState(
           !media_desc->sframe_enabled() && !transceiver->stopped()) {
         RTC_LOG(LS_INFO) << "Stopping transceiver for MID=" << content->mid()
                          << " since the remote answer does not include Sframe.";
-        network_tasks.Add(transceiver->GetClearChannelNetworkTask());
-        worker_tasks.Add(transceiver->GetDeleteChannelWorkerTask(
-            /*stop_senders=*/false));
-        worker_tasks.Add(transceiver->GetStopTransceiverProcedure());
+        network_tasks.Add(transceiver->GetTeardownChannelTask());
+        network_tasks.Add(transceiver->GetStopTransceiverProcedure());
       }
     }
     if (!content->rejected && !transceiver->stopped() &&
@@ -2836,18 +2924,16 @@ void SdpOfferAnswerHandler::ApplyRemoteDescriptionUpdateTransceiverState(
       if (!media_desc->streams().empty() &&
           media_desc->streams()[0].has_ssrcs()) {
         uint32_t ssrc = media_desc->streams()[0].first_ssrc();
-        worker_tasks.Add(
+        network_tasks.Add(
             transceiver->receiver_internal()->GetSetupForMediaChannel(ssrc));
       } else {
-        worker_tasks.Add(transceiver->receiver_internal()
-                             ->GetSetupForUnsignaledMediaChannel());
+        network_tasks.Add(transceiver->receiver_internal()
+                              ->GetSetupForUnsignaledMediaChannel());
       }
     }
   }
 
   RTCError error = network_tasks.Run();
-  RTC_DCHECK(error.ok());
-  error = worker_tasks.Run();
   RTC_DCHECK(error.ok());
 
   if (auto* tracer = pc_->tracer()) {
@@ -2857,26 +2943,28 @@ void SdpOfferAnswerHandler::ApplyRemoteDescriptionUpdateTransceiverState(
   }
 
   // Once all processing has finished, fire off callbacks.
-  pc_->RunWithObserver([&](auto observer) {
-    for (const auto& transceiver : now_receiving_transceivers) {
-      pc_->legacy_stats()->AddTrack(transceiver->receiver()->track().get());
-      observer->OnTrack(transceiver);
-      observer->OnAddTrack(transceiver->receiver(),
-                           transceiver->receiver()->streams());
+  for (const auto& transceiver : now_receiving_transceivers) {
+    pc_->legacy_stats()->AddTrack(transceiver->receiver()->track().get());
+    if (!RunOnTrackCallbacks(*pc_, transceiver)) {
+      return false;
     }
-    for (const auto& stream : added_streams) {
-      observer->OnAddStream(stream);
-    }
-    for (const auto& transceiver : remove_list) {
-      observer->OnRemoveTrack(transceiver->receiver());
-    }
-    for (const auto& stream : removed_streams) {
-      observer->OnRemoveStream(stream);
-    }
-  });
+  }
+  return RunWithObserverForEach(*pc_, added_streams,
+                                [](auto observer, const auto& stream) {
+                                  observer->OnAddStream(stream);
+                                }) &&
+         RunWithObserverForEach(
+             *pc_, remove_list,
+             [](auto observer, const auto& transceiver) {
+               observer->OnRemoveTrack(transceiver->receiver());
+             }) &&
+         RunWithObserverForEach(*pc_, removed_streams,
+                                [](auto observer, const auto& stream) {
+                                  observer->OnRemoveStream(stream);
+                                });
 }
 
-void SdpOfferAnswerHandler::PlanBUpdateSendersAndReceivers(
+bool SdpOfferAnswerHandler::PlanBUpdateSendersAndReceivers(
     const ContentInfo* audio_content,
     const AudioContentDescription* audio_desc,
     const ContentInfo* video_content,
@@ -2900,14 +2988,18 @@ void SdpOfferAnswerHandler::PlanBUpdateSendersAndReceivers(
   // and MediaStreams.
   if (audio_content) {
     if (audio_content->rejected) {
-      RemoveSenders(MediaType::AUDIO);
+      if (!RemoveSenders(MediaType::AUDIO)) {
+        return false;
+      }
     } else {
       bool default_audio_track_needed =
           !remote_peer_supports_msid_ &&
           RtpTransceiverDirectionHasSend(audio_desc->direction());
-      UpdateRemoteSendersListPlanB(GetActiveStreams(audio_desc),
-                                   default_audio_track_needed,
-                                   audio_desc->type(), new_streams.get());
+      if (!UpdateRemoteSendersListPlanB(
+              GetActiveStreams(audio_desc), default_audio_track_needed,
+              audio_desc->type(), new_streams.get())) {
+        return false;
+      }
     }
   }
 
@@ -2915,27 +3007,34 @@ void SdpOfferAnswerHandler::PlanBUpdateSendersAndReceivers(
   // and MediaStreams.
   if (video_content) {
     if (video_content->rejected) {
-      RemoveSenders(MediaType::VIDEO);
+      if (!RemoveSenders(MediaType::VIDEO)) {
+        return false;
+      }
     } else {
       bool default_video_track_needed =
           !remote_peer_supports_msid_ &&
           RtpTransceiverDirectionHasSend(video_desc->direction());
-      UpdateRemoteSendersListPlanB(GetActiveStreams(video_desc),
-                                   default_video_track_needed,
-                                   video_desc->type(), new_streams.get());
+      if (!UpdateRemoteSendersListPlanB(
+              GetActiveStreams(video_desc), default_video_track_needed,
+              video_desc->type(), new_streams.get())) {
+        return false;
+      }
     }
   }
 
   // Iterate new_streams and notify the observer about new MediaStreams.
-  pc_->RunWithObserver([&](auto observer) {
-    for (size_t i = 0; i < new_streams->count(); ++i) {
-      MediaStreamInterface* new_stream = new_streams->at(i);
-      pc_->legacy_stats()->AddStream(new_stream);
-      observer->OnAddStream(scoped_refptr<MediaStreamInterface>(new_stream));
+  for (size_t i = 0; i < new_streams->count(); ++i) {
+    MediaStreamInterface* new_stream = new_streams->at(i);
+    pc_->legacy_stats()->AddStream(new_stream);
+    if (!pc_->RunWithObserver([&](auto observer) {
+          observer->OnAddStream(
+              scoped_refptr<MediaStreamInterface>(new_stream));
+        })) {
+      return false;
     }
-  });
+  }
 
-  UpdateEndedRemoteMediaStreams();
+  return UpdateEndedRemoteMediaStreams();
 }
 
 void SdpOfferAnswerHandler::ReportInitialSdpMunging(bool had_local_description,
@@ -3031,11 +3130,15 @@ void SdpOfferAnswerHandler::DoSetLocalDescription(
     return;
   }
 
+  WeakPtr<SdpOfferAnswerHandler> this_weak_ptr = weak_ptr_factory_.GetWeakPtr();
+
   // For SLD we support only explicit rollback.
   if (desc->GetType() == SdpType::kRollback) {
     if (IsUnifiedPlan()) {
       RTCError error = Rollback(desc->GetType());
-      TraceSetLocalDescriptionComplete(error);
+      if (this_weak_ptr) {
+        TraceSetLocalDescriptionComplete(error);
+      }
       observer->OnSetLocalDescriptionComplete(std::move(error));
     } else {
       RTCError error(RTCErrorType::UNSUPPORTED_OPERATION,
@@ -3072,12 +3175,17 @@ void SdpOfferAnswerHandler::DoSetLocalDescription(
   if (!disable_sdp_munging_checks_) {
     bool reject_with_error =
         !IsSdpMungingAllowed(sdp_munging_type, pc_->trials());
+    // `last_created_offer_` and `last_created_answer_` are cleared after a
+    // successful SetLocalDescription. Fall back to `local_description()` so
+    // consecutive SetLocalDescription calls without an intervening
+    // CreateOffer/CreateAnswer still detect ICE ufrag/pwd munging (and fail
+    // safe if no local description has been applied yet).
+    const SessionDescriptionInterface* ufrag_reference_desc =
+        last_created_desc ? last_created_desc : local_description();
+    bool has_ufrag_munging = false;
     if (!reject_with_error &&
-        HasUfragSdpMunging(desc.get(), last_created_desc)) {
-      // ice-ufrag munging may still trigger rejection for other reasons
-      // guarded by this variable.
-      has_sdp_munged_ufrag_ = true;
-
+        HasUfragSdpMunging(desc.get(), ufrag_reference_desc)) {
+      has_ufrag_munging = true;
       if (pc_->trials().IsEnabled("WebRTC-NoSdpMangleUfrag")) {
         RTC_LOG(LS_ERROR) << "Rejecting SDP because of ufrag modification";
         reject_with_error = true;
@@ -3102,6 +3210,12 @@ void SdpOfferAnswerHandler::DoSetLocalDescription(
       TraceSetLocalDescriptionComplete(error);
       observer->OnSetLocalDescriptionComplete(std::move(error));
       return;
+    }
+    if (has_ufrag_munging) {
+      // ice-ufrag munging may still trigger rejection for other reasons
+      // guarded by this variable.
+      has_sdp_munged_ufrag_ = true;
+      transport_controller_s()->RestrictRemoteCandidateAddresses();
     }
     if (sdp_munging_type != kNoModification) {
       RTC_HISTOGRAM_ENUMERATION_SPARSE(
@@ -3151,12 +3265,16 @@ void SdpOfferAnswerHandler::DoSetLocalDescription(
     // If ApplyLocalDescription fails, the PeerConnection could be in an
     // inconsistent state, so act conservatively here and set the session error
     // so that future calls to SetLocalDescription/SetRemoteDescription fail.
-    SetSessionError(SessionError::kContent, error.message());
+    if (this_weak_ptr) {
+      SetSessionError(SessionError::kContent, error.message());
+    }
     std::string error_message =
         GetSetDescriptionErrorMessage(CS_LOCAL, type, error);
     RTC_LOG(LS_ERROR) << error_message;
     error = RTCError(RTCErrorType::INTERNAL_ERROR, std::move(error_message));
-    TraceSetLocalDescriptionComplete(error);
+    if (this_weak_ptr) {
+      TraceSetLocalDescriptionComplete(error);
+    }
     observer->OnSetLocalDescriptionComplete(std::move(error));
     return;
   }
@@ -3194,7 +3312,6 @@ void SdpOfferAnswerHandler::DoSetLocalDescription(
   TraceSetLocalDescriptionComplete(RTCError::OK());
   // The observer may release the last reference to the PeerConnection, which
   // deletes `this`.
-  WeakPtr<SdpOfferAnswerHandler> this_weak_ptr = weak_ptr_factory_.GetWeakPtr();
   observer->OnSetLocalDescriptionComplete(RTCError::OK());
   // The observer may have closed or released the PeerConnection. If so, the
   // transport controller is gone and there is nothing left to do.
@@ -3208,14 +3325,13 @@ void SdpOfferAnswerHandler::DoSetLocalDescription(
   // is not needed prior to the promise resolving.
   if (IsUnifiedPlan()) {
     bool was_negotiation_needed = is_negotiation_needed_;
-    UpdateNegotiationNeeded();
+    if (!UpdateNegotiationNeeded()) {
+      return;
+    }
     if (signaling_state() == PeerConnectionInterface::kStable &&
-        was_negotiation_needed && is_negotiation_needed_) {
-      // Legacy version.
-      pc_->RunWithObserver(
-          [&](auto observer) { observer->OnRenegotiationNeeded(); });
-      // Spec-compliant version; the event may get invalidated before firing.
-      GenerateNegotiationNeededEvent();
+        was_negotiation_needed && is_negotiation_needed_ &&
+        !FireNegotiationNeeded()) {
+      return;
     }
   }
 
@@ -3462,19 +3578,15 @@ void SdpOfferAnswerHandler::SetRemoteDescriptionPostProcess(bool was_answer) {
   // is not needed prior to the promise resolving.
   if (IsUnifiedPlan()) {
     bool was_negotiation_needed = is_negotiation_needed_;
-    UpdateNegotiationNeeded();
-    if (signaling_state() == PeerConnectionInterface::kStable &&
+    if (UpdateNegotiationNeeded() &&
+        signaling_state() == PeerConnectionInterface::kStable &&
         was_negotiation_needed && is_negotiation_needed_) {
-      // Legacy version.
-      pc_->RunWithObserver(
-          [&](auto observer) { observer->OnRenegotiationNeeded(); });
-      // Spec-compliant version; the event may get invalidated before firing.
-      GenerateNegotiationNeededEvent();
+      FireNegotiationNeeded();
     }
   }
 }
 
-void SdpOfferAnswerHandler::SetAssociatedRemoteStreams(
+bool SdpOfferAnswerHandler::SetAssociatedRemoteStreams(
     scoped_refptr<RtpReceiverInternal> receiver,
     const std::vector<std::string>& stream_ids,
     std::vector<scoped_refptr<MediaStreamInterface>>* added_streams,
@@ -3514,6 +3626,9 @@ void SdpOfferAnswerHandler::SetAssociatedRemoteStreams(
   // instead. https://crbug.com/webrtc/9480
   receiver->SetStreams(media_streams);
   RemoveRemoteStreamsIfEmpty(previous_streams, removed_streams);
+  return absl::c_any_of(media_streams, [&](const auto& stream) {
+    return !absl::c_linear_search(previous_streams, stream);
+  });
 }
 
 bool SdpOfferAnswerHandler::AddIceCandidate(const IceCandidate* ice_candidate) {
@@ -3711,12 +3826,12 @@ PeerConnectionInterface::SignalingState SdpOfferAnswerHandler::signaling_state()
   return signaling_state_;
 }
 
-void SdpOfferAnswerHandler::ChangeSignalingState(
+bool SdpOfferAnswerHandler::ChangeSignalingState(
     PeerConnectionInterface::SignalingState signaling_state) {
   TRACE_EVENT0("webrtc", "SdpOfferAnswerHandler::ChangeSignalingState");
   RTC_DCHECK_RUN_ON(signaling_thread());
   if (signaling_state_ == signaling_state) {
-    return;
+    return true;
   }
   RTC_LOG(LS_INFO) << "Session: " << pc_->session_id() << " Old state: "
                    << PeerConnectionInterface::AsString(signaling_state_)
@@ -3726,7 +3841,7 @@ void SdpOfferAnswerHandler::ChangeSignalingState(
   if (auto* tracer = pc_->tracer()) {
     tracer->OnSignalingStateChanged(signaling_state);
   }
-  pc_->RunWithObserver([&](auto observer) {
+  return pc_->RunWithObserver([&](auto observer) {
     RTC_DCHECK_RUN_ON(signaling_thread());
     observer->OnSignalingChange(signaling_state_);
   });
@@ -3779,7 +3894,9 @@ RTCError SdpOfferAnswerHandler::UpdateSessionState(
   // "signalingstatechange" is fired after the description has been applied.
   // Note that the state is changed even if applying the media descriptions
   // failed, in which case the operation results in a session error.
-  ChangeSignalingState(new_signaling_state);
+  if (!ChangeSignalingState(new_signaling_state) && error.ok()) {
+    return RTCError::InternalError(kSessionShutDown);
+  }
   return error;
 }
 
@@ -3818,36 +3935,21 @@ bool SdpOfferAnswerHandler::ShouldFireNegotiationNeededEvent(
   return true;
 }
 
-scoped_refptr<StreamCollectionInterface>
-SdpOfferAnswerHandler::local_streams() {
-  RTC_DCHECK_RUN_ON(signaling_thread());
-  RTC_CHECK(!IsUnifiedPlan()) << "local_streams is not available with Unified "
-                                 "Plan SdpSemantics. Please use GetSenders "
-                                 "instead.";
-  return local_streams_;
-}
-
-scoped_refptr<StreamCollectionInterface>
-SdpOfferAnswerHandler::remote_streams() {
-  RTC_DCHECK_RUN_ON(signaling_thread());
-  RTC_CHECK(!IsUnifiedPlan()) << "remote_streams is not available with Unified "
-                                 "Plan SdpSemantics. Please use GetReceivers "
-                                 "instead.";
-  return remote_streams_;
-}
-
 bool SdpOfferAnswerHandler::AddStream(MediaStreamInterface* local_stream) {
   RTC_DCHECK_RUN_ON(signaling_thread());
   RTC_CHECK(!IsUnifiedPlan()) << "AddStream is not available with Unified Plan "
                                  "SdpSemantics. Please use AddTrack instead.";
-  if (pc_->IsClosed()) {
+  if (pc_->IsClosed() || !local_stream) {
     return false;
   }
-  if (!CanAddLocalMediaStream(local_streams_.get(), local_stream)) {
+  if (absl::c_any_of(stream_observers_, [&](const auto& observer) {
+        return observer->stream()->id() == local_stream->id();
+      })) {
+    RTC_LOG(LS_ERROR) << "MediaStream with ID " << local_stream->id()
+                      << " is already added.";
     return false;
   }
 
-  local_streams_->AddStream(scoped_refptr<MediaStreamInterface>(local_stream));
   auto observer = std::make_unique<MediaStreamObserver>(
       local_stream,
       [this](AudioTrackInterface* audio_track,
@@ -3898,12 +4000,11 @@ void SdpOfferAnswerHandler::RemoveStream(MediaStreamInterface* local_stream) {
       rtp_manager()->RemoveTrackPlanB(track.get(), local_stream);
     }
   }
-  local_streams_->RemoveStream(local_stream);
-  std::erase_if(
-      stream_observers_,
-      [local_stream](const std::unique_ptr<MediaStreamObserver>& observer) {
-        return observer->stream()->id().compare(local_stream->id()) == 0;
-      });
+  std::erase_if(stream_observers_,
+                [id = local_stream->id()](
+                    const std::unique_ptr<MediaStreamObserver>& observer) {
+                  return observer->stream()->id() == id;
+                });
 
   if (pc_->IsClosed()) {
     return;
@@ -3977,22 +4078,13 @@ RTCError SdpOfferAnswerHandler::Rollback(SdpType desc_type) {
   // Keep to-be-removed transceivers alive until after tasks for them have been
   // run.
   std::vector<RtpTransceiverProxyRefPtr> transceivers_to_remove;
-  absl::Cleanup cleanup_remove = [&] {
-    for (const auto& transceiver : transceivers_to_remove) {
-      transceivers()->Remove(transceiver);
-    }
-  };
-  // TODO(bugs.webrtc.org/558821261): Consider combining batchers targeting
-  // the network thread. Note: Combining them is currently not safe because
-  // worker tasks (such as channel deletion) depend on network tasks (clearing
-  // transport state on the network thread) having fully completed first.
-  ScopedOperationsBatcher worker_tasks(context_->network_thread());
   ScopedOperationsBatcher network_tasks(context_->network_thread());
 
   for (auto&& transceivers_stable_state_pair : transceivers()->StableStates()) {
     auto transceiver = transceivers_stable_state_pair.first;
     auto stable_state = transceivers_stable_state_pair.second;
 
+    bool fire_track = false;
     if (stable_state.did_set_fired_direction()) {
       // If this rollback triggers going from not receiving to receiving again,
       // we need to fire "ontrack".
@@ -4005,6 +4097,7 @@ RTCError SdpOfferAnswerHandler::Rollback(SdpType desc_type) {
               stable_state.fired_direction().value());
       if (!previously_fired_direction_is_recv &&
           currently_fired_direction_is_recv) {
+        fire_track = true;
         now_receiving_transceivers.push_back(transceiver);
       }
 
@@ -4021,9 +4114,14 @@ RTCError SdpOfferAnswerHandler::Rollback(SdpType desc_type) {
     if (stable_state.remote_stream_ids()) {
       std::vector<scoped_refptr<MediaStreamInterface>> added_streams;
       std::vector<scoped_refptr<MediaStreamInterface>> removed_streams;
-      SetAssociatedRemoteStreams(transceiver->internal()->receiver_internal(),
-                                 stable_state.remote_stream_ids().value(),
-                                 &added_streams, &removed_streams);
+      bool receiver_gained_stream = SetAssociatedRemoteStreams(
+          transceiver->internal()->receiver_internal(),
+          stable_state.remote_stream_ids().value(), &added_streams,
+          &removed_streams);
+      if (receiver_gained_stream && !fire_track &&
+          !transceiver->internal()->stopped()) {
+        now_receiving_transceivers.push_back(transceiver);
+      }
       all_added_streams.insert(all_added_streams.end(), added_streams.begin(),
                                added_streams.end());
       all_removed_streams.insert(all_removed_streams.end(),
@@ -4039,16 +4137,14 @@ RTCError SdpOfferAnswerHandler::Rollback(SdpType desc_type) {
     // newly created (newly_created) or if remote streams were not set.
 
     RTC_DCHECK(transceiver->internal()->mid().has_value());
-    network_tasks.Add(transceiver->internal()->GetClearChannelNetworkTask());
     auto sender_internal = transceiver->internal()->sender_internal();
     // The channel the sender was configured against is about to go away.
     // Detach the sender from its send stream first, so that it returns to the
     // un-negotiated state instead of holding on to an ssrc that no longer
     // exists.
-    worker_tasks.AddWithFinalizer(
+    network_tasks.AddWithFinalizer(
         sender_internal->SetSsrcTask(0, /*layer_count=*/0));
-    worker_tasks.Add(transceiver->internal()->GetDeleteChannelWorkerTask(
-        /*stop_senders=*/false));
+    network_tasks.Add(transceiver->internal()->GetTeardownChannelTask());
 
     if (signaling_state() == PeerConnectionInterface::kHaveRemoteOffer &&
         transceiver->receiver()) {
@@ -4058,7 +4154,7 @@ RTCError SdpOfferAnswerHandler::Rollback(SdpType desc_type) {
       if (transceiver->internal()->reused_for_addtrack()) {
         transceiver->internal()->set_created_by_addtrack(true);
       } else {
-        worker_tasks.Add(
+        network_tasks.Add(
             transceiver->internal()->GetStopTransceiverProcedure());
         transceivers_to_remove.push_back(transceiver);
       }
@@ -4080,14 +4176,20 @@ RTCError SdpOfferAnswerHandler::Rollback(SdpType desc_type) {
   // Roll back the transports in the same batch, after the tasks above have
   // detached the channels from their transports. Rolling back destroys the
   // transports that are no longer used, which can include transports that
-  // those channels are attached to. GetDeleteChannelWorkerTask() has already
+  // those channels were attached to. GetTeardownChannelTask() has already
   // made the channels unreachable from their transceivers, so the rollback
-  // can't attach them to a transport again.
+  // can't attach them to a transport again. This is the only task that can
+  // fail, so it goes last to let the tasks above run regardless.
   network_tasks.AddWithFinalizer(transport_controller_s()->MakeRollbackTask());
 
   RTCError rollback_error = network_tasks.Run();
-  RTCError e = worker_tasks.Run();
-  RTC_DCHECK(e.ok());  // only void tasks queued.
+
+  // Remove rolled-back transceivers now that the network tasks have completed,
+  // before invoking observer callbacks that may destroy `this`
+  // (`transceivers_to_remove` keeps the objects alive until Rollback returns).
+  for (const auto& transceiver : transceivers_to_remove) {
+    transceivers()->Remove(transceiver);
+  }
 
   for (const auto& [sender, encodings] : senders_to_restore) {
     sender->set_init_send_encodings(encodings);
@@ -4098,7 +4200,9 @@ RTCError SdpOfferAnswerHandler::Rollback(SdpType desc_type) {
   transceivers()->DiscardStableStates();
   pending_local_description_.reset();
   pending_remote_description_.reset();
-  ChangeSignalingState(PeerConnectionInterface::kStable);
+  if (!ChangeSignalingState(PeerConnectionInterface::kStable)) {
+    return RTCError::InternalError(kSessionShutDown);
+  }
 
   if (auto* tracer = pc_->tracer()) {
     for (const auto& transceiver : now_receiving_transceivers) {
@@ -4107,33 +4211,31 @@ RTCError SdpOfferAnswerHandler::Rollback(SdpType desc_type) {
   }
 
   // Once all processing has finished, fire off callbacks.
-  pc_->RunWithObserver([&](auto observer) {
-    for (const auto& transceiver : now_receiving_transceivers) {
-      observer->OnTrack(transceiver);
-      observer->OnAddTrack(transceiver->receiver(),
-                           transceiver->receiver()->streams());
+  for (const auto& transceiver : now_receiving_transceivers) {
+    if (!RunOnTrackCallbacks(*pc_, transceiver)) {
+      return RTCError::InternalError(kSessionShutDown);
     }
-    for (const auto& receiver : removed_receivers) {
-      observer->OnRemoveTrack(receiver);
-    }
-    for (const auto& stream : all_added_streams) {
-      observer->OnAddStream(stream);
-    }
-    for (const auto& stream : all_removed_streams) {
-      observer->OnRemoveStream(stream);
-    }
-  });
+  }
+  if (!RunWithObserverForEach(*pc_, removed_receivers,
+                              [](auto observer, const auto& receiver) {
+                                observer->OnRemoveTrack(receiver);
+                              }) ||
+      !RunWithObserverForEach(*pc_, all_added_streams,
+                              [](auto observer, const auto& stream) {
+                                observer->OnAddStream(stream);
+                              }) ||
+      !RunWithObserverForEach(*pc_, all_removed_streams,
+                              [](auto observer, const auto& stream) {
+                                observer->OnRemoveStream(stream);
+                              })) {
+    return RTCError::InternalError(kSessionShutDown);
+  }
 
   // The assumption is that in case of implicit rollback
   // UpdateNegotiationNeeded gets called in SetRemoteDescription.
   if (desc_type == SdpType::kRollback) {
-    UpdateNegotiationNeeded();
-    if (is_negotiation_needed_) {
-      // Legacy version.
-      pc_->RunWithObserver(
-          [&](auto observer) { observer->OnRenegotiationNeeded(); });
-      // Spec-compliant version; the event may get invalidated before firing.
-      GenerateNegotiationNeededEvent();
+    if (UpdateNegotiationNeeded() && is_negotiation_needed_) {
+      FireNegotiationNeeded();
     }
   }
   return RTCError::OK();
@@ -4212,14 +4314,11 @@ void SdpOfferAnswerHandler::VerifyCachedAnswer(
 }
 #endif
 
-void SdpOfferAnswerHandler::UpdateNegotiationNeeded() {
+bool SdpOfferAnswerHandler::UpdateNegotiationNeeded() {
   RTC_DCHECK_RUN_ON(signaling_thread());
   ++state_version_;
   if (!IsUnifiedPlan()) {
-    pc_->RunWithObserver(
-        [&](auto observer) { observer->OnRenegotiationNeeded(); });
-    GenerateNegotiationNeededEvent();
-    return;
+    return FireNegotiationNeeded();
   }
 
   // In the spec, a task is queued here to run the following steps - this is
@@ -4236,11 +4335,11 @@ void SdpOfferAnswerHandler::UpdateNegotiationNeeded() {
 
   // If connection's [[IsClosed]] slot is true, abort these steps.
   if (pc_->IsClosed())
-    return;
+    return true;
 
   // If connection's signaling state is not "stable", abort these steps.
   if (signaling_state() != PeerConnectionInterface::kStable)
-    return;
+    return true;
 
   // NOTE
   // The negotiation-needed flag will be updated once the state transitions to
@@ -4255,13 +4354,13 @@ void SdpOfferAnswerHandler::UpdateNegotiationNeeded() {
     // Invalidate any negotiation needed event that may previosuly have been
     // generated.
     ++negotiation_needed_event_id_;
-    return;
+    return true;
   }
 
   // If connection's [[NegotiationNeeded]] slot is already true, abort these
   // steps.
   if (is_negotiation_needed_)
-    return;
+    return true;
 
   // Set connection's [[NegotiationNeeded]] slot to true.
   is_negotiation_needed_ = true;
@@ -4270,12 +4369,21 @@ void SdpOfferAnswerHandler::UpdateNegotiationNeeded() {
   // If connection's [[IsClosed]] slot is true, abort these steps.
   // If connection's [[NegotiationNeeded]] slot is false, abort these steps.
   // Fire an event named negotiationneeded at connection.
-  pc_->RunWithObserver(
-      [&](auto observer) { observer->OnRenegotiationNeeded(); });
-  // Fire the spec-compliant version; when ShouldFireNegotiationNeededEvent()
-  // is used in the task queued by the observer, this event will only fire
-  // when the chain is empty.
-  GenerateNegotiationNeededEvent();
+  // The spec-compliant version of the event is fired as well; when
+  // ShouldFireNegotiationNeededEvent() is used in the task queued by the
+  // observer, this event will only fire when the chain is empty.
+  return FireNegotiationNeeded();
+}
+
+bool SdpOfferAnswerHandler::FireNegotiationNeeded() {
+  RTC_DCHECK_RUN_ON(signaling_thread());
+  // Legacy version.
+  if (!pc_->RunWithObserver(
+          [&](auto observer) { observer->OnRenegotiationNeeded(); })) {
+    return false;
+  }
+  // Spec-compliant version; the event may get invalidated before firing.
+  return GenerateNegotiationNeededEvent();
 }
 
 std::optional<SSLRole> SdpOfferAnswerHandler::GuessSslRole() const {
@@ -4482,10 +4590,10 @@ bool SdpOfferAnswerHandler::CheckIfNegotiationIsNeeded() {
   return false;
 }
 
-void SdpOfferAnswerHandler::GenerateNegotiationNeededEvent() {
+bool SdpOfferAnswerHandler::GenerateNegotiationNeededEvent() {
   RTC_DCHECK_RUN_ON(signaling_thread());
   ++negotiation_needed_event_id_;
-  pc_->RunWithObserver([&](auto observer) {
+  return pc_->RunWithObserver([&](auto observer) {
     RTC_DCHECK_RUN_ON(signaling_thread());
     observer->OnNegotiationNeededEvent(negotiation_needed_event_id_);
   });
@@ -4695,19 +4803,7 @@ RTCError SdpOfferAnswerHandler::UpdateTransceiversAndDataChannels(
     }
   }
 
-  // Thread safety requires specific execution order for tasks:
-  // - Construction: Worker tasks before Network tasks.
-  //   (Network depends on Worker setup).
-  // - Destruction: Network tasks before Worker tasks.
-  //   (Worker cleanup may depend on Network teardown).
-  // The batchers below are declared and executed to enforce these orders.
-  // TODO(bugs.webrtc.org/558821261): Consider combining batchers targeting
-  // the network thread. Note: Combining them is currently not safe due to
-  // ordering dependencies between network teardown, worker setup/cleanup, and
-  // network initialization.
-  ScopedOperationsBatcher network_teardown_tasks(context_->network_thread());
-  ScopedOperationsBatcher worker_tasks(context_->network_thread());
-  ScopedOperationsBatcher network_init_tasks(context_->network_thread());
+  ScopedOperationsBatcher network_tasks(context_->network_thread());
   const ContentInfos& new_contents = new_session.description()->contents();
   struct TransceiverUpdate {
     scoped_refptr<RtpTransceiverProxyWithInternal<RtpTransceiver>> transceiver;
@@ -4771,28 +4867,35 @@ RTCError SdpOfferAnswerHandler::UpdateTransceiversAndDataChannels(
   }
 
   for (TransceiverUpdate& update : transceivers_to_update) {
-    auto it = bundle_groups_by_mid.find(update.content.mid());
-    const ContentGroup* bundle_group =
-        it != bundle_groups_by_mid.end() ? it->second : nullptr;
-
-    UpdateTransceiverChannel(update.transceiver, update.content, bundle_group,
-                             network_teardown_tasks, worker_tasks,
-                             network_init_tasks);
+    // A stopped transceiver must not have a channel.
+    if ((update.content.rejected ||
+         update.transceiver->internal()->stopped()) &&
+        update.transceiver->internal()->HasChannel()) {
+      network_tasks.Add(
+          update.transceiver->internal()->GetTeardownChannelTask());
+    }
     // Handle locally rejected content. This code path is only needed for apps
     // that SDP munge. Remote rejected content is handled in
     // ApplyRemoteDescriptionUpdateTransceiverState().
     // Do not use std::move here to ensure that the transceiver stays alive
     // in the `transceivers_to_update` vector until the end of this function.
-    // This guarantees that it outlives the execution of `worker_tasks.Run()`.
+    // This guarantees that it outlives the execution of `network_tasks.Run()`.
     MaybeHandleLocallyRejectedTransceiver(source, new_session, update.content,
-                                          update.transceiver, worker_tasks);
+                                          update.transceiver, network_tasks);
   }
 
-  RTCError error = network_teardown_tasks.Run();
-  RTC_DCHECK(error.ok());  // Teardown tasks cannot fail.
-  error = worker_tasks.Run();
-  RTC_DCHECK(error.ok());  // Cleanup and construction tasks cannot fail.
-  return network_init_tasks.Run();
+  // Create channels after the teardown and stop tasks have been added. Those
+  // tasks must all run, while attaching a new channel to its transport can
+  // fail, and the batch stops at the first error.
+  for (TransceiverUpdate& update : transceivers_to_update) {
+    auto it = bundle_groups_by_mid.find(update.content.mid());
+    const ContentGroup* bundle_group =
+        it != bundle_groups_by_mid.end() ? it->second : nullptr;
+    MaybeCreateTransceiverChannel(update.transceiver, update.content,
+                                  bundle_group, network_tasks);
+  }
+
+  return network_tasks.Run();
 }
 
 RTCErrorOr<scoped_refptr<RtpTransceiverProxyWithInternal<RtpTransceiver>>>
@@ -4869,7 +4972,8 @@ SdpOfferAnswerHandler::AssociateTransceiver(
       std::vector<RtpEncodingParameters> send_encodings =
           GetSendEncodingsFromRemoteDescription(*media_desc);
       std::string receiver_id;
-      if (!media_desc->streams().empty()) {
+      if (env_.field_trials().IsDisabled("WebRTC-GenerateRemoteTrackIds") &&
+          !media_desc->streams().empty()) {
         receiver_id = media_desc->streams()[0].id;
       } else {
         receiver_id = CreateRandomUuid();
@@ -4941,37 +5045,28 @@ SdpOfferAnswerHandler::AssociateTransceiver(
   return std::move(transceiver);
 }
 
-void SdpOfferAnswerHandler::UpdateTransceiverChannel(
+void SdpOfferAnswerHandler::MaybeCreateTransceiverChannel(
     scoped_refptr<RtpTransceiverProxyWithInternal<RtpTransceiver>> transceiver,
     const ContentInfo& content,
     const ContentGroup* bundle_group,
-    ScopedOperationsBatcher& network_teardown_tasks,
-    ScopedOperationsBatcher& worker_tasks,
-    ScopedOperationsBatcher& network_init_tasks) {
-  TRACE_EVENT0("webrtc", "SdpOfferAnswerHandler::UpdateTransceiverChannel");
+    ScopedOperationsBatcher& network_tasks) {
+  TRACE_EVENT0("webrtc",
+               "SdpOfferAnswerHandler::MaybeCreateTransceiverChannel");
   RTC_DCHECK(IsUnifiedPlan());
   RTC_DCHECK(transceiver);
-  // A stopped transceiver must not have a channel.
-  if (content.rejected || transceiver->internal()->stopped()) {
-    if (transceiver->internal()->HasChannel()) {
-      network_teardown_tasks.Add(
-          transceiver->internal()->GetClearChannelNetworkTask());
-      worker_tasks.Add(transceiver->internal()->GetDeleteChannelWorkerTask(
-          /*stop_senders=*/false));
-    }
-  } else {
-    if (!transceiver->internal()->HasChannel()) {
-      transceiver->internal()->CreateChannel(
-          content.mid(), pc_->call_ptr(), pc_->configuration()->media_config,
-          pc_->SrtpRequired(), pc_->GetCryptoOptions(),
-          video_bitrate_allocator_factory_.get(),
-          [mid = content.mid(), this]() {
-            RTC_DCHECK_RUN_ON(network_thread());
-            return transport_controller_n()->GetRtpTransport(mid);
-          },
-          worker_tasks, network_init_tasks);
-    }
+  if (content.rejected || transceiver->internal()->stopped() ||
+      transceiver->internal()->HasChannel()) {
+    return;
   }
+  transceiver->internal()->CreateChannel(
+      content.mid(), pc_->call_ptr(), pc_->configuration()->media_config,
+      pc_->SrtpRequired(), pc_->GetCryptoOptions(),
+      video_bitrate_allocator_factory_.get(),
+      [mid = content.mid(), this]() {
+        RTC_DCHECK_RUN_ON(network_thread());
+        return transport_controller_n()->GetRtpTransport(mid);
+      },
+      network_tasks);
 }
 
 RTCError SdpOfferAnswerHandler::UpdateDataChannelTransport(
@@ -5670,12 +5765,12 @@ void SdpOfferAnswerHandler::RemoveRemoteStreamsIfEmpty(
   }
 }
 
-void SdpOfferAnswerHandler::RemoveSenders(MediaType media_type) {
+bool SdpOfferAnswerHandler::RemoveSenders(MediaType media_type) {
   RTC_DCHECK_RUN_ON(signaling_thread());
   RTC_DCHECK(!IsUnifiedPlan());
   UpdateLocalSendersPlanB(std::vector<StreamParams>(), media_type);
-  UpdateRemoteSendersListPlanB(std::vector<StreamParams>(), false, media_type,
-                               nullptr);
+  return UpdateRemoteSendersListPlanB(std::vector<StreamParams>(), false,
+                                      media_type, nullptr);
 }
 
 void SdpOfferAnswerHandler::UpdateLocalSendersPlanB(
@@ -5719,7 +5814,7 @@ void SdpOfferAnswerHandler::UpdateLocalSendersPlanB(
   }
 }
 
-void SdpOfferAnswerHandler::UpdateRemoteSendersListPlanB(
+bool SdpOfferAnswerHandler::UpdateRemoteSendersListPlanB(
     const StreamParamsVec& streams,
     bool default_sender_needed,
     MediaType media_type,
@@ -5751,9 +5846,15 @@ void SdpOfferAnswerHandler::UpdateRemoteSendersListPlanB(
         sender_exists) {
       ++sender_it;
     } else {
-      rtp_manager()->OnRemoteSenderRemovedPlanB(
-          info, remote_streams_->find(info.stream_id), media_type);
+      // Erase from `current_senders` before invoking the observer callback in
+      // case the callback closes or destroys `PeerConnection`.
+      RtpSenderInfo removed_info = info;
       sender_it = current_senders->erase(sender_it);
+      if (!rtp_manager()->OnRemoteSenderRemovedPlanB(
+              removed_info, remote_streams_->find(removed_info.stream_id),
+              media_type)) {
+        return false;
+      }
     }
   }
 
@@ -5792,8 +5893,10 @@ void SdpOfferAnswerHandler::UpdateRemoteSendersListPlanB(
     });
     if (!found) {
       current_senders->push_back(RtpSenderInfo(stream_id, sender_id, ssrc));
-      rtp_manager()->OnRemoteSenderAddedPlanB(current_senders->back(),
-                                              stream.get(), media_type);
+      if (!rtp_manager()->OnRemoteSenderAddedPlanB(current_senders->back(),
+                                                   stream.get(), media_type)) {
+        return false;
+      }
     }
   }
 
@@ -5819,10 +5922,13 @@ void SdpOfferAnswerHandler::UpdateRemoteSendersListPlanB(
     if (!found) {
       current_senders->push_back(
           RtpSenderInfo(kDefaultStreamId, default_sender_id, /*ssrc=*/0));
-      rtp_manager()->OnRemoteSenderAddedPlanB(current_senders->back(),
-                                              default_stream.get(), media_type);
+      if (!rtp_manager()->OnRemoteSenderAddedPlanB(
+              current_senders->back(), default_stream.get(), media_type)) {
+        return false;
+      }
     }
   }
+  return true;
 }
 
 void SdpOfferAnswerHandler::EnableSending() {
@@ -5848,12 +5954,12 @@ RTCError SdpOfferAnswerHandler::PushdownMediaDescription(
       (source == CS_LOCAL ? local_description() : remote_description());
   RTC_DCHECK(sdesc);
 
-  if (ConfiguredForMedia()) {
-    // Batch up operations for the network thread.
-    ScopedOperationsBatcher batcher(context_->network_thread());
+  // Batch up operations for the network thread.
+  ScopedOperationsBatcher batcher(context_->network_thread());
 
-    // Note: This may perform a BlockingCall over to the network thread, which
-    // we'll also do in a loop below.
+  if (ConfiguredForMedia()) {
+    // Adds the payload type demuxing update first, so that the transports have
+    // it before the channels get their new content.
     UpdatePayloadTypeDemuxingState(source, bundle_groups_by_mid, batcher);
 
     // Push down the new SDP media section for each audio/video transceiver.
@@ -5909,11 +6015,6 @@ RTCError SdpOfferAnswerHandler::PushdownMediaDescription(
       }
     }
 
-    RTCError error = batcher.Run();
-    if (!error.ok()) {
-      return error;
-    }
-
     // If local and remote are both set, we assume that it's safe to trigger
     // CCFB.
     if (IsRfc8888CongestionControlFeedbackEnabled(pc_->trials())) {
@@ -5959,13 +6060,14 @@ RTCError SdpOfferAnswerHandler::PushdownMediaDescription(
 
         if (preferred_rtcp_cc_ack_type.has_value()) {
           if (preferred_rtcp_cc_ack_type == remote_preferred_rtcp_cc_ack_type) {
-            // The call and the congestion controller live on the network
-            // thread.
-            context_->network_thread()->PostTask(
-                [call = pc_->call_ptr(),
-                 preferred_rtcp_cc_ack_type = *preferred_rtcp_cc_ack_type] {
-                  call->SetPreferredRtcpCcAckType(preferred_rtcp_cc_ack_type);
-                });
+            Call* absl_nullable call = pc_->call_ptr();
+            if (call != nullptr) {
+              // The call and the congestion controller live on the network
+              // thread.
+              batcher.Add([call, preferred_rtcp_cc_ack_type] {
+                call->SetPreferredRtcpCcAckType(*preferred_rtcp_cc_ack_type);
+              });
+            }
           } else {
             RTC_LOG(LS_WARNING)
                 << "Inconsistent Congestion Control feedback types: "
@@ -5994,20 +6096,27 @@ RTCError SdpOfferAnswerHandler::PushdownMediaDescription(
             std::min(local_sctp_description->max_message_size(),
                      remote_sctp_description->max_message_size());
       }
-      RTCError error = pc_->StartSctpTransport(
+      // Added after the channel tasks, since starting SCTP can fail, which
+      // stops the batch.
+      pc_->StartSctpTransport(
           {.local_port = local_sctp_description->port(),
            .remote_port = remote_sctp_description->port(),
            .max_message_size = max_message_size,
            .max_sctp_streams = max_sctp_streams_,
            .local_init = local_sctp_description->sctp_init(),
-           .remote_init = remote_sctp_description->sctp_init()});
-      if (!error.ok()) {
-        return error;
-      }
+           .remote_init = remote_sctp_description->sctp_init()},
+          batcher);
     }
   }
 
-  return RTCError::OK();
+  // Connect the senders to the send streams that applying the local
+  // description creates. Added last, so that the senders are only updated if
+  // everything above succeeds.
+  if (source == CS_LOCAL && IsUnifiedPlan()) {
+    UpdateSenderSsrcsFromLocalDescription(type, batcher);
+  }
+
+  return batcher.Run();
 }
 
 RTCError SdpOfferAnswerHandler::PushdownTransportDescription(
@@ -6050,11 +6159,6 @@ void SdpOfferAnswerHandler::RemoveStoppedTransceivers() {
   // Batched channel teardown for removed transceivers. The tasks run at the
   // end of this function while `transceiver_list` still holds references.
   ScopedOperationsBatcher network_teardown_tasks(context_->network_thread());
-  // TODO(bugs.webrtc.org/558821261): Consider combining batchers targeting
-  // the network thread. Note: Combining them is currently not safe because
-  // worker tasks (such as channel deletion) depend on network tasks (clearing
-  // transport state on the network thread) having fully completed first.
-  ScopedOperationsBatcher worker_tasks(context_->network_thread());
   for (const auto& transceiver : transceiver_list) {
     // 3.2.10.1.1: If transceiver is stopped, associated with an m= section
     //             and the associated m= section is rejected in
@@ -6083,15 +6187,11 @@ void SdpOfferAnswerHandler::RemoveStoppedTransceivers() {
     // Make sure the channel is cleared before the transceiver is removed.
     if (transceiver->internal()->HasChannel()) {
       network_teardown_tasks.Add(
-          transceiver->internal()->GetClearChannelNetworkTask());
-      worker_tasks.Add(transceiver->internal()->GetDeleteChannelWorkerTask(
-          /*stop_senders=*/false));
+          transceiver->internal()->GetTeardownChannelTask());
     }
     transceivers()->Remove(transceiver);
   }
   RTCError error = network_teardown_tasks.Run();
-  RTC_DCHECK(error.ok());
-  error = worker_tasks.Run();
   RTC_DCHECK(error.ok());
 }
 
@@ -6133,7 +6233,7 @@ void SdpOfferAnswerHandler::RemoveUnusedChannels(
   }
 }
 
-void SdpOfferAnswerHandler::UpdateEndedRemoteMediaStreams() {
+bool SdpOfferAnswerHandler::UpdateEndedRemoteMediaStreams() {
   RTC_DCHECK_RUN_ON(signaling_thread());
   std::vector<scoped_refptr<MediaStreamInterface>> streams_to_remove;
   for (size_t i = 0; i < remote_streams_->count(); ++i) {
@@ -6143,13 +6243,15 @@ void SdpOfferAnswerHandler::UpdateEndedRemoteMediaStreams() {
     }
   }
 
-  pc_->RunWithObserver([&](auto observer) {
-    RTC_DCHECK_RUN_ON(signaling_thread());
-    for (auto& stream : streams_to_remove) {
-      remote_streams_->RemoveStream(stream.get());
-      observer->OnRemoveStream(std::move(stream));
+  for (auto& stream : streams_to_remove) {
+    remote_streams_->RemoveStream(stream.get());
+    if (!pc_->RunWithObserver([&](auto observer) {
+          observer->OnRemoveStream(std::move(stream));
+        })) {
+      return false;
     }
-  });
+  }
+  return true;
 }
 
 bool SdpOfferAnswerHandler::UseCandidatesInRemoteDescription() {
@@ -6233,31 +6335,13 @@ bool SdpOfferAnswerHandler::ReadyToUseRemoteCandidate(
     return false;
   }
 
-  if (has_sdp_munged_ufrag_) {
-    // The format is
-    // restricted_addresses:<host-with-wildcard>:<port>|<other-host>:<other-port>
-    // The host can contain wildcards that match anything that comes after it.
-    // The port should either be a wildcard or a specific port.
-    const std::string restricted_addresses =
-        pc_->trials().Lookup("WebRTC-NoSdpMangleUfragRestrictedAddresses");
-    const std::string port = candidate->candidate().address().PortAsString();
-    const std::string host = candidate->candidate().address().HostAsURIString();
-    const std::vector<absl::string_view> restricted_address_list =
-        absl::StrSplit(restricted_addresses, '|');
-    bool allowed = true;
-    for (const absl::string_view restricted_address : restricted_address_list) {
-      const std::pair<absl::string_view, absl::string_view> address =
-          absl::StrSplit(restricted_address, ':');
-      if ((address.second == port || address.second == "*") &&
-          WildcardHostPrefixMatch(host, address.first)) {
-        RTC_LOG(LS_ERROR) << "ReadyToUseRemoteCandidate: Candidate not valid "
-                             "because of SDP munging.";
-        *valid = false;
-        allowed = false;
-        break;
-      }
-    }
-    return allowed;
+  if (has_sdp_munged_ufrag_ &&
+      IsRestrictedRemoteCandidateAddress(candidate->candidate().address(),
+                                         pc_->trials())) {
+    RTC_LOG(LS_ERROR) << "ReadyToUseRemoteCandidate: Candidate not valid "
+                         "because of SDP munging.";
+    *valid = false;
+    return false;
   }
   return true;
 }
@@ -6306,12 +6390,6 @@ RTCError SdpOfferAnswerHandler::CreateChannels(const SessionDescription& desc) {
   // at this point.
   RTC_DCHECK_RUN_ON(signaling_thread());
 
-  // TODO(bugs.webrtc.org/558821261): Consider combining batchers targeting
-  // the network thread. Note: Combining them is currently not safe because
-  // worker_tasks creates the channel via a finalizer on the signaling thread
-  // that must complete before network_tasks (which expects channel_ to exist)
-  // runs.
-  ScopedOperationsBatcher worker_tasks(context_->network_thread());
   ScopedOperationsBatcher network_tasks(network_thread());
 
   const ContentInfo* voice = GetFirstAudioContent(&desc);
@@ -6325,7 +6403,7 @@ RTCError SdpOfferAnswerHandler::CreateChannels(const SessionDescription& desc) {
           RTC_DCHECK_RUN_ON(network_thread());
           return transport_controller_n()->GetRtpTransport(mid);
         },
-        worker_tasks, network_tasks);
+        network_tasks);
   }
 
   const ContentInfo* video = GetFirstVideoContent(&desc);
@@ -6339,7 +6417,7 @@ RTCError SdpOfferAnswerHandler::CreateChannels(const SessionDescription& desc) {
           RTC_DCHECK_RUN_ON(network_thread());
           return transport_controller_n()->GetRtpTransport(mid);
         },
-        worker_tasks, network_tasks);
+        network_tasks);
   }
 
   const ContentInfo* data = GetFirstDataContent(&desc);
@@ -6349,16 +6427,11 @@ RTCError SdpOfferAnswerHandler::CreateChannels(const SessionDescription& desc) {
                          << "Failed to create data channel.");
   }
 
-  RTCError error = worker_tasks.Run();
-  if (!error.ok()) {
-    return error;
-  }
   return network_tasks.Run();
 }
 
 void SdpOfferAnswerHandler::GetMediaChannelTeardownTasks(
-    ScopedOperationsBatcher& network_tasks,
-    ScopedOperationsBatcher& worker_tasks) {
+    ScopedOperationsBatcher& network_tasks) {
   RTC_DCHECK_RUN_ON(signaling_thread());
   RTC_DCHECK_DISALLOW_THREAD_BLOCKING_CALLS();
   if (!transceivers()) {
@@ -6366,17 +6439,14 @@ void SdpOfferAnswerHandler::GetMediaChannelTeardownTasks(
   }
   auto list = transceivers()->List();
   for (const auto& transceiver : list) {
+    RTC_DCHECK(transceiver->internal()->stopped());
     if (transceiver->media_type() == MediaType::VIDEO) {
-      network_tasks.Add(transceiver->internal()->GetClearChannelNetworkTask());
-      worker_tasks.Add(transceiver->internal()->GetDeleteChannelWorkerTask(
-          /*stop_senders=*/true));
+      network_tasks.Add(transceiver->internal()->GetTeardownChannelTask());
     }
   }
   for (const auto& transceiver : list) {
     if (transceiver->media_type() == MediaType::AUDIO) {
-      network_tasks.Add(transceiver->internal()->GetClearChannelNetworkTask());
-      worker_tasks.Add(transceiver->internal()->GetDeleteChannelWorkerTask(
-          /*stop_senders=*/true));
+      network_tasks.Add(transceiver->internal()->GetTeardownChannelTask());
     }
   }
 }
@@ -6468,7 +6538,7 @@ SdpOfferAnswerHandler::GetMediaDescriptionOptionsForRejectedData(
 void SdpOfferAnswerHandler::UpdatePayloadTypeDemuxingState(
     ContentSource source,
     const flat_map<std::string, const ContentGroup*>& bundle_groups_by_mid,
-    ScopedOperationsBatcher& worker_tasks) {
+    ScopedOperationsBatcher& network_tasks) {
   TRACE_EVENT0("webrtc",
                "SdpOfferAnswerHandler::UpdatePayloadTypeDemuxingState");
   RTC_DCHECK_RUN_ON(signaling_thread());
@@ -6567,8 +6637,8 @@ void SdpOfferAnswerHandler::UpdatePayloadTypeDemuxingState(
                                         mid_header_extension_missing_video ||
                                         pt_demuxing_has_been_used_video_;
 
-  // Gather all updates ahead of time so that all transports can be updated in a
-  // single BlockingCall; necessary due to thread guards.
+  // Gather all updates ahead of time so that one network task can update all
+  // transports.
   flat_map<std::string, bool> transports_to_update;
   for (RtpTransceiver* transceiver : transceivers()->ListInternal()) {
     const ContentInfo* content =
@@ -6621,7 +6691,8 @@ void SdpOfferAnswerHandler::UpdatePayloadTypeDemuxingState(
     return;
   }
 
-  context_->network_thread()->BlockingCall([&]() {
+  network_tasks.Add([this, transports_to_update]() {
+    RTC_DCHECK_RUN_ON(network_thread());
     JsepTransportController* transport_controller =
         pc_->transport_controller_n();
     for (const auto& [mid, pt_demux_enabled] : transports_to_update) {
@@ -6653,7 +6724,7 @@ void SdpOfferAnswerHandler::UpdatePayloadTypeDemuxingState(
         // Ideally we'd remove only the streams that were matched based on
         // payload type alone, but currently there is no straightforward way to
         // identify those streams.
-        worker_tasks.Add(receive_channel->GetResetUnsignaledRecvStreamTask());
+        network_tasks.Add(receive_channel->GetResetUnsignaledRecvStreamTask());
       }
     }
   }

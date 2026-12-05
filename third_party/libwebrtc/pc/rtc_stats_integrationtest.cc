@@ -1042,6 +1042,7 @@ class RTCStatsReportVerifier {
     verifier.TestAttributeIsDefined(transport.ice_local_username_fragment);
     verifier.TestAttributeIsDefined(transport.ice_state);
     // TODO: bugs.webrtc.org/437303401 - Flip when enabling L4S by default.
+    verifier.TestAttributeIsUndefined(transport.ccfb_messages_sent);
     verifier.TestAttributeIsUndefined(transport.ccfb_messages_received);
     return verifier.ExpectAllAttributesSuccessfullyTested();
   }
@@ -1219,6 +1220,24 @@ TEST_F(RTCStatsIntegrationTest, GetStatsWithReceiverSelector) {
   EXPECT_TRUE(report->size());
 }
 
+TEST_F(RTCStatsIntegrationTest, GetStatsWithSelectorOnStoppingTransceiver) {
+  StartCall();
+
+  auto transceiver = caller_->pc()->GetTransceivers()[0];
+  transceiver->StopStandard();
+  ASSERT_FALSE(transceiver->stopped());
+
+  EXPECT_FALSE(GetStatsFromCaller()
+                   ->GetStatsOfType<RTCOutboundRtpStreamStats>()
+                   .empty());
+  EXPECT_FALSE(GetStatsFromCaller(transceiver->sender())
+                   ->GetStatsOfType<RTCOutboundRtpStreamStats>()
+                   .empty());
+  EXPECT_FALSE(GetStatsFromCaller(transceiver->receiver())
+                   ->GetStatsOfType<RTCInboundRtpStreamStats>()
+                   .empty());
+}
+
 TEST_F(RTCStatsIntegrationTest, GetStatsWithInvalidSenderSelector) {
   StartCall();
 
@@ -1352,6 +1371,7 @@ TEST_F(RTCStatsIntegrationTest, ExperimentalTransportCcfbStats) {
     if (stats.type() == RTCTransportStats::kType) {
       const RTCTransportStats& transport(stats.cast_to<RTCTransportStats>());
       RTCStatsVerifier verifier(report.get(), &transport);
+      verifier.TestAttributeIsNonNegative<int>(transport.ccfb_messages_sent);
       verifier.TestAttributeIsNonNegative<int>(
           transport.ccfb_messages_received);
     } else if (stats.type() == RTCInboundRtpStreamStats::kType) {

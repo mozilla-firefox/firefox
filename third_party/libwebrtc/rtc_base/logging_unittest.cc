@@ -88,19 +88,6 @@ class TestLogSink : public LogSink {
   std::string log_data_;
 };
 
-// Overrides only the deprecated OnLogMessage(const std::string&), to test the
-// default implementation of OnLogMessage(const LogLineRef&).
-class DeprecatedTestLogSink : public LogSink {
- public:
-  absl::string_view data() const { return log_data_; }
-
- private:
-  void OnLogMessage(const std::string& message) override {
-    log_data_.append(message);
-  }
-  std::string log_data_;
-};
-
 class LogMessageForTesting : public LogMessage {
  public:
   LogMessageForTesting(const char* file,
@@ -489,25 +476,6 @@ TEST_F(LogTest, CheckFilePathParsed) {
 #endif
 }
 
-// Tests that the default implementation of OnLogMessage(const LogLineRef&)
-// passes the default log line on to the deprecated string overloads.
-TEST_F(LogTest, DefaultOnLogMessageForwardsDefaultLogLine) {
-  DeprecatedTestLogSink& sink =
-      InitializeLoggingWithSink<DeprecatedTestLogSink>();
-  {
-    LogMessageForTesting log_msg(kFakeFilePath, 100, LS_INFO);
-    log_msg.stream() << "Hello";
-  }
-
-#if defined(WEBRTC_ANDROID)
-  // Prefixed with the tag, which is the file name by default.
-  EXPECT_THAT(sink.data(), HasSubstr("myfile.cc: "));
-  EXPECT_THAT(sink.data(), HasSubstr("(line 100): Hello"));
-#else
-  EXPECT_THAT(sink.data(), HasSubstr("(myfile.cc:100): Hello"));
-#endif
-}
-
 // The debug output and all sinks get the same LogLineRef, so they share the
 // line that DefaultLogLine() formats on first use.
 TEST_F(LogTest, DefaultLogLineIsFormattedOnce) {
@@ -540,13 +508,25 @@ TEST_F(LogTest, CopiedLogLineRefKeepsDefaultLogLine) {
 }
 
 #if defined(WEBRTC_ANDROID)
-TEST_F(LogTest, CheckTagAddedToStringInDefaultOnLogMessageAndroid) {
-  DeprecatedTestLogSink& sink =
-      InitializeLoggingWithSink<DeprecatedTestLogSink>();
+TEST_F(LogTest, AddTagSetsTagAndroid) {
+  class TagSink : public LogSink {
+   public:
+    void OnLogMessage(const LogLineRef& line) override {
+      tag = std::string(line.tag());
+      default_line = line.DefaultLogLine();
+    }
+    std::string tag;
+    std::string default_line;
+  };
+  TagSink& sink = InitializeLoggingWithSink<TagSink>();
 
-  RTC_LOG_TAG(LS_INFO, "my_tag") << "INFO";
-  EXPECT_THAT(sink.data(), HasSubstr("INFO"));
-  EXPECT_THAT(sink.data(), HasSubstr("my_tag"));
+  {
+    LogMessage log_message(/*file=*/nullptr, /*line=*/0, LS_INFO);
+    log_message.AddTag("my_tag");
+    log_message.stream() << "INFO";
+  }
+  EXPECT_EQ(sink.tag, "my_tag");
+  EXPECT_THAT(sink.default_line, HasSubstr("INFO"));
 }
 #endif
 
@@ -684,39 +664,60 @@ TEST_F(LogTest, MinSeverityWithoutSinksDoesNotEnableLogging) {
   EXPECT_FALSE(LogMessage::IsNoop(LS_WARNING));
 }
 
-TEST_F(LogTest, LogToDebugChangesDebugSeverityAfterInitialization) {
+// Records the timestamp of the last message that it receives.
+class TimestampSink : public LogSink {
+ public:
+  void OnLogMessage(const LogLineRef& line) override {
+    timestamp = line.timestamp();
+  }
+  std::optional<Timestamp> timestamp;
+};
+
+TEST_F(LogTest, LogTimestampAddsElapsedTime) {
   LoggingConfig config;
-  config.set_debug_severity(LS_WARNING);
-  ASSERT_TRUE(InitializeLogging(std::move(config)));
-  EXPECT_TRUE(LogMessage::IsNoop(LS_INFO));
-  EXPECT_FALSE(LogMessage::IsNoop(LS_WARNING));
+  config.set_log_timestamp(true);
+  TimestampSink& sink =
+      InitializeLoggingWithSink<TimestampSink>(std::move(config));
 
-  LogMessage::LogToDebug(LS_INFO);
-  EXPECT_FALSE(LogMessage::IsNoop(LS_INFO));
+  RTC_LOG(LS_INFO) << "With timestamp";
+  ASSERT_TRUE(sink.timestamp.has_value());
+  EXPECT_TRUE(sink.timestamp->IsFinite());
+}
 
-  LogMessage::LogToDebug(LS_NONE);
-  EXPECT_TRUE(LogMessage::IsNoop(LS_ERROR));
+TEST_F(LogTest, ResetLoggingForTestingTurnsOffLogTimestamp) {
+  LoggingConfig config;
+  config.set_log_timestamp(true);
+  InitializeLoggingWithSink<TimestampSink>(std::move(config));
+
+  // The default configuration doesn't add the elapsed time.
+  ResetLoggingForTesting();
+  TimestampSink& sink = InitializeLoggingWithSink<TimestampSink>();
+
+  RTC_LOG(LS_INFO) << "Without timestamp";
+  ASSERT_TRUE(sink.timestamp.has_value());
+  EXPECT_TRUE(sink.timestamp->IsMinusInfinity());
 }
 
 // Limited to Linux, where the debug output is only written to stderr.
 #if defined(WEBRTC_LINUX) && !defined(WEBRTC_ANDROID)
-TEST_F(LogTest, LogToDebugControlsDebugOutputAfterInitialization) {
+TEST_F(LogTest, DebugSeverityControlsDebugOutput) {
   LoggingConfig config;
+  config.set_min_severity(LS_INFO);
   config.set_debug_severity(LS_WARNING);
   config.set_log_to_stderr(true);
-  ASSERT_TRUE(InitializeLogging(std::move(config)));
+  // Keep LS_INFO enabled via a sink so LogMessage::~LogMessage() filters it
+  // against debug_severity() rather than short-circuiting in IsNoop().
+  TestLogSink& sink = InitializeLoggingWithSink(std::move(config));
 
   ::testing::internal::CaptureStderr();
   RTC_LOG(LS_INFO) << "debug-output-1";
-  LogMessage::LogToDebug(LS_INFO);
-  RTC_LOG(LS_INFO) << "debug-output-2";
-  LogMessage::LogToDebug(LS_NONE);
-  RTC_LOG(LS_ERROR) << "debug-output-3";
+  RTC_LOG(LS_WARNING) << "debug-output-2";
   const std::string output = ::testing::internal::GetCapturedStderr();
 
+  EXPECT_THAT(sink.data(), HasSubstr("debug-output-1"));
+  EXPECT_THAT(sink.data(), HasSubstr("debug-output-2"));
   EXPECT_THAT(output, Not(HasSubstr("debug-output-1")));
   EXPECT_THAT(output, HasSubstr("debug-output-2"));
-  EXPECT_THAT(output, Not(HasSubstr("debug-output-3")));
 }
 #endif
 

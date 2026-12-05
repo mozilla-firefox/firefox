@@ -161,9 +161,9 @@ class RtpTransceiver : public RtpTransceiverInterface {
   RtpTransceiver(RtpTransceiver&&) = delete;
   RtpTransceiver& operator=(RtpTransceiver&&) = delete;
 
-  // Creates the Voice/VideoChannel and sets it.
-  // Note: Tasks added to `worker_tasks` must be executed before tasks added to
-  // `network_batcher`.
+  // Creates the Voice/VideoChannel and sets it. Adds a task to `network_tasks`
+  // that attaches the channel to its transport. That task can fail, which stops
+  // the batch, so add it after tasks that must run regardless.
   void CreateChannel(
       absl::string_view mid,
       Call* call_ptr,
@@ -172,7 +172,6 @@ class RtpTransceiver : public RtpTransceiverInterface {
       CryptoOptions crypto_options,
       VideoBitrateAllocatorFactory* video_bitrate_allocator_factory,
       absl::AnyInvocable<RtpTransportInternal*() &&> transport_lookup,
-      ScopedOperationsBatcher& worker_tasks,
       ScopedOperationsBatcher& network_tasks);
 
   // Sets the Voice/VideoChannel. The caller must pass in the correct channel
@@ -209,17 +208,10 @@ class RtpTransceiver : public RtpTransceiverInterface {
   // Clear the association between the transceiver and the channel.
   void ClearChannel();
 
-  // Returns a task that clears the channel's network related state.
-  // The task must be executed on the network thread.
-  // This is used by SdpOfferAnswerHandler::GetMediaChannelTeardownTasks to
-  // batch network thread operations.
-  absl::AnyInvocable<void() &&> GetClearChannelNetworkTask();
-
-  // Returns a task that deletes the channel.
-  // The task must be executed on the network thread.
-  // This is used by SdpOfferAnswerHandler::GetMediaChannelTeardownTasks to
-  // batch network thread operations.
-  absl::AnyInvocable<void() &&> GetDeleteChannelWorkerTask(bool stop_senders);
+  // Returns a task that detaches the channel from its transport and deletes
+  // it, or nullptr if there is no channel. The task must be executed on the
+  // network thread.
+  absl::AnyInvocable<void() &&> GetTeardownChannelTask();
 
   // Adds an RtpSender of the appropriate type to be owned by this transceiver.
   PLAN_B_ONLY scoped_refptr<RtpSenderProxyWithInternal<RtpSenderInternal>>
@@ -272,8 +264,12 @@ class RtpTransceiver : public RtpTransceiverInterface {
   // when setting a local offer we need a way to remember which transceiver was
   // used to create which media section in the offer. Storing the mline index
   // in CreateOffer is specified in JSEP to allow us to do that.
-  std::optional<size_t> mline_index() const { return mline_index_; }
+  std::optional<size_t> mline_index() const {
+    RTC_DCHECK_RUN_ON(thread_);
+    return mline_index_;
+  }
   void set_mline_index(std::optional<size_t> mline_index) {
+    RTC_DCHECK_RUN_ON(thread_);
     mline_index_ = mline_index;
   }
 
@@ -292,12 +288,16 @@ class RtpTransceiver : public RtpTransceiverInterface {
   // Sets the MID for this transceiver. If the MID is not null, then the
   // transceiver is considered "associated" with the media section that has the
   // same MID.
-  void set_mid(const std::optional<std::string>& mid) { mid_ = std::move(mid); }
+  void set_mid(const std::optional<std::string>& mid) {
+    RTC_DCHECK_RUN_ON(thread_);
+    mid_ = std::move(mid);
+  }
 
   // Sets the intended direction for this transceiver. Intended to be used
   // internally over SetDirection since this does not trigger a negotiation
   // needed callback.
   void set_direction(RtpTransceiverDirection direction) {
+    RTC_DCHECK_RUN_ON(thread_);
     direction_ = direction;
   }
 
@@ -316,21 +316,30 @@ class RtpTransceiver : public RtpTransceiverInterface {
   // According to JSEP rules for SetRemoteDescription, RtpTransceivers can be
   // reused only if they were added by AddTrack.
   void set_created_by_addtrack(bool created_by_addtrack) {
+    RTC_DCHECK_RUN_ON(thread_);
     created_by_addtrack_ = created_by_addtrack;
   }
   // If AddTrack has been called then transceiver can't be removed during
   // rollback.
   void set_reused_for_addtrack(bool reused_for_addtrack) {
+    RTC_DCHECK_RUN_ON(thread_);
     reused_for_addtrack_ = reused_for_addtrack;
   }
 
-  bool created_by_addtrack() const { return created_by_addtrack_; }
+  bool created_by_addtrack() const {
+    RTC_DCHECK_RUN_ON(thread_);
+    return created_by_addtrack_;
+  }
 
-  bool reused_for_addtrack() const { return reused_for_addtrack_; }
+  bool reused_for_addtrack() const {
+    RTC_DCHECK_RUN_ON(thread_);
+    return reused_for_addtrack_;
+  }
 
   // Returns true if this transceiver has ever had the current direction set to
   // sendonly or sendrecv.
   bool has_ever_been_used_to_send() const {
+    RTC_DCHECK_RUN_ON(thread_);
     return has_ever_been_used_to_send_;
   }
 
@@ -341,10 +350,14 @@ class RtpTransceiver : public RtpTransceiverInterface {
   [[nodiscard]] absl_nullable absl::AnyInvocable<void() &&>
   GetStopTransceiverProcedure();
 
-  // Returns a task that stops the transceiver.
-  // The task must be executed on the network thread.
-  // This is used by SdpOfferAnswerHandler to batch network thread operations.
-  ScopedOperationsBatcher::BatchTaskWithFinalizer StopStandardAsync();
+  // Stops sending and receiving as the stop() method does, but without
+  // updating the negotiation-needed flag. Stops the receivers synchronously and
+  // returns a task that stops the senders. The returned task must be executed
+  // on the network thread. Must only be called if the transceiver isn't
+  // stopping. This is used by SdpOfferAnswerHandler to batch network thread
+  // operations.
+  [[nodiscard]] absl_nonnull absl::AnyInvocable<void() &&>
+  GetStopSendingAndReceiving();
 
   // RtpTransceiverInterface implementation.
   MediaType media_type() const override;
@@ -425,6 +438,7 @@ class RtpTransceiver : public RtpTransceiverInterface {
                                ScopedOperationsBatcher& batcher);
   void EnableChannel(bool enable);
 
+  // Returns the channel's send streams. Must be called on the network thread.
   const std::vector<StreamParams>& channel_local_streams() const;
   const std::vector<StreamParams>& channel_remote_streams() const;
   absl::string_view channel_transport_name() const;
@@ -476,11 +490,6 @@ class RtpTransceiver : public RtpTransceiverInterface {
   void ClearRtpTransportState() RTC_RUN_ON(context()->network_thread());
   void SetRtpTransportState(RtpTransportInternal* transport)
       RTC_RUN_ON(context()->network_thread());
-
-  // Stops the receivers synchronously and returns a task that stops the
-  // senders. The returned task must be executed on the network thread.
-  [[nodiscard]] absl_nonnull absl::AnyInvocable<void() &&>
-  GetStopSendingAndReceiving();
 
   void SetMediaChannels(MediaSendChannelInterface* send,
                         MediaReceiveChannelInterface* receive)
@@ -538,8 +547,10 @@ class RtpTransceiver : public RtpTransceiverInterface {
   TaskQueueBase* const thread_;
   const bool unified_plan_;
   const MediaType media_type_;
-  scoped_refptr<PendingTaskSafetyFlag> signaling_thread_safety_;
-  scoped_refptr<PendingTaskSafetyFlag> network_thread_safety_;
+  scoped_refptr<PendingTaskSafetyFlag> signaling_thread_safety_
+      RTC_GUARDED_BY(thread_);
+  scoped_refptr<PendingTaskSafetyFlag> network_thread_safety_
+      RTC_GUARDED_BY(thread_);
   std::vector<scoped_refptr<RtpSenderProxyWithInternal<RtpSenderInternal>>>
       senders_;
   std::vector<scoped_refptr<RtpReceiverProxyWithInternal<RtpReceiverInternal>>>
@@ -547,17 +558,19 @@ class RtpTransceiver : public RtpTransceiverInterface {
 
   bool stopped_ RTC_GUARDED_BY(thread_) = false;
   bool stopping_ RTC_GUARDED_BY(thread_) = false;
-  RtpTransceiverDirection direction_ = RtpTransceiverDirection::kInactive;
-  std::optional<RtpTransceiverDirection> current_direction_;
-  std::optional<RtpTransceiverDirection> fired_direction_;
-  std::optional<bool> sframe_enabled_ RTC_GUARDED_BY(thread_) = std::nullopt;
-  std::optional<std::string> mid_;
-  std::optional<std::string> transport_name_ RTC_GUARDED_BY(thread_) =
-      std::nullopt;
-  std::optional<size_t> mline_index_;
-  bool created_by_addtrack_ = false;
-  bool reused_for_addtrack_ = false;
-  bool has_ever_been_used_to_send_ = false;
+  RtpTransceiverDirection direction_ RTC_GUARDED_BY(thread_) =
+      RtpTransceiverDirection::kInactive;
+  std::optional<RtpTransceiverDirection> current_direction_
+      RTC_GUARDED_BY(thread_);
+  std::optional<RtpTransceiverDirection> fired_direction_
+      RTC_GUARDED_BY(thread_);
+  std::optional<bool> sframe_enabled_ RTC_GUARDED_BY(thread_);
+  std::optional<std::string> mid_ RTC_GUARDED_BY(thread_);
+  std::optional<std::string> transport_name_ RTC_GUARDED_BY(thread_);
+  std::optional<size_t> mline_index_ RTC_GUARDED_BY(thread_);
+  bool created_by_addtrack_ RTC_GUARDED_BY(thread_) = false;
+  bool reused_for_addtrack_ RTC_GUARDED_BY(thread_) = false;
+  bool has_ever_been_used_to_send_ RTC_GUARDED_BY(thread_) = false;
   bool receptive_ RTC_GUARDED_BY(thread_) = false;
   bool receptive_n_ RTC_GUARDED_BY(context()->network_thread()) = false;
   bool packet_notified_after_receptive_
@@ -573,10 +586,13 @@ class RtpTransceiver : public RtpTransceiverInterface {
   CodecLookupHelper* const codec_lookup_helper_;
   LegacyStatsCollectorInterface* const legacy_stats_;
   RtpSenderBase::SetStreamsObserver* const set_streams_observer_ = nullptr;
-  std::vector<RtpCodecCapability> codec_preferences_;
-  std::vector<RtpCodecCapability> sendrecv_codec_preferences_;
-  std::vector<RtpCodecCapability> sendonly_codec_preferences_;
-  std::vector<RtpCodecCapability> recvonly_codec_preferences_;
+  std::vector<RtpCodecCapability> codec_preferences_ RTC_GUARDED_BY(thread_);
+  std::vector<RtpCodecCapability> sendrecv_codec_preferences_
+      RTC_GUARDED_BY(thread_);
+  std::vector<RtpCodecCapability> sendonly_codec_preferences_
+      RTC_GUARDED_BY(thread_);
+  std::vector<RtpCodecCapability> recvonly_codec_preferences_
+      RTC_GUARDED_BY(thread_);
   std::vector<RtpHeaderExtensionCapability> header_extensions_to_negotiate_
       RTC_GUARDED_BY(thread_);
   std::vector<RtpHeaderExtensionCapability> header_extensions_for_rollback_
@@ -587,7 +603,7 @@ class RtpTransceiver : public RtpTransceiverInterface {
   // PushdownMediaDescription().
   RtpHeaderExtensions negotiated_header_extensions_ RTC_GUARDED_BY(thread_);
 
-  absl::AnyInvocable<void()> on_negotiation_needed_;
+  absl::AnyInvocable<void()> on_negotiation_needed_ RTC_GUARDED_BY(thread_);
   std::unique_ptr<MediaSendChannelInterface> owned_send_channel_;
   std::unique_ptr<MediaReceiveChannelInterface> owned_receive_channel_;
   const AudioOptions audio_options_;

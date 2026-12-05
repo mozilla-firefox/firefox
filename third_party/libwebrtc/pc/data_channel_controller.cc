@@ -305,10 +305,11 @@ void DataChannelController::TeardownDataChannelTransport_n(RTCError error) {
 void DataChannelController::OnTransportChanged(
     DataChannelTransportInterface* new_data_channel_transport) {
   RTC_DCHECK_RUN_ON(network_thread());
-  if (data_channel_transport_ &&
-      data_channel_transport_ != new_data_channel_transport) {
+  if (data_channel_transport_ != new_data_channel_transport) {
     // Changed which data channel transport is used for `sctp_mid_` (eg. now
-    // it's bundled).
+    // it's bundled), or the transport was created again after a rollback
+    // removed it. The data channel transport for a mid is only set up once,
+    // so this is where it gets the new transport.
     set_data_channel_transport(new_data_channel_transport);
   }
 }
@@ -372,8 +373,13 @@ void DataChannelController::OnDataChannelOpenMessage(
   if (auto* tracer = pc_->tracer()) {
     tracer->OnDataChannel(*proxy, id);
   }
-  pc_->RunWithObserver([&](auto observer) { observer->OnDataChannel(proxy); });
+  // Noted before the callback, which may close the PeerConnection and thereby
+  // report the usage pattern.
   pc_->NoteDataAddedEvent();
+  if (!pc_->RunWithObserver(
+          [&](auto observer) { observer->OnDataChannel(proxy); })) {
+    return;
+  }
 
   if (ready_to_send) {
     channel->PostOnTransportReady();
@@ -430,7 +436,7 @@ RTCError DataChannelController::ReserveOrAllocateSid(
 RTCErrorOr<scoped_refptr<SctpDataChannel>>
 DataChannelController::CreateDataChannel(absl::string_view label,
                                          InternalDataChannelInit& config) {
-  std::optional<StreamId> sid = std::nullopt;
+  std::optional<StreamId> sid;
   if (config.id != -1) {
     if (config.id < 0 || config.id > kMaxSctpSid) {
       return RTCError(RTCErrorType::INVALID_RANGE, "StreamId out of range.");

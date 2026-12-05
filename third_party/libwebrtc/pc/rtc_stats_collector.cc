@@ -398,7 +398,8 @@ void SetInboundRTPStreamStatsFromMediaReceiverInfo(
     const MediaReceiverInfo& media_receiver_info,
     RTCInboundRtpStreamStats* inbound_stats) {
   RTC_DCHECK(inbound_stats);
-  inbound_stats->ssrc = media_receiver_info.ssrc();
+  RTC_DCHECK(media_receiver_info.connected());
+  inbound_stats->ssrc = *media_receiver_info.ssrc();
   inbound_stats->packets_received =
       static_cast<uint32_t>(media_receiver_info.packets_received);
   inbound_stats->packets_received_with_ect1 =
@@ -468,7 +469,7 @@ std::unique_ptr<RTCInboundRtpStreamStats> CreateInboundAudioStreamStats(
     RTCStatsReport* report) {
   auto inbound_audio = std::make_unique<RTCInboundRtpStreamStats>(
       /*id=*/RTCInboundRtpStreamStatsIDFromSSRC(transport_id, MediaType::AUDIO,
-                                                voice_receiver_info.ssrc()),
+                                                *voice_receiver_info.ssrc()),
       timestamp);
   SetInboundRTPStreamStatsFromMediaReceiverInfo(voice_receiver_info,
                                                 inbound_audio.get());
@@ -568,14 +569,15 @@ CreateRemoteOutboundMediaStreamStats(
   RTC_DCHECK_GT(media_receiver_info.sender_reports_reports_count, 0);
 
   // Create.
+  RTC_DCHECK(media_receiver_info.connected());
   auto stats = std::make_unique<RTCRemoteOutboundRtpStreamStats>(
       /*id=*/RTCRemoteOutboundRTPStreamStatsIDFromSSRC(
-          media_type, media_receiver_info.ssrc()),
+          media_type, *media_receiver_info.ssrc()),
       *last_sender_report_timestamp);
 
   // Populate.
   // - RTCRtpStreamStats.
-  stats->ssrc = media_receiver_info.ssrc();
+  stats->ssrc = *media_receiver_info.ssrc();
   stats->kind = MediaTypeToString(media_type);
   stats->transport_id = transport_id;
   if (inbound_audio_stats.codec_id.has_value()) {
@@ -615,7 +617,7 @@ CreateInboundRTPStreamStatsFromVideoReceiverInfo(
     RTCStatsReport* report) {
   auto inbound_video = std::make_unique<RTCInboundRtpStreamStats>(
       RTCInboundRtpStreamStatsIDFromSSRC(transport_id, MediaType::VIDEO,
-                                         video_receiver_info.ssrc()),
+                                         *video_receiver_info.ssrc()),
       timestamp);
   SetInboundRTPStreamStatsFromMediaReceiverInfo(video_receiver_info,
                                                 inbound_video.get());
@@ -735,7 +737,8 @@ void SetOutboundRTPStreamStatsFromMediaSenderInfo(
     const MediaSenderInfo& media_sender_info,
     RTCOutboundRtpStreamStats* outbound_stats) {
   RTC_DCHECK(outbound_stats);
-  outbound_stats->ssrc = media_sender_info.ssrc();
+  RTC_DCHECK(media_sender_info.connected());
+  outbound_stats->ssrc = *media_sender_info.ssrc();
   outbound_stats->packets_sent =
       static_cast<uint32_t>(media_sender_info.packets_sent);
   outbound_stats->total_packet_send_delay =
@@ -766,7 +769,7 @@ CreateOutboundRTPStreamStatsFromVoiceSenderInfo(
     RTCStatsReport* report) {
   auto outbound_audio = std::make_unique<RTCOutboundRtpStreamStats>(
       RTCOutboundRtpStreamStatsIDFromSSRC(transport_id, MediaType::AUDIO,
-                                          voice_sender_info.ssrc()),
+                                          *voice_sender_info.ssrc()),
       timestamp);
   SetOutboundRTPStreamStatsFromMediaSenderInfo(voice_sender_info,
                                                outbound_audio.get());
@@ -801,7 +804,7 @@ CreateOutboundRTPStreamStatsFromVideoSenderInfo(
     RTCStatsReport* report) {
   auto outbound_video = std::make_unique<RTCOutboundRtpStreamStats>(
       RTCOutboundRtpStreamStatsIDFromSSRC(transport_id, MediaType::VIDEO,
-                                          video_sender_info.ssrc()),
+                                          *video_sender_info.ssrc()),
       timestamp);
   SetOutboundRTPStreamStatsFromMediaSenderInfo(video_sender_info,
                                                outbound_video.get());
@@ -891,7 +894,7 @@ CreateOutboundRTPStreamStatsFromVideoSenderInfo(
   for (const auto& ssrc_group : video_sender_info.ssrc_groups) {
     if (ssrc_group.semantics == kFidSsrcGroupSemantics &&
         ssrc_group.ssrcs.size() == 2 &&
-        video_sender_info.ssrc() == ssrc_group.ssrcs[0]) {
+        *video_sender_info.ssrc() == ssrc_group.ssrcs[0]) {
       outbound_video->rtx_ssrc = ssrc_group.ssrcs[1];
     }
   }
@@ -1121,15 +1124,30 @@ void AddChannelStats(StatsMap& stats_map, typename StatsMap::key_type channel) {
 }  // namespace
 
 scoped_refptr<RTCStatsReport> RTCStatsCollector::CreateReportFilteredBySelector(
-    bool filter_by_sender_selector,
+    bool is_unified_plan,
+    const std::optional<std::string>& mid,
     scoped_refptr<const RTCStatsReport> report,
     scoped_refptr<RtpSenderInternal> sender_selector,
     scoped_refptr<RtpReceiverInternal> receiver_selector) {
   std::vector<std::string> rtpstream_ids;
-  if (filter_by_sender_selector) {
-    // Filter mode: RTCStatsCollector::RequestInfo::kSenderSelector
+  if (is_unified_plan) {
+    if (mid.has_value()) {
+      auto add_by_mid = [&](const auto& rtp_stream_stats) {
+        for (const auto* rtp_stream : rtp_stream_stats) {
+          if (rtp_stream->mid == mid) {
+            rtpstream_ids.push_back(rtp_stream->id());
+          }
+        }
+      };
+      if (sender_selector) {
+        add_by_mid(report->GetStatsOfType<RTCOutboundRtpStreamStats>());
+      } else if (receiver_selector) {
+        add_by_mid(report->GetStatsOfType<RTCInboundRtpStreamStats>());
+      }
+    }
+  } else {
+    // TODO: bugs.webrtc.org/467984837 - Remove when Plan B is removed.
     if (sender_selector) {
-      // Find outbound-rtp(s) of the sender using ssrc lookup.
       RtpParameters parameters =
           sender_selector->GetParametersInternal(/*with_all_layers=*/false);
       std::vector<RtpEncodingParameters>& encodings = parameters.encodings;
@@ -1145,11 +1163,7 @@ scoped_refptr<RTCStatsReport> RTCStatsCollector::CreateReportFilteredBySelector(
           rtpstream_ids.push_back(outbound_rtp->id());
         }
       }
-    }
-  } else {
-    // Filter mode: RTCStatsCollector::RequestInfo::kReceiverSelector
-    if (receiver_selector) {
-      // Find the inbound-rtp of the receiver using ssrc lookup.
+    } else if (receiver_selector) {
       std::optional<uint32_t> ssrc = receiver_selector->ssrc_s();
       if (ssrc.has_value()) {
         for (const auto* inbound_rtp :
@@ -1162,8 +1176,6 @@ scoped_refptr<RTCStatsReport> RTCStatsCollector::CreateReportFilteredBySelector(
       }
     }
   }
-  if (rtpstream_ids.empty())
-    return RTCStatsReport::Create(report->timestamp());
   return TakeReferencedStats(report->Copy(), rtpstream_ids);
 }
 
@@ -1307,6 +1319,24 @@ void RTCStatsCollector::GetStatsReportInternal(
     return;
   }
 
+  if (is_unified_plan_ &&
+      request.filter_mode() != RequestInfo::FilterMode::kAll) {
+    bool by_sender =
+        request.filter_mode() == RequestInfo::FilterMode::kSenderSelector;
+    std::optional<std::string> mid;
+    for (const auto& transceiver_proxy : pc_->GetTransceiversInternal()) {
+      RtpTransceiver* transceiver = transceiver_proxy->internal();
+      if (by_sender
+              ? transceiver->sender_internal() == request.sender_selector()
+              : transceiver->receiver_internal() ==
+                    request.receiver_selector()) {
+        mid = transceiver->mid();
+        break;
+      }
+    }
+    request.set_mid(std::move(mid));
+  }
+
   // "Now" using a monotonically increasing timer.
   int64_t cache_now_us = env_.clock().TimeInMicroseconds();
   if (cached_report_ &&
@@ -1316,8 +1346,9 @@ void RTCStatsCollector::GetStatsReportInternal(
     // reentrancy problems.
     signaling_thread_->PostTask(SafeTask(
         signaling_safety_,
-        [request = std::move(request), report = cached_report_]() mutable {
-          DeliverReport(request, report);
+        [is_unified_plan = is_unified_plan_, request = std::move(request),
+         report = cached_report_]() mutable {
+          DeliverReport(is_unified_plan, request, report);
         }));
     return;
   }
@@ -1518,30 +1549,29 @@ void RTCStatsCollector::OnNetworkReportReady(
     if (!signaling_safety->alive()) {
       break;
     }
-    DeliverReport(request, cached_report);
+    DeliverReport(is_unified_plan_, request, cached_report);
   }
 }
 
 void RTCStatsCollector::DeliverReport(
+    bool is_unified_plan,
     const RequestInfo& request,
     const scoped_refptr<const RTCStatsReport>& report) {
   if (request.filter_mode() == RequestInfo::FilterMode::kAll) {
     request.callback()->OnStatsDelivered(report);
   } else {
-    bool filter_by_sender_selector;
     scoped_refptr<RtpSenderInternal> sender_selector;
     scoped_refptr<RtpReceiverInternal> receiver_selector;
     if (request.filter_mode() == RequestInfo::FilterMode::kSenderSelector) {
-      filter_by_sender_selector = true;
       sender_selector = request.sender_selector();
     } else {
       RTC_DCHECK(request.filter_mode() ==
                  RequestInfo::FilterMode::kReceiverSelector);
-      filter_by_sender_selector = false;
       receiver_selector = request.receiver_selector();
     }
-    request.callback()->OnStatsDelivered(CreateReportFilteredBySelector(
-        filter_by_sender_selector, report, sender_selector, receiver_selector));
+    request.callback()->OnStatsDelivered(
+        CreateReportFilteredBySelector(is_unified_plan, request.mid(), report,
+                                       sender_selector, receiver_selector));
   }
 }
 
@@ -1903,7 +1933,7 @@ void RTCStatsCollector::ProduceAudioRTPStreamStats_s(
     AppendCallStats(call_stats, *inbound_audio);
     // TODO(hta): This lookup should look for the sender, not the track.
     auto track_id = stats.track_media_info_map->GetReceiverTrackIdBySsrc(
-        voice_receiver_info.ssrc(), MediaType::AUDIO);
+        *voice_receiver_info.ssrc(), MediaType::AUDIO);
     if (track_id.has_value()) {
       inbound_audio->track_identifier = *track_id;
     }
@@ -2021,7 +2051,7 @@ void RTCStatsCollector::ProduceVideoRTPStreamStats_s(
             video_receiver_info, timestamp, report);
     AppendCallStats(call_stats, *inbound_video);
     auto track_id = stats.track_media_info_map->GetReceiverTrackIdBySsrc(
-        video_receiver_info.ssrc(), MediaType::VIDEO);
+        *video_receiver_info.ssrc(), MediaType::VIDEO);
     if (track_id.has_value()) {
       inbound_video->track_identifier = *track_id;
     }
@@ -2204,6 +2234,8 @@ void RTCStatsCollector::ProduceTransportStats_s(
         channel_transport_stats->srtp_cipher =
             SrtpCryptoSuiteToName(channel_stats.srtp_crypto_suite);
       }
+      channel_transport_stats->ccfb_messages_sent =
+          call_stats.ccfb_messages_sent;
       channel_transport_stats->ccfb_messages_received =
           call_stats.ccfb_messages_received;
       report->AddStats(std::move(channel_transport_stats));

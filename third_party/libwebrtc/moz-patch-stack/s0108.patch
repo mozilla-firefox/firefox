@@ -11,7 +11,7 @@ Mercurial Revision: https://hg.mozilla.org/mozilla-central/rev/19164e58323d59c1f
  2 files changed, 8 insertions(+), 2 deletions(-)
 
 diff --git a/call/call.h b/call/call.h
-index fa46b22e28..6f93dad059 100644
+index 2ca0837bce..8d905e5f81 100644
 --- a/call/call.h
 +++ b/call/call.h
 @@ -27,6 +27,7 @@
@@ -22,9 +22,9 @@ index fa46b22e28..6f93dad059 100644
  #include "call/call_config.h"
  #include "call/flexfec_receive_stream.h"
  #include "call/packet_receiver.h"
-@@ -65,9 +66,9 @@ class Call {
-     int64_t rtt_ms = -1;
-     std::optional<int64_t> ccfb_messages_received = std::nullopt;
+@@ -66,9 +67,9 @@ class Call {
+     std::optional<int64_t> ccfb_messages_sent;
+     std::optional<int64_t> ccfb_messages_received;
      flat_map<uint32_t, SentCongestionControllerFeedbackStats>
 -        sent_ccfb_stats_per_ssrc;
 +      sent_ccfb_stats_per_ssrc;
@@ -35,7 +35,7 @@ index fa46b22e28..6f93dad059 100644
  
    static std::unique_ptr<Call> Create(CallConfig config);
 diff --git a/modules/desktop_capture/BUILD.gn b/modules/desktop_capture/BUILD.gn
-index 01dc19062f..39fa505569 100644
+index 94143912c2..f870a59055 100644
 --- a/modules/desktop_capture/BUILD.gn
 +++ b/modules/desktop_capture/BUILD.gn
 @@ -727,6 +727,11 @@ rtc_library("desktop_capture") {

@@ -32,7 +32,7 @@ index d577e73f06..6ee3365e10 100644
  
    virtual int32_t StopCapture() = 0;
 diff --git a/modules/video_capture/video_capture_impl.cc b/modules/video_capture/video_capture_impl.cc
-index 2c370ce78e..ed83ab6e57 100644
+index 257f7af4d8..86f3b72a13 100644
 --- a/modules/video_capture/video_capture_impl.cc
 +++ b/modules/video_capture/video_capture_impl.cc
 @@ -88,6 +88,7 @@ VideoCaptureImpl::VideoCaptureImpl(Clock* clock)
@@ -95,7 +95,7 @@ index 2c370ce78e..ed83ab6e57 100644
  
    return 0;
 diff --git a/modules/video_capture/video_capture_impl.h b/modules/video_capture/video_capture_impl.h
-index 6beeec359d..3ad11498b9 100644
+index 287d67cdba..0f23d8c37c 100644
 --- a/modules/video_capture/video_capture_impl.h
 +++ b/modules/video_capture/video_capture_impl.h
 @@ -65,10 +65,8 @@ class RTC_EXPORT VideoCaptureImpl : public VideoCaptureModule {
@@ -110,7 +110,7 @@ index 6beeec359d..3ad11498b9 100644
    int32_t SetCaptureRotation(VideoRotation rotation) override;
    bool SetApplyRotation(bool enable) override;
    bool GetApplyRotation() override;
-@@ -122,7 +120,7 @@ class RTC_EXPORT VideoCaptureImpl : public VideoCaptureModule {
+@@ -126,7 +124,7 @@ class RTC_EXPORT VideoCaptureImpl : public VideoCaptureModule {
    // last time the frame rate callback function was called.
    int64_t _lastFrameRateCallbackTimeNanos RTC_GUARDED_BY(capture_checker_);
  

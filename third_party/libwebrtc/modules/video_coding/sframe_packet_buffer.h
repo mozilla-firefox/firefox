@@ -51,15 +51,25 @@ class SFramePacketBuffer {
     // Buffer was full and had to be cleared. Caller should request a
     // keyframe. Any partially assembled state is discarded.
     kBufferCleared,
+    // The packet completed an S->E run that failed validation, so the frame
+    // was dropped.
+    kFrameDropped,
+  };
+
+  // A packet of an assembled frame.
+  struct Packet {
+    // The RTP packet, with its Sframe payload descriptor stripped.
+    std::unique_ptr<RtpPacketReceived> rtp_packet;
+    // As passed to InsertPacket().
+    int times_nacked = -1;
   };
 
   struct AssembledFrame {
     // Encryption granularity from the SFrame descriptor T bit.
     SframeEncryptionLevel encryption_level = SframeEncryptionLevel::kFrame;
 
-    // The RTP packets forming the validated S->E run, in sequence-number
-    // order.
-    std::vector<std::unique_ptr<RtpPacketReceived>> packets;
+    // The packets forming the validated S->E run, in sequence-number order.
+    std::vector<Packet> packets;
   };
 
   explicit SFramePacketBuffer(size_t buffer_size = 2048);
@@ -68,8 +78,10 @@ class SFramePacketBuffer {
   // Insert an SFrame-depacketized RTP packet (descriptor already parsed and
   // stripped).  If this packet completes an S->E run, returns an
   // AssembledFrame.  Otherwise returns an InsertResult status.
+  // `times_nacked` is returned with the packet in the AssembledFrame.
   std::variant<AssembledFrame, InsertResult> InsertPacket(
-      std::unique_ptr<SframeRtpPacketReceived> packet);
+      std::unique_ptr<SframeRtpPacketReceived> packet,
+      int times_nacked);
 
   // Discard all packets up to and including `seq_num`.
   void ClearTo(uint16_t seq_num);
@@ -80,7 +92,7 @@ class SFramePacketBuffer {
  private:
   // Check whether the newly inserted packet at `seq_num` completes an S->E
   // run. Walks backward from `seq_num` to find S=1, then forward to find E=1.
-  std::optional<AssembledFrame> FindFrame(int64_t seq_num);
+  std::variant<AssembledFrame, InsertResult> FindFrame(int64_t seq_num);
 
   // Walk backward from `seq_num` to find the S=1 packet (start of frame).
   std::optional<int64_t> FindFrameStart(int64_t seq_num);
@@ -114,8 +126,13 @@ class SFramePacketBuffer {
     return static_cast<size_t>(seq_num) % buffer_.size();
   }
 
+  struct BufferedPacket {
+    std::unique_ptr<SframeRtpPacketReceived> packet;
+    int times_nacked = -1;
+  };
+
   // Circular buffer indexed by ToIdx(unwrapped_seq_num).
-  std::vector<std::unique_ptr<SframeRtpPacketReceived>> buffer_;
+  std::vector<BufferedPacket> buffer_;
 
   std::optional<int64_t> first_seq_num_;
 

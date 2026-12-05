@@ -31,6 +31,7 @@
 #include "api/rtp_headers.h"
 #include "api/rtp_parameters.h"
 #include "api/scoped_refptr.h"
+#include "api/task_queue/task_queue_base.h"
 #include "api/test/mock_frame_transformer.h"
 #include "api/test/network_emulation/network_emulation_interfaces.h"
 #include "api/transport/bitrate_settings.h"
@@ -300,6 +301,7 @@ class RtpVideoSenderTestFixture {
 
   RtpVideoSender* router() { return router_.get(); }
   MockTransport& transport() { return transport_; }
+  TaskQueueBase* network_queue() { return time_controller_.GetMainThread(); }
   void AdvanceTime(TimeDelta delta) { time_controller_.AdvanceTime(delta); }
 
   void SetSending(bool sending) { router_->SetSending(sending); }
@@ -989,10 +991,9 @@ TEST(RtpVideoSenderTest,
   EXPECT_THAT(delta_frame_dd.frame_dependencies.frame_diffs, ElementsAre(1));
 }
 
-// The encoder produces a key frame for a re-enabled layer right away, possibly
-// before the layer's RTP module has been activated on the transport queue. The
-// key frame must not be dropped.
-TEST(RtpVideoSenderTest, SendsKeyFrameOfReEnabledLayerBeforeModuleIsActivated) {
+// The encoder produces a key frame for a re-enabled layer right away. The key
+// frame must not be dropped.
+TEST(RtpVideoSenderTest, SendsKeyFrameOfReEnabledLayer) {
   RtpVideoSenderTestFixture test({kSsrc1, kSsrc2}, {kRtxSsrc1, kRtxSsrc2},
                                  kPayloadType, {});
   test.SetSending(true);
@@ -1024,8 +1025,7 @@ TEST(RtpVideoSenderTest, SendsKeyFrameOfReEnabledLayerBeforeModuleIsActivated) {
       {.active_spatial_layers = {{.rtp_stream_index = 0}}});
   test.AdvanceTime(TimeDelta::Zero());
 
-  // Re-enable layer 1 and deliver its key frame before the task that activates
-  // the RTP module has run.
+  // Re-enable layer 1 and deliver its key frame right away.
   test.router()->OnVideoLayersAllocationUpdated(
       {.active_spatial_layers = {{.rtp_stream_index = 0},
                                  {.rtp_stream_index = 1}}});
@@ -1560,6 +1560,99 @@ TEST(RtpVideoSenderTest, SimulcastSenderRegistersFrameTransformers) {
   EXPECT_CALL(*transformer, UnregisterTransformedFrameSinkCallback(kSsrc2));
 }
 
+namespace {
+
+class QueueRecordingEncodedImageBuffer : public EncodedImageBufferInterface {
+ public:
+  explicit QueueRecordingEncodedImageBuffer(TaskQueueBase** last_queue)
+      : last_queue_(last_queue) {}
+
+  const uint8_t* data() const override {
+    *last_queue_ = TaskQueueBase::Current();
+    return &payload_;
+  }
+  size_t size() const override { return 1; }
+
+ private:
+  TaskQueueBase** const last_queue_;
+  const uint8_t payload_ = 'a';
+};
+
+}  // namespace
+
+TEST(RtpVideoSenderTest, SendsTransformedFramesOnTransportQueue) {
+  auto transformer = make_ref_counted<NiceMock<MockFrameTransformer>>();
+  scoped_refptr<TransformedFrameCallback> callback;
+  EXPECT_CALL(*transformer, RegisterTransformedFrameSinkCallback(_, kSsrc1))
+      .WillOnce(SaveArg<0>(&callback));
+  std::unique_ptr<TransformableFrameInterface> transformed_frame;
+  EXPECT_CALL(*transformer, Transform)
+      .WillOnce([&](std::unique_ptr<TransformableFrameInterface> frame) {
+        transformed_frame = std::move(frame);
+      });
+
+  RtpVideoSenderTestFixture test({kSsrc1}, {}, kPayloadType, {},
+                                 /*frame_count_observer=*/nullptr, transformer);
+  ASSERT_THAT(callback, NotNull());
+  test.SetSending(true);
+  EXPECT_CALL(test.transport(), SendRtp).WillOnce(Return(true));
+
+  TaskQueueBase* send_queue = nullptr;
+  EncodedImage encoded_image;
+  encoded_image.set_frame_type(VideoFrameType::kVideoFrameKey);
+  encoded_image.SetEncodedData(
+      make_ref_counted<QueueRecordingEncodedImageBuffer>(&send_queue));
+  EXPECT_EQ(test.router()->OnEncodedImage(encoded_image, nullptr).error,
+            EncodedImageCallback::Result::OK);
+  ASSERT_THAT(transformed_frame, NotNull());
+  EXPECT_THAT(send_queue, IsNull());
+
+  callback->OnTransformedFrame(std::move(transformed_frame));
+  test.AdvanceTime(TimeDelta::Millis(33));
+  EXPECT_EQ(send_queue, test.network_queue());
+
+  EXPECT_CALL(*transformer, UnregisterTransformedFrameSinkCallback(kSsrc1))
+      .WillOnce([&] { callback = nullptr; });
+}
+
+TEST(RtpVideoSenderTest,
+     SendQueueKillSwitchSendsTransformedFramesOnSeparateQueue) {
+  auto transformer = make_ref_counted<NiceMock<MockFrameTransformer>>();
+  scoped_refptr<TransformedFrameCallback> callback;
+  EXPECT_CALL(*transformer, RegisterTransformedFrameSinkCallback(_, kSsrc1))
+      .WillOnce(SaveArg<0>(&callback));
+  std::unique_ptr<TransformableFrameInterface> transformed_frame;
+  EXPECT_CALL(*transformer, Transform)
+      .WillOnce([&](std::unique_ptr<TransformableFrameInterface> frame) {
+        transformed_frame = std::move(frame);
+      });
+
+  RtpVideoSenderTestFixture test(
+      {kSsrc1}, {}, kPayloadType, {}, /*frame_count_observer=*/nullptr,
+      transformer, "WebRTC-Video-FrameTransformer-SendQueue/Disabled/");
+  ASSERT_THAT(callback, NotNull());
+  test.SetSending(true);
+  EXPECT_CALL(test.transport(), SendRtp).WillOnce(Return(true));
+
+  TaskQueueBase* send_queue = nullptr;
+  EncodedImage encoded_image;
+  encoded_image.set_frame_type(VideoFrameType::kVideoFrameKey);
+  encoded_image.SetEncodedData(
+      make_ref_counted<QueueRecordingEncodedImageBuffer>(&send_queue));
+  EXPECT_EQ(test.router()->OnEncodedImage(encoded_image, nullptr).error,
+            EncodedImageCallback::Result::OK);
+  ASSERT_THAT(transformed_frame, NotNull());
+  EXPECT_THAT(send_queue, IsNull());
+
+  callback->OnTransformedFrame(std::move(transformed_frame));
+  test.AdvanceTime(TimeDelta::Millis(33));
+  EXPECT_THAT(send_queue, NotNull());
+  EXPECT_NE(send_queue, test.network_queue());
+
+  EXPECT_CALL(*transformer, UnregisterTransformedFrameSinkCallback(kSsrc1))
+      .WillOnce([&] { callback = nullptr; });
+}
+
 TEST(RtpVideoSenderTest, ReportsZeroBitratesBeforeFirstBitrateUpdate) {
   RtpVideoSenderTestFixture test({kSsrc1}, {}, kPayloadType, {});
   EXPECT_EQ(test.router()->GetPayloadBitrateBps(), 0u);
@@ -1627,16 +1720,14 @@ TEST(RtpVideoSenderTest, ReservesBitrateForFecOnlyWhenAllowed) {
   test.router()->OnBitrateUpdated(update, /*framerate=*/30);
   EXPECT_EQ(test.router()->GetPayloadBitrateBps(), kRateWithFecBps);
 
-  // SetFecAllowed() may be called on any thread. The value applies to bitrate
-  // updates once it has been handed to the transport queue.
+  // SetFecAllowed() runs on the network queue and applies to subsequent
+  // bitrate updates.
   test.router()->SetFecAllowed(false);
-  test.AdvanceTime(TimeDelta::Zero());
   test.router()->OnBitrateUpdated(update, /*framerate=*/30);
   EXPECT_GT(payload_bitrate_bps, kRateWithFecBps);
   EXPECT_EQ(test.router()->GetPayloadBitrateBps(), payload_bitrate_bps);
 
   test.router()->SetFecAllowed(true);
-  test.AdvanceTime(TimeDelta::Zero());
   test.router()->OnBitrateUpdated(update, /*framerate=*/30);
   EXPECT_EQ(test.router()->GetPayloadBitrateBps(), kRateWithFecBps);
 }
@@ -1799,7 +1890,7 @@ TEST(RtpVideoSenderTest,
   EXPECT_NE(sent_packets[0].Timestamp(), first_frame_timestamp);
 }
 
-TEST(RtpVideoSenderTest, PostTaskRaceDoesNotLeadToDanglingPointer) {
+TEST(RtpVideoSenderTest, AllocationUpdateWhenInactiveDoesNotReRegisterSender) {
   NiceMock<MockTransport> transport;
   NiceMock<MockRtcpIntraFrameObserver> encoder_feedback;
 
@@ -1837,19 +1928,17 @@ TEST(RtpVideoSenderTest, PostTaskRaceDoesNotLeadToDanglingPointer) {
   EXPECT_TRUE(
       transport_controller.packet_router()->SsrcOfFirstSender().has_value());
 
-  // Trigger race:
-  // 1. OnVideoLayersAllocationUpdated posts a task to re-register modules
-  // because it sees active_ is true.
+  // 1. Set active_ to false.
+  router->SetSending(false);
+
+  // 2. An allocation update arrives afterwards, e.g. one that
+  // VideoSendStreamImpl posted to the network queue before the sender was
+  // stopped. It must not re-register the module because active_ is now false.
   VideoLayersAllocation allocation;
   allocation.active_spatial_layers.push_back({.rtp_stream_index = 0});
   router->OnVideoLayersAllocationUpdated(allocation);
 
-  // 2. Immediately set active_ to false. This happens BEFORE the posted task
-  // runs.
-  router->SetSending(false);
-
-  // 3. Let the posted task run. With the fix, it should return early and not
-  // re-register the module because active_ is now false.
+  // 3. Let any posted tasks run.
   time_controller.AdvanceTime(TimeDelta::Zero());
 
   // 4. Verify that PacketRouter does NOT have a sender.
@@ -1862,6 +1951,71 @@ TEST(RtpVideoSenderTest, PostTaskRaceDoesNotLeadToDanglingPointer) {
   // 6. Verify that PacketRouter still does not have a sender.
   EXPECT_FALSE(
       transport_controller.packet_router()->SsrcOfFirstSender().has_value());
+}
+
+TEST(RtpVideoSenderTest, FrameIdMatchesRtpTimestampOffset) {
+  constexpr uint8_t kPayload = 'a';
+  EncodedImage encoded_image;
+  encoded_image.SetRtpTimestamp(100);
+  encoded_image.capture_time_ms_ = 2;
+  encoded_image.set_frame_type(VideoFrameType::kVideoFrameKey);
+  encoded_image.SetEncodedData(EncodedImageBuffer::Create(&kPayload, 1));
+  encoded_image.SetSimulcastIndex(0);
+
+  RtpVideoSenderTestFixture test({kSsrc1, kSsrc2}, {kRtxSsrc1, kRtxSsrc2},
+                                 kPayloadType, {});
+  test.SetSending(true);
+
+  auto offsets = test.router()->GetRtpTimestampOffsets();
+  ASSERT_EQ(offsets.size(), 2u);
+
+  auto result = test.router()->OnEncodedImage(encoded_image, nullptr);
+  EXPECT_EQ(result.error, EncodedImageCallback::Result::OK);
+  EXPECT_EQ(result.frame_id, encoded_image.RtpTimestamp() + offsets[0]);
+
+  // Test non-zero simulcast index with a wrap-around RTP timestamp.
+  encoded_image.SetSimulcastIndex(1);
+  encoded_image.SetRtpTimestamp(0xFFFFFFFE);
+  result = test.router()->OnEncodedImage(encoded_image, nullptr);
+  EXPECT_EQ(result.error, EncodedImageCallback::Result::OK);
+  EXPECT_EQ(result.frame_id, encoded_image.RtpTimestamp() + offsets[1]);
+}
+
+TEST(RtpVideoSenderTest, FlexfecSsrcZeroCreatesFecGeneratorAndTracksRtpState) {
+  GlobalSimulatedTimeController time_controller(Timestamp::Millis(1000000));
+  Environment env = CreateTestEnvironment({.time = &time_controller});
+  NiceMock<MockTransport> transport;
+  VideoSendStream::Config config = CreateVideoSendStreamConfig(
+      &transport, {kSsrc1}, {kRtxSsrc1}, kPayloadType, {}, {});
+  config.rtp.flexfec.payload_type = 118;
+  config.rtp.flexfec.ssrc = 0;
+  config.rtp.flexfec.protected_media_ssrcs = {kSsrc1};
+  EXPECT_TRUE(config.rtp.IsFlexfecSsrc(0));
+
+  BitrateConstraints bitrate_config = GetBitrateConfig();
+  RtpTransportControllerSend transport_controller(
+      RtpTransportConfig{.env = env,
+                         .bitrate_config = bitrate_config,
+                         .network_thread = time_controller.GetMainThread()});
+  transport_controller.EnsureStarted();
+  SendStatisticsProxy stats_proxy(
+      env, config, VideoEncoderConfig::ContentType::kRealtimeVideo);
+  MockRtcpIntraFrameObserver encoder_feedback;
+  std::map<uint32_t, RtpState> suspended_ssrcs;
+  std::map<uint32_t, RtpPayloadState> suspended_payload_states;
+
+  RtpVideoSender router(
+      env, time_controller.GetMainThread(), suspended_ssrcs,
+      suspended_payload_states, config.rtp, config.rtcp_report_interval_ms,
+      &transport,
+      CreateObservers(&encoder_feedback, &stats_proxy, &stats_proxy,
+                      &stats_proxy, nullptr, &stats_proxy),
+      &transport_controller, std::make_unique<FecControllerDefault>(env),
+      nullptr, CryptoOptions{}, nullptr);
+
+  std::map<uint32_t, RtpState> states = router.GetRtpStates();
+  EXPECT_TRUE(states.contains(kSsrc1));
+  EXPECT_TRUE(states.contains(0u));
 }
 
 }  // namespace webrtc

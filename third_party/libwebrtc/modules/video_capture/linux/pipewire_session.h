@@ -16,6 +16,7 @@
 #include <spa/utils/dict.h>
 #include <spa/utils/hook.h>
 
+#include <atomic>
 #include <cstdint>
 #include <deque>
 #include <memory>
@@ -23,7 +24,9 @@
 #include <vector>
 
 #include "api/ref_counted_base.h"
+#include "api/scoped_refptr.h"
 #include "modules/portal/pipewire_utils.h"
+#include "modules/portal/portal_guard.h"
 #include "modules/portal/portal_request_response.h"
 #include "modules/video_capture/linux/camera_portal.h"
 #include "modules/video_capture/video_capture_defines.h"
@@ -51,18 +54,27 @@ class PipeWireNode {
       std::unique_ptr<PipeWireNode, PipeWireNode::PipeWireNodeDeleter>;
   static PipeWireNodePtr Create(PipeWireSession* session,
                                 uint32_t id,
+                                const std::string& object_serial,
                                 const spa_dict* props);
 
   uint32_t id() const { return id_; }
+  const std::string& object_serial() const { return object_serial_; }
   const std::string& display_name() const { return display_name_; }
   const std::string& unique_id() const { return unique_id_; }
-  const std::string& model_id() const { return model_id_; }
-  const std::vector<VideoCaptureCapability>& capabilities() const {
+  std::string model_id() const {
+    webrtc::MutexLock lock(&lock_);
+    return model_id_;
+  }
+  std::vector<VideoCaptureCapability> capabilities() const {
+    webrtc::MutexLock lock(&lock_);
     return capabilities_;
   }
 
  protected:
-  PipeWireNode(PipeWireSession* session, uint32_t id, const spa_dict* props);
+  PipeWireNode(PipeWireSession* session,
+               uint32_t id,
+               const std::string& object_serial,
+               const spa_dict* props);
 
  private:
   static void OnNodeInfo(void* data, const pw_node_info* info);
@@ -80,12 +92,15 @@ class PipeWireNode {
   struct spa_hook proxy_listener_;
   PipeWireSession* session_;
   uint32_t id_;
+  std::string object_serial_;
   std::string display_name_;
   std::string unique_id_;
-  std::string model_id_;
+  // The PipeWire thread changes these while other threads read them.
+  mutable webrtc::Mutex lock_;
+  std::string model_id_ RTC_GUARDED_BY(&lock_);
   struct pw_node_info* info_ = nullptr;
   int sync_seq_ = 0;
-  std::vector<VideoCaptureCapability> capabilities_;
+  std::vector<VideoCaptureCapability> capabilities_ RTC_GUARDED_BY(&lock_);
   std::vector<VideoCaptureCapability> pending_capabilities_;
 };
 
@@ -123,9 +138,17 @@ class PipeWireSession : public webrtc::RefCountedNonVirtual<PipeWireSession> {
   // or false otherwise, when it was not previously registered.
   bool DeRegisterDeviceInfo(DeviceInfoPipeWire* device_info);
 
-  const std::deque<PipeWireNode::PipeWireNodePtr>& nodes() const {
+  webrtc::Mutex& nodes_lock() RTC_LOCK_RETURNED(&nodes_lock_) {
+    return nodes_lock_;
+  }
+  const std::deque<PipeWireNode::PipeWireNodePtr>& nodes() const
+      RTC_EXCLUSIVE_LOCKS_REQUIRED(&nodes_lock_) {
     return nodes_;
   }
+
+  // True once the connection to PipeWire is lost and the session cannot
+  // connect again, because its fd came from the application.
+  bool connection_lost() const { return connection_lost_; }
 
   friend class CameraPortalNotifier;
   friend class PipeWireNode;
@@ -134,6 +157,7 @@ class PipeWireSession : public webrtc::RefCountedNonVirtual<PipeWireSession> {
  private:
   void InitPipeWire(int fd);
   bool StartPipeWire(int fd);
+  bool ConnectPipeWire(int fd);
   void StopPipeWire();
   void PipeWireSync();
 
@@ -145,6 +169,16 @@ class PipeWireSession : public webrtc::RefCountedNonVirtual<PipeWireSession> {
                           int res,
                           const char* message);
   static void OnCoreDone(void* data, uint32_t id, int seq);
+
+  // Called on the PipeWire thread when the connection to PipeWire is lost.
+  void OnConnectionLost();
+  // A reconnect asks the camera portal for a new fd, like Init(), on
+  // portal_context_. ScheduleReconnect() can be called on any thread, the
+  // others run on that context.
+  void ScheduleReconnect(int delay_ms);
+  static gboolean OnReconnect(gpointer user_data);
+  void Reconnect();
+  void OnReconnectResult(xdg_portal::RequestResponse result, int fd);
 
   static void OnRegistryGlobal(void* data,
                                uint32_t id,
@@ -180,7 +214,37 @@ class PipeWireSession : public webrtc::RefCountedNonVirtual<PipeWireSession> {
 
   int sync_seq_ = 0;
 
-  std::deque<PipeWireNode::PipeWireNodePtr> nodes_;
+  // Only set when the session opened the camera portal itself: only the
+  // portal can give it a new fd for a lost connection. The portal answers on
+  // this context, the thread-default GLib main context of Init().
+  GMainContext* portal_context_ = nullptr;
+  // Tells reconnect attempts scheduled on portal_context_ that the session
+  // is gone.
+  scoped_refptr<PortalGuard> reconnect_guard_;
+  // Used on portal_context_. Set when the session asks the portal again;
+  // from then on, the portal results are for reconnects.
+  bool reconnecting_ = false;
+  // Delay before the next attempt after a failed one. The PipeWire thread
+  // resets it when PipeWire answers.
+  std::atomic<int> reconnect_delay_ms_ = 0;
+
+  // Set on the PipeWire thread, read on any thread.
+  std::atomic<bool> connection_lost_ = false;
+
+  // The PipeWire thread adds and removes nodes, while DeviceInfoPipeWire and
+  // VideoCaptureModulePipeWire read the list on other threads. Hold it while
+  // using a node from the list: removing a node deletes it. Do not hold it
+  // while calling out of the session, e.g. Finish(): the callback can list
+  // the cameras.
+  webrtc::Mutex nodes_lock_;
+  std::deque<PipeWireNode::PipeWireNodePtr> nodes_ RTC_GUARDED_BY(&nodes_lock_);
+  // Cameras found whose capabilities may not be known yet. They are not listed
+  // until OnCoreDone(), as a camera cannot be opened without its capabilities.
+  std::deque<PipeWireNode::PipeWireNodePtr> pending_nodes_
+      RTC_GUARDED_BY(&nodes_lock_);
+  // Counts the lost connections. When PipeWire comes back, it numbers its
+  // nodes anew, so a node id is only valid while this count stays the same.
+  int lost_connections_ RTC_GUARDED_BY(&nodes_lock_) = 0;
   std::unique_ptr<CameraPortal> portal_;
   std::unique_ptr<CameraPortalNotifier> portal_notifier_;
 };

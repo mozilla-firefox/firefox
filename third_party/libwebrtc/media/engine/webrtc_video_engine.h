@@ -64,6 +64,7 @@
 #include "media/base/media_engine.h"
 #include "media/base/stream_params.h"
 #include "modules/rtp_rtcp/source/rtp_packet_received.h"
+#include "modules/sframe/sframe_decryption_config.h"
 #include "modules/sframe/sframe_encryption_config.h"
 #include "rtc_base/checks.h"
 #include "rtc_base/network/sent_packet.h"
@@ -112,8 +113,11 @@ class WebRtcVideoEngine : public VideoEngineInterface {
       const CryptoOptions& crypto_options,
       VideoBitrateAllocatorFactory* video_bitrate_allocator_factory,
       VideoMediaSendChannelInterface::EncoderSwitchRequestCallback
-          video_encoder_switch_request_callback,
-      absl::AnyInvocable<void()> parameters_changed_callback) override;
+          video_encoder_switch_request_callback =
+              VideoMediaSendChannelInterface::
+                  DefaultEncoderSwitchRequestCallback,
+      absl::AnyInvocable<void()> parameters_changed_callback =
+          nullptr) override;
   std::unique_ptr<VideoMediaReceiveChannelInterface> CreateReceiveChannel(
       const Environment& env,
       Call* call,
@@ -187,7 +191,9 @@ class WebRtcVideoSendChannel : public MediaChannelUtil,
       VideoEncoderFactory* encoder_factory,
       VideoBitrateAllocatorFactory* bitrate_allocator_factory,
       VideoMediaSendChannelInterface::EncoderSwitchRequestCallback
-          video_encoder_switch_request_callback,
+          video_encoder_switch_request_callback =
+              VideoMediaSendChannelInterface::
+                  DefaultEncoderSwitchRequestCallback,
       absl::AnyInvocable<void()> parameters_changed_callback = nullptr);
   ~WebRtcVideoSendChannel() override;
 
@@ -512,7 +518,7 @@ class WebRtcVideoSendChannel : public MediaChannelUtil,
       RTC_GUARDED_BY(network_thread_);
 
   // Callback to intercept the encoder switch request.
-  VideoMediaSendChannelInterface::EncoderSwitchRequestCallback
+  const VideoMediaSendChannelInterface::EncoderSwitchRequestCallback
       encoder_switch_request_callback_;
 };
 
@@ -558,8 +564,6 @@ class WebRtcVideoReceiveChannel : public MediaChannelUtil,
   absl::AnyInvocable<void() &&> GetResetUnsignaledRecvStreamTask() override;
   std::optional<uint32_t> GetUnsignaledSsrc() const override;
   std::vector<uint32_t> GetUnsignaledSsrcs() const override;
-  void OnDemuxerCriteriaUpdatePending() override;
-  void OnDemuxerCriteriaUpdateComplete() override;
   bool SetSink(uint32_t ssrc, VideoSinkInterface<VideoFrame>* sink) override;
   void SetDefaultSink(VideoSinkInterface<VideoFrame>* sink) override;
   bool GetStats(VideoMediaReceiveInfo* info) override;
@@ -583,10 +587,12 @@ class WebRtcVideoReceiveChannel : public MediaChannelUtil,
   void ClearRecordableEncodedFrameCallback(uint32_t ssrc) override;
   void RequestRecvKeyFrame(uint32_t ssrc) override;
   void SetDepacketizerToDecoderFrameTransformer(
-      uint32_t ssrc,
+      std::optional<uint32_t> ssrc,
       scoped_refptr<FrameTransformerInterface> frame_transformer) override;
 
   void EnableSframe() override;
+  void SetSframeDecryptionConfig(
+      SframeDecryptionConfig sframe_decryption_config) override;
 
  private:
   class WebRtcVideoReceiveStream;
@@ -654,6 +660,7 @@ class WebRtcVideoReceiveChannel : public MediaChannelUtil,
 
     void SetFrameDecryptor(
         scoped_refptr<FrameDecryptorInterface> frame_decryptor);
+    void UpdateSframeOptions(const SframeReceiveOptions& options);
 
     bool SetBaseMinimumPlayoutDelayMs(int delay_ms);
 
@@ -750,23 +757,9 @@ class WebRtcVideoReceiveChannel : public MediaChannelUtil,
 
   const MediaConfig::Video video_config_;
 
-  // When the channel and demuxer get reconfigured, there is a window of time
-  // where we have to be prepared for packets arriving based on the old demuxer
-  // criteria because the streams live on the worker thread and the demuxer
-  // lives on the network thread. Because packets are posted from the network
-  // thread to the worker thread, they can still be in-flight when streams are
-  // reconfgured. This can happen when `demuxer_criteria_id_` and
-  // `demuxer_criteria_completed_id_` don't match. During this time, we do not
-  // want to create unsignalled receive streams and should instead drop the
-  // packets. E.g:
-  // * If RemoveRecvStream(old_ssrc) was recently called, there may be packets
-  //   in-flight for that ssrc. This happens when a receiver becomes inactive.
-  // * If we go from one to many m= sections, the demuxer may change from
-  //   forwarding all packets to only forwarding the configured ssrcs, so there
-  //   is a risk of receiving ssrcs for other, recently added m= sections.
-  uint32_t demuxer_criteria_id_ RTC_GUARDED_BY(thread_checker_) = 0;
-  uint32_t demuxer_criteria_completed_id_ RTC_GUARDED_BY(thread_checker_) = 0;
-  std::optional<int64_t> last_unsignalled_ssrc_creation_time_ms_
+  std::optional<Timestamp> last_unsignalled_ssrc_creation_time_
+      RTC_GUARDED_BY(thread_checker_);
+  std::optional<Timestamp> last_unsignalled_rtx_ssrc_update_time_
       RTC_GUARDED_BY(thread_checker_);
   std::set<uint32_t> receive_ssrcs_ RTC_GUARDED_BY(thread_checker_);
 

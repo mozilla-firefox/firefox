@@ -2684,7 +2684,8 @@ TEST_F(VideoConduitTest, TestRemoteRtxSsrc) {
   EXPECT_THAT(Call()->mVideoReceiveConfig->rtp.rtx_associated_payload_types,
               UnorderedElementsAre(Pair(121, 120)));
   EXPECT_EQ(Call()->mVideoReceiveConfig->rtp.remote_ssrc, 2U);
-  EXPECT_EQ(Call()->mVideoReceiveConfig->rtp.rtx_ssrc, 43U);
+  EXPECT_EQ(Call()->mVideoReceiveConfig->rtp.rtx_ssrc,
+            std::optional<uint32_t>(43U));
 
   // Bug 1956426 verify, if the recv codecs change but signaled SSRC has not,
   // that RTX is still configured.
@@ -2705,7 +2706,8 @@ TEST_F(VideoConduitTest, TestRemoteRtxSsrc) {
   EXPECT_THAT(Call()->mVideoReceiveConfig->rtp.rtx_associated_payload_types,
               UnorderedElementsAre(Pair(121, 120), Pair(97, 96)));
   EXPECT_EQ(Call()->mVideoReceiveConfig->rtp.remote_ssrc, 2U);
-  EXPECT_EQ(Call()->mVideoReceiveConfig->rtp.rtx_ssrc, 43U);
+  EXPECT_EQ(Call()->mVideoReceiveConfig->rtp.rtx_ssrc,
+            std::optional<uint32_t>(43U));
 
   // Verify, if there is no RTX PT, we will unset the SSRC.
   mControl.Update([&](auto& aControl) {
@@ -2723,7 +2725,7 @@ TEST_F(VideoConduitTest, TestRemoteRtxSsrc) {
   EXPECT_EQ(
       Call()->mVideoReceiveConfig->rtp.rtx_associated_payload_types.size(), 0U);
   EXPECT_EQ(Call()->mVideoReceiveConfig->rtp.remote_ssrc, 2U);
-  EXPECT_EQ(Call()->mVideoReceiveConfig->rtp.rtx_ssrc, 0U);
+  EXPECT_FALSE(Call()->mVideoReceiveConfig->rtp.rtx_ssrc.has_value());
 }
 
 TEST_F(VideoConduitTest, TestNetworkStateFollowsTransportReadiness) {

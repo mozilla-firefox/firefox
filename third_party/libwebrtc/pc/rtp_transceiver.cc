@@ -473,7 +473,6 @@ void RtpTransceiver::CreateChannel(
     CryptoOptions crypto_options,
     VideoBitrateAllocatorFactory* video_bitrate_allocator_factory,
     absl::AnyInvocable<RtpTransportInternal*() &&> transport_lookup,
-    ScopedOperationsBatcher& worker_tasks,
     ScopedOperationsBatcher& network_tasks) {
   RTC_DCHECK_RUN_ON(thread_);
   RTC_DCHECK(!channel_);
@@ -485,6 +484,14 @@ void RtpTransceiver::CreateChannel(
   if (!signaling_thread_safety_) {
     // This code path is hit during rollback.
     signaling_thread_safety_ = PendingTaskSafetyFlag::Create();
+    network_thread_safety_ = PendingTaskSafetyFlag::CreateAttachedToTaskQueue(
+        /*alive=*/true, context()->network_thread());
+    context()->network_thread()->PostTask(
+        SafeTask(network_thread_safety_, [this, receptive = receptive_]() {
+          RTC_DCHECK_RUN_ON(context()->network_thread());
+          receptive_n_ = receptive;
+          packet_notified_after_receptive_ = false;
+        }));
   } else {
     // Newly constructed.
     RTC_DCHECK(!signaling_thread_safety_->alive());
@@ -536,45 +543,25 @@ void RtpTransceiver::CreateChannel(
     needs_set_media_channels = true;
   }
 
-  auto construct_channel =
-      [this, srtp_required, crypto_options, callbacks = std::move(callbacks)](
-          std::unique_ptr<MediaSendChannelInterface> send,
-          std::unique_ptr<MediaReceiveChannelInterface> receive) mutable {
-        RTC_DCHECK_RUN_ON(thread_);
-        RTC_DCHECK(mid_.has_value());
-        channel_ = std::make_unique<BaseChannel>(
-            context()->network_thread(), context()->signaling_thread(),
-            std::move(send), std::move(receive), *mid_, media_type(),
-            srtp_required, crypto_options, context()->ssrc_generator(),
-            std::move(callbacks));
-        transport_name_ = std::nullopt;
-      };
-
-  if (needs_set_media_channels) {
-    worker_tasks.AddWithFinalizer(
-        [this, media_send_channel = std::move(media_send_channel),
-         media_receive_channel = std::move(media_receive_channel),
-         construct_channel = std::move(construct_channel)]() mutable
-            -> ScopedOperationsBatcher::BatchTaskResult {
-          RTC_DCHECK_RUN_ON(context()->network_thread());
-          SetMediaChannels(media_send_channel.get(),
-                           media_receive_channel.get());
-          return ScopedOperationsBatcher::FinalizerTask(
-              [send = std::move(media_send_channel),
-               recv = std::move(media_receive_channel),
-               construct_channel = std::move(construct_channel)]() mutable {
-                construct_channel(std::move(send), std::move(recv));
-              });
-        });
-  } else {
-    construct_channel(std::move(media_send_channel),
-                      std::move(media_receive_channel));
-  }
+  channel_ = std::make_unique<BaseChannel>(
+      context()->network_thread(), context()->signaling_thread(),
+      std::move(media_send_channel), std::move(media_receive_channel), *mid_,
+      media_type(), srtp_required, crypto_options, context()->ssrc_generator(),
+      std::move(callbacks));
+  transport_name_ = std::nullopt;
 
   network_tasks.AddWithFinalizer(
-      [this, transport_lookup = std::move(transport_lookup)]() mutable
+      [this, needs_set_media_channels,
+       transport_lookup = std::move(transport_lookup)]() mutable
           -> ScopedOperationsBatcher::BatchTaskResult {
         RTC_DCHECK_RUN_ON(context()->network_thread());
+        // The constructor already set the media channels it created on the
+        // senders and receivers. Media channels created by CreateChannel() are
+        // set here, before the channel is attached to its transport.
+        if (needs_set_media_channels) {
+          SetMediaChannels(channel_->media_send_channel(),
+                           channel_->media_receive_channel());
+        }
         auto result = InitializeOnNetworkThread(std::move(transport_lookup));
         if (!result.ok()) {
           return result.MoveError();
@@ -636,12 +623,8 @@ RTCError RtpTransceiver::SetChannelForTest(
   return err;
 }
 
-absl::AnyInvocable<void() &&> RtpTransceiver::GetClearChannelNetworkTask() {
+absl::AnyInvocable<void() &&> RtpTransceiver::GetTeardownChannelTask() {
   RTC_DCHECK_RUN_ON(thread_);
-  // GetClearChannelNetworkTask must be called before GetDeleteChannelWorkerTask
-  // since that's where we clear the `channel_` pointer. Perhaps we should
-  // combine these into one function to avoid an ordering mistake?
-
   if (!channel_) {
     RTC_DCHECK(!signaling_thread_safety_ || !signaling_thread_safety_->alive());
     return nullptr;
@@ -650,41 +633,16 @@ absl::AnyInvocable<void() &&> RtpTransceiver::GetClearChannelNetworkTask() {
   signaling_thread_safety_->SetNotAlive();
   signaling_thread_safety_ = nullptr;
 
-  ChannelInterface* channel = channel_.get();
-  return [this, channel, flag = network_thread_safety_] {
-    RTC_DCHECK_RUN_ON(context()->network_thread());
-    flag->SetNotAlive();
-    channel->SetRtpTransport(nullptr);
-    ClearRtpTransportState();
-  };
-}
-
-absl::AnyInvocable<void() &&> RtpTransceiver::GetDeleteChannelWorkerTask(
-    bool stop_senders) {
-  RTC_DCHECK_RUN_ON(thread_);
-  RTC_DCHECK(!signaling_thread_safety_ || !signaling_thread_safety_->alive())
-      << "GetClearChannelNetworkTask() must be called first";
-
-  if (!channel_) {
-    return nullptr;
-  }
-
-  std::vector<absl::AnyInvocable<void() &&>> stop_sender_actions;
-  if (stop_senders) {
-    stop_sender_actions = DetachAndGetStopTasksForSenders(senders_);
-  }
-
   transport_name_ = std::nullopt;
 
   // Ensure that channel_ is not reachable via the transceiver, but is deleted
   // only after clearing the references in senders_ and receivers_.
-  return [this, channel = std::move(channel_), senders = senders_,
-          receivers = receivers_,
-          stop_sender_actions = std::move(stop_sender_actions)]() mutable {
+  return [this, channel = std::move(channel_), flag = network_thread_safety_,
+          senders = senders_, receivers = receivers_]() mutable {
     RTC_DCHECK_RUN_ON(context()->network_thread());
-    for (auto& task : stop_sender_actions) {
-      std::move(task)();
-    }
+    flag->SetNotAlive();
+    channel->SetRtpTransport(nullptr);
+    ClearRtpTransportState();
     ClearMediaChannelReferences();
     channel.reset();
   };
@@ -696,19 +654,8 @@ void RtpTransceiver::ClearChannel() {
     return;
   }
 
-  absl::AnyInvocable<void() &&> network_task = GetClearChannelNetworkTask();
-  absl::AnyInvocable<void() &&> worker_task =
-      GetDeleteChannelWorkerTask(/*stop_senders=*/false);
-  if (network_task || worker_task) {
-    context()->network_thread()->BlockingCall([&] {
-      if (network_task) {
-        std::move(network_task)();
-      }
-      if (worker_task) {
-        std::move(worker_task)();
-      }
-    });
-  }
+  absl::AnyInvocable<void() &&> task = GetTeardownChannelTask();
+  context()->network_thread()->BlockingCall([&] { std::move(task)(); });
 }
 
 // RTC_RUN_ON(context()->network_thread());
@@ -723,6 +670,7 @@ void RtpTransceiver::SetMediaChannels(MediaSendChannelInterface* send,
 }
 VideoMediaSendChannelInterface::EncoderSwitchRequestCallback
 RtpTransceiver::GetEncoderSwitchRequestCallback() {
+  RTC_DCHECK_RUN_ON(thread_);
   if (media_type() != MediaType::VIDEO) {
     return nullptr;
   }
@@ -750,6 +698,7 @@ RtpTransceiver::GetEncoderSwitchRequestCallback() {
 }
 
 absl::AnyInvocable<void()> RtpTransceiver::GetParametersChangedCallback() {
+  RTC_DCHECK_RUN_ON(thread_);
   RTC_DCHECK(signaling_thread_safety_);
   return [this, signaling_safety = signaling_thread_safety_]() {
     thread_->PostTask(SafeTask(signaling_safety, [this]() {
@@ -865,6 +814,7 @@ MediaType RtpTransceiver::media_type() const {
 }
 
 std::optional<std::string> RtpTransceiver::mid() const {
+  RTC_DCHECK_RUN_ON(thread_);
   return mid_;
 }
 
@@ -930,6 +880,7 @@ scoped_refptr<RtpReceiverInterface> RtpTransceiver::receiver() const {
 }
 
 void RtpTransceiver::set_current_direction(RtpTransceiverDirection direction) {
+  RTC_DCHECK_RUN_ON(thread_);
   if (current_direction_ == direction)
     return;
   RTC_LOG(LS_INFO) << "Changing transceiver (MID=" << mid_.value_or("<not set>")
@@ -946,6 +897,7 @@ void RtpTransceiver::set_current_direction(RtpTransceiverDirection direction) {
 
 void RtpTransceiver::set_fired_direction(
     std::optional<RtpTransceiverDirection> direction) {
+  RTC_DCHECK_RUN_ON(thread_);
   fired_direction_ = direction;
 }
 
@@ -960,6 +912,7 @@ bool RtpTransceiver::stopping() const {
 }
 
 RtpTransceiverDirection RtpTransceiver::direction() const {
+  RTC_DCHECK_RUN_ON(thread_);
   if (unified_plan_ && stopping())
     return RtpTransceiverDirection::kStopped;
 
@@ -968,6 +921,7 @@ RtpTransceiverDirection RtpTransceiver::direction() const {
 
 RTCError RtpTransceiver::SetDirectionWithError(
     RtpTransceiverDirection new_direction) {
+  RTC_DCHECK_RUN_ON(thread_);
   if (unified_plan_ && stopping()) {
     return RTC_LOG_ERROR(RTCError::InvalidState()
                          << "Cannot set direction on a stopping transceiver.");
@@ -988,6 +942,7 @@ RTCError RtpTransceiver::SetDirectionWithError(
 
 std::optional<RtpTransceiverDirection> RtpTransceiver::current_direction()
     const {
+  RTC_DCHECK_RUN_ON(thread_);
   if (unified_plan_ && stopped())
     return RtpTransceiverDirection::kStopped;
 
@@ -995,6 +950,7 @@ std::optional<RtpTransceiverDirection> RtpTransceiver::current_direction()
 }
 
 std::optional<RtpTransceiverDirection> RtpTransceiver::fired_direction() const {
+  RTC_DCHECK_RUN_ON(thread_);
   return fired_direction_;
 }
 
@@ -1132,28 +1088,6 @@ RTCError RtpTransceiver::StopStandard() {
   return RTCError::OK();
 }
 
-ScopedOperationsBatcher::BatchTaskWithFinalizer
-RtpTransceiver::StopStandardAsync() {
-  RTC_DCHECK_RUN_ON(thread_);
-  RTC_DCHECK(unified_plan_);
-
-  if (stopping_) {
-    return nullptr;
-  }
-
-  auto stop_task = GetStopSendingAndReceiving();
-
-  return [this, stop_task = std::move(stop_task)]() mutable
-             -> ScopedOperationsBatcher::BatchTaskResult {
-    RTC_DCHECK_RUN_ON(context()->network_thread());
-    std::move(stop_task)();
-    return ScopedOperationsBatcher::FinalizerTask([this]() {
-      RTC_DCHECK_RUN_ON(thread_);
-      on_negotiation_needed_();
-    });
-  };
-}
-
 void RtpTransceiver::StopInternal() {
   RTC_DCHECK_RUN_ON(thread_);
   auto stop_task = GetStopTransceiverProcedure();
@@ -1189,6 +1123,7 @@ RtpTransceiver::GetStopTransceiverProcedure() {
 
 RTCError RtpTransceiver::SetCodecPreferences(
     std::span<RtpCodecCapability> codec_capabilities) {
+  RTC_DCHECK_RUN_ON(thread_);
   RTC_DCHECK(unified_plan_);
   RTCError error = RTCError::OK();
   // 3. If codecs is an empty list, set transceiver's [[PreferredCodecs]] slot
@@ -1217,6 +1152,7 @@ RTCError RtpTransceiver::SetCodecPreferences(
 
 RTCError RtpTransceiver::UpdateCodecPreferencesCaches(
     const std::vector<RtpCodecCapability>& codecs) {
+  RTC_DCHECK_RUN_ON(thread_);
   // Get codec capabilities from media engine.
   std::vector<Codec> send_codecs, recv_codecs;
   if (media_type_ == MediaType::AUDIO) {
@@ -1282,11 +1218,13 @@ RTCError RtpTransceiver::UpdateCodecPreferencesCaches(
 }
 
 std::vector<RtpCodecCapability> RtpTransceiver::codec_preferences() const {
+  RTC_DCHECK_RUN_ON(thread_);
   return codec_preferences_;
 }
 
 std::vector<RtpCodecCapability> RtpTransceiver::filtered_codec_preferences()
     const {
+  RTC_DCHECK_RUN_ON(thread_);
   switch (direction_) {
     case RtpTransceiverDirection::kSendRecv:
     case RtpTransceiverDirection::kInactive:
@@ -1410,25 +1348,16 @@ void RtpTransceiver::OnNegotiationUpdate(
   RTC_DCHECK(content);
   if (sdp_type == SdpType::kAnswer || sdp_type == SdpType::kPrAnswer) {
     negotiated_header_extensions_ = content->rtp_header_extensions();
-    if (!env_.field_trials().IsDisabled(
-            "WebRTC-HeaderExtensionNegotiateMemory")) {
-      header_extensions_to_negotiate_ = GetNegotiatedHeaderExtensions();
-      ReofferMandatoryHeaderExtensions(header_extensions_to_negotiate_);
-    }
+    header_extensions_to_negotiate_ = GetNegotiatedHeaderExtensions();
+    ReofferMandatoryHeaderExtensions(header_extensions_to_negotiate_);
   } else if (sdp_type == SdpType::kOffer) {
-    if (!env_.field_trials().IsDisabled(
-            "WebRTC-HeaderExtensionNegotiateMemory")) {
-      header_extensions_for_rollback_ = header_extensions_to_negotiate_;
-      header_extensions_to_negotiate_ =
-          GetOfferedAndImplementedHeaderExtensions(content);
-      ReofferMandatoryHeaderExtensions(header_extensions_to_negotiate_);
-    }
+    header_extensions_for_rollback_ = header_extensions_to_negotiate_;
+    header_extensions_to_negotiate_ =
+        GetOfferedAndImplementedHeaderExtensions(content);
+    ReofferMandatoryHeaderExtensions(header_extensions_to_negotiate_);
   } else if (sdp_type == SdpType::kRollback) {
-    if (!env_.field_trials().IsDisabled(
-            "WebRTC-HeaderExtensionNegotiateMemory")) {
-      RTC_CHECK(!header_extensions_for_rollback_.empty());
-      header_extensions_to_negotiate_ = header_extensions_for_rollback_;
-    }
+    RTC_CHECK(!header_extensions_for_rollback_.empty());
+    header_extensions_to_negotiate_ = header_extensions_for_rollback_;
   }
 }
 
@@ -1466,9 +1395,8 @@ void RtpTransceiver::SetRtpTransportState(RtpTransportInternal* transport) {
   RTC_DCHECK(!rtp_transport_);
   rtp_transport_ = transport;
   if (rtp_transport_) {
-    // Safe to capture raw pointer to channel because we unsubscribe on the
-    // network thread (via GetClearChannelNetworkTask) before the channel is
-    // destroyed on the worker thread (via GetDeleteChannelWorkerTask).
+    // Safe to capture raw pointer to channel because the task returned by
+    // GetTeardownChannelTask() unsubscribes before it deletes the channel.
     // Capturing raw pointer avoids reading `channel_` member on the network
     // thread, which races with signaling thread moving it during teardown.
     rtp_transport_->SubscribeNetworkRouteChanged(
@@ -1591,7 +1519,7 @@ void RtpTransceiver::EnableChannel(bool enable) {
 }
 
 const std::vector<StreamParams>& RtpTransceiver::channel_local_streams() const {
-  RTC_DCHECK_RUN_ON(thread_);
+  RTC_DCHECK_RUN_ON(context()->network_thread());
   RTC_DCHECK(channel_);
   return channel_->local_streams();
 }
@@ -1691,6 +1619,7 @@ void RtpTransceiver::OnFrameDeliveredOnSignalingThread(
 
 absl::AnyInvocable<void(uint32_t ssrc, const RtpPacketInfos&, Timestamp) const>
 RtpTransceiver::GetOnFrameDeliveredCallback() {
+  RTC_DCHECK_RUN_ON(thread_);
   TaskQueueBase* thread = thread_;
   scoped_refptr<PendingTaskSafetyFlag> safety = signaling_thread_safety_;
   return [thread, safety, this](uint32_t ssrc, const RtpPacketInfos& infos,

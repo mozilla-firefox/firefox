@@ -10,10 +10,10 @@ Mercurial Revision: https://hg.mozilla.org/mozilla-central/rev/51d12094d825c4c44
  1 file changed, 3 insertions(+), 2 deletions(-)
 
 diff --git a/modules/video_capture/video_capture_impl.cc b/modules/video_capture/video_capture_impl.cc
-index 82e95892dc..55ac30bab2 100644
+index 72b487022b..d909f24158 100644
 --- a/modules/video_capture/video_capture_impl.cc
 +++ b/modules/video_capture/video_capture_impl.cc
-@@ -193,8 +193,6 @@ int32_t VideoCaptureImpl::IncomingFrame(uint8_t* videoFrame,
+@@ -199,8 +199,6 @@ int32_t VideoCaptureImpl::IncomingFrame(uint8_t* videoFrame,
      }
    }
  
@@ -22,7 +22,7 @@ index 82e95892dc..55ac30bab2 100644
    int target_width = width;
    int target_height = abs(height);
  
-@@ -207,6 +205,9 @@ int32_t VideoCaptureImpl::IncomingFrame(uint8_t* videoFrame,
+@@ -213,6 +211,9 @@ int32_t VideoCaptureImpl::IncomingFrame(uint8_t* videoFrame,
      }
    }
  

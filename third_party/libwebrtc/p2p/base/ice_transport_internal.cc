@@ -11,12 +11,16 @@
 #include "p2p/base/ice_transport_internal.h"
 
 #include <algorithm>
+#include <cstddef>
 #include <optional>
+#include <string>
 #include <utility>
 
 #include "absl/functional/any_invocable.h"
+#include "absl/strings/str_split.h"
 #include "absl/strings/string_view.h"
 #include "api/candidate.h"
+#include "api/field_trials_view.h"
 #include "api/peer_connection_interface.h"
 #include "api/rtc_error.h"
 #include "api/task_queue/task_queue_base.h"
@@ -24,7 +28,9 @@
 #include "p2p/base/p2p_constants.h"
 #include "p2p/base/packet_transport_internal.h"
 #include "rtc_base/checks.h"
+#include "rtc_base/ip_address.h"
 #include "rtc_base/net_helper.h"
+#include "rtc_base/socket_address.h"
 
 namespace webrtc {
 namespace {
@@ -60,6 +66,21 @@ ContinualGatheringPolicy GetContinualGatheringPolicy(
   return GATHER_ONCE;
 }
 
+// Matches the given host with the wildcard host. A wildcard `*` matches the
+// current character and anything that comes after it. For instance, 127.0.*
+// matches any string that starts with `127.0.`. For IPv6 addresses, the
+// wildcard host should also start with `[` and end with `]` or a wildcard.
+bool WildcardHostPrefixMatch(absl::string_view host,
+                             absl::string_view wildcard_host) {
+  for (size_t i = 0; i < std::min(host.size(), wildcard_host.size()); ++i) {
+    if (host[i] == wildcard_host[i]) {
+      continue;
+    }
+    return wildcard_host[i] == '*';
+  }
+  return host.size() == wildcard_host.size();
+}
+
 }  // namespace
 
 RTCError VerifyCandidate(const Candidate& cand) {
@@ -71,8 +92,9 @@ RTCError VerifyCandidate(const Candidate& cand) {
 
   // Disallow all ports below 1024, except for 80 and 443 on public addresses.
   int port = cand.address().port();
-  if (cand.protocol() == TCP_PROTOCOL_NAME &&
-      (cand.tcptype() == TCPTYPE_ACTIVE_STR || port == 0)) {
+  if ((cand.protocol() == TCP_PROTOCOL_NAME) &&
+      (cand.tcptype() == TCPTYPE_ACTIVE_STR) &&
+      ((port == DISCARD_PORT) || (port == 0))) {
     // Expected for active-only candidates per
     // http://tools.ietf.org/html/rfc6544#section-4.5 so no error.
     // Libjingle clients emit port 0, in "active" mode.
@@ -101,6 +123,45 @@ RTCError VerifyCandidates(const Candidates& candidates) {
       return error;
   }
   return RTCError::OK();
+}
+
+bool IsRestrictedRemoteCandidateAddress(const SocketAddress& address,
+                                        const FieldTrialsView& trials) {
+  // The format is
+  // <host-with-wildcard>:<port>|<other-host>:<other-port>
+  // The host can contain wildcards that match anything that comes after it.
+  // The port should either be a wildcard or a specific port.
+  constexpr absl::string_view kDefaultRestrictedAddresses =
+      "127.0.0.1:12580|127.0.0.1:12581|127.0.0.1:12582|127.0.0.1:12583|"
+      "127.0.0.1:12584|127.0.0.1:12585";
+  const std::string field_trial_restricted_addresses =
+      trials.Lookup("WebRTC-NoSdpMangleUfragRestrictedAddresses");
+  const absl::string_view restricted_addresses =
+      field_trial_restricted_addresses.empty()
+          ? kDefaultRestrictedAddresses
+          : absl::string_view(field_trial_restricted_addresses);
+  const std::string port = address.PortAsString();
+  const std::string host = address.HostAsURIString();
+  std::optional<std::string> resolved_ip;
+  if (!IPIsUnspec(address.ipaddr())) {
+    std::string normalized =
+        SocketAddress(address.ipaddr().Normalized(), address.port())
+            .HostAsURIString();
+    if (normalized != host) {
+      resolved_ip = std::move(normalized);
+    }
+  }
+  for (const absl::string_view restricted_address :
+       absl::StrSplit(restricted_addresses, '|')) {
+    const std::pair<absl::string_view, absl::string_view> addr =
+        absl::StrSplit(restricted_address, ':');
+    if ((addr.second == port || addr.second == "*") &&
+        (WildcardHostPrefixMatch(host, addr.first) ||
+         (resolved_ip && WildcardHostPrefixMatch(*resolved_ip, addr.first)))) {
+      return true;
+    }
+  }
+  return false;
 }
 
 IceConfig::IceConfig() = default;

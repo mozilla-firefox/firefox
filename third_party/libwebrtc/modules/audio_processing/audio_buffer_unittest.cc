@@ -352,7 +352,7 @@ TEST_P(AudioBufferStereoInputDownmixingTest, StereoCapture) {
   AudioProcessing::Config::Pipeline::DownmixMethod downmixing_method =
       DownmixingMethod();
   int num_frames_per_channel = Rate1() / 100;
-  AudioBuffer ab(Rate1(), 2, Rate2(), NumChannels(), Rate2(),
+  AudioBuffer ab(Rate1(), 2, Rate2(), NumChannels(), Rate2(), downmixing_method,
                  downmixing_method);
   float energy_ab_ch0 = 0.0f;
   float energy_ab_ch1 = 0.0f;
@@ -500,6 +500,24 @@ TEST_P(AudioBufferStereoInputDownmixingTest, StereoCapture) {
                     .04f * energy_input_ch0);
       }
       break;
+  }
+}
+
+TEST(AudioBufferTest, AdaptiveDownmixingSplitAndMergeFrequencyBands) {
+  for (int rate : {32000, 48000}) {
+    for (size_t num_channels : {1, 2}) {
+      const int num_frames = rate / 100;
+      AudioBuffer ab(
+          rate, 2, rate, num_channels, rate,
+          AudioProcessing::Config::Pipeline::DownmixMethod::kAdaptive,
+          AudioProcessing::Config::Pipeline::DownmixMethod::kAdaptive);
+      std::vector<float> audio_data(2 * num_frames, 0.5f);
+      std::array<float*, 2> audio = {&audio_data[0], &audio_data[num_frames]};
+      StreamConfig stream_config(rate, 2);
+      ab.CopyFrom(audio.data(), stream_config);
+      ab.SplitIntoFrequencyBands();
+      ab.MergeFrequencyBands();
+    }
   }
 }
 

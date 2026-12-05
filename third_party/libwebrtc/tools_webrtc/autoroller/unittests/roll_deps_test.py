@@ -85,13 +85,6 @@ class NullCmd:
         return None, None
 
 
-class MockIsExistingDir:
-    """Pretends that all paths are valid directories."""
-
-    def __call__(self, *args, **kwargs):
-        return True
-
-
 class TestRollChromiumRevision(unittest.TestCase):
 
     def setUp(self):
@@ -136,10 +129,9 @@ class TestRollChromiumRevision(unittest.TestCase):
 
         changed_deps = CalculateChangedDeps(webrtc_deps, new_cr_deps)
         with mock.patch('roll_deps._RunCommand', NullCmd()):
-            with mock.patch('roll_deps._IsExistingDir', MockIsExistingDir()):
-                UpdateDepsFile(self._webrtc_depsfile_android,
-                               NO_CHROMIUM_REVISION_UPDATE, changed_deps,
-                               new_cr_contents)
+            UpdateDepsFile(self._webrtc_depsfile_android,
+                           NO_CHROMIUM_REVISION_UPDATE, changed_deps,
+                           new_cr_contents)
 
         with open(self._webrtc_depsfile_android, 'rb') as deps_file:
             updated_contents = deps_file.read().decode('utf-8')
@@ -226,10 +218,8 @@ class TestRollChromiumRevision(unittest.TestCase):
         ]
         self.fake.AddExpectation(setdep_cmd, _ignores=['working_dir'])
         with mock.patch('roll_deps._RunCommand', self.fake):
-            with mock.patch('roll_deps._IsExistingDir', MockIsExistingDir()):
-                UpdateDepsFile(self._webrtc_depsfile,
-                               NO_CHROMIUM_REVISION_UPDATE, changed_deps,
-                               new_cr_contents)
+            UpdateDepsFile(self._webrtc_depsfile, NO_CHROMIUM_REVISION_UPDATE,
+                           changed_deps, new_cr_contents)
 
     def testGetMatchingDepsEntriesReturnsPathInSimpleCase(self):
         entries = GetMatchingDepsEntries(DEPS_ENTRIES, 'src/testing/gtest')
@@ -472,12 +462,24 @@ class TestReadUrlContent(unittest.TestCase):
             roll_deps.ReadUrlContent(self.url,
                                      retry_limit=3,
                                      retry_delay_seconds=1)
-        self.assertEqual(self.mock_sleep.call_count, 3)
-        self.assertEqual(
-            self.mock_sleep.call_args_list,
-            [mock.call(1), mock.call(1),
-             mock.call(1)])
+        # No sleep after the last failed attempt.
+        self.assertEqual(self.mock_sleep.call_args_list,
+                         [mock.call(1), mock.call(2)])
         self.assertEqual(self.mock_logging.warning.call_count, 3)
+
+    def testReadUrlContent_ExponentialBackoffIsCapped(self):
+        http_error = roll_deps.urllib.error.HTTPError(self.url, 404,
+                                                      'Not Found', {}, None)
+
+        url_mock = mock.Mock(side_effect=http_error)
+        roll_deps.urllib.request.urlopen = url_mock
+
+        with self.assertRaises(roll_deps.RollError):
+            roll_deps.ReadUrlContent(self.url)
+        self.assertEqual(url_mock.call_count, 20)
+        self.assertEqual(self.mock_sleep.call_args_list,
+                         [mock.call(d) for d in [5, 10, 20, 40] + [60] * 15])
+        self.assertEqual(self.mock_logging.warning.call_count, 20)
 
     def testReadUrlContentError(self):
         readlines_mock = mock.Mock()
@@ -489,8 +491,8 @@ class TestReadUrlContent(unittest.TestCase):
         roll_deps.urllib.request.urlopen = url_mock
 
         with self.assertRaises(roll_deps.RollError):
-            roll_deps.ReadUrlContent(self.url)
-        self.assertEqual(self.mock_sleep.call_count, 3)
+            roll_deps.ReadUrlContent(self.url, retry_limit=3)
+        self.assertEqual(self.mock_sleep.call_count, 2)
         self.assertEqual(self.mock_logging.warning.call_count, 3)
 
 

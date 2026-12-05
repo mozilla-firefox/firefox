@@ -9,6 +9,7 @@
  */
 
 #include <cstddef>
+#include <cstdint>
 #include <map>
 #include <memory>
 #include <optional>
@@ -1464,13 +1465,40 @@ TEST_F(PeerConnectionJsepTest, RemoveMsidIfTransceiverStopped) {
 }
 
 // Test that the callee RtpReceiver created by a call to SetRemoteDescription
-// has its ID set to the signaled track ID.
+// has a locally generated UUID as its ID (different across PeerConnections)
+// rather than the signaled track ID.
 TEST_F(PeerConnectionJsepTest,
-       RtpReceiverCreatedBySetRemoteDescriptionHasSignaledTrackId) {
+       RtpReceiverCreatedBySetRemoteDescriptionHasGeneratedTrackId) {
   const std::string kTrackId = "audio_track";
 
   auto caller = CreatePeerConnection();
-  auto callee = CreatePeerConnection();
+  auto callee1 = CreatePeerConnection();
+  auto callee2 = CreatePeerConnection();
+  caller->AddAudioTrack(kTrackId);
+
+  auto offer = caller->CreateOfferAndSetAsLocal();
+  ASSERT_TRUE(callee1->SetRemoteDescription(offer->Clone()));
+  ASSERT_TRUE(callee2->SetRemoteDescription(std::move(offer)));
+
+  ASSERT_EQ(1u, callee1->pc()->GetReceivers().size());
+  ASSERT_EQ(1u, callee2->pc()->GetReceivers().size());
+  auto receiver1 = callee1->pc()->GetReceivers()[0];
+  auto receiver2 = callee2->pc()->GetReceivers()[0];
+  EXPECT_NE(kTrackId, receiver1->id());
+  EXPECT_NE(kTrackId, receiver2->id());
+  EXPECT_NE(receiver1->id(), receiver2->id());
+  EXPECT_EQ(receiver1->id(), receiver1->track()->id());
+  EXPECT_EQ(receiver2->id(), receiver2->track()->id());
+}
+
+// Test that disabling WebRTC-GenerateRemoteTrackIds restores the legacy
+// behavior of using the signaled track ID.
+TEST_F(PeerConnectionJsepTest,
+       RtpReceiverCreatedBySetRemoteDescriptionHasSignaledTrackIdWhenDisabled) {
+  const std::string kTrackId = "audio_track";
+
+  auto caller = CreatePeerConnection();
+  auto callee = CreatePeerConnection("WebRTC-GenerateRemoteTrackIds/Disabled/");
   caller->AddAudioTrack(kTrackId);
 
   ASSERT_TRUE(callee->SetRemoteDescription(caller->CreateOfferAndSetAsLocal()));
@@ -1515,7 +1543,8 @@ TEST_F(PeerConnectionJsepTest,
   const auto& track_events = callee->observer()->add_track_events_;
   ASSERT_EQ(1u, track_events.size());
   const auto& event = track_events[0];
-  EXPECT_EQ(kTrackLabel, event.receiver->track()->id());
+  EXPECT_NE(kTrackLabel, event.receiver->track()->id());
+  EXPECT_EQ(event.receiver->id(), event.receiver->track()->id());
   EXPECT_EQ(0u, event.streams.size());
 }
 
@@ -2313,6 +2342,24 @@ TEST_F(PeerConnectionJsepTest,
   EXPECT_EQ(callee->observer()->remove_track_events_.size(), 1u);
 }
 
+TEST_F(PeerConnectionJsepTest, RollbackRestoringStreamMakesOnTrackFire) {
+  auto caller = CreatePeerConnection();
+  caller->AddAudioTrack("a", {"stream1"});
+  auto callee = CreatePeerConnection();
+  ASSERT_TRUE(caller->ExchangeOfferAnswerWith(callee.get()));
+  EXPECT_EQ(callee->observer()->add_track_events_.size(), 1u);
+
+  caller->pc()->GetSenders()[0]->SetStreams({"stream2"});
+  EXPECT_TRUE(callee->SetRemoteDescription(caller->CreateOfferAndSetAsLocal()));
+  EXPECT_EQ(callee->observer()->add_track_events_.size(), 2u);
+
+  EXPECT_TRUE(callee->SetRemoteDescription(caller->CreateRollback()));
+  const auto& track_events = callee->observer()->add_track_events_;
+  ASSERT_EQ(track_events.size(), 3u);
+  ASSERT_EQ(track_events[2].streams.size(), 1u);
+  EXPECT_EQ(track_events[2].streams[0]->id(), "stream1");
+}
+
 TEST_F(PeerConnectionJsepTest, RollbackAfterMultipleSLD) {
   auto callee = CreatePeerConnection();
   callee->AddTransceiver(MediaType::AUDIO);
@@ -2327,6 +2374,35 @@ TEST_F(PeerConnectionJsepTest, RollbackAfterMultipleSLD) {
   EXPECT_EQ(callee->pc()->GetTransceivers().size(), 2u);
   EXPECT_EQ(callee->pc()->GetTransceivers()[0]->mid(), std::nullopt);
   EXPECT_EQ(callee->pc()->GetTransceivers()[1]->mid(), std::nullopt);
+}
+
+// A local answer consumes the init send encodings of a sender that it attaches
+// to a send stream. There is no rollback in the stable state, so they must not
+// be kept for one: rolling back a later local offer has to leave the sender
+// attached.
+TEST_F(PeerConnectionJsepTest,
+       RollbackOfLocalOfferAfterLocalAnswerKeepsSender) {
+  auto caller = CreatePeerConnection();
+  caller->AddAudioTrack("a");
+  auto callee = CreatePeerConnection();
+  // With init send encodings, AddTrack() creates a transceiver that the remote
+  // offer can be associated with.
+  auto result = callee->pc()->AddTrack(callee->CreateAudioTrack("b"), {"s"},
+                                       {RtpEncodingParameters()});
+  ASSERT_TRUE(result.ok());
+  scoped_refptr<RtpSenderInterface> sender = result.MoveValue();
+  ASSERT_TRUE(callee->SetRemoteDescription(caller->CreateOfferAndSetAsLocal()));
+  ASSERT_EQ(1u, callee->pc()->GetTransceivers().size());
+  ASSERT_TRUE(
+      caller->SetRemoteDescription(callee->CreateAnswerAndSetAsLocal()));
+  const uint32_t ssrc = sender->ssrc();
+  ASSERT_NE(0u, ssrc);
+
+  ASSERT_TRUE(callee->CreateOfferAndSetAsLocal());
+  ASSERT_TRUE(callee->SetRemoteDescription(callee->CreateRollback()));
+
+  EXPECT_EQ(ssrc, sender->ssrc());
+  EXPECT_TRUE(callee->pc()->GetTransceivers()[0]->mid().has_value());
 }
 
 TEST_F(PeerConnectionJsepTest, NoRollbackNeeded) {

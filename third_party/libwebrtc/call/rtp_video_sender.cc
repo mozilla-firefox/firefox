@@ -36,7 +36,6 @@
 #include "api/rtp_parameters.h"
 #include "api/scoped_refptr.h"
 #include "api/sequence_checker.h"
-#include "api/task_queue/pending_task_safety_flag.h"
 #include "api/task_queue/task_queue_base.h"
 #include "api/transport/rtp/dependency_descriptor.h"
 #include "api/units/data_rate.h"
@@ -70,7 +69,6 @@
 #include "rtc_base/containers/flat_map.h"
 #include "rtc_base/logging.h"
 #include "rtc_base/numerics/safe_conversions.h"
-#include "rtc_base/synchronization/mutex.h"
 #include "rtc_base/trace_event.h"
 
 namespace webrtc {
@@ -170,7 +168,7 @@ std::unique_ptr<VideoFecGenerator> MaybeCreateFecGenerator(
   if (rtp.flexfec.payload_type >= 0) {
     RTC_DCHECK_GE(rtp.flexfec.payload_type, 0);
     RTC_DCHECK_LE(rtp.flexfec.payload_type, 127);
-    if (rtp.flexfec.ssrc == 0) {
+    if (!rtp.flexfec.ssrc.has_value()) {
       RTC_LOG(LS_WARNING) << "FlexFEC is enabled, but no FlexFEC SSRC given. "
                              "Therefore disabling FlexFEC.";
       return nullptr;
@@ -199,14 +197,14 @@ std::unique_ptr<VideoFecGenerator> MaybeCreateFecGenerator(
     }
 
     const RtpState* rtp_state = nullptr;
-    auto it = suspended_ssrcs.find(rtp.flexfec.ssrc);
+    auto it = suspended_ssrcs.find(*rtp.flexfec.ssrc);
     if (it != suspended_ssrcs.end()) {
       rtp_state = &it->second;
     }
 
     RTC_DCHECK_EQ(1U, rtp.flexfec.protected_media_ssrcs.size());
     return std::make_unique<FlexfecSender>(
-        env, rtp.flexfec.payload_type, rtp.flexfec.ssrc,
+        env, rtp.flexfec.payload_type, *rtp.flexfec.ssrc,
         rtp.flexfec.protected_media_ssrcs[0], rtp.mid, rtp.extensions,
         RTPSender::FecExtensionSizes(), rtp_state);
   } else if (rtp.ulpfec.red_payload_type >= 0 &&
@@ -277,6 +275,7 @@ void ConfigureRtpModule(const RtpConfig& rtp_config,
 
 std::vector<RtpStreamSender> CreateRtpStreamSenders(
     const Environment& env,
+    TaskQueueBase* absl_nonnull network_queue,
     const RtpConfig& rtp_config,
     const RtpSenderObservers& observers,
     int rtcp_report_interval_ms,
@@ -384,7 +383,12 @@ std::vector<RtpStreamSender> CreateRtpStreamSenders(
       video_config.fec_overhead_bytes = fec_generator->MaxPacketOverhead();
     }
     video_config.frame_transformer = frame_transformer;
-    video_config.task_queue_factory = &env.task_queue_factory();
+    if (!video_config.field_trials->IsDisabled(
+            "WebRTC-Video-FrameTransformer-SendQueue")) {
+      video_config.send_queue = network_queue;
+    } else {
+      video_config.task_queue_factory = &env.task_queue_factory();
+    }
     video_config.raw_packetization = rtp_config.raw_payload;
 
     auto sender_video = std::make_unique<RTPSenderVideo>(video_config);
@@ -495,7 +499,7 @@ bool IsFirstFrameOfACodedVideoSequence(
 
 RtpVideoSender::RtpVideoSender(
     const Environment& env,
-    TaskQueueBase* absl_nonnull transport_queue,
+    TaskQueueBase* absl_nonnull network_queue,
     const std::map<uint32_t, RtpState>& suspended_ssrcs,
     const std::map<uint32_t, RtpPayloadState>& states,
     const RtpConfig& rtp_config,
@@ -511,9 +515,9 @@ RtpVideoSender::RtpVideoSender(
       use_frame_rate_for_overhead_(
           env.field_trials().IsEnabled("WebRTC-Video-UseFrameRateForOverhead")),
       has_packet_feedback_(TransportSeqNumExtensionConfigured(rtp_config)),
-      transport_queue_(*transport_queue),
       fec_controller_(std::move(fec_controller)),
       rtp_streams_(CreateRtpStreamSenders(env,
+                                          network_queue,
                                           rtp_config,
                                           observers,
                                           rtcp_report_interval_ms,
@@ -533,11 +537,8 @@ RtpVideoSender::RtpVideoSender(
       frame_counts_(rtp_config.ssrcs.size()),
       frame_count_observer_(observers.frame_count_observer),
       ssrc_to_rtp_module_(
-          CreateSsrcToRtpModuleMap(rtp_config.ssrcs, rtp_streams_)),
-      safety_(PendingTaskSafetyFlag::CreateAttachedToTaskQueue(
-          /*alive=*/true,
-          transport_queue)) {
-  transport_checker_.Detach();
+          CreateSsrcToRtpModuleMap(rtp_config.ssrcs, rtp_streams_)) {
+  network_queue_checker_.Detach();
   RTC_DCHECK_EQ(rtp_config_.ssrcs.size(), rtp_streams_.size());
   if (has_packet_feedback_)
     transport_->IncludeOverheadInPacedSender();
@@ -563,21 +564,20 @@ RtpVideoSender::RtpVideoSender(
 }
 
 RtpVideoSender::~RtpVideoSender() {
-  RTC_DCHECK_RUN_ON(&transport_checker_);
-  SetActiveModulesLocked(/*sending=*/false);
+  RTC_DCHECK_RUN_ON(&network_queue_checker_);
+  SetActiveModules(/*sending=*/false);
 }
 
 void RtpVideoSender::SetSending(bool enabled) {
-  RTC_DCHECK_RUN_ON(&transport_checker_);
-  MutexLock lock(&mutex_);
+  RTC_DCHECK_RUN_ON(&network_queue_checker_);
   if (enabled == active_) {
     return;
   }
-  SetActiveModulesLocked(/*sending=*/enabled);
+  SetActiveModules(/*sending=*/enabled);
 }
 
-void RtpVideoSender::SetActiveModulesLocked(bool sending) {
-  RTC_DCHECK_RUN_ON(&transport_checker_);
+void RtpVideoSender::SetActiveModules(bool sending) {
+  RTC_DCHECK_RUN_ON(&network_queue_checker_);
   if (active_ == sending) {
     return;
   }
@@ -595,16 +595,13 @@ void RtpVideoSender::SetActiveModulesLocked(bool sending) {
 
 void RtpVideoSender::SetModuleIsActive(bool sending,
                                        RtpRtcpInterface& rtp_module) {
-  rtp_module.SetSendingMediaStatus(sending);
-  // OnVideoLayersAllocationUpdated() enables media before the module is
-  // activated here, so the RTCP sending status tells whether the module is
-  // active.
-  if (rtp_module.Sending() == sending) {
+  if (rtp_module.SendingMedia() == sending) {
     return;
   }
 
   // Sends a kRtcpByeCode when going from true to false.
   rtp_module.SetSendingStatus(sending);
+  rtp_module.SetSendingMediaStatus(sending);
   if (sending) {
     transport_->RegisterSendingRtpStream(rtp_module);
   } else {
@@ -613,21 +610,16 @@ void RtpVideoSender::SetModuleIsActive(bool sending,
 }
 
 bool RtpVideoSender::IsActive() {
-  RTC_DCHECK_RUN_ON(&transport_checker_);
-  MutexLock lock(&mutex_);
-  return IsActiveLocked();
-}
-
-bool RtpVideoSender::IsActiveLocked() {
+  RTC_DCHECK_RUN_ON(&network_queue_checker_);
   return active_ && !rtp_streams_.empty();
 }
 
 EncodedImageCallback::Result RtpVideoSender::OnEncodedImage(
     const EncodedImage& encoded_image,
     const CodecSpecificInfo* codec_specific_info) {
+  RTC_DCHECK_RUN_ON(&network_queue_checker_);
   fec_controller_->UpdateWithEncodedData(encoded_image.size(),
                                          encoded_image.frame_type());
-  MutexLock lock(&mutex_);
   RTC_DCHECK(!rtp_streams_.empty());
   if (!active_)
     return Result(Result::ERROR_SEND_FAILED);
@@ -663,11 +655,7 @@ EncodedImageCallback::Result RtpVideoSender::OnEncodedImage(
   if (!rtp_streams_[simulcast_index].rtp_rtcp->OnSendingRtpFrame(
           encoded_image.RtpTimestamp(), encoded_image.capture_time_ms_,
           rtp_config_.GetStreamConfig(simulcast_index).payload_type,
-          encoded_image.IsKey()) &&
-      // OnSendingRtpFrame() returns false until the module has been activated
-      // on the transport queue, but OnVideoLayersAllocationUpdated() enables
-      // media right away. Send such frames rather than drop them.
-      !rtp_streams_[simulcast_index].rtp_rtcp->SendingMedia()) {
+          encoded_image.IsKey())) {
     // The payload router could be active but this module isn't sending.
     return Result(Result::ERROR_SEND_FAILED);
   }
@@ -730,8 +718,8 @@ void RtpVideoSender::OnFrameDropped(uint32_t /*rtp_timestamp*/,
 
 void RtpVideoSender::OnVideoLayersAllocationUpdated(
     const VideoLayersAllocation& allocation) {
-  MutexLock lock(&mutex_);
-  if (IsActiveLocked()) {
+  RTC_DCHECK_RUN_ON(&network_queue_checker_);
+  if (IsActive()) {
     for (size_t i = 0; i < rtp_streams_.size(); ++i) {
       VideoLayersAllocation stream_allocation = allocation;
       stream_allocation.rtp_stream_index = i;
@@ -742,37 +730,16 @@ void RtpVideoSender::OnVideoLayersAllocationUpdated(
     // Only send video frames on the rtp module if the encoder is configured
     // to send. This is to prevent stray frames to be sent after an encoder
     // has been reconfigured.
-    // Reconfiguration of the RtpRtcp modules must happen on the transport queue
-    // to avoid races with batch sending of packets.
     std::vector<bool> sending(rtp_streams_.size(), false);
     for (const VideoLayersAllocation::SpatialLayer& layer :
          allocation.active_spatial_layers) {
       if (layer.rtp_stream_index < static_cast<int>(sending.size())) {
         sending[layer.rtp_stream_index] = true;
-        // Enable media right away, so that the key frame the encoder produces
-        // for a re-enabled layer isn't dropped if it's encoded before the task
-        // below has run. This doesn't race with batch sending since the pacer
-        // has no packets for an inactive module (DeRegisterSendingRtpStream()
-        // prunes them, and RTPSender builds no RTX or padding packets while
-        // media is off). Packets of new frames are enqueued in the pacer on
-        // the transport queue, i.e. after the task has activated the module.
-        rtp_streams_[layer.rtp_stream_index].rtp_rtcp->SetSendingMediaStatus(
-            true);
       }
     }
-    transport_queue_.PostTask(
-        SafeTask(safety_.flag(), [this, sending = std::move(sending)] {
-          RTC_DCHECK_RUN_ON(&transport_checker_);
-          // It's possible for another task to be scheduled on the transport
-          // checker ahead of this call that makes the sender not active.
-          if (!IsActive()) {
-            return;
-          }
-          RTC_CHECK_EQ(sending.size(), rtp_streams_.size());
-          for (size_t i = 0; i < sending.size(); ++i) {
-            SetModuleIsActive(sending[i], *rtp_streams_[i].rtp_rtcp);
-          }
-        }));
+    for (size_t i = 0; i < sending.size(); ++i) {
+      SetModuleIsActive(sending[i], *rtp_streams_[i].rtp_rtcp);
+    }
   }
 }
 
@@ -799,7 +766,7 @@ void RtpVideoSender::DeliverRtcp(std::span<const uint8_t> packet) {
 }
 
 void RtpVideoSender::OnNetworkAvailability(bool network_available) {
-  RTC_DCHECK_RUN_ON(&transport_checker_);
+  RTC_DCHECK_RUN_ON(&network_queue_checker_);
   for (const RtpStreamSender& stream : rtp_streams_) {
     stream.rtp_rtcp->SetRTCPStatus(network_available ? rtp_config_.rtcp_mode
                                                      : RtcpMode::kOff);
@@ -807,7 +774,7 @@ void RtpVideoSender::OnNetworkAvailability(bool network_available) {
 }
 
 std::map<uint32_t, RtpState> RtpVideoSender::GetRtpStates() const {
-  RTC_DCHECK_RUN_ON(&transport_checker_);
+  RTC_DCHECK_RUN_ON(&network_queue_checker_);
   std::map<uint32_t, RtpState> rtp_states;
 
   for (size_t i = 0; i < rtp_config_.ssrcs.size(); ++i) {
@@ -821,7 +788,8 @@ std::map<uint32_t, RtpState> RtpVideoSender::GetRtpStates() const {
       std::optional<RtpState> fec_state =
           rtp_streams_[i].fec_generator->GetRtpState();
       if (fec_state) {
-        uint32_t fec_ssrc = rtp_config_.flexfec.ssrc;
+        RTC_DCHECK(rtp_config_.flexfec.ssrc.has_value());
+        uint32_t fec_ssrc = *rtp_config_.flexfec.ssrc;
         rtp_states[fec_ssrc] = *fec_state;
       }
     }
@@ -837,8 +805,7 @@ std::map<uint32_t, RtpState> RtpVideoSender::GetRtpStates() const {
 
 std::map<uint32_t, RtpPayloadState> RtpVideoSender::GetRtpPayloadStates()
     const {
-  RTC_DCHECK_RUN_ON(&transport_checker_);
-  MutexLock lock(&mutex_);
+  RTC_DCHECK_RUN_ON(&network_queue_checker_);
   std::map<uint32_t, RtpPayloadState> payload_states;
   for (const auto& param : params_) {
     payload_states[param.ssrc()] = param.state();
@@ -849,7 +816,7 @@ std::map<uint32_t, RtpPayloadState> RtpVideoSender::GetRtpPayloadStates()
 
 void RtpVideoSender::OnBitrateUpdated(BitrateAllocationUpdate update,
                                       int framerate) {
-  RTC_DCHECK_RUN_ON(&transport_checker_);
+  RTC_DCHECK_RUN_ON(&network_queue_checker_);
   // Substract overhead from bitrate.
   if (transport_overhead_bytes_per_packet_ !=
       update.packet_overhead.bytes<size_t>()) {
@@ -936,12 +903,12 @@ void RtpVideoSender::OnBitrateUpdated(BitrateAllocationUpdate update,
 }
 
 uint32_t RtpVideoSender::GetPayloadBitrateBps() const {
-  RTC_DCHECK_RUN_ON(&transport_checker_);
+  RTC_DCHECK_RUN_ON(&network_queue_checker_);
   return encoder_target_rate_bps_;
 }
 
 uint32_t RtpVideoSender::GetProtectionBitrateBps() const {
-  RTC_DCHECK_RUN_ON(&transport_checker_);
+  RTC_DCHECK_RUN_ON(&network_queue_checker_);
   return protection_bitrate_bps_;
 }
 
@@ -954,6 +921,16 @@ std::vector<RtpSequenceNumberMap::Info> RtpVideoSender::GetSentRtpPacketInfos(
     }
   }
   return std::vector<RtpSequenceNumberMap::Info>();
+}
+
+std::vector<uint32_t> RtpVideoSender::GetRtpTimestampOffsets() const {
+  RTC_DCHECK_RUN_ON(&network_queue_checker_);
+  std::vector<uint32_t> offsets;
+  offsets.reserve(rtp_streams_.size());
+  for (const auto& rtp_stream : rtp_streams_) {
+    offsets.push_back(rtp_stream.rtp_rtcp->StartTimestamp());
+  }
+  return offsets;
 }
 
 int RtpVideoSender::ProtectionRequest(const FecProtectionParams* delta_params,
@@ -978,17 +955,13 @@ int RtpVideoSender::ProtectionRequest(const FecProtectionParams* delta_params,
 }
 
 void RtpVideoSender::SetFecAllowed(bool fec_allowed) {
-  // Called by the encoder, which may run on any thread. `fec_allowed_` is only
-  // used on the transport queue, so apply the value there.
-  transport_queue_.PostTask(SafeTask(safety_.flag(), [this, fec_allowed] {
-    RTC_DCHECK_RUN_ON(&transport_checker_);
-    fec_allowed_ = fec_allowed;
-  }));
+  RTC_DCHECK_RUN_ON(&network_queue_checker_);
+  fec_allowed_ = fec_allowed;
 }
 
 void RtpVideoSender::OnPacketFeedbackVector(
     std::vector<StreamPacketInfo> packet_feedback_vector) {
-  RTC_DCHECK_RUN_ON(&transport_checker_);
+  RTC_DCHECK_RUN_ON(&network_queue_checker_);
   if (fec_controller_->UseLossVectorMask()) {
     for (const StreamPacketInfo& packet : packet_feedback_vector) {
       loss_mask_vector_.push_back(!packet.received);
@@ -1047,14 +1020,13 @@ void RtpVideoSender::OnPacketFeedbackVector(
 void RtpVideoSender::SetEncodingData(size_t width,
                                      size_t height,
                                      size_t num_temporal_layers) {
-  RTC_DCHECK_RUN_ON(&transport_checker_);
+  RTC_DCHECK_RUN_ON(&network_queue_checker_);
   fec_controller_->SetEncodingData(width, height, num_temporal_layers,
                                    rtp_config_.max_packet_size);
 }
 
 void RtpVideoSender::SetCsrcs(std::span<const uint32_t> csrcs) {
-  RTC_DCHECK_RUN_ON(&transport_checker_);
-  MutexLock lock(&mutex_);
+  RTC_DCHECK_RUN_ON(&network_queue_checker_);
   csrcs_ = LimitCsrcs(csrcs);
 }
 

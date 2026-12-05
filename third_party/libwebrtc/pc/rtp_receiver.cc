@@ -100,9 +100,38 @@ void RtpReceiverBase::Stop() {
 
 void RtpReceiverBase::set_media_channel(
     MediaReceiveChannelInterface* media_channel) {
+  if (media_channel_ == media_channel) {
+    return;
+  }
   media_channel_ = media_channel;
+  media_channel_configured_ = false;
+  if (media_channel_ == nullptr) {
+    signaled_ssrc_.reset();
+  }
   media_channel_ != nullptr ? network_thread_safety_->SetAlive()
                             : network_thread_safety_->SetNotAlive();
+  if (media_channel_ != nullptr) {
+    if (sframe_decryption_config_.has_value()) {
+      media_channel_->SetSframeDecryptionConfig(*sframe_decryption_config_);
+    }
+    ApplyFrameTransformer();
+  }
+}
+
+void RtpReceiverBase::ApplyFrameTransformer() {
+  if (!frame_transformer_ || !media_channel_) {
+    return;
+  }
+  // The media channel creates receive streams for SSRCs that aren't signaled
+  // when packets for them are routed to it (e.g. by MID), also when this
+  // receiver has a signaled SSRC. Set the transformer for those streams too so
+  // that media received for this receiver can't bypass the transformer.
+  media_channel_->SetDepacketizerToDecoderFrameTransformer(std::nullopt,
+                                                           frame_transformer_);
+  if (signaled_ssrc_) {
+    media_channel_->SetDepacketizerToDecoderFrameTransformer(
+        signaled_ssrc_, frame_transformer_);
+  }
 }
 
 std::optional<uint32_t> RtpReceiverBase::ssrc() const {
@@ -152,10 +181,7 @@ void RtpReceiverBase::SetFrameTransformer(
     scoped_refptr<FrameTransformerInterface> frame_transformer) {
   RTC_DCHECK_RUN_ON(network_thread_);
   frame_transformer_ = std::move(frame_transformer);
-  if (media_channel()) {
-    media_channel()->SetDepacketizerToDecoderFrameTransformer(
-        signaled_ssrc_.value_or(0), frame_transformer_);
-  }
+  ApplyFrameTransformer();
 }
 
 std::vector<RtpSource> RtpReceiverBase::GetSources() const {
@@ -251,8 +277,9 @@ RtpReceiverBase::CreateSframeDecryptorOrError(
       network_thread_safety_, [this, config = std::move(config)]() mutable {
         RTC_DCHECK_RUN_ON(network_thread_);
         sframe_decryption_config_ = std::move(config);
-        // TODO(bugs.webrtc.org/479862368): Pass the config to the media
-        // channel.
+        if (media_channel_ != nullptr) {
+          media_channel_->SetSframeDecryptionConfig(*sframe_decryption_config_);
+        }
       }));
 
   // This runs on the signaling thread, where the key update results are

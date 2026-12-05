@@ -76,8 +76,16 @@
 namespace webrtc {
 
 using RTCConfiguration = PeerConnectionInterface::RTCConfiguration;
+using ::testing::AllOf;
+using ::testing::Each;
 using ::testing::ElementsAre;
 using ::testing::Eq;
+using ::testing::Field;
+using ::testing::IsEmpty;
+using ::testing::Matcher;
+using ::testing::Ne;
+using ::testing::Not;
+using ::testing::Pair;
 using ::testing::UnorderedElementsAre;
 using ::testing::Values;
 
@@ -261,7 +269,7 @@ class PeerConnectionRtpTestUnifiedPlan : public PeerConnectionRtpBaseTest {
         ADD_FAILURE() << "No media channel for sender " << sender.id();
         return RtpParameters();
       }
-      return pc->GetInternalPeerConnection()->worker_thread()->BlockingCall(
+      return pc->GetInternalPeerConnection()->network_thread()->BlockingCall(
           [&] { return media_channel->GetRtpSendParameters(ssrc); });
     }
     ADD_FAILURE() << "No transceiver for sender " << sender.id();
@@ -304,7 +312,8 @@ TEST_P(PeerConnectionRtpTest, AddTrackWithStreamFiresOnAddTrack) {
   auto& add_track_event = callee->observer()->add_track_events_[0];
   ASSERT_EQ(add_track_event.streams.size(), 1u);
   EXPECT_EQ("audio_stream", add_track_event.streams[0]->id());
-  EXPECT_TRUE(add_track_event.streams[0]->FindAudioTrack("audio_track"));
+  EXPECT_TRUE(add_track_event.streams[0]->FindAudioTrack(
+      add_track_event.receiver->track()->id()));
   EXPECT_EQ(add_track_event.streams, add_track_event.receiver->streams());
 }
 
@@ -618,6 +627,42 @@ TEST_F(PeerConnectionRtpTestUnifiedPlan, ChangeMsidWhileReceiving) {
   ASSERT_TRUE(callee->SetRemoteDescription(caller->CreateOfferAndSetAsLocal()));
   ASSERT_EQ(1u, transceiver->receiver()->streams().size());
   EXPECT_EQ("stream2", transceiver->receiver()->streams()[0]->id());
+
+  ASSERT_EQ(2u, callee->observer()->on_track_transceivers_.size());
+  EXPECT_EQ(transceiver, callee->observer()->on_track_transceivers_[1]);
+}
+
+TEST_F(PeerConnectionRtpTestUnifiedPlan,
+       ReceiverGainingStreamInAnswerCallsOnTrackAgain) {
+  auto caller = CreatePeerConnection();
+  auto callee = CreatePeerConnection();
+
+  RtpTransceiverInit init;
+  init.direction = RtpTransceiverDirection::kRecvOnly;
+  caller->AddTransceiver(MediaType::AUDIO, init);
+
+  ASSERT_TRUE(callee->SetRemoteDescription(caller->CreateOfferAndSetAsLocal()));
+  auto callee_transceiver = callee->pc()->GetTransceivers()[0];
+  ASSERT_TRUE(callee_transceiver
+                  ->SetDirectionWithError(RtpTransceiverDirection::kSendOnly)
+                  .ok());
+  ASSERT_TRUE(
+      caller->SetRemoteDescription(callee->CreateAnswerAndSetAsLocal()));
+
+  const auto& add_track_events = caller->observer()->add_track_events_;
+  ASSERT_EQ(1u, add_track_events.size());
+  EXPECT_EQ(0u, add_track_events[0].streams.size());
+
+  callee_transceiver->sender()->SetStreams({"stream1"});
+  ASSERT_TRUE(caller->ExchangeOfferAnswerWith(callee.get()));
+
+  ASSERT_EQ(2u, add_track_events.size());
+  EXPECT_EQ(add_track_events[0].receiver, add_track_events[1].receiver);
+  ASSERT_EQ(1u, add_track_events[1].streams.size());
+  EXPECT_EQ("stream1", add_track_events[1].streams[0]->id());
+
+  ASSERT_TRUE(caller->ExchangeOfferAnswerWith(callee.get()));
+  EXPECT_EQ(2u, add_track_events.size());
 }
 
 // These tests examine the state of the peer connection as a result of
@@ -632,14 +677,17 @@ TEST_P(PeerConnectionRtpTest, AddTrackWithoutStreamAddsReceiver) {
 
   EXPECT_EQ(callee->pc()->GetReceivers().size(), 1u);
   auto receiver_added = callee->pc()->GetReceivers()[0];
-  EXPECT_EQ("audio_track", receiver_added->track()->id());
 
   if (sdp_semantics_ == SdpSemantics::kPlanB_DEPRECATED) {
+    EXPECT_EQ("audio_track", receiver_added->track()->id());
     // Since we are not supporting the no stream case with Plan B, there should
     // be a generated stream, even though we didn't set one with AddTrack.
     ASSERT_EQ(1u, receiver_added->streams().size());
     EXPECT_TRUE(receiver_added->streams()[0]->FindAudioTrack("audio_track"));
   } else {
+    EXPECT_EQ(receiver_added->id(), receiver_added->track()->id());
+    EXPECT_NE("audio_track", receiver_added->track()->id());
+    EXPECT_FALSE(receiver_added->track()->id().empty());
     EXPECT_EQ(0u, receiver_added->streams().size());
   }
 }
@@ -653,10 +701,17 @@ TEST_P(PeerConnectionRtpTest, AddTrackWithStreamAddsReceiver) {
 
   EXPECT_EQ(callee->pc()->GetReceivers().size(), 1u);
   auto receiver_added = callee->pc()->GetReceivers()[0];
-  EXPECT_EQ("audio_track", receiver_added->track()->id());
+  if (sdp_semantics_ == SdpSemantics::kPlanB_DEPRECATED) {
+    EXPECT_EQ("audio_track", receiver_added->track()->id());
+  } else {
+    EXPECT_EQ(receiver_added->id(), receiver_added->track()->id());
+    EXPECT_NE("audio_track", receiver_added->track()->id());
+    EXPECT_FALSE(receiver_added->track()->id().empty());
+  }
   EXPECT_EQ(receiver_added->streams().size(), 1u);
   EXPECT_EQ("audio_stream", receiver_added->streams()[0]->id());
-  EXPECT_TRUE(receiver_added->streams()[0]->FindAudioTrack("audio_track"));
+  EXPECT_TRUE(receiver_added->streams()[0]->FindAudioTrack(
+      receiver_added->track()->id()));
 }
 
 TEST_P(PeerConnectionRtpTest, RemoveTrackWithoutStreamRemovesReceiver) {
@@ -717,6 +772,12 @@ TEST_P(PeerConnectionRtpTest, RemoveTrackWithSharedStreamRemovesReceiver) {
   auto sender2 = caller->AddAudioTrack("audio_track2", {kSharedStreamId});
   ASSERT_TRUE(caller->ExchangeOfferAnswerWith(callee.get()));
   ASSERT_EQ(2u, callee->pc()->GetReceivers().size());
+  std::string track1_id;
+  std::string track2_id;
+  if (sdp_semantics_ == SdpSemantics::kUnifiedPlan) {
+    track1_id = callee->pc()->GetTransceivers()[0]->receiver()->track()->id();
+    track2_id = callee->pc()->GetTransceivers()[1]->receiver()->track()->id();
+  }
 
   // Remove "audio_track1".
   EXPECT_TRUE(caller->pc()->RemoveTrackOrError(sender1).ok());
@@ -727,7 +788,7 @@ TEST_P(PeerConnectionRtpTest, RemoveTrackWithSharedStreamRemovesReceiver) {
     // inactive.
     ASSERT_EQ(2u, callee->pc()->GetReceivers().size());
     auto transceiver = callee->pc()->GetTransceivers()[0];
-    EXPECT_EQ("audio_track1", transceiver->receiver()->track()->id());
+    EXPECT_EQ(track1_id, transceiver->receiver()->track()->id());
     EXPECT_EQ(RtpTransceiverDirection::kInactive,
               transceiver->current_direction());
   } else {
@@ -745,7 +806,7 @@ TEST_P(PeerConnectionRtpTest, RemoveTrackWithSharedStreamRemovesReceiver) {
     // inactive.
     ASSERT_EQ(2u, callee->pc()->GetReceivers().size());
     auto transceiver = callee->pc()->GetTransceivers()[1];
-    EXPECT_EQ("audio_track2", transceiver->receiver()->track()->id());
+    EXPECT_EQ(track2_id, transceiver->receiver()->track()->id());
     EXPECT_EQ(RtpTransceiverDirection::kInactive,
               transceiver->current_direction());
   } else {
@@ -2143,6 +2204,28 @@ TEST_F(PeerConnectionRtpTestUnifiedPlan,
   EXPECT_EQ("stream5", callee_streams[2]->id());
 }
 
+// Applying a local description in which the sender keeps its SSRC must not
+// revert the stream IDs that were changed with SetStreams().
+TEST_F(PeerConnectionRtpTestUnifiedPlan,
+       ChangedAssociatedStreamsSurviveRenegotiation) {
+  auto caller = CreatePeerConnection();
+  auto callee = CreatePeerConnection();
+
+  auto sender = caller->AddAudioTrack("a", {"stream1"});
+  ASSERT_TRUE(caller->ExchangeOfferAnswerWith(callee.get()));
+  const uint32_t ssrc = sender->ssrc();
+
+  sender->SetStreams({"stream2"});
+  caller->observer()->clear_legacy_renegotiation_needed();
+  caller->observer()->clear_latest_negotiation_needed_event();
+  ASSERT_TRUE(caller->ExchangeOfferAnswerWith(callee.get()));
+
+  EXPECT_EQ(ssrc, sender->ssrc());
+  EXPECT_THAT(sender->stream_ids(), ElementsAre("stream2"));
+  EXPECT_FALSE(caller->observer()->legacy_renegotiation_needed());
+  EXPECT_FALSE(caller->observer()->has_negotiation_needed_event());
+}
+
 TEST_F(PeerConnectionRtpTestUnifiedPlan,
        SendParamsCorrectWhenSendCodecChanges) {
   auto caller = CreatePeerConnection();
@@ -2197,10 +2280,29 @@ class SignalingChangeHookObserver : public MockPeerConnectionObserver {
       on_signaling_change;
 };
 
+// Matches the RtpParameters returned by RtpSender::GetParameters(), given
+// whether there are any codecs and whether the encodings have SSRCs, i.e.
+// whether the sender is connected to a send stream.
+Matcher<const RtpParameters&> SenderParametersAre(bool has_codecs,
+                                                  bool has_ssrc) {
+  using CodecsMatcher = Matcher<const std::vector<RtpCodecParameters>&>;
+  using SsrcMatcher = Matcher<const std::optional<uint32_t>&>;
+  return AllOf(
+      Field("codecs", &RtpParameters::codecs,
+            has_codecs ? CodecsMatcher(Not(IsEmpty()))
+                       : CodecsMatcher(IsEmpty())),
+      Field("encodings", &RtpParameters::encodings,
+            AllOf(Not(IsEmpty()),
+                  Each(Field("ssrc", &RtpEncodingParameters::ssrc,
+                             has_ssrc ? SsrcMatcher(Ne(std::nullopt))
+                                      : SsrcMatcher(Eq(std::nullopt)))))));
+}
+
 // OnSignalingChange() must fire after the description has been applied, so
-// that the negotiated send codecs are visible, for audio and video alike.
+// that the negotiated send parameters are visible, for audio and video alike.
+// This covers the offerer, i.e. when the negotiation starts with a local offer.
 TEST_F(PeerConnectionRtpTestUnifiedPlan,
-       SendCodecsAreAppliedBeforeOnSignalingChange) {
+       SendCodecsAreAppliedBeforeOnSignalingChangeWhenStartingWithLocalOffer) {
   auto observer = std::make_unique<SignalingChangeHookObserver>();
   SignalingChangeHookObserver* hook = observer.get();
   auto caller = CreatePeerConnectionWithObserver(std::move(observer));
@@ -2208,24 +2310,84 @@ TEST_F(PeerConnectionRtpTestUnifiedPlan,
   auto audio_sender = caller->AddAudioTrack("a");
   auto video_sender = caller->AddVideoTrack("v");
 
-  // Snapshot the parameters as seen from within OnSignalingChange(stable).
-  std::optional<RtpParameters> audio_parameters;
-  std::optional<RtpParameters> video_parameters;
+  // Snapshot the parameters as seen from within OnSignalingChange().
+  std::vector<std::pair<PeerConnectionInterface::SignalingState, RtpParameters>>
+      audio;
+  std::vector<std::pair<PeerConnectionInterface::SignalingState, RtpParameters>>
+      video;
   hook->on_signaling_change =
       [&](PeerConnectionInterface::SignalingState state) {
-        if (state == PeerConnectionInterface::kStable) {
-          audio_parameters = audio_sender->GetParameters();
-          video_parameters = video_sender->GetParameters();
-        }
+        audio.emplace_back(state, audio_sender->GetParameters());
+        video.emplace_back(state, video_sender->GetParameters());
       };
-  ASSERT_TRUE(caller->ExchangeOfferAnswerWith(callee.get()));
+
+  // Initial negotiation, where the answer is first applied as a provisional
+  // answer.
+  ASSERT_TRUE(callee->SetRemoteDescription(caller->CreateOfferAndSetAsLocal()));
+  std::unique_ptr<SessionDescriptionInterface> answer =
+      callee->CreateAnswerAndSetAsLocal();
+  std::string answer_sdp;
+  ASSERT_TRUE(answer->ToString(&answer_sdp));
+  ASSERT_TRUE(caller->SetRemoteDescription(
+      CreateSessionDescription(SdpType::kPrAnswer, answer_sdp)));
+  ASSERT_TRUE(caller->SetRemoteDescription(std::move(answer)));
+  // Renegotiation initiated by the callee.
+  ASSERT_TRUE(caller->SetRemoteDescription(callee->CreateOfferAndSetAsLocal()));
   hook->on_signaling_change = nullptr;
 
-  // The negotiated send codecs must already have been applied.
-  ASSERT_TRUE(audio_parameters.has_value());
-  ASSERT_TRUE(video_parameters.has_value());
-  EXPECT_FALSE(audio_parameters->codecs.empty());
-  EXPECT_FALSE(video_parameters->codecs.empty());
+  // Nothing has been negotiated for sending until a remote description is
+  // applied.
+  const auto expected = ElementsAre(
+      Pair(PeerConnectionInterface::kHaveLocalOffer,
+           SenderParametersAre(/*has_codecs=*/false, /*has_ssrc=*/true)),
+      Pair(PeerConnectionInterface::kHaveRemotePrAnswer,
+           SenderParametersAre(/*has_codecs=*/true, /*has_ssrc=*/true)),
+      Pair(PeerConnectionInterface::kStable,
+           SenderParametersAre(/*has_codecs=*/true, /*has_ssrc=*/true)),
+      Pair(PeerConnectionInterface::kHaveRemoteOffer,
+           SenderParametersAre(/*has_codecs=*/true, /*has_ssrc=*/true)));
+  EXPECT_THAT(audio, expected);
+  EXPECT_THAT(video, expected);
+}
+
+// Same as above, but for the answerer, i.e. when the negotiation starts with a
+// remote offer. The senders are connected to their send streams when the local
+// answer is applied, which must also happen before OnSignalingChange().
+TEST_F(PeerConnectionRtpTestUnifiedPlan,
+       SendCodecsAreAppliedBeforeOnSignalingChangeWhenStartingWithRemoteOffer) {
+  auto observer = std::make_unique<SignalingChangeHookObserver>();
+  SignalingChangeHookObserver* hook = observer.get();
+  auto callee = CreatePeerConnectionWithObserver(std::move(observer));
+  auto caller = CreatePeerConnection();
+  caller->AddAudioTrack("a");
+  caller->AddVideoTrack("v");
+  auto audio_sender = callee->AddAudioTrack("a");
+  auto video_sender = callee->AddVideoTrack("v");
+
+  // Snapshot the parameters as seen from within OnSignalingChange().
+  std::vector<std::pair<PeerConnectionInterface::SignalingState, RtpParameters>>
+      audio;
+  std::vector<std::pair<PeerConnectionInterface::SignalingState, RtpParameters>>
+      video;
+  hook->on_signaling_change =
+      [&](PeerConnectionInterface::SignalingState state) {
+        audio.emplace_back(state, audio_sender->GetParameters());
+        video.emplace_back(state, video_sender->GetParameters());
+      };
+
+  ASSERT_TRUE(callee->SetRemoteDescription(caller->CreateOfferAndSetAsLocal()));
+  ASSERT_TRUE(callee->CreateAnswerAndSetAsLocal());
+  hook->on_signaling_change = nullptr;
+
+  // The senders are not connected to send streams until the local answer is
+  // applied.
+  const auto expected = ElementsAre(
+      Pair(PeerConnectionInterface::kHaveRemoteOffer,
+           SenderParametersAre(/*has_codecs=*/false, /*has_ssrc=*/false)),
+      Pair(PeerConnectionInterface::kStable,
+           SenderParametersAre(/*has_codecs=*/true, /*has_ssrc=*/true)));
+  EXPECT_THAT(audio, expected);
+  EXPECT_THAT(video, expected);
 }
 
 TEST_F(PeerConnectionRtpTestUnifiedPlan,
@@ -2316,10 +2478,10 @@ TEST_F(PeerConnectionRtpTestUnifiedPlan,
   auto* media_channel = transceiver_internal->media_send_channel();
   ASSERT_TRUE(media_channel != nullptr);
 
-  auto* worker_thread = caller->GetInternalPeerConnection()->worker_thread();
-  ASSERT_TRUE(worker_thread != nullptr);
+  auto* network_thread = caller->GetInternalPeerConnection()->network_thread();
+  ASSERT_TRUE(network_thread != nullptr);
 
-  worker_thread->BlockingCall([&] {
+  network_thread->BlockingCall([&] {
     // Simulate VideoStreamEncoder calling RequestEncoderSwitch after getting
     // the format from the EncoderSelector.
     auto* video_send_channel = static_cast<webrtc::WebRtcVideoSendChannel*>(
@@ -2365,10 +2527,10 @@ TEST_F(PeerConnectionRtpTestUnifiedPlan, SendParamsCorrectWhenEncoderFallback) {
   auto* media_channel = transceiver_internal->media_send_channel();
   ASSERT_TRUE(media_channel != nullptr);
 
-  auto* worker_thread = caller->GetInternalPeerConnection()->worker_thread();
-  ASSERT_TRUE(worker_thread != nullptr);
+  auto* network_thread = caller->GetInternalPeerConnection()->network_thread();
+  ASSERT_TRUE(network_thread != nullptr);
 
-  worker_thread->BlockingCall([&] {
+  network_thread->BlockingCall([&] {
     // Simulate an encoder fallback on the worker thread.
     auto* video_send_channel = static_cast<webrtc::WebRtcVideoSendChannel*>(
         media_channel->AsVideoSendChannel());
@@ -2411,13 +2573,13 @@ TEST_F(PeerConnectionRtpTestUnifiedPlan,
   ASSERT_TRUE(transceiver_internal != nullptr);
   auto* media_channel = transceiver_internal->media_send_channel();
   ASSERT_TRUE(media_channel != nullptr);
-  auto* worker_thread = caller->GetInternalPeerConnection()->worker_thread();
-  ASSERT_TRUE(worker_thread != nullptr);
+  auto* network_thread = caller->GetInternalPeerConnection()->network_thread();
+  ASSERT_TRUE(network_thread != nullptr);
   auto* video_send_channel = static_cast<webrtc::WebRtcVideoSendChannel*>(
       media_channel->AsVideoSendChannel());
 
   std::optional<Codec> initial_send_codec;
-  worker_thread->BlockingCall([&] {
+  network_thread->BlockingCall([&] {
     initial_send_codec = video_send_channel->GetSendCodec();
     video_send_channel->RequestEncoderSwitch(std::nullopt,
                                              /*allow_default_fallback=*/true);
@@ -2427,7 +2589,7 @@ TEST_F(PeerConnectionRtpTestUnifiedPlan,
   run_loop_.Flush();
 
   std::optional<Codec> fallback_send_codec;
-  worker_thread->BlockingCall(
+  network_thread->BlockingCall(
       [&] { fallback_send_codec = video_send_channel->GetSendCodec(); });
   ASSERT_TRUE(fallback_send_codec.has_value());
   EXPECT_NE(*fallback_send_codec, *initial_send_codec);
@@ -2446,7 +2608,7 @@ TEST_F(PeerConnectionRtpTestUnifiedPlan,
   EXPECT_EQ(updated_parameters.encodings[0].max_bitrate_bps, 500000);
   EXPECT_EQ(updated_parameters.codecs, parameters.codecs);
 
-  worker_thread->BlockingCall([&] {
+  network_thread->BlockingCall([&] {
     EXPECT_EQ(video_send_channel->GetSendCodec(), fallback_send_codec);
   });
 }
@@ -2475,13 +2637,13 @@ TEST_F(PeerConnectionRtpTestUnifiedPlan,
   ASSERT_TRUE(transceiver_internal != nullptr);
   auto* media_channel = transceiver_internal->media_send_channel();
   ASSERT_TRUE(media_channel != nullptr);
-  auto* worker_thread = caller->GetInternalPeerConnection()->worker_thread();
-  ASSERT_TRUE(worker_thread != nullptr);
+  auto* network_thread = caller->GetInternalPeerConnection()->network_thread();
+  ASSERT_TRUE(network_thread != nullptr);
   auto* video_send_channel = static_cast<webrtc::WebRtcVideoSendChannel*>(
       media_channel->AsVideoSendChannel());
 
   std::optional<Codec> initial_send_codec;
-  worker_thread->BlockingCall([&] {
+  network_thread->BlockingCall([&] {
     initial_send_codec = video_send_channel->GetSendCodec();
     video_send_channel->RequestEncoderSwitch(std::nullopt,
                                              /*allow_default_fallback=*/true);
@@ -2491,7 +2653,7 @@ TEST_F(PeerConnectionRtpTestUnifiedPlan,
   run_loop_.Flush();
 
   std::optional<Codec> fallback_send_codec;
-  worker_thread->BlockingCall(
+  network_thread->BlockingCall(
       [&] { fallback_send_codec = video_send_channel->GetSendCodec(); });
   ASSERT_TRUE(fallback_send_codec.has_value());
   EXPECT_NE(*fallback_send_codec, *initial_send_codec);
@@ -2516,7 +2678,7 @@ TEST_F(PeerConnectionRtpTestUnifiedPlan,
   EXPECT_EQ(updated_parameters.encodings[0].max_bitrate_bps, 500000);
   EXPECT_EQ(updated_parameters.codecs, parameters.codecs);
 
-  worker_thread->BlockingCall([&] {
+  network_thread->BlockingCall([&] {
     EXPECT_EQ(video_send_channel->GetSendCodec(), fallback_send_codec);
   });
 }
@@ -2566,10 +2728,10 @@ TEST_F(PeerConnectionRtpTestUnifiedPlan,
   ASSERT_FALSE(transceivers.empty());
   auto* media_channel = transceivers[0]->internal()->media_send_channel();
   ASSERT_TRUE(media_channel != nullptr);
-  auto* worker_thread = caller->GetInternalPeerConnection()->worker_thread();
-  ASSERT_TRUE(worker_thread != nullptr);
+  auto* network_thread = caller->GetInternalPeerConnection()->network_thread();
+  ASSERT_TRUE(network_thread != nullptr);
 
-  worker_thread->BlockingCall([&] {
+  network_thread->BlockingCall([&] {
     auto* video_send_channel = static_cast<webrtc::WebRtcVideoSendChannel*>(
         media_channel->AsVideoSendChannel());
     video_send_channel->RequestEncoderSwitch(SdpVideoFormat("VP8"),
@@ -2581,7 +2743,7 @@ TEST_F(PeerConnectionRtpTestUnifiedPlan,
   // encoder switch callback invalidates the cache on the signaling thread
   // before posting ApplyEncoderSwitch() to the worker thread, the signaling
   // thread must not observe stale cached parameters.
-  worker_thread->BlockingCall([] {});
+  network_thread->BlockingCall([] {});
   EXPECT_EQ(sender->GetParameters(),
             GetMediaChannelParameters(caller.get(), *sender));
 

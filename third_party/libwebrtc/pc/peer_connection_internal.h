@@ -43,6 +43,7 @@
 #include "pc/peer_connection_message_handler.h"
 #include "pc/rtp_transceiver.h"
 #include "pc/rtp_transmission_manager.h"
+#include "pc/scoped_operations_batcher.h"
 #include "pc/session_description.h"
 #include "pc/transport_stats.h"
 #include "pc/usage_pattern.h"
@@ -100,13 +101,17 @@ class PeerConnectionSdpMethods {
   virtual LegacyStatsCollector* legacy_stats() = 0;
   virtual PeerConnectionTracerInterface* tracer() = 0;
   virtual const PeerConnectionTracerInterface* tracer() const = 0;
-  // Run lambda on the PeerConnectionObserver. Will crash on CHECK if the
-  // observer is removed.
-  virtual void RunWithObserver(
+  // Runs `task` with the PeerConnectionObserver, unless the observer has been
+  // detached by Close() or destruction. Returns false if `task` closed or
+  // released the PeerConnection, in which case the caller must stop processing
+  // since the PeerConnection may have been deleted.
+  virtual bool RunWithObserver(
       absl::AnyInvocable<void(webrtc::PeerConnectionObserver*) &&>) = 0;
   virtual PeerConnectionInterface::IceConnectionState
   ice_connection_state_internal() = 0;
-  virtual void SetIceConnectionState(
+  // Returns false if the observer closed or released the PeerConnection, see
+  // RunWithObserver().
+  virtual bool SetIceConnectionState(
       PeerConnectionInterface::IceConnectionState new_state) = 0;
   virtual void NoteUsageEvent(UsageEvent event) = 0;
   virtual bool IsClosed() const = 0;
@@ -129,10 +134,12 @@ class PeerConnectionSdpMethods {
       scoped_refptr<MediaStreamTrackInterface> track,
       const RtpTransceiverInit& init,
       bool fire_callback = true) = 0;
-  // Synchronously calls SctpTransport::Start() on the network thread for
-  // `sctp_mid()` if set. Called as part of pushing down the media descriptions
-  // after a complete offer/answer.
-  virtual RTCError StartSctpTransport(const SctpOptions& options) = 0;
+  // Adds a task to `network_tasks` that calls SctpTransport::Start() for
+  // `sctp_mid()`, which must be set. The task fails, which stops the batch, if
+  // the transport doesn't start. Called as part of pushing down the media
+  // descriptions after a complete offer/answer.
+  virtual void StartSctpTransport(const SctpOptions& options,
+                                  ScopedOperationsBatcher& network_tasks) = 0;
 
   // Asynchronously adds a remote candidate on the network thread.
   virtual void AddRemoteCandidate(absl::string_view mid,
@@ -145,7 +152,8 @@ class PeerConnectionSdpMethods {
   // Initializes the data channel transport for the peerconnection instance.
   // This will have the effect that `sctp_mid()` and `sctp_transport_name()`
   // will return a set value (even though it might be an empty string) and the
-  // dc transport will be initialized on the network thread.
+  // dc transport will be initialized on the network thread. Does nothing if
+  // the data channel transport is already set up for `mid`.
   virtual bool CreateDataChannelTransport(absl::string_view mid) = 0;
   // Tears down the data channel transport state and clears the `sctp_mid()` and
   // `sctp_transport_name()` properties.
@@ -168,7 +176,6 @@ class PeerConnectionInternal : public PeerConnectionInterface,
                                public PeerConnectionSdpMethods {
  public:
   virtual Thread* network_thread() const = 0;
-  virtual Thread* worker_thread() const = 0;
 
   // Returns true if we were the initial offerer.
   virtual bool initial_offerer() const = 0;

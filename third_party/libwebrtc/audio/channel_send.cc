@@ -35,11 +35,13 @@
 #include "api/function_view.h"
 #include "api/make_ref_counted.h"
 #include "api/media_types.h"
+#include "api/rtc_error.h"
 #include "api/rtp_header_extension_id.h"
 #include "api/rtp_headers.h"
 #include "api/rtp_parameters.h"
 #include "api/scoped_refptr.h"
 #include "api/sequence_checker.h"
+#include "api/sframe/sframe_types.h"
 #include "api/task_queue/pending_task_safety_flag.h"
 #include "api/task_queue/task_queue_base.h"
 #include "api/task_queue/task_queue_factory.h"
@@ -62,7 +64,9 @@
 #include "modules/rtp_rtcp/source/rtp_packet_to_send.h"
 #include "modules/rtp_rtcp/source/rtp_rtcp_impl2.h"
 #include "modules/rtp_rtcp/source/rtp_sender_audio.h"
+#include "modules/rtp_rtcp/source/sframe_descriptor.h"
 #include "modules/sframe/sframe_encryption_config.h"
+#include "modules/sframe/sframe_media_encryptor_interface.h"
 #include "rtc_base/buffer.h"
 #include "rtc_base/checks.h"
 #include "rtc_base/event.h"
@@ -149,6 +153,34 @@ class AudioBitrateAccountant {
   std::optional<DataRate> report_rate_;
 };
 
+// Returns the Sframe RTP payload for `payload`: the Sframe descriptor followed
+// by the Sframe ciphertext, or nullopt if encryption fails. An audio frame is
+// sent in a single RTP packet, so per-frame and per-packet encryption produce
+// the same ciphertext and only the descriptor's T bit tells them apart.
+std::optional<Buffer> EncryptSframeAudioPayload(
+    const SframeEncryptionConfig& config,
+    std::span<const uint8_t> payload) {
+  SframeMediaEncryptorInterface& encryptor = *config.encryptor;
+  Buffer sframe_payload = Buffer::CreateUninitializedWithSize(
+      SframeDescriptor::kSize +
+      encryptor.GetMaxCiphertextByteSize(payload.size()));
+  sframe_payload[0] = BuildSframeDescriptorByte(
+      /*start=*/true, /*end=*/true,
+      config.mode == SframeMode::kPerPacket ? SframeEncryptionLevel::kPacket
+                                            : SframeEncryptionLevel::kFrame);
+
+  RTCErrorOr<size_t> bytes_written = encryptor.Encrypt(
+      payload, /*additional_data=*/{},
+      std::span<uint8_t>(sframe_payload).subspan(SframeDescriptor::kSize));
+  if (!bytes_written.ok()) {
+    RTC_DLOG(LS_ERROR) << "Dropping audio frame: Sframe encryption failed: "
+                       << bytes_written.error().message();
+    return std::nullopt;
+  }
+  sframe_payload.SetSize(SframeDescriptor::kSize + bytes_written.value());
+  return sframe_payload;
+}
+
 class ChannelSend : public ChannelSendInterface,
                     public AudioPacketizationCallback,  // receive encoded
                                                         // packets from the ACM
@@ -202,6 +234,7 @@ class ChannelSend : public ChannelSendInterface,
   RtpRtcpInterface* GetRtpRtcp() const override;
 
   void RegisterCngPayloadType(int payload_type, int payload_frequency) override;
+  void RegisterRedPayloadType(int payload_type, int payload_frequency) override;
 
   // DTMF.
   bool SendTelephoneEventOutband(int event, int duration_ms) override;
@@ -349,9 +382,8 @@ class ChannelSend : public ChannelSendInterface,
   scoped_refptr<ChannelSendFrameTransformerDelegate> frame_transformer_delegate_
       RTC_GUARDED_BY(encoder_queue_checker_);
 
-  mutable Mutex rtcp_counter_mutex_;
   RtcpPacketTypeCounter rtcp_packet_type_counter_
-      RTC_GUARDED_BY(rtcp_counter_mutex_);
+      RTC_GUARDED_BY(network_thread_);
 
   std::unique_ptr<TaskQueueBase, TaskQueueDeleter> encoder_queue_;
   RTC_NO_UNIQUE_ADDRESS SequenceChecker encoder_queue_checker_;
@@ -372,14 +404,13 @@ class RtpPacketSenderProxy : public RtpPacketSender {
   RtpPacketSenderProxy() : rtp_packet_pacer_(nullptr) {}
 
   void SetPacketPacer(RtpPacketSender* rtp_packet_pacer) {
-    RTC_DCHECK(thread_checker_.IsCurrent());
-    MutexLock lock(&mutex_);
+    RTC_DCHECK_RUN_ON(&thread_checker_);
     rtp_packet_pacer_ = rtp_packet_pacer;
   }
 
   void EnqueuePackets(
       std::vector<std::unique_ptr<RtpPacketToSend>> packets) override {
-    MutexLock lock(&mutex_);
+    RTC_DCHECK_RUN_ON(&thread_checker_);
 
     // Since we allow having an instance with no rtp_packet_pacer_ set we
     // should handle calls to member functions in this state gracefully rather
@@ -393,7 +424,7 @@ class RtpPacketSenderProxy : public RtpPacketSender {
   }
 
   void RemovePacketsForSsrc(uint32_t ssrc) override {
-    MutexLock lock(&mutex_);
+    RTC_DCHECK_RUN_ON(&thread_checker_);
 
     // Since we allow having an instance with no rtp_packet_pacer_ set we
     // should handle calls to member functions in this state gracefully rather
@@ -406,8 +437,7 @@ class RtpPacketSenderProxy : public RtpPacketSender {
 
  private:
   RTC_NO_UNIQUE_ADDRESS SequenceChecker thread_checker_;
-  Mutex mutex_;
-  RtpPacketSender* rtp_packet_pacer_ RTC_GUARDED_BY(&mutex_);
+  RtpPacketSender* rtp_packet_pacer_ RTC_GUARDED_BY(thread_checker_);
 };
 
 int32_t ChannelSend::SendData(
@@ -474,13 +504,19 @@ int32_t ChannelSend::SendRtpAudio(AudioFrameType frameType,
   // current implementation, they are not.
   if (!payload.empty()) {
     if (sframe_required_by_negotiation_) {
-      // TODO(bugs.webrtc.org/479862368): Wire up the Sframe encryptor
-      RTC_DLOG(LS_ERROR) << "Dropping audio frame: Sframe is required but no "
-                            "Sframe encryptor is set up for this stream.";
-      return -1;
-    }
-
-    if (frame_encryptor_ != nullptr) {
+      if (!sframe_encryption_config_.has_value()) {
+        RTC_DLOG(LS_ERROR) << "Dropping audio frame: Sframe is required but no "
+                              "Sframe encryptor is set up for this stream.";
+        return -1;
+      }
+      std::optional<Buffer> sframe_payload =
+          EncryptSframeAudioPayload(*sframe_encryption_config_, payload);
+      if (!sframe_payload.has_value()) {
+        return -1;
+      }
+      encrypted_audio_payload = *std::move(sframe_payload);
+      payload = encrypted_audio_payload;
+    } else if (frame_encryptor_ != nullptr) {
       // TODO(benwright@webrtc.org) - Allocate enough to always encrypt inline.
       // Allocate a buffer to hold the maximum possible encrypted payload.
       size_t max_ciphertext_size = frame_encryptor_->GetMaxCiphertextByteSize(
@@ -798,6 +834,11 @@ void ChannelSend::RegisterCngPayloadType(int payload_type,
                                           1, 0);
 }
 
+void ChannelSend::RegisterRedPayloadType(int payload_type,
+                                         int payload_frequency) {
+  rtp_rtcp_->RegisterSendPayloadFrequency(payload_type, payload_frequency);
+}
+
 void ChannelSend::SetSendTelephoneEventPayloadType(int payload_type,
                                                    int payload_frequency) {
   RTC_DCHECK_RUN_ON(network_thread_);
@@ -881,11 +922,7 @@ ChannelSendStatistics ChannelSend::GetRTCPStatistics() const {
   stats.total_packet_send_delay = rtp_stats.transmitted.total_packet_delay;
   stats.retransmitted_packets_sent = rtp_stats.retransmitted.packets;
   stats.report_block_datas = rtp_rtcp_->GetLatestReportBlockData();
-
-  {
-    MutexLock lock(&rtcp_counter_mutex_);
-    stats.nacks_received = rtcp_packet_type_counter_.nack_packets;
-  }
+  stats.nacks_received = rtcp_packet_type_counter_.nack_packets;
 
   return stats;
 }
@@ -893,10 +930,10 @@ ChannelSendStatistics ChannelSend::GetRTCPStatistics() const {
 void ChannelSend::RtcpPacketTypesCounterUpdated(
     uint32_t ssrc,
     const RtcpPacketTypeCounter& packet_counter) {
+  RTC_DCHECK_RUN_ON(network_thread_);
   if (ssrc != ssrc_) {
     return;
   }
-  MutexLock lock(&rtcp_counter_mutex_);
   rtcp_packet_type_counter_ = packet_counter;
 }
 

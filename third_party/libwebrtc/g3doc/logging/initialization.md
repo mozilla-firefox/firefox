@@ -57,17 +57,12 @@ builds, so release builds don't write to the debug output unless configured to.
 Depending on the platform, the debug output also goes to logcat (Android) or to
 the debugger (Windows debug builds).
 
-The legacy `LogMessage::LogToDebug()` changes the minimum severity for the debug
-output at runtime, also after initialization. `GetLoggingConfig()` keeps
-returning the initial value.
-
 ## Log Sinks
 
 A `webrtc::LogSink` receives log messages, for example to write them to a file.
 Sinks added with `LoggingConfig::AddSink()` receive each message whose severity
-is at least `min_severity()`. A sink overrides
-`OnLogMessage(const LogLineRef&)`; the overloads that take a string are
-deprecated.
+is at least `min_severity()`. A sink implements
+`OnLogMessage(const LogLineRef&)`:
 
 ```cpp
 class MyLogSink : public webrtc::LogSink {
@@ -92,8 +87,8 @@ before any logging occurs via `RTC_LOG` macros.
 If not initialized explicitly, logging initialization will happen **implicitly**
 upon the first logging call (e.g., `RTC_LOG`) or any function that accesses the
 logging configuration, such as `GetLoggingConfig()` or the legacy
-`LogMessage::AddLogToStream()` and `LogMessage::LogToDebug()`. The defaults used
-for implicit initialization are defined in the `LoggingConfig` class, see
+`LogMessage::AddLogToStream()`. The defaults used for implicit initialization
+are defined in the `LoggingConfig` class, see
 [Configuration Options](#configuration-options).
 
 ## Behavior When It Is Too Late
@@ -108,6 +103,45 @@ initialized (implicitly or explicitly):
 
 To avoid this, ensure `InitializeLogging` is called as early as possible in the
 application's startup sequence.
+
+## Android and Objective-C SDKs
+
+The SDKs wrap `InitializeLogging` with the same rules: logging is initialized
+once, later calls return false, and sinks can't be removed.
+
+On Android, call `Logging.initialize()` before
+`PeerConnectionFactory.initialize()`. The configuration is applied when the
+native library has been loaded, before other native code runs. This also holds
+for applications that load their own native library and call
+`webrtc::InitAndroid()`. From then on, messages logged from Java with `Logging`
+are passed to native logging, also if the application initializes logging in
+native code with `webrtc::InitializeLogging()` instead. Like native messages,
+they are written to logcat according to the debug severity. Before the native
+library is loaded, they go to `java.util.logging`.
+
+```java
+Logging.initialize(
+    LoggingConfig.builder()
+        .setDebugSeverity(Logging.Severity.LS_INFO)
+        .addSink(myLoggable)
+        .build());
+```
+
+Messages from Java reach a sink as formatted log lines: with the elapsed time
+and the thread ID if those are enabled, and a trailing newline. The tag is
+passed separately.
+
+On iOS and macOS, call `RTCInitializeLogging()` before any other call into
+WebRTC.
+
+```objc
+RTCLoggingConfig *config = [[RTCLoggingConfig alloc] init];
+config.debugSeverity = RTCLoggingSeverityInfo;
+[config addSinkWithHandler:^(NSString *message, RTCLoggingSeverity severity) {
+  // Called on the thread that logs.
+}];
+RTCInitializeLogging(config);
+```
 
 ## Tests
 

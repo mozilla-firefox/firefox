@@ -44,6 +44,7 @@
 #include "api/video/video_sink_interface.h"
 #include "call/call.h"
 #include "call/rtp_packet_sink_interface.h"
+#include "call/sframe_options.h"
 #include "call/syncable.h"
 #include "call/video_receive_stream.h"
 #include "common_video/include/corruption_score_calculator.h"
@@ -144,9 +145,10 @@ class VideoReceiveStream2
   // object's lifetime.
   uint32_t remote_ssrc() const { return remote_ssrc_; }
   // RTX ssrc can be updated.
-  uint32_t rtx_ssrc() const {
+  std::optional<uint32_t> rtx_ssrc() const {
     RTC_DCHECK_RUN_ON(&network_sequence_checker_);
-    return updated_rtx_ssrc_.value_or(config_.rtp.rtx_ssrc);
+    return updated_rtx_ssrc_.has_value() ? updated_rtx_ssrc_
+                                         : config_.rtp.rtx_ssrc;
   }
 
   void SignalNetworkState(NetworkState state);
@@ -179,6 +181,7 @@ class VideoReceiveStream2
 
   void SetFrameDecryptor(
       scoped_refptr<FrameDecryptorInterface> frame_decryptor) override;
+  void UpdateSframeOptions(const SframeReceiveOptions& options) override;
   void SetDepacketizerToDecoderFrameTransformer(
       scoped_refptr<FrameTransformerInterface> frame_transformer) override;
 

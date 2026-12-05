@@ -31,11 +31,11 @@
 #include "api/rtp_header_extension_id.h"
 #include "api/rtp_parameters.h"
 #include "api/task_queue/task_queue_base.h"
-#include "api/task_queue/task_queue_factory.h"
 #include "api/units/data_rate.h"
 #include "api/units/time_delta.h"
 #include "api/units/timestamp.h"
 #include "api/video/encoded_image.h"
+#include "api/video/video_codec_type.h"
 #include "api/video/video_frame_type.h"
 #include "api/video/video_layers_allocation.h"
 #include "api/video_codecs/spatial_layer.h"
@@ -47,6 +47,7 @@
 #include "call/test/mock_bitrate_allocator.h"
 #include "call/test/mock_rtp_transport_controller_send.h"
 #include "call/video_send_stream.h"
+#include "modules/pacing/pacing_controller.h"
 #include "modules/pacing/packet_router.h"
 #include "modules/rtp_rtcp/include/rtp_rtcp_defines.h"
 #include "modules/rtp_rtcp/source/rtp_sequence_number_map.h"
@@ -81,8 +82,10 @@ using ::testing::AnyNumber;
 using ::testing::ElementsAreArray;
 using ::testing::Eq;
 using ::testing::Field;
+using ::testing::IsNull;
 using ::testing::Mock;
 using ::testing::NiceMock;
+using ::testing::Pointee;
 using ::testing::Return;
 using ::testing::SaveArg;
 using ::testing::Sequence;
@@ -91,9 +94,6 @@ using ::testing::WithArg;
 
 constexpr int64_t kDefaultInitialBitrateBps = 333000;
 constexpr double kDefaultBitratePriority = 0.5;
-
-constexpr float kAlrProbingExperimentPaceMultiplier = 1.0f;
-constexpr absl::string_view kAlrProbingExperimentValue = "1.0,2875,80,40,-60,3";
 
 class MockRtpVideoSender : public RtpVideoSenderInterface {
  public:
@@ -135,6 +135,10 @@ class MockRtpVideoSender : public RtpVideoSenderInterface {
               GetSentRtpPacketInfos,
               (uint32_t ssrc, std::span<const uint16_t> sequence_numbers),
               (const, override));
+  MOCK_METHOD(std::vector<uint32_t>,
+              GetRtpTimestampOffsets,
+              (),
+              (const, override));
 
   MOCK_METHOD(void, SetFecAllowed, (bool fec_allowed), (override));
 };
@@ -158,9 +162,6 @@ class VideoSendStreamImplTest : public ::testing::Test {
                                     .time = time_controller_.GetClock()})),
         config_(&transport_),
         send_delay_stats_(time_controller_.GetClock()),
-        encoder_queue_(time_controller_.GetTaskQueueFactory()->CreateTaskQueue(
-            "encoder_queue",
-            TaskQueueFactory::Priority::kNormal)),
         stats_proxy_(env_,
                      config_,
                      VideoEncoderConfig::ContentType::kRealtimeVideo) {
@@ -176,6 +177,9 @@ class VideoSendStreamImplTest : public ::testing::Test {
     });
     ON_CALL(rtp_video_sender_, SetSending)
         .WillByDefault(SaveArg<0>(&rtp_sending_));
+    ON_CALL(rtp_video_sender_, GetRtpTimestampOffsets()).WillByDefault([&]() {
+      return std::vector<uint32_t>(config_.rtp.ssrcs.size(), 0);
+    });
   }
   ~VideoSendStreamImplTest() override {}
 
@@ -249,7 +253,6 @@ class VideoSendStreamImplTest : public ::testing::Test {
   RtcEventLogNull event_log_;
   VideoSendStream::Config config_;
   SendDelayStats send_delay_stats_;
-  std::unique_ptr<TaskQueueBase, TaskQueueDeleter> encoder_queue_;
   SendStatisticsProxy stats_proxy_;
   PacketRouter packet_router_;
 };
@@ -308,13 +311,11 @@ TEST_F(VideoSendStreamImplTest,
   no_active_encodings.simulcast_layers[0].active = false;
   auto vss_impl = CreateVideoSendStreamImpl(no_active_encodings.Copy());
 
-  encoder_queue_->PostTask([&] {
-    static_cast<VideoStreamEncoderInterface::EncoderSink*>(vss_impl.get())
-        ->OnEncoderConfigurationChanged(
-            no_active_encodings.simulcast_layers, false,
-            VideoEncoderConfig::ContentType::kRealtimeVideo,
-            /*min_transmit_bitrate_bps*/ 30000);
-  });
+  static_cast<VideoStreamEncoderInterface::EncoderSink*>(vss_impl.get())
+      ->OnEncoderConfigurationChanged(
+          no_active_encodings.simulcast_layers, false,
+          VideoEncoderConfig::ContentType::kRealtimeVideo,
+          /*min_transmit_bitrate_bps*/ 30000);
   time_controller_.AdvanceTime(TimeDelta::Zero());
 
   Sequence s;
@@ -338,13 +339,11 @@ TEST_F(VideoSendStreamImplTest,
   vss_impl->Start();
   // Enable encoding of a stream.
   vss_impl->ReconfigureVideoEncoder(one_active_encoding.Copy());
-  encoder_queue_->PostTask([&] {
-    static_cast<VideoStreamEncoderInterface::EncoderSink*>(vss_impl.get())
-        ->OnEncoderConfigurationChanged(
-            one_active_encoding.simulcast_layers, false,
-            VideoEncoderConfig::ContentType::kRealtimeVideo,
-            /*min_transmit_bitrate_bps*/ 30000);
-  });
+  static_cast<VideoStreamEncoderInterface::EncoderSink*>(vss_impl.get())
+      ->OnEncoderConfigurationChanged(
+          one_active_encoding.simulcast_layers, false,
+          VideoEncoderConfig::ContentType::kRealtimeVideo,
+          /*min_transmit_bitrate_bps*/ 30000);
   time_controller_.AdvanceTime(TimeDelta::Zero());
 
   EXPECT_CALL(bitrate_allocator_, RemoveObserver(vss_impl.get())).InSequence(s);
@@ -383,12 +382,10 @@ TEST_F(VideoSendStreamImplTest,
                                 Eq(encoder_config.max_bitrate_bps))))
       .InSequence(s);
 
-  encoder_queue_->PostTask([&] {
-    static_cast<VideoStreamEncoderInterface::EncoderSink*>(vss_impl.get())
-        ->OnEncoderConfigurationChanged(
-            streams, false, VideoEncoderConfig::ContentType::kRealtimeVideo,
-            /*min_transmit_bitrate_bps*/ 30000);
-  });
+  static_cast<VideoStreamEncoderInterface::EncoderSink*>(vss_impl.get())
+      ->OnEncoderConfigurationChanged(
+          streams, false, VideoEncoderConfig::ContentType::kRealtimeVideo,
+          /*min_transmit_bitrate_bps*/ 30000);
   time_controller_.AdvanceTime(TimeDelta::Zero());
 
   EXPECT_CALL(bitrate_allocator_, RemoveObserver(vss_impl.get())).InSequence(s);
@@ -422,12 +419,10 @@ TEST_F(VideoSendStreamImplTest, MaxBitrateZeroIfNoMaxSetAnywhere) {
                   Field(&MediaStreamAllocationConfig::max_bitrate_bps, Eq(0))))
       .InSequence(s);
 
-  encoder_queue_->PostTask([&] {
-    static_cast<VideoStreamEncoderInterface::EncoderSink*>(vss_impl.get())
-        ->OnEncoderConfigurationChanged(
-            streams, false, VideoEncoderConfig::ContentType::kRealtimeVideo,
-            /*min_transmit_bitrate_bps*/ 30000);
-  });
+  static_cast<VideoStreamEncoderInterface::EncoderSink*>(vss_impl.get())
+      ->OnEncoderConfigurationChanged(
+          streams, false, VideoEncoderConfig::ContentType::kRealtimeVideo,
+          /*min_transmit_bitrate_bps*/ 30000);
   time_controller_.AdvanceTime(TimeDelta::Zero());
 
   EXPECT_CALL(bitrate_allocator_, RemoveObserver(vss_impl.get())).InSequence(s);
@@ -471,12 +466,10 @@ TEST_F(VideoSendStreamImplTest,
                                 Eq(encoder_config.max_bitrate_bps))))
       .InSequence(s);
 
-  encoder_queue_->PostTask([&] {
-    static_cast<VideoStreamEncoderInterface::EncoderSink*>(vss_impl.get())
-        ->OnEncoderConfigurationChanged(
-            streams, false, VideoEncoderConfig::ContentType::kRealtimeVideo,
-            /*min_transmit_bitrate_bps*/ 30000);
-  });
+  static_cast<VideoStreamEncoderInterface::EncoderSink*>(vss_impl.get())
+      ->OnEncoderConfigurationChanged(
+          streams, false, VideoEncoderConfig::ContentType::kRealtimeVideo,
+          /*min_transmit_bitrate_bps*/ 30000);
   time_controller_.AdvanceTime(TimeDelta::Zero());
 
   EXPECT_CALL(bitrate_allocator_, RemoveObserver(vss_impl.get())).InSequence(s);
@@ -516,12 +509,10 @@ TEST_F(VideoSendStreamImplTest,
                                 Eq(new_config.max_bitrate_bps))))
       .InSequence(s);
 
-  encoder_queue_->PostTask([&] {
-    static_cast<VideoStreamEncoderInterface::EncoderSink*>(vss_impl.get())
-        ->OnEncoderConfigurationChanged(
-            streams, false, VideoEncoderConfig::ContentType::kRealtimeVideo,
-            /*min_transmit_bitrate_bps*/ 30000);
-  });
+  static_cast<VideoStreamEncoderInterface::EncoderSink*>(vss_impl.get())
+      ->OnEncoderConfigurationChanged(
+          streams, false, VideoEncoderConfig::ContentType::kRealtimeVideo,
+          /*min_transmit_bitrate_bps*/ 30000);
   time_controller_.AdvanceTime(TimeDelta::Zero());
 
   EXPECT_CALL(bitrate_allocator_, RemoveObserver(vss_impl.get())).InSequence(s);
@@ -550,10 +541,8 @@ TEST_F(VideoSendStreamImplTest,
   static_cast<BitrateAllocatorObserver*>(vss_impl.get())
       ->OnBitrateUpdated(CreateAllocation(kBitrateBps));
   // A frame is encoded.
-  encoder_queue_->PostTask([&] {
-    static_cast<EncodedImageCallback*>(vss_impl.get())
-        ->OnEncodedImage(encoded_image, &codec_specific);
-  });
+  static_cast<EncodedImageCallback*>(vss_impl.get())
+      ->OnEncodedImage(encoded_image, &codec_specific);
 
   // Expect allocation to be removed if encoder stop producing frames.
   EXPECT_CALL(bitrate_allocator_, RemoveObserver(vss_impl.get())).Times(1);
@@ -567,14 +556,81 @@ TEST_F(VideoSendStreamImplTest,
   vss_impl->ReconfigureVideoEncoder(std::move(no_active_encodings));
 
   // Expect that allocation in not resumed if a stray encoded image is received.
-  encoder_queue_->PostTask([&] {
-    static_cast<EncodedImageCallback*>(vss_impl.get())
-        ->OnEncodedImage(encoded_image, &codec_specific);
-  });
+  static_cast<EncodedImageCallback*>(vss_impl.get())
+      ->OnEncodedImage(encoded_image, &codec_specific);
 
   time_controller_.AdvanceTime(TimeDelta::Zero());
 
   vss_impl->Stop();
+}
+
+TEST_F(VideoSendStreamImplTest, SendsEncodedImageOnNetworkThread) {
+  EXPECT_CALL(rtp_video_sender_, GetRtpTimestampOffsets())
+      .WillOnce(Return(std::vector<uint32_t>{1000}));
+  auto vss_impl = CreateVideoSendStreamImpl(TestVideoEncoderConfig());
+  TaskQueueBase* const network_queue = time_controller_.GetMainThread();
+
+  EXPECT_EQ(
+      static_cast<VideoStreamEncoderInterface::EncoderSink*>(vss_impl.get())
+          ->GetRtpTimestampOffsets(),
+      std::vector<uint32_t>{1000});
+
+  bool sent = false;
+  EXPECT_CALL(rtp_video_sender_, OnEncodedImage)
+      .WillOnce([&](const EncodedImage& encoded_image,
+                    const CodecSpecificInfo* codec_specific_info) {
+        EXPECT_TRUE(network_queue->IsCurrent());
+        EXPECT_EQ(encoded_image.RtpTimestamp(), 123u);
+        EXPECT_THAT(codec_specific_info,
+                    Pointee(Field(&CodecSpecificInfo::codecType,
+                                  VideoCodecType::kVideoCodecVP8)));
+        sent = true;
+        return EncodedImageCallback::Result(
+            EncodedImageCallback::Result::ERROR_SEND_FAILED);
+      });
+
+  EncodedImage encoded_image;
+  encoded_image.SetRtpTimestamp(123);
+  encoded_image.SetSimulcastIndex(0);
+  CodecSpecificInfo codec_specific;
+  codec_specific.codecType = VideoCodecType::kVideoCodecVP8;
+  auto result = static_cast<EncodedImageCallback*>(vss_impl.get())
+                    ->OnEncodedImage(encoded_image, &codec_specific);
+  EXPECT_EQ(result.error, EncodedImageCallback::Result::ERROR_SEND_FAILED);
+  EXPECT_TRUE(sent);
+}
+
+TEST_F(VideoSendStreamImplTest, SendsEncodedImageWithoutCodecSpecificInfo) {
+  auto vss_impl = CreateVideoSendStreamImpl(TestVideoEncoderConfig());
+  EXPECT_CALL(rtp_video_sender_, OnEncodedImage(_, IsNull()))
+      .WillOnce(Return(
+          EncodedImageCallback::Result(EncodedImageCallback::Result::OK)));
+  static_cast<EncodedImageCallback*>(vss_impl.get())
+      ->OnEncodedImage(EncodedImage(), /*codec_specific_info=*/nullptr);
+}
+
+TEST_F(VideoSendStreamImplTest,
+       AppliesVideoLayersAllocationOnNetworkThreadBeforeLaterFrames) {
+  auto vss_impl = CreateVideoSendStreamImpl(TestVideoEncoderConfig());
+  TaskQueueBase* const network_queue = time_controller_.GetMainThread();
+
+  Sequence s;
+  EXPECT_CALL(rtp_video_sender_,
+              OnVideoLayersAllocationUpdated(Field(
+                  &VideoLayersAllocation::active_spatial_layers, SizeIs(1))))
+      .InSequence(s)
+      .WillOnce([&] { EXPECT_TRUE(network_queue->IsCurrent()); });
+  EXPECT_CALL(rtp_video_sender_, OnEncodedImage)
+      .InSequence(s)
+      .WillOnce(Return(
+          EncodedImageCallback::Result(EncodedImageCallback::Result::OK)));
+
+  VideoLayersAllocation allocation;
+  allocation.active_spatial_layers.push_back({.rtp_stream_index = 0});
+  static_cast<VideoStreamEncoderInterface::EncoderSink*>(vss_impl.get())
+      ->OnVideoLayersAllocationUpdated(allocation);
+  static_cast<EncodedImageCallback*>(vss_impl.get())
+      ->OnEncodedImage(EncodedImage(), /*codec_specific_info=*/nullptr);
 }
 
 TEST_F(VideoSendStreamImplTest, UpdatesObserverOnConfigurationChange) {
@@ -629,13 +685,11 @@ TEST_F(VideoSendStreamImplTest, UpdatesObserverOnConfigurationChange) {
             EXPECT_EQ(config.enforce_min_bitrate, !kSuspend);
           });
 
-  encoder_queue_->PostTask([&] {
-    static_cast<VideoStreamEncoderInterface::EncoderSink*>(vss_impl.get())
-        ->OnEncoderConfigurationChanged(
-            std::vector<VideoStream>{qvga_stream, vga_stream}, false,
-            VideoEncoderConfig::ContentType::kRealtimeVideo,
-            min_transmit_bitrate_bps);
-  });
+  static_cast<VideoStreamEncoderInterface::EncoderSink*>(vss_impl.get())
+      ->OnEncoderConfigurationChanged(
+          std::vector<VideoStream>{qvga_stream, vga_stream}, false,
+          VideoEncoderConfig::ContentType::kRealtimeVideo,
+          min_transmit_bitrate_bps);
   time_controller_.AdvanceTime(TimeDelta::Zero());
   vss_impl->Stop();
 }
@@ -694,12 +748,10 @@ TEST_F(VideoSendStreamImplTest, UpdatesObserverOnConfigurationChangeWithAlr) {
             }
             EXPECT_EQ(config.enforce_min_bitrate, !kSuspend);
           });
-  encoder_queue_->PostTask([&] {
-    static_cast<VideoStreamEncoderInterface::EncoderSink*>(vss_impl.get())
-        ->OnEncoderConfigurationChanged(
-            std::vector<VideoStream>{low_stream, high_stream}, false,
-            VideoEncoderConfig::ContentType::kScreen, min_transmit_bitrate_bps);
-  });
+  static_cast<VideoStreamEncoderInterface::EncoderSink*>(vss_impl.get())
+      ->OnEncoderConfigurationChanged(
+          std::vector<VideoStream>{low_stream, high_stream}, false,
+          VideoEncoderConfig::ContentType::kScreen, min_transmit_bitrate_bps);
   time_controller_.AdvanceTime(TimeDelta::Zero());
   vss_impl->Stop();
 }
@@ -751,79 +803,34 @@ TEST_F(VideoSendStreamImplTest,
         }
       });
 
-  encoder_queue_->PostTask([&] {
-    static_cast<VideoStreamEncoderInterface::EncoderSink*>(vss_impl.get())
-        ->OnEncoderConfigurationChanged(
-            std::vector<VideoStream>{low_stream, high_stream}, false,
-            VideoEncoderConfig::ContentType::kRealtimeVideo,
-            /*min_transmit_bitrate_bps=*/
-            0);
-  });
+  static_cast<VideoStreamEncoderInterface::EncoderSink*>(vss_impl.get())
+      ->OnEncoderConfigurationChanged(
+          std::vector<VideoStream>{low_stream, high_stream}, false,
+          VideoEncoderConfig::ContentType::kRealtimeVideo,
+          /*min_transmit_bitrate_bps=*/
+          0);
   time_controller_.AdvanceTime(TimeDelta::Zero());
   vss_impl->Stop();
 }
 
-TEST_F(VideoSendStreamImplTest, SetsScreensharePacingFactorWithFeedback) {
-  auto field_trials =
-      SetFieldTrial(AlrExperimentSettings::kScreenshareProbingBweExperimentName,
-                    kAlrProbingExperimentValue);
+TEST_F(VideoSendStreamImplTest,
+       EnablesAlrProbingAndSetsQueueTimeLimitForScreenshare) {
+  EXPECT_CALL(transport_controller_, EnablePeriodicAlrProbing(true));
+  EXPECT_CALL(transport_controller_, SetQueueTimeLimit(2875));
 
-  constexpr RtpHeaderExtensionId kId(1);
-  config_.rtp.extensions.emplace_back(RtpExtension::kTransportSequenceNumberUri,
-                                      kId);
-  EXPECT_CALL(transport_controller_,
-              SetPacingFactor(kAlrProbingExperimentPaceMultiplier));
   auto vss_impl = CreateVideoSendStreamImpl(
-      TestVideoEncoderConfig(VideoEncoderConfig::ContentType::kScreen),
-      &field_trials);
-  vss_impl->Start();
-  vss_impl->Stop();
-}
-
-TEST_F(VideoSendStreamImplTest, DoesNotSetPacingFactorWithoutFeedback) {
-  auto field_trials =
-      SetFieldTrial(AlrExperimentSettings::kScreenshareProbingBweExperimentName,
-                    kAlrProbingExperimentValue);
-  auto vss_impl = CreateVideoSendStreamImpl(
-      TestVideoEncoderConfig(VideoEncoderConfig::ContentType::kScreen),
-      &field_trials);
-  EXPECT_CALL(transport_controller_, SetPacingFactor).Times(0);
+      TestVideoEncoderConfig(VideoEncoderConfig::ContentType::kScreen));
   vss_impl->Start();
   vss_impl->Stop();
 }
 
 TEST_F(VideoSendStreamImplTest,
-       EnablesAlrProbingAndSetsPacingFactorWithTwccWithoutCcfb) {
+       SetsScreenshareQueueTimeLimitFromAlrExperiment) {
   auto field_trials =
-      SetFieldTrial("WebRTC-RFC8888CongestionControlFeedback", "Disabled");
-  // We expect EnablePeriodicAlrProbing(true) to be called.
+      SetFieldTrial(AlrExperimentSettings::kScreenshareProbingBweExperimentName,
+                    "1.0,1234,80,40,-60,3");
   EXPECT_CALL(transport_controller_, EnablePeriodicAlrProbing(true));
-
-  // We expect SetQueueTimeLimit to be called.
-  EXPECT_CALL(transport_controller_, SetQueueTimeLimit);
-
-  // We expect SetPacingFactor to be called with the default ALR experiment
-  // pacing factor (1.0).
-  EXPECT_CALL(transport_controller_, SetPacingFactor(1.0f));
-
-  config_.rtp.extensions.emplace_back(RtpExtension::kTransportSequenceNumberUri,
-                                      RtpHeaderExtensionId(1));
-
-  auto vss_impl = CreateVideoSendStreamImpl(
-      TestVideoEncoderConfig(VideoEncoderConfig::ContentType::kScreen),
-      &field_trials);
-  vss_impl->Start();
-  vss_impl->Stop();
-}
-
-TEST_F(VideoSendStreamImplTest, DoesNotConfigurePacingOrAlrWithoutFeedback) {
-  auto field_trials =
-      SetFieldTrial("WebRTC-RFC8888CongestionControlFeedback", "Disabled");
-  // We expect NONE of the pacing/ALR methods to be called on transport
-  // controller.
-  EXPECT_CALL(transport_controller_, EnablePeriodicAlrProbing).Times(0);
-  EXPECT_CALL(transport_controller_, SetQueueTimeLimit).Times(0);
-  EXPECT_CALL(transport_controller_, SetPacingFactor).Times(0);
+  EXPECT_CALL(transport_controller_, SetQueueTimeLimit(1234));
 
   auto vss_impl = CreateVideoSendStreamImpl(
       TestVideoEncoderConfig(VideoEncoderConfig::ContentType::kScreen),
@@ -833,21 +840,25 @@ TEST_F(VideoSendStreamImplTest, DoesNotConfigurePacingOrAlrWithoutFeedback) {
 }
 
 TEST_F(VideoSendStreamImplTest,
-       EnablesAlrProbingAndSetsQueueTimeLimitWithRfc8888) {
-  auto field_trials = SetFieldTrial("WebRTC-RFC8888CongestionControlFeedback",
-                                    "Enabled,offer:true");
-
-  // We expect EnablePeriodicAlrProbing(true) to be called.
-  EXPECT_CALL(transport_controller_, EnablePeriodicAlrProbing(true));
-
-  // We expect SetQueueTimeLimit to be called.
-  EXPECT_CALL(transport_controller_, SetQueueTimeLimit);
-
-  // We expect SetPacingFactor NOT to be called.
-  EXPECT_CALL(transport_controller_, SetPacingFactor).Times(0);
+       DisablesAlrProbingAndSetsDefaultQueueTimeLimitForRealtimeVideo) {
+  EXPECT_CALL(transport_controller_, EnablePeriodicAlrProbing(false));
+  EXPECT_CALL(
+      transport_controller_,
+      SetQueueTimeLimit(PacingController::kMaxExpectedQueueLength.ms()));
 
   auto vss_impl = CreateVideoSendStreamImpl(
-      TestVideoEncoderConfig(VideoEncoderConfig::ContentType::kScreen),
+      TestVideoEncoderConfig(VideoEncoderConfig::ContentType::kRealtimeVideo));
+  vss_impl->Start();
+  vss_impl->Stop();
+}
+
+TEST_F(VideoSendStreamImplTest, SetsQueueTimeLimitFromVideoPacingFieldTrial) {
+  auto field_trials = SetFieldTrial("WebRTC-Video-Pacing", "max_delay:500ms");
+  EXPECT_CALL(transport_controller_, EnablePeriodicAlrProbing(false));
+  EXPECT_CALL(transport_controller_, SetQueueTimeLimit(500));
+
+  auto vss_impl = CreateVideoSendStreamImpl(
+      TestVideoEncoderConfig(VideoEncoderConfig::ContentType::kRealtimeVideo),
       &field_trials);
   vss_impl->Start();
   vss_impl->Stop();
@@ -887,13 +898,11 @@ TEST_F(VideoSendStreamImplTest, CallsVideoStreamEncoderOnBitrateUpdate) {
 
   config_.rtp.ssrcs.emplace_back(1);
 
-  encoder_queue_->PostTask([&] {
-    static_cast<VideoStreamEncoderInterface::EncoderSink*>(vss_impl.get())
-        ->OnEncoderConfigurationChanged(
-            std::vector<VideoStream>{qvga_stream}, false,
-            VideoEncoderConfig::ContentType::kRealtimeVideo,
-            min_transmit_bitrate_bps);
-  });
+  static_cast<VideoStreamEncoderInterface::EncoderSink*>(vss_impl.get())
+      ->OnEncoderConfigurationChanged(
+          std::vector<VideoStream>{qvga_stream}, false,
+          VideoEncoderConfig::ContentType::kRealtimeVideo,
+          min_transmit_bitrate_bps);
   time_controller_.AdvanceTime(TimeDelta::Zero());
 
   const DataRate network_constrained_rate =
@@ -1004,14 +1013,12 @@ TEST_F(VideoSendStreamImplTest, DisablesPaddingOnPausedEncoder) {
   vss_impl->Start();
   // Starts without padding.
   EXPECT_EQ(0, padding_bitrate);
-  encoder_queue_->PostTask([&] {
-    // Reconfigure e.g. due to a fake frame.
-    static_cast<VideoStreamEncoderInterface::EncoderSink*>(vss_impl.get())
-        ->OnEncoderConfigurationChanged(
-            std::vector<VideoStream>{qvga_stream}, false,
-            VideoEncoderConfig::ContentType::kRealtimeVideo,
-            min_transmit_bitrate_bps);
-  });
+  // Reconfigure e.g. due to a fake frame.
+  static_cast<VideoStreamEncoderInterface::EncoderSink*>(vss_impl.get())
+      ->OnEncoderConfigurationChanged(
+          std::vector<VideoStream>{qvga_stream}, false,
+          VideoEncoderConfig::ContentType::kRealtimeVideo,
+          min_transmit_bitrate_bps);
   time_controller_.AdvanceTime(TimeDelta::Zero());
   // Still no padding because no actual frames were passed, only
   // reconfiguration happened.
@@ -1024,13 +1031,11 @@ TEST_F(VideoSendStreamImplTest, DisablesPaddingOnPausedEncoder) {
   static_cast<BitrateAllocatorObserver*>(vss_impl.get())
       ->OnBitrateUpdated(CreateAllocation(kBitrateBps));
 
-  encoder_queue_->PostTask([&] {
-    // A frame is encoded.
-    EncodedImage encoded_image;
-    CodecSpecificInfo codec_specific;
-    static_cast<EncodedImageCallback*>(vss_impl.get())
-        ->OnEncodedImage(encoded_image, &codec_specific);
-  });
+  // A frame is encoded.
+  EncodedImage encoded_image;
+  CodecSpecificInfo codec_specific;
+  static_cast<EncodedImageCallback*>(vss_impl.get())
+      ->OnEncodedImage(encoded_image, &codec_specific);
   time_controller_.AdvanceTime(TimeDelta::Zero());
   // Only after actual frame is encoded are we enabling the padding.
   EXPECT_GT(padding_bitrate, 0);
@@ -1052,12 +1057,10 @@ TEST_F(VideoSendStreamImplTest, KeepAliveOnFrameDropped) {
       .WillOnce(Return(kBitrateBps));
   static_cast<BitrateAllocatorObserver*>(vss_impl.get())
       ->OnBitrateUpdated(CreateAllocation(kBitrateBps));
-  encoder_queue_->PostTask([&] {
-    // Keep the stream from deallocating by dropping a frame.
-    static_cast<EncodedImageCallback*>(vss_impl.get())
-        ->OnFrameDropped(/*rtp_timestamp=*/0, /*spatial_id=*/0,
-                         /*is_end_of_temporal_unit=*/true);
-  });
+  // Keep the stream from deallocating by dropping a frame.
+  static_cast<EncodedImageCallback*>(vss_impl.get())
+      ->OnFrameDropped(/*rtp_timestamp=*/0, /*spatial_id=*/0,
+                       /*is_end_of_temporal_unit=*/true);
   time_controller_.AdvanceTime(TimeDelta::Seconds(2));
   testing::Mock::VerifyAndClearExpectations(&bitrate_allocator_);
   vss_impl->Stop();
@@ -1121,15 +1124,13 @@ TEST_F(VideoSendStreamImplTest, ConfiguresBitratesForSvc) {
                   Field(&MediaStreamAllocationConfig::pad_up_bitrate_bps, 0u),
                   Field(&MediaStreamAllocationConfig::enforce_min_bitrate,
                         !kSuspend))));
-    encoder_queue_->PostTask([&] {
-      static_cast<VideoStreamEncoderInterface::EncoderSink*>(vss_impl.get())
-          ->OnEncoderConfigurationChanged(
-              std::vector<VideoStream>{stream}, true,
-              test_config.screenshare
-                  ? VideoEncoderConfig::ContentType::kScreen
-                  : VideoEncoderConfig::ContentType::kRealtimeVideo,
-              test_config.min_padding_bitrate_bps);
-    });
+    static_cast<VideoStreamEncoderInterface::EncoderSink*>(vss_impl.get())
+        ->OnEncoderConfigurationChanged(
+            std::vector<VideoStream>{stream}, true,
+            test_config.screenshare
+                ? VideoEncoderConfig::ContentType::kScreen
+                : VideoEncoderConfig::ContentType::kRealtimeVideo,
+            test_config.min_padding_bitrate_bps);
     time_controller_.AdvanceTime(TimeDelta::Zero());
     ::testing::Mock::VerifyAndClearExpectations(&bitrate_allocator_);
 
@@ -1163,13 +1164,11 @@ TEST_F(VideoSendStreamImplTest, ConfiguresBitratesForSvc) {
                         expected_padding),
                   Field(&MediaStreamAllocationConfig::enforce_min_bitrate,
                         !kSuspend))));
-    encoder_queue_->PostTask([&] {
-      EncodedImage encoded_image;
-      CodecSpecificInfo codec_specific;
+    EncodedImage encoded_image;
+    CodecSpecificInfo codec_specific;
 
-      static_cast<EncodedImageCallback*>(vss_impl.get())
-          ->OnEncodedImage(encoded_image, &codec_specific);
-    });
+    static_cast<EncodedImageCallback*>(vss_impl.get())
+        ->OnEncodedImage(encoded_image, &codec_specific);
     time_controller_.AdvanceTime(TimeDelta::Zero());
     Mock::VerifyAndClearExpectations(&bitrate_allocator_);
 

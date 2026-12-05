@@ -231,13 +231,15 @@ void AudioRtpReceiver::GetRestartFunctionForMediaChannel_n(
   if (!voice_channel)
     return;  // Can't restart.
 
-  if (state != MediaSourceInterface::kInitializing) {
+  if (state != MediaSourceInterface::kInitializing &&
+      media_channel_configured_) {
     if (signaled_ssrc_ == ssrc)
       return;
     source_->Stop(voice_channel, signaled_ssrc_);
   }
 
   signaled_ssrc_ = std::move(ssrc);
+  media_channel_configured_ = true;
   source_->Start(voice_channel, signaled_ssrc_);
   if (signaled_ssrc_) {
     voice_channel->SetBaseMinimumPlayoutDelayMs(*signaled_ssrc_,
@@ -322,10 +324,7 @@ void AudioRtpReceiver::Reconfigure(bool track_enabled, double volume) {
     voice_channel->SetFrameDecryptor(*signaled_ssrc_, frame_decryptor_);
   }
 
-  if (frame_transformer_) {
-    voice_channel->SetDepacketizerToDecoderFrameTransformer(
-        signaled_ssrc_.value_or(0), frame_transformer_);
-  }
+  ApplyFrameTransformer();
 }
 
 void AudioRtpReceiver::SetJitterBufferMinimumDelay(

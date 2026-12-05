@@ -163,10 +163,13 @@ void PeerConnectionDelegateAdapter::OnAddStream(
     return;
   }
 
-  RTC_OBJC_TYPE(RTCMediaStream) *media_stream = [[RTC_OBJC_TYPE(RTCMediaStream)
-      alloc] initWithFactory:peer_connection.factory nativeMediaStream:stream];
-
-  [delegate peerConnection:peer_connection didAddStream:media_stream];
+  if ([delegate respondsToSelector:@selector(peerConnection:didAddStream:)]) {
+    RTC_OBJC_TYPE(RTCMediaStream) *media_stream =
+        [[RTC_OBJC_TYPE(RTCMediaStream) alloc]
+              initWithFactory:peer_connection.factory
+            nativeMediaStream:stream];
+    [delegate peerConnection:peer_connection didAddStream:media_stream];
+  }
   RTC_ALLOW_PLAN_B_DEPRECATION_END();
 }
 
@@ -182,10 +185,14 @@ void PeerConnectionDelegateAdapter::OnRemoveStream(
   if (delegate == nil) {
     return;
   }
-  RTC_OBJC_TYPE(RTCMediaStream) *mediaStream = [[RTC_OBJC_TYPE(RTCMediaStream)
-      alloc] initWithFactory:peer_connection.factory nativeMediaStream:stream];
 
-  [delegate peerConnection:peer_connection didRemoveStream:mediaStream];
+  if ([delegate
+          respondsToSelector:@selector(peerConnection:didRemoveStream:)]) {
+    RTC_OBJC_TYPE(RTCMediaStream) *mediaStream = [[RTC_OBJC_TYPE(RTCMediaStream)
+        alloc] initWithFactory:peer_connection.factory
+             nativeMediaStream:stream];
+    [delegate peerConnection:peer_connection didRemoveStream:mediaStream];
+  }
   RTC_ALLOW_PLAN_B_DEPRECATION_END();
 }
 
@@ -872,20 +879,6 @@ void PeerConnectionDelegateAdapter::OnRemoveTrack(
 - (void)stopRtcEventLog {
   _peerConnection->StopRtcEventLog();
   _hasStartedRtcEventLog = NO;
-}
-
-- (RTC_OBJC_TYPE(RTCRtpSender) *)senderWithKind:(NSString *)kind
-                                       streamId:(NSString *)streamId {
-  std::string nativeKind = [NSString stdStringForString:kind];
-  std::string nativeStreamId = [NSString stdStringForString:streamId];
-  RTC_ALLOW_PLAN_B_DEPRECATION_BEGIN();
-  webrtc::scoped_refptr<webrtc::RtpSenderInterface> nativeSender(
-      _peerConnection->CreateSender(nativeKind, nativeStreamId));
-  RTC_ALLOW_PLAN_B_DEPRECATION_END();
-  return nativeSender ?
-      [[RTC_OBJC_TYPE(RTCRtpSender) alloc] initWithFactory:self.factory
-                                           nativeRtpSender:nativeSender] :
-      nil;
 }
 
 - (NSArray<RTC_OBJC_TYPE(RTCRtpSender) *> *)senders {

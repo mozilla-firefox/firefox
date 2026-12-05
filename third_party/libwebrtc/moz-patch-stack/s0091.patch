@@ -16,7 +16,7 @@ Mercurial Revision: https://hg.mozilla.org/mozilla-central/rev/bbec1b95ddb5e0096
  5 files changed, 26 insertions(+), 6 deletions(-)
 
 diff --git a/modules/audio_coding/BUILD.gn b/modules/audio_coding/BUILD.gn
-index b9ef9b4a71..9c657287f0 100644
+index 7501204aa6..4c98c20758 100644
 --- a/modules/audio_coding/BUILD.gn
 +++ b/modules/audio_coding/BUILD.gn
 @@ -340,7 +340,7 @@ rtc_library("webrtc_opus_wrapper") {
@@ -61,10 +61,10 @@ index 0262372568..f5d34a55f1 100644
        }
      }
 diff --git a/sdk/BUILD.gn b/sdk/BUILD.gn
-index 4383af6de4..bdcf7ca164 100644
+index a6b6ad7b70..23dcbeddbf 100644
 --- a/sdk/BUILD.gn
 +++ b/sdk/BUILD.gn
-@@ -624,6 +624,20 @@ if (is_ios || is_mac) {
+@@ -625,6 +625,20 @@ if (is_ios || is_mac) {
          "CoreGraphics.framework",
          "CoreVideo.framework",
        ]
@@ -86,10 +86,10 @@ index 4383af6de4..bdcf7ca164 100644
  
      if (!build_with_mozilla) {
 diff --git a/test/BUILD.gn b/test/BUILD.gn
-index 792104e3ff..d44aea8210 100644
+index 549ec39e9d..95f6bfb5d0 100644
 --- a/test/BUILD.gn
 +++ b/test/BUILD.gn
-@@ -515,6 +515,12 @@ rtc_source_set("test_support") {
+@@ -517,6 +517,12 @@ rtc_source_set("test_support") {
      "//testing/gmock",
      "//testing/gtest",
    ]

@@ -81,6 +81,11 @@ class ScopedOperationsBatcher;
 // - Parsing and interpreting SDP.
 // - Generating offers and answers based on the current state.
 // This class lives on the signaling thread.
+//
+// PeerConnectionObserver callbacks may close the PeerConnection or release the
+// last reference to it, which deletes `this`. Methods that invoke callbacks
+// report this by returning false (or an error), in which case the caller must
+// stop processing and return without accessing `this`.
 class SdpOfferAnswerHandler : public SdpStateProvider {
  public:
   ~SdpOfferAnswerHandler() override;
@@ -113,7 +118,8 @@ class SdpOfferAnswerHandler : public SdpStateProvider {
   const VideoOptions& video_options() const { return video_options_; }
 
   // Change signaling state to Closed, and perform appropriate actions.
-  void Close();
+  // Returns false if the observer released the owning PeerConnection.
+  bool Close();
 
   // Called as part of destroying the owning PeerConnection.
   void PrepareForShutdown();
@@ -187,7 +193,7 @@ class SdpOfferAnswerHandler : public SdpStateProvider {
   // event if needed. Also increments the internal state version counter, which
   // is used to invalidate cached/unapplied offers or answers when state
   // changes.
-  void UpdateNegotiationNeeded();
+  bool UpdateNegotiationNeeded();
   void AllocateSctpSids();
   // Based on the negotiation state, guess what the SSLRole might be without
   // directly getting the information from the transport.
@@ -195,15 +201,11 @@ class SdpOfferAnswerHandler : public SdpStateProvider {
   // See also `InternalDataChannelInit::fallback_ssl_role`.
   std::optional<SSLRole> GuessSslRole() const;
 
-  // Gathers tasks from all transceivers to tear down the state that
-  // belongs to the network and worker threads.
-  // The caller is responsible for invoking the callbacks on the correct threads
-  // in the order 1st network thread, 2nd worker thread.
-  void GetMediaChannelTeardownTasks(ScopedOperationsBatcher& network_tasks,
-                                    ScopedOperationsBatcher& worker_tasks);
-
-  PLAN_B_ONLY scoped_refptr<StreamCollectionInterface> local_streams();
-  PLAN_B_ONLY scoped_refptr<StreamCollectionInterface> remote_streams();
+  // Gathers tasks from all transceivers to tear down their channels. The
+  // transceivers must already be stopped, so that their senders clear their
+  // send streams before the channels are deleted. The tasks must be executed
+  // on the network thread.
+  void GetMediaChannelTeardownTasks(ScopedOperationsBatcher& network_tasks);
 
   bool initial_offerer() {
     RTC_DCHECK_RUN_ON(signaling_thread());
@@ -288,14 +290,28 @@ class SdpOfferAnswerHandler : public SdpStateProvider {
       RTC_RUN_ON(signaling_thread());
 
   // Part of ApplyRemoteDescription steps specific to Unified Plan.
-  void ApplyRemoteDescriptionUpdateTransceiverState(SdpType sdp_type);
+  bool ApplyRemoteDescriptionUpdateTransceiverState(SdpType sdp_type);
 
-  // Updates sender SSRCs and init send encodings from transceivers.
-  // Part of ApplyLocalDescription steps specific to Unified Plan.
-  void UpdateSenderSsrcsFromLocalDescription() RTC_RUN_ON(signaling_thread());
+  // Adds the tasks that attach the senders to the send streams of the local
+  // description to `network_tasks`, after the tasks that apply the local
+  // description to the channels. Part of ApplyLocalDescription steps specific
+  // to Unified Plan.
+  void UpdateSenderSsrcsFromLocalDescription(
+      SdpType type,
+      ScopedOperationsBatcher& network_tasks) RTC_RUN_ON(signaling_thread());
+  // Adds a task to `network_tasks` that, if it runs, sets the stream ids of
+  // the sender of `transceiver` from `stream` and, for an offer, keeps the
+  // sender's init send encodings in the stable state of `transceiver` for
+  // rollback. Does nothing if there is nothing to change.
+  void AddSenderStreamIdsTask(
+      const scoped_refptr<RtpTransceiverProxyWithInternal<RtpTransceiver>>&
+          transceiver,
+      const StreamParams& stream,
+      SdpType type,
+      ScopedOperationsBatcher& network_tasks) RTC_RUN_ON(signaling_thread());
 
   // Part of ApplyRemoteDescription steps specific to plan b.
-  PLAN_B_ONLY void PlanBUpdateSendersAndReceivers(
+  PLAN_B_ONLY bool PlanBUpdateSendersAndReceivers(
       const ContentInfo* audio_content,
       const AudioContentDescription* audio_desc,
       const ContentInfo* video_content,
@@ -336,7 +352,7 @@ class SdpOfferAnswerHandler : public SdpStateProvider {
                               std::vector<IceParameters> credentials);
 
   // Update the state, signaling if necessary.
-  void ChangeSignalingState(
+  bool ChangeSignalingState(
       PeerConnectionInterface::SignalingState signaling_state);
 
   RTCError UpdateSessionState(
@@ -367,14 +383,19 @@ class SdpOfferAnswerHandler : public SdpStateProvider {
 
   // Runs the algorithm **set the associated remote streams** specified in
   // https://w3c.github.io/webrtc-pc/#set-associated-remote-streams.
-  void SetAssociatedRemoteStreams(
+  // Returns true if the receiver was added to a stream it was not in before,
+  // i.e. the spec's addList grew.
+  bool SetAssociatedRemoteStreams(
       scoped_refptr<RtpReceiverInternal> receiver,
       const std::vector<std::string>& stream_ids,
       std::vector<scoped_refptr<MediaStreamInterface>>* added_streams,
       std::vector<scoped_refptr<MediaStreamInterface>>* removed_streams);
 
   bool CheckIfNegotiationIsNeeded();
-  void GenerateNegotiationNeededEvent();
+  // Fires the legacy OnRenegotiationNeeded() and the spec-compliant
+  // OnNegotiationNeededEvent() callbacks.
+  bool FireNegotiationNeeded();
+  bool GenerateNegotiationNeededEvent();
   // Helper method which verifies SDP.
   RTCError ValidateSessionDescription(
       const SessionDescriptionInterface* sdesc,
@@ -409,17 +430,14 @@ class SdpOfferAnswerHandler : public SdpStateProvider {
       const RtpTransceiver* transceiver,
       const SessionDescriptionInterface* sdesc) const;
 
-  // Either creates or destroys the transceiver's BaseChannel according to the
-  // given media section.
-  void UpdateTransceiverChannel(
+  // Creates the transceiver's BaseChannel unless the media section is
+  // rejected, the transceiver is stopped or it already has a channel.
+  void MaybeCreateTransceiverChannel(
       scoped_refptr<RtpTransceiverProxyWithInternal<RtpTransceiver>>
           transceiver,
       const ContentInfo& content,
       const ContentGroup* bundle_group,
-      ScopedOperationsBatcher& network_teardown_tasks,
-      ScopedOperationsBatcher& worker_tasks,
-      ScopedOperationsBatcher& network_init_tasks)
-      RTC_RUN_ON(signaling_thread());
+      ScopedOperationsBatcher& network_tasks) RTC_RUN_ON(signaling_thread());
 
   // Either creates or destroys the local data channel according to the given
   // media section.
@@ -511,7 +529,7 @@ class SdpOfferAnswerHandler : public SdpStateProvider {
 
   // Remove all local and remote senders of type `media_type`.
   // Called when a media type is rejected (m-line set to port 0).
-  PLAN_B_ONLY void RemoveSenders(webrtc::MediaType media_type);
+  PLAN_B_ONLY bool RemoveSenders(webrtc::MediaType media_type);
 
   // Loops through the vector of `streams` and finds added and removed
   // StreamParams since last time this method was called.
@@ -527,7 +545,7 @@ class SdpOfferAnswerHandler : public SdpStateProvider {
   // is created if it doesn't exist; if false, it's removed if it exists.
   // `media_type` is the type of the `streams` and can be either audio or video.
   // If a new MediaStream is created it is added to `new_streams`.
-  PLAN_B_ONLY void UpdateRemoteSendersListPlanB(
+  PLAN_B_ONLY bool UpdateRemoteSendersListPlanB(
       const std::vector<StreamParams>& streams,
       bool default_track_needed,
       webrtc::MediaType media_type,
@@ -553,7 +571,7 @@ class SdpOfferAnswerHandler : public SdpStateProvider {
   // Finds remote MediaStreams without any tracks and removes them from
   // `remote_streams_` and notifies the observer that the MediaStreams no longer
   // exist.
-  void UpdateEndedRemoteMediaStreams();
+  bool UpdateEndedRemoteMediaStreams();
 
   // Uses all remote candidates in the currently set remote_description().
   // If no remote description is currently set (nullptr), the return value will
@@ -609,7 +627,7 @@ class SdpOfferAnswerHandler : public SdpStateProvider {
   void UpdatePayloadTypeDemuxingState(
       ContentSource source,
       const flat_map<std::string, const ContentGroup*>& bundle_groups_by_mid,
-      ScopedOperationsBatcher& worker_tasks);
+      ScopedOperationsBatcher& network_tasks);
 
   // Updates the error state, signaling if necessary.
   void SetSessionError(SessionError error, const std::string& error_desc);
@@ -689,9 +707,6 @@ class SdpOfferAnswerHandler : public SdpStateProvider {
   // Whether this peer is the caller. Set when the local description is applied.
   std::optional<bool> is_caller_ RTC_GUARDED_BY(signaling_thread());
 
-  // Streams added via AddStream.
-  const scoped_refptr<StreamCollection> local_streams_
-      RTC_GUARDED_BY(signaling_thread());
   // Streams created as a result of SetRemoteDescription.
   const scoped_refptr<StreamCollection> remote_streams_
       RTC_GUARDED_BY(signaling_thread());

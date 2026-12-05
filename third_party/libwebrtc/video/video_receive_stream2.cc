@@ -64,6 +64,7 @@
 #include "call/rtp_stream_receiver_controller_interface.h"
 #include "call/rtp_transport_controller_send_interface.h"
 #include "call/rtx_receive_stream.h"
+#include "call/sframe_options.h"
 #include "call/syncable.h"
 #include "call/video_receive_stream.h"
 #include "modules/rtp_rtcp/include/receive_statistics.h"
@@ -337,9 +338,9 @@ void VideoReceiveStream2::RegisterWithTransport(
   // Register with RtpStreamReceiverController.
   media_receiver_ = receiver_controller->CreateReceiver(
       remote_ssrc(), &rtp_video_stream_receiver_);
-  if (rtx_ssrc() && rtx_receive_stream_ != nullptr) {
+  if (rtx_ssrc().has_value() && rtx_receive_stream_ != nullptr) {
     rtx_receiver_ = receiver_controller->CreateReceiver(
-        rtx_ssrc(), rtx_receive_stream_.get());
+        *rtx_ssrc(), rtx_receive_stream_.get());
   }
 }
 
@@ -710,9 +711,9 @@ VideoReceiveStreamInterface::Stats VideoReceiveStream2::GetStats() const {
     stats.rtp_stats = statistician->GetStats();
     stats.total_bitrate_bps = statistician->BitrateReceived();
   }
-  if (rtx_ssrc()) {
+  if (rtx_ssrc().has_value()) {
     StreamStatistician* rtx_statistician =
-        rtp_receive_statistics_->GetStatistician(rtx_ssrc());
+        rtp_receive_statistics_->GetStatistician(*rtx_ssrc());
     if (rtx_statistician) {
       stats.total_bitrate_bps += rtx_statistician->BitrateReceived();
       stats.rtx_rtp_stats = rtx_statistician->GetStats();
@@ -764,9 +765,9 @@ void VideoReceiveStream2::UpdateHistograms() {
     fraction_lost = statistician->GetFractionLostInPercent();
     rtp_stats = statistician->GetReceiveStreamDataCounters();
   }
-  if (rtx_ssrc()) {
+  if (rtx_ssrc().has_value()) {
     StreamStatistician* rtx_statistician =
-        rtp_receive_statistics_->GetStatistician(rtx_ssrc());
+        rtp_receive_statistics_->GetStatistician(*rtx_ssrc());
     if (rtx_statistician) {
       StreamDataCounters rtx_stats =
           rtx_statistician->GetReceiveStreamDataCounters();
@@ -899,6 +900,11 @@ void VideoReceiveStream2::OnFrame(const VideoFrame& video_frame) {
 void VideoReceiveStream2::SetFrameDecryptor(
     scoped_refptr<FrameDecryptorInterface> frame_decryptor) {
   rtp_video_stream_receiver_.SetFrameDecryptor(std::move(frame_decryptor));
+}
+
+void VideoReceiveStream2::UpdateSframeOptions(
+    const SframeReceiveOptions& options) {
+  rtp_video_stream_receiver_.UpdateSframeOptions(options);
 }
 
 void VideoReceiveStream2::SetDepacketizerToDecoderFrameTransformer(
@@ -1348,7 +1354,7 @@ void VideoReceiveStream2::UpdateRtxSsrc(uint32_t ssrc) {
   rtx_receiver_.reset();
   updated_rtx_ssrc_ = ssrc;
   rtx_receiver_ = receiver_controller_->CreateReceiver(
-      rtx_ssrc(), rtx_receive_stream_.get());
+      *rtx_ssrc(), rtx_receive_stream_.get());
 }
 
 }  // namespace internal

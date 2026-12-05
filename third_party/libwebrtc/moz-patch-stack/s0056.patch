@@ -30,7 +30,7 @@ Mercurial Revision: https://hg.mozilla.org/mozilla-central/rev/ee566d1bfb654d36e
  12 files changed, 70 insertions(+), 8 deletions(-)
 
 diff --git a/api/video/frame_buffer.cc b/api/video/frame_buffer.cc
-index 8c6cca0558..95ec152f66 100644
+index 3727a9633a..387ebcf0b1 100644
 --- a/api/video/frame_buffer.cc
 +++ b/api/video/frame_buffer.cc
 @@ -148,14 +148,29 @@ void FrameBuffer::DropNextDecodableTemporalUnit() {
@@ -76,7 +76,7 @@ index 8c6cca0558..95ec152f66 100644
  
  size_t FrameBuffer::CurrentSize() const {
    return frames_.size();
-@@ -283,6 +301,7 @@ void FrameBuffer::FindNextAndLastDecodableTemporalUnit() {
+@@ -282,6 +300,7 @@ void FrameBuffer::FindNextAndLastDecodableTemporalUnit() {
  }
  
  void FrameBuffer::Clear() {
@@ -114,10 +114,10 @@ index 4cb1d56149..cdc2a02b41 100644
    absl::InlinedVector<uint32_t, 4> new_continuous_temporal_units_;
  };
 diff --git a/call/video_receive_stream.h b/call/video_receive_stream.h
-index 914ddd637d..52385703af 100644
+index a0fd8dc401..b11230bf37 100644
 --- a/call/video_receive_stream.h
 +++ b/call/video_receive_stream.h
-@@ -122,6 +122,8 @@ class VideoReceiveStreamInterface : public MediaReceiveStreamInterface {
+@@ -123,6 +123,8 @@ class VideoReceiveStreamInterface : public MediaReceiveStreamInterface {
      uint32_t frames_decoded = 0;
      // https://w3c.github.io/webrtc-stats/#dom-rtcinboundrtpstreamstats-keyframesdecoded
      uint32_t key_frames_decoded = 0;
@@ -186,10 +186,10 @@ index ad6990c4eb..a9dfaa7952 100644
  
    void ForceSpsPpsIdrIsH264Keyframe();
 diff --git a/video/receive_statistics_proxy.cc b/video/receive_statistics_proxy.cc
-index fd8f57329c..b74748a592 100644
+index c6ff8ec130..c208167087 100644
 --- a/video/receive_statistics_proxy.cc
 +++ b/video/receive_statistics_proxy.cc
-@@ -848,6 +848,11 @@ void ReceiveStatisticsProxy::OnDroppedFrames(uint32_t frames_dropped) {
+@@ -834,6 +834,11 @@ void ReceiveStatisticsProxy::OnDroppedFrames(uint32_t frames_dropped) {
        }));
  }
  
@@ -214,10 +214,10 @@ index 6067ea57ef..5b1eb36fe3 100644
                                     int current_delay_ms,
                                     int target_delay_ms,
 diff --git a/video/rtp_video_stream_receiver2.cc b/video/rtp_video_stream_receiver2.cc
-index 7e9715c2f1..e1a3509f7c 100644
+index 73826f2699..cb76998432 100644
 --- a/video/rtp_video_stream_receiver2.cc
 +++ b/video/rtp_video_stream_receiver2.cc
-@@ -260,6 +260,7 @@ RtpVideoStreamReceiver2::RtpVideoStreamReceiver2(
+@@ -269,6 +269,7 @@ RtpVideoStreamReceiver2::RtpVideoStreamReceiver2(
      RtcpPacketTypeCounterObserver* rtcp_packet_type_counter_observer,
      RtcpCnameCallback* rtcp_cname_callback,
      NackPeriodicProcessor* nack_periodic_processor,
@@ -225,7 +225,7 @@ index 7e9715c2f1..e1a3509f7c 100644
      OnCompleteFrameCallback* complete_frame_callback,
      scoped_refptr<FrameDecryptorInterface> frame_decryptor,
      scoped_refptr<FrameTransformerInterface> frame_transformer,
-@@ -305,6 +306,7 @@ RtpVideoStreamReceiver2::RtpVideoStreamReceiver2(
+@@ -314,6 +315,7 @@ RtpVideoStreamReceiver2::RtpVideoStreamReceiver2(
                                              config_.rtp.nack,
                                              &rtcp_feedback_buffer_,
                                              &rtcp_feedback_buffer_)),
@@ -233,29 +233,29 @@ index 7e9715c2f1..e1a3509f7c 100644
        packet_buffer_(kPacketBufferStartSize,
                       PacketBufferMaxSize(env_.field_trials())),
        reference_finder_(
-@@ -1522,7 +1524,8 @@ void RtpVideoStreamReceiver2::FrameDecoded(int64_t picture_id) {
+@@ -1776,7 +1778,8 @@ void RtpVideoStreamReceiver2::FrameDecoded(int64_t picture_id) {
      last_timestamp_for_pic_id_.erase(last_timestamp_for_pic_id_.begin(),
                                       ++ts_it);
    }
 -  packet_buffer_.ClearTo(unwrapped_seq_num);
 +  uint32_t num_packets_cleared = packet_buffer_.ClearTo(unwrapped_seq_num);
 +  vcm_receive_statistics_->OnDiscardedPackets(num_packets_cleared);
-   reference_finder_->ClearTo(seq_num, rtp_timestamp);
- }
- 
+   if (sframe_packet_buffer_ != nullptr) {
+     sframe_packet_buffer_->ClearTo(seq_num);
+   }
 diff --git a/video/rtp_video_stream_receiver2.h b/video/rtp_video_stream_receiver2.h
-index cbb3350347..c3db8da653 100644
+index 88dafc92b9..305c3312c5 100644
 --- a/video/rtp_video_stream_receiver2.h
 +++ b/video/rtp_video_stream_receiver2.h
-@@ -69,6 +69,7 @@
- #include "rtc_base/thread_annotations.h"
+@@ -73,6 +73,7 @@
  #include "video/buffered_frame_decryptor.h"
+ #include "video/sframe_video_receive_delegate.h"
  #include "video/unique_timestamp_counter.h"
 +#include "video/video_stream_buffer_controller.h"
  
  namespace webrtc {
  
-@@ -111,6 +112,7 @@ class RtpVideoStreamReceiver2 : public RecoveredPacketReceiver,
+@@ -115,6 +116,7 @@ class RtpVideoStreamReceiver2 : public RecoveredPacketReceiver,
        RtcpPacketTypeCounterObserver* rtcp_packet_type_counter_observer,
        RtcpCnameCallback* rtcp_cname_callback,
        NackPeriodicProcessor* nack_periodic_processor,
@@ -263,19 +263,19 @@ index cbb3350347..c3db8da653 100644
        // The KeyFrameRequestSender is optional; if not provided, key frame
        // requests are sent via the internal RtpRtcp module.
        OnCompleteFrameCallback* complete_frame_callback,
-@@ -388,6 +390,7 @@ class RtpVideoStreamReceiver2 : public RecoveredPacketReceiver,
+@@ -433,6 +435,7 @@ class RtpVideoStreamReceiver2 : public RecoveredPacketReceiver,
    // since nack is usually configured.
    std::unique_ptr<NackRequester> nack_module_ RTC_GUARDED_BY(network_queue_);
  
 +  VideoStreamBufferControllerStatsObserver* const vcm_receive_statistics_;
    video_coding::PacketBuffer packet_buffer_ RTC_GUARDED_BY(network_queue_);
-   // h26x_packet_buffer_ is applicable to H.264 and H.265. For H.265 it is
-   // always used but for H.264 it is only used if WebRTC-Video-H26xPacketBuffer
+   bool sframe_required_by_negotiation_ RTC_GUARDED_BY(network_queue_) = false;
+   std::unique_ptr<SframeVideoReceiveDelegate> sframe_delegate_
 diff --git a/video/video_receive_stream2.cc b/video/video_receive_stream2.cc
-index c388e6db2d..4767cf0015 100644
+index 6b013a4000..23a1d5cc96 100644
 --- a/video/video_receive_stream2.cc
 +++ b/video/video_receive_stream2.cc
-@@ -272,6 +272,7 @@ VideoReceiveStream2::VideoReceiveStream2(
+@@ -273,6 +273,7 @@ VideoReceiveStream2::VideoReceiveStream2(
                                   &stats_proxy_,
                                   &stats_proxy_,
                                   nack_periodic_processor,

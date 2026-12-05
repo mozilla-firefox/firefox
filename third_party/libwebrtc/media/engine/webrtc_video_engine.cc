@@ -51,7 +51,6 @@
 #include "api/scoped_refptr.h"
 #include "api/sequence_checker.h"
 #include "api/task_queue/pending_task_safety_flag.h"
-#include "api/task_queue/task_queue_base.h"
 #include "api/units/time_delta.h"
 #include "api/units/timestamp.h"
 #include "api/video/recordable_encoded_frame.h"
@@ -92,6 +91,7 @@
 #include "modules/rtp_rtcp/include/rtcp_statistics.h"
 #include "modules/rtp_rtcp/include/rtp_rtcp_defines.h"
 #include "modules/rtp_rtcp/source/rtp_packet_received.h"
+#include "modules/sframe/sframe_decryption_config.h"
 #include "modules/sframe/sframe_encryption_config.h"
 #include "modules/video_coding/svc/scalability_mode_util.h"
 #include "rtc_base/checks.h"
@@ -102,7 +102,6 @@
 #include "rtc_base/socket.h"
 #include "rtc_base/strings/string_builder.h"
 #include "rtc_base/synchronization/mutex.h"
-#include "rtc_base/time_utils.h"
 #include "rtc_base/trace_event.h"
 #include "video/config/video_encoder_config.h"
 
@@ -110,7 +109,14 @@ namespace webrtc {
 
 namespace {
 
-constexpr int64_t kUnsignaledSsrcCooldownMs = kNumMillisecsPerSec / 2;
+// Limits unsignaled stream recreation and RTX SSRC rebinding churn to at most
+// 2 updates/s while allowing legitimate SSRC switches to recover within 500 ms.
+constexpr TimeDelta kUnsignaledSsrcCooldown = TimeDelta::Millis(500);
+
+bool IsWithinUnsignaledSsrcCooldown(std::optional<Timestamp> last_time,
+                                    Timestamp now) {
+  return last_time.has_value() && now - *last_time < kUnsignaledSsrcCooldown;
+}
 
 // This constant is really an on/off, lower-level configurable NACK history
 // duration hasn't been implemented.
@@ -949,7 +955,9 @@ WebRtcVideoSendChannel::WebRtcVideoSendChannel(
       crypto_options_(crypto_options),
       parameters_changed_callback_(std::move(parameters_changed_callback)),
       encoder_switch_request_callback_(
-          std::move(video_encoder_switch_request_callback)) {}
+          std::move(video_encoder_switch_request_callback)) {
+  RTC_DCHECK(encoder_switch_request_callback_);
+}
 
 WebRtcVideoSendChannel::~WebRtcVideoSendChannel() {
   for (auto& kv : send_streams_)
@@ -1261,11 +1269,7 @@ void WebRtcVideoSendChannel::RequestEncoderSwitch(
     RTC_DCHECK_RUN_ON(network_thread_);
     ApplyEncoderSwitch(std::move(format), allow_default_fallback);
   });
-  if (encoder_switch_request_callback_) {
-    encoder_switch_request_callback_(std::move(task));
-  } else {
-    network_thread_->PostTask(std::move(task));
-  }
+  encoder_switch_request_callback_(std::move(task));
 }
 
 void WebRtcVideoSendChannel::ApplyEncoderSwitch(
@@ -2157,7 +2161,8 @@ void WebRtcVideoSendChannel::WebRtcVideoSendStream::SetSenderParameters(
         parameters_.config.rtp.rtcp_mode == RtcpMode::kReducedSize;
     recreate_stream = true;
   }
-  if (params.extmap_allow_mixed) {
+  if (params.extmap_allow_mixed &&
+      parameters_.config.rtp.extmap_allow_mixed != *params.extmap_allow_mixed) {
     parameters_.config.rtp.extmap_allow_mixed = *params.extmap_allow_mixed;
     recreate_stream = true;
   }
@@ -2342,7 +2347,10 @@ void WebRtcVideoSendChannel::WebRtcVideoSendStream::SetEncoderFactoryOverride(
     absl_nonnull std::unique_ptr<VideoEncoderFactory> encoder_factory) {
   RTC_DCHECK_RUN_ON(&thread_checker_);
 
-  encoder_factory_override_ = std::move(encoder_factory);
+  // Keep any previous override alive until RecreateWebRtcStream() has
+  // destroyed the old VideoSendStream, which holds a raw pointer to it.
+  std::unique_ptr<VideoEncoderFactory> old_encoder_factory =
+      std::exchange(encoder_factory_override_, std::move(encoder_factory));
 
   if (stream_) {
     RTC_LOG(LS_INFO)
@@ -2359,7 +2367,10 @@ void WebRtcVideoSendChannel::WebRtcVideoSendStream::
   if (!encoder_factory_override_) {
     return;
   }
-  encoder_factory_override_ = nullptr;
+  // Keep the override alive until RecreateWebRtcStream() has destroyed the old
+  // VideoSendStream, which holds a raw pointer to it.
+  std::unique_ptr<VideoEncoderFactory> old_encoder_factory =
+      std::exchange(encoder_factory_override_, nullptr);
 
   if (stream_) {
     RTC_LOG(LS_INFO)
@@ -2818,9 +2829,11 @@ void WebRtcVideoSendChannel::WebRtcVideoSendStream::RecreateWebRtcStream() {
   VideoSendStream::Config config = parameters_.config.Copy();
 
   if (encoder_factory_override_) {
-    // Passing the raw ptr is safe since it has the same lifetime as this
-    // object. The pointer will be stored in VideoSendStreamImpl and
-    // VideoStreamEncoder.
+    // Passing the raw ptr is safe since the factory outlives `stream_`
+    // (~WebRtcVideoSendStream, SetEncoderFactoryOverride, and
+    // ResetEncoderFactoryOverride all destroy the old `stream_` before
+    // destroying the factory). The pointer will be stored in
+    // VideoSendStreamImpl and VideoStreamEncoder.
     config.encoder_settings.encoder_factory = encoder_factory_override_.get();
   }  // default factory is used if no override is set.
 
@@ -3195,6 +3208,7 @@ bool WebRtcVideoReceiveChannel::AddRecvStream(const StreamParams& sp,
   ConfigureReceiverRtp(&config, &flexfec_config, sp);
 
   config.crypto_options = crypto_options_;
+  config.rtp.sframe_options = sframe_options_;
   config.enable_prerenderer_smoothing =
       video_config_.enable_prerenderer_smoothing;
   if (!sp.stream_ids().empty()) {
@@ -3237,12 +3251,17 @@ void WebRtcVideoReceiveChannel::ConfigureReceiverRtp(
 
   config->rtp.remote_ssrc = ssrc;
 
-  sp.GetFidSsrc(ssrc, &config->rtp.rtx_ssrc);
+  uint32_t rtx_ssrc;
+  if (sp.GetFidSsrc(ssrc, &rtx_ssrc)) {
+    config->rtp.rtx_ssrc = rtx_ssrc;
+  }
 
   // TODO(brandtr): Generalize when we add support for multistream protection.
   flexfec_config->payload_type = recv_flexfec_payload_type_;
+  uint32_t flexfec_ssrc;
   if (!env_.field_trials().IsDisabled("WebRTC-FlexFEC-03-Advertised") &&
-      sp.GetFecFrSsrc(ssrc, &flexfec_config->remote_ssrc)) {
+      sp.GetFecFrSsrc(ssrc, &flexfec_ssrc)) {
+    flexfec_config->remote_ssrc = flexfec_ssrc;
     flexfec_config->protected_media_ssrcs = {ssrc};
     flexfec_config->rtcp_mode = config->rtp.rtcp_mode;
   }
@@ -3267,7 +3286,8 @@ void WebRtcVideoReceiveChannel::ResetUnsignaledRecvStream() {
   RTC_DCHECK_RUN_ON(&thread_checker_);
   RTC_LOG(LS_INFO) << "ResetUnsignaledRecvStream.";
   unsignaled_stream_params_ = StreamParams();
-  last_unsignalled_ssrc_creation_time_ms_ = std::nullopt;
+  last_unsignalled_ssrc_creation_time_ = std::nullopt;
+  last_unsignalled_rtx_ssrc_update_time_ = std::nullopt;
 
   // Delete any created default streams. This is needed to avoid SSRC collisions
   // in Call's RtpDemuxer, in the case that `this` has created a default video
@@ -3311,16 +3331,6 @@ std::vector<uint32_t> WebRtcVideoReceiveChannel::GetUnsignaledSsrcs() const {
     }
   }
   return ssrcs;
-}
-
-void WebRtcVideoReceiveChannel::OnDemuxerCriteriaUpdatePending() {
-  RTC_DCHECK_RUN_ON(&thread_checker_);
-  ++demuxer_criteria_id_;
-}
-
-void WebRtcVideoReceiveChannel::OnDemuxerCriteriaUpdateComplete() {
-  RTC_DCHECK_RUN_ON(&thread_checker_);
-  ++demuxer_criteria_completed_id_;
 }
 
 bool WebRtcVideoReceiveChannel::SetSink(uint32_t ssrc,
@@ -3438,14 +3448,6 @@ bool WebRtcVideoReceiveChannel::MaybeCreateDefaultReceiveStream(
     return false;
   }
 
-  // Ignore unknown ssrcs if there is a demuxer criteria update pending.
-  // During a demuxer update we may receive ssrcs that were recently
-  // removed or we may receve ssrcs that were recently configured for a
-  // different video channel.
-  if (demuxer_criteria_id_ != demuxer_criteria_completed_id_) {
-    return false;
-  }
-
   // See if this payload_type is registered as one that usually gets its
   // own SSRC (RTX) or at least is safe to drop either way (FEC). If it
   // is, and it wasn't handled above by DeliverPacket, that means we don't
@@ -3464,12 +3466,21 @@ bool WebRtcVideoReceiveChannel::MaybeCreateDefaultReceiveStream(
     }
   }
 
+  const Timestamp now = env_.clock().CurrentTime();
   if (is_rtx_payload) {
     // As we don't support receiving simulcast there can only be one RTX
     // stream, which will be associated with unsignaled media stream.
     std::optional<uint32_t> current_default_ssrc = GetUnsignaledSsrc();
     if (current_default_ssrc) {
+      if (IsWithinUnsignaledSsrcCooldown(last_unsignalled_rtx_ssrc_update_time_,
+                                         now)) {
+        RTC_LOG(LS_WARNING)
+            << "Another unsignalled RTX ssrc packet arrived shortly after "
+            << "updating the unsignalled RTX ssrc. Dropping packet.";
+        return false;
+      }
       FindReceiveStream(*current_default_ssrc)->UpdateRtxSsrc(packet.Ssrc());
+      last_unsignalled_rtx_ssrc_update_time_ = now;
       return true;
     }
     // Default media SSRC not known yet. Drop the packet.
@@ -3480,22 +3491,18 @@ bool WebRtcVideoReceiveChannel::MaybeCreateDefaultReceiveStream(
   // stream since this shouldn't happen frequently. Getting into a state
   // of creating decoders on every packet eats up processing time (e.g.
   // https://crbug.com/1069603) and this cooldown prevents that.
-  if (last_unsignalled_ssrc_creation_time_ms_.has_value()) {
-    int64_t now_ms = env_.clock().TimeInMilliseconds();
-    if (now_ms - last_unsignalled_ssrc_creation_time_ms_.value() <
-        kUnsignaledSsrcCooldownMs) {
-      // We've already created an unsignalled ssrc stream within the last
-      // 0.5 s, ignore with a warning.
-      RTC_LOG(LS_WARNING)
-          << "Another unsignalled ssrc packet arrived shortly after the "
-          << "creation of an unsignalled ssrc stream. Dropping packet.";
-      return false;
-    }
+  if (IsWithinUnsignaledSsrcCooldown(last_unsignalled_ssrc_creation_time_,
+                                     now)) {
+    RTC_LOG(LS_WARNING)
+        << "Another unsignalled ssrc packet arrived shortly after the "
+        << "creation of an unsignalled ssrc stream. Dropping packet.";
+    return false;
   }
 
   // RTX SSRC not yet known.
   ReCreateDefaultReceiveStream(packet.Ssrc(), std::nullopt);
-  last_unsignalled_ssrc_creation_time_ms_ = env_.clock().TimeInMilliseconds();
+  last_unsignalled_ssrc_creation_time_ = now;
+  last_unsignalled_rtx_ssrc_update_time_ = std::nullopt;
   return true;
 }
 
@@ -3555,8 +3562,25 @@ void WebRtcVideoReceiveChannel::SetFrameDecryptor(
 
 void WebRtcVideoReceiveChannel::EnableSframe() {
   RTC_DCHECK_RUN_ON(&thread_checker_);
+
+  if (sframe_options_.required) {
+    return;
+  }
+
   sframe_options_.required = true;
-  // TODO(bugs.webrtc.org/479862368): Propagate Sframe options to the streams.
+
+  for (auto& [ssrc, stream] : receive_streams_) {
+    stream->UpdateSframeOptions(sframe_options_);
+  }
+}
+
+void WebRtcVideoReceiveChannel::SetSframeDecryptionConfig(
+    SframeDecryptionConfig sframe_decryption_config) {
+  RTC_DCHECK_RUN_ON(&thread_checker_);
+  sframe_options_.decryption_config = std::move(sframe_decryption_config);
+  for (auto& [ssrc, stream] : receive_streams_) {
+    stream->UpdateSframeOptions(sframe_options_);
+  }
 }
 
 bool WebRtcVideoReceiveChannel::SetBaseMinimumPlayoutDelayMs(uint32_t ssrc,
@@ -3876,6 +3900,15 @@ void WebRtcVideoReceiveChannel::WebRtcVideoReceiveStream::SetFrameDecryptor(
   }
 }
 
+void WebRtcVideoReceiveChannel::WebRtcVideoReceiveStream::UpdateSframeOptions(
+    const SframeReceiveOptions& options) {
+  RTC_DCHECK_RUN_ON(&thread_checker_);
+  config_.rtp.sframe_options = options;
+  if (stream_ != nullptr) {
+    stream_->UpdateSframeOptions(options);
+  }
+}
+
 void WebRtcVideoReceiveChannel::WebRtcVideoReceiveStream::
     SetNonSenderRttMeasurement(bool enabled) {
   RTC_DCHECK_RUN_ON(&thread_checker_);
@@ -4013,9 +4046,9 @@ WebRtcVideoReceiveChannel::WebRtcVideoReceiveStream::GetVideoReceiverInfo(
 
   if (flexfec_stream_) {
     const ReceiveStatistics* fec_stats = flexfec_stream_->GetStats();
-    if (fec_stats) {
+    if (fec_stats && flexfec_config_.remote_ssrc.has_value()) {
       const StreamStatistician* statistican =
-          fec_stats->GetStatistician(flexfec_config_.remote_ssrc);
+          fec_stats->GetStatistician(*flexfec_config_.remote_ssrc);
       if (statistican) {
         const RtpReceiveStats fec_rtp_stats = statistican->GetStats();
         info.fec_packets_received = fec_rtp_stats.packet_counter.packets;
@@ -4165,18 +4198,23 @@ void WebRtcVideoReceiveChannel::RequestRecvKeyFrame(uint32_t ssrc) {
 }
 
 void WebRtcVideoReceiveChannel::SetDepacketizerToDecoderFrameTransformer(
-    uint32_t ssrc,
+    std::optional<uint32_t> ssrc,
     scoped_refptr<FrameTransformerInterface> frame_transformer) {
   RTC_DCHECK(frame_transformer);
   RTC_DCHECK_RUN_ON(&thread_checker_);
-  if (ssrc == 0) {
-    // If the receiver is unsignaled, save the frame transformer and set it
-    // when the stream is associated with an ssrc.
-    unsignaled_frame_transformer_ = std::move(frame_transformer);
+  if (!ssrc.has_value()) {
+    // If the receiver is unsignaled, save the frame transformer for future
+    // streams and apply it to any existing default streams.
+    unsignaled_frame_transformer_ = frame_transformer;
+    for (auto& [stream_ssrc, stream] : receive_streams_) {
+      if (stream->IsDefaultStream()) {
+        stream->SetDepacketizerToDecoderFrameTransformer(frame_transformer);
+      }
+    }
     return;
   }
 
-  auto matching_stream = receive_streams_.find(ssrc);
+  auto matching_stream = receive_streams_.find(*ssrc);
   if (matching_stream != receive_streams_.end()) {
     matching_stream->second->SetDepacketizerToDecoderFrameTransformer(
         std::move(frame_transformer));

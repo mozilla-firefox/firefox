@@ -30,6 +30,7 @@
 #include "modules/desktop_capture/win/dxgi_frame.h"
 #include "rtc_base/checks.h"
 #include "rtc_base/logging.h"
+#include "rtc_base/platform_thread.h"
 #include "rtc_base/synchronization/mutex.h"
 #include "rtc_base/thread.h"
 #include "rtc_base/time_utils.h"
@@ -39,6 +40,10 @@ namespace webrtc {
 namespace {
 
 constexpr DWORD kInvalidSessionId = 0xFFFFFFFF;
+// Minimum interval between failed re-initialization attempts during capture so
+// transient failure states (e.g. Winlogon or display sleep) do not spawn a
+// worker thread on every capture tick.
+constexpr int64_t kInitializationRetryIntervalMs = 500;
 
 DWORD GetCurrentSessionId() {
   DWORD session_id = kInvalidSessionId;
@@ -52,6 +57,40 @@ DWORD GetCurrentSessionId() {
 
 bool IsConsoleSession() {
   return WTSGetActiveConsoleSessionId() == GetCurrentSessionId();
+}
+
+// GetThreadDpiAwarenessContext() and SetThreadDpiAwarenessContext() were
+// introduced in Windows 10 version 1607 (Redstone 1 / Build 14393). Look them
+// up dynamically via GetProcAddress() rather than importing them directly,
+// because direct calls emit user32.dll import/delay-load entries that fail with
+// ERROR_PROC_NOT_FOUND on early Windows 10 builds (1507 / 1511).
+// TODO(crbug.com/585429680): Call these APIs directly once Windows 10 versions
+// prior to 1607 (Redstone 1) are no longer supported.
+FARPROC LoadUser32Function(const char* function_name) {
+  static HMODULE const handle =
+      ::LoadLibraryExW(L"user32.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
+  return handle ? ::GetProcAddress(handle, function_name) : nullptr;
+}
+
+DPI_AWARENESS_CONTEXT GetThreadDpiAwarenessContextIfAvailable() {
+  static auto const get_thread_dpi_awareness_context =
+      reinterpret_cast<decltype(&::GetThreadDpiAwarenessContext)>(
+          LoadUser32Function("GetThreadDpiAwarenessContext"));
+  return get_thread_dpi_awareness_context ? get_thread_dpi_awareness_context()
+                                          : nullptr;
+}
+
+void SetThreadDpiAwarenessContextIfAvailable(
+    DPI_AWARENESS_CONTEXT dpi_context) {
+  if (!dpi_context) {
+    return;
+  }
+  static auto const set_thread_dpi_awareness_context =
+      reinterpret_cast<decltype(&::SetThreadDpiAwarenessContext)>(
+          LoadUser32Function("SetThreadDpiAwarenessContext"));
+  if (set_thread_dpi_awareness_context) {
+    set_thread_dpi_awareness_context(dpi_context);
+  }
 }
 
 }  // namespace
@@ -189,13 +228,21 @@ DxgiDuplicatorController::Result DxgiDuplicatorController::DoDuplicate(
     Deinitialize();
   }
 
-  if (!Initialize()) {
+  if (duplicators_.empty()) {
     if (succeeded_duplications_ == 0 && !IsCurrentSessionSupported()) {
       RTC_LOG(LS_WARNING) << "Current binary is running in session 0. DXGI "
                              "components cannot be initialized.";
       return Result::UNSUPPORTED_SESSION;
     }
 
+    if (last_init_failure_ms_.has_value() &&
+        TimeMillis() - *last_init_failure_ms_ <
+            kInitializationRetryIntervalMs) {
+      return Result::INITIALIZATION_FAILED;
+    }
+  }
+
+  if (!Initialize()) {
     // Cannot initialize COM components now, display mode may be changing.
     return Result::INITIALIZATION_FAILED;
   }
@@ -246,9 +293,11 @@ bool DxgiDuplicatorController::Initialize() {
   }
 
   if (DoInitialize()) {
+    last_init_failure_ms_.reset();
     return true;
   }
   Deinitialize();
+  last_init_failure_ms_ = TimeMillis();
   return false;
 }
 
@@ -256,6 +305,31 @@ bool DxgiDuplicatorController::DoInitialize() {
   RTC_DCHECK(desktop_rect_.is_empty());
   RTC_DCHECK(duplicators_.empty());
 
+  // Run D3D11/DXGI initialization on an ephemeral thread so that any hidden
+  // windows or hooks attached to the calling thread by GPU driver DLLs (e.g.
+  // NVIDIA Optimus nvinitx.dll during D3D11CreateDevice) are cleaned up when
+  // the thread exits and do not cause ::SetThreadDesktop() to fail with
+  // ERROR_BUSY (170) if the caller later falls back to GDI capture on its
+  // capture thread. Propagate the caller's thread desktop and per-thread DPI
+  // awareness context so DXGI/GDI enumeration matches the caller thread.
+  HDESK caller_desktop = ::GetThreadDesktop(::GetCurrentThreadId());
+  DPI_AWARENESS_CONTEXT dpi_context = GetThreadDpiAwarenessContextIfAvailable();
+  bool result = false;
+  PlatformThread init_thread = PlatformThread::SpawnJoinable(
+      [this, caller_desktop, dpi_context,
+       &result]() RTC_NO_THREAD_SAFETY_ANALYSIS {
+        if (caller_desktop) {
+          ::SetThreadDesktop(caller_desktop);
+        }
+        SetThreadDpiAwarenessContextIfAvailable(dpi_context);
+        result = DoInitializeOnWorkerThread();
+      },
+      "DxgiInitThread");
+  init_thread.Finalize();
+  return result;
+}
+
+bool DxgiDuplicatorController::DoInitializeOnWorkerThread() {
   d3d_info_.min_feature_level = static_cast<D3D_FEATURE_LEVEL>(0);
   d3d_info_.max_feature_level = static_cast<D3D_FEATURE_LEVEL>(0);
 
@@ -317,6 +391,7 @@ void DxgiDuplicatorController::Deinitialize() {
   desktop_rect_ = DesktopRect();
   duplicators_.clear();
   display_configuration_monitor_.Reset();
+  last_init_failure_ms_.reset();
 }
 
 bool DxgiDuplicatorController::ContextExpired(

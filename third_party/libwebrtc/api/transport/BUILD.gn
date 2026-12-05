@@ -80,10 +80,12 @@ rtc_library("goog_cc") {
     ":network_control",
     "..:field_trials_view",
     "..:network_state_predictor_api",
+    "..:rtp_parameters",
     "../../modules/congestion_controller/goog_cc",
     "../../modules/congestion_controller/scream:scream_network_controller",
     "../../rtc_base:logging",
     "../../rtc_base/experiments:field_trial_parser",
+    "../../rtc_base/system:ignore_warnings",
     "../../rtc_base/system:rtc_export",
     "../units:time_delta",
   ]
@@ -104,6 +106,7 @@ if (!build_with_mozilla) {
   ]
 
   deps = [
+    "../../rtc_base:base64",
     "../../rtc_base:byte_buffer",
     "../../rtc_base:byte_order",
     "../../rtc_base:checks",
@@ -171,6 +174,7 @@ if (rtc_include_tests) {
       "../../rtc_base:byte_buffer",
       "../../rtc_base:byte_order",
       "../../rtc_base:checks",
+      "../../rtc_base:digest",
       "../../rtc_base:ip_address",
       "../../rtc_base:socket_address",
       "../../rtc_base:span_helpers",

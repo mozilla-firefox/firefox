@@ -177,6 +177,10 @@ class RtpReceiverBase : public RtpReceiverInternal {
   void set_media_channel(MediaReceiveChannelInterface* media_channel)
       RTC_RUN_ON(network_thread_);
 
+  // Sets `frame_transformer_`, if any, on the media channel for the signaled
+  // SSRC and for streams with SSRCs that aren't signaled.
+  void ApplyFrameTransformer() RTC_RUN_ON(network_thread_);
+
   // Alive only while a media channel is set.
   const scoped_refptr<PendingTaskSafetyFlag>& network_thread_safety() const {
     return network_thread_safety_;
@@ -193,6 +197,7 @@ class RtpReceiverBase : public RtpReceiverInternal {
       RTC_GUARDED_BY(network_thread_);
   scoped_refptr<FrameTransformerInterface> frame_transformer_
       RTC_GUARDED_BY(network_thread_);
+  bool media_channel_configured_ RTC_GUARDED_BY(network_thread_) = false;
 
  private:
   const scoped_refptr<PendingTaskSafetyFlag> network_thread_safety_;

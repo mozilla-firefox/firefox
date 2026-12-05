@@ -18,7 +18,10 @@ rtc_library("version") {
 
 rtc_source_set("sframe_options") {
   sources = [ "sframe_options.h" ]
-  deps = [ "../modules/sframe:sframe_encryption_config" ]
+  deps = [
+    "../modules/sframe:sframe_decryption_config",
+    "../modules/sframe:sframe_encryption_config",
+  ]
 }
 
 rtc_library("call_interfaces") {
@@ -251,7 +254,6 @@ rtc_library("rtp_sender") {
     "../rtc_base/containers:flat_map",
     "../rtc_base/experiments:field_trial_parser",
     "../rtc_base/network:sent_packet",
-    "../rtc_base/synchronization:mutex",
     "../rtc_base/system:no_unique_address",
     "../rtc_base/task_utils:repeating_task",
     "//third_party/abseil-cpp/absl/algorithm:container",
@@ -462,6 +464,7 @@ rtc_library("video_receive_stream_api") {
   deps = [
     ":receive_stream_interface",
     ":rtp_interfaces",
+    ":sframe_options",
     "../api:frame_transformer_interface",
     "../api:rtp_headers",
     "../api:rtp_packet_info",
@@ -791,13 +794,18 @@ if (rtc_include_tests) {
       deps = [
         ":call",
         ":call_interfaces",
+        ":rtp_interfaces",
         ":rtp_sender",
         "../api:rtp_parameters",
         "../api/transport:ecn_marking",
+        "../api/transport:mock_network_control",
+        "../api/transport:network_control",
+        "../api/units:data_rate",
         "../api/units:time_delta",
         "../api/units:timestamp",
         "../modules/congestion_controller/rtp:congestion_controller_feedback_stats",
         "../modules/rtp_rtcp:rtp_rtcp_format",
+        "../rtc_base:network_route",
         "../rtc_base/containers:flat_map",
         "../test:create_test_environment",
         "../test:run_loop",
@@ -826,6 +834,7 @@ if (rtc_include_tests) {
         "../api:transport_api",
         "../api/crypto:options",
         "../api/environment",
+        "../api/task_queue",
         "../api/test/network_emulation",
         "../api/transport:bitrate_settings",
         "../api/transport/rtp:dependency_descriptor",

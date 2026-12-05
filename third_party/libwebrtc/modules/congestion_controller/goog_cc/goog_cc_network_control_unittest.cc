@@ -20,6 +20,7 @@
 #include "absl/strings/string_view.h"
 #include "api/environment/environment.h"
 #include "api/field_trials.h"
+#include "api/rtp_parameters.h"
 #include "api/test/network_emulation/create_cross_traffic.h"
 #include "api/test/network_emulation/cross_traffic.h"
 #include "api/transport/goog_cc_factory.h"
@@ -319,6 +320,40 @@ TEST(GoogCcNetworkControllerTest, ChangeDefaultPacingFactorAfterFirstFeedback) {
                 kDefaultPacingRateSendSideBwe);
 }
 
+TEST(GoogCcNetworkControllerTest,
+     UsesSendSideBwePacingFactorFromStartWhenTwccFeedbackConfigured) {
+  NetworkControllerTestFixture fixture(
+      GoogCcFactoryConfig{.feedback_type = RtcpFeedbackType::TRANSPORT_CC});
+  std::unique_ptr<NetworkControllerInterface> controller =
+      fixture.CreateController();
+
+  NetworkControlUpdate update = controller->OnNetworkAvailability(
+      {.at_time = Timestamp::Millis(123456), .network_available = true});
+  update =
+      controller->OnProcessInterval({.at_time = Timestamp::Millis(123456)});
+
+  ASSERT_TRUE(update.pacer_config.has_value());
+  EXPECT_EQ(update.pacer_config->data_rate(),
+            kInitialBitrate * kDefaultPacingRateSendSideBwe);
+}
+
+TEST(GoogCcNetworkControllerTest,
+     UsesDefaultPacingFactorWhenRembFeedbackConfigured) {
+  NetworkControllerTestFixture fixture(
+      GoogCcFactoryConfig{.feedback_type = RtcpFeedbackType::REMB});
+  std::unique_ptr<NetworkControllerInterface> controller =
+      fixture.CreateController();
+
+  NetworkControlUpdate update = controller->OnNetworkAvailability(
+      {.at_time = Timestamp::Millis(123456), .network_available = true});
+  update =
+      controller->OnProcessInterval({.at_time = Timestamp::Millis(123456)});
+
+  ASSERT_TRUE(update.pacer_config.has_value());
+  EXPECT_EQ(update.pacer_config->data_rate(),
+            kInitialBitrate * kDefaultPacingRate);
+}
+
 TEST(GoogCcNetworkControllerTest, RespectsConfiguredPacingFactor) {
   NetworkControllerTestFixture fixture;
   std::unique_ptr<NetworkControllerInterface> controller =
@@ -405,6 +440,22 @@ TEST(GoogCcNetworkControllerTest, OnNetworkRouteChanged) {
             kDefaultMinBitrate * kDefaultPacingRate *
                 PacerConfig::kDefaultTimeInterval);
   EXPECT_EQ(update.probe_cluster_configs.size(), 2u);
+}
+
+TEST(GoogCcNetworkControllerTest,
+     OnNetworkRouteChangedWithoutRestartBweDoesNotResetBitrate) {
+  NetworkControllerTestFixture fixture;
+  std::unique_ptr<NetworkControllerInterface> controller =
+      fixture.CreateController();
+  Timestamp current_time = Timestamp::Millis(123);
+  NetworkControlUpdate update = controller->OnNetworkAvailability(
+      {.at_time = current_time, .network_available = true});
+
+  NetworkRouteChange route_change =
+      CreateRouteChange(current_time, DataRate::BitsPerSec(200000));
+  route_change.restart_bwe = false;
+  update = controller->OnNetworkRouteChange(route_change);
+  EXPECT_FALSE(update.has_updates());
 }
 
 TEST(GoogCcNetworkControllerTest, ProbeOnRouteChange) {

@@ -404,14 +404,16 @@ rtc_library("perf_test") {
     "../test:fileutils",
     "//third_party/abseil-cpp/absl/strings:string_view",
   ]
-  if (rtc_enable_protobuf) {
+  if (rtc_use_catapult_histograms) {
+    assert(rtc_enable_protobuf,
+           "rtc_use_catapult_histograms requires rtc_enable_protobuf.")
     sources += [ "testsupport/perf_test_histogram_writer.cc" ]
     deps += [
       "//third_party/catapult/tracing/tracing:histogram",
       "//third_party/catapult/tracing/tracing:reserved_infos",
     ]
   } else {
-    sources += [ "testsupport/perf_test_histogram_writer_no_protobuf.cc" ]
+    sources += [ "testsupport/perf_test_histogram_writer_disabled.cc" ]
   }
 }
 
@@ -824,6 +826,44 @@ if (rtc_include_tests) {
       }
     }
 
+    rtc_cc_test("configurable_frame_size_decoder_unittest") {
+      sources = [ "configurable_frame_size_decoder_unittest.cc" ]
+      deps = [
+        ":fake_video_codecs",
+        ":test_support",
+        "../api:scoped_refptr",
+        "../api/units:time_delta",
+        "../api/units:timestamp",
+        "../api/video:encoded_image",
+        "../api/video:video_frame",
+        "../api/video:video_frame_type",
+        "../api/video_codecs:video_codecs_api",
+        "../modules/video_coding:video_codec_interface",
+      ]
+    }
+
+    rtc_cc_test("configurable_frame_size_encoder_unittest") {
+      sources = [ "configurable_frame_size_encoder_unittest.cc" ]
+      deps = [
+        ":create_test_environment",
+        ":fake_video_codecs",
+        ":test_support",
+        "../api:scoped_refptr",
+        "../api/environment",
+        "../api/units:data_rate",
+        "../api/units:time_delta",
+        "../api/units:timestamp",
+        "../api/video:encoded_image",
+        "../api/video:video_bitrate_allocation",
+        "../api/video:video_frame",
+        "../api/video:video_frame_type",
+        "../api/video:video_rtp_headers",
+        "../api/video_codecs:video_codecs_api",
+        "../modules/video_coding:video_codec_interface",
+        "time_controller",
+      ]
+    }
+
     rtc_cc_test("fake_vp8_encoder_unittest") {
       sources = [ "fake_vp8_encoder_unittest.cc" ]
       deps = [
@@ -1040,8 +1080,11 @@ if (rtc_include_tests) {
         ":test_support",
         "../api/numerics",
         "../api/units:timestamp",
-        "//third_party/catapult/tracing/tracing:histogram",
       ]
+      if (rtc_use_catapult_histograms) {
+        defines = [ "WEBRTC_USE_CATAPULT_HISTOGRAMS" ]
+        deps += [ "//third_party/catapult/tracing/tracing:histogram" ]
+      }
       data = test_support_unittests_resources
       if (is_ios) {
         deps += [ ":test_support_unittests_bundle_data" ]
@@ -1293,7 +1336,7 @@ if (rtc_include_tests) {
       }
     }
 
-    if (rtc_enable_protobuf) {
+    if (rtc_use_catapult_histograms) {
       rtc_cc_test("perf_test_histogram_writer_unittest") {
         sources = [ "testsupport/perf_test_histogram_writer_unittest.cc" ]
         deps = [
@@ -1340,6 +1383,8 @@ if (rtc_include_tests) {
     rtc_test_suite("test_support_unittests") {
       tests = [
         ":call_config_utils_unittest",
+        ":configurable_frame_size_decoder_unittest",
+        ":configurable_frame_size_encoder_unittest",
         ":create_test_field_trials_unittest",
         ":direct_transport_unittest",
         ":fake_vp8_encoder_unittest",
@@ -1402,9 +1447,11 @@ if (rtc_include_tests) {
         "time_controller:simulated_time_task_queue_controller_unittest",
         "time_controller:time_controller_conformance_test",
       ]
+      if (rtc_use_catapult_histograms) {
+        tests += [ ":perf_test_histogram_writer_unittest" ]
+      }
       if (rtc_enable_protobuf) {
         tests += [
-          ":perf_test_histogram_writer_unittest",
           "peer_scenario/bwe_integration_tests:bwe_ramp_up_test",
           "peer_scenario/bwe_integration_tests:l4s_test",
           "peer_scenario/bwe_integration_tests:receive_side_bwe_test",
@@ -1566,6 +1613,8 @@ rtc_library("fake_video_codecs") {
   allow_poison = [ "software_video_codecs" ]
   visibility = [ "*" ]
   sources = [
+    "configurable_frame_size_decoder.cc",
+    "configurable_frame_size_decoder.h",
     "configurable_frame_size_encoder.cc",
     "configurable_frame_size_encoder.h",
     "fake_decoder.cc",
@@ -1583,8 +1632,11 @@ rtc_library("fake_video_codecs") {
     "../api:sequence_checker",
     "../api/environment",
     "../api/task_queue",
+    "../api/units:data_rate",
     "../api/units:time_delta",
+    "../api/units:timestamp",
     "../api/video:encoded_image",
+    "../api/video:render_resolution",
     "../api/video:video_bitrate_allocation",
     "../api/video:video_codec_constants",
     "../api/video:video_frame",
@@ -1595,13 +1647,16 @@ rtc_library("fake_video_codecs") {
     "../modules/video_coding:codec_globals_headers",
     "../modules/video_coding:video_codec_interface",
     "../modules/video_coding:video_coding_utility",
+    "../rtc_base:byte_order",
     "../rtc_base:checks",
     "../rtc_base:criticalsection",
     "../rtc_base:macromagic",
     "../rtc_base:threading",
     "../rtc_base:timeutils",
     "../rtc_base/synchronization:mutex",
+    "../rtc_base/system:no_unique_address",
     "../system_wrappers",
+    "//third_party/abseil-cpp/absl/algorithm:container",
     "//third_party/abseil-cpp/absl/strings:string_view",
   ]
 }
@@ -1890,6 +1945,7 @@ if (!build_with_chromium) {
       "../api:create_frame_generator",
       "../api:fec_controller_api",
       "../api:field_trials",
+      "../api:field_trials_view",
       "../api:frame_generator_api",
       "../api:network_state_predictor_api",
       "../api:rtp_headers",
@@ -1940,9 +1996,12 @@ if (!build_with_chromium) {
       "../rtc_base:task_queue_for_test",
       "../rtc_base:threading",
       "../rtc_base:timeutils",
+      "../rtc_base/experiments:field_trial_parser",
+      "../rtc_base/experiments:rfc8888_congestion_control_feedback_experiment",
       "../rtc_base/network:sent_packet",
       "../system_wrappers",
       "../video/config:encoder_config",
+      "//third_party/abseil-cpp/absl/algorithm:container",
       "//third_party/abseil-cpp/absl/base:nullability",
       "//third_party/abseil-cpp/absl/flags:flag",
       "//third_party/abseil-cpp/absl/functional:any_invocable",
@@ -2068,6 +2127,7 @@ rtc_library("video_codec_tester") {
     "../api/video:resolution",
     "../api/video:video_bitrate_allocation",
     "../api/video:video_bitrate_allocator",
+    "../api/video:video_codec_constants",
     "../api/video:video_frame",
     "../api/video:video_frame_type",
     "../api/video_codecs:scalability_mode",

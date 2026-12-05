@@ -24,17 +24,21 @@
 #include <spa/utils/type.h>
 
 #include <algorithm>
+#include <cerrno>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
 #include <memory>
 #include <optional>
+#include <string>
 #include <utility>
 #include <vector>
 
 #include "absl/strings/string_view.h"
+#include "api/scoped_refptr.h"
 #include "common_video/libyuv/include/webrtc_libyuv.h"
 #include "modules/portal/pipewire_utils.h"
+#include "modules/portal/portal_guard.h"
 #include "modules/portal/portal_request_response.h"
 #include "modules/video_capture/linux/camera_portal.h"
 #include "modules/video_capture/linux/device_info_pipewire.h"
@@ -49,9 +53,27 @@
 namespace webrtc {
 namespace videocapturemodule {
 
+// Delay before the next reconnect attempt after a failed one: doubles from
+// the first value up to the second.
+constexpr int kFirstReconnectDelayMs = 1000;
+constexpr int kMaxReconnectDelayMs = 30000;
+
 // Checks that the pod matches the expected type and is large enough to hold it.
 static bool SpaValueIsType(const spa_pod* val, uint32_t type) {
   return val->type == type && val->size >= spa_pod_type_size(type);
+}
+
+// Sets the frame rate of |cap| to |rate|, unless the rate has a zero
+// denominator or does not fit in maxFPS.
+static void SetCapabilityFrameRate(const spa_fraction& rate,
+                                   VideoCaptureCapability& cap) {
+  const std::optional<int32_t> fps = RoundedUpRate(rate);
+  if (!fps) {
+    return;
+  }
+  cap.maxFPS = *fps;
+  cap.maxFPSNumerator = rate.num;
+  cap.maxFPSDenominator = rate.denom;
 }
 
 VideoType PipeWireRawFormatToVideoType(uint32_t id) {
@@ -86,25 +108,33 @@ void PipeWireNode::PipeWireNodeDeleter::operator()(
   spa_hook_remove(&node->node_listener_);
   spa_hook_remove(&node->proxy_listener_);
   pw_proxy_destroy(node->proxy_);
-  pw_node_info_free(node->info_);
+  // The info comes after the node is bound, so a node can go without it.
+  if (node->info_)
+    pw_node_info_free(node->info_);
+  delete node;
 }
 
 // static
-PipeWireNode::PipeWireNodePtr PipeWireNode::Create(PipeWireSession* session,
-                                                   uint32_t id,
-                                                   const spa_dict* props) {
-  return PipeWireNodePtr(new PipeWireNode(session, id, props));
+PipeWireNode::PipeWireNodePtr PipeWireNode::Create(
+    PipeWireSession* session,
+    uint32_t id,
+    const std::string& object_serial,
+    const spa_dict* props) {
+  return PipeWireNodePtr(new PipeWireNode(session, id, object_serial, props));
 }
 
 RTC_NO_SANITIZE("cfi-icall")
 PipeWireNode::PipeWireNode(PipeWireSession* session,
                            uint32_t id,
+                           const std::string& object_serial,
                            const spa_dict* props)
     : session_(session),
       id_(id),
+      object_serial_(object_serial),
       display_name_(spa_dict_lookup(props, PW_KEY_NODE_DESCRIPTION)),
       unique_id_(spa_dict_lookup(props, PW_KEY_NODE_NAME)) {
-  RTC_LOG(LS_VERBOSE) << "Found Camera: " << display_name_;
+  RTC_LOG(LS_VERBOSE) << "Found Camera: " << display_name_ << " (serial "
+                      << object_serial_ << ")";
 
   proxy_ = static_cast<pw_proxy*>(pw_registry_bind(
       session_->pw_registry_, id, PW_TYPE_INTERFACE_Node, PW_VERSION_NODE, 0));
@@ -151,6 +181,7 @@ void PipeWireNode::OnNodeInfo(void* data, const pw_node_info* info) {
       char model_str[10];
       snprintf(model_str, sizeof(model_str), "%04x:%04x", vid.value(),
                pid.value());
+      webrtc::MutexLock lock(&that->lock_);
       that->model_id_ = model_str;
     }
   }
@@ -188,6 +219,7 @@ void PipeWireNode::OnNodeParam(void* data,
   VideoCaptureCapability cap;
   spa_pod* val;
   uint32_t n_items, choice;
+  std::vector<spa_fraction> range_rates;
 
   cap.videoType = VideoType::kUnknown;
   cap.maxFPS = 0;
@@ -201,16 +233,15 @@ void PipeWireNode::OnNodeParam(void* data,
       fract = static_cast<spa_fraction*>(SPA_POD_BODY(val));
 
       if (choice == SPA_CHOICE_None && n_items >= 1) {
-        cap.maxFPS = 1.0 * fract[0].num / fract[0].denom;
-      } else if (choice == SPA_CHOICE_Enum && n_items >= 2) {
-        for (uint32_t i = 1; i < n_items; i++) {
-          cap.maxFPS = std::max(
-              static_cast<int32_t>(1.0 * fract[i].num / fract[i].denom),
-              cap.maxFPS);
+        SetCapabilityFrameRate(fract[0], cap);
+      } else if (choice == SPA_CHOICE_Enum) {
+        const std::optional<spa_fraction> rate =
+            GetPipeWireEnumFrameRate(&prop->value);
+        if (rate) {
+          SetCapabilityFrameRate(*rate, cap);
         }
-      } else if (choice == SPA_CHOICE_Range && n_items >= 2 &&
-                 fract[1].num > 0) {
-        cap.maxFPS = 1.0 * fract[1].num / fract[1].denom;
+      } else if (choice == SPA_CHOICE_Range) {
+        range_rates = GetPipeWireRangeFrameRates(&prop->value);
       }
     }
   }
@@ -226,16 +257,25 @@ void PipeWireNode::OnNodeParam(void* data,
   if (!ParseFormat(param, &cap))
     return;
 
+  // Without a range, a single capability keeps the rate parsed above.
+  const size_t n_caps = range_rates.empty() ? 1 : range_rates.size();
+
   for (const spa_rectangle& size : sizes) {
     cap.width = size.width;
     cap.height = size.height;
 
-    RTC_LOG(LS_VERBOSE) << "Found Format(" << that->display_name_
-                        << "): " << static_cast<int>(cap.videoType) << "("
-                        << cap.width << "x" << cap.height << "@" << cap.maxFPS
-                        << ")";
+    for (size_t i = 0; i < n_caps; i++) {
+      if (!range_rates.empty()) {
+        SetCapabilityFrameRate(range_rates[i], cap);
+      }
 
-    that->pending_capabilities_.push_back(cap);
+      RTC_LOG(LS_VERBOSE) << "Found Format(" << that->display_name_
+                          << "): " << static_cast<int>(cap.videoType) << "("
+                          << cap.width << "x" << cap.height << "@" << cap.maxFPS
+                          << ")";
+
+      that->pending_capabilities_.push_back(cap);
+    }
   }
 }
 
@@ -246,6 +286,7 @@ void PipeWireNode::OnProxyDone(void* data, int seq) {
   if (seq != that->sync_seq_)
     return;
 
+  webrtc::MutexLock lock(&that->lock_);
   that->capabilities_ = std::move(that->pending_capabilities_);
   that->pending_capabilities_.clear();
 }
@@ -304,6 +345,11 @@ CameraPortalNotifier::CameraPortalNotifier(PipeWireSession* session)
 void CameraPortalNotifier::OnCameraRequestResult(
     xdg_portal::RequestResponse result,
     int fd) {
+  if (session_->reconnecting_) {
+    session_->OnReconnectResult(result, fd);
+    return;
+  }
+
   if (result == xdg_portal::RequestResponse::kSuccess) {
     session_->InitPipeWire(fd);
   } else if (result == xdg_portal::RequestResponse::kUserCancelled) {
@@ -318,6 +364,8 @@ PipeWireSession::PipeWireSession()
 
 PipeWireSession::~PipeWireSession() {
   Cleanup();
+  if (portal_context_)
+    g_main_context_unref(portal_context_);
 }
 
 void PipeWireSession::Init(VideoCaptureOptions::Callback* callback, int fd) {
@@ -329,6 +377,9 @@ void PipeWireSession::Init(VideoCaptureOptions::Callback* callback, int fd) {
   if (fd != kInvalidPipeWireFd) {
     InitPipeWire(fd);
   } else {
+    portal_context_ = g_main_context_ref_thread_default();
+    reconnect_guard_ = scoped_refptr<PortalGuard>(new PortalGuard());
+    reconnect_guard_->portal = this;
     portal_notifier_ = std::make_unique<CameraPortalNotifier>(this);
     portal_ = std::make_unique<CameraPortal>(portal_notifier_.get());
     portal_->Start();
@@ -336,8 +387,10 @@ void PipeWireSession::Init(VideoCaptureOptions::Callback* callback, int fd) {
 }
 
 void PipeWireSession::InitPipeWire(int fd) {
-  if (!InitializePipeWire())
+  if (!InitializePipeWire()) {
     Finish(VideoCaptureOptions::Status::UNAVAILABLE);
+    return;
+  }
 
   if (!StartPipeWire(fd))
     Finish(VideoCaptureOptions::Status::ERROR);
@@ -380,11 +433,27 @@ bool PipeWireSession::StartPipeWire(int fd) {
     return false;
   }
 
-  pw_core_ = pw_context_connect_fd(pw_context_, fd, nullptr, 0);
-  if (!pw_core_) {
+  if (!ConnectPipeWire(fd))
+    return false;
+
+  if (pw_thread_loop_start(pw_main_loop_) < 0) {
+    RTC_LOG(LS_ERROR) << "Failed to start main PipeWire loop";
+    return false;
+  }
+
+  return true;
+}
+
+RTC_NO_SANITIZE("cfi-icall")
+bool PipeWireSession::ConnectPipeWire(int fd) {
+  pw_core* core = pw_context_connect_fd(pw_context_, fd, nullptr, 0);
+  if (!core) {
     RTC_LOG(LS_ERROR) << "Failed to connect PipeWire context";
     return false;
   }
+  // A lost connection is kept: capture modules may still have streams on it,
+  // and a core destroys its streams. pw_context_destroy() disconnects it.
+  pw_core_ = core;
 
   static const pw_core_events core_events{
       .version = PW_VERSION_CORE_EVENTS,
@@ -405,11 +474,6 @@ bool PipeWireSession::StartPipeWire(int fd) {
                            this);
 
   PipeWireSync();
-
-  if (pw_thread_loop_start(pw_main_loop_) < 0) {
-    RTC_LOG(LS_ERROR) << "Failed to start main PipeWire loop";
-    return false;
-  }
 
   return true;
 }
@@ -460,7 +524,94 @@ void PipeWireSession::OnCoreError(void* data,
                                   int seq,
                                   int res,
                                   const char* message) {
+  PipeWireSession* that = static_cast<PipeWireSession*>(data);
+
   RTC_LOG(LS_ERROR) << "PipeWire remote error: " << message;
+
+  if (id == PW_ID_CORE && res == -EPIPE)
+    that->OnConnectionLost();
+}
+
+void PipeWireSession::OnConnectionLost() {
+  {
+    // When PipeWire comes back, its cameras are new nodes, numbered anew.
+    webrtc::MutexLock lock(&nodes_lock_);
+    nodes_.clear();
+    pending_nodes_.clear();
+    ++lost_connections_;
+  }
+
+  spa_hook_remove(&registry_listener_);
+  pw_proxy_destroy(reinterpret_cast<pw_proxy*>(pw_registry_));
+  pw_registry_ = nullptr;
+  spa_hook_remove(&core_listener_);
+
+  if (!portal_context_) {
+    RTC_LOG(LS_ERROR) << "Lost the connection to PipeWire, cannot reconnect "
+                         "without the camera portal.";
+    connection_lost_ = true;
+    // If PipeWire had not answered yet, Init() still waits for its result.
+    Finish(VideoCaptureOptions::Status::ERROR);
+    return;
+  }
+
+  // The delay is 0 if the lost connection had worked: then try again at once.
+  ScheduleReconnect(reconnect_delay_ms_);
+}
+
+void PipeWireSession::ScheduleReconnect(int delay_ms) {
+  GSource* source = g_timeout_source_new(delay_ms);
+  g_source_set_callback(source, &OnReconnect, reconnect_guard_->AddRefAndGet(),
+                        portal_guard_release);
+  g_source_attach(source, portal_context_);
+  g_source_unref(source);
+}
+
+// static
+gboolean PipeWireSession::OnReconnect(gpointer user_data) {
+  PortalGuard* guard = static_cast<PortalGuard*>(user_data);
+  webrtc::MutexLock lock(&guard->mutex);
+  if (auto* that = static_cast<PipeWireSession*>(guard->portal))
+    that->Reconnect();
+  return G_SOURCE_REMOVE;
+}
+
+void PipeWireSession::Reconnect() {
+  // This attempt counts as failed until PipeWire answers and resets the
+  // delay: if the new connection is lost before that, the next attempt waits
+  // longer too.
+  const int last_delay_ms = reconnect_delay_ms_;
+  reconnect_delay_ms_ = last_delay_ms
+                            ? std::min(2 * last_delay_ms, kMaxReconnectDelayMs)
+                            : kFirstReconnectDelayMs;
+
+  // Ask the portal for a new fd, as Init() did. Once camera access was
+  // granted, the portal does not ask the user again.
+  reconnecting_ = true;
+  portal_ = std::make_unique<CameraPortal>(portal_notifier_.get());
+  portal_->Start();
+}
+
+void PipeWireSession::OnReconnectResult(xdg_portal::RequestResponse result,
+                                        int fd) {
+  if (result == xdg_portal::RequestResponse::kSuccess) {
+    PipeWireThreadLoopLock thread_loop_lock(pw_main_loop_);
+    if (ConnectPipeWire(fd)) {
+      RTC_LOG(LS_INFO) << "Reconnected to PipeWire.";
+      return;
+    }
+  } else if (result == xdg_portal::RequestResponse::kUserCancelled) {
+    RTC_LOG(LS_ERROR) << "The camera portal denied access, cannot reconnect "
+                         "to PipeWire.";
+    // If PipeWire had not answered yet, Init() still waits for its result.
+    Finish(VideoCaptureOptions::Status::DENIED);
+    return;
+  }
+
+  const int delay_ms = reconnect_delay_ms_;
+  RTC_LOG(LS_WARNING) << "Failed to reconnect to PipeWire, next attempt in "
+                      << delay_ms << " ms.";
+  ScheduleReconnect(delay_ms);
 }
 
 // static
@@ -471,12 +622,30 @@ void PipeWireSession::OnCoreDone(void* data, uint32_t id, int seq) {
     if (seq == that->sync_seq_) {
       RTC_LOG(LS_VERBOSE) << "Enumerating PipeWire camera devices complete.";
 
-      // Remove camera devices with no capabilities
-      std::erase_if(that->nodes_,
-                    [](const PipeWireNode::PipeWireNodePtr& node) {
-                      return node->capabilities().empty();
-                    });
+      // PipeWire answers, so the next lost connection starts the reconnect
+      // delays from the beginning.
+      that->reconnect_delay_ms_ = 0;
 
+      bool listed_cameras;
+      {
+        webrtc::MutexLock lock(&that->nodes_lock_);
+        const size_t listed_before = that->nodes_.size();
+        // PipeWireNode syncs after it asks for the capabilities, so the
+        // pending cameras have them by now, if they have any. List them.
+        for (PipeWireNode::PipeWireNodePtr& node : that->pending_nodes_)
+          that->nodes_.push_back(std::move(node));
+        that->pending_nodes_.clear();
+
+        // Remove camera devices with no capabilities
+        std::erase_if(that->nodes_,
+                      [](const PipeWireNode::PipeWireNodePtr& node) {
+                        return node->capabilities().empty();
+                      });
+        listed_cameras = that->nodes_.size() > listed_before;
+      }
+
+      if (listed_cameras)
+        that->NotifyDeviceChange();
       that->Finish(VideoCaptureOptions::Status::SUCCESS);
     }
   }
@@ -491,12 +660,14 @@ void PipeWireSession::OnRegistryGlobal(void* data,
                                        uint32_t version,
                                        const spa_dict* props) {
   PipeWireSession* that = static_cast<PipeWireSession*>(data);
+  webrtc::MutexLock lock(&that->nodes_lock_);
 
   // Skip already added nodes to avoid duplicate camera entries
-  if (std::find_if(that->nodes_.begin(), that->nodes_.end(),
-                   [id](const PipeWireNode::PipeWireNodePtr& node) {
-                     return node->id() == id;
-                   }) != that->nodes_.end())
+  auto has_id = [id](const PipeWireNode::PipeWireNodePtr& node) {
+    return node->id() == id;
+  };
+  if (std::ranges::any_of(that->nodes_, has_id) ||
+      std::ranges::any_of(that->pending_nodes_, has_id))
     return;
 
   if (type != absl::string_view(PW_TYPE_INTERFACE_Node))
@@ -505,23 +676,32 @@ void PipeWireSession::OnRegistryGlobal(void* data,
   if (!spa_dict_lookup(props, PW_KEY_NODE_DESCRIPTION))
     return;
 
+  if (!spa_dict_lookup(props, PW_KEY_NODE_NAME))
+    return;
+
   auto node_role = spa_dict_lookup(props, PW_KEY_MEDIA_ROLE);
   if (!node_role || strcmp(node_role, "Camera"))
     return;
 
-  that->nodes_.push_back(PipeWireNode::Create(that, id, props));
-  that->PipeWireSync();
+  const char* serial_str = spa_dict_lookup(props, PW_KEY_OBJECT_SERIAL);
+  if (!serial_str)
+    return;
 
-  that->NotifyDeviceChange();
+  that->pending_nodes_.push_back(
+      PipeWireNode::Create(that, id, serial_str, props));
+  that->PipeWireSync();
 }
 
 // static
 void PipeWireSession::OnRegistryGlobalRemove(void* data, uint32_t id) {
   PipeWireSession* that = static_cast<PipeWireSession*>(data);
+  webrtc::MutexLock lock(&that->nodes_lock_);
 
-  std::erase_if(that->nodes_, [id](const PipeWireNode::PipeWireNodePtr& node) {
+  auto has_id = [id](const PipeWireNode::PipeWireNodePtr& node) {
     return node->id() == id;
-  });
+  };
+  std::erase_if(that->nodes_, has_id);
+  std::erase_if(that->pending_nodes_, has_id);
 
   that->NotifyDeviceChange();
 }
@@ -541,6 +721,16 @@ void PipeWireSession::Finish(VideoCaptureOptions::Status status) {
 }
 
 void PipeWireSession::Cleanup() {
+  if (reconnect_guard_) {
+    // Waits for a reconnect attempt that is starting; attempts that run later
+    // do nothing.
+    webrtc::MutexLock lock(&reconnect_guard_->mutex);
+    reconnect_guard_->portal = nullptr;
+  }
+  // Waits for a portal result that is being handled, so that a reconnect
+  // does not connect while PipeWire is being stopped.
+  portal_.reset();
+
   webrtc::MutexLock lock(&callback_lock_);
   callback_ = nullptr;
 

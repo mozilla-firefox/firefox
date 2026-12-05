@@ -10,7 +10,7 @@ Mercurial Revision: https://hg.mozilla.org/mozilla-central/rev/2a6a838b7021bb285
  1 file changed, 2 insertions(+), 2 deletions(-)
 
 diff --git a/modules/video_capture/video_capture_options.h b/modules/video_capture/video_capture_options.h
-index 14fa4be252..7425f2c801 100644
+index 6a28734bc7..a1b9df9e04 100644
 --- a/modules/video_capture/video_capture_options.h
 +++ b/modules/video_capture/video_capture_options.h
 @@ -55,7 +55,7 @@ class RTC_EXPORT VideoCaptureOptions {
@@ -22,7 +22,7 @@ index 14fa4be252..7425f2c801 100644
    bool allow_v4l2() const { return allow_v4l2_; }
    void set_allow_v4l2(bool allow) { allow_v4l2_ = allow; }
  #endif
-@@ -68,7 +68,7 @@ class RTC_EXPORT VideoCaptureOptions {
+@@ -73,7 +73,7 @@ class RTC_EXPORT VideoCaptureOptions {
  #endif
  
   private:

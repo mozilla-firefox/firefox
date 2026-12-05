@@ -26,7 +26,7 @@ index e4e797a778..2eddb1bff8 100644
  # These are the targets to skip header checking by default. The files in targets
  # matching these patterns (see "gn help label_pattern" for format) will not have
 diff --git a/media/BUILD.gn b/media/BUILD.gn
-index 238b2f4982..94b7226fdb 100644
+index d49df80695..6f27d391bc 100644
 --- a/media/BUILD.gn
 +++ b/media/BUILD.gn
 @@ -7,7 +7,7 @@
@@ -39,7 +39,7 @@ index 238b2f4982..94b7226fdb 100644
  
  group("media") {
 diff --git a/modules/video_coding/BUILD.gn b/modules/video_coding/BUILD.gn
-index d066169c45..4b22456c32 100644
+index b62b70e89f..52f4e6448b 100644
 --- a/modules/video_coding/BUILD.gn
 +++ b/modules/video_coding/BUILD.gn
 @@ -7,7 +7,7 @@
@@ -52,10 +52,10 @@ index d066169c45..4b22456c32 100644
  
  rtc_library("encoded_frame") {
 diff --git a/webrtc.gni b/webrtc.gni
-index 06e8cc6ea6..a19afbea76 100644
+index ac8f445dbb..7d9ccbaf42 100644
 --- a/webrtc.gni
 +++ b/webrtc.gni
-@@ -507,8 +507,8 @@ all_poison_types = [
+@@ -521,8 +521,8 @@ all_poison_types = [
    "default_neural_residual_echo_estimator",
  ]
  

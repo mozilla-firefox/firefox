@@ -20,16 +20,19 @@
 #include <span>
 #include <string>
 #include <utility>
+#include <variant>
 #include <vector>
 
 #include "absl/algorithm/container.h"
 #include "absl/base/nullability.h"
 #include "absl/functional/any_invocable.h"
+#include "absl/functional/overload.h"
 #include "api/crypto/frame_decryptor_interface.h"
 #include "api/environment/environment.h"
 #include "api/field_trials_view.h"
 #include "api/frame_transformer_interface.h"
 #include "api/make_ref_counted.h"
+#include "api/rtc_error.h"
 #include "api/rtp_headers.h"
 #include "api/rtp_packet_info.h"
 #include "api/rtp_packet_infos.h"
@@ -50,6 +53,7 @@
 #include "api/video/video_timing.h"
 #include "call/rtp_config.h"
 #include "call/rtp_packet_sink_interface.h"
+#include "call/sframe_options.h"
 #include "call/syncable.h"
 #include "call/video_receive_stream.h"
 #include "logging/rtc_event_log/events/rtc_event_rtp_packet_incoming.h"
@@ -66,6 +70,7 @@
 #include "modules/rtp_rtcp/source/corruption_detection_extension.h"
 #include "modules/rtp_rtcp/source/create_video_rtp_depacketizer.h"
 #include "modules/rtp_rtcp/source/frame_object.h"
+#include "modules/rtp_rtcp/source/rtp_depacketizer_sframe.h"
 #include "modules/rtp_rtcp/source/rtp_dependency_descriptor_extension.h"
 #include "modules/rtp_rtcp/source/rtp_generic_frame_descriptor.h"
 #include "modules/rtp_rtcp/source/rtp_generic_frame_descriptor_extension.h"
@@ -75,6 +80,8 @@
 #include "modules/rtp_rtcp/source/rtp_rtcp_impl2.h"
 #include "modules/rtp_rtcp/source/rtp_video_header.h"
 #include "modules/rtp_rtcp/source/rtp_video_stream_receiver_frame_transformer_delegate.h"
+#include "modules/rtp_rtcp/source/sframe_descriptor.h"
+#include "modules/rtp_rtcp/source/sframe_rtp_packet_received.h"
 #include "modules/rtp_rtcp/source/ulpfec_receiver.h"
 #include "modules/rtp_rtcp/source/video_rtp_depacketizer.h"
 #include "modules/rtp_rtcp/source/video_rtp_depacketizer_raw.h"
@@ -84,6 +91,7 @@
 #include "modules/video_coding/nack_requester.h"
 #include "modules/video_coding/packet_buffer.h"
 #include "modules/video_coding/rtp_frame_reference_finder.h"
+#include "modules/video_coding/sframe_packet_buffer.h"
 #include "rtc_base/checks.h"
 #include "rtc_base/copy_on_write_buffer.h"
 #include "rtc_base/experiments/field_trial_parser.h"
@@ -93,6 +101,7 @@
 #include "rtc_base/trace_event.h"
 #include "system_wrappers/include/ntp_time.h"
 #include "video/buffered_frame_decryptor.h"
+#include "video/sframe_video_receive_delegate.h"
 
 namespace webrtc {
 
@@ -349,6 +358,15 @@ RtpVideoStreamReceiver2::RtpVideoStreamReceiver2(
             this, &env_.clock(), std::move(frame_transformer), network_queue_,
             config_.rtp.remote_ssrc);
     frame_transformer_delegate_->Init();
+  }
+
+  sframe_required_by_negotiation_ = config_.rtp.sframe_options.required;
+  if (sframe_required_by_negotiation_) {
+    sframe_packet_buffer_ = std::make_unique<SFramePacketBuffer>();
+  }
+  if (config_.rtp.sframe_options.decryption_config.has_value()) {
+    sframe_delegate_ = std::make_unique<SframeVideoReceiveDelegate>(
+        *config_.rtp.sframe_options.decryption_config, config_.rtp.remote_ssrc);
   }
 }
 
@@ -667,6 +685,9 @@ std::optional<int64_t> RtpVideoStreamReceiver2::UnwrapSequenceNumberOrRecover(
 
     // Drop state from the previous epoch and anchor at the recovery keyframe.
     packet_buffer_.Clear();
+    if (sframe_packet_buffer_ != nullptr) {
+      sframe_packet_buffer_->Clear();
+    }
     reference_finder_ = std::make_unique<RtpFrameReferenceFinder>(
         &env_.field_trials(),
         last_completed_picture_id_ + std::numeric_limits<uint16_t>::max());
@@ -722,13 +743,11 @@ void RtpVideoStreamReceiver2::UpdateNewestMediaSeqNumAndTimestamp(
   }
 }
 
-RtpVideoStreamReceiver2::StashResult
-RtpVideoStreamReceiver2::OnReceivedPayloadData(
+RtpVideoStreamReceiver2::ParseGenericDependenciesResult
+RtpVideoStreamReceiver2::ParsePacketHeaderExtensions(
     const RtpPacketReceived& rtp_packet,
-    absl_nonnull std::unique_ptr<video_coding::PacketBuffer::Packet>& packet) {
-  RTC_DCHECK_RUN_ON(network_queue_);
-
-  RtpPacketInfo& packet_info = packet->rtp_packet_info;
+    video_coding::PacketBuffer::Packet& packet) {
+  RtpPacketInfo& packet_info = packet.rtp_packet_info;
   packet_info.set_receive_time(env_.clock().CurrentTime());
 
   // Try to extrapolate absolute capture time if it is missing.
@@ -747,7 +766,7 @@ RtpVideoStreamReceiver2::OnReceivedPayloadData(
                 packet_info.absolute_capture_time()
                     ->estimated_capture_clock_offset)));
   }
-  RTPVideoHeader& video_header = packet->video_header;
+  RTPVideoHeader& video_header = packet.video_header;
   video_header.rotation = kVideoRotation_0;
   video_header.content_type = VideoContentType::UNSPECIFIED;
   video_header.video_timing.flags = VideoSendTiming::kInvalid;
@@ -776,8 +795,10 @@ RtpVideoStreamReceiver2::OnReceivedPayloadData(
       ParseGenericDependenciesExtension(rtp_packet, &video_header);
 
   if (generic_descriptor_state == kStashPacket) {
-    return StashResult::kStash;
-  } else if (generic_descriptor_state == kDropPacket) {
+    return kStashPacket;
+  }
+
+  if (generic_descriptor_state == kDropPacket) {
     Timestamp now = env_.clock().CurrentTime();
     if (now - last_logged_failed_to_parse_dd_ > TimeDelta::Seconds(1)) {
       last_logged_failed_to_parse_dd_ = now;
@@ -793,7 +814,7 @@ RtpVideoStreamReceiver2::OnReceivedPayloadData(
       next_keyframe_request_for_missing_video_structure_ =
           now + TimeDelta::Seconds(1);
     }
-    return StashResult::kIgnore;
+    return kDropPacket;
   }
 
   // Extensions that should only be transmitted in the last packet of a frame.
@@ -832,6 +853,25 @@ RtpVideoStreamReceiver2::OnReceivedPayloadData(
   }
   video_header.video_frame_tracking_id =
       rtp_packet.GetExtension<VideoFrameTrackingIdExtension>();
+
+  return generic_descriptor_state;
+}
+
+RtpVideoStreamReceiver2::StashResult
+RtpVideoStreamReceiver2::OnReceivedPayloadData(
+    const RtpPacketReceived& rtp_packet,
+    absl_nonnull std::unique_ptr<video_coding::PacketBuffer::Packet>& packet) {
+  RTC_DCHECK_RUN_ON(network_queue_);
+
+  const ParseGenericDependenciesResult generic_descriptor_state =
+      ParsePacketHeaderExtensions(rtp_packet, *packet);
+  if (generic_descriptor_state == kStashPacket) {
+    return StashResult::kStash;
+  }
+
+  if (generic_descriptor_state == kDropPacket) {
+    return StashResult::kIgnore;
+  }
 
   if (packet->video_payload.empty()) {
     NotifyReceiverOfEmptyPacket(packet->seq_num(),
@@ -952,90 +992,47 @@ bool RtpVideoStreamReceiver2::IsDecryptable() const {
 void RtpVideoStreamReceiver2::OnInsertedPacket(
     video_coding::PacketBuffer::InsertResult result) {
   RTC_DCHECK_RUN_ON(network_queue_);
-  video_coding::PacketBuffer::Packet* first_packet = nullptr;
-  int max_nack_count;
-  Timestamp min_recv_time = Timestamp::PlusInfinity();
-  Timestamp max_recv_time = Timestamp::MinusInfinity();
-  std::optional<int64_t> absolute_capture_time_ms;
-  std::vector<std::span<const uint8_t>> payloads;
-  RtpPacketInfos::vector_type packet_infos;
-
-  bool skip_frame = false;
-  for (auto& packet : result.packets) {
-    if (skip_frame && !packet->is_first_packet_in_frame()) {
+  size_t first_packet_index = 0;
+  for (size_t i = 0; i < result.packets.size(); ++i) {
+    const video_coding::PacketBuffer::Packet& packet = *result.packets[i];
+    if (packet.is_first_packet_in_frame()) {
+      first_packet_index = i;
+    }
+    if (!packet.is_last_packet_in_frame()) {
       continue;
     }
-    skip_frame = false;
 
-    const RtpPacketInfo& packet_info = packet->rtp_packet_info;
-    if (packet->is_first_packet_in_frame()) {
-      payloads.clear();
-      packet_infos.clear();
-      first_packet = packet.get();
-      max_nack_count = packet->times_nacked;
-      min_recv_time = packet_info.receive_time();
-      max_recv_time = packet_info.receive_time();
-      if (env_.field_trials().IsEnabled("WebRTC-UseAbsCapTimeForG2gMetric") &&
-          packet_info.absolute_capture_time().has_value() &&
-          packet_info.local_capture_clock_offset().has_value()) {
-        absolute_capture_time_ms =
-            NtpTime(
-                packet_info.absolute_capture_time()->absolute_capture_timestamp)
-                .ToMs() +
-            packet_info.local_capture_clock_offset()->ms();
-      }
-    } else {
-      max_nack_count = std::max(max_nack_count, packet->times_nacked);
-      min_recv_time = std::min(min_recv_time, packet_info.receive_time());
-      max_recv_time = std::max(max_recv_time, packet_info.receive_time());
+    std::span<const std::unique_ptr<video_coding::PacketBuffer::Packet>>
+        frame_packets =
+            std::span(result.packets)
+                .subspan(first_packet_index, i + 1 - first_packet_index);
+    const video_coding::PacketBuffer::Packet& first_packet =
+        *frame_packets.front();
+    auto depacketizer_it = payload_type_map_.find(first_packet.payload_type);
+    // May happen if buffered packets are being drained for a payload type
+    // that was removed during codec reconfiguration.
+    if (depacketizer_it == payload_type_map_.end() ||
+        !depacketizer_it->second) {
+      RTC_LOG(LS_WARNING) << "Missing depacketizer for payload type "
+                          << static_cast<int>(first_packet.payload_type);
+      continue;
     }
-    payloads.emplace_back(packet->video_payload);
-    packet_infos.push_back(packet_info);
 
-    packet->video_header.absolute_capture_time =
-        packet_info.absolute_capture_time();
-    if (packet->is_last_packet_in_frame()) {
-      auto depacketizer_it = payload_type_map_.find(first_packet->payload_type);
-      // May happen if buffered packets are being drained for a payload type
-      // that was removed during codec reconfiguration.
-      if (depacketizer_it == payload_type_map_.end() ||
-          !depacketizer_it->second) {
-        RTC_LOG(LS_WARNING) << "Missing depacketizer for payload type "
-                            << static_cast<int>(first_packet->payload_type);
-        continue;
-      }
-
-      scoped_refptr<EncodedImageBuffer> bitstream =
-          depacketizer_it->second->AssembleFrame(payloads);
-      if (!bitstream) {
-        // Failed to assemble a frame. Discard and continue.
-        continue;
-      }
-
-      const video_coding::PacketBuffer::Packet& last_packet = *packet;
-      OnAssembledFrame(std::make_unique<RtpFrameObject>(
-          static_cast<uint16_t>(first_packet->seq_num()),  //
-          static_cast<uint16_t>(last_packet.seq_num()),    //
-          last_packet.marker_bit,                          //
-          max_nack_count,                                  //
-          min_recv_time,                                   //
-          max_recv_time,                                   //
-          first_packet->timestamp,                         //
-          absolute_capture_time_ms.has_value()
-              ? *absolute_capture_time_ms
-              : ntp_estimator_.Estimate(first_packet->timestamp),  //
-          last_packet.video_header.video_timing,                   //
-          first_packet->payload_type,                              //
-          first_packet->codec(),                                   //
-          last_packet.video_header.rotation,                       //
-          last_packet.video_header.content_type,                   //
-          first_packet->video_header,                              //
-          last_packet.video_header.color_space,                    //
-          last_packet.video_header.frame_instrumentation_data,     //
-          RtpPacketInfos(std::move(packet_infos)),                 //
-          std::move(bitstream)));
-      packet_infos.clear();
+    std::vector<std::span<const uint8_t>> payloads;
+    payloads.reserve(frame_packets.size());
+    for (const std::unique_ptr<video_coding::PacketBuffer::Packet>&
+             frame_packet : frame_packets) {
+      payloads.emplace_back(frame_packet->video_payload);
     }
+
+    scoped_refptr<EncodedImageBuffer> bitstream =
+        depacketizer_it->second->AssembleFrame(payloads);
+    if (!bitstream) {
+      // Failed to assemble a frame. Discard and continue.
+      continue;
+    }
+
+    OnAssembledFrame(CreateRtpFrameObject(frame_packets, std::move(bitstream)));
   }
   if (result.buffer_cleared) {
     last_received_rtp_system_time_.reset();
@@ -1043,6 +1040,65 @@ void RtpVideoStreamReceiver2::OnInsertedPacket(
     last_received_keyframe_rtp_timestamp_.reset();
     RequestKeyFrame();
   }
+}
+
+std::unique_ptr<RtpFrameObject> RtpVideoStreamReceiver2::CreateRtpFrameObject(
+    std::span<const std::unique_ptr<video_coding::PacketBuffer::Packet>>
+        packets,
+    scoped_refptr<EncodedImageBuffer> bitstream) {
+  RTC_DCHECK(!packets.empty());
+  const video_coding::PacketBuffer::Packet& first_packet = *packets.front();
+  const video_coding::PacketBuffer::Packet& last_packet = *packets.back();
+
+  int max_nack_count = first_packet.times_nacked;
+  Timestamp min_recv_time = first_packet.rtp_packet_info.receive_time();
+  Timestamp max_recv_time = min_recv_time;
+  RtpPacketInfos::vector_type packet_infos;
+  packet_infos.reserve(packets.size());
+  for (const std::unique_ptr<video_coding::PacketBuffer::Packet>& packet :
+       packets) {
+    const RtpPacketInfo& packet_info = packet->rtp_packet_info;
+    max_nack_count = std::max(max_nack_count, packet->times_nacked);
+    min_recv_time = std::min(min_recv_time, packet_info.receive_time());
+    max_recv_time = std::max(max_recv_time, packet_info.receive_time());
+    packet_infos.push_back(packet_info);
+    packet->video_header.absolute_capture_time =
+        packet_info.absolute_capture_time();
+  }
+
+  std::optional<int64_t> absolute_capture_time_ms;
+  const RtpPacketInfo& first_packet_info = first_packet.rtp_packet_info;
+  if (env_.field_trials().IsEnabled("WebRTC-UseAbsCapTimeForG2gMetric") &&
+      first_packet_info.absolute_capture_time().has_value() &&
+      first_packet_info.local_capture_clock_offset().has_value()) {
+    absolute_capture_time_ms =
+        NtpTime(first_packet_info.absolute_capture_time()
+                    ->absolute_capture_timestamp)
+            .ToMs() +
+        first_packet_info.local_capture_clock_offset()->ms();
+  }
+
+  return std::make_unique<RtpFrameObject>(
+      static_cast<uint16_t>(first_packet.seq_num()),  //
+      static_cast<uint16_t>(last_packet.seq_num()),   //
+      last_packet.marker_bit,                         //
+      max_nack_count,                                 //
+      min_recv_time,                                  //
+      max_recv_time,                                  //
+      first_packet.timestamp,                         //
+      absolute_capture_time_ms.has_value()
+          ? *absolute_capture_time_ms
+          : ntp_estimator_.Estimate(first_packet.timestamp),  //
+      last_packet.video_header.video_timing,                  //
+      first_packet.payload_type,                              //
+      first_packet.codec(),                                   //
+      last_packet.video_header.rotation,                      //
+      last_packet.video_header.content_type,                  //
+      first_packet.video_header,                              //
+      last_packet.video_header.color_space,                   //
+      last_packet.video_header.frame_instrumentation_data,    //
+      RtpPacketInfos(std::move(packet_infos)),                //
+      std::move(bitstream));
 }
 
 void RtpVideoStreamReceiver2::OnAssembledFrame(
@@ -1139,6 +1195,21 @@ void RtpVideoStreamReceiver2::SetFrameDecryptor(
         this, this, env_.field_trials());
   }
   buffered_frame_decryptor_->SetFrameDecryptor(std::move(frame_decryptor));
+}
+
+void RtpVideoStreamReceiver2::UpdateSframeOptions(
+    const SframeReceiveOptions& options) {
+  RTC_DCHECK_RUN_ON(network_queue_);
+  sframe_required_by_negotiation_ = options.required;
+  if (sframe_required_by_negotiation_ && sframe_packet_buffer_ == nullptr) {
+    sframe_packet_buffer_ = std::make_unique<SFramePacketBuffer>();
+  }
+  if (options.decryption_config.has_value()) {
+    sframe_delegate_ = std::make_unique<SframeVideoReceiveDelegate>(
+        *options.decryption_config, config_.rtp.remote_ssrc);
+  } else {
+    sframe_delegate_ = nullptr;
+  }
 }
 
 void RtpVideoStreamReceiver2::SetDepacketizerToDecoderFrameTransformer(
@@ -1327,6 +1398,11 @@ void RtpVideoStreamReceiver2::ReceivePacket(
     return;
   }
 
+  if (sframe_required_by_negotiation_) {
+    ReceiveSframePacket(rtp_packet);
+    return;
+  }
+
   std::optional<VideoRtpDepacketizer::ParsedRtpPayload> parsed_payload =
       type_it->second->Parse(rtp_packet.PayloadBuffer());
   if (parsed_payload == std::nullopt) {
@@ -1342,14 +1418,192 @@ void RtpVideoStreamReceiver2::ReceivePacket(
     return;
   }
 
+  const int times_nacked = ReportPacketToNackModule(rtp_packet);
+  InsertDepacketizedPacket(rtp_packet, *unwrapped_rtp_seq_num,
+                           std::move(*parsed_payload), times_nacked);
+}
+
+void RtpVideoStreamReceiver2::ReceiveSframePacket(
+    const RtpPacketReceived& rtp_packet) {
+  // The NACK module learns about the packet on arrival, also when the packet is
+  // dropped or waits in the Sframe packet buffer for the rest of its frame.
+  const int times_nacked = ReportPacketToNackModule(rtp_packet);
+  InsertSframePacket(rtp_packet, times_nacked);
+
+  // A key frame request, if any, replaces the buffered NACKs.
+  rtcp_feedback_buffer_.SendBufferedRtcpFeedback();
+}
+
+void RtpVideoStreamReceiver2::InsertSframePacket(
+    const RtpPacketReceived& rtp_packet,
+    int times_nacked) {
+  RTC_DCHECK(sframe_packet_buffer_ != nullptr);
+
+  if (sframe_delegate_ == nullptr) {
+    // Sframe is required, but no decryptor has been created yet.
+    return;
+  }
+
+  RTCErrorOr<std::unique_ptr<SframeRtpPacketReceived>> sframe_packet =
+      ParseSframeRtpPacketOrError(rtp_packet);
+  if (!sframe_packet.ok()) {
+    RTC_LOG(LS_WARNING) << "Dropping RTP packet: "
+                        << sframe_packet.error().message()
+                        << ", ssrc: " << rtp_packet.Ssrc();
+    return;
+  }
+
+  std::visit(absl::Overload(
+                 [&](SFramePacketBuffer::InsertResult result) {
+                   RTC_DCHECK_RUN_ON(network_queue_);
+
+                   switch (result) {
+                     case SFramePacketBuffer::InsertResult::kNoFrame:
+                       break;
+                     case SFramePacketBuffer::InsertResult::kBufferCleared:
+                     case SFramePacketBuffer::InsertResult::kFrameDropped:
+                       rtcp_feedback_buffer_.RequestKeyFrame();
+                       break;
+                   }
+                 },
+                 [&](SFramePacketBuffer::AssembledFrame frame) {
+                   RTC_DCHECK_RUN_ON(network_queue_);
+
+                   switch (frame.encryption_level) {
+                     case SframeEncryptionLevel::kPacket:
+                       InsertPerPacketSframeFrame(std::move(frame));
+                       break;
+                     case SframeEncryptionLevel::kFrame:
+                       // TODO(bugs.webrtc.org/479862368): Insert per-frame
+                       // media and decrypt it once the packet buffer has
+                       // assembled the frame.
+                       break;
+                   }
+                 }),
+             sframe_packet_buffer_->InsertPacket(sframe_packet.MoveValue(),
+                                                 times_nacked));
+}
+
+void RtpVideoStreamReceiver2::InsertPerPacketSframeFrame(
+    SFramePacketBuffer::AssembledFrame frame) {
+  // The Sframe packet buffer has checked that all the packets of the frame
+  // have the same payload type.
+  const uint8_t payload_type = frame.packets.front().rtp_packet->PayloadType();
+  const auto type_it = payload_type_map_.find(payload_type);
+  if (type_it == payload_type_map_.end()) {
+    return;
+  }
+
+  const SframeVideoReceiveDelegate::FrameInfo frame_info = {
+      .codec =
+          GetCodecFromPayloadType(payload_type).value_or(kVideoCodecGeneric),
+      .is_key_frame = StartsKeyFrame(*frame.packets.front().rtp_packet)};
+
+  // Each packet carries its own ciphertext. The whole frame is dropped if any
+  // of them fails to decrypt or to parse, so all of them are decrypted and
+  // parsed before the first one is inserted.
+  for (SFramePacketBuffer::Packet& frame_packet : frame.packets) {
+    frame_packet.rtp_packet = sframe_delegate_->DecryptPacket(
+        std::move(frame_packet.rtp_packet), frame_info);
+    if (frame_packet.rtp_packet == nullptr) {
+      RequestKeyFrameForDroppedSframeFrame();
+      return;
+    }
+  }
+
+  std::vector<VideoRtpDepacketizer::ParsedRtpPayload> parsed_payloads;
+  parsed_payloads.reserve(frame.packets.size());
+  for (const SFramePacketBuffer::Packet& frame_packet : frame.packets) {
+    const RtpPacketReceived& rtp_packet = *frame_packet.rtp_packet;
+
+    std::optional<VideoRtpDepacketizer::ParsedRtpPayload> parsed_payload =
+        type_it->second->Parse(rtp_packet.PayloadBuffer());
+    if (parsed_payload == std::nullopt) {
+      RTC_LOG(LS_WARNING) << "Failed to parse decrypted Sframe payload for "
+                          << "ssrc: " << rtp_packet.Ssrc()
+                          << ", timestamp: " << rtp_packet.Timestamp();
+      RequestKeyFrameForDroppedSframeFrame();
+      return;
+    }
+
+    parsed_payloads.push_back(*std::move(parsed_payload));
+  }
+
+  for (size_t i = 0; i < frame.packets.size(); ++i) {
+    const RtpPacketReceived& rtp_packet = *frame.packets[i].rtp_packet;
+    VideoRtpDepacketizer::ParsedRtpPayload& parsed_payload = parsed_payloads[i];
+
+    std::optional<int64_t> unwrapped_rtp_seq_num =
+        UnwrapSequenceNumberOrRecover(rtp_packet, &parsed_payload.video_header);
+    if (!unwrapped_rtp_seq_num.has_value()) {
+      continue;
+    }
+
+    // The packet was reported to the NACK module on arrival.
+    InsertDepacketizedPacket(rtp_packet, *unwrapped_rtp_seq_num,
+                             std::move(parsed_payload),
+                             frame.packets[i].times_nacked);
+  }
+}
+
+bool RtpVideoStreamReceiver2::StartsKeyFrame(
+    const RtpPacketReceived& rtp_packet) const {
+  // A key frame attaches the structure to its dependency descriptor. Without
+  // the stream's structure, only a descriptor with an attached structure is
+  // parsed.
+  if (rtp_packet.HasExtension<RtpDependencyDescriptorExtension>()) {
+    DependencyDescriptor dependency_descriptor;
+    return rtp_packet.GetExtension<RtpDependencyDescriptorExtension>(
+               /*structure=*/nullptr, &dependency_descriptor) &&
+           dependency_descriptor.first_packet_in_frame &&
+           dependency_descriptor.attached_structure != nullptr;
+  }
+
+  // A key frame has no dependencies in its generic frame descriptor.
+  RtpGenericFrameDescriptor generic_frame_descriptor;
+  if (rtp_packet.GetExtension<RtpGenericFrameDescriptorExtension00>(
+          &generic_frame_descriptor)) {
+    return generic_frame_descriptor.FirstPacketInSubFrame() &&
+           generic_frame_descriptor.FrameDependenciesDiffs().empty();
+  }
+
+  return false;
+}
+
+void RtpVideoStreamReceiver2::RequestKeyFrameForDroppedSframeFrame() {
+  // The frames that depend on the dropped frame can't be decoded until the next
+  // key frame, and no retransmission brings it back, as its packets were all
+  // received. Frames keep failing to decrypt while the Sframe decryption key is
+  // missing or wrong, so requests are rate limited.
+  const Timestamp now = env_.clock().CurrentTime();
+  if (now < next_keyframe_request_for_dropped_sframe_frame_) {
+    return;
+  }
+
+  // The request replaces the NACKs buffered for the packet being received.
+  rtcp_feedback_buffer_.RequestKeyFrame();
+  next_keyframe_request_for_dropped_sframe_frame_ =
+      now + max_wait_for_keyframe_;
+}
+
+int RtpVideoStreamReceiver2::ReportPacketToNackModule(
+    const RtpPacketReceived& rtp_packet) {
+  if (nack_module_ == nullptr) {
+    return -1;
+  }
+  return nack_module_->OnReceivedPacket(rtp_packet.SequenceNumber(),
+                                        rtp_packet.recovered());
+}
+
+void RtpVideoStreamReceiver2::InsertDepacketizedPacket(
+    const RtpPacketReceived& rtp_packet,
+    int64_t unwrapped_seq_num,
+    VideoRtpDepacketizer::ParsedRtpPayload parsed_payload,
+    int times_nacked) {
   auto packet = std::make_unique<video_coding::PacketBuffer::Packet>(
-      rtp_packet, *unwrapped_rtp_seq_num, parsed_payload->video_header);
-  packet->video_payload = std::move(parsed_payload->video_payload);
-  packet->times_nacked =
-      nack_module_ != nullptr
-          ? nack_module_->OnReceivedPacket(rtp_packet.SequenceNumber(),
-                                           rtp_packet.recovered())
-          : -1;
+      rtp_packet, unwrapped_seq_num, parsed_payload.video_header);
+  packet->video_payload = std::move(parsed_payload.video_payload);
+  packet->times_nacked = times_nacked;
 
   // When the dependency descriptor is used and the descriptor fail to parse
   // then `OnReceivedPayloadData` may return true to signal the the packet
@@ -1532,6 +1786,9 @@ void RtpVideoStreamReceiver2::FrameDecoded(int64_t picture_id) {
                  "RtpVideoStreamReceiver2::FrameDecoded Cleared Old Packets",
                  "remote_ssrc", config_.rtp.remote_ssrc, "seq_num", seq_num);
     vcm_receive_statistics_->OnDiscardedPackets(num_packets_cleared);
+  }
+  if (sframe_packet_buffer_ != nullptr) {
+    sframe_packet_buffer_->ClearTo(seq_num);
   }
   reference_finder_->ClearTo(seq_num, rtp_timestamp);
 }

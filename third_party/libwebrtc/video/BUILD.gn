@@ -74,6 +74,7 @@ rtc_library("video") {
     ":frame_decode_scheduler",
     ":frame_dumping_decoder",
     ":null_video_decoder",
+    ":sframe_video_receive_delegate",
     ":task_queue_frame_decode_scheduler",
     ":unique_timestamp_counter",
     ":video_stream_buffer_controller",
@@ -84,6 +85,7 @@ rtc_library("video") {
     "../api:field_trials_view",
     "../api:frame_transformer_interface",
     "../api:make_ref_counted",
+    "../api:rtc_error",
     "../api:rtp_headers",
     "../api:rtp_packet_info",
     "../api:rtp_parameters",
@@ -126,6 +128,7 @@ rtc_library("video") {
     "../call:rtp_interfaces",
     "../call:rtp_receiver",
     "../call:rtp_sender",
+    "../call:sframe_options",
     "../call:video_receive_stream_api",
     "../call:video_send_stream_api",
     "../common_video",
@@ -141,12 +144,15 @@ rtc_library("video") {
     "../modules/rtp_rtcp",
     "../modules/rtp_rtcp:rtp_rtcp_format",
     "../modules/rtp_rtcp:rtp_video_header",
+    "../modules/rtp_rtcp:sframe_descriptor",
+    "../modules/rtp_rtcp:sframe_rtp_packet_received",
     "../modules/video_coding",
     "../modules/video_coding:codec_globals_headers",
     "../modules/video_coding:h264_sprop_parameter_sets",
     "../modules/video_coding:h26x_packet_buffer",
     "../modules/video_coding:nack_requester",
     "../modules/video_coding:packet_buffer",
+    "../modules/video_coding:sframe_packet_buffer",
     "../modules/video_coding:video_codec_interface",
     "../modules/video_coding:video_coding_utility",
     "../modules/video_coding/timing:timing_module",
@@ -175,7 +181,6 @@ rtc_library("video") {
     "../rtc_base/experiments:keyframe_interval_settings_experiment",
     "../rtc_base/experiments:min_video_bitrate_experiment",
     "../rtc_base/experiments:rate_control_settings",
-    "../rtc_base/experiments:rfc8888_congestion_control_feedback_experiment",
     "../rtc_base/synchronization:mutex",
     "../rtc_base/system:no_unique_address",
     "../rtc_base/task_utils:repeating_task",
@@ -187,6 +192,7 @@ rtc_library("video") {
     "//third_party/abseil-cpp/absl/algorithm:container",
     "//third_party/abseil-cpp/absl/base:nullability",
     "//third_party/abseil-cpp/absl/functional:any_invocable",
+    "//third_party/abseil-cpp/absl/functional:overload",
     "//third_party/abseil-cpp/absl/memory",
     "//third_party/abseil-cpp/absl/strings",
   ]
@@ -502,6 +508,38 @@ rtc_library("unique_timestamp_counter") {
   sources = [
     "unique_timestamp_counter.cc",
     "unique_timestamp_counter.h",
+  ]
+}
+
+rtc_library("sframe_video_receive_delegate") {
+  sources = [
+    "sframe_video_receive_delegate.cc",
+    "sframe_video_receive_delegate.h",
+  ]
+  deps = [
+    "../api:frame_transformer_interface",
+    "../api:payload_type",
+    "../api:rtp_headers",
+    "../api:scoped_refptr",
+    "../api/units:time_delta",
+    "../api/units:timestamp",
+    "../api/video:encoded_image",
+    "../api/video:video_frame",
+    "../api/video:video_frame_metadata",
+    "../api/video:video_frame_type",
+    "../api/video:video_rtp_headers",
+    "../api/video_codecs:video_codecs_api",
+    "../modules/rtp_rtcp",
+    "../modules/rtp_rtcp:rtp_rtcp_format",
+    "../modules/rtp_rtcp:rtp_video_header",
+    "../modules/sframe:sframe_decrypt_error_reporter",
+    "../modules/sframe:sframe_decryption_config",
+    "../modules/sframe:sframe_media_decryptor_interface",
+    "../rtc_base:copy_on_write_buffer",
+    "../rtc_base:stringutils",
+    "../system_wrappers",
+    "//third_party/abseil-cpp/absl/base:nullability",
+    "//third_party/abseil-cpp/absl/functional:overload",
   ]
 }
 
@@ -825,8 +863,6 @@ if (rtc_include_tests) {
     sources = [ "call_stats2_unittest.cc" ]
     deps = [
       ":video",
-      "../api/task_queue",
-      "../api/task_queue:default_task_queue_factory",
       "../modules:module_api",
       "../modules/rtp_rtcp:rtp_rtcp_format",
       "../system_wrappers",
@@ -1688,6 +1724,7 @@ if (rtc_include_tests) {
       "../api:rtp_headers",
       "../api:rtp_parameters",
       "../api:scoped_refptr",
+      "../api:sframe_decryptor_interface",
       "../api/environment",
       "../api/environment:environment_factory",
       "../api/task_queue",
@@ -1702,6 +1739,7 @@ if (rtc_include_tests) {
       "../api/video/corruption_detection:frame_instrumentation_data",
       "../call:mock_rtp_interfaces",
       "../call:rtp_interfaces",
+      "../call:sframe_options",
       "../call:video_receive_stream_api",
       "../common_video",
       "../logging:mocks",
@@ -1710,6 +1748,11 @@ if (rtc_include_tests) {
       "../modules/rtp_rtcp",
       "../modules/rtp_rtcp:rtp_rtcp_format",
       "../modules/rtp_rtcp:rtp_video_header",
+      "../modules/rtp_rtcp:sframe_descriptor",
+      "../modules/sframe:mock_sframe_media_decryptor",
+      "../modules/sframe:sframe_decrypt_error_reporter",
+      "../modules/sframe:sframe_decryption_config",
+      "../modules/sframe:sframe_media_decryptor_interface",
       "../modules/video_coding:codec_globals_headers",
       "../modules/video_coding:nack_requester",
       "../rtc_base:copy_on_write_buffer",
@@ -1736,6 +1779,36 @@ if (rtc_include_tests) {
       "../test:test_support",
       "//call",
       "//call:call_interfaces",
+    ]
+  }
+
+  rtc_cc_test("sframe_video_receive_delegate_unittest") {
+    sources = [ "sframe_video_receive_delegate_unittest.cc" ]
+    deps = [
+      ":sframe_video_receive_delegate",
+      "../api:frame_transformer_interface",
+      "../api:make_ref_counted",
+      "../api:rtp_header_extension_id",
+      "../api:rtp_headers",
+      "../api:rtp_packet_info",
+      "../api:scoped_refptr",
+      "../api:sframe_decryptor_interface",
+      "../api/units:time_delta",
+      "../api/units:timestamp",
+      "../api/video:encoded_image",
+      "../api/video:video_frame",
+      "../api/video:video_frame_metadata",
+      "../api/video:video_frame_type",
+      "../api/video:video_rtp_headers",
+      "../modules/rtp_rtcp",
+      "../modules/rtp_rtcp:rtp_rtcp_format",
+      "../modules/rtp_rtcp:rtp_video_header",
+      "../modules/sframe:mock_sframe_media_decryptor",
+      "../modules/sframe:sframe_decrypt_error_reporter",
+      "../modules/sframe:sframe_decryption_config",
+      "../modules/sframe:sframe_media_decryptor_interface",
+      "../modules/video_coding:codec_globals_headers",
+      "../test:test_support",
     ]
   }
 
@@ -1903,6 +1976,7 @@ if (rtc_include_tests) {
       "../api/units:timestamp",
       "../api/video:encoded_image",
       "../api/video:video_bitrate_allocation",
+      "../api/video:video_frame",
       "../api/video:video_frame_type",
       "../api/video:video_layers_allocation",
       "../api/video_codecs:video_codecs_api",
@@ -2254,6 +2328,7 @@ if (rtc_include_tests) {
       ":rtp_video_stream_receiver2_unittest",
       ":send_delay_stats_unittest",
       ":send_statistics_proxy_unittest",
+      ":sframe_video_receive_delegate_unittest",
       ":ssrc_tests",
       ":stats_counter_unittest",
       ":stats_tests",

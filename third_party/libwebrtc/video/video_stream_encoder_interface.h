@@ -45,7 +45,8 @@ namespace webrtc {
 class VideoStreamEncoderInterface {
  public:
   // Interface for receiving encoded video frames and notifications about
-  // configuration changes.
+  // configuration changes. All callback methods are invoked on the
+  // VideoStreamEncoder's worker queue (the queue on which it was constructed).
   class EncoderSink : public EncodedImageCallback {
    public:
     virtual void OnEncoderConfigurationChanged(
@@ -56,6 +57,11 @@ class VideoStreamEncoderInterface {
 
     virtual void OnVideoLayersAllocationUpdated(
         VideoLayersAllocation allocation) = 0;
+
+    // Returns per-simulcast-layer RTP timestamp offsets used to compute
+    // EncodedImageCallback::Result::frame_id synchronously on the encoder
+    // thread. Empty if offsets are not used.
+    virtual std::vector<uint32_t> GetRtpTimestampOffsets() const { return {}; }
   };
 
   virtual ~VideoStreamEncoderInterface() = default;

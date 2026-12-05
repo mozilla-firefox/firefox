@@ -78,7 +78,6 @@
 #include "rtc_base/socket_address.h"
 #include "rtc_base/socket_server.h"
 #include "rtc_base/ssl_stream_adapter.h"
-#include "rtc_base/system/plan_b_only.h"
 #include "rtc_base/thread.h"
 #include "rtc_base/virtual_socket_server.h"
 #include "test/gmock.h"
@@ -457,12 +456,6 @@ class PeerConnectionIntegrationWrapper : public PeerConnectionObserver,
   int local_rendered_height();
 
   double local_rendered_aspect_ratio();
-
-  PLAN_B_ONLY size_t number_of_remote_streams();
-
-  PLAN_B_ONLY StreamCollectionInterface* remote_streams() const;
-
-  PLAN_B_ONLY StreamCollectionInterface* local_streams();
 
   PeerConnectionInterface::SignalingState signaling_state();
 

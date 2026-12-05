@@ -112,7 +112,7 @@ std::unique_ptr<rtclog::StreamConfig> CreateRtcLogStreamConfig(
     const VideoReceiveStreamInterface::Config& config) {
   auto rtclog_config = std::make_unique<rtclog::StreamConfig>();
   rtclog_config->remote_ssrc = config.rtp.remote_ssrc;
-  rtclog_config->rtx_ssrc = config.rtp.rtx_ssrc;
+  rtclog_config->rtx_ssrc = config.rtp.rtx_ssrc.value_or(0);
   rtclog_config->rtcp_mode = config.rtp.rtcp_mode;
 
   for (const auto& d : config.decoders) {
@@ -261,7 +261,6 @@ class Call final : public webrtc::Call,
   void DisconnectFromNetworkThread() override;
 
   TaskQueueBase* network_thread() const override;
-  TaskQueueBase* worker_thread() const override;
 
   void DeliverRtcpPacket(CopyOnWriteBuffer packet) override;
 
@@ -1035,7 +1034,9 @@ Call::Stats Call::GetStats() const {
   stats.send_bandwidth_bps = last_bandwidth_bps_;
   stats.max_padding_bitrate_bps = configured_max_padding_bitrate_bps_;
 
-  // Congestion control feedback messages received.
+  // Congestion control feedback messages sent and received.
+  stats.ccfb_messages_sent =
+      receive_side_cc_.SentCongestionControlFeedbackCount();
   stats.ccfb_messages_received =
       transport_send_->ReceivedCongestionControlFeedbackCount();
 
@@ -1068,10 +1069,6 @@ void Call::DisconnectFromNetworkThread() {
 }
 
 TaskQueueBase* Call::network_thread() const {
-  return network_thread_;
-}
-
-TaskQueueBase* Call::worker_thread() const {
   return network_thread_;
 }
 
@@ -1289,11 +1286,6 @@ void Call::DeliverRtpPacket(MediaType media_type,
       media_type == MediaType::AUDIO ? audio_receiver_controller_
                                      : video_receiver_controller_;
   RtpPacketSinkInterface* sink = receiver_controller.ResolveSink(packet);
-
-  const TimeDelta nw_to_deliver_delay =
-      env_.clock().CurrentTime() - packet.arrival_time();
-  RTC_HISTOGRAM_COUNTS_100000("WebRTC.TimeFromNetworkToDeliverRtpPacketUs",
-                              nw_to_deliver_delay.us());
 
   if (sink != nullptr) {
     sink->OnRtpPacket(packet);

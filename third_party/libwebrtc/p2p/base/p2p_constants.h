@@ -16,21 +16,9 @@
 
 #include "absl/strings/string_view.h"
 #include "api/units/time_delta.h"
-#include "rtc_base/system/plan_b_only.h"
 #include "rtc_base/system/rtc_export.h"
 
 namespace webrtc {
-
-// CN_ == "content name".  When we initiate a session, we choose the
-// name, and when we receive a Gingle session, we provide default
-// names (since Gingle has no content names).  But when we receive a
-// Jingle call, the content name can be anything, so don't rely on
-// these values being the same as the ones received.
-// Note: these were used in the deprecated "plan-b".
-PLAN_B_ONLY extern const char CN_AUDIO[];
-PLAN_B_ONLY extern const char CN_VIDEO[];
-PLAN_B_ONLY extern const char CN_DATA[];
-PLAN_B_ONLY extern const char CN_OTHER[];
 
 extern const char GROUP_TYPE_BUNDLE[];
 

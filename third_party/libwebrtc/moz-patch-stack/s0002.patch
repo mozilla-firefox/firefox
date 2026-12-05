@@ -17,10 +17,10 @@ Mercurial Revision: https://hg.mozilla.org/mozilla-central/rev/b3ba8452e77105c72
  1 file changed, 6 insertions(+), 1 deletion(-)
 
 diff --git a/call/rtp_demuxer.cc b/call/rtp_demuxer.cc
-index 22ee50bd57..846f5bba5f 100644
+index d6209c423f..836dcefd56 100644
 --- a/call/rtp_demuxer.cc
 +++ b/call/rtp_demuxer.cc
-@@ -353,13 +353,17 @@ RtpPacketSinkInterface* absl_nullable RtpDemuxer::ResolveSink(
+@@ -354,13 +354,17 @@ RtpPacketSinkInterface* absl_nullable RtpDemuxer::ResolveSink(
    // RSID and RRID are routed to the same sinks. If an RSID is specified on a
    // repair packet, it should be ignored and the RRID should be used.
    std::string packet_mid, packet_rsid;
@@ -39,7 +39,7 @@ index 22ee50bd57..846f5bba5f 100644
    // The BUNDLE spec says to drop any packets with unknown MIDs, even if the
    // SSRC is known/latched.
    if (has_mid && known_mids_.find(packet_mid) == known_mids_.end()) {
-@@ -433,6 +437,7 @@ RtpPacketSinkInterface* absl_nullable RtpDemuxer::ResolveSink(
+@@ -427,6 +431,7 @@ RtpPacketSinkInterface* absl_nullable RtpDemuxer::ResolveSink(
      }
    }
  

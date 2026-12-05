@@ -43,8 +43,10 @@
 #include "api/video/video_frame.h"
 #include "api/video/video_frame_buffer.h"
 #include "api/video/video_frame_type.h"
+#include "api/video/video_layers_allocation.h"
 #include "api/video/video_source_interface.h"
 #include "api/video/video_stream_encoder_settings.h"
+#include "api/video_codecs/sdp_video_format.h"
 #include "api/video_codecs/video_codec.h"
 #include "api/video_codecs/video_encoder.h"
 #include "api/video_codecs/video_encoder_factory.h"
@@ -80,9 +82,10 @@ namespace webrtc {
 //  Call SetSource.
 //  Call ConfigureEncoder with the codec settings.
 //  Call Stop() when done.
-class VideoStreamEncoder : public VideoStreamEncoderInterface,
-                           private EncodedImageCallback,
-                           public VideoSourceRestrictionsListener {
+class VideoStreamEncoderImpl : public VideoStreamEncoderInterface,
+                               private EncodedImageCallback,
+                               private FecControllerOverride,
+                               public VideoSourceRestrictionsListener {
  public:
   enum class BitrateAllocationCallbackType {
     kNone,
@@ -98,7 +101,7 @@ class VideoStreamEncoder : public VideoStreamEncoderInterface,
     std::vector<AdaptationConstraint*> constraints;
   };
 
-  VideoStreamEncoder(
+  VideoStreamEncoderImpl(
       const Environment& env,
       uint32_t number_of_cores,
       VideoStreamEncoderObserver* encoder_stats_observer,
@@ -111,10 +114,10 @@ class VideoStreamEncoder : public VideoStreamEncoderInterface,
           encoder_selector = nullptr,
       EncoderSwitchRequestCallback encoder_switch_request_callback = nullptr,
       AdaptationInjectionsForTest adaptation_injections_for_test = {});
-  ~VideoStreamEncoder() override;
+  ~VideoStreamEncoderImpl() override;
 
-  VideoStreamEncoder(const VideoStreamEncoder&) = delete;
-  VideoStreamEncoder& operator=(const VideoStreamEncoder&) = delete;
+  VideoStreamEncoderImpl(const VideoStreamEncoderImpl&) = delete;
+  VideoStreamEncoderImpl& operator=(const VideoStreamEncoderImpl&) = delete;
 
   void AddAdaptationResource(scoped_refptr<Resource> resource) override;
 
@@ -156,6 +159,7 @@ class VideoStreamEncoder : public VideoStreamEncoderInterface,
 
  protected:
   friend class VideoStreamEncoderFrameCadenceRestrictionTest;
+  friend class VideoStreamEncoder;
 
   void OnVideoSourceRestrictionsUpdated(
       VideoSourceRestrictions restrictions,
@@ -166,7 +170,7 @@ class VideoStreamEncoder : public VideoStreamEncoderInterface,
  private:
   class CadenceCallback : public FrameCadenceAdapterInterface::Callback {
    public:
-    explicit CadenceCallback(VideoStreamEncoder& video_stream_encoder)
+    explicit CadenceCallback(VideoStreamEncoderImpl& video_stream_encoder)
         : video_stream_encoder_(video_stream_encoder) {}
     // FrameCadenceAdapterInterface::Callback overrides.
     void OnFrame(Timestamp post_time,
@@ -182,7 +186,7 @@ class VideoStreamEncoder : public VideoStreamEncoderInterface,
     }
 
    private:
-    VideoStreamEncoder& video_stream_encoder_;
+    VideoStreamEncoderImpl& video_stream_encoder_;
   };
 
   class VideoFrameInfo {
@@ -217,14 +221,14 @@ class VideoStreamEncoder : public VideoStreamEncoderInterface,
   class PreparedFramesProcessor
       : public VideoFrameBuffer::PreparedFrameHandler {
    public:
-    explicit PreparedFramesProcessor(VideoStreamEncoder* parent);
+    explicit PreparedFramesProcessor(VideoStreamEncoderImpl* parent);
 
     void StopCallbacks();
 
     void OnFramePrepared(size_t frame_identifier) override;
 
    private:
-    VideoStreamEncoder* parent_ RTC_GUARDED_BY(lock_);
+    VideoStreamEncoderImpl* parent_ RTC_GUARDED_BY(lock_);
     Mutex lock_;
   };
 
@@ -260,6 +264,9 @@ class VideoStreamEncoder : public VideoStreamEncoderInterface,
                       int spatial_id,
                       bool is_end_of_temporal_unit) override;
 
+  // Implements FecControllerOverride.
+  void SetFecAllowed(bool fec_allowed) override;
+
   bool EncoderPaused() const;
   void TraceFrameDropStart();
   void TraceFrameDropEnd();
@@ -282,6 +289,22 @@ class VideoStreamEncoder : public VideoStreamEncoderInterface,
   void ShutdownResourceAdaptationQueue();
 
   void RequestEncoderSwitch() RTC_RUN_ON(encoder_queue_);
+  void AsyncInvokeEncoderSwitchRequestCallback(
+      std::optional<SdpVideoFormat> format,
+      bool allow_default_fallback);
+  void AsyncInvokeSinkOnEncoderConfigurationChanged(
+      std::vector<VideoStream> streams,
+      bool is_svc,
+      VideoEncoderConfig::ContentType content_type,
+      int min_transmit_bitrate_bps);
+  void AsyncInvokeSinkOnVideoLayersAllocationUpdated(
+      VideoLayersAllocation allocation);
+  void AsyncInvokeSinkOnEncodedImage(
+      const EncodedImage& encoded_image,
+      const CodecSpecificInfo* codec_specific_info);
+  void AsyncInvokeSinkOnFrameDropped(uint32_t rtp_timestamp,
+                                     int spatial_id,
+                                     bool is_end_of_temporal_unit);
 
   // Augments an EncodedImage received from an encoder with parsable
   // information.
@@ -298,9 +321,15 @@ class VideoStreamEncoder : public VideoStreamEncoderInterface,
 
   const int number_of_cores_;
 
-  EncoderSink* sink_ = nullptr;
+  EncoderSink* sink_ RTC_GUARDED_BY(worker_queue_) = nullptr;
+  // Set once on `encoder_queue_` in SetSink() before `encoder_` is created and
+  // read on the encoder callback thread in OnEncodedImage() to compute
+  // Result::frame_id synchronously without accessing the external sink.
+  std::vector<uint32_t> rtp_timestamp_offsets_;
   const VideoStreamEncoderSettings settings_;
-  EncoderSwitchRequestCallback encoder_switch_request_callback_;
+  const bool has_encoder_switch_request_callback_;
+  EncoderSwitchRequestCallback encoder_switch_request_callback_
+      RTC_GUARDED_BY(worker_queue_);
   const BitrateAllocationCallbackType allocation_cb_type_;
   const RateControlSettings rate_control_settings_;
 
@@ -367,7 +396,7 @@ class VideoStreamEncoder : public VideoStreamEncoderInterface,
   bool accumulated_update_rect_is_valid_ RTC_GUARDED_BY(encoder_queue_) = true;
 
   FecControllerOverride* fec_controller_override_
-      RTC_GUARDED_BY(encoder_queue_) = nullptr;
+      RTC_GUARDED_BY(worker_queue_) = nullptr;
   std::optional<int64_t> last_parameters_update_ms_
       RTC_GUARDED_BY(encoder_queue_);
   std::optional<int64_t> last_encode_info_ms_ RTC_GUARDED_BY(encoder_queue_);
@@ -472,9 +501,13 @@ class VideoStreamEncoder : public VideoStreamEncoderInterface,
   // Referenced by tasks running on `encoder_queue_` so need to be destroyed
   // after stopping that queue. Must be created and destroyed on
   // `worker_queue_`.
-  ScopedTaskSafety task_safety_;
+  ScopedTaskSafety worker_task_safety_;
 
   std::unique_ptr<TaskQueueBase, TaskQueueDeleter> encoder_queue_;
+
+  // Used to cancel any potentially pending tasks to `encoder_queue_` after
+  // shutdown on `encoder_queue_`.
+  const scoped_refptr<PendingTaskSafetyFlag> encoder_task_safety_;
 
   //  Required for automatic corruption detection.
   std::unique_ptr<FrameInstrumentationGenerator>
@@ -492,8 +525,92 @@ class VideoStreamEncoder : public VideoStreamEncoderInterface,
   };
 
   std::deque<PreparingFrame> pending_mapped_frames_;
+};
 
-  std::atomic<bool> is_stopped_ = false;
+class VideoStreamEncoder : public VideoStreamEncoderInterface,
+                           public VideoSourceRestrictionsListener {
+ public:
+  using BitrateAllocationCallbackType =
+      VideoStreamEncoderImpl::BitrateAllocationCallbackType;
+  using AdaptationInjectionsForTest =
+      VideoStreamEncoderImpl::AdaptationInjectionsForTest;
+
+  static std::unique_ptr<VideoStreamEncoder> Create(
+      const Environment& env,
+      uint32_t number_of_cores,
+      VideoStreamEncoderObserver* encoder_stats_observer,
+      VideoStreamEncoderSettings settings,
+      std::unique_ptr<OveruseFrameDetector> overuse_detector,
+      std::unique_ptr<FrameCadenceAdapterInterface> frame_cadence_adapter,
+      std::unique_ptr<TaskQueueBase, TaskQueueDeleter> encoder_queue,
+      BitrateAllocationCallbackType allocation_cb_type,
+      scoped_refptr<VideoEncoderFactory::EncoderSelectorInterface>
+          encoder_selector = nullptr,
+      EncoderSwitchRequestCallback encoder_switch_request_callback = nullptr,
+      AdaptationInjectionsForTest adaptation_injections_for_test = {});
+
+  VideoStreamEncoder(
+      const Environment& env,
+      uint32_t number_of_cores,
+      VideoStreamEncoderObserver* encoder_stats_observer,
+      VideoStreamEncoderSettings settings,
+      std::unique_ptr<OveruseFrameDetector> overuse_detector,
+      std::unique_ptr<FrameCadenceAdapterInterface> frame_cadence_adapter,
+      std::unique_ptr<TaskQueueBase, TaskQueueDeleter> encoder_queue,
+      BitrateAllocationCallbackType allocation_cb_type,
+      scoped_refptr<VideoEncoderFactory::EncoderSelectorInterface>
+          encoder_selector = nullptr,
+      EncoderSwitchRequestCallback encoder_switch_request_callback = nullptr,
+      AdaptationInjectionsForTest adaptation_injections_for_test = {});
+  ~VideoStreamEncoder() override;
+
+  VideoStreamEncoder(const VideoStreamEncoder&) = delete;
+  VideoStreamEncoder& operator=(const VideoStreamEncoder&) = delete;
+
+  void AddAdaptationResource(scoped_refptr<Resource> resource) override;
+
+  void SetSource(VideoSourceInterface<VideoFrame>* source,
+                 const DegradationPreference& degradation_preference) override;
+
+  void SetSink(EncoderSink* sink, bool rotation_applied) override;
+
+  void SetStartBitrate(int start_bitrate_bps) override;
+
+  void SetFecControllerOverride(
+      FecControllerOverride* fec_controller_override) override;
+
+  void ConfigureEncoder(VideoEncoderConfig config,
+                        size_t max_data_payload_length) override;
+  void ConfigureEncoder(VideoEncoderConfig config,
+                        size_t max_data_payload_length,
+                        SetParametersCallback callback) override;
+
+  void Stop() override;
+
+  void SendKeyFrame(const std::vector<VideoFrameType>& layers = {}) override;
+
+  void OnBitrateUpdated(DataRate target_bitrate,
+                        DataRate link_allocation,
+                        uint8_t fraction_lost,
+                        int64_t round_trip_time_ms,
+                        double cwnd_reduce_ratio) override;
+
+  DataRate UpdateTargetBitrate(DataRate target_bitrate,
+                               double cwnd_reduce_ratio);
+
+  void OnFramePrepared(size_t frame_identifier);
+
+ protected:
+  friend class VideoStreamEncoderFrameCadenceRestrictionTest;
+
+  void OnVideoSourceRestrictionsUpdated(
+      VideoSourceRestrictions restrictions,
+      const VideoAdaptationCounters& adaptation_counters,
+      scoped_refptr<Resource> reason,
+      const VideoSourceRestrictions& unfiltered_restrictions) override;
+
+ private:
+  std::unique_ptr<VideoStreamEncoderImpl> impl_;
 };
 
 }  // namespace webrtc

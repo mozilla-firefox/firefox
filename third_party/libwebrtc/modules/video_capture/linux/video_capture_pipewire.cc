@@ -38,6 +38,7 @@
 #include "common_video/libyuv/include/webrtc_libyuv.h"
 #include "modules/portal/pipewire_utils.h"
 #include "modules/video_capture/linux/pipewire_session.h"
+#include "modules/video_capture/linux/pipewire_video_sizes.h"
 #include "modules/video_capture/video_capture_defines.h"
 #include "modules/video_capture/video_capture_impl.h"
 #include "modules/video_capture/video_capture_options.h"
@@ -113,15 +114,19 @@ int32_t VideoCaptureModulePipeWire::Init(const char* deviceUniqueId) {
   RTC_CHECK_RUNS_SERIALIZED(&capture_checker_);
   RTC_DCHECK_RUN_ON(&api_checker_);
 
-  auto node =
-      std::find_if(session_->nodes_.begin(), session_->nodes_.end(),
-                   [deviceUniqueId](const PipeWireNode::PipeWireNodePtr& node) {
-                     return node->unique_id() == deviceUniqueId;
-                   });
-  if (node == session_->nodes_.end())
-    return -1;
+  {
+    MutexLock lock(&session_->nodes_lock());
+    auto node = std::find_if(
+        session_->nodes_.begin(), session_->nodes_.end(),
+        [deviceUniqueId](const PipeWireNode::PipeWireNodePtr& node) {
+          return node->unique_id() == deviceUniqueId;
+        });
+    if (node == session_->nodes_.end())
+      return -1;
 
-  node_id_ = (*node)->id();
+    object_serial_ = (*node)->object_serial();
+    lost_connections_at_init_ = session_->lost_connections_;
+  }
 
   const int len = strlen(deviceUniqueId);
   _deviceUniqueId = new (std::nothrow) char[len + 1];
@@ -134,7 +139,7 @@ static spa_pod* BuildFormat(spa_pod_builder* builder,
                             VideoType video_type,
                             uint32_t width,
                             uint32_t height,
-                            float frame_rate) {
+                            spa_fraction frame_rate) {
   spa_pod_frame frame;
 
   const uint32_t media_subtype = video_type == VideoType::kMJPEG
@@ -160,11 +165,9 @@ static spa_pod* BuildFormat(spa_pod_builder* builder,
                       SPA_POD_Rectangle(&resolution), 0);
 
   // Framerate can be also set to 0 to be unspecified
-  if (frame_rate) {
-    spa_fraction framerate =
-        spa_fraction{.num = static_cast<uint32_t>(frame_rate), .denom = 1};
+  if (frame_rate.num) {
     spa_pod_builder_add(builder, SPA_FORMAT_VIDEO_framerate,
-                        SPA_POD_Fraction(&framerate), 0);
+                        SPA_POD_Fraction(&frame_rate), 0);
   } else {
     // Default to some reasonable values
     spa_fraction preferred_frame_rate =
@@ -209,11 +212,35 @@ int32_t VideoCaptureModulePipeWire::StartCapture(
   PipeWireThreadLoopLock thread_loop_lock(session_->pw_main_loop_);
   RTC_CHECK_RUNS_SERIALIZED(&capture_checker_);
 
-  RTC_LOG(LS_VERBOSE) << "Creating new PipeWire stream for node " << node_id_;
+  {
+    // When PipeWire comes back after a restart, the node from Init() may no
+    // longer be available, so refuse to start with a stale session.
+    MutexLock lock(&session_->nodes_lock());
+    if (session_->lost_connections_ != lost_connections_at_init_) {
+      RTC_LOG(LS_ERROR) << "The connection to PipeWire was lost after Init().";
+      return -1;
+    }
+  }
 
-  pw_properties* reuse_props =
-      pw_properties_new_string("pipewire.client.reuse=1");
-  stream_ = pw_stream_new(session_->pw_core_, "camera-stream", reuse_props);
+  RTC_LOG(LS_VERBOSE) << "Creating new PipeWire stream for node "
+                      << object_serial_;
+
+  const struct spa_dict_item stream_props_items[] = {
+      {PW_KEY_MEDIA_TYPE, "Video"},
+      {PW_KEY_MEDIA_CATEGORY, "Capture"},
+      {PW_KEY_MEDIA_ROLE, "Camera"},
+      {PW_KEY_TARGET_OBJECT, object_serial_.c_str()},
+      {"pipewire.client.reuse", "1"},
+  };
+  const struct spa_dict stream_props_dict =
+      SPA_DICT_INIT_ARRAY(stream_props_items);
+  pw_properties* stream_properties = pw_properties_new_dict(&stream_props_dict);
+  if (!stream_properties) {
+    RTC_LOG(LS_ERROR) << "Failed to create camera stream!";
+    return -1;
+  }
+  stream_ =
+      pw_stream_new(session_->pw_core_, "camera-stream", stream_properties);
 
   if (!stream_) {
     RTC_LOG(LS_ERROR) << "Failed to create camera stream!";
@@ -227,6 +254,10 @@ int32_t VideoCaptureModulePipeWire::StartCapture(
       .process = &OnStreamProcess,
   };
 
+  {
+    MutexLock lock(&api_lock_);
+    stream_end_reported_ = false;
+  }
   pw_stream_add_listener(stream_, &stream_listener_, &stream_events, this);
 
   spa_pod_builder builder =
@@ -234,14 +265,22 @@ int32_t VideoCaptureModulePipeWire::StartCapture(
   std::vector<const spa_pod*> params;
   uint32_t width = capability.width;
   uint32_t height = capability.height;
-  uint32_t frame_rate = capability.maxFPS;
+  spa_fraction frame_rate = {.num = static_cast<uint32_t>(capability.maxFPS),
+                             .denom = 1};
+  if (capability.maxFPSNumerator && capability.maxFPSDenominator) {
+    RTC_DCHECK(RoundedUpRate({.num = capability.maxFPSNumerator,
+                              .denom = capability.maxFPSDenominator}) ==
+               capability.maxFPS);
+    frame_rate = {.num = capability.maxFPSNumerator,
+                  .denom = capability.maxFPSDenominator};
+  }
   VideoType video_type = capability.videoType;
 
   params.push_back(
       BuildFormat(&builder, video_type, width, height, frame_rate));
 
   int res = pw_stream_connect(
-      stream_, PW_DIRECTION_INPUT, node_id_,
+      stream_, PW_DIRECTION_INPUT, PW_ID_ANY,
       static_cast<enum pw_stream_flags>(PW_STREAM_FLAG_AUTOCONNECT |
                                         PW_STREAM_FLAG_DONT_RECONNECT),
       params.data(), params.size());
@@ -308,13 +347,19 @@ void VideoCaptureModulePipeWire::OnStreamParamChanged(
     that->OnFormatChanged(format);
 }
 
-static int32_t MaxFPSFromFractions(const spa_fraction& framerate,
-                                   const spa_fraction& max_framerate) {
-  if (framerate.num && framerate.denom)
-    return framerate.num / framerate.denom;
-  if (max_framerate.num && max_framerate.denom)
-    return max_framerate.num / max_framerate.denom;
-  return 30;
+static void SetMaxFPSFromFractions(const spa_fraction& framerate,
+                                   const spa_fraction& max_framerate,
+                                   VideoCaptureCapability& capability) {
+  // A rate that does not fit in maxFPS is not used either.
+  spa_fraction selected = {.num = 30, .denom = 1};
+  if (framerate.num && RoundedUpRate(framerate)) {
+    selected = framerate;
+  } else if (max_framerate.num && RoundedUpRate(max_framerate)) {
+    selected = max_framerate;
+  }
+  capability.maxFPS = *RoundedUpRate(selected);
+  capability.maxFPSNumerator = selected.num;
+  capability.maxFPSDenominator = selected.denom;
 }
 
 RTC_NO_SANITIZE("cfi-icall")
@@ -335,8 +380,8 @@ void VideoCaptureModulePipeWire::OnFormatChanged(const struct spa_pod* format) {
       configured_capability_.width = f.size.width;
       configured_capability_.height = f.size.height;
       configured_capability_.videoType = PipeWireRawFormatToVideoType(f.format);
-      configured_capability_.maxFPS =
-          MaxFPSFromFractions(f.framerate, f.max_framerate);
+      SetMaxFPSFromFractions(f.framerate, f.max_framerate,
+                             configured_capability_);
       break;
     }
     case SPA_MEDIA_SUBTYPE_mjpg: {
@@ -345,8 +390,8 @@ void VideoCaptureModulePipeWire::OnFormatChanged(const struct spa_pod* format) {
       configured_capability_.width = f.size.width;
       configured_capability_.height = f.size.height;
       configured_capability_.videoType = VideoType::kMJPEG;
-      configured_capability_.maxFPS =
-          MaxFPSFromFractions(f.framerate, f.max_framerate);
+      SetMaxFPSFromFractions(f.framerate, f.max_framerate,
+                             configured_capability_);
       break;
     }
     default:
@@ -407,18 +452,34 @@ void VideoCaptureModulePipeWire::OnStreamStateChanged(
   RTC_DCHECK(that);
 
   MutexLock lock(&that->api_lock_);
+  bool ended = false;
   switch (state) {
     case PW_STREAM_STATE_STREAMING:
       that->started_ = true;
       break;
     case PW_STREAM_STATE_ERROR:
       RTC_LOG(LS_ERROR) << "PipeWire stream state error: " << error_message;
-      [[fallthrough]];
-    case PW_STREAM_STATE_PAUSED:
+      that->started_ = false;
+      ended = true;
+      break;
     case PW_STREAM_STATE_UNCONNECTED:
+      // StopCapture() removes this listener before it destroys the stream, so
+      // the stream ended on its own, e.g. because the connection to PipeWire
+      // was lost or the camera went away.
+      that->started_ = false;
+      ended = true;
+      break;
+    case PW_STREAM_STATE_PAUSED:
     case PW_STREAM_STATE_CONNECTING:
       that->started_ = false;
       break;
+  }
+  // When the camera goes away, the stream gets the error "target not found"
+  // and then goes to unconnected; after another error it may stay as it is.
+  // Report the end once, at the first of the two.
+  if (ended && !that->stream_end_reported_) {
+    that->stream_end_reported_ = true;
+    that->ReportCaptureError();
   }
   RTC_LOG(LS_VERBOSE) << "PipeWire stream state change: "
                       << pw_stream_state_as_string(old_state) << " -> "

@@ -229,6 +229,10 @@ config("common_inherited_config") {
     defines += [ "WEBRTC_WITHOUT_RUST" ]
   }
 
+  if (rtc_use_rust_openh264) {
+    defines += [ "WEBRTC_USE_RUST_OPENH264" ]
+  }
+
   if (!rtc_use_perfetto) {
     # Some tests need to declare their own trace event handlers. If this define
     # is not set, the first time TRACE_EVENT_* is called it will store the
@@ -574,6 +578,7 @@ if (!build_with_chromium) {
       "api/rtc_event_log:rtc_event_log_factory",
       "api/task_queue",
       "api/task_queue:default_task_queue_factory",
+      "api/video:adapted_video_track_source",
       "api/video_codecs:video_decoder_factory_template",
       "api/video_codecs:video_decoder_factory_template_dav1d_adapter",
       "api/video_codecs:video_decoder_factory_template_libvpx_vp8_adapter",
@@ -910,9 +915,13 @@ if (rtc_include_tests && !build_with_chromium) {
       ]
     }
 
+    if (rtc_use_catapult_histograms) {
+      tests +=
+          [ "api/test/metrics:chrome_perf_dashboard_metrics_exporter_test" ]
+    }
+
     if (rtc_enable_protobuf) {
       tests += [
-        "api/test/metrics:chrome_perf_dashboard_metrics_exporter_test",
         "api/test/metrics:metrics_set_proto_file_exporter_test",
         "logging:blob_encoding_unittest",
         "logging:delta_encoding_unittest",

@@ -53,12 +53,12 @@
 #include "media/base/media_channel.h"
 #include "media/base/media_engine.h"
 #include "modules/sframe/sframe_encryption_config.h"
+#include "modules/sframe/sframe_encryptor_handle.h"
 #include "modules/sframe/synchronized_sframe_encryptor.h"
 #include "pc/dtmf_sender.h"
 #include "pc/encoded_audio_frame_injector.h"
 #include "pc/encoded_video_frame_injector.h"
 #include "pc/legacy_stats_collector_interface.h"
-#include "pc/proxy.h"
 #include "pc/scoped_operations_batcher.h"
 #include "pc/simulcast_description.h"
 #include "rtc_base/checks.h"
@@ -72,11 +72,6 @@
 namespace webrtc {
 
 namespace {
-
-BEGIN_PRIMARY_PROXY_MAP(SframeEncryptor)
-PROXY_PRIMARY_THREAD_DESTRUCTOR()
-PROXY_METHOD2(RTCError, SetEncryptionKey, uint64_t, std::span<const uint8_t>)
-END_PROXY_MAP(SframeEncryptor)
 
 // This function is only expected to be called on the signaling thread.
 // On the other hand, some test or even production setups may use
@@ -417,6 +412,11 @@ RtpParameters RtpSenderBase::GetParameters() const {
   last_transaction_id_ = CreateRandomUuid();
   result.transaction_id = last_transaction_id_.value();
   return result;
+}
+
+RtpParameters RtpSenderBase::GetParametersReadOnly() const {
+  RTC_DCHECK_RUN_ON(signaling_thread_);
+  return GetParametersInternal(/*with_all_layers=*/false);
 }
 
 std::optional<RTCError> RtpSenderBase::ValidateAndMaybeUpdateInitParameters(
@@ -782,6 +782,25 @@ RtpSenderBase::MaybeCreateFactoryOverride() {
   return {std::move(video_encoder_factory), std::move(audio_encoder_factory)};
 }
 
+void RtpSenderBase::SetSend() {
+  RTC_DCHECK_RUN_ON(signaling_thread_);
+  RTC_DCHECK(!stopped_);
+  absl::AnyInvocable<bool(uint32_t) &&> set_send = GetSetSendTask();
+  InvalidateCache();
+  std::optional<RtpParameters> parameters;
+  network_thread_->BlockingCall([&, ssrc = ssrc_] {
+    RTC_DCHECK_RUN_ON(network_thread_);
+    if (std::move(set_send)(ssrc)) {
+      // Setting the send state can change the parameters, e.g. the scalability
+      // mode. Read them back so that the cache stays populated.
+      parameters = media_channel_->GetRtpSendParameters(ssrc);
+    }
+  });
+  if (parameters.has_value()) {
+    UpdateCache(std::move(*parameters));
+  }
+}
+
 void RtpSenderBase::SetSsrc(uint32_t ssrc) {
   RTC_DCHECK_RUN_ON(signaling_thread_);
   TRACE_EVENT0("webrtc", "RtpSenderBase::SetSsrc");
@@ -939,6 +958,7 @@ ScopedOperationsBatcher::BatchTaskWithFinalizer RtpSenderBase::SetSsrcTask(
     uint32_t ssrc,
     size_t layer_count) {
   RTC_DCHECK_RUN_ON(signaling_thread_);
+  RTC_DCHECK_DISALLOW_THREAD_BLOCKING_CALLS();
   if (stopped_ || ssrc == ssrc_) {
     return nullptr;
   }
@@ -951,33 +971,52 @@ ScopedOperationsBatcher::BatchTaskWithFinalizer RtpSenderBase::SetSsrcTask(
   // network thread by the task returned below, but the signaling thread is
   // blocked inside `ScopedOperationsBatcher::Run()` while that task runs, and
   // this code runs before the task is handed to the batcher.
-  if (ssrc != 0 && layer_count < init_parameters_.encodings.size()) {
-    RTC_LOG(LS_WARNING) << "The local description describes " << layer_count
-                        << " send layer(s) but the sender was configured with "
-                        << init_parameters_.encodings.size()
-                        << ". Dropping the surplus layers.";
-    init_parameters_.encodings.resize(layer_count);
+  if (ssrc != 0) {
+    DropSurplusInitEncodings(layer_count);
   }
 
   InvalidateCache();
 
   // If we are already sending with a particular SSRC, stop sending.
+  std::optional<uint32_t> clear_send_ssrc;
   if (can_send_track()) {
-    ClearSend();
+    clear_send_ssrc = ssrc_;
     RemoveTrackFromStats();
   }
   ssrc_ = ssrc;
+  absl::AnyInvocable<bool(uint32_t) &&> set_send;
   if (can_send_track()) {
-    SetSend();
+    set_send = GetSetSendTask();
     AddTrackToStats();
   }
 
+  return [ssrc, set_ssrc = GetSetSsrcTask(clear_send_ssrc,
+                                          std::move(set_send))]() mutable {
+    return std::move(set_ssrc)(ssrc);
+  };
+}
+
+absl::AnyInvocable<ScopedOperationsBatcher::BatchTaskResult(uint32_t ssrc) &&>
+RtpSenderBase::GetSetSsrcTask(
+    std::optional<uint32_t> clear_send_ssrc,
+    absl::AnyInvocable<bool(uint32_t ssrc) &&> set_send) {
   auto [video_factory, audio_factory] = MaybeCreateFactoryOverride();
 
-  return [this, ssrc, video_encoder_factory_override = std::move(video_factory),
-          audio_encoder_factory_override = std::move(audio_factory)]() mutable
+  return [this, clear_send_ssrc, set_send = std::move(set_send),
+          video_encoder_factory_override = std::move(video_factory),
+          audio_encoder_factory_override =
+              std::move(audio_factory)](uint32_t ssrc) mutable
              -> ScopedOperationsBatcher::BatchTaskResult {
     RTC_DCHECK_RUN_ON(network_thread_);
+
+    // Done here rather than in blocking calls while the batch is built, to
+    // save a round trip to the network thread per call.
+    if (clear_send_ssrc.has_value()) {
+      ClearSend_n(*clear_send_ssrc);
+    }
+    if (set_send != nullptr && ssrc != 0) {
+      std::move(set_send)(ssrc);
+    }
 
     std::optional<RtpParameters> applied_parameters = ApplyInitParameters_n(
         ssrc != 0 ? std::make_optional(ssrc) : std::nullopt);
@@ -1023,6 +1062,70 @@ ScopedOperationsBatcher::BatchTaskWithFinalizer RtpSenderBase::SetSsrcTask(
     }
     return ScopedOperationsBatcher::FinalizerTask();
   };
+}
+
+ScopedOperationsBatcher::BatchTaskWithFinalizer RtpSenderBase::SetSsrcTask(
+    absl::AnyInvocable<SsrcAndLayerCount() &&> get_ssrc) {
+  RTC_DCHECK_RUN_ON(signaling_thread_);
+  RTC_DCHECK_DISALLOW_THREAD_BLOCKING_CALLS();
+  if (stopped_) {
+    return nullptr;
+  }
+
+  // Read the track state now, for the case that the SSRC changes. If the
+  // sender is sending, it stops sending on its current SSRC.
+  std::optional<uint32_t> clear_send_ssrc;
+  if (can_send_track()) {
+    clear_send_ssrc = ssrc_;
+  }
+  absl::AnyInvocable<bool(uint32_t) &&> set_send;
+  if (track_) {
+    set_send = GetSetSendTask();
+  }
+
+  return [this, current_ssrc = ssrc_, get_ssrc = std::move(get_ssrc),
+          set_ssrc =
+              GetSetSsrcTask(clear_send_ssrc, std::move(set_send))]() mutable
+             -> ScopedOperationsBatcher::BatchTaskResult {
+    RTC_DCHECK_RUN_ON(network_thread_);
+    const auto [ssrc, layer_count] = std::move(get_ssrc)();
+    if (ssrc == current_ssrc) {
+      return ScopedOperationsBatcher::BatchTaskResult();
+    }
+    if (ssrc != 0) {
+      // Like `ApplyInitParameters_n()`, this changes `init_parameters_` while
+      // the signaling thread is blocked inside
+      // `ScopedOperationsBatcher::Run()`.
+      DropSurplusInitEncodings(layer_count);
+    }
+    ScopedOperationsBatcher::FinalizerTask update_cache =
+        std::move(set_ssrc)(ssrc).finalizer;
+    return ScopedOperationsBatcher::FinalizerTask(
+        [this, ssrc, update_cache = std::move(update_cache)]() mutable {
+          RTC_DCHECK_RUN_ON(signaling_thread_);
+          InvalidateCache();
+          if (can_send_track()) {
+            RemoveTrackFromStats();
+          }
+          ssrc_ = ssrc;
+          if (can_send_track()) {
+            AddTrackToStats();
+          }
+          if (update_cache != nullptr) {
+            std::move(update_cache)();
+          }
+        });
+  };
+}
+
+void RtpSenderBase::DropSurplusInitEncodings(size_t layer_count) {
+  if (layer_count < init_parameters_.encodings.size()) {
+    RTC_LOG(LS_WARNING) << "The local description describes " << layer_count
+                        << " send layer(s) but the sender was configured with "
+                        << init_parameters_.encodings.size()
+                        << ". Dropping the surplus layers.";
+    init_parameters_.encodings.resize(layer_count);
+  }
 }
 
 void RtpSenderBase::Stop() {
@@ -1297,8 +1400,9 @@ RtpSenderBase::CreateSframeEncryptorOrError(
         }
       }));
 
-  return scoped_refptr<SframeEncryptorInterface>(SframeEncryptorProxy::Create(
-      network_thread_, std::move(sframe_encryption_config.encryptor)));
+  return scoped_refptr<SframeEncryptorInterface>(SframeEncryptorHandle::Create(
+      signaling_thread_, network_thread_,
+      std::move(sframe_encryption_config.encryptor)));
 }
 
 LocalAudioSinkAdapter::LocalAudioSinkAdapter() : sink_(nullptr) {}
@@ -1468,48 +1572,34 @@ RTCError AudioRtpSender::GenerateKeyFrame(
          << "Generating key frames for audio is not supported.";
 }
 
-void AudioRtpSender::SetSend() {
+absl::AnyInvocable<bool(uint32_t) &&> AudioRtpSender::GetSetSendTask() {
   RTC_DCHECK_RUN_ON(signaling_thread_);
-  RTC_DCHECK(!stopped_);
-  RTC_DCHECK(can_send_track());
-  if (stopped_) {
-    return;
-  }
+  RTC_DCHECK(track_);
   // `track_->enabled()` hops to the signaling thread, so call it before we hop
   // to the network thread or else it will deadlock.
   bool track_enabled = track_->enabled();
-  const AudioOptions* options_ptr = nullptr;
+  std::optional<AudioOptions> options;
 #if !defined(WEBRTC_CHROMIUM_BUILD) && !defined(WEBRTC_WEBKIT_BUILD)
   // Stored source options (AEC, AGC, etc.) are already applied at the engine
   // level during CreateAudioSource. However, deferred stream-level options
   // (e.g., audio_network_adaptor, init_recording_on_send) are ignored by global
   // engine initialization and must be explicitly applied to the channel here.
-  AudioOptions options;
   if (track_enabled && audio_track()->GetSource() &&
       !audio_track()->GetSource()->remote()) {
     options = audio_track()->GetSource()->options();
-    options_ptr = &options;
   }
 #endif
-  InvalidateCache();
-  std::optional<RtpParameters> parameters;
-  bool success = network_thread_->BlockingCall([&, ssrc = ssrc_] {
+  return [this, track_enabled, options = std::move(options)](uint32_t ssrc) {
     RTC_DCHECK_RUN_ON(network_thread_);
-    if (!media_channel_ ||
-        !voice_media_channel()->SetAudioSend(ssrc, track_enabled, options_ptr,
-                                             sink_adapter_.get())) {
+    if (media_channel_ == nullptr ||
+        !voice_media_channel()->SetAudioSend(
+            ssrc, track_enabled, options.has_value() ? &*options : nullptr,
+            sink_adapter_.get())) {
+      RTC_LOG(LS_ERROR) << "SetAudioSend: ssrc is incorrect: " << ssrc;
       return false;
     }
-    // Read the parameters back so that the cache stays populated.
-    parameters = media_channel_->GetRtpSendParameters(ssrc);
     return true;
-  });
-  if (parameters.has_value()) {
-    UpdateCache(std::move(*parameters));
-  }
-  if (!success) {
-    RTC_LOG(LS_ERROR) << "SetAudioSend: ssrc is incorrect: " << ssrc_;
-  }
+  };
 }
 
 void AudioRtpSender::ClearSend() {
@@ -1641,10 +1731,9 @@ RTCError VideoRtpSender::GenerateKeyFrame(
   return RTCError::OK();
 }
 
-void VideoRtpSender::SetSend() {
+absl::AnyInvocable<bool(uint32_t) &&> VideoRtpSender::GetSetSendTask() {
   RTC_DCHECK_RUN_ON(signaling_thread_);
-  RTC_DCHECK(!stopped_);
-  RTC_DCHECK(can_send_track());
+  RTC_DCHECK(track_);
   VideoOptions options;
   VideoTrackSourceInterface* source = video_track()->GetSource();
   if (source) {
@@ -1664,24 +1753,14 @@ void VideoRtpSender::SetSend() {
       options.is_screencast = true;
       break;
   }
-  auto* video_track = static_cast<VideoTrackInterface*>(track_.get());
-  InvalidateCache();
-  std::optional<RtpParameters> parameters;
-  bool success = network_thread_->BlockingCall([&, ssrc = ssrc_] {
+  return [this, options, video_track = video_track()](uint32_t ssrc) {
     RTC_DCHECK_RUN_ON(network_thread_);
-    if (!media_channel_ ||
-        !video_media_channel()->SetVideoSend(ssrc, &options, video_track)) {
-      return false;
-    }
-    // SetVideoSend() can change the parameters, e.g. the scalability mode.
-    // Read them back so that the cache stays populated.
-    parameters = media_channel_->GetRtpSendParameters(ssrc);
-    return true;
-  });
-  RTC_DCHECK(success);
-  if (parameters.has_value()) {
-    UpdateCache(std::move(*parameters));
-  }
+    bool success =
+        media_channel_ != nullptr &&
+        video_media_channel()->SetVideoSend(ssrc, &options, video_track.get());
+    RTC_DCHECK(success);
+    return success;
+  };
 }
 
 void VideoRtpSender::ClearSend() {

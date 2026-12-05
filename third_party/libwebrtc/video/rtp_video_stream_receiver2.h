@@ -37,9 +37,11 @@
 #include "api/video/color_space.h"
 #include "api/video/corruption_detection/frame_instrumentation_data_reader.h"
 #include "api/video/encoded_frame.h"
+#include "api/video/encoded_image.h"
 #include "api/video/video_codec_constants.h"
 #include "api/video/video_codec_type.h"
 #include "call/rtp_packet_sink_interface.h"
+#include "call/sframe_options.h"
 #include "call/syncable.h"
 #include "call/video_receive_stream.h"
 #include "modules/include/module_common_types.h"
@@ -62,12 +64,14 @@
 #include "modules/video_coding/nack_requester.h"
 #include "modules/video_coding/packet_buffer.h"
 #include "modules/video_coding/rtp_frame_reference_finder.h"
+#include "modules/video_coding/sframe_packet_buffer.h"
 #include "rtc_base/copy_on_write_buffer.h"
 #include "rtc_base/experiments/field_trial_parser.h"
 #include "rtc_base/numerics/sequence_number_unwrapper.h"
 #include "rtc_base/system/no_unique_address.h"
 #include "rtc_base/thread_annotations.h"
 #include "video/buffered_frame_decryptor.h"
+#include "video/sframe_video_receive_delegate.h"
 #include "video/unique_timestamp_counter.h"
 #include "video/video_stream_buffer_controller.h"
 
@@ -204,6 +208,9 @@ class RtpVideoStreamReceiver2 : public RecoveredPacketReceiver,
   void SetFrameDecryptor(
       scoped_refptr<FrameDecryptorInterface> frame_decryptor);
 
+  // Updates the Sframe options after a stream has started.
+  void UpdateSframeOptions(const SframeReceiveOptions& options);
+
   // Sets or clears the frame transformer after a stream has started. Does not
   // reset the decoder state.
   void SetDepacketizerToDecoderFrameTransformer(
@@ -311,6 +318,9 @@ class RtpVideoStreamReceiver2 : public RecoveredPacketReceiver,
   StashResult OnReceivedPayloadData(
       const RtpPacketReceived& rtp_packet,
       absl_nonnull std::unique_ptr<video_coding::PacketBuffer::Packet>& packet);
+  ParseGenericDependenciesResult ParsePacketHeaderExtensions(
+      const RtpPacketReceived& rtp_packet,
+      video_coding::PacketBuffer::Packet& packet) RTC_RUN_ON(network_queue_);
 
   // Returns nullopt for packets dropped during sequence number recovery.
   // `video_header` is null for padding and FEC packets.
@@ -330,6 +340,37 @@ class RtpVideoStreamReceiver2 : public RecoveredPacketReceiver,
   // for the same packet both before and after RED decapsulation.
   void ReceivePacket(const RtpPacketReceived& rtp_packet)
       RTC_RUN_ON(network_queue_);
+  // Reports an Sframe packet to the NACK module, inserts it with
+  // InsertSframePacket() and sends the resulting RTCP feedback.
+  void ReceiveSframePacket(const RtpPacketReceived& rtp_packet)
+      RTC_RUN_ON(network_queue_);
+  // Buffers an Sframe packet until the S->E run of its frame is complete, then
+  // inserts the frame according to its Sframe encryption level.
+  void InsertSframePacket(const RtpPacketReceived& rtp_packet, int times_nacked)
+      RTC_RUN_ON(network_queue_);
+  // Decrypts each packet of a per-packet Sframe frame and inserts the
+  // plaintext into the packet buffer. Drops the whole frame if any packet
+  // fails to decrypt or to parse.
+  void InsertPerPacketSframeFrame(SFramePacketBuffer::AssembledFrame frame)
+      RTC_RUN_ON(network_queue_);
+  // Returns whether `rtp_packet` starts a key frame according to its dependency
+  // descriptor or its generic frame descriptor.
+  bool StartsKeyFrame(const RtpPacketReceived& rtp_packet) const
+      RTC_RUN_ON(network_queue_);
+  // Requests a key frame after a per-packet Sframe frame has been dropped, at
+  // most once per `max_wait_for_keyframe_`.
+  void RequestKeyFrameForDroppedSframeFrame() RTC_RUN_ON(network_queue_);
+  // Reports `rtp_packet` to the NACK module and returns the number of times it
+  // was NACKed, or -1 if NACK is not used.
+  int ReportPacketToNackModule(const RtpPacketReceived& rtp_packet)
+      RTC_RUN_ON(network_queue_);
+  // Inserts the depacketized `rtp_packet` into the packet buffer, or stashes
+  // it until its dependency descriptor can be parsed.
+  void InsertDepacketizedPacket(
+      const RtpPacketReceived& rtp_packet,
+      int64_t unwrapped_seq_num,
+      VideoRtpDepacketizer::ParsedRtpPayload parsed_payload,
+      int times_nacked) RTC_RUN_ON(network_queue_);
 
   // Parses and handles RED headers.
   // This function assumes that it's being called from only one thread.
@@ -342,6 +383,10 @@ class RtpVideoStreamReceiver2 : public RecoveredPacketReceiver,
   void InsertSpsPpsIntoTracker(uint8_t payload_type) RTC_RUN_ON(network_queue_);
   void OnInsertedPacket(video_coding::PacketBuffer::InsertResult result)
       RTC_RUN_ON(network_queue_);
+  std::unique_ptr<RtpFrameObject> CreateRtpFrameObject(
+      std::span<const std::unique_ptr<video_coding::PacketBuffer::Packet>>
+          packets,
+      scoped_refptr<EncodedImageBuffer> bitstream) RTC_RUN_ON(network_queue_);
   ParseGenericDependenciesResult ParseGenericDependenciesExtension(
       const RtpPacketReceived& rtp_packet,
       RTPVideoHeader* video_header) RTC_RUN_ON(network_queue_);
@@ -392,6 +437,13 @@ class RtpVideoStreamReceiver2 : public RecoveredPacketReceiver,
 
   VideoStreamBufferControllerStatsObserver* const vcm_receive_statistics_;
   video_coding::PacketBuffer packet_buffer_ RTC_GUARDED_BY(network_queue_);
+  bool sframe_required_by_negotiation_ RTC_GUARDED_BY(network_queue_) = false;
+  std::unique_ptr<SframeVideoReceiveDelegate> sframe_delegate_
+      RTC_GUARDED_BY(network_queue_);
+  // Collects the S->E runs of the Sframe packets ahead of decryption. Set
+  // while Sframe is required.
+  std::unique_ptr<SFramePacketBuffer> sframe_packet_buffer_
+      RTC_GUARDED_BY(network_queue_);
   // h26x_packet_buffer_ is applicable to H.264 and H.265. For H.265 it is
   // always used but for H.264 it is only used if WebRTC-Video-H26xPacketBuffer
   // is enabled, see condition inside UseH26xPacketBuffer().
@@ -483,6 +535,8 @@ class RtpVideoStreamReceiver2 : public RecoveredPacketReceiver,
       RTC_GUARDED_BY(network_queue_) = false;
   TimeDelta max_wait_for_keyframe_ RTC_GUARDED_BY(network_queue_);
   Timestamp next_keyframe_request_for_seq_num_discontinuity_
+      RTC_GUARDED_BY(network_queue_) = Timestamp::MinusInfinity();
+  Timestamp next_keyframe_request_for_dropped_sframe_frame_
       RTC_GUARDED_BY(network_queue_) = Timestamp::MinusInfinity();
 
   struct StashedPacket {

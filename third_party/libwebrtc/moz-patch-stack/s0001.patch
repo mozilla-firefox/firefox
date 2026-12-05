@@ -229,7 +229,7 @@ LOG (now RTC_LOG) in WebrtcLog.cpp. This removes the trace code from
 WebRtcLog.cpp and moves the aec logging code from webrtc::Trace to
 rtc::LogMessage.
 
-This also disables logging to stderr in rtc_base/logging.cc. We could disable
+This also disables logging to stderr in rtc_base/logging.h. We could disable
 it using the API, but that happens through peerconnection resulting in some
 logging occuring during getusermedia.
 
@@ -338,8 +338,8 @@ Mercurial Revision: https://hg.mozilla.org/mozilla-central/rev/fc01107426c3adebb
  .../codecs/vp9/libvpx_vp9_encoder.cc          |  52 +++++
  .../codecs/vp9/libvpx_vp9_encoder.h           |   4 +
  rtc_base/BUILD.gn                             |   6 +
- rtc_base/logging.cc                           |  21 +-
- rtc_base/logging.h                            |   9 +
+ rtc_base/logging.cc                           |  19 ++
+ rtc_base/logging.h                            |  11 +-
  test/fuzzers/rtp_packet_fuzzer.cc             |   4 +
  test/vcm_capturer.cc                          |   2 +-
  webrtc.gni                                    |   2 +-
@@ -413,10 +413,10 @@ index 10be276737..3727b93b7d 100644
  
  bool RtpExtension::IsSupportedForVideo(absl::string_view uri) {
 diff --git a/call/BUILD.gn b/call/BUILD.gn
-index e66f206bce..49ab9092c6 100644
+index 2e0e94ac1b..f42823a10f 100644
 --- a/call/BUILD.gn
 +++ b/call/BUILD.gn
-@@ -25,6 +25,7 @@ rtc_library("call_interfaces") {
+@@ -28,6 +28,7 @@ rtc_library("call_interfaces") {
    sources = [
      "audio_receive_stream.cc",
      "audio_receive_stream.h",
@@ -424,7 +424,7 @@ index e66f206bce..49ab9092c6 100644
      "audio_send_stream.h",
      "audio_state.cc",
      "audio_state.h",
-@@ -37,9 +38,6 @@ rtc_library("call_interfaces") {
+@@ -40,9 +41,6 @@ rtc_library("call_interfaces") {
      "syncable.cc",
      "syncable.h",
    ]
@@ -435,10 +435,10 @@ index e66f206bce..49ab9092c6 100644
    deps = [
      ":audio_sender_interface",
 diff --git a/call/video_receive_stream.h b/call/video_receive_stream.h
-index 3b4ed43ea1..f564447c0f 100644
+index dfb84d3b93..3380507e3b 100644
 --- a/call/video_receive_stream.h
 +++ b/call/video_receive_stream.h
-@@ -247,6 +247,8 @@ class VideoReceiveStreamInterface : public MediaReceiveStreamInterface {
+@@ -248,6 +248,8 @@ class VideoReceiveStreamInterface : public MediaReceiveStreamInterface {
        // How to request keyframes from a remote sender.
        KeyFrameReqMethod keyframe_method = KeyFrameReqMethod::kPliRtcp;
  
@@ -448,10 +448,10 @@ index 3b4ed43ea1..f564447c0f 100644
        int ulpfec_payload_type = -1;
        int red_payload_type = -1;
 diff --git a/modules/audio_coding/neteq/dtmf_buffer.cc b/modules/audio_coding/neteq/dtmf_buffer.cc
-index 5813f6df9a..db99e227e9 100644
+index 65e91de8e3..0c7fe9fa1f 100644
 --- a/modules/audio_coding/neteq/dtmf_buffer.cc
 +++ b/modules/audio_coding/neteq/dtmf_buffer.cc
-@@ -195,7 +195,11 @@ bool DtmfBuffer::Empty() const {
+@@ -199,7 +199,11 @@ bool DtmfBuffer::Empty() const {
  }
  
  int DtmfBuffer::SetSampleRate(int fs_hz) {
@@ -1179,7 +1179,7 @@ index 925f70349c..d52f31b12d 100644
  
  VideoCaptureModule::DeviceInfo* VideoCaptureFactory::CreateDeviceInfo(
 diff --git a/modules/video_capture/video_capture_impl.cc b/modules/video_capture/video_capture_impl.cc
-index 39bc56d7b1..4cf8fa366e 100644
+index 8cf14ab745..cc54e870e3 100644
 --- a/modules/video_capture/video_capture_impl.cc
 +++ b/modules/video_capture/video_capture_impl.cc
 @@ -88,7 +88,6 @@ VideoCaptureImpl::VideoCaptureImpl(Clock* clock)
@@ -1246,7 +1246,7 @@ index 39bc56d7b1..4cf8fa366e 100644
    }
  
    return 0;
-@@ -241,6 +252,13 @@ int32_t VideoCaptureImpl::IncomingFrame(uint8_t* videoFrame,
+@@ -247,6 +258,13 @@ int32_t VideoCaptureImpl::IncomingFrame(uint8_t* videoFrame,
            .build();
    captureFrame.set_ntp_time_ms(captureTime);
  
@@ -1261,7 +1261,7 @@ index 39bc56d7b1..4cf8fa366e 100644
  
    return 0;
 diff --git a/modules/video_capture/video_capture_impl.h b/modules/video_capture/video_capture_impl.h
-index 29e34dc3b5..a0addc53c0 100644
+index e5c7b84f60..b6a6790c05 100644
 --- a/modules/video_capture/video_capture_impl.h
 +++ b/modules/video_capture/video_capture_impl.h
 @@ -65,8 +65,10 @@ class RTC_EXPORT VideoCaptureImpl : public VideoCaptureModule {
@@ -1276,7 +1276,7 @@ index 29e34dc3b5..a0addc53c0 100644
    int32_t SetCaptureRotation(VideoRotation rotation) override;
    bool SetApplyRotation(bool enable) override;
    bool GetApplyRotation() override;
-@@ -118,7 +120,7 @@ class RTC_EXPORT VideoCaptureImpl : public VideoCaptureModule {
+@@ -122,7 +124,7 @@ class RTC_EXPORT VideoCaptureImpl : public VideoCaptureModule {
    // last time the frame rate callback function was called.
    int64_t _lastFrameRateCallbackTimeNanos RTC_GUARDED_BY(capture_checker_);
  
@@ -1286,7 +1286,7 @@ index 29e34dc3b5..a0addc53c0 100644
  
    int64_t _lastProcessFrameTimeNanos RTC_GUARDED_BY(capture_checker_);
 diff --git a/modules/video_coding/codecs/vp9/libvpx_vp9_encoder.cc b/modules/video_coding/codecs/vp9/libvpx_vp9_encoder.cc
-index cdd45921fb..aa5c7ead83 100644
+index 6d7b163135..b4cf4ba3c0 100644
 --- a/modules/video_coding/codecs/vp9/libvpx_vp9_encoder.cc
 +++ b/modules/video_coding/codecs/vp9/libvpx_vp9_encoder.cc
 @@ -287,6 +287,7 @@ LibvpxVp9Encoder::LibvpxVp9Encoder(const Environment& env,
@@ -1392,7 +1392,7 @@ index 75b30782ae..1b0f102f61 100644
    const bool enable_svc_for_simulcast_;
    std::optional<SimulcastToSvcConverter> simulcast_to_svc_converter_;
 diff --git a/rtc_base/BUILD.gn b/rtc_base/BUILD.gn
-index 7d91204574..a3aaff09dd 100644
+index 96b400da4a..e71b7d91df 100644
 --- a/rtc_base/BUILD.gn
 +++ b/rtc_base/BUILD.gn
 @@ -527,6 +527,12 @@ rtc_library("logging") {
@@ -1409,7 +1409,7 @@ index 7d91204574..a3aaff09dd 100644
      # Dependency on chromium's logging (in //base).
      deps += [ "//base" ]
 diff --git a/rtc_base/logging.cc b/rtc_base/logging.cc
-index fbee44b20f..34ca1f08c7 100644
+index 255811e03b..6ccde69c44 100644
 --- a/rtc_base/logging.cc
 +++ b/rtc_base/logging.cc
 @@ -29,6 +29,7 @@
@@ -1420,7 +1420,7 @@ index fbee44b20f..34ca1f08c7 100644
  #include "rtc_base/checks.h"
  #include "rtc_base/platform_thread_types.h"
  #include "rtc_base/string_utils.h"
-@@ -70,6 +71,24 @@ static const int kMaxLogLineSize = 1024 - 60;
+@@ -69,6 +70,24 @@ static const int kMaxLogLineSize = 1024 - 60;
  #endif  // WEBRTC_MAC && !defined(WEBRTC_IOS) || WEBRTC_ANDROID
  
  namespace webrtc {
@@ -1444,21 +1444,21 @@ index fbee44b20f..34ca1f08c7 100644
 +
  namespace {
  
- // Note: `g_min_sev` and `g_dbg_sev` can be changed while running.
-@@ -295,7 +314,7 @@ const std::string& LogLineRef::DefaultLogLine() const {
- // LogMessage
- /////////////////////////////////////////////////////////////////////////////
- 
--bool LogMessage::log_to_stderr_ = true;
-+bool LogMessage::log_to_stderr_ = false;
- 
- // Boolean options default to false.
- constinit bool LogMessage::log_timestamp_ = false;
+ // Note: `g_min_sev` can be changed while running.
 diff --git a/rtc_base/logging.h b/rtc_base/logging.h
-index fbfa0bf3d2..e390139c66 100644
+index d1b784b4a6..9095e8f843 100644
 --- a/rtc_base/logging.h
 +++ b/rtc_base/logging.h
-@@ -708,6 +708,12 @@ class LogMessage {
+@@ -233,7 +233,7 @@ class LoggingConfig {
+   bool log_thread_ = false;
+   bool log_timestamp_ = false;
+   bool log_queue_name_ = false;
+-  bool log_to_stderr_ = true;
++  bool log_to_stderr_ = false;
+   std::string log_prefix_;
+   std::vector<std::unique_ptr<LogSink>> sinks_;
+ };
+@@ -639,6 +639,12 @@ class LogMessage {
    }
  #endif  // RTC_LOG_ENABLED()
  
@@ -1471,7 +1471,7 @@ index fbfa0bf3d2..e390139c66 100644
   private:
    friend class LogMessageForTesting;
  
-@@ -749,6 +755,9 @@ class LogMessage {
+@@ -674,6 +680,9 @@ class LogMessage {
  
    // The stringbuilder that buffers the formatted message before output
    StringBuilder print_stream_;
@@ -1510,7 +1510,7 @@ index b7933130bd..428fc9615d 100644
    vcm_ = nullptr;
  }
 diff --git a/webrtc.gni b/webrtc.gni
-index d2d3d03bd5..7f3c987022 100644
+index f386a3091d..03f665b607 100644
 --- a/webrtc.gni
 +++ b/webrtc.gni
 @@ -110,7 +110,7 @@ declare_args() {

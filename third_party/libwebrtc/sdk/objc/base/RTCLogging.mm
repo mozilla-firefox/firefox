@@ -35,10 +35,6 @@ void RTCLogEx(RTCLoggingSeverity severity, NSString* log_string) {
   }
 }
 
-void RTCSetMinDebugLogLevel(RTCLoggingSeverity severity) {
-  webrtc::LogMessage::LogToDebug(RTCGetNativeLoggingSeverity(severity));
-}
-
 NSString* RTCFileName(const char* file_path) {
   NSString* ns_file_path =
       [[NSString alloc] initWithBytesNoCopy:const_cast<char*>(file_path)

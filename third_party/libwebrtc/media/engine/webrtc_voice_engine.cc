@@ -91,6 +91,7 @@
 #include "modules/audio_mixer/audio_mixer_impl.h"
 #include "modules/rtp_rtcp/include/rtp_rtcp_defines.h"
 #include "modules/rtp_rtcp/source/rtp_packet_received.h"
+#include "modules/sframe/sframe_decryption_config.h"
 #include "modules/sframe/sframe_encryption_config.h"
 #include "rtc_base/checks.h"
 #include "rtc_base/dscp.h"
@@ -1610,12 +1611,14 @@ bool WebRtcVoiceSendChannel::SetSendCodecs(
   // with respect to clockrate and number of channels.
   // RED codec needs to be negotiated before the actual codec they
   // reference.
-  for (size_t i = 0; i < send_codec_position; ++i) {
-    const Codec& red_codec = codecs[i];
-    if (IsCodec(red_codec, kRedCodecName) &&
-        CheckRedParameters(red_codec, *send_codec_spec)) {
-      send_codec_spec->red_payload_type = red_codec.id.value();
-      break;
+  if (!sframe_options_.required) {
+    for (size_t i = 0; i < send_codec_position; ++i) {
+      const Codec& red_codec = codecs[i];
+      if (IsCodec(red_codec, kRedCodecName) &&
+          CheckRedParameters(red_codec, *send_codec_spec)) {
+        send_codec_spec->red_payload_type = red_codec.id.value();
+        break;
+      }
     }
   }
 
@@ -2634,13 +2637,6 @@ std::vector<uint32_t> WebRtcVoiceReceiveChannel::GetUnsignaledSsrcs() const {
   return unsignaled_recv_ssrcs_;
 }
 
-// Not implemented.
-// TODO(https://crbug.com/webrtc/12676): Implement a fix for the unsignalled
-// SSRC race that can happen when an m= section goes from receiving to not
-// receiving.
-void WebRtcVoiceReceiveChannel::OnDemuxerCriteriaUpdatePending() {}
-void WebRtcVoiceReceiveChannel::OnDemuxerCriteriaUpdateComplete() {}
-
 bool WebRtcVoiceReceiveChannel::SetOutputVolume(uint32_t ssrc, double volume) {
   RTC_DCHECK_RUN_ON(network_thread_);
   RTC_LOG(LS_INFO) << StringFormat("WRVMC::%s({ssrc=%u}, {volume=%.2f})",
@@ -2732,6 +2728,13 @@ void WebRtcVoiceReceiveChannel::EnableSframe() {
   RTC_DCHECK_RUN_ON(network_thread_);
   sframe_options_.required = true;
   // TODO(bugs.webrtc.org/479862368): Propagate Sframe options to the streams.
+}
+
+void WebRtcVoiceReceiveChannel::SetSframeDecryptionConfig(
+    SframeDecryptionConfig sframe_decryption_config) {
+  RTC_DCHECK_RUN_ON(network_thread_);
+  sframe_options_.decryption_config = std::move(sframe_decryption_config);
+  // TODO(bugs.webrtc.org/479862368): Pass the config to the receive streams.
 }
 
 void WebRtcVoiceReceiveChannel::OnPacketReceived(RtpPacketReceived packet) {
@@ -2977,19 +2980,25 @@ void WebRtcVoiceReceiveChannel::SetDefaultRawAudioSink(
 }
 
 void WebRtcVoiceReceiveChannel::SetDepacketizerToDecoderFrameTransformer(
-    uint32_t ssrc,
+    std::optional<uint32_t> ssrc,
     scoped_refptr<FrameTransformerInterface> frame_transformer) {
   RTC_DCHECK_RUN_ON(network_thread_);
-  if (ssrc == 0) {
-    // If the receiver is unsignaled, save the frame transformer and set it when
-    // the stream is associated with an ssrc.
-    unsignaled_frame_transformer_ = std::move(frame_transformer);
+  if (!ssrc.has_value()) {
+    // If the receiver is unsignaled, save the frame transformer for future
+    // streams and apply it to any existing unsignaled streams.
+    unsignaled_frame_transformer_ = frame_transformer;
+    for (uint32_t unsignaled_ssrc : unsignaled_recv_ssrcs_) {
+      auto it = recv_streams_.find(unsignaled_ssrc);
+      if (it != recv_streams_.end()) {
+        it->second->SetDepacketizerToDecoderFrameTransformer(frame_transformer);
+      }
+    }
     return;
   }
 
-  auto matching_stream = recv_streams_.find(ssrc);
+  auto matching_stream = recv_streams_.find(*ssrc);
   if (matching_stream == recv_streams_.end()) {
-    RTC_LOG(LS_INFO) << "Attempting to set frame transformer for SSRC:" << ssrc
+    RTC_LOG(LS_INFO) << "Attempting to set frame transformer for SSRC:" << *ssrc
                      << " which doesn't exist.";
     return;
   }

@@ -77,7 +77,6 @@ ROLL_BRANCH_NAME = 'roll_chromium_revision'
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 CHECKOUT_ROOT_DIR = FindRootPath()
-GCLIENT_ROOT_DIR = os.path.realpath(os.path.join(CHECKOUT_ROOT_DIR, os.pardir))
 
 # Copied from tools/android/roll/android_deps/.../BuildConfigGenerator.groovy.
 ANDROID_DEPS_START = r'=== ANDROID_DEPS Generated Code Start ==='
@@ -85,7 +84,7 @@ ANDROID_DEPS_END = r'=== ANDROID_DEPS Generated Code End ==='
 # Location of automically gathered android deps.
 ANDROID_DEPS_PATH = 'src/third_party/android_deps/'
 
-NOTIFY_EMAIL = 'webrtc-trooper@grotations.appspotmail.com'
+NOTIFY_EMAIL = 'libwebrtc@rotations.google.com'
 
 GCS_OBJECTS_ERROR = (
     'The number of objects in %s is different between '
@@ -204,12 +203,6 @@ def _RunCommand(command,
     return std_output, err_output
 
 
-def _IsExistingDir(path):
-    """Returns True if `path` exists and is a dir.
-    """
-    return os.path.isdir(path)
-
-
 def _GetBranches():
     """Returns a tuple of active,branches.
 
@@ -256,24 +249,34 @@ def ReadRemoteCrCommit(revision):
     return _ReadGitilesContent(CHROMIUM_COMMIT_TEMPLATE % revision)
 
 
-def ReadUrlContent(url, retry_limit=3, retry_delay_seconds=5):
+def ReadUrlContent(url,
+                   retry_limit=20,
+                   retry_delay_seconds=5,
+                   max_retry_delay_seconds=60):
     """Connect to a remote host and read the contents with retries.
+
+    Retries use exponential backoff because a freshly landed commit can
+    briefly 404 on Gitiles while it replicates across GoB.
 
     Args:
       url: URL to connect to.
       retry_limit: Number of retry attempts.
-      retry_delay_seconds: Delay between retries in seconds.
+      retry_delay_seconds: Initial delay between retries in seconds.
+      max_retry_delay_seconds: Upper bound for the delay between retries.
     Returns:
       A list of lines.
     """
-    for _ in range(retry_limit):
+    delay = retry_delay_seconds
+    for attempt in range(retry_limit):
         conn = None
         try:
             conn = urllib.request.urlopen(url)
             return conn.readlines()
         except (urllib.error.URLError, IOError) as e:
             logging.warning('Error connecting to %s: %s.', url, e)
-            time.sleep(retry_delay_seconds)
+            if attempt < retry_limit - 1:
+                time.sleep(delay)
+                delay = min(delay * 2, max_retry_delay_seconds)
         finally:
             if conn:
                 conn.close()
@@ -635,15 +638,6 @@ def UpdateDepsFile(deps_filename, rev_update, changed_deps, new_cr_content):
         # ChangedVersionEntry types are already been processed.
         if isinstance(dep, ChangedVersionEntry):
             continue
-        local_dep_dir = os.path.join(GCLIENT_ROOT_DIR, dep.path)
-        if not _IsExistingDir(local_dep_dir):
-            raise RollError(
-                'Cannot find local directory %s. Either run\n'
-                'gclient sync --deps=all\n'
-                'or make sure the .gclient file for your solution contains all '
-                'platforms in the target_os list, i.e.\n'
-                'target_os = ["android", "unix", "mac", "ios", "win"];\n'
-                'Then run "gclient sync" again.' % local_dep_dir)
         if isinstance(dep, ChangedCipdPackage):
             update = '%s:%s@%s' % (dep.path, dep.package, dep.new_version)
         elif isinstance(dep, ChangedGcsPackage):
