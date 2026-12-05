@@ -31388,6 +31388,23 @@ use.counter.css.page:
     send_in_pings:
       - use-counters
 
+  css_webkit_box_decoration_break:
+    type: counter
+    description: >
+      Whether a page used the CSS property -webkit-box-decoration-break.
+      Compare against `use.counter.top_level_content_documents_destroyed`
+      to calculate the rate.
+    bugs:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=1852098
+    data_reviews:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=1852098
+    notification_emails:
+      - dom-core@mozilla.com
+      - emilio@mozilla.com
+    expires: never
+    send_in_pings:
+      - use-counters
+
   css_moz_backface_visibility:
     type: counter
     description: >
@@ -33296,23 +33313,6 @@ use.counter.css.page:
     type: counter
     description: >
       Whether a page used the (unknown, counted) CSS property min-zoom.
-      Compare against `use.counter.top_level_content_documents_destroyed`
-      to calculate the rate.
-    bugs:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1852098
-    data_reviews:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1852098
-    notification_emails:
-      - dom-core@mozilla.com
-      - emilio@mozilla.com
-    expires: never
-    send_in_pings:
-      - use-counters
-
-  webkit_box_decoration_break:
-    type: counter
-    description: >
-      Whether a page used the (unknown, counted) CSS property -webkit-box-decoration-break.
       Compare against `use.counter.top_level_content_documents_destroyed`
       to calculate the rate.
     bugs:
@@ -43953,6 +43953,23 @@ use.counter.css.doc:
     send_in_pings:
       - use-counters
 
+  css_webkit_box_decoration_break:
+    type: counter
+    description: >
+      Whether a document used the CSS property -webkit-box-decoration-break.
+      Compare against `use.counter.content_documents_destroyed`
+      to calculate the rate.
+    bugs:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=1852098
+    data_reviews:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=1852098
+    notification_emails:
+      - dom-core@mozilla.com
+      - emilio@mozilla.com
+    expires: never
+    send_in_pings:
+      - use-counters
+
   css_moz_backface_visibility:
     type: counter
     description: >
@@ -45861,23 +45878,6 @@ use.counter.css.doc:
     type: counter
     description: >
       Whether a document used the (unknown, counted) CSS property min-zoom.
-      Compare against `use.counter.content_documents_destroyed`
-      to calculate the rate.
-    bugs:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1852098
-    data_reviews:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1852098
-    notification_emails:
-      - dom-core@mozilla.com
-      - emilio@mozilla.com
-    expires: never
-    send_in_pings:
-      - use-counters
-
-  webkit_box_decoration_break:
-    type: counter
-    description: >
-      Whether a document used the (unknown, counted) CSS property -webkit-box-decoration-break.
       Compare against `use.counter.content_documents_destroyed`
       to calculate the rate.
     bugs:

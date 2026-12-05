@@ -3708,6 +3708,7 @@ struct = "border"
 spec = "https://drafts.csswg.org/css-break/#propdef-box-decoration-break"
 animation_type = "discrete"
 affects = "layout"
+aliases = ["-webkit-box-decoration-break"]
 type = "BoxDecorationBreak"
 initial = "computed::BoxDecorationBreak::Slice"
 

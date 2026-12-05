@@ -12241,6 +12241,13 @@ var gCSSProperties = {
     alias_for: "-moz-box-pack",
     subproperties: ["-moz-box-pack"],
   },
+  "-webkit-box-decoration-break": {
+    domProp: "webkitBoxDecorationBreak",
+    inherited: false,
+    type: CSS_TYPE_SHORTHAND_AND_LONGHAND,
+    alias_for: "box-decoration-break",
+    subproperties: ["box-decoration-break"],
+  },
   "-webkit-flex-direction": {
     domProp: "webkitFlexDirection",
     inherited: false,
