@@ -230,7 +230,10 @@ linux64-rust-macos-1.99:
             '--target', 'x86_64-apple-darwin',
             '--target', 'aarch64-apple-darwin',
         ]
-        toolchain-alias: linux64-rust-macos
+        toolchain-alias:
+            by-project:
+                toolchains: null
+                default: linux64-rust-macos
 
 linux64-rust-ios-1.99:
     description: "rust repack with ios-cross support"
@@ -282,7 +285,10 @@ linux64-rust-windows-1.99:
             '--target', 'i686-pc-windows-msvc',
             '--target', 'aarch64-pc-windows-msvc',
         ]
-        toolchain-alias: linux64-rust-windows
+        toolchain-alias:
+            by-project:
+                toolchains: null
+                default: linux64-rust-windows
 
 win64-rust-1.99:
     treeherder:
