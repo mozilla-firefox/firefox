@@ -135,7 +135,7 @@ Do not bypass the coordinator when the operation involves tab groups. Moving or 
 * **Writes are not atomic across sources.** An operation such as `createTabGroup` moves tabs in the tab source, then writes to tab group storage, as two separate steps.
   * The atomicity would be enforceable if both sources were stored in a database that supports atomic commits. This is not possible today due to tab data being stored in a JSON list.
 * **Writes are not reflected right away.** When a write API returns, the snapshot may not contain the change yet. Observe `tabsSnapshot` rather than reading `tabsSnapshot.value` right after a write.
-* **The sources update independently.** The tab source can update before the tab group source, so `TabGroup.tabIds` is filtered against the open tabs on every snapshot.
+* **The sources update independently.** The tab source can update before the tab group source, so `TabGroup.tabIds` is filtered against the open tabs on every snapshot. Tab group storage can also keep assignments for tabs that are already closed; see [Keeping storage in sync with tabs](Tab-Group-Data.md#keeping-storage-in-sync-with-tabs).
 
 ## Lifecycle
 
@@ -154,7 +154,7 @@ The component deliberately does not depend on `browser-state` or `feature-tabs`.
 
 Fenix's implementation is `DefaultTabRepository`, which is backed by `BrowserStore` and `TabsUseCases`.
 
-Tab groups are read from, and written to, `TabGroupRepository` in `feature-tabgroups-storage` directly.
+Tab groups are read from, and written to, `TabGroupRepository` in `feature-tabgroups-storage` directly. See [Tab Group Data](Tab-Group-Data.md) for how that data is stored and emitted.
 
 Tab-related user settings are read from, and written to, `TabSettingsRepository` in `feature-tab-settings` directly. Fenix's implementation is `DefaultTabSettingsRepository`, backed by a `DataStore` the component owns internally.
 
@@ -206,7 +206,7 @@ For data APIs, feel empowered to add any reasonable tab data operation that requ
 **Adding a field to `Tab` or `TabGroup`**
 
 1. Add the property and its KDoc to `Tab` / `TabGroup`.
-2. Map it in Fenix's `DefaultTabRepository` (for `Tab`) or in the coordinator's tab group processing (for `TabGroup`).
+2. Map it in Fenix's `DefaultTabRepository` (for `Tab`) or in the coordinator's tab group processing (for `TabGroup`). A new `TabGroup` field that has to be persisted also needs a [schema change](Tab-Group-Data.md#changing-the-schema) in tab group storage.
 3. Add test coverage in `DefaultTabDataCoordinatorTest`.
 4. Update the class diagram above if the field matters to most consumers.
 
@@ -282,4 +282,5 @@ tabDataCoordinator.initialize()
 * [Ticket to integrate into TabManagementFragment](https://bugzilla.mozilla.org/show_bug.cgi?id=2073219)
 * [Ticket to migrate tab settings off of SharedPreferences, backing TabsSnapshot.settings and TabDataCoordinator.tabSettings with feature-tab-settings](https://bugzilla.mozilla.org/show_bug.cgi?id=2069529)
 * Tab data in Browser State: `BrowserState.tabs` in [BrowserState.kt](https://searchfox.org/firefox-main/rev/0b6146da78e50813404df3e74fe0dc29257252bc/mobile/android/android-components/components/browser/state/src/main/java/mozilla/components/browser/state/state/BrowserState.kt#43)
+* [Tab Group Data](Tab-Group-Data.md): how tab groups are stored, consumed and tested
 * [Tab group data in Tab Group Repository](https://searchfox.org/firefox-main/rev/0b6146da78e50813404df3e74fe0dc29257252bc/mobile/android/android-components/components/feature/tabgroups-storage/src/main/java/mozilla/components/feature/tabgroups/storage/repository/TabGroupRepository.kt)
