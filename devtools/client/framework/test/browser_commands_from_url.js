@@ -70,9 +70,41 @@ add_task(async function () {
 
   await testRemoteTCP();
   await testRemoteWebSocket();
+  await testNonLoopbackHosts();
 
   gBrowser.removeCurrentTab();
 });
+
+async function testNonLoopbackHosts() {
+  for (const query of [
+    "host=192.0.2.1&port=6000",
+    "host=example.com&port=6000",
+    "host=127.0.0.1.example.com&port=6000",
+    "host=127.1&port=6000",
+    "host=[::1]&port=6000",
+    "host=2001:db8::1&port=6000",
+    "host=192.0.2.1&port=6000&ws=true",
+    "port=6000",
+  ]) {
+    info(`Test that a non-loopback host is rejected: ${query}`);
+    const host = new URLSearchParams(query).get("host");
+    await Assert.rejects(
+      commandsFromURL(new URL(`https://foo?type=process&${query}`)),
+      new RegExp(
+        `^Error: clientFromURL, host '${RegExp.escape(String(host))}' is not a loopback address$`
+      )
+    );
+  }
+
+  info("Test that any host is accepted when force-local is disabled");
+  await pushPref("devtools.debugger.force-local", false);
+  await Assert.rejects(
+    commandsFromURL(new URL("https://foo?type=process&host=127.0.0.2&port=1")),
+    e => !e.message.includes("is not a loopback address"),
+    "The connection is attempted rather than refused by the host check"
+  );
+  await SpecialPowers.popPrefEnv();
+}
 
 async function setupDevToolsServer(webSocket) {
   info("Create a separate loader instance for the DevToolsServer.");
