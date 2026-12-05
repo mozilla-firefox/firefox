@@ -51,8 +51,8 @@ Since it doesn't run JavaScript, it will eventually be possible to tighten the
 sandbox further on macOS by making it a different executable, relinquishing
 the capability to mark pages as executable for JITing code.
 
-`llama.cpp` runs text generation here when `browser.ml.llama.hwInference` is
-enabled. `ONNX Runtime` (for non-LLM inference) is expected to follow.
+`llama.cpp` runs text generation here. `ONNX Runtime` (for non-LLM inference)
+is expected to follow.
 
 ## Two processes, two kinds of users
 
