@@ -14,8 +14,8 @@ task-defaults:
 #
 # The Android AVD needs the corresponding system image generated in the
 # linux64-android-system-image TL job. System images are not redistributable,
-# so locally bootstrap will use sdkmanager to download the corresponding system
-# images.
+# so locally bootstrap will use the Android CLI to download the corresponding
+# system images.
 linux64-android-avd-x86_64-repack:
     attributes:
         local-toolchain: true

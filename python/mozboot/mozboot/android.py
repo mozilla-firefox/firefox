@@ -28,8 +28,8 @@ from mozboot.bootstrap import MOZCONFIG_SUGGESTION_TEMPLATE
 # to pass down the NDK version to all relevant places, so we have this global
 # variable.
 NDK_VERSION = "r30"
-CMDLINE_TOOLS_VERSION_STRING = "23.0"
-CMDLINE_TOOLS_VERSION = "16111833"
+CMDLINE_TOOLS_VERSION_STRING = "24.0"
+CMDLINE_TOOLS_VERSION = "17093898"
 
 BUNDLETOOL_VERSION = "1.18.3"
 BUNDLETOOL_URL = f"https://github.com/google/bundletool/releases/download/{BUNDLETOOL_VERSION}/bundletool-all-{BUNDLETOOL_VERSION}.jar"
