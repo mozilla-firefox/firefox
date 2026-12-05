@@ -7,6 +7,7 @@ prefs = [
   # Contextual embeddings are only selected on mac and Windows; Linux stays on
   # static embeddings regardless of this pref.
   "places.semanticHistory.embeddingType=contextual",
+  "places.semanticHistory.distanceThreshold=0.6",
   "browser.urlbar.quicksuggest.enabled=true",
   "browser.urlbar.suggest.quicksuggest.all=true",
   "browser.urlbar.suggest.quicksuggest.sponsored=true",
