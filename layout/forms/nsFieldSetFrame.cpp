@@ -433,6 +433,12 @@ void nsFieldSetFrame::Reflow(nsPresContext* aPresContext,
                               sizeOverrides, sizeFlags);
   }
   const bool avoidBreakInside = ShouldAvoidBreakInside(aReflowInput);
+  // Whether we can propagate a break-before from our children to our parent.
+  const bool canBreakBefore =
+      aReflowInput.AvailableBSize() != NS_UNCONSTRAINEDSIZE &&
+      !(HasAnyStateBits(NS_FRAME_OUT_OF_FLOW) &&
+        aReflowInput.mStyleDisplay->IsAbsolutelyPositionedStyle()) &&
+      !prevInFlow && !aReflowInput.mFlags.mIsTopOfPage;
   if (reflowLegend) {
     ReflowOutput legendDesiredSize(aReflowInput);
 
@@ -443,10 +449,7 @@ void nsFieldSetFrame::Reflow(nsPresContext* aPresContext,
                 LogicalPoint(wm), dummyContainerSize,
                 ReflowChildFlags::NoMoveFrame, aStatus);
 
-    if (aReflowInput.AvailableBSize() != NS_UNCONSTRAINEDSIZE &&
-        !(HasAnyStateBits(NS_FRAME_OUT_OF_FLOW) &&
-          aReflowInput.mStyleDisplay->IsAbsolutelyPositionedStyle()) &&
-        !prevInFlow && !aReflowInput.mFlags.mIsTopOfPage) {
+    if (canBreakBefore) {
       // Propagate break-before from the legend to the fieldset.
       if (legend->StyleDisplay()->BreakBefore() ||
           aStatus.IsInlineBreakBefore()) {
@@ -568,10 +571,9 @@ void nsFieldSetFrame::Reflow(nsPresContext* aPresContext,
       kidReflowInput.mFlags.mIsBSizeSetByAspectRatio = true;
     }
 
-    if (kidReflowInput.mFlags.mIsTopOfPage) {
-      // Prevent break-before from |inner| if we have a legend.
-      kidReflowInput.mFlags.mIsTopOfPage = !legend;
-    }
+    // We don't support pushing |inner| to our next-in-flow, so it can only
+    // break before if we can propagate that break to our parent.
+    kidReflowInput.mFlags.mIsTopOfPage = !canBreakBefore;
     // Our child is "height:100%" but we actually want its height to be reduced
     // by the amount of content-height the legend is eating up, unless our
     // height is unconstrained (in which case the child's will be too).
@@ -611,14 +613,15 @@ void nsFieldSetFrame::Reflow(nsPresContext* aPresContext,
     ReflowChild(inner, aPresContext, kidDesiredSize, kidReflowInput, wm, pt,
                 dummyContainerSize, flags, status);
 
-    // Honor break-inside:avoid when possible by returning a BreakBefore status.
-    if (MOZ_UNLIKELY(avoidBreakInside) && !prevInFlow &&
-        !aReflowInput.mFlags.mIsTopOfPage &&
-        availSize.BSize(wm) != NS_UNCONSTRAINEDSIZE) {
-      if (status.IsInlineBreakBefore() || !status.IsFullyComplete()) {
-        aStatus.SetInlineLineBreakBeforeAndReset();
-        return;
-      }
+    MOZ_ASSERT(canBreakBefore || !status.IsInlineBreakBefore(),
+               "|inner| shouldn't break before if we can't propagate it");
+    // Propagate break-before from |inner| to the fieldset, and honor
+    // break-inside:avoid by breaking before instead.
+    if (canBreakBefore &&
+        (status.IsInlineBreakBefore() ||
+         (MOZ_UNLIKELY(avoidBreakInside) && !status.IsFullyComplete()))) {
+      aStatus.SetInlineLineBreakBeforeAndReset();
+      return;
     }
 
     // Update containerSize to account for size of the inner frame, so that
@@ -740,13 +743,11 @@ void nsFieldSetFrame::Reflow(nsPresContext* aPresContext,
     if (MOZ_UNLIKELY(avoidBreakInside)) {
       aStatus.SetInlineLineBreakBeforeAndReset();
       return;
-    } else {
-      if (StyleBorder()->mBoxDecorationBreak ==
-          StyleBoxDecorationBreak::Slice) {
-        finalSize.BSize(wm) -= border.BEnd(wm);
-      }
-      aStatus.SetIncomplete();
     }
+    if (StyleBorder()->mBoxDecorationBreak == StyleBoxDecorationBreak::Slice) {
+      finalSize.BSize(wm) -= border.BEnd(wm);
+    }
+    aStatus.SetIncomplete();
   }
 
   if (!aStatus.IsComplete()) {
