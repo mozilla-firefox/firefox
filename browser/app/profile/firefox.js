@@ -2508,15 +2508,15 @@ pref("browser.smartwindow.autoTabGrouping.minCandidateTabs", 2);
 pref("browser.smartwindow.autoTabGrouping.maxCandidateTabs", 200);
 pref("browser.smartwindow.autoTabGrouping.minCohesion", "0.15");
 pref("browser.smartwindow.autoTabGrouping.timeoutMs", 8000);
-pref("browser.smartwindow.autoTabGrouping.supportedLocales", "en,fr");
+pref("browser.smartwindow.autoTabGrouping.supportedRegions", '[["*",["en-*","fr-*"]]]');
 pref("browser.smartwindow.autoTabGrouping.nonEnglishThresholdInt", 550);
 pref("browser.smartwindow.autoTabGrouping.logLevel", "Warn");
 
 // Smart Window: Smart Form Fill (bug 2055009).
 pref("browser.smartwindow.smartformfill.enabled", true);
 
-// Comma-separated ISO 3166-1 region codes where the feature is unavailable.
-pref("browser.smartwindow.smartformfill.disallowedRegions", "FR");
+// Markets Smart Form Fill is offered in, as RegionLocaleMap JSON
+pref("browser.smartwindow.smartformfill.supportedRegions", '[["*",["*"]],["!FR",["*"]]]');
 
 // How many fields a form needs before Smart Form Fill offers itself for it,
 // which keeps the feature away from the stray inputs a page uses for
@@ -2530,12 +2530,21 @@ pref("browser.smartwindow.smartformfill.maxPageContentLength", 10000);
 // How many open tabs Smart Form Fill considers as sources for a form.
 pref("browser.smartwindow.smartformfill.maxTabs", 30);
 
+// Markets Smart Pages are offered in, as RegionLocaleMap JSON. Every market on
+// Nightly. Setting the browser.smartwindow.aitab.enabled static pref to false
+// turns them off everywhere.
+#ifdef NIGHTLY_BUILD
+pref("browser.smartwindow.aitab.supportedRegions", '[["*",["*"]]]');
+#else
+pref("browser.smartwindow.aitab.supportedRegions", '[["US",["*"]],["CA",["en-*"]],["GB",["en-*"]]]');
+#endif
+pref("browser.smartwindow.aitab.components", "");
+
 #ifdef NIGHTLY_BUILD
 pref("browser.smartwindow.aitab.menus", true);
 #else
 pref("browser.smartwindow.aitab.menus", false);
 #endif
-pref("browser.smartwindow.aitab.components", "");
 
 // Off until the model's use of manage_tabs' include_chat_tab is evaluated.
 pref("browser.smartwindow.manageTabs.includeChatTab", false);

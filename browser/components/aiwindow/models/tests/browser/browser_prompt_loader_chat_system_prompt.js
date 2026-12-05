@@ -218,6 +218,9 @@ add_task(async function test_buildChatSystemPrompt_gates_monitor_module() {
   });
 
   Region._setHomeRegion("US", false);
+  await SpecialPowers.pushPrefEnv({
+    set: [["browser.smartwindow.agent.supportedRegions", '[["US",["*"]]]']],
+  });
   await SpecialPowers.pushPrefEnv({ set: [[AGENT_PREF, true]] });
   let { prompt } = await buildChatSystemPrompt(CHAT_MODEL);
   Assert.ok(
@@ -241,5 +244,6 @@ add_task(async function test_buildChatSystemPrompt_gates_monitor_module() {
     !prompt.includes(MONITOR_MARKER),
     "monitor module is left out in a region without monitors"
   );
+  await SpecialPowers.popPrefEnv();
   await SpecialPowers.popPrefEnv();
 });

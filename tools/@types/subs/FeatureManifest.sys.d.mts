@@ -7041,14 +7041,6 @@ export const FeatureManifest: {
                 };
                 description: string;
             };
-            supportedLocales: {
-                type: string;
-                setPref: {
-                    branch: string;
-                    pref: string;
-                };
-                description: string;
-            };
             thresholdInt: {
                 type: string;
                 setPref: {

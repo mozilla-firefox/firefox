@@ -1103,6 +1103,14 @@ const TargetingGetters = {
     return !!lazy.AIWindow?.hasActiveAIWindows?.();
   },
   get isAutoTabGroupingAvailable() {
+    // Reading the home region would start region detection, which makes a
+    // network request that background tasks must not make.
+    let bts = Cc["@mozilla.org/backgroundtasks;1"]?.getService(
+      Ci.nsIBackgroundTasks
+    );
+    if (bts?.isBackgroundTaskMode) {
+      return false;
+    }
     return !!lazy.AutoTabGroupingSuggestions?.isAvailable;
   },
   get hasAccessedFxAPanel() {

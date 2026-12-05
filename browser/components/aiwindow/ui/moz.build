@@ -93,6 +93,7 @@ MOZ_SRC_FILES += [
     "modules/SmartFormFillSources.sys.mjs",
     "modules/SmartFormFillTelemetry.sys.mjs",
     "modules/SmartFormFillUtils.sys.mjs",
+    "modules/SmartWindowAvailability.sys.mjs",
     "modules/SmartWindowTelemetry.sys.mjs",
     "modules/SQLiteStoreBase.sys.mjs",
     "modules/TabManagementService.sys.mjs",

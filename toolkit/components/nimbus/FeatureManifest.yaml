@@ -6703,14 +6703,6 @@ autoTabGrouping:
         pref: browser.smartwindow.autoTabGrouping.preloadModels
       description: >-
         Whether to preload the clustering/labeling ML models ahead of use.
-    supportedLocales:
-      type: string
-      setPref:
-        branch: default
-        pref: browser.smartwindow.autoTabGrouping.supportedLocales
-      description: >-
-        Comma-separated languages Auto Tab Grouping is offered in, matched
-        against the app locale by language ("en,fr" allows en-US and fr).
     thresholdInt:
       type: int
       setPref:

@@ -28,6 +28,8 @@ const lazy = XPCOMUtils.declareLazy({
   renderPrompt: "moz-src:///browser/components/aiwindow/models/Utils.sys.mjs",
   sanitizeUntrustedContent:
     "moz-src:///browser/components/aiwindow/models/ChatUtils.sys.mjs",
+  SmartWindowAvailability:
+    "moz-src:///browser/components/aiwindow/ui/modules/SmartWindowAvailability.sys.mjs",
   mlUtils: { service: "@mozilla.org/ml-utils;1", iid: Ci.nsIMLUtils },
   console: () =>
     console.createInstance({
@@ -50,14 +52,6 @@ const lazy = XPCOMUtils.declareLazy({
   minCohesion: {
     pref: "browser.smartwindow.autoTabGrouping.minCohesion",
     transform: value => parseFloat(value),
-  },
-  supportedLocales: {
-    pref: "browser.smartwindow.autoTabGrouping.supportedLocales",
-    transform: value =>
-      value
-        .split(",")
-        .map(locale => locale.trim().toLowerCase())
-        .filter(Boolean),
   },
   // Clustering cutoff, in thousandths (650 => 0.65). Nimbus can change these after
   // the manager is built, so they are re-applied whenever they change.
@@ -130,25 +124,8 @@ export const AutoTabGroupingSuggestions = {
   get isAvailable() {
     return (
       Services.prefs.getBoolPref("browser.ml.enable", false) &&
-      Services.prefs.getBoolPref(
-        "browser.smartwindow.autoTabGrouping.enabled",
-        false
-      ) &&
-      this.isLocaleSupported &&
+      lazy.SmartWindowAvailability.isAvailable("autoTabGrouping") &&
       this.hasEnoughMemory
-    );
-  },
-
-  /**
-   * Whether the app locale is in supportedLocales, matched by language, so "fr"
-   * allows both fr and fr-CA.
-   *
-   * @returns {boolean}
-   */
-  get isLocaleSupported() {
-    const locale = Services.locale.appLocaleAsBCP47.toLowerCase();
-    return lazy.supportedLocales.some(
-      supported => locale === supported || locale.startsWith(`${supported}-`)
     );
   },
 

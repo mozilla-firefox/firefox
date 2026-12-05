@@ -24,14 +24,13 @@ const lazy = XPCOMUtils.declareLazy({
     "moz-src:///browser/components/aiwindow/ui/modules/SmartFormFillTelemetry.sys.mjs",
   getSourceTexts:
     "moz-src:///browser/components/aiwindow/ui/modules/SmartFormFillSources.sys.mjs",
+  SmartWindowAvailability:
+    "moz-src:///browser/components/aiwindow/ui/modules/SmartWindowAvailability.sys.mjs",
   console() {
     return console.createInstance({
       logModule: "SmartFormFillParent",
       maxLogLevelPref: "browser.smartwindow.smartformfill.logLevel",
     });
-  },
-  disallowedRegions: {
-    pref: "browser.smartwindow.smartformfill.disallowedRegions",
   },
 });
 
@@ -933,23 +932,7 @@ export class SmartFormFillParent extends JSWindowActorParent {
       return false;
     }
 
-    return !this.#destroyed && !this.#isDisallowedRegion();
-  }
-
-  /**
-   * Checks whether the user's home region is on the Smart Form Fill denylist.
-   * An unknown home region is treated as allowed.
-   *
-   * @returns {boolean}
-   */
-  #isDisallowedRegion() {
-    const homeRegion = lazy.Region.home?.toUpperCase();
-
-    return lazy.disallowedRegions
-      .split(",")
-      .map(region => region.trim().toUpperCase())
-      .filter(Boolean)
-      .includes(homeRegion);
+    return lazy.SmartWindowAvailability.isAvailable("smartformfill");
   }
 
   /**

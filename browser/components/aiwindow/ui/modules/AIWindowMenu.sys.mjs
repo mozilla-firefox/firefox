@@ -8,6 +8,8 @@ import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 
 const lazy = XPCOMUtils.declareLazy({
   BrowserUtils: "resource://gre/modules/BrowserUtils.sys.mjs",
+  SmartWindowAvailability:
+    "moz-src:///browser/components/aiwindow/ui/modules/SmartWindowAvailability.sys.mjs",
 });
 
 const MAX_RECENT_CHATS = 4;
@@ -19,7 +21,7 @@ export class AIWindowMenu {
   static canShowAITabMenu(win, uris) {
     return (
       Services.prefs.getBoolPref("browser.smartwindow.aitab.menus", false) &&
-      Services.prefs.getBoolPref("browser.smartwindow.aitab.enabled", false) &&
+      lazy.SmartWindowAvailability.isAvailable("aitab") &&
       AIWindow.isAIWindowActiveAndEnabled(win) &&
       uris.some(uri => uri.schemeIs("http") || uri.schemeIs("https"))
     );
