@@ -170,9 +170,9 @@ android-fullstack:
         - "^test-android !shippable !headless 'em-14 'wdspec"
         - "^test-android !shippable       !cf !iso            'em-14 'web-platform-tests-crashtest 'debug"
         - "^test-android !shippable       !cf !iso       !swr 'em-14 'web-platform-tests-crashtest"
-        - "^test-android !shippable !back !cf !iso !ship !swr 'em-14 'web-platform-tests-nofis"
-        - "^test-android !shippable !back !cf !iso            'em-14 'web-platform-tests-reftest 'nofis 'debug"
-        - "^test-android !shippable !back !cf !iso       !swr 'em-14 'web-platform-tests-reftest 'nofis"
+        - "^test-android !shippable !back !cf !iso !ship !swr 'em-14 'web-platform-tests !reftest !wdspec !crashtest !eme !webcodecs !webrtc !async !csp-next !ioi !pb"
+        - "^test-android !shippable !back !cf !iso            'em-14 'web-platform-tests-reftest 'debug"
+        - "^test-android !shippable !back !cf !iso       !swr 'em-14 'web-platform-tests-reftest"
         # XPCShell
         - "^test-android !shippable !iso 'em-14 'xpcshell"
 
@@ -196,9 +196,9 @@ android-geckoview:
         - "^test-android !shippable !headless 'em-14 'wdspec"
         - "^test-android !shippable       !cf !iso            'em-14 'web-platform-tests-crashtest 'debug"
         - "^test-android !shippable       !cf !iso       !swr 'em-14 'web-platform-tests-crashtest"
-        - "^test-android !shippable !back !cf !iso !ship !swr 'em-14 'web-platform-tests-nofis"
-        - "^test-android !shippable !back !cf !iso            'em-14 'web-platform-tests-reftest 'nofis 'debug"
-        - "^test-android !shippable !back !cf !iso       !swr 'em-14 'web-platform-tests-reftest 'nofis"
+        - "^test-android !shippable !back !cf !iso !ship !swr 'em-14 'web-platform-tests !reftest !wdspec !crashtest !eme !webcodecs !webrtc !async !csp-next !ioi !pb"
+        - "^test-android !shippable !back !cf !iso            'em-14 'web-platform-tests-reftest 'debug"
+        - "^test-android !shippable !back !cf !iso       !swr 'em-14 'web-platform-tests-reftest"
         # XPCShell
         - "^test-android !shippable !iso 'em-14 'xpcshell"
 
@@ -341,7 +341,7 @@ freetype:
     query:
         - "'build-android !sym !docs !appservices !fenix"
         - "'geckoview-reftest | 'geckoview-crashtest !swr !lite !shippable !ccov !ioi"
-        - "'geckoview-web-platform-tests-reftest-nofis | 'geckoview-web-platform-tests-crashtest-nofis !swr !lite !shippable !ccov !-cf"
+        - "'geckoview-web-platform-tests-reftest | 'geckoview-web-platform-tests-crashtest !swr !lite !shippable !ccov !-cf !iso !back"
 
 geckodriver:
     selector: fuzzy
