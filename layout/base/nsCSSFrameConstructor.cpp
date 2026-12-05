@@ -37,6 +37,7 @@
 #include "mozilla/StaticPrefs_browser.h"
 #include "mozilla/StaticPrefs_layout.h"
 #include "mozilla/StaticPrefs_mathml.h"
+#include "mozilla/StaticPrefs_svg.h"
 #include "mozilla/dom/BindContext.h"
 #include "mozilla/dom/BrowsingContext.h"
 #include "mozilla/dom/CharacterData.h"
@@ -74,6 +75,7 @@
 #include "nsIFrameInlines.h"
 #include "nsIObjectLoadingContent.h"
 #include "nsIPopupContainer.h"
+#include "nsIPrincipal.h"
 #include "nsIScriptError.h"
 #include "nsImageFrame.h"
 #include "nsInlineFrame.h"
@@ -4688,6 +4690,13 @@ nsCSSFrameConstructor::FindSVGData(const Element& aElement,
         tag == nsGkAtoms::view) {
       return &sSuppressData;
     }
+  }
+
+  if (tag == nsGkAtoms::foreignObject && XRE_IsParentProcess() &&
+      !StaticPrefs::svg_foreignObject_parent_process_enabled()) {
+    MOZ_ASSERT(!aElement.NodePrincipal()->IsSystemPrincipal(),
+               "Don't use foreignObject in the parent process, it won't work");
+    return &sSuppressData;
   }
 
   // XXXbz should this really be based on the tag of the parent frame's content?
