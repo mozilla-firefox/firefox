@@ -56,26 +56,6 @@
 #endif
 
 #ifdef FFI_MIPS_N32
-/* The code below takes FFI_TYPE_LONGDOUBLE to be the 128-bit long
-   double, which occupies two doublewords.  Not every host that has the
-   type code has that type: on FreeBSD long double is a plain double,
-   and is passed and returned like one.  */
-static int
-n32_fp_type (const ffi_type *t)
-{
-  if (t->type == FFI_TYPE_LONGDOUBLE && t->size == sizeof (double))
-    return FFI_TYPE_DOUBLE;
-  return t->type;
-}
-
-/* Whether CIF returns a _Complex long double, which goes in memory.  */
-static int
-n32_complex_ld_return (const ffi_cif *cif)
-{
-  return (cif->rtype->type == FFI_TYPE_COMPLEX
-	  && n32_fp_type (cif->rtype->elements[0]) == FFI_TYPE_LONGDOUBLE);
-}
-
 #define FIX_ARGP \
 FFI_ASSERT(argp <= &stack[bytes]); \
 if (argp == &stack[bytes]) \
@@ -85,20 +65,6 @@ if (argp == &stack[bytes]) \
 }
 #else
 #define FIX_ARGP 
-#endif
-
-/* The offset of ARGP in the argument list.  On N32/N64, when there are
-   more than eight slots, ffi_prep_args puts the eight register slots at
-   the end of STACK and the stack slots at its start.  */
-#ifdef FFI_MIPS_N32
-#define ARG_OFFSET(p) \
-  (bytes > 8 * (int) sizeof(ffi_arg) \
-   ? ((p) >= &stack[bytes - 8 * sizeof(ffi_arg)] \
-      ? (size_t) ((p) - &stack[bytes - 8 * sizeof(ffi_arg)]) \
-      : (size_t) ((p) - stack) + 8 * sizeof(ffi_arg)) \
-   : (size_t) ((p) - stack))
-#else
-#define ARG_OFFSET(p) ((size_t) ((p) - stack))
 #endif
 
 
@@ -123,10 +89,23 @@ static void ffi_prep_args(char *stack,
   /* If more than 8 double words are used, the remainder go
      on the stack. We reorder stuff on the stack here to 
      support this easily. */
-  if (bytes > 8 * sizeof(ffi_arg))
-    argp = &stack[bytes - (8 * sizeof(ffi_arg))];
+  /* if ret is _Complex long double, args reg shift2, and a0 should holds pointer to rvalue */
+  if (ecif->cif->rtype->type == FFI_TYPE_COMPLEX && ecif->cif->rtype->elements[0]->type == FFI_TYPE_LONGDOUBLE)
+    {
+      if (bytes + 16 > 8 * sizeof(ffi_arg))
+        argp = &stack[bytes - (8 * sizeof(ffi_arg))];
+      else
+        argp = stack;
+      * (unsigned long *) argp = (unsigned long) ecif->rvalue;
+      argp += 16;
+    }
   else
-    argp = stack;
+    {
+      if (bytes > 8 * sizeof(ffi_arg))
+        argp = &stack[bytes - (8 * sizeof(ffi_arg))];
+      else
+        argp = stack;
+    }
 #else
   argp = stack;
 #endif
@@ -134,9 +113,7 @@ static void ffi_prep_args(char *stack,
   argp_f = argp;
 
 #ifdef FFI_MIPS_N32
-  /* A _Complex long double result is returned in memory, through a hidden
-     first argument, like a large struct.  */
-  if (ecif->cif->rstruct_flag != 0 || n32_complex_ld_return (ecif->cif))
+  if ( ecif->cif->rstruct_flag != 0 )
 #else
   if ( ecif->cif->rtype->type == FFI_TYPE_STRUCT )
 #endif  
@@ -157,23 +134,12 @@ static void ffi_prep_args(char *stack,
       a = (*p_arg)->alignment;
       if (a < sizeof(ffi_arg))
         a = sizeof(ffi_arg);
-      /* No argument is passed at more than two-slot alignment, and the
-	 argument area is only that aligned.  */
-      if (a > 2 * sizeof(ffi_arg))
-        a = 2 * sizeof(ffi_arg);
-
-      /* Align the argument's offset in the argument list, as the
-	 compiler does, not its address: on N32/N64 the register part is
-	 moved to the end of the area, so the two need not agree.  */
-      {
-	size_t off = ARG_OFFSET (argp);
-
-	if ((a - 1) & off)
-	  {
-	    argp += FFI_ALIGN(off, a) - off;
-	    FIX_ARGP;
-	  }
-      }
+      
+      if ((a - 1) & (unsigned long) argp)
+	{
+	  argp = (char *) FFI_ALIGN(argp, a);
+	  FIX_ARGP;
+	}
 
       z = (*p_arg)->size;
       if (z <= sizeof(ffi_arg))
@@ -240,12 +206,9 @@ static void ffi_prep_args(char *stack,
 		/* expand from 4+4 to 8+8 if pass with fpr reg */
 		/* argp will wind back to stack when we process all of reg args */
 		/* all var_args passed with gpr, should be expand */
-		/* if only one reg slot is left, gcc passes it in that gpr
-		   like a struct of two floats, so don't expand it */
 	        if(!soft_float
 		    && (*p_arg)->elements[0]->type == FFI_TYPE_FLOAT
 		    && argp>=argp_f
-		    && argp + 2 * z <= &stack[bytes]
 		    && i < ecif->cif->mips_nfixedargs)
 		  {
 		    *(float *) argp = *(float *)(* p_argv);
@@ -399,24 +362,15 @@ calc_n32_return_struct_flags(int soft_float, ffi_type *arg)
     }
   else
     {
-      int type = n32_fp_type (e);
-
-      /* GCC returns a struct of one 128-bit long double in $f0 and $f1
-	 (in v0 and v1 with soft float, like any 16-byte struct), not in
-	 $f0 and $f2 as it does a plain long double.  */
-      if (type == FFI_TYPE_LONGDOUBLE && !arg->elements[1] && !soft_float)
-	return FFI_TYPE_LONGDOUBLE;
-
-      if (type != FFI_TYPE_DOUBLE && type != FFI_TYPE_FLOAT)
+      if (e->type != FFI_TYPE_DOUBLE && e->type != FFI_TYPE_FLOAT)
 	return small;
 
-      flags = type;
+      flags = e->type;
 
       if (arg->elements[1])
 	{
 	  e = arg->elements[1];
-	  type = n32_fp_type (e);
-	  if (type != FFI_TYPE_DOUBLE && type != FFI_TYPE_FLOAT)
+	  if (e->type != FFI_TYPE_DOUBLE && e->type != FFI_TYPE_FLOAT)
 	    return small;
 
 	  if (arg->elements[2])
@@ -426,7 +380,7 @@ calc_n32_return_struct_flags(int soft_float, ffi_type *arg)
 	      return small;
 	    }
 
-	  flags += type << FFI_FLAG_BITS;
+	  flags += e->type << FFI_FLAG_BITS;
 	}
     }
 
@@ -584,34 +538,16 @@ static ffi_status ffi_prep_cif_machdep_int(ffi_cif *cif, unsigned nfixedargs)
     else
       cif->rstruct_flag = 0;
 
-    if (n32_complex_ld_return (cif))
-      {
-	/* The result goes in memory, through a hidden first argument, but
-	   ffi_prep_cif did not leave a slot for it.  Lay the arguments out
-	   again after one.  */
-	unsigned i, bytes = FFI_SIZEOF_ARG;
-
-	for (i = 0; i < cif->nargs; i++)
-	  {
-	    bytes = FFI_ALIGN (bytes, cif->arg_types[i]->alignment);
-	    bytes += FFI_ALIGN (cif->arg_types[i]->size, FFI_SIZEOF_ARG);
-	  }
-	cif->bytes = bytes;
-
-	arg_reg = 1;
-	count = (cif->nargs < 7) ? cif->nargs : 7;
-      }
-
     while (count-- > 0 && arg_reg < 8)
       {
 	ffi_type *t = cif->arg_types[index];
 
-	switch (n32_fp_type (t))
+	switch (t->type)
 	  {
 	  case FFI_TYPE_FLOAT:
 	  case FFI_TYPE_DOUBLE:
 	    if (!soft_float && index < nfixedargs)
-              cif->flags += n32_fp_type (t) << (arg_reg * FFI_FLAG_BITS);
+              cif->flags += t->type << (arg_reg * FFI_FLAG_BITS);
 	    arg_reg++;
 	    break;
           case FFI_TYPE_LONGDOUBLE:
@@ -624,9 +560,6 @@ static ffi_status ffi_prep_cif_machdep_int(ffi_cif *cif, unsigned nfixedargs)
 	      }
 	    else
 	      {
-		/* Alignment may have moved it past the last register.  */
-		if (arg_reg >= 8)
-		  continue;
 		cif->flags +=
 		  (FFI_TYPE_DOUBLE << (arg_reg * FFI_FLAG_BITS));
 		arg_reg++;
@@ -639,7 +572,7 @@ static ffi_status ffi_prep_cif_machdep_int(ffi_cif *cif, unsigned nfixedargs)
             break;
 
 	  case FFI_TYPE_COMPLEX:
-	    switch (n32_fp_type (t->elements[0]))
+	    switch (t->elements[0]->type)
 	      {
 	      case FFI_TYPE_LONGDOUBLE:
 		arg_reg = FFI_ALIGN(arg_reg, 2);
@@ -649,8 +582,6 @@ static ffi_status ffi_prep_cif_machdep_int(ffi_cif *cif, unsigned nfixedargs)
 		  }
 		else
 		  {
-		    if (arg_reg >= 8)
-		        continue;
 		    cif->flags +=
 		      (FFI_TYPE_DOUBLE << (arg_reg * FFI_FLAG_BITS));
 		    arg_reg++;
@@ -667,6 +598,8 @@ static ffi_status ffi_prep_cif_machdep_int(ffi_cif *cif, unsigned nfixedargs)
 		// one fpr can only holds one arg even it is single
 		cif->bytes += 16;
 		/* passthrough */
+	      case FFI_TYPE_SINT32:
+	      case FFI_TYPE_UINT32:
 	      case FFI_TYPE_DOUBLE:
 		if (soft_float || index >= nfixedargs)
 		  {
@@ -686,9 +619,7 @@ static ffi_status ffi_prep_cif_machdep_int(ffi_cif *cif, unsigned nfixedargs)
 		  }
 		break;
 	      default:
-		/* Integer complex values are passed in GPRs like a
-		   struct, in as many slots as ffi_prep_args uses.  */
-		arg_reg += FFI_ALIGN(t->size, FFI_SIZEOF_ARG) / FFI_SIZEOF_ARG;
+		arg_reg += 2;
 		break;
 	      }
 	    break;
@@ -708,7 +639,7 @@ static ffi_status ffi_prep_cif_machdep_int(ffi_cif *cif, unsigned nfixedargs)
       }
 
   /* Set the return type flag */
-    switch (n32_fp_type (cif->rtype))
+    switch (cif->rtype->type)
       {
       case FFI_TYPE_STRUCT:
 	{
@@ -750,7 +681,7 @@ static ffi_status ffi_prep_cif_machdep_int(ffi_cif *cif, unsigned nfixedargs)
 	if (soft_float)
 	  cif->flags += FFI_TYPE_UINT64 << (FFI_FLAG_BITS * 8);
 	else
-	  cif->flags += n32_fp_type (cif->rtype) << (FFI_FLAG_BITS * 8);
+	  cif->flags += cif->rtype->type << (FFI_FLAG_BITS * 8);
 	break;
 
       case FFI_TYPE_LONGDOUBLE:
@@ -772,7 +703,7 @@ static ffi_status ffi_prep_cif_machdep_int(ffi_cif *cif, unsigned nfixedargs)
 	break;
       case FFI_TYPE_COMPLEX:
 	{
-	  int type = n32_fp_type (cif->rtype->elements[0]);
+	  int type = cif->rtype->elements[0]->type;
 
 	  cif->flags += (FFI_TYPE_COMPLEX << (FFI_FLAG_BITS * 8));
 	  if (soft_float || (type != FFI_TYPE_FLOAT && type != FFI_TYPE_DOUBLE && type != FFI_TYPE_LONGDOUBLE))
@@ -1044,9 +975,7 @@ ffi_prep_closure_loc (ffi_closure *closure,
  * registers have been saved, if any.
  *
  * RVALUE is the location where the function return value will be
- * stored; it has room for 16 bytes, so that a complex value returned
- * in up to four GPRs or in $f0/$f2 fits.  CLOSURE is the prepared
- * closure to invoke.
+ * stored. CLOSURE is the prepared closure to invoke.
  *
  * This function should only be called from assembly, which is in
  * turn called from a trampoline.
@@ -1079,13 +1008,27 @@ ffi_closure_mips_inner_O32 (ffi_cif *cif,
       argn = 1;
       seen_int = 1;
     }
+  if (cif->rtype->type == FFI_TYPE_COMPLEX
+      && (cif->rtype->elements[0]->type == FFI_TYPE_FLOAT
+          || cif->rtype->elements[0]->type == FFI_TYPE_DOUBLE
+          || cif->rtype->elements[0]->type == FFI_TYPE_LONGDOUBLE))
+    {
+      rvalue = fpr;
+    }
+  /* With soft float, complex values are returned in up to four GPRs,
+     which does not fit into the space for v0 and v1.  ffi_closure_O32
+     does not use the space for the FP argument registers in that case,
+     so return the value there.  */
+  if (cif->abi == FFI_O32_SOFT_FLOAT && cif->rtype->type == FFI_TYPE_COMPLEX)
+    rvalue = fpr;
+
   i = 0;
   avn = cif->nargs;
   arg_types = cif->arg_types;
 
   while (i < avn)
     {
-      if (arg_types[i]->alignment > sizeof(ffi_arg) && (argn & 0x1))
+      if (arg_types[i]->alignment == 8 && (argn & 0x1))
         argn++;
       if (i < 2 && !seen_int &&
 	  (arg_types[i]->type == FFI_TYPE_FLOAT ||
@@ -1254,10 +1197,8 @@ ffi_closure_mips_inner_N32 (ffi_cif *cif,
 #endif
       argn = 1;
     }
-  /* The address for a _Complex long double result is in the first slot,
-     but ffi_closure_N32 copies the result there itself.  */
-  if (n32_complex_ld_return (cif))
-    argn = 1;
+  if (cif->rtype->type == FFI_TYPE_COMPLEX && cif->rtype->elements[0]->type == FFI_TYPE_LONGDOUBLE)
+    argn = 2;
 
   i = 0;
   avn = cif->nargs;
@@ -1282,57 +1223,28 @@ ffi_closure_mips_inner_N32 (ffi_cif *cif,
 #endif
             avaluep[i] = (char *) argp;
         }
-      else if (arg_types[i]->type == FFI_TYPE_COMPLEX
-	       && n32_fp_type (arg_types[i]->elements[0]) == FFI_TYPE_DOUBLE)
+      else if (arg_types[i]->type == FFI_TYPE_COMPLEX && arg_types[i]->elements[0]->type == FFI_TYPE_DOUBLE)
         {
-          /* with only one reg slot left it was passed in that gpr and on
-             the stack, which follows the saved gprs */
-          argp = (argn >= 7 || i >= cif->mips_nfixedargs || soft_float) ? ar + argn : fpr + argn;
+          argp = (argn >= 8 || i >= cif->mips_nfixedargs || soft_float) ? ar + argn : fpr + argn;
           avaluep[i] = (char *) argp;
         }
-      else if (arg_types[i]->type == FFI_TYPE_COMPLEX
-	       && n32_fp_type (arg_types[i]->elements[0]) == FFI_TYPE_LONGDOUBLE)
+      else if (arg_types[i]->type == FFI_TYPE_COMPLEX && arg_types[i]->elements[0]->type == FFI_TYPE_LONGDOUBLE)
         {
 	  /* align long double */
 	  argn += ((argn & 0x1)? 1 : 0);
-          if (argn == 6 && i < cif->mips_nfixedargs && !soft_float)
-            {
-              /* Only the real part fits in the last FP register pair; the
-                 imaginary part is on the stack, which follows the saved
-                 gprs.  Put the two halves back together.  */
-              char *z = alloca (arg_types[i]->size);
-              memcpy (z, fpr + 6, 2 * sizeof (ffi_arg));
-              memcpy (z + 2 * sizeof (ffi_arg), ar + 8, 2 * sizeof (ffi_arg));
-              avaluep[i] = z;
-            }
-          else
-            {
-              argp = (argn >= 8 || i >= cif->mips_nfixedargs || soft_float) ? ar + argn : fpr + argn;
-              avaluep[i] = (char *) argp;
-            }
+          argp = (argn >= 8 || i >= cif->mips_nfixedargs || soft_float) ? ar + argn : fpr + argn;
+          avaluep[i] = (char *) argp;
         }
       else if (arg_types[i]->type == FFI_TYPE_COMPLEX && arg_types[i]->elements[0]->type == FFI_TYPE_FLOAT)
         {
-          /* with only one reg slot left it was passed in that gpr */
-          if (argn >= 7 || i >= cif->mips_nfixedargs || soft_float)
+          if (argn >= 8 || i >= cif->mips_nfixedargs || soft_float)
 	     argp = ar + argn;
 	  else
 	    {
 	      argp = fpr + argn;
 	      /* the normal args for function holds 8bytes, while here we convert it to ptr */
 	      uint32_t *tmp = (uint32_t *)argp;
-	      /* Each part was saved with s.d, which leaves a single-precision
-	         value in the low half of its 8-byte slot: the first word on
-	         little-endian, the second on big-endian.  */
-#if defined(__MIPSEB__) || defined(_MIPSEB)
-	      tmp[0] = tmp[1];
-	      tmp[1] = tmp[3];
-#else
 	      tmp[1] = tmp[2];
-#endif
-	      /* The two parts took two argument slots, not the one that
-		 the size of the value accounts for below.  */
-	      argn++;
 	    }
           avaluep[i] = (char *) argp;
         }
@@ -1341,7 +1253,7 @@ ffi_closure_mips_inner_N32 (ffi_cif *cif,
           unsigned type = arg_types[i]->type;
 
           if (arg_types[i]->alignment > sizeof(ffi_arg))
-            argn = FFI_ALIGN(argn, 2);
+            argn = FFI_ALIGN(argn, arg_types[i]->alignment / sizeof(ffi_arg));
 
           argp = ar + argn;
 
@@ -1391,11 +1303,6 @@ ffi_closure_mips_inner_N32 (ffi_cif *cif,
                   /* Allocate space for the struct as at least part of
                      it was passed in registers.  */
                   avaluep[i] = alloca(arg_types[i]->size);
-                  /* Start from the GPR save area, which continues into
-                     the caller's stack arguments, so that the padding
-                     holds what the caller passed; the members, doubles
-                     from FPRs included, are copied below.  */
-                  memcpy(avaluep[i], argp, arg_types[i]->size);
                   copy_struct_N32(avaluep[i], 0, cif->abi, arg_types[i],
                                   argn, 0, ar, fpr, i >= cif->mips_nfixedargs || soft_float);
 
@@ -1435,17 +1342,6 @@ ffi_closure_mips_inner_N32 (ffi_cif *cif,
       memmove ((char *) rvalue + 8 - size, rvalue, size);
       memset (rvalue, 0, 8 - size);
     }
-#else
-  /* A 4-byte struct or complex value comes back in v0, which
-     ffi_closure_N32 loads as a whole ffi_arg.  GCC treats such a value
-     as a 32-bit integer (e.g. extracting a field with sra), and 32-bit
-     operations require their operand sign-extended to 64 bits, so do
-     that here instead of leaving the upper half stale.  */
-  if (!cif->rstruct_flag
-      && (cif->rtype->type == FFI_TYPE_STRUCT
-	  || cif->rtype->type == FFI_TYPE_COMPLEX)
-      && cif->rtype->size == 4)
-    *(ffi_arg *) rvalue = (SINT32) *(UINT32 *) rvalue;
 #endif
 
   return cif->flags >> (FFI_FLAG_BITS * 8);

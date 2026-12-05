@@ -168,13 +168,6 @@ hfa_flatten (const ffi_type *ty, int *kind)
           if (n < 0)
             return -1;
           total += n;
-          /* An HFA or HVA has at most 4 members, and every member seen
-             so far has at least one.  Stop here: the caller refuses any
-             count above 4, and walking on would take time exponential
-             in the nesting depth for a type whose nested aggregates
-             list the same member more than once.  */
-          if (total > 4)
-            return total;
         }
       return total == 0 ? -1 : total;
 
@@ -288,12 +281,10 @@ allocate_to_stack (struct arg_state *state, void *stack,
   size_t nsaa = state->nsaa;
 
   /* Round up the NSAA to the larger of 8 or the natural
-     alignment of the argument's type.  Darwin packs fixed arguments to
-     their natural alignment; variadic ones take pointer-sized slots
-     (8 bytes on arm64, 4 on arm64_32).  */
+     alignment of the argument's type.  */
 #if defined (__APPLE__)
-  if (state->allocating_variadic && alignment < sizeof (void *))
-    alignment = sizeof (void *);
+  if (state->allocating_variadic && alignment < 8)
+    alignment = 8;
 #else
   if (alignment < 8)
     alignment = 8;
@@ -333,16 +324,13 @@ static void *
 allocate_and_copy_struct_to_stack (struct arg_state *state, void *stack,
 				   size_t alignment, size_t size, void *value)
 {
-  char *dest = (char *) stack + state->next_struct_area - size;
+  size_t dest = state->next_struct_area - size;
 
-  /* Round down to the natural alignment of the value.  Round the address,
-     not the offset: the slab is only 16-byte aligned, and the callee may
-     rely on the full alignment of the copy.  ffi_prep_cif_machdep reserves
-     what this can skip for alignments above 16.  */
-  dest = (char *) FFI_ALIGN_DOWN (dest, alignment);
-  state->next_struct_area = (size_t) (dest - (char *) stack);
+  /* Round down to the natural alignment of the value.  */
+  dest = FFI_ALIGN_DOWN (dest, alignment);
+  state->next_struct_area = dest;
 
-  return memcpy (dest, value, size);
+  return memcpy ((char *) stack + dest, value, size);
 }
 
 static ffi_arg
@@ -672,31 +660,15 @@ ffi_prep_cif_machdep (ffi_cif *cif)
      NSAA, growing up).  The generic prep_cif accounting in cif->bytes
      only charges the payload copy, not that 8-byte pointer slot, so the
      two regions can collide and a later struct copy can overwrite an
-     already-spilled pointer with the copied payload bytes.  Nor does it
-     charge the alignment padding that only arises because the payload and
-     the pointer live in different regions: the 8-byte pointer slot can
-     leave the NSAA at an odd doubleword where the generic layout (which
-     placed the payload there instead) did not, so a following 16-byte
-     aligned stack argument (__int128, long double, ...) needs 8 bytes of
-     padding, and a 16-byte aligned payload copied below an odd-doubleword
-     next_struct_area needs another 8.  Reserve an extra 16 bytes per such
-     argument so the slab is always large enough for all of it.  */
+     already-spilled pointer with the copied payload bytes.  Reserve an
+     extra 8 bytes per such argument so the slab is always large enough
+     for both.  */
   for (i = 0, n = cif->nargs; i < n; i++)
     {
       ffi_type *ty = cif->arg_types[i];
       if (ty->size > 16 && !is_vfp_type (ty))
-	{
-	  bytes += 16;
-	  /* Rounding the copy's address down to an alignment above the
-	     slab's 16 can skip up to alignment - 1 more bytes.  */
-	  if (ty->alignment > 16)
-	    bytes += ty->alignment;
-	}
+	bytes += 8;
     }
-
-  /* cif->bytes is an unsigned int: refuse a total it cannot hold.  */
-  if (bytes > INT_MAX)
-    return FFI_BAD_TYPEDEF;
 
   /* Round the stack up to a multiple of the stack alignment requirement. */
   cif->bytes = (unsigned) FFI_ALIGN(bytes, 16);
@@ -723,31 +695,8 @@ ffi_status FFI_HIDDEN
 ffi_prep_cif_machdep_var(ffi_cif *cif, unsigned int nfixedargs, unsigned int ntotalargs)
 {
   ffi_status status = ffi_prep_cif_machdep (cif);
-  if (status != FFI_OK)
-    return status;
   cif->flags |= AARCH64_FLAG_VARARG;
-
-  /* A Windows variadic call passes HFAs and HVAs larger than 16 bytes
-     by invisible reference like any other composite (see ffi_call_int).
-     ffi_prep_cif_machdep only reserved the extra slab space for that
-     (pointer slot plus padding, see there) for non-HFA composites, so
-     charge it here for the HFAs and HVAs too.  */
-  if (cif->abi == FFI_WIN64)
-    {
-      size_t bytes = cif->bytes;
-      unsigned int i;
-
-      for (i = 0; i < cif->nargs; i++)
-	{
-	  ffi_type *ty = cif->arg_types[i];
-	  if (ty->size > 16 && is_vfp_type (ty))
-	    bytes += 16;
-	}
-      if (bytes > INT_MAX)
-	return FFI_BAD_TYPEDEF;
-      cif->bytes = (unsigned) FFI_ALIGN (bytes, 16);
-    }
-  return FFI_OK;
+  return status;
 }
 #endif /* __APPLE__ */
 
@@ -758,12 +707,7 @@ extern void ffi_call_SYSV (struct call_context *context, void *frame,
 /* Call a function with the provided arguments and capture the return
    value.
    n.b. ffi_call_SYSV will steal the alloca'd `stack` variable here for use
-   _as its own stack_ - so we need to compile this function without ASAN.
-   For the same reason MSVC's /RTCs stack checks must be off: the callee
-   can overwrite the alloca tracking data MSVC keeps below `context'.  */
-#if defined(_MSC_VER) && !defined(__clang__)
-#pragma runtime_checks("s", off)
-#endif
+   _as its own stack_ - so we need to compile this function without ASAN */
 FFI_ASAN_NO_SANITIZE
 static void
 ffi_call_int (ffi_cif *cif, void (*fn)(void), void *orig_rvalue,
@@ -804,11 +748,6 @@ ffi_call_int (ffi_cif *cif, void (*fn)(void), void *orig_rvalue,
   /* Allocate consecutive stack for everything we'll need.
      The frame uses 40 bytes for: lr, fp, rvalue, flags, sp */
   context = alloca (sizeof(struct call_context) + stack_bytes + 40 + rsize);
-  /* ffi_call_SYSV loads the argument registers from this image, and they
-     are also the result registers.  Clear it, so that registers which
-     carry no argument do not pass stale stack contents to the callee or
-     back into a struct result the callee only partly writes.  */
-  memset (context, 0, sizeof (struct call_context));
   stack = context + 1;
   frame = (void*)((uintptr_t)stack + (uintptr_t)stack_bytes);
   rvalue = (rsize ? (void*)((uintptr_t)frame + 40) : orig_rvalue);
@@ -875,25 +814,35 @@ ffi_call_int (ffi_cif *cif, void (*fn)(void), void *orig_rvalue,
 	case FFI_TYPE_VECTOR:
 	case FFI_TYPE_COMPLEX:
 	  {
-	    /* Windows variadic calls do not use the V registers and give
-	       HFAs and HVAs no special treatment: floating-point scalars
-	       and composites are passed like integer composites of the
-	       same size (by reference above 16 bytes, otherwise in X
-	       registers or on the stack).  */
-	    h = (cif->abi == FFI_WIN64 && isvariadic) ? 0 : is_vfp_type (ty);
+	    h = is_vfp_type (ty);
 	    if (h)
 	      {
-		int elems = 4 - (h & 3);
-		if (state.nsrn + elems <= N_V_ARG_REG)
-		  {
-		    dest = &context->v[state.nsrn];
-		    state.nsrn += elems;
-		    extend_hfa_type (dest, a, h);
-		    break;
-		  }
-		state.nsrn = N_V_ARG_REG;
-		dest = (char *)allocate_to_stack (&state, stack, ty->alignment, s)
-		       + (t == FFI_TYPE_FLOAT ? BE (sizeof (UINT64) - s) : 0);
+              int elems = 4 - (h & 3);
+              if (cif->abi == FFI_WIN64 && isvariadic)
+              {
+                if (state.ngrn + elems <= N_X_ARG_REG)
+                {
+                  dest = &context->x[state.ngrn];
+                  state.ngrn += elems;
+                  extend_hfa_type(dest, a, h);
+                  break;
+                }
+                state.nsrn = N_X_ARG_REG;
+                dest = allocate_to_stack(&state, stack, ty->alignment, s);
+              }
+              else
+              {
+                if (state.nsrn + elems <= N_V_ARG_REG)
+                {
+                  dest = &context->v[state.nsrn];
+                  state.nsrn += elems;
+                  extend_hfa_type (dest, a, h);
+                  break;
+                }
+                state.nsrn = N_V_ARG_REG;
+                dest = (char *)allocate_to_stack (&state, stack, ty->alignment, s)
+                       + (t == FFI_TYPE_FLOAT ? BE (sizeof (UINT64) - s) : 0);
+              }
 	      }
 	    else if (s > 16)
 	      {
@@ -960,10 +909,6 @@ ffi_call_int (ffi_cif *cif, void (*fn)(void), void *orig_rvalue,
   if (flags & AARCH64_RET_NEED_COPY)
     memcpy (orig_rvalue, rvalue, rtype_size);
 }
-
-#if defined(_MSC_VER) && !defined(__clang__)
-#pragma runtime_checks("s", restore)
-#endif
 
 void
 ffi_call (ffi_cif *cif, void (*fn) (void), void *rvalue, void **avalue)
@@ -1164,32 +1109,52 @@ ffi_closure_SYSV_inner (ffi_cif *cif,
 	case FFI_TYPE_STRUCT:
 	case FFI_TYPE_VECTOR:
 	case FFI_TYPE_COMPLEX:
-	  /* As in ffi_call_int: a Windows variadic call passes HFAs and
-	     HVAs like any other composite, never in the V registers.  */
-	  h = (cif->abi == FFI_WIN64 && isvariadic) ? 0 : is_vfp_type (ty);
+	  h = is_vfp_type (ty);
 	  if (h)
 	    {
 	      n = 4 - (h & 3);
-	      if (state.nsrn + n <= N_V_ARG_REG)
-		{
-		  void *reg = &context->v[state.nsrn];
-		  state.nsrn += (unsigned int)n;
+              if (cif->abi == FFI_WIN64 && isvariadic)
+                {
+                  if (state.ngrn + n <= N_X_ARG_REG)
+                    {
+                      void *reg = &context->x[state.ngrn];
+                      state.ngrn += (unsigned int)n;
 
-		  /* The homogeneous elements are passed in individual
-		     registers, so the structure is not a contiguous
-		     sequence of bytes in the saved register context.
-		     We don't need the original register contents, so
-		     reformat the structure into the same memory.  */
-		  avalue[i] = compress_hfa_type (reg, reg, h);
-		}
-	      else
-		{
-		  state.nsrn = N_V_ARG_REG;
-		  avalue[i] = (char *)allocate_to_stack (&state, stack,
-							 ty->alignment, s)
-			      + (t == FFI_TYPE_FLOAT ? BE (sizeof (UINT64) - s) : 0);
-		}
-	    }
+                      /* Eeek! We need a pointer to the structure, however the
+                       homogeneous float elements are being passed in individual
+                       registers, therefore for float and double the structure
+                       is not represented as a contiguous sequence of bytes in
+                       our saved register context.  We don't need the original
+                       contents of the register storage, so we reformat the
+                       structure into the same memory.  */
+                      avalue[i] = compress_hfa_type(reg, reg, h);
+                    }
+                  else
+                    {
+                      state.ngrn = N_X_ARG_REG;
+                      state.nsrn = N_V_ARG_REG;
+                      avalue[i] = (char *)allocate_to_stack (&state, stack,
+                                                             ty->alignment, s)
+                                  + (t == FFI_TYPE_FLOAT ? BE (sizeof (UINT64) - s) : 0);
+                    }
+                }
+              else
+                {
+                  if (state.nsrn + n <= N_V_ARG_REG)
+                    {
+                      void *reg = &context->v[state.nsrn];
+                      state.nsrn += (unsigned int)n;
+                      avalue[i] = compress_hfa_type(reg, reg, h);
+                    }
+                  else
+                    {
+                      state.nsrn = N_V_ARG_REG;
+                      avalue[i] = (char *)allocate_to_stack (&state, stack,
+                                                             ty->alignment, s)
+                                  + (t == FFI_TYPE_FLOAT ? BE (sizeof (UINT64) - s) : 0);
+                    }
+                }
+            }
           else if (s > 16)
             {
               /* Replace Composite type of size greater than 16 with a

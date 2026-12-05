@@ -123,14 +123,9 @@ void ffi_call(ffi_cif *cif, void (*fn)(void), void *rvalue, void **avalue)
   ffi_type **arg;
   void **avalue_copy = NULL;
 
-  /* Calculate size to allocate on stack.  This must count the same way
-     ffi_prep_args does: the hidden struct return pointer comes first, and
-     an 8 byte argument that would be split between r8 and the stack is
-     preceded by a padding word.  */
+  /* Calculate size to allocate on stack */
 
-  size = (cif->rtype->type == FFI_TYPE_STRUCT) ? 4 : 0;
-
-  for(i = 0, arg = cif->arg_types; i < cif->nargs; i++, arg++)
+  for(i = 0, arg = cif->arg_types, size=0; i < cif->nargs; i++, arg++)
     {
       if ((*arg)->type == FFI_TYPE_STRUCT)
         size += 4;
@@ -138,11 +133,7 @@ void ffi_call(ffi_cif *cif, void (*fn)(void), void *rvalue, void **avalue)
       if ((*arg)->size <= 4)
         size += 4;
       else
-        {
-          if (size == 20) /* never split arguments */
-            size += 4;
-          size += 8;
-        }
+        size += 8;
 
       /* If we have any large structure arguments, make a copy so we are passing
          by value.  The pointer array is cloned first: the caller owns
@@ -169,6 +160,10 @@ void ffi_call(ffi_cif *cif, void (*fn)(void), void *rvalue, void **avalue)
   /* for variadic functions more space is needed on the stack */
   if (cif->nargs != cif->nfixedargs)
     size += 24;
+
+  if (cif->rtype->type == FFI_TYPE_STRUCT)
+    size += 4;
+
 
   extended_cif ecif;
   ecif.cif = cif;

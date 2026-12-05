@@ -72,7 +72,7 @@ typedef struct call_builder
   int used_float;
   size_t *used_stack;	    /* Stack pointer.  */
   size_t *stack;	    /* Place for arguments pass by reference.  */
-  size_t struct_area_used;  /* Number of bytes used in the place above.  */
+  size_t next_struct_area;  /* Offset for arguments pass by reference.  */
 } call_builder;
 
 /* Integer (not pointer) less than ABI GRLEN.  */
@@ -137,7 +137,7 @@ struct_passed_as_elements (call_builder *cb, ffi_type *top)
 
   if (num_fields == 1)
     {
-      if (IS_FLOAT (fields[0]->type) && cb->used_float < NARGREG)
+      if (IS_FLOAT (fields[0]->type))
 	{
 	  ret.as_elements = 1;
 	  ret.type1 = fields[0]->type;
@@ -153,12 +153,6 @@ struct_passed_as_elements (call_builder *cb, ffi_type *top)
 	  || cb->used_integer + (2 - num_floats) > NARGREG)
 	return ret;
       if (!IS_FLOAT (fields[0]->type) && !IS_FLOAT (fields[1]->type))
-	return ret;
-      /* The second field must lie within the aggregate.  It does not when
-	 the caller supplied the size to emulate a union whose members
-	 overlap; the psABI passes unions in integer registers.  */
-      if (FFI_ALIGN (fields[0]->size, fields[1]->alignment) + fields[1]->size
-	  > top->size)
 	return ret;
 
       ret.type1 = fields[0]->type;
@@ -255,28 +249,18 @@ unmarshal_atom (call_builder *cb, int type, void *data)
 
   switch (type)
     {
-    /* Store each integer at its own width: DATA may point into the middle
-       of a struct, so a full-register store could run past its end.  */
     case FFI_TYPE_UINT8:
     case FFI_TYPE_SINT8:
-      *(uint8_t *) data = value;
-      break;
     case FFI_TYPE_UINT16:
     case FFI_TYPE_SINT16:
-      *(uint16_t *) data = value;
-      break;
     case FFI_TYPE_UINT32:
     case FFI_TYPE_SINT32:
-      *(uint32_t *) data = value;
-      break;
 #if __SIZEOF_POINTER__ == 8
     case FFI_TYPE_UINT64:
     case FFI_TYPE_SINT64:
-      *(uint64_t *) data = value;
-      break;
 #endif
     case FFI_TYPE_POINTER:
-      *(size_t *) data = value;
+      *(ffi_arg *)data = value;
       break;
     default:
       FFI_ASSERT (0);
@@ -290,16 +274,12 @@ static void *
 allocate_and_copy_struct_to_stack (call_builder *cb, void *data,
 				   ffi_type *type)
 {
-  char *dest = (char *) cb->stack + cb->struct_area_used;
+  size_t dest = cb->next_struct_area - type->size;
 
-  /* Round the address instead of the offset: $sp is only guaranteed to be
-     16-byte aligned, thus aligning the offset alone is not enough for an
-     alignment above 16.  */
-  dest = (char *) FFI_ALIGN (dest, type->alignment);
-  FFI_ASSERT (dest + type->size <= (char *) cb->aregs);
-  cb->struct_area_used = (size_t) (dest + type->size - (char *) cb->stack);
+  dest = FFI_ALIGN_DOWN (dest, type->alignment);
+  cb->next_struct_area = dest;
 
-  return memcpy (dest, data, type->size);
+  return memcpy ((char *)cb->stack + dest, data, type->size);
 }
 
 /* Adds an argument to a call, or a not by reference return value.  */
@@ -341,7 +321,8 @@ marshal (call_builder *cb, ffi_type *type, int var, void *data)
   if (type->size > 2 * __SIZEOF_POINTER__)
     /* Pass by reference.  */
     {
-      data = allocate_and_copy_struct_to_stack (cb, data, type);
+      allocate_and_copy_struct_to_stack (cb, data, type);
+      data = (char *)cb->stack + cb->next_struct_area;
       marshal_atom (cb, FFI_TYPE_POINTER, &data);
     }
   else if (IS_INT (type->type) || type->type == FFI_TYPE_POINTER)
@@ -413,12 +394,7 @@ unmarshal (call_builder *cb, ffi_type *type, int var, void *data)
     }
   else if (IS_INT (type->type) || type->type == FFI_TYPE_POINTER)
     {
-      /* A scalar integer has a whole slot of its own (a closure
-	 argument's storage, or a result at least as wide as ffi_arg), so
-	 store the full register as this port always has: closure handlers
-	 may read a narrow argument as an ffi_arg.  Only members of a
-	 struct passed as elements must be stored at their own width.  */
-      unmarshal_atom (cb, FFI_TYPE_POINTER, data);
+      unmarshal_atom (cb, type->type, data);
       return data;
     }
   else
@@ -459,29 +435,10 @@ passed_by_ref (call_builder *cb, ffi_type *type, int var)
   return type->size > 2 * __SIZEOF_POINTER__;
 }
 
-static void
-prep_cif_bytes (ffi_cif *cif)
-{
-  unsigned short struct_max_align = STKALIGN;
-  for (int i = 0; i < cif->nargs; i++)
-    if (cif->arg_types[i]->size > 2 * __SIZEOF_POINTER__
-	&& struct_max_align < cif->arg_types[i]->alignment)
-      struct_max_align = cif->arg_types[i]->alignment;
-
-  /* The current cif->bytes is estimated by ffi_prep_cif_core, which takes
-     the padding to align the offsets of the struct arguments into account.
-     But we need to align the addresses of them, so we'll need to skip at
-     most the (maximum alignment - STKALIGN) bytes to align the start of the
-     first struct with this maximum alignment correctly.  */
-  cif->bytes = (unsigned) FFI_ALIGN (cif->bytes + struct_max_align - STKALIGN,
-				     STKALIGN);
-}
-
 /* Perform machine dependent cif processing.  */
 ffi_status
 ffi_prep_cif_machdep (ffi_cif *cif)
 {
-  prep_cif_bytes (cif);
   cif->loongarch_nfixedargs = cif->nargs;
   return FFI_OK;
 }
@@ -492,7 +449,6 @@ ffi_status
 ffi_prep_cif_machdep_var (ffi_cif *cif, unsigned int nfixedargs,
 			  unsigned int ntotalargs)
 {
-  prep_cif_bytes (cif);
   cif->loongarch_nfixedargs = nfixedargs;
   return FFI_OK;
 }
@@ -505,7 +461,7 @@ static void
 ffi_call_int (ffi_cif *cif, void (*fn) (void), void *rvalue, void **avalue,
 	      void *closure)
 {
-  size_t arg_bytes = cif->bytes;
+  size_t arg_bytes = FFI_ALIGN (cif->bytes, STKALIGN);
 
   /* This is a conservative estimate, assuming a complex return value and
      that all remaining arguments are long long / __int128 */
@@ -513,23 +469,15 @@ ffi_call_int (ffi_cif *cif, void (*fn) (void), void *rvalue, void **avalue,
       FFI_ALIGN(2 * sizeof(size_t) * (cif->nargs - 3), STKALIGN);
 
   size_t rval_bytes = 0;
-  call_builder cb;
-  cb.used_float = cb.used_integer = 0;
-  int return_by_ref = passed_by_ref (&cb, cif->rtype, 0);
-  /* A discarded return value only needs scratch space if the callee
-     writes it through a hidden pointer.  One returned in registers,
-     which may be larger than 2*GRLEN when it is passed as elements,
-     is simply not unmarshalled.  */
-  if (rvalue == NULL && return_by_ref)
+  if (rvalue == NULL && cif->rtype->size > 2 * __SIZEOF_POINTER__)
     rval_bytes = FFI_ALIGN (cif->rtype->size, STKALIGN);
-  size_t alloc_size = extra_bytes + rval_bytes + arg_bytes + sizeof (call_context);
+  size_t alloc_size = arg_bytes + extra_bytes + rval_bytes + sizeof (call_context);
 
   /* The assembly code will deallocate all stack data at lower addresses
      than the argument region, so we need to allocate the frame and the
      return value after the arguments in a single allocation.  */
   size_t alloc_base;
-  /* Argument region (i.e. the $sp when the callee starts) must be 16-byte
-     aligned in all LoongArch ABIs.  */
+  /* Argument region must be 16-byte aligned in LP64 ABIs.  */
   if (_Alignof(max_align_t) >= STKALIGN)
     /* Since sizeof long double is normally 16, the compiler will
        guarantee alloca alignment to at least that much.  */
@@ -538,20 +486,16 @@ ffi_call_int (ffi_cif *cif, void (*fn) (void), void *rvalue, void **avalue,
     alloc_base = FFI_ALIGN (alloca (alloc_size + STKALIGN - 1), STKALIGN);
 
   if (rval_bytes)
-    rvalue = (void *) (alloc_base + extra_bytes);
+    rvalue = (void *) (alloc_base + arg_bytes);
 
-  cb.aregs = (call_context *) (alloc_base + extra_bytes + rval_bytes + arg_bytes);
+  call_builder cb;
+  cb.used_float = cb.used_integer = 0;
+  cb.aregs = (call_context *) (alloc_base + arg_bytes + extra_bytes + rval_bytes);
   cb.used_stack = (size_t *)((char *) alloc_base);
   cb.stack = (size_t *)((char *) alloc_base + extra_bytes + rval_bytes);
-  cb.struct_area_used = 0;
+  cb.next_struct_area = arg_bytes;
 
-  /* ffi_call_asm loads every argument register from this image, and
-     $a0, $a1, $fa0 and $fa1 are also the return registers.  Clear it, so
-     that registers which carry no argument do not pass stale stack
-     contents to the callee or back into a struct result the callee only
-     partly writes.  */
-  memset (cb.aregs, 0, sizeof (call_context));
-
+  int return_by_ref = passed_by_ref (&cb, cif->rtype, 0);
   if (return_by_ref)
     cb.aregs->a[cb.used_integer++] = (size_t)rvalue;
 
@@ -563,33 +507,8 @@ ffi_call_int (ffi_cif *cif, void (*fn) (void), void *rvalue, void **avalue,
   ffi_call_asm ((void *) alloc_base, cb.aregs, fn, closure);
 
   cb.used_float = cb.used_integer = 0;
-  if (!return_by_ref && rvalue && cif->rtype->type != FFI_TYPE_VOID)
-    {
-      if (IS_INT (cif->rtype->type)
-	  && cif->rtype->size < sizeof (ffi_arg))
-	{
-	  /* Integer types smaller than ffi_arg need to be extended.  */
-	  switch (cif->rtype->type)
-	    {
-	    case FFI_TYPE_SINT8:
-	    case FFI_TYPE_SINT16:
-	    case FFI_TYPE_SINT32:
-	      unmarshal_atom (&cb, (sizeof (ffi_arg) > 4
-				    ? FFI_TYPE_SINT64 : FFI_TYPE_SINT32),
-			      rvalue);
-	      break;
-	    case FFI_TYPE_UINT8:
-	    case FFI_TYPE_UINT16:
-	    case FFI_TYPE_UINT32:
-	      unmarshal_atom (&cb, (sizeof (ffi_arg) > 4
-				    ? FFI_TYPE_UINT64 : FFI_TYPE_UINT32),
-			      rvalue);
-	      break;
-	    }
-	}
-      else
-	unmarshal (&cb, cif->rtype, 0, rvalue);
-    }
+  if (!return_by_ref && rvalue)
+    unmarshal (&cb, cif->rtype, 0, rvalue);
 }
 
 void
