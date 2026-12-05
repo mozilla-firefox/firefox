@@ -1,6 +1,7 @@
 // |jit-test| --fast-warmup
 
-// Check the result and evaluation order of conditions against value context.
+// &&, || and ! in conditions are compiled as branches. Check the result and
+// evaluation order against value context.
 
 var exprs = [
   "!t(0)",
@@ -75,4 +76,28 @@ function check(expr) {
 }
 for (var expr of exprs) {
   check(expr);
+}
+
+// A short-circuited operand must not skip the TDZ check for |x| after it.
+var tdzTests = [
+  "if (a || x) {} x;",
+  "if (!(a && x)) {} x;",
+  "while (!a && x) {} x;",
+  "do {} while (!(a || x)); x;",
+  "for (; a && x; ) {} x;",
+  "(a || x) ? 1 : 2; x;",
+];
+for (var body of tdzTests) {
+  var f = Function("a", `
+    try {
+      ${body}
+    } catch (e) {
+      return e instanceof ReferenceError;
+    }
+    let x = 1;
+  `);
+  for (var i = 0; i < 50; i++) {
+    assertEq(f(true), true);
+    assertEq(f(false), true);
+  }
 }

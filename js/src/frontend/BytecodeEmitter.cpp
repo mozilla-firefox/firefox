@@ -9424,6 +9424,40 @@ bool BytecodeEmitter::emitTreeForCondition(ParseNode* cond, JSOp jumpOp,
     jumpOp = jumpOp == JSOp::JumpIfFalse ? JSOp::JumpIfTrue : JSOp::JumpIfFalse;
   }
 
+  if (cond->isKind(ParseNodeKind::AndExpr) ||
+      cond->isKind(ParseNodeKind::OrExpr)) {
+    AutoCheckRecursionLimit recursion(fc);
+    if (!recursion.check(fc)) {
+      return false;
+    }
+
+    // Operands before the last one need a short-circuit jump. There are two
+    // cases:
+    // * If |jumpOp| matches the operator (JumpIfFalse for &&, JumpIfTrue for
+    //   ||), they jump directly to |jumps|. For example, for `if (x && y)` a
+    //   falsy |x| jumps to the else-branch.
+    // * Otherwise, they jump to the code after this condition, skipping the
+    //   remaining operands. For example, for `if (x || y)` a truthy |x| skips
+    //   |y| and enters the then-branch.
+    JumpList afterCondition;
+    JSOp shortCircuitOp = cond->isKind(ParseNodeKind::AndExpr)
+                              ? JSOp::JumpIfFalse
+                              : JSOp::JumpIfTrue;
+    JumpList* shortCircuitJumps =
+        shortCircuitOp == jumpOp ? jumps : &afterCondition;
+    TDZCheckCache tdzCache(this);
+    ListNode* operands = &cond->as<ListNode>();
+    for (ParseNode* operand : operands->contentsTo(operands->last())) {
+      if (!emitTreeForCondition(operand, shortCircuitOp, shortCircuitJumps)) {
+        return false;
+      }
+    }
+    if (!emitTreeForCondition(operands->last(), jumpOp, jumps)) {
+      return false;
+    }
+    return emitJumpTargetAndPatch(afterCondition);
+  }
+
   if (!emitTree(cond)) {
     //              [stack] VAL
     return false;
