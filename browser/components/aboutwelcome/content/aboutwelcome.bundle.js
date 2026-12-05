@@ -2680,6 +2680,9 @@ const tilePropType = prop_types_prop_types__WEBPACK_IMPORTED_MODULE_13___default
   // Only applies when 'layout' is 'carousel'. Accessible name for the
   // carousel pill navigation.
   pill_nav_label: localizableThingPropTypes,
+  // Screen-reader-only accessible name for the group of options. Unlike
+  // `subtitle`, it is not rendered visibly.
+  legend: localizableThingPropTypes,
   // Tile configurations needed for the tile type.
   data: prop_types_prop_types__WEBPACK_IMPORTED_MODULE_13___default().oneOfType([singleSelectDataPropTypes, prop_types_prop_types__WEBPACK_IMPORTED_MODULE_13___default().arrayOf(singleSelectDataPropTypes)]),
   ...sharedContentTilesProps
@@ -6361,7 +6364,7 @@ const SingleSelect = ({
     className: `tiles-single-select-section ${category} ${isCarousel ? "carousel" : ""}`,
     ref: scrollerRef
   }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default().createElement(_MSLocalized__WEBPACK_IMPORTED_MODULE_1__.Localized, {
-    text: content.tiles?.subtitle || content.subtitle
+    text: content.tiles?.legend || content.tiles?.subtitle || content.subtitle
   }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default().createElement("legend", {
     className: "sr-only"
   })), content.tiles.data.map(({
