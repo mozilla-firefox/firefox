@@ -83,7 +83,7 @@ add_task(async function test_chat_active_url_is_recognized_as_navigate() {
     await typeInSmartbar(browser, "https://example.com");
     await waitForSmartbarAction(browser, "navigate");
 
-    await submitSmartbar(browser);
+    await submitSmartbar(browser, { action: null });
 
     const { called, url } = await getStubLoadURLResult(browser);
     Assert.ok(called, "The load path should run for URL-shaped input");
@@ -131,7 +131,7 @@ async function assertChatInputStaysChat(input) {
 
     await typeInSmartbar(browser, input);
     await waitForSmartbarAction(browser, "chat");
-    await submitSmartbar(browser);
+    await submitSmartbar(browser, { action: null });
 
     const action = await commitPromise;
     Assert.equal(
@@ -189,7 +189,7 @@ add_task(async function test_chat_active_locked_action_wins_over_chat() {
     await selectExplicitSmartbarAction(browser, "search");
     await waitForSmartbarAction(browser, "search");
 
-    await submitSmartbar(browser);
+    await submitSmartbar(browser, { action: null });
 
     const searchResult = await getStubOpenSERPResult(browser);
     Assert.ok(

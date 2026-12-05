@@ -416,7 +416,7 @@ LlamaBackend::ContextResult LlamaBackend::CreateContext(int aNumContext) {
 }
 
 ChatMessageResult LlamaBackend::FormatChat(
-    const mozilla::dom::LlamaFormatChatOptions& aOptions) {
+    const LlamaFormatChatOptions& aOptions) {
   LOGV("Entered {}", __PRETTY_FUNCTION__);
 
   MOZ_ASSERT(mLib, "No shared library pointer in FormatChat, fix this");
@@ -492,8 +492,7 @@ ChatMessageResult LlamaBackend::FormatChat(
 }
 
 LlamaBackend::SamplerResult LlamaBackend::InitializeSampler(
-    const mozilla::dom::Sequence<LlamaSamplerConfig>& aSamplers,
-    const llama_vocab* vocab) {
+    const nsTArray<LlamaSamplerConfig>& aSamplers, const llama_vocab* vocab) {
   LOGV("Entered {}", __PRETTY_FUNCTION__);
 
   MOZ_ASSERT(mLib, "No shared library pointer in InitializeSampler, fix this");
@@ -524,41 +523,24 @@ LlamaBackend::SamplerResult LlamaBackend::InitializeSampler(
         samplerElement = mLib->llama_sampler_init_temp(samplerConfig.mTemp);
         break;
 
-      case LlamaSamplerType::Dist: {
-        auto seed = samplerConfig.mSeed.WasPassed()
-                        ? samplerConfig.mSeed.Value()
-                        : LLAMA_DEFAULT_SEED;
-        samplerElement = mLib->llama_sampler_init_dist(seed);
+      case LlamaSamplerType::Dist:
+        samplerElement = mLib->llama_sampler_init_dist(samplerConfig.mSeed);
         break;
-      }
 
-      case LlamaSamplerType::Top_k:
+      case LlamaSamplerType::TopK:
         samplerElement = mLib->llama_sampler_init_top_k(samplerConfig.mTopK);
         break;
 
-      case LlamaSamplerType::Top_p:
+      case LlamaSamplerType::TopP:
         samplerElement = mLib->llama_sampler_init_top_p(samplerConfig.mTopP,
                                                         samplerConfig.mMinKeep);
         break;
 
-      case LlamaSamplerType::Logit_bias: {
-        nsTArray<llama_logit_bias> logitBias;
-        logitBias.SetCapacity(samplerConfig.mLogitBias.Length());
-        for (const auto& val : samplerConfig.mLogitBias) {
-          logitBias.AppendElement(llama_logit_bias{val.mToken, val.mBias});
-        }
-
+      case LlamaSamplerType::LogitBias:
         samplerElement = mLib->llama_sampler_init_logit_bias(
-            n_vocab, samplerConfig.mLogitBias.Length(), logitBias.Elements());
+            n_vocab, samplerConfig.mLogitBias.Length(),
+            samplerConfig.mLogitBias.Elements());
         break;
-      }
-
-      default:
-
-        auto msg =
-            nsFmtCString("{}: Unimplemented sampler type", __PRETTY_FUNCTION__);
-        LOGE("{}", msg);
-        return mozilla::Err(Error{std::move(msg)});
     }
 
     if (samplerElement) {
@@ -606,8 +588,7 @@ ResultStatus LlamaBackend::Generate(
   auto tokenize = [&](llama_token* aTokens, int32_t aMaxTokens) {
     return mLib->llama_tokenize(
         vocab, aOptions.mPrompt.get(), aOptions.mPrompt.Length(), aTokens,
-        aMaxTokens, aOptions.mTokenizationOptions.mAddBosAndEos,
-        aOptions.mTokenizationOptions.mParseSpecilControlTokens);
+        aMaxTokens, aOptions.mAddBosAndEos, aOptions.mParseSpecialTokens);
   };
   // An empty buffer returns minus the token count; INT32_MIN is an overflow.
   int32_t nPromptTokens = tokenize(nullptr, 0);
@@ -753,12 +734,12 @@ ResultStatus LlamaBackend::Generate(
     LOGV("{}: Converting the generated token to a string {}",
          __PRETTY_FUNCTION__, mModelGeneralName);
     nsCString buffer;
-    buffer.SetLength(aOptions.mDeTokenizationOptions.mMaxCharsPerToken);
+    buffer.SetLength(aOptions.mMaxCharsPerToken);
     // write in the buffer from index 0
     int32_t lstrip = 0;
-    auto n = mLib->llama_token_to_piece(
-        vocab, token, buffer.BeginWriting(), buffer.Length(), lstrip,
-        aOptions.mDeTokenizationOptions.mRenderSpecialTokens);
+    auto n = mLib->llama_token_to_piece(vocab, token, buffer.BeginWriting(),
+                                        buffer.Length(), lstrip,
+                                        aOptions.mRenderSpecialTokens);
 
     if (n < 0) {
       auto msg = nsFmtCString("{}: failed to convert token to string piece {}",

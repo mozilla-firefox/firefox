@@ -14,6 +14,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 from marionette_harness import MarionetteTestCase
+from mozserve import Http3Server
 
 # add this directory to the path
 sys.path.append(os.path.dirname(__file__))
@@ -22,8 +23,12 @@ from ssl_tokens_cache_mixin import SSLTokensCacheMixin
 
 H1_HOST = "0rtt-accept-h1.example.com"
 H2_HOST = "0rtt-accept-h2.example.com"
+H3_HOST = "foo.example.com"
+H3_CONTROL_HOST = "alt1.example.com"
 
 PBM_OA = {"privateBrowsingId": 1}
+
+NETWERK_TEST_DIR = Path(__file__).parent.parent
 
 # Opens an HTTPS request and returns {status, resumed, protocol}.
 # Must run in chrome context (needs Cc/Ci and securityInfo access).
@@ -159,6 +164,8 @@ class TLSTokenRestartTests(SSLTokensCacheMixin):
     CONTROL_HOST = None
     # Delay after server start before the server accepts 0-RTT.
     ANTI_REPLAY_DELAY = 0
+    # The transport label of network.ssl_token_resumption.
+    TRANSPORT = "tcp"
 
     def setUp(self):
         super().setUp()
@@ -195,8 +202,20 @@ class TLSTokenRestartTests(SSLTokensCacheMixin):
     def stop_server(self):
         raise NotImplementedError
 
+    def server_binary(self, name):
+        path = _find_binary(self.marionette, name)
+        if not path:
+            self.skipTest(f"{name} binary not found")
+        return path
+
+    def hosts(self):
+        return [host for host in (self.HOST, self.CONTROL_HOST) if host]
+
     def client_prefs(self):
-        return {}
+        return {
+            "network.dns.localDomains": ",".join(self.hosts()),
+            "network.http.http3.enable": self.TRANSPORT == "h3",
+        }
 
     def ca_pem(self):
         raise NotImplementedError
@@ -306,7 +325,9 @@ class TLSTokenRestartTests(SSLTokensCacheMixin):
         self._reset_telemetry()
         r = self.fetch(host)
         self.assertTrue(r["resumed"], "Connection must resume via the disk token")
-        self.assertEqual(self._token_resumption(), {"tcp_restored/resumed": 1})
+        self.assertEqual(
+            self._token_resumption(), {f"{self.TRANSPORT}_restored/resumed": 1}
+        )
         counts = self.early_data_counts()
         if counts is not None:
             self.assertEqual(
@@ -386,9 +407,12 @@ class TLSTokenRestartTests(SSLTokensCacheMixin):
     def test_private_browsing_token_not_persisted(self):
         r = self.fetch(origin_attributes=PBM_OA)
         self.assertFalse(r["resumed"], "First connection should not resume")
+        if self.TRANSPORT == "tcp":
+            # Private TCP connections disable session tickets (nsNSSIOLayer.cpp).
+            self.assertEqual(self._token_count(), 0, "No private token must be cached")
+        else:
+            self.assertTrue(self._wait_for_tokens(), "Private token must be cached")
         self.close_connections()
-        # Private TCP connections disable session tickets (nsNSSIOLayer.cpp).
-        self.assertEqual(self._token_count(), 0, "No private token must be cached")
         self.marionette.restart(in_app=True, clean=False)
         self.assertEqual(
             self.cache_keys(self.cache_file),
@@ -399,7 +423,7 @@ class TLSTokenRestartTests(SSLTokensCacheMixin):
         self.assert_does_not_resume(origin_attributes=PBM_OA)
 
     def test_no_resumption_after_clearing_site_data(self):
-        hosts = [host for host in (self.HOST, self.CONTROL_HOST) if host]
+        hosts = self.hosts()
         for host in hosts:
             self.first_connection(host)
         self.restart_and_check_persisted(hosts)
@@ -464,9 +488,7 @@ class ZeroRttServerMixin:
         ):
             (Path(self.tmpdir) / fname).write_bytes((src_base / fname).read_bytes())
 
-        server_bin = _find_binary(self.marionette, "ZeroRttAcceptServer")
-        if not server_bin:
-            self.skipTest("ZeroRttAcceptServer binary not found")
+        server_bin = self.server_binary("ZeroRttAcceptServer")
 
         self.callback_server = ThreadingHTTPServer(("127.0.0.1", 0), _CallbackHandler)
         self.callback_server.lock = threading.Lock()
@@ -502,12 +524,6 @@ class ZeroRttServerMixin:
                 self.callback_server.shutdown()
                 self.callback_server.server_close()
 
-    def client_prefs(self):
-        return {
-            "network.dns.localDomains": f"{H1_HOST},{H2_HOST}",
-            "network.http.http3.enable": False,
-        }
-
     def ca_pem(self):
         return Path(self.tmpdir) / "test-ca.pem"
 
@@ -535,3 +551,67 @@ class TLSTokenResumptionH2TestCase(
 ):
     HOST = H2_HOST
     CONTROL_HOST = H1_HOST
+
+
+class Http3ServerMixin:
+    """Runs http3server."""
+
+    # The origin port, which the alt-svc mapping routes to the server.
+    PORT = 443
+    TRANSPORT = "h3"
+
+    def start_server(self):
+        server_bin = self.server_binary("http3server")
+        shutil.copytree(
+            NETWERK_TEST_DIR / "http3serverDB", self.tmpdir, dirs_exist_ok=True
+        )
+        self.server = Http3Server(
+            {
+                "profilePath": self.tmpdir,
+                "http3ServerPath": server_bin,
+                "isMochitest": False,
+                "isWin": False,
+            },
+            _server_env(self.marionette),
+            self.logger,
+        )
+        self.server.start()
+        self.server_port = self.server.ports()["MOZHTTP3_PORT"]
+
+    def stop_server(self):
+        if getattr(self, "server", None):
+            self.server.stop()
+
+    def client_prefs(self):
+        return {
+            **super().client_prefs(),
+            "network.http.http3.alt-svc-mapping-for-testing": ",".join(
+                f"{host};h3=:{self.server_port}" for host in self.hosts()
+            ),
+            # Not xpc::IsInAutomation(), so the test CA is a third-party root.
+            "network.http.http3.disable_when_third_party_roots_found": False,
+        }
+
+    def _open_connection(self, host=None, origin_attributes=None):
+        # As in setup_altsvc() in head_http3.js: until the alt-svc storage has
+        # loaded, requests skip the alt-svc mapping and fail over TCP.
+        open_connection = super()._open_connection
+        return self._wait_for(
+            lambda: open_connection(host, origin_attributes),
+            lambda r: r["status"] is not None,
+            None,
+            10,
+        )
+
+    def ca_pem(self):
+        return NETWERK_TEST_DIR / "unit" / "http2-ca.pem"
+
+    def expected_protocol(self, host):
+        return "h3"
+
+
+class TLSTokenResumptionH3TestCase(
+    Http3ServerMixin, TLSTokenRestartTests, MarionetteTestCase
+):
+    HOST = H3_HOST
+    CONTROL_HOST = H3_CONTROL_HOST

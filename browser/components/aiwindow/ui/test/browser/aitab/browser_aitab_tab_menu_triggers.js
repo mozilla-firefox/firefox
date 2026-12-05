@@ -13,29 +13,11 @@ ChromeUtils.defineESModuleGetters(this, {
     "moz-src:///browser/components/tabbrowser/NewTabPagePreloading.sys.mjs",
 });
 
-/* import-globals-from ../head.js */
-Services.scriptloader.loadSubScript(
-  new URL("../head.js", getRootDirectory(gTestPath)).href,
-  this
-);
-
-/* import-globals-from ../head_aitab.js */
-Services.scriptloader.loadSubScript(
-  new URL("../head_aitab.js", getRootDirectory(gTestPath)).href,
-  this
-);
-
 const { MockEngineManager } = ChromeUtils.importESModule(
   "resource://testing-common/AIWindowTestUtils.sys.mjs"
 );
 
 const TEST_URL = "https://example.com/";
-
-async function hidePopupAndWait(menu) {
-  const hidden = BrowserTestUtils.waitForPopupEvent(menu, "hidden");
-  menu.hidePopup();
-  await hidden;
-}
 
 describe("Create AI Tab menu triggers in a Smart Window", () => {
   let gWin;

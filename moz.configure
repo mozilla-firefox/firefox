@@ -659,9 +659,7 @@ imply_option("--build-backends", build_backend)
     "--disable-compile-environment",
     "--enable-project",
     "--enable-application",
-    "--help",
 )
-@imports("sys")
 def build_backend_defaults(
     host,
     target,
@@ -669,7 +667,6 @@ def build_backend_defaults(
     compile_environment,
     project,
     application,
-    _,
 ):
     if application:
         project = application[0]
@@ -815,7 +812,6 @@ set_config("WATCHMAN", watchman.path)
 
 @depends_all(hg_version, hg_config, watchman)
 @checking("for watchman Mercurial integration")
-@imports("os")
 def watchman_hg(hg_version, hg_config, watchman):
     if hg_version < Version("3.8"):
         return "no (Mercurial 3.8+ required)"

@@ -5471,8 +5471,8 @@ dependencies = [
 
 [[package]]
 name = "mtu"
-version = "0.4.1"
-source = "git+https://github.com/mozilla/neqo?tag=v0.36.0#e1666352c12a249dacb37927643985e76b7936c1"
+version = "0.5.0"
+source = "git+https://github.com/mozilla/neqo?tag=v0.37.0#7a57baeddeb3841819e8d591e8efd0e5f2bce380"
 dependencies = [
  "cfg_aliases",
  "libc",
@@ -5551,8 +5551,8 @@ dependencies = [
 
 [[package]]
 name = "neqo-bin"
-version = "0.36.0"
-source = "git+https://github.com/mozilla/neqo?tag=v0.36.0#e1666352c12a249dacb37927643985e76b7936c1"
+version = "0.37.0"
+source = "git+https://github.com/mozilla/neqo?tag=v0.37.0#7a57baeddeb3841819e8d591e8efd0e5f2bce380"
 dependencies = [
  "cfg_aliases",
  "clap",
@@ -5579,8 +5579,8 @@ dependencies = [
 
 [[package]]
 name = "neqo-common"
-version = "0.36.0"
-source = "git+https://github.com/mozilla/neqo?tag=v0.36.0#e1666352c12a249dacb37927643985e76b7936c1"
+version = "0.37.0"
+source = "git+https://github.com/mozilla/neqo?tag=v0.37.0#7a57baeddeb3841819e8d591e8efd0e5f2bce380"
 dependencies = [
  "enum-map",
  "libc",
@@ -5597,8 +5597,8 @@ dependencies = [
 
 [[package]]
 name = "neqo-http3"
-version = "0.36.0"
-source = "git+https://github.com/mozilla/neqo?tag=v0.36.0#e1666352c12a249dacb37927643985e76b7936c1"
+version = "0.37.0"
+source = "git+https://github.com/mozilla/neqo?tag=v0.37.0#7a57baeddeb3841819e8d591e8efd0e5f2bce380"
 dependencies = [
  "enumset",
  "http",
@@ -5616,8 +5616,8 @@ dependencies = [
 
 [[package]]
 name = "neqo-qpack"
-version = "0.36.0"
-source = "git+https://github.com/mozilla/neqo?tag=v0.36.0#e1666352c12a249dacb37927643985e76b7936c1"
+version = "0.37.0"
+source = "git+https://github.com/mozilla/neqo?tag=v0.37.0#7a57baeddeb3841819e8d591e8efd0e5f2bce380"
 dependencies = [
  "neqo-common",
  "neqo-transport",
@@ -5628,8 +5628,8 @@ dependencies = [
 
 [[package]]
 name = "neqo-transport"
-version = "0.36.0"
-source = "git+https://github.com/mozilla/neqo?tag=v0.36.0#e1666352c12a249dacb37927643985e76b7936c1"
+version = "0.37.0"
+source = "git+https://github.com/mozilla/neqo?tag=v0.37.0#7a57baeddeb3841819e8d591e8efd0e5f2bce380"
 dependencies = [
  "enum-map",
  "enumset",
@@ -5649,8 +5649,8 @@ dependencies = [
 
 [[package]]
 name = "neqo-udp"
-version = "0.36.0"
-source = "git+https://github.com/mozilla/neqo?tag=v0.36.0#e1666352c12a249dacb37927643985e76b7936c1"
+version = "0.37.0"
+source = "git+https://github.com/mozilla/neqo?tag=v0.37.0#7a57baeddeb3841819e8d591e8efd0e5f2bce380"
 dependencies = [
  "cfg_aliases",
  "libc",
@@ -5839,10 +5839,10 @@ dependencies = [
 
 [[package]]
 name = "nss-rs"
-version = "0.16.2"
-source = "git+https://github.com/mozilla/nss-rs#bb8ed19e82679e613a636f530d15ddc823f1b040"
+version = "0.16.4"
+source = "git+https://github.com/mozilla/nss-rs#13b5a97c7c4a37761104d0bf26b12fc6e164b80f"
 dependencies = [
- "bindgen 0.72.999",
+ "bindgen 0.73.1",
  "derive_more",
  "enum-map",
  "log",
@@ -5852,7 +5852,7 @@ dependencies = [
  "serde_derive",
  "strum",
  "thiserror 2.0.12",
- "toml 0.9.999",
+ "toml 1.1.5+spec-1.1.0",
  "windows",
  "zeroize",
 ]
@@ -6078,7 +6078,7 @@ dependencies = [
  "serde",
  "serde_derive",
  "thiserror 2.0.12",
- "toml 0.9.999",
+ "toml 0.5.999",
 ]
 
 [[package]]
@@ -8143,7 +8143,7 @@ checksum = "8f50febec83f5ee1df3015341d8bd429f2d1cc62bcba7ea2076759d315084683"
 [[package]]
 name = "test-fixture"
 version = "0.1.0"
-source = "git+https://github.com/mozilla/nss-rs#bb8ed19e82679e613a636f530d15ddc823f1b040"
+source = "git+https://github.com/mozilla/nss-rs#13b5a97c7c4a37761104d0bf26b12fc6e164b80f"
 dependencies = [
  "log",
  "nss-rs",
@@ -8337,13 +8337,6 @@ dependencies = [
 [[package]]
 name = "toml"
 version = "0.5.999"
-dependencies = [
- "toml 1.1.5+spec-1.1.0",
-]
-
-[[package]]
-name = "toml"
-version = "0.9.999"
 dependencies = [
  "toml 1.1.5+spec-1.1.0",
 ]

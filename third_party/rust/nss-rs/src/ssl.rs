@@ -19,6 +19,7 @@ mod nss_ssl {
         non_upper_case_globals,
         non_snake_case,
         nonstandard_style,
+        trivial_numeric_casts,
         unsafe_op_in_unsafe_fn,
         unused_qualifications,
         clippy::all,
@@ -122,14 +123,19 @@ experimental_api! {
         cb: SSLResumptionTokenCallback,
         arg: *mut c_void,
     );
-    SSL_GetResumptionTokenInfo(
+    SSL_GetResumptionTokenInfoWithFlags(
         token: *const u8,
         token_len: c_uint,
         info: *mut SSLResumptionTokenInfo,
         len: c_uint,
+        flags: u32,
     );
     SSL_DestroyResumptionTokenInfo(
         info: *mut SSLResumptionTokenInfo,
+    );
+    SSL_EnablePlaintextResumptionExport(
+        fd: *mut PRFileDesc,
+        enabled: PRBool,
     );
     SSL_SetCertificateCompressionAlgorithm(
         fd: *mut PRFileDesc,

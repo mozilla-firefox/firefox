@@ -130,7 +130,7 @@ bool ForInEmitter::emitEnd(uint32_t forPos) {
     //              [stack] ITER
     return false;
   }
-  if (!loopInfo_->emitLoopEnd(bce_, JSOp::Goto, TryNoteKind::ForIn)) {
+  if (!loopInfo_->emitLoopEnd(bce_, TryNoteKind::ForIn)) {
     //              [stack] ITER
     return false;
   }

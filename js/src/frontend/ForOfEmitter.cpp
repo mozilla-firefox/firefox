@@ -234,7 +234,7 @@ bool ForOfEmitter::emitEnd(uint32_t iteratedPos) {
     return false;
   }
 
-  if (!loopInfo_->emitLoopEnd(bce_, JSOp::Goto, TryNoteKind::ForOf)) {
+  if (!loopInfo_->emitLoopEnd(bce_, TryNoteKind::ForOf)) {
     //              [stack] NEXT ITER
     return false;
   }

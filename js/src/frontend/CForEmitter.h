@@ -28,7 +28,7 @@ class EmitterScope;
 //     cfor.emitInit(Some(offset_of_init));
 //     emit(init); // without pushing value
 //     cfor.emitCond(Some(offset_of_cond));
-//     emit(cond);
+//     emitTreeForCondition(cond, JSOp::JumpIfFalse, cfor.condFalseJumps());
 //     cfor.emitBody(CForEmitter::Cond::Present);
 //     emit(body);
 //     cfor.emitUpdate(CForEmitter::Update::Present, Some(offset_of_update)));
@@ -161,6 +161,10 @@ class MOZ_STACK_CLASS CForEmitter {
   // Can be Nothing() if not available.
   [[nodiscard]] bool emitInit(const mozilla::Maybe<uint32_t>& initPos);
   [[nodiscard]] bool emitCond(const mozilla::Maybe<uint32_t>& condPos);
+
+  // The jumps out of the loop, for the condition emitted after emitCond.
+  JumpList* condFalseJumps();
+
   [[nodiscard]] bool emitBody(Cond cond);
   [[nodiscard]] bool emitUpdate(Update update,
                                 const mozilla::Maybe<uint32_t>& updatePos);

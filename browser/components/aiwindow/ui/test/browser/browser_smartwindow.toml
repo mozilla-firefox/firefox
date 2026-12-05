@@ -1,5 +1,9 @@
-# Smart Window UI, smartbar, form fill and security tests.
-# Split out of browser.toml so each manifest runs in its own browser session.
+# Smart Window UI, sidebar, smartbar, search, telemetry and security tests
+# that predate the feature subdirectories. Put new browser tests in a feature
+# subdirectory with its own manifest instead (see
+# browser/components/aiwindow/TESTING.md). Split out of browser.toml so each
+# manifest runs in its own browser session and neither exhausts a 32-bit
+# address space.
 [DEFAULT]
 prefs = [
   # Tabs opening the Smart Window new tab page, as openOnlyAIWindowTab does, can
@@ -7,21 +11,11 @@ prefs = [
   "browser.newtab.preload=false",
 ]
 support-files = [
-  "head_smartwindow_request_response_telemetry.js",
-  "head_smartwindow_first_turn_telemetry.js",
   "head.js",
-  "head_smartformfill_autocomplete.js",
-  "head_history_thumbnails.js",
-  "head_smartformfill_form_review.js",
-  "head_smartformfill_telemetry.js",
-  "test_agent_monitor_item_page.html",
-  "test_agent_monitor_item.mjs",
   "test_ai_action_result_page.html",
   "test_ai_action_result.mjs",
   "test_ai_action_confirmation_page.html",
   "test_ai_action_confirmation.mjs",
-  "test_aitab_table_page.html",
-  "test_aitab_table.mjs",
   "test_assistant_message_footer_page.html",
   "test_applied_memories_page.html",
   "test_chat_assistant_citations_page.html",
@@ -35,22 +29,14 @@ support-files = [
   "test_memories_icon_button.mjs",
   "test_grouped_chips_page.html",
   "test_grouped_chips.mjs",
-  "test_smartformfill_autocomplete.html",
   "test_smartwindow_promo_page.html",
   "test_smartwindow_promo.mjs",
-  "test_smartformfill_telemetry.html",
   "test_smartwindow_panel_list_page.html",
   "test_smartwindow_panel_list.mjs",
   "test_smartwindow_onboarding_page.html",
   "test_smartwindow_onboarding.mjs",
   "test_smartwindow_option_select_page.html",
   "test_smartwindow_option_select.mjs",
-  "test_smartformfill.html",
-  "test_smartformfill_formless_fields.html",
-  "test_smartformfill_multiple_forms.html",
-  "test_smartformfill_populated_fields.html",
-  "test_smartformfill_shadow_dom.html",
-  "test_smartformfill_supported_fields.html",
   "test_website_chip_page.html",
   "test_website_chip.mjs",
   "test_website_select_page.html",
@@ -82,31 +68,11 @@ skip-if = [
 
 ["browser_security_tab_group_mentions.js"]
 
-["browser_smartformfill_form_review_editing.js"]
-
-["browser_smartformfill_form_review_filling.js"]
-
-["browser_smartformfill_form_review_generation.js"]
-
-["browser_smartformfill_initialization.js"]
-
-["browser_smartformfill_mutations.js"]
-
-["browser_smartformfill_shadow_dom.js"]
-
-["browser_smartformfill_stored_values.js"]
-
-["browser_smartformfill_tab_selector.js"]
-
 ["browser_smartwindow_abort_on_tab_close.js"]
-
-["browser_smartwindow_action_log_model.js"]
 
 ["browser_smartwindow_aitab_callout.js"]
 
 ["browser_smartwindow_assistant_ui_errors.js"]
-
-["browser_smartwindow_auto_model_telemetry.js"]
 
 ["browser_smartwindow_beta_badge.js"]
 
@@ -134,25 +100,9 @@ skip-if = [
 
 ["browser_smartwindow_duplicate_chat_tabs.js"]
 
-["browser_smartwindow_first_action_log_telemetry.js"]
-
-["browser_smartwindow_first_turn_outcomes_telemetry.js"]
-
-["browser_smartwindow_first_turn_sidebar_telemetry.js"]
-
-["browser_smartwindow_first_turn_telemetry.js"]
-
-["browser_smartwindow_first_turn_work_counts_telemetry.js"]
-
 ["browser_smartwindow_footer.js"]
 
 ["browser_smartwindow_get_page_content_timeout.js"]
-
-["browser_smartwindow_history_commands.js"]
-
-["browser_smartwindow_history_thumbnails.js"]
-
-["browser_smartwindow_history_thumbnails_telemetry.js"]
 
 ["browser_smartwindow_init.js"]
 
@@ -179,18 +129,6 @@ skip-if = [
 
 ["browser_smartwindow_panel_list.js"]
 
-["browser_smartwindow_recentchats.js"]
-
-["browser_smartwindow_request_response_build_errors_telemetry.js"]
-
-["browser_smartwindow_request_response_retry_telemetry.js"]
-
-["browser_smartwindow_request_response_stream_errors_telemetry.js"]
-
-["browser_smartwindow_request_response_telemetry.js"]
-
-["browser_smartwindow_resume_section.js"]
-
 ["browser_smartwindow_retry_context.js"]
 
 ["browser_smartwindow_run_search.js"]
@@ -213,31 +151,11 @@ skip-if = [
 
 ["browser_smartwindow_smartbar_mentions_filter.js"]
 
-["browser_smartwindow_smartbar_model_select.js"]
-
-["browser_smartwindow_smartbar_model_select_auto.js"]
-
 ["browser_smartwindow_smartbar_tab_state.js"]
-
-["browser_smartwindow_smartformfill_autocomplete.js"]
-
-["browser_smartwindow_smartformfill_metadata_lifecycle.js"]
-
-["browser_smartwindow_smartformfill_telemetry_generation.js"]
-
-["browser_smartwindow_smartformfill_telemetry_metadata.js"]
-
-["browser_smartwindow_smartformfill_telemetry_outcomes.js"]
-
-["browser_smartwindow_smartformfill_telemetry_review.js"]
-
-["browser_smartwindow_smartformfill_telemetry_tab_selection.js"]
 
 ["browser_smartwindow_switcher_telemetry.js"]
 
 ["browser_smartwindow_tab_move.js"]
-
-["browser_smartwindow_tasks_actors.js"]
 
 ["browser_smartwindow_topsites.js"]
 

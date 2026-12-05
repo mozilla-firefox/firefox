@@ -10,10 +10,6 @@ origin:
 
   url: https://github.com/ggml-org/llama.cpp
 
-  # When bumping `revision`, also update LLAMA_CPP_VERSION in
-  # toolkit/components/ml/actors/MLEngineParent.sys.mjs so the
-  # firefox.ai.runtime.engine_run backend_source_revision telemetry reflects
-  # the running library.
   release: 74ade52741203e5c8f81eaf06a96cb1cfe15f2a3 (2026-06-16T18:24:28Z).
   revision: 74ade52741203e5c8f81eaf06a96cb1cfe15f2a3
 

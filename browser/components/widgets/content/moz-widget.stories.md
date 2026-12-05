@@ -2,7 +2,7 @@
 
 `moz-widget` is a card that embeds a self-contained, interactive widget in a host surface. Widgets are used for presenting brief updates or completing a quick task.
 
-It clips content to its bounds and uses the dimensions set by the `size` attribute. Content comes from a browser or iframe when `src` is set and otherwise from the default slot. The `error` slot carries the message shown when a widget fails.
+It clips content to its bounds and uses the dimensions set by the `size` attribute. Content comes from a browser or iframe when `src` is set and otherwise from the default slot. The `loading` slot carries content shown while a host waits for the widget, and the `error` slot carries the message shown when a widget fails.
 
 ```html story
 <moz-widget widget-id="weather" size="medium">
@@ -202,6 +202,16 @@ Without a header, the content extends to the card's edges. `moz-widget` draws th
 The frame is a `browser` element in chrome or an `iframe` element in content.
 
 In a browser element, `remote-type="extension"` loads a `moz-extension:` document in the extension process, and `group-id` joins the extension's browsing context group, taken from `WebExtensionPolicy.browsingContextGroupId`.
+
+### Covering the content with `loading`
+
+A host sets `loading` while it waits for the widget and clears it when the widget reports ready or error; `moz-widget` never clears it. While `loading` is set, the host's content in the `loading` slot covers the widget content, which is inert and marked busy. With `error` also set, the error content shows instead. Clearing `loading` fades the content in, except with reduced motion. The loading content is part of the busy region, so assistive technology may not announce it: keep it decorative, with `aria-hidden`.
+
+```html
+<moz-widget widget-id="weather" title="Weather" src="moz-extension://UUID/widget.html" loading>
+  <div slot="loading" class="my-skeleton"></div>
+</moz-widget>
+```
 
 ### Reporting an error
 

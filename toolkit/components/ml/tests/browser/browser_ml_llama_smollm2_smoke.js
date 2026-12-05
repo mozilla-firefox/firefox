@@ -50,8 +50,6 @@ const SMOLLM2_OPTIONS = {
   modelFile: "smollm2-360m-instruct-q8_0.gguf",
   modelRevision: "main",
   modelHubUrlTemplate: "{model}/{revision}",
-  useMmap: true,
-  useMlock: false,
 };
 
 const PROMPT = [
@@ -113,8 +111,7 @@ function distinctTokenRatio(text) {
 }
 
 add_task(async function test_smollm2_survives_and_metrics_populated() {
-  const process = usesHWInferenceProcess() ? "HWInference" : "inference";
-  info(`test_smollm2_survives_and_metrics_populated: starting in ${process}`);
+  info("test_smollm2_survives_and_metrics_populated: starting");
   const { cleanup, engine } = await initializeEngine(SMOLLM2_OPTIONS);
   info("test_smollm2_survives_and_metrics_populated: engine ready");
   try {
@@ -135,17 +132,17 @@ add_task(async function test_smollm2_survives_and_metrics_populated() {
     // even with perfherder reporting disabled.
     const reported = [
       {
-        name: `smollm2-inputTokens${hwInferenceSuffix()}`,
+        name: "smollm2-inputTokens",
         values: [metrics.inputTokens],
         value: metrics.inputTokens,
       },
       {
-        name: `smollm2-outputTokens${hwInferenceSuffix()}`,
+        name: "smollm2-outputTokens",
         values: [metrics.outputTokens],
         value: metrics.outputTokens,
       },
       {
-        name: `smollm2-tokensPerSecond${hwInferenceSuffix()}`,
+        name: "smollm2-tokensPerSecond",
         values: [metrics.tokensPerSecond],
         value: metrics.tokensPerSecond,
       },
@@ -305,11 +302,6 @@ add_task(async function test_link_preview_run_smoke_test_records_telemetry() {
       sibling.extra.backend,
       "llama.cpp",
       "engine_run backend is llama.cpp"
-    );
-    Assert.equal(
-      sibling.extra.backend_source_revision,
-      "74ade52741203e5c8f81eaf06a96cb1cfe15f2a3",
-      "engine_run.backend_source_revision equals the pinned LLAMA_CPP_VERSION"
     );
 
     // Second call with the same buildID must be a no-op.

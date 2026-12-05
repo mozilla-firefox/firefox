@@ -6,14 +6,13 @@ support-files = [
   "!/browser/components/aiwindow/ui/test/browser/head.js",
 ]
 
+["browser_aiwindow_agentui_command.js"]
+
 ["browser_tasks_monitor_attention.js"]
 
 ["browser_tasks_monitor_button.js"]
 
 ["browser_tasks_monitor_chat_confirmation.js"]
-support-files = [
-  "!/browser/components/aiwindow/ui/test/browser/head_monitor_chat.js",
-]
 
 ["browser_tasks_monitor_groups.js"]
 support-files = [

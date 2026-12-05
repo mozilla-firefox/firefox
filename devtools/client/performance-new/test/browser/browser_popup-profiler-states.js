@@ -83,6 +83,18 @@ async function checkButtonState(button, { tooltip, active, paused }) {
     `The expected profiler button paused state is: ${paused}`
   );
 
+  const iconStyle = getComputedStyle(button.icon);
+  is(
+    iconStyle.transform,
+    active ? "none" : "matrix(-1, 0, 0, 1, 0, 0)",
+    `The icon is ${active ? "not " : ""}mirrored`
+  );
+  is(
+    iconStyle.fill !== getComputedStyle(button).fill,
+    active,
+    `The icon ${active ? "has" : "doesn't have"} its own fill color`
+  );
+
   if (tooltip) {
     // Let's also check the tooltip, but because the translation happens
     // asynchronously, we need a waiting mechanism.

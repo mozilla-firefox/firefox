@@ -7,11 +7,11 @@ mod trust_anchors;
 use thin_vec::ThinVec;
 use trust_anchors::{TrustAnchor, TEST_TRUST_ANCHORS, TRUST_ANCHORS};
 
-fn trust_anchors_with_subject_from<'a>(
+fn trust_anchors_with_subject_from(
     subject: &[u8],
     trust_anchor_list: &'static [TrustAnchor],
 ) -> Box<dyn Iterator<Item = &'static TrustAnchor>> {
-    let Ok(index) = trust_anchor_list.binary_search_by_key(&subject, |r| &r.subject()) else {
+    let Ok(index) = trust_anchor_list.binary_search_by_key(&subject, |r| r.subject()) else {
         return Box::new(std::iter::empty::<&'static TrustAnchor>());
     };
 

@@ -7,6 +7,7 @@ import { INITIAL_STATE } from "common/Reducers.sys.mjs";
 import { actionTypes as at } from "common/Actions.mjs";
 import { WIDGET_REGISTRY } from "common/WidgetsRegistry.mjs";
 import { MozWidgetCard } from "content-src/components/Widgets/MozWidgetCard";
+import { FRAMED_WIDGET_LOAD_TIMEOUT_MS } from "content-src/components/Widgets/useFramedWidgetMessages";
 import { WrapWithProvider } from "test/jest/test-utils";
 
 const ENTRY = {
@@ -27,12 +28,15 @@ function cardElement({
   size = "medium",
   displaySize = size,
   props = {},
+  about = null,
+  wrap = el => el,
 }) {
   const state = {
     ...INITIAL_STATE,
     Prefs: { ...INITIAL_STATE.Prefs, values: prefs },
+    ExtensionWidgetAbout: about,
   };
-  return (
+  return wrap(
     <WrapWithProvider state={state}>
       <MozWidgetCard
         dispatch={dispatch}
@@ -49,13 +53,13 @@ function cardElement({
 
 function renderCard(entry, prefs, src, size, displaySize, props) {
   const dispatch = jest.fn();
-  const { container, rerender } = render(
+  const { container, rerender, unmount } = render(
     cardElement({ entry, dispatch, prefs, src, size, displaySize, props })
   );
   const card = container.querySelector("moz-widget");
   const header = card.querySelector("moz-widget-header");
   const menu = card.querySelector(':scope > panel-list[slot="menu"]');
-  return { card, dispatch, header, menu, rerender };
+  return { card, dispatch, header, menu, rerender, unmount };
 }
 
 function findUserEvent(dispatch, userAction) {
@@ -66,15 +70,33 @@ function findUserEvent(dispatch, userAction) {
   )?.[0];
 }
 
+function aboutRequestId(dispatch) {
+  return dispatch.mock.calls
+    .filter(([action]) => action.type === at.WIDGETS_EXTENSIONS_ABOUT_REQUEST)
+    .at(-1)[0].data.requestId;
+}
+
+function clickAbout(menu) {
+  fireEvent.click(
+    menu.querySelector('[data-l10n-id="newtab-widget-about-menu-item"]')
+  );
+}
+
 function menuItems(menu) {
   return [...menu.children].map(el => el.dataset.l10nId ?? el.localName);
 }
 
 describe("<MozWidgetCard>", () => {
   let originalIntersectionObserver;
+  let originalShowModal;
+  let originalClose;
   let observerInstances;
 
   beforeEach(() => {
+    originalShowModal = HTMLDialogElement.prototype.showModal;
+    originalClose = HTMLDialogElement.prototype.close;
+    HTMLDialogElement.prototype.showModal = jest.fn();
+    HTMLDialogElement.prototype.close = jest.fn();
     observerInstances = [];
     originalIntersectionObserver = global.IntersectionObserver;
     global.IntersectionObserver = class MockIntersectionObserver {
@@ -93,6 +115,8 @@ describe("<MozWidgetCard>", () => {
 
   afterEach(() => {
     global.IntersectionObserver = originalIntersectionObserver;
+    HTMLDialogElement.prototype.showModal = originalShowModal;
+    HTMLDialogElement.prototype.close = originalClose;
   });
 
   it("draws the entry's icon before its name in the header", () => {
@@ -114,11 +138,240 @@ describe("<MozWidgetCard>", () => {
   it("keeps the menu and the name of a generated widget", () => {
     const { card, menu } = renderCard({ generated: true });
     expect(menuItems(menu)).toEqual([
+      "newtab-widget-about-menu-item",
+      "hr",
       "panel-item",
       "newtab-widget-menu-hide",
       "newtab-widget-section-menu-learn-more",
     ]);
     expect(card).toHaveAttribute("title", "Tally");
+  });
+
+  it("has no About for a non-generated widget", () => {
+    const { menu } = renderCard({ generated: false });
+    expect(
+      menu.querySelector('[data-l10n-id="newtab-widget-about-menu-item"]')
+    ).toBeNull();
+    expect(menuItems(menu)).toEqual([
+      "panel-item",
+      "newtab-widget-menu-hide",
+      "newtab-widget-section-menu-learn-more",
+    ]);
+  });
+
+  it("asks for the details and records telemetry", () => {
+    const { dispatch, menu } = renderCard({ generated: true });
+
+    clickAbout(menu);
+
+    const requests = dispatch.mock.calls.filter(
+      ([action]) => action.type === at.WIDGETS_EXTENSIONS_ABOUT_REQUEST
+    );
+    expect(requests).toHaveLength(1);
+    expect(requests[0][0]).toMatchObject({
+      type: at.WIDGETS_EXTENSIONS_ABOUT_REQUEST,
+      data: { id: ENTRY.extensionID, requestId: expect.any(String) },
+      meta: { to: "ActivityStream:Main", skipLocal: true },
+    });
+    expect(aboutRequestId(dispatch)).not.toBe("");
+    expect(document.querySelector("dialog")).toBeNull();
+    expect(findUserEvent(dispatch, "about").data.widget_source).toBe(
+      "context_menu"
+    );
+  });
+
+  it("opens the dialog with the reply", () => {
+    const { card, dispatch, menu, rerender } = renderCard({ generated: true });
+
+    clickAbout(menu);
+    rerender(
+      cardElement({
+        entry: { generated: true },
+        dispatch,
+        about: {
+          requestId: aboutRequestId(dispatch),
+          description: "A tally",
+          installDate: 1000,
+          updateDate: 2000,
+        },
+      })
+    );
+
+    const dialog = document.querySelector("dialog");
+    expect(dialog).not.toBeNull();
+    expect(card.querySelector("dialog")).toBeNull();
+    expect(HTMLDialogElement.prototype.showModal).toHaveBeenCalledTimes(1);
+    expect(dialog.querySelector("q")).toHaveTextContent("A tally");
+  });
+
+  it("opens the dialog for a reply without details", () => {
+    const { dispatch, menu, rerender } = renderCard({ generated: true });
+
+    clickAbout(menu);
+    rerender(
+      cardElement({
+        entry: { generated: true },
+        dispatch,
+        about: {
+          requestId: aboutRequestId(dispatch),
+          description: null,
+          installDate: null,
+          updateDate: null,
+        },
+      })
+    );
+
+    const dialog = document.querySelector("dialog");
+    expect(dialog).not.toBeNull();
+    expect(dialog.querySelector("q")).toBeNull();
+    expect(dialog.querySelector("dd")).toBeNull();
+  });
+
+  it("ignores a reply to another request", () => {
+    const { dispatch, menu, rerender } = renderCard({ generated: true });
+
+    clickAbout(menu);
+    rerender(
+      cardElement({
+        entry: { generated: true },
+        dispatch,
+        about: {
+          requestId: "other",
+          description: "A tally",
+          installDate: null,
+          updateDate: null,
+        },
+      })
+    );
+
+    expect(document.querySelector("dialog")).toBeNull();
+  });
+
+  it("never shows an earlier reply on reopening", () => {
+    const { dispatch, menu, rerender } = renderCard({ generated: true });
+
+    clickAbout(menu);
+    const firstRequestId = aboutRequestId(dispatch);
+    const reply = {
+      requestId: firstRequestId,
+      description: "A tally",
+      installDate: 1000,
+      updateDate: 2000,
+    };
+    rerender(
+      cardElement({ entry: { generated: true }, dispatch, about: reply })
+    );
+    const dialog = document.querySelector("dialog");
+    expect(dialog).not.toBeNull();
+
+    fireEvent(dialog, new Event("close"));
+    expect(document.querySelector("dialog")).toBeNull();
+
+    clickAbout(menu);
+    const secondRequestId = aboutRequestId(dispatch);
+    expect(secondRequestId).not.toBe(firstRequestId);
+    rerender(
+      cardElement({ entry: { generated: true }, dispatch, about: reply })
+    );
+    expect(document.querySelector("dialog")).toBeNull();
+
+    rerender(
+      cardElement({
+        entry: { generated: true },
+        dispatch,
+        about: { ...reply, requestId: secondRequestId },
+      })
+    );
+    expect(document.querySelector("dialog")).not.toBeNull();
+    expect(HTMLDialogElement.prototype.showModal).toHaveBeenCalledTimes(2);
+  });
+
+  it("keeps the open dialog when a late reply arrives", () => {
+    const { dispatch, menu, rerender } = renderCard({ generated: true });
+
+    clickAbout(menu);
+    const firstRequestId = aboutRequestId(dispatch);
+    clickAbout(menu);
+    const secondRequestId = aboutRequestId(dispatch);
+    expect(secondRequestId).not.toBe(firstRequestId);
+    const reply = {
+      requestId: secondRequestId,
+      description: "Second",
+      installDate: null,
+      updateDate: null,
+    };
+    rerender(
+      cardElement({ entry: { generated: true }, dispatch, about: reply })
+    );
+    expect(document.querySelector("dialog q")).toHaveTextContent("Second");
+
+    rerender(
+      cardElement({
+        entry: { generated: true },
+        dispatch,
+        about: { ...reply, requestId: firstRequestId, description: "First" },
+      })
+    );
+    const dialog = document.querySelector("dialog");
+    expect(dialog).not.toBeNull();
+    expect(dialog.querySelector("q")).toHaveTextContent("Second");
+  });
+
+  it("does not reopen on a reply after dismissal", () => {
+    const { dispatch, menu, rerender } = renderCard({ generated: true });
+
+    clickAbout(menu);
+    const reply = {
+      requestId: aboutRequestId(dispatch),
+      description: "A tally",
+      installDate: 1000,
+      updateDate: 2000,
+    };
+    rerender(
+      cardElement({ entry: { generated: true }, dispatch, about: reply })
+    );
+    const dialog = document.querySelector("dialog");
+    expect(dialog).not.toBeNull();
+
+    fireEvent(dialog, new Event("close"));
+    expect(document.querySelector("dialog")).toBeNull();
+
+    rerender(
+      cardElement({ entry: { generated: true }, dispatch, about: { ...reply } })
+    );
+    expect(document.querySelector("dialog")).toBeNull();
+  });
+
+  it("opens the About dialog outside the widget wrapper", () => {
+    const dispatch = jest.fn();
+    const wrap = el => (
+      <div className="container">
+        <div className="widget-wrapper">{el}</div>
+      </div>
+    );
+    const { container, rerender } = render(
+      cardElement({ entry: { generated: true }, dispatch, wrap })
+    );
+    const menu = container.querySelector('panel-list[slot="menu"]');
+
+    clickAbout(menu);
+    rerender(
+      cardElement({
+        entry: { generated: true },
+        dispatch,
+        wrap,
+        about: {
+          requestId: aboutRequestId(dispatch),
+          description: "A tally",
+          installDate: 1000,
+          updateDate: 2000,
+        },
+      })
+    );
+
+    const dialog = document.querySelector("dialog");
+    expect(dialog.parentElement).toBe(container.querySelector(".container"));
+    expect(container.querySelector(".widget-wrapper dialog")).toBeNull();
   });
 
   it("keeps the placeholder for a generated widget without a document", () => {
@@ -255,6 +508,393 @@ describe("<MozWidgetCard>", () => {
       cardRef,
     });
     expect(cardRef.current).toBe(card);
+  });
+
+  describe("the loading cover", () => {
+    const visibilityDescriptor = Object.getOwnPropertyDescriptor(
+      document,
+      "visibilityState"
+    );
+
+    function setVisibility(value) {
+      Object.defineProperty(document, "visibilityState", {
+        configurable: true,
+        value,
+      });
+      act(() => document.dispatchEvent(new Event("visibilitychange")));
+    }
+
+    afterEach(() => {
+      if (visibilityDescriptor) {
+        Object.defineProperty(
+          document,
+          "visibilityState",
+          visibilityDescriptor
+        );
+      } else {
+        delete document.visibilityState;
+      }
+    });
+
+    describe("timing", () => {
+      beforeEach(() => {
+        jest.useFakeTimers();
+      });
+
+      afterEach(() => {
+        jest.useRealTimers();
+      });
+
+      it("uncovers at once on a ready before 200ms", () => {
+        const { card } = renderCard();
+
+        act(() => jest.advanceTimersByTime(150));
+        act(() => {
+          card.dispatchEvent(new CustomEvent("widget-ready"));
+        });
+
+        expect(card).not.toHaveAttribute("loading");
+      });
+
+      it("holds the cover until 600ms on a ready at 260ms", () => {
+        const { card } = renderCard();
+
+        act(() => jest.advanceTimersByTime(260));
+        act(() => {
+          card.dispatchEvent(new CustomEvent("widget-ready"));
+        });
+        expect(card).toHaveAttribute("loading");
+
+        act(() => jest.advanceTimersByTime(339));
+        expect(card).toHaveAttribute("loading");
+
+        act(() => jest.advanceTimersByTime(1));
+        expect(card).not.toHaveAttribute("loading");
+      });
+
+      it("starts the hold clock when the page is shown", () => {
+        setVisibility("hidden");
+        const { card } = renderCard();
+
+        act(() => jest.advanceTimersByTime(5000));
+        expect(jest.getTimerCount()).toBe(0);
+
+        setVisibility("visible");
+        act(() => jest.advanceTimersByTime(260));
+        act(() => {
+          card.dispatchEvent(new CustomEvent("widget-ready"));
+        });
+        expect(card).toHaveAttribute("loading");
+
+        act(() => jest.advanceTimersByTime(340));
+        expect(card).not.toHaveAttribute("loading");
+      });
+
+      it("keeps the widget uncovered on a second ready after an early one", () => {
+        const { card } = renderCard();
+
+        act(() => jest.advanceTimersByTime(150));
+        act(() => {
+          card.dispatchEvent(new CustomEvent("widget-ready"));
+        });
+        act(() => jest.advanceTimersByTime(150));
+        act(() => {
+          card.dispatchEvent(new CustomEvent("widget-ready"));
+        });
+
+        expect(card).not.toHaveAttribute("loading");
+      });
+
+      it("does not hold the cover for a widget that recovers", () => {
+        const { card } = renderCard();
+
+        act(() => jest.advanceTimersByTime(100));
+        act(() => {
+          card.dispatchEvent(new CustomEvent("widget-error"));
+        });
+        act(() => jest.advanceTimersByTime(200));
+        act(() => {
+          card.dispatchEvent(new CustomEvent("widget-ready"));
+        });
+
+        expect(card).not.toHaveAttribute("loading");
+      });
+
+      it("uncovers at once on a ready after 600ms", () => {
+        const { card } = renderCard();
+
+        act(() => jest.advanceTimersByTime(900));
+        act(() => {
+          card.dispatchEvent(new CustomEvent("widget-ready"));
+        });
+
+        expect(card).not.toHaveAttribute("loading");
+      });
+
+      it("drops a pending hold on error", () => {
+        const { card } = renderCard();
+
+        act(() => jest.advanceTimersByTime(260));
+        act(() => {
+          card.dispatchEvent(new CustomEvent("widget-ready"));
+        });
+        expect(card).toHaveAttribute("loading");
+
+        act(() => {
+          card.dispatchEvent(new CustomEvent("widget-error"));
+        });
+        expect(card).not.toHaveAttribute("loading");
+        expect(card.querySelector(".widget-error")).not.toBeNull();
+
+        act(() => jest.advanceTimersByTime(400));
+        expect(card).not.toHaveAttribute("loading");
+      });
+
+      it("keeps a new document covered past the old hold", () => {
+        const { card, dispatch, rerender } = renderCard();
+        const waitingTimerCount = jest.getTimerCount();
+
+        act(() => jest.advanceTimersByTime(260));
+        act(() => {
+          card.dispatchEvent(new CustomEvent("widget-ready"));
+        });
+        expect(card).toHaveAttribute("loading");
+
+        rerender(
+          cardElement({ dispatch, src: "moz-extension://uuid/other.html" })
+        );
+        expect(jest.getTimerCount()).toBe(waitingTimerCount);
+        act(() => jest.advanceTimersByTime(260));
+        act(() => {
+          card.dispatchEvent(new CustomEvent("widget-ready"));
+        });
+        expect(card).toHaveAttribute("loading");
+
+        act(() => jest.advanceTimersByTime(81));
+        expect(card).toHaveAttribute("loading");
+
+        act(() => jest.advanceTimersByTime(259));
+        expect(card).not.toHaveAttribute("loading");
+      });
+
+      it("replaces the hold timer on a second ready", () => {
+        const { card, dispatch, rerender } = renderCard();
+        const waitingTimerCount = jest.getTimerCount();
+
+        act(() => jest.advanceTimersByTime(260));
+        act(() => {
+          card.dispatchEvent(new CustomEvent("widget-ready"));
+        });
+        act(() => jest.advanceTimersByTime(40));
+        act(() => {
+          card.dispatchEvent(new CustomEvent("widget-ready"));
+        });
+
+        rerender(
+          cardElement({ dispatch, src: "moz-extension://uuid/other.html" })
+        );
+        expect(jest.getTimerCount()).toBe(waitingTimerCount);
+        act(() => jest.advanceTimersByTime(400));
+
+        expect(card).toHaveAttribute("loading");
+      });
+
+      it("leaves no timer after unmount", () => {
+        const { card, unmount } = renderCard();
+
+        act(() => jest.advanceTimersByTime(260));
+        act(() => {
+          card.dispatchEvent(new CustomEvent("widget-ready"));
+        });
+        act(() => {
+          card.dispatchEvent(new CustomEvent("widget-ready"));
+        });
+        unmount();
+
+        expect(jest.getTimerCount()).toBe(0);
+      });
+
+      it("reports load_timeout after 12s of waiting", () => {
+        const { card } = renderCard();
+        card.reportError = jest.fn();
+
+        act(() => jest.advanceTimersByTime(FRAMED_WIDGET_LOAD_TIMEOUT_MS - 1));
+        expect(card.reportError).not.toHaveBeenCalled();
+
+        act(() => jest.advanceTimersByTime(1));
+        expect(card.reportError).toHaveBeenCalledTimes(1);
+        expect(card.reportError).toHaveBeenCalledWith("load_timeout");
+      });
+
+      it("stops the timeout once ready", () => {
+        const { card } = renderCard();
+        card.reportError = jest.fn();
+
+        act(() => jest.advanceTimersByTime(100));
+        act(() => {
+          card.dispatchEvent(new CustomEvent("widget-ready"));
+        });
+        act(() => jest.advanceTimersByTime(FRAMED_WIDGET_LOAD_TIMEOUT_MS));
+
+        expect(card.reportError).not.toHaveBeenCalled();
+      });
+
+      it("runs the timeout only while the page is visible", () => {
+        setVisibility("visible");
+        const { card } = renderCard();
+        card.reportError = jest.fn();
+
+        act(() =>
+          jest.advanceTimersByTime(FRAMED_WIDGET_LOAD_TIMEOUT_MS - 1000)
+        );
+        setVisibility("hidden");
+        act(() => jest.advanceTimersByTime(5000));
+        expect(card.reportError).not.toHaveBeenCalled();
+
+        setVisibility("visible");
+        act(() => jest.advanceTimersByTime(FRAMED_WIDGET_LOAD_TIMEOUT_MS - 1));
+        expect(card.reportError).not.toHaveBeenCalled();
+
+        act(() => jest.advanceTimersByTime(1));
+        expect(card.reportError).toHaveBeenCalledTimes(1);
+        expect(card.reportError).toHaveBeenCalledWith("load_timeout");
+      });
+
+      it("records load_timeout once the timeout message is on screen", () => {
+        const { card, dispatch } = renderCard();
+        card.reportError = reason =>
+          card.dispatchEvent(
+            new CustomEvent("widget-error", { detail: { reason } })
+          );
+
+        act(() => jest.advanceTimersByTime(FRAMED_WIDGET_LOAD_TIMEOUT_MS));
+        const error = card.querySelector(".widget-error");
+        const observer = observerInstances.at(-1);
+        observer.callback([{ isIntersecting: true, target: error }], observer);
+
+        const errorTypes = dispatch.mock.calls
+          .filter(([action]) => action.type === at.WIDGETS_ERROR)
+          .map(([action]) => action.data.error_type);
+        expect(errorTypes).toEqual(["load_timeout"]);
+      });
+
+      it("recovers a widget that loads after the timeout", () => {
+        const { card } = renderCard();
+        card.reportError = jest.fn();
+
+        act(() => jest.advanceTimersByTime(FRAMED_WIDGET_LOAD_TIMEOUT_MS));
+        expect(card.reportError).toHaveBeenCalledWith("load_timeout");
+        act(() => {
+          card.dispatchEvent(
+            new CustomEvent("widget-error", {
+              detail: { reason: "load_timeout" },
+            })
+          );
+        });
+        expect(card.querySelector(".widget-error")).not.toBeNull();
+
+        act(() => {
+          card.dispatchEvent(new CustomEvent("widget-ready"));
+        });
+
+        expect(card).not.toHaveAttribute("loading");
+        expect(card.querySelector(".widget-error")).toBeNull();
+      });
+    });
+
+    it("covers a widget with a document until it reports ready", () => {
+      const { card } = renderCard();
+      expect(card).toHaveAttribute("loading");
+      const loading = card.querySelector(":scope > .widget-loading");
+      expect(loading).toHaveAttribute("slot", "loading");
+      expect(loading).toHaveAttribute("aria-hidden", "true");
+      expect(loading.querySelectorAll(".widget-loading-shape")).toHaveLength(4);
+
+      act(() => {
+        card.dispatchEvent(new CustomEvent("widget-ready"));
+      });
+
+      expect(card).not.toHaveAttribute("loading");
+      expect(card.querySelector(".widget-loading")).toBeNull();
+    });
+
+    it("leaves room for the header a generated widget doesn't draw", () => {
+      const { card } = renderCard({ generated: true });
+      expect(card.querySelector(".widget-loading")).toHaveClass(
+        "widget-loading-headerless"
+      );
+    });
+
+    it("leaves no extra room on a widget with a header", () => {
+      const { card } = renderCard();
+      expect(card.querySelector(".widget-loading")).not.toHaveClass(
+        "widget-loading-headerless"
+      );
+    });
+
+    it("drops the cover on widget-error", () => {
+      const { card } = renderCard();
+      expect(card).toHaveAttribute("loading");
+      expect(card.querySelector(".widget-loading")).not.toBeNull();
+
+      act(() => {
+        card.dispatchEvent(new CustomEvent("widget-error"));
+      });
+
+      expect(card).not.toHaveAttribute("loading");
+      expect(card.querySelector(".widget-error")).not.toBeNull();
+      expect(card.querySelector(".widget-loading")).toBeNull();
+    });
+
+    it("never covers a card without a document", () => {
+      const { card } = renderCard({}, {}, "");
+      expect(card).not.toHaveAttribute("loading");
+      expect(card.querySelector(".widget-loading")).toBeNull();
+      expect(
+        card.querySelector(
+          ':scope > p[data-l10n-id="newtab-widget-placeholder"]'
+        )
+      ).not.toBeNull();
+    });
+
+    it("covers again for a new document", () => {
+      const { card, dispatch, rerender } = renderCard();
+      act(() => {
+        card.dispatchEvent(new CustomEvent("widget-ready"));
+      });
+      expect(card).not.toHaveAttribute("loading");
+
+      rerender(
+        cardElement({ dispatch, src: "moz-extension://uuid/other.html" })
+      );
+
+      expect(card).toHaveAttribute("loading");
+      expect(card.querySelector(".widget-loading")).not.toBeNull();
+    });
+
+    it("restarts the skeleton for a new document while loading", () => {
+      const { card, dispatch, rerender } = renderCard();
+      const loading = card.querySelector(".widget-loading");
+
+      rerender(
+        cardElement({ dispatch, src: "moz-extension://uuid/other.html" })
+      );
+
+      const nextLoading = card.querySelector(".widget-loading");
+      expect(nextLoading).not.toBeNull();
+      expect(nextLoading).not.toBe(loading);
+    });
+
+    it("draws no shapes before the page is shown", () => {
+      setVisibility("hidden");
+      const { card } = renderCard();
+      expect(card).toHaveAttribute("loading");
+      expect(card.querySelector(".widget-loading")).toBeNull();
+
+      setVisibility("visible");
+
+      expect(card.querySelector(".widget-loading")).not.toBeNull();
+    });
   });
 
   describe("impression telemetry", () => {

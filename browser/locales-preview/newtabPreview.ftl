@@ -27,6 +27,26 @@ newtab-widget-manage-custom-widgets-title = Custom widgets
 newtab-widget-manage-custom-widgets-button =
     .label = Manage custom widgets
 
+## “About” dialog showing information on a custom widget.
+
+# Context menu item that opens the About dialog for a custom widget.
+newtab-widget-about-menu-item = About
+
+newtab-widget-about-title = About this custom widget
+newtab-widget-about-description-label = How you described this widget
+# Followed, on a new line, by the widget’s creation date
+newtab-widget-about-created-label = Created
+# Variables:
+#   $date (number) - when the widget was created.
+newtab-widget-about-created-date = { DATETIME($date, month: "short", day: "numeric", year: "numeric") }
+# Followed, on a new line, by the widget’s last update date
+newtab-widget-about-updated-label = Updated
+# Variables:
+#   $date (number) - when the widget was last updated.
+newtab-widget-about-updated-date = { DATETIME($date, month: "short", day: "numeric", year: "numeric") }
+newtab-widget-about-ai-note = AI can make mistakes. Check that your widget works as expected.
+newtab-widget-about-close-button = Close
+
 ## Solitaire widget
 
 # Context menu item linking to the Yahoo website, the provider of the solitaire game.

@@ -51,7 +51,6 @@ def unwrap_rustup(prog, name):
     # "+stable" file. We'll examine the error output to try and distinguish
     # between failing rustup and failing rustc.
     @depends(prog, dependable(name))
-    @imports(_from="__builtin__", _import="open")
     @imports("os")
     def unwrap(prog, name):
         if not prog:

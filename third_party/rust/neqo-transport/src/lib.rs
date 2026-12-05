@@ -6,7 +6,7 @@
 
 #![cfg_attr(coverage_nightly, feature(coverage_attribute))]
 
-use nss::Error as CryptoError;
+use nss::{Error as CryptoError, TLS_ALERT_ECH_REQUIRED};
 use thiserror::Error;
 use tracing::debug;
 
@@ -69,6 +69,7 @@ pub use self::{
             MAX_DATAGRAM_FRAME_SIZE, MAX_LOCAL_MAX_STREAM_DATA, StreamDataLimit,
         },
     },
+    crypto::ResumptionTokenFields,
     datagram_queue::{DatagramId, DatagramQueueCapacity, DatagramQueueOutcome, DroppedDatagrams},
     events::{ConnectionEvent, ConnectionEvents},
     frame::CloseError,
@@ -78,7 +79,7 @@ pub use self::{
     rtt::DEFAULT_INITIAL_RTT,
     sni::find_sni,
     stateless_reset::Token,
-    stats::{SlowStartExitReason, Stats},
+    stats::{PtoStopReason, SlowStartExitReason, Stats},
     stream_id::{MAX_STREAMS_LIMIT, StreamId, StreamType},
     version::Version,
 };
@@ -91,10 +92,41 @@ pub use self::{
 };
 
 pub type TransportError = u64;
-const ERROR_APPLICATION_CLOSE: TransportError = 12;
-const ERROR_CRYPTO_BUFFER_EXCEEDED: TransportError = 13;
-const ERROR_AEAD_LIMIT_REACHED: TransportError = 15;
-const ERROR_VERSION_NEGOTIATION: TransportError = 17;
+
+#[repr(u64)]
+enum TransportErrorCode {
+    NoError = 0x00,
+    InternalError = 0x01,
+    ConnectionRefused = 0x02,
+    FlowControlError = 0x03,
+    StreamLimitError = 0x04,
+    StreamStateError = 0x05,
+    FinalSizeError = 0x06,
+    FrameEncodingError = 0x07,
+    TransportParameterError = 0x08,
+    ConnectionIdLimitError = 0x09,
+    ProtocolViolation = 0x0a,
+    InvalidToken = 0x0b,
+    ApplicationError = 0x0c,
+    CryptoBufferExceeded = 0x0d,
+    AeadLimitReached = 0x0f,
+    NoViablePath = 0x10,
+    VersionNegotiationError = 0x11,
+}
+
+impl TransportErrorCode {
+    const fn code(self) -> TransportError {
+        self as TransportError
+    }
+}
+
+const ERROR_APPLICATION_CLOSE: TransportError = TransportErrorCode::ApplicationError.code();
+const ERROR_CRYPTO_BUFFER_EXCEEDED: TransportError =
+    TransportErrorCode::CryptoBufferExceeded.code();
+const ERROR_AEAD_LIMIT_REACHED: TransportError = TransportErrorCode::AeadLimitReached.code();
+const ERROR_VERSION_NEGOTIATION: TransportError =
+    TransportErrorCode::VersionNegotiationError.code();
+const ERROR_CRYPTO_BASE: TransportError = 0x100;
 
 #[derive(Clone, Debug, PartialEq, PartialOrd, Ord, Eq, Error)]
 pub enum Error {
@@ -216,28 +248,34 @@ impl Error {
     #[must_use]
     pub fn code(&self) -> TransportError {
         match self {
-            Self::None | Self::IdleTimeout | Self::Peer(_) | Self::PeerApplication(_) => 0,
-            Self::ConnectionRefused => 2,
-            Self::FlowControl => 3,
-            Self::StreamLimit => 4,
-            Self::StreamState => 5,
-            Self::FinalSize => 6,
-            Self::FrameEncoding | Self::UnknownFrameType => 7,
-            Self::TransportParameter => 8,
-            Self::ConnectionIdLimitExceeded => 9,
-            Self::ProtocolViolation | Self::AckedUnsentPacket => 10,
-            Self::InvalidToken => 11,
+            Self::None | Self::IdleTimeout | Self::Peer(_) | Self::PeerApplication(_) => {
+                TransportErrorCode::NoError.code()
+            }
+            Self::ConnectionRefused => TransportErrorCode::ConnectionRefused.code(),
+            Self::FlowControl => TransportErrorCode::FlowControlError.code(),
+            Self::StreamLimit => TransportErrorCode::StreamLimitError.code(),
+            Self::StreamState => TransportErrorCode::StreamStateError.code(),
+            Self::FinalSize => TransportErrorCode::FinalSizeError.code(),
+            Self::FrameEncoding | Self::UnknownFrameType => {
+                TransportErrorCode::FrameEncodingError.code()
+            }
+            Self::TransportParameter => TransportErrorCode::TransportParameterError.code(),
+            Self::ConnectionIdLimitExceeded => TransportErrorCode::ConnectionIdLimitError.code(),
+            Self::ProtocolViolation | Self::AckedUnsentPacket => {
+                TransportErrorCode::ProtocolViolation.code()
+            }
+            Self::InvalidToken => TransportErrorCode::InvalidToken.code(),
             Self::KeysExhausted => ERROR_AEAD_LIMIT_REACHED,
             Self::Application => ERROR_APPLICATION_CLOSE,
-            Self::NoAvailablePath | Self::TooManyPtos => 16,
+            Self::NoAvailablePath | Self::TooManyPtos => TransportErrorCode::NoViablePath.code(),
             Self::CryptoBufferExceeded => ERROR_CRYPTO_BUFFER_EXCEEDED,
-            Self::CryptoAlert(a) => 0x100 + u64::from(*a),
+            Self::CryptoAlert(a) => ERROR_CRYPTO_BASE + u64::from(*a),
             // As we have a special error code for ECH fallbacks, we lose the alert.
             // Send the server "ech_required" directly.
-            Self::EchRetry(_) => 0x100 + 121,
+            Self::EchRetry(_) => Self::CryptoAlert(TLS_ALERT_ECH_REQUIRED).code(),
             Self::VersionNegotiation => ERROR_VERSION_NEGOTIATION,
             // All the rest are internal errors.
-            _ => 1,
+            _ => TransportErrorCode::InternalError.code(),
         }
     }
 }

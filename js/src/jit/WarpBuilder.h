@@ -266,7 +266,6 @@ class MOZ_STACK_CLASS WarpBuilder : public WarpBuilderShared {
                                     uint32_t successor, uint32_t numToPop = 0);
   [[nodiscard]] bool buildForwardGoto(BytecodeLocation target);
   [[nodiscard]] bool buildBackedge();
-  [[nodiscard]] bool buildTestBackedge(BytecodeLocation loc);
 
   [[nodiscard]] bool addIteratorLoopPhis(BytecodeLocation loopHead);
 

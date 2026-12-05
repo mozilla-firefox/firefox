@@ -16620,6 +16620,7 @@
   type: RelaxedAtomicBool
   value: false
   mirror: always
+  rust: true
 
 # The maximum allowed length for a URL - 1MB default.
 - name: network.standard-url.max-length
@@ -20349,6 +20350,12 @@
 - name: svg.image-element.force-sync-load
   type: bool
   value: true
+  mirror: always
+
+# Whether foreignObject can be used in the parent process
+- name: svg.foreignObject.parent-process.enabled
+  type: bool
+  value: false
   mirror: always
 
 # Tweak which elements are allowed in <svg:use> subtrees, and in which

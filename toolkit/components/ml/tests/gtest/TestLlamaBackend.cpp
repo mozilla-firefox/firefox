@@ -21,7 +21,7 @@ TEST(LlamaBackend, TokenizeRetriesWhenTheBufferIsTooSmall)
   ASSERT_TRUE(fp);
   auto closeFp = MakeScopeExit([fp] { fclose(fp); });
 
-  dom::LlamaModelOptions modelOptions;
+  LlamaModelOptions modelOptions;
   modelOptions.mUseMmap = false;
   modelOptions.mContext.mNBatch = 64;
   modelOptions.mContext.mNThreads = 2;
@@ -32,7 +32,7 @@ TEST(LlamaBackend, TokenizeRetriesWhenTheBufferIsTooSmall)
   ASSERT_TRUE(init.isOk())
   << init.inspectErr().mMessage.get();
 
-  dom::LlamaChatOptions chatOptions;
+  LlamaChatOptions chatOptions;
   chatOptions.mPrompt = "."_ns;
   chatOptions.mMaxGeneratedTokens = 1;
 

@@ -301,83 +301,6 @@ const MOCK_RS_RECORDS = [
     },
   ]);
 
-// Auto's chat record, routing to an existing model choice like the real one.
-const MOCK_AUTO_RS_RECORD = (() => {
-  const { AUTO_MODEL_CHOICE_ID, FALLBACK_MODELS, MODEL_FEATURES } =
-    ChromeUtils.importESModule(
-      "moz-src:///browser/components/aiwindow/models/Utils.sys.mjs"
-    );
-  return {
-    kind: "params",
-    feature: MODEL_FEATURES.CHAT,
-    model: "auto",
-    inference_model: FALLBACK_MODELS[1].model,
-    model_details: FALLBACK_MODELS[1],
-    model_choice_id: AUTO_MODEL_CHOICE_ID,
-    service_type: "ai",
-    purpose: "chat",
-    parameters: {},
-    version: promptRecordVersion(MODEL_FEATURES.CHAT),
-  };
-})();
-
-const AUTO_MODEL_PREF = "browser.smartwindow.firstrun.singlePageWithAutoModel";
-
-/**
- * Opens a Smart Window with a model choice and the auto model’s routing record
- * in Remote Settings.
- *
- * @param {object} options
- * @param {boolean} [options.enabled] - Value of the auto model pref
- * @param {string} [options.modelChoice] - Default model choice
- * @param {?object} [options.autoRecord] - The auto model’s routing record in
- *   Remote Settings, or null for none
- * @param {(fixture: {win: Window, browser: MozBrowser, engineManager: MockEngineManager}) => Promise<void>} task
- */
-async function withModelChoiceWindow(
-  {
-    enabled = true,
-    modelChoice = Services.prefs.getStringPref(
-      "browser.smartwindow.firstrun.modelChoice",
-      ""
-    ),
-    autoRecord = MOCK_AUTO_RS_RECORD,
-  },
-  task
-) {
-  const { _clearModelsDataCacheForTesting } = ChromeUtils.importESModule(
-    "moz-src:///browser/components/aiwindow/models/Utils.sys.mjs"
-  );
-  const { MockEngineManager } = ChromeUtils.importESModule(
-    "resource://testing-common/AIWindowTestUtils.sys.mjs"
-  );
-  await SpecialPowers.pushPrefEnv({
-    set: [
-      [AUTO_MODEL_PREF, enabled],
-      ["browser.smartwindow.firstrun.modelChoice", modelChoice],
-    ],
-  });
-  const engineManager = new MockEngineManager();
-  let win;
-  try {
-    _setRemoteClientForTesting({
-      get: async () =>
-        autoRecord ? [...MOCK_RS_RECORDS, autoRecord] : MOCK_RS_RECORDS,
-    });
-    _clearModelsDataCacheForTesting();
-    win = await openAIWindow();
-    await task({ win, browser: win.gBrowser.selectedBrowser, engineManager });
-  } finally {
-    if (win) {
-      await BrowserTestUtils.closeWindow(win);
-    }
-    await engineManager.cleanupMocks();
-    _setRemoteClientForTesting({ get: async () => MOCK_RS_RECORDS });
-    _clearModelsDataCacheForTesting();
-    await SpecialPowers.popPrefEnv();
-  }
-}
-
 // Cleanup functions run in the order they were registered, so registering this
 // first closes the shared windows before the test search engine is removed:
 // a window left open would query the restored default engine.
@@ -408,10 +331,10 @@ add_setup(async function () {
     ],
   });
 
-  // The smartbar submits a real SERP navigation whenever it resolves to the
-  // "search" action, which no amount of engine stubbing prevents. Point the
-  // default engine at a local host so a stray search can never reach the
-  // network and crash the harness (bug 2050017).
+  // Typing in the smartbar fetches suggestions from the default engine, and a
+  // submit that resolves to the "search" action loads its results page. Point
+  // the default engine at a local host so neither can reach the network and
+  // crash the harness (bug 2050017).
   await SearchTestUtils.installSearchExtension(
     {
       name: "AIWindowTestEngine",
@@ -669,21 +592,6 @@ function clickResumeCard(card) {
   card.shadowRoot.querySelector(".resume-card-title").click();
 }
 
-async function getDismissButton(browser) {
-  const aiWindow = await TestUtils.waitForCondition(
-    () => browser.contentDocument?.querySelector("ai-window"),
-    "Wait for ai-window element"
-  );
-  const promptsEl = await TestUtils.waitForCondition(
-    () => aiWindow.shadowRoot.querySelector("smartwindow-prompts"),
-    "Wait for smartwindow-prompts element"
-  );
-  return TestUtils.waitForCondition(
-    () => promptsEl.shadowRoot.querySelector(".sw-prompt-dismiss"),
-    "Wait for the resume pill's dismiss button"
-  );
-}
-
 async function getConversationId(browser) {
   const aiWindow = await TestUtils.waitForCondition(
     () => browser.contentDocument?.querySelector("ai-window"),
@@ -823,42 +731,6 @@ async function stubResumeActivityGeneration(sb, { token } = {}) {
 }
 
 /**
- * Stubs `memoryCount` memories, each with a stored journey.
- *
- * @param {object} sb - Sinon sandbox, owned and restored by the caller
- * @param {number} memoryCount
- */
-async function stubResumeActivityGenerationPool(sb, memoryCount) {
-  const suffix = memoryIdSuffix();
-  const urls = Array.from({ length: memoryCount }, (_, i) => ({
-    url: `https://example.com/pool-${i}`,
-    title: `Example ${i}`,
-  }));
-  // Memory `i` is `i` days old with `i` component summaries, so suggestions
-  // keep pool order and each card's telemetry is predictable.
-  const memories = urls.map((page, i) => ({
-    id: `pool-memory-${i}-${suffix}`,
-    memory_summary: `Research topic ${i}`,
-    strength: i * 4.25,
-    created_at: Date.now() - i * 24 * 60 * 60 * 1000,
-    component_summaries: Array.from({ length: i }, () => ({
-      memory_summary: "Merged topic",
-      reasoning: "Merged",
-    })),
-    sensitivity_category: MEMORY_SENSITIVITY_CATEGORY_NOT_SENSITIVE,
-    source_ids: {
-      history_source_ids: [PlacesUtils.history.hashURL(page.url)],
-    },
-  }));
-  const journeys = memories.map(memory => ({
-    memoryId: memory.id,
-    headline: `Pick up ${memory.memory_summary}`,
-    status: "Continue",
-  }));
-  return _stubResumeActivityGenerationCore(sb, { memories, journeys, urls });
-}
-
-/**
  * Shared setup/teardown for tests that click a resume card: enables the
  * memories prefs, stores a journey so a real card renders,
  * opens the AI Window, and hands the caller its first card. `run`
@@ -916,22 +788,6 @@ function skipSignIn() {
 }
 
 /**
- * Clicks the New Chat button in the sidebar
- *
- * @param {Window} win
- */
-async function clickNewChatButton(win) {
-  const sidebarBrowser = win.document.getElementById("ai-window-browser");
-  await TestUtils.waitForCondition(
-    () => sidebarBrowser.contentDocument?.querySelector("ai-window:defined"),
-    "Wait for ai-window to be defined in sidebar"
-  );
-  const aiWindow = sidebarBrowser.contentDocument.querySelector("ai-window");
-  const newChatBtn = aiWindow.shadowRoot.querySelector(".new-chat-icon-button");
-  newChatBtn.click();
-}
-
-/**
  * Opens the Smartbar's context menu via the "+" button and clicks the
  * panel item whose visible text matches the given label. Waits for the
  * panel to populate before selecting.
@@ -981,83 +837,56 @@ async function openTabContextMenuAndClickTabByLabel(sidebarBrowser, label) {
   });
 }
 
-async function getSmartbarContextChipLabels(browser, expectedUrl) {
-  await TestUtils.waitForCondition(
-    () => browser.contentDocument?.querySelector("ai-window:defined"),
-    "Sidebar ai-window should be loaded"
-  );
-
-  return SpecialPowers.spawn(browser, [expectedUrl], async url => {
-    const aiWindowElement = await ContentTaskUtils.waitForCondition(
-      () => content.document.querySelector("ai-window"),
-      "Wait for ai-window to be rendered"
-    );
-    const smartbar = await ContentTaskUtils.waitForCondition(
-      () => aiWindowElement.shadowRoot?.querySelector("#ai-window-smartbar"),
-      "Wait for Smartbar to be rendered"
-    );
-    const chipContainer = await ContentTaskUtils.waitForCondition(
-      () => smartbar.querySelector(".smartbar-context-chips-header"),
-      "Wait for chip container to be rendered"
-    );
-
-    if (url) {
-      await ContentTaskUtils.waitForCondition(
-        () =>
-          Array.isArray(chipContainer.websites) &&
-          chipContainer.websites.some(site => site.url.includes(url)),
-        `Wait for chip with URL containing "${url}"`
-      );
-    } else {
-      await ContentTaskUtils.waitForCondition(
-        () =>
-          Array.isArray(chipContainer.websites) &&
-          chipContainer.websites.length,
-        "Wait for at least one chip"
-      );
-    }
-
-    const chips = chipContainer.shadowRoot.querySelectorAll("smartwindow-chip");
-    const chipLabels = Array.from(chips).map(
-      chip => chip.shadowRoot?.querySelector(".chip-label")?.textContent ?? ""
-    );
-
-    return chipLabels;
-  });
-}
-
 /**
  * Submits the current smartbar input.
  *
  * @param {MozBrowser} browser - The browser element
  * @param {object} [options] - Options for submission
  * @param {boolean} [options.useButton=false] - If true, submit via CTA button
+ * @param {?string} [options.action="chat"] - The action to pick from the CTA
+ *   menu first, so the intent guess can't turn the submit into another one,
+ *   such as a search. Null keeps the current action, either the guess or an
+ *   earlier pick. No pick is made while the CTA shows stop.
  */
-async function submitSmartbar(browser, { useButton = false } = {}) {
-  await SpecialPowers.spawn(browser, [useButton], async clickButton => {
-    const aiWindow = content.document.querySelector("ai-window");
-    await ContentTaskUtils.waitForMutationCondition(
-      aiWindow.shadowRoot,
-      { childList: true, subtree: true },
-      () => aiWindow.shadowRoot.querySelector("#ai-window-smartbar")
-    );
-    const smartbar = aiWindow.shadowRoot.querySelector("#ai-window-smartbar");
-    if (clickButton) {
-      const inputCta = smartbar.querySelector("input-cta");
-      const mozButton = inputCta.shadowRoot.querySelector("moz-button");
-      const button = mozButton.shadowRoot.querySelector("button");
-      button.click();
-    } else {
-      const inputCta = smartbar.querySelector("input-cta");
-      await ContentTaskUtils.waitForCondition(
-        () => inputCta.getAttribute("action") !== "stop",
-        "Wait for generation to complete before submitting via Enter"
+async function submitSmartbar(
+  browser,
+  { useButton = false, action = "chat" } = {}
+) {
+  await SpecialPowers.spawn(
+    browser,
+    [useButton, action],
+    async (clickButton, pickedAction) => {
+      const aiWindow = content.document.querySelector("ai-window");
+      await ContentTaskUtils.waitForMutationCondition(
+        aiWindow.shadowRoot,
+        { childList: true, subtree: true },
+        () => aiWindow.shadowRoot.querySelector("#ai-window-smartbar")
       );
-      const inputField = smartbar.inputField;
-      inputField.focus();
-      EventUtils.synthesizeKey("KEY_Enter", {}, content);
+      const smartbar = aiWindow.shadowRoot.querySelector("#ai-window-smartbar");
+      const inputCta = smartbar.querySelector("input-cta");
+      if (!clickButton) {
+        await ContentTaskUtils.waitForCondition(
+          () => inputCta.getAttribute("action") !== "stop",
+          "Wait for generation to complete before submitting via Enter"
+        );
+      }
+      const shownAction = inputCta.getAttribute("action");
+      if (pickedAction && shownAction && shownAction != "stop") {
+        inputCta.shadowRoot
+          .querySelector(`panel-item[icon="${pickedAction}"]`)
+          .click();
+      }
+      if (clickButton) {
+        const mozButton = inputCta.shadowRoot.querySelector("moz-button");
+        const button = mozButton.shadowRoot.querySelector("button");
+        button.click();
+      } else {
+        const inputField = smartbar.inputField;
+        inputField.focus();
+        EventUtils.synthesizeKey("KEY_Enter", {}, content);
+      }
     }
-  });
+  );
 }
 
 /**
@@ -1096,38 +925,6 @@ async function triggerGetOpenTabsToolCall({
       ),
     "A result for get_open_tabs should be returned in the conversation."
   );
-}
-
-/**
- * Select the first search engine from the smartbar CTA "Search with…" submenu.
- *
- * @param {MozBrowser} browser - The browser element
- */
-async function selectSmartbarSearchEngine(browser) {
-  const inputCta = BrowserTestUtils.querySelectorDeep(
-    browser.contentDocument,
-    "input-cta"
-  );
-  const mozButton = BrowserTestUtils.querySelectorDeep(inputCta, "moz-button");
-
-  const chevronButton = await TestUtils.waitForCondition(() =>
-    mozButton.shadowRoot.querySelector("#chevron-button")
-  );
-  const [mainPanel, searchSubpanel] =
-    inputCta.shadowRoot.querySelectorAll("panel-list");
-
-  const mainShown = BrowserTestUtils.waitForEvent(mainPanel, "shown");
-  chevronButton.click();
-  await mainShown;
-
-  const subpanelShown = BrowserTestUtils.waitForEvent(searchSubpanel, "shown");
-  mainPanel.querySelector('panel-item[icon="search-with"]').click();
-  await subpanelShown;
-
-  const engineItem = await TestUtils.waitForCondition(() =>
-    searchSubpanel.querySelector('panel-item[icon="engine"]')
-  );
-  engineItem.click();
 }
 
 /**
@@ -1330,77 +1127,6 @@ async function promiseSmartbarSuggestionsClose(browser) {
 }
 
 /**
- * Asserts the Smartbar suggestions view position and visibility. When the
- * view is visible, also checks that it opens on the expected side of the
- * input and that the view and the input stay inside the window.
- *
- * @param {MozBrowser} browser - The browser element
- * @param {boolean} shouldBeVisible - Whether the suggestions view should be visible
- * @param {string} expectedPosition - The expected position
- */
-async function assertSmartbarSuggestionsVisible(
-  browser,
-  shouldBeVisible,
-  expectedPosition = "bottom"
-) {
-  const contentWindow = browser.contentWindow;
-  const aiWindowElement = contentWindow.document.querySelector("ai-window");
-  const smartbarElement = aiWindowElement.shadowRoot.querySelector(
-    "#ai-window-smartbar"
-  );
-  const urlbarView = smartbarElement.querySelector(".urlbarView");
-
-  Assert.equal(
-    BrowserTestUtils.isVisible(urlbarView),
-    shouldBeVisible,
-    `Suggestions view element should be visible: ${shouldBeVisible}`
-  );
-  Assert.equal(
-    smartbarElement.getAttribute("suggestions-position"),
-    expectedPosition,
-    `Suggestions position should be: ${expectedPosition}`
-  );
-
-  if (!shouldBeVisible) {
-    return;
-  }
-
-  const viewRect = urlbarView.getBoundingClientRect();
-  const inputRect = smartbarElement.inputField.getBoundingClientRect();
-  // DOMRect values are only float32-precise, so edges that touch in layout
-  // can differ by a rounding error once the view holds several rows.
-  const roundingTolerance = 0.001;
-  if (expectedPosition == "top") {
-    Assert.lessOrEqual(
-      viewRect.bottom,
-      inputRect.top + roundingTolerance,
-      "Suggestions should open above the input"
-    );
-  } else {
-    Assert.greaterOrEqual(
-      viewRect.top,
-      inputRect.bottom - roundingTolerance,
-      "Suggestions should open below the input"
-    );
-  }
-  Assert.greaterOrEqual(
-    viewRect.top,
-    0,
-    "Suggestions should not be cut off by the top of the window"
-  );
-  Assert.lessOrEqual(
-    viewRect.bottom,
-    contentWindow.innerHeight,
-    "Suggestions should not be cut off by the bottom of the window"
-  );
-  Assert.lessOrEqual(
-    inputRect.bottom,
-    contentWindow.innerHeight,
-    "Input should stay inside the window when the suggestions open"
-  );
-}
-
-/**
  * Switches the app locale to a mock locale that copies the en-US
  * preview/aiWindow.ftl, with the /watch command keywords replaced. Keywords
  * are cached per locale, so use a different locale for each keyword list.
@@ -1548,23 +1274,6 @@ async function insertInlineMention(browser) {
 }
 
 /**
- * Return inline @mention data from the editor's mentions plugin.
- *
- * @param {MozBrowser} browser - The browser element
- * @returns {Promise<Array<{type: string, id: string, label: string}>>}
- */
-async function getEditorInlineMentions(browser) {
-  return SpecialPowers.spawn(browser, [], async () => {
-    const aiWindowElement = content.document.querySelector("ai-window");
-    const smartbar = aiWindowElement.shadowRoot.querySelector(
-      "#ai-window-smartbar"
-    );
-    const editor = smartbar.querySelector("moz-multiline-editor");
-    return editor.getAllMentions();
-  });
-}
-
-/**
  * Get the context chips from the smartbar header.
  *
  * @param {MozBrowser} browser - The browser element
@@ -1592,32 +1301,6 @@ async function getSmartbarContextChips(browser) {
 }
 
 /**
- * Remove a context chip in the smartbar header.
- *
- * @param {MozBrowser} browser - The browser element
- * @param {string} label - Label of the chip to remove
- */
-async function removeSmartbarContextChip(browser, label) {
-  await SpecialPowers.spawn(browser, [label], async chipLabel => {
-    const smartbar = content.document
-      .querySelector("ai-window")
-      .shadowRoot.querySelector("#ai-window-smartbar");
-    const container = smartbar.querySelector(".smartbar-context-chips-header");
-    const chip = () =>
-      [...container.shadowRoot.querySelectorAll("smartwindow-chip")].find(
-        c => c.label === chipLabel
-      );
-    await ContentTaskUtils.waitForMutationCondition(
-      container.shadowRoot,
-      { childList: true, subtree: true },
-      chip,
-      `Wait for the "${chipLabel}" chip`
-    );
-    chip().shadowRoot.querySelector(".chip-remove").click();
-  });
-}
-
-/**
  * Opens tabs with the passed URLs and groups them.
  *
  * @param {Window} win - The browser window
@@ -1631,27 +1314,6 @@ async function addTabsInNewGroup(win, urls, group) {
     tabs.map(tab => BrowserTestUtils.browserLoaded(tab.linkedBrowser))
   );
   return win.gBrowser.addTabGroup(tabs, group);
-}
-
-/**
- * Gets the smartbar model select data.
- *
- * @param {MozBrowser} browser - The browser element
- * @returns {Promise<object>} Returns model select data
- */
-async function getSmartbarModelSelectData(browser) {
-  return SpecialPowers.spawn(browser, [], async () => {
-    const aiWindowElement = content.document.querySelector("ai-window");
-    const smartbar = aiWindowElement.shadowRoot.querySelector(
-      "#ai-window-smartbar"
-    );
-    const modelSelect = smartbar.querySelector("input-model-select");
-
-    return {
-      availableModels: modelSelect.availableModels,
-      selectedModelId: aiWindowElement.selectedModelId,
-    };
-  });
 }
 
 /**
@@ -1730,6 +1392,53 @@ async function getSidebarChatMessages(sidebarBrowser) {
 }
 
 /**
+ * Seeds the chat with a user message and an assistant reply carrying tool UI
+ * data, as if the model had responded with tool information.
+ *
+ * @param {MozBrowser} aichatBrowser - The aichat browser element
+ * @param {object} toolUIData - The conversation to show
+ * @param {string} toolUIData.userMessage - Body of the user message
+ * @param {string} toolUIData.assistantMessage - Body of the assistant reply
+ * @param {string} toolUIData.messageId - ID of the assistant reply
+ * @param {object} toolUIData.toolUIData - Tool UI data the reply carries
+ */
+async function setupConversationWithToolUI(aichatBrowser, toolUIData) {
+  await SpecialPowers.spawn(aichatBrowser, [toolUIData], async data => {
+    const chatContent = await ContentTaskUtils.waitForCondition(
+      () => content.document.querySelector("ai-chat-content"),
+      "Wait for ai-chat-content element"
+    );
+
+    const chatContentJS = chatContent.wrappedJSObject || chatContent;
+    await chatContent.updateComplete;
+
+    // Simulate receiving tool UI data from the LLM
+    // This represents the state after the LLM has responded with tool information
+    const messages = [
+      {
+        role: "user",
+        body: data.userMessage,
+        ordinal: 0,
+        convId: "test-conv",
+      },
+      {
+        role: "assistant",
+        body: data.assistantMessage,
+        ordinal: 1,
+        convId: "test-conv",
+        messageId: data.messageId,
+        appliedMemories: [],
+        isLastChunk: true,
+        toolUIData: data.toolUIData,
+      },
+    ];
+
+    chatContentJS.conversationState = Cu.cloneInto(messages, content);
+    await chatContent.updateComplete;
+  });
+}
+
+/**
  * Default bound for the render waits below. Generous enough to never false-fail
  * behind the mock LLM round-trip, but a fraction of the harness timeout so a
  * genuine stall fails fast with a clear message rather than hanging.
@@ -1772,206 +1481,4 @@ function spawnBounded(
     );
   });
   return Promise.race([spawned, timeout]).finally(() => clearTimeout(timer));
-}
-
-/**
- * Checks for presence of a selector within the chat messages, either at a
- * specific message element or in any message element
- *
- * @param {MozBrowser} browser - browser that the messages are in
- * @param {string} selector - The selector to look for
- * @param {number} [nthElement] - Which message index to check for the selector,
- *                                defaults to last item
- *
- * @returns {boolean} Whether the selector was found
- */
-async function checkForElementInChatMessage(
-  browser,
-  selector,
-  nthElement = -1
-) {
-  const aiChatBrowser = await getAichatBrowser(browser);
-
-  return spawnBounded(
-    aiChatBrowser,
-    [selector, nthElement],
-    async (sel, nthEl) => {
-      await ContentTaskUtils.waitForMutationCondition(
-        content.document.documentElement,
-        { childList: true, subtree: true },
-        () => content.document.querySelector("ai-chat-content")
-      );
-      const contentEl = content.document.querySelector("ai-chat-content");
-
-      await ContentTaskUtils.waitForMutationCondition(
-        contentEl.shadowRoot,
-        { childList: true, subtree: true },
-        () => {
-          const messages = Array.from(
-            contentEl.shadowRoot.querySelectorAll("ai-chat-message")
-          );
-          const message = messages.at(nthEl);
-          return message && ContentTaskUtils.querySelectorDeep(message, sel);
-        }
-      );
-
-      const messages = Array.from(
-        contentEl.shadowRoot.querySelectorAll("ai-chat-message")
-      );
-      return !!ContentTaskUtils.querySelectorDeep(messages.at(nthEl), sel);
-    },
-    `${selector} in chat message ${nthElement}`
-  );
-}
-
-async function checkForNumberOfElementsInChatMessage(
-  browser,
-  selector,
-  amount,
-  nthElement = -1
-) {
-  const aiChatBrowser = await getAichatBrowser(browser);
-
-  return spawnBounded(
-    aiChatBrowser,
-    [selector, nthElement, amount],
-    async (sel, nthEl, amt) => {
-      await ContentTaskUtils.waitForMutationCondition(
-        content.document.documentElement,
-        { childList: true, subtree: true },
-        () => content.document.querySelector("ai-chat-content")
-      );
-      const contentEl = content.document.querySelector("ai-chat-content");
-
-      await ContentTaskUtils.waitForMutationCondition(
-        contentEl.shadowRoot,
-        { childList: true, subtree: true },
-        () => {
-          const messages = Array.from(
-            contentEl.shadowRoot.querySelectorAll("ai-chat-message")
-          );
-          const message = messages.at(nthEl);
-          return (
-            message &&
-            ContentTaskUtils.querySelectorDeep(message, "ai-chat-grid")
-          );
-        }
-      );
-
-      const messages = Array.from(
-        contentEl.shadowRoot.querySelectorAll("ai-chat-message")
-      );
-      const aiChatGrid = ContentTaskUtils.querySelectorDeep(
-        messages.at(nthEl),
-        "ai-chat-grid"
-      );
-
-      // The counted children render asynchronously inside the grid's own shadow
-      // root, so observe there.
-      await ContentTaskUtils.waitForMutationCondition(
-        aiChatGrid.shadowRoot,
-        { childList: true, subtree: true },
-        () =>
-          ContentTaskUtils.querySelectorDeep(aiChatGrid, sel)?.children
-            .length === amt
-      );
-
-      return true;
-    },
-    `${amount} ${selector} in chat message ${nthElement}`
-  );
-}
-
-/**
- * Retrieves the context chip labels from a user message rendered in the
- * ai-chat-content area. Waits for the aichat-browser, chat content, and
- * chips to be available before reading labels.
- *
- * @param {MozBrowser} sidebarBrowser - The sidebar browser element
- *   (e.g. win.document.getElementById("ai-window-browser"))
- * @param {number} [messageIndex=0] - Zero-based index selecting which user
- *   message to read chips from (0 = first user message, 1 = second, etc.)
- * @returns {Promise<string[]>} Array of chip label strings from the
- *   website-chip-container in the selected user message
- */
-async function getUserMessageChipLabels(sidebarBrowser, messageIndex = 0) {
-  await TestUtils.waitForCondition(
-    () => sidebarBrowser.contentDocument?.querySelector("ai-window:defined"),
-    "Sidebar ai-window should be loaded"
-  );
-
-  const aiWindowEl = sidebarBrowser.contentDocument.querySelector("ai-window");
-  const aichatBrowser = await TestUtils.waitForCondition(
-    () => aiWindowEl.shadowRoot?.querySelector("#aichat-browser"),
-    "Wait for aichat-browser"
-  );
-
-  return SpecialPowers.spawn(aichatBrowser, [messageIndex], async msgIndex => {
-    const chatContent = await ContentTaskUtils.waitForCondition(
-      () => content.document.querySelector("ai-chat-content"),
-      "Wait for ai-chat-content"
-    );
-
-    const containers = await ContentTaskUtils.waitForCondition(() => {
-      const found = chatContent.shadowRoot.querySelectorAll(
-        ".chat-bubble-user website-chip-container"
-      );
-      return found.length > msgIndex ? found : null;
-    }, `Wait for user message at index ${msgIndex}`);
-
-    const chipContainer = containers[msgIndex];
-
-    const chips = await ContentTaskUtils.waitForCondition(() => {
-      const found =
-        chipContainer.shadowRoot.querySelectorAll("smartwindow-chip");
-      return found.length ? found : null;
-    }, "Wait for context chips to render");
-
-    return Array.from(chips).map(
-      chip => chip.shadowRoot?.querySelector(".chip-label")?.textContent ?? ""
-    );
-  });
-}
-
-/**
- * Get context mention types of a user message.
- *
- * @param {MozBrowser} browser - The browser element
- * @param {number} messageIndex - Index of the user message
- * @returns {Promise<string[]>} The chip types
- */
-async function getUserMessageChipTypes(browser, messageIndex) {
-  const aichatBrowser = await getAichatBrowser(browser);
-  return SpecialPowers.spawn(aichatBrowser, [messageIndex], async msgIndex => {
-    const chatContent = content.document.querySelector("ai-chat-content");
-    const chipContainer = () =>
-      chatContent.shadowRoot.querySelectorAll(
-        ".chat-bubble-user website-chip-container"
-      )[msgIndex];
-    await ContentTaskUtils.waitForMutationCondition(
-      chatContent.shadowRoot,
-      { childList: true, subtree: true },
-      chipContainer,
-      `Wait for the chips in user message ${msgIndex}`
-    );
-    const { websites } = chipContainer().wrappedJSObject;
-    return websites.map(website => website.type);
-  });
-}
-
-/**
- * Waits for the expected model in the smartbar model select.
- *
- * @param {MozBrowser} browser - The browser element
- * @param {string} expectedModel - The expected model name
- */
-async function waitForSelectedModel(browser, expectedModel) {
-  await SpecialPowers.spawn(browser, [expectedModel], async expected => {
-    const aiWindowElement = content.document.querySelector("ai-window");
-    await ContentTaskUtils.waitForMutationCondition(
-      aiWindowElement,
-      { attributes: true },
-      () => aiWindowElement.selectedModelId === expected
-    );
-  });
 }

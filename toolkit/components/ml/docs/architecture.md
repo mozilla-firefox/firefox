@@ -28,7 +28,8 @@ flowchart TD
 The runtime lives in its own Inference process. This process contains a SpiderMonkey
 JavaScript engine so that JavaScript-compatible builds of inference libraries can be run.
 The inference engines backends are are all isolated in this separate process as they can
-be quite performance and memory hungry.
+be quite performance and memory hungry. The llama.cpp backend is the exception: it runs
+in the {ref}`HWInference utility process <hwinference-architecture>`.
 
 On Android the OS may choose to kill a process that is consuming too many resources.
 In this case, it's better to kill the inference tasks rather than the whole browser.
@@ -46,7 +47,6 @@ flowchart LR
       direction LR
       B1["onnx (wasm)"]       --> T1[("DOM Worker ×N")]
       B2["onnx-native"]       --> T2[("onnx_worker threads ×N")]
-      B3["llama.cpp"]         --> T3[("llama.cpp threads ×N")]
       B5["openai"]            --> T5[("MLPA server endpoint<br/>(Or custom configurations)")]
       B6["static-embeddings"] --> T6[("Single Threaded")]
    end
@@ -116,7 +116,8 @@ Native backends are compiled C++ libraries rather than Wasm binaries.
 - **llama.cpp**: Vendored in {searchfox}`third_party/llama.cpp/`
   and compiled as part of the standard Firefox build via `moz.build`. When updating
   the vendored llama.cpp version, run `generate_sources_mozbuild.sh` to regenerate
-  `sources.mozbuild`.
+  `sources.mozbuild`. It is loaded by the
+  {ref}`HWInference utility process <hwinference-architecture>`.
 - **onnx-native**: Not vendored in-tree. Built as a pre-compiled native shared library
   by CI via {searchfox}`taskcluster/scripts/misc/build-onnxruntime.sh`
   and fetched as a toolchain artifact during the Firefox build.

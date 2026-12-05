@@ -9,6 +9,7 @@
 #include "HttpTrafficAnalyzer.h"
 #include "TimingStruct.h"
 #include "mozilla/Mutex.h"
+#include "mozilla/TimeStamp.h"
 #include "mozilla/WeakPtr.h"
 #include "mozilla/net/DNS.h"
 #include "nsAHttpTransaction.h"
@@ -188,7 +189,7 @@ class HttpConnectionBase : public nsSupportsWeakReference {
   virtual nsIRequest::TRRMode EffectiveTRRMode() = 0;
   virtual TRRSkippedReason TRRSkipReason() = 0;
   virtual bool GetEchConfigUsed() = 0;
-  virtual PRIntervalTime LastWriteTime() = 0;
+  virtual TimeStamp LastWriteTime() = 0;
 
   void ChangeConnectionState(ConnectionState aState);
   ConnectionCloseReason CloseReason() const { return mCloseReason; }
@@ -320,7 +321,7 @@ class HttpConnectionBase : public nsSupportsWeakReference {
   [[nodiscard]] nsresult PushBack(const char* data, uint32_t length) override; \
   void SetEvent(nsresult aStatus) override;                                    \
   virtual nsAHttpTransaction* Transaction() override;                          \
-  PRIntervalTime LastWriteTime() override;
+  TimeStamp LastWriteTime() override;
 
 }  // namespace net
 }  // namespace mozilla

@@ -4140,6 +4140,10 @@
                   "description": "Only applies when 'layout' is 'carousel'. Accessible name for the carousel pill navigation.",
                   "$ref": "chrome://browser/content/asrouter/schemas/MessagingExperiment.schema.json#/$defs/MultiStageProtonScreen/$defs/localizableThing"
                 },
+                "legend": {
+                  "description": "Screen-reader-only accessible name for the group of options. Unlike 'subtitle', it is not rendered visibly.",
+                  "$ref": "chrome://browser/content/asrouter/schemas/MessagingExperiment.schema.json#/$defs/MultiStageProtonScreen/$defs/localizableThing"
+                },
                 "data": {
                   "description": "Tile configurations needed for the tile type.",
                   "oneOf": [

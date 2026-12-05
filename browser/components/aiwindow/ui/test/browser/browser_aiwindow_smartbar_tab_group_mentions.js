@@ -240,3 +240,55 @@ add_task(async function test_expanded_tab_group_members() {
     await BrowserTestUtils.closeWindow(win);
   }
 });
+
+/**
+ * Remove a context chip in the smartbar header.
+ *
+ * @param {MozBrowser} browser - The browser element
+ * @param {string} label - Label of the chip to remove
+ */
+async function removeSmartbarContextChip(browser, label) {
+  await SpecialPowers.spawn(browser, [label], async chipLabel => {
+    const smartbar = content.document
+      .querySelector("ai-window")
+      .shadowRoot.querySelector("#ai-window-smartbar");
+    const container = smartbar.querySelector(".smartbar-context-chips-header");
+    const chip = () =>
+      [...container.shadowRoot.querySelectorAll("smartwindow-chip")].find(
+        c => c.label === chipLabel
+      );
+    await ContentTaskUtils.waitForMutationCondition(
+      container.shadowRoot,
+      { childList: true, subtree: true },
+      chip,
+      `Wait for the "${chipLabel}" chip`
+    );
+    chip().shadowRoot.querySelector(".chip-remove").click();
+  });
+}
+
+/**
+ * Get context mention types of a user message.
+ *
+ * @param {MozBrowser} browser - The browser element
+ * @param {number} messageIndex - Index of the user message
+ * @returns {Promise<string[]>} The chip types
+ */
+async function getUserMessageChipTypes(browser, messageIndex) {
+  const aichatBrowser = await getAichatBrowser(browser);
+  return SpecialPowers.spawn(aichatBrowser, [messageIndex], async msgIndex => {
+    const chatContent = content.document.querySelector("ai-chat-content");
+    const chipContainer = () =>
+      chatContent.shadowRoot.querySelectorAll(
+        ".chat-bubble-user website-chip-container"
+      )[msgIndex];
+    await ContentTaskUtils.waitForMutationCondition(
+      chatContent.shadowRoot,
+      { childList: true, subtree: true },
+      chipContainer,
+      `Wait for the chips in user message ${msgIndex}`
+    );
+    const { websites } = chipContainer().wrappedJSObject;
+    return websites.map(website => website.type);
+  });
+}

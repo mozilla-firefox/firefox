@@ -4,7 +4,7 @@
 "use strict";
 
 const TEST_PAGE = new URL(
-  "../test_aitab_table_page.html",
+  "page/test_aitab_table_page.html",
   getRootDirectory(gTestPath)
 ).href;
 const ROW_TITLE = "Row title example";

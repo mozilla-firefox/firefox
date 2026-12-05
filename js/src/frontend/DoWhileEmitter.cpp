@@ -47,14 +47,25 @@ bool DoWhileEmitter::emitCond() {
 
 #ifdef DEBUG
   state_ = State::Cond;
+  lastBreakBeforeCond_ = loopInfo_->breaks.offset;
 #endif
   return true;
+}
+
+JumpList* DoWhileEmitter::condFalseJumps() {
+  MOZ_ASSERT(state_ == State::Cond);
+  return &loopInfo_->breaks;
 }
 
 bool DoWhileEmitter::emitEnd() {
   MOZ_ASSERT(state_ == State::Cond);
 
-  if (!loopInfo_->emitLoopEnd(bce_, JSOp::JumpIfTrue, TryNoteKind::Loop)) {
+  // The caller must have emitted a jump to condFalseJumps() for the condition.
+  MOZ_ASSERT(loopInfo_->breaks.offset.valid());
+  MOZ_ASSERT_IF(lastBreakBeforeCond_.valid(),
+                loopInfo_->breaks.offset > lastBreakBeforeCond_);
+
+  if (!loopInfo_->emitLoopEnd(bce_, TryNoteKind::Loop)) {
     return false;
   }
 

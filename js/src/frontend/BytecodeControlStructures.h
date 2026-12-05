@@ -128,7 +128,7 @@ class LoopControl : public BreakableControl {
   //     {loop update if present}
   //
   //     # Loop end, backward jump
-  //     JSOp::Goto/JSOp::JumpIfTrue head
+  //     JSOp::Goto head
   //
   //   breakTarget:
 
@@ -154,8 +154,7 @@ class LoopControl : public BreakableControl {
   [[nodiscard]] bool emitLoopHead(BytecodeEmitter* bce,
                                   const mozilla::Maybe<uint32_t>& nextPos);
 
-  [[nodiscard]] bool emitLoopEnd(BytecodeEmitter* bce, JSOp op,
-                                 TryNoteKind tryNoteKind);
+  [[nodiscard]] bool emitLoopEnd(BytecodeEmitter* bce, TryNoteKind tryNoteKind);
 };
 template <>
 inline bool NestableControl::is<LoopControl>() const {

@@ -23,3 +23,5 @@ support-files = [
 ["browser_resume_section_hide.js"]
 
 ["browser_resume_section_telemetry.js"]
+
+["browser_smartwindow_resume_section.js"]

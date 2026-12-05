@@ -1,0 +1,81 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
+
+.widget-about-dialog {
+  background-color: var(--dialog-background-color);
+  border: var(--border-width) solid var(--dialog-border-color);
+  border-radius: var(--dialog-border-radius);
+  box-shadow: var(--dialog-box-shadow);
+  box-sizing: border-box;
+  color: var(--text-color);
+  font-size: var(--font-size-small);
+  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
+  width: 402px;
+  padding: var(--dialog-padding);
+  flex-direction: column;
+  gap: var(--space-large);
+  overflow-wrap: anywhere;
+
+  &[open] {
+    display: flex;
+  }
+
+  &::backdrop {
+    background-color: var(--newtab-overlay-color);
+  }
+}
+
+.widget-about-dialog-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-small);
+}
+
+.widget-about-dialog-title {
+  margin: 0;
+  font-size: inherit;
+  font-weight: var(--font-weight-semibold);
+}
+
+.widget-about-dialog-icon {
+  flex: none;
+  -moz-context-properties: fill;
+  fill: currentColor;
+}
+
+.widget-about-dialog-body,
+.widget-about-dialog-details,
+.widget-about-dialog-row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-small);
+  margin: 0;
+}
+
+.widget-about-dialog-label {
+  color: var(--text-color-deemphasized);
+}
+
+.widget-about-dialog-value {
+  margin: 0;
+  font-weight: var(--font-weight-semibold);
+  max-block-size: var(--size-layout-small);
+  overflow-y: auto;
+}
+
+.widget-about-dialog-divider {
+  margin: var(--space-xsmall) 0;
+  border: 0;
+  border-block-start: var(--border-width) solid var(--border-color);
+}
+
+.widget-about-dialog-note {
+  margin: 0;
+  color: var(--text-color-deemphasized);
+}
+
+.widget-about-dialog-buttons {
+  display: flex;
+  justify-content: flex-end;
+}

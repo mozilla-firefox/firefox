@@ -70,8 +70,6 @@ import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
  */
 
 const lazy = XPCOMUtils.declareLazy({
-  LLAMA_CPP_VERSION:
-    "moz-src:///toolkit/components/ml/actors/MLEngineParent.sys.mjs",
   InferenceProcessCrash:
     "moz-src:///toolkit/components/ml/actors/MLEngineParent.sys.mjs",
   MLEngineParent:
@@ -86,7 +84,7 @@ const toEngineResources = snapshot => ({
   memory: snapshot.memoryBytes,
 });
 
-// LlamaCppPipeline spells the float cache types fp16 and fp32; the
+// PipelineOptions spells the float cache types fp16 and fp32; the
 // generator, f16 and f32.
 /**
  * @param {string} dtype
@@ -364,9 +362,6 @@ export class TextGenerationEngine {
 
   /** @param {PipelineOptions} pipelineOptions */
   static shouldRoute(pipelineOptions) {
-    if (!Services.prefs.getBoolPref("browser.ml.llama.hwInference", false)) {
-      return false;
-    }
     return pipelineOptions.backend === "llama.cpp";
   }
 
@@ -560,7 +555,6 @@ export class TextGenerationEngine {
       engineId: this.engineId,
       modelId: this.pipelineOptions.modelId,
       backend: this.pipelineOptions.backend,
-      backendSourceRevision: lazy.LLAMA_CPP_VERSION,
       deviceKind: this.#deviceKind,
       inputTokens: result?.metrics.inputTokens,
       outputTokens: result?.metrics.outputTokens,

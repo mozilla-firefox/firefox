@@ -8,18 +8,6 @@
 
 "use strict";
 
-/* import-globals-from ../head.js */
-Services.scriptloader.loadSubScript(
-  new URL("../head.js", getRootDirectory(gTestPath)).href,
-  this
-);
-
-/* import-globals-from ../head_aitab.js */
-Services.scriptloader.loadSubScript(
-  new URL("../head_aitab.js", getRootDirectory(gTestPath)).href,
-  this
-);
-
 const { MockEngineManager } = ChromeUtils.importESModule(
   "resource://testing-common/AIWindowTestUtils.sys.mjs"
 );
@@ -53,12 +41,6 @@ async function openTabGroupMenu(win, group) {
 async function clickAndWaitForHidden(panel, button, win) {
   const hidden = BrowserTestUtils.waitForPopupEvent(panel, "hidden");
   EventUtils.synthesizeMouseAtCenter(button, {}, win);
-  await hidden;
-}
-
-async function hidePopupAndWait(menu) {
-  const hidden = BrowserTestUtils.waitForPopupEvent(menu, "hidden");
-  menu.hidePopup();
   await hidden;
 }
 

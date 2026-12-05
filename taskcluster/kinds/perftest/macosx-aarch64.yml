@@ -424,7 +424,7 @@ speech-recognition-perf:
             --output $MOZ_FETCHES_DIR/../artifacts
             dom/media/webspeech/recognition/test/browser_speech_recognition_perf.js
 
-ml-llama-summarizer-perf: &ml-llama-summarizer-perf
+ml-llama-summarizer-perf:
     fetches:
         fetch:
             - smollm2-360-instruct-gguf
@@ -448,17 +448,7 @@ ml-llama-summarizer-perf: &ml-llama-summarizer-perf
             --hooks toolkit/components/ml/tests/tools/hooks_local_hub.py
             toolkit/components/ml/tests/browser/browser_ml_llama_summarizer_perf.js
 
-ml-llama-summarizer-perf-hwinference:
-    <<: *ml-llama-summarizer-perf
-    description: Run ML Summarizer Model Using llama.cpp in the HWInference utility process
-    treeherder:
-        symbol: perftest(ml-llama-sum-perf-hw)
-        tier: 2
-    worker:
-        env:
-            MOZ_ML_LLAMA_HWINFERENCE: "1"
-
-linkpreview-perf: &linkpreview-perf
+linkpreview-perf:
     description: Run the Link Preview key points end-to-end performance test
     treeherder:
         symbol: perftest(linkpreview)
@@ -476,16 +466,6 @@ linkpreview-perf: &linkpreview-perf
             --flavor mochitest
             --output $MOZ_FETCHES_DIR/../artifacts
             browser/components/genai/tests/browser/browser_link_preview_perf.js
-
-linkpreview-perf-hwinference:
-    <<: *linkpreview-perf
-    description: Run the Link Preview key points end-to-end performance test in the HWInference utility process
-    treeherder:
-        symbol: perftest(linkpreview-hw)
-        tier: 2
-    worker:
-        env:
-            MOZ_ML_LLAMA_HWINFERENCE: "1"
 
 pdfjs-alttext-perf:
     description: Run the PDF.js alt-text end-to-end performance test (native ONNX backend)

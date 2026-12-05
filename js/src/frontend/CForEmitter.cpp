@@ -76,15 +76,20 @@ bool CForEmitter::emitCond(const Maybe<uint32_t>& condPos) {
   return true;
 }
 
+JumpList* CForEmitter::condFalseJumps() {
+  MOZ_ASSERT(state_ == State::Cond);
+  return &loopInfo_->breaks;
+}
+
 bool CForEmitter::emitBody(Cond cond) {
   MOZ_ASSERT(state_ == State::Cond);
-  cond_ = cond;
 
-  if (cond_ == Cond::Present) {
-    if (!bce_->emitJump(JSOp::JumpIfFalse, &loopInfo_->breaks)) {
-      return false;
-    }
-  }
+  // The caller must have emitted a jump to condFalseJumps() if the loop has a
+  // condition.
+  MOZ_ASSERT_IF(cond == Cond::Present, loopInfo_->breaks.offset.valid());
+  MOZ_ASSERT_IF(cond == Cond::Missing, !loopInfo_->breaks.offset.valid());
+
+  cond_ = cond;
 
   tdzCache_.emplace(bce_);
 
@@ -163,7 +168,7 @@ bool CForEmitter::emitEnd(uint32_t forPos) {
   }
 
   // Emit the loop-closing jump.
-  if (!loopInfo_->emitLoopEnd(bce_, JSOp::Goto, TryNoteKind::Loop)) {
+  if (!loopInfo_->emitLoopEnd(bce_, TryNoteKind::Loop)) {
     //              [stack]
     return false;
   }

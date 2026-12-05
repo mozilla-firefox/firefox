@@ -74,13 +74,11 @@ async function runUtf8Generation({ minOutputBufferSize, nPredict }) {
  * get the character back. Independent of the fix.
  */
 add_task(async function test_ml_llama_utf8_valid_buffered() {
-  await runOnBothInferenceProcesses(async () => {
-    const text = await runUtf8Generation({
-      minOutputBufferSize: 20,
-      nPredict: 3,
-    });
-    Assert.equal(text, "嗣", "Whole codepoint buffered into one chunk decodes");
+  const text = await runUtf8Generation({
+    minOutputBufferSize: 20,
+    nPredict: 3,
   });
+  Assert.equal(text, "嗣", "Whole codepoint buffered into one chunk decodes");
 });
 
 /**
@@ -89,17 +87,15 @@ add_task(async function test_ml_llama_utf8_valid_buffered() {
  * converted to JS individually. The runner must reassemble the codepoint.
  */
 add_task(async function test_ml_llama_utf8_split_across_chunks() {
-  await runOnBothInferenceProcesses(async () => {
-    const text = await runUtf8Generation({
-      minOutputBufferSize: 1,
-      nPredict: 3,
-    });
-    Assert.equal(
-      text,
-      "嗣",
-      "Codepoint split across byte-token chunks is reassembled"
-    );
+  const text = await runUtf8Generation({
+    minOutputBufferSize: 1,
+    nPredict: 3,
   });
+  Assert.equal(
+    text,
+    "嗣",
+    "Codepoint split across byte-token chunks is reassembled"
+  );
 });
 
 /**
@@ -109,17 +105,15 @@ add_task(async function test_ml_llama_utf8_split_across_chunks() {
  * thrown.
  */
 add_task(async function test_ml_llama_utf8_truncated_at_end() {
-  await runOnBothInferenceProcesses(async () => {
-    const text = await runUtf8Generation({
-      minOutputBufferSize: 20,
-      nPredict: 2,
-    });
-    Assert.equal(
-      text,
-      "",
-      "Codepoint truncated at end-of-generation is dropped, not thrown"
-    );
+  const text = await runUtf8Generation({
+    minOutputBufferSize: 20,
+    nPredict: 2,
   });
+  Assert.equal(
+    text,
+    "",
+    "Codepoint truncated at end-of-generation is dropped, not thrown"
+  );
 });
 
 /**
@@ -128,15 +122,13 @@ add_task(async function test_ml_llama_utf8_truncated_at_end() {
  * the preceding valid codepoint is preserved.
  */
 add_task(async function test_ml_llama_utf8_malformed_byte() {
-  await runOnBothInferenceProcesses(async () => {
-    const text = await runUtf8Generation({
-      minOutputBufferSize: 20,
-      nPredict: 4,
-    });
-    Assert.equal(
-      text,
-      "嗣" + REPLACEMENT,
-      "Malformed byte becomes U+FFFD without dropping the valid codepoint"
-    );
+  const text = await runUtf8Generation({
+    minOutputBufferSize: 20,
+    nPredict: 4,
   });
+  Assert.equal(
+    text,
+    "嗣" + REPLACEMENT,
+    "Malformed byte becomes U+FFFD without dropping the valid codepoint"
+  );
 });

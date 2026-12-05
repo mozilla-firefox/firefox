@@ -28,8 +28,6 @@ class nsGNOMEShellService final : public nsShellService,
  private:
   ~nsGNOMEShellService() = default;
 
-  bool KeyMatchesAppName(const char* aKeyValue) const;
-  bool CheckHandlerMatchesAppName(const nsACString& handler) const;
   bool IsDefaultForSchemeHelper(const nsACString& aScheme,
                                 nsIGIOService* giovfs) const;
 

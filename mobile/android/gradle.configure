@@ -633,7 +633,6 @@ set_config(
 
 
 @depends("GRADLE_MAVEN_REPOSITORIES")
-@imports(_from="os.path", _import="isdir")
 def gradle_maven_repositories(values):
     if not values:
         die("GRADLE_MAVEN_REPOSITORIES must not be empty")

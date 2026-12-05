@@ -306,6 +306,9 @@ export interface MLPerfScenarioInvocationOptions {
 
   /** Delay between inference-process memory samples in milliseconds. */
   peakMemorySampleIntervalMs?: number;
+
+  /** The process whose memory is sampled, as named by getInferenceProcessInfo. */
+  peakMemoryProcess?: string;
 }
 
 /** Assertions used to validate ML performance measurements. */

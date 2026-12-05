@@ -9,9 +9,6 @@ const { MockEngineManager } = ChromeUtils.importESModule(
 const { GET_PAGE_CONTENT } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/models/Tools.sys.mjs"
 );
-const { MESSAGE_ROLE } = ChromeUtils.importESModule(
-  "moz-src:///browser/components/aiwindow/models/Conversation.sys.mjs"
-);
 
 describe("Get Page Content errors", () => {
   let mockEngineManager;

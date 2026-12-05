@@ -139,7 +139,7 @@ already_AddRefed<HttpConnectionBase> FakeConnection::HttpConnection() {
   return nullptr;
 }
 void FakeConnection::CurrentBrowserIdChanged(uint64_t) {}
-PRIntervalTime FakeConnection::LastWriteTime() { return 0; }
+TimeStamp FakeConnection::LastWriteTime() { return TimeStamp(); }
 
 // Hands the transaction fixed response bytes, as a stream would.
 class BufferWriter final : public nsAHttpSegmentWriter {

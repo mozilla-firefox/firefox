@@ -10,6 +10,10 @@ if CONFIG["OS_TARGET"] != "Android":
     if CONFIG["MOZ_PHC"]:
         DEFINES["MOZ_PHC"] = True
 
+    # The tests intentionally inspect freed pointers.
+    if CONFIG["CC_TYPE"] == "gcc":
+        CXXFLAGS += ["-Wno-use-after-free"]
+
 FINAL_LIBRARY = "xul-gtest"
 
 LOCAL_INCLUDES += [

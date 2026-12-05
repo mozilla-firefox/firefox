@@ -149,17 +149,17 @@ toolbar .toolbarbutton-1 {
   list-style-image: url("chrome://devtools/skin/images/tool-profiler.svg");
 }
 
-#profiler-button-button:not(.profiler-active) > image {
+#profiler-button-button:not(.profiler-active) > .toolbarbutton-icon {
   transform: scaleX(-1);
 }
 
-#profiler-button-button.profiler-active > image {
+#profiler-button-button.profiler-active > .toolbarbutton-icon {
   fill: var(--profiler-button-image-fill-active);
   fill-opacity: 1;
   background-color: color-mix(in srgb, var(--profiler-button-image-fill-active) 20%, transparent);
 }
 
-#profiler-button-button.profiler-active:hover > image {
+#profiler-button-button.profiler-active:hover > .toolbarbutton-icon {
   background-color: color-mix(in srgb, var(--profiler-button-image-fill-active) 13%, transparent);
 }
 

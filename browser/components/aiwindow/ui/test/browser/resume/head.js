@@ -148,3 +148,39 @@ function checkAges(extra, { memoryAge, lastVisitAge, since }) {
   );
   return rest;
 }
+
+/**
+ * Stubs `memoryCount` memories, each with a stored journey.
+ *
+ * @param {object} sb - Sinon sandbox, owned and restored by the caller
+ * @param {number} memoryCount
+ */
+async function stubResumeActivityGenerationPool(sb, memoryCount) {
+  const suffix = memoryIdSuffix();
+  const urls = Array.from({ length: memoryCount }, (_, i) => ({
+    url: `https://example.com/pool-${i}`,
+    title: `Example ${i}`,
+  }));
+  // Memory `i` is `i` days old with `i` component summaries, so suggestions
+  // keep pool order and each card's telemetry is predictable.
+  const memories = urls.map((page, i) => ({
+    id: `pool-memory-${i}-${suffix}`,
+    memory_summary: `Research topic ${i}`,
+    strength: i * 4.25,
+    created_at: Date.now() - i * 24 * 60 * 60 * 1000,
+    component_summaries: Array.from({ length: i }, () => ({
+      memory_summary: "Merged topic",
+      reasoning: "Merged",
+    })),
+    sensitivity_category: MEMORY_SENSITIVITY_CATEGORY_NOT_SENSITIVE,
+    source_ids: {
+      history_source_ids: [PlacesUtils.history.hashURL(page.url)],
+    },
+  }));
+  const journeys = memories.map(memory => ({
+    memoryId: memory.id,
+    headline: `Pick up ${memory.memory_summary}`,
+    status: "Continue",
+  }));
+  return _stubResumeActivityGenerationCore(sb, { memories, journeys, urls });
+}

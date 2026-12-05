@@ -66,7 +66,12 @@
   block-size: 100%;
 }
 
-.error-overlay {
+:host([loading]) .content {
+  opacity: 0;
+}
+
+.error-overlay,
+.loading-overlay {
   position: absolute;
   inset: 0;
   background: var(--card-background-color);
@@ -121,6 +126,10 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .content {
+    transition: opacity 120ms var(--motion-easing-standard);
+  }
+
   #menu-button {
     transition: opacity 150ms;
   }

@@ -35,7 +35,8 @@ const i32_div_s = [
   {
     divisor: -1,
     expected: `lui       t4, 0xfff80000
-               bne       a0, t4, 8 -> 0x${HEX}+
+               bne       a0, t4, 12 -> 0x${HEX}+
+               nop
                ${WasmTrapIns}
                negw      a0, a0`,
   },
@@ -159,9 +160,8 @@ const i32_div_u = [
     divisor: 7,
     expected: `sext\\.w  t1, a0
                sext\\.w  t0, t1
-              (zext\\.w  a0, t0)
-            | (slli      a0, t0, 32
-               srli      a0, a0, 32)
+             ((zext\\.w  a0, t0)|(slli      a0, t0, 32
+               srli      a0, a0, 32))
                lui       t4, 0x24925
                addiw     t4, t4, -1755
                mul       a0, a0, t4
@@ -175,9 +175,8 @@ const i32_div_u = [
     divisor: 9,
     expected: `sext\\.w  t1, a0
                sext\\.w  t0, t1
-              (zext\\.w  a0, t0)
-            | (slli      a0, t0, 32
-               srli      a0, a0, 32)
+             ((zext\\.w  a0, t0)|(slli      a0, t0, 32
+               srli      a0, a0, 32))
                lui       t4, 0x38e39
                addiw     t4, t4, -455
                mul       a0, a0, t4
@@ -189,9 +188,8 @@ const i32_div_u = [
     divisor: 641,
     expected: `sext\\.w  t1, a0
                sext\\.w  t0, t1
-              (zext\\.w  a0, t0)
-            | (slli      a0, t0, 32
-               srli      a0, a0, 32)
+             ((zext\\.w  a0, t0)|(slli      a0, t0, 32
+               srli      a0, a0, 32))
                lui       t4, 0x664
                addiw     t4, t4, -639
                mul       a0, a0, t4
@@ -246,10 +244,10 @@ const i64_div_s = [
   // Division by -1 needs an overflow check.
   {
     divisor: -1,
-    expected: `(bseti    t4, zero, 63)
-            | (li        t4, -1
-               slli      t4, t4, 63)
-               bne       a0, t4, 8 -> 0x${HEX}+
+    expected: `((bseti    t4, zero, 63)|(li        t4, -1
+               slli      t4, t4, 63))
+               bne       a0, t4, 12 -> 0x${HEX}+
+               nop
                ${WasmTrapIns}
                neg       a0, a0`,
   },
@@ -482,50 +480,58 @@ const i32_rem_s = [
   },
   {
     divisor: 2,
-    expected: `blt       a0, zero, 12 -> 0x${HEX}+
+    expected: `blt       a0, zero, 20 -> 0x${HEX}+
+               nop
                andi      a0, a0, 0x1
-               j         16 -> 0x${HEX}+
+               j         20 -> 0x${HEX}+
+               nop
                negw      a0, a0
                andi      a0, a0, 0x1
                negw      a0, a0`,
   },
   {
     divisor: 4,
-    expected: `blt       a0, zero, 12 -> 0x${HEX}+
+    expected: `blt       a0, zero, 20 -> 0x${HEX}+
+               nop
                andi      a0, a0, 0x3
-               j         16 -> 0x${HEX}+
+               j         20 -> 0x${HEX}+
+               nop
                negw      a0, a0
                andi      a0, a0, 0x3
                negw      a0, a0`,
   },
   {
     divisor: 0x100,
-    expected: `blt       a0, zero, 12 -> 0x${HEX}+
+    expected: `blt       a0, zero, 20 -> 0x${HEX}+
+               nop
                andi      a0, a0, 0xff
-               j         16 -> 0x${HEX}+
+               j         20 -> 0x${HEX}+
+               nop
                negw      a0, a0
                andi      a0, a0, 0xff
                negw      a0, a0`,
   },
   {
     divisor: 0x10000,
-    expected: `blt       a0, zero, 12|16 -> 0x${HEX}+
-              (zext\\.h  a0, a0)
-            | (slli      a0, a0, 48
-               srli      a0, a0, 48)
-               j         16|20 -> 0x${HEX}+
+    expected: `blt       a0, zero, (20|24) -> 0x${HEX}+
+               nop
+             ((zext\\.h  a0, a0)|(slli      a0, a0, 48
+               srli      a0, a0, 48))
+               j         (20|24) -> 0x${HEX}+
+               nop
                negw      a0, a0
-              (zext\\.h  a0, a0)
-            | (slli      a0, a0, 48
-               srli      a0, a0, 48)
+             ((zext\\.h  a0, a0)|(slli      a0, a0, 48
+               srli      a0, a0, 48))
                negw      a0, a0`,
   },
   {
     divisor: 0x8000_0000,
-    expected: `blt       a0, zero, 16 -> 0x${HEX}+
+    expected: `blt       a0, zero, 24 -> 0x${HEX}+
+               nop
                slli      a0, a0, 33
                srli      a0, a0, 33
-               j         20 -> 0x${HEX}+
+               j         24 -> 0x${HEX}+
+               nop
                negw      a0, a0
                slli      a0, a0, 33
                srli      a0, a0, 33
@@ -579,9 +585,8 @@ const u32_rem_s = [
   },
   {
     divisor: 0x10000,
-    expected: `(zext\\.h  a0, a0)
-             | (slli      a0, a0, 48
-                srli      a0, a0, 48)`,
+    expected: `((zext\\.h  a0, a0)|(slli      a0, a0, 48
+               srli      a0, a0, 48))`,
   },
   {
     divisor: 0x8000_0000,
@@ -615,50 +620,58 @@ const i64_rem_s = [
   },
   {
     divisor: 2,
-    expected: `blt       a0, zero, 12 -> 0x${HEX}+
+    expected: `blt       a0, zero, 20 -> 0x${HEX}+
+               nop
                andi      a0, a0, 0x1
-               j         16 -> 0x${HEX}+
+               j         20 -> 0x${HEX}+
+               nop
                neg       a0, a0
                andi      a0, a0, 0x1
                neg       a0, a0`,
   },
   {
     divisor: 4,
-    expected: `blt       a0, zero, 12 -> 0x${HEX}+
+    expected: `blt       a0, zero, 20 -> 0x${HEX}+
+               nop
                andi      a0, a0, 0x3
-               j         16 -> 0x${HEX}+
+               j         20 -> 0x${HEX}+
+               nop
                neg       a0, a0
                andi      a0, a0, 0x3
                neg       a0, a0`,
   },
   {
     divisor: 0x100,
-    expected: `blt       a0, zero, 12 -> 0x${HEX}+
+    expected: `blt       a0, zero, 20 -> 0x${HEX}+
+               nop
                andi      a0, a0, 0xff
-               j         16 -> 0x${HEX}+
+               j         20 -> 0x${HEX}+
+               nop
                neg       a0, a0
                andi      a0, a0, 0xff
                neg       a0, a0`,
   },
   {
     divisor: 0x10000,
-    expected: `blt       a0, zero, 12|16 -> 0x${HEX}+
-              (zext\\.h  a0, a0)
-            | (slli      a0, a0, 48
-               srli      a0, a0, 48)
-               j         16|20 -> 0x${HEX}+
+    expected: `blt       a0, zero, (20|24) -> 0x${HEX}+
+               nop
+             ((zext\\.h  a0, a0)|(slli      a0, a0, 48
+               srli      a0, a0, 48))
+               j         (20|24) -> 0x${HEX}+
+               nop
                neg       a0, a0
-              (zext\\.h  a0, a0)
-            | (slli      a0, a0, 48
-               srli      a0, a0, 48)
+             ((zext\\.h  a0, a0)|(slli      a0, a0, 48
+               srli      a0, a0, 48))
                neg       a0, a0`,
   },
   {
     divisor: 0x8000_0000,
-    expected: `blt       a0, zero, 16 -> 0x${HEX}+
+    expected: `blt       a0, zero, 24 -> 0x${HEX}+
+               nop
                slli      a0, a0, 33
                srli      a0, a0, 33
-               j         20 -> 0x${HEX}+
+               j         24 -> 0x${HEX}+
+               nop
                neg       a0, a0
                slli      a0, a0, 33
                srli      a0, a0, 33
@@ -666,23 +679,25 @@ const i64_rem_s = [
   },
   {
     divisor: 0x1_0000_0000,
-    expected: `blt       a0, zero, 12|16 -> 0x${HEX}+
-              (zext\\.w  a0, a0)
-            | (slli      a0, a0, 32
-               srli      a0, a0, 32)
-               j         16|20 -> 0x${HEX}+
+    expected: `blt       a0, zero, (20|24) -> 0x${HEX}+
+               nop
+             ((zext\\.w  a0, a0)|(slli      a0, a0, 32
+               srli      a0, a0, 32))
+               j         (20|24) -> 0x${HEX}+
+               nop
                neg       a0, a0
-              (zext\\.w  a0, a0)
-            | (slli      a0, a0, 32
-               srli      a0, a0, 32)
+             ((zext\\.w  a0, a0)|(slli      a0, a0, 32
+               srli      a0, a0, 32))
                neg       a0, a0`,
   },
   {
     divisor: 0x8000_0000_0000_0000n,
-    expected: `blt       a0, zero, 16 -> 0x${HEX}+
+    expected: `blt       a0, zero, 24 -> 0x${HEX}+
+               nop
                slli      a0, a0, 1
                srli      a0, a0, 1
-               j         20 -> 0x${HEX}+
+               j         24 -> 0x${HEX}+
+               nop
                neg       a0, a0
                slli      a0, a0, 1
                srli      a0, a0, 1
@@ -704,11 +719,9 @@ const i64_rem_s = [
                srai      a0, a0, 31
                srai      t4, t0, 63
                sub       a0, a0, t4
-              (sh1add    a0, a0, a0
-               slli      a0, a0, 32)
-            | (li        t4, 3
-               slli      t4, t4, 32
-               mul       a0, a0, t4)
+             ((sh1add    a0, a0, a0)|(slli      t4, a0, 1
+               add       a0, t4, a0))
+               slli      a0, a0, 32
                sub       a0, t0, a0`,
     negative: `mv        t1, a0
                mv        t0, t1
@@ -776,9 +789,8 @@ const i64_rem_u = [
   },
   {
     divisor: 0x10000,
-    expected: `(zext\\.h  a0, a0)
-             | (slli      a0, a0, 48
-                srli      a0, a0, 48)`,
+    expected: `((zext\\.h  a0, a0)|(slli      a0, a0, 48
+               srli      a0, a0, 48))`,
   },
   {
     divisor: 0x8000_0000,
@@ -787,9 +799,8 @@ const i64_rem_u = [
   },
   {
     divisor: 0x1_0000_0000,
-    expected: `(zext\\.w  a0, a0)
-             | (slli      a0, a0, 32
-                srli      a0, a0, 32)`,
+    expected: `((zext\\.w  a0, a0)|(slli      a0, a0, 32
+               srli      a0, a0, 32))`,
   },
   {
     divisor: 0x8000_0000_0000_0000n,
@@ -808,11 +819,9 @@ const i64_rem_u = [
                add       t4, t4, t5
                mulhu     a0, t0, t4
                srli      a0, a0, 33
-              (sh1add    a0, a0, a0
-               slli      a0, a0, 32)
-            | (li        t4, 3
-               slli      t4, t4, 32
-               mul       a0, a0, t4)
+             ((sh1add    a0, a0, a0)|(slli      t4, a0, 1
+               add       a0, t4, a0))
+               slli      a0, a0, 32
                sub       a0, t0, a0`,
   },
 ];

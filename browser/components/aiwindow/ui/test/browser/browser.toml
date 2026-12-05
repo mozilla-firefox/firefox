@@ -1,6 +1,9 @@
-# AI window shell, chat and tab tests.
-# Smart Window UI tests belong in browser_smartwindow.toml, which runs as a
-# separate browser session so neither manifest exhausts a 32-bit address space.
+# AI window shell, chat content, smartbar and tool UI tests that predate the
+# feature subdirectories. Put new browser tests in a feature subdirectory with
+# its own manifest instead (see browser/components/aiwindow/TESTING.md).
+# The remaining Smart Window UI tests are in browser_smartwindow.toml, which
+# runs as a separate browser session so neither manifest exhausts a 32-bit
+# address space.
 [DEFAULT]
 prefs = [
   # Tabs opening the Smart Window new tab page, as openOnlyAIWindowTab does, can
@@ -9,22 +12,10 @@ prefs = [
 ]
 support-files = [
   "head.js",
-  "head_agent_monitor_item.js",
-  "head_aitab.js",
-  "head_smartformfill_autocomplete.js",
-  "head_history_thumbnails.js",
-  "head_monitor_chat.js",
-  "head_monitor_suggest.js",
-  "head_smartformfill_form_review.js",
-  "head_smartformfill_telemetry.js",
-  "test_agent_monitor_item_page.html",
-  "test_agent_monitor_item.mjs",
   "test_ai_action_result_page.html",
   "test_ai_action_result.mjs",
   "test_ai_action_confirmation_page.html",
   "test_ai_action_confirmation.mjs",
-  "test_aitab_table_page.html",
-  "test_aitab_table.mjs",
   "test_assistant_message_footer_page.html",
   "test_applied_memories_page.html",
   "test_chat_assistant_citations_page.html",
@@ -38,18 +29,10 @@ support-files = [
   "test_memories_icon_button.mjs",
   "test_grouped_chips_page.html",
   "test_grouped_chips.mjs",
-  "test_smartformfill_autocomplete.html",
   "test_smartwindow_promo_page.html",
   "test_smartwindow_promo.mjs",
-  "test_smartformfill_telemetry.html",
   "test_smartwindow_panel_list_page.html",
   "test_smartwindow_panel_list.mjs",
-  "test_smartformfill.html",
-  "test_smartformfill_formless_fields.html",
-  "test_smartformfill_multiple_forms.html",
-  "test_smartformfill_populated_fields.html",
-  "test_smartformfill_shadow_dom.html",
-  "test_smartformfill_supported_fields.html",
   "test_website_chip_page.html",
   "test_website_chip.mjs",
   "test_website_select_page.html",
@@ -89,27 +72,7 @@ skip-if = [
 
 ["browser_aichat_same_link_click.js"]
 
-["browser_aitab_actions.js"]
-
-["browser_aitab_blocks.js"]
-
-["browser_aitab_page.js"]
-
-["browser_aitab_store_integration.js"]
-
-["browser_aitab_table.js"]
-
-["browser_aitab_tool_ui.js"]
-
 ["browser_aiwindow_account_auth.js"]
-
-["browser_aiwindow_agent_monitor_chat.js"]
-
-["browser_aiwindow_agent_monitor_item.js"]
-
-["browser_aiwindow_agent_monitor_item_suggest.js"]
-
-["browser_aiwindow_agentui_command.js"]
 
 ["browser_aiwindow_ai_action_confirmation.js"]
 
@@ -134,8 +97,6 @@ skip-if = [
 
 ["browser_aiwindow_grouped_chips.js"]
 
-["browser_aiwindow_history_menu.js"]
-
 ["browser_aiwindow_immersive.js"]
 
 ["browser_aiwindow_integration.js"]
@@ -147,14 +108,6 @@ skip-if = [
 ["browser_aiwindow_memories.js"]
 
 ["browser_aiwindow_memories_toggle_prefs.js"]
-
-["browser_aiwindow_monitor_create.js"]
-
-["browser_aiwindow_monitor_suggest_chat.js"]
-
-["browser_aiwindow_monitor_suggest_chat_context.js"]
-
-["browser_aiwindow_monitor_suggest_panel.js"]
 
 ["browser_aiwindow_new_chat_button.js"]
 

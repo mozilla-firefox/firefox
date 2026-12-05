@@ -10,8 +10,8 @@ Consider any other patterns that fit the test you’re writing.
 
 ## Mochia examples
 
-- [`browser_smartformfill_form_review_editing.js`](ui/test/browser/browser_smartformfill_form_review_editing.js) for short tests with shared setup and cleanup and distinct user actions.
-- [`browser_smartformfill_form_review_filling.js`](ui/test/browser/browser_smartformfill_form_review_filling.js) for the nested retry tests under `when filling the form fails`.
+- [`browser_smartformfill_form_review_editing.js`](ui/test/browser/smartformfill/form_review/browser_smartformfill_form_review_editing.js) for short tests with shared setup and cleanup and distinct user actions.
+- [`browser_smartformfill_form_review_filling.js`](ui/test/browser/smartformfill/form_review/browser_smartformfill_form_review_filling.js) for the nested retry tests under `when filling the form fails`.
 - [`tasks/browser_tasks_monitor_groups.js`](ui/test/browser/tasks/browser_tasks_monitor_groups.js) for nested setup and feature-specific organization.
 - [`aitab/browser_aitab_sidebar.js`](ui/test/browser/aitab/browser_aitab_sidebar.js) for separate sidebar scenarios and Fluent ID assertions.
 
@@ -60,12 +60,9 @@ that exercise production code to assert a behavioral outcome.
 
 ### Suite organization
 
-- Put new browser tests in a feature subdirectory of
-  `browser/components/aiwindow/ui/test/browser`. Reuse a matching directory or
-  confirm the new directory name with the user. Include the feature name
-  in the test file name.
-- Give each feature directory its own manifest so it can run independently.
-  Keep related tests and their shared `head.js` together.
+- Put new browser tests in a feature subdirectory of `ui/test/browser`, with
+  its own manifest and `head.js`. Reuse a matching directory or confirm a new
+  name with the user, and include the feature name in the file name.
 - Keep setup cheap and each file well within the default timeout. Test-verify
   reruns changed files in chaos mode, which costs about 8x a local opt run, so
   split slow files into focused suites.

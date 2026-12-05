@@ -13,7 +13,7 @@
 edition = "2024"
 rust-version = "1.95.0"
 name = "neqo-transport"
-version = "0.36.0"
+version = "0.37.0"
 authors = ["The Neqo Authors <necko@mozilla.com>"]
 build = false
 autolib = false
@@ -102,6 +102,12 @@ mode = "simulation"
 
 [[package.metadata.bench]]
 name = "send_streams"
+
+[package.metadata.bench.codspeed]
+mode = "simulation"
+
+[[package.metadata.bench]]
+name = "tx_transfer"
 
 [package.metadata.bench.codspeed]
 mode = "simulation"
@@ -217,6 +223,12 @@ path = "benches/transfer_walltime.rs"
 harness = false
 required-features = ["bench"]
 
+[[bench]]
+name = "tx_transfer"
+path = "benches/tx_transfer.rs"
+harness = false
+required-features = ["bench"]
+
 [dependencies.enum-map]
 version = "2.7"
 default-features = false
@@ -236,7 +248,7 @@ path = "../mtu"
 path = "../neqo-common"
 
 [dependencies.nss]
-version = "0.16"
+version = "0.16.4"
 git = "https://github.com/mozilla/nss-rs"
 package = "nss-rs"
 

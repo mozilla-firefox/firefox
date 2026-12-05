@@ -186,3 +186,23 @@ function http3_clear_prefs() {
   Services.prefs.clearUserPref("network.http.http3.support_version1");
   dump("cleanup done\n");
 }
+
+async function cancelAllConnections() {
+  Services.obs.notifyObservers(null, "net:cancel-all-connections");
+  await sleep(1);
+}
+
+function openH3Channel(aFlags = CL_ALLOW_UNKNOWN_CL) {
+  let chan = makeChan("https://foo.example.com/30");
+  chan.loadFlags = Ci.nsIRequest.LOAD_BYPASS_CACHE;
+  return channelOpenPromise(chan, aFlags);
+}
+
+async function openFreshH3Connection() {
+  // As in test_http3_0rtt.js: close the existing h3 connection first.
+  await cancelAllConnections();
+  // Without Happy Eyeballs, an earlier failed h3 connection excludes the origin.
+  Services.obs.notifyObservers(null, "network:reset-http3-excluded-list");
+  let [req] = await openH3Channel();
+  Assert.equal(req.protocolVersion, "h3");
+}

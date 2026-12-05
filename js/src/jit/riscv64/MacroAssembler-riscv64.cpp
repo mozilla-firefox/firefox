@@ -8,6 +8,7 @@
 #include "jit/riscv64/MacroAssembler-riscv64.h"
 
 #include "mozilla/Casting.h"
+#include "mozilla/DebugOnly.h"
 
 #include <bit>
 #include <cstdint>
@@ -895,10 +896,6 @@ void MacroAssemblerRiscv64::RoundHelper(FPURegister dst, FPURegister src,
   // Need at least two FPRs, so check against dst == src == fpu_scratch
   MOZ_ASSERT(!(dst == src && dst == fpu_scratch));
 
-  // TODO: It's unclear why forbidding pools is necessary here. It should either
-  // be documented or pools should be allowed.
-  AutoForbidPoolsAndNops afp(this, 20, 2);
-
   UseScratchRegisterScope temps(this);
   Register scratch2 = temps.Acquire();
 
@@ -914,7 +911,7 @@ void MacroAssemblerRiscv64::RoundHelper(FPURegister dst, FPURegister src,
     UseScratchRegisterScope temps2(this);
     Register scratch = temps2.Acquire();
     // extract exponent value of the source floating-point to scratch
-    if (std::is_same<F, double>::value) {
+    if constexpr (std::is_same_v<F, double>) {
       fmv_x_d(scratch, src);
     } else {
       fmv_x_w(scratch, src);
@@ -926,7 +923,7 @@ void MacroAssemblerRiscv64::RoundHelper(FPURegister dst, FPURegister src,
   // in mantissa, the result is the same as src, so move src to dest  (to avoid
   // generating another branch)
   if (dst != src) {
-    if (std::is_same<F, double>::value) {
+    if constexpr (std::is_same_v<F, double>) {
       fmv_d(dst, src);
     } else {
       fmv_s(dst, src);
@@ -941,7 +938,7 @@ void MacroAssemblerRiscv64::RoundHelper(FPURegister dst, FPURegister src,
     // payload is 1. In RISC-V, feq_d will set scratch to 0 if src is a NaN. If
     // src is not a NaN, branch to the label and do nothing, but if it is,
     // fmin_d will set dst to the canonical NaN.
-    if (std::is_same<F, double>::value) {
+    if constexpr (std::is_same_v<F, double>) {
       BranchFloat64(Assembler::DoubleOrdered, src, src, &not_NaN, ShortJump);
       fmin_d(dst, src, src);
     } else {
@@ -978,7 +975,7 @@ void MacroAssemblerRiscv64::RoundHelper(FPURegister dst, FPURegister src,
   {
     UseScratchRegisterScope temps(this);
     Register scratch = temps.Acquire();
-    if (std::is_same<F, double>::value) {
+    if constexpr (std::is_same_v<F, double>) {
       fcvt_l_d(scratch, src, mode);
       fcvt_d_l(dst, scratch, mode);
     } else {
@@ -993,7 +990,7 @@ void MacroAssemblerRiscv64::RoundHelper(FPURegister dst, FPURegister src,
   // Therefore, we use sign-bit injection to produce +/-0 correctly. Instead of
   // testing for zero w/ a branch, we just insert sign-bit for everyone on this
   // path (this is where old_src is needed)
-  if (std::is_same<F, double>::value) {
+  if constexpr (std::is_same_v<F, double>) {
     fsgnj_d(dst, dst, old_src);
   } else {
     fsgnj_s(dst, dst, old_src);
@@ -1010,10 +1007,6 @@ void MacroAssemblerRiscv64::RoundFloatingPointToInteger(Register rd,
                                                         bool Inexact) {
   // Save csr_fflags to scratch & clear exception flags
   if (result != Register::Invalid()) {
-    // TODO: It's unclear why forbidding pools is necessary here. It should
-    // either be documented or pools should be allowed.
-    AutoForbidPoolsAndNops afp(this, 6);
-
     UseScratchRegisterScope temps(this);
     Register scratch = temps.Acquire();
 
@@ -3048,8 +3041,8 @@ static FaultingCodeRange AtomicExchange(MacroAssembler& masm,
     // Forbid pools to ensure all instructions are placed next to each other
     // and the total number of instructions doesn't exceed 16.
     //
-    // Five instructions (lr.w, and, or, sc.w, bnez).
-    AutoForbidPoolsAndNops afp(&masm, /* number of insns = */ 5);
+    // 6 instructions (lr.w, and, or, sc.w, bnez, nop).
+    AutoForbidPoolsAndNops afp(&masm, /* number of insns = */ 6);
 
     UseScratchRegisterScope temps(&masm);
     Register scratch2 = temps.Acquire();
@@ -3333,8 +3326,8 @@ static FaultingCodeRange AtomicFetchOrEffectOp(
     // Forbid pools to ensure all instructions are placed next to each other
     // and the total number of instructions doesn't exceed 16.
     //
-    // Seven instructions (lr.w, addw/subw, xor, and, xor, sc.w, bnez).
-    AutoForbidPoolsAndNops afp(&masm, /* number of insns = */ 7);
+    // 8 instructions (lr.w, addw/subw, xor, and, xor, sc.w, bnez, nop).
+    AutoForbidPoolsAndNops afp(&masm, /* number of insns = */ 8);
 
     UseScratchRegisterScope temps(&masm);
     Register scratch2 = temps.Acquire();
@@ -3776,9 +3769,9 @@ static FaultingCodeRange CompareExchange64(MacroAssembler& masm,
     // Forbid pools to ensure all instructions are placed next to each other
     // and the total number of instructions doesn't exceed 16.
     //
-    // Four instructions (lr.d, bne, sc.d, bnez), plus one new deadline for the
-    // forward branch.
-    AutoForbidPoolsAndNops afp(&masm, /* number of insns = */ 4, 1);
+    // 6 instructions (lr.d, bne, nop, sc.d, bnez, nop), plus one new deadline
+    // for the forward branch.
+    AutoForbidPoolsAndNops afp(&masm, /* number of insns = */ 6, 1);
 
     UseScratchRegisterScope temps(&masm);
     Register scratch2 = temps.Acquire();
@@ -4860,9 +4853,9 @@ static FaultingCodeRange CompareExchange(
       // Forbid pools to ensure all instructions are placed next to each other
       // and the total number of instructions doesn't exceed 16.
       //
-      // Four instructions (lr.w, bne, sc.w, bnez), plus one new deadline for
-      // the forward branch.
-      AutoForbidPoolsAndNops afp(&masm, /* number of insns = */ 4, 1);
+      // 6 instructions (lr.w, bne, nop, sc.w, bnez, nop), plus one new deadline
+      // for the forward branch.
+      AutoForbidPoolsAndNops afp(&masm, /* number of insns = */ 6, 1);
 
       UseScratchRegisterScope temps(&masm);
       Register scratch2 = temps.Acquire();
@@ -4927,9 +4920,9 @@ static FaultingCodeRange CompareExchange(
     // Forbid pools to ensure all instructions are placed next to each other
     // and the total number of instructions doesn't exceed 16.
     //
-    // Eight instructions (lr.w, and, bne, xor, and, xor, sc.w, bnez), plus one
-    // new deadline for the forward branch.
-    AutoForbidPoolsAndNops afp(&masm, /* number of insns = */ 8, 1);
+    // 10 instructions (lr.w, and, bne, nop, xor, and, xor, sc.w, bnez, nop),
+    // plus one new deadline for the forward branch.
+    AutoForbidPoolsAndNops afp(&masm, /* number of insns = */ 10, 1);
 
     Register scratch2 = temps.Acquire();
 
@@ -5395,7 +5388,7 @@ bool MacroAssemblerRiscv64::UseShortBranch(
     //
     // Backward branches don't need to register new deadlines, so we can pass
     // |numNewDeadlines = 0| to |nextInstrOffset()|.
-    int32_t offset = nextInstrOffset(1, 0).getOffset();
+    int32_t offset = nextInstrOffset(2, 0).getOffset();
 
     // Use a short branch if the label is near enough.
     if (is_intn(offset - L->offset(), bits)) {
@@ -5423,15 +5416,20 @@ void MacroAssemblerRiscv64::Branch(Label* L, JumpKind jumpKind) {
 }
 
 BufferOffset MacroAssemblerRiscv64::BranchShort(Label* L) {
-  // One instruction (jal), possibly one new deadline.
-  AutoForbidPoolsAndNops afp(this, 1, !L->bound());
+  // jal+nop, to ensure that there's no other labels in the upcoming
+  // PatchWrite_NearCallSize() bytes, and possibly one new deadline.
+  // See also Bug 2096324.
+  AutoForbidPoolsAndNops afp(this, 2, !L->bound());
 
-  BufferOffset next_instr_offset = nextInstrOffset(1, !L->bound());
+  BufferOffset next_instr_offset = nextInstrOffset(2, !L->bound());
   int32_t offset = branchOffset(L, OffsetSize::kOffset21, next_instr_offset);
 
   LabelDoc doc = refLabel(L);
   BufferOffset actualOffset = Assembler::j(offset, doc);
   MOZ_ASSERT_IF(actualOffset.assigned(), next_instr_offset == actualOffset);
+  nop();
+  MOZ_ASSERT_IF(!oom(), currentOffset() - actualOffset.getOffset() >=
+                            Assembler::PatchWrite_NearCallSize());
 
   registerBranchDeadline(L, OffsetSize::kOffset21, next_instr_offset);
 
@@ -5474,14 +5472,15 @@ void MacroAssemblerRiscv64::BranchShort(Label* L, Condition cond, Register rs,
   MOZ_ASSERT(cond != Always);
   MOZ_ASSERT(rs != rt);
 
-  // One instruction (branch), possibly one new deadline.
-  AutoForbidPoolsAndNops afp(this, 1, !L->bound());
+  // branch+nop, possibly one new deadline. See also
+  // MacroAssemblerRiscv64::BranchShort(Label*).
+  AutoForbidPoolsAndNops afp(this, 2, !L->bound());
 
-  BufferOffset next_instr_offset = nextInstrOffset(1, !L->bound());
+  BufferOffset next_instr_offset = nextInstrOffset(2, !L->bound());
   int32_t offset = branchOffset(L, OffsetSize::kOffset13, next_instr_offset);
 
   LabelDoc doc = refLabel(L);
-  [[maybe_unused]] BufferOffset actualOffset;
+  mozilla::DebugOnly<BufferOffset> actualOffset;
   switch (cond) {
     case Equal:
       actualOffset = Assembler::beq(rs, rt, offset, doc);
@@ -5522,7 +5521,11 @@ void MacroAssemblerRiscv64::BranchShort(Label* L, Condition cond, Register rs,
       MOZ_CRASH("UNREACHABLE");
   }
 
-  MOZ_ASSERT_IF(actualOffset.assigned(), next_instr_offset == actualOffset);
+  MOZ_ASSERT_IF(actualOffset.value.assigned(),
+                next_instr_offset == actualOffset);
+  nop();
+  MOZ_ASSERT_IF(!oom(), currentOffset() - actualOffset.value.getOffset() >=
+                            Assembler::PatchWrite_NearCallSize());
 
   registerBranchDeadline(L, OffsetSize::kOffset13, next_instr_offset);
 }
@@ -5543,17 +5546,24 @@ void MacroAssemblerRiscv64::BranchLong(Label* L) {
 }
 
 CodeOffset MacroAssemblerRiscv64::BranchAndLink(Label* L) {
+  CodeOffset resumeOffset;
   mozilla::Maybe<AutoForbidNops> afn;
   if (UseShortBranch(L, ShortJump, OffsetSize::kOffset21, afn)) {
-    // One instruction (jal), possibly one new deadline.
-    AutoForbidPoolsAndNops afp(this, 1, !L->bound());
+    // jal+nop, possibly one new deadline. See also
+    // MacroAssemblerRiscv64::BranchShort(Label*).
+    AutoForbidPoolsAndNops afp(this, 2, !L->bound());
 
-    BufferOffset next_instr_offset = nextInstrOffset(1, !L->bound());
+    BufferOffset next_instr_offset = nextInstrOffset(2, !L->bound());
     int32_t offset = branchOffset(L, OffsetSize::kOffset21, next_instr_offset);
 
     LabelDoc doc = refLabel(L);
-    [[maybe_unused]] BufferOffset actualOffset = jal(offset, doc);
-    MOZ_ASSERT_IF(actualOffset.assigned(), next_instr_offset == actualOffset);
+    mozilla::DebugOnly<BufferOffset> actualOffset = jal(offset, doc);
+    MOZ_ASSERT_IF(actualOffset.value.assigned(),
+                  next_instr_offset == actualOffset);
+    resumeOffset = CodeOffset(currentOffset());
+    nop();
+    MOZ_ASSERT_IF(!oom(), currentOffset() - actualOffset.value.getOffset() >=
+                              Assembler::PatchWrite_NearCallSize());
 
     registerBranchDeadline(L, OffsetSize::kOffset21, next_instr_offset);
   } else {
@@ -5569,9 +5579,10 @@ CodeOffset MacroAssemblerRiscv64::BranchAndLink(Label* L) {
     auto [Hi20, Lo12] = ToHigh20Low12(imm);
     auipc(scratch, Hi20);      // Read PC + Hi20 into scratch.
     jalr(scratch, Lo12, doc);  // jump PC + Hi20 + Lo12
+    resumeOffset = CodeOffset(currentOffset());
   }
 
-  return CodeOffset(currentOffset());
+  return resumeOffset;
 }
 
 void MacroAssemblerRiscv64::ma_branch(Label* target, Condition cond,
@@ -6902,11 +6913,7 @@ void MacroAssemblerRiscv64::ByteSwap(Register dest, Register src,
     }
     or_(dest, dest, scratch);
   } else if (operand_size == 4) {
-    // TODO: It's unclear why forbidding pools is necessary here. It should
-    // either be documented or pools should be allowed.
-    AutoForbidPoolsAndNops afp(this, 17);
-
-    // Uint32_t x1 = 0x00FF00FF;
+    // uint32_t x1 = 0x00FF00FF;
     // x0 = (x0 << 16 | x0 >> 16);
     // x0 = (((x0 & x1) << 8)  | ((x0 & (x1 << 8)) >> 8));
     UseScratchRegisterScope temps(this);
@@ -6924,12 +6931,8 @@ void MacroAssemblerRiscv64::ByteSwap(Register dest, Register src,
     srliw(dest, dest, 8);
     or_(dest, dest, x2);  // (((x0 & x1) << 8)  | ((x0 & (x1 << 8)) >> 8))
   } else {
-    // TODO: It's unclear why forbidding pools is necessary here. It should
-    // either be documented or pools should be allowed.
-    AutoForbidPoolsAndNops afp(this, 30);
-
-    // uinx24_t x1 = 0x0000FFFF0000FFFFl;
-    // uinx24_t x1 = 0x00FF00FF00FF00FFl;
+    // uint64_t x1 = 0x0000FFFF0000FFFFl;
+    // uint64_t x1 = 0x00FF00FF00FF00FFl;
     // x0 = (x0 << 32 | x0 >> 32);
     // x0 = (x0 & x1) << 16 | (x0 & (x1 << 16)) >> 16;
     // x0 = (x0 & x1) << 8  | (x0 & (x1 << 8)) >> 8;
@@ -6961,12 +6964,12 @@ template <typename F_TYPE>
 void MacroAssemblerRiscv64::FloatMinMaxHelper(FPURegister dst, FPURegister src1,
                                               FPURegister src2, MaxMinKind kind,
                                               bool handleNaN) {
-  MOZ_ASSERT((std::is_same<F_TYPE, float>::value) ||
-             (std::is_same<F_TYPE, double>::value));
+  static_assert((std::is_same_v<F_TYPE, float>) ||
+                (std::is_same_v<F_TYPE, double>));
 
   if (src1 == src2) {
     if (dst != src1) {
-      if (std::is_same<float, F_TYPE>::value) {
+      if constexpr (std::is_same_v<float, F_TYPE>) {
         fmv_s(dst, src1);
       } else {
         fmv_d(dst, src1);
@@ -6979,13 +6982,13 @@ void MacroAssemblerRiscv64::FloatMinMaxHelper(FPURegister dst, FPURegister src1,
   // either operand is NaN, which is exactly what we need for JS semantics.
   if (HasZfaExtension()) {
     if (kind == MaxMinKind::kMax) {
-      if (std::is_same_v<float, F_TYPE>) {
+      if constexpr (std::is_same_v<float, F_TYPE>) {
         fmaxm_s(dst, src1, src2);
       } else {
         fmaxm_d(dst, src1, src2);
       }
     } else {
-      if (std::is_same_v<float, F_TYPE>) {
+      if constexpr (std::is_same_v<float, F_TYPE>) {
         fminm_s(dst, src1, src2);
       } else {
         fminm_d(dst, src1, src2);
@@ -6996,13 +6999,13 @@ void MacroAssemblerRiscv64::FloatMinMaxHelper(FPURegister dst, FPURegister src1,
 
   if (!handleNaN) {
     if (kind == MaxMinKind::kMax) {
-      if (std::is_same_v<float, F_TYPE>) {
+      if constexpr (std::is_same_v<float, F_TYPE>) {
         fmax_s(dst, src1, src2);
       } else {
         fmax_d(dst, src1, src2);
       }
     } else {
-      if (std::is_same_v<float, F_TYPE>) {
+      if constexpr (std::is_same_v<float, F_TYPE>) {
         fmin_s(dst, src1, src2);
       } else {
         fmin_d(dst, src1, src2);
@@ -7017,20 +7020,20 @@ void MacroAssemblerRiscv64::FloatMinMaxHelper(FPURegister dst, FPURegister src1,
   // operand is NaN; but for JS, if any operand is NaN, result is Nan. The
   // following handles the discrepency between handling of NaN between ISA and
   // JS semantics
-  if (std::is_same<float, F_TYPE>::value) {
+  if constexpr (std::is_same_v<float, F_TYPE>) {
     BranchFloat32(Assembler::DoubleUnordered, src1, src2, &nan, ShortJump);
   } else {
     BranchFloat64(Assembler::DoubleUnordered, src1, src2, &nan, ShortJump);
   }
 
   if (kind == MaxMinKind::kMax) {
-    if (std::is_same<float, F_TYPE>::value) {
+    if constexpr (std::is_same_v<float, F_TYPE>) {
       fmax_s(dst, src1, src2);
     } else {
       fmax_d(dst, src1, src2);
     }
   } else {
-    if (std::is_same<float, F_TYPE>::value) {
+    if constexpr (std::is_same_v<float, F_TYPE>) {
       fmin_s(dst, src1, src2);
     } else {
       fmin_d(dst, src1, src2);
@@ -7040,7 +7043,7 @@ void MacroAssemblerRiscv64::FloatMinMaxHelper(FPURegister dst, FPURegister src1,
 
   bind(&nan);
   // if any operand is NaN, return NaN (fadd returns NaN if any operand is NaN)
-  if (std::is_same<float, F_TYPE>::value) {
+  if constexpr (std::is_same_v<float, F_TYPE>) {
     fadd_s(dst, src1, src2);
   } else {
     fadd_d(dst, src1, src2);

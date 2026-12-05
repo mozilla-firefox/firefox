@@ -3,10 +3,6 @@
 
 "use strict";
 
-const { MonitorAgent } = ChromeUtils.importESModule(
-  "moz-src:///browser/components/aiwindow/models/agents/MonitorAgent.sys.mjs"
-);
-
 const TASK_TITLE = "Le Gran (Alsta) Day-Date price";
 const DAY_DATE_URLS = [
   "https://example.com/day-date",

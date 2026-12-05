@@ -5,6 +5,7 @@
 import inspect
 import re
 import types
+from collections import defaultdict, deque
 from dis import Bytecode
 from functools import cache, wraps
 from io import StringIO
@@ -166,11 +167,14 @@ class LintSandbox(ConfigureSandbox):
         used_args = set()
 
         for instr in Bytecode(func):
-            if instr.opname == "LOAD_FAST_LOAD_FAST":
+            if instr.opname in (
+                "LOAD_FAST_LOAD_FAST",
+                "LOAD_FAST_BORROW_LOAD_FAST_BORROW",
+            ):
                 for argval in instr.argval:
                     if argval in all_args:
                         used_args.add(argval)
-            elif instr.opname in ("LOAD_FAST", "LOAD_CLOSURE"):
+            elif instr.opname in ("LOAD_FAST", "LOAD_FAST_BORROW", "LOAD_CLOSURE"):
                 if instr.argval in all_args:
                     used_args.add(instr.argval)
 
@@ -497,34 +501,105 @@ class LintSandbox(ConfigureSandbox):
     def _prepare_function(self, func, update_globals=None):
         wrapped = super()._prepare_function(func, update_globals)
         _, glob = self.unwrap(wrapped)
-        imports = set()
+        builtin_names = glob["__builtins__"]
+        code = func.__code__
+
+        split_imports_set = set()
+        imports_set = set()
         for _from, _import, _as in self._imports.get(func, ()):
             if _as:
-                imports.add(_as)
+                split_imports_set.add(_as)
+                imports_set.add(_as)
             else:
                 what = _import.split(".")[0]
-                imports.add(what)
-            if _from == "__builtin__" and _import in glob["__builtins__"]:
+                imports_set.add(_import)
+                split_imports_set.add(what)
+            if _from == "__builtin__" and _import in builtin_names:
                 e = NameError(f"builtin '{_import}' doesn't need to be imported")
                 self._raise_from(e, func)
-        for instr in Bytecode(func):
-            code = func.__code__
-            if (
-                instr.opname == "LOAD_GLOBAL"
-                and instr.argval not in glob
-                and instr.argval not in imports
-                and instr.argval not in glob["__builtins__"]
-                and instr.argval not in code.co_varnames[: code.co_argcount]
-            ):
-                # Raise the same kind of error as what would happen during
-                # execution.
-                e = NameError(f"global name '{instr.argval}' is not defined")
-                # python 3.13 changed .starts_line to be a bool and moved the
-                # line number itself to .line_number.
-                line_number = getattr(instr, "line_number", instr.starts_line)
-                if line_number is None:
-                    self._raise_from(e, func)
-                else:
-                    self._raise_from(e, func, line_number - code.co_firstlineno)
+
+        codes = deque([code])
+        while True:
+            try:
+                current_code = codes.popleft()
+            except IndexError:
+                break
+
+            for instr in Bytecode(current_code):
+                if (
+                    instr.opname == "LOAD_GLOBAL"
+                    and instr.argval not in glob
+                    and instr.argval not in split_imports_set
+                    and instr.argval not in builtin_names
+                    and instr.argval
+                    not in current_code.co_varnames[: current_code.co_argcount]
+                ):
+                    # Raise the same kind of error as what would happen during
+                    # execution.
+                    e = NameError(f"global name '{instr.argval}' is not defined")
+                    # python 3.13 changed .starts_line to be a bool and moved the
+                    # line number itself to .line_number.
+                    line_number = getattr(instr, "line_number", instr.starts_line)
+                    if line_number is None:
+                        self._raise_from(e, func)
+                    else:
+                        self._raise_from(e, func, line_number - code.co_firstlineno)
+
+            codes.extend(
+                c
+                for c in current_code.co_consts
+                # Recurse into anonymous code objects (names starting with "<")
+                # because they can't have @imports so they won't cause
+                # false positives like flagging __sandbox__ as undefined.
+                if isinstance(c, types.CodeType)
+                and (
+                    c.co_name.startswith("<")
+                    # Named nested functions in templates may have @imports not in
+                    # our `imports` set. In depends (which pass update_globals=None),
+                    # nested functions can't have @imports so we check them too.
+                    or update_globals is None
+                )
+            )
+
+        # Map each top-level import name to its full dotted path for usage detection.
+        paths_map = defaultdict(list)
+        for import_name in imports_set:
+            paths_map[import_name.split(".")[0]].append(import_name.split("."))
+
+        used_imports = self._find_used_imports(code, paths_map)
+
+        for _from, _import, _as in self._imports.get(func, ()):
+            import_name = _as or _import
+            if import_name not in used_imports:
+                e = NameError(f"imported name '{import_name}' is not used")
+                self._raise_from(e, func)
 
         return wrapped
+
+    @staticmethod
+    def _find_used_imports(code, paths_map):
+        used = set()
+        instructions = list(Bytecode(code))
+        for i, instr in enumerate(instructions):
+            if instr.opname == "LOAD_GLOBAL" and instr.argval in paths_map:
+                for paths in paths_map[instr.argval]:
+                    if len(paths) == 1:
+                        used.add(paths[0])
+                    else:
+                        needed_len = len(paths) - 1
+                        tail_instrs = instructions[i + 1 :][:needed_len]
+                        if len(tail_instrs) == needed_len:
+                            for path, instr in zip(paths[1:], tail_instrs):
+                                if not (
+                                    instr.opname == "LOAD_ATTR" and instr.argval == path
+                                ):
+                                    break
+                            else:
+                                used.add(".".join(paths))
+
+        for const in code.co_consts:
+            # Recursively check nested code objects (lambdas, nested functions, etc)
+            if isinstance(const, types.CodeType):
+                used |= LintSandbox._find_used_imports(const, paths_map)
+
+        return used

@@ -124,7 +124,6 @@ check_and_add_flag("-fdiagnostics-absolute-paths")
     when=building_with_gnu_compatible_cc & gcc_use_gnu_ld & enable_icf,
 )
 @checking("whether the linker supports Identical Code Folding")
-@imports("os")
 def linker_supports_icf(
     c_compiler, extra_toolchain_flags, linker_ldflags, llvm_objdump, add_addrsig_flag
 ):
@@ -230,7 +229,6 @@ def check_debug_flags(check, flags):
     path_remappings,
     c_compiler,
 )
-@imports(_from="os", _import="sep")
 def file_prefix_map_flags(path_remapping, path_remappings, compiler):
     if "c" not in path_remapping:
         return []
@@ -362,7 +360,6 @@ def add_non_gnu_dso_flags(dso_flags, target):
 
 
 @depends(target, build_environment)
-@imports(_from="os", _import="environ")
 def moz_fix_link_paths(target, build_env):
     dist = build_env.dist
     flags = [f"-Wl,-rpath-link,{dist}/bin"]
@@ -398,7 +395,6 @@ check_and_add_linker_flag("-Wl,-Bsymbolic", when=check_Bsymbolic)
 # Check what kind of list files are supported by the linker
 @depends(c_compiler, link, linker_ldflags, extra_toolchain_flags)
 @checking("what kind of list files are supported by the linker")
-@imports("os")
 @imports(_from="__builtin__", _import="open")
 def expand_libs_list_style(c_compiler, link, linker_flags, extra_flags):
     with create_temporary_file(suffix=".o") as objname, create_temporary_file(

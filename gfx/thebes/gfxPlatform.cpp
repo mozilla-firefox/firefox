@@ -95,7 +95,6 @@
 #include "GLContext.h"
 #include "GLContextProvider.h"
 #include "MainThreadUtils.h"
-#include "cairo.h"
 #include "gfx2DGlue.h"
 #include "gfxContext.h"
 #include "gfxFontMissingGlyphs.h"
@@ -1465,17 +1464,6 @@ void gfxPlatform::WillShutdown() {
   // SharedFTFaces that would otherwise outlive destruction of the FT_Library
   // that owns them.
   SkGraphics::PurgeFontCache();
-
-  // The cairo folks think we should only clean up in debug builds,
-  // but we're generally in the habit of trying to shut down as
-  // cleanly as possible even in production code, so call this
-  // cairo_debug_* function unconditionally.
-  //
-  // because cairo can assert and thus crash on shutdown, don't do this in
-  // release builds
-#ifdef NS_FREE_PERMANENT_DATA
-  cairo_debug_reset_static_data();
-#endif
 }
 
 gfxPlatform::~gfxPlatform() = default;
@@ -1518,11 +1506,6 @@ void gfxPlatform::PurgeSkiaFontCache() {
   }
 }
 
-already_AddRefed<DrawTarget> gfxPlatform::CreateDrawTargetForBackend(
-    BackendType aBackend, const IntSize& aSize, SurfaceFormat aFormat) {
-  return Factory::CreateDrawTarget(aBackend, aSize, aFormat);
-}
-
 already_AddRefed<DrawTarget> gfxPlatform::CreateOffscreenCanvasDrawTarget(
     const IntSize& aSize, SurfaceFormat aFormat, bool aRequireSoftwareRender) {
   NS_ASSERTION(mPreferredCanvasBackend != BackendType::NONE, "No backend.");
@@ -1542,32 +1525,21 @@ already_AddRefed<DrawTarget> gfxPlatform::CreateOffscreenCanvasDrawTarget(
                   : mPreferredCanvasBackend;
   }
 
-#ifdef XP_WIN
-  // On Windows, the fallback backend (Cairo) should use its image backend.
   RefPtr<DrawTarget> target =
       Factory::CreateDrawTarget(backend, aSize, aFormat);
-#else
-  RefPtr<DrawTarget> target =
-      CreateDrawTargetForBackend(backend, aSize, aFormat);
-#endif
 
   if (target || mFallbackCanvasBackend == BackendType::NONE) {
     return target.forget();
   }
 
-#ifdef XP_WIN
-  // On Windows, the fallback backend (Cairo) should use its image backend.
   return Factory::CreateDrawTarget(mFallbackCanvasBackend, aSize, aFormat);
-#else
-  return CreateDrawTargetForBackend(mFallbackCanvasBackend, aSize, aFormat);
-#endif
 }
 
 already_AddRefed<DrawTarget> gfxPlatform::CreateOffscreenContentDrawTarget(
     const IntSize& aSize, SurfaceFormat aFormat, bool aFallback) {
   BackendType backend = (aFallback) ? mSoftwareBackend : mContentBackend;
   NS_ASSERTION(backend != BackendType::NONE, "No backend.");
-  RefPtr<DrawTarget> dt = CreateDrawTargetForBackend(backend, aSize, aFormat);
+  RefPtr<DrawTarget> dt = Factory::CreateDrawTarget(backend, aSize, aFormat);
 
   if (!dt) {
     return nullptr;
@@ -1616,7 +1588,6 @@ already_AddRefed<DrawTarget> gfxPlatform::CreateDrawTargetForData(
 
 /* static */
 BackendType gfxPlatform::BackendTypeForName(const nsCString& aName) {
-  if (aName.EqualsLiteral("cairo")) return BackendType::CAIRO;
   if (aName.EqualsLiteral("skia")) return BackendType::SKIA;
   return BackendType::NONE;
 }
@@ -1754,11 +1725,6 @@ BackendPrefsData gfxPlatform::GetBackendPrefs() const {
   data.mCanvasBitmask = BackendTypeBit(BackendType::SKIA);
   data.mContentBitmask = BackendTypeBit(BackendType::SKIA);
 
-#ifdef MOZ_WIDGET_GTK
-  data.mCanvasBitmask |= BackendTypeBit(BackendType::CAIRO);
-  data.mContentBitmask |= BackendTypeBit(BackendType::CAIRO);
-#endif
-
   data.mCanvasDefault = BackendType::SKIA;
   data.mContentDefault = BackendType::SKIA;
 
@@ -1785,9 +1751,6 @@ void gfxPlatform::InitBackendPrefs(BackendPrefsData&& aPrefsData) {
   }
 
   uint32_t swBackendBits = BackendTypeBit(BackendType::SKIA);
-#ifdef MOZ_WIDGET_GTK
-  swBackendBits |= BackendTypeBit(BackendType::CAIRO);
-#endif
   mSoftwareBackend = GetContentBackendPref(swBackendBits);
   if (mSoftwareBackend == BackendType::NONE) {
     mSoftwareBackend = BackendType::SKIA;

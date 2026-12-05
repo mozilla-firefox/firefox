@@ -5044,6 +5044,12 @@ criteria = "safe-to-deploy"
 delta = "0.4.1 -> 0.4.1@git:e1666352c12a249dacb37927643985e76b7936c1"
 importable = false
 
+[[audits.mtu]]
+who = "Lars Eggert <lars@eggert.org>"
+criteria = "safe-to-deploy"
+delta = "0.4.1@git:e1666352c12a249dacb37927643985e76b7936c1 -> 0.5.0@git:7a57baeddeb3841819e8d591e8efd0e5f2bce380"
+importable = false
+
 [[audits.multiversion]]
 who = "Henri Sivonen <hsivonen@hsivonen.fi>"
 criteria = "safe-to-deploy"

@@ -3,8 +3,6 @@ prefs = [
   "browser.ml.modelHubRootUrl='chrome://mochitests/content/browser/toolkit/components/ml/tests/browser/data'",
   # Retire the serving process with its last generator, without an idle wait.
   "browser.ml.hwinference.browser_idle_shutdown_grace_ms=0",
-  # The pref defaults on; tests opt into the HWInference path.
-  "browser.ml.llama.hwInference=false",
 ]
 support-files = [
   "head.js",
@@ -70,6 +68,9 @@ skip-if = [
 ]
 
 ["browser_ml_hwinference_process.js"]
+skip-if = [
+  "tsan && verify", # Profiler sampler data races under repeated runs
+]
 
 ["browser_ml_inference_session_error.js"]
 skip-if = [
@@ -90,8 +91,6 @@ skip-if = [
   "tsan",
 ]
 support-files = ["ml_inference_session_memory.worker.mjs"]
-
-["browser_ml_llama_cancel.js"]
 
 ["browser_ml_mock_llm_engine.js"]
 
@@ -122,14 +121,6 @@ skip-if = [
   "debug",
   "os == 'android'",
   "tsan",
-  "verify",
-]
-
-["browser_ml_native_backend_error.js"]
-skip-if = [
-  "asan",
-  "debug",
-  "os == 'android'",
   "verify",
 ]
 

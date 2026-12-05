@@ -150,17 +150,8 @@ add_task(async function test_completed_assistant_message_announced() {
     const browser = win.gBrowser.selectedBrowser;
 
     await typeInSmartbar(browser, "Hello");
-    await waitForSmartbarAction(browser, "chat");
-    await stubLoadURL(browser);
-    await stubOpenSERP(browser);
     await submitSmartbar(browser);
 
-    // The action can still resolve to "search" between the check above and
-    // Enter, which submits a real SERP navigation instead of a chat message.
-    Assert.ok(
-      !(await getStubOpenSERPResult(browser)).called,
-      "Submitting should ask the assistant, not run a search"
-    );
     const aichatBrowser = await getAichatBrowser(browser);
     await SpecialPowers.spawn(aichatBrowser, [], async () => {
       const chatContent = content.document.querySelector("ai-chat-content");

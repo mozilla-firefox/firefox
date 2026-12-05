@@ -1,0 +1,41 @@
+Restore FFI_ASAN_NO_SANITIZE on the i386 ffi_call_int, which 3.8.3 moved onto a new helper.
+Upstream: https://github.com/libffi/libffi/pull/1202
+
+diff --git a/src/x86/ffi.c b/src/x86/ffi.c
+index 59557ac3e..f65cc1137 100644
+--- a/src/x86/ffi.c
++++ b/src/x86/ffi.c
+@@ -303,16 +303,6 @@ static const struct abi_params abi_params[FFI_LAST_ABI] = {
+ 
+ extern void FFI_DECLARE_FASTCALL ffi_call_i386(struct call_frame *, char *) FFI_HIDDEN;
+ 
+-/* We perform some black magic here to use some of the parent's stack frame in
+- * ffi_call_i386() that breaks with the MSVC compiler with the /RTCs or /GZ
+- * flags.  Disable the 'Stack frame run time error checking' for this function
+- * so we don't hit weird exceptions in debug builds. */
+-#if defined(_MSC_VER)
+-#pragma runtime_checks("s", off)
+-#endif
+-/* n.b. ffi_call_unix64 will steal the alloca'd `stack` variable here for use
+-   _as its own stack_ - so we need to compile this function without ASAN */
+-FFI_ASAN_NO_SANITIZE
+ /* Whether a structure argument is passed at 16-byte alignment: GCC does
+    that only when some member, at any depth, is of a type that needs 16
+    (an SSE vector, or long double on Darwin).  Alignment on the structure
+@@ -332,6 +322,16 @@ struct_has_aligned_member (ffi_type *ty)
+   return 0;
+ }
+ 
++/* We perform some black magic here to use some of the parent's stack frame in
++ * ffi_call_i386() that breaks with the MSVC compiler with the /RTCs or /GZ
++ * flags.  Disable the 'Stack frame run time error checking' for this function
++ * so we don't hit weird exceptions in debug builds. */
++#if defined(_MSC_VER)
++#pragma runtime_checks("s", off)
++#endif
++/* n.b. ffi_call_unix64 will steal the alloca'd `stack` variable here for use
++   _as its own stack_ - so we need to compile this function without ASAN */
++FFI_ASAN_NO_SANITIZE
+ static void
+ ffi_call_int (ffi_cif *cif, void (*fn)(void), void *rvalue,
+ 	      void **avalue, void *closure)

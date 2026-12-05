@@ -13,7 +13,7 @@
 edition = "2024"
 rust-version = "1.95.0"
 name = "neqo-http3"
-version = "0.36.0"
+version = "0.37.0"
 authors = ["The Neqo Authors <necko@mozilla.com>"]
 build = false
 autolib = false
@@ -140,7 +140,7 @@ path = "./../neqo-transport"
 default-features = false
 
 [dependencies.nss]
-version = "0.16"
+version = "0.16.4"
 git = "https://github.com/mozilla/nss-rs"
 package = "nss-rs"
 

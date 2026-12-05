@@ -1,0 +1,23 @@
+# AITab ToolUI card tests: generation, failures, opening the page, reopening the chat and session restore.
+[DEFAULT]
+prefs = [
+  # The Create AI Tab menus open a chat in a background tab, which can
+  # otherwise take the preloaded new tab page.
+  "browser.newtab.preload=false",
+]
+support-files = [
+  "head.js",
+  "!/browser/components/aiwindow/ui/test/browser/head.js",
+  "!/browser/components/aiwindow/ui/test/browser/aitab/head.js",
+  "!/browser/components/aiwindow/ui/test/browser/test_context_url_page.html",
+]
+
+["browser_aitab_tool_ui_card.js"]
+
+["browser_aitab_tool_ui_failures.js"]
+
+["browser_aitab_tool_ui_navigation.js"]
+
+["browser_aitab_tool_ui_reopen.js"]
+
+["browser_aitab_tool_ui_session_restore.js"]

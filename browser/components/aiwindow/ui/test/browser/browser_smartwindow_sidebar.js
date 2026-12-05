@@ -510,3 +510,19 @@ add_task(async function test_sidebar_splitter_does_not_drag_over_devtools() {
     await mockEngineManager.cleanupMocks();
   }
 });
+
+/**
+ * Clicks the New Chat button in the sidebar
+ *
+ * @param {Window} win
+ */
+async function clickNewChatButton(win) {
+  const sidebarBrowser = win.document.getElementById("ai-window-browser");
+  await TestUtils.waitForCondition(
+    () => sidebarBrowser.contentDocument?.querySelector("ai-window:defined"),
+    "Wait for ai-window to be defined in sidebar"
+  );
+  const aiWindow = sidebarBrowser.contentDocument.querySelector("ai-window");
+  const newChatBtn = aiWindow.shadowRoot.querySelector(".new-chat-icon-button");
+  newChatBtn.click();
+}

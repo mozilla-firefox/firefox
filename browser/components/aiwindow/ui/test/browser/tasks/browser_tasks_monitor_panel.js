@@ -7,10 +7,6 @@ const { TOTAL_NUM_MONITORS } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/models/agents/Monitor.sys.mjs"
 );
 
-const { MonitorAgent } = ChromeUtils.importESModule(
-  "moz-src:///browser/components/aiwindow/models/agents/MonitorAgent.sys.mjs"
-);
-
 const { MonitorPanel } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/ui/modules/MonitorPanel.sys.mjs"
 );

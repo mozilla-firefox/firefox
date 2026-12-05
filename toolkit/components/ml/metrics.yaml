@@ -249,11 +249,6 @@ firefox.ai.runtime:
       backend:
         type: string
         description: The backend that is being used, e.g. onnx, onnx-native, llama.cpp
-      backend_source_revision:
-        type: string
-        description: >
-          Version identifier of the backend library. Populated per-backend when
-          the running library exposes a version; null otherwise.
       device_kind: *device_kind
       input_tokens:
         description: The number of tokens in the input, when the backend reports it.

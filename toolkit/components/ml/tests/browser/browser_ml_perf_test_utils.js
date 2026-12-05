@@ -599,15 +599,14 @@ add_task(async function test_run_perf_scenario_observes_generator_lifecycles() {
 });
 
 /**
- * This test case ensures MOZ_ML_LLAMA_HWINFERENCE routes llama.cpp engines to
- * TextGenerationEngine, observes its text-only streams through the engine's own
- * token metrics, and suffixes every series.
+ * This test case ensures llama.cpp engines are served by TextGenerationEngine
+ * and its text-only streams are observed through the engine's own token
+ * metrics.
  */
 add_task(async function test_run_perf_scenario_observes_hwinference_engines() {
   const { TextGenerationEngine } = ChromeUtils.importESModule(
     "moz-src:///toolkit/components/ml/textgeneration/TextGenerationEngine.sys.mjs"
   );
-  const pref = "browser.ml.llama.hwInference";
   const createStub = perfTestSinon
     .stub(TextGenerationEngine, "create")
     .callsFake(async pipelineOptions => {
@@ -634,7 +633,6 @@ add_task(async function test_run_perf_scenario_observes_hwinference_engines() {
         },
       };
     });
-  const prefValue = Services.prefs.getBoolPref(pref);
   let message;
 
   MLPerfTestUtils.init({
@@ -645,18 +643,11 @@ add_task(async function test_run_perf_scenario_observes_hwinference_engines() {
     },
   });
 
-  Services.env.set("MOZ_ML_LLAMA_HWINFERENCE", "1");
-
   try {
     await MLPerfTestUtils.runPerfScenario({
       metricPrefix: "TEST",
       engines: [{ featureId: "link-preview" }],
       async scenario() {
-        Assert.ok(
-          Services.prefs.getBoolPref(pref),
-          "The scenario runs with llama.cpp routed to HWInference"
-        );
-
         const engine = await createEngine({
           backend: "llama.cpp",
           featureId: "link-preview",
@@ -684,18 +675,13 @@ add_task(async function test_run_perf_scenario_observes_hwinference_engines() {
     const metrics = JSON.parse(message.replace("perfMetrics | ", ""));
     const metricsByName = new Map(metrics.map(metric => [metric.name, metric]));
 
-    Assert.ok(
-      metrics.every(metric => metric.name.endsWith("-first-use-HWINF")),
-      "Every series carries the HWInference tag"
-    );
-
     for (const name of [
       "engine-creation-time",
       "engine-run-time",
       "time-to-first-token",
     ]) {
       Assert.equal(
-        metricsByName.get(`TEST-${name}-first-use-HWINF`).values.length,
+        metricsByName.get(`TEST-${name}-first-use`).values.length,
         1,
         `${name} is reported for the HWInference engine`
       );
@@ -709,17 +695,12 @@ add_task(async function test_run_perf_scenario_observes_hwinference_engines() {
       ["memory-after-run", 3],
     ]) {
       Assert.deepEqual(
-        metricsByName.get(`TEST-${name}-first-use-HWINF`).values,
+        metricsByName.get(`TEST-${name}-first-use`).values,
         [expectedValue],
         `${name} comes from the engine-reported run`
       );
     }
 
-    Assert.equal(
-      Services.prefs.getBoolPref(pref),
-      prefValue,
-      "The HWInference pref is restored"
-    );
     Assert.equal(
       TextGenerationEngine.create,
       createStub,
@@ -731,7 +712,6 @@ add_task(async function test_run_perf_scenario_observes_hwinference_engines() {
       "HWInference engine run observation is restored"
     );
   } finally {
-    Services.env.set("MOZ_ML_LLAMA_HWINFERENCE", "");
     runWithGeneratorStub.restore();
     createStub.restore();
   }

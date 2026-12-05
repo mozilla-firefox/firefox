@@ -561,7 +561,10 @@ impl NeqoHttp3Conn {
             .spurious_recovery(spurious_recovery)
             .abe(static_prefs::pref!("network.http.http3.abe"))
             .hystart_css_baseline(css_baseline)
-            .max_pto(max_pto);
+            .max_pto(max_pto)
+            .plaintext_resumption_export(static_prefs::pref!(
+                "network.ssl_tokens_cache_persistence"
+            ));
 
         // 0 means "use neqo's spec-compliant default PTO scaling".
         if fast_pto > 0 {
@@ -790,14 +793,14 @@ impl NeqoHttp3Conn {
         };
         glean::http_3_quic_version.get(version_label).add(1);
 
-        // neqo's `pto_counts` is a sliding histogram: the highest set bucket is
-        // the longest run of consecutive PTOs the connection saw, i.e. how deep
+        // neqo's `pto_stops` buckets PTO streaks by length: the highest set bucket
+        // is the longest run of consecutive PTOs the connection saw, i.e. how deep
         // it fell into a black hole. Record that run length once per connection.
         let max_consecutive_ptos = i64::try_from(
             stats
-                .pto_counts
+                .pto_stops
                 .iter()
-                .rposition(|&count| count > 0)
+                .rposition(|stops| stops.values().any(|&n| n > 0))
                 .map_or(0, |i| i + 1),
         )
         .unwrap_or(i64::MAX);
@@ -2251,6 +2254,7 @@ pub enum Http3Event {
     },
     ResumptionToken {
         expire_in: u64, // microseconds
+        plaintext_secret: bool,
     },
     EchFallbackAuthenticationNeeded,
     WebTransport(WebTransportEventExternal),
@@ -2356,7 +2360,10 @@ pub extern "C" fn neqo_http3conn_event(
                     let e = (token.expiration_time() - Instant::now()).as_micros();
                     u64::try_from(e).map_or(Http3Event::NoEvent, |expire_in| {
                         data.extend_from_slice(token.as_ref());
-                        Http3Event::ResumptionToken { expire_in }
+                        Http3Event::ResumptionToken {
+                            expire_in,
+                            plaintext_secret: token.is_plaintext(),
+                        }
                     })
                 } else {
                     Http3Event::NoEvent
@@ -2616,7 +2623,7 @@ pub extern "C" fn neqo_http3conn_get_stats(conn: &mut NeqoHttp3Conn, stats: &mut
     stats.lost = t_stats.lost;
     stats.late_ack = t_stats.late_ack;
     stats.pto_ack = t_stats.pto_ack;
-    stats.pto_counts = t_stats.pto_counts;
+    stats.pto_counts = t_stats.pto_stops.map(|stops| stops.values().sum());
     stats.would_block_rx = conn.would_block_rx_count();
     stats.would_block_tx = conn.would_block_tx_count();
 }

@@ -123,9 +123,14 @@ bool nsGNOMEShellService::GetAppPathFromLauncher() {
   return true;
 }
 
-bool nsGNOMEShellService::KeyMatchesAppName(const char* aKeyValue) const {
+// The helpers below don't use the shell service, only what they're given, so
+// that they can run on any thread.
+
+// Whether aKeyValue, as found in PATH, is the application at aAppPath.
+static bool KeyMatchesAppName(const char* aKeyValue, const nsACString& aAppPath,
+                              bool aUseLocaleFilenames) {
   gchar* commandPath;
-  if (mUseLocaleFilenames) {
+  if (aUseLocaleFilenames) {
     gchar* nativePath =
         g_filename_from_utf8(aKeyValue, -1, nullptr, nullptr, nullptr);
     if (!nativePath) {
@@ -141,16 +146,19 @@ bool nsGNOMEShellService::KeyMatchesAppName(const char* aKeyValue) const {
 
   if (!commandPath) return false;
 
-  bool matches = mAppPath.Equals(commandPath);
+  bool matches = aAppPath.Equals(commandPath);
   g_free(commandPath);
   return matches;
 }
 
-bool nsGNOMEShellService::CheckHandlerMatchesAppName(
-    const nsACString& handler) const {
+// Whether the handler command line aHandler launches the application at
+// aAppPath.
+static bool CheckHandlerMatchesAppName(const nsACString& aHandler,
+                                       const nsACString& aAppPath,
+                                       bool aUseLocaleFilenames) {
   gint argc;
   gchar** argv;
-  nsAutoCString command(handler);
+  nsAutoCString command(aHandler);
 
   // The string will be something of the form: [/path/to/]browser "%s"
   // We want to remove all of the parameters and get just the binary name.
@@ -160,10 +168,29 @@ bool nsGNOMEShellService::CheckHandlerMatchesAppName(
     g_strfreev(argv);
   }
 
-  if (!KeyMatchesAppName(command.get()))
+  if (!KeyMatchesAppName(command.get(), aAppPath, aUseLocaleFilenames))
     return false;  // the handler is set to another app
 
   return true;
+}
+
+// Under Snap, only xdg-settings can tell whether we're the default browser.
+static bool IsDefaultBrowserUnderSnap() {
+  const gchar* argv[] = {"xdg-settings", "check", "default-web-browser",
+                         (MOZ_APP_NAME ".desktop"), nullptr};
+  GSpawnFlags flags = static_cast<GSpawnFlags>(G_SPAWN_SEARCH_PATH |
+                                               G_SPAWN_STDERR_TO_DEV_NULL);
+
+  gchar* output = nullptr;
+  gint exit_status = 0;
+  if (!g_spawn_sync(nullptr, (gchar**)argv, nullptr, flags, nullptr, nullptr,
+                    &output, nullptr, &exit_status, nullptr)) {
+    return false;
+  }
+
+  bool isDefault = exit_status == 0 && strcmp(output, "yes\n") == 0;
+  g_free(output);
+  return isDefault;
 }
 
 NS_IMETHODIMP
@@ -172,28 +199,7 @@ nsGNOMEShellService::IsDefaultBrowser(bool /*aForAllTypes*/,
   *aIsDefaultBrowser = false;
 
   if (widget::IsRunningUnderSnap()) {
-    const gchar* argv[] = {"xdg-settings", "check", "default-web-browser",
-                           (MOZ_APP_NAME ".desktop"), nullptr};
-    GSpawnFlags flags = static_cast<GSpawnFlags>(G_SPAWN_SEARCH_PATH |
-                                                 G_SPAWN_STDERR_TO_DEV_NULL);
-
-    gchar* output = nullptr;
-    gint exit_status = 0;
-    if (!g_spawn_sync(nullptr, (gchar**)argv, nullptr, flags, nullptr, nullptr,
-                      &output, nullptr, &exit_status, nullptr)) {
-      return NS_OK;
-    }
-
-    if (exit_status != 0) {
-      g_free(output);
-      return NS_OK;
-    }
-
-    if (strcmp(output, "yes\n") == 0) {
-      *aIsDefaultBrowser = true;
-    }
-
-    g_free(output);
+    *aIsDefaultBrowser = IsDefaultBrowserUnderSnap();
     return NS_OK;
   }
 
@@ -251,7 +257,7 @@ bool nsGNOMEShellService::IsDefaultForSchemeHelper(
 
   nsAutoCString handler;
   gioApp->GetCommand(handler);
-  return CheckHandlerMatchesAppName(handler);
+  return CheckHandlerMatchesAppName(handler, mAppPath, mUseLocaleFilenames);
 }
 
 NS_IMETHODIMP
