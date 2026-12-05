@@ -3,16 +3,15 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 // Tests the token telemetry of HTTP/3 connections: rejected and failed tokens in
-// network.ssl_token_resumption, and network.ssl_token_cache_wrapped_not_persisted
-// for the tokens HTTP/3 stores, whose secrets are never exported in plaintext.
+// network.ssl_token_resumption, and that HTTP/3 tokens never count toward
+// network.ssl_token_cache_wrapped_not_persisted, as neqo exports their secrets
+// in plaintext whenever persistence is enabled.
 
 "use strict";
 
 const { TestUtils } = ChromeUtils.importESModule(
   "resource://testing-common/TestUtils.sys.mjs"
 );
-
-const kUrl = "https://foo.example.com/30";
 
 registerCleanupFunction(async () => {
   http3_clear_prefs();
@@ -31,26 +30,6 @@ add_setup(async function () {
   Services.fog.initializeFOG();
 });
 
-async function closeConnections() {
-  // As in test_http3_0rtt.js: close the existing h3 connection first.
-  Services.obs.notifyObservers(null, "net:cancel-all-connections");
-  await sleep(1);
-}
-
-function openChannel(aFlags = CL_ALLOW_UNKNOWN_CL) {
-  let chan = makeChan(kUrl);
-  chan.loadFlags = Ci.nsIRequest.LOAD_BYPASS_CACHE;
-  return channelOpenPromise(chan, aFlags);
-}
-
-async function openFreshH3Connection() {
-  await closeConnections();
-  // Without Happy Eyeballs, an earlier failed h3 connection excludes the origin.
-  Services.obs.notifyObservers(null, "network:reset-http3-excluded-list");
-  let [req] = await openChannel();
-  Assert.equal(req.protocolVersion, "h3");
-}
-
 const mockController = Cc[
   "@mozilla.org/network/mock-network-controller;1"
 ].getService(Ci.nsIMockNetworkLayerController);
@@ -63,7 +42,7 @@ async function setupMockedResumption() {
   await resetTokensAndTelemetry();
   await openFreshH3Connection();
   assertTokenResumption({});
-  await closeConnections();
+  await cancelAllConnections();
   return mockController.createScriptableNetAddr(
     "127.0.0.1",
     Number(Services.env.get("MOZHTTP3_PORT"))
@@ -82,7 +61,7 @@ add_task(async function test_session_token_rejected() {
 add_task(async function test_session_token_failed_on_socket_error() {
   let addr = await setupMockedResumption();
   mockController.failUDPAddrIO(addr);
-  await openChannel(CL_ALLOW_UNKNOWN_CL | CL_EXPECT_FAILURE);
+  await openH3Channel(CL_ALLOW_UNKNOWN_CL | CL_EXPECT_FAILURE);
   mockController.clearFailedUDPAddr();
   assertTokenResumption({ "h3_session/failed": 1 });
 });
@@ -93,7 +72,7 @@ add_task(async function test_session_token_failed_on_idle_timeout() {
   Services.prefs.setIntPref("network.http.http3.0rtt_timeout", 0);
   Services.prefs.setIntPref("network.http.http3.idle_timeout", 1);
   mockController.blockUDPAddrIO(addr);
-  await openChannel(CL_ALLOW_UNKNOWN_CL | CL_EXPECT_FAILURE);
+  await openH3Channel(CL_ALLOW_UNKNOWN_CL | CL_EXPECT_FAILURE);
   mockController.clearBlockedUDPAddr();
   Services.prefs.clearUserPref("network.http.http3.0rtt_timeout");
   Services.prefs.clearUserPref("network.http.http3.idle_timeout");
@@ -109,7 +88,7 @@ add_task(
     Services.prefs.setIntPref("network.http.speculative-parallel-limit", 0);
     Services.prefs.setIntPref("network.http.http3.0rtt_timeout", 100);
     mockController.blockUDPAddrIO(addr);
-    let opened = openChannel();
+    let opened = openH3Channel();
     await TestUtils.waitForCondition(
       () =>
         Glean.netwerk.http30rttState.conn_closed_by_necko.testGetValue() == 1,
@@ -125,17 +104,14 @@ add_task(
   }
 );
 
-add_task(async function test_wrapped_token_counted_only_with_persistence() {
-  for (let [persist, expected] of [
-    [false, null],
-    [true, 1],
-  ]) {
+add_task(async function test_h3_token_not_counted_as_wrapped() {
+  for (let persist of [false, true]) {
     await resetTokensAndTelemetry();
     Services.prefs.setBoolPref("network.ssl_tokens_cache_persistence", persist);
     await openFreshH3Connection();
     Assert.equal(
       Glean.network.sslTokenCacheWrappedNotPersisted.testGetValue(),
-      expected
+      null
     );
   }
 });

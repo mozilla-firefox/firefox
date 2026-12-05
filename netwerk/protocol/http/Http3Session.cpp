@@ -837,9 +837,11 @@ nsresult Http3Session::ProcessEvents() {
           LOG(("Got a resumption token"));
           nsAutoCString peerId;
           mSocketControl->GetPeerId(peerId);
+          // TODO: Bug 2099282 - get the certificate from the inner TLS token.
           if (NS_FAILED(SSLTokensCache::Put(
                   peerId, data.Elements(), data.Length(), mSocketControl,
-                  PR_Now() + event.resumption_token.expire_in))) {
+                  PR_Now() + event.resumption_token.expire_in,
+                  event.resumption_token.plaintext_secret))) {
             LOG(("Adding resumption token failed"));
           }
         }

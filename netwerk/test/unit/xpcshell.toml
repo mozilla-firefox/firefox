@@ -1287,6 +1287,15 @@ skip-if = [
   "os == 'win' && os_version == '11.26200' && arch == 'x86_64'",
 ]
 
+["test_http3_token_persist.js"]
+head = "head_channels.js head_cache.js head_cache2.js head_cookies.js head_trr.js head_http3.js head_telemetry.js head_websocket.js head_webtransport.js head_ssl_token_cache_load.js"
+run-sequentially = ["true"] # profile dir must be exclusive
+prefs = ["network.ssl_tokens_cache_persistence=true"]
+skip-if = [
+  "os == 'android' && os_version == '14' && arch == 'x86_64'", # Bug 1982955
+  "os == 'win' && msix", # Bug 1807925
+]
+
 ["test_http3_token_resumption_telemetry.js"]
 skip-if = [
   "os == 'android' && os_version == '14' && arch == 'x86_64'", # Bug 1982955
