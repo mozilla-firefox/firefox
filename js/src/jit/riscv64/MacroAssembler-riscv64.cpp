@@ -8,6 +8,7 @@
 #include "jit/riscv64/MacroAssembler-riscv64.h"
 
 #include "mozilla/Casting.h"
+#include "mozilla/DebugOnly.h"
 
 #include <bit>
 #include <cstdint>
@@ -5473,7 +5474,7 @@ void MacroAssemblerRiscv64::BranchShort(Label* L, Condition cond, Register rs,
   int32_t offset = branchOffset(L, OffsetSize::kOffset13, next_instr_offset);
 
   LabelDoc doc = refLabel(L);
-  [[maybe_unused]] BufferOffset actualOffset;
+  mozilla::DebugOnly<BufferOffset> actualOffset;
   switch (cond) {
     case Equal:
       actualOffset = Assembler::beq(rs, rt, offset, doc);
@@ -5514,7 +5515,8 @@ void MacroAssemblerRiscv64::BranchShort(Label* L, Condition cond, Register rs,
       MOZ_CRASH("UNREACHABLE");
   }
 
-  MOZ_ASSERT_IF(actualOffset.assigned(), next_instr_offset == actualOffset);
+  MOZ_ASSERT_IF(actualOffset.value.assigned(),
+                next_instr_offset == actualOffset);
 
   registerBranchDeadline(L, OffsetSize::kOffset13, next_instr_offset);
 }
@@ -5544,8 +5546,9 @@ CodeOffset MacroAssemblerRiscv64::BranchAndLink(Label* L) {
     int32_t offset = branchOffset(L, OffsetSize::kOffset21, next_instr_offset);
 
     LabelDoc doc = refLabel(L);
-    [[maybe_unused]] BufferOffset actualOffset = jal(offset, doc);
-    MOZ_ASSERT_IF(actualOffset.assigned(), next_instr_offset == actualOffset);
+    mozilla::DebugOnly<BufferOffset> actualOffset = jal(offset, doc);
+    MOZ_ASSERT_IF(actualOffset.value.assigned(),
+                  next_instr_offset == actualOffset);
 
     registerBranchDeadline(L, OffsetSize::kOffset21, next_instr_offset);
   } else {
