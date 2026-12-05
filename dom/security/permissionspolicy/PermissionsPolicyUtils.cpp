@@ -255,9 +255,10 @@ void PermissionsPolicyUtils::ReportViolation(Document* aDocument,
 
 namespace IPC {
 
-IMPLEMENT_IPC_SERIALIZER_WITH_FIELDS(
-    mozilla::dom::PermissionsPolicyInfo, mInheritedDeniedFeatureNames,
-    mAttributeEnabledFeatureNames, mDeclaredString, mDefaultOrigin, mSelfOrigin,
-    mSrcOrigin, mEmbedderInheritedDeniedFeatureNames, mEmbedderDeclaredString);
+IMPLEMENT_IPC_SERIALIZER_WITH_FIELDS(mozilla::dom::PermissionsPolicyInfo,
+                                     mInheritedDeniedFeatureNames,
+                                     mAttributeEnabledFeatureNames,
+                                     mDeclaredString, mDefaultOrigin,
+                                     mSelfOrigin, mSrcOrigin);
 
 }  // namespace IPC
