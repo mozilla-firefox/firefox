@@ -3041,8 +3041,8 @@ static FaultingCodeRange AtomicExchange(MacroAssembler& masm,
     // Forbid pools to ensure all instructions are placed next to each other
     // and the total number of instructions doesn't exceed 16.
     //
-    // Five instructions (lr.w, and, or, sc.w, bnez).
-    AutoForbidPoolsAndNops afp(&masm, /* number of insns = */ 5);
+    // 6 instructions (lr.w, and, or, sc.w, bnez, nop).
+    AutoForbidPoolsAndNops afp(&masm, /* number of insns = */ 6);
 
     UseScratchRegisterScope temps(&masm);
     Register scratch2 = temps.Acquire();
@@ -3326,8 +3326,8 @@ static FaultingCodeRange AtomicFetchOrEffectOp(
     // Forbid pools to ensure all instructions are placed next to each other
     // and the total number of instructions doesn't exceed 16.
     //
-    // Seven instructions (lr.w, addw/subw, xor, and, xor, sc.w, bnez).
-    AutoForbidPoolsAndNops afp(&masm, /* number of insns = */ 7);
+    // 8 instructions (lr.w, addw/subw, xor, and, xor, sc.w, bnez, nop).
+    AutoForbidPoolsAndNops afp(&masm, /* number of insns = */ 8);
 
     UseScratchRegisterScope temps(&masm);
     Register scratch2 = temps.Acquire();
@@ -3769,9 +3769,9 @@ static FaultingCodeRange CompareExchange64(MacroAssembler& masm,
     // Forbid pools to ensure all instructions are placed next to each other
     // and the total number of instructions doesn't exceed 16.
     //
-    // Four instructions (lr.d, bne, sc.d, bnez), plus one new deadline for the
-    // forward branch.
-    AutoForbidPoolsAndNops afp(&masm, /* number of insns = */ 4, 1);
+    // 6 instructions (lr.d, bne, nop, sc.d, bnez, nop), plus one new deadline
+    // for the forward branch.
+    AutoForbidPoolsAndNops afp(&masm, /* number of insns = */ 6, 1);
 
     UseScratchRegisterScope temps(&masm);
     Register scratch2 = temps.Acquire();
@@ -4853,9 +4853,9 @@ static FaultingCodeRange CompareExchange(
       // Forbid pools to ensure all instructions are placed next to each other
       // and the total number of instructions doesn't exceed 16.
       //
-      // Four instructions (lr.w, bne, sc.w, bnez), plus one new deadline for
-      // the forward branch.
-      AutoForbidPoolsAndNops afp(&masm, /* number of insns = */ 4, 1);
+      // 6 instructions (lr.w, bne, nop, sc.w, bnez, nop), plus one new deadline
+      // for the forward branch.
+      AutoForbidPoolsAndNops afp(&masm, /* number of insns = */ 6, 1);
 
       UseScratchRegisterScope temps(&masm);
       Register scratch2 = temps.Acquire();
@@ -4920,9 +4920,9 @@ static FaultingCodeRange CompareExchange(
     // Forbid pools to ensure all instructions are placed next to each other
     // and the total number of instructions doesn't exceed 16.
     //
-    // Eight instructions (lr.w, and, bne, xor, and, xor, sc.w, bnez), plus one
-    // new deadline for the forward branch.
-    AutoForbidPoolsAndNops afp(&masm, /* number of insns = */ 8, 1);
+    // 10 instructions (lr.w, and, bne, nop, xor, and, xor, sc.w, bnez, nop),
+    // plus one new deadline for the forward branch.
+    AutoForbidPoolsAndNops afp(&masm, /* number of insns = */ 10, 1);
 
     Register scratch2 = temps.Acquire();
 
@@ -5388,7 +5388,7 @@ bool MacroAssemblerRiscv64::UseShortBranch(
     //
     // Backward branches don't need to register new deadlines, so we can pass
     // |numNewDeadlines = 0| to |nextInstrOffset()|.
-    int32_t offset = nextInstrOffset(1, 0).getOffset();
+    int32_t offset = nextInstrOffset(2, 0).getOffset();
 
     // Use a short branch if the label is near enough.
     if (is_intn(offset - L->offset(), bits)) {
@@ -5416,15 +5416,20 @@ void MacroAssemblerRiscv64::Branch(Label* L, JumpKind jumpKind) {
 }
 
 BufferOffset MacroAssemblerRiscv64::BranchShort(Label* L) {
-  // One instruction (jal), possibly one new deadline.
-  AutoForbidPoolsAndNops afp(this, 1, !L->bound());
+  // jal+nop, to ensure that there's no other labels in the upcoming
+  // PatchWrite_NearCallSize() bytes, and possibly one new deadline.
+  // See also Bug 2096324.
+  AutoForbidPoolsAndNops afp(this, 2, !L->bound());
 
-  BufferOffset next_instr_offset = nextInstrOffset(1, !L->bound());
+  BufferOffset next_instr_offset = nextInstrOffset(2, !L->bound());
   int32_t offset = branchOffset(L, OffsetSize::kOffset21, next_instr_offset);
 
   LabelDoc doc = refLabel(L);
   BufferOffset actualOffset = Assembler::j(offset, doc);
   MOZ_ASSERT_IF(actualOffset.assigned(), next_instr_offset == actualOffset);
+  nop();
+  MOZ_ASSERT_IF(!oom(), currentOffset() - actualOffset.getOffset() >=
+                            Assembler::PatchWrite_NearCallSize());
 
   registerBranchDeadline(L, OffsetSize::kOffset21, next_instr_offset);
 
@@ -5467,10 +5472,11 @@ void MacroAssemblerRiscv64::BranchShort(Label* L, Condition cond, Register rs,
   MOZ_ASSERT(cond != Always);
   MOZ_ASSERT(rs != rt);
 
-  // One instruction (branch), possibly one new deadline.
-  AutoForbidPoolsAndNops afp(this, 1, !L->bound());
+  // branch+nop, possibly one new deadline. See also
+  // MacroAssemblerRiscv64::BranchShort(Label*).
+  AutoForbidPoolsAndNops afp(this, 2, !L->bound());
 
-  BufferOffset next_instr_offset = nextInstrOffset(1, !L->bound());
+  BufferOffset next_instr_offset = nextInstrOffset(2, !L->bound());
   int32_t offset = branchOffset(L, OffsetSize::kOffset13, next_instr_offset);
 
   LabelDoc doc = refLabel(L);
@@ -5517,6 +5523,9 @@ void MacroAssemblerRiscv64::BranchShort(Label* L, Condition cond, Register rs,
 
   MOZ_ASSERT_IF(actualOffset.value.assigned(),
                 next_instr_offset == actualOffset);
+  nop();
+  MOZ_ASSERT_IF(!oom(), currentOffset() - actualOffset.value.getOffset() >=
+                            Assembler::PatchWrite_NearCallSize());
 
   registerBranchDeadline(L, OffsetSize::kOffset13, next_instr_offset);
 }
@@ -5537,18 +5546,24 @@ void MacroAssemblerRiscv64::BranchLong(Label* L) {
 }
 
 CodeOffset MacroAssemblerRiscv64::BranchAndLink(Label* L) {
+  CodeOffset resumeOffset;
   mozilla::Maybe<AutoForbidNops> afn;
   if (UseShortBranch(L, ShortJump, OffsetSize::kOffset21, afn)) {
-    // One instruction (jal), possibly one new deadline.
-    AutoForbidPoolsAndNops afp(this, 1, !L->bound());
+    // jal+nop, possibly one new deadline. See also
+    // MacroAssemblerRiscv64::BranchShort(Label*).
+    AutoForbidPoolsAndNops afp(this, 2, !L->bound());
 
-    BufferOffset next_instr_offset = nextInstrOffset(1, !L->bound());
+    BufferOffset next_instr_offset = nextInstrOffset(2, !L->bound());
     int32_t offset = branchOffset(L, OffsetSize::kOffset21, next_instr_offset);
 
     LabelDoc doc = refLabel(L);
     mozilla::DebugOnly<BufferOffset> actualOffset = jal(offset, doc);
     MOZ_ASSERT_IF(actualOffset.value.assigned(),
                   next_instr_offset == actualOffset);
+    resumeOffset = CodeOffset(currentOffset());
+    nop();
+    MOZ_ASSERT_IF(!oom(), currentOffset() - actualOffset.value.getOffset() >=
+                              Assembler::PatchWrite_NearCallSize());
 
     registerBranchDeadline(L, OffsetSize::kOffset21, next_instr_offset);
   } else {
@@ -5564,9 +5579,10 @@ CodeOffset MacroAssemblerRiscv64::BranchAndLink(Label* L) {
     auto [Hi20, Lo12] = ToHigh20Low12(imm);
     auipc(scratch, Hi20);      // Read PC + Hi20 into scratch.
     jalr(scratch, Lo12, doc);  // jump PC + Hi20 + Lo12
+    resumeOffset = CodeOffset(currentOffset());
   }
 
-  return CodeOffset(currentOffset());
+  return resumeOffset;
 }
 
 void MacroAssemblerRiscv64::ma_branch(Label* target, Condition cond,
