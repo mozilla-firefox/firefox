@@ -219,6 +219,8 @@ static void NormalizePartitionKey(nsString& partitionKey) {
   // and "<port>", if present, will be a port number). This normalizes the
   // scheme to "https" and strips the port so that a domain noted as HSTS will
   // be HSTS regardless of scheme and port, as per the RFC.
+  // Additionally, this strips any trailing '.' so that fully qualified domain
+  // names have the same HSTS status as their non-fully qualified equivalents.
   Tokenizer16 tokenizer(partitionKey, nullptr, u".-_");
   if (!tokenizer.CheckChar(u'(')) {
     return;
@@ -233,6 +235,9 @@ static void NormalizePartitionKey(nsString& partitionKey) {
   nsString host;
   if (!tokenizer.ReadWord(host)) {
     return;
+  }
+  while (host.Length() > 0 && host.Last() == u'.') {
+    host.Truncate(host.Length() - 1);
   }
   partitionKey.Assign(u"(https,");
   partitionKey.Append(host);
