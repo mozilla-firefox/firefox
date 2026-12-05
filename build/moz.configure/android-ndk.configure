@@ -97,7 +97,6 @@ set_config("ANDROID_NDK", ndk)
 
 @depends(ndk)
 @checking("for android ndk version")
-@imports(_from="__builtin__", _import="open")
 @imports(_from="mozboot.android", _import="NDK_VERSION")
 @imports(_from="mozboot.android", _import="get_ndk_version")
 @imports(_from="mozboot.android", _import="GetNdkVersionError")
@@ -248,7 +247,6 @@ option(
 
 
 @depends("STLPORT_LIBS", ndk)
-@imports(_from="os.path", _import="isfile")
 def stlport_libs(value, ndk):
     if value and len(value):
         return value.split()

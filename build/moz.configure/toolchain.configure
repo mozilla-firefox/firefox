@@ -146,7 +146,6 @@ set_config("MOZ_OPTIMIZE", moz_optimize)
 @depends(
     target, moz_optimize, configured_moz_optimize_flags, forced_pgo_optimization_level
 )
-@imports(_from="mozshellutil", _import="split")
 def moz_optimize_flags(
     target, moz_optimize, configured_moz_optimize_flags, forced_pgo_optimization_level
 ):
@@ -1554,7 +1553,6 @@ def compiler(
         compiler_cache_environment,
     )
     @checking("whether %s can be used" % what, lambda x: bool(x))
-    @imports(_from="mozshellutil", _import="quote")
     @imports("os")
     def valid_compiler(
         configure_cache,
@@ -1971,7 +1969,6 @@ def select_linker_tmpl(host_or_target):
     @deps
     @checking(f"for {host_or_target_str} linker", lambda x: x.KIND)
     @imports("os")
-    @imports("shutil")
     def select_linker(
         linker, c_compiler, developer_options, toolchain_flags, target, stdcxx_compat
     ):
@@ -3273,7 +3270,6 @@ set_define("MOZ_CODE_COVERAGE", code_coverage)
 
 @depends(target, c_compiler, build_environment, moz_automation, when=code_coverage)
 @imports("os")
-@imports("re")
 @imports(_from="__builtin__", _import="open")
 def coverage_cflags(target, c_compiler, build_env, moz_automation):
     cflags = ["--coverage"]
@@ -3786,9 +3782,7 @@ set_config("AR_FLAGS", target_ar_config.flags)
 @depends(c_compiler, extra_toolchain_flags, target_ar, target_ar_config)
 @checking("whether ar supports response files")
 @imports("os")
-@imports(_from="__builtin__", _import="FileNotFoundError")
 @imports(_from="__builtin__", _import="open")
-@imports(_from="mozbuild.configure.util", _import="LineIO")
 def ar_supports_response_files(c_compiler, extra_toolchain_flags, ar, ar_config):
     lib_path = list_path = None
     with create_temporary_file(suffix=".o") as obj_path:

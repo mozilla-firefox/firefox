@@ -55,7 +55,6 @@ def pkg_config_base_flags(is_pkgconf, pkg_config_version, target_sysroot_bootstr
 
 
 @depends(target, target_sysroot.path, target_multiarch_dir, when=pkg_config)
-@imports(_from="os", _import="environ")
 @imports(_from="os", _import="pathsep")
 def pkg_config_vars(target, sysroot_path, multiarch_dir):
     if sysroot_path and target.kernel != "Darwin":

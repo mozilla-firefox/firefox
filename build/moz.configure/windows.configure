@@ -213,7 +213,6 @@ def host_linker_libpaths(libs):
 
 
 @depends_if(lib_path_for_host, when=host_is_windows)
-@imports(_from="mozshellutil", _import="quote")
 def host_linker_libpaths_bat(libs):
     # .bat files need a different style of quoting. Batch quoting is actually
     # not defined, and up to applications to handle, so it's not really clear

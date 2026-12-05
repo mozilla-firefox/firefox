@@ -135,7 +135,6 @@ pgo_temporal = c_compiler.try_compile(
     pgo_temporal,
     orderfile_path,
 )
-@imports("multiprocessing")
 def pgo_flags(
     compiler,
     linker,

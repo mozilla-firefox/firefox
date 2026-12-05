@@ -242,7 +242,6 @@ def find_program(file, paths=None, allow_spaces=False):
     return which_normalize(file, path=paths, exts=exts)
 
 
-@imports("os")
 @imports(_from="mozbuild.configure.util", _import="LineIO")
 @imports(_from="__builtin__", _import="open")
 @imports(_import="subprocess")

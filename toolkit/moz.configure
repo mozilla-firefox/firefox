@@ -1736,9 +1736,7 @@ with only_when("--enable-compile-environment"):
         when=may_use_pack_relative_relocs | may_enable_relrhack,
     )
     @checking("for -z pack-relative-relocs option to ld", bool)
-    @imports(_from="__builtin__", _import="FileNotFoundError")
     @imports("os")
-    @imports("textwrap")
     def has_pack_relative_relocs(
         c_compiler,
         extra_toolchain_flags,
@@ -4705,7 +4703,6 @@ with only_when(target_is_windows & compile_environment):
     )
     @checking("for the windows rust crate source")
     @imports(_from="__builtin__", _import="open")
-    @imports("re")
     @imports("toml")
     def windows_rs_dir(dir, bootstrapped, topsrcdir):
         if bootstrapped:
