@@ -5599,7 +5599,10 @@ WorkerGlobalScope* WorkerPrivate::GetOrCreateGlobalScope(JSContext* aCx) {
   }
 
   JS::Rooted<JSObject*> global(aCx);
-  NS_ENSURE_TRUE(data->mScope->WrapGlobalObject(aCx, &global), nullptr);
+  if (NS_WARN_IF(!data->mScope->WrapGlobalObject(aCx, &global))) {
+    data->mScope = nullptr;
+    return nullptr;
+  }
 
   JSAutoRealm ar(aCx, global);
 
@@ -5629,7 +5632,10 @@ WorkerDebuggerGlobalScope* WorkerPrivate::CreateDebuggerGlobalScope(
       new WorkerDebuggerGlobalScope(this, std::move(clientSource), rfp);
 
   JS::Rooted<JSObject*> global(aCx);
-  NS_ENSURE_TRUE(data->mDebuggerScope->WrapGlobalObject(aCx, &global), nullptr);
+  if (NS_WARN_IF(!data->mDebuggerScope->WrapGlobalObject(aCx, &global))) {
+    data->mDebuggerScope = nullptr;
+    return nullptr;
+  }
 
   JSAutoRealm ar(aCx, global);
 
