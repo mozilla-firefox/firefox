@@ -13,7 +13,7 @@
     Text for the message of an auth dialog displayed by a web page.
     %1$s will be replaced by the hostname or a description of the protected area/site, %2$s will be replaced with the URL of the current page (displaying the dialog).
   -->
-  <string name="mozac_browser_engine_system_auth_message">%2$s আপনার ব্যবহারকারী নাম এবং পাসওয়ার্ডের জন্য অনুরোধ করছে। সাইটটি বলছে: “%1$s”</string>
+  <string name="mozac_browser_engine_system_auth_message">%2$s আপনার ইউজারনেম এবং পাসওয়ার্ড চাইছে। সাইটটিতে দেখাচ্ছে: “%1$s”</string>
   <!-- Text for the message of an auth dialog displayed by a web page. %1$s will be replaced with the URL of the current page (displaying the dialog). -->
-  <string name="mozac_browser_engine_system_auth_no_realm_message">%1$s আপনার ব্যবহারকারী নাম এবং পাসওয়ার্ড অনুরোধ করছে।</string>
+  <string name="mozac_browser_engine_system_auth_no_realm_message">%1$s আপনার ইউজারনেম এবং পাসওয়ার্ড অনুরোধ করছে।</string>
 </resources>

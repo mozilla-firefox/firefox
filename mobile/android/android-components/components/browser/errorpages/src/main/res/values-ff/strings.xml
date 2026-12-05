@@ -55,6 +55,8 @@
   <string name="mozac_browser_errorpages_offline_title">Mbaydi Ceŋtol</string>
   <!-- The error message shown when a website cannot be loaded because the browser is in offline mode. -->
   <string name="mozac_browser_errorpages_offline_message"><![CDATA[<p>Wanngorde ndee woni ko e mbayka ceŋtol etee waawaa seŋaade e temre ɗaɓɓitaande ndee.</p>\n<ul>\n<li>Mbar kaɓirgal maa ena seŋii e laylaytol caasngol?</li>\n<li>Ñoƴƴu “eto kadi” ngam artirde a mbayka ceŋol, kesɗitinaa hello ngoo.</li>\n</ul>]]></string>
+  <!-- The error message shown when the browser prevents loading a website on a restricted port. -->
+  <string name="mozac_browser_errorpages_port_blocked_message"><![CDATA[<p>Ñiiɓirde ɗaɓɓitaande ndee joopii ko poor (wano. <q>mozilla.org:80</q> mo poor 80 e mozilla.org) mo heewaani huutoreede e paandaale ɗe <em>ngonaa </em> banngagol geese. Wanngorde ndee haaytinii ɗaɓɓannde ndee ngam kisal e suuraare maa.</p>]]></string>
   <!-- The document title and heading of the error page shown when the Internet connection is disrupted while loading a website. -->
   <string name="mozac_browser_errorpages_net_reset_title">Ceŋagol ngol fuɗɗitaama</string>
   <!-- The document title and heading of the error page shown when the browser refuses to load a type of file that is considered unsafe. -->

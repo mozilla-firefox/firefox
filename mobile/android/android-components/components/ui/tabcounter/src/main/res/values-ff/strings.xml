@@ -11,4 +11,6 @@
   <string name="mozac_browser_menu_new_tab">Tabbere hesere</string>
   <!-- Browser menu button that creates a private tab -->
   <string name="mozac_browser_menu_new_private_tab">Tabbere suuriinde hesere</string>
+  <!-- Browser menu button to close tab. Closes the current session when pressed. -->
+  <string name="mozac_close_tab">Uddu tabbere</string>
 </resources>
