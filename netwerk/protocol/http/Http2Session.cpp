@@ -4419,9 +4419,7 @@ ExtendedCONNECTSupport Http2Session::GetExtendedCONNECTSupport() {
   return ExtendedCONNECTSupport::NO_SUPPORT;
 }
 
-PRIntervalTime Http2Session::LastWriteTime() {
-  return mConnection->LastWriteTime();
-}
+TimeStamp Http2Session::LastWriteTime() { return mConnection->LastWriteTime(); }
 
 }  // namespace net
 }  // namespace mozilla

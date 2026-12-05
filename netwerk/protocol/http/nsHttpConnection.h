@@ -307,7 +307,7 @@ class nsHttpConnection final : public HttpConnectionBase,
   RefPtr<nsHttpHandler> mHttpHandler;  // keep gHttpHandler alive
 
   PRIntervalTime mLastReadTime{0};
-  PRIntervalTime mLastWriteTime{0};
+  TimeStamp mLastWriteTime;
   // max download time before dropping keep-alive status
   PRIntervalTime mMaxHangTime{0};
   PRIntervalTime mIdleTimeout;  // value of keep-alive: timeout=

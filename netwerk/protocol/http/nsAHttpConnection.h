@@ -7,6 +7,7 @@
 
 #include "HttpTrafficAnalyzer.h"
 #include "WebTransportSessionBase.h"
+#include "mozilla/TimeStamp.h"
 #include "mozilla/net/DNS.h"
 #include "nsAHttpTransaction.h"
 #include "nsHttp.h"
@@ -170,7 +171,7 @@ class nsAHttpConnection : public nsISupports {
   virtual nsIRequest::TRRMode EffectiveTRRMode() = 0;
   virtual nsITRRSkipReason::value TRRSkipReason() = 0;
   virtual bool GetEchConfigUsed() = 0;
-  virtual PRIntervalTime LastWriteTime() = 0;
+  virtual TimeStamp LastWriteTime() = 0;
   virtual void SetCloseReason(ConnectionCloseReason aReason) = 0;
 
   friend class DeleteAHttpConnection;
@@ -283,7 +284,7 @@ class nsAHttpConnection : public nsISupports {
   void SetCloseReason(ConnectionCloseReason aReason) override {              \
     if (fwdObject) (fwdObject)->SetCloseReason(aReason);                     \
   }                                                                          \
-  PRIntervalTime LastWriteTime() override;
+  TimeStamp LastWriteTime() override;
 
 // ThrottleResponse deliberately ommited since we want different implementation
 // for h1 and h2 connections.

@@ -1382,7 +1382,7 @@ nsresult Http3Session::ProcessOutput(nsIUDPSocket* socket) {
             }
           }
           self->mTotalBytesWritten += aLength;
-          self->mLastWriteTime = PR_IntervalNow();
+          self->mLastWriteTime = TimeStamp::Now();
           return NS_OK;
         },
         SetupTimerCallback);
@@ -1408,7 +1408,7 @@ nsresult Http3Session::ProcessOutput(nsIUDPSocket* socket) {
   }
   if (rv.bytes_written != 0) {
     mTotalBytesWritten += rv.bytes_written;
-    mLastWriteTime = PR_IntervalNow();
+    mLastWriteTime = TimeStamp::Now();
     socket->AddOutputBytes(rv.bytes_written);
   }
 
@@ -1602,7 +1602,7 @@ bool Http3Session::AddStream(nsAHttpTransaction* aHttpTransaction,
   aHttpTransaction->SetConnection(this);
   aHttpTransaction->OnActivated();
   // reset the read timers to wash away any idle time
-  mLastWriteTime = PR_IntervalNow();
+  mLastWriteTime = TimeStamp::Now();
 
   ClassOfService cos;
   if (trans) {
@@ -3397,7 +3397,7 @@ nsresult Http3Session::GetTransactionTLSSocketControl(
   return NS_OK;
 }
 
-PRIntervalTime Http3Session::LastWriteTime() { return mLastWriteTime; }
+TimeStamp Http3Session::LastWriteTime() { return mLastWriteTime; }
 
 uint32_t Http3Session::ReadTimeoutTick() {
   MOZ_ASSERT(OnSocketThread(), "not on socket thread");
