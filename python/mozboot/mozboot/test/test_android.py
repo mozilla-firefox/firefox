@@ -7,6 +7,7 @@ from mozunit import main
 
 from mozboot.android import (
     AndroidPackageInstallError,
+    ensure_android_avd,
     ensure_android_packages,
     ensure_gradle_jdk_installations,
     get_android_cli_path,
@@ -210,6 +211,43 @@ def test_install_fails_when_a_package_is_not_installed(
     ):
         ensure_android_packages("linux", set(PACKAGES), list_packages=True)
     assert android_cli[-1][-2:] == ["list", "--all"]
+
+
+@pytest.mark.parametrize("no_interactive", [True, False])
+def test_avd_gets_extra_config(no_interactive, monkeypatch, tmp_path):
+    avd_home = tmp_path / "avd"
+    runs = []
+
+    lock_files = ["hardware-qemu.ini.lock", "multiinstance.lock"]
+
+    def run(args, input, env, check):
+        assert check
+        runs.append(input)
+        avd = avd_home / f"{args[args.index('--name') + 1]}.avd"
+        avd.mkdir(parents=True)
+        (avd / "config.ini").write_text("hw.keyboard=no\n")
+        for lock_file in lock_files:
+            (avd / lock_file).touch()
+
+    monkeypatch.delenv("ANDROID_AVD_PATH", raising=False)
+    monkeypatch.setattr("mozboot.android.AVD_HOME_PATH", avd_home)
+    monkeypatch.setattr("mozboot.android.ensure_java", lambda *args: None)
+    monkeypatch.setattr("mozboot.android.subprocess.run", run)
+    ensure_android_avd(
+        "linux",
+        "x86_64",
+        no_interactive=no_interactive,
+        avd_manifest={
+            "emulator_avd_name": "test",
+            "emulator_package": "system-images;android-34;google_apis;x86_64",
+            "emulator_extra_config": {"hw.keyboard": "yes"},
+        },
+        sdk_path=tmp_path,
+    )
+    assert runs == [b"no\n" if no_interactive else None]
+    config = (avd_home / "test.avd" / "config.ini").read_text()
+    assert config.splitlines()[-1] == "hw.keyboard=yes"
+    assert not any((avd_home / "test.avd" / f).exists() for f in lock_files)
 
 
 if __name__ == "__main__":

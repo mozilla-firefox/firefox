@@ -295,9 +295,9 @@ def get_android_cli_path(sdk_path: Path) -> Path:
 
 def get_avdmanager_tool_path(sdk_path: Path) -> Path:
     # sys.platform is win32 even if Python/Win64.
-    sdkmanager = "avdmanager.bat" if sys.platform.startswith("win") else "avdmanager"
+    avdmanager = "avdmanager.bat" if sys.platform.startswith("win") else "avdmanager"
     return (
-        sdk_path / "cmdline-tools" / CMDLINE_TOOLS_VERSION_STRING / "bin" / sdkmanager
+        sdk_path / "cmdline-tools" / CMDLINE_TOOLS_VERSION_STRING / "bin" / avdmanager
     )
 
 
@@ -468,8 +468,8 @@ def ensure_android_avd(
     sdk_path: Optional[Path] = None,
 ):
     """
-    Use the given sdkmanager tool (like 'sdkmanager') to install required
-    Android packages.
+    Create the AVD described by |avd_manifest| with avdmanager, apply its extra
+    config and optionally prewarm it.
     """
     avd_path = os.environ.get("ANDROID_AVD_PATH")
     if avd_path:
@@ -512,20 +512,9 @@ def ensure_android_avd(
         avd_manifest["emulator_package"],
     ]
 
-    if not no_interactive:
-        subprocess.check_call(args, env=env)
-        return
-
-    # Flush outputs before running sdkmanager.
     sys.stdout.flush()
-    proc = subprocess.Popen(args, stdin=subprocess.PIPE, env=env)
-    proc.communicate(b"no\n")
-
-    retcode = proc.poll()
-    if retcode:
-        cmd = args[0]
-        e = subprocess.CalledProcessError(retcode, cmd)
-        raise e
+    # When non-interactive, decline avdmanager's "custom hardware profile" prompt.
+    subprocess.run(args, input=b"no\n" if no_interactive else None, env=env, check=True)
 
     avd_path = AVD_HOME_PATH / (str(avd_name) + ".avd")
     config_file_name = avd_path / "config.ini"
@@ -543,7 +532,7 @@ def ensure_android_avd(
 
     # Some AVDs cannot be prewarmed in CI because they cannot run on linux64
     # (like the arm64 AVD).
-    if avd_manifest and "emulator_prewarm" in avd_manifest:
+    if "emulator_prewarm" in avd_manifest:
         prewarm_avd = prewarm_avd and avd_manifest["emulator_prewarm"]
 
     if prewarm_avd:
