@@ -557,6 +557,7 @@ TEST_WithTailDispatch(TestAudioTrackGraph,
   WaitFor(cubeb->StreamDestroyEvent());
 }
 
+#ifdef MOZ_WEBRTC
 TEST_WithTailDispatch(TestAudioTrackGraph,
                       InputClosedWhileAudioCallbackDriverStarting) {
   MockCubeb* cubeb = new MockCubeb(MockCubeb::RunningMode::Manual);
@@ -620,6 +621,7 @@ TEST_WithTailDispatch(TestAudioTrackGraph,
   DispatchMethod(processingTrack, &AudioProcessingTrack::Destroy);
   WaitFor(cubeb->StreamDestroyEvent());
 }
+#endif  // MOZ_WEBRTC
 
 TEST_WithTailDispatch(TestAudioTrackGraph, OfflineDestruction) {
   RefPtr graph = static_cast<MediaTrackGraphImpl*>(
