@@ -1,0 +1,20 @@
+{
+  "label": "www.oracle.com",
+  "bugs": {
+    "2094490": {
+      "issue": "broken-interactive-elements",
+      "matches": [
+        "*://www.oracle.com/java/technologies/downloads/*",
+        "*://www.oracle.com/*/java/technologies/downloads/*"
+      ]
+    }
+  },
+  "interventions": [
+    {
+      "platforms": ["all"],
+      "content_scripts": {
+        "js": ["bug2094490-www.oracle.com-keep-first-jquery.js"]
+      }
+    }
+  ]
+}
