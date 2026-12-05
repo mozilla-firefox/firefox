@@ -1270,6 +1270,31 @@ networking:
       - necko@mozilla.com
     expires: never
 
+  http_chunked_line_endings:
+    type: labeled_counter
+    description: >
+      Number of chunked HTTP/1.x responses, by whether any of their chunked
+      framing lines ended with a bare LF instead of CRLF, and by whether they
+      were sent through an HTTP or HTTPS proxy without CONNECT ("proxied") or
+      not ("direct", which includes SOCKS proxies and CONNECT tunnels). A
+      response is counted once: when the first bare LF is found, or when it
+      reaches the end of its chunked body without one. Used to tell whether
+      CRLF can be required on every connection.
+    labels:
+      - direct_crlf
+      - direct_bare_lf
+      - proxied_crlf
+      - proxied_bare_lf
+    bugs:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2061501
+    data_reviews:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2061501
+    data_sensitivity:
+      - technical
+    notification_emails:
+      - necko@mozilla.com
+    expires: 168
+
   https_rr_prefs_usage:
     type: quantity
     description: >
