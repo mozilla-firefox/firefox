@@ -81,6 +81,7 @@ struct Actions {
 
   nsPrintfCString Register(const dom::Element&, bool aForSubmenu);
   void Clear();
+  ~Actions() { Clear(); }
 };
 
 static MOZ_CAN_RUN_SCRIPT void ActivateItem(dom::Element& aElement) {
@@ -115,6 +116,9 @@ static MOZ_CAN_RUN_SCRIPT void ActivateSignal(GSimpleAction* aAction,
                                               GVariant* aParam,
                                               gpointer aUserData) {
   RefPtr element = static_cast<dom::Element*>(aUserData);
+  if (!element->IsInComposedDoc()) {
+    return;
+  }
   ActivateItem(*element);
 }
 
@@ -155,12 +159,18 @@ nsPrintfCString Actions::Register(const dom::Element& aMenuItem,
   } else {
     action = dont_AddRef(g_simple_action_new(actionName.get(), nullptr));
   }
-  if (aForSubmenu) {
-    g_signal_connect(action, "change-state", G_CALLBACK(ChangeStateSignal),
-                     gpointer(&aMenuItem));
-  } else {
-    g_signal_connect(action, "activate", G_CALLBACK(ActivateSignal),
-                     gpointer(&aMenuItem));
+  // The action keeps its element alive, so that it can't outlive it even if
+  // the element is removed before the model is recomputed.
+  RefPtr element = const_cast<dom::Element*>(&aMenuItem);
+  g_signal_connect_data(
+      action, aForSubmenu ? "change-state" : "activate",
+      aForSubmenu ? G_CALLBACK(ChangeStateSignal) : G_CALLBACK(ActivateSignal),
+      element.forget().take(),
+      [](gpointer aData, GClosure*) {
+        static_cast<dom::Element*>(aData)->Release();
+      },
+      GConnectFlags(0));
+  if (!aForSubmenu) {
     g_simple_action_set_enabled(action,
                                 !aMenuItem.GetBoolAttr(nsGkAtoms::disabled));
   }
@@ -210,26 +220,16 @@ class MenuModel : public nsStubMutationObserver {
   virtual void RecomputeModel() = 0;
   virtual ~MenuModel() { mElement->RemoveMutationObserver(this); }
 
-  // Marks the model to be recomputed, which a showing model is right away, or
-  // from a runnable with mRecomputeFromRunnable.
   void DirtyModel() {
+    if (mDirty) {
+      return;
+    }
     mDirty = true;
     if (!mShowing) {
       return;
     }
-    if (!mRecomputeFromRunnable) {
-      RecomputeModelIfNeeded();
-      return;
-    }
-    // All the changes of a task, like the icons which a menu adds to its items
-    // when it is shown, are handled by one recomputation.
-    if (mRecomputePending) {
-      return;
-    }
-    mRecomputePending = true;
     NS_DispatchToCurrentThread(
         NS_NewRunnableFunction("MenuModel::DirtyModel", [self = RefPtr{this}] {
-          self->mRecomputePending = false;
           if (self->mShowing) {
             self->RecomputeModelIfNeeded();
           }
@@ -239,10 +239,6 @@ class MenuModel : public nsStubMutationObserver {
   RefPtr<dom::Element> mElement;
   bool mDirty = true;
   bool mShowing = false;
-  // Whether DirtyModel() recomputes a showing model from a runnable, for a
-  // model whose recomputation is too expensive to repeat for every change.
-  bool mRecomputeFromRunnable = false;
-  bool mRecomputePending = false;
 };
 
 class MenuModelGMenu final : public MenuModel {
@@ -282,11 +278,7 @@ static bool NodeChangesModel(const nsINode& aNode) {
 void MenuModel::ContentWillBeRemoved(nsIContent* aChild,
                                      const ContentRemoveInfo&) {
   if (NodeChangesModel(*aChild)) {
-    // Keep the child alive until the model is recomputed, so that no item
-    // outlives the element it was created for.
-    nsContentUtils::AddScriptRunner(NS_NewRunnableFunction(
-        "MenuModel::ContentWillBeRemoved",
-        [self = RefPtr{this}, child = RefPtr{aChild}] { self->DirtyModel(); }));
+    DirtyModel();
   }
 }
 
@@ -569,12 +561,6 @@ class MenubarModelDBus final : public MenuModel {
     mRoot = dont_AddRef(dbusmenu_menuitem_new());
     dbusmenu_menuitem_set_root(mRoot.get(), true);
     mShowing = true;
-    // SyncChildren() walks the whole menu bar and looks up the icon of every
-    // item, see NativeMenu::GetIcon(). Places adds the items of the Bookmarks
-    // menu one by one when it is first shown, and each item then adds its
-    // icon, so recomputing for every change would walk the menu bar several
-    // times for each item.
-    mRecomputeFromRunnable = true;
   }
 
   DbusmenuMenuitem* Root() const { return mRoot.get(); }
