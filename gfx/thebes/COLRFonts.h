@@ -119,8 +119,7 @@ class COLRFonts {
       uint32_t aGlyphId, float aFontUnitsToPixels,
       bool* aUsedCurrentColor = nullptr);
 
-  // Outline bounds for layout, computed with the path backend that painting to
-  // aDrawTarget uses (Cairo or Skia); independent of its transform and of
+  // Outline bounds for layout, independent of aDrawTarget's transform and of
   // previously queried targets. Raster-cache callers
   // must allow for hinting; painting also uses bounds with native font effects.
   static Rect GetColorGlyphBounds(hb_blob_t* aCOLR, hb_font_t* aFont,
@@ -128,11 +127,9 @@ class COLRFonts {
                                   ScaledFont* aScaledFont,
                                   float aFontUnitsToPixels);
 
-  // As above, but computed with the given path backend (Cairo or Skia), e.g.
-  // that of an intermediate surface rather than the final destination.
+  // As above, but without a draw target.
   static Rect GetColorGlyphBounds(hb_blob_t* aCOLR, hb_font_t* aFont,
-                                  uint32_t aGlyphId, BackendType aPathBackend,
-                                  ScaledFont* aScaledFont,
+                                  uint32_t aGlyphId, ScaledFont* aScaledFont,
                                   float aFontUnitsToPixels);
 
   static uint16_t GetColrTableVersion(hb_blob_t* aCOLR);
