@@ -253,6 +253,7 @@ export const INITIAL_STATE = {
     components: [],
   },
   ExtensionWidgets: {},
+  ExtensionWidgetAbout: null,
   PrivacyWidget: {
     initialized: false,
     // Count of trackers blocked today, fetched by PrivacyFeed.
@@ -1469,6 +1470,18 @@ function ExtensionWidgets(prevState = INITIAL_STATE.ExtensionWidgets, action) {
   }
 }
 
+function ExtensionWidgetAbout(
+  prevState = INITIAL_STATE.ExtensionWidgetAbout,
+  action
+) {
+  switch (action.type) {
+    case at.WIDGETS_EXTENSIONS_ABOUT_RESPONSE:
+      return action.data;
+    default:
+      return prevState;
+  }
+}
+
 export const reducers = {
   TopSites,
   App,
@@ -1490,6 +1503,7 @@ export const reducers = {
   Weather,
   ExternalComponents,
   ExtensionWidgets,
+  ExtensionWidgetAbout,
   PrivacyWidget,
   PictureOfTheDay,
   RecentSearches,

@@ -177,6 +177,38 @@ export class ExtensionWidgetsFeed {
     }
   }
 
+  /**
+   * Sends the About details of a widget to the tab that asked.
+   *
+   * @param {{id: string, requestId: string}} data - the request data
+   * @param {string} target - the port id of the tab that asked
+   */
+  async #sendAbout({ id, requestId }, target) {
+    if (!target) {
+      return;
+    }
+    const widget = lazy.WidgetManager.getWidgetByID(id);
+    if (!widget) {
+      return;
+    }
+    const description = widget.description ?? null;
+    let [installDate, updateDate] = await Promise.all([
+      widget.getInstallDate().catch(() => null),
+      widget.getUpdateDate().catch(() => null),
+    ]);
+    installDate = Number.isFinite(installDate) ? installDate : null;
+    updateDate = Number.isFinite(updateDate) ? updateDate : null;
+    this.store.dispatch(
+      ac.OnlyToOneContent(
+        {
+          type: at.WIDGETS_EXTENSIONS_ABOUT_RESPONSE,
+          data: { requestId, description, installDate, updateDate },
+        },
+        target
+      )
+    );
+  }
+
   /** WidgetManager change listener. Publishes the ExtensionWidgets. */
   onChange = () => {
     this.#publish();
@@ -215,6 +247,11 @@ export class ExtensionWidgetsFeed {
       case at.WIDGETS_EXTENSIONS_SET:
         if (isWidgetManagerSupported()) {
           this.#set(action.data);
+        }
+        break;
+      case at.WIDGETS_EXTENSIONS_ABOUT_REQUEST:
+        if (isWidgetManagerSupported()) {
+          this.#sendAbout(action.data, action.meta?.fromTarget);
         }
         break;
     }

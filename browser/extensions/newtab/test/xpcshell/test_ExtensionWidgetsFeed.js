@@ -6,6 +6,7 @@
 ChromeUtils.defineESModuleGetters(this, {
   ExtensionWidgetsFeed:
     "resource://newtab/lib/Widgets/ExtensionWidgetsFeed.sys.mjs",
+  TestUtils: "resource://testing-common/TestUtils.sys.mjs",
   WidgetManager: "moz-src:///toolkit/components/widgets/WidgetManager.sys.mjs",
   actionTypes: "resource://newtab/common/Actions.mjs",
   getWidgetOrder: "resource://newtab/common/WidgetsRegistry.mjs",
@@ -61,6 +62,31 @@ function lastExtensionWidgets(feed) {
 
 function getOrder(feed) {
   return feed.store.getState().Prefs.values["widgets.order"];
+}
+
+function stubAboutDetails(widget, { description, installDate, updateDate }) {
+  const prototype = Object.getPrototypeOf(widget);
+  sinon.stub(prototype, "description").get(() => description);
+  for (const [name, value] of Object.entries({
+    getInstallDate: installDate,
+    getUpdateDate: updateDate,
+  })) {
+    const stub = sinon.stub(prototype, name);
+    if (value instanceof Error) {
+      stub.rejects(value);
+    } else {
+      stub.resolves(value);
+    }
+  }
+  return () => sinon.restore();
+}
+
+function requestAbout(feed, id, meta = { fromTarget: "port-1" }) {
+  feed.onAction({
+    type: actionTypes.WIDGETS_EXTENSIONS_ABOUT_REQUEST,
+    data: { id, requestId: "r1" },
+    meta,
+  });
 }
 
 add_setup(() => {
@@ -261,4 +287,149 @@ add_task(function test_set_writes_through_widget_manager() {
 
   feed.onAction({ type: actionTypes.UNINIT });
   removeWidgets(EXTENSION_ID);
+});
+
+add_task(async function test_about_reply() {
+  registerWidget(EXTENSION_ID, { generated: true });
+  const widget = WidgetManager.getWidgetByID(EXTENSION_ID);
+  const description = 'A "tally" with <markup> & a prompt';
+  const restoreAboutDetails = stubAboutDetails(widget, {
+    description,
+    installDate: 1000,
+    updateDate: 2000,
+  });
+  const feed = initFeed();
+
+  try {
+    requestAbout(feed, EXTENSION_ID);
+    await TestUtils.waitForCondition(
+      () =>
+        actionsOfType(feed, actionTypes.WIDGETS_EXTENSIONS_ABOUT_RESPONSE)
+          .length
+    );
+
+    const responses = actionsOfType(
+      feed,
+      actionTypes.WIDGETS_EXTENSIONS_ABOUT_RESPONSE
+    );
+    Assert.equal(responses.length, 1, "Exactly one About response dispatched");
+    Assert.deepEqual(responses[0].data, {
+      requestId: "r1",
+      description,
+      installDate: 1000,
+      updateDate: 2000,
+    });
+    Assert.equal(responses[0].meta.toTarget, "port-1");
+    Assert.equal(responses[0].meta.skipMain, true);
+  } finally {
+    feed.onAction({ type: actionTypes.UNINIT });
+    removeWidgets(EXTENSION_ID);
+    restoreAboutDetails();
+  }
+});
+
+add_task(async function test_about_reply_without_details() {
+  registerWidget(EXTENSION_ID, { generated: true });
+  const widget = WidgetManager.getWidgetByID(EXTENSION_ID);
+  const restoreAboutDetails = stubAboutDetails(widget, {
+    description: undefined,
+    installDate: undefined,
+    updateDate: undefined,
+  });
+  const feed = initFeed();
+
+  try {
+    requestAbout(feed, EXTENSION_ID);
+    await TestUtils.waitForCondition(
+      () =>
+        actionsOfType(feed, actionTypes.WIDGETS_EXTENSIONS_ABOUT_RESPONSE)
+          .length
+    );
+
+    const [response] = actionsOfType(
+      feed,
+      actionTypes.WIDGETS_EXTENSIONS_ABOUT_RESPONSE
+    );
+    Assert.deepEqual(response.data, {
+      requestId: "r1",
+      description: null,
+      installDate: null,
+      updateDate: null,
+    });
+  } finally {
+    feed.onAction({ type: actionTypes.UNINIT });
+    removeWidgets(EXTENSION_ID);
+    restoreAboutDetails();
+  }
+});
+
+add_task(async function test_about_date_rejects() {
+  registerWidget(EXTENSION_ID, { generated: true });
+  const widget = WidgetManager.getWidgetByID(EXTENSION_ID);
+  const restoreAboutDetails = stubAboutDetails(widget, {
+    description: "A tally",
+    installDate: new Error("Install date unavailable"),
+    updateDate: 2000,
+  });
+  const feed = initFeed();
+
+  try {
+    requestAbout(feed, EXTENSION_ID);
+    await TestUtils.waitForCondition(
+      () =>
+        actionsOfType(feed, actionTypes.WIDGETS_EXTENSIONS_ABOUT_RESPONSE)
+          .length
+    );
+
+    const [response] = actionsOfType(
+      feed,
+      actionTypes.WIDGETS_EXTENSIONS_ABOUT_RESPONSE
+    );
+    Assert.deepEqual(response.data, {
+      requestId: "r1",
+      description: "A tally",
+      installDate: null,
+      updateDate: 2000,
+    });
+  } finally {
+    feed.onAction({ type: actionTypes.UNINIT });
+    removeWidgets(EXTENSION_ID);
+    restoreAboutDetails();
+  }
+});
+
+add_task(async function test_about_unknown_widget() {
+  registerWidget(EXTENSION_ID, { generated: true });
+  const feed = initFeed();
+
+  try {
+    requestAbout(feed, "missing@mozilla.org");
+    await TestUtils.waitForTick();
+    Assert.deepEqual(
+      actionsOfType(feed, actionTypes.WIDGETS_EXTENSIONS_ABOUT_RESPONSE),
+      [],
+      "Unknown widget gets no About response"
+    );
+  } finally {
+    feed.onAction({ type: actionTypes.UNINIT });
+    removeWidgets(EXTENSION_ID);
+  }
+});
+
+add_task(async function test_about_without_target() {
+  registerWidget(EXTENSION_ID, { generated: true });
+  const feed = initFeed();
+
+  try {
+    requestAbout(feed, EXTENSION_ID, {});
+    await TestUtils.waitForTick();
+    Assert.deepEqual(
+      actionsOfType(feed, actionTypes.WIDGETS_EXTENSIONS_ABOUT_RESPONSE),
+      [],
+      "Request without a target gets no About response"
+    );
+  } finally {
+    feed.onAction({ type: actionTypes.UNINIT });
+    removeWidgets(EXTENSION_ID);
+  }
 });
