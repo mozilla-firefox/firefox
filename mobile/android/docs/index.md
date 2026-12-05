@@ -162,17 +162,18 @@ Assuming the following environment variables are already set (versions/OS may ch
 JAVA_HOME=$HOME/.mozbuild/jdk/jdk-25.0.5.1+2
 ANDROID_HOME=$HOME/.mozbuild/android-sdk-linux
 ANDROID_AVD_HOME=$HOME/.mozbuild/android-device/avd
-PATH=$ANDROID_HOME/cmdline-tools/12.0/bin/:$PATH
+PATH=$ANDROID_HOME/cmdline-tools/24.0/bin/:$PATH
 ```
 
-You can identify usable packages already installed on your system via
+You can identify usable packages via
 
 ```bash
-sdkmanager --list
+./mach android cli sdk list --all 'system-images*'
 ```
 
-It will output list of available and installed packages. Packages of interest
-are `system-images` and follow the rule `system-images;android-API;pkg;arch` where
+It will output the list of available and installed packages. Packages of interest
+are `system-images` and follow the rule `system-images;android-API;pkg;arch`
+(listed with `/` instead of `;`) where
 
 - `API` is the [Android API level](https://developer.android.com/tools/releases/platforms)
 - `pkg` is the set of package installed, e.g., `default`, `google_apis`, `google_apis_playstore`
@@ -183,7 +184,7 @@ already in the list above, please use (in this example it installs the package
 for Android 14 (API level 34), `default` package and `x86_64` arch).
 
 ```bash
-sdkmanager "system-images;android-34;default;x86_64"
+./mach android cli sdk install "system-images;android-34;default;x86_64"
 ```
 
 Then the AVD can be created with:
