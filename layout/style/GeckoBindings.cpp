@@ -987,7 +987,7 @@ SERVO_IMPL_ELEMENT_ATTR_MATCHING_FUNCTIONS(Gecko_Snapshot,
 
 #undef SERVO_IMPL_ELEMENT_ATTR_MATCHING_FUNCTIONS
 
-nsAtom* Gecko_Atomize(const char* aString, uint32_t aLength) {
+nsAtom* Gecko_Atomize(const char* aString, size_t aLength) {
   return NS_Atomize(nsDependentCSubstring(aString, aLength)).take();
 }
 
