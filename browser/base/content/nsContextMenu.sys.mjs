@@ -138,6 +138,24 @@ export class nsContextMenu {
   #translationsLangPairPromise;
 
   /**
+   * The promise of the language pair to translate the page with when the
+   * translate-page menuitem is activated, resolving to null if no target
+   * language could be resolved.
+   *
+   * @type {Promise<{sourceLanguage: string, targetLanguage: string} | null>}
+   */
+  #translatePageLangPairPromise;
+
+  /**
+   * Aborted when this menu is hidden. Menu items can check its signal to
+   * discard asynchronous work that finishes after the menu that started it
+   * has closed, since the items are reused by whichever menu opens next.
+   *
+   * @type {AbortController}
+   */
+  #menuHiddenController = new AbortController();
+
+  /**
    * Cancels the login lookup for this menu once the menu is gone, so that a
    * result arriving late is discarded instead of being applied to a menu it was
    * not looked up for.
@@ -382,6 +400,7 @@ export class nsContextMenu {
 
     this.contentData = null;
     this.#passwordItemsAbortController?.abort();
+    this.#menuHiddenController.abort();
     this.window.InlineSpellCheckerUI.clearSuggestionsFromMenu();
     this.window.InlineSpellCheckerUI.clearDictionaryListFromMenu();
     this.window.InlineSpellCheckerUI.uninit();
@@ -2882,39 +2901,32 @@ export class nsContextMenu {
   }
 
   /**
-   * Localizes the translate-page menuitem.
+   * Sets the l10n attributes of the translate-page menuitem.
    *
    * The item will either be localized with a target language's display name
-   * or localized in a generic way without a target language. If the page's
-   * language turns out to be unsupported, the item is hidden instead.
+   * or localized in a generic way without a target language.
    *
    * @param {Element} translatePageItem
-   * @returns {Promise<void>}
+   * @param {string} docLangTag - The BCP-47 language tag of the document.
+   * @param {string} targetLanguage - The BCP-47 language tag to translate to.
+   * @returns {{sourceLanguage: string, targetLanguage: string} | null}
+   *   The language pair to translate the page with, or null if the target
+   *   language matches the document's language or could not be resolved.
    */
-  async localizeTranslatePageItem(translatePageItem) {
-    const langTags = await lazy.TranslationsParent.getTranslationsActor(
-      this.browser
-    ).getLangTags();
-
-    if (!langTags?.isDocLangTagSupported) {
-      translatePageItem.hidden = true;
-      return;
-    }
-
-    const targetLanguage =
-      await lazy.TranslationsParent.getTopPreferredSupportedToLang();
-
+  #localizeTranslatePageItem(translatePageItem, docLangTag, targetLanguage) {
     let displayName;
 
     using onExit = new DisposableStack();
     onExit.defer(() => {
       if (displayName) {
+        translatePageItem.setAttribute("target-language", targetLanguage);
         this.document.l10n.setAttributes(
           translatePageItem,
           "main-context-menu-translate-page-to-language",
           { language: displayName }
         );
       } else {
+        translatePageItem.removeAttribute("target-language");
         this.document.l10n.setAttributes(
           translatePageItem,
           "main-context-menu-translate-page"
@@ -2922,10 +2934,8 @@ export class nsContextMenu {
       }
     });
 
-    if (
-      lazy.TranslationsUtils.langTagsMatch(langTags.docLangTag, targetLanguage)
-    ) {
-      return;
+    if (lazy.TranslationsUtils.langTagsMatch(docLangTag, targetLanguage)) {
+      return null;
     }
 
     try {
@@ -2935,15 +2945,141 @@ export class nsContextMenu {
     } catch {
       // languageDisplayNames.of threw, do nothing.
     }
+
+    return displayName ? { sourceLanguage: docLangTag, targetLanguage } : null;
   }
 
   /**
-   * Displays or hides the translate-page item in the context menu.
+   * Resolves the language pair to translate the page with.
+   *
+   * @param {TranslationsParent} actor
+   *        The page's Translations actor, used to identify the page's language.
+   * @param {AbortSignal} signal
+   *        Signals when context menu is closed to skip pending work.
+   * @returns {Promise<{sourceLanguage: string, targetLanguage: string} | null>}
+   *   The language pair, or null if the page's language is unsupported or the
+   *   menu closed before the pair was resolved.
+   */
+  async #getTranslatePageLangPair(actor, signal) {
+    if (
+      lazy.TranslationsParent.isInAutomation() &&
+      !lazy.TranslationsParent.isTranslationsEngineMocked()
+    ) {
+      // Unrelated automation tests do not provide translation model records.
+      return { sourceLanguage: "en", targetLanguage: "en" };
+    }
+
+    const langTags = await actor.getLangTags();
+
+    if (!langTags?.isDocLangTagSupported) {
+      return null;
+    }
+
+    if (signal.aborted) {
+      return null;
+    }
+
+    const targetLanguage =
+      await lazy.TranslationsParent.getTopPreferredSupportedToLang();
+
+    // The menu closed while the languages were resolving.
+    if (signal.aborted) {
+      return null;
+    }
+
+    return { sourceLanguage: langTags.docLangTag, targetLanguage };
+  }
+
+  /**
+   * Reveals the translate-page menuitem once the page's language is
+   * known to be supported, localizing it first.
+   *
+   * The item stays hidden if full-page translation is already active, or if
+   * the menu closes before the language identification completes.
+   *
+   * @param {Element} translatePageItem
+   * @param {AbortSignal} signal
+   *        Signals when context menu is closed to abort pending reveal of menu item.
+   * @returns {Promise<{sourceLanguage: string, targetLanguage: string} | null>}
+   *   The language pair to translate the page with, or null if the item stays
+   *   hidden, or if no target language distinct from the page's language
+   *   could be resolved.
+   */
+  async #maybeRevealTranslatePageItem(translatePageItem, signal) {
+    const actor = lazy.TranslationsParent.getTranslationsActor(this.browser);
+
+    if (actor.languageState.requestedLanguagePair !== null) {
+      return null;
+    }
+
+    const resolvedLangPair = await this.#getTranslatePageLangPair(
+      actor,
+      signal
+    );
+
+    if (!resolvedLangPair) {
+      return null;
+    }
+
+    const langPair = this.#localizeTranslatePageItem(
+      translatePageItem,
+      resolvedLangPair.sourceLanguage,
+      resolvedLangPair.targetLanguage
+    );
+
+    // Ensure the label is translated before revealing the item, so that it
+    // never shows the label left over from a previous menu.
+    await this.document.l10n.translateElements([translatePageItem]);
+
+    // The menu closed while the label was translating, abort revealing item
+    // in whichever menu opened next.
+    if (signal.aborted) {
+      return null;
+    }
+
+    translatePageItem.hidden = false;
+
+    // The menu's separators were laid out while this item was still hidden,
+    // which may have collapsed the separator next to it if it is the only
+    // visible item in its group. Recompute them now that it is shown.
+    this.showHideSeparators(translatePageItem.parentNode);
+
+    return langPair;
+  }
+
+  /**
+   * Translates the page to the target language shown in the translate-page
+   * menuitem, or opens the FullPageTranslationsPanel to choose one if no
+   * target language was resolved.
+   *
+   * @param {Event} event - The triggering event.
+   * @returns {Promise<void>}
+   */
+  async translatePage(event) {
+    const langPair = await this.#translatePageLangPairPromise;
+
+    if (!langPair) {
+      this.window.FullPageTranslationsPanel.open(event);
+      return;
+    }
+
+    await lazy.TranslationsParent.getTranslationsActor(this.browser).translate(
+      langPair,
+      false // reportAsAutoTranslate
+    );
+  }
+
+  /**
+   * Hides translate-page context menu item pessimistically and displays it once
+   * language identification resolves.
    */
   showTranslatePageItem() {
     const translatePageItem = this.document.getElementById(
       "context-translate-page"
     );
+
+    translatePageItem.hidden = true;
+    translatePageItem.removeAttribute("target-language");
 
     const isTargetingSpecificContent =
       this.onTextInput ||
@@ -2954,20 +3090,37 @@ export class nsContextMenu {
       this.onVideo ||
       this.onAudio;
 
-    translatePageItem.hidden =
+    if (
       !this.inTabBrowser ||
       isTargetingSpecificContent ||
       !lazy.TranslationsParent.AIFeature.isEnabled ||
       !lazy.TranslationsParent.getIsTranslationsEngineSupported() ||
       lazy.TranslationsParent.isFullPageTranslationsRestrictedForPage(
         this.browser
+      )
+    ) {
+      this.document.dispatchEvent(
+        new this.window.CustomEvent("Translations:ContextMenuDecisionComplete")
       );
-
-    if (translatePageItem.hidden) {
       return;
     }
 
-    this.localizeTranslatePageItem(translatePageItem).catch(console.error);
+    const { signal } = this.#menuHiddenController;
+
+    this.#translatePageLangPairPromise = this.#maybeRevealTranslatePageItem(
+      translatePageItem,
+      signal
+    );
+
+    this.#translatePageLangPairPromise.catch(console.error).finally(() => {
+      if (!signal.aborted) {
+        this.document.dispatchEvent(
+          new this.window.CustomEvent(
+            "Translations:ContextMenuDecisionComplete"
+          )
+        );
+      }
+    });
   }
 
   /**

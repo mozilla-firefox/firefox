@@ -20,6 +20,18 @@ prefs = [
 
 ["browser_translations_full_page_ai_feature_urlbar_button.js"]
 
+["browser_translations_full_page_context_menu.js"]
+
+["browser_translations_full_page_context_menu_click.js"]
+
+["browser_translations_full_page_context_menu_engine_unsupported.js"]
+
+["browser_translations_full_page_context_menu_restricted_page.js"]
+
+["browser_translations_full_page_context_menu_unsupported_language.js"]
+
+["browser_translations_full_page_context_menu_with_selection.js"]
+
 ["browser_translations_full_page_intersection_content_eager.js"]
 
 ["browser_translations_full_page_intersection_engine_timeout.js"]

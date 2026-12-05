@@ -1,5 +1,9 @@
 "use strict";
 
+const { TranslationsFeature } = ChromeUtils.importESModule(
+  "chrome://global/content/translations/TranslationsFeature.sys.mjs"
+);
+
 let contextMenu;
 
 const NAVIGATION_ITEMS =
@@ -400,6 +404,9 @@ add_task(
           true,
           "---",
           null,
+          ...(TranslationsFeature.isEnabled
+            ? ["context-translate-page", true]
+            : []),
           ...askChatMenu,
           "---",
           null,

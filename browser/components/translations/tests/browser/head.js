@@ -4219,6 +4219,174 @@ class FullPageTranslationsTestUtils {
   }
 
   /**
+   * Opens the context menu on the page itself
+   *
+   * @param {Function} runInPage - A content-exposed function to run within the context of the page.
+   * @param {object} [options]
+   * @param {boolean} [options.selectH1] - Selects the page's <h1> before opening the menu.
+   * @returns {Promise<void>}
+   */
+  static async openContextMenu(runInPage, { selectH1 } = {}) {
+    logAction();
+
+    await SharedTranslationsTestUtils._waitForPopupEvent(
+      "contentAreaContextMenu",
+      "popupshown",
+      async () => {
+        await runInPage(
+          async (TranslationsTest, data) => {
+            if (data.selectH1) {
+              const { getH1 } = TranslationsTest.getSelectors();
+              TranslationsTest.selectContentElement(getH1());
+            }
+            await TranslationsTest.rightClickContentElement(
+              content.document.body
+            );
+          },
+          { selectH1 }
+        );
+      }
+    );
+  }
+
+  /**
+   * Opens the context menu on the page, waits for the translate-page menuitem's
+   * visibility and label to be decided, then asserts its state.
+   *
+   * The item is expected to be hidden when content is selected, the page is
+   * restricted, the engine is unsupported, or the page's language is
+   * unsupported. Otherwise it is expected to be visible, localized either with
+   * the expected target language or, when none is expected, with the generic
+   * label.
+   *
+   * @param {Function} runInPage - A content-exposed function to run within the context of the page.
+   * @param {object} options
+   * @param {boolean} options.expectMenuItemVisible - Whether the menuitem is expected to be visible.
+   * @param {string} [options.expectedTargetLanguage] - The BCP-47 language tag expected in the menuitem's label.
+   * @param {boolean} [options.selectH1] - Selects the page's <h1> before opening the menu.
+   * @param {string} [message] - A message to log to info.
+   * @returns {Promise<void>}
+   * @throws Throws an error if the properties of the translate-page item do not match the expected options.
+   */
+  static async assertContextMenuTranslatePageItem(
+    runInPage,
+    { expectMenuItemVisible, expectedTargetLanguage, selectH1 },
+    message
+  ) {
+    logAction();
+
+    if (message) {
+      info(message);
+    }
+
+    await closeAllOpenPanelsAndMenus();
+
+    const languageDecisionPromise = BrowserTestUtils.waitForEvent(
+      document,
+      "Translations:ContextMenuDecisionComplete"
+    );
+
+    await FullPageTranslationsTestUtils.openContextMenu(runInPage, {
+      selectH1,
+    });
+
+    await languageDecisionPromise;
+
+    const menuItem = maybeGetById(
+      "context-translate-page",
+      /* ensureIsVisible */ false
+    );
+
+    if (!expectMenuItemVisible) {
+      assertVisibility({ hidden: { menuItem } });
+      return;
+    }
+
+    assertVisibility({ visible: { menuItem } });
+
+    if (expectedTargetLanguage) {
+      ok(
+        TranslationsUtils.langTagsMatch(
+          menuItem.getAttribute("target-language"),
+          expectedTargetLanguage
+        ),
+        `The translate-page context menu item should match the expected target language ${expectedTargetLanguage}.`
+      );
+      is(
+        menuItem.getAttribute("data-l10n-id"),
+        "main-context-menu-translate-page-to-language",
+        "The translate-page context menu item should have the target-language data-l10n-id."
+      );
+
+      if (Services.locale.appLocaleAsBCP47 === "en-US") {
+        // We only want to test the localized name in CI if the current app locale is the default (en-US).
+        const expectedLanguageDisplayName = getIntlDisplayName(
+          expectedTargetLanguage
+        );
+        const l10nArgs = JSON.parse(menuItem.getAttribute("data-l10n-args"));
+        is(
+          l10nArgs.language,
+          expectedLanguageDisplayName,
+          "The translate-page context menu item should have the correct data-l10n-args."
+        );
+      }
+    } else {
+      ok(
+        !menuItem.getAttribute("target-language"),
+        "The translate-page context menu item should not have a target-language attribute."
+      );
+      is(
+        menuItem.getAttribute("data-l10n-id"),
+        "main-context-menu-translate-page",
+        "The translate-page context menu item should have the generic data-l10n-id."
+      );
+    }
+  }
+
+  /**
+   * Opens the context menu on the page, asserts that the translate-page menuitem
+   * is visible, and clicks it.
+   *
+   * Clicking the item translates the page when it displays a target language,
+   * otherwise it opens the FullPageTranslationsPanel.
+   *
+   * @param {Function} runInPage - A content-exposed function to run within the context of the page.
+   * @param {object} [options]
+   * @param {string} [options.expectedTargetLanguage] - The BCP-47 language tag expected in the menuitem's label.
+   * @param {Function} [options.onOpenPanel] - A function to run as soon as the panel opens.
+   *   If provided, the click is expected to open the FullPageTranslationsPanel.
+   * @returns {Promise<void>}
+   */
+  static async clickTranslatePageContextMenuItem(
+    runInPage,
+    { expectedTargetLanguage, onOpenPanel } = {}
+  ) {
+    logAction();
+
+    await FullPageTranslationsTestUtils.assertContextMenuTranslatePageItem(
+      runInPage,
+      { expectMenuItemVisible: true, expectedTargetLanguage }
+    );
+
+    const menuItem = getById("context-translate-page");
+
+    if (!onOpenPanel) {
+      click(menuItem);
+      await closeContextMenuIfOpen();
+      return;
+    }
+
+    await FullPageTranslationsTestUtils.waitForPanelPopupEvent(
+      "popupshown",
+      async () => {
+        click(menuItem);
+        await closeContextMenuIfOpen();
+      },
+      onOpenPanel
+    );
+  }
+
+  /**
    * Opens the translations panel via the translations button.
    *
    * @param {object} config

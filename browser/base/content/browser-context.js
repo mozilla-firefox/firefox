@@ -221,6 +221,9 @@ document.addEventListener(
         case "context-translate-selection":
           gContextMenu.openSelectTranslationsPanel(event);
           break;
+        case "context-translate-page":
+          gContextMenu.translatePage(event).catch(console.error);
+          break;
         case "context-turn-on-highlight-menu":
           gContextMenu.turnOnHighlightMenu();
           break;

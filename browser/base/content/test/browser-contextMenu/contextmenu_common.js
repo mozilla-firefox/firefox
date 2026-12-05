@@ -406,6 +406,10 @@ async function test_contextmenu(selector, menuItems, options = {}) {
     contextMenu,
     "popupshown"
   );
+  const translationsDecision = BrowserTestUtils.waitForEvent(
+    document,
+    "Translations:ContextMenuDecisionComplete"
+  );
   await BrowserTestUtils.synthesizeMouse(
     selector,
     options.offsetX || 0,
@@ -420,6 +424,8 @@ async function test_contextmenu(selector, menuItems, options = {}) {
   );
   await awaitPopupShown;
   info("Popup Shown");
+  await translationsDecision;
+  info("Translations decision complete");
 
   if (options.onContextMenuShown) {
     await options.onContextMenuShown();
