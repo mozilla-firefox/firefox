@@ -8,20 +8,19 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import androidx.core.widget.addTextChangedListener
 import androidx.fragment.app.DialogFragment
+import androidx.fragment.compose.content
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
 import mozilla.components.browser.state.selector.selectedTab
 import org.mozilla.fenix.R
-import org.mozilla.fenix.databinding.FragmentCreateShortcutBinding
-import org.mozilla.fenix.ext.loadIntoView
+import org.mozilla.fenix.compose.Favicon
 import org.mozilla.fenix.ext.requireComponents
+import org.mozilla.fenix.theme.FirefoxTheme
 
+/** A [DialogFragment] for adding a shortcut to the selected tab on the device home screen. */
 class CreateShortcutFragment : DialogFragment() {
-    private var _binding: FragmentCreateShortcutBinding? = null
-    private val binding
-        get() = _binding!!
+    private val tab by lazy { requireComponents.core.store.state.selectedTab }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -32,53 +31,35 @@ class CreateShortcutFragment : DialogFragment() {
         inflater: LayoutInflater,
         container: ViewGroup?,
         savedInstanceState: Bundle?,
-    ): View {
-        _binding = FragmentCreateShortcutBinding.inflate(inflater, container, false)
+    ) = content {
+        val tab = tab ?: return@content
 
-        return binding.root
+        FirefoxTheme {
+            AddToHomeScreenDialog(
+                title = tab.content.title,
+                favicon = {
+                    Favicon(
+                        url = tab.content.url,
+                        size = ADD_TO_HOME_SCREEN_FAVICON_SIZE,
+                        isPrivate = tab.content.private,
+                    )
+                },
+                onAddClick = { shortcutName ->
+                    requireActivity().lifecycleScope.launch {
+                        requireComponents.useCases.webAppUseCases.addToHomescreen(shortcutName)
+                    }
+                    dismiss()
+                },
+                onDismiss = ::dismiss,
+            )
+        }
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        val tab = requireComponents.core.store.state.selectedTab
-
         if (tab == null) {
             dismiss()
-        } else {
-            requireComponents.core.icons.loadIntoView(binding.faviconImage, tab.content.url)
-
-            binding.cancelButton.setOnClickListener { dismiss() }
-            binding.addButton.setOnClickListener {
-                val text = binding.shortcutText.text.toString().trim()
-                requireActivity().lifecycleScope.launch {
-                    requireComponents.useCases.webAppUseCases.addToHomescreen(text)
-                }
-                dismiss()
-            }
-
-            binding.shortcutText.addTextChangedListener {
-                updateAddButtonEnabledState()
-            }
-
-            binding.shortcutText.setText(tab.content.title)
         }
-    }
-
-    override fun onDestroyView() {
-        super.onDestroyView()
-
-        _binding = null
-    }
-
-    private fun updateAddButtonEnabledState() {
-        val text = binding.shortcutText.text
-        binding.addButton.isEnabled = text.isNotBlank()
-        binding.addButton.alpha = if (text.isNotBlank()) ENABLED_ALPHA else DISABLED_ALPHA
-    }
-
-    companion object {
-        private const val ENABLED_ALPHA = 1.0f
-        private const val DISABLED_ALPHA = 0.4f
     }
 }

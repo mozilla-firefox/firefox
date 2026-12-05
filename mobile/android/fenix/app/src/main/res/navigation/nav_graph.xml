@@ -1226,8 +1226,7 @@
         android:label="@string/preferences_sync_debug" />
     <dialog
         android:id="@+id/createShortcutFragment"
-        android:name="org.mozilla.fenix.shortcut.CreateShortcutFragment"
-        tools:layout="@layout/fragment_create_shortcut" />
+        android:name="org.mozilla.fenix.shortcut.CreateShortcutFragment" />
 
     <dialog
         android:id="@+id/shareFragment"
