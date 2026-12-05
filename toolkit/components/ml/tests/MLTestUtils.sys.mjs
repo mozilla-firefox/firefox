@@ -610,34 +610,6 @@ export const MLTestUtils = {
   interceptEngineCreation,
 
   /**
-   * Runs `run` once per process that can serve llama.cpp: the inference
-   * content process, then the HWInference utility process. Call it from a
-   * task whose assertions hold whichever process served it; a task that
-   * asserts something specific to one of them stays on that one.
-   *
-   * @param {(hwInference: boolean) => Promise<void>} run
-   */
-  async runOnBothInferenceProcesses(run) {
-    const pref = "browser.ml.llama.hwInference";
-    const hadUserValue = Services.prefs.prefHasUserValue(pref);
-    const previous = Services.prefs.getBoolPref(pref, false);
-    try {
-      for (const hwInference of [false, true]) {
-        const where = hwInference ? "HWInference utility" : "inference content";
-        dump(`runOnBothInferenceProcesses | in the ${where} process\n`);
-        Services.prefs.setBoolPref(pref, hwInference);
-        await run(hwInference);
-      }
-    } finally {
-      if (hadUserValue) {
-        Services.prefs.setBoolPref(pref, previous);
-      } else {
-        Services.prefs.clearUserPref(pref);
-      }
-    }
-  },
-
-  /**
    * Gather just the text for the chunked response to an LLM call.
    *
    * @param {AsyncGenerator<ChunkResponse>} generator

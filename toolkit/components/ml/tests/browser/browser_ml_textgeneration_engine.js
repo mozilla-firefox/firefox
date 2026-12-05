@@ -12,9 +12,7 @@ const { Progress } = ChromeUtils.importESModule(
 );
 
 add_task(async function test_engine_download_notifications() {
-  const { cleanup } = await setup({
-    prefs: [["browser.ml.llama.hwInference", true]],
-  });
+  const { cleanup } = await setup();
   const sandbox = sinon.createSandbox();
   const sentinel = new Error("stop after download");
   mockModelHubModel(sandbox, {
@@ -72,9 +70,7 @@ add_task(async function test_engine_download_notifications() {
 });
 
 add_task(async function test_engine_abort_signal() {
-  const { cleanup } = await setup({
-    prefs: [["browser.ml.llama.hwInference", true]],
-  });
+  const { cleanup } = await setup();
   const sandbox = sinon.createSandbox();
   const hubStub = sandbox.stub(ModelHub.prototype, "getModelDataAsFile");
   try {
@@ -123,9 +119,7 @@ add_task(async function test_engine_abort_signal() {
 });
 
 add_task(async function test_engine_device() {
-  const { cleanup } = await setup({
-    prefs: [["browser.ml.llama.hwInference", true]],
-  });
+  const { cleanup } = await setup();
   let engine;
   try {
     // Falls back to the CPU on a machine with no accelerator.
@@ -159,9 +153,7 @@ add_task(async function test_engine_device() {
 });
 
 add_task(async function test_engine_chat_completion_request() {
-  const { cleanup } = await setup({
-    prefs: [["browser.ml.llama.hwInference", true]],
-  });
+  const { cleanup } = await setup();
   let engine;
   try {
     engine = await createEngine({

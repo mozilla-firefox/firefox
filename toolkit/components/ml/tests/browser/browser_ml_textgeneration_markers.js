@@ -172,9 +172,7 @@ add_task(async function test_teardown_mid_generation_is_not_a_failure() {
 // The MLEngine path adds no markers of its own: what it contributes is the
 // feature name on the generator markers.
 add_task(async function test_engine_path_names_the_feature() {
-  const { cleanup } = await setup({
-    prefs: [["browser.ml.llama.hwInference", true]],
-  });
+  const { cleanup } = await setup();
 
   await ProfilerTestUtils.startProfiler({
     features: ["stackwalk", "js"],
@@ -214,9 +212,7 @@ add_task(async function test_engine_path_names_the_feature() {
 });
 
 add_task(async function test_abandoned_stream_is_marked_cancelled() {
-  const { cleanup } = await setup({
-    prefs: [["browser.ml.llama.hwInference", true]],
-  });
+  const { cleanup } = await setup();
 
   await ProfilerTestUtils.startProfiler({
     features: ["stackwalk", "js"],

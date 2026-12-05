@@ -10,10 +10,6 @@ const { BACKENDS, EngineProcess, PipelineOptions, createEngine } =
     "chrome://global/content/ml/EngineProcess.sys.mjs"
   );
 
-const { runOnBothInferenceProcesses } = ChromeUtils.importESModule(
-  "resource://testing-common/MLTestUtils.sys.mjs"
-).MLTestUtils;
-
 // CI sets this on workers that have an accelerator llama.cpp can use.
 const EXPECT_ACCELERATOR =
   Services.env.get("MOZ_ML_EXPECT_ACCELERATOR") === "1";
@@ -85,20 +81,13 @@ async function runChat(device) {
 
 add_task(async function test_smollm2_real_chat_generation() {
   info(`MOZ_ML_EXPECT_ACCELERATOR: ${EXPECT_ACCELERATOR}`);
-  await runOnBothInferenceProcesses(async hwInference => {
-    const placements = [null];
-    if (hwInference) {
-      info(`Devices: ${JSON.stringify(await HWInference.listDevices())}`);
-      if (EXPECT_ACCELERATOR) {
-        placements.push({ kinds: ["gpu"] });
-      }
-    }
-    for (const device of placements) {
-      info(
-        `Chat in the ${hwInference ? "HWInference" : "inference content"} ` +
-          `process, placement: ${JSON.stringify(device)}`
-      );
-      await runChat(device);
-    }
-  });
+  info(`Devices: ${JSON.stringify(await HWInference.listDevices())}`);
+  const placements = [null];
+  if (EXPECT_ACCELERATOR) {
+    placements.push({ kinds: ["gpu"] });
+  }
+  for (const device of placements) {
+    info(`Chat with placement: ${JSON.stringify(device)}`);
+    await runChat(device);
+  }
 });

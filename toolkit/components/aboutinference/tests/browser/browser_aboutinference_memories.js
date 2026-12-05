@@ -12,7 +12,6 @@ const { loadMemoriesWorkload, MEMORIES_ENGINE_ID, MEMORIES_MODEL } =
     "moz-src:///toolkit/components/aboutinference/content/MemoriesWorkload.sys.mjs"
   );
 
-const PREFS = [["browser.ml.llama.hwInference", true]];
 const events = name =>
   (Glean.firefoxAiRuntime[name].testGetValue() ?? []).map(event => event.extra);
 
@@ -91,7 +90,7 @@ async function finishRun(browser) {
 }
 
 async function withMockPanel(test) {
-  const { cleanup } = await setup({ prefs: PREFS });
+  const { cleanup } = await setup();
   const sandbox = sinon.createSandbox();
   sandbox.stub(ModelHub.prototype, "getOwnerIcon").resolves(null);
   const engine = {
@@ -118,7 +117,7 @@ async function withMockPanel(test) {
 }
 
 add_task(async function test_sidebar_link() {
-  const { cleanup } = await setup({ prefs: PREFS });
+  const { cleanup } = await setup();
   await BrowserTestUtils.withNewTab("about:inference", async browser => {
     await SpecialPowers.spawn(browser, [], async () => {
       const link = content.document.getElementById("memories-link");
@@ -475,7 +474,7 @@ add_task(async function test_cleanup_failure_and_retry() {
 
 add_task(async function test_native_run_and_cache() {
   requestLongerTimeout(4);
-  const { cleanup } = await setup({ prefs: PREFS });
+  const { cleanup } = await setup();
   await IndexedDBCache.init({ reset: true });
   const testHub =
     "chrome://mochitests/content/browser/toolkit/components/ml/tests/browser/data";

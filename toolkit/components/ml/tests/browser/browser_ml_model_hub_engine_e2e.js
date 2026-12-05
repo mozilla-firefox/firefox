@@ -35,13 +35,10 @@ function readTestModel(name) {
  * Point a mock hub at the engine and tear both down afterwards. The hub serves
  * over localhost, which ModelHub's URLChecker always allows, so no test needs
  * MOZ_ALLOW_EXTERNAL_ML_HUB to reach it.
- *
- * @param {object} [options]
- * @param {Array<[string, boolean|string|number]>} [options.prefs]
  */
-async function withHubbedEngine({ prefs = [] } = {}) {
+async function withHubbedEngine() {
   const hub = MLTestUtils.createMockModelHub();
-  const { cleanup: cleanupSetup } = await setup({ prefs });
+  const { cleanup: cleanupSetup } = await setup();
 
   await EngineProcess.destroyMLEngine();
   await IndexedDBCache.init({ reset: true });
@@ -119,9 +116,7 @@ add_task(async function test_chrome_worker_receives_exact_bytes() {
  * http endpoint.
  */
 add_task(async function test_hwinference_loads_model_served_by_hub() {
-  const { hub, engineOptions, cleanup } = await withHubbedEngine({
-    prefs: [["browser.ml.llama.hwInference", true]],
-  });
+  const { hub, engineOptions, cleanup } = await withHubbedEngine();
   const served = hub.setFile({
     ...TINY_LLAMA,
     content: await readTestModel(TINY_LLAMA.file),
@@ -167,9 +162,7 @@ add_task(async function test_hwinference_loads_model_served_by_hub() {
  * Test what happens when the download is interrupted.
  */
 add_task(async function test_hwinference_recovers_from_interrupted_download() {
-  const { hub, engineOptions, cleanup } = await withHubbedEngine({
-    prefs: [["browser.ml.llama.hwInference", true]],
-  });
+  const { hub, engineOptions, cleanup } = await withHubbedEngine();
   const model = await readTestModel(TINY_LLAMA.file);
 
   hub.setFile({

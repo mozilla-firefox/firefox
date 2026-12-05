@@ -765,65 +765,63 @@ add_task(async function test_stream_abandoned_by_its_consumer() {
 
 add_task(async function test_generation_token_counts() {
   const nPredict = 8;
-  await runOnBothInferenceProcesses(async () => {
-    const { cleanup } = await setup();
-    try {
-      const engine = await createEngine(TINYSTORIES_ENGINE_OPTIONS);
-      const request = {
-        prompt: TINYSTORIES_STORYTELLER_PROMPT,
-        samplers: TINYSTORIES_GREEDY_SAMPLERS,
-        nPredict,
-      };
+  const { cleanup } = await setup();
+  try {
+    const engine = await createEngine(TINYSTORIES_ENGINE_OPTIONS);
+    const request = {
+      prompt: TINYSTORIES_STORYTELLER_PROMPT,
+      samplers: TINYSTORIES_GREEDY_SAMPLERS,
+      nPredict,
+    };
 
-      const whole = await recordEngineRunOf(() => engine.run(request));
-      const { metrics } = whole.result;
-      Assert.equal(metrics.outputTokens, nPredict, "The run generated");
-      Assert.greater(metrics.inputTokens, 0, "The prompt was tokenized");
-      Assert.equal(whole.run.outcome, "success");
-      Assert.equal(whole.run.backend, "llama.cpp");
-      Assert.equal(Number(whole.run.output_tokens), nPredict);
-      Assert.equal(Number(whole.run.input_tokens), metrics.inputTokens);
-      Assert.equal(
-        whole.run.time_to_first_chunk,
-        undefined,
-        "A run that does not stream has no first chunk"
-      );
+    const whole = await recordEngineRunOf(() => engine.run(request));
+    const { metrics } = whole.result;
+    Assert.equal(metrics.outputTokens, nPredict, "The run generated");
+    Assert.greater(metrics.inputTokens, 0, "The prompt was tokenized");
+    Assert.equal(whole.run.outcome, "success");
+    Assert.equal(whole.run.backend, "llama.cpp");
+    Assert.equal(Number(whole.run.output_tokens), nPredict);
+    Assert.equal(Number(whole.run.input_tokens), metrics.inputTokens);
+    Assert.equal(
+      whole.run.time_to_first_chunk,
+      undefined,
+      "A run that does not stream has no first chunk"
+    );
 
-      const streamed = await recordEngineRunOf(() =>
-        drain(engine.runWithGenerator(request))
-      );
-      Assert.greater(streamed.result.chunks, 0, "The stream generated text");
-      Assert.equal(streamed.run.outcome, "success");
-      Assert.equal(
-        Number(streamed.run.output_tokens),
-        nPredict,
-        "A streamed run counts the tokens it generated, not its prompt"
-      );
-      Assert.equal(
-        Number(streamed.run.input_tokens),
-        metrics.inputTokens,
-        "The same prompt has the same input token count streamed"
-      );
-      Assert.notEqual(
-        streamed.run.time_to_first_chunk,
-        undefined,
-        "A streamed run times its first chunk"
-      );
+    const streamed = await recordEngineRunOf(() =>
+      drain(engine.runWithGenerator(request))
+    );
+    Assert.greater(streamed.result.chunks, 0, "The stream generated text");
+    Assert.equal(streamed.run.outcome, "success");
+    Assert.equal(
+      Number(streamed.run.output_tokens),
+      nPredict,
+      "A streamed run counts the tokens it generated, not its prompt"
+    );
+    Assert.equal(
+      Number(streamed.run.input_tokens),
+      metrics.inputTokens,
+      "The same prompt has the same input token count streamed"
+    );
+    Assert.notEqual(
+      streamed.run.time_to_first_chunk,
+      undefined,
+      "A streamed run times its first chunk"
+    );
 
-      // Echoed prompt tokens are left out of output_tokens.
-      const echoed = await recordEngineRunOf(() =>
-        drain(engine.runWithGenerator({ ...request, skipPrompt: false }))
-      );
-      info(`The stream echoed ${echoed.result.promptTokens} prompt tokens`);
-      Assert.equal(
-        Number(echoed.run.output_tokens),
-        nPredict,
-        "Echoed prompt tokens are left out of output_tokens"
-      );
-      Assert.equal(Number(echoed.run.input_tokens), metrics.inputTokens);
-    } finally {
-      await EngineProcess.destroyMLEngine();
-      await cleanup();
-    }
-  });
+    // Echoed prompt tokens are left out of output_tokens.
+    const echoed = await recordEngineRunOf(() =>
+      drain(engine.runWithGenerator({ ...request, skipPrompt: false }))
+    );
+    info(`The stream echoed ${echoed.result.promptTokens} prompt tokens`);
+    Assert.equal(
+      Number(echoed.run.output_tokens),
+      nPredict,
+      "Echoed prompt tokens are left out of output_tokens"
+    );
+    Assert.equal(Number(echoed.run.input_tokens), metrics.inputTokens);
+  } finally {
+    await EngineProcess.destroyMLEngine();
+    await cleanup();
+  }
 });

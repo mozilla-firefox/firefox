@@ -93,9 +93,7 @@ add_task(async function test_about_inference_process() {
  * Lists the inference devices through the devices panel.
  */
 add_task(async function test_about_inference_devices() {
-  const { cleanup } = await setup({
-    prefs: [["browser.ml.llama.hwInference", true]],
-  });
+  const { cleanup } = await setup();
   const tab = await BrowserTestUtils.openNewForegroundTab(
     gBrowser,
     "about:inference",
@@ -129,7 +127,6 @@ add_task(async function test_about_inference_devices() {
 add_task(async function test_about_inference_text_generation() {
   const { cleanup } = await setup({
     prefs: [
-      ["browser.ml.llama.hwInference", true],
       [
         "browser.ml.modelHubRootUrl",
         "chrome://mochitests/content/browser/toolkit/components/ml/tests/browser/data",

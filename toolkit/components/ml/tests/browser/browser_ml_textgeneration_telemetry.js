@@ -7,8 +7,6 @@
 // what a creation, a run and a stream record in firefox.ai.runtime. The
 // failure modes are in browser_ml_textgeneration_failure_telemetry.js.
 
-const HWI_PREFS = [["browser.ml.llama.hwInference", true]];
-
 const { LLAMA_CPP_VERSION } = ChromeUtils.importESModule(
   "moz-src:///toolkit/components/ml/actors/MLEngineParent.sys.mjs"
 );
@@ -34,7 +32,7 @@ function unsuccessfulRuns() {
 }
 
 add_task(async function test_creation_records_success_and_download() {
-  const { cleanup } = await setup({ prefs: HWI_PREFS });
+  const { cleanup } = await setup();
   await IndexedDBCache.init({ reset: true });
   try {
     const engine = await createEngine({
@@ -65,7 +63,7 @@ add_task(async function test_creation_records_success_and_download() {
 });
 
 add_task(async function test_run_records_the_inference_flow() {
-  const { cleanup } = await setup({ prefs: HWI_PREFS });
+  const { cleanup } = await setup();
   try {
     const engine = await createEngine({
       ...TINYSTORIES_ENGINE_OPTIONS,
@@ -87,7 +85,7 @@ add_task(async function test_run_records_the_inference_flow() {
 });
 
 add_task(async function test_run_records_the_engine_run() {
-  const { cleanup } = await setup({ prefs: HWI_PREFS });
+  const { cleanup } = await setup();
   try {
     const engine = await createEngine({
       ...TINYSTORIES_ENGINE_OPTIONS,
@@ -138,7 +136,7 @@ add_task(async function test_run_records_the_engine_run() {
 });
 
 add_task(async function test_run_records_its_purpose() {
-  const { cleanup } = await setup({ prefs: HWI_PREFS });
+  const { cleanup } = await setup();
   try {
     const engine = await createEngine({
       ...TINYSTORIES_ENGINE_OPTIONS,
@@ -164,7 +162,7 @@ add_task(async function test_run_records_its_purpose() {
 });
 
 add_task(async function test_run_records_its_flow() {
-  const { cleanup } = await setup({ prefs: HWI_PREFS });
+  const { cleanup } = await setup();
   try {
     const engine = await createEngine({
       ...TINYSTORIES_ENGINE_OPTIONS,
@@ -189,7 +187,7 @@ add_task(async function test_run_records_its_flow() {
 });
 
 add_task(async function test_stream_stopped_at_its_terminal_chunk() {
-  const { cleanup } = await setup({ prefs: HWI_PREFS });
+  const { cleanup } = await setup();
   try {
     const engine = await createEngine({
       ...TINYSTORIES_ENGINE_OPTIONS,
@@ -213,7 +211,7 @@ add_task(async function test_stream_stopped_at_its_terminal_chunk() {
 });
 
 add_task(async function test_stream_records_the_chunk_metrics() {
-  const { cleanup } = await setup({ prefs: HWI_PREFS });
+  const { cleanup } = await setup();
   try {
     const engine = await createEngine({
       ...TINYSTORIES_ENGINE_OPTIONS,

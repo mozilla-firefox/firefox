@@ -1286,7 +1286,7 @@ add_task(async function test_ml_engine_creation_rejects_when_process_crashes() {
     engineId: "crashes-mid-creation",
     taskName: "real-llama-text-generation",
     featureId: "link-preview",
-    backend: "llama.cpp",
+    backend: "onnx",
     modelId: modelFile.model,
     modelRevision: modelFile.revision,
     modelFile: modelFile.file,

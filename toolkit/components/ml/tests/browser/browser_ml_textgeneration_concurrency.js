@@ -281,9 +281,7 @@ add_task(async function test_create_while_generation_pending() {
 });
 
 add_task(async function test_engine_overlap_rejects() {
-  const { cleanup } = await setup({
-    prefs: [["browser.ml.llama.hwInference", true]],
-  });
+  const { cleanup } = await setup();
   try {
     const engine = await createEngine({
       ...TINYSTORIES_ENGINE_OPTIONS,
