@@ -137,6 +137,8 @@ const uint32_t kMaxLenPrefLangList = 32;
 
 inline const char* GetBackendName(mozilla::gfx::BackendType aBackend) {
   switch (aBackend) {
+    case mozilla::gfx::BackendType::CAIRO:
+      return "cairo";
     case mozilla::gfx::BackendType::SKIA:
       return "skia";
     case mozilla::gfx::BackendType::RECORDING:
@@ -701,6 +703,14 @@ class gfxPlatform : public mozilla::layers::MemoryPressureListener {
   // If a device reset has occurred, schedule any necessary paints in the
   // widget. This should only be used within nsRefreshDriver.
   virtual void SchedulePaintIfDeviceReset() {}
+
+  /**
+   * Helper method, creates a draw target for a specific Azure backend.
+   * Used by CreateOffscreenDrawTarget.
+   */
+  already_AddRefed<DrawTarget> CreateDrawTargetForBackend(
+      mozilla::gfx::BackendType aBackend, const mozilla::gfx::IntSize& aSize,
+      mozilla::gfx::SurfaceFormat aFormat);
 
   /**
    * Wrapper around StaticPrefs::gfx_perf_warnings_enabled().

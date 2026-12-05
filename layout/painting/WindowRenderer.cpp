@@ -213,7 +213,8 @@ void FallbackRenderer::EndTransactionWithList(nsDisplayListBuilder* aBuilder,
   BackendType backend = gfxPlatform::GetPlatform()->GetContentBackendFor(
       LayersBackend::LAYERS_NONE);
   RefPtr<DrawTarget> dest =
-      gfx::Factory::CreateDrawTarget(backend, dt->GetSize(), dt->GetFormat());
+      gfxPlatform::GetPlatform()->CreateDrawTargetForBackend(
+          backend, dt->GetSize(), dt->GetFormat());
   if (dest) {
     gfxContext ctx(dest, /* aPreserveTransform */ true);
 

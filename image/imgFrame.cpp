@@ -348,7 +348,8 @@ nsresult imgFrame::InitWithDrawable(gfxDrawable* aDrawable,
 #endif
 
     if (gfxPlatform::GetPlatform()->SupportsAzureContentForType(aBackend)) {
-      target = gfx::Factory::CreateDrawTarget(aBackend, mImageSize, mFormat);
+      target = gfxPlatform::GetPlatform()->CreateDrawTargetForBackend(
+          aBackend, mImageSize, mFormat);
     } else {
       target = gfxPlatform::GetPlatform()->CreateOffscreenContentDrawTarget(
           mImageSize, mFormat);
