@@ -1031,7 +1031,7 @@ void BrowserParent::ResumeLoad(uint64_t aPendingSwitchID) {
 }
 
 void BrowserParent::InitRendering() {
-  if (!CanSend()) {
+  if (!CanSend() || mIsDestroyed) [[unlikely]] {
     return;
   }
   if (mRemoteLayerTreeOwner.IsInitialized()) {
