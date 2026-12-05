@@ -8,8 +8,8 @@
 #include "mozilla/Likely.h"
 
 #ifdef USE_FC_FREETYPE
-#  include <fontconfig/fcfreetype.h>
 #  include <fontconfig/fontconfig.h>
+#  include <fontconfig/fcfreetype.h>
 #endif
 
 #include "ft2build.h"
