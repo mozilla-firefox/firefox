@@ -7,8 +7,6 @@ with Files("**"):
     SCHEDULES.inclusive += ["android-hw-gfx"]
 with Files("wr/**"):
     BUG_COMPONENT = ("Core", "Graphics: WebRender")
-with Files("cairo/**"):
-    BUG_COMPONENT = ("Core", "Graphics: Cairo")
 with Files("skia/**"):
     BUG_COMPONENT = ("Core", "Graphics: Skia")
 with Files("angle/**"):
@@ -22,7 +20,6 @@ with Files(
     SCHEDULES.exclusive = []
 
 DIRS += [
-    "cairo",
     "2d",
     "ycbcr",
     "angle",
@@ -41,9 +38,6 @@ DIRS += [
     "wgpu_bindings",
     "skia",
 ]
-
-if CONFIG["MOZ_TREE_PIXMAN"]:
-    DIRS += ["pixman"]
 
 if CONFIG["MOZ_FONTATIONS"]:
     DIRS += [
