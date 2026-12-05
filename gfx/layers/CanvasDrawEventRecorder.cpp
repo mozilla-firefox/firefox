@@ -453,15 +453,10 @@ void CanvasDrawEventRecorder::StoreImageRecording(
 
 template <typename Holder>
 static void ClearProcessedEntries(Holder& aEntries, int64_t aProcessedCount) {
-  // Find the first entry that has not been processed.
-  auto it = aEntries.begin();
-  while (it != aEntries.end() && it->mEventCount <= aProcessedCount) {
-    ++it;
-  }
-  // Erase any processed entries up to the unprocessed entry.
-  if (it != aEntries.begin()) {
-    aEntries.erase(aEntries.begin(), it);
-  }
+  auto firstUnprocessed = std::find_if(
+      aEntries.begin(), aEntries.end(),
+      [&](const auto& aEntry) { return aEntry.mEventCount > aProcessedCount; });
+  aEntries.erase(aEntries.begin(), firstUnprocessed);
 }
 
 void CanvasDrawEventRecorder::ClearProcessedExternalResources() {
