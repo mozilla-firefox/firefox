@@ -53,6 +53,14 @@
         return errorContent;
       }
 
+      function addLoadingContent(widget) {
+        const loadingContent = document.createElement("p");
+        loadingContent.slot = "loading";
+        loadingContent.textContent = "Widget loading";
+        widget.append(loadingContent);
+        return loadingContent;
+      }
+
       function checkErrorContent(widget, errorContent) {
         isDeeply(
           widget.shadowRoot
@@ -166,10 +174,124 @@
         widget.remove();
       });
 
+      add_task(async function test_loading_covers_the_frame() {
+        const widget = createWidget({
+          supportsXULElements: false,
+          src: WEB_DOCUMENT,
+          title: "Test widget",
+        });
+        const loadingContent = addLoadingContent(widget);
+        await widget.updateComplete;
+        const frame = widget.frame;
+
+        widget.loading = true;
+        await widget.updateComplete;
+        ok(widget.hasAttribute("loading"), "loading reflected to the host");
+        isDeeply(
+          widget.shadowRoot
+            .querySelector('.loading-overlay slot[name="loading"]')
+            .assignedElements(),
+          [loadingContent],
+          "host loading content slotted into the overlay"
+        );
+        ok(
+          widget.shadowRoot.querySelector(".content[inert]"),
+          "frame inert while covered"
+        );
+        is(
+          widget.shadowRoot
+            .querySelector(".widget-content")
+            .getAttribute("aria-busy"),
+          "true",
+          "widget content busy while loading"
+        );
+        ok(
+          !widget.shadowRoot.querySelector(".widget").hasAttribute("aria-busy"),
+          "the header is outside the busy content"
+        );
+        is(
+          widget.shadowRoot.querySelector(".widget").getAttribute("aria-label"),
+          "Test widget",
+          "article named while the frame is inert"
+        );
+        is(widget.frame, frame, "frame kept while loading");
+
+        widget.loading = false;
+        await widget.updateComplete;
+        ok(
+          !widget.shadowRoot.querySelector(".loading-overlay"),
+          "loading overlay removed"
+        );
+        ok(
+          !widget.shadowRoot.querySelector(".content[inert]"),
+          "frame interactive again"
+        );
+        ok(
+          !widget.shadowRoot
+            .querySelector(".widget-content")
+            .hasAttribute("aria-busy"),
+          "widget content no longer busy"
+        );
+        ok(
+          !widget.shadowRoot.querySelector(".widget").hasAttribute("aria-label"),
+          "article unnamed once the frame names the widget"
+        );
+        widget.remove();
+      });
+
+      add_task(async function test_error_shown_over_loading() {
+        const widget = createWidget();
+        addLoadingContent(widget);
+        addErrorContent(widget);
+        await widget.updateComplete;
+
+        widget.loading = true;
+        widget.reportError();
+        await widget.updateComplete;
+        ok(
+          widget.shadowRoot.querySelector(".error-overlay"),
+          "error overlay shown"
+        );
+        ok(
+          !widget.shadowRoot.querySelector(".loading-overlay"),
+          "loading overlay hidden by the error"
+        );
+        ok(
+          widget.shadowRoot.querySelector(".content[inert]"),
+          "content inert while covered"
+        );
+        ok(
+          !widget.shadowRoot
+            .querySelector(".widget-content")
+            .hasAttribute("aria-busy"),
+          "widget content not busy in the error state"
+        );
+        widget.remove();
+      });
+
+      add_task(async function test_loading_fires_no_events() {
+        const widget = createWidget();
+        await widget.updateComplete;
+
+        const events = [];
+        widget.addEventListener("widget-ready", () => events.push("ready"));
+        widget.addEventListener("widget-error", () => events.push("error"));
+
+        widget.loading = true;
+        await widget.updateComplete;
+        is(events.length, 0, "loading does not report ready or error");
+
+        widget.loading = false;
+        await widget.updateComplete;
+        is(events.length, 0, "clearing loading does not report ready or error");
+        widget.remove();
+      });
+
       add_task(async function test_error_covers_the_frame() {
         const widget = createWidget({
           supportsXULElements: false,
           src: WEB_DOCUMENT,
+          title: "Test widget",
         });
         const errorContent = addErrorContent(widget);
         await widget.updateComplete;
@@ -185,6 +307,11 @@
         ok(
           widget.shadowRoot.querySelector(".content[inert]"),
           "frame inert while covered"
+        );
+        is(
+          widget.shadowRoot.querySelector(".widget").getAttribute("aria-label"),
+          "Test widget",
+          "article named while the frame is inert"
         );
         checkErrorContent(widget, errorContent);
 
