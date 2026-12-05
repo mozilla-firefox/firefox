@@ -9,6 +9,7 @@
 
 #ifdef USE_FC_FREETYPE
 #  include <fontconfig/fcfreetype.h>
+#  include <fontconfig/fontconfig.h>
 #endif
 
 #include "ft2build.h"
