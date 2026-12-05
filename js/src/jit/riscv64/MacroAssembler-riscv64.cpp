@@ -6894,7 +6894,7 @@ void MacroAssemblerRiscv64::ByteSwap(Register dest, Register src,
     }
     or_(dest, dest, scratch);
   } else if (operand_size == 4) {
-    // Uint32_t x1 = 0x00FF00FF;
+    // uint32_t x1 = 0x00FF00FF;
     // x0 = (x0 << 16 | x0 >> 16);
     // x0 = (((x0 & x1) << 8)  | ((x0 & (x1 << 8)) >> 8));
     UseScratchRegisterScope temps(this);
@@ -6912,8 +6912,8 @@ void MacroAssemblerRiscv64::ByteSwap(Register dest, Register src,
     srliw(dest, dest, 8);
     or_(dest, dest, x2);  // (((x0 & x1) << 8)  | ((x0 & (x1 << 8)) >> 8))
   } else {
-    // uinx24_t x1 = 0x0000FFFF0000FFFFl;
-    // uinx24_t x1 = 0x00FF00FF00FF00FFl;
+    // uint64_t x1 = 0x0000FFFF0000FFFFl;
+    // uint64_t x1 = 0x00FF00FF00FF00FFl;
     // x0 = (x0 << 32 | x0 >> 32);
     // x0 = (x0 & x1) << 16 | (x0 & (x1 << 16)) >> 16;
     // x0 = (x0 & x1) << 8  | (x0 & (x1 << 8)) >> 8;
