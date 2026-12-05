@@ -910,7 +910,7 @@ void MacroAssemblerRiscv64::RoundHelper(FPURegister dst, FPURegister src,
     UseScratchRegisterScope temps2(this);
     Register scratch = temps2.Acquire();
     // extract exponent value of the source floating-point to scratch
-    if (std::is_same<F, double>::value) {
+    if constexpr (std::is_same_v<F, double>) {
       fmv_x_d(scratch, src);
     } else {
       fmv_x_w(scratch, src);
@@ -922,7 +922,7 @@ void MacroAssemblerRiscv64::RoundHelper(FPURegister dst, FPURegister src,
   // in mantissa, the result is the same as src, so move src to dest  (to avoid
   // generating another branch)
   if (dst != src) {
-    if (std::is_same<F, double>::value) {
+    if constexpr (std::is_same_v<F, double>) {
       fmv_d(dst, src);
     } else {
       fmv_s(dst, src);
@@ -937,7 +937,7 @@ void MacroAssemblerRiscv64::RoundHelper(FPURegister dst, FPURegister src,
     // payload is 1. In RISC-V, feq_d will set scratch to 0 if src is a NaN. If
     // src is not a NaN, branch to the label and do nothing, but if it is,
     // fmin_d will set dst to the canonical NaN.
-    if (std::is_same<F, double>::value) {
+    if constexpr (std::is_same_v<F, double>) {
       BranchFloat64(Assembler::DoubleOrdered, src, src, &not_NaN, ShortJump);
       fmin_d(dst, src, src);
     } else {
@@ -974,7 +974,7 @@ void MacroAssemblerRiscv64::RoundHelper(FPURegister dst, FPURegister src,
   {
     UseScratchRegisterScope temps(this);
     Register scratch = temps.Acquire();
-    if (std::is_same<F, double>::value) {
+    if constexpr (std::is_same_v<F, double>) {
       fcvt_l_d(scratch, src, mode);
       fcvt_d_l(dst, scratch, mode);
     } else {
@@ -989,7 +989,7 @@ void MacroAssemblerRiscv64::RoundHelper(FPURegister dst, FPURegister src,
   // Therefore, we use sign-bit injection to produce +/-0 correctly. Instead of
   // testing for zero w/ a branch, we just insert sign-bit for everyone on this
   // path (this is where old_src is needed)
-  if (std::is_same<F, double>::value) {
+  if constexpr (std::is_same_v<F, double>) {
     fsgnj_d(dst, dst, old_src);
   } else {
     fsgnj_s(dst, dst, old_src);
@@ -6945,12 +6945,12 @@ template <typename F_TYPE>
 void MacroAssemblerRiscv64::FloatMinMaxHelper(FPURegister dst, FPURegister src1,
                                               FPURegister src2, MaxMinKind kind,
                                               bool handleNaN) {
-  MOZ_ASSERT((std::is_same<F_TYPE, float>::value) ||
-             (std::is_same<F_TYPE, double>::value));
+  static_assert((std::is_same_v<F_TYPE, float>) ||
+                (std::is_same_v<F_TYPE, double>));
 
   if (src1 == src2) {
     if (dst != src1) {
-      if (std::is_same<float, F_TYPE>::value) {
+      if constexpr (std::is_same_v<float, F_TYPE>) {
         fmv_s(dst, src1);
       } else {
         fmv_d(dst, src1);
@@ -6963,13 +6963,13 @@ void MacroAssemblerRiscv64::FloatMinMaxHelper(FPURegister dst, FPURegister src1,
   // either operand is NaN, which is exactly what we need for JS semantics.
   if (HasZfaExtension()) {
     if (kind == MaxMinKind::kMax) {
-      if (std::is_same_v<float, F_TYPE>) {
+      if constexpr (std::is_same_v<float, F_TYPE>) {
         fmaxm_s(dst, src1, src2);
       } else {
         fmaxm_d(dst, src1, src2);
       }
     } else {
-      if (std::is_same_v<float, F_TYPE>) {
+      if constexpr (std::is_same_v<float, F_TYPE>) {
         fminm_s(dst, src1, src2);
       } else {
         fminm_d(dst, src1, src2);
@@ -6980,13 +6980,13 @@ void MacroAssemblerRiscv64::FloatMinMaxHelper(FPURegister dst, FPURegister src1,
 
   if (!handleNaN) {
     if (kind == MaxMinKind::kMax) {
-      if (std::is_same_v<float, F_TYPE>) {
+      if constexpr (std::is_same_v<float, F_TYPE>) {
         fmax_s(dst, src1, src2);
       } else {
         fmax_d(dst, src1, src2);
       }
     } else {
-      if (std::is_same_v<float, F_TYPE>) {
+      if constexpr (std::is_same_v<float, F_TYPE>) {
         fmin_s(dst, src1, src2);
       } else {
         fmin_d(dst, src1, src2);
@@ -7001,20 +7001,20 @@ void MacroAssemblerRiscv64::FloatMinMaxHelper(FPURegister dst, FPURegister src1,
   // operand is NaN; but for JS, if any operand is NaN, result is Nan. The
   // following handles the discrepency between handling of NaN between ISA and
   // JS semantics
-  if (std::is_same<float, F_TYPE>::value) {
+  if constexpr (std::is_same_v<float, F_TYPE>) {
     BranchFloat32(Assembler::DoubleUnordered, src1, src2, &nan, ShortJump);
   } else {
     BranchFloat64(Assembler::DoubleUnordered, src1, src2, &nan, ShortJump);
   }
 
   if (kind == MaxMinKind::kMax) {
-    if (std::is_same<float, F_TYPE>::value) {
+    if constexpr (std::is_same_v<float, F_TYPE>) {
       fmax_s(dst, src1, src2);
     } else {
       fmax_d(dst, src1, src2);
     }
   } else {
-    if (std::is_same<float, F_TYPE>::value) {
+    if constexpr (std::is_same_v<float, F_TYPE>) {
       fmin_s(dst, src1, src2);
     } else {
       fmin_d(dst, src1, src2);
@@ -7024,7 +7024,7 @@ void MacroAssemblerRiscv64::FloatMinMaxHelper(FPURegister dst, FPURegister src1,
 
   bind(&nan);
   // if any operand is NaN, return NaN (fadd returns NaN if any operand is NaN)
-  if (std::is_same<float, F_TYPE>::value) {
+  if constexpr (std::is_same_v<float, F_TYPE>) {
     fadd_s(dst, src1, src2);
   } else {
     fadd_d(dst, src1, src2);
