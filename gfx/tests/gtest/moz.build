@@ -62,7 +62,7 @@ if CONFIG["OS_TARGET"] == "Darwin":
     ]
 
 if CONFIG["MOZ_WIDGET_TOOLKIT"] == "gtk":
-    CXXFLAGS += CONFIG["CAIRO_FT_CFLAGS"]
+    CXXFLAGS += CONFIG["FT2_CFLAGS"]
     LOCAL_INCLUDES += CONFIG["SKIA_INCLUDES"]
     TEST_HARNESS_FILES.gtest += [
         "/layout/reftests/font-face/CAhem.ttf",
