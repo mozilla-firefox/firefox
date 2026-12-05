@@ -22,7 +22,6 @@ task-defaults:
             # cargo tree -p embedded-uniffi-bindgen | grep -oP '(?<='$(pwd)'/)[^)]+' | sort | uniq
             - 'build/rust/goblin'
             - 'build/rust/hashbrown'
-            - 'build/rust/toml'
             - 'third_party/application-services/tools/embedded-uniffi-bindgen'
 
 linux64-embedded-uniffi-bindgen:

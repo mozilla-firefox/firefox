@@ -10,9 +10,9 @@ inputs:
   target:
     description: "Target for cross-compilation."
     default: ""
-  token:
-    description: "A GitHub PAT, or the default workflow token if omitted; used to avoid rate limits when fetching build scripts."
-    required: false
+  android-api:
+    description: "Android API level to build NSS for (Android targets only)."
+    default: "21"
 
 outputs:
   min-version:
@@ -33,9 +33,9 @@ runs:
       with:
         working-directory: ${{ inputs.working-directory }}
 
-    - uses: mozilla/actions/nss@32d84c77ea1bb513afbd253f94f67ae138b7d8be # v2.0.10
+    - uses: mozilla/actions/nss@80429d96b44ae13c8cfe2a2dbec978ffc31c3720 # v3.3.0
       with:
         minimum-version: ${{ steps.meta.outputs.min-version }}
         sha256: ${{ steps.meta.outputs.sha256 }}
         target: ${{ inputs.target }}
-        token: ${{ inputs.token || github.token }}
+        android-api: ${{ inputs.android-api }}

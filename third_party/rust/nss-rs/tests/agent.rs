@@ -1,19 +1,111 @@
 use std::ffi::CStr;
 
 use nss_rs::{
-    AuthenticationStatus, Client, Error, HandshakeState, Res, SecretAgentPreInfo, Server,
-    TLS_AES_128_GCM_SHA256, TLS_CHACHA20_POLY1305_SHA256, TLS_GRP_EC_SECP256R1, TLS_GRP_EC_X25519,
+    AntiReplay, AuthenticationStatus, Client, Error, HandshakeState, Record, Res, ResumptionToken,
+    SecretAgentPreInfo, Server, TLS_AES_128_GCM_SHA256, TLS_ALERT_ECH_REQUIRED,
+    TLS_CHACHA20_POLY1305_SHA256, TLS_GRP_EC_SECP256R1, TLS_GRP_EC_X25519,
     TLS_SIG_ECDSA_SECP256R1_SHA256, TLS_VERSION_1_3, ZeroRttCheckResult, ZeroRttChecker,
     cert::CertificateCompressor, generate_ech_keys,
 };
 
 mod handshake;
-use test_fixture::{damage_ech_config, fixture_init, now};
+mod agent {
+    pub mod resumption_process;
+}
+use agent::resumption_process;
+use test_fixture::{anti_replay, damage_ech_config, fixture_init, now};
 
-use crate::handshake::{
-    PermissiveZeroRttChecker, Resumption, ZERO_RTT_TOKEN_DATA, connect, connect_fail,
-    forward_records, resumption_setup,
-};
+use crate::handshake::{connect, connect_fail, forward_records};
+
+#[derive(Clone, Copy, Debug)]
+enum Resumption {
+    WithoutZeroRtt,
+    WithZeroRtt(u16),
+}
+
+const ZERO_RTT_TOKEN_DATA: &[u8] = b"zero-rtt-token";
+
+#[derive(Debug)]
+struct PermissiveZeroRttChecker {
+    resuming: bool,
+}
+
+impl Default for PermissiveZeroRttChecker {
+    fn default() -> Self {
+        Self { resuming: true }
+    }
+}
+
+impl ZeroRttChecker for PermissiveZeroRttChecker {
+    fn check(&self, token: &[u8]) -> ZeroRttCheckResult {
+        if self.resuming {
+            assert_eq!(ZERO_RTT_TOKEN_DATA, token);
+        } else {
+            assert!(token.is_empty());
+        }
+        ZeroRttCheckResult::Accept
+    }
+}
+
+fn zero_rtt_setup(mode: Resumption, client: &Client, server: &mut Server) -> Option<AntiReplay> {
+    let Resumption::WithZeroRtt(max_early_data) = mode else {
+        return None;
+    };
+    client.enable_0rtt().expect("should enable 0-RTT on client");
+
+    let anti_replay = anti_replay();
+    server
+        .enable_0rtt(
+            &anti_replay,
+            u32::from(max_early_data),
+            Box::new(PermissiveZeroRttChecker { resuming: false }),
+        )
+        .expect("should enable 0-RTT on server");
+    Some(anti_replay)
+}
+
+#[must_use]
+fn resumption_setup(mode: Resumption) -> (Option<AntiReplay>, ResumptionToken) {
+    resumption_setup_with_client(mode, |_| {})
+}
+
+#[must_use]
+fn resumption_setup_with_client(
+    mode: Resumption,
+    configure_client: impl FnOnce(&mut Client),
+) -> (Option<AntiReplay>, ResumptionToken) {
+    fixture_init();
+
+    let mut client = Client::new("server.example", true).expect("should create client");
+    configure_client(&mut client);
+    let mut server = Server::new(&["key"]).expect("should create server");
+    let anti_replay = zero_rtt_setup(mode, &client, &mut server);
+
+    connect(&mut client, &mut server);
+
+    let client_info = client.info().expect("client is connected");
+    let server_info = server.info().expect("server is connected");
+    assert!(!client_info.resumed());
+    assert!(!server_info.resumed());
+    assert!(!client_info.early_data_accepted());
+    assert!(!server_info.early_data_accepted());
+
+    let server_records = server
+        .send_ticket(now(), ZERO_RTT_TOKEN_DATA)
+        .expect("ticket sent");
+    assert_eq!(server_records.len(), 1);
+    let client_records = client
+        .handshake_raw(now(), server_records.into_iter().next())
+        .expect("records ingested");
+    assert_eq!(client_records.len(), 0);
+
+    // `client` is about to go out of scope,
+    // but we only need to keep the resumption token, so clone it.
+    assert_eq!(client.resumption_tokens().len(), 1);
+    let token = client.resumption_token().expect("token is present");
+    assert!(client.resumption_tokens().is_empty());
+    (anti_replay, token)
+}
 
 #[test]
 fn make_client() {
@@ -408,8 +500,67 @@ fn resume() {
 }
 
 #[test]
+fn resume_with_plaintext_token() {
+    let (_, token) = resumption_setup_with_client(Resumption::WithoutZeroRtt, |client| {
+        client
+            .enable_plaintext_resumption_export(true)
+            .expect("should enable plaintext export");
+    });
+    assert!(token.is_plaintext());
+    // A new client in this process would resume with a wrapped token too, because the
+    // wrapping key is held by this process's PKCS#11 slot. Resume from a fresh process.
+    assert!(resumption_process::resume_in_fresh_process(&token));
+}
+
+#[test]
+fn wrapped_token_does_not_resume_in_fresh_process() {
+    let (_, token) = resumption_setup(Resumption::WithoutZeroRtt);
+    assert!(!token.is_plaintext());
+    assert!(!resumption_process::resume_in_fresh_process(&token));
+}
+
+#[test]
+fn resumption_token_max_early_data_size() {
+    let (_, token) = resumption_setup(Resumption::WithoutZeroRtt);
+    assert_eq!(token.max_early_data_size(), 0);
+    let (_, token) = resumption_setup(Resumption::WithZeroRtt(1234));
+    assert_eq!(token.max_early_data_size(), 1234);
+}
+
+#[test]
+fn resumption_tokens_from_one_input() {
+    const TICKETS: usize = 5;
+    fixture_init();
+    let mut client = Client::new("server.example", true).expect("should create client");
+    let mut server = Server::new(&["key"]).expect("should create server");
+    connect(&mut client, &mut server);
+
+    let mut send_tickets = |n| -> Record {
+        let records: Vec<_> = (0..n)
+            .flat_map(|_| server.send_ticket(now(), &[]).expect("ticket sent"))
+            .collect();
+        let data: Vec<u8> = records.iter().flat_map(|r| r.data.clone()).collect();
+        Record::new(records[0].epoch, records[0].ct, &data)
+    };
+
+    // All tickets from one input are available before the next input.
+    let input = send_tickets(TICKETS);
+    client
+        .handshake_raw(now(), Some(input))
+        .expect("records ingested");
+    assert_eq!(client.resumption_tokens().len(), TICKETS);
+
+    // The next input evicts the oldest tickets beyond the limit first.
+    let input = send_tickets(1);
+    client
+        .handshake_raw(now(), Some(input))
+        .expect("records ingested");
+    assert_eq!(client.resumption_tokens().len(), TICKETS);
+}
+
+#[test]
 fn zero_rtt() {
-    let (anti_replay, token) = resumption_setup(Resumption::WithZeroRtt);
+    let (anti_replay, token) = resumption_setup(Resumption::WithZeroRtt(u16::MAX));
 
     // Finally, 0-RTT should succeed.
     let mut client = Client::new("server.example", true).expect("should create client");
@@ -433,7 +584,7 @@ fn zero_rtt() {
 
 #[test]
 fn zero_rtt_no_eoed() {
-    let (anti_replay, token) = resumption_setup(Resumption::WithZeroRtt);
+    let (anti_replay, token) = resumption_setup(Resumption::WithZeroRtt(u16::MAX));
 
     // Finally, 0-RTT should succeed.
     let mut client = Client::new("server.example", true).expect("should create client");
@@ -472,7 +623,7 @@ impl ZeroRttChecker for RejectZeroRtt {
 
 #[test]
 fn reject_zero_rtt() {
-    let (anti_replay, token) = resumption_setup(Resumption::WithZeroRtt);
+    let (anti_replay, token) = resumption_setup(Resumption::WithZeroRtt(u16::MAX));
 
     // Finally, 0-RTT should succeed.
     let mut client = Client::new("server.example", true).expect("should create client");
@@ -580,7 +731,7 @@ fn ech_retry() {
     );
     // We don't forward alerts, so we can't tell the server about them.
     // An ech_required alert should be set though.
-    assert_eq!(client.alert(), Some(121));
+    assert_eq!(client.alert(), Some(TLS_ALERT_ECH_REQUIRED));
 
     let mut server = Server::new(&["key"]).unwrap();
     server.enable_ech(CONFIG_ID, PUBLIC_NAME, &sk, &pk).unwrap();
@@ -593,6 +744,87 @@ fn ech_retry() {
     assert!(server.info().unwrap().ech_accepted());
     assert!(client.preinfo().unwrap().ech_accepted().unwrap());
     assert!(server.preinfo().unwrap().ech_accepted().unwrap());
+}
+
+/// The ECH public name is owned, so it stays valid after the agent (and the
+/// NSS socket state backing `echPublicName`) is torn down. Holding a borrow
+/// across the close used to read freed NSS memory.
+#[test]
+fn ech_public_name_outlives_agent() {
+    const PUBLIC_NAME: &str = "public.example";
+    const PRIVATE_NAME: &str = "private.example";
+    const CONFIG_ID: u8 = 7;
+
+    fixture_init();
+    let mut server = Server::new(&["key"]).unwrap();
+    let (sk, pk) = generate_ech_keys().unwrap();
+    server.enable_ech(CONFIG_ID, PUBLIC_NAME, &sk, &pk).unwrap();
+
+    let mut client = Client::new(PRIVATE_NAME, true).unwrap();
+    client
+        .enable_ech(damage_ech_config(server.ech_config()))
+        .unwrap();
+
+    let records = client.handshake_raw(now(), None).unwrap();
+    let records = forward_records(now(), &mut server, records).unwrap();
+    let records = forward_records(now(), &mut client, records).unwrap();
+    assert!(records.is_empty());
+
+    assert_eq!(
+        *client.state(),
+        HandshakeState::EchFallbackAuthenticationPending(String::from(PUBLIC_NAME))
+    );
+    client.authenticated(AuthenticationStatus::Ok);
+    let Err(Error::EchRetry(_)) = client.handshake_raw(now(), None) else {
+        panic!("expected EchRetry, state {:?}", client.state());
+    };
+
+    let preinfo = client.preinfo().unwrap();
+    let name = preinfo.ech_public_name().unwrap().unwrap();
+    assert_eq!(name, PUBLIC_NAME);
+
+    // Closing frees NSS's ssl3.hs.echPublicName. The owned `name` must survive.
+    client.close();
+    assert_eq!(name, PUBLIC_NAME);
+}
+
+/// `SecretAgentPreInfo` is an owned value with no tie to the agent, so it can
+/// be kept past the point where NSS frees its socket state. Reading the public
+/// name from it afterwards must not touch that freed memory.
+#[test]
+fn ech_public_name_from_preinfo_after_close() {
+    const PUBLIC_NAME: &str = "public.example";
+    const PRIVATE_NAME: &str = "private.example";
+    const CONFIG_ID: u8 = 7;
+
+    fixture_init();
+    let mut server = Server::new(&["key"]).unwrap();
+    let (sk, pk) = generate_ech_keys().unwrap();
+    server.enable_ech(CONFIG_ID, PUBLIC_NAME, &sk, &pk).unwrap();
+
+    let mut client = Client::new(PRIVATE_NAME, true).unwrap();
+    client
+        .enable_ech(damage_ech_config(server.ech_config()))
+        .unwrap();
+
+    let records = client.handshake_raw(now(), None).unwrap();
+    let records = forward_records(now(), &mut server, records).unwrap();
+    let records = forward_records(now(), &mut client, records).unwrap();
+    assert!(records.is_empty());
+
+    assert_eq!(
+        *client.state(),
+        HandshakeState::EchFallbackAuthenticationPending(String::from(PUBLIC_NAME))
+    );
+    client.authenticated(AuthenticationStatus::Ok);
+    let Err(Error::EchRetry(_)) = client.handshake_raw(now(), None) else {
+        panic!("expected EchRetry, state {:?}", client.state());
+    };
+
+    let preinfo = client.preinfo().unwrap();
+    // Closing frees NSS's ssl3.hs.echPublicName before the name is read.
+    client.close();
+    assert_eq!(preinfo.ech_public_name().unwrap().unwrap(), PUBLIC_NAME);
 }
 
 #[test]
@@ -846,6 +1078,78 @@ fn connection_fails_encoder_returned_too_long() {
         .unwrap();
 
     connect_fail(&mut client, &mut server);
+}
+
+#[test]
+fn encoder_short_write_does_not_send_heap_contents() {
+    thread_local! {
+        static RECEIVED: std::cell::RefCell<Vec<u8>> = const { std::cell::RefCell::new(Vec::new()) };
+    }
+
+    struct CompressionEncoderShortWrite {}
+
+    impl CertificateCompressor for CompressionEncoderShortWrite {
+        const ID: u16 = 0x4;
+        const NAME: &CStr = c"short";
+
+        const ENABLE_ENCODING: bool = true;
+        // Claims the whole buffer without writing any of it.
+        fn encode(_input: &[u8], output: &mut [u8]) -> Res<usize> {
+            Ok(output.len())
+        }
+
+        fn decode(input: &[u8], _output: &mut [u8]) -> Res<()> {
+            RECEIVED.with_borrow_mut(|r| r.extend_from_slice(input));
+            Err(Error::CertificateDecoding)
+        }
+    }
+
+    struct CopyCompression {}
+
+    impl CertificateCompressor for CopyCompression {
+        const ID: u16 = 0x4;
+        const NAME: &CStr = c"copy";
+        const ENABLE_ENCODING: bool = true;
+
+        fn decode(input: &[u8], output: &mut [u8]) -> Res<()> {
+            let len = std::cmp::min(input.len(), output.len());
+            output[..len].copy_from_slice(&input[..len]);
+            Ok(())
+        }
+    }
+
+    fixture_init();
+    // Leave handshake data from an earlier connection on the heap.
+    {
+        let mut client = Client::new("server.example", true).expect("should create client");
+        let mut server = Server::new(&["key"]).expect("should create server");
+        client
+            .set_certificate_compression::<CopyCompression>()
+            .unwrap();
+        server
+            .set_certificate_compression::<CopyCompression>()
+            .unwrap();
+        connect(&mut client, &mut server);
+    }
+
+    let mut client = Client::new("server.example", true).expect("should create client");
+    let mut server = Server::new(&["key"]).expect("should create server");
+
+    server
+        .set_certificate_compression::<CompressionEncoderShortWrite>()
+        .unwrap();
+
+    client
+        .set_certificate_compression::<CompressionEncoderShortWrite>()
+        .unwrap();
+
+    connect_fail(&mut client, &mut server);
+
+    // The bytes the encoder did not write must not carry stale heap memory.
+    RECEIVED.with_borrow(|r| {
+        assert!(!r.is_empty());
+        assert!(r.iter().all(|&b| b == 0));
+    });
 }
 
 fn connected_pair() -> (Client, Server) {

@@ -11,9 +11,9 @@
 
 [package]
 edition = "2024"
-rust-version = "1.90.0"
+rust-version = "1.95.0"
 name = "nss-rs"
-version = "0.16.2"
+version = "0.16.4"
 authors = [
     "Martin Thomson <mt@lowentropy.net>",
     "Andy Leiserson <aleiserson@mozilla.com>",
@@ -53,8 +53,8 @@ license = "MIT OR Apache-2.0"
 repository = "https://github.com/mozilla/nss-rs"
 
 [package.metadata.nss]
-min-version = "3.126"
-sha256 = "c95a4cf93d6939000642254422d71dffccb5c017d0f40733d3e2be18aa93f1be"
+min-version = "3.134"
+sha256 = "d37c4871ec83d72f5b98450458d09eb57e068a0b148a7f7cf5f6fa928af9664f"
 
 [package.metadata.cargo-machete]
 ignored = [
@@ -67,7 +67,7 @@ ignored = [
 
 [features]
 bench = ["log/release_max_level_info"]
-blapi = ["dep:zeroize"]
+blapi = []
 default = []
 disable-encryption = []
 disable-random = []
@@ -166,8 +166,10 @@ default-features = false
 
 [dependencies.zeroize]
 version = "1"
-features = ["derive"]
-optional = true
+features = [
+    "alloc",
+    "derive",
+]
 default-features = false
 
 [dev-dependencies.criterion]
@@ -179,7 +181,7 @@ package = "codspeed-criterion-compat"
 path = "test-fixture"
 
 [build-dependencies.bindgen]
-version = "0.72"
+version = "0.73"
 features = ["runtime"]
 default-features = false
 
@@ -202,7 +204,7 @@ version = "1"
 default-features = false
 
 [build-dependencies.toml]
-version = "0.9"
+version = "1"
 features = [
     "parse",
     "serde",
@@ -320,7 +322,7 @@ members = ["test-fixture"]
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/mozilla/nss-rs"
 edition = "2024"
-rust-version = "1.90.0"
+rust-version = "1.95.0"
 
 [workspace.dependencies.log]
 version = "0.4"

@@ -28,7 +28,8 @@ use neqo_common::{
 };
 use nss::{
     Agent, AntiReplay, AuthenticationStatus, Cipher, Client, Group, HandshakeState, PrivateKey,
-    PublicKey, ResumptionToken, SecretAgentInfo, SecretAgentPreInfo, Server, ZeroRttChecker,
+    PublicKey, ResumptionToken, SecretAgentInfo, SecretAgentPreInfo, Server,
+    TLS_ALERT_NO_APPLICATION_PROTOCOL, ZeroRttChecker,
     cert::{CertificateCompressor, CertificateInfo},
 };
 use smallvec::SmallVec;
@@ -43,7 +44,7 @@ use crate::{
         ConnectionId, ConnectionIdEntry, ConnectionIdGenerator, ConnectionIdManager,
         ConnectionIdRef, ConnectionIdStore,
     },
-    crypto::{Crypto, CryptoDxState, Epoch},
+    crypto::{Crypto, CryptoDxState, Epoch, ResumptionTokenFields},
     datagram_queue::{DatagramId, DatagramQueueCapacity, DatagramQueueOutcome, DroppedDatagrams},
     ecn,
     events::{ConnectionEvent, ConnectionEvents, OutgoingDatagramOutcome},
@@ -124,7 +125,7 @@ impl TryFrom<OutputBatch> for Output {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Debug)]
 pub enum OutputBatch {
     /// Connection requires no action.
     None,
@@ -325,6 +326,7 @@ pub struct Connection {
     events: ConnectionEvents,
     new_token: NewTokenState,
     stats: StatsCell,
+    recycled_buffer: datagram::RecycledBuffer,
     qlog: Qlog,
     /// A session ticket was received without `NEW_TOKEN`,
     /// this is when that turns into an event without `NEW_TOKEN`.
@@ -469,6 +471,7 @@ impl Connection {
             events,
             new_token: NewTokenState::new(role),
             stats,
+            recycled_buffer: datagram::RecycledBuffer::default(),
             qlog: Qlog::disabled(),
             release_resumption_token_timer: None,
             conn_params,
@@ -784,35 +787,29 @@ impl Connection {
             "[{self}] resumption token {}",
             HexSnipMiddle::new(token.as_ref())
         );
-        let mut dec = Decoder::from(token.as_ref());
+        let fields =
+            ResumptionTokenFields::decode(token.as_ref()).ok_or(Error::InvalidResumptionToken)?;
 
-        let version = Version::try_from(
-            dec.decode_uint::<version::Wire>()
-                .ok_or(Error::InvalidResumptionToken)?,
-        )?;
+        let version = fields.version()?;
         trace!("[{self}]   version {version:?}");
         if !self.conn_params.get_versions().all().contains(&version) {
             return Err(Error::DisabledVersion);
         }
 
-        let rtt = Duration::from_millis(dec.decode_varint().ok_or(Error::InvalidResumptionToken)?);
+        let rtt = fields.rtt();
         trace!("[{self}]   RTT {rtt:?}");
 
-        let tp_slice = dec.decode_vvec().ok_or(Error::InvalidResumptionToken)?;
-        trace!("[{self}]   transport parameters {}", Hex::new(tp_slice));
-        let mut dec_tp = Decoder::from(tp_slice);
+        trace!("[{self}]   transport parameters {}", Hex::new(fields.tps()));
+        let mut dec_tp = Decoder::from(fields.tps());
         let tp = TransportParameters::decode(Role::Client, &mut dec_tp)
             .map_err(|_| Error::InvalidResumptionToken)?;
 
-        let init_token = dec.decode_vvec().ok_or(Error::InvalidResumptionToken)?;
-        trace!("[{self}]   Initial token {}", Hex::new(init_token));
-
-        let tok = dec.decode_remainder();
-        trace!("[{self}]   TLS token {}", Hex::new(tok));
+        trace!("[{self}]   Initial token {}", Hex::new(fields.new_token()));
+        trace!("[{self}]   TLS token [{}]", fields.tls_token().len());
 
         match self.crypto.tls_mut() {
             Agent::Client(c) => {
-                let res = c.enable_resumption(tok);
+                let res = c.enable_resumption(fields.tls_token());
                 if let Err(e) = res {
                     self.absorb_error::<Error>(now, Err(Error::from(e)));
                     return Ok(());
@@ -826,8 +823,8 @@ impl Connection {
         self.conn_params.get_versions_mut().set_initial(version);
         self.tps.borrow_mut().set_version(version);
         self.tps.borrow_mut().set_remote_0rtt(Some(tp));
-        if !init_token.is_empty() {
-            self.address_validation = AddressValidationInfo::NewToken(init_token.to_vec());
+        if !fields.new_token().is_empty() {
+            self.address_validation = AddressValidationInfo::NewToken(fields.new_token().to_vec());
         }
         self.paths
             .primary()
@@ -1124,12 +1121,11 @@ impl Connection {
             self.create_resumption_token(now);
         }
 
-        if !self
+        let failed_over = self
             .paths
-            .process_timeout(now, pto, &mut self.stats.borrow_mut())
-        {
-            info!("[{self}] last available path failed");
-            self.absorb_error::<Error>(now, Err(Error::NoAvailablePath));
+            .process_timeout(now, pto, &mut self.stats.borrow_mut());
+        if self.absorb_error(now, failed_over) == Some(true) {
+            self.loss_recovery.migrate(); // RFC 9000 §9.4
         }
     }
 
@@ -1253,6 +1249,10 @@ impl Connection {
         self.process_multiple_output(now, NonZeroUsize::MIN)
             .try_into()
             .expect("max_datagrams is 1")
+    }
+
+    pub(crate) fn set_recycled_buffer(&mut self, recycled: datagram::RecycledBuffer) {
+        self.recycled_buffer = recycled;
     }
 
     /// Get output packets, as a result of receiving packets, or actions taken
@@ -1566,6 +1566,15 @@ impl Connection {
             return Ok(PreprocessResult::Next);
         }
 
+        // RFC 9000, Section 9: a client MUST discard packets from an unknown server address.
+        if self.role == Role::Client && !self.paths.is_known_remote(path.borrow().remote_address())
+        {
+            self.stats
+                .borrow_mut()
+                .pkt_dropped("Packet from unknown server address");
+            return Ok(PreprocessResult::Next);
+        }
+
         match (packet.packet_type(), &self.state, &self.role) {
             // RFC 9000, Section 17.2.2: a server MUST set the Token Length field of an
             // Initial to 0, and a client that receives an Initial with a non-zero Token
@@ -1619,10 +1628,12 @@ impl Connection {
                         || versions.contains(&0)
                         || &packet.scid() != self.odcid().ok_or(Error::Internal)?
                         || matches!(self.address_validation, AddressValidationInfo::Retry { .. })
+                        || self.reacted_to_vn()
                     {
                         // Ignore VersionNegotiation packets that contain the current version.
                         // Or don't have the right connection ID.
                         // Or are received after a Retry.
+                        // Or are received after reacting to a VersionNegotiation packet.
                         self.stats.borrow_mut().pkt_dropped("Invalid VN");
                     } else {
                         self.version_negotiation(&versions, now)?;
@@ -1847,12 +1858,13 @@ impl Connection {
             trace!("[{self}] Received unverified packet {packet:?}");
 
             let packet_len = packet.len();
-            match packet.decrypt(self.crypto.states_mut(), now + pto) {
+            let decrypted = packet.decrypt(self.crypto.states_mut(), now + pto);
+            match &decrypted {
                 Ok(payload) => {
                     // OK, we have a valid packet.
                     let pn = payload.pn();
                     self.log_packet(
-                        packet::MetaData::new_in(path, tos, packet_len, &payload, self.version),
+                        packet::MetaData::new_in(path, tos, packet_len, payload, self.version),
                         now,
                     );
 
@@ -1872,15 +1884,15 @@ impl Connection {
                             debug!("Duplicate packet {space}-{pn}");
                             self.stats.borrow_mut().dups_rx += 1;
                         } else {
-                            match self.process_packet(path, tos, &payload, now) {
+                            match self.process_packet(path, tos, payload, now) {
                                 Ok(migrate) => {
                                     self.idle_timeout.on_packet_received(now);
                                     self.postprocess_packet(
-                                        path, tos, remote, &payload, migrate, now,
+                                        path, tos, remote, payload, migrate, now,
                                     );
                                 }
                                 Err(e) => {
-                                    self.ensure_error_path(path, &payload, now);
+                                    self.ensure_error_path(path, payload, now);
                                     return Err(e);
                                 }
                             }
@@ -1907,7 +1919,7 @@ impl Connection {
                         // authenticated but broke the protocol (e.g. reserved
                         // bits set), which closes the connection.
                         Error::KeysExhausted | Error::ProtocolViolation => {
-                            return Err(e.error);
+                            return Err(e.error.clone());
                         }
                         Error::KeysDiscarded(epoch) => self.handle_keys_discarded(epoch),
                         _ => (),
@@ -1917,8 +1929,8 @@ impl Connection {
                     // the rest of the datagram on the floor, but don't generate an error.
                     self.check_stateless_reset(path, e.data, dcid.is_none(), now)?;
                     self.stats.borrow_mut().pkt_dropped("Decryption failure");
-                    qlog::packet_dropped(&mut self.qlog, &e, now);
-                    dcid = Some(e.dcid);
+                    qlog::packet_dropped(&mut self.qlog, e, now);
+                    dcid = Some(e.dcid.clone());
                 }
             }
             slc = remainder;
@@ -2423,8 +2435,14 @@ impl Connection {
             frame_stats.handshake_done += 1;
         }
 
-        self.streams
-            .write_frames(TransmissionPriority::Critical, builder, tokens, frame_stats);
+        let active = self.streams.send_priorities();
+        self.streams.write_frames(
+            TransmissionPriority::Critical,
+            active,
+            builder,
+            tokens,
+            frame_stats,
+        );
         if builder.is_full() {
             return;
         }
@@ -2437,6 +2455,7 @@ impl Connection {
 
         self.streams.write_frames(
             TransmissionPriority::Important,
+            active,
             builder,
             tokens,
             frame_stats,
@@ -2458,7 +2477,7 @@ impl Connection {
 
         for prio in [TransmissionPriority::High, TransmissionPriority::Normal] {
             self.streams
-                .write_frames(prio, builder, tokens, &mut stats.frame_tx);
+                .write_frames(prio, active, builder, tokens, &mut stats.frame_tx);
             if builder.is_full() {
                 return;
             }
@@ -2490,8 +2509,13 @@ impl Connection {
             return;
         }
 
-        self.streams
-            .write_frames(TransmissionPriority::Low, builder, tokens, frame_stats);
+        self.streams.write_frames(
+            TransmissionPriority::Low,
+            active,
+            builder,
+            tokens,
+            frame_stats,
+        );
     }
 
     // Maybe send a probe.  Return true if the packet was ack-eliciting.
@@ -2701,7 +2725,7 @@ impl Connection {
         max_datagrams: NonZeroUsize,
     ) -> Res<SendOptionBatch> {
         let packet_tos = path.borrow().tos();
-        let mut send_buffer = Vec::new();
+        let mut send_buffer = self.recycled_buffer.take();
         let mut max_datagram_size = None;
         let mut num_datagrams = 0;
         let mtu = path.borrow().plpmtu();
@@ -2772,6 +2796,7 @@ impl Connection {
                 SendOption::No(paced) => {
                     if num_datagrams == 0 {
                         debug_assert!(send_buffer.is_empty());
+                        self.recycled_buffer.recycle(send_buffer);
                         return Ok(SendOptionBatch::No(paced));
                     }
                     break;
@@ -2780,13 +2805,16 @@ impl Connection {
         }
 
         debug_assert!(!send_buffer.is_empty());
-        let batch = path.borrow_mut().datagram_batch(
-            send_buffer,
-            packet_tos,
-            num_datagrams,
-            max_datagram_size.ok_or(Error::Internal)?,
-            &mut self.stats.borrow_mut(),
-        );
+        let batch = path
+            .borrow_mut()
+            .datagram_batch(
+                send_buffer,
+                packet_tos,
+                num_datagrams,
+                max_datagram_size.ok_or(Error::Internal)?,
+                &mut self.stats.borrow_mut(),
+            )
+            .with_recycling(self.recycled_buffer.clone());
 
         Ok(SendOptionBatch::Yes(batch))
     }
@@ -3248,7 +3276,12 @@ impl Connection {
         Ok(())
     }
 
-    /// Validate the `version_negotiation` transport parameter from the peer.
+    /// Whether this client made its connection attempt based on a Version Negotiation packet.
+    fn reacted_to_vn(&self) -> bool {
+        self.tps.borrow().version() != self.conn_params.get_versions().initial()
+    }
+
+    /// Validate the `version_information` transport parameter from the peer.
     fn validate_versions(&self) -> Res<()> {
         let tph = self.tps.borrow();
         let remote_tps = tph.remote_handshake().ok_or(Error::TransportParameter)?;
@@ -3268,26 +3301,17 @@ impl Connection {
             } else if self.version().wire_version() != current {
                 info!("[{self}] validate_versions: current version mismatch");
                 Err(Error::VersionNegotiation)
-            } else if self
-                .conn_params
-                .get_versions()
-                .initial()
-                .is_compatible(self.version)
-            {
-                // 2. The current version is compatible with what we attempted.
-                // That's a compatible upgrade and that's OK.
+            } else if !self.reacted_to_vn() {
+                // 2. Without Version Negotiation, the transport parameter handler
+                // has validated any compatible upgrade.
                 Ok(())
             } else {
-                // 3. The initial version we attempted isn't compatible.  Check that
-                // the one we would have chosen is compatible with this one.
-                let mut all_versions = other.to_owned();
-                all_versions.push(current);
-                if self
-                    .conn_params
-                    .get_versions()
-                    .preferred(&all_versions)
-                    .ok_or(Error::VersionNegotiation)?
-                    .is_compatible(self.version)
+                // 3. RFC 9368, Section 4: after Version Negotiation, check that
+                // we would have attempted the same version.
+                let all_versions = [other, &[current]].concat();
+                if !other.is_empty()
+                    && self.conn_params.get_versions().preferred(&all_versions)
+                        == Some(tph.version())
                 {
                     Ok(())
                 } else {
@@ -3295,7 +3319,9 @@ impl Connection {
                     Err(Error::VersionNegotiation)
                 }
             }
-        } else if self.version != Version::Version1 && !self.version.is_draft() {
+        } else if self.reacted_to_vn()
+            || (self.version != Version::Version1 && !self.version.is_draft())
+        {
             info!("[{self}] validate_versions: missing extension");
             Err(Error::VersionNegotiation)
         } else {
@@ -3378,6 +3404,13 @@ impl Connection {
         // There is a chance that this could be called less often, but getting the
         // conditions right is a little tricky, so call whenever CRYPTO data is used.
         if try_update {
+            // TLS stops early data on rejection or HelloRetryRequest (RFC 9001, Section 4.6.2).
+            if self.zero_rtt_state == ZeroRttState::Sending
+                && !self.crypto.tls().preinfo()?.early_data()
+            {
+                self.client_0rtt_rejected(now);
+                self.zero_rtt_state = ZeroRttState::Rejected;
+            }
             // We have transport parameters, it's go time.
             if self.state < State::Connected && self.tps.borrow().remote_handshake().is_some() {
                 self.set_initial_limits(now);
@@ -3486,6 +3519,7 @@ impl Connection {
                     && self.crypto.streams_mut().read_to_end(space, &mut buf)? > 0
                 {
                     self.handshake(now, packet_version, space, Some(&buf))?;
+                    self.crypto.check_resumption_tokens()?;
                     self.create_resumption_token(now);
                 } else if duplicate && space == PacketNumberSpace::Initial {
                     self.crypto.resend_unacked_early(); // See Section 6.2.3 of RFC 9002.
@@ -3789,12 +3823,11 @@ impl Connection {
             .crypto
             .tls()
             .info()
-            .map(SecretAgentInfo::alpn)
+            .and_then(SecretAgentInfo::alpn)
             .is_none()
         {
             warn!("[{self}] No ALPN, closing connection");
-            // 120 = no_application_protocol
-            return Err(Error::CryptoAlert(120));
+            return Err(Error::CryptoAlert(TLS_ALERT_NO_APPLICATION_PROTOCOL));
         }
         if self.role == Role::Server {
             // Remove the randomized client CID from the list of acceptable CIDs.
@@ -3860,6 +3893,11 @@ impl Connection {
             }
             self.events.connection_state_change(state);
             qlog::connection_state_updated(&mut self.qlog, &old_state, &self.state, now);
+            if !old_state.closed()
+                && let Some(reason) = self.state.error()
+            {
+                self.loss_recovery.on_connection_close(reason);
+            }
             if let State::Closed(reason) = &self.state {
                 qlog::connection_closed(&mut self.qlog, reason, now);
             }

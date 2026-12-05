@@ -343,9 +343,8 @@ hashlink = { path = "build/rust/hashlink" }
 # Patch `thiserror` 1 to 2.
 thiserror = { path = "build/rust/thiserror" }
 
-# Patch `toml` 0.5 to 0.9
+# Patch `toml` 0.5 to 1.1
 toml_0_5 = { package = "toml", path = "build/rust/toml-0.5" }
-toml_0_9 = { package = "toml", path = "build/rust/toml" }
 
 # The following overrides point to dummy projects, as a temporary measure until this is resolved:
 # https://github.com/rust-lang/cargo/issues/6179

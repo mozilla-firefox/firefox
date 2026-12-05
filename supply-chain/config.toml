@@ -387,10 +387,6 @@ notes = "This is a first-party crate which is also published to crates.io"
 audit-as-crates-io = false
 notes = "Backwards-compatible patching crate for toml 0.5."
 
-[policy."toml:0.9.999"]
-audit-as-crates-io = false
-notes = "Backwards-compatible patching crate for toml 0.9."
-
 [policy.unicode-bidi]
 audit-as-crates-io = true
 

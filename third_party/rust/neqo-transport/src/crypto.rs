@@ -21,15 +21,11 @@ use std::{
     mem,
     ops::Range,
     rc::Rc,
-    time::Instant,
+    time::{Duration, Instant},
 };
 
 use enum_map::{Enum as _, EnumMap};
-use neqo_common::{
-    Buffer, Encoder, Role,
-    hex::{Hex, HexSnipMiddle},
-    to_u64,
-};
+use neqo_common::{Buffer, Decoder, Encoder, Role, hex::Hex, to_u64};
 pub use nss::Epoch;
 use nss::{
     Agent, AntiReplay, Cipher, Error as CryptoError, HandshakeState, Mode, PrivateKey, PublicKey,
@@ -52,7 +48,7 @@ use crate::{
     stats::FrameStats,
     tparams::{TpZeroRttChecker, TransportParameters, TransportParametersHandler},
     tracking::PacketNumberSpace,
-    version::Version,
+    version::{self, Version},
 };
 
 /// The number of invocations remaining on a write cipher before we try
@@ -60,6 +56,9 @@ use crate::{
 /// by `CryptoDxState::limit` or updates will happen too often.  As we don't
 /// need to ask permission to update, this can be quite small.
 pub const UPDATE_WRITE_KEYS_AT: packet::Number = 100;
+
+/// RFC 9001, Section 4.6.1.
+const MAX_EARLY_DATA_SIZE: u32 = 0xffff_ffff;
 
 // This is a testing kludge that allows for overwriting the number of
 // invocations of the next cipher to operate.  With this, it is possible
@@ -120,6 +119,9 @@ impl Crypto {
             // Always enable 0-RTT on the client, but the server needs
             // more configuration passed to server_enable_0rtt.
             c.enable_0rtt()?;
+            c.enable_plaintext_resumption_export(
+                conn_params.plaintext_resumption_export_enabled(),
+            )?;
         }
         agent.set_alpn(&protocols)?;
         agent.disable_end_of_early_data()?;
@@ -167,7 +169,7 @@ impl Crypto {
         if let Agent::Server(s) = &mut self.tls {
             Ok(s.enable_0rtt(
                 anti_replay,
-                0xffff_ffff,
+                MAX_EARLY_DATA_SIZE,
                 TpZeroRttChecker::wrap(tphandler, zero_rtt_checker),
             )?)
         } else {
@@ -424,21 +426,38 @@ impl Crypto {
     ) -> Option<ResumptionToken> {
         if let Agent::Client(ref mut c) = self.tls {
             c.resumption_token().as_ref().map(|t| {
-                trace!("TLS token {}", Hex::new(t.as_ref()));
+                trace!("TLS token {t:?}");
+                let mut enc_tps = Encoder::default();
+                tps.encode(&mut enc_tps);
                 let mut enc = Encoder::default();
-                enc.encode_uint(4, version.wire_version());
-                enc.encode_varint(rtt);
-                enc.encode_vvec_with(|enc_inner| {
-                    tps.encode(enc_inner);
-                });
-                enc.encode_vvec(new_token.unwrap_or(&[]));
-                enc.encode(t.as_ref());
-                debug!("resumption token {}", HexSnipMiddle::new(enc.as_ref()));
-                ResumptionToken::new(enc.into(), t.expiration_time())
+                ResumptionTokenFields {
+                    version: version.wire_version(),
+                    rtt,
+                    tps: enc_tps.as_ref(),
+                    new_token: new_token.unwrap_or(&[]),
+                    tls_token: t.as_ref(),
+                }
+                .encode(&mut enc);
+                let token = t.clone_with_bytes(enc.into());
+                debug!("resumption token {token:?}");
+                token
             })
         } else {
             unreachable!("It is a server");
         }
+    }
+
+    /// RFC 9001, Section 4.6.1; NSS reports `max_early_data_size` 0 without `early_data`.
+    pub fn check_resumption_tokens(&mut self) -> Res<()> {
+        if let Agent::Client(c) = &mut self.tls
+            && c.resumption_tokens()
+                .iter()
+                .any(|t| !matches!(t.max_early_data_size(), 0 | MAX_EARLY_DATA_SIZE))
+        {
+            while c.resumption_token().is_some() {}
+            return Err(Error::ProtocolViolation);
+        }
+        Ok(())
     }
 
     pub fn has_resumption_token(&self) -> bool {
@@ -483,6 +502,61 @@ impl Crypto {
 impl Display for Crypto {
     fn fmt(&self, f: &mut Formatter) -> fmt::Result {
         write!(f, "Crypto")
+    }
+}
+
+/// The fields of a resumption token.
+pub struct ResumptionTokenFields<'a> {
+    version: version::Wire,
+    rtt: u64,
+    tps: &'a [u8],
+    new_token: &'a [u8],
+    tls_token: &'a [u8],
+}
+
+impl<'a> ResumptionTokenFields<'a> {
+    pub(crate) fn encode<B: Buffer>(&self, enc: &mut Encoder<B>) {
+        enc.encode_uint(4, self.version)
+            .encode_varint(self.rtt)
+            .encode_vvec(self.tps)
+            .encode_vvec(self.new_token)
+            .encode(self.tls_token);
+    }
+
+    /// Decodes a token from [`ConnectionEvent::ResumptionToken`](crate::ConnectionEvent::ResumptionToken),
+    /// or returns `None` if it is malformed.
+    #[must_use]
+    pub fn decode(token: &'a [u8]) -> Option<Self> {
+        let mut dec = Decoder::from(token);
+        Some(Self {
+            version: dec.decode_uint()?,
+            rtt: dec.decode_varint()?,
+            tps: dec.decode_vvec()?,
+            new_token: dec.decode_vvec()?,
+            tls_token: dec.decode_remainder(),
+        })
+    }
+
+    pub(crate) fn version(&self) -> Res<Version> {
+        Version::try_from(self.version)
+    }
+
+    pub(crate) const fn rtt(&self) -> Duration {
+        Duration::from_millis(self.rtt)
+    }
+
+    pub(crate) const fn tps(&self) -> &'a [u8] {
+        self.tps
+    }
+
+    pub(crate) const fn new_token(&self) -> &'a [u8] {
+        self.new_token
+    }
+
+    /// The TLS resumption token.
+    #[must_use]
+    pub const fn tls_token(&self) -> &'a [u8] {
+        self.tls_token
     }
 }
 
@@ -687,6 +761,13 @@ impl CryptoDxState {
             self.used_pn.start = next;
             Ok(())
         }
+    }
+
+    /// Like `continuation`, for unused keys whose predecessor is already discarded.
+    pub fn skip_to(&mut self, next: packet::Number) {
+        debug_assert!(self.used_pn.is_empty());
+        self.min_pn = next;
+        self.used_pn = next..next;
     }
 
     /// Mark a packet number as used.  If this is too low, reject it.
@@ -897,6 +978,8 @@ pub struct CryptoStates {
     initials: EnumMap<Version, Option<CryptoState>>,
     handshake: Option<CryptoState>,
     zero_rtt: Option<CryptoDxState>, // One direction only!
+    /// Where 1-RTT packet numbers continue after discarding 0-RTT write keys.
+    zero_rtt_next_pn: packet::Number,
     cipher: Cipher,
     app_write: Option<CryptoDxAppData>,
     app_read: Option<CryptoDxAppData>,
@@ -1218,7 +1301,9 @@ impl CryptoStates {
             self.app_read.is_none(),
             "Can't discard 0-RTT after setting application keys"
         );
-        self.zero_rtt = None;
+        if let Some(z) = self.zero_rtt.take() {
+            self.zero_rtt_next_pn = z.next_pn(); // Only clients discard, so these are write keys.
+        }
     }
 
     pub fn set_handshake_keys(
@@ -1258,6 +1343,8 @@ impl CryptoStates {
             && z.direction == CryptoDxDirection::Write
         {
             app.dx.continuation(z)?;
+        } else {
+            app.dx.skip_to(self.zero_rtt_next_pn);
         }
         self.zero_rtt = None;
         self.app_write = Some(app);
@@ -1446,6 +1533,7 @@ impl CryptoStates {
             initials,
             handshake: None,
             zero_rtt: None,
+            zero_rtt_next_pn: 0,
             cipher: TLS_AES_128_GCM_SHA256,
             // This isn't used, but the epoch is read to check for a key update.
             app_write: Some(app_read(3)),
@@ -1497,6 +1585,7 @@ impl CryptoStates {
             initials: EnumMap::default(),
             handshake: None,
             zero_rtt: None,
+            zero_rtt_next_pn: 0,
             cipher: TLS_CHACHA20_POLY1305_SHA256,
             app_write: Some(app_read(3)),
             app_read: Some(app_read(3)),

@@ -790,14 +790,14 @@ impl NeqoHttp3Conn {
         };
         glean::http_3_quic_version.get(version_label).add(1);
 
-        // neqo's `pto_counts` is a sliding histogram: the highest set bucket is
-        // the longest run of consecutive PTOs the connection saw, i.e. how deep
+        // neqo's `pto_stops` buckets PTO streaks by length: the highest set bucket
+        // is the longest run of consecutive PTOs the connection saw, i.e. how deep
         // it fell into a black hole. Record that run length once per connection.
         let max_consecutive_ptos = i64::try_from(
             stats
-                .pto_counts
+                .pto_stops
                 .iter()
-                .rposition(|&count| count > 0)
+                .rposition(|stops| stops.values().any(|&n| n > 0))
                 .map_or(0, |i| i + 1),
         )
         .unwrap_or(i64::MAX);
@@ -2616,7 +2616,7 @@ pub extern "C" fn neqo_http3conn_get_stats(conn: &mut NeqoHttp3Conn, stats: &mut
     stats.lost = t_stats.lost;
     stats.late_ack = t_stats.late_ack;
     stats.pto_ack = t_stats.pto_ack;
-    stats.pto_counts = t_stats.pto_counts;
+    stats.pto_counts = t_stats.pto_stops.map(|stops| stops.values().sum());
     stats.would_block_rx = conn.would_block_rx_count();
     stats.would_block_tx = conn.would_block_tx_count();
 }

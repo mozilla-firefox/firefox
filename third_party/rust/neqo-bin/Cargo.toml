@@ -13,7 +13,7 @@
 edition = "2024"
 rust-version = "1.95.0"
 name = "neqo-bin"
-version = "0.36.0"
+version = "0.37.0"
 authors = ["The Neqo Authors <necko@mozilla.com>"]
 build = "build.rs"
 autolib = false
@@ -139,7 +139,7 @@ default-features = false
 path = "./../neqo-udp"
 
 [dependencies.nss]
-version = "0.16"
+version = "0.16.4"
 git = "https://github.com/mozilla/nss-rs"
 package = "nss-rs"
 

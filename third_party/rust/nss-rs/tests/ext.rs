@@ -9,7 +9,11 @@ use std::{cell::RefCell, rc::Rc};
 use handshake::forward_records;
 use nss_rs::{
     AuthenticationStatus, Client, Error, HandshakeState, Server,
-    constants::{HandshakeMessage, TLS_HS_CLIENT_HELLO, TLS_HS_ENCRYPTED_EXTENSIONS},
+    constants::{
+        HandshakeMessage, TLS_ALERT_DECODE_ERROR, TLS_ALERT_ECH_REQUIRED,
+        TLS_ALERT_ILLEGAL_PARAMETER, TLS_ALERT_UNSUPPORTED_EXTENSION, TLS_HS_CLIENT_HELLO,
+        TLS_HS_ENCRYPTED_EXTENSIONS,
+    },
     ext::{ExtensionHandler, ExtensionHandlerResult, ExtensionWriterResult},
     generate_ech_keys,
 };
@@ -75,14 +79,14 @@ impl ExtensionHandler for SimpleExtensionHandler {
             TLS_HS_CLIENT_HELLO | TLS_HS_ENCRYPTED_EXTENSIONS => {
                 self.handled = true;
                 if d.len() != 1 {
-                    ExtensionHandlerResult::Alert(50) // decode_error
+                    ExtensionHandlerResult::Alert(TLS_ALERT_DECODE_ERROR)
                 } else if d[0] == 77 {
                     ExtensionHandlerResult::Ok
                 } else {
-                    ExtensionHandlerResult::Alert(47) // illegal_parameter
+                    ExtensionHandlerResult::Alert(TLS_ALERT_ILLEGAL_PARAMETER)
                 }
             }
-            _ => ExtensionHandlerResult::Alert(110), // unsupported_extension
+            _ => ExtensionHandlerResult::Alert(TLS_ALERT_UNSUPPORTED_EXTENSION),
         }
     }
 }
@@ -166,10 +170,10 @@ impl ExtensionHandler for EchExtensionHandler {
                 if d == expected {
                     ExtensionHandlerResult::Ok
                 } else {
-                    ExtensionHandlerResult::Alert(47) // illegal_parameter
+                    ExtensionHandlerResult::Alert(TLS_ALERT_ILLEGAL_PARAMETER)
                 }
             }
-            _ => ExtensionHandlerResult::Alert(110), // unsupported_extension
+            _ => ExtensionHandlerResult::Alert(TLS_ALERT_UNSUPPORTED_EXTENSION),
         }
     }
 }
@@ -257,7 +261,110 @@ fn ech_retry() {
         panic!("no ECH retry configuration provided");
     };
     assert_eq!(server.ech_config(), retry_cfg);
-    assert_eq!(client.alert(), Some(121));
+    assert_eq!(client.alert(), Some(TLS_ALERT_ECH_REQUIRED));
 
     // Note that we don't have a means of signaling the error to the server in this code.
+}
+
+/// Writes `PAYLOAD` and reports the length that `report` computes from the buffer size.
+struct LengthExtensionHandler {
+    report: fn(usize) -> usize,
+    zeroed: bool,
+}
+
+impl LengthExtensionHandler {
+    const PAYLOAD: &[u8] = b"abcdefghij";
+}
+
+impl ExtensionHandler for LengthExtensionHandler {
+    fn write(
+        &mut self,
+        msg: HandshakeMessage,
+        _ch_outer: bool,
+        d: &mut [u8],
+    ) -> ExtensionWriterResult {
+        if msg != TLS_HS_CLIENT_HELLO {
+            return ExtensionWriterResult::Skip;
+        }
+        self.zeroed = d.iter().all(|&b| b == 0);
+        d[..Self::PAYLOAD.len()].copy_from_slice(Self::PAYLOAD);
+        ExtensionWriterResult::Write((self.report)(d.len()))
+    }
+}
+
+/// Fills the buffer and skips, so NSS hands the same dirty bytes to the next writer.
+struct DirtyingExtensionHandler;
+
+impl ExtensionHandler for DirtyingExtensionHandler {
+    fn write(
+        &mut self,
+        _msg: HandshakeMessage,
+        _ch_outer: bool,
+        d: &mut [u8],
+    ) -> ExtensionWriterResult {
+        d.fill(0xaa);
+        ExtensionWriterResult::Skip
+    }
+}
+
+fn client_with_length_handler(
+    report: fn(usize) -> usize,
+) -> (Client, Rc<RefCell<LengthExtensionHandler>>) {
+    fixture_init();
+    let mut client = Client::new("server.example", true).expect("should create client");
+    // Installed first, so NSS hands its dirty buffer to the next writer.
+    client
+        .extension_handler(0xfffe, Rc::new(RefCell::new(DirtyingExtensionHandler)))
+        .expect("dirtying handler installed");
+    let handler = Rc::new(RefCell::new(LengthExtensionHandler {
+        report,
+        zeroed: false,
+    }));
+    client
+        .extension_handler(0xffff, Rc::clone(&handler) as _)
+        .expect("client handler installed");
+    (client, handler)
+}
+
+/// Bytes the handler reports but doesn't write go out as zeros, never as
+/// stale contents of NSS's buffer.
+#[test]
+fn extension_overreported_length_sends_zeros() {
+    const PAD: usize = 4;
+    let (mut client, handler) =
+        client_with_length_handler(|_| LengthExtensionHandler::PAYLOAD.len() + PAD);
+
+    let records = client.handshake_raw(now(), None).expect("send ClientHello");
+    assert!(handler.borrow().zeroed);
+
+    let ch = &records.into_iter().next().expect("one record").data;
+    let payload = LengthExtensionHandler::PAYLOAD;
+    let len = u16::try_from(payload.len() + PAD).expect("length fits");
+    let ext: Vec<u8> = [0xff, 0xff]
+        .into_iter()
+        .chain(len.to_be_bytes())
+        .chain(payload.iter().copied())
+        .chain([0; PAD])
+        .collect();
+    assert!(ch.windows(ext.len()).any(|w| w == ext));
+}
+
+fn assert_extension_length_rejected(report: fn(usize) -> usize) {
+    let (mut client, _) = client_with_length_handler(report);
+
+    let res = client.handshake_raw(now(), None);
+    let Err(Error::Nss { name, .. }) = res else {
+        panic!("expected SEC_ERROR_APPLICATION_CALLBACK_ERROR, got {res:?}");
+    };
+    assert_eq!(name, "SEC_ERROR_APPLICATION_CALLBACK_ERROR");
+}
+
+#[test]
+fn extension_length_past_buffer_fails_handshake() {
+    assert_extension_length_rejected(|max_len| max_len + 1);
+}
+
+#[test]
+fn extension_length_overflow_fails_handshake() {
+    assert_extension_length_rejected(|_| usize::MAX);
 }
