@@ -92,8 +92,8 @@ class SMILInstanceTime final {
 
   // Get and set a serial number which may be used by a containing class to
   // control the sort order of otherwise similar instance times.
-  uint32_t Serial() const { return mSerial; }
-  void SetSerial(uint32_t aIndex) { mSerial = aIndex; }
+  uint64_t Serial() const { return mSerial; }
+  void SetSerial(uint64_t aIndex) { mSerial = aIndex; }
 
   NS_INLINE_DECL_REFCOUNTING(SMILInstanceTime)
 
@@ -150,7 +150,7 @@ class SMILInstanceTime final {
   // Hence the limited range of a uint16_t should be more than adequate.
   uint16_t mFixedEndpointRefCnt;
 
-  uint32_t mSerial;  // A serial number used by the containing class to
+  uint64_t mSerial;  // A serial number used by the containing class to
                      // specify the sort order for instance times with the
                      // same mTime.
 

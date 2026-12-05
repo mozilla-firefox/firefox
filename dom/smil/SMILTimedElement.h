@@ -578,7 +578,7 @@ class SMILTimedElement {
 
   InstanceTimeList mBeginInstances;
   InstanceTimeList mEndInstances;
-  uint32_t mInstanceSerialIndex;
+  uint64_t mInstanceSerialIndex;
 
   SMILAnimationFunction* mClient;
   UniquePtr<SMILInterval> mCurrentInterval;

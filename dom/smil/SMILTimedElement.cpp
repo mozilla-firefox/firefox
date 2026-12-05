@@ -352,6 +352,7 @@ void SMILTimedElement::AddInstanceTime(SMILInstanceTime* aInstanceTime,
     return;
   }
 
+  MOZ_RELEASE_ASSERT(mInstanceSerialIndex != UINT64_MAX);
   aInstanceTime->SetSerial(++mInstanceSerialIndex);
   InstanceTimeList& instanceList = aIsBegin ? mBeginInstances : mEndInstances;
   RefPtr<SMILInstanceTime>* inserted =
