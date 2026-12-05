@@ -16818,6 +16818,15 @@
   value: true
   mirror: always
 
+
+# When true, chunked response bodies with lines terminated by a bare LF instead
+# of CRLF, or with control characters in chunk extensions, are rejected for
+# http:// requests sent over an HTTP/1.x connection to an HTTP or HTTPS proxy.
+- name: network.http.chunked.require_crlf
+  type: RelaxedAtomicBool
+  value: true
+  mirror: always
+
 - name: network.http.happy_eyeballs_enabled
   type: RelaxedAtomicBool
   value: @IS_NIGHTLY_BUILD@
