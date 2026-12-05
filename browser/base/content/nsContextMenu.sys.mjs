@@ -138,22 +138,12 @@ export class nsContextMenu {
   #translationsLangPairPromise;
 
   /**
-   * The promise of the language pair to translate the page with when the
-   * translate-page menuitem is activated, resolving to null if no target
-   * language could be resolved.
+   * The language pair to translate the page with when the translate-page
+   * menuitem is activated, or null if no target language was resolved.
    *
-   * @type {Promise<{sourceLanguage: string, targetLanguage: string} | null>}
+   * @type {{sourceLanguage: string, targetLanguage: string} | null}
    */
-  #translatePageLangPairPromise;
-
-  /**
-   * Aborted when this menu is hidden. Menu items can check its signal to
-   * discard asynchronous work that finishes after the menu that started it
-   * has closed, since the items are reused by whichever menu opens next.
-   *
-   * @type {AbortController}
-   */
-  #menuHiddenController = new AbortController();
+  #translatePageLangPair = null;
 
   /**
    * Cancels the login lookup for this menu once the menu is gone, so that a
@@ -400,7 +390,6 @@ export class nsContextMenu {
 
     this.contentData = null;
     this.#passwordItemsAbortController?.abort();
-    this.#menuHiddenController.abort();
     this.window.InlineSpellCheckerUI.clearSuggestionsFromMenu();
     this.window.InlineSpellCheckerUI.clearDictionaryListFromMenu();
     this.window.InlineSpellCheckerUI.uninit();
@@ -2950,17 +2939,23 @@ export class nsContextMenu {
   }
 
   /**
-   * Resolves the language pair to translate the page with.
+   * Resolves the language pair to translate the page with, from the language
+   * that the page's Translations actor has already identified.
    *
-   * @param {TranslationsParent} actor
-   *        The page's Translations actor, used to identify the page's language.
-   * @param {AbortSignal} signal
-   *        Signals when context menu is closed to skip pending work.
-   * @returns {Promise<{sourceLanguage: string, targetLanguage: string} | null>}
-   *   The language pair, or null if the page's language is unsupported or the
-   *   menu closed before the pair was resolved.
+   * @returns {{sourceLanguage: string, targetLanguage: string} | null}
+   *   The language pair, or null if full-page translation is already active,
+   *   or if the page's language is unsupported or not identified yet.
    */
-  async #getTranslatePageLangPair(actor, signal) {
+  #getTranslatePageLangPair() {
+    const actor =
+      this.browser.browsingContext.currentWindowGlobal?.getExistingActor(
+        "Translations"
+      );
+
+    if (!actor || actor.languageState.requestedLanguagePair !== null) {
+      return null;
+    }
+
     if (
       lazy.TranslationsParent.isInAutomation() &&
       !lazy.TranslationsParent.isTranslationsEngineMocked()
@@ -2969,82 +2964,20 @@ export class nsContextMenu {
       return { sourceLanguage: "en", targetLanguage: "en" };
     }
 
-    const langTags = await actor.getLangTags();
+    const langTags = actor.languageState.detectedLanguages;
 
     if (!langTags?.isDocLangTagSupported) {
       return null;
     }
 
-    if (signal.aborted) {
-      return null;
-    }
-
     const targetLanguage =
-      await lazy.TranslationsParent.getTopPreferredSupportedToLang();
+      lazy.TranslationsParent.maybeGetTopPreferredSupportedToLang();
 
-    // The menu closed while the languages were resolving.
-    if (signal.aborted) {
+    if (!targetLanguage) {
       return null;
     }
 
     return { sourceLanguage: langTags.docLangTag, targetLanguage };
-  }
-
-  /**
-   * Reveals the translate-page menuitem once the page's language is
-   * known to be supported, localizing it first.
-   *
-   * The item stays hidden if full-page translation is already active, or if
-   * the menu closes before the language identification completes.
-   *
-   * @param {Element} translatePageItem
-   * @param {AbortSignal} signal
-   *        Signals when context menu is closed to abort pending reveal of menu item.
-   * @returns {Promise<{sourceLanguage: string, targetLanguage: string} | null>}
-   *   The language pair to translate the page with, or null if the item stays
-   *   hidden, or if no target language distinct from the page's language
-   *   could be resolved.
-   */
-  async #maybeRevealTranslatePageItem(translatePageItem, signal) {
-    const actor = lazy.TranslationsParent.getTranslationsActor(this.browser);
-
-    if (actor.languageState.requestedLanguagePair !== null) {
-      return null;
-    }
-
-    const resolvedLangPair = await this.#getTranslatePageLangPair(
-      actor,
-      signal
-    );
-
-    if (!resolvedLangPair) {
-      return null;
-    }
-
-    const langPair = this.#localizeTranslatePageItem(
-      translatePageItem,
-      resolvedLangPair.sourceLanguage,
-      resolvedLangPair.targetLanguage
-    );
-
-    // Ensure the label is translated before revealing the item, so that it
-    // never shows the label left over from a previous menu.
-    await this.document.l10n.translateElements([translatePageItem]);
-
-    // The menu closed while the label was translating, abort revealing item
-    // in whichever menu opened next.
-    if (signal.aborted) {
-      return null;
-    }
-
-    translatePageItem.hidden = false;
-
-    // The menu's separators were laid out while this item was still hidden,
-    // which may have collapsed the separator next to it if it is the only
-    // visible item in its group. Recompute them now that it is shown.
-    this.showHideSeparators(translatePageItem.parentNode);
-
-    return langPair;
   }
 
   /**
@@ -3056,22 +2989,20 @@ export class nsContextMenu {
    * @returns {Promise<void>}
    */
   async translatePage(event) {
-    const langPair = await this.#translatePageLangPairPromise;
-
-    if (!langPair) {
+    if (!this.#translatePageLangPair) {
       this.window.FullPageTranslationsPanel.open(event);
       return;
     }
 
     await lazy.TranslationsParent.getTranslationsActor(this.browser).translate(
-      langPair,
+      this.#translatePageLangPair,
       false // reportAsAutoTranslate
     );
   }
 
   /**
-   * Hides translate-page context menu item pessimistically and displays it once
-   * language identification resolves.
+   * Shows the translate-page menuitem if the page's language has already been
+   * identified as supported. The decision is made synchronously.
    */
   showTranslatePageItem() {
     const translatePageItem = this.document.getElementById(
@@ -3105,22 +3036,20 @@ export class nsContextMenu {
       return;
     }
 
-    const { signal } = this.#menuHiddenController;
+    const resolvedLangPair = this.#getTranslatePageLangPair();
 
-    this.#translatePageLangPairPromise = this.#maybeRevealTranslatePageItem(
-      translatePageItem,
-      signal
+    if (resolvedLangPair) {
+      this.#translatePageLangPair = this.#localizeTranslatePageItem(
+        translatePageItem,
+        resolvedLangPair.sourceLanguage,
+        resolvedLangPair.targetLanguage
+      );
+      translatePageItem.hidden = false;
+    }
+
+    this.document.dispatchEvent(
+      new this.window.CustomEvent("Translations:ContextMenuDecisionComplete")
     );
-
-    this.#translatePageLangPairPromise.catch(console.error).finally(() => {
-      if (!signal.aborted) {
-        this.document.dispatchEvent(
-          new this.window.CustomEvent(
-            "Translations:ContextMenuDecisionComplete"
-          )
-        );
-      }
-    });
   }
 
   /**

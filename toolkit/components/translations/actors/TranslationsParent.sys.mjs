@@ -3026,11 +3026,19 @@ export class TranslationsParent extends JSWindowActorParent {
   static #languagePairs = null;
 
   /**
+   * The resolved value of the cached language pairs, once they have loaded.
+   *
+   * @type {Array<NonPivotLanguagePair> | null}
+   */
+  static #resolvedLanguagePairs = null;
+
+  /**
    * Clears the cached list of language pairs, notifying observers that the
    * available language pairs have changed.
    */
   static #invalidateLanguagePairs() {
     TranslationsParent.#languagePairs = null;
+    TranslationsParent.#resolvedLanguagePairs = null;
     Services.obs.notifyObservers(null, "translations:language-pairs-changed");
   }
 
@@ -3050,7 +3058,7 @@ export class TranslationsParent extends JSWindowActorParent {
    */
   static getNonPivotLanguagePairs() {
     if (!TranslationsParent.#languagePairs) {
-      TranslationsParent.#languagePairs =
+      const languagePairsPromise =
         TranslationsParent.#getTranslationModelRecords().then(records => {
           const languagePairMap = new Map();
 
@@ -3072,8 +3080,16 @@ export class TranslationsParent extends JSWindowActorParent {
               });
             }
           }
-          return Array.from(languagePairMap.values());
+          const languagePairs = Array.from(languagePairMap.values());
+          // Only store these pairs if this is still the current fetch. If
+          // #invalidateLanguagePairs() ran while it was in progress, these
+          // pairs may be out of date.
+          if (TranslationsParent.#languagePairs === languagePairsPromise) {
+            TranslationsParent.#resolvedLanguagePairs = languagePairs;
+          }
+          return languagePairs;
         });
+      TranslationsParent.#languagePairs = languagePairsPromise;
       TranslationsParent.#languagePairs.catch(() => {
         TranslationsParent.#invalidateLanguagePairs();
       });
@@ -5018,13 +5034,50 @@ export class TranslationsParent extends JSWindowActorParent {
    *
    * @param {object} options
    * @param {string[]} [options.excludeLangTags] - BCP-47 language tags to intentionally exclude.
+   * @returns {Promise<string>}
    */
   static async getTopPreferredSupportedToLang({ excludeLangTags } = {}) {
+    const languagePairs = await TranslationsParent.getNonPivotLanguagePairs();
+    return TranslationsParent.#findTopPreferredSupportedToLang(languagePairs, {
+      excludeLangTags,
+    });
+  }
+
+  /**
+   * Retrieves the top preferred user language that is supported as a
+   * translation target, without waiting for the language pairs to load.
+   * An initial call may return null, but a subsequent call can return a language tag
+   * once they have loaded.
+   *
+   * @param {object} options
+   * @param {string[]} [options.excludeLangTags] - BCP-47 language tags to intentionally exclude.
+   * @returns {string | null} The language tag, or null if the language pairs
+   *   have not been loaded yet.
+   */
+  static maybeGetTopPreferredSupportedToLang({ excludeLangTags } = {}) {
+    const languagePairs = TranslationsParent.#resolvedLanguagePairs;
+    if (!languagePairs) {
+      return null;
+    }
+    return TranslationsParent.#findTopPreferredSupportedToLang(languagePairs, {
+      excludeLangTags,
+    });
+  }
+
+  /**
+   * Finds the top preferred user language that the given language pairs
+   * support as a translation target.
+   *
+   * @param {Array<NonPivotLanguagePair>} languagePairs
+   * @param {object} options
+   * @param {string[]} [options.excludeLangTags] - BCP-47 language tags to intentionally exclude.
+   * @returns {string}
+   */
+  static #findTopPreferredSupportedToLang(languagePairs, { excludeLangTags }) {
     const preferredLanguages = TranslationsParent.getPreferredLanguages({
       excludeLangTags,
     });
 
-    const languagePairs = await TranslationsParent.getNonPivotLanguagePairs();
     for (const langTag of preferredLanguages) {
       const compatibleLangTag =
         TranslationsParent.findCompatibleTargetLangTagSync(

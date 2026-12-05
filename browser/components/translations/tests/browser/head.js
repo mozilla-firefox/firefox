@@ -4281,6 +4281,12 @@ class FullPageTranslationsTestUtils {
 
     await closeAllOpenPanelsAndMenus();
 
+    // The menuitem is decided from the page's identified language when the
+    // menu opens, so ensure that identification has completed first.
+    await TranslationsParent.getTranslationsActor(
+      gBrowser.selectedBrowser
+    ).getLangTags();
+
     const languageDecisionPromise = BrowserTestUtils.waitForEvent(
       document,
       "Translations:ContextMenuDecisionComplete"
