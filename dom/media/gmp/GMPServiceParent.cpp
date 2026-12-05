@@ -1301,6 +1301,7 @@ static nsresult ReadFromFile(nsIFile* aPath, const nsACString& aFileName,
   PR_Seek(f, 0, PR_SEEK_SET);
 
   if (size > aMaxLength) {
+    PR_Close(f);
     return NS_ERROR_FAILURE;
   }
   aOutData.SetLength(size);
