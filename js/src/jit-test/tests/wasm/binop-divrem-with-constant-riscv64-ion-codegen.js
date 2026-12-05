@@ -693,10 +693,9 @@ const i64_rem_s = [
                srai      a0, a0, 31
                srai      t4, t0, 63
                sub       a0, a0, t4
-             ((sh1add    a0, a0, a0
-               slli      a0, a0, 32)|(li        t4, 3
-               slli      t4, t4, 32
-               mul       a0, a0, t4))
+             ((sh1add    a0, a0, a0)|(slli      t4, a0, 1
+               add       a0, t4, a0))
+               slli      a0, a0, 32
                sub       a0, t0, a0`,
     negative: `mv        t1, a0
                mv        t0, t1
@@ -794,10 +793,9 @@ const i64_rem_u = [
                add       t4, t4, t5
                mulhu     a0, t0, t4
                srli      a0, a0, 33
-             ((sh1add    a0, a0, a0
-               slli      a0, a0, 32)|(li        t4, 3
-               slli      t4, t4, 32
-               mul       a0, a0, t4))
+             ((sh1add    a0, a0, a0)|(slli      t4, a0, 1
+               add       a0, t4, a0))
+               slli      a0, a0, 32
                sub       a0, t0, a0`,
   },
 ];
