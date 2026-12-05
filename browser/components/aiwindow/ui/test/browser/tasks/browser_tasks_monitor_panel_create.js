@@ -3,10 +3,6 @@
 
 "use strict";
 
-const { MonitorAgent } = ChromeUtils.importESModule(
-  "moz-src:///browser/components/aiwindow/models/agents/MonitorAgent.sys.mjs"
-);
-
 const { SpecialMessageActions } = ChromeUtils.importESModule(
   "resource://messaging-system/lib/SpecialMessageActions.sys.mjs"
 );

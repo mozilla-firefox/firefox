@@ -52,50 +52,6 @@ async function getAichatBrowser(browser) {
 }
 
 /**
- * Helper function to set up a conversation with tool UI data
- * This simulates the LLM response containing tool UI information
- * without directly manipulating implementation details
- *
- * @param {object} aichatBrowser - The aichat browser element
- * @param {object} toolUIData - The tool UI data configuration
- */
-async function setupConversationWithToolUI(aichatBrowser, toolUIData) {
-  await SpecialPowers.spawn(aichatBrowser, [toolUIData], async data => {
-    const chatContent = await ContentTaskUtils.waitForCondition(
-      () => content.document.querySelector("ai-chat-content"),
-      "Wait for ai-chat-content element"
-    );
-
-    const chatContentJS = chatContent.wrappedJSObject || chatContent;
-    await chatContent.updateComplete;
-
-    // Simulate receiving tool UI data from the LLM
-    // This represents the state after the LLM has responded with tool information
-    const messages = [
-      {
-        role: "user",
-        body: data.userMessage,
-        ordinal: 0,
-        convId: "test-conv",
-      },
-      {
-        role: "assistant",
-        body: data.assistantMessage,
-        ordinal: 1,
-        convId: "test-conv",
-        messageId: data.messageId,
-        appliedMemories: [],
-        isLastChunk: true,
-        toolUIData: data.toolUIData,
-      },
-    ];
-
-    chatContentJS.conversationState = Cu.cloneInto(messages, content);
-    await chatContent.updateComplete;
-  });
-}
-
-/**
  * Test that ai-website-confirmation component renders correctly
  */
 add_task(async function test_website_confirmation_renders() {

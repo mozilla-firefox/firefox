@@ -3,7 +3,7 @@
 support-files = [
   "head.js",
   "!/browser/components/aiwindow/ui/test/browser/head.js",
-  "!/browser/components/aiwindow/ui/test/browser/head_smartwindow_request_response_telemetry.js",
+  "!/browser/components/aiwindow/ui/test/browser/telemetry/turn/head_request_response_telemetry.js",
 ]
 
 ["browser_chat_http.js"]

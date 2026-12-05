@@ -3,12 +3,9 @@
 
 "use strict";
 
-/* import-globals-from ../head_smartwindow_request_response_telemetry.js */
+/* import-globals-from ../telemetry/turn/head_request_response_telemetry.js */
 Services.scriptloader.loadSubScript(
-  new URL(
-    "../head_smartwindow_request_response_telemetry.js",
-    getRootDirectory(gTestPath)
-  ).href,
+  "chrome://mochitests/content/browser/browser/components/aiwindow/ui/test/browser/telemetry/turn/head_request_response_telemetry.js",
   this
 );
 

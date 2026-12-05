@@ -1,0 +1,16 @@
+# Smart Form Fill form review tests.
+[DEFAULT]
+support-files = [
+  "head.js",
+  "!/browser/components/aiwindow/ui/test/browser/head.js",
+  "!/browser/components/aiwindow/ui/test/browser/smartformfill/head.js",
+  "!/browser/components/aiwindow/ui/test/browser/smartformfill/test_smartformfill_autocomplete.html",
+]
+
+["browser_smartformfill_form_review_editing.js"]
+
+["browser_smartformfill_form_review_filling.js"]
+
+["browser_smartformfill_form_review_generation.js"]
+
+["browser_smartformfill_stored_values.js"]

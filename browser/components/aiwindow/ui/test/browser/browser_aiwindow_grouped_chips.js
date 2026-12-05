@@ -13,6 +13,8 @@
 
 "use strict";
 
+/* global ContentTaskUtils */
+
 const { PromiseTestUtils } = ChromeUtils.importESModule(
   "resource://testing-common/PromiseTestUtils.sys.mjs"
 );

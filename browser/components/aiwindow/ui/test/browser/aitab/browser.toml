@@ -6,39 +6,30 @@ prefs = [
 ]
 support-files = [
   "head.js",
-]
-skip-if = [
-  "os == 'linux' && os_version == '24.04' && arch == 'x86_64' && display == 'x11' && tsan", # Bug 2057552
+  "!/browser/components/aiwindow/ui/test/browser/head.js",
 ]
 
 ["browser_aitab_context_tab_limit.js"]
-support-files = [
-  "!/browser/components/aiwindow/ui/test/browser/head.js",
-  "!/browser/components/aiwindow/ui/test/browser/head_aitab.js",
-]
+
 ["browser_aitab_context_urls.js"]
-support-files = [
-  "!/browser/components/aiwindow/ui/test/browser/head.js",
-  "!/browser/components/aiwindow/ui/test/browser/head_aitab.js",
-]
+
 ["browser_aitab_heading_font.js"]
+
 ["browser_aitab_page_group_menu_triggers.js"]
 support-files = [
-  "!/browser/components/aiwindow/ui/test/browser/head.js",
-  "!/browser/components/aiwindow/ui/test/browser/head_aitab.js",
   "!/browser/components/aiwindow/ui/test/browser/test_context_url_page.html",
 ]
+
 ["browser_aitab_sidebar.js"]
-support-files = ["!/browser/components/aiwindow/ui/test/browser/head.js"]
+
+["browser_aitab_tab_menu_triggers.js"]
+
 ["browser_aitab_table_images.js"]
 support-files = [
-  "!/browser/components/aiwindow/ui/test/browser/test_aitab_table.mjs",
-  "!/browser/components/aiwindow/ui/test/browser/test_aitab_table_page.html",
+  "!/browser/components/aiwindow/ui/test/browser/aitab/page/test_aitab_table.mjs",
+  "!/browser/components/aiwindow/ui/test/browser/aitab/page/test_aitab_table_page.html",
 ]
-["browser_aitab_tab_menu_triggers.js"]
-support-files = [
-  "!/browser/components/aiwindow/ui/test/browser/head.js",
-  "!/browser/components/aiwindow/ui/test/browser/head_aitab.js",
-]
+
 ["browser_aitab_telemetry.js"]
+
 ["browser_aitab_thumbnail_recovery.js"]

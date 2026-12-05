@@ -1,0 +1,25 @@
+# Smart Form Fill autocomplete, metadata and form detection tests.
+[DEFAULT]
+support-files = [
+  "head.js",
+  "!/browser/components/aiwindow/ui/test/browser/head.js",
+  "test_smartformfill.html",
+  "test_smartformfill_autocomplete.html",
+  "test_smartformfill_formless_fields.html",
+  "test_smartformfill_multiple_forms.html",
+  "test_smartformfill_populated_fields.html",
+  "test_smartformfill_shadow_dom.html",
+  "test_smartformfill_supported_fields.html",
+]
+
+["browser_smartformfill_initialization.js"]
+
+["browser_smartformfill_mutations.js"]
+
+["browser_smartformfill_shadow_dom.js"]
+
+["browser_smartformfill_tab_selector.js"]
+
+["browser_smartwindow_smartformfill_autocomplete.js"]
+
+["browser_smartwindow_smartformfill_metadata_lifecycle.js"]

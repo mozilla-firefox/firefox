@@ -502,3 +502,35 @@ add_task(async function test_compact_cta_icon_forced_colors() {
     await SpecialPowers.popPrefEnv();
   }
 });
+
+/**
+ * Select the first search engine from the smartbar CTA "Search with…" submenu.
+ *
+ * @param {MozBrowser} browser - The browser element
+ */
+async function selectSmartbarSearchEngine(browser) {
+  const inputCta = BrowserTestUtils.querySelectorDeep(
+    browser.contentDocument,
+    "input-cta"
+  );
+  const mozButton = BrowserTestUtils.querySelectorDeep(inputCta, "moz-button");
+
+  const chevronButton = await TestUtils.waitForCondition(() =>
+    mozButton.shadowRoot.querySelector("#chevron-button")
+  );
+  const [mainPanel, searchSubpanel] =
+    inputCta.shadowRoot.querySelectorAll("panel-list");
+
+  const mainShown = BrowserTestUtils.waitForEvent(mainPanel, "shown");
+  chevronButton.click();
+  await mainShown;
+
+  const subpanelShown = BrowserTestUtils.waitForEvent(searchSubpanel, "shown");
+  mainPanel.querySelector('panel-item[icon="search-with"]').click();
+  await subpanelShown;
+
+  const engineItem = await TestUtils.waitForCondition(() =>
+    searchSubpanel.querySelector('panel-item[icon="engine"]')
+  );
+  engineItem.click();
+}

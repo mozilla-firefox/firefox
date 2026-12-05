@@ -3,12 +3,6 @@
 
 "use strict";
 
-/* import-globals-from ../head_monitor_chat.js */
-Services.scriptloader.loadSubScript(
-  new URL("../head_monitor_chat.js", getRootDirectory(gTestPath)).href,
-  this
-);
-
 add_setup(setupMonitorButton);
 
 describe("Watch task confirmation in chat", () => {
