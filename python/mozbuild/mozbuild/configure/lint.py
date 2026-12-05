@@ -5,7 +5,7 @@
 import inspect
 import re
 import types
-from collections import deque
+from collections import defaultdict, deque
 from dis import Bytecode
 from functools import cache, wraps
 from io import StringIO
@@ -501,13 +501,16 @@ class LintSandbox(ConfigureSandbox):
         builtin_names = glob["__builtins__"]
         code = func.__code__
 
-        imports = set()
+        split_imports_set = set()
+        imports_set = set()
         for _from, _import, _as in self._imports.get(func, ()):
             if _as:
-                imports.add(_as)
+                split_imports_set.add(_as)
+                imports_set.add(_as)
             else:
                 what = _import.split(".")[0]
-                imports.add(what)
+                imports_set.add(_import)
+                split_imports_set.add(what)
             if _from == "__builtin__" and _import in builtin_names:
                 e = NameError(f"builtin '{_import}' doesn't need to be imported")
                 self._raise_from(e, func)
@@ -523,7 +526,7 @@ class LintSandbox(ConfigureSandbox):
                 if (
                     instr.opname == "LOAD_GLOBAL"
                     and instr.argval not in glob
-                    and instr.argval not in imports
+                    and instr.argval not in split_imports_set
                     and instr.argval not in builtin_names
                     and instr.argval
                     not in current_code.co_varnames[: current_code.co_argcount]
@@ -555,4 +558,45 @@ class LintSandbox(ConfigureSandbox):
                 )
             )
 
+        # Map each top-level import name to its full dotted path for usage detection.
+        paths_map = defaultdict(list)
+        for import_name in imports_set:
+            paths_map[import_name.split(".")[0]].append(import_name.split("."))
+
+        used_imports = self._find_used_imports(code, paths_map)
+
+        for _from, _import, _as in self._imports.get(func, ()):
+            import_name = _as or _import
+            if import_name not in used_imports:
+                e = NameError(f"imported name '{import_name}' is not used")
+                self._raise_from(e, func)
+
         return wrapped
+
+    @staticmethod
+    def _find_used_imports(code, paths_map):
+        used = set()
+        instructions = list(Bytecode(code))
+        for i, instr in enumerate(instructions):
+            if instr.opname == "LOAD_GLOBAL" and instr.argval in paths_map:
+                for paths in paths_map[instr.argval]:
+                    if len(paths) == 1:
+                        used.add(paths[0])
+                    else:
+                        needed_len = len(paths) - 1
+                        tail_instrs = instructions[i + 1 :][:needed_len]
+                        if len(tail_instrs) == needed_len:
+                            for path, instr in zip(paths[1:], tail_instrs):
+                                if not (
+                                    instr.opname == "LOAD_ATTR" and instr.argval == path
+                                ):
+                                    break
+                            else:
+                                used.add(".".join(paths))
+
+        for const in code.co_consts:
+            # Recursively check nested code objects (lambdas, nested functions, etc)
+            if isinstance(const, types.CodeType):
+                used |= LintSandbox._find_used_imports(const, paths_map)
+
+        return used
