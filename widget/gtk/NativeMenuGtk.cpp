@@ -716,6 +716,126 @@ static void UpdateEnabled(DbusmenuMenuitem* aItem, const nsIContent* aContent) {
                                       !disabled);
 }
 
+// The icon of a DbusmenuMenuitem.
+class DBusMenuItemIcon final : public IconLoader::Listener {
+  static constexpr int32_t kSize = 32;
+
+ public:
+  explicit DBusMenuItemIcon(DbusmenuMenuitem* aItem) : mItem(aItem) {}
+
+  ~DBusMenuItemIcon() {
+    if (mLoader) {
+      mLoader->Destroy();
+    }
+  }
+
+  void Update(dom::Element& aElement) {
+    NativeMenuIcon icon = NativeMenu::GetIcon(aElement);
+    if (mURI == icon.mURI) {
+      return;
+    }
+    bool eq = false;
+    if (mURI && icon.mURI && NS_SUCCEEDED(mURI->Equals(icon.mURI, &eq)) && eq) {
+      return;
+    }
+    mURI = icon.mURI;
+    if (mLoader) {
+      mLoader->Destroy();
+      mLoader = nullptr;
+    }
+    if (!icon) {
+      dbusmenu_menuitem_property_remove(mItem,
+                                        DBUSMENU_MENUITEM_PROP_ICON_DATA);
+      return;
+    }
+    mStyle = std::move(icon.mStyle);
+    mPresContext = aElement.OwnerDoc()->GetPresContext();
+    mLoader = new IconLoader(this);
+    if (NS_FAILED(mLoader->LoadIcon(mURI, &aElement))) {
+      mLoader->Destroy();
+      mLoader = nullptr;
+      mStyle = nullptr;
+      mPresContext = nullptr;
+      dbusmenu_menuitem_property_remove(mItem,
+                                        DBUSMENU_MENUITEM_PROP_ICON_DATA);
+    }
+  }
+
+  nsresult OnComplete(imgIContainer* aImage) override {
+    RefPtr<GdkPixbuf> pixbuf = ToPixbuf(aImage);
+    mStyle = nullptr;
+    mPresContext = nullptr;
+    if (pixbuf) {
+      dbusmenu_menuitem_property_set_image(
+          mItem, DBUSMENU_MENUITEM_PROP_ICON_DATA, pixbuf);
+    } else {
+      dbusmenu_menuitem_property_remove(mItem,
+                                        DBUSMENU_MENUITEM_PROP_ICON_DATA);
+    }
+    RefPtr<IconLoader> loader = std::move(mLoader);
+    loader->Destroy();
+    return NS_OK;
+  }
+
+ private:
+  already_AddRefed<GdkPixbuf> ToPixbuf(imgIContainer* aImage) {
+    const nsIntSize size(kSize, kSize);
+    RefPtr<nsPresContext> presContext = mPresContext.get();
+    if (aImage->GetType() != imgIContainer::TYPE_VECTOR || !presContext ||
+        !mStyle) {
+      // GetFrameAtSize() returns the frame of a raster image at another size
+      // when the image has none at the requested size.
+      return FitIntoIconSize(
+          nsImageToPixbuf::ImageToPixbuf(aImage, Some(size)));
+    }
+    RefPtr<gfx::DrawTarget> drawTarget =
+        gfxPlatform::GetPlatform()->CreateOffscreenContentDrawTarget(
+            size, gfx::SurfaceFormat::B8G8R8A8);
+    if (!drawTarget || !drawTarget->IsValid()) {
+      return nullptr;
+    }
+    gfxContext context(drawTarget);
+    SVGImageContext svgContext;
+    SVGImageContext::MaybeStoreContextPaint(svgContext, *presContext, *mStyle,
+                                            aImage);
+    if (aImage->Draw(
+            &context, size, image::ImageRegion::Create(size),
+            imgIContainer::FRAME_CURRENT, gfx::SamplingFilter::POINT,
+            svgContext,
+            imgIContainer::FLAG_SYNC_DECODE | imgIContainer::FLAG_ASYNC_NOTIFY,
+            1.0) != image::ImgDrawResult::SUCCESS) {
+      return nullptr;
+    }
+    RefPtr<gfx::SourceSurface> surface = drawTarget->Snapshot();
+    return nsImageToPixbuf::SourceSurfaceToPixbuf(surface, size.width,
+                                                  size.height);
+  }
+
+  static already_AddRefed<GdkPixbuf> FitIntoIconSize(
+      RefPtr<GdkPixbuf> aPixbuf) {
+    if (!aPixbuf) {
+      return nullptr;
+    }
+    const int width = gdk_pixbuf_get_width(aPixbuf);
+    const int height = gdk_pixbuf_get_height(aPixbuf);
+    const int largest = std::max(width, height);
+    if (largest <= kSize) {
+      return aPixbuf.forget();
+    }
+    return dont_AddRef(gdk_pixbuf_scale_simple(
+        aPixbuf, std::max(1, width * kSize / largest),
+        std::max(1, height * kSize / largest), GDK_INTERP_BILINEAR));
+  }
+
+  DbusmenuMenuitem* const mItem;
+  RefPtr<IconLoader> mLoader;
+  // The style and the document of the icon being loaded, for context paint.
+  RefPtr<const ComputedStyle> mStyle;
+  WeakPtr<nsPresContext> mPresContext;
+  // The URL of the icon loaded last, if any.
+  nsCOMPtr<nsIURI> mURI;
+};
+
 enum class DBusItemKind : uint8_t {
   MenuItem = 1,
   Separator,
@@ -762,6 +882,19 @@ static void ForgetElements(DbusmenuMenuitem* aItem) {
   for (GList* l = dbusmenu_menuitem_get_children(aItem); l; l = l->next) {
     ForgetElements(static_cast<DbusmenuMenuitem*>(l->data));
   }
+}
+
+// The DBusMenuItemIcon of an item, which the item owns.
+static DBusMenuItemIcon* Icon(DbusmenuMenuitem* aItem) {
+  return static_cast<DBusMenuItemIcon*>(
+      g_object_get_data(G_OBJECT(aItem), "moz-menu-item-icon"));
+}
+
+static void SetIcon(DbusmenuMenuitem* aItem,
+                    UniquePtr<DBusMenuItemIcon> aIcon) {
+  g_object_set_data_full(
+      G_OBJECT(aItem), "moz-menu-item-icon", aIcon.release(),
+      [](gpointer aData) { delete static_cast<DBusMenuItemIcon*>(aData); });
 }
 
 }  // namespace Props
@@ -851,159 +984,6 @@ static DbusmenuMenuitem* GetOrCreateChild(
   dbusmenu_menuitem_child_add_position(aParent, item, aPosition);
   return aChildren.InsertElementAt(aPosition, std::move(item))->get();
 }
-
-// The size of the icons of menu items, twice the 16 pixels at which menus show
-// them, so that they stay sharp on screens with a scale of up to 2. Clients
-// scale larger icons down to the size they show.
-static constexpr int32_t kDBusMenuIconSize = 32;
-
-// The icon of a DbusmenuMenuitem, see NativeMenu::GetIcon, which it owns. The
-// icon is loaded whenever the URL of the item's icon changes, and set as the
-// icon data of the item once it is loaded.
-class DBusMenuItemIcon final : public IconLoader::Listener {
- public:
-  explicit DBusMenuItemIcon(DbusmenuMenuitem* aItem) : mItem(aItem) {}
-
-  ~DBusMenuItemIcon() {
-    if (mLoader) {
-      mLoader->Destroy();
-    }
-  }
-
-  void Update(dom::Element& aElement) {
-    NativeMenuIcon icon = NativeMenu::GetIcon(aElement);
-    nsAutoCString spec;
-    if (icon) {
-      icon.mURI->GetSpec(spec);
-    }
-    if (spec == mSpec) {
-      return;
-    }
-    mSpec = spec;
-    if (mLoader) {
-      mLoader->Destroy();
-      mLoader = nullptr;
-    }
-    if (!icon) {
-      dbusmenu_menuitem_property_remove(mItem,
-                                        DBUSMENU_MENUITEM_PROP_ICON_DATA);
-      return;
-    }
-    mStyle = std::move(icon.mStyle);
-    mPresContext = aElement.OwnerDoc()->GetPresContext();
-    mLoader = new IconLoader(this);
-    if (NS_FAILED(mLoader->LoadIcon(icon.mURI, &aElement))) {
-      mLoader->Destroy();
-      mLoader = nullptr;
-      mStyle = nullptr;
-      mPresContext = nullptr;
-      dbusmenu_menuitem_property_remove(mItem,
-                                        DBUSMENU_MENUITEM_PROP_ICON_DATA);
-    }
-  }
-
-  nsresult OnComplete(imgIContainer* aImage) override {
-    RefPtr<GdkPixbuf> pixbuf = ToPixbuf(aImage);
-    mStyle = nullptr;
-    mPresContext = nullptr;
-    if (pixbuf) {
-      dbusmenu_menuitem_property_set_image(
-          mItem, DBUSMENU_MENUITEM_PROP_ICON_DATA, pixbuf);
-    } else {
-      dbusmenu_menuitem_property_remove(mItem,
-                                        DBUSMENU_MENUITEM_PROP_ICON_DATA);
-    }
-    RefPtr<IconLoader> loader = std::move(mLoader);
-    loader->Destroy();
-    return NS_OK;
-  }
-
- private:
-  // Returns aImage at kDBusMenuIconSize, or a raster image which is smaller at
-  // its own size, see FitIntoIconSize(). A vector image is drawn with the
-  // context paint of the menu item's style, as the menus in the window draw it,
-  // so that an icon which uses context-fill or context-stroke has the colors of
-  // the menu item and not its fallback colors.
-  already_AddRefed<GdkPixbuf> ToPixbuf(imgIContainer* aImage) {
-    const nsIntSize size(kDBusMenuIconSize, kDBusMenuIconSize);
-    RefPtr<nsPresContext> presContext = mPresContext.get();
-    if (aImage->GetType() != imgIContainer::TYPE_VECTOR || !presContext ||
-        !mStyle) {
-      // GetFrameAtSize() returns the frame of a raster image at another size
-      // when the image has none at the requested size.
-      return FitIntoIconSize(
-          nsImageToPixbuf::ImageToPixbuf(aImage, Some(size)));
-    }
-    RefPtr<gfx::DrawTarget> drawTarget =
-        gfxPlatform::GetPlatform()->CreateOffscreenContentDrawTarget(
-            size, gfx::SurfaceFormat::B8G8R8A8);
-    if (!drawTarget || !drawTarget->IsValid()) {
-      return nullptr;
-    }
-    gfxContext context(drawTarget);
-    SVGImageContext svgContext;
-    SVGImageContext::MaybeStoreContextPaint(svgContext, *presContext, *mStyle,
-                                            aImage);
-    if (aImage->Draw(
-            &context, size, image::ImageRegion::Create(size),
-            imgIContainer::FRAME_CURRENT, gfx::SamplingFilter::POINT,
-            svgContext,
-            imgIContainer::FLAG_SYNC_DECODE | imgIContainer::FLAG_ASYNC_NOTIFY,
-            1.0) != image::ImgDrawResult::SUCCESS) {
-      return nullptr;
-    }
-    RefPtr<gfx::SourceSurface> surface = drawTarget->Snapshot();
-    return nsImageToPixbuf::SourceSurfaceToPixbuf(surface, size.width,
-                                                  size.height);
-  }
-
-  // Returns aPixbuf scaled down to fit into kDBusMenuIconSize, with its aspect
-  // ratio, or aPixbuf itself when it fits already. A smaller image keeps its
-  // size, since scaling it up adds no detail, and the host scales it to the
-  // size at which it shows it anyway.
-  static already_AddRefed<GdkPixbuf> FitIntoIconSize(
-      RefPtr<GdkPixbuf> aPixbuf) {
-    if (!aPixbuf) {
-      return nullptr;
-    }
-    const int width = gdk_pixbuf_get_width(aPixbuf);
-    const int height = gdk_pixbuf_get_height(aPixbuf);
-    const int largest = std::max(width, height);
-    if (largest <= kDBusMenuIconSize) {
-      return aPixbuf.forget();
-    }
-    return dont_AddRef(gdk_pixbuf_scale_simple(
-        aPixbuf, std::max(1, width * kDBusMenuIconSize / largest),
-        std::max(1, height * kDBusMenuIconSize / largest),
-        GDK_INTERP_BILINEAR));
-  }
-
-  DbusmenuMenuitem* const mItem;
-  RefPtr<IconLoader> mLoader;
-  // The style and the document of the icon which is being loaded, for its
-  // context paint.
-  RefPtr<const ComputedStyle> mStyle;
-  WeakPtr<nsPresContext> mPresContext;
-  // The URL of the icon loaded last, empty for an item without an icon.
-  nsCString mSpec;
-};
-
-namespace Props {
-
-// The DBusMenuItemIcon of an item, which the item owns.
-static DBusMenuItemIcon* Icon(DbusmenuMenuitem* aItem) {
-  return static_cast<DBusMenuItemIcon*>(
-      g_object_get_data(G_OBJECT(aItem), "moz-menu-item-icon"));
-}
-
-static void SetIcon(DbusmenuMenuitem* aItem,
-                    UniquePtr<DBusMenuItemIcon> aIcon) {
-  g_object_set_data_full(
-      G_OBJECT(aItem), "moz-menu-item-icon", aIcon.release(),
-      [](gpointer aData) { delete static_cast<DBusMenuItemIcon*>(aData); });
-}
-
-}  // namespace Props
 
 // Gives aItem the icon of aElement, see NativeMenu::GetIcon().
 static void UpdateIcon(DbusmenuMenuitem* aItem, dom::Element& aElement) {
