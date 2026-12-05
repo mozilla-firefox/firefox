@@ -25,7 +25,12 @@
   --urlbarview-margin-inline: calc(-1 * var(--urlbarview-row-gutter));
   --urlbarview-row-border-radius: var(--urlbarview-border-radius);
 
-  --urlbarview-row-padding-inline: var(--urlbar-icon-padding);
+  /* Centers the row icons on the search mode switcher icon.
+     The calculation is: the switcher icon's start edge +
+     (switcher icon width - row icon column width) / 2. */
+  --urlbarview-row-padding-inline: calc(
+    var(--urlbar-input-container-padding) + var(--border-width) + var(--space-small) + (var(--icon-size) - var(--urlbarview-row-icon-column-width)) / 2
+  );
   --urlbarview-row-inner-min-height: calc(var(--urlbarview-row-min-height) - var(--urlbarview-row-padding-block) * 2);
 
   --urlbarview-padding: calc(var(--space-large) - var(--urlbarview-row-gutter));
@@ -54,7 +59,12 @@
   --urlbarview-favicon-mask-size: var(--size-item-medium);
   --urlbarview-favicon-mask-position: calc((var(--urlbarview-favicon-size) - var(--urlbarview-favicon-mask-size)) / 2);
 
+  &[uidensity="compact"] {
+    --urlbarview-row-padding-inline: var(--urlbar-icon-padding);
+  }
+
   @media not -moz-pref("browser.urlbar.uiImprovements2098337.featureGate") {
+    --urlbarview-row-padding-inline: var(--urlbar-icon-padding);
     --urlbarview-favicon-size: var(--icon-size);
     --urlbarview-row-icon-column-width: var(--urlbarview-rich-search-suggestion-icon-size);
   }
