@@ -5,6 +5,7 @@
 import inspect
 import re
 import types
+from collections import deque
 from dis import Bytecode
 from functools import cache, wraps
 from io import StringIO
@@ -497,6 +498,9 @@ class LintSandbox(ConfigureSandbox):
     def _prepare_function(self, func, update_globals=None):
         wrapped = super()._prepare_function(func, update_globals)
         _, glob = self.unwrap(wrapped)
+        builtin_names = glob["__builtins__"]
+        code = func.__code__
+
         imports = set()
         for _from, _import, _as in self._imports.get(func, ()):
             if _as:
@@ -504,27 +508,51 @@ class LintSandbox(ConfigureSandbox):
             else:
                 what = _import.split(".")[0]
                 imports.add(what)
-            if _from == "__builtin__" and _import in glob["__builtins__"]:
+            if _from == "__builtin__" and _import in builtin_names:
                 e = NameError(f"builtin '{_import}' doesn't need to be imported")
                 self._raise_from(e, func)
-        for instr in Bytecode(func):
-            code = func.__code__
-            if (
-                instr.opname == "LOAD_GLOBAL"
-                and instr.argval not in glob
-                and instr.argval not in imports
-                and instr.argval not in glob["__builtins__"]
-                and instr.argval not in code.co_varnames[: code.co_argcount]
-            ):
-                # Raise the same kind of error as what would happen during
-                # execution.
-                e = NameError(f"global name '{instr.argval}' is not defined")
-                # python 3.13 changed .starts_line to be a bool and moved the
-                # line number itself to .line_number.
-                line_number = getattr(instr, "line_number", instr.starts_line)
-                if line_number is None:
-                    self._raise_from(e, func)
-                else:
-                    self._raise_from(e, func, line_number - code.co_firstlineno)
+
+        codes = deque([code])
+        while True:
+            try:
+                current_code = codes.popleft()
+            except IndexError:
+                break
+
+            for instr in Bytecode(current_code):
+                if (
+                    instr.opname == "LOAD_GLOBAL"
+                    and instr.argval not in glob
+                    and instr.argval not in imports
+                    and instr.argval not in builtin_names
+                    and instr.argval
+                    not in current_code.co_varnames[: current_code.co_argcount]
+                ):
+                    # Raise the same kind of error as what would happen during
+                    # execution.
+                    e = NameError(f"global name '{instr.argval}' is not defined")
+                    # python 3.13 changed .starts_line to be a bool and moved the
+                    # line number itself to .line_number.
+                    line_number = getattr(instr, "line_number", instr.starts_line)
+                    if line_number is None:
+                        self._raise_from(e, func)
+                    else:
+                        self._raise_from(e, func, line_number - code.co_firstlineno)
+
+            codes.extend(
+                c
+                for c in current_code.co_consts
+                # Recurse into anonymous code objects (names starting with "<")
+                # because they can't have @imports so they won't cause
+                # false positives like flagging __sandbox__ as undefined.
+                if isinstance(c, types.CodeType)
+                and (
+                    c.co_name.startswith("<")
+                    # Named nested functions in templates may have @imports not in
+                    # our `imports` set. In depends (which pass update_globals=None),
+                    # nested functions can't have @imports so we check them too.
+                    or update_globals is None
+                )
+            )
 
         return wrapped

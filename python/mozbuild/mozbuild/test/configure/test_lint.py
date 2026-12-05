@@ -782,6 +782,22 @@ class TestLint(unittest.TestCase):
                 ["IN_COMMENT", "IN_CONFIGURE", "IN_CPP", "IN_DEFINE", "IN_PYTHON"],
             )
 
+    def test_nested_undefined_global(self):
+        with self.assertRaisesFromLine(NameError, 6) as e:
+            with self.moz_configure(
+                """
+                option(env='FOO', help='Foo')
+                @depends('FOO')
+                def foo(value):
+                    def inner(value):
+                        return unknown
+                    return inner(value)
+            """
+            ):
+                self.lint_test()
+
+        self.assertEqual(str(e.exception), "global name 'unknown' is not defined")
+
 
 if __name__ == "__main__":
     main()
