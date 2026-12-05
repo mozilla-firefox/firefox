@@ -680,8 +680,9 @@ nsresult nsDocumentViewer::InitPresentationStuff(bool aDoInitialReflow) {
   }
 
   if (aDoInitialReflow && mDocument) {
-    nsCOMPtr<Document> document = mDocument;
-    document->ScrollToRef();
+    nsContentUtils::AddScriptRunner(NewRunnableMethod(
+        "nsDocumentViewer::InitPresentationStuff::ScrollToRef", mDocument,
+        &Document::ScrollToRef));
   }
 
   return NS_OK;
