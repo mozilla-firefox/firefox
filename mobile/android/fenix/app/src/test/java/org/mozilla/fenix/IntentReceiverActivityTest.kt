@@ -374,7 +374,9 @@ class IntentReceiverActivityTest {
         val snapshot = SyncAuth.pairingLinkOpened.testGetValue()
 
         assertEquals(1, snapshot?.size)
-        assertEquals("false", snapshot?.single()?.extra?.get("campaign_attributed"))
+        val event = snapshot?.single()
+        assertEquals("false", event?.extra?.get("campaign_attributed"))
+        assertEquals("intent", event?.extra?.get("entrypoint"))
     }
 
     @Test

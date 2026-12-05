@@ -26,6 +26,7 @@ import org.mozilla.fenix.GleanMetrics.SyncAuth
 import org.mozilla.fenix.HomeActivity.Companion.PRIVATE_BROWSING_MODE
 import org.mozilla.fenix.components.FxaServer
 import org.mozilla.fenix.components.IntentProcessorType
+import org.mozilla.fenix.components.PairingLinkEntrypoint
 import org.mozilla.fenix.components.accounts.createPairingAuthCustomTabIntent
 import org.mozilla.fenix.components.accounts.isFxaPairingLink
 import org.mozilla.fenix.components.getType
@@ -126,7 +127,8 @@ class IntentReceiverActivity : Activity() {
         if (hasCompletedOnboarding()) {
             SyncAuth.pairingLinkOpened.record(
                 SyncAuth.PairingLinkOpenedExtra(
-                    campaignAttributed = components.settings.isUserPairingCampaignAttributed
+                    campaignAttributed = components.settings.isUserPairingCampaignAttributed,
+                    entrypoint = PairingLinkEntrypoint.INTENT.telemetryId,
                 )
             )
             launchAuthCustomTab(data)
