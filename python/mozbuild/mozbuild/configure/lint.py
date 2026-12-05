@@ -167,11 +167,14 @@ class LintSandbox(ConfigureSandbox):
         used_args = set()
 
         for instr in Bytecode(func):
-            if instr.opname == "LOAD_FAST_LOAD_FAST":
+            if instr.opname in (
+                "LOAD_FAST_LOAD_FAST",
+                "LOAD_FAST_BORROW_LOAD_FAST_BORROW",
+            ):
                 for argval in instr.argval:
                     if argval in all_args:
                         used_args.add(argval)
-            elif instr.opname in ("LOAD_FAST", "LOAD_CLOSURE"):
+            elif instr.opname in ("LOAD_FAST", "LOAD_FAST_BORROW", "LOAD_CLOSURE"):
                 if instr.argval in all_args:
                     used_args.add(instr.argval)
 
