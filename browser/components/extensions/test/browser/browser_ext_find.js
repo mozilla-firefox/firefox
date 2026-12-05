@@ -462,3 +462,46 @@ add_task(async function testIncognitoFindAllowed() {
   await extension.unload();
   await BrowserTestUtils.closeWindow(privateWin);
 });
+
+add_task(async function testFindAccessRestrictions() {
+  await SpecialPowers.pushPrefEnv({
+    set: [["extensions.webextensions.restrictedDomains", "example.org"]],
+  });
+
+  // Creates frame: example.com > example.org (restricted) > example.com
+  const tab = await BrowserTestUtils.openNewForegroundTab(
+    gBrowser,
+    "https://example.com/browser/browser/components/extensions/test/browser/file_find_frames_cross_origin.html"
+  );
+  const extension = ExtensionTestUtils.loadExtension({
+    manifest: { permissions: ["find"] },
+    async background() {
+      let data = await browser.find.find("findneedle");
+      browser.test.assertEq(
+        2,
+        data.count,
+        "Found result from top-level and grandchild, skipping restricted frame"
+      );
+
+      // The above check does not prove that we skipped the restricted frame
+      // specifically, so also double-check with frame-specific terms:
+      data = await browser.find.find("restrictedframehere");
+      browser.test.assertEq(0, data.count, "Cannot find in restricted frame");
+
+      data = await browser.find.find("grandchildhere");
+      browser.test.assertEq(
+        1,
+        data.count,
+        "Found result in frame nested in restricted frame"
+      );
+
+      browser.test.sendMessage("done");
+    },
+  });
+
+  await extension.startup();
+  await extension.awaitMessage("done");
+  await extension.unload();
+  BrowserTestUtils.removeTab(tab);
+  await SpecialPowers.popPrefEnv();
+});

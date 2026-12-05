@@ -11,7 +11,6 @@ prefs = [
 support-files = [
   "head.js",
   "head_webNavigation.js",
-  "file_find_frames.html",
   "file_dummy.html",
   "webNav_createdTarget.html",
   "webNav_createdTargetSource.html",
@@ -57,6 +56,12 @@ skip-if = [
 ["browser_ext_commands_update.js"]
 
 ["browser_ext_find.js"]
+support-files = [
+  "file_find_frames.html",
+  "file_find_frames_cross_origin.html",
+  "file_find_frames_needle.html",
+  "file_find_frames_grandchild.html",
+]
 https_first_disabled = true
 
 ["browser_ext_getViews.js"]
