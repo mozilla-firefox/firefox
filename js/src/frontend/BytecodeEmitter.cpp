@@ -9418,10 +9418,28 @@ bool BytecodeEmitter::emitTreeForCondition(ParseNode* cond, JSOp jumpOp,
                                            JumpList* jumps) {
   MOZ_ASSERT(jumpOp == JSOp::JumpIfFalse || jumpOp == JSOp::JumpIfTrue);
 
-  // Emit `!x` as `x` with an inverted |jumpOp|.
-  while (cond->isKind(ParseNodeKind::NotExpr)) {
-    cond = cond->as<UnaryNode>().kid();
-    jumpOp = jumpOp == JSOp::JumpIfFalse ? JSOp::JumpIfTrue : JSOp::JumpIfFalse;
+  while (true) {
+    // Emit `!x` as `x` with an inverted |jumpOp|.
+    if (cond->isKind(ParseNodeKind::NotExpr)) {
+      cond = cond->as<UnaryNode>().kid();
+      jumpOp =
+          jumpOp == JSOp::JumpIfFalse ? JSOp::JumpIfTrue : JSOp::JumpIfFalse;
+      continue;
+    }
+    // Emit `x, y` as `x` for its side effects followed by `y` as the condition.
+    // This is a common pattern in minified code.
+    if (cond->isKind(ParseNodeKind::CommaExpr)) {
+      ListNode* operands = &cond->as<ListNode>();
+      if (!emitSequenceExprUnusedOperands(operands)) {
+        return false;
+      }
+      cond = operands->last();
+      if (!updateSourceCoordNotes(cond->pn_pos.begin)) {
+        return false;
+      }
+      continue;
+    }
+    break;
   }
 
   if (cond->isKind(ParseNodeKind::AndExpr) ||
@@ -9529,7 +9547,7 @@ bool BytecodeEmitter::emitShortCircuit(ListNode* node, ValueUsage valueUsage) {
   return true;
 }
 
-bool BytecodeEmitter::emitSequenceExpr(ListNode* node, ValueUsage valueUsage) {
+bool BytecodeEmitter::emitSequenceExprUnusedOperands(ListNode* node) {
   for (ParseNode* child : node->contentsTo(node->last())) {
     if (!updateSourceCoordNotes(child->pn_pos.begin)) {
       return false;
@@ -9541,7 +9559,13 @@ bool BytecodeEmitter::emitSequenceExpr(ListNode* node, ValueUsage valueUsage) {
       return false;
     }
   }
+  return true;
+}
 
+bool BytecodeEmitter::emitSequenceExpr(ListNode* node, ValueUsage valueUsage) {
+  if (!emitSequenceExprUnusedOperands(node)) {
+    return false;
+  }
   ParseNode* child = node->last();
   if (!updateSourceCoordNotes(child->pn_pos.begin)) {
     return false;
