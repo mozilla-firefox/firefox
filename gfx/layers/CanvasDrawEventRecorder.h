@@ -80,8 +80,8 @@ class CanvasDrawEventRecorder final : public gfx::DrawEventRecorderPrivate,
     virtual bool AddBuffer(ipc::ReadOnlySharedMemoryHandle&& aBufferHandle) = 0;
 
     /**
-     * @returns true if the reader of the CanvasEventRingBuffer has permanently
-     *          stopped processing, otherwise returns false.
+     * @returns true if the canvas actor exists and either IPC can no longer
+     *          be sent or application shutdown is impending.
      */
     virtual bool ReaderClosed() = 0;
 
@@ -123,11 +123,11 @@ class CanvasDrawEventRecorder final : public gfx::DrawEventRecorderPrivate,
   int64_t CreateCheckpoint();
 
   /**
-   * Waits until the given checkpoint has been read by the translator.
+   * Wait for the translator's processed event count to reach aCheckpoint.
    *
-   * @params aCheckpoint the checkpoint to wait for
-   * @returns true if the checkpoint was reached, false if the reader is closed
-   *          or we timeout.
+   * @param aCheckpoint the processed event count to wait for
+   * @returns true if the count was reached, false if the reader closes or
+   *          fails while waiting
    */
   bool WaitForCheckpoint(int64_t aCheckpoint);
 
