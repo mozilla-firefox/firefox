@@ -88,6 +88,7 @@ function isNestedTooDeeply(block) {
 
 /**
  * Keeps repeats and conflicts so callers can pick the ones that matter.
+ * StructuredMetadataReader has the tools to read the result.
  *
  * @param {Document} document
  * @returns {StructuredMetadata}
