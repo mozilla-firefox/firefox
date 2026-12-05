@@ -8,6 +8,7 @@ import { createStore, combineReducers } from "redux";
 import { INITIAL_STATE, reducers } from "common/Reducers.sys.mjs";
 import { actionTypes as at } from "common/Actions.mjs";
 import { FramedWidgetCard } from "content-src/components/Widgets/FramedWidgetCard";
+import { FRAMED_WIDGET_LOAD_TIMEOUT_MS } from "content-src/components/Widgets/useFramedWidgetMessages";
 
 const ENTRY = {
   id: "tallyWidget",
@@ -505,6 +506,37 @@ describe("<FramedWidgetCard>", () => {
         });
       });
 
+    describe("the load deadline", () => {
+      beforeEach(() => {
+        jest.useFakeTimers();
+      });
+
+      afterEach(() => {
+        jest.useRealTimers();
+      });
+
+      it("keeps the load deadline when a choice changes while loading", () => {
+        const { card, store } = renderCard({ menu: MENU });
+        const replace = jest.fn();
+        card.frame = { contentWindow: { location: { replace } } };
+        card.reportError = jest.fn();
+        expect(card).toHaveAttribute("loading");
+
+        act(() => jest.advanceTimersByTime(FRAMED_WIDGET_LOAD_TIMEOUT_MS / 2));
+        setView(store, "week");
+        expect(replace).toHaveBeenLastCalledWith(
+          "moz-extension://uuid/widget.html#view=week"
+        );
+        expect(card).toHaveAttribute("loading");
+        expect(card.reportError).not.toHaveBeenCalled();
+
+        act(() => jest.advanceTimersByTime(FRAMED_WIDGET_LOAD_TIMEOUT_MS / 2));
+
+        expect(card.reportError).toHaveBeenCalledTimes(1);
+        expect(card.reportError).toHaveBeenCalledWith("load_timeout");
+      });
+    });
+
     it("passes a later choice with location.replace() instead of a new URL", () => {
       const { card, store } = renderCard({ menu: MENU });
       const replace = jest.fn();
@@ -523,6 +555,25 @@ describe("<FramedWidgetCard>", () => {
       expect(replace).toHaveBeenLastCalledWith(
         "moz-extension://uuid/widget.html#view=day"
       );
+    });
+
+    it("keeps the cover off when a choice changes after ready", () => {
+      const { card, store } = renderCard({ menu: MENU });
+      const replace = jest.fn();
+      card.frame = { contentWindow: { location: { replace } } };
+      expect(card).toHaveAttribute("loading");
+
+      act(() => {
+        card.dispatchEvent(new CustomEvent("widget-ready"));
+      });
+      expect(card).not.toHaveAttribute("loading");
+
+      setView(store, "week");
+
+      expect(replace).toHaveBeenLastCalledWith(
+        "moz-extension://uuid/widget.html#view=week"
+      );
+      expect(card).not.toHaveAttribute("loading");
     });
 
     it("keeps the error when only a choice changes", () => {

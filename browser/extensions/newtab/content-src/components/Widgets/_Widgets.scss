@@ -603,4 +603,106 @@
   .widget-error-titled {
     padding: var(--space-small);
   }
+
+  $widget-loading-delay: 200ms;
+
+  .widget-loading {
+    --newtab-widget-loading-color: light-dark(var(--color-gray-15), var(--color-gray-60));
+    --newtab-widget-loading-border-color: transparent;
+
+    block-size: 100%;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-large);
+    animation: widget-loading-wait $widget-loading-delay;
+
+    @media (forced-colors) {
+      --newtab-widget-loading-color: transparent;
+      --newtab-widget-loading-border-color: var(--border-color-deemphasized);
+    }
+  }
+
+  .widget-loading-headerless {
+    padding-block-start: calc(var(--button-size-icon-small) + var(--space-xsmall));
+  }
+
+  @keyframes widget-loading-wait {
+    from,
+    to {
+      visibility: hidden;
+    }
+  }
+
+  .widget-loading-lines {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-small);
+
+    moz-widget[size='large'] & {
+      flex: none;
+    }
+  }
+
+  .widget-loading-shape {
+    box-sizing: border-box;
+    background-color: var(--newtab-widget-loading-color);
+    border-width: var(--border-width);
+    border-style: solid;
+    border-color: var(--newtab-widget-loading-border-color);
+    border-radius: var(--border-radius-medium);
+
+    @media (prefers-reduced-motion: no-preference) {
+      animation: widget-loading-pulse 1600ms ease-in-out $widget-loading-delay infinite;
+    }
+
+    @media (forced-colors) {
+      animation: none;
+    }
+  }
+
+  @keyframes widget-loading-pulse {
+    0%,
+    100% {
+      opacity: 1;
+    }
+
+    50% {
+      opacity: 0.55;
+    }
+  }
+
+  .widget-loading-line {
+    flex: 1;
+
+    &:nth-child(2) {
+      inline-size: 62%;
+    }
+
+    moz-widget[size='large'] & {
+      flex: none;
+      block-size: calc(var(--size-item-small) + var(--space-xsmall));
+    }
+  }
+
+  .widget-loading-block {
+    display: none;
+
+    moz-widget[size='large'] & {
+      display: block;
+      flex: 1;
+      min-block-size: 0;
+    }
+  }
+
+  .widget-loading-footer {
+    display: none;
+
+    moz-widget[size='large'] & {
+      display: block;
+      block-size: var(--size-item-large);
+      inline-size: 36%;
+    }
+  }
 }
