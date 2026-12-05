@@ -5,6 +5,7 @@
 const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
   AddonManager: "resource://gre/modules/AddonManager.sys.mjs",
+  BrowserWindowTracker: "resource:///modules/BrowserWindowTracker.sys.mjs",
   GeneratedWidgetsProvider:
     "moz-src:///toolkit/components/widgets/GeneratedWidgetsProvider.sys.mjs",
   GENERATION_ERRORS:
@@ -17,7 +18,24 @@ ChromeUtils.defineESModuleGetters(lazy, {
   WidgetManager: "moz-src:///toolkit/components/widgets/WidgetManager.sys.mjs",
 });
 
+ChromeUtils.defineLazyGetter(
+  lazy,
+  "l10n",
+  () => new Localization(["preview/widgets.ftl"])
+);
+
+const AlertNotification = Components.Constructor(
+  "@mozilla.org/alert-notification;1",
+  "nsIAlertNotification",
+  "initWithObject"
+);
+
 const ORDER_PREF = "browser.widgets.studio.order";
+const WIDGETS_VIEW = "viewWidgetsSidebar";
+const NOTIFICATIONS = {
+  CREATED: "custom-widgets-notification-created",
+  FAILED: "custom-widgets-notification-failed",
+};
 
 /**
  * The prompt, error code and widget id of a failed widget creation request.
@@ -41,6 +59,70 @@ class CreationFailure extends EventTarget {
 
   clear() {
     this.set(null);
+  }
+}
+
+/**
+ * @returns {boolean} True when any window shows the Custom Widgets sidebar.
+ */
+function isSidebarShowing() {
+  return lazy.BrowserWindowTracker.orderedWindows.some(
+    win => win.SidebarController?.currentID == WIDGETS_VIEW
+  );
+}
+
+/**
+ * Opens the Custom Widgets sidebar in the top window, or in a new window when
+ * none is open.
+ *
+ * @returns {Promise<void>} Resolves once the sidebar is shown.
+ */
+async function openSidebar() {
+  let win =
+    lazy.BrowserWindowTracker.getTopWindow() ??
+    (await lazy.BrowserWindowTracker.promiseOpenWindow());
+  win.focus();
+  await win.SidebarController?.promiseInitialized;
+  await win.SidebarController?.show(WIDGETS_VIEW);
+}
+
+/**
+ * Shows a native notification that a widget was created or couldn't be
+ * created, unless a window is showing the Custom Widgets sidebar. Clicking it
+ * opens that sidebar.
+ *
+ * @param {string} l10nId - One of NOTIFICATIONS.
+ * @returns {Promise<void>} Resolves once the notification is shown or skipped.
+ */
+async function notify(l10nId) {
+  try {
+    if (isSidebarShowing()) {
+      return;
+    }
+
+    let [{ attributes }] = await lazy.l10n.formatMessages([{ id: l10nId }]);
+    let title = attributes.find(attribute => attribute.name == "title").value;
+    let body = attributes.find(attribute => attribute.name == "body").value;
+    let alertsService = Cc["@mozilla.org/alerts-service;1"].getService(
+      Ci.nsIAlertsService
+    );
+    alertsService.showAlert(
+      new AlertNotification({
+        name: "custom-widgets-creation",
+        title,
+        text: body,
+        textClickable: true,
+      }),
+      {
+        observe(subject, topic) {
+          if (topic == "alertclickcallback") {
+            openSidebar().catch(console.error);
+          }
+        },
+      }
+    );
+  } catch (error) {
+    console.error(error);
   }
 }
 
@@ -158,6 +240,7 @@ export class WidgetsController {
     WidgetsController.lastFailure.clear();
     try {
       let addon = await lazy.WidgetCreator.create({ prompt, widgetId });
+      notify(NOTIFICATIONS.CREATED);
       return addon.id;
     } catch (error) {
       if (error.name == "AbortError") {
@@ -173,6 +256,7 @@ export class WidgetsController {
             : lazy.GENERATION_ERRORS.SERVICE,
         widgetId,
       });
+      notify(NOTIFICATIONS.FAILED);
       return null;
     }
   }
