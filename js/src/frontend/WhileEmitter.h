@@ -27,7 +27,7 @@ struct BytecodeEmitter;
 //     wh.emitCond(offset_of_while,
 //                 offset_of_body,
 //                 offset_of_end);
-//     emit(cond);
+//     emitTreeForCondition(cond, JSOp::JumpIfFalse, wh.condFalseJumps());
 //     wh.emitBody();
 //     emit(body);
 //     wh.emitEnd();
@@ -79,16 +79,33 @@ class MOZ_STACK_CLASS WhileEmitter {
   //   whilePos_
   [[nodiscard]] bool emitCond(uint32_t whilePos, uint32_t condPos,
                               uint32_t endPos);
+
+  // The jumps out of the loop, for the condition emitted after emitCond.
+  JumpList* condFalseJumps();
+
   [[nodiscard]] bool emitBody();
   [[nodiscard]] bool emitEnd();
 };
 
 // This version is for emitting the condition in synthesized code that
 // does not have a corresponding location in the source code.
+//
+// Usage: (check for the return value is omitted for simplicity)
+//
+//     InternalWhileEmitter wh(this);
+//     wh.emitCond();
+//     emit(cond);
+//     wh.emitBody();
+//     emit(body);
+//     wh.emitEnd();
+//
 class MOZ_STACK_CLASS InternalWhileEmitter : public WhileEmitter {
  public:
   explicit InternalWhileEmitter(BytecodeEmitter* bce) : WhileEmitter(bce) {}
   [[nodiscard]] bool emitCond();
+
+  // Exits the loop if the condition's value on the stack is false.
+  [[nodiscard]] bool emitBody();
 };
 
 } /* namespace frontend */

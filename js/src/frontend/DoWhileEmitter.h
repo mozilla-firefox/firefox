@@ -26,7 +26,7 @@ struct BytecodeEmitter;
 //     doWhile.emitBody(offset_of_do, offset_of_body);
 //     emit(body);
 //     doWhile.emitCond();
-//     emit(cond);
+//     emitTreeForCondition(cond, JSOp::JumpIfFalse, doWhile.condFalseJumps());
 //     doWhile.emitEnd();
 //
 class MOZ_STACK_CLASS DoWhileEmitter {
@@ -54,6 +54,10 @@ class MOZ_STACK_CLASS DoWhileEmitter {
     End
   };
   State state_ = State::Start;
+
+  // The last jump out of the loop before the condition, from a break statement
+  // in the body.
+  BytecodeOffset lastBreakBeforeCond_;
 #endif
 
  public:
@@ -69,6 +73,11 @@ class MOZ_STACK_CLASS DoWhileEmitter {
   //   doPos
   [[nodiscard]] bool emitBody(uint32_t doPos, uint32_t bodyPos);
   [[nodiscard]] bool emitCond();
+
+  // The jumps out of the loop, for the condition emitted after emitCond. This
+  // also contains the jumps for break statements in the body.
+  JumpList* condFalseJumps();
+
   [[nodiscard]] bool emitEnd();
 };
 

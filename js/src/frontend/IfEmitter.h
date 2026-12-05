@@ -55,7 +55,9 @@ class MOZ_STACK_CLASS BranchEmitterBase {
   // same number of values.
   int32_t thenDepth_ = 0;
 
-  enum class ConditionKind { Positive, Negative };
+  // Positive and Negative are for a condition whose value is on the stack.
+  // Emitted is for a condition that was emitted as jumps to condFalseJumps().
+  enum class ConditionKind { Positive, Negative, Emitted };
   LexicalKind lexicalKind_;
 
   mozilla::Maybe<TDZCheckCache> tdzCache_;
@@ -108,6 +110,14 @@ class MOZ_STACK_CLASS BranchEmitterBase {
 //     ifThen.emitIf(Some(offset_of_if));
 //     emit(cond);
 //     ifThen.emitThen(IfEmitter::ConditionKind::Negative);
+//     emit(then_block);
+//     ifThen.emitEnd();
+//
+//   `if (cond) then_block` with the condition emitted as jumps
+//     IfEmitter ifThen(this);
+//     ifThen.emitIf(Some(offset_of_if));
+//     emitTreeForCondition(cond, JSOp::JumpIfFalse, ifThen.condFalseJumps());
+//     ifThen.emitThen(IfEmitter::ConditionKind::Emitted);
 //     emit(then_block);
 //     ifThen.emitEnd();
 //
@@ -212,6 +222,10 @@ class MOZ_STACK_CLASS IfEmitter : public BranchEmitterBase {
   // Can be Nothing() if not available.
   [[nodiscard]] bool emitIf(const mozilla::Maybe<uint32_t>& ifPos);
 
+  // The jumps around the then part, for a condition emitted after emitIf or
+  // emitElseIf with ConditionKind::Emitted.
+  JumpList* condFalseJumps();
+
   [[nodiscard]] bool emitThen(
       ConditionKind conditionKind = ConditionKind::Positive);
   [[nodiscard]] bool emitThenElse(
@@ -258,7 +272,7 @@ class MOZ_STACK_CLASS InternalIfEmitter : public IfEmitter {
 //   `cond ? then_expr : else_expr`
 //     CondEmitter condElse(this);
 //     condElse.emitCond();
-//     emit(cond);
+//     emitTreeForCondition(cond, JSOp::JumpIfFalse, condElse.condFalseJumps());
 //     condElse.emitThenElse();
 //     emit(then_expr);
 //     condElse.emitElse();
@@ -301,8 +315,11 @@ class MOZ_STACK_CLASS CondEmitter : public BranchEmitterBase {
   explicit CondEmitter(BytecodeEmitter* bce);
 
   [[nodiscard]] bool emitCond();
-  [[nodiscard]] bool emitThenElse(
-      ConditionKind conditionKind = ConditionKind::Positive);
+
+  // The jumps around the then part, for the condition emitted after emitCond.
+  JumpList* condFalseJumps();
+
+  [[nodiscard]] bool emitThenElse();
   [[nodiscard]] bool emitElse();
   [[nodiscard]] bool emitEnd();
 };

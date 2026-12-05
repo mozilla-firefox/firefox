@@ -5275,10 +5275,10 @@ bool BytecodeEmitter::emitIf(TernaryNode* ifNode) {
 
 if_again:
   ParseNode* testNode = ifNode->kid1();
-  auto conditionKind = IfEmitter::ConditionKind::Positive;
+  JSOp jumpOp = JSOp::JumpIfFalse;
   if (testNode->isKind(ParseNodeKind::NotExpr)) {
     testNode = testNode->as<UnaryNode>().kid();
-    conditionKind = IfEmitter::ConditionKind::Negative;
+    jumpOp = JSOp::JumpIfTrue;
   }
 
   if (!markStepBreakpoint()) {
@@ -5287,18 +5287,18 @@ if_again:
 
   // Emit code for the condition before pushing stmtInfo.
   // NOTE: NotExpr of testNode may be unwrapped, and in that case the negation
-  //       is handled by conditionKind.
-  if (!emitTree(testNode)) {
+  //       is handled by jumpOp.
+  if (!emitTreeForCondition(testNode, jumpOp, ifThenElse.condFalseJumps())) {
     return false;
   }
 
   ParseNode* elseNode = ifNode->kid3();
   if (elseNode) {
-    if (!ifThenElse.emitThenElse(conditionKind)) {
+    if (!ifThenElse.emitThenElse(IfEmitter::ConditionKind::Emitted)) {
       return false;
     }
   } else {
-    if (!ifThenElse.emitThen(conditionKind)) {
+    if (!ifThenElse.emitThen(IfEmitter::ConditionKind::Emitted)) {
       return false;
     }
   }
@@ -6250,8 +6250,8 @@ bool BytecodeEmitter::emitCStyleFor(
     if (!markStepBreakpoint()) {
       return false;
     }
-    if (!emitTree(cond)) {
-      //            [stack] VAL
+    if (!emitTreeForCondition(cond, JSOp::JumpIfFalse, cfor.condFalseJumps())) {
+      //            [stack]
       return false;
     }
   }
@@ -6402,7 +6402,8 @@ bool BytecodeEmitter::emitDo(BinaryNode* doNode) {
   if (!markStepBreakpoint()) {
     return false;
   }
-  if (!emitTree(condNode)) {
+  if (!emitTreeForCondition(condNode, JSOp::JumpIfFalse,
+                            doWhile.condFalseJumps())) {
     return false;
   }
 
@@ -6430,7 +6431,7 @@ bool BytecodeEmitter::emitWhile(BinaryNode* whileNode) {
   if (!markStepBreakpoint()) {
     return false;
   }
-  if (!emitTree(condNode)) {
+  if (!emitTreeForCondition(condNode, JSOp::JumpIfFalse, wh.condFalseJumps())) {
     return false;
   }
 
@@ -9421,6 +9422,21 @@ bool BytecodeEmitter::emitOptionalPrivateExpression(
   return true;
 }
 
+bool BytecodeEmitter::emitTreeForCondition(ParseNode* cond, JSOp jumpOp,
+                                           JumpList* jumps) {
+  MOZ_ASSERT(jumpOp == JSOp::JumpIfFalse || jumpOp == JSOp::JumpIfTrue);
+
+  if (!emitTree(cond)) {
+    //              [stack] VAL
+    return false;
+  }
+  if (!emitJump(jumpOp, jumps)) {
+    //              [stack]
+    return false;
+  }
+  return true;
+}
+
 bool BytecodeEmitter::emitShortCircuit(ListNode* node, ValueUsage valueUsage) {
   MOZ_ASSERT(node->isKind(ParseNodeKind::OrExpr) ||
              node->isKind(ParseNodeKind::CoalesceExpr) ||
@@ -9550,19 +9566,19 @@ bool BytecodeEmitter::emitConditionalExpression(
   }
 
   ParseNode* conditionNode = &conditional.condition();
-  auto conditionKind = IfEmitter::ConditionKind::Positive;
+  JSOp jumpOp = JSOp::JumpIfFalse;
   if (conditionNode->isKind(ParseNodeKind::NotExpr)) {
     conditionNode = conditionNode->as<UnaryNode>().kid();
-    conditionKind = IfEmitter::ConditionKind::Negative;
+    jumpOp = JSOp::JumpIfTrue;
   }
 
   // NOTE: NotExpr of conditionNode may be unwrapped, and in that case the
-  //       negation is handled by conditionKind.
-  if (!emitTree(conditionNode)) {
+  //       negation is handled by jumpOp.
+  if (!emitTreeForCondition(conditionNode, jumpOp, cond.condFalseJumps())) {
     return false;
   }
 
-  if (!cond.emitThenElse(conditionKind)) {
+  if (!cond.emitThenElse()) {
     return false;
   }
 
