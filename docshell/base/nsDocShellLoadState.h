@@ -45,7 +45,10 @@ namespace mozilla::dom {
 bool ContentTriggeredURILoadIsAllowed(nsIURI* aURI,
                                       const nsACString& aEffectiveRemoteType);
 
-}
+// Helper to report the scheme/module of disallowed URI in crash annotations
+nsCString AboutModuleOrSchemeForCrash(nsIURI* aURI);
+
+}  // namespace mozilla::dom
 
 /**
  * nsDocShellLoadState contains setup information used in a nsIDocShell::loadURI

@@ -77,7 +77,6 @@
 #include "nsIXULRuntime.h"
 
 #include "mozilla/dom/WorkerCommon.h"
-#include "nsAboutProtocolUtils.h"
 #include "nsDocShell.h"
 #include "nsDocShellLoadState.h"
 #include "nsFocusManager.h"
@@ -2389,17 +2388,11 @@ nsresult BrowsingContext::LoadURI(nsDocShellLoadState* aLoadState,
         !ContentTriggeredURILoadIsAllowed(aLoadState->URI(),
                                           effectiveRemoteType)) {
 #ifdef MOZ_DIAGNOSTIC_ASSERT_ENABLED
-      nsAutoCString aboutModuleOrScheme;
-      if (aLoadState->URI()->SchemeIs("about")) {
-        (void)NS_GetAboutModuleName(aLoadState->URI(), aboutModuleOrScheme);
-        aboutModuleOrScheme.InsertLiteral("about:", 0);
-      } else {
-        aLoadState->URI()->GetScheme(aboutModuleOrScheme);
-        aboutModuleOrScheme.AppendLiteral(":");
-      }
       nsCString remotePrefix(RemoteTypePrefix(effectiveRemoteType));
-      MOZ_CRASH_UNSAFE_PRINTF("Illegal load attempt of %s URL from %s",
-                              aboutModuleOrScheme.get(), remotePrefix.get());
+      MOZ_CRASH_UNSAFE_PRINTF(
+          "Illegal load attempt of %s URL from %s",
+          AboutModuleOrSchemeForCrash(aLoadState->URI()).get(),
+          remotePrefix.get());
 #endif
 
       return NS_ERROR_UNEXPECTED;

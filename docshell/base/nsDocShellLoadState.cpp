@@ -115,6 +115,18 @@ bool ContentTriggeredURILoadIsAllowed(nsIURI* aURI,
       {ValidatePrincipalOptions::AllowNotLoadedOrigin});
 }
 
+nsCString AboutModuleOrSchemeForCrash(nsIURI* aURI) {
+  nsCString result;
+  if (aURI->SchemeIs("about")) {
+    (void)NS_GetAboutModuleName(aURI, result);
+    result.InsertLiteral("about:", 0);
+  } else {
+    aURI->GetScheme(result);
+    result.AppendLiteral(":");
+  }
+  return result;
+}
+
 }  // namespace mozilla::dom
 
 nsDocShellLoadState::nsDocShellLoadState(nsIURI* aURI)
@@ -250,18 +262,11 @@ nsDocShellLoadState::nsDocShellLoadState(
     const nsCString& effectiveRemoteType = GetEffectiveTriggeringRemoteType();
     if (effectiveRemoteType != NOT_REMOTE_TYPE &&
         !ContentTriggeredURILoadIsAllowed(mURI, effectiveRemoteType)) {
-      nsAutoCString aboutModuleOrScheme;
-      if (mURI->SchemeIs("about")) {
-        (void)NS_GetAboutModuleName(mURI, aboutModuleOrScheme);
-        aboutModuleOrScheme.InsertLiteral("about:", 0);
-      } else {
-        mURI->GetScheme(aboutModuleOrScheme);
-        aboutModuleOrScheme.AppendLiteral(":");
-      }
       nsCString remotePrefix(RemoteTypePrefix(effectiveRemoteType));
       aActor->FatalError(
           nsPrintfCString("Illegal load attempt of %s URL from %s",
-                          aboutModuleOrScheme.get(), remotePrefix.get())
+                          AboutModuleOrSchemeForCrash(mURI).get(),
+                          remotePrefix.get())
               .get());
       return;
     }

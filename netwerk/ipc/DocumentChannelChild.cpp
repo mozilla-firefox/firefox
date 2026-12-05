@@ -75,6 +75,16 @@ DocumentChannelChild::AsyncOpen(nsIStreamListener* aListener) {
   rv = NS_CheckPortSafety(mURI);
   NS_ENSURE_SUCCESS(rv, rv);
 
+  // Also checked when deserializing in the parent, which treats it as fatal.
+  const nsCString& effectiveRemoteType =
+      mLoadState->GetEffectiveTriggeringRemoteType();
+  if (effectiveRemoteType != NOT_REMOTE_TYPE &&
+      !ContentTriggeredURILoadIsAllowed(mLoadState->URI(),
+                                        effectiveRemoteType)) {
+    MOZ_ASSERT_UNREACHABLE("Process is not allowed to load this URI");
+    return NS_ERROR_DOM_BAD_URI;
+  }
+
   bool isNotDownload = mLoadState->FileName().IsVoid();
 
   // If not a download, add ourselves to the load group
