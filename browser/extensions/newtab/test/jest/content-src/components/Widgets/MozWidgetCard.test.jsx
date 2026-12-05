@@ -27,12 +27,15 @@ function cardElement({
   size = "medium",
   displaySize = size,
   props = {},
+  about = null,
+  wrap = el => el,
 }) {
   const state = {
     ...INITIAL_STATE,
     Prefs: { ...INITIAL_STATE.Prefs, values: prefs },
+    ExtensionWidgetAbout: about,
   };
-  return (
+  return wrap(
     <WrapWithProvider state={state}>
       <MozWidgetCard
         dispatch={dispatch}
@@ -66,15 +69,33 @@ function findUserEvent(dispatch, userAction) {
   )?.[0];
 }
 
+function aboutRequestId(dispatch) {
+  return dispatch.mock.calls
+    .filter(([action]) => action.type === at.WIDGETS_EXTENSIONS_ABOUT_REQUEST)
+    .at(-1)[0].data.requestId;
+}
+
+function clickAbout(menu) {
+  fireEvent.click(
+    menu.querySelector('[data-l10n-id="newtab-widget-about-menu-item"]')
+  );
+}
+
 function menuItems(menu) {
   return [...menu.children].map(el => el.dataset.l10nId ?? el.localName);
 }
 
 describe("<MozWidgetCard>", () => {
   let originalIntersectionObserver;
+  let originalShowModal;
+  let originalClose;
   let observerInstances;
 
   beforeEach(() => {
+    originalShowModal = HTMLDialogElement.prototype.showModal;
+    originalClose = HTMLDialogElement.prototype.close;
+    HTMLDialogElement.prototype.showModal = jest.fn();
+    HTMLDialogElement.prototype.close = jest.fn();
     observerInstances = [];
     originalIntersectionObserver = global.IntersectionObserver;
     global.IntersectionObserver = class MockIntersectionObserver {
@@ -93,6 +114,8 @@ describe("<MozWidgetCard>", () => {
 
   afterEach(() => {
     global.IntersectionObserver = originalIntersectionObserver;
+    HTMLDialogElement.prototype.showModal = originalShowModal;
+    HTMLDialogElement.prototype.close = originalClose;
   });
 
   it("draws the entry's icon before its name in the header", () => {
@@ -114,11 +137,240 @@ describe("<MozWidgetCard>", () => {
   it("keeps the menu and the name of a generated widget", () => {
     const { card, menu } = renderCard({ generated: true });
     expect(menuItems(menu)).toEqual([
+      "newtab-widget-about-menu-item",
+      "hr",
       "panel-item",
       "newtab-widget-menu-hide",
       "newtab-widget-section-menu-learn-more",
     ]);
     expect(card).toHaveAttribute("title", "Tally");
+  });
+
+  it("has no About for a non-generated widget", () => {
+    const { menu } = renderCard({ generated: false });
+    expect(
+      menu.querySelector('[data-l10n-id="newtab-widget-about-menu-item"]')
+    ).toBeNull();
+    expect(menuItems(menu)).toEqual([
+      "panel-item",
+      "newtab-widget-menu-hide",
+      "newtab-widget-section-menu-learn-more",
+    ]);
+  });
+
+  it("asks for the details and records telemetry", () => {
+    const { dispatch, menu } = renderCard({ generated: true });
+
+    clickAbout(menu);
+
+    const requests = dispatch.mock.calls.filter(
+      ([action]) => action.type === at.WIDGETS_EXTENSIONS_ABOUT_REQUEST
+    );
+    expect(requests).toHaveLength(1);
+    expect(requests[0][0]).toMatchObject({
+      type: at.WIDGETS_EXTENSIONS_ABOUT_REQUEST,
+      data: { id: ENTRY.extensionID, requestId: expect.any(String) },
+      meta: { to: "ActivityStream:Main", skipLocal: true },
+    });
+    expect(aboutRequestId(dispatch)).not.toBe("");
+    expect(document.querySelector("dialog")).toBeNull();
+    expect(findUserEvent(dispatch, "about").data.widget_source).toBe(
+      "context_menu"
+    );
+  });
+
+  it("opens the dialog with the reply", () => {
+    const { card, dispatch, menu, rerender } = renderCard({ generated: true });
+
+    clickAbout(menu);
+    rerender(
+      cardElement({
+        entry: { generated: true },
+        dispatch,
+        about: {
+          requestId: aboutRequestId(dispatch),
+          description: "A tally",
+          installDate: 1000,
+          updateDate: 2000,
+        },
+      })
+    );
+
+    const dialog = document.querySelector("dialog");
+    expect(dialog).not.toBeNull();
+    expect(card.querySelector("dialog")).toBeNull();
+    expect(HTMLDialogElement.prototype.showModal).toHaveBeenCalledTimes(1);
+    expect(dialog.querySelector("q")).toHaveTextContent("A tally");
+  });
+
+  it("opens the dialog for a reply without details", () => {
+    const { dispatch, menu, rerender } = renderCard({ generated: true });
+
+    clickAbout(menu);
+    rerender(
+      cardElement({
+        entry: { generated: true },
+        dispatch,
+        about: {
+          requestId: aboutRequestId(dispatch),
+          description: null,
+          installDate: null,
+          updateDate: null,
+        },
+      })
+    );
+
+    const dialog = document.querySelector("dialog");
+    expect(dialog).not.toBeNull();
+    expect(dialog.querySelector("q")).toBeNull();
+    expect(dialog.querySelector("dd")).toBeNull();
+  });
+
+  it("ignores a reply to another request", () => {
+    const { dispatch, menu, rerender } = renderCard({ generated: true });
+
+    clickAbout(menu);
+    rerender(
+      cardElement({
+        entry: { generated: true },
+        dispatch,
+        about: {
+          requestId: "other",
+          description: "A tally",
+          installDate: null,
+          updateDate: null,
+        },
+      })
+    );
+
+    expect(document.querySelector("dialog")).toBeNull();
+  });
+
+  it("never shows an earlier reply on reopening", () => {
+    const { dispatch, menu, rerender } = renderCard({ generated: true });
+
+    clickAbout(menu);
+    const firstRequestId = aboutRequestId(dispatch);
+    const reply = {
+      requestId: firstRequestId,
+      description: "A tally",
+      installDate: 1000,
+      updateDate: 2000,
+    };
+    rerender(
+      cardElement({ entry: { generated: true }, dispatch, about: reply })
+    );
+    const dialog = document.querySelector("dialog");
+    expect(dialog).not.toBeNull();
+
+    fireEvent(dialog, new Event("close"));
+    expect(document.querySelector("dialog")).toBeNull();
+
+    clickAbout(menu);
+    const secondRequestId = aboutRequestId(dispatch);
+    expect(secondRequestId).not.toBe(firstRequestId);
+    rerender(
+      cardElement({ entry: { generated: true }, dispatch, about: reply })
+    );
+    expect(document.querySelector("dialog")).toBeNull();
+
+    rerender(
+      cardElement({
+        entry: { generated: true },
+        dispatch,
+        about: { ...reply, requestId: secondRequestId },
+      })
+    );
+    expect(document.querySelector("dialog")).not.toBeNull();
+    expect(HTMLDialogElement.prototype.showModal).toHaveBeenCalledTimes(2);
+  });
+
+  it("keeps the open dialog when a late reply arrives", () => {
+    const { dispatch, menu, rerender } = renderCard({ generated: true });
+
+    clickAbout(menu);
+    const firstRequestId = aboutRequestId(dispatch);
+    clickAbout(menu);
+    const secondRequestId = aboutRequestId(dispatch);
+    expect(secondRequestId).not.toBe(firstRequestId);
+    const reply = {
+      requestId: secondRequestId,
+      description: "Second",
+      installDate: null,
+      updateDate: null,
+    };
+    rerender(
+      cardElement({ entry: { generated: true }, dispatch, about: reply })
+    );
+    expect(document.querySelector("dialog q")).toHaveTextContent("Second");
+
+    rerender(
+      cardElement({
+        entry: { generated: true },
+        dispatch,
+        about: { ...reply, requestId: firstRequestId, description: "First" },
+      })
+    );
+    const dialog = document.querySelector("dialog");
+    expect(dialog).not.toBeNull();
+    expect(dialog.querySelector("q")).toHaveTextContent("Second");
+  });
+
+  it("does not reopen on a reply after dismissal", () => {
+    const { dispatch, menu, rerender } = renderCard({ generated: true });
+
+    clickAbout(menu);
+    const reply = {
+      requestId: aboutRequestId(dispatch),
+      description: "A tally",
+      installDate: 1000,
+      updateDate: 2000,
+    };
+    rerender(
+      cardElement({ entry: { generated: true }, dispatch, about: reply })
+    );
+    const dialog = document.querySelector("dialog");
+    expect(dialog).not.toBeNull();
+
+    fireEvent(dialog, new Event("close"));
+    expect(document.querySelector("dialog")).toBeNull();
+
+    rerender(
+      cardElement({ entry: { generated: true }, dispatch, about: { ...reply } })
+    );
+    expect(document.querySelector("dialog")).toBeNull();
+  });
+
+  it("opens the About dialog outside the widget wrapper", () => {
+    const dispatch = jest.fn();
+    const wrap = el => (
+      <div className="container">
+        <div className="widget-wrapper">{el}</div>
+      </div>
+    );
+    const { container, rerender } = render(
+      cardElement({ entry: { generated: true }, dispatch, wrap })
+    );
+    const menu = container.querySelector('panel-list[slot="menu"]');
+
+    clickAbout(menu);
+    rerender(
+      cardElement({
+        entry: { generated: true },
+        dispatch,
+        wrap,
+        about: {
+          requestId: aboutRequestId(dispatch),
+          description: "A tally",
+          installDate: 1000,
+          updateDate: 2000,
+        },
+      })
+    );
+
+    const dialog = document.querySelector("dialog");
+    expect(dialog.parentElement).toBe(container.querySelector(".container"));
+    expect(container.querySelector(".widget-wrapper dialog")).toBeNull();
   });
 
   it("keeps the placeholder for a generated widget without a document", () => {
