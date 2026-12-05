@@ -305,8 +305,6 @@ async function runTextGeneration() {
     numThreads: parseInt(document.getElementById("tg.threads").value),
     kvCacheDtype: document.getElementById("tg.kvCacheDtype").value,
     flashAttn: document.getElementById("tg.flashAttn").checked,
-    useMmap: true,
-    useMlock: false,
     executionPriority: ExecutionPriority.LOW,
     timeoutMS: 30 * 1000,
   };
@@ -1114,8 +1112,6 @@ async function runInference() {
       modelId,
       backend: "llama.cpp",
       numBatch,
-      useMlock: false,
-      useMmap: true,
       kvCacheDtype: "q8_0",
       flashAttn: true,
     };
@@ -1566,8 +1562,6 @@ async function runBenchmark() {
         modelHub: "mozilla",
         modelHubRootUrl: "https://model-hub.mozilla.org",
         numBatch: 1024,
-        useMlock: false,
-        useMmap: true,
         kvCacheDtype: "q8_0",
         flashAttn: true,
       },

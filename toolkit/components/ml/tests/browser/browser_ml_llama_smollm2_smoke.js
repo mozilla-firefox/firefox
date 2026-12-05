@@ -50,8 +50,6 @@ const SMOLLM2_OPTIONS = {
   modelFile: "smollm2-360m-instruct-q8_0.gguf",
   modelRevision: "main",
   modelHubUrlTemplate: "{model}/{revision}",
-  useMmap: true,
-  useMlock: false,
 };
 
 const PROMPT = [

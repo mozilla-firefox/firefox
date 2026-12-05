@@ -134,8 +134,6 @@ Below are the options available:
 - **kvCacheDtype**: quantization level for the llama.cpp backend. It only applies to the llama.cpp backend when flash attention is enabled. Otherwise, it is always `f32`.
 - **numBatch**: Tokens per forward pass, setting both llama.cpp batch sizes. Longer prompts are decoded in chunks of this size. Applies only to the llama.cpp backend.
 - **flashAttn**: Whether to use flash attention. Applies only to the llama.cpp backend.
-- **useMmap**: Whether to use memory mapped for the model. Applies only to the llama.cpp backend.
-- **useMlock**: Whether to lock in memory the full model. Applies only to the llama.cpp backend.
 - **numThreadsDecoding**: Number of threads used during decoding. Applies only to the llama.cpp backend.
 - **modelFile**: The name of model file. Currently, only supported for the llama.cpp backend.
 - **backend**: The backend to use, can be `onnx`, `onnx-native`, `llama.cpp`, `openai`, or `static-embeddings`. Defaults to `onnx`.
