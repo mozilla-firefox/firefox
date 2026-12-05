@@ -3781,6 +3781,8 @@ bool SharedContextWebgl::BlurRectPass(
         int(ceil(aDestRect.width)) + blurRadius.width * 2,
         aHorizontal ? bounds.height
                     : int(ceil(aDestRect.height)) + blurRadius.height * 2);
+    // Add a transparent border.
+    targetSize += IntSize(2, 2);
     viewportSize = targetSize;
     // Blur filters need to render to a color target, whereas shadows will only
     // sample alpha.
@@ -3830,9 +3832,9 @@ bool SharedContextWebgl::BlurRectPass(
     xformRect = Rect(IntRect(IntPoint(), viewportSize));
   } else {
     // If doing a final composite, then render to the requested rectangle,
-    // inflated for the blurred margin pixels.
+    // inflated for the blurred margin and transparent border pixels.
     xformRect = aDestRect;
-    xformRect.Inflate(Size(blurRadius));
+    xformRect.Inflate(Size(blurRadius + IntSize(1, 1)));
   }
   Array<float, 4> xformData = {xformRect.width, xformRect.height, xformRect.x,
                                xformRect.y};
