@@ -192,6 +192,10 @@
   <string name="mozac_feature_prompts_edit_credit_card_expiry_year">만료 연도</string>
   <!-- Edit credit card screen - label for the credit card security code field (CVV is the common short form in English and stands for Card Verification Value) -->
   <string name="mozac_feature_prompts_edit_credit_card_security_code">CVV (선택사항)</string>
+  <!-- Edit credit card screen - Error message for a security code that does not meet the 3-digit length requirement. -->
+  <string name="mozac_feature_prompts_edit_credit_card_security_code_length_error">보안 코드는 3자리 숫자여야 합니다</string>
+  <!-- Edit credit card screen - Error message for a security code that does not meet the 4-digit length requirement (used for American Express cards only). -->
+  <string name="mozac_feature_prompts_edit_credit_card_security_code_amex_error">아메리칸 익스프레스 보안 코드는 4자리 숫자입니다</string>
   <!-- Edit credit card screen - Error message for the security code field when the entered code is too short. -->
   <string name="mozac_feature_prompts_edit_credit_card_security_code_error">3 또는 4자리 숫자의 보안 코드를 입력하세요</string>
   <!-- Edit credit card screen - Accessibility description of the button that clears the security code field -->

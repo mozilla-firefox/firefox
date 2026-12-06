@@ -75,7 +75,7 @@
   <!-- Content description for close button -->
   <string name="mozac_feature_downloads_button_close">Закрыть</string>
   <!-- Title for the third party download app chooser dialog -->
-  <string name="mozac_feature_downloads_third_party_app_chooser_dialog_title">Завершить действие используя</string>
+  <string name="mozac_feature_downloads_third_party_app_chooser_dialog_title">Завершить действие, используя</string>
   <!-- Message that appears when trying to download with an external app fails. %1$s will be replaced with the name the external app. -->
   <string name="mozac_feature_downloads_unable_to_open_third_party_app">Не удалось открыть %1$s</string>
   <!-- Text for the info dialog when write to storage permissions have been denied but user tries to download a file. -->

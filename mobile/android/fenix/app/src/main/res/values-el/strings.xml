@@ -188,6 +188,8 @@
   <string name="customize_menu_cannot_hide_section">Δεν είναι δυνατή η απόκρυψη αυτής της ενότητας</string>
   <!-- Title of the screen where the user chooses which items of a menu section are shown in the menu and in which order. -->
   <string name="edit_menu_items">Επεξεργασία στοιχείων μενού</string>
+  <!-- Alert message shown in the "Edit menu items" screen when the user tries to hide the last item shown in a menu section, which would leave the section empty. -->
+  <string name="edit_menu_items_section_cannot_be_empty">Η ενότητα δεν μπορεί να είναι κενή</string>
   <!-- Customize menu screen - Accessibility description - name of the menu section that groups the Back, Forward, Share and Refresh buttons. Read aloud after "Section", followed by the button names ("Section “Page controls”: Back, Forward, Share, Refresh"). -->
   <string name="browser_menu_section_page_controls">Στοιχεία ελέγχου σελίδας</string>
   <!-- Customize menu screen - Accessibility description - name of the menu section that groups the page tools (Bookmark page, Find in page, Desktop site, Extensions, etc.). Read aloud after "Section", followed by the tool names ("Section “Tools”: Bookmark page, Find in page…"). -->
@@ -253,8 +255,6 @@
   <string name="resync_button_content_description">Επανασυγχρονισμός</string>
   <!-- Browser menu button that opens the find in page menu -->
   <string name="browser_menu_find_in_page">Εύρεση στη σελίδα</string>
-  <!-- Browser menu button that opens the translations dialog, which has options to translate the current browser page. -->
-  <string name="browser_menu_translations">Μετάφραση σελίδας</string>
   <!-- Browser menu button that saves the current tab to a collection -->
   <string name="browser_menu_save_to_collection_2">Αποθήκευση στη συλλογή</string>
   <!-- Browser menu button that open a share menu to share the current site -->
@@ -293,8 +293,6 @@
   <string name="browser_menu_passwords">Κωδικοί πρόσβασης</string>
   <!-- Content description (not visible, for screen readers etc.) for the handle used to drag the main menu at the bottom of the screen. -->
   <string name="browser_close_main_menu_handlebar_content_description">Κλείσιμο μενού</string>
-  <!-- Content description (not visible, for screen readers etc.) for main menu navigation header. -->
-  <string name="browser_main_menu_content_description_navigation_header">Πλοήγηση</string>
   <!-- Content description (not visible, for screen readers etc.) for bottom sheet handlebar custom tab menu. -->
   <string name="browser_custom_tab_menu_handlebar_content_description">Κλείσιμο φύλλου μενού προσαρμοσμένων καρτελών</string>
   <!-- URL bar indicator shown on a cached version of the website, when the tab is reloading, but the content is not live yet -->
@@ -313,10 +311,6 @@
   <string name="browser_menu_translate_page_2">Μετάφραση σελίδας</string>
   <!-- Browser menu label for navigating to the summarization feature, which provides site summarization for the current visited page -->
   <string name="browser_menu_summarize_page">Σύνοψη σελίδας</string>
-  <!-- Browser menu badge text for summarization feature -->
-  <string name="browser_menu_summarize_page_badge">Νέο</string>
-  <!-- Browser menu badge text for new, highlighted feature -->
-  <string name="browser_menu_page_badge_text">Νέο</string>
   <!-- Browser menu label for navigating to the Web Compat Reporter feature, which provides users the ability to send bug reports for broken sites. -->
   <string name="browser_menu_webcompat_reporter_2">Αναφορά προβληματικού ιστοτόπου</string>
   <!-- Browser menu label for adding a tab to a tab group -->
@@ -339,8 +333,12 @@
   <string name="browser_menu_default_banner_title">Ορίστε το %1$s ως προεπιλογή</string>
   <!-- Label text within the set as default banner -->
   <string name="browser_menu_default_banner_subtitle_2">Γρήγορο, ιδιωτικό και φτιαγμένο για εσάς.</string>
-  <!-- Content description (not visible, for screen readers etc.) for recommended extensions in main menu -->
-  <string name="browser_menu_recommended_extensions_content_description">Περισσότερες πληροφορίες</string>
+  <!-- Button in the banner prompting the user to set Firefox as their default browser (tapping it sets the app as default browser on the device) -->
+  <string name="browser_menu_default_banner_button">Ορισμός ως προεπιλογή</string>
+  <!-- Title text in a banner displayed within the menu to promote the customize menu feature. -->
+  <string name="browser_menu_customize_banner_title">Ένα μενού στα μέτρα σας</string>
+  <!-- Label of the button in a banner within the menu to promote the customize menu feature. Tapping it opens the screen where the user can customize the menu. -->
+  <string name="browser_menu_customize_banner_button">Προσαρμογή μενού</string>
   <!--
     Extensions management fragment
 
@@ -751,8 +749,6 @@
   <string name="preferences_search_engines">Μηχανές αναζήτησης</string>
   <!-- Settings item that adds the Firefox search widget to the device's home screen (tapping it opens the confirmation dialogue) -->
   <string name="preferences_search_widget_in_home_screen">Προσθήκη αναζήτησης στην αρχική οθόνη</string>
-  <!-- Settings item to add a search widget on the device's homescreen. -->
-  <string name="preferences_add_search_widget_from_settings">Γραφικό στοιχείο αρχικής οθόνης</string>
   <!-- Preference for settings related to Search engines suggestions -->
   <string name="preferences_search_engines_suggestions">Προτάσεις από μηχανές αναζήτησης</string>
   <!-- Preference Category for settings related to Search address bar -->
@@ -1175,6 +1171,16 @@
   <string name="preferences_manage_account_summary">Αλλάξτε τον κωδικό πρόσβασής σας, διαχειριστείτε τη συλλογή δεδομένων ή διαγράψτε τον λογαριασμό σας</string>
   <!-- Preference for triggering sync -->
   <string name="preferences_sync_now">Συγχρονισμός τώρα</string>
+  <!-- Sync preferences - Title of the error message displayed if syncing fails -->
+  <string name="account_sync_error_title">Δεν ήταν δυνατός ο συγχρονισμός των δεδομένων σας</string>
+  <!-- Sync preferences - Title of the error message displayed if syncing fails because the user needs to re-authenticate -->
+  <string name="account_error_title">Σφάλμα λογαριασμού. Συνδεθείτε ξανά για να συνεχίσετε τον συγχρονισμό.</string>
+  <!-- Sync preferences - Body of the sync error message. %1$s is the date of the last successful sync. -->
+  <string name="account_error_last_sync">Τελευταίος συγχρονισμός: %1$s</string>
+  <!-- Sync preferences - Body of the sync error message. Displayed after "Last sync:" (account_error_last_sync) instead of a date, when the account has never successfully synced in the past. -->
+  <string name="account_error_never_synced">ποτέ</string>
+  <!-- Sync preferences - Link button in the sync error message. Clicking it retries syncing. -->
+  <string name="account_sync_error_retry">Επανάληψη</string>
   <!-- Preference category for sync -->
   <string name="preferences_sync_category">Επιλέξτε τι θα συγχρονίζεται</string>
   <!-- Preference category for sync controls -->
@@ -1183,8 +1189,6 @@
   <string name="preferences_enable_sync_title">Συγχρονισμός συσκευής</string>
   <!-- Preference summary for the toggle that turns sync on or off for the device, shown when sync is on. -->
   <string name="preferences_enable_sync_summary_sync_enabled">Έχει δημιουργηθεί αντίγραφο ασφαλείας των δεδομένων σας και είναι διαθέσιμα στις συγχρονισμένες συσκευές.</string>
-  <!-- Preference summary for the toggle that turns sync on or off for the device, shown when sync is off. It explains where synced data comes from. %1$s is the Firefox brand name. -->
-  <string name="preferences_enable_sync_summary_sync_disabled">Χρησιμοποιούνται αποθηκευμένα δεδομένα του λογαριασμού %1$s σας.</string>
   <!-- Summary for the sync preference category. -->
   <string name="preferences_sync_category_summary">Διαχείριση δεδομένων προς συγχρονισμό με όλες τις συνδεδεμένες συσκευές</string>
   <!-- Summary for the sync preference category, when user has disabled all synchronisation items. -->
@@ -3128,8 +3132,18 @@
   <string name="ip_protection_learn_more">Μάθετε περισσότερα</string>
   <!-- Label for the monthly data allowance section on the browser VPN settings screen -->
   <string name="ip_protection_data_limit_label">Μηνιαίο όριο δεδομένων</string>
+  <!-- Message for the VPN data reset upsell card that is shown when a user is using VPN without a Firefox account, and their data gets refreshed. -->
+  <string name="ip_protection_settings_message_gpi_reset_upsell_message">Ενεργοποιήστε το VPN για επιπλέον ενίσχυση του απορρήτου, δωρεάν κάθε μήνα.</string>
   <!-- Accessibility description for the button that closes promotional banners or messages on the VPN settings screen (without triggering any effect) -->
   <string name="ip_protection_settings_message_dismiss">Απόρριψη</string>
+  <!-- Action label for the VPN sign-in upsell message. -->
+  <string name="ip_protection_settings_message_gpi_upsell_action">Σύνδεση</string>
+  <!--
+    Data usage shown on the browser VPN settings screen.
+    %1$.1f is the data remaining in GB (for example "8.3"). The remaining amount and its unit are shown in bold; keep the <b> and </b> tags around them
+    %2$.1f is the total monthly allowance in GB (for example "50.0").
+  -->
+  <string name="ip_protection_data_limit_value_styled"><![CDATA[Απομένουν <b>%1$.1f GB</b> από %2$.1f GB]]></string>
   <!--
     Data usage shown on the browser VPN settings screen.
     %1$.1f is the data remaining in GB (for example "8.3").
@@ -3155,6 +3169,8 @@
   <string name="ip_protection_menu_paused">Σε παύση</string>
   <!-- Badge label shown in the menu item when the browser VPN has an error -->
   <string name="ip_protection_menu_error">Σφάλμα</string>
+  <!-- Badge label shown in the VPN menu item when the user is eligible for the feature but needs to authenticate / authorize to enable it. Tapping the badge opens the VPN settings screen. -->
+  <string name="ip_protection_menu_try_vpn_cta_2">Δοκιμή</string>
   <!-- Badge label shown in the VPN menu item when the user is eligible for the feature but needs to authenticate / authorize to enable it -->
   <string name="ip_protection_menu_try_vpn_cta">Δωρεάν δοκιμή</string>
   <!-- Content description for the chevron button that opens the browser VPN settings screen -->
@@ -4554,11 +4570,7 @@
   <string name="terms_of_use_prompt_body_line_two_alternative" tools:ignore="UnusedResources">Μπορείτε να μάθετε περισσότερα %1$s.</string>
   <!-- Link text for terms_of_use_prompt_body_line_two_alternative that links to a site with more information about the Terms of Use -->
   <string name="terms_of_use_prompt_body_line_two_alternative_link" tools:ignore="UnusedResources">εδώ</string>
-  <!--
-    Sports widget
-
-    Label shown on the sports widget scoreboard when a match is currently being played live.
-  -->
+  <!-- Label shown on the sports widget scoreboard when a match is currently being played live. -->
   <string name="wrex_widget_match_live">ΖΩΝΤΑΝΑ</string>
   <!-- Label shown on the sports widget match status badge when the start of a match has been delayed. -->
   <string name="wrex_widget_match_delayed">Καθυστέρησε</string>
@@ -4570,6 +4582,8 @@
   <string name="wrex_widget_match_canceled">Ακυρώθηκε</string>
   <!-- Sports widget action label to refresh match data after an error. -->
   <string name="wrex_widget_error_refresh">Ανανέωση</string>
+  <!-- Sports widget menu item that opens the team's matches and results page. -->
+  <string name="wrex_widget_matches_and_results">Αγώνες και αποτελέσματα</string>
   <!-- Sports widget menu item to view the team's match results. -->
   <string name="wrex_widget_results">Αποτελέσματα</string>
   <!-- Sports widget menu item to view the league standings table. -->
@@ -4578,6 +4592,8 @@
   <string name="wrex_widget_wallpapers">Ταπετσαρίες</string>
   <!-- Sports widget menu item to remove the widget from the homepage. -->
   <string name="wrex_widget_remove_widget">Αφαίρεση γραφικού στοιχείου</string>
+  <!-- Title used when sharing the team's matches page from the sports widget. %1$s is the app name (for example, "Firefox") and %2$s is the team name (for example, "Wrexham AFC"). -->
+  <string name="wrex_widget_share_title">%1$s - %2$s</string>
   <!-- Sports widget match status label shown at full-time (abbreviated) - indicates the match has ended, after regulation and extra time have been played -->
   <string name="wrex_widget_match_full_time_short">Τελικό</string>
   <!-- Sports widget match status label shown during half-time of a match. -->
@@ -4627,8 +4643,6 @@
   <string name="wrex_widget_error_try_refreshing">Δοκιμάστε να κάνετε ανανέωση ή επιστρέψτε αργότερα.</string>
   <!-- Sports widget error card title shown when the latest match results fail to load. -->
   <string name="wrex_widget_error_results_load_failed_title">Δεν είναι δυνατή η εμφάνιση αποτελεσμάτων αυτήν τη στιγμή</string>
-  <!-- Content description (for accessibility, not displayed) for teams which have not yet been determined in the match schedule. -->
-  <string name="wrex_widget_team_to_be_determined">Η ομάδα δεν έχει καθοριστεί ακόμη</string>
   <!--
     Privacy notice homepage banner
 
@@ -4703,6 +4717,12 @@
   <string name="lens_opt_out_description">Επιλέξτε μια εικόνα ή χρησιμοποιήστε την κάμερά σας για να κάνετε αναζήτηση με το Google Lens.</string>
   <!-- Text of the link in the first-run Google Lens bottom sheet that opens the Search settings page -->
   <string name="lens_opt_out_settings_link">Ρυθμίσεις Google Lens</string>
+  <!-- Button in Google Lens panel (first run). Tapping it confirms the user wants to proceed with Google Lens, which closes the panel and opens the camera app on the device. -->
+  <string name="lens_opt_out_try_google_lens_button">Δοκιμή του Google Lens</string>
+  <!-- Button in the Google Lens panel (first run). Tapping it dismisses the Google Lens panel and opens the QR code scanner instead. -->
+  <string name="lens_opt_out_scan_qr_code_button">Σάρωση κωδικού QR</string>
+  <!-- Button in Google Lens panel (first run). Indicates the user wants to access the QR code scanner as the default option, instead of Google Lens. Tapping it dismisses the panel, turns Google Lens off for the user, and opens the QR code scanner (the QR scanner will open by default in future runs). -->
+  <string name="lens_opt_out_always_use_qr_scanner_button">Να χρησιμοποιείται πάντα ο σαρωτής κωδικών QR</string>
   <!-- Button in the first-run Google Lens bottom sheet that dismisses it and starts the camera -->
   <string name="lens_opt_out_try_it_now_button">Δοκιμάστε το τώρα</string>
   <!-- Button in the first-run Google Lens bottom sheet that leaves Google Lens without using it -->

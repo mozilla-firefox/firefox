@@ -180,8 +180,6 @@
   <string name="resync_button_content_description">යළි සමමුහුර්තය</string>
   <!-- Browser menu button that opens the find in page menu -->
   <string name="browser_menu_find_in_page">පිටුවේ සොයන්න</string>
-  <!-- Browser menu button that opens the translations dialog, which has options to translate the current browser page. -->
-  <string name="browser_menu_translations">පිටුව පරිවර්තනය</string>
   <!-- Browser menu button that saves the current tab to a collection -->
   <string name="browser_menu_save_to_collection_2">එකතුවට සුරකින්න</string>
   <!-- Browser menu button that open a share menu to share the current site -->
@@ -412,6 +410,8 @@
   <string name="preferences_show_voice_search">හඬ සෙවුම පෙන්වන්න</string>
   <!-- Preference title for switch preference to show search suggestions also in private mode -->
   <string name="preferences_show_search_suggestions_in_private">පෞද්. වාර වල පෙන්වන්න</string>
+  <!-- Preference title for switch preference to show trending search suggestions -->
+  <string name="preferences_show_trending_search_suggestions">නැඟී එන යෝජනා පෙන්වන්න</string>
   <!-- Preference title for switch preference to show a clipboard suggestion when searching -->
   <string name="preferences_show_clipboard_suggestions">පසුරු පුවරුවේ යෝජනා පෙන්වන්න</string>
   <!-- Preference title for switch preference to suggest browsing history when searching -->
@@ -629,6 +629,7 @@
   <string name="exceptions_empty_message_description">හැරදැමීම් මඟින් තෝරාගත් අඩවි සඳහා ලුහුබැඳීමේ රැකවරණය අබල කිරීමට ඉඩ සලසයි.</string>
   <!-- Text displayed when there are no exceptions, with learn more link that brings users to a tracking protection SUMO page -->
   <string name="exceptions_empty_message_learn_more_link">තව දැනගන්න</string>
+  <string name="technical_data_category">තාක්‍ෂණික දත්ත</string>
   <!-- Title for studies preferences -->
   <string name="preference_experiments_2">අධ්‍යන</string>
   <!-- Summary for studies preferences -->
@@ -1804,6 +1805,11 @@
     Search suggestions title for Firefox Suggest.
   -->
   <string name="firefox_suggest_header" tools:ignore="BrandUsage">ෆයර්ෆොක්ස් යෝජනා</string>
+  <!--
+    Search suggestions title for trending search suggestions.
+    %s is a placeholder for the name of the search engine providing the trending search suggestions.
+  -->
+  <string name="trending_searches_header_2">%s හි නැඟී එන</string>
   <!-- Title for search suggestions when Google is the default search suggestion engine. -->
   <string name="google_search_engine_suggestion_header">ගූගල් සෙවුම</string>
   <!-- Title for search suggestions when the default search suggestion engine is anything other than Google. %s is default search engine name. -->
@@ -1834,6 +1840,8 @@
   <string name="a11y_action_label_expand">විහිදුවීම</string>
   <!-- Action label for links to a website containing documentation about a wallpaper collection. Talkback will append this to say "Double tap to open link to learn more about this collection". -->
   <string name="a11y_action_label_wallpaper_collection_learn_more">මෙම එකතුව ගැන තව දැන ගැනීමට සබැඳිය අරින්න</string>
+  <!-- Title for the translation dialog that allows a user to translate the webpage when a user uses the translation feature the first time. %1$s is the name of the app (for example "Firefox"). -->
+  <string name="translations_bottom_sheet_title_first_time">%1$s පෞද්. පරිවර්තනය අත්විඳින්න</string>
   <!-- Text that links to additional information about the Firefox translations feature. -->
   <string name="translations_bottom_sheet_info_message_learn_more">තව දැනගන්න</string>
   <!-- Label for the dropdown to select which language to translate from on the translations dialog. Usually the translate from language selected will be the same as the page language. -->
@@ -1968,6 +1976,8 @@
   <string name="download_language_file_dialog_positive_button_text_all_languages">බාගෙන පරිවර්තනය කරන්න</string>
   <!-- Button text on the data saving mode warning dialog used by the translations feature to allow users to cancel the action and not perform a download of the language file. -->
   <string name="download_language_file_dialog_negative_button_text">අවලංගු</string>
+  <!-- Certificate panel - Label for the organization, locality and country the website's certificate was issued to -->
+  <string name="certificate_details_panel_issued_to_label">සහතික ලාභියා:</string>
   <!--
     Debug drawer
 

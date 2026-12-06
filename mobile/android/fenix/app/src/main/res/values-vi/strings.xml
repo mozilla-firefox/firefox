@@ -233,8 +233,6 @@
   <string name="resync_button_content_description">Đồng bộ hóa lại</string>
   <!-- Browser menu button that opens the find in page menu -->
   <string name="browser_menu_find_in_page">Tìm trong trang</string>
-  <!-- Browser menu button that opens the translations dialog, which has options to translate the current browser page. -->
-  <string name="browser_menu_translations">Dịch trang</string>
   <!-- Browser menu button that saves the current tab to a collection -->
   <string name="browser_menu_save_to_collection_2">Lưu vào bộ sưu tập</string>
   <!-- Browser menu button that open a share menu to share the current site -->
@@ -273,8 +271,6 @@
   <string name="browser_menu_passwords">Mật khẩu</string>
   <!-- Content description (not visible, for screen readers etc.) for the handle used to drag the main menu at the bottom of the screen. -->
   <string name="browser_close_main_menu_handlebar_content_description">Đóng menu</string>
-  <!-- Content description (not visible, for screen readers etc.) for main menu navigation header. -->
-  <string name="browser_main_menu_content_description_navigation_header">Điều hướng</string>
   <!-- Content description (not visible, for screen readers etc.) for bottom sheet handlebar custom tab menu. -->
   <string name="browser_custom_tab_menu_handlebar_content_description">Đóng bảng menu thẻ tuỳ chỉnh</string>
   <!-- URL bar indicator shown on a cached version of the website, when the tab is reloading, but the content is not live yet -->
@@ -293,10 +289,6 @@
   <string name="browser_menu_translate_page_2">Dịch trang</string>
   <!-- Browser menu label for navigating to the summarization feature, which provides site summarization for the current visited page -->
   <string name="browser_menu_summarize_page">Tóm tắt trang</string>
-  <!-- Browser menu badge text for summarization feature -->
-  <string name="browser_menu_summarize_page_badge">Mới</string>
-  <!-- Browser menu badge text for new, highlighted feature -->
-  <string name="browser_menu_page_badge_text">Mới</string>
   <!-- Browser menu label for navigating to the Web Compat Reporter feature, which provides users the ability to send bug reports for broken sites. -->
   <string name="browser_menu_webcompat_reporter_2">Báo cáo trang web bị hỏng</string>
   <!-- Browser menu label for adding a tab to a tab group -->
@@ -317,8 +309,6 @@
   <string name="browser_menu_default_banner_title">Đặt %1$s làm trình duyệt mặc định của bạn</string>
   <!-- Label text within the set as default banner -->
   <string name="browser_menu_default_banner_subtitle_2">Nhanh chóng, riêng tư, dành riêng cho bạn.</string>
-  <!-- Content description (not visible, for screen readers etc.) for recommended extensions in main menu -->
-  <string name="browser_menu_recommended_extensions_content_description">Thông tin thêm</string>
   <!--
     Extensions management fragment
 
@@ -718,8 +708,6 @@
   <string name="preferences_search_engines">Công cụ tìm kiếm</string>
   <!-- Settings item that adds the Firefox search widget to the device's home screen (tapping it opens the confirmation dialogue) -->
   <string name="preferences_search_widget_in_home_screen">Thêm widget tìm kiếm vào màn hình chính</string>
-  <!-- Settings item to add a search widget on the device's homescreen. -->
-  <string name="preferences_add_search_widget_from_settings">Widget màn hình chính</string>
   <!-- Preference for settings related to Search engines suggestions -->
   <string name="preferences_search_engines_suggestions">Đề xuất từ công cụ tìm kiếm</string>
   <!-- Preference Category for settings related to Search address bar -->
@@ -1150,8 +1138,6 @@
   <string name="preferences_enable_sync_title">Đồng bộ hoá thiết bị này</string>
   <!-- Preference summary for the toggle that turns sync on or off for the device, shown when sync is on. -->
   <string name="preferences_enable_sync_summary_sync_enabled">Dữ liệu của bạn đã được sao lưu và có sẵn trên các thiết bị đã được đồng bộ hoá.</string>
-  <!-- Preference summary for the toggle that turns sync on or off for the device, shown when sync is off. It explains where synced data comes from. %1$s is the Firefox brand name. -->
-  <string name="preferences_enable_sync_summary_sync_disabled">Sử dụng dữ liệu đã lưu trong tài khoản %1$s của bạn.</string>
   <!-- Summary for the sync preference category. -->
   <string name="preferences_sync_category_summary">Quản lý những gì được đồng bộ hóa trên tất cả các thiết bị được kết nối của bạn</string>
   <!-- Summary for the sync preference category, when user has disabled all synchronisation items. -->
@@ -2573,7 +2559,7 @@
   <!-- Title for the Delete browsing data on quit preference -->
   <string name="preferences_delete_browsing_data_on_quit">Xóa dữ liệu duyệt web khi thoát</string>
   <!-- Summary for the Delete browsing data on quit preference. "Quit" translation should match delete_browsing_data_on_quit_action translation. -->
-  <string name="preference_summary_delete_browsing_data_on_quit_2">Tự động xóa dữ liệu duyệt khi bạn chọn \"Thoát\" từ menu chính</string>
+  <string name="preference_summary_delete_browsing_data_on_quit_2">Tự động xóa dữ liệu duyệt khi bạn chọn “Thoát” từ menu chính</string>
   <!-- Title text of a delete browsing data dialog. -->
   <string name="delete_history_prompt_title">Khoảng thời gian để xóa</string>
   <!-- Body text of a delete browsing data dialog. -->
@@ -3434,7 +3420,7 @@
   <!-- This is the hint text that is shown inline on the hostname field of the create new login page. 'https://www.example.com' intentionally hardcoded here -->
   <string name="add_login_hostname_hint_text">https://www.example.com</string>
   <!-- This is an error message shown below the hostname field of the add login page when a hostname does not contain http or https. -->
-  <string name="add_login_hostname_invalid_text_3">Địa chỉ trang web phải chứa \"https://\" hoặc \"http://\"</string>
+  <string name="add_login_hostname_invalid_text_3">Địa chỉ trang web phải chứa “https://” hoặc “http://”</string>
   <!-- This is an error message shown below the hostname field of the add login page when a hostname is invalid. -->
   <string name="add_login_hostname_invalid_text_2">Cần có tên máy chủ hợp lệ</string>
   <!--
@@ -4465,11 +4451,7 @@
   <string name="terms_of_use_prompt_body_line_two_alternative" tools:ignore="UnusedResources">Bạn có thể tìm hiểu thêm %1$s.</string>
   <!-- Link text for terms_of_use_prompt_body_line_two_alternative that links to a site with more information about the Terms of Use -->
   <string name="terms_of_use_prompt_body_line_two_alternative_link" tools:ignore="UnusedResources">tại đây</string>
-  <!--
-    Sports widget
-
-    Label shown on the sports widget scoreboard when a match is currently being played live.
-  -->
+  <!-- Label shown on the sports widget scoreboard when a match is currently being played live. -->
   <string name="wrex_widget_match_live">TRỰC TIẾP</string>
   <!-- Label shown on the sports widget match status badge when the start of a match has been delayed. -->
   <string name="wrex_widget_match_delayed">Bị lùi giờ</string>
@@ -4536,8 +4518,6 @@
   <string name="wrex_widget_error_try_refreshing">Thử làm mới trang hoặc quay lại sau.</string>
   <!-- Sports widget error card title shown when the latest match results fail to load. -->
   <string name="wrex_widget_error_results_load_failed_title">Không thể hiện kết quả bây giờ</string>
-  <!-- Content description (for accessibility, not displayed) for teams which have not yet been determined in the match schedule. -->
-  <string name="wrex_widget_team_to_be_determined">Đội sẽ được xác định sau</string>
   <!--
     Privacy notice homepage banner
 

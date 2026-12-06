@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<!--
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at http://mozilla.org/MPL/2.0/.
+-->
+
+<resources>
+  <!-- Text shown in a menu item indicating that this is a new item in the menu. -->
+  <string name="mozac_menu_item_new_indicator_label">പുതിയതു്</string>
+  <!-- Text shown in a menu item indicating that this is a new item in the menu, displayed in all capital letters. -->
+  <string name="mozac_menu_item_new_indicator_label_2">പുതിയതു്</string>
+  <!-- Button text to preview the changes made to the menu -->
+  <string name="mozac_menu_customize_preview">തിരനോട്ടം</string>
+  <!-- Header text for the section containing hidden menu items -->
+  <string name="mozac_menu_customize_hidden_sections">മറച്ച വിഭാഗങ്ങൾ</string>
+  <!-- Instruction telling the user that sections dragged to the Hidden area will no longer appear on the menu -->
+  <string name="mozac_menu_customize_drag_to_hide">മറയ്ക്കുവാൻ വിഭാഗങ്ങൾ ഇങ്ങോട്ടു വലിച്ചിടുക</string>
+  <!-- Button text to reset the menu to default configuration -->
+  <string name="mozac_menu_customize_reset_to_default">തനിമട്ടിലാക്കുക</string>
+  <!-- Secondary button on the menu reset dialog. Tapping it cancels the reset process and preserves all user-made customizations. -->
+  <string name="mozac_menu_customize_reset_dialog_cancel">റദ്ദാക്കുക</string>
+  <!-- Name of the action (used by screen readers, etc.) that moves a menu section up one position in the customize menu screen, or a menu item up one position on the Edit menu items screen. It is also shown in the list of actions displayed when the user long-presses the drag handle of a menu section or a menu item. -->
+  <string name="mozac_menu_customize_move_up">മുകളിലേക്കു നീക്കുക</string>
+  <!-- Name of the action (used by screen readers, etc.) that moves a menu section down one position in the customize menu screen, or a menu item down one position on the Edit menu items screen. It is also shown in the list of actions displayed when the user long-presses the drag handle of a menu section or a menu item. -->
+  <string name="mozac_menu_customize_move_down">താഴോട്ടു നീക്കുക</string>
+  <!-- Name of the action (used by screen readers, etc.) that hides a section in the customize menu screen. It is also shown in the list of actions displayed when the user long-presses the drag handle of a menu section. -->
+  <string name="mozac_menu_customize_hide">വിഭാഗം മറയ്ക്കുക</string>
+  <!-- Customize menu items screen: Name of the action for showing the items inside a collapsed menu item (e.g. "More"). Offered to screen readers as an action of a menu item. -->
+  <string name="mozac_menu_customize_expand">വലുതാക്കുക</string>
+  <!-- Customize menu items screen: Name of the action for hiding the items inside an expanded menu item (e.g. "More"). Offered to screen readers as an action of a menu item. -->
+  <string name="mozac_menu_customize_collapse">ചുരുക്കുക</string>
+  <!-- Announcement (not visible, for screen readers etc.) once the user expanded a menu item. %1$s is the name of the item, for example "More". If gender is ambiguous or an issue, this can also be translated as "%1$s, item expanded". -->
+  <string name="mozac_menu_customize_item_expanded">%1$s വലുതാക്കി</string>
+  <!-- Announcement (not visible, for screen readers etc.) once the user collapsed a menu item. %1$s is the name of the item, for example "More". If gender is ambiguous or an issue, this can also be translated as "%1$s, item collapsed". -->
+  <string name="mozac_menu_customize_item_collapsed">%1$s ചുരുക്കി</string>
+  <!-- Customize menu items screen: Name of the action for removing a menu item from the menu (moving it to the "Hidden items" area). Offered to screen readers as an action of a menu item. It is also shown in the list of actions displayed when the user long-presses the drag handle of a menu item. -->
+  <string name="mozac_menu_customize_hide_item">ഇനം മറയ്ക്കുക</string>
+  <!-- Customize menu items screen: Name of the action for displaying a menu item that was hidden (moving it out of the "Hidden items" area). Offered to screen readers as an action of a menu item. It is also shown in the list of actions displayed when the user long-presses the drag handle of a menu item. -->
+  <string name="mozac_menu_customize_unhide_item">ഇനം കാണിക്കുക</string>
+</resources>

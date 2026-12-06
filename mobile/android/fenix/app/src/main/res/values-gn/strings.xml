@@ -255,8 +255,6 @@
   <string name="resync_button_content_description">Mbojuajujey</string>
   <!-- Browser menu button that opens the find in page menu -->
   <string name="browser_menu_find_in_page">Eheka kuatiaroguépe</string>
-  <!-- Browser menu button that opens the translations dialog, which has options to translate the current browser page. -->
-  <string name="browser_menu_translations">Emoñe’ẽasa kuatiarogue</string>
   <!-- Browser menu button that saves the current tab to a collection -->
   <string name="browser_menu_save_to_collection_2">Eñongatu mbyatyhápe</string>
   <!-- Browser menu button that open a share menu to share the current site -->
@@ -297,8 +295,6 @@
   <string name="browser_close_main_menu_handlebar_content_description">Emboty poravorã</string>
   <!-- Content description (not visible, used by screen readers, etc.) for the heading of the menu opened from the customize menu screen to preview pending changes. It is read before the menu items. The items are shown for preview only and do nothing when tapped. -->
   <string name="browser_menu_preview_heading_content_description">Poravoha jehecha ypy. Ko’ápe ndaikatúi emyandy mba’eve.</string>
-  <!-- Content description (not visible, for screen readers etc.) for main menu navigation header. -->
-  <string name="browser_main_menu_content_description_navigation_header">Ñeikundaha</string>
   <!-- Content description (not visible, for screen readers etc.) for bottom sheet handlebar custom tab menu. -->
   <string name="browser_custom_tab_menu_handlebar_content_description">Emboty tendayke poravorã mba’eteéva</string>
   <!-- URL bar indicator shown on a cached version of the website, when the tab is reloading, but the content is not live yet -->
@@ -317,10 +313,6 @@
   <string name="browser_menu_translate_page_2">Emoñe’ẽasa kuatiarogue</string>
   <!-- Browser menu label for navigating to the summarization feature, which provides site summarization for the current visited page -->
   <string name="browser_menu_summarize_page">Emombyky kuatiarogue</string>
-  <!-- Browser menu badge text for summarization feature -->
-  <string name="browser_menu_summarize_page_badge">Pyahu</string>
-  <!-- Browser menu badge text for new, highlighted feature -->
-  <string name="browser_menu_page_badge_text">Pyahu</string>
   <!-- Browser menu label for navigating to the Web Compat Reporter feature, which provides users the ability to send bug reports for broken sites. -->
   <string name="browser_menu_webcompat_reporter_2">Emombe’u tenda vai</string>
   <!-- Browser menu label for adding a tab to a tab group -->
@@ -343,8 +335,10 @@
   <string name="browser_menu_default_banner_title">Ejapo %1$s-gui ijypyguáva</string>
   <!-- Label text within the set as default banner -->
   <string name="browser_menu_default_banner_subtitle_2">Ipya’e, hekoñemi ha nemba’erãva.</string>
-  <!-- Content description (not visible, for screen readers etc.) for recommended extensions in main menu -->
-  <string name="browser_menu_recommended_extensions_content_description">Maranduve</string>
+  <!-- Button in the banner prompting the user to set Firefox as their default browser (tapping it sets the app as default browser on the device) -->
+  <string name="browser_menu_default_banner_button">Ejapo chugui ypykuévarõ</string>
+  <!-- Label of the button in a banner within the menu to promote the customize menu feature. Tapping it opens the screen where the user can customize the menu. -->
+  <string name="browser_menu_customize_banner_button">Emboava poravoha</string>
   <!--
     Extensions management fragment
 
@@ -749,8 +743,8 @@
   <string name="preferences_search">Heka</string>
   <!-- Preference for settings related to Search engines -->
   <string name="preferences_search_engines">Hekaha mongu’eha</string>
-  <!-- Settings item to add a search widget on the device's homescreen. -->
-  <string name="preferences_add_search_widget_from_settings">Widget mba’erechaha ñepyrũhápe</string>
+  <!-- Settings item that adds the Firefox search widget to the device's home screen (tapping it opens the confirmation dialogue) -->
+  <string name="preferences_search_widget_in_home_screen">Embojuaju widget jehekaha mba’erechaháre</string>
   <!-- Preference for settings related to Search engines suggestions -->
   <string name="preferences_search_engines_suggestions">Ñemoñe’ẽ hekaharaguáva</string>
   <!-- Preference Category for settings related to Search address bar -->
@@ -1171,6 +1165,14 @@
   <string name="preferences_manage_account_summary">Emoambue ñe’ẽñemi, eñangareko mba’ekuaarã ñembyaty térã embogue mba’ete</string>
   <!-- Preference for triggering sync -->
   <string name="preferences_sync_now">Embojuehe ko’ág̃a</string>
+  <!-- Sync preferences - Title of the error message displayed if syncing fails -->
+  <string name="account_sync_error_title">Noñembojuehekuaái mba’ekuaarãita</string>
+  <!-- Sync preferences - Body of the sync error message. %1$s is the date of the last successful sync. -->
+  <string name="account_error_last_sync">Ñembojuehe ramovéva: %1$s</string>
+  <!-- Sync preferences - Body of the sync error message. Displayed after "Last sync:" (account_error_last_sync) instead of a date, when the account has never successfully synced in the past. -->
+  <string name="account_error_never_synced">araka’eve</string>
+  <!-- Sync preferences - Link button in the sync error message. Clicking it retries syncing. -->
+  <string name="account_sync_error_retry">Mboguevi</string>
   <!-- Preference category for sync -->
   <string name="preferences_sync_category">Eiporavo mba’épa embojuehéta</string>
   <!-- Preference category for sync controls -->
@@ -2118,6 +2120,8 @@
   <string name="unsubmitted_crash_dialog_positive_button_2">MONDO</string>
   <!-- Unsubmitted crash dialog positive button to submit crash report -->
   <string name="unsubmitted_crash_dialog_positive_button">Emondo marandu javygua</string>
+  <!-- Unsubmitted crash dialog positive button to submit crash report, displayed in all capital letters. -->
+  <string name="unsubmitted_crash_dialog_positive_button_3" tools:ignore="UnusedResources">EMONDO JEJAVY REHEGUA</string>
   <!-- Body text for crash report dialog. %s is the link text in the annotated string (ie. "Learn More") -->
   <string name="unsubmitted_crash_dialog_body">Umi marandu jejavygua ñanepytyvõ jaikuaa ha ñamyatyrõ apañuái kundahára ndive. Ikatu oike mba’ekuaarã nderehegua térã ehayhúva. %s</string>
   <string name="unsubmitted_crash_dialog_learn_more">Eikuaave</string>
@@ -3120,6 +3124,8 @@
   <string name="ip_protection_data_limit_label">Mba’ekuaarã jasygua ru’ã</string>
   <!-- Accessibility description for the button that closes promotional banners or messages on the VPN settings screen (without triggering any effect) -->
   <string name="ip_protection_settings_message_dismiss">Mboyke</string>
+  <!-- Action label for the VPN sign-in upsell message. -->
+  <string name="ip_protection_settings_message_gpi_upsell_action">Mboheraguapy</string>
   <!--
     Data usage shown on the browser VPN settings screen.
     %1$.1f is the data remaining in GB (for example "8.3").
@@ -3145,6 +3151,8 @@
   <string name="ip_protection_menu_paused">Mombytapyre</string>
   <!-- Badge label shown in the menu item when the browser VPN has an error -->
   <string name="ip_protection_menu_error">Javy</string>
+  <!-- Badge label shown in the VPN menu item when the user is eligible for the feature but needs to authenticate / authorize to enable it. Tapping the badge opens the VPN settings screen. -->
+  <string name="ip_protection_menu_try_vpn_cta_2">Eha’ã jey</string>
   <!-- Badge label shown in the VPN menu item when the user is eligible for the feature but needs to authenticate / authorize to enable it -->
   <string name="ip_protection_menu_try_vpn_cta">Eiporu reiete</string>
   <!-- Content description for the chevron button that opens the browser VPN settings screen -->
@@ -3308,6 +3316,8 @@
   <string name="credit_cards_number_validation_error_message_2">Emoinge kuatia’atã papapy oikóva</string>
   <!-- Error message for card name on card validation -->
   <string name="credit_cards_name_on_card_validation_error_message_2">Embojuaju téra</string>
+  <!-- Error message for a credit card security code that does not meet the 3-digit length requirement. -->
+  <string name="credit_cards_cvv_validation_error_message">Pe tekorosã ayvu oreko’arã 3 tai</string>
   <!-- Message displayed in biometric prompt displayed for authentication before allowing users to view their saved credit cards -->
   <string name="credit_cards_biometric_prompt_message">Embojuruja ehecha hag̃ua kuatia’atã ñongatupyre</string>
   <!-- Title of warning dialog if users have no device authentication set up -->
@@ -3547,6 +3557,8 @@
   <string name="homepage_shortcuts_popular_sites">Tenda ojekuaavéva</string>
   <!-- Label for the preference to show the shortcuts for the most visited top sites on the homepage -->
   <string name="top_sites_toggle_top_recent_sites_4">Jeike pya’eha</string>
+  <!-- Label for the preference to show frequently visited sites as shortcuts on the browser homepage -->
+  <string name="top_sites_toggle_frequently_visited_sites">Tenda ojeikeveha</string>
   <!-- Title text displayed in the rename top site dialog. -->
   <string name="top_sites_rename_dialog_title">Téra</string>
   <!-- Hint for renaming title of a shortcut -->
@@ -3721,6 +3733,12 @@
     %1$s is the size in kilobytes or megabytes of the language file.
   -->
   <string name="translations_download_language_file_dialog_title">¿Emboguejy ñe’ẽ mba’ekuaarã poru’iverãme (%1$s)?</string>
+  <!--
+    Translations options dialog
+
+    Title of the translation options dialog that allows a user to set their translation preferences for the site the user is currently on.
+  -->
+  <string name="translation_option_bottom_sheet_title_heading2">Ñe’ẽasa jerohoryvéva</string>
   <!--
     Translations options dialog
 
@@ -4532,11 +4550,7 @@
   <string name="terms_of_use_prompt_body_line_two_alternative" tools:ignore="UnusedResources">Eikuaavekuaa %1$s.</string>
   <!-- Link text for terms_of_use_prompt_body_line_two_alternative that links to a site with more information about the Terms of Use -->
   <string name="terms_of_use_prompt_body_line_two_alternative_link" tools:ignore="UnusedResources">ko’ápe</string>
-  <!--
-    Sports widget
-
-    Label shown on the sports widget scoreboard when a match is currently being played live.
-  -->
+  <!-- Label shown on the sports widget scoreboard when a match is currently being played live. -->
   <string name="wrex_widget_match_live">HECHAPY</string>
   <!-- Label shown on the sports widget match status badge when the start of a match has been delayed. -->
   <string name="wrex_widget_match_delayed">Jokopyre</string>
@@ -4548,6 +4562,8 @@
   <string name="wrex_widget_match_canceled">Hejapyre</string>
   <!-- Sports widget action label to refresh match data after an error. -->
   <string name="wrex_widget_error_refresh">Mbopiro’y</string>
+  <!-- Sports widget menu item that opens the team's matches and results page. -->
+  <string name="wrex_widget_matches_and_results">Partidoita ha mba’éicha osẽ</string>
   <!-- Sports widget menu item to view the team's match results. -->
   <string name="wrex_widget_results">Apopyreita</string>
   <!-- Sports widget menu item to view the league standings table. -->
@@ -4556,6 +4572,8 @@
   <string name="wrex_widget_wallpapers">Mba’erechaha rugua</string>
   <!-- Sports widget menu item to remove the widget from the homepage. -->
   <string name="wrex_widget_remove_widget">Emboguete Widget</string>
+  <!-- Title used when sharing the team's matches page from the sports widget. %1$s is the app name (for example, "Firefox") and %2$s is the team name (for example, "Wrexham AFC"). -->
+  <string name="wrex_widget_share_title">%1$s - %2$s</string>
   <!-- Sports widget match status label shown at full-time (abbreviated) - indicates the match has ended, after regulation and extra time have been played -->
   <string name="wrex_widget_match_full_time_short">FT</string>
   <!-- Sports widget match status label shown during half-time of a match. -->
@@ -4597,12 +4615,14 @@
   <string name="wrex_widget_page_position_content_description">%1$s, kuatiarogue %2$d %3$d rehegua</string>
   <!-- Sports widget error card title shown when the user is offline. -->
   <string name="wrex_widget_error_connection_offline_title">Ha’ete ndaipóriva ñanduti</string>
+  <!-- Sports widget error card description shown when the user is offline. -->
+  <string name="wrex_widget_error_connection_offline_description">Ehechajey ne ñanduti reko ha eha’ã jey ag̃ave.</string>
   <!-- Sports widget error card title shown when match data fails to load. -->
   <string name="wrex_widget_error_load_failed_title">Ndaipóri marandu partído rehegua ko’ág̃a</string>
+  <!-- Sports widget error card description suggesting to refresh after match information could not be displayed. -->
+  <string name="wrex_widget_error_try_refreshing">Eha’ã embopyahu térã ejapojey ag̃ave.</string>
   <!-- Sports widget error card title shown when the latest match results fail to load. -->
   <string name="wrex_widget_error_results_load_failed_title">Ndaikatúi ehecha apopyre ko’ág̃a</string>
-  <!-- Content description (for accessibility, not displayed) for teams which have not yet been determined in the match schedule. -->
-  <string name="wrex_widget_team_to_be_determined">Aty oikotavahína</string>
   <!--
     Privacy notice homepage banner
 
@@ -4677,6 +4697,12 @@
   <string name="lens_opt_out_description">Eiporavo ta’ãnga térã eiporu kámara ehupyty hag̃ua Google Lens ndive.</string>
   <!-- Text of the link in the first-run Google Lens bottom sheet that opens the Search settings page -->
   <string name="lens_opt_out_settings_link">Google Lens ñemnoheko</string>
+  <!-- Button in Google Lens panel (first run). Tapping it confirms the user wants to proceed with Google Lens, which closes the panel and opens the camera app on the device. -->
+  <string name="lens_opt_out_try_google_lens_button">Eiporu Google Lens</string>
+  <!-- Button in the Google Lens panel (first run). Tapping it dismisses the Google Lens panel and opens the QR code scanner instead. -->
+  <string name="lens_opt_out_scan_qr_code_button">Emoha’ãnga QR ayvu</string>
+  <!-- Button in Google Lens panel (first run). Indicates the user wants to access the QR code scanner as the default option, instead of Google Lens. Tapping it dismisses the panel, turns Google Lens off for the user, and opens the QR code scanner (the QR scanner will open by default in future runs). -->
+  <string name="lens_opt_out_always_use_qr_scanner_button">Eiporumeme QR ayvu ñemoha’ãnga</string>
   <!-- Button in the first-run Google Lens bottom sheet that dismisses it and starts the camera -->
   <string name="lens_opt_out_try_it_now_button">Eiporu ko’ág̃a</string>
   <!-- Button in the first-run Google Lens bottom sheet that leaves Google Lens without using it -->

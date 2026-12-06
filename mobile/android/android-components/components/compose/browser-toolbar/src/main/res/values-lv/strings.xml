@@ -7,6 +7,16 @@
 -->
 
 <resources>
+  <!-- Content description for the clear URL text button. -->
+  <string name="mozac_clear_button_description">Notīrīt</string>
   <!-- Placeholder text shown in the search bar before a user enters text for the default engine -->
   <string name="mozac_browser_toolbar_search_hint">Meklē vai ievadi adresi</string>
+  <!-- Contextual menu option for long pressing on the toolbar URL. Clicking it will copy the current URL -->
+  <string name="mozac_browser_toolbar_long_press_popup_copy">Kopēt</string>
+  <!-- Contextual menu option for long pressing on the toolbar URL. Clicking it will paste the text from clipboard and allow user to edit it -->
+  <string name="mozac_browser_toolbar_long_press_popup_paste">Ielīmēt</string>
+  <!-- Contextual menu option for long pressing on the toolbar URL. Clicking it will paste the text from clipboard and search for or load it as an URL. '&amp;' is replaced with the ampersand symbol: & -->
+  <string name="mozac_browser_toolbar_long_press_popup_paste_and_go">Ielīmēt un doties</string>
+  <!-- Content description (not visible, for screen readers etc.) for the "minimal toolbar" containing just the URL instead of the big toolbar containing also other buttons. %1$s will be replaced with the domain name of the current website. -->
+  <string name="mozac_minimal_display_toolbar_content_description">Teksta ievade vietnē %1$s. Veiciet dubultskārienu, lai pārtrauktu</string>
 </resources>

@@ -35,8 +35,14 @@
   <string name="tab_tray_select_collection">Danndu to leemannde</string>
   <!-- About content. %1$s is the name of the app (for example "Firefox"). -->
   <string name="about_content" tools:ignore="BrandUsage">Ko Mozilla jibini %1$s</string>
+  <!-- Text for the negative action button -->
+  <string name="open_in_app_cfr_negative_button_text">Salo</string>
+  <!-- Text for the negative action button to dismiss the dialog. -->
+  <string name="camera_permissions_needed_negative_button_text">Salo</string>
   <!-- Text for the positive action button to go to Settings for auto close tabs. -->
   <string name="tab_tray_close_tabs_banner_positive_button_text">Juɓtorɗe jiytol</string>
+  <!-- Text for the negative action button to dismiss the Close Tabs Banner. -->
+  <string name="tab_tray_close_tabs_banner_negative_button_text">Salo</string>
   <!-- Text for the banner message to tell users about our inactive tabs feature. -->
   <string name="tab_tray_inactive_onboarding_message">Tabbe ɗe a ƴeewaani e nder jonte ɗiɗi maa ndirtine gaay.</string>
   <!-- Text for title for the auto-close dialog of the inactive tabs. -->
@@ -46,6 +52,8 @@
     %1$s is the name of the app (for example "Firefox").
   -->
   <string name="tab_tray_inactive_auto_close_body_2">%1$s ena waawi uddude tabbe ɗe a yillaaki e lewru ɓennundu nduu.</string>
+  <!-- Content description for close button in the auto-close dialog of the inactive tabs. -->
+  <string name="tab_tray_inactive_auto_close_button_content_description">Uddu</string>
   <!--
     Home screen icons - Long press shortcuts
 
@@ -74,6 +82,8 @@
   <string name="history_metadata_header_2">Jillaaɗe sakket</string>
   <!-- Content description for the button which navigates the user to show all of their history. -->
   <string name="past_explorations_show_all_content_description_2">Hollu jillanɗe ɓennuɗe fof</string>
+  <!-- Secondary button on the menu reset dialog. Tapping it cancels the reset process and preserves all user-made customizations. -->
+  <string name="menu_customize_reset_dialog_cancel">Haaytu</string>
   <!-- Content description (not visible, for screen readers etc.): Navigate backward (browsing history) -->
   <string name="browser_menu_back">Caggal</string>
   <!-- Content description (not visible, for screen readers etc.): Navigate forward (browsing history) -->
@@ -105,6 +115,12 @@
   <string name="browser_menu_read">Jiytol tarorde</string>
   <!-- Browser menu button to open the current page in an external app -->
   <string name="browser_menu_open_app_link">Uddit e jaaɓnirgal</string>
+  <!-- Content description (not visible, for screen readers etc.) for the handle used to drag the main menu at the bottom of the screen. -->
+  <string name="browser_close_main_menu_handlebar_content_description">Uddu dosol</string>
+  <!-- Link text for learning more about AI controls -->
+  <string name="ai_controls_learn_more">Ɓeydu humpito</string>
+  <!-- Cancel button text in the block AI enhancements confirmation dialog -->
+  <string name="ai_controls_block_dialog_cancel">Haaytu</string>
   <!--
     Locale Settings Fragment
 
@@ -127,6 +143,21 @@
   <string name="search_engine_suggestions_title">Yiylo %s</string>
   <!-- Search engine suggestion description text -->
   <string name="search_engine_suggestions_description">Yiylo beƴ e palal ñiiɓirɗe ngal</string>
+  <!--
+    Home onboarding
+
+    Content description (not visible, for screen readers etc.): Close button for the home onboarding dialog
+  -->
+  <string name="onboarding_home_content_description_close_button">Uddu</string>
+  <!-- Learn more link for the crash reporting option in the privacy preferences dialog shown during onboarding. -->
+  <string name="onboarding_preferences_dialog_crash_reporting_learn_more_2">Ɓeydu humpito</string>
+  <string name="onboarding_preferences_dialog_usage_data_learn_more_2">Ɓeydu humpito</string>
+  <!-- Sync onboarding redesign negative button text. -->
+  <string name="onboarding_redesign_sync_negative_button" tools:ignore="UnusedResources">Wonaa jooni</string>
+  <!-- "Not now" onboarding button. -->
+  <string name="nova_onboarding_negative_button">Wonaa jooni</string>
+  <!-- Marketing onboarding body link text. -->
+  <string name="nova_onboarding_marketing_body_link_text_1">Ɓeydu humpito</string>
   <!--
     Search Widget
 
@@ -176,6 +207,8 @@
   <string name="preferences_add_private_browsing_shortcut">Ɓeydu sodorde banngogol suturo</string>
   <!-- Summary of https only preference if https only is set to off -->
   <string name="preferences_https_only_off">Ñifol</string>
+  <!-- Text displayed that links to website containing documentation about "HTTPS-Only" mode -->
+  <string name="preferences_http_only_learn_more">Ɓeydu humpito</string>
   <!-- Preference for accessibility -->
   <string name="preferences_accessibility">Keɓogol</string>
   <!-- Preference to override the Sync token server -->
@@ -222,6 +255,10 @@
   <string name="notifications_allowed_summary">Yamiraama</string>
   <!-- Summary for notification preference indicating notifications are not allowed -->
   <string name="notifications_not_allowed_summary">Yamiraaka</string>
+  <!-- Button caption to abort the add-on collection configuration -->
+  <string name="customize_addon_collection_cancel">Haaytu</string>
+  <!-- Secondary button on confirmation dialog. Tapping cancels the process of uninstalling the extension and closes the dialog window. -->
+  <string name="addon_remove_dialog_cancel">Haaytu</string>
   <!--
     Title for the customize home screen section with recently visited. Recently visited is
     a section where users see a list of tabs that they have visited in the past few days
@@ -249,6 +286,8 @@
   <string name="wallpaper_learn_more">Ɓeydu humpito</string>
   <!-- Text for classic wallpapers title. %s is the name of the app (for example "Firefox"). -->
   <string name="wallpaper_classic_title">Gaadanteejo %s</string>
+  <!-- Dialog button text for cancelling app icon change -->
+  <string name="restart_warning_dialog_button_negative">Haaytu</string>
   <!-- Preference for triggering sync -->
   <string name="preferences_sync_now">Sanngoɗin jooni</string>
   <!-- Preference category for sync -->
@@ -404,6 +443,8 @@
   <string name="close_tabs_after_one_month">Caggal lewru wooturu</string>
   <!-- Title of preference that allows a user to specify the auto-close settings for open tabs -->
   <string name="preference_auto_close_tabs" tools:ignore="UnusedResources">Uddu tabbe udditiiɗe e jaajol</string>
+  <!-- Content description (not visible, for screen readers etc.): Close tab button -->
+  <string name="tab_manager_close_tabs">Uddu</string>
   <!--
     Opening screen
 
@@ -434,6 +475,10 @@
   <string name="preferences_inactive_tabs_title">Tabbe ɗe a yillaaki e nder jonte ɗiɗi maa ndirtine to lowre dooyorde toh.</string>
   <!-- Title of the active section on the studies list -->
   <string name="studies_active">Ena hurmi</string>
+  <!-- Learn more link for studies, links to an article for more information about studies. -->
+  <string name="studies_learn_more">Ɓeydu humpito</string>
+  <!-- Learn more link for remote improvements, links to an article for more information about rollouts. -->
+  <string name="remote_improvements_learn_more">Ɓeydu humpito</string>
   <!-- Content description (not visible, for screen readers etc.): Add tab button. Adds a news tab when pressed -->
   <string name="add_tab">Ɓeydu tabbere</string>
   <!-- Content description (not visible, for screen readers etc.): Add tab button. Adds a news tab when pressed -->
@@ -446,6 +491,8 @@
   <string name="tab_tray_menu_tab_settings">Teelte tabbere</string>
   <!-- Text shown in the menu for closing all tabs -->
   <string name="tab_tray_menu_item_close">Uddu tabbe fof</string>
+  <!-- Text shown on the cancel button in the Close all tabs confirmation dialog -->
+  <string name="tab_manager_close_all_tabs_dialog_cancel">Haaytu</string>
   <!-- Content description for tabs tray multiselect menu -->
   <string name="tab_tray_multiselect_menu_content_description">Dosol tabbe labaaɗe</string>
   <!-- Text for button to enter multiselect mode in tabs tray -->
@@ -460,6 +507,16 @@
   <string name="collection_open_tabs">Uddit tabbe</string>
   <!-- Text for the menu button to remove a top site -->
   <string name="remove_top_site">Momtu</string>
+  <!-- Text shown on the cancel button in the Delete tab group confirmation dialog. -->
+  <string name="delete_tab_group_confirmation_dialog_cancel">Haaytu</string>
+  <!-- Text shown on the cancel button in the Close last tab and delete tab group confirmation dialog. -->
+  <string name="close_tab_and_delete_group_confirmation_dialog_cancel">Haaytu</string>
+  <!-- Text shown on the cancel button for the confirmation dialog shown when moving the last tab out of a group will delete the group. -->
+  <string name="move_last_tab_and_delete_group_confirmation_dialog_cancel">Haaytu</string>
+  <!-- Text shown on the close button for a tab group on the three dot menu -->
+  <string name="tab_group_three_dot_menu_close">Uddu</string>
+  <!-- Text shown on the cancel button in the Ungroup tab group confirmation dialog. -->
+  <string name="ungroup_tab_group_confirmation_dialog_cancel">Haaytu</string>
   <!-- Text for the button to clear all history -->
   <string name="history_delete_all">Momtu aslol</string>
   <!-- Text for the snackbar to confirm that a single browsing history item has been deleted. %1$s is the shortened URL of the deleted history item. -->
@@ -479,6 +536,21 @@
   -->
   <string name="download_multi_select_title">%1$d labaama</string>
   <!--
+    Text for the cancel button in the dialog that is shown when there is not enough storage space to download a file.
+    This button will dismiss the dialog.
+  -->
+  <string name="download_file_has_not_enough_storage_dialog_cancel_button_text">Haaytu</string>
+  <!-- Alert dialog confirmation before deleting multiple download items, this is the negative action. -->
+  <string name="download_delete_multi_select_dialog_cancel">Haaytu</string>
+  <!-- Alert dialog confirmation before deleting a single download item or many download items, this is the negative action. -->
+  <string name="download_delete_dialog_cancel">Haaytu</string>
+  <string name="download_rename_dialog_cancel_button">Haaytu</string>
+  <string name="change_file_extension_cancel_button">Haaytu</string>
+  <!-- The button text for navigating to the SUMO link to learn more about reporting a broken site. -->
+  <string name="webcompat_reporter_learn_more">Ɓeydu humpito</string>
+  <!-- Text shown on the dismiss button for the Edit URL confirmation dialog in the WebCompatReporter. -->
+  <string name="webcompat_reporter_edit_url_dialog_dismiss">Salo</string>
+  <!--
     Crashes
 
     Title text displayed on the tab crash page. %1$s is the name of the app (for example "Firefox").
@@ -490,6 +562,17 @@
   <string name="tab_crash_close">Uddu tabbere</string>
   <!-- Restore tab button text on the tab crash page -->
   <string name="tab_crash_restore">Artir tabbe</string>
+  <!-- Unsubmitted crash dialog negative button to dismiss the dialog -->
+  <string name="unsubmitted_crash_dialog_negative_button">Uddu</string>
+  <!-- Unsubmitted crash dialog negative button to dismiss the dialog -->
+  <string name="unsubmitted_crash_dialog_negative_button_2">UDDU</string>
+  <string name="unsubmitted_crash_dialog_learn_more">Ɓeydu humpito</string>
+  <!-- Unsubmitted crash dialog button to open a web page with more details on the feature and privacy policy -->
+  <string name="unsubmitted_crash_requested_by_devs_learn_more">Ɓeydu humpito</string>
+  <!-- Unsubmitted crash dialog button to open a web page with more details on the feature and privacy policy, displayed in all capital letters. -->
+  <string name="unsubmitted_crash_requested_by_devs_learn_more_2" tools:ignore="UnusedResources">ƁEYDU HUMPITO</string>
+  <!-- Text for the cancel button on delete bookmark dialog -->
+  <string name="bookmark_delete_negative">Haaytu</string>
   <!-- Screen title for adding a bookmarks folder -->
   <string name="bookmark_add_folder">Ɓeydu runngere</string>
   <!-- Snackbar edit button shown after a bookmark has been created. -->
@@ -536,8 +619,12 @@
   <string name="phone_feature_recommended">Basiyaaɗi</string>
   <!-- Button label for clearing all the information of site permissions -->
   <string name="clear_permissions">Momtu jamirooje</string>
+  <!-- Text for the cancel button on Clear permissions dialog -->
+  <string name="clear_permissions_negative">Haaytu</string>
   <!-- Button label for clearing a site permission -->
   <string name="clear_permission">Momtu yamiroore</string>
+  <!-- Text for the cancel button on Clear permission dialog -->
+  <string name="clear_permission_negative">Haaytu</string>
   <!-- Button label for clearing all the information on all sites -->
   <string name="clear_permissions_on_all_sites">Momtu jamirroje e lowe ɗee fof</string>
   <!-- Preference for altering the camera access for all websites -->
@@ -602,6 +689,8 @@
   <string name="create_collection_close">Uddu</string>
   <!-- Button to save currently selected tabs in the "select tabs" step of the collection creator -->
   <string name="create_collection_save">Danndu</string>
+  <!-- Text for the cancel button from collection dialogs -->
+  <string name="create_collection_negative">Haaytu</string>
   <!--
     Share
 
@@ -615,8 +704,12 @@
   <string name="share_button_content_description">Lollin</string>
   <!-- Text for error message when generating a PDF file Text. -->
   <string name="unable_to_save_to_pdf_error">Horiima ɓestinde PDF</string>
+  <!-- Text for standard error snackbar dismiss button. -->
+  <string name="standard_snackbar_error_dismiss">Salo</string>
   <!-- Sub-header in the dialog to share a link to another sync device -->
   <string name="share_device_subheader">Neldu to Kaɓirgol</string>
+  <!-- Content description for the close button in the QR code display screen -->
+  <string name="qr_code_display_close">Uddu</string>
   <!-- Sub-header in the dialog to share a link to an app from the full list -->
   <string name="share_link_all_apps_subheader">Golle fof</string>
   <!-- Sub-header in the dialog to share a link to an app from the most-recent sorted list -->
@@ -715,6 +808,8 @@
   <string name="preferences_delete_browsing_data_snackbar">Keɓe banngogol momtaama</string>
   <!-- Text for the snackbar to show the user that the deletion of browsing data is in progress -->
   <string name="deleting_browsing_data_in_progress">Momtugol keɓe banngogol…</string>
+  <!-- Text for the cancel button for the history group deletion dialog -->
+  <string name="delete_history_group_prompt_cancel">Haaytu</string>
   <!-- Text shown in snackbar when sharing tabs failed -->
   <string name="sync_sent_tab_error_snackbar">Horiima neldude</string>
   <!-- Text shown in snackbar for the "retry" action that the user has after sharing tabs failed -->
@@ -751,6 +846,8 @@
   <string name="preference_enhanced_tracking_protection_standard_default_1">Gaadanteejo (goowaaɗo)</string>
   <!-- Preference for enhanced tracking protection for the strict protection settings -->
   <string name="preference_enhanced_tracking_protection_strict">Ƴagguɗo</string>
+  <!-- Learn more text for the enhanced tracking protection options to fix issues caused by tracker blocking -->
+  <string name="preference_enhanced_tracking_protection_allow_list_learn_more">Ɓeydu humpito</string>
   <!-- Accessibility text for the Strict protection information icon -->
   <string name="preference_enhanced_tracking_protection_strict_info_button">Ko ndeenka dewindol ƴagguka daaƴi</string>
   <!--
@@ -777,6 +874,10 @@
   <string name="etp_tracking_content_title">Dewindagol loowdi</string>
   <!-- About page link text to open what's new link. %s is the name of the app (for example "Firefox"). -->
   <string name="about_whats_new">Ko hesɗi e %s</string>
+  <!-- Used as text for the link in `preference_doh_title`, points to documentation about "DNS over HTTPS" -->
+  <string name="preference_doh_learn_more">Ɓeydu humpito</string>
+  <!-- Cancel button text for provider textfield under "DNS over HTTPS" -->
+  <string name="preference_doh_provider_custom_dialog_cancel">Haaytu</string>
   <!-- About page link text to open support link -->
   <string name="about_support">Wallitorde</string>
   <!-- About page link text to list of past crashes (like about:crashes on desktop) -->
@@ -811,6 +912,8 @@
   <string name="preferences_passwords_autofill2">Humpit e jaajol e %1$s</string>
   <!-- Preference for autofilling logins from Fenix in other apps (e.g. autofilling the Twitter app) -->
   <string name="preferences_android_autofill">Humpit e jaajol e jaaɓɗe goɗɗe</string>
+  <!-- Clickable text for opening an external link for more information about Sync. -->
+  <string name="preferences_passwords_saved_logins_description_empty_learn_more_link_2">Ɓeydu umpito baɗte sync</string>
   <!-- Preference to access list of login exceptions that we never save logins for -->
   <string name="preferences_passwords_exceptions">Paltooje</string>
   <!-- The header for the site that a login is for -->
@@ -837,6 +940,16 @@
   <string name="saved_logins_sort_strategy_alphabetically">Innde (A-Z)</string>
   <!-- Saved logins sorting strategy menu item -by last used- (if selected, it will sort saved logins by last used) -->
   <string name="saved_logins_sort_strategy_last_used">Sakkitii huutoreede</string>
+  <!-- Text that links to additional information about the Email Masks -->
+  <string name="preferences_email_masks_suggest_learn_more">Ɓeydu humpito</string>
+  <!-- Link text that opens additional information about the browser VPN -->
+  <string name="ip_protection_learn_more">Ɓeydu humpito</string>
+  <!-- Accessibility description for the button that closes promotional banners or messages on the VPN settings screen (without triggering any effect) -->
+  <string name="ip_protection_settings_message_dismiss">Salo</string>
+  <!-- Used as text for a link in ip_protection_onboarding_body. Make sure to adapt capitalization if the link is in the middle of the sentence. -->
+  <string name="ip_protection_onboarding_body_link_promo">Ɓeydu humpito</string>
+  <!-- Label for the dismiss button on the onboarding bottom sheet. -->
+  <string name="ip_protection_onboarding_not_now_button">Wonaa jooni</string>
   <!--
     Autofill
 
@@ -875,6 +988,12 @@
   <string name="credit_cards_saved_cards">Karte danndaaɗe</string>
   <!-- Message displayed in biometric prompt displayed for authentication before allowing users to view their saved credit cards -->
   <string name="credit_cards_biometric_prompt_message">Soktu ngam yiyde karte maa danndaaɗe</string>
+  <!-- Secondary button of the dialog shown on Android Automotive OS (in cars). Tapping closes the dialogue and cancels the action that triggered the dialogue. -->
+  <string name="automotive_authentication_setup_dialog_cancel">Haaytu</string>
+  <!-- The text for the "Cancel" button for cancelling adding, updating or deleting an address -->
+  <string name="addresses_cancel_button">Haaytu</string>
+  <!-- The text for the negative button on "Delete address" dialog -->
+  <string name="addressess_confirm_dialog_cancel_button">Haaytu</string>
   <!-- Title of the Add search engine screen -->
   <string name="search_engine_add_custom_search_engine_title">Ɓeydu yiylorde</string>
   <!-- Title of the Edit search engine screen -->
@@ -917,6 +1036,8 @@
   <string name="synced_tabs_no_open_tabs">Alaa tabbe udditiiɗe</string>
   <!-- Label for the preference to show the shortcuts for the most visited top sites on the homepage -->
   <string name="top_sites_toggle_top_recent_sites_4">Codorɗe</string>
+  <!-- Dialog button text for canceling the rename top site prompt. -->
+  <string name="top_sites_rename_dialog_cancel">Haaytu</string>
   <!-- Text for the menu button to open the homepage settings. -->
   <string name="top_sites_menu_settings">Teelte</string>
   <!-- Label text displayed for a sponsored top site. -->
@@ -931,4 +1052,36 @@
   <string name="inactive_tabs_auto_close_message_description" tools:ignore="BrandUsage,UnusedResources">Firefox ena waawi uddude tabbe ɗe a yillaaki e lewru ɓennundu nduu.</string>
   <!-- Text indicating that the Pocket story that also displays this text is a sponsored story by other 3rd party entity. -->
   <string name="pocket_stories_sponsor_indication">Barjinaaɗi</string>
+  <!-- Text that links to additional information about the Firefox translations feature. -->
+  <string name="translations_bottom_sheet_info_message_learn_more">Ɓeydu humpito</string>
+  <!-- Button text on the translations dialog to dismiss the dialog and return to the browser. -->
+  <string name="translations_bottom_sheet_negative_button">Wonaa jooni</string>
+  <!-- Clickable text for the translations settings item that links to a website. -->
+  <string name="translation_settings_control_learn_more">Ɓeydu humpito</string>
+  <!-- The Delete site dialogue negative button will appear when the user clicks on a list item. The dialog will be dismissed. -->
+  <string name="never_translate_site_dialog_cancel_preference">Haaytu</string>
+  <!-- Clickable text from the screen header that links to a website. -->
+  <string name="download_languages_header_learn_more_preference">Ɓeydu humpito</string>
+  <!-- Button text on the dialog used by the translations feature to cancel deleting a language. -->
+  <string name="delete_language_file_dialog_negative_button_text">Haaytu</string>
+  <!-- Button text on the data saving mode warning dialog used by the translations feature to allow users to cancel the action and not perform a download of the language file. -->
+  <string name="download_language_file_dialog_negative_button_text">Haaytu</string>
+  <!-- Button text on the clear site data dialog to allow users to cancel the action and not clear the site data. -->
+  <string name="clear_site_data_dialog_negative_button_text">Haaytu</string>
+  <!-- Content description for "X" button that is closing microsurvey. -->
+  <string name="microsurvey_close_button_content_description">Uddu</string>
+  <!-- Learn more link in the pop up prompt message that links to a site with more information about the terms of use -->
+  <string name="terms_of_use_prompt_link_learn_more">Ɓeydu humpito</string>
+  <!-- Label shown on the sports widget match status badge when a match has been canceled. -->
+  <string name="wrex_widget_match_canceled">Haaytinaama</string>
+  <!-- The second active link used in privacy_notice_updated_homepage_message -->
+  <string name="privacy_notice_updated_homepage_message_learn_more" tools:ignore="UnusedResources">Ɓeydu humpito</string>
+  <!-- Content description (not visible, for screen readers etc.) for the button that dismisses the collections to tab groups migration card. -->
+  <string name="collections_migration_card_close_button_content_description">Uddu</string>
+  <!-- Button shown under an image picked from the gallery or taken with the camera while it is being sent to Google Lens. Tapping it stops the search and returns to the camera. -->
+  <string name="lens_camera_loading_cancel_button">Haaytu</string>
+  <!-- Button in the first-run Google Lens bottom sheet that leaves Google Lens without using it -->
+  <string name="lens_opt_out_not_now_button">Wonaa jooni</string>
+  <!-- The text on the dialog on the Firefox Labs screen for the negative button when toggling "on" and "off" experimental features. This is used to cancel the action and return to the previous screen. -->
+  <string name="firefox_labs_dialog_cancel_button">Haaytu</string>
 </resources>

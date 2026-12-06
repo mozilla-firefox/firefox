@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<!--
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at http://mozilla.org/MPL/2.0/.
+-->
+
+<resources>
+  <!-- Text shown in a menu item indicating that this is a new item in the menu. -->
+  <string name="mozac_menu_item_new_indicator_label">නව</string>
+  <!-- Text shown in a menu item indicating that this is a new item in the menu, displayed in all capital letters. -->
+  <string name="mozac_menu_item_new_indicator_label_2">නව</string>
+  <!-- Button text to preview the changes made to the menu -->
+  <string name="mozac_menu_customize_preview">පෙරදසුන</string>
+  <!-- Primary button on the menu reset dialog. Tapping it removes all user customizations. -->
+  <string name="mozac_menu_customize_reset_dialog_reset">යළි සකසන්න</string>
+  <!-- Secondary button on the menu reset dialog. Tapping it cancels the reset process and preserves all user-made customizations. -->
+  <string name="mozac_menu_customize_reset_dialog_cancel">අවලංගු</string>
+  <!-- Name of the action (used by screen readers, etc.) that moves a menu section up one position in the customize menu screen, or a menu item up one position on the Edit menu items screen. It is also shown in the list of actions displayed when the user long-presses the drag handle of a menu section or a menu item. -->
+  <string name="mozac_menu_customize_move_up">ඉහළට ගෙනයන්න</string>
+  <!-- Name of the action (used by screen readers, etc.) that moves a menu section down one position in the customize menu screen, or a menu item down one position on the Edit menu items screen. It is also shown in the list of actions displayed when the user long-presses the drag handle of a menu section or a menu item. -->
+  <string name="mozac_menu_customize_move_down">පහළට ගෙනයන්න</string>
+  <!-- Customize menu items screen: Accessibility label (used by screenreaders) for the action of moving one menu item into another section of the menu (i.e. into a menu item that can be expanded and collapsed). It is also shown in the list of actions displayed when the user long-presses the drag handle of a menu item. %1$s is the name of the new section that the item is moved to, for example "More". Can also be translated as 'Move into “%1$s” section'. -->
+  <string name="mozac_menu_customize_move_into">“%1$s” වෙත ගෙනයන්න</string>
+</resources>

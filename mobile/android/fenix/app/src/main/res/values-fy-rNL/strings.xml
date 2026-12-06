@@ -188,6 +188,10 @@
   <string name="customize_menu_cannot_hide_section">Kin dizze seksje net ferstopje</string>
   <!-- Title of the screen where the user chooses which items of a menu section are shown in the menu and in which order. -->
   <string name="edit_menu_items">Menu-items bewurkje</string>
+  <!-- Alert message shown in the "Edit menu items" screen when the user tries to move the Extensions item inside the "More" section, which is not supported. For "Extensions" use the term in browser_menu_extensions and for "More" use the term in browser_menu_more_settings, for consistency. -->
+  <string name="edit_menu_items_extensions_cannot_be_moved_into_more">Utwreidingen kinne net nei ‘Mear’ ferpleatst wurde</string>
+  <!-- Alert message shown in the "Edit menu items" screen when the user tries to hide the last item shown in a menu section, which would leave the section empty. -->
+  <string name="edit_menu_items_section_cannot_be_empty">Seksje mei net leech wêze</string>
   <!-- Customize menu screen - Accessibility description - name of the menu section that groups the Back, Forward, Share and Refresh buttons. Read aloud after "Section", followed by the button names ("Section “Page controls”: Back, Forward, Share, Refresh"). -->
   <string name="browser_menu_section_page_controls">Sidebetsjinning</string>
   <!-- Customize menu screen - Accessibility description - name of the menu section that groups the page tools (Bookmark page, Find in page, Desktop site, Extensions, etc.). Read aloud after "Section", followed by the tool names ("Section “Tools”: Bookmark page, Find in page…"). -->
@@ -255,8 +259,6 @@
   <string name="resync_button_content_description">Opnij syngronisearje</string>
   <!-- Browser menu button that opens the find in page menu -->
   <string name="browser_menu_find_in_page">Sykje op side</string>
-  <!-- Browser menu button that opens the translations dialog, which has options to translate the current browser page. -->
-  <string name="browser_menu_translations">Side oersette</string>
   <!-- Browser menu button that saves the current tab to a collection -->
   <string name="browser_menu_save_to_collection_2">Yn kolleksje bewarje</string>
   <!-- Browser menu button that open a share menu to share the current site -->
@@ -297,8 +299,6 @@
   <string name="browser_close_main_menu_handlebar_content_description">Menu slute</string>
   <!-- Content description (not visible, used by screen readers, etc.) for the heading of the menu opened from the customize menu screen to preview pending changes. It is read before the menu items. The items are shown for preview only and do nothing when tapped. -->
   <string name="browser_menu_preview_heading_content_description">Menufoarbyld. Items kinne hjir net aktivearre wurde.</string>
-  <!-- Content description (not visible, for screen readers etc.) for main menu navigation header. -->
-  <string name="browser_main_menu_content_description_navigation_header">Navigaasje</string>
   <!-- Content description (not visible, for screen readers etc.) for bottom sheet handlebar custom tab menu. -->
   <string name="browser_custom_tab_menu_handlebar_content_description">Paniel mear opsjes slute</string>
   <!-- URL bar indicator shown on a cached version of the website, when the tab is reloading, but the content is not live yet -->
@@ -317,10 +317,6 @@
   <string name="browser_menu_translate_page_2">Side oersette</string>
   <!-- Browser menu label for navigating to the summarization feature, which provides site summarization for the current visited page -->
   <string name="browser_menu_summarize_page">Side gearfetsje</string>
-  <!-- Browser menu badge text for summarization feature -->
-  <string name="browser_menu_summarize_page_badge">Nij</string>
-  <!-- Browser menu badge text for new, highlighted feature -->
-  <string name="browser_menu_page_badge_text">Nij</string>
   <!-- Browser menu label for navigating to the Web Compat Reporter feature, which provides users the ability to send bug reports for broken sites. -->
   <string name="browser_menu_webcompat_reporter_2">Net-wurkjende website melde</string>
   <!-- Browser menu label for adding a tab to a tab group -->
@@ -345,10 +341,12 @@
   <string name="browser_menu_default_banner_subtitle_2">Fluch, privee, en makke foar jo.</string>
   <!-- Button in the banner prompting the user to set Firefox as their default browser (tapping it sets the app as default browser on the device) -->
   <string name="browser_menu_default_banner_button">Standert meitsje</string>
+  <!-- Title text in a banner displayed within the menu to promote the customize menu feature. -->
+  <string name="browser_menu_customize_banner_title">In menu dat by jo past</string>
+  <!-- Subtext in a banner within the menu to promote the customize menu feature. -->
+  <string name="browser_menu_customize_banner_subtitle">Wizigje de folchoarder, of ferbergje wat jo net brûke.</string>
   <!-- Label of the button in a banner within the menu to promote the customize menu feature. Tapping it opens the screen where the user can customize the menu. -->
   <string name="browser_menu_customize_banner_button">Menu oanpasse</string>
-  <!-- Content description (not visible, for screen readers etc.) for recommended extensions in main menu -->
-  <string name="browser_menu_recommended_extensions_content_description">Mear ynfo</string>
   <!--
     Extensions management fragment
 
@@ -761,8 +759,6 @@
   <string name="preferences_search_engines">Sykmasinen</string>
   <!-- Settings item that adds the Firefox search widget to the device's home screen (tapping it opens the confirmation dialogue) -->
   <string name="preferences_search_widget_in_home_screen">Sykwidget oan startskerm tafoegje</string>
-  <!-- Settings item to add a search widget on the device's homescreen. -->
-  <string name="preferences_add_search_widget_from_settings">Startskermwidget</string>
   <!-- Preference for settings related to Search engines suggestions -->
   <string name="preferences_search_engines_suggestions">Suggestjes fan sykmasinen</string>
   <!-- Preference Category for settings related to Search address bar -->
@@ -1187,6 +1183,8 @@
   <string name="preferences_sync_now">No syngronisearje</string>
   <!-- Sync preferences - Title of the error message displayed if syncing fails -->
   <string name="account_sync_error_title">Kin jo gegevens net syngronisearje</string>
+  <!-- Sync preferences - Title of the error message displayed if syncing fails because the user needs to re-authenticate -->
+  <string name="account_error_title">Accountflater. Meld jo opnij oan om de syngronisaasje te ferfetsjen.</string>
   <!-- Sync preferences - Body of the sync error message. %1$s is the date of the last successful sync. -->
   <string name="account_error_last_sync">Lêste syngronisaasje: %1$s</string>
   <!-- Sync preferences - Body of the sync error message. Displayed after "Last sync:" (account_error_last_sync) instead of a date, when the account has never successfully synced in the past. -->
@@ -1203,8 +1201,6 @@
   <string name="preferences_enable_sync_summary_sync_enabled">Fan jo gegevens wurdt in reservekopy makke en beskikber op syngronisearre apparaten.</string>
   <!-- Preference summary for the toggle that turns sync on or off for the device, shown when sync is off. It explains where synced data comes from. -->
   <string name="preferences_enable_sync_summary_sync_disabled_2">Bewarre gegevens wurde yn jo account brûkt.</string>
-  <!-- Preference summary for the toggle that turns sync on or off for the device, shown when sync is off. It explains where synced data comes from. %1$s is the Firefox brand name. -->
-  <string name="preferences_enable_sync_summary_sync_disabled">Brûkt bewarre gegevens yn jo %1$s-account.</string>
   <!-- Summary for the sync preference category. -->
   <string name="preferences_sync_category_summary">Beheare wat syngronisearre wurdt op al jo ferbûne apparaten</string>
   <!-- Summary for the sync preference category, when user has disabled all synchronisation items. -->
@@ -3161,6 +3157,11 @@
   <string name="ip_protection_settings_message_gpi_reset_upsell_message">Skeakelje VPN yn foar in ekstra privacyboost, elke moanne fergees.</string>
   <!-- Accessibility description for the button that closes promotional banners or messages on the VPN settings screen (without triggering any effect) -->
   <string name="ip_protection_settings_message_dismiss">Slute</string>
+  <!--
+    Title for the VPN sign-in upsell message.
+    %1$s is the VPN data limit in gigabytes after signing in (for example, 50).
+  -->
+  <string name="ip_protection_settings_message_gpi_upsell_title">Ferheegje jo VPN-gegevenslimyt nei %1$s GB</string>
   <!-- Action label for the VPN sign-in upsell message. -->
   <string name="ip_protection_settings_message_gpi_upsell_action">Oanmelde</string>
   <!--
@@ -3194,6 +3195,8 @@
   <string name="ip_protection_menu_paused">Pauzearre</string>
   <!-- Badge label shown in the menu item when the browser VPN has an error -->
   <string name="ip_protection_menu_error">Flater</string>
+  <!-- Badge label shown in the VPN menu item when the user is eligible for the feature but needs to authenticate / authorize to enable it. Tapping the badge opens the VPN settings screen. -->
+  <string name="ip_protection_menu_try_vpn_cta_2">Probearje</string>
   <!-- Badge label shown in the VPN menu item when the user is eligible for the feature but needs to authenticate / authorize to enable it -->
   <string name="ip_protection_menu_try_vpn_cta">Fergees probearje</string>
   <!-- Content description for the chevron button that opens the browser VPN settings screen -->
@@ -4602,11 +4605,7 @@
   <string name="terms_of_use_prompt_body_line_two_alternative" tools:ignore="UnusedResources">Jo fine %1$s mear ynfo.</string>
   <!-- Link text for terms_of_use_prompt_body_line_two_alternative that links to a site with more information about the Terms of Use -->
   <string name="terms_of_use_prompt_body_line_two_alternative_link" tools:ignore="UnusedResources">hjir</string>
-  <!--
-    Sports widget
-
-    Label shown on the sports widget scoreboard when a match is currently being played live.
-  -->
+  <!-- Label shown on the sports widget scoreboard when a match is currently being played live. -->
   <string name="wrex_widget_match_live">LIVE</string>
   <!-- Label shown on the sports widget match status badge when the start of a match has been delayed. -->
   <string name="wrex_widget_match_delayed">Fertrage</string>
@@ -4619,7 +4618,7 @@
   <!-- Sports widget action label to refresh match data after an error. -->
   <string name="wrex_widget_error_refresh">Fernije</string>
   <!-- Sports widget menu item that opens the team's matches and results page. -->
-  <string name="wrex_widget_matches_and_results">Wedstriden en Resultaten</string>
+  <string name="wrex_widget_matches_and_results">Wedstriden en Utslaggen</string>
   <!-- Sports widget menu item to view the team's match results. -->
   <string name="wrex_widget_results">Resultaten</string>
   <!-- Sports widget menu item to view the league standings table. -->
@@ -4679,8 +4678,6 @@
   <string name="wrex_widget_error_try_refreshing">Probearje te ferfarskjen of kontrolearje letter opnij.</string>
   <!-- Sports widget error card title shown when the latest match results fail to load. -->
   <string name="wrex_widget_error_results_load_failed_title">Kin op dit stuit gjin resultaten toane</string>
-  <!-- Content description (for accessibility, not displayed) for teams which have not yet been determined in the match schedule. -->
-  <string name="wrex_widget_team_to_be_determined">Team noch te bepalen</string>
   <!--
     Privacy notice homepage banner
 
@@ -4755,6 +4752,12 @@
   <string name="lens_opt_out_description">Kies in ôfbylding of brûk jo kamera om mei Google Lens resultaten op te heljen.</string>
   <!-- Text of the link in the first-run Google Lens bottom sheet that opens the Search settings page -->
   <string name="lens_opt_out_settings_link">Google Lens-ynstellingen</string>
+  <!-- Button in Google Lens panel (first run). Tapping it confirms the user wants to proceed with Google Lens, which closes the panel and opens the camera app on the device. -->
+  <string name="lens_opt_out_try_google_lens_button">Google Lens probearje</string>
+  <!-- Button in the Google Lens panel (first run). Tapping it dismisses the Google Lens panel and opens the QR code scanner instead. -->
+  <string name="lens_opt_out_scan_qr_code_button">In QR-koade scanne</string>
+  <!-- Button in Google Lens panel (first run). Indicates the user wants to access the QR code scanner as the default option, instead of Google Lens. Tapping it dismisses the panel, turns Google Lens off for the user, and opens the QR code scanner (the QR scanner will open by default in future runs). -->
+  <string name="lens_opt_out_always_use_qr_scanner_button">Altyd in QR-koadescanner brûke</string>
   <!-- Button in the first-run Google Lens bottom sheet that dismisses it and starts the camera -->
   <string name="lens_opt_out_try_it_now_button">No probearje</string>
   <!-- Button in the first-run Google Lens bottom sheet that leaves Google Lens without using it -->

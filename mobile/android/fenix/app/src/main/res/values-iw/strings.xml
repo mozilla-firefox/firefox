@@ -188,6 +188,10 @@
   <string name="customize_menu_cannot_hide_section">לא ניתן להסתיר מקטע זה</string>
   <!-- Title of the screen where the user chooses which items of a menu section are shown in the menu and in which order. -->
   <string name="edit_menu_items">עריכת פריטי התפריט</string>
+  <!-- Alert message shown in the "Edit menu items" screen when the user tries to move the Extensions item inside the "More" section, which is not supported. For "Extensions" use the term in browser_menu_extensions and for "More" use the term in browser_menu_more_settings, for consistency. -->
+  <string name="edit_menu_items_extensions_cannot_be_moved_into_more">לא ניתן להעביר הרחבות למקטע ״עוד״</string>
+  <!-- Alert message shown in the "Edit menu items" screen when the user tries to hide the last item shown in a menu section, which would leave the section empty. -->
+  <string name="edit_menu_items_section_cannot_be_empty">המקטע לא יכול להיות ריק</string>
   <!-- Customize menu screen - Accessibility description - name of the menu section that groups the Back, Forward, Share and Refresh buttons. Read aloud after "Section", followed by the button names ("Section “Page controls”: Back, Forward, Share, Refresh"). -->
   <string name="browser_menu_section_page_controls">פקדי עמוד</string>
   <!-- Customize menu screen - Accessibility description - name of the menu section that groups the page tools (Bookmark page, Find in page, Desktop site, Extensions, etc.). Read aloud after "Section", followed by the tool names ("Section “Tools”: Bookmark page, Find in page…"). -->
@@ -255,8 +259,6 @@
   <string name="resync_button_content_description">סנכרון מחדש</string>
   <!-- Browser menu button that opens the find in page menu -->
   <string name="browser_menu_find_in_page">חיפוש בדף</string>
-  <!-- Browser menu button that opens the translations dialog, which has options to translate the current browser page. -->
-  <string name="browser_menu_translations">תרגום הדף</string>
   <!-- Browser menu button that saves the current tab to a collection -->
   <string name="browser_menu_save_to_collection_2">שמירה לאוסף</string>
   <!-- Browser menu button that open a share menu to share the current site -->
@@ -297,8 +299,6 @@
   <string name="browser_close_main_menu_handlebar_content_description">סגירת תפריט</string>
   <!-- Content description (not visible, used by screen readers, etc.) for the heading of the menu opened from the customize menu screen to preview pending changes. It is read before the menu items. The items are shown for preview only and do nothing when tapped. -->
   <string name="browser_menu_preview_heading_content_description">תצוגה מקדימה של התפריט. לא ניתן להפעיל פריטים כאן.</string>
-  <!-- Content description (not visible, for screen readers etc.) for main menu navigation header. -->
-  <string name="browser_main_menu_content_description_navigation_header">ניווט</string>
   <!-- Content description (not visible, for screen readers etc.) for bottom sheet handlebar custom tab menu. -->
   <string name="browser_custom_tab_menu_handlebar_content_description">סגירת גיליון תפריט לשונית מותאמת אישית</string>
   <!-- URL bar indicator shown on a cached version of the website, when the tab is reloading, but the content is not live yet -->
@@ -317,10 +317,6 @@
   <string name="browser_menu_translate_page_2">תרגום הדף</string>
   <!-- Browser menu label for navigating to the summarization feature, which provides site summarization for the current visited page -->
   <string name="browser_menu_summarize_page">סיכום העמוד</string>
-  <!-- Browser menu badge text for summarization feature -->
-  <string name="browser_menu_summarize_page_badge">חדש</string>
-  <!-- Browser menu badge text for new, highlighted feature -->
-  <string name="browser_menu_page_badge_text">חדש</string>
   <!-- Browser menu label for navigating to the Web Compat Reporter feature, which provides users the ability to send bug reports for broken sites. -->
   <string name="browser_menu_webcompat_reporter_2">דיווח על אתר שבור</string>
   <!-- Browser menu label for adding a tab to a tab group -->
@@ -343,8 +339,14 @@
   <string name="browser_menu_default_banner_title">הגדרת %1$s כברירת המחדל</string>
   <!-- Label text within the set as default banner -->
   <string name="browser_menu_default_banner_subtitle_2">מהיר, פרטי ונוצר עבורך.</string>
-  <!-- Content description (not visible, for screen readers etc.) for recommended extensions in main menu -->
-  <string name="browser_menu_recommended_extensions_content_description">מידע נוסף</string>
+  <!-- Button in the banner prompting the user to set Firefox as their default browser (tapping it sets the app as default browser on the device) -->
+  <string name="browser_menu_default_banner_button">הגדרה כדפדפן ברירת המחדל</string>
+  <!-- Title text in a banner displayed within the menu to promote the customize menu feature. -->
+  <string name="browser_menu_customize_banner_title">תפריט שמתאים לך</string>
+  <!-- Subtext in a banner within the menu to promote the customize menu feature. -->
+  <string name="browser_menu_customize_banner_subtitle">אפשר לשנות את הסדר, או להסתיר את מה שלא נמצא בשימוש.</string>
+  <!-- Label of the button in a banner within the menu to promote the customize menu feature. Tapping it opens the screen where the user can customize the menu. -->
+  <string name="browser_menu_customize_banner_button">התאמה אישית של התפריט</string>
   <!--
     Extensions management fragment
 
@@ -758,8 +760,6 @@
   <string name="preferences_search_engines">מנועי חיפוש</string>
   <!-- Settings item that adds the Firefox search widget to the device's home screen (tapping it opens the confirmation dialogue) -->
   <string name="preferences_search_widget_in_home_screen">הוספת ווידג’ט למסך הבית</string>
-  <!-- Settings item to add a search widget on the device's homescreen. -->
-  <string name="preferences_add_search_widget_from_settings">ווידג’ט למסך הבית</string>
   <!-- Preference for settings related to Search engines suggestions -->
   <string name="preferences_search_engines_suggestions">הצעות ממנועי חיפוש</string>
   <!-- Preference Category for settings related to Search address bar -->
@@ -1182,6 +1182,16 @@
   <string name="preferences_manage_account_summary">שינוי הססמה שלך, ניהול איסוף נתונים או מחיקת החשבון שלך</string>
   <!-- Preference for triggering sync -->
   <string name="preferences_sync_now">סנכרון כעת</string>
+  <!-- Sync preferences - Title of the error message displayed if syncing fails -->
+  <string name="account_sync_error_title">לא ניתן היה לסנכרן את הנתונים שלך</string>
+  <!-- Sync preferences - Title of the error message displayed if syncing fails because the user needs to re-authenticate -->
+  <string name="account_error_title">שגיאת חשבון. נא להתחבר שוב כדי לחדש את הסנכרון.</string>
+  <!-- Sync preferences - Body of the sync error message. %1$s is the date of the last successful sync. -->
+  <string name="account_error_last_sync">סנכרון אחרון: %1$s</string>
+  <!-- Sync preferences - Body of the sync error message. Displayed after "Last sync:" (account_error_last_sync) instead of a date, when the account has never successfully synced in the past. -->
+  <string name="account_error_never_synced">לעולם לא</string>
+  <!-- Sync preferences - Link button in the sync error message. Clicking it retries syncing. -->
+  <string name="account_sync_error_retry">ניסיון חוזר</string>
   <!-- Preference category for sync -->
   <string name="preferences_sync_category">בחירת הפריטים לסנכרון</string>
   <!-- Preference category for sync controls -->
@@ -1192,8 +1202,6 @@
   <string name="preferences_enable_sync_summary_sync_enabled">הנתונים שלך מגובים וזמינים במכשירים מסונכרנים.</string>
   <!-- Preference summary for the toggle that turns sync on or off for the device, shown when sync is off. It explains where synced data comes from. -->
   <string name="preferences_enable_sync_summary_sync_disabled_2">משתמש בנתונים שנשמרו בחשבון שלך.</string>
-  <!-- Preference summary for the toggle that turns sync on or off for the device, shown when sync is off. It explains where synced data comes from. %1$s is the Firefox brand name. -->
-  <string name="preferences_enable_sync_summary_sync_disabled">משתמש בנתונים שנשמרו בחשבון ה־%1$s שלך.</string>
   <!-- Summary for the sync preference category. -->
   <string name="preferences_sync_category_summary">ניהול הפריטים שמסתנכרנים בכל המכשירים המחוברים שלך</string>
   <!-- Summary for the sync preference category, when user has disabled all synchronisation items. -->
@@ -3147,8 +3155,28 @@
   <string name="ip_protection_learn_more">מידע נוסף</string>
   <!-- Label for the monthly data allowance section on the browser VPN settings screen -->
   <string name="ip_protection_data_limit_label">מגבלת נתונים חודשית</string>
+  <!--
+    Title for the VPN data reset upsell card that is shown when a user is using VPN without a Firefox account and their data gets refreshed.
+    %1$s is the data limit in gigabytes that they are allowed to use without an account (e.g 50)
+  -->
+  <string name="ip_protection_settings_message_gpi_reset_upsell_title">‏%1$s ג״ב של VPN, רעננים ומוכנים לשימוש</string>
+  <!-- Message for the VPN data reset upsell card that is shown when a user is using VPN without a Firefox account, and their data gets refreshed. -->
+  <string name="ip_protection_settings_message_gpi_reset_upsell_message">ניתן להפעיל VPN לקבלת פרטיות מוגברת, בחינם בכל חודש.</string>
   <!-- Accessibility description for the button that closes promotional banners or messages on the VPN settings screen (without triggering any effect) -->
   <string name="ip_protection_settings_message_dismiss">סגירה</string>
+  <!--
+    Title for the VPN sign-in upsell message.
+    %1$s is the VPN data limit in gigabytes after signing in (for example, 50).
+  -->
+  <string name="ip_protection_settings_message_gpi_upsell_title">הרחבת מגבלת נתוני ה־VPN שלך ל־%1$s ג״ב</string>
+  <!-- Action label for the VPN sign-in upsell message. -->
+  <string name="ip_protection_settings_message_gpi_upsell_action">כניסה</string>
+  <!--
+    Data usage shown on the browser VPN settings screen.
+    %1$.1f is the data remaining in GB (for example "8.3"). The remaining amount and its unit are shown in bold; keep the <b> and </b> tags around them
+    %2$.1f is the total monthly allowance in GB (for example "50.0").
+  -->
+  <string name="ip_protection_data_limit_value_styled"><![CDATA[נותרו <b>%1$.1f ג״ב</b> מתוך %2$.1f ג״ב]]></string>
   <!--
     Data usage shown on the browser VPN settings screen.
     %1$.1f is the data remaining in GB (for example "8.3").
@@ -3174,6 +3202,8 @@
   <string name="ip_protection_menu_paused">מושהה</string>
   <!-- Badge label shown in the menu item when the browser VPN has an error -->
   <string name="ip_protection_menu_error">שגיאה</string>
+  <!-- Badge label shown in the VPN menu item when the user is eligible for the feature but needs to authenticate / authorize to enable it. Tapping the badge opens the VPN settings screen. -->
+  <string name="ip_protection_menu_try_vpn_cta_2">בואו ננסה</string>
   <!-- Badge label shown in the VPN menu item when the user is eligible for the feature but needs to authenticate / authorize to enable it -->
   <string name="ip_protection_menu_try_vpn_cta">ניסיון בחינם</string>
   <!-- Content description for the chevron button that opens the browser VPN settings screen -->
@@ -3587,6 +3617,8 @@
   <string name="homepage_shortcuts_popular_sites">אתרים נפוצים</string>
   <!-- Label for the preference to show the shortcuts for the most visited top sites on the homepage -->
   <string name="top_sites_toggle_top_recent_sites_4">קיצורי דרך</string>
+  <!-- Label for the preference to show frequently visited sites as shortcuts on the browser homepage -->
+  <string name="top_sites_toggle_frequently_visited_sites">אתרים שמבקרים בהם לעתים קרובות</string>
   <!-- Title text displayed in the rename top site dialog. -->
   <string name="top_sites_rename_dialog_title">שם</string>
   <!-- Hint for renaming title of a shortcut -->
@@ -4584,11 +4616,7 @@
   <string name="terms_of_use_prompt_body_line_two_alternative" tools:ignore="UnusedResources">ניתן ללמוד עוד %1$s.</string>
   <!-- Link text for terms_of_use_prompt_body_line_two_alternative that links to a site with more information about the Terms of Use -->
   <string name="terms_of_use_prompt_body_line_two_alternative_link" tools:ignore="UnusedResources">כאן</string>
-  <!--
-    Sports widget
-
-    Label shown on the sports widget scoreboard when a match is currently being played live.
-  -->
+  <!-- Label shown on the sports widget scoreboard when a match is currently being played live. -->
   <string name="wrex_widget_match_live">חי</string>
   <!-- Label shown on the sports widget match status badge when the start of a match has been delayed. -->
   <string name="wrex_widget_match_delayed">מתעכב</string>
@@ -4600,6 +4628,8 @@
   <string name="wrex_widget_match_canceled">בוטל</string>
   <!-- Sports widget action label to refresh match data after an error. -->
   <string name="wrex_widget_error_refresh">ריענון</string>
+  <!-- Sports widget menu item that opens the team's matches and results page. -->
+  <string name="wrex_widget_matches_and_results">משחקים ותוצאות</string>
   <!-- Sports widget menu item to view the team's match results. -->
   <string name="wrex_widget_results">תוצאות</string>
   <!-- Sports widget menu item to view the league standings table. -->
@@ -4608,6 +4638,8 @@
   <string name="wrex_widget_wallpapers">תמונות רקע</string>
   <!-- Sports widget menu item to remove the widget from the homepage. -->
   <string name="wrex_widget_remove_widget">הסרת הווידג’ט</string>
+  <!-- Title used when sharing the team's matches page from the sports widget. %1$s is the app name (for example, "Firefox") and %2$s is the team name (for example, "Wrexham AFC"). -->
+  <string name="wrex_widget_share_title">%1$s - %2$s</string>
   <!-- Sports widget match status label shown at full-time (abbreviated) - indicates the match has ended, after regulation and extra time have been played -->
   <string name="wrex_widget_match_full_time_short">המשחק הסתיים</string>
   <!-- Sports widget match status label shown during half-time of a match. -->
@@ -4657,8 +4689,6 @@
   <string name="wrex_widget_error_try_refreshing">נא לנסות לרענן או לבדוק שוב מאוחר יותר.</string>
   <!-- Sports widget error card title shown when the latest match results fail to load. -->
   <string name="wrex_widget_error_results_load_failed_title">לא ניתן להציג כרגע את התוצאות</string>
-  <!-- Content description (for accessibility, not displayed) for teams which have not yet been determined in the match schedule. -->
-  <string name="wrex_widget_team_to_be_determined">קבוצה שטרם נקבעה</string>
   <!--
     Privacy notice homepage banner
 
@@ -4733,6 +4763,12 @@
   <string name="lens_opt_out_description">ניתן לבחור בתמונה או להשתמש במצלמה שלך כדי לקבל תוצאות מ־Google Lens.</string>
   <!-- Text of the link in the first-run Google Lens bottom sheet that opens the Search settings page -->
   <string name="lens_opt_out_settings_link">הגדרות Google Lens</string>
+  <!-- Button in Google Lens panel (first run). Tapping it confirms the user wants to proceed with Google Lens, which closes the panel and opens the camera app on the device. -->
+  <string name="lens_opt_out_try_google_lens_button">לנסות את Google Lens</string>
+  <!-- Button in the Google Lens panel (first run). Tapping it dismisses the Google Lens panel and opens the QR code scanner instead. -->
+  <string name="lens_opt_out_scan_qr_code_button">סריקת קוד QR</string>
+  <!-- Button in Google Lens panel (first run). Indicates the user wants to access the QR code scanner as the default option, instead of Google Lens. Tapping it dismisses the panel, turns Google Lens off for the user, and opens the QR code scanner (the QR scanner will open by default in future runs). -->
+  <string name="lens_opt_out_always_use_qr_scanner_button">תמיד להשתמש בסורק קודי QR</string>
   <!-- Button in the first-run Google Lens bottom sheet that dismisses it and starts the camera -->
   <string name="lens_opt_out_try_it_now_button">לנסות עכשיו</string>
   <!-- Button in the first-run Google Lens bottom sheet that leaves Google Lens without using it -->

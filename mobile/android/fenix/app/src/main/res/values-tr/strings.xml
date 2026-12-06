@@ -188,6 +188,10 @@
   <string name="customize_menu_cannot_hide_section">Bu bölüm gizlenemez</string>
   <!-- Title of the screen where the user chooses which items of a menu section are shown in the menu and in which order. -->
   <string name="edit_menu_items">Menü öğelerini düzenle</string>
+  <!-- Alert message shown in the "Edit menu items" screen when the user tries to move the Extensions item inside the "More" section, which is not supported. For "Extensions" use the term in browser_menu_extensions and for "More" use the term in browser_menu_more_settings, for consistency. -->
+  <string name="edit_menu_items_extensions_cannot_be_moved_into_more">Uzantılar “Diğer” bölümüne taşınamaz</string>
+  <!-- Alert message shown in the "Edit menu items" screen when the user tries to hide the last item shown in a menu section, which would leave the section empty. -->
+  <string name="edit_menu_items_section_cannot_be_empty">Bölüm boş bırakılamaz</string>
   <!-- Customize menu screen - Accessibility description - name of the menu section that groups the Back, Forward, Share and Refresh buttons. Read aloud after "Section", followed by the button names ("Section “Page controls”: Back, Forward, Share, Refresh"). -->
   <string name="browser_menu_section_page_controls">Sayfa düğmeleri</string>
   <!-- Customize menu screen - Accessibility description - name of the menu section that groups the page tools (Bookmark page, Find in page, Desktop site, Extensions, etc.). Read aloud after "Section", followed by the tool names ("Section “Tools”: Bookmark page, Find in page…"). -->
@@ -255,8 +259,6 @@
   <string name="resync_button_content_description">Yeniden eşitle</string>
   <!-- Browser menu button that opens the find in page menu -->
   <string name="browser_menu_find_in_page">Sayfada bul</string>
-  <!-- Browser menu button that opens the translations dialog, which has options to translate the current browser page. -->
-  <string name="browser_menu_translations">Sayfayı çevir</string>
   <!-- Browser menu button that saves the current tab to a collection -->
   <string name="browser_menu_save_to_collection_2">Koleksiyona kaydet</string>
   <!-- Browser menu button that open a share menu to share the current site -->
@@ -297,8 +299,6 @@
   <string name="browser_close_main_menu_handlebar_content_description">Menüyü kapat</string>
   <!-- Content description (not visible, used by screen readers, etc.) for the heading of the menu opened from the customize menu screen to preview pending changes. It is read before the menu items. The items are shown for preview only and do nothing when tapped. -->
   <string name="browser_menu_preview_heading_content_description">Menü ön izlemesi. Öğeler burada etkinleştirilemez.</string>
-  <!-- Content description (not visible, for screen readers etc.) for main menu navigation header. -->
-  <string name="browser_main_menu_content_description_navigation_header">Navigasyon</string>
   <!-- Content description (not visible, for screen readers etc.) for bottom sheet handlebar custom tab menu. -->
   <string name="browser_custom_tab_menu_handlebar_content_description">Özel sekme menüsünü kapat</string>
   <!-- URL bar indicator shown on a cached version of the website, when the tab is reloading, but the content is not live yet -->
@@ -317,10 +317,6 @@
   <string name="browser_menu_translate_page_2">Sayfayı çevir</string>
   <!-- Browser menu label for navigating to the summarization feature, which provides site summarization for the current visited page -->
   <string name="browser_menu_summarize_page">Sayfayı özetle</string>
-  <!-- Browser menu badge text for summarization feature -->
-  <string name="browser_menu_summarize_page_badge">YENİ</string>
-  <!-- Browser menu badge text for new, highlighted feature -->
-  <string name="browser_menu_page_badge_text">YENİ</string>
   <!-- Browser menu label for navigating to the Web Compat Reporter feature, which provides users the ability to send bug reports for broken sites. -->
   <string name="browser_menu_webcompat_reporter_2">Bozuk siteyi rapor et</string>
   <!-- Browser menu label for adding a tab to a tab group -->
@@ -343,8 +339,14 @@
   <string name="browser_menu_default_banner_title">%1$s uygulamasını varsayılan tarayıcınız yapın</string>
   <!-- Label text within the set as default banner -->
   <string name="browser_menu_default_banner_subtitle_2">Hızlı, gizli ve sizin için geliştirildi.</string>
-  <!-- Content description (not visible, for screen readers etc.) for recommended extensions in main menu -->
-  <string name="browser_menu_recommended_extensions_content_description">Daha fazla bilgi al</string>
+  <!-- Button in the banner prompting the user to set Firefox as their default browser (tapping it sets the app as default browser on the device) -->
+  <string name="browser_menu_default_banner_button">Varsayılan yap</string>
+  <!-- Title text in a banner displayed within the menu to promote the customize menu feature. -->
+  <string name="browser_menu_customize_banner_title">Size özel bir menü</string>
+  <!-- Subtext in a banner within the menu to promote the customize menu feature. -->
+  <string name="browser_menu_customize_banner_subtitle">İster sıralamayı değiştirin ister kullanmadıklarınızı gizleyin.</string>
+  <!-- Label of the button in a banner within the menu to promote the customize menu feature. Tapping it opens the screen where the user can customize the menu. -->
+  <string name="browser_menu_customize_banner_button">Menüyü özelleştir</string>
   <!--
     Extensions management fragment
 
@@ -757,8 +759,6 @@
   <string name="preferences_search_engines">Arama motorları</string>
   <!-- Settings item that adds the Firefox search widget to the device's home screen (tapping it opens the confirmation dialogue) -->
   <string name="preferences_search_widget_in_home_screen">Arama widget’ını ana ekrana ekle</string>
-  <!-- Settings item to add a search widget on the device's homescreen. -->
-  <string name="preferences_add_search_widget_from_settings">Ana ekran widget’ı</string>
   <!-- Preference for settings related to Search engines suggestions -->
   <string name="preferences_search_engines_suggestions">Arama motorlarından öneriler</string>
   <!-- Preference Category for settings related to Search address bar -->
@@ -1181,6 +1181,16 @@
   <string name="preferences_manage_account_summary">Parolanızı değiştirin, veri toplamayı yönetin veya hesabınızı silin</string>
   <!-- Preference for triggering sync -->
   <string name="preferences_sync_now">Şimdi eşitle</string>
+  <!-- Sync preferences - Title of the error message displayed if syncing fails -->
+  <string name="account_sync_error_title">Verileriniz eşitlenemedi</string>
+  <!-- Sync preferences - Title of the error message displayed if syncing fails because the user needs to re-authenticate -->
+  <string name="account_error_title">Hesap hatası. Eşitlemeye devam etmek için lütfen yeniden giriş yapın.</string>
+  <!-- Sync preferences - Body of the sync error message. %1$s is the date of the last successful sync. -->
+  <string name="account_error_last_sync">Son eşitleme: %1$s</string>
+  <!-- Sync preferences - Body of the sync error message. Displayed after "Last sync:" (account_error_last_sync) instead of a date, when the account has never successfully synced in the past. -->
+  <string name="account_error_never_synced">hiçbir zaman</string>
+  <!-- Sync preferences - Link button in the sync error message. Clicking it retries syncing. -->
+  <string name="account_sync_error_retry">Yeniden dene</string>
   <!-- Preference category for sync -->
   <string name="preferences_sync_category">Nelerin eşitleneceğini seçin</string>
   <!-- Preference category for sync controls -->
@@ -1191,8 +1201,6 @@
   <string name="preferences_enable_sync_summary_sync_enabled">Verileriniz yedeklenir ve eşitlenen cihazlarınızdan erişilebilir.</string>
   <!-- Preference summary for the toggle that turns sync on or off for the device, shown when sync is off. It explains where synced data comes from. -->
   <string name="preferences_enable_sync_summary_sync_disabled_2">Hesabınızdaki kayıtlı veriler kullanılıyor.</string>
-  <!-- Preference summary for the toggle that turns sync on or off for the device, shown when sync is off. It explains where synced data comes from. %1$s is the Firefox brand name. -->
-  <string name="preferences_enable_sync_summary_sync_disabled">%1$s hesabınızdaki kayıtlı veriler kullanılıyor.</string>
   <!-- Summary for the sync preference category. -->
   <string name="preferences_sync_category_summary">Bağlı tüm cihazlarınızda nelerin eşitleneceğini yönetin</string>
   <!-- Summary for the sync preference category, when user has disabled all synchronisation items. -->
@@ -2641,7 +2649,7 @@
   <!-- Title for the Delete browsing data on quit preference -->
   <string name="preferences_delete_browsing_data_on_quit">Çıkarken gezinti verilerini sil</string>
   <!-- Summary for the Delete browsing data on quit preference. "Quit" translation should match delete_browsing_data_on_quit_action translation. -->
-  <string name="preference_summary_delete_browsing_data_on_quit_2">Ana menüden \"Çık\"ı seçtiğinizde gezinti verilerini otomatik olarak siler</string>
+  <string name="preference_summary_delete_browsing_data_on_quit_2">Ana menüden “Çık”ı seçtiğinizde gezinti verilerini otomatik olarak siler</string>
   <!-- Title text of a delete browsing data dialog. -->
   <string name="delete_history_prompt_title">Silinecek zaman aralığı</string>
   <!-- Body text of a delete browsing data dialog. -->
@@ -3140,8 +3148,28 @@
   <string name="ip_protection_learn_more">Daha fazla bilgi alın</string>
   <!-- Label for the monthly data allowance section on the browser VPN settings screen -->
   <string name="ip_protection_data_limit_label">Aylık kota</string>
+  <!--
+    Title for the VPN data reset upsell card that is shown when a user is using VPN without a Firefox account and their data gets refreshed.
+    %1$s is the data limit in gigabytes that they are allowed to use without an account (e.g 50)
+  -->
+  <string name="ip_protection_settings_message_gpi_reset_upsell_title">%1$s GB VPN kotanız yenilendi ve kullanıma hazır</string>
+  <!-- Message for the VPN data reset upsell card that is shown when a user is using VPN without a Firefox account, and their data gets refreshed. -->
+  <string name="ip_protection_settings_message_gpi_reset_upsell_message">Gizliliğinizi artırmak için VPN’i açabilirsiniz. Her ay ücretsiz.</string>
   <!-- Accessibility description for the button that closes promotional banners or messages on the VPN settings screen (without triggering any effect) -->
   <string name="ip_protection_settings_message_dismiss">Kapat</string>
+  <!--
+    Title for the VPN sign-in upsell message.
+    %1$s is the VPN data limit in gigabytes after signing in (for example, 50).
+  -->
+  <string name="ip_protection_settings_message_gpi_upsell_title">VPN veri kotanızı %1$s GB’ye çıkarın</string>
+  <!-- Action label for the VPN sign-in upsell message. -->
+  <string name="ip_protection_settings_message_gpi_upsell_action">Giriş yap</string>
+  <!--
+    Data usage shown on the browser VPN settings screen.
+    %1$.1f is the data remaining in GB (for example "8.3"). The remaining amount and its unit are shown in bold; keep the <b> and </b> tags around them
+    %2$.1f is the total monthly allowance in GB (for example "50.0").
+  -->
+  <string name="ip_protection_data_limit_value_styled"><![CDATA[%2$.1f GB kotanızdan <b>%1$.1f GB</b> kaldı]]></string>
   <!--
     Data usage shown on the browser VPN settings screen.
     %1$.1f is the data remaining in GB (for example "8.3").
@@ -3167,6 +3195,8 @@
   <string name="ip_protection_menu_paused">Duraklatıldı</string>
   <!-- Badge label shown in the menu item when the browser VPN has an error -->
   <string name="ip_protection_menu_error">Hata</string>
+  <!-- Badge label shown in the VPN menu item when the user is eligible for the feature but needs to authenticate / authorize to enable it. Tapping the badge opens the VPN settings screen. -->
+  <string name="ip_protection_menu_try_vpn_cta_2">Dene</string>
   <!-- Badge label shown in the VPN menu item when the user is eligible for the feature but needs to authenticate / authorize to enable it -->
   <string name="ip_protection_menu_try_vpn_cta">Ücretsiz dene</string>
   <!-- Content description for the chevron button that opens the browser VPN settings screen -->
@@ -3524,7 +3554,7 @@
   <!-- This is the hint text that is shown inline on the hostname field of the create new login page. 'https://www.example.com' intentionally hardcoded here -->
   <string name="add_login_hostname_hint_text">https://www.example.com</string>
   <!-- This is an error message shown below the hostname field of the add login page when a hostname does not contain http or https. -->
-  <string name="add_login_hostname_invalid_text_3">Web adresi \"https://\" veya \"http://\" içermelidir</string>
+  <string name="add_login_hostname_invalid_text_3">Web adresi “https://” veya “http://” içermelidir</string>
   <!-- This is an error message shown below the hostname field of the add login page when a hostname is invalid. -->
   <string name="add_login_hostname_invalid_text_2">Geçerli bir sunucu gerekli</string>
   <!--
@@ -3582,6 +3612,8 @@
   <string name="homepage_shortcuts_popular_sites">Popüler siteler</string>
   <!-- Label for the preference to show the shortcuts for the most visited top sites on the homepage -->
   <string name="top_sites_toggle_top_recent_sites_4">Kısayollar</string>
+  <!-- Label for the preference to show frequently visited sites as shortcuts on the browser homepage -->
+  <string name="top_sites_toggle_frequently_visited_sites">Sık ziyaret edilen siteler</string>
   <!-- Title text displayed in the rename top site dialog. -->
   <string name="top_sites_rename_dialog_title">Adı</string>
   <!-- Hint for renaming title of a shortcut -->
@@ -4573,11 +4605,7 @@
   <string name="terms_of_use_prompt_body_line_two_alternative" tools:ignore="UnusedResources">Daha fazla bilgiyi %1$s bulabilirsiniz.</string>
   <!-- Link text for terms_of_use_prompt_body_line_two_alternative that links to a site with more information about the Terms of Use -->
   <string name="terms_of_use_prompt_body_line_two_alternative_link" tools:ignore="UnusedResources">burada</string>
-  <!--
-    Sports widget
-
-    Label shown on the sports widget scoreboard when a match is currently being played live.
-  -->
+  <!-- Label shown on the sports widget scoreboard when a match is currently being played live. -->
   <string name="wrex_widget_match_live">CANLI</string>
   <!-- Label shown on the sports widget match status badge when the start of a match has been delayed. -->
   <string name="wrex_widget_match_delayed">Gecikmeli</string>
@@ -4589,6 +4617,8 @@
   <string name="wrex_widget_match_canceled">İptal edildi</string>
   <!-- Sports widget action label to refresh match data after an error. -->
   <string name="wrex_widget_error_refresh">Tazele</string>
+  <!-- Sports widget menu item that opens the team's matches and results page. -->
+  <string name="wrex_widget_matches_and_results">Maçlar ve sonuçlar</string>
   <!-- Sports widget menu item to view the team's match results. -->
   <string name="wrex_widget_results">Sonuçlar</string>
   <!-- Sports widget menu item to view the league standings table. -->
@@ -4597,6 +4627,8 @@
   <string name="wrex_widget_wallpapers">Duvar kâğıtları</string>
   <!-- Sports widget menu item to remove the widget from the homepage. -->
   <string name="wrex_widget_remove_widget">Aracı kaldır</string>
+  <!-- Title used when sharing the team's matches page from the sports widget. %1$s is the app name (for example, "Firefox") and %2$s is the team name (for example, "Wrexham AFC"). -->
+  <string name="wrex_widget_share_title">%1$s - %2$s</string>
   <!-- Sports widget match status label shown at full-time (abbreviated) - indicates the match has ended, after regulation and extra time have been played -->
   <string name="wrex_widget_match_full_time_short">MS</string>
   <!-- Sports widget match status label shown during half-time of a match. -->
@@ -4646,8 +4678,6 @@
   <string name="wrex_widget_error_try_refreshing">Yenilemeyi deneyin veya daha sonra tekrar kontrol edin.</string>
   <!-- Sports widget error card title shown when the latest match results fail to load. -->
   <string name="wrex_widget_error_results_load_failed_title">Sonuçlar şu anda gösterilemiyor</string>
-  <!-- Content description (for accessibility, not displayed) for teams which have not yet been determined in the match schedule. -->
-  <string name="wrex_widget_team_to_be_determined">Takım henüz belli değil</string>
   <!--
     Privacy notice homepage banner
 
@@ -4722,6 +4752,12 @@
   <string name="lens_opt_out_description">Google Lens sonuçlarını görmek için bir resim seçin veya kameranızı kullanın.</string>
   <!-- Text of the link in the first-run Google Lens bottom sheet that opens the Search settings page -->
   <string name="lens_opt_out_settings_link">Google Lens ayarları</string>
+  <!-- Button in Google Lens panel (first run). Tapping it confirms the user wants to proceed with Google Lens, which closes the panel and opens the camera app on the device. -->
+  <string name="lens_opt_out_try_google_lens_button">Google Lens’i dene</string>
+  <!-- Button in the Google Lens panel (first run). Tapping it dismisses the Google Lens panel and opens the QR code scanner instead. -->
+  <string name="lens_opt_out_scan_qr_code_button">QR kodu tara</string>
+  <!-- Button in Google Lens panel (first run). Indicates the user wants to access the QR code scanner as the default option, instead of Google Lens. Tapping it dismisses the panel, turns Google Lens off for the user, and opens the QR code scanner (the QR scanner will open by default in future runs). -->
+  <string name="lens_opt_out_always_use_qr_scanner_button">Her zaman QR kodu tarayıcısını kullan</string>
   <!-- Button in the first-run Google Lens bottom sheet that dismisses it and starts the camera -->
   <string name="lens_opt_out_try_it_now_button">Hemen dene</string>
   <!-- Button in the first-run Google Lens bottom sheet that leaves Google Lens without using it -->

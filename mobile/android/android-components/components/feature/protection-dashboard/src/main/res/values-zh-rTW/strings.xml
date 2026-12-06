@@ -15,7 +15,7 @@
   -->
   <string name="mozac_protections_dashboard_empty_title">隨您上網，%1$s 會自動封鎖追蹤器。</string>
   <!-- Subtitle shown when no trackers have been blocked yet -->
-  <string name="mozac_protections_dashboard_empty_subtitle">將在此處看到。</string>
+  <string name="mozac_protections_dashboard_empty_subtitle">可在此處看到封鎖情形。</string>
   <plurals name="mozac_protections_dashboard_total_blocked_since_2">
     <!--
       Footer line shown in the dashboard summarizing total trackers blocked

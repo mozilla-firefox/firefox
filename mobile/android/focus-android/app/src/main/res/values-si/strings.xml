@@ -424,7 +424,15 @@
     the site https://eidas.ec.europa.eu/ was issued to "The European
     Commission".
   -->
-  <string name="qualified_identity">සහතිකය නිකුත් කළේ: %1$s</string>
+  <string name="qualified_identity">සහතික ලාභියා: %1$s</string>
+  <!-- Link in the header of the tracking protection panel when the site is secure. Tapping it opens a page showing the website's certificate details. -->
+  <string name="connection_details_secure_connection_link">ආරක්‍ෂිත සම්බන්‍ධතාවකි</string>
+  <!-- Action description (not visible, for screen readers etc.) for the “Secure connection” link in the tracking protection panel header, which opens a page showing the website's certificate details. Screen readers announce it after “Double tap to” -->
+  <string name="connection_details_view_certificate_details">සහතිකයේ විස්තර බලන්න</string>
+  <!-- Title of the section that contains the website's certificate information (issued to, verified by, etc.) as verified by the browser (thus guaranteeing the HTTPS connection is secure) -->
+  <string name="certificate_details_secure_connection_title">ආරක්‍ෂිත සම්බන්‍ධතාවකි</string>
+  <!-- Label for the organization, locality and country the website's certificate was issued to -->
+  <string name="certificate_details_issued_to_label">සහතික ලාභියා:</string>
   <string name="preference_autocomplete_duplicate_url_error">ඒ.ස.නි. දැනටමත් පවතී</string>
   <!-- Label for the Find in page button -->
   <string name="find_in_page">පිටුවේ සොයන්න</string>

@@ -169,8 +169,6 @@
   <string name="resync_button_content_description">Singkronkeun deui</string>
   <!-- Browser menu button that opens the find in page menu -->
   <string name="browser_menu_find_in_page">Panggihan dina kaca</string>
-  <!-- Browser menu button that opens the translations dialog, which has options to translate the current browser page. -->
-  <string name="browser_menu_translations">Tarjamahkeun kaca</string>
   <!-- Browser menu button that saves the current tab to a collection -->
   <string name="browser_menu_save_to_collection_2">Simpen kana koléksi</string>
   <!-- Browser menu button that open a share menu to share the current site -->

@@ -259,8 +259,6 @@
   <string name="resync_button_content_description">Ailgydweddu</string>
   <!-- Browser menu button that opens the find in page menu -->
   <string name="browser_menu_find_in_page">Canfod ar y dudalen</string>
-  <!-- Browser menu button that opens the translations dialog, which has options to translate the current browser page. -->
-  <string name="browser_menu_translations">Cyfieithu\'r dudalen</string>
   <!-- Browser menu button that saves the current tab to a collection -->
   <string name="browser_menu_save_to_collection_2">Cadw i Gasgliad</string>
   <!-- Browser menu button that open a share menu to share the current site -->
@@ -301,8 +299,10 @@
   <string name="browser_close_main_menu_handlebar_content_description">Cau\'r ddewislen</string>
   <!-- Content description (not visible, used by screen readers, etc.) for the heading of the menu opened from the customize menu screen to preview pending changes. It is read before the menu items. The items are shown for preview only and do nothing when tapped. -->
   <string name="browser_menu_preview_heading_content_description">Rhagolwg dewislen. Does dim modd agor eitemau yma.</string>
-  <!-- Content description (not visible, for screen readers etc.) for main menu navigation header. -->
-  <string name="browser_main_menu_content_description_navigation_header">Llywio</string>
+  <!-- Content description (not visible, for screen readers etc.) for the handle that can be dragged or double-tapped to close the custom menu preview panel. -->
+  <string name="browser_close_custom_menu_preview_handlebar_content_description">Cau rhagolwg dewislen cyfaddas</string>
+  <!-- Content description (not visible, for screen readers etc.) for the handle that can be dragged or double-tapped to close the browser options panel. This options panel is displayed in simplified versions of the browser only (known as "custom tabs") and is equivalent to the main menu in the regular browser. -->
+  <string name="browser_custom_tab_menu_handlebar_content_description_2">Cau dewisiadau\'r porwr</string>
   <!-- Content description (not visible, for screen readers etc.) for bottom sheet handlebar custom tab menu. -->
   <string name="browser_custom_tab_menu_handlebar_content_description">Caewch ddalen y ddewislen tabiau cyfaddas</string>
   <!-- URL bar indicator shown on a cached version of the website, when the tab is reloading, but the content is not live yet -->
@@ -321,10 +321,6 @@
   <string name="browser_menu_translate_page_2">Cyfieithu\'r dudalen</string>
   <!-- Browser menu label for navigating to the summarization feature, which provides site summarization for the current visited page -->
   <string name="browser_menu_summarize_page">Crynhoi tudalen</string>
-  <!-- Browser menu badge text for summarization feature -->
-  <string name="browser_menu_summarize_page_badge">Newydd</string>
-  <!-- Browser menu badge text for new, highlighted feature -->
-  <string name="browser_menu_page_badge_text">Newydd</string>
   <!-- Browser menu label for navigating to the Web Compat Reporter feature, which provides users the ability to send bug reports for broken sites. -->
   <string name="browser_menu_webcompat_reporter_2">Adrodd ar wefan wedi torri</string>
   <!-- Browser menu label for adding a tab to a tab group -->
@@ -355,8 +351,6 @@
   <string name="browser_menu_customize_banner_subtitle">Newidiwch y drefn, neu guddio\'r hyn dydych chi ddim yn ei ddefnyddio.</string>
   <!-- Label of the button in a banner within the menu to promote the customize menu feature. Tapping it opens the screen where the user can customize the menu. -->
   <string name="browser_menu_customize_banner_button">Cyfaddasu dewislen</string>
-  <!-- Content description (not visible, for screen readers etc.) for recommended extensions in main menu -->
-  <string name="browser_menu_recommended_extensions_content_description">Rhagor o wybodaeth</string>
   <!--
     Extensions management fragment
 
@@ -773,8 +767,6 @@
   <string name="preferences_search_engines">Peiriannau chwilio</string>
   <!-- Settings item that adds the Firefox search widget to the device's home screen (tapping it opens the confirmation dialogue) -->
   <string name="preferences_search_widget_in_home_screen">Ychwanegu teclyn chwilio i\'r sgrin Cartref</string>
-  <!-- Settings item to add a search widget on the device's homescreen. -->
-  <string name="preferences_add_search_widget_from_settings">Teclyn sgrin gartref</string>
   <!-- Preference for settings related to Search engines suggestions -->
   <string name="preferences_search_engines_suggestions">Awgrymiadau o beiriannau chwilio</string>
   <!-- Preference Category for settings related to Search address bar -->
@@ -1061,6 +1053,8 @@
   <string name="browser_menu_customize_homepage">Cyfaddasu’r dudalen cartref</string>
   <!-- Title for the customize home screen section with sponsored shortcuts. -->
   <string name="customize_toggle_contile">Llwybrau byr wedi’u noddi</string>
+  <!-- Label for the Customize Home preference toggle that shows or hides the Wrexham widget on the homepage. The widget shows matches and scores for the Wrexham AFC football club, which is a football club from Wrexham, Wales. “Wrexham AFC” is the club’s name. Use the name the club is known by in your language, if it has one: in Welsh, “CPD Wrecsam”. -->
+  <string name="customize_toggle_wrexham_widget">Teclyn Wrecsam</string>
   <!--
     Wallpapers
 
@@ -1217,8 +1211,6 @@
   <string name="preferences_enable_sync_summary_sync_enabled">Mae copi wrth gefn o\'ch data ac ar gael ar ddyfeisiau wedi\'u cydweddu.</string>
   <!-- Preference summary for the toggle that turns sync on or off for the device, shown when sync is off. It explains where synced data comes from. -->
   <string name="preferences_enable_sync_summary_sync_disabled_2">Defnyddio data sydd wedi\'u cadw yn eich cyfrif.</string>
-  <!-- Preference summary for the toggle that turns sync on or off for the device, shown when sync is off. It explains where synced data comes from. %1$s is the Firefox brand name. -->
-  <string name="preferences_enable_sync_summary_sync_disabled">Yn defnyddio data sydd wedi\'u cadw yn eich cyfrif %1$s.</string>
   <!-- Summary for the sync preference category. -->
   <string name="preferences_sync_category_summary">Rheoli\'r hyn sy\'n cydweddu ar eich holl ddyfeisiau cysylltiedig</string>
   <!-- Summary for the sync preference category, when user has disabled all synchronisation items. -->
@@ -3237,6 +3229,8 @@
   <string name="ip_protection_menu_paused">Oedwyd</string>
   <!-- Badge label shown in the menu item when the browser VPN has an error -->
   <string name="ip_protection_menu_error">Gwall</string>
+  <!-- Badge label shown in the VPN menu item when the user is eligible for the feature but needs to authenticate / authorize to enable it. Tapping the badge opens the VPN settings screen. -->
+  <string name="ip_protection_menu_try_vpn_cta_2">Rhowch gynnig arno</string>
   <!-- Badge label shown in the VPN menu item when the user is eligible for the feature but needs to authenticate / authorize to enable it -->
   <string name="ip_protection_menu_try_vpn_cta">Rhowch gynnig arni am ddim</string>
   <!-- Content description for the chevron button that opens the browser VPN settings screen -->
@@ -4680,8 +4674,10 @@
   <!--
     Sports widget
 
-    Label shown on the sports widget scoreboard when a match is currently being played live.
+    Name of the football club shown in the Wrexham widget header, the Wrexham wallpapers section title and the title of shared match pages. Wrexham AFC is a football club from Wrexham, Wales. “Wrexham AFC” is the club’s name. Use the name the club is known by in your language, if it has one: in Welsh, “CPD Wrecsam”.
   -->
+  <string name="wrexham_afc_team_name">Clwb Pêl-droed Wrecsam</string>
+  <!-- Label shown on the sports widget scoreboard when a match is currently being played live. -->
   <string name="wrex_widget_match_live">BYW</string>
   <!-- Label shown on the sports widget match status badge when the start of a match has been delayed. -->
   <string name="wrex_widget_match_delayed">Rhedeg yn hwyr</string>
@@ -4754,8 +4750,6 @@
   <string name="wrex_widget_error_try_refreshing">Ceisiwch adnewyddu neu dewch nôl yn nes ymlaen.</string>
   <!-- Sports widget error card title shown when the latest match results fail to load. -->
   <string name="wrex_widget_error_results_load_failed_title">Methu â dangos canlyniadau ar hyn o bryd</string>
-  <!-- Content description (for accessibility, not displayed) for teams which have not yet been determined in the match schedule. -->
-  <string name="wrex_widget_team_to_be_determined">Tîm i\'w bennu</string>
   <!--
     Privacy notice homepage banner
 
@@ -4830,6 +4824,12 @@
   <string name="lens_opt_out_description">Dewiswch ddelwedd neu defnyddiwch eich camera i gael canlyniadau gyda Google Lens.</string>
   <!-- Text of the link in the first-run Google Lens bottom sheet that opens the Search settings page -->
   <string name="lens_opt_out_settings_link">Gosodiadau Google Lens</string>
+  <!-- Button in Google Lens panel (first run). Tapping it confirms the user wants to proceed with Google Lens, which closes the panel and opens the camera app on the device. -->
+  <string name="lens_opt_out_try_google_lens_button">Rhowch gynnig ar Google Lens</string>
+  <!-- Button in the Google Lens panel (first run). Tapping it dismisses the Google Lens panel and opens the QR code scanner instead. -->
+  <string name="lens_opt_out_scan_qr_code_button">Sganiwch god QR</string>
+  <!-- Button in Google Lens panel (first run). Indicates the user wants to access the QR code scanner as the default option, instead of Google Lens. Tapping it dismisses the panel, turns Google Lens off for the user, and opens the QR code scanner (the QR scanner will open by default in future runs). -->
+  <string name="lens_opt_out_always_use_qr_scanner_button">Defnyddiwch sganiwr cod QR bob tro</string>
   <!-- Button in the first-run Google Lens bottom sheet that dismisses it and starts the camera -->
   <string name="lens_opt_out_try_it_now_button">Rhowch gynnig arno</string>
   <!-- Button in the first-run Google Lens bottom sheet that leaves Google Lens without using it -->

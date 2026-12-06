@@ -48,7 +48,7 @@
   <!-- Error text shown on the Listen to Page media player when the player encounters an error partway through playing the audio. -->
   <string name="mozac_feature_listentopage_error_could_not_finish_playing_audio">Zvuk sa nepodarilo prehrať až do konca. Skúste to znova.</string>
   <!-- Error text shown on the Listen to Page media player when no voice options are available to play the audio. -->
-  <string name="mozac_feature_listentopage_error_voice_options_not_available">Nie sú na výber žiadne hlasy</string>
+  <string name="mozac_feature_listentopage_error_voice_options_not_available">Na výber nie sú žiadne hlasy</string>
   <!-- Title of the Listen to page lock-screen notification: displayed instead of the page title, when the page being read is in a Private tab (to protect the user's privacy) -->
   <string name="mozac_feature_listentopage_private_tab_title">Súkromná karta</string>
   <!-- Message of the Listen to page lock-screen notification: displayed instead of the page URL, when the page being read is in a Private tab (to protect the user's privacy) -->

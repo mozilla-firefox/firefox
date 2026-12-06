@@ -204,8 +204,6 @@
   <string name="resync_button_content_description">وا ہمگام کبو</string>
   <!-- Browser menu button that opens the find in page menu -->
   <string name="browser_menu_find_in_page">صفحہ اٹ پٹ</string>
-  <!-- Browser menu button that opens the translations dialog, which has options to translate the current browser page. -->
-  <string name="browser_menu_translations">صفحہ اے مٹ کبو</string>
   <!-- Browser menu button that saves the current tab to a collection -->
   <string name="browser_menu_save_to_collection_2">مچی ٹی خوندی کبو</string>
   <!-- Browser menu button that open a share menu to share the current site -->
@@ -252,10 +250,6 @@
   <string name="browser_menu_translate_page_2">صفحہ اے مٹ کبو</string>
   <!-- Browser menu label for navigating to the summarization feature, which provides site summarization for the current visited page -->
   <string name="browser_menu_summarize_page">صفحہ اے گونڈ کبو</string>
-  <!-- Browser menu badge text for summarization feature -->
-  <string name="browser_menu_summarize_page_badge">پوسکن</string>
-  <!-- Browser menu badge text for new, highlighted feature -->
-  <string name="browser_menu_page_badge_text">پوسکن</string>
   <!-- Browser menu label for navigating to the Web Compat Reporter feature, which provides users the ability to send bug reports for broken sites. -->
   <string name="browser_menu_webcompat_reporter_2">پنوکا سائٹ اے رپورٹ کبو</string>
   <!-- Browser menu label for adding a tab to a tab group -->
@@ -276,8 +270,6 @@
   <string name="browser_menu_default_banner_title">دا %1$s اے تینا اصل جوڑ کبو</string>
   <!-- Label text within the set as default banner -->
   <string name="browser_menu_default_banner_subtitle_2">تیز، خاص و نم کن جوڑ اے.</string>
-  <!-- Content description (not visible, for screen readers etc.) for recommended extensions in main menu -->
-  <string name="browser_menu_recommended_extensions_content_description">پین معلومات</string>
   <!--
     Extensions management fragment
 
@@ -531,8 +523,6 @@
   <string name="preferences_search_engines">پٹ و پول نا اینجناک</string>
   <!-- Settings item that adds the Firefox search widget to the device's home screen (tapping it opens the confirmation dialogue) -->
   <string name="preferences_search_widget_in_home_screen">پٹنگ نا ویجٹ اے ہوم اسکرین ٹی شاغبو</string>
-  <!-- Settings item to add a search widget on the device's homescreen. -->
-  <string name="preferences_add_search_widget_from_settings">ہوم اسکرین نا ویجٹ</string>
   <!-- Preference link to rating Fenix on the Play Store -->
   <string name="preferences_rate">استار ایتبو Google Play ٹی</string>
   <!--

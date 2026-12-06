@@ -190,8 +190,6 @@
   <string name="resync_button_content_description">Adgoubredañ</string>
   <!-- Browser menu button that opens the find in page menu -->
   <string name="browser_menu_find_in_page">Kavout er bajennad</string>
-  <!-- Browser menu button that opens the translations dialog, which has options to translate the current browser page. -->
-  <string name="browser_menu_translations">Treiñ ar bajenn</string>
   <!-- Browser menu button that saves the current tab to a collection -->
   <string name="browser_menu_save_to_collection_2">Enrollañ en dastumad</string>
   <!-- Browser menu button that open a share menu to share the current site -->
@@ -222,8 +220,6 @@
   <string name="browser_menu_syncing_paused_caption">Ehanet eo ar goubredañ</string>
   <!-- Browser menu label that navigates to the Password screen -->
   <string name="browser_menu_passwords">Gerioù-tremen</string>
-  <!-- Content description (not visible, for screen readers etc.) for main menu navigation header. -->
-  <string name="browser_main_menu_content_description_navigation_header">Merdeiñ</string>
   <!-- Content description (not visible, for screen readers etc.) for bottom sheet handlebar custom tab menu. -->
   <string name="browser_custom_tab_menu_handlebar_content_description">Serriñ panell al lañser ivinelloù personelaet</string>
   <!-- Browser menu label that bookmarks the currently visited page -->
@@ -245,8 +241,6 @@
     %1$s is the name of the app (for example "Firefox").
   -->
   <string name="browser_menu_delete_browsing_data_on_quit">Kuitaat %1$s</string>
-  <!-- Content description (not visible, for screen readers etc.) for recommended extensions in main menu -->
-  <string name="browser_menu_recommended_extensions_content_description">Muioc’h a ditouroù</string>
   <!--
     Extensions management fragment
 
