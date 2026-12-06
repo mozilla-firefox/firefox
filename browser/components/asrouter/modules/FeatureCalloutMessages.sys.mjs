@@ -306,9 +306,7 @@ const MESSAGES = () => {
               padding: 16,
               logo: {
                 imageURL:
-                  "chrome://browser/content/ipprotection/assets/cfr-vpn-bandwith-reset-light.svg",
-                darkModeImageURL:
-                  "chrome://browser/content/ipprotection/assets/cfr-vpn-bandwith-reset-dark.svg",
+                  "chrome://browser/content/ipprotection/assets/cfr-vpn-bandwith-reset.svg",
                 height: "175px",
                 width: "320px",
               },
