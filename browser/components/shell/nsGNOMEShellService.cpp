@@ -193,31 +193,60 @@ static bool IsDefaultBrowserUnderSnap() {
   return isDefault;
 }
 
+// Whether aGIOService's default handler for aScheme launches the application
+// at aAppPath.
+static bool IsDefaultForSchemeFromGIO(nsIGIOService* aGIOService,
+                                      const nsACString& aScheme,
+                                      const nsACString& aAppPath,
+                                      bool aUseLocaleFilenames) {
+  // With the MIME handler portal, GetAppForURIScheme() only returns a generic
+  // nsFlatpakHandlerApp, or fails, so we can never tell that we're the
+  // default. Don't make it do a synchronous D-Bus round trip for that.
+  if (nsGIOService::UsesPortalForURISchemes()) {
+    return false;
+  }
+
+  nsCOMPtr<nsIGIOMimeApp> gioApp;
+  nsCOMPtr<nsIHandlerApp> handlerApp;
+  aGIOService->GetAppForURIScheme(aScheme, getter_AddRefs(handlerApp));
+  gioApp = do_QueryInterface(handlerApp);
+  if (!gioApp) {
+    return false;
+  }
+
+  nsAutoCString handler;
+  gioApp->GetCommand(handler);
+  return CheckHandlerMatchesAppName(handler, aAppPath, aUseLocaleFilenames);
+}
+
+// Whether aGIOService's default handler for every essential protocol launches
+// the application at aAppPath.
+static bool IsDefaultBrowserFromGIO(nsIGIOService* aGIOService,
+                                    const nsACString& aAppPath,
+                                    bool aUseLocaleFilenames) {
+  for (auto appProtocol : appProtocols) {
+    if (appProtocol.essential &&
+        !IsDefaultForSchemeFromGIO(aGIOService,
+                                   nsDependentCString(appProtocol.name),
+                                   aAppPath, aUseLocaleFilenames)) {
+      return false;
+    }
+  }
+  return true;
+}
+
 NS_IMETHODIMP
 nsGNOMEShellService::IsDefaultBrowser(bool /*aForAllTypes*/,
                                       bool* aIsDefaultBrowser) {
-  *aIsDefaultBrowser = false;
-
   if (widget::IsRunningUnderSnap()) {
     *aIsDefaultBrowser = IsDefaultBrowserUnderSnap();
     return NS_OK;
   }
 
-  nsCOMPtr<nsIGIOService> giovfs = do_GetService(NS_GIOSERVICE_CONTRACTID);
-
-  for (auto appProtocol : appProtocols) {
-    if (!appProtocol.essential) {
-      continue;
-    }
-
-    if (!IsDefaultForSchemeHelper(nsDependentCString(appProtocol.name),
-                                  giovfs)) {
-      return NS_OK;
-    }
-  }
-
-  *aIsDefaultBrowser = true;
-
+  nsCOMPtr<nsIGIOService> gioService = do_GetService(NS_GIOSERVICE_CONTRACTID);
+  *aIsDefaultBrowser =
+      gioService &&
+      IsDefaultBrowserFromGIO(gioService, mAppPath, mUseLocaleFilenames);
   return NS_OK;
 }
 
@@ -228,42 +257,13 @@ nsGNOMEShellService::IsDefaultBrowserAsync(bool aForAllTypes,
   return nsShellService::IsDefaultBrowserAsync(aForAllTypes, aContext, _retval);
 }
 
-bool nsGNOMEShellService::IsDefaultForSchemeHelper(
-    const nsACString& aScheme, nsIGIOService* giovfs) const {
-  // With the MIME handler portal, GetAppForURIScheme() only returns a generic
-  // nsFlatpakHandlerApp, or fails, so we can never tell that we're the
-  // default. Don't make it do a synchronous D-Bus round trip for that.
-  if (nsGIOService::UsesPortalForURISchemes()) {
-    return false;
-  }
-
-  nsCOMPtr<nsIGIOService> gioService;
-  if (!giovfs) {
-    gioService = do_GetService(NS_GIOSERVICE_CONTRACTID);
-    giovfs = gioService.get();
-  }
-
-  if (!giovfs) {
-    return false;
-  }
-
-  nsCOMPtr<nsIGIOMimeApp> gioApp;
-  nsCOMPtr<nsIHandlerApp> handlerApp;
-  giovfs->GetAppForURIScheme(aScheme, getter_AddRefs(handlerApp));
-  gioApp = do_QueryInterface(handlerApp);
-  if (!gioApp) {
-    return false;
-  }
-
-  nsAutoCString handler;
-  gioApp->GetCommand(handler);
-  return CheckHandlerMatchesAppName(handler, mAppPath, mUseLocaleFilenames);
-}
-
 NS_IMETHODIMP
 nsGNOMEShellService::IsDefaultForScheme(const nsACString& aScheme,
                                         bool* aIsDefaultBrowser) {
-  *aIsDefaultBrowser = IsDefaultForSchemeHelper(aScheme, nullptr);
+  nsCOMPtr<nsIGIOService> gioService = do_GetService(NS_GIOSERVICE_CONTRACTID);
+  *aIsDefaultBrowser =
+      gioService && IsDefaultForSchemeFromGIO(gioService, aScheme, mAppPath,
+                                              mUseLocaleFilenames);
   return NS_OK;
 }
 
