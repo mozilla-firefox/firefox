@@ -4006,6 +4006,21 @@ class WebExtensionTest : BaseSessionTest() {
                     { exception ->
                         assertIs<InstallException>(exception)
                         assertEquals(InstallException.ErrorCodes.ERROR_POSTPONED, exception.code)
+                        assertEquals("2.0", exception.extensionVersion)
+                    },
+                )
+        )
+
+        // Checking again reports the update that is still postponed.
+        sessionRule.waitForResult(
+            controller
+                .update(update1)
+                .accept(
+                    { assertTrue(false) },
+                    { exception ->
+                        assertIs<InstallException>(exception)
+                        assertEquals(InstallException.ErrorCodes.ERROR_POSTPONED, exception.code)
+                        assertEquals("2.0", exception.extensionVersion)
                     },
                 )
         )

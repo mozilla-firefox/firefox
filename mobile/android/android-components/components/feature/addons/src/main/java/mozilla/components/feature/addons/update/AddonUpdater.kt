@@ -122,7 +122,10 @@ interface AddonUpdater {
         data class Error(val message: String, val exception: Throwable) : Status()
     }
 
-    /** Represents an attempt to update an add-on. */
+    /**
+     * Represents the last attempt to update an add-on. Only used for debugging, through the "Updater Information"
+     * dialog ([mozilla.components.feature.addons.ui.showInformationDialog]).
+     */
     data class UpdateAttempt(val addonId: String, val date: Date, val status: Status?)
 }
 
@@ -355,7 +358,7 @@ constructor(
                         pendingUpdateJob?.cancel()
                         saveUpdateAttempt(extensionId, status)
                         it.resume(result)
-                    }
+                    } ?: saveLateSuccess(extensionId, status)
                 }
 
                 continuation.invokeOnCancellation {
@@ -416,6 +419,13 @@ constructor(
                 }
             }
         }
+
+    private fun saveLateSuccess(extensionId: String, status: AddonUpdater.Status) {
+        if (status == AddonUpdater.Status.SuccessfullyUpdated) {
+            // Overwrites the "new permissions need approval" error that the update check saved.
+            saveUpdateAttempt(extensionId, status)
+        }
+    }
 
     @VisibleForTesting
     internal fun saveUpdateAttempt(extensionId: String, status: AddonUpdater.Status) {

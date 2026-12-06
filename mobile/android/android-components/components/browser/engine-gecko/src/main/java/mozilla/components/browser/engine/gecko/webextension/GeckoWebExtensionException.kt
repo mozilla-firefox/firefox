@@ -11,7 +11,9 @@ import org.mozilla.geckoview.WebExtension.InstallException.ErrorCodes.ERROR_ADMI
 import org.mozilla.geckoview.WebExtension.InstallException.ErrorCodes.ERROR_BLOCKLISTED
 import org.mozilla.geckoview.WebExtension.InstallException.ErrorCodes.ERROR_CORRUPT_FILE
 import org.mozilla.geckoview.WebExtension.InstallException.ErrorCodes.ERROR_INCOMPATIBLE
+import org.mozilla.geckoview.WebExtension.InstallException.ErrorCodes.ERROR_INCORRECT_HASH
 import org.mozilla.geckoview.WebExtension.InstallException.ErrorCodes.ERROR_NETWORK_FAILURE
+import org.mozilla.geckoview.WebExtension.InstallException.ErrorCodes.ERROR_POSTPONED
 import org.mozilla.geckoview.WebExtension.InstallException.ErrorCodes.ERROR_SIGNEDSTATE_REQUIRED
 import org.mozilla.geckoview.WebExtension.InstallException.ErrorCodes.ERROR_SOFT_BLOCKED
 import org.mozilla.geckoview.WebExtension.InstallException.ErrorCodes.ERROR_UNSUPPORTED_ADDON_TYPE
@@ -83,6 +85,35 @@ class GeckoWebExtensionException(throwable: Throwable) : WebExtensionException(t
             }
 
             return GeckoWebExtensionException(throwable)
+        }
+
+        /** Describes why an extension update failed, for developers inspecting the outcome of an update. */
+        internal fun describeUpdateError(throwable: Throwable): String {
+            if (throwable !is InstallException) {
+                return throwable.toString()
+            }
+            // These errors are displayed in "Updater Information", an obscure hidden view to help browser developers
+            // (and maybe extension developers). The human-readable strings are more clear than internal error codes,
+            // but not localized due to their obscure usage. If localization is ever desired, see these for reference:
+            // https://searchfox.org/firefox-main/rev/3b9fb2f9da7aca14f092375a815b3194d58f7607/browser/locales/en-US/browser/addonNotifications.ftl#119-142
+            val description =
+                when (throwable.code) {
+                    ERROR_NETWORK_FAILURE -> "The download failed due to network problems"
+                    ERROR_INCORRECT_HASH -> "The downloaded file did not match the hash from the update manifest"
+                    ERROR_CORRUPT_FILE -> "The downloaded file is invalid (unreadable, invalid manifest or signature)"
+                    ERROR_SIGNEDSTATE_REQUIRED -> "The new version is not signed"
+                    ERROR_BLOCKLISTED -> "The new version is blocked"
+                    ERROR_SOFT_BLOCKED -> "The new version is soft-blocked"
+                    ERROR_INCOMPATIBLE -> "The new version is incompatible with this app version"
+                    ERROR_USER_CANCELED -> "The update was cancelled by the user"
+                    ERROR_POSTPONED -> "The extension postponed the update until it reloads or the app restarts"
+                    // Uncommon codes such as ERROR_FILE_ACCESS, ERROR_INCORRECT_ID and ERROR_UNEXPECTED_ADDON_VERSION
+                    // are not described, the code itself is enough to look them up.
+                    else -> null
+                }
+            val version = throwable.extensionVersion?.let { "version $it, " }.orEmpty()
+            val details = "$version$throwable"
+            return description?.let { "$it ($details)" } ?: details
         }
     }
 }

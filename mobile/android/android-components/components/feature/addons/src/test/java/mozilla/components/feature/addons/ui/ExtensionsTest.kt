@@ -25,7 +25,6 @@ import mozilla.components.support.test.mock
 import mozilla.components.support.test.robolectric.testContext
 import mozilla.components.support.test.whenever
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.Mockito.any
@@ -154,7 +153,11 @@ class ExtensionsTest {
         string = testContext.getString(R.string.mozac_feature_addons_updater_status_error)
         request = request.copy(status = Error("error", Exception()))
 
-        assertTrue(request.status?.toLocalizedString(testContext)!!.contains(string))
+        assertEquals("$string error", request.status.toLocalizedString(testContext))
+
+        request = request.copy(status = Error("", Exception("exception")))
+
+        assertEquals("$string java.lang.Exception: exception", request.status.toLocalizedString(testContext))
 
         request = request.copy(status = NotInstalled)
         assertEquals("", request.status.toLocalizedString(testContext))

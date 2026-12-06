@@ -477,7 +477,10 @@ class GeckoEngine(
                     GeckoResult<Void>()
                 },
                 { throwable ->
-                    onError(extension.id, GeckoWebExtensionException(throwable))
+                    onError(
+                        GeckoWebExtensionException.describeUpdateError(throwable),
+                        GeckoWebExtensionException(throwable),
+                    )
                     GeckoResult<Void>()
                 },
             )

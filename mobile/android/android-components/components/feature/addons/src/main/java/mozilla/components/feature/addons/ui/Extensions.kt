@@ -93,7 +93,7 @@ fun AddonUpdater.Status?.toLocalizedString(context: Context): String {
         }
         is Error -> {
             val errorLabel = context.getString(R.string.mozac_feature_addons_updater_status_error)
-            "$errorLabel $exception"
+            "$errorLabel ${message.ifEmpty { exception.toString() }}"
         }
         else -> ""
     }

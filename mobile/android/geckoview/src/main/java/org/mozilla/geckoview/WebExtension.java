@@ -1704,7 +1704,8 @@ public class WebExtension {
         } else if (errorCode == 0 && installState == StateCodes.STATE_POSTPONED) {
           errorCode = ErrorCodes.ERROR_POSTPONED;
         }
-        return new WebExtension.InstallException(errorCode);
+        return new WebExtension.InstallException(
+            errorCode, null, null, bundle.getString("version"));
       } else {
         return new Exception(response.toString());
       }

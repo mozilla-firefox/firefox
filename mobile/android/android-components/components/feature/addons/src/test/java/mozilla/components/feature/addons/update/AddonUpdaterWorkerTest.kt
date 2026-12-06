@@ -218,7 +218,51 @@ class AddonUpdaterWorkerTest {
         }
 
     @Test
-    fun `doWork - ignores the late outcome of an update that already waits for the user`() =
+    fun `doWork - records the success of an update that the user accepts after the update check ended`() =
+        runTest(testDispatcher) {
+            val addonId = "addonId"
+            val onFinishCaptor = argumentCaptor<((AddonUpdater.Status) -> Unit)>()
+            val statusCaptor = argumentCaptor<AddonUpdater.Status>()
+            val addonManager = spy(AddonManager(store, mock(), mock(), mock()))
+            val worker = createWorker(addonId)
+
+            GlobalAddonDependencyProvider.initialize(addonManager, mock())
+
+            doAnswer {
+                    store.dispatch(
+                        WebExtensionAction.UpdatePendingExtensionUpdateAction(
+                            PendingExtensionUpdate(
+                                extensionId = addonId,
+                                permissions = listOf("privacy"),
+                                origins = emptyList(),
+                                dataCollectionPermissions = emptyList(),
+                                onPermissionsGranted = {},
+                            )
+                        )
+                    )
+                }
+                .`when`(addonManager)
+                .updateAddon(anyString(), onFinishCaptor.capture())
+
+            doReturn(this).`when`(worker).attemptScope
+
+            val result = worker.startWork().await()
+
+            assertEquals(ListenableWorker.Result.failure(), result)
+            verify(worker).saveUpdateAttempt(eq(addonId), statusCaptor.capture())
+            assertEquals(
+                "Update of addonId not applied yet because its new permissions need approval",
+                (statusCaptor.value as AddonUpdater.Status.Error).message,
+            )
+
+            // Simulate that the install resumes and completes after the user accepts the permissions.
+            onFinishCaptor.value.invoke(AddonUpdater.Status.SuccessfullyUpdated)
+
+            verify(worker).saveUpdateAttempt(addonId, AddonUpdater.Status.SuccessfullyUpdated)
+        }
+
+    @Test
+    fun `doWork - ignores a late NoUpdateAvailable when an update already waits for the user`() =
         runTest(testDispatcher) {
             val addonId = "addonId"
             val onFinishCaptor = argumentCaptor<((AddonUpdater.Status) -> Unit)>()
