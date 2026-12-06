@@ -7,7 +7,6 @@ package mozilla.components.compose.browser.toolbar.ui
 import android.view.KeyEvent
 import android.view.View
 import android.view.inputmethod.EditorInfo
-import android.view.inputmethod.ExtractedTextRequest
 import android.view.inputmethod.InputConnection
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
@@ -44,14 +43,6 @@ class InlineAutocompleteTextFieldKeyboardTest {
     private var suggestion by mutableStateOf<AutocompleteResult?>(null)
     private val reportedQueries = mutableListOf<String>()
     private var afterComposition: (() -> Unit)? = null
-    private val ouestFranceSuggestion =
-        AutocompleteResult(
-            input = "o",
-            text = "ouestfrance-immo.com/",
-            url = "https://ouestfrance-immo.com/",
-            source = "test",
-            totalItems = 1,
-        )
     private val wikipediaSuggestion =
         AutocompleteResult(
             input = "wiki",
@@ -532,107 +523,6 @@ class InlineAutocompleteTextFieldKeyboardTest {
 
         assertTrue(reportedQueries.isEmpty())
         assertEquals("wiki", textBeforeCursor(ic))
-    }
-
-    @Test
-    fun `GIVEN a suggestion is shown WHEN the keyboard reads the text THEN it gets only the typed text`() {
-        query = "wiki"
-        suggestion = wikipediaSuggestion
-        setContentStoringQueries()
-        val ic = inputConnection()
-        assertEquals("wikipedia.org", shownText())
-
-        val textAfterCursor = composeTestRule.runOnUiThread { ic.getTextAfterCursor(50, 0).toString() }
-        val extractedText = composeTestRule.runOnUiThread {
-            ic.getExtractedText(ExtractedTextRequest(), 0)?.text.toString()
-        }
-        val surroundingText = composeTestRule.runOnUiThread { ic.getSurroundingText(50, 50, 0)?.text.toString() }
-
-        assertEquals("", textAfterCursor)
-        assertEquals("wiki", extractedText)
-        assertEquals("wiki", surroundingText)
-        assertEquals("wikipedia.org", shownText())
-    }
-
-    @Test
-    fun `GIVEN a suggestion is shown WHEN the keyboard connects THEN it starts from the typed text only`() {
-        query = "wiki"
-        suggestion = wikipediaSuggestion
-        setContentStoringQueries()
-        assertEquals("wikipedia.org", shownText())
-
-        val info = EditorInfo()
-        composeTestRule.runOnUiThread { hostView.onCreateInputConnection(info) }
-
-        assertEquals("wiki", info.getInitialTextBeforeCursor(50, 0).toString())
-        assertEquals("", info.getInitialTextAfterCursor(50, 0).toString())
-    }
-
-    @Test
-    fun `GIVEN a suggestion is shown WHEN the keyboard reads the text in the middle of a batch THEN it gets only the typed text`() {
-        query = "o"
-        suggestion = ouestFranceSuggestion
-        setContentStoringQueries()
-        val ic = inputConnection()
-
-        keyboard { ic.beginBatchEdit() }
-        keyboard { ic.commitText("r", 1) }
-        val textAfterCursor = composeTestRule.runOnUiThread { ic.getTextAfterCursor(50, 0).toString() }
-        keyboard { ic.endBatchEdit() }
-
-        assertEquals("", textAfterCursor)
-    }
-
-    @Test
-    fun `GIVEN a suggestion is shown WHEN the keyboard types a letter the suggestion does not continue with and marks the word in one batch and then replaces the word THEN no letter is duplicated`() {
-        query = "o"
-        suggestion = ouestFranceSuggestion
-        setContentStoringQueries()
-        val ic = inputConnection()
-        assertEquals("ouestfrance-immo.com/", shownText())
-
-        composeTestRule.mainClock.autoAdvance = false
-        keyboard { ic.beginBatchEdit() }
-        keyboard { ic.commitText("r", 1) }
-        keyboard { ic.setComposingRegion(0, 2) }
-        composeTestRule.mainClock.advanceTimeByFrame()
-        keyboard { ic.endBatchEdit() }
-        keyboard { ic.setComposingText("ora", 1) }
-        composeTestRule.mainClock.autoAdvance = true
-        composeTestRule.waitForIdle()
-
-        assertEquals("ora", textBeforeCursor(ic))
-        assertEquals("ora", query)
-    }
-
-    @Test
-    fun `GIVEN a suggestion is shown WHEN the keyboard types the next letter of the suggestion and marks the word in one batch and then replaces the word THEN no letter is duplicated`() {
-        query = "go"
-        suggestion =
-            AutocompleteResult(
-                input = "go",
-                text = "google.com",
-                url = "https://google.com",
-                source = "test",
-                totalItems = 1,
-            )
-        setContentStoringQueries()
-        val ic = inputConnection()
-        assertEquals("google.com", shownText())
-
-        composeTestRule.mainClock.autoAdvance = false
-        keyboard { ic.beginBatchEdit() }
-        keyboard { ic.commitText("o", 1) }
-        keyboard { ic.setComposingRegion(0, 3) }
-        composeTestRule.mainClock.advanceTimeByFrame()
-        keyboard { ic.endBatchEdit() }
-        keyboard { ic.setComposingText("goo", 1) }
-        composeTestRule.mainClock.autoAdvance = true
-        composeTestRule.waitForIdle()
-
-        assertEquals("goo", textBeforeCursor(ic))
-        assertEquals("goo", query)
-        assertEquals("google.com", shownText())
     }
 
     @Test

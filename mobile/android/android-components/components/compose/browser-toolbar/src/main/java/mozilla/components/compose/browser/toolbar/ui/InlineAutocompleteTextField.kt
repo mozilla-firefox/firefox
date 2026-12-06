@@ -7,11 +7,7 @@ package mozilla.components.compose.browser.toolbar.ui
 import android.content.Context
 import android.text.Spanned
 import android.view.KeyEvent
-import android.view.inputmethod.CompletionInfo
-import android.view.inputmethod.CorrectionInfo
 import android.view.inputmethod.EditorInfo
-import android.view.inputmethod.ExtractedText
-import android.view.inputmethod.ExtractedTextRequest
 import android.view.inputmethod.InputConnection
 import android.view.inputmethod.InputConnectionWrapper
 import android.view.inputmethod.InputMethodManager
@@ -218,9 +214,7 @@ internal fun InlineAutocompleteTextField(
         remember(usePrivateModeQueries) {
             PlatformTextInputInterceptor { request, nextHandler ->
                 val modifiedRequest = PlatformTextInputMethodRequest { outAttributes ->
-                    val delegate = state.withSuggestionHiddenFromKeyboard {
-                        request.createInputConnection(outAttributes)
-                    }
+                    val delegate = request.createInputConnection(outAttributes)
 
                     if (usePrivateModeQueries) {
                         NoPersonalizedLearningHelper.addNoPersonalizedLearning(outAttributes)
@@ -387,9 +381,8 @@ private class AutocompleteOutputTransformation(
     override fun TextFieldBuffer.transformOutput() {
         val userInput = asCharSequence()
         val suggestion = state.suggestion
-        val canShowSuggestion = state.useSuggestion && !state.isSuggestionHiddenFromKeyboard
         if (
-            !canShowSuggestion ||
+            !state.useSuggestion ||
                 suggestion?.text?.isEmpty() == true ||
                 suggestion?.text?.startsWith(userInput) == false
         ) {
@@ -559,14 +552,7 @@ internal fun shouldAcceptSuggestionOnSelectionUpdate(
 }
 
 /**
- * [InputConnectionWrapper] keeping the autocomplete suggestion away from the keyboard and accepting it when a keyboard
- * asks to move the cursor into it.
- *
- * The suggestion is part of the text shown by the text field, which is also the text Compose gives to the keyboard. A
- * keyboard reading it treats it as typed text, and the positions of its edits no longer match the typed text. So the
- * calls with which the keyboard reads or edits the text are passed on with the suggestion left out. The methods added
- * to [InputConnection] after API 26 need no override: Compose does not pass them on to this wrapper, and their default
- * implementations use the calls overridden here.
+ * [InputConnectionWrapper] accepting the autocomplete suggestion when a keyboard asks to move the cursor into it.
  *
  * @param delegate The [InputConnection] this wrapper passes calls on to.
  * @param state The state of the text field the keyboard types in.
@@ -635,71 +621,8 @@ internal class AutocompleteInputConnection(
             return true
         }
 
-        return state.withSuggestionHiddenFromKeyboard { super.setSelection(start, end) }
+        return super.setSelection(start, end)
     }
-
-    override fun getTextBeforeCursor(n: Int, flags: Int): CharSequence? = state.withSuggestionHiddenFromKeyboard {
-        super.getTextBeforeCursor(n, flags)
-    }
-
-    override fun getTextAfterCursor(n: Int, flags: Int): CharSequence? = state.withSuggestionHiddenFromKeyboard {
-        super.getTextAfterCursor(n, flags)
-    }
-
-    override fun getSelectedText(flags: Int): CharSequence? = state.withSuggestionHiddenFromKeyboard {
-        super.getSelectedText(flags)
-    }
-
-    override fun getCursorCapsMode(reqModes: Int): Int = state.withSuggestionHiddenFromKeyboard {
-        super.getCursorCapsMode(reqModes)
-    }
-
-    override fun getExtractedText(request: ExtractedTextRequest?, flags: Int): ExtractedText? =
-        state.withSuggestionHiddenFromKeyboard {
-            super.getExtractedText(request, flags)
-        }
-
-    override fun deleteSurroundingText(beforeLength: Int, afterLength: Int): Boolean =
-        state.withSuggestionHiddenFromKeyboard {
-            super.deleteSurroundingText(beforeLength, afterLength)
-        }
-
-    override fun deleteSurroundingTextInCodePoints(beforeLength: Int, afterLength: Int): Boolean =
-        state.withSuggestionHiddenFromKeyboard {
-            super.deleteSurroundingTextInCodePoints(beforeLength, afterLength)
-        }
-
-    override fun setComposingText(text: CharSequence?, newCursorPosition: Int): Boolean =
-        state.withSuggestionHiddenFromKeyboard {
-            super.setComposingText(text, newCursorPosition)
-        }
-
-    override fun setComposingRegion(start: Int, end: Int): Boolean = state.withSuggestionHiddenFromKeyboard {
-        super.setComposingRegion(start, end)
-    }
-
-    override fun finishComposingText(): Boolean = state.withSuggestionHiddenFromKeyboard { super.finishComposingText() }
-
-    override fun commitText(text: CharSequence?, newCursorPosition: Int): Boolean =
-        state.withSuggestionHiddenFromKeyboard {
-            super.commitText(text, newCursorPosition)
-        }
-
-    override fun commitCompletion(text: CompletionInfo?): Boolean = state.withSuggestionHiddenFromKeyboard {
-        super.commitCompletion(text)
-    }
-
-    override fun commitCorrection(correctionInfo: CorrectionInfo?): Boolean = state.withSuggestionHiddenFromKeyboard {
-        super.commitCorrection(correctionInfo)
-    }
-
-    override fun performContextMenuAction(id: Int): Boolean = state.withSuggestionHiddenFromKeyboard {
-        super.performContextMenuAction(id)
-    }
-
-    override fun beginBatchEdit(): Boolean = state.withSuggestionHiddenFromKeyboard { super.beginBatchEdit() }
-
-    override fun endBatchEdit(): Boolean = state.withSuggestionHiddenFromKeyboard { super.endBatchEdit() }
 }
 
 /** Helper for sanitizing what gets pasted through the contextual menu. */
