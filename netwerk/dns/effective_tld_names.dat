@@ -5,8 +5,8 @@
 // Please pull this list from, and only from https://publicsuffix.org/list/public_suffix_list.dat,
 // rather than any other VCS sites. Pulling from any other URL is not guaranteed to be supported.
 
-// VERSION: 2026-12-03_12-11-11_UTC
-// COMMIT: adbe358022d5d7024cbdfbbaa3c5e3f2ceac834c
+// VERSION: 2026-12-06_16-51-08_UTC
+// COMMIT: 52b56c3b80bff0fceb64cf36bd4686c793cf0ad7
 
 // Instructions on pulling and using this list can be found at https://publicsuffix.org/list/.
 
@@ -12592,6 +12592,10 @@ bearly.sh
 // Submitted by Hazel Cora <hazy@besties.house>
 pages.gay
 
+// BigScoots : https://www.bigscoots.com/
+// Submitted by Justin Catello <security@bigscoots.com>
+bigscoots-staging.com
+
 // BinaryLane : http://www.binarylane.com
 // Submitted by Nathan O'Sullivan <nathan@mammoth.com.au>
 bnr.la
@@ -13110,6 +13114,10 @@ dfirma.pl
 dkonto.pl
 you2.pl
 
+// DigiBuffer Private Limited : https://digibuffer.com
+// Submitted by DigiBuffer <abuse@digicompute.app>
+digicompute.dev
+
 // DigitalOcean App Platform : https://www.digitalocean.com/products/app-platform/
 // Submitted by Braxton Huggins <psl-maintainers@digitalocean.com>
 ondigitalocean.app
@@ -13137,8 +13145,11 @@ jozi.biz
 // DNSHE : https://www.dnshe.com
 // Submitted by DNSHE Team <support@dnshe.com>
 ccwu.cc
+bot.cd
 cc.cd
+l.cd
 us.ci
+bbroot.com
 de5.net
 
 // dnsHome : https://www.dnshome.de/
@@ -13868,6 +13879,10 @@ fly.dev
 // Submitted by Sergio Serrano <psl@flypod.dev>
 flypod.page
 
+// Foundable : https://foundable.com
+// Submitted by Stefan Stoll <security@foundable.com>
+foundable.app
+
 // FoundryLabs, Inc : https://e2b.dev/
 // Submitted by Jiri Sveceny <security@e2b.dev>
 e2b.app
@@ -13876,7 +13891,9 @@ e2b.app
 // Submitted by Koen Rouwhorst <security@framer.com>
 framer.ai
 framer.app
+frmr.app
 framercanvas.com
+framersandbox.com
 framer.media
 framer.photos
 framer.website
@@ -14629,6 +14646,10 @@ khplay.nl
 // Submitted by Tomi Juntunen <erani@kapsi.fi>
 kapsi.fi
 
+// Kargocommerce S.A.S. : https://kargodrop.com
+// Submitted by Lyonel Pierce <soporte@kargodrop.com>
+kgdrop.com
+
 // KataBump : https://katabump.com
 // Submitted by Thibault Lapeyre <contact@katabump.com>
 kdns.fr
@@ -14732,6 +14753,10 @@ co.financial
 co.network
 co.place
 co.technology
+
+// Lightning AI : https://lightning.ai/
+// Submitted by David Edey <security@lightning.ai>
+*.litng.ai
 
 // linkyard ldt : https://www.linkyard.ch/
 // Submitted by Mario Siegenthaler <mario.siegenthaler@linkyard.ch>
@@ -15143,6 +15168,10 @@ cust.retrosnub.co.uk
 // Nabu Casa : https://www.nabucasa.com
 // Submitted by Paulus Schoutsen <infra@nabucasa.com>
 ui.nabu.casa
+
+// nanou : https://nanou.ai/
+// Submitted by Caner Candan <security@nanou.page>
+nanou.page
 
 // NAVER Cloud : https://www.ncloud.com
 // Submitted by Storage Team <dl_ns_psl@navercorp.com>
@@ -15637,6 +15666,10 @@ playcode.site
 // Pley AB : https://www.pley.com/
 // Submitted by Henning Pohl <infra@pley.com>
 pley.games
+
+// Popcan : https://popcan.app/
+// Submitted by Jonas Danila <security@cans.page>
+cans.page
 
 // Porter : https://porter.run/
 // Submitted by Rudraksh MK <rudi@porter.run>
@@ -16206,6 +16239,10 @@ vipsinaapp.com
 // Submitted by Skylar Challand <support@siteleaf.com>
 siteleaf.net
 
+// SkyScribe : https://skyscribe.app/
+// Submitted by Anthony Cregan <security@skyscribe.app>
+skyscribe.site
+
 // Sliplane GmbH : https://sliplane.io
 // Submitted by Jonas Scholz <support@sliplane.io>
 sliplane.app
@@ -16416,6 +16453,10 @@ utwente.io
 // Sub 6 Limited : http://www.sub6.com
 // Submitted by Dan Miller <dm@sub6.com>
 temp-dns.com
+
+// Suddn : https://suddn.co
+// Submitted by Ugene Gumus <hello@suddn.co>
+suddn.page
 
 // Supabase : https://supabase.io
 // Submitted by Supabase Security <psl-maintainers@supabase.io>
@@ -16695,6 +16736,10 @@ v.ua
 val.run
 web.val.run
 
+// Vekrun : https://vekrunapp.com/
+// Submitted by Marko Manojlovic <security@vekrunapp.com>
+preview.vekrunapp.com
+
 // Vercel, Inc : https://vercel.com/
 // Submitted by Thibault Miranda de Oliveira <security@vercel.com>
 vercel.app
@@ -16791,6 +16836,13 @@ wpsquared.site
 // Western Digital Technologies, Inc : https://www.wdc.com
 // Submitted by Jung Jin <jungseok.jin@wdc.com>
 remotewd.com
+
+// WeWeb : https://www.weweb.io/
+// Submitted by Adrien GARCIA <production@weweb.io>
+editor-canvas.weweb.app
+editor-canvas-dev.weweb.app
+production.weweb.app
+staging.weweb.app
 
 // Whatbox Inc. : https://whatbox.ca/
 // Submitted by Anthony Ryan <servers@whatbox.ca>
@@ -16909,6 +16961,12 @@ yandexcloud.net
 storage.yandexcloud.net
 website.yandexcloud.net
 sourcecraft.site
+
+// Yave networks : https://yave.net
+// Submitted by Yave Networks <support@yave.net>
+html2site.com
+c-om.kr
+c-om.us
 
 // YesCourse Pty Ltd : https://yescourse.com
 // Submitted by Atul Bhouraskar <atul@yescourse.com>
