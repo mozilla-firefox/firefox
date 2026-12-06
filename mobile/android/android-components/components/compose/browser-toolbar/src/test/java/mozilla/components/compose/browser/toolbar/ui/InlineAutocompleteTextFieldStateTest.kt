@@ -141,4 +141,54 @@ class InlineAutocompleteTextFieldStateTest {
 
         assertEquals(listOf(BrowserToolbarQuery(previous = "mozilla", current = "mozXilla")), reportedEdits)
     }
+
+    @Test
+    fun `WHEN a keyboard call runs THEN the suggestion is hidden during it and shown again after`() {
+        val state = stateOf("wiki", "wikipedia.org")
+        var hiddenInside: Boolean? = null
+
+        val result = state.withSuggestionHiddenFromKeyboard {
+            hiddenInside = state.isSuggestionHiddenFromKeyboard
+            "result"
+        }
+
+        assertEquals(true, hiddenInside)
+        assertFalse(state.isSuggestionHiddenFromKeyboard)
+        assertEquals("result", result)
+    }
+
+    @Test
+    fun `WHEN a keyboard call inside another one ends THEN the suggestion stays hidden until the outer one ends`() {
+        val state = stateOf("wiki", "wikipedia.org")
+        var hiddenAfterInner: Boolean? = null
+
+        state.withSuggestionHiddenFromKeyboard {
+            state.withSuggestionHiddenFromKeyboard {}
+            hiddenAfterInner = state.isSuggestionHiddenFromKeyboard
+        }
+
+        assertEquals(true, hiddenAfterInner)
+        assertFalse(state.isSuggestionHiddenFromKeyboard)
+    }
+
+    @Test
+    fun `WHEN a keyboard call fails THEN the suggestion is shown again`() {
+        val state = stateOf("wiki", "wikipedia.org")
+
+        try {
+            state.withSuggestionHiddenFromKeyboard { throw IllegalStateException() }
+        } catch (_: IllegalStateException) {}
+
+        assertFalse(state.isSuggestionHiddenFromKeyboard)
+    }
+
+    @Test
+    fun `GIVEN no suggestion WHEN a keyboard call runs THEN nothing is hidden`() {
+        val state = stateOf("wiki")
+        var hiddenInside: Boolean? = null
+
+        state.withSuggestionHiddenFromKeyboard { hiddenInside = state.isSuggestionHiddenFromKeyboard }
+
+        assertEquals(false, hiddenInside)
+    }
 }

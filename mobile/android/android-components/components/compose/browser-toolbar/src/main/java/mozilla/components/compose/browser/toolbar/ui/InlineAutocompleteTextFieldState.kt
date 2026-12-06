@@ -29,6 +29,28 @@ internal class InlineAutocompleteTextFieldState(val textFieldState: TextFieldSta
     /** Whether [suggestion] is in use: shown after the typed text and possible to accept. */
     var useSuggestion: Boolean by mutableStateOf(true)
 
+    /**
+     * Whether the suggestion is left out of the shown text. It is while the keyboard works with the text, so that the
+     * keyboard only ever reads and edits what was typed.
+     */
+    var isSuggestionHiddenFromKeyboard: Boolean by mutableStateOf(false)
+        private set
+
+    /** Runs [block], a call of the keyboard, with the suggestion left out of the shown text. */
+    fun <T> withSuggestionHiddenFromKeyboard(block: () -> T): T {
+        if (suggestion == null) {
+            return block()
+        }
+
+        val wasHidden = isSuggestionHiddenFromKeyboard
+        isSuggestionHiddenFromKeyboard = true
+        try {
+            return block()
+        } finally {
+            isSuggestionHiddenFromKeyboard = wasHidden
+        }
+    }
+
     /** Called for every edit of the text made through the text field. */
     var onUrlEdit: (BrowserToolbarQuery) -> Unit by mutableStateOf({})
 
