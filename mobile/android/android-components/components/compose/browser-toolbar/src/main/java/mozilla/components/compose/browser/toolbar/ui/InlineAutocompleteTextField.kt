@@ -188,16 +188,7 @@ internal fun InlineAutocompleteTextField(
     val pasteInterceptorToolbar =
         remember(defaultTextToolbar, clipboard) {
             PasteSanitizerTextToolbar(context, defaultTextToolbar, clipboard, coroutineScope) {
-                val originalText = textFieldState
-                textFieldState.edit {
-                    replace(originalText.selection.start, originalText.selection.end, it)
-                }
-                trackedOnUrlEdit(
-                    BrowserToolbarQuery(
-                        previous = originalText.text.toString(),
-                        current = textFieldState.text.toString(),
-                    )
-                )
+                trackedOnUrlEdit(textFieldState.paste(it))
             }
         }
     DisposableEffect(Unit) {
@@ -445,6 +436,14 @@ data class BrowserToolbarQuery(
     val current: String,
     val previous: String? = null,
 )
+
+/** Replaces the selected text with [pastedText] and returns the edit to report. */
+@VisibleForTesting
+internal fun TextFieldState.paste(pastedText: String): BrowserToolbarQuery {
+    val previous = text.toString()
+    edit { replace(selection.start, selection.end, pastedText) }
+    return BrowserToolbarQuery(previous = previous, current = text.toString())
+}
 
 /**
  * The queries reported by the text field and not yet received back as its query.
