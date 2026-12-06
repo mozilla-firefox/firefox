@@ -64,23 +64,14 @@ internal class InlineAutocompleteTextFieldState(val textFieldState: TextFieldSta
     }
 
     /**
-     * Makes the suggestion the typed text, with the cursor at its end, if it can be accepted.
-     *
-     * @return Whether the suggestion was accepted.
-     */
-    fun acceptSuggestion(): Boolean {
-        val suggestionText = acceptableSuggestion ?: return false
-        replaceTextWithSuggestion(previousText = text, suggestionText = suggestionText, selectAll = false)
-        return true
-    }
-
-    /**
-     * Reports [suggestionText] as replacing [previousText] and makes it the typed text.
+     * Makes the suggestion the typed text, if it can be accepted.
      *
      * @param selectAll Whether to select the whole text afterwards instead of placing the cursor at its end.
+     * @return Whether the suggestion was accepted.
      */
-    fun replaceTextWithSuggestion(previousText: String, suggestionText: String, selectAll: Boolean) {
-        reportEdit(BrowserToolbarQuery(previous = previousText, current = suggestionText))
+    fun acceptSuggestion(selectAll: Boolean = false): Boolean {
+        val suggestionText = acceptableSuggestion ?: return false
+        reportEdit(BrowserToolbarQuery(previous = text, current = suggestionText))
         textFieldState.edit {
             replace(0, length, suggestionText)
             selection =
@@ -89,6 +80,7 @@ internal class InlineAutocompleteTextFieldState(val textFieldState: TextFieldSta
                     false -> TextRange(suggestionText.length)
                 }
         }
+        return true
     }
 }
 
