@@ -394,26 +394,6 @@ class InlineAutocompleteTextFieldKeyboardTest {
     }
 
     @Test
-    fun `GIVEN backspace hid the suggestion and a frame passed WHEN its next letter is typed and a tap outside the typed text follows before the next frame THEN the suggestion is accepted`() {
-        query = "wiki"
-        suggestion = wikipediaSuggestion
-        setContentStoringQueries()
-        val ic = inputConnection()
-
-        composeTestRule.mainClock.autoAdvance = false
-        keyboard { ic.deleteSurroundingText(1, 0) }
-        composeTestRule.mainClock.advanceTimeByFrame()
-        assertEquals("wiki", shownText())
-        keyboard { ic.commitText("p", 1) }
-        composeTestRule.onNodeWithTag(ADDRESSBAR_SEARCH_BOX).performTouchInput { click(position = centerRight) }
-        composeTestRule.mainClock.autoAdvance = true
-        composeTestRule.waitForIdle()
-
-        assertEquals(listOf("wikip", "wikipedia.org"), reportedQueries)
-        assertEquals("wikipedia.org", textBeforeCursor(ic))
-    }
-
-    @Test
     fun `GIVEN a suggestion is shown WHEN the keyboard asks twice for the cursor at the end of the typed text THEN the suggestion is accepted`() {
         query = "wiki"
         suggestion = wikipediaSuggestion

@@ -39,8 +39,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -159,7 +162,7 @@ internal fun InlineAutocompleteTextField(
             backgroundColor = MaterialTheme.colorScheme.selectedText,
         )
 
-    val suggestionBounds = remember { SuggestionBoundsHolder() }
+    var suggestionBounds by remember { mutableStateOf<Rect?>(null) }
     val deviceLayoutDirection = LocalLayoutDirection.current
     val scrollState = rememberScrollState()
 
@@ -297,7 +300,7 @@ internal fun InlineAutocompleteTextField(
                 cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                 onTextLayout = { layoutResult ->
                     val currentInput = textFieldState.text
-                    suggestionBounds.bounds =
+                    suggestionBounds =
                         when (currentInput.isEmpty()) {
                             true -> null
                             false ->
@@ -416,10 +419,12 @@ private class AutocompleteOutputTransformation(
 private fun AutocompleteDecorator(
     hint: String,
     state: InlineAutocompleteTextFieldState,
-    suggestionBounds: SuggestionBoundsHolder,
+    suggestionBounds: Rect?,
     deviceLayoutDirection: LayoutDirection,
     innerTextField: @Composable () -> Unit,
 ) {
+    val suggestion = if (state.useSuggestion) state.suggestion else null
+
     // Stop using the suggestion if cursor is moved manually away from the end.
     LaunchedEffect(state.textFieldState) {
         snapshotFlow { state.textFieldState.selection }
@@ -434,18 +439,32 @@ private fun AutocompleteDecorator(
         modifier =
             Modifier.fillMaxWidth()
                 // Commit the suggestion when users tap on the outside of the typed in text.
-                .pointerInput(state, suggestionBounds) {
+                .pointerInput(suggestion, suggestionBounds) {
                     awaitEachGesture {
                         val downEvent = awaitFirstDown(requireUnconsumed = false)
-                        val typedTextEnd = suggestionBounds.bounds?.right
-                        if (typedTextEnd != null && typedTextEnd < downEvent.position.x) {
+                        val currentText = state.text
+                        val suggestionText =
+                            suggestion?.text?.takeIf {
+                                isCurrentSuggestionValid(currentText, it, state.useSuggestion)
+                            }
+                        when {
+                            suggestionText == null -> {
+                                // No suggestion shown, nothing to commit.
+                            }
+
                             // Tapping outside the typed text, to the right, commits the suggestion
                             // and places the cursor at the end.
-                            state.acceptSuggestion()
-                        } else if (awaitLongPressOrCancellation(downEvent.id) != null) {
+                            suggestionBounds != null && suggestionBounds.right < downEvent.position.x -> {
+                                state.replaceTextWithSuggestion(currentText, suggestionText, selectAll = false)
+                            }
+
                             // A long press over the typed text commits the suggestion and selects the whole URL
                             // so the contextual menu operates on the full text.
-                            state.acceptSuggestion(selectAll = true)
+                            else -> {
+                                if (awaitLongPressOrCancellation(downEvent.id) != null) {
+                                    state.replaceTextWithSuggestion(currentText, suggestionText, selectAll = true)
+                                }
+                            }
                         }
                     }
                 },
@@ -478,16 +497,6 @@ internal object NoPersonalizedLearningHelper {
     fun addNoPersonalizedLearning(info: EditorInfo) {
         info.imeOptions = info.imeOptions or EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING
     }
-}
-
-/**
- * Mutable holder for the bounds after which the suggestion is shown: those of the last typed character.
- *
- * Read when a gesture happens. It is not observable on purpose, so a new text layout does not recompose anything.
- * Accessed only from the main thread, so no synchronization is needed.
- */
-private class SuggestionBoundsHolder {
-    var bounds: Rect? = null
 }
 
 /**

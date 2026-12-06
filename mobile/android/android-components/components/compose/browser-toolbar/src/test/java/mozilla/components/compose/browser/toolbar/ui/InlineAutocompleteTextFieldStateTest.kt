@@ -99,10 +99,10 @@ class InlineAutocompleteTextFieldStateTest {
     }
 
     @Test
-    fun `WHEN the suggestion is accepted selecting all THEN it is reported and the whole text is selected`() {
+    fun `WHEN a suggestion replaces the typed text selecting all THEN it is reported and the whole text is selected`() {
         val state = stateOf("wiki", "wikipedia.org")
 
-        assertTrue(state.acceptSuggestion(selectAll = true))
+        state.replaceTextWithSuggestion("wiki", "wikipedia.org", selectAll = true)
 
         assertEquals(listOf(BrowserToolbarQuery(previous = "wiki", current = "wikipedia.org")), reportedEdits)
         assertEquals("wikipedia.org", state.text)
