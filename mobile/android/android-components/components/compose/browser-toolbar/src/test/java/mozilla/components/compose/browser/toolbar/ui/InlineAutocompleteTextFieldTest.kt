@@ -451,7 +451,7 @@ class InlineAutocompleteTextFieldTest {
     //   - the redundant setSelection-at-end pattern emitted by Gboard's spacebar swipe,
     //   - a position inside the visible suggestion suffix emitted by IMEs that read
     //     the OutputTransformation-rendered text.
-    // Each gesture is covered along with the main negative cases that must not accept.
+    // Each branch is covered along with the main negative cases that must not accept.
 
     @Test
     fun `GIVEN cursor was inside the real text WHEN setSelection moves it to the end of real text THEN should accept`() {
