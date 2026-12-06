@@ -1434,8 +1434,8 @@ class BuildDriver(MozbuildObject):
         footer = BuildProgressFooter(monitor)
 
         # Disable indexing in objdir because it is not necessary and can slow
-        # down builds.
-        mkdir(self.topobjdir, not_indexed=True)
+        # down builds. The objdir is also excluded from Time Machine backups.
+        mkdir(self.topobjdir, not_indexed=True, exclude_from_backup=True)
 
         with BuildOutputManager(self.log_manager, monitor, footer) as output:
             monitor.start()
@@ -1937,9 +1937,9 @@ class BuildDriver(MozbuildObject):
         append_env=None,
     ):
         # Disable indexing in objdir because it is not necessary and can slow
-        # down builds.
+        # down builds. The objdir is also excluded from Time Machine backups.
         self.metrics = metrics
-        mkdir(self.topobjdir, not_indexed=True)
+        mkdir(self.topobjdir, not_indexed=True, exclude_from_backup=True)
         self._write_mozconfig_json()
 
         def on_line(line):
