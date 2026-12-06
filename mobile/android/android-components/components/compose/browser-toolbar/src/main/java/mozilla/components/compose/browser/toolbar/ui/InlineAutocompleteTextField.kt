@@ -47,7 +47,6 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -155,8 +154,8 @@ internal fun InlineAutocompleteTextField(
     val focusRequester = remember { FocusRequester() }
     val keyboardController = LocalSoftwareKeyboardController.current
 
-    val suggestionTextColor by rememberUpdatedState(MaterialTheme.colorScheme.onSurface)
-    val highlightBackgroundColor by rememberUpdatedState(MaterialTheme.colorScheme.autofillText)
+    val suggestionTextColor = MaterialTheme.colorScheme.onSurface
+    val highlightBackgroundColor = MaterialTheme.colorScheme.autofillText
 
     // Set the text field selection colors locally so that the colors will not be overridden when
     // nested in `MaterialTheme`.
@@ -296,11 +295,11 @@ internal fun InlineAutocompleteTextField(
                 },
                 inputTransformation = remember { AutocompleteInputTransformation(state) },
                 outputTransformation =
-                    remember {
+                    remember(suggestionTextColor) {
                         AutocompleteOutputTransformation(
                             state = state,
-                            textColor = { suggestionTextColor },
-                            textBackground = { highlightBackgroundColor },
+                            textColor = suggestionTextColor,
+                            textBackground = highlightBackgroundColor,
                         )
                     },
                 cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
@@ -384,8 +383,8 @@ private class AutocompleteInputTransformation(private val state: InlineAutocompl
 /** Helper for showing the autocomplete suggestion inline with user's input. */
 private class AutocompleteOutputTransformation(
     private val state: InlineAutocompleteTextFieldState,
-    private val textColor: () -> Color,
-    private val textBackground: () -> Color,
+    private val textColor: Color,
+    private val textBackground: Color,
 ) : OutputTransformation {
     override fun TextFieldBuffer.transformOutput() {
         val userInput = asCharSequence()
@@ -405,8 +404,8 @@ private class AutocompleteOutputTransformation(
             append(suffix)
             addStyle(
                 SpanStyle(
-                    color = textColor(),
-                    background = textBackground(),
+                    color = textColor,
+                    background = textBackground,
                 ),
                 originalLength,
                 length,

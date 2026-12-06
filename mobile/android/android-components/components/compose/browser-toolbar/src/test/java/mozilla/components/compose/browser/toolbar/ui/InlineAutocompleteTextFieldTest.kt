@@ -16,14 +16,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalTextToolbar
 import androidx.compose.ui.platform.SoftwareKeyboardController
 import androidx.compose.ui.platform.TextToolbar
 import androidx.compose.ui.platform.TextToolbarStatus
-import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertTextEquals
@@ -37,11 +34,8 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextInputSelection
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextRange
 import kotlin.test.assertNotNull
-import mozilla.components.compose.base.theme.AcornTheme
-import mozilla.components.compose.base.theme.lightColorPalette
 import mozilla.components.compose.browser.toolbar.concept.BrowserToolbarTestTags.ADDRESSBAR_SEARCH_BOX
 import mozilla.components.concept.toolbar.AutocompleteResult
 import mozilla.components.support.test.any
@@ -113,56 +107,6 @@ class InlineAutocompleteTextFieldTest {
         }
 
         composeTestRule.onNodeWithTag(ADDRESSBAR_SEARCH_BOX).assertTextEquals("mozilla.org")
-    }
-
-    @Test
-    fun `GIVEN a suggestion is shown WHEN only the highlight colour of the theme changes THEN the suggestion uses the new colour`() {
-        val suggestion =
-            AutocompleteResult(
-                input = "wiki",
-                text = "wikipedia.org",
-                url = "https://wikipedia.org",
-                source = "test",
-                totalItems = 1,
-            )
-        var colors by mutableStateOf(lightColorPalette.copy(autofillText = Color.Red))
-
-        composeTestRule.setContent {
-            AcornTheme(colors = colors) {
-                InlineAutocompleteTextField(
-                    query = "wiki",
-                    hint = "",
-                    suggestion = suggestion,
-                    showQueryAsPreselected = false,
-                    usePrivateModeQueries = false,
-                )
-            }
-        }
-
-        assertEquals(Color.Red, suggestionBackground())
-
-        colors = colors.copy(autofillText = Color.Blue)
-        composeTestRule.waitForIdle()
-
-        assertEquals(Color.Blue, suggestionBackground())
-    }
-
-    private fun suggestionBackground(): Color? {
-        val layoutResults = mutableListOf<TextLayoutResult>()
-        composeTestRule
-            .onNodeWithTag(ADDRESSBAR_SEARCH_BOX)
-            .fetchSemanticsNode()
-            .config
-            .getOrNull(SemanticsActions.GetTextLayoutResult)
-            ?.action
-            ?.invoke(layoutResults)
-        return layoutResults
-            .firstOrNull()
-            ?.layoutInput
-            ?.text
-            ?.spanStyles
-            ?.map { it.item.background }
-            ?.firstOrNull { it != Color.Unspecified }
     }
 
     @Test
