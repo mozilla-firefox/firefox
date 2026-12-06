@@ -924,17 +924,8 @@ class _ASRouter {
   async _fireMessagesLoadedTrigger() {
     const win = Services.wm.getMostRecentBrowserWindow() ?? null;
     const browser = win?.gBrowser?.selectedBrowser ?? null;
-    // pass skipLoadingMessages to avoid infinite recursion. pass browser and
-    // window into context so messages that may need a window or browser can
-    // target accordingly.
-    await this.sendTriggerMessage(
-      {
-        id: "messagesLoaded",
-        browser,
-        context: { browser, browserWindow: win },
-      },
-      true
-    );
+    // pass skipLoadingMessages to avoid infinite recursion.
+    await this.sendTriggerMessage({ id: "messagesLoaded", browser }, true);
   }
 
   async _maybeUpdateL10nAttachment() {

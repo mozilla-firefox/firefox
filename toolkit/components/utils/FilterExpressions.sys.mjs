@@ -20,7 +20,7 @@ ChromeUtils.defineModuleGetter(
 XPCOMUtils.defineLazyGetter(lazy, "jexl", () => {
   const jexl = new lazy.mozjexl.Jexl();
   jexl.addTransforms({
-    date: dateString => new Date(dateString),
+    date: toDate,
     stableSample: lazy.Sampling.stableSample,
     bucketSample: lazy.Sampling.bucketSample,
     preferenceValue: lazy.PreferenceFilters.preferenceValue,
@@ -48,6 +48,35 @@ export var FilterExpressions = {
 };
 
 /**
+ * Converts a primitive value or an existing Date into a new Date.
+ *
+ * @param {string|number|Date} value The value to convert. Accepts a date string
+ *   or timestamp integer, but it also accepts Date objects because targeting
+ *   authors may sometimes pass a variable that is already a Date.
+ * @example
+ *   '2026-12-01'|date
+ *   'Tue Dec 01 2026 00:00:00'|date
+ *   1796112000000|date
+ *   currentDate|date // currentDate is already a date, but this still works.
+ * @returns {Date} A new Date, which may be invalid if the input cannot
+ *   represent a valid date.
+ * @throws {TypeError} If value is not a valid string, number, or Date object.
+ */
+function toDate(value) {
+  if (typeof value === "function") {
+    throw new TypeError("value must be a string, number, or Date");
+  }
+  if (value !== null && typeof value === "object") {
+    // Date.prototype.getTime throws for anything that isn't a Date, and unlike
+    // converting the object to a primitive, it doesn't call any of the
+    // object's own methods.
+    value = Date.prototype.getTime.call(value);
+  }
+
+  return new Date(value);
+}
+
+/**
  * Return an array of the given object's own keys (specifically, its enumerable
  * properties), or undefined if the argument isn't an object.
  * @param {Object} obj
@@ -63,8 +92,9 @@ function keys(obj) {
 
 /**
  * Return the length of an array
- * @param {Array} arr
- * @return {number}
+ *
+ * @param {unknown[]} arr
+ * @return {number|undefined}
  */
 function length(arr) {
   return Array.isArray(arr) ? arr.length : undefined;
@@ -73,40 +103,62 @@ function length(arr) {
 /**
  * Given an input array and property name, return an array with each element of
  * the original array replaced with the given property of that element.
- * @param {Array} arr
+ *
+ * @param {unknown[]} arr
  * @param {string} prop
- * @return {Array}
+ * @return {unknown[]|undefined}
  */
 function mapToProperty(arr, prop) {
-  return Array.isArray(arr) ? arr.map(elem => elem[prop]) : undefined;
+  return Array.isArray(arr)
+    ? Array.prototype.map.call(arr, elem => elem[prop])
+    : undefined;
 }
 
 /**
  * Find all the values that are present in both lists. Returns undefined if
  * the arguments are not both Arrays.
- * @param {Array} listA
- * @param {Array} listB
- * @return {Array|undefined}
+ *
+ * @param {unknown[]} listA
+ * @param {unknown[]} listB
+ * @return {unknown[]|undefined}
  */
 function operatorIntersect(listA, listB) {
   if (!Array.isArray(listA) || !Array.isArray(listB)) {
     return undefined;
   }
 
-  return listA.filter(item => listB.includes(item));
+  return Array.prototype.filter.call(listA, item =>
+    Array.prototype.includes.call(listB, item)
+  );
 }
 
 /**
- * Matches a string against a regular expression. Returns null if there are
- * no matches or an Array of matches.
- * @param {string} str
- * @param {string} pattern
- * @param {string} flags
- * @return {Array|null}
+ * Matches a string against a regular expression.
+ *
+ * @param {string} str The string to search.
+ * @param {string} pattern The regular expression pattern.
+ * @param {string} [flags] The regular expression flags.
+ * @returns {Array<string>|null} The matches, or null if there are no matches.
+ *   Without the global flag, includes capture groups, which may be undefined if
+ *   they did not participate.
+ * @throws {TypeError} If str or pattern is not a primitive string, or flags is
+ *   neither a primitive string nor undefined.
+ * @throws {SyntaxError} If pattern is invalid or flags contains invalid or
+ *   duplicate flags.
  */
 function regExpMatch(str, pattern, flags) {
+  if (typeof str !== "string") {
+    throw new TypeError("str must be a primitive string");
+  }
+  if (typeof pattern !== "string") {
+    throw new TypeError("pattern must be a primitive string");
+  }
+  if (flags !== undefined && typeof flags !== "string") {
+    throw new TypeError("flags must be a primitive string or undefined");
+  }
+
   const re = new RegExp(pattern, flags);
-  return str.match(re);
+  return String.prototype.match.call(str, re);
 }
 
 /**

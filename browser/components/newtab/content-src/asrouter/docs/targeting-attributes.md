@@ -28,6 +28,7 @@ Please note that some targeting attributes require stricter controls on the tele
 * [fxViewButtonAreaType](#fxviewbuttonareatype)
 * [hasAccessedFxAPanel](#hasaccessedfxapanel)
 * [hasActiveEnterprisePolicies](#hasactiveenterprisepolicies)
+* [hasBrowserWindow](#hasbrowserwindow)
 * [hasMigratedBookmarks](#hasmigratedbookmarks)
 * [hasMigratedHistory](#hasmigratedhistory)
 * [hasMigratedPasswords](#hasmigratedpasswords)
@@ -976,6 +977,22 @@ A boolean. `true` when [RTAMO](first-run.md#return-to-amo-rtamo) has been used t
 ### `isDeviceMigration`
 
 A boolean. `true` when [support.mozilla.org](https://support.mozilla.org) has been used to download the browser as part of a "migration" campaign, for device migration guidance, `false` otherwise.
+
+### `hasBrowserWindow`
+
+Whether a browser window is open. This can be false if all browser windows have
+been closed. On macOS, the app does not automatically exit when all windows are
+closed. On Windows, the app will remain open after the last browser window has
+been closed if other windows, such as the Library or the Browser Console, remain
+open.
+
+This should be used if your message's trigger does not depend on interaction
+with a browser window, but your message's rendering does require a browser
+window. For example, the `messagesLoaded` trigger might fire independently of
+any browser window. In that case, without this targeting condition, the message
+will be selected and will record exposure, but because there is no browser
+window, most message templates (e.g. `feature_callout` or `spotlight`) will not
+be able to actually render, leading to a spurious exposure event.
 ### `screenImpressions`
 
 An array that maps about:welcome screen IDs to their most recent impression timestamp. Should only be used for unique screen IDs to avoid unintentionally targeting messages with identical screen IDs.

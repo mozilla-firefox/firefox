@@ -972,6 +972,12 @@ const TargetingGetters = {
 
     return attributionData?.campaign === "migration";
   },
+
+  get hasBrowserWindow() {
+    return [...Services.wm.getEnumerator("navigator:browser")].some(
+      win => !win.closed && !!win.gBrowser
+    );
+  },
 };
 
 const ASRouterTargeting = {

@@ -42,6 +42,30 @@ add_task(async function () {
   ok(val, "dates are comparable with less-than");
   val = await FilterExpressions.eval('"2017-01-01"|date > someTime', context);
   ok(val, "dates are comparable with greater-than");
+
+  val = await FilterExpressions.eval("someDate|date", { someDate: d });
+  equal(val.getTime(), d.getTime(), "Date transform accepts a Date");
+
+  await Assert.rejects(
+    FilterExpressions.eval("someFunction|date", { someFunction() {} }),
+    /value must be a string, number, or Date/,
+    "Date transform rejects functions"
+  );
+
+  let calledValueOf = false;
+  await Assert.rejects(
+    FilterExpressions.eval("someObject|date", {
+      someObject: {
+        valueOf() {
+          calledValueOf = true;
+          return 0;
+        },
+      },
+    }),
+    /getTime called on incompatible/,
+    "Date transform rejects objects that aren't Dates"
+  );
+  ok(!calledValueOf, "Date transform doesn't call an object's own methods");
 });
 
 // Sampling tests
