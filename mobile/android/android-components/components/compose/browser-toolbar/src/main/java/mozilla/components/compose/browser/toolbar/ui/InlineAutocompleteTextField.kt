@@ -149,7 +149,6 @@ internal fun InlineAutocompleteTextField(
     var useSuggestion by remember { mutableStateOf(true) }
     // Properties referenced in long lived lambdas
     val currentSuggestion by rememberUpdatedState(suggestion)
-    val currentUseSuggestion by rememberUpdatedState(useSuggestion)
     val currentOnUrlEdit by rememberUpdatedState(onUrlEdit)
     val pendingQueries = remember { PendingQueries(textFieldState.text.toString()) }
     val trackedOnUrlEdit: (BrowserToolbarQuery) -> Unit = remember {
@@ -261,7 +260,7 @@ internal fun InlineAutocompleteTextField(
                                     isCurrentSuggestionValid(
                                         originalText = previousText,
                                         suggestion = suggestionText,
-                                        shouldUseSuggestion = currentUseSuggestion,
+                                        shouldUseSuggestion = useSuggestion,
                                     )
                                 if (!isCurrentSuggestionValid) {
                                     return@accept false
@@ -323,7 +322,7 @@ internal fun InlineAutocompleteTextField(
                                         isCurrentSuggestionValid(
                                             originalText = currentText,
                                             suggestion = suggestionText,
-                                            shouldUseSuggestion = currentUseSuggestion,
+                                            shouldUseSuggestion = useSuggestion,
                                         )
                                 ) {
                                     trackedOnUrlEdit(
@@ -387,7 +386,7 @@ internal fun InlineAutocompleteTextField(
                     remember {
                         AutocompleteInputTransformation(
                             suggestion = { currentSuggestion },
-                            shouldUseSuggestion = { currentUseSuggestion },
+                            shouldUseSuggestion = { useSuggestion },
                             onSuggestionVisibilityChangeRequest = { useSuggestion = it },
                             onUrlEdit = trackedOnUrlEdit,
                         )
@@ -396,7 +395,7 @@ internal fun InlineAutocompleteTextField(
                     remember(suggestionTextColor) {
                         AutocompleteOutputTransformation(
                             suggestion = { currentSuggestion },
-                            shouldUseSuggestion = { currentUseSuggestion },
+                            shouldUseSuggestion = { useSuggestion },
                             textColor = suggestionTextColor,
                             textBackground = highlightBackgroundColor,
                         )
