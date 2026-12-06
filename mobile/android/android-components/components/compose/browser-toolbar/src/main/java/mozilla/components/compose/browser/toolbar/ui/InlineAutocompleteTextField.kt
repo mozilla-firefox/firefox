@@ -743,7 +743,8 @@ internal class PasteSanitizerTextToolbar(
             onPasteRequested = sanitizedPasteAction(onPasteRequested),
             onCutRequested = onCutRequested,
             onSelectAllRequested = onSelectAllRequested,
-            onAutofillRequested = onAutofillRequested,
+            // Nothing can autofill an address.
+            onAutofillRequested = null,
         )
     }
 

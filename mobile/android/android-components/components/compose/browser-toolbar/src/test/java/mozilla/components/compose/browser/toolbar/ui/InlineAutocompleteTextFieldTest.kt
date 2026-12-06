@@ -807,7 +807,7 @@ class InlineAutocompleteTextFieldTest {
     }
 
     @Test
-    fun `GIVEN all actions are possible WHEN showing the contextual menu THEN all are made available`() {
+    fun `GIVEN all actions are possible WHEN showing the contextual menu THEN all except autofill are made available`() {
         val delegate: TextToolbar = mock()
         val copyAction = {}
         val pasteAction = {}
@@ -840,7 +840,7 @@ class InlineAutocompleteTextFieldTest {
                 onPasteRequested = any(),
                 onCutRequested = eq(cutAction),
                 onSelectAllRequested = eq(selectAllAction),
-                onAutofillRequested = eq(autofillAction),
+                onAutofillRequested = eq(null),
             )
     }
 
