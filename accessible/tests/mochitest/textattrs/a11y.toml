@@ -1,5 +1,8 @@
 [DEFAULT]
-prefs = "mathml.legacy_mathvariant_attribute.disabled=true"
+prefs = [
+  "mathml.legacy_mathvariant_attribute.disabled=true",
+  "svg.foreignObject.parent-process.enabled=true",
+]
 support-files = [
   "!/accessible/tests/mochitest/*.js",
   "!/accessible/tests/mochitest/moz.png"]
