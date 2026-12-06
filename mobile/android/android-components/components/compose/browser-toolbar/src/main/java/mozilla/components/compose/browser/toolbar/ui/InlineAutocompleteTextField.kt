@@ -43,6 +43,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
@@ -437,6 +439,7 @@ private fun AutocompleteDecorator(
             }
     }
 
+    val isTextEmpty by remember(state) { derivedStateOf { state.textFieldState.text.isEmpty() } }
     Box(
         modifier =
             Modifier.fillMaxWidth()
@@ -462,7 +465,7 @@ private fun AutocompleteDecorator(
                 LayoutDirection.Rtl -> Alignment.CenterEnd
             },
     ) {
-        if (state.textFieldState.text.isEmpty()) {
+        if (isTextEmpty) {
             Text(
                 text = hint,
                 style =
