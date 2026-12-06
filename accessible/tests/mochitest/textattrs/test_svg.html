@@ -9,11 +9,18 @@
 
   <script src="../common.js"></script>
   <script src="../attributes.js"></script>
-  <script src="../events.js"></script>
+  <script src="../promisified-events.js"></script>
 
   <script>
-    function doTest() {
+    async function doTest() {
+      await SpecialPowers.pushPrefEnv({
+        set: [["svg.foreignObject.parent-process.enabled", true]],
+      });
       const svg = getNode("svg");
+      const shown = waitForEvent(EVENT_SHOW, "svg");
+      svg.style.display = "";
+      await shown;
+
       const defAttrs = buildDefaultTextAttrs(svg, "10pt");
       testDefaultTextAttrs(svg, defAttrs);
       testTextAttrs(svg, 0, {}, defAttrs, 0, 2);
@@ -39,7 +46,8 @@
   <pre id="test">
   </pre>
 
-  <svg id="svg" style="font-size: smaller">
+  <!-- Hidden until the foreignObject pref is set, since esr115 manifests can't set prefs. -->
+  <svg id="svg" style="font-size: smaller; display: none">
     <foreignobject>f1</foreignobject>
     <g id="g">
       <title>g</title>
