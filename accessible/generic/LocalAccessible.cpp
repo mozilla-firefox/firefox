@@ -1398,6 +1398,11 @@ void LocalAccessible::DOMAttributeChanged(int32_t aNameSpaceID,
     return;
   }
 
+  if (aAttribute == nsGkAtoms::lang) {
+    mDoc->QueueCacheUpdate(this, CacheDomain::Text);
+    return;
+  }
+
   // When a details object has its open attribute changed
   // we should fire a state-change event on the accessible of
   // its main summary

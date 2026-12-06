@@ -34,3 +34,79 @@ addAccessibleTask(
   },
   { chrome: true, topLevel: true, remoteIframe: true }
 );
+
+/**
+ * Verify the lang attribute is correctly exposed to accessibility after it is
+ * mutated in content.
+ */
+addAccessibleTask(
+  `<div id="container">containerText</div>`,
+  async function (browser, docAcc) {
+    const container = findAccessibleChildByID(docAcc, "container");
+    const leaf = container.firstChild;
+
+    is(docAcc.language, "", "document language initially empty");
+    is(container.language, "", "container language initially empty");
+    is(leaf.language, "", "leaf language initially empty");
+
+    info("Setting lang to en on the html element");
+    await invokeContentTask(browser, [], () => {
+      content.document.documentElement.setAttribute("lang", "en");
+    });
+
+    await untilCacheIs(
+      () => docAcc.language,
+      "en",
+      "document language updated"
+    );
+    await untilCacheIs(
+      () => container.language,
+      "en",
+      "container language updated"
+    );
+    await untilCacheIs(() => leaf.language, "en", "leaf language updated");
+
+    info("Setting lang to fr on container");
+    await invokeContentTask(browser, [], () => {
+      content.document.getElementById("container").setAttribute("lang", "fr");
+    });
+
+    await untilCacheIs(
+      () => container.language,
+      "fr",
+      "container language updated to fr"
+    );
+    await untilCacheIs(
+      () => leaf.language,
+      "fr",
+      "leaf language updated to fr"
+    );
+    is(docAcc.language, "en", "document language still en");
+
+    info("Removing lang from container");
+    await invokeContentTask(browser, [], () => {
+      content.document.getElementById("container").removeAttribute("lang");
+    });
+
+    await untilCacheIs(
+      () => container.language,
+      "en",
+      "container language back to en"
+    );
+    await untilCacheIs(() => leaf.language, "en", "leaf language back to en");
+
+    info("Removing lang from the html element");
+    await invokeContentTask(browser, [], () => {
+      content.document.documentElement.removeAttribute("lang");
+    });
+
+    await untilCacheIs(() => docAcc.language, "", "document language empty");
+    await untilCacheIs(
+      () => container.language,
+      "",
+      "container language empty"
+    );
+    await untilCacheIs(() => leaf.language, "", "leaf language empty");
+  },
+  { topLevel: true, chrome: true, remoteIframe: true }
+);
