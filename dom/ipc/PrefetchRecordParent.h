@@ -99,7 +99,9 @@ class PrefetchRecordParent final : public PPrefetchRecordParent,
   void FirePrefetchStatusUpdated(bool aSuccess);
 
   // Cancels the fetch and marks state=Canceled. Idempotent.
-  // Called by RecvCancel and WindowGlobalParent::DedupePrefetchRecords.
+  // Called by RecvCancel, the expiry timer,
+  // WindowGlobalParent::DedupePrefetchRecords and
+  // WindowGlobalParent::AdmitPrefetchRecord.
   void MarkCanceled();
 
   // Called when a navigation activates this record.
@@ -159,7 +161,7 @@ class PrefetchRecordParent final : public PPrefetchRecordParent,
   // the HTTP channel ask the service worker layer whether to intercept the
   // prefetch, so the controlling SW's fetch handler sees prefetch requests.
   nsCOMPtr<nsINetworkInterceptController> mInterceptController;
-  // Releases mCacheToken once the record expires.
+  // Cancels the record once it expires.
   nsCOMPtr<nsITimer> mExpiryTimer;
   nsTArray<ExchangeRecord> mRedirectChain;
   TimeStamp mStartTime;
