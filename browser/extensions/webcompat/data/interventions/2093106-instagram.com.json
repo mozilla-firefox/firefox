@@ -1,0 +1,16 @@
+{
+  "label": "instagram.com",
+  "bugs": {
+    "2093106": {
+      "issue": "broken-login",
+      "matches": ["*://accountscenter.instagram.com/*"]
+    }
+  },
+  "interventions": [
+    {
+      "platforms": ["all"],
+      "min_version": 162,
+      "ua_string": ["add_Chrome"]
+    }
+  ]
+}
