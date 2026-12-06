@@ -110,3 +110,33 @@ addAccessibleTask(
   },
   { topLevel: true, chrome: true, remoteIframe: true }
 );
+
+/**
+ * Verify that an explicitly specified language which matches its parent's
+ * language is retained when the parent's language changes.
+ */
+addAccessibleTask(
+  `
+<div id="outer" lang="de">
+  <div id="inner" lang="de">innerText</div>
+</div>
+  `,
+  async function (browser, docAcc) {
+    const outer = findAccessibleChildByID(docAcc, "outer");
+    const inner = findAccessibleChildByID(docAcc, "inner");
+    const leaf = inner.firstChild;
+
+    is(outer.language, "de", "outer language initially de");
+    is(inner.language, "de", "inner language initially de");
+    is(leaf.language, "de", "leaf language initially de");
+
+    info("Setting lang to en on outer");
+    await invokeContentTask(browser, [], () => {
+      content.document.getElementById("outer").setAttribute("lang", "en");
+    });
+    await untilCacheIs(() => outer.language, "en", "outer language now en");
+    is(inner.language, "de", "inner language still de");
+    is(leaf.language, "de", "leaf language still de");
+  },
+  { topLevel: true, chrome: true, remoteIframe: true }
+);
