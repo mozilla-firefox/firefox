@@ -96,6 +96,7 @@ import mozilla.components.support.utils.SafeUrl
 
 private const val TEXT_SIZE = 15f
 private const val MIN_CHAR_COUNT_FOR_MULTILINE = 10_000
+private const val MAX_PENDING_QUERIES = 100
 
 /**
  * A text field composable that displays a suggestion inline with the user's input, styled differently to distinguish it
@@ -150,6 +151,13 @@ internal fun InlineAutocompleteTextField(
     val currentSuggestion by rememberUpdatedState(suggestion)
     val currentUseSuggestion by rememberUpdatedState(useSuggestion)
     val currentOnUrlEdit by rememberUpdatedState(onUrlEdit)
+    val pendingQueries = remember { PendingQueries(textFieldState.text.toString()) }
+    val trackedOnUrlEdit: (BrowserToolbarQuery) -> Unit = remember {
+        { edit ->
+            pendingQueries.add(edit.current)
+            currentOnUrlEdit(edit)
+        }
+    }
 
     val focusRequester = remember { FocusRequester() }
     val keyboardController = LocalSoftwareKeyboardController.current
@@ -185,7 +193,7 @@ internal fun InlineAutocompleteTextField(
                 textFieldState.edit {
                     replace(originalText.selection.start, originalText.selection.end, it)
                 }
-                currentOnUrlEdit(
+                trackedOnUrlEdit(
                     BrowserToolbarQuery(
                         previous = originalText.text.toString(),
                         current = textFieldState.text.toString(),
@@ -214,7 +222,7 @@ internal fun InlineAutocompleteTextField(
     }
 
     LaunchedEffect(query) {
-        if (query != textFieldState.text.toString()) {
+        if (pendingQueries.isOutsideChange(query, textFieldState.text.toString())) {
             textFieldState.edit {
                 replace(0, length, query)
                 selection = TextRange(query.length)
@@ -259,7 +267,7 @@ internal fun InlineAutocompleteTextField(
                                     return@accept false
                                 }
 
-                                currentOnUrlEdit(
+                                trackedOnUrlEdit(
                                     BrowserToolbarQuery(
                                         previous = previousText,
                                         current = suggestionText,
@@ -318,7 +326,7 @@ internal fun InlineAutocompleteTextField(
                                             shouldUseSuggestion = currentUseSuggestion,
                                         )
                                 ) {
-                                    currentOnUrlEdit(
+                                    trackedOnUrlEdit(
                                         BrowserToolbarQuery(
                                             previous = currentText,
                                             current = suggestionText,
@@ -376,12 +384,12 @@ internal fun InlineAutocompleteTextField(
                     onUrlCommitted(finalUrl)
                 },
                 inputTransformation =
-                    remember(onUrlEdit) {
+                    remember {
                         AutocompleteInputTransformation(
                             suggestion = { currentSuggestion },
                             shouldUseSuggestion = { currentUseSuggestion },
                             onSuggestionVisibilityChangeRequest = { useSuggestion = it },
-                            onUrlEdit = onUrlEdit,
+                            onUrlEdit = trackedOnUrlEdit,
                         )
                     },
                 outputTransformation =
@@ -418,7 +426,7 @@ internal fun InlineAutocompleteTextField(
                         onSuggestionVisibilityChangeRequest = { useSuggestion = it },
                         suggestionBounds = suggestionBounds,
                         textFieldState = textFieldState,
-                        onUrlEdit = onUrlEdit,
+                        onUrlEdit = trackedOnUrlEdit,
                         deviceLayoutDirection = deviceLayoutDirection,
                         innerTextField = innerTextField,
                     )
@@ -438,6 +446,45 @@ data class BrowserToolbarQuery(
     val current: String,
     val previous: String? = null,
 )
+
+/**
+ * The queries reported by the text field and not yet received back as its query.
+ *
+ * Receiving one of them means that an older edit of the text field is only now catching up with it, not that the query
+ * was changed from outside of the text field.
+ */
+@VisibleForTesting
+internal class PendingQueries(initialText: String) {
+    private val queries = ArrayDeque<String>().apply { add(initialText) }
+
+    /** Remembers [query] as reported by the text field. */
+    fun add(query: String) {
+        queries.addLast(query)
+        if (queries.size > MAX_PENDING_QUERIES) {
+            queries.removeFirst()
+        }
+    }
+
+    /**
+     * Returns whether the received [query] is a change from outside of the text field, to be shown instead of the
+     * current [text].
+     */
+    fun isOutsideChange(query: String, text: String): Boolean {
+        if (query == text) {
+            queries.clear()
+            return false
+        }
+
+        val index = queries.indexOf(query)
+        if (index == -1) {
+            queries.clear()
+            return true
+        }
+
+        repeat(index + 1) { queries.removeFirst() }
+        return false
+    }
+}
 
 /** Helper for removing the suggestion or delete from the user query when backspace is pressed. */
 private class AutocompleteInputTransformation(
