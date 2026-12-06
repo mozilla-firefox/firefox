@@ -99,6 +99,80 @@ class AutocompleteInputConnectionTest {
     }
 
     @Test
+    fun `GIVEN a batch inside another one WHEN the inner one ends THEN the suggestion is not accepted until the outer one ends`() {
+        suggest()
+        connection.setSelection(4, 4)
+
+        connection.beginBatchEdit()
+        connection.beginBatchEdit()
+        connection.setSelection(4, 4)
+        connection.endBatchEdit()
+
+        assertEquals("wiki", state.text)
+
+        connection.endBatchEdit()
+
+        assertEquals("wikipedia.org", state.text)
+        verify(delegate, times(2)).setSelection(4, 4)
+    }
+
+    @Test
+    fun `GIVEN a batch which changed the text WHEN it ends THEN a cursor request made in it does not accept the suggestion`() {
+        suggest()
+        connection.setSelection(4, 4)
+
+        connection.beginBatchEdit()
+        connection.setSelection(4, 4)
+        state.textFieldState.edit { append("p") }
+        connection.endBatchEdit()
+
+        assertEquals("wikip", state.text)
+    }
+
+    @Test
+    fun `GIVEN a batch which asked to accept and changed the text WHEN a later batch has no cursor request THEN the suggestion is not accepted`() {
+        suggest()
+        connection.setSelection(4, 4)
+
+        connection.beginBatchEdit()
+        connection.setSelection(4, 4)
+        state.textFieldState.edit { append("p") }
+        connection.endBatchEdit()
+        connection.beginBatchEdit()
+        connection.finishComposingText()
+        connection.endBatchEdit()
+
+        assertEquals("wikip", state.text)
+    }
+
+    @Test
+    fun `GIVEN no suggestion WHEN one arrives after the cursor request of a batch THEN it is not accepted`() {
+        connection.setSelection(4, 4)
+
+        connection.beginBatchEdit()
+        connection.setSelection(4, 4)
+        suggest()
+        connection.endBatchEdit()
+
+        assertEquals("wiki", state.text)
+    }
+
+    @Test
+    fun `GIVEN the end of a batch which was never started WHEN a batch only asks for the cursor at the end THEN the suggestion is accepted`() {
+        suggest()
+        connection.setSelection(4, 4)
+
+        connection.endBatchEdit()
+        connection.beginBatchEdit()
+        connection.setSelection(4, 4)
+        assertEquals("wiki", state.text)
+        connection.endBatchEdit()
+
+        assertEquals("wikipedia.org", state.text)
+        verify(delegate, times(2)).setSelection(4, 4)
+    }
+
+    @Test
     fun `GIVEN a suggestion WHEN the keyboard reads or changes the text THEN the call is passed on with the suggestion hidden`() {
         suggest()
         val hiddenDuringCalls = mutableListOf<Boolean>()
