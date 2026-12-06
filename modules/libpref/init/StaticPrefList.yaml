@@ -14472,6 +14472,12 @@
   value: @IS_NOT_EARLY_BETA_OR_EARLIER@
   mirror: always
 
+# Whether foreignObject can be used in the parent process
+- name: svg.foreignObject.parent-process.enabled
+  type: bool
+  value: false
+  mirror: always
+
 # Tweak which elements are allowed in <svg:use> subtrees, and in which
 # circumstances. See RemoveForbiddenNodes in SVGUseElement.cpp for the spec
 # text.
