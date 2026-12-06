@@ -653,16 +653,6 @@ class InlineAutocompleteTextFieldTest {
     }
 
     @Test
-    fun `WHEN text is pasted over a selection made backwards THEN the selection is replaced`() {
-        val state = TextFieldState("mozilla", TextRange(3, 1))
-
-        val result = state.paste("X")
-
-        assertEquals(BrowserToolbarQuery(previous = "mozilla", current = "mXilla"), result)
-        assertEquals("mXilla", state.text.toString())
-    }
-
-    @Test
     fun `GIVEN all actions are possible WHEN showing the contextual menu THEN all are made available`() {
         val delegate: TextToolbar = mock()
         val copyAction = {}

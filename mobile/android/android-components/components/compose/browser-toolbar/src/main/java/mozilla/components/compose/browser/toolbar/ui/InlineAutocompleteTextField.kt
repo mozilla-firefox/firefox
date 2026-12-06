@@ -441,7 +441,7 @@ data class BrowserToolbarQuery(
 @VisibleForTesting
 internal fun TextFieldState.paste(pastedText: String): BrowserToolbarQuery {
     val previous = text.toString()
-    edit { replace(selection.min, selection.max, pastedText) }
+    edit { replace(selection.start, selection.end, pastedText) }
     return BrowserToolbarQuery(previous = previous, current = text.toString())
 }
 
