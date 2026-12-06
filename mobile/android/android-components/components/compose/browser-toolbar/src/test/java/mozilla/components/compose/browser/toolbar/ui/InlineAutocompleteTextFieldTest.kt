@@ -501,7 +501,7 @@ class InlineAutocompleteTextFieldTest {
         verify(urlCommitedCallback).invoke(userQuery)
     }
 
-    // Unit tests for the IME-driven accept heuristic used by autocompleteInputConnection.
+    // Unit tests for the IME-driven accept heuristic used by AutocompleteInputConnection.
     // The function translates three distinct keyboard cursor-control gestures into a
     // suggestion accept signal:
     //   - the cursor moves from inside the typed query to its end,
@@ -660,7 +660,7 @@ class InlineAutocompleteTextFieldTest {
         assertFalse(result)
     }
 
-    // End of autocompleteInputConnection specific tests
+    // End of AutocompleteInputConnection specific tests
 
     @Test
     fun `WHEN the text field is removed from composition THEN the keyboard is hidden`() {
