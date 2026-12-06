@@ -16,6 +16,7 @@
 #include "DMABufDevice.h"
 #include "mozilla/widget/color-management-v1-client-protocol.h"
 #include "mozilla/widget/color-representation-v1-client-protocol.h"
+#include "mozilla/widget/ext-background-effect-v1-client-protocol.h"
 #include "mozilla/widget/fractional-scale-v1-client-protocol.h"
 #include "mozilla/widget/gtk-primary-selection-client-protocol.h"
 #include "mozilla/widget/idle-inhibit-unstable-v1-client-protocol.h"
@@ -136,6 +137,17 @@ class nsWaylandDisplay {
     mFractionalScaleManagerV2 = aManager;
   }
 
+  void SetBackgroundEffectManager(
+      ext_background_effect_manager_v1* aBackgroundEffectManager, uint32_t aId);
+  void RemoveBackgroundEffectManager(uint32_t aId);
+  ext_background_effect_manager_v1* GetBackgroundEffectManager() const {
+    return mBackgroundEffectManager;
+  }
+  void SetBackgroundEffectCapabilities(uint32_t aFlags);
+  bool IsBackgroundEffectBlurSupported() const {
+    return mBackgroundEffectManager && mBackgroundEffectBlurSupported;
+  }
+
   void SetColorManager(wp_color_manager_v1* aColorManager);
   wp_color_manager_v1* GetColorManager() const { return mColorManager; }
   void SetColorRepresentationManager(
@@ -236,6 +248,9 @@ class nsWaylandDisplay {
   org_kde_kwin_appmenu_manager* mAppMenuManager = nullptr;
   wp_fractional_scale_manager_v1* mFractionalScaleManager = nullptr;
   xx_fractional_scale_manager_v2* mFractionalScaleManagerV2 = nullptr;
+  ext_background_effect_manager_v1* mBackgroundEffectManager = nullptr;
+  uint32_t mBackgroundEffectManagerId = 0;
+  bool mBackgroundEffectBlurSupported = false;
   wp_color_manager_v1* mColorManager = nullptr;
   wp_color_representation_manager_v1* mColorRepresentationManager = nullptr;
   xx_pip_shell_v1* mPipShell = nullptr;
