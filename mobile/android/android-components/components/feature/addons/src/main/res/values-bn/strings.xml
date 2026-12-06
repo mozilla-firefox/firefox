@@ -11,6 +11,33 @@
   <string name="mozac_feature_addons_permissions_one_site_description">%1$s এর জন্য আপনার তথ্য ব্যাবহার করুন</string>
   <!-- Description for giving an add-on access to users's data in multiple sites in the domain %1$s. %1$s will be replaced by the DNS domain for which a web extension is requesting access (e.g., mozilla.org). -->
   <string name="mozac_feature_addons_permissions_sites_in_domain_description">%1$s ডোমেইনে থাকা সাইটের জন্য আপনার তথ্য ব্যবহার করুন</string>
+  <!--
+    When an add-on requires access to more than 4 sites, for example the add-on requires access for 5 sites. We will show the first 4 sites in individual entries, as in mozac_feature_addons_permissions_one_site_description,
+    then we will show another collapsed entry saying "Access your data on another site".
+  -->
+  <string name="mozac_feature_addons_permissions_one_extra_site_description_2">অন্য সাইটে আপনার ডেটা অ্যাক্সেস করুন</string>
+  <!--
+    When an add-on requires access to more than 4 sites, for example the add-on requires access for 6 sites. We will show the first 4 sites in individual entries, as in mozac_feature_addons_permissions_one_site_description,
+    then we will show another collapsed entry saying "Access your data on other sites".
+  -->
+  <string name="mozac_feature_addons_permissions_extra_sites_description_2">অন্যান্য সাইটে আপনার ডেটা অ্যাক্সেস করুন</string>
+  <!--
+    When an add-on requires access to more than 4 domains, for example the add-on requires access for 5 domains. We will show the first 4 domains in individual entries, as in mozac_feature_addons_permissions_sites_in_domain_description,
+    then we will show another collapsed entry saying "Access your data on another domain.
+  -->
+  <string name="mozac_feature_addons_permissions_one_extra_domain_description_2">অন্য ডোমেইনে আপনার ডেটা অ্যাক্সেস করুন</string>
+  <!--
+    When an add-on requires access to more than 4 domains, for example the add-on requires access for 6 domains. We will show the first 4 domains in individual entries, as in mozac_feature_addons_permissions_sites_in_domain_description,
+    then we will show another collapsed entry saying "Access your data on other domains".
+  -->
+  <string name="mozac_feature_addons_permissions_extra_domains_description_plural_2">অন্যান্য ডোমেইনে আপনার ডেটা অ্যাক্সেস করুন</string>
+  <plurals name="mozac_feature_addons_permissions_all_domain_count_description_2">
+    <!-- When an add-on requires access to domains, this entry is used to describe the total number of domains. Underneath it will be the list of all the domains. %1$d is the number of all the domains that will be shown to the user as required. -->
+    <item quantity="one">%1$dটি ডোমেইনের ওয়েবসাইটে আপনার ডেটা অ্যাক্সেস করুন।</item>
+    <item quantity="other"></item>
+  </plurals>
+  <!-- Content description for a permission item, for an installed add-on details page. %1$s will be replaced with the permission text name, %2$d will be replaced with the permission position in the list and %3$d will be replaced with the total number of permissions in the list.Taking as an example "Read and modify privacy settings" the whole text will read Read and modify privacy settings, 2 of 6. -->
+  <string name="mozac_feature_addons_permissions_content_description_item">%1$s, %3$dটির মধ্যে %2$d নম্বরে।</string>
   <!-- Description for the "privacy" WebExtensions API permission. -->
   <string name="mozac_feature_addons_permissions_privacy_description">পড়ুন এবং গোপনীয়তা সেটিংস পরিবর্তন করুন</string>
   <!-- Description for the "<all_urls>" WebExtensions API permission. -->
@@ -55,10 +82,76 @@
   <string name="mozac_feature_addons_permissions_tab_hide_description">ব্রাউজারের ট্যাবগুলি লুকান এবং দেখুন</string>
   <!-- Description for the "topSites" WebExtensions API permission. -->
   <string name="mozac_feature_addons_permissions_top_sites_description">ব্রাউজিং ইতিহাসে প্রবেশ করুন</string>
+  <!-- Description for the "trialML" WebExtensions API permission. -->
+  <string name="mozac_feature_addons_permissions_trial_ml_description">আপনার ডিভাইসে এআই মডেলগুলি ডাউনলোড করে চালান</string>
+  <!-- Description for the "userScripts" WebExtensions API permission. -->
+  <string name="mozac_feature_addons_permissions_user_scripts_description">যাচাইবিহীন তৃতীয় পক্ষের স্ক্রিপ্টগুলিকে আপনার ডেটা অ্যাক্সেস করার অনুমতি দিন।</string>
   <!-- Description for the "devtools" WebExtensions API permission. -->
   <string name="mozac_feature_addons_permissions_devtools_description">খোলা ট্যাবগুলোতে আপনার ডাটা ব্যবহার করতে ডেভেলপার টুলগুলো সম্প্রসারিত করুন</string>
+  <!-- The text shown when an extension requests the userScripts permission, near the usual description of the userScripts permission -->
+  <string name="mozac_feature_addons_permissions_user_scripts_extra_warning">যাচাই না করা স্ক্রিপ্ট চালালে আপনার নিরাপত্তা ও গোপনীয়তা ঝুঁকির মুখে পড়তে পারে। শুধুমাত্র বিশ্বস্ত এক্সটেনশন বা উৎস থেকে পাওয়া স্ক্রিপ্ট চালান।</string>
+  <!-- The sentence used when the extension has data collection permissions. %1$s is a formatted list of permissions. -->
+  <string name="mozac_feature_addons_permissions_required_data_collection_description_2">ডেভেলপার জানিয়েছেন, এই এক্সটেনশনটি নিম্নলিখিত তথ্য সংগ্রহ করে: %1$s</string>
+  <!-- The sentence used when the developer of an extension has explicitly stated that they do not collect any data collection. -->
+  <string name="mozac_feature_addons_permissions_none_required_data_collection_description">ডেভেলপারের তথ্য অনুযায়ী, এই এক্সটেনশনটির কোনো ডেটা সংগ্রহের প্রয়োজন নেই।</string>
+  <!-- The sentence used when the extension requests new data collection permissions. %1$s is a formatted list of permissions. -->
+  <string name="mozac_feature_addons_permissions_data_collection_optional_description">ডেভেলপারের তথ্য অনুযায়ী, এক্সটেনশনটি নিম্নলিখিত তথ্য সংগ্রহ করতে চায়: %1$s</string>
+  <!-- Description for text button that expands the list of domain permissions -->
+  <string name="mozac_feature_addons_permissions_show_all_sites">সমস্ত সাইট দেখান</string>
+  <!-- Description for text button that hides the majority of the list of domain permissions -->
+  <string name="mozac_feature_addons_permissions_show_fewer_sites">কম সাইট দেখান</string>
+  <!-- Short description for the authenticationInfo data collection permission -->
+  <string name="mozac_feature_addons_permissions_data_collection_authenticationInfo_short_description">প্রমাণীকরণ তথ্য</string>
+  <!-- Short description for the bookmarksInfo data collection permission -->
+  <string name="mozac_feature_addons_permissions_data_collection_bookmarksInfo_short_description">বুকমার্কসমূহ</string>
+  <!-- Short description for the browsingActivity data collection permission -->
+  <string name="mozac_feature_addons_permissions_data_collection_browsingActivity_short_description">ব্রাউজিং কার্যকলাপ</string>
+  <!-- Short description for the financialAndPaymentInfo data collection permission -->
+  <string name="mozac_feature_addons_permissions_data_collection_financialAndPaymentInfo_short_description">আর্থিক ও পরিশোধের তথ্য</string>
+  <!-- Short description for the healthInfo data collection permission -->
+  <string name="mozac_feature_addons_permissions_data_collection_healthInfo_short_description">স্বাস্থ্য তথ্য</string>
+  <!-- Short description for the locationInfo data collection permission -->
+  <string name="mozac_feature_addons_permissions_data_collection_locationInfo_short_description">অবস্থান</string>
+  <!-- Short description for the personalCommunications data collection permission -->
+  <string name="mozac_feature_addons_permissions_data_collection_personalCommunications_short_description">ব্যক্তিগত যোগাযোগ</string>
+  <!-- Short description for the personallyIdentifyingInfo data collection permission -->
+  <string name="mozac_feature_addons_permissions_data_collection_personallyIdentifyingInfo_short_description">ব্যক্তিগতভাবে শনাক্তকারী তথ্য</string>
+  <!-- Short description for the searchTerms data collection permission -->
+  <string name="mozac_feature_addons_permissions_data_collection_searchTerms_short_description">অনুসন্ধানের শর্তাবলী</string>
+  <!-- Short description for the technicalAndInteraction data collection permission -->
+  <string name="mozac_feature_addons_permissions_data_collection_technicalAndInteraction_short_description">প্রযুক্তিগত এবং মিথস্ক্রিয়া ডেটা</string>
+  <!-- Short description for the websiteActivity data collection permission -->
+  <string name="mozac_feature_addons_permissions_data_collection_websiteActivity_short_description">ওয়েবসাইট কার্যকলাপ</string>
+  <!-- Short description for the websiteContent data collection permission -->
+  <string name="mozac_feature_addons_permissions_data_collection_websiteContent_short_description">ওয়েবসাইটের বিষয়বস্তু</string>
+  <!-- Long description for the authenticationInfo data collection permission -->
+  <string name="mozac_feature_addons_permissions_data_collection_authenticationInfo_long_description">এক্সটেনশন ডেভেলপারের সাথে প্রমাণীকরণ তথ্য শেয়ার করুন</string>
+  <!-- Long description for the bookmarksInfo data collection permission -->
+  <string name="mozac_feature_addons_permissions_data_collection_bookmarksInfo_long_description">এক্সটেনশন ডেভেলপারের সাথে বুকমার্কের তথ্য শেয়ার করুন</string>
+  <!-- Long description for the browsingActivity data collection permission -->
+  <string name="mozac_feature_addons_permissions_data_collection_browsingActivity_long_description">এক্সটেনশন ডেভেলপারের সাথে ব্রাউজিং কার্যকলাপ শেয়ার করুন</string>
+  <!-- Long description for the financialAndPaymentInfo data collection permission -->
+  <string name="mozac_feature_addons_permissions_data_collection_financialAndPaymentInfo_long_description">এক্সটেনশন ডেভেলপারের সাথে আর্থিক ও পেমেন্ট সংক্রান্ত তথ্য শেয়ার করুন</string>
+  <!-- Long description for the healthInfo data collection permission -->
+  <string name="mozac_feature_addons_permissions_data_collection_healthInfo_long_description">এক্সটেনশন ডেভেলপারের সাথে স্বাস্থ্য সম্পর্কিত তথ্য শেয়ার করুন</string>
+  <!-- Long description for the locationInfo data collection permission -->
+  <string name="mozac_feature_addons_permissions_data_collection_locationInfo_long_description">এক্সটেনশন ডেভেলপারের সাথে অবস্থানের তথ্য শেয়ার করুন</string>
+  <!-- Long description for the personalCommunications data collection permission -->
+  <string name="mozac_feature_addons_permissions_data_collection_personalCommunications_long_description">এক্সটেনশন ডেভেলপারের সাথে ব্যক্তিগত যোগাযোগ শেয়ার করুন</string>
+  <!-- Long description for the personallyIdentifyingInfo data collection permission -->
+  <string name="mozac_feature_addons_permissions_data_collection_personallyIdentifyingInfo_long_description">এক্সটেনশন ডেভেলপারের সাথে ব্যক্তিগত শনাক্তকরণ তথ্য শেয়ার করুন</string>
+  <!-- Long description for the searchTerms data collection permission -->
+  <string name="mozac_feature_addons_permissions_data_collection_searchTerms_long_description">এক্সটেনশন ডেভেলপারের সাথে অনুসন্ধানের শর্তাবলী শেয়ার করুন</string>
+  <!-- Long description for the technicalAndInteraction data collection permission -->
+  <string name="mozac_feature_addons_permissions_data_collection_technicalAndInteraction_long_description">এক্সটেনশন ডেভেলপারের সাথে প্রযুক্তিগত এবং ইন্টারঅ্যাকশন ডেটা শেয়ার করুন</string>
+  <!-- Long description for the websiteActivity data collection permission -->
+  <string name="mozac_feature_addons_permissions_data_collection_websiteActivity_long_description">এক্সটেনশন ডেভেলপারের সাথে ওয়েবসাইটের কার্যকলাপ শেয়ার করুন</string>
+  <!-- Long description for the websiteContent data collection permission -->
+  <string name="mozac_feature_addons_permissions_data_collection_websiteContent_long_description">এক্সটেনশন ডেভেলপারের সাথে ওয়েবসাইটের বিষয়বস্তু শেয়ার করুন</string>
   <!-- The version on of add-on. -->
   <string name="mozac_feature_addons_version">সংস্করণ</string>
+  <!-- The author of an add-on. -->
+  <string name="mozac_feature_addons_author">লেখক</string>
   <!-- The last date that the add-on was updated. -->
   <string name="mozac_feature_addons_last_updated">সর্বশেষ হালনাগাদকৃত</string>
   <!-- The developer website (Homepage) of the add-on. -->
@@ -67,12 +160,18 @@
   <string name="mozac_feature_addons_learn_more">অনুমতি সম্পর্কে আরো জানুন</string>
   <!-- The rating of the add-on. -->
   <string name="mozac_feature_addons_rating">রেটিং</string>
+  <!-- A link that points to the detail page of the extension. -->
+  <string name="mozac_feature_addons_more_info_link_2">এই এক্সটেনশন সম্পর্কে আরও তথ্য</string>
   <!-- The settings of the add-on. -->
   <string name="mozac_feature_addons_settings">সেটিংস</string>
   <!-- Indicates the add-on is enabled. -->
   <string name="mozac_feature_addons_settings_on">চালু</string>
   <!-- Indicates the add-on is allowed in private browsing mode. -->
+  <string name="mozac_feature_addons_settings_allow_in_private_browsing_2">ব্যক্তিগত ব্রাউজিংয়ে এক্সটেনশনটি চালানোর অনুমতি দিন</string>
+  <!-- Indicates the add-on is allowed in private browsing mode. -->
   <string name="mozac_feature_addons_settings_run_in_private_browsing">ব্যক্তিগত ব্রাউজিংয়ে চালু করুন</string>
+  <!-- This is displayed when the add-on is not allowed to run in private browsing. -->
+  <string name="mozac_feature_addons_not_allowed_in_private_browsing">ব্যক্তিগত উইন্ডোতে অনুমতি নেই</string>
   <!-- Indicates the add-on is enabled. -->
   <string name="mozac_feature_addons_enabled">সক্রিয় হয়েছে</string>
   <!-- This is displayed in a page where the user can see the installed and recommended(not installed yet) add-ons, this string indicates the installed section. -->
@@ -91,6 +190,22 @@
   <string name="mozac_feature_addons_permissions">অনুমতিসমূহ</string>
   <!-- This is a button to remove (i.e. uninstall) an add-on. -->
   <string name="mozac_feature_addons_remove">মুছে ফেলুন</string>
+  <!-- This is a button to report an add-on. -->
+  <string name="mozac_feature_addons_report">রিপোর্ট</string>
+  <!-- This is the title of a dialog that asks the users if they to install or not an add-on. %1$s is the add-on name. -->
+  <string name="mozac_feature_addons_permissions_dialog_title_2">%1$s যোগ করুন</string>
+  <!-- This is the title of a dialog that asks the users to grant optional permissions. %1$s is the add-on name. -->
+  <string name="mozac_feature_addons_optional_permissions_with_data_collection_dialog_title">%1$s অতিরিক্ত সেটিংস ব্যবহারের অনুরোধ জানাচ্ছে।</string>
+  <!-- This is the title of a dialog that asks the users to grant optional data collection permissions only. %1$s is the add-on name. -->
+  <string name="mozac_feature_addons_optional_permissions_with_data_collection_only_dialog_title">%1$s অতিরিক্ত ডেটা সংগ্রহের অনুরোধ জানাচ্ছে।</string>
+  <!-- Heading for the permissions section in the add-on install dialog. -->
+  <string name="mozac_feature_addons_permissions_dialog_heading_required_permissions">প্রয়োজনীয় অনুমতিসমূহ:</string>
+  <!-- Heading for the data collection permissions section in the add-on install dialog. -->
+  <string name="mozac_feature_addons_permissions_dialog_heading_required_data_collection">প্রয়োজনীয় তথ্য সংগ্রহ:</string>
+  <!-- Heading for the optional settings section in the add-on install dialog. -->
+  <string name="mozac_feature_addons_permissions_dialog_heading_optional_settings">ঐচ্ছিক সেটিংস:</string>
+  <!-- Heading for the permissions section in the optional permissions request dialog, and in the confirmation dialog for updating an extension that needs new permissions. -->
+  <string name="mozac_feature_addons_permissions_dialog_heading_optional_permissions">নতুন অনুমতি:</string>
   <!-- This is a button to add (install) an add-on . -->
   <string name="mozac_feature_addons_permissions_dialog_add">যোগ করুন</string>
   <!-- This is a button to cancel the add-on installation . -->
