@@ -4,6 +4,7 @@
 
 package mozilla.components.compose.browser.toolbar.ui
 
+import android.view.KeyEvent
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputConnection
@@ -21,6 +22,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
 import mozilla.components.compose.browser.toolbar.concept.BrowserToolbarTestTags.ADDRESSBAR_SEARCH_BOX
+import mozilla.components.concept.toolbar.AutocompleteResult
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -36,6 +38,7 @@ class InlineAutocompleteTextFieldKeyboardTest {
 
     private lateinit var hostView: View
     private var query by mutableStateOf("")
+    private var suggestion by mutableStateOf<AutocompleteResult?>(null)
     private val reportedQueries = mutableListOf<String>()
     private var afterComposition: (() -> Unit)? = null
 
@@ -46,7 +49,7 @@ class InlineAutocompleteTextFieldKeyboardTest {
             InlineAutocompleteTextField(
                 query = query,
                 hint = "",
-                suggestion = null,
+                suggestion = suggestion,
                 showQueryAsPreselected = false,
                 usePrivateModeQueries = false,
                 onUrlEdit = {
@@ -256,6 +259,81 @@ class InlineAutocompleteTextFieldKeyboardTest {
 
         assertEquals(typed, shownText())
         assertEquals(typed, reportedQueries.last())
+    }
+
+    @Test
+    fun `GIVEN a suggestion is shown WHEN backspace is pressed twice before the next frame THEN the first hides the suggestion and the second deletes a letter`() {
+        query = "wiki"
+        suggestion =
+            AutocompleteResult(
+                input = "wiki",
+                text = "wikipedia.org",
+                url = "https://wikipedia.org",
+                source = "test",
+                totalItems = 1,
+            )
+        setContentStoringQueries()
+        val ic = inputConnection()
+        assertEquals("wikipedia.org", shownText())
+        composeTestRule.mainClock.autoAdvance = false
+
+        keyboard { ic.deleteSurroundingText(1, 0) }
+        keyboard { ic.deleteSurroundingText(1, 0) }
+        composeTestRule.mainClock.autoAdvance = true
+        composeTestRule.waitForIdle()
+
+        assertEquals("wik", shownText())
+        assertEquals(listOf("wik"), reportedQueries)
+    }
+
+    @Test
+    fun `GIVEN a suggestion is shown WHEN backspace and then the right arrow key are sent before the next frame THEN the hidden suggestion is not accepted`() {
+        query = "wiki"
+        suggestion =
+            AutocompleteResult(
+                input = "wiki",
+                text = "wikipedia.org",
+                url = "https://wikipedia.org",
+                source = "test",
+                totalItems = 1,
+            )
+        setContentStoringQueries()
+        val ic = inputConnection()
+        assertEquals("wikipedia.org", shownText())
+        composeTestRule.mainClock.autoAdvance = false
+
+        keyboard { ic.deleteSurroundingText(1, 0) }
+        keyboard { ic.sendKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_RIGHT)) }
+        composeTestRule.mainClock.autoAdvance = true
+        composeTestRule.waitForIdle()
+
+        assertEquals("wiki", shownText())
+        assertTrue(reportedQueries.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN a suggestion is shown WHEN backspace and then the right arrow key of a hardware keyboard are pressed before the next frame THEN the hidden suggestion is not accepted`() {
+        query = "wiki"
+        suggestion =
+            AutocompleteResult(
+                input = "wiki",
+                text = "wikipedia.org",
+                url = "https://wikipedia.org",
+                source = "test",
+                totalItems = 1,
+            )
+        setContentStoringQueries()
+        val ic = inputConnection()
+        assertEquals("wikipedia.org", shownText())
+        composeTestRule.mainClock.autoAdvance = false
+
+        keyboard { ic.deleteSurroundingText(1, 0) }
+        composeTestRule.onNodeWithTag(ADDRESSBAR_SEARCH_BOX).performKeyInput { pressKey(Key.DirectionRight) }
+        composeTestRule.mainClock.autoAdvance = true
+        composeTestRule.waitForIdle()
+
+        assertEquals("wiki", shownText())
+        assertTrue(reportedQueries.isEmpty())
     }
 
     @Test
