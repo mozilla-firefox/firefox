@@ -45,7 +45,7 @@ add_setup(async function () {
   await SpecialPowers.pushPrefEnv({
     set: [
       ["dom.speculation_rules.enabled", true],
-      ["dom.speculation_rules.wait_timeout_ms", 10000],
+      ["dom.speculation_rules.wait_timeout_immediate_ms", 10000],
     ],
   });
 });
@@ -63,7 +63,7 @@ add_task(async function test_completed_prefetch_counts_as_matched() {
 
 add_task(async function test_slow_prefetch_counts_as_timed_out() {
   await SpecialPowers.pushPrefEnv({
-    set: [["dom.speculation_rules.wait_timeout_ms", 100]],
+    set: [["dom.speculation_rules.wait_timeout_immediate_ms", 100]],
   });
   Services.fog.testResetFOG();
 
