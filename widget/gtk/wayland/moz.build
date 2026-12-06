@@ -8,7 +8,6 @@ with Files("**"):
 SOURCES += [
     "color-management-v1-protocol.c",
     "color-representation-v1-protocol.c",
-    "ext-background-effect-v1-protocol.c",
     "fractional-scale-v1-protocol.c",
     "gtk-primary-selection-protocol.c",
     "idle-inhibit-unstable-v1-protocol.c",
@@ -30,7 +29,6 @@ SOURCES += [
 EXPORTS.mozilla.widget += [
     "color-management-v1-client-protocol.h",
     "color-representation-v1-client-protocol.h",
-    "ext-background-effect-v1-client-protocol.h",
     "fractional-scale-v1-client-protocol.h",
     "gtk-primary-selection-client-protocol.h",
     "idle-inhibit-unstable-v1-client-protocol.h",
