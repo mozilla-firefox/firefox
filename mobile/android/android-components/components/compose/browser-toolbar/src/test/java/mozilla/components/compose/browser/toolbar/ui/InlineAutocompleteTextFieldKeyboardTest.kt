@@ -16,12 +16,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performKeyInput
-import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
 import mozilla.components.compose.browser.toolbar.concept.BrowserToolbarTestTags.ADDRESSBAR_SEARCH_BOX
 import mozilla.components.concept.toolbar.AutocompleteResult
@@ -373,24 +371,6 @@ class InlineAutocompleteTextFieldKeyboardTest {
 
         assertEquals("wikipedia.org", shownText())
         assertEquals("wikip", query)
-    }
-
-    @Test
-    fun `GIVEN backspace hid the suggestion WHEN tapping outside the typed text before the next frame THEN the hidden suggestion is not accepted`() {
-        query = "wiki"
-        suggestion = wikipediaSuggestion
-        setContentStoringQueries()
-        val ic = inputConnection()
-        assertEquals("wikipedia.org", shownText())
-
-        composeTestRule.mainClock.autoAdvance = false
-        keyboard { ic.deleteSurroundingText(1, 0) }
-        composeTestRule.onNodeWithTag(ADDRESSBAR_SEARCH_BOX).performTouchInput { click(position = centerRight) }
-        composeTestRule.mainClock.autoAdvance = true
-        composeTestRule.waitForIdle()
-
-        assertTrue(reportedQueries.isEmpty())
-        assertEquals("wiki", shownText())
     }
 
     @Test

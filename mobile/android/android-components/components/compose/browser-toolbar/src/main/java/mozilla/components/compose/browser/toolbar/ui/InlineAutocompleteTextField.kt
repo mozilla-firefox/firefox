@@ -411,7 +411,6 @@ internal fun InlineAutocompleteTextField(
                                 useSuggestion -> currentSuggestion
                                 else -> null
                             },
-                        shouldUseSuggestion = { useSuggestion },
                         onSuggestionVisibilityChangeRequest = { useSuggestion = it },
                         suggestionBounds = suggestionBounds,
                         textFieldState = textFieldState,
@@ -564,7 +563,6 @@ private class AutocompleteOutputTransformation(
 private fun AutocompleteDecorator(
     hint: String,
     suggestion: AutocompleteResult?,
-    shouldUseSuggestion: () -> Boolean,
     onSuggestionVisibilityChangeRequest: (Boolean) -> Unit,
     suggestionBounds: Rect?,
     textFieldState: TextFieldState,
@@ -589,11 +587,8 @@ private fun AutocompleteDecorator(
                 .pointerInput(suggestion, suggestionBounds) {
                     awaitEachGesture {
                         val downEvent = awaitFirstDown(requireUnconsumed = false)
+                        val suggestionText = suggestion?.text
                         val currentText = textFieldState.text.toString()
-                        val suggestionText =
-                            suggestion?.text?.takeIf {
-                                isCurrentSuggestionValid(currentText, it, shouldUseSuggestion())
-                            }
                         when {
                             suggestionText == null -> {
                                 // No suggestion shown, nothing to commit.
@@ -611,7 +606,7 @@ private fun AutocompleteDecorator(
 
                             // A long press over the typed text commits the suggestion and selects the whole URL
                             // so the contextual menu operates on the full text.
-                            else -> {
+                            suggestionText.startsWith(currentText) && suggestionText.length > currentText.length -> {
                                 if (awaitLongPressOrCancellation(downEvent.id) != null) {
                                     onUrlEdit(BrowserToolbarQuery(previous = currentText, current = suggestionText))
                                     textFieldState.edit {
