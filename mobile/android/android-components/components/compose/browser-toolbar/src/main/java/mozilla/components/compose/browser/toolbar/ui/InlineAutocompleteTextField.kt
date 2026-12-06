@@ -667,10 +667,9 @@ private fun isCurrentSuggestionValid(
  *
  * This recognizes keyboard cursor-control gestures aimed at the suggestion suffix. The suffix is rendered through an
  * OutputTransformation and is not real editable text, so IMEs cannot move the cursor into it directly and will instead
- * emit one of three patterns that this function detects:
- * - the IME collapses the cursor to the end of the real query from a position inside it,
- * - the IME repeats setSelection(textLength, textLength) while the cursor is already at the end and the text has not
- *   changed (eg: Gboard's spacebar swipe),
+ * emit one of two patterns that this function detects:
+ * - the IME requests a collapsed cursor at the end of the real query while the text has not changed, either from a
+ *   position inside it or again with the cursor already there (eg: Gboard's spacebar swipe),
  * - the IME requests a collapsed cursor position past the real text but within the visible suffix (eg: HeliBoard's
  *   "move into the suggestion" functionality).
  *
@@ -693,25 +692,14 @@ internal fun shouldAcceptSuggestionOnSelectionUpdate(
 
     val requestedCollapsedCursorAtRealTextEnd = requestedCollapsedCursor && requestedSelectionStart == currentTextLength
 
-    // Normal cursor-move case: the cursor was inside the real query and the
-    // IME moved it to the end of the real query.
-    val movedFromInsideRealTextToEnd =
-        requestedCollapsedCursorAtRealTextEnd &&
-            oldSelection.collapsed &&
-            oldSelection.end < currentTextLength &&
-            !hasTextChangedSinceLastSelection
-
-    // Gboard-specific behavior:
-    // When the cursor is already at the end, Gboard's spacebar cursor-control
-    // can emit a redundant setSelection(text.length, text.length).
-    // Since the autocomplete suffix is visual-only, Gboard cannot move into it
-    // as real editable text. Treat this repeated unchanged selection-at-end as
-    // intent to move right into the visible suffix.
-    val redundantMoveToEnd =
-        requestedCollapsedCursorAtRealTextEnd &&
-            oldSelection.collapsed &&
-            oldSelection.end == currentTextLength &&
-            !hasTextChangedSinceLastSelection
+    // The IME asks for a collapsed cursor at the end of the real text while the text did not change.
+    // Gboard's spacebar cursor-control sends this again when the cursor is already at the end:
+    // the autocomplete suffix is visual-only, so Gboard cannot move into it as real editable text.
+    // Treat it as intent to move right into the visible suffix.
+    // A cursor coming from inside the real text matches too, but the suggestion stops being used
+    // soon after the cursor leaves the end of the text, so there is usually nothing left to accept.
+    val movedToRealTextEnd =
+        requestedCollapsedCursorAtRealTextEnd && oldSelection.collapsed && !hasTextChangedSinceLastSelection
 
     // Other keyboard behavior:
     // Some keyboards request cursor positions inside the visually displayed
@@ -731,7 +719,7 @@ internal fun shouldAcceptSuggestionOnSelectionUpdate(
             requestedSelectionStart <= suggestionLength &&
             !hasTextChangedSinceLastSelection
 
-    return movedFromInsideRealTextToEnd || redundantMoveToEnd || movedIntoVisibleSuggestion
+    return movedToRealTextEnd || movedIntoVisibleSuggestion
 }
 
 @Suppress("CognitiveComplexMethod", "ReturnCount")
