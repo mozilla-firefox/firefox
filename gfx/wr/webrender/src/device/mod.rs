@@ -561,6 +561,13 @@ impl Device {
         self.state_changed();
     }
 
+    /// Requests the default render state: no blending or depth, color writes
+    /// enabled. For draws that must not inherit state from earlier passes.
+    pub fn set_default_render_state(&mut self) {
+        self.pending_state = RenderState::default();
+        self.state_changed();
+    }
+
     /// Binds `program` together with the render state requested through the
     /// `set_*` methods.
     pub fn bind_program(&mut self, program: &Program) -> bool {
