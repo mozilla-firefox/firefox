@@ -587,12 +587,10 @@ class InlineAutocompleteTextFieldTest {
     }
 
     // Unit tests for the IME-driven accept heuristic used by AutocompleteInputConnection.
-    // The function translates three distinct keyboard cursor-control gestures into a
+    // The function translates two distinct keyboard cursor-control gestures into a
     // suggestion accept signal:
     //   - the cursor moves from inside the typed query to its end,
-    //   - the redundant setSelection-at-end pattern emitted by Gboard's spacebar swipe,
-    //   - a position inside the visible suggestion suffix emitted by IMEs that read
-    //     the OutputTransformation-rendered text.
+    //   - the redundant setSelection-at-end pattern emitted by Gboard's spacebar swipe.
     // Each gesture is covered along with the main negative cases that must not accept.
 
     @Test
@@ -603,7 +601,6 @@ class InlineAutocompleteTextFieldTest {
                 oldSelection = TextRange(2),
                 requestedSelectionStart = 4,
                 requestedSelectionEnd = 4,
-                suggestionLength = 13,
                 hasTextChangedSinceLastSelection = false,
             )
 
@@ -618,7 +615,6 @@ class InlineAutocompleteTextFieldTest {
                 oldSelection = TextRange(4),
                 requestedSelectionStart = 4,
                 requestedSelectionEnd = 4,
-                suggestionLength = 13,
                 hasTextChangedSinceLastSelection = false,
             )
 
@@ -626,33 +622,17 @@ class InlineAutocompleteTextFieldTest {
     }
 
     @Test
-    fun `GIVEN cursor was at the end WHEN setSelection moves cursor into the visible suggestion suffix THEN should accept`() {
+    fun `GIVEN cursor was at the end WHEN setSelection requests a position past the end of the real text THEN should not accept`() {
         val result =
             shouldAcceptSuggestionOnSelectionUpdate(
                 currentTextLength = 4,
                 oldSelection = TextRange(4),
-                requestedSelectionStart = 8,
-                requestedSelectionEnd = 8,
-                suggestionLength = 13,
+                requestedSelectionStart = 9,
+                requestedSelectionEnd = 9,
                 hasTextChangedSinceLastSelection = false,
             )
 
-        assertTrue(result)
-    }
-
-    @Test
-    fun `GIVEN cursor was at the end WHEN setSelection moves cursor to the very end of the visible suggestion THEN should accept`() {
-        val result =
-            shouldAcceptSuggestionOnSelectionUpdate(
-                currentTextLength = 4,
-                oldSelection = TextRange(4),
-                requestedSelectionStart = 13,
-                requestedSelectionEnd = 13,
-                suggestionLength = 13,
-                hasTextChangedSinceLastSelection = false,
-            )
-
-        assertTrue(result)
+        assertFalse(result)
     }
 
     @Test
@@ -663,7 +643,6 @@ class InlineAutocompleteTextFieldTest {
                 oldSelection = TextRange(4),
                 requestedSelectionStart = 4,
                 requestedSelectionEnd = 4,
-                suggestionLength = 13,
                 hasTextChangedSinceLastSelection = true,
             )
 
@@ -678,37 +657,6 @@ class InlineAutocompleteTextFieldTest {
                 oldSelection = TextRange(2),
                 requestedSelectionStart = 4,
                 requestedSelectionEnd = 5,
-                suggestionLength = 13,
-                hasTextChangedSinceLastSelection = false,
-            )
-
-        assertFalse(result)
-    }
-
-    @Test
-    fun `GIVEN setSelection requests a position past the suggestion end THEN should not accept`() {
-        val result =
-            shouldAcceptSuggestionOnSelectionUpdate(
-                currentTextLength = 4,
-                oldSelection = TextRange(4),
-                requestedSelectionStart = 14,
-                requestedSelectionEnd = 14,
-                suggestionLength = 13,
-                hasTextChangedSinceLastSelection = false,
-            )
-
-        assertFalse(result)
-    }
-
-    @Test
-    fun `GIVEN no active suggestion WHEN setSelection requests a position past real text end THEN should not accept`() {
-        val result =
-            shouldAcceptSuggestionOnSelectionUpdate(
-                currentTextLength = 4,
-                oldSelection = TextRange(4),
-                requestedSelectionStart = 8,
-                requestedSelectionEnd = 8,
-                suggestionLength = null,
                 hasTextChangedSinceLastSelection = false,
             )
 
@@ -723,7 +671,6 @@ class InlineAutocompleteTextFieldTest {
                 oldSelection = TextRange(4),
                 requestedSelectionStart = 2,
                 requestedSelectionEnd = 2,
-                suggestionLength = 13,
                 hasTextChangedSinceLastSelection = false,
             )
 
@@ -738,7 +685,6 @@ class InlineAutocompleteTextFieldTest {
                 oldSelection = TextRange(2, 3),
                 requestedSelectionStart = 4,
                 requestedSelectionEnd = 4,
-                suggestionLength = 13,
                 hasTextChangedSinceLastSelection = false,
             )
 
