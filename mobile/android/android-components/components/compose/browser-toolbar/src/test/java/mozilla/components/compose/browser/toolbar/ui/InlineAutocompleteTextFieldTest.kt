@@ -168,6 +168,63 @@ class InlineAutocompleteTextFieldTest {
     }
 
     @Test
+    fun `GIVEN a suggestion which does not match the typed text WHEN tapping outside the query THEN the typed text is kept`() {
+        val onUrlEdit: (BrowserToolbarQuery) -> Unit = mock()
+        val suggestion =
+            AutocompleteResult(
+                input = "w",
+                text = "wikipedia.org",
+                url = "https://wikipedia.org",
+                source = "test",
+                totalItems = 1,
+            )
+
+        composeTestRule.setContent {
+            InlineAutocompleteTextField(
+                query = "wikx",
+                hint = "",
+                suggestion = suggestion,
+                showQueryAsPreselected = false,
+                usePrivateModeQueries = false,
+                onUrlEdit = onUrlEdit,
+            )
+        }
+
+        composeTestRule.onNodeWithTag(ADDRESSBAR_SEARCH_BOX).performTouchInput { click(position = centerRight) }
+
+        verify(onUrlEdit, never()).invoke(any())
+        composeTestRule.onNodeWithTag(ADDRESSBAR_SEARCH_BOX).assertTextEquals("wikx")
+    }
+
+    @Test
+    fun `GIVEN the typed text is the whole suggestion WHEN tapping outside the query THEN nothing is reported`() {
+        val onUrlEdit: (BrowserToolbarQuery) -> Unit = mock()
+        val suggestion =
+            AutocompleteResult(
+                input = "w",
+                text = "wikipedia.org",
+                url = "https://wikipedia.org",
+                source = "test",
+                totalItems = 1,
+            )
+
+        composeTestRule.setContent {
+            InlineAutocompleteTextField(
+                query = "wikipedia.org",
+                hint = "",
+                suggestion = suggestion,
+                showQueryAsPreselected = false,
+                usePrivateModeQueries = false,
+                onUrlEdit = onUrlEdit,
+            )
+        }
+
+        composeTestRule.onNodeWithTag(ADDRESSBAR_SEARCH_BOX).performTouchInput { click(position = centerRight) }
+
+        verify(onUrlEdit, never()).invoke(any())
+    }
+
+    @Test
     fun `GIVEN a query and suggestion are shown WHEN backspace is first pressed THEN only clear the suggestion`() {
         val onUrlEdit: (BrowserToolbarQuery) -> Unit = mock()
         val suggestion =
