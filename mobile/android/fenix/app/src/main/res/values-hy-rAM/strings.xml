@@ -259,8 +259,6 @@
   <string name="resync_button_content_description">Վերահամաժամեցում</string>
   <!-- Browser menu button that opens the find in page menu -->
   <string name="browser_menu_find_in_page">Գտնել էջում</string>
-  <!-- Browser menu button that opens the translations dialog, which has options to translate the current browser page. -->
-  <string name="browser_menu_translations">Թարգմանել էջը</string>
   <!-- Browser menu button that saves the current tab to a collection -->
   <string name="browser_menu_save_to_collection_2">Պահել հավաքածուում</string>
   <!-- Browser menu button that open a share menu to share the current site -->
@@ -301,8 +299,6 @@
   <string name="browser_close_main_menu_handlebar_content_description">Փակել ցանկը</string>
   <!-- Content description (not visible, used by screen readers, etc.) for the heading of the menu opened from the customize menu screen to preview pending changes. It is read before the menu items. The items are shown for preview only and do nothing when tapped. -->
   <string name="browser_menu_preview_heading_content_description">Ցանկի նախադիտում։ Այստեղ տարրեր հնարավոր չէ ակտիվացնել։</string>
-  <!-- Content description (not visible, for screen readers etc.) for main menu navigation header. -->
-  <string name="browser_main_menu_content_description_navigation_header">Նավարկում</string>
   <!-- Content description (not visible, for screen readers etc.) for bottom sheet handlebar custom tab menu. -->
   <string name="browser_custom_tab_menu_handlebar_content_description">Փակել հարմարեցված ներդիրի ցանկի էջը</string>
   <!-- URL bar indicator shown on a cached version of the website, when the tab is reloading, but the content is not live yet -->
@@ -321,10 +317,6 @@
   <string name="browser_menu_translate_page_2">Թարգմանել էջը</string>
   <!-- Browser menu label for navigating to the summarization feature, which provides site summarization for the current visited page -->
   <string name="browser_menu_summarize_page">Ամփոփել էջը</string>
-  <!-- Browser menu badge text for summarization feature -->
-  <string name="browser_menu_summarize_page_badge">Նոր</string>
-  <!-- Browser menu badge text for new, highlighted feature -->
-  <string name="browser_menu_page_badge_text">Նոր</string>
   <!-- Browser menu label for navigating to the Web Compat Reporter feature, which provides users the ability to send bug reports for broken sites. -->
   <string name="browser_menu_webcompat_reporter_2">Զեկուցել կայքի խոտանումը</string>
   <!-- Browser menu label for adding a tab to a tab group -->
@@ -355,8 +347,6 @@
   <string name="browser_menu_customize_banner_subtitle">Փոխեք հերթականությունը կամ թաքցրեք այն, ինչ չեք օգտագործում։</string>
   <!-- Label of the button in a banner within the menu to promote the customize menu feature. Tapping it opens the screen where the user can customize the menu. -->
   <string name="browser_menu_customize_banner_button">Հարմարեցնել ցանկը</string>
-  <!-- Content description (not visible, for screen readers etc.) for recommended extensions in main menu -->
-  <string name="browser_menu_recommended_extensions_content_description">Հավելյալ տեղեկություն</string>
   <!--
     Extensions management fragment
 
@@ -769,8 +759,6 @@
   <string name="preferences_search_engines">Որոնիչներ</string>
   <!-- Settings item that adds the Firefox search widget to the device's home screen (tapping it opens the confirmation dialogue) -->
   <string name="preferences_search_widget_in_home_screen">Ավելացնել որոնման վիջեթը գլխավոր էկրանին</string>
-  <!-- Settings item to add a search widget on the device's homescreen. -->
-  <string name="preferences_add_search_widget_from_settings">Գլխավոր էկրանի վիջեթ</string>
   <!-- Preference for settings related to Search engines suggestions -->
   <string name="preferences_search_engines_suggestions">Առաջարկություններ որոնիչներից</string>
   <!-- Preference Category for settings related to Search address bar -->
@@ -1213,8 +1201,6 @@
   <string name="preferences_enable_sync_summary_sync_enabled">Ձեր տվյալները պահուստավորված են և հասանելի են համաժամեցված սարքերում։</string>
   <!-- Preference summary for the toggle that turns sync on or off for the device, shown when sync is off. It explains where synced data comes from. -->
   <string name="preferences_enable_sync_summary_sync_disabled_2">Օգտագործվում են ձեր հաշվում պահված տվյալները։</string>
-  <!-- Preference summary for the toggle that turns sync on or off for the device, shown when sync is off. It explains where synced data comes from. %1$s is the Firefox brand name. -->
-  <string name="preferences_enable_sync_summary_sync_disabled">Օգտագործվում են ձեր %1$s հաշվի պահպանված տվյալները։</string>
   <!-- Summary for the sync preference category. -->
   <string name="preferences_sync_category_summary">Կառավարեք թե ինչ է համաժամեցվում ձեր բոլոր միացված սարքերում</string>
   <!-- Summary for the sync preference category, when user has disabled all synchronisation items. -->
@@ -3209,6 +3195,8 @@
   <string name="ip_protection_menu_paused">Դադար</string>
   <!-- Badge label shown in the menu item when the browser VPN has an error -->
   <string name="ip_protection_menu_error">Սխալ</string>
+  <!-- Badge label shown in the VPN menu item when the user is eligible for the feature but needs to authenticate / authorize to enable it. Tapping the badge opens the VPN settings screen. -->
+  <string name="ip_protection_menu_try_vpn_cta_2">Փորձել</string>
   <!-- Badge label shown in the VPN menu item when the user is eligible for the feature but needs to authenticate / authorize to enable it -->
   <string name="ip_protection_menu_try_vpn_cta">Փորձեք անվճար</string>
   <!-- Content description for the chevron button that opens the browser VPN settings screen -->
@@ -3250,14 +3238,14 @@
     %1$s is a localized date (for example "Jun 9") indicating the end of the promotional period.
     %2$s is a link using ip_protection_onboarding_body_link_promo (“Learn more”) as text. It links to a support article about VPN on Firefox.
   -->
-  <string name="ip_protection_onboarding_body_promo">Միացրեք այն՝ ձեր դիտարկիչն ավելի գաղտնի և դժվար հետագծելի դարձնելու համար: Փորձեք այն հիմա՝ %1$s-ի միջոցով անսահմանափակ թողունակություն ստանալու համար: %2$s</string>
+  <string name="ip_protection_onboarding_body_promo">Միացրեք այն՝ ձեր դիտարկիչն ավելի գաղտնի և դժվար հետագծելի դարձնելու համար: Փորձեք այն հիմա՝ մինչև %1$s-ը անսահմանափակ թողունակություն ստանալու համար: %2$s</string>
   <!--
     The body of the VPN onboarding card when the user qualifies for using VPN without signing in to a Mozilla account
     %1$d is the amount of free data in GB available without signing in (for example "5").
     %2$d is the amount of data in GB available after signing in (for example "50").
     %3$s is a link using ip_protection_onboarding_body_link_promo (“Learn more”) as text. It links to a support article about VPN on Firefox.
   -->
-  <string name="ip_protection_onboarding_body_no_fxa">Միացրեք այն՝ ձեր դիտարկիչն ավելի գաղտնի և դժվար հետագծելի դարձնելու համար: Փորձեք այն %1$d ԳԲ անվճար թողունակությամբ կամ մուտք գործեք %2$d ԳԲ-ի համար: %3$s</string>
+  <string name="ip_protection_onboarding_body_no_fxa">Միացրեք այն՝ ձեր դիտարկիչն ավելի գաղտնի և դժվար հետագծելի դարձնելու համար: Փորձեք այն %1$d ԳԲ անվճար թողունակությամբ, կամ մուտք գործեք՝ %2$d ԳԲ-ի համար: %3$s</string>
   <!-- Used as text for a link in ip_protection_onboarding_body. Make sure to adapt capitalization if the link is in the middle of the sentence. -->
   <string name="ip_protection_onboarding_body_link_promo">Իմանալ ավելին</string>
   <!-- Label for the dismiss button on the onboarding bottom sheet. -->
@@ -4617,11 +4605,7 @@
   <string name="terms_of_use_prompt_body_line_two_alternative" tools:ignore="UnusedResources">Կարող եք ավելին իմանալ %1$s։</string>
   <!-- Link text for terms_of_use_prompt_body_line_two_alternative that links to a site with more information about the Terms of Use -->
   <string name="terms_of_use_prompt_body_line_two_alternative_link" tools:ignore="UnusedResources">այստեղ</string>
-  <!--
-    Sports widget
-
-    Label shown on the sports widget scoreboard when a match is currently being played live.
-  -->
+  <!-- Label shown on the sports widget scoreboard when a match is currently being played live. -->
   <string name="wrex_widget_match_live">ՈՒՂԻՂ</string>
   <!-- Label shown on the sports widget match status badge when the start of a match has been delayed. -->
   <string name="wrex_widget_match_delayed">Ուշացում</string>
@@ -4694,8 +4678,6 @@
   <string name="wrex_widget_error_try_refreshing">Փորձեք թարմացնել կամ ստուգեք ավելի ուշ։</string>
   <!-- Sports widget error card title shown when the latest match results fail to load. -->
   <string name="wrex_widget_error_results_load_failed_title">Այս պահին հնարավոր չէ ցուցադրել արդյունքները</string>
-  <!-- Content description (for accessibility, not displayed) for teams which have not yet been determined in the match schedule. -->
-  <string name="wrex_widget_team_to_be_determined">Թիմը կորոշվի</string>
   <!--
     Privacy notice homepage banner
 
@@ -4770,6 +4752,12 @@
   <string name="lens_opt_out_description">Ընտրեք պատկեր կամ օգտագործեք ձեր տեսախցիկը՝ Google Lens-ի միջոցով արդյունքներ ստանալու համար։</string>
   <!-- Text of the link in the first-run Google Lens bottom sheet that opens the Search settings page -->
   <string name="lens_opt_out_settings_link">Google Lens-ի կարգավորումներ</string>
+  <!-- Button in Google Lens panel (first run). Tapping it confirms the user wants to proceed with Google Lens, which closes the panel and opens the camera app on the device. -->
+  <string name="lens_opt_out_try_google_lens_button">Փորձեք Google Lens-ը</string>
+  <!-- Button in the Google Lens panel (first run). Tapping it dismisses the Google Lens panel and opens the QR code scanner instead. -->
+  <string name="lens_opt_out_scan_qr_code_button">Սկանավորեք QR կոդը</string>
+  <!-- Button in Google Lens panel (first run). Indicates the user wants to access the QR code scanner as the default option, instead of Google Lens. Tapping it dismisses the panel, turns Google Lens off for the user, and opens the QR code scanner (the QR scanner will open by default in future runs). -->
+  <string name="lens_opt_out_always_use_qr_scanner_button">Միշտ օգտագործեք QR կոդերի սկաներ</string>
   <!-- Button in the first-run Google Lens bottom sheet that dismisses it and starts the camera -->
   <string name="lens_opt_out_try_it_now_button">Փորձել հիմա</string>
   <!-- Button in the first-run Google Lens bottom sheet that leaves Google Lens without using it -->

@@ -259,8 +259,6 @@
   <string name="resync_button_content_description">Resynchroniser</string>
   <!-- Browser menu button that opens the find in page menu -->
   <string name="browser_menu_find_in_page">Rechercher dans la page</string>
-  <!-- Browser menu button that opens the translations dialog, which has options to translate the current browser page. -->
-  <string name="browser_menu_translations">Traduire la page</string>
   <!-- Browser menu button that saves the current tab to a collection -->
   <string name="browser_menu_save_to_collection_2">Enregistrer dans une collection</string>
   <!-- Browser menu button that open a share menu to share the current site -->
@@ -301,8 +299,10 @@
   <string name="browser_close_main_menu_handlebar_content_description">Fermer le menu</string>
   <!-- Content description (not visible, used by screen readers, etc.) for the heading of the menu opened from the customize menu screen to preview pending changes. It is read before the menu items. The items are shown for preview only and do nothing when tapped. -->
   <string name="browser_menu_preview_heading_content_description">Aperçu du menu. Les éléments ne sont pas interactifs ici.</string>
-  <!-- Content description (not visible, for screen readers etc.) for main menu navigation header. -->
-  <string name="browser_main_menu_content_description_navigation_header">Navigation</string>
+  <!-- Content description (not visible, for screen readers etc.) for the handle that can be dragged or double-tapped to close the custom menu preview panel. -->
+  <string name="browser_close_custom_menu_preview_handlebar_content_description">Fermer l’aperçu du menu personnalisé</string>
+  <!-- Content description (not visible, for screen readers etc.) for the handle that can be dragged or double-tapped to close the browser options panel. This options panel is displayed in simplified versions of the browser only (known as "custom tabs") and is equivalent to the main menu in the regular browser. -->
+  <string name="browser_custom_tab_menu_handlebar_content_description_2">Fermer les options du navigateur</string>
   <!-- Content description (not visible, for screen readers etc.) for bottom sheet handlebar custom tab menu. -->
   <string name="browser_custom_tab_menu_handlebar_content_description">Fermer le panneau du menu des onglets personnalisés</string>
   <!-- URL bar indicator shown on a cached version of the website, when the tab is reloading, but the content is not live yet -->
@@ -321,10 +321,6 @@
   <string name="browser_menu_translate_page_2">Traduire la page</string>
   <!-- Browser menu label for navigating to the summarization feature, which provides site summarization for the current visited page -->
   <string name="browser_menu_summarize_page">Résumer la page</string>
-  <!-- Browser menu badge text for summarization feature -->
-  <string name="browser_menu_summarize_page_badge">Nouveau</string>
-  <!-- Browser menu badge text for new, highlighted feature -->
-  <string name="browser_menu_page_badge_text">Nouveau</string>
   <!-- Browser menu label for navigating to the Web Compat Reporter feature, which provides users the ability to send bug reports for broken sites. -->
   <string name="browser_menu_webcompat_reporter_2">Signaler des problèmes avec ce site</string>
   <!-- Browser menu label for adding a tab to a tab group -->
@@ -355,8 +351,6 @@
   <string name="browser_menu_customize_banner_subtitle">Réorganisez les éléments ou masquez ceux que vous n’utilisez pas.</string>
   <!-- Label of the button in a banner within the menu to promote the customize menu feature. Tapping it opens the screen where the user can customize the menu. -->
   <string name="browser_menu_customize_banner_button">Personnaliser le menu</string>
-  <!-- Content description (not visible, for screen readers etc.) for recommended extensions in main menu -->
-  <string name="browser_menu_recommended_extensions_content_description">Plus d’infos</string>
   <!--
     Extensions management fragment
 
@@ -769,8 +763,6 @@
   <string name="preferences_search_engines">Moteurs de recherche</string>
   <!-- Settings item that adds the Firefox search widget to the device's home screen (tapping it opens the confirmation dialogue) -->
   <string name="preferences_search_widget_in_home_screen">Ajouter le widget de recherche sur l’écran d’accueil</string>
-  <!-- Settings item to add a search widget on the device's homescreen. -->
-  <string name="preferences_add_search_widget_from_settings">Widget sur l’écran d’accueil</string>
   <!-- Preference for settings related to Search engines suggestions -->
   <string name="preferences_search_engines_suggestions">Suggestions des moteurs de recherche</string>
   <!-- Preference Category for settings related to Search address bar -->
@@ -1057,6 +1049,8 @@
   <string name="browser_menu_customize_homepage">Personnaliser la page d’accueil</string>
   <!-- Title for the customize home screen section with sponsored shortcuts. -->
   <string name="customize_toggle_contile">Raccourcis sponsorisés</string>
+  <!-- Label for the Customize Home preference toggle that shows or hides the Wrexham widget on the homepage. The widget shows matches and scores for the Wrexham AFC football club, which is a football club from Wrexham, Wales. “Wrexham AFC” is the club’s name. Use the name the club is known by in your language, if it has one: in Welsh, “CPD Wrecsam”. -->
+  <string name="customize_toggle_wrexham_widget">Widget Wrexham</string>
   <!--
     Wallpapers
 
@@ -1213,8 +1207,6 @@
   <string name="preferences_enable_sync_summary_sync_enabled">Vos données sont sauvegardées et accessibles sur vos appareils synchronisés.</string>
   <!-- Preference summary for the toggle that turns sync on or off for the device, shown when sync is off. It explains where synced data comes from. -->
   <string name="preferences_enable_sync_summary_sync_disabled_2">Utilisation des données enregistrées dans votre compte.</string>
-  <!-- Preference summary for the toggle that turns sync on or off for the device, shown when sync is off. It explains where synced data comes from. %1$s is the Firefox brand name. -->
-  <string name="preferences_enable_sync_summary_sync_disabled">Utilisation des données enregistrées dans votre compte %1$s.</string>
   <!-- Summary for the sync preference category. -->
   <string name="preferences_sync_category_summary">Gérer les données à synchroniser sur tous vos appareils connectés</string>
   <!-- Summary for the sync preference category, when user has disabled all synchronisation items. -->
@@ -4622,8 +4614,10 @@
   <!--
     Sports widget
 
-    Label shown on the sports widget scoreboard when a match is currently being played live.
+    Name of the football club shown in the Wrexham widget header, the Wrexham wallpapers section title and the title of shared match pages. Wrexham AFC is a football club from Wrexham, Wales. “Wrexham AFC” is the club’s name. Use the name the club is known by in your language, if it has one: in Welsh, “CPD Wrecsam”.
   -->
+  <string name="wrexham_afc_team_name">Wrexham AFC</string>
+  <!-- Label shown on the sports widget scoreboard when a match is currently being played live. -->
   <string name="wrex_widget_match_live">EN\u00a0DIRECT</string>
   <!-- Label shown on the sports widget match status badge when the start of a match has been delayed. -->
   <string name="wrex_widget_match_delayed">Retardé</string>
@@ -4696,8 +4690,6 @@
   <string name="wrex_widget_error_try_refreshing">Actualisez la page ou réessayez plus tard.</string>
   <!-- Sports widget error card title shown when the latest match results fail to load. -->
   <string name="wrex_widget_error_results_load_failed_title">Impossible d’afficher les résultats pour l’instant</string>
-  <!-- Content description (for accessibility, not displayed) for teams which have not yet been determined in the match schedule. -->
-  <string name="wrex_widget_team_to_be_determined">Équipe non encore déterminée</string>
   <!--
     Privacy notice homepage banner
 

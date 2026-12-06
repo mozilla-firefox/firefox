@@ -213,8 +213,6 @@
   <string name="resync_button_content_description">ធ្វើសមកាលកម្មឡើងវិញ</string>
   <!-- Browser menu button that opens the find in page menu -->
   <string name="browser_menu_find_in_page">ស្វែងរកនៅក្នុងទំព័រ</string>
-  <!-- Browser menu button that opens the translations dialog, which has options to translate the current browser page. -->
-  <string name="browser_menu_translations">បកប្រែទំព័រ</string>
   <!-- Browser menu button that saves the current tab to a collection -->
   <string name="browser_menu_save_to_collection_2">រក្សាទុកទៅក្នុងបណ្តុំ</string>
   <!-- Browser menu button that open a share menu to share the current site -->
@@ -253,8 +251,6 @@
   <string name="browser_menu_passwords">ពាក្យ​សម្ងាត់</string>
   <!-- Content description (not visible, for screen readers etc.) for the handle used to drag the main menu at the bottom of the screen. -->
   <string name="browser_close_main_menu_handlebar_content_description">បិទម៉ឺនុយ</string>
-  <!-- Content description (not visible, for screen readers etc.) for main menu navigation header. -->
-  <string name="browser_main_menu_content_description_navigation_header">ការ​រុករក</string>
   <!-- Content description (not visible, for screen readers etc.) for bottom sheet handlebar custom tab menu. -->
   <string name="browser_custom_tab_menu_handlebar_content_description">បិទសន្លឹកម៉ឺនុយផ្ទាំងផ្ទាល់ខ្លួន</string>
   <!-- Browser menu label that bookmarks the currently visited page -->
@@ -267,8 +263,6 @@
   <string name="browser_menu_translate_page_2">បកប្រែទំព័រ</string>
   <!-- Browser menu label for navigating to the summarization feature, which provides site summarization for the current visited page -->
   <string name="browser_menu_summarize_page">សង្ខេបទំព័រ</string>
-  <!-- Browser menu badge text for summarization feature -->
-  <string name="browser_menu_summarize_page_badge">ថ្មី</string>
   <!-- Browser menu label for navigating to the Web Compat Reporter feature, which provides users the ability to send bug reports for broken sites. -->
   <string name="browser_menu_webcompat_reporter_2">រាយការណ៍គេហទំព័រដែលខូច</string>
   <!-- Browser menu label that is displayed when the current page has been translated by the translation feature. -->
@@ -287,8 +281,6 @@
   <string name="browser_menu_default_banner_title">ធ្វើឱ្យ %1$s ជាបុរេជម្រើសរបស់អ្នក</string>
   <!-- Label text within the set as default banner -->
   <string name="browser_menu_default_banner_subtitle_2">លឿន ឯកជន និងបង្កើតឡើងសម្រាប់អ្នក។</string>
-  <!-- Content description (not visible, for screen readers etc.) for recommended extensions in main menu -->
-  <string name="browser_menu_recommended_extensions_content_description">ព័ត៌មានបន្ថែម</string>
   <!--
     Extensions management fragment
 

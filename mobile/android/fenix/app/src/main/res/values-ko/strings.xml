@@ -259,8 +259,6 @@
   <string name="resync_button_content_description">다시 동기화</string>
   <!-- Browser menu button that opens the find in page menu -->
   <string name="browser_menu_find_in_page">페이지에서 찾기</string>
-  <!-- Browser menu button that opens the translations dialog, which has options to translate the current browser page. -->
-  <string name="browser_menu_translations">페이지 번역</string>
   <!-- Browser menu button that saves the current tab to a collection -->
   <string name="browser_menu_save_to_collection_2">모음집에 저장</string>
   <!-- Browser menu button that open a share menu to share the current site -->
@@ -301,8 +299,10 @@
   <string name="browser_close_main_menu_handlebar_content_description">메뉴 닫기</string>
   <!-- Content description (not visible, used by screen readers, etc.) for the heading of the menu opened from the customize menu screen to preview pending changes. It is read before the menu items. The items are shown for preview only and do nothing when tapped. -->
   <string name="browser_menu_preview_heading_content_description">메뉴 미리보기. 여기서 항목을 활성화할 수 없습니다.</string>
-  <!-- Content description (not visible, for screen readers etc.) for main menu navigation header. -->
-  <string name="browser_main_menu_content_description_navigation_header">네비게이션</string>
+  <!-- Content description (not visible, for screen readers etc.) for the handle that can be dragged or double-tapped to close the custom menu preview panel. -->
+  <string name="browser_close_custom_menu_preview_handlebar_content_description">사용자 지정 메뉴 미리보기 닫기</string>
+  <!-- Content description (not visible, for screen readers etc.) for the handle that can be dragged or double-tapped to close the browser options panel. This options panel is displayed in simplified versions of the browser only (known as "custom tabs") and is equivalent to the main menu in the regular browser. -->
+  <string name="browser_custom_tab_menu_handlebar_content_description_2">브라우저 옵션 닫기</string>
   <!-- Content description (not visible, for screen readers etc.) for bottom sheet handlebar custom tab menu. -->
   <string name="browser_custom_tab_menu_handlebar_content_description">사용자 지정 탭 메뉴 시트 닫기</string>
   <!-- URL bar indicator shown on a cached version of the website, when the tab is reloading, but the content is not live yet -->
@@ -321,10 +321,6 @@
   <string name="browser_menu_translate_page_2">페이지 번역</string>
   <!-- Browser menu label for navigating to the summarization feature, which provides site summarization for the current visited page -->
   <string name="browser_menu_summarize_page">페이지 요약</string>
-  <!-- Browser menu badge text for summarization feature -->
-  <string name="browser_menu_summarize_page_badge">신규</string>
-  <!-- Browser menu badge text for new, highlighted feature -->
-  <string name="browser_menu_page_badge_text">신규</string>
   <!-- Browser menu label for navigating to the Web Compat Reporter feature, which provides users the ability to send bug reports for broken sites. -->
   <string name="browser_menu_webcompat_reporter_2">깨진 사이트 신고</string>
   <!-- Browser menu label for adding a tab to a tab group -->
@@ -355,8 +351,6 @@
   <string name="browser_menu_customize_banner_subtitle">순서를 변경하거나 사용하지 않는 것을 숨깁니다.</string>
   <!-- Label of the button in a banner within the menu to promote the customize menu feature. Tapping it opens the screen where the user can customize the menu. -->
   <string name="browser_menu_customize_banner_button">메뉴 사용자 지정</string>
-  <!-- Content description (not visible, for screen readers etc.) for recommended extensions in main menu -->
-  <string name="browser_menu_recommended_extensions_content_description">추가 정보</string>
   <!--
     Extensions management fragment
 
@@ -768,8 +762,6 @@
   <string name="preferences_search_engines">검색 엔진</string>
   <!-- Settings item that adds the Firefox search widget to the device's home screen (tapping it opens the confirmation dialogue) -->
   <string name="preferences_search_widget_in_home_screen">홈 화면에 검색 위젯 추가</string>
-  <!-- Settings item to add a search widget on the device's homescreen. -->
-  <string name="preferences_add_search_widget_from_settings">홈 화면 위젯</string>
   <!-- Preference for settings related to Search engines suggestions -->
   <string name="preferences_search_engines_suggestions">검색 엔진의 제안</string>
   <!-- Preference Category for settings related to Search address bar -->
@@ -1056,6 +1048,8 @@
   <string name="browser_menu_customize_homepage">홈페이지 사용자 지정</string>
   <!-- Title for the customize home screen section with sponsored shortcuts. -->
   <string name="customize_toggle_contile">스폰서 바로 가기</string>
+  <!-- Label for the Customize Home preference toggle that shows or hides the Wrexham widget on the homepage. The widget shows matches and scores for the Wrexham AFC football club, which is a football club from Wrexham, Wales. “Wrexham AFC” is the club’s name. Use the name the club is known by in your language, if it has one: in Welsh, “CPD Wrecsam”. -->
+  <string name="customize_toggle_wrexham_widget">Wrexham 위젯</string>
   <!--
     Wallpapers
 
@@ -1212,8 +1206,6 @@
   <string name="preferences_enable_sync_summary_sync_enabled">데이터가 백업되었고 동기화된 기기에서 사용할 수 있습니다.</string>
   <!-- Preference summary for the toggle that turns sync on or off for the device, shown when sync is off. It explains where synced data comes from. -->
   <string name="preferences_enable_sync_summary_sync_disabled_2">계정에 저장된 데이터를 사용합니다.</string>
-  <!-- Preference summary for the toggle that turns sync on or off for the device, shown when sync is off. It explains where synced data comes from. %1$s is the Firefox brand name. -->
-  <string name="preferences_enable_sync_summary_sync_disabled">%1$s 계정에 저장된 데이터를 사용합니다.</string>
   <!-- Summary for the sync preference category. -->
   <string name="preferences_sync_category_summary">연결된 모든 기기에서 동기화 할 항목 관리</string>
   <!-- Summary for the sync preference category, when user has disabled all synchronisation items. -->
@@ -4607,8 +4599,10 @@
   <!--
     Sports widget
 
-    Label shown on the sports widget scoreboard when a match is currently being played live.
+    Name of the football club shown in the Wrexham widget header, the Wrexham wallpapers section title and the title of shared match pages. Wrexham AFC is a football club from Wrexham, Wales. “Wrexham AFC” is the club’s name. Use the name the club is known by in your language, if it has one: in Welsh, “CPD Wrecsam”.
   -->
+  <string name="wrexham_afc_team_name">Wrexham AFC</string>
+  <!-- Label shown on the sports widget scoreboard when a match is currently being played live. -->
   <string name="wrex_widget_match_live">라이브</string>
   <!-- Label shown on the sports widget match status badge when the start of a match has been delayed. -->
   <string name="wrex_widget_match_delayed">지연됨</string>
@@ -4681,8 +4675,6 @@
   <string name="wrex_widget_error_try_refreshing">새로 고침하거나 나중에 다시 시도해 주세요.</string>
   <!-- Sports widget error card title shown when the latest match results fail to load. -->
   <string name="wrex_widget_error_results_load_failed_title">지금은 결과를 표시할 수 없습니다</string>
-  <!-- Content description (for accessibility, not displayed) for teams which have not yet been determined in the match schedule. -->
-  <string name="wrex_widget_team_to_be_determined">팀 결정</string>
   <!--
     Privacy notice homepage banner
 

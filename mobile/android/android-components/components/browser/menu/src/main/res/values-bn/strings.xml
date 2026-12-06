@@ -10,7 +10,7 @@
   <!-- Content description (not visible, for screen readers etc.): Description for the overflow menu button in the browser toolbar. -->
   <string name="mozac_browser_menu_button">মেনু</string>
   <!-- Content description (not visible, for screen readers etc.): Indicates the overflow menu has a highlight -->
-  <string name="mozac_browser_menu_highlighted">হাইলাইট করা হয়েছে</string>
+  <string name="mozac_browser_menu_highlighted">হাইলাইট করা</string>
   <!-- Label for extensions submenu section -->
   <string name="mozac_browser_menu_extensions">এক্সটেনশন</string>
   <!-- Label for extensions sub menu item for extensions manager -->

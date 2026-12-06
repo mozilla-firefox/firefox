@@ -243,8 +243,6 @@
   <string name="resync_button_content_description">Risincrunizà</string>
   <!-- Browser menu button that opens the find in page menu -->
   <string name="browser_menu_find_in_page">Circà in a pagina</string>
-  <!-- Browser menu button that opens the translations dialog, which has options to translate the current browser page. -->
-  <string name="browser_menu_translations">Traduce a pagina</string>
   <!-- Browser menu button that saves the current tab to a collection -->
   <string name="browser_menu_save_to_collection_2">Arregistrà in una cullezzione</string>
   <!-- Browser menu button that open a share menu to share the current site -->
@@ -283,8 +281,6 @@
   <string name="browser_menu_passwords">Parolle d’intesa</string>
   <!-- Content description (not visible, for screen readers etc.) for the handle used to drag the main menu at the bottom of the screen. -->
   <string name="browser_close_main_menu_handlebar_content_description">Chjode u listinu</string>
-  <!-- Content description (not visible, for screen readers etc.) for main menu navigation header. -->
-  <string name="browser_main_menu_content_description_navigation_header">Navigazione</string>
   <!-- Content description (not visible, for screen readers etc.) for bottom sheet handlebar custom tab menu. -->
   <string name="browser_custom_tab_menu_handlebar_content_description">Chjode u pannellu di u listinu di l’unghjette persunalizate</string>
   <!-- URL bar indicator shown on a cached version of the website, when the tab is reloading, but the content is not live yet -->
@@ -303,10 +299,6 @@
   <string name="browser_menu_translate_page_2">Traduce a pagina</string>
   <!-- Browser menu label for navigating to the summarization feature, which provides site summarization for the current visited page -->
   <string name="browser_menu_summarize_page">Riassume a pagina</string>
-  <!-- Browser menu badge text for summarization feature -->
-  <string name="browser_menu_summarize_page_badge">Novu</string>
-  <!-- Browser menu badge text for new, highlighted feature -->
-  <string name="browser_menu_page_badge_text">Novu</string>
   <!-- Browser menu label for navigating to the Web Compat Reporter feature, which provides users the ability to send bug reports for broken sites. -->
   <string name="browser_menu_webcompat_reporter_2">Signalà prublemi cù stu situ</string>
   <!-- Browser menu label for adding a tab to a tab group -->
@@ -329,8 +321,6 @@
   <string name="browser_menu_default_banner_title">Definisce %1$s cum’è navigatore predefinitu</string>
   <!-- Label text within the set as default banner -->
   <string name="browser_menu_default_banner_subtitle_2">Rapidu, cunfidenziale è cuncepitu per voi.</string>
-  <!-- Content description (not visible, for screen readers etc.) for recommended extensions in main menu -->
-  <string name="browser_menu_recommended_extensions_content_description">Sapene di più</string>
   <!--
     Extensions management fragment
 
@@ -739,8 +729,6 @@
   <string name="preferences_search_engines">Mutori di ricerca</string>
   <!-- Settings item that adds the Firefox search widget to the device's home screen (tapping it opens the confirmation dialogue) -->
   <string name="preferences_search_widget_in_home_screen">Aghjunghje u widget di ricerca nant’à u screnu d’accolta</string>
-  <!-- Settings item to add a search widget on the device's homescreen. -->
-  <string name="preferences_add_search_widget_from_settings">Widget nant’à u screnu d’accolta</string>
   <!-- Preference for settings related to Search engines suggestions -->
   <string name="preferences_search_engines_suggestions">Suggestioni di i mutori di ricerca</string>
   <!-- Preference Category for settings related to Search address bar -->
@@ -1171,8 +1159,6 @@
   <string name="preferences_enable_sync_title">Sincrunizà st’apparechju</string>
   <!-- Preference summary for the toggle that turns sync on or off for the device, shown when sync is on. -->
   <string name="preferences_enable_sync_summary_sync_enabled">I vostri dati sò arregistrati è dispunibule nant’à l’apparechji sincrunizati.</string>
-  <!-- Preference summary for the toggle that turns sync on or off for the device, shown when sync is off. It explains where synced data comes from. %1$s is the Firefox brand name. -->
-  <string name="preferences_enable_sync_summary_sync_disabled">Impiegu di i dati arregistrati in u vostru contu %1$s.</string>
   <!-- Summary for the sync preference category. -->
   <string name="preferences_sync_category_summary">Amministrà i dati à sincrunizà nant’à tutti i vostri apparechji cunnessi</string>
   <!-- Summary for the sync preference category, when user has disabled all synchronisation items. -->
@@ -4506,11 +4492,7 @@
   <string name="terms_of_use_prompt_body_line_two_alternative" tools:ignore="UnusedResources">Pudete sapene di più %1$s.</string>
   <!-- Link text for terms_of_use_prompt_body_line_two_alternative that links to a site with more information about the Terms of Use -->
   <string name="terms_of_use_prompt_body_line_two_alternative_link" tools:ignore="UnusedResources">quì</string>
-  <!--
-    Sports widget
-
-    Label shown on the sports widget scoreboard when a match is currently being played live.
-  -->
+  <!-- Label shown on the sports widget scoreboard when a match is currently being played live. -->
   <string name="wrex_widget_match_live">IN VIVU</string>
   <!-- Label shown on the sports widget match status badge when the start of a match has been delayed. -->
   <string name="wrex_widget_match_delayed">Ritardatu</string>
@@ -4577,8 +4559,6 @@
   <string name="wrex_widget_error_try_refreshing">Pruvate d’attualizà a pagina o verificate un’altra volta.</string>
   <!-- Sports widget error card title shown when the latest match results fail to load. -->
   <string name="wrex_widget_error_results_load_failed_title">Ùn si pò micca affissà avà i risultati</string>
-  <!-- Content description (for accessibility, not displayed) for teams which have not yet been determined in the match schedule. -->
-  <string name="wrex_widget_team_to_be_determined">Squadra à determinà</string>
   <!--
     Privacy notice homepage banner
 

@@ -116,8 +116,6 @@
   <string name="browser_toolbar_cached_page_indicator">No kešatmiņas</string>
   <!-- Message shown when a cached website has finished reloading and the tab is now showing the live version of the page -->
   <string name="browser_toolbar_live_page_toast">Lapas pašreizējā versija</string>
-  <!-- Browser menu badge text for new, highlighted feature -->
-  <string name="browser_menu_page_badge_text">Jaunums</string>
   <!-- Browser menu label for adding a tab to a tab group -->
   <string name="browser_menu_add_to_tab_group">Pievienot kopai</string>
   <!-- Browser menu label for moving a tab to a tab group -->
@@ -354,8 +352,6 @@
   <string name="preferences_enable_sync_summary_sync_enabled">Dati ir dublēti un pieejami vienādotajās ierīcēs.</string>
   <!-- Preference summary for the toggle that turns sync on or off for the device, shown when sync is off. It explains where synced data comes from. -->
   <string name="preferences_enable_sync_summary_sync_disabled_2">Izmanto kontā saglabātos datus.</string>
-  <!-- Preference summary for the toggle that turns sync on or off for the device, shown when sync is off. It explains where synced data comes from. %1$s is the Firefox brand name. -->
-  <string name="preferences_enable_sync_summary_sync_disabled">Izmanto kontā %1$s saglabātos datus.</string>
   <!-- Summary for the sync preference category. -->
   <string name="preferences_sync_category_summary">Pārvaldīt, kas tiek vienādots visās savienotājās ierīcēs</string>
   <!-- Summary for the sync preference category, when user has disabled all synchronisation items. -->
@@ -981,11 +977,7 @@
   <string name="settings_search_recent_searches_section_header">Neseni meklēšanas iznākumi</string>
   <!-- Content Description for the button to open Settings Search (to search through settings). -->
   <string name="settings_search_button_content_description">Iestatījumu meklēšanas poga</string>
-  <!--
-    Sports widget
-
-    Label shown on the sports widget scoreboard when a match is currently being played live.
-  -->
+  <!-- Label shown on the sports widget scoreboard when a match is currently being played live. -->
   <string name="wrex_widget_match_live">TIEŠRAIDE</string>
   <!-- Label shown on the sports widget match status badge when the start of a match has been delayed. -->
   <string name="wrex_widget_match_delayed">Kavējas</string>
@@ -1058,8 +1050,6 @@
   <string name="wrex_widget_error_try_refreshing">Jāmēģina atsvaidzināt vai vēlāk jāieskatās atkal.</string>
   <!-- Sports widget error card title shown when the latest match results fail to load. -->
   <string name="wrex_widget_error_results_load_failed_title">Šobrīd nevar parādīt iznākumu</string>
-  <!-- Content description (for accessibility, not displayed) for teams which have not yet been determined in the match schedule. -->
-  <string name="wrex_widget_team_to_be_determined">Komanda vēl tiks noteikta</string>
   <!--
     Collections migration homepage card
 

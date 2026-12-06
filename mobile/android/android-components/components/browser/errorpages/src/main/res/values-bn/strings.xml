@@ -165,6 +165,8 @@
   <string name="mozac_browser_errorpages_httpsonly_title">সুরক্ষিত সাইট উপলব্ধ নয়</string>
   <!-- The text of the error page for websites that do not support HTTPS when HTTPS-Only is turned on. %1$s will be replaced with the URL of the website. -->
   <string name="mozac_browser_errorpages_httpsonly_message"><![CDATA[আপনি উন্নত নিরাপত্তার জন্য HTTPS-Only Mode চালু করেছেন, এবং <em>%1$s</em> এর কোনো HTTPS সংস্করণ উপলব্ধ নেই।]]></string>
+  <!-- Button on error page for websites that do not support HTTPS when HTTPS-Only is turned on. Clicking the button allows the user to nevertheless load the website using HTTP. -->
+  <string name="mozac_browser_errorpages_httpsonly_button">HTTP সাইটে চালিয়ে যান</string>
   <!-- Button on error page for websites that do not support HTTPS when HTTPS-Only is turned on.  Clicking the button allows the user to go back. -->
   <string name="mozac_browser_errorpages_httpsonly_back">ফিরে যান (সুপারিশকৃত)</string>
 </resources>

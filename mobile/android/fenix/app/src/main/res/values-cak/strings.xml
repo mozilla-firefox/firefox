@@ -217,8 +217,6 @@
   <string name="resync_button_content_description">Tixim chik</string>
   <!-- Browser menu button that opens the find in page menu -->
   <string name="browser_menu_find_in_page">Tikanöx pa ruxaq</string>
-  <!-- Browser menu button that opens the translations dialog, which has options to translate the current browser page. -->
-  <string name="browser_menu_translations">Titzalq\'omïx ruxaq</string>
   <!-- Browser menu button that saves the current tab to a collection -->
   <string name="browser_menu_save_to_collection_2">Tiyak pa mol</string>
   <!-- Browser menu button that open a share menu to share the current site -->
@@ -257,8 +255,6 @@
   <string name="browser_menu_passwords">Ewan taq tzij</string>
   <!-- Content description (not visible, for screen readers etc.) for the handle used to drag the main menu at the bottom of the screen. -->
   <string name="browser_close_main_menu_handlebar_content_description">Titz\'apïx k\'utsamaj</string>
-  <!-- Content description (not visible, for screen readers etc.) for main menu navigation header. -->
-  <string name="browser_main_menu_content_description_navigation_header">Okem pa k\'amaya\'l</string>
   <!-- Content description (not visible, for screen readers etc.) for bottom sheet handlebar custom tab menu. -->
   <string name="browser_custom_tab_menu_handlebar_content_description">Titz\'apïx ri ruxaq rucholsamajib\'al ichinan ruwi\'</string>
   <!-- Browser menu label that bookmarks the currently visited page -->
@@ -273,8 +269,6 @@
   <string name="browser_menu_translate_page_2">Titzalq\'omïx ruxaq</string>
   <!-- Browser menu label for navigating to the summarization feature, which provides site summarization for the current visited page -->
   <string name="browser_menu_summarize_page">Tich\'utinisäx ruxaq</string>
-  <!-- Browser menu badge text for summarization feature -->
-  <string name="browser_menu_summarize_page_badge">K\'ak\'a\'</string>
   <!-- Browser menu label for navigating to the Web Compat Reporter feature, which provides users the ability to send bug reports for broken sites. -->
   <string name="browser_menu_webcompat_reporter_2">Tiya\' rutzijol jun ruxaq man nisamäj ta</string>
   <!-- Browser menu label that is displayed when the current page has been translated by the translation feature. -->
@@ -293,8 +287,6 @@
   <string name="browser_menu_default_banner_title">Taya\' %1$s achi\'el ri k\'o wi</string>
   <!-- Label text within the set as default banner -->
   <string name="browser_menu_default_banner_subtitle_2">Aninäq, ichinan chuqa\' b\'anon awuma.</string>
-  <!-- Content description (not visible, for screen readers etc.) for recommended extensions in main menu -->
-  <string name="browser_menu_recommended_extensions_content_description">Ch\'aqa\' etamab\'äl</string>
   <!--
     Extensions management fragment
 
@@ -681,8 +673,6 @@
   <string name="preferences_search">Tikanöx</string>
   <!-- Preference for settings related to Search engines -->
   <string name="preferences_search_engines">Ttaq kanob\'äl</string>
-  <!-- Settings item to add a search widget on the device's homescreen. -->
-  <string name="preferences_add_search_widget_from_settings">Ruwidget rutikirib\'al wachaj</string>
   <!-- Preference for settings related to Search engines suggestions -->
   <string name="preferences_search_engines_suggestions">Chilab\'en taq kanob\'äl</string>
   <!-- Preference Category for settings related to Search address bar -->

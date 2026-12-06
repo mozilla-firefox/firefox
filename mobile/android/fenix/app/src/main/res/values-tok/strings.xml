@@ -166,8 +166,6 @@
   <string name="resync_button_content_description">o sama sin e ilo</string>
   <!-- Browser menu button that opens the find in page menu -->
   <string name="browser_menu_find_in_page">o alasa lon lipu</string>
-  <!-- Browser menu button that opens the translations dialog, which has options to translate the current browser page. -->
-  <string name="browser_menu_translations">o ante e toki lipu</string>
   <!-- Browser menu button that saves the current tab to a collection -->
   <string name="browser_menu_save_to_collection_2">o pana tawa kulupu poki</string>
   <!-- Browser menu button that open a share menu to share the current site -->

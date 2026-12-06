@@ -231,8 +231,6 @@
   <string name="resync_button_content_description">Аз нав ҳамоҳанг кардан</string>
   <!-- Browser menu button that opens the find in page menu -->
   <string name="browser_menu_find_in_page">Ҷустуҷӯ дар саҳифа</string>
-  <!-- Browser menu button that opens the translations dialog, which has options to translate the current browser page. -->
-  <string name="browser_menu_translations">Тарҷума кардани саҳифа</string>
   <!-- Browser menu button that saves the current tab to a collection -->
   <string name="browser_menu_save_to_collection_2">Нигоҳ доштан дар маҷмуа</string>
   <!-- Browser menu button that open a share menu to share the current site -->
@@ -271,8 +269,6 @@
   <string name="browser_menu_passwords">Ниҳонвожаҳо</string>
   <!-- Content description (not visible, for screen readers etc.) for the handle used to drag the main menu at the bottom of the screen. -->
   <string name="browser_close_main_menu_handlebar_content_description">Пӯшидани меню</string>
-  <!-- Content description (not visible, for screen readers etc.) for main menu navigation header. -->
-  <string name="browser_main_menu_content_description_navigation_header">Паймоиш</string>
   <!-- Content description (not visible, for screen readers etc.) for bottom sheet handlebar custom tab menu. -->
   <string name="browser_custom_tab_menu_handlebar_content_description">Варақи менюи варақаи фармоиширо мепӯшад</string>
   <!-- URL bar indicator shown on a cached version of the website, when the tab is reloading, but the content is not live yet -->
@@ -291,10 +287,6 @@
   <string name="browser_menu_translate_page_2">Тарҷума кардани саҳифа</string>
   <!-- Browser menu label for navigating to the summarization feature, which provides site summarization for the current visited page -->
   <string name="browser_menu_summarize_page">Баровардани хулоса дар бораи ин саҳифа</string>
-  <!-- Browser menu badge text for summarization feature -->
-  <string name="browser_menu_summarize_page_badge">Нав</string>
-  <!-- Browser menu badge text for new, highlighted feature -->
-  <string name="browser_menu_page_badge_text">Нав</string>
   <!-- Browser menu label for navigating to the Web Compat Reporter feature, which provides users the ability to send bug reports for broken sites. -->
   <string name="browser_menu_webcompat_reporter_2">Гузориш дар бораи сомонаи вайроншуда</string>
   <!-- Browser menu label for adding a tab to a tab group -->
@@ -315,8 +307,6 @@
   <string name="browser_menu_default_banner_title">Аз «%1$s» ба таври пешфарз истифода баред</string>
   <!-- Label text within the set as default banner -->
   <string name="browser_menu_default_banner_subtitle_2">Зудкор, хусусӣ ва барои шумо сохта шудааст.</string>
-  <!-- Content description (not visible, for screen readers etc.) for recommended extensions in main menu -->
-  <string name="browser_menu_recommended_extensions_content_description">Маълумоти бештар</string>
   <!--
     Extensions management fragment
 
@@ -709,8 +699,6 @@
   <string name="preferences_search">Ҷустуҷӯ</string>
   <!-- Preference for settings related to Search engines -->
   <string name="preferences_search_engines">Низомҳои ҷустуҷӯӣ</string>
-  <!-- Settings item to add a search widget on the device's homescreen. -->
-  <string name="preferences_add_search_widget_from_settings">Виҷети экрани асосӣ</string>
   <!-- Preference for settings related to Search engines suggestions -->
   <string name="preferences_search_engines_suggestions">Пешниҳодҳо аз низомҳои ҷустуҷӯӣ</string>
   <!-- Preference Category for settings related to Search address bar -->
@@ -4496,8 +4484,6 @@
   <string name="wrex_widget_error_connection_offline_title">Чунин ба назар мерасад, ки шумо дар реҷаи офлайн ҳастед</string>
   <!-- Sports widget error card description shown when the user is offline. -->
   <string name="wrex_widget_error_connection_offline_description">Пайвасти интернети худро санҷед ва аз нав кӯшиш намоед.</string>
-  <!-- Content description (for accessibility, not displayed) for teams which have not yet been determined in the match schedule. -->
-  <string name="wrex_widget_team_to_be_determined">Дастае, ки баъдтар муайян карда мешавад</string>
   <!--
     Privacy notice homepage banner
 
