@@ -7,12 +7,11 @@
 
 #include "mozilla/RefPtr.h"
 #include "mozilla/TimeStamp.h"
+#include "mozilla/dom/WorkletGlobalScope.h"
 #include "nsRFPService.h"
 #include "nsWrapperCache.h"
 
 namespace mozilla::dom {
-
-class WorkletGlobalScope;
 
 // https://w3c.github.io/hr-time/#sec-workletperformance
 // now() is called from AudioWorkletProcessor.process() on the real-time audio
