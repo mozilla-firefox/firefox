@@ -2112,6 +2112,17 @@ ScriptLoadRequest* ScriptLoader::LookupPreloadRequest(
   }
 #endif
 
+  const bool canTrustPreloadIntegrity =
+      aSRIMetadata.CanTrustBeDelegatedTo(request->mIntegrity);
+
+  // Don't cancel link preload requests, we want to deliver onload according
+  // the result of the load, cancellation would unexpectedly lead to error
+  // notification. Leave them registered as preloads.
+  if (request->GetScriptLoadContext()->IsLinkPreloadScript() &&
+      !canTrustPreloadIntegrity) {
+    return nullptr;
+  }
+
   // Found preloaded request. Note that a script-inserted script can steal a
   // preload!
   request->GetScriptLoadContext()->SetIsLoadRequest(aElement);
@@ -2159,13 +2170,8 @@ ScriptLoadRequest* ScriptLoader::LookupPreloadRequest(
     return nullptr;
   }
 
-  if (!aSRIMetadata.CanTrustBeDelegatedTo(request->mIntegrity)) {
-    // Don't cancel link preload requests, we want to deliver onload according
-    // the result of the load, cancellation would unexpectedly lead to error
-    // notification.
-    if (!request->GetScriptLoadContext()->IsLinkPreloadScript()) {
-      request->Cancel();
-    }
+  if (!canTrustPreloadIntegrity) {
+    request->Cancel();
     return nullptr;
   }
 
