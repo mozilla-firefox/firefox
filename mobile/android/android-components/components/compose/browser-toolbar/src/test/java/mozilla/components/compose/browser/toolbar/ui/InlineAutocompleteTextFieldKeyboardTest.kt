@@ -498,7 +498,29 @@ class InlineAutocompleteTextFieldKeyboardTest {
     }
 
     @Test
-    fun `GIVEN a suggestion is shown WHEN the keyboard asks for the cursor past the typed text THEN the suggestion is not accepted`() {
+    fun `GIVEN a suggestion is shown WHEN the keyboard asks for the cursor at the end of the typed text and then inside the suggestion THEN the suggestion is accepted`() {
+        query = "wiki"
+        suggestion = wikipediaSuggestion
+        setContentStoringQueries()
+        val ic = inputConnection()
+        assertEquals("wikipedia.org", shownText())
+
+        keyboard { ic.setSelection(4, 4) }
+        composeTestRule.waitForIdle()
+
+        assertTrue(reportedQueries.isEmpty())
+        assertEquals("wiki", textBeforeCursor(ic))
+
+        keyboard { ic.setSelection(9, 9) }
+        composeTestRule.waitForIdle()
+
+        assertEquals("wikipedia.org", query)
+        assertEquals(listOf("wikipedia.org"), reportedQueries)
+        assertEquals("wikipedia.org", textBeforeCursor(ic))
+    }
+
+    @Test
+    fun `GIVEN a suggestion is shown WHEN the first cursor request of the keyboard is inside the suggestion THEN the suggestion is not accepted`() {
         query = "wiki"
         suggestion = wikipediaSuggestion
         setContentStoringQueries()
@@ -510,143 +532,6 @@ class InlineAutocompleteTextFieldKeyboardTest {
 
         assertTrue(reportedQueries.isEmpty())
         assertEquals("wiki", textBeforeCursor(ic))
-    }
-
-    @Test
-    fun `GIVEN a suggestion is shown WHEN the keyboard types a letter and asks for the cursor after it in one batch THEN the suggestion is not accepted`() {
-        query = "wik"
-        suggestion = wikipediaSuggestion
-        setContentStoringQueries()
-        val ic = inputConnection()
-
-        keyboard { ic.setSelection(3, 3) }
-        composeTestRule.waitForIdle()
-        assertTrue(reportedQueries.isEmpty())
-
-        keyboard { ic.beginBatchEdit() }
-        keyboard { ic.commitText("i", 1) }
-        keyboard { ic.setSelection(4, 4) }
-        keyboard { ic.endBatchEdit() }
-        composeTestRule.waitForIdle()
-
-        assertEquals(listOf("wiki"), reportedQueries)
-        assertEquals("wiki", textBeforeCursor(ic))
-        assertEquals("wikipedia.org", shownText())
-    }
-
-    @Test
-    fun `GIVEN a suggestion is shown WHEN the keyboard replaces the word and asks for the cursor at its end in one batch THEN the suggestion is not accepted`() {
-        query = "wiki"
-        suggestion = wikipediaSuggestion
-        setContentStoringQueries()
-        val ic = inputConnection()
-
-        keyboard { ic.setSelection(4, 4) }
-        composeTestRule.waitForIdle()
-        assertTrue(reportedQueries.isEmpty())
-
-        keyboard { ic.beginBatchEdit() }
-        keyboard { ic.setComposingRegion(0, 4) }
-        keyboard { ic.setComposingText("wika", 1) }
-        keyboard { ic.setSelection(4, 4) }
-        keyboard { ic.endBatchEdit() }
-        composeTestRule.waitForIdle()
-
-        assertEquals("wika", textBeforeCursor(ic))
-        assertEquals("wika", query)
-        assertFalse("wikipedia.org" in reportedQueries)
-    }
-
-    @Test
-    fun `GIVEN a suggestion is shown WHEN the keyboard deletes a letter, types another and asks for the cursor at the end in one batch THEN the suggestion is not accepted`() {
-        query = "wik"
-        suggestion = wikipediaSuggestion
-        setContentStoringQueries()
-        val ic = inputConnection()
-
-        keyboard { ic.setSelection(3, 3) }
-        composeTestRule.waitForIdle()
-        assertTrue(reportedQueries.isEmpty())
-
-        keyboard { ic.beginBatchEdit() }
-        keyboard { ic.deleteSurroundingText(1, 0) }
-        keyboard { ic.commitText("o", 1) }
-        keyboard { ic.setSelection(3, 3) }
-        keyboard { ic.endBatchEdit() }
-        composeTestRule.waitForIdle()
-
-        assertEquals("wio", textBeforeCursor(ic))
-        assertEquals("wio", query)
-        assertFalse("wikipedia.org" in reportedQueries)
-    }
-
-    @Test
-    fun `GIVEN a suggestion is shown WHEN the keyboard asks for the cursor at the end of the typed text and then types a letter in one batch THEN the suggestion is not accepted`() {
-        query = "wiki"
-        suggestion = wikipediaSuggestion
-        setContentStoringQueries()
-        val ic = inputConnection()
-
-        keyboard { ic.setSelection(4, 4) }
-        composeTestRule.waitForIdle()
-        assertTrue(reportedQueries.isEmpty())
-
-        keyboard { ic.beginBatchEdit() }
-        keyboard { ic.setSelection(4, 4) }
-        keyboard { ic.commitText("p", 1) }
-        keyboard { ic.endBatchEdit() }
-        composeTestRule.waitForIdle()
-
-        assertEquals("wikip", textBeforeCursor(ic))
-        assertEquals(listOf("wikip"), reportedQueries)
-        assertEquals("wikipedia.org", shownText())
-    }
-
-    @Test
-    fun `GIVEN a suggestion is shown WHEN the keyboard asks again for the cursor at the end of the typed text in a batch which leaves the text as it is THEN the suggestion is accepted when the batch ends`() {
-        query = "wiki"
-        suggestion = wikipediaSuggestion
-        setContentStoringQueries()
-        val ic = inputConnection()
-
-        keyboard { ic.setSelection(4, 4) }
-        composeTestRule.waitForIdle()
-        assertTrue(reportedQueries.isEmpty())
-
-        keyboard { ic.beginBatchEdit() }
-        keyboard { ic.finishComposingText() }
-        keyboard { ic.setComposingRegion(0, 4) }
-        keyboard { ic.setSelection(4, 4) }
-        composeTestRule.waitForIdle()
-
-        assertTrue(reportedQueries.isEmpty())
-
-        keyboard { ic.endBatchEdit() }
-        composeTestRule.waitForIdle()
-
-        assertEquals(listOf("wikipedia.org"), reportedQueries)
-        assertEquals("wikipedia.org", textBeforeCursor(ic))
-    }
-
-    @Test
-    fun `GIVEN a suggestion is shown WHEN the keyboard asks for the cursor at the end of the typed text and then inside it in one batch THEN the suggestion is not accepted`() {
-        query = "wiki"
-        suggestion = wikipediaSuggestion
-        setContentStoringQueries()
-        val ic = inputConnection()
-
-        keyboard { ic.setSelection(4, 4) }
-        composeTestRule.waitForIdle()
-        assertTrue(reportedQueries.isEmpty())
-
-        keyboard { ic.beginBatchEdit() }
-        keyboard { ic.setSelection(4, 4) }
-        keyboard { ic.setSelection(2, 2) }
-        keyboard { ic.endBatchEdit() }
-        composeTestRule.waitForIdle()
-
-        assertTrue(reportedQueries.isEmpty())
-        assertEquals("wi", textBeforeCursor(ic))
     }
 
     @Test

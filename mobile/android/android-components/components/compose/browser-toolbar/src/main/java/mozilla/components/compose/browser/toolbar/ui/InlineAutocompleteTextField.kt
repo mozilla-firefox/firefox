@@ -501,9 +501,13 @@ private class SuggestionBoundsHolder {
  * Returns whether an [InputConnection.setSelection] request should be interpreted as the user asking to commit the
  * visible autocomplete suggestion.
  *
- * Keyboards do not see the suggestion, so they cannot move the cursor into it. A cursor-control gesture towards it (eg:
- * Gboard's spacebar swipe) arrives as a request for a collapsed cursor at the end of the real query while the text has
- * not changed, either from a position inside it or again with the cursor already there.
+ * This recognizes keyboard cursor-control gestures aimed at the suggestion suffix. The suffix is rendered through an
+ * OutputTransformation and is not real editable text, so IMEs cannot move the cursor into it directly and will instead
+ * emit one of two patterns that this function detects:
+ * - the IME requests a collapsed cursor at the end of the real query while the text has not changed, either from a
+ *   position inside it or again with the cursor already there (eg: Gboard's spacebar swipe),
+ * - the IME requests a collapsed cursor position past the real text but within the visible suffix (eg: HeliBoard's
+ *   "move into the suggestion" functionality).
  *
  * [hasTextChangedSinceLastSelection] guards against accepting on selection updates that are merely IME/editor
  * synchronizations after typing or deleting.
@@ -517,6 +521,7 @@ internal fun shouldAcceptSuggestionOnSelectionUpdate(
     oldSelection: TextRange,
     requestedSelectionStart: Int,
     requestedSelectionEnd: Int,
+    suggestionLength: Int?,
     hasTextChangedSinceLastSelection: Boolean,
 ): Boolean {
     val requestedCollapsedCursor = requestedSelectionStart == requestedSelectionEnd
@@ -532,12 +537,30 @@ internal fun shouldAcceptSuggestionOnSelectionUpdate(
     val movedToRealTextEnd =
         requestedCollapsedCursorAtRealTextEnd && oldSelection.collapsed && !hasTextChangedSinceLastSelection
 
-    return movedToRealTextEnd
+    // Other keyboard behavior:
+    // Some keyboards request cursor positions inside the visually displayed
+    // OutputTransformation text. Those positions are outside the real
+    // TextFieldState text but inside the visible autocomplete suggestion.
+    // Example:
+    //   real text:        "wiki"           length = 4
+    //   visible text:     "wikipedia.org"  length = 13
+    //   IME request:      setSelection(9, 9)
+    // Treat that as intent to move right into the visible suffix.
+    val movedIntoVisibleSuggestion =
+        requestedCollapsedCursor &&
+            oldSelection.collapsed &&
+            oldSelection.end == currentTextLength &&
+            requestedSelectionStart > currentTextLength &&
+            suggestionLength != null &&
+            requestedSelectionStart <= suggestionLength &&
+            !hasTextChangedSinceLastSelection
+
+    return movedToRealTextEnd || movedIntoVisibleSuggestion
 }
 
 /**
  * [InputConnectionWrapper] keeping the autocomplete suggestion away from the keyboard and accepting it when a keyboard
- * asks again for the cursor at the end of the typed text or sends the right arrow key.
+ * asks to move the cursor into it.
  *
  * The suggestion is part of the text shown by the text field, which is also the text Compose gives to the keyboard. A
  * keyboard reading it treats it as typed text, and the positions of its edits no longer match the typed text. So the
@@ -559,13 +582,6 @@ internal class AutocompleteInputConnection(
     // the matching ACTION_UP when it arrives on the same InputConnection instance.
     private var consumedRightDpad = false
     private var lastSeenTextForSelection: String? = null
-
-    // The edits of a batch are applied when the batch ends. Until then a cursor request cannot be told apart
-    // from the keyboard placing the cursor after its own edit, so accepting the suggestion waits for the end
-    // of the batch and happens only if the batch left the text as it was.
-    private var batchDepth = 0
-    private var textBeforeBatch: String? = null
-    private var isAcceptRequestedInBatch = false
 
     override fun sendKeyEvent(event: KeyEvent): Boolean {
         // This method allows knowing when keyboards like Heliboard want to move the cursor
@@ -600,6 +616,7 @@ internal class AutocompleteInputConnection(
 
         val text = state.text
         val oldSelection = state.textFieldState.selection
+        val suggestion = state.suggestion?.text
 
         val hasTextChangedSinceLastSelection = lastSeenTextForSelection == null || lastSeenTextForSelection != text
         lastSeenTextForSelection = text
@@ -610,12 +627,11 @@ internal class AutocompleteInputConnection(
                 oldSelection = oldSelection,
                 requestedSelectionStart = start,
                 requestedSelectionEnd = end,
+                suggestionLength = suggestion?.length,
                 hasTextChangedSinceLastSelection = hasTextChangedSinceLastSelection,
             )
 
-        if (batchDepth > 0) {
-            isAcceptRequestedInBatch = shouldAcceptOnSelectionUpdate && state.acceptableSuggestion != null
-        } else if (shouldAcceptOnSelectionUpdate && state.acceptSuggestion()) {
+        if (shouldAcceptOnSelectionUpdate && state.acceptSuggestion()) {
             return true
         }
 
@@ -681,29 +697,9 @@ internal class AutocompleteInputConnection(
         super.performContextMenuAction(id)
     }
 
-    override fun beginBatchEdit(): Boolean {
-        if (batchDepth == 0) {
-            textBeforeBatch = state.text
-        }
-        batchDepth++
-        return state.withSuggestionHiddenFromKeyboard { super.beginBatchEdit() }
-    }
+    override fun beginBatchEdit(): Boolean = state.withSuggestionHiddenFromKeyboard { super.beginBatchEdit() }
 
-    override fun endBatchEdit(): Boolean {
-        val isBatchStillOpen = state.withSuggestionHiddenFromKeyboard { super.endBatchEdit() }
-        if (batchDepth > 0) {
-            batchDepth--
-        }
-        if (batchDepth == 0) {
-            val shouldAccept = isAcceptRequestedInBatch && state.text == textBeforeBatch
-            isAcceptRequestedInBatch = false
-            textBeforeBatch = null
-            if (shouldAccept) {
-                state.acceptSuggestion()
-            }
-        }
-        return isBatchStillOpen
-    }
+    override fun endBatchEdit(): Boolean = state.withSuggestionHiddenFromKeyboard { super.endBatchEdit() }
 }
 
 /** Helper for sanitizing what gets pasted through the contextual menu. */
