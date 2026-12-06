@@ -424,7 +424,7 @@ nsresult CharacterData::BindToTree(BindContext& aContext, nsINode& aParent) {
 
   // Ensure we only do these once, in the case we move the shadow host around.
   if (aContext.SubtreeRootChanges()) {
-    HandleShadowDOMRelatedInsertionSteps(hadParent);
+    HandleShadowDOMRelatedInsertionSteps(hadParent, aContext.IsMove());
   }
 
   MOZ_ASSERT(OwnerDoc() == aParent.OwnerDoc(), "Bound to wrong document");

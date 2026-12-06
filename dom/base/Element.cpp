@@ -55,6 +55,7 @@
 #include "mozilla/RefPtr.h"
 #include "mozilla/ReflowOutput.h"
 #include "mozilla/RelativeTo.h"
+#include "mozilla/RestyleManager.h"
 #include "mozilla/ScrollContainerFrame.h"
 #include "mozilla/ScrollState.h"
 #include "mozilla/ScrollTypes.h"
@@ -3101,7 +3102,7 @@ nsresult Element::BindToTree(BindContext& aContext, nsINode& aParent) {
     if (HasID()) {
       AddToIdTable(DoGetID());
     }
-    HandleShadowDOMRelatedInsertionSteps(hadParent);
+    HandleShadowDOMRelatedInsertionSteps(hadParent, aContext.IsMove());
   }
 
   // https://html.spec.whatwg.org/#dom-trees
@@ -6188,6 +6189,14 @@ void Element::GetCustomInterface(nsGetterAddRefs<T> aResult) {
 
 void Element::SetSavedScrollState(UniquePtr<ScrollState> aState) {
   ExtendedDOMSlots()->mSavedScrollState = std::move(aState);
+}
+
+void Element::ClearServoDataIfParentIsUnstyled(
+    const Element* aFlattenedTreeParent) {
+  if (!aFlattenedTreeParent || !aFlattenedTreeParent->HasServoData() ||
+      Servo_Element_IsDisplayNone(aFlattenedTreeParent)) {
+    RestyleManager::ClearServoDataFromSubtree(this);
+  }
 }
 
 void Element::ClearServoData(Document* aDoc) {
