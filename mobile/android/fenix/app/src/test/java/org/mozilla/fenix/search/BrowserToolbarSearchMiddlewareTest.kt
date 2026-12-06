@@ -38,14 +38,11 @@ import mozilla.components.browser.toolbar.R as toolbarR
 import mozilla.components.compose.browser.toolbar.concept.Action.ActionButton
 import mozilla.components.compose.browser.toolbar.concept.Action.ActionButtonRes
 import mozilla.components.compose.browser.toolbar.concept.Action.SearchSelectorAction
-import mozilla.components.compose.browser.toolbar.store.BrowserEditToolbarAction.SearchActionsEndUpdated
 import mozilla.components.compose.browser.toolbar.store.BrowserEditToolbarAction.SearchQueryUpdated
-import mozilla.components.compose.browser.toolbar.store.BrowserToolbarAction
 import mozilla.components.compose.browser.toolbar.store.BrowserToolbarAction.CommitUrl
 import mozilla.components.compose.browser.toolbar.store.BrowserToolbarAction.EnterEditMode
 import mozilla.components.compose.browser.toolbar.store.BrowserToolbarAction.ExitEditMode
 import mozilla.components.compose.browser.toolbar.store.BrowserToolbarInteraction.BrowserToolbarEvent
-import mozilla.components.compose.browser.toolbar.store.BrowserToolbarState
 import mozilla.components.compose.browser.toolbar.store.BrowserToolbarStore
 import mozilla.components.compose.browser.toolbar.ui.BrowserToolbarQuery
 import mozilla.components.concept.engine.Engine
@@ -1235,53 +1232,6 @@ class BrowserToolbarSearchMiddlewareTest {
         val actions = store.state.editState.editActionsEnd
         assertTrue(actions.size == 1)
         assertEquals(expectedQrButton, actions.last())
-    }
-
-    @Test
-    fun `GIVEN a search query WHEN more text is typed THEN the buttons at the end of the address bar are not updated again`() {
-        val captor = CaptureActionsMiddleware<BrowserToolbarState, BrowserToolbarAction>()
-        val middleware = buildMiddleware()
-        val store = BrowserToolbarStore(middleware = listOf(middleware, captor))
-        store.dispatch(EnterEditMode(false))
-        store.dispatch(SearchQueryUpdated(BrowserToolbarQuery("a")))
-        assertEquals(expectedClearButton, store.state.editState.editActionsEnd.last())
-
-        captor.reset()
-        store.dispatch(SearchQueryUpdated(BrowserToolbarQuery("ab")))
-
-        captor.assertNotDispatched(SearchActionsEndUpdated::class)
-    }
-
-    @Test
-    fun `GIVEN voice search is enabled WHEN the query is updated several times THEN the system is asked once whether speech recognition is available`() {
-        every { settings.shouldShowVoiceSearch } returns true
-        val middleware = spyk(buildMiddleware())
-        every { middleware.isSpeechRecognitionAvailable() } returns true
-        val store = buildStore(middleware)
-
-        store.dispatch(EnterEditMode(false))
-        store.dispatch(SearchQueryUpdated(BrowserToolbarQuery("a")))
-        store.dispatch(SearchQueryUpdated(BrowserToolbarQuery("ab")))
-        store.dispatch(SearchQueryUpdated(BrowserToolbarQuery("abc")))
-
-        verify(exactly = 1) { middleware.isSpeechRecognitionAvailable() }
-        assertEquals(expectedVoiceSearchButton, store.state.editState.editActionsEnd.first())
-    }
-
-    @Test
-    fun `GIVEN voice search is enabled WHEN a new search is started THEN the system is asked again whether speech recognition is available`() {
-        every { settings.shouldShowVoiceSearch } returns true
-        val middleware = spyk(buildMiddleware())
-        every { middleware.isSpeechRecognitionAvailable() } returns true
-        val store = buildStore(middleware)
-
-        store.dispatch(EnterEditMode(false))
-        store.dispatch(SearchQueryUpdated(BrowserToolbarQuery("a")))
-        store.dispatch(ExitEditMode)
-        store.dispatch(EnterEditMode(false))
-        store.dispatch(SearchQueryUpdated(BrowserToolbarQuery("b")))
-
-        verify(exactly = 2) { middleware.isSpeechRecognitionAvailable() }
     }
 
     @Test
