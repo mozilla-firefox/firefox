@@ -43,7 +43,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -96,7 +95,6 @@ import mozilla.components.support.utils.SafeUrl
 
 private const val TEXT_SIZE = 15f
 private const val MIN_CHAR_COUNT_FOR_MULTILINE = 10_000
-private const val MAX_PENDING_QUERIES = 100
 
 /**
  * A text field composable that displays a suggestion inline with the user's input, styled differently to distinguish it
@@ -146,17 +144,9 @@ internal fun InlineAutocompleteTextField(
                 false -> TextFieldLineLimits.SingleLine
             }
         }
-    var useSuggestion by remember { mutableStateOf(true) }
-    // Properties referenced in long lived lambdas
-    val currentSuggestion by rememberUpdatedState(suggestion)
-    val currentOnUrlEdit by rememberUpdatedState(onUrlEdit)
-    val pendingQueries = remember { PendingQueries(textFieldState.text.toString()) }
-    val trackedOnUrlEdit: (BrowserToolbarQuery) -> Unit = remember {
-        { edit ->
-            pendingQueries.add(edit.current)
-            currentOnUrlEdit(edit)
-        }
-    }
+    val state = remember { InlineAutocompleteTextFieldState(textFieldState) }
+    state.suggestion = suggestion
+    state.onUrlEdit = onUrlEdit
 
     val focusRequester = remember { FocusRequester() }
     val keyboardController = LocalSoftwareKeyboardController.current
@@ -188,7 +178,7 @@ internal fun InlineAutocompleteTextField(
     val pasteInterceptorToolbar =
         remember(defaultTextToolbar, clipboard) {
             PasteSanitizerTextToolbar(context, defaultTextToolbar, clipboard, coroutineScope) {
-                trackedOnUrlEdit(textFieldState.paste(it))
+                state.paste(it)
             }
         }
     DisposableEffect(Unit) {
@@ -212,16 +202,11 @@ internal fun InlineAutocompleteTextField(
     }
 
     LaunchedEffect(trimmedQuery) {
-        if (pendingQueries.isOutsideChange(trimmedQuery, textFieldState.text.toString())) {
-            textFieldState.edit {
-                replace(0, length, trimmedQuery)
-                selection = TextRange(trimmedQuery.length)
-            }
-        }
+        state.applyQuery(trimmedQuery)
     }
 
     LaunchedEffect(suggestion) {
-        if (useSuggestion) {
+        if (state.useSuggestion) {
             suggestion?.text?.let {
                 @Suppress("DEPRECATION") localView.announceForAccessibility(it)
             }
@@ -238,40 +223,7 @@ internal fun InlineAutocompleteTextField(
                         NoPersonalizedLearningHelper.addNoPersonalizedLearning(outAttributes)
                     }
 
-                    autocompleteInputConnection(
-                        delegate = delegate,
-                        currentText = { textFieldState.text.toString() },
-                        selection = { textFieldState.selection },
-                        suggestionText = { currentSuggestion?.text },
-                        handleCommitingSuggestion = accept@{
-                                val suggestionText = currentSuggestion?.text ?: return@accept false
-                                val previousText = textFieldState.text.toString()
-
-                                val isCurrentSuggestionValid =
-                                    isCurrentSuggestionValid(
-                                        originalText = previousText,
-                                        suggestion = suggestionText,
-                                        shouldUseSuggestion = useSuggestion,
-                                    )
-                                if (!isCurrentSuggestionValid) {
-                                    return@accept false
-                                }
-
-                                trackedOnUrlEdit(
-                                    BrowserToolbarQuery(
-                                        previous = previousText,
-                                        current = suggestionText,
-                                    )
-                                )
-
-                                textFieldState.edit {
-                                    replace(0, length, suggestionText)
-                                    selection = TextRange(suggestionText.length)
-                                }
-
-                                true
-                            },
-                    )
+                    AutocompleteInputConnection(delegate, state)
                 }
 
                 nextHandler.startInputMethod(modifiedRequest)
@@ -301,42 +253,13 @@ internal fun InlineAutocompleteTextField(
                         }
                         .focusRequester(focusRequester)
                         .onPreviewKeyEvent { keyEvent ->
-                            if (
+                            val isKeyAcceptingSuggestion =
                                 keyEvent.type == KeyEventType.KeyUp &&
                                     (keyEvent.key == Key.DirectionRight || keyEvent.key == Key.MoveEnd)
-                            ) {
-                                val currentText = textFieldState.text.toString()
-                                val suggestionText = currentSuggestion?.text
-
-                                if (
-                                    suggestionText != null &&
-                                        isCurrentSuggestionValid(
-                                            originalText = currentText,
-                                            suggestion = suggestionText,
-                                            shouldUseSuggestion = useSuggestion,
-                                        )
-                                ) {
-                                    trackedOnUrlEdit(
-                                        BrowserToolbarQuery(
-                                            previous = currentText,
-                                            current = suggestionText,
-                                        )
-                                    )
-                                    textFieldState.edit {
-                                        replace(0, length, suggestionText)
-                                        selection = TextRange(suggestionText.length)
-                                    }
-                                    inputMethodManager.updateSelection(
-                                        localView,
-                                        suggestionText.length,
-                                        suggestionText.length,
-                                        -1,
-                                        -1,
-                                    )
-                                    true
-                                } else {
-                                    false
-                                }
+                            if (isKeyAcceptingSuggestion && state.acceptSuggestion()) {
+                                val textLength = state.text.length
+                                inputMethodManager.updateSelection(localView, textLength, textLength, -1, -1)
+                                true
                             } else {
                                 false
                             }
@@ -362,29 +285,14 @@ internal fun InlineAutocompleteTextField(
                     ),
                 onKeyboardAction = {
                     keyboardController?.hide()
-                    val currentText = textFieldState.text.toString()
-                    val finalUrl =
-                        if (useSuggestion && suggestion?.text?.startsWith(currentText) == true) {
-                            suggestion.text
-                        } else {
-                            currentText
-                        }
+                    val finalUrl = state.acceptableSuggestion ?: state.text
                     onUrlCommitted(finalUrl)
                 },
-                inputTransformation =
-                    remember {
-                        AutocompleteInputTransformation(
-                            suggestion = { currentSuggestion },
-                            shouldUseSuggestion = { useSuggestion },
-                            onSuggestionVisibilityChangeRequest = { useSuggestion = it },
-                            onUrlEdit = trackedOnUrlEdit,
-                        )
-                    },
+                inputTransformation = remember { AutocompleteInputTransformation(state) },
                 outputTransformation =
                     remember(suggestionTextColor) {
                         AutocompleteOutputTransformation(
-                            suggestion = { currentSuggestion },
-                            shouldUseSuggestion = { useSuggestion },
+                            state = state,
                             textColor = suggestionTextColor,
                             textBackground = highlightBackgroundColor,
                         )
@@ -406,16 +314,8 @@ internal fun InlineAutocompleteTextField(
                 decorator = { innerTextField ->
                     AutocompleteDecorator(
                         hint = hint,
-                        suggestion =
-                            when {
-                                useSuggestion -> currentSuggestion
-                                else -> null
-                            },
-                        shouldUseSuggestion = { useSuggestion },
-                        onSuggestionVisibilityChangeRequest = { useSuggestion = it },
+                        state = state,
                         suggestionBounds = suggestionBounds,
-                        textFieldState = textFieldState,
-                        onUrlEdit = trackedOnUrlEdit,
                         deviceLayoutDirection = deviceLayoutDirection,
                         innerTextField = innerTextField,
                     )
@@ -437,70 +337,26 @@ data class BrowserToolbarQuery(
 )
 
 /** Replaces the selected text with [pastedText] and returns the edit to report. */
-@VisibleForTesting
 internal fun TextFieldState.paste(pastedText: String): BrowserToolbarQuery {
     val previous = text.toString()
     edit { replace(selection.min, selection.max, pastedText) }
     return BrowserToolbarQuery(previous = previous, current = text.toString())
 }
 
-/**
- * The queries reported by the text field and not yet received back as its query.
- *
- * Receiving one of them means that an older edit of the text field is only now catching up with it, not that the query
- * was changed from outside of the text field.
- */
-@VisibleForTesting
-internal class PendingQueries(initialText: String) {
-    private val queries = ArrayDeque<String>().apply { add(initialText) }
-
-    /** Remembers [query] as reported by the text field. */
-    fun add(query: String) {
-        queries.addLast(query)
-        if (queries.size > MAX_PENDING_QUERIES) {
-            queries.removeFirst()
-        }
-    }
-
-    /**
-     * Returns whether the received [query] is a change from outside of the text field, to be shown instead of the
-     * current [text].
-     */
-    fun isOutsideChange(query: String, text: String): Boolean {
-        if (query == text) {
-            queries.clear()
-            return false
-        }
-
-        val index = queries.indexOf(query)
-        if (index == -1) {
-            queries.clear()
-            return true
-        }
-
-        repeat(index + 1) { queries.removeFirst() }
-        return false
-    }
-}
-
 /** Helper for removing the suggestion or delete from the user query when backspace is pressed. */
-private class AutocompleteInputTransformation(
-    private val suggestion: () -> AutocompleteResult?,
-    private val shouldUseSuggestion: () -> Boolean,
-    private val onSuggestionVisibilityChangeRequest: (Boolean) -> Unit,
-    private val onUrlEdit: (BrowserToolbarQuery) -> Unit,
-) : InputTransformation {
+private class AutocompleteInputTransformation(private val state: InlineAutocompleteTextFieldState) :
+    InputTransformation {
     override fun TextFieldBuffer.transformInput() {
         val originalText = originalText.toString()
         val newText = asCharSequence().toString()
-        val suggestion = suggestion()?.text
+        val suggestion = state.suggestion?.text
 
         val isBackspace = originalText.length > newText.length && originalText.startsWith(newText)
-        val isSuggestionVisible = isCurrentSuggestionValid(originalText, suggestion, shouldUseSuggestion())
+        val isSuggestionVisible = isCurrentSuggestionValid(originalText, suggestion, state.useSuggestion)
         val isCursorAtQueryEnd = originalSelection.collapsed && originalSelection.end == originalText.length
 
         if (isBackspace) {
-            onSuggestionVisibilityChangeRequest(false)
+            state.useSuggestion = false
 
             val isBackspaceHidingSuggestion = isCursorAtQueryEnd && isSuggestionVisible
             if (isBackspaceHidingSuggestion) {
@@ -508,12 +364,12 @@ private class AutocompleteInputTransformation(
                 revertAllChanges()
             } else {
                 // Actually delete text and hide the suggestion.
-                onUrlEdit(BrowserToolbarQuery(previous = originalText, current = newText))
+                state.reportEdit(BrowserToolbarQuery(previous = originalText, current = newText))
             }
         } else {
             if (originalText != newText) {
-                onSuggestionVisibilityChangeRequest(true)
-                onUrlEdit(BrowserToolbarQuery(previous = originalText, current = newText))
+                state.useSuggestion = true
+                state.reportEdit(BrowserToolbarQuery(previous = originalText, current = newText))
             }
         }
     }
@@ -521,16 +377,15 @@ private class AutocompleteInputTransformation(
 
 /** Helper for showing the autocomplete suggestion inline with user's input. */
 private class AutocompleteOutputTransformation(
-    private val suggestion: () -> AutocompleteResult?,
-    private val shouldUseSuggestion: () -> Boolean,
+    private val state: InlineAutocompleteTextFieldState,
     private val textColor: Color,
     private val textBackground: Color,
 ) : OutputTransformation {
     override fun TextFieldBuffer.transformOutput() {
         val userInput = asCharSequence()
-        val suggestion = suggestion()
+        val suggestion = state.suggestion
         if (
-            !shouldUseSuggestion() ||
+            !state.useSuggestion ||
                 suggestion?.text?.isEmpty() == true ||
                 suggestion?.text?.startsWith(userInput) == false
         ) {
@@ -563,21 +418,19 @@ private class AutocompleteOutputTransformation(
 @Suppress("LongParameterList", "CognitiveComplexMethod")
 private fun AutocompleteDecorator(
     hint: String,
-    suggestion: AutocompleteResult?,
-    shouldUseSuggestion: () -> Boolean,
-    onSuggestionVisibilityChangeRequest: (Boolean) -> Unit,
+    state: InlineAutocompleteTextFieldState,
     suggestionBounds: Rect?,
-    textFieldState: TextFieldState,
-    onUrlEdit: (BrowserToolbarQuery) -> Unit,
     deviceLayoutDirection: LayoutDirection,
     innerTextField: @Composable () -> Unit,
 ) {
+    val suggestion = if (state.useSuggestion) state.suggestion else null
+
     // Stop using the suggestion if cursor is moved manually away from the end.
-    LaunchedEffect(textFieldState) {
-        snapshotFlow { textFieldState.selection }
+    LaunchedEffect(state.textFieldState) {
+        snapshotFlow { state.textFieldState.selection }
             .collectLatest {
-                if (it.end != textFieldState.text.length) {
-                    onSuggestionVisibilityChangeRequest(false)
+                if (it.end != state.textFieldState.text.length) {
+                    state.useSuggestion = false
                 }
             }
     }
@@ -589,10 +442,10 @@ private fun AutocompleteDecorator(
                 .pointerInput(suggestion, suggestionBounds) {
                     awaitEachGesture {
                         val downEvent = awaitFirstDown(requireUnconsumed = false)
-                        val currentText = textFieldState.text.toString()
+                        val currentText = state.text
                         val suggestionText =
                             suggestion?.text?.takeIf {
-                                isCurrentSuggestionValid(currentText, it, shouldUseSuggestion())
+                                isCurrentSuggestionValid(currentText, it, state.useSuggestion)
                             }
                         when {
                             suggestionText == null -> {
@@ -602,22 +455,14 @@ private fun AutocompleteDecorator(
                             // Tapping outside the typed text, to the right, commits the suggestion
                             // and places the cursor at the end.
                             suggestionBounds != null && suggestionBounds.right < downEvent.position.x -> {
-                                onUrlEdit(BrowserToolbarQuery(previous = currentText, current = suggestionText))
-                                textFieldState.edit {
-                                    replace(0, length, suggestionText)
-                                    selection = TextRange(suggestionText.length)
-                                }
+                                state.replaceTextWithSuggestion(currentText, suggestionText, selectAll = false)
                             }
 
                             // A long press over the typed text commits the suggestion and selects the whole URL
                             // so the contextual menu operates on the full text.
                             else -> {
                                 if (awaitLongPressOrCancellation(downEvent.id) != null) {
-                                    onUrlEdit(BrowserToolbarQuery(previous = currentText, current = suggestionText))
-                                    textFieldState.edit {
-                                        replace(0, length, suggestionText)
-                                        selection = TextRange(0, suggestionText.length)
-                                    }
+                                    state.replaceTextWithSuggestion(currentText, suggestionText, selectAll = true)
                                 }
                             }
                         }
@@ -629,7 +474,7 @@ private fun AutocompleteDecorator(
                 LayoutDirection.Rtl -> Alignment.CenterEnd
             },
     ) {
-        if (textFieldState.text.isEmpty()) {
+        if (state.textFieldState.text.isEmpty()) {
             Text(
                 text = hint,
                 style =
@@ -653,18 +498,6 @@ internal object NoPersonalizedLearningHelper {
         info.imeOptions = info.imeOptions or EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING
     }
 }
-
-/**
- * Returns whether the visible [suggestion] is a valid completion of [originalText] that could be committed right now.
- *
- * A suggestion can be accepted when the user has not dismissed it ([shouldUseSuggestion]), when it extends the current
- * text (starts with what is already typed), and when it actually adds new characters beyond what was typed.
- */
-private fun isCurrentSuggestionValid(
-    originalText: String,
-    suggestion: String?,
-    shouldUseSuggestion: Boolean,
-) = shouldUseSuggestion && suggestion?.startsWith(originalText) == true && suggestion.length > originalText.length
 
 /**
  * Returns whether an [InputConnection.setSelection] request should be interpreted as the user asking to commit the
@@ -727,76 +560,79 @@ internal fun shouldAcceptSuggestionOnSelectionUpdate(
     return movedToRealTextEnd || movedIntoVisibleSuggestion
 }
 
+/**
+ * [InputConnectionWrapper] accepting the autocomplete suggestion when a keyboard asks to move the cursor into it.
+ *
+ * @param delegate The [InputConnection] this wrapper passes calls on to.
+ * @param state The state of the text field the keyboard types in.
+ */
+@VisibleForTesting
 @Suppress("CognitiveComplexMethod", "ReturnCount")
-private fun autocompleteInputConnection(
+internal class AutocompleteInputConnection(
     delegate: InputConnection,
-    currentText: () -> String,
-    selection: () -> TextRange,
-    suggestionText: () -> String?,
-    handleCommitingSuggestion: () -> Boolean,
-): InputConnection =
-    object : InputConnectionWrapper(delegate, false) {
-        // Some IMEs send DPAD_RIGHT through InputConnection.sendKeyEvent.
-        // If we consume ACTION_DOWN to accept the suggestion, we need to also consume
-        // the matching ACTION_UP when it arrives on the same InputConnection instance.
-        private var consumedRightDpad = false
-        private var lastSeenTextForSelection: String? = null
+    private val state: InlineAutocompleteTextFieldState,
+) : InputConnectionWrapper(delegate, false) {
+    // Some IMEs send DPAD_RIGHT through InputConnection.sendKeyEvent.
+    // If we consume ACTION_DOWN to accept the suggestion, we need to also consume
+    // the matching ACTION_UP when it arrives on the same InputConnection instance.
+    private var consumedRightDpad = false
+    private var lastSeenTextForSelection: String? = null
 
-        override fun sendKeyEvent(event: KeyEvent): Boolean {
-            // This method allows knowing when keyboards like Heliboard want to move the cursor
-            // following a swipe right on the space bar.
+    override fun sendKeyEvent(event: KeyEvent): Boolean {
+        // This method allows knowing when keyboards like Heliboard want to move the cursor
+        // following a swipe right on the space bar.
 
-            if (event.keyCode != KeyEvent.KEYCODE_DPAD_RIGHT) {
-                return super.sendKeyEvent(event)
-            }
-
-            if (consumedRightDpad && event.action == KeyEvent.ACTION_UP) {
-                consumedRightDpad = false
-                return true
-            }
-
-            if (event.action == KeyEvent.ACTION_DOWN) {
-                val text = currentText()
-                val sel = selection()
-                val cursorAtRealTextEnd = sel.collapsed && sel.end == text.length
-
-                if (cursorAtRealTextEnd && handleCommitingSuggestion()) {
-                    consumedRightDpad = true
-                    return true
-                }
-            }
-
+        if (event.keyCode != KeyEvent.KEYCODE_DPAD_RIGHT) {
             return super.sendKeyEvent(event)
         }
 
-        override fun setSelection(start: Int, end: Int): Boolean {
-            // This method allows knowing when keyboards like Gboard want to move the cursor
-            // following a swipe right on the space bar.
+        if (consumedRightDpad && event.action == KeyEvent.ACTION_UP) {
+            consumedRightDpad = false
+            return true
+        }
 
-            val text = currentText()
-            val oldSelection = selection()
-            val suggestion = suggestionText()
+        if (event.action == KeyEvent.ACTION_DOWN) {
+            val text = state.text
+            val sel = state.textFieldState.selection
+            val cursorAtRealTextEnd = sel.collapsed && sel.end == text.length
 
-            val hasTextChangedSinceLastSelection = lastSeenTextForSelection == null || lastSeenTextForSelection != text
-            lastSeenTextForSelection = text
-
-            val shouldAcceptOnSelectionUpdate =
-                shouldAcceptSuggestionOnSelectionUpdate(
-                    currentTextLength = text.length,
-                    oldSelection = oldSelection,
-                    requestedSelectionStart = start,
-                    requestedSelectionEnd = end,
-                    suggestionLength = suggestion?.length,
-                    hasTextChangedSinceLastSelection = hasTextChangedSinceLastSelection,
-                )
-
-            if (shouldAcceptOnSelectionUpdate && handleCommitingSuggestion()) {
+            if (cursorAtRealTextEnd && state.acceptSuggestion()) {
+                consumedRightDpad = true
                 return true
             }
-
-            return super.setSelection(start, end)
         }
+
+        return super.sendKeyEvent(event)
     }
+
+    override fun setSelection(start: Int, end: Int): Boolean {
+        // This method allows knowing when keyboards like Gboard want to move the cursor
+        // following a swipe right on the space bar.
+
+        val text = state.text
+        val oldSelection = state.textFieldState.selection
+        val suggestion = state.suggestion?.text
+
+        val hasTextChangedSinceLastSelection = lastSeenTextForSelection == null || lastSeenTextForSelection != text
+        lastSeenTextForSelection = text
+
+        val shouldAcceptOnSelectionUpdate =
+            shouldAcceptSuggestionOnSelectionUpdate(
+                currentTextLength = text.length,
+                oldSelection = oldSelection,
+                requestedSelectionStart = start,
+                requestedSelectionEnd = end,
+                suggestionLength = suggestion?.length,
+                hasTextChangedSinceLastSelection = hasTextChangedSinceLastSelection,
+            )
+
+        if (shouldAcceptOnSelectionUpdate && state.acceptSuggestion()) {
+            return true
+        }
+
+        return super.setSelection(start, end)
+    }
+}
 
 /** Helper for sanitizing what gets pasted through the contextual menu. */
 @OptIn(ExperimentalFoundationApi::class) // for ComposeFoundationFlags
