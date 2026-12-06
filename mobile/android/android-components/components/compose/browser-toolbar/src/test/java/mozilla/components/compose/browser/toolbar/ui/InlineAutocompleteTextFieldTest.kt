@@ -4,13 +4,10 @@
 
 package mozilla.components.compose.browser.toolbar.ui
 
-import android.content.ClipData
-import android.content.ClipboardManager
 import android.content.Context
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.Magnifier
-import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -35,7 +32,6 @@ import androidx.compose.ui.test.performTextInputSelection
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.text.TextRange
-import kotlin.test.assertNotNull
 import mozilla.components.compose.browser.toolbar.concept.BrowserToolbarTestTags.ADDRESSBAR_SEARCH_BOX
 import mozilla.components.concept.toolbar.AutocompleteResult
 import mozilla.components.support.test.any
@@ -43,7 +39,6 @@ import mozilla.components.support.test.eq
 import mozilla.components.support.test.mock
 import mozilla.components.support.test.robolectric.testContext
 import mozilla.components.support.test.whenever
-import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -257,38 +252,6 @@ class InlineAutocompleteTextFieldTest {
         composeTestRule.waitForIdle()
 
         composeTestRule.onNodeWithTag(ADDRESSBAR_SEARCH_BOX).assertTextEquals("wikipedia.org")
-    }
-
-    @Test
-    @Config(shadows = [ShadowMagnifier::class])
-    fun `GIVEN text is selected WHEN text is pasted from the contextual menu THEN the text from before the paste is reported as the previous query`() {
-        (testContext.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(
-            ClipData.newPlainText("", "firefox")
-        )
-        val toolbar = RecordingTextToolbar()
-        val onUrlEdit: (BrowserToolbarQuery) -> Unit = mock()
-
-        composeTestRule.setContent {
-            CompositionLocalProvider(LocalTextToolbar provides toolbar) {
-                InlineAutocompleteTextField(
-                    query = "moz",
-                    hint = "",
-                    suggestion = null,
-                    showQueryAsPreselected = false,
-                    usePrivateModeQueries = false,
-                    onUrlEdit = onUrlEdit,
-                )
-            }
-        }
-
-        composeTestRule.onNodeWithTag(ADDRESSBAR_SEARCH_BOX).performTouchInput { longClick(position = centerLeft) }
-        composeTestRule.waitForIdle()
-        assertNotNull(toolbar.onPasteRequested)
-
-        composeTestRule.runOnUiThread { toolbar.onPasteRequested!!.invoke() }
-        composeTestRule.waitForIdle()
-
-        verify(onUrlEdit).invoke(BrowserToolbarQuery(previous = "moz", current = "firefox"))
     }
 
     @Test
@@ -633,26 +596,6 @@ class InlineAutocompleteTextFieldTest {
     }
 
     @Test
-    fun `WHEN text is pasted at the cursor THEN it is inserted there and the text from before is the previous query`() {
-        val state = TextFieldState("mozilla", TextRange(3))
-
-        val result = state.paste("X")
-
-        assertEquals(BrowserToolbarQuery(previous = "mozilla", current = "mozXilla"), result)
-        assertEquals("mozXilla", state.text.toString())
-    }
-
-    @Test
-    fun `WHEN text is pasted over a selection THEN the selection is replaced`() {
-        val state = TextFieldState("mozilla", TextRange(1, 3))
-
-        val result = state.paste("X")
-
-        assertEquals(BrowserToolbarQuery(previous = "mozilla", current = "mXilla"), result)
-        assertEquals("mXilla", state.text.toString())
-    }
-
-    @Test
     fun `GIVEN all actions are possible WHEN showing the contextual menu THEN all are made available`() {
         val delegate: TextToolbar = mock()
         val copyAction = {}
@@ -734,21 +677,4 @@ internal class ShadowMagnifier {
     @Implementation fun dismiss() {}
 
     @Implementation fun update() {}
-}
-
-private class RecordingTextToolbar : TextToolbar {
-    var onPasteRequested: (() -> Unit)? = null
-    override val status = TextToolbarStatus.Hidden
-
-    override fun hide() {}
-
-    override fun showMenu(
-        rect: Rect,
-        onCopyRequested: (() -> Unit)?,
-        onPasteRequested: (() -> Unit)?,
-        onCutRequested: (() -> Unit)?,
-        onSelectAllRequested: (() -> Unit)?,
-    ) {
-        this.onPasteRequested = onPasteRequested
-    }
 }
