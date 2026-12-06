@@ -1,0 +1,21 @@
+{
+  "label": "word.cloud.microsoft",
+  "bugs": {
+    "2087036": {
+      "issue": "broken-editor",
+      "matches": ["*://*.officeapps.live.com/we/*"]
+    }
+  },
+  "css": {
+    "show_native_mathml_equations": ".MathEquationContainer:has(.MathSpan math) .EquationPlaceholderText { display: none !important; } .MathEquationContainer:has(.MathSpan math) .MathSpan { display: inline-block !important; }"
+  },
+  "interventions": [
+    {
+      "platforms": ["all"],
+      "css": {
+        "all_frames": true,
+        "which": ["show_native_mathml_equations"]
+      }
+    }
+  ]
+}
