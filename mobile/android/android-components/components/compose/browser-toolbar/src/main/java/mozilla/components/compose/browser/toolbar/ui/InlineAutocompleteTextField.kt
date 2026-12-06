@@ -126,22 +126,22 @@ internal fun InlineAutocompleteTextField(
     onUrlCommitted: (String) -> Unit = {},
 ) {
     // Bound the editable text to a safe maximum to avoid any UX instability.
-    val trimmedQuery = query.trimmed()
+    val query = query.trimmed()
     val textFieldState =
         rememberTextFieldState(
-            initialText = trimmedQuery,
+            initialText = query,
             initialSelection =
                 when {
-                    showQueryAsPreselected -> TextRange(0, trimmedQuery.length)
-                    else -> TextRange(trimmedQuery.length)
+                    showQueryAsPreselected -> TextRange(0, query.length)
+                    else -> TextRange(query.length)
                 },
         )
     // A single line cannot be laid out by the platform above a certain length,
     // so wrap very long URLs over multiple lines instead.
     // Temporary workaround for https://issuetracker.google.com/issues/527276313.
     val lineLimits =
-        remember(trimmedQuery) {
-            when (trimmedQuery.length >= MIN_CHAR_COUNT_FOR_MULTILINE) {
+        remember(query) {
+            when (query.length >= MIN_CHAR_COUNT_FOR_MULTILINE) {
                 true -> TextFieldLineLimits.MultiLine()
                 false -> TextFieldLineLimits.SingleLine
             }
@@ -211,11 +211,11 @@ internal fun InlineAutocompleteTextField(
         focusRequester.requestFocus()
     }
 
-    LaunchedEffect(trimmedQuery) {
-        if (pendingQueries.isOutsideChange(trimmedQuery, textFieldState.text.toString())) {
+    LaunchedEffect(query) {
+        if (pendingQueries.isOutsideChange(query, textFieldState.text.toString())) {
             textFieldState.edit {
-                replace(0, length, trimmedQuery)
-                selection = TextRange(trimmedQuery.length)
+                replace(0, length, query)
+                selection = TextRange(query.length)
             }
         }
     }
@@ -326,7 +326,9 @@ internal fun InlineAutocompleteTextField(
                                         replace(0, length, suggestionText)
                                         selection = TextRange(suggestionText.length)
                                     }
-                                    inputMethodManager.updateSelection(
+                                    val imm =
+                                        context.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
+                                    imm.updateSelection(
                                         localView,
                                         suggestionText.length,
                                         suggestionText.length,
