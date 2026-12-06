@@ -537,6 +537,13 @@ layers::AsyncImagePipelineOps* WebRenderAPI::GetPendingAsyncImagePipelineOps(
   return mPendingAsyncImagePipelineOps.get();
 }
 
+bool WebRenderAPI::HasPendingAsyncImageWork() const {
+  return (mPendingRemoteTextureInfoList &&
+          !mPendingRemoteTextureInfoList->mList.empty()) ||
+         (mPendingAsyncImagePipelineOps &&
+          !mPendingAsyncImagePipelineOps->mList.empty());
+}
+
 bool WebRenderAPI::CheckIsRemoteTextureReady(
     layers::RemoteTextureInfoList* aList, const TimeStamp& aTimeStamp) {
   MOZ_RELEASE_ASSERT(layers::CompositorThreadHolder::IsInCompositorThread());
