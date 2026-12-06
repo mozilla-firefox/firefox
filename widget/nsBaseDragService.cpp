@@ -460,7 +460,6 @@ nsresult nsBaseDragSession::InitWithImage(
     bool aIsSynthesizedForTests) {
   mSessionIsSynthesizedForTests = aIsSynthesizedForTests;
   mSessionIsAsyncSynthesizedForTests =
-      aDragEvent &&
       aDragEvent->WidgetEventPtr()->mFlags.mIsAsyncSynthesizedForTests;
   mDataTransfer = aDataTransfer;
   mSelection = nullptr;
@@ -541,7 +540,6 @@ nsresult nsBaseDragSession::InitWithRemoteImage(
     bool aIsSynthesizedForTests) {
   mSessionIsSynthesizedForTests = aIsSynthesizedForTests;
   mSessionIsAsyncSynthesizedForTests =
-      aDragEvent &&
       aDragEvent->WidgetEventPtr()->mFlags.mIsAsyncSynthesizedForTests;
   mDataTransfer = aDataTransfer;
   mSelection = nullptr;
@@ -606,7 +604,6 @@ nsresult nsBaseDragSession::InitWithSelection(
     nsINode* aTargetContent, bool aIsSynthesizedForTests) {
   mSessionIsSynthesizedForTests = aIsSynthesizedForTests;
   mSessionIsAsyncSynthesizedForTests =
-      aDragEvent &&
       aDragEvent->WidgetEventPtr()->mFlags.mIsAsyncSynthesizedForTests;
   mDataTransfer = aDataTransfer;
   mSelection = aSelection;
