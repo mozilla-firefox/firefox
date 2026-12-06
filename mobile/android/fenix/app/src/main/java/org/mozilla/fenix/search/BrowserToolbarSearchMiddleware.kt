@@ -167,6 +167,7 @@ class BrowserToolbarSearchMiddleware(
     private var observeLensFlowEndJob: Job? = null
     private var observeVoiceInputJob: Job? = null
     private var updateAutocompleteJob: Job? = null
+    private var cachedSpeechRecognitionAvailability: Boolean? = null
 
     override fun invoke(
         store: Store<BrowserToolbarState, BrowserToolbarAction>,
@@ -185,6 +186,7 @@ class BrowserToolbarSearchMiddleware(
             }
 
             is EnterEditMode -> {
+                cachedSpeechRecognitionAvailability = null
                 refreshConfigurationAfterSearchEngineChange(
                     store = store,
                     searchEngine = this.reconcileSelectedEngine(),
@@ -519,15 +521,12 @@ class BrowserToolbarSearchMiddleware(
     private fun updateSearchEndPageActions(
         store: Store<BrowserToolbarState, BrowserToolbarAction>,
         selectedSearchEngine: SearchEngine? = reconcileSelectedEngine(),
-    ) =
-        store.dispatch(
-            SearchActionsEndUpdated(
-                buildSearchEndPageActions(
-                    store.state.editState.query.current,
-                    selectedSearchEngine,
-                )
-            )
-        )
+    ) {
+        val actions = buildSearchEndPageActions(store.state.editState.query.current, selectedSearchEngine)
+        if (actions != store.state.editState.editActionsEnd) {
+            store.dispatch(SearchActionsEndUpdated(actions))
+        }
+    }
 
     private fun buildSearchEndPageActions(
         queryText: String,
@@ -535,7 +534,7 @@ class BrowserToolbarSearchMiddleware(
     ): List<Action> = buildList {
         val isValidSearchEngine = selectedSearchEngine?.isGeneral == true || selectedSearchEngine?.type == CUSTOM
 
-        if (settings.shouldShowVoiceSearch && isSpeechRecognitionAvailable()) {
+        if (settings.shouldShowVoiceSearch && isSpeechRecognitionAvailableForSearch()) {
             add(
                 ActionButtonRes(
                     drawableResId = iconsR.drawable.mozac_ic_microphone_24,
@@ -676,6 +675,14 @@ class BrowserToolbarSearchMiddleware(
                 }
         }
     }
+
+    /**
+     * Returns whether speech recognition is available. The system is asked once and the answer is kept until the
+     * toolbar next enters edit mode.
+     */
+    private fun isSpeechRecognitionAvailableForSearch(): Boolean =
+        cachedSpeechRecognitionAvailability
+            ?: isSpeechRecognitionAvailable().also { cachedSpeechRecognitionAvailability = it }
 
     @VisibleForTesting
     internal fun isSpeechRecognitionAvailable() =
