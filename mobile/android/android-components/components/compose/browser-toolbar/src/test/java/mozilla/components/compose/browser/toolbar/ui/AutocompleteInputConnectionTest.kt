@@ -5,6 +5,10 @@
 package mozilla.components.compose.browser.toolbar.ui
 
 import android.view.KeyEvent
+import android.view.inputmethod.CompletionInfo
+import android.view.inputmethod.CorrectionInfo
+import android.view.inputmethod.ExtractedText
+import android.view.inputmethod.ExtractedTextRequest
 import android.view.inputmethod.InputConnection
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.ui.text.TextRange
@@ -12,12 +16,16 @@ import mozilla.components.concept.toolbar.AutocompleteResult
 import mozilla.components.support.test.any
 import mozilla.components.support.test.mock
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.Mockito.doAnswer
 import org.mockito.Mockito.never
 import org.mockito.Mockito.times
 import org.mockito.Mockito.verify
+import org.mockito.stubbing.Answer
 import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
@@ -88,5 +96,60 @@ class AutocompleteInputConnectionTest {
 
         assertEquals("wikipedia.org", state.text)
         verify(delegate, times(1)).setSelection(4, 4)
+    }
+
+    @Test
+    fun `GIVEN a suggestion WHEN the keyboard reads or changes the text THEN the call is passed on with the suggestion hidden`() {
+        suggest()
+        val hiddenDuringCalls = mutableListOf<Boolean>()
+
+        fun <T> answering(result: T): Answer<T> = Answer {
+            hiddenDuringCalls += state.isSuggestionHiddenFromKeyboard
+            result
+        }
+
+        val extractedTextRequest = ExtractedTextRequest()
+        val extractedText = ExtractedText()
+        val completionInfo = CompletionInfo(0, 0, "a")
+        val correctionInfo = CorrectionInfo(0, "a", "b")
+
+        doAnswer(answering<CharSequence?>("marker")).`when`(delegate).getTextBeforeCursor(3, 1)
+        doAnswer(answering<CharSequence?>("marker")).`when`(delegate).getTextAfterCursor(4, 1)
+        doAnswer(answering<CharSequence?>("marker")).`when`(delegate).getSelectedText(1)
+        doAnswer(answering(7)).`when`(delegate).getCursorCapsMode(2)
+        doAnswer(answering<ExtractedText?>(extractedText)).`when`(delegate).getExtractedText(extractedTextRequest, 1)
+        doAnswer(answering(true)).`when`(delegate).deleteSurroundingText(2, 1)
+        doAnswer(answering(true)).`when`(delegate).deleteSurroundingTextInCodePoints(2, 1)
+        doAnswer(answering(true)).`when`(delegate).setComposingText("a", 2)
+        doAnswer(answering(true)).`when`(delegate).setComposingRegion(1, 3)
+        doAnswer(answering(true)).`when`(delegate).finishComposingText()
+        doAnswer(answering(true)).`when`(delegate).commitText("a", 2)
+        doAnswer(answering(true)).`when`(delegate).commitCompletion(completionInfo)
+        doAnswer(answering(true)).`when`(delegate).commitCorrection(correctionInfo)
+        doAnswer(answering(true)).`when`(delegate).performContextMenuAction(5)
+        doAnswer(answering(true)).`when`(delegate).beginBatchEdit()
+        doAnswer(answering(true)).`when`(delegate).endBatchEdit()
+        doAnswer(answering(true)).`when`(delegate).setSelection(1, 3)
+
+        assertEquals("marker", connection.getTextBeforeCursor(3, 1))
+        assertEquals("marker", connection.getTextAfterCursor(4, 1))
+        assertEquals("marker", connection.getSelectedText(1))
+        assertEquals(7, connection.getCursorCapsMode(2))
+        assertSame(extractedText, connection.getExtractedText(extractedTextRequest, 1))
+        assertTrue(connection.deleteSurroundingText(2, 1))
+        assertTrue(connection.deleteSurroundingTextInCodePoints(2, 1))
+        assertTrue(connection.setComposingText("a", 2))
+        assertTrue(connection.setComposingRegion(1, 3))
+        assertTrue(connection.finishComposingText())
+        assertTrue(connection.commitText("a", 2))
+        assertTrue(connection.commitCompletion(completionInfo))
+        assertTrue(connection.commitCorrection(correctionInfo))
+        assertTrue(connection.performContextMenuAction(5))
+        assertTrue(connection.beginBatchEdit())
+        assertTrue(connection.endBatchEdit())
+        assertTrue(connection.setSelection(1, 3))
+
+        assertEquals(List(17) { true }, hiddenDuringCalls)
+        assertFalse(state.isSuggestionHiddenFromKeyboard)
     }
 }
