@@ -2,6 +2,11 @@
  * http://creativecommons.org/publicdomain/zero/3.0/ */
 
 #include "gtest/gtest.h"
+#include "mozilla/ScopeExit.h"
+#include "mozilla/gtest/MozAssertions.h"
+#include "nsDirectoryServiceDefs.h"
+#include "nsDirectoryServiceUtils.h"
+#include "nsIFile.h"
 #include "nsLocalFileCommon.h"
 #include "ApplicationReputation.h"
 
@@ -385,4 +390,37 @@ TEST(TestExecutableLists, TestListExtensionsExistSomewhere)
         << "Expected test extension " << ext
         << " to be in exactly one of the other lists.";
   }
+}
+
+TEST(TestExecutableLists, IsExecutableCaseInsensitive)
+{
+  nsCOMPtr<nsIFile> base;
+  nsresult rv = NS_GetSpecialDirectory(NS_OS_TEMP_DIR, getter_AddRefs(base));
+  ASSERT_NS_SUCCEEDED(rv);
+  rv = base->AppendNative("is_executable_test"_ns);
+  ASSERT_NS_SUCCEEDED(rv);
+  rv = base->CreateUnique(nsIFile::DIRECTORY_TYPE, 0700);
+  ASSERT_NS_SUCCEEDED(rv);
+  auto cleanup = mozilla::MakeScopeExit([&] { base->Remove(true); });
+
+  auto checkExecutable = [&](const char* aName, bool aExpected) {
+    nsCOMPtr<nsIFile> file;
+    ASSERT_NS_SUCCEEDED(base->Clone(getter_AddRefs(file)));
+    ASSERT_NS_SUCCEEDED(file->AppendNative(nsCString(aName)));
+    ASSERT_NS_SUCCEEDED(file->Create(nsIFile::NORMAL_FILE_TYPE, 0600));
+    bool result = false;
+    ASSERT_NS_SUCCEEDED(file->IsExecutable(&result));
+    EXPECT_EQ(result, aExpected) << "IsExecutable mismatch for " << aName;
+  };
+
+  // Lowercase extension - baseline.
+  checkExecutable("test.jar", true);
+  // Uppercase file extension against a lowercase array entry.
+  checkExecutable("upper.JAR", true);
+#ifdef XP_WIN
+  // Mixed-case array entry: matching must be case-insensitive.
+  checkExecutable("test.searchConnector-ms", true);
+#endif
+  // Non-executable extension.
+  checkExecutable("test.txt", false);
 }
