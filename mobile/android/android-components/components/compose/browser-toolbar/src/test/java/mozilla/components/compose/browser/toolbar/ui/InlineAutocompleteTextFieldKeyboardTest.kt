@@ -41,6 +41,14 @@ class InlineAutocompleteTextFieldKeyboardTest {
     private var suggestion by mutableStateOf<AutocompleteResult?>(null)
     private val reportedQueries = mutableListOf<String>()
     private var afterComposition: (() -> Unit)? = null
+    private val wikipediaSuggestion =
+        AutocompleteResult(
+            input = "wiki",
+            text = "wikipedia.org",
+            url = "https://wikipedia.org",
+            source = "test",
+            totalItems = 1,
+        )
 
     /** Shows the text field with a host that, like the toolbar store, stores a reported query at once. */
     private fun setContentStoringQueries() {
@@ -83,6 +91,10 @@ class InlineAutocompleteTextFieldKeyboardTest {
     }
 
     private fun keyboard(block: () -> Unit) = composeTestRule.runOnUiThread(block)
+
+    private fun textBeforeCursor(ic: InputConnection): String = composeTestRule.runOnUiThread {
+        ic.getTextBeforeCursor(50, 0).toString()
+    }
 
     private fun shownText(): String =
         composeTestRule
@@ -264,14 +276,7 @@ class InlineAutocompleteTextFieldKeyboardTest {
     @Test
     fun `GIVEN a suggestion is shown WHEN backspace is pressed twice before the next frame THEN the first hides the suggestion and the second deletes a letter`() {
         query = "wiki"
-        suggestion =
-            AutocompleteResult(
-                input = "wiki",
-                text = "wikipedia.org",
-                url = "https://wikipedia.org",
-                source = "test",
-                totalItems = 1,
-            )
+        suggestion = wikipediaSuggestion
         setContentStoringQueries()
         val ic = inputConnection()
         assertEquals("wikipedia.org", shownText())
@@ -289,14 +294,7 @@ class InlineAutocompleteTextFieldKeyboardTest {
     @Test
     fun `GIVEN a suggestion is shown WHEN backspace and then the right arrow key are sent before the next frame THEN the hidden suggestion is not accepted`() {
         query = "wiki"
-        suggestion =
-            AutocompleteResult(
-                input = "wiki",
-                text = "wikipedia.org",
-                url = "https://wikipedia.org",
-                source = "test",
-                totalItems = 1,
-            )
+        suggestion = wikipediaSuggestion
         setContentStoringQueries()
         val ic = inputConnection()
         assertEquals("wikipedia.org", shownText())
@@ -333,6 +331,307 @@ class InlineAutocompleteTextFieldKeyboardTest {
         composeTestRule.waitForIdle()
 
         assertEquals("wiki", shownText())
+        assertTrue(reportedQueries.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN a suggestion is shown WHEN the cursor is moved inside the typed text and the keyboard sends the right arrow key before the next frame THEN the suggestion is not accepted`() {
+        query = "wiki"
+        suggestion = wikipediaSuggestion
+        setContentStoringQueries()
+        val ic = inputConnection()
+        assertEquals("wikipedia.org", shownText())
+        composeTestRule.mainClock.autoAdvance = false
+
+        keyboard { ic.setSelection(2, 2) }
+        keyboard { ic.sendKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_RIGHT)) }
+        composeTestRule.mainClock.autoAdvance = true
+        composeTestRule.waitForIdle()
+
+        assertTrue(reportedQueries.isEmpty())
+        assertEquals("wiki", shownText())
+        assertEquals("wik", textBeforeCursor(ic))
+    }
+
+    @Test
+    fun `GIVEN backspace hid the suggestion WHEN a letter matching it is typed THEN the suggestion is shown again`() {
+        query = "wiki"
+        suggestion = wikipediaSuggestion
+        setContentStoringQueries()
+        val ic = inputConnection()
+        assertEquals("wikipedia.org", shownText())
+
+        keyboard { ic.deleteSurroundingText(1, 0) }
+        composeTestRule.waitForIdle()
+
+        assertEquals("wiki", shownText())
+
+        keyboard { ic.commitText("p", 1) }
+        composeTestRule.waitForIdle()
+
+        assertEquals("wikipedia.org", shownText())
+        assertEquals("wikip", query)
+    }
+
+    @Test
+    fun `GIVEN a suggestion is shown WHEN the keyboard asks twice for the cursor at the end of the typed text THEN the suggestion is accepted`() {
+        query = "wiki"
+        suggestion = wikipediaSuggestion
+        setContentStoringQueries()
+        val ic = inputConnection()
+        assertEquals("wikipedia.org", shownText())
+
+        // Gboard, when swiping right on the space bar with the cursor at the end.
+        keyboard { ic.setSelection(4, 4) }
+        composeTestRule.waitForIdle()
+
+        assertTrue(reportedQueries.isEmpty())
+        assertEquals("wiki", query)
+        assertEquals("wiki", textBeforeCursor(ic))
+
+        keyboard { ic.setSelection(4, 4) }
+        composeTestRule.waitForIdle()
+
+        assertEquals("wikipedia.org", query)
+        assertEquals(listOf("wikipedia.org"), reportedQueries)
+        assertEquals("wikipedia.org", textBeforeCursor(ic))
+    }
+
+    @Test
+    fun `GIVEN a suggestion is shown WHEN a letter was typed THEN the suggestion is accepted only the second time the keyboard asks for the cursor at the end of the text`() {
+        query = "wiki"
+        suggestion = wikipediaSuggestion
+        setContentStoringQueries()
+        val ic = inputConnection()
+        assertEquals("wikipedia.org", shownText())
+
+        keyboard { ic.setSelection(4, 4) }
+        composeTestRule.waitForIdle()
+        keyboard { ic.commitText("p", 1) }
+        composeTestRule.waitForIdle()
+        keyboard { ic.setSelection(5, 5) }
+        composeTestRule.waitForIdle()
+
+        assertEquals("wikip", query)
+        assertEquals(listOf("wikip"), reportedQueries)
+        assertEquals("wikip", textBeforeCursor(ic))
+
+        keyboard { ic.setSelection(5, 5) }
+        composeTestRule.waitForIdle()
+
+        assertEquals("wikipedia.org", query)
+        assertEquals(listOf("wikip", "wikipedia.org"), reportedQueries)
+        assertEquals("wikipedia.org", textBeforeCursor(ic))
+    }
+
+    @Test
+    fun `GIVEN a word being typed has a suggestion WHEN the keyboard asks twice for the cursor at its end THEN the suggestion is accepted`() {
+        setContentStoringQueries()
+        val ic = inputConnection()
+
+        keyboard { ic.setComposingText("wiki", 1) }
+        composeTestRule.waitForIdle()
+        suggestion = wikipediaSuggestion
+        composeTestRule.waitForIdle()
+        assertEquals("wikipedia.org", shownText())
+
+        keyboard { ic.setSelection(4, 4) }
+        composeTestRule.waitForIdle()
+
+        assertEquals(listOf("wiki"), reportedQueries)
+
+        keyboard { ic.setSelection(4, 4) }
+        composeTestRule.waitForIdle()
+
+        assertEquals("wikipedia.org", query)
+        assertEquals(listOf("wiki", "wikipedia.org"), reportedQueries)
+        assertEquals("wikipedia.org", textBeforeCursor(ic))
+    }
+
+    @Test
+    fun `GIVEN a suggestion is shown WHEN the keyboard asks for the cursor at the end of the typed text and then inside the suggestion THEN the suggestion is accepted`() {
+        query = "wiki"
+        suggestion = wikipediaSuggestion
+        setContentStoringQueries()
+        val ic = inputConnection()
+        assertEquals("wikipedia.org", shownText())
+
+        keyboard { ic.setSelection(4, 4) }
+        composeTestRule.waitForIdle()
+
+        assertTrue(reportedQueries.isEmpty())
+        assertEquals("wiki", textBeforeCursor(ic))
+
+        keyboard { ic.setSelection(9, 9) }
+        composeTestRule.waitForIdle()
+
+        assertEquals("wikipedia.org", query)
+        assertEquals(listOf("wikipedia.org"), reportedQueries)
+        assertEquals("wikipedia.org", textBeforeCursor(ic))
+    }
+
+    @Test
+    fun `GIVEN a suggestion is shown WHEN the first cursor request of the keyboard is inside the suggestion THEN the suggestion is not accepted`() {
+        query = "wiki"
+        suggestion = wikipediaSuggestion
+        setContentStoringQueries()
+        val ic = inputConnection()
+        assertEquals("wikipedia.org", shownText())
+
+        keyboard { ic.setSelection(9, 9) }
+        composeTestRule.waitForIdle()
+
+        assertTrue(reportedQueries.isEmpty())
+        assertEquals("wiki", textBeforeCursor(ic))
+    }
+
+    @Test
+    fun `GIVEN a suggestion which does not match the typed text WHEN the keyboard asks twice for the cursor at the end of the typed text THEN nothing is accepted`() {
+        query = "wikx"
+        suggestion = wikipediaSuggestion
+        setContentStoringQueries()
+        val ic = inputConnection()
+        assertEquals("wikx", shownText())
+
+        keyboard { ic.setSelection(4, 4) }
+        composeTestRule.waitForIdle()
+        keyboard { ic.setSelection(4, 4) }
+        composeTestRule.waitForIdle()
+
+        assertEquals("wikx", shownText())
+        assertTrue(reportedQueries.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN a suggestion is shown WHEN the keyboard sends the right arrow key THEN the suggestion is accepted`() {
+        query = "wiki"
+        suggestion = wikipediaSuggestion
+        setContentStoringQueries()
+        val ic = inputConnection()
+        assertEquals("wikipedia.org", shownText())
+        assertEquals("wiki", textBeforeCursor(ic))
+
+        // HeliBoard, when swiping right on the space bar.
+        keyboard { ic.sendKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_RIGHT)) }
+        composeTestRule.waitForIdle()
+
+        assertEquals("wikipedia.org", query)
+        assertEquals("wikipedia.org", textBeforeCursor(ic))
+
+        keyboard { ic.sendKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_DPAD_RIGHT)) }
+        composeTestRule.waitForIdle()
+
+        assertEquals("wikipedia.org", shownText())
+        assertEquals(listOf("wikipedia.org"), reportedQueries)
+    }
+
+    @Test
+    fun `GIVEN no suggestion WHEN the keyboard sends the right arrow key THEN the cursor moves in the typed text`() {
+        query = "wiki"
+        setContentStoringQueries()
+        val ic = inputConnection()
+        assertEquals("wiki", shownText())
+
+        keyboard { ic.setSelection(2, 2) }
+        composeTestRule.waitForIdle()
+        keyboard { ic.sendKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_RIGHT)) }
+        composeTestRule.waitForIdle()
+        keyboard { ic.sendKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_DPAD_RIGHT)) }
+        composeTestRule.waitForIdle()
+
+        assertEquals("wik", textBeforeCursor(ic))
+        assertTrue(reportedQueries.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN a suggestion is shown WHEN the keyboard deletes the last letter of the word being typed THEN only the suggestion is hidden`() {
+        setContentStoringQueries()
+        val ic = inputConnection()
+
+        keyboard { ic.setComposingText("wiki", 1) }
+        composeTestRule.waitForIdle()
+        suggestion = wikipediaSuggestion
+        composeTestRule.waitForIdle()
+        assertEquals("wikipedia.org", shownText())
+
+        keyboard { ic.setComposingText("wik", 1) }
+        composeTestRule.waitForIdle()
+
+        assertEquals("wiki", shownText())
+        assertEquals(listOf("wiki"), reportedQueries)
+    }
+
+    @Test
+    fun `GIVEN a suggestion is shown WHEN the cursor is moved inside the typed text and then back to its end THEN the suggestion is hidden and not accepted`() {
+        query = "wiki"
+        suggestion = wikipediaSuggestion
+        setContentStoringQueries()
+        val ic = inputConnection()
+        assertEquals("wikipedia.org", shownText())
+
+        keyboard { ic.setSelection(2, 2) }
+        composeTestRule.waitForIdle()
+
+        assertEquals("wiki", shownText())
+
+        keyboard { ic.setSelection(4, 4) }
+        composeTestRule.waitForIdle()
+
+        assertEquals("wiki", shownText())
+        assertTrue(reportedQueries.isEmpty())
+        assertEquals("wiki", textBeforeCursor(ic))
+    }
+
+    @Test
+    fun `GIVEN a suggestion is shown WHEN the right arrow key of a hardware keyboard is pressed THEN the suggestion is accepted`() {
+        query = "wiki"
+        suggestion = wikipediaSuggestion
+        setContentStoringQueries()
+        val ic = inputConnection()
+        assertEquals("wikipedia.org", shownText())
+        assertEquals("wiki", textBeforeCursor(ic))
+
+        composeTestRule.onNodeWithTag(ADDRESSBAR_SEARCH_BOX).performKeyInput { keyDown(Key.DirectionRight) }
+        composeTestRule.waitForIdle()
+
+        assertTrue(reportedQueries.isEmpty())
+
+        composeTestRule.onNodeWithTag(ADDRESSBAR_SEARCH_BOX).performKeyInput { keyUp(Key.DirectionRight) }
+        composeTestRule.waitForIdle()
+
+        assertEquals("wikipedia.org", query)
+        assertEquals(listOf("wikipedia.org"), reportedQueries)
+        assertEquals("wikipedia.org", textBeforeCursor(ic))
+    }
+
+    @Test
+    fun `GIVEN a suggestion is shown WHEN the End key of a hardware keyboard is pressed THEN the suggestion is accepted`() {
+        query = "wiki"
+        suggestion = wikipediaSuggestion
+        setContentStoringQueries()
+        val ic = inputConnection()
+        assertEquals("wikipedia.org", shownText())
+        assertEquals("wiki", textBeforeCursor(ic))
+
+        composeTestRule.onNodeWithTag(ADDRESSBAR_SEARCH_BOX).performKeyInput { pressKey(Key.MoveEnd) }
+        composeTestRule.waitForIdle()
+
+        assertEquals("wikipedia.org", query)
+        assertEquals(listOf("wikipedia.org"), reportedQueries)
+        assertEquals("wikipedia.org", textBeforeCursor(ic))
+    }
+
+    @Test
+    fun `GIVEN a suggestion which does not match the typed text WHEN the right arrow key of a hardware keyboard is pressed THEN nothing is accepted`() {
+        query = "wikx"
+        suggestion = wikipediaSuggestion
+        setContentStoringQueries()
+        assertEquals("wikx", shownText())
+
+        composeTestRule.onNodeWithTag(ADDRESSBAR_SEARCH_BOX).performKeyInput { pressKey(Key.DirectionRight) }
+        composeTestRule.waitForIdle()
+
+        assertEquals("wikx", shownText())
         assertTrue(reportedQueries.isEmpty())
     }
 
