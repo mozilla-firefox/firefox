@@ -55,6 +55,8 @@ tags = "vertical-tabs"
 
 ["browser_bug580956.js"]
 
+["browser_bug585785.js"]
+
 ["browser_bug_1387976_restore_lazy_tab_browser_muted_state.js"]
 tags = "vertical-tabs"
 
