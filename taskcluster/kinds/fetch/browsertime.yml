@@ -34,7 +34,7 @@ upload-speed-test-file:
     fetch:
         type: static-url
         artifact-name: upload-test-32MB.dat
-        url: https://github.com/mozilla/perf-automation/raw/master/test_files/upload-test-32MB.dat
+        url: https://github.com/mozilla/perf-automation/raw/c9e497eaa86f45538e3509120947215c6f97c95b/test_files/upload-test-32MB.dat
         sha256: 72caa47a951e9f37d1e1be2119a64b1fbc6348c4f37d574bee4587e02b8f96a5
         size: 32000000
 
