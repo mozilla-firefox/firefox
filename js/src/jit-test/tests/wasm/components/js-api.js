@@ -242,3 +242,23 @@ for (const imports of [undefined, {}]) {
   assertEq(a !== b, true);
   assertEq(a.exports !== b.exports, true);
 }
+
+// The imports object is read after instantiate(bytes) returns.
+{
+  const echoBytes = wasmTextToBinary(`(component (import "echo" (func)))`);
+  const log = [];
+  const promise = WebAssembly.instantiate(echoBytes, { get echo() { log.push("echo"); return () => {}; } });
+  log.push("returned");
+  settle(promise);
+  assertDeepEq(log, ["returned", "echo"]);
+}
+
+// Bad imports reject instead of throwing.
+{
+  const echoBytes = wasmTextToBinary(`(component (import "echo" (func)))`);
+  const echo = new WebAssembly.Component(echoBytes);
+  assertRejects(WebAssembly.instantiate(echoBytes), TypeError);
+  assertRejects(WebAssembly.instantiate(echoBytes, 42), TypeError);
+  assertRejects(WebAssembly.instantiate(echo), TypeError);
+  assertRejects(WebAssembly.instantiate(echo, 42), TypeError);
+}

@@ -465,6 +465,9 @@ assertErrorMessage(() => {
   for (const imports of [undefined, {}, [], () => {}, new Proxy({}, {}), Object.create(null)]) {
     new WebAssembly.ComponentInstance(component, imports);
   }
+  for (const imports of [null, 42, "", true, Symbol()]) {
+    assertThrowsInstanceOf(() => new WebAssembly.ComponentInstance(component, imports), TypeError);
+  }
 
   // The imports object is never touched.
   const log = [];
@@ -485,4 +488,15 @@ assertErrorMessage(() => {
   const getter = Object.getOwnPropertyDescriptor(WebAssembly.ComponentInstance.prototype,
                                                  "exports").get;
   assertEq(getter.call(viaNewTarget).m instanceof WebAssembly.Module, true);
+}
+
+// A component with imports needs an imports object.
+{
+  const component = new WebAssembly.Component(wasmTextToBinary(`(component
+    (import "echo" (func))
+  )`));
+  assertThrowsInstanceOf(() => new WebAssembly.ComponentInstance(component), TypeError);
+  assertThrowsInstanceOf(() => new WebAssembly.ComponentInstance(component, undefined), TypeError);
+  const instance = new WebAssembly.ComponentInstance(component, { echo() {} });
+  assertEq(Object.getPrototypeOf(instance), WebAssembly.ComponentInstance.prototype);
 }
