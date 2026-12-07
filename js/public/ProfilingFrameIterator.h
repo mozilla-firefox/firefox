@@ -232,6 +232,15 @@ class MOZ_NON_PARAM JS_PUBLIC_API ProfilingFrameIterator {
 JS_PUBLIC_API bool IsProfilingEnabledForContext(JSContext* cx);
 
 /**
+ * Gets the address range that holds all JIT code of this process, including
+ * wasm code. Returns false if the range isn't reserved, which is the case
+ * before JS_Init, after JS_ShutDown, if the reservation failed, and if there
+ * is no JIT backend (unsupported platform or JS::DisableJitBackend). While it
+ * is reserved, the range doesn't change. Can be called on any thread.
+ */
+JS_PUBLIC_API bool GetJitCodeRange(const void** start, size_t* length);
+
+/**
  * After each sample run, this method should be called with the current buffer
  * position at which the buffer contents start. This will update the
  * corresponding field on the JSRuntime.

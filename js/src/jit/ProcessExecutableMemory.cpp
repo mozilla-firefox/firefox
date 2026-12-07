@@ -19,6 +19,7 @@
 #include "gc/Memory.h"
 #include "jit/FlushICache.h"  // js::jit::FlushICache
 #include "jit/JitOptions.h"
+#include "js/ProfilingFrameIterator.h"  // JS::GetJitCodeRange
 #include "threading/LockGuard.h"
 #include "threading/Mutex.h"
 #include "util/Memory.h"
@@ -662,8 +663,9 @@ class ProcessExecutableMemory {
 
   // Start of the MaxCodeBytesPerProcess memory block or nullptr if
   // uninitialized. Note that this is NOT guaranteed to be aligned to
-  // ExecutableCodePageSize.
-  uint8_t* base_;
+  // ExecutableCodePageSize. It is an Atomic because JS::GetJitCodeRange reads
+  // it on other threads, such as the profiler's sampler thread.
+  mozilla::Atomic<uint8_t*, mozilla::Relaxed> base_;
 
   // The fields below should only be accessed while we hold the lock.
   Mutex lock_ MOZ_UNANNOTATED;
@@ -708,7 +710,7 @@ class ProcessExecutableMemory {
 
   uint8_t* base() const { return base_; }
 
-  bool initialized() const { return base_ != nullptr; }
+  bool initialized() const { return base() != nullptr; }
 
   size_t bytesAllocated() const {
     MOZ_ASSERT(pagesAllocated_ <= MaxCodePages);
@@ -719,21 +721,23 @@ class ProcessExecutableMemory {
     MOZ_ASSERT(initialized());
     MOZ_ASSERT(pages_.empty());
     MOZ_ASSERT(pagesAllocated_ == 0);
-    DeallocateProcessExecutableMemory(base_, MaxCodeBytesPerProcess);
+    uint8_t* base = base_;
     base_ = nullptr;
+    DeallocateProcessExecutableMemory(base, MaxCodeBytesPerProcess);
     rng_.reset();
     MOZ_ASSERT(!initialized());
   }
 
   void assertValidAddress(void* p, size_t bytes) const {
-    MOZ_RELEASE_ASSERT(p >= base_ &&
+    uint8_t* base = base_;
+    MOZ_RELEASE_ASSERT(p >= base &&
                        uintptr_t(p) + bytes <=
-                           uintptr_t(base_) + MaxCodeBytesPerProcess);
+                           uintptr_t(base) + MaxCodeBytesPerProcess);
   }
 
   bool containsAddress(const void* p) const {
-    return p >= base_ &&
-           uintptr_t(p) < uintptr_t(base_) + MaxCodeBytesPerProcess;
+    uint8_t* base = base_;
+    return p >= base && uintptr_t(p) < uintptr_t(base) + MaxCodeBytesPerProcess;
   }
 
   void* allocate(size_t bytes, ProtectionSetting protection,
@@ -800,7 +804,7 @@ void* ProcessExecutableMemory::allocate(size_t bytes,
         cursor_ = page + numPages;
       }
 
-      p = base_ + page * ExecutableCodePageSize;
+      p = base() + page * ExecutableCodePageSize;
       break;
     }
     if (!p) {
@@ -834,7 +838,7 @@ void ProcessExecutableMemory::deallocate(void* addr, size_t bytes,
   assertValidAddress(addr, bytes);
 
   size_t firstPage =
-      (static_cast<uint8_t*>(addr) - base_) / ExecutableCodePageSize;
+      (static_cast<uint8_t*>(addr) - base()) / ExecutableCodePageSize;
   size_t numPages = bytes / ExecutableCodePageSize;
 
   // Decommit before taking the lock.
@@ -894,6 +898,16 @@ bool js::jit::CanLikelyAllocateMoreExecutableMemory() {
 
 bool js::jit::AddressIsInExecutableMemory(const void* p) {
   return execMemory.containsAddress(p);
+}
+
+JS_PUBLIC_API bool JS::GetJitCodeRange(const void** start, size_t* length) {
+  const void* base = execMemory.base();
+  if (!base) {
+    return false;
+  }
+  *start = base;
+  *length = MaxCodeBytesPerProcess;
+  return true;
 }
 
 bool js::jit::ReprotectRegion(void* start, size_t size,
