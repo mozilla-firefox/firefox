@@ -13,21 +13,11 @@ import {
   PREF_WIDGETS_ORDER,
   resolveWidgetOrder,
 } from "resource://newtab/common/WidgetsRegistry.mjs";
-import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
 
 const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
   WidgetManager: "moz-src:///toolkit/components/widgets/WidgetManager.sys.mjs",
 });
-
-/**
- * @backward-compat { version 160 }
- * WidgetManager is a host module added in 160, absent when New Tab train-hops
- * onto an older Firefox. Remove this guard once 160 reaches Release.
- */
-function isWidgetManagerSupported() {
-  return Services.vc.compare(AppConstants.MOZ_APP_VERSION, "160.0a1") >= 0;
-}
 
 /**
  * A widget registered with WidgetManager.
@@ -64,9 +54,6 @@ export class ExtensionWidgetsFeed {
   #getExtensionWidgets() {
     /** @type {{[id: string]: ExtensionWidget}} */
     const extensionWidgets = {};
-    if (!isWidgetManagerSupported()) {
-      return extensionWidgets;
-    }
     for (const widget of lazy.WidgetManager.getWidgets()) {
       let extensionWidget = {
         id: widget.id,
@@ -232,27 +219,19 @@ export class ExtensionWidgetsFeed {
   onAction(action) {
     switch (action.type) {
       case at.INIT:
-        if (isWidgetManagerSupported()) {
-          lazy.WidgetManager.on("change", this.onChange);
-          lazy.WidgetManager.on("cleanupPrefsDone", this.onCleanupPrefsDone);
-        }
+        lazy.WidgetManager.on("change", this.onChange);
+        lazy.WidgetManager.on("cleanupPrefsDone", this.onCleanupPrefsDone);
         this.#publish({ isStartup: true });
         break;
       case at.UNINIT:
-        if (isWidgetManagerSupported()) {
-          lazy.WidgetManager.off("change", this.onChange);
-          lazy.WidgetManager.off("cleanupPrefsDone", this.onCleanupPrefsDone);
-        }
+        lazy.WidgetManager.off("change", this.onChange);
+        lazy.WidgetManager.off("cleanupPrefsDone", this.onCleanupPrefsDone);
         break;
       case at.WIDGETS_EXTENSIONS_SET:
-        if (isWidgetManagerSupported()) {
-          this.#set(action.data);
-        }
+        this.#set(action.data);
         break;
       case at.WIDGETS_EXTENSIONS_ABOUT_REQUEST:
-        if (isWidgetManagerSupported()) {
-          this.#sendAbout(action.data, action.meta?.fromTarget);
-        }
+        this.#sendAbout(action.data, action.meta?.fromTarget);
         break;
     }
   }
