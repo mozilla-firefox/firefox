@@ -345,6 +345,7 @@ freetype:
 
 geckodriver:
     selector: fuzzy
+    full: true
     description: >-
         Runs the tests relevant to geckodriver, which implements the WebDriver
         specification. This preset can be filtered down further to limit it to
@@ -352,8 +353,8 @@ geckodriver:
         |mach try --preset geckodriver -xq "'linux"|
     query:
         - "'rusttests"
-        - "'platform 'wdspec 'debug 'nofis"
-        - "'browsertime 'amazon 'shippable 'firefox 'nofis"
+        - "'platform 'wdspec 'debug !async !headless !isolated !nofis 'wayland | 'android"
+        - "'browsertime 'tp6-essential 'amazon 'shippable 'firefox !nightlyasrelease"
 
 layout-all-platforms:
     selector: fuzzy
