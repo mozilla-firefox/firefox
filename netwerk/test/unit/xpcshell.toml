@@ -494,6 +494,8 @@ prefs = ["browser.cache.disk.encryption.enabled=true"]
 
 ["test_cache2-42-no_cache_writer_hang.js"]
 
+["test_cache2-46-output-stream-outlives-entry.js"]
+
 ["test_cache2_clear_with_principal.js"]
 run-sequentially = ["true"] # httpd server
 
