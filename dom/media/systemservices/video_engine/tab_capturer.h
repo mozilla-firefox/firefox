@@ -60,7 +60,7 @@ class TabCapturerWebrtc : public webrtc::DesktopCapturer {
   // been dropped due to disconnection or overrun.
   // Note that if this returns true, the caller takes the responsibility to call
   // mCallback with a capture result for aRequest.
-  bool CompleteRequest(CaptureFrameRequest* aRequest);
+  bool CompleteRequest(const RefPtr<CaptureFrameRequest>& aRequest);
 
   // Helper that disconnects the request, and notifies mCallback of a temporary
   // failure.

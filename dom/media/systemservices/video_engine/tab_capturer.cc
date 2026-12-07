@@ -43,8 +43,6 @@ class CaptureFrameRequest {
  public:
   NS_INLINE_DECL_THREADSAFE_REFCOUNTING(CaptureFrameRequest)
 
-  CaptureFrameRequest() : mCaptureTime(TimeStamp::Now()) {}
-
   operator MozPromiseRequestHolder<CapturePromise>&() { return mRequest; }
 
   void Complete() { mRequest.Complete(); }
@@ -53,9 +51,6 @@ class CaptureFrameRequest {
 
  protected:
   virtual ~CaptureFrameRequest() { MOZ_RELEASE_ASSERT(!Exists()); }
-
- public:
-  const TimeStamp mCaptureTime;
 
  private:
   MozPromiseRequestHolder<CapturePromise> mRequest;
@@ -269,23 +264,23 @@ class TabCapturedHandler final : public PromiseNativeHandler {
 
 NS_IMPL_ISUPPORTS0(TabCapturedHandler)
 
-bool TabCapturerWebrtc::CompleteRequest(CaptureFrameRequest* aRequest) {
+bool TabCapturerWebrtc::CompleteRequest(
+    const RefPtr<CaptureFrameRequest>& aRequest) {
   RTC_DCHECK_RUN_ON(&mCallbackChecker);
   if (!aRequest->Exists()) {
     // Request was disconnected or overrun. mCallback has already been notified.
     return false;
   }
-  while (CaptureFrameRequest* req = mRequests.Peek()) {
-    if (req->mCaptureTime > aRequest->mCaptureTime) {
+  // Pop the request before calling the callback, in case it could mutate
+  // mRequests, now or in the future.
+  while (RefPtr<CaptureFrameRequest> req = mRequests.Pop()) {
+    if (req == aRequest) {
+      req->Complete();
       break;
     }
-    // Pop the request before calling the callback, in case it could mutate
-    // mRequests, now or in the future.
-    RefPtr<CaptureFrameRequest> dropMe = mRequests.Pop();
-    req->Complete();
-    if (req->mCaptureTime < aRequest->mCaptureTime) {
-      OnCaptureFrameFailure();
-    }
+    // Overtaken by aRequest, disconnect the promise.
+    req->Disconnect();
+    OnCaptureFrameFailure();
   }
   MOZ_DIAGNOSTIC_ASSERT(!aRequest->Exists());
   return true;
