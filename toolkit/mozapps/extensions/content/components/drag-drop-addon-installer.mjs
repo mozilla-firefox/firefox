@@ -31,11 +31,7 @@ class DragDropAddonInstaller extends HTMLElement {
 
   canInstallFromEvent(e) {
     let types = e.dataTransfer.types;
-    return (
-      types.includes("text/uri-list") ||
-      types.includes("text/x-moz-url") ||
-      types.includes("application/x-moz-file")
-    );
+    return types.includes("text/uri-list") || types.includes("text/x-moz-url");
   }
 
   handleEvent(e) {

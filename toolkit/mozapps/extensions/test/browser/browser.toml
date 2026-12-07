@@ -62,7 +62,7 @@ support-files = ["head_abuse_report.js"]
 
 ["browser_dragdrop.js"]
 skip-if = [
-  "true", # Bug 1626824
+  "os == 'linux' && headless", # GTK has no drag service in headless mode.
 ]
 
 ["browser_file_xpi_no_process_switch.js"]

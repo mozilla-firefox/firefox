@@ -2,16 +2,8 @@
  * http://creativecommons.org/publicdomain/zero/1.0/
  */
 
-const ABOUT_ADDONS_URL = "chrome://mozapps/content/extensions/aboutaddons.html";
-
-const dragService = Cc["@mozilla.org/widget/dragservice;1"].getService(
-  Ci.nsIDragService
-);
-
 // Test that the drag-drop-addon-installer component installs add-ons and is
-// included in about:addons. There is an issue with EventUtils.synthesizeDrop
-// where it throws an exception when you give it an subbrowser so we test
-// the component directly.
+// included in about:addons.
 
 async function checkInstallConfirmation(...names) {
   let notificationCount = 0;
@@ -70,97 +62,45 @@ async function checkInstallConfirmation(...names) {
   Services.obs.removeObserver(observer, "addon-install-started");
 }
 
-function getDragOverTarget(win) {
-  return win.document.querySelector("categories-box");
-}
-
-function getDropTarget(win) {
-  return win.document.querySelector("drag-drop-addon-installer");
+// The drag-drop-addon-installer has no box and listens on the window. The
+// plain-text heading is used as a link would start its own drag and replace
+// the test's data.
+function getDragTarget(win) {
+  return win.document.querySelector("h1.header-name");
 }
 
 function withTestPage(fn) {
   return BrowserTestUtils.withNewTab(
-    { url: ABOUT_ADDONS_URL, gBrowser },
+    { url: "about:addons", gBrowser },
     async browser => {
       let win = browser.contentWindow;
-      await win.customElements.whenDefined("drag-drop-addon-installer");
+      await win.promiseInitialized;
+      // The heading is empty, so has no box, until Fluent translates it.
+      await win.document.l10n.translateElements([getDragTarget(win)]);
       await fn(browser);
     }
   );
 }
 
-function initDragSession(win, { dragData, dropEffect }) {
-  let dropAction;
-  switch (dropEffect) {
-    case null:
-    case undefined:
-    case "move":
-      dropAction = _EU_Ci.nsIDragService.DRAGDROP_ACTION_MOVE;
-      break;
-    case "copy":
-      dropAction = _EU_Ci.nsIDragService.DRAGDROP_ACTION_COPY;
-      break;
-    case "link":
-      dropAction = _EU_Ci.nsIDragService.DRAGDROP_ACTION_LINK;
-      break;
-    default:
-      throw new Error(`${dropEffect} is an invalid drop effect value`);
-  }
-
-  const dataTransfer = new DataTransfer();
-  dataTransfer.dropEffect = dropEffect;
-
-  for (let i = 0; i < dragData.length; i++) {
-    const item = dragData[i];
-    for (let j = 0; j < item.length; j++) {
-      dataTransfer.mozSetDataAt(item[j].type, item[j].data, i);
-    }
-  }
-
-  dragService.startDragSessionForTests(win, dropAction);
-  const session = dragService.getCurrentSession(win);
-  session.dataTransfer = dataTransfer;
-
-  return session;
-}
-
 async function simulateDragAndDrop(win, dragData) {
-  const dropTarget = getDropTarget(win);
-  const dragOverTarget = getDragOverTarget(win);
-  const dropEffect = "move";
+  const target = getDragTarget(win);
 
-  const session = initDragSession(win, { dragData, dropEffect });
+  // Allow the simulated drag to start from target. Users would have started the
+  // drag from their file manager or similar.
+  target.draggable = true;
 
-  info("Simulate drag over and wait for the drop target to be visible");
-
-  EventUtils.synthesizeDragOver(
-    dragOverTarget,
-    dragOverTarget,
-    dragData,
-    dropEffect,
-    win
-  );
-
-  // This make sure that the fake dataTransfer has still
-  // the expected drop effect after the synthesizeDragOver call.
-  session.dataTransfer.dropEffect = "move";
-
-  await TestUtils.waitForCondition(
-    () => !dropTarget.hidden,
-    "Wait for the drop target element to be visible"
-  );
-
-  info("Simulate drop dragData on drop target");
-
-  EventUtils.synthesizeDropAfterDragOver(
-    null,
-    session.dataTransfer,
-    dropTarget,
-    win,
-    { _domDispatchOnly: true }
-  );
-
-  dragService.getDragSession(win).endDragSession(true);
+  try {
+    const effect = EventUtils.synthesizeDrop(
+      target,
+      target,
+      dragData,
+      "move",
+      win
+    );
+    is(effect, "move", "Drag should be accepted");
+  } finally {
+    target.removeAttribute("draggable");
+  }
 }
 
 // Simulates dropping a URL onto the manager
@@ -186,8 +126,14 @@ add_task(async function test_drop_file() {
       let fileurl = get_addon_file_url(`browser_dragdrop1.${fileType}`);
       let promise = checkInstallConfirmation("Drag Drop test 1");
 
+      // A file dragged from the OS is an application/x-moz-file item, which
+      // DataTransfer.types lists as "Files", along with its file: URL as
+      // text/x-moz-url, which DataTransfer only exposes to chrome documents.
       await simulateDragAndDrop(browser.contentWindow, [
-        [{ type: "application/x-moz-file", data: fileurl.file }],
+        [
+          { type: "application/x-moz-file", data: fileurl.file },
+          { type: "text/x-moz-url", data: fileurl.spec },
+        ],
       ]);
 
       await promise;
@@ -212,7 +158,7 @@ add_task(async function test_drop_multiple_urls() {
 
     await promise;
   });
-}).skip(); // TODO(rpl): this fails because mozSetDataAt throws IndexSizeError.
+});
 
 // Simulates dropping two files onto the manager
 add_task(async function test_drop_multiple_files() {
@@ -225,13 +171,19 @@ add_task(async function test_drop_multiple_files() {
     );
 
     await simulateDragAndDrop(browser.contentWindow, [
-      [{ type: "application/x-moz-file", data: fileurl1.file }],
-      [{ type: "application/x-moz-file", data: fileurl2.file }],
+      [
+        { type: "application/x-moz-file", data: fileurl1.file },
+        { type: "text/x-moz-url", data: fileurl1.spec },
+      ],
+      [
+        { type: "application/x-moz-file", data: fileurl2.file },
+        { type: "text/x-moz-url", data: fileurl2.spec },
+      ],
     ]);
 
     await promise;
   });
-}).skip(); // TODO(rpl): this fails because mozSetDataAt throws IndexSizeError.
+});
 
 // Simulates dropping a file and a url onto the manager (weird, but should still work)
 add_task(async function test_drop_file_and_url() {
@@ -245,12 +197,15 @@ add_task(async function test_drop_file_and_url() {
 
     await simulateDragAndDrop(browser.contentWindow, [
       [{ type: "text/x-moz-url", data: url }],
-      [{ type: "application/x-moz-file", data: fileurl.file }],
+      [
+        { type: "application/x-moz-file", data: fileurl.file },
+        { type: "text/x-moz-url", data: fileurl.spec },
+      ],
     ]);
 
     await promise;
   });
-}).skip(); // TODO(rpl): this fails because mozSetDataAt throws IndexSizeError.
+});
 
 // Test that drag-and-drop of an incompatible addon generates
 // an error.
@@ -258,13 +213,30 @@ add_task(async function test_drop_incompat_file() {
   await withTestPage(async browser => {
     let url = `${TESTROOT}/addons/browser_dragdrop_incompat.xpi`;
 
-    let panelPromise = promisePopupNotificationShown("addon-install-failed");
+    // The panel may already be open with the download progress notification,
+    // in which case the failure notification replaces it in place, which fires
+    // PanelUpdated but no popupshown.
+    let { panel } = PopupNotifications;
+    let panelUpdated = BrowserTestUtils.waitForEvent(
+      panel,
+      "PanelUpdated",
+      false,
+      e => e.detail.includes("addon-install-failed")
+    );
     await simulateDragAndDrop(browser.contentWindow, [
       [{ type: "text/x-moz-url", data: url }],
     ]);
 
-    let panel = await panelPromise;
-    ok(panel, "Got addon-install-failed popup");
-    panel.button.click();
+    await panelUpdated;
+    // PanelUpdated can fire while the panel is still opening, and its button
+    // can't be clicked before the panel is open.
+    await BrowserTestUtils.waitForPopupEvent(panel, "shown");
+    let notification = panel.firstElementChild;
+    is(
+      notification.getAttribute("popupid"),
+      "addon-install-failed",
+      "Got addon-install-failed popup"
+    );
+    notification.button.click();
   });
 });
