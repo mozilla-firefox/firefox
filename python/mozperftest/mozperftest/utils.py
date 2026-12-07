@@ -808,7 +808,7 @@ def get_adb_path():
     sdk_root = _android_sdk_root()
     if sdk_root:
         adb_path = Path(sdk_root, "platform-tools", "adb")
-        if os.path.exists(adb_path):
+        if adb_path.exists():
             return str(adb_path)
     return "adb"
 

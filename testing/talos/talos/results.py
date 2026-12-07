@@ -460,7 +460,7 @@ class BrowserLogResults:
             return
 
         filename = "etl_output_thread_stats.csv"
-        if not os.path.exists(filename):
+        if not Path(filename).exists():
             raise utils.TalosError(
                 f"Error: we are looking for xperf results file {filename},"
                 " and didn't find it"
@@ -493,7 +493,7 @@ class BrowserLogResults:
 
         if set(mainthread_counters).intersection(counter_results.keys()):
             filename = "etl_output.csv"
-            if not os.path.exists(filename):
+            if not Path(filename).exists():
                 raise utils.TalosError(
                     "Error: we are looking for xperf results file"
                     f" {filename}, and didn't find it"

@@ -198,7 +198,7 @@ class TTest:
             try:
                 if test_config["mainthread"]:
                     rawlog = here / "mainthread_io.log"
-                    if os.path.exists(rawlog):
+                    if rawlog.exists():
                         processedlog = here / "mainthread_io.json"
                         xre_path = Path(browser_config["browser_path"]).parent
                         mtio_py = here / "mainthreadio.py"
@@ -236,9 +236,9 @@ class TTest:
 
                 # check for xperf errors
                 if (
-                    os.path.exists(browser_config["error_filename"])
-                    or mainthread_error_count > 0
-                ):
+                    browser_config["error_filename"]
+                    and Path(browser_config["error_filename"]).exists()
+                ) or mainthread_error_count > 0:
                     raise TalosRegression(
                         "Talos has found a regression, if you have questions"
                         " ask for help in matrix on the #perftest channel"

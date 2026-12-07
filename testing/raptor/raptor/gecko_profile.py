@@ -121,7 +121,7 @@ class GeckoProfile(RaptorProfiling):
             for index, profile_info in enumerate(profiles):
                 profile_path = profile_info["path"]
 
-                if not os.path.exists(profile_path):
+                if not Path(profile_path).exists():
                     if self._is_extra_profiler_run:
                         LOG.info("Profile not found on extra profiler run.")
                     else:

@@ -125,8 +125,7 @@ class ProfileCreator:
             name = name % metadata
             archive_name = str(Path(self.archive, name))
             dir = str(Path(archive_name).parent)
-            if not os.path.exists(dir):
-                os.makedirs(dir)
+            Path(dir).mkdir(parents=True, exist_ok=True)
             archiver.create_archive(archive_name)
             logger.info(f"Archive created at {archive_name}")
             statinfo = os.stat(archive_name)
@@ -209,7 +208,7 @@ class ProfileCreator:
         finally:
             self.env.stop_browser()
             for logfile in (adb_logs, geckodriver_logs):
-                if os.path.exists(logfile):
+                if Path(logfile).exists():
                     obfuscate_file(logfile)
         self.env.collect_profile()
 

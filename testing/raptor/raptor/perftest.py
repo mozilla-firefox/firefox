@@ -26,7 +26,7 @@ here = os.path.abspath(Path(__file__).parent)
 paths = [here]
 
 for path in paths:
-    if not os.path.exists(path):
+    if not Path(path).exists():
         raise OSError(f"{path} does not exist. ")
     sys.path.insert(0, path)
 
@@ -421,7 +421,7 @@ class Perftest(metaclass=ABCMeta):
         self.conditioned_profile_dir = str(
             Path(temp_download_dir, cond_prof_target_dir)
         )
-        if not os.path.exists(cond_prof_target_dir):
+        if not Path(cond_prof_target_dir).exists():
             LOG.critical(
                 f"Can't find target_dir {cond_prof_target_dir}, from get_profile()"
                 f"temp_download_dir {temp_download_dir}, platform {platform}, scenario {profile_scenario}"
@@ -673,7 +673,7 @@ class Perftest(metaclass=ABCMeta):
     def clean_up(self):
         # Cleanup all of our temporary directories
         for dir_to_rm in self._dirs_to_remove:
-            if not os.path.exists(dir_to_rm):
+            if not Path(dir_to_rm).exists():
                 continue
             LOG.info(f"Removing temporary directory: {dir_to_rm}")
             shutil.rmtree(dir_to_rm, ignore_errors=True)

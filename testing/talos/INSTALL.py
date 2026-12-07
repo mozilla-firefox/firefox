@@ -40,7 +40,7 @@ def main(args=sys.argv[1:]):
     # sanity check
     # ensure setup.py exists
     setup_py = Path(here, "setup.py")
-    assert os.path.exists(setup_py), "setup.py not found"
+    assert setup_py.exists(), "setup.py not found"
 
     # create a virtualenv
     virtualenv = which("virtualenv") or which("virtualenv.py")
@@ -58,13 +58,13 @@ def main(args=sys.argv[1:]):
     # find the virtualenv's python
     for i in ("bin", "Scripts"):
         bindir = Path(here, i)
-        if os.path.exists(bindir):
+        if bindir.exists():
             break
     else:
         raise AssertionError("virtualenv binary directory not found")
     for i in ("python", "python.exe"):
         virtualenv_python = Path(bindir, i)
-        if os.path.exists(virtualenv_python):
+        if virtualenv_python.exists():
             break
     else:
         raise AssertionError("virtualenv python not found")

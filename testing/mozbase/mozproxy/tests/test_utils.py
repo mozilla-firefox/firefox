@@ -1,5 +1,4 @@
 #!/usr/bin/env python
-import os
 import shutil
 from pathlib import Path
 from unittest import mock
@@ -26,7 +25,7 @@ def test_download_file(*args):
         dest = str(Path(dest_dir, "archive.tar.gz"))
         download_file_from_url("http://example.com/archive.tar.gz", dest, extract=True)
         # archive.tar.gz contains hey.txt, if it worked we should see it
-        assert os.path.exists(Path(dest_dir, "hey.txt"))
+        assert Path(dest_dir, "hey.txt").exists()
 
 
 if __name__ == "__main__":

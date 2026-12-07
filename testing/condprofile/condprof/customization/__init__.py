@@ -19,10 +19,10 @@ def get_customizations():
 def find_customization(path_or_name):
     if not path_or_name.endswith(".json"):
         path_or_name += ".json"
-    if not os.path.exists(path_or_name):
+    if not Path(path_or_name).exists():
         # trying relative
         rpath = HERE / path_or_name
-        if not os.path.exists(rpath):
+        if not rpath.exists():
             return None
         path_or_name = str(rpath)
     return path_or_name

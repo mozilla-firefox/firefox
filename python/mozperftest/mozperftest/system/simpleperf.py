@@ -247,7 +247,7 @@ class SimpleperfProfiler(Layer):
         binary_path = Path(
             self.get_arg("path"), "bin", "android", "arm64", "simpleperf"
         )
-        if not os.path.exists(binary_path):
+        if not binary_path.exists():
             raise SimpleperfBinaryNotFoundError(
                 f"Cannot find simpleperf binary at {binary_path}"
             )

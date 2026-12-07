@@ -297,7 +297,7 @@ def updateStage(row, stage):
 def loadAllowlist(filename):
     if not filename:
         return
-    if not os.path.exists(filename):
+    if not Path(filename).exists():
         print(f"Warning: xperf allowlist {filename} was not found")
         return
     lines = open(filename).readlines()
@@ -442,11 +442,11 @@ def etlparser(
     allowlist_path = None
     wl_temp = {}
     dirname = Path(__file__).parent
-    if os.path.exists(dirname / "xperf_allowlist.json"):
+    if (dirname / "xperf_allowlist.json").exists():
         allowlist_path = dirname / "xperf_allowlist.json"
-    elif os.path.exists(dirname / "xtalos") and os.path.exists(
+    elif (dirname / "xtalos").exists() and (
         dirname / "xtalos" / "xperf_allowlist.json"
-    ):
+    ).exists():
         allowlist_path = dirname / "xtalos" / "xperf_allowlist.json"
 
     wl_temp = {}
@@ -458,7 +458,7 @@ def etlparser(
     # We depend on it for dependentlibs.list to ignore files required for
     # normal startup.
     if approot:
-        if os.path.exists(f"{approot}\\dependentlibs.list"):
+        if Path(f"{approot}\\dependentlibs.list").exists():
             with open(f"{approot}\\dependentlibs.list") as fhandle:
                 libs = fhandle.readlines()
 
@@ -584,7 +584,7 @@ def etlparser_from_config(config_file, **kwargs):
         raise xtalos.XTalosError("No process ID option given")
 
     # ensure path to xperf given
-    if not os.path.exists(args["xperf_path"]):
+    if not Path(args["xperf_path"]).exists():
         raise xtalos.XTalosError(
             f"ERROR: xperf_path '{args['xperf_path']}' does not exist"
         )

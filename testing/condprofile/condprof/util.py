@@ -190,7 +190,7 @@ def check_mozfetches_dir(target, mozfetches_subdir):
     if fetches is None:
         return None
     fetches_target = str(Path(fetches, mozfetches_subdir, target))
-    if not os.path.exists(fetches_target):
+    if not Path(fetches_target).exists():
         return None
     logger.info(f"Already fetched and available in MOZ_FETCHES_DIR: {fetches_target}")
     return fetches_target
@@ -215,10 +215,10 @@ def download_file(url, target=None, mozfetches_subdir=None):
     etag = headers.get("ETag")
 
     logger.info(f"Checking for existence of: {target}")
-    if os.path.exists(target):
+    if Path(target).exists():
         # XXX for now, reusing downloads without checking them
         # when we don't have an .etag file
-        if etag is None or not os.path.exists(target + ".etag"):
+        if etag is None or not Path(target + ".etag").exists():
             logger.info("No existing etag downloads.")
             return target
         with open(target + ".etag") as f:
@@ -244,9 +244,9 @@ def download_file(url, target=None, mozfetches_subdir=None):
     req = requests.get(url, stream=True, timeout=DOWNLOAD_TIMEOUT)
     total_length = int(req.headers.get("content-length"))
     target_dir = Path(target).parent
-    if target_dir != "" and not os.path.exists(target_dir):
+    if not target_dir.exists():
         logger.info(f"Creating dir {target_dir}")
-        os.makedirs(target_dir)
+        target_dir.mkdir(parents=True)
 
     with open(target, "wb") as f:
         if TASK_CLUSTER:

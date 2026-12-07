@@ -201,7 +201,7 @@ def test_run_record(tmp_path):
         assert output_handler.port is not None
     finally:
         record_file = here / "files" / "record.zip"
-        if os.path.exists(record_file):
+        if record_file.exists():
             os.remove(record_file)
 
 
