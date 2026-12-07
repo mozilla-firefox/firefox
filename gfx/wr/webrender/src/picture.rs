@@ -886,10 +886,6 @@ impl PictureInstance {
             );
         }
 
-        if let Some(snapshot) = self.snapshot {
-            frame_state.pending_snapshots.remove(&snapshot.key.as_image());
-        }
-
         if let Picture3DContext::In { root_data: Some(ref mut list), plane_splitter_index, ancestor_index, .. } = self.context_3d {
             let splitter = &mut frame_state.plane_splitters[plane_splitter_index.0];
 
