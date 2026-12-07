@@ -155,10 +155,15 @@ export class BrowserThumbnails {
   async #capture(aBrowser) {
     // Only capture about:newtab top sites.
     const topSites = await this._topSiteURLs;
-    if (!aBrowser.currentURI || !topSites.includes(aBrowser.currentURI.spec)) {
+    // The window can close while capturing, and its browser goes with it.
+    if (
+      this.#window.closed ||
+      !aBrowser.currentURI ||
+      !topSites.includes(aBrowser.currentURI.spec)
+    ) {
       return;
     }
-    if (await this.#shouldCapture(aBrowser)) {
+    if ((await this.#shouldCapture(aBrowser)) && !this.#window.closed) {
       await lazy.PageThumbs.captureAndStoreIfStale(aBrowser);
     }
   }

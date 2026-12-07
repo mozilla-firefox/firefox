@@ -49,3 +49,43 @@ add_task(async function test_each_window_has_its_own_instance() {
 
   BrowserThumbnails.clearTopSiteURLCache(window);
 });
+
+add_task(async function test_window_closing_during_capture() {
+  const { sinon } = ChromeUtils.importESModule(
+    "resource://testing-common/Sinon.sys.mjs"
+  );
+  const { NewTabUtils } = ChromeUtils.importESModule(
+    "resource://gre/modules/NewTabUtils.sys.mjs"
+  );
+  const url = "https://example.com/";
+  let resolveTopSites;
+  const sandbox = sinon.createSandbox();
+  const getTopSites = sandbox
+    .stub(NewTabUtils.activityStreamLinks, "getTopSites")
+    .returns(new Promise(resolve => (resolveTopSites = resolve)));
+
+  try {
+    let win = await BrowserTestUtils.openNewBrowserWindow();
+    // So the window's thumbnails instance follows the load.
+    await win.gBrowserInit.idleTasksFinished.promise;
+    BrowserTestUtils.startLoadingURIString(win.gBrowser.selectedBrowser, url);
+    await BrowserTestUtils.browserLoaded(
+      win.gBrowser.selectedBrowser,
+      false,
+      url
+    );
+    // The capture starts a second after the load, in an idle callback, then
+    // waits for the top sites.
+    // eslint-disable-next-line mozilla/no-arbitrary-setTimeout
+    await new Promise(resolve => win.setTimeout(resolve, 1100));
+    await new Promise(resolve => win.requestIdleCallback(resolve));
+    Assert.ok(getTopSites.called, "The top sites are being read");
+    await BrowserTestUtils.closeWindow(win);
+
+    // A capture going on with the closed window would reject here.
+    resolveTopSites([{ url }]);
+    await TestUtils.waitForTick();
+  } finally {
+    sandbox.restore();
+  }
+});
