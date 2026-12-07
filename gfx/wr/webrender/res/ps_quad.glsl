@@ -342,7 +342,11 @@ PrimitiveInfo quad_primive_info(void) {
         qi.quad_flags
     );
 
-    v_color = prim.color;
+    // Re-fetching the color for segments works around a shader miscompilation
+    // with ANGLE on Qualcomm Adreno D3D11 drivers (bug 1852440).
+    v_color = qi.segment_index != INVALID_SEGMENT_INDEX
+        ? fetch_from_gpu_buffer_1f(qi.prim_address_f + 4)
+        : prim.color;
 
     vec4 pattern_tx = prim.pattern_scale_offset;
     seg.rect = scale_offset_map_rect(pattern_tx, seg.rect);
