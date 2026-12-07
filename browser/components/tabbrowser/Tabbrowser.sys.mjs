@@ -4770,7 +4770,7 @@ export class Tabbrowser {
 
   ungroupSplitView(splitView) {
     if (!Tabbrowser.isSplitViewWrapper(splitView)) {
-      return;
+      throw new Error("ungroupSplitView needs a split view");
     }
 
     this.#handleTabMove(splitView, () =>
