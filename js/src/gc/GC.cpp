@@ -735,9 +735,14 @@ const char gc::ZealModeHelpText[] =
 "        during gray marking\n"
 "    26: (CheckHeapBeforeMinorGC) Check for invariant violations before every\n"
 "        minor GC\n"
-"    27: (ConcurrentMarkingDelays) Add a short sleep at select points in the\n"
+"    27: (ConcurrentMarkingMutatorDelays) Add a short sleep at points in the\n"
 "        mutator that could be risky under concurrent marking, to widen race\n"
-"        windows for testing\n";
+"        windows for testing\n"
+"    28: (ConcurrentMarkingMarkerDelays) Add a short sleep at points in the\n"
+"        marker that could be risky under concurrent marking, to widen race\n"
+"        windows for testing\n"
+"    29: (BufferRedzones) Add a poisoned redzone after small and medium sized\n"
+"        buffer allocations so that reads past the end of a buffer crash\n";
 // clang-format on
 
 // The set of zeal modes that yield at specific points in collection.
@@ -771,6 +776,7 @@ static constexpr EnumSet<ZealMode> ExclusiveZealModes =
 
 void GCRuntime::setZeal(uint8_t zeal, uint32_t frequency) {
   MOZ_ASSERT(zeal <= unsigned(ZealMode::Limit));
+  MOZ_ASSERT(CurrentThreadCanAccessRuntime(rt));
 
   if (verifyPreData) {
     VerifyBarriers(rt, PreBarrierVerifier);

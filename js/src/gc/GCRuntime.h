@@ -408,7 +408,10 @@ class GCRuntime {
   }
 
 #ifdef JS_GC_ZEAL
-  const uint32_t* addressOfZealModeBits() { return &zealModeBits.refNoCheck(); }
+  const uint32_t* addressOfZealModeBits() {
+    static_assert(sizeof(zealModeBits) == sizeof(uint32_t));
+    return reinterpret_cast<const uint32_t*>(&zealModeBits);
+  }
   void getZealBits(uint32_t* zealBits, uint32_t* frequency,
                    uint32_t* nextScheduled);
   void setZeal(uint8_t zeal, uint32_t frequency);
@@ -1583,7 +1586,7 @@ class GCRuntime {
    */
   static_assert(size_t(ZealMode::Count) <= 32,
                 "Too many zeal modes to store in a uint32_t");
-  MainThreadData<uint32_t> zealModeBits;
+  mozilla::Atomic<uint32_t, mozilla::Relaxed> zealModeBits;
   MainThreadData<int> zealFrequency;
   MainThreadData<int> nextScheduled;
   MainThreadData<bool> deterministicOnly;

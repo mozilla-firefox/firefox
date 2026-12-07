@@ -22,9 +22,9 @@ for (let i = 0; i < 100000; i++) {
 }
 
 gczeal(0);
-gczeal(16, 500); // ConcurrentMarking
-gczeal(15);      // CheckHeapAfterGC
-gczeal(27);      // ConcurrentMarkingDelays
+gczeal("ConcurrentMarking", 500);
+gczeal("CheckHeapAfterGC");
+gczeal("ConcurrentMarkingMutatorDelays");
 
 // Deleting a non-last property forces NativeObject::toDictionaryMode.
 const mid = propsPerObject >> 1;

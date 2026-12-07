@@ -2109,12 +2109,36 @@ void BufferAllocator::checkAllocListGCStateNotInUse(LargeAllocList& list,
 
 #endif
 
+#ifdef JS_GC_ZEAL
+
+static constexpr size_t SmallAllocRedzoneBytes = SmallAllocGranularity * 4;
+static constexpr size_t MediumAllocRedzoneBytes = MediumAllocGranularity * 4;
+
+static bool ShouldAddRedzone(GCRuntime* gc, size_t bytes, size_t redzoneBytes,
+                             size_t maxBytes) {
+  return gc->hasZealMode(ZealMode::BufferRedzones) &&
+         bytes + redzoneBytes <= maxBytes;
+}
+
+#endif
+
 void* BufferAllocator::allocSmall(size_t bytes, bool nurseryOwned, bool inGC) {
   MOZ_ASSERT(IsSmallAllocSize(bytes));
 
   // Round up to next available size.
   bytes = RoundUp(std::max(bytes, MinSmallAllocSize), SmallAllocGranularity);
   MOZ_ASSERT(bytes <= MaxSmallAllocSize);
+
+#ifdef JS_GC_ZEAL
+  // Add a poisoned redzone after the allocation so that reading past the end of
+  // a buffer will crash.
+  size_t requestedBytes = bytes;
+  bool addRedzone =
+      ShouldAddRedzone(gc, bytes, SmallAllocRedzoneBytes, MaxSmallAllocSize);
+  if (addRedzone) {
+    bytes += SmallAllocRedzoneBytes;
+  }
+#endif
 
   // Get size class from |bytes|.
   size_t sizeClass = SizeClassForSmallAlloc(bytes);
@@ -2153,6 +2177,14 @@ void* BufferAllocator::allocSmall(size_t bytes, bool nurseryOwned, bool inGC) {
   if (inGC && nurseryOwned) {
     region->setMarked(alloc);
   }
+
+#ifdef JS_GC_ZEAL
+  if (addRedzone) {
+    AlwaysPoison(static_cast<uint8_t*>(alloc) + requestedBytes,
+                 JS_BUFFER_REDZONE_PATTERN, SmallAllocRedzoneBytes,
+                 MemCheckKind::MakeUndefined);
+  }
+#endif
 
   return alloc;
 }
@@ -2221,6 +2253,17 @@ void* BufferAllocator::allocMedium(size_t bytes, bool nurseryOwned, bool inGC) {
   bytes = RoundUp(bytes, MediumAllocGranularity);
   MOZ_ASSERT(bytes <= MaxMediumAllocSize);
 
+#ifdef JS_GC_ZEAL
+  // Add a poisoned redzone after the allocation so that reading past the end of
+  // a buffer will crash.
+  size_t requestedBytes = bytes;
+  bool addRedzone =
+      ShouldAddRedzone(gc, bytes, MediumAllocRedzoneBytes, MaxMediumAllocSize);
+  if (addRedzone) {
+    bytes += MediumAllocRedzoneBytes;
+  }
+#endif
+
   // Get size class from |bytes|.
   size_t sizeClass = SizeClassForMediumAlloc(bytes);
 
@@ -2240,6 +2283,14 @@ void* BufferAllocator::allocMedium(size_t bytes, bool nurseryOwned, bool inGC) {
     BufferChunk* chunk = BufferChunk::from(alloc);
     chunk->setMarked(alloc);
   }
+
+#ifdef JS_GC_ZEAL
+  if (addRedzone) {
+    AlwaysPoison(static_cast<uint8_t*>(alloc) + requestedBytes,
+                 JS_BUFFER_REDZONE_PATTERN, MediumAllocRedzoneBytes,
+                 MemCheckKind::MakeUndefined);
+  }
+#endif
 
   return alloc;
 }

@@ -1351,8 +1351,14 @@ void GCRuntime::checkHeapBeforeMinorGC(AutoHeapSession& session) {
   }
 }
 
-void js::gc::MaybeSleepForConcurrentMarkingDelays(JSContext* cx) {
-  if (cx->runtime()->hasZealMode(ZealMode::ConcurrentMarkingDelays)) {
+void js::gc::MaybeSleepForConcurrentMarkingMutatorDelays(JSContext* cx) {
+  if (cx->runtime()->hasZealMode(ZealMode::ConcurrentMarkingMutatorDelays)) {
+    ThisThread::SleepMilliseconds(1);
+  }
+}
+
+void js::gc::MaybeSleepForConcurrentMarkingMarkerDelays(JSRuntime* rt) {
+  if (rt->hasZealMode(ZealMode::ConcurrentMarkingMarkerDelays)) {
     ThisThread::SleepMilliseconds(1);
   }
 }

@@ -144,6 +144,14 @@ checkGCsWithZeal(25, 10, 100, {major: 5,  minor: 5,  slice: 10});
 //      minor GC
 checkGCsWithZeal(26, 0,  100, {major: 0,  minor: 0,  slice: 0});
 
-//  27: (ConcurrentMarkingDelays) Add a short sleep at a few points in the
-//      mutator that are risky under concurrent marking
+//  27: (ConcurrentMarkingMutatorDelays) Add a short sleep at a few points in
+//      the mutator that are risky under concurrent marking
 checkGCsWithZeal(27, 0,  100, {major: 0,  minor: 0,  slice: 0});
+
+//  28: (ConcurrentMarkingMarkerDelays) Add a short sleep at a few points in
+//      the concurrent marker that are risky under concurrent marking
+checkGCsWithZeal(28, 0,  100, {major: 0,  minor: 0,  slice: 0});
+
+//  29: (BufferRedzones) Add a poisoned redzone after small and medium sized
+//      buffer allocations so that reads past the end of a buffer crash
+checkGCsWithZeal(29, 0,  100, {major: 0,  minor: 0,  slice: 0});

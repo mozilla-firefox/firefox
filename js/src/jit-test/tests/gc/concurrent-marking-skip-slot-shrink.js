@@ -61,7 +61,7 @@ for (let i = 0; i < 100000; i++) {
 
 gczeal(0);
 gczeal("ConcurrentMarking", 500);
-gczeal("ConcurrentMarkingDelays");
+gczeal("ConcurrentMarkingMutatorDelays");
 
 for (let count of [numProps - 2, numProps - 4, 8, 4]) {
   let start = numProps - count;

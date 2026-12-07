@@ -139,7 +139,7 @@ bool js::NativeObject::toDictionaryMode(JSContext* cx,
   // mode slot span.
   gc::MemoryReleaseFence(obj->zone());
 
-  gc::MaybeSleepForConcurrentMarkingDelays(cx);
+  gc::MaybeSleepForConcurrentMarkingMutatorDelays(cx);
 
   obj->setShape(shape);
   MOZ_ASSERT(obj->inDictionaryMode());
