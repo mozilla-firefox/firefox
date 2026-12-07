@@ -8,6 +8,7 @@ ChromeUtils.defineESModuleGetters(this, {
   ASRouterTargeting: "resource:///modules/asrouter/ASRouterTargeting.sys.mjs",
   AttributionCode:
     "moz-src:///browser/components/attribution/AttributionCode.sys.mjs",
+  BackupService: "moz-src:///browser/components/backup/BackupService.sys.mjs",
   BrowserInitState: "moz-src:///browser/components/BrowserGlue.sys.mjs",
   BrowserWindowTracker: "resource:///modules/BrowserWindowTracker.sys.mjs",
   BuiltInThemes: "resource:///modules/BuiltInThemes.sys.mjs",
@@ -3268,22 +3269,29 @@ add_task(async function check_backupsInfo() {
   }
 
   const sandbox = sinon.createSandbox();
-  registerCleanupFunction(() => sandbox.restore());
-
-  const testBackupResponse = {
-    found: true,
-    backupFileToRestore: true,
-    multipleBackupsFound: false,
-  };
+  registerCleanupFunction(() => {
+    sandbox.restore();
+    QueryCache.getters.backupsInfo.expire();
+  });
+  QueryCache.getters.backupsInfo.expire();
 
   const stub = sandbox
-    .stub(QueryCache.getters.backupsInfo, "get")
-    .resolves(testBackupResponse);
+    .stub(BackupService.prototype, "findBackupsInWellKnownLocations")
+    .resolves({
+      found: true,
+      backupFileToRestore: "/backups/backup.html",
+      multipleBackupsFound: false,
+    });
 
   Assert.deepEqual(
     await ASRouterTargeting.Environment.backupsInfo,
-    testBackupResponse,
-    "Should return structured backup info from the cached getter"
+    { found: true, backupFileToRestore: true, multipleBackupsFound: false },
+    "Should convert the BackupService result to booleans"
+  );
+  Assert.deepEqual(
+    stub.firstCall.args,
+    [{ source: "onboarding" }],
+    "Should search for backups for onboarding"
   );
 
   const message = { id: "foo", targeting: "backupsInfo.found" };
@@ -3293,7 +3301,8 @@ add_task(async function check_backupsInfo() {
     "Should select message when a backup was found"
   );
 
-  Assert.ok(stub.called, "backupsInfo getter was called");
+  sandbox.restore();
+  QueryCache.getters.backupsInfo.expire();
 });
 
 add_task(async function check_isEncryptedBackup() {
