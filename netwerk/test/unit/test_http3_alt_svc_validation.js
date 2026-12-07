@@ -11,8 +11,8 @@ const { NodeHTTP2Server, HTTP3Server } = ChromeUtils.importESModule(
   "resource://testing-common/NodeServer.sys.mjs"
 );
 
-const { setTimeout } = ChromeUtils.importESModule(
-  "resource://gre/modules/Timer.sys.mjs"
+const { TestUtils } = ChromeUtils.importESModule(
+  "resource://testing-common/TestUtils.sys.mjs"
 );
 
 let h2Server;
@@ -130,26 +130,20 @@ function requestOnce(uri) {
   });
 }
 
-const MAX_POLL_RETRIES = 50;
-
-function waitMs(ms) {
-  // eslint-disable-next-line mozilla/no-arbitrary-setTimeout
-  return new Promise(resolve => setTimeout(resolve, ms));
-}
-
-// Poll the origin (without ever dropping connections) until it is served over
-// h3, i.e. the eagerly-validated h3 connection is being reused.
-async function pollUntilH3(uri) {
-  for (let i = 0; i < MAX_POLL_RETRIES; i++) {
-    let { protocol, route } = await requestOnce(uri);
-    info(`follow-up #${i}: protocol=${protocol} route=${route}`);
-    if (protocol == "h3") {
-      Assert.equal(route, h3Route, "request routed over the alt-svc h3 route");
-      return true;
-    }
-    await waitMs(500);
-  }
-  return false;
+function h3MappingValidated() {
+  return new Promise(resolve => {
+    let dashboard = Cc["@mozilla.org/network/dashboard;1"].getService(
+      Ci.nsIDashboard
+    );
+    dashboard.requestAltSvcCache(data => {
+      resolve(
+        data.entries.some(
+          e =>
+            e.alpn == "h3" && e.alternatePort == h3Server.port() && e.validated
+        )
+      );
+    });
+  });
 }
 
 add_task(async function test_altsvc_validation_creates_reusable_h3() {
@@ -162,11 +156,25 @@ add_task(async function test_altsvc_validation_creates_reusable_h3() {
   info(`first request: protocol=${first.protocol} route=${first.route}`);
   Assert.equal(first.protocol, "h2", "origin request is served over h2");
 
-  // Without tearing down any connection, a follow-up request must end up on h3
-  // because validation created a reusable h3 connection.
-  let usedH3 = await pollUntilH3(uri);
-  Assert.ok(
-    usedH3,
-    "a follow-up request reused the eagerly-validated h3 connection"
+  // A channel only uses the h3 route (and sends Alt-Used) once the Alt-Svc
+  // mapping is validated in the Alt-Svc cache. Before that, a request can still
+  // be served by the h3 connection sharing the origin's ConnectionEntry, but
+  // without Alt-Used. Nothing notifies the validation, so poll the cache.
+  await TestUtils.waitForCondition(
+    h3MappingValidated,
+    "the Alt-Svc h3 mapping was validated",
+    100,
+    250
+  );
+
+  // Without tearing down any connection, a follow-up request must be served
+  // over h3 because validation created a reusable h3 connection.
+  let followUp = await requestOnce(uri);
+  info(`follow-up: protocol=${followUp.protocol} route=${followUp.route}`);
+  Assert.equal(followUp.protocol, "h3", "follow-up request is served over h3");
+  Assert.equal(
+    followUp.route,
+    h3Route,
+    "follow-up request routed over the alt-svc h3 route"
   );
 });

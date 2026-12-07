@@ -1082,7 +1082,6 @@ skip-if = [
 ]
 
 ["test_http3_alt_svc_validation.js"]
-run-sequentially = ["true"] # timing-sensitive: under load the first follow-up can use h3 without Alt-Used
 prefs = ["network.http.speculative-parallel-limit=20"]
 skip-if = [
   "os == 'android' && os_version == '14' && arch == 'x86_64'",
