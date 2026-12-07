@@ -409,6 +409,7 @@ fluent-lint.
   {bash}`./mach lint -l l10n -W`.
 - {doc}`fluent-lint </code-quality/lint/linters/fluent-lint>`, which checks
   for style issues, like the use of straight quotes or ellipses, hard-coded brand
-  names, missing comments for variables, and unknown attributes without
-  a comment. Checks can be run locally using
+  names, missing comments for variables, unknown attributes without
+  a comment, and unknown or invalid `NUMBER()` and `DATETIME()` options.
+  Checks can be run locally using
   {bash}`./mach lint -l fluent-lint`.

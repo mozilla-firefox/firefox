@@ -157,5 +157,43 @@ def test_typography_exclusions(lint, paths):
     )
 
 
+def test_function_options(lint, paths):
+    results = lint(paths("function-options.ftl"))
+    assert_results(
+        results,
+        [
+            ("FN01", 4, 35),
+            ("FN02", 6, 34),
+            ("FN02", 6, 62),
+            ("FN02", 6, 89),
+            ("FN02", 6, 110),
+            ("FN02", 6, 126),
+            ("FN01", 10, 38),
+            ("FN02", 10, 55),
+            ("FN02", 10, 70),
+            ("FN01", 15, 22),
+            ("FN01", 20, 43),
+        ],
+    )
+    messages = [r.message for r in results]
+    assert 'Unknown NUMBER() option "maxFractionalUnits".' in messages[0]
+    assert 'expects a whole number without quotes, but got "2".' in messages[1]
+    assert "expects a whole number without quotes, but got 1.5." in messages[2]
+    assert (
+        'one of "decimal", "currency", "percent", but got "percentage".' in messages[3]
+    )
+    assert "expects a quoted string, but got 1." in messages[5]
+    assert 'Unknown DATETIME() option "hour12".' in messages[6]
+
+
+def test_function_option_without_final_newline(lint, tmp_path):
+    source = tmp_path / "no-final-newline.ftl"
+    source.write_text(
+        "valid-message = Item\nnumber-invalid = { NUMBER(1, unknown: 2) }",
+        encoding="utf-8",
+    )
+    assert_results(lint([str(source)]), [("FN01", 2, 30)])
+
+
 if __name__ == "__main__":
     mozunit.main()

@@ -6,6 +6,9 @@ Fluent lint is a linter for Fluent files (.ftl). Currently, it includes:
 - Checks for comments layout.
 - Checks for identifiers (minimum length, allowed characters).
 - Hard-coded brand names.
+- Checks for comments explaining variables used in messages.
+- Checks for unknown attributes without a comment explaining them.
+- Checks for unknown options and invalid values in `NUMBER()` and `DATETIME()`.
 
 ## Run Locally
 
