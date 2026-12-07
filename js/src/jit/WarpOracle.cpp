@@ -987,6 +987,7 @@ AbortReasonOr<WarpScriptSnapshot*> WarpScriptOracle::createScriptSnapshot() {
       case JSOp::AddDisposable:
       case JSOp::TakeDisposeCapability:
       case JSOp::CreateSuppressedError:
+      case JSOp::CloneObject:
         // Supported by WarpBuilder. Nothing to do.
         break;
 

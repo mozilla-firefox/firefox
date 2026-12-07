@@ -19692,6 +19692,13 @@ void CodeGenerator::visitToAsyncIter(LToAsyncIter* lir) {
   callVM<Fn, js::CreateAsyncFromSyncIterator>(lir);
 }
 
+void CodeGenerator::visitCloneObject(LCloneObject* lir) {
+  pushArg(ToValue(lir->value()));
+
+  using Fn = JSObject* (*)(JSContext*, HandleValue);
+  callVM<Fn, js::CloneObjectOperation>(lir);
+}
+
 void CodeGenerator::visitToPropertyKeyCache(LToPropertyKeyCache* lir) {
   LiveRegisterSet liveRegs = lir->safepoint()->liveRegs();
   ValueOperand input = ToValue(lir->input());

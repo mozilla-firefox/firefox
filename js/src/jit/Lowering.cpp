@@ -1794,6 +1794,12 @@ void LIRGenerator::visitToAsyncIter(MToAsyncIter* ins) {
   assignSafepoint(lir, ins);
 }
 
+void LIRGenerator::visitCloneObject(MCloneObject* ins) {
+  auto* lir = new (alloc()) LCloneObject(useBoxAtStart(ins->value()));
+  defineReturn(lir, ins);
+  assignSafepoint(lir, ins);
+}
+
 void LIRGenerator::visitToPropertyKeyCache(MToPropertyKeyCache* ins) {
   MDefinition* input = ins->getOperand(0);
   MOZ_ASSERT(ins->type() == MIRType::Value);

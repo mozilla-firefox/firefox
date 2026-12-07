@@ -1953,6 +1953,14 @@ bool WarpBuilder::build_ToAsyncIter(BytecodeLocation loc) {
   return resumeAfter(ins, loc);
 }
 
+bool WarpBuilder::build_CloneObject(BytecodeLocation loc) {
+  MDefinition* val = current->pop();
+  MCloneObject* ins = MCloneObject::New(alloc(), val);
+  current->add(ins);
+  current->push(ins);
+  return resumeAfter(ins, loc);
+}
+
 bool WarpBuilder::build_ToPropertyKey(BytecodeLocation loc) {
   MDefinition* value = current->pop();
   return buildIC(loc, CacheKind::ToPropertyKey, {value});

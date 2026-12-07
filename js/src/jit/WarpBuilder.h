@@ -40,7 +40,6 @@ namespace jit {
   _(StrictSetElemSuper)                 \
   /* Misc */                            \
   _(DelName)                            \
-  _(CloneObject)                        \
   _(SetIntrinsic)                       \
   /* Private Fields */                  \
   _(GetAliasedDebugVar)                 \

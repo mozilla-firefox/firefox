@@ -1167,6 +1167,13 @@
   possibly_calls: true
   generate_lir: true
 
+- name: CloneObject
+  operands:
+    value: Value
+  result_type: Object
+  possibly_calls: true
+  generate_lir: true
+
 - name: ToPropertyKeyCache
   operands:
     input: Value
