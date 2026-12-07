@@ -555,7 +555,7 @@ export const QueryCache = {
           } catch {
             bs = lazy.BackupService.init();
           }
-          const info = bs.findBackupsInWellKnownLocations({
+          const info = await bs.findBackupsInWellKnownLocations({
             source: "onboarding",
           });
           // Convert all properties to booleans to avoid exposing paths.
