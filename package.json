@@ -7,7 +7,6 @@
   "devDependencies": {
     "@eslint/json": "2.1.1",
     "@mdn/browser-compat-data": "7.3.17",
-    "@stylistic/stylelint-plugin": "3.1.1",
     "@types/node": "26.6.5",
     "@types/webidl2": "24.4.4",
     "@typescript/dom-lib-generator": "github:microsoft/TypeScript-DOM-lib-generator#@types/web@0.0.349",

@@ -268,7 +268,8 @@ stylelint:
         files-changed:
             # Files that are likely audited.
             - '**/*.css'
-            - 'tools/lint/stylelint.yml'
+            - '**/*.scss'
+            - 'tools/lint/styleint.yml'
             # Run when stylelint policies change.
             - '**/.stylelintignore'
             - '**/*stylelintrc*'
@@ -839,6 +840,7 @@ file-whitespace:
             - '**/*.py'
             - '**/*.rs'
             - '**/*.rst'
+            - '**/*.scss'
             - '**/*.toml'
             - '**/*.webidl'
             - '**/*.yaml'

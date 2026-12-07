@@ -28,7 +28,6 @@ module.exports = {
   extends: ["stylelint-config-recommended"],
   plugins: [
     "./tools/lint/stylelint/stylelint-plugin-mozilla/index.mjs",
-    "@stylistic/stylelint-plugin",
     "stylelint-use-logical",
   ],
   ignoreFiles,
@@ -311,18 +310,6 @@ module.exports = {
       customSyntax: "postcss-scss",
       extends: "stylelint-config-standard-scss",
       rules: {
-        "@stylistic/color-hex-case": "upper",
-        "@stylistic/indentation": 2,
-        "@stylistic/no-eol-whitespace": true,
-        "@stylistic/no-missing-end-of-source-newline": true,
-        "@stylistic/number-leading-zero": "always",
-        "@stylistic/number-no-trailing-zeros": true,
-        "@stylistic/string-quotes": [
-          "single",
-          {
-            avoidEscape: true,
-          },
-        ],
         "at-rule-disallowed-list": [
           ["debug", "warn", "error"],
           {
