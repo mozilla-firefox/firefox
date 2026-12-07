@@ -2201,7 +2201,8 @@ bool DoCloneObjectFallback(JSContext* cx, BaselineFrame* frame,
   MaybeNotifyWarp(frame->outerScript(), stub);
   FallbackICSpew(cx, stub, "CloneObject");
 
-  TryAttachStub<CloneObjectIRGenerator>("CloneObject", cx, frame, stub, val);
+  TryAttachStub<CloneObjectIRGenerator>("CloneObject", cx, frame, stub, val,
+                                        frame);
 
   JSObject* obj = CloneObjectOperation(cx, val);
   if (!obj) {

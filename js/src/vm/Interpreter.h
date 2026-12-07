@@ -620,6 +620,9 @@ JSObject* NewObjectOperation(JSContext* cx, HandleScript script,
 
 JSObject* CloneObjectOperation(JSContext* cx, HandleValue val);
 
+JSObject* CloneObjectBaselineFallback(JSContext* cx, HandleValue val,
+                                      gc::AllocSite* site);
+
 JSObject* NewPlainObjectBaselineFallback(JSContext* cx,
                                          Handle<SharedShape*> shape,
                                          gc::AllocKind allocKind,

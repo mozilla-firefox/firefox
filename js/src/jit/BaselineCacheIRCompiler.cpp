@@ -3735,6 +3735,87 @@ bool BaselineCacheIRCompiler::emitNewArrayObjectResult(uint32_t arrayLength,
   return true;
 }
 
+bool BaselineCacheIRCompiler::emitCloneObjectResult(
+    ObjOperandId objId, uint32_t numFixedSlots, uint32_t numDynamicSlots,
+    gc::AllocKind allocKind, uint32_t shapeOffset, uint32_t numSlots,
+    uint32_t siteOffset) {
+  JitSpew(JitSpew_Codegen, "%s", __FUNCTION__);
+
+  AutoOutputRegister output(*this);
+  Register from = allocator.useRegister(masm, objId);
+  AutoScratchRegister obj(allocator, masm);
+  AutoScratchRegister scratch(allocator, masm);
+  AutoScratchRegisterMaybeOutput shape(allocator, masm, output);
+  // We need more registers than available on x86. Reuse |site| since it is
+  // dead once the allocation is done, well before the output's Value is
+  // written.
+  AutoScratchRegisterMaybeOutputType site(allocator, masm, output);
+
+  Address shapeAddr(stubAddress(shapeOffset));
+  masm.loadPtr(shapeAddr, shape);
+
+  Address siteAddr(stubAddress(siteOffset));
+  masm.loadPtr(siteAddr, site);
+
+  allocator.discardStack(masm);
+
+  Label done;
+  Label fail;
+
+  masm.createPlainGCObject(obj, shape, scratch, shape, numFixedSlots,
+                           numDynamicSlots, allocKind, gc::Heap::Default, &fail,
+                           AllocSiteInput(site), /* initContents = */ false);
+  masm.jump(&done);
+
+  Label doneNoCopy;
+  {
+    masm.bind(&fail);
+
+    AutoStubFrame stubFrame(*this);
+    stubFrame.enter(masm, scratch);
+
+    // |site| may share the output's type register on 32-bit, so push it before
+    // the Value is written.
+    masm.Push(site);
+    masm.tagValue(JSVAL_TYPE_OBJECT, from, output.valueReg());
+    masm.Push(output.valueReg());
+
+    using Fn = JSObject* (*)(JSContext*, HandleValue, gc::AllocSite*);
+    callVM<Fn, CloneObjectBaselineFallback>(masm);
+
+    stubFrame.leave(masm);
+    masm.storeCallPointerResult(obj);
+    masm.jump(&doneNoCopy);
+  }
+
+  masm.bind(&done);
+
+  // |obj| was just allocated in the nursery, so copying into it needs no
+  // barriers.
+  ValueOperand val = output.valueReg();
+  for (uint32_t i = 0; i < numFixedSlots; i++) {
+    masm.loadValue(Address(from, NativeObject::getFixedSlotOffset(i)), val);
+    masm.storeValue(val, Address(obj, NativeObject::getFixedSlotOffset(i)));
+  }
+  // numDynamicSlots is the slots capacity; only the used ones are copied.
+  uint32_t numUsedDynamicSlots = numSlots - numFixedSlots;
+  if (numUsedDynamicSlots > 0) {
+    Register fromSlots = from;
+    Register objSlots = scratch;
+    masm.loadPtr(Address(from, NativeObject::offsetOfSlots()), fromSlots);
+    masm.loadPtr(Address(obj, NativeObject::offsetOfSlots()), objSlots);
+    for (uint32_t i = 0; i < numUsedDynamicSlots; i++) {
+      masm.loadValue(Address(fromSlots, i * sizeof(Value)), val);
+      masm.storeValue(val, Address(objSlots, i * sizeof(Value)));
+    }
+  }
+
+  masm.bind(&doneNoCopy);
+
+  masm.tagValue(JSVAL_TYPE_OBJECT, obj, output.valueReg());
+  return true;
+}
+
 bool BaselineCacheIRCompiler::emitNewPlainObjectResult(uint32_t numFixedSlots,
                                                        uint32_t numDynamicSlots,
                                                        gc::AllocKind allocKind,

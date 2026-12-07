@@ -5282,6 +5282,25 @@ JSObject* js::CloneObjectOperation(JSContext* cx, HandleValue val) {
   return obj;
 }
 
+JSObject* js::CloneObjectBaselineFallback(JSContext* cx, HandleValue val,
+                                          gc::AllocSite* site) {
+  Rooted<PlainObject*> from(cx, &val.toObject().as<PlainObject>());
+  MOZ_ASSERT(from->getDenseInitializedLength() == 0);
+  MOZ_ASSERT(from->shape()->realm() == cx->realm());
+
+  Rooted<SharedShape*> shape(cx, from->sharedShape());
+  PlainObject* clone = NativeObject::create<PlainObject>(
+      cx, from->allocKindForTenure(), site->initialHeap(), shape, site);
+  if (!clone) {
+    return nullptr;
+  }
+  MOZ_ASSERT(clone->slotSpan() == from->slotSpan());
+  for (uint32_t i = 0, len = from->slotSpan(); i < len; i++) {
+    clone->initSlot(i, from->getSlot(i));
+  }
+  return clone;
+}
+
 JSObject* js::NewPlainObjectBaselineFallback(JSContext* cx,
                                              Handle<SharedShape*> shape,
                                              gc::AllocKind allocKind,

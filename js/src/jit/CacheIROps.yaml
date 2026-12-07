@@ -3437,6 +3437,19 @@
     shape: ShapeField
     site: AllocSiteField
 
+- name: CloneObjectResult
+  shared: false
+  transpile: true
+  cost_estimate: 4
+  args:
+    obj: ObjId
+    numFixedSlots: UInt32Imm
+    numDynamicSlots: UInt32Imm
+    allocKind: AllocKindImm
+    shape: ShapeField
+    numSlots: UInt32Imm
+    site: AllocSiteField
+
 - name: NewArrayObjectResult
   shared: false
   transpile: true

@@ -1955,10 +1955,7 @@ bool WarpBuilder::build_ToAsyncIter(BytecodeLocation loc) {
 
 bool WarpBuilder::build_CloneObject(BytecodeLocation loc) {
   MDefinition* val = current->pop();
-  auto* ins = MCloneObject::New(alloc(), val);
-  current->add(ins);
-  current->push(ins);
-  return resumeAfter(ins, loc);
+  return buildIC(loc, CacheKind::CloneObject, {val});
 }
 
 bool WarpBuilder::build_ToPropertyKey(BytecodeLocation loc) {
@@ -4190,10 +4187,17 @@ bool WarpBuilder::buildIC(BytecodeLocation loc, CacheKind kind,
       current->push(ins);
       return resumeAfter(ins, loc);
     }
+    case CacheKind::CloneObject: {
+      // We don't currently support Ion ICs for CloneObject.
+      MOZ_ASSERT(numInputs == 1);
+      auto* ins = MCloneObject::New(alloc(), getInput(0));
+      current->add(ins);
+      current->push(ins);
+      return resumeAfter(ins, loc);
+    }
     case CacheKind::LazyConstant:
     case CacheKind::ToBool:
     case CacheKind::Call:
-    case CacheKind::CloneObject:
     case CacheKind::GetImport:
       // We're currently not using an IC or transpiling CacheIR for these kinds.
       MOZ_CRASH("Unexpected kind");

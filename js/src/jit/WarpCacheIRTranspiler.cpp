@@ -7324,6 +7324,78 @@ bool WarpCacheIRTranspiler::emitNewPlainObjectResult(uint32_t numFixedSlots,
   return true;
 }
 
+bool WarpCacheIRTranspiler::emitCloneObjectResult(
+    ObjOperandId objId, uint32_t numFixedSlots, uint32_t numDynamicSlots,
+    gc::AllocKind allocKind, uint32_t shapeOffset, uint32_t numSlots,
+    uint32_t siteOffset) {
+  MDefinition* from = getOperand(objId);
+  Shape* shape = shapeStubField(shapeOffset);
+  gc::Heap heap = allocSiteInitialHeapField(siteOffset);
+
+  // Load the source's fixed slots *before* allocating. ShouldInitFixedSlots
+  // scans the instructions following the allocation and gives up on anything
+  // that isn't a constant.
+  MOZ_ASSERT(numFixedSlots <= numSlots);
+  Vector<MInstruction*, 16, JitAllocPolicy> fixedLoads(alloc());
+  for (uint32_t i = 0; i < numFixedSlots; i++) {
+    if (!alloc().ensureBallast()) {
+      return false;
+    }
+    auto* load = MLoadFixedSlot::New(alloc(), from, i);
+    add(load);
+    if (!fixedLoads.append(load)) {
+      return false;
+    }
+  }
+
+  auto* shapeConstant = MConstant::NewShape(alloc(), shape);
+  add(shapeConstant);
+
+  auto* obj = MNewPlainObject::New(alloc(), shapeConstant, numFixedSlots,
+                                   numDynamicSlots, allocKind, heap);
+  add(obj);
+
+  bool elidePostBarriers = heap == gc::Heap::Default;
+
+  // Fixed-slot stores first, so ShouldInitFixedSlots sees all of them.
+  for (uint32_t i = 0; i < numFixedSlots; i++) {
+    if (!alloc().ensureBallast()) {
+      return false;
+    }
+    auto* store =
+        MStoreFixedSlot::NewNoPreBarrier(alloc(), obj, i, fixedLoads[i]);
+    if (elidePostBarriers) {
+      store->setNeedsPostBarrier(false);
+    }
+    addEffectfulUnsafe(store);
+  }
+
+  // numDynamicSlots is the slots capacity; only the used ones are copied.
+  uint32_t numUsedDynamicSlots = numSlots - numFixedSlots;
+  if (numUsedDynamicSlots > 0) {
+    auto* fromSlots = MSlots::New(alloc(), from);
+    add(fromSlots);
+    auto* objSlots = MSlots::New(alloc(), obj);
+    add(objSlots);
+    for (uint32_t i = 0; i < numUsedDynamicSlots; i++) {
+      if (!alloc().ensureBallast()) {
+        return false;
+      }
+      auto* load = MLoadDynamicSlot::New(alloc(), fromSlots, i);
+      add(load);
+      auto* store =
+          MStoreDynamicSlot::NewNoPreBarrier(alloc(), objSlots, i, load);
+      if (elidePostBarriers) {
+        store->setNeedsPostBarrier(false);
+      }
+      addEffectfulUnsafe(store);
+    }
+  }
+
+  pushResult(obj);
+  return true;
+}
+
 bool WarpCacheIRTranspiler::emitNewArrayObjectResult(uint32_t length,
                                                      uint32_t shapeOffset,
                                                      uint32_t siteOffset) {

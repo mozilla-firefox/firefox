@@ -85,6 +85,10 @@ class MOZ_RAII IRGenerator {
   // stack- allocated string.
   const char* stubName_ = nullptr;
 
+  // Don't optimize allocations with too many dynamic slots. We use an unrolled
+  // loop when initializing slots and this avoids generating too much code.
+  static constexpr uint32_t MaxDynamicSlotsForJitAlloc = 64;
+
   JSOp jsop() const { return JSOp(*pc_); }
 
   bool maybeGuardInt32Index(const Value& index, ValOperandId indexId,
@@ -1233,9 +1237,10 @@ class MOZ_RAII CloneObjectIRGenerator : public IRGenerator {
 
  public:
   CloneObjectIRGenerator(JSContext* cx, HandleScript, jsbytecode* pc,
-                         ICState state, HandleValue val);
+                         ICState state, HandleValue val, BaselineFrame* frame);
 
   AttachDecision tryAttachStub();
+  AttachDecision tryAttachCopyShape();
 };
 
 class MOZ_RAII LambdaIRGenerator : public IRGenerator {
@@ -1271,7 +1276,8 @@ inline bool BytecodeGetOpCanHaveInlinableNative(JSOp op) {
 
 inline bool BytecodeOpCanHaveAllocSite(JSOp op) {
   return BytecodeCallOpCanHaveInlinableNative(op) || op == JSOp::NewArray ||
-         op == JSOp::NewObject || op == JSOp::NewInit || op == JSOp::CallIter ||
+         op == JSOp::NewObject || op == JSOp::NewInit ||
+         op == JSOp::CloneObject || op == JSOp::CallIter ||
          op == JSOp::CallContentIter || op == JSOp::Lambda || IsConstructOp(op);
 }
 

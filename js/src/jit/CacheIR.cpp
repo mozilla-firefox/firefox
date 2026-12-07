@@ -17073,10 +17073,6 @@ void NewObjectIRGenerator::trackAttached(const char* name) {
 }
 
 AttachDecision NewObjectIRGenerator::tryAttachPlainObject() {
-  // Don't optimize allocations with too many dynamic slots. We use an unrolled
-  // loop when initializing slots and this avoids generating too much code.
-  static const uint32_t MaxDynamicSlotsToOptimize = 64;
-
   NativeObject* nativeObj = &templateObject_->as<NativeObject>();
   MOZ_ASSERT(nativeObj->is<PlainObject>());
 
@@ -17085,7 +17081,7 @@ AttachDecision NewObjectIRGenerator::tryAttachPlainObject() {
     return AttachDecision::NoAction;
   }
 
-  if (nativeObj->numDynamicSlots() > MaxDynamicSlotsToOptimize) {
+  if (nativeObj->numDynamicSlots() > MaxDynamicSlotsForJitAlloc) {
     return AttachDecision::NoAction;
   }
 
@@ -17116,8 +17112,10 @@ AttachDecision NewObjectIRGenerator::tryAttachPlainObject() {
 CloneObjectIRGenerator::CloneObjectIRGenerator(JSContext* cx,
                                                HandleScript script,
                                                jsbytecode* pc, ICState state,
-                                               HandleValue val)
-    : IRGenerator(cx, script, pc, CacheKind::CloneObject, state), val_(val) {}
+                                               HandleValue val,
+                                               BaselineFrame* frame)
+    : IRGenerator(cx, script, pc, CacheKind::CloneObject, state, frame),
+      val_(val) {}
 
 void CloneObjectIRGenerator::trackAttached(const char* name) {
   stubName_ = name ? name : "NotAttached";
@@ -17130,9 +17128,58 @@ void CloneObjectIRGenerator::trackAttached(const char* name) {
 
 AttachDecision CloneObjectIRGenerator::tryAttachStub() {
   AutoAssertNoPendingException aanpe(cx_);
-  // No stubs yet: the fallback clones through CloneObjectOperation.
+
+  TRY_ATTACH(tryAttachCopyShape());
+
   trackAttached(IRGenerator::NotAttached);
   return AttachDecision::NoAction;
+}
+
+AttachDecision CloneObjectIRGenerator::tryAttachCopyShape() {
+  if (!val_.isObject() || !val_.toObject().is<PlainObject>()) {
+    return AttachDecision::NoAction;
+  }
+  PlainObject* from = &val_.toObject().as<PlainObject>();
+
+  // Same predicate the interpreter fast path uses, so the two can't drift.
+  if (!ObjectAllowsCloneByReuse(
+          from, GlobalObject::getEmptyPlainObjectShape(cx_)->base())) {
+    return AttachDecision::NoAction;
+  }
+
+  // Stub doesn't support metadata builder
+  if (cx_->realm()->hasAllocationMetadataBuilder()) {
+    return AttachDecision::NoAction;
+  }
+
+  if (from->numDynamicSlots() > MaxDynamicSlotsForJitAlloc) {
+    return AttachDecision::NoAction;
+  }
+
+  gc::AllocSite* site = maybeCreateAllocSite();
+  if (!site) {
+    return AttachDecision::NoAction;
+  }
+
+  uint32_t numFixedSlots = from->numUsedFixedSlots();
+  uint32_t numDynamicSlots = from->numDynamicSlots();
+  uint32_t numSlots = from->slotSpan();
+  gc::AllocKind allocKind = from->allocKindForTenure();
+  SharedShape* shape = from->sharedShape();
+
+  ValOperandId valId(writer.setInputOperandId(0));
+  ObjOperandId objId = writer.guardToObject(valId);
+  writer.guardShape(objId, shape);
+  writer.guardNoDenseElements(objId);
+#ifdef DEBUG
+  writer.assertNoAllocationMetadataBuilder(
+      cx_->realm()->addressOfHasAllocationMetadataBuilder());
+#endif
+  writer.cloneObjectResult(objId, numFixedSlots, numDynamicSlots, allocKind,
+                           shape, numSlots, site);
+
+  trackAttached("CloneObject.PlainObject");
+  return AttachDecision::Attach;
 }
 
 AttachDecision NewObjectIRGenerator::tryAttachStub() {
