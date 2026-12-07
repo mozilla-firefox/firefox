@@ -10,10 +10,10 @@ origin:
 
   url: https://tukaani.org/xz/embedded.html
 
-  release: e75f4eb79165213a02d567940d344f5c2ff1be03 (2015-11-03 21:27:39 +0200).
-  revision: e75f4eb79165213a02d567940d344f5c2ff1be03
+  release: ae63ae3a36ed01724674e8f3d750dc47bf125410 (2024-12-30T09:57:47Z).
+  revision: ae63ae3a36ed01724674e8f3d750dc47bf125410
 
-  license: Public Domain
+  license: 0BSD
   license-file: COPYING
 
 vendoring:
@@ -24,10 +24,8 @@ vendoring:
   exclude:
     - "**"
 
-  keep:
-    - COPYING
-
   include:
+    - COPYING
     - userspace/xz_config.h
     - linux/include/linux/xz.h
     - linux/lib/xz/xz_private.h

@@ -30,3 +30,8 @@ if CONFIG['OS_ARCH'] == 'WINNT':
     USE_STATIC_MSVCRT = True
 
 Library('xz-embedded')
+
+LICENSES += ['xz-embedded']
+LICENSES['xz-embedded'].title = 'XZ Embedded License'
+
+LICENSED_UNDER += ['xz-embedded']
