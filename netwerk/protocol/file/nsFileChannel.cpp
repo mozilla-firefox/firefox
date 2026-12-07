@@ -391,6 +391,10 @@ nsresult nsFileChannel::OpenContentStream(bool async, nsIInputStream** result,
   nsresult rv = GetFile(getter_AddRefs(file));
   if (NS_FAILED(rv)) return rv;
 
+  if (NS_IsProcFilePath(file)) {
+    return NS_ERROR_FILE_ACCESS_DENIED;
+  }
+
   nsCOMPtr<nsIFileProtocolHandler> fileHandler;
   rv = NS_GetFileProtocolHandler(getter_AddRefs(fileHandler));
   if (NS_FAILED(rv)) return rv;

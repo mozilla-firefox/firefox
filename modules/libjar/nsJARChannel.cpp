@@ -321,6 +321,11 @@ nsresult nsJARChannel::LookupFile() {
     }
   }
 
+  if (mJarFile && NS_IsProcFilePath(mJarFile)) {
+    mJarFile = nullptr;
+    return NS_ERROR_FILE_ACCESS_DENIED;
+  }
+
   return rv;
 }
 

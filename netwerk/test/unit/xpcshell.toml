@@ -723,6 +723,9 @@ run-if = [
 
 ["test_extract_charset_from_content_type.js"]
 
+["test_file_proc.js"]
+run-if = ["os == 'linux'"]
+
 ["test_file_protocol.js"]
 
 ["test_file_root.js"]

@@ -3289,6 +3289,25 @@ bool NS_IsOffline() {
   return offline || !connectivity;
 }
 
+bool NS_IsProcFilePath(nsIFile* aFile) {
+#ifdef XP_UNIX
+  if (!StaticPrefs::network_file_block_proc_enabled()) {
+    return false;
+  }
+  auto isProcPath = [](const nsACString& aPath) {
+    nsDependentCSubstring path(aPath);
+    while (StringBeginsWith(path, "//"_ns)) {
+      path.Rebind(path, 1);
+    }
+    return path.EqualsLiteral("/proc") || StringBeginsWith(path, "/proc/"_ns);
+  };
+  nsAutoCString path;
+  return NS_SUCCEEDED(aFile->GetNativePath(path)) && isProcPath(path);
+#else
+  return false;
+#endif
+}
+
 /**
  * This function returns true if this channel should be classified by
  * the URL Classifier, false otherwise. There are two types of classification:
