@@ -164,36 +164,42 @@ AddonUtilsInternal.prototype = {
       return addon;
     }
 
-    return new Promise(res => {
-      let listener = {
-        onUninstalling(uninstalling, needsRestart) {
-          if (addon.id != uninstalling.id) {
-            return;
-          }
+    let resolveUninstall;
+    const uninstallDone = new Promise(res => (resolveUninstall = res));
+    const listener = {
+      onUninstalling(uninstalling, needsRestart) {
+        if (addon.id != uninstalling.id) {
+          return;
+        }
 
-          // We assume restartless add-ons will send the onUninstalled event
-          // soon.
-          if (!needsRestart) {
-            return;
-          }
+        // We assume restartless add-ons will send the onUninstalled event
+        // soon.
+        if (!needsRestart) {
+          return;
+        }
 
-          // For non-restartless add-ons, we issue the callback on uninstalling
-          // because we will likely never see the uninstalled event.
-          lazy.AddonManager.removeAddonListener(listener);
-          res(addon);
-        },
-        onUninstalled(uninstalled) {
-          if (addon.id != uninstalled.id) {
-            return;
-          }
+        // For non-restartless add-ons, we issue the callback on uninstalling
+        // because we will likely never see the uninstalled event.
+        lazy.AddonManager.removeAddonListener(listener);
+        resolveUninstall(addon);
+      },
+      onUninstalled(uninstalled) {
+        if (addon.id != uninstalled.id) {
+          return;
+        }
 
-          lazy.AddonManager.removeAddonListener(listener);
-          res(addon);
-        },
-      };
-      lazy.AddonManager.addAddonListener(listener);
-      addon.uninstall();
-    });
+        lazy.AddonManager.removeAddonListener(listener);
+        resolveUninstall(addon);
+      },
+    };
+    lazy.AddonManager.addAddonListener(listener);
+    try {
+      await addon.uninstall();
+    } catch (e) {
+      lazy.AddonManager.removeAddonListener(listener);
+      throw e;
+    }
+    return uninstallDone;
   },
 
   /**
