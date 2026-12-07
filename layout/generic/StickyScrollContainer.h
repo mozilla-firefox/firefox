@@ -184,6 +184,16 @@ class StickyScrollContainer final {
 
   nsPoint DoComputePosition(nsIFrame* aFrame, StickyLimitSpace aSpace) const;
 
+  struct StickyScrollport {
+    // The frame that mRect is relative to.
+    const nsIFrame* mFrame;
+    // The scrollport that our sticky frames' insets are relative to, ignoring
+    // the scroll position. The sticky view rectangle is mRect reduced by the
+    // insets.
+    nsRect mRect;
+  };
+  StickyScrollport GetStickyScrollport() const;
+
   ScrollContainerFrame* const mScrollContainerFrame;
   DepthOrderedFrameList mFrames;
   nsPoint mScrollPosition;
