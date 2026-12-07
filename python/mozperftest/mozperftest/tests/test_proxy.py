@@ -14,7 +14,7 @@ from mozperftest.system.proxy import OutputHandler
 from mozperftest.tests.support import get_running_env
 from mozperftest.utils import silence
 
-here = os.path.abspath(os.path.dirname(__file__))
+here = os.path.abspath(Path(__file__).parent)
 example_dump = str(Path(here, "..", "system", "example.zip"))
 
 

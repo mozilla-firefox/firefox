@@ -7,8 +7,8 @@ import mozunit
 import pytest
 
 # need this so the raptor unit tests can find raptor/raptor classes
-here = os.path.abspath(os.path.dirname(__file__))
-raptor_dir = str(Path(os.path.dirname(here), "raptor"))
+here = os.path.abspath(Path(__file__).parent)
+raptor_dir = str(Path(here).parent / "raptor")
 sys.path.insert(0, raptor_dir)
 
 from addon_utils import (

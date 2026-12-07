@@ -79,9 +79,9 @@ class TTest:
 
         # add the mainthread_io to the environment variable, as defined
         # in test.py configs
-        here = os.path.dirname(os.path.realpath(__file__))
+        here = Path(os.path.realpath(__file__)).parent
         if test_config["mainthread"]:
-            mainthread_io = Path(here, "mainthread_io.log")
+            mainthread_io = here / "mainthread_io.log"
             setup.env["MOZ_MAIN_THREAD_IO_LOG"] = str(mainthread_io)
 
         # set url if there is one (i.e. receiving a test page, not a manifest/pageloader test)
@@ -197,17 +197,17 @@ class TTest:
 
             try:
                 if test_config["mainthread"]:
-                    rawlog = Path(here, "mainthread_io.log")
+                    rawlog = here / "mainthread_io.log"
                     if os.path.exists(rawlog):
-                        processedlog = Path(here, "mainthread_io.json")
-                        xre_path = os.path.dirname(browser_config["browser_path"])
-                        mtio_py = Path(here, "mainthreadio.py")
+                        processedlog = here / "mainthread_io.json"
+                        xre_path = Path(browser_config["browser_path"]).parent
+                        mtio_py = here / "mainthreadio.py"
                         command = [
                             "python",
                             str(mtio_py),
                             str(rawlog),
                             str(processedlog),
-                            xre_path,
+                            str(xre_path),
                         ]
                         mtio = subprocess.Popen(
                             command, env=os.environ.copy(), stdout=subprocess.PIPE

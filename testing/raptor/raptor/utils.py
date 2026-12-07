@@ -13,7 +13,7 @@ from logger.logger import RaptorLogger
 from mozgeckoprofiler import view_gecko_profile
 
 LOG = RaptorLogger(component="raptor-utils")
-here = os.path.dirname(os.path.realpath(__file__))
+here = Path(os.path.realpath(__file__)).parent
 
 external_tools_path = os.environ.get("EXTERNALTOOLSPATH", None)
 

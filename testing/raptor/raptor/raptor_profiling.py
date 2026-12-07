@@ -18,7 +18,7 @@ import mozfile
 from logger.logger import RaptorLogger
 from mozgeckoprofiler import source_path_mapping_args
 
-here = os.path.dirname(os.path.realpath(__file__))
+here = Path(os.path.realpath(__file__)).parent
 LOG = RaptorLogger(component="raptor-profiling")
 import tempfile
 
@@ -200,7 +200,7 @@ class RaptorProfiling:
             for testtype, results_json in profile_locations:
                 with open(results_json, encoding="utf-8") as f:
                     data = json.load(f)
-                results_dir = os.path.dirname(results_json)
+                results_dir = Path(results_json).parent
                 for entry in data:
                     try:
                         for rel_profile_path in entry["files"][

@@ -10,7 +10,7 @@ from pathlib import Path
 from mach.decorators import Command, CommandArgument
 from mozbuild.base import BinaryNotFoundException
 
-requirements = str(Path(os.path.dirname(__file__), "requirements", "base.txt"))
+requirements = str(Path(__file__).parent / "requirements" / "base.txt")
 
 
 def _init(command_context):

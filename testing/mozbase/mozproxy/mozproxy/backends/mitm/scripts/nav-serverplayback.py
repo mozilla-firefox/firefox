@@ -25,6 +25,7 @@ import traceback
 import urllib
 from collections import Counter, defaultdict
 from collections.abc import Hashable, Sequence
+from pathlib import Path
 from typing import Any, Optional
 
 import mitmproxy.types
@@ -204,7 +205,7 @@ class AltServerPlayback:
                 # log and continue. mitmproxy still raises if zero flows load.
                 logger.error("replay.load: failed to read %s: %s", path, e)
                 continue
-            origin = os.path.basename(os.path.dirname(path)) or os.path.basename(path)
+            origin = os.path.basename(Path(path).parent) or os.path.basename(path)
             http_count = 0
             for f in file_flows:
                 if isinstance(f, http.HTTPFlow):

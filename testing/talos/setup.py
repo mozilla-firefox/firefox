@@ -8,7 +8,7 @@ from pathlib import Path
 from setuptools import find_packages, setup
 
 try:
-    here = os.path.dirname(os.path.abspath(__file__))
+    here = Path(os.path.abspath(__file__)).parent
     description = open(Path(here, "README")).read()
 except OSError:
     description = ""

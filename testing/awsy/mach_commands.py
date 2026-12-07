@@ -103,7 +103,7 @@ def run_awsy(command_context, tests, binary=None, **kwargs):
 
     # Setup DMD env vars if necessary.
     if kwargs["dmd"]:
-        bin_dir = os.path.dirname(binary)
+        bin_dir = str(Path(binary).parent)
 
         if "DMD" not in os.environ:
             os.environ["DMD"] = "1"

@@ -15,7 +15,7 @@ import mozfile
 from logger.logger import RaptorLogger
 from mozgeckoprofiler import symbolicate_profile_file
 
-here = os.path.dirname(os.path.realpath(__file__))
+here = Path(os.path.realpath(__file__)).parent
 LOG = RaptorLogger(component="raptor-gecko-profile")
 from raptor_profiling import RaptorProfiling, _profile_archive_paths
 

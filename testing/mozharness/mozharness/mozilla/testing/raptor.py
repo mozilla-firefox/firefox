@@ -40,9 +40,9 @@ from mozharness.mozilla.testing.codecoverage import (
 from mozharness.mozilla.testing.errors import HarnessErrorList, TinderBoxPrintRe
 from mozharness.mozilla.testing.testbase import TestingMixin, testing_config_options
 
-scripts_path = os.path.abspath(os.path.dirname(os.path.dirname(mozharness.__file__)))
+scripts_path = os.path.abspath(pathlib.Path(mozharness.__file__).parent.parent)
 external_tools_path = str(pathlib.Path(scripts_path, "external_tools"))
-here = os.path.abspath(os.path.dirname(__file__))
+here = os.path.abspath(pathlib.Path(__file__).parent)
 
 RaptorErrorList = (
     PythonErrorList
@@ -1437,10 +1437,11 @@ class Raptor(TestingMixin, MercurialScript, CodeCoverageMixin, AndroidMixin):
                 super().install()
 
     def _artifact_perf_data(self, src, dest):
-        if not os.path.isdir(os.path.dirname(dest)):
+        dest_dir = pathlib.Path(dest).parent
+        if not os.path.isdir(dest_dir):
             # create upload dir if it doesn't already exist
-            self.info(f"Creating dir: {os.path.dirname(dest)}")
-            os.makedirs(os.path.dirname(dest))
+            self.info(f"Creating dir: {dest_dir}")
+            os.makedirs(dest_dir)
         self.info(f"Copying raptor results from {src} to {dest}")
         try:
             copyfile(src, dest)
@@ -1506,7 +1507,7 @@ class Raptor(TestingMixin, MercurialScript, CodeCoverageMixin, AndroidMixin):
 
         if not self.run_local:
             internal_upload_dir = str(
-                pathlib.Path(os.path.dirname(env["MOZ_UPLOAD_DIR"]), "perftest")
+                pathlib.Path(env["MOZ_UPLOAD_DIR"]).parent / "perftest"
             )
             env["MOZ_INTERNAL_UPLOAD_DIR"] = internal_upload_dir
             if not os.path.exists(internal_upload_dir):

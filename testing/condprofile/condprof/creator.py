@@ -124,7 +124,7 @@ class ProfileCreator:
             # profile[-vXYZ.x]-<platform>-<scenario>-<customization>.tgz
             name = name % metadata
             archive_name = str(Path(self.archive, name))
-            dir = os.path.dirname(archive_name)
+            dir = str(Path(archive_name).parent)
             if not os.path.exists(dir):
                 os.makedirs(dir)
             archiver.create_archive(archive_name)

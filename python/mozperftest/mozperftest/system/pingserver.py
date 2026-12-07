@@ -2,7 +2,6 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 import json
-import os
 import socketserver
 import threading
 import time
@@ -14,7 +13,7 @@ from mozperftest.layers import Layer
 from mozperftest.utils import install_package
 
 LOG = get_proxy_logger(component="proxy")
-HERE = os.path.dirname(__file__)
+HERE = Path(__file__).parent
 
 
 class PingServer(Layer):

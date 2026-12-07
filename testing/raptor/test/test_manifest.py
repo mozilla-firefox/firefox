@@ -11,9 +11,9 @@ import mozunit
 import pytest
 
 # need this so raptor imports work both from /raptor and via mach
-here = os.path.abspath(os.path.dirname(__file__))
+here = os.path.abspath(Path(__file__).parent)
 
-raptor_dir = str(Path(os.path.dirname(here), "raptor"))
+raptor_dir = str(Path(here).parent / "raptor")
 sys.path.insert(0, raptor_dir)
 
 import manifest

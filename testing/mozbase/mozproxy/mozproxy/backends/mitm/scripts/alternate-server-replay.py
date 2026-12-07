@@ -162,7 +162,7 @@ class AlternateServerPlayback:
                 except exceptions.FlowReadException as e:
                     raise exceptions.CommandError(str(e))
                 self.load_flows(flows)
-                proto = Path(os.path.dirname(path), "metadata.json")
+                proto = Path(path).parent / "metadata.json"
                 if os.path.exists(proto):
                     ctx.log.info("Loading proto info from %s" % proto)
                     with open(proto) as f:

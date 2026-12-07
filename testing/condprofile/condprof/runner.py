@@ -50,7 +50,7 @@ class Runner:
         #   adb install -r target.apk
         #   and get the installed app name
         if firefox is not None and firefox.endswith("dmg"):
-            target = str(Path(os.path.dirname(firefox), "firefox.app"))
+            target = str(Path(firefox).parent / "firefox.app")
             extract_from_dmg(firefox, target)
             firefox = str(Path(target, "Contents", "MacOS", "firefox"))
         self.firefox = firefox

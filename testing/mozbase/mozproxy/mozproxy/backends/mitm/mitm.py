@@ -28,8 +28,8 @@ from mozproxy.utils import (
     transform_platform,
 )
 
-here = os.path.dirname(__file__)
-mitm_folder = os.path.dirname(os.path.realpath(__file__))
+here = Path(__file__).parent
+mitm_folder = Path(os.path.realpath(__file__)).parent
 
 # maximal allowed runtime of a mitmproxy command
 MITMDUMP_COMMAND_TIMEOUT = 30
@@ -238,11 +238,9 @@ class Mitmproxy(Playback):
         # Download and setup mitm binaries
 
         manifest = str(
-            Path(
-                here,
-                "manifests",
-                f"mitmproxy-rel-bin-{self.config['playback_version']}-{{platform}}.manifest",
-            )
+            here
+            / "manifests"
+            / f"mitmproxy-rel-bin-{self.config['playback_version']}-{{platform}}.manifest"
         )
         transformed_manifest = transform_platform(
             manifest,
@@ -416,7 +414,7 @@ class Mitmproxy(Playback):
             if "inject_deterministic" in self.config.keys():
                 command.extend([
                     "--scripts",
-                    str(Path(mitm_folder, "scripts", "inject-deterministic.py")),
+                    str(mitm_folder / "scripts" / "inject-deterministic.py"),
                 ])
             self.recording.set_metadata(
                 "proxy_version", self.config["playback_version"]
@@ -483,9 +481,7 @@ class Mitmproxy(Playback):
                     "--set",
                     f"alt_server_replay={','.join(replay_paths)}",
                     "--scripts",
-                    os.path.normpath(
-                        Path(mitm_folder, "scripts", "nav-serverplayback.py")
-                    ),
+                    os.path.normpath(mitm_folder / "scripts" / "nav-serverplayback.py"),
                 ])
             elif self.config["playback_version"] in ["8.1.1", "11.0.0", "12.2.1"]:
                 replay_paths = self._build_replay_paths()
@@ -507,9 +503,7 @@ class Mitmproxy(Playback):
                     "--set",
                     f"alt_server_replay={','.join(replay_paths)}",
                     "--scripts",
-                    os.path.normpath(
-                        Path(mitm_folder, "scripts", "alt-serverplayback.py")
-                    ),
+                    os.path.normpath(mitm_folder / "scripts" / "alt-serverplayback.py"),
                 ])
             elif self.config["playback_version"] in [
                 "4.0.4",
@@ -532,7 +526,7 @@ class Mitmproxy(Playback):
                     ),
                     "--scripts",
                     os.path.normpath(
-                        Path(mitm_folder, "scripts", "alternate-server-replay.py")
+                        mitm_folder / "scripts" / "alternate-server-replay.py"
                     ),
                 ])
             else:

@@ -14,7 +14,7 @@ from condprof.client import ROOT_URL, TC_SERVICE, get_profile
 from condprof.util import _DEFAULT_SERVER
 
 PROFILE = re.compile(ROOT_URL + "/.*/.*tgz")
-PROFILE_FOR_TESTS = str(Path(os.path.dirname(__file__), "profile"))
+PROFILE_FOR_TESTS = str(Path(__file__).parent / "profile")
 SECRETS = re.compile(_DEFAULT_SERVER + "/.*")
 SECRETS_PROXY = re.compile("http://taskcluster/secrets/.*")
 

@@ -6,14 +6,14 @@ import json
 import os
 from pathlib import Path
 
-HERE = os.path.dirname(__file__)
+HERE = Path(__file__).parent
 
 
 def get_customizations():
     for f in os.listdir(HERE):
         if not f.endswith("json"):
             continue
-        yield str(Path(HERE, f))
+        yield str(HERE / f)
 
 
 def find_customization(path_or_name):
@@ -21,10 +21,10 @@ def find_customization(path_or_name):
         path_or_name += ".json"
     if not os.path.exists(path_or_name):
         # trying relative
-        rpath = str(Path(HERE, path_or_name))
+        rpath = HERE / path_or_name
         if not os.path.exists(rpath):
             return None
-        path_or_name = rpath
+        path_or_name = str(rpath)
     return path_or_name
 
 

@@ -786,7 +786,7 @@ class _PrintTests(_StopAction):
     def __call__(self, parser, namespace, values, option_string=None):
         from manifestparser import TestManifest
 
-        here = os.path.abspath(os.path.dirname(__file__))
+        here = os.path.abspath(Path(__file__).parent)
         raptor_toml = str(Path(here, "raptor.toml"))
 
         for _app in self.integrated_apps:

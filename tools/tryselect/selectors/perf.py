@@ -42,7 +42,7 @@ from .perfselector.perfcomparators import get_comparator
 from .perfselector.perfpushinfo import PerfPushInfo
 from .perfselector.utils import LogProcessor
 
-here = os.path.abspath(os.path.dirname(__file__))
+here = os.path.abspath(pathlib.Path(__file__).parent)
 build = MozbuildObject.from_environment(cwd=here)
 vcs = get_repository_object(build.topsrcdir)
 

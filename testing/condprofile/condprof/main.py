@@ -11,7 +11,7 @@ from pathlib import Path
 
 # easier than setting PYTHONPATH in various platforms
 if __name__ == "__main__":
-    sys.path.append(str(Path(os.path.dirname(__file__), "..")))
+    sys.path.append(str(Path(__file__).parent / ".."))
 
 from condprof.check_install import check  # NOQA
 

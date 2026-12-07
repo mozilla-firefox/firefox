@@ -414,7 +414,7 @@ def get_browser_config(config):
 def suites_conf():
     import json
 
-    with open(pathlib.Path(os.path.dirname(utils.here), "talos.json")) as f:
+    with open(pathlib.Path(utils.here).parent / "talos.json") as f:
         return json.load(f)["suites"]
 
 

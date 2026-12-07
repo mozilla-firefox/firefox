@@ -3,7 +3,6 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 import asyncio
-import os
 import random
 from pathlib import Path
 
@@ -51,7 +50,7 @@ class Builder:
         return "\n".join(self._read_lines(f"{name}.js"))
 
     def _read_lines(self, filename):
-        path = Path(os.path.dirname(__file__), filename)
+        path = Path(__file__).parent / filename
         with open(path) as f:
             return f.readlines()
 

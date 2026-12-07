@@ -15,7 +15,7 @@ from mach.decorators import Command
 from mach.util import get_state_dir
 from mozbuild.base import BinaryNotFoundException, MozbuildObject
 
-HERE = os.path.dirname(os.path.realpath(__file__))
+HERE = str(Path(os.path.realpath(__file__)).parent)
 
 
 class TalosRunner(MozbuildObject):

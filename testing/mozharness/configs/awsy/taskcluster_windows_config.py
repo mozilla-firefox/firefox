@@ -10,7 +10,7 @@ import mozharness
 
 external_tools_path = str(
     Path(
-        os.path.abspath(os.path.dirname(os.path.dirname(mozharness.__file__))),
+        os.path.abspath(Path(mozharness.__file__).parent.parent),
         "external_tools",
     )
 )

@@ -249,7 +249,7 @@ def download_file_from_url(url, local_dest, extract=False):
         LOG.info("Not able to determine archive type for: %s" % local_dest)
         return False
 
-    extract_archive(local_dest, os.path.dirname(local_dest), typ)
+    extract_archive(local_dest, Path(local_dest).parent, typ)
     return True
 
 

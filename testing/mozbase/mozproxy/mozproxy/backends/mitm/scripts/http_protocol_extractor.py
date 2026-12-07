@@ -72,9 +72,8 @@ class HttpProtocolExtractor:
 
         recording_file_name = self.ctx.options.save_stream_file
 
-        json_file_name = Path(
-            os.path.dirname(recording_file_name),
-            "%s.json" % os.path.basename(recording_file_name).split(".")[0],
+        json_file_name = Path(recording_file_name).parent / (
+            f"{os.path.basename(recording_file_name).split('.')[0]}.json"
         )
         print("Saving response protocol data to %s" % json_file_name)
         with open(json_file_name, "w") as file:

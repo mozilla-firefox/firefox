@@ -6,8 +6,8 @@ from unittest import mock
 
 import mozunit
 
-here = os.path.dirname(__file__)
-os.environ["MOZPROXY_DIR"] = str(Path(here, "files"))
+here = Path(__file__).parent
+os.environ["MOZPROXY_DIR"] = str(here / "files")
 
 protocol = {
     "http_protocol": {"aax-us-iad.amazon.com": "HTTP/1.1"},

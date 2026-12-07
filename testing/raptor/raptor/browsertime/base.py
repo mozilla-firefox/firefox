@@ -265,9 +265,7 @@ class Browsertime(Perftest, metaclass=ABCMeta):
         (4) Default settings
         """
 
-        browsertime_path = pathlib.Path(
-            os.path.dirname(__file__), "..", "..", "browsertime"
-        )
+        browsertime_path = pathlib.Path(__file__).parent / ".." / ".." / "browsertime"
 
         if test.get("type", "") == "scenario":
             browsertime_script = browsertime_path / "browsertime_scenario.js"
@@ -746,9 +744,9 @@ class Browsertime(Perftest, metaclass=ABCMeta):
                 os.getcwd(), "tests/raptor/browsertime/pageload_sites.json"
             )
         else:
-            base_dir = os.path.dirname(os.path.dirname(os.getcwd()))
+            base_dir = pathlib.Path(os.getcwd()).parent.parent
             pageload_subpath = "raptor/browsertime/pageload_sites.json"
-            PAGELOAD_SITES = pathlib.Path(base_dir, pageload_subpath)
+            PAGELOAD_SITES = base_dir / pageload_subpath
 
         with open(PAGELOAD_SITES) as f:
             pageload_data = json.load(f)
@@ -1010,7 +1008,9 @@ class Browsertime(Perftest, metaclass=ABCMeta):
         if test.get("support_class", None):
             test.get("support_class").modify_env(env, test)
         if self.browsertime_video and self.browsertime_ffmpeg:
-            ffmpeg_dir = os.path.dirname(os.path.abspath(self.browsertime_ffmpeg))
+            ffmpeg_dir = str(
+                pathlib.Path(os.path.abspath(self.browsertime_ffmpeg)).parent
+            )
             old_path = env.setdefault("PATH", "")
             new_path = os.pathsep.join([ffmpeg_dir, old_path])
             env["PATH"] = new_path

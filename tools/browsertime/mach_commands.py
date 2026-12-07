@@ -48,7 +48,7 @@ from mozbuild.base import BinaryNotFoundException, MachCommandBase
 from mozbuild.dirutils import mkdir
 
 AUTOMATION = "MOZ_AUTOMATION" in os.environ
-BROWSERTIME_ROOT = os.path.dirname(__file__)
+BROWSERTIME_ROOT = str(Path(__file__).parent)
 
 PILLOW_VERSION = "8.4.0"  # version 8.4.0 currently supports python 3.6 to 3.10
 PYSSIM_VERSION = "0.4"
@@ -344,7 +344,7 @@ def setup_browsertime(
     # Add the mozbuild Node binary path to the OS environment in Apple Silicon.
     # During the browesertime installation, it seems installation of sitespeed.io
     # sub dependencies look for a global Node rather than the mozbuild Node binary.
-    node_dir = os.path.dirname(node_path(command_context))
+    node_dir = str(Path(node_path(command_context)).parent)
     if IS_APPLE_SILICON and node_dir not in os.environ["PATH"]:
         os.environ["PATH"] += os.pathsep + node_dir
 
@@ -399,7 +399,7 @@ def append_env(command_context, append_path=True):
     # scripts, finds the binary we're invoking with.  Without this, it's
     # easy for compiled extensions to get mismatched versions of the Node.js
     # extension API.
-    node_dir = os.path.dirname(node_path(command_context))
+    node_dir = str(Path(node_path(command_context)).parent)
     path = [node_dir] + path
 
     append_env = {
