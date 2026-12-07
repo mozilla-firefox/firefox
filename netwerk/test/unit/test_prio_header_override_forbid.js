@@ -65,7 +65,7 @@ async function test_flag_override_priority(
 add_task(async function test_prio_header_no_override() {
   await test_flag_override_priority(
     null,
-    "u=2, i",
+    "u=1, i",
     Ci.nsIClassOfService.Leader
   );
 });

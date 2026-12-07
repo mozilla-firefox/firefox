@@ -45,7 +45,7 @@ async function test_http3_prio_enabled(incremental) {
   await test_flag_priority(
     "enabled (leader)",
     Ci.nsIClassOfService.Leader,
-    "u=2",
+    "u=1",
     incremental,
     incremental
   );

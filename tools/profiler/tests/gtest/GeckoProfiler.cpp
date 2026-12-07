@@ -3597,7 +3597,7 @@ TEST(GeckoProfiler, Markers)
                   EXPECT_TRUE(payload["redirectId"].isNull());
                   EXPECT_TRUE(payload["contentType"].isNull());
                   EXPECT_FALSE(payload["priorityHeader"].isNull());
-                  EXPECT_EQ_JSON(payload["priorityHeader"], String, "u=4, i");
+                  EXPECT_EQ_JSON(payload["priorityHeader"], String, "u=3, i");
 
                 } else if (nameString == "Load 9: http://mozilla.org/") {
                   EXPECT_EQ(state, S_NetworkMarkerPayload_prefetch);

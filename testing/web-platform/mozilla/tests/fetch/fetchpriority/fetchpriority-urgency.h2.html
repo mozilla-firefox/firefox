@@ -7,6 +7,7 @@
   <script src="/resources/testharnessreport.js"></script>
   <script src="/common/utils.js"></script>
   <script src="support/priority-dependent-content.js"></script>
+  <link rel="preload" as="script" href="support/resources/priority-dependent-content.py?as-type=script&resource-id=script_preload_high&use-cache=true" fetchpriority="high">
   <link rel="stylesheet" href="support/resources/priority-dependent-content.py?as-type=style&resource-id=style_low" fetchpriority="low">
   <link rel="stylesheet" href="support/resources/priority-dependent-content.py?as-type=style&resource-id=style_high" fetchpriority="high">
   <link rel="stylesheet" href="support/resources/priority-dependent-content.py?as-type=style&resource-id=style_auto" fetchpriority="auto">
@@ -30,6 +31,7 @@
   <span id="glyph_font_auto" style="font: 10px font_family_auto">M</span>
   <span id="glyph_font_default" style="font: 10px font_family_default">M</span>
 
+  <script src="support/resources/priority-dependent-content.py?as-type=script&resource-id=script_preload_high&use-cache=true"></script>
   <script>
     onload = () => {
         test(function() {
@@ -45,7 +47,7 @@
         test(function() {
             // See kExpectedRequestsForScriptsInHead from script-test-data.js
             // and nsHttpHandler::UrgencyFromCoSFlags.
-            let normalUrgency = 2;
+            let normalUrgency = 1;
             assert_equals(getScriptUrgency("script_low"), normalUrgency + 1);
             assert_equals(getScriptUrgency("script_high"), normalUrgency - 1);
             assert_equals(getScriptUrgency("script_auto"), normalUrgency);
@@ -55,12 +57,23 @@
         test(function() {
             // See kExpectedRequestsOfLoadStylesheet from link-tests-data.js
             // and nsHttpHandler::UrgencyFromCoSFlags.
-            let normalUrgency = 2;
+            let normalUrgency = 1;
             assert_equals(getStyleUrgency("style_low"), normalUrgency);
-            assert_equals(getStyleUrgency("style_high"), normalUrgency - 2);
+            assert_equals(getStyleUrgency("style_high"), 0);
             assert_equals(getStyleUrgency("style_auto"), normalUrgency);
             assert_equals(getStyleUrgency("style_default"), normalUrgency);
         }, "Adjustment of urgency parameter for styles");
+
+        test(function() {
+            // A <link rel=preload as=script> is Unblocked with PRIORITY_HIGHEST,
+            // but must stay behind render-blocking stylesheets even when it's
+            // requested first.
+            assert_equals(getScriptUrgency("script_preload_high"), 2);
+            assert_greater_than(getScriptUrgency("script_preload_high"),
+                                getStyleUrgency("style_default"));
+            assert_greater_than(getScriptUrgency("script_preload_high"),
+                                getStyleUrgency("style_low"));
+        }, "Script preloads with fetchpriority=high stay behind render-blocking styles");
 
         promise_test(async function() {
             async function fetchAndExtractUrgency(priority) {
@@ -107,7 +120,8 @@
             // and nsHttpHandler::UrgencyFromCoSFlags.
             let normalUrgency = 2;
             assert_equals(await loadFontAndExtractUrgency("low"), normalUrgency + 2);
-            assert_equals(await loadFontAndExtractUrgency("high"), normalUrgency - 1);
+            // A boost can't reach the urgency of render-blocking requests.
+            assert_equals(await loadFontAndExtractUrgency("high"), normalUrgency);
             assert_equals(await loadFontAndExtractUrgency("auto"), normalUrgency);
             assert_equals(await loadFontAndExtractUrgency("default"), normalUrgency);
         }, "Adjustment of urgency parameter for fonts");

@@ -937,8 +937,8 @@ uint8_t nsHttpHandler::UrgencyFromCoSFlags(uint32_t cos,
     // priority
     urgency = 1;
   } else if (cos & nsIClassOfService::Leader) {
-    // main html document normal priority
-    urgency = 2;
+    // render-blocking stylesheets and synchronous head scripts
+    urgency = 1;
   } else if (cos & nsIClassOfService::Unblocked) {
     urgency = 3;
   } else if (cos & nsIClassOfService::Follower) {
@@ -968,10 +968,17 @@ uint8_t nsHttpHandler::UrgencyFromCoSFlags(uint32_t cos,
     }
   }
 
-  auto adjustUrgency = [](uint8_t u, int8_t a) -> uint8_t {
+  // A priority boost mustn't put a request at or ahead of render-blocking
+  // ones; servers send equal-urgency responses in request order.
+  uint8_t minUrgency =
+      (cos & (nsIClassOfService::UrgentStart | nsIClassOfService::Leader))
+          ? 0
+          : std::min<uint8_t>(urgency, 2);
+
+  auto adjustUrgency = [minUrgency](uint8_t u, int8_t a) -> uint8_t {
     int16_t result = static_cast<int16_t>(u) + a;
-    if (result <= 0) {
-      return 0;
+    if (result <= minUrgency) {
+      return minUrgency;
     }
     if (result >= 6) {
       return 6;
