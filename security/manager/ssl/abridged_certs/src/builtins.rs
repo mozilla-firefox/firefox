@@ -15,7 +15,7 @@ use thin_vec::ThinVec;
 /// Given an Abridged Cert Identifier, lookup the hash of the corresponding certificate
 pub fn id_to_hash(id: &[u8; 3]) -> Option<&ThinVec<u8>> {
     let index: usize = u16::from_be_bytes([id[1], id[2]]).into();
-    log::trace!("Parsed identifier {:#02X?} as index {}", id, index);
+    log::trace!("Parsed identifier {id:#02X?} as index {index}");
     ABRIDGED_CERTS_BUILTINS_HASHES
         .get_or_init(init_hashes)
         .get(index)

@@ -143,17 +143,16 @@ impl Display for AbridgedError {
             }
             AbridgedError::InvalidOperation => write!(f, "InvalidOperation"),
             AbridgedError::LargerThanExpectedSize(size) => {
-                write!(f, "Larger Than Expected Sizes {}", size)
+                write!(f, "Larger Than Expected Size {size}")
             }
-            AbridgedError::ReadingError(x) => write!(f, "Writing Error {}", x),
-            AbridgedError::WritingError(x) => write!(f, "Writing Error {}", x),
+            AbridgedError::ReadingError(x) => write!(f, "Reading Error {x}"),
+            AbridgedError::WritingError(x) => write!(f, "Writing Error {x}"),
             AbridgedError::UnableToLoadCertByHash(hash, error) => write!(
                 f,
-                "Unable to Load Cert for Hash {:#02X?}. Error: {}",
-                hash, error
+                "Unable to Load Cert for Hash {hash:#02X?}. Error: {error}"
             ),
             AbridgedError::UnknownIdentifier(id) => {
-                write!(f, "Unrecognized Identifier {:#02X?}", id)
+                write!(f, "Unrecognized Identifier {id:#02X?}")
             }
         }
     }
