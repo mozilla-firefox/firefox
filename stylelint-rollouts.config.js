@@ -146,7 +146,6 @@ module.exports = [
       "browser/extensions/newtab/content-src/styles/nova/activity-stream.scss",
       "browser/extensions/webcompat/about-compat/aboutCompat.css",
       "browser/themes/osx/places/organizer.css",
-      "browser/themes/shared/pageInfo.css",
       "browser/themes/shared/places/editBookmark.css",
       "browser/themes/shared/places/editBookmarkPanel.css",
       "browser/themes/shared/places/organizer-shared.css",

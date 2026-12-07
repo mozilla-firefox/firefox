@@ -5,11 +5,12 @@
 @import url("chrome://global/skin/global.css");
 @namespace html url("http://www.w3.org/1999/xhtml");
 
-@media (-moz-platform: macos) {
-  #topBar {
+#topBar {
+  border-bottom: var(--border-width) solid ThreeDShadow;
+
+  @media (-moz-platform: macos) {
     position: relative;
     -moz-window-dragging: drag;
-    border-bottom: 1px solid ThreeDShadow;
 
     align-items: center;
     justify-content: center;
@@ -25,11 +26,9 @@
       }
     }
   }
-}
 
-@media not (-moz-platform: macos) {
-  #topBar {
-    border-bottom: 1px solid ThreeDShadow;
+  @media not (-moz-platform: macos) {
+    /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens -- OS-specific spacing */
     padding-inline-start: 10px;
     background-color: Field;
     color: FieldText;
@@ -37,17 +36,38 @@
 }
 
 /* View buttons */
+#viewGroup > radio {
+  &:hover {
+    background-color: var(--button-background-color-hover);
+    color: var(--button-text-color-hover);
+  }
+
+  &:hover:active {
+    background-color: var(--button-background-color-active);
+    color: var(--button-text-color-active);
+  }
+
+  &[selected] {
+    background-color: var(--button-background-color-selected);
+    color: var(--button-text-color-selected);
+  }
+}
+
 @media not (-moz-platform: macos) {
   #viewGroup > radio {
     appearance: none;
     list-style-image: none;
     min-width: 4.5em;
     margin: 0;
+    /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens -- OS-specific spacing */
     padding: 3px;
+    color: var(--button-text-color);
+    background-color: var(--button-background-color);
   }
 
   #viewGroup > radio > .radio-label-box {
     margin: 0;
+    /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens -- OS-specific spacing */
     padding: 0 6px;
   }
 
@@ -57,7 +77,9 @@
 
   #viewGroup .radio-icon {
     background-image: url("chrome://browser/skin/pageInfo.png");
+    /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens -- sizing PNG, not SVG */
     width: 32px;
+    /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens -- sizing PNG, not SVG */
     height: 32px;
     /* Avoid anti-aliasing seams in HiDPI */
     image-rendering: crisp-edges;
@@ -80,30 +102,10 @@
   }
 }
 
-@media (-moz-platform: linux) {
-  #viewGroup > radio {
-    color: FieldText;
-  }
-
-  #viewGroup > radio[selected] {
-    background-color: SelectedItem;
-    color: SelectedItemText;
-  }
-}
-
 @media (-moz-platform: windows) {
   #viewGroup {
+    /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens -- OS-specific spacing */
     padding-inline-start: 10px;
-  }
-
-  #viewGroup > radio:hover {
-    background-color: light-dark(#e0e8f6, var(--button-background-color-hover));
-    color: light-dark(black, var(--button-text-color-hover));
-  }
-
-  #viewGroup > radio[selected] {
-    background-color: light-dark(#c1d2ee, var(--button-background-color-active));
-    color: light-dark(black, var(--button-text-color-active));
   }
 
   #viewGroup > radio:is(:hover, [selected]) .radio-icon {
@@ -113,6 +115,7 @@
 
 @media (-moz-platform: macos) {
   #viewGroup {
+    /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens -- OS-specific spacing */
     margin: 4px 0 9px;
 
     > radio,
@@ -120,20 +123,11 @@
       flex-direction: column;
       align-items: center;
       font: menu;
+      /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens -- OS-specific spacing */
       margin: 0 2px;
+      /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens -- OS-specific spacing */
       padding: 3px 6px;
       border-radius: var(--border-radius-xsmall);
-
-      &:hover,
-      &[selected] {
-        color: var(--button-text-color-hover);
-        background-color: var(--button-background-color-hover);
-      }
-
-      &:hover:active {
-        color: var(--button-text-color-active);
-        background-color: var(--button-background-color-active);
-      }
     }
   }
 }
@@ -158,7 +152,7 @@ html|input.header {
   margin: 0.5em;
   background: Field;
   overflow: auto;
-  border: 1px solid ThreeDLightShadow;
+  border: var(--border-width) solid ThreeDLightShadow;
 }
 
 html|input:disabled {
@@ -180,11 +174,13 @@ html|input:disabled {
 
 @media (-moz-platform: linux) {
   #generalPanel > #titletext {
+    /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens -- OS-specific spacing */
     margin-inline-start: 5px;
   }
 }
 
 #securityBox description {
+  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens -- to be removed after landing 2088614 */
   margin-inline-start: 10px;
 }
 
@@ -196,7 +192,7 @@ html|input:disabled {
 /* Media Tab */
 #imagetree {
   min-height: 10em;
-  margin-block: 2px 0;
+  margin-block: var(--space-xxsmall) 0;
 }
 
 #mediaSplitter {
@@ -233,12 +229,12 @@ treechildren::-moz-tree-cell-text(broken) {
   overflow: auto;
   background-color: Field;
   color: FieldText;
-  border: 1px solid ThreeDShadow;
+  border: var(--border-width) solid ThreeDShadow;
 }
 
 .permission {
-  padding: 6px 7px;
-  border-bottom: 1px dotted ThreeDShadow;
+  padding: var(--space-small);
+  border-bottom: var(--border-width) dotted ThreeDShadow;
 }
 
 .permissionLabel {
