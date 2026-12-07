@@ -15,10 +15,11 @@ const {
 const dom = require("resource://devtools/client/shared/vendor/react-dom-factories.js");
 const PropTypes = require("resource://devtools/client/shared/vendor/react-prop-types.mjs");
 const {
-  L10N,
   formatNumber,
   formatPercent,
 } = require("resource://devtools/client/memory/utils.js");
+const FluentReact = require("resource://devtools/client/shared/vendor/fluent-react.js");
+const Localized = createFactory(FluentReact.Localized);
 const Frame = createFactory(
   require("resource://devtools/client/shared/components/Frame.js")
 );
@@ -96,21 +97,21 @@ class DominatorTreeItem extends Component {
           frame: piece,
           showFunctionName: true,
         });
-      } else if (piece === "noStack") {
+      } else if (piece === "noStack" || piece === "noFilename") {
+        const id =
+          piece === "noStack"
+            ? "memory-tree-item-no-stack"
+            : "memory-tree-item-no-filename";
         label[i * 2] = dom.span(
           { key, className: "not-available" },
-          L10N.getStr("tree-item.nostack")
-        );
-      } else if (piece === "noFilename") {
-        label[i * 2] = dom.span(
-          { key, className: "not-available" },
-          L10N.getStr("tree-item.nofilename")
+          Localized({ id }, id)
         );
       } else if (piece === "JS::ubi::RootList") {
         // Don't use the usual labeling machinery for root lists: replace it
         // with the "GC Roots" string.
         label.splice(0, label.length);
-        label.push(L10N.getStr("tree-item.rootlist"));
+        const id = "memory-tree-item-gc-roots";
+        label.push(Localized({ key, id }, id));
         break;
       } else {
         label[i * 2] = piece;

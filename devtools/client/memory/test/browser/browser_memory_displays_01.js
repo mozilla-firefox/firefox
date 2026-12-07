@@ -38,7 +38,8 @@ this.test = makeMemoryTest(TEST_URL, async function ({ panel }) {
 
   await setCensusDisplay(panel.panelWin, censusDisplays.allocationStack);
   info("Check allocation stack heap view");
-  [L10N.getStr("tree-item.nostack")].forEach(findNameCell);
+  const l10n = new Localization(["devtools/client/memory.ftl"], true);
+  [l10n.formatValueSync("memory-tree-item-no-stack")].forEach(findNameCell);
 
   function findNameCell(name) {
     const el = $$(".tree .heap-tree-item-name").find(

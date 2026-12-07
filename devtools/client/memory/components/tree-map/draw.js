@@ -17,8 +17,8 @@ const colorCoarseType = require("resource://devtools/client/memory/components/tr
 const {
   hslToStyle,
   formatAbbreviatedBytes,
-  L10N,
 } = require("resource://devtools/client/memory/utils.js");
+const { l10n } = require("resource://devtools/client/memory/l10n.js");
 
 // A constant fully zoomed out dragZoom object for the main canvas
 const NO_SCROLL = {
@@ -38,7 +38,6 @@ const LINE_WIDTH = 1;
 const FONT_SIZE = 10;
 const FONT_LINE_HEIGHT = 2;
 const PADDING = [5 + FONT_SIZE, 5, 5, 5];
-const COUNT_LABEL = L10N.getStr("tree-map.node-count");
 
 /**
  * Setup and start drawing the treemap visualization
@@ -202,7 +201,9 @@ const drawText = (exports.drawText = function (
       drawTruncatedName(ctx, x, y, innerWidth, name);
     } else {
       const bytesFormatted = formatAbbreviatedBytes(totalBytes);
-      const countFormatted = `${totalCount} ${COUNT_LABEL}`;
+      const countFormatted = l10n.getString("memory-tree-map-item-count", {
+        count: totalCount,
+      });
       const byteSize = ctx.measureText(bytesFormatted).width;
       const countSize = ctx.measureText(countFormatted).width;
       const spaceSize = ctx.measureText(" ").width;

@@ -16,6 +16,7 @@ DevToolsModules(
     "constants.js",
     "dominator-tree-lazy-children.js",
     "initializer.js",
+    "l10n.js",
     "models.js",
     "panel.js",
     "reducers.js",

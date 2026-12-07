@@ -32,7 +32,7 @@ Test that the ShortestPaths component renders a suggestion to select a node when
                                                                  { graph: null })),
                                    container);
 
-             ok(container.textContent.includes(L10N.getStr("shortest-paths.select-node")),
+             ok(container.textContent.includes(l10n.getString("memory-shortest-paths-select-node")),
                 "The node selection prompt is displayed");
            } catch (e) {
              ok(false, "Got an error: " + DevToolsUtils.safeErrorString(e));

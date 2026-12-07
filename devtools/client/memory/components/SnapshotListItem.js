@@ -6,11 +6,14 @@
 
 const {
   Component,
+  createFactory,
 } = require("resource://devtools/client/shared/vendor/react.mjs");
 const PropTypes = require("resource://devtools/client/shared/vendor/react-prop-types.mjs");
 const dom = require("resource://devtools/client/shared/vendor/react-dom-factories.js");
+const FluentReact = require("resource://devtools/client/shared/vendor/fluent-react.js");
+const Localized = createFactory(FluentReact.Localized);
+const { l10n } = require("resource://devtools/client/memory/l10n.js");
 const {
-  L10N,
   formatMegabytes,
   getSnapshotTitle,
   getSnapshotTotals,
@@ -45,7 +48,9 @@ class SnapshotListItem extends Component {
     }`;
     let statusText = getStatusText(snapshot.state);
     let wantThrobber = !!statusText;
-    const title = getSnapshotTitle(snapshot);
+    const title =
+      getSnapshotTitle(snapshot) ??
+      Localized({ id: "memory-snapshot-title-loading" });
 
     const selectedForDiffing =
       diffing &&
@@ -67,10 +72,10 @@ class SnapshotListItem extends Component {
         checkboxAttrs.checked = true;
         checkboxAttrs.disabled = true;
         className += " selected";
-        statusText = L10N.getStr(
+        statusText = l10n.getString(
           diffing.firstSnapshotId === snapshot.id
-            ? "diffing.baseline"
-            : "diffing.comparison"
+            ? "memory-diffing-baseline"
+            : "memory-diffing-comparison"
         );
       }
 
@@ -100,24 +105,26 @@ class SnapshotListItem extends Component {
 
     const saveLink = !snapshot.path
       ? void 0
-      : dom.a(
-          {
+      : Localized(
+          { id: "memory-snapshot-save" },
+          dom.a({
             onClick: () => onSave(snapshot),
             className: "save",
-          },
-          L10N.getStr("snapshot.io.save")
+          })
         );
 
     const deleteButton = !snapshot.path
       ? void 0
-      : dom.button({
-          onClick: event => {
-            event.stopPropagation();
-            onDelete(snapshot);
-          },
-          className: "delete",
-          title: L10N.getStr("snapshot.io.delete"),
-        });
+      : Localized(
+          { id: "memory-snapshot-delete-button", attrs: { title: true } },
+          dom.button({
+            onClick: event => {
+              event.stopPropagation();
+              onDelete(snapshot);
+            },
+            className: "delete",
+          })
+        );
 
     return dom.li(
       { className, onClick },

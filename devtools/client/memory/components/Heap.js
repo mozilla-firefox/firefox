@@ -10,6 +10,8 @@ const {
 } = require("resource://devtools/client/shared/vendor/react.mjs");
 const dom = require("resource://devtools/client/shared/vendor/react-dom-factories.js");
 const PropTypes = require("resource://devtools/client/shared/vendor/react-prop-types.mjs");
+const FluentReact = require("resource://devtools/client/shared/vendor/fluent-react.js");
+const Localized = createFactory(FluentReact.Localized);
 const {
   assert,
   safeErrorString,
@@ -43,8 +45,8 @@ const ShortestPaths = createFactory(
 );
 const {
   getStatusTextFull,
-  L10N,
 } = require("resource://devtools/client/memory/utils.js");
+const { l10n } = require("resource://devtools/client/memory/l10n.js");
 const {
   snapshotState: states,
   diffingState,
@@ -133,10 +135,10 @@ function shouldDisplayStatus(state, view, snapshot) {
  */
 function getStateStatusText(state, diffing) {
   if (state === diffingState.SELECTING) {
-    return L10N.getStr(
+    return l10n.getString(
       diffing.firstSnapshotId === null
-        ? "diffing.prompt.selectBaseline"
-        : "diffing.prompt.selectComparison"
+        ? "memory-diffing-prompt-select-baseline"
+        : "memory-diffing-prompt-select-comparison"
     );
   }
 
@@ -271,12 +273,12 @@ class Heap extends Component {
   _renderInitial(onSnapshotClick) {
     return this._renderHeapView(
       "initial",
-      dom.button(
-        {
+      Localized(
+        { id: "memory-heap-take-snapshot" },
+        dom.button({
           className: "devtools-button devtools-button-standalone take-snapshot",
           onClick: onSnapshotClick,
-        },
-        L10N.getStr("take-snapshot")
+        })
       )
     );
   }
@@ -320,12 +322,13 @@ class Heap extends Component {
 
     if (!census.report.children) {
       const censusFilterMsg = census.filter
-        ? L10N.getStr("heapview.none-match")
-        : L10N.getStr("heapview.empty");
-      const msg = diffing
-        ? L10N.getStr("heapview.no-difference")
-        : censusFilterMsg;
-      return this._renderHeapView(state, dom.div({ className: "empty" }, msg));
+        ? "memory-heap-none-match"
+        : "memory-heap-empty";
+      const msg = diffing ? "memory-heap-no-difference" : censusFilterMsg;
+      return this._renderHeapView(
+        state,
+        Localized({ id: msg }, dom.div({ className: "empty" }))
+      );
     }
 
     const contents = [];
@@ -337,9 +340,9 @@ class Heap extends Component {
       census.report.children[0].name === "noStack"
     ) {
       contents.push(
-        dom.div(
-          { className: "error no-allocation-stacks" },
-          L10N.getStr("heapview.noAllocationStacks")
+        Localized(
+          { id: "memory-heap-no-allocation-stacks" },
+          dom.div({ className: "error no-allocation-stacks" })
         )
       );
     }
@@ -402,19 +405,19 @@ class Heap extends Component {
         { className: "hbox devtools-toolbar" },
         dom.label(
           { id: "pop-view-button-label" },
-          dom.button(
-            {
+          Localized(
+            { id: "memory-toolbar-pop-view" },
+            dom.button({
               id: "pop-view-button",
               className: "devtools-button",
               onClick: this.props.onPopView,
-            },
-            L10N.getStr("toolbar.pop-view")
+            })
           ),
-          L10N.getStr("toolbar.pop-view.label")
+          Localized({ id: "memory-toolbar-pop-view-label" })
         ),
-        dom.span(
-          { className: "toolbar-text" },
-          L10N.getStr("toolbar.viewing-individuals")
+        Localized(
+          { id: "memory-toolbar-viewing-individuals" },
+          dom.span({ className: "toolbar-text" })
         )
       ),
       HSplitBox({

@@ -45,7 +45,13 @@ var {
   censusState,
 } = constants;
 
-const { L10N } = require("resource://devtools/client/memory/utils.js");
+const {
+  l10n,
+  MEMORY_FTL_RESOURCES,
+} = require("resource://devtools/client/memory/l10n.js");
+const {
+  LocalizationProvider,
+} = require("resource://devtools/client/shared/vendor/fluent-react.js");
 
 var models = require("resource://devtools/client/memory/models.js");
 
@@ -330,15 +336,23 @@ function onNextAnimationFrame(fn) {
   return () => requestAnimationFrame(() => requestAnimationFrame(fn));
 }
 
+let l10nReady;
+
 /**
- * Render the provided ReactElement in the provided HTML container.
- * Returns a Promise that will resolve the rendered element as a React
- * component.
+ * Render the provided ReactElement in the provided HTML container, wrapped in a
+ * LocalizationProvider. Returns a Promise that resolves once it is rendered.
  */
-function renderComponent(element, container) {
+async function renderComponent(element, container) {
+  l10nReady ??= l10n.init(MEMORY_FTL_RESOURCES);
+  await l10nReady;
+
   return new Promise(resolve => {
     const component = ReactDOM.render(
-      element,
+      React.createElement(
+        LocalizationProvider,
+        { bundles: l10n.getBundles() },
+        element
+      ),
       container,
       onNextAnimationFrame(() => {
         dumpn("Rendered = " + container.innerHTML);

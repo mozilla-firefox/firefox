@@ -4,17 +4,14 @@
 
 "use strict";
 
-const { LocalizationHelper } = require("resource://devtools/shared/l10n.js");
-const STRINGS_URI = "devtools/client/locales/memory.properties";
-const L10N = (exports.L10N = new LocalizationHelper(STRINGS_URI));
-
+const { l10n } = require("resource://devtools/client/memory/l10n.js");
 const { assert } = require("resource://devtools/shared/DevToolsUtils.js");
 const CUSTOM_CENSUS_DISPLAY_PREF = "devtools.memory.custom-census-displays";
 const CUSTOM_LABEL_DISPLAY_PREF = "devtools.memory.custom-label-displays";
 const CUSTOM_TREE_MAP_DISPLAY_PREF = "devtools.memory.custom-tree-map-displays";
-const BYTES = 1024;
-const KILOBYTES = Math.pow(BYTES, 2);
-const MEGABYTES = Math.pow(BYTES, 3);
+const KIBIBYTE = 1024;
+const MEBIBYTE = 1024 ** 2;
+const GIBIBYTE = 1024 ** 3;
 const DevToolsUtils = require("resource://devtools/shared/DevToolsUtils.js");
 const {
   snapshotState: states,
@@ -58,15 +55,14 @@ const getMegabytesFormat = lazyFormat(Intl.NumberFormat, {
 });
 
 /**
- * Takes a snapshot object and returns the localized form of its timestamp to be
- * used as a title.
+ * Returns the snapshot's localized timestamp or imported filename, if ready.
  *
  * @param {Snapshot} snapshot
- * @return {string}
+ * @return {string|null}
  */
 exports.getSnapshotTitle = function (snapshot) {
   if (!snapshot.creationTime) {
-    return L10N.getStr("snapshot-title.loading");
+    return null;
   }
 
   if (snapshot.imported) {
@@ -74,8 +70,7 @@ exports.getSnapshotTitle = function (snapshot) {
     return PathUtils.filename(snapshot.path.replace(/\.fxsnapshot$/, ""));
   }
 
-  const date = new Date(snapshot.creationTime / 1000);
-  return date.toLocaleTimeString(void 0, {
+  return new Date(snapshot.creationTime / 1000).toLocaleTimeString(undefined, {
     year: "2-digit",
     month: "2-digit",
     day: "2-digit",
@@ -139,52 +134,52 @@ exports.getStatusText = function (state) {
 
   switch (state) {
     case diffingState.ERROR:
-      return L10N.getStr("diffing.state.error");
+      return l10n.getString("memory-diffing-state-error");
 
     case states.ERROR:
-      return L10N.getStr("snapshot.state.error");
+      return l10n.getString("memory-snapshot-state-error");
 
     case states.SAVING:
-      return L10N.getStr("snapshot.state.saving");
+      return l10n.getString("memory-snapshot-state-saving");
 
     case states.IMPORTING:
-      return L10N.getStr("snapshot.state.importing");
+      return l10n.getString("memory-snapshot-state-importing");
 
     case states.SAVED:
     case states.READING:
-      return L10N.getStr("snapshot.state.reading");
+      return l10n.getString("memory-snapshot-state-reading");
 
     case censusState.SAVING:
-      return L10N.getStr("snapshot.state.saving-census");
+      return l10n.getString("memory-snapshot-state-saving-census");
 
     case treeMapState.SAVING:
-      return L10N.getStr("snapshot.state.saving-tree-map");
+      return l10n.getString("memory-snapshot-state-saving-tree-map");
 
     case diffingState.TAKING_DIFF:
-      return L10N.getStr("diffing.state.taking-diff");
+      return l10n.getString("memory-diffing-state-taking-diff");
 
     case diffingState.SELECTING:
-      return L10N.getStr("diffing.state.selecting");
+      return l10n.getString("memory-diffing-state-selecting");
 
     case dominatorTreeState.COMPUTING:
     case individualsState.COMPUTING_DOMINATOR_TREE:
-      return L10N.getStr("dominatorTree.state.computing");
+      return l10n.getString("memory-dominator-tree-state-computing");
 
     case dominatorTreeState.COMPUTED:
     case dominatorTreeState.FETCHING:
-      return L10N.getStr("dominatorTree.state.fetching");
+      return l10n.getString("memory-dominator-tree-state-fetching");
 
     case dominatorTreeState.INCREMENTAL_FETCHING:
-      return L10N.getStr("dominatorTree.state.incrementalFetching");
+      return l10n.getString("memory-dominator-tree-state-incremental-fetching");
 
     case dominatorTreeState.ERROR:
-      return L10N.getStr("dominatorTree.state.error");
+      return l10n.getString("memory-dominator-tree-state-error");
 
     case individualsState.ERROR:
-      return L10N.getStr("individuals.state.error");
+      return l10n.getString("memory-individuals-state-error");
 
     case individualsState.FETCHING:
-      return L10N.getStr("individuals.state.fetching");
+      return l10n.getString("memory-individuals-state-fetching");
 
     // These states do not have any message to show as other content will be
     // displayed.
@@ -215,52 +210,54 @@ exports.getStatusTextFull = function (state) {
 
   switch (state) {
     case diffingState.ERROR:
-      return L10N.getStr("diffing.state.error.full");
+      return l10n.getString("memory-diffing-state-error-full");
 
     case states.ERROR:
-      return L10N.getStr("snapshot.state.error.full");
+      return l10n.getString("memory-snapshot-state-error-full");
 
     case states.SAVING:
-      return L10N.getStr("snapshot.state.saving.full");
+      return l10n.getString("memory-snapshot-state-saving-full");
 
     case states.IMPORTING:
-      return L10N.getStr("snapshot.state.importing");
+      return l10n.getString("memory-snapshot-state-importing");
 
     case states.SAVED:
     case states.READING:
-      return L10N.getStr("snapshot.state.reading.full");
+      return l10n.getString("memory-snapshot-state-reading-full");
 
     case censusState.SAVING:
-      return L10N.getStr("snapshot.state.saving-census.full");
+      return l10n.getString("memory-snapshot-state-saving-census-full");
 
     case treeMapState.SAVING:
-      return L10N.getStr("snapshot.state.saving-tree-map.full");
+      return l10n.getString("memory-snapshot-state-saving-tree-map-full");
 
     case diffingState.TAKING_DIFF:
-      return L10N.getStr("diffing.state.taking-diff.full");
+      return l10n.getString("memory-diffing-state-taking-diff-full");
 
     case diffingState.SELECTING:
-      return L10N.getStr("diffing.state.selecting.full");
+      return l10n.getString("memory-diffing-state-selecting-full");
 
     case dominatorTreeState.COMPUTING:
     case individualsState.COMPUTING_DOMINATOR_TREE:
-      return L10N.getStr("dominatorTree.state.computing.full");
+      return l10n.getString("memory-dominator-tree-state-computing-full");
 
     case dominatorTreeState.COMPUTED:
     case dominatorTreeState.FETCHING:
-      return L10N.getStr("dominatorTree.state.fetching.full");
+      return l10n.getString("memory-dominator-tree-state-fetching-full");
 
     case dominatorTreeState.INCREMENTAL_FETCHING:
-      return L10N.getStr("dominatorTree.state.incrementalFetching.full");
+      return l10n.getString(
+        "memory-dominator-tree-state-incremental-fetching-full"
+      );
 
     case dominatorTreeState.ERROR:
-      return L10N.getStr("dominatorTree.state.error.full");
+      return l10n.getString("memory-dominator-tree-state-error-full");
 
     case individualsState.ERROR:
-      return L10N.getStr("individuals.state.error.full");
+      return l10n.getString("memory-individuals-state-error-full");
 
     case individualsState.FETCHING:
-      return L10N.getStr("individuals.state.fetching.full");
+      return l10n.getString("memory-individuals-state-fetching-full");
 
     // These states do not have any full message to show as other content will
     // be displayed.
@@ -564,19 +561,25 @@ exports.lerp = function (a, b, t) {
 };
 
 /**
- * Format a number of bytes as human readable, e.g. 13434 => '13KiB'.
+ * Format a number of bytes as human readable, e.g. 13434 => '13 KiB'.
  *
  * @param  {number} n
  *         Number of bytes
  * @return {string}
  */
 exports.formatAbbreviatedBytes = function (n) {
-  if (n < BYTES) {
-    return n + "B";
-  } else if (n < KILOBYTES) {
-    return Math.floor(n / BYTES) + "KiB";
-  } else if (n < MEGABYTES) {
-    return Math.floor(n / KILOBYTES) + "MiB";
+  if (n < KIBIBYTE) {
+    return l10n.getString("memory-tree-map-size-b", { size: n });
+  } else if (n < MEBIBYTE) {
+    return l10n.getString("memory-tree-map-size-kib", {
+      size: Math.floor(n / KIBIBYTE),
+    });
+  } else if (n < GIBIBYTE) {
+    return l10n.getString("memory-tree-map-size-mib", {
+      size: Math.floor(n / MEBIBYTE),
+    });
   }
-  return Math.floor(n / MEGABYTES) + "GiB";
+  return l10n.getString("memory-tree-map-size-gib", {
+    size: Math.floor(n / GIBIBYTE),
+  });
 };

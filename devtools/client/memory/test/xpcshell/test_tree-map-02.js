@@ -43,7 +43,7 @@ add_task(async function () {
   );
   deepEqual(
     fillTextValues[1],
-    ["1KiB 100 count", 141.5, 21.5],
+    ["1 KiB 100 items", 141.5, 21.5],
     "Includes the full byte and count information"
   );
 

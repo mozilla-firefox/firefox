@@ -59,7 +59,8 @@ function catchAndIgnore(fn) {
  */
 const censusDisplayModel = (exports.censusDisplay = PropTypes.shape({
   displayName: PropTypes.string.isRequired,
-  tooltip: PropTypes.string.isRequired,
+  tooltip: PropTypes.string,
+  tooltipL10nId: PropTypes.string,
   inverted: PropTypes.bool.isRequired,
   breakdown: PropTypes.shape({
     by: PropTypes.string.isRequired,
@@ -75,7 +76,8 @@ const censusDisplayModel = (exports.censusDisplay = PropTypes.shape({
  */
 const labelDisplayModel = (exports.labelDisplay = PropTypes.shape({
   displayName: PropTypes.string.isRequired,
-  tooltip: PropTypes.string.isRequired,
+  tooltip: PropTypes.string,
+  tooltipL10nId: PropTypes.string,
   breakdown: PropTypes.shape({
     by: PropTypes.string.isRequired,
   }),
@@ -88,7 +90,8 @@ const labelDisplayModel = (exports.labelDisplay = PropTypes.shape({
  */
 const treeMapDisplayModel = (exports.treeMapDisplay = PropTypes.shape({
   displayName: PropTypes.string.isRequired,
-  tooltip: PropTypes.string.isRequired,
+  tooltip: PropTypes.string,
+  tooltipL10nId: PropTypes.string,
   inverted: PropTypes.bool.isRequired,
   breakdown: PropTypes.shape({
     by: PropTypes.string.isRequired,

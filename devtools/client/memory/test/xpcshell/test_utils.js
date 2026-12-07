@@ -106,13 +106,24 @@ add_task(async function () {
   );
   equal(utils.formatMegabytes(3000000), "3 MB", "formatMegabytes drops zeros");
 
-  equal(utils.formatAbbreviatedBytes(12), "12B", "Formats bytes");
-  equal(utils.formatAbbreviatedBytes(12345), "12KiB", "Formats kilobytes");
-  equal(utils.formatAbbreviatedBytes(12345678), "11MiB", "Formats megabytes");
+  equal(utils.formatAbbreviatedBytes(12), "12 B", "Formats bytes");
+  equal(
+    utils.formatAbbreviatedBytes(1023),
+    "1023 B",
+    "Formats bytes without grouping digits"
+  );
+  equal(utils.formatAbbreviatedBytes(12345), "12 KiB", "Formats kilobytes");
+  equal(utils.formatAbbreviatedBytes(12345678), "11 MiB", "Formats megabytes");
   equal(
     utils.formatAbbreviatedBytes(12345678912),
-    "11GiB",
+    "11 GiB",
     "Formats gigabytes"
+  );
+
+  equal(
+    l10n.getString("memory-tree-map-item-count", { count: 1234 }),
+    "1234 items",
+    "Formats the tree map item count without grouping digits"
   );
 
   equal(

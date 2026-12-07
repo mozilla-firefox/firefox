@@ -154,32 +154,21 @@ const COARSE_TYPE = Object.freeze({
 exports.censusDisplays = Object.freeze({
   coarseType: Object.freeze({
     displayName: "Type",
-    get tooltip() {
-      // Importing down here is necessary because of the circular dependency
-      // this introduces with `./utils.js`.
-      const { L10N } = require("resource://devtools/client/memory/utils.js");
-      return L10N.getStr("censusDisplays.coarseType.tooltip");
-    },
+    tooltipL10nId: "memory-census-display-type",
     inverted: true,
     breakdown: COARSE_TYPE,
   }),
 
   allocationStack: Object.freeze({
     displayName: "Call Stack",
-    get tooltip() {
-      const { L10N } = require("resource://devtools/client/memory/utils.js");
-      return L10N.getStr("censusDisplays.allocationStack.tooltip");
-    },
+    tooltipL10nId: "memory-census-display-call-stack",
     inverted: false,
     breakdown: ALLOCATION_STACK,
   }),
 
   invertedAllocationStack: Object.freeze({
     displayName: "Inverted Call Stack",
-    get tooltip() {
-      const { L10N } = require("resource://devtools/client/memory/utils.js");
-      return L10N.getStr("censusDisplays.invertedAllocationStack.tooltip");
-    },
+    tooltipL10nId: "memory-census-display-inverted-call-stack",
     inverted: true,
     breakdown: ALLOCATION_STACK,
   }),
@@ -204,19 +193,13 @@ const DOMINATOR_TREE_LABEL_COARSE_TYPE = Object.freeze({
 exports.labelDisplays = Object.freeze({
   coarseType: Object.freeze({
     displayName: "Type",
-    get tooltip() {
-      const { L10N } = require("resource://devtools/client/memory/utils.js");
-      return L10N.getStr("dominatorTreeDisplays.coarseType.tooltip");
-    },
+    tooltipL10nId: "memory-label-display-type",
     breakdown: DOMINATOR_TREE_LABEL_COARSE_TYPE,
   }),
 
   allocationStack: Object.freeze({
     displayName: "Call Stack",
-    get tooltip() {
-      const { L10N } = require("resource://devtools/client/memory/utils.js");
-      return L10N.getStr("dominatorTreeDisplays.allocationStack.tooltip");
-    },
+    tooltipL10nId: "memory-label-display-call-stack",
     breakdown: Object.freeze({
       by: "allocationStack",
       then: DOMINATOR_TREE_LABEL_COARSE_TYPE,
@@ -228,10 +211,7 @@ exports.labelDisplays = Object.freeze({
 exports.treeMapDisplays = Object.freeze({
   coarseType: Object.freeze({
     displayName: "Type",
-    get tooltip() {
-      const { L10N } = require("resource://devtools/client/memory/utils.js");
-      return L10N.getStr("treeMapDisplays.coarseType.tooltip");
-    },
+    tooltipL10nId: "memory-tree-map-display-type",
     breakdown: COARSE_TYPE,
     inverted: false,
   }),

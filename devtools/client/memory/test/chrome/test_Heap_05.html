@@ -88,7 +88,7 @@ Test that we show a message when the census results are empty.
 
              ok(container.querySelector(".empty"),
                 "When the report is empty in census view, we show the empty message");
-             ok(container.textContent.includes(L10N.getStr("heapview.empty")));
+             ok(container.textContent.includes(l10n.getString("memory-heap-empty")));
 
              // Empty Diffing Report
 
@@ -105,7 +105,7 @@ Test that we show a message when the census results are empty.
 
              ok(container.querySelector(".empty"),
                 "When the report is empty in diffing view, the empty message is shown");
-             ok(container.textContent.includes(L10N.getStr("heapview.no-difference")));
+             ok(container.textContent.includes(l10n.getString("memory-heap-no-difference")));
 
              // Empty Filtered Census
 
@@ -120,7 +120,7 @@ Test that we show a message when the census results are empty.
 
              ok(container.querySelector(".empty"),
                 "When the report is empty in census view w/ filter, we show the empty message");
-             ok(container.textContent.includes(L10N.getStr("heapview.none-match")));
+             ok(container.textContent.includes(l10n.getString("memory-heap-none-match")));
            } catch (e) {
              ok(false, "Got an error: " + DevToolsUtils.safeErrorString(e));
            } finally {

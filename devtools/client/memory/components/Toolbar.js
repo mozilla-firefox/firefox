@@ -6,12 +6,39 @@
 const { assert } = require("resource://devtools/shared/DevToolsUtils.js");
 const {
   Component,
+  createFactory,
 } = require("resource://devtools/client/shared/vendor/react.mjs");
 const PropTypes = require("resource://devtools/client/shared/vendor/react-prop-types.mjs");
 const dom = require("resource://devtools/client/shared/vendor/react-dom-factories.js");
-const { L10N } = require("resource://devtools/client/memory/utils.js");
+const FluentReact = require("resource://devtools/client/shared/vendor/fluent-react.js");
+const Localized = createFactory(FluentReact.Localized);
 const models = require("resource://devtools/client/memory/models.js");
 const { viewState } = require("resource://devtools/client/memory/constants.js");
+
+function renderDisplayOption(
+  keyPrefix,
+  { tooltip, tooltipL10nId, displayName }
+) {
+  const option = dom.option(
+    {
+      key: `${keyPrefix}-${displayName}`,
+      value: displayName,
+      title: tooltip,
+    },
+    displayName
+  );
+  if (!tooltipL10nId) {
+    return option;
+  }
+  return Localized(
+    {
+      key: `${keyPrefix}-${displayName}`,
+      id: tooltipL10nId,
+      attrs: { title: true },
+    },
+    option
+  );
+}
 
 class Toolbar extends Component {
   static get propTypes() {
@@ -70,32 +97,27 @@ class Toolbar extends Component {
           className: "toolbar-group",
         },
 
-        dom.label(
-          {
-            className: "display-by",
-            title: L10N.getStr("toolbar.displayBy.tooltip"),
-          },
-          L10N.getStr("toolbar.displayBy"),
-          dom.select(
+        Localized(
+          { id: "memory-toolbar-group-by-tooltip", attrs: { title: true } },
+          dom.label(
             {
-              id: "select-display",
-              className: "devtools-toolbar-select select-display",
-              onChange: e => {
-                const newDisplay = censusDisplays.find(
-                  b => b.displayName === e.target.value
-                );
-                onCensusDisplayChange(newDisplay);
-              },
-              value: censusDisplay.displayName,
+              className: "display-by",
             },
-            censusDisplays.map(({ tooltip, displayName }) =>
-              dom.option(
-                {
-                  key: `display-${displayName}`,
-                  value: displayName,
-                  title: tooltip,
+            Localized({ id: "memory-toolbar-group-by" }),
+            dom.select(
+              {
+                id: "select-display",
+                className: "devtools-toolbar-select select-display",
+                onChange: e => {
+                  const newDisplay = censusDisplays.find(
+                    b => b.displayName === e.target.value
+                  );
+                  onCensusDisplayChange(newDisplay);
                 },
-                displayName
+                value: censusDisplay.displayName,
+              },
+              censusDisplays.map(display =>
+                renderDisplayOption("display", display)
               )
             )
           )
@@ -103,15 +125,19 @@ class Toolbar extends Component {
 
         dom.span({ className: "devtools-separator" }),
 
-        dom.input({
-          id: "filter",
-          type: "search",
-          className: "devtools-filterinput",
-          placeholder: L10N.getStr("filter.placeholder"),
-          title: L10N.getStr("filter.tooltip"),
-          onChange: event => setFilterString(event.target.value),
-          value: filterString || undefined,
-        })
+        Localized(
+          {
+            id: "memory-toolbar-filter",
+            attrs: { placeholder: true, title: true },
+          },
+          dom.input({
+            id: "filter",
+            type: "search",
+            className: "devtools-filterinput",
+            onChange: event => setFilterString(event.target.value),
+            value: filterString || undefined,
+          })
+        )
       );
     } else if (view.state == viewState.TREE_MAP) {
       assert(
@@ -127,30 +153,28 @@ class Toolbar extends Component {
                 className: "toolbar-group",
               },
 
-              dom.label(
+              Localized(
                 {
-                  className: "display-by",
-                  title: L10N.getStr("toolbar.displayBy.tooltip"),
+                  id: "memory-toolbar-group-by-tooltip",
+                  attrs: { title: true },
                 },
-                L10N.getStr("toolbar.displayBy"),
-                dom.select(
+                dom.label(
                   {
-                    id: "select-tree-map-display",
-                    onChange: e => {
-                      const newDisplay = treeMapDisplays.find(
-                        b => b.displayName === e.target.value
-                      );
-                      onTreeMapDisplayChange(newDisplay);
-                    },
+                    className: "display-by",
                   },
-                  treeMapDisplays.map(({ tooltip, displayName }) =>
-                    dom.option(
-                      {
-                        key: `tree-map-display-${displayName}`,
-                        value: displayName,
-                        title: tooltip,
+                  Localized({ id: "memory-toolbar-group-by" }),
+                  dom.select(
+                    {
+                      id: "select-tree-map-display",
+                      onChange: e => {
+                        const newDisplay = treeMapDisplays.find(
+                          b => b.displayName === e.target.value
+                        );
+                        onTreeMapDisplayChange(newDisplay);
                       },
-                      displayName
+                    },
+                    treeMapDisplays.map(display =>
+                      renderDisplayOption("tree-map-display", display)
                     )
                   )
                 )
@@ -168,32 +192,27 @@ class Toolbar extends Component {
           className: "toolbar-group",
         },
 
-        dom.label(
-          {
-            className: "label-by",
-            title: L10N.getStr("toolbar.labelBy.tooltip"),
-          },
-          L10N.getStr("toolbar.labelBy"),
-          dom.select(
+        Localized(
+          { id: "memory-toolbar-label-by-tooltip", attrs: { title: true } },
+          dom.label(
             {
-              id: "select-label-display",
-              className: "devtools-toolbar-select select-label-display",
-              onChange: e => {
-                const newDisplay = labelDisplays.find(
-                  b => b.displayName === e.target.value
-                );
-                onLabelDisplayChange(newDisplay);
-              },
-              value: labelDisplay.displayName,
+              className: "label-by",
             },
-            labelDisplays.map(({ tooltip, displayName }) =>
-              dom.option(
-                {
-                  key: `label-display-${displayName}`,
-                  value: displayName,
-                  title: tooltip,
+            Localized({ id: "memory-toolbar-label-by" }),
+            dom.select(
+              {
+                id: "select-label-display",
+                className: "devtools-toolbar-select select-label-display",
+                onChange: e => {
+                  const newDisplay = labelDisplays.find(
+                    b => b.displayName === e.target.value
+                  );
+                  onLabelDisplayChange(newDisplay);
                 },
-                displayName
+                value: labelDisplay.displayName,
+              },
+              labelDisplays.map(display =>
+                renderDisplayOption("label-display", display)
               )
             )
           )
@@ -206,38 +225,30 @@ class Toolbar extends Component {
       view.state !== viewState.DIFFING &&
       view.state !== viewState.INDIVIDUALS
     ) {
-      viewSelect = dom.label(
-        {
-          title: L10N.getStr("toolbar.view.tooltip"),
-        },
-        L10N.getStr("toolbar.view"),
-        dom.select(
-          {
-            id: "select-view",
-            className: "devtools-toolbar-select select-view",
-            onChange: e => onViewChange(e.target.value),
-            value: view.state,
-          },
-          dom.option(
+      viewSelect = Localized(
+        { id: "memory-toolbar-view-tooltip", attrs: { title: true } },
+        dom.label(
+          {},
+          Localized({ id: "memory-toolbar-view" }),
+          dom.select(
             {
-              value: viewState.TREE_MAP,
-              title: L10N.getStr("toolbar.view.treemap.tooltip"),
+              id: "select-view",
+              className: "devtools-toolbar-select select-view",
+              onChange: e => onViewChange(e.target.value),
+              value: view.state,
             },
-            L10N.getStr("toolbar.view.treemap")
-          ),
-          dom.option(
-            {
-              value: viewState.CENSUS,
-              title: L10N.getStr("toolbar.view.census.tooltip"),
-            },
-            L10N.getStr("toolbar.view.census")
-          ),
-          dom.option(
-            {
-              value: viewState.DOMINATOR_TREE,
-              title: L10N.getStr("toolbar.view.dominators.tooltip"),
-            },
-            L10N.getStr("toolbar.view.dominators")
+            Localized(
+              { id: "memory-toolbar-view-tree-map", attrs: { title: true } },
+              dom.option({ value: viewState.TREE_MAP })
+            ),
+            Localized(
+              { id: "memory-toolbar-view-census", attrs: { title: true } },
+              dom.option({ value: viewState.CENSUS })
+            ),
+            Localized(
+              { id: "memory-toolbar-view-dominators", attrs: { title: true } },
+              dom.option({ value: viewState.DOMINATOR_TREE })
+            )
           )
         )
       );
@@ -253,51 +264,74 @@ class Toolbar extends Component {
           className: "toolbar-group",
         },
 
-        dom.button({
-          id: "clear-snapshots",
-          className: "clear-snapshots devtools-button",
-          disabled: !snapshots.length,
-          onClick: onClearSnapshotsClick,
-          title: L10N.getStr("clear-snapshots.tooltip"),
-        }),
+        Localized(
+          {
+            id: "memory-toolbar-clear-snapshots-button",
+            attrs: { title: true },
+          },
+          dom.button({
+            id: "clear-snapshots",
+            className: "clear-snapshots devtools-button",
+            disabled: !snapshots.length,
+            onClick: onClearSnapshotsClick,
+          })
+        ),
 
-        dom.button({
-          id: "take-snapshot",
-          className: "take-snapshot devtools-button",
-          onClick: onTakeSnapshotClick,
-          title: L10N.getStr("take-snapshot"),
-        }),
+        Localized(
+          { id: "memory-toolbar-take-snapshot-button", attrs: { title: true } },
+          dom.button({
+            id: "take-snapshot",
+            className: "take-snapshot devtools-button",
+            onClick: onTakeSnapshotClick,
+          })
+        ),
 
-        dom.button({
-          id: "diff-snapshots",
-          className:
-            "devtools-button devtools-monospace" + (diffing ? " checked" : ""),
-          disabled: snapshots.length < 2,
-          onClick: onToggleDiffing,
-          title: L10N.getStr("diff-snapshots.tooltip"),
-        }),
+        Localized(
+          {
+            id: "memory-toolbar-diff-snapshots-button",
+            attrs: { title: true },
+          },
+          dom.button({
+            id: "diff-snapshots",
+            className:
+              "devtools-button devtools-monospace" +
+              (diffing ? " checked" : ""),
+            disabled: snapshots.length < 2,
+            onClick: onToggleDiffing,
+          })
+        ),
 
-        dom.button({
-          id: "import-snapshot",
-          className: "import-snapshot devtools-button",
-          onClick: onImportClick,
-          title: L10N.getStr("import-snapshot"),
-        })
+        Localized(
+          {
+            id: "memory-toolbar-import-snapshot-button",
+            attrs: { title: true },
+          },
+          dom.button({
+            id: "import-snapshot",
+            className: "import-snapshot devtools-button",
+            onClick: onImportClick,
+          })
+        )
       ),
 
-      dom.label(
+      Localized(
         {
-          id: "record-allocation-stacks-label",
-          title: L10N.getStr("checkbox.recordAllocationStacks.tooltip"),
+          id: "memory-toolbar-record-call-stacks-tooltip",
+          attrs: { title: true },
         },
-        dom.input({
-          id: "record-allocation-stacks-checkbox",
-          type: "checkbox",
-          checked: allocations.recording,
-          disabled: allocations.togglingInProgress,
-          onChange: onToggleRecordAllocationStacks,
-        }),
-        L10N.getStr("checkbox.recordAllocationStacks")
+        dom.label(
+          {
+            id: "record-allocation-stacks-label",
+          },
+          dom.input({
+            id: "record-allocation-stacks-checkbox",
+            type: "checkbox",
+            checked: allocations.recording,
+            disabled: allocations.togglingInProgress,
+            onChange: onToggleRecordAllocationStacks,
+          }),
+          Localized({ id: "memory-toolbar-record-call-stacks" })
+        )
       ),
 
       viewSelect,

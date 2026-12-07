@@ -12,8 +12,8 @@ const {
   snapshotState: states,
   actions,
 } = require("resource://devtools/client/memory/constants.js");
+const { l10n } = require("resource://devtools/client/memory/l10n.js");
 const {
-  L10N,
   openFilePicker,
   createSnapshot,
 } = require("resource://devtools/client/memory/utils.js");
@@ -27,9 +27,11 @@ const VALID_EXPORT_STATES = [states.SAVED, states.READ];
 exports.pickFileAndExportSnapshot = function (snapshot) {
   return async function ({ dispatch }) {
     const outputFile = await openFilePicker({
-      title: L10N.getFormatStr("snapshot.io.save.window"),
+      title: l10n.getString("memory-snapshot-save-window-title"),
       defaultName: PathUtils.filename(snapshot.path),
-      filters: [[L10N.getFormatStr("snapshot.io.filter"), "*.fxsnapshot"]],
+      filters: [
+        [l10n.getString("memory-snapshot-file-filter"), "*.fxsnapshot"],
+      ],
       mode: "save",
     });
 
@@ -64,8 +66,10 @@ const exportSnapshot = (exports.exportSnapshot = function (snapshot, dest) {
 exports.pickFileAndImportSnapshotAndCensus = function (heapWorker) {
   return async function ({ dispatch }) {
     const input = await openFilePicker({
-      title: L10N.getFormatStr("snapshot.io.import.window"),
-      filters: [[L10N.getFormatStr("snapshot.io.filter"), "*.fxsnapshot"]],
+      title: l10n.getString("memory-snapshot-import-window-title"),
+      filters: [
+        [l10n.getString("memory-snapshot-file-filter"), "*.fxsnapshot"],
+      ],
       mode: "open",
     });
 
