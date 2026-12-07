@@ -61,6 +61,7 @@ class IPProtectionLocationMiddleware(
             is IPProtectionAction.UsageAction.UsageResetPromptPending,
             is IPProtectionAction.AccountAction.AccountStateChanged,
             is IPProtectionAction.AccountAction.CheckAccount,
+            is IPProtectionAction.AccountAction.RequestAuthentication,
             is IPProtectionAction.AccountAction.AccountManagerStateChanged,
             is IPProtectionAction.AccountAction.AccountReadyForEnrollment,
             is IPProtectionAction.AccountAction.FinishingEnrollment,

@@ -409,6 +409,7 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity, Crash
                 context = this,
                 accountManager = components.backgroundServices.accountManager,
                 syncConfig = components.backgroundServices.syncConfig,
+                ipProtection = components.ipProtection.feature,
                 coroutineScope = lifecycleScope,
                 ioDispatcher = IO,
                 mainDispatcher = Main,

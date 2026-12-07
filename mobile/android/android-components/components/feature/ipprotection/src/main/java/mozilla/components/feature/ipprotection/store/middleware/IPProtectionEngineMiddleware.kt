@@ -98,6 +98,7 @@ class IPProtectionEngineMiddleware(
             is IPProtectionAction.UsageAction.UsageResetPromptPending,
             is IPProtectionAction.AccountAction.AccountStateChanged,
             is IPProtectionAction.AccountAction.CheckAccount,
+            is IPProtectionAction.AccountAction.RequestAuthentication,
             is IPProtectionAction.AccountAction.AccountReadyForEnrollment,
             is IPProtectionAction.AccountAction.FinishingAuthFlow,
             is IPProtectionAction.AccountAction.AwaitingAuth,

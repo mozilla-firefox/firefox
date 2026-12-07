@@ -41,14 +41,16 @@ class IPProtectionFxaAuthFlow(
 ) : AbstractBinding<IPProtectionState>(store, dispatcher) {
     override suspend fun onState(flow: Flow<IPProtectionState>) {
         flow
-            .map { it.accountState.status }
+            .map { it.accountState }
             .distinctUntilChanged()
-            .collect { status ->
+            .collect { accountState ->
+                val status = accountState.status
+                val authEntrypoint = accountState.authEntrypoint ?: entrypoint
                 if (status == AccountStatus.RequestingAuthorization) {
                     val url =
                         accountManager.beginAuthentication(
                             pairingUrl = null,
-                            entrypoint = entrypoint,
+                            entrypoint = authEntrypoint,
                             authScopes = setOf(SCOPE_IPPROTECTION, SCOPE_PROFILE),
                             service = "vpn", // This gives us the passwordless authorization flow.
                         )
@@ -70,7 +72,7 @@ class IPProtectionFxaAuthFlow(
                     val url =
                         accountManager.beginAuthentication(
                             pairingUrl = null,
-                            entrypoint = entrypoint,
+                            entrypoint = authEntrypoint,
                             authScopes = setOf(SCOPE_IPPROTECTION, SCOPE_PROFILE, SCOPE_SYNC),
                             // We don't get passwordles-login here for authentication,
                             // we send this for FxA consistency.

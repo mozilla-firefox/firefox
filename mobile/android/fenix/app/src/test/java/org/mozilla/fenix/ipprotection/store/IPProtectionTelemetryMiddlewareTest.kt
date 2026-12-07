@@ -11,6 +11,7 @@ import kotlin.test.assertNotNull
 import mozilla.components.ExperimentalAndroidComponentsApi
 import mozilla.components.concept.engine.ipprotection.CurrentAuthProvider
 import mozilla.components.concept.engine.ipprotection.ServiceState
+import mozilla.components.concept.sync.FxAEntryPoint
 import mozilla.components.feature.ipprotection.store.ActivationOperation
 import mozilla.components.feature.ipprotection.store.CachedLocationStatus
 import mozilla.components.feature.ipprotection.store.IPProtectionAction
@@ -43,6 +44,10 @@ class IPProtectionTelemetryMiddlewareTest {
 
     private var now = 0L
     private val middleware = IPProtectionTelemetryMiddleware(currentTimeInMillis = { now })
+    private val testEntryPoint =
+        object : FxAEntryPoint {
+            override val entryName = "test-entry-point"
+        }
 
     @Test
     fun `GIVEN the authentication flow started WHEN it completes successfully THEN fxAccountFlowCompleted is recorded with the duration`() {
@@ -80,6 +85,24 @@ class IPProtectionTelemetryMiddlewareTest {
         assertEquals(1, events.size)
         assertEquals("1000", events.single().extra?.get("duration_ms"))
         assertNull(Vpn.fxAccountFlowCompleted.testGetValue())
+    }
+
+    @Test
+    fun `GIVEN a deeplink auth request WHEN the flow completes THEN account flow telemetry is recorded`() {
+        val store = createStore(initialStatus = AccountStatus.NeedsAuthentication)
+
+        now = 1_000L
+        store.dispatch(IPProtectionAction.AccountAction.RequestAuthentication(testEntryPoint))
+        assertEquals(AccountStatus.RequestingAuthentication, store.state.accountState.status)
+
+        store.dispatch(IPProtectionAction.AccountAction.AccountStateChanged(AccountStatus.AwaitingAuthentication))
+        now = 3_500L
+        store.dispatch(IPProtectionAction.AccountAction.AccountStateChanged(AccountStatus.Authenticated))
+
+        val events = Vpn.fxAccountFlowCompleted.testGetValue()
+        assertNotNull(events)
+        assertEquals(1, events.size)
+        assertEquals("2500", events.single().extra?.get("duration_ms"))
     }
 
     @Test

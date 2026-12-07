@@ -24,6 +24,7 @@ import mozilla.components.concept.engine.ipprotection.IPProtectionDelegate
 import mozilla.components.concept.engine.ipprotection.IPProtectionHandler
 import mozilla.components.concept.engine.ipprotection.ProxyState
 import mozilla.components.concept.engine.ipprotection.ServiceState
+import mozilla.components.concept.sync.FxAEntryPoint
 import mozilla.components.feature.ipprotection.auth.IPProtectionAuthProvider
 import mozilla.components.feature.ipprotection.auth.fxa.IPProtectionFxaAuthFlow.Companion.SCOPE_IPPROTECTION
 import mozilla.components.feature.ipprotection.store.IPProtectionAction
@@ -80,6 +81,11 @@ class IPProtectionFeature(
         mainScope.launch {
             observeLocationUpdates(store, mainDispatcher)
         }
+    }
+
+    /** Requests the FxA authentication or authorization flow for IP Protection. */
+    fun requestAuthentication(entrypoint: FxAEntryPoint) {
+        store.dispatch(IPProtectionAction.AccountAction.RequestAuthentication(entrypoint))
     }
 
     private fun observeEligibilityAndService(

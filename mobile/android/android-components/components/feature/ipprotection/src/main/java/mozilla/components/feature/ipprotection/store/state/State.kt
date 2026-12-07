@@ -12,6 +12,7 @@ import mozilla.components.ExperimentalAndroidComponentsApi
 import mozilla.components.concept.engine.ipprotection.CurrentAuthProvider
 import mozilla.components.concept.engine.ipprotection.IPProtectionHandler
 import mozilla.components.concept.engine.ipprotection.ServiceState
+import mozilla.components.concept.sync.FxAEntryPoint
 import mozilla.components.lib.state.State
 
 /**
@@ -53,8 +54,12 @@ val IPProtectionState.isEligible
  * The combined state of an FxA account pertinent to IP Protection.
  *
  * @property status The state of the authenticator being used.
+ * @property authEntrypoint The entry point for a pending authentication request.
  */
-data class AccountState(val status: AccountStatus = AccountStatus.Uninitialized)
+data class AccountState(
+    val status: AccountStatus = AccountStatus.Uninitialized,
+    val authEntrypoint: FxAEntryPoint? = null,
+)
 
 /**
  * Holds the location related data.

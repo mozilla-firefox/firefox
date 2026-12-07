@@ -13,6 +13,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import mozilla.components.concept.sync.SyncConfig
+import mozilla.components.feature.ipprotection.IPProtectionFeature
 import mozilla.components.service.fxa.FxaService
 import mozilla.components.service.fxa.manager.FxaAccountManager
 import org.mozilla.fenix.BuildConfig
@@ -37,7 +38,8 @@ private const val FXA_AUTH_DEEPLINK_PARAM_SERVICE = "service"
  * @param context The context used to launch the authentication custom tab.
  * @param accountManager The account manager for processing the auth flow.
  * @param syncConfig The current sync config - used to determine whether the [SyncConfig.syncDecouplingEnabled] feature
- *   is on (in which case we don't want to send the sync scope with the auth)
+ *   is on (in which case we don't want to send the sync scope with the auth).
+ * @param ipProtection The IP protection feature to handle IP protection service auth flows.
  * @param coroutineScope The coroutine scope for async operations.
  * @param ioDispatcher The dispatcher for I/O operations.
  * @param mainDispatcher The dispatcher for UI-based operations like launching the activity.
@@ -46,6 +48,7 @@ class FxaAuthFlowIntentProcessor(
     private val context: Context,
     private val accountManager: FxaAccountManager,
     private val syncConfig: SyncConfig,
+    private val ipProtection: IPProtectionFeature,
     private val coroutineScope: CoroutineScope,
     private val ioDispatcher: CoroutineDispatcher,
     private val mainDispatcher: CoroutineDispatcher,
@@ -65,7 +68,11 @@ class FxaAuthFlowIntentProcessor(
         return when (uri.host) {
             FXA_AUTH_DEEPLINK_HOST -> {
                 val params = uri.parseActionParams() ?: return false
-                beginAuthentication(params)
+                if (params.service == FxaService.IpProtection) {
+                    ipProtection.requestAuthentication(params.entryPoint)
+                } else {
+                    beginAuthentication(params)
+                }
                 true
             }
             else -> false
@@ -91,7 +98,8 @@ class FxaAuthFlowIntentProcessor(
                 } ?: return@launch
 
             withContext(mainDispatcher) {
-                context.startActivity(SupportUtils.createAuthCustomTabIntent(context, url))
+                val intent = SupportUtils.createAuthCustomTabIntent(context, url)
+                context.startActivity(intent)
             }
         }
     }

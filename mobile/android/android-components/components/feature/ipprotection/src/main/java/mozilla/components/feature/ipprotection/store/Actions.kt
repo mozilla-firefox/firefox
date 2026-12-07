@@ -11,6 +11,7 @@ import mozilla.components.concept.engine.ipprotection.CurrentAuthProvider
 import mozilla.components.concept.engine.ipprotection.IPProtectionHandler
 import mozilla.components.concept.engine.ipprotection.ProxyState
 import mozilla.components.concept.engine.ipprotection.ServiceState
+import mozilla.components.concept.sync.FxAEntryPoint
 import mozilla.components.feature.ipprotection.store.state.AccountStatus
 import mozilla.components.feature.ipprotection.store.state.EligibilityStatus
 import mozilla.components.feature.ipprotection.store.state.IPProtectionState
@@ -89,6 +90,9 @@ sealed class IPProtectionAction : Action {
          * @property state The new [AccountStatus].
          */
         data class AccountStateChanged(val state: AccountStatus) : AccountAction()
+
+        /** Requests the authentication flow for IP Protection. */
+        data class RequestAuthentication(val entrypoint: FxAEntryPoint) : AccountAction()
 
         /**
          * Checks if an account has already been entitled. If so, this will lead to a token exchange that gives us a new
