@@ -1349,24 +1349,25 @@ class nsIFrame : public nsQueryFrame {
    *
    * Note that if this frame is sticky positioned, the sticky offset is
    * preserved. It is part of the frame's used position, which is what
-   * offsetTop/offsetLeft report. Use GetPositionIgnoringScrollingAndSticky() to
-   * ignore it as well.
+   * offsetTop/offsetLeft report. Use
+   * GetPositionIgnoringScrollingAndScrollAffecting() to ignore it as well.
    *
    * [1] https://drafts.csswg.org/css-overflow-3/#initial-scroll-position
    */
   nsPoint GetPositionIgnoringScrolling() const;
 
   /**
-   * Just like GetPositionIgnoringScrolling(). In addition, if this frame is
-   * sticky positioned, return the position as if its scroll container were at
-   * its initial scroll position. That is, the returned position doesn't change
-   * as its scroll container scrolls.
+   * Just like GetPositionIgnoringScrolling(), but in addition, ignore any other
+   * scroll-related position change through mechanisms as sticky positioning.
    *
    * Anchor positioning needs this to resolve anchor() against a
    * scroll-invariant anchor position, and to compensate by how far the anchor
    * has actually moved.
+   *
+   * TODO(dshin, bug 2101131): Ideally, this should replace
+   * `GetPositionIgnoringScrolling`.
    */
-  nsPoint GetPositionIgnoringScrollingAndSticky() const;
+  nsPoint GetPositionIgnoringScrollingAndScrollAffecting() const;
 
 #define NS_DECLARE_FRAME_PROPERTY_WITH_DTOR(prop, type, dtor)              \
   static const mozilla::FramePropertyDescriptor<type>* prop() {            \
@@ -3502,13 +3503,14 @@ class nsIFrame : public nsQueryFrame {
   nsPoint GetOffsetToIgnoringScrolling(const nsIFrame* aOther) const;
 
   /**
-   * Just like GetOffsetToIgnoringScrolling(), but also treating a sticky
-   * element's offset as if its scroll container were at its initial scroll
-   * position. That is, the result does not change regardless of the scroll
-   * positions between |this| and aOther. See
-   * GetPositionIgnoringScrollingAndSticky().
+   * Just like GetOffsetToIgnoringScrolling(), but in addition, ignore any other
+   * scroll-related position change through mechanisms as sticky positioning.
+   * That is, the result does not change regardless of the scroll positions
+   * between |this| and aOther. See
+   * GetPositionIgnoringScrollingAndScrollAffecting().
    */
-  nsPoint GetOffsetToIgnoringScrollingAndSticky(const nsIFrame* aOther) const;
+  nsPoint GetOffsetToIgnoringScrollingAndScrollAffecting(
+      const nsIFrame* aOther) const;
 
   /**
    * Return how far |this| has shifted relative to aOther due to scrolling. The

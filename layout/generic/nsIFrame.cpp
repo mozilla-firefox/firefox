@@ -8189,16 +8189,16 @@ nsPoint nsIFrame::GetOffsetToIgnoringScrolling(const nsIFrame* aOther) const {
   });
 }
 
-nsPoint nsIFrame::GetOffsetToIgnoringScrollingAndSticky(
+nsPoint nsIFrame::GetOffsetToIgnoringScrollingAndScrollAffecting(
     const nsIFrame* aOther) const {
   return OffsetCalculator(this, aOther, [](const nsIFrame* aFrame) {
-    return aFrame->GetPositionIgnoringScrollingAndSticky();
+    return aFrame->GetPositionIgnoringScrollingAndScrollAffecting();
   });
 }
 
 nsPoint nsIFrame::GetScrollOffsetTo(const nsIFrame* aOther) const {
   return OffsetCalculator(this, aOther, [](const nsIFrame* aFrame) {
-    return aFrame->GetPositionIgnoringScrollingAndSticky() -
+    return aFrame->GetPositionIgnoringScrollingAndScrollAffecting() -
            aFrame->GetPosition();
   });
 }
@@ -8328,7 +8328,7 @@ Matrix4x4Flagged nsIFrame::GetTransformMatrix(
 
   auto GetPositionMaybeIgnoringScrolling = [aFlags](const nsIFrame* aFrame) {
     return aFlags.contains(TransformMatrixFlag::IgnoreScrolling)
-               ? aFrame->GetPositionIgnoringScrollingAndSticky()
+               ? aFrame->GetPositionIgnoringScrollingAndScrollAffecting()
                : aFrame->GetPosition();
   };
 
@@ -8817,12 +8817,39 @@ nsPoint nsIFrame::GetPositionIgnoringScrolling() const {
                      : GetPosition();
 }
 
-nsPoint nsIFrame::GetPositionIgnoringScrollingAndSticky() const {
+// Return the position of a frame, ignoring any offset by anchor positioning
+// scroll compensation [1].
+// [1]: https://drafts.csswg.org/css-anchor-position-1/#compensate-for-scroll
+static Maybe<nsPoint> GetPositionIgnoringAnchorPositioning(
+    const nsIFrame* aFrame) {
+  const auto* references =
+      AnchorPositioningUtils::GetAnchorReferenceData(aFrame);
+  if (!references) {
+    return Nothing{};
+  }
+  if (references->CompensatingForScrollAxes().isEmpty()) {
+    return Nothing{};
+  }
+  // Position of the frame is already scroll compensated, so roll it back.
+  const auto position =
+      aFrame->GetPosition() + references->AppliedScrollShift();
+  return Some(position);
+}
+
+nsPoint nsIFrame::GetPositionIgnoringScrollingAndScrollAffecting() const {
   if (IsStickyPositioned()) {
+    // If this frame is sticky positioned, return the position as if its scroll
+    // container were at its initial scroll position. That is, the returned
+    // position doesn't change as its scroll container scrolls.
     if (const auto* ssc = StickyScrollContainer::GetForFrame(this)) {
       return GetNormalPosition() +
              ssc->ComputeTranslationIgnoringScrolling(this);
     }
+  }
+  if (const auto p = GetPositionIgnoringAnchorPositioning(this)) {
+    // A positioned frame must be absolutely positioned, so a sticky
+    // positioned frame can't simultaneously be affected by this.
+    return *p;
   }
   return GetPositionIgnoringScrolling();
 }

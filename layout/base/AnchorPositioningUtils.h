@@ -543,6 +543,11 @@ struct AnchorPositioningUtils {
   // Helper to get shadow root for a property's tree scope
   static const dom::ShadowRoot* GetShadowRootForTreeScope(
       const dom::Element& aElement, const StyleCascadeLevel& aTreeScope);
+
+  // Return the anchor reference data for this frame, if it may have a default
+  // anchor.
+  static const AnchorPosReferenceData* GetAnchorReferenceData(
+      const nsIFrame* aFrame);
 };
 
 }  // namespace mozilla
