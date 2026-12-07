@@ -540,10 +540,8 @@ AnchorPosDefaultAnchorCache::AnchorPosDefaultAnchorCache(
     : mAnchor{aAnchor}, mScrollContainer{aScrollContainer} {
   MOZ_ASSERT_IF(
       aAnchor,
-      nsLayoutUtils::GetNearestScrollContainerFrame(
-          const_cast<nsContainerFrame*>(aAnchor->GetParent()),
-          nsLayoutUtils::SCROLLABLE_SAME_DOC |
-              nsLayoutUtils::SCROLLABLE_INCLUDE_HIDDEN) == mScrollContainer);
+      AnchorPositioningUtils::GetNearestScrollFrame(aAnchor).mScrollContainer ==
+          aScrollContainer);
 }
 
 nsIFrame* AnchorPositioningUtils::FindFirstAcceptableAnchor(
@@ -884,6 +882,26 @@ nsRect AnchorPositioningUtils::AdjustAbsoluteContainingBlockRectForPositionArea(
   return res;
 }
 
+static const nsIFrame* GetScrollCompensatedAnchor(const nsIFrame* aAnchor) {
+  const auto* chainedData =
+      AnchorPositioningUtils::GetAnchorReferenceData(aAnchor);
+  if (!chainedData) {
+    return nullptr;
+  }
+
+  if (!chainedData->mDefaultAnchorName) {
+    return nullptr;
+  }
+
+  if (chainedData->CompensatingForScrollAxes().isEmpty()) {
+    return nullptr;
+  }
+
+  return aAnchor->PresShell()->GetAnchorPosAnchor(
+      {chainedData->mDefaultAnchorName, chainedData->mAnchorTreeScope}, aAnchor,
+      chainedData->mFrameTreeDepth);
+}
+
 AnchorPositioningUtils::NearestScrollFrameInfo
 AnchorPositioningUtils::GetNearestScrollFrame(const nsIFrame* aFrame) {
   if (!aFrame) {
@@ -895,6 +913,10 @@ AnchorPositioningUtils::GetNearestScrollFrame(const nsIFrame* aFrame) {
   for (const nsIFrame* f = aFrame->GetParent(); f; f = f->GetParent()) {
     if (f->IsScrollContainerOrSubclass()) {
       return {f, DistanceToNearestScrollContainer{distance}};
+    }
+    if (const auto* anchor = GetScrollCompensatedAnchor(f)) {
+      // We scroll with whatever scroller this anchor scrolls with.
+      return GetNearestScrollFrame(anchor);
     }
     distance++;
   }
@@ -1152,18 +1174,11 @@ nsIFrame* AnchorPositioningUtils::GetAnchorThatFrameScrollsWith(
 }
 
 using AffectedAnchor = AnchorPosDefaultAnchorCache;
-using AppliedShifts = nsTHashMap<nsIFrame*, nsPoint>;
-struct ScrollShifts {
-  nsPoint mScrollCompensatedDelta;
-  nsPoint mChainedDelta;
-
-  nsPoint Sum() const { return mChainedDelta + mScrollCompensatedDelta; }
-};
-
-static ScrollShifts FindScrollCompensatedAnchorShift(
+using AnchorScrollers = nsTHashMap<const nsIFrame*, const nsIFrame*>;
+static AffectedAnchor GetScrollAffectingAnchorInfo(
     const PresShell* aPresShell, const nsIFrame* aPositioned,
     const AnchorPosReferenceData& aReferenceData,
-    const AppliedShifts& aAppliedShifts,
+    const AnchorScrollers& aAnchorScrollers,
     AnchorPosAnchorTopLayerIndexCache& aTopLayerIndexCache) {
   MOZ_ASSERT(aPositioned->IsAbsolutelyPositioned(),
              "Anchor positioned frame is not absolutely positioned?");
@@ -1172,72 +1187,67 @@ static ScrollShifts FindScrollCompensatedAnchorShift(
     return {};
   }
   const StyleCascadeLevel& anchorTreeScope = aReferenceData.mAnchorTreeScope;
-  auto* defaultAnchor = aPresShell->GetAnchorPosAnchor(
+  const auto* defaultAnchor = aPresShell->GetAnchorPosAnchor(
       {defaultAnchorName, anchorTreeScope}, aPositioned,
       aReferenceData.mFrameTreeDepth, &aTopLayerIndexCache);
   if (!defaultAnchor) {
     return {};
   }
-  // HACK(dshin, Bug 1999954): This is a workaround. While we try to lay out
-  // against the scroll-ignored position of an anchor, chain anchored frames
-  // end up containing scroll offset in their position. For now, walk the chain
-  // to account for those deltas too.
-  const nsPoint chainedDelta = [&]() -> nsPoint {
-    if (!defaultAnchor->StylePosition()->CanHaveDefaultAnchor()) {
-      return {};
-    }
-    const auto* referenceData =
-        defaultAnchor->GetProperty(nsIFrame::AnchorPosReferences());
-    if (!referenceData) {
-      return {};
-    }
-    if (auto delta = aAppliedShifts.Lookup(defaultAnchor)) {
-      // If we've gone through this anchor already, grab the delta we've
-      // applied already (if any), since otherwise
-      // FindScrollCompensatedAnchorShift will end up being zero anyways.
-      return *delta;
-    }
-    return FindScrollCompensatedAnchorShift(aPresShell, defaultAnchor,
-                                            *referenceData, aAppliedShifts,
-                                            aTopLayerIndexCache)
-        .Sum();
-  }();
 
-  const nsPoint scrollCompensatedDelta = [&]() -> nsPoint {
-    const auto compensatingForScroll =
-        aReferenceData.CompensatingForScrollAxes();
-    if (compensatingForScroll.isEmpty()) {
-      return {};
-    }
-    const auto* scrollContainer =
-        AnchorPositioningUtils::GetNearestScrollFrame(defaultAnchor)
-            .mScrollContainer;
-    if (!scrollContainer) {
-      return nsPoint();
-    }
-    const auto offset = AnchorPositioningUtils::GetScrollOffsetFor(
-        compensatingForScroll, aPositioned,
-        AffectedAnchor{defaultAnchor, scrollContainer});
-    return offset - aReferenceData.AppliedScrollShift();
-  }();
-  return {scrollCompensatedDelta, chainedDelta};
+  const auto compensatingForScroll = aReferenceData.CompensatingForScrollAxes();
+  if (compensatingForScroll.isEmpty()) {
+    return {};
+  }
+
+  if (auto scrollContainer = aAnchorScrollers.Lookup(defaultAnchor)) {
+    return {defaultAnchor, *scrollContainer};
+  }
+
+  if (const auto* chainedData =
+          AnchorPositioningUtils::GetAnchorReferenceData(defaultAnchor)) {
+    // TODO(dshin, bug 2101697): Should look into how scrolling should get
+    // handled if the chain is "broken" (i.e. An anchor lookup fails)
+    return GetScrollAffectingAnchorInfo(aPresShell, defaultAnchor, *chainedData,
+                                        aAnchorScrollers, aTopLayerIndexCache);
+  }
+
+  const auto* scrollContainer =
+      AnchorPositioningUtils::GetNearestScrollFrame(defaultAnchor)
+          .mScrollContainer;
+  return {defaultAnchor, scrollContainer};
+}
+
+static nsPoint FindScrollCompensatedAnchorShift(
+    const PresShell* aPresShell, const nsIFrame* aPositioned,
+    const AnchorPosReferenceData& aReferenceData,
+    AnchorScrollers& aAnchorScrollers,
+    AnchorPosAnchorTopLayerIndexCache& aTopLayerIndexCache) {
+  const auto info =
+      GetScrollAffectingAnchorInfo(aPresShell, aPositioned, aReferenceData,
+                                   aAnchorScrollers, aTopLayerIndexCache);
+
+  if (!info.mAnchor || !info.mScrollContainer) {
+    return {};
+  }
+  aAnchorScrollers.InsertOrUpdate(info.mAnchor, info.mScrollContainer);
+  const auto offset = AnchorPositioningUtils::GetScrollOffsetFor(
+      aReferenceData.CompensatingForScrollAxes(), aPositioned, info);
+  return offset - aReferenceData.AppliedScrollShift();
 }
 
 // https://drafts.csswg.org/css-anchor-position-1/#default-scroll-shift
 static void UpdateScrollShift(
     PresShell* aPresShell, nsIFrame* aPositioned,
     AnchorPosReferenceData& aReferenceData, OverflowChangedTracker& aOct,
-    AppliedShifts& aAppliedShifts,
+    AnchorScrollers& aAnchorScrollers,
     AnchorPosAnchorTopLayerIndexCache& aTopLayerIndexCache) {
-  const auto scrollShifts =
+  const auto delta =
       FindScrollCompensatedAnchorShift(aPresShell, aPositioned, aReferenceData,
-                                       aAppliedShifts, aTopLayerIndexCache);
-  auto delta = scrollShifts.Sum();
+                                       aAnchorScrollers, aTopLayerIndexCache);
   if (delta == nsPoint()) {
     aReferenceData.MaybeRememberScrollOffset();
     return;
   }
-  aAppliedShifts.InsertOrUpdate(aPositioned, delta);
   // APZ-handled scrolling may skip scheduling of paint for the relevant
   // scroll container - We need to ensure that we schedule a paint for this
   // positioned frame. Could theoretically do this when deciding to skip
@@ -1246,7 +1256,7 @@ static void UpdateScrollShift(
   // possible as to what gets scheduled to paint.
   aPositioned->SchedulePaint();
   if (!aReferenceData.CompensatingForScrollAxes().isEmpty()) {
-    aReferenceData.mDefaultScrollShift += scrollShifts.mScrollCompensatedDelta;
+    aReferenceData.mDefaultScrollShift += delta;
   }
   aReferenceData.MaybeRememberScrollOffset();
 #ifdef ACCESSIBILITY
@@ -1422,7 +1432,7 @@ bool AnchorPositioningUtils::TriggerLayoutOnOverflow(PresShell* aPresShell,
   bool didLayoutPositionedItems = false;
 
   OverflowChangedTracker oct;
-  AppliedShifts appliedShifts;
+  AnchorScrollers anchorScrollers;
   AnchorPosAnchorTopLayerIndexCache topLayerCache;
   for (auto* positioned : aPresShell->GetAnchorPosPositioned()) {
     AnchorPosReferenceData* referencedAnchors =
@@ -1433,7 +1443,7 @@ bool AnchorPositioningUtils::TriggerLayoutOnOverflow(PresShell* aPresShell,
 
     if (aFirstIteration) {
       UpdateScrollShift(aPresShell, positioned, *referencedAnchors, oct,
-                        appliedShifts, topLayerCache);
+                        anchorScrollers, topLayerCache);
     }
 
     if (TriggerFallbackReflow(aPresShell, positioned, *referencedAnchors, oct,
