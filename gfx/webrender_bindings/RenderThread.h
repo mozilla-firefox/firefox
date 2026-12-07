@@ -260,6 +260,12 @@ class RenderThread final {
   RenderTextureHost* GetRenderTexture(
       const wr::ExternalImageId& aExternalImageId);
 
+  /// Can only be called from the render thread. Like GetRenderTexture, but
+  /// also finds hosts unregistered since they were locked, so that their
+  /// unlock is not lost.
+  RenderTextureHost* GetRenderTextureForUnlock(
+      const wr::ExternalImageId& aExternalImageId);
+
   /// Can only be called from the render thread.
   std::tuple<RenderTextureHost*, RefPtr<RenderTextureHostUsageInfo>>
   GetRenderTextureAndUsageInfo(const wr::ExternalImageId& aExternalImageId);
@@ -571,8 +577,8 @@ class RenderThread final {
   // a deferred callback and remove them right away without waiting for the
   // callback. On device reset we have to remove all GL related resources right
   // away.
-  std::list<RefPtr<RenderTextureHost>> mRenderTexturesDeferred
-      MOZ_GUARDED_BY(mRenderTextureMapLock);
+  std::list<std::pair<wr::ExternalImageId, RefPtr<RenderTextureHost>>>
+      mRenderTexturesDeferred MOZ_GUARDED_BY(mRenderTextureMapLock);
 
   RefPtr<nsIRunnable> mRenderTextureOpsRunnable
       MOZ_GUARDED_BY(mRenderTextureMapLock);
