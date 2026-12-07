@@ -25,6 +25,38 @@ const {
   individualsState,
 } = require("resource://devtools/client/memory/constants.js");
 
+function lazyFormat(IntlFormat, options) {
+  let format;
+  return () => {
+    format ??= new IntlFormat(Services.locale.appLocalesAsBCP47, options);
+    return format;
+  };
+}
+
+const getIntegerFormat = lazyFormat(Intl.NumberFormat, {
+  maximumFractionDigits: 0,
+  signDisplay: "negative",
+});
+const getSignedIntegerFormat = lazyFormat(Intl.NumberFormat, {
+  maximumFractionDigits: 0,
+  signDisplay: "exceptZero",
+});
+const getPercentFormat = lazyFormat(Intl.NumberFormat, {
+  style: "percent",
+  maximumFractionDigits: 0,
+  signDisplay: "negative",
+});
+const getSignedPercentFormat = lazyFormat(Intl.NumberFormat, {
+  style: "percent",
+  maximumFractionDigits: 0,
+  signDisplay: "exceptZero",
+});
+const getMegabytesFormat = lazyFormat(Intl.NumberFormat, {
+  style: "unit",
+  unit: "megabyte",
+  maximumFractionDigits: 2,
+});
+
 /**
  * Takes a snapshot object and returns the localized form of its timestamp to be
  * used as a title.
@@ -454,42 +486,47 @@ exports.openFilePicker = function ({ title, filters, defaultName, mode }) {
   });
 };
 
+// Groups digits with a narrow no-break space in every locale, so that large
+// numbers stay readable and never wrap in the heap view columns.
+function formatWithNarrowSpaces(format, number) {
+  return format
+    .formatToParts(number)
+    .map(part => (part.type === "group" ? "\u202F" : part.value))
+    .join("");
+}
+
 /**
- * Format the provided number with a space every 3 digits, and optionally
- * prefixed by its sign.
+ * Format the provided number as a localized integer, optionally prefixed by its
+ * sign.
  *
  * @param {number} number
  * @param {boolean} showSign (defaults to false)
  */
 exports.formatNumber = function (number, showSign = false) {
-  const rounded = Math.round(number);
-  // eslint-disable-next-line no-compare-neg-zero
-  if (rounded === 0 || rounded === -0) {
-    return "0";
-  }
-
-  const abs = String(Math.abs(rounded));
-  // replace every digit followed by (sets of 3 digits) by (itself and a space)
-  const formatted = abs.replace(/(\d)(?=(\d{3})+$)/g, "$1 ");
-
-  if (showSign) {
-    const sign = rounded < 0 ? "-" : "+";
-    return sign + formatted;
-  }
-  return formatted;
+  const format = showSign ? getSignedIntegerFormat() : getIntegerFormat();
+  return formatWithNarrowSpaces(format, number);
 };
 
 /**
- * Format the provided percentage following the same logic as formatNumber and
- * an additional % suffix.
+ * Format the provided percentage, expressed in the 0-100 range, following the
+ * same logic as formatNumber.
  *
  * @param {number} percent
  * @param {boolean} showSign (defaults to false)
  */
 exports.formatPercent = function (percent, showSign = false) {
-  return exports.L10N.getFormatStr(
-    "tree-item.percent2",
-    exports.formatNumber(percent, showSign)
+  const format = showSign ? getSignedPercentFormat() : getPercentFormat();
+  return formatWithNarrowSpaces(format, Math.round(percent) / 100);
+};
+
+/**
+ * Format the provided number of bytes as localized megabytes.
+ *
+ * @param {number} bytes
+ */
+exports.formatMegabytes = function (bytes) {
+  return getMegabytesFormat().format(
+    Number.isFinite(bytes) ? bytes / 1000000 : 0
   );
 };
 

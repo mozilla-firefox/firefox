@@ -11,6 +11,7 @@ const PropTypes = require("resource://devtools/client/shared/vendor/react-prop-t
 const dom = require("resource://devtools/client/shared/vendor/react-dom-factories.js");
 const {
   L10N,
+  formatMegabytes,
   getSnapshotTitle,
   getSnapshotTotals,
   getStatusText,
@@ -86,14 +87,10 @@ class SnapshotListItem extends Component {
       // If there is census data, fill in the total bytes.
       if (census) {
         const { bytes } = getSnapshotTotals(census);
-        const formatBytes = L10N.getFormatStr(
-          "aggregate.mb",
-          L10N.numberWithDecimals(bytes / 1000000, 2)
-        );
 
         details = dom.span(
           { className: "snapshot-totals" },
-          dom.span({ className: "total-bytes" }, formatBytes)
+          dom.span({ className: "total-bytes" }, formatMegabytes(bytes))
         );
       }
     }

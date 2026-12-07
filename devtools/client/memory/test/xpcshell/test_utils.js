@@ -5,8 +5,8 @@
 
 /**
  * Tests the task creator `takeSnapshotAndCensus()` for the whole flow of
- * taking a snapshot, and its sub-actions. Tests the formatNumber and
- * formatPercent methods.
+ * taking a snapshot, and its sub-actions. Tests the formatNumber,
+ * formatPercent and formatMegabytes methods.
  */
 
 const utils = require("resource://devtools/client/memory/utils.js");
@@ -50,18 +50,18 @@ add_task(async function () {
 
   equal(
     utils.formatNumber(1234567),
-    "1 234 567",
-    "formatNumber adds a space every 3rd digit"
+    "1\u202F234\u202F567",
+    "formatNumber groups digits with narrow spaces"
   );
   equal(
     utils.formatNumber(12345678),
-    "12 345 678",
-    "formatNumber adds a space every 3rd digit"
+    "12\u202F345\u202F678",
+    "formatNumber groups digits with narrow spaces"
   );
   equal(
     utils.formatNumber(123456789),
-    "123 456 789",
-    "formatNumber adds a space every 3rd digit"
+    "123\u202F456\u202F789",
+    "formatNumber groups digits with narrow spaces"
   );
 
   equal(
@@ -79,9 +79,32 @@ add_task(async function () {
   equal(utils.formatPercent(12), "12%", "formatPercent returns 12% for 12");
   equal(
     utils.formatPercent(12345),
-    "12 345%",
-    "formatPercent returns 12 345% for 12345"
+    "12\u202F345%",
+    "formatPercent groups digits"
   );
+  equal(
+    utils.formatPercent(12, true),
+    "+12%",
+    "formatPercent can display number sign"
+  );
+  equal(utils.formatPercent(0, true), "0%", "formatPercent shows 0% for 0");
+  equal(
+    utils.formatPercent(-0.5, true),
+    "0%",
+    "formatPercent rounds negative half-percent ties toward zero"
+  );
+  equal(
+    utils.formatPercent(-1.5, true),
+    "-1%",
+    "formatPercent keeps the sign for a nonzero rounded result"
+  );
+
+  equal(
+    utils.formatMegabytes(12345678),
+    "12.35 MB",
+    "formatMegabytes rounds to two decimals"
+  );
+  equal(utils.formatMegabytes(3000000), "3 MB", "formatMegabytes drops zeros");
 
   equal(utils.formatAbbreviatedBytes(12), "12B", "Formats bytes");
   equal(utils.formatAbbreviatedBytes(12345), "12KiB", "Formats kilobytes");

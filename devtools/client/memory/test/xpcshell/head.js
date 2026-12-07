@@ -32,6 +32,18 @@ var SYSTEM_PRINCIPAL = Cc["@mozilla.org/systemprincipal;1"].createInstance(
 
 var EXPECTED_DTU_ASSERT_FAILURE_COUNT = 0;
 
+add_setup(function () {
+  // Pin the app locale, so that Intl output matches en-US expectations on
+  // localized builds too.
+  const { availableLocales, requestedLocales } = Services.locale;
+  Services.locale.availableLocales = ["en-US"];
+  Services.locale.requestedLocales = ["en-US"];
+  registerCleanupFunction(() => {
+    Services.locale.availableLocales = availableLocales;
+    Services.locale.requestedLocales = requestedLocales;
+  });
+});
+
 registerCleanupFunction(function () {
   equal(
     DevToolsUtils.assertionFailureCount,
