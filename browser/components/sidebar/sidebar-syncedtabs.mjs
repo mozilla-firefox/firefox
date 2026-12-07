@@ -4,7 +4,10 @@
 
 const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
+  BrowserUtils: "resource://gre/modules/BrowserUtils.sys.mjs",
   PrivateBrowsingUtils: "resource://gre/modules/PrivateBrowsingUtils.sys.mjs",
+  SessionStore:
+    "moz-src:///browser/components/sessionstore/SessionStore.sys.mjs",
   SyncedTabsController: "resource:///modules/SyncedTabsController.sys.mjs",
   SidebarTreeView:
     "moz-src:///browser/components/sidebar/SidebarTreeView.sys.mjs",
@@ -13,6 +16,8 @@ ChromeUtils.defineESModuleGetters(lazy, {
 import {
   html,
   ifDefined,
+  nothing,
+  repeat,
   when,
 } from "chrome://global/content/vendor/lit.all.mjs";
 import {
@@ -21,12 +26,23 @@ import {
 } from "chrome://browser/content/firefoxview/helpers.mjs";
 
 import { SidebarPage } from "./sidebar-page.mjs";
+// eslint-disable-next-line import-x/no-unassigned-import
+import "chrome://browser/content/sidebar/sidebar-tab-group.mjs";
 
 class SyncedTabsInSidebar extends SidebarPage {
-  controller = new lazy.SyncedTabsController(this);
+  controller = new lazy.SyncedTabsController(this, { showTabGroups: true });
+
+  /**
+   * Keys of the tab groups the user has expanded, as "clientId:groupId". A
+   * collapsed group doesn't render its tab list.
+   *
+   * @type {Set<string>}
+   */
+  #expandedTabGroups = new Set();
 
   static queries = {
-    cards: { all: "moz-card" },
+    cards: { all: ".sidebar-panel-scrollable-content > moz-card" },
+    tabGroups: { all: "sidebar-tab-group" },
     lists: { all: "sidebar-tab-list" },
     searchTextbox: "moz-input-search",
   };
@@ -112,6 +128,15 @@ class SyncedTabsInSidebar extends SidebarPage {
       "#sidebar-synced-tabs-context-manage-this-device",
     ];
 
+    const openInTabItemSelectors = [
+      "#sidebar-synced-tabs-context-open-in-tab",
+      "#sidebar-synced-tabs-context-menu-container-tab",
+    ];
+    const tabGroupItemSelectors = [
+      "#sidebar-synced-tabs-context-duplicate-tab-group",
+      "#sidebar-synced-tabs-context-copy-tab-group-links",
+    ];
+
     let triggerNode = this.findTriggerNode(e, "sidebar-tab-row");
     if (triggerNode) {
       this.triggerNode = triggerNode;
@@ -127,8 +152,8 @@ class SyncedTabsInSidebar extends SidebarPage {
       // Show the context menu items for tab-row items and hide the device ones
       this.#setContextMenuItemsVisibility(
         contextMenu,
-        tabItemSelectors,
-        deviceItemSelectors
+        [...openInTabItemSelectors, ...tabItemSelectors],
+        [...deviceItemSelectors, ...tabGroupItemSelectors]
       );
 
       let privateWindowMenuItem = contextMenu.querySelector(
@@ -137,12 +162,32 @@ class SyncedTabsInSidebar extends SidebarPage {
       privateWindowMenuItem.hidden = !lazy.PrivateBrowsingUtils.enabled;
     } else if ((triggerNode = e.composedTarget.closest("summary"))) {
       this.triggerNode = triggerNode;
-      // Show the context menu items device ones and hide the tab-row ones
-      this.#setContextMenuItemsVisibility(
-        contextMenu,
-        deviceItemSelectors,
-        tabItemSelectors
-      );
+      const header = triggerNode.getRootNode().host;
+      if (header.localName === "sidebar-tab-group") {
+        this.#setContextMenuItemsVisibility(
+          contextMenu,
+          tabGroupItemSelectors,
+          [
+            ...openInTabItemSelectors,
+            ...tabItemSelectors,
+            ...deviceItemSelectors,
+          ]
+        );
+        contextMenu.ownerDocument.l10n.setAttributes(
+          contextMenu.querySelector(
+            "#sidebar-synced-tabs-context-copy-tab-group-links"
+          ),
+          "sidebar-syncedtabs-context-copy-tab-group-links",
+          { linkCount: this.#getTabGroupLinks(header).length }
+        );
+      } else {
+        // Show the context menu items device ones and hide the tab-row ones
+        this.#setContextMenuItemsVisibility(
+          contextMenu,
+          [...openInTabItemSelectors, ...deviceItemSelectors],
+          [...tabItemSelectors, ...tabGroupItemSelectors]
+        );
+      }
     } else {
       this.triggerNode = this.findTriggerNode(e, "moz-input-search");
       if (!this.triggerNode) {
@@ -185,6 +230,14 @@ class SyncedTabsInSidebar extends SidebarPage {
       case "sidebar-synced-tabs-context-open-all-in-tabs":
         this.openAllSyncedTabs(e);
         break;
+      case "sidebar-synced-tabs-context-duplicate-tab-group":
+        await this.duplicateTabGroup(this.triggerNode.getRootNode().host);
+        break;
+      case "sidebar-synced-tabs-context-copy-tab-group-links":
+        lazy.BrowserUtils.copyLinks(
+          this.#getTabGroupLinks(this.triggerNode.getRootNode().host)
+        );
+        break;
       case "sidebar-synced-tabs-context-connect-another-device":
         this.topWindow.gSync.openConnectAnotherDevice("syncedtabs-sidebar");
         break;
@@ -202,8 +255,10 @@ class SyncedTabsInSidebar extends SidebarPage {
 
   openAllSyncedTabs() {
     let card = this.triggerNode.getRootNode().host;
-    let tabList = card.querySelector("sidebar-tab-list");
-    let urls = tabList?.tabItems?.map(item => item.url).filter(Boolean);
+    let urls = [...card.children]
+      .flatMap(section => section.syncedTabItems ?? section.tabItems ?? [])
+      .map(item => item.url)
+      .filter(Boolean);
     if (!urls?.length) {
       return;
     }
@@ -213,12 +268,83 @@ class SyncedTabsInSidebar extends SidebarPage {
     });
   }
 
+  /**
+   * @param {SidebarTabGroup} groupEl
+   * @returns {Array<{url: string, title: string}>}
+   *   The links of the tabs in the group, whether or not it is expanded.
+   */
+  #getTabGroupLinks(groupEl) {
+    return (groupEl.syncedTabItems ?? [])
+      .filter(item => item.url)
+      .map(({ url, title }) => ({ url, title }));
+  }
+
+  /**
+   * Open the tabs shown in a remote tab group as a new tab group in this
+   * window, named after the remote group with the first unused copy number.
+   *
+   * @param {SidebarTabGroup} groupEl
+   */
+  async duplicateTabGroup(groupEl) {
+    const urls = this.#getTabGroupLinks(groupEl).map(({ url }) => url);
+    if (!urls.length) {
+      return;
+    }
+    const { gBrowser } = this.topWindow;
+    const { name: groupName, color } = groupEl.syncedTabGroup;
+    const label = groupName
+      ? await this.#getDuplicateTabGroupName(groupName)
+      : "";
+    const colors = this.topWindow.customElements.get("tabgroup-menu")?.COLORS;
+    const tabs = gBrowser.loadTabs(urls, {
+      inBackground: true,
+      replace: false,
+      triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal(),
+    });
+    gBrowser.addTabGroup(tabs, {
+      color: colors?.includes(color) ? color : "gray",
+      label,
+      metricsContext: gBrowser.TabMetrics.userTriggeredContext(),
+    });
+  }
+
+  /**
+   * @param {string} groupName
+   * @returns {Promise<string>}
+   *   "groupName (N)" for the lowest N that no open or saved tab group uses.
+   */
+  async #getDuplicateTabGroupName(groupName) {
+    const usedNames = new Set([
+      ...this.topWindow.gBrowser.getAllTabGroups().map(group => group.label),
+      ...lazy.SessionStore.getSavedTabGroups().map(group => group.name),
+    ]);
+    for (let copyNumber = 1; ; copyNumber++) {
+      const label = await document.l10n.formatValue(
+        "sidebar-syncedtabs-duplicate-tab-group-name",
+        { groupName, copyNumber }
+      );
+      if (!usedNames.has(label)) {
+        return label;
+      }
+    }
+  }
+
   handleSidebarFocusedEvent() {
     this.searchTextbox?.focus();
   }
 
   #onCardToggle() {
     this.dispatchEvent(new CustomEvent("folder-toggle"));
+  }
+
+  #onTabGroupToggle(e, key) {
+    if (e.target.expanded) {
+      this.#expandedTabGroups.add(key);
+    } else {
+      this.#expandedTabGroups.delete(key);
+    }
+    this.requestUpdate();
+    this.#onCardToggle();
   }
 
   handleNavigateToLink(e) {
@@ -290,12 +416,15 @@ class SyncedTabsInSidebar extends SidebarPage {
   /**
    * The template shown for a device that has tabs.
    *
+   * @param {string} clientId
    * @param {string} deviceName
    * @param {string} deviceType
    * @param {Array} tabItems
+   * @param {{[groupId: string]: object}} tabGroups
+   *   The device's tab groups, keyed by id.
    * @returns {TemplateResult}
    */
-  deviceTemplate(deviceName, deviceType, tabItems) {
+  deviceTemplate(clientId, deviceName, deviceType, tabItems, tabGroups) {
     return html`<moz-card
       type="accordion"
       expanded
@@ -305,18 +434,107 @@ class SyncedTabsInSidebar extends SidebarPage {
       @keydown=${this.keydownHandler}
       @toggle=${this.#onCardToggle}
     >
-      <sidebar-tab-list
-        compactRows
-        maxTabsLength="-1"
-        .tabItems=${tabItems}
-        .multiSelect=${false}
-        .updatesPaused=${false}
-        .searchQuery=${this.controller.searchQuery}
-        @fxview-tab-list-primary-action=${this.handleNavigateToLink}
-        @fxview-tab-list-secondary-action=${this.onSecondaryAction}
-        @fxview-tab-list-middleclick-action=${this.handleNavigateToLink}
-      ></sidebar-tab-list>
+      ${repeat(
+        this.groupTabItems(tabItems, tabGroups),
+        ({ key }) => key,
+        ({ group, groupId, items }) =>
+          group
+            ? this.tabGroupTemplate(`${clientId}:${groupId}`, group, items)
+            : this.tabListTemplate(items)
+      )}
     </moz-card>`;
+  }
+
+  /**
+   * The template shown for a tab group within a device. Groups start
+   * collapsed, whatever their collapsed state on the remote device, and only
+   * render their tab list once expanded.
+   *
+   * @param {string} key
+   *   Identifies the group across updates, as "clientId:groupId".
+   * @param {object} group
+   * @param {string} group.name
+   * @param {string} group.color
+   * @param {Array} tabItems
+   * @returns {TemplateResult}
+   */
+  tabGroupTemplate(key, group, tabItems) {
+    const expanded = this.#expandedTabGroups.has(key);
+    return html`<sidebar-tab-group
+      .syncedTabGroup=${group}
+      .syncedTabItems=${tabItems}
+      label=${group.name || nothing}
+      data-l10n-id=${group.name
+        ? nothing
+        : "sidebar-syncedtabs-tab-group-unnamed"}
+      color=${group.color}
+      .expanded=${expanded}
+      @keydown=${this.keydownHandler}
+      @toggle=${e => this.#onTabGroupToggle(e, key)}
+    >
+      ${expanded ? this.tabListTemplate(tabItems) : nothing}
+    </sidebar-tab-group>`;
+  }
+
+  /**
+   * @param {Array} tabItems
+   * @returns {TemplateResult}
+   */
+  tabListTemplate(tabItems) {
+    return html`<sidebar-tab-list
+      compactRows
+      maxTabsLength="-1"
+      .tabItems=${tabItems}
+      .multiSelect=${false}
+      .updatesPaused=${false}
+      .searchQuery=${this.controller.searchQuery}
+      @fxview-tab-list-primary-action=${this.handleNavigateToLink}
+      @fxview-tab-list-secondary-action=${this.onSecondaryAction}
+      @fxview-tab-list-middleclick-action=${this.handleNavigateToLink}
+    ></sidebar-tab-list>`;
+  }
+
+  /**
+   * Split a device's tab items into runs of ungrouped tabs and tab groups,
+   * keeping their order. A group takes the place of its first tab, and holds
+   * all of its tabs. Tabs whose group is unknown are treated as ungrouped.
+   *
+   * @param {Array} tabItems
+   * @param {{[groupId: string]: object}} [tabGroups]
+   * @returns {Array<{key: string, group?: object, groupId?: string, items: Array}>}
+   */
+  groupTabItems(tabItems, tabGroups = {}) {
+    const sections = [];
+    const groupSections = new Map();
+    let ungroupedSection = null;
+    for (const item of tabItems) {
+      const group = item.tabGroupId && tabGroups[item.tabGroupId];
+      if (!group) {
+        if (!ungroupedSection) {
+          ungroupedSection = {
+            key: `ungrouped-${sections.length}`,
+            items: [],
+          };
+          sections.push(ungroupedSection);
+        }
+        ungroupedSection.items.push(item);
+        continue;
+      }
+      let groupSection = groupSections.get(group);
+      if (!groupSection) {
+        groupSection = {
+          key: `group-${item.tabGroupId}`,
+          group,
+          groupId: item.tabGroupId,
+          items: [],
+        };
+        groupSections.set(group, groupSection);
+        sections.push(groupSection);
+        ungroupedSection = null;
+      }
+      groupSection.items.push(item);
+    }
+    return sections;
   }
 
   /**
@@ -365,18 +583,25 @@ class SyncedTabsInSidebar extends SidebarPage {
   }
 
   /**
-   * The template shown for the list of synced devices.
+   * The template shown for the list of synced devices, keyed by client id.
    *
-   * @returns {TemplateResult[]}
+   * @returns {DirectiveResult}
    */
   deviceListTemplate() {
-    return Object.values(this.controller.getRenderInfo()).map(
-      ({ name: deviceName, deviceType, tabItems, canClose, tabs }) => {
+    return repeat(
+      Object.entries(this.controller.getRenderInfo()),
+      ([clientId]) => clientId,
+      ([
+        clientId,
+        { name: deviceName, deviceType, tabItems, canClose, tabs, tabGroups },
+      ]) => {
         if (tabItems.length) {
           return this.deviceTemplate(
+            clientId,
             deviceName,
             deviceType,
-            this.getTabItems(tabItems, deviceName, canClose)
+            this.getTabItems(tabItems, deviceName, canClose),
+            tabGroups
           );
         } else if (tabs.length) {
           return this.noSearchResultsTemplate(deviceName, deviceType);
