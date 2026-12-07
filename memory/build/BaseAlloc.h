@@ -6,6 +6,7 @@
 #define BASEALLOC_H
 
 #include <algorithm>
+#include <bit>
 
 #include "Constants.h"
 #include "Mutex.h"
@@ -56,7 +57,7 @@ class BaseAlloc {
   // A power-of-two that's at least 16 bytes and no more than the size of
   // the cell or metadata, so probably 16 bytes. This "quantum" is
   // used for the object size plus metadata.
-  constexpr static base_alloc_size_t kBaseQuantum = mozilla::RoundUpPow2(
+  constexpr static base_alloc_size_t kBaseQuantum = std::bit_ceil(
       std::max({size_t(16), sizeof(BaseAllocCell), sizeof(BaseAllocMetadata)}));
   constexpr static unsigned kBaseQuantumMask = kBaseQuantum - 1;
   constexpr static unsigned kBaseQuantumLog2 =

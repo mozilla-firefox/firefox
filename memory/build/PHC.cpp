@@ -314,7 +314,8 @@ static Delay CheckProbability(int64_t aProb) {
   // Limit delays calculated from prefs to 0x80000000, this is the largest
   // power-of-two that fits in a Delay since it is a uint32_t.
   // The minimum is 2 that way not every allocation goes straight to PHC.
-  return RoundUpPow2(std::clamp(aProb, int64_t(2), int64_t(0x80000000)));
+  return std::bit_ceil(
+      Delay(std::clamp(aProb, int64_t(2), int64_t(0x80000000))));
 }
 
 // On MacOS, the first __thread/thread_local access calls malloc, which leads
