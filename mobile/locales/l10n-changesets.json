@@ -6,7 +6,7 @@
             "android-arm",
             "android-multilocale"
         ],
-        "revision": "3ab463cf7201b393f1728e3a53aa124ef9d15587"
+        "revision": "7d8199c5ea371ef40b09d369eff9b7fb728cec2a"
     },
     "an": {
         "pin": false,
@@ -15,7 +15,7 @@
             "android-arm",
             "android-multilocale"
         ],
-        "revision": "3ab463cf7201b393f1728e3a53aa124ef9d15587"
+        "revision": "7d8199c5ea371ef40b09d369eff9b7fb728cec2a"
     },
     "ar": {
         "pin": false,
@@ -24,7 +24,7 @@
             "android-arm",
             "android-multilocale"
         ],
-        "revision": "3ab463cf7201b393f1728e3a53aa124ef9d15587"
+        "revision": "7d8199c5ea371ef40b09d369eff9b7fb728cec2a"
     },
     "ast": {
         "pin": false,
@@ -33,7 +33,7 @@
             "android-arm",
             "android-multilocale"
         ],
-        "revision": "3ab463cf7201b393f1728e3a53aa124ef9d15587"
+        "revision": "7d8199c5ea371ef40b09d369eff9b7fb728cec2a"
     },
     "az": {
         "pin": false,
@@ -42,7 +42,7 @@
             "android-arm",
             "android-multilocale"
         ],
-        "revision": "3ab463cf7201b393f1728e3a53aa124ef9d15587"
+        "revision": "7d8199c5ea371ef40b09d369eff9b7fb728cec2a"
     },
     "be": {
         "pin": false,
@@ -51,7 +51,7 @@
             "android-arm",
             "android-multilocale"
         ],
-        "revision": "3ab463cf7201b393f1728e3a53aa124ef9d15587"
+        "revision": "7d8199c5ea371ef40b09d369eff9b7fb728cec2a"
     },
     "bg": {
         "pin": false,
@@ -60,7 +60,7 @@
             "android-arm",
             "android-multilocale"
         ],
-        "revision": "3ab463cf7201b393f1728e3a53aa124ef9d15587"
+        "revision": "7d8199c5ea371ef40b09d369eff9b7fb728cec2a"
     },
     "bn": {
         "pin": false,
@@ -69,7 +69,7 @@
             "android-arm",
             "android-multilocale"
         ],
-        "revision": "3ab463cf7201b393f1728e3a53aa124ef9d15587"
+        "revision": "7d8199c5ea371ef40b09d369eff9b7fb728cec2a"
     },
     "br": {
         "pin": false,
@@ -78,7 +78,7 @@
             "android-arm",
             "android-multilocale"
         ],
-        "revision": "3ab463cf7201b393f1728e3a53aa124ef9d15587"
+        "revision": "7d8199c5ea371ef40b09d369eff9b7fb728cec2a"
     },
     "bs": {
         "pin": false,
@@ -87,7 +87,7 @@
             "android-arm",
             "android-multilocale"
         ],
-        "revision": "3ab463cf7201b393f1728e3a53aa124ef9d15587"
+        "revision": "7d8199c5ea371ef40b09d369eff9b7fb728cec2a"
     },
     "ca": {
         "pin": false,
@@ -96,7 +96,7 @@
             "android-arm",
             "android-multilocale"
         ],
-        "revision": "3ab463cf7201b393f1728e3a53aa124ef9d15587"
+        "revision": "7d8199c5ea371ef40b09d369eff9b7fb728cec2a"
     },
     "cak": {
         "pin": false,
@@ -105,7 +105,7 @@
             "android-arm",
             "android-multilocale"
         ],
-        "revision": "3ab463cf7201b393f1728e3a53aa124ef9d15587"
+        "revision": "7d8199c5ea371ef40b09d369eff9b7fb728cec2a"
     },
     "cs": {
         "pin": false,
@@ -114,7 +114,7 @@
             "android-arm",
             "android-multilocale"
         ],
-        "revision": "3ab463cf7201b393f1728e3a53aa124ef9d15587"
+        "revision": "7d8199c5ea371ef40b09d369eff9b7fb728cec2a"
     },
     "cy": {
         "pin": false,
@@ -123,7 +123,7 @@
             "android-arm",
             "android-multilocale"
         ],
-        "revision": "3ab463cf7201b393f1728e3a53aa124ef9d15587"
+        "revision": "7d8199c5ea371ef40b09d369eff9b7fb728cec2a"
     },
     "da": {
         "pin": false,
@@ -132,7 +132,7 @@
             "android-arm",
             "android-multilocale"
         ],
-        "revision": "3ab463cf7201b393f1728e3a53aa124ef9d15587"
+        "revision": "7d8199c5ea371ef40b09d369eff9b7fb728cec2a"
     },
     "de": {
         "pin": false,
@@ -141,7 +141,7 @@
             "android-arm",
             "android-multilocale"
         ],
-        "revision": "3ab463cf7201b393f1728e3a53aa124ef9d15587"
+        "revision": "7d8199c5ea371ef40b09d369eff9b7fb728cec2a"
     },
     "dsb": {
         "pin": false,
@@ -150,7 +150,7 @@
             "android-arm",
             "android-multilocale"
         ],
-        "revision": "3ab463cf7201b393f1728e3a53aa124ef9d15587"
+        "revision": "7d8199c5ea371ef40b09d369eff9b7fb728cec2a"
     },
     "el": {
         "pin": false,
@@ -159,7 +159,7 @@
             "android-arm",
             "android-multilocale"
         ],
-        "revision": "3ab463cf7201b393f1728e3a53aa124ef9d15587"
+        "revision": "7d8199c5ea371ef40b09d369eff9b7fb728cec2a"
     },
     "en-CA": {
         "pin": false,
@@ -168,7 +168,7 @@
             "android-arm",
             "android-multilocale"
         ],
-        "revision": "3ab463cf7201b393f1728e3a53aa124ef9d15587"
+        "revision": "7d8199c5ea371ef40b09d369eff9b7fb728cec2a"
     },
     "en-GB": {
         "pin": false,
@@ -177,7 +177,7 @@
             "android-arm",
             "android-multilocale"
         ],
-        "revision": "3ab463cf7201b393f1728e3a53aa124ef9d15587"
+        "revision": "7d8199c5ea371ef40b09d369eff9b7fb728cec2a"
     },
     "eo": {
         "pin": false,
@@ -186,7 +186,7 @@
             "android-arm",
             "android-multilocale"
         ],
-        "revision": "3ab463cf7201b393f1728e3a53aa124ef9d15587"
+        "revision": "7d8199c5ea371ef40b09d369eff9b7fb728cec2a"
     },
     "es-AR": {
         "pin": false,
@@ -195,7 +195,7 @@
             "android-arm",
             "android-multilocale"
         ],
-        "revision": "3ab463cf7201b393f1728e3a53aa124ef9d15587"
+        "revision": "7d8199c5ea371ef40b09d369eff9b7fb728cec2a"
     },
     "es-CL": {
         "pin": false,
@@ -204,7 +204,7 @@
             "android-arm",
             "android-multilocale"
         ],
-        "revision": "3ab463cf7201b393f1728e3a53aa124ef9d15587"
+        "revision": "7d8199c5ea371ef40b09d369eff9b7fb728cec2a"
     },
     "es-ES": {
         "pin": false,
@@ -213,7 +213,7 @@
             "android-arm",
             "android-multilocale"
         ],
-        "revision": "3ab463cf7201b393f1728e3a53aa124ef9d15587"
+        "revision": "7d8199c5ea371ef40b09d369eff9b7fb728cec2a"
     },
     "es-MX": {
         "pin": false,
@@ -222,7 +222,7 @@
             "android-arm",
             "android-multilocale"
         ],
-        "revision": "3ab463cf7201b393f1728e3a53aa124ef9d15587"
+        "revision": "7d8199c5ea371ef40b09d369eff9b7fb728cec2a"
     },
     "et": {
         "pin": false,
@@ -231,7 +231,7 @@
             "android-arm",
             "android-multilocale"
         ],
-        "revision": "3ab463cf7201b393f1728e3a53aa124ef9d15587"
+        "revision": "7d8199c5ea371ef40b09d369eff9b7fb728cec2a"
     },
     "eu": {
         "pin": false,
@@ -240,7 +240,7 @@
             "android-arm",
             "android-multilocale"
         ],
-        "revision": "3ab463cf7201b393f1728e3a53aa124ef9d15587"
+        "revision": "7d8199c5ea371ef40b09d369eff9b7fb728cec2a"
     },
     "fa": {
         "pin": false,
@@ -249,7 +249,7 @@
             "android-arm",
             "android-multilocale"
         ],
-        "revision": "3ab463cf7201b393f1728e3a53aa124ef9d15587"
+        "revision": "7d8199c5ea371ef40b09d369eff9b7fb728cec2a"
     },
     "ff": {
         "pin": false,
@@ -258,7 +258,7 @@
             "android-arm",
             "android-multilocale"
         ],
-        "revision": "3ab463cf7201b393f1728e3a53aa124ef9d15587"
+        "revision": "7d8199c5ea371ef40b09d369eff9b7fb728cec2a"
     },
     "fi": {
         "pin": false,
@@ -267,7 +267,7 @@
             "android-arm",
             "android-multilocale"
         ],
-        "revision": "3ab463cf7201b393f1728e3a53aa124ef9d15587"
+        "revision": "7d8199c5ea371ef40b09d369eff9b7fb728cec2a"
     },
     "fr": {
         "pin": false,
@@ -276,7 +276,7 @@
             "android-arm",
             "android-multilocale"
         ],
-        "revision": "3ab463cf7201b393f1728e3a53aa124ef9d15587"
+        "revision": "7d8199c5ea371ef40b09d369eff9b7fb728cec2a"
     },
     "fy-NL": {
         "pin": false,
@@ -285,7 +285,7 @@
             "android-arm",
             "android-multilocale"
         ],
-        "revision": "3ab463cf7201b393f1728e3a53aa124ef9d15587"
+        "revision": "7d8199c5ea371ef40b09d369eff9b7fb728cec2a"
     },
     "ga-IE": {
         "pin": false,
@@ -294,7 +294,7 @@
             "android-arm",
             "android-multilocale"
         ],
-        "revision": "3ab463cf7201b393f1728e3a53aa124ef9d15587"
+        "revision": "7d8199c5ea371ef40b09d369eff9b7fb728cec2a"
     },
     "gd": {
         "pin": false,
@@ -303,7 +303,7 @@
             "android-arm",
             "android-multilocale"
         ],
-        "revision": "3ab463cf7201b393f1728e3a53aa124ef9d15587"
+        "revision": "7d8199c5ea371ef40b09d369eff9b7fb728cec2a"
     },
     "gl": {
         "pin": false,
@@ -312,7 +312,7 @@
             "android-arm",
             "android-multilocale"
         ],
-        "revision": "3ab463cf7201b393f1728e3a53aa124ef9d15587"
+        "revision": "7d8199c5ea371ef40b09d369eff9b7fb728cec2a"
     },
     "gn": {
         "pin": false,
@@ -321,7 +321,7 @@
             "android-arm",
             "android-multilocale"
         ],
-        "revision": "3ab463cf7201b393f1728e3a53aa124ef9d15587"
+        "revision": "7d8199c5ea371ef40b09d369eff9b7fb728cec2a"
     },
     "gu-IN": {
         "pin": false,
@@ -330,7 +330,7 @@
             "android-arm",
             "android-multilocale"
         ],
-        "revision": "3ab463cf7201b393f1728e3a53aa124ef9d15587"
+        "revision": "7d8199c5ea371ef40b09d369eff9b7fb728cec2a"
     },
     "he": {
         "pin": false,
@@ -339,7 +339,7 @@
             "android-arm",
             "android-multilocale"
         ],
-        "revision": "3ab463cf7201b393f1728e3a53aa124ef9d15587"
+        "revision": "7d8199c5ea371ef40b09d369eff9b7fb728cec2a"
     },
     "hi-IN": {
         "pin": false,
@@ -348,7 +348,7 @@
             "android-arm",
             "android-multilocale"
         ],
-        "revision": "3ab463cf7201b393f1728e3a53aa124ef9d15587"
+        "revision": "7d8199c5ea371ef40b09d369eff9b7fb728cec2a"
     },
     "hr": {
         "pin": false,
@@ -357,7 +357,7 @@
             "android-arm",
             "android-multilocale"
         ],
-        "revision": "3ab463cf7201b393f1728e3a53aa124ef9d15587"
+        "revision": "7d8199c5ea371ef40b09d369eff9b7fb728cec2a"
     },
     "hsb": {
         "pin": false,
@@ -366,7 +366,7 @@
             "android-arm",
             "android-multilocale"
         ],
-        "revision": "3ab463cf7201b393f1728e3a53aa124ef9d15587"
+        "revision": "7d8199c5ea371ef40b09d369eff9b7fb728cec2a"
     },
     "hu": {
         "pin": false,
@@ -375,7 +375,7 @@
             "android-arm",
             "android-multilocale"
         ],
-        "revision": "3ab463cf7201b393f1728e3a53aa124ef9d15587"
+        "revision": "7d8199c5ea371ef40b09d369eff9b7fb728cec2a"
     },
     "hy-AM": {
         "pin": false,
@@ -384,7 +384,7 @@
             "android-arm",
             "android-multilocale"
         ],
-        "revision": "3ab463cf7201b393f1728e3a53aa124ef9d15587"
+        "revision": "7d8199c5ea371ef40b09d369eff9b7fb728cec2a"
     },
     "ia": {
         "pin": false,
@@ -393,7 +393,7 @@
             "android-arm",
             "android-multilocale"
         ],
-        "revision": "3ab463cf7201b393f1728e3a53aa124ef9d15587"
+        "revision": "7d8199c5ea371ef40b09d369eff9b7fb728cec2a"
     },
     "id": {
         "pin": false,
@@ -402,7 +402,7 @@
             "android-arm",
             "android-multilocale"
         ],
-        "revision": "3ab463cf7201b393f1728e3a53aa124ef9d15587"
+        "revision": "7d8199c5ea371ef40b09d369eff9b7fb728cec2a"
     },
     "is": {
         "pin": false,
@@ -411,7 +411,7 @@
             "android-arm",
             "android-multilocale"
         ],
-        "revision": "3ab463cf7201b393f1728e3a53aa124ef9d15587"
+        "revision": "7d8199c5ea371ef40b09d369eff9b7fb728cec2a"
     },
     "it": {
         "pin": false,
@@ -420,7 +420,7 @@
             "android-arm",
             "android-multilocale"
         ],
-        "revision": "3ab463cf7201b393f1728e3a53aa124ef9d15587"
+        "revision": "7d8199c5ea371ef40b09d369eff9b7fb728cec2a"
     },
     "ja": {
         "pin": false,
@@ -429,7 +429,7 @@
             "android-arm",
             "android-multilocale"
         ],
-        "revision": "3ab463cf7201b393f1728e3a53aa124ef9d15587"
+        "revision": "7d8199c5ea371ef40b09d369eff9b7fb728cec2a"
     },
     "ka": {
         "pin": false,
@@ -438,7 +438,7 @@
             "android-arm",
             "android-multilocale"
         ],
-        "revision": "3ab463cf7201b393f1728e3a53aa124ef9d15587"
+        "revision": "7d8199c5ea371ef40b09d369eff9b7fb728cec2a"
     },
     "kab": {
         "pin": false,
@@ -447,7 +447,7 @@
             "android-arm",
             "android-multilocale"
         ],
-        "revision": "3ab463cf7201b393f1728e3a53aa124ef9d15587"
+        "revision": "7d8199c5ea371ef40b09d369eff9b7fb728cec2a"
     },
     "kk": {
         "pin": false,
@@ -456,7 +456,7 @@
             "android-arm",
             "android-multilocale"
         ],
-        "revision": "3ab463cf7201b393f1728e3a53aa124ef9d15587"
+        "revision": "7d8199c5ea371ef40b09d369eff9b7fb728cec2a"
     },
     "km": {
         "pin": false,
@@ -465,7 +465,7 @@
             "android-arm",
             "android-multilocale"
         ],
-        "revision": "3ab463cf7201b393f1728e3a53aa124ef9d15587"
+        "revision": "7d8199c5ea371ef40b09d369eff9b7fb728cec2a"
     },
     "kn": {
         "pin": false,
@@ -474,7 +474,7 @@
             "android-arm",
             "android-multilocale"
         ],
-        "revision": "3ab463cf7201b393f1728e3a53aa124ef9d15587"
+        "revision": "7d8199c5ea371ef40b09d369eff9b7fb728cec2a"
     },
     "ko": {
         "pin": false,
@@ -483,7 +483,7 @@
             "android-arm",
             "android-multilocale"
         ],
-        "revision": "3ab463cf7201b393f1728e3a53aa124ef9d15587"
+        "revision": "7d8199c5ea371ef40b09d369eff9b7fb728cec2a"
     },
     "lij": {
         "pin": false,
@@ -492,7 +492,7 @@
             "android-arm",
             "android-multilocale"
         ],
-        "revision": "3ab463cf7201b393f1728e3a53aa124ef9d15587"
+        "revision": "7d8199c5ea371ef40b09d369eff9b7fb728cec2a"
     },
     "lo": {
         "pin": false,
@@ -501,7 +501,7 @@
             "android-arm",
             "android-multilocale"
         ],
-        "revision": "3ab463cf7201b393f1728e3a53aa124ef9d15587"
+        "revision": "7d8199c5ea371ef40b09d369eff9b7fb728cec2a"
     },
     "lt": {
         "pin": false,
@@ -510,7 +510,7 @@
             "android-arm",
             "android-multilocale"
         ],
-        "revision": "3ab463cf7201b393f1728e3a53aa124ef9d15587"
+        "revision": "7d8199c5ea371ef40b09d369eff9b7fb728cec2a"
     },
     "ltg": {
         "pin": false,
@@ -519,7 +519,7 @@
             "android-arm",
             "android-multilocale"
         ],
-        "revision": "3ab463cf7201b393f1728e3a53aa124ef9d15587"
+        "revision": "7d8199c5ea371ef40b09d369eff9b7fb728cec2a"
     },
     "lv": {
         "pin": false,
@@ -528,7 +528,7 @@
             "android-arm",
             "android-multilocale"
         ],
-        "revision": "3ab463cf7201b393f1728e3a53aa124ef9d15587"
+        "revision": "7d8199c5ea371ef40b09d369eff9b7fb728cec2a"
     },
     "meh": {
         "pin": false,
@@ -537,7 +537,7 @@
             "android-arm",
             "android-multilocale"
         ],
-        "revision": "3ab463cf7201b393f1728e3a53aa124ef9d15587"
+        "revision": "7d8199c5ea371ef40b09d369eff9b7fb728cec2a"
     },
     "mix": {
         "pin": false,
@@ -546,7 +546,7 @@
             "android-arm",
             "android-multilocale"
         ],
-        "revision": "3ab463cf7201b393f1728e3a53aa124ef9d15587"
+        "revision": "7d8199c5ea371ef40b09d369eff9b7fb728cec2a"
     },
     "ml": {
         "pin": false,
@@ -555,7 +555,7 @@
             "android-arm",
             "android-multilocale"
         ],
-        "revision": "3ab463cf7201b393f1728e3a53aa124ef9d15587"
+        "revision": "7d8199c5ea371ef40b09d369eff9b7fb728cec2a"
     },
     "mr": {
         "pin": false,
@@ -564,7 +564,7 @@
             "android-arm",
             "android-multilocale"
         ],
-        "revision": "3ab463cf7201b393f1728e3a53aa124ef9d15587"
+        "revision": "7d8199c5ea371ef40b09d369eff9b7fb728cec2a"
     },
     "ms": {
         "pin": false,
@@ -573,7 +573,7 @@
             "android-arm",
             "android-multilocale"
         ],
-        "revision": "3ab463cf7201b393f1728e3a53aa124ef9d15587"
+        "revision": "7d8199c5ea371ef40b09d369eff9b7fb728cec2a"
     },
     "my": {
         "pin": false,
@@ -582,7 +582,7 @@
             "android-arm",
             "android-multilocale"
         ],
-        "revision": "3ab463cf7201b393f1728e3a53aa124ef9d15587"
+        "revision": "7d8199c5ea371ef40b09d369eff9b7fb728cec2a"
     },
     "nb-NO": {
         "pin": false,
@@ -591,7 +591,7 @@
             "android-arm",
             "android-multilocale"
         ],
-        "revision": "3ab463cf7201b393f1728e3a53aa124ef9d15587"
+        "revision": "7d8199c5ea371ef40b09d369eff9b7fb728cec2a"
     },
     "ne-NP": {
         "pin": false,
@@ -600,7 +600,7 @@
             "android-arm",
             "android-multilocale"
         ],
-        "revision": "3ab463cf7201b393f1728e3a53aa124ef9d15587"
+        "revision": "7d8199c5ea371ef40b09d369eff9b7fb728cec2a"
     },
     "nl": {
         "pin": false,
@@ -609,7 +609,7 @@
             "android-arm",
             "android-multilocale"
         ],
-        "revision": "3ab463cf7201b393f1728e3a53aa124ef9d15587"
+        "revision": "7d8199c5ea371ef40b09d369eff9b7fb728cec2a"
     },
     "nn-NO": {
         "pin": false,
@@ -618,7 +618,7 @@
             "android-arm",
             "android-multilocale"
         ],
-        "revision": "3ab463cf7201b393f1728e3a53aa124ef9d15587"
+        "revision": "7d8199c5ea371ef40b09d369eff9b7fb728cec2a"
     },
     "oc": {
         "pin": false,
@@ -627,7 +627,7 @@
             "android-arm",
             "android-multilocale"
         ],
-        "revision": "3ab463cf7201b393f1728e3a53aa124ef9d15587"
+        "revision": "7d8199c5ea371ef40b09d369eff9b7fb728cec2a"
     },
     "pa-IN": {
         "pin": false,
@@ -636,7 +636,7 @@
             "android-arm",
             "android-multilocale"
         ],
-        "revision": "3ab463cf7201b393f1728e3a53aa124ef9d15587"
+        "revision": "7d8199c5ea371ef40b09d369eff9b7fb728cec2a"
     },
     "pl": {
         "pin": false,
@@ -645,7 +645,7 @@
             "android-arm",
             "android-multilocale"
         ],
-        "revision": "3ab463cf7201b393f1728e3a53aa124ef9d15587"
+        "revision": "7d8199c5ea371ef40b09d369eff9b7fb728cec2a"
     },
     "pt-BR": {
         "pin": false,
@@ -654,7 +654,7 @@
             "android-arm",
             "android-multilocale"
         ],
-        "revision": "3ab463cf7201b393f1728e3a53aa124ef9d15587"
+        "revision": "7d8199c5ea371ef40b09d369eff9b7fb728cec2a"
     },
     "pt-PT": {
         "pin": false,
@@ -663,7 +663,7 @@
             "android-arm",
             "android-multilocale"
         ],
-        "revision": "3ab463cf7201b393f1728e3a53aa124ef9d15587"
+        "revision": "7d8199c5ea371ef40b09d369eff9b7fb728cec2a"
     },
     "rm": {
         "pin": false,
@@ -672,7 +672,7 @@
             "android-arm",
             "android-multilocale"
         ],
-        "revision": "3ab463cf7201b393f1728e3a53aa124ef9d15587"
+        "revision": "7d8199c5ea371ef40b09d369eff9b7fb728cec2a"
     },
     "ro": {
         "pin": false,
@@ -681,7 +681,7 @@
             "android-arm",
             "android-multilocale"
         ],
-        "revision": "3ab463cf7201b393f1728e3a53aa124ef9d15587"
+        "revision": "7d8199c5ea371ef40b09d369eff9b7fb728cec2a"
     },
     "ru": {
         "pin": false,
@@ -690,7 +690,7 @@
             "android-arm",
             "android-multilocale"
         ],
-        "revision": "3ab463cf7201b393f1728e3a53aa124ef9d15587"
+        "revision": "7d8199c5ea371ef40b09d369eff9b7fb728cec2a"
     },
     "sk": {
         "pin": false,
@@ -699,7 +699,7 @@
             "android-arm",
             "android-multilocale"
         ],
-        "revision": "3ab463cf7201b393f1728e3a53aa124ef9d15587"
+        "revision": "7d8199c5ea371ef40b09d369eff9b7fb728cec2a"
     },
     "sl": {
         "pin": false,
@@ -708,7 +708,7 @@
             "android-arm",
             "android-multilocale"
         ],
-        "revision": "3ab463cf7201b393f1728e3a53aa124ef9d15587"
+        "revision": "7d8199c5ea371ef40b09d369eff9b7fb728cec2a"
     },
     "son": {
         "pin": false,
@@ -717,7 +717,7 @@
             "android-arm",
             "android-multilocale"
         ],
-        "revision": "3ab463cf7201b393f1728e3a53aa124ef9d15587"
+        "revision": "7d8199c5ea371ef40b09d369eff9b7fb728cec2a"
     },
     "sq": {
         "pin": false,
@@ -726,7 +726,7 @@
             "android-arm",
             "android-multilocale"
         ],
-        "revision": "3ab463cf7201b393f1728e3a53aa124ef9d15587"
+        "revision": "7d8199c5ea371ef40b09d369eff9b7fb728cec2a"
     },
     "sr": {
         "pin": false,
@@ -735,7 +735,7 @@
             "android-arm",
             "android-multilocale"
         ],
-        "revision": "3ab463cf7201b393f1728e3a53aa124ef9d15587"
+        "revision": "7d8199c5ea371ef40b09d369eff9b7fb728cec2a"
     },
     "sv-SE": {
         "pin": false,
@@ -744,7 +744,7 @@
             "android-arm",
             "android-multilocale"
         ],
-        "revision": "3ab463cf7201b393f1728e3a53aa124ef9d15587"
+        "revision": "7d8199c5ea371ef40b09d369eff9b7fb728cec2a"
     },
     "ta": {
         "pin": false,
@@ -753,7 +753,7 @@
             "android-arm",
             "android-multilocale"
         ],
-        "revision": "3ab463cf7201b393f1728e3a53aa124ef9d15587"
+        "revision": "7d8199c5ea371ef40b09d369eff9b7fb728cec2a"
     },
     "te": {
         "pin": false,
@@ -762,7 +762,7 @@
             "android-arm",
             "android-multilocale"
         ],
-        "revision": "3ab463cf7201b393f1728e3a53aa124ef9d15587"
+        "revision": "7d8199c5ea371ef40b09d369eff9b7fb728cec2a"
     },
     "th": {
         "pin": false,
@@ -771,7 +771,7 @@
             "android-arm",
             "android-multilocale"
         ],
-        "revision": "3ab463cf7201b393f1728e3a53aa124ef9d15587"
+        "revision": "7d8199c5ea371ef40b09d369eff9b7fb728cec2a"
     },
     "tl": {
         "pin": false,
@@ -780,7 +780,7 @@
             "android-arm",
             "android-multilocale"
         ],
-        "revision": "3ab463cf7201b393f1728e3a53aa124ef9d15587"
+        "revision": "7d8199c5ea371ef40b09d369eff9b7fb728cec2a"
     },
     "tr": {
         "pin": false,
@@ -789,7 +789,7 @@
             "android-arm",
             "android-multilocale"
         ],
-        "revision": "3ab463cf7201b393f1728e3a53aa124ef9d15587"
+        "revision": "7d8199c5ea371ef40b09d369eff9b7fb728cec2a"
     },
     "trs": {
         "pin": false,
@@ -798,7 +798,7 @@
             "android-arm",
             "android-multilocale"
         ],
-        "revision": "3ab463cf7201b393f1728e3a53aa124ef9d15587"
+        "revision": "7d8199c5ea371ef40b09d369eff9b7fb728cec2a"
     },
     "uk": {
         "pin": false,
@@ -807,7 +807,7 @@
             "android-arm",
             "android-multilocale"
         ],
-        "revision": "3ab463cf7201b393f1728e3a53aa124ef9d15587"
+        "revision": "7d8199c5ea371ef40b09d369eff9b7fb728cec2a"
     },
     "ur": {
         "pin": false,
@@ -816,7 +816,7 @@
             "android-arm",
             "android-multilocale"
         ],
-        "revision": "3ab463cf7201b393f1728e3a53aa124ef9d15587"
+        "revision": "7d8199c5ea371ef40b09d369eff9b7fb728cec2a"
     },
     "uz": {
         "pin": false,
@@ -825,7 +825,7 @@
             "android-arm",
             "android-multilocale"
         ],
-        "revision": "3ab463cf7201b393f1728e3a53aa124ef9d15587"
+        "revision": "7d8199c5ea371ef40b09d369eff9b7fb728cec2a"
     },
     "vi": {
         "pin": false,
@@ -834,7 +834,7 @@
             "android-arm",
             "android-multilocale"
         ],
-        "revision": "3ab463cf7201b393f1728e3a53aa124ef9d15587"
+        "revision": "7d8199c5ea371ef40b09d369eff9b7fb728cec2a"
     },
     "wo": {
         "pin": false,
@@ -843,7 +843,7 @@
             "android-arm",
             "android-multilocale"
         ],
-        "revision": "3ab463cf7201b393f1728e3a53aa124ef9d15587"
+        "revision": "7d8199c5ea371ef40b09d369eff9b7fb728cec2a"
     },
     "xh": {
         "pin": false,
@@ -852,7 +852,7 @@
             "android-arm",
             "android-multilocale"
         ],
-        "revision": "3ab463cf7201b393f1728e3a53aa124ef9d15587"
+        "revision": "7d8199c5ea371ef40b09d369eff9b7fb728cec2a"
     },
     "zam": {
         "pin": false,
@@ -861,7 +861,7 @@
             "android-arm",
             "android-multilocale"
         ],
-        "revision": "3ab463cf7201b393f1728e3a53aa124ef9d15587"
+        "revision": "7d8199c5ea371ef40b09d369eff9b7fb728cec2a"
     },
     "zh-CN": {
         "pin": false,
@@ -870,7 +870,7 @@
             "android-arm",
             "android-multilocale"
         ],
-        "revision": "3ab463cf7201b393f1728e3a53aa124ef9d15587"
+        "revision": "7d8199c5ea371ef40b09d369eff9b7fb728cec2a"
     },
     "zh-TW": {
         "pin": false,
@@ -879,6 +879,6 @@
             "android-arm",
             "android-multilocale"
         ],
-        "revision": "3ab463cf7201b393f1728e3a53aa124ef9d15587"
+        "revision": "7d8199c5ea371ef40b09d369eff9b7fb728cec2a"
     }
 }
