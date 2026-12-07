@@ -159,6 +159,100 @@ bool StronglyUniqueNameSet::add(mozilla::Span<const char> name,
   return data_.add(p, std::move(canonicalized));
 }
 
+static bool IsAsciiUpper(char c) { return 'A' <= c && c <= 'Z'; }
+static char ToAsciiUpper(char c) { return 'a' <= c && c <= 'z' ? c - 32 : c; }
+static char ToAsciiLower(char c) { return IsAsciiUpper(c) ? c + 32 : c; }
+
+// Convert a single component label to a JS string using either the
+// JS-API `PascalCase` or `CamelCase` algorithms.
+JSAtom* wasm::ComponentLabelToJS(JSContext* cx, mozilla::Span<const char> label,
+                                 ComponentJSCase jsCase) {
+  MOZ_ASSERT(NameIsProbablyValid(label));
+
+  Vector<Latin1Char, 32> result(cx);
+  if (!result.reserve(label.size())) {
+    return nullptr;
+  }
+
+  // A label is a series of hyphen-separated fragments. Every fragment is
+  // either all lowercase or an all-uppercase acronym. Numbers are allowed,
+  // and an all-number fragment is technically ambiguous from the grammar but
+  // cases identically no matter which way it's parsed.
+  //
+  // Lowercase(fragment) takes a fragment and lowercases every character.
+  // Capitalize(fragment) takes a fragment and uppercases the first character.
+  //
+  // CamelCase(fragments) is Lowercase(fragments[0]) + Capitalize(fragments[...])
+  // PascalCase(fragments) is Capitalize(fragments[...])
+  bool firstFragment = true;
+  bool fragmentStart = true;
+  for (char c : label) {
+    if (c == '-') {
+      firstFragment = false;
+      fragmentStart = true;
+      continue;
+    }
+    if (firstFragment && jsCase == ComponentJSCase::Camel) {
+      // The first fragment in CamelCase is fully lowercased.
+      c = ToAsciiLower(c);
+    } else if (fragmentStart) {
+      // All other fragments are capitalized by uppercasing the first
+      // character in the fragment.
+      c = ToAsciiUpper(c);
+    }
+    fragmentStart = false;
+    result.infallibleAppend(Latin1Char(c));
+  }
+
+  return AtomizeChars(cx, result.begin(), result.length());
+}
+
+// The JS-API's `LabelOf`. Extract the representative label from a name for use
+// in import/exports.
+//
+// |------------------------------------------------------------------|
+// | Kind        | Name                             | LabelOf         |
+// |------------------------------------------------------------------|
+// | Plain       | query-selector                   | query-selector  |
+// | Property    | [get]inner-HTML                  | inner-HTML      |
+// | Constructor | [constructor]element             | element         |
+// | Member      | [method][set]element.inner-HTML  | inner-HTML      |
+// |------------------------------------------------------------------|
+static mozilla::Span<const char> ComponentLabelOf(const ComponentName& name) {
+  mozilla::Span<const char> label = name.name.utf8Bytes();
+
+  // Skip all the '[xyz]' attributes.
+  while (label[0] == '[') {
+    size_t end = 0;
+    while (label[end] != ']') {
+      end++;
+    }
+    label = label.From(end + 1);
+  }
+
+  // If this is a method or static, skip the 'resource.' to get to the member
+  // name.
+  if (name.attributes.contains(ComponentNameAttribute::Method) ||
+      name.attributes.contains(ComponentNameAttribute::Static)) {
+    size_t dot = 0;
+    while (label[dot] != '.') {
+      dot++;
+    }
+    label = label.From(dot + 1);
+  }
+
+  return label;
+}
+
+// The JS-API's `JSName`. Convert a component declaration name into a
+// representative JS string depending on the required context.
+JSAtom* wasm::ComponentJSName(JSContext* cx, const ComponentName& name,
+                              bool isType) {
+  return ComponentLabelToJS(
+      cx, ComponentLabelOf(name),
+      isType ? ComponentJSCase::Pascal : ComponentJSCase::Camel);
+}
+
 bool ComponentInlineExports::addExport(CacheableName&& name,
                                        ComponentSortIndex exported) {
   auto p = exports_.lookupForAdd(name.utf8Bytes());
@@ -1552,7 +1646,17 @@ bool ComponentInstance::instantiateInlineExports(
   return PreventExtensions(cx, exportsObj);
 }
 
-bool ComponentInstance::init(JSContext* cx) {
+bool ComponentInstance::init(JSContext* cx, MutableHandleObject exportsObj) {
+  // TODO(wasm-cm): Support guest resources.
+  for (const ComponentExport& exp : component_->exports()) {
+    if (exp.externDesc().sort() == ComponentSort::Type &&
+        exp.externDesc().asType().isAnyResource()) {
+      JS_ReportErrorNumberASCII(cx, GetErrorMessage, nullptr,
+                                JSMSG_WASM_COMPONENT_RESOURCE_EXPORT);
+      return false;
+    }
+  }
+
   // We have to instantiate all core instances regardless of whether they are
   // even reachable by the component's exports, because they can have start
   // functions that can trap. (There are probably other reasons too.) This means
@@ -1577,7 +1681,67 @@ bool ComponentInstance::init(JSContext* cx) {
     }
   }
 
-  return true;
+  return createExportsObject(cx, exportsObj);
+}
+
+bool ComponentInstance::createExportsObject(
+    JSContext* cx, MutableHandleObject exportsObj) const {
+  using Attr = ComponentNameAttribute;
+
+  exportsObj.set(NewPlainObjectWithProto(cx, nullptr));
+  if (!exportsObj) {
+    return false;
+  }
+
+  for (const ComponentExport& exp : component_->exports()) {
+    ComponentNameAttributes attrs = exp.name().attributes;
+    if (attrs.contains(Attr::Constructor) || attrs.contains(Attr::Method) ||
+        attrs.contains(Attr::Static)) {
+      // TODO(wasm-cm): These belong on guest resource classes.
+      continue;
+    }
+    if (attrs.contains(Attr::Get) || attrs.contains(Attr::Set)) {
+      JS_ReportErrorASCII(cx, "accessor exports are not supported yet");
+      return false;
+    }
+
+    RootedValue value(cx);
+    switch (exp.externDesc().sort()) {
+      case ComponentSort::CoreModule: {
+        RootedObject proto(
+            cx, GlobalObject::getOrCreatePrototype(cx, JSProto_WasmModule));
+        if (!proto) {
+          return false;
+        }
+        SharedModule module =
+            component_->getCoreModule(exp.externDesc().asCoreModule());
+        JSObject* moduleObj = WasmModuleObject::create(cx, *module, proto);
+        if (!moduleObj) {
+          return false;
+        }
+        value.setObject(*moduleObj);
+      } break;
+      case ComponentSort::Type:
+        MOZ_ASSERT(!exp.externDesc().asType().isAnyResource());
+        continue;
+      case ComponentSort::Func:
+        // TODO(wasm-cm): Lift the function.
+        continue;
+      default:
+        MOZ_CRASH("unexpected export sort");
+    }
+
+    JSAtom* key = ComponentJSName(cx, exp.name(), /*isType=*/false);
+    if (!key) {
+      return false;
+    }
+    RootedId keyId(cx, AtomToId(key));
+    if (!DefineDataProperty(cx, exportsObj, keyId, value, JSPROP_ENUMERATE)) {
+      return false;
+    }
+  }
+
+  return SetIntegrityLevel(cx, exportsObj, IntegrityLevel::Frozen);
 }
 
 static const char* ComponentSortKeyword(ComponentSort sort) {
