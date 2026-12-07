@@ -991,7 +991,6 @@ skip-if = [
 ]
 
 ["test_http2-proxy.js"]
-run-sequentially = ["true"] # one http2 node proxy is used for all tests, this test is using global session counter
 skip-if = [
   "os == 'android' && os_version == '14' && arch == 'x86_64'",
 ]

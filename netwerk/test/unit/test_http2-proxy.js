@@ -202,9 +202,6 @@ class http2ProxyCode {
     }
     proxy.proxy_session_count = 0;
     proxy.sessionToOriginServersCount = 0;
-    proxy.on("session", () => {
-      ++proxy.proxy_session_count;
-    });
 
     // We need to track active connections so we can forcefully close keep-alive
     // connections when shutting down the proxy.
@@ -224,6 +221,13 @@ class http2ProxyCode {
     };
 
     proxy.on("stream", (stream, headers) => {
+      // Only count sessions that carry a request: when Happy Eyeballs races
+      // ::1 and 127.0.0.1, the losing connection also completes its TLS
+      // handshake, which opens a session that is never used.
+      if (!stream.session.counted) {
+        stream.session.counted = true;
+        ++proxy.proxy_session_count;
+      }
       if (headers[":method"] !== "CONNECT") {
         // Only accept CONNECT requests
         stream.respond({ ":status": 405 });
