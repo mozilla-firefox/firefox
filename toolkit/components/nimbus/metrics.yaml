@@ -41,6 +41,7 @@ nimbus_targeting_environment:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2069104
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2074891
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2030810
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2091094
     data_reviews: &targeting_context_data_reviews
       - https://bugzilla.mozilla.org/show_bug.cgi?id=1928107
       - https://bugzilla.mozilla.org/show_bug.cgi?id=1937207
@@ -60,6 +61,7 @@ nimbus_targeting_environment:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2069104
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2074891
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2030810
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2091094
     notification_emails: &targeting_context_notification_emails
       - beth@mozilla.com
       - project-nimbus@mozilla.com
@@ -162,6 +164,8 @@ nimbus_targeting_environment:
       - "launchOnLoginEnabled"
       - "locale"
       - "memoryMB"
+      - "newtabAddonVersion"
+      - "newtabSettings"
       - "os"
       - "previousSessionEnd"
       - "primaryResolution"
@@ -169,6 +173,7 @@ nimbus_targeting_environment:
       - "profileGroupProfileCount"
       - "profileLastUse"
       - "region"
+      - "searchEngines"
       - "totalBookmarksCount"
       - "userMonthlyActivity"
       - "userPrefersReducedMotion"
@@ -705,6 +710,37 @@ nimbus_targeting_context:
     type: quantity
     unit: MiB
 
+  newtab_addon_version:
+    bugs: *targeting_context_bugs
+    data_reviews: *targeting_context_data_reviews
+    expires: *targeting_context_expiry
+    notification_emails: *targeting_context_notification_emails
+    send_in_pings: *targeting_context_pings
+    description: The version of the built-in New Tab add-on.
+    data_sensitivity:
+      - technical
+    type: string
+
+  newtab_settings:
+    bugs: *targeting_context_bugs
+    data_reviews: *targeting_context_data_reviews
+    expires: *targeting_context_expiry
+    notification_emails: *targeting_context_notification_emails
+    send_in_pings: *targeting_context_pings
+    description: Information about the user's new tab page settings.
+    data_sensitivity:
+      - interaction
+    type: object
+    structure:
+      type: object
+      properties:
+        isCustomUrl:
+          type: boolean
+        isDefault:
+          type: boolean
+        isWebExt:
+          type: boolean
+
   os:
     bugs: *targeting_context_bugs
     data_reviews: *targeting_context_data_reviews
@@ -812,6 +848,22 @@ nimbus_targeting_context:
     data_sensitivity:
       - technical
     type: string
+
+  search_engines:
+    bugs: *targeting_context_bugs
+    data_reviews: *targeting_context_data_reviews
+    expires: *targeting_context_expiry
+    notification_emails: *targeting_context_notification_emails
+    send_in_pings: *targeting_context_pings
+    description: Information about the user's search engines.
+    data_sensitivity:
+      - interaction
+    type: object
+    structure:
+      type: object
+      properties:
+        current:
+          type: string
 
   total_bookmarks_count:
     bugs: *targeting_context_bugs

@@ -2,6 +2,14 @@
  * http://creativecommons.org/publicdomain/zero/1.0/
  */
 
+const { ASRouterTargeting } = ChromeUtils.importESModule(
+  "resource:///modules/asrouter/ASRouterTargeting.sys.mjs"
+);
+
+const { SearchService } = ChromeUtils.importESModule(
+  "moz-src:///toolkit/components/search/SearchService.sys.mjs"
+);
+
 const { NewTabUtils } = ChromeUtils.importESModule(
   "resource://gre/modules/NewTabUtils.sys.mjs"
 );
@@ -48,6 +56,10 @@ async function setupTest({ ...args } = {}) {
   });
 
   Services.locale = mockLocaleService;
+
+  ctx.sandbox
+    .stub(ASRouterTargeting.Environment, "newtabAddonVersion")
+    .get(() => "148.0.0");
 
   return {
     ...ctx,
@@ -168,6 +180,90 @@ add_task(async function testAttributeTransforms() {
   }
 });
 
+add_task(async function testNewtabAddonVersion() {
+  const { cleanup } = await setupTest();
+
+  await GleanPings.nimbusTargetingContext.testSubmission(() => {
+    assertRecordingFailures();
+    Assert.equal(
+      Glean.nimbusTargetingContext.newtabAddonVersion.testGetValue(),
+      "148.0.0"
+    );
+  }, recordTargetingContextAndSubmit);
+
+  await cleanup();
+});
+
+add_task(async function testNewtabSettings() {
+  const { cleanup, sandbox } = await setupTest();
+
+  sandbox.stub(ASRouterTargeting.Environment, "newtabSettings").get(() => ({
+    isWebExt: false,
+    isCustomUrl: false,
+    isDefault: true,
+    url: "about:newtab",
+    host: "newtab",
+  }));
+
+  await GleanPings.nimbusTargetingContext.testSubmission(() => {
+    assertRecordingFailures();
+    Assert.deepEqual(
+      Glean.nimbusTargetingContext.newtabSettings.testGetValue(),
+      { isCustomUrl: false, isDefault: true, isWebExt: false },
+      "url and host are not recorded"
+    );
+  }, recordTargetingContextAndSubmit);
+
+  await cleanup();
+});
+
+add_task(async function testSearchEngines() {
+  const { cleanup, sandbox } = await setupTest();
+
+  sandbox.stub(SearchService, "isInitialized").get(() => true);
+  sandbox.stub(ASRouterTargeting.Environment, "searchEngines").get(() => ({
+    installed: ["google", "bing"],
+    current: "google",
+  }));
+
+  await GleanPings.nimbusTargetingContext.testSubmission(() => {
+    assertRecordingFailures();
+    Assert.deepEqual(
+      Glean.nimbusTargetingContext.searchEngines.testGetValue(),
+      { current: "google" },
+      "the installed engines are not recorded"
+    );
+  }, recordTargetingContextAndSubmit);
+
+  await cleanup();
+});
+
+add_task(async function testSearchEnginesSkippedUntilSearchIsInitialized() {
+  const { cleanup, sandbox } = await setupTest();
+
+  sandbox.stub(SearchService, "isInitialized").get(() => false);
+  const getSearchEngines = sandbox.stub().returns({ current: "google" });
+  sandbox
+    .stub(ASRouterTargeting.Environment, "searchEngines")
+    .get(getSearchEngines);
+
+  await GleanPings.nimbusTargetingContext.testSubmission(() => {
+    assertRecordingFailures();
+    Assert.equal(
+      getSearchEngines.callCount,
+      0,
+      "searchEngines is not read before search is initialized"
+    );
+    Assert.strictEqual(
+      Glean.nimbusTargetingContext.searchEngines.testGetValue(),
+      null,
+      "searchEngines is not recorded"
+    );
+  }, recordTargetingContextAndSubmit);
+
+  await cleanup();
+});
+
 add_task(async function testForgetButtonAreaType() {
   const { cleanup, manager, sandbox } = await setupTest();
 
@@ -226,6 +322,11 @@ add_task(async function testNimbusTargetingContextAllKeysPresent() {
   sandbox
     .stub(NewTabUtils.activityStreamProvider, "getUserMonthlyActivity")
     .returns(Promise.resolve([[1, "1960-01-01"]]));
+
+  sandbox.stub(SearchService, "isInitialized").get(() => true);
+  sandbox
+    .stub(ASRouterTargeting.Environment, "searchEngines")
+    .get(() => ({ installed: [], current: "" }));
 
   await GleanPings.nimbusTargetingContext.testSubmission(() => {
     assertRecordingFailures();

@@ -11,6 +11,7 @@ const lazy = XPCOMUtils.declareLazy({
   ClientID: "resource://gre/modules/ClientID.sys.mjs",
   ExperimentAPI: "resource://nimbus/ExperimentAPI.sys.mjs",
   NimbusFeatures: "resource://nimbus/ExperimentAPI.sys.mjs",
+  SearchService: "moz-src:///toolkit/components/search/SearchService.sys.mjs",
   TargetingContext: "resource://messaging-system/targeting/Targeting.sys.mjs",
 });
 
@@ -157,6 +158,8 @@ export const ATTRIBUTE_TRANSFORMS = Object.freeze({
   launchOnLoginEnabled: typeAssertions.boolean,
   locale: typeAssertions.string,
   memoryMB: typeAssertions.quantity,
+  newtabAddonVersion: typeAssertions.string,
+  newtabSettings: pick("isCustomUrl", "isDefault", "isWebExt"),
   os: pick(
     "isLinux",
     "isMac",
@@ -170,6 +173,7 @@ export const ATTRIBUTE_TRANSFORMS = Object.freeze({
   profileGroupProfileCount: typeAssertions.quantity,
   profileLastUse: typeAssertions.quantity,
   region: typeAssertions.string,
+  searchEngines: pick("current"),
   totalBookmarksCount: typeAssertions.quantity,
   userMonthlyActivity: userMonthlyActivity =>
     userMonthlyActivity.map(([numberOfURLsVisited, date]) => ({
@@ -388,6 +392,12 @@ async function recordTargetingContextAttributes() {
   for (const [attr, transform] of Object.entries(ATTRIBUTE_TRANSFORMS)) {
     const metric = normalizeAttributeName(attr);
     try {
+      // Reading searchEngines starts the search service, so skip it until the
+      // service is already running.
+      if (attr === "searchEngines" && !lazy.SearchService.isInitialized) {
+        continue;
+      }
+
       const value = await transform(await context[attr]);
 
       if (
