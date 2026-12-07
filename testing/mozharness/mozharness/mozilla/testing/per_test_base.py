@@ -414,6 +414,9 @@ class SingleTestMixin:
         mozinfo.update({"condprof": self.config.get("conditioned_profile", False)})
 
         mozinfo.update({"verify": True})
+        # Each test runs in a new browser without the tests of its manifest,
+        # as in standalone jobs.
+        mozinfo.update({"standalone": True})
         self.info("Per-test run using mozinfo: %s" % str(mozinfo.info))
 
         # determine which files were changed on this push
