@@ -20,11 +20,6 @@
             "type": "object",
             "properties": {},
             "additionalProperties": { "type": "any" }
-          },
-          {
-            "name": "waitForContentClassifier",
-            "type": "boolean",
-            "optional": true
           }
         ]
       },
