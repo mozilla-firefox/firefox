@@ -2704,7 +2704,6 @@ class AbstractFetchDownloadServiceTest {
             assertEquals(2, seconds)
         }
 
-    @OptIn(ExperimentalCoroutinesApi::class) // currentTime
     @Test
     fun `is a notification under the time limit for updates`() =
         runTest(testDispatcher) {

@@ -341,7 +341,6 @@ class ListenMediaSessionServiceTest {
     private fun startService(): ListenMediaSessionService =
         Robolectric.buildService(ListenMediaSessionService::class.java).create().also { services.add(it) }.get()
 
-    @OptIn(UnstableApi::class)
     private fun startSession(): MediaSession = checkNotNull(startService().onGetSession(mock()))
 
     /**

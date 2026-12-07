@@ -11,7 +11,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.platform.InterceptPlatformTextInput
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.hasSetTextAction
@@ -42,7 +41,6 @@ class TopSearchBarTest {
     private lateinit var scope: CoroutineScope
     private var inputSessionRequested = false
 
-    @OptIn(ExperimentalComposeUiApi::class)
     private fun setContent(initiallyExpanded: Boolean) {
         expanded = initiallyExpanded
         composeTestRule.setContent {

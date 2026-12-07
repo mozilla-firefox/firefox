@@ -724,7 +724,6 @@ class AutoSaveTest {
         testDispatcher.scheduler.runCurrent()
     }
 
-    @OptIn(ExperimentalCoroutinesApi::class)
     private fun runCurrent() {
         testDispatcher.scheduler.runCurrent()
     }

@@ -5637,7 +5637,6 @@ class GeckoEngineSessionTest {
         verify(sessionPictureInPicture, never()).setKeepActive(anyBoolean())
     }
 
-    @OptIn(ExperimentalGeckoViewApi::class)
     @Test
     fun `picture-in-picture session inherits the private mode and contextual identity of its source`() {
         mockSessionPictureInPicture()

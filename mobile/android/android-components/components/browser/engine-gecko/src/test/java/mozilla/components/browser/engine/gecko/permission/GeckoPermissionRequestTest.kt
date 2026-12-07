@@ -7,7 +7,6 @@ package mozilla.components.browser.engine.gecko.permission
 import android.Manifest
 import android.os.Build
 import androidx.annotation.OptIn
-import mozilla.components.ExperimentalAndroidComponentsApi
 import mozilla.components.concept.engine.permission.Permission
 import mozilla.components.support.test.mock
 import mozilla.components.test.ReflectionUtils
@@ -327,10 +326,7 @@ class GeckoPermissionRequestTest {
         verify(callback2).grant()
     }
 
-    @OptIn(
-        ExperimentalGeckoViewApi::class,
-        ExperimentalAndroidComponentsApi::class,
-    )
+    @OptIn(ExperimentalGeckoViewApi::class)
     @Test
     fun `notifyShown forwards to underlying GeckoView ContentPermission`() {
         val uri = "https://mozilla.org"

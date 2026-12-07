@@ -4879,7 +4879,6 @@ class GeckoEngineTest {
                 geckoPreferenceAccessor = geckoPreferenceAccessor,
             )
 
-        @kotlin.OptIn(ExperimentalAndroidComponentsApi::class)
         engine.registerPrefForObservation(
             anyString(),
             onSuccess = { onSuccessCalled = true },
@@ -4913,7 +4912,6 @@ class GeckoEngineTest {
                 geckoPreferenceAccessor = geckoPreferenceAccessor,
             )
 
-        @kotlin.OptIn(ExperimentalAndroidComponentsApi::class)
         engine.registerPrefsForObservation(
             anyList<String>(),
             onSuccess = { onSuccessCalled = true },
@@ -4946,7 +4944,6 @@ class GeckoEngineTest {
                 geckoPreferenceAccessor = geckoPreferenceAccessor,
             )
 
-        @kotlin.OptIn(ExperimentalAndroidComponentsApi::class)
         engine.registerPrefForObservation(
             anyString(),
             onSuccess = { onSuccessCalled = true },
@@ -4979,7 +4976,6 @@ class GeckoEngineTest {
                 geckoPreferenceAccessor = geckoPreferenceAccessor,
             )
 
-        @kotlin.OptIn(ExperimentalAndroidComponentsApi::class)
         engine.registerPrefsForObservation(
             anyList<String>(),
             onSuccess = { onSuccessCalled = true },
@@ -5013,7 +5009,6 @@ class GeckoEngineTest {
                 geckoPreferenceAccessor = geckoPreferenceAccessor,
             )
 
-        @kotlin.OptIn(ExperimentalAndroidComponentsApi::class)
         engine.unregisterPrefForObservation(
             anyString(),
             onSuccess = { onSuccessCalled = true },
@@ -5047,7 +5042,6 @@ class GeckoEngineTest {
                 geckoPreferenceAccessor = geckoPreferenceAccessor,
             )
 
-        @kotlin.OptIn(ExperimentalAndroidComponentsApi::class)
         engine.unregisterPrefsForObservation(
             anyList<String>(),
             onSuccess = { onSuccessCalled = true },
@@ -5080,7 +5074,6 @@ class GeckoEngineTest {
                 geckoPreferenceAccessor = geckoPreferenceAccessor,
             )
 
-        @kotlin.OptIn(ExperimentalAndroidComponentsApi::class)
         engine.unregisterPrefForObservation(
             anyString(),
             onSuccess = { onSuccessCalled = true },
@@ -5113,7 +5106,6 @@ class GeckoEngineTest {
                 geckoPreferenceAccessor = geckoPreferenceAccessor,
             )
 
-        @kotlin.OptIn(ExperimentalAndroidComponentsApi::class)
         engine.unregisterPrefsForObservation(
             anyList<String>(),
             onSuccess = { onSuccessCalled = true },
