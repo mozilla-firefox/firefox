@@ -262,6 +262,16 @@
           "Assigned type should not change during initial lifecycle"
         );
 
+        const assertBorderWidth = mozPromo =>
+          isnot(
+            getComputedStyle(mozPromo.shadowRoot.querySelector(".container"))
+              .borderTopWidth,
+            "0px",
+            `The ${mozPromo.type} promo should have a border`
+          );
+        assertBorderWidth(defaultMozPromo);
+        assertBorderWidth(vibrantMozPromo);
+
         let defaultStyles = window.getComputedStyle(defaultMozPromo);
         let vibrantStyles = window.getComputedStyle(vibrantMozPromo);
 
@@ -306,6 +316,8 @@
           defaultBackgroundColor,
           "The vibrant promo was switched to the default type, the background color should be updated"
         );
+        assertBorderWidth(defaultMozPromo);
+        assertBorderWidth(vibrantMozPromo);
       });
 
       add_task(async function test_image_alignment() {

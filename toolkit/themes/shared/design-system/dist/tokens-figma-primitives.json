@@ -240,7 +240,6 @@
   "page-nav/heading/logo/size": "{Primitives$icon/size/large}",
   "page-nav/margin/block/start": "{Primitives$page/space/block/start}",
   "page-nav/margin/inline/start": 40,
-  "promo/border/color/vibrant": "{Colors$color/violet/30}",
   "promo/border/width": "{Primitives$border/width}",
   "promo/border/radius": "{Primitives$border/radius/medium}",
   "promo/image/size": "{Primitives$size/image/xlarge}",

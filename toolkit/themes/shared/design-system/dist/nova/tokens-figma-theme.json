@@ -724,11 +724,6 @@
     "dark": "{Colors$color/violet-desaturated/70}",
     "forcedColors": "{HCM Theme$Canvas}"
   },
-  "promo/border/color/vibrant": {
-    "light": "{Theme$promo/border/color}",
-    "dark": "{Theme$promo/border/color}",
-    "forcedColors": "{Theme$promo/border/color}"
-  },
   "promo/border/color": {
     "light": "color-mix(in lch, currentColor 12%, transparent)",
     "dark": "color-mix(in lch, currentColor 12%, transparent)",

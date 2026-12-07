@@ -1342,7 +1342,6 @@ export const tokensTable = {
       },
       name: "--promo-border-color",
     },
-    { value: "var(--color-violet-30)", name: "--promo-border-color-vibrant" },
     {
       value: "var(--border-color-interactive)",
       name: "--segmented-control-border-color",
@@ -5361,7 +5360,6 @@ export const variableLookupTable = {
     default: "color-mix(in lch, currentColor 8%, transparent)",
     prefersContrast: "var(--border-color)",
   },
-  "promo-border-color-vibrant": "var(--color-violet-30)",
   "promo-border-width": "var(--border-width)",
   "promo-border-radius": "var(--border-radius-medium)",
   "promo-heading-text-color": "var(--promo-message-text-color)",

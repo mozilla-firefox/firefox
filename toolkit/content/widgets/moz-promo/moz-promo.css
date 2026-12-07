@@ -30,7 +30,6 @@
   --promo-heading-text-color: var(--promo-heading-text-color-vibrant);
   @media not (prefers-contrast) {
     --promo-background-color: var(--promo-background-color-vibrant);
-    --promo-border-color: var(--promo-border-color-vibrant);
   }
 }
 

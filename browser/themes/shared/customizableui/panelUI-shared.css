@@ -756,7 +756,7 @@ toolbarbutton[constrain-size="true"][cui-areatype="panel"] > .toolbarbutton-badg
       --panel-banner-item-active-bgcolor: color-mix(in srgb, var(--panel-banner-item-background-color) 70%, currentColor);
       align-items: center;
       gap: var(--space-small);
-      border: var(--promo-border-width) solid var(--promo-border-color-vibrant);
+      border: var(--promo-border-width) solid var(--promo-border-color);
       border-radius: var(--promo-border-radius);
       padding-inline: var(--promo-padding);
       padding-block: var(--space-large);
