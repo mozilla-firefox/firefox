@@ -45,6 +45,7 @@ UNIFIED_SOURCES += [
     "RealTimeRequestSimulator.cpp",
     "RiceDeltaDecoder.cpp",
     "UrlClassifierTelemetryUtils.cpp",
+    "V5FullHashCache.cpp",
 ]
 
 # define conflicting LOG() macros
@@ -128,4 +129,5 @@ SOURCE_HEADERS += [
     "ProtocolParser.h",
     "RiceDeltaDecoder.h",
     "UrlClassifierTelemetryUtils.h",
+    "V5FullHashCache.h",
 ]
