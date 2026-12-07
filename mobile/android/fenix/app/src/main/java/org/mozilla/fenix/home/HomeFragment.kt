@@ -101,7 +101,6 @@ import org.mozilla.fenix.browser.browsingmode.BrowsingMode
 import org.mozilla.fenix.browser.tabstrip.TabStrip
 import org.mozilla.fenix.browser.tabstrip.TabStripColors
 import org.mozilla.fenix.browser.tabstrip.ext.handleTabStripLastTabClosed
-import org.mozilla.fenix.components.Components
 import org.mozilla.fenix.components.HomepageThumbnailIntegration
 import org.mozilla.fenix.components.LensFeature
 import org.mozilla.fenix.components.QrScanFenixFeature
@@ -109,7 +108,6 @@ import org.mozilla.fenix.components.VoiceSearchFeature
 import org.mozilla.fenix.components.accounts.FenixFxAEntryPoint
 import org.mozilla.fenix.components.appstate.AppAction
 import org.mozilla.fenix.components.appstate.AppAction.ContentRecommendationsAction
-import org.mozilla.fenix.components.appstate.AppAction.MessagingAction
 import org.mozilla.fenix.components.appstate.AppAction.ReviewPromptAction.CheckIfEligibleForReviewPrompt
 import org.mozilla.fenix.components.appstate.AppState
 import org.mozilla.fenix.components.components
@@ -1315,17 +1313,12 @@ class HomeFragment : Fragment(), UserInteractionHandler, OnLongPressedListener {
         // update it manually here.
         components.useCases.sessionUseCases.updateLastAccess()
 
-        evaluateMessagesForMicrosurvey(components)
-
         val appStore = components.appStore
         appStore.dispatch(AppAction.SportsWidgetAction.HomepageForegroundChanged(isInForeground = true))
         if (appStore.state.sportsWidgetState.isVisible) {
             appStore.dispatch(AppAction.SportsWidgetAction.FetchMatches)
         }
     }
-
-    private fun evaluateMessagesForMicrosurvey(components: Components) =
-        components.appStore.dispatch(MessagingAction.Evaluate(FenixMessageSurfaceId.MICROSURVEY))
 
     override fun onPause() {
         super.onPause()
