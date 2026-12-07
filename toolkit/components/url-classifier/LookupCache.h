@@ -6,6 +6,7 @@
 #define LookupCache_h_
 
 #include "Entries.h"
+#include "FullHashCache.h"
 #include "nsString.h"
 #include "nsTArray.h"
 #include "nsCOMPtr.h"
@@ -210,7 +211,7 @@ class LookupCache {
 
   // Check if completions can be found in cache.
   // Currently this is only used by testcase.
-  bool IsInCache(uint32_t key) const { return mFullHashCache.Get(key); };
+  bool IsInCache(uint32_t key) const { return mFullHashCache.Contains(key); };
 
   uint32_t PrefixLength() const {
     return mVLPrefixSet->FixedLengthPrefixLength();
@@ -295,7 +296,7 @@ class LookupCache {
   friend class PerProviderDirectoryTestUtils;
 
   // Cache stores fullhash response(V4)/gethash response(V2)
-  FullHashResponseMap mFullHashCache;
+  FullHashCache mFullHashCache;
 
   RefPtr<VariableLengthPrefixSet> mVLPrefixSet;
 
