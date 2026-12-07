@@ -172,8 +172,7 @@ def get_profile(
     else:
         # using a cache dir in the user home dir
         download_dir = os.path.expanduser(CONDPROF_CACHE)
-        if not os.path.exists(download_dir):
-            os.makedirs(download_dir)
+        Path(download_dir).mkdir(parents=True, exist_ok=True)
 
     downloaded_archive = str(Path(download_dir, filename))
     logger.info(f"Downloaded archive path: {downloaded_archive}")
@@ -200,7 +199,7 @@ def get_profile(
                     tar.extractall(target_dir)
         except (OSError, tarfile.ReadError) as e:
             logger.info("Failed to extract the tarball")
-            if download_cache and os.path.exists(archive):
+            if download_cache and Path(archive).exists():
                 logger.info("Removing cached file to attempt a new download")
                 os.remove(archive)
             raise ProfileNotFoundError(str(e))
@@ -214,7 +213,7 @@ def get_profile(
 
     def onerror(error):
         logger.info("Failed to get the profile.")
-        if os.path.exists(downloaded_archive):
+        if Path(downloaded_archive).exists():
             try:
                 os.remove(downloaded_archive)
             except Exception:

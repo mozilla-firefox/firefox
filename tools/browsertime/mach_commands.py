@@ -105,7 +105,7 @@ def node_path(command_context):
     node_exe = find_node_executable(min_version=Version(MIN_NODE_VERSION))
     if node_exe and (node_exe[0] is not None):
         return os.path.abspath(node_exe[0])
-    if not os.path.exists(cache_path):
+    if not cache_path.exists():
         raise Exception(NODE_FAILURE_MSG)
 
     # Check the browsertime-specific node location next
@@ -128,7 +128,7 @@ def node_path(command_context):
         )
 
     node_exe = Path(node_exe_path, node_name)
-    if not os.path.exists(node_exe):
+    if not node_exe.exists():
         raise Exception(NODE_FAILURE_MSG)
 
     return os.path.abspath(node_exe)
@@ -249,7 +249,7 @@ def setup_prerequisites(command_context):
 
                 # Make sure the expected path exists after extraction
                 path = Path(state_path(command_context), fetch.get("path"))
-                if not os.path.exists(path):
+                if not path.exists():
                     raise Exception("Cannot find an extracted directory: %s" % path)
 
                 try:
@@ -585,7 +585,7 @@ def _verify_node_install(command_context):
 
     # check if the browsertime package has been deployed correctly
     # for this we just check for the browsertime directory presence
-    if not os.path.exists(browsertime_path()):
+    if not Path(browsertime_path()).exists():
         print("Could not find browsertime.js, try ./mach browsertime --setup")
         print("If that still fails, try ./mach browsertime --setup --clobber")
         return False

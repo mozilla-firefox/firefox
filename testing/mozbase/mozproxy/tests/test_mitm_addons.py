@@ -39,7 +39,7 @@ def test_http_protocol_generate_json_file(ctx_mock):
     test_http_protocol.done()
 
     json_path = Path(os.environ["MOZPROXY_DIR"], "http_protocol_recording_done.json")
-    assert os.path.exists(json_path)
+    assert json_path.exists()
     with open(json_path) as json_file:
         output_data = json.load(json_file)
 

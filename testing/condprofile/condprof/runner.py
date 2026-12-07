@@ -74,13 +74,13 @@ class Runner:
             logger.info("Verifying Desktop Firefox binary")
             # we want to verify we do have a firefox binary
             # XXX so lame
-            if not os.path.exists(self.firefox):
+            if not Path(self.firefox).exists():
                 if "MOZ_FETCHES_DIR" in os.environ:
                     target = str(Path(os.environ["MOZ_FETCHES_DIR"], self.firefox))
-                    if os.path.exists(target):
+                    if Path(target).exists():
                         self.firefox = target
 
-            if not os.path.exists(self.firefox):
+            if not Path(self.firefox).exists():
                 raise OSError(f"Cannot find {self.firefox}")
 
             mozversion.get_version(self.firefox)
@@ -89,11 +89,11 @@ class Runner:
         if self.archive:
             self.archive = os.path.abspath(self.archive)
             logger.info(f"Archives directory is {self.archive}")
-            if not os.path.exists(self.archive):
-                os.makedirs(self.archive, exist_ok=True)
+            Path(self.archive).mkdir(parents=True, exist_ok=True)
 
-        if shutil.which(self.geckodriver) is None and not os.path.exists(
-            self.geckodriver
+        if (
+            shutil.which(self.geckodriver) is None
+            and not Path(self.geckodriver).exists()
         ):
             raise OSError(f"Cannot find {self.geckodriver}")
 

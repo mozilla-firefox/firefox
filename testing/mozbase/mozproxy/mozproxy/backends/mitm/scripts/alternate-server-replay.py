@@ -155,7 +155,7 @@ class AlternateServerPlayback:
                 paths = paths[0].split(",")
             for path in paths:
                 ctx.log.info("Loading flows from %s" % path)
-                if not os.path.exists(path):
+                if not Path(path).exists():
                     raise Exception("File does not exist!")
                 try:
                     flows = io.read_flows_from_paths([path])
@@ -163,7 +163,7 @@ class AlternateServerPlayback:
                     raise exceptions.CommandError(str(e))
                 self.load_flows(flows)
                 proto = Path(path).parent / "metadata.json"
-                if os.path.exists(proto):
+                if proto.exists():
                     ctx.log.info("Loading proto info from %s" % proto)
                     with open(proto) as f:
                         recording_info = json.loads(f.read())

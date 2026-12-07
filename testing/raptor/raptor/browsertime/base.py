@@ -200,7 +200,7 @@ class Browsertime(Perftest, metaclass=ABCMeta):
                     chromedriver_version
                 )
 
-                if not os.path.exists(self.browsertime_chromedriver):
+                if not pathlib.Path(self.browsertime_chromedriver).exists():
                     raise Exception(
                         "Cannot find the chromedriver for the chrome version "
                         f"being tested: {self.browsertime_chromedriver}"

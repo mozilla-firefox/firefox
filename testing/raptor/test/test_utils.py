@@ -78,9 +78,9 @@ def test_write_yml_file(mock_info):
 
     yml_data = dict(args=["--a", "apple", "--b", "banana"], env=dict(LOG_VERBOSE=1))
 
-    assert not os.path.exists(yml_file)
+    assert not yml_file.exists()
     write_yml_file(yml_file, yml_data)
-    assert os.path.exists(yml_file)
+    assert yml_file.exists()
 
     with open(yml_file) as yml_in:
         yml_loaded = yaml.unsafe_load(yml_in)

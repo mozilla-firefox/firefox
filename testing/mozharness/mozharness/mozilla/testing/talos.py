@@ -674,7 +674,7 @@ class Talos(TestingMixin, MercurialScript, TooltoolMixin, CodeCoverageMixin):
 
                 archive = Path(artifact["dest"], artifact["name"])
                 output_dir_path = re.sub(r"\.zip$", "", str(archive))
-                if not os.path.exists(archive):
+                if not archive.exists():
                     manifest_file = str(Path(self.talos_path, artifact["manifest"]))
                     self.tooltool_fetch(
                         manifest_file,
@@ -707,7 +707,7 @@ class Talos(TestingMixin, MercurialScript, TooltoolMixin, CodeCoverageMixin):
         src = Path(self.repo_path, "third_party", "webkit", "PerformanceTests")
         dest = Path(self.talos_path, "talos", "tests", "webkit", "PerformanceTests")
 
-        if os.path.exists(dest):
+        if dest.exists():
             shutil.rmtree(dest)
 
         self.info(f"Copying webkit benchmarks from {src} to {dest}")
@@ -746,10 +746,10 @@ class Talos(TestingMixin, MercurialScript, TooltoolMixin, CodeCoverageMixin):
         _virtualenv_path = self.config.get("virtualenv_path")
 
         _python_interp = self.query_exe("python")
-        if "win" in self.platform_name() and os.path.exists(_python_interp):
+        if "win" in self.platform_name() and Path(_python_interp).exists():
             multiprocessing.set_executable(_python_interp)
 
-        if self.run_local and os.path.exists(_virtualenv_path):
+        if self.run_local and Path(_virtualenv_path).exists():
             self.info("Virtualenv already exists, skipping creation")
 
             if "win" in self.platform_name():

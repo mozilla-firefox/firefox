@@ -132,7 +132,7 @@ def main(argv):
     if len(argv) < 4:
         print(f"Usage: {argv[0]} <main_thread_io_log_file> <output_file> <xre_path>")
         return 1
-    if not os.path.exists(argv[3]):
+    if not Path(argv[3]).exists():
         print(f'XRE Path "{argv[3]}" does not exist')
         return 1
     data = {}

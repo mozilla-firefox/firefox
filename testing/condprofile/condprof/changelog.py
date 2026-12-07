@@ -17,7 +17,7 @@ class Changelog:
     def __init__(self, archives_dir):
         self.archives_dir = archives_dir
         self.location = str(Path(archives_dir, "changelog.json"))
-        if os.path.exists(self.location):
+        if Path(self.location).exists():
             with open(self.location) as f:
                 self._data = json.loads(f.read())
                 if "changes" not in self._data:

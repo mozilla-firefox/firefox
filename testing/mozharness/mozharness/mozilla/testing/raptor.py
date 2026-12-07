@@ -1019,7 +1019,7 @@ class Raptor(TestingMixin, MercurialScript, CodeCoverageMixin, AndroidMixin):
             if win in self.platform_name():
                 base_path = "C:\\%s\\Google\\Chrome\\Application\\chrome.exe"
                 self.chromium_dist_path = base_path % "Progra~1"
-                if not os.path.exists(self.chromium_dist_path):
+                if not pathlib.Path(self.chromium_dist_path).exists():
                     self.chromium_dist_path = base_path % "Progra~2"
             elif linux in self.platform_name():
                 self.chromium_dist_path = "/usr/bin/google-chrome"
@@ -1032,7 +1032,7 @@ class Raptor(TestingMixin, MercurialScript, CodeCoverageMixin, AndroidMixin):
                     f"Chrome is not installed on the platform {self.platform_name()} yet."
                 )
 
-            if os.path.exists(self.chromium_dist_path):
+            if pathlib.Path(self.chromium_dist_path).exists():
                 self.info(
                     f"Google Chrome found in expected location {self.chromium_dist_path}"
                 )
@@ -1077,7 +1077,7 @@ class Raptor(TestingMixin, MercurialScript, CodeCoverageMixin, AndroidMixin):
         self.info(f"{chromium_dist} path is: {self.chromium_dist_path}")
 
         # Now ensure Chromium binary exists
-        if os.path.exists(self.chromium_dist_path):
+        if pathlib.Path(self.chromium_dist_path).exists():
             self.info(
                 f"Successfully installed {chromium_dist} to: {self.chromium_dist_path}"
             )
@@ -1317,10 +1317,10 @@ class Raptor(TestingMixin, MercurialScript, CodeCoverageMixin, AndroidMixin):
             rmtree(_virtualenv_path, ignore_errors=True)
 
         _python_interp = self.query_exe("python")
-        if "win" in self.platform_name() and os.path.exists(_python_interp):
+        if "win" in self.platform_name() and pathlib.Path(_python_interp).exists():
             multiprocessing.set_executable(_python_interp)
 
-        if self.run_local and os.path.exists(_virtualenv_path):
+        if self.run_local and pathlib.Path(_virtualenv_path).exists():
             self.info("Virtualenv already exists, skipping creation")
             # ffmpeg exists outside of this virtual environment so
             # we re-add it to the platform environment on repeated
@@ -1398,7 +1398,7 @@ class Raptor(TestingMixin, MercurialScript, CodeCoverageMixin, AndroidMixin):
         elif "win" in platform:
             path_to_ffmpeg = btime_cache / FFMPEG_LOCAL_CACHE["win"] / "bin"
 
-        if os.path.exists(path_to_ffmpeg):
+        if path_to_ffmpeg.exists():
             os.environ["PATH"] += os.pathsep + str(path_to_ffmpeg)
             self.browsertime_ffmpeg = str(path_to_ffmpeg)
             self.info(f"Added local ffmpeg found at: {path_to_ffmpeg} to environment.")
@@ -1490,7 +1490,7 @@ class Raptor(TestingMixin, MercurialScript, CodeCoverageMixin, AndroidMixin):
                 self.query_abs_dirs()["abs_test_install_dir"], "bin", "xpcshell.exe"
             )
         )
-        if os.path.exists(env["XPCSHELL_PATH"]) and not self.run_local:
+        if pathlib.Path(env["XPCSHELL_PATH"]).exists() and not self.run_local:
             dest = str(
                 pathlib.Path(
                     self.query_abs_dirs()["abs_app_install_dir"],
@@ -1506,12 +1506,12 @@ class Raptor(TestingMixin, MercurialScript, CodeCoverageMixin, AndroidMixin):
             )
 
         if not self.run_local:
-            internal_upload_dir = str(
+            internal_upload_dir = (
                 pathlib.Path(env["MOZ_UPLOAD_DIR"]).parent / "perftest"
             )
-            env["MOZ_INTERNAL_UPLOAD_DIR"] = internal_upload_dir
-            if not os.path.exists(internal_upload_dir):
-                os.makedirs(internal_upload_dir)
+            env["MOZ_INTERNAL_UPLOAD_DIR"] = str(internal_upload_dir)
+            if not internal_upload_dir.exists():
+                internal_upload_dir.mkdir(parents=True)
 
         # Needed to load unsigned webextensions on release builds
         if self.is_release_build:
@@ -1622,7 +1622,7 @@ class Raptor(TestingMixin, MercurialScript, CodeCoverageMixin, AndroidMixin):
                 self._artifact_perf_data(src, dest)
 
             src = abs_work_dir / "screenshots.html"
-            if os.path.exists(src):
+            if src.exists():
                 dest = str(upload_dir / "screenshots.html")
                 self.info(str(dest))
                 self._artifact_perf_data(src, dest)

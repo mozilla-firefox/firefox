@@ -146,7 +146,7 @@ def before_runs(env):
         output_dir = env.get_arg("output")
         if output_dir:
             full_path = Path(output_dir, recording_file)
-            if os.path.exists(full_path):
+            if full_path.exists():
                 os.remove(full_path)
                 print(f"Removed existing recording: {full_path}")
 

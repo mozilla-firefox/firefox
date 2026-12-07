@@ -361,7 +361,12 @@ def test_install_chromium_distribution_chrome(
     r = make_raptor(app="chrome")
     r.platform_name = Mock(return_value=platform)
     r.error = Mock()
-    with patch.object(raptor.os.path, "exists", side_effect=lambda p: p in existing):
+    with patch.object(
+        raptor.pathlib.Path,
+        "exists",
+        autospec=True,
+        side_effect=lambda p: str(p) in existing,
+    ):
         r.install_chromium_distribution()
     assert r.chromium_dist_path == expected
     assert r.error.called == (not existing)

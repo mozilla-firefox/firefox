@@ -108,9 +108,9 @@ class MitmproxyDesktop(Mitmproxy):
         if mozinfo.os == "win":
             self.cert_path = self.cert_path.replace("\\", "\\\\")
 
-        if not os.path.exists(self.policies_dir):
+        if not Path(self.policies_dir).exists():
             LOG.info(f"creating folder: {self.policies_dir}")
-            os.makedirs(self.policies_dir)
+            Path(self.policies_dir).mkdir(parents=True)
         else:
             LOG.info(f"folder already exists: {self.policies_dir}")
 

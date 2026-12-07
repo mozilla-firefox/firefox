@@ -25,7 +25,7 @@ def install_reqs():
         # we're detecting here that this is running in Taskcluster
         # by checking for the presence of the mozfile directory
         # that was decompressed from target.condprof.tests.tar.zst
-        run_in_ci = os.path.exists(str(Path(TOPDIR, "mozfile")))
+        run_in_ci = Path(TOPDIR, "mozfile").exists()
 
         if not run_in_ci:
             req_files = ["base.txt", "local.txt"]

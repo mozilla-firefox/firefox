@@ -396,7 +396,7 @@ function FindProxyForURL(url, host) {{
 
 def view_gecko_profile_from_talos():
     profile_zip_path = os.environ.get("TALOS_LATEST_GECKO_PROFILE_ARCHIVE", None)
-    if profile_zip_path is None or not os.path.exists(profile_zip_path):
+    if profile_zip_path is None or not pathlib.Path(profile_zip_path).exists():
         LOG.info(
             "No local talos gecko profiles were found so not launching profiler.firefox.com"
         )

@@ -333,8 +333,8 @@ def write_test_settings_json(args, test_details, oskey):
 
     jsons_dir = Path(tests_dir, "json")
 
-    if not os.path.exists(jsons_dir):
-        os.mkdir(jsons_dir)
+    if not jsons_dir.exists():
+        jsons_dir.mkdir()
 
     settings_file = jsons_dir / (test_details["name"] + ".json")
     try:

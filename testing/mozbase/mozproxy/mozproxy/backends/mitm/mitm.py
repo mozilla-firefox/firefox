@@ -94,7 +94,7 @@ class Mitmproxy(Playback):
                 )
                 raise Exception("Recording file type should be a zip")
 
-            if os.path.exists(self.config.get("recording_file")):
+            if Path(self.config.get("recording_file")).exists():
                 LOG.error(
                     f"Recording file ({self.config.get('recording_file')}) already exists. "
                     "Please provide a valid file path!"
@@ -197,7 +197,7 @@ class Mitmproxy(Playback):
             if normalized in seen:
                 LOG.warning(f"Duplicate playback file ignored: {normalized}")
                 continue
-            if not os.path.exists(normalized):
+            if not Path(normalized).exists():
                 LOG.error(
                     f"Playback file is missing on disk and will be skipped: {normalized}"
                 )
@@ -253,14 +253,13 @@ class Mitmproxy(Playback):
         self.generate_mitmdump_path()
 
         # Check if mitmproxy bin exists
-        if os.path.exists(self.mitmdump_path):
+        if Path(self.mitmdump_path).exists():
             LOG.info("mitmproxy binary already exists. Skipping download")
         else:
             # Download and unpack mitmproxy binary
             download_path = self.mitmdump_path_dir
             LOG.info(f"create mitmproxy {self.config['playback_version']} dir")
-            if not os.path.exists(download_path):
-                os.makedirs(download_path)
+            Path(download_path).mkdir(parents=True, exist_ok=True)
 
             LOG.info("downloading mitmproxy binary")
             tooltool_download(
@@ -303,7 +302,7 @@ class Mitmproxy(Playback):
                 self.playback_files.append(RecordingFile(dest))
                 continue
 
-            if not os.path.exists(playback_file):
+            if not Path(playback_file).exists():
                 LOG.error(
                     f"Zip or manifest file path ({playback_file}) does not exist. Please provide a valid path!"
                 )
@@ -319,8 +318,7 @@ class Mitmproxy(Playback):
 
     def download(self):
         """Download and unpack mitmproxy binary and pageset using tooltool"""
-        if not os.path.exists(self.mozproxy_dir):
-            os.makedirs(self.mozproxy_dir)
+        Path(self.mozproxy_dir).mkdir(parents=True, exist_ok=True)
 
         self.download_mitm_bin()
 
@@ -668,7 +666,7 @@ class Mitmproxy(Playback):
         after the listen socket we otherwise wait on starts accepting."""
         end_time = time.time() + MITMPROXY_CERT_TIMEOUT
         while time.time() < end_time:
-            if os.path.exists(cert_path):
+            if Path(cert_path).exists():
                 return
             time.sleep(0.25)
         raise Exception(

@@ -354,8 +354,8 @@ class BrowsertimeResultsHandler(PerftestResultsHandler):
         self._root_results_dir = root_results_dir
         self.browsertime_visualmetrics = False
         self.failed_vismets = []
-        if not os.path.exists(self._root_results_dir):
-            os.mkdir(self._root_results_dir)
+        if not Path(self._root_results_dir).exists():
+            Path(self._root_results_dir).mkdir()
 
         self.browsertime_results_folders = {
             "browsertime_results": "browsertime-results",
@@ -539,14 +539,14 @@ class BrowsertimeResultsHandler(PerftestResultsHandler):
 
     def remove_result_dir_for_test(self, test):
         test_result_dir = self.result_dir_for_test(test)
-        if os.path.exists(test_result_dir):
+        if Path(test_result_dir).exists():
             shutil.rmtree(test_result_dir)
         return test_result_dir
 
     def result_dir_for_test_profiling(self, test):
         profiling_dir = Path(self.result_dir_for_test(test), "profiling")
-        if not os.path.exists(profiling_dir):
-            os.mkdir(profiling_dir)
+        if not profiling_dir.exists():
+            profiling_dir.mkdir()
         return str(profiling_dir)
 
     def add(self, new_result_json):
@@ -956,7 +956,7 @@ class BrowsertimeResultsHandler(PerftestResultsHandler):
             accept_zero_vismet = test.get("accept_zero_vismet", False)
 
             bt_res_json = str(Path(self.result_dir_for_test(test), "browsertime.json"))
-            if os.path.exists(bt_res_json):
+            if Path(bt_res_json).exists():
                 LOG.info(f"found browsertime results at {bt_res_json}")
             else:
                 LOG.critical(f"unable to find browsertime results at {bt_res_json}")
@@ -1017,9 +1017,10 @@ class BrowsertimeResultsHandler(PerftestResultsHandler):
                 bt_profiling_res_json = Path(
                     self.result_dir_for_test_profiling(test), "browsertime.json"
                 )
-                has_extra_profiler_run = test_config.get(
-                    "extra_profiler_run", False
-                ) and os.path.exists(bt_profiling_res_json)
+                has_extra_profiler_run = (
+                    test_config.get("extra_profiler_run", False)
+                    and bt_profiling_res_json.exists()
+                )
                 if has_extra_profiler_run:
                     try:
                         with builtins.open(bt_profiling_res_json, encoding="utf8") as f:

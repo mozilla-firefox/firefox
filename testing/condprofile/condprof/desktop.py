@@ -3,6 +3,7 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 import contextlib
 import os
+from pathlib import Path
 
 import attr
 from arsenic.services import Geckodriver, free_port, subprocess_based_service
@@ -61,7 +62,7 @@ class DesktopEnv(BaseEnv):
     def get_browser(self):
         with latest_nightly(self.firefox) as binary:
             self.firefox = os.path.abspath(binary)
-            if not os.path.exists(self.firefox):
+            if not Path(self.firefox).exists():
                 raise OSError(self.firefox)
             yield
 

@@ -18,7 +18,7 @@ def test_recording_generation(*args):
     file.set_metadata("test_file", True)
     file.generate_zip_file()
 
-    assert os.path.exists(test_file)
+    assert Path(test_file).exists()
     os.remove(test_file)
     os.remove(file.recording_path)
     os.remove(file._metadata_path)
@@ -29,7 +29,7 @@ def test_recording_content(*args):
     file = RecordingFile(test_file)
 
     assert file.metadata("test_file") is True
-    assert os.path.exists(file.recording_path)
+    assert Path(file.recording_path).exists()
     os.remove(file.recording_path)
     os.remove(file._metadata_path)
 

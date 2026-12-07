@@ -263,7 +263,7 @@ def test_init_profile_converts_webextension_path_on_windows(
     test_config["webextensions"] = "c:/exts/ext.xpi"
 
     with mock.patch.object(ffsetup.mozinfo, "os", "win"):
-        with mock.patch.object(ffsetup.os.path, "exists", return_value=True):
+        with mock.patch.object(ffsetup.Path, "exists", return_value=True):
             setup._init_profile()
 
     profile.addons.install.assert_called_with("c:\\exts\\ext.xpi")

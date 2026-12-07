@@ -6,6 +6,7 @@
 import os
 import subprocess
 import sys
+from pathlib import Path
 
 import etlparser
 import xtalos
@@ -78,7 +79,7 @@ def stop_from_config(config_file=None, debug=False, **kwargs):
             raise xtalos.XTalosError(msg)
 
     # ensure path to xperf actually exists
-    if not os.path.exists(kwargs["xperf_path"]):
+    if not Path(kwargs["xperf_path"]).exists():
         raise xtalos.XTalosError(
             f"ERROR: xperf_path '{kwargs['xperf_path']}' does not exist"
         )

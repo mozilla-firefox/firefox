@@ -108,7 +108,7 @@ def tooltool_download(manifest, run_local, raptor_dir):
     tooltool_path = None
 
     for path in TOOLTOOL_PATHS:
-        if os.path.exists(path):
+        if Path(path).exists():
             tooltool_path = path
             break
     if tooltool_path is None:
@@ -226,7 +226,7 @@ def download_file_from_url(url, local_dest, extract=False):
     """Receive a file in a URL and download it, i.e. for the hostutils tooltool manifest
     the url received would be formatted like this:
       config/tooltool-manifests/linux64/hostutils.manifest"""
-    if os.path.exists(local_dest):
+    if Path(local_dest).exists():
         LOG.info("file already exists at: %s" % local_dest)
         if not extract:
             return True
@@ -236,13 +236,13 @@ def download_file_from_url(url, local_dest, extract=False):
             retry(urlretrieve, args=(url, local_dest), attempts=3, sleeptime=5)
         except Exception:
             LOG.error("Failed to download file: %s" % local_dest, exc_info=True)
-            if os.path.exists(local_dest):
+            if Path(local_dest).exists():
                 # delete partial downloaded file
                 os.remove(local_dest)
             return False
 
     if not extract:
-        return os.path.exists(local_dest)
+        return Path(local_dest).exists()
 
     typ = archive_type(local_dest)
     if typ is None:
