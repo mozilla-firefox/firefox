@@ -838,30 +838,10 @@ void MacroAssembler::branchPtr(Condition cond, const AbsoluteAddress& lhs,
                                ImmWord rhs, Label* label) {
   if (X86Encoding::IsAddressImmediate(lhs.addr)) {
     branchPtrImpl(cond, Operand(lhs), rhs, label);
-    return;
-  }
-
-  ScratchRegisterScope scratch(*this);
-  mov(ImmPtr(lhs.addr), scratch);
-  if (intptr_t(rhs.value) == int32_t(rhs.value)) {
-    branchPtrImpl(cond, Operand(scratch, 0x0), rhs, label);
-    return;
-  }
-
-  // The scratch register holds the address, so it can't also hold the
-  // immediate. Compare the two halves instead. These are two separate loads,
-  // so the location must not be written concurrently.
-  MOZ_RELEASE_ASSERT(cond == Equal || cond == NotEqual);
-  Imm32 low(int32_t(rhs.value));
-  Imm32 high(int32_t(rhs.value >> 32));
-  if (cond == NotEqual) {
-    branch32(NotEqual, Address(scratch, 0), low, label);
-    branch32(NotEqual, Address(scratch, 4), high, label);
   } else {
-    Label notEqual;
-    branch32(NotEqual, Address(scratch, 0), low, &notEqual);
-    branch32(Equal, Address(scratch, 4), high, label);
-    bind(&notEqual);
+    ScratchRegisterScope scratch(*this);
+    mov(ImmPtr(lhs.addr), scratch);
+    branchPtrImpl(cond, Operand(scratch, 0x0), rhs, label);
   }
 }
 
