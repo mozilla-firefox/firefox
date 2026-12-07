@@ -1325,9 +1325,15 @@ impl<'a> Cascade<'a> {
 
         context.builder.copy_reset_longhands_from(style);
 
-        if let CascadeReparenting::PositionTry { .. } = self.cascade_reparenting {
-            context.builder.copy_inherited_longhands_from(style);
-            context.builder.reset_position_try_properties();
+        match self.cascade_reparenting {
+            CascadeReparenting::No => {},
+            CascadeReparenting::FirstLine { .. } => {
+                context.builder.copy_non_first_line_inherited_longhands_from(style);
+            },
+            CascadeReparenting::PositionTry { .. } => {
+                context.builder.copy_inherited_longhands_from(style);
+                context.builder.reset_position_try_properties();
+            },
         }
 
         // We're using the styles from another element or a base style, and we'll skip applying the
