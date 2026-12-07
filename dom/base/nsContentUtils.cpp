@@ -12671,7 +12671,9 @@ nsresult nsContentUtils::NewXULOrHTMLElement(
         } else {
           NS_IF_ADDREF(*aResult = nsXULElement::Construct(nodeInfo.forget()));
         }
-        (*aResult)->SetDefined(false);
+        // "... and custom element state set to "failed"."
+        (*aResult)->SetCustomElementData(std::make_unique<CustomElementData>(
+            typeAtom, CustomElementData::State::eFailed));
         // Set the fallback element's registry even on failure.
         if (StaticPrefs::dom_scoped_custom_element_registries_enabled()) {
           if (aCustomElementRegistry.isSome()) {
