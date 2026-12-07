@@ -990,7 +990,7 @@ DictionaryCacheEntry::OnCacheEntryAvailable(nsICacheEntry* entry, bool isNew,
 //----------------------------------------------------------------------------------
 
 // Read the metadata for an Origin and parse it, creating DictionaryCacheEntrys
-// as needed. If aType is TYPE_OTHER, there is no Match() to do
+// as needed. If aCreate is set (from AddEntry()), there is no Match() to do
 void DictionaryOriginReader::Start(
     bool aCreate, DictionaryOrigin* aOrigin, nsACString& aKey, nsIURI* aURI,
     ExtContentPolicyType aType, nsILoadContextInfo* aLoadContextInfo,
@@ -999,6 +999,7 @@ void DictionaryOriginReader::Start(
   mOrigin = aOrigin;
   mURI = aURI;
   mType = aType;
+  mCreate = aCreate;
   mCallback = aCallback;
   mCache = aCache;
 
@@ -1039,7 +1040,7 @@ void DictionaryOriginReader::Start(
 void DictionaryOriginReader::FinishMatch() {
   RefPtr<DictionaryCacheEntry> result;
   // Don't Match if this was a call from AddEntry()
-  if (mType != ExtContentPolicy::TYPE_OTHER) {
+  if (!mCreate) {
     nsCString path;
     mURI->GetPathQueryRef(path);
     result = mOrigin->Match(path, mType);

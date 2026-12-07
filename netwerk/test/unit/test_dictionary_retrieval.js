@@ -628,6 +628,60 @@ add_task(async function test_vary_header_case_insensitive_removal() {
   dump("**** Case-insensitive Vary header removal test complete\n");
 });
 
+// A TYPE_OTHER request must still be offered a dictionary when the origin's
+// dictionaries have to be read back from the cache first.
+add_task(async function test_type_other_after_reload_from_cache() {
+  await server.registerPathHandler("/dict/other", function (request, response) {
+    response.writeHead(200, {
+      "Content-Type": "application/octet-stream",
+      "Use-As-Dictionary": 'match="/other/*", id="other-dict", type=raw',
+      "Cache-Control": "max-age=3600",
+    });
+    response.end("OTHER_DICT_DATA", "binary");
+  });
+  await registerDictionaryAwareEndpoint(server, "/other/res", "OTHER DATA");
+
+  function makeOtherChan(url) {
+    return NetUtil.newChannel({
+      uri: url,
+      loadUsingSystemPrincipal: true,
+      contentPolicyType: Ci.nsIContentPolicy.TYPE_OTHER,
+    }).QueryInterface(Ci.nsIHttpChannel);
+  }
+
+  let dictUrl = `https://localhost:${server.port()}/dict/other`;
+  let dictChan = makeOtherChan(dictUrl);
+  await channelOpenPromise(dictChan);
+  let partitionKey = dictChan.loadInfo.cookieJarSettings.partitionKey;
+  let lci = Services.loadContextInfo.custom(
+    false,
+    partitionKey ? { partitionKey } : {}
+  );
+  await new Promise(resolve => {
+    asyncCheckCacheEntryPresence(dictUrl, "disk", true, lci, resolve);
+  });
+  await new Promise(resolve => syncWithCacheIOThread(resolve, true));
+
+  let expectedHash = await calculateDictionaryHash("OTHER_DICT_DATA");
+  let url = `https://localhost:${server.port()}/other/res`;
+  for (let reload of [false, true]) {
+    if (reload) {
+      Services.cache2
+        .QueryInterface(Ci.nsICacheTesting)
+        .clearDictionaryCacheMemory();
+    }
+    requestLog = [];
+    await sync_to_server();
+    await channelOpenPromise(makeOtherChan(url));
+    await sync_from_server();
+    let logEntry = requestLog.find(entry => entry.path === "/other/res");
+    Assert.ok(
+      logEntry?.availableDict?.includes(expectedHash),
+      `Available-Dictionary sent for TYPE_OTHER request (reload=${reload})`
+    );
+  }
+});
+
 // Cleanup
 add_task(async function cleanup() {
   // Clear cache

@@ -279,6 +279,7 @@ class DictionaryOriginReader final : public nsICacheEntryOpenCallback,
   RefPtr<DictionaryOrigin> mOrigin;
   nsCOMPtr<nsIURI> mURI;
   ExtContentPolicyType mType = ExtContentPolicyType::TYPE_INVALID;
+  bool mCreate = false;
   std::function<nsresult(bool, DictionaryCacheEntry*)> mCallback;
   RefPtr<DictionaryCache> mCache;
 };
