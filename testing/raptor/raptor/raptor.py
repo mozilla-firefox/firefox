@@ -12,7 +12,7 @@ from pathlib import Path
 import mozinfo
 
 # need this so raptor imports work both from /raptor and via mach
-here = os.path.abspath(Path(__file__).parent)
+here = str(Path(__file__).absolute().parent)
 
 try:
     from mozbuild.base import MozbuildObject

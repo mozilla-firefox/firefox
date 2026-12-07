@@ -1,6 +1,5 @@
 #!/usr/bin/env python
 import json
-import os
 import shutil
 import tempfile
 from pathlib import Path
@@ -14,7 +13,7 @@ from mozperftest.system.proxy import OutputHandler
 from mozperftest.tests.support import get_running_env
 from mozperftest.utils import silence
 
-here = os.path.abspath(Path(__file__).parent)
+here = Path(__file__).absolute().parent
 example_dump = str(Path(here, "..", "system", "example.zip"))
 
 

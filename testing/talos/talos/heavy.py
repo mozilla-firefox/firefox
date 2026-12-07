@@ -91,13 +91,13 @@ def download_profile(name, profiles_dir=None):
             profiles_dir = Path(os.path.expanduser("~"), ".mozilla", "profiles")
         else:
             profiles_dir = Path(xdg_config_home(), "mozilla", "profiles")
-    profiles_dir = os.path.abspath(profiles_dir)
-    if not Path(profiles_dir).exists():
+    profiles_dir = Path(profiles_dir).absolute()
+    if not profiles_dir.exists():
         os.makedirs(profiles_dir)
 
-    target = Path(profiles_dir, name)
+    target = profiles_dir / name
     url = TC_LINK % name
-    cache_dir = Path(profiles_dir, ".cache")
+    cache_dir = profiles_dir / ".cache"
     if not cache_dir.exists():
         os.makedirs(cache_dir)
 

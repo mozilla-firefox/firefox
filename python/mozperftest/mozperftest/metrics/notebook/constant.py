@@ -1,7 +1,6 @@
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
-import os
 import pathlib
 from types import MappingProxyType
 
@@ -19,7 +18,7 @@ class Constant:
         return cls.__instance
 
     def __init__(self):
-        self.__here = pathlib.Path(os.path.abspath(__file__)).parent
+        self.__here = pathlib.Path(__file__).absolute().parent
         self.__predefined_transformers = get_transformers(self.__here / "transforms")
 
     @property

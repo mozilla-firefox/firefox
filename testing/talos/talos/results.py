@@ -533,7 +533,7 @@ class BrowserLogResults:
 
         # we want to measure mtio on xperf runs.
         # this will be shoved into the xperf results as we ignore those
-        SCRIPT_DIR = os.path.abspath(os.path.realpath(Path(__file__).parent))
+        SCRIPT_DIR = os.path.realpath(Path(__file__).parent)
         filename = Path(SCRIPT_DIR, "mainthread_io.json")
         try:
             contents = open(filename).read()

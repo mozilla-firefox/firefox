@@ -2,7 +2,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this file,
 # You can obtain one at http://mozilla.org/MPL/2.0/.
 import argparse
-import os
+from pathlib import Path
 
 from mozlog.commandline import add_logging_group
 
@@ -201,7 +201,7 @@ def create_parser(mach_interface=False):
     add_arg(
         "--errorFile",
         dest="error_filename",
-        default=os.path.abspath("browser_failures.txt"),
+        default=str(Path("browser_failures.txt").absolute()),
         help="Filename to store the errors found during the test."
         " Currently used for xperf only.",
     )

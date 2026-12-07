@@ -1,4 +1,3 @@
-import os
 import sys
 import tempfile
 from pathlib import Path
@@ -9,9 +8,9 @@ import pytest
 import yaml
 
 # need this so raptor imports work both from /raptor and via mach
-here = os.path.abspath(Path(__file__).parent)
+here = Path(__file__).absolute().parent
 
-raptor_dir = str(Path(here).parent / "raptor")
+raptor_dir = str(here.parent / "raptor")
 sys.path.insert(0, raptor_dir)
 
 from utils import bool_from_str, flatten, transform_platform, write_yml_file

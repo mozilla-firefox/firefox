@@ -7,7 +7,7 @@ import mozunit
 from mozlog.structuredlog import StructuredLogger, set_default_logger
 
 # need this so raptor imports work both from /raptor and via mach
-here = os.path.abspath(Path(__file__).parent)
+here = Path(__file__).absolute().parent
 
 set_default_logger(StructuredLogger("test_playback"))
 
@@ -33,7 +33,7 @@ def test_get_playback(get_binary):
     config["playback_version"] = "8.1.1"
     config["playback_files"] = [
         str(
-            Path(os.path.abspath(Path(__file__).parent)).parent
+            here.parent
             / "raptor"
             / "tooltool-manifests"
             / "playback"

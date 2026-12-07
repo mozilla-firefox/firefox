@@ -22,7 +22,7 @@ from talos import heavy, utils
 from talos.gecko_profile import GeckoProfile
 from talos.utils import TalosError, run_in_debug_mode
 
-here = os.path.abspath(Path(__file__).parent)
+here = Path(__file__).absolute().parent
 
 LOG = get_proxy_logger()
 
@@ -72,7 +72,7 @@ class FFSetup:
     def profile_data_dir(self):
         if "MOZ_DEVELOPER_REPO_DIR" in os.environ:
             return Path(os.environ["MOZ_DEVELOPER_REPO_DIR"], "testing", "profiles")
-        return Path(here, "profile_data")
+        return here / "profile_data"
 
     def _init_env(self):
         self.env = dict(os.environ)
@@ -248,8 +248,8 @@ class FFSetup:
             for _ccov_env in [gcov_prefix, js_ccov_dir]:
                 if _ccov_env is not None:
                     # ccov output dir env vars exist; now search for gcda files to remove
-                    _ccov_path = os.path.abspath(_ccov_env)
-                    if Path(_ccov_path).exists():
+                    _ccov_path = Path(_ccov_env).absolute()
+                    if _ccov_path.exists():
                         # now walk through and look for gcda files
                         LOG.info(f"Recursive search for gcda files in: {_ccov_path}")
                         for root, dirs, files in os.walk(_ccov_path):

@@ -955,7 +955,7 @@ class XPerfFile:
         for entry in path_entries:
             full = Path(entry, leaf_name)
             if os.access(full, access_flags):
-                self.xperf_path = os.path.abspath(full)
+                self.xperf_path = str(full.absolute())
                 return self.xperf_path
 
         raise Exception("Cannot find xperf")

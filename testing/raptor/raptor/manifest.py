@@ -24,7 +24,7 @@ from utils import (
     transform_subtest,
 )
 
-here = os.path.abspath(Path(__file__).parent)
+here = Path(__file__).absolute().parent
 raptor_toml = Path(here, "raptor.toml")
 tests_dir = Path(here, "tests")
 LOG = RaptorLogger(component="raptor-manifest")

@@ -1008,9 +1008,7 @@ class Browsertime(Perftest, metaclass=ABCMeta):
         if test.get("support_class", None):
             test.get("support_class").modify_env(env, test)
         if self.browsertime_video and self.browsertime_ffmpeg:
-            ffmpeg_dir = str(
-                pathlib.Path(os.path.abspath(self.browsertime_ffmpeg)).parent
-            )
+            ffmpeg_dir = str(pathlib.Path(self.browsertime_ffmpeg).absolute().parent)
             old_path = env.setdefault("PATH", "")
             new_path = os.pathsep.join([ffmpeg_dir, old_path])
             env["PATH"] = new_path

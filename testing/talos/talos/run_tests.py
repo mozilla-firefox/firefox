@@ -238,7 +238,7 @@ function FindProxyForURL(url, host) {{
         )
     else:
         # local mode, output to files
-        results_urls = dict(output_urls=[os.path.abspath("local.json")])
+        results_urls = dict(output_urls=[str(pathlib.Path("local.json").absolute())])
 
     httpd = setup_webserver(browser_config["webserver"])
     httpd.start()

@@ -1,11 +1,5 @@
-import os
-from pathlib import Path
-
 import mozunit
 import pytest
-
-# need this so raptor imports work both from /raptor and via mach
-here = os.path.abspath(Path(__file__).parent)
 from raptor import cmdline
 
 

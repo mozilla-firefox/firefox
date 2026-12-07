@@ -104,7 +104,7 @@ def node_path(command_context):
     # Check standard locations first
     node_exe = find_node_executable(min_version=Version(MIN_NODE_VERSION))
     if node_exe and (node_exe[0] is not None):
-        return os.path.abspath(node_exe[0])
+        return str(Path(node_exe[0]).absolute())
     if not cache_path.exists():
         raise Exception(NODE_FAILURE_MSG)
 
@@ -131,7 +131,7 @@ def node_path(command_context):
     if not node_exe.exists():
         raise Exception(NODE_FAILURE_MSG)
 
-    return os.path.abspath(node_exe)
+    return str(node_exe.absolute())
 
 
 def package_path():

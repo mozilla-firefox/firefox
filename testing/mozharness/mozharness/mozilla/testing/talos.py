@@ -732,8 +732,10 @@ class Talos(TestingMixin, MercurialScript, TooltoolMixin, CodeCoverageMixin):
 
     def query_python_constraints(self):
         return [
-            os.path.abspath(
-                Path(self.talos_path, "..", "config", "requirements-mozbase.txt")
+            str(
+                Path(self.talos_path).parent.absolute()
+                / "config"
+                / "requirements-mozbase.txt"
             )
         ]
 
