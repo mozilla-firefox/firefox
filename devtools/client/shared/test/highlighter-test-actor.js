@@ -292,7 +292,7 @@ class HighlighterTestActor extends protocol.Actor {
    *
    * @param {string} nodeID The full ID of the element to get the DOMRect for
    * @param {string} actorID The highlighter actor ID
-   * @return {DOMRect} The value, if found, null otherwise
+   * @return {object|null} An object with the all the properties from the DOMRect, if found, null otherwise
    */
   getHighlighterBoundingClientRect(nodeID, actorID) {
     const helper = getHighlighterCanvasFrameHelper(this.conn, actorID);
@@ -301,7 +301,18 @@ class HighlighterTestActor extends protocol.Actor {
       throw new Error(`Highlighter not found`);
     }
 
-    return helper.getBoundingClientRect(nodeID);
+    const rect = helper.getBoundingClientRect(nodeID);
+    // We need a plain object to be a valid RDP packet.
+    return {
+      x: rect.x,
+      y: rect.y,
+      width: rect.width,
+      height: rect.height,
+      top: rect.top,
+      right: rect.right,
+      bottom: rect.bottom,
+      left: rect.left,
+    };
   }
 
   /**

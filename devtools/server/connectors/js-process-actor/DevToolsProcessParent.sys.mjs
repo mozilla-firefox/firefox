@@ -398,6 +398,8 @@ export class DevToolsProcessParent extends JSProcessActorParent {
    * Called by the JSProcessActor API when the content process sent us a message
    */
   receiveMessage(message) {
+    // Assert all incoming objects, but this can be later refined via bug 1456526.
+    assertJSON(message.data);
     switch (message.name) {
       case "DevToolsProcessChild:targetAvailable":
         return this.#onTargetAvailable(message.data);
@@ -443,6 +445,47 @@ export class DevToolsProcessParent extends JSProcessActorParent {
    */
   didDestroy() {
     this.#destroy();
+  }
+}
+
+/**
+ * Check that all incoming values from the content processes are JSON-like.
+ *
+ * @param {any} obj
+ * @param {object} global
+ *        Self defined argument to be used recursively.
+ *        Helps compute the packet's global only once.
+ *        We have to care about the packet's global in the context of the browser toolbox
+ *        where "Object" in the current scope, may not be the same as packet's one.
+ */
+function assertJSON(obj, global = Cu.getGlobalForObject(obj)) {
+  const type = typeof obj;
+  // All these types are fine, no matter what the actual value
+  if (
+    type === "string" ||
+    type === "boolean" ||
+    type === "number" ||
+    type === "undefined"
+  ) {
+    return;
+  }
+
+  // Reject all other types: bigint, function, symbol
+  if (type !== "object") {
+    throw new Error("Invalid object type: " + type);
+  }
+
+  if (obj === null) {
+    return;
+  }
+
+  const proto = Object.getPrototypeOf(obj);
+  if (proto !== global.Object.prototype && proto !== global.Array.prototype) {
+    throw new Error("Invalid object with non object proto: " + proto);
+  }
+
+  for (const name in obj) {
+    assertJSON(obj[name], global);
   }
 }
 
