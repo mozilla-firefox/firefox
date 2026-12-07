@@ -3613,7 +3613,7 @@ class Settings(
     private var powerSavingModeAllowedPreference by
         booleanPreference(
             key = appContext.getPreferenceKey(R.string.pref_key_power_saving_mode_allowed),
-            default = false,
+            default = { FxNimbus.features.powerSavingMode.value().enabled },
         )
 
     /**
