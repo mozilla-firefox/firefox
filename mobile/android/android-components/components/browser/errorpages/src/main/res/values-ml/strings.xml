@@ -147,4 +147,6 @@
   <string name="mozac_browser_errorpages_httpsonly_message"><![CDATA[മെച്ചപ്പെടുത്തിയ സുരക്ഷയ്ക്കായി താങ്ങൾ HTTPS-മാത്രം രീതി പ്രവർത്തനക്ഷമമാക്കി, <em>%1$s</em>-ന്റെ ഒരു HTTPS പതിപ്പ് ലഭ്യമല്ല.]]></string>
   <!-- Button on error page for websites that do not support HTTPS when HTTPS-Only is turned on. Clicking the button allows the user to nevertheless load the website using HTTP. -->
   <string name="mozac_browser_errorpages_httpsonly_button">HTTP സൈറ്റിലേക്കു് തുടരുക</string>
+  <!-- Button on error page for websites that do not support HTTPS when HTTPS-Only is turned on.  Clicking the button allows the user to go back. -->
+  <string name="mozac_browser_errorpages_httpsonly_back">തിരുച്ചു് (ശുപാൎശിക്കപ്പെട്ടതു്)</string>
 </resources>

@@ -55,4 +55,6 @@
   <string name="mozac_ai_controls_page_summary_title">താൾ ചുരുക്കം</string>
   <!-- Button text for the Error dismiss button on Shake to Summarize -->
   <string name="mozac_summarize_error_dissmiss">കളയുക</string>
+  <!-- Label for the button that starts the sign-in flow -->
+  <string name="mozac_summarize_fxa_sign_in_button_positive">പ്രവേശിക്കുക</string>
 </resources>
