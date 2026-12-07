@@ -1797,6 +1797,10 @@ impl Renderer {
                 let draw_target = DrawTarget::from_texture(dest_texture, false);
                 self.device.bind_draw_target(draw_target);
 
+                self.device.disable_depth();
+                self.device.disable_depth_write();
+                self.device.enable_color_write();
+                self.device.set_blend(false);
                 self.shaders
                     .borrow_mut()
                     .ps_copy

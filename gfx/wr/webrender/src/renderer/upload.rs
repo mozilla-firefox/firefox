@@ -569,6 +569,10 @@ fn copy_from_staging_to_cache_using_draw_calls(
             let draw_target = DrawTarget::from_texture(dest_texture, false);
             renderer.device.bind_draw_target(draw_target);
 
+            renderer.device.disable_depth();
+            renderer.device.disable_depth_write();
+            renderer.device.enable_color_write();
+            renderer.device.set_blend(false);
             renderer.shaders
                 .borrow_mut()
                 .ps_copy
