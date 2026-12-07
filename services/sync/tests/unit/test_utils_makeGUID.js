@@ -1,38 +1,26 @@
-const base64url =
-  "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_";
-
 function run_test() {
   _("Make sure makeGUID makes guids of the right length/characters");
   _("Create a bunch of guids to make sure they don't conflict");
-  let guids = [];
-  for (let i = 0; i < 1000; i++) {
-    let newGuid = Utils.makeGUID();
-    _("Generated " + newGuid);
+  // One assertion per property over all the GUIDs keeps the log small.
+  let guids = Array.from({ length: 1000 }, () => Utils.makeGUID());
 
-    // Verify that the GUID's length is correct, even when it's URL encoded.
-    Assert.equal(newGuid.length, 12);
-    Assert.equal(encodeURIComponent(newGuid).length, 12);
+  // Verify that each GUID is 12 base64url characters, which URL encoding
+  // leaves unchanged.
+  Assert.deepEqual(
+    guids.filter(g => !/^[a-zA-Z0-9_-]{12}$/.test(g)),
+    []
+  );
 
-    // Verify that the GUID only contains base64url characters
-    Assert.ok(
-      Array.prototype.every.call(newGuid, function (chr) {
-        return base64url.includes(chr);
-      })
-    );
+  // Verify that Utils.checkGUID() correctly identifies them as valid.
+  Assert.deepEqual(
+    guids.filter(g => !Utils.checkGUID(g)),
+    []
+  );
 
-    // Verify that Utils.checkGUID() correctly identifies them as valid.
-    Assert.ok(Utils.checkGUID(newGuid));
-
-    // Verify uniqueness within our sample of 1000. This could cause random
-    // failures, but they should be extremely rare. Otherwise we'd have a
-    // problem with GUID collisions.
-    Assert.ok(
-      guids.every(function (g) {
-        return g != newGuid;
-      })
-    );
-    guids.push(newGuid);
-  }
+  // Verify uniqueness within our sample of 1000. This could cause random
+  // failures, but they should be extremely rare. Otherwise we'd have a
+  // problem with GUID collisions.
+  Assert.equal(new Set(guids).size, guids.length);
 
   _("Make sure checkGUID fails for invalid GUIDs");
   Assert.ok(!Utils.checkGUID(undefined));

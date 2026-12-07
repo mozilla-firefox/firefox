@@ -351,7 +351,6 @@ run-if = [
 ["test_utils_lock.js"]
 
 ["test_utils_makeGUID.js"]
-run-sequentially = ["true"] # Disproportionately slows down full test run, bug 1450316
 
 ["test_utils_notify.js"]
 
