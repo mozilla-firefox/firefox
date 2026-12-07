@@ -132,17 +132,8 @@ add_task(async function test_tab_engine_skips_incoming_local_record() {
         urlHistory: ["http://bar.com/"],
         icon: "",
         lastUsed: 3000,
-        tabGroupId: "group-1",
       },
     ],
-    tabGroups: {
-      "group-1": {
-        id: "group-1",
-        name: "Research",
-        color: "blue",
-        collapsed: true,
-      },
-    },
   });
   collection.insert(remoteID, remoteRecord);
 
@@ -190,11 +181,6 @@ add_task(async function test_tab_engine_skips_incoming_local_record() {
       Assert.deepEqual(tab.urlHistory, ["http://bar.com/"]);
       Assert.equal(tab.icon, "");
       Assert.ok(!tab.inactive);
-      Assert.equal(tab.tabGroupId, "group-1");
-      let group = client.tabGroups.get("group-1");
-      Assert.equal(group.name, "Research");
-      Assert.equal(group.color, "blue");
-      Assert.ok(group.collapsed);
       await syncFinish.call(engine);
       resolve();
     };

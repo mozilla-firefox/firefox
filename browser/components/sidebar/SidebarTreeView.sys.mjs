@@ -290,21 +290,12 @@ export class SidebarTreeView {
 
     const container = from.getRootNode().host;
 
-    // If we're on a nested card or tab group header, move up one level.
+    // If we're on a nested card header, move up one level.
     if (container.localName === "moz-card") {
       if (container.classList.contains("nested-card")) {
         this.#focusElement(
           container.parentElement.closest("moz-card").summaryEl
         );
-      }
-      return;
-    }
-    if (container.localName === "sidebar-tab-group") {
-      const parentCard = container.parentElement.closest(
-        "moz-card, sidebar-tab-group"
-      );
-      if (parentCard?.summaryEl) {
-        this.#focusElement(parentCard.summaryEl);
       }
       return;
     }
@@ -315,7 +306,7 @@ export class SidebarTreeView {
       this.#focusElement(parentDetails.querySelector("summary"));
       return;
     }
-    const parentCard = container.closest("moz-card, sidebar-tab-group");
+    const parentCard = container.closest("moz-card");
     if (parentCard?.summaryEl) {
       this.#focusElement(parentCard.summaryEl);
     }
