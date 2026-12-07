@@ -138,7 +138,7 @@ class FilterNodeSoftware : public FilterNode,
   already_AddRefed<DataSourceSurface> GetInputDataSourceSurface(
       uint32_t aInputEnumIndex, const IntRect& aRect,
       FormatHint aFormatHint = CAN_HANDLE_A8,
-      ConvolveMatrixEdgeMode aEdgeMode = EDGE_MODE_NONE,
+      EdgeMode aEdgeMode = EDGE_MODE_NONE,
       const IntRect* aTransparencyPaddedSourceRect = nullptr);
 
   /**
@@ -517,7 +517,7 @@ class FilterNodeConvolveMatrixSoftware : public FilterNodeSoftware {
   Float mBias;
   IntPoint mTarget;
   IntRect mRenderRect;
-  ConvolveMatrixEdgeMode mEdgeMode;
+  EdgeMode mEdgeMode;
   Size mKernelUnitLength;
   bool mPreserveAlpha;
 };

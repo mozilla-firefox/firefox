@@ -386,7 +386,7 @@ static void TileSurface(DataSourceSurface* aSource, DataSourceSurface* aTarget,
 
 static already_AddRefed<DataSourceSurface> GetDataSurfaceInRect(
     SourceSurface* aSurface, const IntRect& aSurfaceRect,
-    const IntRect& aDestRect, ConvolveMatrixEdgeMode aEdgeMode) {
+    const IntRect& aDestRect, EdgeMode aEdgeMode) {
   MOZ_ASSERT(aSurface ? aSurfaceRect.Size() == aSurface->GetSize()
                       : aSurfaceRect.IsEmpty());
 
@@ -720,8 +720,7 @@ SurfaceFormat FilterNodeSoftware::DesiredFormat(SurfaceFormat aCurrentFormat,
 already_AddRefed<DataSourceSurface>
 FilterNodeSoftware::GetInputDataSourceSurface(
     uint32_t aInputEnumIndex, const IntRect& aRect, FormatHint aFormatHint,
-    ConvolveMatrixEdgeMode aEdgeMode,
-    const IntRect* aTransparencyPaddedSourceRect) {
+    EdgeMode aEdgeMode, const IntRect* aTransparencyPaddedSourceRect) {
   if (aRect.Overflows()) {
     return nullptr;
   }
@@ -2268,7 +2267,7 @@ void FilterNodeConvolveMatrixSoftware::SetAttribute(
 void FilterNodeConvolveMatrixSoftware::SetAttribute(uint32_t aIndex,
                                                     uint32_t aEdgeMode) {
   MOZ_ASSERT(aIndex == ATT_CONVOLVE_MATRIX_EDGE_MODE);
-  mEdgeMode = static_cast<ConvolveMatrixEdgeMode>(aEdgeMode);
+  mEdgeMode = static_cast<EdgeMode>(aEdgeMode);
   Invalidate();
 }
 

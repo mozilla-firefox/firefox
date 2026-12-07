@@ -166,16 +166,12 @@ enum ConvolveMatrixAtts {
   ATT_CONVOLVE_MATRIX_BIAS,                // Float
   ATT_CONVOLVE_MATRIX_TARGET,              // IntPoint
   ATT_CONVOLVE_MATRIX_RENDER_RECT,         // IntRect
-  ATT_CONVOLVE_MATRIX_EDGE_MODE,           // ConvolveMatrixEdgeMode
+  ATT_CONVOLVE_MATRIX_EDGE_MODE,           // EdgeMode
   ATT_CONVOLVE_MATRIX_KERNEL_UNIT_LENGTH,  // Size
   ATT_CONVOLVE_MATRIX_PRESERVE_ALPHA,      // bool
 };
 
-enum ConvolveMatrixEdgeMode {
-  EDGE_MODE_DUPLICATE = 0,
-  EDGE_MODE_WRAP,
-  EDGE_MODE_NONE
-};
+enum EdgeMode { EDGE_MODE_DUPLICATE = 0, EDGE_MODE_WRAP, EDGE_MODE_NONE };
 
 enum ConvolveMatrixInputs { IN_CONVOLVE_MATRIX_IN = 0 };
 
