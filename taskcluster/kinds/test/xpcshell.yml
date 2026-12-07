@@ -95,6 +95,7 @@ xpcshell:
             macosx.*: 2
             linux2404-64.*/opt: 2
             default: 4
+    # Keep in sync with test-verify's timeoutfactor in misc.yml.
     timeoutfactor:
         by-test-platform:
             android-em-14.*: 2

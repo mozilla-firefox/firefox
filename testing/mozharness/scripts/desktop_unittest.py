@@ -798,8 +798,8 @@ class DesktopUnittest(TestingMixin, MercurialScript, MozbaseMixin, CodeCoverageM
                         c["this_chunk"],
                     ])
 
-                if c.get("timeout_factor"):
-                    base_cmd.extend(["--timeout-factor", c["timeout_factor"]])
+            if c.get("timeout_factor") and suite_category == "xpcshell":
+                base_cmd.extend(["--timeout-factor", c["timeout_factor"]])
 
             if c["no_random"]:
                 if suite_category == "mochitest":

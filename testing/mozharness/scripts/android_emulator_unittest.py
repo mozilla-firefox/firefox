@@ -416,7 +416,7 @@ class AndroidEmulatorTest(
                 if self.total_chunks is not None:
                     cmd.extend(["--total-chunks", self.total_chunks])
 
-        if self.timeout_factor is not None:
+        if self.timeout_factor is not None and category == "xpcshell":
             cmd.extend(["--timeout-factor", self.timeout_factor])
         if self.max_time is not None:
             cmd.extend(["--max-time", self.max_time])

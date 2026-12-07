@@ -72,6 +72,23 @@ test-verify: &test-verify
     loopback-video: true
     max-run-time: 10800
     allow-software-gl-layers: false
+    # Applies to the xpcshell tests only; the same factors as in xpcshell.yml.
+    timeoutfactor: &xpcshell-timeoutfactor
+        by-test-platform:
+            android-em-14.*: 2
+            linux2404-64-asan/opt: 2
+            linux2404-64-ccov/opt: 4
+            linux2404-64-tsan/opt: 3
+            linux2404-64(-artifact)?/debug: 2
+            linux2204-64-wayland/debug: 2
+            macosx1015-64.*: 6
+            macosx1470-64/debug: 6
+            macosx1470-64.*/opt: 4
+            macosx1500-.*/debug: 2
+            windows.*/debug: 2
+            windows11-64-(24h2|25h2)-asan/opt: 2
+            windows11-64-(24h2|25h2)-ccov/opt: 3
+            default: 1
     variants:
         - no-fission
         - geckoview-isolated-process
@@ -227,6 +244,7 @@ test-coverage:
     instance-size: default
     max-run-time: 10800
     allow-software-gl-layers: false
+    timeoutfactor: *xpcshell-timeoutfactor
     run-on-projects:
         by-test-platform:
             .*-ccov.*: built-projects
