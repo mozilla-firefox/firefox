@@ -1293,6 +1293,21 @@ add_test({
         self.assertEqual(1, self.x.failCount)
         self.assertNotInLog("will retry")
 
+    def testVerifyAfterFailingTest(self):
+        """
+        Check that --verify judges each step of a test by its own runs, rather
+        than by the failures of the tests verified before it.
+        """
+        self.writeFile("test_fails.js", SIMPLE_FAILING_TEST)
+        self.writeFile("test_basic.js", SIMPLE_PASSING_TEST)
+        self.writeManifest(["test_fails.js", "test_basic.js"])
+
+        self.assertTestResult(False, verify=True)
+        summary = self.log.getvalue().split("Test verification summary for: ")[2]
+        self.assertIn("test_basic.js", summary)
+        self.assertNotIn("FAIL", summary)
+        self.assertEqual(4, summary.count(": Pass"))
+
     def testVerify(self):
         """
         Check that --verify logs a group for each test, with its chaos mode steps
