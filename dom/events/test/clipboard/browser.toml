@@ -5,6 +5,9 @@ support-files = [
   "!/gfx/layers/apz/test/mochitest/apz_test_utils.js",
 ]
 
+["browser_clipboard_clickfix_telemetry.js"]
+support-files = ["simple_page_ext.html"]
+
 ["browser_clipboard_source_url.js"]
 support-files = ["simple_page_ext.html"]
 skip-if = [

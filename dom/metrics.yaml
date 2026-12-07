@@ -723,6 +723,43 @@ security:
           If the principal is a ContentPrincipal, we also collect the scheme
         type: string
 
+  clickfix_clipboard_write:
+    type: labeled_counter
+    description: >
+      Counts web content writing text to the system clipboard that starts
+      with a command commonly used in ClickFix attacks, labeled by the
+      matching command. Leading whitespace is ignored, matching is ASCII
+      case-insensitive, and the command must be followed by the end of the
+      text or a character other than an ASCII letter, digit or underscore
+      (so "echoes" does not count as echo). Writes are counted from navigator.clipboard.write(),
+      navigator.clipboard.writeText(), document.execCommand("copy"/"cut")
+      called by content, and copy/cut events whose clipboardData was replaced
+      by the page.
+    labels:
+      - cmd
+      - msiexec
+      - powershell
+      - pcalua
+      - irm
+      - mshta
+      - conhost
+      - iex
+      - echo
+      - start_process
+      - rundll32
+      - curl
+      - bin_bash
+      - runas
+    bugs:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2101491
+    data_reviews:
+      - https://phabricator.services.mozilla.com/D349059#12162229
+    data_sensitivity:
+      - interaction
+    notification_emails:
+      - tom@mozilla.com
+    expires: 174
+
 dom.contentprocess:
   build_id_mismatch:
     type: counter

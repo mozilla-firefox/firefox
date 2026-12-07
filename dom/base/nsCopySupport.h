@@ -74,6 +74,14 @@ class nsCopySupport {
   static nsresult AppendSourceURL(nsITransferable& aTransferable,
                                   const nsAString& aSourceURL);
 
+  /**
+   * Records telemetry if the text/plain data of a transferable that web
+   * content is writing to the global clipboard starts with a command commonly
+   * used by ClickFix attacks.
+   */
+  static void PotentiallyRecordClickFixClipboardWrite(
+      nsITransferable& aTransferable);
+
   // Same as GetTransferableForSelection, but doesn't skip invisible content.
   // @param aNode Needs to be not nullptr.
   // @param aDoc Needs to be not nullptr.
