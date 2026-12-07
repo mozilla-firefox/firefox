@@ -802,6 +802,12 @@ nsresult NS_NewNotificationCallbacksAggregation(
 bool NS_IsOffline();
 
 /**
+ * Whether aFile's path is inside /proc. Symlinks aren't resolved. Always false
+ * when network.file.block_proc.enabled is off.
+ */
+bool NS_IsProcFilePath(nsIFile* aFile);
+
+/**
  * Helper functions for implementing nsINestedURI::innermostURI.
  *
  * Note that NS_DoImplGetInnermostURI is "private" -- call
