@@ -238,7 +238,8 @@ tasks:
             cron: false
         run-on-projects:
             - mozilla-central
-            - autoland
+            # Permanent failure bug 2091939
+            # - autoland
         index:
             product: firefox
             job-name: snap-amd64-opt
@@ -261,7 +262,8 @@ tasks:
             cron: false
         run-on-projects:
             - mozilla-central
-            - autoland
+            # Permanent failure bug 2091939
+            # - autoland
         index:
             product: firefox
             job-name: snap-amd64-debug
