@@ -110,10 +110,6 @@ RefPtr<layers::TextureSource> RenderTextureHost::CreateTextureSource(
   return nullptr;
 }
 
-void RenderTextureHost::Destroy() {
-  MOZ_ASSERT_UNREACHABLE("unexpected to be called");
-}
-
 RefPtr<RenderTextureHostUsageInfo> RenderTextureHost::GetOrMergeUsageInfo(
     const MutexAutoLock& aProofOfMapLock,
     RefPtr<RenderTextureHostUsageInfo> aUsageInfo) {

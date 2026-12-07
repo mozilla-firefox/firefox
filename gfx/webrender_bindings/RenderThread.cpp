@@ -1156,50 +1156,6 @@ void RenderThread::UnregisterExternalImage(
   }
 }
 
-void RenderThread::DestroyExternalImagesSyncWait(
-    const std::vector<wr::ExternalImageId>&& aIds) {
-  if (!IsInRenderThread()) {
-    layers::SynchronousTask task("Destroy external images");
-
-    RefPtr<Runnable> runnable = NS_NewRunnableFunction(
-        "RenderThread::DestroyExternalImagesSyncWait::Runnable",
-        [&task, ids = std::move(aIds)]() {
-          layers::AutoCompleteTask complete(&task);
-          RenderThread::Get()->DestroyExternalImages(std::move(ids));
-        });
-
-    PostRunnable(runnable.forget());
-    task.Wait();
-    return;
-  }
-  DestroyExternalImages(std::move(aIds));
-}
-
-void RenderThread::DestroyExternalImages(
-    const std::vector<wr::ExternalImageId>&& aIds) {
-  MOZ_RELEASE_ASSERT(IsInRenderThread());
-
-  std::vector<RefPtr<RenderTextureHost>> hosts;
-  {
-    MutexAutoLock lock(mRenderTextureMapLock);
-    if (mHasShutdown) {
-      return;
-    }
-
-    for (auto& id : aIds) {
-      auto it = mRenderTextures.find(id);
-      if (it == mRenderTextures.end()) {
-        continue;
-      }
-      hosts.emplace_back(it->second);
-    }
-  }
-
-  for (auto& host : hosts) {
-    host->Destroy();
-  }
-}
-
 void RenderThread::PrepareForUse(const wr::ExternalImageId& aExternalImageId) {
   AddRenderTextureOp(RenderTextureOp::PrepareForUse, aExternalImageId);
 }

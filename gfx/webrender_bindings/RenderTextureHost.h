@@ -166,8 +166,6 @@ class RenderTextureHost {
 
   virtual RenderLinuxTextureHost* AsRenderLinuxTextureHost() { return nullptr; }
 
-  virtual void Destroy();
-
   virtual void SetIsSoftwareDecodedVideo() {
     MOZ_ASSERT_UNREACHABLE("unexpected to be called");
   }
