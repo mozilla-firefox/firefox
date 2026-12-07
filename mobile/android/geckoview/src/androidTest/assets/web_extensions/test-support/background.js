@@ -71,8 +71,8 @@ const APIS = {
   RestorePrefs({ oldPrefs }) {
     return browser.test.restorePrefs(oldPrefs);
   },
-  SetPrefs({ oldPrefs, newPrefs }) {
-    return browser.test.setPrefs(oldPrefs, newPrefs);
+  SetPrefs({ oldPrefs, newPrefs, waitForContentClassifier }) {
+    return browser.test.setPrefs(oldPrefs, newPrefs, waitForContentClassifier);
   },
   SetResolutionAndScaleTo({ tab, resolution }) {
     return browser.test.setResolutionAndScaleTo(tab.id, resolution);

@@ -95,8 +95,12 @@ constexpr EngineMapping kProtectionMappings[] = {
      "privacy.trackingprotection.socialtracking.enabled"},
     {"harmful-addon", "privacy.trackingprotection.harmfuladdon.enabled",
      "privacy.trackingprotection.harmfuladdon.enabled"},
+#ifdef ANDROID
+    {"trackers", nullptr, nullptr},
+#else
     {"trackers", "privacy.trackingprotection.enabled",
      "privacy.trackingprotection.pbmode.enabled"},
+#endif
 };
 
 // Mirrors UrlClassifierFeatureFactory::GetNonCancelingFeaturesFromChannel.
