@@ -606,7 +606,7 @@ class Talos(TestingMixin, MercurialScript, TooltoolMixin, CodeCoverageMixin):
         # need to determine if talos pageset is required to be downloaded
         if self.config.get("run_local") and "talos_extra_options" in self.config:
             # talos initiated locally, get and verify test/suite from cmd line
-            self.talos_path = os.path.dirname(self.talos_json)
+            self.talos_path = str(Path(self.talos_json).parent)
             if (
                 "-a" in self.config["talos_extra_options"]
                 or "--activeTests" in self.config["talos_extra_options"]
@@ -782,7 +782,7 @@ class Talos(TestingMixin, MercurialScript, TooltoolMixin, CodeCoverageMixin):
         else:
             mozbase_requirements = str(
                 Path(
-                    os.path.dirname(self.talos_path),
+                    Path(self.talos_path).parent,
                     "config",
                     "mozbase_source_requirements.txt",
                 )

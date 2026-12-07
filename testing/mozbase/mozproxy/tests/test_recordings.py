@@ -5,12 +5,12 @@ from pathlib import Path
 import mozunit
 from mozproxy.recordings import RecordingFile
 
-here = os.path.dirname(__file__)
-os.environ["MOZPROXY_DIR"] = str(Path(here, "files"))
+here = Path(__file__).parent
+os.environ["MOZPROXY_DIR"] = str(here / "files")
 
 
 def test_recording_generation(*args):
-    test_file = str(Path(here, "files", "new_file.zip"))
+    test_file = str(here / "files" / "new_file.zip")
     file = RecordingFile(test_file)
     with open(file.recording_path, "w") as recording:
         recording.write("This is a recording")
@@ -25,7 +25,7 @@ def test_recording_generation(*args):
 
 
 def test_recording_content(*args):
-    test_file = str(Path(here, "files", "recording.zip"))
+    test_file = str(here / "files" / "recording.zip")
     file = RecordingFile(test_file)
 
     assert file.metadata("test_file") is True

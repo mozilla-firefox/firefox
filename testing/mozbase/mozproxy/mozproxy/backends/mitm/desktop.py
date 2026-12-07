@@ -95,7 +95,7 @@ class MitmproxyDesktop(Mitmproxy):
         self.wait_for_ca_cert(DEFAULT_CERT_PATH)
 
         # browser_path is the exe, we want the folder
-        self.policies_dir = os.path.dirname(browser_path)
+        self.policies_dir = str(Path(browser_path).parent)
         # on macosx we need to remove the last folders 'MacOS'
         # and the policies json needs to go in ../Content/Resources/
         if "mac" in self.config["platform"]:

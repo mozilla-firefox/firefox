@@ -2,6 +2,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 import os
+from pathlib import Path
 
 import mozpack.path as mozpath
 
@@ -43,7 +44,7 @@ class NodeRunner(Layer):
         # easy for compiled extensions to get mismatched versions of the Node.js
         # extension API.
         path = os.environ.get("PATH", "").split(os.pathsep) if append_path else []
-        node_dir = os.path.dirname(self.node_path)
+        node_dir = str(Path(self.node_path).parent)
         path = [node_dir] + path
 
         return {

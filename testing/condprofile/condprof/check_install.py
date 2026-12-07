@@ -12,7 +12,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-TOPDIR = str(Path(os.path.dirname(__file__), ".."))
+TOPDIR = str(Path(__file__).parent / "..")
 
 
 def install_reqs():

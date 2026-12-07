@@ -14,7 +14,7 @@ import sys
 from pathlib import Path
 
 # load modules from parent dir
-sys.path.insert(1, os.path.dirname(sys.path[0]))
+sys.path.insert(1, str(Path(sys.path[0]).parent))
 
 import mozharness
 import mozinfo
@@ -29,7 +29,7 @@ from mozharness.mozilla.testing.codecoverage import (
 from mozharness.mozilla.testing.testbase import TestingMixin, testing_config_options
 from mozharness.mozilla.tooltool import TooltoolMixin
 
-scripts_path = os.path.abspath(os.path.dirname(os.path.dirname(mozharness.__file__)))
+scripts_path = os.path.abspath(Path(mozharness.__file__).parent.parent)
 external_tools_path = str(Path(scripts_path, "external_tools"))
 
 
@@ -164,7 +164,7 @@ class AWSY(TestingMixin, MercurialScript, TooltoolMixin, CodeCoverageMixin):
 
         # Check if this is a DMD build and if so enable it.
         dmd_enabled = False
-        dmd_py_lib_dir = os.path.dirname(self.binary_path)
+        dmd_py_lib_dir = str(Path(self.binary_path).parent)
         if mozinfo.os == "mac":
             # On mac binary is in MacOS and dmd.py is in Resources, ie:
             #   Name.app/Contents/MacOS/libdmd.dylib

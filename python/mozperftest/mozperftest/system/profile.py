@@ -13,7 +13,7 @@ from mozprofile.prefs import Preferences
 
 from mozperftest.layers import Layer
 
-HERE = os.path.dirname(__file__)
+HERE = Path(__file__).parent
 
 
 class Profile(Layer):

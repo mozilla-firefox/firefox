@@ -19,7 +19,7 @@ from mach.util import get_state_dir
 from mozbuild.base import BinaryNotFoundException, MozbuildObject
 from mozbuild.base import MachCommandConditions as Conditions
 
-HERE = os.path.dirname(os.path.realpath(__file__))
+HERE = str(Path(os.path.realpath(__file__)).parent)
 
 ANDROID_BROWSERS = ["geckoview", "refbrow", "fenix", "chrome-m", "cstm-car-m"]
 

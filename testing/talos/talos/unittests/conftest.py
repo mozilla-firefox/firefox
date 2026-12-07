@@ -11,7 +11,7 @@ import tempfile
 import pytest
 
 here = os.path.realpath(__file__)
-__TESTS_DIR = pathlib.Path(os.path.dirname(os.path.dirname(here)), "tests")
+__TESTS_DIR = pathlib.Path(here).parent.parent / "tests"
 
 
 def remove_develop_files(starting_dir=__TESTS_DIR):
@@ -29,8 +29,8 @@ def patched_build_manifest(config, manifestName):
     # manifest file doesn't exist; create a dummy one so we can continue
     if not os.path.exists(manifestName):
         try:
-            if not os.path.exists(os.path.dirname(manifestName)):
-                os.makedirs(os.path.dirname(manifestName))
+            if not os.path.exists(pathlib.Path(manifestName).parent):
+                os.makedirs(pathlib.Path(manifestName).parent)
             f = open(manifestName, "w")
             f.close()
         except Exception as e:

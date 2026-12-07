@@ -8,13 +8,13 @@ import mozunit
 from mozproxy.utils import download_file_from_url
 from support import tempdir
 
-here = os.path.dirname(__file__)
+here = Path(__file__).parent
 
 
 def urlretrieve(*args, **kw):
     def _urlretrieve(url, local_dest):
         # simply copy over our tarball
-        shutil.copyfile(Path(here, "archive.tar.gz"), local_dest)
+        shutil.copyfile(here / "archive.tar.gz", local_dest)
         return local_dest, {}
 
     return _urlretrieve

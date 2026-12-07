@@ -215,12 +215,9 @@ class PerftestOutput(metaclass=ABCMeta):
             # i.e. testing/mozharness/build/raptor.json locally; in production it will
             # be at /tasks/task_*/build/ (where it will be picked up by mozharness later
             # and made into a tc artifact accessible in treeherder as perfherder-data.json)
-            results_path = Path(
-                os.path.dirname(os.environ["MOZ_UPLOAD_DIR"]), "raptor.json"
-            )
-            screenshot_path = Path(
-                os.path.dirname(os.environ["MOZ_UPLOAD_DIR"]), "screenshots.html"
-            )
+            upload_parent = Path(os.path.dirname(os.environ["MOZ_UPLOAD_DIR"]))
+            results_path = upload_parent / "raptor.json"
+            screenshot_path = upload_parent / "screenshots.html"
         else:
             results_path = Path.cwd() / "raptor.json"
             screenshot_path = Path.cwd() / "screenshots.html"

@@ -977,7 +977,7 @@ class BrowsertimeResultsHandler(PerftestResultsHandler):
                 cold_data = raw_btresults[0]
                 warm_data = raw_btresults[1]
 
-                dirpath = os.path.dirname(os.path.abspath(result_json_path))
+                dirpath = Path(os.path.abspath(result_json_path)).parent
                 _cold_path = str(Path(dirpath, "cold-browsertime.json"))
                 _warm_path = str(Path(dirpath, "warm-browsertime.json"))
 

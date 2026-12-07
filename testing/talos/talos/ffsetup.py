@@ -22,7 +22,7 @@ from talos import heavy, utils
 from talos.gecko_profile import GeckoProfile
 from talos.utils import TalosError, run_in_debug_mode
 
-here = os.path.abspath(os.path.dirname(__file__))
+here = os.path.abspath(Path(__file__).parent)
 
 LOG = get_proxy_logger()
 
@@ -88,8 +88,8 @@ class FFSetup:
 
         self.env["MOZ_DISABLE_NONLOCAL_CONNECTIONS"] = "1"
 
-        self.env["LD_LIBRARY_PATH"] = os.path.dirname(
-            self.browser_config["browser_path"]
+        self.env["LD_LIBRARY_PATH"] = str(
+            Path(self.browser_config["browser_path"]).parent
         )
 
     def _init_profile(self):
@@ -304,7 +304,7 @@ class FFSetup:
                         self.test_config["name"],
                         _gcda.strip(gcov_prefix + "//"),
                     )
-                    gcda_archive_dest = os.path.dirname(gcda_archive_file)
+                    gcda_archive_dest = Path(os.path.dirname(gcda_archive_file))
 
                     # create archive folder, mirroring structure
                     if not os.path.exists(gcda_archive_dest):

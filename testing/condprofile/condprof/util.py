@@ -39,9 +39,7 @@ DEFAULT_PREFS = {
     "devtools.console.stdout.chrome": True,
 }
 
-DEFAULT_CUSTOMIZATION = str(
-    Path(os.path.dirname(__file__), "customization", "default.json")
-)
+DEFAULT_CUSTOMIZATION = str(Path(__file__).parent / "customization" / "default.json")
 STRUCTLOG_PAD_SIZE = 20
 
 
@@ -235,7 +233,7 @@ def download_file(url, target=None, mozfetches_subdir=None):
         logger.info("Could not find an existing archive.")
         # Add some debugging logs for the directory content
         try:
-            archivedir = os.path.dirname(target)
+            archivedir = str(Path(target).parent)
             logger.info(
                 f"Content in cache directory {archivedir}: {os.listdir(archivedir)}"
             )
@@ -245,7 +243,7 @@ def download_file(url, target=None, mozfetches_subdir=None):
     logger.info(f"Downloading {url}")
     req = requests.get(url, stream=True, timeout=DOWNLOAD_TIMEOUT)
     total_length = int(req.headers.get("content-length"))
-    target_dir = os.path.dirname(target)
+    target_dir = Path(target).parent
     if target_dir != "" and not os.path.exists(target_dir):
         logger.info(f"Creating dir {target_dir}")
         os.makedirs(target_dir)

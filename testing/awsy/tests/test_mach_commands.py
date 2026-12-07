@@ -235,7 +235,7 @@ def test_run_awsy_dmd_keeps_existing_env_and_path_entry(
 ):
     monkeypatch.setattr(mach_commands.mozinfo, "os", "linux")
     monkeypatch.setenv("DMD", "custom")
-    sys.path.append("/bin")
+    sys.path.append(str(Path("/bin")))
     path_len = len(sys.path)
 
     mach_commands.run_awsy(context, [], binary="/bin/firefox", **make_kwargs(dmd=True))

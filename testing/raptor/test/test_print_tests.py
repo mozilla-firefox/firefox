@@ -1,21 +1,19 @@
 import os
+from pathlib import Path
 
 import mozunit
 import pytest
 
 # need this so raptor imports work both from /raptor and via mach
-here = os.path.abspath(os.path.dirname(__file__))
+here = os.path.abspath(Path(__file__).parent)
 from raptor import cmdline
 
 
 def test_pageload_subtests(capsys, monkeypatch, tmpdir):
     # cmdline.py is hard-coded to use raptor.toml from the same directory so we need
-    # to monkey patch os.dirname, which is not ideal. If we could make --print-tests
-    # respect the --test path that would be much better.
-    def mock(path):
-        return str(tmpdir)
-
-    monkeypatch.setattr(os.path, "dirname", mock)
+    # to monkey patch cmdline.__file__, which is not ideal. If we could make
+    # --print-tests respect the --test path that would be much better.
+    monkeypatch.setattr(cmdline, "__file__", str(tmpdir.join("cmdline.py")))
     manifest = tmpdir.join("raptor.toml")
     manifest.write(
         """

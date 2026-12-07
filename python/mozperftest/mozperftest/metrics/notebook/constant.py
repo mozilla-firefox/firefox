@@ -19,7 +19,7 @@ class Constant:
         return cls.__instance
 
     def __init__(self):
-        self.__here = pathlib.Path(os.path.dirname(os.path.abspath(__file__)))
+        self.__here = pathlib.Path(os.path.abspath(__file__)).parent
         self.__predefined_transformers = get_transformers(self.__here / "transforms")
 
     @property

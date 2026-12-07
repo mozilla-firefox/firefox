@@ -24,7 +24,7 @@ from talos.ttest import TTest
 from talos.utils import TalosError, TalosRegression
 
 # directory of this file
-here = os.path.dirname(os.path.realpath(__file__))
+here = str(pathlib.Path(os.path.realpath(__file__)).parent)
 LOG = get_proxy_logger()
 
 

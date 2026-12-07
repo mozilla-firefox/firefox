@@ -23,7 +23,7 @@ except ImportError:
     from subprocess import call
 
 # globals
-here = os.path.dirname(os.path.abspath(__file__))
+here = Path(os.path.abspath(__file__)).parent
 VIRTUALENV = "https://raw.github.com/pypa/virtualenv/1.10/virtualenv.py"
 
 
@@ -45,10 +45,11 @@ def main(args=sys.argv[1:]):
     # create a virtualenv
     virtualenv = which("virtualenv") or which("virtualenv.py")
     if virtualenv:
-        call([virtualenv, "--system-site-packages", here])
+        call([virtualenv, "--system-site-packages", str(here)])
     else:
         process = subprocess.Popen(
-            [sys.executable, "-", "--system-site-packages", here], stdin=subprocess.PIPE
+            [sys.executable, "-", "--system-site-packages", str(here)],
+            stdin=subprocess.PIPE,
         )
         stdout, stderr = process.communicate(
             input=urllib.request.urlopen(VIRTUALENV).read()
