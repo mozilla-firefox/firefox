@@ -3,6 +3,10 @@ prefs = ["security.connection_allowlists.enabled=true"]
 support-files = [
   "file_error_page.html",
   "file_error_page.html^headers^",
+  "file_link_speculative_connect.html",
+  "file_link_speculative_connect.html^headers^",
+  "file_link_speculative_connect_report_only.html",
+  "file_link_speculative_connect_report_only.html^headers^",
   "file_preconnect.html",
   "file_preconnect.html^headers^",
   "file_preconnect_report_only.html",
@@ -12,6 +16,8 @@ support-files = [
 ]
 
 ["browser_error_page.js"]
+
+["browser_link_speculative_connect.js"]
 
 ["browser_preconnect.js"]
 

@@ -20,7 +20,10 @@
 #include "mozilla/StoragePrincipalHelper.h"
 #include "mozilla/dom/ChromeUtilsBinding.h"
 #include "mozilla/dom/ClientInfo.h"
+#include "mozilla/dom/ConnectionAllowlists.h"
 #include "mozilla/dom/ContentParent.h"
+#include "mozilla/dom/Document.h"
+#include "mozilla/dom/PolicyContainer.h"
 #include "mozilla/dom/ServiceWorkerDescriptor.h"
 #include "mozilla/dom/nsHTTPSOnlyUtils.h"
 #include "mozilla/glean/NetwerkMetrics.h"
@@ -1832,6 +1835,16 @@ nsresult nsIOService::SpeculativeConnectInternal(
   if (!SchemeIsHttpOrHttps(aURI)) {
     // We don't speculatively connect to non-HTTP[S] URIs.
     return NS_OK;
+  }
+
+  if (nsCOMPtr<dom::Document> doc = do_GetInterface(aCallbacks)) {
+    if (dom::ConnectionAllowlists* allowlists =
+            PolicyContainer::GetConnectionAllowlists(
+                doc->GetPolicyContainer())) {
+      if (allowlists->ShouldBlockConnection(aURI, doc->InnerWindowID())) {
+        return NS_OK;
+      }
+    }
   }
 
   if (IsNeckoChild()) {
