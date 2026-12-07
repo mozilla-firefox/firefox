@@ -147,11 +147,8 @@ DictionaryCacheEntry::DictionaryCacheEntry(const nsACString& aURI,
                                            const nsACString& aId,
                                            uint32_t aExpiration,
                                            const Maybe<nsCString>& aHash)
-    : mURI(aURI),
-      mExpiration(aExpiration),
-      mPattern(aPattern),
-      mId(aId),
-      mMatchDest(aMatchDest.Clone()) {
+    : mURI(aURI), mExpiration(aExpiration), mPattern(aPattern), mId(aId) {
+  ConvertMatchDestToEnumArray(aMatchDest, mMatchDest);
   DICTIONARY_LOG(
       ("Created DictionaryCacheEntry %p, uri=%s, pattern=%s, id=%s, "
        "expiration=%u",
@@ -164,6 +161,23 @@ DictionaryCacheEntry::DictionaryCacheEntry(const nsACString& aURI,
 
 NS_IMPL_ISUPPORTS(DictionaryCacheEntry, nsICacheEntryOpenCallback,
                   nsIStreamListener)
+
+// Convert string MatchDest array to enum array
+// static
+void DictionaryCacheEntry::ConvertMatchDestToEnumArray(
+    const nsTArray<nsCString>& aMatchDest,
+    nsTArray<dom::RequestDestination>& aMatchEnums) {
+  AutoTArray<dom::RequestDestination, 3> temp;
+  for (auto& string : aMatchDest) {
+    dom::RequestDestination dest =
+        dom::StringToEnum<dom::RequestDestination>(string).valueOr(
+            dom::RequestDestination::_empty);
+    if (dest != dom::RequestDestination::_empty) {
+      temp.AppendElement(dest);
+    }
+  }
+  aMatchEnums.SwapElements(temp);
+}
 
 // Returns true if the pattern for the dictionary matches the path given.
 // Note: we need to verify that this entry has not expired due to 2.2.1 of
@@ -184,14 +198,11 @@ bool DictionaryCacheEntry::Match(const nsACString& aFilePath,
   // Not worth checking if we wouldn't use it
   if ((mExpiration == 0 || aNow < mExpiration) &&
       mPattern.Length() > aLongest) {
-    // RFC 9842 2.2.2: "If DEST is not an empty list and if REQUEST_DEST is
-    // not in the DEST list of destinations, return FALSE."  The empty
-    // destination "" is a valid RequestDestination and only matches requests
-    // whose destination is "", and unrecognized values never match.
+    // Need to match using match-dest, if it exists
     if (mMatchDest.IsEmpty() ||
-        mMatchDest.Contains(dom::GetEnumString(
+        mMatchDest.IndexOf(
             dom::InternalRequest::MapContentPolicyTypeToRequestDestination(
-                aType)))) {
+                aType)) != mMatchDest.NoIndex) {
       // Check if we have a cached pattern, otherwise parse and cache it
       if (mCachedPattern.isNothing()) {
         UrlPatternGlue pattern;
@@ -483,21 +494,19 @@ void DictionaryCacheEntry::FinishHashOnMainThread(const nsACString& aHash) {
 }
 
 // Version of metadata entries we expect
-static const uint32_t METADATA_VERSION = 2;
+static const uint32_t METADATA_VERSION = 1;
 
 // Metadata format:
-// |version|hash|pattern|id|matchdest count|[matchdest|]*|expiration|type
+// |version|hash|pattern|[matchdest|]*||id|expiration|type
 //
 // * Entries:
 // ** CString: URI -- the key, not in the entry
-// ** CString: Version (2)
+// ** CString: Version (1)
 // ** CString: Hash
 // ** CString: Pattern
-// ** CString: Id
-// ** uint32 as a CString: number of match-dest values
-// ** match-dest CString list.  Can't be terminated by an empty string, since
-//    "" is a valid destination.
+// ** match-dest CString list, terminated by empty string
 // *** CString: Match-dest
+// ** CString: Id
 // ** uint32 as a CString: expiration. If missing, 0 (none)
 // ** CString: type -- defaults to 'raw' if missing
 // We store strings with a delimiter, and use escapes for delimiters or escape
@@ -533,11 +542,11 @@ void DictionaryCacheEntry::MakeMetadataEntry(nsCString& aNewValue) {
       EscapeMetadataString(mHash, aNewValue);
   EscapeMetadataString(mPattern, aNewValue);
   EscapeMetadataString(mId, aNewValue);
-  aNewValue.AppendLiteral("|");
-  aNewValue.AppendInt(static_cast<uint32_t>(mMatchDest.Length()));
   for (auto& dest : mMatchDest) {
-    EscapeMetadataString(dest, aNewValue);
+    EscapeMetadataString(dom::GetEnumString(dest), aNewValue);
   }
+  // List of match-dest values is terminated by an empty string
+  EscapeMetadataString(""_ns, aNewValue);
   // Expiration time, as a CString
   nsAutoCStringN<12> expiration;
   expiration = nsPrintfCString("%u", mExpiration);
@@ -603,14 +612,18 @@ bool DictionaryCacheEntry::ParseMetadata(const char* aSrc) {
   aSrc = GetEncodedString(aSrc, mPattern);
   aSrc = GetEncodedString(aSrc, mId);
   nsAutoCString temp;
-  aSrc = GetEncodedString(aSrc, temp);
-  uint32_t count = strtoul(temp.get(), nullptr, 10);
-  for (uint32_t i = 0; i < count; i++) {
-    if (*aSrc != '|') {
-      return false;
+  // get match-dest values (list ended with empty string)
+  do {
+    aSrc = GetEncodedString(aSrc, temp);
+    if (!temp.IsEmpty()) {
+      dom::RequestDestination dest =
+          dom::StringToEnum<dom::RequestDestination>(temp).valueOr(
+              dom::RequestDestination::_empty);
+      if (dest != dom::RequestDestination::_empty) {
+        mMatchDest.AppendElement(dest);
+      }
     }
-    aSrc = GetEncodedString(aSrc, *mMatchDest.AppendElement());
-  }
+  } while (!temp.IsEmpty());
   if (*aSrc == '|') {
     char* newSrc;
     mExpiration = strtoul(++aSrc, &newSrc, 10);
@@ -619,18 +632,18 @@ bool DictionaryCacheEntry::ParseMetadata(const char* aSrc) {
   // XXX type - we assume and only support 'raw', may be missing
   aSrc = GetEncodedString(aSrc, temp);
 
-  DICTIONARY_LOG(("Parse entry %s: |%s| %s match-dest[0]=%s id=%s", mURI.get(),
-                  mHash.get(), mPattern.get(),
-                  mMatchDest.Length() > 0 ? mMatchDest[0].get() : "",
-                  mId.get()));
+  DICTIONARY_LOG(
+      ("Parse entry %s: |%s| %s match-dest[0]=%s id=%s", mURI.get(),
+       mHash.get(), mPattern.get(),
+       mMatchDest.Length() > 0 ? dom::GetEnumString(mMatchDest[0]).get() : "",
+       mId.get()));
   return true;
 }
 
 void DictionaryCacheEntry::AppendMatchDest(nsACString& aDest) const {
   for (auto& dest : mMatchDest) {
-    aDest.Append('"');
-    aDest.Append(dest);
-    aDest.AppendLiteral("\" ");
+    aDest.Append(dom::GetEnumString(dest));
+    aDest.Append(" ");
   }
 }
 
@@ -1862,7 +1875,9 @@ void DictionaryOrigin::DumpEntries() {
         ("* %s: pattern %s, id %s, match-dest[0]: %s, hash: %s, expiration: "
          "%u",
          dict->mURI.get(), dict->mPattern.get(), dict->mId.get(),
-         dict->mMatchDest.IsEmpty() ? "" : dict->mMatchDest[0].get(),
+         dict->mMatchDest.IsEmpty()
+             ? ""
+             : dom::GetEnumString(dict->mMatchDest[0]).get(),
          dict->GetHash().get(), dict->mExpiration));
   }
   DICTIONARY_LOG(("*** Pending ***"));
@@ -1871,7 +1886,9 @@ void DictionaryOrigin::DumpEntries() {
         ("* %s: pattern %s, id %s, match-dest[0]: %s, hash: %s, expiration: "
          "%u",
          dict->mURI.get(), dict->mPattern.get(), dict->mId.get(),
-         dict->mMatchDest.IsEmpty() ? "" : dict->mMatchDest[0].get(),
+         dict->mMatchDest.IsEmpty()
+             ? ""
+             : dom::GetEnumString(dict->mMatchDest[0]).get(),
          dict->GetHash().get(), dict->mExpiration));
   }
 }

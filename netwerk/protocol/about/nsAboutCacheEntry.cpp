@@ -501,9 +501,7 @@ nsAboutCacheEntry::Channel::OnMetaDataElement(char const* key,
                           dict->GetHash().get(), dict->GetPattern().get(),
                           dict->GetId().get()),
           *mBuffer);
-      nsAutoCString matchDest;
-      dict->AppendMatchDest(matchDest);
-      nsAppendEscapedHTML(matchDest, *mBuffer);
+      dict->AppendMatchDest(*mBuffer);
       mBuffer->AppendLiteral("\n");
     }
   }
