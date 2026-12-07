@@ -44,7 +44,7 @@ class nsShellService : public nsIToolkitShellService {
 
   /**
    * Trivial implementation that calls IsDefaultBrowser() and immediately
-   * resolves the promise with the result.
+   * resolves the promise with the result, or rejects it with the error.
    *
    * This can be used on platforms where IsDefaultBrowser() is not expected to
    * block for a significant amount of time.

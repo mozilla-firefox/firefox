@@ -6,7 +6,6 @@
 
 #include "mozilla/dom/Promise.h"
 #include "mozilla/ErrorResult.h"
-#include "mozilla/Try.h"
 #include "xpcpublic.h"
 
 NS_IMPL_ISUPPORTS(nsShellService, nsIToolkitShellService)
@@ -26,9 +25,12 @@ nsresult nsShellService::IsDefaultBrowserAsync(
   }
 
   bool isDefaultBrowser;
-  MOZ_TRY(IsDefaultBrowser(aForAllTypes, &isDefaultBrowser));
-
-  promise->MaybeResolve(isDefaultBrowser);
+  nsresult result = IsDefaultBrowser(aForAllTypes, &isDefaultBrowser);
+  if (NS_FAILED(result)) {
+    promise->MaybeReject(result);
+  } else {
+    promise->MaybeResolve(isDefaultBrowser);
+  }
 
   promise.forget(aRetVal);
   return NS_OK;
