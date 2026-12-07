@@ -291,6 +291,54 @@ add_task(async function test_smartbar_cta_intent() {
   await BrowserTestUtils.closeWindow(win);
 });
 
+// The AI chat provider adds no result for a URL, even when it finishes last.
+add_task(async function test_smartbar_cta_navigate_after_slow_chat_provider() {
+  const { UrlbarProviderAiChat } = ChromeUtils.importESModule(
+    "moz-src:///browser/components/urlbar/UrlbarProviderAiChat.sys.mjs"
+  );
+  const { promise: chatReleased, resolve: releaseChat } =
+    Promise.withResolvers();
+  const startQuery = sinon
+    .stub(UrlbarProviderAiChat.prototype, "startQuery")
+    .callsFake(async function (...args) {
+      await chatReleased;
+      return startQuery.wrappedMethod.apply(this, args);
+    });
+  const win = await openAIWindow();
+
+  try {
+    const browser = win.gBrowser.selectedBrowser;
+    const smartbar = BrowserTestUtils.querySelectorDeep(
+      browser.contentDocument,
+      "#ai-window-smartbar"
+    );
+    const inputCta = smartbar.querySelector("input-cta");
+
+    smartbar.focus();
+    EventUtils.sendString("mozilla.com", browser.contentWindow);
+    await TestUtils.waitForCondition(() => {
+      const row = smartbar.querySelector(".urlbarView-row");
+      const result = row && smartbar.view.getResultFromElement(row);
+      return result?.heuristic && result.type == UrlbarShared.RESULT_TYPE.URL;
+    }, "Wait for the URL heuristic while the chat provider is held");
+    isnot(
+      inputCta.action,
+      "navigate",
+      "The button waits for the pending chat provider"
+    );
+
+    releaseChat();
+    await TestUtils.waitForCondition(
+      () => inputCta.action == "navigate",
+      "The button navigates once the chat provider finishes without a result"
+    );
+  } finally {
+    releaseChat();
+    startQuery.restore();
+    await BrowserTestUtils.closeWindow(win);
+  }
+});
+
 add_task(
   async function test_smartbar_search_with_falls_back_to_default_engine() {
     const engineName = "AIWindowFallbackTest";
