@@ -2402,7 +2402,7 @@
   <!-- Button to select all tabs in the "select tabs" step of the collection creator -->
   <string name="create_collection_select_all">Seleccionar todo</string>
   <!-- Button to deselect all tabs in the "select tabs" step of the collection creator -->
-  <string name="create_collection_deselect_all">Dejar deseleccionar todo</string>
+  <string name="create_collection_deselect_all">Deseleccionar todo</string>
   <!-- Text to prompt users to select the tabs to save in the "select tabs" step of the collection creator -->
   <string name="create_collection_save_to_collection_empty">Seleccionar pestañas para guardar</string>
   <!--

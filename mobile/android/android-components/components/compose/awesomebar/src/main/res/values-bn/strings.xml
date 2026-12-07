@@ -20,7 +20,7 @@
     The description for the stock suggestion card when the stock is increasing.
     %s is a placeholder that will be replaced by the change percent value
   -->
-  <string name="mozac_browser_awesomebar_stock_suggestion_increase">%s শতাংশ বৃদ্ধি পেয়েছে</string>
+  <string name="mozac_browser_awesomebar_stock_suggestion_increase">%s শতাংশ অর্জন করেছে</string>
   <!-- Description for the stock suggestion card when the stock is the same. -->
   <string name="mozac_browser_awesomebar_stock_suggestion_no_change">কোনো পরিবর্তন নেই</string>
   <!-- Description for the button to share the highlighted awesomebar element (URL, search query, etc.) -->
