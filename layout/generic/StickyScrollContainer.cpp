@@ -85,17 +85,8 @@ static nsSize GetScrollContainerSize(
   return aScrollContainer->GetScrolledFrameSize();
 }
 
-// static
-void StickyScrollContainer::ComputeStickyOffsets(nsIFrame* aFrame) {
-  ScrollContainerFrame* scrollContainerFrame =
-      GetScrollContainerForStickyFrame(aFrame);
-
-  if (!scrollContainerFrame) {
-    // Bail.
-    return;
-  }
-
-  nsSize scrollContainerSize = GetScrollContainerSize(scrollContainerFrame);
+void StickyScrollContainer::ComputeStickyOffsets(nsIFrame* aFrame) const {
+  nsSize scrollContainerSize = GetScrollContainerSize(mScrollContainerFrame);
   nsMargin computedOffsets;
   const nsStylePosition* position = aFrame->StylePosition();
 

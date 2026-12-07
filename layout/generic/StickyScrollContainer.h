@@ -52,7 +52,7 @@ class StickyScrollContainer final {
   }
 
   // Compute the offsets for a sticky position element
-  static void ComputeStickyOffsets(nsIFrame* aFrame);
+  void ComputeStickyOffsets(nsIFrame* aFrame) const;
 
   /**
    * Compute the position of a sticky positioned frame, based on information
