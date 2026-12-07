@@ -63,6 +63,8 @@ support-files = "test_bug1276857_subframe.html"
 
 ["test_optgroup.html"]
 
+["test_panel_presentation.xhtml"]
+
 ["test_recreation.html"]
 
 ["test_select.html"]
