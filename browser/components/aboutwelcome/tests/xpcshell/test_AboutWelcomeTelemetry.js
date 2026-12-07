@@ -399,7 +399,7 @@ add_task(async function test_smart_window_user_feedback_data() {
     metadata: {
       model: "test-model",
       turn_count: 2,
-      prompt_version: 4,
+      prompt_version: "0.1",
     },
     chat: {
       log: [{ role: 0, content: { type: "text", body: "hello" } }],
@@ -434,6 +434,31 @@ add_task(async function test_smart_window_user_feedback_data() {
     },
   });
   Assert.ok(pingSubmitted, "microsurvey ping was submitted");
+
+  feedbackData.metadata.prompt_version = "";
+  pingSubmitted = false;
+  GleanPings.microsurvey.testBeforeNextSubmit(() => {
+    pingSubmitted = true;
+    Assert.deepEqual(
+      Glean.microsurveySmartWindow.userFeedbackData.testGetValue(),
+      { metadata: feedbackData.metadata },
+      "An empty prompt version is accepted by Glean"
+    );
+    Assert.ok(
+      Glean.microsurveySmartWindow.chat.testGetValue(),
+      "Chat is recorded alongside an empty prompt version"
+    );
+  });
+  await AWTelemetry.sendTelemetry({
+    event_context: {
+      smart_window_user_feedback_data: feedbackData,
+      write_in_microsurvey: true,
+    },
+  });
+  Assert.ok(
+    pingSubmitted,
+    "Feedback with an empty prompt version was submitted"
+  );
 
   pingSubmitted = false;
   GleanPings.messagingSystem.testBeforeNextSubmit(() => {
@@ -564,7 +589,7 @@ add_task(async function test_chat_log_normalization() {
   await AWTelemetry.sendTelemetry({
     event_context: {
       smart_window_user_feedback_data: {
-        metadata: { model: "test-model", turn_count: 1, prompt_version: 1 },
+        metadata: { model: "test-model", turn_count: 1, prompt_version: "0.1" },
         chat,
       },
       write_in_microsurvey: true,
