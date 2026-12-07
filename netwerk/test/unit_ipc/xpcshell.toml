@@ -225,7 +225,6 @@ prefs = ["network.allow_raw_sockets_in_content_processes=true"]
 
 ["test_redirect_veto_parent.js"]
 prefs = ["network.allow_raw_sockets_in_content_processes=true"]
-run-sequentially = ["true"] # doesn't play nice with others.
 
 ["test_redirect_veto_wrap.js"]
 prefs = ["network.allow_raw_sockets_in_content_processes=true"]
