@@ -158,8 +158,6 @@ class CompositorBridgeChild final : public PCompositorBridgeChild,
    */
   void NotifyNotUsed(uint64_t aTextureId, uint64_t aFwdTransactionId);
 
-  void CancelWaitForNotifyNotUsed(uint64_t aTextureId) override;
-
   FixedSizeSmallShmemSectionAllocator* GetTileLockAllocator() override;
 
   nsISerialEventTarget* GetThread() const override { return mThread; }

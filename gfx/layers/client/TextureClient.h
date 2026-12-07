@@ -595,8 +595,6 @@ class TextureClient : public AtomicRefCountedWithFinalize<TextureClient> {
   void GetSurfaceDescriptorRemoteDecoder(
       SurfaceDescriptorRemoteDecoder* aOutDesc);
 
-  void CancelWaitForNotifyNotUsed();
-
   /**
    * Set last transaction id of CompositableForwarder.
    *

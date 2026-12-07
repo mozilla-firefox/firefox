@@ -1138,33 +1138,6 @@ void TextureClient::SetAddedToCompositableClient() {
   }
 }
 
-static void CancelTextureClientNotifyNotUsed(uint64_t aTextureId,
-                                             LayersIPCChannel* aAllocator) {
-  if (!aAllocator) {
-    return;
-  }
-  nsCOMPtr<nsISerialEventTarget> thread = aAllocator->GetThread();
-  if (!thread) {
-    return;
-  }
-  if (thread->IsOnCurrentThread()) {
-    aAllocator->CancelWaitForNotifyNotUsed(aTextureId);
-  } else {
-    thread->Dispatch(NewRunnableFunction(
-        "CancelTextureClientNotifyNotUsedRunnable",
-        CancelTextureClientNotifyNotUsed, aTextureId, aAllocator));
-  }
-}
-
-void TextureClient::CancelWaitForNotifyNotUsed() {
-  MOZ_ASSERT(mAllocator && mAllocator->GetThread() &&
-             mAllocator->GetThread()->IsOnCurrentThread());
-  if (GetFlags() & TextureFlags::RECYCLE) {
-    CancelTextureClientNotifyNotUsed(mSerial, GetAllocator());
-    return;
-  }
-}
-
 /* static */
 void TextureClient::TextureClientRecycleCallback(TextureClient* aClient,
                                                  void* aClosure) {

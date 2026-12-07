@@ -492,10 +492,6 @@ void CompositorBridgeChild::NotifyNotUsed(uint64_t aTextureId,
   }
 }
 
-void CompositorBridgeChild::CancelWaitForNotifyNotUsed(uint64_t aTextureId) {
-  mTexturesWaitingNotifyNotUsed.erase(aTextureId);
-}
-
 FixedSizeSmallShmemSectionAllocator*
 CompositorBridgeChild::GetTileLockAllocator() {
   if (!IPCOpen()) {

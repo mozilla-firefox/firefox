@@ -50,8 +50,6 @@ class LayersIPCChannel : public LayersIPCActor,
     return nullptr;
   }
 
-  virtual void CancelWaitForNotifyNotUsed(uint64_t aTextureId) = 0;
-
   virtual wr::MaybeExternalImageId GetNextExternalImageId() {
     return Nothing();
   }

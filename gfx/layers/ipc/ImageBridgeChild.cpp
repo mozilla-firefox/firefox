@@ -165,11 +165,6 @@ void ImageBridgeChild::NotifyNotUsed(uint64_t aTextureId,
   }
 }
 
-void ImageBridgeChild::CancelWaitForNotifyNotUsed(uint64_t aTextureId) {
-  MOZ_RELEASE_ASSERT(InImageBridgeChildThread());
-  mTexturesWaitingNotifyNotUsed.erase(aTextureId);
-}
-
 // Singleton
 static StaticMutex sImageBridgeSingletonLock MOZ_UNANNOTATED;
 static StaticRefPtr<ImageBridgeChild> sImageBridgeChildSingleton;

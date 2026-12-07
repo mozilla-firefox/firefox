@@ -49,9 +49,6 @@ class VideoBridgeChild final : public PVideoBridgeChild,
 
   // LayersIPCChannel
   nsISerialEventTarget* GetThread() const override { return mThread; }
-  void CancelWaitForNotifyNotUsed(uint64_t aTextureId) override {
-    MOZ_ASSERT_UNREACHABLE("NO RECYCLING HERE");
-  }
 
   // ISurfaceAllocator
   bool IsSameProcess() const override;
