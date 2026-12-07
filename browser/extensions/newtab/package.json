@@ -30,7 +30,7 @@
     "postcss-scss": "4.0.6",
     "prop-types": "15.7.2",
     "rimraf": "3.0.2",
-    "sass": "1.79.0",
+    "sass": "1.43.4",
     "shelljs": "0.8.5",
     "webpack": "5.109.0",
     "webpack-cli": "4.9.1",
