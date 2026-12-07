@@ -66,4 +66,7 @@ if CONFIG["TARGET_OS"] in ("WINNT", "OSX") or CONFIG["OS_TARGET"] == "Linux":
         "OpenVRViveMapper.h",
     ]
 
+    DIRS += ["binding"]
+
+
 FINAL_LIBRARY = "xul"
