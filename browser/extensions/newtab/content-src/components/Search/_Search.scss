@@ -43,6 +43,11 @@ $glyph-forward: url('chrome://browser/skin/forward.svg');
     // The address bar component fills the slot the handoff button also fills.
     moz-urlbar {
       --urlbar-height: #{$search-height-new};
+      // Bug 2092605: Respect a custom theme's ntp_text.
+      @media (prefers-contrast: no-preference) {
+        --toolbar-field-text-color: var(--newtab-text-primary-color);
+      }
+      --toolbar-field-text-color-focus: var(--newtab-text-primary-color);
     }
 
     margin: 0 auto;
