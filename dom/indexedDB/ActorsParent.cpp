@@ -15509,26 +15509,6 @@ nsresult FactoryOp::Open() {
     databaseId.Append(NS_ConvertUTF16toUTF8(*mDatabaseFilenameBase));
 
     mDatabaseId = Some(std::move(databaseId));
-
-    // Need to get database file path before opening the directory.
-    // XXX: For what reason?
-    QM_TRY_UNWRAP(
-        auto databaseFilePath,
-        ([this, quotaManager]() -> mozilla::Result<nsString, nsresult> {
-          QM_TRY_INSPECT(const auto& dbFile,
-                         quotaManager->GetOriginDirectory(mOriginMetadata));
-
-          QM_TRY(MOZ_TO_RESULT(dbFile->Append(
-              NS_LITERAL_STRING_FROM_CSTRING(IDB_DIRECTORY_NAME))));
-
-          QM_TRY(MOZ_TO_RESULT(
-              dbFile->Append(*mDatabaseFilenameBase + kSQLiteSuffix)));
-
-          QM_TRY_RETURN(
-              MOZ_TO_RESULT_INVOKE_MEMBER_TYPED(nsString, dbFile, GetPath));
-        }()));
-
-    mDatabaseFilePath = Some(std::move(databaseFilePath));
   }
 
   // Open directory
@@ -15911,6 +15891,34 @@ void FactoryOp::DirectoryLockAcquired(ClientDirectoryLockHandle aLockHandle) {
 
   if (mDirectoryLockHandle->Invalidated()) {
     return cleanupAndReturn(NS_ERROR_DOM_INDEXEDDB_ABORT_ERR);
+  }
+
+  if (mDatabaseName.isSome()) {
+    // The database file path can only be resolved now that storage is
+    // initialized: a storage layout may keep the origin to directory mapping
+    // in storage.sqlite, so an earlier lookup could disagree with the one
+    // done on the IO thread.
+    QuotaManager* const quotaManager = QuotaManager::Get();
+    MOZ_ASSERT(quotaManager);
+
+    QM_TRY_UNWRAP(
+        auto databaseFilePath,
+        ([this, quotaManager]() -> mozilla::Result<nsString, nsresult> {
+          QM_TRY_INSPECT(const auto& dbFile,
+                         quotaManager->GetOriginDirectory(mOriginMetadata));
+
+          QM_TRY(MOZ_TO_RESULT(dbFile->Append(
+              NS_LITERAL_STRING_FROM_CSTRING(IDB_DIRECTORY_NAME))));
+
+          QM_TRY(MOZ_TO_RESULT(
+              dbFile->Append(*mDatabaseFilenameBase + kSQLiteSuffix)));
+
+          QM_TRY_RETURN(
+              MOZ_TO_RESULT_INVOKE_MEMBER_TYPED(nsString, dbFile, GetPath));
+        }()),
+        QM_VOID, cleanupAndReturn);
+
+    mDatabaseFilePath = Some(std::move(databaseFilePath));
   }
 
   QM_WARNONLY_TRY(MOZ_TO_RESULT(DirectoryOpen()), cleanupAndReturn);
