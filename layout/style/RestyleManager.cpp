@@ -859,6 +859,18 @@ static nsIFrame* GetFrameForChildrenOnlyTransformHint(nsIFrame* aFrame) {
   return aFrame;
 }
 
+// Reposition sticky frames under a fixed-pos subtree if aFrame, which has just
+// moved, is one of their ancestors.
+static void UpdateStickyFramesUnderFixedPosSubtree(nsIFrame* aFrame) {
+  if (ViewportFrame* viewport =
+          do_QueryFrame(aFrame->PresShell()->GetRootFrame())) {
+    if (StickyScrollContainer* ssc = viewport->GetStickyContainer();
+        ssc && ssc->GetFrames().FrameIsAncestorOfAnyElement(aFrame)) {
+      ssc->UpdatePositions(nsPoint(), nullptr);
+    }
+  }
+}
+
 // This function tries to optimize a position style change by either
 // moving aFrame or ignoring the style change when it's safe to do so.
 // It returns true when that succeeds, otherwise returns false and the caller
@@ -946,8 +958,9 @@ static bool RecomputePosition(nsIFrame* aFrame) {
       nsIFrame* firstContinuation =
           nsLayoutUtils::FirstContinuationOrIBSplitSibling(aFrame);
 
-      if (auto* ssc =
-              StickyScrollContainer::GetOrCreateForFrame(firstContinuation)) {
+      if (auto* ssc = StickyScrollContainer::GetOrCreateForFrame(
+              firstContinuation,
+              StickyScrollContainer::IncludeFixedPosCB::Yes)) {
         ssc->ComputeStickyOffsets(firstContinuation);
         ssc->PositionContinuations(firstContinuation);
       }
@@ -989,6 +1002,7 @@ static bool RecomputePosition(nsIFrame* aFrame) {
       }
     }
 
+    UpdateStickyFramesUnderFixedPosSubtree(aFrame);
     postPendingScrollAnchorOrResnap(aFrame);
     return true;
   }
@@ -1104,6 +1118,7 @@ static bool RecomputePosition(nsIFrame* aFrame) {
                 parentBorder.top + top + margin.top);
     aFrame->SetPosition(pos);
 
+    UpdateStickyFramesUnderFixedPosSubtree(aFrame);
     postPendingScrollAnchorOrResnap(aFrame);
     return true;
   }

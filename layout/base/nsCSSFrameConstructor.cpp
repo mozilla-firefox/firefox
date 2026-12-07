@@ -3894,6 +3894,15 @@ void nsCSSFrameConstructor::ConstructFrameFromItemInternal(
       !(bits & FCDATA_SKIP_FRAMESET)) {
     aItem.mContent->SetPrimaryFrame(primaryFrame);
     ActiveLayerTracker::TransferActivityToFrame(aItem.mContent, primaryFrame);
+  } else if (aState.mCreatingExtraFrames &&
+             primaryFrame->IsStickyPositioned() &&
+             StickyScrollContainer::CanBeStickyPositioned(primaryFrame)) {
+    // Register non-primary sticky frames here, because
+    // nsIFrame::HandlePrimaryFrameStyleChange() won't register them.
+    if (auto* ssc = StickyScrollContainer::GetOrCreateForFrame(
+            primaryFrame, StickyScrollContainer::IncludeFixedPosCB::Yes)) {
+      ssc->AddFrame(primaryFrame);
+    }
   }
 }
 

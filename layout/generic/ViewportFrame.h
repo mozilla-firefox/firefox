@@ -10,6 +10,7 @@
 #ifndef mozilla_ViewportFrame_h
 #define mozilla_ViewportFrame_h
 
+#include "mozilla/UniquePtr.h"
 #include "nsContainerFrame.h"
 
 class nsPresContext;
@@ -18,6 +19,7 @@ namespace mozilla {
 
 class nsDisplayWrapList;
 class ServoRestyleState;
+class StickyScrollContainer;
 
 /**
  * ViewportFrame is the parent of a single child -- the root canvas frame or a
@@ -33,7 +35,7 @@ class ViewportFrame : public nsContainerFrame {
   explicit ViewportFrame(ComputedStyle* aStyle, nsPresContext* aPresContext)
       : ViewportFrame(aStyle, aPresContext, kClassID) {}
 
-  virtual ~ViewportFrame() = default;  // useful for debugging
+  virtual ~ViewportFrame();
 
   void Init(nsIContent* aContent, nsContainerFrame* aParent,
             nsIFrame* aPrevInFlow) override;
@@ -82,6 +84,15 @@ class ViewportFrame : public nsContainerFrame {
       const nsSize& aSize, const nsIFrame* aKidFrame = nullptr) const;
 
   /**
+   * The StickyScrollContainer for sticky frames in our fixed-pos subtrees that
+   * have no scroll container in between.
+   */
+  StickyScrollContainer* GetStickyContainer() const {
+    return mStickyContainer.get();
+  }
+  StickyScrollContainer& EnsureStickyContainer();
+
+  /**
    * Return our single anonymous box child.
    */
   void AppendDirectlyOwnedAnonBoxes(nsTArray<OwnedAnonBox>& aResult) override;
@@ -95,14 +106,16 @@ class ViewportFrame : public nsContainerFrame {
 #endif
 
  protected:
-  ViewportFrame(ComputedStyle* aStyle, nsPresContext* aPresContext, ClassID aID)
-      : nsContainerFrame(aStyle, aPresContext, aID) {}
+  ViewportFrame(ComputedStyle* aStyle, nsPresContext* aPresContext,
+                ClassID aID);
 
  private:
   nsDisplayWrapList* MaybeWrapTopLayerList(nsDisplayListBuilder*,
                                            uint16_t aIndex, nsDisplayList&);
   // Returns the top layer frame for aElement that this viewport should paint.
   nsIFrame* GetTopLayerFrameFor(dom::Element* aElement) const;
+
+  UniquePtr<StickyScrollContainer> mStickyContainer;
 };
 
 }  // namespace mozilla

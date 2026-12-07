@@ -972,7 +972,8 @@ void nsIFrame::HandlePrimaryFrameStyleChange(ComputedStyle* aOldStyle) {
               : disp->mPosition == StylePositionProperty::Sticky;
   if (handleStickyChange &&
       StickyScrollContainer::CanBeStickyPositioned(this)) {
-    if (auto* ssc = StickyScrollContainer::GetOrCreateForFrame(this)) {
+    if (auto* ssc = StickyScrollContainer::GetOrCreateForFrame(
+            this, StickyScrollContainer::IncludeFixedPosCB::Yes)) {
       if (IsStickyPositioned()) {
         ssc->AddFrame(this);
       } else {
@@ -997,7 +998,8 @@ void nsIFrame::Destroy(DestroyContext& aContext) {
       this, SVGObserverUtils::InvalidationFlag::FrameBeingDestroyed);
 
   if (IsStickyPositioned()) {
-    if (auto* ssc = StickyScrollContainer::GetForFrame(this)) {
+    if (auto* ssc = StickyScrollContainer::GetForFrame(
+            this, StickyScrollContainer::IncludeFixedPosCB::Yes)) {
       ssc->RemoveFrame(this);
     }
   }
