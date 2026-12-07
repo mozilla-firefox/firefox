@@ -933,6 +933,7 @@ nsUrlClassifierDBServiceWorker::ClearCache() {
   NS_ENSURE_SUCCESS(rv, rv);
 
   mClassifier->ResetTables(Classifier::Clear_Cache, tables);
+  mLastResults.Clear();
 
   return NS_OK;
 }
