@@ -1394,7 +1394,6 @@ requesttimeoutfactor = 2  # Slow on Android debug
 skip-if = [
   "os == 'win' && os_version == '11.26200' && arch == 'x86_64' && msix", # Bug 1808048
 ]
-run-sequentially = ["true"] # tlsserver uses fixed port
 
 ["test_httpssvc_https_upgrade.js"]
 
