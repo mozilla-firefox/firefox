@@ -3225,6 +3225,19 @@
   value: true
   mirror: always
 
+# Whether to keep exposing application/x-moz-file in DataTransfer.types on
+# pages whose script is known to require it.
+- name: dom.events.dataTransfer.mozFileTypeCompatHack.enabled
+  type: bool
+  value: true
+  mirror: always
+
+# Per-domain blocklist for the previous hack.
+- name: dom.events.dataTransfer.mozFileTypeCompatHack.disabled-domains
+  type: String
+  value: ""
+  mirror: never
+
 # User interaction timer interval, in ms
 - name: dom.events.user_interaction_interval
   type: uint32_t

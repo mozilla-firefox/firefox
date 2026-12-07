@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>application/x-moz-file compat hack</title>
+</head>
+<body>
+<div id="dragsource" draggable="true" style="width: 100px; height: 50px">drag me</div>
+<div id="droptarget" style="width: 100px; height: 100px">drop here</div>
+<input id="pastetarget">
+<script>
+var getterCalled = false;
+switch (location.hash) {
+  case "#syno":
+    window.SYNO = { FileStation: {} };
+    break;
+  case "#syno-getter":
+    Object.defineProperty(window, "SYNO", {
+      get() {
+        getterCalled = true;
+        return { FileStation: {} };
+      },
+      configurable: true,
+    });
+    break;
+}
+
+var seenTypes = {};
+const target = document.getElementById("droptarget");
+for (const type of ["dragenter", "dragover", "drop"]) {
+  target.addEventListener(type, event => {
+    seenTypes[type] = Array.from(event.dataTransfer.types);
+    event.preventDefault();
+  });
+}
+document.getElementById("pastetarget").addEventListener("paste", event => {
+  seenTypes.paste = Array.from(event.clipboardData.types);
+  event.preventDefault();
+});
+</script>
+</body>
+</html>

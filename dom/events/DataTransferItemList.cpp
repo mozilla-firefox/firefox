@@ -435,6 +435,9 @@ void DataTransferItemList::GetTypes(nsTArray<nsString>& aTypes,
     return;
   }
 
+  const bool exposeMozFileType =
+      mDataTransfer->ShouldExposeMozFileTypeForCompat();
+
   bool foundFile = false;
   for (const RefPtr<DataTransferItem>& item : mIndexedItems[0]) {
     MOZ_ASSERT(item);
@@ -453,6 +456,10 @@ void DataTransferItemList::GetTypes(nsTArray<nsString>& aTypes,
       nsAutoString type;
       item->GetType(type);
       aTypes.AppendElement(type);
+    } else if (exposeMozFileType &&
+               item->IsInternalType(
+                   NS_LITERAL_STRING_FROM_CSTRING(kFileMime))) {
+      aTypes.AppendElement(NS_LITERAL_STRING_FROM_CSTRING(kFileMime));
     }
   }
 

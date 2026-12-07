@@ -21,6 +21,9 @@ support-files = [
   "file_empty.html",
 ]
 
+["browser_dragdrop_moz_file_compat.js"]
+support-files = ["file_dragdrop_moz_file_compat.html"]
+
 ["browser_dragdrop_protected_diff_origin.js"]
 support-files = [
   "browser_dragdrop_impl.js",
