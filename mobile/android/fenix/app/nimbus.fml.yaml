@@ -835,6 +835,13 @@ features:
           Toggles the security.tls.enable_kyber and network.http.http3.enable_kyber preferences.
         type: Option<Boolean>
         default: null
+      mlDsaEnabled:
+        description: >
+          Toggles the security.tls.enable_mldsa preference.
+        type: Option<Boolean>
+        gecko-pref:
+          pref: "security.tls.enable_mldsa"
+          branch: "default"
 
   javascript:
     no-lint: [MISSING_CONTACTS]

@@ -5455,6 +5455,13 @@ pqcrypto:
         pref: security.tls.enable_kyber
       description: >-
         Whether to enable mlkem768x25519 for TLS.
+    tlsEnableMldsa:
+      type: boolean
+      setPref:
+        branch: default
+        pref: security.tls.enable_mldsa
+      description: >-
+        Whether to enable ML-DSA in TLS and in certificate verification.
     h3EnableMlkem:
       type: boolean
       setPref:
