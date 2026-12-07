@@ -20,8 +20,8 @@
  */
 
 /**
- * pdfjsVersion = 7.0.306
- * pdfjsBuild = 99b87c5d5
+ * pdfjsVersion = 7.0.352
+ * pdfjsBuild = ea8857447
  */
 export const __webpack_esm_ids__ = ["postscript"];
 export const __webpack_esm_modules__ = {
@@ -191,7 +191,7 @@ class Lexer {
     return Lexer.#singletons.eof;
   }
 }
-
+;
 ;// ./src/core/postscript/ast.js
 
 
@@ -1096,7 +1096,7 @@ class PSStackToTree {
     return this._checkDepth(new PsTernaryNode(cond, then, otherwise, then.valueType === otherwise.valueType ? then.valueType : PS_VALUE_TYPE.unknown));
   }
 }
-
+;
 // EXTERNAL MODULE: ./src/shared/math_clamp.js
 var math_clamp = /*#__PURE__*/__webpack_require__(4566);
 ;// ./src/core/postscript/js_evaluator.js
@@ -1886,7 +1886,7 @@ function buildPostScriptJsFunction(source, domain, range, forceInterpreter = fal
   }
   return PSStackBasedInterpreter.build(program, domain, range);
 }
-
+;
 ;// ./src/core/postscript/wasm_compiler.js
 
 
@@ -2661,7 +2661,7 @@ function buildPostScriptWasmFunction(source, domain, range) {
     return null;
   }
 }
-
+;
 ;// ./src/core/postscript/calculator.js
 
 
@@ -2678,7 +2678,7 @@ function buildPostScriptFunction(code, domain, range, useWasm) {
   ;(0,util.warn)("Failed to compile PostScript function to wasm, falling back to JS");
   return buildPostScriptJsFunction(code, domain, range);
 }
-
+;
 
 /***/ }
 

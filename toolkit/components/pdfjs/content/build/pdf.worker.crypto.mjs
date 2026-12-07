@@ -20,8 +20,8 @@
  */
 
 /**
- * pdfjsVersion = 7.0.306
- * pdfjsBuild = 99b87c5d5
+ * pdfjsVersion = 7.0.352
+ * pdfjsBuild = ea8857447
  */
 export const __webpack_esm_ids__ = ["crypto"];
 export const __webpack_esm_modules__ = {
@@ -298,7 +298,7 @@ function calculateSHA512(data, offset, length, mode384 = false) {
 function calculateSHA384(data, offset, length) {
   return calculateSHA512(data, offset, length, true);
 }
-
+;
 // EXTERNAL MODULE: ./src/core/primitives.js
 var primitives = __webpack_require__(5632);
 // EXTERNAL MODULE: ./src/core/calculate_md5.js
@@ -404,7 +404,7 @@ function calculateSHA256(data, offset, length) {
   }
   return new Uint8Array([h0 >> 24, h0 >> 16, h0 >> 8, h0, h1 >> 24, h1 >> 16, h1 >> 8, h1, h2 >> 24, h2 >> 16, h2 >> 8, h2, h3 >> 24, h3 >> 16, h3 >> 8, h3, h4 >> 24, h4 >> 16, h4 >> 8, h4, h5 >> 24, h5 >> 16, h5 >> 8, h5, h6 >> 24, h6 >> 16, h6 >> 8, h6, h7 >> 24, h7 >> 16, h7 >> 8, h7]);
 }
-
+;
 // EXTERNAL MODULE: ./src/core/decode_stream.js
 var decode_stream = __webpack_require__(4563);
 ;// ./src/core/decrypt_stream.js
@@ -438,7 +438,7 @@ class DecryptStream extends decode_stream.DecodeStream {
     return this;
   }
 }
-
+;
 ;// ./src/core/sasl_prep.js
 const NON_ASCII_SPACES = new Set([0x00a0, 0x1680, 0x2000, 0x2001, 0x2002, 0x2003, 0x2004, 0x2005, 0x2006, 0x2007, 0x2008, 0x2009, 0x200a, 0x200b, 0x202f, 0x205f, 0x3000]);
 const COMMONLY_MAPPED_TO_NOTHING = new Set([0x00ad, 0x034f, 0x1806, 0x180b, 0x180c, 0x180d, 0x200b, 0x200c, 0x200d, 0x2060, 0xfe00, 0xfe01, 0xfe02, 0xfe03, 0xfe04, 0xfe05, 0xfe06, 0xfe07, 0xfe08, 0xfe09, 0xfe0a, 0xfe0b, 0xfe0c, 0xfe0d, 0xfe0e, 0xfe0f, 0xfeff]);
@@ -454,7 +454,7 @@ function saslPrep(str) {
   }
   return mapped.normalize("NFKC");
 }
-
+;
 ;// ./src/core/crypto.js
 
 
@@ -1283,7 +1283,7 @@ class CipherTransformFactory {
     return new CipherTransform(resolveCipher);
   }
 }
-
+;
 
 /***/ }
 

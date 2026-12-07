@@ -20,8 +20,8 @@
  */
 
 /**
- * pdfjsVersion = 7.0.306
- * pdfjsBuild = 99b87c5d5
+ * pdfjsVersion = 7.0.352
+ * pdfjsBuild = ea8857447
  */
 export const __webpack_esm_ids__ = ["qcms"];
 export const __webpack_esm_modules__ = {
@@ -31,6 +31,8 @@ export const __webpack_esm_modules__ = {
 
 __webpack_require__.r(__webpack_exports__);
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   DataType: () => (/* binding */ DataType),
+/* harmony export */   Intent: () => (/* binding */ Intent),
 /* harmony export */   "default": () => (/* binding */ __wbg_init),
 /* harmony export */   initSync: () => (/* binding */ initSync),
 /* harmony export */   qcms_convert_array: () => (/* binding */ qcms_convert_array),
@@ -252,12 +254,7 @@ async function __wbg_init_once(module_or_path) {
   } = await __wbg_load(await module_or_path, imports);
   return __wbg_finalize_init(instance, module);
 }
-
-/* harmony export */ __webpack_require__.d(__webpack_exports__, [
-/* harmony export */   "DataType", 0, /* binding */ DataType,
-/* harmony export */   "Intent", 0, /* binding */ Intent
-/* harmony export */ ]);
-
+;
 
 /***/ }
 

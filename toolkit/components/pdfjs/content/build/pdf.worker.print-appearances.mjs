@@ -20,8 +20,8 @@
  */
 
 /**
- * pdfjsVersion = 7.0.306
- * pdfjsBuild = 99b87c5d5
+ * pdfjsVersion = 7.0.352
+ * pdfjsBuild = ea8857447
  */
 export const __webpack_esm_ids__ = ["print-appearances"];
 export const __webpack_esm_modules__ = {
@@ -160,7 +160,7 @@ async function importPrintedAppearances({
   };
   for (let i = 0, ii = entries.length; i < ii; i++) {
     const {
-      key,
+      annotation,
       isWidget,
       matrix,
       data
@@ -183,11 +183,11 @@ async function importPrintedAppearances({
     changes.put(ref, {
       data: new _stream_js__WEBPACK_IMPORTED_MODULE_7__.Stream(bytes, 0, bytes.length, dict)
     });
-    appearances.set(key, ref);
+    appearances.set(annotation, ref);
   }
   return appearances;
 }
-
+;
 
 /***/ }
 

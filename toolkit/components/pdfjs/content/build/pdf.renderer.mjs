@@ -20,8 +20,8 @@
  */
 
 /**
- * pdfjsVersion = 7.0.306
- * pdfjsBuild = 99b87c5d5
+ * pdfjsVersion = 7.0.352
+ * pdfjsBuild = ea8857447
  */
 
 ;// ./src/shared/util.js
@@ -29,7 +29,6 @@ const isNodeJS = false;
 const BBOX_INIT = [Infinity, Infinity, -Infinity, -Infinity];
 const F32_BBOX_INIT = new Float32Array(BBOX_INIT);
 const FONT_IDENTITY_MATRIX = [0.001, 0, 0, 0.001, 0, 0];
-const TEXT_CONTENT_CHUNK_SIZE = 100;
 const DEFAULT_VERTICAL_ORIGIN_Y = 880;
 const DEFAULT_VERTICAL_ADVANCE = 1000;
 const LINE_FACTOR = 1.35;
@@ -818,7 +817,7 @@ if (typeof Iterator.prototype.join !== "function") {
     return [...this].join(separator);
   };
 }
-
+;
 ;// ./src/display/display_utils.js
 /* unused harmony import specifier */ var display_utils_warn;
 /* unused harmony import specifier */ var display_utils_Util;
@@ -1039,12 +1038,29 @@ function makePathFromDrawOPS(data) {
   }
   return path;
 }
-
+let yieldChannel = null;
+const yieldResolvers = [];
+function yieldToEventLoop() {
+  if (!yieldChannel) {
+    yieldChannel = new MessageChannel();
+    yieldChannel.port1.onmessage = () => {
+      yieldResolvers.shift()();
+    };
+  }
+  const {
+    promise,
+    resolve
+  } = createPromiseCapability();
+  yieldResolvers.push(resolve);
+  yieldChannel.port2.postMessage(null);
+  return promise;
+}
+;
 ;// ./src/shared/math_clamp.js
 function math_clamp_MathClamp(v, min, max) {
   return Math.min(Math.max(v, min), max);
 }
-
+;
 ;// ./src/display/canvas_dependency_tracker.js
 
 
@@ -1818,7 +1834,7 @@ function createCanvasTrackers(canvas, operationsCount, {
     imagesTracker: recordImages ? new CanvasImagesTracker(canvas) : null
   };
 }
-
+;
 ;// ./src/shared/image_utils.js
 /* unused harmony import specifier */ var image_utils_ImageKind;
 /* unused harmony import specifier */ var image_utils_FeatureTest;
@@ -1932,7 +1948,7 @@ function grayToRGBA(src, dest) {
     }
   }
 }
-
+;
 ;// ./src/display/webgpu.js
 
 const MESH_WGSL = `
@@ -2134,7 +2150,7 @@ function drawMeshWithGPU(vertexCount, context, backgroundColor, paddedWidth, pad
   uniformBuffer.destroy();
   return offscreen.transferToImageBitmap();
 }
-
+;
 ;// ./src/display/pattern_helper.js
 
 
@@ -2176,7 +2192,7 @@ class RadialAxialShadingPattern extends BaseShadingPattern {
     this._r1 = IR[7];
   }
   isOriginBased() {
-    return this._p0[0] === 0 && this._p0[1] === 0 && (!this.isRadial() || this._p1[0] === 0 && this._p1[1] === 0);
+    return this._p0[0] === 0 && this._p0[1] === 0 && this._p1[0] === 0 && this._p1[1] === 0;
   }
   isRadial() {
     return this._type === "radial";
@@ -2199,6 +2215,19 @@ class RadialAxialShadingPattern extends BaseShadingPattern {
       Util.applyTransform(secondPoint, transform);
     }
     if (this._type === "axial") {
+      if (transform) {
+        const [a, b, c, d] = transform;
+        const dx = this._p1[0] - this._p0[0];
+        const dy = this._p1[1] - this._p0[1];
+        const hx = d * dx - b * dy;
+        const hy = a * dy - c * dx;
+        const hh = hx * hx + hy * hy;
+        if (hh > 0) {
+          const s = (a * d - b * c) * (dx * dx + dy * dy) / hh;
+          secondPoint[0] = firstPoint[0] + s * hx;
+          secondPoint[1] = firstPoint[1] + s * hy;
+        }
+      }
       grad = ctx.createLinearGradient(firstPoint[0], firstPoint[1], secondPoint[0], secondPoint[1]);
     } else if (this._type === "radial") {
       let r0 = this._r0;
@@ -2267,21 +2296,20 @@ class RadialAxialShadingPattern extends BaseShadingPattern {
   getPattern(ctx, owner, inverse, pathType) {
     const transferMaps = owner.current.transferMapsFallback;
     if (pathType === PathType.STROKE || pathType === PathType.FILL) {
-      if (this.isOriginBased() && !transferMaps) {
+      if (!transferMaps && !this._bbox) {
         let transf = Util.transform(inverse, owner.baseTransform);
         if (this.matrix) {
           transf = Util.transform(transf, this.matrix);
         }
-        const precision = 1e-3;
-        const n1 = Math.hypot(transf[0], transf[1]);
-        const n2 = Math.hypot(transf[2], transf[3]);
-        const ps = (transf[0] * transf[2] + transf[1] * transf[3]) / (n1 * n2);
-        if (Math.abs(ps) < precision) {
-          if (this.isRadial()) {
-            if (Math.abs(n1 - n2) < precision) {
-              return this._createGradient(ctx, transf);
-            }
-          } else {
+        if (!this.isRadial()) {
+          return this._createGradient(ctx, transf);
+        }
+        if (this.isOriginBased()) {
+          const precision = 1e-3;
+          const n1 = Math.hypot(transf[0], transf[1]);
+          const n2 = Math.hypot(transf[2], transf[3]);
+          const ps = (transf[0] * transf[2] + transf[1] * transf[3]) / (n1 * n2);
+          if (Math.abs(ps) < precision && Math.abs(n1 - n2) < precision * Math.max(n1, n2)) {
             return this._createGradient(ctx, transf);
           }
         }
@@ -2764,7 +2792,7 @@ class TilingPattern {
     return pattern;
   }
 }
-
+;
 ;// ./src/display/canvas.js
 
 
@@ -5566,7 +5594,7 @@ for (const op in OPS) {
     CanvasGraphics.prototype[OPS[op]] = CanvasGraphics.prototype[op];
   }
 }
-
+;
 ;// ./src/shared/css_utils.js
 const CONTROL_CHAR_REGEXP = /\p{Cc}/u;
 function isCSSString(str) {
@@ -5595,7 +5623,7 @@ function serializeFontFamily(fontFamily) {
   const escaped = fontFamily.replaceAll(/["\\\p{Cc}]/gu, char => char === `"` || char === "\\" ? `\\${char}` : `\\${char.codePointAt(0).toString(16)} `);
   return `"${escaped}"`;
 }
-
+;
 ;// ./src/display/font_loader.js
 
 
@@ -5868,7 +5896,7 @@ class FontFaceObject {
     return this.#fontData.systemFontInfo;
   }
 }
-
+;
 ;// ./src/shared/message_handler.js
 
 const CallbackKind = {
@@ -6275,7 +6303,7 @@ class MessageHandler {
     this.#messageAC = null;
   }
 }
-
+;
 ;// ./src/shared/obj_bin_transform_utils.js
 
 class CSS_FONT_INFO {
@@ -6309,7 +6337,7 @@ class InfoUtils {
     return shadow(this, "encoder", new TextEncoder());
   }
 }
-
+;
 ;// ./src/display/obj_bin_transform_display.js
 
 
@@ -6578,7 +6606,7 @@ class FontPathInfo {
     return new Float16Array(this.#buffer);
   }
 }
-
+;
 ;// ./src/display/pdf_objects.js
 
 const INITIAL_DATA = Symbol("INITIAL_DATA");
@@ -6645,7 +6673,7 @@ class PDFObjects {
     }
   }
 }
-
+;
 ;// ./src/display/object_handler.js
 
 
@@ -6732,7 +6760,7 @@ class ObjectHandler {
     }
   }
 }
-
+;
 ;// ./src/display/canvas_factory.js
 
 class BaseCanvasFactory {
@@ -6787,7 +6815,7 @@ class BaseCanvasFactory {
     unreachable("Abstract method `_createCanvas` called.");
   }
 }
-
+;
 ;// ./src/display/offscreen_canvas_factory.js
 
 class OffscreenCanvasFactory extends BaseCanvasFactory {
@@ -6795,7 +6823,7 @@ class OffscreenCanvasFactory extends BaseCanvasFactory {
     return new OffscreenCanvas(width, height);
   }
 }
-
+;
 ;// ./src/shared/murmurhash3.js
 const SEED = 0xc3d2e1f0;
 const MASK_HIGH = 0xffff0000;
@@ -6888,7 +6916,7 @@ class MurmurHash3_64 {
     return (h1 >>> 0).toString(16).padStart(8, "0") + (h2 >>> 0).toString(16).padStart(8, "0");
   }
 }
-
+;
 ;// ./src/display/optional_content_config.js
 
 
@@ -7102,6 +7130,9 @@ class OptionalContentConfig {
   get hasInitialVisibility() {
     return this.#initialHash === null || this.getHash() === this.#initialHash;
   }
+  getPrintConfig() {
+    throw new Error("Not implemented: getPrintConfig");
+  }
   getOrder() {
     throw new Error("Not implemented: getOrder");
   }
@@ -7140,7 +7171,7 @@ class OptionalContentConfig {
     return new OptionalContentConfig(data, renderingIntent, groupState);
   }
 }
-
+;
 ;// ./src/display/filter_factory.js
 
 class BaseFilterFactory {
@@ -7173,12 +7204,13 @@ class BaseFilterFactory {
   }
   destroy(keepHCM = false) {}
 }
-
+;
 ;// ./src/display/worker_filter_factory.js
 
 class WorkerFilterFactory extends BaseFilterFactory {}
-
+;
 ;// ./src/display/renderer_worker.js
+
 
 
 
@@ -7203,8 +7235,6 @@ class RendererMessageHandler {
   static #objsMap = new Map();
   static #operatorLists = new Map();
   static #renderTaskStates = new Map();
-  static #yieldChannel = null;
-  static #yieldResolvers = [];
   static {
     if (typeof window === "undefined" && !(/* inlined export .isNodeJS */false) && typeof self !== "undefined" && typeof self.postMessage === "function" && "onmessage" in self) {
       this.#initializeFromPort(self);
@@ -7370,24 +7400,9 @@ class RendererMessageHandler {
       if (renderTaskState.aborted) {
         break;
       }
-      await this.#yield();
+      await yieldToEventLoop();
     }
     return renderTaskState.operatorListIdx;
-  }
-  static #yield() {
-    if (!this.#yieldChannel) {
-      this.#yieldChannel = new MessageChannel();
-      this.#yieldChannel.port1.onmessage = () => {
-        this.#yieldResolvers.shift()();
-      };
-    }
-    const {
-      promise,
-      resolve
-    } = createPromiseCapability();
-    this.#yieldResolvers.push(resolve);
-    this.#yieldChannel.port2.postMessage(null);
-    return promise;
   }
   static #setupObjectHandler(handler) {
     const objectHandler = new ObjectHandler({
@@ -7619,7 +7634,7 @@ class RendererMessageHandler {
     this.#connection = null;
   }
   static #sendReady(handler) {
-    const workerVersion = "7.0.306";
+    const workerVersion = "7.0.352";
     const testObj = new Uint8Array();
     handler.send("ready", {
       testObj,
@@ -7627,6 +7642,6 @@ class RendererMessageHandler {
     }, [testObj.buffer]);
   }
 }
-
+;
 ;// ./src/pdf.renderer.js
 

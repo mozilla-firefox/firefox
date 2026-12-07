@@ -20,8 +20,8 @@
  */
 
 /**
- * pdfjsVersion = 7.0.306
- * pdfjsBuild = 99b87c5d5
+ * pdfjsVersion = 7.0.352
+ * pdfjsBuild = ea8857447
  */
 export const __webpack_esm_ids__ = ["rich-text"];
 export const __webpack_esm_modules__ = {
@@ -175,7 +175,7 @@ function getMetrics(xfaFont, real = false) {
     lineNoGap: Math.max(1, lineHeight - lineGap) * size
   };
 }
-
+;
 
 /***/ },
 
@@ -416,7 +416,7 @@ class TextMeasure {
     };
   }
 }
-
+;
 // EXTERNAL MODULE: ./src/core/xfa/xfa_object.js
 var xfa_object = __webpack_require__(7485);
 ;// ./src/core/xfa/html_utils.js
@@ -923,7 +923,7 @@ function fixURL(str) {
   });
   return absoluteUrl ? absoluteUrl.href : null;
 }
-
+;
 
 /***/ },
 
@@ -1032,7 +1032,7 @@ class UnknownNamespace {
     return new xfa_object.XmlObject(this.namespaceId, name, attributes);
   }
 }
-
+;
 ;// ./src/core/xfa/builder.js
 
 
@@ -1170,7 +1170,7 @@ class Builder {
     }
   }
 }
-
+;
 ;// ./src/core/xfa/parser_base.js
 
 
@@ -1324,7 +1324,7 @@ class XFAParserBase extends xml_parser.XMLParserBase {
     this._errorCode = code;
   }
 }
-
+;
 
 /***/ },
 
@@ -1379,7 +1379,7 @@ function getRichTextAsHtml(rc) {
   }
   return null;
 }
-
+;
 
 /***/ },
 
@@ -1610,7 +1610,7 @@ function createDataNode(root, container, expr) {
   }
   return null;
 }
-
+;
 
 /***/ },
 
@@ -1962,7 +1962,7 @@ class HTMLResult {
     return new HTMLResult(true, html, bbox, null);
   }
 }
-
+;
 
 /***/ },
 
@@ -2763,7 +2763,7 @@ class Option10 extends IntegerObject {
     super(nsId, name, 1, n => n === 0);
   }
 }
-
+;
 
 /***/ },
 
@@ -3164,7 +3164,7 @@ class XhtmlNamespace {
     return new Ul(attributes);
   }
 }
-
+;
 
 /***/ }
 

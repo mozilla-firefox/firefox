@@ -20,8 +20,8 @@
  */
 
 /**
- * pdfjsVersion = 7.0.306
- * pdfjsBuild = 99b87c5d5
+ * pdfjsVersion = 7.0.352
+ * pdfjsBuild = ea8857447
  */
 export const __webpack_esm_ids__ = ["editor"];
 export const __webpack_esm_modules__ = {
@@ -64,8 +64,8 @@ class PageData {
     this.page = page;
     this.documentData = documentData;
     this.annotations = null;
+    this.newAnnotations = null;
     this.pointingNamedDestinations = null;
-    this.copyLevel = 0;
     documentData.pagesMap.put(page.ref, this);
   }
 }
@@ -108,6 +108,13 @@ class XRefWrapper {
   getNewTemporaryRef() {
     return this._getNewRef();
   }
+  applyChanges(changes) {
+    for (const [ref, {
+      data
+    }] of changes.items()) {
+      this.entries[ref.num] = data;
+    }
+  }
   countUpdatesAfter(offset) {
     return null;
   }
@@ -130,7 +137,6 @@ class XRefWrapper {
 class PDFEditor {
   isSingleFile = false;
   #newAnnotationsParams = null;
-  #primaryDocument = null;
   #primaryRefMappings = [];
   #resourceStreamCache = new Map();
   currentDocument = null;
@@ -693,8 +699,7 @@ class PDFEditor {
       return result;
     });
   }
-  async extractPages(pageInfos, annotationStorage, primaryDocument, handler, task) {
-    this.#primaryDocument = primaryDocument;
+  async extractPages(pageInfos, annotationStorage, primaryDocument, handler, task, generateAppearances = null) {
     pageInfos = this.#resolveInsertAfterIndices(pageInfos);
     const promises = [];
     let newIndex = 0;
@@ -708,11 +713,11 @@ class PDFEditor {
       this.oldPages[newPageIndex] = null;
     };
     const allDocumentData = [];
-    if (annotationStorage) {
+    const newAnnotationsByPage = (0,_core_utils_js__WEBPACK_IMPORTED_MODULE_0__.getNewAnnotationsMap)(annotationStorage);
+    if (newAnnotationsByPage) {
       this.#newAnnotationsParams = {
         handler,
         task,
-        newAnnotationsByPage: (0,_core_utils_js__WEBPACK_IMPORTED_MODULE_0__.getNewAnnotationsMap)(annotationStorage),
         imagesPromises: _annotation_js__WEBPACK_IMPORTED_MODULE_6__.AnnotationFactory.generateImages(annotationStorage.values(), this.xrefWrapper, true)
       };
     }
@@ -799,16 +804,33 @@ class PDFEditor {
       }
       if (pageData) {
         const {
-          page
+          page,
+          documentData: {
+            document
+          }
         } = pageData;
-        const copyLevel = copyCounts.get(page) ?? 0;
-        copyCounts.set(page, copyLevel + 1);
-        pageData.copyLevel = copyLevel;
-        documents.add(pageData.documentData.document);
+        documents.add(document);
+        if (newAnnotationsByPage && document === primaryDocument) {
+          const copyLevel = copyCounts.get(page) ?? 0;
+          copyCounts.set(page, copyLevel + 1);
+          pageData.newAnnotations = newAnnotationsByPage.get(page.pageIndex)?.filter(({
+            copyLevel: level
+          }) => (level ?? 0) === copyLevel);
+        }
       }
     }
     this.isSingleFile = documents.size === 1;
     promises.length = 0;
+    if (generateAppearances && newAnnotationsByPage) {
+      const annotations = this.oldPages.flatMap(pageData => pageData?.newAnnotations ?? []);
+      let nextRef = this.newRefCount;
+      const xref = new XRefWrapper(this.xref, () => _primitives_js__WEBPACK_IMPORTED_MODULE_1__.Ref.get(nextRef++, 0));
+      const changes = await generateAppearances(annotations, xref);
+      if (changes) {
+        this.newRefCount = nextRef;
+        this.xrefWrapper.applyChanges(changes);
+      }
+    }
     this.#collectValidDestinations(allDocumentData);
     this.#collectOutlineDestinations(allDocumentData);
     this.#collectPageLabels();
@@ -1875,7 +1897,7 @@ class PDFEditor {
       documentData,
       annotations,
       pointingNamedDestinations,
-      copyLevel
+      newAnnotations
     } = this.oldPages[pageIndex];
     this.currentDocument = documentData;
     const {
@@ -1917,9 +1939,6 @@ class PDFEditor {
       pageDict.set("UserUnit", userUnit);
     }
     pageDict.setIfDict("Resources", await this.#collectDependencies(resources, true, xref));
-    const newAnnotations = documentData.document === this.#primaryDocument ? this.#newAnnotationsParams?.newAnnotationsByPage?.get(page.pageIndex)?.filter(({
-      copyLevel: level
-    }) => (level ?? 0) === copyLevel) : null;
     const deletedAnnotations = new _primitives_js__WEBPACK_IMPORTED_MODULE_1__.RefSet();
     for (const {
       id,
@@ -1977,11 +1996,7 @@ class PDFEditor {
       } = this.#newAnnotationsParams;
       const changes = new _primitives_js__WEBPACK_IMPORTED_MODULE_1__.RefMap();
       const newData = await _annotation_js__WEBPACK_IMPORTED_MODULE_6__.AnnotationFactory.saveNewAnnotations(page._createPartialEvaluator(handler), this.xrefWrapper, task, newAnnotations, imagesPromises, changes);
-      for (const [ref, {
-        data
-      }] of changes.items()) {
-        this.xref[ref.num] = data;
-      }
+      this.xrefWrapper.applyChanges(changes);
       newAnnots ||= [];
       for (const {
         ref
@@ -2559,7 +2574,7 @@ class PDFEditor {
     });
   }
 }
-
+;
 
 /***/ }
 
