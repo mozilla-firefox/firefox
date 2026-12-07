@@ -27,6 +27,9 @@ import mozilla.components.browser.state.state.createTab
 import mozilla.components.concept.engine.EngineView
 import mozilla.components.concept.engine.permission.SitePermissions
 import mozilla.components.feature.contextmenu.ContextMenuCandidate
+import mozilla.components.service.nimbus.messaging.Message
+import mozilla.components.service.nimbus.messaging.MessageData
+import mozilla.components.service.nimbus.messaging.StyleData
 import mozilla.components.ui.widgets.VerticalSwipeRefreshLayout
 import org.junit.Assert.assertNull
 import org.junit.Before
@@ -40,8 +43,8 @@ import org.mozilla.fenix.components.toolbar.BrowserToolbarComposable
 import org.mozilla.fenix.components.toolbar.ToolbarContainerView
 import org.mozilla.fenix.components.toolbar.ToolbarPosition
 import org.mozilla.fenix.ext.components
-import org.mozilla.fenix.microsurvey.MicrosurveyState
-import org.mozilla.fenix.microsurvey.ui.ext.MicrosurveyUIData
+import org.mozilla.fenix.messaging.FenixMessageSurfaceId
+import org.mozilla.fenix.messaging.MessagingState
 import org.mozilla.fenix.utils.Settings
 
 class BaseBrowserFragmentTest {
@@ -50,6 +53,15 @@ class BaseBrowserFragmentTest {
     private lateinit var engineView: EngineView
     private lateinit var settings: Settings
     private lateinit var testContext: Context
+    private val microsurveyMessage =
+        Message(
+            id = "microsurvey-id",
+            data = MessageData(surface = FenixMessageSurfaceId.MICROSURVEY),
+            action = "action-1",
+            style = StyleData(),
+            triggerIfAll = listOf(),
+            metadata = Message.Metadata(id = "microsurvey-id"),
+        )
     lateinit var container: ViewGroup
 
     @Before
@@ -547,18 +559,8 @@ class BaseBrowserFragmentTest {
         every { settings.microsurveyFeatureEnabled } returns true
         every { testContext.components.appStore.state } returns
             AppState(
-                microsurvey =
-                    MicrosurveyState(
-                        current =
-                            MicrosurveyUIData(
-                                id = "microsurvey-id",
-                                promptTitle = "Prompt title",
-                                icon = 0,
-                                question = "Question?",
-                                answers = listOf("Yes", "No"),
-                                maxNumberLines = 3,
-                            )
-                    )
+                messaging =
+                    MessagingState(messageToShow = mapOf(FenixMessageSurfaceId.MICROSURVEY to microsurveyMessage))
             )
         every { settings.isDynamicToolbarEnabled } returns true
         every { settings.shouldUseFixedTopToolbar } returns false

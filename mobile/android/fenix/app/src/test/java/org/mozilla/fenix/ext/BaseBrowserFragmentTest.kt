@@ -10,6 +10,9 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.spyk
 import junit.framework.TestCase.assertEquals
+import mozilla.components.service.nimbus.messaging.Message
+import mozilla.components.service.nimbus.messaging.MessageData
+import mozilla.components.service.nimbus.messaging.StyleData
 import mozilla.components.support.test.robolectric.testContext
 import org.junit.Before
 import org.junit.Test
@@ -19,8 +22,8 @@ import org.mozilla.fenix.browser.BaseBrowserFragment
 import org.mozilla.fenix.browser.BrowserFragment
 import org.mozilla.fenix.components.appstate.AppState
 import org.mozilla.fenix.components.toolbar.ToolbarPosition
-import org.mozilla.fenix.microsurvey.MicrosurveyState
-import org.mozilla.fenix.microsurvey.ui.ext.MicrosurveyUIData
+import org.mozilla.fenix.messaging.FenixMessageSurfaceId
+import org.mozilla.fenix.messaging.MessagingState
 import org.mozilla.fenix.utils.Settings
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -31,14 +34,14 @@ class BaseBrowserFragmentTest {
     private val settings: Settings = spyk(Settings(testContext))
     private lateinit var mockContext: Context
     private lateinit var fragment: BaseBrowserFragment
-    private val microsurvey =
-        MicrosurveyUIData(
+    private val microsurveyMessage =
+        Message(
             id = "microsurvey-id",
-            promptTitle = "Prompt title",
-            icon = 0,
-            question = "Question?",
-            answers = listOf("Yes", "No"),
-            maxNumberLines = 3,
+            data = MessageData(surface = FenixMessageSurfaceId.MICROSURVEY),
+            action = "action-1",
+            style = StyleData(),
+            triggerIfAll = listOf(),
+            metadata = Message.Metadata(id = "microsurvey-id"),
         )
 
     @Before
@@ -64,7 +67,13 @@ class BaseBrowserFragmentTest {
     private fun setMicrosurveyPromptVisible(visible: Boolean) {
         every { settings.microsurveyFeatureEnabled } returns visible
         every { mockContext.components.appStore.state } returns
-            AppState(microsurvey = MicrosurveyState(current = if (visible) microsurvey else null))
+            AppState(
+                messaging =
+                    MessagingState(
+                        messageToShow =
+                            if (visible) mapOf(FenixMessageSurfaceId.MICROSURVEY to microsurveyMessage) else emptyMap()
+                    )
+            )
     }
 
     @Test

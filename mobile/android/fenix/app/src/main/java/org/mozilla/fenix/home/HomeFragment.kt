@@ -178,6 +178,7 @@ import org.mozilla.fenix.messaging.FenixMessageSurfaceId
 import org.mozilla.fenix.messaging.MessagingFeature
 import org.mozilla.fenix.microsurvey.ui.MicrosurveyRequestPrompt
 import org.mozilla.fenix.microsurvey.ui.ext.MicrosurveyUIData
+import org.mozilla.fenix.microsurvey.ui.ext.toMicrosurveyUIData
 import org.mozilla.fenix.nimbus.FxNimbus
 import org.mozilla.fenix.onboarding.OnboardingFragmentDirections
 import org.mozilla.fenix.onboarding.OnboardingReason
@@ -697,10 +698,11 @@ class HomeFragment : Fragment(), UserInteractionHandler, OnLongPressedListener {
                 val isToolbarAtTop = settings.toolbarPosition == ToolbarPosition.TOP
                 val captureToolbarBounds = remember { isToolbarSwipeToSwitchTabsEnabled() }
 
+                val microsurveyMessage = appState.value.messaging.messageToShow[FenixMessageSurfaceId.MICROSURVEY]
+                val microsurveyUIData = remember(microsurveyMessage?.id) { microsurveyMessage?.toMicrosurveyUIData() }
+
                 val microsurveyVisible =
-                    settings.microsurveyFeatureEnabled &&
-                        !appState.value.mode.isPrivate &&
-                        appState.value.microsurvey.current != null
+                    settings.microsurveyFeatureEnabled && !appState.value.mode.isPrivate && microsurveyMessage != null
 
                 val isPrivateMode = appState.value.mode.isPrivate
                 val currentWallpaper = appState.value.wallpaperState.currentWallpaper
@@ -799,7 +801,7 @@ class HomeFragment : Fragment(), UserInteractionHandler, OnLongPressedListener {
                                 innerPadding = innerPadding,
                                 fadeContentEdges = fadeContentEdges,
                                 microsurveyVisible = microsurveyVisible,
-                                microsurvey = appState.value.microsurvey.current,
+                                microsurvey = microsurveyUIData,
                             )
                         }
                     }
