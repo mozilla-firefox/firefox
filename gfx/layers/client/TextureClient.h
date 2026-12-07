@@ -178,13 +178,6 @@ class TextureReadLock {
 
   virtual bool Serialize(ReadLockDescriptor& aOutput) = 0;
 
-  enum LockType {
-    TYPE_NONBLOCKING_MEMORY,
-    TYPE_NONBLOCKING_SHMEM,
-    TYPE_CROSS_PROCESS_SEMAPHORE
-  };
-  virtual LockType GetType() = 0;
-
   virtual NonBlockingTextureReadLock* AsNonBlockingLock() { return nullptr; }
 };
 
@@ -678,8 +671,7 @@ class TextureClient : public AtomicRefCountedWithFinalize<TextureClient> {
   bool IsReadLocked();
 
   bool ShouldReadLock() const {
-    return bool(mFlags & (TextureFlags::NON_BLOCKING_READ_LOCK |
-                          TextureFlags::BLOCKING_READ_LOCK));
+    return bool(mFlags & TextureFlags::NON_BLOCKING_READ_LOCK);
   }
 
   bool TryReadLock();
@@ -720,7 +712,6 @@ class TextureClient : public AtomicRefCountedWithFinalize<TextureClient> {
 
   void EnsureHasReadLock() MOZ_REQUIRES(mMutex);
   void EnableReadLock() MOZ_REQUIRES(mMutex);
-  void EnableBlockingReadLock() MOZ_REQUIRES(mMutex);
 
   /**
    * Called once, during the destruction of the Texture, on the thread in which

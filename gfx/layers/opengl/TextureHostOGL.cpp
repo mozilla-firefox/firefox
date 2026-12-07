@@ -166,12 +166,8 @@ already_AddRefed<TextureHost> CreateTextureHostOGL(
 static gl::TextureImage::Flags FlagsToGLFlags(TextureFlags aFlags) {
   uint32_t result = TextureImage::NoFlags;
 
-  if (aFlags & TextureFlags::USE_NEAREST_FILTER)
-    result |= TextureImage::UseNearestFilter;
   if (aFlags & TextureFlags::ORIGIN_BOTTOM_LEFT)
     result |= TextureImage::OriginBottomLeft;
-  if (aFlags & TextureFlags::DISALLOW_BIGIMAGE)
-    result |= TextureImage::DisallowBigImage;
 
   return static_cast<gl::TextureImage::Flags>(result);
 }
@@ -221,30 +217,15 @@ bool TextureImageTextureSourceOGL::Update(gfx::DataSourceSurface* aSurface,
   if (!mTexImage || (mTexImage->GetSize() != size && !aSrcOffset) ||
       mTexImage->GetContentType() !=
           gfx::ContentForFormat(aSurface->GetFormat())) {
-    if (mFlags & TextureFlags::DISALLOW_BIGIMAGE) {
-      GLint maxTextureSize;
-      gl->fGetIntegerv(LOCAL_GL_MAX_TEXTURE_SIZE, &maxTextureSize);
-      if (size.width > maxTextureSize || size.height > maxTextureSize) {
-        NS_WARNING("Texture exceeds maximum texture size, refusing upload");
-        return false;
-      }
-      // Explicitly use CreateBasicTextureImage instead of CreateTextureImage,
-      // because CreateTextureImage might still choose to create a tiled
-      // texture image.
-      mTexImage = CreateBasicTextureImage(
-          gl, size, gfx::ContentForFormat(aSurface->GetFormat()),
-          LOCAL_GL_CLAMP_TO_EDGE, FlagsToGLFlags(mFlags));
-    } else {
-      // XXX - clarify which size we want to use. IncrementalContentHost will
-      // require the size of the destination surface to be different from
-      // the size of aSurface.
-      // See bug 893300 (tracks the implementation of ContentHost for new
-      // textures).
-      mTexImage = CreateTextureImage(
-          gl, size, gfx::ContentForFormat(aSurface->GetFormat()),
-          LOCAL_GL_CLAMP_TO_EDGE, FlagsToGLFlags(mFlags),
-          SurfaceFormatToImageFormat(aSurface->GetFormat()));
-    }
+    // XXX - clarify which size we want to use. IncrementalContentHost will
+    // require the size of the destination surface to be different from
+    // the size of aSurface.
+    // See bug 893300 (tracks the implementation of ContentHost for new
+    // textures).
+    mTexImage = CreateTextureImage(
+        gl, size, gfx::ContentForFormat(aSurface->GetFormat()),
+        LOCAL_GL_CLAMP_TO_EDGE, FlagsToGLFlags(mFlags),
+        SurfaceFormatToImageFormat(aSurface->GetFormat()));
     ClearCachedFilter();
 
     if (aDestRegion && !aSrcOffset &&

@@ -56,7 +56,6 @@ using mozilla::layers::LayersBackend from "mozilla/layers/LayersTypes.h";
 using mozilla::layers::LayerHandle from "mozilla/layers/LayersTypes.h";
 using mozilla::layers::CompositableHandle from "mozilla/layers/LayersTypes.h";
 using mozilla::layers::CompositionPayload from "mozilla/layers/LayersTypes.h";
-[MoveOnly] using mozilla::CrossProcessSemaphoreHandle from "mozilla/ipc/CrossProcessSemaphore.h";
 using struct mozilla::void_t from "mozilla/ipc/IPCCore.h";
 using mozilla::layers::LayersId from "mozilla/layers/LayersTypes.h";
 using mozilla::layers::RemoteTextureId from "mozilla/layers/LayersTypes.h";
@@ -263,13 +262,8 @@ struct UntrustedShmemSection {
   uint32_t size;
 };
 
-struct CrossProcessSemaphoreDescriptor {
-  CrossProcessSemaphoreHandle sem;
-};
-
 union ReadLockDescriptor {
   UntrustedShmemSection;
-  CrossProcessSemaphoreDescriptor;
   uintptr_t;
   null_t;
 };

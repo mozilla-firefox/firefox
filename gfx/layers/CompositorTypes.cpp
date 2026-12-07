@@ -24,17 +24,13 @@ std::ostream& operator<<(std::ostream& aStream, const TextureFlags& aFlags) {
     }                          \
   }
     bool previous = false;
-    AppendFlag(TextureFlags::USE_NEAREST_FILTER);
     AppendFlag(TextureFlags::ORIGIN_BOTTOM_LEFT);
-    AppendFlag(TextureFlags::DISALLOW_BIGIMAGE);
     AppendFlag(TextureFlags::NON_PREMULTIPLIED);
     AppendFlag(TextureFlags::RECYCLE);
     AppendFlag(TextureFlags::DEALLOCATE_CLIENT);
     AppendFlag(TextureFlags::IMMUTABLE);
-    AppendFlag(TextureFlags::COMPONENT_ALPHA);
     AppendFlag(TextureFlags::SNAPSHOT);
     AppendFlag(TextureFlags::NON_BLOCKING_READ_LOCK);
-    AppendFlag(TextureFlags::BLOCKING_READ_LOCK);
     AppendFlag(TextureFlags::WAIT_HOST_USAGE_END);
     AppendFlag(TextureFlags::IS_OPAQUE);
 #undef AppendFlag

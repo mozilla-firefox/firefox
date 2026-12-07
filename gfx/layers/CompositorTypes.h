@@ -27,13 +27,8 @@ namespace layers {
  */
 enum class TextureFlags : uint32_t {
   NO_FLAGS = 0,
-  // Use nearest-neighbour texture filtering (as opposed to linear filtering).
-  USE_NEAREST_FILTER = 1 << 0,
   // The compositor assumes everything is origin-top-left by default.
   ORIGIN_BOTTOM_LEFT = 1 << 1,
-  // Force the texture to be represented using a single tile (note that this
-  // means tiled textures, not tiled layers).
-  DISALLOW_BIGIMAGE = 1 << 2,
   // Data in this texture has not been alpha-premultiplied.
   // XXX - Apparently only used with ImageClient/Host
   NON_PREMULTIPLIED = 1 << 4,
@@ -50,14 +45,10 @@ enum class TextureFlags : uint32_t {
   // modified, it can only be read. It is safe to not Lock/Unlock immutable
   // textures.
   IMMUTABLE = 1 << 9,
-  // The texture is part of a component-alpha pair
-  COMPONENT_ALPHA = 1 << 11,
   // The texture is used for snapshot.
   SNAPSHOT = 1 << 14,
   // Enable a non blocking read lock.
   NON_BLOCKING_READ_LOCK = 1 << 15,
-  // Enable a blocking read lock.
-  BLOCKING_READ_LOCK = 1 << 16,
   // Keep TextureClient alive when host side is used
   WAIT_HOST_USAGE_END = 1 << 17,
   // The texture is guaranteed to have alpha 1.0 everywhere; some backends
