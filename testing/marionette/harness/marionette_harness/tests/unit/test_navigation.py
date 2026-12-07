@@ -262,13 +262,15 @@ class TestNavigate(BaseNavigationTestCase):
             self.marionette.find_element(By.ID, "target")
 
         # Navigating to a different page, and returning to the injected
-        # page, it will be loaded.
+        # page, restores the original document from the bfcache.
         self.marionette.navigate(self.test_page_remote)
         self.assertEqual(self.marionette.get_url(), self.test_page_remote)
 
         self.marionette.go_back()
         self.assertEqual(self.marionette.get_url(), target_page)
-        self.marionette.find_element(By.ID, "target")
+        self.marionette.find_element(By.ID, "forward")
+        with self.assertRaises(errors.NoSuchElementException):
+            self.marionette.find_element(By.ID, "target")
 
         self.marionette.go_back()
         self.assertEqual(self.marionette.get_url(), self.test_page_push_state)
