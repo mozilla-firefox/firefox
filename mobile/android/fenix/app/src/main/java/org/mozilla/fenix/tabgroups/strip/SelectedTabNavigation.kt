@@ -9,14 +9,13 @@ import androidx.annotation.VisibleForTesting
 import androidx.fragment.app.Fragment
 import androidx.navigation.NavDirections
 import androidx.navigation.fragment.findNavController
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 import mozilla.components.browser.state.selector.selectedTab
 import mozilla.components.browser.state.store.BrowserStore
 import mozilla.components.concept.engine.utils.ABOUT_HOME_URL
-import mozilla.components.lib.state.ext.flowScoped
+import mozilla.components.lib.state.ext.consumeFlow
 import org.mozilla.fenix.R
 import org.mozilla.fenix.ext.nav
 
@@ -35,7 +34,7 @@ internal fun observeSelectedTabForNavigation(
     @IdRes currentDestinationId: Int,
     directions: NavDirections,
 ) {
-    store.flowScoped(fragment.viewLifecycleOwner, Dispatchers.Main) { flow ->
+    fragment.consumeFlow(store) { flow ->
         flow
             .map { it.selectedTabId }
             .distinctUntilChanged()
