@@ -1766,8 +1766,11 @@ impl<'a> SceneBuilder<'a> {
         self.clip_tree_builder.debug_check_clip_stack(clip_node_id);
 
         let (namespace, generation) = self.dl_namespace;
+        let build = handle.build();
         let handle = DlHandle::new(namespace, generation, handle.slot());
-        let placement = &placements[handle];
+        let placement = placements.get(handle).unwrap_or_else(|| {
+            panic!("bad dl store lookup {}, content build {}", placements.describe_miss(handle), build.0)
+        });
         let (rect, clip_rect, flags) = (placement.rect, placement.clip_rect, placement.flags);
 
         let prim_instance = PrimitiveInstance::new(kind(handle), clip_node_id);
