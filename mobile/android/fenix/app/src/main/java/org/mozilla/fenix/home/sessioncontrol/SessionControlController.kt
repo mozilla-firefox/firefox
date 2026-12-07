@@ -70,7 +70,7 @@ interface SessionControlController {
     fun handleMessageClicked(message: Message)
 
     /** @see [MessageCardInteractor.onMessageClosedClicked] */
-    fun handleMessageClosed(message: Message)
+    fun handleMessageClosed(id: String)
 
     /** @see [WallpaperInteractor.showWallpapersOnboardingDialog] */
     fun handleShowWallpapersOnboardingDialog(state: WallpaperState): Boolean
@@ -258,8 +258,8 @@ class DefaultSessionControlController(
         messageController.onMessagePressed(message)
     }
 
-    override fun handleMessageClosed(message: Message) {
-        messageController.onMessageDismissed(message)
+    override fun handleMessageClosed(id: String) {
+        messageController.onMessageDismissed(id)
     }
 
     override fun handleReportSessionMetrics(state: AppState) {

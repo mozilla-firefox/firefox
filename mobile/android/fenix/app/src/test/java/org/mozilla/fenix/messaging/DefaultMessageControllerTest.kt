@@ -53,16 +53,14 @@ class DefaultMessageControllerTest {
 
         verify { messagingController.getIntentForMessage(message) }
         assertEquals(1, processIntentCalls.size)
-        verify { appStore.dispatch(MessageClicked(message)) }
+        verify { appStore.dispatch(MessageClicked("id")) }
     }
 
     @Test
     fun `WHEN calling onMessageDismissed THEN update the app store`() {
-        val message = mockMessage()
+        defaultMessageController.onMessageDismissed("id")
 
-        defaultMessageController.onMessageDismissed(message)
-
-        verify { appStore.dispatch(AppAction.MessagingAction.MessageDismissed(message)) }
+        verify { appStore.dispatch(AppAction.MessagingAction.MessageDismissed("id")) }
     }
 
     private fun mockMessage(data: MessageData = MessageData()) =

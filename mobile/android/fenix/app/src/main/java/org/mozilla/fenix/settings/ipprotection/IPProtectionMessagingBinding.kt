@@ -61,13 +61,13 @@ class IPProtectionMessagingBinding(
 
     /** Dismisses the [message] */
     fun dismissMessage(message: Message) {
-        appStore.dispatch(MessagingAction.MessageDismissed(message))
+        appStore.dispatch(MessagingAction.MessageDismissed(message.id))
     }
 
     /** Registers message clicks and returns an intent to handle the action. */
     fun clickMessageAction(message: Message): Intent {
         val intent = nimbusController.getIntentForMessage(message)
-        appStore.dispatch(MessagingAction.MessageClicked(message))
+        appStore.dispatch(MessagingAction.MessageClicked(message.id))
 
         return intent
     }

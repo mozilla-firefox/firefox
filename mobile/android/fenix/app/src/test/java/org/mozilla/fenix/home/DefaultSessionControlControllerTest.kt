@@ -499,13 +499,13 @@ class DefaultSessionControlControllerTest {
         val message = mockk<Message>()
 
         controller.handleMessageClicked(message)
-        controller.handleMessageClosed(message)
+        controller.handleMessageClosed("message-id")
 
         verify {
             messageController.onMessagePressed(message)
         }
         verify {
-            messageController.onMessageDismissed(message)
+            messageController.onMessageDismissed("message-id")
         }
     }
 

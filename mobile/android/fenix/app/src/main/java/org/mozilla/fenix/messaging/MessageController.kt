@@ -11,6 +11,6 @@ interface MessageController {
     /** Indicates the provided [message] was pressed by a user. */
     fun onMessagePressed(message: Message)
 
-    /** Indicates the provided [message] was dismissed by a user. */
-    fun onMessageDismissed(message: Message)
+    /** Indicates the message with the given [id] was dismissed by a user. */
+    fun onMessageDismissed(id: String)
 }

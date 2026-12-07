@@ -487,7 +487,7 @@ private fun BannerCardSection(
             messageCardState = cardState,
             modifier = Modifier.padding(horizontal = 16.dp),
             onClick = { messageCardInteractor.onMessageClicked(message) },
-            onCloseButtonClick = { messageCardInteractor.onMessageClosedClicked(message) },
+            onCloseButtonClick = { messageCardInteractor.onMessageClosedClicked(message.id) },
         )
     }
 }
