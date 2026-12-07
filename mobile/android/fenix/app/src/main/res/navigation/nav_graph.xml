@@ -1314,8 +1314,7 @@
     </fragment>
     <dialog
         android:id="@+id/tabHistoryDialogFragment"
-        android:name="org.mozilla.fenix.tabhistory.TabHistoryDialogFragment"
-        tools:layout="@layout/fragment_tab_history_dialog">
+        android:name="org.mozilla.fenix.tabhistory.TabHistoryDialogFragment">
         <argument
             android:name="activeSessionId"
             app:argType="string"

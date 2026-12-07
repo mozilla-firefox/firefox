@@ -65,7 +65,7 @@ class TabHistoryPage(composeRule: AndroidComposeTestRule<HomeActivityIntentTestR
      */
     fun dismissTabHistorySheet(): TabHistoryPage {
         mDevice.pressBack()
-        mozVerifyElementAbsent(TabHistorySelectors.TAB_HISTORY_LIST_UIAUTOMATOR)
+        mozVerifyElementAbsent(TabHistorySelectors.TAB_HISTORY_LIST)
         return this
     }
 

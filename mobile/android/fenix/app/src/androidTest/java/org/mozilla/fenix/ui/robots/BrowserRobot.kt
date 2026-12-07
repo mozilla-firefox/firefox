@@ -92,6 +92,8 @@ import org.mozilla.fenix.helpers.ext.waitNotNull
 import org.mozilla.fenix.home.ui.HomepageTestTag.HOMEPAGE
 import org.mozilla.fenix.pdf.PdfToolsTestTag
 import org.mozilla.fenix.settings.SupportUtils
+import org.mozilla.fenix.tabhistory.ui.TAB_HISTORY_ITEM_TEST_TAG
+import org.mozilla.fenix.tabhistory.ui.TAB_HISTORY_LIST_TEST_TAG
 import org.mozilla.fenix.tabstray.TabsTrayTestTag
 import org.mozilla.fenix.webcompat.BrokenSiteReporterTestTags
 import org.mozilla.fenix.webcompat.BrokenSiteReporterTestTags.BROKEN_SITE_REPORTER_CHOOSE_REASON_BUTTON
@@ -487,24 +489,21 @@ class BrowserRobot(private val composeTestRule: ComposeTestRule) {
     }
 
     fun verifyTabHistorySheetIsDisplayed(isDisplayed: Boolean) {
-        assertUIObjectExists(
-            itemWithResId("$packageName:id/tabHistoryRecyclerView"),
-            exists = isDisplayed,
+        Log.i(
+            TAG,
+            "verifyTabHistorySheetIsDisplayed: Trying to verify that the tab history sheet is displayed: $isDisplayed",
         )
+        composeTestRule.waitUntil(waitingTime) {
+            composeTestRule.onAllNodesWithTag(TAB_HISTORY_LIST_TEST_TAG).fetchSemanticsNodes().isNotEmpty() ==
+                isDisplayed
+        }
+        Log.i(TAG, "verifyTabHistorySheetIsDisplayed: Verified that the tab history sheet is displayed: $isDisplayed")
     }
 
     fun verifyTabHistoryContainsWebsite(websiteUrl: String, isDisplayed: Boolean) {
         Log.i(TAG, "verifyTabHistoryContainsWebsite: Trying to verify that tab history contains website: $websiteUrl")
-        val historyList = itemWithResId("$packageName:id/tabHistoryRecyclerView")
-        val websiteItem =
-            historyList.getChild(
-                // selector =
-                UiSelector().resourceId("$packageName:id/site_list_item").childSelector(UiSelector().text(websiteUrl))
-            )
-        assertUIObjectExists(
-            websiteItem,
-            exists = isDisplayed,
-        )
+        val websiteItem = composeTestRule.onNodeWithTag("$TAB_HISTORY_ITEM_TEST_TAG.$websiteUrl")
+        if (isDisplayed) websiteItem.assertIsDisplayed() else websiteItem.assertDoesNotExist()
         Log.i(TAG, "verifyTabHistoryContainsWebsite: Verified that the tab history contains website: $websiteUrl")
     }
 

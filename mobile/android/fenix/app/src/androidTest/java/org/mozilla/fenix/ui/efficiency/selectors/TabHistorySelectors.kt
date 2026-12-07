@@ -4,6 +4,8 @@
 
 package org.mozilla.fenix.ui.efficiency.selectors
 
+import org.mozilla.fenix.tabhistory.ui.TAB_HISTORY_ITEM_TEST_TAG
+import org.mozilla.fenix.tabhistory.ui.TAB_HISTORY_LIST_TEST_TAG
 import org.mozilla.fenix.ui.efficiency.helpers.PageReadinessProfiles
 import org.mozilla.fenix.ui.efficiency.helpers.Selector
 import org.mozilla.fenix.ui.efficiency.helpers.SelectorContainer
@@ -17,28 +19,16 @@ object TabHistorySelectors : SelectorContainer {
 
     val TAB_HISTORY_LIST =
         Selector(
-            strategy = SelectorStrategy.ESPRESSO_BY_ID,
-            value = "tabHistoryRecyclerView",
+            strategy = SelectorStrategy.COMPOSE_BY_TAG,
+            value = TAB_HISTORY_LIST_TEST_TAG,
             description = "Tab history list",
             readiness = PageReadinessProfiles.IDENTITY_ANCHOR,
         )
 
-    // UIAutomator twin of TAB_HISTORY_LIST, for reaching the sheet from a custom tab. Espresso resolves
-    // against the resumed activity's hierarchy, which is CustomTabActivity there while the test rule's
-    // context is HomeActivity — the ESPRESSO_BY_ID lookup misses and the harness then tries to launch
-    // HomeActivity, timing out. UIAutomator matches device-wide, so it is activity-agnostic. This is
-    // what the legacy assertion used (itemWithResId("$packageName:id/tabHistoryRecyclerView")).
-    val TAB_HISTORY_LIST_UIAUTOMATOR =
-        Selector(
-            strategy = SelectorStrategy.UIAUTOMATOR_WITH_RES_ID,
-            value = "tabHistoryRecyclerView",
-            description = "Tab history list (UIAutomator)",
-        )
-
     fun TAB_HISTORY_ITEM(url: String = "") =
         Selector(
-            strategy = SelectorStrategy.UIAUTOMATOR_WITH_TEXT,
-            value = url,
+            strategy = SelectorStrategy.COMPOSE_BY_TAG,
+            value = "$TAB_HISTORY_ITEM_TEST_TAG.$url",
             description = "Tab history item with URL: $url",
             groups = setOf(Group.TAB_HISTORY_ITEMS),
         )
