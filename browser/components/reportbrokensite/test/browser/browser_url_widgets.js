@@ -292,3 +292,48 @@ add_task(async function testURLWidgets() {
     await checkURLWidgets(HelpMenu(win), favicon);
   });
 });
+
+async function checkFaviconOnOpen(menu, expectedFavicon) {
+  const view = PanelMultiView.getViewNode(
+    menu.win.document,
+    "report-broken-site-popup-mainView"
+  );
+  let faviconOnShowing;
+  view.addEventListener(
+    "ViewShowing",
+    () => (faviconOnShowing = view.querySelector("url-input").favicon),
+    { once: true }
+  );
+  const rbs = await menu.openReportBrokenSite();
+  is(
+    faviconOnShowing,
+    expectedFavicon,
+    "the URL widget has the current tab's favicon as soon as it shows"
+  );
+  await TestUtils.waitForCondition(
+    () => rbs.urlComponent.faviconImg.getAttribute("src") == expectedFavicon,
+    "the favicon is displayed"
+  );
+  await rbs.close();
+}
+
+add_task(async function testFaviconIsCurrentOnOpen() {
+  ensureReportBrokenSitePreffedOn();
+  await withNewTab(REPORTABLE_PAGE_URL3, async (win, tab) => {
+    await TestUtils.waitForCondition(
+      () => tab.linkedBrowser.mIconURL,
+      "Waiting for favicon"
+    );
+    const favicon = getMozRemoteImageURL(tab.linkedBrowser.mIconURL, {
+      size: 16,
+    });
+    await checkFaviconOnOpen(AppMenu(win), favicon);
+
+    BrowserTestUtils.startLoadingURIString(
+      tab.linkedBrowser,
+      REPORTABLE_PAGE_URL
+    );
+    await BrowserTestUtils.browserLoaded(tab.linkedBrowser);
+    await checkFaviconOnOpen(AppMenu(win), "");
+  });
+});

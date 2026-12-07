@@ -6,8 +6,6 @@ import { Troubleshoot } from "resource://gre/modules/Troubleshoot.sys.mjs";
 
 import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
 
-import { getMozRemoteImageURL } from "moz-src:///toolkit/modules/FaviconUtils.sys.mjs";
-
 import { ReportBrokenSiteHelpers as Helpers } from "./ReportBrokenSiteHelpers.mjs";
 
 export class ReportBrokenSiteParent extends JSWindowActorParent {
@@ -74,18 +72,6 @@ export class ReportBrokenSiteParent extends JSWindowActorParent {
   async getBrokenSiteReport(options = {}) {
     const { antitracking, browser, devicePixelRatio, screenshot, childData } =
       await this.getWebCompatInfo(options);
-
-    let favicon;
-    try {
-      const faviconUrl = this.browsingContext.topFrameElement?.mIconURL;
-      favicon = faviconUrl
-        ? getMozRemoteImageURL(faviconUrl, {
-            size: 16,
-          })
-        : undefined;
-    } catch (err) {
-      console.error("Report Broken Site: failed to get favicon", err);
-    }
 
     const reportData = {
       antitracking: {
@@ -263,11 +249,6 @@ export class ReportBrokenSiteParent extends JSWindowActorParent {
           value: consoleLog,
           doNotPreview: true,
           // Only sent to webcompat.com with send more info, not with Glean.
-        },
-        favicon: {
-          value: favicon,
-          doNotPreview: true,
-          // Only to be displayed to the user on the UI, not to be sent to Glean.
         },
         languages: {
           value: languages,
