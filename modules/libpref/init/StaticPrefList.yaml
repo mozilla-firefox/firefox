@@ -9036,7 +9036,7 @@
 #if defined(MOZ_WIDGET_ANDROID)
 - name: gfx.video.force-aimage-reader-android
   type: bool
-  value: @IS_NIGHTLY_BUILD@
+  value: false
   mirror: once
 #endif
 
