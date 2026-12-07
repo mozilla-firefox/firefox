@@ -200,6 +200,7 @@ TabEngine.prototype = {
           tab.lastUsed = tab.lastUsed / 1000;
           return tab;
         }),
+        tabGroups: rustClient.tabGroups,
         lastModified: rustClient.lastModified / 1000,
         ...remoteClient,
       };

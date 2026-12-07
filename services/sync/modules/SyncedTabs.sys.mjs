@@ -101,17 +101,28 @@ let SyncedTabsInternal = {
       client: client.id,
       lastUsed: tab.lastUsed,
       inactive: tab.inactive,
+      tabGroupId: tab.tabGroupId || "",
     };
   },
 
   /* Make a "client" record. Returns a promise for consistency with _makeTab */
   async _makeClient(client) {
+    let tabGroups = {};
+    for (let [id, group] of client.tabGroups ?? []) {
+      tabGroups[id] = {
+        id,
+        name: group.name,
+        color: group.color,
+        collapsed: group.collapsed,
+      };
+    }
     return {
       id: client.id,
       type: "client",
       name: lazy.Weave.Service.clientsEngine.getClientName(client.id),
       clientType: lazy.Weave.Service.clientsEngine.getClientType(client.id),
       lastModified: client.lastModified * 1000, // sec to ms
+      tabGroups,
       tabs: [],
     };
   },
@@ -133,10 +144,13 @@ let SyncedTabsInternal = {
     extraParams = { removeAllDupes: true, removeDeviceDupes: false }
   ) {
     let tabs = [];
+    let dupeOptions = {
+      scopeDupesToTabGroup: !!extraParams.scopeDupesToTabGroup,
+    };
 
     for (let client of clients) {
       if (extraParams.removeDeviceDupes) {
-        client.tabs = this._filterRecentTabsDupes(client.tabs);
+        client.tabs = this._filterRecentTabsDupes(client.tabs, dupeOptions);
       }
 
       // We have the client obj but we need the FxA device obj so we use the clients
@@ -157,26 +171,31 @@ let SyncedTabsInternal = {
       tabs = [...tabs, ...client.tabs.reverse()];
     }
     if (extraParams.removeAllDupes) {
-      tabs = this._filterRecentTabsDupes(tabs);
+      tabs = this._filterRecentTabsDupes(tabs, dupeOptions);
     }
     tabs = tabs.sort((a, b) => b.lastUsed - a.lastUsed).slice(0, maxCount);
     return tabs;
   },
 
   // Filter out any tabs with duplicate URLs preserving
-  // the duplicate with the most recent lastUsed value
-  _filterRecentTabsDupes(tabs) {
+  // the duplicate with the most recent lastUsed value.
+  // With scopeDupesToTabGroup, a tab in a tab group is only a duplicate of
+  // tabs in that same group, and an ungrouped tab only of other ungrouped tabs.
+  _filterRecentTabsDupes(tabs, { scopeDupesToTabGroup = false } = {}) {
     const tabMap = new Map();
     for (const tab of tabs) {
-      const existingTab = tabMap.get(tab.url);
+      const key = scopeDupesToTabGroup
+        ? `${tab.tabGroupId ?? ""}\0${tab.url}`
+        : tab.url;
+      const existingTab = tabMap.get(key);
       if (!existingTab || tab.lastUsed > existingTab.lastUsed) {
-        tabMap.set(tab.url, tab);
+        tabMap.set(key, tab);
       }
     }
     return Array.from(tabMap.values());
   },
 
-  async getTabClients(filter) {
+  async getTabClients(filter, { scopeDupesToTabGroup = false } = {}) {
     lazy.log.info("Generating tab list with filter", filter);
     let result = [];
 
@@ -256,7 +275,9 @@ let SyncedTabsInternal = {
       }
 
       // Filter out duplicate tabs based on URL
-      clientRepr.tabs = this._filterRecentTabsDupes(clientRepr.tabs);
+      clientRepr.tabs = this._filterRecentTabsDupes(clientRepr.tabs, {
+        scopeDupesToTabGroup,
+      });
 
       // We return all clients, even those without tabs - the consumer should
       // filter it if they care.
@@ -390,8 +411,10 @@ export var SyncedTabs = {
   // a .tabs array. Note that part of the contract for this module is that the
   // returned objects are not shared between invocations, so callers are free
   // to mutate the returned objects (eg, sort, truncate) however they see fit.
-  getTabClients(query) {
-    return this._internal.getTabClients(query);
+  // With scopeDupesToTabGroup, tabs with the same URL are only treated as
+  // duplicates when they are in the same tab group, or both ungrouped.
+  getTabClients(query, options) {
+    return this._internal.getTabClients(query, options);
   },
 
   // Starts a background request to start syncing tabs. Returns a promise that

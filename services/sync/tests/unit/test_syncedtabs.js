@@ -163,6 +163,51 @@ add_task(async function test_clientWithTabs() {
   tabsEngine.enabled = true;
 });
 
+add_task(async function test_clientWithTabGroups() {
+  await configureClients({
+    guid_desktop: {
+      clientName: "My Desktop",
+      tabs: [
+        {
+          urlHistory: ["http://foo.com/"],
+          lastUsed: 1655745700,
+          tabGroupId: "group-1",
+        },
+        {
+          urlHistory: ["http://bar.com/"],
+          lastUsed: 1655745600,
+        },
+      ],
+      tabGroups: new Map([
+        [
+          "group-1",
+          { id: "group-1", name: "Research", color: "blue", collapsed: false },
+        ],
+      ]),
+    },
+    guid_mobile: {
+      clientName: "My Phone",
+      tabs: [],
+    },
+  });
+
+  let clients = await SyncedTabs.getTabClients();
+  let desktop = clients.find(c => c.id == "guid_desktop");
+  deepEqual(desktop.tabGroups, {
+    "group-1": {
+      id: "group-1",
+      name: "Research",
+      color: "blue",
+      collapsed: false,
+    },
+  });
+  equal(desktop.tabs[0].tabGroupId, "group-1");
+  equal(desktop.tabs[1].tabGroupId, "");
+
+  let mobile = clients.find(c => c.id == "guid_mobile");
+  deepEqual(mobile.tabGroups, {}, "A client without groups has none");
+});
+
 add_task(async function test_staleClientWithTabs() {
   await configureClients(
     {
@@ -313,6 +358,56 @@ add_task(async function test_duplicatesTabsAcrossClients() {
   equal(clients[1].tabs.length, 1);
   equal(clients[0].tabs[0].url, "http://foo.com/");
   equal(clients[1].tabs[0].url, "http://foo.com/");
+});
+
+add_task(async function test_duplicateTabsScopedToTabGroup() {
+  await configureClients({
+    guid_desktop: {
+      clientName: "My Desktop",
+      tabs: [
+        { urlHistory: ["http://foo.com/"], lastUsed: 100 },
+        { urlHistory: ["http://foo.com/"], lastUsed: 200 },
+        {
+          urlHistory: ["http://foo.com/"],
+          lastUsed: 300,
+          tabGroupId: "group-1",
+        },
+        {
+          urlHistory: ["http://foo.com/"],
+          lastUsed: 400,
+          tabGroupId: "group-1",
+        },
+        {
+          urlHistory: ["http://foo.com/"],
+          lastUsed: 50,
+          tabGroupId: "group-2",
+        },
+      ],
+    },
+  });
+
+  const summarize = ({ tabs }) =>
+    tabs.map(({ tabGroupId, lastUsed }) => ({ tabGroupId, lastUsed }));
+
+  let [client] = await SyncedTabs.getTabClients();
+  deepEqual(
+    summarize(client),
+    [{ tabGroupId: "group-1", lastUsed: 400 }],
+    "By default, duplicates are removed regardless of tab group"
+  );
+
+  [client] = await SyncedTabs.getTabClients(null, {
+    scopeDupesToTabGroup: true,
+  });
+  deepEqual(
+    summarize(client),
+    [
+      { tabGroupId: "", lastUsed: 200 },
+      { tabGroupId: "group-1", lastUsed: 400 },
+      { tabGroupId: "group-2", lastUsed: 50 },
+    ],
+    "Duplicates are only removed within the same tab group or among ungrouped tabs"
+  );
 });
 
 add_task(async function test_clientsTabUpdatedName() {
