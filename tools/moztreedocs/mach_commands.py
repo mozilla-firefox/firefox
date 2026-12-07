@@ -32,7 +32,7 @@ DOC_ROOT = os.path.join(topsrcdir, "docs")
 DOCS_PREFIX = "docs"
 NOT_FOUND_ROOT = os.path.join(here, "not_found")
 BASE_LINK = "https://firefox-source-docs-stage.data-static-websites.nonprod.webservices.mozgcp.net/"
-PUBLISHED_LINK = "https://source.firefox.com/"
+PUBLISHED_LINK = "https://source.firefox.dev/"
 
 
 # Helps manage in-tree documentation.
