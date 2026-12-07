@@ -73,11 +73,13 @@ class ViewportFrame : public nsContainerFrame {
 
   /**
    * Get the containing block rect when ViewportFrame serves as a containing
-   * block for aKidFrame. This method accounts for scrollbars, visual viewport,
-   * and dynamic toolbar sizes.
+   * block for aKidFrame, given our size aSize. If aKidFrame is null, return the
+   * containing block rect for a hypothetical kid that doesn't cover the
+   * scrollbars. This method accounts for scrollbars, visual viewport, and
+   * dynamic toolbar sizes.
    */
   nsRect GetContainingBlockAdjustedForScrollbars(
-      const ReflowInput& aReflowInput, const nsIFrame* aKidFrame) const;
+      const nsSize& aSize, const nsIFrame* aKidFrame = nullptr) const;
 
   /**
    * Return our single anonymous box child.

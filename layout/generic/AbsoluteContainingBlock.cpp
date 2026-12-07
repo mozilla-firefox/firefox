@@ -759,8 +759,8 @@ static ModifiedContainingBlock ComputeContainingBlock(
     MOZ_ASSERT(aContainingBlockRects.mScrollable ==
                aContainingBlockRects.mLocal);
     containingBlock = scrollableContainingBlock =
-        viewport->GetContainingBlockAdjustedForScrollbars(aReflowInput,
-                                                          aKidFrame);
+        viewport->GetContainingBlockAdjustedForScrollbars(
+            aReflowInput.ComputedPhysicalSize(), aKidFrame);
   }
 
   // https://drafts.csswg.org/css-position/#original-cb

@@ -394,38 +394,22 @@ bool ViewportFrame::ShouldCoverScrollbars(const nsIFrame* aKidFrame) {
 }
 
 nsRect ViewportFrame::GetContainingBlockAdjustedForScrollbars(
-    const ReflowInput& aReflowInput, const nsIFrame* aKidFrame) const {
-  MOZ_ASSERT(aReflowInput.mFrame == this,
-             "Caller should pass ViewportFrame's ReflowInput!");
-  MOZ_ASSERT(aKidFrame->GetParent() == this,
+    const nsSize& aSize, const nsIFrame* aKidFrame) const {
+  MOZ_ASSERT(!aKidFrame || aKidFrame->GetParent() == this,
              "aKidFrame should be ViewportFrame's child!");
 
-  const WritingMode wm = aReflowInput.GetWritingMode();
-
-  LogicalSize computedSize = aReflowInput.ComputedSize();
-  const nsPoint& origin = [&]() {
-    if (ShouldCoverScrollbars(aKidFrame)) {
-      return nsPoint();
-    }
-    // Get our prinicpal child frame and see if we're scrollable
-    nsIFrame* kidFrame = mFrames.FirstChild();
-    if (ScrollContainerFrame* scrollContainerFrame = do_QueryFrame(kidFrame)) {
+  nsRect rect(nsPoint(), aSize);
+  if (!aKidFrame || !ShouldCoverScrollbars(aKidFrame)) {
+    // Get our principal child frame and see if we're scrollable.
+    if (ScrollContainerFrame* scrollContainerFrame =
+            do_QueryFrame(mFrames.FirstChild())) {
       // Note: In ReflowInput::CalculateHypotheticalPosition(), we exclude the
       // scrollbar or scrollbar-gutter area when computing the offset to
       // ViewportFrame. Ensure the code there remains in sync with the logic
       // here.
-      LogicalMargin scrollbars(wm,
-                               scrollContainerFrame->GetActualScrollbarSizes());
-      computedSize.ISize(wm) =
-          std::max(0, aReflowInput.ComputedISize() - scrollbars.IStartEnd(wm));
-      computedSize.BSize(wm) =
-          std::max(0, aReflowInput.ComputedBSize() - scrollbars.BStartEnd(wm));
-      return nsPoint(scrollbars.Left(wm), scrollbars.Top(wm));
+      rect.Deflate(scrollContainerFrame->GetActualScrollbarSizes());
     }
-    return nsPoint();
-  }();
-
-  nsRect rect(origin, computedSize.GetPhysicalSize(wm));
+  }
   rect.SizeTo(AdjustViewportSizeForFixedPosition(rect));
 
   return rect;
