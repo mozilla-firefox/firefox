@@ -1290,6 +1290,41 @@
           "required": ["type", "data"],
           "additionalProperties": false,
           "description": "Opens the app menu and marks an item in it, to point the user at a feature."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "enum": ["SUPPRESS_CHAT_SIDEBAR"]
+            }
+          },
+          "required": ["type"],
+          "additionalProperties": false,
+          "description": "On impression, sets the `browser.ml.chat.openSidebarOnProviderChange` pref to false, preventing the chat sidebar from opening."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "enum": ["SET_SIDEBAR_CHAT_PROVIDER"]
+            },
+            "data": {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "string",
+                  "description": "The URL of the chat provider to set"
+                }
+              },
+              "required": ["value"],
+              "additionalProperties": false
+            }
+          },
+          "required": ["type", "data"],
+          "additionalProperties": false,
+          "description": "Opens the sidebar launcher and sets the provider to use for AI chat. Unsets the pref when passed an empty string."
         }
       ]
     }
