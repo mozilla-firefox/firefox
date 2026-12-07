@@ -4749,8 +4749,12 @@ void WasmGlobalObject::setVal(wasm::HandleVal value) {
   mutableVal() = value;
 }
 
+const LitVal::Cell& WasmGlobalObject::cell() const {
+  return val().get().cell();
+}
+
 void* WasmGlobalObject::addressOfCell() const {
-  return (void*)&val().get().cell();
+  return const_cast<LitVal::Cell*>(&cell());
 }
 
 #ifdef ENABLE_WASM_TYPE_REFLECTIONS

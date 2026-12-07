@@ -319,6 +319,9 @@
 - ret: General
   args: [General, Int64]
 
+- ret: General
+  args: [General, Int32, Int32, Int32]
+
 # Functions that return Int64 are tricky because SpiderMonkey's ReturnRegI64
 # does not match the ABI int64 return register on x86.  Wasm only!
 - ret: Int64
