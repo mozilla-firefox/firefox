@@ -397,6 +397,17 @@ add_task(async function test_max_labels_exactly_five() {
   is(assertion.id, cred.id, "caller at 5th label slot: asserted the created credential");
 });
 
+// Repeated labels count once toward the limit.
+add_task(async function test_duplicate_labels() {
+  await setWellKnownState("duplicate_labels");
+  let cred = await navigator.credentials.create(makeCredOptions());
+  ok(cred !== null, "duplicate labels: credential created");
+
+  let assertion = await navigator.credentials.get(makeGetOptions(cred.rawId));
+  ok(assertion !== null, "duplicate labels: assertion succeeds");
+  is(assertion.id, cred.id, "duplicate labels: asserted the created credential");
+});
+
 // getBaseDomainFromHost("subdomain.example.co.uk") returns "example.co.uk";
 // slicing before the first dot gives label "example", not "example.co".
 // That label fills one slot; when example.com arrives later with a full set,
