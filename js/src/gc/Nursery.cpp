@@ -348,7 +348,7 @@ static void ReadReportPretenureEnv(const char* name, const char* helpMessage,
   }
 }
 
-bool js::Nursery::init(AutoLockGCBgAlloc& lock) {
+bool js::Nursery::init() {
   ReadProfileEnv("JS_GC_PROFILE_NURSERY",
                  "Report minor GCs taking at least N microseconds.\n",
                  &enableProfiling_, &profileWorkers_, &profileThreshold_);
@@ -399,11 +399,7 @@ bool js::Nursery::init(AutoLockGCBgAlloc& lock) {
     return false;
   }
 
-  if (!gc->storeBuffer().enable()) {
-    return false;
-  }
-
-  return initFirstChunk(lock);
+  return gc->storeBuffer().init();
 }
 
 js::Nursery::~Nursery() {
@@ -424,7 +420,6 @@ void js::Nursery::enable() {
   MOZ_ASSERT(!gc->isVerifyPreBarriersEnabled());
 
   if (!initFirstChunk()) {
-    // If we fail to allocate memory, the nursery will not be enabled.
     return;
   }
 
@@ -432,8 +427,7 @@ void js::Nursery::enable() {
 
   updateAllZoneAllocFlags();
 
-  // This should always succeed after the first time it's called.
-  MOZ_ALWAYS_TRUE(gc->storeBuffer().enable());
+  gc->storeBuffer().enable();
 }
 
 static size_t SemispaceSizeFactor(bool semispaceEnabled) {
@@ -1512,6 +1506,8 @@ void js::Nursery::collect(JS::GCOptions options, JS::GCReason reason) {
         InterruptReason::MinorGC);
   }
 
+  tenuredEverything = true;
+
   if (!isEnabled() || isEmpty()) {
     // Our barriers are not always exact, and there may be entries in the
     // storebuffer even when the nursery is disabled or empty. It's not safe
@@ -1544,7 +1540,6 @@ void js::Nursery::collect(JS::GCOptions options, JS::GCReason reason) {
   previousGC.nurseryUsedChunkCount = currentChunk() + 1;
   previousGC.tenuredBytes = 0;
   previousGC.tenuredCells = 0;
-  tenuredEverything = true;
 
   // Wait for any previous buffer sweeping to finish. This happens even if the
   // nursery is empty because we track whether this has happened by checking the
@@ -1812,9 +1807,10 @@ void js::Nursery::traceRoots(AutoGCSession& session, TenuringTracer& mover) {
     StoreBuffer sb(gc);
     {
       AutoEnterOOMUnsafeRegion oomUnsafe;
-      if (!sb.enable()) {
+      if (!sb.init()) {
         oomUnsafe.crash("Nursery::traceRoots");
       }
+      sb.enable();
     }
 
     bool hadPointersToDeadCells =

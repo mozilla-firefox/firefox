@@ -136,8 +136,10 @@ class Nursery {
   explicit Nursery(gc::GCRuntime* gc);
   ~Nursery();
 
-  [[nodiscard]] bool init(AutoLockGCBgAlloc& lock);
+  // Initialize the nursery but leave it disabled.
+  [[nodiscard]] bool init();
 
+  // Enable/disable the nursery. If enable() fails the nursery is left disabled.
   void enable();
   void disable();
   bool isEnabled() const { return capacity() != 0; }
@@ -851,7 +853,7 @@ class Nursery {
 
   // Whether the previous collection tenured everything. This may be false if
   // semispace is in use.
-  bool tenuredEverything;
+  bool tenuredEverything = true;
 
   friend class gc::GCRuntime;
   friend class gc::TenuringTracer;

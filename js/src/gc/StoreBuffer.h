@@ -470,7 +470,8 @@ class StoreBuffer {
   StoreBuffer(StoreBuffer&& other);
   StoreBuffer& operator=(StoreBuffer&& other);
 
-  [[nodiscard]] bool enable();
+  [[nodiscard]] bool init();
+  void enable();
   void disable();
   bool isEnabled() const { return enabled_; }
 

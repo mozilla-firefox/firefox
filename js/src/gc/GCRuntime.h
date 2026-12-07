@@ -485,6 +485,8 @@ class GCRuntime {
   void setIncrementalGCEnabled(bool enabled);
   void setNurseryEnabled(bool enabled);
 
+  void maybeEnableNursery();
+
   bool isIncrementalGCEnabled() const { return incrementalGCEnabled; }
   bool isPerZoneGCEnabled() const { return perZoneGCEnabled; }
   bool isCompactingGCEnabled() const;
