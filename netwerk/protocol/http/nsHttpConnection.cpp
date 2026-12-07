@@ -1355,6 +1355,12 @@ nsresult nsHttpConnection::TakeTransport(nsISocketTransport** aTransport,
     return NS_ERROR_NOT_INITIALIZED;
   }
 
+  // The new owner sets its own callbacks; until then, one of ours left on a
+  // stream would be called back into this connection, which no longer has
+  // the stream.
+  (void)mSocketIn->AsyncWait(nullptr, 0, 0, nullptr);
+  (void)mSocketOut->AsyncWait(nullptr, 0, 0, nullptr);
+
   if (mInputOverflow) mSocketIn = mInputOverflow.forget();
 
   // Change TCP Keepalive frequency to long-lived if currently short-lived.
