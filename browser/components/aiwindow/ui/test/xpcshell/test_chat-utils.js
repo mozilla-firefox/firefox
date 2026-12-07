@@ -411,7 +411,6 @@ add_task(function test_normalizeChatLog_only_includes_allowlisted_fields() {
     turnIndex: 0,
     memoriesEnabled: true,
     memoriesFlagSource: 1,
-    memoriesApplied: ["memory1"],
     webSearchQueries: ["query1"],
     followUpSuggestions: ["suggestion1"],
     pageHistoryDeleted: false,
@@ -438,6 +437,7 @@ add_task(function test_normalizeChatLog_only_includes_allowlisted_fields() {
     log: [
       {
         ...passthroughFields,
+        memoriesApplied: [{ id: "memory-id", memory_summary: "Likes coffee" }],
         content: {
           type: "text",
           body: "hello",
@@ -465,6 +465,7 @@ add_task(function test_normalizeChatLog_only_includes_allowlisted_fields() {
 
   Assert.deepEqual(normalized.log[0], {
     ...passthroughFields,
+    memoriesApplied: ["Likes coffee"],
     content: {
       content_type: "text",
       tool_call_id: "tc1",
@@ -482,4 +483,55 @@ add_task(function test_normalizeChatLog_only_includes_allowlisted_fields() {
       contextPageUrl: "https://example.com",
     },
   });
+});
+
+add_task(function test_normalizeChatLog_memories() {
+  const memories = [
+    { id: "memory-id", memory_summary: "Likes coffee", last_accessed: 123 },
+    "unresolved-memory-id",
+  ];
+  const chat = {
+    log: [memories, [], undefined, null].map(memoriesApplied => ({
+      role: 1,
+      content: { type: "text", body: "hello" },
+      memoriesApplied,
+    })),
+  };
+  const original = structuredClone(chat);
+  const normalized = normalizeChatLog(chat);
+
+  Assert.deepEqual(
+    normalized.log.map(message => message.memoriesApplied),
+    [["Likes coffee"], [], undefined, undefined],
+    "Only resolved memory summaries are included"
+  );
+  Assert.deepEqual(
+    chat,
+    original,
+    "Normalization leaves the conversation intact"
+  );
+});
+
+add_task(function test_normalized_memories_pass_glean_validation() {
+  Services.fog.initializeFOG();
+  Services.fog.testResetFOG();
+  const chat = normalizeChatLog({
+    log: [
+      {
+        role: 1,
+        content: { type: "text", body: "reply" },
+        memoriesApplied: [
+          { id: "memory-id", memory_summary: "Likes coffee" },
+          "unresolved-memory-id",
+        ],
+      },
+    ],
+  });
+  Glean.microsurveySmartWindow.chat.set(chat);
+  Assert.deepEqual(
+    Glean.microsurveySmartWindow.chat.testGetValue().log[0].memoriesApplied,
+    ["Likes coffee"],
+    "Glean records resolved summaries without unresolved memory IDs"
+  );
+  Services.fog.testResetFOG();
 });

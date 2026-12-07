@@ -444,9 +444,8 @@ export class ChatConversation extends Conversation {
         }
       }
 
-      if (memoriesApplied.length) {
+      if (replyMessage.memoriesApplied.length || memoriesApplied.length) {
         replyMessage.memoriesApplied = memoriesApplied;
-
         this.emit("chat-conversation:message-update", replyMessage);
       }
     }

@@ -377,7 +377,11 @@ export function normalizeChatLog(chat) {
       turnIndex: msg.turnIndex,
       memoriesEnabled: msg.memoriesEnabled,
       memoriesFlagSource: msg.memoriesFlagSource,
-      memoriesApplied: msg.memoriesApplied,
+      memoriesApplied: Array.isArray(msg.memoriesApplied)
+        ? msg.memoriesApplied
+            .map(memory => memory.memory_summary)
+            .filter(memory => typeof memory === "string")
+        : undefined,
       webSearchQueries: msg.webSearchQueries,
       followUpSuggestions: msg.followUpSuggestions,
       pageHistoryDeleted: msg.pageHistoryDeleted,

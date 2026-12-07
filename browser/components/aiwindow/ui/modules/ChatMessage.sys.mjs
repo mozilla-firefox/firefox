@@ -95,8 +95,8 @@ export class ChatMessage extends Message {
    * memoriesEnabled flag was determined if role == assistant, one of
    * MEMORIES_FLAG_SOURCE.GLOBAL, MEMORIES_FLAG_SOURCE.CONVERSATION,
    * MEMORIES_FLAG_SOURCE.MESSAGE_ONCE
-   * @param {?Array<string>} param.memoriesApplied - List of strings of memories
-   * that were applied to a response if memoriesEnabled == true
+   * @param {?Array<object|string>} param.memoriesApplied - Applied memory objects,
+   * or unresolved memory IDs while the response is streaming
    * @param {?Array<string>} param.webSearchQueries - List of strings of web
    * search queries that were applied to a response if role == assistant
    * @param {?Array<string>} param.followUpSuggestions - List of strings of follow up
@@ -247,8 +247,8 @@ export class AssistantRoleOpts {
    * when the message was submitted
    * @param {MemoriesFlagSource} [memoriesFlagSource=null] - How the memoriesEnabled
    * flag was determined
-   * @param {?Array<string>} [memoriesApplied=[]] - List of strings of memories
-   * that were applied to a response
+   * @param {?Array<object|string>} [memoriesApplied=[]] - Applied memory objects,
+   * or unresolved memory IDs while the response is streaming
    * @param {?Array<string>} [webSearchQueries=[]] - List of strings of web search
    * queries that were applied to a response
    * @param {?Array<string>} [followUpSuggestions=[]] - List of strings of follow up

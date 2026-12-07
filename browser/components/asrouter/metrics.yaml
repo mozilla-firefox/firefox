@@ -1060,6 +1060,7 @@ microsurvey.smart_window:
       The conversation log at the time of feedback submission.
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2034541
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2089221
     data_reviews:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2034541
     data_sensitivity:

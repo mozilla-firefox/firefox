@@ -1521,6 +1521,85 @@ add_task(
   }
 );
 
+add_task(async function test_memoryUpdatesOnlyWhenNeeded() {
+  const sandbox = lazy.sinon.createSandbox();
+  const memory = {
+    id: "mem-1",
+    lifetime_accessed_count: 0,
+    recent_accessed_counts: {},
+  };
+  sandbox.stub(MemoryStore, "getMemories").resolves([memory]);
+  sandbox.stub(MemoryStore, "requestSave").resolves();
+  try {
+    for (const [ids, embeddedMemories, expectedMemories, expectedUpdates] of [
+      [[], [], [], 0],
+      [["missing-memory"], [], [], 1],
+      [["mem-1"], [], [memory], 1],
+      [[], [memory], [memory], 1],
+    ]) {
+      const conversation = new ChatConversation({});
+      conversation.addUserMessage("What do you remember?");
+      conversation.addAssistantMessage("text", "");
+      const reply = conversation.messages.at(-1);
+      reply.tokens.existing_memory = [...ids];
+      reply.memoriesApplied = [...ids];
+      conversation.promptEmbeddedMemories = embeddedMemories;
+      const onUpdate = sandbox.spy();
+      conversation.on("chat-conversation:message-update", onUpdate);
+
+      async function* emptyStream() {}
+      await conversation.receiveResponse(emptyStream());
+
+      Assert.deepEqual(reply.memoriesApplied, expectedMemories);
+      Assert.equal(
+        onUpdate.callCount,
+        expectedUpdates,
+        `Memory updates for IDs: ${JSON.stringify(ids)}, embedded memories: ${embeddedMemories.length}`
+      );
+      conversation.off("chat-conversation:message-update", onUpdate);
+    }
+  } finally {
+    sandbox.restore();
+  }
+});
+
+add_task(async function test_unresolvedMemoriesAreClearedAfterTurn() {
+  const sandbox = lazy.sinon.createSandbox();
+  sandbox.stub(MemoryStore, "getMemories").resolves([]);
+  try {
+    const conversation = new ChatConversation({});
+    conversation.addUserMessage("What do you remember?");
+    conversation.addAssistantMessage("text", "");
+    const assistantMsg = conversation.messages.at(-1);
+
+    await conversation.receiveResponse(
+      toolCallStream("Let me check.§existing_memory: missing-memory§")
+    );
+    Assert.deepEqual(
+      assistantMsg.memoriesApplied,
+      ["missing-memory"],
+      "An unresolved ID is retained while the turn is in progress"
+    );
+    addToolRound(conversation, "call_1");
+    async function* finalStream() {
+      yield { text: "Done.§existing_memory: missing-memory§" };
+    }
+    await conversation.receiveResponse(finalStream());
+    Assert.deepEqual(
+      conversation.messages.at(-1).memoriesApplied,
+      [],
+      "Completing the turn clears IDs that do not resolve to stored memories"
+    );
+    Assert.deepEqual(
+      assistantMsg.memoriesApplied,
+      [],
+      "The earlier assistant message also has no unresolved IDs"
+    );
+  } finally {
+    sandbox.restore();
+  }
+});
+
 add_task(
   async function test_promptEmbeddedMemories_ChatConversation_receiveResponse() {
     let sandbox = lazy.sinon.createSandbox();
