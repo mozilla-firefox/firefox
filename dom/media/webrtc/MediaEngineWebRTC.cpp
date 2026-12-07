@@ -258,12 +258,16 @@ void MediaEngineWebRTC::EnumerateDevices(
         EnumerateVideoDevices(MediaSourceEnum::Window, aDevices);
         if (aChromeCaller ||
             StaticPrefs::media_getusermedia_browser_enabled()) {
+          InvalidateDesktopCaptureDeviceCache(MediaSourceEnum::Browser);
           EnumerateVideoDevices(MediaSourceEnum::Browser, aDevices);
         }
         EnumerateVideoDevices(MediaSourceEnum::Screen, aDevices);
         break;
-      case MediaSourceEnum::Screen:
       case MediaSourceEnum::Browser:
+        InvalidateDesktopCaptureDeviceCache(MediaSourceEnum::Browser);
+        EnumerateVideoDevices(MediaSourceEnum::Browser, aDevices);
+        break;
+      case MediaSourceEnum::Screen:
       case MediaSourceEnum::Camera:
         EnumerateVideoDevices(aMediaSource, aDevices);
         break;

@@ -3260,20 +3260,6 @@ RefPtr<MediaManager::StreamPromise> MediaManager::GetUserMedia(
   if (isChrome) {
     flags += EnumerationFlag::ChromeCaller;
   }
-  if (privileged && videoType == MediaSourceEnum::Browser &&
-      c.mVideo.IsMediaTrackConstraints() &&
-      c.mVideo.GetAsMediaTrackConstraints().mDeviceId.WasPassed()) {
-    // Bug 2041678: For automation purposes when calling getUserMedia
-    // in privileged context to record a browser window, since we avoid
-    // the interface to choose the device and just provide it directly,
-    // we have to invalidate the device cache.
-    MOZ_ALWAYS_SUCCEEDS(mMediaThread->Dispatch(NS_NewRunnableFunction(
-        __func__, [self = RefPtr(this), this, videoType] {
-          if (mBackend) {
-            mBackend->InvalidateDesktopCaptureDeviceCache(videoType);
-          }
-        })));
-  }
   RefPtr<MediaManager> self = this;
   return EnumerateDevicesImpl(
              aWindow, CreateEnumerationParams(videoType, audioType, flags))
