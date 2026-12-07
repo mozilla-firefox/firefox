@@ -99,7 +99,6 @@ void WebRenderImageHost::UseTextureHost(
     img.mPictureRect = t.mPictureRect;
     img.mFrameID = t.mFrameID;
     img.mProducerID = t.mProducerID;
-    img.mTextureHost->SetCropRect(img.mPictureRect);
   }
 
   SetImages(std::move(newImages));

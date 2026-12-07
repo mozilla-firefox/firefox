@@ -140,8 +140,6 @@ class TextureHostWrapperD3D11 : public TextureHost {
 
   bool NeedsDeferredDeletion() const override;
 
-  TextureHostWrapperD3D11* AsTextureHostWrapperD3D11() override { return this; }
-
   DXGITextureHostD3D11* AsDXGITextureHostD3D11() override {
     return mTextureHostD3D11;
   }

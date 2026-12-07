@@ -420,13 +420,6 @@ void TextureHost::NotifyNotUsed() {
   mActor->NotifyNotUsed(mFwdTransactionId);
 }
 
-void TextureHost::CallNotifyNotUsed() {
-  if (!mActor) {
-    return;
-  }
-  mActor->NotifyNotUsed(mFwdTransactionId);
-}
-
 void TextureHost::MaybeDestroyRenderTexture() {
   if (mExternalImageId.isNothing()) {
     // RenderTextureHost was not created
@@ -876,8 +869,6 @@ ShmemTextureHost::~ShmemTextureHost() {
 void ShmemTextureHost::DeallocateSharedData() {}
 
 void ShmemTextureHost::ForgetSharedData() {}
-
-void ShmemTextureHost::OnShutdown() { mShmemDeallocRunnable = nullptr; }
 
 ShmemTextureHost::ShmemDeallocRunnable::ShmemDeallocRunnable(
     ISurfaceAllocator* aDeallocator, UniquePtr<mozilla::ipc::Shmem>&& aShmem)

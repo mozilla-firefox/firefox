@@ -492,11 +492,6 @@ class AndroidHardwareBufferTextureHost : public TextureHost {
 
   const char* Name() override { return "AndroidHardwareBufferTextureHost"; }
 
-  AndroidHardwareBufferTextureHost* AsAndroidHardwareBufferTextureHost()
-      override {
-    return this;
-  }
-
   void CreateRenderTexture(
       const wr::ExternalImageId& aExternalImageId) override;
 
