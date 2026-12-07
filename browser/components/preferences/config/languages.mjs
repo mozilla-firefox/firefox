@@ -145,10 +145,6 @@ export const Multilingual = {
         // the dialog opened. Using the new UUID for this tab makes sense.
         value: TAB_SESSION_ID,
       });
-    } else if (method == "search") {
-      Glean.intlUiBrowserLanguage.searchMain.record({ value });
-    } else if (method == "manage") {
-      Glean.intlUiBrowserLanguage.manageMain.record({ value });
     }
   },
 

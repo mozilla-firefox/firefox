@@ -89,7 +89,6 @@ browser/modules/PopupAndRedirectBlockerObserver.sys.mjs
 browser/modules/ProcessHangMonitor.sys.mjs
 browser/modules/ReducedProtectionNotification.sys.mjs
 browser/modules/Sanitizer.sys.mjs
-browser/modules/SelectionChangedMenulist.sys.mjs
 browser/modules/SiteDataManager.sys.mjs
 browser/modules/SitePermissions.sys.mjs
 browser/modules/TransientPrefs.sys.mjs
