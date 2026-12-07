@@ -50,10 +50,7 @@ run-if = [
 
 ["test_ModelHubProvider.js"]
 run-if = [
-  "appname != 'thunderbird'", # Disabled in extensions.manifest
-]
-skip-if = [
-  "os == 'android'", # ModelHubProvider.sys.mjs is not included on Android
+  "os != 'android' && appname != 'thunderbird'", # Android: ModelHubProvider.sys.mjs is not included. Thunderbird: disabled in extensions.manifest.
 ]
 
 ["test_ProductAddonChecker.js"]
@@ -160,9 +157,8 @@ tags = "webextensions"
 ["test_getInstallSourceFromHost.js"]
 
 ["test_gmpProvider.js"]
-skip-if = [
-  "appname != 'firefox'",
-  "os == 'android'", # GMPProvider.sys.mjs is not included on Android
+run-if = [
+  "os != 'android' && appname == 'firefox'", # Android: GMPProvider.sys.mjs is not included. Non-Firefox apps: extensions.manifest excludes it for Thunderbird.
 ]
 
 ["test_harness.js"]
@@ -222,14 +218,8 @@ head = "head_addons.js head_compat.js"
 run-if = [
   "os != 'android'", # Fails due to missing /bin/ln; extension proxy files are not used on Android.
 ]
-skip-if = [
-  "require_signing",
-]
 
 ["test_recommendations.js"]
-skip-if = [
-  "require_signing",
-]
 
 ["test_recordException.js"]
 
@@ -280,18 +270,14 @@ run-if = [
 ["test_signed_long.js"]
 
 ["test_signed_updatepref.js"]
-skip-if = [
-  "require_signing",
-]
 
 ["test_signed_verify.js"]
 
 ["test_signed_verify_timer.js"]
 
 ["test_sitePermsAddonProvider.js"]
-skip-if = [
-  "appname == 'thunderbird'", # Disabled in extensions.manifest
-  "os == 'android'", # bug 1790084: SitePermsAddonProvider.sys.mjs not included yet on Android
+run-if = [
+  "os != 'android' && appname != 'thunderbird'", # Android: bug 1790084, SitePermsAddonProvider.sys.mjs not included yet. Thunderbird: disabled in extensions.manifest.
 ]
 
 ["test_startup.js"]
@@ -450,20 +436,20 @@ tags = "webextensions"
 
 ["test_webextension_langpack.js"]
 tags = "webextensions"
-skip-if = [
-  "os == 'android'", # Non-extension add-ons are not supported on Android, but test installs langpack.
+run-if = [
+  "os != 'android'", # Non-extension add-ons are not supported on Android, but test installs langpack.
 ]
 
 ["test_webextension_langpack_update_locales.js"]
 tags = "webextensions"
-skip-if = [
-  "os == 'android'", # Non-extension add-ons are not supported on Android, but test installs langpack.
+run-if = [
+  "os != 'android'", # Non-extension add-ons are not supported on Android, but test installs langpack.
 ]
 
 ["test_webextension_theme.js"]
 tags = "webextensions"
-skip-if = [
-  "os == 'android'", # Non-extension add-ons are not supported on Android, but test installs static theme.
+run-if = [
+  "os != 'android'", # Non-extension add-ons are not supported on Android, but test installs static theme.
 ]
 
 ["test_xpi_relocated_location.js"]
