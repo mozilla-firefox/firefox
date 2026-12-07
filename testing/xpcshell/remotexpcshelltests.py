@@ -33,12 +33,14 @@ class RemoteProcessMonitor:
     processStatus = []
     _launchLock = threading.Lock()
 
-    def __init__(self, package, device, log, remoteLogFile):
+    def __init__(self, package, device, log, remoteLogFile, selectedProcess):
         self.package = package
         self.device = device
         self.log = log
         self.remoteLogFile = remoteLogFile
-        self.selectedProcess = -1
+        self.selectedProcess = selectedProcess
+        self.process_name = f"{self.package}:xpcshell{selectedProcess}"
+        self.killed = threading.Event()
 
     @classmethod
     def pickUnusedProcess(cls):
@@ -54,9 +56,12 @@ class RemoteProcessMonitor:
         cls.processStatus[processId] = False
 
     def kill(self):
+        """Kill the process and end wait(): the slot may already belong to the
+        next test."""
+        self.killed.set()
         self.device.pkill(self.process_name, sig=9, attempts=1)
 
-    def launch_service(self, extra_args, env, selectedProcess, test_name=None):
+    def launch_service(self, extra_args, env, test_name=None):
         with self._launchLock:
             if not self.device.process_exist(self.package):
                 # Make sure the main app is running, this should help making the
@@ -80,15 +85,13 @@ class RemoteProcessMonitor:
                     time.sleep(1)
                     retries -= 1
 
-        self.process_name = self.package + (":xpcshell%d" % selectedProcess)
-
         retries = 20
         while retries > 0 and self.device.process_exist(self.process_name):
             self.log.info(
                 "%s | %s | Killing left-over process %s"
                 % (test_name, self.pid, self.process_name)
             )
-            self.kill()
+            self.device.pkill(self.process_name, sig=9, attempts=1)
             time.sleep(1)
             retries -= 1
 
@@ -97,9 +100,12 @@ class RemoteProcessMonitor:
                 "%s | %s | Could not kill left-over process" % (test_name, self.pid)
             )
 
+        if self.killed.is_set():
+            raise Exception(f"{test_name} | timed out before launch")
+
         self.device.launch_service(
             self.package,
-            activity_name=("XpcshellTestRunnerService$i%d" % selectedProcess),
+            activity_name=f"XpcshellTestRunnerService$i{self.selectedProcess}",
             moz_env=env,
             grant_runtime_permissions=False,
             extra_args=extra_args,
@@ -115,15 +121,17 @@ class RemoteProcessMonitor:
         retries = 0
         while retries < 20 / interval and not self.device.is_file(self.remoteLogFile):
             retries += 1
-            time.sleep(interval)
-        if not self.device.is_file(self.remoteLogFile):
+            if self.killed.wait(interval):
+                break
+        if not self.killed.is_set() and not self.device.is_file(self.remoteLogFile):
             self.log.warning(
                 "%s | Failed wait for remote log: %s missing?"
                 % (test_name, self.remoteLogFile)
             )
 
         while self.device.process_exist(self.process_name):
-            time.sleep(interval)
+            if self.killed.wait(interval):
+                break
             timer += interval
             interval *= 1.5
             # We're using exponential back-off. To avoid unnecessarily waiting
@@ -137,7 +145,7 @@ class RemoteProcessMonitor:
                 )
                 self.kill()
                 break
-        return status
+        return status and not self.killed.is_set()
 
     @property
     def pid(self):
@@ -293,25 +301,26 @@ class RemoteXPCShellTestThread(xpcshell.XPCShellTestThread):
             xpcsCmd = [self.remoteDebugger, self.remoteDebuggerArgs] + xpcsCmd
         return xpcsCmd
 
+    def run(self):
+        self.rpm = RemoteProcessMonitor(
+            "org.mozilla.geckoview.test_runner",
+            self.device,
+            self.log,
+            self.remoteLogFile,
+            self.selectedProcess,
+        )
+        super().run()
+
     def killTimeout(self, proc):
         self.kill(proc)
 
     def launchProcess(
         self, cmd, stdout, stderr, env, cwd, timeout=None, test_name=None
     ):
-        rpm = RemoteProcessMonitor(
-            "org.mozilla.geckoview.test_runner",
-            self.device,
-            self.log,
-            self.remoteLogFile,
-        )
-
         startTime = datetime.datetime.now()
 
         try:
-            pid = rpm.launch_service(
-                cmd[1:], self.env, self.selectedProcess, test_name=test_name
-            )
+            pid = self.rpm.launch_service(cmd[1:], self.env, test_name=test_name)
         except Exception as e:
             self.log.info(
                 "remotexpcshelltests.py | Failed to start process: %s" % str(e)
@@ -324,7 +333,7 @@ class RemoteXPCShellTestThread(xpcshell.XPCShellTestThread):
             % (test_name, str(pid))
         )
 
-        if rpm.wait(timeout, test_name=test_name):
+        if self.rpm.wait(timeout, test_name=test_name):
             self.shellReturnCode = 0
         else:
             self.shellReturnCode = 1
@@ -367,7 +376,7 @@ class RemoteXPCShellTestThread(xpcshell.XPCShellTestThread):
         return None
 
     def kill(self, proc):
-        return self.device.pkill("xpcshell")
+        self.rpm.kill()
 
     def getReturnCode(self, proc):
         if self.shellReturnCode is not None:
