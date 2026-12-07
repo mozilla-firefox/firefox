@@ -42,4 +42,3 @@ needs-focus != listbox-focus.html listbox-focus-notref.html
 # Autofill tests
 != autofill-preview.html autofill-preview-blank.html
 == autofill-preview-field-sizing.html autofill-preview.html
-== autofill-preview-author-font.html autofill-preview-author-font-ref.html
