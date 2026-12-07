@@ -33,8 +33,14 @@ add_task(function test_link_down_known_is_offline() {
 add_task(function test_link_down_unknown_is_not_offline() {
   mockLinkService.isLinkUp = false;
   mockLinkService.linkStatusKnown = false;
-  Assert.ok(
-    !IPPNetworkUtils.isOffline,
-    "An untrusted isLinkUp value must not report offline"
-  );
+  const previousConnectivity = Services.io.connectivity;
+  Services.io.setConnectivityForTesting(false);
+  try {
+    Assert.ok(
+      !IPPNetworkUtils.isOffline,
+      "An untrusted isLinkUp value must not report offline on desktop"
+    );
+  } finally {
+    Services.io.setConnectivityForTesting(previousConnectivity);
+  }
 });
