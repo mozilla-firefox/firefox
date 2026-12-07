@@ -43,9 +43,6 @@ support-files = [
 ["browser_pdfjs_comment.js"]
 
 ["browser_pdfjs_comment_telemetry.js"]
-run-if = [
-  "!headless",
-]
 
 ["browser_pdfjs_csp.js"]
 
@@ -65,9 +62,6 @@ support-files = [
   "file_pdfjs_middle_iframe.html",
   "file_pdfjs_nested_iframe.html",
   "file_pdfjs_target.html",
-]
-run-if = [
-  "!headless", # the headless clipboard only recognizes unicode mime type
 ]
 
 ["browser_pdfjs_editing_telemetry.js"]
@@ -134,9 +128,6 @@ support-files = [
 support-files = ["file_pdfjs_hcm.pdf"]
 
 ["browser_pdfjs_highlight_telemetry.js"]
-run-if = [
-  "!headless",
-]
 
 ["browser_pdfjs_jpeg2000.js"]
 support-files = ["file_pdfjs_jp2_image.pdf"]

@@ -32,6 +32,7 @@ add_task(async function test() {
       await SpecialPowers.pushPrefEnv({
         set: [
           ["pdfjs.annotationEditorMode", 0],
+          ["pdfjs.defaultZoomValue", "page-fit"],
           ["pdfjs.enableHighlight", true],
           // Disable right-click on images to avoid opening the context menu
           // during tests because of some pointer issues when selecting text.

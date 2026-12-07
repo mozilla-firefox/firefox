@@ -44,6 +44,7 @@ async function enableComment(browser) {
   await SpecialPowers.pushPrefEnv({
     set: [
       ["pdfjs.annotationEditorMode", 0],
+      ["pdfjs.defaultZoomValue", "page-fit"],
       [commentPref, true],
       [highlightPref, true],
     ],
