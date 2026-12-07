@@ -20,6 +20,7 @@ import org.mozilla.focus.fragment.CrashListFragment
 import org.mozilla.focus.fragment.about.AboutFragment
 import org.mozilla.focus.locale.screen.LanguageFragment
 import org.mozilla.focus.settings.AboutLibrariesFragment
+import org.mozilla.focus.settings.AccessibilityFragment
 import org.mozilla.focus.settings.GeneralSettingsFragment
 import org.mozilla.focus.settings.InstalledSearchEnginesSettingsFragment
 import org.mozilla.focus.settings.ManualAddSearchEngineSettingsFragment
@@ -147,6 +148,7 @@ sealed class Screen {
             SearchAutocompleteAdd(AutocompleteAddFragment::class.java),
             SearchAutocompleteRemove(AutocompleteRemoveFragment::class.java),
             CrashList(CrashListFragment::class.java),
+            Accessibility(AccessibilityFragment::class.java),
         }
     }
 }

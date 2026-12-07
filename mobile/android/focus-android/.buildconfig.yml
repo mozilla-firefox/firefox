@@ -18,6 +18,7 @@ projects:
     - components:compose-cfr
     - components:compose-draggable
     - components:compose-menu
+    - components:compose-settings
     - components:concept-awesomebar
     - components:concept-base
     - components:concept-engine

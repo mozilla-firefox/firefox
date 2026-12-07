@@ -26,6 +26,10 @@
     <string name="pref_key_performance_block_javascript" translatable="false"><xliff:g id="preference_key">pref_performance_block_javascript</xliff:g></string>
     <string name="pref_key_performance_enable_cookies" translatable="false"><xliff:g id="preference_key">pref_performance_enable_cookies</xliff:g></string>
 
+    <string name="pref_key_accessibility_auto_size" translatable="false"><xliff:g id="preference_key">pref_accessibility_auto_size</xliff:g></string>
+    <string name="pref_key_accessibility_font_scale" translatable="false"><xliff:g id="preference_key">pref_accessibility_font_scale</xliff:g></string>
+    <string name="pref_key_accessibility_force_enable_zoom" translatable="false"><xliff:g id="preference_key">pref_accessibility_force_enable_zoom</xliff:g></string>
+
     <string name="pref_key_default_browser" translatable="false"><xliff:g id="preference_key">pref_default_browser</xliff:g></string>
     <string name="pref_key_leakcanary" translatable="false"><xliff:g id="preference_key">pref_key_leakcanary</xliff:g></string>
 

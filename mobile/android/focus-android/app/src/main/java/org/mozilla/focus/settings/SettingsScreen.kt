@@ -49,6 +49,11 @@ fun SettingsScreen(onSettingClick: (Screen.Settings.Page) -> Unit) {
             onClick = { onSettingClick(Screen.Settings.Page.Search) },
         )
         SettingItem(
+            title = R.string.preference_category_accessibility,
+            summary = stringResource(id = R.string.preference_accessibility_summary),
+            onClick = { onSettingClick(Screen.Settings.Page.Accessibility) },
+        )
+        SettingItem(
             title = R.string.preference_category_advanced,
             summary = stringResource(id = R.string.preference_advanced_summary),
             onClick = { onSettingClick(Screen.Settings.Page.Advanced) },

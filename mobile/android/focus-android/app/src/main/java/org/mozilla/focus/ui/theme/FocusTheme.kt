@@ -115,6 +115,8 @@ private fun lightColorPalette(): FocusColors =
 /** Material baseline colors can be overridden here. */
 private fun darkColorSchemeMaterial(): ColorScheme =
     darkColorScheme(
+        primary = PhotonColors.Pink40,
+        tertiary = PhotonColors.Pink40,
         secondary = PhotonColors.Ink05,
         surface = PhotonColors.Ink60,
         onSurface = PhotonColors.LightGrey05,
@@ -124,6 +126,8 @@ private fun darkColorSchemeMaterial(): ColorScheme =
 
 private fun lightColorSchemeMaterial(): ColorScheme =
     lightColorScheme(
+        primary = PhotonColors.Pink70,
+        tertiary = PhotonColors.Pink70,
         secondary = PhotonColors.LightGrey05,
         surface = PhotonColors.Violet05,
         onSurface = PhotonColors.Ink50,

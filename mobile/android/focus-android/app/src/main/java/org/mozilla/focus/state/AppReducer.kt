@@ -291,6 +291,7 @@ private val settingsParentMap =
         Screen.Settings.Page.General to Screen.Settings.Page.Start,
         Screen.Settings.Page.Privacy to Screen.Settings.Page.Start,
         Screen.Settings.Page.Search to Screen.Settings.Page.Start,
+        Screen.Settings.Page.Accessibility to Screen.Settings.Page.Start,
         Screen.Settings.Page.Advanced to Screen.Settings.Page.Start,
         Screen.Settings.Page.Mozilla to Screen.Settings.Page.Start,
         Screen.Settings.Page.PrivacyExceptions to Screen.Settings.Page.Privacy,

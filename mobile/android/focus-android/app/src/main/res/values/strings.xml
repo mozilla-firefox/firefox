@@ -135,6 +135,10 @@
     and autocomplete are settings a user can find and change inside the "search" settings screen -->
     <string name="preference_search_summary">Set default, autocomplete</string>
 
+    <!-- Preference summary for settings related to accessibility for web content,
+    including display font size and page zoom level. -->
+    <string name="preference_accessibility_summary">Font sizing, zoom</string>
+
     <!-- Preference category description for settings screen for settings related to Mozilla -->
     <!-- About the app and help are links that are inside this menu -->
     <!-- %1$s will be replaced by the app name (e.g. Firefox Focus) -->
@@ -349,6 +353,9 @@
     <string name="search_add_error_empty_search">Enter search string</string>
 
     <string name="search_add_error_format">Check that search string matches Example format</string>
+
+    <!-- Preference category for Accessibility settings -->
+    <string name="preference_category_accessibility">Accessibility</string>
 
     <!-- Content description (not visible, for screen readers etc.): Clicking on the website overlay
      while in typing mode will dismiss and go back to the browser. This text will be read when the

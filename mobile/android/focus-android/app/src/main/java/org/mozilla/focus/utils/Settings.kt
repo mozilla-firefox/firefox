@@ -14,6 +14,7 @@ import mozilla.components.concept.engine.Engine
 import mozilla.components.concept.engine.mediaquery.PreferredColorScheme
 import mozilla.components.support.ktx.android.content.PreferencesHolder
 import mozilla.components.support.ktx.android.content.booleanPreference
+import mozilla.components.support.ktx.android.content.floatPreference
 import org.mozilla.focus.R
 import org.mozilla.focus.components.EngineProvider.NO_VALUE
 import org.mozilla.focus.nimbus.FocusNimbus
@@ -99,6 +100,27 @@ class Settings(private val context: Context) : PreferencesHolder {
         booleanPreference(
             key = getPreferenceKey(R.string.pref_key_use_search_config_v3),
             default = FocusNimbus.features.searchConfigV3.value().enabled,
+        )
+
+    /** Indicates whether the engine adjusts the font size automatically. Defaults to true. */
+    var shouldUseAutoSize by
+        booleanPreference(
+            key = getPreferenceKey(R.string.pref_key_accessibility_auto_size),
+            default = true,
+        )
+
+    /** The font size factor that the engine uses when automatic font sizing is off. Defaults to 1. */
+    var fontSizeFactor by
+        floatPreference(
+            key = getPreferenceKey(R.string.pref_key_accessibility_font_scale),
+            default = 1f,
+        )
+
+    /** Indicates whether the engine allows zoom on all websites. Defaults to false. */
+    var forceEnableZoom by
+        booleanPreference(
+            key = getPreferenceKey(R.string.pref_key_accessibility_force_enable_zoom),
+            default = false,
         )
 
     /** Checks if remote debugging via USB is enabled. Defaults to false. */
