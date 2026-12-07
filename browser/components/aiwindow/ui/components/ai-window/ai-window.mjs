@@ -4064,20 +4064,30 @@ export class AIWindow extends MozLitElement {
     );
   }
 
-  #retryAfterError() {
+  async #retryAfterError() {
     if (this._isRetrying) {
       console.warn("ai-window: retry already in progress");
       return;
     }
 
     this._isRetrying = true;
-    this.#fetchAIResponse("", { isRetry: true })
-      .catch(error => {
-        console.error("Error retrying after error:", error);
-      })
-      .finally(() => {
-        this._isRetrying = false;
-      });
+    try {
+      // Regenerate a reply the failure left half-written rather than append
+      // to it.
+      const unfinished = this.#conversation?.discardUnfinishedReply();
+      if (unfinished) {
+        this.#getAIChatContentActor()?.dispatchRemoveMessageToChatContent({
+          messageId: unfinished.id,
+        });
+        await lazy.AIWindow.chatStore.deleteMessages([unfinished]);
+        await this.#updateConversation();
+      }
+      await this.#fetchAIResponse("", { isRetry: true });
+    } catch (error) {
+      console.error("Error retrying after error:", error);
+    } finally {
+      this._isRetrying = false;
+    }
   }
 
   async #retryFromAssistantMessageId(assistantMessageId, withMemories) {

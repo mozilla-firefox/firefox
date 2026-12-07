@@ -64,6 +64,10 @@ export class AIChatContentParent extends JSWindowActorParent {
     this.sendAsyncMessage("AIChatContent:TruncateConversation", payload);
   }
 
+  dispatchRemoveMessageToChatContent(payload) {
+    this.sendAsyncMessage("AIChatContent:RemoveMessage", payload);
+  }
+
   dispatchRemoveAppliedMemoryToChatContent(payload) {
     this.sendAsyncMessage("AIChatContent:RemoveAppliedMemory", payload);
   }

@@ -28,6 +28,11 @@ ChromeUtils.defineESModuleGetters(lazy, {
  * @property {(index: number) => Promise<void>|void} [beforeStreamChunk]
  *   Called before each streamed chunk; may pause the stream.
  * @property {object} [usage] - Token usage sent with the last streamed chunk.
+ * @property {string|null} [finishReason] - `finish_reason` sent with the last
+ *   streamed chunk, or null to end the stream without one. Defaults to "stop".
+ * @property {object|null} [streamError] - When set, the stream fails after
+ *   streamChunks with this error payload instead of finishing, like a server
+ *   that errors mid-reply.
  * @property {(body: object) => void} [onRequest] - Called with the parsed body
  *   of every request.
  * @property {string} [completion] - Content of a non-streamed response.
@@ -70,6 +75,8 @@ export const MockOpenAIServer = {
     streamChunkDelayMs = 0,
     beforeStreamChunk,
     usage,
+    finishReason = "stop",
+    streamError = null,
     onRequest,
     completion = "Mock response",
   } = {}) {
@@ -140,11 +147,16 @@ export const MockOpenAIServer = {
               {
                 index: 0,
                 delta: { content: chunk },
-                finish_reason: isLast ? "stop" : null,
+                finish_reason: isLast && !streamError ? finishReason : null,
               },
             ],
             ...(isLast && usage ? { usage } : {}),
           });
+        }
+        if (streamError) {
+          sendSSE({ error: streamError });
+          response.finish();
+          return;
         }
         response.write("data: [DONE]\n\n");
         response.finish();

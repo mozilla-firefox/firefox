@@ -12,4 +12,6 @@ support-files = [
 
 ["browser_smartwindow_first_character_telemetry.js"]
 
+["browser_smartwindow_incomplete_response.js"]
+
 ["browser_smartwindow_request_response_flow_telemetry.js"]
