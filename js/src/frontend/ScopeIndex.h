@@ -7,15 +7,15 @@
 
 #include <cstdint>  // uint32_t, UINT32_MAX
 
-#include "frontend/TypedIndex.h"  // TypedIndex
+#include "ds/TypedIndex.h"  // TypedIndex
 
 namespace js {
 
 class Scope;
 
-class ScopeIndex : public frontend::TypedIndex<Scope> {
+class ScopeIndex : public TypedIndex<Scope> {
   // Delegate constructors;
-  using Base = frontend::TypedIndex<Scope>;
+  using Base = TypedIndex<Scope>;
   using Base::Base;
 
   static constexpr uint32_t InvalidIndex = UINT32_MAX;
