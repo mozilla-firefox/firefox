@@ -10,7 +10,6 @@ import java.util.UUID
 import kotlin.test.assertNotNull
 import kotlinx.coroutines.test.runTest
 import mozilla.components.service.nimbus.GleanMetrics.Messaging as GleanMessaging
-import mozilla.components.service.nimbus.GleanMetrics.Microsurvey
 import mozilla.components.support.test.any
 import mozilla.components.support.test.eq
 import mozilla.components.support.test.robolectric.testContext
@@ -112,48 +111,6 @@ class NimbusMessagingControllerTest {
     }
 
     @Test
-    fun `WHEN calling onMicrosurveyDismissed THEN record a messageDismissed event and update metadata`() = runTest {
-        val message = createMessage("id-1")
-        assertNull(Microsurvey.dismissButtonTapped.testGetValue())
-
-        controller.onMicrosurveyDismissed(message)
-
-        val event = Microsurvey.dismissButtonTapped.testGetValue()!!
-        assertNotNull(event)
-        assertEquals(1, event.size)
-        assertEquals(message.id, event.single().extra!!["survey_id"])
-
-        verify(storage).updateMetadata(message.metadata.copy(dismissed = true))
-    }
-
-    @Test
-    fun `GIVEN microsurvey WHEN calling onMicrosurveyShown THEN report telemetry`() = runTest {
-        assertNull(Microsurvey.shown.testGetValue())
-
-        controller.onMicrosurveyShown("id-1")
-
-        assertNotNull(Microsurvey.shown.testGetValue())
-    }
-
-    @Test
-    fun `GIVEN microsurvey WHEN calling onMicrosurveySentConfirmationShown THEN report telemetry`() = runTest {
-        assertNull(Microsurvey.confirmationShown.testGetValue())
-
-        controller.onMicrosurveySentConfirmationShown("id-1")
-
-        assertNotNull(Microsurvey.confirmationShown.testGetValue())
-    }
-
-    @Test
-    fun `GIVEN microsurvey WHEN calling onMicrosurveyPrivacyNoticeTapped THEN report telemetry`() = runTest {
-        assertNull(Microsurvey.privacyNoticeTapped.testGetValue())
-
-        controller.onMicrosurveyPrivacyNoticeTapped("id-1")
-
-        assertNotNull(Microsurvey.privacyNoticeTapped.testGetValue())
-    }
-
-    @Test
     fun `GIVEN action is URL WHEN calling processMessageActionToUri THEN record a clicked telemetry event`() {
         val message = createMessage("id-1")
 
@@ -249,20 +206,6 @@ class NimbusMessagingControllerTest {
 
         val updatedMetadata = message.metadata.copy(pressed = true)
         verify(storage).updateMetadata(updatedMetadata)
-    }
-
-    @Test
-    fun `GIVEN microsurvey WHEN calling onMicrosurveyStarted THEN report telemetry`() = runTest {
-        val messageData = MessageData(microsurveyConfig = mock())
-        val message = createMessage("id-1", messageData = messageData)
-        assertFalse(message.metadata.pressed)
-        assertNull(GleanMessaging.messageClicked.testGetValue())
-
-        controller.onMicrosurveyStarted(message.id)
-
-        val updatedMetadata = message.metadata.copy(pressed = true)
-        verify(storage, times(0)).updateMetadata(updatedMetadata)
-        assertNotNull(GleanMessaging.messageClicked.testGetValue())
     }
 
     @Test

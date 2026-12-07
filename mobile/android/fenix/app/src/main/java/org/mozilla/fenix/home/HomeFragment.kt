@@ -110,7 +110,6 @@ import org.mozilla.fenix.components.accounts.FenixFxAEntryPoint
 import org.mozilla.fenix.components.appstate.AppAction
 import org.mozilla.fenix.components.appstate.AppAction.ContentRecommendationsAction
 import org.mozilla.fenix.components.appstate.AppAction.MessagingAction
-import org.mozilla.fenix.components.appstate.AppAction.MessagingAction.MicrosurveyAction
 import org.mozilla.fenix.components.appstate.AppAction.ReviewPromptAction.CheckIfEligibleForReviewPrompt
 import org.mozilla.fenix.components.appstate.AppState
 import org.mozilla.fenix.components.components
@@ -176,6 +175,7 @@ import org.mozilla.fenix.ipprotection.ui.IPProtectionBottomSheetFragment
 import org.mozilla.fenix.messaging.DefaultMessageController
 import org.mozilla.fenix.messaging.FenixMessageSurfaceId
 import org.mozilla.fenix.messaging.MessagingFeature
+import org.mozilla.fenix.messaging.MicrosurveyMessageController
 import org.mozilla.fenix.microsurvey.ui.MicrosurveyRequestPrompt
 import org.mozilla.fenix.microsurvey.ui.ext.MicrosurveyUIData
 import org.mozilla.fenix.microsurvey.ui.ext.toMicrosurveyUIData
@@ -247,6 +247,10 @@ class HomeFragment : Fragment(), UserInteractionHandler, OnLongPressedListener {
     }
 
     private val dateTimeProvider: DateTimeProvider by lazy { DefaultDateTimeProvider() }
+
+    private val microsurveyMessageController by lazy {
+        MicrosurveyMessageController(appStore = requireComponents.appStore)
+    }
 
     private val tabGroupsStripStore by lazy {
         TabGroupsStripStore(
@@ -802,6 +806,7 @@ class HomeFragment : Fragment(), UserInteractionHandler, OnLongPressedListener {
                                 fadeContentEdges = fadeContentEdges,
                                 microsurveyVisible = microsurveyVisible,
                                 microsurvey = microsurveyUIData,
+                                microsurveyMessageController = microsurveyMessageController,
                             )
                         }
                     }
@@ -1004,6 +1009,7 @@ class HomeFragment : Fragment(), UserInteractionHandler, OnLongPressedListener {
         fadeContentEdges: Boolean,
         microsurveyVisible: Boolean,
         microsurvey: MicrosurveyUIData?,
+        microsurveyMessageController: MicrosurveyMessageController,
     ) {
         Box(
             modifier =
@@ -1045,6 +1051,7 @@ class HomeFragment : Fragment(), UserInteractionHandler, OnLongPressedListener {
             if (microsurveyVisible) {
                 MicrosurveyPrompt(
                     microsurvey = microsurvey,
+                    microsurveyMessageController = microsurveyMessageController,
                     modifier = Modifier.align(Alignment.BottomCenter),
                 )
             }
@@ -1061,10 +1068,10 @@ class HomeFragment : Fragment(), UserInteractionHandler, OnLongPressedListener {
     @Composable
     private fun MicrosurveyPrompt(
         microsurvey: MicrosurveyUIData?,
+        microsurveyMessageController: MicrosurveyMessageController,
         modifier: Modifier = Modifier,
     ) {
         if (microsurvey == null) return
-        val appStore = requireComponents.appStore
         val navController = findNavController()
 
         Column(modifier = modifier) {
@@ -1073,14 +1080,13 @@ class HomeFragment : Fragment(), UserInteractionHandler, OnLongPressedListener {
             MicrosurveyRequestPrompt(
                 microsurvey = microsurvey,
                 onStartSurveyClicked = {
-                    appStore.dispatch(MicrosurveyAction.Started(microsurvey.id))
                     navController.nav(
                         R.id.homeFragment,
                         HomeFragmentDirections.actionGlobalMicrosurveyDialog(microsurvey.id),
                     )
                 },
                 onCloseButtonClicked = {
-                    appStore.dispatch(MicrosurveyAction.Dismissed(microsurvey.id))
+                    microsurveyMessageController.onMicrosurveyDismissed(microsurvey.id)
                 },
             )
         }

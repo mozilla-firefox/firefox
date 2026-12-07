@@ -10,21 +10,18 @@ import io.mockk.verify
 import mozilla.components.service.nimbus.messaging.Message
 import mozilla.components.support.test.robolectric.testContext
 import org.junit.Assert.assertEquals
-import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mozilla.fenix.GleanMetrics.Microsurvey
 import org.mozilla.fenix.components.AppStore
-import org.mozilla.fenix.components.appstate.AppAction
 import org.mozilla.fenix.components.appstate.AppAction.MessagingAction.MessageClicked
-import org.mozilla.fenix.components.appstate.AppAction.MessagingAction.MicrosurveyAction.Completed
-import org.mozilla.fenix.components.appstate.AppAction.MessagingAction.MicrosurveyAction.Dismissed
-import org.mozilla.fenix.components.appstate.AppAction.MessagingAction.MicrosurveyAction.OnPrivacyNoticeTapped
-import org.mozilla.fenix.components.appstate.AppAction.MessagingAction.MicrosurveyAction.SentConfirmationShown
-import org.mozilla.fenix.components.appstate.AppAction.MessagingAction.MicrosurveyAction.Shown
+import org.mozilla.fenix.components.appstate.AppAction.MessagingAction.MessageDismissed
 import org.mozilla.fenix.helpers.FenixGleanTestRule
 import org.mozilla.fenix.settings.SupportUtils
 import org.robolectric.RobolectricTestRunner
+
+private const val ID = "microsurvey-id"
 
 private val PRIVACY_POLICY_URL =
     SupportUtils.getMozillaPageUrl(SupportUtils.MozillaPage.PRIVACY_NOTICE) +
@@ -35,73 +32,70 @@ class MicrosurveyMessageControllerTest {
 
     @get:Rule val gleanTestRule = FenixGleanTestRule(testContext)
 
-    private val message: Message = mockk(relaxed = true)
-    private lateinit var microsurveyMessageController: MicrosurveyMessageController
     private val appStore: AppStore = mockk(relaxed = true)
     private val openUrlInBrowserCalls = mutableListOf<String>()
-    private val openUrlInBrowser: (String) -> Unit = { openUrlInBrowserCalls.add(it) }
-
-    @Before
-    fun setup() {
-        microsurveyMessageController =
-            MicrosurveyMessageController(
-                appStore = appStore,
-                openUrlInBrowser = openUrlInBrowser,
-            )
-    }
+    private val controller =
+        MicrosurveyMessageController(
+            appStore = appStore,
+            openUrlInBrowser = { openUrlInBrowserCalls.add(it) },
+        )
 
     @Test
     fun `WHEN calling onMessagePressed THEN update the app store with the MessageClicked action`() {
-        every { message.id } returns "message-id"
+        val message: Message = mockk(relaxed = true) { every { id } returns ID }
 
-        microsurveyMessageController.onMessagePressed(message)
+        controller.onMessagePressed(message)
 
-        verify { appStore.dispatch(MessageClicked("message-id")) }
+        verify { appStore.dispatch(MessageClicked(ID)) }
     }
 
     @Test
     fun `WHEN calling onMessageDismissed THEN update the app store with the MessageDismissed action`() {
-        microsurveyMessageController.onMessageDismissed("message-id")
+        controller.onMessageDismissed(ID)
 
-        verify { appStore.dispatch(AppAction.MessagingAction.MessageDismissed("message-id")) }
+        verify { appStore.dispatch(MessageDismissed(ID)) }
     }
 
     @Test
-    fun `GIVEN has utmContent WHEN calling onPrivacyPolicyLinkClicked THEN open the privacy URL appended with the utmContent in a new tab`() {
-        microsurveyMessageController.onPrivacyPolicyLinkClicked(message.id, "homepage")
+    fun `GIVEN has utmContent WHEN calling onPrivacyPolicyLinkClicked THEN record the tap and open the privacy URL appended with the utmContent`() {
+        controller.onPrivacyPolicyLinkClicked(ID, "homepage")
 
-        verify { appStore.dispatch(OnPrivacyNoticeTapped(message.id)) }
+        assertEquals(listOf(mapOf("survey_id" to ID)), Microsurvey.privacyNoticeTapped.testGetValue()?.map { it.extra })
         assertEquals(listOf("$PRIVACY_POLICY_URL&utm_content=homepage"), openUrlInBrowserCalls)
     }
 
     @Test
-    fun `GIVEN no utmContent WHEN calling onPrivacyPolicyLinkClicked THEN open the privacy URL in a new tab`() {
-        microsurveyMessageController.onPrivacyPolicyLinkClicked(message.id)
+    fun `GIVEN no utmContent WHEN calling onPrivacyPolicyLinkClicked THEN record the tap and open the privacy URL`() {
+        controller.onPrivacyPolicyLinkClicked(ID)
 
-        verify { appStore.dispatch(OnPrivacyNoticeTapped(message.id)) }
+        assertEquals(listOf(mapOf("survey_id" to ID)), Microsurvey.privacyNoticeTapped.testGetValue()?.map { it.extra })
         assertEquals(listOf(PRIVACY_POLICY_URL), openUrlInBrowserCalls)
     }
 
     @Test
-    fun `WHEN calling onSurveyCompleted THEN update the app store with the SurveyCompleted action`() {
-        val answer = "satisfied"
-        microsurveyMessageController.onSurveyCompleted(message.id, answer)
+    fun `WHEN calling onSurveyCompleted THEN record the completion and click the message`() {
+        controller.onSurveyCompleted(ID, "satisfied")
 
-        verify { appStore.dispatch(SentConfirmationShown(message.id)) }
-        verify { appStore.dispatch(Completed(message.id, answer)) }
+        assertEquals(listOf(mapOf("survey_id" to ID)), Microsurvey.confirmationShown.testGetValue()?.map { it.extra })
+        assertEquals(
+            listOf(mapOf("survey_id" to ID, "user_selection" to "satisfied")),
+            Microsurvey.submitButtonTapped.testGetValue()?.map { it.extra },
+        )
+        verify { appStore.dispatch(MessageClicked(ID)) }
     }
 
     @Test
-    fun `WHEN calling onMicrosurveyShown THEN update the app store with the Survey Shown action`() {
-        microsurveyMessageController.onMicrosurveyShown(message.id)
+    fun `WHEN calling onMicrosurveyShown THEN record the shown event`() {
+        controller.onMicrosurveyShown(ID)
 
-        verify { appStore.dispatch(Shown(message.id)) }
+        assertEquals(listOf(mapOf("survey_id" to ID)), Microsurvey.shown.testGetValue()?.map { it.extra })
     }
 
     @Test
-    fun `WHEN calling onMicrosurveyDismissed THEN update the app store with the Survey Dismissed action`() {
-        microsurveyMessageController.onMicrosurveyDismissed(message.id)
+    fun `WHEN calling onMicrosurveyDismissed THEN record the dismissal and dismiss the message`() {
+        controller.onMicrosurveyDismissed(ID)
 
-        verify { appStore.dispatch(Dismissed(message.id)) }
+        assertEquals(listOf(mapOf("survey_id" to ID)), Microsurvey.dismissButtonTapped.testGetValue()?.map { it.extra })
+        verify { appStore.dispatch(MessageDismissed(ID)) }
     }
 }

@@ -196,7 +196,6 @@ import org.mozilla.fenix.components.FenixSuggestStrongPasswordPrompt
 import org.mozilla.fenix.components.FindInPageIntegration
 import org.mozilla.fenix.components.accounts.FxaWebChannelIntegration
 import org.mozilla.fenix.components.appstate.AppAction
-import org.mozilla.fenix.components.appstate.AppAction.MessagingAction.MicrosurveyAction
 import org.mozilla.fenix.components.metrics.MetricsUtils
 import org.mozilla.fenix.components.metrics.toSearchAccessPoint
 import org.mozilla.fenix.components.share.ShareSource
@@ -235,6 +234,7 @@ import org.mozilla.fenix.ext.tabClosedUndoMessage
 import org.mozilla.fenix.ipprotection.recordProxyUnavailable
 import org.mozilla.fenix.messaging.FenixMessageSurfaceId
 import org.mozilla.fenix.messaging.MessagingFeature
+import org.mozilla.fenix.messaging.MicrosurveyMessageController
 import org.mozilla.fenix.microsurvey.ui.MicrosurveyRequestPrompt
 import org.mozilla.fenix.microsurvey.ui.ext.toMicrosurveyUIData
 import org.mozilla.fenix.nimbus.FxNimbus
@@ -2016,6 +2016,8 @@ abstract class BaseBrowserFragment :
             binding.browserLayout.removeView(navigationBar)
         }
 
+        val microsurveyMessageController = MicrosurveyMessageController(appStore = context.components.appStore)
+
         _bottomToolbarContainerView =
             BottomToolbarContainerView(
                     context = context,
@@ -2043,7 +2045,6 @@ abstract class BaseBrowserFragment :
                                     MicrosurveyRequestPrompt(
                                         microsurvey = it,
                                         onStartSurveyClicked = {
-                                            context.components.appStore.dispatch(MicrosurveyAction.Started(it.id))
                                             findNavController()
                                                 .nav(
                                                     R.id.browserFragment,
@@ -2051,7 +2052,7 @@ abstract class BaseBrowserFragment :
                                                 )
                                         },
                                         onCloseButtonClicked = {
-                                            context.components.appStore.dispatch(MicrosurveyAction.Dismissed(it.id))
+                                            microsurveyMessageController.onMicrosurveyDismissed(it.id)
                                         },
                                     )
                                 }

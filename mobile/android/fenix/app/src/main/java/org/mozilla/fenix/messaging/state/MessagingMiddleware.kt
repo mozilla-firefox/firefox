@@ -16,7 +16,6 @@ import org.mozilla.fenix.components.appstate.AppAction.MessagingAction.ConsumeMe
 import org.mozilla.fenix.components.appstate.AppAction.MessagingAction.Evaluate
 import org.mozilla.fenix.components.appstate.AppAction.MessagingAction.MessageClicked
 import org.mozilla.fenix.components.appstate.AppAction.MessagingAction.MessageDismissed
-import org.mozilla.fenix.components.appstate.AppAction.MessagingAction.MicrosurveyAction
 import org.mozilla.fenix.components.appstate.AppAction.MessagingAction.Restore
 import org.mozilla.fenix.components.appstate.AppAction.MessagingAction.UpdateMessageToShow
 import org.mozilla.fenix.components.appstate.AppAction.MessagingAction.UpdateMessages
@@ -61,66 +60,11 @@ class MessagingMiddleware(
 
             is MessageDismissed -> onMessageDismissed(store, action.id)
 
-            is MicrosurveyAction.Shown -> onMicrosurveyShown(action.id)
-
-            is MicrosurveyAction.OnPrivacyNoticeTapped -> onPrivacyNoticeTapped(action.id)
-
-            is MicrosurveyAction.Dismissed -> onMicrosurveyDismissed(store, action.id)
-
-            is MicrosurveyAction.Completed -> onMicrosurveyCompleted(store, action.id, action.answer)
-
-            is MicrosurveyAction.SentConfirmationShown -> onMicrosurveyConfirmationShown(action.id)
-
-            is MicrosurveyAction.Started -> onMicrosurveyStarted(action.id)
-
             else -> {
                 // no-op
             }
         }
         next(action)
-    }
-
-    private fun onMicrosurveyCompleted(
-        store: AppStoreMiddlewareContext,
-        id: String,
-        answer: String,
-    ) {
-        val message = findMessage(store, id) ?: return
-        store.dispatch(UpdateMessages(removeMessage(store, id)))
-        consumeMessageToShowIfNeeded(store, id)
-        coroutineScope.launch {
-            controller.onMicrosurveyCompleted(message, answer)
-        }
-    }
-
-    private fun onMicrosurveyShown(id: String) {
-        coroutineScope.launch {
-            controller.onMicrosurveyShown(id)
-        }
-    }
-
-    private fun onMicrosurveyDismissed(
-        store: AppStoreMiddlewareContext,
-        id: String,
-    ) {
-        val message = findMessage(store, id) ?: return
-        store.dispatch(UpdateMessages(removeMessage(store, id)))
-        consumeMessageToShowIfNeeded(store, id)
-        coroutineScope.launch {
-            controller.onMicrosurveyDismissed(message)
-        }
-    }
-
-    private fun onMicrosurveyConfirmationShown(id: String) {
-        coroutineScope.launch {
-            controller.onMicrosurveySentConfirmationShown(id)
-        }
-    }
-
-    private fun onPrivacyNoticeTapped(id: String) {
-        coroutineScope.launch {
-            controller.onMicrosurveyPrivacyNoticeTapped(id)
-        }
     }
 
     private fun onMessageDisplayed(
@@ -164,12 +108,6 @@ class MessagingMiddleware(
         // Update app state.
         store.dispatch(UpdateMessages(removeMessage(store, id)))
         consumeMessageToShowIfNeeded(store, id)
-    }
-
-    private fun onMicrosurveyStarted(id: String) {
-        coroutineScope.launch {
-            controller.onMicrosurveyStarted(id)
-        }
     }
 
     private fun findMessage(

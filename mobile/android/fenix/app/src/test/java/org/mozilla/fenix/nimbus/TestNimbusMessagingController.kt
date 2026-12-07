@@ -33,16 +33,4 @@ internal class TestNimbusMessagingController(
     override suspend fun onMessageDismissed(message: Message) = Unit
 
     override suspend fun onMessageClicked(message: Message) = Unit
-
-    override suspend fun onMicrosurveyCompleted(message: Message, answer: String) = Unit
-
-    override suspend fun onMicrosurveyShown(id: String) = Unit
-
-    override suspend fun onMicrosurveyPrivacyNoticeTapped(id: String) = Unit
-
-    override suspend fun onMicrosurveyDismissed(message: Message) = Unit
-
-    override suspend fun onMicrosurveySentConfirmationShown(id: String) = Unit
-
-    override suspend fun onMicrosurveyStarted(id: String) = Unit
 }
