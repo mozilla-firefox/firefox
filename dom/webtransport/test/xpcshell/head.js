@@ -51,12 +51,17 @@ function addCertFromFile(certdb, filename, trustString) {
 // Points the WebTransport tests at the local HTTP/3 server and trusts its
 // certificate.
 function setupWebTransportServer() {
-  Services.prefs.setCharPref("network.dns.localDomains", "foo.example.com");
-
   h3Port = Services.env.get("MOZHTTP3_PORT");
   Assert.notEqual(h3Port, null);
   Assert.notEqual(h3Port, "");
   host = "foo.example.com:" + h3Port;
+  trustHttp3Server();
+}
+
+// Resolves foo.example.com locally and trusts the HTTP/3 test servers'
+// certificate.
+function trustHttp3Server() {
+  Services.prefs.setCharPref("network.dns.localDomains", "foo.example.com");
   do_get_profile();
 
   let certdb = Cc["@mozilla.org/security/x509certdb;1"].getService(

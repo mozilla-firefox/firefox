@@ -79,8 +79,21 @@ registerCleanupFunction(() => {
   Services.prefs.clearUserPref("network.dns.localDomains");
 });
 
-add_setup(function () {
-  setupWebTransportServer();
+const { HTTP3Server } = ChromeUtils.importESModule(
+  "resource://testing-common/NodeServer.sys.mjs"
+);
+
+// A server of its own, as this load would slow down or drop the packets of
+// the other tests sharing the run's single-threaded http3server.
+add_setup(async function () {
+  trustHttp3Server();
+  const server = new HTTP3Server();
+  await server.start(
+    Services.env.get("MOZ_HTTP3_SERVER_PATH"),
+    Services.env.get("MOZ_HTTP3_CERT_DB_PATH")
+  );
+  registerCleanupFunction(() => server.stop());
+  host = `foo.example.com:${server.port()}`;
 });
 
 // Collects the previous case's garbage up front, so its GC slices don't land

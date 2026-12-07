@@ -17,7 +17,6 @@ skip-if = [
 ]
 
 ["test_datagram_perf.js"]
-run-sequentially = ["true"] # http3server
 skip-if = [
   "asan",
   "ccov",

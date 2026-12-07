@@ -87,8 +87,8 @@ struct Http3TestServer {
     wt_unidi_echo_back: HashMap<Http3OrWebTransportStream, Http3OrWebTransportStream>,
     received_datagram: Option<Bytes>,
     // Sessions opened on /echo_datagrams, which echo every datagram back.
-    // Keyed by session ID only, as ServerSession has no identity; the tests
-    // using this run sequentially.
+    // Keyed by session ID only, as ServerSession has no identity; its only
+    // user, test_datagram_perf.js, runs on a server of its own.
     echo_datagram_sessions: HashSet<StreamId>,
     // Sessions opened on /flood_datagrams/<count>/<size>, with the payload
     // and the number of datagrams still to send.
