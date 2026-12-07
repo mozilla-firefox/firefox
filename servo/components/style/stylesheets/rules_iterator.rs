@@ -26,7 +26,8 @@ where
     quirks_mode: QuirksMode,
     custom_media: CMM,
     guard: &'a SharedRwLockReadGuard<'b>,
-    stack: SmallVec<[slice::Iter<'a, CssRule>; 3]>,
+    ancestors: SmallVec<[slice::Iter<'a, CssRule>; 3]>,
+    curr: slice::Iter<'a, CssRule>,
     last_rule_had_children: bool,
     _phantom: ::std::marker::PhantomData<C>,
 }
@@ -50,14 +51,13 @@ where
         guard: &'a SharedRwLockReadGuard<'b>,
         rules: slice::Iter<'a, CssRule>,
     ) -> Self {
-        let mut stack = SmallVec::new();
-        stack.push(rules);
         Self {
             device,
             quirks_mode,
             custom_media,
             guard,
-            stack,
+            ancestors: SmallVec::new(),
+            curr: rules,
             last_rule_had_children: false,
             _phantom: ::std::marker::PhantomData,
         }
@@ -66,7 +66,8 @@ where
     /// Skips all the remaining children of the last nested rule processed.
     pub fn skip_children(&mut self) {
         if self.last_rule_had_children {
-            self.stack.pop();
+            debug_assert!(!self.ancestors.is_empty());
+            self.curr = self.ancestors.pop().unwrap_or_default();
             self.last_rule_had_children = false;
         }
     }
@@ -157,18 +158,11 @@ where
 
     fn next(&mut self) -> Option<Self::Item> {
         self.last_rule_had_children = false;
-        while !self.stack.is_empty() {
-            let rule = {
-                let nested_iter = self.stack.last_mut().unwrap();
-                match nested_iter.next() {
-                    Some(r) => r,
-                    None => {
-                        self.stack.pop();
-                        continue;
-                    },
-                }
+        loop {
+            let Some(rule) = self.curr.next() else {
+                self.curr = self.ancestors.pop()?;
+                continue;
             };
-
             let mut effective = true;
             let children = Self::children(
                 rule,
@@ -188,12 +182,11 @@ where
                     "Should agree with CssRule::children if effective"
                 );
                 self.last_rule_had_children = true;
-                self.stack.push(children.iter());
+                let parent = std::mem::replace(&mut self.curr, children.iter());
+                self.ancestors.push(parent);
             }
             return Some(rule);
         }
-
-        None
     }
 }
 
