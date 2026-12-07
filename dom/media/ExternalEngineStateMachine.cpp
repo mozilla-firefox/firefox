@@ -1226,7 +1226,9 @@ void ExternalEngineStateMachine::OnEnded() {
 
 void ExternalEngineStateMachine::OnTimeupdate() {
   AssertOnTaskQueue();
-  if (IsSeeking()) {
+  // While not playing, the engine reports the time of the frame it presents,
+  // e.g. after a paused seek, which isn't the playback position.
+  if (IsSeeking() || mPlayState != MediaDecoder::PLAY_STATE_PLAYING) {
     return;
   }
   mCurrentPosition = mEngine->GetCurrentPosition();
