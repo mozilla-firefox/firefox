@@ -14,13 +14,14 @@
 
   let turnAddressV4;
   let turnHostname;
+  let turnPortSuffix;
 
   const tests = [
     async function baselineV4Cases() {
-      await checkSrflx([{urls:[`stun:${turnAddressV4}`]}]);
-      await checkRelayUdp([{urls:[`turn:${turnAddressV4}`], username, credential}]);
-      await checkRelayTcp([{urls:[`turn:${turnAddressV4}?transport=tcp`], username, credential}]);
-      await checkRelayUdpTcp([{urls:[`turn:${turnAddressV4}`, `turn:${turnAddressV4}?transport=tcp`], username, credential}]);
+      await checkSrflx([{urls:[`stun:${turnAddressV4}${turnPortSuffix}`]}]);
+      await checkRelayUdp([{urls:[`turn:${turnAddressV4}${turnPortSuffix}`], username, credential}]);
+      await checkRelayTcp([{urls:[`turn:${turnAddressV4}${turnPortSuffix}?transport=tcp`], username, credential}]);
+      await checkRelayUdpTcp([{urls:[`turn:${turnAddressV4}${turnPortSuffix}`, `turn:${turnAddressV4}${turnPortSuffix}?transport=tcp`], username, credential}]);
       await checkNoSrflx();
       await checkNoRelay();
     },
@@ -28,7 +29,7 @@
     async function addStunServerBeforeOffer() {
       const pc = new RTCPeerConnection();
       try {
-        pc.setConfiguration({iceServers: [{urls:[`stun:${turnAddressV4}`]}]});
+        pc.setConfiguration({iceServers: [{urls:[`stun:${turnAddressV4}${turnPortSuffix}`]}]});
         const candidates = await gatherWithTimeout(pc, 32000, `just a stun server`);
         ok(candidates.some(c => c.candidate.includes("srflx")), "Should get at least one srflx candidate");
         ok(!candidates.some(c => c.candidate.includes("relay")), "Should not get any relay candidates");
@@ -40,7 +41,7 @@
     async function addTurnServerBeforeOffer() {
       const pc = new RTCPeerConnection();
       try {
-        pc.setConfiguration({iceServers: [{urls:[`turn:${turnAddressV4}`], username, credential}]});
+        pc.setConfiguration({iceServers: [{urls:[`turn:${turnAddressV4}${turnPortSuffix}`], username, credential}]});
         const candidates = await gatherWithTimeout(pc, 32000, `a turn (udp) server`);
         ok(candidates.some(c => c.candidate.includes("srflx")), "Should get at least one srflx candidate");
         ok(candidates.some(c => c.candidate.includes("relay")), "Should get at least one relay candidate");
@@ -52,7 +53,7 @@
     async function addTurnTcpServerBeforeOffer() {
       const pc = new RTCPeerConnection();
       try {
-        pc.setConfiguration({iceServers: [{urls:[`turn:${turnAddressV4}?transport=tcp`], username, credential}]});
+        pc.setConfiguration({iceServers: [{urls:[`turn:${turnAddressV4}${turnPortSuffix}?transport=tcp`], username, credential}]});
         const candidates = await gatherWithTimeout(pc, 32000, `a turn (tcp) server`);
         ok(!candidates.some(c => c.candidate.includes("srflx")), "Should not get any srflx candidates");
         ok(candidates.some(c => c.candidate.includes("relay")), "Should get at least one relay candidate");
@@ -69,7 +70,7 @@
         ok(!candidates1.some(c => c.candidate.includes("relay")), "Should not get any relay candidates");
         await pc.setLocalDescription({type: "rollback"});
 
-        pc.setConfiguration({iceServers: [{urls:[`stun:${turnAddressV4}`]}]});
+        pc.setConfiguration({iceServers: [{urls:[`stun:${turnAddressV4}${turnPortSuffix}`]}]});
         const candidates2 = await gatherWithTimeout(pc, 32000, `just a stun server`);
         ok(candidates2.some(c => c.candidate.includes("srflx")), "Should get at least one srflx candidate");
         ok(!candidates2.some(c => c.candidate.includes("relay")), "Should not get any relay candidates");
@@ -86,7 +87,7 @@
         ok(!candidates1.some(c => c.candidate.includes("relay")), "Should not get any relay candidates");
         await pc.setLocalDescription({type: "rollback"});
 
-        pc.setConfiguration({iceServers: [{urls:[`turn:${turnAddressV4}`], username, credential}]});
+        pc.setConfiguration({iceServers: [{urls:[`turn:${turnAddressV4}${turnPortSuffix}`], username, credential}]});
         const candidates2 = await gatherWithTimeout(pc, 32000, `a turn (udp) server`);
         ok(candidates2.some(c => c.candidate.includes("srflx")), "Should get at least one srflx candidate");
         ok(candidates2.some(c => c.candidate.includes("relay")), "Should get at least one relay candidate");
@@ -103,7 +104,7 @@
         ok(!candidates1.some(c => c.candidate.includes("relay")), "Should not get any relay candidates");
         await pc.setLocalDescription({type: "rollback"});
 
-        pc.setConfiguration({iceServers: [{urls:[`turn:${turnAddressV4}?transport=tcp`], username, credential}]});
+        pc.setConfiguration({iceServers: [{urls:[`turn:${turnAddressV4}${turnPortSuffix}?transport=tcp`], username, credential}]});
         const candidates2 = await gatherWithTimeout(pc, 32000, `a turn (tcp) server`);
         ok(!candidates2.some(c => c.candidate.includes("srflx")), "Should get no srflx candidates");
         ok(candidates2.some(c => c.candidate.includes("relay")), "Should get at least one relay candidate");
@@ -113,7 +114,7 @@
     },
 
     async function removeStunServerBeforeOffer() {
-      const pc = new RTCPeerConnection({iceServers: [{urls:[`stun:${turnAddressV4}`]}]});
+      const pc = new RTCPeerConnection({iceServers: [{urls:[`stun:${turnAddressV4}${turnPortSuffix}`]}]});
       try {
         pc.setConfiguration({});
         const candidates = await gatherWithTimeout(pc, 32000, `no ICE servers`);
@@ -125,7 +126,7 @@
     },
 
     async function removeTurnServerBeforeOffer() {
-      const pc = new RTCPeerConnection({iceServers: [{urls:[`turn:${turnAddressV4}`], username, credential}]});
+      const pc = new RTCPeerConnection({iceServers: [{urls:[`turn:${turnAddressV4}${turnPortSuffix}`], username, credential}]});
       try {
         pc.setConfiguration({});
         const candidates = await gatherWithTimeout(pc, 32000, `no ICE servers`);
@@ -137,7 +138,7 @@
     },
 
     async function removeTurnTcpServerBeforeOffer() {
-      const pc = new RTCPeerConnection({iceServers: [{urls:[`turn:${turnAddressV4}?transport=tcp`], username, credential}]});
+      const pc = new RTCPeerConnection({iceServers: [{urls:[`turn:${turnAddressV4}${turnPortSuffix}?transport=tcp`], username, credential}]});
       try {
         pc.setConfiguration({});
         const candidates = await gatherWithTimeout(pc, 32000, `no ICE servers`);
@@ -149,7 +150,7 @@
     },
 
     async function removeStunServerAfterOffer() {
-      const pc = new RTCPeerConnection({iceServers: [{urls:[`stun:${turnAddressV4}`]}]});
+      const pc = new RTCPeerConnection({iceServers: [{urls:[`stun:${turnAddressV4}${turnPortSuffix}`]}]});
       try {
         const candidates1 = await gatherWithTimeout(pc, 32000, `just a stun server`);
         ok(candidates1.some(c => c.candidate.includes("srflx")), "Should get at least one srflx candidate");
@@ -166,7 +167,7 @@
     },
 
     async function removeTurnServerAfterOffer() {
-      const pc = new RTCPeerConnection({iceServers: [{urls:[`turn:${turnAddressV4}`], username, credential}]});
+      const pc = new RTCPeerConnection({iceServers: [{urls:[`turn:${turnAddressV4}${turnPortSuffix}`], username, credential}]});
       try {
         const candidates1 = await gatherWithTimeout(pc, 32000, `a turn (udp) server`);
         ok(candidates1.some(c => c.candidate.includes("srflx")), "Should get at least one srflx candidate");
@@ -183,7 +184,7 @@
     },
 
     async function removeTurnTcpServerAfterOffer() {
-      const pc = new RTCPeerConnection({iceServers: [{urls:[`turn:${turnAddressV4}?transport=tcp`], username, credential}]});
+      const pc = new RTCPeerConnection({iceServers: [{urls:[`turn:${turnAddressV4}${turnPortSuffix}?transport=tcp`], username, credential}]});
       try {
         const candidates1 = await gatherWithTimeout(pc, 32000, `a turn (tcp) server`);
         ok(!candidates1.some(c => c.candidate.includes("srflx")), "Should get no srflx candidates");
@@ -201,7 +202,7 @@
 
     async function addStunServerAfterNegotiation() {
       const offerer = new RTCPeerConnection();
-      const answerer = new RTCPeerConnection({iceServers: [{urls:[`stun:${turnAddressV4}`]}]});
+      const answerer = new RTCPeerConnection({iceServers: [{urls:[`stun:${turnAddressV4}${turnPortSuffix}`]}]});
       try {
         const candidatePromise = trickleIce(offerer);
         await connect(offerer, answerer, 32000, `no ICE servers`);
@@ -209,7 +210,7 @@
         const ufrags = Array.from(new Set(candidates.map(c => c.usernameFragment)));
         is(ufrags.length, 1, "Should have one ufrag in candidate set");
 
-        offerer.setConfiguration({iceServers: [{urls:[`stun:${turnAddressV4}`]}]});
+        offerer.setConfiguration({iceServers: [{urls:[`stun:${turnAddressV4}${turnPortSuffix}`]}]});
         const candidates2 = await gatherWithTimeout(offerer, 32000, `just a stun server`);
         ok(candidates2.some(c => c.candidate.includes("srflx")), "Should get at least one srflx candidate");
         ok(!candidates2.some(c => c.candidate.includes("relay")), "Should not get any relay candidates");
@@ -224,7 +225,7 @@
 
     async function addTurnServerAfterNegotiation() {
       const offerer = new RTCPeerConnection();
-      const answerer = new RTCPeerConnection({iceServers: [{urls:[`stun:${turnAddressV4}`]}]});
+      const answerer = new RTCPeerConnection({iceServers: [{urls:[`stun:${turnAddressV4}${turnPortSuffix}`]}]});
       try {
         const candidatePromise = trickleIce(offerer);
         await connect(offerer, answerer, 32000, `no ICE servers`);
@@ -232,7 +233,7 @@
         const ufrags = Array.from(new Set(candidates.map(c => c.usernameFragment)));
         is(ufrags.length, 1, "Should have one ufrag in candidate set");
 
-        offerer.setConfiguration({iceServers: [{urls:[`turn:${turnAddressV4}`], username, credential}]});
+        offerer.setConfiguration({iceServers: [{urls:[`turn:${turnAddressV4}${turnPortSuffix}`], username, credential}]});
         const candidates2 = await gatherWithTimeout(offerer, 32000, `a turn (udp) server`);
         ok(candidates2.some(c => c.candidate.includes("srflx")), "Should get at least one srflx candidate");
         ok(candidates2.some(c => c.candidate.includes("relay")), "Should get at least one relay candidate");
@@ -247,7 +248,7 @@
 
     async function addTurnTcpServerAfterNegotiation() {
       const offerer = new RTCPeerConnection();
-      const answerer = new RTCPeerConnection({iceServers: [{urls:[`stun:${turnAddressV4}`]}]});
+      const answerer = new RTCPeerConnection({iceServers: [{urls:[`stun:${turnAddressV4}${turnPortSuffix}`]}]});
       try {
         const candidatePromise = trickleIce(offerer);
         await connect(offerer, answerer, 32000, `no ICE servers`);
@@ -255,7 +256,7 @@
         const ufrags = Array.from(new Set(candidates.map(c => c.usernameFragment)));
         is(ufrags.length, 1, "Should have one ufrag in candidate set");
 
-        offerer.setConfiguration({iceServers: [{urls:[`turn:${turnAddressV4}?transport=tcp`], username, credential}]});
+        offerer.setConfiguration({iceServers: [{urls:[`turn:${turnAddressV4}${turnPortSuffix}?transport=tcp`], username, credential}]});
         const candidates2 = await gatherWithTimeout(offerer, 32000, `a turn (tcp) server`);
         ok(!candidates2.some(c => c.candidate.includes("srflx")), "Should not get any srflx candidates");
         ok(candidates2.some(c => c.candidate.includes("relay")), "Should get at least one relay candidate");
@@ -275,7 +276,7 @@
       try {
         await answerer.setRemoteDescription(await offerer.createOffer({offerToReceiveAudio: true}));
 
-        answerer.setConfiguration({iceServers: [{urls:[`stun:${turnAddressV4}`]}]});
+        answerer.setConfiguration({iceServers: [{urls:[`stun:${turnAddressV4}${turnPortSuffix}`]}]});
         const candidates = await gatherWithTimeout(answerer, 32000, `just a stun server`);
         ok(candidates.some(c => c.candidate.includes("srflx")), "Should get at least one srflx candidate");
         ok(!candidates.some(c => c.candidate.includes("relay")), "Should not get any relay candidates");
@@ -292,7 +293,7 @@
       try {
         await answerer.setRemoteDescription(await offerer.createOffer({offerToReceiveAudio: true}));
 
-        answerer.setConfiguration({iceServers: [{urls:[`turn:${turnAddressV4}`], username, credential}]});
+        answerer.setConfiguration({iceServers: [{urls:[`turn:${turnAddressV4}${turnPortSuffix}`], username, credential}]});
         const candidates = await gatherWithTimeout(answerer, 32000, `a turn (udp) server`);
         ok(candidates.some(c => c.candidate.includes("srflx")), "Should get at least one srflx candidate");
         ok(candidates.some(c => c.candidate.includes("relay")), "Should get at least one relay candidate");
@@ -309,7 +310,7 @@
       try {
         await answerer.setRemoteDescription(await offerer.createOffer({offerToReceiveAudio: true}));
 
-        answerer.setConfiguration({iceServers: [{urls:[`turn:${turnAddressV4}?transport=tcp`], username, credential}]});
+        answerer.setConfiguration({iceServers: [{urls:[`turn:${turnAddressV4}${turnPortSuffix}?transport=tcp`], username, credential}]});
         const candidates = await gatherWithTimeout(answerer, 32000, `a turn (tcp) server`);
         ok(!candidates.some(c => c.candidate.includes("srflx")), "Should not get any srflx candidates");
         ok(candidates.some(c => c.candidate.includes("relay")), "Should get at least one relay candidate");
@@ -322,7 +323,7 @@
     async function relayPolicyPreventsSrflx() {
       const pc = new RTCPeerConnection();
       try {
-        pc.setConfiguration({iceServers: [{urls:[`turn:${turnAddressV4}`], username, credential}], iceTransportPolicy: "relay"});
+        pc.setConfiguration({iceServers: [{urls:[`turn:${turnAddressV4}${turnPortSuffix}`], username, credential}], iceTransportPolicy: "relay"});
         const candidates = await gatherWithTimeout(pc, 32000, `a turn (udp) server`);
         ok(!candidates.some(c => c.candidate.includes("srflx")), "Should not get a srflx candidate");
         ok(candidates.some(c => c.candidate.includes("relay")), "Should get at least one relay candidate");
@@ -357,7 +358,7 @@
           ok(true, "ICE should either have failed, or timed out!");
         }
 
-        offerer.setConfiguration({iceServers: [{urls:[`stun:${turnAddressV4}`]}]});
+        offerer.setConfiguration({iceServers: [{urls:[`stun:${turnAddressV4}${turnPortSuffix}`]}]});
         await connect(offerer, answerer, 32000, `just a STUN server`);
       } finally {
         offerer.close();
@@ -382,7 +383,7 @@
 
         // This _won't_ help, because the answerer does not get to decide to
         // trigger an ICE restart.
-        answerer.setConfiguration({iceServers: [{urls:[`stun:${turnAddressV4}`]}]});
+        answerer.setConfiguration({iceServers: [{urls:[`stun:${turnAddressV4}${turnPortSuffix}`]}]});
         try {
           await connectNoTrickleWait(offerer, answerer, 2000, `no ICE servers`);
           ok(false, "ICE should either have failed, or timed out!");
@@ -399,7 +400,7 @@
     async function iceCandidateErrorWithBadCredentials() {
       const pc = new RTCPeerConnection();
       pc.setConfiguration({iceServers: [{
-        urls: [`turn:${turnAddressV4}`],
+        urls: [`turn:${turnAddressV4}${turnPortSuffix}`],
         username: "wronguser",
         credential: "wrongpass",
       }]});
@@ -423,7 +424,7 @@
     async function noIceCandidateErrorWithGoodCredentials() {
       const pc = new RTCPeerConnection();
       pc.setConfiguration({iceServers: [{
-        urls: [`turn:${turnAddressV4}`],
+        urls: [`turn:${turnAddressV4}${turnPortSuffix}`],
         username,
         credential,
       }]});
@@ -450,8 +451,8 @@
           ['media.peerconnection.nat_simulator.filtering_type', 'PORT_DEPENDENT'],
           ['media.peerconnection.nat_simulator.mapping_type', 'PORT_DEPENDENT']);
 
-      const offerer = new RTCPeerConnection({iceServers: [{urls:[`stun:${turnAddressV4}`]}]});
-      const answerer = new RTCPeerConnection({iceServers: [{urls:[`stun:${turnAddressV4}`]}]});
+      const offerer = new RTCPeerConnection({iceServers: [{urls:[`stun:${turnAddressV4}${turnPortSuffix}`]}]});
+      const answerer = new RTCPeerConnection({iceServers: [{urls:[`stun:${turnAddressV4}${turnPortSuffix}`]}]});
 
       try {
         try {
@@ -464,7 +465,7 @@
           ok(true, "ICE should either have failed, or timed out!");
         }
 
-        offerer.setConfiguration({iceServers: [{urls:[`turn:${turnAddressV4}`], username, credential}]});
+        offerer.setConfiguration({iceServers: [{urls:[`turn:${turnAddressV4}${turnPortSuffix}`], username, credential}]});
         await connect(offerer, answerer, 32000, `a TURN (udp) server`);
       } finally {
         offerer.close();
@@ -483,6 +484,7 @@
     // since that will always use a hostname, but on CI we don't have TURNS
     // support anyway (see bug 1323439).
     turnHostname = getTurnHostname(turnServer.urls[0]);
+    turnPortSuffix = getTurnPortSuffix(turnServer.urls[0]);
     turnAddressV4 = await dnsLookupV4(turnHostname);
 
     await pushPrefs(

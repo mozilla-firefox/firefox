@@ -18,6 +18,7 @@ import time
 from functools import reduce
 from string import Template
 from twisted.internet import reactor, protocol
+from twisted.internet.error import CannotListenError
 from twisted.internet.task import LoopingCall
 from twisted.internet.address import IPv4Address
 from twisted.internet.address import IPv6Address
@@ -703,6 +704,10 @@ class StunRedirectHandler(StunHandler):
     Can be used to test port-based redirect handling.
     """
 
+    def __init__(self, transport_handler, redirect_port):
+        super().__init__(transport_handler)
+        self.redirect_port = redirect_port
+
     def handle_stun(self, stun_message, address):
         self.client_address = address
         if stun_message.msg_class == REQUEST:
@@ -715,12 +720,8 @@ class StunRedirectHandler(StunHandler):
 
     def make_redirect_response(self, request):
         response = self.make_error_response(request, 300, "Try alternate")
-        port = STUN_PORT
-        if self.transport_handler.transport.getHost().port == TURNS_REDIRECT_PORT:
-            port = STUNS_PORT
-
         response.add_alternate_server(
-            self.transport_handler.transport.getHost().host, port
+            self.transport_handler.transport.getHost().host, self.redirect_port
         )
 
         response.add_message_integrity(turn_user, turn_realm, turn_pass)
@@ -742,11 +743,14 @@ class UdpStunHandler(protocol.DatagramProtocol):
 
 class UdpStunRedirectHandler(protocol.DatagramProtocol):
     """
-    Represents a UDP listen port for TURN that will redirect.
+    Represents a UDP listen port for TURN that will redirect to |redirect_port|.
     """
 
+    def __init__(self, redirect_port):
+        self.redirect_port = redirect_port
+
     def datagramReceived(self, data, address):
-        stun_handler = StunRedirectHandler(self)
+        stun_handler = StunRedirectHandler(self, self.redirect_port)
         stun_handler.data_received(data, to_ipaddress("UDP", address[0], address[1]))
 
     def write(self, data, address):
@@ -805,16 +809,23 @@ class TcpStunHandler(TcpStunHandlerBase):
 
 class TcpStunRedirectHandlerFactory(protocol.Factory):
     """
-    Represents a TCP listen port for TURN that will redirect.
+    Represents a TCP listen port for TURN that will redirect to |redirect_port|.
     """
 
+    def __init__(self, redirect_port):
+        self.redirect_port = redirect_port
+
     def buildProtocol(self, addr):
-        return TcpStunRedirectHandler(addr)
+        return TcpStunRedirectHandler(addr, self.redirect_port)
 
 
 class TcpStunRedirectHandler(TcpStunHandlerBase):
+    def __init__(self, addr, redirect_port):
+        super().__init__(addr)
+        self.redirect_port = redirect_port
+
     def makeStunHandler(self):
-        return StunRedirectHandler(self)
+        return StunRedirectHandler(self, self.redirect_port)
 
 
 class StunWrongRelayedAddrHandler(StunHandler):
@@ -882,6 +893,75 @@ try:
     v6_address = get_default_route(socket.AF_INET6)
 except:
     v6_address = ""
+
+
+def can_bind(interface):
+    if not interface:
+        return False
+    try:
+        with socket.socket(socket.AF_INET6, socket.SOCK_DGRAM) as s:
+            s.bind((interface, 0))
+        return True
+    except OSError:
+        return False
+
+
+def listen_all(port, listeners):
+    """
+    Calls each of |listeners| with the same port, |port| if it can, otherwise
+    a port the OS picks for the first one (another test run or another program
+    may hold the default one). Returns the port.
+    """
+    for _ in range(20):
+        listening = []
+        try:
+            for listen in listeners:
+                listening.append(listen(port))
+                port = listening[0].getHost().port
+            return port
+        except CannotListenError:
+            for listening_port in listening:
+                listening_port.stopListening()
+            port = 0
+    raise RuntimeError("Couldn't find a free port")
+
+
+def tcp_udp_listeners(interfaces, make_udp_protocol, make_tcp_factory):
+    """
+    Returns the listeners for listen_all of a TCP and a UDP port on each of
+    |interfaces|. TCP comes first: more TCP ports than UDP ones tend to be in
+    use, so the port the OS picks for TCP is likelier to be free for UDP too.
+    """
+    listeners = []
+    for interface in interfaces:
+        listeners.append(
+            lambda port, i=interface: reactor.listenTCP(
+                port, make_tcp_factory(), interface=i
+            )
+        )
+        listeners.append(
+            lambda port, i=interface: reactor.listenUDP(
+                port, make_udp_protocol(), interface=i
+            )
+        )
+    return listeners
+
+
+def tls_listeners(interfaces, make_tcp_factory, tls_context_factory):
+    return [
+        lambda port, i=interface: reactor.listenSSL(
+            port, make_tcp_factory(), tls_context_factory, interface=i
+        )
+        for interface in interfaces
+    ]
+
+
+def url_port(port, default_port):
+    """
+    Returns the port part of an ICE server URL: none when |port| is the default
+    one, so that the tests also check that port-less URLs use the default port.
+    """
+    return "" if port == default_port else ":%d" % port
 
 
 def prune_allocations():
@@ -981,50 +1061,29 @@ if __name__ == "__main__":
         interface_6 = "::1"
         hostname = "localhost"
 
-    reactor.listenUDP(STUN_PORT, UdpStunHandler(), interface=interface_4)
-    reactor.listenTCP(STUN_PORT, TcpStunHandlerFactory(), interface=interface_4)
+    interfaces = [interface_4, interface_6] if can_bind(interface_6) else [interface_4]
 
-    reactor.listenUDP(
-        TURN_REDIRECT_PORT, UdpStunRedirectHandler(), interface=interface_4
+    stun_port = listen_all(
+        STUN_PORT,
+        tcp_udp_listeners(interfaces, UdpStunHandler, TcpStunHandlerFactory),
     )
-    reactor.listenTCP(
-        TURN_REDIRECT_PORT, TcpStunRedirectHandlerFactory(), interface=interface_4
+    turn_redirect_port = listen_all(
+        TURN_REDIRECT_PORT,
+        tcp_udp_listeners(
+            interfaces,
+            lambda: UdpStunRedirectHandler(stun_port),
+            lambda: TcpStunRedirectHandlerFactory(stun_port),
+        ),
     )
-
-    reactor.listenUDP(
+    turn_wrong_relayed_addr_port = listen_all(
         TURN_WRONG_RELAYED_ADDR_PORT,
-        UdpStunWrongRelayedAddrHandler(),
-        interface=interface_4,
+        tcp_udp_listeners(
+            interfaces,
+            UdpStunWrongRelayedAddrHandler,
+            TcpStunWrongRelayedAddrHandlerFactory,
+        ),
     )
-    reactor.listenTCP(
-        TURN_WRONG_RELAYED_ADDR_PORT,
-        TcpStunWrongRelayedAddrHandlerFactory(),
-        interface=interface_4,
-    )
-
-    try:
-        reactor.listenUDP(STUN_PORT, UdpStunHandler(), interface=interface_6)
-        reactor.listenTCP(STUN_PORT, TcpStunHandlerFactory(), interface=interface_6)
-
-        reactor.listenUDP(
-            TURN_REDIRECT_PORT, UdpStunRedirectHandler(), interface=interface_6
-        )
-        reactor.listenTCP(
-            TURN_REDIRECT_PORT, TcpStunRedirectHandlerFactory(), interface=interface_6
-        )
-
-        reactor.listenUDP(
-            TURN_WRONG_RELAYED_ADDR_PORT,
-            UdpStunWrongRelayedAddrHandler(),
-            interface=interface_6,
-        )
-        reactor.listenTCP(
-            TURN_WRONG_RELAYED_ADDR_PORT,
-            TcpStunWrongRelayedAddrHandlerFactory(),
-            interface=interface_6,
-        )
-    except:
-        pass
+    turns_redirect_port = TURNS_REDIRECT_PORT
 
     try:
         from twisted.internet import ssl
@@ -1034,29 +1093,21 @@ if __name__ == "__main__":
         tls_context_factory = ssl.DefaultOpenSSLContextFactory(
             KEY_FILE, CERT_FILE, SSL.TLSv1_2_METHOD
         )
-        reactor.listenSSL(
+
+        stuns_port = listen_all(
             STUNS_PORT,
-            TcpStunHandlerFactory(),
-            tls_context_factory,
-            interface=interface_4,
+            tls_listeners(interfaces, TcpStunHandlerFactory, tls_context_factory),
         )
 
-        try:
-            reactor.listenSSL(
-                STUNS_PORT,
-                TcpStunHandlerFactory(),
-                tls_context_factory,
-                interface=interface_6,
-            )
-
-            reactor.listenSSL(
+        if interface_6 in interfaces:
+            turns_redirect_port = listen_all(
                 TURNS_REDIRECT_PORT,
-                TcpStunRedirectHandlerFactory(),
-                tls_context_factory,
-                interface=interface_6,
+                tls_listeners(
+                    [interface_6],
+                    lambda: TcpStunRedirectHandlerFactory(stuns_port),
+                    tls_context_factory,
+                ),
             )
-        except:
-            pass
 
         f = open(CERT_FILE, "r")
         lines = f.readlines()
@@ -1066,8 +1117,11 @@ if __name__ == "__main__":
         lines = list(map(str.strip, lines))
         certbase64 = "".join(lines)  # pylint --py3k: W1649
 
-        turns_url = ', "turns:' + hostname + '"'
-        cert_prop = ', "cert":"' + certbase64 + '"'
+        turns_url = ', "turns:%s%s"' % (
+            hostname,
+            url_port(stuns_port, STUNS_PORT),
+        )
+        cert_prop = ', "turns_port":"%d", "cert":"%s"' % (stuns_port, certbase64)
     except:
         turns_url = ""
         cert_prop = ""
@@ -1078,9 +1132,9 @@ if __name__ == "__main__":
 
     template = Template(
         '[\
-{"urls":["stun:$hostname"]}, \
+{"urls":["stun:$hostname$stun_port"]}, \
 {"username":"$user","credential":"$pwd", \
-"urls": ["turn:$hostname", "turn:$hostname?transport=tcp" $turns_url], \
+"urls": ["turn:$hostname$stun_port", "turn:$hostname$stun_port?transport=tcp" $turns_url], \
 "turn_redirect_port":"$TURN_REDIRECT_PORT","turns_redirect_port":"$TURNS_REDIRECT_PORT", \
 "turn_wrong_relayed_addr_port":"$TURN_WRONG_RELAYED_ADDR_PORT" \
 $cert_prop}]'  # Hack to make it easier to override cert checks
@@ -1093,9 +1147,10 @@ $cert_prop}]'  # Hack to make it easier to override cert checks
             hostname=hostname,
             turns_url=turns_url,
             cert_prop=cert_prop,
-            TURN_REDIRECT_PORT=TURN_REDIRECT_PORT,
-            TURNS_REDIRECT_PORT=TURNS_REDIRECT_PORT,
-            TURN_WRONG_RELAYED_ADDR_PORT=TURN_WRONG_RELAYED_ADDR_PORT,
+            stun_port=url_port(stun_port, STUN_PORT),
+            TURN_REDIRECT_PORT=turn_redirect_port,
+            TURNS_REDIRECT_PORT=turns_redirect_port,
+            TURN_WRONG_RELAYED_ADDR_PORT=turn_wrong_relayed_addr_port,
         )
     )
 

@@ -12,19 +12,21 @@
     title: "Test the media.peerconnection.ice.loopback pref"
   });
 
+  let turnPortSuffix;
+
   const tests = [
     // checkNoSrflx takes a while to run, so we want to run similar tests in
     // one go, but we still want to break them up a bit
     async function v4IceServerAddresses() {
-      await checkNoSrflx([{urls: ["stun:127.0.0.1", "stun:127.0.0.2", "turn:127.0.0.1", "turn:127.0.0.2"], username, credential}]);
+      await checkNoSrflx([{urls: [`stun:127.0.0.1${turnPortSuffix}`, `stun:127.0.0.2${turnPortSuffix}`, `turn:127.0.0.1${turnPortSuffix}`, `turn:127.0.0.2${turnPortSuffix}`], username, credential}]);
     },
 
     async function v6IceServerAddresses() {
-      await checkNoSrflx([{urls: ["stun:[::1]", "turn:[::1]"], username, credential}]);
+      await checkNoSrflx([{urls: [`stun:[::1]${turnPortSuffix}`, `turn:[::1]${turnPortSuffix}`], username, credential}]);
     },
 
     async function localhostIceServerName() {
-      await checkNoSrflx([{urls: ["stun:localhost", "turn:localhost"], username, credential}]);
+      await checkNoSrflx([{urls: [`stun:localhost${turnPortSuffix}`, `turn:localhost${turnPortSuffix}`], username, credential}]);
     },
 
     async function v4StunRedirect() {
@@ -39,7 +41,7 @@
           ["media.peerconnection.nat_simulator.redirect_address", `${redirectAddressV4}`],
           ["media.peerconnection.nat_simulator.redirect_targets", "127.0.0.1"]);
       try {
-        await checkNoSrflx([{urls: [`stun:${redirectAddressV4}`, `turn:${redirectAddressV4}`], username, credential}]);
+        await checkNoSrflx([{urls: [`stun:${redirectAddressV4}${turnPortSuffix}`, `turn:${redirectAddressV4}${turnPortSuffix}`], username, credential}]);
       } finally {
         await SpecialPowers.popPrefEnv();
       }
@@ -51,6 +53,7 @@
     const turnServer = iceServersArray.find(server => "username" in server);
     username = turnServer.username;
     credential = turnServer.credential;
+    turnPortSuffix = getTurnPortSuffix(turnServer.urls[0]);
 
     await pushPrefs(["media.peerconnection.ice.loopback", false]);
 

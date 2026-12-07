@@ -51,9 +51,10 @@
      ALTERNATE-DOMAIN.
   */
 
-  // These are the ports the test TURN server will respond with redirects on.
-  // The test TURN server tells us what these are in the JSON it spits out when
-  // we start it.
+  // This is the ":port" of the test TURN server ("" for the default port), and
+  // these are the ports it will respond with redirects on. The test TURN server
+  // tells us what these are in the JSON it spits out when we start it.
+  let turnPortSuffix;
   let turnRedirectPort;
   let turnsRedirectPort;
 
@@ -76,10 +77,10 @@
 
   const tests = [
     async function baselineV6Cases() {
-      await checkSrflx([{urls:[`stun:[${redirectTargetV6}]`]}]);
-      await checkRelayUdp([{urls:[`turn:[${redirectTargetV6}]`], username, credential}]);
-      await checkRelayTcp([{urls:[`turn:[${redirectTargetV6}]?transport=tcp`], username, credential}]);
-      await checkRelayUdpTcp([{urls:[`turn:[${redirectTargetV6}]`, `turn:[${redirectTargetV6}]?transport=tcp`], username, credential}]);
+      await checkSrflx([{urls:[`stun:[${redirectTargetV6}]${turnPortSuffix}`]}]);
+      await checkRelayUdp([{urls:[`turn:[${redirectTargetV6}]${turnPortSuffix}`], username, credential}]);
+      await checkRelayTcp([{urls:[`turn:[${redirectTargetV6}]${turnPortSuffix}?transport=tcp`], username, credential}]);
+      await checkRelayUdpTcp([{urls:[`turn:[${redirectTargetV6}]${turnPortSuffix}`, `turn:[${redirectTargetV6}]${turnPortSuffix}?transport=tcp`], username, credential}]);
     },
 
     async function stunV6Redirect() {
@@ -108,7 +109,7 @@
       await pushPrefs(
           ['media.peerconnection.nat_simulator.redirect_address', `${redirectAddressV6}`],
           ['media.peerconnection.nat_simulator.redirect_targets', `${redirectTargetV6}`]);
-      await checkRelayUdp([{urls:[`turn:[${redirectAddressV6}]`], username, credential}]);
+      await checkRelayUdp([{urls:[`turn:[${redirectAddressV6}]${turnPortSuffix}`], username, credential}]);
       await SpecialPowers.popPrefEnv();
     },
 
@@ -116,7 +117,7 @@
       await pushPrefs(
           ['media.peerconnection.nat_simulator.redirect_address', `${redirectAddressV6}`],
           ['media.peerconnection.nat_simulator.redirect_targets', `${redirectTargetV6}`]);
-      await checkRelayTcp([{urls:[`turn:[${redirectAddressV6}]?transport=tcp`], username, credential}]);
+      await checkRelayTcp([{urls:[`turn:[${redirectAddressV6}]${turnPortSuffix}?transport=tcp`], username, credential}]);
       await SpecialPowers.popPrefEnv();
     },
 
@@ -124,7 +125,7 @@
       await pushPrefs(
           ['media.peerconnection.nat_simulator.redirect_address', `${redirectAddressV6}`],
           ['media.peerconnection.nat_simulator.redirect_targets', `${redirectTargetV6}`]);
-      await checkRelayUdpTcp([{urls:[`turn:[${redirectAddressV6}]`, `turn:[${redirectAddressV6}]?transport=tcp`], username, credential}]);
+      await checkRelayUdpTcp([{urls:[`turn:[${redirectAddressV6}]${turnPortSuffix}`, `turn:[${redirectAddressV6}]${turnPortSuffix}?transport=tcp`], username, credential}]);
       await SpecialPowers.popPrefEnv();
     },
 
@@ -132,7 +133,7 @@
       await pushPrefs(
           ['media.peerconnection.nat_simulator.redirect_address', `${redirectAddressV6}`],
           ['media.peerconnection.nat_simulator.redirect_targets', '']);
-      await checkNoRelay([{urls:[`turn:[${redirectAddressV6}]`], username, credential}]);
+      await checkNoRelay([{urls:[`turn:[${redirectAddressV6}]${turnPortSuffix}`], username, credential}]);
       await SpecialPowers.popPrefEnv();
     },
 
@@ -140,7 +141,7 @@
       await pushPrefs(
           ['media.peerconnection.nat_simulator.redirect_address', `${redirectAddressV6}`],
           ['media.peerconnection.nat_simulator.redirect_targets', '']);
-      await checkNoRelay([{urls:[`turn:[${redirectAddressV6}]?transport=tcp`], username, credential}]);
+      await checkNoRelay([{urls:[`turn:[${redirectAddressV6}]${turnPortSuffix}?transport=tcp`], username, credential}]);
       await SpecialPowers.popPrefEnv();
     },
 
@@ -148,7 +149,7 @@
       await pushPrefs(
           ['media.peerconnection.nat_simulator.redirect_address', `${redirectAddressV6}`],
           ['media.peerconnection.nat_simulator.redirect_targets', '']);
-      await checkNoRelay([{urls:[`turn:[${redirectAddressV6}]`, `turn:[${redirectAddressV6}]?transport=tcp`], username, credential}]);
+      await checkNoRelay([{urls:[`turn:[${redirectAddressV6}]${turnPortSuffix}`, `turn:[${redirectAddressV6}]${turnPortSuffix}?transport=tcp`], username, credential}]);
       await SpecialPowers.popPrefEnv();
     },
 
@@ -187,7 +188,7 @@
           ['media.peerconnection.nat_simulator.redirect_address', `${redirectAddressV6}`],
           ['media.peerconnection.nat_simulator.redirect_targets', `${redirectAddressV6}`]);
       // If we don't detect the loop, gathering will not finish
-      await checkNoRelay([{urls:[`turn:[${redirectAddressV6}]`], username, credential}]);
+      await checkNoRelay([{urls:[`turn:[${redirectAddressV6}]${turnPortSuffix}`], username, credential}]);
       await SpecialPowers.popPrefEnv();
     },
 
@@ -196,7 +197,7 @@
           ['media.peerconnection.nat_simulator.redirect_address', `${redirectAddressV6}`],
           ['media.peerconnection.nat_simulator.redirect_targets', `${redirectAddressV6}`]);
       // If we don't detect the loop, gathering will not finish
-      await checkNoRelay([{urls:[`turn:[${redirectAddressV6}]?transport=tcp`], username, credential}]);
+      await checkNoRelay([{urls:[`turn:[${redirectAddressV6}]${turnPortSuffix}?transport=tcp`], username, credential}]);
       await SpecialPowers.popPrefEnv();
     },
 
@@ -205,7 +206,7 @@
           ['media.peerconnection.nat_simulator.redirect_address', `${redirectAddressV6}`],
           ['media.peerconnection.nat_simulator.redirect_targets', `${redirectAddressV6}`]);
       // If we don't detect the loop, gathering will not finish
-      await checkNoRelay([{urls:[`turn:[${redirectAddressV6}]`, `turn:[${redirectAddressV6}]?transport=tcp`], username, credential}]);
+      await checkNoRelay([{urls:[`turn:[${redirectAddressV6}]${turnPortSuffix}`, `turn:[${redirectAddressV6}]${turnPortSuffix}?transport=tcp`], username, credential}]);
       await SpecialPowers.popPrefEnv();
     },
 
@@ -213,7 +214,7 @@
       await pushPrefs(
           ['media.peerconnection.nat_simulator.redirect_address', `${redirectAddressV6}`],
           ['media.peerconnection.nat_simulator.redirect_targets', `${redirectAddressV6},${redirectTargetV6}`]);
-      await checkRelayUdp([{urls:[`turn:[${redirectAddressV6}]`], username, credential}]);
+      await checkRelayUdp([{urls:[`turn:[${redirectAddressV6}]${turnPortSuffix}`], username, credential}]);
       await SpecialPowers.popPrefEnv();
     },
 
@@ -221,7 +222,7 @@
       await pushPrefs(
           ['media.peerconnection.nat_simulator.redirect_address', `${redirectAddressV6}`],
           ['media.peerconnection.nat_simulator.redirect_targets', `${redirectAddressV6},${redirectTargetV6}`]);
-      await checkRelayTcp([{urls:[`turn:[${redirectAddressV6}]?transport=tcp`], username, credential}]);
+      await checkRelayTcp([{urls:[`turn:[${redirectAddressV6}]${turnPortSuffix}?transport=tcp`], username, credential}]);
       await SpecialPowers.popPrefEnv();
     },
 
@@ -229,7 +230,7 @@
       await pushPrefs(
           ['media.peerconnection.nat_simulator.redirect_address', `${redirectAddressV6}`],
           ['media.peerconnection.nat_simulator.redirect_targets', `${redirectAddressV6},${redirectTargetV6}`]);
-      await checkRelayUdpTcp([{urls:[`turn:[${redirectAddressV6}]`, `turn:[${redirectAddressV6}]?transport=tcp`], username, credential}]);
+      await checkRelayUdpTcp([{urls:[`turn:[${redirectAddressV6}]${turnPortSuffix}`, `turn:[${redirectAddressV6}]${turnPortSuffix}?transport=tcp`], username, credential}]);
       await SpecialPowers.popPrefEnv();
     },
   ];
@@ -245,6 +246,7 @@
     // since that will always use a hostname, but on CI we don't have TURNS
     // support anyway (see bug 1323439).
     const turnHostname = getTurnHostname(turnServer.urls[0]);
+    turnPortSuffix = getTurnPortSuffix(turnServer.urls[0]);
 
     await pushPrefs(
         ['media.peerconnection.ice.obfuscate_host_addresses', false],
