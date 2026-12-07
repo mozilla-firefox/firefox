@@ -971,7 +971,7 @@ void nsIFrame::HandlePrimaryFrameStyleChange(ComputedStyle* aOldStyle) {
                   oldDisp->mPosition == StylePositionProperty::Sticky))
               : disp->mPosition == StylePositionProperty::Sticky;
   if (handleStickyChange &&
-      !HasAnyStateBits(NS_FRAME_IS_NONDISPLAY | NS_FRAME_SVG_LAYOUT)) {
+      StickyScrollContainer::CanBeStickyPositioned(this)) {
     if (auto* ssc = StickyScrollContainer::GetOrCreateForFrame(this)) {
       if (IsStickyPositioned()) {
         ssc->AddFrame(this);
