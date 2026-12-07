@@ -2803,6 +2803,7 @@ ${
         // when switching back to the current tab and across sessions.
         this.userTypedValue = this.untrimmedValue;
         this.valueIsTyped = true;
+        this._autofillPlaceholder = null;
         if (!searchMode.isPreview && !areSearchModesSame) {
           try {
             lazy.BrowserSearchTelemetry.recordSearchMode(searchMode);
