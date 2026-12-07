@@ -143,18 +143,6 @@ already_AddRefed<TextureHost> CreateTextureHostOGL(
     }
 #endif
 
-    case SurfaceDescriptor::TSurfaceDescriptorSharedGLTexture: {
-      if (aDeallocator && !aDeallocator->IsSameProcess()) {
-        gfxCriticalError() << "SurfaceDescriptorSharedGLTexture must only be "
-                              "used in same process";
-        return nullptr;
-      }
-      const auto& desc = aDesc.get_SurfaceDescriptorSharedGLTexture();
-      result =
-          new GLTextureHost(aFlags, desc.texture(), desc.target(),
-                            (GLsync)desc.fence(), desc.size(), desc.hasAlpha());
-      break;
-    }
     default: {
       MOZ_ASSERT_UNREACHABLE("Unsupported SurfaceDescriptor type");
       break;
@@ -1237,26 +1225,6 @@ bool EGLImageTextureHost::SupportsExternalCompositing(
 }
 
 //
-
-GLTextureHost::GLTextureHost(TextureFlags aFlags, GLuint aTextureHandle,
-                             GLenum aTarget, GLsync aSync, gfx::IntSize aSize,
-                             bool aHasAlpha)
-    : TextureHost(TextureHostType::GLTexture, aFlags),
-      mTexture(aTextureHandle),
-      mTarget(aTarget),
-      mSync(aSync),
-      mSize(aSize),
-      mHasAlpha(aHasAlpha) {}
-
-GLTextureHost::~GLTextureHost() = default;
-
-gl::GLContext* GLTextureHost::gl() const { return nullptr; }
-
-gfx::SurfaceFormat GLTextureHost::GetFormat() const {
-  MOZ_ASSERT(mTextureSource);
-  return mTextureSource ? mTextureSource->GetFormat()
-                        : gfx::SurfaceFormat::UNKNOWN;
-}
 
 }  // namespace layers
 }  // namespace mozilla

@@ -135,14 +135,6 @@ namespace layers {
   bool hasAlpha;
 };
 
-[Comparable] struct SurfaceDescriptorSharedGLTexture {
-  uint32_t texture;
-  uint32_t target;
-  uintptr_t fence;
-  IntSize size;
-  bool hasAlpha;
-};
-
 [Comparable] struct SurfaceDescriptorDcompSurface {
   FileDescriptor handle;
   IntSize size;
@@ -235,7 +227,6 @@ struct SurfaceDescriptorShared
   AndroidImageReaderImageDescriptor;
   EGLImageDescriptor;
   SurfaceDescriptorMacIOSurface;
-  SurfaceDescriptorSharedGLTexture;
   SurfaceDescriptorGPUVideo;
   SurfaceDescriptorRemoteTexture;
   SurfaceDescriptorDcompSurface;

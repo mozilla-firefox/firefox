@@ -367,7 +367,6 @@ enum class TextureHostType : int8_t {
   AndroidSurfaceTexture,
   AndroidHardwareBuffer,
   EGLImage,
-  GLTexture,
   Last
 };
 
