@@ -3699,7 +3699,7 @@ inline void* BaseAllocator::malloc(size_t aSize) {
 }
 
 inline void* BaseAllocator::memalign(size_t aAlignment, size_t aSize) {
-  MOZ_ASSERT(((aAlignment - 1) & aAlignment) == 0);
+  MOZ_ASSERT(std::has_single_bit(aAlignment));
 
   if (!malloc_init()) {
     return nullptr;
