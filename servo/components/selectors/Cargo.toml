@@ -15,12 +15,14 @@ name = "selectors"
 path = "lib.rs"
 
 [features]
+default = ["fast_parse"]
 bench = []
 to_shmem = ["dep:to_shmem", "dep:to_shmem_derive"]
+fast_parse = ["cssparser/default"]
 
 [dependencies]
 bitflags = "2"
-cssparser = "0.38"
+cssparser = { version = "0.38", default-features = false }
 hashbrown = "0.17"
 rustc-hash = "2.1.1"
 log = "0.4"
