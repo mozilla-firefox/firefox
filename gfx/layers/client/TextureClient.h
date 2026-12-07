@@ -275,13 +275,6 @@ class TextureData {
 
   virtual void OnForwardedToHost() {}
 
-  virtual TextureData* CreateSimilar(
-      LayersIPCChannel* aAllocator, LayersBackend aLayersBackend,
-      TextureFlags aFlags = TextureFlags::DEFAULT,
-      TextureAllocationFlags aAllocFlags = ALLOC_DEFAULT) const {
-    return nullptr;
-  }
-
   virtual bool UpdateFromSurface(gfx::SourceSurface* aSurface) {
     return false;
   };
@@ -299,24 +292,7 @@ class TextureData {
 
   virtual BufferTextureData* AsBufferTextureData() { return nullptr; }
 
-  virtual GPUVideoTextureData* AsGPUVideoTextureData() { return nullptr; }
-
-  virtual AndroidHardwareBufferTextureData*
-  AsAndroidHardwareBufferTextureData() {
-    return nullptr;
-  }
-
   virtual RecordedTextureData* AsRecordedTextureData() { return nullptr; }
-
-  // It is used by AndroidHardwareBufferTextureData and
-  // SharedSurfaceTextureData. Returns buffer id when it owns
-  // AndroidHardwareBuffer. It is used only on android.
-  virtual Maybe<uint64_t> GetBufferId() const { return Nothing(); }
-
-  // The acquire fence is a fence that is used for waiting until rendering to
-  // its AHardwareBuffer is completed.
-  // It is used only on android.
-  virtual UniqueFileHandle GetAcquireFence() { return UniqueFileHandle(); }
 
   virtual bool RequiresRefresh() const { return false; }
 
@@ -390,12 +366,6 @@ class TextureClient : public AtomicRefCountedWithFinalize<TextureClient> {
       KnowsCompositor* aAllocator, gfx::SurfaceFormat aFormat,
       gfx::IntSize aSize, gfx::BackendType aMoz2dBackend,
       TextureFlags aTextureFlags, TextureAllocationFlags flags = ALLOC_DEFAULT);
-
-  // Creates and allocates a TextureClient of the same type.
-  already_AddRefed<TextureClient> CreateSimilar(
-      LayersBackend aLayersBackend = LayersBackend::LAYERS_NONE,
-      TextureFlags aFlags = TextureFlags::DEFAULT,
-      TextureAllocationFlags aAllocFlags = ALLOC_DEFAULT) const;
 
   /**
    * Locks the shared data, allowing the caller to get access to it.
@@ -598,14 +568,6 @@ class TextureClient : public AtomicRefCountedWithFinalize<TextureClient> {
    */
   void Destroy();
 
-  /**
-   * Track how much of this texture is wasted.
-   * For example we might allocate a 256x256 tile but only use 10x10.
-   */
-  void SetWaste(int aWasteArea) {
-    mWasteTracker.Update(aWasteArea, BytesPerPixel(GetFormat()));
-  }
-
   void SyncWithObject(RefPtr<SyncObjectClient> aSyncObject) {
     mData->SyncWithObject(aSyncObject);
   }
@@ -652,22 +614,6 @@ class TextureClient : public AtomicRefCountedWithFinalize<TextureClient> {
 
   uint64_t GetLastFwdTransactionId() { return mFwdTransactionId; }
 
-  bool HasReadLock() const {
-    MutexAutoLock lock(mMutex);
-    return !!mReadLock;
-  }
-
-  int32_t GetNonBlockingReadLockCount() {
-    MutexAutoLock lock(mMutex);
-    if (NS_WARN_IF(!mReadLock)) {
-      MOZ_ASSERT_UNREACHABLE("No read lock created yet?");
-      return 0;
-    }
-    MOZ_ASSERT(mReadLock->AsNonBlockingLock(),
-               "Can only check locked for non-blocking locks!");
-    return mReadLock->AsNonBlockingLock()->GetReadCount();
-  }
-
   bool IsReadLocked();
 
   bool ShouldReadLock() const {
@@ -682,15 +628,6 @@ class TextureClient : public AtomicRefCountedWithFinalize<TextureClient> {
   void OnPrepareForwardToHost();
   void OnAbandonForwardToHost();
   bool OnForwardedToHost();
-
-  // Mark that the TextureClient will be used by the paint thread, and should
-  // not free its underlying texture data. This must only be called from the
-  // main thread.
-  void AddPaintThreadRef();
-
-  // Mark that the TextureClient is no longer in use by the PaintThread. This
-  // must only be called from the PaintThread.
-  void DropPaintThreadRef();
 
   wr::MaybeExternalImageId GetExternalImageKey() { return mExternalImageId; }
 
@@ -747,8 +684,6 @@ class TextureClient : public AtomicRefCountedWithFinalize<TextureClient> {
 
   TextureFlags mFlags;
 
-  gl::GfxTextureWasteTracker mWasteTracker;
-
   OpenMode mOpenMode;
   bool mIsLocked;
   bool mIsReadLocked MOZ_GUARDED_BY(mMutex);
@@ -765,9 +700,6 @@ class TextureClient : public AtomicRefCountedWithFinalize<TextureClient> {
 
   // Serial id of TextureClient. It is unique in current process.
   const uint64_t mSerial;
-
-  // When non-zero, texture data must not be freed.
-  mozilla::Atomic<uintptr_t> mPaintThreadRefs;
 
   // External image id. It is unique if it is allocated.
   // The id is allocated in TextureClient::InitIPDLActor().

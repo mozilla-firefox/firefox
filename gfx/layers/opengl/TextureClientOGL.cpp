@@ -14,7 +14,6 @@
 #ifdef MOZ_WIDGET_ANDROID
 #  include <sys/socket.h>
 
-#  include "mozilla/UniquePtrExtensions.h"
 #  include "mozilla/ipc/FileDescriptor.h"
 #  include "mozilla/layers/AndroidHardwareBuffer.h"
 #  include "mozilla/layers/AndroidImageReader.h"
@@ -172,18 +171,6 @@ void AndroidHardwareBufferTextureData::OnForwardedToHost() {
 
 TextureFlags AndroidHardwareBufferTextureData::GetTextureFlags() const {
   return TextureFlags::WAIT_HOST_USAGE_END;
-}
-
-Maybe<uint64_t> AndroidHardwareBufferTextureData::GetBufferId() const {
-  return Some(mAndroidHardwareBuffer->mId);
-}
-
-UniqueFileHandle AndroidHardwareBufferTextureData::GetAcquireFence() {
-  if (!mAndroidHardwareBuffer) {
-    return UniqueFileHandle();
-  }
-
-  return mAndroidHardwareBuffer->GetAcquireFence();
 }
 
 already_AddRefed<TextureClient>

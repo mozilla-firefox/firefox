@@ -82,10 +82,6 @@ class D3D11TextureData final : public TextureData {
 
   already_AddRefed<gfx::DrawTarget> BorrowDrawTarget() override;
 
-  TextureData* CreateSimilar(LayersIPCChannel* aAllocator,
-                             LayersBackend aLayersBackend, TextureFlags aFlags,
-                             TextureAllocationFlags aAllocFlags) const override;
-
   void SyncWithObject(RefPtr<SyncObjectClient> aSyncObject) override;
 
   ID3D11Texture2D* GetD3D11Texture() const { return mTexture; }

@@ -70,11 +70,6 @@ class MemoryTextureData : public BufferTextureData {
       TextureFlags aFlags, TextureAllocationFlags aAllocFlags,
       IShmemAllocator* aAllocator);
 
-  virtual TextureData* CreateSimilar(
-      LayersIPCChannel* aAllocator, LayersBackend aLayersBackend,
-      TextureFlags aFlags = TextureFlags::DEFAULT,
-      TextureAllocationFlags aAllocFlags = ALLOC_DEFAULT) const override;
-
   virtual bool Serialize(SurfaceDescriptor& aOutDescriptor) override;
 
   virtual void Deallocate(LayersIPCChannel*) override;
@@ -117,11 +112,6 @@ class ShmemTextureData : public BufferTextureData {
       gfx::BackendType aMoz2DBackend, LayersBackend aLayersBackend,
       TextureFlags aFlags, TextureAllocationFlags aAllocFlags,
       LayersIPCChannel* aAllocator);
-
-  virtual TextureData* CreateSimilar(
-      LayersIPCChannel* aAllocator, LayersBackend aLayersBackend,
-      TextureFlags aFlags = TextureFlags::DEFAULT,
-      TextureAllocationFlags aAllocFlags = ALLOC_DEFAULT) const override;
 
   virtual bool Serialize(SurfaceDescriptor& aOutDescriptor) override;
 
@@ -557,17 +547,6 @@ void MemoryTextureData::Deallocate(LayersIPCChannel*) {
   mBuffer = nullptr;
 }
 
-TextureData* MemoryTextureData::CreateSimilar(
-    LayersIPCChannel* aAllocator, LayersBackend aLayersBackend,
-    TextureFlags aFlags, TextureAllocationFlags aAllocFlags) const {
-  const auto colorSpace = GetColorSpace2().valueOr(gfx::ColorSpace2::SRGB);
-  const auto transferFunction =
-      GetTransferFunction().valueOr(gfx::TransferFunction::SRGB);
-  return MemoryTextureData::Create(
-      GetSize(), GetFormat(), colorSpace, transferFunction, mMoz2DBackend,
-      aLayersBackend, aFlags, aAllocFlags, aAllocator);
-}
-
 bool ShmemTextureData::Serialize(SurfaceDescriptor& aOutDescriptor) {
   MOZ_ASSERT(GetFormat() != gfx::SurfaceFormat::UNKNOWN);
   if (GetFormat() == gfx::SurfaceFormat::UNKNOWN) {
@@ -622,17 +601,6 @@ ShmemTextureData* ShmemTextureData::Create(
   bool isClear = (aAllocFlags & ALLOC_CLEAR_BUFFER) || !IsOpaque(aFormat);
   RefPtr shmemHolder = MakeRefPtr<ShmemHolder>(aAllocator, shm);
   return new ShmemTextureData(descriptor, aMoz2DBackend, shmemHolder, isClear);
-}
-
-TextureData* ShmemTextureData::CreateSimilar(
-    LayersIPCChannel* aAllocator, LayersBackend aLayersBackend,
-    TextureFlags aFlags, TextureAllocationFlags aAllocFlags) const {
-  const auto colorSpace = GetColorSpace2().valueOr(gfx::ColorSpace2::SRGB);
-  const auto transferFunction =
-      GetTransferFunction().valueOr(gfx::TransferFunction::SRGB);
-  return ShmemTextureData::Create(
-      GetSize(), GetFormat(), colorSpace, transferFunction, mMoz2DBackend,
-      aLayersBackend, aFlags, aAllocFlags, aAllocator);
 }
 
 void ShmemTextureData::Deallocate(LayersIPCChannel* aAllocator) {

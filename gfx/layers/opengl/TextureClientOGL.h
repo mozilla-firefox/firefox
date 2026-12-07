@@ -96,15 +96,6 @@ class AndroidHardwareBufferTextureData : public TextureData {
 
   TextureFlags GetTextureFlags() const override;
 
-  Maybe<uint64_t> GetBufferId() const override;
-
-  UniqueFileHandle GetAcquireFence() override;
-
-  AndroidHardwareBufferTextureData* AsAndroidHardwareBufferTextureData()
-      override {
-    return this;
-  }
-
   AndroidHardwareBuffer* GetBuffer() { return mAndroidHardwareBuffer; }
 
  protected:

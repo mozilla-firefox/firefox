@@ -675,12 +675,6 @@ void D3D11TextureData::Deallocate(LayersIPCChannel* aAllocator) {
   mTexture = nullptr;
 }
 
-TextureData* D3D11TextureData::CreateSimilar(
-    LayersIPCChannel* aAllocator, LayersBackend aLayersBackend,
-    TextureFlags aFlags, TextureAllocationFlags aAllocFlags) const {
-  return D3D11TextureData::Create(mSize, mFormat, aAllocFlags);
-}
-
 TextureFlags D3D11TextureData::GetTextureFlags() const {
   // With WebRender, resource open happens asynchronously on RenderThread.
   // During opening the resource on host side, TextureClient needs to be alive.

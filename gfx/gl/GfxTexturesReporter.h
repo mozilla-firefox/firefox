@@ -39,20 +39,8 @@ class GfxTexturesReporter final : public nsIMemoryReporter {
   // the value reported by this memory reporter.
   static void UpdateAmount(MemoryUse action, size_t amount);
 
-  static void UpdateWasteAmount(int32_t delta) {
-    if (delta >= 0) {
-      sTileWasteAmount += static_cast<size_t>(delta);
-    } else {
-      sTileWasteAmount -= static_cast<size_t>(-delta);
-    }
-  }
-
   NS_IMETHOD CollectReports(nsIHandleReportCallback* aHandleReport,
                             nsISupports* aData, bool aAnonymize) override {
-    MOZ_COLLECT_REPORT(
-        "gfx-tiles-waste", KIND_OTHER, UNITS_BYTES, int64_t(sTileWasteAmount),
-        "Memory lost due to tiles extending past content boundaries");
-
     MOZ_COLLECT_REPORT("gfx-textures", KIND_OTHER, UNITS_BYTES,
                        int64_t(sAmount),
                        "Memory used for storing GL textures.");
@@ -67,31 +55,6 @@ class GfxTexturesReporter final : public nsIMemoryReporter {
  private:
   static Atomic<size_t> sAmount;
   static Atomic<size_t> sPeakAmount;
-  // Count the amount of memory lost to tile waste
-  static Atomic<size_t> sTileWasteAmount;
-};
-
-class GfxTextureWasteTracker {
- public:
-  GfxTextureWasteTracker() : mBytes(0) {
-    MOZ_COUNT_CTOR(GfxTextureWasteTracker);
-  }
-
-  GfxTextureWasteTracker(const GfxTextureWasteTracker& aRef) = delete;
-
-  void Update(int32_t aPixelArea, int32_t aBytesPerPixel) {
-    GfxTexturesReporter::UpdateWasteAmount(-mBytes);
-    mBytes = aPixelArea * aBytesPerPixel;
-    GfxTexturesReporter::UpdateWasteAmount(mBytes);
-  }
-
-  ~GfxTextureWasteTracker() {
-    GfxTexturesReporter::UpdateWasteAmount(-mBytes);
-    MOZ_COUNT_DTOR(GfxTextureWasteTracker);
-  }
-
- private:
-  int32_t mBytes;
 };
 
 }  // namespace gl
