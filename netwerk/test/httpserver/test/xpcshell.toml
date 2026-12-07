@@ -23,7 +23,6 @@ support-files = ["data/**"]
 ["test_headers.js"]
 
 ["test_host.js"]
-run-sequentially = ["true"] # Reusing same server on different specific ports.
 
 ["test_host_identity.js"]
 
