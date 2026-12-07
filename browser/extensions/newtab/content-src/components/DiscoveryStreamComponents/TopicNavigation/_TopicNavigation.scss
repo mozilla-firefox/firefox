@@ -37,7 +37,10 @@
   // Override the default button background to differentiate the topic buttons.
   @media (forced-colors: none) {
     .topic-navigation moz-button {
-      --button-background-color-muted: light-dark(var(--color-violet-desaturated-10), var(--color-violet-desaturated-60));
+      --button-background-color-muted: light-dark(
+        var(--color-violet-desaturated-10),
+        var(--color-violet-desaturated-60)
+      );
     }
   }
 

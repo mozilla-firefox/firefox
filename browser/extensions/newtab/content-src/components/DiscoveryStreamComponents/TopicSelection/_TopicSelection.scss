@@ -20,7 +20,7 @@
     margin: var(--space-small);
     display: block;
     float: inline-end;
-    background: url("chrome://global/skin/icons/close.svg") no-repeat center / 16px;
+    background: url('chrome://global/skin/icons/close.svg') no-repeat center / 16px;
     height: var(--size-item-large);
     width: var(--size-item-large);
     align-self: end;
@@ -35,9 +35,10 @@
       background-color: var(--button-background-color-hover);
 
       &:active {
-        background-color: var(--button-background-color-active);
+        background-color: var(--button-background-color-active)
       }
     }
+
   }
 
   .title {
@@ -125,13 +126,13 @@
       }
     }
 
-    input[type="checkbox"] {
+    input[type='checkbox'] {
       height: 100%;
       opacity: 0;
       position: absolute;
       width: 90%;
 
-      &:checked ~ .topic-custom-checkbox {
+      &:checked~.topic-custom-checkbox {
         background-color: var(--color-accent-primary);
         position: relative;
 
@@ -144,7 +145,7 @@
           -moz-context-properties: fill;
           display: block;
           fill: currentColor;
-          background: url("chrome://global/skin/icons/check.svg");
+          background: url('chrome://global/skin/icons/check.svg');
           background-size: cover;
           width: 26px;
           height: 26px;

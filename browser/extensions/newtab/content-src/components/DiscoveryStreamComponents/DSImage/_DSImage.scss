@@ -28,8 +28,8 @@
     background-color: var(--placeholderBackgroundColor);
 
     &::before {
-      content: "";
-      background-image: url("chrome://newtab/content/data/content/assets/pocket-swoosh.svg");
+      content: '';
+      background-image: url('chrome://newtab/content/data/content/assets/pocket-swoosh.svg');
       background-repeat: no-repeat;
       background-position: center;
       transform: rotate(var(--placeholderBackgroundRotation));

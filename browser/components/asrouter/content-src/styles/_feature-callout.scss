@@ -2,7 +2,7 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
-@import "feature-callout-theme";
+@import 'feature-callout-theme';
 
 // stylelint-disable max-nesting-depth
 
@@ -24,13 +24,13 @@
     @include dark-theme;
   }
 
-  @at-root :root[lwt-popup="light"] #{&}:not(.simulateContent) {
+  @at-root :root[lwt-popup='light'] #{&}:not(.simulateContent) {
     color-scheme: light;
 
     @include light-theme;
   }
 
-  @at-root :root[lwt-popup="dark"] #{&}:not(.simulateContent) {
+  @at-root :root[lwt-popup='dark'] #{&}:not(.simulateContent) {
     color-scheme: dark;
 
     @include dark-theme;
@@ -131,16 +131,16 @@
     }
   }
 
-  @media (not (prefers-contrast)) and (-moz-pref("browser.nova.enabled")) {
-    @at-root :root:not([lwtheme]) #{&}[hide-arrow="permanent"] {
+  @media (not (prefers-contrast)) and (-moz-pref('browser.nova.enabled')) {
+    @at-root :root:not([lwtheme]) #{&}[hide-arrow='permanent'] {
       // Nova gradient border
       &[zap-border] {
-        .screen[pos="callout"] .section-main .main-content,
+        .screen[pos='callout'] .section-main .main-content,
         .background-arrow {
           background: var(--fc-zap-border-background);
         }
 
-        .screen[pos="callout"] .section-main .main-content,
+        .screen[pos='callout'] .section-main .main-content,
         .shadow-arrow {
           border-color: var(--fc-zap-border);
         }
@@ -149,16 +149,15 @@
       // Nova gradient shadow - we can only show on <div> callouts, because
       // <panel> callouts display in a popup context that cuts off overflow.
       &[zap-shadow]:where(div) {
-        .screen[pos="callout"] .section-main::before {
-          content: "";
+        .screen[pos='callout'] .section-main::before {
+          content: '';
           position: absolute;
           z-index: -1;
           inset: 7px;
           border-radius: 60px;
           filter: blur(30px);
-          box-shadow:
-            -12px -12px 40px 0 light-dark(#e7d9ff, #632fc866),
-            10px 10px 40px 0 light-dark(#ffd3b7, #ff8a5766);
+          box-shadow: -12px -12px 40px 0 light-dark(#E7D9FF, #632FC866),
+            10px 10px 40px 0 light-dark(#FFD3B7, #FF8A5766);
         }
       }
     }
@@ -186,12 +185,12 @@
       transform: none;
     }
 
-    &[pos="callout"] {
+    &[pos='callout'] {
       height: fit-content;
       min-height: unset;
       overflow: visible;
 
-      &[layout="inline"] {
+      &[layout='inline'] {
         .section-main {
           .main-content,
           .main-content.no-steps {
@@ -279,8 +278,8 @@
             }
           }
 
-          &[alignment="top"],
-          &[alignment="bottom"] {
+          &[alignment='top'],
+          &[alignment='bottom'] {
             flex-wrap: nowrap;
 
             .logo-container {
@@ -291,14 +290,15 @@
             }
           }
 
-          &[alignment="top"] {
+          &[alignment='top'] {
             align-items: start;
           }
 
-          &[alignment="bottom"] {
+          &[alignment='bottom'] {
             align-items: end;
           }
         }
+
       }
 
       #content-tiles-container {
@@ -321,7 +321,7 @@
         }
 
         .tile-title {
-          font-size: 0.8125em;
+          font-size: 0.8125em;;
         }
 
         .tile-title-container {
@@ -422,6 +422,7 @@
                 .rtamo-icon {
                   img {
                     margin: 6px;
+
 
                     &.brand-logo {
                       height: 24px;
@@ -553,7 +554,7 @@
           background-color: transparent;
           border-color: transparent;
 
-          &[button-size="x-small"] {
+          &[button-size='x-small'] {
             background-size: 10px;
             height: 20px;
             width: 20px;
@@ -573,20 +574,14 @@
           }
 
           &.with-background {
-            background:
-              url("chrome://global/skin/icons/close.svg") no-repeat center / 16px,
-              var(--fc-dismiss-button-background);
+            background: url('chrome://global/skin/icons/close.svg') no-repeat center / 16px, var(--fc-dismiss-button-background);
 
             &:hover {
-              background:
-                url("chrome://global/skin/icons/close.svg") no-repeat center / 16px,
-                var(--fc-dismiss-button-background-hover);
+              background: url('chrome://global/skin/icons/close.svg') no-repeat center / 16px, var(--fc-dismiss-button-background-hover);
               color: var(--fc-button-color-hover);
 
               &:active {
-                background:
-                  url("chrome://global/skin/icons/close.svg") no-repeat center / 16px,
-                  var(--fc-dismiss-button-background-active);
+                background: url('chrome://global/skin/icons/close.svg') no-repeat center / 16px, var(--fc-dismiss-button-background-active);
               }
             }
 
@@ -625,11 +620,11 @@
         // add 4px of margin to the action buttons.
         margin-top: 4px;
 
-        &[alignment="start"] {
+        &[alignment='start'] {
           justify-content: start;
         }
 
-        &[alignment="space-between"] {
+        &[alignment='space-between'] {
           justify-content: space-between;
         }
 
@@ -691,7 +686,7 @@
             min-height: var(--button-min-height-small, 24px);
             min-width: var(--button-min-height-small, 24px);
             box-sizing: border-box;
-            background-image: url("chrome://browser/content/asrouter/assets/arrow-down-tiny.svg");
+            background-image: url('chrome://browser/content/asrouter/assets/arrow-down-tiny.svg');
             background-repeat: no-repeat;
             background-size: 16px;
             background-position: center;
@@ -701,7 +696,7 @@
 
             // Divider between the main button and the submenu button
             &::before {
-              content: "";
+              content: '';
               position: absolute;
               pointer-events: none;
               width: 1px;
@@ -787,7 +782,7 @@
           width: 100%;
           color: var(--fc-button-background);
 
-          @media (-moz-pref("browser.nova.enabled")) {
+          @media (-moz-pref('browser.nova.enabled')) {
             color: var(--fc-button-background-active);
           }
         }
@@ -868,8 +863,7 @@
               }
             }
 
-            .action-arrow,
-            .check-filled {
+            .action-arrow, .check-filled {
               border: none;
               width: 1em;
               height: 1em;
@@ -881,16 +875,16 @@
             }
 
             .action-arrow {
-              background-image: url("chrome://global/skin/icons/arrow-right.svg");
+              background-image: url('chrome://global/skin/icons/arrow-right.svg');
               fill: currentColor;
 
               &:dir(rtl) {
-                background-image: url("chrome://global/skin/icons/arrow-left.svg");
+                background-image: url('chrome://global/skin/icons/arrow-left.svg');
               }
             }
 
             .check-filled {
-              background-image: url("chrome://global/skin/icons/check-filled.svg");
+              background-image: url('chrome://global/skin/icons/check-filled.svg');
               fill: var(--fc-accent-color);
             }
 
@@ -929,11 +923,11 @@
     }
   }
 
-  @at-root panel#{&}:is([side="top"], [side="bottom"]):not([hide-arrow="permanent"]) {
+  @at-root panel#{&}:is([side='top'], [side='bottom']):not([hide-arrow='permanent']) {
     margin-inline: var(--panel-margin-offset);
   }
 
-  @at-root panel#{&}:is([side="left"], [side="right"]):not([hide-arrow="permanent"]) {
+  @at-root panel#{&}:is([side='left'], [side='right']):not([hide-arrow='permanent']) {
     margin-block: var(--panel-margin-offset);
   }
 
@@ -993,7 +987,7 @@
   }
 
   // top (center) arrow positioning
-  &[arrow-position="top"] .arrow-box {
+  &[arrow-position='top'] .arrow-box {
     top: var(--arrow-offset);
     inset-inline-start: var(--arrow-center-inset);
     // the callout arrow is actually a diamond (a rotated square), with the
@@ -1009,32 +1003,32 @@
     --fc-arrow-border-radius: 4px 0 0 0;
   }
 
-  @at-root panel#{&}[arrow-position="top"]::part(content) {
+  @at-root panel#{&}[arrow-position='top']::part(content) {
     margin-top: var(--panel-arrow-space);
   }
 
-  @at-root panel#{&}[arrow-position="top"] {
+  @at-root panel#{&}[arrow-position='top'] {
     margin-top: calc(-1 * (var(--panel-box-shadow-margin) + var(--arrow-overlap-magnitude)));
   }
 
   // bottom (center) arrow positioning
-  &[arrow-position="bottom"] .arrow-box {
+  &[arrow-position='bottom'] .arrow-box {
     bottom: var(--arrow-offset);
     inset-inline-start: var(--arrow-center-inset);
     --fc-arrow-clip-path: polygon(100% 0, 98% 0, 0 98%, 0 100%, 100% 100%);
     --fc-arrow-border-radius: 0 0 4px 0;
   }
 
-  @at-root panel#{&}[arrow-position="bottom"]::part(content) {
+  @at-root panel#{&}[arrow-position='bottom']::part(content) {
     margin-bottom: var(--panel-arrow-space);
   }
 
-  @at-root panel#{&}[arrow-position="bottom"] {
+  @at-root panel#{&}[arrow-position='bottom'] {
     margin-bottom: calc(-1 * (var(--panel-box-shadow-margin) + var(--arrow-overlap-magnitude)));
   }
 
   // end (center) arrow positioning
-  &[arrow-position="inline-end"] .arrow-box {
+  &[arrow-position='inline-end'] .arrow-box {
     // For inline arrow positions, these should not use logical direction
     // properties, since direction reversal is already handled at a higher
     // level. In RTL mode, an `inline-end` arrow position will actually be
@@ -1047,166 +1041,166 @@
     --fc-arrow-border-radius: 0 4px 0 0;
   }
 
-  @at-root panel#{&}[arrow-position="inline-end"]::part(content) {
+  @at-root panel#{&}[arrow-position='inline-end']::part(content) {
     // stylelint-disable-next-line property-disallowed-list
     margin-right: var(--panel-arrow-space);
   }
 
-  @at-root panel#{&}[arrow-position="inline-end"] {
+  @at-root panel#{&}[arrow-position='inline-end'] {
     // stylelint-disable-next-line property-disallowed-list
     margin-right: calc(-1 * (var(--panel-box-shadow-margin) + var(--arrow-overlap-magnitude)));
   }
 
   // start (center) arrow positioning
-  &[arrow-position="inline-start"] .arrow-box {
+  &[arrow-position='inline-start'] .arrow-box {
     top: var(--arrow-center-inset);
     left: var(--arrow-offset);
     --fc-arrow-clip-path: polygon(0 100%, 100% 100%, 100% 98%, 2% 0, 0 0);
     --fc-arrow-border-radius: 0 0 0 4px;
   }
 
-  @at-root panel#{&}[arrow-position="inline-start"]::part(content) {
+  @at-root panel#{&}[arrow-position='inline-start']::part(content) {
     // stylelint-disable-next-line property-disallowed-list
     margin-left: var(--panel-arrow-space);
   }
 
-  @at-root panel#{&}[arrow-position="inline-start"] {
+  @at-root panel#{&}[arrow-position='inline-start'] {
     // stylelint-disable-next-line property-disallowed-list
     margin-left: calc(-1 * (var(--panel-box-shadow-margin) + var(--arrow-overlap-magnitude)));
   }
 
   // top-end arrow positioning
-  &[arrow-position="top-end"] .arrow-box {
+  &[arrow-position='top-end'] .arrow-box {
     top: var(--arrow-offset);
     inset-inline-end: var(--arrow-corner-inset);
     --fc-arrow-clip-path: polygon(100% 0, 100% 2%, 2% 100%, 0 100%, 0 0);
     --fc-arrow-border-radius: 4px 0 0 0;
   }
 
-  @at-root panel#{&}[arrow-position="top-end"]::part(content) {
+  @at-root panel#{&}[arrow-position='top-end']::part(content) {
     margin-top: var(--panel-arrow-space);
   }
 
-  @at-root panel#{&}[arrow-position="top-end"] {
+  @at-root panel#{&}[arrow-position='top-end'] {
     margin-top: calc(-1 * (var(--panel-box-shadow-margin) + var(--arrow-overlap-magnitude)));
   }
 
   // top-start arrow positioning
-  &[arrow-position="top-start"] .arrow-box {
+  &[arrow-position='top-start'] .arrow-box {
     top: var(--arrow-offset);
     inset-inline-start: var(--arrow-corner-inset);
     --fc-arrow-clip-path: polygon(100% 0, 100% 2%, 2% 100%, 0 100%, 0 0);
     --fc-arrow-border-radius: 4px 0 0 0;
   }
 
-  @at-root panel#{&}[arrow-position="top-start"]::part(content) {
+  @at-root panel#{&}[arrow-position='top-start']::part(content) {
     margin-top: var(--panel-arrow-space);
   }
 
-  @at-root panel#{&}[arrow-position="top-start"] {
+  @at-root panel#{&}[arrow-position='top-start'] {
     margin-top: calc(-1 * (var(--panel-box-shadow-margin) + var(--arrow-overlap-magnitude)));
   }
 
   // bottom-end arrow positioning
-  &[arrow-position="bottom-end"] .arrow-box {
+  &[arrow-position='bottom-end'] .arrow-box {
     bottom: var(--arrow-offset);
     inset-inline-end: var(--arrow-corner-inset);
     --fc-arrow-clip-path: polygon(100% 0, 98% 0, 0 98%, 0 100%, 100% 100%);
     --fc-arrow-border-radius: 0 0 4px 0;
   }
 
-  @at-root panel#{&}[arrow-position="bottom-end"]::part(content) {
+  @at-root panel#{&}[arrow-position='bottom-end']::part(content) {
     margin-bottom: var(--panel-arrow-space);
   }
 
-  @at-root panel#{&}[arrow-position="bottom-end"] {
+  @at-root panel#{&}[arrow-position='bottom-end'] {
     margin-bottom: calc(-1 * (var(--panel-box-shadow-margin) + var(--arrow-overlap-magnitude)));
   }
 
   // bottom-start arrow positioning
-  &[arrow-position="bottom-start"] .arrow-box {
+  &[arrow-position='bottom-start'] .arrow-box {
     bottom: var(--arrow-offset);
     inset-inline-start: var(--arrow-corner-inset);
     --fc-arrow-clip-path: polygon(100% 0, 98% 0, 0 98%, 0 100%, 100% 100%);
     --fc-arrow-border-radius: 0 0 4px 0;
   }
 
-  @at-root panel#{&}[arrow-position="bottom-start"]::part(content) {
+  @at-root panel#{&}[arrow-position='bottom-start']::part(content) {
     margin-bottom: var(--panel-arrow-space);
   }
 
-  @at-root panel#{&}[arrow-position="bottom-start"] {
+  @at-root panel#{&}[arrow-position='bottom-start'] {
     margin-bottom: calc(-1 * (var(--panel-box-shadow-margin) + var(--arrow-overlap-magnitude)));
   }
 
   // inline-end-top arrow positioning
-  &[arrow-position="inline-end-top"] .arrow-box {
+  &[arrow-position='inline-end-top'] .arrow-box {
     top: var(--arrow-corner-inset);
     right: var(--arrow-offset);
     --fc-arrow-clip-path: polygon(100% 0, 100% 100%, 98% 100%, 0 2%, 0 0);
     --fc-arrow-border-radius: 0 4px 0 0;
   }
 
-  @at-root panel#{&}[arrow-position="inline-end-top"]::part(content) {
+  @at-root panel#{&}[arrow-position='inline-end-top']::part(content) {
     // stylelint-disable-next-line property-disallowed-list
     margin-right: var(--panel-arrow-space);
   }
 
-  @at-root panel#{&}[arrow-position="inline-end-top"] {
+  @at-root panel#{&}[arrow-position='inline-end-top'] {
     // stylelint-disable-next-line property-disallowed-list
     margin-right: calc(-1 * (var(--panel-box-shadow-margin) + var(--arrow-overlap-magnitude)));
   }
 
   // inline-end-bottom arrow positioning
-  &[arrow-position="inline-end-bottom"] .arrow-box {
+  &[arrow-position='inline-end-bottom'] .arrow-box {
     bottom: var(--arrow-corner-inset);
     right: var(--arrow-offset);
     --fc-arrow-clip-path: polygon(100% 0, 100% 100%, 98% 100%, 0 2%, 0 0);
     --fc-arrow-border-radius: 0 4px 0 0;
   }
 
-  @at-root panel#{&}[arrow-position="inline-end-bottom"]::part(content) {
+  @at-root panel#{&}[arrow-position='inline-end-bottom']::part(content) {
     // stylelint-disable-next-line property-disallowed-list
     margin-right: var(--panel-arrow-space);
   }
 
-  @at-root panel#{&}[arrow-position="inline-end-bottom"] {
+  @at-root panel#{&}[arrow-position='inline-end-bottom'] {
     // stylelint-disable-next-line property-disallowed-list
     margin-right: calc(-1 * (var(--panel-box-shadow-margin) + var(--arrow-overlap-magnitude)));
   }
 
   // inline-start-top arrow positioning
-  &[arrow-position="inline-start-top"] .arrow-box {
+  &[arrow-position='inline-start-top'] .arrow-box {
     top: var(--arrow-corner-inset);
     left: var(--arrow-offset);
     --fc-arrow-clip-path: polygon(0 100%, 100% 100%, 100% 98%, 2% 0, 0 0);
     --fc-arrow-border-radius: 0 0 0 4px;
   }
 
-  @at-root panel#{&}[arrow-position="inline-start-top"]::part(content) {
+  @at-root panel#{&}[arrow-position='inline-start-top']::part(content) {
     // stylelint-disable-next-line property-disallowed-list
     margin-left: var(--panel-arrow-space);
   }
 
-  @at-root panel#{&}[arrow-position="inline-start-top"] {
+  @at-root panel#{&}[arrow-position='inline-start-top'] {
     // stylelint-disable-next-line property-disallowed-list
     margin-left: calc(-1 * (var(--panel-box-shadow-margin) + var(--arrow-overlap-magnitude)));
   }
 
   // inline-start-bottom arrow positioning
-  &[arrow-position="inline-start-bottom"] .arrow-box {
+  &[arrow-position='inline-start-bottom'] .arrow-box {
     bottom: var(--arrow-corner-inset);
     left: var(--arrow-offset);
     --fc-arrow-clip-path: polygon(0 100%, 100% 100%, 100% 98%, 2% 0, 0 0);
     --fc-arrow-border-radius: 0 0 0 4px;
   }
 
-  @at-root panel#{&}[arrow-position="inline-start-bottom"]::part(content) {
+  @at-root panel#{&}[arrow-position='inline-start-bottom']::part(content) {
     // stylelint-disable-next-line property-disallowed-list
     margin-left: var(--panel-arrow-space);
   }
 
-  @at-root panel#{&}[arrow-position="inline-start-bottom"] {
+  @at-root panel#{&}[arrow-position='inline-start-bottom'] {
     // stylelint-disable-next-line property-disallowed-list
     margin-left: calc(-1 * (var(--panel-box-shadow-margin) + var(--arrow-overlap-magnitude)));
   }
@@ -1219,28 +1213,26 @@
       filter: var(--smart-window-callout-drop-shadow);
     }
 
-    &:has(.screen[class*="SMARTWINDOW_"]) .shadow-arrow {
-      outline-color: #f90;
+    &:has(.screen[class*='SMARTWINDOW_']) .shadow-arrow {
+      outline-color: #F90;
     }
 
-    .screen[pos="callout"] .main-content {
+    .screen[pos='callout'] .main-content {
       border-radius: var(--border-radius-medium);
       filter: var(--smart-window-callout-drop-shadow);
     }
 
-    .screen[pos="callout"][class*="SMARTWINDOW_"] .main-content {
+    .screen[pos='callout'][class*='SMARTWINDOW_'] .main-content {
       border: 0;
 
       &::after {
-        content: "";
+        content: '';
         position: absolute;
         inset: 0;
         padding: 1px;
         border-radius: inherit;
-        background: linear-gradient(116.61deg, #321bfd -17.87%, #cf30e2 52.93%, #f90 89.02%, #f5c451 109.44%);
-        mask:
-          linear-gradient(#fff, #fff) content-box,
-          linear-gradient(#fff, #fff);
+        background: linear-gradient(116.61deg, #321BFD -17.87%, #CF30E2 52.93%, #F90 89.02%, #F5C451 109.44%);
+        mask: linear-gradient(#FFF, #FFF) content-box, linear-gradient(#FFF, #FFF);
         mask-composite: exclude;
         pointer-events: none;
       }
@@ -1248,7 +1240,7 @@
   }
 
   /* dark theme only */
-  @at-root :root[ai-window][lwt-popup="light"] #{&} {
+  @at-root :root[ai-window][lwt-popup='light'] #{&} {
     --smart-window-callout-drop-shadow: drop-shadow(0px 2px 4px rgba(120, 68, 240, 15%)) drop-shadow(0px 1px 1px rgba(40, 25, 83, 8%));
   }
 }

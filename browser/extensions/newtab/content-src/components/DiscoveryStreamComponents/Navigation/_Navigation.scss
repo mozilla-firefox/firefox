@@ -31,7 +31,7 @@
     display: inline-block;
 
     &::after {
-      content: "·";
+      content: '·';
       padding: var(--space-xsmall);
     }
 
@@ -109,11 +109,11 @@
       }
 
       .firefox-logo {
-        background-image: url("chrome://newtab/content/data/content/assets/firefox.svg");
+        background-image: url('chrome://newtab/content/data/content/assets/firefox.svg');
       }
 
       .pocket-logo {
-        background-image: url("chrome://global/skin/icons/help.svg");
+        background-image: url('chrome://global/skin/icons/help.svg');
         fill: $pocket-icon-fill;
       }
 
@@ -144,7 +144,7 @@
         font-weight: var(--font-weight-semibold);
 
         &::after {
-          content: "";
+          content: '';
           padding: 0;
         }
 
@@ -170,6 +170,7 @@
 
       @media (min-width: $break-point-large) {
         grid-template: repeat(2, 1fr) / repeat(3, 1fr);
+
 
         li {
           &:nth-child(odd) {

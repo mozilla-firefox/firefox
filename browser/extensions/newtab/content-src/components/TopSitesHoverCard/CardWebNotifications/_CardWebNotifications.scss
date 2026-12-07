@@ -52,16 +52,16 @@
   }
 
   .top-sites-hover-card-mark-read {
-    background-image: url("chrome://global/skin/icons/double-checkmark.svg");
+    background-image: url('chrome://global/skin/icons/double-checkmark.svg');
   }
 
   .top-sites-hover-card-settings {
-    background-image: url("chrome://global/skin/icons/settings.svg");
+    background-image: url('chrome://global/skin/icons/settings.svg');
   }
 
   .top-sites-hover-card-notification-dismiss {
     align-self: center;
-    background-image: url("chrome://global/skin/icons/close.svg");
+    background-image: url('chrome://global/skin/icons/close.svg');
     background-size: var(--size-item-xsmall);
   }
 

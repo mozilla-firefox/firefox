@@ -39,7 +39,7 @@
     }
 
     &::after {
-      content: "";
+      content: '';
       position: absolute;
       height: 24px;
       width: 24px;
@@ -56,7 +56,7 @@
         transform: rotate(45deg);
       }
 
-      &:dir(rtl)::after {
+      &:dir(rtl)::after  {
         transform: rotate(225deg);
       }
     }
@@ -99,7 +99,7 @@
     // Arrow is pointed on left side of box
     &.arrow-inline-start {
       &::after {
-        content: "";
+        content: '';
         position: absolute;
         inset-block-start: 50%;
         inset-inline-end: calc(var(--space-small) * -1);
@@ -114,7 +114,7 @@
     // Arrow is pointed on right side of box
     &.arrow-inline-end {
       &::after {
-        content: "";
+        content: '';
         position: absolute;
         inset-block-start: 50%;
         inset-inline-start: calc(var(--space-small) * -1);

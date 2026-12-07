@@ -92,6 +92,7 @@
     width: 100%;
   }
 
+
   .current-weather-wrapper,
   &.is-small .forecast-row-items > li:first-of-type {
     // Setting background color based on temperature icon
@@ -135,6 +136,7 @@
     }
   }
 
+
   // Weather Symbol Icons
   .weather-icon-column {
     display: flex;
@@ -159,100 +161,100 @@
     }
 
     &.iconId1 {
-      content: url("chrome://browser/skin/weather/sunny.svg");
+      content: url('chrome://browser/skin/weather/sunny.svg');
     }
 
     &.iconId2 {
-      content: url("chrome://browser/skin/weather/mostly-sunny.svg");
+      content: url('chrome://browser/skin/weather/mostly-sunny.svg');
     }
 
     &:is(.iconId3, .iconId4, .iconId6) {
-      content: url("chrome://browser/skin/weather/partly-sunny.svg");
+      content: url('chrome://browser/skin/weather/partly-sunny.svg');
     }
 
     &.iconId5 {
-      content: url("chrome://browser/skin/weather/hazy-sunshine.svg");
+      content: url('chrome://browser/skin/weather/hazy-sunshine.svg');
     }
 
     &:is(.iconId7, .iconId8) {
-      content: url("chrome://browser/skin/weather/cloudy.svg");
+      content: url('chrome://browser/skin/weather/cloudy.svg');
     }
 
     &.iconId11 {
-      content: url("chrome://browser/skin/weather/fog.svg");
+      content: url('chrome://browser/skin/weather/fog.svg');
     }
 
     &.iconId12 {
-      content: url("chrome://browser/skin/weather/showers.svg");
+      content: url('chrome://browser/skin/weather/showers.svg');
     }
 
     &:is(.iconId13, .iconId14) {
-      content: url("chrome://browser/skin/weather/mostly-cloudy-with-showers.svg");
+      content: url('chrome://browser/skin/weather/mostly-cloudy-with-showers.svg');
     }
 
     &.iconId15 {
-      content: url("chrome://browser/skin/weather/thunderstorms.svg");
+      content: url('chrome://browser/skin/weather/thunderstorms.svg');
     }
 
     &:is(.iconId16, .iconId17) {
-      content: url("chrome://browser/skin/weather/mostly-cloudy-with-thunderstorms.svg");
+      content: url('chrome://browser/skin/weather/mostly-cloudy-with-thunderstorms.svg');
     }
 
     &.iconId18 {
-      content: url("chrome://browser/skin/weather/rain.svg");
+      content: url('chrome://browser/skin/weather/rain.svg');
     }
 
     &:is(.iconId19, .iconId20, .iconId25) {
-      content: url("chrome://browser/skin/weather/flurries.svg");
+      content: url('chrome://browser/skin/weather/flurries.svg');
     }
 
     &.iconId21 {
-      content: url("chrome://browser/skin/weather/partly-sunny-with-flurries.svg");
+      content: url('chrome://browser/skin/weather/partly-sunny-with-flurries.svg');
     }
 
     &:is(.iconId22, .iconId23) {
-      content: url("chrome://browser/skin/weather/snow.svg");
+      content: url('chrome://browser/skin/weather/snow.svg');
     }
 
     &:is(.iconId24, .iconId31) {
-      content: url("chrome://browser/skin/weather/ice.svg");
+      content: url('chrome://browser/skin/weather/ice.svg');
     }
 
     &:is(.iconId26, .iconId29) {
-      content: url("chrome://browser/skin/weather/freezing-rain.svg");
+      content: url('chrome://browser/skin/weather/freezing-rain.svg');
     }
 
     &.iconId30 {
-      content: url("chrome://browser/skin/weather/hot.svg");
+      content: url('chrome://browser/skin/weather/hot.svg');
     }
 
     &.iconId32 {
-      content: url("chrome://browser/skin/weather/windy.svg");
+      content: url('chrome://browser/skin/weather/windy.svg');
     }
 
     &.iconId33 {
-      content: url("chrome://browser/skin/weather/night-clear.svg");
+      content: url('chrome://browser/skin/weather/night-clear.svg');
     }
 
     &:is(.iconId34, .iconId35, .iconId36, .iconId38) {
-      content: url("chrome://browser/skin/weather/night-mostly-clear.svg");
+      content: url('chrome://browser/skin/weather/night-mostly-clear.svg');
     }
 
     &.iconId37 {
-      content: url("chrome://browser/skin/weather/night-hazy-moonlight.svg");
+      content: url('chrome://browser/skin/weather/night-hazy-moonlight.svg');
     }
 
     &:is(.iconId39, .iconId40) {
-      content: url("chrome://browser/skin/weather/night-partly-cloudy-with-showers.svg");
+      content: url('chrome://browser/skin/weather/night-partly-cloudy-with-showers.svg');
       height: var(--size-item-large);
     }
 
     &:is(.iconId41, .iconId42) {
-      content: url("chrome://browser/skin/weather/night-partly-cloudy-with-thunderstorms.svg");
+      content: url('chrome://browser/skin/weather/night-partly-cloudy-with-thunderstorms.svg');
     }
 
     &:is(.iconId43, .iconId44) {
-      content: url("chrome://browser/skin/weather/night-mostly-cloudy-with-flurries.svg");
+      content: url('chrome://browser/skin/weather/night-mostly-cloudy-with-flurries.svg');
     }
   }
 
@@ -301,11 +303,11 @@
     fill: currentColor;
 
     &.arrow-up {
-      background-image: url("chrome://global/skin/icons/shaft-arrow-up.svg");
+      background-image: url('chrome://global/skin/icons/shaft-arrow-up.svg');
     }
 
     &.arrow-down {
-      background-image: url("chrome://global/skin/icons/shaft-arrow-down.svg");
+      background-image: url('chrome://global/skin/icons/shaft-arrow-down.svg');
     }
   }
 }
@@ -380,6 +382,7 @@
     span {
       margin-inline-end: var(--space-small);
     }
+
   }
 
   .forecast-row-items {

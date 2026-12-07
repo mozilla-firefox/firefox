@@ -17,13 +17,5 @@ module.exports = {
         printWidth: 160,
       },
     },
-    {
-      files: "*.scss",
-      options: {
-        parser: "scss",
-        // Using a larger printWidth to avoid wrapping selectors.
-        printWidth: 160,
-      },
-    },
   ],
 };

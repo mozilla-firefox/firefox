@@ -47,9 +47,7 @@
 
           &:focus {
             outline: 0;
-            box-shadow:
-              0 0 0 3px var(--newtab-primary-action-background-dimmed),
-              0 0 0 1px var(--newtab-primary-action-background);
+            box-shadow: 0 0 0 3px var(--newtab-primary-action-background-dimmed), 0 0 0 1px var(--newtab-primary-action-background);
             transition: box-shadow 150ms;
           }
         }
@@ -84,9 +82,7 @@
 
     &:focus {
       outline: 0;
-      box-shadow:
-        0 0 0 3px var(--newtab-primary-action-background-pocket-dimmed),
-        0 0 0 1px var(--newtab-primary-action-background-pocket);
+      box-shadow: 0 0 0 3px var(--newtab-primary-action-background-pocket-dimmed), 0 0 0 1px var(--newtab-primary-action-background-pocket);
       transition: box-shadow 150ms;
     }
   }

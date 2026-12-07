@@ -9,7 +9,6 @@
 !*.html
 !*.ts
 !*.css
-!*.scss
 
 # Prettier currently fails to parse this.
 toolkit/components/extensions/types/ext-tabs-base.d.ts
@@ -1067,9 +1066,6 @@ devtools/client/webconsole/test/browser/code_bundle_invalidmap.js
 devtools/client/webconsole/test/browser/test-autocomplete-mapped.js
 devtools/client/webconsole/test/browser/test-autocomplete-mapped.src.js
 devtools/client/inspector/markup/test/shadowdom/shadowdom_open_debugger.min.js
-devtools/client/styleeditor/test/many-media-rules-sourcemaps/sourcemap/sourcemap-sass/_partial.scss
-devtools/client/styleeditor/test/many-media-rules-sourcemaps/sourcemap/sourcemap-sass/sourcemaps.scss
-devtools/client/styleeditor/test/sourcemap-sass/sourcemaps.scss
 devtools/client/webconsole/test/browser/test-click-function-to-source*.js
 devtools/client/webconsole/test/browser/test-external-script-errors.js
 devtools/client/webconsole/test/browser/test-mangled-function.*
@@ -1286,13 +1282,10 @@ devtools/client/inspector/rules/test/doc_sourcemaps2.css
 # Some of these produce parse errors, some have sourcemaps modified.
 # They're tests, so let's just ignore all of them:
 devtools/client/inspector/computed/test/doc_sourcemaps.css
-devtools/client/inspector/computed/test/doc_sourcemaps.scss
 devtools/client/inspector/rules/test/doc_copystyles.css
 devtools/client/inspector/rules/test/doc_invalid_sourcemap.css
-devtools/client/inspector/rules/test/doc_sourcemaps.scss
 devtools/client/shared/sourceeditor/test/css_statemachine_testcases.css
 devtools/client/webconsole/test/browser/*.css
-devtools/client/webconsole/test/browser/source-mapped.scss
 devtools/shared/commands/resource/tests/style_iframe.css
 devtools/shared/commands/resource/tests/style_document.css
 

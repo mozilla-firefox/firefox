@@ -23,6 +23,7 @@
   }
 }
 
+
 .widgets-section-container {
   // Classic layout
   // @nova-cleanup(remove-conditional): Remove classic padding/background styles after Nova ships
@@ -50,7 +51,10 @@
   .nova-enabled & {
     grid-column: 1 / -1;
     display: grid;
-    grid-template-columns: repeat(auto-fill, calc(4 * var(--col-width) + 3 * var(--space-medium)));
+    grid-template-columns: repeat(
+      auto-fill,
+      calc(4 * var(--col-width) + 3 * var(--space-medium))
+    );
     gap: var(--space-medium);
     justify-content: center;
   }
@@ -156,6 +160,7 @@
   panel-list {
     min-width: 256px;
   }
+
 }
 
 // Classic layout padding (when Nova is disabled)
@@ -163,14 +168,14 @@
 .classic-enabled .widgets-section-container {
   // Mirrors the grid-gap spacing used on
   // .ds-outer-wrapper-breakpoint-override .ds-card-grid
-  @media (min-width: $break-point-widest) {
+  @media(min-width: $break-point-widest) {
     padding-block-end: var(--space-xlarge);
     padding-inline: var(--space-xlarge);
   }
 
   // Sections Layout Override
   .has-sections-grid & {
-    @media (min-width: $break-point-widest) {
+    @media(min-width: $break-point-widest) {
       padding-block-end: var(--space-large);
       padding-inline: var(--space-large);
     }
@@ -220,14 +225,14 @@
       gap: var(--widgets-grid-gap);
 
       // The max-width logic is only necessary when displaying more than one column
-      @media (min-width: $break-point-medium) {
+      @media(min-width: $break-point-medium) {
         max-width: calc(var(--widgets-max-cols) * var(--widgets-card-width) + (var(--widgets-max-cols) - 1) * var(--widgets-grid-gap));
         justify-content: center;
       }
 
       // Mirrors the grid-gap spacing used on
       // .ds-outer-wrapper-breakpoint-override .ds-card-grid
-      @media (min-width: $break-point-widest) {
+      @media(min-width: $break-point-widest) {
         --widgets-grid-gap: var(--space-xlarge);
       }
     }
@@ -245,7 +250,7 @@
 
   &:has(.lists),
   &:has(.focus-timer) {
-    @media (min-width: $break-point-widest) {
+    @media(min-width: $break-point-widest) {
       --widgets-grid-gap: var(--space-large);
     }
   }
@@ -274,14 +279,11 @@
   cursor: auto;
 }
 
-:where(.nova-enabled .widget-draggable:not([data-dragging]))
-  > *
-  > :is(:has(.newtab-widget-title, [class*="context-menu-button"], .lists-panel-button), moz-widget-header) {
+:where(.nova-enabled .widget-draggable:not([data-dragging])) > * > :is(:has(.newtab-widget-title, [class*='context-menu-button'], .lists-panel-button), moz-widget-header) {
   cursor: grab;
 }
 
-:where(.nova-enabled .widget-draggable:not([data-dragging]))
-  :where(button, moz-button, moz-checkbox, moz-toggle, moz-radio, moz-select, panel-list, dialog, [role="button"], [role="checkbox"], [role="switch"]) {
+:where(.nova-enabled .widget-draggable:not([data-dragging])) :where(button, moz-button, moz-checkbox, moz-toggle, moz-radio, moz-select, panel-list, dialog, [role='button'], [role='checkbox'], [role='switch']) {
   cursor: default;
 }
 
@@ -334,7 +336,9 @@
 // :has() rather than a sibling selector: the data-overflow-N rules below
 // reveal the toggle at equal specificity and later in the file, so they
 // would win.
-.nova-enabled .widgets-section-container:has(.widgets-container[data-section-collapsed]) .widgets-row-toggle {
+.nova-enabled
+.widgets-section-container:has(.widgets-container[data-section-collapsed])
+.widgets-row-toggle {
   display: none;
 }
 
@@ -455,7 +459,10 @@
     background: var(--newtab-background-card);
     border: 1px dashed var(--border-color);
     border-radius: var(--border-radius-large);
-    color: var(--icon-color-accent-primary-desaturated, light-dark(var(--color-violet-desaturated-60), var(--color-violet-desaturated-50)));
+    color: var(
+      --icon-color-accent-primary-desaturated,
+      light-dark(var(--color-violet-desaturated-60), var(--color-violet-desaturated-50))
+    );
 
     @media (prefers-reduced-motion: reduce) {
       transition: none;
@@ -487,7 +494,7 @@
       width: var(--icon-size-large);
       height: var(--icon-size-large);
       background-color: currentColor;
-      mask: url("chrome://global/skin/icons/plus.svg") center / contain no-repeat;
+      mask: url('chrome://global/skin/icons/plus.svg') center / contain no-repeat;
     }
   }
 }
@@ -546,6 +553,7 @@
       --button-icon-fill: var(--icon-color);
     }
   }
+
 }
 
 .nova-enabled {
@@ -632,7 +640,7 @@
     flex-direction: column;
     gap: var(--space-small);
 
-    moz-widget[size="large"] & {
+    moz-widget[size='large'] & {
       flex: none;
     }
   }
@@ -672,7 +680,7 @@
       inline-size: 62%;
     }
 
-    moz-widget[size="large"] & {
+    moz-widget[size='large'] & {
       flex: none;
       block-size: calc(var(--size-item-small) + var(--space-xsmall));
     }
@@ -681,7 +689,7 @@
   .widget-loading-block {
     display: none;
 
-    moz-widget[size="large"] & {
+    moz-widget[size='large'] & {
       display: block;
       flex: 1;
       min-block-size: 0;
@@ -691,7 +699,7 @@
   .widget-loading-footer {
     display: none;
 
-    moz-widget[size="large"] & {
+    moz-widget[size='large'] & {
       display: block;
       block-size: var(--size-item-large);
       inline-size: 36%;

@@ -30,7 +30,7 @@
     .feature-highlight-modal {
       @media (prefers-color-scheme: dark) {
         // override color so that it is visible on the image
-        > moz-button {
+        >moz-button {
           --button-icon-fill: var(--color-gray-70);
         }
       }
@@ -48,6 +48,7 @@
       transform: translateX(50%) rotate(135deg);
     }
 
+
     @media (min-width: $break-point-layout-variant) {
       min-width: auto;
       inset-inline-start: auto;
@@ -60,6 +61,7 @@
         inset-inline-end: calc(var(--space-small) * -1);
         transform: translateY(-50%) rotate(225deg);
       }
+
     }
   }
 

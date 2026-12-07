@@ -8,12 +8,12 @@
 // reference when the switcher swaps to it. Once the switcher removal reaches Release, this file
 // can be removed.
 
-@import "tokens";
-@import "../normalize";
-@import "../variables";
-@import "../theme";
-@import "../icons";
-@import "../mixins";
+@import 'tokens';
+@import '../normalize';
+@import '../variables';
+@import '../theme';
+@import '../icons';
+@import '../mixins';
 
 :root {
   font-size: var(--font-size-root);
@@ -43,7 +43,9 @@ body {
   background-size: cover;
   background-position: var(--newtab-wallpaper-backgroundPosition);
   background-attachment: fixed;
-  background-image: var(--newtab-wallpaper, ""), linear-gradient(to right, var(--newtab-wallpaper-color, ""), var(--newtab-wallpaper-color, ""));
+  background-image:
+    var(--newtab-wallpaper, ''),
+    linear-gradient(to right, var(--newtab-wallpaper-color, ''), var(--newtab-wallpaper-color, ''));
   overflow-y: auto;
 }
 
@@ -130,8 +132,8 @@ h2 {
 }
 
 input {
-  &[type="text"],
-  &[type="search"] {
+  &[type='text'],
+  &[type='search'] {
     border-radius: var(--border-radius-small);
   }
 }
@@ -147,75 +149,75 @@ input {
 
 // Components
 // stylelint-disable no-invalid-position-at-import-rule
-@import "../../components/A11yLinkButton/A11yLinkButton";
-@import "../../components/ActivationWindowMessage/ActivationWindowMessage";
-@import "../../components/Base/Base";
-@import "../../components/Base/Grid";
-@import "../../components/ErrorBoundary/ErrorBoundary";
-@import "../../components/Logo/Logo";
-@import "../../components/TopSites/TopSites";
-@import "../../components/Sections/Sections";
-@import "../../components/Search/Search";
-@import "../../components/ContextMenu/ContextMenu";
-@import "../../components/ConfirmDialog/ConfirmDialog";
-@import "../../components/CustomizeMenu/CustomizeMenu";
-@import "../../components/WallpaperCategories/WallpaperCategories";
-@import "../../components/DownloadModalToggle/DownloadModalToggle";
-@import "../../components/Card/Card";
-@import "../../components/CollapsibleSection/CollapsibleSection";
-@import "../../components/DiscoveryStreamAdmin/DiscoveryStreamAdmin";
-@import "../../components/MoreRecommendations/MoreRecommendations";
-@import "../../components/DiscoveryStreamBase/DiscoveryStreamBase";
-@import "../../components/ModalOverlay/ModalOverlay";
-@import "../../components/Notifications/Notifications";
+@import '../../components/A11yLinkButton/A11yLinkButton';
+@import '../../components/ActivationWindowMessage/ActivationWindowMessage';
+@import '../../components/Base/Base';
+@import '../../components/Base/Grid';
+@import '../../components/ErrorBoundary/ErrorBoundary';
+@import '../../components/Logo/Logo';
+@import '../../components/TopSites/TopSites';
+@import '../../components/Sections/Sections';
+@import '../../components/Search/Search';
+@import '../../components/ContextMenu/ContextMenu';
+@import '../../components/ConfirmDialog/ConfirmDialog';
+@import '../../components/CustomizeMenu/CustomizeMenu';
+@import '../../components/WallpaperCategories/WallpaperCategories';
+@import '../../components/DownloadModalToggle/DownloadModalToggle';
+@import '../../components/Card/Card';
+@import '../../components/CollapsibleSection/CollapsibleSection';
+@import '../../components/DiscoveryStreamAdmin/DiscoveryStreamAdmin';
+@import '../../components/MoreRecommendations/MoreRecommendations';
+@import '../../components/DiscoveryStreamBase/DiscoveryStreamBase';
+@import '../../components/ModalOverlay/ModalOverlay';
+@import '../../components/Notifications/Notifications';
 
 // Widget Components
-@import "../../components/Widgets/Widgets";
-@import "../../components/Widgets/WidgetWrapper";
-@import "../../components/Widgets/WidgetCelebration";
-@import "../../components/Widgets/Lists/Lists";
-@import "../../components/Widgets/FocusTimer/FocusTimer";
-@import "../../components/Widgets/Weather/Weather";
-@import "../../components/Widgets/Clocks/Clocks";
+@import '../../components/Widgets/Widgets';
+@import '../../components/Widgets/WidgetWrapper';
+@import '../../components/Widgets/WidgetCelebration';
+@import '../../components/Widgets/Lists/Lists';
+@import '../../components/Widgets/FocusTimer/FocusTimer';
+@import '../../components/Widgets/Weather/Weather';
+@import '../../components/Widgets/Clocks/Clocks';
 
 // Discovery Stream Components
-@import "../../components/DiscoveryStreamComponents/CardGrid/CardGrid";
-@import "../../components/DiscoveryStreamComponents/CardCarousel/CardCarousel";
-@import "../../components/DiscoveryStreamComponents/CardSections/CardSections";
-@import "../../components/DiscoveryStreamComponents/Highlights/Highlights";
-@import "../../components/DiscoveryStreamComponents/HorizontalRule/HorizontalRule";
-@import "../../components/DiscoveryStreamComponents/Navigation/Navigation";
-@import "../../components/DiscoveryStreamComponents/SectionTitle/SectionTitle";
-@import "../../components/DiscoveryStreamComponents/TopSites/TopSites";
-@import "../../components/DiscoveryStreamComponents/DSLinkMenu/DSLinkMenu";
-@import "../../components/DiscoveryStreamComponents/DSCard/DSCard";
-@import "../../components/DiscoveryStreamComponents/DSContextFooter/DSContextFooter";
-@import "../../components/DiscoveryStreamComponents/DSImage/DSImage";
-@import "../../components/DiscoveryStreamImpressionStats/ImpressionStats";
-@import "../../components/DiscoveryStreamComponents/DSEmptyState/DSEmptyState";
-@import "../../components/DiscoveryStreamComponents/PrivacyLink/PrivacyLink";
-@import "../../components/DiscoveryStreamComponents/TopicsWidget/TopicsWidget";
-@import "../../components/DiscoveryStreamComponents/FeatureHighlight/FeatureHighlight";
-@import "../../components/DiscoveryStreamComponents/FeatureHighlight/DownloadMobilePromoHighlight";
-@import "../../components/DiscoveryStreamComponents/FeatureHighlight/FollowSectionButtonHighlight";
-@import "../../components/DiscoveryStreamComponents/FeatureHighlight/WallpaperFeatureHighlight";
-@import "../../components/DiscoveryStreamComponents/FeatureHighlight/WidgetsRowFeatureHighlight";
-@import "../../components/DiscoveryStreamComponents/FeatureHighlight/OMCHighlightBody";
-@import "../../components/DiscoveryStreamComponents/FeatureHighlight/OMCHighlightPopover";
-@import "../../components/DiscoveryStreamComponents/TopicSelection/TopicSelection";
-@import "../../components/DiscoveryStreamComponents/AdBanner/AdBanner";
-@import "../../components/DiscoveryStreamComponents/AdBannerContextMenu/AdBannerContextMenu";
-@import "../../components/DiscoveryStreamComponents/PromoCard/PromoCard";
-@import "../../components/DiscoveryStreamComponents/SectionContextMenu/SectionContextMenu";
-@import "../../components/DiscoveryStreamComponents/InterestPicker/InterestPicker";
-@import "../../components/DiscoveryStreamComponents/TopicNavigation/TopicNavigation";
-@import "../../components/DiscoveryStreamComponents/ReportContent/ReportContent";
-@import "../../components/DiscoveryStreamComponents/PersonalizedCard/PersonalizedCard";
-@import "../../components/MessageWrapper/MessageWrapper";
+@import '../../components/DiscoveryStreamComponents/CardGrid/CardGrid';
+@import '../../components/DiscoveryStreamComponents/CardCarousel/CardCarousel';
+@import '../../components/DiscoveryStreamComponents/CardSections/CardSections';
+@import '../../components/DiscoveryStreamComponents/Highlights/Highlights';
+@import '../../components/DiscoveryStreamComponents/HorizontalRule/HorizontalRule';
+@import '../../components/DiscoveryStreamComponents/Navigation/Navigation';
+@import '../../components/DiscoveryStreamComponents/SectionTitle/SectionTitle';
+@import '../../components/DiscoveryStreamComponents/TopSites/TopSites';
+@import '../../components/DiscoveryStreamComponents/DSLinkMenu/DSLinkMenu';
+@import '../../components/DiscoveryStreamComponents/DSCard/DSCard';
+@import '../../components/DiscoveryStreamComponents/DSContextFooter/DSContextFooter';
+@import '../../components/DiscoveryStreamComponents/DSImage/DSImage';
+@import '../../components/DiscoveryStreamImpressionStats/ImpressionStats';
+@import '../../components/DiscoveryStreamComponents/DSEmptyState/DSEmptyState';
+@import '../../components/DiscoveryStreamComponents/PrivacyLink/PrivacyLink';
+@import '../../components/DiscoveryStreamComponents/TopicsWidget/TopicsWidget';
+@import '../../components/DiscoveryStreamComponents/FeatureHighlight/FeatureHighlight';
+@import '../../components/DiscoveryStreamComponents/FeatureHighlight/DownloadMobilePromoHighlight';
+@import '../../components/DiscoveryStreamComponents/FeatureHighlight/FollowSectionButtonHighlight';
+@import '../../components/DiscoveryStreamComponents/FeatureHighlight/WallpaperFeatureHighlight';
+@import '../../components/DiscoveryStreamComponents/FeatureHighlight/WidgetsRowFeatureHighlight';
+@import '../../components/DiscoveryStreamComponents/FeatureHighlight/OMCHighlightBody';
+@import '../../components/DiscoveryStreamComponents/FeatureHighlight/OMCHighlightPopover';
+@import '../../components/DiscoveryStreamComponents/TopicSelection/TopicSelection';
+@import '../../components/DiscoveryStreamComponents/AdBanner/AdBanner';
+@import '../../components/DiscoveryStreamComponents/AdBannerContextMenu/AdBannerContextMenu';
+@import '../../components/DiscoveryStreamComponents/PromoCard/PromoCard';
+@import '../../components/DiscoveryStreamComponents/SectionContextMenu/SectionContextMenu';
+@import '../../components/DiscoveryStreamComponents/InterestPicker/InterestPicker';
+@import '../../components/DiscoveryStreamComponents/TopicNavigation/TopicNavigation';
+@import '../../components/DiscoveryStreamComponents/ReportContent/ReportContent';
+@import '../../components/DiscoveryStreamComponents/PersonalizedCard/PersonalizedCard';
+@import '../../components/MessageWrapper/MessageWrapper';
 
 // Nova Component Styles
-@import "TopSites";
-@import "CardSections";
-@import "DSCard";
+@import 'TopSites';
+@import 'CardSections';
+@import 'DSCard';
 
 // stylelint-enable no-invalid-position-at-import-rule

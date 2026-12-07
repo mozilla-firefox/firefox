@@ -81,6 +81,7 @@
       margin 0.3s ease,
       max-width 0.3s ease;
   }
+
 }
 
 // @nova-cleanup(remove-conditional): replace .open-customization-button with the default .personalize-button styles
@@ -96,9 +97,7 @@
     white-space: nowrap;
 
     @media (prefers-reduced-motion: no-preference) {
-      transition:
-        opacity 0.3s ease,
-        max-width 0.3s ease;
+      transition: opacity 0.3s ease, max-width 0.3s ease;
     }
 
     @include wallpaper-contrast-fix;
@@ -115,10 +114,7 @@
     gap: 0;
 
     @media (prefers-reduced-motion: no-preference) {
-      transition:
-        max-width 0.3s ease,
-        padding 0.3s ease,
-        gap 0.3s ease;
+      transition: max-width 0.3s ease, padding 0.3s ease, gap 0.3s ease;
     }
 
     @include wallpaper-contrast-fix;
@@ -212,9 +208,7 @@
     // unfocusable when the panel finishes opening.
     &.customize-animate-exit,
     &.customize-animate-exit-done {
-      transition:
-        transform 250ms $customize-menu-slide-bezier,
-        visibility 250ms;
+      transition: transform 250ms $customize-menu-slide-bezier, visibility 250ms;
     }
   }
 
@@ -293,7 +287,7 @@
     }
 
     &::before {
-      content: "";
+      content: '';
       pointer-events: none;
       position: absolute;
       // calc() used here (instead of a literal 40px) to satisfy the Acorn token lint rule
@@ -379,7 +373,7 @@
     }
   }
 
-  [slot="nested"] {
+  [slot='nested'] {
     margin-block-start: 0;
   }
 
@@ -393,7 +387,8 @@
       }
     }
 
-    .more-info-top-wrapper > .more-information {
+    .more-info-top-wrapper >
+    .more-information {
       padding: var(--space-small);
     }
 
@@ -463,11 +458,12 @@
     border-block-start: 1px var(--border-color) solid;
     margin: 0 calc(var(--space-large) * -1);
   }
+
 }
 
 .external-link {
   -moz-context-properties: fill;
-  background: url("chrome://global/skin/icons/settings.svg") left no-repeat;
+  background: url('chrome://global/skin/icons/settings.svg') left no-repeat;
   background-size: 16px;
   border: 1px solid transparent;
   border-radius: var(--border-radius-small);
@@ -497,6 +493,7 @@
   }
 }
 
+
 .external-link:focus-visible,
 .close-button:focus-visible {
   border: 1px solid var(--newtab-primary-action-background);
@@ -507,7 +504,7 @@
 // Move the Shortcuts dropdown slightly down so that the box shadow is not cut off at the top
 // in active & focus states.
 .home-section .section .selector {
-  margin-block-start: var(--space-xxsmall);
+  margin-block-start: var(--space-xxsmall)
 }
 
 .sections-mgmt-panel,
@@ -546,10 +543,10 @@
 
   // @nova-cleanup(remove-conditional): Remove button.arrow-button block once Nova ships
   button.arrow-button {
-    background: url("chrome://global/skin/icons/arrow-left.svg") no-repeat left center;
+    background: url('chrome://global/skin/icons/arrow-left.svg') no-repeat left center;
 
     &:dir(rtl) {
-      background: url("chrome://global/skin/icons/arrow-right.svg") no-repeat right center;
+      background: url('chrome://global/skin/icons/arrow-right.svg') no-repeat right center;
     }
 
     border: none;
@@ -768,7 +765,7 @@
   // Match the about:addons themes (paintbrush) icon.
   .external-link {
     margin-block-start: var(--space-large);
-    background-image: url("chrome://mozapps/skin/extensions/category-themes.svg");
+    background-image: url('chrome://mozapps/skin/extensions/category-themes.svg');
   }
 }
 
@@ -789,3 +786,4 @@
     margin-block-end: var(--space-large);
   }
 }
+

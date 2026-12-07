@@ -154,7 +154,9 @@
 }
 
 // The widgets section should have some bottom margin if Recommended stories or Recent Activity are not present.
-.nova-enabled .content-full-width:not(:has(.layout-content-column.has-feed, .layout-highlights-column)) .widgets-section-container {
+.nova-enabled
+.content-full-width:not(:has(.layout-content-column.has-feed, .layout-highlights-column))
+.widgets-section-container {
   margin-block-end: var(--space-xxlarge);
 }
 
@@ -166,7 +168,12 @@
 // .spaces-thematic is listed because a thematic space holds the same pair, so its
 // columns need the same boxes and panels; only the grid they sit in differs, and
 // that lives in _Spaces.scss.
-.nova-enabled .content-full-width:is(.side-by-side-content-lead, .side-by-side-widgets-lead, .spaces-thematic) {
+.nova-enabled
+.content-full-width:is(
+  .side-by-side-content-lead,
+  .side-by-side-widgets-lead,
+  .spaces-thematic
+) {
   // Clears the shortcuts above and the bottom of the page below. The panel
   // bleeds --space-medium outward, so each margin loses that much; the end one
   // is against the page edge and needs more left over than the start does.
@@ -374,13 +381,15 @@
   max-inline-size: --col-span(21);
 }
 
-.nova-enabled .content-full-width.side-by-side-content-lead.side-by-side-active.side-by-side-five {
+.nova-enabled
+.content-full-width.side-by-side-content-lead.side-by-side-active.side-by-side-five {
   @include at-band-fits-pair(4) {
     grid-template-columns: --col-span(16) --col-span(4);
   }
 }
 
-.nova-enabled .content-full-width.side-by-side-widgets-lead.side-by-side-active.side-by-side-five {
+.nova-enabled
+.content-full-width.side-by-side-widgets-lead.side-by-side-active.side-by-side-five {
   @include at-band-fits-pair(4) {
     grid-template-columns: --col-span(4) --col-span(16);
   }
@@ -414,7 +423,9 @@
 // children are the band's own grid items and need the same treatment. Inside it each
 // column is a grid, and these declarations apply to its children instead.
 .nova-enabled :is(.content, .content-full-width) > *,
-.nova-enabled .content-full-width > :is(.layout-content-column, .layout-highlights-column) > * {
+.nova-enabled .content-full-width
+> :is(.layout-content-column, .layout-highlights-column)
+> * {
   grid-column: 1 / -1;
   container-type: inline-size;
   container-name: component;

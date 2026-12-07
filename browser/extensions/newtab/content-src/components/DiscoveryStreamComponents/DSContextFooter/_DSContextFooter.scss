@@ -29,7 +29,7 @@
       margin-inline-end: var(--space-small);
 
       &.icon-bookmark-removed {
-        background-image: url("#{$image-path}icon-removed-bookmark.svg");
+        background-image: url('#{$image-path}icon-removed-bookmark.svg');
       }
     }
 

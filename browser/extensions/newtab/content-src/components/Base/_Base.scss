@@ -8,7 +8,7 @@
   &.ds-outer-wrapper-breakpoint-override {
     padding: var(--space-xxlarge) 0;
 
-    @media (min-width: $break-point-medium) {
+    @media(min-width: $break-point-medium) {
       padding: var(--space-xxlarge);
     }
   }
@@ -160,7 +160,7 @@ main.newtab-main {
 .body-wrapper {
   // Hide certain elements so the page structure is fixed, e.g., placeholders,
   // while avoiding flashes of changing content, e.g., icons and text
-  $selectors-to-hide: ".section-title, .sections-list .section:last-of-type, .topics";
+  $selectors-to-hide: '.section-title, .sections-list .section:last-of-type, .topics';
 
   #{$selectors-to-hide} {
     opacity: 0;

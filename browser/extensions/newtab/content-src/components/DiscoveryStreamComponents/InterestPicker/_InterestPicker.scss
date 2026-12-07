@@ -46,14 +46,14 @@
     // Labels play the role of visible button-like elements with topic names.
     // The colours deviate slightly from New Tab theme colours:
     // there is a sharper contrast between background and text colors.
-    li > label {
+    li>label {
       background-color: var(--newtab-background-card);
       border: var(--border-width) solid var(--border-color-interactive);
       border-radius: var(--border-radius-circle);
       color: var(--newtab-text-primary-color);
       padding: var(--space-small) calc(1.25 * var(--space-small)) var(--space-small) var(--space-xsmall);
 
-      input[type="checkbox"] {
+      input[type='checkbox'] {
         outline: none;
         appearance: none;
       }
@@ -102,7 +102,7 @@
       @include wallpaper-contrast-fix;
 
       // Override the aria-pressed selected styling
-      &[type="primary"]::part(button):not(:hover, :active) {
+      &[type='primary']::part(button):not(:hover, :active) {
         background-color: var(--button-background-color-primary);
         border-color: var(--button-border-color-primary);
         color: var(--button-text-color-primary);

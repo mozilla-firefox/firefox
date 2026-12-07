@@ -17,7 +17,9 @@
   --widget-celebration-tint-color: transparent;
   --widget-celebration-sparkle-color: var(--color-yellow-30);
   --widget-celebration-sparkle-duration: 1200ms;
-  --widget-celebration-ring-stops: var(--color-violet-30), var(--color-orange-30), var(--color-violet-20), var(--color-violet-30);
+  --widget-celebration-ring-stops:
+    var(--color-violet-30), var(--color-orange-30), var(--color-violet-20),
+    var(--color-violet-30);
   --widget-celebration-ring-duration: 4000ms;
   // Hold + exit must outlast the last sparkle, which ends at
   // 11 x 65ms stagger + 1200ms = 1915ms.
@@ -34,7 +36,7 @@
     --widget-celebration-exit-duration: 800ms;
   }
 
-  @include widget-celebration-styles("privacy-celebration");
+  @include widget-celebration-styles('privacy-celebration');
 
   &.medium-widget {
     padding-block-start: var(--space-small);
@@ -233,7 +235,7 @@
   .privacy-empty-message,
   .privacy-etp-off-message {
     &::after {
-      content: "";
+      content: '';
       display: inline-block;
       // vertical-align: center has full support starting from Firefox v149
       // https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/vertical-align
@@ -241,11 +243,11 @@
       background-color: currentColor;
       block-size: var(--icon-size-xsmall);
       inline-size: var(--icon-size-xsmall);
-      mask: url("chrome://global/skin/icons/arrow-right-12.svg") no-repeat center / contain;
+      mask: url('chrome://global/skin/icons/arrow-right-12.svg') no-repeat center / contain;
     }
 
     &:dir(rtl)::after {
-      mask-image: url("chrome://global/skin/icons/arrow-left-12.svg");
+      mask-image: url('chrome://global/skin/icons/arrow-left-12.svg');
     }
   }
 }
@@ -352,15 +354,15 @@
     gap: var(--space-xsmall);
 
     &::after {
-      content: "";
+      content: '';
       background-color: currentColor;
       block-size: var(--icon-size-xsmall);
       inline-size: var(--icon-size-xsmall);
-      mask: url("chrome://global/skin/icons/arrow-right-12.svg") no-repeat center / contain;
+      mask: url('chrome://global/skin/icons/arrow-right-12.svg') no-repeat center / contain;
     }
 
     &:dir(rtl)::after {
-      mask-image: url("chrome://global/skin/icons/arrow-left-12.svg");
+      mask-image: url('chrome://global/skin/icons/arrow-left-12.svg');
     }
   }
 }

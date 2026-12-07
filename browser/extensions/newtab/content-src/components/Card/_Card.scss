@@ -1,4 +1,4 @@
-@use "sass:math";
+@use 'sass:math';
 
 /* stylelint-disable max-nesting-depth */
 
@@ -96,7 +96,7 @@
     &::after {
       border-block-end: 1px solid var(--card-border-color);
       inset-block-end: 0;
-      content: "";
+      content: '';
       position: absolute;
       width: 100%;
     }
@@ -149,9 +149,7 @@
     white-space: nowrap;
   }
 
-  .card-host-name.alternate {
-    display: none;
-  }
+  .card-host-name.alternate { display: none; }
 
   .card-title {
     font-size: inherit;
@@ -300,7 +298,7 @@
         border: 1px solid var(--card-border-color);
         border-block-end: 0;
         border-radius: var(--border-radius-medium);
-        content: "";
+        content: '';
         position: absolute;
         height: math.div($container-size + 2, 2);
         width: $container-size + 2;

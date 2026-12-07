@@ -141,7 +141,7 @@
 }
 
 // Card grid and sections have different breakpoints where we move to 3 columns.
-.ds-section-wrapper {
+.ds-section-wrapper{
   .promo-card-wrapper {
     @media (min-width: $break-point-sections-variant) {
       display: block; // only visible in 4 column layout

@@ -106,7 +106,9 @@
 // which only holds while every tile in the row is `medium`. A layout that includes
 // small or large cards in the first row would have incorrectly applied margins.
 .nova-enabled .ds-section-grid.ds-card-grid:has(.ds-carousel) {
-  --carousel-controls-space: calc(var(--size-item-medium) + var(--space-xsmall));
+  --carousel-controls-space: calc(
+    var(--size-item-medium) + var(--space-xsmall)
+  );
 
   // Only direct children. The carousel passes its position classes down to the
   // card it renders, so a descendant selector would apply the margin twice.

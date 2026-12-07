@@ -2,16 +2,17 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-// stylelint-disable max-nesting-depth
+/* stylelint-disable max-nesting-depth */
 
-@import "chrome://global/skin/in-content/common.css";
+@import 'chrome://global/skin/in-content/common.css';
 
 html {
   background-color: var(--background-color-canvas);
 }
 
 .asrouter-admin {
-  $monospace: "SF Mono", "Monaco", "Inconsolata", "Fira Code", "Fira Mono", "Droid Sans Mono", "Source Code Pro", monospace;
+  $monospace: 'SF Mono', 'Monaco', 'Inconsolata', 'Fira Code', 'Fira Mono',
+    'Droid Sans Mono', 'Source Code Pro', monospace;
   $sidebar-width: 160px;
 
   font-family: system-ui;
@@ -73,7 +74,7 @@ html {
       align-items: stretch;
       gap: 0;
 
-      input[type="radio"] {
+      input[type='radio'] {
         align-self: center;
       }
 
@@ -135,37 +136,38 @@ html {
 
     // icon images
     &.icon-info {
-      background-image: url("chrome://global/skin/icons/info.svg");
+      background-image: url('chrome://global/skin/icons/info.svg');
     }
 
     &.icon-warning {
-      background-image: url("chrome://global/skin/icons/warning.svg");
+      background-image: url('chrome://global/skin/icons/warning.svg');
     }
 
     &.icon-dismiss {
-      background-image: url("chrome://global/skin/icons/close.svg");
+      background-image: url('chrome://global/skin/icons/close.svg');
     }
 
     &.icon-undo {
-      background-image: url("chrome://global/skin/icons/undo.svg");
+      background-image: url('chrome://global/skin/icons/undo.svg');
     }
 
     &.icon-reset {
-      background-image: url("chrome://global/skin/icons/arrow-counterclockwise-16.svg");
+      background-image: url('chrome://global/skin/icons/arrow-counterclockwise-16.svg');
     }
 
     &.icon-arrowhead-down {
-      background-image: url("chrome://global/skin/icons/arrow-down-12.svg");
+      background-image: url('chrome://global/skin/icons/arrow-down-12.svg');
     }
 
     &.icon-arrowhead-forward {
-      background-image: url("chrome://global/skin/icons/arrow-right-12.svg");
+      background-image: url('chrome://global/skin/icons/arrow-right-12.svg');
 
       &:dir(rtl) {
-        background-image: url("chrome://global/skin/icons/arrow-left-12.svg");
+        background-image: url('chrome://global/skin/icons/arrow-left-12.svg');
       }
     }
   }
+
 
   h2 {
     margin-block: var(--space-xlarge) var(--space-small);
@@ -235,8 +237,8 @@ html {
     }
 
     input {
-      &[type="checkbox"],
-      &[type="radio"] {
+      &[type='checkbox'],
+      &[type='radio'] {
         margin: 0;
       }
     }
@@ -566,7 +568,7 @@ html {
     font-family: $monospace;
   }
 
-  input[type="text"].monospace {
+  input[type='text'].monospace {
     min-height: revert;
   }
 

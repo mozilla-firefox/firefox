@@ -27,7 +27,6 @@ file-perm:
         - .png
         - .rs
         - .rst
-        - .scss
         - .svg
         - .toml
         - .ts

@@ -7,6 +7,7 @@
     display: flex;
     justify-content: center;
   }
+
 }
 
 .logo-and-wordmark {
@@ -75,12 +76,12 @@
     display: inline-block;
     height: $logo-size;
     width: $logo-size;
-    background: image-set(url("chrome://branding/content/about-logo.png"), url("chrome://branding/content/about-logo@2x.png") 2x) no-repeat center;
+    background: image-set(url('chrome://branding/content/about-logo.png'), url('chrome://branding/content/about-logo@2x.png') 2x) no-repeat center;
     background-size: $logo-size;
   }
 
   .wordmark {
-    background: url("chrome://branding/content/firefox-wordmark.svg") no-repeat center center;
+    background: url('chrome://branding/content/firefox-wordmark.svg') no-repeat center center;
     background-size: $wordmark-size;
     -moz-context-properties: fill;
     display: inline-block;

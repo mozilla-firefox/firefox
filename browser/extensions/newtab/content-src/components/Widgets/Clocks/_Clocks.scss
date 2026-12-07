@@ -247,7 +247,7 @@
 
   .clocks-edit-item:hover,
   .clocks-edit-item:focus-within {
-    background-color: var(--button-background-color-menu-hover, #e7e1f8);
+    background-color: var(--button-background-color-menu-hover, #E7E1F8);
   }
 
   .clocks-edit-item:focus-visible {
@@ -321,7 +321,7 @@
   }
 
   .clocks-search-result {
-    @include widget-search-result(".clocks-search-result-city", ".clocks-search-result-timezone");
+    @include widget-search-result('.clocks-search-result-city', '.clocks-search-result-timezone');
   }
 
   .clocks-list {
@@ -503,22 +503,22 @@
     /* stylelint-enable stylelint-plugin-mozilla/no-base-design-tokens, stylelint-plugin-mozilla/use-design-tokens */
   }
 
-  &.large-widget[data-clock-count="1"] .clocks-meta,
-  &.large-widget[data-clock-count="2"] .clocks-meta {
+  &.large-widget[data-clock-count='1'] .clocks-meta,
+  &.large-widget[data-clock-count='2'] .clocks-meta {
     flex-direction: column;
     align-items: flex-start;
     gap: var(--space-small);
   }
 
-  &.large-widget[data-clock-count="1"] .clocks-label-chip,
-  &.large-widget[data-clock-count="2"] .clocks-label-chip {
+  &.large-widget[data-clock-count='1'] .clocks-label-chip,
+  &.large-widget[data-clock-count='2'] .clocks-label-chip {
     padding-block: var(--space-small);
     padding-inline: var(--space-large);
   }
 
   // No --space-* token for 6px.
-  &.large-widget[data-clock-count="3"] .clocks-label-chip,
-  &.large-widget[data-clock-count="4"] .clocks-label-chip {
+  &.large-widget[data-clock-count='3'] .clocks-label-chip,
+  &.large-widget[data-clock-count='4'] .clocks-label-chip {
     // stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens, declaration-property-value-disallowed-list
     padding-block: 0.375rem;
     justify-self: start;
@@ -528,16 +528,16 @@
   // city names (e.g. "Los Angeles"); longer names ellipsize. Chip column
   // (1fr) has a min size so an 11-char capitalized nickname fits without
   // truncation.
-  &.large-widget[data-clock-count="3"] .clocks-meta,
-  &.large-widget[data-clock-count="4"] .clocks-meta {
+  &.large-widget[data-clock-count='3'] .clocks-meta,
+  &.large-widget[data-clock-count='4'] .clocks-meta {
     display: grid;
     grid-template-columns: 9ch minmax(9ch, 1fr);
   }
 
   // No clock has a nickname: drop the chip column so the city can use the
   // full row width instead of being capped at 9ch.
-  &.large-widget.has-no-labels[data-clock-count="3"] .clocks-meta,
-  &.large-widget.has-no-labels[data-clock-count="4"] .clocks-meta {
+  &.large-widget.has-no-labels[data-clock-count='3'] .clocks-meta,
+  &.large-widget.has-no-labels[data-clock-count='4'] .clocks-meta {
     grid-template-columns: 1fr;
   }
 
@@ -636,17 +636,17 @@
       font-size: var(--font-size-root);
     }
 
-    &[data-clock-count="3"] .clocks-timezone,
-    &[data-clock-count="4"] .clocks-timezone {
+    &[data-clock-count='3'] .clocks-timezone,
+    &[data-clock-count='4'] .clocks-timezone {
       display: none;
     }
 
-    &[data-clock-count="3"] .clocks-row {
+    &[data-clock-count='3'] .clocks-row {
       flex: 0 0 auto;
       padding-block: var(--space-xsmall);
     }
 
-    &[data-clock-count="4"] {
+    &[data-clock-count='4'] {
       .clocks-list {
         // No --space-* token for 6px.
         // stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens, declaration-property-value-disallowed-list
@@ -701,7 +701,7 @@
     }
 
     .clocks-row + .clocks-row::before {
-      content: "";
+      content: '';
       position: absolute;
       // Centre the 1px divider in the 8px list gap.
       inset-inline-start: calc(-1 * var(--space-xsmall));
@@ -719,13 +719,13 @@
       align-self: flex-start;
     }
 
-    &[data-clock-count="3"] .clocks-time {
+    &[data-clock-count='3'] .clocks-time {
       font-size: calc(var(--font-size-heading-large) - 3px);
     }
 
     // 3-clock: on hover the actions rejoin the flow to take the hidden time's
     // bottom-start slot; the resting overlay matches that corner.
-    &[data-clock-count="3"] {
+    &[data-clock-count='3'] {
       .clocks-row-actions {
         inset-inline-start: var(--space-small);
         inset-inline-end: auto;
@@ -737,14 +737,14 @@
       }
     }
 
-    &[data-clock-count="4"] .clocks-time {
+    &[data-clock-count='4'] .clocks-time {
       align-self: center;
       // stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens
       font-size: var(--font-size-heading-small);
       text-align: center;
     }
 
-    &[data-clock-count="4"] {
+    &[data-clock-count='4'] {
       .clocks-list {
         gap: var(--space-xsmall);
       }
@@ -833,7 +833,7 @@
     }
 
     .clocks-row + .clocks-row::before {
-      content: "";
+      content: '';
       position: absolute;
       // inset-block-start is set per clock-count below to centre in gap.
       inset-inline: var(--space-small);
@@ -850,7 +850,7 @@
     }
 
     // 2-clock: 16px row gap; 3+: 8px. Divider offsets below centre in each.
-    &[data-clock-count="2"] {
+    &[data-clock-count='2'] {
       .clocks-list {
         gap: var(--space-medium);
       }
@@ -860,8 +860,8 @@
       }
     }
 
-    &[data-clock-count="3"],
-    &[data-clock-count="4"] {
+    &[data-clock-count='3'],
+    &[data-clock-count='4'] {
       .clocks-list {
         gap: var(--space-small);
         padding-block-start: var(--space-large);

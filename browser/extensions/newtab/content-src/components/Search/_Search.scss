@@ -4,7 +4,7 @@ $search-icon-size: 24px;
 $search-icon-padding: 16px;
 $search-icon-width: 2 * $search-icon-padding + $search-icon-size - 4px; // 52px
 $search-button-width: var(--size-item-xlarge);
-$glyph-forward: url("chrome://browser/skin/forward.svg");
+$glyph-forward: url('chrome://browser/skin/forward.svg');
 
 .search-wrapper {
   // Compact layout defaults formerly under .thumbs-ui-compact
@@ -144,6 +144,7 @@ $glyph-forward: url("chrome://browser/skin/forward.svg");
         inset-inline-start: var(--space-xxlarge);
       }
     }
+
   }
 
   .search-inner-wrapper {
@@ -266,7 +267,7 @@ $glyph-forward: url("chrome://browser/skin/forward.svg");
   // backdrop would then track the wrapper's off-center position in narrow
   // viewports instead of spanning the full viewport width.
   .nova-outer-wrapper.stuck-search::before {
-    content: "";
+    content: '';
     position: fixed;
     inset-block-start: 0;
     inset-inline: 0;
@@ -298,7 +299,7 @@ $glyph-forward: url("chrome://browser/skin/forward.svg");
   }
 
   &::after {
-    content: "";
+    content: '';
     position: absolute;
     position-anchor: --newtab-search-anchor;
     inset-block-start: calc(anchor(start) - var(--search-card-overhang-block-start));

@@ -2,7 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-@import "weather-icons";
+@import 'weather-icons';
 
 .nova-enabled .weather-widget {
   @include widget-base-style;
@@ -51,13 +51,13 @@
       display: none;
       color: var(--text-color);
       padding-inline-end: var(--space-xlarge);
-      background: url("chrome://global/skin/icons/arrow-right.svg") no-repeat right center;
+      background: url('chrome://global/skin/icons/arrow-right.svg') no-repeat right center;
       -moz-context-properties: fill;
       fill: currentColor;
       font-size: var(--newtab-font-size-xsmall);
 
       &:dir(rtl) {
-        background-image: url("chrome://global/skin/icons/arrow-left.svg");
+        background-image: url('chrome://global/skin/icons/arrow-left.svg');
         background-position: left center;
       }
     }
@@ -146,11 +146,11 @@
       }
 
       .arrow-icon.arrow-up {
-        background-image: url("chrome://global/skin/icons/shaft-arrow-up.svg");
+        background-image: url('chrome://global/skin/icons/shaft-arrow-up.svg');
       }
 
       .arrow-icon.arrow-down {
-        background-image: url("chrome://global/skin/icons/shaft-arrow-down.svg");
+        background-image: url('chrome://global/skin/icons/shaft-arrow-down.svg');
       }
     }
   }
@@ -164,7 +164,7 @@
 
   .weather-conditions-view .weather-icon-column,
   .weather-opt-in-container .weather-icon-column,
-  &.small-widget .forecast-row-items > li:first-of-type {
+  &.small-widget .forecast-row-items>li:first-of-type {
     &:has(.iconId1, .iconId2, .iconId3, .iconId4, .iconId5, .iconId6, .iconId33) {
       background-color: var(--weather-sunny-background-color);
     }
@@ -298,7 +298,7 @@
       color: var(--text-color-deemphasized);
     }
 
-    .forecast-row-items li:nth-child(n + 3) {
+    .forecast-row-items li:nth-child(n+3) {
       display: none;
     }
   }
@@ -404,6 +404,7 @@
       display: flex;
       align-items: center;
       gap: var(--space-medium);
+
     }
 
     .weather-opt-in-container-title {
@@ -462,7 +463,7 @@
       // Float a spacer into the top-inline-end corner so the heading wraps
       // around the context menu button, then reclaims full width below it.
       .weather-opt-in-container-title::before {
-        content: "";
+        content: '';
         float: inline-end;
         width: calc(var(--space-xlarge) + var(--space-large));
         height: var(--space-medium);
@@ -496,6 +497,7 @@
       .weather-opt-in-container-buttons {
         gap: var(--space-medium);
       }
+
     }
 
     &.large-widget {
@@ -524,6 +526,7 @@
         gap: var(--space-medium);
       }
     }
+
   }
 
   // Search Active
@@ -541,10 +544,7 @@
     }
 
     // Hide other UI when search is active
-    .weather-anchor,
-    .weather-container,
-    .forecast-footer,
-    .widget-title-bar {
+    .weather-anchor, .weather-container, .forecast-footer, .widget-title-bar {
       display: none;
     }
 
