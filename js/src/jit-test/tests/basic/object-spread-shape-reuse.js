@@ -1,3 +1,5 @@
+// |jit-test| --fast-warmup; --no-threads
+
 // Object spread reuses |from|'s Shape or PropMap when the target is empty and
 // every property is a plain enumerable data property.
 
@@ -164,6 +166,20 @@ for (var i = 0; i < 20; i++) {
   assertEq(keys(crossCopy), "a,b,c");
   assertEq(crossCopy.c, 3);
   assertEq(Object.getPrototypeOf(crossCopy), Object.prototype);
+}
+
+// Setting that source's prototype to this realm's Object.prototype makes it pass
+// the prototype check, but its BaseShape still carries the other realm, so its
+// shape must not be reused: the copy belongs to this realm. Bug 2066388.
+var reprotoSrc = otherRealm.eval("({a: 1, b: 2})");
+Object.setPrototypeOf(reprotoSrc, Object.prototype);
+function cloneCrossRealm(o) { return {...o}; }
+for (var i = 0; i < 100; i++) {
+  var reprotoCopy = cloneCrossRealm(reprotoSrc);
+  assertEq(objectGlobal(reprotoCopy), this);
+  assertEq(keys(reprotoCopy), "a,b");
+  assertEq(reprotoCopy.b, 2);
+  assertEq(Object.getPrototypeOf(reprotoCopy), Object.prototype);
 }
 
 // Non-plain native sources take the other precondition branch. Arrays and typed
@@ -335,3 +351,22 @@ for (var i = 0; i < 100; i++) {
   assertEq(interestingCopy[Symbol.iterator], 2);
   assertEq(Reflect.ownKeys(interestingCopy).length, 3);
 }
+
+// Dense elements are object state, not shape state: two objects can share a
+// Shape and differ in whether they have any. A shape-keyed cache or a bare
+// GuardShape must therefore not be trusted on its own, or the elements are
+// silently dropped. Bug 2066388.
+function cloneIt(o) { return {...o}; }
+var elementless = {p: 1, q: 2};
+for (var i = 0; i < 100; i++) {
+  cloneIt(elementless);
+}
+var withElements = {p: 3, q: 4};
+withElements[0] = "d0";
+withElements[1] = "d1";
+assertEq(shapeOf(elementless), shapeOf(withElements));
+var denseCopy = cloneIt(withElements);
+assertEq(keys(denseCopy), "0,1,p,q");
+assertEq(denseCopy[0], "d0");
+assertEq(denseCopy[1], "d1");
+assertEq(denseCopy.p, 3);

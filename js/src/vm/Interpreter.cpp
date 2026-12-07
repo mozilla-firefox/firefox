@@ -5243,7 +5243,34 @@ JSObject* js::NewObjectOperation(JSContext* cx, HandleScript script,
 }
 
 JSObject* js::CloneObjectOperation(JSContext* cx, HandleValue val) {
-  Rooted<PlainObject*> obj(cx, NewPlainObject(cx));
+  // Fast path: reuse |from|'s shape.
+  if (val.isObject() && val.toObject().is<PlainObject>()) {
+    Rooted<PlainObject*> from(cx, &val.toObject().as<PlainObject>());
+    if (ObjectAllowsCloneByReuse(
+            from, GlobalObject::getEmptyPlainObjectShape(cx)->base())) {
+      Rooted<SharedShape*> shape(cx, from->sharedShape());
+      Rooted<PlainObject*> clone(cx, PlainObject::createWithShape(cx, shape));
+      if (!clone) {
+        return nullptr;
+      }
+      MOZ_ASSERT(clone->slotSpan() == from->slotSpan());
+      for (uint32_t i = 0, len = from->slotSpan(); i < len; i++) {
+        clone->initSlot(i, from->getSlot(i));
+      }
+      return clone;
+    }
+  }
+
+  if (val.isNullOrUndefined()) {
+    return NewPlainObject(cx);
+  }
+
+  NewObjectOptions options;
+  if (val.isObject() && val.toObject().is<NativeObject>()) {
+    options.allocKind =
+        gc::GetGCObjectKind(val.toObject().as<NativeObject>().slotSpan());
+  }
+  Rooted<PlainObject*> obj(cx, NewPlainObject(cx, options));
   if (!obj) {
     return nullptr;
   }
