@@ -1867,13 +1867,16 @@ void GenTextures(int n, GLuint* result) {
   }
 }
 
-void DeleteTexture(GLuint n) {
-  if (n && ctx->textures.erase(n)) {
+// Deletes a texture of context c, which need not be the current context.
+void DeleteTextureInContext(Context* c, GLuint n) {
+  if (c && n && c->textures.erase(n)) {
     for (size_t i = 0; i < MAX_TEXTURE_UNITS; i++) {
-      ctx->texture_units[i].unlink(n);
+      c->texture_units[i].unlink(n);
     }
   }
 }
+
+void DeleteTexture(GLuint n) { DeleteTextureInContext(ctx, n); }
 
 void GenRenderbuffers(int n, GLuint* result) {
   for (int i = 0; i < n; i++) {

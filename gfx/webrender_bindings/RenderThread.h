@@ -222,6 +222,12 @@ class RenderThread final {
   RenderTextureHost* GetRenderTexture(
       const wr::ExternalImageId& aExternalImageId);
 
+  /// Can only be called from the render thread. Like GetRenderTexture, but
+  /// also finds hosts unregistered since they were locked, so that their
+  /// unlock is not lost.
+  RenderTextureHost* GetRenderTextureForUnlock(
+      const wr::ExternalImageId& aExternalImageId);
+
   /// Can be called from any thread.
   bool IsDestroyed(wr::WindowId aWindowId);
   /// Can be called from any thread.
@@ -473,7 +479,8 @@ class RenderThread final {
   // a deferred callback and remove them right away without waiting for the
   // callback. On device reset we have to remove all GL related resources right
   // away.
-  std::list<RefPtr<RenderTextureHost>> mRenderTexturesDeferred;
+  std::list<std::pair<wr::ExternalImageId, RefPtr<RenderTextureHost>>>
+      mRenderTexturesDeferred;
 
   RefPtr<nsIRunnable> mRenderTextureOpsRunnable;
 
