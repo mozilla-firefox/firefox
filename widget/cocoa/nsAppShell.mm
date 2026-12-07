@@ -22,6 +22,7 @@
 #include "mozilla/Hal.h"
 #include "mozilla/ProfilerLabels.h"
 #include "mozilla/ProfilerThreadSleep.h"
+#include "mozilla/ipc/UtilityProcessChild.h"
 #include "mozilla/widget/ScreenManager.h"
 #include "nsAppShell.h"
 #include "nsCOMPtr.h"
@@ -461,6 +462,19 @@ void nsAppShell::OnRunLoopActivityChanged(CFRunLoopActivity aActivity) {
   }
 }
 
+#if !defined(MOZ_NO_SMART_CARDS)
+// Third-party PKCS#11 modules run unsandboxed in their utility process and
+// may show their own Cocoa UI, such as a PIN dialog.
+static bool UtilityProcessNeedsNSApplication() {
+  RefPtr<mozilla::ipc::UtilityProcessChild> upc =
+      mozilla::ipc::UtilityProcessChild::Get();
+  MOZ_ASSERT(upc);
+  return upc->mSandbox == mozilla::ipc::SandboxingKind::PKCS11_MODULE;
+}
+#else
+static bool UtilityProcessNeedsNSApplication() { return false; }
+#endif
+
 // Init
 //
 // Loads the nib (see bug 316076c21) and sets up the CFRunLoopSource used to
@@ -491,7 +505,9 @@ nsresult nsAppShell::Init() {
   // related initialization that is not needed for these process types.
   bool isNSApplicationProcessType =
       (XRE_GetProcessType() != GeckoProcessType_Content) &&
-      (XRE_GetProcessType() != GeckoProcessType_RDD);
+      (XRE_GetProcessType() != GeckoProcessType_RDD) &&
+      (XRE_GetProcessType() != GeckoProcessType_Utility ||
+       UtilityProcessNeedsNSApplication());
 
   if (isNSApplicationProcessType) {
     // This call initializes NSApplication unless:
