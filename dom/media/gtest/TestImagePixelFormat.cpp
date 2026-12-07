@@ -26,6 +26,29 @@ using Alpha = YUVBufferGenerator::Alpha;
 
 static const IntSize kSize(4, 4);
 
+namespace {
+
+// A PlanarYCbCrImage holding its data as given, sample skips included, which
+// CopyData removes and AdoptData does not accept.
+class RawPlanarYCbCrImage final : public PlanarYCbCrImage {
+ public:
+  RawPlanarYCbCrImage(const Data& aData, uint32_t aBufferSize) {
+    mData = aData;
+    mSize = aData.mPictureRect.Size();
+    mOrigin = aData.mPictureRect.TopLeft();
+    mBufferSize = aBufferSize;
+  }
+
+  nsresult CopyData(const Data& aData) override {
+    return NS_ERROR_NOT_IMPLEMENTED;
+  }
+  size_t SizeOfExcludingThis(MallocSizeOf aMallocSizeOf) const override {
+    return 0;
+  }
+};
+
+}  // namespace
+
 static RefPtr<SourceSurfaceImage> MakeSurfaceImage(SurfaceFormat aFormat) {
   auto surface = MakeRefPtr<SourceSurfaceAlignedRawData>();
   if (!surface->Init(kSize, aFormat, /* aClearMem */ true, 0, 0)) {
@@ -64,7 +87,8 @@ TEST(TestImagePixelFormat, GeneratedImagesRoundTrip)
   }
 }
 
-// Layouts no member names; CopyData zeroes skips, so the Y skip is adopted.
+// Layouts no member names. CopyData zeroes skips and AdoptData does not accept
+// them, so the image with a Y skip holds its data as given.
 TEST(TestImagePixelFormat, UnnamedPlanarLayouts)
 {
   YUVBufferGenerator generator;
@@ -93,8 +117,7 @@ TEST(TestImagePixelFormat, UnnamedPlanarLayouts)
   data.mCrChannel = data.mCbChannel + chroma.width * chroma.height;
   data.mCbCrStride = chroma.width;
   data.mChromaSubsampling = ChromaSubsampling::HALF_WIDTH_AND_HEIGHT;
-  auto skipping = MakeRefPtr<RecyclingPlanarYCbCrImage>(new BufferRecycleBin());
-  ASSERT_EQ(skipping->AdoptData(data), NS_OK);
+  auto skipping = MakeRefPtr<RawPlanarYCbCrImage>(data, buffer.Length());
   EXPECT_EQ(ImageToPixelFormat(skipping), Nothing());
 }
 

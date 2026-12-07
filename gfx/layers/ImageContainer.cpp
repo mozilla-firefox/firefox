@@ -1079,6 +1079,10 @@ Maybe<IntSize> PlanarYCbCrImage::GetAddressableSize() const {
 }
 
 nsresult PlanarYCbCrImage::AdoptData(const Data& aData) {
+  MOZ_ASSERT(!aData.mYSkip && !aData.mCbSkip && !aData.mCrSkip,
+             "A PlanarYCbCrImage holds each plane as rows of consecutive "
+             "samples; copy interleaved data in with CopyData, or use an "
+             "NVImage");
   if (aData.GetPlaneSizes().isNothing()) {
     return NS_ERROR_INVALID_ARG;
   }

@@ -27,6 +27,9 @@ class ImageBuffer : public webrtc::VideoFrameBuffer {
       return nullptr;
     }
     const layers::PlanarYCbCrData* data = image->GetData();
+    MOZ_ASSERT(!data->mYSkip && !data->mCbSkip && !data->mCrSkip,
+               "An I420 buffer holds each plane as rows of consecutive "
+               "samples");
     webrtc::scoped_refptr<webrtc::I420BufferInterface> buf =
         webrtc::WrapI420Buffer(
             data->mPictureRect.width, data->mPictureRect.height,

@@ -39,6 +39,8 @@ IMFYCbCrImage::~IMFYCbCrImage() {
 bool IMFYCbCrImage::CopyDataToTexture(const Data& aData, ID3D11Device* aDevice,
                                       DXGIYCbCrTextureData* aTextureData) {
   MOZ_ASSERT(aTextureData);
+  MOZ_ASSERT(!aData.mYSkip && !aData.mCbSkip && !aData.mCrSkip,
+             "Each plane is uploaded as rows of consecutive samples");
 
   const auto sizes = aData.GetPlaneSizes();
   if (!sizes) {
