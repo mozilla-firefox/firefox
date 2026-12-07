@@ -565,7 +565,9 @@ MOZ_ALWAYS_INLINE bool NativeObject::setShapeAndAddNewSlots(
     uint32_t oldCapacity = numDynamicSlots();
     uint32_t newCapacity =
         calculateDynamicSlots(numFixed, newSpan, newShape->getObjectClass());
+#ifndef JS_GC_CONCURRENT_MARKING
     MOZ_ASSERT(oldCapacity <= newCapacity);
+#endif
 
     if (oldCapacity < newCapacity) {
       if (MOZ_UNLIKELY(!growSlots(cx, oldCapacity, newCapacity))) {

@@ -2453,7 +2453,6 @@ static bool TryAddOrSetNativeObjectProperty(JSContext* cx,
 
   *optimized = true;
   uint32_t resultSlot = 0;
-  size_t numDynamic = obj->numDynamicSlots();
   bool res = AddDataPropertyToNativeObjectNoHooks(cx, obj, keyRoot, value,
                                                   &resultSlot);
 
@@ -2463,9 +2462,12 @@ static bool TryAddOrSetNativeObjectProperty(JSContext* cx,
         !Watchtower::watchesPropertyAdd(obj)) {
       TaggedSlotOffset offset = obj->getTaggedSlotOffset(resultSlot);
       uint32_t newCapacity = 0;
-      if (!(resultSlot < obj->numFixedSlots() ||
-            (resultSlot - obj->numFixedSlots()) < numDynamic)) {
-        newCapacity = obj->numDynamicSlots();
+      uint32_t numOldSlots =
+          NativeObject::calculateDynamicSlots(&receiverShapeRoot->asShared());
+      uint32_t numNewSlots =
+          NativeObject::calculateDynamicSlots(obj->sharedShape());
+      if (numNewSlots > numOldSlots) {
+        newCapacity = numNewSlots;
       }
       cache.set(receiverShapeRoot, obj->shape(), keyRoot, offset, newCapacity,
                 shouldPreserveWrapper);

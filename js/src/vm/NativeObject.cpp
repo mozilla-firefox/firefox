@@ -444,7 +444,17 @@ bool NativeObject::growSlotsPure(JSContext* cx, NativeObject* obj,
   // IC code calls this directly.
   AutoUnsafeCallWithABI unsafe;
 
-  if (!obj->growSlots(cx, obj->numDynamicSlots(), newCapacity)) {
+  uint32_t oldCapacity = obj->numDynamicSlots();
+
+#ifdef JS_GC_CONCURRENT_MARKING
+  if (oldCapacity >= newCapacity) {
+    // The object may already have the required capacity if we skipped shrinking
+    // slots during concurrent marking.
+    return true;
+  }
+#endif
+
+  if (!obj->growSlots(cx, oldCapacity, newCapacity)) {
     cx->recoverFromOutOfMemory();
     return false;
   }

@@ -5747,7 +5747,7 @@ AttachDecision SetPropIRGenerator::tryAttachAddSlotStub(
   } else {
     size_t offset = holder->dynamicSlotIndex(propInfo.slot()) * sizeof(Value);
     uint32_t numOldSlots = NativeObject::calculateDynamicSlots(oldSharedShape);
-    uint32_t numNewSlots = holder->numDynamicSlots();
+    uint32_t numNewSlots = NativeObject::calculateDynamicSlots(newShape);
     if (numOldSlots == numNewSlots) {
       writer.addAndStoreDynamicSlot(objId, offset, rhsValId, newShape,
                                     preserveWrapper);

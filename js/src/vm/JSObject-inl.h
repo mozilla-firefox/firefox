@@ -32,7 +32,11 @@ static inline gc::AllocKind NewObjectGCKind() { return gc::AllocKind::OBJECT4; }
 
 MOZ_ALWAYS_INLINE uint32_t js::NativeObject::numDynamicSlots() const {
   uint32_t slots = getSlotsHeader()->capacity();
+#ifdef JS_GC_CONCURRENT_MARKING
+  MOZ_ASSERT(slots >= calculateDynamicSlots());
+#else
   MOZ_ASSERT(slots == calculateDynamicSlots());
+#endif
   MOZ_ASSERT_IF(hasDynamicSlots() && !hasUniqueId(), slots != 0);
 
   return slots;
