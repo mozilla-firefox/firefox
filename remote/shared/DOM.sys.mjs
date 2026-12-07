@@ -939,10 +939,6 @@ dom.isObscured = function (el) {
  * rects at the start/end of their getClientRects() list. Using such a rect
  * to compute a click point or check visibility leads to incorrect results.
  *
- * Note: this diverges from the Webdriver spec. Indeed the Webdriver spec
- * mentions using the first rect in the list.
- * See https://github.com/w3c/webdriver/issues/1961
- *
  * @param {DOMRectList} rects
  *     List of rects to search through.
  *
