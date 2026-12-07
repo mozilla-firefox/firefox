@@ -542,17 +542,17 @@ def write_interface(iface, fd):
             record_name(methodNativeName(m))
 
     def write_const_decls(g):
-        fd.write("  enum {\n")
-        enums = []
         for c in g:
             printComments(fd, c.doccomments, "  ")
+            nativetype = c.realtype.nativeType("in").strip()
             basetype = c.basetype
             value = c.getValue()
             signed = (not basetype.signed) and "U" or ""
             binding_annotation = constBindingAnnotation(iface, c)
-            enums.append(f"    {c.name} {binding_annotation} = {value}{signed}")
-        fd.write(",\n".join(enums))
-        fd.write("\n  };\n\n")
+            fd.write(
+                f"  static constexpr {nativetype} {c.name} {binding_annotation} = {value}{signed};\n"
+            )
+        fd.write("\n")
 
     def write_cenum_decl(b):
         fd.write(
