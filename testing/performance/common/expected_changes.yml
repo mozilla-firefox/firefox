@@ -12,7 +12,8 @@
 #   # Optional fnmatch pattern of the Treeherder machine platform. Without it,
 #   # all the platforms match.
 #   platform: "windows11-*"
-#   # Optional extra options of the suite, which must all match, in any order.
+#   # Optional extra options, which must equal the extra options of the suite,
+#   # in any order.
 #   # Without it, the suite matches whatever its extra options are.
 #   extra_options: ["fission", "webrender"]
 #   # Optional fnmatch pattern of the application. Without it, all the

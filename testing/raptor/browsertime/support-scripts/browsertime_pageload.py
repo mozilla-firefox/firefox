@@ -114,7 +114,7 @@ class PageloadSupport(BasePythonSupport):
             (bt, raptor)
             for bt, raptor in conversion
             if (self.measure is None or bt in self.measure)
-            # chrome and safari we just measure fcp and loadtime; skip fnbpaint and dcf
+            # chrome and safari don't report fnbpaint and dcf; skip them
             and not (non_firefox and bt in ("fnbpaint", "dcf"))
             and not (self.skip_fcp and bt == "fcp")
         ]

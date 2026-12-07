@@ -12,7 +12,7 @@ const {
   SIMPLE_URL,
 } = require("damp-test/tests/head");
 
-// This simple test is only called once using the flag coldRun
+// This simple test only runs on the first DAMP run (`cold: true` in damp-tests.js)
 module.exports = async function () {
   await testSetup(SIMPLE_URL);
   await openToolboxAndLog("cold.inspector", "inspector");

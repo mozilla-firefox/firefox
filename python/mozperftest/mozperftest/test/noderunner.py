@@ -23,7 +23,7 @@ class NodeRunner(Layer):
         self.node_path = os.path.abspath(find_node_executable()[0])
 
     def setup(self):
-        """Install the Node.js package."""
+        """Verify that Node.js is installed."""
         self.verify_node_install()
 
     def node(self, args, line_handler=None):

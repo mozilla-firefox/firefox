@@ -215,11 +215,9 @@ def add_test_url_params(url, extra_params):
 
 
 def write_test_settings_json(args, test_details, oskey):
-    # write test settings json file with test details that the control
-    # server will provide for the web ext
+    # write the legacy test settings json file (no longer read by the harness)
     test_url = transform_platform(test_details["test_url"], oskey)
-    # this is needed for raptor browsertime to pick up the replaced
-    # {platform} argument for motionmark tests
+    # store the test_url with any {platform} argument replaced
     test_details["test_url"] = test_url
 
     test_settings = {
@@ -290,7 +288,7 @@ def write_test_settings_json(args, test_details, oskey):
             "screen_capture"
         )
 
-    # if Gecko profiling is enabled, write profiling settings for webext
+    # if Gecko profiling is enabled, write profiling settings
     if test_details.get("gecko_profile", False):
         threads = ["GeckoMain", "Compositor", "Renderer"]
 
@@ -520,6 +518,7 @@ def get_raptor_test_list(args, oskey):
 
         # if --page-cycles was provided on the command line, use that instead of TOML
         # if just provided in the TOML use that but cap at 3 if gecko-profiling is enabled
+        # (2 in debug mode)
         if args.page_cycles is not None:
             next_test["page_cycles"] = args.page_cycles
             LOG.info(
@@ -558,8 +557,7 @@ def get_raptor_test_list(args, oskey):
 
         # check command line to see if we set cold page load from command line
         if args.cold or next_test.get("cold"):
-            # for raptor-webext jobs cold page-load is determined by the 'cold' key
-            # in test manifest TOML
+            # cold page-load is also enabled by the 'cold' key in the test manifest TOML
             _running_cold = True
         else:
             # if it's a warm load test ignore browser_cycles if set
@@ -600,8 +598,7 @@ def get_raptor_test_list(args, oskey):
             # when using live sites we want to turn off playback
             LOG.info("using live sites so turning playback off!")
             next_test["playback"] = None
-            # Only for raptor-youtube-playback tests until they are removed
-            # in favor of the browsertime variant
+            # Only for the legacy raptor-youtube-playback tests, which no longer exist
             if "raptor-youtube-playback" in next_test["name"]:
                 next_test["name"] = next_test["name"] + "-live"
             # allow a slightly higher page timeout due to remote page loads
@@ -618,10 +615,9 @@ def get_raptor_test_list(args, oskey):
                 "--browsertime"
             )
 
-        # browsertime doesn't use the 'measure' test toml setting; however just for the sake
-        # of supporting both webext and browsertime, just provide a dummy 'measure' setting
-        # here to prevent having to check in multiple places; it has no effect on what
-        # browsertime actually measures; remove this when eventually we remove webext support
+        # browsertime doesn't use the 'measure' test toml setting; however validate_test_toml
+        # requires it for pageload tests (and checks alert_on against it), so provide a default
+        # 'measure' setting here; it has no effect on what browsertime actually measures
         if (
             args.browsertime
             and next_test.get("measure") is None
@@ -662,7 +658,7 @@ def get_raptor_test_list(args, oskey):
             next_test["support_class"] = support_class()
             next_test["support_class"].setup_test(next_test, args)
 
-    # write out .json test setting files for the control server to read and send to web ext
+    # validate the tests and write out the legacy .json test setting files
     if len(tests_to_run) != 0:
         for test in tests_to_run:
             if validate_test_toml(test):

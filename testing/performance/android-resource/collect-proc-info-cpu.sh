@@ -15,12 +15,9 @@ done
 
 get_cpu_info(){
     # name: process name
-    # res: rss
-    # shr: shared memory
-    # swap: swap I/O
     # cpu: processor being used
     # c: total %CPU used since start
-    # time: CPU time consumed
+    # time+: CPU time consumed
     # %cpu: percentage of CPU time used
     adb shell ps -p "$1" -o name=,cpu=,c=,time+=,%cpu= >> "$2"
 }

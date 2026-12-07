@@ -185,8 +185,8 @@ def main(args=sys.argv[1:]):
         LOG.critical(XtremeRegressionError(raptor.results_handler.xtreme_regressions))
         os.sys.exit(1)
 
-    # when running raptor locally with gecko profiling on, use the view-gecko-profile
-    # tool to automatically load the latest gecko profile in profiler.firefox.com
+    # when running raptor locally with profiling on, use the view-gecko-profile
+    # tool to automatically load the latest profile in profiler.firefox.com
     profiling = any([
         args.gecko_profile,
         args.simpleperf,

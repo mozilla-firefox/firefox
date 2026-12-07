@@ -54,7 +54,7 @@ class BrowsertimeRunner(NodeRunner):
         "binary": {
             "type": str,
             "default": None,
-            "help": "Path to the desktop browser, or Android app name.",
+            "help": "Path to the desktop browser.",
         },
         "clobber": {
             "action": "store_true",
@@ -197,9 +197,9 @@ class BrowsertimeRunner(NodeRunner):
                 install_package(self.virtualenv_manager, dep, ignore_failure=True)
 
         # check if the browsertime package has been deployed correctly
-        # for this we just check for the browsertime directory presence
-        # we also make sure the visual metrics module is there *if*
-        # we need it
+        # for this we check that browsertime.js and the visual metrics
+        # module are present, and that the installed version matches
+        # package.json
         if not self._should_install() and not self.get_arg("clobber"):
             return
 

@@ -100,7 +100,8 @@ def create_parser(mach_interface=False):
         "--firstPaint",
         action="store_true",
         dest="firstpaint",
-        help="Also report the first paint value in supported tests",
+        help="Legacy: report the first paint value; needs a test with a"
+        " testeventmap, and no current test has one",
     )
     add_arg(
         "--useHero",
@@ -112,7 +113,8 @@ def create_parser(mach_interface=False):
         "--userReady",
         action="store_true",
         dest="userready",
-        help="Also report the user ready value in supported tests",
+        help="Legacy: report the user ready value; needs a test with a"
+        " testeventmap, and no current test has one",
     )
     add_arg(
         "--spsProfile",
@@ -132,8 +134,8 @@ def create_parser(mach_interface=False):
         "--spsProfileEntries",
         dest="gecko_profile_entries",
         type=int,
-        help="(Deprecated - Use --gecko-profile-entries instead.) How "
-        "many samples to take with the profiler",
+        help="(Deprecated - Use --gecko-profile-entries instead.) Size "
+        "of the profiler buffer, in entries",
     )
     add_arg(
         "--gecko-profile",
@@ -156,7 +158,7 @@ def create_parser(mach_interface=False):
         "--gecko-profile-entries",
         dest="gecko_profile_entries",
         type=int,
-        help="How many samples to take with the profiler",
+        help="Size of the profiler buffer, in entries",
     )
     add_arg(
         "--gecko-profile-features",

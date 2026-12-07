@@ -39,7 +39,7 @@ module.exports = {
   test,
   owner: "Performance Team",
   name: "perfstats",
-  description: "Collect perfstats for the given site",
+  description: "Collect perfstats for a fixed list of sites, cold then warm",
   longDescription: `
   This test launches browsertime with the perfStats option (will collect low-overhead timings, see Bug 1553254).
   The test currently runs a short user journey. A selection of popular sites are visited, first as cold pageloads, and then as warm.

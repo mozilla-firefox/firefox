@@ -96,7 +96,7 @@ class GeckoProfile(RaptorProfiling):
 
     def symbolicate(self):
         """
-        Symbolicate Gecko profiling data for one pagecycle.
+        Symbolicate Gecko profiling data for all cycles of the test.
 
         """
         profiles = self.collect_profiles()

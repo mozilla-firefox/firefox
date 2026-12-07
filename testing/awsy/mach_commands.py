@@ -208,7 +208,8 @@ def run_awsy(command_context, tests, binary=None, **kwargs):
     type=int,
     dest="iterations",
     help="Number of times to run through the test suite. Defaults to the "
-    "value in conf/tp6-testvars.json (or conf/base-testvars.json with --base).",
+    "value in conf/tp6-testvars.json. Ignored with --base, which always runs "
+    "1 iteration.",
 )
 @CommandArgument(
     "--per-tab-pause",

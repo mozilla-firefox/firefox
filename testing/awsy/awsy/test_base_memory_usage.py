@@ -97,7 +97,7 @@ class TestMemoryUsage(AwsyTestCase):
         self.marionette.set_pref("dom.ipc.processPrelaunch.enabled", enabled)
 
     def test_open_tabs(self):
-        """Marionette test entry that returns an array of checkpoint arrays.
+        """Marionette test entry that stores an array of checkpoint arrays.
 
         This will generate a set of checkpoints for each iteration requested.
         Upon successful completion the results will be stored in

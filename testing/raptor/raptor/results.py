@@ -3,7 +3,7 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 # class to process, format, and report raptor test results
-# received from the raptor control server
+# read from the browsertime output
 import builtins
 import json
 import os
@@ -973,7 +973,7 @@ class BrowsertimeResultsHandler(PerftestResultsHandler):
                 LOG.error(f"Exception: {type(e).__name__} {e}")
                 raise
 
-            # Split the chimera videos here for local testing
+            # Split the chimera results into cold and warm results (also used in CI)
             def split_browsertime_results(result_json_path, raw_btresults):
                 # First result is cold, second is warm
                 cold_data = raw_btresults[0]

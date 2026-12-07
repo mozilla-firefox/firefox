@@ -265,6 +265,6 @@ fi
 # at this point our system is ready, the buttons' coordinates are generated
 # test starts after this line
 touch "$TESTING_DIR"/test_start.signal
-sleep $((TEST_TIME+10)) # wait 10 mins in the background
+sleep $((TEST_TIME+10)) # wait TEST_TIME+10 seconds while the collectors run
 touch "$TESTING_DIR"/test_end.signal
 adb shell am force-stop "$BROWSER_BINARY"

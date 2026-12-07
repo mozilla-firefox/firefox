@@ -67,7 +67,7 @@ class MacCounterManager(CounterManager):
 
         CounterManager.__init__(self)
 
-        # the last process is the useful one
+        # only the main browser process is sampled
         self.pid = process.pid
 
         self._loadCounters()

@@ -49,7 +49,7 @@ class ChromeTrace(RaptorProfiling):
         return self.raptor_config.get("extra_profiler_run", False)
 
     def output_trace(self):
-        """Collect and output Chrome Trace data for one pagecycle
+        """Collect and output Chrome Trace data for all cycles of the test
 
         Write the profiles into a set of folders formatted as:
         <TEST-NAME>-<TEST-RUN-TYPE>.

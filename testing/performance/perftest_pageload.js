@@ -25,5 +25,5 @@ module.exports = {
   test,
   owner: "Performance Team",
   name: "pageload",
-  description: "Measures time to load mozilla page",
+  description: "Measures time to load the page given by browsertime.url",
 };

@@ -41,6 +41,7 @@ class FFSetup:
     Note that the browser will be run once with the profile, to ensure
     this is basically working and negate any performance noise with the
     real test run (installing the profile the first time takes time).
+    This is skipped for damp tests and in debug mode.
 
     This class should be used as a context manager::
 

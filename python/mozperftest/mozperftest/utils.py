@@ -266,10 +266,7 @@ def install_package(virtualenv_manager, package, ignore_failure=False):
 def install_requirements_file(
     virtualenv_manager, requirements_file, ignore_failure=False
 ):
-    """Installs a package using the virtualenv manager.
-
-    Makes sure the package is really installed when the user already has it
-    in their local installation.
+    """Installs a requirements file using the virtualenv manager.
 
     Returns True on success, or re-raise the error. If ignore_failure
     is set to True, ignore the error and return False
@@ -361,7 +358,6 @@ def build_test_list(tests):
 
         p_test = Path(test)
         if ON_TRY and not p_test.resolve().exists():
-            # until we have pathlib.Path.is_relative_to() (3.9)
             for src_path, ci_paths in _TRY_MAPPING.items():
                 src_path = str(src_path)
                 if not test.startswith(src_path):

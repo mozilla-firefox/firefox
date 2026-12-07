@@ -150,7 +150,7 @@ class SimpleperfController:
             stderr=subprocess.PIPE,
         )
 
-        # Profiles are streamed directly from device and ready to use
+        # Give simpleperf time to start recording
         time.sleep(1)
 
     def stop(self, output_path, index):

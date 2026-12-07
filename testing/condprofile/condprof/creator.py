@@ -15,9 +15,8 @@ For each platform we keep a changelog file that keep track of each update
 with the Task ID. That offers us the ability to get a profile from a specific
 date in the past.
 
-Artifacts are staying in TaskCluster for 3 months, and then they are removed,
-so the oldest profile we can get is 3 months old. Profiles are being updated
-continuously, so even after 3 months they are still getting "older".
+In CI, profiles are created with --force-new, so each one is built from a
+fresh profile and is not updated from the previous one.
 
 When Firefox changes its version, profiles from the previous version
 should work as expected. Each profile tarball comes with a metadata file

@@ -93,7 +93,7 @@ class TTest:
         else:
             setup.env["MOZ_USE_PAGELOADER"] = "1"
 
-        # setup global (cross-cycle) responsiveness counters
+        # setup global (cross-cycle) xperf counters
         global_counters = {}
         if browser_config.get("xperf_path"):
             for c in test_config.get("xperf_counters", []):
@@ -134,7 +134,7 @@ class TTest:
                     shutil.copy(origin, dest)
 
             # Run the test
-            timeout = test_config.get("timeout", 600)  # 10 minutes default
+            timeout = test_config.get("timeout", 600)  # basetest default is 3600
             if setup.gecko_profile:
                 # When profiling, give the browser some extra time
                 # to dump the profile.

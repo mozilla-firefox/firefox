@@ -130,13 +130,8 @@ Tart.prototype = {
     // Modifying the style for each tab right after opening seems like it could regress performance,
     // However, overlaying a global style over browser.xhtml actually ends up having greater ovrehead,
     // especially while closing the last of many tabs (a noticeable ~250ms delay before expanding the rest).
-    // To overlay the style globally, add at tart/chrome.manifest:
-    // style chrome://browser/content/browser.xhtml chrome://tart/content/tab-min-width-1px.css
-    // where the file tab-min-width-1px.css is:
-    // .tabbrowser-tab[fadein]:not([pinned]) { min-width: 1px !important; }
     // Additionally, the global style overlay apparently messes with intervals recording when layout.frame_rate=10000:
     // Using the startFrameTimeRecording API, the first interval appears extra long (~1000ms) even with much widget tickling,
-    // Per-tab min-width on open it is then.
 
     // --> many-tabs case which requires modified max-width will not go into v1. No need for now.
     // this._win.gBrowser.selectedTab.style.minWidth = "1px"; // Prevent overflow regrdless of DPI scale.

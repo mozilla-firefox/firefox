@@ -46,7 +46,7 @@ exports.testSetup = function (url, { disableCache } = {}) {
     // Tests relying on iframes should disable the cache.
     // `browser.reload()` skips the cache for resources loaded by the main page,
     // but not for resources loaded by iframes.
-    // Using the cache makes all the `complicated` tests much faster (except for
+    // Using the cache makes the `custom` tests much faster (except for
     // the first one that has to fill the cache).
     // To keep the baseline closer to the historical figures, cache is disabled.
     Services.prefs.setBoolPref("devtools.cache.disabled", true);

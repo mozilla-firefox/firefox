@@ -59,8 +59,6 @@ task-defaults:
             by-app:
                 custom-car:
                     by-test-platform:
-                        # this satisfied taskgraph for now, but once mac/win is implemented
-                        # then linux will be the default
                         linux.*:
                             - linux64-custom-car
                             - linux64-minidump-stackwalk
@@ -367,13 +365,13 @@ browsertime-benchmark:
                         safari:
                             - [assorted-dom, dom]
                             - [jetstream3, js3]
-                            # - [matrix-react-bench, mrb] Perma fails on osx 10.15.x machines (Bug 1807754)
+                            # - [matrix-react-bench, mrb] Perma failed on osx 10.15.x machines (Bug 1807754); not re-tested on macosx2700
                             - [motionmark-1-3, mm-1.3]
                             - [motionmark-htmlsuite-1-3, mm-h-1.3]
                             - [speedometer2, sp2]
-                            # - [speedometer3, sp3] Perma fails on osx 10.15.x machines (Bug 1809535)
+                            # - [speedometer3, sp3] Perma failed on osx 10.15.x machines (Bug 1809535); not re-tested on macosx2700
                             - [stylebench, sb]
-                            # - [unity-webgl, ugl] Almost Perma failing on osx 10.15.x machines (Bug 1888398)
+                            # - [unity-webgl, ugl] Almost perma failed on osx 10.15.x machines (Bug 1888398); not re-tested on macosx2700
                             - [webaudio, wa]
                         custom-car:
                             - [speedometer2, sp2]
@@ -1098,7 +1096,7 @@ browsertime-webcodecs:
         run-visual-metrics: false
         subtests:
             by-test-platform:
-                # Since x264 isn't built into Ubuntu 18.04 by default, we skip it.
+                # x264 wasn't built into Ubuntu 18.04 (the Linux image when this was added), so we skip it.
                 linux.*.*:
                     by-app:
                         firefox:

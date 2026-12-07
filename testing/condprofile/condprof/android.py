@@ -133,7 +133,7 @@ class AndroidDevice:
                 )
 
         # on Android 11+ the app needs MANAGE_EXTERNAL_STORAGE to open
-        # /sdcard/Download/profile/... with raw paths
+        # the pushed profile under remote_test_root with raw paths
         try:
             device.shell_output(
                 f"appops set {self.app_name} MANAGE_EXTERNAL_STORAGE allow"
@@ -147,8 +147,8 @@ class AndroidDevice:
                 f"(likely Android < 11 where the op does not exist): {e}"
             )
 
-        # grant shell MANAGE_EXTERNAL_STORAGE so adb pull
-        # works in the per-app dir on OEM images that honor it. Numeric uid
+        # grant shell MANAGE_EXTERNAL_STORAGE so adb pull of the profile
+        # works on OEM images that honor it. Numeric uid
         # first since `--uid shell` is rejected by some appops builds.
         if not device.is_rooted:
             granted = False

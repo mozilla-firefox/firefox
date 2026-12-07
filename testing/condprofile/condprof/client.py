@@ -1,9 +1,6 @@
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
-#
-# This module needs to stay Python 2 and 3 compatible
-#
 import datetime
 import functools
 import os
@@ -86,8 +83,8 @@ def _check_profile(profile_dir):
         cleaned_prefs = dict([pref for pref in prefs if _keep_pref(*pref)])
         if name == "prefs.js":
             # When we start Firefox, forces startupScanScopes to SCOPE_PROFILE (1)
-            # otherwise, side loading will be deactivated and the
-            # Raptor web extension won't be able to run.
+            # otherwise, side loading will be deactivated (this was needed by
+            # the Raptor web extension, which has been removed).
             cleaned_prefs["extensions.startupScanScopes"] = 1
 
             # adding a marker so we know it's a conditioned profile

@@ -49,7 +49,6 @@ function fullscreen() {
 }
 
 function runTest() {
-  // Windows XP cannot play mp4 clip due to the lack of gmp-eme-plugin, so skip it.
   if (window.navigator.oscpu == "Windows NT 5.1" && test[testIndex].includes("mp4")) {
     nextTest();
   }

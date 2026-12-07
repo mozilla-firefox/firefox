@@ -4,7 +4,6 @@
 
 """output formats for Talos"""
 
-# NOTE: we have a circular dependency with output.py when we import results
 import simplejson as json
 from mozlog import get_proxy_logger
 

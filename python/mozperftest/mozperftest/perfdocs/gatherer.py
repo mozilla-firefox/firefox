@@ -69,7 +69,7 @@ class Gatherer:
                 {
                     "path": Path to the perfdocs directory.
                     "yml": Name of the configuration YAML file.
-                    "rst": Name of the RST file.
+                    "rst": Name of the index.md file.
                     "static": Name of the static file.
                 }, ...
                 ]

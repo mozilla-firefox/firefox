@@ -515,13 +515,13 @@ class EventSequence(EventExpression):
     the correct order. Once the final event in the sequence is received, then
     the EventSequence fires itself.
 
-    One interesting point of note is what happens when one of the events passed
-    into the EventSequence is persistent. If a persistent event is supplied as
-    the final entry in the sequence, and since the persistent event never
-    retires itself, the sequence will keep firing every time the persistent
-    event fires. This allows the user to provide an event sequence that is
-    essentially interpreted as, "once all of these other events have triggered,
-    fire this last one repeatedly for the remainder of the analysis."
+    One interesting point of note is what happens when the attribute that owns
+    the EventSequence is persistent. A persistent attribute never retires its
+    events, so after the final event in the sequence has fired, the sequence
+    will keep firing every time that final event fires. This allows the user
+    to provide an event sequence that is essentially interpreted as, "once all
+    of these other events have triggered, fire this last one repeatedly for the
+    remainder of the analysis."
     """
 
     def __init__(self, *events):

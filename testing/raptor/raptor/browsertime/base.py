@@ -424,8 +424,8 @@ class Browsertime(Perftest, metaclass=ABCMeta):
             browsertime_options.extend(["--firefox.setMozLog", moz_log_settings])
 
         if test.get("perfstats") == "true":
-            # Take a non-standard approach for perfstats as we
-            # want to enable them everywhere shortly (bug 1770152)
+            # Take a non-standard approach for perfstats as they
+            # are enabled per test through the manifest (bug 1770152)
             self.results_handler.perfstats = True
 
         if test.get("support_class", None):

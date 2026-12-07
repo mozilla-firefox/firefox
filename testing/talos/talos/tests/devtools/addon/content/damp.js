@@ -455,7 +455,7 @@ Damp.prototype = {
       this._dampTab = this._win.gBrowser.selectedTab;
       this._win.gBrowser.selectedBrowser.focus(); // Unfocus the URL bar to avoid caret blink
 
-      // Filter tests via `./mach --subtests filter` command line argument
+      // Filter tests by name via `./mach talos-test --suite damp --subtests <filter>`
       let filter = Services.prefs.getCharPref("talos.subtests", "");
 
       const suite = Services.prefs.getCharPref("talos.damp.suite", "");

@@ -22,9 +22,8 @@ failed_sites = []
 
 RECORDING_LIST = Path(Path(__file__).parent, "pageload_sites.json")
 
-# Uncomment this to record tp7 desktop sites in CI or locally.
-# This is still a WIP (Bug 1831310) and meant to be used by the
-# perftest team.
+# Uncomment this (or set PERFTEST_RECORDING_LIST) to record tp7 desktop
+# sites in CI or locally. This is meant to be used by the perftest team.
 # RECORDING_LIST = Path(Path(__file__).parent, "tp7_desktop_sites.json")
 
 # Allow overriding the recording list via env var, so we don't need to edit
@@ -47,7 +46,6 @@ def before_iterations(kw):
 
     with RECORDING_LIST.open() as f:
         site_list = json.load(f)
-    # currently can't record websites that require user interactions(Logins)
     if kw.get("android"):
         site_list = site_list["mobile"]
     else:

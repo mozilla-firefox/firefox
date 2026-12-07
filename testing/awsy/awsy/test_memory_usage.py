@@ -25,7 +25,9 @@ class TestMemoryUsage(AwsyTestCase):
     - "TabsOpen" - After opening all provided URLs
     - "TabsOpenSettled" - After an additional wait time
     - "TabsOpenForceGC" - After forcibly invoking garbage collection
-    - "TabsClosed" - After closing all tabs
+    - "TabsClosedExtraProcesses" - After closing all tabs, before dropping
+      the preloaded browser
+    - "TabsClosed" - After closing all tabs and dropping the preloaded browser
     - "TabsClosedSettled" - After an additional wait time
     - "TabsClosedForceGC" - After forcibly invoking garbage collection
     """
@@ -146,7 +148,7 @@ class TestMemoryUsage(AwsyTestCase):
                 self.logger.info(result)
 
     def test_open_tabs(self):
-        """Marionette test entry that returns an array of checkpoint arrays.
+        """Marionette test entry that stores an array of checkpoint arrays.
 
         This will generate a set of checkpoints for each iteration requested.
         Upon successful completion the results will be stored in

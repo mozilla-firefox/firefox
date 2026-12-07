@@ -768,8 +768,6 @@ class Raptor(TestingMixin, MercurialScript, CodeCoverageMixin, AndroidMixin):
                     "-a", "--activity", default=None, dest="activity"
                 )
 
-                # We'd prefer to use `parse_known_intermixed_args`, but that's
-                # new in Python 3.7.
                 known, unknown = sub_parser.parse_known_args(
                     self.config["raptor_cmd_line_args"]
                 )
@@ -1112,7 +1110,6 @@ class Raptor(TestingMixin, MercurialScript, CodeCoverageMixin, AndroidMixin):
             kw_options["binary"] = "org.chromium.chrome"
         # Running on Chromium
         elif not self.run_local:
-            # When running locally we already set the Chromium binary above, in init.
             # In production, we already installed Chromium, so set the binary path
             # to our install.
             kw_options["binary"] = self.chromium_dist_path or ""
@@ -1504,7 +1501,7 @@ class Raptor(TestingMixin, MercurialScript, CodeCoverageMixin, AndroidMixin):
             if not os.path.exists(env["MOZ_INTERNAL_UPLOAD_DIR"]):
                 os.makedirs(env["MOZ_INTERNAL_UPLOAD_DIR"])
 
-        # Needed to load unsigned Raptor WebExt on release builds
+        # Needed to load unsigned webextensions on release builds
         if self.is_release_build:
             env["MOZ_DISABLE_NONLOCAL_CONNECTIONS"] = "1"
 

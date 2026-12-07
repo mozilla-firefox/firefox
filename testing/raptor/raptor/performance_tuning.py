@@ -158,8 +158,6 @@ class PerformanceTuner:
             )
 
         # Samsung A51 perf tuning: Bug 1876543
-        # Pixel 6 perf tuning: Bug 1876545
-        # Samsung S21 perf tuning: Bug 1876546
         if device_name == "SM-A515F":
             commands.update({
                 "/sys/devices/system/cpu/cpufreq/policy0/scaling_governor": "performance",
@@ -191,9 +189,6 @@ class PerformanceTuner:
                 "getprop ro.product.model", timeout=self.timeout
             )
 
-        # Samsung A51 perf tuning: Bug 1876543
-        # Pixel 6 perf tuning: Bug 1876545
-        # Samsung S21 perf tuning: Bug 1876546
         self.log.info(
             f"GPU for device with ro.product.model '{device_name}' unknown, not setting devfreq"
         )

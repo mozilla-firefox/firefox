@@ -216,10 +216,9 @@ function testScroll(target, stepSize, opt_reportFunc, opt_numSteps) {
           }
 
           profilerPaused.then(() => {
-            // Note: The first (1-5) intervals WILL be longer than the rest.
-            // First interval might include initial rendering and be extra slow.
-            // Also requestAnimationFrame needs to sync (optimally in 1 frame) after long frames.
-            // Suggested: Ignore the first 5 intervals.
+            // Note: The first intervals may be longer than the rest (initial
+            // rendering). They are included in the average; only the last two
+            // are dropped below.
 
             durations.pop(); // Last step was 0.
             durations.pop(); // and the prev one was shorter and with end-of-page logic, ignore both.

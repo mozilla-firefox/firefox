@@ -152,8 +152,9 @@ async function get_login_type(context, commands) {
 /**
  * This function sets up the login for a single form.
  *
- * The username field is defined as the field which immediately precedes
- * the password field. We have to do this in two steps because we need
+ * The username field is the first input whose type is neither hidden nor
+ * password, within the selector prefix if one is given. We have to do this
+ * in two steps because we need
  * to make sure that the event we emit from the change has the `isTrusted`
  * field set to `true`. Otherwise, some websites will ignore the input and
  * the form submission.

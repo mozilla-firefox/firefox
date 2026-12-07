@@ -41,7 +41,8 @@ class Options:
             "choices": FLAVORS,
             "metavar": "{{{}}}".format(", ".join(FLAVORS)),
             "default": "desktop-browser",
-            "help": "Only run tests of this flavor.",
+            "help": "Flavor of the test, used to pick the layers that run it. "
+            "Overridden by the script type for some tests.",
         },
         "tests": {
             "nargs": "*",
@@ -71,7 +72,7 @@ class Options:
             "nargs": "*",
             "type": str,
             "default": "linux",
-            "help": "Platform to use on try",
+            "help": "Unused.",
             "choices": ["linux", "mac", "win"],
         },
         "--on-try": {
@@ -82,8 +83,8 @@ class Options:
         "--test-date": {
             "type": convert_day,
             "default": "today",
-            "help": "Used in multi-commit testing, it specifies the day to get test builds from. "
-            "Must follow the format `YYYY.MM.DD` or be `today` or `yesterday`.",
+            "help": "Unused. Must follow the format `YYYY.MM.DD` or be `today` "
+            "or `yesterday`.",
         },
         "--binary": {
             "type": str,

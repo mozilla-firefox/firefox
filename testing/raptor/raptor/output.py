@@ -752,7 +752,8 @@ class PerftestOutput(metaclass=ABCMeta):
         return list(_subtests.values()), sorted(vals, reverse=True)
 
     def parseMotionmarkOutput(self, test):
-        # for motionmark we want the frameLength:average value for each test
+        # for motionmark we want the complexity.bootstrap.median value for tests
+        # whose name contains "ramp", and the frameLength:average value otherwise
 
         # this is the format we receive the results in from the benchmark
         # i.e. this is ONE pagecycle of motionmark htmlsuite test:composited Transforms:
@@ -1378,8 +1379,8 @@ class RaptorOutput(PerftestOutput):
                         filtered_values = new_subtest["replicates"]
 
                     # for pageload tests that measure TTFI: TTFI is not guaranteed to be available
-                    # every time; the raptor measure.js webext will substitute a '-1' value in the
-                    # cases where TTFI is not available, which is acceptable; however we don't want
+                    # every time; a '-1' value marks the cases where TTFI is not available, which
+                    # is acceptable; however we don't want
                     # to include those '-1' TTFI values in our final results calculations
                     if measurement_name == "ttfi":
                         filtered_values = filters.ignore_negative(filtered_values)

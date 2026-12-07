@@ -36,7 +36,6 @@ _PERMALINKS = {
     + _FENIX_NIGHTLY_BUILDS.format(architecture="armeabi-v7a"),
     "fenix_nightly_arm64_v8a": _ROOT_URL
     + _FENIX_NIGHTLY_BUILDS.format(architecture="arm64-v8a"),
-    # The two following aliases are used for Fenix multi-commit testing in CI
     "fenix_nightlysim_multicommit_arm64_v8a": None,
     "fenix_nightlysim_multicommit_armeabi_v7a": None,
     "gve_nightly_aarch64": _ROOT_URL
@@ -178,9 +177,9 @@ class AndroidDevice(Layer):
 
     def skip_app_onboarding(self, package_id):
         """
-        We skip onboarding for focus in measure_start_up.py because it's stateful
-        and needs to be called for every cold start intent.
-        Onboarding only visibly gets in the way of our MAIN test results.
+        Starts the Fenix App activity once with performancetest set so that
+        onboarding is skipped. Onboarding only visibly gets in the way of our
+        MAIN test results.
         """
         # This sets mutable state we only need to pass this flag once, before we start the test
         self.device.shell(

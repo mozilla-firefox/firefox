@@ -258,8 +258,9 @@ class ClassificationProvider:
                 "platform": Platforms.ANDROID.value,
             },
             Platforms.ANDROID.value: {
-                # The android, and android-a55 queries are expected to be the same,
-                # we don't want to run the tests on other mobile platforms.
+                # The default android, and android-a55 queries are expected to be the same,
+                # we don't want to run the tests on other mobile platforms (perftest
+                # queries are not restricted to a55).
                 "query": {
                     Suites.PERFTEST.value: "'android",
                     "default": "'android 'a55 'shippable 'aarch64",

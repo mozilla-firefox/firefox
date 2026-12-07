@@ -210,7 +210,8 @@ class XtremeRegression:
             since a single value says nothing about the variance. Values that
             don't alert in Perfherder are not compared either.
 
-            The comparison fields are None when there's no history, including
+            The historical fields, difference, percentage and
+            exceeds_variance are None when there's no history, including
             when the push of the revision or the signatures can't be retrieved
             from Treeherder.
         """

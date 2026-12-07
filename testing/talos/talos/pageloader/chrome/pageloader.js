@@ -666,7 +666,8 @@ function plLoadHandlerCapturing(evt) {
     return;
   }
 
-  // set the tpRecordTime function (called from test pages we load) to store a global time.
+  // Set tpRecordTime on the test page. This handler is never registered;
+  // the tpRecordTime that test pages use is injected by utils.js.
   gBrowser.contentWindow.wrappedJSObject.tpRecordTime = function (
     time,
     startTime,
@@ -687,7 +688,7 @@ function plLoadHandlerCapturing(evt) {
   setTimeout(plWaitForPaintingCapturing, 0);
 }
 
-// Shim function this is really defined in tscroll.js
+// Asks tscroll.js in the content process to run testScroll.
 function sendScroll() {
   const SCROLL_TEST_STEP_PX = 10;
   const SCROLL_TEST_NUM_STEPS = 100;

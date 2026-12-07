@@ -25,5 +25,5 @@ module.exports = {
   owner: "Performance Team",
   name: "BBC Link",
   component: "pageload",
-  description: "Measures time to load BBC homepage",
+  description: "Measures time to load a BBC page opened from a homepage link",
 };

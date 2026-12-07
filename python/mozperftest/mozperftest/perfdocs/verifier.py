@@ -80,9 +80,9 @@ CONFIG_SCHEMA = {
 
 class Verifier:
     """
-    Verifier is used for validating the perfdocs folders/tree. In the future,
-    the generator will make use of this class to obtain a validated set of
-    descriptions that can be used to build up a document.
+    Verifier is used for validating the perfdocs folders/tree. The generator
+    makes use of this class to obtain a validated set of descriptions that can
+    be used to build up a document.
     """
 
     def __init__(self, workspace_dir, taskgraph=None):

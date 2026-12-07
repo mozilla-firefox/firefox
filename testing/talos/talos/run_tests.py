@@ -234,8 +234,6 @@ function FindProxyForURL(url, host) {{
     # results links
     if not browser_config["develop"] and not config["gecko_profile"]:
         results_urls = dict(
-            # another hack; datazilla stands for Perfherder
-            # and do not require url, but a non empty dict is required...
             output_urls=["local.json"],
         )
     else:

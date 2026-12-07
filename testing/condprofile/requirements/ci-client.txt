@@ -1,5 +1,5 @@
-# pulled when running in TaskCluster for python 2 only
-# we just pull dependencies required by condprof.client
+# not used by check_install.py, which pulls base.txt and ci.txt in TaskCluster
+# lists the dependencies required by condprof.client
 requests==2.32.3
 pyyaml==6.0.2
 

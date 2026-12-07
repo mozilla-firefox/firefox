@@ -135,7 +135,7 @@ class Talos(TestingMixin, MercurialScript, TooltoolMixin, CodeCoverageMixin):
                     "action": "store_true",
                     "dest": "use_talos_json",
                     "default": False,
-                    "help": "Use talos config from talos.json",
+                    "help": "Unused; talos always uses its talos.json config",
                 },
             ],
             [
@@ -154,7 +154,7 @@ class Talos(TestingMixin, MercurialScript, TooltoolMixin, CodeCoverageMixin):
                     "type": "choice",
                     "default": "32",
                     "choices": ["32", "64"],
-                    "help": "Testing 32 or 64 (for talos json plugins)",
+                    "help": "Unused",
                 },
             ],
             [

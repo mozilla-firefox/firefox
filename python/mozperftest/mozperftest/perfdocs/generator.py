@@ -281,7 +281,7 @@ class Generator:
                 ])
             return files
 
-        # Throw a warning if there's no need for generating
+        # Throw a warning if the docs are missing and we are not generating
         if not self.perfdocs_path.exists() and not self._generate:
             # If they don't exist and we are not generating, then throw
             # a linting error and exit.

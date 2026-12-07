@@ -57,8 +57,7 @@ class XPCShell(Layer):
             "type": str,
             "default": None,
             "help": (
-                "xpcshell binary path. If not provided, "
-                "looks for it in the source tree."
+                "xpcshell binary path. If not provided, looks for it in the obj tree."
             ),
         },
         "mozinfo": {

@@ -74,9 +74,9 @@ class TP6BenchSupport(BasePythonSupport):
         result_name = None
         for cycle in raw_result["browserScripts"]:
             if not result_name:
-                # When the test name is unknown, we use the url TLD combined
-                # with the page title to differentiate pages with similar domains, and
-                # limit it to 35 characters
+                # When the test name is unknown, we use the url domain combined
+                # with the page title (limited to 35 characters) to differentiate
+                # pages with similar domains
                 page_url = cycle["pageinfo"].get("url", "")
                 if self._test_pages.get(page_url, None) is not None:
                     result_name = self._test_pages[page_url]["name"]

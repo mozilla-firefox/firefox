@@ -72,8 +72,8 @@ class ShellScriptData:
         related measurements as subtests, one of which (named `<primary>`) is
         the representative value for the group. Reporting that subtest's value
         as the suite summary keeps the grouped suite anchored to a single,
-        meaningful number. Returns None for regular suites so the default
-        summary (mean of the subtests) applies.
+        meaningful number. Returns None for regular suites, which leaves them
+        without a summary value.
 
         Only available in the Perfherder layer.
         """

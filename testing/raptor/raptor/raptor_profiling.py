@@ -216,8 +216,8 @@ class RaptorProfiling:
                         else:
                             LOG.error("Failed to find profiles.")
         else:
-            # Raptor-webext stores its profiles in the self.temp_profile_dir
-            # directory
+            # Legacy non-browsertime path (browsertime is always used now):
+            # profiles are read from the self.temp_profile_dir directory
             for profile in os.listdir(self.temp_profile_dir):
                 res.append({
                     "path": os.path.join(self.temp_profile_dir, profile),

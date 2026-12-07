@@ -231,7 +231,7 @@ var TalosContentProfiler;
      * Add a marker to the profiler to indicate the start of the subtest.
      *
      * @param marker (string, optional)
-     *        If non-empty, will set a marker immediately after resuming.
+     *        If non-empty, will set an instant marker immediately.
      * @param inittedInParent (bool, optional)
      *        If true, it is assumed that the parent has already started profiling
      *        for us, and we can skip the initialization check. This is usually

@@ -50,9 +50,13 @@ class ETWProfile(RaptorProfiling):
         schtasks /run /tn xperf_kernel_trace_start
         schtasks /run /tn xperf_kernel_trace_stop
 
-    The resulting ETL trace is written to:
+    The kernel and user sessions are written to (Samply converts these):
 
-        %USERPROFILE%\\xperf\\combined.etl
+        %USERPROFILE%\\xperf\\kernel_session.etl
+        %USERPROFILE%\\xperf\\user_session.etl
+
+    They are also merged into %USERPROFILE%\\xperf\\combined.etl, which is
+    uploaded as an artifact.
 
     The implementation of these tasks can be found here:
     https://github.com/mozilla-platform-ops/ronin_puppet/tree/master/modules/win_hw_profiling

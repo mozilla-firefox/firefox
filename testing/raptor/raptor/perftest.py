@@ -67,8 +67,7 @@ POST_DELAY_DEFAULT = 30000
 
 
 class Perftest(metaclass=ABCMeta):
-    """Abstract base class for perftests that execute via a subharness,
-    either Raptor or browsertime."""
+    """Abstract base class for perftests that execute via browsertime."""
 
     def __init__(
         self,
@@ -355,8 +354,8 @@ class Perftest(metaclass=ABCMeta):
         return self.conditioned_profile_copy
 
     def get_conditioned_profile(self, binary=None):
-        """Downloads a platform-specific conditioned profile, using the
-        condprofile client API; returns a self.conditioned_profile_dir"""
+        """Downloads (artifact:) or builds a platform-specific conditioned
+        profile; returns a temporary copy of self.conditioned_profile_dir"""
         # Late import: condprof pulls in arsenic and aiohttp, which runs
         # without a conditioned profile never use.
         from condprof.client import ProfileNotFoundError, get_profile
@@ -460,7 +459,7 @@ class Perftest(metaclass=ABCMeta):
 
         self.install_extra_extensions()
 
-        # share the profile dir with the config and the control server
+        # share the profile dir with the config
         self.config["local_profile_dir"] = self.profile.profile
         LOG.info(f"Local browser profile: {self.profile.profile}")
 
@@ -648,8 +647,7 @@ class Perftest(metaclass=ABCMeta):
                 self.chrome_trace.clean()
 
         # Simpleperf profiling symbolication. This is currently only enabled for CI runs
-        # as the dependencies for this symbolication (Samply) are
-        # not available locally yet. See Bug 2028955.
+        # because SimpleperfProfile only looks for Samply and symbols under MOZ_AUTOMATION.
         if self.config.get("simpleperf") and self.simpleperf_profiler:
             self.simpleperf_profiler.symbolicate()
             self.simpleperf_profiler.clean()
@@ -688,7 +686,7 @@ class Perftest(metaclass=ABCMeta):
         ):
             artifact_dir = pathlib.Path(self.artifact_dir)
             for filetype in ("*.png", "*.jpg"):
-                # Limit the number of images uploaded to the last (newest) 5
+                # Limit the number of images uploaded to the last 5 in path order
                 for file in sorted(artifact_dir.rglob(filetype))[:-5]:
                     try:
                         file.unlink()
@@ -839,10 +837,8 @@ class PerftestAndroid(Perftest):
     def get_browser_meta(self):
         """Returns the browser name and version in a tuple (name, version).
 
-        Uses mozversion as the primary method to get this meta data and for
-        android this is the only method which exists to get this data. With android,
-        we use the installerpath attribute to determine this and this only works
-        with Firefox browsers.
+        For Firefox apps, uses mozversion on the installerpath attribute. For
+        Chrome apps, reads versionName from `dumpsys package` on the device.
         """
         browser_name = None
         browser_version = None
@@ -995,8 +991,8 @@ class PerftestDesktop(Perftest):
 
     def desktop_chrome_args(self, test):
         """Returns cmd line options required to run pageload tests on Desktop Chrome
-        and Chromium as Release (CaR). Also add the cmd line options to turn on the
-        proxy and ignore security certificate errors if using host localhost, 127.0.0.1.
+        and Chromium as Release (CaR). Also add the cmd line options to use the playback
+        server and ignore security certificate errors if the test uses playback.
         """
         chrome_args = ["--use-mock-keychain", "--no-default-browser-check"]
 

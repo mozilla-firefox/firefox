@@ -312,8 +312,7 @@ def set_target(config, tasks):
 
 @transforms.add
 def setup_browsertime(config, tasks):
-    """Configure browsertime dependencies for Raptor pageload tests that have
-    `--browsertime` extra option."""
+    """Configure browsertime dependencies for Raptor tests."""
 
     for task in tasks:
         # We need to make non-trivial changes to various fetches, and our

@@ -131,8 +131,7 @@ class Benchmark:
 
     def _get_benchmark_folder(self, benchmark_dest, run_local):
         if not run_local:
-            # If the test didn't specify a repo and we're in CI
-            # then we'll find them here and we don't need to do anything else
+            # In CI, benchmarks live under tests/webkit/PerformanceTests
             return pathlib.Path(benchmark_dest, "tests", "webkit", "PerformanceTests")
         return pathlib.Path(benchmark_dest, "testing", "raptor", "benchmarks")
 
@@ -284,7 +283,8 @@ class Benchmark:
             # a full clone. At the moment this is necessary for the perf-automation
             # repo which hosts multiple benchmarks and we only need to sparse clone
             # the required benchmark. Other benchmarks are either vendored in-tree
-            # or cloned directly (e.g. speedometer 3, motionmark 1.3)
+            # (e.g. speedometer 3), fetched (e.g. motionmark 1.3, see fetch_path)
+            # or cloned directly
             use_sparse_checkout = (
                 self.test.get("sparse_checkout", False) and not run_local
             )
@@ -374,8 +374,7 @@ class Benchmark:
     def _setup_in_tree_benchmarks(self, topsrc_path, benchmark_dest, run_local=True):
         """Setup a benchmakr that is found in-tree.
 
-        This method will be deprecated once bug 1804578 is resolved (copying our
-        in-tree benchmarks into a repo) to have a standard way of running benchmarks.
+        The in-tree benchmarks are kept because PGO uses them (bug 1804578).
         """
         benchmark_dest = self._get_benchmark_folder(benchmark_dest, run_local)
         if not run_local:

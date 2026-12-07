@@ -102,7 +102,7 @@ def get_github_pull_request_info(link):
         https://github.com/mozilla-mobile/firefox-android/pull/1627,
         https://github.com/mozilla-mobile/firefox-android/pull/1876/commits/17c7350cc37a4a85cea140a7ce54e9fd037b5365 #noqa
 
-    and returns the Github link, branch, and revision of the commit.
+    and returns the Github link, revision, and branch of the commit.
     """
     from urllib.parse import urlparse
 

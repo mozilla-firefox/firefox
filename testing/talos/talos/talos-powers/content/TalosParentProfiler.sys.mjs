@@ -15,7 +15,7 @@
  */
 
 export const TalosParentProfiler = {
-  // Whether or not this TalosContentProfiler object has had initFromObject
+  // Whether or not this TalosParentProfiler object has had initFromObject
   // or initFromURLQueryParams called on it. Any functions that change the
   // state of the Gecko Profiler should only be called after calling either
   // initFromObject or initFromURLQueryParams.

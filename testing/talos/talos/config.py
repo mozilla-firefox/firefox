@@ -117,7 +117,7 @@ def convert_url(config, url):
 @validator
 def fix_xperf(config):
     # BBB: remove doubly-quoted xperf values from command line
-    # (needed for buildbot)
+    # (the xperf suite in talos.json passes a quoted path)
     # https://bugzilla.mozilla.org/show_bug.cgi?id=704654#c43
     if config["xperf_path"]:
         xperf_path = config["xperf_path"]

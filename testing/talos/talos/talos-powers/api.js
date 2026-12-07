@@ -225,10 +225,8 @@ TalosPowersService.prototype = {
     switch (name) {
       case "Profiler:Begin": {
         this.profilerBegin(data);
-        // profilerBegin will cause the parent to send an async message to any
-        // child processes to start profiling. Because messages are serviced
-        // in order, we know that by the time that the child services the
-        // ACK message, that the profiler has started in its process.
+        // The ACK is sent without waiting for StartProfiler's Promise, so
+        // child processes may not have started profiling yet when it arrives.
         mm.sendAsyncMessage(ACK_NAME, { name });
         break;
       }
