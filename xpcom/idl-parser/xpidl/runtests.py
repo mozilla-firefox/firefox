@@ -256,6 +256,70 @@ attribute long bar;
         except xpidl.IDLError as e:
             self.assertEqual(e.args[0], ("cannot find symbol 'Y'"))
 
+    def test64BitConstIn32BitRange(self):
+        for idl_type, value, expected in [
+            ("int64_t", "2147483647", 2147483647),
+            ("int64_t", "-2147483648", -2147483648),
+            ("int64_t", "(1 << 31) - 1", 2147483647),
+            ("int64_t", "-(1 << 31)", -2147483648),
+            ("uint64_t", "4294967295", 4294967295),
+            ("uint64_t", "0", 0),
+            ("uint64_t", "(1 << 32) - 1", 4294967295),
+            ("long long", "2147483647", 2147483647),
+            ("long long", "-2147483648", -2147483648),
+            ("long long", "(1 << 31) - 1", 2147483647),
+            ("long long", "-(1 << 31)", -2147483648),
+            ("unsigned long long", "4294967295", 4294967295),
+            ("unsigned long long", "0xffffffff", 4294967295),
+            ("unsigned long long", "0", 0),
+            ("unsigned long long", "(1 << 32) - 1", 4294967295),
+        ]:
+            i = self.p.parse(
+                f"""
+                [scriptable, uuid(aaa)] interface nsISupports {{}};
+                [uuid(abc)] interface foo : nsISupports {{
+                  const {idl_type} X = {value};
+                }};
+                """,
+                filename="f",
+            )
+            i.resolve([], self.p, {})
+            self.assertEqual(i.productions[1].members[0].getValue(), expected)
+
+    def test64BitConstOutOf32BitRange(self):
+        for idl_type, value, xpt_range_type in [
+            ("int64_t", "2147483648", "int32_t"),
+            ("int64_t", "-2147483649", "int32_t"),
+            ("int64_t", "1 << 32", "int32_t"),
+            ("int64_t", "-(1 << 32)", "int32_t"),
+            ("uint64_t", "4294967296", "uint32_t"),
+            ("uint64_t", "-1", "uint32_t"),
+            ("uint64_t", "1 << 32", "uint32_t"),
+            ("long long", "2147483648", "int32_t"),
+            ("long long", "-2147483649", "int32_t"),
+            ("long long", "1 << 31", "int32_t"),
+            ("long long", "-(1 << 31) - 1", "int32_t"),
+            ("unsigned long long", "4294967296", "uint32_t"),
+            ("unsigned long long", "0x100000000", "uint32_t"),
+            ("unsigned long long", "-1", "uint32_t"),
+            ("unsigned long long", "1 << 32", "uint32_t"),
+        ]:
+            i = self.p.parse(
+                f"""
+                [scriptable, uuid(aaa)] interface nsISupports {{}};
+                [uuid(abc)] interface foo : nsISupports {{
+                  const {idl_type} X = {value};
+                }};
+                """,
+                filename="f",
+            )
+            with self.assertRaises(xpidl.IDLError) as cm:
+                i.resolve([], self.p, {})
+            self.assertEqual(
+                cm.exception.args[0],
+                f"xpidl constants must fit within {xpt_range_type}",
+            )
+
 
 class TestTypescript(unittest.TestCase):
     """A few basic smoke tests for typescript generation."""
