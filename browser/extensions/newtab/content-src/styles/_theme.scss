@@ -53,10 +53,10 @@ $shadow-image-inset: inset 0 0 0 0.5px $black-15;
 
   // --newtab-button-static*-color is used on pocket cards and require a
   // static color unit due to transparency issues with `color-mix`
-  --newtab-button-static-background: light-dark(#F0F0F4, #2B2A33);
+  --newtab-button-static-background: light-dark(#f0f0f4, #2b2a33);
   --newtab-button-static-focus-background: var(--newtab-button-static-background);
-  --newtab-button-static-hover-background: light-dark(#E0E0E6, #52525E);
-  --newtab-button-static-active-background: light-dark(#CFCFD8, #5B5B66);
+  --newtab-button-static-hover-background: light-dark(#e0e0e6, #52525e);
+  --newtab-button-static-active-background: light-dark(#cfcfd8, #5b5b66);
 
   // --newtab-element-secondary*-color is used when an element needs to be set
   // off from the secondary background color.
@@ -93,7 +93,7 @@ $shadow-image-inset: inset 0 0 0 0.5px $black-15;
     // General styles
     --newtab-text-primary-color: #{$in-content-page-color-dark};
     --newtab-text-topic-label-color: var(--color-violet-30);
-    --newtab-text-secondary-text: #FBFBFEB0;
+    --newtab-text-secondary-text: #fbfbfeb0;
 
     --newtab-contextual-text-primary-color: light-dark(#{$in-content-page-color}, var(--newtab-text-primary-color));
     --newtab-primary-action-background-pocket: #{$primary-blue-dark};
@@ -102,7 +102,7 @@ $shadow-image-inset: inset 0 0 0 0.5px $black-15;
     --newtab-primary-element-hover-pocket-color: color-mix(in srgb, var(--newtab-primary-action-background-pocket) 55%, #{$white});
 
     --newtab-element-hover-color: color-mix(in srgb, var(--newtab-background-color) 80%, #{$white});
-    --newtab-element-active-color:  color-mix(in srgb, var(--newtab-background-color) 60%, #{$white});
+    --newtab-element-active-color: color-mix(in srgb, var(--newtab-background-color) 60%, #{$white});
     --newtab-section-card-box-shadow-color: rgba(0, 0, 0, 80%);
     --newtab-element-secondary-color: color-mix(in srgb, currentColor 10%, transparent);
     --newtab-element-secondary-hover-color: color-mix(in srgb, currentColor 17%, transparent);
@@ -126,7 +126,7 @@ $shadow-image-inset: inset 0 0 0 0.5px $black-15;
     color-scheme: dark;
     --newtab-text-primary-color: #{$in-content-page-color-dark};
     --newtab-text-topic-label-color: var(--color-violet-30);
-    --newtab-text-secondary-text: #FBFBFEB0;
+    --newtab-text-secondary-text: #fbfbfeb0;
     --newtab-primary-action-background-pocket: #{$primary-blue-dark};
     --newtab-primary-action-background-pocket-dimmed: color-mix(in srgb, var(--newtab-primary-action-background) 25%, transparent);
     --newtab-primary-element-hover-pocket-color: color-mix(in srgb, var(--newtab-primary-action-background-pocket) 55%, #{$white});
@@ -148,13 +148,12 @@ $shadow-image-inset: inset 0 0 0 0.5px $black-15;
 
     color-scheme: light;
     --newtab-text-secondary-text: #000;
-
   }
 
   @media (prefers-color-scheme: dark) {
     :root {
       color-scheme: dark;
-      --newtab-text-secondary-text: #FFF;
+      --newtab-text-secondary-text: #fff;
     }
   }
 }

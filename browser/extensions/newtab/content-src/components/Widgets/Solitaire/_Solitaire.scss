@@ -114,11 +114,7 @@
       /* stylelint-disable stylelint-plugin-mozilla/use-design-tokens */
       /* Show the game at its full size, but shrink it to fit the window's
        * width or height, leaving 5rem for the dialog's padding and close button. */
-      inline-size: min(
-        var(--solitaire-game-ratio-width) * 1px,
-        90vw,
-        (90vh - 5rem) * var(--solitaire-game-ratio-width) / var(--solitaire-game-ratio-height)
-      );
+      inline-size: min(var(--solitaire-game-ratio-width) * 1px, 90vw, (90vh - 5rem) * var(--solitaire-game-ratio-width) / var(--solitaire-game-ratio-height));
       min-inline-size: min(var(--solitaire-game-ratio-width) * 0.5px, 90vw);
       /* stylelint-enable stylelint-plugin-mozilla/use-design-tokens */
     }

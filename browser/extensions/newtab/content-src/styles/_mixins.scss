@@ -1,4 +1,4 @@
-@use 'sass:map';
+@use "sass:map";
 
 // Shared styling of article images shown as background
 @mixin image-as-background {
@@ -167,7 +167,7 @@ $side-col-width-px: $col-width-px * 2;
   isolation: isolate;
 
   &::before {
-    content: '';
+    content: "";
     position: absolute;
     inset: calc(-1 * var(--space-medium));
     z-index: -1;
@@ -205,13 +205,10 @@ $side-col-width-px: $col-width-px * 2;
 
 // Nova feature highlight gradient border, shared across highlight components.
 @mixin nova-feature-highlight-border {
-  --nova-highlight-border-gradient-start: light-dark(#B58CFF, #A67CE5);
-  --nova-highlight-border-gradient-end: light-dark(#FF8A5B, #764EDD);
+  --nova-highlight-border-gradient-start: light-dark(#b58cff, #a67ce5);
+  --nova-highlight-border-gradient-end: light-dark(#ff8a5b, #764edd);
   --nova-highlight-shadow:
-    -10px -10px 28px rgba(231, 217, 255, 70%),
-    8px 8px 28px rgba(255, 211, 183, 70%),
-    0 3px 12px rgba(0, 0, 0, 4%),
-    0 0.375px 1px rgba(0, 0, 0, 1.5%);
+    -10px -10px 28px rgba(231, 217, 255, 70%), 8px 8px 28px rgba(255, 211, 183, 70%), 0 3px 12px rgba(0, 0, 0, 4%), 0 0.375px 1px rgba(0, 0, 0, 1.5%);
 
   border: var(--border-width) solid var(--border-color-transparent);
   border-radius: var(--border-radius-large);
@@ -222,10 +219,7 @@ $side-col-width-px: $col-width-px * 2;
 
   @media (prefers-color-scheme: dark) {
     --nova-highlight-shadow:
-      -10px -10px 28px rgba(99, 47, 200, 28%),
-      8px 8px 28px rgba(255, 138, 87, 24%),
-      0 3px 12px rgba(0, 0, 0, 32%),
-      0 0.375px 1.5px rgba(0, 0, 0, 16%);
+      -10px -10px 28px rgba(99, 47, 200, 28%), 8px 8px 28px rgba(255, 138, 87, 24%), 0 3px 12px rgba(0, 0, 0, 32%), 0 0.375px 1.5px rgba(0, 0, 0, 16%);
   }
 
   @media (forced-colors) {

@@ -101,14 +101,14 @@
     }
   }
 
-  &[data-section-id='topsites'] {
+  &[data-section-id="topsites"] {
     .section-top-bar {
       display: none;
     }
   }
 
   // Hide first story card for the medium breakpoint to prevent orphaned third story
-  &[data-section-id='topstories'] .card-outer:first-child {
+  &[data-section-id="topstories"] .card-outer:first-child {
     @media (min-width: $break-point-medium) and (max-width: $break-point-large - 1) {
       display: none;
     }
@@ -117,12 +117,12 @@
   .button-topic-selection {
     display: none;
 
-    @media(min-width: $break-point-layout-variant) {
+    @media (min-width: $break-point-layout-variant) {
       display: block;
     }
 
     // Note: the 'primary' theme uses a solid color and does not need this override
-    moz-button[type='default'] {
+    moz-button[type="default"] {
       // Bug 1908010 - This overwrites the design system color because of a
       // known transparency issue with color-mix syntax when a wallpaper is set
       .lightWallpaper &,
@@ -142,7 +142,6 @@
             background-color: var(--background-color-box);
           }
         }
-
       }
     }
   }

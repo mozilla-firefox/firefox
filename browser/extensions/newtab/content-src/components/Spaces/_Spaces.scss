@@ -54,16 +54,14 @@
   .spaces-track {
     position: relative;
     display: grid;
-    grid-template-areas: 'space';
+    grid-template-areas: "space";
 
     // Load-bearing for telemetry: clipping is what keeps offscreen spaces from
     // reporting impressions. clip rather than hidden so the box can be widened
     // for a focus ring on a card at the panel edge. Must stay smaller than
     // --space-gap, or the next space shows through.
     overflow: clip;
-    overflow-clip-margin: calc(
-      var(--focus-outline-width) + var(--focus-outline-offset)
-    );
+    overflow-clip-margin: calc(var(--focus-outline-width) + var(--focus-outline-offset));
   }
 
   .space {
@@ -95,7 +93,6 @@
       transition: none;
     }
   }
-
 
   .spaces-tablist {
     display: flex;
@@ -153,7 +150,7 @@
   // themes. Ordinary toolbar glyphs paint themselves with context-fill and keep
   // the fill: currentColor above, so the treatment follows the icon rather than
   // the layout.
-  .spaces-tab-icon[data-icon-family='avatar'] {
+  .spaces-tab-icon[data-icon-family="avatar"] {
     -moz-context-properties: fill, stroke;
     fill: transparent;
     stroke: currentColor;
@@ -210,7 +207,8 @@
       // auto-fill grid collapses to one card without a definite width -- which
       // is why this cannot be folded into the stretch below. A space with no
       // feed gives it to its widgets and Recent activity the same way.
-      .layout-content-column.has-feed, .space:not(:has(.layout-content-column)) :is(.widgets-section-container, .layout-highlights-column) {
+      .layout-content-column.has-feed,
+      .space:not(:has(.layout-content-column)) :is(.widgets-section-container, .layout-highlights-column) {
         inline-size: --col-span(12);
       }
 
@@ -250,7 +248,8 @@
         inline-size: calc(#{--col-span(16)} + 2 * var(--space-medium));
       }
 
-      .layout-content-column.has-feed, .space:not(:has(.layout-content-column)) :is(.widgets-section-container, .layout-highlights-column) {
+      .layout-content-column.has-feed,
+      .space:not(:has(.layout-content-column)) :is(.widgets-section-container, .layout-highlights-column) {
         inline-size: --col-span(16);
       }
 
@@ -398,7 +397,7 @@
     // sides only while it turns towards the inline end, so RTL turns it the
     // other way.
     &::after {
-      content: '';
+      content: "";
       position: absolute;
       inset-block-start: 100%;
       inset-inline: 0;
@@ -490,9 +489,7 @@
       position: absolute;
       // Arrow is centered at the panel's top edge.
       // stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens
-      inset-block-start: calc(
-        -1 * (var(--space-medium) + var(--button-min-height) / 2)
-      );
+      inset-block-start: calc(-1 * (var(--space-medium) + var(--button-min-height) / 2));
       inset-block-end: 0;
       z-index: 1;
       pointer-events: none;
@@ -569,11 +566,11 @@
 
     // The icons are physical arrows, so they swap in RTL.
     .prev .spaces-arrow:dir(rtl) {
-      --button-icon-content: url('chrome://global/skin/icons/shaft-arrow-right.svg');
+      --button-icon-content: url("chrome://global/skin/icons/shaft-arrow-right.svg");
     }
 
     .next .spaces-arrow:dir(rtl) {
-      --button-icon-content: url('chrome://global/skin/icons/shaft-arrow-left.svg');
+      --button-icon-content: url("chrome://global/skin/icons/shaft-arrow-left.svg");
     }
   }
 
@@ -586,9 +583,7 @@
     --peek-push: calc(5 * var(--space-large));
     --peek-duration: 150ms;
     // A medium card plus the space's heading.
-    --peek-min-height: calc(
-      var(--newtab-card-height) + 2 * var(--space-xlarge)
-    );
+    --peek-min-height: calc(var(--newtab-card-height) + 2 * var(--space-xlarge));
     --space-gap: var(--peek-gap);
 
     // Full-bleed, so the margin reaches the window edges.
@@ -635,9 +630,7 @@
       }
 
       .spaces-peek-box.next {
-        translate: calc(
-          -1 * var(--peek-sign) * (var(--peek-push) + var(--peek-slide))
-        );
+        translate: calc(-1 * var(--peek-sign) * (var(--peek-push) + var(--peek-slide)));
       }
     }
 
@@ -656,9 +649,7 @@
     // The base .space offset, with the gap narrowed by the slide.
     .peek-hover-next .space.peeking-next,
     .peek-hover-prev .space.peeking-prev {
-      translate: calc(
-        var(--peek-sign) * var(--space-offset) * (100% + var(--peek-gap) - var(--peek-slide))
-      );
+      translate: calc(var(--peek-sign) * var(--space-offset) * (100% + var(--peek-gap) - var(--peek-slide)));
     }
 
     // Small delay on the hover slide, so quick passes do not set it off.

@@ -87,8 +87,7 @@
   .personalization-data {
     padding-block-end: var(--space-xlarge);
   }
-  $monospace: 'SF Mono', 'Monaco', 'Inconsolata', 'Fira Mono', 'Droid Sans Mono',
-    'Source Code Pro', monospace;
+  $monospace: "SF Mono", "Monaco", "Inconsolata", "Fira Mono", "Droid Sans Mono", "Source Code Pro", monospace;
 
   position: fixed;
   inset-block-start: 0;

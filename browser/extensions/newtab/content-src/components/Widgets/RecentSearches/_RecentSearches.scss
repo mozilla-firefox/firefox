@@ -16,9 +16,7 @@
     grid-row: span 2;
 
     .recent-searches-body {
-      margin-block-start: calc(
-        var(--space-xsmall) - var(--recent-searches-ring-space)
-      );
+      margin-block-start: calc(var(--space-xsmall) - var(--recent-searches-ring-space));
     }
   }
 
@@ -61,7 +59,7 @@
   // The headers grow and shrink when highlighted, give them a space to grow
   // without moving subsequent headers.
   display: grid;
-  grid-template-areas: 'label';
+  grid-template-areas: "label";
   justify-items: start;
   border-block-end: var(--recent-searches-tab-underline-size) solid transparent;
 
@@ -143,9 +141,7 @@
   gap: var(--space-xxsmall);
   min-height: 0;
   padding: var(--recent-searches-ring-space);
-  margin-block-start: calc(
-    var(--space-small) - var(--recent-searches-ring-space)
-  );
+  margin-block-start: calc(var(--space-small) - var(--recent-searches-ring-space));
   margin-inline: calc(var(--recent-searches-ring-space) * -1);
   overflow-x: hidden;
   overflow-y: auto;
@@ -157,12 +153,7 @@
 
   // Fade the overflowing searches to a gradient at the bottom of the container.
   &:has(.recent-searches-row):not(:focus-within) {
-    mask-image: linear-gradient(
-      180deg,
-      #000 0%,
-      #000 calc(100% - var(--space-large)),
-      transparent calc(100% - 1px)
-    );
+    mask-image: linear-gradient(180deg, #000 0%, #000 calc(100% - var(--space-large)), transparent calc(100% - 1px));
   }
 
   // Turn off the fade for high contrast users so text doesn't disappear.
@@ -181,8 +172,7 @@
   padding: var(--space-xsmall) var(--space-medium);
   background-color: var(--newtab-background-card);
   border-block-start: var(--border-width) solid var(--border-color-deemphasized);
-  border-inline-start: var(--border-width) solid
-    var(--border-color-deemphasized);
+  border-inline-start: var(--border-width) solid var(--border-color-deemphasized);
   border-start-start-radius: var(--border-radius-large);
   border-end-end-radius: var(--border-radius-large);
   color: var(--text-color-deemphasized);
@@ -214,7 +204,7 @@
 
   align-items: center;
   display: grid;
-  grid-template-areas: 'row';
+  grid-template-areas: "row";
   flex: none;
   min-inline-size: 0;
   border-radius: var(--button-border-radius);
@@ -232,7 +222,6 @@
       position: static;
     }
   }
-
 }
 
 .recent-searches-row-search {
@@ -260,8 +249,7 @@
   }
 }
 
-.recent-searches-row:is(:hover, :focus-within):has(.recent-searches-row-remove)
-.recent-searches-row-search::part(moz-button-label) {
+.recent-searches-row:is(:hover, :focus-within):has(.recent-searches-row-remove) .recent-searches-row-search::part(moz-button-label) {
   padding-inline-end: calc(var(--button-size-icon-small) + var(--space-xsmall));
 }
 

@@ -19,10 +19,10 @@
 // Empty/hidden-picture state background, shown until the Merino feed supplies a
 // picture (or while today's picture is hidden).
 .picture-of-the-day::before {
-  content: '';
+  content: "";
   position: absolute;
   inset: 0;
-  background-image: url('chrome://newtab/content/data/content/assets/wallpaper-landscape-planet.svg');
+  background-image: url("chrome://newtab/content/data/content/assets/wallpaper-landscape-planet.svg");
   background-position: center;
   background-size: cover;
   background-repeat: no-repeat;
@@ -105,14 +105,14 @@
   background-color: rgba(21, 20, 26, 10%);
 
   &::before {
-    content: '';
+    content: "";
     display: block;
     inline-size: var(--size-item-small);
     block-size: var(--size-item-small);
     margin-inline: auto;
     // stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens
-    background-color: #15141A;
-    mask-image: url('chrome://global/skin/icons/eye.svg');
+    background-color: #15141a;
+    mask-image: url("chrome://global/skin/icons/eye.svg");
     mask-repeat: no-repeat;
     mask-position: center;
     mask-size: 16px;
@@ -134,7 +134,7 @@
   margin: 0;
   // Fixed dark text over the always-light empty-state gradient.
   // stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens
-  color: #15141A;
+  color: #15141a;
   opacity: 0;
   transition: opacity 150ms;
   font-size: var(--font-size-small);
@@ -167,7 +167,7 @@
 // hover/focus so the source line, menu, and description stay legible.
 .picture-of-the-day-populated::before,
 .picture-of-the-day-populated::after {
-  content: '';
+  content: "";
   position: absolute;
   inset-inline: 0;
   z-index: 1;
@@ -193,10 +193,12 @@
 .picture-of-the-day-populated::after {
   inset-block-end: 0;
   block-size: 100%;
-  background: linear-gradient(to top,
-  color-mix(in srgb, var(--color-black) 100%, transparent) 0%,
-  transparent 50%,
-  color-mix(in srgb, var(--color-black) 100%, transparent) 100%);
+  background: linear-gradient(
+    to top,
+    color-mix(in srgb, var(--color-black) 100%, transparent) 0%,
+    transparent 50%,
+    color-mix(in srgb, var(--color-black) 100%, transparent) 100%
+  );
 }
 
 .picture-of-the-day-image {

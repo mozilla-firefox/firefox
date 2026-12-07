@@ -85,7 +85,7 @@
 
   &.placeholder-seen {
     &::before {
-      content: '';
+      content: "";
       display: block;
       position: absolute;
       inset-block-start: 0;
@@ -106,7 +106,8 @@
       }
 
       // We apply the same frame from 50-100% to account for a delay in a repeating animation.
-      50%, 100% {
+      50%,
+      100% {
         inset-inline-start: 100%;
       }
     }
@@ -174,7 +175,7 @@
   display: none;
 
   @media (min-width: $break-point-large) {
-    display: flex
+    display: flex;
   }
 
   &:hover {
@@ -218,7 +219,8 @@
   align-items: stretch;
   border-radius: var(--border-radius-medium);
 
-  &:hover, &:focus-within {
+  &:hover,
+  &:focus-within {
     ~ .weatherSponsorText {
       visibility: visible;
     }
@@ -241,7 +243,6 @@
   a {
     color: var(--text-color);
   }
-
 }
 
 .weatherSponsorText {
@@ -273,8 +274,8 @@
     width: 332px;
 
     .weatherOptInImg {
-      -webkit-mask: url('chrome://browser/skin/weather/mostly-sunny.svg') no-repeat center;
-      mask: url('chrome://browser/skin/weather/mostly-sunny.svg') no-repeat center;
+      -webkit-mask: url("chrome://browser/skin/weather/mostly-sunny.svg") no-repeat center;
+      mask: url("chrome://browser/skin/weather/mostly-sunny.svg") no-repeat center;
       background-color: var(--button-icon-fill);
       mask-size: cover;
       margin-inline-end: var(--space-medium);
@@ -284,7 +285,7 @@
 
     // Arrow pointed upwards from the right side of the dialog
     &::after {
-      content: '';
+      content: "";
       position: absolute;
       inset-block-start: -9%;
       inset-inline-end: 5%;
@@ -340,7 +341,8 @@
   }
 }
 
-.weatherInfoLink, .weatherButtonContextMenuWrapper {
+.weatherInfoLink,
+.weatherButtonContextMenuWrapper {
   appearance: none;
   background-color: var(--background-color-ghost);
   border: 0;
@@ -351,7 +353,7 @@
     background-color: var(--newtab-background-color-secondary);
 
     &::after {
-      background-color: transparent
+      background-color: transparent;
     }
 
     &:active {
@@ -390,18 +392,18 @@
   max-width: 190px;
   text-overflow: ellipsis;
 
-  @media(min-width: $break-point-medium) {
+  @media (min-width: $break-point-medium) {
     min-width: unset;
   }
 
-  @media(min-width: $break-point-large) {
+  @media (min-width: $break-point-large) {
     border-start-end-radius: 0;
     border-end-end-radius: 0;
   }
 
-  &:hover ~.weatherButtonContextMenuWrapper {
+  &:hover ~ .weatherButtonContextMenuWrapper {
     &::after {
-      background-color: transparent
+      background-color: transparent;
     }
   }
 
@@ -412,7 +414,7 @@
 
     ~ .weatherButtonContextMenuWrapper {
       &::after {
-        background-color: transparent
+        background-color: transparent;
       }
     }
   }
@@ -424,7 +426,7 @@
   }
 
   .weatherText {
-    color: var(--text-color-disabled)
+    color: var(--text-color-disabled);
   }
 
   &:hover,
@@ -448,7 +450,7 @@
   padding: 0;
 
   &::after {
-    content: '';
+    content: "";
     inset-inline-start: 0;
     inset-block-start: var(--space-small);
     height: calc(100% - 20px);
@@ -461,7 +463,7 @@
 
   &:hover {
     &::after {
-      background-color: transparent
+      background-color: transparent;
     }
   }
 
@@ -470,13 +472,13 @@
     outline: var(--focus-outline);
 
     &::after {
-      background-color: transparent
+      background-color: transparent;
     }
   }
 }
 
 .weatherButtonContextMenu {
-  background-image: url('chrome://global/skin/icons/more.svg');
+  background-image: url("chrome://global/skin/icons/more.svg");
   background-repeat: no-repeat;
   background-size: var(--size-item-small) auto;
   background-position: center;
@@ -499,7 +501,9 @@
   height: min-content;
 }
 
-.weatherCityRow, .weatherForecastRow, .weatherDetailedSummaryRow {
+.weatherCityRow,
+.weatherForecastRow,
+.weatherDetailedSummaryRow {
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -551,7 +555,6 @@
   font-size: var(--font-size-large);
 }
 
-
 // Weather Symbol Icons
 .weatherIconCol {
   width: var(--size-item-large);
@@ -575,100 +578,100 @@
   }
 
   &.iconId1 {
-    content: url('chrome://browser/skin/weather/sunny.svg');
+    content: url("chrome://browser/skin/weather/sunny.svg");
   }
 
   &.iconId2 {
-    content: url('chrome://browser/skin/weather/mostly-sunny.svg');
+    content: url("chrome://browser/skin/weather/mostly-sunny.svg");
   }
 
   &:is(.iconId3, .iconId4, .iconId6) {
-    content: url('chrome://browser/skin/weather/partly-sunny.svg');
+    content: url("chrome://browser/skin/weather/partly-sunny.svg");
   }
 
   &.iconId5 {
-    content: url('chrome://browser/skin/weather/hazy-sunshine.svg');
+    content: url("chrome://browser/skin/weather/hazy-sunshine.svg");
   }
 
   &:is(.iconId7, .iconId8) {
-    content: url('chrome://browser/skin/weather/cloudy.svg');
+    content: url("chrome://browser/skin/weather/cloudy.svg");
   }
 
   &.iconId11 {
-    content: url('chrome://browser/skin/weather/fog.svg');
+    content: url("chrome://browser/skin/weather/fog.svg");
   }
 
   &.iconId12 {
-    content: url('chrome://browser/skin/weather/showers.svg');
+    content: url("chrome://browser/skin/weather/showers.svg");
   }
 
   &:is(.iconId13, .iconId14) {
-    content: url('chrome://browser/skin/weather/mostly-cloudy-with-showers.svg');
+    content: url("chrome://browser/skin/weather/mostly-cloudy-with-showers.svg");
   }
 
   &.iconId15 {
-    content: url('chrome://browser/skin/weather/thunderstorms.svg');
+    content: url("chrome://browser/skin/weather/thunderstorms.svg");
   }
 
   &:is(.iconId16, .iconId17) {
-    content: url('chrome://browser/skin/weather/mostly-cloudy-with-thunderstorms.svg');
+    content: url("chrome://browser/skin/weather/mostly-cloudy-with-thunderstorms.svg");
   }
 
   &.iconId18 {
-    content: url('chrome://browser/skin/weather/rain.svg');
+    content: url("chrome://browser/skin/weather/rain.svg");
   }
 
   &:is(.iconId19, .iconId20, .iconId25) {
-    content: url('chrome://browser/skin/weather/flurries.svg');
+    content: url("chrome://browser/skin/weather/flurries.svg");
   }
 
   &.iconId21 {
-    content: url('chrome://browser/skin/weather/partly-sunny-with-flurries.svg');
+    content: url("chrome://browser/skin/weather/partly-sunny-with-flurries.svg");
   }
 
   &:is(.iconId22, .iconId23) {
-    content: url('chrome://browser/skin/weather/snow.svg');
+    content: url("chrome://browser/skin/weather/snow.svg");
   }
 
   &:is(.iconId24, .iconId31) {
-    content: url('chrome://browser/skin/weather/ice.svg');
+    content: url("chrome://browser/skin/weather/ice.svg");
   }
 
   &:is(.iconId26, .iconId29) {
-    content: url('chrome://browser/skin/weather/freezing-rain.svg');
+    content: url("chrome://browser/skin/weather/freezing-rain.svg");
   }
 
   &.iconId30 {
-    content: url('chrome://browser/skin/weather/hot.svg');
+    content: url("chrome://browser/skin/weather/hot.svg");
   }
 
   &.iconId32 {
-    content: url('chrome://browser/skin/weather/windy.svg');
+    content: url("chrome://browser/skin/weather/windy.svg");
   }
 
   &.iconId33 {
-    content: url('chrome://browser/skin/weather/night-clear.svg');
+    content: url("chrome://browser/skin/weather/night-clear.svg");
   }
 
   &:is(.iconId34, .iconId35, .iconId36, .iconId38) {
-    content: url('chrome://browser/skin/weather/night-mostly-clear.svg');
+    content: url("chrome://browser/skin/weather/night-mostly-clear.svg");
   }
 
   &.iconId37 {
-    content: url('chrome://browser/skin/weather/night-hazy-moonlight.svg');
+    content: url("chrome://browser/skin/weather/night-hazy-moonlight.svg");
   }
 
   &:is(.iconId39, .iconId40) {
-    content: url('chrome://browser/skin/weather/night-partly-cloudy-with-showers.svg');
+    content: url("chrome://browser/skin/weather/night-partly-cloudy-with-showers.svg");
     height: var(--size-item-large);
   }
 
   &:is(.iconId41, .iconId42) {
-    content: url('chrome://browser/skin/weather/night-partly-cloudy-with-thunderstorms.svg');
+    content: url("chrome://browser/skin/weather/night-partly-cloudy-with-thunderstorms.svg");
   }
 
   &:is(.iconId43, .iconId44) {
-    content: url('chrome://browser/skin/weather/night-mostly-cloudy-with-flurries.svg');
+    content: url("chrome://browser/skin/weather/night-mostly-cloudy-with-flurries.svg");
   }
 }
 
@@ -724,19 +727,19 @@
   }
 
   .location-search-result {
-    @include widget-search-result('.location-search-result-city', '.location-search-result-region');
+    @include widget-search-result(".location-search-result-city", ".location-search-result-region");
   }
 }
 
 // Bug 1914193 - Only show the temperature on the smallest breakpoint and
 // return to default view on medium breakpoints
 .has-weather.has-search,
-.has-weather  {
+.has-weather {
   .weatherCityRow,
   .weatherButtonContextMenuWrapper {
     display: none;
 
-    @media(min-width: $break-point-large) {
+    @media (min-width: $break-point-large) {
       display: flex;
     }
   }
@@ -746,7 +749,7 @@
   .weatherIconCol {
     display: none;
 
-    @media(min-width: $break-point-widest) {
+    @media (min-width: $break-point-widest) {
       display: flex;
     }
   }
@@ -756,7 +759,7 @@
   .weatherDetailedSummaryRow {
     display: none;
 
-    @media(min-width: $break-point-widest) {
+    @media (min-width: $break-point-widest) {
       display: block;
     }
   }
@@ -769,7 +772,7 @@
     min-width: auto;
     max-width: none;
 
-    @media(min-width: $break-point-widest) {
+    @media (min-width: $break-point-widest) {
       min-width: 130px;
       max-width: 190px;
     }
@@ -778,7 +781,7 @@
   .weatherForecastRow {
     margin-block: var(--space-small);
 
-    @media(min-width: $break-point-large) {
+    @media (min-width: $break-point-large) {
       margin-block: unset;
     }
   }
@@ -791,7 +794,7 @@
       white-space: nowrap;
       inset-block-start: var(--space-small);
 
-      @media(min-width: $break-point-large) {
+      @media (min-width: $break-point-large) {
         inset-block-start: unset;
         position: relative;
       }

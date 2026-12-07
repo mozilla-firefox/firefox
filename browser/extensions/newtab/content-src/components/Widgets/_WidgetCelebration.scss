@@ -4,11 +4,7 @@
 
 @mixin widget-celebration-styles($prefix) {
   .#{$prefix} {
-    animation:
-      widget-celebration-lifecycle
-      calc(var(--widget-celebration-hold-duration) + var(--widget-celebration-exit-duration))
-      linear
-      forwards;
+    animation: widget-celebration-lifecycle calc(var(--widget-celebration-hold-duration) + var(--widget-celebration-exit-duration)) linear forwards;
     position: absolute;
     inset: 0;
     width: 100%;
@@ -19,7 +15,7 @@
     z-index: 3;
 
     &::before {
-      content: '';
+      content: "";
       position: absolute;
       inset: 0;
       /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
@@ -94,7 +90,7 @@
     border-radius: inherit;
     padding: var(--space-xxsmall);
     background: conic-gradient(from var(--widget-celebration-spin), var(--widget-celebration-ring-stops));
-    mask-image: linear-gradient(#FFF 0 0), linear-gradient(#FFF 0 0);
+    mask-image: linear-gradient(#fff 0 0), linear-gradient(#fff 0 0);
     mask-clip: content-box, border-box;
     mask-composite: exclude;
     mask-origin: border-box;
@@ -127,8 +123,7 @@
     transform-origin: 50% 50%;
     /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
     color: var(--widget-celebration-sparkle-color);
-    animation: widget-celebration-sparkle var(--widget-celebration-sparkle-duration)
-      cubic-bezier(0.22, 1, 0.36, 1) var(--sparkle-delay) forwards;
+    animation: widget-celebration-sparkle var(--widget-celebration-sparkle-duration) cubic-bezier(0.22, 1, 0.36, 1) var(--sparkle-delay) forwards;
 
     svg {
       display: block;
@@ -175,13 +170,9 @@
     &::before {
       display: none;
       /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
-      background: color-mix(
-        in srgb,
-        var(--widget-celebration-surface-color) 88%,
-        transparent
-      );
+      background: color-mix(in srgb, var(--widget-celebration-surface-color) 88%, transparent);
       border-radius: var(--border-radius-large);
-      content: '';
+      content: "";
       inset: 0;
       opacity: 0;
       position: absolute;
@@ -280,9 +271,7 @@
     /* stylelint-enable stylelint-plugin-mozilla/use-design-tokens */
     opacity: 0;
     animation-name: widget-celebration-confetti-fall;
-    animation-duration: calc(
-      var(--confetti-duration) * var(--confetti-duration-scale, 1)
-    );
+    animation-duration: calc(var(--confetti-duration) * var(--confetti-duration-scale, 1));
     animation-timing-function: cubic-bezier(0.3, 0.45, 0.55, 1);
     animation-delay: calc(var(--confetti-delay) * var(--confetti-delay-scale, 1));
     animation-fill-mode: forwards;
@@ -330,8 +319,7 @@
     border-radius: var(--border-radius-circle);
     background-color: currentColor;
     opacity: 0;
-    animation: widget-celebration-firework 1000ms ease-out
-      calc(var(--fw-delay) + var(--firework-start-delay, 0ms)) forwards;
+    animation: widget-celebration-firework 1000ms ease-out calc(var(--fw-delay) + var(--firework-start-delay, 0ms)) forwards;
   }
 }
 
@@ -528,7 +516,7 @@
 }
 
 @property --widget-celebration-spin {
-  syntax: '<angle>';
+  syntax: "<angle>";
   inherits: false;
   initial-value: 0deg;
 }

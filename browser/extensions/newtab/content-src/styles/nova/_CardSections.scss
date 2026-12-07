@@ -238,33 +238,69 @@
 
 .nova-enabled .ds-section-grid.ds-card-grid {
   @include at-content-cols-range(0, 8) {
-    .col-1-small { @include nova-section-card-small; }
+    .col-1-small {
+      @include nova-section-card-small;
+    }
 
     .col-1-medium,
-    .col-1-large { @include nova-section-card-medium; }
+    .col-1-large {
+      @include nova-section-card-medium;
+    }
   }
 
   @include at-content-cols-range(8, 12) {
-    .col-2-small { @include nova-section-card-small; }
-    .col-2-medium { @include nova-section-card-medium; }
-    .col-2-large { @include nova-section-card-large; }
+    .col-2-small {
+      @include nova-section-card-small;
+    }
+
+    .col-2-medium {
+      @include nova-section-card-medium;
+    }
+
+    .col-2-large {
+      @include nova-section-card-large;
+    }
   }
 
   @include at-content-cols-range(12, 16) {
-    .col-3-small { @include nova-section-card-small; }
-    .col-3-medium { @include nova-section-card-medium; }
-    .col-3-large { @include nova-section-card-large; }
+    .col-3-small {
+      @include nova-section-card-small;
+    }
+
+    .col-3-medium {
+      @include nova-section-card-medium;
+    }
+
+    .col-3-large {
+      @include nova-section-card-large;
+    }
   }
 
   @include at-content-cols-range(16, 20) {
-    .col-4-small { @include nova-section-card-small; }
-    .col-4-medium { @include nova-section-card-medium; }
-    .col-4-large { @include nova-section-card-large; }
+    .col-4-small {
+      @include nova-section-card-small;
+    }
+
+    .col-4-medium {
+      @include nova-section-card-medium;
+    }
+
+    .col-4-large {
+      @include nova-section-card-large;
+    }
   }
 
   @include at-content-cols(20) {
-    .col-5-small { @include nova-section-card-small; }
-    .col-5-medium { @include nova-section-card-medium; }
-    .col-5-large { @include nova-section-card-large; }
+    .col-5-small {
+      @include nova-section-card-small;
+    }
+
+    .col-5-medium {
+      @include nova-section-card-medium;
+    }
+
+    .col-5-large {
+      @include nova-section-card-large;
+    }
   }
 }
