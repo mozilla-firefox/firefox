@@ -92,7 +92,6 @@ run-if = [
 ["test_bridged_engine.js"]
 
 ["test_clients_engine.js"]
-run-sequentially = ["true"] # Frequent timeouts, bug 1395148
 
 ["test_clients_escape.js"]
 
@@ -124,13 +123,11 @@ prefs = ["signon.storage.rust.enabled=false"]
 ["test_enginemanager.js"]
 
 ["test_errorhandler_1.js"]
-run-sequentially = ["true"] # Frequent timeouts, bug 1395148
 skip-if = [
   "os == 'mac' && os_version == '15.30' && arch == 'aarch64' && opt", # Bug 1864117
 ]
 
 ["test_errorhandler_2.js"]
-run-sequentially = ["true"] # Frequent timeouts, bug 1395148
 
 ["test_errorhandler_filelog.js"]
 
@@ -167,7 +164,6 @@ run-if = [
 ]
 
 ["test_fxa_node_reassignment.js"]
-run-sequentially = ["true"] # Frequent timeouts, bug 1395148
 
 ["test_fxa_service_cluster.js"]
 # Finally, we test each engine.
@@ -205,7 +201,6 @@ run-if = [
 # util contains a bunch of functionality used throughout.
 
 ["test_node_reassignment.js"]
-run-sequentially = ["true"] # Frequent timeouts, bug 1395148
 
 # The password engine/store/tracker tests drive the JS PasswordEngine, which
 # needs the legacy Sync metadata methods (getSyncID/setSyncID/getLastSync) the
@@ -283,13 +278,11 @@ prefs = ["signon.storage.rust.enabled=false"]
 ["test_service_sync_locked.js"]
 
 ["test_service_sync_remoteSetup.js"]
-run-sequentially = ["true"] # Frequent timeouts, bug 1395148
 
 ["test_service_sync_specified.js"]
 
 ["test_service_sync_updateEnabledEngines.js"]
 requesttimeoutfactor = 2  # Many tasks; near the timeout in chaos mode
-run-sequentially = ["true"] # Frequent timeouts, bug 1395148
 
 ["test_service_verifyLogin.js"]
 
@@ -310,10 +303,8 @@ run-sequentially = ["true"] # Frequent timeouts, bug 1395148
 ["test_syncengine.js"]
 
 ["test_syncengine_sync.js"]
-run-sequentially = ["true"] # Frequent timeouts, bug 1395148
 
 ["test_syncscheduler.js"]
-run-sequentially = ["true"] # Frequent timeouts, bug 1395148
 # Firefox Accounts specific tests
 
 ["test_tab_engine.js"]
