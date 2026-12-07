@@ -91,6 +91,12 @@ export default class UrlInputCustomElement extends MozLitElement {
     this.#fireEvent("change", { newValue: this.input.value });
   }
 
+  #keyDown(event) {
+    if (event.key == "Enter" && this.checkValidity()) {
+      this.requestBlur();
+    }
+  }
+
   render() {
     return html`<link
         rel="stylesheet"
@@ -106,6 +112,7 @@ export default class UrlInputCustomElement extends MozLitElement {
           type="url"
           @input=${this.#inputEdited}
           @change=${this.#inputChanged}
+          @keydown=${this.#keyDown}
           required="required"
           aria-required="true"
           data-l10n-id="report-broken-site-panel-url-input-label"

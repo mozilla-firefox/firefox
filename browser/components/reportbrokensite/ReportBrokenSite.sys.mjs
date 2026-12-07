@@ -633,6 +633,13 @@ export var ReportBrokenSite = new (class ReportBrokenSite {
       input.addEventListener("blur", e => this.#saveURLInputSelectionRange(e));
     }
 
+    // Panel chrome isn't focusable, so clicking it doesn't blur the URL input.
+    for (const view of [state.mainPanelview, state.detailsPanelview]) {
+      view.addEventListener("mousedown", e =>
+        this.#blurURLInputOnClickElsewhere(e)
+      );
+    }
+
     state.mainPanelview.addEventListener("ViewShowing", e =>
       this.#onMainViewShowing(e)
     );
@@ -786,6 +793,16 @@ export var ReportBrokenSite = new (class ReportBrokenSite {
       target.input.selectionStart,
       target.input.selectionEnd,
     ];
+  }
+
+  #blurURLInputOnClickElsewhere({ target }) {
+    const { activeElement } = target.documentGlobal.document;
+    if (
+      activeElement?.nodeName == "html:url-input" &&
+      !activeElement.contains(target)
+    ) {
+      activeElement.requestBlur();
+    }
   }
 
   #resetURLInputsOrCloseOnEscapePress(event) {

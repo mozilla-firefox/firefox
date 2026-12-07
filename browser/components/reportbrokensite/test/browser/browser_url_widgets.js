@@ -218,6 +218,52 @@ async function checkURLWidgets(menu, expectedFavicon) {
   await rbs.close();
 }
 
+async function checkURLInputStopsEditing(menu) {
+  const rbs = await menu.openReportBrokenSite();
+  const { url, urlComponent } = rbs;
+  const { emphasizedUrl, input } = urlComponent;
+  const isEditing = () => input.matches(":focus");
+
+  await rbs.click(emphasizedUrl);
+  ok(isEditing(), "clicking on the URL starts editing it");
+  input.setSelectionRange(input.value.length, input.value.length);
+  EventUtils.sendString("edited", rbs.win);
+  await EventUtils.synthesizeKey("KEY_Enter", {}, rbs.win);
+  ok(!isEditing(), "pressing Enter stops editing a valid URL");
+  is(rbs.url, url + "edited", "pressing Enter keeps the edited URL");
+  ok(await isOpaque(emphasizedUrl), "emphasized URL is shown after Enter");
+  is(rbs.visibleView, rbs.mainView, "pressing Enter keeps the panel open");
+
+  await rbs.click(emphasizedUrl);
+  ok(isEditing(), "clicking on the URL starts editing it again");
+  await rbs.click(
+    rbs.mainView.querySelector("#report-broken-site-reason-selector-intro")
+  );
+  ok(!isEditing(), "clicking elsewhere in the panel stops editing");
+  is(rbs.url, url + "edited", "clicking elsewhere keeps the edited URL");
+
+  await rbs.click(emphasizedUrl);
+  input.select();
+  EventUtils.sendString("not a url", rbs.win);
+  await EventUtils.synthesizeKey("KEY_Enter", {}, rbs.win);
+  ok(isEditing(), "pressing Enter keeps editing an invalid URL");
+
+  await rbs.close();
+}
+
+add_task(async function testURLInputStopsEditing() {
+  ensureReportBrokenSitePreffedOn();
+  await SpecialPowers.pushPrefEnv({
+    set: [["browser.protectionsPanelRedesign.enabled", true]],
+  });
+  await withNewTab(REPORTABLE_PAGE_URL, async () => {
+    await checkURLInputStopsEditing(AppMenu());
+    await checkURLInputStopsEditing(HelpMenu());
+    await checkURLInputStopsEditing(TrustPanel());
+  });
+  await SpecialPowers.popPrefEnv();
+});
+
 add_task(async function testURLWidgets() {
   ensureReportBrokenSitePreffedOn();
   enableScreenshots();
