@@ -422,6 +422,36 @@ bool ObjectEmitter::emitObject(size_t propertyCount) {
   return true;
 }
 
+bool ObjectEmitter::emitObjectClone(ListNode* objNode) {
+  MOZ_ASSERT(propertyState_ == PropertyState::Start);
+  MOZ_ASSERT(objectState_ == ObjectState::Start);
+
+  //                [stack]
+
+  ParseNode* spread = objNode->head();
+  MOZ_ASSERT(spread->isKind(ParseNodeKind::Spread));
+  if (!bce_->updateSourceCoordNotes(spread->pn_pos.begin)) {
+    return false;
+  }
+  if (!bce_->emitTree(spread->as<UnaryNode>().kid())) {
+    //              [stack] VAL
+    return false;
+  }
+
+  // The properties after the spread are added by the property list.
+  size_t propertyCount = objNode->count() - 1;
+  uint8_t propCount = (propertyCount > 255) ? 255 : uint8_t(propertyCount);
+  if (!bce_->emit2(JSOp::CloneObject, propCount)) {
+    //              [stack] OBJ
+    return false;
+  }
+
+#ifdef DEBUG
+  objectState_ = ObjectState::Object;
+#endif
+  return true;
+}
+
 bool ObjectEmitter::emitObjectWithTemplateOnStack() {
   MOZ_ASSERT(propertyState_ == PropertyState::Start);
   MOZ_ASSERT(objectState_ == ObjectState::Start);

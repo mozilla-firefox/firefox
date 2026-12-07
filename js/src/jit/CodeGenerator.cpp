@@ -19694,9 +19694,10 @@ void CodeGenerator::visitToAsyncIter(LToAsyncIter* lir) {
 }
 
 void CodeGenerator::visitCloneObject(LCloneObject* lir) {
+  pushArg(Imm32(lir->mir()->propertyCount()));
   pushArg(ToValue(lir->value()));
 
-  using Fn = JSObject* (*)(JSContext*, HandleValue);
+  using Fn = JSObject* (*)(JSContext*, HandleValue, uint32_t);
   callVM<Fn, js::CloneObjectOperation>(lir);
 }
 

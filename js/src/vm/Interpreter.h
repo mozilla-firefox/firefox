@@ -618,7 +618,14 @@ ArrayObject* ArrayFromArgumentsObject(JSContext* cx,
 JSObject* NewObjectOperation(JSContext* cx, HandleScript script,
                              const jsbytecode* pc);
 
-JSObject* CloneObjectOperation(JSContext* cx, HandleValue val);
+JSObject* CloneObjectOperation(JSContext* cx, HandleValue val,
+                               uint32_t propertyCount);
+
+// Alloc kinds for a `{...val}` clone with room for |propertyCount| more
+// properties, when it doesn't reuse |val|'s shape. Shared by the VM and the
+// CloneObject stubs so every tier allocates the same object.
+gc::AllocKind CloneObjectAllocKind(NativeObject* from, uint32_t propertyCount);
+gc::AllocKind CloneObjectEmptyAllocKind(uint32_t propertyCount);
 
 JSObject* CloneObjectBaselineFallback(JSContext* cx, HandleValue val,
                                       gc::AllocSite* site);

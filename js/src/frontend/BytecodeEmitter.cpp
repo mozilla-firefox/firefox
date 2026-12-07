@@ -9807,7 +9807,7 @@ bool BytecodeEmitter::emitPropertyList(ListNode* obj, PropertyEmitter& pe,
     // involving "__proto__", performs [[Prototype]] mutation.
     if (propdef->isKind(ParseNodeKind::MutateProto)) {
       //            [stack] OBJ
-      MOZ_ASSERT(type == ObjectLiteral);
+      MOZ_ASSERT(type == ObjectLiteral || type == ObjectLiteralClone);
       if (!pe.prepareForProtoValue(propdef->pn_pos.begin)) {
         //          [stack] OBJ
         return false;
@@ -9824,7 +9824,11 @@ bool BytecodeEmitter::emitPropertyList(ListNode* obj, PropertyEmitter& pe,
     }
 
     if (propdef->isKind(ParseNodeKind::Spread)) {
-      MOZ_ASSERT(type == ObjectLiteral);
+      MOZ_ASSERT(type == ObjectLiteral || type == ObjectLiteralClone);
+      if (type == ObjectLiteralClone && propdef == obj->head()) {
+        // JSOp::CloneObject already copied this one.
+        continue;
+      }
       //            [stack] OBJ
       if (!pe.prepareForSpreadOperand(propdef->pn_pos.begin)) {
         //          [stack] OBJ OBJ
@@ -11842,37 +11846,24 @@ MOZ_NEVER_INLINE bool BytecodeEmitter::emitObject(ListNode* objNode) {
   //    of the object each time it executes. The emitted bytecode still needs
   //    InitProp ops to set the values in this case.
   //
-  // 4. The literal is `{...x}`. Its property names are only known at run time,
-  //    from |x|, and can differ each time it executes, so we emit
-  //    JSOp::CloneObject, which allocates the result knowing |x| and copies its
-  //    own enumerable properties. This is still faster than the fallback.
+  // 4. The literal begins with a spread, as in `{...x}` or `{...x, a: 1}`. Its
+  //    property names are only known at run time, from |x|, and can differ
+  //    each time it executes, so we emit JSOp::CloneObject, which allocates the
+  //    result knowing |x| and copies its own enumerable properties, and then
+  //    emit bytecode to initialize the remaining properties one-by-one. This is
+  //    still faster than the fallback.
   //
   // 5. Any other case. As a fallback, we use NewInit to create a new, empty
   //    object (i.e., `{}`) and then emit bytecode to initialize its properties
   //    one-by-one.
 
-  // Case 4, checked first because it doesn't need the property list analysis
-  // below.
-  if (objNode->count() == 1 && objNode->head()->isKind(ParseNodeKind::Spread)) {
-    //              [stack]
-    if (!updateSourceCoordNotes(objNode->head()->pn_pos.begin)) {
-      return false;
-    }
-    if (!emitTree(objNode->head()->as<UnaryNode>().kid())) {
-      //            [stack] VAL
-      return false;
-    }
-    if (!emit2(JSOp::CloneObject, 0)) {
-      //            [stack] OBJ
-      return false;
-    }
-    return true;
-  }
-
   bool useObjLiteral = false;
   bool useObjLiteralValues = false;
   isPropertyListObjLiteralCompatible(objNode, &useObjLiteralValues,
                                      &useObjLiteral);
+  bool useClone =
+      objNode->head() && objNode->head()->isKind(ParseNodeKind::Spread);
+  MOZ_ASSERT_IF(useClone, !useObjLiteral);
 
   //                [stack]
   //
@@ -11913,6 +11904,16 @@ MOZ_NEVER_INLINE bool BytecodeEmitter::emitObject(ListNode* objNode) {
         //          [stack] OBJ
         return false;
       }
+    }
+  } else if (useClone) {
+    // Case 4 above
+    if (!oe.emitObjectClone(objNode)) {
+      //            [stack] OBJ
+      return false;
+    }
+    if (!emitPropertyList(objNode, oe, ObjectLiteralClone)) {
+      //            [stack] OBJ
+      return false;
     }
   } else {
     // Case 5 above: no ObjLiteral use, just bytecode to build the object from

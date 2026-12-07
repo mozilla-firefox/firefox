@@ -2204,7 +2204,8 @@ bool DoCloneObjectFallback(JSContext* cx, BaselineFrame* frame,
   TryAttachStub<CloneObjectIRGenerator>("CloneObject", cx, frame, stub, val,
                                         frame);
 
-  JSObject* obj = CloneObjectOperation(cx, val);
+  jsbytecode* pc = StubOffsetToPc(stub, frame->script());
+  JSObject* obj = CloneObjectOperation(cx, val, GET_UINT8(pc));
   if (!obj) {
     return false;
   }

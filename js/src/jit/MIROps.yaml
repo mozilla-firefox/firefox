@@ -1170,6 +1170,8 @@
 - name: CloneObject
   operands:
     value: Value
+  arguments:
+    propertyCount: uint32_t
   result_type: Object
   possibly_calls: true
   generate_lir: true

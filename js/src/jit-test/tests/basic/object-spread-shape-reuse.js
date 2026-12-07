@@ -370,3 +370,169 @@ assertEq(keys(denseCopy), "0,1,p,q");
 assertEq(denseCopy[0], "d0");
 assertEq(denseCopy[1], "d1");
 assertEq(denseCopy.p, 3);
+
+// `{...x, a: 1}` is emitted as a clone followed by ordinary property adds, so
+// the trailing properties must behave exactly as they did when the whole
+// literal was built by CopyDataProperties. Bug 2066388.
+var trailingSrc = {p: 1, q: 2, r: 3};
+var shorthand = 42;
+for (var i = 0; i < 100; i++) {
+  assertEq(keys({...trailingSrc, x: 9}), "p,q,r,x");
+  assertEq(keys({...trailingSrc, shorthand}), "p,q,r,shorthand");
+  assertEq({...trailingSrc, shorthand}.shorthand, 42);
+
+  // A trailing property that already exists keeps the source's position and
+  // takes the new value.
+  var overwritten = {...trailingSrc, q: 99};
+  assertEq(keys(overwritten), "p,q,r");
+  assertEq(overwritten.q, 99);
+
+  // Numeric and string keys are data properties too.
+  assertEq(keys({...trailingSrc, 0: "zero"}), "0,p,q,r");
+  assertEq({..."ab", x: 1}.x, 1);
+}
+
+// Anything can follow the spread: these are a clone followed by the same
+// bytecode as on the NewInit path.
+var computedKey = "c";
+for (var i = 0; i < 100; i++) {
+  assertEq(keys({...trailingSrc, [computedKey]: 4}), "p,q,r,c");
+  assertEq(keys({...trailingSrc, get g() { return 1; }}), "p,q,r,g");
+  assertEq({...trailingSrc, get g() { return 1; }}.g, 1);
+  assertEq(keys({a: 0, ...trailingSrc}), "a,p,q,r");
+  assertEq(keys({...trailingSrc, ...{s: 4}}), "p,q,r,s");
+}
+
+// A non-extensible source can't have its shape reused, and the clone it takes
+// the other path to must still be extensible enough to add trailing properties.
+for (var i = 0; i < 100; i++) {
+  var sealedSrc = Object.preventExtensions({a: 1, b: 2});
+  var sealedCopy = {...sealedSrc, c: 3};
+  assertEq(keys(sealedCopy), "a,b,c");
+  assertEq(Object.isExtensible(sealedCopy), true);
+}
+
+// And with trailing properties, which take the widened emitter path.
+var trailingElementless = {u: 1, v: 2};
+for (var i = 0; i < 100; i++) {
+  var warm = {...trailingElementless, z: 1};
+}
+var trailingWithElements = {u: 3, v: 4};
+trailingWithElements[0] = "t0";
+var trailingCopy = {...trailingWithElements, z: 1};
+assertEq(keys(trailingCopy), "0,u,v,z");
+assertEq(trailingCopy[0], "t0");
+
+// More of what can follow the leading spread.
+var overlapA = {p: 1, q: 2};
+var overlapB = {q: 3, r: 4};
+var protoForSuper = {p: 7};
+var computedP = "p";
+var spreadLog = [];
+var loggingSrc = {
+  get a() { spreadLog.push("a"); return 1; },
+  get b() { spreadLog.push("b"); return 2; },
+};
+var throwingSrc = {get a() { throw "boom"; }};
+var spreadProxyLog = [];
+var spreadProxy = new Proxy({a: 1, b: 2}, {
+  ownKeys(t) { spreadProxyLog.push("ownKeys"); return Reflect.ownKeys(t); },
+  getOwnPropertyDescriptor(t, k) {
+    spreadProxyLog.push("gopd " + String(k));
+    return Reflect.getOwnPropertyDescriptor(t, k);
+  },
+  get(t, k, r) { spreadProxyLog.push("get " + String(k)); return Reflect.get(t, k, r); },
+});
+function shorthandProto(x) {
+  var __proto__ = 5;
+  return {...x, __proto__};
+}
+function* yieldAfterSpread(x) {
+  return {...x, a: yield 1};
+}
+for (var i = 0; i < 100; i++) {
+  var twice = {...overlapA, ...overlapA};
+  assertEq(keys(twice), "p,q");
+  var both = {...overlapA, ...overlapB};
+  assertEq(keys(both), "p,q,r");
+  assertEq(both.q, 3);
+
+  var computedOver = {...overlapA, [computedP]: 9};
+  assertEq(keys(computedOver), "p,q");
+  assertEq(computedOver.p, 9);
+
+  var getterOver = {...overlapA, get p() { return 10; }};
+  assertEq(keys(getterOver), "p,q");
+  assertEq(typeof Object.getOwnPropertyDescriptor(getterOver, "p").get,
+           "function");
+  assertEq(getterOver.p, 10);
+
+  var nullProto = {...overlapA, __proto__: null};
+  assertEq(Object.getPrototypeOf(nullProto), null);
+  assertEq(keys(nullProto), "p,q");
+  var stringProto = {...overlapA, "__proto__": null};
+  assertEq(Object.getPrototypeOf(stringProto), null);
+  var notAnObject = {...overlapA, "__proto__": 1};
+  assertEq(Object.getPrototypeOf(notAnObject), Object.prototype);
+  assertEq(Object.hasOwn(notAnObject, "__proto__"), false);
+  var computedProto = {...overlapA, ["__proto__"]: 1};
+  assertEq(Object.getPrototypeOf(computedProto), Object.prototype);
+  assertEq(computedProto.__proto__, 1);
+  assertEq(keys(computedProto), "p,q,__proto__");
+  var shorthand = shorthandProto(overlapA);
+  assertEq(Object.getPrototypeOf(shorthand), Object.prototype);
+  assertEq(keys(shorthand), "p,q,__proto__");
+
+  var withSuper = {...overlapA, __proto__: protoForSuper, m() { return super.p; }};
+  assertEq(withSuper.m(), 7);
+  assertEq(withSuper.p, 1);
+
+  var frozenThenMore = {...Object.freeze({f: 1}), ...overlapB};
+  assertEq(keys(frozenThenMore), "f,q,r");
+  assertEq(Object.isExtensible(frozenThenMore), true);
+  frozenThenMore.f = 2;
+  assertEq(frozenThenMore.f, 2);
+
+  assertEq(keys({...overlapA, ...null, ...undefined}), "p,q");
+
+  spreadLog.length = 0;
+  var ordered = {...loggingSrc, c: (spreadLog.push("c"), 3)};
+  assertEq(spreadLog.join(), "a,b,c");
+  assertEq(keys(ordered), "a,b,c");
+
+  var evaluated = false;
+  try {
+    ({...throwingSrc, b: (evaluated = true)});
+    assertEq(true, false);
+  } catch (e) {
+    assertEq(e, "boom");
+  }
+  assertEq(evaluated, false);
+
+  var gen = yieldAfterSpread(overlapA);
+  assertEq(gen.next().value, 1);
+  var yielded = gen.next(5).value;
+  assertEq(keys(yielded), "p,q,a");
+  assertEq(yielded.a, 5);
+
+  assertEq(keys({..."ab", ...overlapB}), "0,1,q,r");
+  assertEq(keys({...[1, 2], x: 1}), "0,1,x");
+  spreadProxyLog.length = 0;
+  var fromProxy = {...spreadProxy, c: 3};
+  assertEq(keys(fromProxy), "a,b,c");
+  assertEq(spreadProxyLog.join(),
+           "ownKeys,gopd a,get a,gopd b,get b");
+}
+
+// More than 255 properties after the spread: the op's count saturates.
+var manyNames = [];
+for (var i = 0; i < 300; i++) {
+  manyNames.push("m" + i + ": " + i);
+}
+var cloneMany = Function("x", "return {...x, " + manyNames.join(", ") + "};");
+for (var i = 0; i < 50; i++) {
+  var many = cloneMany(overlapA);
+  assertEq(Object.keys(many).length, 302);
+  assertEq(many.m299, 299);
+  assertEq(many.p, 1);
+}

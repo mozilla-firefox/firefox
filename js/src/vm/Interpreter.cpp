@@ -3926,7 +3926,7 @@ bool MOZ_NEVER_INLINE JS_HAZ_JSNATIVE_CALLER js::Interpret(JSContext* cx,
 
     CASE(CloneObject) {
       ReservedRooted<Value> val(&rootValue0, REGS.sp[-1]);
-      JSObject* obj = CloneObjectOperation(cx, val);
+      JSObject* obj = CloneObjectOperation(cx, val, GET_UINT8(REGS.pc));
       if (!obj) {
         goto error;
       }
@@ -5242,7 +5242,30 @@ JSObject* js::NewObjectOperation(JSContext* cx, HandleScript script,
   return NewPlainObject(cx);
 }
 
-JSObject* js::CloneObjectOperation(JSContext* cx, HandleValue val) {
+gc::AllocKind js::CloneObjectAllocKind(NativeObject* from,
+                                       uint32_t propertyCount) {
+  // Room for |from|'s enumerable own properties and the ones the literal adds
+  // after the spread.
+  uint32_t numEnumerable = 0;
+  for (ShapePropertyIter<NoGC> iter(from->shape()); !iter.done(); iter++) {
+    if (iter->enumerable()) {
+      numEnumerable++;
+    }
+  }
+  return gc::GetGCObjectKind(numEnumerable + propertyCount);
+}
+
+gc::AllocKind js::CloneObjectEmptyAllocKind(uint32_t propertyCount) {
+  // Room for the properties the literal adds after the spread. We start with
+  // the default 4 from NewObjectGCKind, so `{...undefined}` and `{}` have the
+  // same shape, and a source whose properties we can't count up front gets as
+  // much room as NewInit would give it.
+  MOZ_ASSERT(NewObjectGCKind() == gc::AllocKind::OBJECT4);
+  return gc::GetGCObjectKind(4 + propertyCount);
+}
+
+JSObject* js::CloneObjectOperation(JSContext* cx, HandleValue val,
+                                   uint32_t propertyCount) {
   // Fast path: reuse |from|'s shape.
   if (val.isObject() && val.toObject().is<PlainObject>()) {
     Rooted<PlainObject*> from(cx, &val.toObject().as<PlainObject>());
@@ -5262,13 +5285,16 @@ JSObject* js::CloneObjectOperation(JSContext* cx, HandleValue val) {
   }
 
   if (val.isNullOrUndefined()) {
-    return NewPlainObject(cx, {.allocKind = NewObjectGCKind()});
+    return NewPlainObject(
+        cx, {.allocKind = CloneObjectEmptyAllocKind(propertyCount)});
   }
 
   NewObjectOptions options;
   if (val.isObject() && val.toObject().is<NativeObject>()) {
     options.allocKind =
-        gc::GetGCObjectKind(val.toObject().as<NativeObject>().slotSpan());
+        CloneObjectAllocKind(&val.toObject().as<NativeObject>(), propertyCount);
+  } else {
+    options.allocKind = CloneObjectEmptyAllocKind(propertyCount);
   }
   Rooted<PlainObject*> obj(cx, NewPlainObject(cx, options));
   if (!obj) {

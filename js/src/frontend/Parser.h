@@ -199,7 +199,14 @@ class SourceParseContext : public ParseContext {
 };
 
 enum VarContext { HoistVars, DontHoistVars };
-enum PropListType { ObjectLiteral, ClassBody, DerivedClassBody };
+enum PropListType {
+  ObjectLiteral,
+  // An object literal whose first spread has already been copied by
+  // JSOp::CloneObject.
+  ObjectLiteralClone,
+  ClassBody,
+  DerivedClassBody
+};
 enum class PropertyType {
   Normal,
   Shorthand,

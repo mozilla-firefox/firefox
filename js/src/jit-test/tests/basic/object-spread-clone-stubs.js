@@ -124,3 +124,36 @@ checkSurvivors(cloneDictKeep, i => {
   delete d.x;
   return d;
 });
+
+// A clone's shape must not depend on which tier made it: the first clone is
+// made in the interpreter, the later ones in Baseline and Warp.
+// |first| keeps its shape alive, so that a GC can't replace it.
+function checkSameShapeInEveryTier(clone, makeSource) {
+  var first = clone(makeSource());
+  for (var i = 0; i < 300; i++) {
+    assertEq(shapeOf(clone(makeSource())), shapeOf(first));
+  }
+}
+class Pair {
+  constructor() {
+    this.a = 1;
+    this.b = 2;
+  }
+}
+checkSameShapeInEveryTier(o => ({...o}), () => ({a: 1, b: 2}));
+checkSameShapeInEveryTier(o => ({...o, x: 1}), () => ({a: 1, b: 2}));
+checkSameShapeInEveryTier(o => ({...o, x: 1, y: 2, z: 3}),
+                          () => ({a: 1, b: 2, c: 3, d: 4, e: 5}));
+checkSameShapeInEveryTier(o => ({...o}), () => null);
+checkSameShapeInEveryTier(o => ({...o, x: 1}), () => undefined);
+checkSameShapeInEveryTier(o => ({...o}), () => Object.freeze({a: 1, b: 2}));
+checkSameShapeInEveryTier(o => ({...o, x: 1}), () => new Pair());
+var tierExtra = {y1: 1, y2: 2};
+var tierKey = "k";
+var tierProto = {inherited: 1};
+checkSameShapeInEveryTier(o => ({...o, ...tierExtra}), () => ({a: 1, b: 2}));
+checkSameShapeInEveryTier(o => ({...o, [tierKey]: 1}), () => ({a: 1, b: 2}));
+checkSameShapeInEveryTier(o => ({...o, __proto__: tierProto}),
+                          () => ({a: 1, b: 2}));
+checkSameShapeInEveryTier(o => ({...o, x: 1}),
+                          () => new Proxy({a: 1, b: 2}, {}));

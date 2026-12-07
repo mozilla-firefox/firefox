@@ -17145,14 +17145,7 @@ AttachDecision CloneObjectIRGenerator::tryAttachCopyProperties() {
     return AttachDecision::NoAction;
   }
 
-  uint32_t numEnumerable = 0;
-  for (ShapePropertyIter<NoGC> iter(from->shape()); !iter.done(); iter++) {
-    if (iter->enumerable()) {
-      numEnumerable++;
-    }
-  }
-
-  gc::AllocKind allocKind = gc::GetGCObjectKind(numEnumerable);
+  gc::AllocKind allocKind = CloneObjectAllocKind(from, GET_UINT8(pc_));
   SharedShape* emptyShape =
       GlobalObject::getPlainObjectShapeWithDefaultProto(cx_, allocKind);
   if (!emptyShape) {
@@ -17184,8 +17177,7 @@ AttachDecision CloneObjectIRGenerator::tryAttachNullOrUndefined() {
     return AttachDecision::NoAction;
   }
 
-  // Same alloc kind as `{}`, so `{...undefined}` gets the same shape.
-  gc::AllocKind allocKind = NewObjectGCKind();
+  gc::AllocKind allocKind = CloneObjectEmptyAllocKind(GET_UINT8(pc_));
   SharedShape* shape =
       GlobalObject::getPlainObjectShapeWithDefaultProto(cx_, allocKind);
   if (!shape) {
