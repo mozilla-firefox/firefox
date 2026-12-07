@@ -1,0 +1,17 @@
+<!doctype html>
+<style>
+  select {
+    font-family: monospace;
+    font-size: 13px;
+    inline-size: 150px;
+    block-size: 24px;
+    line-height: 16px;
+    appearance: none;
+  }
+</style>
+<select><option>A</option></select>
+<script>
+  let select = SpecialPowers.wrap(document.querySelector("select"));
+  select.previewValue = "Autofill";
+  select.autofillState = "preview";
+</script>

@@ -245,6 +245,11 @@ select::-moz-select-content {
   user-select: none;
 }
 
+/* Matches ::-moz-text-control-preview. */
+select:-moz-autofill-preview::-moz-select-content {
+  font-family: system-ui;
+}
+
 /* stylelint-disable-next-line selector-pseudo-element-no-unknown */
 select::picker-icon {
   display: inline-block;
