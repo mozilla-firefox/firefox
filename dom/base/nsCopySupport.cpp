@@ -23,6 +23,7 @@
 #include "nsIDocumentViewerEdit.h"
 #include "nsIFormControl.h"
 #include "nsIFrame.h"
+#include "nsIOService.h"
 #include "nsISelectionController.h"
 #include "nsISupports.h"
 #include "nsISupportsPrimitives.h"
@@ -39,7 +40,6 @@
 #include "nsIInterfaceRequestorUtils.h"
 
 #ifdef XP_WIN
-#  include "mozilla/StaticPrefs_clipboard.h"
 #  include "nsCExternalHandlerService.h"
 #  include "nsEscape.h"
 #  include "nsIMIMEInfo.h"
@@ -55,6 +55,7 @@
 #include "mozilla/IntegerRange.h"
 #include "mozilla/Preferences.h"
 #include "mozilla/PresShell.h"
+#include "mozilla/StaticPrefs_clipboard.h"
 #include "mozilla/TextEditor.h"
 #include "mozilla/dom/Element.h"
 #include "mozilla/dom/HTMLInputElement.h"
@@ -314,9 +315,22 @@ nsString nsCopySupport::GetDocumentSourceURL(
     return EmptyString();
   }
 
+  bool isPrivate = aDocument.IsInPrivateBrowsing();
+  if (isPrivate ? StaticPrefs::clipboard_copyFullSourceURL_pbmode()
+                : StaticPrefs::clipboard_copyFullSourceURL()) {
+    if (nsIURI* uri = aDocument.GetDocumentURI()) {
+      nsCOMPtr<nsIURI> exposableURI =
+          mozilla::net::nsIOService::CreateExposableURI(uri);
+      nsAutoCString spec;
+      if (NS_SUCCEEDED(exposableURI->GetSpec(spec))) {
+        return NS_ConvertUTF8toUTF16(spec);
+      }
+    }
+  }
+
   // In private browsing mode only return about:internet like
   // WinUtils::MaybeWriteFileZoneIdSync.
-  if (aDocument.IsInPrivateBrowsing()) {
+  if (isPrivate) {
     return u"about:internet"_ns;
   }
 

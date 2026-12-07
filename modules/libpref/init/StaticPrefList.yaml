@@ -2323,6 +2323,21 @@
   value: false
   mirror: always
 
+# Whether the source URL attached to copied content (text/x-moz-url-priv,
+# SourceURL in CF_HTML on Windows) is the full document URL instead of only
+# its origin.
+- name: clipboard.copyFullSourceURL
+  type: bool
+  value: false
+  mirror: always
+
+# Same as clipboard.copyFullSourceURL, but for private browsing, where
+# about:internet is used otherwise.
+- name: clipboard.copyFullSourceURL.pbmode
+  type: bool
+  value: false
+  mirror: always
+
 #ifdef XP_WIN
   # Whether to put a file promise onto the clipboard when copying images on Windows
 -   name: clipboard.imageAsFile.enabled

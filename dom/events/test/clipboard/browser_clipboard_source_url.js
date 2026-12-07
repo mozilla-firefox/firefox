@@ -100,6 +100,33 @@ add_task(async function test_source_url() {
   await testSourceURL(window, kContentFileUrl, "https://example.com");
 });
 
+add_task(async function test_full_source_url() {
+  await SpecialPowers.pushPrefEnv({
+    set: [["clipboard.copyFullSourceURL", true]],
+  });
+
+  const url = kContentFileUrl + "?query#hash";
+  await testSourceURL(window, url, url);
+
+  const privateWindow = await BrowserTestUtils.openNewBrowserWindow({
+    private: true,
+  });
+  await testSourceURL(privateWindow, url, "about:internet");
+
+  await SpecialPowers.pushPrefEnv({
+    set: [
+      ["clipboard.copyFullSourceURL", false],
+      ["clipboard.copyFullSourceURL.pbmode", true],
+    ],
+  });
+  await testSourceURL(privateWindow, url, url);
+  await testSourceURL(window, url, "https://example.com");
+
+  await BrowserTestUtils.closeWindow(privateWindow);
+  await SpecialPowers.popPrefEnv();
+  await SpecialPowers.popPrefEnv();
+});
+
 add_task(async function test_source_url_private_browsing() {
   const privateWindow = await BrowserTestUtils.openNewBrowserWindow({
     private: true,
