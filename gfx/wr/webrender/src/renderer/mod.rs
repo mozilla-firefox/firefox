@@ -2148,6 +2148,7 @@ impl Renderer {
                     depth_load: LoadOp::DontCare,
                 });
 
+                self.device.set_default_render_state();
                 self.shaders
                     .borrow_mut()
                     .ps_copy()
