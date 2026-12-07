@@ -36,8 +36,6 @@ class Image;
 class ImageContainer;
 class Layer;
 class LayerManager;
-class OOPCanvasRenderer;
-class SharedSurfaceTextureClient;
 class WebRenderCanvasData;
 }  // namespace layers
 namespace gfx {
@@ -315,9 +313,6 @@ class HTMLCanvasElement final : public nsGenericHTMLElement,
 
   void OnMemoryPressure();
   void OnDeviceReset();
-
-  already_AddRefed<layers::SharedSurfaceTextureClient> GetVRFrame();
-  void ClearVRFrame();
 
   bool MaybeModified() const { return mMaybeModified; };
 

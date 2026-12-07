@@ -27,11 +27,7 @@ class SurfaceFactory;
 
 namespace layers {
 
-class SharedSurfaceTextureClient;
-
 class SharedSurfaceTextureData : public TextureData {
-  friend class SharedSurfaceTextureClient;
-
  public:
   const SurfaceDescriptor mDesc;
   const gfx::SurfaceFormat mFormat;

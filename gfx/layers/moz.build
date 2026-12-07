@@ -195,7 +195,6 @@ EXPORTS.mozilla.layers += [
     "NativeLayerCommandQueue.h",
     "NativeLayerRemoteChild.h",
     "NativeLayerRemoteParent.h",
-    "OOPCanvasRenderer.h",
     "opengl/CompositingRenderTargetOGL.h",
     "opengl/CompositorOGL.h",
     "opengl/MacIOSurfaceTextureClientOGL.h",

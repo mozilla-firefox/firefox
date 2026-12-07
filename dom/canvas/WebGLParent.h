@@ -17,7 +17,6 @@ class WebGLChild;
 
 namespace layers {
 class SharedSurfacesHolder;
-class SharedSurfaceTextureClient;
 class SurfaceDescriptor;
 }  // namespace layers
 

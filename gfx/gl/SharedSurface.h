@@ -36,7 +36,6 @@ namespace layers {
 class KnowsCompositor;
 enum class LayersBackend : int8_t;
 class LayersIPCChannel;
-class SharedSurfaceTextureClient;
 class SurfaceDescriptor;
 class TextureClient;
 class TextureHost;

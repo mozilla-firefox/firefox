@@ -60,8 +60,6 @@ void VRLayerChild::SubmitFrame(const VRDisplayInfo& aDisplayInfo) {
   const auto& webgl = mCanvasElement->GetWebGLContext();
   if (!webgl) return;
 
-  // Keep the SharedSurfaceTextureClient alive long enough for
-  // 1 extra frame, accomodating overlapped asynchronous rendering.
   mLastFrameTextureDesc = mThisFrameTextureDesc;
 
   bool getNewFrame = true;

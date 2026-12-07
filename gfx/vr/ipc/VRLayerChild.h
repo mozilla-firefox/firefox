@@ -18,9 +18,6 @@ class WebGLFramebufferJS;
 namespace dom {
 class HTMLCanvasElement;
 }
-namespace layers {
-class SharedSurfaceTextureClient;
-}
 namespace gl {
 class SurfaceFactory;
 }
