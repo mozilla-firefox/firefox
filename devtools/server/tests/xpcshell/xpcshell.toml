@@ -463,5 +463,7 @@ run-if = [
 
 ["test_websocket_watcher.js"]
 
+["test_worker_connector_rpc.js"]
+
 ["test_xpcshell_debugging.js"]
 support-files = ["xpcshell_debugging_script.js"]
