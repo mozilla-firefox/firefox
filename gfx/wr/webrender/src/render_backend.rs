@@ -1435,6 +1435,7 @@ impl RenderBackend {
                     let msg = ResultMsg::PublishDocument(
                         win.frame_publish_id,
                         txn.document_id,
+                        PipelineInfo::default(),
                         rendered_document,
                         pending_update,
                     );
@@ -2274,14 +2275,12 @@ impl RenderBackend {
             let update_doc_time = profiler::ns_to_ms(zeitstempel::now() - update_doc_start);
             rendered_document.profile.set(profiler::UPDATE_DOCUMENT_TIME, update_doc_time);
 
-            let msg = ResultMsg::PublishPipelineInfo(doc.updated_pipeline_info());
-            win.send(msg);
-
             // Publish the frame
             win.frame_publish_id.advance();
             let msg = ResultMsg::PublishDocument(
                 win.frame_publish_id,
                 document_id,
+                doc.updated_pipeline_info(),
                 rendered_document,
                 pending_update,
             );
@@ -2735,6 +2734,7 @@ impl RenderBackend {
                     let msg_publish = ResultMsg::PublishDocument(
                         win.frame_publish_id,
                         id,
+                        PipelineInfo::default(),
                         RenderedDocument {
                             frame,
                             profile: TransactionProfile::new(),

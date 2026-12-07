@@ -989,7 +989,7 @@ impl Renderer {
         }
 
         match (&self.pending_result_msg, &self.target_frame_publish_id) {
-          (Some(ResultMsg::PublishDocument(frame_publish_id, _, _, _)), Some(target_id)) => {
+          (Some(ResultMsg::PublishDocument(frame_publish_id, ..)), Some(target_id)) => {
             if frame_publish_id > target_id {
               return None;
             }
@@ -1009,15 +1009,13 @@ impl Renderer {
         // Pull any pending results and return the most recent.
         while let Some(msg) = self.get_next_result_msg() {
             match msg {
-                ResultMsg::PublishPipelineInfo(mut pipeline_info) => {
-                    for ((pipeline_id, document_id), epoch) in pipeline_info.epochs {
-                        self.pipeline_info.epochs.insert((pipeline_id, document_id), epoch);
-                    }
-                    self.pipeline_info.removed_pipelines.extend(pipeline_info.removed_pipelines.drain(..));
+                ResultMsg::PublishPipelineInfo(pipeline_info) => {
+                    self.merge_pipeline_info(pipeline_info);
                 }
                 ResultMsg::PublishDocument(
                     _,
                     document_id,
+                    pipeline_info,
                     mut doc,
                     resource_update_list,
                 ) => {
@@ -1060,6 +1058,7 @@ impl Renderer {
                         memory.assert_memory_reusable();
                     }
 
+                    self.merge_pipeline_info(pipeline_info);
                     self.active_documents.insert(document_id, doc);
 
                     // IMPORTANT: The pending texture cache updates must be applied
@@ -1221,6 +1220,11 @@ impl Renderer {
                 }
             }
         }
+    }
+
+    fn merge_pipeline_info(&mut self, pipeline_info: PipelineInfo) {
+        self.pipeline_info.epochs.extend(pipeline_info.epochs);
+        self.pipeline_info.removed_pipelines.extend(pipeline_info.removed_pipelines);
     }
 
     fn frame_must_be_drawn(&self, doc: &RenderedDocument) -> bool {
