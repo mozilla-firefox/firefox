@@ -1362,16 +1362,35 @@ address-footer {
 }
 
 :root:not([inDOMFullscreen], [inFullscreen]) {
-  #tabbrowser-tabbox:is([sidebar-shown], [sidebar-panel-open]):not([sidebar-positionend])
+  /* Same start corner as .browserContainer: the sidebar is on the start
+     side, or the AI window is there because the sidebar is on the end. */
+  :is(
+    #tabbrowser-tabbox:not([sidebar-positionend]):is([sidebar-shown], [sidebar-panel-open]),
+    #tabbrowser-tabbox[sidebar-positionend][ai-window-open]
+  )
     #tabbrowser-tabpanels
-    > :not(.split-view-panel)
+    > .browserSidebarContainer:not(.responsive-mode):not(.split-view-panel):not(
+      :is(
+        /* toolbox docked on the left in LTR */
+        :dir(ltr)[devtools-host-type="left"],
+        /* toolbox docked on the right in RTL */
+        :dir(rtl)[devtools-host-type="right"]
+      )
+    )
     .dialogOverlay[topmost="true"] {
     border-start-start-radius: calc(var(--border-radius-medium) - var(--border-width));
   }
 
   #tabbrowser-tabbox:is([sidebar-positionend]:is([sidebar-shown], [sidebar-panel-open]), [ai-window-open])
     #tabbrowser-tabpanels
-    > :not(.split-view-panel)
+    > .browserSidebarContainer:not(.responsive-mode):not(.split-view-panel):not(
+      :is(
+        /* toolbox docked on the right in LTR */
+        :dir(ltr)[devtools-host-type="right"],
+        /* toolbox docked on the left in RTL */
+        :dir(rtl)[devtools-host-type="left"]
+      )
+    )
     .dialogOverlay[topmost="true"] {
     border-start-end-radius: calc(var(--border-radius-medium) - var(--border-width));
   }
