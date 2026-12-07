@@ -1,35 +1,17 @@
 const PAGE =
   "https://example.com/browser/toolkit/content/tests/browser/file_silentAudioTrack.html";
 
-async function check_video_decoding_state(args) {
-  let video = content.document.getElementById("autoplay");
-  if (!video) {
-    ok(false, "Can't get the video element!");
-  }
-
-  let isSuspended = args.suspend;
-  let reload = args.reload;
-
-  if (reload) {
-    // It is too late to register event handlers when playback is half
-    // way done. Let's start playback from the beginning so we won't
-    // miss any events.
-    video.load();
-    video.play();
-  }
-
-  let state = isSuspended ? "suspended" : "resumed";
-  let event = isSuspended ? "mozentervideosuspend" : "mozexitvideosuspend";
-  return new Promise(resolve => {
-    video.addEventListener(
-      event,
-      function () {
-        ok(true, `Video decoding is ${state}.`);
-        resolve();
-      },
-      { once: true }
-    );
-  });
+/**
+ * Resolves when the video of the tab enters (suspend == true) or exits video
+ * decoding suspension. The listener is registered in the content process
+ * before any message sent to the tab after this call is handled there, so the
+ * event can't fire before we listen for it. Media events don't bubble, hence
+ * the capturing listener.
+ */
+async function promise_video_decoding_state(browser, suspend) {
+  let event = suspend ? "mozentervideosuspend" : "mozexitvideosuspend";
+  await BrowserTestUtils.waitForContentEvent(browser, event, true);
+  ok(true, `Video decoding is ${suspend ? "suspended" : "resumed"}.`);
 }
 
 async function check_should_send_unselected_tab_hover_msg(browser) {
@@ -52,27 +34,6 @@ async function check_should_not_send_unselected_tab_hover_msg(browser) {
   return TestUtils.waitForCondition(
     () => !browser.shouldHandleUnselectedTabHover,
     "Should not send unselected tab hover msg, no one is listening for it."
-  );
-}
-
-function get_video_decoding_suspend_promise(browser, reload) {
-  let suspend = true;
-  return SpecialPowers.spawn(
-    browser,
-    [{ suspend, reload }],
-    check_video_decoding_state
-  );
-}
-
-function get_video_decoding_resume_promise(browser) {
-  let suspend = false;
-  let reload = false;
-  // TODO: Switch to SpecialPowers.spawn
-  // eslint-disable-next-line mozilla/reject-contenttask-spawn
-  return ContentTask.spawn(
-    browser,
-    { suspend, reload },
-    check_video_decoding_state
   );
 }
 
@@ -120,29 +81,38 @@ add_task(async function resume_and_suspend_background_video_decoding() {
   await BrowserTestUtils.browserLoaded(browser);
 
   info("- should suspend background video decoding -");
-  await get_video_decoding_suspend_promise(browser, true);
+  await SpecialPowers.spawn(browser, [], async () => {
+    // It is too late to register event handlers when playback is half
+    // way done. Let's start playback from the beginning so we won't
+    // miss any events.
+    let video = content.document.getElementById("autoplay");
+    video.load();
+    video.play();
+    await ContentTaskUtils.waitForEvent(video, "mozentervideosuspend");
+  });
+  ok(true, "Video decoding is suspended.");
   await check_should_send_unselected_tab_hover_msg(browser);
 
   info("- when cursor is hovering over the tab, resuming the video decoding -");
-  let promise = get_video_decoding_resume_promise(browser);
+  let promise = promise_video_decoding_state(browser, false);
   await cursor_hover_over_tab_and_resume_video_decoding(browser);
   await promise;
   await check_should_send_unselected_tab_hover_msg(browser);
 
   info("- when cursor leaves the tab, suspending the video decoding -");
-  promise = get_video_decoding_suspend_promise(browser);
+  promise = promise_video_decoding_state(browser, true);
   await cursor_leave_tab_and_suspend_video_decoding(browser);
   await promise;
   await check_should_send_unselected_tab_hover_msg(browser);
 
   info("- select video's owner tab as foreground tab, should resume video -");
-  promise = get_video_decoding_resume_promise(browser);
+  promise = promise_video_decoding_state(browser, false);
   await BrowserTestUtils.switchTab(window.gBrowser, tab);
   await promise;
   await check_should_send_unselected_tab_hover_msg(browser);
 
   info("- video's owner tab goes to background again, should suspend video -");
-  promise = get_video_decoding_suspend_promise(browser);
+  promise = promise_video_decoding_state(browser, true);
   let blankTab = await BrowserTestUtils.openNewForegroundTab(
     window.gBrowser,
     "about:blank"
