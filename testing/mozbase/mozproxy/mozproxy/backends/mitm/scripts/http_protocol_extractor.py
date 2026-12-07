@@ -6,6 +6,7 @@ import hashlib
 import json
 import os
 import urllib
+from pathlib import Path
 from urllib import parse
 
 
@@ -71,7 +72,7 @@ class HttpProtocolExtractor:
 
         recording_file_name = self.ctx.options.save_stream_file
 
-        json_file_name = os.path.join(
+        json_file_name = Path(
             os.path.dirname(recording_file_name),
             "%s.json" % os.path.basename(recording_file_name).split(".")[0],
         )

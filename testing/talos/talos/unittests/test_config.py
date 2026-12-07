@@ -564,8 +564,8 @@ class PyTest_get_config:
         assert test_config["gecko_profile_entries"] == DEFAULT_GECKO_PROFILE_ENTRIES
         assert test_config["tploadnocache"] is True
         assert test_config["preferences"] == {
-            "addon.test.tabswitch.urlfile": os.path.join(
-                "${talos}", "tests", "tp5o.html"
+            "addon.test.tabswitch.urlfile": str(
+                pathlib.Path("${talos}", "tests", "tp5o.html")
             ),
             "addon.test.tabswitch.webserver": "${webserver}",
             "addon.test.tabswitch.maxurls": -1,

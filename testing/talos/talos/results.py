@@ -13,6 +13,7 @@ import csv
 import json
 import os
 import re
+from pathlib import Path
 
 from talos import filter, output, utils
 
@@ -49,9 +50,7 @@ class TalosResults:
             try:
                 _output = output.GraphserverOutput(self)
                 results = _output()
-                _output.output(
-                    "file://" + os.path.join(os.getcwd(), "results.out"), results
-                )
+                _output.output(f"file://{Path(os.getcwd(), 'results.out')}", results)
             except Exception:
                 pass
             fail_msg = str(e).replace("\n", "\nRETURN:")
@@ -535,7 +534,7 @@ class BrowserLogResults:
         # we want to measure mtio on xperf runs.
         # this will be shoved into the xperf results as we ignore those
         SCRIPT_DIR = os.path.abspath(os.path.realpath(os.path.dirname(__file__)))
-        filename = os.path.join(SCRIPT_DIR, "mainthread_io.json")
+        filename = Path(SCRIPT_DIR, "mainthread_io.json")
         try:
             contents = open(filename).read()
             counter_results.setdefault("mainthreadio", []).append(contents)

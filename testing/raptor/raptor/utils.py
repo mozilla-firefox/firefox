@@ -6,6 +6,7 @@
 
 import os
 from collections.abc import Iterable
+from pathlib import Path
 
 import yaml
 from logger.logger import RaptorLogger
@@ -18,7 +19,7 @@ external_tools_path = os.environ.get("EXTERNALTOOLSPATH", None)
 
 if external_tools_path is not None:
     # running in production via mozharness
-    TOOLTOOL_PATH = os.path.join(external_tools_path, "tooltool.py")
+    TOOLTOOL_PATH = Path(external_tools_path, "tooltool.py")
 
 
 def strtobool(value: str):

@@ -3,18 +3,19 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 import os
+from pathlib import Path
 
 from setuptools import find_packages, setup
 
 try:
     here = os.path.dirname(os.path.abspath(__file__))
-    description = open(os.path.join(here, "README")).read()
+    description = open(Path(here, "README")).read()
 except OSError:
     description = ""
 
 version = "0.0"
 
-with open(os.path.join(here, "requirements.txt")) as f:
+with open(Path(here, "requirements.txt")) as f:
     dependencies = f.read().splitlines()
 
 dependency_links = []

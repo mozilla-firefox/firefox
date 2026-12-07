@@ -15,6 +15,7 @@ import signal
 import time
 import typing
 from collections import defaultdict
+from pathlib import Path
 from urllib.parse import parse_qsl, unquote, urlparse
 
 from mitmproxy import ctx, exceptions, http, io
@@ -161,7 +162,7 @@ class AlternateServerPlayback:
                 except exceptions.FlowReadException as e:
                     raise exceptions.CommandError(str(e))
                 self.load_flows(flows)
-                proto = os.path.join(os.path.dirname(path), "metadata.json")
+                proto = Path(os.path.dirname(path), "metadata.json")
                 if os.path.exists(proto):
                     ctx.log.info("Loading proto info from %s" % proto)
                     with open(proto) as f:
@@ -245,7 +246,7 @@ class AlternateServerPlayback:
             "mitm_netlocs_%s.json"
             % os.path.splitext(os.path.basename(ctx.options.server_replay_files[0]))[0]
         )
-        path = os.path.normpath(os.path.join(ctx.options.upload_dir, file_name))
+        path = os.path.normpath(Path(ctx.options.upload_dir, file_name))
         try:
             with open(path, "w") as f:
                 f.write(json.dumps(stats, indent=2, sort_keys=True))

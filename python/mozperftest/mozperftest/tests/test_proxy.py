@@ -3,6 +3,7 @@ import json
 import os
 import shutil
 import tempfile
+from pathlib import Path
 from unittest import mock
 
 import mozunit
@@ -14,7 +15,7 @@ from mozperftest.tests.support import get_running_env
 from mozperftest.utils import silence
 
 here = os.path.abspath(os.path.dirname(__file__))
-example_dump = os.path.join(here, "..", "system", "example.zip")
+example_dump = str(Path(here, "..", "system", "example.zip"))
 
 
 class FakeOutputHandler:
@@ -86,7 +87,7 @@ def test_port_error(killer):
     mach_cmd, metadata, env = running_env()
     system = env.layers[SYSTEM]
     with tempfile.TemporaryDirectory() as tmpdir:
-        recording = os.path.join(tmpdir, "recording.zip")
+        recording = str(Path(tmpdir, "recording.zip"))
         env.set_arg("proxy-mode", "record")
         env.set_arg("proxy-file", recording)
 
@@ -103,7 +104,7 @@ def test_proxy_error(killer):
     mach_cmd, metadata, env = running_env()
     system = env.layers[SYSTEM]
     with tempfile.TemporaryDirectory() as tmpdir:
-        recording = os.path.join(tmpdir, "recording.zip")
+        recording = str(Path(tmpdir, "recording.zip"))
         env.set_arg("proxy-mode", "record")
         env.set_arg("proxy-file", recording)
 
@@ -201,7 +202,7 @@ def test_record(killer):
     mach_cmd, metadata, env = running_env()
     system = env.layers[SYSTEM]
     with tempfile.TemporaryDirectory() as tmpdir:
-        recording = os.path.join(tmpdir, "recording.zip")
+        recording = str(Path(tmpdir, "recording.zip"))
         env.set_arg("proxy-mode", "record")
         env.set_arg("proxy-file", recording)
 

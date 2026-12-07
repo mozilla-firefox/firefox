@@ -6,9 +6,10 @@ import os
 import platform
 import socket
 import sys
+from pathlib import Path
 
 PYTHON = sys.executable
-VENV_PATH = os.path.join(os.getcwd(), "build/venv")
+VENV_PATH = str(Path(os.getcwd(), "build", "venv"))
 
 PYWIN32 = "pywin32==306"
 
@@ -23,10 +24,10 @@ config = {
             f"{VENV_PATH}/scripts/python",
             f"{VENV_PATH}/scripts/mozinstall-script.py",
         ],
-        "hg": os.path.join(os.environ["PROGRAMFILES"], "Mercurial", "hg"),
+        "hg": str(Path(os.environ["PROGRAMFILES"], "Mercurial", "hg")),
         "tooltool.py": [
             PYTHON,
-            os.path.join(os.environ["MOZILLABUILD"], "tooltool.py"),
+            str(Path(os.environ["MOZILLABUILD"], "tooltool.py")),
         ],
     },
     "title": socket.gethostname().split(".")[0],
@@ -39,7 +40,7 @@ config = {
         "install",
         "run-tests",
     ],
-    "tooltool_cache": os.path.join("c:\\", "build", "tooltool_cache"),
+    "tooltool_cache": str(Path("c:\\", "build", "tooltool_cache")),
     "python3_manifest": {
         "win32": "python3.manifest",
         "win64": "python3_x64.manifest",
@@ -54,18 +55,22 @@ config = {
             "name": "run mouse & screen adjustment script",
             "cmd": [
                 sys.executable,
-                os.path.join(
-                    os.getcwd(),
-                    "mozharness",
-                    "external_tools",
-                    "mouse_and_screen_resolution.py",
+                str(
+                    Path(
+                        os.getcwd(),
+                        "mozharness",
+                        "external_tools",
+                        "mouse_and_screen_resolution.py",
+                    )
                 ),
                 "--configuration-file",
-                os.path.join(
-                    os.getcwd(),
-                    "mozharness",
-                    "external_tools",
-                    "machine-configuration.json",
+                str(
+                    Path(
+                        os.getcwd(),
+                        "mozharness",
+                        "external_tools",
+                        "machine-configuration.json",
+                    )
                 ),
                 "--platform",
                 "win10-hw",

@@ -5,6 +5,7 @@
 import math
 import os
 import sys
+from pathlib import Path
 
 import mozunit
 import pytest
@@ -12,7 +13,7 @@ import pytest
 # need this so raptor imports work both from /raptor and via mach
 here = os.path.abspath(os.path.dirname(__file__))
 
-raptor_dir = os.path.join(os.path.dirname(here), "raptor")
+raptor_dir = str(Path(os.path.dirname(here), "raptor"))
 sys.path.insert(0, raptor_dir)
 
 import filters

@@ -3,19 +3,20 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 import json
 import os
+from pathlib import Path
 
 from grafana_api.grafana_face import GrafanaFace
 
 HERE = os.path.dirname(__file__)
 
 
-with open(os.path.join(HERE, "dashboard.json")) as f:
+with open(Path(HERE, "dashboard.json")) as f:
     template = json.loads(f.read())
 
-with open(os.path.join(HERE, "panel.json")) as f:
+with open(Path(HERE, "panel.json")) as f:
     panel_template = json.loads(f.read())
 
-with open(os.path.join(HERE, "target.json")) as f:
+with open(Path(HERE, "target.json")) as f:
     target_template = json.loads(f.read())
 
 

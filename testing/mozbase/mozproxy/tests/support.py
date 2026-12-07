@@ -1,7 +1,7 @@
 import contextlib
-import os
 import shutil
 import tempfile
+from pathlib import Path
 
 
 # This helper can be replaced by pytest tmpdir fixture
@@ -17,4 +17,4 @@ def tempdir():
 
 def firefox_binary(dest_dir):
     """Firefox path whose policies directory lands inside dest_dir on every platform"""
-    return os.path.join(dest_dir, "MacOS", "firefox")
+    return str(Path(dest_dir, "MacOS", "firefox"))

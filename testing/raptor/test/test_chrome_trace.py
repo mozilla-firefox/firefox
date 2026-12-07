@@ -7,6 +7,7 @@ import shutil
 import sys
 import tarfile
 import tempfile
+from pathlib import Path
 from unittest.mock import patch
 
 import mozunit
@@ -14,7 +15,7 @@ import mozunit
 # need this so raptor imports work both from /raptor and via mach
 here = os.path.abspath(os.path.dirname(__file__))
 
-raptor_dir = os.path.join(os.path.dirname(here), "raptor")
+raptor_dir = str(Path(os.path.dirname(here), "raptor"))
 sys.path.insert(0, raptor_dir)
 
 from chrome_trace import ChromeTrace
@@ -28,7 +29,7 @@ def test_browsertime_trace_collection(mock_log_info, mock_log_critical):
     """
     result_dir = tempfile.mkdtemp()
     # untar chrome trace tar file, which contains a chimera run of wikipedia
-    with tarfile.open(os.path.join(here, "chromeTraceTest.tar")) as f:
+    with tarfile.open(Path(here, "chromeTraceTest.tar")) as f:
         f.extractall(path=result_dir)
 
     # Makes sure we can run the profile process against a browsertime-generated
@@ -36,7 +37,7 @@ def test_browsertime_trace_collection(mock_log_info, mock_log_critical):
     upload_dir = tempfile.mkdtemp()
     raptor_config = {
         "browsertime": True,
-        "browsertime_result_dir": os.path.join(result_dir, "wikipedia"),
+        "browsertime_result_dir": str(Path(result_dir, "wikipedia")),
         "extra_profiler_run": True,
         "chimera": True,
     }

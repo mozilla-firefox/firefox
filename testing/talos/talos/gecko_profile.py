@@ -9,6 +9,7 @@ module to handle Gecko profiling.
 import os
 import tempfile
 import zipfile
+from pathlib import Path
 
 import mozfile
 from mozgeckoprofiler import symbolicate_profile_file
@@ -58,9 +59,11 @@ class GeckoProfile:
         # If individual talos is ran (--activeTest) instead of suite (--suite)
         # the "suite" key will be empty and we'll name the profile after
         # the test name
-        self.profile_arcname = os.path.join(
-            self.upload_dir,
-            "profile_{}.zip".format(test_config.get("suite", test_config["name"])),
+        self.profile_arcname = str(
+            Path(
+                self.upload_dir,
+                "profile_{}.zip".format(test_config.get("suite", test_config["name"])),
+            )
         )
 
         # We delete the archive if the current test is the first in the suite
@@ -140,9 +143,9 @@ class GeckoProfile:
                 testname = profile_filename
                 if testname.endswith(".profile"):
                     testname = testname[0:-8]
-                profile_path = os.path.join(gecko_profile_dir, profile_filename)
+                profile_path = str(Path(gecko_profile_dir, profile_filename))
                 archived_path = self._save_gecko_profile(
-                    cycle, profile_path, os.path.join(sym_dir, f"{index}.json")
+                    cycle, profile_path, str(Path(sym_dir, f"{index}.json"))
                 )
 
                 # Our zip will contain one directory per subtest,
@@ -153,8 +156,12 @@ class GeckoProfile:
                 # we'll get path_in_zip ==
                 # 'profile_tscrollx/iframe.svg/cycle_0.profile'.
                 cycle_name = f"cycle_{cycle}.profile"
-                path_in_zip = os.path.join(
-                    "profile_{}".format(self.test_config["name"]), testname, cycle_name
+                path_in_zip = str(
+                    Path(
+                        "profile_{}".format(self.test_config["name"]),
+                        testname,
+                        cycle_name,
+                    )
                 )
                 LOG.info(
                     f"Adding profile {path_in_zip} to archive {self.profile_arcname}"

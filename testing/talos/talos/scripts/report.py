@@ -4,15 +4,15 @@
 
 import argparse
 import csv
-import os
 import sys
 from calendar import day_name
 from datetime import datetime
+from pathlib import Path
 
 import compare
 import numpy
 
-sys.path.insert(1, os.path.join(sys.path[0], ".."))
+sys.path.insert(1, str(Path(sys.path[0], "..")))
 
 
 def get_branch(platform):

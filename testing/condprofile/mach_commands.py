@@ -5,11 +5,12 @@ import logging
 import os
 import sys
 import tempfile
+from pathlib import Path
 
 from mach.decorators import Command, CommandArgument
 from mozbuild.base import BinaryNotFoundException
 
-requirements = os.path.join(os.path.dirname(__file__), "requirements", "base.txt")
+requirements = str(Path(os.path.dirname(__file__), "requirements", "base.txt"))
 
 
 def _init(command_context):

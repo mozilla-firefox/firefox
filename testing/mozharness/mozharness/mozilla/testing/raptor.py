@@ -41,7 +41,7 @@ from mozharness.mozilla.testing.errors import HarnessErrorList, TinderBoxPrintRe
 from mozharness.mozilla.testing.testbase import TestingMixin, testing_config_options
 
 scripts_path = os.path.abspath(os.path.dirname(os.path.dirname(mozharness.__file__)))
-external_tools_path = os.path.join(scripts_path, "external_tools")
+external_tools_path = str(pathlib.Path(scripts_path, "external_tools"))
 here = os.path.abspath(os.path.dirname(__file__))
 
 RaptorErrorList = (
@@ -871,15 +871,17 @@ class Raptor(TestingMixin, MercurialScript, CodeCoverageMixin, AndroidMixin):
         if self.abs_dirs:
             return self.abs_dirs
         abs_dirs = super().query_abs_dirs()
-        abs_dirs["abs_blob_upload_dir"] = os.path.join(
-            abs_dirs["abs_work_dir"], "blobber_upload_dir"
+        abs_dirs["abs_blob_upload_dir"] = str(
+            pathlib.Path(abs_dirs["abs_work_dir"], "blobber_upload_dir")
         )
-        abs_dirs["abs_test_install_dir"] = os.path.join(
-            abs_dirs["abs_work_dir"], "tests"
+        abs_dirs["abs_test_install_dir"] = str(
+            pathlib.Path(abs_dirs["abs_work_dir"], "tests")
         )
-        abs_dirs["abs_app_install_dir"] = os.path.join(
-            abs_dirs["abs_work_dir"],
-            self.config.get("app_install_dir") or "application",
+        abs_dirs["abs_app_install_dir"] = str(
+            pathlib.Path(
+                abs_dirs["abs_work_dir"],
+                self.config.get("app_install_dir") or "application",
+            )
         )
 
         # When running on an emulator, AndroidMixin.start_emulator / adb_path
@@ -887,11 +889,15 @@ class Raptor(TestingMixin, MercurialScript, CodeCoverageMixin, AndroidMixin):
         # the default raptor (hardware) layout, so derive them from the fetches.
         if self.is_emulator:
             work_dir = os.environ.get("MOZ_FETCHES_DIR") or abs_dirs["abs_work_dir"]
-            abs_dirs["abs_sdk_dir"] = os.path.join(
-                work_dir, self.config.get("sdk_dir_name", "android-sdk-linux")
+            abs_dirs["abs_sdk_dir"] = str(
+                pathlib.Path(
+                    work_dir, self.config.get("sdk_dir_name", "android-sdk-linux")
+                )
             )
-            abs_dirs["abs_avds_dir"] = os.path.join(
-                work_dir, self.config.get("avds_dir_name", "android-device")
+            abs_dirs["abs_avds_dir"] = str(
+                pathlib.Path(
+                    work_dir, self.config.get("avds_dir_name", "android-device")
+                )
             )
 
         self.abs_dirs = abs_dirs
@@ -1047,18 +1053,24 @@ class Raptor(TestingMixin, MercurialScript, CodeCoverageMixin, AndroidMixin):
         )
 
         if mac in self.platform_name():
-            self.chromium_dist_path = os.path.join(
-                self.chromium_dist_dest, *binary_location[chromium_dist][mac]
+            self.chromium_dist_path = str(
+                pathlib.Path(
+                    self.chromium_dist_dest, *binary_location[chromium_dist][mac]
+                )
             )
 
         elif linux in self.platform_name():
-            self.chromium_dist_path = os.path.join(
-                self.chromium_dist_dest, *binary_location[chromium_dist][linux]
+            self.chromium_dist_path = str(
+                pathlib.Path(
+                    self.chromium_dist_dest, *binary_location[chromium_dist][linux]
+                )
             )
 
         else:
-            self.chromium_dist_path = os.path.join(
-                self.chromium_dist_dest, *binary_location[chromium_dist][win]
+            self.chromium_dist_path = str(
+                pathlib.Path(
+                    self.chromium_dist_dest, *binary_location[chromium_dist][win]
+                )
             )
 
         self.info(f"{chromium_dist} dest is: {self.chromium_dist_dest}")
@@ -1248,11 +1260,11 @@ class Raptor(TestingMixin, MercurialScript, CodeCoverageMixin, AndroidMixin):
 
     def populate_webroot(self):
         """Populate the production test machines' webroots"""
-        self.raptor_path = os.path.join(
-            self.query_abs_dirs()["abs_test_install_dir"], "raptor"
+        self.raptor_path = str(
+            pathlib.Path(self.query_abs_dirs()["abs_test_install_dir"], "raptor")
         )
         if self.config.get("run_local"):
-            self.raptor_path = os.path.join(self.repo_path, "testing", "raptor")
+            self.raptor_path = str(pathlib.Path(self.repo_path, "testing", "raptor"))
 
     def clobber(self):
         # Recreate the upload directory for storing the logcat collected
@@ -1287,7 +1299,7 @@ class Raptor(TestingMixin, MercurialScript, CodeCoverageMixin, AndroidMixin):
     def query_python_constraints(self):
         return [
             os.path.abspath(
-                os.path.join(
+                pathlib.Path(
                     self.raptor_path, "..", "config", "requirements-raptor.txt"
                 )
             )
@@ -1316,13 +1328,15 @@ class Raptor(TestingMixin, MercurialScript, CodeCoverageMixin, AndroidMixin):
             self.setup_local_ffmpeg()
 
             if "win" in self.platform_name():
-                _path = os.path.join(_virtualenv_path, "Lib", "site-packages")
+                _path = str(pathlib.Path(_virtualenv_path, "Lib", "site-packages"))
             else:
-                _path = os.path.join(
-                    _virtualenv_path,
-                    "lib",
-                    os.path.basename(_python_interp),
-                    "site-packages",
+                _path = str(
+                    pathlib.Path(
+                        _virtualenv_path,
+                        "lib",
+                        os.path.basename(_python_interp),
+                        "site-packages",
+                    )
                 )
 
             sys.path.append(_path)
@@ -1331,8 +1345,10 @@ class Raptor(TestingMixin, MercurialScript, CodeCoverageMixin, AndroidMixin):
         requirements_file = (
             "source_requirements.txt" if self.run_local else "requirements.txt"
         )
-        raptor_requirements = os.path.join(self.raptor_path, requirements_file)
-        common_requirements = os.path.join(self.raptor_path, "requirements-common.txt")
+        raptor_requirements = str(pathlib.Path(self.raptor_path, requirements_file))
+        common_requirements = str(
+            pathlib.Path(self.raptor_path, "requirements-common.txt")
+        )
         self.register_virtualenv_module(requirements=[raptor_requirements])
 
         modules = ["pip>=1.5"]
@@ -1374,27 +1390,17 @@ class Raptor(TestingMixin, MercurialScript, CodeCoverageMixin, AndroidMixin):
             return
 
         platform = self.platform_name()
-        btime_cache = os.path.join(self.config["mozbuild_path"], "browsertime")
+        btime_cache = pathlib.Path(self.config["mozbuild_path"], "browsertime")
         if "mac" in platform:
-            path_to_ffmpeg = os.path.join(
-                btime_cache,
-                FFMPEG_LOCAL_CACHE["mac"],
-            )
+            path_to_ffmpeg = btime_cache / FFMPEG_LOCAL_CACHE["mac"]
         elif "linux" in platform:
-            path_to_ffmpeg = os.path.join(
-                btime_cache,
-                FFMPEG_LOCAL_CACHE["linux"],
-            )
+            path_to_ffmpeg = btime_cache / FFMPEG_LOCAL_CACHE["linux"]
         elif "win" in platform:
-            path_to_ffmpeg = os.path.join(
-                btime_cache,
-                FFMPEG_LOCAL_CACHE["win"],
-                "bin",
-            )
+            path_to_ffmpeg = btime_cache / FFMPEG_LOCAL_CACHE["win"] / "bin"
 
         if os.path.exists(path_to_ffmpeg):
-            os.environ["PATH"] += os.pathsep + path_to_ffmpeg
-            self.browsertime_ffmpeg = path_to_ffmpeg
+            os.environ["PATH"] += os.pathsep + str(path_to_ffmpeg)
+            self.browsertime_ffmpeg = str(path_to_ffmpeg)
             self.info(f"Added local ffmpeg found at: {path_to_ffmpeg} to environment.")
         else:
             raise Exception(
@@ -1478,28 +1484,33 @@ class Raptor(TestingMixin, MercurialScript, CodeCoverageMixin, AndroidMixin):
 
         # xpcshell may come from local build, or fetched from build artifacts in
         # the case of CI.
-        env["XPCSHELL_PATH"] = os.path.join(
-            self.query_abs_dirs()["abs_test_install_dir"], "bin", "xpcshell.exe"
+        env["XPCSHELL_PATH"] = str(
+            pathlib.Path(
+                self.query_abs_dirs()["abs_test_install_dir"], "bin", "xpcshell.exe"
+            )
         )
         if os.path.exists(env["XPCSHELL_PATH"]) and not self.run_local:
-            dest = os.path.join(
-                self.query_abs_dirs()["abs_app_install_dir"],
-                "firefox",
-                "xpcshell.exe",
+            dest = str(
+                pathlib.Path(
+                    self.query_abs_dirs()["abs_app_install_dir"],
+                    "firefox",
+                    "xpcshell.exe",
+                )
             )
             copyfile(env["XPCSHELL_PATH"], dest)
             env["XPCSHELL_PATH"] = dest
         if self.run_local and self.obj_path:
-            env["XPCSHELL_PATH"] = os.path.join(
-                self.obj_path, "dist", "bin", "xpcshell.exe"
+            env["XPCSHELL_PATH"] = str(
+                pathlib.Path(self.obj_path, "dist", "bin", "xpcshell.exe")
             )
 
         if not self.run_local:
-            env["MOZ_INTERNAL_UPLOAD_DIR"] = os.path.join(
-                os.path.dirname(env["MOZ_UPLOAD_DIR"]), "perftest"
+            internal_upload_dir = str(
+                pathlib.Path(os.path.dirname(env["MOZ_UPLOAD_DIR"]), "perftest")
             )
-            if not os.path.exists(env["MOZ_INTERNAL_UPLOAD_DIR"]):
-                os.makedirs(env["MOZ_INTERNAL_UPLOAD_DIR"])
+            env["MOZ_INTERNAL_UPLOAD_DIR"] = internal_upload_dir
+            if not os.path.exists(internal_upload_dir):
+                os.makedirs(internal_upload_dir)
 
         # Needed to load unsigned webextensions on release builds
         if self.is_release_build:
@@ -1515,7 +1526,7 @@ class Raptor(TestingMixin, MercurialScript, CodeCoverageMixin, AndroidMixin):
         # Sets a timeout for how long Raptor should run without output
         output_timeout = self.config.get("raptor_output_timeout", 3600)
         # Run Raptor tests
-        run_tests = os.path.join(self.raptor_path, "raptor", "raptor.py")
+        run_tests = str(pathlib.Path(self.raptor_path, "raptor", "raptor.py"))
 
         # Dynamically set the log level based on the raptor config for consistency
         # throughout the test
@@ -1524,7 +1535,7 @@ class Raptor(TestingMixin, MercurialScript, CodeCoverageMixin, AndroidMixin):
         if not self.run_local and "suite" in self.config:
             fname_pattern = f"{self.config['test']}_%s.log"
             mozlog_opts.append(
-                f"--log-errorsummary={os.path.join(env['MOZ_UPLOAD_DIR'], fname_pattern % 'errorsummary')}"
+                f"--log-errorsummary={pathlib.Path(env['MOZ_UPLOAD_DIR'], fname_pattern % 'errorsummary')}"
             )
 
         def launch_in_debug_mode(cmdline):
@@ -1585,15 +1596,15 @@ class Raptor(TestingMixin, MercurialScript, CodeCoverageMixin, AndroidMixin):
             # Copy results to upload dir so they are included as an artifact
             self.info("Copying Raptor results to upload dir:")
 
-            src = os.path.join(self.query_abs_dirs()["abs_work_dir"], "raptor.json")
-            dest = os.path.join(env["MOZ_UPLOAD_DIR"], "perfherder-data.json")
+            abs_work_dir = pathlib.Path(self.query_abs_dirs()["abs_work_dir"])
+            upload_dir = pathlib.Path(env["MOZ_UPLOAD_DIR"])
+            src = str(abs_work_dir / "raptor.json")
+            dest = str(upload_dir / "perfherder-data.json")
             self.info(str(dest))
             self._artifact_perf_data(src, dest)
 
             # Make individual perfherder data JSON's for each supporting data type
-            for file in glob.glob(
-                os.path.join(self.query_abs_dirs()["abs_work_dir"], "*")
-            ):
+            for file in glob.glob(str(abs_work_dir / "*")):
                 path, filename = os.path.split(file)
 
                 if not filename.startswith("raptor-"):
@@ -1606,16 +1617,12 @@ class Raptor(TestingMixin, MercurialScript, CodeCoverageMixin, AndroidMixin):
                 data_name = ".".join(data_name.split(".")[:-1])
 
                 src = file
-                dest = os.path.join(
-                    env["MOZ_UPLOAD_DIR"], f"perfherder-data-{data_name}.json"
-                )
+                dest = str(upload_dir / f"perfherder-data-{data_name}.json")
                 self._artifact_perf_data(src, dest)
 
-            src = os.path.join(
-                self.query_abs_dirs()["abs_work_dir"], "screenshots.html"
-            )
+            src = abs_work_dir / "screenshots.html"
             if os.path.exists(src):
-                dest = os.path.join(env["MOZ_UPLOAD_DIR"], "screenshots.html")
+                dest = str(upload_dir / "screenshots.html")
                 self.info(str(dest))
                 self._artifact_perf_data(src, dest)
 

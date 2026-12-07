@@ -10,6 +10,7 @@ import json
 import os
 import shutil
 import tempfile
+from pathlib import Path
 
 import mozfile
 import mozinfo
@@ -57,23 +58,21 @@ class FFSetup:
 
         if "MOZ_AUTOMATION" in os.environ:
             # Bug 1893092 - Windows is deleting temporary dirs during the test runs in CI
-            self._tmp_dir = os.path.join(os.environ["TASK_WORKDIR"], "temp")
+            self._tmp_dir = str(Path(os.environ["TASK_WORKDIR"], "temp"))
         else:
             self._tmp_dir = tempfile.mkdtemp()
 
         # The profile dir must be named 'profile' because of xperf analysis
         # (in etlparser.py). TODO fix that ?
-        self.profile_dir = os.path.join(self._tmp_dir, "profile")
+        self.profile_dir = str(Path(self._tmp_dir, "profile"))
         self.gecko_profile = None
         self.debug_mode = run_in_debug_mode(browser_config)
 
     @property
     def profile_data_dir(self):
         if "MOZ_DEVELOPER_REPO_DIR" in os.environ:
-            return os.path.join(
-                os.environ["MOZ_DEVELOPER_REPO_DIR"], "testing", "profiles"
-            )
-        return os.path.join(here, "profile_data")
+            return Path(os.environ["MOZ_DEVELOPER_REPO_DIR"], "testing", "profiles")
+        return Path(here, "profile_data")
 
     def _init_env(self):
         self.env = dict(os.environ)
@@ -130,13 +129,13 @@ class FFSetup:
         }
 
         # merge base profiles
-        with open(os.path.join(self.profile_data_dir, "profiles.json")) as fh:
+        with open(self.profile_data_dir / "profiles.json") as fh:
             base_profiles = json.load(fh)["talos"]
 
         for name in base_profiles:
-            path = os.path.join(self.profile_data_dir, name)
+            path = self.profile_data_dir / name
             LOG.info(f"Merging profile: {path}")
-            profile.merge(path, interpolation=interpolation)
+            profile.merge(str(path), interpolation=interpolation)
 
         # set test preferences
         preferences = self.browser_config.get("preferences", {}).copy()
@@ -165,7 +164,7 @@ class FFSetup:
             folder = utils.interpolate(webextensions_folder)
             for file in os.listdir(folder):
                 if file.endswith(".xpi"):
-                    webextensions_to_install.append(os.path.join(folder, file))
+                    webextensions_to_install.append(str(Path(folder, file)))
 
         webextensions = self.test_config.get("webextensions", None)
         if isinstance(webextensions, str):
@@ -259,7 +258,7 @@ class FFSetup:
                                     # don't want to move or delete files in our 'gcda-archive'
                                     if root.find(gcda_archive_folder_name) == -1:
                                         _gcda_files_found.append(
-                                            os.path.join(root, next_file)
+                                            str(Path(root, next_file))
                                         )
                     else:
                         LOG.info(
@@ -281,7 +280,7 @@ class FFSetup:
                 LOG.info("Finished cleaning ccov gcda files")
             else:
                 # copy gcda files to archive folder to be collected later
-                gcda_archive_top = os.path.join(
+                gcda_archive_top = Path(
                     gcov_prefix, gcda_archive_folder_name, self.test_config["name"]
                 )
                 LOG.info(
@@ -297,7 +296,7 @@ class FFSetup:
                 for _gcda in _gcda_files_found:
                     # want to copy the existing directory structure but put it under archive-dir
                     # need to remove preceding '/' from _gcda file name so can join the path
-                    gcda_archive_file = os.path.join(
+                    gcda_archive_file = Path(
                         gcov_prefix,
                         gcda_archive_folder_name,
                         self.test_config["name"],

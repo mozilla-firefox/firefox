@@ -1,12 +1,12 @@
 #!/usr/bin/env python
 
-import os
 import re
 import shutil
 import tempfile
 import threading
 import time
 import unittest
+from pathlib import Path
 from unittest import mock
 from urllib.parse import unquote
 
@@ -46,7 +46,7 @@ class TestViewGeckoProfile(unittest.TestCase):
     def test_view_gecko_profile(self):
         # Create a temporary fake performance profile.
         temp_dir = tempfile.mkdtemp()
-        profile_path = os.path.join(temp_dir, "fakeprofile.json")
+        profile_path = str(Path(temp_dir, "fakeprofile.json"))
         with open(profile_path, "w") as f:
             f.write("FAKE_PROFILE")
 

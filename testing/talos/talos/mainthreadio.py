@@ -3,6 +3,7 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 import os
 import re
+from pathlib import Path
 
 from talos import allowlist
 
@@ -49,7 +50,7 @@ NAME_SUBSTITUTIONS = {
 
 TUPLE_EVENT_SOURCE_INDEX = 1
 TUPLE_FILENAME_INDEX = 2
-ALLOWLIST_FILENAME = os.path.join(SCRIPT_DIR, "mtio-allowlist.json")
+ALLOWLIST_FILENAME = Path(SCRIPT_DIR, "mtio-allowlist.json")
 
 
 def parse(logfilename, data):

@@ -1,5 +1,6 @@
 import os
 import time
+from pathlib import Path
 
 import mozinfo
 import mozunit
@@ -31,12 +32,14 @@ def test_get_playback(get_binary):
     config["playback_tool"] = "mitmproxy"
     config["playback_version"] = "8.1.1"
     config["playback_files"] = [
-        os.path.join(
-            os.path.dirname(os.path.abspath(os.path.dirname(__file__))),
-            "raptor",
-            "tooltool-manifests",
-            "playback",
-            "mitm8-linux-firefox-amazon.manifest",
+        str(
+            Path(
+                os.path.dirname(os.path.abspath(os.path.dirname(__file__))),
+                "raptor",
+                "tooltool-manifests",
+                "playback",
+                "mitm8-linux-firefox-amazon.manifest",
+            )
         )
     ]
     config["binary"] = get_binary("firefox")

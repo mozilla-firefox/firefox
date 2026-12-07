@@ -77,7 +77,7 @@ def write_json(data, path, file):
     :param file str: Name of the JSON file.
     :return str: Path to the output.
     """
-    path = os.path.join(path, file)
+    path = str(pathlib.Path(path, file))
     with open(path, "w+") as f:
         json.dump(data, f)
     return path

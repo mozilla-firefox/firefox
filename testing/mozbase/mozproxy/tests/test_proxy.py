@@ -2,6 +2,7 @@
 import json
 import os
 from contextlib import ExitStack
+from pathlib import Path
 from unittest import mock
 
 import mozinfo
@@ -70,11 +71,11 @@ def get_status_code(url, playback):
 
 def test_mitm_check_proxy(*args):
     # test setup
-    pageset_name = os.path.join(here, "files", "mitm5-linux-firefox-amazon.manifest")
+    pageset_name = str(Path(here, "files", "mitm5-linux-firefox-amazon.manifest"))
 
     config = {
         "playback_tool": "mitmproxy",
-        "playback_files": [os.path.join(here, "files", pageset_name)],
+        "playback_files": [str(Path(here, "files", pageset_name))],
         "playback_version": "8.1.1",
         "platform": mozinfo.os,
         "run_local": "MOZ_AUTOMATION" not in os.environ,
@@ -109,7 +110,7 @@ def test_mitm_check_proxy(*args):
 @mock.patch("mozproxy.utils.Popen", new=Process)
 @mock.patch("os.kill", new=kill)
 def test_mitm(*args):
-    pageset_name = os.path.join(here, "files", "mitm5-linux-firefox-amazon.manifest")
+    pageset_name = str(Path(here, "files", "mitm5-linux-firefox-amazon.manifest"))
 
     config = {
         "playback_tool": "mitmproxy",
@@ -150,7 +151,7 @@ def test_playback_setup_failed(*args):
 
         return _s
 
-    pageset_name = os.path.join(here, "files", "mitm5-linux-firefox-amazon.manifest")
+    pageset_name = str(Path(here, "files", "mitm5-linux-firefox-amazon.manifest"))
 
     config = {
         "playback_tool": "mitmproxy",
@@ -187,7 +188,7 @@ def test_playback_setup_failed(*args):
 @mock.patch("mozproxy.utils.Popen", new=ProcessWithRetry)
 @mock.patch("os.kill", new=kill)
 def test_mitm_with_retry(*args):
-    pageset_name = os.path.join(here, "files", "mitm5-linux-firefox-amazon.manifest")
+    pageset_name = str(Path(here, "files", "mitm5-linux-firefox-amazon.manifest"))
 
     config = {
         "playback_tool": "mitmproxy",

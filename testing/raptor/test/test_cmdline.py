@@ -1,5 +1,6 @@
 import os
 import sys
+from pathlib import Path
 from unittest import mock
 
 import mozunit
@@ -7,7 +8,7 @@ import pytest
 
 # need this so the raptor unit tests can find raptor/raptor classes
 here = os.path.abspath(os.path.dirname(__file__))
-raptor_dir = os.path.join(os.path.dirname(here), "raptor")
+raptor_dir = str(Path(os.path.dirname(here), "raptor"))
 sys.path.insert(0, raptor_dir)
 
 from argparse import ArgumentParser, Namespace
@@ -50,7 +51,7 @@ def test_verify_options(filedir):
     with pytest.raises(SystemExit):
         verify_options(parser, args)
 
-    args.binary = os.path.join(filedir, "fake_binary.exe")
+    args.binary = str(Path(filedir, "fake_binary.exe"))
     verify_options(parser, args)  # assert no exception
 
     args = Namespace(
@@ -393,8 +394,10 @@ def test_verify_options_failure(ConcretePerftest, args, expected_failure):
             "win32",
             {"PROGRAMFILES": "C:\\Program Files"},
             {},
-            os.path.join(
-                "C:\\Program Files", "Google", "Chrome", "Application", "chrome.exe"
+            str(
+                Path(
+                    "C:\\Program Files", "Google", "Chrome", "Application", "chrome.exe"
+                )
             ),
         ),
         (

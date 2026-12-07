@@ -7,10 +7,11 @@ import argparse
 import os
 import sys
 import traceback
+from pathlib import Path
 
 # easier than setting PYTHONPATH in various platforms
 if __name__ == "__main__":
-    sys.path.append(os.path.join(os.path.dirname(__file__), ".."))
+    sys.path.append(str(Path(os.path.dirname(__file__), "..")))
 
 from condprof.check_install import check  # NOQA
 
