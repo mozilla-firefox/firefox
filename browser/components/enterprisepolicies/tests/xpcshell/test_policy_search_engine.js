@@ -29,6 +29,20 @@ add_setup(async () => {
   console.log("done init");
 });
 
+// Un-hides the application provided engines and waits for that to reach the
+// settings file, so a later search service reset does not read them back as
+// hidden. Earlier tasks in this file leave engines hidden.
+async function restoreAllEngines() {
+  if (!(await SearchService.getEngines()).some(e => e.hidden)) {
+    return;
+  }
+  let settingsWritten = SearchTestUtils.promiseSearchNotification(
+    "write-settings-to-disk-complete"
+  );
+  await SearchService.restoreDefaultEngines();
+  await settingsWritten;
+}
+
 add_task(async function test_install_and_set_default() {
   // Make sure we are starting in an expected state to avoid false positive
   // test results.
@@ -474,5 +488,153 @@ add_task(async function test_reset_default() {
     "Application specified engine should not be hidden"
   );
 
+  EnterprisePolicyTesting.resetRunOnceState();
+});
+
+add_task(async function test_remove_survives_config_update() {
+  await setupPolicyEngineWithJsonForSearch({
+    policies: {
+      SearchEngines: {
+        Remove: ["Engine From Config"],
+      },
+    },
+  });
+  await TestUtils.waitForTick();
+
+  // The engine the policy names only starts shipping later.
+  await SearchTestUtils.updateRemoteSettingsConfig([
+    {
+      identifier: "engine-from-config",
+      base: { name: "Engine From Config", classification: "general" },
+    },
+    { identifier: "other-engine", base: { classification: "general" } },
+  ]);
+
+  Assert.ok(
+    !(await SearchService.getVisibleEngines()).some(
+      e => e.name == "Engine From Config"
+    ),
+    "An engine named by Remove that arrives later should still be removed"
+  );
+
+  // Clean up
+  await setupPolicyEngineWithJsonForSearch({});
+  await SearchTestUtils.updateRemoteSettingsConfig();
+  await SearchService.restoreDefaultEngines();
+  EnterprisePolicyTesting.resetRunOnceState();
+});
+
+add_task(async function test_remove_all_keeps_added_engine() {
+  await setupPolicyEngineWithJsonForSearch({
+    policies: {
+      SearchEngines: {
+        RemoveAll: true,
+        Add: [
+          {
+            Name: "OnlyEngine",
+            URLTemplate: "http://example.com/?q={searchTerms}",
+          },
+        ],
+      },
+    },
+  });
+  await TestUtils.waitForCondition(
+    async () => (await SearchService.getVisibleEngines()).length == 1,
+    "Waiting for every engine but the added one to be removed"
+  );
+
+  Assert.deepEqual(
+    (await SearchService.getVisibleEngines()).map(e => e.name),
+    ["OnlyEngine"],
+    "Should only be left with the engine the policy added"
+  );
+  Assert.equal(
+    (await SearchService.getDefault()).name,
+    "OnlyEngine",
+    "The added engine should have become the default"
+  );
+
+  // An engine arriving from a later configuration update is also removed.
+  await SearchTestUtils.updateRemoteSettingsConfig([
+    { identifier: "engine-from-config", base: { classification: "general" } },
+  ]);
+
+  Assert.deepEqual(
+    (await SearchService.getVisibleEngines()).map(e => e.name),
+    ["OnlyEngine"],
+    "Engines arriving from a configuration update should also be removed"
+  );
+
+  // Clean up
+  await setupPolicyEngineWithJsonForSearch({});
+  await SearchTestUtils.updateRemoteSettingsConfig();
+  await SearchService.restoreDefaultEngines();
+  EnterprisePolicyTesting.resetRunOnceState();
+});
+
+add_task(async function test_remove_all_without_add_is_ignored() {
+  // Measured after an empty policy so that both counts come from a freshly
+  // initialized search service.
+  await setupPolicyEngineWithJsonForSearch({});
+  await restoreAllEngines();
+  let engineCount = (await SearchService.getVisibleEngines()).length;
+  Assert.greater(engineCount, 1, "Should start with several engines");
+
+  await setupPolicyEngineWithJsonForSearch({
+    policies: {
+      SearchEngines: {
+        RemoveAll: true,
+      },
+    },
+  });
+  await TestUtils.waitForTick();
+
+  Assert.equal(
+    (await SearchService.getVisibleEngines()).length,
+    engineCount,
+    "RemoveAll without Add should be ignored rather than remove every engine"
+  );
+  Assert.ok(
+    await SearchService.getDefault(),
+    "Should still have a default engine"
+  );
+
+  // Clean up
+  await setupPolicyEngineWithJsonForSearch({});
+  EnterprisePolicyTesting.resetRunOnceState();
+});
+
+add_task(async function test_remove_all_with_failed_add() {
+  await setupPolicyEngineWithJsonForSearch({});
+  await restoreAllEngines();
+  let engineCount = (await SearchService.getVisibleEngines()).length;
+  Assert.greater(engineCount, 1, "Should start with several engines");
+
+  await setupPolicyEngineWithJsonForSearch({
+    policies: {
+      SearchEngines: {
+        RemoveAll: true,
+        Add: [{ Name: "Broken", URLTemplate: "not a url" }],
+      },
+    },
+  });
+  await TestUtils.waitForTick();
+
+  Assert.equal(
+    SearchService.getEngineByName("Broken"),
+    null,
+    "An engine with an invalid URL template should not be installed"
+  );
+  // RemoveAll relies on Add leaving an engine behind, so when the added engine
+  // fails to install it is ignored rather than removing everything.
+  Assert.equal(
+    (await SearchService.getVisibleEngines()).length,
+    engineCount,
+    "RemoveAll should be ignored when the added engine failed to install"
+  );
+
+  // Clean up
+  await setupPolicyEngineWithJsonForSearch({});
+  await SearchService.restoreDefaultEngines();
   EnterprisePolicyTesting.resetRunOnceState();
 });

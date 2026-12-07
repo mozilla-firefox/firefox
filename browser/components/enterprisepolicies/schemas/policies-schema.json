@@ -4142,6 +4142,10 @@
           "items": {
             "type": "string"
           }
+        },
+        "RemoveAll": {
+          "type": "boolean",
+          "description": "Remove every application provided search engine except those listed in `Add`. Requires `Add` to specify at least one engine; ignored otherwise."
         }
       }
     },
