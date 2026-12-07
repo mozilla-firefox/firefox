@@ -114,7 +114,12 @@ class QrScanFenixFeatureTest {
 
         feature.handleToolbarQrScanResults(Activity.RESULT_OK, scanResult(PAIRING_URL))
 
-        assertNotNull(SyncAuth.pairingLinkOpened.testGetValue())
+        val snapshot = SyncAuth.pairingLinkOpened.testGetValue()
+
+        assertEquals(1, snapshot?.size)
+        val event = snapshot?.single()
+        assertEquals("false", event?.extra?.get("campaign_attributed"))
+        assertEquals("url_bar_qr_scanner", event?.extra?.get("entrypoint"))
     }
 
     @Test
