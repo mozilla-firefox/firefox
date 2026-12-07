@@ -168,7 +168,9 @@ class NewtabTestUtils {
         this.window.SpecialPowers.spawn(
           tab.linkedBrowser,
           [],
-          () => content.document.readyState == "complete"
+          () =>
+            content.location.href == "about:privatebrowsing" &&
+            content.document.readyState == "complete"
         ).catch(() => false),
       "waiting for about:privatebrowsing to load"
     );
