@@ -46,6 +46,7 @@ import mozinfo
 import mozprocess
 import mozrunner
 from manifestparser import TestManifest
+from manifestparser.expression import parse
 from manifestparser.filters import (
     failures,
     pathprefix,
@@ -3844,6 +3845,41 @@ toolbar#nav-bar {
                 ),
             ]
 
+        def _match_skip_if(value, **values):
+            return any(parse(e, strict=True, **values) for e in value.splitlines() if e)
+
+        def _must_not_repeat(test):
+            """Whether the skip-if of a test disables it only when it runs
+            repeatedly in one browser."""
+            if "skip-if" not in test:
+                return False
+            info = dict(mozinfo.info, **(options.extra_mozinfo_json or {}))
+            return _match_skip_if(
+                test["skip-if"], **dict(info, repeat=True)
+            ) and not _match_skip_if(test["skip-if"], **dict(info, repeat=False))
+
+        def _verified_test():
+            """Returns the manifest entry of the test to verify, if there is only one."""
+            if not self.getVerifiedTestPath(options):
+                return None
+            self.setTestRoot(options)
+            manifest = self.getTestManifest(options)
+            if not manifest:
+                return None
+            filters = []
+            if options.test_paths:
+                filters.append(pathprefix(self.normalize_paths(options.test_paths)))
+            tests = manifest.active_tests(
+                exists=False, disabled=True, filters=filters, noDefaultFilters=True
+            )
+            return tests[0] if len(tests) == 1 else None
+
+        mustNotRepeat = False
+        if not options.verify_fission:
+            self.updateMozinfo(options)
+            verifiedTest = _verified_test()
+            mustNotRepeat = verifiedTest is not None and _must_not_repeat(verifiedTest)
+
         stepResults = {}
         for _, descr, _ in steps:
             stepResults[descr] = "not run / incomplete"
@@ -3863,6 +3899,9 @@ toolbar#nav-bar {
                     "::: So far, all checks passed, but not all checks were run."
                 )
                 break
+            if step in (step1, step3) and mustNotRepeat:
+                stepResults[descr] = "Skipped due to repeat skip-if condition"
+                continue
             if step in (step3, step4) and not in_chaos_group:
                 self.log.group_start(name="chaos")
                 in_chaos_group = True
@@ -3899,12 +3938,11 @@ toolbar#nav-bar {
 
         return 0
 
-    def runTests(self, options):
-        """Prepare, configure, run tests and cleanup"""
+    def updateMozinfo(self, options):
+        """Updates mozinfo for test manifest parsing."""
         self.extraPrefs = parse_preferences(options.extraPrefs)
         self.extraPrefs["fission.autostart"] = not options.disable_fission
 
-        # for test manifest parsing.
         mozinfo.update({
             "a11y_checks": options.a11y_checks,
             "e10s": options.e10s,
@@ -3938,6 +3976,10 @@ toolbar#nav-bar {
             "nogpu": mozinfo.info.get("nogpu", False),
             "isolated_process": options.isolated_process,
         })
+
+    def runTests(self, options):
+        """Prepare, configure, run tests and cleanup"""
+        self.updateMozinfo(options)
 
         if not self.mozinfo_variables_shown:
             self.mozinfo_variables_shown = True
