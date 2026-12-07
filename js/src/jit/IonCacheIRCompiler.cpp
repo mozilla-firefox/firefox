@@ -2108,7 +2108,7 @@ void IonIC::attachCacheIRStub(JSContext* cx, const CacheIRWriter& writer,
   // Record the stub code if perf spewer is enabled.
   CacheKind stubKind = newStub->stubInfo()->kind();
   compiler.perfSpewer().saveProfile(cx, script(), code,
-                                    CacheKindNames[uint8_t(stubKind)]);
+                                    CacheKindName(stubKind));
 
   // Add an entry to the profiler's code table, so that the profiler can
   // identify this as Ion code.

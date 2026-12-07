@@ -5,6 +5,7 @@
 #include "jit/CacheIR.h"
 
 #include "mozilla/CheckedInt.h"
+#include "mozilla/ConstantStringTable.h"
 #include "mozilla/DebugOnly.h"
 #include "mozilla/FloatingPoint.h"
 
@@ -89,17 +90,25 @@ using mozilla::Maybe;
 using JS::DOMProxyShadowsResult;
 using JS::ExpandoAndGeneration;
 
-const char* const js::jit::CacheKindNames[] = {
+const char* js::jit::CacheKindName(CacheKind kind) {
+  static constexpr mozilla::ConstantStringTable Table = mozilla::StringLiterals<
 #define DEFINE_KIND(kind) #kind,
-    CACHE_IR_KINDS(DEFINE_KIND)
+      CACHE_IR_KINDS(DEFINE_KIND)
 #undef DEFINE_KIND
-};
+          "">{};
+  const auto kindIndex = static_cast<size_t>(kind);
+  return Table[kindIndex];
+}
 
-const char* const js::jit::CacheIROpNames[] = {
+const char* js::jit::CacheIRCodeName(CacheOp op) {
+  static constexpr mozilla::ConstantStringTable Table = mozilla::StringLiterals<
 #define OPNAME(op, ...) #op,
-    CACHE_IR_OPS(OPNAME)
+      CACHE_IR_OPS(OPNAME)
 #undef OPNAME
-};
+          "">{};
+  const auto opIndex = static_cast<size_t>(op);
+  return Table[opIndex];
+}
 
 const CacheIROpInfo js::jit::CacheIROpInfos[] = {
 #define OPINFO(op, len, transpile, ...) {len, transpile},

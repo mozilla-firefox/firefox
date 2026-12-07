@@ -41,7 +41,7 @@ class MOZ_RAII CacheIROpsJitSpewer {
   CACHE_IR_SPEWER_GENERATED
 
   void spewOp(CacheOp op) {
-    const char* opName = CacheIROpNames[size_t(op)];
+    const char* opName = CacheIRCodeName(op);
     out_.printf("%s%-30s", prefix_, opName);
   }
   void spewOpEnd() { out_.printf("\n"); }
@@ -195,7 +195,7 @@ class MOZ_RAII CacheIROpsJSONSpewer {
   CACHE_IR_SPEWER_GENERATED
 
   void spewOp(CacheOp op) {
-    const char* opName = CacheIROpNames[size_t(op)];
+    const char* opName = CacheIRCodeName(op);
     j_.beginObject();
     j_.property("op", opName);
     j_.beginListProperty("args");
@@ -365,7 +365,7 @@ void CacheIRSpewer::beginCache(const IRGenerator& gen) {
   JSONPrinter& j = json_.ref();
   const char* filename = gen.script_->filename();
   j.beginObject();
-  j.property("name", CacheKindNames[uint8_t(gen.cacheKind_)]);
+  j.property("name", CacheKindName(gen.cacheKind_));
   j.property("file", filename ? filename : "null");
   j.property("mode", int(gen.mode_));
   if (jsbytecode* pc = gen.pc_) {
@@ -676,7 +676,7 @@ void js::jit::SpewCacheIROpsAsAOT(GenericPrinter& out, CacheKind kind,
   // - stubDataSize (u32)
   // - stubFields (list of (StubField::Type, u64))
   // - operandLastUsed (list of u32)
-  out.printf("%s, %u, %u, %u, %s, %u, ", CacheKindNames[size_t(kind)],
+  out.printf("%s, %u, %u, %u, %s, %u, ", CacheKindName(kind),
              writer.numInputOperands(), writer.numOperandIds(),
              writer.numInstructions(),
              JSValueTypeToString(writer.typeData().type()),

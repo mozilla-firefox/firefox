@@ -1421,8 +1421,8 @@ AbortReasonOr<Ok> WarpScriptOracle::maybeInlineIC(WarpOpSnapshotList& snapshots,
       // Unsupported CacheIR opcode.
       JitSpew(JitSpew_WarpTranspiler,
               "unsupported CacheIR opcode %s for JSOp::%s @ %s:%u:%u",
-              CacheIROpNames[size_t(op)], CodeName(loc.getOp()),
-              script_->filename(), line, column.oneOriginValue());
+              CacheIRCodeName(op), CodeName(loc.getOp()), script_->filename(),
+              line, column.oneOriginValue());
       return Ok();
     }
 

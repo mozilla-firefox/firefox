@@ -1298,8 +1298,9 @@ void GetCacheIROpsFunctor::operator()(JS::TracingContext* tcx, const char* name,
                                       char* buf, size_t bufsize) {
   CacheIRReader reader(stubInfo);
 
-  int nameWritten = snprintf(buf, bufsize, "%s [kind: %s, ops:",
-                             CacheKindNames[uint8_t(stubInfo->kind())], name);
+  int nameWritten =
+      snprintf(buf, bufsize,
+               "%s [kind: %s, ops:", CacheKindName(stubInfo->kind()), name);
   if (nameWritten < 0 || size_t(nameWritten) >= bufsize) {
     return;
   }

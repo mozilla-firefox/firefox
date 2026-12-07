@@ -205,7 +205,7 @@ enum class CacheKind : uint8_t {
 #undef DEFINE_KIND
 };
 
-extern const char* const CacheKindNames[];
+const char* CacheKindName(CacheKind kind);
 
 extern size_t NumInputsForCacheKind(CacheKind kind);
 
@@ -225,11 +225,7 @@ struct CacheIROpInfo {
 static_assert(sizeof(CacheIROpInfo) == 1);
 extern const CacheIROpInfo CacheIROpInfos[];
 
-extern const char* const CacheIROpNames[];
-
-inline const char* CacheIRCodeName(CacheOp op) {
-  return CacheIROpNames[static_cast<size_t>(op)];
-}
+const char* CacheIRCodeName(CacheOp op);
 
 extern const uint32_t CacheIROpHealth[];
 

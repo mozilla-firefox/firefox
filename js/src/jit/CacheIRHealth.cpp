@@ -46,7 +46,7 @@ CacheIRHealth::Happiness CacheIRHealth::spewStubHealth(
     CacheOp op = stubReader.readOp();
     uint32_t opHealth = CacheIROpHealth[size_t(op)];
     uint32_t argLength = CacheIROpInfos[size_t(op)].argLength;
-    const char* opName = CacheIROpNames[size_t(op)];
+    const char* opName = CacheIRCodeName(op);
 
     spew->beginObject();
     if (opHealth == UINT32_MAX) {
