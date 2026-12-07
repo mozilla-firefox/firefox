@@ -68,8 +68,8 @@ describe("Resume card actions", () => {
       );
     });
 
-    it("dismisses it permanently from the close button", async () => {
-      card.shadowRoot.querySelector(".resume-card-dismiss").click();
+    it("dismisses it permanently from the menu", async () => {
+      await clickResumeCardMenuItem(card, "aiwindow-resume-card-dismiss-menu");
 
       await waitForNoCards(
         section,

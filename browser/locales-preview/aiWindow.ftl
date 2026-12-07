@@ -509,19 +509,11 @@ aiwindow-resume-card-tab-count =
     }
 # Variables:
 #   $text (String) - The journey title
-aiwindow-resume-card-more = More
+aiwindow-resume-card-menu =
     .aria-label = More options for { $text }
 aiwindow-resume-card-open-tabs = Open tabs
 aiwindow-resume-card-snooze = Snooze until tomorrow
-# Variables:
-#   $text (String) - The journey title
-aiwindow-resume-card-resume = Resume
-    .aria-label = Resume { $text }
-# Variables:
-#   $text (String) - The journey title being dismissed
-aiwindow-resume-card-dismiss =
-    .title = Dismiss { $text }
-    .aria-label = Dismiss { $text }
+aiwindow-resume-card-dismiss-menu = Dismiss
 
 ## Resume section
 ## Toggles between showing a couple of "Pick up where you left off" resume

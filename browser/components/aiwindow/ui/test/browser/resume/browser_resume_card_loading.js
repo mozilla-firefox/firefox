@@ -113,14 +113,9 @@ describe("Resume card loading", () => {
       );
 
       const [firstCard] = getResumeCardElements(aiWindow);
-      // The close button only appears while the card is hovered.
-      EventUtils.synthesizeMouseAtCenter(
+      await clickResumeCardMenuItem(
         firstCard,
-        { type: "mousemove" },
-        firstCard.documentGlobal
-      );
-      synthesizeClick(
-        firstCard.shadowRoot.querySelector(".resume-card-dismiss")
+        "aiwindow-resume-card-dismiss-menu"
       );
 
       await TestUtils.waitForCondition(

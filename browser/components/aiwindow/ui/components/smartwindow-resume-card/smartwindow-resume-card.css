@@ -15,8 +15,13 @@
 
 .resume-card {
   position: relative;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "header menu"
+    "title title"
+    "description description";
+  align-content: start;
   gap: var(--space-small);
   box-sizing: border-box;
   width: 100%;
@@ -31,54 +36,18 @@
   &:focus-within {
     /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
     box-shadow: 0 0 var(--space-large) var(--resume-card-glow-color);
-
-    .resume-card-dismiss {
-      opacity: 1;
-      pointer-events: auto;
-    }
   }
 }
 
-.resume-card-dismiss {
-  position: absolute;
-  inset-block-start: var(--space-large);
-  inset-inline-end: var(--space-large);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--icon-size-medium);
-  height: var(--icon-size-medium);
-  padding: 0;
-  border: var(--border-width) solid transparent;
-  border-radius: var(--border-radius-circle);
-  background-color: transparent;
-  cursor: pointer;
-  opacity: 0;
-  pointer-events: none;
+.resume-card-menu-button {
+  --button-border-radius: var(--border-radius-circle);
 
-  @media not (prefers-reduced-motion) {
-    transition: opacity ease 150ms;
-  }
-
-  &:hover {
-    background-color: var(--button-background-color-ghost-hover);
-    border-color: var(--button-border-color-ghost-hover);
-  }
-
-  &:active {
-    background-color: var(--button-background-color-ghost-active);
-    border-color: var(--button-border-color-ghost-active);
-  }
-}
-
-.resume-card-dismiss-icon {
-  -moz-context-properties: fill;
-  fill: var(--icon-color);
-  width: var(--icon-size-xsmall);
-  height: var(--icon-size-xsmall);
+  grid-area: menu;
+  align-self: center;
 }
 
 .resume-card-header {
+  grid-area: header;
   display: flex;
   align-items: center;
   gap: var(--space-xsmall);
@@ -113,16 +82,33 @@
 }
 
 .resume-card-title {
+  grid-area: title;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: start;
+  font: inherit;
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-color);
+  cursor: inherit;
+  user-select: text;
+
+  &:focus-visible {
+    outline: var(--focus-outline);
+    outline-offset: var(--focus-outline-offset);
+  }
+}
+
+.resume-card-title-text {
   overflow: hidden;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
-  font-size: var(--font-size-small);
-  font-weight: var(--font-weight-semibold);
-  color: var(--text-color);
 }
 
 .resume-card-description {
+  grid-area: description;
   overflow: hidden;
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -132,40 +118,11 @@
   color: var(--text-color-deemphasized);
 }
 
-.resume-card-actions {
-  display: flex;
-  gap: var(--space-small);
-  margin-block-start: auto;
-  padding-block-start: var(--space-xsmall);
-}
-
-.resume-card-action-button {
-  --button-border-radius: var(--border-radius-circle);
-
-  @media not (forced-colors) {
-    --button-background-color: transparent;
-    --button-background-color-hover: light-dark(
-      color-mix(in srgb, var(--color-violet-50) 15%, transparent),
-      color-mix(in srgb, var(--color-violet-40) 25%, transparent)
-    );
-    /* moz-button has no default active-state background outside Nova. */
-    --button-background-color-active: light-dark(
-      color-mix(in srgb, var(--color-violet-50) 25%, transparent),
-      color-mix(in srgb, var(--color-violet-40) 35%, transparent)
-    );
-    /* Nova's tokens supply a visible default border; without Nova, moz-button's
-     * border shorthand falls back to a transparent border color, so it must be
-     * set directly rather than through --button-border-color alone. */
-    --button-border: var(--border-width) solid var(--resume-card-border-color);
-    --button-border-color-hover: var(--resume-card-border-color);
-    --button-border-color-active: var(--resume-card-border-color);
-    --button-border-color-selected: var(--resume-card-border-color);
-    --button-text-color: var(--text-color);
-  }
-}
-
 panel-list {
   --panel-padding-block: var(--space-small);
+
+  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens -- No layout token matches the design's menu width. */
+  min-width: 250px;
 }
 
 panel-item {

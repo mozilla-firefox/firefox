@@ -11,7 +11,7 @@ import "chrome://global/content/elements/panel-list.mjs";
 
 const MAX_VISIBLE_FAVICONS = 3;
 
-const MORE_MENU_ID = "resume-card-more-menu";
+const MENU_ID = "resume-card-menu";
 
 /**
  * A card for resuming a browsing or chat journey.
@@ -41,20 +41,20 @@ export class SmartwindowResumeCard extends MozLitElement {
     );
   }
 
-  #wasMoreMenuOpenOnPointerDown = false;
+  #wasMenuOpenOnPointerDown = false;
 
   // Capture the menu state before panel-list closes it on mousedown.
   #onCardPointerDown = () => {
-    this.#wasMoreMenuOpenOnPointerDown =
-      this.shadowRoot.getElementById(MORE_MENU_ID)?.open ?? false;
+    this.#wasMenuOpenOnPointerDown =
+      this.shadowRoot.getElementById(MENU_ID)?.open ?? false;
   };
 
   #onCardClick = event => {
     // Keyboard-generated clicks have detail 0.
     const isPointerClick = event.detail > 0;
-    const wasMoreMenuOpen = this.#wasMoreMenuOpenOnPointerDown;
-    this.#wasMoreMenuOpenOnPointerDown = false;
-    if (isPointerClick && wasMoreMenuOpen) {
+    const wasMenuOpen = this.#wasMenuOpenOnPointerDown;
+    this.#wasMenuOpenOnPointerDown = false;
+    if (isPointerClick && wasMenuOpen) {
       return;
     }
 
@@ -63,17 +63,12 @@ export class SmartwindowResumeCard extends MozLitElement {
       return;
     }
 
-    const fromResumeButton = !!event.target.closest(
-      ".resume-card-resume-button"
-    );
     this.#dispatch("resume", {
       journeyId: this.journeyId,
-      source: fromResumeButton ? "resume_button" : "card",
     });
   };
 
-  #onDismissClick = e => {
-    e.stopPropagation();
+  #onDismissClick = () => {
     this.#dispatch("dismiss", { journeyId: this.journeyId });
   };
 
@@ -130,18 +125,6 @@ export class SmartwindowResumeCard extends MozLitElement {
         @pointerdown=${this.#onCardPointerDown}
         @click=${this.#onCardClick}
       >
-        <button
-          class="resume-card-dismiss"
-          @click=${this.#onDismissClick}
-          data-l10n-id="aiwindow-resume-card-dismiss"
-          data-l10n-args=${l10nArgs}
-        >
-          <img
-            class="resume-card-dismiss-icon"
-            src="chrome://global/skin/icons/close.svg"
-            alt=""
-          />
-        </button>
         <div class="resume-card-header">
           ${this.#renderFavicons()}
           <span
@@ -150,34 +133,35 @@ export class SmartwindowResumeCard extends MozLitElement {
             data-l10n-args=${JSON.stringify({ count: tabCount })}
           ></span>
         </div>
-        <div class="resume-card-title">${this.content.headline}</div>
+        <button class="resume-card-title">
+          <span class="resume-card-title-text">${this.content.headline}</span>
+        </button>
+        <moz-button
+          class="resume-card-menu-button"
+          type="ghost"
+          size="small"
+          .menuId=${MENU_ID}
+          iconsrc="chrome://global/skin/icons/more.svg"
+          data-l10n-id="aiwindow-resume-card-menu"
+          data-l10n-args=${l10nArgs}
+          @click=${this.#stopPropagation}
+        ></moz-button>
+        <panel-list id=${MENU_ID} @click=${this.#stopPropagation}>
+          <panel-item
+            @click=${() => this.#onMenuItemClick("open_tabs")}
+            data-l10n-id="aiwindow-resume-card-open-tabs"
+          ></panel-item>
+          <panel-item
+            @click=${() => this.#onMenuItemClick("snooze")}
+            data-l10n-id="aiwindow-resume-card-snooze"
+          ></panel-item>
+          <hr />
+          <panel-item
+            @click=${this.#onDismissClick}
+            data-l10n-id="aiwindow-resume-card-dismiss-menu"
+          ></panel-item>
+        </panel-list>
         <div class="resume-card-description">${this.content.status}</div>
-        <div class="resume-card-actions">
-          <moz-button
-            class="resume-card-action-button resume-card-more-button"
-            .menuId=${MORE_MENU_ID}
-            iconsrc="chrome://global/skin/icons/arrow-down.svg"
-            iconposition="end"
-            data-l10n-id="aiwindow-resume-card-more"
-            data-l10n-args=${l10nArgs}
-            @click=${this.#stopPropagation}
-          ></moz-button>
-          <panel-list id=${MORE_MENU_ID} @click=${this.#stopPropagation}>
-            <panel-item
-              @click=${() => this.#onMenuItemClick("open_tabs")}
-              data-l10n-id="aiwindow-resume-card-open-tabs"
-            ></panel-item>
-            <panel-item
-              @click=${() => this.#onMenuItemClick("snooze")}
-              data-l10n-id="aiwindow-resume-card-snooze"
-            ></panel-item>
-          </panel-list>
-          <moz-button
-            class="resume-card-action-button resume-card-resume-button"
-            data-l10n-id="aiwindow-resume-card-resume"
-            data-l10n-args=${l10nArgs}
-          ></moz-button>
-        </div>
       </div>
     `;
   }

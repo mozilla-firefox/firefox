@@ -190,7 +190,7 @@ export class SmartwindowResumeSection extends MozLitElement {
    * Records Glean event "resume_card_action". Card events reach the section
    * before ai-window acts on them, so the card is still in `cards`.
    *
-   * @param {"resume"|"card_click"|"open_tabs"|"snooze"|"dismiss"} action - The
+   * @param {"card_click"|"open_tabs"|"snooze"|"dismiss"} action - The
    *   action the user took.
    * @param {string} journeyId - The card the user clicked.
    */
@@ -208,10 +208,7 @@ export class SmartwindowResumeSection extends MozLitElement {
   }
 
   #onCardResume = ({ detail }) => {
-    this.#recordCardAction(
-      detail.source === "resume_button" ? "resume" : "card_click",
-      detail.journeyId
-    );
+    this.#recordCardAction("card_click", detail.journeyId);
   };
 
   #onCardDismiss = ({ detail }) => {

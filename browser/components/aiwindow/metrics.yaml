@@ -2824,8 +2824,9 @@ smart_window:
       action:
         type: string
         description: >
-          The action taken: resume, card_click (the surface area of the card),
-          open_tabs, snooze, or dismiss.
+          The action taken: card_click (including keyboard activation), open_tabs,
+          snooze, or dismiss. Older versions also recorded resume for the
+          separate Resume button, which has been removed.
       position:
         type: quantity
         description: >

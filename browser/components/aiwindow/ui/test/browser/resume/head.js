@@ -184,3 +184,17 @@ async function stubResumeActivityGenerationPool(sb, memoryCount) {
   }));
   return _stubResumeActivityGenerationCore(sb, { memories, journeys, urls });
 }
+
+/**
+ * Opens a resume card's menu and clicks one of its items.
+ *
+ * @param {Element} card - The smartwindow-resume-card element
+ * @param {string} l10nId - The menu item's data-l10n-id
+ */
+async function clickResumeCardMenuItem(card, l10nId) {
+  const menu = card.shadowRoot.querySelector("panel-list");
+  const shown = BrowserTestUtils.waitForEvent(menu, "shown");
+  synthesizeClick(card.shadowRoot.querySelector(".resume-card-menu-button"));
+  await shown;
+  synthesizeClick(menu.querySelector(`panel-item[data-l10n-id="${l10nId}"]`));
+}

@@ -30,8 +30,25 @@ describe("Resume card", () => {
       const card = await createResumeCard(doc, { content: SAMPLE_CONTENT });
 
       const shadow = card.shadowRoot;
+      const menuButton = shadow.querySelector(".resume-card-menu-button");
+      await doc.l10n.translateFragment(shadow);
+      await menuButton.updateComplete;
+      const [menuMessage] = await doc.l10n.formatMessages([
+        {
+          id: "aiwindow-resume-card-menu",
+          args: { text: SAMPLE_CONTENT.headline },
+        },
+      ]);
+      Assert.ok(!menuButton.label, "Menu button has no visible label");
       Assert.equal(
-        shadow.querySelector(".resume-card-title").textContent,
+        menuButton.shadowRoot
+          .querySelector("button")
+          .getAttribute("aria-label"),
+        menuMessage.attributes.find(({ name }) => name === "aria-label").value,
+        "Menu button has an accessible name"
+      );
+      Assert.equal(
+        shadow.querySelector(".resume-card-title-text").textContent,
         SAMPLE_CONTENT.headline,
         "Title should match content.headline"
       );
@@ -63,6 +80,35 @@ describe("Resume card", () => {
         "Should cap at MAX_VISIBLE_FAVICONS favicons regardless of tab count"
       );
     });
+
+    it("clamps a long headline without clipping the title button", async () => {
+      const card = await createResumeCard(doc, {
+        content: {
+          ...SAMPLE_CONTENT,
+          headline: SAMPLE_CONTENT.headline.repeat(20),
+        },
+      });
+      card.style.width = "250px";
+      const title = card.shadowRoot.querySelector(".resume-card-title");
+      const text = card.shadowRoot.querySelector(".resume-card-title-text");
+      const clampedHeight = text.getBoundingClientRect().height;
+
+      text.style.webkitLineClamp = "none";
+      const fullHeight = text.getBoundingClientRect().height;
+      text.style.webkitLineClamp = "";
+
+      Assert.greater(clampedHeight, 0, "The headline is visible");
+      Assert.greater(
+        fullHeight,
+        clampedHeight,
+        "The long headline is truncated"
+      );
+      Assert.equal(
+        title.getBoundingClientRect().height,
+        clampedHeight,
+        "The button fits the clamped headline"
+      );
+    });
   });
 
   describe("buttons", () => {
@@ -75,37 +121,50 @@ describe("Resume card", () => {
       });
     });
 
-    it("dispatches resume with the card's journeyId from the Resume button", async () => {
-      const resumed = nextEventDetail(card, "smartwindow-resume-card:resume");
+    it("focuses the title before the menu button", () => {
+      card.shadowRoot.querySelector(".resume-card-menu-button").focus();
 
-      card.shadowRoot.querySelector(".resume-card-resume-button").click();
+      EventUtils.synthesizeKey("KEY_Tab", { shiftKey: true }, doc.defaultView);
 
-      Assert.deepEqual(
-        await resumed,
-        { journeyId: "memory-42", source: "resume_button" },
-        "Resume button should dispatch the card's journeyId"
+      const title = card.shadowRoot.querySelector(".resume-card-title");
+      Assert.equal(
+        card.shadowRoot.activeElement,
+        title,
+        "Tab reaches the title"
+      );
+      Assert.ok(title.matches(":focus-visible"), "Keyboard focus is visible");
+      EventUtils.synthesizeKey("KEY_Tab", {}, doc.defaultView);
+      Assert.equal(
+        card.shadowRoot.activeElement,
+        card.shadowRoot.querySelector(".resume-card-menu-button"),
+        "Tab reaches the menu button after the title"
       );
     });
 
-    it("dispatches dismiss with the card's journeyId from the close button", async () => {
+    it("dispatches dismiss with the card's journeyId from the menu", async () => {
       const dismissed = nextEventDetail(
         card,
         "smartwindow-resume-card:dismiss"
       );
 
-      card.shadowRoot.querySelector(".resume-card-dismiss").click();
+      const menu = await openMenu(card);
+      const hidden = BrowserTestUtils.waitForEvent(menu, "hidden");
+      card.shadowRoot
+        .querySelector('[data-l10n-id="aiwindow-resume-card-dismiss-menu"]')
+        .click();
 
       Assert.deepEqual(
         await dismissed,
         { journeyId: "memory-42" },
-        "Dismiss button should dispatch the card's journeyId"
+        "Dismiss menu item should dispatch the card's journeyId"
       );
+      await hidden;
     });
 
     // Each menu item must provide its own ID; native click detail has none.
     it("dispatches the picked menu item's id and closes the menu", async () => {
       // Open normally so panel-list registers its close-on-select listener.
-      const panelList = await openMoreMenu(card);
+      const panelList = await openMenu(card);
       const menuSelected = nextEventDetail(
         card,
         "smartwindow-resume-card:menu-item-selected"
@@ -136,7 +195,7 @@ describe("Resume card", () => {
       title = card.shadowRoot.querySelector(".resume-card-title");
       resumes = [];
       card.addEventListener("smartwindow-resume-card:resume", e =>
-        resumes.push(e.detail.source)
+        resumes.push(e.detail)
       );
     });
 
@@ -144,38 +203,75 @@ describe("Resume card", () => {
       doc.getSelection().removeAllRanges();
     });
 
-    it("resumes the card with source card", () => {
+    it("resumes the card with its journeyId", () => {
       title.click();
 
       Assert.deepEqual(
         resumes,
-        ["card"],
+        [{ journeyId: "memory-42" }],
         "Clicking anywhere on the card body should resume it as a card click"
       );
     });
 
     // Each stops propagation so only its own event fires.
-    it("is not triggered by the close button, More button or menu items", () => {
-      card.shadowRoot.querySelector(".resume-card-dismiss").click();
-      card.shadowRoot.querySelector(".resume-card-more-button").click();
-      card.shadowRoot.querySelectorAll("panel-item")[0].click();
+    it("is not triggered by the menu button or menu items", async () => {
+      for (const item of card.shadowRoot.querySelectorAll("panel-item")) {
+        const menu = await openMenu(card);
+        Assert.deepEqual(
+          resumes,
+          [],
+          "Opening the menu does not resume the card"
+        );
+        const hidden = BrowserTestUtils.waitForEvent(menu, "hidden");
+        item.click();
+        await hidden;
+      }
 
       Assert.deepEqual(
         resumes,
         [],
-        "Dismiss, More, and menu item clicks should not also dispatch resume"
+        "Menu button and menu item clicks should not also dispatch resume"
       );
     });
 
-    it("does not resume while releasing a text selection", () => {
-      selectText(title);
+    it("allows dragging to select the headline without resuming", () => {
+      const text = card.shadowRoot.querySelector(".resume-card-title-text");
+      const range = doc.createRange();
+      range.selectNodeContents(text);
+      const rect = range.getBoundingClientRect();
+      const box = text.getBoundingClientRect();
+      const y = rect.y - box.y + rect.height / 2;
 
-      pointerClick(title);
+      EventUtils.synthesizeMouse(
+        text,
+        rect.x - box.x + 1,
+        y,
+        { type: "mousedown" },
+        doc.defaultView
+      );
+      EventUtils.synthesizeMouse(
+        text,
+        rect.right - box.x - 1,
+        y,
+        { type: "mousemove", buttons: 1 },
+        doc.defaultView
+      );
+      EventUtils.synthesizeMouse(
+        text,
+        rect.right - box.x - 1,
+        y,
+        { type: "mouseup" },
+        doc.defaultView
+      );
 
+      Assert.ok(
+        doc.getSelection().toString().length,
+        "Dragging selects headline text"
+      );
       Assert.deepEqual(
         resumes,
         [],
-        "A real click shouldn't resume while releasing a text selection"
+        "Selecting text does not resume the journey"
       );
     });
 
@@ -192,22 +288,22 @@ describe("Resume card", () => {
       );
     });
 
-    // Keyboard activation has detail 0.
     it("resumes on keyboard activation despite a text selection", () => {
       selectText(title);
 
-      title.click();
+      title.focus();
+      EventUtils.synthesizeKey("KEY_Enter", {}, doc.defaultView);
 
-      Assert.equal(
-        resumes.length,
-        1,
-        "Keyboard-style activation should resume regardless of selection"
+      Assert.deepEqual(
+        resumes,
+        [{ journeyId: "memory-42" }],
+        "Keyboard activation resumes the journey despite the selection"
       );
     });
 
     // panel-list closes on mousedown before the card receives click.
-    it("does not resume when the click closes the More menu", async () => {
-      const panelList = await openMoreMenu(card);
+    it("does not resume when the click closes the menu", async () => {
+      const panelList = await openMenu(card);
       const hidden = BrowserTestUtils.waitForEvent(panelList, "hidden");
 
       clickOutsideMenu(title);
@@ -216,12 +312,12 @@ describe("Resume card", () => {
       Assert.deepEqual(
         resumes,
         [],
-        "Closing the more menu by clicking elsewhere on the card should not also resume it"
+        "Closing the menu by clicking elsewhere on the card should not also resume it"
       );
     });
 
-    it("resumes on a later click once the More menu is closed", async () => {
-      const panelList = await openMoreMenu(card);
+    it("resumes on a later click once the menu is closed", async () => {
+      const panelList = await openMenu(card);
       const hidden = BrowserTestUtils.waitForEvent(panelList, "hidden");
       clickOutsideMenu(title);
       await hidden;
@@ -286,10 +382,10 @@ function nextEventDetail(card, type) {
  * @param {Element} card
  * @returns {Promise<Element>} The card's panel-list, once shown.
  */
-async function openMoreMenu(card) {
+async function openMenu(card) {
   const panelList = card.shadowRoot.querySelector("panel-list");
   const shown = BrowserTestUtils.waitForEvent(panelList, "shown");
-  card.shadowRoot.querySelector(".resume-card-more-button").click();
+  card.shadowRoot.querySelector(".resume-card-menu-button").click();
   await shown;
   return panelList;
 }

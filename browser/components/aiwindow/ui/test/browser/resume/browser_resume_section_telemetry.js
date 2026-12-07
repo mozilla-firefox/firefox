@@ -90,13 +90,7 @@ describe("Resume section telemetry", () => {
       await waitForDisplayed(aiWindow);
       const card = section.shadowRoot.querySelector("smartwindow-resume-card");
 
-      // The close button only appears while the card is hovered.
-      EventUtils.synthesizeMouseAtCenter(
-        card,
-        { type: "mousemove" },
-        card.documentGlobal
-      );
-      synthesizeClick(card.shadowRoot.querySelector(".resume-card-dismiss"));
+      await clickResumeCardMenuItem(card, "aiwindow-resume-card-dismiss-menu");
 
       await TestUtils.waitForCondition(
         () =>
