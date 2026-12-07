@@ -2,6 +2,8 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
+#include <cmath>
+
 #include "js/SliceBudget.h"
 #include "jsapi-tests/tests.h"
 
@@ -10,6 +12,9 @@ using JS::SliceBudget;
 using JS::TimeBudget;
 using JS::UnlimitedBudget;
 using JS::WorkBudget;
+
+using mozilla::TimeDuration;
+using mozilla::TimeStamp;
 
 BEGIN_TEST(testSliceBudgetUnlimited) {
   SliceBudget budget = SliceBudget::unlimited();
@@ -70,7 +75,14 @@ BEGIN_TEST(testSliceBudgetTime) {
 END_TEST(testSliceBudgetTime)
 
 BEGIN_TEST(testSliceBudgetTimeZero) {
-  SliceBudget budget = SliceBudget(TimeBudget(0));
+  SliceBudget budget = SliceBudget(TimeDuration::FromMilliseconds(0));
+  CHECK(budget.timeBudgetDuration() == TimeDuration::FromMilliseconds(1));
+  CHECK(std::isfinite(budget.progress()));
+
+  TimeStamp end = TimeStamp::Now() + budget.timeBudgetDuration();
+  while (TimeStamp::Now() < end) {
+  }
+
   budget.step(1000);
   CHECK(budget.isOverBudget());
 
