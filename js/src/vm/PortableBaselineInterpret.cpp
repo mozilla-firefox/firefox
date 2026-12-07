@@ -5607,6 +5607,14 @@ DEFINE_IC(NewObject, 0, {
   }
 });
 
+DEFINE_IC(CloneObject, 1, {
+  IC_LOAD_VAL(value0, 0);
+  PUSH_FALLBACK_IC_FRAME();
+  if (!DoCloneObjectFallback(cx, ctx.frame, fallback, value0, &ctx.state.res)) {
+    goto error;
+  }
+});
+
 DEFINE_IC(GetProp, 1, {
   IC_LOAD_VAL(value0, 0);
   PUSH_FALLBACK_IC_FRAME();
@@ -7138,18 +7146,10 @@ PBIResult PortableBaselineInterpret(
         }
       }
       CASE(CloneObject) {
-        {
-          ReservedRooted<Value> value0(&state.value0, VIRTSP(0).asValue());
-          JSObject* obj;
-          {
-            PUSH_EXIT_FRAME();
-            obj = CloneObjectOperation(cx, value0);
-            if (!obj) {
-              GOTO_ERROR();
-            }
-          }
-          VIRTSPWRITE(0, StackVal(ObjectValue(*obj)));
-        }
+        IC_POP_ARG(0);
+        IC_ZERO_ARG(1);
+        IC_ZERO_ARG(2);
+        INVOKE_IC_AND_PUSH(CloneObject, false);
         END_OP(CloneObject);
       }
       CASE(Object) {

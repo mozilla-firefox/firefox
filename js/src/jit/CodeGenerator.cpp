@@ -989,6 +989,7 @@ void CodeGenerator::visitOutOfLineICFallback(OutOfLineICFallback* ool) {
     case CacheKind::LazyConstant:
     case CacheKind::NewArray:
     case CacheKind::NewObject:
+    case CacheKind::CloneObject:
     case CacheKind::Lambda:
     case CacheKind::GetImport:
       MOZ_CRASH("Unsupported IC");

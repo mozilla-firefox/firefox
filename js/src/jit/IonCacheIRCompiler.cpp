@@ -569,6 +569,7 @@ bool IonCacheIRCompiler::init() {
     case CacheKind::LazyConstant:
     case CacheKind::NewArray:
     case CacheKind::NewObject:
+    case CacheKind::CloneObject:
     case CacheKind::Lambda:
     case CacheKind::GetImport:
       MOZ_CRASH("Unsupported IC");
@@ -699,6 +700,7 @@ void IonCacheIRCompiler::assertFloatRegisterAvailable(FloatRegister reg) {
     case CacheKind::LazyConstant:
     case CacheKind::NewArray:
     case CacheKind::NewObject:
+    case CacheKind::CloneObject:
     case CacheKind::Lambda:
     case CacheKind::GetImport:
       MOZ_CRASH("Unsupported IC");

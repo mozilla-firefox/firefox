@@ -134,6 +134,7 @@ size_t js::jit::NumInputsForCacheKind(CacheKind kind) {
     case CacheKind::TypeOf:
     case CacheKind::TypeOfEq:
     case CacheKind::ToPropertyKey:
+    case CacheKind::CloneObject:
     case CacheKind::GetIterator:
     case CacheKind::ToBool:
     case CacheKind::UnaryArith:
@@ -17110,6 +17111,28 @@ AttachDecision NewObjectIRGenerator::tryAttachPlainObject() {
 
   trackAttached("NewObject.PlainObject");
   return AttachDecision::Attach;
+}
+
+CloneObjectIRGenerator::CloneObjectIRGenerator(JSContext* cx,
+                                               HandleScript script,
+                                               jsbytecode* pc, ICState state,
+                                               HandleValue val)
+    : IRGenerator(cx, script, pc, CacheKind::CloneObject, state), val_(val) {}
+
+void CloneObjectIRGenerator::trackAttached(const char* name) {
+  stubName_ = name ? name : "NotAttached";
+#ifdef JS_CACHEIR_SPEW
+  if (const CacheIRSpewer::Guard& sp = CacheIRSpewer::Guard(*this, name)) {
+    sp.valueProperty("val", val_);
+  }
+#endif
+}
+
+AttachDecision CloneObjectIRGenerator::tryAttachStub() {
+  AutoAssertNoPendingException aanpe(cx_);
+  // No stubs yet: the fallback clones through CloneObjectOperation.
+  trackAttached(IRGenerator::NotAttached);
+  return AttachDecision::NoAction;
 }
 
 AttachDecision NewObjectIRGenerator::tryAttachStub() {

@@ -1938,6 +1938,7 @@ bool BaselineCacheIRCompiler::init(CacheKind kind) {
     case CacheKind::TypeOf:
     case CacheKind::TypeOfEq:
     case CacheKind::ToPropertyKey:
+    case CacheKind::CloneObject:
     case CacheKind::GetIterator:
     case CacheKind::OptimizeSpreadCall:
     case CacheKind::OptimizeGetIterator:

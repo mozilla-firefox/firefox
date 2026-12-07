@@ -3497,20 +3497,12 @@ bool BaselineCodeGen<Handler>::emit_NewInit() {
 
 template <typename Handler>
 bool BaselineCodeGen<Handler>::emit_CloneObject() {
-  // No IC yet: call into the VM. See bug 2066388 for the CacheIR stub.
-  frame.syncStack(0);
-  masm.loadValue(frame.addressOfStackValue(-1), R0);
+  frame.popRegsAndSync(1);
 
-  prepareVMCall();
-  pushArg(R0);
-
-  using Fn = JSObject* (*)(JSContext*, HandleValue);
-  if (!callVM<Fn, js::CloneObjectOperation>()) {
+  if (!emitNextIC()) {
     return false;
   }
 
-  masm.tagValue(JSVAL_TYPE_OBJECT, ReturnReg, R0);
-  frame.pop();
   frame.push(R0);
   return true;
 }

@@ -196,6 +196,7 @@ class TypedOperandId : public OperandId {
   _(UnaryArith)           \
   _(BinaryArith)          \
   _(NewObject)            \
+  _(CloneObject)          \
   _(NewArray)             \
   _(Lambda)
 

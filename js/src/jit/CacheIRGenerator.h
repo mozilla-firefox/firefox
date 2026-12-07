@@ -1226,6 +1226,18 @@ class MOZ_RAII NewObjectIRGenerator : public IRGenerator {
   AttachDecision tryAttachPlainObject();
 };
 
+class MOZ_RAII CloneObjectIRGenerator : public IRGenerator {
+  HandleValue val_;
+
+  void trackAttached(const char* name /* must be a C string literal */);
+
+ public:
+  CloneObjectIRGenerator(JSContext* cx, HandleScript, jsbytecode* pc,
+                         ICState state, HandleValue val);
+
+  AttachDecision tryAttachStub();
+};
+
 class MOZ_RAII LambdaIRGenerator : public IRGenerator {
 #ifdef JS_CACHEIR_SPEW
   JSOp op_;

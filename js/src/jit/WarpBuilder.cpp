@@ -1955,7 +1955,7 @@ bool WarpBuilder::build_ToAsyncIter(BytecodeLocation loc) {
 
 bool WarpBuilder::build_CloneObject(BytecodeLocation loc) {
   MDefinition* val = current->pop();
-  MCloneObject* ins = MCloneObject::New(alloc(), val);
+  auto* ins = MCloneObject::New(alloc(), val);
   current->add(ins);
   current->push(ins);
   return resumeAfter(ins, loc);
@@ -4193,6 +4193,7 @@ bool WarpBuilder::buildIC(BytecodeLocation loc, CacheKind kind,
     case CacheKind::LazyConstant:
     case CacheKind::ToBool:
     case CacheKind::Call:
+    case CacheKind::CloneObject:
     case CacheKind::GetImport:
       // We're currently not using an IC or transpiling CacheIR for these kinds.
       MOZ_CRASH("Unexpected kind");
@@ -4228,6 +4229,7 @@ bool WarpBuilder::buildBailoutForColdIC(BytecodeLocation loc, CacheKind kind) {
     case CacheKind::GetIterator:
     case CacheKind::NewArray:
     case CacheKind::NewObject:
+    case CacheKind::CloneObject:
     case CacheKind::Lambda:
       resultType = MIRType::Object;
       break;

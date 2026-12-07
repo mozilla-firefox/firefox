@@ -283,6 +283,8 @@ class MOZ_STATIC_CLASS OpToFallbackKindTable {
     setKind(JSOp::NewObject, BaselineICFallbackKind::NewObject);
     setKind(JSOp::NewInit, BaselineICFallbackKind::NewObject);
 
+    setKind(JSOp::CloneObject, BaselineICFallbackKind::CloneObject);
+
     setKind(JSOp::Lambda, BaselineICFallbackKind::Lambda);
 
     setKind(JSOp::InitElem, BaselineICFallbackKind::SetElem);
@@ -2186,6 +2188,39 @@ bool FallbackICCodeCompiler::emit_ToPropertyKey() {
   using Fn = bool (*)(JSContext*, BaselineFrame*, ICFallbackStub*, HandleValue,
                       MutableHandleValue);
   return tailCallVM<Fn, DoToPropertyKeyFallback>(masm);
+}
+
+//
+// CloneObject_Fallback
+//
+
+bool DoCloneObjectFallback(JSContext* cx, BaselineFrame* frame,
+                           ICFallbackStub* stub, HandleValue val,
+                           MutableHandleValue res) {
+  stub->incrementEnteredCount();
+  MaybeNotifyWarp(frame->outerScript(), stub);
+  FallbackICSpew(cx, stub, "CloneObject");
+
+  TryAttachStub<CloneObjectIRGenerator>("CloneObject", cx, frame, stub, val);
+
+  JSObject* obj = CloneObjectOperation(cx, val);
+  if (!obj) {
+    return false;
+  }
+  res.setObject(*obj);
+  return true;
+}
+
+bool FallbackICCodeCompiler::emit_CloneObject() {
+  EmitRestoreTailCallReg(masm);
+
+  masm.pushValue(R0);
+  masm.push(ICStubReg);
+  pushStubPayload(masm, R0.scratchReg());
+
+  using Fn = bool (*)(JSContext*, BaselineFrame*, ICFallbackStub*, HandleValue,
+                      MutableHandleValue);
+  return tailCallVM<Fn, DoCloneObjectFallback>(masm);
 }
 
 //

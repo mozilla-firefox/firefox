@@ -36,6 +36,7 @@ namespace jit {
   _(TypeOf)                                    \
   _(TypeOfEq)                                  \
   _(ToPropertyKey)                             \
+  _(CloneObject)                               \
   _(Rest)                                      \
   _(BinaryArith)                               \
   _(Compare)                                   \

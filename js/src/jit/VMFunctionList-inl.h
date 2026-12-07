@@ -160,6 +160,7 @@ namespace jit {
   _(DoBindNameFallback, js::jit::DoBindNameFallback)                           \
   _(DoCallFallback, js::jit::DoCallFallback)                                   \
   _(DoCheckPrivateFieldFallback, js::jit::DoCheckPrivateFieldFallback, 2)      \
+  _(DoCloneObjectFallback, js::jit::DoCloneObjectFallback)                     \
   _(DoCloseIterFallback, js::jit::DoCloseIterFallback)                         \
   _(DoCompareFallback, js::jit::DoCompareFallback, 2)                          \
   _(DoConcatStringObject, js::jit::DoConcatStringObject)                       \
