@@ -31,6 +31,7 @@ from yaml.error import MarkedYAMLError
 # TODO ensure this matches the approved list of licenses
 VALID_LICENSES = [
     # Standard Licenses (as per https://spdx.org/licenses/)
+    "0BSD",
     "Apache-2.0",
     "BSD-2-Clause",
     "BSD-3-Clause",
