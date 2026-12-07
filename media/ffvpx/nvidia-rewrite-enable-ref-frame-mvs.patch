@@ -1,0 +1,15 @@
+diff --git a/media/ffvpx/libavcodec/vulkan_av1.c b/media/ffvpx/libavcodec/vulkan_av1.c
+--- a/media/ffvpx/libavcodec/vulkan_av1.c
++++ b/media/ffvpx/libavcodec/vulkan_av1.c
+@@ -610,6 +610,11 @@ static int vk_av1_end_frame(AVCodecContext *avctx)
+     if (ctx->s.extensions & FF_VK_EXT_VIDEO_MAINTENANCE_2) {
+         vk_av1_params_fill(avctx, &av1_timing_info, &av1_color_config,
+                            &av1_sequence_header);
++        /* Workaround for bug 2084563 where enable_ref_frame_mvs without
++           use_ref_frame_mvs may cause inter frames to repeat keyframes. */
++        if (ctx->s.driver_props.driverID == VK_DRIVER_ID_NVIDIA_PROPRIETARY &&
++            !ap->std_pic_info.flags.use_ref_frame_mvs)
++            av1_sequence_header.flags.enable_ref_frame_mvs = 0;
+         av1_params = (VkVideoDecodeAV1InlineSessionParametersInfoKHR) {
+             .sType = VK_STRUCTURE_TYPE_VIDEO_DECODE_AV1_INLINE_SESSION_PARAMETERS_INFO_KHR,
+             .pStdSequenceHeader = &av1_sequence_header,

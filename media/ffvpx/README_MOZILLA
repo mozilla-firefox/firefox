@@ -241,3 +241,10 @@ Finally, apply the patches:
   nasm cannot parse a relational operator inside parentheses until 2.15, and
   our minimum supported nasm (used by the base-toolchains builds) is 2.14.02.
   Drop this patch once that minimum is raised past 2.15.
+- nvidia-rewrite-enable-ref-frame-mvs.patch to clear enable_ref_frame_mvs in
+  the sequence headers sent with a frame when VK_KHR_video_maintenance2 is
+  available, if the frame doesn't use ref frame mvs, to avoid an NVIDIA driver
+  bug present up to at least version 620 that makes inter frames repeat their
+  prior keyframe when they use 8 or more tiles (bug 2084563). Without the
+  extension, the bug may still occur. This patch can be dropped or version-
+  capped once a driver fix ships.
