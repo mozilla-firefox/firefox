@@ -169,7 +169,6 @@ skip-if = [
 ]
 
 ["test_http3_prio_enabled_wrap.js"]
-run-sequentially = ["true"] # http3server
 skip-if = [
   "os == 'win' && msix", # Bug 1807925
 ]
