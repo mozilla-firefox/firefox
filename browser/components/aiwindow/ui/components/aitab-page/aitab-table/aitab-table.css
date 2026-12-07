@@ -84,6 +84,7 @@ tbody tr + tr {
   flex-direction: column;
   align-items: flex-start;
   gap: var(--space-small);
+  overflow-x: clip;
 }
 
 .aitab-table-name {
@@ -99,5 +100,14 @@ tbody tr + tr {
   align-items: center;
   display: grid;
   gap: var(--space-large);
-  grid-template-columns: minmax(0, var(--aitab-table-image-max-width)) auto;
+  grid-template-columns: 100%;
+
+  @media (width > 900px) {
+    grid-template-columns: minmax(0, var(--aitab-table-image-max-width)) minmax(0, 1fr);
+  }
+}
+
+.aitab-table-image {
+  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
+  max-width: min(100%, var(--aitab-table-image-max-width));
 }
