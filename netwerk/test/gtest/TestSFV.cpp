@@ -143,6 +143,41 @@ TEST(TestSFV, ParseDictKeyNotFound)
   ASSERT_EQ(rv, NS_ERROR_UNEXPECTED);
 }
 
+TEST(TestSFV, ParseDictGetItemWithParams)
+{
+  auto dict = ParseDict(
+      "item=self;report-to=a;n=5, list=(self);report-to=b, bare=self"_ns);
+  ASSERT_TRUE(dict.IsValid());
+
+  auto item = dict.GetItemWithParams("item"_ns);
+  ASSERT_TRUE(item.IsValid());
+  nsAutoCString value;
+  nsresult rv = item.GetValue<Token>(value);
+  ASSERT_EQ(rv, NS_OK);
+  ASSERT_EQ(value, "self"_ns);
+  nsAutoCString param;
+  rv = item.GetParam<Token>("report-to"_ns, param);
+  ASSERT_EQ(rv, NS_OK);
+  ASSERT_EQ(param, "a"_ns);
+  int64_t number;
+  rv = item.GetParam<Integer>("n"_ns, number);
+  ASSERT_EQ(rv, NS_OK);
+  ASSERT_EQ(number, 5);
+
+  auto bare = dict.GetItemWithParams("bare"_ns);
+  ASSERT_TRUE(bare.IsValid());
+  ASSERT_TRUE(NS_FAILED(bare.GetParam<Token>("report-to"_ns, param)));
+
+  // An inner-list member is not an item; its parameters come from
+  // GetInnerList.
+  ASSERT_FALSE(dict.GetItemWithParams("list"_ns).IsValid());
+  rv = dict.GetInnerList("list"_ns).GetParam<Token>("report-to"_ns, param);
+  ASSERT_EQ(rv, NS_OK);
+  ASSERT_EQ(param, "b"_ns);
+
+  ASSERT_FALSE(dict.GetItemWithParams("nonexistent"_ns).IsValid());
+}
+
 TEST(TestSFV, ParseItemInvalid)
 {
   nsAutoCString token;

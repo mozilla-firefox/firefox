@@ -1296,6 +1296,42 @@ pub unsafe extern "C" fn sfv_dict_get_inner_list(
     }
 }
 
+/// Returns the dictionary member `key` in `out_item` when it is an item, with
+/// its parameters.
+///
+/// # Safety
+///
+/// `dict` must come from `sfv_parse_dict` and not be freed yet, `key` must
+/// point to a valid string and `out_item` to writable memory. The caller owns
+/// the returned item and frees it with `sfv_item_free`.
+#[no_mangle]
+pub unsafe extern "C" fn sfv_dict_get_item_with_params(
+    dict: *const SFVDictHandle,
+    key: *const nsACString,
+    out_item: *mut *mut SFVItemHandle,
+) -> nsresult {
+    if dict.is_null() || key.is_null() || out_item.is_null() {
+        return NS_ERROR_NULL_POINTER;
+    }
+
+    let dict = &*dict;
+    let key = &*key;
+
+    let key_str = key.to_utf8();
+    let Some(entry) = dict.dict.get(key_str.as_ref()) else {
+        return NS_ERROR_UNEXPECTED;
+    };
+
+    match entry {
+        ListEntry::Item(item) => {
+            let sfv_item = Box::new(SFVItemHandle { item: item.clone() });
+            *out_item = Box::into_raw(sfv_item);
+            NS_OK
+        }
+        ListEntry::InnerList(_) => NS_ERROR_UNEXPECTED,
+    }
+}
+
 #[no_mangle]
 pub unsafe extern "C" fn sfv_dict_free(dict: *mut SFVDictHandle) {
     if !dict.is_null() {

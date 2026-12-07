@@ -144,6 +144,7 @@ class DictResult {
   template <typename T>
   nsresult GetItem(const nsACString& aKey, bool& aOutput) const;
 
+  ItemResult GetItemWithParams(const nsACString& aKey) const;
   InnerListResult GetInnerList(const nsACString& aKey) const;
 
   nsresult GetKeys(nsTArray<nsCString>& aKeys) const;

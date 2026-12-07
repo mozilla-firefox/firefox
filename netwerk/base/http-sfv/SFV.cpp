@@ -316,6 +316,18 @@ nsresult DictResult::GetItem<SFVBool>(const nsACString& aKey,
   return sfv_dict_get_bool(mDict, &aKey, &aOutput);
 }
 
+ItemResult DictResult::GetItemWithParams(const nsACString& aKey) const {
+  if (!mDict) {
+    return ItemResult(nullptr);
+  }
+  SFVItemHandle* item = nullptr;
+  nsresult rv = sfv_dict_get_item_with_params(mDict, &aKey, &item);
+  if (NS_FAILED(rv)) {
+    return ItemResult(nullptr);
+  }
+  return ItemResult(item);
+}
+
 InnerListResult DictResult::GetInnerList(const nsACString& aKey) const {
   if (!mDict) {
     return InnerListResult(nullptr);
