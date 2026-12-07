@@ -616,17 +616,25 @@ BigInt* BigInt::absoluteAdd(JSContext* cx, HandleBigInt x, HandleBigInt y,
     return result;
   }
 
-  BigInt* result =
-      createUninitialized(cx, left->digitLength() + 1, resultNegative);
+  size_t length = left->digitLength();
+  Digit leftHigh = left->individualDigit(length - 1);
+  Digit rightHigh =
+      right->digitLength() == length ? right->individualDigit(length - 1) : 0;
+  // The high digits carry out if their sum, plus a carry in, overflows.
+  bool mayCarry = rightHigh >= std::numeric_limits<Digit>::max() - leftHigh;
+
+  BigInt* result = createUninitialized(cx, length + mayCarry, resultNegative);
   if (!result) {
     return nullptr;
   }
-  {
-    Digits r = result->unguardedDigits();
-    r[left->digitLength()] =
-        addDigits(left->unguardedDigits(), right->unguardedDigits(), r);
+  Digits r = result->unguardedDigits();
+  Digit carry = addDigits(left->unguardedDigits(), right->unguardedDigits(), r);
+  if (!mayCarry) {
+    MOZ_ASSERT(!carry);
+    MOZ_ASSERT(!HasLeadingZeroes(result));
+    return result;
   }
-
+  r[length] = carry;
   return destructivelyTrimHighZeroDigits(cx, result);
 }
 
