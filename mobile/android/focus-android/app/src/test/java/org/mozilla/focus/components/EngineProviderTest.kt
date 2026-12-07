@@ -6,9 +6,15 @@ package org.mozilla.focus.components
 
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
+import mozilla.components.ExperimentalAndroidComponentsApi
 import mozilla.components.browser.engine.gecko.fetch.GeckoViewFetchClient
+import mozilla.components.concept.engine.Engine
 import mozilla.components.concept.engine.EngineSession
 import mozilla.components.concept.engine.EngineSession.TrackingProtectionPolicy.CookiePolicy
+import mozilla.components.concept.engine.preferences.Branch
+import mozilla.components.concept.engine.preferences.SetBrowserPreference
+import mozilla.components.support.test.any
+import mozilla.components.support.test.argumentCaptor
 import mozilla.components.support.test.robolectric.testContext
 import mozilla.components.support.test.whenever
 import org.junit.Assert.assertEquals
@@ -16,6 +22,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.Mockito.mock
+import org.mockito.Mockito.verify
 import org.mozilla.focus.utils.Settings
 import org.mozilla.geckoview.GeckoRuntime
 import org.robolectric.RobolectricTestRunner
@@ -34,6 +41,25 @@ class EngineProviderTest {
         // getOrCreateRuntime should return the existing instance for the same context, not a new one
         assertEquals(runtime1, runtime2)
         assertEquals(runTimeMock, runtime1)
+    }
+
+    @OptIn(ExperimentalAndroidComponentsApi::class)
+    @Test
+    fun `keepUrlClassifierTrackingProtection turns the ContentClassifier mirror off and keeps the URL classifier`() {
+        val engine = mock<Engine>()
+        val prefs = argumentCaptor<List<SetBrowserPreference<*>>>()
+
+        EngineProvider.keepUrlClassifierTrackingProtection(engine)
+
+        verify(engine).setBrowserPrefs(prefs.capture(), any(), any())
+        assertEquals(
+            mapOf(
+                EngineProvider.CONTENT_CLASSIFIER_MIRROR_MODE_PREF to 0,
+                EngineProvider.DISABLE_URL_CLASSIFIER_PREF to false,
+            ),
+            prefs.value.associate { it.pref to it.value },
+        )
+        assertTrue(prefs.value.all { it.branch == Branch.USER })
     }
 
     @Test

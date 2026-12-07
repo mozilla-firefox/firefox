@@ -190,6 +190,7 @@ class Components(
         engineOverride
             ?: EngineProvider.createEngine(context, engineDefaultSettings).apply {
                 EngineProvider.setupSafeBrowsing(this, this@Components.settings.shouldUseSafeBrowsing())
+                EngineProvider.keepUrlClassifierTrackingProtection(this)
                 WebCompatFeature.install(this)
                 WebCompatReporterFeature.install(this, "focus-geckoview")
             }
