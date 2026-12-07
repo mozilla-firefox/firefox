@@ -3311,14 +3311,6 @@
   value: 256
   mirror: always
 
-# How long a fetch cancelled by its document navigating away is kept pending
-# before its promise is rejected, if the document is still alive by then.
-# XXX sfarre: Remove when bug 2080633 lands and becomes default.
-- name: dom.fetch.navigation_abort_settle_timeout_ms
-  type: uint32_t
-  value: 2500
-  mirror: always
-
 - name: dom.fetch.streaming_upload
   type: RelaxedAtomicBool
   value: true

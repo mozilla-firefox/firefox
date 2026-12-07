@@ -5,7 +5,6 @@ support-files = [
   "file_fetch_cached_redirect.html^headers^",
   "file_fetch_csp_block_frame.html",
   "file_fetch_csp_block_frame.html^headers^",
-  "file_fetch_navigation_held.sjs",
   "test_fetch_basic.js",
   "test_fetch_basic_http.js",
   "test_fetch_cached_redirect.js",
@@ -119,8 +118,6 @@ skip-if = [
 ]
 
 ["test_fetch_csp_block.html"]
-
-["test_fetch_navigation_abort.html"]
 
 ["test_fetch_observer.html"]
 skip-if = [
