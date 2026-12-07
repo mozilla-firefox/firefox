@@ -1835,7 +1835,17 @@ void ProfileBuffer::AddJITInfoForRange(
       aRangeStart, BufferRangeEnd(), aContext,
       [&](const std::function<void(void*, uint64_t)>& aJITAddressConsumer) {
         // Find all JitReturnAddr entries in the given range for the given
-        // thread, and call aJITAddressConsumer with those addresses.
+        // thread, and call aJITAddressConsumer with those addresses after the
+        // buffer is unlocked: it takes the JitcodeGlobalTable lock, under which
+        // JS threads may add markers to this buffer.
+        Vector<std::pair<void*, uint64_t>> jitAddresses;
+        auto collectJITAddress = [&](void* aJITAddress, uint64_t aSamplePos) {
+          if (!jitAddresses.emplaceBack(aJITAddress, aSamplePos)) {
+            aJITFrameInfo.LocalFailureLatchSource().SetFailure(
+                "OOM in ProfileBuffer::AddJITInfoForRange collecting JIT "
+                "addresses");
+          }
+        };
 
         mEntries.Read([&](ProfileChunkedBuffer::Reader* aReader) {
           MOZ_ASSERT(aReader,
@@ -1871,7 +1881,7 @@ void ProfileBuffer::AddJITInfoForRange(
               e.Next();
               while (e.Has() && !e.Get().IsThreadId()) {
                 if (e.Get().IsJitReturnAddr()) {
-                  aJITAddressConsumer(e.Get().GetPtr(), samplePos);
+                  collectJITAddress(e.Get().GetPtr(), samplePos);
                 }
                 e.Next();
               }
@@ -1899,8 +1909,8 @@ void ProfileBuffer::AddJITInfoForRange(
                         *aReader, aJITFrameInfo.LocalFailureLatchSource());
                     while (stackEntryGetter.Has()) {
                       if (stackEntryGetter.Get().IsJitReturnAddr()) {
-                        aJITAddressConsumer(stackEntryGetter.Get().GetPtr(),
-                                            samplePos);
+                        collectJITAddress(stackEntryGetter.Get().GetPtr(),
+                                          samplePos);
                       }
                       stackEntryGetter.Next();
                     }
@@ -1924,6 +1934,10 @@ void ProfileBuffer::AddJITInfoForRange(
             }
           }
         });
+
+        for (const auto& [jitAddress, samplePos] : jitAddresses) {
+          aJITAddressConsumer(jitAddress, samplePos);
+        }
       },
       aSourceIdToIndexMap);
 }
