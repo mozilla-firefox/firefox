@@ -2680,7 +2680,7 @@ add_task(async function check_backupsInfo() {
 
   const testBackupResponse = {
     found: true,
-    backupFileToRestore: "/tmp/profile-backup.jsonlz4",
+    backupFileToRestore: true,
     multipleBackupsFound: false,
   };
 
