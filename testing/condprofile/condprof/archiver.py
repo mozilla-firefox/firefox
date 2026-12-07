@@ -7,7 +7,6 @@ import copy
 import glob
 import os
 import tarfile
-from pathlib import Path
 
 from condprof import progress
 from condprof.util import TASK_CLUSTER
@@ -36,7 +35,7 @@ class Archiver:
 
     def _get_archive_path(self, when):
         archive = self._strftime(when)
-        return str(Path(self.archives_dir, archive)), archive
+        return os.path.join(self.archives_dir, archive), archive
 
     def create_archive(self, when, iterator=None):
 
@@ -57,7 +56,7 @@ class Archiver:
         if iterator is None:
 
             def _files(tar):
-                files = glob.glob(str(Path(self.profile_dir, "*")))
+                files = glob.glob(os.path.join(self.profile_dir, "*"))
                 yield len(files)
                 for filename in files:
                     try:

@@ -7,12 +7,11 @@
 import os
 import sys
 import traceback
-from pathlib import Path
 
 import mozinfo
 
 # need this so raptor imports work both from /raptor and via mach
-here = str(Path(__file__).absolute().parent)
+here = os.path.abspath(os.path.dirname(__file__))
 
 try:
     from mozbuild.base import MozbuildObject
@@ -177,7 +176,7 @@ def main(args=sys.argv[1:]):
     # if we're running browsertime in the CI, we want to zip the result dir
     if args.browsertime and not args.run_local:
         result_dir = raptor.results_handler.result_dir()
-        if Path(result_dir).exists():
+        if os.path.exists(result_dir):
             is_profiling_job = True if args.gecko_profile else False
             raptor.results_handler.archive_raptor_artifacts(is_profiling_job)
 

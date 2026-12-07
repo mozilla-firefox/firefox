@@ -5,11 +5,11 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 """raptor"""
 
+import os
 import sys
-from pathlib import Path
 
 # load modules from parent dir
-sys.path.insert(1, str(Path(sys.path[0]).parent))
+sys.path.insert(1, os.path.dirname(sys.path[0]))
 
 from mozharness.mozilla.testing.raptor import Raptor
 

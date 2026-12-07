@@ -2,9 +2,9 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 import logging
+import os
 import sys
 from functools import partial
-from pathlib import Path
 
 from mach.decorators import Command, CommandArgument, SubCommand
 from mozbuild.base import MachCommandConditions as conditions
@@ -18,7 +18,7 @@ _TRY_PLATFORMS = {
 }
 
 
-HERE = Path(__file__).parent
+HERE = os.path.dirname(__file__)
 
 
 def get_perftest_parser():
@@ -115,6 +115,8 @@ def run_perftest(command_context, **kwargs):
     help="Run raptor tests",
 )
 def run_tests(command_context, **kwargs):
+    from pathlib import Path
+
     from mozperftest.utils import temporary_env
 
     COVERAGE_RCFILE = str(Path(HERE, ".mpt-coveragerc"))
@@ -127,6 +129,8 @@ def run_tests(command_context, **kwargs):
 
 
 def _run_tests(command_context, **kwargs):
+    from pathlib import Path
+
     from mozperftest.utils import ON_TRY, checkout_python_script
 
     venv = command_context.virtualenv_manager

@@ -43,11 +43,11 @@ def _activate_virtualenvs(flavor):
     # We need the "mach" module to access the logic to parse virtualenv
     # requirements. Since that depends on "packaging", we add that to the path too.
     sys.path[0:0] = [
-        str(SRC_ROOT / module)
+        os.path.join(SRC_ROOT, module)
         for module in (
-            Path("python", "mach"),
-            Path("testing", "mozbase", "mozfile"),
-            Path("third_party", "python", "packaging"),
+            os.path.join("python", "mach"),
+            os.path.join("testing", "mozbase", "mozfile"),
+            os.path.join("third_party", "python", "packaging"),
         )
     ]
 
@@ -104,7 +104,7 @@ def _create_artifacts_dir(kwargs, artifacts):
 
 
 def _save_params(kwargs, artifacts):
-    with open(Path(artifacts, "side-by-side-params.json"), "w") as file:
+    with open(os.path.join(str(artifacts), "side-by-side-params.json"), "w") as file:
         json.dump(kwargs, file, indent=4)
 
 

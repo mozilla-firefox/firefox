@@ -6,10 +6,9 @@ import os
 import platform
 import socket
 import sys
-from pathlib import Path
 
 PYTHON = sys.executable
-VENV_PATH = str(Path(os.getcwd(), "build/venv"))
+VENV_PATH = os.path.join(os.getcwd(), "build/venv")
 
 config = {
     "log_name": "talos",
@@ -17,10 +16,10 @@ config = {
     "virtualenv_path": VENV_PATH,
     "exes": {
         "python": PYTHON,
-        "hg": str(Path(os.environ["PROGRAMFILES"], "Mercurial", "hg")),
+        "hg": os.path.join(os.environ["PROGRAMFILES"], "Mercurial", "hg"),
         "tooltool.py": [
             PYTHON,
-            str(Path(os.environ["MOZILLABUILD"], "tooltool.py")),
+            os.path.join(os.environ["MOZILLABUILD"], "tooltool.py"),
         ],
     },
     "title": socket.gethostname().split(".")[0],
@@ -32,29 +31,25 @@ config = {
         "install",
         "run-tests",
     ],
-    "tooltool_cache": str(Path("c:\\", "build", "tooltool_cache")),
+    "tooltool_cache": os.path.join("c:\\", "build", "tooltool_cache"),
     "run_cmd_checks_enabled": True,
     "preflight_run_cmd_suites": [
         {
             "name": "run mouse & screen adjustment script",
             "cmd": [
                 sys.executable,
-                str(
-                    Path(
-                        os.getcwd(),
-                        "mozharness",
-                        "external_tools",
-                        "mouse_and_screen_resolution.py",
-                    )
+                os.path.join(
+                    os.getcwd(),
+                    "mozharness",
+                    "external_tools",
+                    "mouse_and_screen_resolution.py",
                 ),
                 "--configuration-file",
-                str(
-                    Path(
-                        os.getcwd(),
-                        "mozharness",
-                        "external_tools",
-                        "machine-configuration.json",
-                    )
+                os.path.join(
+                    os.getcwd(),
+                    "mozharness",
+                    "external_tools",
+                    "machine-configuration.json",
                 ),
                 (
                     "--platform=win10-hw"

@@ -8,9 +8,8 @@ import json
 import math
 import os
 import sys
-from pathlib import Path
 
-AWSY_PATH = str(Path(os.path.realpath(__file__)).parent)
+AWSY_PATH = os.path.dirname(os.path.realpath(__file__))
 if AWSY_PATH not in sys.path:
     sys.path.append(AWSY_PATH)
 
@@ -120,12 +119,12 @@ def create_suite(
         suite["extraOptions"] = opts
 
     update_checkpoint_paths(
-        glob.glob(str(Path(data_path, "memory-report*"))), checkpoints
+        glob.glob(os.path.join(data_path, "memory-report*")), checkpoints
     )
 
     total = 0
     for checkpoint in checkpoints:
-        memory_report_path = str(Path(data_path, checkpoint["path"]))
+        memory_report_path = os.path.join(data_path, checkpoint["path"])
 
         name_filter = checkpoint.get("name_filter", None)
         if checkpoint.get("median"):

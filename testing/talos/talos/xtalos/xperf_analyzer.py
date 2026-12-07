@@ -8,7 +8,6 @@ import re
 import subprocess
 from abc import ABCMeta, abstractmethod
 from collections import deque
-from pathlib import Path
 from uuid import UUID
 
 # This constant must match the event declared in
@@ -953,9 +952,9 @@ class XPerfFile:
         access_flags = os.R_OK | os.X_OK
         path_entries = os.environ["PATH"].split(os.pathsep)
         for entry in path_entries:
-            full = Path(entry, leaf_name)
+            full = os.path.join(entry, leaf_name)
             if os.access(full, access_flags):
-                self.xperf_path = str(full.absolute())
+                self.xperf_path = os.path.abspath(full)
                 return self.xperf_path
 
         raise Exception("Cannot find xperf")
@@ -964,7 +963,7 @@ class XPerfFile:
         user = os.path.abspath(kwargs["etluser"])
         kernel = os.path.abspath(kwargs["etlkernel"])
         (base, leaf) = os.path.split(user)
-        merged = str(Path(base, "merged.etl"))
+        merged = os.path.join(base, "merged.etl")
 
         xperf_cmd = [self.get_xperf_path(), "-merge", user, kernel, merged]
         if self.debug:
@@ -978,7 +977,7 @@ class XPerfFile:
         else:
             (base, leaf) = os.path.split(self.etlfile)
             (leaf, ext) = os.path.splitext(leaf)
-            abs_csv_name = str(Path(base, f"{leaf}.csv"))
+            abs_csv_name = os.path.join(base, f"{leaf}.csv")
 
         xperf_cmd = [self.get_xperf_path(), "-i", self.etlfile, "-o", abs_csv_name]
         if self.debug:

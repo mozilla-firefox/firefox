@@ -15,7 +15,7 @@ import mozfile
 from logger.logger import RaptorLogger
 from mozgeckoprofiler import symbolicate_profile_file
 
-here = Path(os.path.realpath(__file__)).parent
+here = os.path.dirname(os.path.realpath(__file__))
 LOG = RaptorLogger(component="raptor-gecko-profile")
 from raptor_profiling import RaptorProfiling, _profile_archive_paths
 
@@ -51,10 +51,8 @@ class GeckoProfile(RaptorProfiling):
             and self.raptor_config["run_local"]
             and "MOZ_DEVELOPER_OBJ_DIR" in os.environ
         ):
-            self.raptor_config["symbols_path"] = str(
-                Path(
-                    os.environ["MOZ_DEVELOPER_OBJ_DIR"], "dist", "crashreporter-symbols"
-                )
+            self.raptor_config["symbols_path"] = os.path.join(
+                os.environ["MOZ_DEVELOPER_OBJ_DIR"], "dist", "crashreporter-symbols"
             )
 
         # turn on crash reporter if we have symbols
@@ -66,7 +64,7 @@ class GeckoProfile(RaptorProfiling):
 
         # Make sure no archive already exists in the location where
         # we plan to output our profiler archive
-        self.profile_arcname = Path(
+        self.profile_arcname = os.path.join(
             self.upload_dir, "profile_{}.zip".format(self.test_config["name"])
         )
         LOG.info(f"Clearing archive {self.profile_arcname}")
@@ -121,7 +119,7 @@ class GeckoProfile(RaptorProfiling):
             for index, profile_info in enumerate(profiles):
                 profile_path = profile_info["path"]
 
-                if not Path(profile_path).exists():
+                if not os.path.exists(profile_path):
                     if self._is_extra_profiler_run:
                         LOG.info("Profile not found on extra profiler run.")
                     else:
@@ -133,7 +131,7 @@ class GeckoProfile(RaptorProfiling):
                 # JSLB is much smaller than JSON, and worth gzipping even
                 # though the archive deflates its entries again. On failure
                 # we archive the profile as it came.
-                sym_path = str(Path(sym_dir, f"{index}.jslb.gz"))
+                sym_path = os.path.join(sym_dir, f"{index}.jslb.gz")
                 archived_path = (
                     sym_path
                     if self._symbolicate_profile(profile_path, sym_path)
@@ -177,4 +175,4 @@ class GeckoProfile(RaptorProfiling):
 
         # save the latest gecko profile archive to an env var, so later on
         # it can be viewed automatically via the view-gecko-profile tool
-        os.environ["RAPTOR_LATEST_PROFILE"] = str(self.profile_arcname)
+        os.environ["RAPTOR_LATEST_PROFILE"] = self.profile_arcname

@@ -4,7 +4,6 @@
 import argparse
 import json
 import os
-from pathlib import Path
 
 DEBUG_CRITICAL = 0
 DEBUG_ERROR = 1
@@ -160,7 +159,7 @@ class XtalosOptions(argparse.ArgumentParser):
 
         # ensure xperf path exists
         options.xperf_path = os.path.abspath(options.xperf_path)
-        if not Path(options.xperf_path).exists():
+        if not os.path.exists(options.xperf_path):
             print(f"ERROR: xperf_path '{options.xperf_path}' does not exist")
             return None
 

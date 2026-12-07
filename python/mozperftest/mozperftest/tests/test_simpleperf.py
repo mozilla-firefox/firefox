@@ -101,7 +101,7 @@ def test_simpleperf_setup():
     profiler.set_arg("path", str(mock_path))
 
     # Make sure binary exists
-    with mock.patch.object(Path, "exists", return_value=True):
+    with mock.patch("os.path.exists", return_value=True):
         # Test setup method.
         profiler.setup()
 
@@ -132,7 +132,7 @@ def test_simpleperf_setup():
 
 
 @mock.patch("mozperftest.system.simpleperf.get_adb_device_or_emu", new=FakeDevice)
-@mock.patch.object(Path, "exists", autospec=True, return_value=True)
+@mock.patch("os.path.exists", return_value=True)
 def test_simpleperf_setup_with_path(mock_exists):
     """Test setup_simpleperf_path when path is provided."""
     mach_cmd, metadata, env = running_env(
@@ -152,7 +152,7 @@ def test_simpleperf_setup_with_path(mock_exists):
 
 
 @mock.patch("mozperftest.system.simpleperf.get_adb_device_or_emu", new=FakeDevice)
-@mock.patch.object(Path, "exists", autospec=True, return_value=True)
+@mock.patch("os.path.exists", return_value=True)
 def test_simpleperf_setup_without_path(mock_exists):
     """Test setup_simpleperf_path when no path is provided and NDK needs to be installed."""
     mach_cmd, metadata, env = running_env(
@@ -193,7 +193,7 @@ def test_simpleperf_setup_without_path(mock_exists):
 
 
 @mock.patch("mozperftest.system.simpleperf.get_adb_device_or_emu", new=FakeDevice)
-@mock.patch.object(Path, "exists", autospec=True, return_value=False)
+@mock.patch("os.path.exists", return_value=False)
 def test_simpleperf_setup_missing_binary(mock_exists):
     """Test setup_simpleperf_path when the binary doesn't exist."""
     mach_cmd, metadata, env = running_env(

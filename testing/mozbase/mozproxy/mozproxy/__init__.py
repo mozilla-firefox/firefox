@@ -4,14 +4,14 @@
 
 import os
 import sys
-from pathlib import Path
 
 
 def path_join(*args):
-    return os.path.abspath(Path(*args))
+    path = os.path.join(*args)
+    return os.path.abspath(path)
 
 
-mozproxy_src_dir = str(Path(os.path.realpath(__file__)).parent)
+mozproxy_src_dir = os.path.dirname(os.path.realpath(__file__))
 mozproxy_dir = path_join(mozproxy_src_dir, "..")
 mozbase_dir = path_join(mozproxy_dir, "..")
 

@@ -5,8 +5,8 @@
 
 import datetime
 import json
+import os
 from collections.abc import MutableMapping
-from pathlib import Path
 
 from condprof.util import logger
 
@@ -17,9 +17,9 @@ class Metadata(MutableMapping):
     """dict-like class that holds metadata for a profile."""
 
     def __init__(self, profile_dir):
-        self.metadata_file = str(Path(profile_dir, METADATA_NAME))
+        self.metadata_file = os.path.join(profile_dir, METADATA_NAME)
         logger.info(f"Reading existing metadata at {self.metadata_file}")
-        if not Path(self.metadata_file).exists():
+        if not os.path.exists(self.metadata_file):
             logger.info("Could not find the metadata file in that profile")
             self._data = {}
         else:

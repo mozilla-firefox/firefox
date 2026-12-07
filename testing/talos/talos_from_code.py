@@ -15,7 +15,6 @@ import re
 import sys
 import urllib.parse
 from optparse import OptionParser
-from pathlib import Path
 
 
 def main():
@@ -54,7 +53,9 @@ def main():
         entity = get_value(jsonFilename, key)
         if passesRestrictions(options.talos_json_url, entity["url"]):
             # the key is at the same time the filename e.g. talos.zip
-            print(f"INFO: Downloading {entity['url']} as {Path(entity['path'], key)}")
+            print(
+                f"INFO: Downloading {entity['url']} as {os.path.join(entity['path'], key)}"
+            )
             download_file(entity["url"], entity["path"], key)
         else:
             print(
@@ -120,7 +121,7 @@ def download_file(url, path="", saveAs=None):
             print(f"ERROR: {str(e)}")
             sys.exit(1)
     filename = saveAs if saveAs else get_filename_from_url(url)
-    local_file = open(Path(path, filename), "wb")
+    local_file = open(os.path.join(path, filename), "wb")
     local_file.write(f.read())
     local_file.close()
     return filename

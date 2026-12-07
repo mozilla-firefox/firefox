@@ -1,6 +1,6 @@
+import os
 import sys
 import tempfile
-from pathlib import Path
 from unittest.mock import patch
 
 import mozunit
@@ -8,9 +8,9 @@ import pytest
 import yaml
 
 # need this so raptor imports work both from /raptor and via mach
-here = Path(__file__).absolute().parent
+here = os.path.abspath(os.path.dirname(__file__))
 
-raptor_dir = str(here.parent / "raptor")
+raptor_dir = os.path.join(os.path.dirname(here), "raptor")
 sys.path.insert(0, raptor_dir)
 
 from utils import bool_from_str, flatten, transform_platform, write_yml_file
@@ -73,13 +73,13 @@ def test_transform_platform_macos_arm(platform, processor, version):
 
 @patch("logger.logger.RaptorLogger.info")
 def test_write_yml_file(mock_info):
-    yml_file = Path(tempfile.mkdtemp(), "utils.yaml")
+    yml_file = os.path.join(tempfile.mkdtemp(), "utils.yaml")
 
     yml_data = dict(args=["--a", "apple", "--b", "banana"], env=dict(LOG_VERBOSE=1))
 
-    assert not yml_file.exists()
+    assert not os.path.exists(yml_file)
     write_yml_file(yml_file, yml_data)
-    assert yml_file.exists()
+    assert os.path.exists(yml_file)
 
     with open(yml_file) as yml_in:
         yml_loaded = yaml.unsafe_load(yml_in)

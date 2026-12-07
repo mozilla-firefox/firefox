@@ -853,7 +853,11 @@ def test_perfdocs_framework_gatherers_urls(logger, structured_logger, perfdocs_s
         assert url[0]["test_url"] == "Example_url"
 
     perfdocs_tree = gn._perfdocs_tree[0]
-    yaml_content = read_yaml(pathlib.Path(perfdocs_tree["path"], perfdocs_tree["yml"]))
+    yaml_content = read_yaml(
+        pathlib.Path(
+            os.path.join(os.path.join(perfdocs_tree["path"], perfdocs_tree["yml"]))
+        )
+    )
     suites = yaml_content["suites"]
 
     # Check that the sections for each suite are generated correctly

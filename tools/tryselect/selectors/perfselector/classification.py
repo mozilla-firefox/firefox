@@ -12,8 +12,8 @@ import re
 from mozbuild.base import MozbuildObject
 from mozperftest.script import MissingFieldError, ScriptInfo
 
-here = pathlib.Path(__file__).absolute().parent
-build = MozbuildObject.from_environment(cwd=str(here))
+here = os.path.abspath(os.path.dirname(__file__))
+build = MozbuildObject.from_environment(cwd=here)
 
 RAPTOR_TEST_MATCHER = re.compile("-(t|test)=([\\S]*)")
 TALOS_TEST_MATCHER = re.compile("--suite=([\\S]*)")

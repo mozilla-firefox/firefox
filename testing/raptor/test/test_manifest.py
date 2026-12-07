@@ -2,7 +2,6 @@ import json
 import os
 import re
 import sys
-from pathlib import Path
 from unittest.mock import MagicMock, patch
 from urllib.parse import parse_qs, urlsplit
 
@@ -11,9 +10,9 @@ import mozunit
 import pytest
 
 # need this so raptor imports work both from /raptor and via mach
-here = Path(__file__).absolute().parent
+here = os.path.abspath(os.path.dirname(__file__))
 
-raptor_dir = str(here.parent / "raptor")
+raptor_dir = os.path.join(os.path.dirname(here), "raptor")
 sys.path.insert(0, raptor_dir)
 
 import manifest

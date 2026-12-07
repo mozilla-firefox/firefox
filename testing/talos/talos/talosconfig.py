@@ -3,7 +3,7 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 import json
-from pathlib import Path
+import os
 
 
 def writeConfigFile(obj, vals):
@@ -41,7 +41,7 @@ def generateTalosConfig(command_line, browser_config, test_config, pid=None):
         browser_config["xperf_user_providers"] = test_config["xperf_user_providers"]
         browser_config["xperf_stackwalk"] = test_config["xperf_stackwalk"]
         browser_config["processID"] = pid
-        browser_config["approot"] = str(Path(browser_config["browser_path"]).parent)
+        browser_config["approot"] = os.path.dirname(browser_config["browser_path"])
         bcontroller_vars.extend([
             "xperf_providers",
             "xperf_user_providers",

@@ -40,7 +40,6 @@ import subprocess
 import sys
 import time
 from io import StringIO
-from pathlib import Path
 
 import mozpack.path as mozpath
 from mach.decorators import Command, CommandArgument
@@ -48,7 +47,7 @@ from mozbuild.base import BinaryNotFoundException, MachCommandBase
 from mozbuild.dirutils import mkdir
 
 AUTOMATION = "MOZ_AUTOMATION" in os.environ
-BROWSERTIME_ROOT = str(Path(__file__).parent)
+BROWSERTIME_ROOT = os.path.dirname(__file__)
 
 PILLOW_VERSION = "8.4.0"  # version 8.4.0 currently supports python 3.6 to 3.10
 PYSSIM_VERSION = "0.4"
@@ -93,7 +92,7 @@ def node_path(command_context):
     from packaging.version import Version
 
     state_dir = command_context._mach_context.state_dir
-    cache_path = Path(state_dir, "browsertime", "node-16")
+    cache_path = os.path.join(state_dir, "browsertime", "node-16")
 
     NODE_FAILURE_MSG = (
         f"Could not locate a node binary that is at least version {MIN_NODE_VERSION}. "
@@ -104,22 +103,22 @@ def node_path(command_context):
     # Check standard locations first
     node_exe = find_node_executable(min_version=Version(MIN_NODE_VERSION))
     if node_exe and (node_exe[0] is not None):
-        return str(Path(node_exe[0]).absolute())
-    if not cache_path.exists():
+        return os.path.abspath(node_exe[0])
+    if not os.path.exists(cache_path):
         raise Exception(NODE_FAILURE_MSG)
 
     # Check the browsertime-specific node location next
     node_name = "node"
     if platform.system() == "Windows":
         node_name = "node.exe"
-        node_exe_path = Path(
+        node_exe_path = os.path.join(
             state_dir,
             "browsertime",
             "node-16",
             "node",
         )
     else:
-        node_exe_path = Path(
+        node_exe_path = os.path.join(
             state_dir,
             "browsertime",
             "node-16",
@@ -127,11 +126,11 @@ def node_path(command_context):
             "bin",
         )
 
-    node_exe = Path(node_exe_path, node_name)
-    if not node_exe.exists():
+    node_exe = os.path.join(node_exe_path, node_name)
+    if not os.path.exists(node_exe):
         raise Exception(NODE_FAILURE_MSG)
 
-    return str(node_exe.absolute())
+    return os.path.abspath(node_exe)
 
 
 def package_path():
@@ -248,8 +247,8 @@ def setup_prerequisites(command_context):
                 unpack_file(archive)
 
                 # Make sure the expected path exists after extraction
-                path = Path(state_path(command_context), fetch.get("path"))
-                if not path.exists():
+                path = os.path.join(state_path(command_context), fetch.get("path"))
+                if not os.path.exists(path):
                     raise Exception("Cannot find an extracted directory: %s" % path)
 
                 try:
@@ -257,11 +256,11 @@ def setup_prerequisites(command_context):
                     # executable bit set so we need to set it here
                     for root, dirs, files in os.walk(path):
                         for edir in dirs:
-                            loc_to_change = Path(root, edir)
+                            loc_to_change = os.path.join(root, edir)
                             st = os.stat(loc_to_change)
                             os.chmod(loc_to_change, st.st_mode | stat.S_IEXEC)
                         for efile in files:
-                            loc_to_change = Path(root, efile)
+                            loc_to_change = os.path.join(root, efile)
                             st = os.stat(loc_to_change)
                             os.chmod(loc_to_change, st.st_mode | stat.S_IEXEC)
                 except Exception as e:
@@ -286,7 +285,7 @@ def setup_browsertime(
         setup_prerequisites(command_context)
 
     if new_upstream_url:
-        package_json_path = str(Path(BROWSERTIME_ROOT, "package.json"))
+        package_json_path = os.path.join(BROWSERTIME_ROOT, "package.json")
 
         command_context.log(
             logging.INFO,
@@ -344,7 +343,7 @@ def setup_browsertime(
     # Add the mozbuild Node binary path to the OS environment in Apple Silicon.
     # During the browesertime installation, it seems installation of sitespeed.io
     # sub dependencies look for a global Node rather than the mozbuild Node binary.
-    node_dir = str(Path(node_path(command_context)).parent)
+    node_dir = os.path.dirname(node_path(command_context))
     if IS_APPLE_SILICON and node_dir not in os.environ["PATH"]:
         os.environ["PATH"] += os.pathsep + node_dir
 
@@ -399,7 +398,7 @@ def append_env(command_context, append_path=True):
     # scripts, finds the binary we're invoking with.  Without this, it's
     # easy for compiled extensions to get mismatched versions of the Node.js
     # extension API.
-    node_dir = str(Path(node_path(command_context)).parent)
+    node_dir = os.path.dirname(node_path(command_context))
     path = [node_dir] + path
 
     append_env = {
@@ -426,7 +425,7 @@ def _need_install(command_context, package):
     if req.satisfied_by is None:
         return True
     venv_site_lib = os.path.abspath(
-        Path(command_context.virtualenv_manager.bin_path, "..", "lib")
+        os.path.join(command_context.virtualenv_manager.bin_path, "..", "lib")
     )
     site_packages = os.path.abspath(req.satisfied_by.location)
     return not site_packages.startswith(venv_site_lib)
@@ -585,7 +584,7 @@ def _verify_node_install(command_context):
 
     # check if the browsertime package has been deployed correctly
     # for this we just check for the browsertime directory presence
-    if not Path(browsertime_path()).exists():
+    if not os.path.exists(browsertime_path()):
         print("Could not find browsertime.js, try ./mach browsertime --setup")
         print("If that still fails, try ./mach browsertime --setup --clobber")
         return False

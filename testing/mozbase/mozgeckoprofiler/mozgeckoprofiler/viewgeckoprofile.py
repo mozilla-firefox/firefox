@@ -9,12 +9,11 @@ import os
 import socket
 import sys
 import webbrowser
-from pathlib import Path
 
 from mozlog import commandline, get_proxy_logger
 from mozlog.commandline import add_logging_group
 
-here = str(Path(__file__).absolute().parent)
+here = os.path.abspath(os.path.dirname(__file__))
 LOG = get_proxy_logger("profiler")
 
 from http.server import SimpleHTTPRequestHandler
@@ -36,7 +35,7 @@ class ViewGeckoProfile:
 
     def __init__(self, gecko_profile_data_path):
         self.gecko_profile_data_path = gecko_profile_data_path
-        self.gecko_profile_dir = str(Path(gecko_profile_data_path).parent)
+        self.gecko_profile_dir = os.path.dirname(gecko_profile_data_path)
         self.profiler_url = "https://profiler.firefox.com/from-url/"
         self.httpd = None
         self.host = "127.0.0.1"

@@ -1,13 +1,12 @@
 import os
 import time
-from pathlib import Path
 
 import mozinfo
 import mozunit
 from mozlog.structuredlog import StructuredLogger, set_default_logger
 
 # need this so raptor imports work both from /raptor and via mach
-here = Path(__file__).absolute().parent
+here = os.path.abspath(os.path.dirname(__file__))
 
 set_default_logger(StructuredLogger("test_playback"))
 
@@ -28,16 +27,16 @@ def test_get_playback(get_binary):
         # this test is not yet supported on windows
         assert True
         return
-    config["obj_path"] = str(Path(get_binary("firefox")).parent)
+    config["obj_path"] = os.path.dirname(get_binary("firefox"))
     config["playback_tool"] = "mitmproxy"
     config["playback_version"] = "8.1.1"
     config["playback_files"] = [
-        str(
-            here.parent
-            / "raptor"
-            / "tooltool-manifests"
-            / "playback"
-            / "mitm8-linux-firefox-amazon.manifest"
+        os.path.join(
+            os.path.dirname(os.path.abspath(os.path.dirname(__file__))),
+            "raptor",
+            "tooltool-manifests",
+            "playback",
+            "mitm8-linux-firefox-amazon.manifest",
         )
     ]
     config["binary"] = get_binary("firefox")

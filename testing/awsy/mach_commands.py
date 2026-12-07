@@ -6,7 +6,6 @@ import argparse
 import logging
 import os
 import sys
-from pathlib import Path
 
 import mozinfo
 from mach.decorators import Command, CommandArgument, CommandArgumentGroup
@@ -35,13 +34,13 @@ def run_awsy(command_context, tests, binary=None, **kwargs):
 
     parser = setup_awsy_argument_parser()
 
-    awsy_source_dir = Path(command_context.topsrcdir, "testing", "awsy")
+    awsy_source_dir = os.path.join(command_context.topsrcdir, "testing", "awsy")
     if not tests:
         if kwargs["base"]:
             filename = "test_base_memory_usage.py"
         else:
             filename = "test_memory_usage.py"
-        tests = [str(awsy_source_dir / "awsy" / filename)]
+        tests = [os.path.join(awsy_source_dir, "awsy", filename)]
 
     args = argparse.Namespace(tests=tests)
 
@@ -69,15 +68,15 @@ def run_awsy(command_context, tests, binary=None, **kwargs):
             runtime_testvars[arg] = kwargs[arg]
 
     if "webRootDir" not in runtime_testvars:
-        awsy_tests_dir = Path(command_context.topobjdir, "_tests", "awsy")
-        web_root_dir = awsy_tests_dir / "html"
-        runtime_testvars["webRootDir"] = str(web_root_dir)
+        awsy_tests_dir = os.path.join(command_context.topobjdir, "_tests", "awsy")
+        web_root_dir = os.path.join(awsy_tests_dir, "html")
+        runtime_testvars["webRootDir"] = web_root_dir
     else:
         web_root_dir = runtime_testvars["webRootDir"]
-        awsy_tests_dir = Path(os.path.dirname(web_root_dir))
+        awsy_tests_dir = os.path.dirname(web_root_dir)
 
     if "resultsDir" not in runtime_testvars:
-        runtime_testvars["resultsDir"] = str(awsy_tests_dir / "results")
+        runtime_testvars["resultsDir"] = os.path.join(awsy_tests_dir, "results")
 
     runtime_testvars["bin"] = binary
     runtime_testvars["run_local"] = True
@@ -85,11 +84,11 @@ def run_awsy(command_context, tests, binary=None, **kwargs):
     if not os.path.isdir(runtime_testvars["resultsDir"]):
         os.makedirs(runtime_testvars["resultsDir"])
 
-    runtime_testvars_path = str(awsy_tests_dir / "runtime-testvars.json")
+    runtime_testvars_path = os.path.join(awsy_tests_dir, "runtime-testvars.json")
     # If '--testvars' was not specified use the same defaults as CI.
     if not kwargs["testvars"]:
         testvars_file = "base-testvars.json" if kwargs["base"] else "tp6-testvars.json"
-        kwargs["testvars"] = [str(awsy_source_dir / "conf" / testvars_file)]
+        kwargs["testvars"] = [os.path.join(awsy_source_dir, "conf", testvars_file)]
     kwargs["testvars"].append(runtime_testvars_path)
 
     runtime_testvars_file = open(runtime_testvars_path, "w")
@@ -99,11 +98,11 @@ def run_awsy(command_context, tests, binary=None, **kwargs):
     # If '--preferences' was not specified supply our default set.
     if not kwargs["prefs_files"]:
         prefs_file = "base-prefs.json" if kwargs["base"] else "tp6-prefs.json"
-        kwargs["prefs_files"] = [str(awsy_source_dir / "conf" / prefs_file)]
+        kwargs["prefs_files"] = [os.path.join(awsy_source_dir, "conf", prefs_file)]
 
     # Setup DMD env vars if necessary.
     if kwargs["dmd"]:
-        bin_dir = str(Path(binary).parent)
+        bin_dir = os.path.dirname(binary)
 
         if "DMD" not in os.environ:
             os.environ["DMD"] = "1"
@@ -121,7 +120,7 @@ def run_awsy(command_context, tests, binary=None, **kwargs):
             # On mac binary is in MacOS and dmd.py is in Resources, ie:
             #   Name.app/Contents/MacOS/libdmd.dylib
             #   Name.app/Contents/Resources/dmd.py
-            bin_dir = str(Path(bin_dir, "../Resources"))
+            bin_dir = os.path.join(bin_dir, "../Resources/")
 
         # Also add the bin dir to the python path so we can use dmd.py
         if bin_dir not in sys.path:

@@ -5,7 +5,6 @@ import shutil
 import tarfile
 import tempfile
 import unittest
-from pathlib import Path
 
 import responses
 
@@ -15,14 +14,14 @@ from condprof.main import main
 
 client.RETRIES = 1
 client.RETRY_PAUSE = 0
-GECKODRIVER = str(Path(__file__).parent / "fakegeckodriver.py")
-FIREFOX = str(Path(__file__).parent / "fakefirefox.py")
+GECKODRIVER = os.path.join(os.path.dirname(__file__), "fakegeckodriver.py")
+FIREFOX = os.path.join(os.path.dirname(__file__), "fakefirefox.py")
 CHANGELOG = re.compile(ROOT_URL + "/.*/changelog.json")
 FTP = "https://ftp.mozilla.org/pub/firefox/nightly/latest-mozilla-central/"
 PROFILE = re.compile(ROOT_URL + "/.*/.*tgz")
 
 
-with open(Path(__file__).parent / "ftp_mozilla.html") as f:
+with open(os.path.join(os.path.dirname(__file__), "ftp_mozilla.html")) as f:
     FTP_PAGE = f.read()
 
 FTP_ARCHIVE = re.compile(
@@ -49,8 +48,8 @@ class TestRunner(unittest.TestCase):
             responses.GET, FTP, content_type="text/html", body=FTP_PAGE, status=200
         )
 
-        profile_tgz = Path(__file__).parent / "profile.tgz"
-        profile = Path(__file__).parent / "profile"
+        profile_tgz = os.path.join(os.path.dirname(__file__), "profile.tgz")
+        profile = os.path.join(os.path.dirname(__file__), "profile")
 
         with tarfile.open(profile_tgz, "w:gz") as tar:
             tar.add(profile, arcname=".")

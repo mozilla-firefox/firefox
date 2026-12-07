@@ -1,13 +1,12 @@
 #!/usr/bin/env python
 import json
 import os
-from pathlib import Path
 from unittest import mock
 
 import mozunit
 
-here = Path(__file__).parent
-os.environ["MOZPROXY_DIR"] = str(here / "files")
+here = os.path.dirname(__file__)
+os.environ["MOZPROXY_DIR"] = os.path.join(here, "files")
 
 protocol = {
     "http_protocol": {"aax-us-iad.amazon.com": "HTTP/1.1"},
@@ -20,8 +19,8 @@ protocol = {
     "mozproxy.backends.mitm.scripts.http_protocol_extractor.HttpProtocolExtractor.get_ctx"
 )
 def test_http_protocol_generate_json_file(ctx_mock):
-    ctx_mock.return_value.options.save_stream_file = str(
-        Path(os.environ["MOZPROXY_DIR"], "http_protocol_recording_done.mp")
+    ctx_mock.return_value.options.save_stream_file = os.path.join(
+        os.environ["MOZPROXY_DIR"], "http_protocol_recording_done.mp"
     )
 
     from mozproxy.backends.mitm.scripts.http_protocol_extractor import (
@@ -38,8 +37,10 @@ def test_http_protocol_generate_json_file(ctx_mock):
 
     test_http_protocol.done()
 
-    json_path = Path(os.environ["MOZPROXY_DIR"], "http_protocol_recording_done.json")
-    assert json_path.exists()
+    json_path = os.path.join(
+        os.environ["MOZPROXY_DIR"], "http_protocol_recording_done.json"
+    )
+    assert os.path.exists(json_path)
     with open(json_path) as json_file:
         output_data = json.load(json_file)
 
@@ -55,8 +56,8 @@ def test_http_protocol_generate_json_file(ctx_mock):
     "mozproxy.backends.mitm.scripts.http_protocol_extractor.HttpProtocolExtractor.get_ctx"
 )
 def test_http_protocol_response(ctx_mock):
-    ctx_mock.return_value.options.save_stream_file = str(
-        Path(os.environ["MOZPROXY_DIR"], "http_protocol_recording_done.mp")
+    ctx_mock.return_value.options.save_stream_file = os.path.join(
+        os.environ["MOZPROXY_DIR"], "http_protocol_recording_done.mp"
     )
 
     from mozproxy.backends.mitm.scripts.http_protocol_extractor import (

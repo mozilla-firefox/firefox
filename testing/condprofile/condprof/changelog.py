@@ -9,15 +9,14 @@ import json
 import os
 import sys
 from datetime import datetime
-from pathlib import Path
 
 
 # XXX we should do one per platform and use platform-changelog.json as a name
 class Changelog:
     def __init__(self, archives_dir):
         self.archives_dir = archives_dir
-        self.location = str(Path(archives_dir, "changelog.json"))
-        if Path(self.location).exists():
+        self.location = os.path.join(archives_dir, "changelog.json")
+        if os.path.exists(self.location):
             with open(self.location) as f:
                 self._data = json.loads(f.read())
                 if "changes" not in self._data:
@@ -43,7 +42,7 @@ class Changelog:
 
     def save(self, archives_dir=None):
         if archives_dir is not None and archives_dir != self.archives_dir:
-            self.location = str(Path(archives_dir, "changelog.json"))
+            self.location = os.path.join(archives_dir, "changelog.json")
         # we need to resolve potential r/w conflicts on TC here
         with open(self.location, "w") as f:
             f.write(json.dumps(self._data))

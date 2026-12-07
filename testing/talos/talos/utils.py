@@ -10,7 +10,6 @@ import re
 import string
 import time
 import urllib.parse
-from pathlib import Path
 from sys import stdout
 
 try:
@@ -21,7 +20,7 @@ except ModuleNotFoundError:
     LOG = stdout
 
 # directory of this file for use with interpolate()
-here = str(Path(os.path.realpath(__file__)).parent)
+here = os.path.dirname(os.path.realpath(__file__))
 
 
 class Timer:

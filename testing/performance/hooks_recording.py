@@ -145,8 +145,8 @@ def before_runs(env):
         # mozproxy doesn't refuse to start with "Recording file already exists".
         output_dir = env.get_arg("output")
         if output_dir:
-            full_path = Path(output_dir, recording_file)
-            if full_path.exists():
+            full_path = os.path.join(output_dir, recording_file)
+            if os.path.exists(full_path):
                 os.remove(full_path)
                 print(f"Removed existing recording: {full_path}")
 
@@ -207,7 +207,7 @@ def after_runs(env):
     print(f"Sites failed so far: {', '.join(failed_sites)}")
     output_dir = env.get_arg("output")
     if output_dir:
-        failure_log = Path(output_dir, "recording_failures.txt")
+        failure_log = os.path.join(output_dir, "recording_failures.txt")
         with open(failure_log, "w") as f:
             f.write("\n".join(failed_sites) + "\n")
         print(f"Failure list written to {failure_log}")

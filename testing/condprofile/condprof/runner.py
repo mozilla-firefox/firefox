@@ -6,7 +6,6 @@
 import asyncio
 import os
 import shutil
-from pathlib import Path
 
 import mozversion
 
@@ -50,9 +49,9 @@ class Runner:
         #   adb install -r target.apk
         #   and get the installed app name
         if firefox is not None and firefox.endswith("dmg"):
-            target = str(Path(firefox).parent / "firefox.app")
+            target = os.path.join(os.path.dirname(firefox), "firefox.app")
             extract_from_dmg(firefox, target)
-            firefox = str(Path(target, "Contents", "MacOS", "firefox"))
+            firefox = os.path.join(target, "Contents", "MacOS", "firefox")
         self.firefox = firefox
         self.android = self.firefox is not None and self.firefox.startswith(
             "org.mozilla"
@@ -74,13 +73,13 @@ class Runner:
             logger.info("Verifying Desktop Firefox binary")
             # we want to verify we do have a firefox binary
             # XXX so lame
-            if not Path(self.firefox).exists():
+            if not os.path.exists(self.firefox):
                 if "MOZ_FETCHES_DIR" in os.environ:
-                    target = str(Path(os.environ["MOZ_FETCHES_DIR"], self.firefox))
-                    if Path(target).exists():
+                    target = os.path.join(os.environ["MOZ_FETCHES_DIR"], self.firefox)
+                    if os.path.exists(target):
                         self.firefox = target
 
-            if not Path(self.firefox).exists():
+            if not os.path.exists(self.firefox):
                 raise OSError(f"Cannot find {self.firefox}")
 
             mozversion.get_version(self.firefox)
@@ -89,11 +88,11 @@ class Runner:
         if self.archive:
             self.archive = os.path.abspath(self.archive)
             logger.info(f"Archives directory is {self.archive}")
-            Path(self.archive).mkdir(parents=True, exist_ok=True)
+            if not os.path.exists(self.archive):
+                os.makedirs(self.archive, exist_ok=True)
 
-        if (
-            shutil.which(self.geckodriver) is None
-            and not Path(self.geckodriver).exists()
+        if shutil.which(self.geckodriver) is None and not os.path.exists(
+            self.geckodriver
         ):
             raise OSError(f"Cannot find {self.geckodriver}")
 

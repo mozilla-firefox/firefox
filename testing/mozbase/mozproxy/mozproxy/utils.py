@@ -11,7 +11,6 @@ import signal
 import socket
 import sys
 import time
-from pathlib import Path
 from subprocess import PIPE, Popen
 from urllib.request import urlretrieve
 
@@ -34,32 +33,28 @@ LOG = get_proxy_logger(component="mozproxy")
 
 # running locally via mach
 TOOLTOOL_PATHS = [
-    str(Path(mozharness_dir, "external_tools", "tooltool.py")),
-    str(
-        Path(
-            mozbase_dir,
-            "..",
-            "..",
-            "python",
-            "mozbuild",
-            "mozbuild",
-            "action",
-            "tooltool.py",
-        )
+    os.path.join(mozharness_dir, "external_tools", "tooltool.py"),
+    os.path.join(
+        mozbase_dir,
+        "..",
+        "..",
+        "python",
+        "mozbuild",
+        "mozbuild",
+        "action",
+        "tooltool.py",
     ),
 ]
 
 if "MOZ_UPLOAD_DIR" in os.environ:
     TOOLTOOL_PATHS.append(
-        str(
-            Path(
-                os.environ["MOZ_UPLOAD_DIR"],
-                "..",
-                "..",
-                "mozharness",
-                "external_tools",
-                "tooltool.py",
-            )
+        os.path.join(
+            os.environ["MOZ_UPLOAD_DIR"],
+            "..",
+            "..",
+            "mozharness",
+            "external_tools",
+            "tooltool.py",
         )
     )
 
@@ -108,7 +103,7 @@ def tooltool_download(manifest, run_local, raptor_dir):
     tooltool_path = None
 
     for path in TOOLTOOL_PATHS:
-        if Path(path).exists():
+        if os.path.exists(path):
             tooltool_path = path
             break
     if tooltool_path is None:
@@ -169,8 +164,8 @@ def extract_archive(path, dest_dir, typ):
     """Extract an archive to a destination directory."""
 
     # Resolve paths to absolute variants.
-    path = Path(path).absolute()
-    dest_dir = Path(dest_dir).absolute()
+    path = os.path.abspath(path)
+    dest_dir = os.path.abspath(dest_dir)
     suffix = os.path.splitext(path)[-1]
 
     # We pipe input to the decompressor program so that we can apply
@@ -226,7 +221,7 @@ def download_file_from_url(url, local_dest, extract=False):
     """Receive a file in a URL and download it, i.e. for the hostutils tooltool manifest
     the url received would be formatted like this:
       config/tooltool-manifests/linux64/hostutils.manifest"""
-    if Path(local_dest).exists():
+    if os.path.exists(local_dest):
         LOG.info("file already exists at: %s" % local_dest)
         if not extract:
             return True
@@ -236,20 +231,20 @@ def download_file_from_url(url, local_dest, extract=False):
             retry(urlretrieve, args=(url, local_dest), attempts=3, sleeptime=5)
         except Exception:
             LOG.error("Failed to download file: %s" % local_dest, exc_info=True)
-            if Path(local_dest).exists():
+            if os.path.exists(local_dest):
                 # delete partial downloaded file
                 os.remove(local_dest)
             return False
 
     if not extract:
-        return Path(local_dest).exists()
+        return os.path.exists(local_dest)
 
     typ = archive_type(local_dest)
     if typ is None:
         LOG.info("Not able to determine archive type for: %s" % local_dest)
         return False
 
-    extract_archive(local_dest, Path(local_dest).parent, typ)
+    extract_archive(local_dest, os.path.dirname(local_dest), typ)
     return True
 
 

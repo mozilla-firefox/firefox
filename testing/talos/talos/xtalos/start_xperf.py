@@ -3,9 +3,9 @@
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
+import os
 import subprocess
 import sys
-from pathlib import Path
 
 import xtalos
 
@@ -71,7 +71,7 @@ def start_from_config(config_file=None, debug=False, **kwargs):
             raise xtalos.XTalosError(msg)
 
     # ensure path to xperf actually exists
-    if not Path(kwargs["xperf_path"]).exists():
+    if not os.path.exists(kwargs["xperf_path"]):
         raise xtalos.XTalosError(
             f"ERROR: xperf_path '{kwargs['xperf_path']}' does not exist"
         )

@@ -8,7 +8,6 @@ import shutil
 import sys
 import tempfile
 import time
-from pathlib import Path
 from subprocess import PIPE, Popen
 
 import mozlog
@@ -39,7 +38,9 @@ DEFAULT_PREFS = {
     "devtools.console.stdout.chrome": True,
 }
 
-DEFAULT_CUSTOMIZATION = str(Path(__file__).parent / "customization" / "default.json")
+DEFAULT_CUSTOMIZATION = os.path.join(
+    os.path.dirname(__file__), "customization", "default.json"
+)
 STRUCTLOG_PAD_SIZE = 20
 
 
@@ -189,8 +190,8 @@ def check_mozfetches_dir(target, mozfetches_subdir):
     fetches = os.environ.get("MOZ_FETCHES_DIR")
     if fetches is None:
         return None
-    fetches_target = str(Path(fetches, mozfetches_subdir, target))
-    if not Path(fetches_target).exists():
+    fetches_target = os.path.join(fetches, mozfetches_subdir, target)
+    if not os.path.exists(fetches_target):
         return None
     logger.info(f"Already fetched and available in MOZ_FETCHES_DIR: {fetches_target}")
     return fetches_target
@@ -215,10 +216,10 @@ def download_file(url, target=None, mozfetches_subdir=None):
     etag = headers.get("ETag")
 
     logger.info(f"Checking for existence of: {target}")
-    if Path(target).exists():
+    if os.path.exists(target):
         # XXX for now, reusing downloads without checking them
         # when we don't have an .etag file
-        if etag is None or not Path(target + ".etag").exists():
+        if etag is None or not os.path.exists(target + ".etag"):
             logger.info("No existing etag downloads.")
             return target
         with open(target + ".etag") as f:
@@ -233,7 +234,7 @@ def download_file(url, target=None, mozfetches_subdir=None):
         logger.info("Could not find an existing archive.")
         # Add some debugging logs for the directory content
         try:
-            archivedir = str(Path(target).parent)
+            archivedir = os.path.dirname(target)
             logger.info(
                 f"Content in cache directory {archivedir}: {os.listdir(archivedir)}"
             )
@@ -243,10 +244,10 @@ def download_file(url, target=None, mozfetches_subdir=None):
     logger.info(f"Downloading {url}")
     req = requests.get(url, stream=True, timeout=DOWNLOAD_TIMEOUT)
     total_length = int(req.headers.get("content-length"))
-    target_dir = Path(target).parent
-    if not target_dir.exists():
+    target_dir = os.path.dirname(target)
+    if target_dir != "" and not os.path.exists(target_dir):
         logger.info(f"Creating dir {target_dir}")
-        target_dir.mkdir(parents=True)
+        os.makedirs(target_dir)
 
     with open(target, "wb") as f:
         if TASK_CLUSTER:
@@ -279,7 +280,7 @@ def extract_from_dmg(dmg, target):
         for f in os.listdir(mount):
             if not f.endswith(".app"):
                 continue
-            app = str(Path(mount, f))
+            app = os.path.join(mount, f)
             shutil.copytree(app, target)
             found = True
             break
@@ -364,7 +365,7 @@ class BaseEnv:
         self.firefox = firefox
         self.geckodriver = geckodriver
         if profile is None:
-            self.profile = str(Path(tempfile.mkdtemp(), "profile"))
+            self.profile = os.path.join(tempfile.mkdtemp(), "profile")
         else:
             self.profile = profile
         self.archive = archive

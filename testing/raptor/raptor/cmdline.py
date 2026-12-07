@@ -5,7 +5,6 @@ import argparse
 import os
 import shutil
 import sys
-from pathlib import Path
 
 from mozlog.commandline import add_logging_group
 
@@ -94,14 +93,8 @@ def default_desktop_binary(app):
             ]
         elif sys.platform == "win32":
             candidates = [
-                str(
-                    Path(
-                        os.environ[var],
-                        "Google",
-                        "Chrome",
-                        "Application",
-                        "chrome.exe",
-                    )
+                os.path.join(
+                    os.environ[var], "Google", "Chrome", "Application", "chrome.exe"
                 )
                 for var in ("PROGRAMFILES", "PROGRAMFILES(X86)", "LOCALAPPDATA")
                 if os.environ.get(var)
@@ -786,7 +779,8 @@ class _PrintTests(_StopAction):
     def __call__(self, parser, namespace, values, option_string=None):
         from manifestparser import TestManifest
 
-        raptor_toml = str(Path(__file__).absolute().parent / "raptor.toml")
+        here = os.path.abspath(os.path.dirname(__file__))
+        raptor_toml = os.path.join(here, "raptor.toml")
 
         for _app in self.integrated_apps:
             test_manifest = TestManifest([raptor_toml], strict=False)

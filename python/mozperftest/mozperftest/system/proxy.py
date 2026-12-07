@@ -23,7 +23,7 @@ from mozperftest.utils import (
 )
 
 LOG = get_proxy_logger(component="proxy")
-HERE = pathlib.Path(__file__).parent
+HERE = os.path.dirname(__file__)
 
 
 class OutputHandler:

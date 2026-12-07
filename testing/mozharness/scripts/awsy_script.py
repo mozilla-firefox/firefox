@@ -11,10 +11,9 @@ import json
 import os
 import re
 import sys
-from pathlib import Path
 
 # load modules from parent dir
-sys.path.insert(1, str(Path(sys.path[0]).parent))
+sys.path.insert(1, os.path.dirname(sys.path[0]))
 
 import mozharness
 import mozinfo
@@ -29,8 +28,8 @@ from mozharness.mozilla.testing.codecoverage import (
 from mozharness.mozilla.testing.testbase import TestingMixin, testing_config_options
 from mozharness.mozilla.tooltool import TooltoolMixin
 
-scripts_path = str(Path(mozharness.__file__).parent.parent.absolute())
-external_tools_path = str(Path(scripts_path, "external_tools"))
+scripts_path = os.path.abspath(os.path.dirname(os.path.dirname(mozharness.__file__)))
+external_tools_path = os.path.join(scripts_path, "external_tools")
 
 
 class AWSY(TestingMixin, MercurialScript, TooltoolMixin, CodeCoverageMixin):
@@ -111,10 +110,10 @@ class AWSY(TestingMixin, MercurialScript, TooltoolMixin, CodeCoverageMixin):
         self.tests = None
 
         self.testdir = self.query_abs_dirs()["abs_test_install_dir"]
-        self.awsy_path = str(Path(self.testdir, "awsy"))
-        self.awsy_libdir = str(Path(self.awsy_path, "awsy"))
-        self.webroot_dir = str(Path(self.testdir, "html"))
-        self.results_dir = str(Path(self.testdir, "results"))
+        self.awsy_path = os.path.join(self.testdir, "awsy")
+        self.awsy_libdir = os.path.join(self.awsy_path, "awsy")
+        self.webroot_dir = os.path.join(self.testdir, "html")
+        self.results_dir = os.path.join(self.testdir, "results")
         self.binary_path = self.config.get("binary_path")
 
     def query_abs_dirs(self):
@@ -123,10 +122,10 @@ class AWSY(TestingMixin, MercurialScript, TooltoolMixin, CodeCoverageMixin):
         abs_dirs = super().query_abs_dirs()
 
         dirs = {}
-        dirs["abs_blob_upload_dir"] = str(
-            Path(abs_dirs["abs_work_dir"], "blobber_upload_dir")
+        dirs["abs_blob_upload_dir"] = os.path.join(
+            abs_dirs["abs_work_dir"], "blobber_upload_dir"
         )
-        dirs["abs_test_install_dir"] = str(Path(abs_dirs["abs_work_dir"], "tests"))
+        dirs["abs_test_install_dir"] = os.path.join(abs_dirs["abs_work_dir"], "tests")
         abs_dirs.update(dirs)
         self.abs_dirs = abs_dirs
         return self.abs_dirs
@@ -138,7 +137,7 @@ class AWSY(TestingMixin, MercurialScript, TooltoolMixin, CodeCoverageMixin):
     @PreScriptAction("create-virtualenv")
     def _pre_create_virtualenv(self, action):
         requirements_files = [
-            str(Path(self.testdir, "config", "marionette_requirements.txt"))
+            os.path.join(self.testdir, "config", "marionette_requirements.txt")
         ]
 
         for requirements_file in requirements_files:
@@ -152,8 +151,8 @@ class AWSY(TestingMixin, MercurialScript, TooltoolMixin, CodeCoverageMixin):
         """
         dirs = self.abs_dirs
         env = {}
-        error_summary_file = str(
-            Path(dirs["abs_blob_upload_dir"], "marionette_errorsummary.log")
+        error_summary_file = os.path.join(
+            dirs["abs_blob_upload_dir"], "marionette_errorsummary.log"
         )
 
         runtime_testvars = {
@@ -164,14 +163,14 @@ class AWSY(TestingMixin, MercurialScript, TooltoolMixin, CodeCoverageMixin):
 
         # Check if this is a DMD build and if so enable it.
         dmd_enabled = False
-        dmd_py_lib_dir = str(Path(self.binary_path).parent)
+        dmd_py_lib_dir = os.path.dirname(self.binary_path)
         if mozinfo.os == "mac":
             # On mac binary is in MacOS and dmd.py is in Resources, ie:
             #   Name.app/Contents/MacOS/libdmd.dylib
             #   Name.app/Contents/Resources/dmd.py
-            dmd_py_lib_dir = str(Path(dmd_py_lib_dir, "../Resources"))
+            dmd_py_lib_dir = os.path.join(dmd_py_lib_dir, "../Resources/")
 
-        dmd_path = str(Path(dmd_py_lib_dir, "dmd.py"))
+        dmd_path = os.path.join(dmd_py_lib_dir, "dmd.py")
         if self.config["dmd"] and os.path.isfile(dmd_path):
             dmd_enabled = True
             runtime_testvars["dmd"] = True
@@ -194,7 +193,7 @@ class AWSY(TestingMixin, MercurialScript, TooltoolMixin, CodeCoverageMixin):
         env["SCRIPTSPATH"] = scripts_path
         env["EXTERNALTOOLSPATH"] = external_tools_path
 
-        runtime_testvars_path = str(Path(self.awsy_path, "runtime-testvars.json"))
+        runtime_testvars_path = os.path.join(self.awsy_path, "runtime-testvars.json")
         runtime_testvars_file = open(runtime_testvars_path, "w")
         runtime_testvars_file.write(json.dumps(runtime_testvars, indent=2))
         runtime_testvars_file.close()
@@ -207,28 +206,34 @@ class AWSY(TestingMixin, MercurialScript, TooltoolMixin, CodeCoverageMixin):
         else:
             test_vars_file = "tp6-testvars.json"
 
-        cmd.append(f"--testvars={Path(self.awsy_path, 'conf', test_vars_file)}")
+        cmd.append(
+            "--testvars=%s" % os.path.join(self.awsy_path, "conf", test_vars_file)
+        )
         cmd.append("--testvars=%s" % runtime_testvars_path)
         cmd.append("--log-raw=-")
         cmd.append("--log-errorsummary=%s" % error_summary_file)
         cmd.append("--binary=%s" % self.binary_path)
-        cmd.append(f"--profile={Path(dirs['abs_work_dir'], 'profile')}")
+        cmd.append("--profile=%s" % (os.path.join(dirs["abs_work_dir"], "profile")))
         if not self.config["e10s"]:
             cmd.append("--disable-e10s")
         cmd.extend([f"--setpref={p}" for p in self.config["extra_prefs"]])
-        cmd.append(f"--gecko-log={Path(dirs['abs_blob_upload_dir'], 'gecko.log')}")
+        cmd.append(
+            "--gecko-log=%s" % os.path.join(dirs["abs_blob_upload_dir"], "gecko.log")
+        )
         # TestingMixin._download_and_extract_symbols() should set
         # self.symbols_path
         cmd.append("--symbols-path=%s" % self.symbols_path)
 
         if self.config["test_about_blank"]:
-            test_file = str(Path(self.awsy_libdir, "test_base_memory_usage.py"))
+            test_file = os.path.join(self.awsy_libdir, "test_base_memory_usage.py")
             prefs_file = "base-prefs.json"
         else:
-            test_file = str(Path(self.awsy_libdir, "test_memory_usage.py"))
+            test_file = os.path.join(self.awsy_libdir, "test_memory_usage.py")
             prefs_file = "tp6-prefs.json"
 
-        cmd.append(f"--preferences={Path(self.awsy_path, 'conf', prefs_file)}")
+        cmd.append(
+            "--preferences=%s" % os.path.join(self.awsy_path, "conf", prefs_file)
+        )
         if dmd_enabled:
             cmd.append("--setpref=security.sandbox.content.level=0")
         cmd.append("--setpref=layout.css.stylo-threads=4")

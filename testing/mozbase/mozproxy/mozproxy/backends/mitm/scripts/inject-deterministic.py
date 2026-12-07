@@ -5,7 +5,7 @@ import base64
 import hashlib
 import re
 import time
-from pathlib import Path
+from os import path
 
 from mitmproxy import ctx
 
@@ -124,7 +124,7 @@ class AddDeterministic:
                 html = flow.response.text
 
                 with open(
-                    Path(__file__).parent / "catapult/deterministic.js"
+                    path.join(path.dirname(__file__), "catapult/deterministic.js")
                 ) as jsfile:
                     js = jsfile.read().replace(
                         "REPLACE_LOAD_TIMESTAMP", str(self.millis)

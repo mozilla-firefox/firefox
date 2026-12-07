@@ -4,9 +4,8 @@
 
 import os
 import sys
-from pathlib import Path
 
-AWSY_PATH = str(Path(os.path.realpath(__file__)).parent.parent)
+AWSY_PATH = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
 if AWSY_PATH not in sys.path:
     sys.path.append(AWSY_PATH)
 

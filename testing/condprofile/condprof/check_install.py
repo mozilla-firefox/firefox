@@ -10,9 +10,8 @@ all our environments.
 import os
 import subprocess
 import sys
-from pathlib import Path
 
-TOPDIR = str(Path(__file__).parent / "..")
+TOPDIR = os.path.join(os.path.dirname(__file__), "..")
 
 
 def install_reqs():
@@ -25,7 +24,7 @@ def install_reqs():
         # we're detecting here that this is running in Taskcluster
         # by checking for the presence of the mozfile directory
         # that was decompressed from target.condprof.tests.tar.zst
-        run_in_ci = Path(TOPDIR, "mozfile").exists()
+        run_in_ci = os.path.exists(os.path.join(TOPDIR, "mozfile"))
 
         if not run_in_ci:
             req_files = ["base.txt", "local.txt"]
@@ -41,7 +40,7 @@ def install_reqs():
             "--isolated",
         ]
         for req_file in req_files:
-            command.extend(["-r", str(Path(TOPDIR, "requirements", req_file))])
+            command.extend(["-r", os.path.join(TOPDIR, "requirements", req_file)])
         subprocess.check_call(command, cwd=TOPDIR)
 
         return True

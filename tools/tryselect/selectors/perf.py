@@ -5,6 +5,7 @@
 import copy
 import itertools
 import json
+import os
 import pathlib
 from contextlib import redirect_stdout
 from datetime import datetime, timedelta
@@ -41,8 +42,8 @@ from .perfselector.perfcomparators import get_comparator
 from .perfselector.perfpushinfo import PerfPushInfo
 from .perfselector.utils import LogProcessor
 
-here = pathlib.Path(__file__).absolute().parent
-build = MozbuildObject.from_environment(cwd=str(here))
+here = os.path.abspath(os.path.dirname(__file__))
+build = MozbuildObject.from_environment(cwd=here)
 vcs = get_repository_object(build.topsrcdir)
 
 cache_file = pathlib.Path(get_state_dir(), "try_perf_revision_cache.json")

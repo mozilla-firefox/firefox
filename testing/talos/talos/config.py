@@ -170,10 +170,8 @@ def determine_local_symbols_path(config):
         and config["develop"]
         and "MOZ_DEVELOPER_OBJ_DIR" in os.environ
     ):
-        config["symbols_path"] = str(
-            pathlib.Path(
-                os.environ["MOZ_DEVELOPER_OBJ_DIR"], "dist", "crashreporter-symbols"
-            )
+        config["symbols_path"] = os.path.join(
+            os.environ["MOZ_DEVELOPER_OBJ_DIR"], "dist", "crashreporter-symbols"
         )
 
 
@@ -414,7 +412,7 @@ def get_browser_config(config):
 def suites_conf():
     import json
 
-    with open(pathlib.Path(utils.here).parent / "talos.json") as f:
+    with open(os.path.join(os.path.dirname(utils.here), "talos.json")) as f:
         return json.load(f)["suites"]
 
 

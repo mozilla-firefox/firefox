@@ -1,7 +1,7 @@
 import json
+import os
 import sys
 from argparse import Namespace
-from pathlib import Path
 
 import pytest
 from mozlog.structuredlog import (
@@ -11,8 +11,8 @@ from mozlog.structuredlog import (
 )
 
 # need this so the raptor unit tests can find raptor/raptor classes
-here = Path(__file__).absolute().parent
-raptor_dir = str(here.parent / "raptor")
+here = os.path.abspath(os.path.dirname(__file__))
+raptor_dir = os.path.join(os.path.dirname(here), "raptor")
 sys.path.insert(0, raptor_dir)
 
 if get_default_logger() is None:
@@ -63,14 +63,14 @@ def get_prefs():
     def _inner(browser):
         import raptor
 
-        prefs_dir = Path(raptor.__file__, "preferences")
-        with open(prefs_dir / f"{browser}.json") as fh:
+        prefs_dir = os.path.join(raptor.__file__, "preferences")
+        with open(os.path.join(prefs_dir, f"{browser}.json")) as fh:
             return json.load(fh)
 
 
 @pytest.fixture(scope="session")
 def filedir():
-    return str(here / "files")
+    return os.path.join(here, "files")
 
 
 @pytest.fixture

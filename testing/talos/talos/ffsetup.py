@@ -10,7 +10,6 @@ import json
 import os
 import shutil
 import tempfile
-from pathlib import Path
 
 import mozfile
 import mozinfo
@@ -22,7 +21,7 @@ from talos import heavy, utils
 from talos.gecko_profile import GeckoProfile
 from talos.utils import TalosError, run_in_debug_mode
 
-here = Path(__file__).absolute().parent
+here = os.path.abspath(os.path.dirname(__file__))
 
 LOG = get_proxy_logger()
 
@@ -58,21 +57,23 @@ class FFSetup:
 
         if "MOZ_AUTOMATION" in os.environ:
             # Bug 1893092 - Windows is deleting temporary dirs during the test runs in CI
-            self._tmp_dir = str(Path(os.environ["TASK_WORKDIR"], "temp"))
+            self._tmp_dir = os.path.join(os.environ["TASK_WORKDIR"], "temp")
         else:
             self._tmp_dir = tempfile.mkdtemp()
 
         # The profile dir must be named 'profile' because of xperf analysis
         # (in etlparser.py). TODO fix that ?
-        self.profile_dir = str(Path(self._tmp_dir, "profile"))
+        self.profile_dir = os.path.join(self._tmp_dir, "profile")
         self.gecko_profile = None
         self.debug_mode = run_in_debug_mode(browser_config)
 
     @property
     def profile_data_dir(self):
         if "MOZ_DEVELOPER_REPO_DIR" in os.environ:
-            return Path(os.environ["MOZ_DEVELOPER_REPO_DIR"], "testing", "profiles")
-        return here / "profile_data"
+            return os.path.join(
+                os.environ["MOZ_DEVELOPER_REPO_DIR"], "testing", "profiles"
+            )
+        return os.path.join(here, "profile_data")
 
     def _init_env(self):
         self.env = dict(os.environ)
@@ -86,8 +87,8 @@ class FFSetup:
 
         self.env["MOZ_DISABLE_NONLOCAL_CONNECTIONS"] = "1"
 
-        self.env["LD_LIBRARY_PATH"] = str(
-            Path(self.browser_config["browser_path"]).parent
+        self.env["LD_LIBRARY_PATH"] = os.path.dirname(
+            self.browser_config["browser_path"]
         )
 
     def _init_profile(self):
@@ -129,13 +130,13 @@ class FFSetup:
         }
 
         # merge base profiles
-        with open(self.profile_data_dir / "profiles.json") as fh:
+        with open(os.path.join(self.profile_data_dir, "profiles.json")) as fh:
             base_profiles = json.load(fh)["talos"]
 
         for name in base_profiles:
-            path = self.profile_data_dir / name
+            path = os.path.join(self.profile_data_dir, name)
             LOG.info(f"Merging profile: {path}")
-            profile.merge(str(path), interpolation=interpolation)
+            profile.merge(path, interpolation=interpolation)
 
         # set test preferences
         preferences = self.browser_config.get("preferences", {}).copy()
@@ -164,7 +165,7 @@ class FFSetup:
             folder = utils.interpolate(webextensions_folder)
             for file in os.listdir(folder):
                 if file.endswith(".xpi"):
-                    webextensions_to_install.append(str(Path(folder, file)))
+                    webextensions_to_install.append(os.path.join(folder, file))
 
         webextensions = self.test_config.get("webextensions", None)
         if isinstance(webextensions, str):
@@ -178,7 +179,7 @@ class FFSetup:
                     filename = filename.replace("/", "\\")
                 if not filename.endswith(".xpi"):
                     continue
-                if not Path(filename).exists():
+                if not os.path.exists(filename):
                     continue
                 LOG.info(filename)
                 profile.addons.install(filename)
@@ -248,8 +249,8 @@ class FFSetup:
             for _ccov_env in [gcov_prefix, js_ccov_dir]:
                 if _ccov_env is not None:
                     # ccov output dir env vars exist; now search for gcda files to remove
-                    _ccov_path = Path(_ccov_env).absolute()
-                    if _ccov_path.exists():
+                    _ccov_path = os.path.abspath(_ccov_env)
+                    if os.path.exists(_ccov_path):
                         # now walk through and look for gcda files
                         LOG.info(f"Recursive search for gcda files in: {_ccov_path}")
                         for root, dirs, files in os.walk(_ccov_path):
@@ -258,7 +259,7 @@ class FFSetup:
                                     # don't want to move or delete files in our 'gcda-archive'
                                     if root.find(gcda_archive_folder_name) == -1:
                                         _gcda_files_found.append(
-                                            str(Path(root, next_file))
+                                            os.path.join(root, next_file)
                                         )
                     else:
                         LOG.info(
@@ -280,13 +281,13 @@ class FFSetup:
                 LOG.info("Finished cleaning ccov gcda files")
             else:
                 # copy gcda files to archive folder to be collected later
-                gcda_archive_top = Path(
+                gcda_archive_top = os.path.join(
                     gcov_prefix, gcda_archive_folder_name, self.test_config["name"]
                 )
                 LOG.info(
                     f"Found {len(_gcda_files_found)} gcda files to collect. Moving to gcda archive {gcda_archive_top}"
                 )
-                if not gcda_archive_top.exists():
+                if not os.path.exists(gcda_archive_top):
                     try:
                         os.makedirs(gcda_archive_top)
                     except OSError:
@@ -296,16 +297,16 @@ class FFSetup:
                 for _gcda in _gcda_files_found:
                     # want to copy the existing directory structure but put it under archive-dir
                     # need to remove preceding '/' from _gcda file name so can join the path
-                    gcda_archive_file = Path(
+                    gcda_archive_file = os.path.join(
                         gcov_prefix,
                         gcda_archive_folder_name,
                         self.test_config["name"],
                         _gcda.strip(gcov_prefix + "//"),
                     )
-                    gcda_archive_dest = gcda_archive_file.parent
+                    gcda_archive_dest = os.path.dirname(gcda_archive_file)
 
                     # create archive folder, mirroring structure
-                    if not gcda_archive_dest.exists():
+                    if not os.path.exists(gcda_archive_dest):
                         try:
                             os.makedirs(gcda_archive_dest)
                         except OSError:

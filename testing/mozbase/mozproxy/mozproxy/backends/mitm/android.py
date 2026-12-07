@@ -9,7 +9,6 @@ import shutil
 import subprocess
 import sys
 import tempfile
-from pathlib import Path
 from subprocess import PIPE
 
 import mozinfo
@@ -20,17 +19,15 @@ from mozproxy.utils import LOG, download_file_from_url, tooltool_download
 # path for mitmproxy certificate, generated auto after mitmdump is started
 # on local machine it is 'HOME', however it is different on production machines
 try:
-    DEFAULT_CERT_PATH = str(
-        Path(os.getenv("HOME"), ".mitmproxy", "mitmproxy-ca-cert.cer")
+    DEFAULT_CERT_PATH = os.path.join(
+        os.getenv("HOME"), ".mitmproxy", "mitmproxy-ca-cert.cer"
     )
 except Exception:
-    DEFAULT_CERT_PATH = str(
-        Path(
-            os.getenv("HOMEDRIVE"),
-            os.getenv("HOMEPATH"),
-            ".mitmproxy",
-            "mitmproxy-ca-cert.cer",
-        )
+    DEFAULT_CERT_PATH = os.path.join(
+        os.getenv("HOMEDRIVE"),
+        os.getenv("HOMEPATH"),
+        ".mitmproxy",
+        "mitmproxy-ca-cert.cer",
     )
 
 # On Windows, deal with mozilla-build having forward slashes in $HOME:
@@ -60,7 +57,7 @@ class MitmproxyAndroid(Mitmproxy):
         """
         if self.config["run_local"]:
             # when running locally, it is found in the Firefox desktop build (..obj../dist/bin)
-            self.certutil_path = str(Path(os.environ["MOZ_HOST_BIN"], "certutil"))
+            self.certutil_path = os.path.join(os.environ["MOZ_HOST_BIN"], "certutil")
             if not (
                 os.path.isfile(self.certutil_path)
                 and os.access(self.certutil_path, os.X_OK)
@@ -88,17 +85,17 @@ class MitmproxyAndroid(Mitmproxy):
                 raise Exception("Abort: unable to get GECKO_HEAD_REV")
 
             if os.environ.get("HOSTUTILS_MANIFEST_PATH", None) is not None:
-                manifest_url = "/".join([
-                    os.environ["GECKO_HEAD_REPOSITORY"].rstrip("/"),
+                manifest_url = os.path.join(
+                    os.environ["GECKO_HEAD_REPOSITORY"],
                     "raw-file",
                     os.environ["GECKO_HEAD_REV"],
                     os.environ["HOSTUTILS_MANIFEST_PATH"],
-                ])
+                )
             else:
                 raise Exception("Abort: unable to get HOSTUTILS_MANIFEST_PATH!")
 
             # first need to download the hostutils tooltool manifest file itself
-            _dest = str(Path(self.mozproxy_dir, "hostutils.manifest"))
+            _dest = os.path.join(self.mozproxy_dir, "hostutils.manifest")
             have_manifest = download_file_from_url(manifest_url, _dest)
             if not have_manifest:
                 raise Exception("failed to download the hostutils tooltool manifest")
@@ -112,14 +109,14 @@ class MitmproxyAndroid(Mitmproxy):
             else:
                 hostutils_glob = "host-utils*[!z|checksum]"
             self.certutil_path = glob.glob(
-                str(Path(self.mozproxy_dir, hostutils_glob))
+                os.path.join(self.mozproxy_dir, hostutils_glob)
             )[0]
 
             # must add hostutils/certutil to the path
             os.environ["LD_LIBRARY_PATH"] = self.certutil_path
 
         bin_suffix = mozinfo.info.get("bin_suffix", "")
-        self.certutil_path = str(Path(self.certutil_path, "certutil" + bin_suffix))
+        self.certutil_path = os.path.join(self.certutil_path, "certutil" + bin_suffix)
         if os.path.isfile(self.certutil_path):
             LOG.info("certutil is found at: %s" % self.certutil_path)
         else:

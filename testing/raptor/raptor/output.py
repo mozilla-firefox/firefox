@@ -13,7 +13,6 @@ import platform
 import warnings
 from abc import ABCMeta, abstractmethod
 from collections.abc import Iterable
-from pathlib import Path
 
 import filters
 from cmdline import ANDROID_APPS
@@ -215,12 +214,15 @@ class PerftestOutput(metaclass=ABCMeta):
             # i.e. testing/mozharness/build/raptor.json locally; in production it will
             # be at /tasks/task_*/build/ (where it will be picked up by mozharness later
             # and made into a tc artifact accessible in treeherder as perfherder-data.json)
-            upload_parent = Path(os.path.dirname(os.environ["MOZ_UPLOAD_DIR"]))
-            results_path = upload_parent / "raptor.json"
-            screenshot_path = upload_parent / "screenshots.html"
+            results_path = os.path.join(
+                os.path.dirname(os.environ["MOZ_UPLOAD_DIR"]), "raptor.json"
+            )
+            screenshot_path = os.path.join(
+                os.path.dirname(os.environ["MOZ_UPLOAD_DIR"]), "screenshots.html"
+            )
         else:
-            results_path = Path.cwd() / "raptor.json"
-            screenshot_path = Path.cwd() / "screenshots.html"
+            results_path = os.path.join(os.getcwd(), "raptor.json")
+            screenshot_path = os.path.join(os.getcwd(), "screenshots.html")
 
         success = True
         if self.summarized_results == {}:
@@ -342,12 +344,12 @@ class PerftestOutput(metaclass=ABCMeta):
                 # i.e. testing/mozharness/build/raptor.json locally; in production it will
                 # be at /tasks/task_*/build/ (where it will be picked up by mozharness later
                 # and made into a tc artifact accessible in treeherder as perfherder-data.json)
-                results_path = (
-                    Path(os.path.dirname(os.environ["MOZ_UPLOAD_DIR"]))
-                    / f"raptor-{data_type}.json"
+                results_path = os.path.join(
+                    os.path.dirname(os.environ["MOZ_UPLOAD_DIR"]),
+                    f"raptor-{data_type}.json",
                 )
             else:
-                results_path = Path.cwd() / f"raptor-{data_type}.json"
+                results_path = os.path.join(os.getcwd(), f"raptor-{data_type}.json")
 
             # dump data to raptor-data.json artifact
             json.dump(next_data_set, open(results_path, "w"), indent=2, sort_keys=True)

@@ -4,7 +4,6 @@
 
 import os
 import sys
-from pathlib import Path
 
 VENV_PATH = f"{os.getcwd()}/build/venv"
 
@@ -27,13 +26,11 @@ config = {
             "name": "verify refresh rate",
             "cmd": [
                 sys.executable,
-                str(
-                    Path(
-                        os.getcwd(),
-                        "mozharness",
-                        "external_tools",
-                        "macosx_resolution_refreshrate.py",
-                    )
+                os.path.join(
+                    os.getcwd(),
+                    "mozharness",
+                    "external_tools",
+                    "macosx_resolution_refreshrate.py",
                 ),
                 "--check=refresh-rate",
             ],
@@ -45,13 +42,11 @@ config = {
             "name": "verify screen resolution",
             "cmd": [
                 sys.executable,
-                str(
-                    Path(
-                        os.getcwd(),
-                        "mozharness",
-                        "external_tools",
-                        "macosx_resolution_refreshrate.py",
-                    )
+                os.path.join(
+                    os.getcwd(),
+                    "mozharness",
+                    "external_tools",
+                    "macosx_resolution_refreshrate.py",
                 ),
                 "--check=resolution",
             ],

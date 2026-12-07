@@ -7,13 +7,12 @@ import subprocess
 import sys
 import threading
 import time
-from pathlib import Path
 
 import mozunit
 from buildconfig import topobjdir, topsrcdir
 from support import firefox_binary
 
-here = Path(__file__).parent
+here = os.path.dirname(__file__)
 
 if os.name == "nt":
     PROCESS_CREATION_FLAGS = subprocess.CREATE_NEW_PROCESS_GROUP
@@ -137,8 +136,8 @@ def test_run_record_multiple_files(tmp_path):
             "--binary=" + firefox_binary(str(tmp_path)),
             "--topsrcdir=" + topsrcdir,
             "--objdir=" + topobjdir,
-            str(here / "files" / "new_record.zip"),
-            str(here / "files" / "new_record2.zip"),
+            os.path.join(here, "files", "new_record.zip"),
+            os.path.join(here, "files", "new_record2.zip"),
         ],
         creationflags=PROCESS_CREATION_FLAGS,
         stdout=subprocess.PIPE,
@@ -175,7 +174,7 @@ def test_run_record(tmp_path):
             "--binary=" + firefox_binary(str(tmp_path)),
             "--topsrcdir=" + topsrcdir,
             "--objdir=" + topobjdir,
-            str(here / "files" / "record.zip"),
+            os.path.join(here, "files", "record.zip"),
         ],
         creationflags=PROCESS_CREATION_FLAGS,
         stdout=subprocess.PIPE,
@@ -200,8 +199,8 @@ def test_run_record(tmp_path):
         assert p.wait(10) == 0
         assert output_handler.port is not None
     finally:
-        record_file = here / "files" / "record.zip"
-        if record_file.exists():
+        record_file = os.path.join(here, "files", "record.zip")
+        if os.path.exists(record_file):
             os.remove(record_file)
 
 
@@ -216,7 +215,7 @@ def test_run_playback(tmp_path):
             "--binary=" + firefox_binary(str(tmp_path)),
             "--topsrcdir=" + topsrcdir,
             "--objdir=" + topobjdir,
-            str(here / "files" / "mitm5-linux-firefox-amazon.zip"),
+            os.path.join(here, "files", "mitm5-linux-firefox-amazon.zip"),
         ],
         creationflags=PROCESS_CREATION_FLAGS,
         stdout=subprocess.PIPE,
@@ -250,7 +249,7 @@ def test_failure():
             "mozproxy",
             "--local",
             # Exclude some options here to trigger a command-line error.
-            str(here / "files" / "mitm5-linux-firefox-amazon.zip"),
+            os.path.join(here, "files", "mitm5-linux-firefox-amazon.zip"),
         ],
         creationflags=PROCESS_CREATION_FLAGS,
         stdout=subprocess.PIPE,

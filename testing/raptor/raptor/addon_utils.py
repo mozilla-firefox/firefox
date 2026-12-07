@@ -4,7 +4,7 @@
 
 """Helpers for resolving webextensions to install into the test profile."""
 
-from pathlib import Path
+import os
 
 import requests
 
@@ -20,7 +20,7 @@ def is_url(entry):
 
 
 def is_local_path(entry):
-    return entry.endswith(".xpi") and Path(entry).exists()
+    return entry.endswith(".xpi") and os.path.exists(entry)
 
 
 def resolve_amo_addon(addon_id):

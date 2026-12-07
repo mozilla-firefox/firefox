@@ -354,8 +354,8 @@ class BrowsertimeResultsHandler(PerftestResultsHandler):
         self._root_results_dir = root_results_dir
         self.browsertime_visualmetrics = False
         self.failed_vismets = []
-        if not Path(self._root_results_dir).exists():
-            Path(self._root_results_dir).mkdir()
+        if not os.path.exists(self._root_results_dir):
+            os.mkdir(self._root_results_dir)
 
         self.browsertime_results_folders = {
             "browsertime_results": "browsertime-results",
@@ -535,19 +535,19 @@ class BrowsertimeResultsHandler(PerftestResultsHandler):
             results_root = self._root_results_dir
         else:
             results_root = self.existing_results
-        return str(Path(results_root, test["name"]))
+        return os.path.join(results_root, test["name"])
 
     def remove_result_dir_for_test(self, test):
         test_result_dir = self.result_dir_for_test(test)
-        if Path(test_result_dir).exists():
+        if os.path.exists(test_result_dir):
             shutil.rmtree(test_result_dir)
         return test_result_dir
 
     def result_dir_for_test_profiling(self, test):
-        profiling_dir = Path(self.result_dir_for_test(test), "profiling")
-        if not profiling_dir.exists():
-            profiling_dir.mkdir()
-        return str(profiling_dir)
+        profiling_dir = os.path.join(self.result_dir_for_test(test), "profiling")
+        if not os.path.exists(profiling_dir):
+            os.mkdir(profiling_dir)
+        return profiling_dir
 
     def add(self, new_result_json):
         # not using control server with bt
@@ -889,7 +889,7 @@ class BrowsertimeResultsHandler(PerftestResultsHandler):
     ):
         # The visual metrics task expects posix paths.
         def _normalized_join(*args):
-            path = str(Path(*args))
+            path = os.path.join(*args)
             return path.replace(os.path.sep, "/")
 
         name = browsertime_json.split(os.path.sep)[-2]
@@ -955,8 +955,10 @@ class BrowsertimeResultsHandler(PerftestResultsHandler):
             test_name = test["name"]
             accept_zero_vismet = test.get("accept_zero_vismet", False)
 
-            bt_res_json = str(Path(self.result_dir_for_test(test), "browsertime.json"))
-            if Path(bt_res_json).exists():
+            bt_res_json = os.path.join(
+                self.result_dir_for_test(test), "browsertime.json"
+            )
+            if os.path.exists(bt_res_json):
                 LOG.info(f"found browsertime results at {bt_res_json}")
             else:
                 LOG.critical(f"unable to find browsertime results at {bt_res_json}")
@@ -977,9 +979,9 @@ class BrowsertimeResultsHandler(PerftestResultsHandler):
                 cold_data = raw_btresults[0]
                 warm_data = raw_btresults[1]
 
-                dirpath = Path(result_json_path).absolute().parent
-                _cold_path = str(Path(dirpath, "cold-browsertime.json"))
-                _warm_path = str(Path(dirpath, "warm-browsertime.json"))
+                dirpath = os.path.dirname(os.path.abspath(result_json_path))
+                _cold_path = os.path.join(dirpath, "cold-browsertime.json")
+                _warm_path = os.path.join(dirpath, "warm-browsertime.json")
 
                 self._label_video_folder(cold_data, dirpath, "cold")
                 self._label_video_folder(warm_data, dirpath, "warm")
@@ -1014,13 +1016,12 @@ class BrowsertimeResultsHandler(PerftestResultsHandler):
 
                 # If extra profiler run is enabled, split its browsertime.json
                 # file to cold and warm json files as well.
-                bt_profiling_res_json = Path(
+                bt_profiling_res_json = os.path.join(
                     self.result_dir_for_test_profiling(test), "browsertime.json"
                 )
-                has_extra_profiler_run = (
-                    test_config.get("extra_profiler_run", False)
-                    and bt_profiling_res_json.exists()
-                )
+                has_extra_profiler_run = test_config.get(
+                    "extra_profiler_run", False
+                ) and os.path.exists(bt_profiling_res_json)
                 if has_extra_profiler_run:
                     try:
                         with builtins.open(bt_profiling_res_json, encoding="utf8") as f:
@@ -1248,7 +1249,7 @@ class BrowsertimeResultsHandler(PerftestResultsHandler):
             if self.browser_version is not None:
                 jobs_json["application"]["version"] = self.browser_version
 
-            jobs_file = Path(self.result_dir(), "jobs.json")
+            jobs_file = os.path.join(self.result_dir(), "jobs.json")
             LOG.info(
                 f"Writing video jobs and application data {jobs_json} into {jobs_file}"
             )

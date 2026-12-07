@@ -24,7 +24,7 @@ from talos.ttest import TTest
 from talos.utils import TalosError, TalosRegression
 
 # directory of this file
-here = str(pathlib.Path(os.path.realpath(__file__)).parent)
+here = os.path.dirname(os.path.realpath(__file__))
 LOG = get_proxy_logger()
 
 
@@ -238,7 +238,7 @@ function FindProxyForURL(url, host) {{
         )
     else:
         # local mode, output to files
-        results_urls = dict(output_urls=[str(pathlib.Path("local.json").absolute())])
+        results_urls = dict(output_urls=[os.path.abspath("local.json")])
 
     httpd = setup_webserver(browser_config["webserver"])
     httpd.start()
@@ -296,7 +296,7 @@ function FindProxyForURL(url, host) {{
                     build_dir = pathlib.Path(os.environ.get("MOZ_UPLOAD_DIR")).parent
                     utility_path = pathlib.Path(build_dir, "tests", "bin")
                 else:
-                    utility_path = pathlib.Path(obj_dir, "dist", "bin")
+                    utility_path = os.path.join(obj_dir, "dist", "bin")
 
             # legacy: tests that report several event values in a single iteration
             # (--firstPaint/--userReady with a testeventmap); no current test does this
@@ -396,7 +396,7 @@ function FindProxyForURL(url, host) {{
 
 def view_gecko_profile_from_talos():
     profile_zip_path = os.environ.get("TALOS_LATEST_GECKO_PROFILE_ARCHIVE", None)
-    if profile_zip_path is None or not pathlib.Path(profile_zip_path).exists():
+    if profile_zip_path is None or not os.path.exists(profile_zip_path):
         LOG.info(
             "No local talos gecko profiles were found so not launching profiler.firefox.com"
         )

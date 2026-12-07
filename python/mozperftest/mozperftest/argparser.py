@@ -5,16 +5,15 @@ import copy
 import inspect
 import os
 from argparse import ArgumentParser, Namespace
-from pathlib import Path
 
 import mozlog
 
-here = Path(__file__).absolute().parent
+here = os.path.abspath(os.path.dirname(__file__))
 try:
     from mozbuild.base import MachCommandConditions as conditions
     from mozbuild.base import MozbuildObject
 
-    build_obj = MozbuildObject.from_environment(cwd=str(here))
+    build_obj = MozbuildObject.from_environment(cwd=here)
 except Exception:
     build_obj = None
     conditions = None

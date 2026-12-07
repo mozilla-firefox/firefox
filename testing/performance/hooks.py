@@ -1,11 +1,11 @@
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
-from pathlib import Path
+import os
 
 from mozperftest.test.browsertime import add_option, add_options
 
-sites = Path(__file__).parent / "sites.txt"
+sites = os.path.join(os.path.dirname(__file__), "sites.txt")
 with open(sites) as f:
     sites = [site for site in f.read().split("\n") if site.strip()]
 

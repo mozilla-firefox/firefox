@@ -3,8 +3,8 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 import asyncio
+import os
 import random
-from pathlib import Path
 
 from arsenic.errors import UnknownArsenicError, UnknownError
 
@@ -50,7 +50,7 @@ class Builder:
         return "\n".join(self._read_lines(f"{name}.js"))
 
     def _read_lines(self, filename):
-        path = Path(__file__).parent / filename
+        path = os.path.join(os.path.dirname(__file__), filename)
         with open(path) as f:
             return f.readlines()
 

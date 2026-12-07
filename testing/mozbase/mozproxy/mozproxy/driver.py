@@ -2,9 +2,9 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 import argparse
+import os
 import signal
 import sys
-from pathlib import Path
 
 import mozinfo
 import mozlog.commandline
@@ -91,15 +91,8 @@ def main():
     mozlog.commandline.setup_logging("mozproxy", args, {"raw": sys.stdout})
 
     TOOLTOOL_PATHS.append(
-        str(
-            Path(
-                args.topsrcdir,
-                "python",
-                "mozbuild",
-                "mozbuild",
-                "action",
-                "tooltool.py",
-            )
+        os.path.join(
+            args.topsrcdir, "python", "mozbuild", "mozbuild", "action", "tooltool.py"
         )
     )
 
