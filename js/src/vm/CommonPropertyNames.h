@@ -261,6 +261,7 @@
   MACRO_(isNaN, "isNaN")                                                       \
   MACRO_(IsNullOrUndefined, "IsNullOrUndefined")                               \
   MACRO_(iso8601, "iso8601")                                                   \
+  MACRO_(isPromise, "isPromise")                                               \
   MACRO_(isRawJSON, "isRawJSON")                                               \
   MACRO_(isStepStart, "isStepStart")                                           \
   MACRO_(IterableToList, "IterableToList")                                     \

@@ -7219,6 +7219,18 @@ static bool Promise_static_withResolvers(JSContext* cx, unsigned argc,
 }
 
 /**
+ * Promise.isPromise ( arg )
+ * https://tc39.es/proposal-native-promise-predicate/
+ */
+static bool Promise_static_isPromise(JSContext* cx, unsigned argc, Value* vp) {
+  CallArgs args = CallArgsFromVp(argc, vp);
+
+  // Step 1. Return IsPromise(arg).
+  args.rval().setBoolean(IsPromise(args.get(0)));
+  return true;
+}
+
+/**
  * ES2022 draft rev d03c1ec6e235a5180fa772b6178727c17974cb14
  *
  * get Promise [ @@species ]
@@ -9683,6 +9695,7 @@ static const JSFunctionSpec promise_static_methods[] = {
     JS_FN("resolve", js::Promise_static_resolve, 1, 0),
     JS_FN("withResolvers", Promise_static_withResolvers, 0, 0),
     JS_FN("try", Promise_static_try, 1, 0),
+    JS_FN("isPromise", Promise_static_isPromise, 1, 0),
     JS_FS_END,
 };
 

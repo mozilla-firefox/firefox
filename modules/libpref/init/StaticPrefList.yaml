@@ -10226,6 +10226,13 @@
   mirror: always
   set_spidermonkey_pref: startup
 
+  # Experimental support for Promise.isPromise in JavaScript.
+- name: javascript.options.experimental.promise_ispromise
+  type: bool
+  value: false
+  mirror: always
+  set_spidermonkey_pref: always
+
   # Improve field initializer bytecode.
 - name: javascript.options.experimental.inline_simple_field_initializers
   type: bool

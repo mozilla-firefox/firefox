@@ -1784,6 +1784,10 @@ JS_PUBLIC_API bool js::ShouldIgnorePropertyDefinition(JSContext* cx,
          id == NameToId(cx->names().allSettledKeyed))) {
       return true;
     }
+    if (!JS::Prefs::experimental_promise_ispromise() &&
+        id == NameToId(cx->names().isPromise)) {
+      return true;
+    }
   }
 
 #ifdef JS_HAS_INTL_API
