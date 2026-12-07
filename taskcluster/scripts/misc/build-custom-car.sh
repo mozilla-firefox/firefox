@@ -124,6 +124,10 @@ if [[ $(uname -o) == "Msys" ]]; then
   export WINDOWSSDKDIR="$MOZ_FETCHES_DIR/VS/Windows Kits/10"
   export DEPOT_TOOLS_UPDATE=1
   export GCLIENT_PY3=1
+  # Chromium expects LF checkouts; CRLF breaks build-time tools like tld_cleanup.
+  export GIT_CONFIG_COUNT=1
+  export GIT_CONFIG_KEY_0=core.autocrlf
+  export GIT_CONFIG_VALUE_0=false
   # Fool GYP
   touch "$MOZ_FETCHES_DIR/VS/VC/vcvarsall.bat"
 
