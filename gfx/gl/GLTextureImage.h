@@ -38,12 +38,7 @@ class TextureImage {
     Valid       // Texture fully ready to use.
   };
 
-  enum Flags {
-    NoFlags = 0x0,
-    UseNearestFilter = 0x1,
-    OriginBottomLeft = 0x2,
-    DisallowBigImage = 0x4
-  };
+  enum Flags { NoFlags = 0x0, OriginBottomLeft = 0x2 };
 
   typedef gfxContentType ContentType;
   typedef gfxImageFormat ImageFormat;
@@ -256,8 +251,7 @@ already_AddRefed<TextureImage> CreateTiledTextureImage(
  * to hint at the preferred RGB format, however it is not necessarily
  * respected.  The TextureImage's texture is configured to use
  * |aWrapMode| (usually GL_CLAMP_TO_EDGE or GL_REPEAT) and by
- * default, GL_LINEAR filtering.  Specify
- * |aFlags=UseNearestFilter| for GL_NEAREST filtering. Specify
+ * default, GL_LINEAR filtering. Specify
  * |aFlags=OriginBottomLeft| if the image is origin-bottom-left, instead of the
  * default origin-top-left. Return
  * nullptr if creating the TextureImage fails.

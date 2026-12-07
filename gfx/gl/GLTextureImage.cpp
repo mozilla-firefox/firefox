@@ -199,7 +199,7 @@ TiledTextureImage::TiledTextureImage(GLContext* aGL, gfx::IntSize aSize,
       mGL(aGL),
       mTextureState(Created),
       mImageFormat(aImageFormat) {
-  if (!(aFlags & TextureImage::DisallowBigImage) && WantsSmallTiles(mGL)) {
+  if (WantsSmallTiles(mGL)) {
     mTileSize = 256;
   } else {
     mGL->fGetIntegerv(LOCAL_GL_MAX_TEXTURE_SIZE, (GLint*)&mTileSize);
@@ -426,7 +426,6 @@ already_AddRefed<TextureImage> CreateBasicTextureImage(
     GLContext* aGL, const gfx::IntSize& aSize,
     TextureImage::ContentType aContentType, GLenum aWrapMode,
     TextureImage::Flags aFlags) {
-  bool useNearestFilter = aFlags & TextureImage::UseNearestFilter;
   if (!aGL->MakeCurrent()) {
     return nullptr;
   }
@@ -436,11 +435,10 @@ already_AddRefed<TextureImage> CreateBasicTextureImage(
 
   ScopedBindTexture bind(aGL, texture);
 
-  GLint texfilter = useNearestFilter ? LOCAL_GL_NEAREST : LOCAL_GL_LINEAR;
   aGL->fTexParameteri(LOCAL_GL_TEXTURE_2D, LOCAL_GL_TEXTURE_MIN_FILTER,
-                      texfilter);
+                      LOCAL_GL_LINEAR);
   aGL->fTexParameteri(LOCAL_GL_TEXTURE_2D, LOCAL_GL_TEXTURE_MAG_FILTER,
-                      texfilter);
+                      LOCAL_GL_LINEAR);
   aGL->fTexParameteri(LOCAL_GL_TEXTURE_2D, LOCAL_GL_TEXTURE_WRAP_S, aWrapMode);
   aGL->fTexParameteri(LOCAL_GL_TEXTURE_2D, LOCAL_GL_TEXTURE_WRAP_T, aWrapMode);
 
