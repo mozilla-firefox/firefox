@@ -383,21 +383,7 @@ static uint64_t AddAnimationsForWebRender(
   animationInfo.AddAnimationsForDisplayItem(
       frame, aDisplayListBuilder, aItem, aItem->GetType(),
       aManager->LayerManager(), aPosition);
-
-  // Note that animationsId can be 0 (uninitialized in AnimationInfo) if there
-  // are no active animations.
-  uint64_t animationsId = animationInfo.GetCompositorAnimationsId();
-  if (!animationInfo.GetAnimations().IsEmpty()) {
-    OpAddCompositorAnimations anim(
-        CompositorAnimations(animationInfo.GetAnimations(), animationsId));
-    aManager->WrBridge()->AddWebRenderParentCommand(anim);
-    aManager->AddActiveCompositorAnimationId(animationsId);
-  } else if (animationsId) {
-    aManager->AddCompositorAnimationsIdForDiscard(animationsId);
-    animationsId = 0;
-  }
-
-  return animationsId;
+  return animationInfo.SendToCompositor(aManager);
 }
 
 static bool NeedsBorderAreaMask(nsIFrame* aFrame, StyleBackgroundClip aClip) {

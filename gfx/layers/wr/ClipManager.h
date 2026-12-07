@@ -67,6 +67,24 @@ class ClipManager {
                           const wr::WrSpatialId& aSpatialId);
   void PopOverrideForASR(const ActiveScrolledRoot* aASR);
 
+  // The parameters of the WebRender sticky frame of aStickyFrame, attached
+  // to aStickyScrollContainer. aItemBounds (the sticky frame's border box)
+  // and aScrollPort are relative to the reference frame of the sticky
+  // frame's parent.
+  struct StickyFrameParams {
+    LayoutDeviceRect mBounds;
+    Maybe<float> mTopMargin;
+    Maybe<float> mRightMargin;
+    Maybe<float> mBottomMargin;
+    Maybe<float> mLeftMargin;
+    wr::StickyOffsetBounds mVerticalBounds = {0.0, 0.0};
+    wr::StickyOffsetBounds mHorizontalBounds = {0.0, 0.0};
+    wr::LayoutVector2D mAppliedOffset = {0.0, 0.0};
+  };
+  static StickyFrameParams ComputeStickyFrameParams(
+      nsIFrame* aStickyFrame, StickyScrollContainer* aStickyScrollContainer,
+      const nsRect& aItemBounds, const nsRect& aScrollPort);
+
  private:
   void PushCacheScope();
   void PopCacheScope();

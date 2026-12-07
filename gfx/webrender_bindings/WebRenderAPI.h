@@ -602,6 +602,12 @@ struct MOZ_STACK_CLASS StackingContextParams : public WrStackingContextParams {
   // coordinates are transformed/snapped to invalidate less when transforms
   // change frequently.
   bool mAnimated = false;
+  // Whether the stacking context is the transform of its container frame,
+  // like an nsDisplayTransform container item's.
+  bool mIsFrameTransform = false;
+  // Whether the stacking context is the async zoom container of its container
+  // frame's pres shell, like an nsDisplayAsyncZoom container item's.
+  bool mIsAsyncZoom = false;
 };
 
 /// This is a simple C++ wrapper around WrState defined in the rust bindings.
@@ -677,6 +683,17 @@ class DisplayListBuilder final {
                               const wr::LayoutRect& aRect,
                               wr::FillRule aFillRule);
 
+  // Like the ASR version below, without registering the node for an ASR.
+  wr::WrSpatialId DefineStickyFrame(wr::WrSpatialId aParentSpatialId,
+                                    const wr::LayoutRect& aContentRect,
+                                    const float* aTopMargin,
+                                    const float* aRightMargin,
+                                    const float* aBottomMargin,
+                                    const float* aLeftMargin,
+                                    const StickyOffsetBounds& aVerticalBounds,
+                                    const StickyOffsetBounds& aHorizontalBounds,
+                                    const wr::LayoutVector2D& aAppliedOffset,
+                                    const WrAnimationProperty* aAnimation);
   wr::WrSpatialId DefineStickyFrame(const ActiveScrolledRoot* aStickyAsr,
                                     Maybe<wr::WrSpatialId> aParentSpatialId,
                                     const wr::LayoutRect& aContentRect,

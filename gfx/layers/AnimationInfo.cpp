@@ -17,6 +17,8 @@
 #include "mozilla/layers/AnimationHelper.h"
 #include "mozilla/layers/AnimationStorageData.h"
 #include "mozilla/layers/CompositorThread.h"
+#include "mozilla/layers/RenderRootStateManager.h"
+#include "mozilla/layers/WebRenderBridgeChild.h"
 #include "mozilla/layers/WebRenderLayerManager.h"
 #include "nsIContent.h"
 #include "nsLayoutUtils.h"
@@ -28,6 +30,22 @@ namespace mozilla::layers {
 using TransformReferenceBox = nsStyleTransformMatrix::TransformReferenceBox;
 
 AnimationInfo::AnimationInfo() : mCompositorAnimationsId(0), mMutated(false) {}
+
+uint64_t AnimationInfo::SendToCompositor(RenderRootStateManager* aManager) {
+  // Note that animationsId can be 0 (uninitialized in AnimationInfo) if there
+  // are no active animations.
+  uint64_t animationsId = GetCompositorAnimationsId();
+  if (!GetAnimations().IsEmpty()) {
+    OpAddCompositorAnimations anim(
+        CompositorAnimations(GetAnimations(), animationsId));
+    aManager->WrBridge()->AddWebRenderParentCommand(anim);
+    aManager->AddActiveCompositorAnimationId(animationsId);
+  } else if (animationsId) {
+    aManager->AddCompositorAnimationsIdForDiscard(animationsId);
+    animationsId = 0;
+  }
+  return animationsId;
+}
 
 AnimationInfo::~AnimationInfo() = default;
 
@@ -725,8 +743,9 @@ GetClipRectAndTransformForPartialPrerender(
 }
 
 static PartialPrerenderData GetPartialPrerenderData(
-    const nsIFrame* aFrame, const nsDisplayItem* aItem) {
-  const nsRect& partialPrerenderedRect = aItem->GetUntransformedPaintRect();
+    const nsIFrame* aFrame, const nsRect& partialPrerenderedRect,
+    const ScrollContainerFrame* aNearestScrollFrame,
+    FunctionRef<ScrollableLayerGuid::ViewID()> aNearestScrollViewId) {
   nsRect overflow = aFrame->InkOverflowRectRelativeToSelf();
 
   ScrollableLayerGuid::ViewID scrollId = ScrollableLayerGuid::NULL_SCROLL_ID;
@@ -755,11 +774,10 @@ static PartialPrerenderData GetPartialPrerenderData(
         nsLayoutUtils::IsInPositionFixedSubtree(aFrame);
     // We need to find asynchronously scrollable ASRs, therefore we should
     // ignore ASRs for pos:sticky display items.
-    const ActiveScrolledRoot* asr = aItem->GetNearestScrollASR();
-    if (!isInPositionFixed && asr &&
-        aFrame->PresContext() == asr->ScrollFrame()->PresContext()) {
-      scrollId = asr->GetViewId();
-      MOZ_ASSERT(clipFrame == asr->ScrollFrame());
+    if (!isInPositionFixed && aNearestScrollFrame &&
+        aFrame->PresContext() == aNearestScrollFrame->PresContext()) {
+      scrollId = aNearestScrollViewId();
+      MOZ_ASSERT(clipFrame == aNearestScrollFrame);
     } else {
       // Use the root scroll id in the same document if the target frame is in
       // position:fixed subtree or there is no ASR or the ASR is in a different
@@ -793,7 +811,8 @@ enum class AnimationDataType {
 static Maybe<TransformData> CreateAnimationData(
     nsIFrame* aFrame, nsDisplayItem* aItem, DisplayItemType aType,
     layers::LayersBackend aLayersBackend, AnimationDataType aDataType,
-    const Maybe<LayoutDevicePoint>& aPosition) {
+    const Maybe<LayoutDevicePoint>& aPosition,
+    const PartialPrerenderParams* aPartialPrerender) {
   if (aType != DisplayItemType::TYPE_TRANSFORM) {
     return Nothing();
   }
@@ -860,12 +879,21 @@ static Maybe<TransformData> CreateAnimationData(
 
   Maybe<PartialPrerenderData> partialPrerenderData;
   if (aItem && static_cast<nsDisplayTransform*>(aItem)->IsPartialPrerender()) {
-    partialPrerenderData = Some(GetPartialPrerenderData(aFrame, aItem));
+    const ActiveScrolledRoot* asr = aItem->GetNearestScrollASR();
+    partialPrerenderData = Some(GetPartialPrerenderData(
+        aFrame, aItem->GetUntransformedPaintRect(),
+        asr ? asr->ScrollFrame() : nullptr, [&] { return asr->GetViewId(); }));
 
     if (aLayersBackend == layers::LayersBackend::LAYERS_WR) {
       MOZ_ASSERT(aPosition);
       partialPrerenderData->position() = *aPosition;
     }
+  } else if (aPartialPrerender) {
+    partialPrerenderData = Some(GetPartialPrerenderData(
+        aFrame, aPartialPrerender->mPrerenderRect,
+        aPartialPrerender->mNearestScrollFrame,
+        [&] { return aPartialPrerender->mNearestScrollViewId; }));
+    partialPrerenderData->position() = aPartialPrerender->mPosition;
   }
 
   return Some(TransformData(origin, offsetToTransformOrigin, bounds,
@@ -956,8 +984,32 @@ void AnimationInfo::AddAnimationsForDisplayItem(
     nsIFrame* aFrame, nsDisplayListBuilder* aBuilder, nsDisplayItem* aItem,
     DisplayItemType aType, WebRenderLayerManager* aLayerManager,
     const Maybe<LayoutDevicePoint>& aPosition) {
-  Send sendFlag = !aBuilder ? Send::NextTransaction : Send::Immediate;
-  if (sendFlag == Send::NextTransaction) {
+  AddAnimations(
+      aFrame, aItem, aType, !aBuilder ? Send::NextTransaction : Send::Immediate,
+      [&] { return !aItem || aItem->CanUseAsyncAnimations(); }, aLayerManager,
+      aPosition, nullptr);
+}
+
+void AnimationInfo::AddAnimationsForFrame(
+    nsIFrame* aFrame, DisplayItemType aType,
+    FunctionRef<bool()> aCanUseAsyncAnimations,
+    WebRenderLayerManager* aLayerManager,
+    const PartialPrerenderParams* aPartialPrerender) {
+  MOZ_ASSERT(!LayerAnimationInfo::GetCSSPropertiesFor(aType).IsEmpty(),
+             "Expected a display item type with compositor animations");
+  MOZ_ASSERT(!aPartialPrerender || aType == DisplayItemType::TYPE_TRANSFORM,
+             "Only transforms are partially prerendered");
+  AddAnimations(aFrame, nullptr, aType, Send::Immediate, aCanUseAsyncAnimations,
+                aLayerManager, Nothing(), aPartialPrerender);
+}
+
+void AnimationInfo::AddAnimations(
+    nsIFrame* aFrame, nsDisplayItem* aItem, DisplayItemType aType,
+    Send aSendFlag, FunctionRef<bool()> aCanUseAsyncAnimations,
+    WebRenderLayerManager* aLayerManager,
+    const Maybe<LayoutDevicePoint>& aPosition,
+    const PartialPrerenderParams* aPartialPrerender) {
+  if (aSendFlag == Send::NextTransaction) {
     ClearAnimationsForNextTransaction();
   } else {
     ClearAnimations();
@@ -988,7 +1040,7 @@ void AnimationInfo::AddAnimationsForDisplayItem(
   // If the frame is not prerendered, bail out.
   // Do this check only during layer construction; during updating the
   // caller is required to check it appropriately.
-  if (aItem && !aItem->CanUseAsyncAnimations()) {
+  if (!aCanUseAsyncAnimations()) {
     // EffectCompositor needs to know that we refused to run this animation
     // asynchronously so that it will not throttle the main thread
     // animation.
@@ -1005,7 +1057,7 @@ void AnimationInfo::AddAnimationsForDisplayItem(
                                   !aFrame->StyleDisplay()->mOffsetPath.IsNone()
                               ? AnimationDataType::WithMotionPath
                               : AnimationDataType::WithoutMotionPath,
-                          aPosition);
+                          aPosition, aPartialPrerender);
   const bool hasMultipleTransformLikeProperties =
       aType == DisplayItemType::TYPE_TRANSFORM;
   nsCSSPropertyIDSet nonAnimatingProperties =
@@ -1019,7 +1071,7 @@ void AnimationInfo::AddAnimationsForDisplayItem(
     // we avoid running these animations on the main thread.
     bool added = AddAnimationsForProperty(aFrame, effects, iter.get().value(),
                                           transformData, iter.get().key(),
-                                          sendFlag, aLayerManager);
+                                          aSendFlag, aLayerManager);
     if (added && transformData) {
       // Only copy TransformLikeMetaData in the first animation property.
       transformData.reset();
@@ -1046,7 +1098,7 @@ void AnimationInfo::AddAnimationsForDisplayItem(
           nsCSSPropertyIDSet::TransformLikeProperties()) &&
       !nonAnimatingProperties.IsEmpty()) {
     AddNonAnimatingTransformLikePropertiesStyles(nonAnimatingProperties, aFrame,
-                                                 sendFlag);
+                                                 aSendFlag);
   }
 }
 

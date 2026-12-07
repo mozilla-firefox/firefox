@@ -19,6 +19,7 @@ class nsIFrame;
 
 namespace mozilla {
 
+class ScrollContainerFrame;
 class nsDisplayItem;
 class nsDisplayListBuilder;
 class EffectSet;
@@ -36,10 +37,24 @@ namespace layers {
 
 class Animation;
 class CompositorAnimations;
+class RenderRootStateManager;
 class Layer;
 class WebRenderLayerManager;
 struct CompositorAnimationData;
 struct PropertyAnimationGroup;
+
+// The partial prerender of a transformed frame, for AddAnimationsForFrame:
+// what nsDisplayTransform::IsPartialPrerender items provide.
+struct PartialPrerenderParams {
+  // The prerendered area (nsDisplayItem::GetUntransformedPaintRect).
+  nsRect mPrerenderRect;
+  // The scroll frame of the nearest scroll ASR and its view id, if any.
+  const ScrollContainerFrame* mNearestScrollFrame = nullptr;
+  ScrollableLayerGuid::ViewID mNearestScrollViewId =
+      ScrollableLayerGuid::NULL_SCROLL_ID;
+  // The frame's position in its reference frame.
+  LayoutDevicePoint mPosition;
+};
 
 class AnimationInfo final {
   typedef nsTArray<Animation> AnimationArray;
@@ -74,6 +89,11 @@ class AnimationInfo final {
   void ClearAnimations();
   void ClearAnimationsForNextTransaction();
   uint64_t GetCompositorAnimationsId() { return mCompositorAnimationsId; }
+
+  // Sends the animations added for WebRender to the compositor, or discards
+  // the compositor animations id if there are none. Returns the id of the
+  // sent animations, or 0.
+  uint64_t SendToCompositor(RenderRootStateManager* aManager);
   // Note: We don't set mAnimations on the compositor thread, so this will
   // always return an empty array on the compositor thread.
   AnimationArray& GetAnimations() { return mAnimations; }
@@ -113,11 +133,27 @@ class AnimationInfo final {
       DisplayItemType aType, WebRenderLayerManager* aLayerManager,
       const Maybe<LayoutDevicePoint>& aPosition = Nothing());
 
+  // Like AddAnimationsForDisplayItem while building WebRender commands, for a
+  // caller without display items. aType is TYPE_TRANSFORM, TYPE_OPACITY or
+  // TYPE_BACKGROUND_COLOR. aCanUseAsyncAnimations stands in for
+  // nsDisplayItem::CanUseAsyncAnimations; aPartialPrerender stands in for a
+  // partially prerendered nsDisplayTransform.
+  void AddAnimationsForFrame(nsIFrame* aFrame, DisplayItemType aType,
+                             FunctionRef<bool()> aCanUseAsyncAnimations,
+                             WebRenderLayerManager* aLayerManager,
+                             const PartialPrerenderParams* aPartialPrerender);
+
  private:
   enum class Send {
     NextTransaction,
     Immediate,
   };
+  void AddAnimations(nsIFrame* aFrame, nsDisplayItem* aItem,
+                     DisplayItemType aType, Send aSendFlag,
+                     FunctionRef<bool()> aCanUseAsyncAnimations,
+                     WebRenderLayerManager* aLayerManager,
+                     const Maybe<LayoutDevicePoint>& aPosition,
+                     const PartialPrerenderParams* aPartialPrerender);
   void AddAnimationForProperty(nsIFrame* aFrame,
                                const AnimationProperty& aProperty,
                                dom::Animation* aAnimation,

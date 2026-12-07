@@ -1438,12 +1438,26 @@ wr::WrSpatialId DisplayListBuilder::DefineStickyFrame(
     const StickyOffsetBounds& aHorizontalBounds,
     const wr::LayoutVector2D& aAppliedOffset,
     const WrAnimationProperty* aAnimation) {
-  auto spatialId = wr_dp_define_sticky_frame(
-      mWrState, aParentSpatialId.valueOr(mCurrentSpaceAndClipChain.space),
-      aContentRect, aTopMargin, aRightMargin, aBottomMargin, aLeftMargin,
-      aVerticalBounds, aHorizontalBounds, aAppliedOffset, aAnimation);
-
+  auto spatialId = DefineStickyFrame(
+      aParentSpatialId.valueOr(mCurrentSpaceAndClipChain.space), aContentRect,
+      aTopMargin, aRightMargin, aBottomMargin, aLeftMargin, aVerticalBounds,
+      aHorizontalBounds, aAppliedOffset, aAnimation);
   mASRToSpatialIdMap.emplace(aStickyAsr, spatialId);
+  return spatialId;
+}
+
+wr::WrSpatialId DisplayListBuilder::DefineStickyFrame(
+    wr::WrSpatialId aParentSpatialId, const wr::LayoutRect& aContentRect,
+    const float* aTopMargin, const float* aRightMargin,
+    const float* aBottomMargin, const float* aLeftMargin,
+    const StickyOffsetBounds& aVerticalBounds,
+    const StickyOffsetBounds& aHorizontalBounds,
+    const wr::LayoutVector2D& aAppliedOffset,
+    const WrAnimationProperty* aAnimation) {
+  auto spatialId = wr_dp_define_sticky_frame(
+      mWrState, aParentSpatialId, aContentRect, aTopMargin, aRightMargin,
+      aBottomMargin, aLeftMargin, aVerticalBounds, aHorizontalBounds,
+      aAppliedOffset, aAnimation);
 
   WRDL_LOG("DefineSticky id=%zu c=%s t=%s r=%s b=%s l=%s v=%s h=%s a=%s\n",
            mWrState, spatialId.id, ToString(aContentRect).c_str(),

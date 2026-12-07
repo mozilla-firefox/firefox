@@ -361,42 +361,11 @@ static nscoord NegativePart(nscoord min, nscoord max) {
   return 0;
 }
 
-Maybe<wr::WrSpatialId> ClipManager::DefineStickyNode(
-    nsDisplayListBuilder* aBuilder, Maybe<wr::WrSpatialId> aParentSpatialId,
-    const ActiveScrolledRoot* aASR, nsDisplayItem* aItem) {
-  nsIFrame* stickyFrame = aASR->mFrame;
-
-  StickyScrollContainer* stickyScrollContainer = GetStickyScrollContainer(aASR);
-  if (!stickyScrollContainer) {
-    // This may indicated a sticky item that does not need a webrender spatial
-    // node. See the comment in GetStickyScrollContainer for details.
-    return Nothing();
-  }
-
-  // Do not create a spatial node for sticky items with mShouldFlatten=true.
-  // These are inside inactive scroll frames and so cannot move asynchronously.
-  if (stickyScrollContainer->ShouldFlattenAway()) {
-    return Nothing();
-  }
-
-  float auPerDevPixel = stickyFrame->PresContext()->AppUnitsPerDevPixel();
-
-  nsRect itemBounds;
-
-  // Make both itemBounds and scrollPort be relative to the reference frame
-  // of the sticky frame's parent.
-  nsRect scrollPort =
-      stickyScrollContainer->ScrollContainer()->GetScrollPortRect();
-  const nsIFrame* referenceFrame =
-      aBuilder->FindReferenceFrameFor(stickyFrame->GetParent());
-  nsRect transformedBounds = stickyFrame->GetRectRelativeToSelf();
-  DebugOnly transformResult = nsLayoutUtils::TransformRect(
-      stickyFrame, referenceFrame, transformedBounds);
-  MOZ_ASSERT(transformResult == nsLayoutUtils::TRANSFORM_SUCCEEDED);
-  itemBounds = transformedBounds;
-  scrollPort = scrollPort +
-               stickyScrollContainer->ScrollContainer()->GetOffsetToCrossDoc(
-                   referenceFrame);
+/* static */
+ClipManager::StickyFrameParams ClipManager::ComputeStickyFrameParams(
+    nsIFrame* aStickyFrame, StickyScrollContainer* aStickyScrollContainer,
+    const nsRect& aItemBounds, const nsRect& aScrollPort) {
+  float auPerDevPixel = aStickyFrame->PresContext()->AppUnitsPerDevPixel();
 
   Maybe<float> topMargin;
   Maybe<float> rightMargin;
@@ -408,26 +377,26 @@ Maybe<wr::WrSpatialId> ClipManager::DefineStickyNode(
 
   nsRectAbsolute outer;
   nsRectAbsolute inner;
-  stickyScrollContainer->GetScrollRanges(stickyFrame, &outer, &inner);
+  aStickyScrollContainer->GetScrollRanges(aStickyFrame, &outer, &inner);
 
   // The following computations make more sense upon understanding the
   // semantics of "inner" and "outer", which is explained in the comment on
   // SetStickyPositionData in Layers.h.
 
   if (outer.YMost() != inner.YMost()) {
-    // Question: How far will itemBounds.y be from the top of the scrollport
+    // Question: How far will aItemBounds.y be from the top of the scrollport
     // when we have scrolled from the current scroll position of "0" to
     // reach the range [inner.YMost(), outer.YMost()] where the item gets
     // stuck?
-    // Answer: the current distance is "itemBounds.y - scrollPort.y". That
+    // Answer: the current distance is "aItemBounds.y - aScrollPort.y". That
     // needs to be adjusted by the distance to the range, less any other
     // sticky ranges that fall between 0 and the range. If the distance is
     // negative (i.e. inner.YMost() <= outer.YMost() < 0) then we would be
     // scrolling upwards (decreasing scroll offset) to reach that range,
-    // which would increase itemBounds.y and make it farther away from the
+    // which would increase aItemBounds.y and make it farther away from the
     // top of the scrollport. So in that case the adjustment is -distance.
     // If the distance is positive (0 < inner.YMost() <= outer.YMost()) then
-    // we would be scrolling downwards, itemBounds.y would decrease, and we
+    // we would be scrolling downwards, aItemBounds.y would decrease, and we
     // again need to adjust by -distance. If we are already in the range
     // then no adjustment is needed and distance is 0 so again using
     // -distance works. If the distance is positive, and the item has both
@@ -443,7 +412,7 @@ Maybe<wr::WrSpatialId> ClipManager::DefineStickyNode(
       distance -= PositivePart(outer.Y(), inner.Y());
     }
     topMargin = Some(NSAppUnitsToFloatPixels(
-        itemBounds.y - scrollPort.y - distance, auPerDevPixel));
+        aItemBounds.y - aScrollPort.y - distance, auPerDevPixel));
     // Question: What is the maximum positive ("downward") offset that WR
     // will have to apply to this item in order to prevent the item from
     // visually moving?
@@ -466,13 +435,13 @@ Maybe<wr::WrSpatialId> ClipManager::DefineStickyNode(
   }
   if (outer.Y() != inner.Y()) {
     // Similar logic as in the previous section, but this time we care about
-    // the distance from itemBounds.YMost() to scrollPort.YMost().
+    // the distance from aItemBounds.YMost() to aScrollPort.YMost().
     nscoord distance = DistanceToRange(outer.Y(), inner.Y());
     if (distance < 0) {
       distance += NegativePart(inner.YMost(), outer.YMost());
     }
     bottomMargin = Some(NSAppUnitsToFloatPixels(
-        scrollPort.YMost() - itemBounds.YMost() + distance, auPerDevPixel));
+        aScrollPort.YMost() - aItemBounds.YMost() + distance, auPerDevPixel));
     // And here WR will be moving the item upwards rather than downwards so
     // again things are inverted from the previous block.
     vBounds.min = NSAppUnitsToFloatPixels(outer.Y() - inner.Y(), auPerDevPixel);
@@ -491,7 +460,7 @@ Maybe<wr::WrSpatialId> ClipManager::DefineStickyNode(
       distance -= PositivePart(outer.X(), inner.X());
     }
     leftMargin = Some(NSAppUnitsToFloatPixels(
-        itemBounds.x - scrollPort.x - distance, auPerDevPixel));
+        aItemBounds.x - aScrollPort.x - distance, auPerDevPixel));
     hBounds.max =
         NSAppUnitsToFloatPixels(outer.XMost() - inner.XMost(), auPerDevPixel);
     if (inner.XMost() < 0) {
@@ -505,7 +474,7 @@ Maybe<wr::WrSpatialId> ClipManager::DefineStickyNode(
       distance += NegativePart(inner.XMost(), outer.XMost());
     }
     rightMargin = Some(NSAppUnitsToFloatPixels(
-        scrollPort.XMost() - itemBounds.XMost() + distance, auPerDevPixel));
+        aScrollPort.XMost() - aItemBounds.XMost() + distance, auPerDevPixel));
     hBounds.min = NSAppUnitsToFloatPixels(outer.X() - inner.X(), auPerDevPixel);
     if (appliedOffset.x == 0 && inner.X() > 0) {
       appliedOffset.x = std::max(0, outer.X()) - inner.X();
@@ -514,10 +483,60 @@ Maybe<wr::WrSpatialId> ClipManager::DefineStickyNode(
   }
 
   LayoutDeviceRect bounds =
-      LayoutDeviceRect::FromAppUnits(itemBounds, auPerDevPixel);
+      LayoutDeviceRect::FromAppUnits(aItemBounds, auPerDevPixel);
   wr::LayoutVector2D applied = {
       NSAppUnitsToFloatPixels(appliedOffset.x, auPerDevPixel),
       NSAppUnitsToFloatPixels(appliedOffset.y, auPerDevPixel)};
+  StickyFrameParams params;
+  params.mBounds = bounds;
+  params.mTopMargin = topMargin;
+  params.mRightMargin = rightMargin;
+  params.mBottomMargin = bottomMargin;
+  params.mLeftMargin = leftMargin;
+  params.mVerticalBounds = vBounds;
+  params.mHorizontalBounds = hBounds;
+  params.mAppliedOffset = applied;
+  return params;
+}
+
+Maybe<wr::WrSpatialId> ClipManager::DefineStickyNode(
+    nsDisplayListBuilder* aBuilder, Maybe<wr::WrSpatialId> aParentSpatialId,
+    const ActiveScrolledRoot* aASR, nsDisplayItem* aItem) {
+  nsIFrame* stickyFrame = aASR->mFrame;
+
+  StickyScrollContainer* stickyScrollContainer = GetStickyScrollContainer(aASR);
+  if (!stickyScrollContainer) {
+    // This may indicated a sticky item that does not need a webrender spatial
+    // node. See the comment in GetStickyScrollContainer for details.
+    return Nothing();
+  }
+
+  // Do not create a spatial node for sticky items with mShouldFlatten=true.
+  // These are inside inactive scroll frames and so cannot move asynchronously.
+  if (stickyScrollContainer->ShouldFlattenAway()) {
+    return Nothing();
+  }
+
+  nsRect itemBounds;
+
+  // Make both itemBounds and scrollPort be relative to the reference frame
+  // of the sticky frame's parent.
+  nsRect scrollPort =
+      stickyScrollContainer->ScrollContainer()->GetScrollPortRect();
+  const nsIFrame* referenceFrame =
+      aBuilder->FindReferenceFrameFor(stickyFrame->GetParent());
+  nsRect transformedBounds = stickyFrame->GetRectRelativeToSelf();
+  DebugOnly transformResult = nsLayoutUtils::TransformRect(
+      stickyFrame, referenceFrame, transformedBounds);
+  MOZ_ASSERT(transformResult == nsLayoutUtils::TRANSFORM_SUCCEEDED);
+  itemBounds = transformedBounds;
+  scrollPort = scrollPort +
+               stickyScrollContainer->ScrollContainer()->GetOffsetToCrossDoc(
+                   referenceFrame);
+
+  const StickyFrameParams params = ComputeStickyFrameParams(
+      stickyFrame, stickyScrollContainer, itemBounds, scrollPort);
+
   bool needsProp =
       nsDisplayStickyPosition::ShouldGetStickyAnimationId(stickyFrame);
   Maybe<wr::WrAnimationProperty> prop;
@@ -535,10 +554,11 @@ Maybe<wr::WrSpatialId> ClipManager::DefineStickyNode(
     prop->effect_type = wr::WrAnimationType::Transform;
   }
   wr::WrSpatialId spatialId = mBuilder->DefineStickyFrame(
-      aASR, aParentSpatialId, wr::ToLayoutRect(bounds),
-      topMargin.ptrOr(nullptr), rightMargin.ptrOr(nullptr),
-      bottomMargin.ptrOr(nullptr), leftMargin.ptrOr(nullptr), vBounds, hBounds,
-      applied, prop.ptrOr(nullptr));
+      aASR, aParentSpatialId, wr::ToLayoutRect(params.mBounds),
+      params.mTopMargin.ptrOr(nullptr), params.mRightMargin.ptrOr(nullptr),
+      params.mBottomMargin.ptrOr(nullptr), params.mLeftMargin.ptrOr(nullptr),
+      params.mVerticalBounds, params.mHorizontalBounds, params.mAppliedOffset,
+      prop.ptrOr(nullptr));
 
   return Some(spatialId);
 }
