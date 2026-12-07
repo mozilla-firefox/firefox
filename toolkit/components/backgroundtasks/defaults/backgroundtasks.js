@@ -33,6 +33,9 @@ pref("devtools.debugger.prompt-connection", false);
 // not be using cookies for network requests.
 pref("network.cookie.noPersistentStorage", true);
 
+// Background tasks do not persist the TLS session token cache.
+pref("network.ssl_tokens_cache_persistence", false);
+
 // Background tasks don't need to worry about perceived performance. We disable
 // fast shutdown to reduce the risk of open file handles preventing cleanup of
 // the ephemeral profile directory.
