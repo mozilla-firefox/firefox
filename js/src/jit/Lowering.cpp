@@ -940,6 +940,12 @@ void LIRGenerator::visitAssertRecoveredOnBailout(
   return op;
 }
 
+static bool IsBitAnd(MDefinition* def) {
+  return def->isBitAnd() || (def->isWasmBinaryBitwise() &&
+                             def->toWasmBinaryBitwise()->subOpcode() ==
+                                 MWasmBinaryBitwise::SubOpcode::And);
+}
+
 void LIRGenerator::visitTest(MTest* test) {
   MDefinition* opd = test->getOperand(0);
   MBasicBlock* ifTrue = test->ifTrue();
@@ -1010,9 +1016,7 @@ void LIRGenerator::visitTest(MTest* test) {
         compR->isConstant() &&
         (compR->toConstant()->isInt32(0) ||
          (compR->toConstant()->isInt64(0))) &&
-        (compL->isBitAnd() || (compL->isWasmBinaryBitwise() &&
-                               compL->toWasmBinaryBitwise()->subOpcode() ==
-                                   MWasmBinaryBitwise::SubOpcode::And))) {
+        IsBitAnd(compL)) {
       // The MCompare is OK; now check its first operand (the and-ish node).
       MDefinition* bitAnd = compL;
       MDefinition* bitAndL = bitAnd->getOperand(0);
@@ -1180,10 +1184,9 @@ void LIRGenerator::visitTest(MTest* test) {
 
   // Check if the operand for this test is a bitand operation. If it is, we want
   // to emit an LBitAndAndBranch rather than an LTest*AndBranch.
-  if (opd->isBitAnd() && opd->isEmittedAtUses()) {
-    MBitAnd* bitAnd = opd->toBitAnd();
-    MDefinition* left = bitAnd->lhs();
-    MDefinition* right = bitAnd->rhs();
+  if (IsBitAnd(opd) && opd->isEmittedAtUses()) {
+    MDefinition* left = opd->getOperand(0);
+    MDefinition* right = opd->getOperand(1);
     if (left->type() == MIRType::Int32 && right->type() == MIRType::Int32) {
       ReorderCommutative(&left, &right, test);
       LAllocation lhs = useRegisterAtStart(left);
@@ -1830,9 +1833,7 @@ static bool CanFoldBitNotIntoUse(MDefinition* bitNot) {
     return false;
   }
 
-  return use->isBitAnd() || (use->isWasmBinaryBitwise() &&
-                             use->toWasmBinaryBitwise()->subOpcode() ==
-                                 MWasmBinaryBitwise::SubOpcode::And);
+  return IsBitAnd(use);
 }
 
 void LIRGenerator::visitBitNot(MBitNot* ins) {

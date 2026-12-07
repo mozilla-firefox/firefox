@@ -25,6 +25,23 @@ function codegenTestX64_adhoc_call(module_text, export_name, expected, options =
     codegenTestX64_adhoc(module_text, export_name, expected, options);
 }
 
+// An i32.and used only by a branch can test its operands directly.
+{
+    let instanceBox = {value: null};
+    codegenTestX64_adhoc(
+        `(module (func (export "f") (param i32 i32) (result i32)
+            (local i32)
+            (local.set 2 (i32.const 1234))
+            (if (i32.and (local.get 0) (local.get 1))
+                (then (local.set 2 (i32.const 4567))))
+            (local.get 2)))`,
+        'f', `test %e.., %e..
+              jz`, {no_suffix: true, instanceBox});
+    let f = instanceBox.value.exports.f;
+    assertEq(f(1, 2), 1234);
+    assertEq(f(2, 3), 4567);
+}
+
 // Test that multiplication by -1 yields negation.
 
 let neg32 =
