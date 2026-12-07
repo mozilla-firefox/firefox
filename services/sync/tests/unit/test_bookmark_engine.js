@@ -1443,6 +1443,9 @@ add_bookmark_test(async function test_unknown_fields(engine) {
 
     // sync the new updates
     await engine.setLastSync(1);
+    // This sync doesn't hit info/collections, so lastModified is stale and
+    // would skip the download if the first sync took more than a second.
+    engine.lastModified = null;
     await sync_engine_and_validate_telem(engine, true);
 
     let payloads = collection.payloads();
