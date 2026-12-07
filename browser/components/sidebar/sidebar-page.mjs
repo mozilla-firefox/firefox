@@ -61,7 +61,7 @@ export class SidebarPage extends MozLitElement {
 
   /**
    * Visually ordered nodes for keyboard navigation. Walks the page's shadow
-   * DOM, emitting moz-card summaries and tab-list rows.
+   * DOM, emitting moz-card and sidebar-tab-group summaries and tab-list rows.
    *
    * @returns {TreeViewNode[]}
    */
@@ -73,11 +73,13 @@ export class SidebarPage extends MozLitElement {
 
   #collectNodes({ children }, nodes) {
     for (const el of children) {
-      const isCard =
-        el.localName === "moz-card" && el.getAttribute("type") === "accordion";
+      const isCardOrTabGroup =
+        (el.localName === "moz-card" &&
+          el.getAttribute("type") === "accordion") ||
+        el.localName === "sidebar-tab-group";
       const isTabList = !!el.tabItems;
 
-      if (isCard) {
+      if (isCardOrTabGroup) {
         nodes.push({
           card: el,
           type: "card-summary",
