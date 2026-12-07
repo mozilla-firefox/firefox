@@ -21,7 +21,11 @@ namespace mozilla {
 
 StickyScrollContainer::StickyScrollContainer(
     ScrollContainerFrame* aScrollContainerFrame)
-    : mScrollContainerFrame(aScrollContainerFrame) {}
+    : mOwnerFrame(aScrollContainerFrame) {}
+
+ScrollContainerFrame* StickyScrollContainer::ScrollContainer() const {
+  return do_QueryFrame(mOwnerFrame);
+}
 
 static ScrollContainerFrame* GetScrollContainerForStickyFrame(
     const nsIFrame* aFrame) {
@@ -447,13 +451,8 @@ void StickyScrollContainer::PositionContinuations(nsIFrame* aFrame) {
 
 void StickyScrollContainer::UpdatePositions(nsPoint aScrollPosition,
                                             nsIFrame* aSubtreeRoot) {
-#ifdef DEBUG
-  {
-    nsIFrame* scrollFrameAsFrame = do_QueryFrame(mScrollContainerFrame);
-    NS_ASSERTION(!aSubtreeRoot || aSubtreeRoot == scrollFrameAsFrame,
-                 "If reflowing, should be reflowing the scroll frame");
-  }
-#endif
+  NS_ASSERTION(!aSubtreeRoot || aSubtreeRoot == mOwnerFrame,
+               "If reflowing, should be reflowing our owner frame");
   mScrollPosition = aScrollPosition;
 
   OverflowChangedTracker oct;
@@ -482,7 +481,7 @@ void StickyScrollContainer::UpdatePositions(nsPoint aScrollPosition,
 }
 
 void StickyScrollContainer::MarkFramesForReflow() {
-  PresShell* ps = mScrollContainerFrame->PresShell();
+  PresShell* ps = mOwnerFrame->PresShell();
   for (nsIFrame* frame : mFrames.IterFromShallowest()) {
     ps->FrameNeedsReflow(frame, IntrinsicDirty::None, NS_FRAME_IS_DIRTY);
   }

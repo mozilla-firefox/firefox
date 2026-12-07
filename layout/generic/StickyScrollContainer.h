@@ -47,9 +47,7 @@ class StickyScrollContainer final {
   void AddFrame(nsIFrame* aFrame);
   void RemoveFrame(nsIFrame* aFrame) { mFrames.Remove(aFrame); }
 
-  ScrollContainerFrame* ScrollContainer() const {
-    return mScrollContainerFrame;
-  }
+  ScrollContainerFrame* ScrollContainer() const;
 
   // Compute the offsets for a sticky position element
   void ComputeStickyOffsets(nsIFrame* aFrame) const;
@@ -194,7 +192,7 @@ class StickyScrollContainer final {
   };
   StickyScrollport GetStickyScrollport() const;
 
-  ScrollContainerFrame* const mScrollContainerFrame;
+  nsIFrame* const mOwnerFrame;
   DepthOrderedFrameList mFrames;
   nsPoint mScrollPosition;
   bool mShouldFlatten = false;
