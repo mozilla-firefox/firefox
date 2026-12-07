@@ -5,9 +5,9 @@
 import copy
 import json
 import math
-import os
 import runpy
 import sys
+from pathlib import Path
 
 import mozunit
 import pytest
@@ -54,7 +54,7 @@ def test_median_of_odd_even_single_and_pair_lists(values, expected):
 
 def test_update_checkpoint_paths_picks_first_or_last_report_per_checkpoint(checkpoints):
     files = [
-        os.path.join("d", name)
+        str(Path("d", name))
         for name in (
             "memory-report-Start-1.json.gz",
             "memory-report-Start-0.json.gz",

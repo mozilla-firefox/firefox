@@ -6,6 +6,7 @@ import copy
 import json
 import os
 import sys
+from pathlib import Path
 from unittest.mock import Mock, patch
 
 import mozunit
@@ -327,8 +328,8 @@ def test_populate_webroot_production_pagesets(make_talos, tmp_path):
     make_zip_fetcher(
         t,
         {
-            os.path.join(
-                "example.com", "www.example.com", "index.html"
+            str(
+                Path("example.com", "www.example.com", "index.html")
             ): '<iframe src="../../a.com/www.a.com/f.html"></iframe>'
         },
     )
@@ -344,12 +345,10 @@ def test_populate_webroot_production_pagesets(make_talos, tmp_path):
         ((manifest,), {"output_dir": tests_dest, "cache": "/cache"}),
         ((manifest,), {"output_dir": fis_dest, "cache": "/cache"}),
     ]
-    tests_page = os.path.join(
+    tests_page = Path(
         tests_dest, "tp5n", "example.com", "www.example.com", "index.html"
     )
-    fis_page = os.path.join(
-        fis_dest, "tp5n", "example.com", "www.example.com", "index.html"
-    )
+    fis_page = Path(fis_dest, "tp5n", "example.com", "www.example.com", "index.html")
     with open(tests_page) as f:
         assert "../../a.com" in f.read()
     with open(fis_page) as f:
@@ -500,8 +499,8 @@ def test_query_python_constraints_returns_mozbase_file(make_talos, tmp_path):
 @pytest.mark.parametrize(
     "platform,site_packages",
     [
-        ("win64", os.path.join("Lib", "site-packages")),
-        ("linux64", os.path.join("lib", "python", "site-packages")),
+        ("win64", str(Path("Lib", "site-packages"))),
+        ("linux64", str(Path("lib", "python", "site-packages"))),
     ],
 )
 def test_create_virtualenv_reuses_local_venv(
@@ -518,7 +517,7 @@ def test_create_virtualenv_reuses_local_venv(
     monkeypatch.setattr(sys, "path", list(sys.path))
     with patch.object(talos.multiprocessing, "set_executable") as set_exe:
         t.create_virtualenv()
-    assert sys.path[-1] == os.path.join(str(venv), site_packages)
+    assert sys.path[-1] == str(venv / site_packages)
     assert set_exe.called == platform.startswith("win")
     t.register_virtualenv_module.assert_not_called()
 
@@ -547,7 +546,7 @@ def test_create_virtualenv_registers_requirements_by_run_mode(
         requirements=[str(config_dir / mozbase)], editable=True
     )
     t.install_module.assert_called_once_with(
-        requirements=[os.path.join(t.talos_path, talos_req)]
+        requirements=[str(Path(t.talos_path, talos_req))]
     )
 
 
@@ -647,7 +646,7 @@ def test_run_tests_production_success(runner, tmp_path):
     ]
     assert command[-2:] == [
         "--log-tbpl-level=info",
-        "--log-errorsummary=" + os.path.join(upload, "other_errorsummary.log"),
+        "--log-errorsummary=" + str(Path(upload, "other_errorsummary.log")),
     ]
     env = kwargs["env"]
     assert kwargs["output_timeout"] == 3600

@@ -5,6 +5,7 @@
 import os
 import sys
 import types
+from pathlib import Path
 from unittest import mock
 
 import mozunit
@@ -224,7 +225,7 @@ def env(tmp_path, monkeypatch):
                 "webserver": "127.0.0.1:8000",
                 "develop": True,
                 "process": "",
-                "browser_path": os.path.join("dir", "firefox"),
+                "browser_path": str(Path("dir", "firefox")),
                 "extensions": ["${talos}/ext"],
                 "bcontroller_config": "${talos}/bc.json",
                 "no_upload_results": False,
@@ -377,8 +378,8 @@ def test_run_tests_screenshot_obj_dir(env):
     env.config["screenshot_on_failure"] = True
     os.environ["MOZ_DEVELOPER_OBJ_DIR"] = "obj"
     run(env)
-    assert env.runTest.call_args.kwargs["utility_path"] == os.path.join(
-        "obj", "dist", "bin"
+    assert env.runTest.call_args.kwargs["utility_path"] == str(
+        Path("obj", "dist", "bin")
     )
 
 

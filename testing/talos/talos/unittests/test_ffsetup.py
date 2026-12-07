@@ -6,6 +6,7 @@ import json
 import os
 import sys
 import types
+from pathlib import Path
 from unittest import mock
 
 import mozunit
@@ -48,7 +49,7 @@ def browser_config(tmp_path):
     return {
         "env": {"NO_EM_RESTART": 1},
         "symbols_path": None,
-        "browser_path": os.path.join(str(tmp_path), "app", "firefox"),
+        "browser_path": str(tmp_path / "app" / "firefox"),
         "extensions": ["${talos}/talos-powers"],
         "webserver": "127.0.0.1:8000",
         "extra_args": ["--no-remote"],
@@ -96,7 +97,7 @@ def profile():
 
 def test_init_uses_temporary_directory(setup, tmp_path):
     assert setup._tmp_dir == str(tmp_path / "setup")
-    assert setup.profile_dir == os.path.join(str(tmp_path / "setup"), "profile")
+    assert setup.profile_dir == str(tmp_path / "setup" / "profile")
     assert setup.env is None
     assert setup.gecko_profile is None
     assert setup.debug_mode is False
@@ -109,8 +110,8 @@ def test_init_in_automation_uses_task_workdir(
     with mock.patch.dict(os.environ, env):
         setup = ffsetup.FFSetup(browser_config, test_config)
 
-    assert setup._tmp_dir == os.path.join(str(tmp_path), "temp")
-    assert setup.profile_dir == os.path.join(str(tmp_path), "temp", "profile")
+    assert setup._tmp_dir == str(tmp_path / "temp")
+    assert setup.profile_dir == str(tmp_path / "temp" / "profile")
 
 
 def test_init_debug_mode(setup, browser_config, test_config):
@@ -120,12 +121,10 @@ def test_init_debug_mode(setup, browser_config, test_config):
 
 
 def test_profile_data_dir(setup, tmp_path):
-    assert setup.profile_data_dir == os.path.join(ffsetup.here, "profile_data")
+    assert setup.profile_data_dir == str(Path(ffsetup.here, "profile_data"))
 
     with mock.patch.dict(os.environ, {"MOZ_DEVELOPER_REPO_DIR": str(tmp_path)}):
-        assert setup.profile_data_dir == os.path.join(
-            str(tmp_path), "testing", "profiles"
-        )
+        assert setup.profile_data_dir == str(tmp_path / "testing" / "profiles")
 
 
 def test_init_env_without_symbols(setup, browser_config):
@@ -166,8 +165,8 @@ def test_init_profile_clones_merges_prefs_and_installs_addons(
 
     interpolation = {"webserver": "http://127.0.0.1:8000"}
     assert profile.merge.call_args_list == [
-        mock.call(os.path.join(profile_data, "common"), interpolation=interpolation),
-        mock.call(os.path.join(profile_data, "perf"), interpolation=interpolation),
+        mock.call(str(Path(profile_data, "common")), interpolation=interpolation),
+        mock.call(str(Path(profile_data, "perf")), interpolation=interpolation),
     ]
     profile.set_preferences.assert_called_once_with({
         "browser.pref": "http://127.0.0.1:8000/page",
@@ -370,7 +369,7 @@ def test_clean_logs_removal_errors(setup, log):
 
 
 def make_ccov_tree(root):
-    for rel in ("a.gcda", os.path.join("sub", "b.gcda"), os.path.join("sub", "c.txt")):
+    for rel in ("a.gcda", Path("sub", "b.gcda"), Path("sub", "c.txt")):
         path = root / rel
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text("")

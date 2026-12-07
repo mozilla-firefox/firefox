@@ -9,6 +9,7 @@ import logging
 import os
 import socket
 import sys
+from pathlib import Path
 
 from mach.decorators import Command
 from mach.util import get_state_dir
@@ -52,17 +53,17 @@ class TalosRunner(MozbuildObject):
         return self.run_mozharness()
 
     def init_variables(self, talos_args):
-        self.talos_dir = os.path.join(self.topsrcdir, "testing", "talos")
-        self.mozharness_dir = os.path.join(self.topsrcdir, "testing", "mozharness")
-        self.talos_json = os.path.join(self.talos_dir, "talos.json")
-        self.config_file_path = os.path.join(
-            self._topobjdir, "testing", "talos-in_tree_conf.json"
+        self.talos_dir = str(Path(self.topsrcdir, "testing", "talos"))
+        self.mozharness_dir = str(Path(self.topsrcdir, "testing", "mozharness"))
+        self.talos_json = str(Path(self.talos_dir, "talos.json"))
+        self.config_file_path = str(
+            Path(self._topobjdir, "testing", "talos-in_tree_conf.json")
         )
         self.binary_path = self.get_binary_path()
-        self.virtualenv_script = os.path.join(
-            self.topsrcdir, "third_party", "python", "virtualenv", "virtualenv.py"
+        self.virtualenv_script = str(
+            Path(self.topsrcdir, "third_party", "python", "virtualenv", "virtualenv.py")
         )
-        self.virtualenv_path = os.path.join(self._topobjdir, "testing", "talos-venv")
+        self.virtualenv_path = str(Path(self._topobjdir, "testing", "talos-venv"))
         self.python_interp = sys.executable
         self.talos_args = talos_args
 
@@ -157,9 +158,9 @@ def setup_toolchain_artifacts(args, command_context):
 
     local_task_id = None
     state_dir = get_state_dir()
-    pdfs_dir = os.path.join(state_dir, "talos-pdfs")
+    pdfs_dir = Path(state_dir, "talos-pdfs")
     if os.path.isdir(pdfs_dir):
-        task_id_path = os.path.join(pdfs_dir, "task-id.txt")
+        task_id_path = pdfs_dir / "task-id.txt"
         if os.path.isfile(task_id_path):
             with open(task_id_path) as f:
                 local_task_id = f.read().strip()

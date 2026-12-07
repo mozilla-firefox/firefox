@@ -2,6 +2,7 @@ import os
 import sys
 import threading
 import traceback
+from pathlib import Path
 from unittest import mock
 from unittest.mock import patch
 
@@ -11,7 +12,7 @@ from mozprofile import BaseProfile
 
 # need this so the raptor unit tests can find output & filter classes
 here = os.path.abspath(os.path.dirname(__file__))
-raptor_dir = os.path.join(os.path.dirname(here), "raptor")
+raptor_dir = str(Path(os.path.dirname(here), "raptor"))
 sys.path.insert(0, raptor_dir)
 
 
@@ -167,7 +168,7 @@ def test_build_profile(
         'security.turn_off_all_security_so_that_viruses_can_take_over_this_computer", true);',
     ]
 
-    prefs_file = os.path.join(perftest_instance.profile.profile, "user.js")
+    prefs_file = Path(perftest_instance.profile.profile, "user.js")
     with open(prefs_file) as fh:
         prefs = fh.read()
         for firefox_pref in firefox_prefs:

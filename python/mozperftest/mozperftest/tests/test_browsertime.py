@@ -49,7 +49,7 @@ BTIME_PKG_REINSTALL = {
 
 
 def fetch(self, url):
-    return os.path.join(HERE, "fetched_artifact.zip")
+    return str(pathlib.Path(HERE, "fetched_artifact.zip"))
 
 
 def mocked_jsonload(val):

@@ -2,6 +2,7 @@
 import datetime
 import os
 from builtins import Exception
+from pathlib import Path
 
 import mozinfo
 import mozunit
@@ -10,7 +11,7 @@ from mozproxy import get_playback
 from support import firefox_binary, tempdir
 
 here = os.path.dirname(__file__)
-os.environ["MOZPROXY_DIR"] = os.path.join(here, "files")
+os.environ["MOZPROXY_DIR"] = str(Path(here, "files"))
 
 
 def get_status_code(url, playback):
@@ -26,7 +27,7 @@ def test_record_and_replay(*args):
     basename = "recording"
     suffix = datetime.datetime.now().strftime("%y%m%d_%H%M%S")
     filename = "_".join([basename, suffix])
-    recording_file = os.path.join(here, "files", ".".join([filename, "zip"]))
+    recording_file = str(Path(here, "files", ".".join([filename, "zip"])))
 
     # Record part
     config = {

@@ -564,8 +564,8 @@ class PyTest_get_config:
         assert test_config["gecko_profile_entries"] == DEFAULT_GECKO_PROFILE_ENTRIES
         assert test_config["tploadnocache"] is True
         assert test_config["preferences"] == {
-            "addon.test.tabswitch.urlfile": os.path.join(
-                "${talos}", "tests", "tp5o.html"
+            "addon.test.tabswitch.urlfile": str(
+                pathlib.Path("${talos}", "tests", "tp5o.html")
             ),
             "addon.test.tabswitch.webserver": "${webserver}",
             "addon.test.tabswitch.maxurls": -1,
@@ -1483,8 +1483,8 @@ def test_determine_local_symbols_path_defaults_only_in_develop_mode(tmp_path):
     with mock.patch.dict(os.environ, env):
         config = {"symbols_path": None, "develop": True}
         determine_local_symbols_path(config)
-        assert config["symbols_path"] == os.path.join(
-            str(tmp_path), "dist", "crashreporter-symbols"
+        assert config["symbols_path"] == str(
+            pathlib.Path(tmp_path, "dist", "crashreporter-symbols")
         )
 
         config = {"symbols_path": "/symbols", "develop": True}

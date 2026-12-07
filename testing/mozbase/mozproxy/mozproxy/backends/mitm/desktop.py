@@ -5,6 +5,7 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 import os
 import sys
+from pathlib import Path
 
 import mozinfo
 
@@ -52,15 +53,17 @@ POLICIES_CONTENT_OFF = """{
 # path for mitmproxy certificate, generated auto after mitmdump is started
 # on local machine it is 'HOME', however it is different on production machines
 try:
-    DEFAULT_CERT_PATH = os.path.join(
-        os.getenv("HOME"), ".mitmproxy", "mitmproxy-ca-cert.cer"
+    DEFAULT_CERT_PATH = str(
+        Path(os.getenv("HOME"), ".mitmproxy", "mitmproxy-ca-cert.cer")
     )
 except Exception:
-    DEFAULT_CERT_PATH = os.path.join(
-        os.getenv("HOMEDRIVE"),
-        os.getenv("HOMEPATH"),
-        ".mitmproxy",
-        "mitmproxy-ca-cert.cer",
+    DEFAULT_CERT_PATH = str(
+        Path(
+            os.getenv("HOMEDRIVE"),
+            os.getenv("HOMEPATH"),
+            ".mitmproxy",
+            "mitmproxy-ca-cert.cer",
+        )
     )
 
 # On Windows, deal with mozilla-build having forward slashes in $HOME:
@@ -96,9 +99,9 @@ class MitmproxyDesktop(Mitmproxy):
         # on macosx we need to remove the last folders 'MacOS'
         # and the policies json needs to go in ../Content/Resources/
         if "mac" in self.config["platform"]:
-            self.policies_dir = os.path.join(self.policies_dir[:-6], "Resources")
+            self.policies_dir = str(Path(self.policies_dir[:-6], "Resources"))
         # for all platforms the policies json goes in a 'distribution' dir
-        self.policies_dir = os.path.join(self.policies_dir, "distribution")
+        self.policies_dir = str(Path(self.policies_dir, "distribution"))
 
         self.cert_path = DEFAULT_CERT_PATH
         # for windows only
@@ -133,14 +136,14 @@ class MitmproxyDesktop(Mitmproxy):
         }
 
     def write_policies_json(self, location, policies_content):
-        policies_file = os.path.join(location, "policies.json")
+        policies_file = Path(location, "policies.json")
         LOG.info(f"writing: {policies_file}")
 
         with open(policies_file, "w") as fd:
             fd.write(policies_content)
 
     def read_policies_json(self, location):
-        policies_file = os.path.join(location, "policies.json")
+        policies_file = Path(location, "policies.json")
         LOG.info(f"reading: {policies_file}")
 
         with open(policies_file) as fd:

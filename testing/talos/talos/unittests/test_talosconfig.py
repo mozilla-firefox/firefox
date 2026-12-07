@@ -28,7 +28,7 @@ def browser_config(tmp_path):
         "process": "firefox",
         "browser_wait": 5,
         "test_timeout": 1200,
-        "browser_path": os.path.join(str(tmp_path), "app", "firefox"),
+        "browser_path": str(tmp_path / "app" / "firefox"),
         "error_filename": "errors.txt",
         "bcontroller_config": str(tmp_path / "bcontroller.json"),
         "buildid": "20240101",

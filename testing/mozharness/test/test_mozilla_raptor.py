@@ -659,8 +659,8 @@ def prepare_virtualenv(r, tmp_path, platform="linux64"):
 @pytest.mark.parametrize(
     "platform,site_packages",
     [
-        ("win64", os.path.join("Lib", "site-packages")),
-        ("linux64", os.path.join("lib", "python", "site-packages")),
+        ("win64", str(Path("Lib", "site-packages"))),
+        ("linux64", str(Path("lib", "python", "site-packages"))),
     ],
 )
 def test_create_virtualenv_reuses_local_venv(
@@ -673,7 +673,7 @@ def test_create_virtualenv_reuses_local_venv(
     monkeypatch.setattr(sys, "path", list(sys.path))
     with patch.object(raptor.multiprocessing, "set_executable") as set_exe:
         r.create_virtualenv()
-    assert sys.path[-1] == os.path.join(str(venv), site_packages)
+    assert sys.path[-1] == str(venv / site_packages)
     assert set_exe.called == platform.startswith("win")
     r.setup_local_ffmpeg.assert_called_once_with()
     r.register_virtualenv_module.assert_not_called()
@@ -908,7 +908,7 @@ def test_run_tests_local_omits_upload_env_and_uses_obj_xpcshell(
     assert kwargs["output_timeout"] == 5
     assert "MINIDUMP_STACKWALK" not in env
     assert "MOZ_INTERNAL_UPLOAD_DIR" not in env
-    assert env["XPCSHELL_PATH"] == os.path.join("/obj", "dist", "bin", "xpcshell.exe")
+    assert env["XPCSHELL_PATH"] == str(Path("/obj", "dist", "bin", "xpcshell.exe"))
     assert env["PYTHONPATH"] == r.raptor_path + os.pathsep + "existing"
     assert not (
         tmp_path / "build" / "blobber_upload_dir" / "perfherder-data.json"
@@ -923,7 +923,7 @@ def test_run_tests_power_profile_wraps_in_powerprofilesctl(runner):
     separator = command.index("raptor-power-profile")
     assert command[separator + 1 :][:2] == [
         "/venv/bin/python",
-        os.path.join(r.raptor_path, "raptor", "raptor.py"),
+        str(Path(r.raptor_path, "raptor", "raptor.py")),
     ]
 
 

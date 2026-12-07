@@ -7,6 +7,7 @@ import subprocess
 import sys
 import threading
 import time
+from pathlib import Path
 
 import mozunit
 from buildconfig import topobjdir, topsrcdir
@@ -136,8 +137,8 @@ def test_run_record_multiple_files(tmp_path):
             "--binary=" + firefox_binary(str(tmp_path)),
             "--topsrcdir=" + topsrcdir,
             "--objdir=" + topobjdir,
-            os.path.join(here, "files", "new_record.zip"),
-            os.path.join(here, "files", "new_record2.zip"),
+            str(Path(here, "files", "new_record.zip")),
+            str(Path(here, "files", "new_record2.zip")),
         ],
         creationflags=PROCESS_CREATION_FLAGS,
         stdout=subprocess.PIPE,
@@ -174,7 +175,7 @@ def test_run_record(tmp_path):
             "--binary=" + firefox_binary(str(tmp_path)),
             "--topsrcdir=" + topsrcdir,
             "--objdir=" + topobjdir,
-            os.path.join(here, "files", "record.zip"),
+            str(Path(here, "files", "record.zip")),
         ],
         creationflags=PROCESS_CREATION_FLAGS,
         stdout=subprocess.PIPE,
@@ -199,7 +200,7 @@ def test_run_record(tmp_path):
         assert p.wait(10) == 0
         assert output_handler.port is not None
     finally:
-        record_file = os.path.join(here, "files", "record.zip")
+        record_file = Path(here, "files", "record.zip")
         if os.path.exists(record_file):
             os.remove(record_file)
 
@@ -215,7 +216,7 @@ def test_run_playback(tmp_path):
             "--binary=" + firefox_binary(str(tmp_path)),
             "--topsrcdir=" + topsrcdir,
             "--objdir=" + topobjdir,
-            os.path.join(here, "files", "mitm5-linux-firefox-amazon.zip"),
+            str(Path(here, "files", "mitm5-linux-firefox-amazon.zip")),
         ],
         creationflags=PROCESS_CREATION_FLAGS,
         stdout=subprocess.PIPE,
@@ -249,7 +250,7 @@ def test_failure():
             "mozproxy",
             "--local",
             # Exclude some options here to trigger a command-line error.
-            os.path.join(here, "files", "mitm5-linux-firefox-amazon.zip"),
+            str(Path(here, "files", "mitm5-linux-firefox-amazon.zip")),
         ],
         creationflags=PROCESS_CREATION_FLAGS,
         stdout=subprocess.PIPE,

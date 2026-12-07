@@ -3,8 +3,8 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 import json
 import os
-import pathlib
 import re
+from pathlib import Path
 from urllib.parse import (
     parse_qs,
     unquote,
@@ -25,8 +25,8 @@ from utils import (
 )
 
 here = os.path.abspath(os.path.dirname(__file__))
-raptor_toml = os.path.join(here, "raptor.toml")
-tests_dir = os.path.join(here, "tests")
+raptor_toml = Path(here, "raptor.toml")
+tests_dir = Path(here, "tests")
 LOG = RaptorLogger(component="raptor-manifest")
 
 LIVE_SITE_TIMEOUT_MULTIPLIER = 1.2
@@ -78,8 +78,8 @@ def filter_app(tests, values, strict=False):
 
 
 def get_browser_test_list(browser_app, run_local):
-    LOG.info(raptor_toml)
-    test_manifest = TestManifest([raptor_toml], strict=False)
+    LOG.info(str(raptor_toml))
+    test_manifest = TestManifest([str(raptor_toml)], strict=False)
     info = {"app": browser_app, "run_local": run_local}
     return test_manifest.active_tests(
         exists=False, disabled=False, filters=[filter_app], **info
@@ -331,12 +331,12 @@ def write_test_settings_json(args, test_details, oskey):
         else:
             test_settings["raptor-options"]["background_test"] = False
 
-    jsons_dir = os.path.join(tests_dir, "json")
+    jsons_dir = Path(tests_dir, "json")
 
     if not os.path.exists(jsons_dir):
-        os.mkdir(os.path.join(tests_dir, "json"))
+        os.mkdir(jsons_dir)
 
-    settings_file = os.path.join(jsons_dir, test_details["name"] + ".json")
+    settings_file = jsons_dir / (test_details["name"] + ".json")
     try:
         with open(settings_file, "w") as out_file:
             json.dump(test_settings, out_file, indent=4, ensure_ascii=False)
@@ -647,7 +647,7 @@ def get_raptor_test_list(args, oskey):
 
         if next_test.get("support_class", None) is not None:
             support_class = import_support_class(
-                pathlib.Path(
+                Path(
                     here,
                     "..",
                     "browsertime",

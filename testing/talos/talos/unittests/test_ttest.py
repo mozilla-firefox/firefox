@@ -6,6 +6,7 @@ import json
 import os
 import sys
 import types
+from pathlib import Path
 from unittest import mock
 
 import mozunit
@@ -59,7 +60,7 @@ def env(tmp_path):
             call=call,
             generate=generate,
             browser_config={
-                "browser_path": os.path.join(str(tmp_path), "firefox"),
+                "browser_path": str(tmp_path / "firefox"),
                 "error_filename": str(tmp_path / "errors.log"),
                 "symbols_path": "symbols",
                 "extra_args": [],
@@ -107,7 +108,7 @@ def test_run_test_runs_each_cycle_and_returns_results_with_metadata(env):
     assert env.run_browser.call_count == 2
     args, kwargs = env.run_browser.call_args
     assert args[0][-1] == env.test_config["url"]
-    assert args[1] == os.path.join(env.setup.profile_dir, "minidumps")
+    assert args[1] == str(Path(env.setup.profile_dir, "minidumps"))
     assert kwargs["timeout"] == 600
     assert kwargs["on_started"] is None
     assert env.check_for_crashes.call_count == 2
@@ -118,15 +119,15 @@ def test_pageloader_env_and_test_timeout_are_set_for_mainthread_io(env):
     env.test_config.update(url=None, mainthread=True, timeout=30)
     run(env)
     assert env.setup.env["MOZ_USE_PAGELOADER"] == "1"
-    assert env.setup.env["MOZ_MAIN_THREAD_IO_LOG"] == os.path.join(
-        env.here, "mainthread_io.log"
+    assert env.setup.env["MOZ_MAIN_THREAD_IO_LOG"] == str(
+        Path(env.here, "mainthread_io.log")
     )
     assert env.run_browser.call_args.kwargs["timeout"] == 30
 
 
 def test_mainthread_io_errors_raise_regression(env):
     env.test_config.update(mainthread=True, cycles=1)
-    rawlog = os.path.join(env.here, "mainthread_io.log")
+    rawlog = str(Path(env.here, "mainthread_io.log"))
     with open(rawlog, "w") as f:
         f.write("log")
     mtio = mock.Mock()

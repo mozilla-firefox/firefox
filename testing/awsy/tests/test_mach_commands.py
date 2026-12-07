@@ -6,6 +6,7 @@ import importlib.util
 import json
 import os
 import sys
+from pathlib import Path
 from unittest import mock
 
 import mozunit
@@ -210,7 +211,7 @@ def test_run_awsy_dmd_sets_env_and_path_and_warns_about_sandbox_on_windows(
 ):
     monkeypatch.setattr(mach_commands.mozinfo, "os", os_name)
     bin_dir = str(tmp_path / "bin")
-    binary = os.path.join(bin_dir, "firefox")
+    binary = str(Path(bin_dir, "firefox"))
 
     mach_commands.run_awsy(context, [], binary=binary, **make_kwargs(dmd=True))
 
@@ -219,7 +220,7 @@ def test_run_awsy_dmd_sets_env_and_path_and_warns_about_sandbox_on_windows(
     runtime = read_runtime_testvars(args["testvars"][-1])
     assert runtime["dmd"] is True
     if os_name == "mac":
-        assert sys.path[-1] == os.path.join(bin_dir, "../Resources/")
+        assert sys.path[-1] == str(Path(bin_dir, "../Resources"))
     else:
         assert sys.path[-1] == bin_dir
     if os_name == "win":

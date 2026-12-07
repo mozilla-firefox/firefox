@@ -5,10 +5,10 @@
 
 import contextlib
 import logging
-import os
 import posixpath
 import tempfile
 import time
+from pathlib import Path
 
 import attr
 from arsenic.services import Geckodriver, free_port, subprocess_based_service
@@ -335,7 +335,7 @@ class AndroidEnv(BaseEnv):
             logcat = self.device.get_logcat()
             if logcat:
                 # local path, not using posixpath
-                logfile = os.path.join(self.archive, "logcat.log")
+                logfile = Path(self.archive, "logcat.log")
                 logger.info(f"Writing logcat at {logfile}")
                 with open(logfile, "wb") as f:
                     for line in logcat:

@@ -10,6 +10,7 @@ import re
 import shutil
 import subprocess
 import sys
+from pathlib import Path
 
 from talos.xtalos import xtalos
 
@@ -58,7 +59,7 @@ def uploadFile(filename):
     mud = os.environ.get("MOZ_UPLOAD_DIR", None)
     if mud:
         print(f"uploading raw file {filename} via blobber")
-        mud_filename = os.path.join(mud, filename)
+        mud_filename = Path(mud, filename)
         shutil.copyfile(filename, f"{mud_filename}.log")
 
 
@@ -441,12 +442,12 @@ def etlparser(
     allowlist_path = None
     wl_temp = {}
     dirname = os.path.dirname(__file__)
-    if os.path.exists(os.path.join(dirname, "xperf_allowlist.json")):
-        allowlist_path = os.path.join(dirname, "xperf_allowlist.json")
-    elif os.path.exists(os.path.join(dirname, "xtalos")) and os.path.exists(
-        os.path.join(dirname, "xtalos", "xperf_allowlist.json")
+    if os.path.exists(Path(dirname, "xperf_allowlist.json")):
+        allowlist_path = Path(dirname, "xperf_allowlist.json")
+    elif os.path.exists(Path(dirname, "xtalos")) and os.path.exists(
+        Path(dirname, "xtalos", "xperf_allowlist.json")
     ):
-        allowlist_path = os.path.join(dirname, "xtalos", "xperf_allowlist.json")
+        allowlist_path = Path(dirname, "xtalos", "xperf_allowlist.json")
 
     wl_temp = {}
     if allowlist_path:

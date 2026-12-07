@@ -527,9 +527,9 @@ def test_xperf_file_etl_with_csvout_and_keepcsv(tmp_path):
 
 
 def test_xperf_file_merges_user_and_kernel(tmp_path, capsys):
-    user = os.path.join(str(tmp_path), "u.etl")
-    kernel = os.path.join(str(tmp_path), "k.etl")
-    merged = os.path.join(str(tmp_path), "merged.etl")
+    user = str(tmp_path / "u.etl")
+    kernel = str(tmp_path / "k.etl")
+    merged = str(tmp_path / "merged.etl")
     with mock.patch.object(xperf_analyzer.subprocess, "call") as call:
         xperf = XPerfFile(
             xperf_path="xperf.exe",
@@ -545,7 +545,7 @@ def test_xperf_file_merges_user_and_kernel(tmp_path, capsys):
             "-i",
             merged,
             "-o",
-            os.path.join(str(tmp_path), "merged.csv"),
+            str(tmp_path / "merged.csv"),
         ]),
     ]
     assert xperf.etlfile == merged
@@ -560,7 +560,7 @@ def test_get_xperf_path_from_path(tmp_path):
     xperf = make_file(tmp_path)
     with mock.patch.dict(os.environ, {"PATH": os.pathsep.join([dir_a, dir_b])}):
         with mock.patch.object(
-            xperf_analyzer.os, "access", side_effect=lambda p, mode: p == expected
+            xperf_analyzer.os, "access", side_effect=lambda p, mode: str(p) == expected
         ):
             assert xperf.get_xperf_path() == os.path.abspath(expected)
             assert xperf.get_xperf_path() == os.path.abspath(expected)

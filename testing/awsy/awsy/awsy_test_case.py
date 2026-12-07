@@ -11,6 +11,7 @@ import shutil
 import sys
 import tempfile
 import time
+from pathlib import Path
 
 import mozlog.structured
 from marionette_driver import Wait
@@ -76,7 +77,7 @@ class AwsyTestCase(MarionetteTestCase):
             "perfherder-data.json",
             "dmd-*.json.gz",
         ):
-            for f in glob.glob(os.path.join(self._resultsDir, patt)):
+            for f in glob.glob(str(Path(self._resultsDir, patt))):
                 os.unlink(f)
 
         # Optional testvars.
@@ -108,7 +109,7 @@ class AwsyTestCase(MarionetteTestCase):
             )
             self.logger.info(f"PERFHERDER_DATA: {json.dumps(perf_blob)}")
 
-            perf_file = os.path.join(self._resultsDir, "perfherder-data.json")
+            perf_file = Path(self._resultsDir, "perfherder-data.json")
             with open(perf_file, "w") as fp:
                 json.dump(perf_blob, fp, indent=2)
             self.logger.info(f"Perfherder data written to {perf_file}")
@@ -122,8 +123,8 @@ class AwsyTestCase(MarionetteTestCase):
 
             # copy it to moz upload dir if set
             if "MOZ_UPLOAD_DIR" in os.environ:
-                for file in os.listdir(self._resultsDir):
-                    file = os.path.join(self._resultsDir, file)
+                for name in os.listdir(self._resultsDir):
+                    file = str(Path(self._resultsDir, name))
                     if os.path.isfile(file):
                         shutil.copy2(file, os.environ["MOZ_UPLOAD_DIR"])
 
@@ -136,8 +137,8 @@ class AwsyTestCase(MarionetteTestCase):
         # Move DMD files from temp dir to resultsDir.
         tmpdir = tempfile.gettempdir()
         tmp_files = os.listdir(tmpdir)
-        for f in fnmatch.filter(tmp_files, "dmd-*.json.gz"):
-            f = os.path.join(tmpdir, f)
+        for name in fnmatch.filter(tmp_files, "dmd-*.json.gz"):
+            f = str(Path(tmpdir, name))
             # We don't fix stacks on Windows, even though we could, due to the
             # tale of woe in bug 1626272.
             if not sys.platform.startswith("win"):
@@ -179,7 +180,7 @@ class AwsyTestCase(MarionetteTestCase):
         self.logger.info(f"starting checkpoint {checkpointName}...")
 
         checkpoint_file = f"memory-report-{checkpointName}-{iteration}.json.gz"
-        checkpoint_path = os.path.join(self._resultsDir, checkpoint_file)
+        checkpoint_path = str(Path(self._resultsDir, checkpoint_file))
         # On Windows, replace / with the Windows directory
         # separator \ and escape it to prevent it from being
         # interpreted as an escape character.
@@ -272,7 +273,7 @@ class AwsyTestCase(MarionetteTestCase):
                 # The memory reports never finished.
                 self.logger.error("Incomplete memory reports leftover.")
                 for f in incomplete:
-                    os.remove(os.path.join(tmpdir, f))
+                    os.remove(Path(tmpdir, f))
 
         except JavascriptException as e:
             self.logger.error(f"DMD JavaScript error: {e}")

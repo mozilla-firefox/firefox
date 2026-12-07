@@ -11,6 +11,7 @@ import signal
 import socket
 import sys
 import time
+from pathlib import Path
 from subprocess import PIPE, Popen
 from urllib.request import urlretrieve
 
@@ -33,28 +34,32 @@ LOG = get_proxy_logger(component="mozproxy")
 
 # running locally via mach
 TOOLTOOL_PATHS = [
-    os.path.join(mozharness_dir, "external_tools", "tooltool.py"),
-    os.path.join(
-        mozbase_dir,
-        "..",
-        "..",
-        "python",
-        "mozbuild",
-        "mozbuild",
-        "action",
-        "tooltool.py",
+    str(Path(mozharness_dir, "external_tools", "tooltool.py")),
+    str(
+        Path(
+            mozbase_dir,
+            "..",
+            "..",
+            "python",
+            "mozbuild",
+            "mozbuild",
+            "action",
+            "tooltool.py",
+        )
     ),
 ]
 
 if "MOZ_UPLOAD_DIR" in os.environ:
     TOOLTOOL_PATHS.append(
-        os.path.join(
-            os.environ["MOZ_UPLOAD_DIR"],
-            "..",
-            "..",
-            "mozharness",
-            "external_tools",
-            "tooltool.py",
+        str(
+            Path(
+                os.environ["MOZ_UPLOAD_DIR"],
+                "..",
+                "..",
+                "mozharness",
+                "external_tools",
+                "tooltool.py",
+            )
         )
     )
 

@@ -43,8 +43,8 @@ def test_defaults_use_standard_interval_entries_features_and_threads(env):
         "gecko_profile_features": "js,stackwalk,screenshots,memory",
         "gecko_profile_threads": "GeckoMain,Compositor,Renderer",
     }
-    assert profile.profile_arcname == os.path.join(
-        str(env.upload_dir), "profile_tsvg.zip"
+    assert profile.profile_arcname == str(
+        pathlib.Path(env.upload_dir, "profile_tsvg.zip")
     )
     assert profile.option("interval") == 1
 

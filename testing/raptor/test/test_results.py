@@ -6,6 +6,7 @@ import json
 import os
 import sys
 import tarfile
+from pathlib import Path
 from unittest import mock
 
 import mozunit
@@ -113,7 +114,7 @@ def mock_bt_output(monkeypatch):
 def write_bt_json(handler, test, data):
     test_dir = handler.result_dir_for_test(test)
     os.makedirs(test_dir, exist_ok=True)
-    path = os.path.join(test_dir, "browsertime.json")
+    path = str(Path(test_dir, "browsertime.json"))
     with open(path, "w") as f:
         json.dump(data, f)
     return path
@@ -445,7 +446,7 @@ def test_build_tags(bt_handler):
 def test_extract_vmetrics(bt_handler):
     """Check that visual metrics jobs point at a posix path under browsertime-results."""
     handler = bt_handler()
-    bt_json = os.path.join("root", "browsertime-results", "amazon", "browsertime.json")
+    bt_json = str(Path("root", "browsertime-results", "amazon", "browsertime.json"))
     assert handler._extract_vmetrics(
         "amazon",
         bt_json,
@@ -579,12 +580,12 @@ def test_label_video_folder(tmp_path, bt_handler, rel, expected):
     video = tmp_path.joinpath(*parts)
     video.parent.mkdir(parents=True)
     video.write_text("v")
-    result_data = {"files": {"video": [os.path.join(*parts)]}}
+    result_data = {"files": {"video": [str(Path(*parts))]}}
 
     handler._label_video_folder(result_data, str(tmp_path))
 
     new_parts = expected.split("/") + ["video", "1.mp4"]
-    assert result_data["files"]["video"] == [os.path.join(*new_parts)]
+    assert result_data["files"]["video"] == [str(Path(*new_parts))]
     assert tmp_path.joinpath(*new_parts).read_text() == "v"
     assert not video.exists()
 
@@ -592,11 +593,11 @@ def test_label_video_folder(tmp_path, bt_handler, rel, expected):
 def test_label_video_folder_missing_source(tmp_path, bt_handler):
     """Check that file paths are relabelled even when the source folder is missing."""
     handler = bt_handler()
-    result_data = {"files": {"video": [os.path.join("p", "data", "1.mp4")]}}
+    result_data = {"files": {"video": [str(Path("p", "data", "1.mp4"))]}}
     base = tmp_path / "base"
     base.mkdir()
     handler._label_video_folder(result_data, str(base), kind="cold")
-    assert result_data["files"]["video"] == [os.path.join("p", "cold", "data", "1.mp4")]
+    assert result_data["files"]["video"] == [str(Path("p", "cold", "data", "1.mp4"))]
     assert list(base.iterdir()) == []
 
 
@@ -852,7 +853,7 @@ def test_summarize_and_output_pageload(bt_handler, mock_bt_output, monkeypatch):
     output.set_browser_meta.assert_called_once_with("firefox", "120.0")
     validate.assert_called_once_with(output, 1)
 
-    with open(os.path.join(handler.result_dir(), "jobs.json")) as f:
+    with open(Path(handler.result_dir(), "jobs.json")) as f:
         jobs = json.load(f)
     assert jobs == {
         "jobs": [
@@ -981,7 +982,7 @@ def _chimera_results():
             "browserScripts": [{"timings": {}}],
             "extras": [{"t": {"fcp": 1}}],
             "android": {},
-            "files": {"video": [os.path.join("pages", "data", "video", "1.mp4")]},
+            "files": {"video": [str(Path("pages", "data", "video", "1.mp4"))]},
         },
         {
             "info": {
@@ -991,7 +992,7 @@ def _chimera_results():
             "browserScripts": [{"timings": {}}],
             "extras": [{"t": {"fcp": 2}}],
             "android": {},
-            "files": {"video": [os.path.join("pages", "data", "video", "2.mp4")]},
+            "files": {"video": [str(Path("pages", "data", "video", "2.mp4"))]},
         },
     ]
 
@@ -1019,15 +1020,15 @@ def test_summarize_and_output_chimera(bt_handler, mock_bt_output, monkeypatch):
         is True
     )
 
-    with open(os.path.join(test_dir, "cold-browsertime.json")) as f:
+    with open(Path(test_dir, "cold-browsertime.json")) as f:
         cold = json.load(f)
-    with open(os.path.join(test_dir, "warm-browsertime.json")) as f:
+    with open(Path(test_dir, "warm-browsertime.json")) as f:
         warm = json.load(f)
     assert cold[0]["files"]["video"] == [
-        os.path.join("pages", "cold", "data", "video", "1.mp4")
+        str(Path("pages", "cold", "data", "video", "1.mp4"))
     ]
     assert warm[0]["files"]["video"] == [
-        os.path.join("pages", "warm", "data", "video", "2.mp4")
+        str(Path("pages", "warm", "data", "video", "2.mp4"))
     ]
     with open(path) as f:
         rewritten = json.load(f)
@@ -1038,7 +1039,7 @@ def test_summarize_and_output_chimera(bt_handler, mock_bt_output, monkeypatch):
         ["fission", "webrender", "warm"],
     ]
 
-    with open(os.path.join(handler.result_dir(), "jobs.json")) as f:
+    with open(Path(handler.result_dir(), "jobs.json")) as f:
         jobs = json.load(f)["jobs"]
     assert [(j["browsertime_json_path"], j["extra_options"]) for j in jobs] == [
         (

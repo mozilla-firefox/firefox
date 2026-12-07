@@ -7,6 +7,7 @@ import contextlib
 import json
 import os
 import tarfile
+from pathlib import Path
 
 import mozunit
 import pytest
@@ -95,9 +96,9 @@ def profiles(monkeypatch):
     def fresh_profile(profile, customization_data):
         calls.append(("fresh_profile", customization_data["name"]))
         os.makedirs(profile)
-        with open(os.path.join(profile, "prefs.js"), "w") as f:
+        with open(Path(profile, "prefs.js"), "w") as f:
             f.write("")
-        os.makedirs(os.path.join(profile, "cache2"))
+        os.makedirs(Path(profile, "cache2"))
         return profile
 
     monkeypatch.setattr(creator, "get_profile", get_profile)
@@ -298,7 +299,7 @@ def test_build_profile_reuses_existing_profile(
 ):
     def get_profile(profile, platform, scenario, custom_name):
         os.makedirs(profile)
-        with open(os.path.join(profile, METADATA_NAME), "w") as f:
+        with open(Path(profile, METADATA_NAME), "w") as f:
             f.write(json.dumps({"created": "2026-01-01 00:00:00.000000"}))
 
     monkeypatch.setattr(creator, "get_profile", get_profile)

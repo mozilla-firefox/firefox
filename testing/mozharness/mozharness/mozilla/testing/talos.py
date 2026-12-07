@@ -15,6 +15,7 @@ import re
 import shutil
 import subprocess
 import sys
+from pathlib import Path
 
 from mozsystemmonitor.resourcemonitor import SystemResourceMonitor
 
@@ -366,12 +367,10 @@ class Talos(TestingMixin, MercurialScript, TooltoolMixin, CodeCoverageMixin):
         if self.abs_dirs:
             return self.abs_dirs
         abs_dirs = super().query_abs_dirs()
-        abs_dirs["abs_blob_upload_dir"] = os.path.join(
-            abs_dirs["abs_work_dir"], "blobber_upload_dir"
+        abs_dirs["abs_blob_upload_dir"] = str(
+            Path(abs_dirs["abs_work_dir"], "blobber_upload_dir")
         )
-        abs_dirs["abs_test_install_dir"] = os.path.join(
-            abs_dirs["abs_work_dir"], "tests"
-        )
+        abs_dirs["abs_test_install_dir"] = str(Path(abs_dirs["abs_work_dir"], "tests"))
         self.abs_dirs = abs_dirs
         return self.abs_dirs
 
@@ -380,7 +379,7 @@ class Talos(TestingMixin, MercurialScript, TooltoolMixin, CodeCoverageMixin):
         if self.talos_json_config:
             return self.talos_json_config
         if not self.talos_json:
-            self.talos_json = os.path.join(self.talos_path, "talos.json")
+            self.talos_json = str(Path(self.talos_path, "talos.json"))
         self.talos_json_config = parse_config_file(self.talos_json)
         self.info(pprint.pformat(self.talos_json_config))
         return self.talos_json_config
@@ -422,7 +421,7 @@ class Talos(TestingMixin, MercurialScript, TooltoolMixin, CodeCoverageMixin):
         directory_pieces = self.split_path(directory)
         while directory_pieces and directory_pieces[0] != "fis":
             directory_pieces = directory_pieces[1:]
-        path = os.path.join(directory, filename)
+        path = Path(directory, filename)
 
         # XXX: ugh, is there a better way to account for multiple encodings than just
         # trying each of them?
@@ -600,8 +599,8 @@ class Talos(TestingMixin, MercurialScript, TooltoolMixin, CodeCoverageMixin):
 
     def populate_webroot(self):
         """Populate the production test machines' webroots"""
-        self.talos_path = os.path.join(
-            self.query_abs_dirs()["abs_test_install_dir"], "talos"
+        self.talos_path = str(
+            Path(self.query_abs_dirs()["abs_test_install_dir"], "talos")
         )
 
         # need to determine if talos pageset is required to be downloaded
@@ -629,16 +628,14 @@ class Talos(TestingMixin, MercurialScript, TooltoolMixin, CodeCoverageMixin):
             self.suite = self.config["suite"]
 
         tooltool_artifacts = []
-        src_talos_pageset_dest = os.path.join(self.talos_path, "talos", "tests")
+        src_talos_pageset_dest = str(Path(self.talos_path, "talos", "tests"))
         # unfortunately this path has to be short and can't be descriptive, because
         # on Windows we tend to already push the boundaries of the max path length
         # constraint. This will contain the tp5 pageset, but adjusted to have
         # absolute URLs on iframes for the purposes of better modeling things for
         # fission.
-        src_talos_pageset_multidomain_dest = os.path.join(
-            self.talos_path, "talos", "fis"
-        )
-        webextension_dest = os.path.join(self.talos_path, "talos", "webextensions")
+        src_talos_pageset_multidomain_dest = str(Path(self.talos_path, "talos", "fis"))
+        webextension_dest = str(Path(self.talos_path, "talos", "webextensions"))
 
         if self.query_pagesets_name():
             # DAMP only loads pages from the fis/ copy.
@@ -675,16 +672,16 @@ class Talos(TestingMixin, MercurialScript, TooltoolMixin, CodeCoverageMixin):
             if "--no-download" not in self.config.get("talos_extra_options", []):
                 self.info(f"Downloading {artifact} with tooltool...")
 
-                archive = os.path.join(artifact["dest"], artifact["name"])
-                output_dir_path = re.sub(r"\.zip$", "", archive)
+                archive = Path(artifact["dest"], artifact["name"])
+                output_dir_path = re.sub(r"\.zip$", "", str(archive))
                 if not os.path.exists(archive):
-                    manifest_file = os.path.join(self.talos_path, artifact["manifest"])
+                    manifest_file = str(Path(self.talos_path, artifact["manifest"]))
                     self.tooltool_fetch(
                         manifest_file,
                         output_dir=artifact["dest"],
                         cache=self.config.get("tooltool_cache"),
                     )
-                    self.unzip(archive, artifact["dest"])
+                    self.unzip(str(archive), artifact["dest"])
 
                     if "postprocess" in artifact:
                         for subdir, dirs, files in os.walk(output_dir_path):
@@ -707,10 +704,8 @@ class Talos(TestingMixin, MercurialScript, TooltoolMixin, CodeCoverageMixin):
     def get_webkit_source(self):
         # in production the build system auto copies webkit source into place;
         # but when run locally we need to do this manually, so that talos can find it
-        src = os.path.join(self.repo_path, "third_party", "webkit", "PerformanceTests")
-        dest = os.path.join(
-            self.talos_path, "talos", "tests", "webkit", "PerformanceTests"
-        )
+        src = Path(self.repo_path, "third_party", "webkit", "PerformanceTests")
+        dest = Path(self.talos_path, "talos", "tests", "webkit", "PerformanceTests")
 
         if os.path.exists(dest):
             shutil.rmtree(dest)
@@ -738,9 +733,7 @@ class Talos(TestingMixin, MercurialScript, TooltoolMixin, CodeCoverageMixin):
     def query_python_constraints(self):
         return [
             os.path.abspath(
-                os.path.join(
-                    self.talos_path, "..", "config", "requirements-mozbase.txt"
-                )
+                Path(self.talos_path, "..", "config", "requirements-mozbase.txt")
             )
         ]
 
@@ -760,13 +753,15 @@ class Talos(TestingMixin, MercurialScript, TooltoolMixin, CodeCoverageMixin):
             self.info("Virtualenv already exists, skipping creation")
 
             if "win" in self.platform_name():
-                _path = os.path.join(_virtualenv_path, "Lib", "site-packages")
+                _path = str(Path(_virtualenv_path, "Lib", "site-packages"))
             else:
-                _path = os.path.join(
-                    _virtualenv_path,
-                    "lib",
-                    os.path.basename(_python_interp),
-                    "site-packages",
+                _path = str(
+                    Path(
+                        _virtualenv_path,
+                        "lib",
+                        os.path.basename(_python_interp),
+                        "site-packages",
+                    )
                 )
 
             sys.path.append(_path)
@@ -776,21 +771,23 @@ class Talos(TestingMixin, MercurialScript, TooltoolMixin, CodeCoverageMixin):
         # install mozbase first, so we use in-tree versions
         # Additionally, decide where to pull talos requirements from.
         if not self.run_local:
-            mozbase_requirements = os.path.join(
-                self.query_abs_dirs()["abs_test_install_dir"],
-                "config",
-                "mozbase_requirements.txt",
+            mozbase_requirements = str(
+                Path(
+                    self.query_abs_dirs()["abs_test_install_dir"],
+                    "config",
+                    "mozbase_requirements.txt",
+                )
             )
-            talos_requirements = os.path.join(self.talos_path, "requirements.txt")
+            talos_requirements = str(Path(self.talos_path, "requirements.txt"))
         else:
-            mozbase_requirements = os.path.join(
-                os.path.dirname(self.talos_path),
-                "config",
-                "mozbase_source_requirements.txt",
+            mozbase_requirements = str(
+                Path(
+                    os.path.dirname(self.talos_path),
+                    "config",
+                    "mozbase_source_requirements.txt",
+                )
             )
-            talos_requirements = os.path.join(
-                self.talos_path, "source_requirements.txt"
-            )
+            talos_requirements = str(Path(self.talos_path, "source_requirements.txt"))
         self.register_virtualenv_module(
             requirements=[mozbase_requirements],
             editable=True,
@@ -823,7 +820,7 @@ class Talos(TestingMixin, MercurialScript, TooltoolMixin, CodeCoverageMixin):
             parser.update_worst_log_and_tbpl_levels(WARNING, TBPL_WARNING)
 
     def _artifact_perf_data(self, parser, dest):
-        src = os.path.join(self.query_abs_dirs()["abs_work_dir"], "local.json")
+        src = Path(self.query_abs_dirs()["abs_work_dir"], "local.json")
         try:
             shutil.copyfile(src, dest)
         except Exception:
@@ -867,7 +864,7 @@ class Talos(TestingMixin, MercurialScript, TooltoolMixin, CodeCoverageMixin):
         # sets a timeout for how long talos should run without output
         output_timeout = self.config.get("talos_output_timeout", 3600)
         # run talos tests
-        run_tests = os.path.join(self.talos_path, "talos", "run_tests.py")
+        run_tests = str(Path(self.talos_path, "talos", "run_tests.py"))
 
         # Dynamically set the log level based on the talos config for consistency
         # throughout the test
@@ -875,10 +872,8 @@ class Talos(TestingMixin, MercurialScript, TooltoolMixin, CodeCoverageMixin):
 
         if not self.run_local and "suite" in self.config:
             fname_pattern = f"{self.config['suite']}_%s.log"
-            mozlog_opts.append(
-                "--log-errorsummary="
-                + os.path.join(env["MOZ_UPLOAD_DIR"], fname_pattern % "errorsummary")
-            )
+            errorsummary = Path(env["MOZ_UPLOAD_DIR"], fname_pattern % "errorsummary")
+            mozlog_opts.append(f"--log-errorsummary={errorsummary}")
 
         def launch_in_debug_mode(cmdline):
             cmdline = set(cmdline)
@@ -922,7 +917,7 @@ class Talos(TestingMixin, MercurialScript, TooltoolMixin, CodeCoverageMixin):
                 self._validate_treeherder_data(parser)
                 if not self.run_local:
                     # copy results to upload dir so they are included as an artifact
-                    dest = os.path.join(env["MOZ_UPLOAD_DIR"], "perfherder-data.json")
+                    dest = str(Path(env["MOZ_UPLOAD_DIR"], "perfherder-data.json"))
                     self._artifact_perf_data(parser, dest)
 
         self.record_status(parser.worst_tbpl_status, level=parser.worst_log_level)

@@ -15,6 +15,7 @@ import os
 import subprocess
 import sys
 import urllib.request
+from pathlib import Path
 
 try:
     from subprocess import check_call as call
@@ -29,16 +30,16 @@ VIRTUALENV = "https://raw.github.com/pypa/virtualenv/1.10/virtualenv.py"
 def which(binary, path=os.environ["PATH"]):
     dirs = path.split(os.pathsep)
     for dir in dirs:
-        if os.path.isfile(os.path.join(dir, path)):
-            return os.path.join(dir, path)
-        if os.path.isfile(os.path.join(dir, path + ".exe")):
-            return os.path.join(dir, path + ".exe")
+        if os.path.isfile(Path(dir, path)):
+            return str(Path(dir, path))
+        if os.path.isfile(Path(dir, path + ".exe")):
+            return str(Path(dir, path + ".exe"))
 
 
 def main(args=sys.argv[1:]):
     # sanity check
     # ensure setup.py exists
-    setup_py = os.path.join(here, "setup.py")
+    setup_py = Path(here, "setup.py")
     assert os.path.exists(setup_py), "setup.py not found"
 
     # create a virtualenv
@@ -55,13 +56,13 @@ def main(args=sys.argv[1:]):
 
     # find the virtualenv's python
     for i in ("bin", "Scripts"):
-        bindir = os.path.join(here, i)
+        bindir = Path(here, i)
         if os.path.exists(bindir):
             break
     else:
         raise AssertionError("virtualenv binary directory not found")
     for i in ("python", "python.exe"):
-        virtualenv_python = os.path.join(bindir, i)
+        virtualenv_python = Path(bindir, i)
         if os.path.exists(virtualenv_python):
             break
     else:

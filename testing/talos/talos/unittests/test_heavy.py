@@ -143,14 +143,15 @@ def test_download_profile_default_dir_xdg(tmp_path, download, monkeypatch):
     monkeypatch.delenv("MOZ_LEGACY_HOME", raising=False)
     with mock.patch.object(heavy, "xdg_config_home", return_value=str(tmp_path)):
         target = heavy.download_profile("simple")
-    assert target == os.path.join(str(tmp_path), "mozilla", "profiles", "simple")
+    assert target == str(tmp_path / "mozilla" / "profiles" / "simple")
 
 
 def test_download_profile_default_dir_legacy(tmp_path, download, monkeypatch):
     monkeypatch.setenv("MOZ_LEGACY_HOME", "1")
-    with mock.patch.object(heavy.os.path, "expanduser", return_value=str(tmp_path)):
-        target = heavy.download_profile("simple")
-    assert target == os.path.join(str(tmp_path), ".mozilla", "profiles", "simple")
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("USERPROFILE", str(tmp_path))
+    target = heavy.download_profile("simple")
+    assert target == str(tmp_path / ".mozilla" / "profiles" / "simple")
 
 
 if __name__ == "__main__":

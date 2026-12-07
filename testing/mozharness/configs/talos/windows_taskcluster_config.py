@@ -5,9 +5,10 @@
 import os
 import socket
 import sys
+from pathlib import Path
 
 PYTHON = sys.executable
-VENV_PATH = os.path.join(os.getcwd(), "venv")
+VENV_PATH = str(Path(os.getcwd(), "venv"))
 
 config = {
     "log_name": "talos",
@@ -15,7 +16,7 @@ config = {
     "virtualenv_path": VENV_PATH,
     "exes": {
         "python": PYTHON,
-        "hg": os.path.join(os.environ["PROGRAMFILES"], "Mercurial", "hg"),
+        "hg": str(Path(os.environ["PROGRAMFILES"], "Mercurial", "hg")),
     },
     "title": socket.gethostname().split(".")[0],
     "default_actions": [

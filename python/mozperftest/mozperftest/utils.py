@@ -807,9 +807,9 @@ def get_adb_path():
     """
     sdk_root = _android_sdk_root()
     if sdk_root:
-        adb_path = os.path.join(sdk_root, "platform-tools", "adb")
+        adb_path = Path(sdk_root, "platform-tools", "adb")
         if os.path.exists(adb_path):
-            return adb_path
+            return str(adb_path)
     return "adb"
 
 
@@ -821,7 +821,7 @@ def ensure_adb_on_path():
     """
     sdk_root = _android_sdk_root()
     if sdk_root:
-        _prepend_to_path(os.path.join(sdk_root, "platform-tools"))
+        _prepend_to_path(str(Path(sdk_root, "platform-tools")))
 
 
 def ensure_profgen_on_path():
@@ -834,7 +834,7 @@ def ensure_profgen_on_path():
     sdk_root = _android_sdk_root()
     if not sdk_root:
         return
-    for bin_dir in glob.glob(os.path.join(sdk_root, "cmdline-tools", "*", "bin")):
+    for bin_dir in glob.glob(str(Path(sdk_root, "cmdline-tools", "*", "bin"))):
         _prepend_to_path(bin_dir)
 
 
@@ -850,12 +850,12 @@ def ensure_java_on_path():
     if not fetches_dir:
         return
     candidates = glob.glob(
-        os.path.join(fetches_dir, "jdk", "*", "Contents", "Home")
-    ) + glob.glob(os.path.join(fetches_dir, "jdk", "*"))
+        str(Path(fetches_dir, "jdk", "*", "Contents", "Home"))
+    ) + glob.glob(str(Path(fetches_dir, "jdk", "*")))
     for java_home in candidates:
-        if os.path.isfile(os.path.join(java_home, "bin", "java")):
+        if os.path.isfile(Path(java_home, "bin", "java")):
             os.environ["JAVA_HOME"] = java_home
-            _prepend_to_path(os.path.join(java_home, "bin"))
+            _prepend_to_path(str(Path(java_home, "bin")))
             return
 
 

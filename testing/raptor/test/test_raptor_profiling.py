@@ -16,7 +16,7 @@ import mozunit
 import pytest
 
 here = os.path.abspath(os.path.dirname(__file__))
-raptor_dir = os.path.join(os.path.dirname(here), "raptor")
+raptor_dir = str(Path(os.path.dirname(here), "raptor"))
 sys.path.insert(0, raptor_dir)
 
 import raptor_profiling
@@ -76,22 +76,22 @@ def bt_config(result_dir, **kwargs):
         (
             {"name": "amazon"},
             "cold",
-            os.path.join("amazon-pageload-cold", "browser-cycle-1.json.gz"),
+            str(Path("amazon-pageload-cold", "browser-cycle-1.json.gz")),
         ),
         (
             {"name": "amazon", "type": "pageload"},
             "warm",
-            os.path.join("amazon-pageload-warm", "page-cycle-1.json.gz"),
+            str(Path("amazon-pageload-warm", "page-cycle-1.json.gz")),
         ),
         (
             {"name": "sp3", "type": "benchmark"},
             "benchmark",
-            os.path.join("sp3-benchmark", "iteration-1.json.gz"),
+            str(Path("sp3-benchmark", "iteration-1.json.gz")),
         ),
         (
             {"name": "sc", "type": "scenario"},
             "cold",
-            os.path.join("sc-scenario", "iteration-1.json.gz"),
+            str(Path("sc-scenario", "iteration-1.json.gz")),
         ),
     ],
 )
@@ -105,7 +105,7 @@ def test_profile_archive_path_suffix_replaces_extension():
     """Check that a suffix replaces the collected profile's extension."""
     profile_info = {"path": "/a/b/geckoProfile-3.json.gz", "type": "warm"}
     assert _profile_archive_path({"name": "t"}, profile_info, ".json") == (
-        os.path.join("t-pageload-warm", "page-cycle-3.json")
+        str(Path("t-pageload-warm", "page-cycle-3.json"))
     )
 
 
@@ -116,27 +116,27 @@ def test_profile_archive_paths_without_collisions():
         {"path": "/r/a/data/geckoProfile-2.json.gz", "type": "warm"},
     ]
     assert _profile_archive_paths({"name": "t"}, profiles, [".json", None]) == [
-        os.path.join("t-pageload-warm", "page-cycle-1.json"),
-        os.path.join("t-pageload-warm", "page-cycle-2.json.gz"),
+        str(Path("t-pageload-warm", "page-cycle-1.json")),
+        str(Path("t-pageload-warm", "page-cycle-2.json.gz")),
     ]
 
 
 def test_profile_archive_paths_collisions_use_alias_and_dedup():
     """Check that colliding archive paths get an alias folder, numbered when repeated."""
     profiles = [
-        {"path": os.path.join("r", "siteA", "data", "geckoProfile-1.json.gz")},
-        {"path": os.path.join("r", "siteB", "data", "geckoProfile-1.json.gz")},
-        {"path": os.path.join("s", "siteA", "data", "geckoProfile-1.json.gz")},
-        {"path": os.path.join("t", "siteA", "data", "geckoProfile-1.json.gz")},
+        {"path": str(Path("r", "siteA", "data", "geckoProfile-1.json.gz"))},
+        {"path": str(Path("r", "siteB", "data", "geckoProfile-1.json.gz"))},
+        {"path": str(Path("s", "siteA", "data", "geckoProfile-1.json.gz"))},
+        {"path": str(Path("t", "siteA", "data", "geckoProfile-1.json.gz"))},
     ]
     for p in profiles:
         p["type"] = "benchmark"
     folder = "t-benchmark"
     assert _profile_archive_paths({"name": "t", "type": "benchmark"}, profiles) == [
-        os.path.join(folder, "siteA", "iteration-1.json.gz"),
-        os.path.join(folder, "siteB", "iteration-1.json.gz"),
-        os.path.join(folder, "siteA-2", "iteration-1.json.gz"),
-        os.path.join(folder, "siteA-3", "iteration-1.json.gz"),
+        str(Path(folder, "siteA", "iteration-1.json.gz")),
+        str(Path(folder, "siteB", "iteration-1.json.gz")),
+        str(Path(folder, "siteA-2", "iteration-1.json.gz")),
+        str(Path(folder, "siteA-3", "iteration-1.json.gz")),
     ]
 
 
@@ -165,15 +165,17 @@ def test_init_creates_temp_dir_and_clean_removes_it(make_profiler):
 
 def test_collect_profiles_from_tarball(tmp_path, make_profiler):
     """Check that profiles listed in the fixture's browsertime.json are collected."""
-    with tarfile.open(os.path.join(here, "geckoProfileTest.tar")) as f:
+    with tarfile.open(str(Path(here, "geckoProfileTest.tar"))) as f:
         f.extractall(path=tmp_path)
     result_dir = tmp_path / "amazon"
     profiler = make_profiler(bt_config(result_dir), {"name": "amazon"})
     assert profiler.collect_profiles() == [
         {
-            "path": os.path.join(
-                str(result_dir),
-                "pages/www_amazon_com/s/query-2f96b7ee/data/geckoProfile-1.json.gz",
+            "path": str(
+                Path(
+                    str(result_dir),
+                    "pages/www_amazon_com/s/query-2f96b7ee/data/geckoProfile-1.json.gz",
+                )
             ),
             "type": "warm",
         }
@@ -197,7 +199,7 @@ def test_collect_profiles_test_type(
     write_browsertime_json(tmp_path / "browsertime.json", ["p-1.json.gz"])
     profiler = make_profiler(bt_config(tmp_path, **raptor_extra), test_config)
     assert profiler.collect_profiles() == [
-        {"path": os.path.join(str(tmp_path), "p-1.json.gz"), "type": expected_type}
+        {"path": str(Path(str(tmp_path), "p-1.json.gz")), "type": expected_type}
     ]
 
 
@@ -212,7 +214,7 @@ def test_collect_profiles_extra_profiler_run_uses_profiling_dir(
     profiler = make_profiler(bt_config(tmp_path), extra_profiler_run=True)
     assert profiler.collect_profiles() == [
         {
-            "path": os.path.join(str(tmp_path), "profiling", "extra.json.gz"),
+            "path": str(Path(str(tmp_path), "profiling", "extra.json.gz")),
             "type": "warm",
         }
     ]
@@ -250,9 +252,9 @@ def test_collect_profiles_chimera(tmp_path, make_profiler):
     profiler = make_profiler(bt_config(tmp_path, chimera=True))
     root = str(tmp_path)
     assert profiler.collect_profiles() == [
-        {"path": os.path.join(root, "c-1.json.gz"), "type": "cold"},
-        {"path": os.path.join(root, "w-1.json.gz"), "type": "warm"},
-        {"path": os.path.join(root, "w-2.json.gz"), "type": "warm"},
+        {"path": str(Path(root, "c-1.json.gz")), "type": "cold"},
+        {"path": str(Path(root, "w-1.json.gz")), "type": "warm"},
+        {"path": str(Path(root, "w-2.json.gz")), "type": "warm"},
     ]
 
 
@@ -297,7 +299,7 @@ def test_collect_profiles_webext_temp_dir(make_profiler):
     Path(profiler.temp_profile_dir, "profile-1.json").touch()
     assert profiler.collect_profiles() == [
         {
-            "path": os.path.join(profiler.temp_profile_dir, "profile-1.json"),
+            "path": str(Path(profiler.temp_profile_dir, "profile-1.json")),
             "type": "benchmark",
         }
     ]

@@ -5,6 +5,7 @@ import json
 import os
 import shutil
 from datetime import datetime
+from pathlib import Path
 from shutil import copyfile
 from zipfile import ZipFile
 
@@ -29,7 +30,7 @@ class RecordingFile:
 
         # create a temp dir
         self._mozproxy_dir = os.environ["MOZPROXY_DIR"]
-        self._tempdir = os.path.join(self._mozproxy_dir, self._base_name)
+        self._tempdir = Path(self._mozproxy_dir, self._base_name)
 
         if os.path.exists(self._tempdir):
             LOG.info(
@@ -93,7 +94,7 @@ class RecordingFile:
                 )
 
     def _get_temp_path(self, file_name):
-        return os.path.join(self._tempdir, file_name)
+        return str(self._tempdir / file_name)
 
     def validate_recording(self):
         # Validates that minimum zip file content exists

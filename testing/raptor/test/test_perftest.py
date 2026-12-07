@@ -7,6 +7,7 @@ import os
 import plistlib
 import sys
 import types
+from pathlib import Path
 from unittest import mock
 
 import mozunit
@@ -472,12 +473,12 @@ def test_profile_data_dir(monkeypatch, tmp_path):
     """Check the profile_data_dir lookup order: repo env var, mozbuild, then bundled."""
     inst = bare()
     monkeypatch.setenv("MOZ_DEVELOPER_REPO_DIR", str(tmp_path))
-    assert inst.profile_data_dir == os.path.join(str(tmp_path), "testing", "profiles")
+    assert inst.profile_data_dir == str(tmp_path / "testing" / "profiles")
     monkeypatch.delenv("MOZ_DEVELOPER_REPO_DIR")
     monkeypatch.setattr(perftest, "build", mock.Mock(topsrcdir="/src"))
-    assert inst.profile_data_dir == os.path.join("/src", "testing", "profiles")
+    assert inst.profile_data_dir == str(Path("/src", "testing", "profiles"))
     monkeypatch.setattr(perftest, "build", None)
-    assert inst.profile_data_dir == os.path.join(perftest.here, "profile_data")
+    assert inst.profile_data_dir == str(Path(perftest.here, "profile_data"))
 
 
 def test_artifact_dir(monkeypatch, tmp_path):
@@ -492,7 +493,7 @@ def test_artifact_dir(monkeypatch, tmp_path):
     inst.config["run_local"] = True
     assert inst.artifact_dir == perftest.here
     monkeypatch.setenv("MOZ_DEVELOPER_REPO_DIR", "/repo")
-    assert inst.artifact_dir == os.path.join("/repo", "testing", "mozharness", "build")
+    assert inst.artifact_dir == str(Path("/repo", "testing", "mozharness", "build"))
 
 
 def test_run_test_setup_starts_playback_and_skips_prefs_for_chrome():
@@ -584,7 +585,7 @@ def test_process_results_local_with_gecko_profiler(monkeypatch):
     inst.gecko_profiler = mock.Mock()
     inst.results_handler.summarize_and_output.return_value = True
     assert inst.process_results(["t"]) is True
-    assert inst.config["raptor_json_path"] == os.path.join(perftest.here, "raptor.json")
+    assert inst.config["raptor_json_path"] == str(Path(perftest.here, "raptor.json"))
     assert inst.config["page_count"] == [3]
     inst.results_handler.summarize_and_output.assert_called_once_with(
         inst.config, ["t"], ["a"]
@@ -603,7 +604,7 @@ def test_process_results_ci_with_chrome_trace_and_simpleperf(monkeypatch, tmp_pa
     inst.chrome_trace = mock.Mock()
     inst.simpleperf_profiler = mock.Mock()
     inst.process_results([])
-    assert inst.config["raptor_json_path"] == os.path.join(os.getcwd(), "local.json")
+    assert inst.config["raptor_json_path"] == str(Path(os.getcwd(), "local.json"))
     inst.chrome_trace.output_trace.assert_called_once()
     inst.chrome_trace.clean.assert_called_once()
     inst.simpleperf_profiler.symbolicate.assert_called_once()
@@ -679,10 +680,10 @@ def test_start_playback(monkeypatch):
             "playback_pageset_manifest": "a.manifest,b.manifest",
             "verbose": "true",
         })
-    pb_dir = os.path.join(perftest.here, "tooltool-manifests", "playback")
+    pb_dir = Path(perftest.here, "tooltool-manifests", "playback")
     assert inst.config["playback_files"] == [
-        os.path.join(pb_dir, "a.manifest"),
-        os.path.join(pb_dir, "b.manifest"),
+        str(pb_dir / "a.manifest"),
+        str(pb_dir / "b.manifest"),
     ]
     assert inst.config["playback_tool"] == "mitmproxy"
     assert inst.config["playback_mode"] == "proxy"
@@ -708,7 +709,7 @@ def test_start_playback_custom_manifest_dir(monkeypatch):
             "playback_pageset_manifest": "c.manifest",
         })
     assert inst.config["playback_files"] == [
-        os.path.join(perftest.here, "tooltool-manifests", "other", "c.manifest")
+        str(Path(perftest.here, "tooltool-manifests", "other", "c.manifest"))
     ]
     assert inst.config["playback_mode"] == "direct"
     assert inst.config["playback_version"] == "11.0"

@@ -1,5 +1,4 @@
 import contextlib
-import os
 import shutil
 import subprocess
 import sys
@@ -15,9 +14,9 @@ from mozperftest.script import ScriptInfo
 
 HERE = Path(__file__).parent
 ROOT = Path(HERE, "..", "..", "..", "..").resolve()
-EXAMPLE_TESTS_DIR = os.path.join(HERE, "data", "samples")
-EXAMPLE_TEST = os.path.join(EXAMPLE_TESTS_DIR, "perftest_example.js")
-EXAMPLE_DYNAMIC_TEST = os.path.join(EXAMPLE_TESTS_DIR, "perftest_example_dynamic.js")
+EXAMPLE_TESTS_DIR = str(Path(HERE, "data", "samples"))
+EXAMPLE_TEST = str(Path(EXAMPLE_TESTS_DIR, "perftest_example.js"))
+EXAMPLE_DYNAMIC_TEST = str(Path(EXAMPLE_TESTS_DIR, "perftest_example_dynamic.js"))
 EXAMPLE_XPCSHELL_TEST = Path(EXAMPLE_TESTS_DIR, "test_xpcshell.js")
 EXAMPLE_XPCSHELL_TEST2 = Path(EXAMPLE_TESTS_DIR, "test_xpcshell_flavor2.js")
 EXAMPLE_XPCSHELL_DESTRUCTURED_TEST = Path(
@@ -38,7 +37,7 @@ MOCHITEST_DATA = Path(
 @contextlib.contextmanager
 def temp_file(name="temp", content=None):
     tempdir = tempfile.mkdtemp()
-    path = os.path.join(tempdir, name)
+    path = str(Path(tempdir, name))
     if content is not None:
         with open(path, "w") as f:
             f.write(content)

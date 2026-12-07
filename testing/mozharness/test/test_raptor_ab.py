@@ -1,5 +1,5 @@
 import json
-import os
+from pathlib import Path
 
 from mozharness.mozilla.testing import raptor_ab
 from mozunit import main
@@ -104,7 +104,7 @@ def test_run_arguments(monkeypatch):
     monkeypatch.setattr(
         raptor_ab.sys,
         "argv",
-        [os.path.join("scripts", "raptor_ab_script.py"), "--app=custom-car"],
+        [str(Path("scripts", "raptor_ab_script.py")), "--app=custom-car"],
     )
     recorded = []
 
@@ -126,7 +126,7 @@ def test_run_arguments(monkeypatch):
     )
     command, env = recorded[0]
     assert command[2:] == [
-        os.path.join("scripts", "raptor_script.py"),
+        str(Path("scripts", "raptor_script.py")),
         "--app=firefox",
         "C:/fetches/node/node.exe",
         "--perfherder-extra-option=ab-new",
@@ -134,7 +134,7 @@ def test_run_arguments(monkeypatch):
     assert env["RAPTOR_TASK_LABEL"] == "firefox-task"
     extra_config = json.loads(env["EXTRA_MOZHARNESS_CONFIG"])
     assert extra_config["installer_url"] == "firefox.zip"
-    assert extra_config["log_dir"] == os.path.join("logs", "new")
+    assert extra_config["log_dir"] == str(Path("logs", "new"))
     assert extra_config["app_install_dir"] == "application-new"
 
 
@@ -143,7 +143,7 @@ def test_run_without_installer_has_no_extra_option(monkeypatch):
     monkeypatch.setattr(
         raptor_ab.sys,
         "argv",
-        [os.path.join("scripts", "raptor_ab_script.py"), "--app=firefox"],
+        [str(Path("scripts", "raptor_ab_script.py")), "--app=firefox"],
     )
     recorded = []
 
@@ -154,7 +154,7 @@ def test_run_without_installer_has_no_extra_option(monkeypatch):
     monkeypatch.setattr(raptor_ab.subprocess, "call", call)
     assert raptor_ab.run_raptor({}, "new") == 0
     assert recorded[0][2:] == [
-        os.path.join("scripts", "raptor_script.py"),
+        str(Path("scripts", "raptor_script.py")),
         "--app=firefox",
     ]
 

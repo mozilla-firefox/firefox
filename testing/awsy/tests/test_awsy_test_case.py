@@ -6,6 +6,7 @@ import json
 import os
 import sys
 import types
+from pathlib import Path
 from unittest import mock
 
 import marionette_harness
@@ -330,7 +331,7 @@ def test_do_memory_report_returns_checkpoint_path_and_skips_dmd_by_default(
 
     checkpoint = case.do_memory_report("TabsOpen", 3)
 
-    expected = os.path.join(str(results_dir), "memory-report-TabsOpen-3.json.gz")
+    expected = str(results_dir / "memory-report-TabsOpen-3.json.gz")
     assert checkpoint == expected
     script = marionette.execute_async_script.call_args[0][0]
     assert f'"{expected}"' in script
@@ -371,7 +372,7 @@ def test_do_memory_report_returns_none_when_report_does_not_finish(
     assert case.do_memory_report("Start", 0) is None
     case.logger.info.assert_any_call(
         "checkpoint created, stored in "
-        + os.path.join(case._resultsDir, "memory-report-Start-0.json.gz")
+        + str(Path(case._resultsDir, "memory-report-Start-0.json.gz"))
     )
 
 

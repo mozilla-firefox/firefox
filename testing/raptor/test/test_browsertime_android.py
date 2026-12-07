@@ -5,6 +5,7 @@
 import os
 import re
 import sys
+from pathlib import Path
 from unittest import mock
 
 import mozunit
@@ -315,7 +316,7 @@ def test_build_browser_profile(app, merges):
         bt.build_browser_profile()
 
     if merges:
-        bt.profile.merge.assert_any_call(os.path.join("profile_data", "raptor-android"))
+        bt.profile.merge.assert_any_call(str(Path("profile_data", "raptor-android")))
     else:
         bt.profile.merge.assert_not_called()
     bt.remove_mozprofile_delimiters_from_profile.assert_called()

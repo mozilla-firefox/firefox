@@ -8,6 +8,7 @@ import shutil
 import signal
 import sys
 import types
+from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
 
@@ -50,7 +51,7 @@ class FakeProfile:
     def __init__(self, path, content=""):
         self.profile = str(path)
         os.makedirs(self.profile, exist_ok=True)
-        self.userjs = os.path.join(self.profile, "user.js")
+        self.userjs = str(Path(self.profile, "user.js"))
         with open(self.userjs, "w") as fh:
             fh.write(content)
         self.set_preferences = mock.Mock()
@@ -1000,7 +1001,7 @@ def test_get_failure_screenshot_desktop_local(
     bt.config["platform"] = "mac"
     bt.get_failure_screenshot()
     fake_screenshot_modules.mozscreenshot.dump_screen.assert_called_once_with(
-        os.path.join("/obj", "dist", "bin"), bt_base.LOG
+        str(Path("/obj", "dist", "bin")), bt_base.LOG
     )
 
 

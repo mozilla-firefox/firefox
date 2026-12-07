@@ -3,7 +3,6 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 import hashlib
 import json
-import os
 import pathlib
 import statistics
 import sys
@@ -168,7 +167,7 @@ class Perfherder(Layer):
         if prefix:
             perfherder_file = f"{prefix}-{perfherder_file}"
         self.info(
-            f"Writing perfherder results to {os.path.join(output, perfherder_file)}"
+            f"Writing perfherder results to {pathlib.Path(output, perfherder_file)}"
         )
 
         # XXX "suites" key error occurs when using self.info so a print
