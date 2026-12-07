@@ -16,6 +16,17 @@ origin:
   license: 0BSD
   license-file: COPYING
 
+updatebot:
+  maintainer-phab: "#application-update-reviewers"
+  maintainer-bz: spohl.mozilla.bugs@gmail.com
+  fuzzy-query: "'xpcshell | 'browser-chrome !geckoview !trainhop !-vt !uipc !a11y !standalone !nofis !msix"
+  fuzzy-paths:
+    - toolkit/mozapps/update/tests
+  tasks:
+    - type: vendoring
+      enabled: true
+      frequency: every
+
 vendoring:
   url: https://github.com/tukaani-project/xz-embedded
   source-hosting: github
