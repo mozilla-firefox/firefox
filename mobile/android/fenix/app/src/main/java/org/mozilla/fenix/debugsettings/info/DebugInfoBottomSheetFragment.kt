@@ -53,6 +53,8 @@ class DebugInfoBottomSheetFragment : BottomSheetDialogFragment() {
                         versionName = context.getVersionName(),
                         deviceLocale = context.getDeviceLocaleTag(),
                         secretSettingsKeys = getSecretSettingsPreferenceKeys(resources),
+                        browserStore = context.components.core.store,
+                        ipProtectionStore = context.components.ipProtection.store,
                     )
                 }
             val sections by

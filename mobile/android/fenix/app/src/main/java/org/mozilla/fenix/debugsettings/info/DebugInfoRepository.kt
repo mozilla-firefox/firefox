@@ -8,6 +8,8 @@ import android.os.Build
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import mozilla.components.Build as ComponentsBuild
+import mozilla.components.browser.state.store.BrowserStore
+import mozilla.components.feature.ipprotection.store.IPProtectionStore
 import mozilla.components.service.nimbus.NimbusApi
 import org.mozilla.fenix.BuildConfig
 import org.mozilla.fenix.utils.Settings
@@ -41,14 +43,31 @@ class BuildDebugInfoRepository(private val versionName: String) : DebugInfoRepos
  * [DebugInfoRepository] for the device information.
  *
  * @param localeTag The BCP-47 language tag of the current locale.
+ * @param browserStore [BrowserStore] used to read the home search region.
  */
-class DeviceDebugInfoRepository(private val localeTag: String) : DebugInfoRepository {
+class DeviceDebugInfoRepository(
+    private val localeTag: String,
+    private val browserStore: BrowserStore,
+) : DebugInfoRepository {
     override suspend fun getSection() =
         buildSection("Device") {
             textItem("Android", "Android ${Build.VERSION.RELEASE}")
             textItem("Manufacturer", Build.MANUFACTURER)
             textItem("Model", Build.MODEL)
             textItem("Locale", localeTag)
+            textItem("Region", browserStore.state.search.region?.home ?: "-")
+        }
+}
+
+/**
+ * [DebugInfoRepository] for the IP Protection eligibility status.
+ *
+ * @param store [IPProtectionStore] used to read the current eligibility status.
+ */
+class IPProtectionDebugInfoRepository(private val store: IPProtectionStore) : DebugInfoRepository {
+    override suspend fun getSection() =
+        buildSection("IP Protection") {
+            textItem("Eligibility", store.state.eligibilityStatus.toString())
         }
 }
 
