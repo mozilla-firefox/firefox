@@ -1831,10 +1831,13 @@ void GetUserMediaStreamTask::PrepareDOMStream() {
     }
   }
   if (mVideoDevice) {
-    const nsString& videoDeviceName = mVideoDevice->mName;
+    nsString videoLabel = mVideoDevice->mName;
+    if (mVideoDevice->GetMediaSource() == MediaSourceEnum::Browser) {
+      videoLabel = u"Tab"_ns;
+    }
     RefPtr<MediaTrack> track = mtg->CreateSourceTrack(MediaSegment::VIDEO);
     videoTrackSource = new LocalTrackSource(
-        principal, videoDeviceName, mVideoDeviceListener,
+        principal, videoLabel, mVideoDeviceListener,
         mVideoDevice->GetMediaSource(), track, peerIdentity, *mVideoTrackingId);
     MOZ_ASSERT(MediaManager::IsOn(mConstraints.mVideo));
     RefPtr<MediaStreamTrack> domTrack = new dom::VideoStreamTrack(

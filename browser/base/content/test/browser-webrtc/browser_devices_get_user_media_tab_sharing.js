@@ -80,8 +80,36 @@ add_task(async function testTabSharing() {
     SHARED_TAB_TITLE,
     "The picker lists the new tab with its title"
   );
-  await denyPicker(browser);
+  if (!menuitem) {
+    await denyPicker(browser);
+    BrowserTestUtils.removeTab(sharedTab);
+    await BrowserTestUtils.removeTab(tab);
+    return;
+  }
 
-  BrowserTestUtils.removeTab(sharedTab);
+  menuitem.doCommand();
+  let observerPromise1 = expectObserverCalled("getUserMedia:response:allow");
+  let observerPromise2 = expectObserverCalled("recording-device-events");
+  await promiseMessage(
+    "ok",
+    () => PopupNotifications.panel.firstElementChild.button.click(),
+    1,
+    browser
+  );
+  await observerPromise1;
+  await observerPromise2;
+
+  let label = await SpecialPowers.spawn(browser, [], () => {
+    return content.wrappedJSObject.gStreams[0].getVideoTracks()[0].label;
+  });
+  is(label, "Tab", "The track label does not expose the tab title");
+
+  let recordingEndedPromise = expectObserverCalled(
+    "recording-window-ended",
+    1,
+    browser.browsingContext
+  );
   await BrowserTestUtils.removeTab(tab);
+  await recordingEndedPromise;
+  BrowserTestUtils.removeTab(sharedTab);
 });
