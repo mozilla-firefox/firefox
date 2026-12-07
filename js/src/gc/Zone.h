@@ -46,6 +46,7 @@ namespace js {
 
 class AutoLockGC;
 class DebugScriptMap;
+class NativeObject;
 class RegExpZone;
 class WeakRefObject;
 
@@ -612,6 +613,14 @@ class Zone : public js::ZoneAllocator, public js::gc::GraphNodeBase<JS::Zone> {
   using ObjectVector = js::GCVector<JSObject*, 0, js::SystemAllocPolicy>;
   js::MainThreadOrGCTaskData<ObjectVector> objectsWithWeakPointers;
 
+#ifdef JS_GC_CONCURRENT_MARKING
+  // Objects whose dynamic slots were not shrunk because the zone was being
+  // marked concurrently. Their slots are shrunk at the start of sweeping.
+  using NativeObjectVector =
+      js::Vector<js::NativeObject*, 0, js::SystemAllocPolicy>;
+  js::MainThreadData<NativeObjectVector> objectsToShrinkSlots_;
+#endif
+
 #ifdef DEBUG
   js::MainThreadData<unsigned> gcSweepGroupIndex;
 
@@ -1056,6 +1065,10 @@ class Zone : public js::ZoneAllocator, public js::gc::GraphNodeBase<JS::Zone> {
   unsigned lastSweepGroupIndex() { return gcSweepGroupIndex; }
 
   auto& cellsToAssertNotGray() { return cellsToAssertNotGray_.ref(); }
+#endif
+
+#ifdef JS_GC_CONCURRENT_MARKING
+  auto& objectsToShrinkSlots() { return objectsToShrinkSlots_.ref(); }
 #endif
 
   // Support for invalidating fuses

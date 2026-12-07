@@ -229,10 +229,12 @@ bool Zone::init() {
 }
 
 void Zone::setNeedsMarkingBarrier(GCRuntime* gc, bool needs) {
+  MOZ_ASSERT_IF(needs, isGCMarkingOrVerifyingPreBarriers());
+
   uint32_t newState = 0;
   if (needs) {
     newState = Incremental;
-    if (gc->isConcurrentMarkingEnabled()) {
+    if (isGCMarking() && gc->isConcurrentMarkingEnabled()) {
       newState |= Concurrent;
     }
   }

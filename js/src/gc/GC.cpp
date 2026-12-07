@@ -3413,6 +3413,9 @@ void GCRuntime::beginMarkPhase(AutoGCSession& session) {
     BufferAllocator::MaybeLock lock;
     for (GCZonesIter zone(this); !zone.done(); zone.next()) {
       MOZ_ASSERT(zone->cellsToAssertNotGray().empty());
+#ifdef JS_GC_CONCURRENT_MARKING
+      MOZ_ASSERT(zone->objectsToShrinkSlots().empty());
+#endif
 
       // In an incremental GC, clear the arena free lists to ensure that
       // subsequent allocations refill them and end up marking new cells black.
@@ -3967,6 +3970,9 @@ void GCRuntime::checkGCStateNotInUse() {
     MOZ_ASSERT(!zone->gcNextGraphNode);
     MOZ_ASSERT(!zone->gcNextGraphComponent);
     MOZ_ASSERT(zone->cellsToAssertNotGray().empty());
+#  ifdef JS_GC_CONCURRENT_MARKING
+    MOZ_ASSERT(zone->objectsToShrinkSlots().empty());
+#  endif
     zone->bufferAllocator.checkGCStateNotInUse();
     WeakMapBase::checkZoneUnmarked(zone);
   }
@@ -4239,6 +4245,10 @@ GCRuntime::IncrementalResult GCRuntime::resetIncrementalGC(
           zone->bufferAllocator.finishMajorCollection(lock);
 
           WeakMapBase::unmarkZone(zone);
+
+#ifdef JS_GC_CONCURRENT_MARKING
+          zone->objectsToShrinkSlots().clearAndFree();
+#endif
         }
       }
 

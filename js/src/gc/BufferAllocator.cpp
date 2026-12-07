@@ -3167,7 +3167,8 @@ bool BufferAllocator::canModifyAllocations(BufferChunk* chunk) {
 
 bool BufferAllocator::isConcurrentMarking() const {
 #ifdef JS_GC_CONCURRENT_MARKING
-  return majorState == State::Marking && gc->isConcurrentMarkingEnabled();
+  return majorState == State::Marking && gc->isConcurrentMarkingEnabled() &&
+         zone->isGCMarking();
 #else
   return false;
 #endif

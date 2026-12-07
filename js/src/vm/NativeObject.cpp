@@ -497,9 +497,53 @@ bool NativeObject::addDenseElementPure(JSContext* cx, NativeObject* obj) {
 
 void NativeObject::shrinkSlots(JSContext* cx, uint32_t oldCapacity,
                                uint32_t newCapacity) {
+  shrinkSlotsImpl(cx->nursery(), oldCapacity, newCapacity);
+}
+
+#ifdef JS_GC_CONCURRENT_MARKING
+void NativeObject::shrinkSlotsAfterConcurrentMarking(Nursery& nursery) {
+  MOZ_ASSERT(isTenured());
+  MOZ_ASSERT(zone()->isGCSweeping());
+  MOZ_ASSERT(!zone()->needsMarkingBarrier(JS::Zone::Concurrent));
+
+  if (!hasDynamicSlots()) {
+    return;
+  }
+
+  uint32_t oldCapacity = numDynamicSlots();
+  uint32_t newCapacity = calculateDynamicSlots();
+  MOZ_ASSERT(newCapacity <= oldCapacity);
+  if (newCapacity == oldCapacity) {
+    return;
+  }
+
+  uint32_t dictionarySpan = getSlotsHeader()->dictionarySlotSpan();
+  shrinkSlotsImpl(nursery, oldCapacity, newCapacity);
+
+  if (inDictionaryMode()) {
+    setDictionaryModeSlotSpan(dictionarySpan);
+  }
+}
+#endif
+
+void NativeObject::shrinkSlotsImpl(Nursery& nursery, uint32_t oldCapacity,
+                                   uint32_t newCapacity) {
   MOZ_ASSERT(hasDynamicSlots());
   MOZ_ASSERT(newCapacity < oldCapacity);
   MOZ_ASSERT(oldCapacity == getSlotsHeader()->capacity());
+
+#ifdef JS_GC_CONCURRENT_MARKING
+  // Don't shrink slots that may be accessed by concurrent marking. Instead
+  // record the object so its slots can be shrunk at the start of sweeping.
+  if (zone()->needsMarkingBarrier(JS::Zone::Concurrent) && isTenured()) {
+    // If this fails the object keeps its current capacity.
+    auto& objects = zone()->objectsToShrinkSlots();
+    if (objects.empty() || objects.back() != this) {
+      (void)objects.append(this);
+    }
+    return;
+  }
+#endif
 
   ObjectSlots* oldHeaderSlots = ObjectSlots::fromSlots(slots_);
   MOZ_ASSERT(oldHeaderSlots->capacity() == oldCapacity);
@@ -525,14 +569,13 @@ void NativeObject::shrinkSlots(JSContext* cx, uint32_t oldCapacity,
   uint32_t newAllocated = ObjectSlots::allocCount(newCapacity);
 
   HeapSlot* allocation = ReallocateCellBuffer<HeapSlot>(
-      cx, this, reinterpret_cast<HeapSlot*>(oldHeaderSlots), oldAllocated,
-      newAllocated);
+      nursery, zone(), this, reinterpret_cast<HeapSlot*>(oldHeaderSlots),
+      oldAllocated, newAllocated);
   if (!allocation) {
     // It's possible for realloc to fail when shrinking an allocation. In this
     // case we continue using the original allocation but still update the
     // capacity to the new requested capacity, which is smaller than the actual
     // capacity.
-    cx->recoverFromOutOfMemory();
     allocation = reinterpret_cast<HeapSlot*>(getSlotsHeader());
   }
 

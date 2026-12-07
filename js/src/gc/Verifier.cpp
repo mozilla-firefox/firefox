@@ -427,6 +427,9 @@ void gc::GCRuntime::endVerifyPreBarriers() {
   resetDeferredWeakMaps();
 
   for (AllZonesIter zone(this); !zone.done(); zone.next()) {
+#  ifdef JS_GC_CONCURRENT_MARKING
+    MOZ_ASSERT(zone->objectsToShrinkSlots().empty());
+#  endif
     zone->bufferAllocator.clearMarkStateAfterBarrierVerification();
   }
 

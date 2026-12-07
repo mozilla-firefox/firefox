@@ -1017,6 +1017,9 @@ class GCRuntime {
   IncrementalProgress endMarkingSweepGroup(JS::GCContext* gcx,
                                            JS::SliceBudget& budget);
   void markIncomingGrayCrossCompartmentPointers();
+#ifdef JS_GC_CONCURRENT_MARKING
+  void shrinkSlotsDeferredWhileMarking(Zone* zone);
+#endif
   IncrementalProgress beginSweepingSweepGroup(JS::GCContext* gcx,
                                               JS::SliceBudget& budget);
   void initBackgroundSweep(Zone* zone, JS::GCContext* gcx,
