@@ -7355,7 +7355,6 @@ version = "0.26.0"
 dependencies = [
  "bitflags 2.10.0",
  "cssparser",
- "derive_more",
  "hashbrown 0.17.1",
  "log",
  "new_debug_unreachable",
