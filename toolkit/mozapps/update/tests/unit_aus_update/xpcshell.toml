@@ -30,6 +30,15 @@ reason = "Testing mechanism is Windows-only as it relies on CreateFileW"
 
 ["backgroundUpdateTaskInternalUpdater.js"]
 
+["bitsCleanupOnStart.js"]
+run-if = [
+  "os == 'win'",
+]
+reason = "BITS is only available on Windows"
+run-sequentially = [
+  "os == 'win'", # Copies of the test share the update directory, bug 2100017
+]
+
 ["canCheckForAndCanApplyUpdates.js"]
 
 ["cleanupDownloading.js"]
@@ -125,6 +134,11 @@ reason = "Update directory migration is currently Windows only"
 ["updateManagerXML.js"]
 
 ["updateManagerXMLReader.js"]
+
+["updateMutexShutdown.js"]
+run-sequentially = [
+  "os == 'win'", # Copies of the test share the update directory, bug 2100017
+]
 
 ["updateSyncManager.js"]
 

@@ -570,6 +570,15 @@ function hasUpdateMutex() {
   return lazy.UpdateMutex.tryLock();
 }
 
+function releaseUpdateMutex() {
+  if (lazy.UpdateMutex.isLocked()) {
+    // If we hold the update mutex, let it go!
+    // The OS would clean this up sometime after shutdown,
+    // but that would have no guarantee on timing.
+    lazy.UpdateMutex.unlock();
+  }
+}
+
 /**
  * Determines whether or not all descendants of a directory are writeable.
  * Note: Does not check the root directory itself for writeability.
@@ -2698,6 +2707,7 @@ class Update {
 
 export class UpdateService {
   #initPromise;
+  #pendingBitsStarts = new Set();
 
   /**
    * The downloader we are using to download updates. There is only ever one of
@@ -2794,11 +2804,12 @@ export class UpdateService {
       case "quit-application":
         Services.obs.removeObserver(this, topic);
 
-        if (lazy.UpdateMutex.isLocked()) {
-          // If we hold the update mutex, let it go!
-          // The OS would clean this up sometime after shutdown,
-          // but that would have no guarantee on timing.
-          lazy.UpdateMutex.unlock();
+        // A pending BITS start may cancel jobs with our job name, so another
+        // instance must not get the mutex before it finishes.
+        if (this.#pendingBitsStarts.size) {
+          Promise.all(this.#pendingBitsStarts).then(releaseUpdateMutex);
+        } else {
+          releaseUpdateMutex();
         }
         if (this._retryTimer) {
           this._retryTimer.cancel();
@@ -4566,7 +4577,9 @@ export class UpdateService {
         FILE_UPDATE_MAR
     );
 
-    return Bits.startDownload(
+    // Bits.startDownload refuses new starts once shutdown is confirmed, before
+    // quit-application releases the update mutex.
+    let request = Bits.startDownload(
       url,
       FILE_UPDATE_MAR,
       Ci.nsIBits.PROXY_PRECONFIG,
@@ -4576,6 +4589,20 @@ export class UpdateService {
       observer,
       null
     );
+    let settled = (async () => {
+      try {
+        await request;
+      } catch (error) {
+        if (error.type == Ci.nsIBits.ERROR_TYPE_METHOD_TIMEOUT) {
+          // A timed out start may still run its cleanup, so keep the mutex
+          // until exit.
+          await new Promise(() => {});
+        }
+      }
+      this.#pendingBitsStarts.delete(settled);
+    })();
+    this.#pendingBitsStarts.add(settled);
+    return request;
   }
 
   /**

@@ -241,11 +241,13 @@ impl BackgroundCopyManager {
         }
     }
 
-    /// Cancel all jobs with the given name.
+    /// Cancel all jobs with the given name, except those in `keep_guids`.
     ///
     /// This only attempts to cancel jobs owned by the current user.
+    /// Jobs whose name cannot be read are skipped, and jobs whose GUID cannot be
+    /// read are kept when `keep_guids` is not empty.
     /// No errors are returned for jobs that failed to cancel.
-    pub fn cancel_jobs_by_name(&self, match_name: &OsStr) -> Result<()> {
+    pub fn cancel_jobs_by_name(&self, match_name: &OsStr, keep_guids: &[Guid]) -> Result<()> {
         let jobs =
             unsafe { com_call_getter!(|jobs| self.0, IBackgroundCopyManager::EnumJobs(0, jobs))? };
 
@@ -258,9 +260,12 @@ impl BackgroundCopyManager {
             };
             match result {
                 Ok(job) => {
-                    if job_name_eq(&job, match_name)? {
-                        unsafe {
-                            let _ = com_call!(job, IBackgroundCopyJob::Cancel());
+                    if job_name_eq(&job, match_name).unwrap_or(false) {
+                        let mut job = BitsJob(job);
+                        let should_keep = !keep_guids.is_empty()
+                            && job.guid().map_or(true, |guid| keep_guids.contains(&guid));
+                        if !should_keep {
+                            let _ = job.cancel();
                         }
                     }
                 }

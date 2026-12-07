@@ -10,6 +10,7 @@ publish = false
 bits = { path = "./bits" }
 comedy = "0.2.0"
 guid_win = "0.2.0"
+log = "0.4"
 thiserror = "1"
 
 [dev-dependencies]

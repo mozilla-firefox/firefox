@@ -56,7 +56,7 @@ fn format_dir_prefix(tmp_dir: &TempDir) -> OsString {
 fn cancel_jobs(name: &OsStr) {
     BackgroundCopyManager::connect()
         .unwrap()
-        .cancel_jobs_by_name(name)
+        .cancel_jobs_by_name(name, &[])
         .unwrap();
 }
 
@@ -696,3 +696,6 @@ test! {
         // job will be cancelled by macro
     }
 }
+
+#[path = "cleanup_tests.rs"]
+mod cleanup_tests;

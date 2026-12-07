@@ -126,6 +126,12 @@ impl InProcessClient {
                     message: e.to_string(),
                 })
             })?;
+        self.monitors
+            .retain(|_, control| control.0.upgrade().is_some());
+        let keep_guids: Vec<_> = self.monitors.keys().cloned().collect();
+        if let Err(error) = bcm.cancel_jobs_by_name(&self.job_name, &keep_guids) {
+            log::warn!("BITS orphan cleanup failed: {}", error);
+        }
         let mut job = bcm
             .create_job(&self.job_name)
             .map_err(|e| Create(format_error(&bcm, e)))?;
