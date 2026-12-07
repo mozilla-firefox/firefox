@@ -520,6 +520,15 @@ const AVAILABLE_SHIMS = [
     onlyIfBlockedByETP: true,
   },
   {
+    id: "PianoNptTech",
+    platform: "all",
+    name: "Piano NPT Tech",
+    bug: "2089999",
+    file: "empty-script.js",
+    matches: ["*://www.npttech.com/advertising.js*"],
+    onlyIfBlockedByETP: true,
+  },
+  {
     id: "Rambler",
     platform: "all",
     name: "Rambler Authenticator",
