@@ -6,7 +6,6 @@
 
 package org.mozilla.fenix.settings.ipprotection
 
-import android.content.Intent
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope
@@ -28,7 +27,6 @@ import mozilla.components.feature.ipprotection.store.state.IPProtectionStatus
 import mozilla.components.feature.ipprotection.store.state.ipProtectionStatus
 import mozilla.components.lib.state.helpers.AbstractBinding
 import mozilla.components.service.nimbus.messaging.Message
-import mozilla.components.service.nimbus.messaging.NimbusMessagingControllerInterface
 import org.mozilla.fenix.components.AppStore
 import org.mozilla.fenix.components.appstate.AppAction.MessagingAction
 import org.mozilla.fenix.messaging.FenixMessageSurfaceId
@@ -37,13 +35,11 @@ import org.mozilla.fenix.messaging.FenixMessageSurfaceId
  * Binds the [AppStore] Nimbus messages to [IPProtectionStore] while the VPN settings surface is available.
  *
  * @param appStore The [AppStore] handling the messages
- * @param nimbusController The controller for handling the message interactions
  * @param iPProtectionStore The IP protection store
  * @param mainDispatcher Main dispatcher on which the state is observed
  */
 class IPProtectionMessagingBinding(
     private val appStore: AppStore,
-    private val nimbusController: NimbusMessagingControllerInterface,
     iPProtectionStore: IPProtectionStore,
     mainDispatcher: CoroutineDispatcher = Dispatchers.Main,
 ) : AbstractBinding<IPProtectionState>(iPProtectionStore, mainDispatcher) {
@@ -57,24 +53,6 @@ class IPProtectionMessagingBinding(
             launch { observeIpProtectionState(flow) }
             launch { observeIpProtectionMessages() }
         }
-    }
-
-    /** Records that the message with the given [id] was displayed. */
-    fun onMessageDisplayed(id: String) {
-        appStore.dispatch(MessagingAction.MessageDisplayed(id))
-    }
-
-    /** Dismisses the [message] */
-    fun dismissMessage(message: Message) {
-        appStore.dispatch(MessagingAction.MessageDismissed(message.id))
-    }
-
-    /** Registers message clicks and returns an intent to handle the action. */
-    fun clickMessageAction(message: Message): Intent {
-        val intent = nimbusController.getIntentForMessage(message)
-        appStore.dispatch(MessagingAction.MessageClicked(message.id))
-
-        return intent
     }
 
     private suspend fun observeIpProtectionState(flow: Flow<IPProtectionState>) {

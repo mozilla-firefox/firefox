@@ -46,6 +46,7 @@ import org.mozilla.fenix.ipprotection.helpers.IsoPromoDeadline
 import org.mozilla.fenix.ipprotection.helpers.formatPromoDateOrCatch
 import org.mozilla.fenix.ipprotection.recordProxyUnavailable
 import org.mozilla.fenix.ipprotection.ui.IPProtectionSnackbarBinding
+import org.mozilla.fenix.messaging.DefaultMessageController
 import org.mozilla.fenix.nimbus.FxNimbus
 import org.mozilla.fenix.settings.ipprotection.IPProtectionMessagingBinding
 import org.mozilla.fenix.snackbar.FenixSnackbarDelegate
@@ -64,6 +65,14 @@ class IPProtectionFragment : Fragment(), SystemInsetsPaddedFragment {
     private val ipProtectionSnackbarBinding = ViewBoundFeatureWrapper<IPProtectionSnackbarBinding>()
     private val ipProtectionMessagingBinding = ViewBoundFeatureWrapper<IPProtectionMessagingBinding>()
     private val snackbarHostState = SnackbarHostState()
+
+    private val messageController by lazy {
+        DefaultMessageController(
+            appStore = requireComponents.appStore,
+            messagingController = requireComponents.nimbus.messaging,
+            processIntent = { intent -> intent?.let { startActivity(it) } },
+        )
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -134,17 +143,7 @@ class IPProtectionFragment : Fragment(), SystemInsetsPaddedFragment {
                 onLocationClicked = { handleOnLocationClicked() },
                 isLocationSelectionEnabled = true,
                 message = message?.value,
-                onMessageClick = { clickedMessage ->
-                    messagingBinding?.clickMessageAction(clickedMessage)?.let { intent ->
-                        startActivity(intent)
-                    }
-                },
-                onMessageDismiss = {
-                    messagingBinding?.dismissMessage(it)
-                },
-                onMessageDisplayed = {
-                    messagingBinding?.onMessageDisplayed(it.id)
-                },
+                messageController = messageController,
             )
 
             if (showDebugDialog) {

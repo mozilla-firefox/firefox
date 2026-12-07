@@ -92,6 +92,8 @@ import org.mozilla.experiments.nimbus.StringHolder
 import org.mozilla.fenix.R
 import org.mozilla.fenix.compose.list.TextListItem
 import org.mozilla.fenix.compose.settings.SettingsSectionHeader
+import org.mozilla.fenix.messaging.MessageController
+import org.mozilla.fenix.messaging.NoOpMessageController
 import org.mozilla.fenix.nimbus.FxNimbus
 import org.mozilla.fenix.settings.ipprotection.IPProtectionMessageCard
 import org.mozilla.fenix.theme.FirefoxTheme
@@ -118,9 +120,7 @@ private const val MESSAGE_TITLE_KEY_GPI_LIMIT = "gpi_data_limit_gb"
  * @param isLocationSelectionEnabled Whether the location row is interactive. When `false`, the row is displayed without
  *   a click affordance.
  * @param message The Nimbus message selected for the VPN surface, or null.
- * @param onMessageClick Called when the message is clicked.
- * @param onMessageDismiss Called when the message is dismissed.
- * @param onMessageDisplayed Called when the message is displayed.
+ * @param messageController Handles the interactions with the [message].
  */
 @Suppress("LongParameterList")
 @Composable
@@ -137,9 +137,7 @@ fun IPProtectionScreen(
     onLocationClicked: () -> Unit,
     isLocationSelectionEnabled: Boolean = false,
     message: Message? = null,
-    onMessageClick: (Message) -> Unit = {},
-    onMessageDismiss: (Message) -> Unit = {},
-    onMessageDisplayed: (Message) -> Unit = {},
+    messageController: MessageController,
 ) {
     val screenTitle = stringResource(R.string.ip_protection_settings_title)
     val status = state.ipProtectionStatus
@@ -191,9 +189,7 @@ fun IPProtectionScreen(
                             isDataLimitReached = state.proxyStatus is Authorized.DataLimitReached,
                             onLearnMoreClick = onLearnMoreClick,
                             message = message,
-                            onMessageDismiss = onMessageDismiss,
-                            onMessageClick = onMessageClick,
-                            onMessageDisplayed = onMessageDisplayed,
+                            messageController = messageController,
                         )
 
                         HorizontalDivider()
@@ -281,9 +277,7 @@ private fun DataLimitSection(
     quota: UsageQuota.Metered,
     onLearnMoreClick: () -> Unit,
     message: Message? = null,
-    onMessageDismiss: (message: Message) -> Unit = {},
-    onMessageClick: (message: Message) -> Unit = {},
-    onMessageDisplayed: (message: Message) -> Unit = {},
+    messageController: MessageController,
 ) {
     Column(
         modifier =
@@ -354,17 +348,12 @@ private fun DataLimitSection(
     )
 
     if (message != null) {
-        MessageCard(message, onMessageClick, onMessageDismiss, onMessageDisplayed)
+        MessageCard(message, messageController)
     }
 }
 
 @Composable
-private fun MessageCard(
-    message: Message,
-    onMessageClick: (Message) -> Unit,
-    onMessageDismiss: (Message) -> Unit,
-    onMessageDisplayed: (Message) -> Unit,
-) {
+private fun MessageCard(message: Message, messageController: MessageController) {
     val feature = FxNimbus.features.ipProtection.value()
     val locale = LocalLocale.current
     val numberFormat = remember(locale) { NumberFormat.getIntegerInstance(locale.platformLocale) }
@@ -384,7 +373,7 @@ private fun MessageCard(
                 },
         ) ?: return
 
-    LaunchedEffect(message.id) { onMessageDisplayed(message) }
+    LaunchedEffect(message.id) { messageController.onMessageDisplayed(message.id) }
 
     IPProtectionMessageCard(
         modifier =
@@ -395,8 +384,8 @@ private fun MessageCard(
                 )
                 .fillMaxWidth(),
         message = vpnMessage,
-        onAction = onMessageClick,
-        onDismiss = onMessageDismiss,
+        onAction = { messageController.onMessagePressed(it) },
+        onDismiss = { messageController.onMessageDismissed(it.id) },
     )
 }
 
@@ -635,6 +624,7 @@ private fun IPProtectionScreenActivePreview(@PreviewParameter(PreviewThemeProvid
             onDebugActionClick = {},
             onNavigateBack = {},
             onLocationClicked = {},
+            messageController = NoOpMessageController,
         )
     }
 }
@@ -667,6 +657,7 @@ private fun IPProtectionScreenActivatingPreview(@PreviewParameter(PreviewThemePr
             onNavigateBack = {},
             onLocationClicked = {},
             isLocationSelectionEnabled = true,
+            messageController = NoOpMessageController,
         )
     }
 }
@@ -693,6 +684,7 @@ private fun IPProtectionScreenNotEnrolledPreview(@PreviewParameter(PreviewThemeP
             onDebugActionClick = {},
             onNavigateBack = {},
             onLocationClicked = {},
+            messageController = NoOpMessageController,
         )
     }
 }
@@ -724,6 +716,7 @@ private fun IPProtectionScreenPausedPreview(@PreviewParameter(PreviewThemeProvid
             onDebugActionClick = {},
             onNavigateBack = {},
             onLocationClicked = {},
+            messageController = NoOpMessageController,
         )
     }
 }
@@ -754,6 +747,7 @@ private fun IPProtectionScreenConnectingPreview(@PreviewParameter(PreviewThemePr
             onDebugActionClick = {},
             onNavigateBack = {},
             onLocationClicked = {},
+            messageController = NoOpMessageController,
         )
     }
 }
@@ -798,6 +792,7 @@ private fun IPProtectionScreenMessagePreview(@PreviewParameter(PreviewThemeProvi
             onDebugActionClick = {},
             onNavigateBack = {},
             onLocationClicked = {},
+            messageController = NoOpMessageController,
         )
     }
 }

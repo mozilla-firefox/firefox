@@ -21,7 +21,6 @@ import mozilla.components.feature.ipprotection.store.middleware.IPProtectionLoca
 import mozilla.components.lib.integrity.googleplay.GooglePlayIntegrityClient
 import mozilla.components.service.fxa.manager.FxaAccountManager
 import mozilla.components.service.fxa.store.SyncStore
-import mozilla.components.service.nimbus.messaging.NimbusMessagingControllerInterface
 import mozilla.components.support.base.log.logger.Logger
 import org.mozilla.fenix.Config
 import org.mozilla.fenix.R
@@ -53,7 +52,6 @@ class IPProtection(
     val syncStore: SyncStore,
     val authSources: IPProtectionAuthSources,
     val lazyAppStore: Lazy<AppStore>,
-    private val lazyNimbusController: Lazy<NimbusMessagingControllerInterface>,
     val settings: Settings,
     val context: Context,
 ) {
@@ -114,7 +112,6 @@ class IPProtection(
     val iPProtectionMessagingBinding by lazy {
         IPProtectionMessagingBinding(
             appStore = lazyAppStore.value,
-            nimbusController = lazyNimbusController.value,
             iPProtectionStore = store,
             mainDispatcher = Dispatchers.Main,
         )

@@ -6,7 +6,6 @@
 
 package org.mozilla.fenix.settings.ipprotection
 
-import android.content.Intent
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -37,11 +36,9 @@ import org.junit.runner.RunWith
 import org.mozilla.fenix.components.AppStore
 import org.mozilla.fenix.components.appstate.AppAction
 import org.mozilla.fenix.components.appstate.AppAction.MessagingAction.Evaluate
-import org.mozilla.fenix.components.appstate.AppAction.MessagingAction.MessageDisplayed
 import org.mozilla.fenix.components.appstate.AppAction.MessagingAction.UpdateMessageToShow
 import org.mozilla.fenix.components.appstate.AppState
 import org.mozilla.fenix.messaging.FenixMessageSurfaceId
-import org.mozilla.fenix.nimbus.TestNimbusMessagingController
 
 @RunWith(AndroidJUnit4::class)
 class IPProtectionMessagingBindingTest {
@@ -306,19 +303,6 @@ class IPProtectionMessagingBindingTest {
         }
 
     @Test
-    fun `WHEN onMessageDisplayed is called THEN dispatch MessageDisplayed`() =
-        runTest(testDispatcher) {
-            val appStore = AppStore(middlewares = listOf(captureActions))
-            val controller = createBinding(appStore)
-
-            controller.onMessageDisplayed(vpnMessage.id)
-
-            captureActions.assertLastAction(MessageDisplayed::class) {
-                assertEquals(MessageDisplayed(vpnMessage.id), it)
-            }
-        }
-
-    @Test
     fun `GIVEN binding is started, WHEN a new message for other screens are available, THEN they are ignored`() =
         runTest(testDispatcher) {
             val appStore = AppStore()
@@ -400,12 +384,9 @@ class IPProtectionMessagingBindingTest {
     private fun createBinding(
         appStore: AppStore,
         ipProtectionStore: IPProtectionStore = IPProtectionStore(),
-        expectedMessages: List<Message> = emptyList(),
-        expectedIntent: Intent = Intent(),
     ): IPProtectionMessagingBinding =
         IPProtectionMessagingBinding(
             appStore = appStore,
-            nimbusController = TestNimbusMessagingController(expectedMessages, expectedIntent),
             iPProtectionStore = ipProtectionStore,
             mainDispatcher = testDispatcher,
         )

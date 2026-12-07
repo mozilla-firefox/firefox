@@ -38,6 +38,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mozilla.fenix.R
+import org.mozilla.fenix.messaging.NoOpMessageController
 import org.mozilla.fenix.theme.FirefoxTheme
 
 private const val PROMO_DATE = "September 30"
@@ -350,6 +351,7 @@ class IPProtectionScreenTest {
                     onNavigateBack = {},
                     onLocationClicked = {},
                     isLocationSelectionEnabled = isLocationSelectionEnabled,
+                    messageController = NoOpMessageController,
                 )
             }
         }
