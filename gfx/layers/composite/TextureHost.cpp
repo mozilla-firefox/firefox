@@ -532,9 +532,7 @@ void BufferTextureHost::CreateRenderTexture(
     texture =
         new wr::RenderBufferTextureHost(GetBuffer(), GetBufferDescriptor());
 
-    if (auto* shmemTextureHost = AsShmemTextureHost()) {
-      shmemTextureHost->OnRenderTextureCreated(texture);
-    }
+    OnRenderTextureCreated(texture);
   }
 
   wr::RenderThread::Get()->RegisterExternalImage(aExternalImageId,
@@ -798,10 +796,33 @@ size_t ShmemTextureHost::GetBufferSize() {
   return 0;
 }
 
+class MemoryTextureHost::BufferOwner final {
+ public:
+  NS_INLINE_DECL_THREADSAFE_REFCOUNTING(BufferOwner)
+
+  explicit BufferOwner(uint8_t* aBuffer) : mBuffer(aBuffer) {}
+
+  // DEALLOCATE_CLIENT can be set after construction via RecycleTexture.
+  void Forget() { mBuffer = nullptr; }
+
+ private:
+  ~BufferOwner() {
+    if (mBuffer) {
+      GfxMemoryImageReporter::WillFree(mBuffer);
+      delete[] mBuffer;
+    }
+  }
+
+  Atomic<uint8_t*> mBuffer;
+};
+
 MemoryTextureHost::MemoryTextureHost(uint8_t* aBuffer,
                                      const BufferDescriptor& aDesc,
                                      TextureFlags aFlags)
     : BufferTextureHost(aDesc, aFlags), mBuffer(aBuffer) {
+  if (aBuffer && !(aFlags & TextureFlags::DEALLOCATE_CLIENT)) {
+    mBufferOwner = MakeRefPtr<BufferOwner>(aBuffer);
+  }
   MOZ_COUNT_CTOR(MemoryTextureHost);
 }
 
@@ -813,14 +834,30 @@ MemoryTextureHost::~MemoryTextureHost() {
 }
 
 void MemoryTextureHost::DeallocateSharedData() {
-  if (mBuffer) {
+  if (mBufferOwner) {
+    mBufferOwner = nullptr;
+  } else if (mBuffer) {
     GfxMemoryImageReporter::WillFree(mBuffer);
+    delete[] mBuffer;
   }
-  delete[] mBuffer;
   mBuffer = nullptr;
 }
 
-void MemoryTextureHost::ForgetSharedData() { mBuffer = nullptr; }
+void MemoryTextureHost::ForgetSharedData() {
+  if (mBufferOwner) {
+    mBufferOwner->Forget();
+    mBufferOwner = nullptr;
+  }
+  mBuffer = nullptr;
+}
+
+void MemoryTextureHost::OnRenderTextureCreated(
+    wr::RenderTextureHost* aRenderTexture) {
+  if (mBufferOwner) {
+    aRenderTexture->SetDestroyedCallback(
+        [owner = mBufferOwner]() { (void)owner; });
+  }
+}
 
 uint8_t* MemoryTextureHost::GetBuffer() { return mBuffer; }
 
