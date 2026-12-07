@@ -410,15 +410,20 @@ export var UrlClassifierTestUtils = {
    *
    * @param {string} [globalCacheHost] - The host for the globalcache table entry.
    *                                     Defaults to GLOBALCACHE_HOST.
+   * @param {string} [malwareHost] - The host for the malware table entry.
+   *                                 Defaults to MALWARE_HOST.
    * @returns {Promise}
    */
-  async addTestV5Entry(globalCacheHost = GLOBALCACHE_HOST) {
+  async addTestV5Entry(
+    globalCacheHost = GLOBALCACHE_HOST,
+    malwareHost = MALWARE_HOST
+  ) {
     let urlClassifierTestUtils = Cc[
       "@mozilla.org/url-classifier/test-utils;1"
     ].getService(Ci.nsIUrlClassifierTestUtils);
 
     // Generate hashes for both tables.
-    let lookupHash = urlClassifierTestUtils.generateLookupHash(MALWARE_HOST);
+    let lookupHash = urlClassifierTestUtils.generateLookupHash(malwareHost);
     let fullHash = urlClassifierTestUtils.generateFullHashRaw(globalCacheHost);
 
     let updateData4b = urlClassifierTestUtils.makeUpdateResponseV5(

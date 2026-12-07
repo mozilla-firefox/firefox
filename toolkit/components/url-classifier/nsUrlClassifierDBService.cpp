@@ -933,6 +933,7 @@ nsUrlClassifierDBServiceWorker::ClearCache() {
   NS_ENSURE_SUCCESS(rv, rv);
 
   mClassifier->ResetTables(Classifier::Clear_Cache, tables);
+  mClassifier->GetV5FullHashCache()->Clear();
   mLastResults.Clear();
 
   return NS_OK;
@@ -945,6 +946,11 @@ nsUrlClassifierDBServiceWorker::CleanRealTimeSimulatorCache() {
 
 NS_IMETHODIMP
 nsUrlClassifierDBServiceWorker::ExpireRealTimeSimulatorCache() {
+  return NS_ERROR_NOT_IMPLEMENTED;
+}
+
+NS_IMETHODIMP
+nsUrlClassifierDBServiceWorker::ExpireSearchHashesCache() {
   return NS_ERROR_NOT_IMPLEMENTED;
 }
 
@@ -1189,6 +1195,10 @@ nsresult nsUrlClassifierDBServiceWorker::GetCacheInfo(
 
   mClassifier->GetCacheInfo(aTable, aCache);
   return NS_OK;
+}
+
+V5FullHashCache* nsUrlClassifierDBServiceWorker::GetV5FullHashCache() {
+  return mClassifier ? mClassifier->GetV5FullHashCache() : nullptr;
 }
 
 bool nsUrlClassifierDBServiceWorker::IsSameAsLastResults(
@@ -1825,6 +1835,7 @@ nsresult nsUrlClassifierDBService::Init() {
   // The application is about to quit
   observerService->AddObserver(this, "quit-application", false);
   observerService->AddObserver(this, "profile-before-change", false);
+  observerService->AddObserver(this, "memory-pressure", false);
 
   Preferences::AddStrongObserver(this, DISALLOW_COMPLETION_TABLE_PREF);
 
@@ -2451,6 +2462,40 @@ nsUrlClassifierDBService::ExpireRealTimeSimulatorCache() {
   return NS_OK;
 }
 
+template <typename Function>
+nsresult nsUrlClassifierDBService::DispatchWithV5FullHashCache(
+    const char* aName, Function&& aFunction) {
+  NS_ENSURE_TRUE(gDbBackgroundThread, NS_ERROR_NOT_INITIALIZED);
+
+  return gDbBackgroundThread->Dispatch(NS_NewRunnableFunction(
+      aName,
+      [worker = mWorker, function = std::forward<Function>(aFunction)]() {
+        if (RefPtr<V5FullHashCache> cache = worker->GetV5FullHashCache()) {
+          function(*cache);
+        }
+      }));
+}
+
+NS_IMETHODIMP
+nsUrlClassifierDBService::ExpireSearchHashesCache() {
+  return DispatchWithV5FullHashCache(
+      "nsUrlClassifierDBService::ExpireSearchHashesCache",
+      [](V5FullHashCache& aCache) { aCache.ExpireAll(); });
+}
+
+nsresult nsUrlClassifierDBService::CacheSearchHashesResponse(
+    nsTArray<Prefix>&& aQueriedPrefixes,
+    ParsedSearchHashesResponse&& aResponse) {
+  MOZ_ASSERT(NS_IsMainThread());
+
+  return DispatchWithV5FullHashCache(
+      "nsUrlClassifierDBService::CacheSearchHashesResponse",
+      [queriedPrefixes = std::move(aQueriedPrefixes),
+       response = std::move(aResponse)](V5FullHashCache& aCache) {
+        aCache.Store(queriedPrefixes, response);
+      });
+}
+
 NS_IMETHODIMP
 nsUrlClassifierDBService::GetCacheInfo(
     const nsACString& aTable, nsIUrlClassifierGetCacheCallback* aCallback) {
@@ -2506,6 +2551,10 @@ nsUrlClassifierDBService::Observe(nsISupports* aSubject, const char* aTopic,
   } else if (!strcmp(aTopic, "profile-before-change")) {
     gShuttingDownThread = true;
     Shutdown();
+  } else if (!strcmp(aTopic, "memory-pressure")) {
+    (void)DispatchWithV5FullHashCache(
+        "nsUrlClassifierDBService::ClearV5FullHashCache",
+        [](V5FullHashCache& aCache) { aCache.Clear(); });
   } else {
     return NS_ERROR_UNEXPECTED;
   }
@@ -2543,6 +2592,12 @@ nsresult nsUrlClassifierDBService::Shutdown() {
   nsCOMPtr<nsIPrefBranch> prefs = do_GetService(NS_PREFSERVICE_CONTRACTID);
   if (prefs) {
     prefs->RemoveObserver(DISALLOW_COMPLETION_TABLE_PREF, this);
+  }
+
+  nsCOMPtr<nsIObserverService> observerService =
+      mozilla::services::GetObserverService();
+  if (observerService) {
+    observerService->RemoveObserver(this, "memory-pressure");
   }
 
   // 1. Synchronize with worker thread and update thread by

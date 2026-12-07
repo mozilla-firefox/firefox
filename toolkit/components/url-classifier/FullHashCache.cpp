@@ -131,6 +131,7 @@ void FullHashCache::Add(const FullHashResponseMap& aResponses) {
 }
 
 void FullHashCache::GetCacheInfo(const nsACString& aTable,
+                                 FullHashFilter aFilter,
                                  nsIUrlClassifierCacheInfo** aCache) const {
   MOZ_ASSERT(aCache);
 
@@ -152,6 +153,10 @@ void FullHashCache::GetCacheInfo(const nsACString& aTable,
     // Set positive cache.
     FullHashExpiryCache& fullHashes = response->fullHashes;
     for (const auto& fullHashEntry : fullHashes) {
+      if (!aFilter(*response, fullHashEntry.GetKey())) {
+        continue;
+      }
+
       RefPtr<nsUrlClassifierPositiveCacheEntry> match =
           new nsUrlClassifierPositiveCacheEntry;
 

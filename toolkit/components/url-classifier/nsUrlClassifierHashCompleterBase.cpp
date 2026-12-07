@@ -4,6 +4,7 @@
 
 #include "nsUrlClassifierHashCompleterBase.h"
 
+#include "V5FullHashCache.h"
 #include "mozilla/ErrorNames.h"
 #include "mozilla/Logging.h"
 #include "mozilla/glean/UrlClassifierMetrics.h"
@@ -16,6 +17,8 @@
 #include "nsUrlClassifierUtils.h"
 #include "prtime.h"
 
+#include <algorithm>
+
 using namespace mozilla;
 using namespace mozilla::safebrowsing;
 
@@ -24,9 +27,6 @@ extern mozilla::LazyLogModule gUrlClassifierDbServiceLog;
   MOZ_LOG(gUrlClassifierDbServiceLog, mozilla::LogLevel::Debug, args)
 #define LOG_ENABLED() \
   MOZ_LOG_TEST(gUrlClassifierDbServiceLog, mozilla::LogLevel::Debug)
-
-// 30 minutes as the maximum negative cache duration.
-#define MAXIMUM_NEGATIVE_CACHE_DURATION_SEC (30 * 60 * 1000)
 
 NS_IMPL_ISUPPORTS(nsUrlClassifierHashCompleterBase,
                   nsIUrlClassifierHashCompleterCallback)
@@ -165,6 +165,69 @@ nsUrlClassifierHashCompleterBase::CompletionV4(const nsACString& aPartialHash,
   }
 
   return ProcessComplete(result);
+}
+
+NS_IMETHODIMP
+nsUrlClassifierHashCompleterBase::CompletionV5(
+    const nsACString& aPartialHash, const nsACString& aTableName,
+    const nsACString& aResponseBody) {
+  LOG(("nsUrlClassifierHashCompleterBase::CompletionV5 [%p, %s]", this,
+       PromiseFlatCString(aTableName).get()));
+
+  if (aPartialHash.Length() < PREFIX_SIZE) {
+    return NS_ERROR_INVALID_ARG;
+  }
+
+  auto parsed = ParseSearchHashesResponse(aResponseBody);
+  if (parsed.isErr()) {
+    LOG(
+        ("nsUrlClassifierHashCompleterBase::CompletionV5 failed to parse the "
+         "hashes.search response [%p]",
+         this));
+    return NS_OK;
+  }
+  ParsedSearchHashesResponse response = parsed.unwrap();
+
+  Prefix prefix;
+  prefix.Assign(aPartialHash);
+
+  uint32_t threatBit = ThreatTypeBitForTable(aTableName);
+  // Tables without a V5 threat type, like goog-badbinurl-proto and
+  // goog-downloadwhite-proto, keep their own V4 cache instead of the shared
+  // one. No full hash of the response can confirm them, so only the prefix is
+  // cached, as not listed for the response's cache duration.
+  if (!threatBit) {
+    RefPtr<CacheResultV4> result = new CacheResultV4();
+    result->table = aTableName;
+    result->prefix = prefix;
+    result->response.negativeCacheExpirySec =
+        PR_Now() / PR_USEC_PER_SEC +
+        std::min<int64_t>(response.mCacheDurationSec,
+                          MAXIMUM_NEGATIVE_CACHE_DURATION_SEC);
+    return ProcessComplete(result);
+  }
+
+  LookupResultArray* results = GetResultsForCompletion();
+  NS_ENSURE_TRUE(results, NS_ERROR_FAILURE);
+
+  for (const auto& result : *results) {
+    if (result->mNoise || !result->mTableName.Equals(aTableName)) {
+      continue;
+    }
+    for (const V5FullHash& fullHash : response.mFullHashes) {
+      if ((fullHash.mThreatTypes & threatBit) &&
+          fullHash.mHash == result->CompleteHash()) {
+        result->mProtocolConfirmed = true;
+        break;
+      }
+    }
+  }
+
+  nsTArray<Prefix> queriedPrefixes;
+  queriedPrefixes.AppendElement(prefix);
+  (void)mDBService->CacheSearchHashesResponse(std::move(queriedPrefixes),
+                                              std::move(response));
+  return NS_OK;
 }
 
 NS_IMETHODIMP
