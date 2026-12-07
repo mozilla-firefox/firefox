@@ -6,10 +6,15 @@ import { Preferences } from "chrome://global/content/preferences/Preferences.mjs
 import { SettingGroupManager } from "chrome://browser/content/preferences/config/SettingGroupManager.mjs";
 import {
   CLOSED_DELIVERY_AVAILABLE_PREF,
+  WHEN_OPEN_PREF,
   getNotificationSites,
   isClosedDeliveryAvailable,
+  isWhenOpenOffered,
   isNotificationChange,
+  setNotificationState,
 } from "chrome://browser/content/preferences/config/notification-permissions.mjs";
+
+/** @import { NotificationSite, NotificationState } from "chrome://browser/content/preferences/config/notification-permissions.mjs" */
 
 const FILTER_ID = "notificationsFilter";
 const LIST_ID = "notification-sites-list";
@@ -82,6 +87,92 @@ Preferences.addSetting({
   visible: isClosedDeliveryAvailable,
 });
 
+/**
+ * Changes commit without a confirmation, so each is announced for screen
+ * reader users, who would otherwise get no feedback.
+ *
+ * @param {string} l10nId
+ * @param {string} site The displayed host.
+ */
+async function announce(l10nId, site) {
+  let message = await document.l10n.formatValue(l10nId, { site });
+  document.ariaNotify(message);
+}
+
+/**
+ * The allowed state reads "Always" only where sites can notify while Firefox
+ * is closed, and "Allow" elsewhere.
+ *
+ * @param {NotificationState} state
+ * @returns {string}
+ */
+function optionL10nId(state) {
+  if (state === "never") {
+    return "notifications-option-never";
+  }
+  if (state === "when_open") {
+    return "notifications-option-when-open";
+  }
+  if (isClosedDeliveryAvailable()) {
+    return "notifications-option-always";
+  }
+  return "notifications-option-allow";
+}
+
+/**
+ * @param {NotificationState} state
+ * @returns {string}
+ */
+function announcementL10nId(state) {
+  if (state === "never") {
+    return "notifications-announce-never";
+  }
+  if (state === "when_open") {
+    return "notifications-announce-when-open";
+  }
+  if (isClosedDeliveryAvailable()) {
+    return "notifications-announce-always";
+  }
+  return "notifications-announce-allow";
+}
+
+/**
+ * @param {NotificationSite} site
+ * @returns {object[]} The dropdown for a row.
+ */
+function rowActions(site) {
+  let states = ["always", "never"];
+  if (isWhenOpenOffered()) {
+    states = ["always", "when_open", "never"];
+  }
+  let options = [];
+  for (let state of states) {
+    options.push({
+      key: `${site.origin}-state-${state}`,
+      control: "moz-option",
+      value: state,
+      l10nId: optionL10nId(state),
+    });
+  }
+  let l10nArgs = { site: site.displayHost };
+  return [
+    {
+      key: `${site.origin}-state`,
+      control: "moz-select",
+      value: site.state,
+      l10nId: "notifications-site-select",
+      l10nArgs,
+      controlAttrs: {
+        slot: "actions",
+        size: "small",
+        "data-origin": site.origin,
+        "data-site": site.displayHost,
+      },
+      options,
+    },
+  ];
+}
+
 Preferences.addSetting({
   id: FILTER_ID,
   get(val) {
@@ -130,11 +221,6 @@ Preferences.addSetting(
         };
       }
 
-      // Where closed delivery is available, every allowed site reads as Always
-      // until bug 2073602 introduces the per-site closed-delivery exclusion.
-      let grantedL10nId = isClosedDeliveryAvailable()
-        ? "notifications-state-always"
-        : "notifications-state-allow";
       // The medium-icon layout draws favicons at 24px, larger than the 16px
       // page-icon defaults to.
       let iconSize = Math.ceil(24 * window.devicePixelRatio);
@@ -151,17 +237,7 @@ Preferences.addSetting(
               value: site.origin,
               layout: "medium-icon",
             },
-            options: [
-              {
-                key: `${site.origin}-state`,
-                control: "span",
-                slot: "actions",
-                l10nId:
-                  site.capability === Services.perms.ALLOW_ACTION
-                    ? grantedL10nId
-                    : "notifications-state-never",
-              },
-            ],
+            options: rowActions(site),
           })),
         ],
       };
@@ -169,11 +245,25 @@ Preferences.addSetting(
 
     setup() {
       Services.obs.addObserver(this.#onPermissionChanged, "perm-changed");
+      // Nimbus can turn closed delivery off mid-session, which changes the
+      // options every row offers.
+      Services.prefs.addObserver(
+        CLOSED_DELIVERY_AVAILABLE_PREF,
+        this.emitChange
+      );
+      Services.prefs.addObserver(WHEN_OPEN_PREF, this.emitChange);
       document.addEventListener("MozInputSearch:search", this.#onSearch);
+      document.addEventListener("change", this.#onStateChange);
 
       return () => {
         Services.obs.removeObserver(this.#onPermissionChanged, "perm-changed");
+        Services.prefs.removeObserver(
+          CLOSED_DELIVERY_AVAILABLE_PREF,
+          this.emitChange
+        );
+        Services.prefs.removeObserver(WHEN_OPEN_PREF, this.emitChange);
         document.removeEventListener("MozInputSearch:search", this.#onSearch);
+        document.removeEventListener("change", this.#onStateChange);
       };
     }
 
@@ -190,6 +280,21 @@ Preferences.addSetting(
       }
       this.query = event.detail.query;
       this.emitChange();
+    };
+
+    // Handled here rather than in onUserChange, which receives only the value
+    // and not the row it came from.
+    #onStateChange = event => {
+      let select = event.target;
+      if (select.localName !== "moz-select") {
+        return;
+      }
+      if (!select.closest(`#${LIST_ID}`)) {
+        return;
+      }
+      let state = select.value;
+      setNotificationState(select.dataset.origin, state);
+      announce(announcementL10nId(state), select.dataset.site);
     };
   }
 );

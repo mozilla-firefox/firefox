@@ -19,17 +19,25 @@ ChromeUtils.defineLazyGetter(lazy, "collator", function () {
 });
 
 export const NOTIFICATION_PERMISSION = "desktop-notification";
+const CLOSED_DELIVERY_PERMISSION = "desktop-notification-closed";
 
 // Nimbus owns this pref, and it is only declared on Windows. The companion
 // `.helper.enabled` is the user's switch and is not read here.
 export const CLOSED_DELIVERY_AVAILABLE_PREF =
   "app.backgroundNotifications.helper.available";
 
+export const WHEN_OPEN_PREF =
+  "browser.preferences.notifications-section.when-open.enabled";
+
 /**
  * @typedef {object} NotificationSite
  * @property {string} origin The origin the decision is stored against.
  * @property {string} displayHost The host as shown to the user.
- * @property {number} capability One of the nsIPermissionManager actions.
+ * @property {NotificationState} state
+ */
+
+/**
+ * @typedef {"always" | "when_open" | "never"} NotificationState
  */
 
 /**
@@ -95,25 +103,78 @@ export function getNotificationPermissions() {
  * @returns {NotificationSite[]} Sorted by display host, locale-aware.
  */
 export function getNotificationSites() {
-  return getNotificationPermissions()
-    .map(perm => ({
-      origin: perm.principal.origin,
+  let whenOpenOrigins = new Set();
+  if (isWhenOpenOffered()) {
+    let perms = Services.perms.getAllByTypes([CLOSED_DELIVERY_PERMISSION]);
+    for (let perm of perms) {
+      if (perm.capability === Services.perms.DENY_ACTION) {
+        whenOpenOrigins.add(perm.principal.origin);
+      }
+    }
+  }
+
+  let sites = [];
+  for (let perm of getNotificationPermissions()) {
+    let siteOrigin = perm.principal.origin;
+    let state = "always";
+    if (perm.capability === Services.perms.DENY_ACTION) {
+      state = "never";
+    } else if (whenOpenOrigins.has(siteOrigin)) {
+      state = "when_open";
+    }
+    sites.push({
+      origin: siteOrigin,
       displayHost: displayHostFor(perm.principal),
-      capability: perm.capability,
-    }))
-    .sort(
-      (a, b) =>
-        lazy.collator.compare(a.displayHost, b.displayHost) ||
-        // Origins differing only in scheme or port share a display host, so
-        // without this their order would vary between refreshes.
-        lazy.collator.compare(a.origin, b.origin)
-    );
+      state,
+    });
+  }
+
+  sites.sort(
+    (a, b) =>
+      lazy.collator.compare(a.displayHost, b.displayHost) ||
+      // Origins differing only in scheme or port share a display host, so
+      // without this their order would vary between refreshes.
+      lazy.collator.compare(a.origin, b.origin)
+  );
+  return sites;
 }
 
 /**
- * Whether notifications can be delivered while Firefox is closed. Governs which
- * label the allowed state carries, and, once bug 2073606 lands, whether the
- * closed-delivery controls are rendered at all.
+ * Stores a site's decision. Writes through nsIPermissionManager because
+ * SitePermissions.setForPrincipal removes a permission that matches the
+ * default for new requests, so Never would not be saved while new requests
+ * are blocked by default.
+ *
+ * @param {string} siteOrigin
+ * @param {NotificationState} state
+ */
+export function setNotificationState(siteOrigin, state) {
+  let principal =
+    Services.scriptSecurityManager.createContentPrincipalFromOrigin(siteOrigin);
+  if (state === "when_open") {
+    Services.perms.addFromPrincipal(
+      principal,
+      CLOSED_DELIVERY_PERMISSION,
+      Services.perms.DENY_ACTION
+    );
+  } else if (state === "always" && isWhenOpenOffered()) {
+    Services.perms.removeFromPrincipal(principal, CLOSED_DELIVERY_PERMISSION);
+  }
+
+  let capability = Services.perms.ALLOW_ACTION;
+  if (state === "never") {
+    capability = Services.perms.DENY_ACTION;
+  }
+  Services.perms.addFromPrincipal(
+    principal,
+    NOTIFICATION_PERMISSION,
+    capability
+  );
+}
+
+/**
+ * Whether notifications can be delivered while Firefox is closed. Governs
+ * which label the allowed state carries.
  *
  * @returns {boolean}
  */
@@ -121,6 +182,19 @@ export function isClosedDeliveryAvailable() {
   return (
     lazy.AppConstants.MOZ_PUSH_NOTIFICATION_HELPER &&
     Services.prefs.getBoolPref(CLOSED_DELIVERY_AVAILABLE_PREF, false)
+  );
+}
+
+/**
+ * Whether "When Firefox is open" is offered. Hidden until closed-browser
+ * delivery supports it.
+ *
+ * @returns {boolean}
+ */
+export function isWhenOpenOffered() {
+  return (
+    isClosedDeliveryAvailable() &&
+    Services.prefs.getBoolPref(WHEN_OPEN_PREF, false)
   );
 }
 
@@ -135,7 +209,9 @@ export function isNotificationChange(subject) {
   if (!subject) {
     return true;
   }
+  let perm = subject.QueryInterface(Ci.nsIPermission);
   return (
-    subject.QueryInterface(Ci.nsIPermission).type === NOTIFICATION_PERMISSION
+    perm.type === NOTIFICATION_PERMISSION ||
+    perm.type === CLOSED_DELIVERY_PERMISSION
   );
 }

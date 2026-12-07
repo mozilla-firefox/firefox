@@ -5,6 +5,9 @@
 
 const SECTION_PREF = "browser.preferences.notifications-section.enabled";
 const CLOSED_DELIVERY_PREF = "app.backgroundNotifications.helper.available";
+const WHEN_OPEN_PREF =
+  "browser.preferences.notifications-section.when-open.enabled";
+const DEFAULT_PERMISSION_PREF = "permissions.default.desktop-notification";
 const NOTIFICATION_PERMISSION = "desktop-notification";
 const CLOSED_DELIVERY_PERMISSION = "desktop-notification-closed";
 
@@ -39,6 +42,14 @@ function getTestRows(control) {
   );
 }
 
+function getRow(control, origin) {
+  return getRows(control).find(row => row.getAttribute("value") == origin);
+}
+
+function getSelect(control, origin) {
+  return getRow(control, origin).querySelector("moz-select");
+}
+
 // Stores "When Firefox is open" for a site.
 function storeWhenOpen(origin) {
   PermissionTestUtils.add(
@@ -54,14 +65,37 @@ function restoreSites() {
   }
 }
 
+function getStates(rows) {
+  return rows.map(row => row.querySelector("moz-select").value);
+}
+
+function getOptionL10nIds(row) {
+  let ids = [];
+  for (let option of row.querySelectorAll("moz-option")) {
+    ids.push(option.getAttribute("data-l10n-id"));
+  }
+  return ids;
+}
+
 function stored(origin, type) {
   return PermissionTestUtils.testExactPermission(origin, type);
 }
 
-function getStateL10nIds(rows) {
-  return rows.map(row =>
-    row.querySelector("[slot='actions']")?.getAttribute("data-l10n-id")
-  );
+async function waitForRowState(control, origin, state) {
+  let select = getSelect(control, origin);
+  await TestUtils.waitForCondition(() => select.value == state);
+}
+
+// Drives the native select inside moz-select, as a user's pick would, and
+// waits for the list to re-render with the new state.
+async function chooseState(control, origin, state) {
+  let select = getSelect(control, origin);
+  await select.updateComplete;
+  let rendered = waitForSettingControlChange(control);
+  select.inputEl.value = state;
+  select.inputEl.dispatchEvent(new Event("input", { bubbles: true }));
+  select.inputEl.dispatchEvent(new Event("change", { bubbles: true }));
+  await rendered;
 }
 
 async function openNotificationsPane() {
@@ -161,13 +195,14 @@ add_task(async function test_site_list() {
     "Every origin with a stored decision is listed, sorted by display host"
   );
   Assert.deepEqual(
-    getStateL10nIds(getTestRows(control)),
-    [
-      "notifications-state-never",
-      "notifications-state-allow",
-      "notifications-state-allow",
-    ],
-    "Blocked sites appear inline, showing their stored state in the state column"
+    getStates(getTestRows(control)),
+    ["never", "always", "always"],
+    "Blocked sites appear inline, each row's dropdown showing its stored state"
+  );
+  Assert.deepEqual(
+    getOptionL10nIds(getTestRows(control)[0]),
+    ["notifications-option-allow", "notifications-option-never"],
+    "Where sites cannot notify while Firefox is closed, the dropdown offers Allow and Never"
   );
   let header = control.querySelector("moz-box-item[slot='header']");
   is(
@@ -364,22 +399,141 @@ add_task(async function test_empty_state() {
   restoreSites();
 });
 
-add_task(async function test_state_label_with_closed_delivery() {
-  await SpecialPowers.pushPrefEnv({ set: [[CLOSED_DELIVERY_PREF, true]] });
+add_task(async function test_change_state() {
+  // With new requests blocked by default, Never matches the default, which
+  // SitePermissions.setForPrincipal would store by removing the permission.
+  await SpecialPowers.pushPrefEnv({
+    set: [[DEFAULT_PERMISSION_PREF, Services.perms.DENY_ACTION]],
+  });
+  let origin = "https://beta.example.com";
+  let { tab, win, control } = await openNotificationsPane();
+  let select = getSelect(control, origin);
 
-  let { tab, control } = await openNotificationsPane();
-
-  let granted = AppConstants.MOZ_PUSH_NOTIFICATION_HELPER
-    ? "notifications-state-always"
-    : "notifications-state-allow";
   Assert.deepEqual(
-    getStateL10nIds(getTestRows(control)),
-    ["notifications-state-never", granted, granted],
-    "Allowed sites read Always only where the helper is built"
+    win.document.l10n.getAttributes(select),
+    { id: "notifications-site-select", args: { site: "beta.example.com" } },
+    "The dropdown is named for its site"
+  );
+
+  select.focus();
+
+  await chooseState(control, origin, "never");
+  is(
+    stored(origin, NOTIFICATION_PERMISSION),
+    Services.perms.DENY_ACTION,
+    "Never: blocked"
+  );
+
+  await chooseState(control, origin, "always");
+  is(
+    stored(origin, NOTIFICATION_PERMISSION),
+    Services.perms.ALLOW_ACTION,
+    "Allow: allowed"
+  );
+  is(
+    win.document.activeElement,
+    getSelect(control, origin),
+    "Focus stays on the dropdown across changes"
   );
 
   BrowserTestUtils.removeTab(tab);
   await SpecialPowers.popPrefEnv();
+});
+
+add_task(
+  { skip_if: () => !AppConstants.MOZ_PUSH_NOTIFICATION_HELPER },
+  async function test_change_state_when_open() {
+    await SpecialPowers.pushPrefEnv({
+      set: [
+        [CLOSED_DELIVERY_PREF, true],
+        [WHEN_OPEN_PREF, true],
+        [DEFAULT_PERMISSION_PREF, Services.perms.DENY_ACTION],
+      ],
+    });
+    let origin = "https://beta.example.com";
+    let { tab, control } = await openNotificationsPane();
+
+    Assert.deepEqual(
+      getOptionL10nIds(getRow(control, origin)),
+      [
+        "notifications-option-always",
+        "notifications-option-when-open",
+        "notifications-option-never",
+      ],
+      "Where sites can notify while Firefox is closed, the dropdown offers all three states"
+    );
+
+    await chooseState(control, origin, "when_open");
+    is(
+      stored(origin, NOTIFICATION_PERMISSION),
+      Services.perms.ALLOW_ACTION,
+      "When open: allowed"
+    );
+    is(
+      stored(origin, CLOSED_DELIVERY_PERMISSION),
+      Services.perms.DENY_ACTION,
+      "When open: closed delivery off"
+    );
+
+    // Only Always clears the closed-delivery permission; Never keeps it.
+    await chooseState(control, origin, "never");
+    is(
+      stored(origin, CLOSED_DELIVERY_PERMISSION),
+      Services.perms.DENY_ACTION,
+      "Never: closed delivery still off"
+    );
+
+    await chooseState(control, origin, "always");
+    is(
+      stored(origin, CLOSED_DELIVERY_PERMISSION),
+      Services.perms.UNKNOWN_ACTION,
+      "Always: closed delivery cleared"
+    );
+
+    BrowserTestUtils.removeTab(tab);
+    await SpecialPowers.popPrefEnv();
+  }
+);
+
+add_task(async function test_when_open_kept_while_not_offered() {
+  let origin = "https://gamma.example.org";
+  storeWhenOpen(origin);
+
+  for (let closedDelivery of [false, true]) {
+    info(`Closed delivery available: ${closedDelivery}`);
+    let allowL10nId = "notifications-option-allow";
+    if (closedDelivery && AppConstants.MOZ_PUSH_NOTIFICATION_HELPER) {
+      allowL10nId = "notifications-option-always";
+    }
+    await SpecialPowers.pushPrefEnv({
+      set: [[CLOSED_DELIVERY_PREF, closedDelivery]],
+    });
+    let { tab, control } = await openNotificationsPane();
+
+    Assert.deepEqual(
+      getOptionL10nIds(getRow(control, origin)),
+      [allowL10nId, "notifications-option-never"],
+      "When open is not offered"
+    );
+    is(
+      getSelect(control, origin).value,
+      "always",
+      "A When open site reads as allowed"
+    );
+
+    await chooseState(control, origin, "never");
+    await chooseState(control, origin, "always");
+    is(
+      stored(origin, CLOSED_DELIVERY_PERMISSION),
+      Services.perms.DENY_ACTION,
+      "Changes keep When open for later"
+    );
+
+    BrowserTestUtils.removeTab(tab);
+    await SpecialPowers.popPrefEnv();
+  }
+
+  PermissionTestUtils.remove(origin, CLOSED_DELIVERY_PERMISSION);
 });
 
 add_task(
