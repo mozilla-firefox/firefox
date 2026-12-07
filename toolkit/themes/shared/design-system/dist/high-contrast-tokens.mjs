@@ -187,6 +187,7 @@ export const forcedColorsTokens = [
   "--panel-text-color",
   "--promo-background-color-vibrant",
   "--promo-border-color",
+  "--promo-message-text-color-vibrant",
   "--tab-background-color",
   "--tab-background-color-hover",
   "--tab-background-color-selected",

@@ -9,8 +9,11 @@
 
 moz-promo {
   width: 100%;
-  --promo-heading-text-color-vibrant: light-dark(var(--color-violet-90), var(--color-violet-0));
-  --promo-message-text-color-vibrant: light-dark(var(--color-violet-80), var(--color-violet-0));
+
+  @media not (forced-colors) {
+    --promo-heading-text-color-vibrant: light-dark(var(--color-violet-90), var(--color-violet-0));
+    --promo-message-text-color-vibrant: light-dark(var(--color-violet-80), var(--color-violet-0));
+  }
 }
 
 moz-button[type="primary"] {

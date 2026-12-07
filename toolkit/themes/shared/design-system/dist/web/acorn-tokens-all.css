@@ -744,8 +744,8 @@
     /** table **/
     --table-background-color: light-dark(#f8f8fa, rgb(35, 34, 43));
     --table-border-color: color-mix(in srgb, currentColor 41%, transparent);
-    --table-header-background-color: var(--color-accent-primary);
-    --table-header-text-color: light-dark(var(--color-white), var(--color-gray-100));
+    --table-header-background-color: light-dark(var(--color-gray-20), var(--color-gray-60));
+    --table-header-text-color: var(--text-color);
     --table-row-background-color: var(--background-color-canvas);
     /* TODO Bug 1821203 - Gray use needs to be consolidated */
     --table-row-background-color-alternate: light-dark(var(--color-gray-20), var(--color-gray-65));
