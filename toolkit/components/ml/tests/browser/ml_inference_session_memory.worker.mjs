@@ -11,6 +11,7 @@ _lazyForTestMocking.getBackend = async function () {
   const model = new Uint8Array(await response.arrayBuffer());
 
   return {
+    /** @param {{ cycles: number }} options */
     async run({ cycles }) {
       const input = new Tensor(
         "int64",
@@ -31,7 +32,7 @@ _lazyForTestMocking.getBackend = async function () {
               attention_mask: input,
               token_type_ids: input,
             });
-            logits = Array.from(outputs.logits.data);
+            logits = Array.from(/** @type {any} */ (outputs.logits.data));
           } finally {
             for (const output of Object.values(outputs ?? {})) {
               output.dispose();

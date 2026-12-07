@@ -3,6 +3,7 @@
 
 import { _lazyForTestMocking } from "chrome://global/content/ml/MLEngine.worker.mjs";
 
+/** @type {any} */
 const lazy = {};
 ChromeUtils.defineESModuleGetters(
   lazy,
@@ -15,7 +16,12 @@ ChromeUtils.defineESModuleGetters(
 // Change the getBackend to a mocked version that doesn't actually do inference
 // but does initiate model downloads
 
-_lazyForTestMocking.getBackend = async function (
+/**
+ * @param {any} mlEngineWorker
+ * @param {any} _
+ * @param {any} [options]
+ */
+async function getBackend(
   mlEngineWorker,
   _,
   {
@@ -64,4 +70,6 @@ _lazyForTestMocking.getBackend = async function (
   return {
     run: () => {},
   };
-};
+}
+
+/** @type {any} */ (_lazyForTestMocking).getBackend = getBackend;
