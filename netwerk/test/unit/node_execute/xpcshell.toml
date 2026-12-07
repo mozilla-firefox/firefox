@@ -9,4 +9,3 @@ run-if = [
 # than something we actually need to run in CI.
 
 ["test_node_execute_loop.js"]
-run-sequentially = ["true"] # node server exceptions dont replay well
