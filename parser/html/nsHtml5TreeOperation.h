@@ -595,6 +595,15 @@ class nsHtml5TreeOperation final {
                          mozilla::dom::FromParser aFromParser,
                          nsHtml5DocumentBuilder* aBuilder);
 
+  // Undoes the form association that element creation gave aNode, for a node
+  // that ends up not being inserted after all.
+  static void AbortNodeInsertion(nsINode* aNode);
+
+  // "If it is not possible to insert element at the adjusted insertion
+  // location, abort these steps." Reports whether inserting aNode into
+  // aParent is possible, without touching either of them.
+  static bool CanInsert(nsIContent* aNode, nsIContent* aParent);
+
   static nsresult AppendToDocument(nsIContent* aNode,
                                    nsHtml5DocumentBuilder* aBuilder);
 

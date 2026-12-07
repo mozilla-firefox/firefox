@@ -222,7 +222,7 @@ nsHtml5TreeOperation::~nsHtml5TreeOperation() {
   mOperation.match(TreeOperationMatcher());
 }
 
-static void AbortNodeInsertion(nsINode* aNode) {
+void nsHtml5TreeOperation::AbortNodeInsertion(nsINode* aNode) {
   if (auto* formControl = nsGenericHTMLFormControlElement::FromNode(aNode)) {
     // Clear form for this element, since it will not actually be
     // inserted.
@@ -230,6 +230,14 @@ static void AbortNodeInsertion(nsINode* aNode) {
   } else if (auto* image = HTMLImageElement::FromNode(aNode)) {
     image->ClearForm(true);
   }
+}
+
+bool nsHtml5TreeOperation::CanInsert(nsIContent* aNode, nsIContent* aParent) {
+  if (!aNode->HasChildren() && !aNode->GetShadowRoot() &&
+      !aNode->IsTemplateElement()) {
+    return true;
+  }
+  return !nsContentUtils::ContentIsHostIncludingDescendantOf(aParent, aNode);
 }
 
 nsresult nsHtml5TreeOperation::AppendTextToTextNode(
@@ -299,8 +307,7 @@ nsresult nsHtml5TreeOperation::Append(nsIContent* aNode, nsIContent* aParent,
     }
   }
 
-  if (MOZ_UNLIKELY(aNode->HasChildren()) &&
-      aParent->IsInclusiveDescendantOf(aNode)) {
+  if (MOZ_UNLIKELY(!CanInsert(aNode, aParent))) {
     // "If it is not possible to insert element at the adjusted insertion
     // location, abort these steps."
     // But see https://github.com/whatwg/html/issues/12494
