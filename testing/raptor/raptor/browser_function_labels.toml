@@ -103,6 +103,17 @@ funcPrefixes = [
 ]
 
 [[labels]]
+name = "set ShadowRoot.adoptedStyleSheets"
+# When optimized JS calls Chrome's setter, the per-interface callback leaves no
+# frame, so this matches the handler that ShadowRoot and Document share. Setting
+# document.adoptedStyleSheets ends up here too; Speedometer only sets it on
+# shadow roots. The second spelling is for non-Windows demanglers.
+funcPrefixes = [
+  "blink::bindings::ObservableArrayExoticObjectHandler<blink::V8ObservableArrayCSSStyleSheet,blink::CSSStyleSheet>::PerformAttributeSet", # https://share.firefox.dev/4tDEO5b
+  "blink::bindings::ObservableArrayExoticObjectHandler<blink::V8ObservableArrayCSSStyleSheet, blink::CSSStyleSheet>::PerformAttributeSet",
+]
+
+[[labels]]
 name = "Profiling overhead"
 funcPrefixes = [
   "KiSwapThread", # ETW context switch events overhead
@@ -337,6 +348,19 @@ funcPrefixes = [
 ]
 
 [[labels]]
+name = "SVG image loading"
+funcPrefixes = [
+  "mozilla::image::ImageFactory::CreateVectorImage", # https://share.firefox.dev/4fglLYU
+  "mozilla::image::SVGDocumentWrapper::OnStartRequest",
+  "mozilla::image::VectorImage::OnImageDataAvailable",
+  "mozilla::image::VectorImage::OnImageDataComplete",
+  "mozilla::image::VectorImage::SizeOfSourceWithComputedFallback", # Cache entry size after loading; the memory reporter calls it too
+  "blink::SVGImage::SVGImage", # https://share.firefox.dev/4CBPeGF
+  "blink::SVGImage::DataChanged",
+  "WebCore::SVGImage::dataChanged",
+]
+
+[[labels]]
 name = "HTML Element creation"
 funcPrefixes = [
   "NS_NewHTML",
@@ -384,6 +408,7 @@ funcPrefixes = [
   "blink::PostStyleUpdateScope::Apply",
   "blink::StyleEngine::RebuildLayoutTree",
   "blink::LocalFrameView::RunStyleAndLayoutLifecyclePhases",
+  "blink::Document::UpdateStyleAndLayoutTreeForThisDocument", # https://share.firefox.dev/4CyMREy
   "WebCore::Document::updateStyleIfNeeded",
 ]
 
