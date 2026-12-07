@@ -4560,6 +4560,14 @@ export class Tabbrowser {
     }
   }
 
+  /**
+   * Opens the split view menu at the given element. The menu's commands act on
+   * the active split view, and their telemetry records whether the menu was
+   * opened from an address footer or from the toolbar button.
+   *
+   * @param {Element} anchorElement
+   *   The split view toolbar button, or the menu button of an address footer.
+   */
   openSplitViewMenu(anchorElement) {
     const menu = this.document.getElementById("split-view-menu");
     const isFromFooter =
@@ -4768,6 +4776,13 @@ export class Tabbrowser {
     );
   }
 
+  /**
+   * Moves a split view out of its tab group, to just after the group.
+   *
+   * @param {MozTabSplitViewWrapper} splitView
+   *   The split view to move. It must be in a tab group.
+   * @throws {Error} If `splitView` is not a split view.
+   */
   ungroupSplitView(splitView) {
     if (!Tabbrowser.isSplitViewWrapper(splitView)) {
       throw new Error("ungroupSplitView needs a split view");
