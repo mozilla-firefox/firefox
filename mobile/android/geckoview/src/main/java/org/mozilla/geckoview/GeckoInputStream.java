@@ -37,6 +37,7 @@ import org.mozilla.gecko.mozglue.JNIObject;
   private boolean mSuspended;
   private long mBufferedBytes;
   private Support mSupport;
+  private final byte[] mSingleByte = new byte[1];
 
   /**
    * This is only called via JNI. The support instance provides callbacks for the native
@@ -81,23 +82,7 @@ import org.mozilla.gecko.mozglue.JNIObject;
 
   @Override
   public synchronized int read() throws IOException {
-    ensureNotClosed();
-
-    final int expect = Integer.SIZE / 8;
-    final byte[] bytes = new byte[expect];
-
-    int count = 0;
-    while (count < expect) {
-      final int bytesRead = read(bytes, count, expect - count);
-      if (bytesRead < 0) {
-        return -1;
-      }
-
-      count += bytesRead;
-    }
-
-    final ByteBuffer buffer = ByteBuffer.wrap(bytes);
-    return buffer.getInt();
+    return read(mSingleByte, 0, 1) < 0 ? -1 : mSingleByte[0] & 0xff;
   }
 
   @Override
@@ -109,6 +94,12 @@ import org.mozilla.gecko.mozglue.JNIObject;
   public synchronized int read(final @NonNull byte[] dest, final int offset, final int length)
       throws IOException {
     ensureNotClosed();
+    if (offset < 0 || length < 0 || length > dest.length - offset) {
+      throw new IndexOutOfBoundsException();
+    }
+    if (length == 0) {
+      return 0;
+    }
 
     final long startTime = System.currentTimeMillis();
     while (!mEOF && mBuffers.size() == 0) {
@@ -237,6 +228,10 @@ import org.mozilla.gecko.mozglue.JNIObject;
 
     if (mEOF) {
       throw new IllegalStateException("EOF, no more data expected");
+    }
+
+    if (buf.length == 0) {
+      return;
     }
 
     mBuffers.add(ByteBuffer.wrap(buf));

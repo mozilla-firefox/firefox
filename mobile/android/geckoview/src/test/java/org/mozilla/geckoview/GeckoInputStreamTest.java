@@ -5,6 +5,7 @@ package org.mozilla.geckoview;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
@@ -81,5 +82,29 @@ public class GeckoInputStreamTest {
     stream.appendBuffer(new byte[MAX]);
     stream.close();
     assertFalse(stream.shouldSuspend());
+  }
+
+  @Test
+  public void readReturnsOneUnsignedByte() throws IOException {
+    final TestStream stream = new TestStream();
+    stream.appendBuffer(new byte[0]);
+    stream.appendBuffer(new byte[] {0x01, (byte) 0xff, (byte) 0x80});
+    stream.sendEof();
+
+    assertEquals(0x01, stream.read());
+    assertEquals(0xff, stream.read());
+    assertEquals(0x80, stream.read());
+    assertEquals(-1, stream.read());
+  }
+
+  @Test
+  public void zeroLengthAndInvalidRangeReads() throws IOException {
+    final TestStream stream = new TestStream();
+    stream.setReadTimeoutMillis(1);
+    assertEquals(0, stream.read(new byte[0]));
+    assertThrows(IndexOutOfBoundsException.class, () -> stream.read(new byte[1], 2, 0));
+    assertThrows(IndexOutOfBoundsException.class, () -> stream.read(new byte[1], -1, 0));
+    assertThrows(IndexOutOfBoundsException.class, () -> stream.read(new byte[1], 0, -1));
+    assertThrows(IndexOutOfBoundsException.class, () -> stream.read(new byte[1], 0, 2));
   }
 }
