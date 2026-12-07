@@ -611,10 +611,6 @@ prefs = [
 ["test_cookies_async_failure.js"]
 prefs = ["security.storage.encryption.sqlite.enabled=false"]
 requesttimeoutfactor = 2  # Slow on Windows
-run-sequentially = [
-  "os == 'mac'", # frequent timeouts in parallel on Mac
-  "os == 'linux'", # frequent timeouts in parallel on Linux
-]
 
 ["test_cookies_chips_purge_crash.js"]
 

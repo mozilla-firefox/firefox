@@ -80,6 +80,25 @@ function do_get_rebuild_backup_file() {
   return file;
 }
 
+function do_add_cookie_per_host() {
+  const expiry = Date.now() + 1000 * 1000;
+  for (let i = 0; i < 3000; ++i) {
+    Services.cookies.add(
+      i + ".com",
+      "/",
+      "oh",
+      "hai",
+      false,
+      false,
+      false,
+      expiry,
+      {},
+      Ci.nsICookie.SAMESITE_UNSET,
+      Ci.nsICookie.SCHEME_HTTP
+    );
+  }
+}
+
 function do_corrupt_db(file) {
   // Sanity check: the database size should be larger than 320k, since we've
   // written about 460k of data. If it's not, let's make it obvious now.
@@ -101,9 +120,7 @@ function do_corrupt_db(file) {
   let sstream = ostream.QueryInterface(Ci.nsISeekableStream);
   let n = size - 320e3 + 20e3;
   sstream.seek(Ci.nsISeekableStream.NS_SEEK_SET, size - n);
-  for (let i = 0; i < n; ++i) {
-    ostream.write("a", 1);
-  }
+  ostream.write("a".repeat(n), n);
   ostream.flush();
   ostream.close();
 
@@ -216,22 +233,7 @@ async function run_test_1() {
 async function run_test_2() {
   // Load the profile and populate it.
   do_load_profile();
-
-  let uri = NetUtil.newURI("http://foo.com/");
-  const channel = NetUtil.newChannel({
-    uri,
-    loadUsingSystemPrincipal: true,
-    contentPolicyType: Ci.nsIContentPolicy.TYPE_DOCUMENT,
-  });
-
-  for (let i = 0; i < 3000; ++i) {
-    uri = NetUtil.newURI("http://" + i + ".com/");
-    Services.cookies.setCookieStringFromHttp(
-      uri,
-      "oh=hai; max-age=1000",
-      channel
-    );
-  }
+  do_add_cookie_per_host();
 
   // Close the profile.
   await promise_close_profile();
@@ -371,20 +373,7 @@ async function run_test_3() {
 async function run_test_4() {
   // Load the profile and populate it.
   do_load_profile();
-  let uri = NetUtil.newURI("http://foo.com/");
-  let channel = NetUtil.newChannel({
-    uri,
-    loadUsingSystemPrincipal: true,
-    contentPolicyType: Ci.nsIContentPolicy.TYPE_DOCUMENT,
-  });
-  for (let i = 0; i < 3000; ++i) {
-    uri = NetUtil.newURI("http://" + i + ".com/");
-    Services.cookies.setCookieStringFromHttp(
-      uri,
-      "oh=hai; max-age=1000",
-      channel
-    );
-  }
+  do_add_cookie_per_host();
 
   // Close the profile.
   await promise_close_profile();
@@ -438,7 +427,7 @@ async function run_test_4() {
 async function run_test_5() {
   // Load the profile and populate it.
   do_load_profile();
-  let uri = NetUtil.newURI("http://bar.com/");
+  const uri = NetUtil.newURI("http://bar.com/");
   const channel = NetUtil.newChannel({
     uri,
     loadUsingSystemPrincipal: true,
@@ -449,14 +438,7 @@ async function run_test_5() {
     "oh=hai; path=/; max-age=1000",
     channel
   );
-  for (let i = 0; i < 3000; ++i) {
-    uri = NetUtil.newURI("http://" + i + ".com/");
-    Services.cookies.setCookieStringFromHttp(
-      uri,
-      "oh=hai; max-age=1000",
-      channel
-    );
-  }
+  do_add_cookie_per_host();
 
   // Close the profile.
   await promise_close_profile();
