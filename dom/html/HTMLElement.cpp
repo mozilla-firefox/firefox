@@ -171,14 +171,6 @@ void HTMLElement::RestoreFormAssociatedCustomElementState() {
                                                               ce.state()));
 }
 
-void HTMLElement::InhibitRestoration(bool aShouldInhibit) {
-  if (aShouldInhibit) {
-    SetFlags(HTML_ELEMENT_INHIBIT_RESTORATION);
-  } else {
-    UnsetFlags(HTML_ELEMENT_INHIBIT_RESTORATION);
-  }
-}
-
 void HTMLElement::SetCustomElementDefinition(
     CustomElementDefinition* aDefinition) {
   nsGenericHTMLFormElement::SetCustomElementDefinition(aDefinition);

@@ -4008,6 +4008,14 @@ bool nsGenericHTMLElement::IsFormAssociatedCustomElement() const {
   return data && data->IsFormAssociated();
 }
 
+void nsGenericHTMLElement::InhibitRestoration(bool aShouldInhibit) {
+  if (aShouldInhibit) {
+    SetFlags(HTML_ELEMENT_INHIBIT_RESTORATION);
+  } else {
+    UnsetFlags(HTML_ELEMENT_INHIBIT_RESTORATION);
+  }
+}
+
 void nsGenericHTMLElement::GetAutocapitalize(nsAString& aValue) const {
   // https://html.spec.whatwg.org/#dom-autocapitalize
   // 1. Let state be the own autocapitalization hint of this.

@@ -12445,9 +12445,8 @@ static void DoCustomElementCreate(Element** aElement, JSContext* aCx,
     return;
   }
 
-  if (element->IsHTMLElement()) {
-    static_cast<HTMLElement*>(&*element)->InhibitRestoration(
-        !(aFromParser & FROM_PARSER_NETWORK));
+  if (auto* htmlElement = nsGenericHTMLElement::FromNode(element)) {
+    htmlElement->InhibitRestoration(!(aFromParser & FROM_PARSER_NETWORK));
   }
 
   element.forget(aElement);
