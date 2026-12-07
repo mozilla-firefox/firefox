@@ -41,6 +41,9 @@ run-if = [
   "os == 'mac'", # Mac only feature
 ]
 
+["browser_macos_single_menubar.js"]
+run-if = ["os == 'mac'"]
+
 ["browser_menu_referrals_page.js"]
 
 ["browser_places_menus_open.js"]

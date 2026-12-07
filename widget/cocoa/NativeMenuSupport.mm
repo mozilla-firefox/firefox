@@ -27,10 +27,11 @@ void NativeMenuSupport::CreateNativeMenuBar(nsIWidget* aParent,
       !nsMenuUtilsX::IsHiddenWindowWidget(aParent)) {
     RefPtr<nsMenuBarX> menuBar = nsMenuUtilsX::GetHiddenWindowMenuBar();
     if (menuBar && menuBar->CanServe(aMenuBarElement)) {
-      // The hidden window's menubar serves this window as well, so the window
-      // gets no native menubar of its own. A window with a menubar of its own,
-      // which is not the shared markup, keeps building it, and so does a modal
-      // window, which gets one with only the application menu.
+      // The hidden window's menubar serves this window as well and shows its
+      // menubar while it is main, so the window gets no native menubar of its
+      // own. A window with a menubar of its own, which is not the shared
+      // markup, keeps building it, and so does a modal window, which gets one
+      // with only the application menu.
       static_cast<nsCocoaWindow*>(aParent)->ServeMenuBar(aMenuBarElement);
       return;
     }

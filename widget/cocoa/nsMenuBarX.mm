@@ -34,6 +34,7 @@
 
 #include "mozilla/Components.h"
 #include "mozilla/Preferences.h"
+#include "mozilla/ScopeExit.h"
 #include "mozilla/dom/Element.h"
 #include "mozilla/glean/WidgetCocoaMetrics.h"
 
@@ -131,6 +132,7 @@ nsMenuBarX::nsMenuBarX(mozilla::dom::Element* aElement)
   mNativeMenu = [[GeckoNSMenu alloc] initWithTitle:@"MainMenuBar"];
 
   mContent = aElement;
+  mOwnContent = aElement;
 
   if (mContent) {
     AquifyMenuBar();
@@ -153,18 +155,7 @@ nsMenuBarX::~nsMenuBarX() {
 
   // the quit/pref items of a random window might have been used if there was no
   // hidden window, thus we need to invalidate the weak references.
-  if (sAboutItemContent == mAboutItemContent) {
-    sAboutItemContent = nullptr;
-  }
-  if (sQuitItemContent == mQuitItemContent) {
-    sQuitItemContent = nullptr;
-  }
-  if (sPrefItemContent == mPrefItemContent) {
-    sPrefItemContent = nullptr;
-  }
-  if (sAccountItemContent == mAccountItemContent) {
-    sAccountItemContent = nullptr;
-  }
+  ForgetAppMenuItemContent();
 
   mMenuGroupOwner->UnregisterForLocaleChanges();
   mMenuGroupOwner->UnregisterForKeyCommands();
@@ -190,6 +181,21 @@ nsMenuBarX::~nsMenuBarX() {
   [mNativeMenu release];
 
   NS_OBJC_END_TRY_ABORT_BLOCK;
+}
+
+void nsMenuBarX::ForgetAppMenuItemContent() {
+  auto forget = [](nsIContent*& aFallback, RefPtr<nsIContent>& aContent) {
+    if (aFallback == aContent) {
+      aFallback = nullptr;
+    }
+    aContent = nullptr;
+  };
+  forget(sAboutItemContent, mAboutItemContent);
+  forget(sQuitItemContent, mQuitItemContent);
+  forget(sPrefItemContent, mPrefItemContent);
+  forget(sSetAsDefaultItemContent, mSetAsDefaultItemContent);
+  forget(sReferralsPageItemContent, mReferralsPageItemContent);
+  forget(sAccountItemContent, mAccountItemContent);
 }
 
 void nsMenuBarX::ConstructNativeMenus() {
@@ -684,6 +690,109 @@ bool nsMenuBarX::CanServe(mozilla::dom::Element* aMenuBarElement) {
                                  eCaseMatters);
 }
 
+void nsMenuBarX::ShowMenuBarOf(Element* aMenuBarElement) {
+  nsIContent* content = aMenuBarElement ? aMenuBarElement : mOwnContent.get();
+  if (!content) {
+    return;
+  }
+  if (IsAnyMenuOpen()) {
+    mPendingContent = content;
+    return;
+  }
+  mPendingContent = nullptr;
+  if (content != mContent) {
+    BindToContent(content);
+  }
+}
+
+void nsMenuBarX::StopShowingMenuBarOf(Element* aMenuBarElement) {
+  if (!aMenuBarElement) {
+    return;
+  }
+  if (mContent == aMenuBarElement) {
+    mIsContentGone = true;
+  }
+  if (mPendingContent == aMenuBarElement) {
+    mPendingContent = nullptr;
+  }
+  if (mIsContentGone && !mPendingContent) {
+    ShowMenuBarOf(nullptr);
+  }
+}
+
+void nsMenuBarX::MenuDidClose() {
+  if (mPendingContent) {
+    NS_DispatchToCurrentThread(
+        NewRunnableMethod("nsMenuBarX::BindToPendingContent", this,
+                          &nsMenuBarX::BindToPendingContent));
+  }
+}
+
+void nsMenuBarX::BindToPendingContent() {
+  if (!mPendingContent || IsAnyMenuOpen()) {
+    return;
+  }
+  RefPtr<nsIContent> content = std::move(mPendingContent);
+  if (content != mContent) {
+    BindToContent(content);
+  }
+}
+
+bool nsMenuBarX::IsAnyMenuOpen() {
+  for (nsMenuX* menu : mMenuArray) {
+    if (menu->IsOpen()) {
+      return true;
+    }
+  }
+  return false;
+}
+
+void nsMenuBarX::BindToContent(nsIContent* aContent) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
+  ++nsMenuX::sRebindingLevel;
+  auto decrement = MakeScopeExit([] { --nsMenuX::sRebindingLevel; });
+
+  NSMutableArray<NSArray<NSMenuItem*>*>* appKitItems =
+      [NSMutableArray arrayWithCapacity:mMenuArray.Length()];
+  for (nsMenuX* menu : mMenuArray) {
+    [appKitItems addObject:menu->UnbindFromContent()];
+  }
+  mMenuGroupOwner->UnregisterForContentChanges(mContent);
+  ForgetAppMenuItemContent();
+
+  mContent = aContent;
+  mIsContentGone = false;
+  mMenuGroupOwner->SetContent(mContent->AsElement());
+  mMenuGroupOwner->RegisterForContentChanges(mContent, this);
+  AquifyMenuBar();
+
+  // The menubars share their markup, so the menus normally line up one to one.
+  uint32_t index = 0;
+  for (nsIContent* menuContent = mContent->GetFirstChild(); menuContent;
+       menuContent = menuContent->GetNextSibling()) {
+    if (!menuContent->IsXULElement(nsGkAtoms::menu)) {
+      continue;
+    }
+    if (index < GetMenuCount()) {
+      mMenuArray[index]->BindToContent(menuContent, appKitItems[index]);
+    } else {
+      InsertMenuAtIndex(
+          MakeRefPtr<nsMenuX>(this, mMenuGroupOwner, menuContent->AsElement()),
+          index);
+    }
+    index++;
+  }
+  while (GetMenuCount() > index) {
+    RemoveMenuAtIndex(GetMenuCount() - 1);
+  }
+
+  SetSystemHelpMenu();
+  CopyAppMenuUserKeyEquivalentsToKeyElements();
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
+}
+
 /* static */
 void nsMenuBarX::HighlightNativeMenuItem(NSMenuItem* aItem) {
   NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
@@ -850,7 +959,9 @@ NSInteger nsMenuBarX::CalculateNativeInsertionPoint(nsMenuX* aChild) {
 RefPtr<Element> nsMenuBarX::HideItem(mozilla::dom::Document* aDocument,
                                      const nsAString& aID) {
   RefPtr<Element> menuElement = aDocument->GetElementById(aID);
-  if (menuElement) {
+  if (menuElement &&
+      !menuElement->AttrValueIs(kNameSpaceID_None, nsGkAtoms::hidden,
+                                u"true"_ns, eCaseMatters)) {
     menuElement->SetAttr(kNameSpaceID_None, nsGkAtoms::hidden, u"true"_ns,
                          false, dom::IsKnownNewAttr::No);
   }

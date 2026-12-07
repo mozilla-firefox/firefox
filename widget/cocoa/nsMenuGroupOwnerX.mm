@@ -392,6 +392,14 @@ void nsMenuGroupOwnerX::UnregisterForLocaleChanges() {
   }
 }
 
+void nsMenuGroupOwnerX::SetContent(dom::Element* aElement) {
+  MOZ_ASSERT(mContentToObserverTable.IsEmpty());
+  MOZ_ASSERT(!mObservingMutationsOnRoot);
+  UnregisterForKeyCommands();
+  mContent = aElement;
+  RegisterForKeyCommands();
+}
+
 void nsMenuGroupOwnerX::RegisterForKeyCommands() {
   if (mContent) {
     mContent->OwnerDoc()->AddSystemEventListener(u"command"_ns, this, true,

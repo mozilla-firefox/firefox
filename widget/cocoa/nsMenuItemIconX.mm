@@ -47,7 +47,8 @@ nsMenuItemIconX::~nsMenuItemIconX() {
 void nsMenuItemIconX::SetupIcon(nsIContent* aContent) {
   NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
 
-  mHasDeferredLoad = nsMenuX::sSimulatedOpeningLevel > 0;
+  mHasDeferredLoad =
+      nsMenuX::sSimulatedOpeningLevel > 0 || nsMenuX::sRebindingLevel > 0;
   if (mHasDeferredLoad) {
     return;
   }

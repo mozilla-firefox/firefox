@@ -127,6 +127,16 @@ class nsMenuBarX : public nsMenuParentX,
   // Whether this menubar, the hidden window's, can stand in for a window's
   // menubar element, which is the shared browser menubar markup.
   bool CanServe(mozilla::dom::Element* aMenuBarElement);
+  // Shows the menubar of the main window that this menubar, the hidden
+  // window's, serves: aMenuBarElement, or the hidden window's own menubar when
+  // that is null. The menus stay in place and only their content is rebuilt
+  // from aMenuBarElement, so that NSApp.mainMenu stays the same. While a menu
+  // is open, this waits until it has closed.
+  void ShowMenuBarOf(mozilla::dom::Element* aMenuBarElement);
+  // Shows the hidden window's own menubar again if this shows aMenuBarElement.
+  void StopShowingMenuBarOf(mozilla::dom::Element* aMenuBarElement);
+  // Called once a top-level menu has finished closing.
+  void MenuDidClose();
 
   // Highlights aItem in the menu bar the way AppKit does when a key equivalent
   // runs an item, without running its action. Does nothing for an item that
@@ -161,6 +171,12 @@ class nsMenuBarX : public nsMenuParentX,
                                       SEL aAction, int aTag,
                                       NativeMenuItemTarget* aTarget);
   void CreateApplicationMenu(nsMenuX* aMenu);
+  void BindToContent(nsIContent* aContent);
+  void BindToPendingContent();
+  bool IsAnyMenuOpen();
+  // Drops the application menu items' content, and the fallback the other
+  // menubars use for it when it is this menubar's.
+  void ForgetAppMenuItemContent();
   void CopyAllUserKeyEquivalentsToKeyElements();
   // The application menu is shared by all menu bars, but each window has its
   // own key elements for its items.
@@ -178,7 +194,14 @@ class nsMenuBarX : public nsMenuParentX,
   // of aChild in mMenuArray, plus one if the app menu is present.
   NSInteger CalculateNativeInsertionPoint(nsMenuX* aChild);
 
+  // The menubar element shown, and the one this menubar was created for.
   RefPtr<nsIContent> mContent;
+  RefPtr<nsIContent> mOwnContent;
+  // The menubar element to show once no menu is open anymore.
+  RefPtr<nsIContent> mPendingContent;
+  // Whether the window of mContent, while it waits for a menu to close, is
+  // gone.
+  bool mIsContentGone = false;
   RefPtr<nsMenuGroupOwnerX> mMenuGroupOwner;
   nsTArray<RefPtr<nsMenuX>> mMenuArray;
   GeckoNSMenu* mNativeMenu;  // root menu, representing entire menu bar

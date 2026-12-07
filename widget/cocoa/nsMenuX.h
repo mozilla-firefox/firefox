@@ -79,6 +79,11 @@ class nsMenuX final : public nsMenuParentX,
   // collect the app's menu items for Spotlight.
   static int32_t sSimulatedOpeningLevel;
 
+  // If > 0, the menubar is rebinding its menus to another window's menubar,
+  // for example while that window becomes main. Building the menus then does
+  // not flush style, and icon loads wait until the menu is shown.
+  static int32_t sRebindingLevel;
+
   NS_DECL_CHANGEOBSERVER
 
   // nsMenuItemIconX::Listener
@@ -131,6 +136,18 @@ class nsMenuX final : public nsMenuParentX,
                                 int16_t aButton);
 
   bool IsOpenForGecko() const { return mIsOpenForGecko; }
+
+  // Whether the menu is open natively or has not finished closing for Gecko.
+  bool IsOpen() const { return mIsOpen || mIsOpenForGecko; }
+
+  // For a menubar's top-level menu: drop the items and stop observing the
+  // <menu> element, then rebuild from aContent, the <menu> element at the same
+  // position in another document's menubar. The native menu and its menu item
+  // stay the same. The menu must be closed. UnbindFromContent returns the
+  // items that AppKit added to the native menu, such as the Window menu's
+  // window list, for BindToContent to put back after the rebuilt items.
+  NSArray<NSMenuItem*>* UnbindFromContent();
+  void BindToContent(nsIContent* aContent, NSArray<NSMenuItem*>* aAppKitItems);
 
   // Fires the popupshowing event and returns whether the handler allows the
   // popup to open. When calling this method, the caller must hold a strong
@@ -215,6 +232,8 @@ class nsMenuX final : public nsMenuParentX,
   // Starts the icon loads that were deferred while macOS opened this menu
   // without showing it.
   void LoadDeferredIcons();
+  // Builds the items right away and sets up the icon, once mContent is set.
+  void BuildItemsAndIcon();
   nsresult RemoveAll();
   void SetTitle();
   void SetAttributedTitle();

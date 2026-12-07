@@ -95,6 +95,7 @@
 #include "mozilla/StaticPrefs_widget.h"
 #include "mozilla/WritingModes.h"
 #include "mozilla/dom/Document.h"
+#include "mozilla/dom/Element.h"
 #include "mozilla/layers/CompositorBridgeChild.h"
 #include "mozilla/widget/Screen.h"
 
@@ -670,6 +671,15 @@ void nsCocoaWindow::ServeMenuBar(dom::Element* aMenuBarElement) {
   }
   mServedMenuBar = MakeRefPtr<nsServedMenuBarX>(aMenuBarElement);
   mServedMenuBar->Connect();
+  if (mWindow.isMainWindow) {
+    if (RefPtr<nsMenuBarX> menuBar = nsMenuUtilsX::GetHiddenWindowMenuBar()) {
+      menuBar->ShowMenuBarOf(aMenuBarElement);
+    }
+  }
+}
+
+dom::Element* nsCocoaWindow::GetServedMenuBarElement() {
+  return mServedMenuBar ? mServedMenuBar->MenuBarElement() : nullptr;
 }
 
 // The menubar that serves this window: its own, or the hidden window's.
@@ -5722,6 +5732,11 @@ void nsCocoaWindow::Destroy() {
   nsCOMPtr<nsIWidget> kungFuDeathGrip(this);
 
   if (mServedMenuBar) {
+    // The hidden window's menubar must not keep showing, and holding on to,
+    // this window's menubar.
+    if (RefPtr<nsMenuBarX> menuBar = nsMenuUtilsX::GetHiddenWindowMenuBar()) {
+      menuBar->StopShowingMenuBarOf(mServedMenuBar->MenuBarElement());
+    }
     mServedMenuBar->Disconnect();
     mServedMenuBar = nullptr;
   }
@@ -8091,9 +8106,11 @@ already_AddRefed<nsIWidget> nsIWidget::CreateChildWindow() {
   RefPtr<nsMenuBarX> geckoMenuBar = geckoWidget->GetMenuBar();
   if (geckoWidget->IsServedByHiddenWindowMenuBar()) {
     if (RefPtr<nsMenuBarX> menuBar = nsMenuUtilsX::GetHiddenWindowMenuBar()) {
-      // The hidden window's menubar serves this window. It stays installed
-      // unless a window with a menubar of its own, a native dialog or an early
-      // fallback menubar replaced it. Paint() does nothing when it is.
+      // The hidden window's menubar serves this window and shows its menubar.
+      // It stays installed unless a window with a menubar of its own, a native
+      // dialog or an early fallback menubar replaced it. Paint() does nothing
+      // when it is.
+      menuBar->ShowMenuBarOf(geckoWidget->GetServedMenuBarElement());
       menuBar->PaintAsyncIfNeeded();
       return;
     }
@@ -8449,6 +8466,17 @@ LayoutDeviceIntPoint nsCocoaWindow::GetNativeLockedPoint() {
   // still hands the menubar back on resigning main.
   RefPtr<nsMenuBarX> hiddenWindowMenuBar =
       nsMenuUtilsX::GetHiddenWindowMenuBar();
+  if (hiddenWindowMenuBar && nsMenuUtilsX::UsesSingleMenuBar()) {
+    // Another window becoming main shows its menubar instead. Only show the
+    // hidden window's own when none has by then.
+    NS_DispatchToCurrentThread(NS_NewRunnableFunction(
+        "ShowHiddenWindowMenuBarIfNoMainWindow", [hiddenWindowMenuBar] {
+          // An inactive app may report no main window either.
+          if (NSApp.active && !NSApp.mainWindow) {
+            hiddenWindowMenuBar->ShowMenuBarOf(nullptr);
+          }
+        }));
+  }
   if (hiddenWindowMenuBar) {
     bool isTerminating = false;
     nsCOMPtr<nsIAppStartup> appStartup(components::AppStartup::Service());

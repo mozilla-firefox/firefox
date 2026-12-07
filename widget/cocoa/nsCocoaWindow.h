@@ -30,6 +30,9 @@ class nsServedMenuBarX;
 namespace mozilla {
 enum class NativeKeyBindingsType : uint8_t;
 class VibrancyManager;
+namespace dom {
+class Element;
+}  // namespace dom
 namespace widget {
 class PlatformCompositorWidgetDelegate;
 class TextInputHandler;
@@ -514,6 +517,7 @@ class nsCocoaWindow final : public nsIWidget {
   bool IsServedByHiddenWindowMenuBar();
   // aMenuBarElement, this window's menubar, is served by the hidden window's.
   void ServeMenuBar(mozilla::dom::Element* aMenuBarElement);
+  mozilla::dom::Element* GetServedMenuBarElement();
 
   void SetInputContext(const InputContext& aContext,
                        const InputContextAction& aAction) override;
