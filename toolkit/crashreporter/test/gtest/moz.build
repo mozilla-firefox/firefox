@@ -8,16 +8,12 @@ if CONFIG["OS_ARCH"] == "Linux":
     UNIFIED_SOURCES = [
         "TestElfSoVersion.cpp",
     ]
-    # Death tests abort on Android.
-    if CONFIG["MOZ_CRASHREPORTER"] and CONFIG["OS_TARGET"] != "Android":
-        UNIFIED_SOURCES += ["TestLinuxExceptionHandler.cpp"]
 elif CONFIG["OS_ARCH"] == "Darwin" and CONFIG["MOZ_CRASHREPORTER"]:
     UNIFIED_SOURCES = [
         "TestMacExceptionHandler.cpp",
         "TestMacExcResource.cpp",
     ]
 
-if CONFIG["OS_ARCH"] in ("Linux", "Darwin") and CONFIG["MOZ_CRASHREPORTER"]:
     LOCAL_INCLUDES += [
         "/toolkit/crashreporter",
         "/toolkit/crashreporter/breakpad-client",
