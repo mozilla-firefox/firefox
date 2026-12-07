@@ -137,13 +137,11 @@ run-sequentially = ["true"] # Frequent timeouts, bug 1395148
 ["test_errorhandler_sync_checkServerError.js"]
 
 ["test_extension_storage_engine.js"]
-run-sequentially = ["true"] # extension-storage migration happens only once, and must be tested first.
 run-if = [
   "appname != 'thunderbird'",
 ]
 
 ["test_extension_storage_engine_kinto.js"]
-run-sequentially = ["true"] # extension-storage migration happens only once, and must be tested first.
 run-if = [
   "appname != 'thunderbird'",
 ]
