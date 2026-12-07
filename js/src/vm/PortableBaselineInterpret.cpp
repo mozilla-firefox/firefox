@@ -7137,6 +7137,21 @@ PBIResult PortableBaselineInterpret(
           END_OP(NewObject);
         }
       }
+      CASE(CloneObject) {
+        {
+          ReservedRooted<Value> value0(&state.value0, VIRTSP(0).asValue());
+          JSObject* obj;
+          {
+            PUSH_EXIT_FRAME();
+            obj = CloneObjectOperation(cx, value0);
+            if (!obj) {
+              GOTO_ERROR();
+            }
+          }
+          VIRTSPWRITE(0, StackVal(ObjectValue(*obj)));
+        }
+        END_OP(CloneObject);
+      }
       CASE(Object) {
         VIRTPUSH(StackVal(ObjectValue(*frame->script()->getObject(pc))));
         END_OP(Object);

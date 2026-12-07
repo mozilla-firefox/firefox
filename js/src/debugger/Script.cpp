@@ -1222,6 +1222,7 @@ static bool BytecodeIsEffectful(JSScript* script, size_t offset) {
     case JSOp::NewArray:
     case JSOp::NewInit:
     case JSOp::NewObject:
+    case JSOp::CloneObject:
     case JSOp::InitElem:
     case JSOp::InitHiddenElem:
     case JSOp::InitLockedElem:

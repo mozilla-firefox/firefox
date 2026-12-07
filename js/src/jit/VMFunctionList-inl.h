@@ -127,6 +127,7 @@ namespace jit {
   _(CheckProxyGetByValueResult, js::jit::CheckProxyGetByValueResult)           \
   _(ClassBodyLexicalEnvironmentObjectCreateWithoutEnclosing,                   \
     js::ClassBodyLexicalEnvironmentObject::createWithoutEnclosing)             \
+  _(CloneObjectOperation, js::CloneObjectOperation)                            \
   _(CloneRegExpObject, js::CloneRegExpObject)                                  \
   _(CloseIterOperation, js::CloseIterOperation)                                \
   _(CodePointAt, js::jit::CodePointAt)                                         \

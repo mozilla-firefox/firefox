@@ -11817,7 +11817,7 @@ MOZ_NEVER_INLINE bool BytecodeEmitter::emitObject(ListNode* objNode) {
   // limit us to evaluating object literals at the end of parse, when we're
   // allowed to allocate GC things.
   //
-  // There are four cases here, in descending order of preference:
+  // There are five cases here, in descending order of preference:
   //
   // 1. The list of property names is "normal" and constant (no computed
   //    values, no integer indices), the values are all simple constants
@@ -11842,9 +11842,32 @@ MOZ_NEVER_INLINE bool BytecodeEmitter::emitObject(ListNode* objNode) {
   //    of the object each time it executes. The emitted bytecode still needs
   //    InitProp ops to set the values in this case.
   //
-  // 4. Any other case. As a fallback, we use NewInit to create a new, empty
+  // 4. The literal is `{...x}`. Its property names are only known at run time,
+  //    from |x|, and can differ each time it executes, so we emit
+  //    JSOp::CloneObject, which allocates the result knowing |x| and copies its
+  //    own enumerable properties. This is still faster than the fallback.
+  //
+  // 5. Any other case. As a fallback, we use NewInit to create a new, empty
   //    object (i.e., `{}`) and then emit bytecode to initialize its properties
   //    one-by-one.
+
+  // Case 4, checked first because it doesn't need the property list analysis
+  // below.
+  if (objNode->count() == 1 && objNode->head()->isKind(ParseNodeKind::Spread)) {
+    //              [stack]
+    if (!updateSourceCoordNotes(objNode->head()->pn_pos.begin)) {
+      return false;
+    }
+    if (!emitTree(objNode->head()->as<UnaryNode>().kid())) {
+      //            [stack] VAL
+      return false;
+    }
+    if (!emit2(JSOp::CloneObject, 0)) {
+      //            [stack] OBJ
+      return false;
+    }
+    return true;
+  }
 
   bool useObjLiteral = false;
   bool useObjLiteralValues = false;
@@ -11892,7 +11915,7 @@ MOZ_NEVER_INLINE bool BytecodeEmitter::emitObject(ListNode* objNode) {
       }
     }
   } else {
-    // Case 4 above: no ObjLiteral use, just bytecode to build the object from
+    // Case 5 above: no ObjLiteral use, just bytecode to build the object from
     // scratch.
     if (!oe.emitObject(objNode->count())) {
       //            [stack] OBJ

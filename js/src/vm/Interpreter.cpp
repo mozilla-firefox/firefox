@@ -3924,6 +3924,16 @@ bool MOZ_NEVER_INLINE JS_HAZ_JSNATIVE_CALLER js::Interpret(JSContext* cx,
     }
     END_CASE(NewInit)
 
+    CASE(CloneObject) {
+      ReservedRooted<Value> val(&rootValue0, REGS.sp[-1]);
+      JSObject* obj = CloneObjectOperation(cx, val);
+      if (!obj) {
+        goto error;
+      }
+      REGS.sp[-1].setObject(*obj);
+    }
+    END_CASE(CloneObject)
+
     CASE(NewArray) {
       uint32_t length = GET_UINT32(REGS.pc);
       ArrayObject* obj = NewArrayOperation(cx, length);
@@ -5230,6 +5240,19 @@ JSObject* js::NewObjectOperation(JSContext* cx, HandleScript script,
     return NewPlainObject(cx, {.allocKind = allocKind});
   }
   return NewPlainObject(cx);
+}
+
+JSObject* js::CloneObjectOperation(JSContext* cx, HandleValue val) {
+  Rooted<PlainObject*> obj(cx, NewPlainObject(cx));
+  if (!obj) {
+    return nullptr;
+  }
+
+  if (!CopyDataProperties(cx, obj, val, nullptr)) {
+    return nullptr;
+  }
+
+  return obj;
 }
 
 JSObject* js::NewPlainObjectBaselineFallback(JSContext* cx,

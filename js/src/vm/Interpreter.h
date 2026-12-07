@@ -618,6 +618,8 @@ ArrayObject* ArrayFromArgumentsObject(JSContext* cx,
 JSObject* NewObjectOperation(JSContext* cx, HandleScript script,
                              const jsbytecode* pc);
 
+JSObject* CloneObjectOperation(JSContext* cx, HandleValue val);
+
 JSObject* NewPlainObjectBaselineFallback(JSContext* cx,
                                          Handle<SharedShape*> shape,
                                          gc::AllocKind allocKind,

@@ -874,6 +874,23 @@
      */ \
     MACRO(NewInit, new_init, NULL, 2, 0, 1, JOF_UINT8|JOF_IC) \
     /*
+     * Create and push a new plain object, copying own enumerable properties
+     * from `val` if it has any.
+     *
+     * This is used to implement object literals beginning with spread properties
+     * (e.g. `{...other, x, y}`).
+     *
+     * `propertyCount` is an estimate of the number of additional properties
+     * that will be added, to be used when deciding how many slots to allocate.
+     * It does not include `val`.
+     *
+     *   Category: Objects
+     *   Type: Creating objects
+     *   Operands: uint8_t propertyCount
+     *   Stack: val => obj
+     */ \
+    MACRO(CloneObject, clone_object, NULL, 2, 1, 1, JOF_UINT8) \
+    /*
      * Create and push a new object of a predetermined shape.
      *
      * The new object has the shape `script->getShape(shapeIndex)`.
@@ -3617,7 +3634,6 @@
  */
 
 #define FOR_EACH_TRAILING_UNUSED_OPCODE(MACRO) \
-  MACRO(240)                                   \
   MACRO(241)                                   \
   MACRO(242)                                   \
   MACRO(243)                                   \
