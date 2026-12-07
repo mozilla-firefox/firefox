@@ -2,7 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-package org.mozilla.fenix.settings
+package mozilla.components.compose.settings.accessibility
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
@@ -30,15 +29,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.semantics.testTagsAsResourceId
-import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.roundToInt
-import mozilla.components.compose.base.theme.PreviewThemeProvider
-import mozilla.components.compose.base.theme.Theme
-import org.mozilla.fenix.R
-import org.mozilla.fenix.theme.FirefoxTheme
+import mozilla.components.compose.base.theme.AcornTheme
+import mozilla.components.compose.settings.R
 
 private const val HALF_ALPHA = 0.5F
 private const val BASE_SAMPLE_TEXT_SIZE = 14
@@ -50,10 +46,15 @@ private const val INCREASE_STEP = 5
 /**
  * The slider that changes websites font size.
  *
- * @param isEnabled Whether or not the slider can be used.
+ * @param isEnabled Whether the slider can be used.
  * @param value The current value of the slider.
  * @param onValueChange Callback invoked continuously while the user moves the thumb.
  * @param onValueChangeFinished Callback invoked once the dragging end.
+ * @param modifier [Modifier] to be applied to the layout.
+ * @param title The title of the preference.
+ * @param summary The summary text shown below the title.
+ * @param sampleText The text shown with the selected font size.
+ * @param contentPadding The padding around the content of the preference.
  */
 @Composable
 fun FontSizePreference(
@@ -61,52 +62,54 @@ fun FontSizePreference(
     value: Float,
     onValueChange: (Float) -> Unit,
     onValueChangeFinished: () -> Unit,
+    modifier: Modifier = Modifier,
+    title: String = stringResource(R.string.preference_accessibility_font_size_title),
+    summary: String = stringResource(R.string.preference_accessibility_text_size_summary),
+    sampleText: String = stringResource(R.string.accessibility_text_size_sample_text_1),
+    contentPadding: PaddingValues = PaddingValues(),
 ) {
     val alpha = if (isEnabled) 1f else HALF_ALPHA
-    // The values used to align with the top bar
-    val paddingFontSizeSection = PaddingValues(start = 72.dp, top = 16.dp, end = 16.dp, bottom = 16.dp)
 
-    Surface {
-        Column(modifier = Modifier.alpha(alpha).padding(paddingFontSizeSection)) {
-            Text(
-                text = stringResource(id = R.string.preference_accessibility_font_size_title),
-                modifier =
-                    Modifier.semantics {
-                        testTagsAsResourceId = true
-                        testTag = "fontSizeTitle"
-                    },
-                style = MaterialTheme.typography.bodyLarge,
-            )
+    Column(modifier = modifier.alpha(alpha).padding(contentPadding)) {
+        Text(
+            text = title,
+            modifier =
+                Modifier.semantics {
+                    testTagsAsResourceId = true
+                    testTag = "fontSizeTitle"
+                },
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
 
-            Text(
-                text = stringResource(id = R.string.preference_accessibility_text_size_summary),
-                modifier =
-                    Modifier.semantics {
-                        testTagsAsResourceId = true
-                        testTag = "fontSizeSubtitle"
-                    },
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+        Text(
+            text = summary,
+            modifier =
+                Modifier.semantics {
+                    testTagsAsResourceId = true
+                    testTag = "fontSizeSubtitle"
+                },
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
 
-            Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(12.dp))
 
-            FontSizeSlider(
-                isEnabled = isEnabled,
-                value = value,
-                onValueChange = onValueChange,
-                onValueChangeFinished = onValueChangeFinished,
-            )
+        FontSizeSlider(
+            isEnabled = isEnabled,
+            value = value,
+            onValueChange = onValueChange,
+            onValueChangeFinished = onValueChangeFinished,
+        )
 
-            Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(12.dp))
 
-            SampleText(fontSize = value)
-        }
+        SampleText(text = sampleText, fontSize = value)
     }
 }
 
 @Composable
-private fun SampleText(fontSize: Float) {
+private fun SampleText(text: String, fontSize: Float) {
     val textSize = (BASE_SAMPLE_TEXT_SIZE * (fontSize / 100f))
 
     Box(
@@ -119,13 +122,14 @@ private fun SampleText(fontSize: Float) {
                 .padding(16.dp)
     ) {
         Text(
-            text = stringResource(id = R.string.accessibility_text_size_sample_text_1),
+            text = text,
             modifier =
                 Modifier.semantics {
                     testTagsAsResourceId = true
                     testTag = "sampleText"
                 },
             style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurface,
             fontSize = textSize.sp,
             lineHeight = (textSize + BASE_SAMPLE_HEIGHT_LINE_DIFFERENCE).sp,
         )
@@ -174,6 +178,7 @@ private fun FontSizeSlider(
                     testTagsAsResourceId = true
                     testTag = "fontSizeSliderValue"
                 },
+            color = MaterialTheme.colorScheme.onSurface,
         )
     }
 }
@@ -229,10 +234,10 @@ private fun FilledTrack(fraction: Float, isEnabled: Boolean) {
     ) {}
 }
 
-@Preview
+@PreviewLightDark
 @Composable
-private fun FontSizePreferencePreview(@PreviewParameter(PreviewThemeProvider::class) theme: Theme) {
-    FirefoxTheme(theme) {
+private fun FontSizePreferencePreview() {
+    AcornTheme {
         FontSizePreference(
             isEnabled = true,
             value = 100f,
@@ -242,10 +247,10 @@ private fun FontSizePreferencePreview(@PreviewParameter(PreviewThemeProvider::cl
     }
 }
 
-@Preview
+@PreviewLightDark
 @Composable
-private fun FontSizePreferenceDisabledPreview(@PreviewParameter(PreviewThemeProvider::class) theme: Theme) {
-    FirefoxTheme(theme) {
+private fun FontSizePreferenceDisabledPreview() {
+    AcornTheme {
         FontSizePreference(
             isEnabled = false,
             value = 200f,

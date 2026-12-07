@@ -60,7 +60,6 @@ import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import mozilla.components.compose.base.Switch
 import mozilla.components.compose.base.badge.BADGE_SIZE_SMALL
 import mozilla.components.compose.base.badge.BadgedIcon
 import mozilla.components.compose.base.button.IconButton
@@ -447,60 +446,6 @@ fun RadioButtonListItem(
         onClick = onClick,
         beforeListItemAction = if (showButtonAfter) EmptyListItemSlot else radioButton,
         afterListItemAction = if (showButtonAfter) radioButton else EmptyListItemSlot,
-    )
-}
-
-/**
- * List item used to display a label with an optional description text and a [Switch] at the beginning or at the end.
- *
- * @param label The label in the list item.
- * @param checked [Boolean] That indicates whether the [Switch] is currently checked.
- * @param modifier [Modifier] to be applied to the layout.
- * @param maxLabelLines An optional maximum number of lines for the label text to span.
- * @param description An optional description text below the label.
- * @param maxDescriptionLines An optional maximum number of lines for the description text to span.
- * @param enabled Controls the enabled state of the list item. When `false`, the list item will not be clickable.
- * @param showSwitchAfter [Boolean] That indicates whether the [Switch] is after the [ListItem].
- * @param belowListItemContent Optional composable rendered below the description text.
- * @param onClick Called when the user clicks the [Switch].
- */
-@Composable
-fun SwitchListItem(
-    label: String,
-    checked: Boolean,
-    modifier: Modifier = Modifier,
-    maxLabelLines: Int = 1,
-    description: String? = null,
-    maxDescriptionLines: Int = 1,
-    enabled: Boolean = true,
-    showSwitchAfter: Boolean = false,
-    belowListItemContent: @Composable ColumnScope.() -> Unit = {},
-    onClick: (Boolean) -> Unit,
-) {
-    val switch: @Composable RowScope.() -> Unit = {
-        Switch(
-            checked = checked,
-            onCheckedChange = onClick,
-            enabled = enabled,
-            modifier = Modifier.clearAndSetSemantics {},
-        )
-    }
-
-    ListItem(
-        label = label,
-        modifier =
-            modifier.semantics(mergeDescendants = true) {
-                this.selected = checked
-                role = Role.Switch
-            },
-        maxLabelLines = maxLabelLines,
-        description = description,
-        maxDescriptionLines = maxDescriptionLines,
-        enabled = enabled,
-        onClick = { onClick(!checked) },
-        belowListItemContent = belowListItemContent,
-        beforeListItemAction = if (showSwitchAfter) EmptyListItemSlot else switch,
-        afterListItemAction = if (showSwitchAfter) switch else EmptyListItemSlot,
     )
 }
 
@@ -1188,29 +1133,6 @@ private fun RadioButtonListItemPreview() {
                     onClick = { onOptionSelected(text) },
                 )
             }
-        }
-    }
-}
-
-@Composable
-@PreviewLightDark
-private fun SwitchListItemPreview() {
-    FirefoxTheme {
-        Column(Modifier.background(MaterialTheme.colorScheme.surface)) {
-            SwitchListItem(
-                label = "Switch item",
-                description = "Switch item description",
-                checked = true,
-                onClick = {},
-            )
-            SwitchListItem(
-                label = "Switch item",
-                description = "Switch item description",
-                checked = true,
-                enabled = false,
-                showSwitchAfter = true,
-                onClick = {},
-            )
         }
     }
 }

@@ -19,6 +19,7 @@ projects:
     - components:compose-cfr
     - components:compose-draggable
     - components:compose-menu
+    - components:compose-settings
     - components:concept-accelerometer
     - components:concept-ai-controls
     - components:concept-awesomebar

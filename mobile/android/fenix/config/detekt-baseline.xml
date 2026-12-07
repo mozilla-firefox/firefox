@@ -169,6 +169,7 @@
     <ID>HardcodedPaddingUsage:ClipboardSuggestionBar.kt$(8.dp)</ID>
     <ID>HardcodedPaddingUsage:Collection.kt$( start = 16.dp, end = 8.dp, // (24.dp - 16.dp) hardcoded in ExpandableListHeader )</ID>
     <ID>HardcodedPaddingUsage:Collections.kt$(8.dp)</ID>
+    <ID>HardcodedPaddingUsage:ComposeTextSizePreference.kt$ComposeTextSizePreference$(start = 72.dp, top = 16.dp, end = 16.dp, bottom = 16.dp)</ID>
     <ID>HardcodedPaddingUsage:ContinuousOnboardingScreen.kt$(16.dp)</ID>
     <ID>HardcodedPaddingUsage:CrashTools.kt$(all = 16.dp)</ID>
     <ID>HardcodedPaddingUsage:CustomReviewPrompt.kt$(16.dp)</ID>
@@ -206,11 +207,6 @@
     <ID>HardcodedPaddingUsage:ExceptionsListScreen.kt$(horizontal = 16.dp)</ID>
     <ID>HardcodedPaddingUsage:ExpandableListHeader.kt$(horizontal = 16.dp, vertical = 8.dp)</ID>
     <ID>HardcodedPaddingUsage:FirefoxLabsScreen.kt$(horizontal = 16.dp, vertical = 24.dp)</ID>
-    <ID>HardcodedPaddingUsage:FontSizeSlider.kt$(16.dp)</ID>
-    <ID>HardcodedPaddingUsage:FontSizeSlider.kt$(6.dp)</ID>
-    <ID>HardcodedPaddingUsage:FontSizeSlider.kt$(start = 72.dp, top = 16.dp, end = 16.dp, bottom = 16.dp)</ID>
-    <ID>HardcodedPaddingUsage:FontSizeSlider.kt$(start = 8.dp)</ID>
-    <ID>HardcodedPaddingUsage:FontSizeSlider.kt$(vertical = 6.dp)</ID>
     <ID>HardcodedPaddingUsage:Homepage.kt$(horizontal = 16.dp)</ID>
     <ID>HardcodedPaddingUsage:Homepage.kt$(top = 16.dp)</ID>
     <ID>HardcodedPaddingUsage:IPProtectionBottomSheet.kt$(8.dp)</ID>
@@ -344,7 +340,6 @@
     <ID>MaterialTypographyUsage:ContinuousOnboardingScreen.kt$MaterialTheme.typography</ID>
     <ID>MaterialTypographyUsage:DownloadDeleteBehaviorComposePreference.kt$MaterialTheme.typography</ID>
     <ID>MaterialTypographyUsage:DownloadsScreen.kt$MaterialTheme.typography</ID>
-    <ID>MaterialTypographyUsage:FontSizeSlider.kt$MaterialTheme.typography</ID>
     <ID>MaterialTypographyUsage:IPProtectionBottomSheet.kt$MaterialTheme.typography</ID>
     <ID>MaterialTypographyUsage:NimbusExperiments.kt$MaterialTheme.typography</ID>
     <ID>MaterialTypographyUsage:RenameAndChangeLocationDialogContent.kt$MaterialTheme.typography</ID>

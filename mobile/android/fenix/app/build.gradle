@@ -478,6 +478,7 @@ dependencies {
     implementation project(':components:compose-browser-toolbar')
     implementation project(':components:compose-draggable')
     implementation project(':components:compose-menu')
+    implementation project(':components:compose-settings')
     implementation project(':components:concept-awesomebar')
     implementation project(':components:concept-base')
     implementation project(':components:concept-engine')

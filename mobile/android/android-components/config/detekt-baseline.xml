@@ -190,6 +190,10 @@
     <ID>HardcodedPaddingUsage:FlightSuggestion.kt$(end = 16.dp)</ID>
     <ID>HardcodedPaddingUsage:FlightSuggestion.kt$(horizontal = 8.dp)</ID>
     <ID>HardcodedPaddingUsage:FloatingActionButton.kt$(16.dp)</ID>
+    <ID>HardcodedPaddingUsage:FontSizeSlider.kt$(16.dp)</ID>
+    <ID>HardcodedPaddingUsage:FontSizeSlider.kt$(6.dp)</ID>
+    <ID>HardcodedPaddingUsage:FontSizeSlider.kt$(start = 8.dp)</ID>
+    <ID>HardcodedPaddingUsage:FontSizeSlider.kt$(vertical = 6.dp)</ID>
     <ID>HardcodedPaddingUsage:FullDisplayToolbar.kt$( start = when (browserActionsStart.isEmpty()) { true -&gt; TOOLBAR_PADDING_DP.dp false -&gt; NO_TOOLBAR_PADDING_DP.dp }, top = TOOLBAR_PADDING_DP.dp, end = when (browserActionsEnd.isEmpty()) { true -&gt; TOOLBAR_PADDING_DP.dp false -&gt; NO_TOOLBAR_PADDING_DP.dp }, bottom = when (gravity) { Top -&gt; TOOLBAR_PADDING_DP Bottom -&gt; if (browserActionsEnd.isEmpty()) NO_TOOLBAR_PADDING_DP else TOOLBAR_PADDING_DP }.dp, )</ID>
     <ID>HardcodedPaddingUsage:FullDisplayToolbar.kt$( start = when (pageActionsStart.isEmpty()) { true -&gt; TOOLBAR_PADDING_DP.dp false -&gt; NO_TOOLBAR_PADDING_DP.dp }, top = NO_TOOLBAR_PADDING_DP.dp, end = when (pageActionsEnd.isEmpty()) { true -&gt; TOOLBAR_PADDING_DP.dp false -&gt; NO_TOOLBAR_PADDING_DP.dp }, bottom = NO_TOOLBAR_PADDING_DP.dp, )</ID>
     <ID>HardcodedPaddingUsage:IconButton.kt$(all = 16.dp)</ID>
@@ -253,6 +257,7 @@
     <ID>MaterialTypographyUsage:AnimatedPillButton.kt$MaterialTheme.typography</ID>
     <ID>MaterialTypographyUsage:AnimationLayer.kt$MaterialTheme.typography</ID>
     <ID>MaterialTypographyUsage:BadgedIcon.kt$MaterialTheme.typography</ID>
+    <ID>MaterialTypographyUsage:FontSizeSlider.kt$MaterialTheme.typography</ID>
     <ID>MaterialTypographyUsage:IPProtectionStateDebug.kt$MaterialTheme.typography</ID>
     <ID>MaterialTypographyUsage:ImporterDialog.kt$MaterialTheme.typography</ID>
     <ID>MaterialTypographyUsage:LoginPickerView.kt$MaterialTheme.typography</ID>

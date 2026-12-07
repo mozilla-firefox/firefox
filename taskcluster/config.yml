@@ -285,6 +285,7 @@ treeherder:
         'compose-browser-toolbar': 'awesomebar-browser-toolbar'
         'compose-engine': 'compose-engine'
         'compose-menu': 'compose-menu'
+        'compose-settings': 'compose-settings'
         'compose-tabstray': 'compose-tabstray'
         'concept-accelerometer': 'concept-accelerometer'
         'concept-ai-controls': 'concept-ai-controls'

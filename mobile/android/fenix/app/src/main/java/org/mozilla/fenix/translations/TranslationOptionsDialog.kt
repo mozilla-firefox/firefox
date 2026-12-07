@@ -38,10 +38,10 @@ import mozilla.components.compose.base.InfoType
 import mozilla.components.compose.base.button.IconButton
 import mozilla.components.compose.base.theme.PreviewThemeProvider
 import mozilla.components.compose.base.theme.Theme
+import mozilla.components.compose.settings.SwitchListItem
 import mozilla.components.concept.engine.translate.TranslationError
 import mozilla.components.ui.icons.R as iconsR
 import org.mozilla.fenix.R
-import org.mozilla.fenix.compose.list.SwitchListItem
 import org.mozilla.fenix.compose.list.TextListItem
 import org.mozilla.fenix.theme.FirefoxTheme
 
