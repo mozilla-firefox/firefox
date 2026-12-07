@@ -26,11 +26,9 @@ support-files = [
 ["test_412.js"]
 
 ["test_addon_utils.js"]
-run-sequentially = ["true"] # Restarts server, can't change pref.
 tags = "addons"
 
 ["test_addons_engine.js"]
-run-sequentially = ["true"] # Frequent timeouts, bug 1395148
 tags = "addons"
 
 ["test_addons_reconciler.js"]
@@ -40,7 +38,6 @@ run-if = [
 tags = "addons"
 
 ["test_addons_store.js"]
-run-sequentially = ["true"] # Frequent timeouts, bug 1395148
 tags = "addons"
 
 ["test_addons_tracker.js"]

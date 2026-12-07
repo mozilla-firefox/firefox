@@ -13,8 +13,10 @@ const { AppConstants } = ChromeUtils.importESModule(
   "resource://gre/modules/AppConstants.sys.mjs"
 );
 
-const HTTP_PORT = 8888;
-const SERVER_ADDRESS = "http://127.0.0.1:8888";
+const amoServer = new HttpServer();
+amoServer.start(-1);
+registerCleanupFunction(() => promiseStopServer(amoServer));
+const SERVER_ADDRESS = `http://127.0.0.1:${amoServer.identity.primaryPort}`;
 
 Services.prefs.setStringPref(
   "extensions.getAddons.get.url",
@@ -31,32 +33,24 @@ AddonTestUtils.createAppInfo(
 
 add_task(async function setup() {
   await AddonTestUtils.promiseStartupManager();
+
+  amoServer.registerFile(
+    "/search/guid:missing-sourceuri%40tests.mozilla.org",
+    do_get_file("missing-sourceuri.json")
+  );
+
+  // The search result data file hard-codes port 8888 in its XPI URL.
+  const rewriteSearch = (
+    await IOUtils.readUTF8(do_get_file("rewrite-search.json").path)
+  ).replaceAll("http://127.0.0.1:8888", SERVER_ADDRESS);
+  amoServer.registerPathHandler(
+    "/search/guid:rewrite%40tests.mozilla.org",
+    (req, resp) => {
+      resp.setHeader("Content-Type", "application/json", true);
+      resp.write(rewriteSearch);
+    }
+  );
 });
-
-function createAndStartHTTPServer(port = HTTP_PORT) {
-  try {
-    let server = new HttpServer();
-
-    server.registerFile(
-      "/search/guid:missing-sourceuri%40tests.mozilla.org",
-      do_get_file("missing-sourceuri.json")
-    );
-
-    server.registerFile(
-      "/search/guid:rewrite%40tests.mozilla.org",
-      do_get_file("rewrite-search.json")
-    );
-
-    server.start(port);
-
-    return server;
-  } catch (ex) {
-    _("Got exception starting HTTP server on port " + port);
-    _("Error: " + Log.exceptionStr(ex));
-    do_throw(ex);
-  }
-  return null; /* not hit, but keeps eslint happy! */
-}
 
 function run_test() {
   syncTestLogging();
@@ -66,8 +60,6 @@ function run_test() {
 
 add_task(async function test_handle_empty_source_uri() {
   _("Ensure that search results without a sourceURI are properly ignored.");
-
-  let server = createAndStartHTTPServer();
 
   const ID = "missing-sourceuri@tests.mozilla.org";
 
@@ -80,8 +72,6 @@ add_task(async function test_handle_empty_source_uri() {
 
   Assert.ok("skipped" in result);
   Assert.ok(result.skipped.includes(ID));
-
-  await promiseStopServer(server);
 });
 
 add_test(function test_ignore_untrusted_source_uris() {
@@ -178,8 +168,6 @@ add_task(async function test_source_uri_rewrite() {
       return { id: addon.id, addon, install };
     };
 
-  let server = createAndStartHTTPServer();
-
   let installOptions = {
     id: "rewrite@tests.mozilla.org",
     requireSecureURI: false,
@@ -188,6 +176,4 @@ add_task(async function test_source_uri_rewrite() {
 
   Assert.ok(installCalled);
   Object.getPrototypeOf(AddonUtils).installAddonFromSearchResult = oldFunction;
-
-  await promiseStopServer(server);
 });

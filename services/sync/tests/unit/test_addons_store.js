@@ -19,17 +19,20 @@ const { AppConstants } = ChromeUtils.importESModule(
   "resource://gre/modules/AppConstants.sys.mjs"
 );
 
-const HTTP_PORT = 8888;
+const amoServer = new HttpServer();
+amoServer.start(-1);
+registerCleanupFunction(() => promiseStopServer(amoServer));
+const HTTP_PORT = amoServer.identity.primaryPort;
 
 Services.prefs.setStringPref(
   "extensions.getAddons.get.url",
-  "http://localhost:8888/search/guid:%IDS%"
+  `http://localhost:${HTTP_PORT}/search/guid:%IDS%`
 );
 // Note that all compat-override URLs currently 404, but that's OK - the main
 // thing is to avoid us hitting the real AMO.
 Services.prefs.setStringPref(
   "extensions.getAddons.compatOverides.url",
-  "http://localhost:8888/compat-override/guid:%IDS%"
+  `http://localhost:${HTTP_PORT}/compat-override/guid:%IDS%`
 );
 Services.prefs.setBoolPref("extensions.install.requireSecureOrigin", false);
 Services.prefs.setBoolPref("extensions.checkUpdateSecurity", false);
@@ -129,7 +132,7 @@ const SEARCH_RESULT = {
           {
             platform: "all",
             size: 485,
-            url: "http://localhost:8888/addon1.xpi",
+            url: `http://localhost:${HTTP_PORT}/addon1.xpi`,
           },
         ],
       },
@@ -151,7 +154,7 @@ const MISSING_SEARCH_RESULT = {
           {
             platform: "all",
             size: 123,
-            url: "http://localhost:8888/THIS_DOES_NOT_EXIST.xpi",
+            url: `http://localhost:${HTTP_PORT}/THIS_DOES_NOT_EXIST.xpi`,
           },
         ],
       },
@@ -172,7 +175,7 @@ const AMOSIGNED_SHA1_SEARCH_RESULT = {
           {
             platform: "all",
             size: 4287,
-            url: "http://localhost:8888/amosigned-sha1only.xpi",
+            url: `http://localhost:${HTTP_PORT}/amosigned-sha1only.xpi`,
           },
         ],
       },
@@ -239,48 +242,33 @@ function createRecordForThisApp(id, addonId, enabled, deleted) {
   };
 }
 
-function createAndStartHTTPServer(port) {
-  try {
-    let server = new HttpServer();
-
-    server.registerPathHandler(
-      "/search/guid:addon1%40tests.mozilla.org",
-      (req, resp) => {
-        resp.setHeader("Content-type", "application/json", true);
-        resp.write(JSON.stringify(SEARCH_RESULT));
-      }
-    );
-    server.registerPathHandler(
-      "/search/guid:missing-xpi%40tests.mozilla.org",
-      (req, resp) => {
-        resp.setHeader("Content-type", "application/json", true);
-        resp.write(JSON.stringify(MISSING_SEARCH_RESULT));
-      }
-    );
-    server.registerFile("/addon1.xpi", XPIS.test_addon1);
-
-    server.registerPathHandler(
-      "/search/guid:amosigned-xpi%40tests.mozilla.org",
-      (req, resp) => {
-        resp.setHeader("Content-type", "application/json", true);
-        resp.write(JSON.stringify(AMOSIGNED_SHA1_SEARCH_RESULT));
-      }
-    );
-    server.registerFile(
-      "/amosigned-sha1only.xpi",
-      do_get_file("amosigned-sha1only.xpi")
-    );
-
-    server.start(port);
-
-    return server;
-  } catch (ex) {
-    _("Got exception starting HTTP server on port " + port);
-    _("Error: " + Log.exceptionStr(ex));
-    do_throw(ex);
+amoServer.registerPathHandler(
+  "/search/guid:addon1%40tests.mozilla.org",
+  (req, resp) => {
+    resp.setHeader("Content-type", "application/json", true);
+    resp.write(JSON.stringify(SEARCH_RESULT));
   }
-  return null; /* not hit, but keeps eslint happy! */
-}
+);
+amoServer.registerPathHandler(
+  "/search/guid:missing-xpi%40tests.mozilla.org",
+  (req, resp) => {
+    resp.setHeader("Content-type", "application/json", true);
+    resp.write(JSON.stringify(MISSING_SEARCH_RESULT));
+  }
+);
+amoServer.registerFile("/addon1.xpi", XPIS.test_addon1);
+
+amoServer.registerPathHandler(
+  "/search/guid:amosigned-xpi%40tests.mozilla.org",
+  (req, resp) => {
+    resp.setHeader("Content-type", "application/json", true);
+    resp.write(JSON.stringify(AMOSIGNED_SHA1_SEARCH_RESULT));
+  }
+);
+amoServer.registerFile(
+  "/amosigned-sha1only.xpi",
+  do_get_file("amosigned-sha1only.xpi")
+);
 
 // A helper function to ensure that the reconciler's current view of the addon
 // is the same as the addon itself. If it's not, then the reconciler missed a
@@ -600,8 +588,6 @@ add_task(async function test_change_item_id() {
 add_task(async function test_create() {
   _("Ensure creating/installing an add-on from a record works.");
 
-  let server = createAndStartHTTPServer(HTTP_PORT);
-
   let guid = Utils.makeGUID();
   let record = createRecordForThisApp(guid, ID1, true, false);
   let countTelemetry = new SyncedRecordsTelemetry();
@@ -614,8 +600,6 @@ add_task(async function test_create() {
   Assert.ok(!newAddon.userDisabled);
 
   await uninstallAddon(newAddon, reconciler);
-
-  await promiseStopServer(server);
 });
 
 add_task(async function test_weak_signature_restrictions() {
@@ -625,7 +609,6 @@ add_task(async function test_weak_signature_restrictions() {
   // the new behavior is riding the train).
   const resetWeakSignaturePref =
     AddonTestUtils.setWeakSignatureInstallAllowed(false);
-  const server = createAndStartHTTPServer(HTTP_PORT);
   const ID_TEST_SHA1 = "amosigned-xpi@tests.mozilla.org";
 
   const guidKO = Utils.makeGUID();
@@ -657,7 +640,6 @@ add_task(async function test_weak_signature_restrictions() {
   Assert.notEqual(null, addonOK, `Expect ${ID1} to be installed`);
 
   await uninstallAddon(addonOK, reconciler);
-  await promiseStopServer(server);
 
   AddonTestUtils.checkMessages(messages, {
     expected: [
@@ -671,8 +653,6 @@ add_task(async function test_weak_signature_restrictions() {
 
 add_task(async function test_create_missing_search() {
   _("Ensures that failed add-on searches are handled gracefully.");
-
-  let server = createAndStartHTTPServer(HTTP_PORT);
 
   // The handler for this ID is not installed, so a search should 404.
   const id = "missing@tests.mozilla.org";
@@ -690,14 +670,10 @@ add_task(async function test_create_missing_search() {
 
   let addon = await AddonManager.getAddonByID(id);
   Assert.equal(null, addon);
-
-  await promiseStopServer(server);
 });
 
 add_task(async function test_create_bad_install() {
   _("Ensures that add-ons without a valid install are handled gracefully.");
-
-  let server = createAndStartHTTPServer(HTTP_PORT);
 
   // The handler returns a search result but the XPI will 404.
   const id = "missing-xpi@tests.mozilla.org";
@@ -720,8 +696,6 @@ add_task(async function test_create_bad_install() {
 
   let addon = await AddonManager.getAddonByID(id);
   Assert.equal(null, addon);
-
-  await promiseStopServer(server);
 });
 
 add_task(async function test_ignore_system() {
@@ -749,7 +723,6 @@ add_task(async function test_incoming_system() {
 
   // Now simulate an incoming record with the same ID as the system addon,
   // but flagged as disabled - it should not be applied.
-  let server = createAndStartHTTPServer(HTTP_PORT);
   // We make the incoming record flag the system addon as disabled - it should
   // be ignored.
   let guid = Utils.makeGUID();
@@ -760,8 +733,6 @@ add_task(async function test_incoming_system() {
 
   // The system addon should still not be userDisabled.
   Assert.ok(!(await AddonManager.getAddonByID(SYSTEM_ADDON_ID).userDisabled));
-
-  await promiseStopServer(server);
 });
 
 add_task(async function test_wipe() {
@@ -791,7 +762,6 @@ add_task(async function test_wipe_and_install() {
   Assert.equal(null, deleted);
 
   // Re-applying the record can require re-fetching the XPI.
-  let server = createAndStartHTTPServer(HTTP_PORT);
 
   await store.applyIncoming(record);
 
@@ -800,8 +770,6 @@ add_task(async function test_wipe_and_install() {
 
   // wipe again to we are left with a clean slate.
   await store.wipe();
-
-  await promiseStopServer(server);
 });
 
 // The Extensions policy is implemented in the Firefox-specific Policies module.
@@ -869,7 +837,6 @@ add_task(async function test_incoming_reconciled_but_not_cached() {
   Services.prefs.setBoolPref("extensions.getAddons.cache.enabled", true);
 
   // now pretend it is incoming.
-  let server = createAndStartHTTPServer(HTTP_PORT);
   let guid = Utils.makeGUID();
   let record = createRecordForThisApp(guid, ID1, true, false);
   let countTelemetry = new SyncedRecordsTelemetry();
@@ -877,8 +844,6 @@ add_task(async function test_incoming_reconciled_but_not_cached() {
   Assert.equal(0, failed.length);
 
   Assert.notEqual(await AddonManager.getAddonByID(ID1), null);
-
-  await promiseStopServer(server);
 });
 
 // Helper for testing theme-specific addons
@@ -923,9 +888,8 @@ add_task(async function test_incoming_theme_gets_enabled() {
     },
   });
 
-  const server = createAndStartHTTPServer(HTTP_PORT);
-  server.registerFile("/synctheme.xpi", xpiTheme);
-  server.registerPathHandler(
+  amoServer.registerFile("/synctheme.xpi", xpiTheme);
+  amoServer.registerPathHandler(
     `/search/guid:${encodeURIComponent(THEME_ID)}`,
     (req, resp) => {
       resp.setHeader("Content-Type", "application/json", true);
@@ -960,7 +924,6 @@ add_task(async function test_incoming_theme_gets_enabled() {
 
   // Clean-up
   await uninstallAddon(theme, reconciler);
-  await promiseStopServer(server);
 });
 
 // NOTE: The test above must be the last test run due to the addon cache
