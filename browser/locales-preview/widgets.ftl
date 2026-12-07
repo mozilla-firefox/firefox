@@ -19,6 +19,12 @@ preferences-ai-controls-custom-widgets-group =
     .label = Custom widgets
     .description = Create widgets to add to your homepage or sidebar. For your privacy, Mozilla can’t access your widgets.
 
+# Badge next to the "Custom widgets" heading in the AI controls section of
+# Settings, marking the feature as a Firefox Labs experiment. "LABS" is the
+# uppercase short form of { -firefoxlabs-brand-name }.
+preferences-ai-controls-custom-widgets-badge =
+    .label = LABS
+
 # Label of the dropdown in the AI controls section of Settings that makes
 # custom widgets available, enabled or blocked.
 preferences-ai-controls-custom-widgets-control =

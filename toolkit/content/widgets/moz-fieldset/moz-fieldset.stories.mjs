@@ -66,6 +66,7 @@ const Template = ({
   disabled,
   iconSrc,
   badge,
+  hasSlottedBadge,
 }) => html`
   <moz-fieldset
     data-l10n-id=${l10nId}
@@ -102,6 +103,9 @@ const Template = ({
     ${hasSlottedSupportLinks
       ? html`<a slot="support-link" href="www.example.com"> Click me! </a>`
       : ""}
+    ${hasSlottedBadge
+      ? html`<moz-badge slot="badge" label="BADGE"></moz-badge>`
+      : ""}
   </moz-fieldset>
 `;
 
@@ -115,6 +119,7 @@ Default.args = {
   disabled: false,
   iconSrc: "",
   badge: "",
+  hasSlottedBadge: false,
 };
 
 export const WithDescription = Template.bind({});
@@ -169,4 +174,10 @@ export const WithBadge = Template.bind({});
 WithBadge.args = {
   ...Default.args,
   badge: "new",
+};
+
+export const WithSlottedBadge = Template.bind({});
+WithSlottedBadge.args = {
+  ...Default.args,
+  hasSlottedBadge: true,
 };

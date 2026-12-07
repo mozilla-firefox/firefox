@@ -40,11 +40,7 @@
         let legend = fieldset.shadowRoot.querySelector("fieldset > legend");
         let description = fieldset.shadowRoot.querySelector("#description");
 
-        is(
-          legend.childElementCount,
-          0,
-          "There are no child elements in the legend"
-        );
+        is(legend.childElementCount, 1, "The legend only has the badge slot");
         is(legend.innerText, "Test label", "legend is set");
         is(description.innerText, "Test description", "description is set");
         is(
@@ -196,6 +192,40 @@
         );
       });
 
+      add_task(async function testMozFieldsetBadge() {
+        render(
+          html`
+            <moz-fieldset label="Test label">
+              <span slot="badge">Custom badge</span>
+              <label><input type="checkbox" /> First setting</label>
+            </moz-fieldset>
+          `,
+          renderTarget
+        );
+        let fieldset = renderTarget.querySelector("moz-fieldset");
+        await fieldset.updateComplete;
+
+        let legendEl = fieldset.shadowRoot.querySelector("legend");
+        let badgeSlot = legendEl.querySelector("slot[name='badge']");
+        ok(badgeSlot, "The badge slot is in the legend");
+        is(
+          badgeSlot.assignedElements()[0],
+          fieldset.querySelector("[slot='badge']"),
+          "The slotted badge is assigned to the badge slot"
+        );
+
+        fieldset.badge = "new";
+        await fieldset.updateComplete;
+        ok(
+          legendEl.querySelector("moz-badge[type='new']"),
+          "The badge attribute renders a moz-badge"
+        );
+        ok(
+          !legendEl.querySelector("slot[name='badge']"),
+          "The badge slot isn't rendered when the badge attribute is set"
+        );
+      });
+
       add_task(async function testMozFieldsetHeadingLevel() {
         render(
           html`
@@ -213,7 +243,11 @@
 
         let legendEl = fieldset.shadowRoot.querySelector("fieldset > legend");
 
-        is(legendEl.childElementCount, 1, "The legend has a child");
+        is(
+          legendEl.childElementCount,
+          2,
+          "The legend has a heading and the badge slot"
+        );
         is(legendEl.innerText, "Test label", "The legend text is correct");
         let headingEl = legendEl.firstElementChild;
         is(headingEl.localName, "h3", "The legend has an h3");
@@ -226,13 +260,13 @@
           !fieldset.hasAttribute("hasheading"),
           "hasheading attribute isn't set when headingLevel is invalid"
         );
-        is(legendEl.childElementCount, 0, "The legend has no child elements");
+        is(legendEl.childElementCount, 1, "The legend only has the badge slot");
         is(legendEl.innerText, "Test label", "The legend text is correct");
 
         fieldset.headingLevel = 0;
         await fieldset.updateComplete;
 
-        is(legendEl.childElementCount, 0, "The legend has no child elements");
+        is(legendEl.childElementCount, 1, "The legend only has the badge slot");
         is(legendEl.innerText, "Test label", "The legend text is correct");
 
         // Check 1-6
@@ -245,7 +279,11 @@
             "hasheading attribute is set when headingLevel is valid"
           );
 
-          is(legendEl.childElementCount, 1, "The legend has a child");
+          is(
+            legendEl.childElementCount,
+            2,
+            "The legend has a heading and the badge slot"
+          );
           is(legendEl.innerText, "Test label", "The legend text is correct");
           headingEl = legendEl.firstElementChild;
           is(headingEl.localName, `h${i}`, `The legend has an h${i}`);

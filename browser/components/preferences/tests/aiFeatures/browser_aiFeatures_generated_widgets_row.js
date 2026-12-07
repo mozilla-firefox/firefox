@@ -135,6 +135,28 @@ describe("settings ai features", () => {
           "firefox-custom-widgets"
         );
       });
+
+      it("shows a Labs badge", async () => {
+        const doc = paneDoc;
+        await enrolInLabsAndWait(doc);
+        const fieldset = doc.getElementById("customWidgetsFieldset");
+        await doc.l10n.translateFragment(fieldset);
+        await fieldset.updateComplete;
+        const badge = doc.getElementById("customWidgetsBadge");
+        const badgeSlot = fieldset.shadowRoot.querySelector(
+          "legend slot[name='badge']"
+        );
+        Assert.ok(
+          badgeSlot.assignedElements()[0].contains(badge),
+          "The badge is slotted into the fieldset legend"
+        );
+        Assert.ok(BrowserTestUtils.isVisible(badge), "The badge is visible");
+        Assert.deepEqual(doc.l10n.getAttributes(badge), {
+          id: "preferences-ai-controls-custom-widgets-badge",
+          args: null,
+        });
+        Assert.equal(badge.label, "LABS");
+      });
     });
   });
 });
