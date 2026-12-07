@@ -1999,7 +1999,6 @@ skip-if = [
   "os == 'android'", # intermittent ADB port exhaustion
   "verify",
 ]
-run-sequentially = ["true"] # We want to check performance
 
 ["test_trr_blocklist.js"]
 
