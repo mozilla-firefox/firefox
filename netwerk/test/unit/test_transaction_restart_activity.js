@@ -36,32 +36,20 @@ add_setup(async function () {
   server = new NodeHTTPSServer();
   await server.start();
 
-  // Holds its connection open until /drop-pooled releases it.
+  // Holds its connection open until the test releases it.
   await server.registerPathHandler("/hold", (req, resp) => {
     global.heldResponse = resp;
   });
 
-  // Occupies a second connection while /hold has the first. Releases /hold so
-  // that connection goes idle, then drops this one unanswered, so the retry has
-  // an established connection to be re-dispatched onto.
+  // The first attempt is left unanswered on a second connection until the test
+  // drops it; the retry is answered.
   await server.registerPathHandler("/drop-pooled", (req, resp) => {
-    if (global.droppedPooled) {
+    if (global.pendingDrop) {
       resp.writeHead(200, { "Content-Type": "text/plain" });
       resp.end("ok");
       return;
     }
-    global.droppedPooled = true;
-    // These run in the node server, not in Gecko.
-    /* eslint-disable mozilla/no-arbitrary-setTimeout */
-    setTimeout(() => {
-      if (global.heldResponse) {
-        global.heldResponse.writeHead(200, { "Content-Type": "text/plain" });
-        global.heldResponse.end("held");
-        global.heldResponse = null;
-      }
-      setTimeout(() => resp.socket.destroy(), 200);
-    }, 300);
-    /* eslint-enable mozilla/no-arbitrary-setTimeout */
+    global.pendingDrop = resp;
   });
 
   h2Server = new NodeHTTP2Server();
@@ -133,30 +121,52 @@ async function transactionActivity(uri, until) {
   return sequence;
 }
 
-add_task(async function test_restart_onto_pooled_connection_clears_timings() {
-  const held = openChannel(
-    `https://foo.example.com:${server.port()}/hold`
-  ).done;
+function idleConnectionCount(host, port) {
+  let dashboard = Cc["@mozilla.org/network/dashboard;1"].getService(
+    Ci.nsIDashboard
+  );
+  return new Promise(resolve =>
+    dashboard.requestHttpConnections(data => {
+      let conn = data.connections.find(c => c.host == host && c.port == port);
+      resolve(conn ? conn.idle.length : 0);
+    })
+  );
+}
 
-  // /drop-pooled only has a connection to hand over once /hold owns one, so wait
-  // for the server to say so rather than racing its timer.
+add_task(async function test_restart_onto_pooled_connection_clears_timings() {
+  const held = openChannel(`https://foo.example.com:${server.port()}/hold`);
   await TestUtils.waitForCondition(
     async () => (await server.execute("!!global.heldResponse")) === true,
     "/hold is occupying a connection"
   );
 
-  // The failed attempt connects as soon as this is opened; /drop-pooled releases
-  // /hold and drops it 500ms later, so anything the serving attempt stamps has
-  // to postdate that. Microseconds, to compare against PRTime.
-  const openedAt = Date.now() * 1000;
-  const AFTER_DROP_US = 400_000;
-
   const { chan, done } = openChannel(
     `https://foo.example.com:${server.port()}/drop-pooled`
   );
   const timedChannel = chan.QueryInterface(Ci.nsITimedChannel);
+  await TestUtils.waitForCondition(
+    async () => (await server.execute("!!global.pendingDrop")) === true,
+    "/drop-pooled is waiting on a second connection"
+  );
+
+  await server.execute(`
+    global.heldResponse.writeHead(200, { "Content-Type": "text/plain" });
+    global.heldResponse.end("held");
+    null;
+  `);
+  await held.done;
+
+  // The connection manager reclaims the connection on the socket thread, and
+  // the dashboard has no notification for it, so poll until it is pooled: the
+  // retry has to find it there to be re-dispatched onto it.
+  await TestUtils.waitForCondition(
+    async () =>
+      (await idleConnectionCount("foo.example.com", server.port())) > 0,
+    "/hold's connection is idle in the pool"
+  );
+
+  await server.execute("global.pendingDrop.socket.destroy(); null;");
   const [, buffer] = await done;
-  await held;
 
   info(
     `connectStart=${timedChannel.connectStartTime} ` +
@@ -167,24 +177,23 @@ add_task(async function test_restart_onto_pooled_connection_clears_timings() {
   Assert.equal(buffer, "ok", "the retried request succeeded");
 
   // Proves a restart happened at all, so the checks below cannot pass simply
-  // because nothing was ever stamped: only a retry can send after the drop.
-  Assert.greaterOrEqual(
+  // because nothing was ever stamped: only a retry can send after /hold's
+  // response, which ended before the drop.
+  const heldEnd = held.chan.QueryInterface(Ci.nsITimedChannel).responseEndTime;
+  Assert.greater(
     timedChannel.requestStartTime,
-    openedAt + AFTER_DROP_US,
+    heldEnd,
     `requestStart (${timedChannel.requestStartTime}) is the retry's, not the ` +
       `failed attempt's`
   );
 
-  // Zero when the retry was re-dispatched onto the connection /hold released,
-  // and so resolved and connected nothing. A stamp of its own is fine too - the
-  // connection manager is free to open a fresh one - as long as it is not the
-  // failed attempt's, which is the regression this guards.
+  // The retry was re-dispatched onto the pooled connection, so it resolved and
+  // connected nothing: a stamp here is the failed attempt's.
   for (const field of ["connectStartTime", "domainLookupStartTime"]) {
-    const value = timedChannel[field];
-    Assert.ok(
-      value === 0 || value >= openedAt + AFTER_DROP_US,
-      `${field} (${value}) is not left over from the failed attempt, ` +
-        `which connected around ${openedAt} and was dropped 500ms later`
+    Assert.equal(
+      timedChannel[field],
+      0,
+      `${field} is not left over from the failed attempt`
     );
   }
 });
