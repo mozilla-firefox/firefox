@@ -1542,6 +1542,13 @@ features:
           If true, videos requested for picture-in-picture are cloned into a picture-in-picture window.
         type: Boolean
         default: false
+    defaults:
+      - channel: developer
+        value:
+          enabled: true
+      - channel: nightly
+        value:
+          enabled: true
 
   qwac-ui:
     contacts:
