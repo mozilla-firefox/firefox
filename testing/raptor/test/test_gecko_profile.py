@@ -14,9 +14,9 @@ from unittest.mock import patch
 import mozunit
 
 # need this so raptor imports work both from /raptor and via mach
-here = os.path.abspath(Path(__file__).parent)
+here = Path(__file__).absolute().parent
 
-raptor_dir = str(Path(here).parent / "raptor")
+raptor_dir = str(here.parent / "raptor")
 sys.path.insert(0, raptor_dir)
 
 from gecko_profile import GeckoProfile
@@ -74,7 +74,7 @@ def test_profile_archive_paths():
 def test_browsertime_profiling(mock_log_info, mock_log_critical):
     result_dir = tempfile.mkdtemp()
     # untar geckoProfile.tar
-    with tarfile.open(Path(here, "geckoProfileTest.tar")) as f:
+    with tarfile.open(here / "geckoProfileTest.tar") as f:
         f.extractall(path=result_dir)
 
     # Makes sure we can run the profile process against a browsertime-generated

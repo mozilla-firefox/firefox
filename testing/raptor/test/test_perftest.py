@@ -491,7 +491,7 @@ def test_artifact_dir(monkeypatch, tmp_path):
     monkeypatch.setenv("MOZ_UPLOAD_DIR", "/upload")
     assert inst.artifact_dir == "/upload"
     inst.config["run_local"] = True
-    assert inst.artifact_dir == perftest.here
+    assert inst.artifact_dir == str(perftest.here)
     monkeypatch.setenv("MOZ_DEVELOPER_REPO_DIR", "/repo")
     assert inst.artifact_dir == str(Path("/repo", "testing", "mozharness", "build"))
 

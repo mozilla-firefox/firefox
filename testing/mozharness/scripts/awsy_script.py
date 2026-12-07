@@ -29,7 +29,7 @@ from mozharness.mozilla.testing.codecoverage import (
 from mozharness.mozilla.testing.testbase import TestingMixin, testing_config_options
 from mozharness.mozilla.tooltool import TooltoolMixin
 
-scripts_path = os.path.abspath(Path(mozharness.__file__).parent.parent)
+scripts_path = str(Path(mozharness.__file__).parent.parent.absolute())
 external_tools_path = str(Path(scripts_path, "external_tools"))
 
 

@@ -14,7 +14,7 @@ from pathlib import Path
 from mozlog import commandline, get_proxy_logger
 from mozlog.commandline import add_logging_group
 
-here = os.path.abspath(Path(__file__).parent)
+here = str(Path(__file__).absolute().parent)
 LOG = get_proxy_logger("profiler")
 
 from http.server import SimpleHTTPRequestHandler

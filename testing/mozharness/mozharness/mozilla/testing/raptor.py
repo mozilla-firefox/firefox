@@ -40,9 +40,9 @@ from mozharness.mozilla.testing.codecoverage import (
 from mozharness.mozilla.testing.errors import HarnessErrorList, TinderBoxPrintRe
 from mozharness.mozilla.testing.testbase import TestingMixin, testing_config_options
 
-scripts_path = os.path.abspath(pathlib.Path(mozharness.__file__).parent.parent)
+scripts_path = str(pathlib.Path(mozharness.__file__).parent.parent.absolute())
 external_tools_path = str(pathlib.Path(scripts_path, "external_tools"))
-here = os.path.abspath(pathlib.Path(__file__).parent)
+here = str(pathlib.Path(__file__).parent.absolute())
 
 RaptorErrorList = (
     PythonErrorList
@@ -1049,7 +1049,7 @@ class Raptor(TestingMixin, MercurialScript, CodeCoverageMixin, AndroidMixin):
 
         self.info(f"Getting fetched {chromium_dist} build")
         self.chromium_dist_dest = os.path.normpath(
-            os.path.abspath(os.environ["MOZ_FETCHES_DIR"])
+            pathlib.Path(os.environ["MOZ_FETCHES_DIR"]).absolute()
         )
 
         if mac in self.platform_name():
@@ -1298,10 +1298,10 @@ class Raptor(TestingMixin, MercurialScript, CodeCoverageMixin, AndroidMixin):
 
     def query_python_constraints(self):
         return [
-            os.path.abspath(
-                pathlib.Path(
-                    self.raptor_path, "..", "config", "requirements-raptor.txt"
-                )
+            str(
+                pathlib.Path(self.raptor_path).parent.absolute()
+                / "config"
+                / "requirements-raptor.txt"
             )
         ]
 

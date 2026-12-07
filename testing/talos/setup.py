@@ -2,13 +2,12 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
-import os
 from pathlib import Path
 
 from setuptools import find_packages, setup
 
 try:
-    here = Path(os.path.abspath(__file__)).parent
+    here = Path(__file__).absolute().parent
     description = open(Path(here, "README")).read()
 except OSError:
     description = ""

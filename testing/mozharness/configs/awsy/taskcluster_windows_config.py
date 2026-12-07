@@ -9,10 +9,7 @@ from pathlib import Path
 import mozharness
 
 external_tools_path = str(
-    Path(
-        os.path.abspath(Path(mozharness.__file__).parent.parent),
-        "external_tools",
-    )
+    Path(mozharness.__file__).parent.parent.absolute() / "external_tools"
 )
 
 config = {

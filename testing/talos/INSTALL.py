@@ -23,7 +23,7 @@ except ImportError:
     from subprocess import call
 
 # globals
-here = Path(os.path.abspath(__file__)).parent
+here = Path(__file__).absolute().parent
 VIRTUALENV = "https://raw.github.com/pypa/virtualenv/1.10/virtualenv.py"
 
 
@@ -70,7 +70,7 @@ def main(args=sys.argv[1:]):
         raise AssertionError("virtualenv python not found")
 
     # install talos into the virtualenv
-    call([os.path.abspath(virtualenv_python), "setup.py", "develop"], cwd=here)
+    call([str(virtualenv_python.absolute()), "setup.py", "develop"], cwd=here)
 
 
 if __name__ == "__main__":

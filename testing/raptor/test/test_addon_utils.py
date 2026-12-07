@@ -1,4 +1,3 @@
-import os
 import sys
 from pathlib import Path
 from unittest import mock
@@ -7,8 +6,8 @@ import mozunit
 import pytest
 
 # need this so the raptor unit tests can find raptor/raptor classes
-here = os.path.abspath(Path(__file__).parent)
-raptor_dir = str(Path(here).parent / "raptor")
+here = Path(__file__).absolute().parent
+raptor_dir = str(here.parent / "raptor")
 sys.path.insert(0, raptor_dir)
 
 from addon_utils import (

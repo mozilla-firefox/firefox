@@ -22,13 +22,13 @@ from mozprofile import create_profile
 from mozproxy import get_playback
 
 # need this so raptor imports work both from /raptor and via mach
-here = os.path.abspath(Path(__file__).parent)
+here = Path(__file__).absolute().parent
 paths = [here]
 
 for path in paths:
-    if not Path(path).exists():
+    if not path.exists():
         raise OSError(f"{path} does not exist. ")
-    sys.path.insert(0, path)
+    sys.path.insert(0, str(path))
 
 from addon_utils import is_local_path, is_url, resolve_amo_addon
 from chrome_trace import ChromeTrace
@@ -514,7 +514,7 @@ class Perftest(metaclass=ABCMeta):
             )
         if build:
             return str(Path(build.topsrcdir, "testing", "profiles"))
-        return str(Path(here, "profile_data"))
+        return str(here / "profile_data")
 
     @property
     def artifact_dir(self):
@@ -530,7 +530,7 @@ class Perftest(metaclass=ABCMeta):
                     )
                 )
             else:
-                artifact_dir = here
+                artifact_dir = str(here)
         elif os.getenv("MOZ_UPLOAD_DIR"):
             artifact_dir = os.getenv("MOZ_UPLOAD_DIR")
         return artifact_dir
@@ -713,7 +713,7 @@ class Perftest(metaclass=ABCMeta):
     def start_playback(self, test):
         # creating the playback tool
         manifests_subdir = test.get("playback_manifests_dir", "playback")
-        playback_dir = Path(here, "tooltool-manifests", manifests_subdir)
+        playback_dir = here / "tooltool-manifests" / manifests_subdir
 
         playback_manifest = test.get("playback_pageset_manifest")
         playback_manifests = playback_manifest.split(",")

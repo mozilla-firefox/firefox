@@ -21,7 +21,7 @@ class NodeRunner(Layer):
 
         from mozbuild.nodeutil import find_node_executable
 
-        self.node_path = os.path.abspath(find_node_executable()[0])
+        self.node_path = str(Path(find_node_executable()[0]).absolute())
 
     def setup(self):
         """Verify that Node.js is installed."""

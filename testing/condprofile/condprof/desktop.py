@@ -2,7 +2,6 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 import contextlib
-import os
 from pathlib import Path
 
 import attr
@@ -61,7 +60,7 @@ class DesktopEnv(BaseEnv):
     @contextlib.contextmanager
     def get_browser(self):
         with latest_nightly(self.firefox) as binary:
-            self.firefox = os.path.abspath(binary)
+            self.firefox = str(Path(binary).absolute())
             if not Path(self.firefox).exists():
                 raise OSError(self.firefox)
             yield

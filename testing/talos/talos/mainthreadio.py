@@ -7,7 +7,7 @@ from pathlib import Path
 
 from talos import allowlist
 
-SCRIPT_DIR = os.path.abspath(os.path.realpath(Path(__file__).parent))
+SCRIPT_DIR = os.path.realpath(Path(__file__).parent)
 
 STAGE_STARTUP = 0
 STAGE_STRINGS = ("startup", "normal", "shutdown")
