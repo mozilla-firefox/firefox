@@ -16674,7 +16674,7 @@
 # Enable persistence of the SSL tokens cache to disk
 - name: network.ssl_tokens_cache_persistence
   type: RelaxedAtomicBool
-  value: false
+  value: @IS_NIGHTLY_BUILD@
   mirror: always
   rust: true
 
