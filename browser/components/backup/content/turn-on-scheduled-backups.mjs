@@ -141,15 +141,13 @@ export default class TurnOnScheduledBackups extends MozLitElement {
 
   /**
    * Whether the default backup location should be shown, i.e. the user hasn't
-   * chosen a custom path and there's no persisted path from a previous screen.
+   * chosen a custom path in this dialog and there's no folder picked on a
+   * previous spotlight screen.
    *
    * @returns {boolean}
    */
   get showDefaultFilePath() {
-    return (
-      !this._newPath &&
-      !this.backupServiceState?.embeddedComponentPersistentData?.path
-    );
+    return !this._newPath && !this.backupServiceState?.chosenBackupLocation;
   }
 
   connectedCallback() {
@@ -179,20 +177,6 @@ export default class TurnOnScheduledBackups extends MozLitElement {
 
       if (this.enableBackupErrorCode == ERRORS.DEFAULT_DIR_ACCESS_DENIED) {
         this.enableBackupErrorCode = ERRORS.NONE;
-      }
-
-      if (this.embeddedFxBackupOptIn) {
-        // Let's set a persistent path
-        this.dispatchEvent(
-          new CustomEvent("BackupUI:SetEmbeddedComponentPersistentData", {
-            bubbles: true,
-            detail: {
-              path,
-              label: filename,
-              iconURL,
-            },
-          })
-        );
       }
     } else if (event.type == "BackupUI:DefaultDirProbeResult") {
       let { readAccessGranted } = event.detail;
@@ -236,6 +220,7 @@ export default class TurnOnScheduledBackups extends MozLitElement {
         bubbles: true,
         detail: {
           win: window.browsingContext,
+          deferSave: true,
         },
       })
     );
@@ -308,28 +293,19 @@ export default class TurnOnScheduledBackups extends MozLitElement {
     this.enableBackupErrorCode = 0;
     this.disableSubmit = false;
     this._pendingConfirmDetail = null;
-    // we don't want to reset the path when embedded in the spotlight
-    if (!this.embeddedFxBackupOptIn) {
-      this._newPath = "";
-      this._newIconURL = "";
-      this._newLabel = "";
-    }
+    this._newPath = "";
+    this._newIconURL = "";
+    this._newLabel = "";
+    this.dispatchEvent(
+      new CustomEvent("BackupUI:ClearPendingBackupLocation", {
+        bubbles: true,
+      })
+    );
 
     if (this.passwordOptionsExpandedEl) {
       /** @type {import("./password-validation-inputs.mjs").default} */
       const passwordElement = this.passwordOptionsExpandedEl;
       passwordElement.reset();
-    }
-
-    if (
-      this.embeddedFxBackupOptIn &&
-      this.backupServiceState?.embeddedComponentPersistentData
-    ) {
-      this.dispatchEvent(
-        new CustomEvent("BackupUI:FlushEmbeddedComponentPersistentData", {
-          bubbles: true,
-        })
-      );
     }
   }
 
@@ -359,17 +335,15 @@ export default class TurnOnScheduledBackups extends MozLitElement {
   }
 
   /**
-   * Note: We also consider the embeddedComponentPersistentData since we might be in the
-   *    Spotlight where we need this persistent data between screens. This state property should
-   *    not be set if we are not in the Spotlight.
+   * Note: We also consider chosenBackupLocation, which holds the folder picked
+   *    on a previous Spotlight screen.
    */
   customFilePathInputTemplate() {
     let filename =
-      this._newLabel ||
-      this.backupServiceState?.embeddedComponentPersistentData?.label;
+      this._newLabel || this.backupServiceState?.chosenBackupLocation?.label;
     let iconURL =
       this._newIconURL ||
-      this.backupServiceState?.embeddedComponentPersistentData?.iconURL ||
+      this.backupServiceState?.chosenBackupLocation?.iconURL ||
       this.#placeholderIconURL;
 
     return html`
@@ -462,16 +436,15 @@ export default class TurnOnScheduledBackups extends MozLitElement {
   }
 
   contentTemplate() {
-    const hasEmbeddedPersistentData =
-      this.embeddedFxBackupOptIn &&
-      this.backupServiceState?.embeddedComponentPersistentData?.path;
+    const hasChosenBackupLocation =
+      !!this.backupServiceState?.chosenBackupLocation;
     // All the situations where we want to disable submit:
     // - passwords don't match
     // - there's no destination folder
     // - other unknown errors
     if (
       (this._showPasswordOptions && !this._passwordsMatch) ||
-      (!this._newPath && !this.defaultLabel && !hasEmbeddedPersistentData) ||
+      (!this._newPath && !this.defaultLabel && !hasChosenBackupLocation) ||
       this.enableBackupErrorCode != ERRORS.NONE
     ) {
       this.disableSubmit = true;

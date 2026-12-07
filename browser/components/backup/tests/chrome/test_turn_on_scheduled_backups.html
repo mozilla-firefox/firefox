@@ -186,7 +186,7 @@
       turnOnScheduledBackups._newPathLabel = "";
 
       turnOnScheduledBackups.backupServiceState = createBackupServiceState({
-        embeddedComponentPersistentData: {},
+        chosenBackupLocation: null,
       });
 
       await turnOnScheduledBackups.updateComplete;
@@ -196,7 +196,7 @@
       // Set the persisted path to enable the button
       const persistedPathFilename = "testpersistedpath";
       let persistedPath = PathUtils.join(PathUtils.tempDir, persistedPathFilename);
-      turnOnScheduledBackups.backupServiceState.embeddedComponentPersistentData = {
+      turnOnScheduledBackups.backupServiceState.chosenBackupLocation = {
         path: persistedPath
       }
 

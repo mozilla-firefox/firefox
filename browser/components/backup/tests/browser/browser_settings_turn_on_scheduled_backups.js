@@ -240,12 +240,10 @@ add_task(async function test_turn_on_custom_location_filepicker() {
     await settings.updateComplete;
 
     // Backup folder should be joined with the updated path
-    let locationPrefVal = Services.prefs.getStringPref(
-      "browser.backup.location"
-    );
-    Assert.equal(
-      locationPrefVal,
-      PathUtils.join(mockCustomParentDir, BackupService.BACKUP_DIR_NAME),
+    await TestUtils.waitForCondition(
+      () =>
+        Services.prefs.getStringPref("browser.backup.location", "") ==
+        PathUtils.join(mockCustomParentDir, BackupService.BACKUP_DIR_NAME),
       "Backup location pref should be updated"
     );
 
@@ -526,20 +524,30 @@ add_task(async function test_turn_on_scheduled_backups_encryption_error() {
 });
 
 /**
- * Tests that confirming the dialog without choosing a custom folder does not
- * change the backup location pref.
+ * Tests that a folder picked in a cancelled dialog is not saved, and that
+ * confirming the dialog afterwards without choosing a folder sets the backup
+ * location pref to the default folder, replacing a location left behind while
+ * backups were off.
  */
 add_task(async function test_default_location_selected() {
-  const INITIAL_LOCATION = "backup dir path";
+  const LEFTOVER_LOCATION = PathUtils.join(PathUtils.tempDir, "leftover dir");
   await SpecialPowers.pushPrefEnv({
-    set: [["browser.backup.location", INITIAL_LOCATION]],
+    set: [["browser.backup.location", LEFTOVER_LOCATION]],
   });
 
   await BrowserTestUtils.withNewTab("about:preferences#sync", async browser => {
     let sandbox = sinon.createSandbox();
+    sandbox.stub(BackupService.prototype, "createBackup").resolves(true);
     sandbox
       .stub(BackupService.prototype, "probeDefaultDirAccess")
       .resolves(true);
+
+    const mockCustomParentDir = await IOUtils.createUniqueDirectory(
+      PathUtils.tempDir,
+      "cancelled-custom-dir-test"
+    );
+    let { filePickerShownPromise } =
+      await setup_mockFilePicker(mockCustomParentDir);
 
     let settings = await waitForBackupSettings(browser);
 
@@ -547,23 +555,57 @@ add_task(async function test_default_location_selected() {
 
     let turnOnScheduledBackups = settings.turnOnScheduledBackupsEl;
 
+    let inputUpdatePromise = TestUtils.waitForCondition(
+      () => turnOnScheduledBackups.filePathInputCustomEl
+    );
+    turnOnScheduledBackups.filePathButtonEl.click();
+    await filePickerShownPromise;
+    await inputUpdatePromise;
+
+    Assert.equal(
+      Services.prefs.getStringPref("browser.backup.location"),
+      LEFTOVER_LOCATION,
+      "Backup location pref should not change when a folder is picked"
+    );
+
+    let dialog = settings.turnOnScheduledBackupsDialogEl;
+    let closedPromise = BrowserTestUtils.waitForEvent(dialog, "close");
+    dialog.close();
+    await closedPromise;
+
+    await openTurnOnScheduledBackupsDialog(settings);
+    await turnOnScheduledBackups.updateComplete;
+
+    Assert.ok(
+      turnOnScheduledBackups.filePathInputDefaultEl,
+      "Default folder should be shown after the dialog is reopened"
+    );
+
     let promise = BrowserTestUtils.waitForEvent(
       window,
       "BackupUI:EnableScheduledBackups"
     );
     turnOnScheduledBackups.confirmButtonEl.click();
     await promise;
-    await settings.updateComplete;
 
-    let locationPrefVal = Services.prefs.getStringPref(
-      "browser.backup.location"
+    await TestUtils.waitForCondition(
+      () => Services.prefs.getBoolPref(SCHEDULED_BACKUPS_ENABLED_PREF, false),
+      "Waiting for scheduled backups to be enabled"
     );
+
     Assert.equal(
-      locationPrefVal,
-      INITIAL_LOCATION,
-      "Backup location pref should not change when no custom folder is chosen"
+      Services.prefs.getStringPref("browser.backup.location"),
+      PathUtils.join(
+        BackupService.DEFAULT_PARENT_DIR_PATH,
+        BackupService.BACKUP_DIR_NAME
+      ),
+      "Backup location pref should be set to the default folder"
     );
 
+    await IOUtils.remove(mockCustomParentDir, {
+      ignoreAbsent: true,
+      recursive: true,
+    });
     sandbox.restore();
   });
 
@@ -581,10 +623,10 @@ async function waitInitialRequestStateSettled() {
 }
 
 /**
- * Tests that the persistent data for embedded components is set when a user picks a file
- * and is flushed once backup is enabled.
+ * Tests that the chosen backup location is set when a user picks a folder in
+ * an embedded component and is cleared once backup is enabled.
  */
-add_task(async function test_embedded_component_persistent_data_filepicker() {
+add_task(async function test_embedded_component_chosen_location_filepicker() {
   await SpecialPowers.pushPrefEnv({
     set: [[SCHEDULED_BACKUPS_ENABLED_PREF, false]],
   });
@@ -629,16 +671,14 @@ add_task(async function test_embedded_component_persistent_data_filepicker() {
     await turnOnScheduledBackups.updateComplete;
 
     await TestUtils.waitForCondition(
-      () =>
-        settings.backupServiceState.embeddedComponentPersistentData?.path !==
-        undefined,
-      "Waiting for persistent path to be set"
+      () => settings.backupServiceState.chosenBackupLocation,
+      "Waiting for chosen location to be set"
     );
 
     Assert.equal(
-      settings.backupServiceState.embeddedComponentPersistentData.path,
+      settings.backupServiceState.chosenBackupLocation.path,
       mockCustomParentDir,
-      "Our persistent path should be set correctly"
+      "Our chosen location should be set correctly"
     );
 
     // Let's create a backup
@@ -657,20 +697,15 @@ add_task(async function test_embedded_component_persistent_data_filepicker() {
 
     Assert.ok(
       probeStub.calledWith(mockCustomParentDir),
-      "probeDefaultDirAccess should be called with the persisted path"
+      "probeDefaultDirAccess should be called with the chosen location"
+    );
+
+    await TestUtils.waitForCondition(
+      () => !settings.backupServiceState.chosenBackupLocation,
+      "Chosen location should be cleared once backup is enabled"
     );
 
     sandbox.restore();
-  });
-
-  await BrowserTestUtils.withNewTab("about:preferences#sync", async browser => {
-    let settings = await waitForBackupSettings(browser);
-
-    Assert.deepEqual(
-      settings.backupServiceState.embeddedComponentPersistentData,
-      {},
-      "Our persistent path should be flushed"
-    );
   });
 
   await SpecialPowers.popPrefEnv();
@@ -743,10 +778,11 @@ add_task(async function test_create_backup_on_enable() {
 });
 
 /**
- * Tests that the persistent data for embedded components is flushed if the dialog is cancelled
+ * Tests that the chosen backup location for embedded components is cleared if
+ * the dialog is cancelled
  */
 add_task(
-  async function test_embedded_component_persistent_data_filepicker_cancelled() {
+  async function test_embedded_component_chosen_location_filepicker_cancelled() {
     await SpecialPowers.pushPrefEnv({
       set: [[SCHEDULED_BACKUPS_ENABLED_PREF, false]],
     });
@@ -794,16 +830,14 @@ add_task(
         await turnOnScheduledBackups.updateComplete;
 
         await TestUtils.waitForCondition(
-          () =>
-            settings.backupServiceState.embeddedComponentPersistentData
-              ?.path !== undefined,
-          "Waiting for persistent path to be set"
+          () => settings.backupServiceState.chosenBackupLocation,
+          "Waiting for chosen location to be set"
         );
 
         Assert.equal(
-          settings.backupServiceState.embeddedComponentPersistentData.path,
+          settings.backupServiceState.chosenBackupLocation.path,
           mockCustomParentDir,
-          "Our persistent path should be set correctly"
+          "Our chosen location should be set correctly"
         );
 
         let dialog = settings.turnOnScheduledBackupsDialogEl;
@@ -812,17 +846,8 @@ add_task(
         await closedPromise;
 
         await TestUtils.waitForCondition(
-          () =>
-            Object.keys(
-              settings.backupServiceState.embeddedComponentPersistentData
-            ).length === 0,
-          "Waiting for persistent data to be flushed"
-        );
-
-        Assert.deepEqual(
-          settings.backupServiceState.embeddedComponentPersistentData,
-          {},
-          "Our persistent path should be flushed"
+          () => !settings.backupServiceState.chosenBackupLocation,
+          "Chosen location should be cleared"
         );
 
         sandbox.restore();
@@ -832,6 +857,73 @@ add_task(
     await SpecialPowers.popPrefEnv();
   }
 );
+
+/**
+ * Tests that a folder picked on one page isn't shown on another page, and that
+ * the picked folder is not saved.
+ */
+add_task(async function test_chosen_location_is_per_page() {
+  await SpecialPowers.pushPrefEnv({
+    set: [[SCHEDULED_BACKUPS_ENABLED_PREF, false]],
+    clear: [["browser.backup.location"]],
+  });
+
+  const mockCustomParentDir = await IOUtils.createUniqueDirectory(
+    PathUtils.tempDir,
+    "our-dummy-folder"
+  );
+
+  await BrowserTestUtils.withNewTab("about:preferences#sync", async browser => {
+    await waitInitialRequestStateSettled();
+    let { filePickerShownPromise } =
+      await setup_mockFilePicker(mockCustomParentDir);
+
+    let settings = await waitForBackupSettings(browser);
+    await openTurnOnScheduledBackupsDialog(settings);
+    let turnOnScheduledBackups = settings.turnOnScheduledBackupsEl;
+
+    // for the purposes of this test, we will act like we are an embedded component
+    turnOnScheduledBackups.embeddedFxBackupOptIn = true;
+
+    turnOnScheduledBackups.filePathButtonEl.click();
+    await filePickerShownPromise;
+
+    await TestUtils.waitForCondition(
+      () => settings.backupServiceState.chosenBackupLocation,
+      "Waiting for chosen location to be set"
+    );
+
+    await BrowserTestUtils.withNewTab(
+      "about:preferences#sync",
+      async otherBrowser => {
+        let otherSettings = await waitForBackupSettings(otherBrowser);
+        await openTurnOnScheduledBackupsDialog(otherSettings);
+        let otherTurnOn = otherSettings.turnOnScheduledBackupsEl;
+        await otherTurnOn.updateComplete;
+
+        Assert.ok(
+          !otherSettings.backupServiceState.chosenBackupLocation,
+          "The other page should have no chosen location"
+        );
+        Assert.ok(
+          otherTurnOn.filePathInputDefaultEl,
+          "The other page should show the default folder"
+        );
+      }
+    );
+  });
+
+  Assert.ok(
+    !Services.prefs.prefHasUserValue("browser.backup.location"),
+    "Backup location pref should not be set"
+  );
+
+  await IOUtils.remove(mockCustomParentDir, {
+    ignoreAbsent: true,
+    recursive: true,
+  });
+  await SpecialPowers.popPrefEnv();
+});
 
 /**
  * Tests that EnableScheduledBackups returns an error if no backup directory
