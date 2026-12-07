@@ -556,6 +556,50 @@ void nsWaylandDisplay::SetAppMenuManager(
 
 void nsWaylandDisplay::SetFixes(wl_fixes* aFixes) { mFixes = aFixes; }
 
+static void background_effect_capabilities(
+    void* data,
+    struct ext_background_effect_manager_v1* background_effect_manager,
+    uint32_t flags) {
+  auto* display = static_cast<nsWaylandDisplay*>(data);
+  display->SetBackgroundEffectCapabilities(flags);
+}
+
+static const struct ext_background_effect_manager_v1_listener
+    background_effect_listener = {
+        background_effect_capabilities,
+};
+
+void nsWaylandDisplay::SetBackgroundEffectManager(
+    ext_background_effect_manager_v1* aBackgroundEffectManager, uint32_t aId) {
+  MozClearPointer(mBackgroundEffectManager,
+                  ext_background_effect_manager_v1_destroy);
+  mBackgroundEffectManager = aBackgroundEffectManager;
+  mBackgroundEffectManagerId = aBackgroundEffectManager ? aId : 0;
+  mBackgroundEffectBlurSupported = false;
+  if (mBackgroundEffectManager) {
+    LOG("nsWaylandDisplay::SetBackgroundEffectManager()");
+    ext_background_effect_manager_v1_add_listener(
+        mBackgroundEffectManager, &background_effect_listener, this);
+  }
+}
+
+void nsWaylandDisplay::RemoveBackgroundEffectManager(uint32_t aId) {
+  if (mBackgroundEffectManager && mBackgroundEffectManagerId == aId) {
+    LOG("nsWaylandDisplay::RemoveBackgroundEffectManager()");
+    MozClearPointer(mBackgroundEffectManager,
+                    ext_background_effect_manager_v1_destroy);
+    mBackgroundEffectManagerId = 0;
+    mBackgroundEffectBlurSupported = false;
+  }
+}
+
+void nsWaylandDisplay::SetBackgroundEffectCapabilities(uint32_t aFlags) {
+  mBackgroundEffectBlurSupported =
+      (aFlags & EXT_BACKGROUND_EFFECT_MANAGER_V1_CAPABILITY_BLUR) != 0;
+  LOG("nsWaylandDisplay::SetBackgroundEffectCapabilities(): blur %s",
+      mBackgroundEffectBlurSupported ? "supported" : "unsupported");
+}
+
 // BT2020/PQ is the minimum to enable HDR.
 bool nsWaylandDisplay::IsHDREnabled() const {
   return mColorManagerSupportedFeature.mParametric &&
@@ -909,6 +953,11 @@ static void global_registry_handler(void* data, wl_registry* registry,
         registry, id, &zwp_pointer_gestures_v1_interface,
         ZWP_POINTER_GESTURES_V1_GET_HOLD_GESTURE_SINCE_VERSION);
     display->SetPointerGestures(gestures);
+  } else if (iface.EqualsLiteral("ext_background_effect_manager_v1")) {
+    auto* backgroundEffectManager =
+        WaylandRegistryBind<ext_background_effect_manager_v1>(
+            registry, id, &ext_background_effect_manager_v1_interface, 1);
+    display->SetBackgroundEffectManager(backgroundEffectManager, id);
   } else if (iface.EqualsLiteral("wp_color_manager_v1")) {
     auto* colorManager = WaylandRegistryBind<wp_color_manager_v1>(
         registry, id, &wp_color_manager_v1_interface, 1);
@@ -960,6 +1009,7 @@ static void global_registry_remover(void* data, wl_registry* registry,
 
   if (!display->RemoveMonitorConfig(id)) {
     display->RemoveSeat(id);
+    display->RemoveBackgroundEffectManager(id);
   }
 
   if (wl_fixes* fixes = display->GetFixes()) {
@@ -975,6 +1025,8 @@ static const struct wl_registry_listener registry_listener = {
 
 nsWaylandDisplay::~nsWaylandDisplay() {
   g_list_free_full(mAsyncRoundtrips, (GDestroyNotify)wl_callback_destroy);
+  MozClearPointer(mBackgroundEffectManager,
+                  ext_background_effect_manager_v1_destroy);
   MozClearPointer(mColorManager, wp_color_manager_v1_destroy);
   MozClearPointer(mColorRepresentationManager,
                   wp_color_representation_manager_v1_destroy);

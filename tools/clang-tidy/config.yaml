@@ -66,6 +66,7 @@ header_skiplist:
   - widget/gtk/mozwayland/mozwayland.h
   - widget/gtk/wayland/color-management-v1-client-protocol.h
   - widget/gtk/wayland/color-representation-v1-client-protocol.h
+  - widget/gtk/wayland/ext-background-effect-v1-client-protocol.h
   - widget/gtk/wayland/fractional-scale-v1-client-protocol.h
   - widget/gtk/wayland/gtk-primary-selection-client-protocol.h
   - widget/gtk/wayland/idle-inhibit-unstable-v1-client-protocol.h
