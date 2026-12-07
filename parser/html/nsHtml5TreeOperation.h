@@ -687,7 +687,7 @@ class nsHtml5TreeOperation final {
       nsHtml5DocumentBuilder* aBuilder,
       mozilla::dom::HTMLContentCreatorFunction aCreator,
       nsINode* aIntendedParent,
-      mozilla::Maybe<RefPtr<mozilla::dom::CustomElementRegistry>>
+      const mozilla::Maybe<RefPtr<mozilla::dom::CustomElementRegistry>>&
           aContextRegistry);
 
   static nsIContent* CreateSVGElement(

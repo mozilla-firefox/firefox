@@ -510,6 +510,13 @@ nsIContentHandle* nsHtml5TreeBuilder::createElement(
     return elem;
   }
 
+  return createElementWithoutBuilder(aNamespace, aName, aAttributes,
+                                     aIntendedParent, aCreator);
+}
+
+nsIContentHandle* nsHtml5TreeBuilder::createElementWithoutBuilder(
+    int32_t aNamespace, nsAtom* aName, nsHtml5HtmlAttributes* aAttributes,
+    nsIContentHandle* aIntendedParent, nsHtml5ContentCreatorFunction aCreator) {
   nsIContentHandle* content = AllocateContentHandle();
   nsHtml5TreeOperation* treeOp = mOpQueue.AppendElement(mozilla::fallible);
   if (MOZ_UNLIKELY(!treeOp)) {

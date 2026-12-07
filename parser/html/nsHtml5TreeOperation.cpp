@@ -383,13 +383,16 @@ nsresult nsHtml5TreeOperation::Append(nsIContent* aNode, nsIContent* aParent,
   if (!PrepareForInsertion(aNode, aParent, aBuilder)) {
     return NS_OK;
   }
+  if (aFromParser == FROM_PARSER_FRAGMENT) {
+    return Append(aNode, aParent, aBuilder);
+  }
 
   Maybe<AutoSetThrowOnDynamicMarkupInsertionCounter>
       throwOnDynamicMarkupInsertionCounter;
   Maybe<nsHtml5AutoPauseUpdate> autoPause;
   Maybe<AutoCEReaction> autoCEReaction;
   DocGroup* docGroup = aParent->OwnerDoc()->GetDocGroup();
-  if (docGroup && aFromParser != FROM_PARSER_FRAGMENT) {
+  if (docGroup) {
     autoCEReaction.emplace(docGroup->CustomElementReactionsStack(), nullptr);
   }
   nsresult rv = Append(aNode, aParent, aBuilder);
@@ -669,11 +672,13 @@ void nsHtml5TreeOperation::SetHTMLElementAttributesFast(
 #endif
 }
 
-nsIContent* nsHtml5TreeOperation::CreateHTMLElement(
+// The whole "create an element for the token" algorithm, including custom
+// elements, "is" and custom element registries.
+static MOZ_NEVER_INLINE nsIContent* CreateHTMLElementWithRegistry(
     nsAtom* aName, nsHtml5HtmlAttributes* aAttributes, FromParser aFromParser,
     nsNodeInfoManager* aNodeInfoManager, nsHtml5DocumentBuilder* aBuilder,
     HTMLContentCreatorFunction aCreator, nsINode* aIntendedParent,
-    Maybe<RefPtr<CustomElementRegistry>> aContextRegistry) {
+    const Maybe<RefPtr<CustomElementRegistry>>& aContextRegistry) {
   // https://html.spec.whatwg.org/#create-an-element-for-the-token
   // 1. If the active speculative HTML parser is not null, then return the
   // result of creating a speculative mock element given namespace, token's tag
@@ -716,7 +721,7 @@ nsIContent* nsHtml5TreeOperation::CreateHTMLElement(
       nsContentUtils::GetCustomElementRegistry(aIntendedParent);
   if (customElementRegistry.isNothing() &&
       document == aBuilder->GetDocument()) {
-    customElementRegistry = std::move(aContextRegistry);
+    customElementRegistry = aContextRegistry;
   }
 
   // https://github.com/whatwg/html/pull/12000
@@ -811,9 +816,10 @@ nsIContent* nsHtml5TreeOperation::CreateHTMLElement(
     // aCreator is nullptr if this is a custom element. We can use
     // the fast path when we have a non-custom (HTML) element.
     if (aCreator) {
-      SetHTMLElementAttributesFast(element, aAttributes);
+      nsHtml5TreeOperation::SetHTMLElementAttributesFast(element, aAttributes);
     } else {
-      SetHTMLElementAttributes(element, aAttributes, willExecuteScript);
+      nsHtml5TreeOperation::SetHTMLElementAttributes(element, aAttributes,
+                                                     willExecuteScript);
     }
     return element;
   };
@@ -842,6 +848,50 @@ nsIContent* nsHtml5TreeOperation::CreateHTMLElement(
     return DoCreateElement(nullptr);
   }
   return DoCreateElement(isCustomElement ? nullptr : aCreator);
+}
+
+nsIContent* nsHtml5TreeOperation::CreateHTMLElement(
+    nsAtom* aName, nsHtml5HtmlAttributes* aAttributes, FromParser aFromParser,
+    nsNodeInfoManager* aNodeInfoManager, nsHtml5DocumentBuilder* aBuilder,
+    HTMLContentCreatorFunction aCreator, nsINode* aIntendedParent,
+    const Maybe<RefPtr<CustomElementRegistry>>& aContextRegistry) {
+  // A built-in element without "is" has no custom element definition. When
+  // neither the intended parent, the context nor a customelementregistry
+  // attribute gives it a registry, the algorithm only runs the creator and
+  // sets the attributes.
+  if (!aCreator || aContextRegistry.isSome() ||
+      (aIntendedParent &&
+       (!aIntendedParent->IsElement() ||
+        aIntendedParent->AsElement()->HasCustomElementRegistry())) ||
+      (aAttributes &&
+       (aAttributes->getValue(nsHtml5AttributeName::ATTR_IS) ||
+        aAttributes->contains(
+            nsHtml5AttributeName::ATTR_CUSTOMELEMENTREGISTRY)))) {
+    return CreateHTMLElementWithRegistry(aName, aAttributes, aFromParser,
+                                         aNodeInfoManager, aBuilder, aCreator,
+                                         aIntendedParent, aContextRegistry);
+  }
+  MOZ_ASSERT(
+      nsContentUtils::GetCustomElementRegistry(aIntendedParent).isNothing(),
+      "CreateHTMLElementWithRegistry would assign a registry");
+
+  Element* element =
+      aCreator(aNodeInfoManager->GetNodeInfo(aName, nullptr, kNameSpaceID_XHTML,
+                                             nsINode::ELEMENT_NODE),
+               aFromParser);
+  MOZ_ASSERT(element, "Element creation created null pointer.");
+  aBuilder->HoldElement(do_AddRef(element));
+
+  if (aName == nsGkAtoms::link || aName == nsGkAtoms::style) [[unlikely]] {
+    if (auto* linkStyle = LinkStyle::FromNode(*element)) {
+      linkStyle->DisableUpdates();
+    }
+  }
+
+  if (aAttributes) {
+    SetHTMLElementAttributesFast(element, aAttributes);
+  }
+  return element;
 }
 
 nsIContent* nsHtml5TreeOperation::CreateSVGElement(

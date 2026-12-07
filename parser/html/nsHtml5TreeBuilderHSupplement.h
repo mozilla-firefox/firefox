@@ -114,6 +114,11 @@ nsIContentHandle* getFormPointerForContext(nsIContentHandle* aContext);
  */
 nsIContentHandle* AllocateContentHandle();
 
+// The tree op queue half of createElement()
+MOZ_NEVER_INLINE nsIContentHandle* createElementWithoutBuilder(
+    int32_t aNamespace, nsAtom* aName, nsHtml5HtmlAttributes* aAttributes,
+    nsIContentHandle* aIntendedParent, nsHtml5ContentCreatorFunction aCreator);
+
 void accumulateCharactersForced(const char16_t* aBuf, int32_t aStart,
                                 int32_t aLength) {
   accumulateCharacters(aBuf, aStart, aLength);
