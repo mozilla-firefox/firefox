@@ -2190,6 +2190,7 @@ ScriptLoadRequest* ScriptLoader::LookupPreloadRequest(
   }
 
   if (!canTrustPreloadIntegrity) {
+    MOZ_ASSERT(!request->GetScriptLoadContext()->IsLinkPreloadScript());
     request->Cancel();
     return nullptr;
   }
