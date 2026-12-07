@@ -437,6 +437,22 @@ notes = "Upstream project which we pin."
 audit-as-crates-io = true
 notes = "Upstream project which we pin."
 
+[policy.wgpu-core-deps-linux-android-bsd]
+audit-as-crates-io = false
+notes = "Part of the wgpu repository, git-pinned alongside the rest of wgpu; not audited as the crates.io crate."
+
+[policy.wgpu-core-deps-windows]
+audit-as-crates-io = false
+notes = "Part of the wgpu repository, git-pinned alongside the rest of wgpu; not audited as the crates.io crate."
+
+[policy.wgpu-core-remote]
+audit-as-crates-io = false
+notes = "Part of the wgpu repository, git-pinned alongside the rest of wgpu; not audited as the crates.io crate."
+
+[policy.wgpu-core-remote-types]
+audit-as-crates-io = false
+notes = "Part of the wgpu repository, git-pinned alongside the rest of wgpu; not audited as the crates.io crate."
+
 [policy.wgpu-hal]
 audit-as-crates-io = true
 notes = "Upstream project which we pin."
@@ -444,6 +460,10 @@ notes = "Upstream project which we pin."
 [policy.wgpu-naga-bridge]
 audit-as-crates-io = true
 notes = "Upstream project which we pin."
+
+[policy.wgpu-sync]
+audit-as-crates-io = false
+notes = "Part of the wgpu repository, git-pinned alongside the rest of wgpu; not audited as the crates.io crate."
 
 [policy.wgpu-types]
 audit-as-crates-io = true
