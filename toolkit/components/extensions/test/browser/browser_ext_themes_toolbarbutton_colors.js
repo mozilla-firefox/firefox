@@ -40,11 +40,16 @@ add_task(async function test_button_background_properties() {
   let toolbarButton = document.querySelector("#home-button");
   let toolbarButtonIcon = toolbarButton.icon;
   let toolbarButtonIconCS = window.getComputedStyle(toolbarButtonIcon);
+  let getBackgroundColor = async () => {
+    toolbarButtonIconCS.getPropertyValue("background-color");
+    await Promise.all(toolbarButtonIcon.getAnimations().map(a => a.finished));
+    return toolbarButtonIconCS.getPropertyValue("background-color");
+  };
 
   InspectorUtils.addPseudoClassLock(toolbarButton, ":hover");
 
   Assert.equal(
-    toolbarButtonIconCS.getPropertyValue("background-color"),
+    await getBackgroundColor(),
     `rgb(${hexToRGB(BUTTON_BACKGROUND_HOVER).join(", ")})`,
     "Toolbar button hover background is set."
   );
@@ -52,7 +57,7 @@ add_task(async function test_button_background_properties() {
   InspectorUtils.addPseudoClassLock(toolbarButton, ":active");
 
   Assert.equal(
-    toolbarButtonIconCS.getPropertyValue("background-color"),
+    await getBackgroundColor(),
     `rgb(${hexToRGB(BUTTON_BACKGROUND_ACTIVE).join(", ")})`,
     "Toolbar button active background is set!"
   );
