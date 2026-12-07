@@ -1,0 +1,46 @@
+# Images reading a snapshot before the snapshot is produced in the frame, or
+# from inside the stacking context producing it, are not drawn.
+---
+root:
+  items:
+    - type: stacking-context
+      bounds: [0, 0, 100, 100]
+      snapshot:
+        name: "snap_a"
+        area: [0, 0, 100, 100]
+        detached: true
+      items:
+        - type: rect
+          bounds: [0, 0, 50, 50]
+          color: [0, 150, 0]
+        - image: snapshot(snap_b)
+          bounds: [50, 50, 50, 50]
+
+    - type: stacking-context
+      bounds: [0, 0, 50, 50]
+      snapshot:
+        name: "snap_b"
+        area: [0, 0, 50, 50]
+        detached: true
+      items:
+        - type: rect
+          bounds: [0, 0, 50, 50]
+          color: [255, 0, 0]
+
+    - type: stacking-context
+      bounds: [0, 0, 100, 100]
+      snapshot:
+        name: "snap_c"
+        area: [0, 0, 100, 100]
+        detached: true
+      items:
+        - type: rect
+          bounds: [0, 0, 50, 50]
+          color: [0, 0, 150]
+        - image: snapshot(snap_c)
+          bounds: [50, 50, 50, 50]
+
+    - image: snapshot(snap_a)
+      bounds: [100, 100, 100, 100]
+    - image: snapshot(snap_c)
+      bounds: [300, 100, 100, 100]

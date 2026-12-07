@@ -15,7 +15,7 @@ use crate::composite::{CompositorKind, CompositeState, CompositeStatePreallocato
 use crate::debug_item::DebugItem;
 use crate::gpu_types::{PrimitiveHeaders, ZBufferIdGenerator};
 use crate::gpu_types::QuadSegment;
-use crate::internal_types::{FastHashMap, PlaneSplitter, FrameStamp};
+use crate::internal_types::{FastHashMap, FastHashSet, PlaneSplitter, FrameStamp};
 use crate::invalidation::DirtyRegion;
 use crate::tile_cache::{max_surface_size_for_screen, SliceId, TileCacheInstance};
 use crate::picture::PictureInstance;
@@ -187,6 +187,10 @@ pub struct FrameBuildingState<'a> {
     /// traversed before the image that displays it (in other words, the
     /// picture must appear before the image in the display list).
     pub image_dependencies: FastHashMap<ImageKey, RenderTaskId>,
+    /// Image keys of the snapshots that are produced in this frame and whose
+    /// picture has not been fully prepared yet. The contents of their textire
+    /// is out of date, so primitives must not read from them.
+    pub pending_snapshots: FastHashSet<ImageKey>,
     /// Per-picture scratch-index slot used by the prepare pass. `None`
     /// means "not yet visited this frame"; `Some(handle)` means the
     /// picture was visited and `handle` indexes into
@@ -198,6 +202,23 @@ pub struct FrameBuildingState<'a> {
 }
 
 impl<'a> FrameBuildingState<'a> {
+    /// Make the current surface depend on the render task producing `key` if
+    /// it is a snapshot rendered in this frame.
+    /// Returns false if the snapshot is produced later in the frame or is
+    /// being produced by an ancestor picture, in which case the image must not
+    /// be read.
+    pub fn add_image_dependency(&mut self, key: ImageKey) -> bool {
+        if self.pending_snapshots.contains(&key) {
+            return false;
+        }
+
+        if let Some(&task_id) = self.image_dependencies.get(&key) {
+            self.surface_builder.add_child_render_task(task_id, self.rg_builder);
+        }
+
+        true
+    }
+
     /// Retrieve the current dirty region during primitive traversal.
     pub fn current_dirty_region(&self) -> &DirtyRegion {
         self.dirty_region_stack.last().unwrap()
@@ -609,6 +630,12 @@ impl FrameBuilder {
         for _ in 0..n_pics {
             picture_scratch_handles.push(None);
         }
+        let pending_snapshots = scene.snapshot_pictures.iter().filter_map(|pic_index| {
+            scene.prim_store.pictures[pic_index.0 as usize]
+                .snapshot
+                .map(|snapshot| snapshot.key.as_image())
+        }).collect();
+
         let mut frame_state = FrameBuildingState {
             rg_builder,
             clip_store: &mut scene.clip_store,
@@ -628,6 +655,7 @@ impl FrameBuilder {
             frame_gpu_data,
             stroked_paths: &mut self.stroked_paths,
             image_dependencies: FastHashMap::default(),
+            pending_snapshots,
             picture_scratch_handles: &mut picture_scratch_handles,
             path_rendering_enabled: !debug_flags.contains(DebugFlags::DISABLE_DIRECT_PATH_FILL),
             quad_rounded_clip_zero_radius_only: scene.config.is_software,

@@ -1,0 +1,9 @@
+---
+root:
+  items:
+    - type: rect
+      bounds: [100, 100, 50, 50]
+      color: [0, 150, 0]
+    - type: rect
+      bounds: [300, 100, 50, 50]
+      color: [0, 0, 150]

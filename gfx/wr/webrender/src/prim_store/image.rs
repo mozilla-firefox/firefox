@@ -206,12 +206,8 @@ pub fn prepare_image_quads(
         sampler_kind = kind;
     }
 
-
-    if let Some(&snapshot_task_id) = frame_state.image_dependencies.get(&request.key) {
-        frame_state.surface_builder.add_child_render_task(
-            snapshot_task_id,
-            frame_state.rg_builder,
-        );
+    if !frame_state.add_image_dependency(request.key) {
+        return;
     }
 
     match image_properties.tiling {
