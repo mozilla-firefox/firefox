@@ -27,6 +27,7 @@
 #include "nsIChannel.h"
 #include "nsIClassifiedChannel.h"
 #include "nsIObserverService.h"
+#include "nsILoadContext.h"
 #include "nsILoadInfo.h"
 #include "nsIStreamLoader.h"
 #include "nsIURI.h"
@@ -197,6 +198,18 @@ void NotifyListsLoadedForTesting() {
         nullptr, NS_CONTENT_CLASSIFIER_FILTER_LISTS_LOADED_TOPIC, nullptr);
   }
 }
+
+#ifdef ANDROID
+bool UseTrackingProtection(nsIChannel* aChannel) {
+  nsCOMPtr<nsILoadContext> loadContext;
+  NS_QueryNotificationCallbacks(aChannel, loadContext);
+  if (!loadContext) {
+    return ScopedPrefs::BoolPrefScoped(
+        nsIScopedPrefs::PRIVACY_TRACKINGPROTECTION_ENABLED, aChannel);
+  }
+  return loadContext->UseTrackingProtection();
+}
+#endif
 
 }  // namespace
 
@@ -1001,6 +1014,13 @@ net::ChannelBlockDecision ContentClassifierService::MaybeCancelChannel(
     scopedPref =
         Some(nsIScopedPrefs::PRIVACY_TRACKINGPROTECTION_CONTENT_ENABLED);
   }
+#ifdef ANDROID
+  if (scopedPref ==
+          Some(nsIScopedPrefs::PRIVACY_TRACKINGPROTECTION_CONTENT_ENABLED) &&
+      !UseTrackingProtection(aChannel)) {
+    return net::ChannelBlockDecision::Allowed;
+  }
+#endif
   if (scopedPref.isSome() &&
       !ScopedPrefs::BoolPrefScoped(scopedPref.ref(), aChannel)) {
     return net::ChannelBlockDecision::Allowed;
