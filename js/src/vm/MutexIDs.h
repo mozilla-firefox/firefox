@@ -29,6 +29,8 @@
                                         \
   _(GlobalHelperThreadState, 400)       \
                                         \
+  _(JitcodeGlobalTable, 425)            \
+                                        \
   _(WasmCodeProtected, 450)             \
                                         \
   _(WasmInitBuiltinThunks, 451)         \
