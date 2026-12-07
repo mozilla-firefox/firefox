@@ -25,7 +25,7 @@ ChromeUtils.defineESModuleGetters(
  * @param {ArrayBuffer} wasm - The WebAssembly module required for execution.
  * @param {object} options - Configuration options for the pipeline.
  *
- * @returns {Promise<object>} A promise that resolves to the initialized pipeline.
+ * @returns {Promise<Backend>} A promise that resolves to the initialized pipeline.
  */
 export async function getBackend(consumer, wasm, options) {
   const pipelineOptions = new lazy.PipelineOptions(options);

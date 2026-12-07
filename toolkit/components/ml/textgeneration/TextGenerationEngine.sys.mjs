@@ -456,7 +456,7 @@ export class TextGenerationEngine {
       this.#failedStep = lazy.MLTelemetry.failedStep(error);
       throw error;
     } finally {
-      await hub.notifyModelDownloadComplete({
+      await hub.endDownloadSession({
         engineId: options.engineId,
         model: options.modelId,
         revision: options.modelRevision,

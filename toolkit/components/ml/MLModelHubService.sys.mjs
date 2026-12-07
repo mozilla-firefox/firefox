@@ -314,7 +314,7 @@ export class MLModelHubService {
   async _recordDownload({ sessionId, engineId, taskName, model, revision }) {
     try {
       const modelHub = await this._getModelHub();
-      await modelHub.notifyModelDownloadComplete({
+      await modelHub.endDownloadSession({
         engineId,
         model,
         revision,

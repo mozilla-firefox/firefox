@@ -527,8 +527,8 @@ export class MLEngineParent extends JSProcessActorParent {
       case "MLEngine:GetModelFile":
         return this.getModelFile(message.data);
 
-      case "MLEngine:NotifyModelDownloadComplete":
-        return this.notifyModelDownloadComplete(message.data);
+      case "MLEngine:EndDownloadSession":
+        return this.endDownloadSession(message.data);
 
       case "MLEngine:GetWorkerConfig":
         return MLEngineParent.getWorkerConfig();
@@ -698,7 +698,7 @@ export class MLEngineParent extends JSProcessActorParent {
   }
 
   /**
-   * Notify that a model download is complete.
+   * End the download session for a model.
    *
    * @param {object} config
    * @param {string} config.engineId - The engine id.
@@ -709,7 +709,7 @@ export class MLEngineParent extends JSProcessActorParent {
    * @param {string} config.sessionId - Shared across the same model download session.
    * @returns {Promise<void>}
    */
-  async notifyModelDownloadComplete({
+  async endDownloadSession({
     engineId,
     model,
     revision,
@@ -719,11 +719,11 @@ export class MLEngineParent extends JSProcessActorParent {
   }) {
     if (this.modelHub === null) {
       lazy.console.debug(
-        "Model hub instance not created, skipping notifyModelDownloadComplete"
+        "Model hub instance not created, skipping endDownloadSession"
       );
       return;
     }
-    await this.modelHub.notifyModelDownloadComplete({
+    await this.modelHub.endDownloadSession({
       engineId,
       sessionId,
       featureId,

@@ -55,7 +55,7 @@ async function echoBackend(mlEngineWorker, _wasm, options = {}) {
   };
 
   try {
-    const [, headers, blob] = (await mlEngineWorker.getModelFile({ url })).ok;
+    const [, headers, blob] = (await mlEngineWorker.getModelFile(url)).ok;
     const bytes = new Uint8Array(await blob.arrayBuffer());
     const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
 

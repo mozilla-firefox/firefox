@@ -698,7 +698,7 @@ add_task(async function test_model_hub_service_download_outlives_telemetry() {
   });
   await IndexedDBCache.init({ reset: true });
   const notify = sinon
-    .stub(ModelHub.prototype, "notifyModelDownloadComplete")
+    .stub(ModelHub.prototype, "endDownloadSession")
     .rejects(new Error("Recording failed"));
 
   try {

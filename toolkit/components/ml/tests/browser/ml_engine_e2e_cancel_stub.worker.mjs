@@ -31,7 +31,7 @@ _lazyForTestMocking.getBackend = async function (
     rootUrl: modelHubRootUrl,
   });
 
-  await mlEngineWorker.getModelFile({ url });
+  await mlEngineWorker.getModelFile(url);
 
   return {
     run: () => {},

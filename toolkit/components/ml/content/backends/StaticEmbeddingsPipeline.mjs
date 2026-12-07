@@ -233,7 +233,7 @@ export class StaticEmbeddingsPipeline {
         }
         return new MockedResponse(new Uint8Array(mockedValue).buffer);
       }
-      const modelFile = await worker.getModelFile({ url });
+      const modelFile = await worker.getModelFile(url);
       const blob = modelFile.ok[2];
 
       let stream = blob.stream();

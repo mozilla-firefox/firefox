@@ -73,7 +73,7 @@ import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
  */
 
 /**
- * A download session reported complete, as notifyModelDownloadComplete takes it.
+ * A download session reported complete, as endDownloadSession takes it.
  *
  * @typedef {object} DownloadEnding
  * @property {string} engineId
@@ -2234,7 +2234,7 @@ export class ModelHub {
   }
 
   /**
-   * Notify that a model download is complete.
+   * End the download session for a model.
    *
    * @param {object} config
    * @param {string} config.engineId - The engine id.
@@ -2245,7 +2245,7 @@ export class ModelHub {
    * @param {string} config.sessionId - Shared across the same model download session.
    * @returns {Promise<void>}
    */
-  async notifyModelDownloadComplete({
+  async endDownloadSession({
     engineId,
     model,
     revision,
@@ -2275,7 +2275,7 @@ export class ModelHub {
     purpose,
     sessionId,
   }) {
-    // Allows multiple calls to notifyModelDownloadComplete to work as expected
+    // Allows multiple calls to endDownloadSession to work as expected
     // Also, we don't want to signal model download end if there was no start
     const download = this.#downloads.get(sessionId);
     if (!download) {

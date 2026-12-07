@@ -12,6 +12,35 @@
 
 import { type PipelineOptions } from "chrome://global/content/ml/EngineProcess.sys.mjs";
 import { MLEngine } from "./actors/MLEngineParent.sys.mjs";
+import { ONNXPipeline } from "./content/backends/ONNXPipeline.mjs";
+import { LlamaCppPipeline } from "./content/backends/LlamaCppPipeline.mjs";
+import { OpenAIPipeline } from "./content/backends/OpenAIPipeline.mjs";
+import { StaticEmbeddingsPipeline } from "./content/backends/StaticEmbeddingsPipeline.mjs";
+
+/**
+ * All of the concrete backends. The BackendHandle is a more permissive type annotation
+ * since these backends don't share a lot in common.
+ */
+export type Backend =
+  | ONNXPipeline
+  | LlamaCppPipeline
+  | OpenAIPipeline
+  | StaticEmbeddingsPipeline;
+
+/**
+ * The common API surface `MLEngineWorker` drives a `Backend` through. The four backends
+ * don't share a `request`/return type beyond this. a plain `Backend` union can't be
+ * called generically due to type errors.
+ */
+export interface BackendHandle {
+  run(
+    request: any,
+    requestId: string,
+    inferenceProgressCallback: ((data: any) => void) | null
+  ): any;
+
+  cancel?(requestId: string): Promise<void>;
+}
 
 export type EngineStatus =
   // The engine is waiting for a previous one to shut down.

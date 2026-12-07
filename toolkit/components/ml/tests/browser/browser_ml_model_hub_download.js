@@ -919,7 +919,7 @@ add_task(async function test_shared_download_records_each_sessions_telemetry() {
 
     info("Complete each session and check its download event and attribution.");
     for (const config of configs) {
-      await modelHub.notifyModelDownloadComplete(config);
+      await modelHub.endDownloadSession(config);
     }
     for (const config of configs) {
       const sessionEvents = downloadEventsOf(config);
@@ -969,7 +969,7 @@ add_task(async function test_shared_download_records_each_sessions_telemetry() {
       ...configs[0],
       sessionId: "cache-session",
     });
-    await modelHub.notifyModelDownloadComplete({
+    await modelHub.endDownloadSession({
       ...configs[0],
       sessionId: "cache-session",
     });
@@ -1020,7 +1020,7 @@ add_task(async function test_shared_failure_preserves_telemetry_error_type() {
       "Complete both sessions and check that each records the stream error."
     );
     for (const config of configs) {
-      await modelHub.notifyModelDownloadComplete(config);
+      await modelHub.endDownloadSession(config);
     }
     for (const config of configs) {
       const sessionEvents = downloadEventsOf(config);
@@ -1086,7 +1086,7 @@ add_task(
 
       info("Complete both sessions and check their independent outcomes.");
       for (const config of configs) {
-        await modelHub.notifyModelDownloadComplete(config);
+        await modelHub.endDownloadSession(config);
       }
       const [canceled, surviving] = configs.map(config =>
         downloadEventsOf(config)
@@ -1161,7 +1161,7 @@ add_task(async function test_download_ends_with_its_last_file_in_flight() {
     info(
       "Report the download complete, as an engine that failed to load does."
     );
-    await modelHub.notifyModelDownloadComplete(config);
+    await modelHub.endDownloadSession(config);
     Assert.deepEqual(
       downloadCountsOf(config),
       [],
@@ -1211,7 +1211,7 @@ add_task(async function test_download_given_up_by_its_only_caller() {
       error => error.name === "AbortError",
       "The caller gets its abort."
     );
-    await modelHub.notifyModelDownloadComplete(config);
+    await modelHub.endDownloadSession(config);
     Assert.deepEqual(
       downloadEventsOf(config).map(download => [
         download.outcome,
@@ -1269,7 +1269,7 @@ add_task(async function test_download_failure_outlasts_a_file_given_up() {
       error => error.name === "AbortError",
       "The file in flight is given up."
     );
-    await modelHub.notifyModelDownloadComplete(config);
+    await modelHub.endDownloadSession(config);
     Assert.deepEqual(
       downloadEventsOf(config).map(download => [
         download.outcome,
@@ -1331,7 +1331,7 @@ add_task(async function test_download_that_cannot_be_stored_is_a_failure() {
         MLTelemetry.failedStep(error) === "model-cache",
       "The caller gets the storage error, marked as a storage failure."
     );
-    await modelHub.notifyModelDownloadComplete(config);
+    await modelHub.endDownloadSession(config);
     Assert.deepEqual(
       downloadCountsOf(config),
       [["error", "0", "0", "1"]],
@@ -1387,7 +1387,7 @@ add_task(async function test_shared_download_records_a_callers_storage_error() {
       "Only the caller whose cache entry failed rejects."
     );
     for (const config of configs) {
-      await modelHub.notifyModelDownloadComplete(config);
+      await modelHub.endDownloadSession(config);
     }
     Assert.deepEqual(
       configs.map(downloadCountsOf),
