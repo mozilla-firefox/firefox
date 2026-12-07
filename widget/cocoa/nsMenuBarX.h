@@ -124,6 +124,10 @@ class nsMenuBarX : public nsMenuParentX,
   bool PerformKeyEquivalent(NSEvent* aEvent);
   GeckoNSMenu* NativeNSMenu() { return mNativeMenu; }
 
+  // Whether this menubar, the hidden window's, can stand in for a window's
+  // menubar element, which is the shared browser menubar markup.
+  bool CanServe(mozilla::dom::Element* aMenuBarElement);
+
   // Highlights aItem in the menu bar the way AppKit does when a key equivalent
   // runs an item, without running its action. Does nothing for an item that
   // is not in the main menu, is hidden, or is disabled.

@@ -522,6 +522,12 @@ nsresult nsMenuBarX::Paint() {
     return NS_OK;
   }
 
+  if (nsMenuUtilsX::UsesSingleMenuBar() && NSApp.mainMenu == mNativeMenu) {
+    // Already installed. Moving the application menu item out and back in
+    // would only churn the menubar macOS is showing.
+    return NS_OK;
+  }
+
   // Don't try to optimize anything in this painting by checking
   // sLastGeckoMenuBarPainted because the menubar can be manipulated by
   // native dialogs and sheet code and other things besides this paint method.
@@ -657,6 +663,25 @@ void nsMenuBarX::ApplicationMenuOpened() {
 
 bool nsMenuBarX::PerformKeyEquivalent(NSEvent* aEvent) {
   return [mNativeMenu performSuperKeyEquivalent:aEvent];
+}
+
+bool nsMenuBarX::CanServe(mozilla::dom::Element* aMenuBarElement) {
+  if (!aMenuBarElement || !mContent || !mContent->IsElement()) {
+    return false;
+  }
+  // Only the menubar markup marked shared. The id alone is not enough: the
+  // profile windows carry an Edit-only menubar under the same id and keep a
+  // native menubar of their own.
+  Element* ownElement = mContent->AsElement();
+  if (!ownElement->HasAttribute(u"shared"_ns) ||
+      !aMenuBarElement->HasAttribute(u"shared"_ns)) {
+    return false;
+  }
+  nsAutoString id;
+  aMenuBarElement->GetAttr(nsGkAtoms::id, id);
+  return !id.IsEmpty() &&
+         ownElement->AttrValueIs(kNameSpaceID_None, nsGkAtoms::id, id,
+                                 eCaseMatters);
 }
 
 /* static */

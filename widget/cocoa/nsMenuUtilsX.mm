@@ -9,6 +9,7 @@
 #include "TextInputHandler.h"
 #include "gfxPlatform.h"
 #include "mozilla/EventForwards.h"
+#include "mozilla/StaticPrefs_widget.h"
 #include "mozilla/dom/Document.h"
 #include "mozilla/dom/DocumentInlines.h"
 #include "mozilla/dom/Event.h"
@@ -219,6 +220,16 @@ already_AddRefed<nsMenuBarX> nsMenuUtilsX::GetHiddenWindowMenuBar() {
     return static_cast<nsCocoaWindow*>(hiddenWindowWidget.get())->GetMenuBar();
   }
   return nullptr;
+}
+
+bool nsMenuUtilsX::UsesSingleMenuBar() {
+  return StaticPrefs::widget_macos_single_menubar();
+}
+
+bool nsMenuUtilsX::IsHiddenWindowWidget(nsIWidget* aWidget) {
+  nsCOMPtr<nsIWidget> hiddenWindowWidget =
+      nsCocoaUtils::GetHiddenWindowWidget();
+  return aWidget && aWidget == hiddenWindowWidget;
 }
 
 bool nsMenuUtilsX::NodeIsHiddenOrCollapsed(nsIContent* aContent) {

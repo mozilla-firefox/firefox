@@ -2,7 +2,9 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
-<menubar id="main-menubar">
+<!-- shared: on macOS one native menubar can serve every window that uses this
+     markup. Other windows use the same id for a menubar of their own. -->
+<menubar id="main-menubar" shared="true">
   <script src="chrome://browser/content/browser-menubar.js" />
   <menu id="file-menu" data-l10n-id="menu-file">
     <menupopup id="menu_FilePopup" accesskey-conflicts-bug="2073895">

@@ -24,6 +24,7 @@ class nsCocoaWindow;
 class nsChildView;
 class nsMenuBarX;
 class nsMenuItemX;
+class nsServedMenuBarX;
 @class ChildView;
 
 namespace mozilla {
@@ -506,6 +507,13 @@ class nsCocoaWindow final : public nsIWidget {
 
   void SetMenuBar(RefPtr<nsMenuBarX>&& aMenuBar);
   already_AddRefed<nsMenuBarX> GetMenuBar();
+  already_AddRefed<nsMenuBarX> GetServingMenuBar();
+  // Whether the hidden window's menubar serves this window: the window was
+  // created without a menubar of its own because it serves every window, or
+  // has no menubar at all while it does.
+  bool IsServedByHiddenWindowMenuBar();
+  // aMenuBarElement, this window's menubar, is served by the hidden window's.
+  void ServeMenuBar(mozilla::dom::Element* aMenuBarElement);
 
   void SetInputContext(const InputContext& aContext,
                        const InputContextAction& aAction) override;
@@ -586,6 +594,7 @@ class nsCocoaWindow final : public nsIWidget {
   WindowDelegate* mDelegate =
       nullptr;  // our delegate for processing window msgs [STRONG]
   RefPtr<nsMenuBarX> mMenuBar;
+  RefPtr<nsServedMenuBarX> mServedMenuBar;
   ChildView* mChildView = nullptr;  // Cocoa content view, [STRONG]
 #ifdef ACCESSIBILITY
   // weak ref to this childview's associated mozAccessible for speed reasons

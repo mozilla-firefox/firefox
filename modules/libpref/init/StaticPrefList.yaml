@@ -21612,6 +21612,15 @@
   value: true
   mirror: always
 
+# Whether one native menubar, the hidden window's, serves every window that uses
+# the shared browser menubar markup and is installed as NSApp.mainMenu once.
+# Otherwise each window has its own native menubar, installed whenever the
+# window becomes main.
+- name: widget.macos.single-menubar
+  type: bool
+  value: false
+  mirror: always
+
 - name: widget.macos.allow-native-select
   type: bool
   value: true
