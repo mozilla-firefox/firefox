@@ -12,12 +12,11 @@ const PropTypes = require("resource://devtools/client/shared/vendor/react-prop-t
 const dom = require("resource://devtools/client/shared/vendor/react-dom-factories.js");
 const FluentReact = require("resource://devtools/client/shared/vendor/fluent-react.js");
 const Localized = createFactory(FluentReact.Localized);
-const { l10n } = require("resource://devtools/client/memory/l10n.js");
 const {
   formatMegabytes,
   getSnapshotTitle,
   getSnapshotTotals,
-  getStatusText,
+  getStatusL10nId,
   snapshotIsDiffable,
   getSavedCensus,
 } = require("resource://devtools/client/memory/utils.js");
@@ -46,8 +45,8 @@ class SnapshotListItem extends Component {
     let className = `snapshot-list-item ${
       snapshot.selected ? " selected" : ""
     }`;
-    let statusText = getStatusText(snapshot.state);
-    let wantThrobber = !!statusText;
+    let statusL10nId = getStatusL10nId(snapshot.state, "short");
+    let wantThrobber = !!statusL10nId;
     const title =
       getSnapshotTitle(snapshot) ??
       Localized({ id: "memory-snapshot-title-loading" });
@@ -72,11 +71,10 @@ class SnapshotListItem extends Component {
         checkboxAttrs.checked = true;
         checkboxAttrs.disabled = true;
         className += " selected";
-        statusText = l10n.getString(
+        statusL10nId =
           diffing.firstSnapshotId === snapshot.id
             ? "memory-diffing-baseline"
-            : "memory-diffing-comparison"
-        );
+            : "memory-diffing-comparison";
       }
 
       if (selectedForDiffing || diffing.state == diffingState.SELECTING) {
@@ -100,7 +98,10 @@ class SnapshotListItem extends Component {
       }
     }
     if (!details) {
-      details = dom.span({ className: "snapshot-state" }, statusText);
+      details = dom.span(
+        { className: "snapshot-state" },
+        statusL10nId && Localized({ id: statusL10nId })
+      );
     }
 
     const saveLink = !snapshot.path

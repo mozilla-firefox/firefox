@@ -44,9 +44,8 @@ const ShortestPaths = createFactory(
   require("resource://devtools/client/memory/components/ShortestPaths.js")
 );
 const {
-  getStatusTextFull,
+  getStatusL10nId,
 } = require("resource://devtools/client/memory/utils.js");
-const { l10n } = require("resource://devtools/client/memory/l10n.js");
 const {
   snapshotState: states,
   diffingState,
@@ -126,23 +125,21 @@ function shouldDisplayStatus(state, view, snapshot) {
 }
 
 /**
- * Get the status text to display for the given state.
+ * Get the Fluent ID of the status to display for the given state.
  *
  * @param {snapshotState|diffingState|dominatorTreeState} state
  * @param {diffingModel} diffing
  *
- * @returns {string}
+ * @returns {string|null}
  */
-function getStateStatusText(state, diffing) {
+function getStateStatusL10nId(state, diffing) {
   if (state === diffingState.SELECTING) {
-    return l10n.getString(
-      diffing.firstSnapshotId === null
-        ? "memory-diffing-prompt-select-baseline"
-        : "memory-diffing-prompt-select-comparison"
-    );
+    return diffing.firstSnapshotId === null
+      ? "memory-diffing-prompt-select-baseline"
+      : "memory-diffing-prompt-select-comparison";
   }
 
-  return getStatusTextFull(state);
+  return getStatusL10nId(state, "full");
 }
 
 /**
@@ -283,7 +280,7 @@ class Heap extends Component {
     );
   }
 
-  _renderStatus(state, statusText, diffing) {
+  _renderStatus(state, status, diffing) {
     let throbber = "";
     if (shouldDisplayThrobber(diffing)) {
       throbber = "devtools-throbber";
@@ -295,15 +292,15 @@ class Heap extends Component {
         {
           className: `snapshot-status ${throbber}`,
         },
-        statusText
+        status
       )
     );
   }
 
-  _renderError(state, statusText, error) {
+  _renderError(state, status, error) {
     return this._renderHeapView(
       state,
-      dom.span({ className: "snapshot-status error" }, statusText),
+      dom.span({ className: "snapshot-status error" }, status),
       dom.pre({}, safeErrorString(error))
     );
   }
@@ -485,22 +482,23 @@ class Heap extends Component {
     }
 
     const state = getState(view, snapshot, diffing, individuals);
-    const statusText = getStateStatusText(state, diffing);
+    const statusL10nId = getStateStatusL10nId(state, diffing);
+    const status = statusL10nId && Localized({ id: statusL10nId });
 
     if (shouldDisplayStatus(state, view, snapshot)) {
-      return this._renderStatus(state, statusText, diffing);
+      return this._renderStatus(state, status, diffing);
     }
 
     const error = getError(snapshot, diffing, individuals);
     if (error) {
-      return this._renderError(state, statusText, error);
+      return this._renderError(state, status, error);
     }
 
     if (view.state === viewState.CENSUS || view.state === viewState.DIFFING) {
       const census =
         view.state === viewState.CENSUS ? snapshot.census : diffing.census;
       if (!census) {
-        return this._renderStatus(state, statusText, diffing);
+        return this._renderStatus(state, status, diffing);
       }
       return this._renderCensus(
         state,
