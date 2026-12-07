@@ -1,0 +1,20 @@
+{
+  "label": "canva.com",
+  "bugs": {
+    "1930862": {
+      "issue": "broken-videos",
+      "matches": ["*://www.canva.com/*"]
+    }
+  },
+  "css": {
+    "hide_video_filter_overlay": "div:has(> div > video) + div > canvas:only-child { display: none !important; }"
+  },
+  "interventions": [
+    {
+      "platforms": ["android"],
+      "css": {
+        "which": ["hide_video_filter_overlay"]
+      }
+    }
+  ]
+}

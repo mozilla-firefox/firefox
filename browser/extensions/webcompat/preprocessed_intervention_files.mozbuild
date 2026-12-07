@@ -80,6 +80,7 @@ preprocessed_intervention_files = [
     "bug1928605-votermaps.org-center-map-icons.css",
     "bug1928941-oasis.decart.ai.js",
     "bug1928945-vizzy.io.js",
+    "bug1930862-canva.com-hide_video_filter_overlay.css",
     "bug1931538-buzzfeed.com-card_game_fix.css",
     "bug1934261-console.bloomberg.com.js",
     "bug1934534-thnet.gov.cn.js",
