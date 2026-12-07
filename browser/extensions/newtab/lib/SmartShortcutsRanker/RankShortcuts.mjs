@@ -910,7 +910,7 @@ export async function fetchDailyVisitsSpecific(topsites, table, placeTable) {
       )
       SELECT
         place_ids.guid AS key,
-        CAST(strftime('%w', dTable.visit_date / 1e6, 'unixepoch') AS INTEGER) AS day_of_week,
+        CAST(strftime('%w', dTable.visit_date / 1e6, 'unixepoch', 'localtime') AS INTEGER) AS day_of_week,
         COUNT(dTable.visit_date) AS visit_count
       FROM place_ids
       LEFT JOIN ${table} as dTable
@@ -952,7 +952,7 @@ export async function fetchDailyVisitsSpecific(topsites, table, placeTable) {
 export async function fetchDailyVisitsAll(table) {
   const sql = `
     SELECT
-      CAST(strftime('%w', ${table}.visit_date / 1e6, 'unixepoch') AS INTEGER) AS day_of_week,
+      CAST(strftime('%w', ${table}.visit_date / 1e6, 'unixepoch', 'localtime') AS INTEGER) AS day_of_week,
       COUNT(*) AS visit_count
     FROM ${table}
     WHERE ${table}.visit_date >= 1e6 * strftime('%s', 'now', '-6 months')
@@ -995,7 +995,7 @@ export async function fetchHourlyVisitsSpecific(topsites, table, placeTable) {
       )
       SELECT
         place_ids.guid AS key,
-        CAST(strftime('%H', hTable.visit_date / 1e6, 'unixepoch') AS INTEGER) AS hour_of_day,
+        CAST(strftime('%H', hTable.visit_date / 1e6, 'unixepoch', 'localtime') AS INTEGER) AS hour_of_day,
         COUNT(hTable.visit_date) AS visit_count
       FROM place_ids
       LEFT JOIN ${table} as hTable
@@ -1037,7 +1037,7 @@ export async function fetchHourlyVisitsSpecific(topsites, table, placeTable) {
 export async function fetchHourlyVisitsAll(table) {
   const sql = `
     SELECT
-      CAST(strftime('%H', ${table}.visit_date / 1e6, 'unixepoch') AS INTEGER) AS hour_of_day,
+      CAST(strftime('%H', ${table}.visit_date / 1e6, 'unixepoch', 'localtime') AS INTEGER) AS hour_of_day,
       COUNT(*) AS visit_count
     FROM ${table}
     WHERE ${table}.visit_date >= 1e6 * strftime('%s', 'now', '-6 months')

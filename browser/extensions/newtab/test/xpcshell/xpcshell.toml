@@ -66,6 +66,7 @@ prefs = [
 tags = "remote-settings"
 
 ["test_ShortcutRanker.js"]
+environment = ["TZ=EST5EDT"]
 
 ["test_SmartShortcutsFeed.js"]
 

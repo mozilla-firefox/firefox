@@ -789,6 +789,17 @@ add_task(async function test_interpolateWrappedHistogram() {
     "test linear interpolation correctly wraps around"
   );
 
+  Assert.equal(
+    Ranker.interpolateWrappedHistogram(hist, -0.5),
+    (hist[2] + hist[0]) / 2,
+    "negative t interpolates across the wrap"
+  );
+  Assert.equal(
+    Ranker.interpolateWrappedHistogram(hist, -0.25),
+    0.25 * hist[2] + 0.75 * hist[0],
+    "negative t weights the bins by distance"
+  );
+
   hist = [1, 2, 5];
   t = 5;
   result = Ranker.interpolateWrappedHistogram(hist, t);
@@ -3593,6 +3604,51 @@ add_task(async function test_fetchLast10VisitsByGuid_database() {
     "All the visits of a page with less than 10"
   );
   Assert.deepEqual(out.missingGuid0, [], "No visits for an unknown page");
+
+  await PlacesUtils.history.clear();
+});
+
+add_task(async function test_seasonality_buckets_use_local_time() {
+  const Ranker = ChromeUtils.importESModule(
+    "resource://newtab/lib/SmartShortcutsRanker/RankShortcuts.mjs"
+  );
+  await PlacesUtils.history.clear();
+
+  // 02:30 UTC is the previous evening in EST, so hour and day both differ.
+  const visit = new Date();
+  visit.setUTCDate(visit.getUTCDate() - 1);
+  visit.setUTCHours(2, 30, 0, 0);
+  const url = "https://tz.example.com/";
+  await PlacesTestUtils.addVisits({ url, visitDate: visit.getTime() * 1000 });
+  const { guid } = await PlacesUtils.history.fetch(url);
+  const hist = "moz_historyvisits";
+  const places = "moz_places";
+
+  const expectHit = (bins, index, label) => {
+    const expected = Array(bins.length).fill(0);
+    expected[index] = 1;
+    Assert.deepEqual(bins, expected, label);
+  };
+  expectHit(
+    await Ranker.fetchHourlyVisitsAll(hist),
+    visit.getHours(),
+    "hourly all: local hour"
+  );
+  expectHit(
+    (await Ranker.fetchHourlyVisitsSpecific([{ guid }], hist, places))[guid],
+    visit.getHours(),
+    "hourly specific: local hour"
+  );
+  expectHit(
+    await Ranker.fetchDailyVisitsAll(hist),
+    visit.getDay(),
+    "daily all: local day"
+  );
+  expectHit(
+    (await Ranker.fetchDailyVisitsSpecific([{ guid }], hist, places))[guid],
+    visit.getDay(),
+    "daily specific: local day"
+  );
 
   await PlacesUtils.history.clear();
 });

@@ -312,7 +312,8 @@ export async function buildFrecencyFeatures(
     for (let i = 0; i < visits.length; i++) {
       const { visit_date_us, visit_type, resolved_type } = visits[i];
       const ageDays = (nowMs - visit_date_us / 1000) / dayMs;
-      days_visited.add(Math.floor(ageDays));
+      // unid counts distinct local calendar days, not 24h periods back from now.
+      days_visited.add(new Date(visit_date_us / 1000).toDateString());
       const t = Math.exp(-ageDays / tauDays); // exponential decay
       const b = TYPE_SCORE[visit_type] ?? 0;
       time_scores.push(t);
@@ -476,7 +477,10 @@ export async function weightedSampleTopSites(input) {
       input.guid,
       input.hourly_seasonality,
       input.tau,
-      getCurrentHourOfDay()
+      // Bin h holds visits from h:00 to h:59, so its center is h + 0.5, but
+      // interpolateWrappedHistogram places bin h at t = h. Shift by half a bin
+      // so h:30 reads bin h alone instead of leading the histogram by 30 min.
+      getCurrentHourOfDay() - 0.5
     );
     _applyVectorFeature(
       "hour",
