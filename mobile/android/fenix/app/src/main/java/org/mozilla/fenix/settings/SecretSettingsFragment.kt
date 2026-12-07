@@ -504,29 +504,13 @@ class SecretSettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFra
             onPreferenceChangeListener = SharedPreferenceUpdater()
         }
 
-        // These two are mutually exclusive, which the Settings setters enforce, so they write through Settings
-        // rather than SharedPreferenceUpdater and refresh each other to reflect the setter's side effect.
-        val powerSavingModeAutoPreference =
-            requirePreference<SwitchPreferenceCompat>(R.string.pref_key_power_saving_mode_auto_enabled)
-        val powerSavingModeManualPreference =
-            requirePreference<SwitchPreferenceCompat>(R.string.pref_key_power_saving_mode_manually_enabled)
-
-        powerSavingModeAutoPreference.apply {
+        // Writes through Settings rather than SharedPreferenceUpdater so the setter can turn off the other Power
+        // Saving Mode preferences.
+        requirePreference<SwitchPreferenceCompat>(R.string.pref_key_power_saving_mode_allowed).apply {
             isVisible = Config.channel.isNightlyOrDebug
-            isChecked = settings.powerSavingModeAutoEnabled
+            isChecked = settings.powerSavingModeAllowed
             onPreferenceChangeListener = Preference.OnPreferenceChangeListener { _, newValue ->
-                settings.powerSavingModeAutoEnabled = newValue as Boolean
-                powerSavingModeManualPreference.isChecked = settings.powerSavingModeManuallyEnabled
-                true
-            }
-        }
-
-        powerSavingModeManualPreference.apply {
-            isVisible = Config.channel.isNightlyOrDebug
-            isChecked = settings.powerSavingModeManuallyEnabled
-            onPreferenceChangeListener = Preference.OnPreferenceChangeListener { _, newValue ->
-                settings.powerSavingModeManuallyEnabled = newValue as Boolean
-                powerSavingModeAutoPreference.isChecked = settings.powerSavingModeAutoEnabled
+                settings.powerSavingModeAllowed = newValue as Boolean
                 true
             }
         }
