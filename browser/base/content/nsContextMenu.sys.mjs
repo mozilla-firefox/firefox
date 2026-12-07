@@ -548,9 +548,9 @@ export class nsContextMenu {
     let showContainers =
       Services.prefs.getBoolPref("privacy.userContext.enabled") &&
       lazy.ContextualIdentityService.getPublicIdentities().length;
-    let showSplitViews = Services.prefs.getBoolPref(
-      "browser.tabs.splitView.enabled"
-    );
+    let showSplitViews =
+      !window.gBrowser?.workspaceEnabled &&
+      Services.prefs.getBoolPref("browser.tabs.splitView.enabled");
 
     // TODO: Bug 2094287 - Support opening links in a mini window from popups and Document
     // Picture-in-Picture windows.

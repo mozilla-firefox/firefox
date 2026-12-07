@@ -300,6 +300,17 @@ export class Tabbrowser {
     this.document.querySelector("title").removeAttribute("data-l10n-id");
 
     this.#setupEventListeners();
+    this.#workspaceEnabled =
+      this.document.documentElement.hasAttribute("workspace-window");
+    if (this.#workspaceEnabled) {
+      this.tabContainer.addEventListener("TabOpen", this);
+      this.tabContainer.addEventListener("TabHide", this);
+      this.tabContainer.addEventListener("TabShow", this);
+      this.tabContainer.addEventListener("TabAttrModified", this);
+      this.document.addEventListener("fullscreenchange", this);
+      this.#syncWorkspacePanel(this.selectedTab);
+      this.#updateWorkspace();
+    }
     this._initialized = true;
   }
 
@@ -565,6 +576,16 @@ export class Tabbrowser {
 
   /** @type {MozTabSplitViewWrapper} */
   #activeSplitView = null;
+
+  #workspaceEnabled = false;
+  #workspaceTabs = new Map();
+  #workspaceNextSlot = 0;
+  #workspaceTopZ = 1;
+  #workspaceFrontTab = null;
+
+  get workspaceEnabled() {
+    return this.#workspaceEnabled;
+  }
 
   /**
    * The split view shown in the content area, or null if none is.
@@ -2160,6 +2181,8 @@ export class Tabbrowser {
     this.documentGlobal.gURLBar?.saveSelectionStateForBrowser(oldBrowser);
 
     let newTab = this.getTabForBrowser(newBrowser);
+    this.#syncWorkspacePanel(newTab);
+    this.#updateWorkspace(newTab);
 
     let timerId;
     if (!aForceUpdate) {
@@ -2191,7 +2214,8 @@ export class Tabbrowser {
 
     if (!this.documentGlobal.gMultiProcessBrowser) {
       oldBrowser.removeAttribute("primary");
-      oldBrowser.docShellIsActive = false;
+      oldBrowser.docShellIsActive =
+        this.isBrowserInVisibleWorkspace(oldBrowser);
       newBrowser.setAttribute("primary", "true");
       newBrowser.docShellIsActive = !this.document.hidden;
     }
@@ -2526,6 +2550,12 @@ export class Tabbrowser {
     }
 
     let newBrowser = this.getBrowserForTab(newTab);
+    if (
+      this.isBrowserInVisibleWorkspace(newBrowser) &&
+      this.document.activeElement == newBrowser
+    ) {
+      return;
+    }
 
     if (newBrowser.hasAttribute("tabDialogShowing")) {
       newBrowser.tabDialogBox.focus();
@@ -4529,6 +4559,9 @@ export class Tabbrowser {
    * @param {MozTabbrowserTab[]} tabs
    */
   showSplitViewPanels(tabs) {
+    if (this.#workspaceEnabled) {
+      return;
+    }
     const panels = [];
     for (const tab of tabs) {
       this.#insertBrowser(tab);
@@ -9786,6 +9819,9 @@ export class Tabbrowser {
    * @param {MozBrowser} aBrowser
    */
   shouldActivateDocShell(aBrowser) {
+    if (this.isBrowserInVisibleWorkspace(aBrowser)) {
+      return true;
+    }
     if (this._switcher) {
       return this._switcher.shouldActivateDocShell(aBrowser);
     }
@@ -10034,6 +10070,7 @@ export class Tabbrowser {
   }
 
   on_visibilitychange() {
+    this.#updateWorkspace();
     if (!this._switcher) {
       const inactive = this.document.hidden;
       for (const browser of this.selectedBrowsers) {
@@ -10041,6 +10078,276 @@ export class Tabbrowser {
         browser.docShellIsActive = !inactive;
       }
     }
+  }
+
+  isBrowserInVisibleWorkspace(browser) {
+    return (
+      this.#workspaceTabs.get(this.getTabForBrowser(browser))?.active === true
+    );
+  }
+
+  #syncWorkspacePanel(tab) {
+    if (!this.#workspaceEnabled || tab.closing || !tab.isConnected) {
+      return;
+    }
+
+    let entry = this.#workspaceTabs.get(tab);
+    if (!entry) {
+      entry = this.#createWorkspaceTitleBar(tab);
+      this.#workspaceTabs.set(tab, entry);
+    }
+
+    const browser = tab.linkedPanel ? tab.linkedBrowser : null;
+    if (!entry.panel || entry.browser != browser) {
+      const oldPanel = entry.panel;
+      const panel = browser
+        ? this.getPanel(browser)
+        : this.document.createXULElement("vbox");
+      if (!browser) {
+        this.tabpanels.appendChild(panel);
+      }
+
+      for (const property of [
+        "--workspace-x",
+        "--workspace-y",
+        "--workspace-z",
+      ]) {
+        const value = oldPanel?.style.getPropertyValue(property);
+        if (value) {
+          panel.style.setProperty(property, value);
+        }
+      }
+      if (oldPanel) {
+        this.#detachWorkspacePanel(entry);
+      }
+
+      const slot = entry.slot % 8;
+      panel.style.setProperty(
+        "--workspace-start-x",
+        `${slot ? 31 - (slot - 1) * 4 : 5}%`
+      );
+      panel.style.setProperty(
+        "--workspace-start-y",
+        `${slot ? 23 - (slot - 1) * 2.5 : 6}%`
+      );
+      panel.toggleAttribute("workspace-panel", !tab.hidden);
+      panel.prepend(entry.titleBar);
+      browser?.addEventListener("focus", entry.activate);
+      Object.assign(entry, { browser, panel, active: false });
+      if (
+        browser &&
+        !tab.hidden &&
+        !this.document.hidden &&
+        this.tabpanels.hasAttribute("workspace")
+      ) {
+        this.#setWorkspaceTabActivity(tab, entry, true);
+      }
+    }
+  }
+
+  #detachWorkspacePanel(entry) {
+    entry.browser?.removeEventListener("focus", entry.activate);
+    entry.titleBar.remove();
+    if (!entry.browser) {
+      entry.panel.remove();
+      return;
+    }
+    entry.panel.removeAttribute("workspace-panel");
+    for (const property of [
+      "--workspace-start-x",
+      "--workspace-start-y",
+      "--workspace-x",
+      "--workspace-y",
+      "--workspace-z",
+    ]) {
+      entry.panel.style.removeProperty(property);
+    }
+  }
+
+  on_TabOpen(event) {
+    this.#syncWorkspacePanel(event.target);
+  }
+
+  on_TabHide(event) {
+    this.#workspaceTabs
+      .get(event.target)
+      ?.panel.removeAttribute("workspace-panel");
+    this.#updateWorkspace();
+  }
+
+  on_TabShow(event) {
+    this.#syncWorkspacePanel(event.target);
+    this.#workspaceTabs
+      .get(event.target)
+      ?.panel.setAttribute("workspace-panel", "");
+    this.#updateWorkspace();
+  }
+
+  on_TabAttrModified(event) {
+    const workspaceTab = this.#workspaceTabs.get(event.target);
+    if (workspaceTab && event.detail.changed.includes("label")) {
+      workspaceTab.title.textContent = event.target.label;
+    }
+  }
+
+  on_fullscreenchange() {
+    this.#updateWorkspace();
+  }
+
+  #updateWorkspace(selectedTab = this.selectedTab) {
+    if (!this.#workspaceEnabled) {
+      return;
+    }
+
+    const selected = this.#workspaceTabs.get(selectedTab);
+    const show =
+      !!selected && !selectedTab.hidden && !this.document.fullscreenElement;
+    this.tabpanels.toggleAttribute("workspace", show);
+
+    if (show && this.#workspaceFrontTab != selectedTab) {
+      this.#workspaceFrontTab = selectedTab;
+      selected.panel.style.setProperty("--workspace-z", ++this.#workspaceTopZ);
+    }
+    const active = show && !this.document.hidden;
+    for (const [tab, entry] of this.#workspaceTabs) {
+      if (entry.browser) {
+        this.#setWorkspaceTabActivity(
+          tab,
+          entry,
+          active && !tab.hidden && !tab.closing
+        );
+      }
+    }
+  }
+
+  #setWorkspaceTabActivity(tab, entry, active) {
+    const { browser, panel } = entry;
+    const wasActive = entry.active;
+    entry.active = active;
+    if (active) {
+      if (!browser.docShellIsActive) {
+        browser.preserveLayers(false);
+        if (this._switcher) {
+          this._switcher.activateWorkspaceTab(tab);
+        } else {
+          browser.docShellIsActive = true;
+        }
+      }
+    } else if (
+      wasActive &&
+      browser.isConnected &&
+      !browser.mDestroyed &&
+      tab != this.selectedTab &&
+      (this.document.hidden || !panel.classList.contains("deck-selected"))
+    ) {
+      const cacheIndex = this._tabLayerCache.indexOf(tab);
+      if (cacheIndex != -1) {
+        this._tabLayerCache.splice(cacheIndex, 1);
+      }
+      if (this._switcher) {
+        this._switcher.deactivateWorkspaceTab(tab);
+      } else {
+        browser.docShellIsActive = this.shouldActivateDocShell(browser);
+      }
+    }
+  }
+
+  #createWorkspaceTitleBar(tab) {
+    const html = "http://www.w3.org/1999/xhtml";
+    const titleBar = this.document.createElementNS(html, "div");
+    const title = this.document.createElementNS(html, "button");
+    const close = this.document.createElementNS(html, "button");
+    titleBar.className = "workspace-titlebar";
+    title.className = "workspace-title";
+    title.textContent = tab.label;
+    close.className = "workspace-close";
+    this.document.l10n.setAttributes(close, "tabbrowser-workspace-close-tab");
+    close.addEventListener("click", () => this.removeTab(tab));
+    titleBar.append(title, close);
+
+    const activate = () => {
+      if (tab != this.selectedTab && !tab.closing) {
+        this.selectedTab = tab;
+      }
+    };
+    const focusBrowser = () => {
+      activate();
+      const browser = tab.linkedBrowser;
+      if (
+        tab == this.selectedTab &&
+        !browser.hasAttribute("tabDialogShowing")
+      ) {
+        Services.focus.setFocus(browser, Services.focus.FLAG_NOSCROLL);
+      }
+    };
+
+    const entry = {
+      titleBar,
+      title,
+      activate: () => {
+        if (entry.active) {
+          activate();
+        }
+      },
+      slot: this.#workspaceNextSlot++,
+    };
+    title.addEventListener("click", focusBrowser);
+
+    let drag;
+    title.addEventListener("pointerdown", event => {
+      if (event.button != 0 || drag) {
+        return;
+      }
+      const { panel } = entry;
+      const bounds = this.tabpanels.getBoundingClientRect();
+      const rect = panel.getBoundingClientRect();
+      drag = {
+        id: event.pointerId,
+        offsetX: event.clientX - rect.left + bounds.left,
+        offsetY: event.clientY - rect.top + bounds.top,
+        bounds,
+        maxX: bounds.width - rect.width,
+        maxY: bounds.height - rect.height,
+        rtl:
+          this.documentGlobal.getComputedStyle(this.tabpanels).direction ==
+          "rtl",
+      };
+      title.setPointerCapture(drag.id);
+      event.preventDefault();
+      if (entry.browser) {
+        focusBrowser();
+      }
+    });
+    title.addEventListener("pointermove", event => {
+      if (event.pointerId != drag?.id) {
+        return;
+      }
+      const x = Math.max(0, Math.min(event.clientX - drag.offsetX, drag.maxX));
+      const y = Math.max(0, Math.min(event.clientY - drag.offsetY, drag.maxY));
+      const inlineStart = drag.rtl ? drag.maxX - x : x;
+      const { panel } = entry;
+      panel.style.setProperty(
+        "--workspace-x",
+        `${(100 * inlineStart) / drag.bounds.width}%`
+      );
+      panel.style.setProperty(
+        "--workspace-y",
+        `${(100 * y) / drag.bounds.height}%`
+      );
+    });
+    const endDrag = event => {
+      if (event.pointerId == drag?.id) {
+        if (title.hasPointerCapture(drag.id)) {
+          title.releasePointerCapture(drag.id);
+        }
+        drag = null;
+      }
+    };
+    title.addEventListener("pointerup", endDrag);
+    title.addEventListener("pointercancel", endDrag);
+    title.addEventListener("lostpointercapture", endDrag);
+
+    return entry;
   }
 
   on_TabGroupCollapse(aEvent) {
@@ -10103,6 +10410,9 @@ export class Tabbrowser {
   }
 
   on_TabSplitViewActivate(aEvent) {
+    if (this.#workspaceEnabled) {
+      return;
+    }
     this.#activeSplitView = aEvent.detail.splitview;
     this.#moveSplitViewNotificationBoxes(aEvent.detail.tabs);
   }
@@ -10431,6 +10741,13 @@ export class Tabbrowser {
       });
     }
     this.document.removeEventListener("visibilitychange", this);
+    if (this.#workspaceEnabled) {
+      this.tabContainer.removeEventListener("TabOpen", this);
+      this.tabContainer.removeEventListener("TabHide", this);
+      this.tabContainer.removeEventListener("TabShow", this);
+      this.tabContainer.removeEventListener("TabAttrModified", this);
+      this.document.removeEventListener("fullscreenchange", this);
+    }
     this.documentGlobal.removeEventListener("framefocusrequested", this);
     this.documentGlobal.removeEventListener("activate", this);
     this.documentGlobal.removeEventListener("deactivate", this);
@@ -10666,7 +10983,9 @@ export class Tabbrowser {
     }
 
     this.tabContainer.addEventListener("TabBrowserInserted", event => {
-      event.target.registerAudibleChangeHandler();
+      const tab = event.target;
+      this.#syncWorkspacePanel(tab);
+      tab.registerAudibleChangeHandler();
     });
 
     // When a tab switches between remote and non-remote (e.g. about:blank →
@@ -10675,14 +10994,28 @@ export class Tabbrowser {
     // so the onaudiblechange handler always points to the current controller.
     this.tabContainer.addEventListener("TabRemotenessChange", event => {
       event.target.registerAudibleChangeHandler();
+      if (this.#workspaceTabs.has(event.target)) {
+        this.documentGlobal.queueMicrotask(() => this.#updateWorkspace());
+      }
     });
 
     this.tabContainer.addEventListener("TabClose", event => {
-      event.target.unregisterAudibleChangeHandler();
+      const tab = event.target;
+      const entry = this.#workspaceTabs.get(tab);
+      if (entry) {
+        this.#workspaceTabs.delete(tab);
+        if (this.#workspaceFrontTab == tab) {
+          this.#workspaceFrontTab = null;
+        }
+        this.#detachWorkspacePanel(entry);
+      }
+      tab.unregisterAudibleChangeHandler();
     });
 
     this.tabContainer.addEventListener("TabBrowserDiscarded", event => {
-      event.target.unregisterAudibleChangeHandler();
+      const tab = event.target;
+      this.#syncWorkspacePanel(tab);
+      tab.unregisterAudibleChangeHandler();
     });
 
     // Closing a window tears its tabs down without firing TabClose, so the
@@ -11511,7 +11844,9 @@ class TabProgressListener {
         let tabCacheIndex = this.#tabbrowser._tabLayerCache.indexOf(this._tab);
         if (tabCacheIndex != -1) {
           this.#tabbrowser._tabLayerCache.splice(tabCacheIndex, 1);
-          this.#tabbrowser._getSwitcher().cleanUpTabAfterEviction(this._tab);
+          if (!this.#tabbrowser.isBrowserInVisibleWorkspace(this._browser)) {
+            this.#tabbrowser._getSwitcher().cleanUpTabAfterEviction(this._tab);
+          }
         }
       }
     }

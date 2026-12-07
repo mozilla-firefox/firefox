@@ -349,6 +349,7 @@ export const ctrlTab = {
 
   readPref: function ctrlTab_readPref() {
     var enable =
+      !gBrowser.workspaceEnabled &&
       Services.prefs.getBoolPref(this.prefName) &&
       !Services.prefs.getBoolPref(
         "browser.ctrlTab.disallowForScreenReaders",

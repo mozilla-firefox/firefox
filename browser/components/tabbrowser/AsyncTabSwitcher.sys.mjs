@@ -703,7 +703,10 @@ export class AsyncTabSwitcher {
 
   deactivateCachedBackgroundTabs() {
     for (let tab of this.tabLayerCache) {
-      if (tab !== this.requestedTab) {
+      if (
+        tab !== this.requestedTab &&
+        !this.tabbrowser.isBrowserInVisibleWorkspace(tab.linkedBrowser)
+      ) {
         let browser = tab.linkedBrowser;
         browser.preserveLayers(true);
         browser.docShellIsActive = false;
@@ -943,6 +946,7 @@ export class AsyncTabSwitcher {
     return !(
       this.tabbrowser._printPreviewBrowsers.has(browser) ||
       this.tabbrowser.splitViewBrowsers.includes(browser) ||
+      this.tabbrowser.isBrowserInVisibleWorkspace(browser) ||
       lazy.PictureInPicture.isOriginatingBrowser(browser)
     );
   }
@@ -961,6 +965,22 @@ export class AsyncTabSwitcher {
       this.logState(
         "Activated browser " + this.tinfo(tab) + " for print preview"
       );
+    }
+  }
+
+  activateWorkspaceTab(tab) {
+    const state = this.getTabState(tab);
+    this.unwarmTab(tab);
+    if (state == this.STATE_LOADED || state == this.STATE_LOADING) {
+      tab.linkedBrowser.docShellIsActive = true;
+    } else {
+      this.setTabState(tab, this.STATE_LOADING);
+    }
+  }
+
+  deactivateWorkspaceTab(tab) {
+    if (this.shouldDeactivateDocShell(tab.linkedBrowser)) {
+      this.setTabState(tab, this.STATE_UNLOADING);
     }
   }
 
@@ -1021,6 +1041,9 @@ export class AsyncTabSwitcher {
   cleanUpTabAfterEviction(tab) {
     this.assert(tab !== this.requestedTab);
     let browser = tab.linkedBrowser;
+    if (this.tabbrowser.isBrowserInVisibleWorkspace(browser)) {
+      return;
+    }
     if (browser) {
       browser.preserveLayers(false);
     }

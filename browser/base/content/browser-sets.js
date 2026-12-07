@@ -234,7 +234,9 @@ document.addEventListener(
             );
             break;
           case "Browser:ShowAllTabs":
-            gTabsPanel.showAllTabsPanel();
+            if (!gBrowser.workspaceEnabled) {
+              gTabsPanel.showAllTabsPanel();
+            }
             break;
           case "Browser:AddTabSplitView":
             BrowserCommands.addTabSplitView();
@@ -391,7 +393,9 @@ document.addEventListener(
           SidebarController.toggle("viewBookmarksSidebar");
           break;
         case "viewOpenTabsSidebarKb":
-          SidebarController.toggle("viewOpenTabsSidebar");
+          if (!gBrowser.workspaceEnabled) {
+            SidebarController.toggle("viewOpenTabsSidebar");
+          }
           break;
         case "viewBookmarksToolbarKb":
           BookmarkingUI.toggleBookmarksToolbar("shortcut");

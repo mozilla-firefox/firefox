@@ -33,6 +33,10 @@ tabbrowser-close-tabs-button =
            *[other] Close { $tabCount } tabs
         }
 
+tabbrowser-workspace-close-tab =
+    .aria-label = { tabbrowser-manager-close-tab.tooltiptext }
+    .title = { tabbrowser-manager-close-tab.tooltiptext }
+
 ## Tooltips for tab audio control
 ## Variables:
 ##   $tabCount (Number): The number of tabs that will be affected.

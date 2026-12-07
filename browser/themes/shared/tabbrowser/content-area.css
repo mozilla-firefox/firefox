@@ -375,6 +375,18 @@
   min-width: var(--content-area-min-size);
 }
 
+:root[workspace-window] :is(#vertical-tabs, #alltabs-button, #new-tab-button) {
+  display: none;
+}
+
+#workspace-new-tab-button {
+  :root:not([workspace-window]) & {
+    display: none;
+  }
+
+  list-style-image: url("chrome://global/skin/icons/plus.svg");
+}
+
 #tabbrowser-tabpanels {
   appearance: none;
   padding: 0;
@@ -403,6 +415,84 @@
      color-scheme from chrome to follow the browser theme */
   browser[type="content"]:not([smartwindow-content]) {
     color-scheme: env(-moz-content-preferred-color-scheme);
+  }
+
+  .workspace-titlebar {
+    display: none;
+  }
+
+  :root:not([inDOMFullscreen]) &[workspace] > [workspace-panel] {
+    -moz-subtree-hidden-only-visually: 0;
+    position: absolute;
+    inset-block-start: var(--workspace-y, var(--workspace-start-y));
+    inset-inline-start: var(--workspace-x, var(--workspace-start-x));
+    inline-size: 62%;
+    block-size: 65%;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    overflow: clip;
+    border: var(--border-width) solid var(--border-color);
+    border-radius: var(--border-radius-medium);
+    background: var(--toolbar-background-color);
+    color: var(--toolbar-text-color);
+    box-shadow: var(--box-shadow-level-2);
+    z-index: var(--workspace-z, 1);
+
+    &.deck-selected {
+      border-color: var(--focus-outline-color);
+    }
+
+    > .workspace-titlebar {
+      display: flex;
+      flex: none;
+    }
+
+    .workspace-title,
+    .workspace-close {
+      display: block;
+      appearance: none;
+      border: 0;
+      padding: var(--space-xsmall) var(--space-small);
+      background: transparent;
+      color: inherit;
+      font: inherit;
+
+      &:hover {
+        background-color: var(--button-background-color-hover);
+      }
+
+      &:focus-visible {
+        outline-offset: calc(-1 * var(--focus-outline-width));
+      }
+    }
+
+    .workspace-title {
+      flex: 1;
+      min-inline-size: 0;
+      text-align: start;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      cursor: grab;
+      touch-action: none;
+      user-select: none;
+
+      &:active {
+        cursor: grabbing;
+      }
+    }
+
+    .workspace-close {
+      &::before {
+        content: "";
+        display: block;
+        inline-size: var(--icon-size);
+        block-size: var(--icon-size);
+        background-color: currentColor;
+        mask: url("chrome://global/skin/icons/close.svg") center / contain no-repeat;
+      }
+    }
   }
 
   .split-view-panel {

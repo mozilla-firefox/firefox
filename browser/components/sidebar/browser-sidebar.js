@@ -258,7 +258,10 @@ var SidebarController = {
       }
     );
 
-    if (this.sidebarRevampEnabled) {
+    if (
+      this.sidebarRevampEnabled &&
+      !document.documentElement.hasAttribute("workspace-window")
+    ) {
       this.registerPrefSidebar(
         "sidebar.openTabsPanel.enabled",
         "viewOpenTabsSidebar",

@@ -12,10 +12,8 @@ export const TabBarVisibility = {
     let isTaskbarTab = document.documentElement.hasAttribute("taskbartab");
     let isMiniWindow = document.documentElement.hasAttribute("mini-window");
     let isSingleTabWindow = isPopup || isTaskbarTab || isMiniWindow;
-
-    let hasVerticalTabs =
-      !isSingleTabWindow &&
-      Services.prefs.getBoolPref("sidebar.verticalTabs", false);
+    let hasWorkspace = !isSingleTabWindow;
+    document.documentElement.toggleAttribute("workspace-window", hasWorkspace);
 
     // When `gBrowser` has not been initialized, we're opening a new window and
     // assume only a single tab is loading.
@@ -23,8 +21,7 @@ export const TabBarVisibility = {
 
     // To prevent tabs being lost, hiding the tabs toolbar should only work
     // when only a single tab is visible or tabs are displayed elsewhere.
-    let hideTabsToolbar =
-      (isSingleTabWindow && hasSingleTab) || hasVerticalTabs;
+    let hideTabsToolbar = hasWorkspace || (isSingleTabWindow && hasSingleTab);
 
     // We only want a non-customized titlebar for popups. It should not be the
     // case, but if a popup window contains more than one tab we re-enable

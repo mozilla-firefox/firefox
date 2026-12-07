@@ -635,6 +635,8 @@ skip-if = [
   "vertical_tab", # Bug 1976110, fails in the "vertical-tabs" variant
 ]
 
+["browser_tab_workspace.js"]
+
 ["browser_tabfocus.js"]
 tags = "vertical-tabs"
 
