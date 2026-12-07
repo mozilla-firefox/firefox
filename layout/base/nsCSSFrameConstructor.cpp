@@ -3372,6 +3372,12 @@ nsCSSFrameConstructor::FindDataByTag(const Element& aElement,
 }
 
 #define SUPPRESS_FCDATA() FrameConstructionData(nullptr, FCDATA_SUPPRESS_FRAME)
+auto nsCSSFrameConstructor::FrameConstructionData::Suppress()
+    -> const FrameConstructionData* {
+  static constexpr auto sSuppress = SUPPRESS_FCDATA();
+  return &sSuppress;
+}
+
 #define SIMPLE_INT_CREATE(_int, _func) \
   {int32_t(_int), FrameConstructionData(_func)}
 #define SIMPLE_INT_CHAIN(_int, _func) \
@@ -3437,9 +3443,7 @@ nsCSSFrameConstructor::FindHTMLData(const Element& aElement,
       if (aParentFrame && aParentFrame->StyleDisplay()->EffectiveAppearance() ==
                               StyleAppearance::Textfield) {
         // Suppress button-box pseudo-elements with appearance: textfield.
-        static constexpr FrameConstructionData sSuppressData =
-            SUPPRESS_FCDATA();
-        return &sSuppressData;
+        return FrameConstructionData::Suppress();
       }
       break;
     }
@@ -3451,9 +3455,8 @@ nsCSSFrameConstructor::FindHTMLData(const Element& aElement,
       SIMPLE_TAG_CHAIN(img, nsCSSFrameConstructor::FindImgData),
       SIMPLE_TAG_CHAIN(mozgeneratedcontentimage,
                        nsCSSFrameConstructor::FindGeneratedImageData),
-      {nsGkAtoms::br,
-       {NS_NewBRFrame, FCDATA_IS_LINE_PARTICIPANT | FCDATA_IS_LINE_BREAK}},
-      SIMPLE_TAG_CREATE(wbr, NS_NewWBRFrame),
+      SIMPLE_TAG_CHAIN(br, nsCSSFrameConstructor::FindBRData),
+      SIMPLE_TAG_CHAIN(wbr, nsCSSFrameConstructor::FindWBRData),
       SIMPLE_TAG_CHAIN(button, nsCSSFrameConstructor::FindHTMLButtonData),
       SIMPLE_TAG_CHAIN(input, nsCSSFrameConstructor::FindInputData),
       SIMPLE_TAG_CREATE(textarea, &nsCSSFrameConstructor::ConstructTextControl),
@@ -3496,6 +3499,27 @@ nsCSSFrameConstructor::FindGeneratedImageData(const Element& aElement,
   static constexpr FrameConstructionData sImgData(
       NS_NewImageFrameForGeneratedContentIndex);
   return &sImgData;
+}
+
+const nsCSSFrameConstructor::FrameConstructionData*
+nsCSSFrameConstructor::FindBRData(const Element& aElement,
+                                  ComputedStyle& aStyle) {
+  if (aStyle.ShouldSuppressLineBreak()) {
+    return FrameConstructionData::Suppress();
+  }
+  static constexpr FrameConstructionData sBRData{
+      NS_NewBRFrame, FCDATA_IS_LINE_PARTICIPANT | FCDATA_IS_LINE_BREAK};
+  return &sBRData;
+}
+
+const nsCSSFrameConstructor::FrameConstructionData*
+nsCSSFrameConstructor::FindWBRData(const Element& aElement,
+                                   ComputedStyle& aStyle) {
+  if (aStyle.ShouldSuppressLineBreak()) {
+    return FrameConstructionData::Suppress();
+  }
+  static constexpr FrameConstructionData sWBRData(NS_NewWBRFrame);
+  return &sWBRData;
 }
 
 const nsCSSFrameConstructor::FrameConstructionData*
@@ -4670,7 +4694,6 @@ nsCSSFrameConstructor::FindSVGData(const Element& aElement,
                                    ComputedStyle& aStyle) {
   MOZ_ASSERT(aElement.IsSVGElement());
 
-  static constexpr FrameConstructionData sSuppressData = SUPPRESS_FCDATA();
   static constexpr FrameConstructionData sContainerData =
       SIMPLE_SVG_FCDATA(NS_NewSVGContainerFrame);
 
@@ -4688,7 +4711,7 @@ nsCSSFrameConstructor::FindSVGData(const Element& aElement,
         tag == nsGkAtoms::textPath || tag == nsGkAtoms::a ||
         tag == nsGkAtoms::foreignObject || tag == nsGkAtoms::svgSwitch ||
         tag == nsGkAtoms::view) {
-      return &sSuppressData;
+      return FrameConstructionData::Suppress();
     }
   }
 
@@ -4696,7 +4719,7 @@ nsCSSFrameConstructor::FindSVGData(const Element& aElement,
       !StaticPrefs::svg_foreignObject_parent_process_enabled()) {
     MOZ_ASSERT(!aElement.NodePrincipal()->IsSystemPrincipal(),
                "Don't use foreignObject in the parent process, it won't work");
-    return &sSuppressData;
+    return FrameConstructionData::Suppress();
   }
 
   // XXXbz should this really be based on the tag of the parent frame's content?
@@ -4723,12 +4746,12 @@ nsCSSFrameConstructor::FindSVGData(const Element& aElement,
     // it's hard to tell.
     //
     // We don't currently handle any UI for desc/title/metadata
-    return &sSuppressData;
+    return FrameConstructionData::Suppress();
   }
 
   // We don't need frames for animation elements
   if (aElement.IsSVGAnimationElement()) {
-    return &sSuppressData;
+    return FrameConstructionData::Suppress();
   }
 
   if (tag == nsGkAtoms::svg && !parentIsSVG) {
@@ -4758,7 +4781,7 @@ nsCSSFrameConstructor::FindSVGData(const Element& aElement,
       // so don't create frames for descendants of <text> with failing
       // attributes.  We need frames not to be created so that text layout
       // is correct.
-      return &sSuppressData;
+      return FrameConstructionData::Suppress();
     }
     // If we're not inside <text>, create an SVGContainerFrame (which is a
     // frame that doesn't render) so that paint servers can still be referenced,
@@ -4773,7 +4796,7 @@ nsCSSFrameConstructor::FindSVGData(const Element& aElement,
                                               do_QueryFrame(aParentFrame));
   bool stop = (tag == nsGkAtoms::stop);
   if ((parentIsGradient && !stop) || (!parentIsGradient && stop)) {
-    return &sSuppressData;
+    return FrameConstructionData::Suppress();
   }
 
   // Prevent bad frame types being children of filters or parents of filter
@@ -4782,7 +4805,7 @@ nsCSSFrameConstructor::FindSVGData(const Element& aElement,
   bool parentIsFilter = aParentFrame && aParentFrame->IsSVGFilterFrame();
   if ((parentIsFilter && !aElement.IsSVGFilterPrimitiveElement()) ||
       (!parentIsFilter && aElement.IsSVGFilterPrimitiveElement())) {
-    return &sSuppressData;
+    return FrameConstructionData::Suppress();
   }
 
   // Prevent bad frame types being children of filter primitives or parents of
@@ -4795,7 +4818,7 @@ nsCSSFrameConstructor::FindSVGData(const Element& aElement,
        !aElement.IsSVGFilterPrimitiveChildElement()) ||
       (!parentIsFEContainerFrame &&
        aElement.IsSVGFilterPrimitiveChildElement())) {
-    return &sSuppressData;
+    return FrameConstructionData::Suppress();
   }
 
   // Special cases for text/tspan/textPath, because the kind of frame
@@ -4809,7 +4832,7 @@ nsCSSFrameConstructor::FindSVGData(const Element& aElement,
     // subtrees, because TextCorrespondenceRecorder in the SVG text code doesn't
     // really know how to deal with it. This kinda sucks. :(
     if (aParentFrame && aParentFrame->GetContent() != aElement.GetParent()) {
-      return &sSuppressData;
+      return FrameConstructionData::Suppress();
     }
 
     // We don't use ConstructInline because we want different behavior
@@ -4826,9 +4849,9 @@ nsCSSFrameConstructor::FindSVGData(const Element& aElement,
     } else if (tag == nsGkAtoms::tspan || tag == nsGkAtoms::a) {
       return &sTSpanData;
     }
-    return &sSuppressData;
+    return FrameConstructionData::Suppress();
   } else if (tag == nsGkAtoms::tspan || tag == nsGkAtoms::textPath) {
-    return &sSuppressData;
+    return FrameConstructionData::Suppress();
   }
 
   static constexpr FrameConstructionDataByTag sSVGData[] = {

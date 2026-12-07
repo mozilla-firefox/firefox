@@ -760,6 +760,8 @@ class nsCSSFrameConstructor final : public nsFrameManager {
         : mFunc(aCtor),
           mBits(aBits | FCDATA_FUNC_IS_FULL_CTOR),
           mAnonBoxPseudo(PseudoStyleType::NotPseudo) {}
+    // Returns an FCData that suppresses the frame.
+    static const FrameConstructionData* Suppress();
   };
 
   /* Structure representing a mapping of an atom to a FrameConstructionData.
@@ -1422,6 +1424,10 @@ class nsCSSFrameConstructor final : public nsFrameManager {
                                                          ComputedStyle&);
   static const FrameConstructionData* FindGeneratedImageData(const Element&,
                                                              ComputedStyle&);
+  static const FrameConstructionData* FindBRData(const Element&,
+                                                 ComputedStyle&);
+  static const FrameConstructionData* FindWBRData(const Element&,
+                                                  ComputedStyle&);
   static const FrameConstructionData* FindImgControlData(const Element&,
                                                          ComputedStyle&);
   static const FrameConstructionData* FindInputData(const Element&,

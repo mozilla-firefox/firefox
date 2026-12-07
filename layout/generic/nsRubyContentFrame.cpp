@@ -22,7 +22,10 @@ bool nsRubyContentFrame::IsIntraLevelWhitespace() const {
       pseudoType != PseudoStyleType::MozRubyText) {
     return false;
   }
-
-  nsIFrame* child = mFrames.OnlyChild();
-  return child && child->GetContent()->TextIsOnlyWhitespace();
+  for (nsIFrame* child : mFrames) {
+    if (!child->GetContent()->TextIsOnlyWhitespace()) {
+      return false;
+    }
+  }
+  return true;
 }
