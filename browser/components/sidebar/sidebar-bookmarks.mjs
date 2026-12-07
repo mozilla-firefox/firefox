@@ -1434,11 +1434,11 @@ export class SidebarBookmarks extends SidebarPage {
    * @returns {?{node: object, recurse: ?object}}
    */
   #convertPlaceRow(row, parentOptions, ancestorKeys) {
-    // Column indices match the SELECT in nsNavHistory::ConstructQueryString
-    // (the kGetInfoIndex_* constants in nsNavHistory.cpp): 1 = URL, 2 = title,
-    // 14 = page guid. Bookmark queries append further columns, with the
-    // bookmark guid (b.guid) at 18; it's null for history queries, so fall
-    // back to the page guid to mirror the old bookmarkGuid || pageGuid.
+    // Column indices match the PlacesSQLQueryBuilder SELECTs in
+    // nsNavHistory.cpp: 1 = URL, 2 = title, 14 = page guid. Bookmark queries
+    // append further columns, with the bookmark guid (b.guid) at 18; it's null
+    // for history queries, so fall back to the page guid to mirror the old
+    // bookmarkGuid || pageGuid.
     const url = row.getResultByIndex(1);
     const title = row.getResultByIndex(2);
     const guid = row.getResultByIndex(18) || row.getResultByIndex(14);

@@ -154,3 +154,41 @@ add_task(async function test_results_as_visit() {
 
   root.containerOpen = false;
 });
+
+add_task(async function test_tagged_visits_sorted_by_bookmark_dates() {
+  const url = "http://tagged-visits.test/";
+  const visitCount = 3;
+  await PlacesTestUtils.addVisits(new Array(visitCount).fill(url));
+  PlacesUtils.tagging.tagURI(uri(url), ["visit-sort"]);
+
+  for (let sortingMode of [
+    Ci.nsINavHistoryQueryOptions.SORT_BY_DATEADDED_ASCENDING,
+    Ci.nsINavHistoryQueryOptions.SORT_BY_DATEADDED_DESCENDING,
+    Ci.nsINavHistoryQueryOptions.SORT_BY_LASTMODIFIED_ASCENDING,
+    Ci.nsINavHistoryQueryOptions.SORT_BY_LASTMODIFIED_DESCENDING,
+  ]) {
+    let query = {},
+      options = {};
+    PlacesUtils.history.queryStringToQuery(
+      `place:tag=visit-sort&type=${Ci.nsINavHistoryQueryOptions.RESULTS_AS_VISIT}&sort=${sortingMode}`,
+      query,
+      options
+    );
+    let root = PlacesUtils.history.executeQuery(
+      query.value,
+      options.value
+    ).root;
+    root.containerOpen = true;
+    Assert.equal(
+      root.childCount,
+      visitCount,
+      `All visits are returned with sorting mode ${sortingMode}`
+    );
+    for (let i = 0; i < root.childCount; i++) {
+      Assert.equal(root.getChild(i).uri, url);
+    }
+    root.containerOpen = false;
+  }
+
+  PlacesUtils.tagging.untagURI(uri(url), ["visit-sort"]);
+});
