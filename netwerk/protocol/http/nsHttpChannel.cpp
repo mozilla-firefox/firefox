@@ -5904,7 +5904,10 @@ bool nsHttpChannel::AltDataProducerMatches(nsICacheEntry* aCacheEntry) {
     return false;
   }
   if (!altDataFromChild) {
-    return true;
+    nsAutoCString altDataFromParent;
+    (void)aCacheEntry->GetMetaDataElement("alt-data-from-parent",
+                                          getter_Copies(altDataFromParent));
+    return !altDataFromParent.IsEmpty();
   }
 
   // Alt-data written by a content process (bytecode cache) may only be
