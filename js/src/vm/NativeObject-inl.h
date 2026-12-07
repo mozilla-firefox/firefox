@@ -586,6 +586,10 @@ MOZ_ALWAYS_INLINE bool NativeObject::setShapeAndAddNewSlots(
   };
   forEachSlotRangeUnchecked(oldSpan, newSpan, initRange);
 
+  // Fence to prevent concurrent marking observing uninitialized slot contents
+  // after reading updated shape.
+  gc::MemoryReleaseFence(zone());
+
   setShape(newShape);
   return true;
 }
@@ -628,6 +632,10 @@ MOZ_ALWAYS_INLINE bool NativeObject::setShapeAndAddNewSlot(
     }
     initDynamicSlot(numFixed, slot, UndefinedValue());
   }
+
+  // Fence to prevent concurrent marking observing uninitialized slot contents
+  // after reading updated shape.
+  gc::MemoryReleaseFence(zone());
 
   setShape(newShape);
   return true;

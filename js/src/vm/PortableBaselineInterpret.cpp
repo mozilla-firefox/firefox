@@ -1961,10 +1961,13 @@ uint64_t ICInterpretOps(uint64_t arg0, uint64_t arg1, ICStub* stub,
         Value rhs = READ_VALUE_REG(rhsId.id());
         Shape* newShape = reinterpret_cast<Shape*>(
             stubInfo->getStubRawWord(cstub, newShapeOffset));
-        obj->setShape(newShape);
         GCPtr<Value>* slot = reinterpret_cast<GCPtr<Value>*>(
             reinterpret_cast<uintptr_t>(obj) + offset);
         slot->init(rhs);
+        // Fence to prevent concurrent marking observing uninitialized slot
+        // contents after reading updated shape.
+        gc::MemoryReleaseFence(obj->zone());
+        obj->setShape(newShape);
         PREDICT_RETURN();
         DISPATCH_CACHEOP();
       }
@@ -1985,11 +1988,14 @@ uint64_t ICInterpretOps(uint64_t arg0, uint64_t arg1, ICStub* stub,
         Shape* newShape = reinterpret_cast<Shape*>(
             stubInfo->getStubRawWord(cstub, newShapeOffset));
         NativeObject* nobj = &obj->as<NativeObject>();
-        obj->setShape(newShape);
         HeapSlot* slots = nobj->getSlotsUnchecked();
         size_t dynSlot = offset / sizeof(Value);
         size_t slot = dynSlot + nobj->numFixedSlots();
         slots[dynSlot].init(nobj, HeapSlot::Slot, slot, rhs);
+        // Fence to prevent concurrent marking observing uninitialized slot
+        // contents after reading updated shape.
+        gc::MemoryReleaseFence(obj->zone());
+        obj->setShape(newShape);
         PREDICT_RETURN();
         DISPATCH_CACHEOP();
       }
@@ -2021,11 +2027,14 @@ uint64_t ICInterpretOps(uint64_t arg0, uint64_t arg1, ICStub* stub,
                                          numNewSlots)) {
           FAIL_IC();
         }
-        obj->setShape(newShape);
         HeapSlot* slots = nobj->getSlotsUnchecked();
         size_t dynSlot = offset / sizeof(Value);
         size_t slot = dynSlot + nobj->numFixedSlots();
         slots[dynSlot].init(nobj, HeapSlot::Slot, slot, rhs);
+        // Fence to prevent concurrent marking observing uninitialized slot
+        // contents after reading updated shape.
+        gc::MemoryReleaseFence(obj->zone());
+        obj->setShape(newShape);
         PREDICT_RETURN();
         DISPATCH_CACHEOP();
       }

@@ -355,7 +355,10 @@ bool NativeObject::growSlots(JSContext* cx, uint32_t oldCapacity,
   Debug_SetSlotRangeToCrashOnTouch(newSlots + oldCapacity,
                                    newCapacity - oldCapacity);
 
+  // Fence to prevent concurrent marking observing uninitialized slots header
+  // after reading updated slots pointer.
   gc::MemoryReleaseFence(zone());
+
   slots_ = newSlots;
 
   if (cx->runtime()->hasJitRuntime() &&
@@ -400,8 +403,8 @@ bool NativeObject::allocateInitialSlots(JSContext* cx, uint32_t capacity) {
 
   Debug_SetSlotRangeToCrashOnTouch(slots, capacity);
 
-  // Fence between initializing slot data and writing the slots_ pointer ensure
-  // marking doesn't observe uninitialized memory.
+  // Fence between initializing slot data and writing the slots_ pointer to
+  // ensure marking doesn't observe uninitialized memory.
   // todo: may be moot because the object isn't reachable yet
   gc::MemoryReleaseFence(this);
 
@@ -1196,6 +1199,11 @@ bool NativeObject::allocDictionarySlot(JSContext* cx, Handle<NativeObject*> obj,
   uint32_t numFixed = obj->numFixedSlots();
   if (slotSpan < numFixed) {
     obj->initFixedSlot(slotSpan, UndefinedValue());
+
+    // Fence between initializing slot data and writing the dictionary mode slot
+    // span to ensure marking doesn't observe uninitialized memory.
+    gc::MemoryReleaseFence(obj->zone());
+
     obj->setDictionaryModeSlotSpan(slotSpan + 1);
     return true;
   }
@@ -1207,6 +1215,11 @@ bool NativeObject::allocDictionarySlot(JSContext* cx, Handle<NativeObject*> obj,
     }
   }
   obj->initDynamicSlot(numFixed, slotSpan, UndefinedValue());
+
+  // Fence between initializing slot data and writing the dictionary mode slot
+  // span to ensure marking doesn't observe uninitialized memory.
+  gc::MemoryReleaseFence(obj->zone());
+
   obj->setDictionaryModeSlotSpan(slotSpan + 1);
   return true;
 }

@@ -3514,14 +3514,22 @@ void MacroAssembler::emitMegamorphicCachedSetSlot(
   andPtr(Imm32(~int32_t(MegamorphicSetPropCache::Entry::ShouldPreserveBit)),
          scratch3);
 
+  // Initialize the slot before updating the shape. This is not required on x86
+  // where concurrent marking is not supported and the value registers are used
+  // as scratch registers.
+#ifndef JS_CODEGEN_X86
+  storeValue(value, slotAddr);
+#endif
+
   storeObjShape(scratch3, obj,
                 [emitPreBarrier](MacroAssembler& masm, const Address& addr) {
                   emitPreBarrier(masm, addr, MIRType::Shape);
                 });
+
 #ifdef JS_CODEGEN_X86
   popValue(value);
-#endif
   storeValue(value, slotAddr);
+#endif
   jump(cacheHit);
 
   bind(&doSetDynamic);
