@@ -320,13 +320,6 @@ export class AutoCompleteParent extends JSWindowActorParent {
   }
 
   handleEvent(evt) {
-    // The dropdown is anchored in screen coordinates, so it closes when the
-    // window geometry changes.
-    if (evt.type == "resize" || evt.type == "MozUpdateWindowPos") {
-      this.openedPopup?.hidePopup();
-      return;
-    }
-
     // Popups nested inside the panel (such as a row's secondary action menu)
     // bubble their own popup events up to it, so only react to the panel's.
     if (evt.target != this.openedPopup) {
@@ -383,9 +376,6 @@ export class AutoCompleteParent extends JSWindowActorParent {
         this.#dropdownFlowId = null;
         this.#dropdownInputKey = null;
 
-        const win = this.openedPopup.ownerDocument.defaultView;
-        win?.removeEventListener("resize", this);
-        win?.windowRoot.removeEventListener("MozUpdateWindowPos", this);
         this.openedPopup = null;
         currentActor = null;
         evt.target.removeEventListener("popuphidden", this);
@@ -460,9 +450,6 @@ export class AutoCompleteParent extends JSWindowActorParent {
       false,
       false
     );
-    const win = this.openedPopup.ownerDocument.defaultView;
-    win.addEventListener("resize", this);
-    win.windowRoot.addEventListener("MozUpdateWindowPos", this);
     this.openedPopup.invalidate();
     this.openedPopup.selectedIndex = selectedIndex;
     this._maybeRecordTelemetryEvents(results, inputElementIdentifier);

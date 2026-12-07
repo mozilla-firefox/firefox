@@ -11,8 +11,6 @@ support-files = [
 ["browser_close_tab.js"]
 
 
-["browser_popup_closes_on_window_change.js"]
-
 ["browser_popup_long_entries.js"]
 
 ["browser_popup_mouseover.js"]
