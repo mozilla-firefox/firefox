@@ -15,9 +15,6 @@ namespace mozilla::mscom {
 // initialize the process's main thread. Do not use it in new contexts if at all
 // possible; instead, prefer ApartmentRegionT, below.
 //
-// For backwards compatibility, this class does not yet automatically disable
-// OLE1/DDE, although there is believed to be no code relying on it.
-//
 // (TODO: phase out all uses of CoInitialize without `COINIT_DISABLE_OLE1DDE`?)
 class MOZ_NON_TEMPORARY_CLASS ApartmentRegion final {
  public:
