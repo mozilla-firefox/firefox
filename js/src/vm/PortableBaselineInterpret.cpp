@@ -838,7 +838,8 @@ uint64_t ICInterpretOps(uint64_t arg0, uint64_t arg1, ICStub* stub,
     DECLARE_CACHEOP_CASE(Int32NotResult);
     DECLARE_CACHEOP_CASE(LoadDoubleTruthyResult);
     DECLARE_CACHEOP_CASE(NewPlainObjectResult);
-    DECLARE_CACHEOP_CASE(CloneObjectResult);
+    DECLARE_CACHEOP_CASE(CloneObjectCopySlotsResult);
+    DECLARE_CACHEOP_CASE(CloneObjectCopyPropertiesResult);
     DECLARE_CACHEOP_CASE(NewArrayObjectResult);
     DECLARE_CACHEOP_CASE(CompareObjectResult);
     DECLARE_CACHEOP_CASE(CompareSymbolResult);
@@ -4245,8 +4246,35 @@ uint64_t ICInterpretOps(uint64_t arg0, uint64_t arg1, ICStub* stub,
         DISPATCH_CACHEOP();
       }
 
-      CACHEOP_CASE(CloneObjectResult) {
-        auto args = cacheIRReader.argsForCloneObjectResult();
+      CACHEOP_CASE(CloneObjectCopyPropertiesResult) {
+        auto args = cacheIRReader.argsForCloneObjectCopyPropertiesResult();
+        SharedShape* shape = reinterpret_cast<SharedShape*>(
+            stubInfo->getStubRawWord(cstub, args.shapeOffset));
+        JSObject* from = reinterpret_cast<JSObject*>(READ_REG(args.objId.id()));
+        {
+          PUSH_IC_FRAME();
+          ReservedRooted<Value> fromVal(&ctx.state.value0, ObjectValue(*from));
+          Rooted<SharedShape*> rootedShape(cx, shape);
+          Rooted<PlainObject*> target(
+              cx, PlainObject::createWithShape(cx, rootedShape, args.allocKind,
+                                               GenericObject));
+          if (!target) {
+            ctx.error = PBIResult::Error;
+            return IC_ERROR_SENTINEL();
+          }
+          JSObject* result = CloneObjectCopyInto(cx, target, fromVal);
+          if (!result) {
+            ctx.error = PBIResult::Error;
+            return IC_ERROR_SENTINEL();
+          }
+          retValue = ObjectValue(*result).asRawBits();
+        }
+        PREDICT_RETURN();
+        DISPATCH_CACHEOP();
+      }
+
+      CACHEOP_CASE(CloneObjectCopySlotsResult) {
+        auto args = cacheIRReader.argsForCloneObjectCopySlotsResult();
         JSObject* from = reinterpret_cast<JSObject*>(READ_REG(args.objId.id()));
         {
           PUSH_IC_FRAME();

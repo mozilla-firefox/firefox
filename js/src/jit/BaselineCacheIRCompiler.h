@@ -81,6 +81,10 @@ class MOZ_RAII BaselineCacheIRCompiler : public CacheIRCompiler {
     return baselineFrameReg_;
   }
 
+  [[nodiscard]] bool emitCloneObjectShared(
+      ObjOperandId objId, uint32_t numFixedSlots, uint32_t numDynamicSlots,
+      gc::AllocKind allocKind, uint32_t shapeOffset, uint32_t numSlots,
+      uint32_t siteOffset, bool copySlots);
   [[nodiscard]] bool emitStoreSlotShared(bool isFixed, ObjOperandId objId,
                                          uint32_t offsetOffset,
                                          ValOperandId rhsId);

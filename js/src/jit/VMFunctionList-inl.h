@@ -128,6 +128,9 @@ namespace jit {
   _(ClassBodyLexicalEnvironmentObjectCreateWithoutEnclosing,                   \
     js::ClassBodyLexicalEnvironmentObject::createWithoutEnclosing)             \
   _(CloneObjectBaselineFallback, js::CloneObjectBaselineFallback)              \
+  _(CloneObjectCopyInto, js::CloneObjectCopyInto)                              \
+  _(CloneObjectCopyPropertiesBaselineFallback,                                 \
+    js::CloneObjectCopyPropertiesBaselineFallback)                             \
   _(CloneObjectOperation, js::CloneObjectOperation)                            \
   _(CloneRegExpObject, js::CloneRegExpObject)                                  \
   _(CloseIterOperation, js::CloseIterOperation)                                \

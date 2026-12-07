@@ -7324,7 +7324,29 @@ bool WarpCacheIRTranspiler::emitNewPlainObjectResult(uint32_t numFixedSlots,
   return true;
 }
 
-bool WarpCacheIRTranspiler::emitCloneObjectResult(
+bool WarpCacheIRTranspiler::emitCloneObjectCopyPropertiesResult(
+    ObjOperandId objId, gc::AllocKind allocKind, uint32_t shapeOffset,
+    uint32_t siteOffset) {
+  MDefinition* from = getOperand(objId);
+  Shape* shape = shapeStubField(shapeOffset);
+  gc::Heap heap = allocSiteInitialHeapField(siteOffset);
+
+  auto* shapeConstant = MConstant::NewShape(alloc(), shape);
+  add(shapeConstant);
+
+  auto* obj = MNewPlainObject::New(alloc(), shapeConstant,
+                                   /* numFixedSlots = */ 0,
+                                   /* numDynamicSlots = */ 0, allocKind, heap);
+  add(obj);
+
+  auto* copy = MCloneObjectCopyInto::New(alloc(), obj, from);
+  addEffectful(copy);
+
+  pushResult(copy);
+  return resumeAfter(copy);
+}
+
+bool WarpCacheIRTranspiler::emitCloneObjectCopySlotsResult(
     ObjOperandId objId, uint32_t numFixedSlots, uint32_t numDynamicSlots,
     gc::AllocKind allocKind, uint32_t shapeOffset, uint32_t numSlots,
     uint32_t siteOffset) {

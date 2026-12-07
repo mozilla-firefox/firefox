@@ -2399,9 +2399,15 @@ bool IonCacheIRCompiler::emitNewArrayObjectResult(uint32_t arrayLength,
   MOZ_CRASH("NewArray ICs not used in ion");
 }
 
-bool IonCacheIRCompiler::emitCloneObjectResult(
+bool IonCacheIRCompiler::emitCloneObjectCopySlotsResult(
     ObjOperandId objId, uint32_t numFixedSlots, uint32_t numDynamicSlots,
     gc::AllocKind allocKind, uint32_t shapeOffset, uint32_t numSlots,
+    uint32_t siteOffset) {
+  MOZ_CRASH("CloneObject ICs not used in ion");
+}
+
+bool IonCacheIRCompiler::emitCloneObjectCopyPropertiesResult(
+    ObjOperandId objId, gc::AllocKind allocKind, uint32_t shapeOffset,
     uint32_t siteOffset) {
   MOZ_CRASH("CloneObject ICs not used in ion");
 }

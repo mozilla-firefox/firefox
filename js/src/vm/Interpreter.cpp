@@ -5262,7 +5262,7 @@ JSObject* js::CloneObjectOperation(JSContext* cx, HandleValue val) {
   }
 
   if (val.isNullOrUndefined()) {
-    return NewPlainObject(cx);
+    return NewPlainObject(cx, {.allocKind = NewObjectGCKind()});
   }
 
   NewObjectOptions options;
@@ -5274,12 +5274,16 @@ JSObject* js::CloneObjectOperation(JSContext* cx, HandleValue val) {
   if (!obj) {
     return nullptr;
   }
+  return CloneObjectCopyInto(cx, obj, val);
+}
 
-  if (!CopyDataProperties(cx, obj, val, nullptr)) {
+JSObject* js::CloneObjectCopyInto(JSContext* cx, Handle<PlainObject*> target,
+                                  HandleValue val) {
+  if (!CopyDataProperties(cx, target, val, nullptr)) {
     return nullptr;
   }
 
-  return obj;
+  return target;
 }
 
 JSObject* js::CloneObjectBaselineFallback(JSContext* cx, HandleValue val,
@@ -5299,6 +5303,22 @@ JSObject* js::CloneObjectBaselineFallback(JSContext* cx, HandleValue val,
     clone->initSlot(i, from->getSlot(i));
   }
   return clone;
+}
+
+JSObject* js::CloneObjectCopyPropertiesBaselineFallback(
+    JSContext* cx, HandleValue val, Handle<SharedShape*> shape,
+    gc::AllocKind allocKind, gc::AllocSite* site) {
+  MOZ_ASSERT(shape->getObjectClass() == &PlainObject::class_);
+  MOZ_ASSERT(shape->realm() == cx->realm());
+  MOZ_ASSERT(shape->slotSpan() == 0);
+
+  Rooted<PlainObject*> target(
+      cx, NativeObject::create<PlainObject>(cx, allocKind, site->initialHeap(),
+                                            shape, site));
+  if (!target) {
+    return nullptr;
+  }
+  return CloneObjectCopyInto(cx, target, val);
 }
 
 JSObject* js::NewPlainObjectBaselineFallback(JSContext* cx,

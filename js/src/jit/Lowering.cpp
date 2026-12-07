@@ -7967,6 +7967,17 @@ void LIRGenerator::visitGetPrototypeOf(MGetPrototypeOf* ins) {
   assignSafepoint(lir, ins);
 }
 
+void LIRGenerator::visitCloneObjectCopyInto(MCloneObjectCopyInto* ins) {
+  MOZ_ASSERT(ins->target()->type() == MIRType::Object);
+  MOZ_ASSERT(ins->source()->type() == MIRType::Value);
+  MOZ_ASSERT(ins->type() == MIRType::Object);
+
+  auto* lir = new (alloc()) LCloneObjectCopyInto(
+      useRegisterAtStart(ins->target()), useBoxAtStart(ins->source()));
+  defineReturn(lir, ins);
+  assignSafepoint(lir, ins);
+}
+
 void LIRGenerator::visitObjectWithProto(MObjectWithProto* ins) {
   MOZ_ASSERT(ins->prototype()->type() == MIRType::Value);
   MOZ_ASSERT(ins->type() == MIRType::Object);

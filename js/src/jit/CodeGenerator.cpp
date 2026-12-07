@@ -22686,6 +22686,14 @@ void CodeGenerator::visitGetPrototypeOf(LGetPrototypeOf* lir) {
   masm.bind(ool->rejoin());
 }
 
+void CodeGenerator::visitCloneObjectCopyInto(LCloneObjectCopyInto* lir) {
+  pushArg(ToValue(lir->source()));
+  pushArg(ToRegister(lir->target()));
+
+  using Fn = JSObject* (*)(JSContext*, Handle<PlainObject*>, HandleValue);
+  callVM<Fn, js::CloneObjectCopyInto>(lir);
+}
+
 void CodeGenerator::visitObjectWithProto(LObjectWithProto* lir) {
   pushArg(ToValue(lir->prototype()));
 

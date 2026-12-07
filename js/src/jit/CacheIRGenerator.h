@@ -40,6 +40,7 @@ class ArrayObject;
 class BoundFunctionObject;
 class NativeObject;
 class ObjectFuse;
+class PlainObject;
 class PropertyResult;
 class ProxyObject;
 enum class UnaryMathFunction : uint8_t;
@@ -1240,7 +1241,9 @@ class MOZ_RAII CloneObjectIRGenerator : public IRGenerator {
                          ICState state, HandleValue val, BaselineFrame* frame);
 
   AttachDecision tryAttachStub();
+  AttachDecision tryAttachNullOrUndefined();
   AttachDecision tryAttachCopyShape();
+  AttachDecision tryAttachCopyProperties();
 };
 
 class MOZ_RAII LambdaIRGenerator : public IRGenerator {

@@ -3437,7 +3437,8 @@
     shape: ShapeField
     site: AllocSiteField
 
-- name: CloneObjectResult
+# Clone |obj| into a new object with |shape|, copying |obj|'s slots in jitcode.
+- name: CloneObjectCopySlotsResult
   shared: false
   transpile: true
   cost_estimate: 4
@@ -3448,6 +3449,18 @@
     allocKind: AllocKindImm
     shape: ShapeField
     numSlots: UInt32Imm
+    site: AllocSiteField
+
+# Clone |obj| into a new empty object with |shape|, copying |obj|'s properties in
+# the VM.
+- name: CloneObjectCopyPropertiesResult
+  shared: false
+  transpile: true
+  cost_estimate: 4
+  args:
+    obj: ObjId
+    allocKind: AllocKindImm
+    shape: ShapeField
     site: AllocSiteField
 
 - name: NewArrayObjectResult

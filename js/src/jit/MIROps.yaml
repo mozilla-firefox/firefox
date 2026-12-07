@@ -4080,6 +4080,14 @@
   possibly_calls: true
   generate_lir: true
 
+- name: CloneObjectCopyInto
+  operands:
+    target: Object
+    source: Value
+  result_type: Object
+  possibly_calls: true
+  generate_lir: true
+
 - name: ObjectStaticProto
   gen_boilerplate: false
 
