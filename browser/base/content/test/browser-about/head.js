@@ -278,10 +278,12 @@ let resetTRRPrefs = () => {
 
 let _trrDnsOverrideSet = false;
 
-async function loadTRRErrorPage() {
+// trrURI: DoH endpoint to use instead of the default one, which is unreachable.
+async function loadTRRErrorPage(trrURI) {
   const oldProxyType = Services.prefs.getIntPref("network.proxy.type");
   resetTRRPrefs = function () {
     Services.prefs.clearUserPref("network.trr.mode");
+    Services.prefs.clearUserPref("network.trr.uri");
     Services.prefs.clearUserPref("network.dns.native-is-localhost");
     Services.prefs.setIntPref("network.proxy.type", oldProxyType);
   };
@@ -296,6 +298,9 @@ async function loadTRRErrorPage() {
   }
 
   Services.prefs.setBoolPref("network.dns.native-is-localhost", true);
+  if (trrURI) {
+    Services.prefs.setStringPref("network.trr.uri", trrURI);
+  }
   Services.prefs.setIntPref("network.trr.mode", Ci.nsIDNSService.MODE_TRRONLY);
   // Disable proxy, otherwise TRR isn't used for name resolution.
   Services.prefs.setIntPref("network.proxy.type", 0);
