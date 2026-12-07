@@ -4,8 +4,9 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 # Note: This file should only contain locale entries. All
-# override and resource entries should go to mobile/shared/chrome/jar.mn to avoid
-# having to create the same entry for each locale.
+# override and resource entries should go to
+# mobile/shared/chrome/geckoview/jar.mn to avoid having to create the
+# same entry for each locale.
 
 # Fluent files
 # Note: All rules must be wildcards, as localized files are optional

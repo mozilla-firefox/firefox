@@ -11,3 +11,8 @@ geckoview.jar:
   content/geckoview.js
 
 % content branding %content/branding/
+
+% override chrome://global/locale/commonDialogs.properties chrome://browser/locale/overrides/commonDialogs.properties
+% override chrome://global/locale/intl.css chrome://browser/locale/overrides/intl.css
+% override chrome://global/locale/dom/dom.properties chrome://browser/locale/overrides/dom/dom.properties
+% override chrome://global/locale/AccessFu.properties chrome://browser/locale/overrides/AccessFu.properties
