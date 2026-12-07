@@ -32,49 +32,6 @@ private fun mapper(
 class ProgressMapperTest {
 
     @Test
-    fun `test that a character offset maps to a chunk and back to a bar fraction`() {
-        // Ten, twenty and thirty seconds of speech, so a minute of article.
-        val mapper = mapper(listOf(100, 200, 300))
-
-        assertEquals(0, mapper.chunkAt(0))
-        assertEquals(0, mapper.chunkAt(99))
-        assertEquals(1, mapper.chunkAt(100))
-        assertEquals(1, mapper.chunkAt(299))
-        assertEquals(2, mapper.chunkAt(300))
-        assertEquals(0, mapper.characterOffsetOf(0))
-        assertEquals(100, mapper.characterOffsetOf(1))
-        assertEquals(300, mapper.characterOffsetOf(2))
-
-        // A quarter of the way in is halfway through the second chunk, and maps back to it.
-        assertEquals(0.25f, mapper.fractionAt(150), 0f)
-        assertEquals(
-            ChunkPosition(chunkIndex = 1, offsetMs = 5_000),
-            mapper.positionAt(mapper.fractionAt(150)),
-        )
-
-        // Halfway in is the start of the third.
-        assertEquals(0.5f, mapper.fractionAt(300), 0f)
-        assertEquals(ChunkPosition(chunkIndex = 2, offsetMs = 0), mapper.positionAt(mapper.fractionAt(300)))
-    }
-
-    @Test
-    fun `test that every chunk boundary maps back to the chunk it opens`() {
-        val chunkChars = listOf(120, 340, 90, 500, 260)
-        val mapper = mapper(chunkChars)
-
-        for (chunk in chunkChars.indices) {
-            val offset = mapper.characterOffsetOf(chunk)
-
-            assertEquals("chunk $chunk", chunk, mapper.chunkAt(offset))
-            assertEquals(
-                "chunk $chunk",
-                ChunkPosition(chunkIndex = chunk, offsetMs = 0),
-                mapper.positionAt(mapper.fractionAt(offset)),
-            )
-        }
-    }
-
-    @Test
     fun `test that the bar reads zero before the opening has been measured`() {
         // Before the opening returns there is no article to divide up, and after it fails to measure there is no rate
         // to size one at. Neither is a fraction of anything, and neither may read as full or as not a number.

@@ -28,7 +28,7 @@ import mozilla.components.feature.listentopage.voices.Voice
 private const val FAKE_ENGINE_ERROR = -1
 
 /**
- * A fake implementation of [SpeechSynthesizer] for use in tests and Compose previews.
+ * A fake implementation of [SpeechSynthesizer] for use in tests.
  *
  * It never touches the speech engine, and by default it never writes a file either: it names one and records what it
  * was asked to say.
@@ -113,7 +113,7 @@ class FakeSpeechSynthesizer(
 }
 
 /**
- * A fake implementation of [AudioFileCache] for use in tests and Compose previews.
+ * A fake implementation of [AudioFileCache] for use in tests.
  *
  * It names files without creating them, so nothing has to clean up after it. Having no disk to ask, it takes every file
  * it has not been told is gone to be present, and [reclaim] is how a test tells it otherwise.
@@ -174,7 +174,7 @@ class FakeAudioFileCache : AudioFileCache {
 }
 
 /**
- * A fake implementation of [PlaybackController] for use in tests and Compose previews.
+ * A fake implementation of [PlaybackController] for use in tests.
  *
  * It records what it was asked to play rather than starting a media session.
  *

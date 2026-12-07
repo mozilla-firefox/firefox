@@ -111,7 +111,6 @@ internal constructor(
             chunkCount = chunkCount,
             measuredDurationOf = measuredDurations::get,
             estimatedDurationMsOf = { estimatedDurationsMs[it] },
-            charactersIn = chunkCharacters::get,
             chunkDurationsBeforePlaylistMs = chunkDurationsBeforePlaylistMs,
         )
 
