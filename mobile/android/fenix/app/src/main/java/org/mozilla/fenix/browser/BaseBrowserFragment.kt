@@ -28,6 +28,7 @@ import androidx.biometric.BiometricManager
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
@@ -2038,6 +2039,10 @@ abstract class BaseBrowserFragment :
                                 microsurveyState?.let {
                                     if (isToolbarAtBottom) {
                                         removeBottomToolbarDivider()
+                                    }
+
+                                    LaunchedEffect(it.id) {
+                                        microsurveyMessageController.onMessageDisplayed(it.id)
                                     }
 
                                     HorizontalDivider()

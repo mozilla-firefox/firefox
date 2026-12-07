@@ -16,6 +16,7 @@ import org.mozilla.fenix.components.appstate.AppAction.MessagingAction.ConsumeMe
 import org.mozilla.fenix.components.appstate.AppAction.MessagingAction.Evaluate
 import org.mozilla.fenix.components.appstate.AppAction.MessagingAction.MessageClicked
 import org.mozilla.fenix.components.appstate.AppAction.MessagingAction.MessageDismissed
+import org.mozilla.fenix.components.appstate.AppAction.MessagingAction.MessageDisplayed
 import org.mozilla.fenix.components.appstate.AppAction.MessagingAction.Restore
 import org.mozilla.fenix.components.appstate.AppAction.MessagingAction.UpdateMessageToShow
 import org.mozilla.fenix.components.appstate.AppAction.MessagingAction.UpdateMessages
@@ -50,11 +51,12 @@ class MessagingMiddleware(
                     )
                 if (message != null) {
                     store.dispatch(UpdateMessageToShow(message))
-                    onMessageDisplayed(store, message.id)
                 } else {
                     store.dispatch(ConsumeMessageToShow(action.surface))
                 }
             }
+
+            is MessageDisplayed -> onMessageDisplayed(store, action.id)
 
             is MessageClicked -> onMessageClicked(store, action.id)
 

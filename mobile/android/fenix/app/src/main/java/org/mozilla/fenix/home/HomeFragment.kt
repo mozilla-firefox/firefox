@@ -1072,6 +1072,10 @@ class HomeFragment : Fragment(), UserInteractionHandler, OnLongPressedListener {
         if (microsurvey == null) return
         val navController = findNavController()
 
+        LaunchedEffect(microsurvey.id) {
+            microsurveyMessageController.onMessageDisplayed(microsurvey.id)
+        }
+
         Column(modifier = modifier) {
             HorizontalDivider()
 

@@ -35,6 +35,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -119,6 +120,7 @@ private const val MESSAGE_TITLE_KEY_GPI_LIMIT = "gpi_data_limit_gb"
  * @param message The Nimbus message selected for the VPN surface, or null.
  * @param onMessageClick Called when the message is clicked.
  * @param onMessageDismiss Called when the message is dismissed.
+ * @param onMessageDisplayed Called when the message is displayed.
  */
 @Suppress("LongParameterList")
 @Composable
@@ -137,6 +139,7 @@ fun IPProtectionScreen(
     message: Message? = null,
     onMessageClick: (Message) -> Unit = {},
     onMessageDismiss: (Message) -> Unit = {},
+    onMessageDisplayed: (Message) -> Unit = {},
 ) {
     val screenTitle = stringResource(R.string.ip_protection_settings_title)
     val status = state.ipProtectionStatus
@@ -190,6 +193,7 @@ fun IPProtectionScreen(
                             message = message,
                             onMessageDismiss = onMessageDismiss,
                             onMessageClick = onMessageClick,
+                            onMessageDisplayed = onMessageDisplayed,
                         )
 
                         HorizontalDivider()
@@ -279,6 +283,7 @@ private fun DataLimitSection(
     message: Message? = null,
     onMessageDismiss: (message: Message) -> Unit = {},
     onMessageClick: (message: Message) -> Unit = {},
+    onMessageDisplayed: (message: Message) -> Unit = {},
 ) {
     Column(
         modifier =
@@ -349,12 +354,17 @@ private fun DataLimitSection(
     )
 
     if (message != null) {
-        MessageCard(message, onMessageClick, onMessageDismiss)
+        MessageCard(message, onMessageClick, onMessageDismiss, onMessageDisplayed)
     }
 }
 
 @Composable
-private fun MessageCard(message: Message, onMessageClick: (Message) -> Unit, onMessageDismiss: (Message) -> Unit) {
+private fun MessageCard(
+    message: Message,
+    onMessageClick: (Message) -> Unit,
+    onMessageDismiss: (Message) -> Unit,
+    onMessageDisplayed: (Message) -> Unit,
+) {
     val feature = FxNimbus.features.ipProtection.value()
     val locale = LocalLocale.current
     val numberFormat = remember(locale) { NumberFormat.getIntegerInstance(locale.platformLocale) }
@@ -373,6 +383,8 @@ private fun MessageCard(message: Message, onMessageClick: (Message) -> Unit, onM
                     }
                 },
         ) ?: return
+
+    LaunchedEffect(message.id) { onMessageDisplayed(message) }
 
     IPProtectionMessageCard(
         modifier =

@@ -59,6 +59,11 @@ class IPProtectionMessagingBinding(
         }
     }
 
+    /** Records that the message with the given [id] was displayed. */
+    fun onMessageDisplayed(id: String) {
+        appStore.dispatch(MessagingAction.MessageDisplayed(id))
+    }
+
     /** Dismisses the [message] */
     fun dismissMessage(message: Message) {
         appStore.dispatch(MessagingAction.MessageDismissed(message.id))

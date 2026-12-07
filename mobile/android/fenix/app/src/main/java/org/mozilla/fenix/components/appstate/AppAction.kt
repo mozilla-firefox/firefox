@@ -208,6 +208,13 @@ sealed class AppAction : Action {
         /** Updates [MessagingState.messages] with the given [messages]. */
         data class UpdateMessages(val messages: List<Message>) : MessagingAction()
 
+        /**
+         * Indicates the message with the given [id] was displayed to the user by its surface.
+         *
+         * This, not [Evaluate], counts towards the message's maximum display count.
+         */
+        data class MessageDisplayed(val id: String) : MessagingAction()
+
         /** Indicates the message with the given [id] was clicked. */
         data class MessageClicked(val id: String) : MessagingAction()
 

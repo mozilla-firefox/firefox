@@ -98,6 +98,9 @@ interface CollectionInteractor {
 }
 
 interface MessageCardInteractor {
+    /** Called when the [Message] card with the given [id] is displayed. */
+    fun onMessageDisplayed(id: String)
+
     /** Called when a [Message]'s button is clicked */
     fun onMessageClicked(message: Message)
 
@@ -342,6 +345,10 @@ class SessionControlInteractor(
 
     override fun reportSessionMetrics(state: AppState) {
         controller.handleReportSessionMetrics(state)
+    }
+
+    override fun onMessageDisplayed(id: String) {
+        controller.handleMessageDisplayed(id)
     }
 
     override fun onMessageClicked(message: Message) {

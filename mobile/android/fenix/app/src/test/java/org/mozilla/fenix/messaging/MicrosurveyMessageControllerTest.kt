@@ -17,6 +17,7 @@ import org.mozilla.fenix.GleanMetrics.Microsurvey
 import org.mozilla.fenix.components.AppStore
 import org.mozilla.fenix.components.appstate.AppAction.MessagingAction.MessageClicked
 import org.mozilla.fenix.components.appstate.AppAction.MessagingAction.MessageDismissed
+import org.mozilla.fenix.components.appstate.AppAction.MessagingAction.MessageDisplayed
 import org.mozilla.fenix.helpers.FenixGleanTestRule
 import org.mozilla.fenix.settings.SupportUtils
 import org.robolectric.RobolectricTestRunner
@@ -47,6 +48,13 @@ class MicrosurveyMessageControllerTest {
         controller.onMessagePressed(message)
 
         verify { appStore.dispatch(MessageClicked(ID)) }
+    }
+
+    @Test
+    fun `WHEN calling onMessageDisplayed THEN update the app store with the MessageDisplayed action`() {
+        controller.onMessageDisplayed(ID)
+
+        verify { appStore.dispatch(MessageDisplayed(ID)) }
     }
 
     @Test

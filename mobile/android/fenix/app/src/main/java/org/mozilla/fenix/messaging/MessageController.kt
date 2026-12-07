@@ -8,6 +8,9 @@ import mozilla.components.service.nimbus.messaging.Message
 
 /** Controls all the interactions with a [Message]. */
 interface MessageController {
+    /** Indicates the message with the given [id] was displayed to a user. */
+    fun onMessageDisplayed(id: String)
+
     /** Indicates the provided [message] was pressed by a user. */
     fun onMessagePressed(message: Message)
 

@@ -57,6 +57,13 @@ class DefaultMessageControllerTest {
     }
 
     @Test
+    fun `WHEN calling onMessageDisplayed THEN update the app store`() {
+        defaultMessageController.onMessageDisplayed("id")
+
+        verify { appStore.dispatch(AppAction.MessagingAction.MessageDisplayed("id")) }
+    }
+
+    @Test
     fun `WHEN calling onMessageDismissed THEN update the app store`() {
         defaultMessageController.onMessageDismissed("id")
 

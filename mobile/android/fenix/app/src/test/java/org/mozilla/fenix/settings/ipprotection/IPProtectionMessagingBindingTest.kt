@@ -37,6 +37,7 @@ import org.junit.runner.RunWith
 import org.mozilla.fenix.components.AppStore
 import org.mozilla.fenix.components.appstate.AppAction
 import org.mozilla.fenix.components.appstate.AppAction.MessagingAction.Evaluate
+import org.mozilla.fenix.components.appstate.AppAction.MessagingAction.MessageDisplayed
 import org.mozilla.fenix.components.appstate.AppAction.MessagingAction.UpdateMessageToShow
 import org.mozilla.fenix.components.appstate.AppState
 import org.mozilla.fenix.messaging.FenixMessageSurfaceId
@@ -302,6 +303,19 @@ class IPProtectionMessagingBindingTest {
             testScheduler.advanceUntilIdle()
 
             assertEquals(vpnMessage, controller.message.value)
+        }
+
+    @Test
+    fun `WHEN onMessageDisplayed is called THEN dispatch MessageDisplayed`() =
+        runTest(testDispatcher) {
+            val appStore = AppStore(middlewares = listOf(captureActions))
+            val controller = createBinding(appStore)
+
+            controller.onMessageDisplayed(vpnMessage.id)
+
+            captureActions.assertLastAction(MessageDisplayed::class) {
+                assertEquals(MessageDisplayed(vpnMessage.id), it)
+            }
         }
 
     @Test

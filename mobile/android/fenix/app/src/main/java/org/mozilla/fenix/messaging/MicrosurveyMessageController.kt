@@ -9,6 +9,7 @@ import org.mozilla.fenix.GleanMetrics.Microsurvey
 import org.mozilla.fenix.components.AppStore
 import org.mozilla.fenix.components.appstate.AppAction.MessagingAction.MessageClicked
 import org.mozilla.fenix.components.appstate.AppAction.MessagingAction.MessageDismissed
+import org.mozilla.fenix.components.appstate.AppAction.MessagingAction.MessageDisplayed
 import org.mozilla.fenix.settings.SupportUtils
 
 private val PRIVACY_POLICY_URL =
@@ -25,6 +26,10 @@ class MicrosurveyMessageController(
     private val appStore: AppStore,
     private val openUrlInBrowser: (String) -> Unit = {},
 ) : MessageController {
+
+    override fun onMessageDisplayed(id: String) {
+        appStore.dispatch(MessageDisplayed(id))
+    }
 
     override fun onMessagePressed(message: Message) {
         appStore.dispatch(MessageClicked(message.id))

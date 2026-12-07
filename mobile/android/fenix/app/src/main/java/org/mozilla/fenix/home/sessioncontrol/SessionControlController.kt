@@ -66,6 +66,9 @@ interface SessionControlController {
     /** @see [CollectionInteractor.onToggleCollectionExpanded] */
     fun handleToggleCollectionExpanded(collection: TabCollection, expand: Boolean)
 
+    /** @see [MessageCardInteractor.onMessageDisplayed] */
+    fun handleMessageDisplayed(id: String)
+
     /** @see [MessageCardInteractor.onMessageClicked] */
     fun handleMessageClicked(message: Message)
 
@@ -252,6 +255,10 @@ class DefaultSessionControlController(
                 navController.nav(R.id.homeFragment, directions)
             },
         )
+    }
+
+    override fun handleMessageDisplayed(id: String) {
+        messageController.onMessageDisplayed(id)
     }
 
     override fun handleMessageClicked(message: Message) {

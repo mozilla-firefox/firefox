@@ -142,6 +142,9 @@ class IPProtectionFragment : Fragment(), SystemInsetsPaddedFragment {
                 onMessageDismiss = {
                     messagingBinding?.dismissMessage(it)
                 },
+                onMessageDisplayed = {
+                    messagingBinding?.onMessageDisplayed(it.id)
+                },
             )
 
             if (showDebugDialog) {
