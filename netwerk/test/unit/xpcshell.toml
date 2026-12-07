@@ -1576,6 +1576,13 @@ prefs = ["network.auth.force-generic-ntlm=true"]
 # logged-in user's credentials, which the test has no control over.
 prefs = ["network.auth.force-generic-ntlm=true"]
 
+["test_ntlm_url_identity.js"]
+# Needs "sys-ntlm" to be a real native module that can use the logged-in user's
+# credentials, which is nsAuthSSPI on Windows.
+run-if = [
+  "os == 'win'",
+]
+
 ["test_ntlm_web_auth.js"]
 
 ["test_oblivious_http.js"]
