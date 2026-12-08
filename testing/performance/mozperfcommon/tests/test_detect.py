@@ -221,7 +221,7 @@ def historical_min_nums(monkeypatch):
 @pytest.fixture(autouse=True)
 def ci_revision(monkeypatch):
     # Run as in CI by default, so that the history window contains PUSH_TIMES.
-    monkeypatch.setenv("GECKO_HEAD_REV", "landedrev")
+    monkeypatch.setenv("MOZ_SOURCE_CHANGESET", "landedrev")
 
 
 @pytest.fixture(autouse=True)
@@ -836,7 +836,7 @@ def test_detect_uses_ci_revision(client, session):
 
 
 def test_detect_explicit_revision_overrides_ci(client, session, monkeypatch):
-    monkeypatch.setenv("GECKO_HEAD_REV", "otherrev")
+    monkeypatch.setenv("MOZ_SOURCE_CHANGESET", "otherrev")
     XtremeRegression("linux1804-64-shippable", revision="landedrev").detect(
         perfherder_data()
     )
@@ -896,7 +896,8 @@ def test_detect_survives_treeherder_failure(client, session, caplog, path):
 
 
 def test_detect_without_revision_uses_now(client, session, monkeypatch):
-    monkeypatch.delenv("GECKO_HEAD_REV")
+    monkeypatch.delenv("MOZ_SOURCE_CHANGESET")
+    monkeypatch.delenv("GECKO_HEAD_REV", raising=False)
     before = datetime.now(timezone.utc).replace(microsecond=0)
     XtremeRegression("linux1804-64-shippable", days=3).detect(perfherder_data())
     after = datetime.now(timezone.utc)

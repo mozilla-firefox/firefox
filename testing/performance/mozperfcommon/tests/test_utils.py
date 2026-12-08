@@ -27,9 +27,12 @@ def test_get_framework_id():
 
 
 def test_get_ci_revision(monkeypatch):
+    monkeypatch.delenv("MOZ_SOURCE_CHANGESET", raising=False)
     monkeypatch.delenv("GECKO_HEAD_REV", raising=False)
     assert get_ci_revision() is None
-    monkeypatch.setenv("GECKO_HEAD_REV", "abcdef")
+    monkeypatch.setenv("GECKO_HEAD_REV", "gitcommit")
+    assert get_ci_revision() == "gitcommit"
+    monkeypatch.setenv("MOZ_SOURCE_CHANGESET", "abcdef")
     assert get_ci_revision() == "abcdef"
 
 

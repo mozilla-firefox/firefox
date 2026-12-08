@@ -19,8 +19,11 @@ historical data. This returns a list of comparisons, and entries with `exceeds_v
 set to True are extreme regressions. Errors can then be raised for them and
 `XtremeRegressionError` is provided for this.
 
-In CI, the revision being tested is taken from the `GECKO_HEAD_REV` environment
-variable. Outside of CI, the history up to now is used.
+In CI, the revision being tested is taken from the `MOZ_SOURCE_CHANGESET`
+environment variable, which is the revision Treeherder knows the push by even
+when the task checked out the Git commit of a push to a Mercurial repository.
+`GECKO_HEAD_REV` is used when it isn't set. Outside of CI, the history up to
+now is used.
 
 ### Basic usage
 

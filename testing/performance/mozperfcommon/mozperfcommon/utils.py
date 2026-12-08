@@ -30,8 +30,11 @@ class UnknownFrameworkError(Exception):
 
 
 def get_ci_revision():
-    """Return the revision being tested in CI, or None outside of CI."""
-    return os.environ.get("GECKO_HEAD_REV")
+    """Return the revision Treeherder knows the push being tested in CI by, or
+    None outside of CI. ``MOZ_SOURCE_CHANGESET`` is preferred to
+    ``GECKO_HEAD_REV``, which is the revision the task checked out and can be
+    the Git commit of a push to a Mercurial repository."""
+    return os.environ.get("MOZ_SOURCE_CHANGESET") or os.environ.get("GECKO_HEAD_REV")
 
 
 def get_framework_id(name):
