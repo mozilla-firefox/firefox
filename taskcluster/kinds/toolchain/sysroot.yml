@@ -86,28 +86,6 @@ sysroot-wasm32-wasi-clang-19:
         toolchain:
             - linux64-clang-19-raw
 
-sysroot-wasm32-wasi-clang-22:
-    description: "Sysroot for wasi"
-    attributes:
-        local-toolchain: true
-    treeherder:
-        symbol: WASI(sysroot-22)
-    run:
-        script: build-wasi-sdk.sh
-        arguments:
-            - wasi-sdk-compat.patch
-            - wasi-sdk-no-llvm-patches.patch
-        resources:
-            - taskcluster/scripts/misc/wasi-sdk-compat.patch
-            - taskcluster/scripts/misc/wasi-sdk-no-llvm-patches.patch
-        toolchain-artifact: public/build/sysroot-wasm32-wasi.tar.zst
-    fetches:
-        fetch:
-            - clang-22
-            - wasi-sdk
-        toolchain:
-            - linux64-clang-22-stage1
-
 sysroot-wasm32-wasi-clang-23:
     description: "Sysroot for wasi"
     attributes:

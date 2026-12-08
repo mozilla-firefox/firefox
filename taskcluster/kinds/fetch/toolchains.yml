@@ -364,13 +364,6 @@ clang-19:
         repo: https://github.com/llvm/llvm-project
         revision: cd708029e0b2869e80abe31ddb175f7c35361f90
 
-clang-22:
-    description: clang 22.1.8 source code
-    fetch:
-        type: git
-        repo: https://github.com/llvm/llvm-project
-        revision: ca7933e47d3a3451d81e72ac174dcb5aa28b59d1
-
 clang-23:
     description: clang 23.1.6 source code
     fetch:
