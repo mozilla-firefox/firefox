@@ -134,7 +134,10 @@ add_task(async function test_menu_button_position_and_name() {
 });
 
 add_task(async function test_menu_items_open_links() {
+  const recordedItems = () =>
+    Glean.customWidgets.menuClick.testGetValue()?.map(e => e.extra.item) ?? [];
   for (let signedIn of [false, true]) {
+    Services.fog.testResetFOG();
     setSignedIn(signedIn);
     let panel = await openWidgetsSidebar();
     await panel.updateComplete;
@@ -152,6 +155,11 @@ add_task(async function test_menu_items_open_links() {
         openLink.calledOnceWithExactly("https://connect.mozilla.org/", "tab"),
         "Share Feedback opens Mozilla Connect in a tab"
       );
+      Assert.deepEqual(
+        recordedItems(),
+        ["share_feedback"],
+        `Share Feedback records menu_click (signed in: ${signedIn})`
+      );
       openLink.resetHistory();
 
       await openMenuByKeyboard(panel);
@@ -166,6 +174,11 @@ add_task(async function test_menu_items_open_links() {
           "tab"
         ),
         "About Custom Widgets opens the support page in a tab"
+      );
+      Assert.deepEqual(
+        recordedItems(),
+        ["share_feedback", "about"],
+        `About Custom Widgets records menu_click (signed in: ${signedIn})`
       );
     } finally {
       openLink.restore();

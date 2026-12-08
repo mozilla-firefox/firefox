@@ -420,14 +420,18 @@ export class SidebarWidgetStudio extends SidebarPage {
     let shareFeedback = doc.createElement("panel-item");
     shareFeedback.setAttribute("no-icon", "");
     doc.l10n.setAttributes(shareFeedback, "widget-studio-menu-share-feedback");
-    shareFeedback.addEventListener("click", () =>
-      this.#openUrl("https://connect.mozilla.org/")
-    );
+    shareFeedback.addEventListener("click", () => {
+      Glean.customWidgets.menuClick.record({ item: "share_feedback" });
+      this.#openUrl("https://connect.mozilla.org/");
+    });
 
     let about = doc.createElement("panel-item");
     about.setAttribute("no-icon", "");
     doc.l10n.setAttributes(about, "widget-studio-menu-about");
-    about.addEventListener("click", () => this.#openSupportPage());
+    about.addEventListener("click", () => {
+      Glean.customWidgets.menuClick.record({ item: "about" });
+      this.#openSupportPage();
+    });
     this.menu.append(shareFeedback, about);
 
     this.menuButton = doc.createElement("moz-button");
