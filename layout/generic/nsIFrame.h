@@ -4147,14 +4147,11 @@ class nsIFrame : public nsQueryFrame {
    * the overflow areas changed.
    */
   bool FinishAndStoreOverflow(mozilla::OverflowAreas& aOverflowAreas,
-                              nsSize aNewSize,
-                              const nsStyleDisplay* aStyleDisplay = nullptr);
+                              nsSize aNewSize);
 
-  bool FinishAndStoreOverflow(ReflowOutput* aMetrics,
-                              const nsStyleDisplay* aStyleDisplay = nullptr) {
-    return FinishAndStoreOverflow(aMetrics->mOverflowAreas,
-                                  nsSize(aMetrics->Width(), aMetrics->Height()),
-                                  aStyleDisplay);
+  bool FinishAndStoreOverflow(ReflowOutput* aReflowOutput) {
+    return FinishAndStoreOverflow(aReflowOutput->mOverflowAreas,
+                                  aReflowOutput->PhysicalSize());
   }
 
   /**

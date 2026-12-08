@@ -1875,7 +1875,7 @@ void nsBlockFrame::Reflow(nsPresContext* aPresContext, ReflowOutput& aMetrics,
                           nsReflowStatus& aStatus) {
   if (IsHiddenByContentVisibilityOfInFlowParentForLayout() &&
       !GetNextContinuation()) {
-    FinishAndStoreOverflow(&aMetrics, aReflowInput.mStyleDisplay);
+    FinishAndStoreOverflow(&aMetrics);
     return;
   }
 
@@ -2357,7 +2357,7 @@ void nsBlockFrame::Reflow(nsPresContext* aPresContext, ReflowOutput& aMetrics,
     }
   }
 
-  FinishAndStoreOverflow(&aMetrics, aReflowInput.mStyleDisplay);
+  FinishAndStoreOverflow(&aMetrics);
 
   aStatus = reflowStatus;
 

@@ -11332,12 +11332,11 @@ static void ComputeAndIncludeOutlineArea(nsIFrame* aFrame,
 }
 
 bool nsIFrame::FinishAndStoreOverflow(OverflowAreas& aOverflowAreas,
-                                      nsSize aNewSize,
-                                      const nsStyleDisplay* aStyleDisplay) {
+                                      nsSize aNewSize) {
   MOZ_ASSERT(FrameMaintainsOverflow(),
              "Don't call - overflow rects not maintained on these SVG frames");
 
-  const nsStyleDisplay* disp = StyleDisplayWithOptionalParam(aStyleDisplay);
+  const nsStyleDisplay* disp = StyleDisplay();
   bool hasTransform = IsTransformed();
 
   nsRect bounds(nsPoint(), aNewSize);

@@ -1314,7 +1314,7 @@ void nsColumnSetFrame::Reflow(nsPresContext* aPresContext,
 
   MOZ_ASSERT(!HasAbsolutelyPositionedChildren(),
              "ColumnSetWrapperFrame should be the abs.pos container!");
-  FinishAndStoreOverflow(&aDesiredSize, aReflowInput.mStyleDisplay);
+  FinishAndStoreOverflow(&aDesiredSize);
 
   COLUMN_SET_LOG("%s: End Reflow: this=%p", __func__, this);
 }

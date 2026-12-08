@@ -1325,7 +1325,7 @@ void nsHTMLFramesetBorderFrame::Reflow(nsPresContext* aPresContext,
   aDesiredSize.SetSize(aReflowInput.GetWritingMode(),
                        aReflowInput.AvailableSize());
   aDesiredSize.SetOverflowAreasToDesiredBounds();
-  FinishAndStoreOverflow(&aDesiredSize, aReflowInput.mStyleDisplay);
+  FinishAndStoreOverflow(&aDesiredSize);
 }
 
 class nsDisplayFramesetBorder final : public nsPaintedDisplayItem {
@@ -1506,7 +1506,7 @@ void nsHTMLFramesetBlankFrame::Reflow(nsPresContext* aPresContext,
   aDesiredSize.SetSize(aReflowInput.GetWritingMode(),
                        aReflowInput.AvailableSize());
   aDesiredSize.SetOverflowAreasToDesiredBounds();
-  FinishAndStoreOverflow(&aDesiredSize, aReflowInput.mStyleDisplay);
+  FinishAndStoreOverflow(&aDesiredSize);
 }
 
 class nsDisplayFramesetBlank final : public nsPaintedDisplayItem {

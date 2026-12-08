@@ -1659,7 +1659,7 @@ void nsImageFrame::Reflow(nsPresContext* aPresContext, ReflowOutput& aMetrics,
       MaybeDecodeForPredictedSize();
     }
   }
-  FinishAndStoreOverflow(&aMetrics, aReflowInput.mStyleDisplay);
+  FinishAndStoreOverflow(&aMetrics);
 
   // Reflow the child frames. Our children can't affect our size in any way.
   ReflowChildren(aPresContext, aReflowInput, aMetrics.Size(GetWritingMode()));

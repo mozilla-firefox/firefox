@@ -579,7 +579,7 @@ void nsMenuPopupFrame::Reflow(nsPresContext* aPresContext,
 
   aDesiredSize.SetBlockStartAscent(aDesiredSize.BSize(wm));
   aDesiredSize.SetOverflowAreasToDesiredBounds();
-  FinishAndStoreOverflow(&aDesiredSize, aReflowInput.mStyleDisplay);
+  FinishAndStoreOverflow(&aDesiredSize);
 }
 
 void nsMenuPopupFrame::EnsureActiveMenuListItemIsVisible() {
