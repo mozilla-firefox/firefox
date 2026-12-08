@@ -7668,10 +7668,7 @@ void nsBlockFrame::RemoveFloat(nsIFrame* aFloat) {
 }
 
 void nsBlockFrame::DoRemoveFloats(DestroyContext& aContext, nsIFrame* aFrame) {
-  // Note: nsFloatingFirstLetterFrame might lose its floating style after
-  // nsBlockFrame::UpdateFirstLetterStyle().
-  MOZ_ASSERT(aFrame->IsFloating() || static_cast<nsFloatingFirstLetterFrame*>(
-                                         do_QueryFrame(aFrame)),
+  MOZ_ASSERT(aFrame->IsFloating(),
              "DoRemoveFloats() can only remove float elements!");
 
   // The containing block is always the parent of aFrame.
