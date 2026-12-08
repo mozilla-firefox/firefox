@@ -47,6 +47,7 @@ class TestPackageAction(unittest.TestCase):
                 "--numeric-owner",
                 "--exclude=.mkdir.done",
                 "--mode=go-w",
+                "--sort=name",
                 "-f",
                 "-",
                 "firefox",

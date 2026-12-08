@@ -34,8 +34,8 @@ def is_gnu_tar(tar_bin):
 
 
 def _run_tar_pipeline(tar_bin, cwd, tar_args, output_path, compress_argv):
-    mode = ("--mode=go-w",) if is_gnu_tar(tar_bin) else ()
-    tar_argv = [tar_bin, "-c", *_TAR_FLAGS, *mode, "-f", "-", *tar_args]
+    gnu_flags = ("--mode=go-w", "--sort=name") if is_gnu_tar(tar_bin) else ()
+    tar_argv = [tar_bin, "-c", *_TAR_FLAGS, *gnu_flags, "-f", "-", *tar_args]
     if compress_argv is None:
         with open(output_path, "wb") as out:
             return subprocess.call(tar_argv, cwd=cwd, stdout=out)
