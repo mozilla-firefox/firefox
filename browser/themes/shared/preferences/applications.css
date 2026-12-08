@@ -2,6 +2,9 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
+/* This file should be removed from stylelint-rollouts.config.js and appended
+to chrome-pixel-spacing files in .stylelintrc.js after Bug 2088614 lands */
+
 #appList {
   min-height: 212px;
 }
@@ -12,8 +15,8 @@
 
 #appList > richlistitem > image {
   margin: 5px;
-  width: 32px;
-  height: 32px;
+  width: var(--icon-size-xlarge);
+  height: var(--icon-size-xlarge);
 }
 
 #appList > richlistitem > label {
