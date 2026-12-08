@@ -35,6 +35,7 @@ projects:
     - components:support-utils
     - components:tooling-fetch-tests
     - components:tooling-lint
+    - components:ui-icons
   components:browser-engine-system:
     description: Engine implementation based on the system WebView.
     path: components/browser/engine-system
@@ -2081,6 +2082,7 @@ projects:
     - components:support-test
     - components:support-utils
     - components:tooling-lint
+    - components:ui-icons
   components:lib-crash-sentry:
     description: A crash reporter for Sentry.io that that uses lib-crash.
     path: components/lib/crash-sentry
@@ -2786,6 +2788,7 @@ projects:
     - components:support-test
     - components:support-utils
     - components:tooling-lint
+    - components:ui-icons
   components:service-pocket:
     description: A library to communicate with the Pocket API
     path: components/service/pocket
