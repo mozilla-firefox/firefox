@@ -105,7 +105,7 @@ class MessagingMiddlewareTest {
 
         assertEquals(message, store.state.messaging.messages.first())
 
-        store.dispatch(MessageClicked(message.id))
+        store.dispatch(MessageClicked(message.id, "primary_button"))
         testScheduler.advanceUntilIdle()
 
         assertTrue(store.state.messaging.messages.isEmpty())
@@ -121,7 +121,7 @@ class MessagingMiddlewareTest {
                     listOf(MessagingMiddleware(controller, this)),
                 )
 
-            store.dispatch(MessageClicked("unknown-message-id"))
+            store.dispatch(MessageClicked("unknown-message-id", "primary_button"))
             store.dispatch(MessageDismissed("unknown-message-id"))
             testScheduler.advanceUntilIdle()
 
@@ -184,7 +184,7 @@ class MessagingMiddlewareTest {
                 listOf(MessagingMiddleware(controller, this)),
             )
 
-        store.dispatch(MessageClicked(message.id))
+        store.dispatch(MessageClicked(message.id, "primary_button"))
 
         assertTrue(store.state.messaging.messages.isEmpty())
         assertTrue(store.state.messaging.messageToShow.isEmpty())
@@ -375,7 +375,7 @@ class MessagingMiddlewareTest {
             val messageDisplayed = createMessage(createMetadata(displayCount = 5))
             val store = expiredShownMessageStore(message, messageDisplayed)
 
-            store.dispatch(MessageClicked(message.id))
+            store.dispatch(MessageClicked(message.id, "primary_button"))
             testScheduler.advanceUntilIdle()
 
             assertEquals(emptyMap<String, Message>(), store.state.messaging.messageToShow)

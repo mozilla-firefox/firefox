@@ -215,8 +215,8 @@ sealed class AppAction : Action {
          */
         data class MessageDisplayed(val id: String) : MessagingAction()
 
-        /** Indicates the message with the given [id] was clicked. */
-        data class MessageClicked(val id: String) : MessagingAction()
+        /** Indicates the action with the given [actionName] of the message with the given [id] was clicked. */
+        data class MessageClicked(val id: String, val actionName: String) : MessagingAction()
 
         /** Indicates the message with the given [id] was dismissed. */
         data class MessageDismissed(val id: String) : MessagingAction()

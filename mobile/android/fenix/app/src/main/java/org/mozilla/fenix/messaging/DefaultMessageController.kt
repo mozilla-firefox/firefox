@@ -22,11 +22,11 @@ class DefaultMessageController(
         appStore.dispatch(MessageDisplayed(id))
     }
 
-    override fun onMessagePressed(message: Message) {
-        val intent = messagingController.getIntentForMessage(message)
+    override fun onMessagePressed(message: Message, actionName: MessageController.ActionName) {
+        val intent = messagingController.getIntentForMessage(message, actionName.value)
         processIntent(intent)
 
-        appStore.dispatch(MessageClicked(message.id))
+        appStore.dispatch(MessageClicked(message.id, actionName.value))
     }
 
     override fun onMessageDismissed(id: String) {

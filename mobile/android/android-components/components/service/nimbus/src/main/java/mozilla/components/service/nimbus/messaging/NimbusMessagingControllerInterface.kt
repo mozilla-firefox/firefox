@@ -57,18 +57,21 @@ interface NimbusMessagingControllerInterface {
      * Create and return the relevant [Intent] for the given [Message].
      *
      * @param message the [Message] to create the [Intent] for.
+     * @param actionName the name of the action, recorded in the telemetry. The app determines the name.
      * @return an [Intent] using the processed [Message], or null if the action of the [Message] is unknown.
      */
-    fun getIntentForMessage(message: Message): Intent? = getIntentForMessageAction(message.id, message.messageAction)
+    fun getIntentForMessage(message: Message, actionName: String): Intent? =
+        getIntentForMessageAction(message.id, actionName, message.messageAction)
 
     /**
      * Create and return the relevant [Intent] for the given [MessageAction] of a message.
      *
      * @param messageId the [Message.id] of the message the [messageAction] belongs to.
+     * @param actionName the name of the [messageAction], recorded in the telemetry. The app determines the name.
      * @param messageAction the [MessageAction] to create the [Intent] for.
      * @return an [Intent] using the processed [MessageAction], or null if the action of the [messageAction] is unknown.
      */
-    fun getIntentForMessageAction(messageId: String, messageAction: MessageAction): Intent?
+    fun getIntentForMessageAction(messageId: String, actionName: String, messageAction: MessageAction): Intent?
 
     /**
      * Will attempt to get the [Message] for the given [id].

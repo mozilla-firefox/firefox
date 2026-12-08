@@ -47,13 +47,25 @@ class DefaultMessageControllerTest {
     @Test
     fun `WHEN calling onMessagePressed THEN process the action intent and update the app store`() {
         val message = mockMessage()
-        every { messagingController.getIntentForMessage(message) }.returns(Intent())
+        every { messagingController.getIntentForMessage(message, "primary_button") }.returns(Intent())
 
         defaultMessageController.onMessagePressed(message)
 
-        verify { messagingController.getIntentForMessage(message) }
+        verify { messagingController.getIntentForMessage(message, "primary_button") }
         assertEquals(1, processIntentCalls.size)
-        verify { appStore.dispatch(MessageClicked("id")) }
+        verify { appStore.dispatch(MessageClicked("id", "primary_button")) }
+    }
+
+    @Test
+    fun `WHEN calling onMessagePressed with an action name THEN pass the action name to the intent and the app store`() {
+        val message = mockMessage()
+        every { messagingController.getIntentForMessage(message, "secondary_button") }.returns(Intent())
+
+        defaultMessageController.onMessagePressed(message, MessageController.ActionName.SECONDARY_BUTTON)
+
+        verify { messagingController.getIntentForMessage(message, "secondary_button") }
+        assertEquals(1, processIntentCalls.size)
+        verify { appStore.dispatch(MessageClicked("id", "secondary_button")) }
     }
 
     @Test

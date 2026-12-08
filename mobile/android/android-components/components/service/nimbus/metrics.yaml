@@ -59,11 +59,18 @@ messaging:
       action_uuid:
         description: The uuid of the action
         type: string
+      action_name:
+        description: >
+          The name of the action of the message that was performed, as determined by the app, e.g.
+          `primary_button`.
+        type: string
     bugs:
       - https://github.com/mozilla-mobile/fenix/issues/24224
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2100814
     data_reviews:
       - https://github.com/mozilla-mobile/fenix/issues/24224
       - https://github.com/mozilla-mobile/firefox-android/pull/1101
+      - https://phabricator.services.mozilla.com/D349633
     notification_emails:
       - android-probes@mozilla.com
       - cgordon@mozilla.com

@@ -48,8 +48,8 @@ open class NimbusMessagingController(
         messagingStorage.updateMetadata(updatedMetadata)
     }
 
-    override fun getIntentForMessageAction(messageId: String, messageAction: MessageAction) =
-        processMessageActionToUri(messageId, messageAction)?.let { Intent(Intent.ACTION_VIEW, it) }
+    override fun getIntentForMessageAction(messageId: String, actionName: String, messageAction: MessageAction) =
+        processMessageActionToUri(messageId, actionName, messageAction)?.let { Intent(Intent.ACTION_VIEW, it) }
 
     override suspend fun getMessage(id: String): Message? {
         return messagingStorage.getMessage(id)
@@ -65,14 +65,14 @@ open class NimbusMessagingController(
      * If the action of the [messageAction] is unknown, this reports the message as malformed and returns null.
      */
     @VisibleForTesting(otherwise = VisibleForTesting.PRIVATE)
-    fun processMessageActionToUri(messageId: String, messageAction: MessageAction): Uri? {
+    fun processMessageActionToUri(messageId: String, actionName: String, messageAction: MessageAction): Uri? {
         val (uuid, action) =
             messagingStorage.generateUuidAndFormatAction(messageAction)
                 ?: run {
                     messagingStorage.reportMalformedMessage(messageId)
                     return null
                 }
-        sendClickedMessageTelemetry(messageId, uuid)
+        sendClickedMessageTelemetry(messageId, actionName, uuid)
 
         return convertActionIntoDeepLinkSchemeUri(action)
     }
@@ -89,9 +89,9 @@ open class NimbusMessagingController(
         GleanMessaging.messageExpired.record(GleanMessaging.MessageExpiredExtra(messageId))
     }
 
-    private fun sendClickedMessageTelemetry(messageId: String, uuid: String?) {
+    private fun sendClickedMessageTelemetry(messageId: String, actionName: String, uuid: String?) {
         GleanMessaging.messageClicked.record(
-            GleanMessaging.MessageClickedExtra(messageKey = messageId, actionUuid = uuid)
+            GleanMessaging.MessageClickedExtra(messageKey = messageId, actionName = actionName, actionUuid = uuid)
         )
     }
 

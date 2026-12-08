@@ -121,7 +121,7 @@ class NimbusMessagingControllerTest {
 
         val expectedUri = "$deepLinkScheme://mock-uri".toUri()
 
-        val actualUri = controller.processMessageActionToUri(message.id, message.messageAction)
+        val actualUri = controller.processMessageActionToUri(message.id, "action-name", message.messageAction)
 
         // Updated telemetry
         assertNotNull(GleanMessaging.messageClicked.testGetValue())
@@ -145,7 +145,7 @@ class NimbusMessagingControllerTest {
 
         val expectedUri = "$deepLinkScheme://mock-uri".toUri()
 
-        val actualUri = controller.processMessageActionToUri(message.id, message.messageAction)
+        val actualUri = controller.processMessageActionToUri(message.id, "action-name", message.messageAction)
 
         // Updated telemetry
         val clickedEvents = GleanMessaging.messageClicked.testGetValue()
@@ -166,7 +166,7 @@ class NimbusMessagingControllerTest {
         assertNull(GleanMessaging.messageClicked.testGetValue())
 
         val expectedUri = "$deepLinkScheme${message.action}".toUri()
-        val actualUri = controller.processMessageActionToUri(message.id, message.messageAction)
+        val actualUri = controller.processMessageActionToUri(message.id, "action-name", message.messageAction)
 
         // Updated telemetry
         assertNotNull(GleanMessaging.messageClicked.testGetValue())
@@ -186,7 +186,7 @@ class NimbusMessagingControllerTest {
         assertNull(GleanMessaging.messageClicked.testGetValue())
 
         val expectedUri = message.action.toUri()
-        val actualUri = controller.processMessageActionToUri(message.id, message.messageAction)
+        val actualUri = controller.processMessageActionToUri(message.id, "action-name", message.messageAction)
 
         // Updated telemetry
         assertNotNull(GleanMessaging.messageClicked.testGetValue())
@@ -214,13 +214,13 @@ class NimbusMessagingControllerTest {
         `when`(storage.generateUuidAndFormatAction(any())).thenReturn(Pair(null, message.action))
         assertNull(GleanMessaging.messageClicked.testGetValue())
 
-        val actualIntent = controller.getIntentForMessage(message)
+        val actualIntent = controller.getIntentForMessage(message, "action-name")
 
         // Updated telemetry
         assertNotNull(GleanMessaging.messageClicked.testGetValue())
         val event = GleanMessaging.messageClicked.testGetValue()!!
         assertEquals(1, event.size)
-        assertEquals(message.id, event.single().extra!!["message_key"])
+        assertEquals(mapOf("message_key" to message.id, "action_name" to "action-name"), event.single().extra)
 
         // The processed Intent data
         assertEquals(Intent.ACTION_VIEW, actualIntent!!.action)
@@ -233,7 +233,7 @@ class NimbusMessagingControllerTest {
         val message = createMessage("id-1")
         `when`(storage.generateUuidAndFormatAction(any())).thenReturn(null)
 
-        assertNull(controller.getIntentForMessage(message))
+        assertNull(controller.getIntentForMessage(message, "action-name"))
 
         assertNull(GleanMessaging.messageClicked.testGetValue())
         verify(storage).reportMalformedMessage("id-1")

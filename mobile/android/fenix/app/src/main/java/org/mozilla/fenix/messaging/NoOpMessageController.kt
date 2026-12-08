@@ -10,7 +10,7 @@ import mozilla.components.service.nimbus.messaging.Message
 object NoOpMessageController : MessageController {
     override fun onMessageDisplayed(id: String) = Unit
 
-    override fun onMessagePressed(message: Message) = Unit
+    override fun onMessagePressed(message: Message, actionName: MessageController.ActionName) = Unit
 
     override fun onMessageDismissed(id: String) = Unit
 }

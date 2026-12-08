@@ -45,9 +45,9 @@ class MicrosurveyMessageControllerTest {
     fun `WHEN calling onMessagePressed THEN update the app store with the MessageClicked action`() {
         val message: Message = mockk(relaxed = true) { every { id } returns ID }
 
-        controller.onMessagePressed(message)
+        controller.onMessagePressed(message, MessageController.ActionName.LEARN_MORE_LINK)
 
-        verify { appStore.dispatch(MessageClicked(ID)) }
+        verify { appStore.dispatch(MessageClicked(ID, "learn_more_link")) }
     }
 
     @Test
@@ -89,7 +89,7 @@ class MicrosurveyMessageControllerTest {
             listOf(mapOf("survey_id" to ID, "user_selection" to "satisfied")),
             Microsurvey.submitButtonTapped.testGetValue()?.map { it.extra },
         )
-        verify { appStore.dispatch(MessageClicked(ID)) }
+        verify { appStore.dispatch(MessageClicked(ID, "primary_button")) }
     }
 
     @Test

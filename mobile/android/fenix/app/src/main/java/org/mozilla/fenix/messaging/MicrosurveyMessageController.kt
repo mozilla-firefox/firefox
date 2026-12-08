@@ -31,8 +31,8 @@ class MicrosurveyMessageController(
         appStore.dispatch(MessageDisplayed(id))
     }
 
-    override fun onMessagePressed(message: Message) {
-        appStore.dispatch(MessageClicked(message.id))
+    override fun onMessagePressed(message: Message, actionName: MessageController.ActionName) {
+        appStore.dispatch(MessageClicked(message.id, actionName.value))
     }
 
     override fun onMessageDismissed(id: String) {
@@ -89,6 +89,6 @@ class MicrosurveyMessageController(
         Microsurvey.submitButtonTapped.record(
             Microsurvey.SubmitButtonTappedExtra(surveyId = id, userSelection = answer)
         )
-        appStore.dispatch(MessageClicked(id))
+        appStore.dispatch(MessageClicked(id, MessageController.ActionName.PRIMARY_BUTTON.value))
     }
 }
