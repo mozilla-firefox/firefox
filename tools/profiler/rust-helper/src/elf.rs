@@ -2,7 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this file,
  * You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-use compact_symbol_table::CompactSymbolTable;
+use crate::compact_symbol_table::CompactSymbolTable;
 use object::read::{NativeFile, Object};
 use object::{ObjectSection, ObjectSymbol, SectionKind, SymbolKind};
 use std::cmp;
