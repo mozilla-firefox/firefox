@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html class="reftest-wait">
+<body>
+<iframe id="outer" width="300" height="300"></iframe>
+<script>
+const outer = document.getElementById('outer');
+
+outer.onload = () => {
+  const odoc = outer.contentDocument;
+  const owin = outer.contentWindow;
+
+  odoc.body.innerHTML = `
+    <div id="hider" style="content-visibility: hidden;">
+      <video id="vid" width="200" height="150"></video>
+      <div id="target" style="width: 50px; height: 50px;"></div>
+    </div>
+  `;
+
+  const target = odoc.getElementById('target');
+  const vid = odoc.getElementById('vid');
+
+  odoc.documentElement.offsetHeight;
+
+  target.style.width = '60px';
+
+  let fired = false;
+  vid.addEventListener('resizecaption', () => {
+    if (fired) return;
+    fired = true;
+    outer.remove();
+    SpecialPowers.gc();
+    SpecialPowers.forceCC();
+    SpecialPowers.gc();
+  }, true);
+
+  const evt = new owin.MouseEvent('click', {clientX: 5, clientY: 5, bubbles: true});
+  target.addEventListener('click', function(e) {
+    try { e.offsetX; } catch(ex) {}
+    document.documentElement.removeAttribute("class");
+  });
+  target.dispatchEvent(evt);
+};
+
+outer.srcdoc = '<!DOCTYPE html><body></body>';
+</script>
+</body>
+</html>
