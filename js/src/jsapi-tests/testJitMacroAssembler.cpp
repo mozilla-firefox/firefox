@@ -877,6 +877,47 @@ END_TEST(testJitMacroAssembler_rshift64)
 
 #endif
 
+#if defined(JS_CODEGEN_X64)
+
+BEGIN_TEST(testJitMacroAssembler_branchPtrAbsoluteAddressImmWord) {
+  TempAllocator tempAlloc(&cx->tempLifoAlloc());
+  JitContext jcx(cx);
+  StackMacroAssembler masm(cx, tempAlloc);
+  AutoCreatedBy acb(masm, __func__);
+
+  PrepareJit(masm);
+
+  // Neither the address nor the immediate fits in 32 bits.
+  const uintptr_t value = 0x123456789abcdef0;
+  const uintptr_t lowDiffers = value ^ 1;
+  const uintptr_t highDiffers = value ^ (uintptr_t(1) << 32);
+  uintptr_t slot = value;
+  AbsoluteAddress address(&slot);
+  CHECK(!X86Encoding::IsAddressImmediate(address.addr));
+
+  Label fail, lowTaken, highTaken, done;
+  masm.branchPtr(Assembler::NotEqual, address, ImmWord(value), &fail);
+  masm.branchPtr(Assembler::Equal, address, ImmWord(lowDiffers), &fail);
+  masm.branchPtr(Assembler::Equal, address, ImmWord(highDiffers), &fail);
+  masm.branchPtr(Assembler::NotEqual, address, ImmWord(lowDiffers), &lowTaken);
+  masm.jump(&fail);
+  masm.bind(&lowTaken);
+  masm.branchPtr(Assembler::NotEqual, address, ImmWord(highDiffers),
+                 &highTaken);
+  masm.jump(&fail);
+  masm.bind(&highTaken);
+  masm.branchPtr(Assembler::Equal, address, ImmWord(value), &done);
+  masm.bind(&fail);
+  masm.printf("Failed\n");
+  masm.breakpoint();
+  masm.bind(&done);
+
+  return ExecuteJit(cx, masm);
+}
+END_TEST(testJitMacroAssembler_branchPtrAbsoluteAddressImmWord)
+
+#endif
+
 #if defined(JS_CODEGEN_ARM64)
 
 BEGIN_TEST(testJitMacroAssembler_moveImmediate) {
