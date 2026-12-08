@@ -318,7 +318,7 @@ bool AntiTrackingUtils::CheckStoragePermission(nsIPrincipal* aPrincipal,
 
       uint32_t expirationType = 0;
       if (NS_SUCCEEDED(permission->GetExpireType(&expirationType)) &&
-          expirationType != nsIPermissionManager ::EXPIRE_SESSION) {
+          expirationType != nsIPermissionManager::EXPIRE_SESSION) {
         LOG(("Non-matching permission expiration type: %d", expirationType));
         continue;
       }
@@ -1297,8 +1297,6 @@ bool AntiTrackingUtils::IsThirdPartyContext(BrowsingContext* aBrowsingContext) {
 nsCString AntiTrackingUtils::GrantedReasonToString(
     ContentBlockingNotifier::StorageAccessPermissionGrantedReason aReason) {
   switch (aReason) {
-    case ContentBlockingNotifier::eOpener:
-      return "opener"_ns;
     case ContentBlockingNotifier::eOpenerAfterUserInteraction:
       return "user interaction"_ns;
     default:

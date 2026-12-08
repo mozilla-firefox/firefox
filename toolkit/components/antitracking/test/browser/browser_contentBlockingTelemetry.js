@@ -7,9 +7,9 @@
 const LABEL_STORAGE_GRANTED = 0;
 const LABEL_STORAGE_ACCESS_API = 1;
 const LABEL_OPENER_AFTER_UI = 2;
-const LABEL_OPENER = 3;
+const LABEL_OPENER = 3; // Retired label, kept for the index.
 const LABEL_REDIRECT = 4;
-const LABEL_REDIRECT_TRACKER = 5;
+const LABEL_REDIRECT_TRACKER = 5; // Retired label, kept for the index.
 const LABEL_NAVIGATION = 6;
 const LABEL_CT_OFFSET = 7;
 
@@ -356,7 +356,6 @@ add_task(async function testTelemetryForNavigationHeuristic() {
         "privacy.restrict3rdpartystorage.heuristic.opened_window_after_interaction",
         false,
       ],
-      ["privacy.restrict3rdpartystorage.heuristic.window_open", false],
       ["privacy.restrict3rdpartystorage.heuristic.navigation", true],
     ],
   });

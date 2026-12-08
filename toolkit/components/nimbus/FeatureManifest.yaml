@@ -5867,14 +5867,6 @@ storageAccessHeuristics:
   owner: bvandersloot@mozilla.com
   hasExposure: false
   variables:
-    popup_past_interaction:
-      type: boolean
-      setPref:
-        branch: default
-        pref: privacy.restrict3rdpartystorage.heuristic.window_open
-      description: >-
-        Do we grant cookie access to a third party when it is opened in a popup if it has
-        been interacted with in the recent past?
     popup_interaction:
       type: boolean
       setPref:

@@ -3,7 +3,6 @@ prefs = [
   "dom.security.credentialmanagement.identity.enabled=true",
   "dom.security.credentialmanagement.identity.select_first_in_ui_lists=true",
   "dom.security.credentialmanagement.identity.reject_delay.enabled=false",
-  "privacy.restrict3rdpartystorage.heuristic.window_open=false",
   "network.cookie.cookieBehavior.optInPartitioning=false", # disables blocking third-party cookies
 ]
 scheme = "https"

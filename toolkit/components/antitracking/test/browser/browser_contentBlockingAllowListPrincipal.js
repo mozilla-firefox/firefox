@@ -108,7 +108,6 @@ add_task(async () => {
   await SpecialPowers.pushPrefEnv({
     set: [
       ["privacy.restrict3rdpartystorage.heuristic.recently_visited", false],
-      ["privacy.restrict3rdpartystorage.heuristic.window_open", false],
     ],
   });
 });

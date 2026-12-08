@@ -208,8 +208,8 @@ contentblocking:
       storage access granted, 'StorageAccessAPI' = the storage access was
       granted by the storage access API, 'OpenerAfterUserInteraction' = the
       storage access was granted due to the heuristic
-      'OpenerAfterUserInteraction', 'Opener' = the storage access was granted
-      due to the heuristic 'Opener', 'Redirect' = the storage access was granted
+      'OpenerAfterUserInteraction', 'Opener' = retired with the window.open
+      heuristic, no longer recorded, 'Redirect' = the storage access was granted
       due to the heuristic 'Redirect', 'RedirectTracker' = retired with the
       tracker redirect heuristic, no longer recorded.) Note, StorageGranted
       is used as a baseline measurement, which should be the sum of all other

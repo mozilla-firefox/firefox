@@ -219,9 +219,6 @@ class StorageAccessAPIHelper final {
 
   static void UpdateAllowAccessOnParentProcess(
       dom::BrowsingContext* aParentContext, const nsACString& aTrackingOrigin);
-
-  static RefPtr<StorageAccessPermissionGrantPromise> PerformTrackerCheck(
-      const nsACString& aTrackingOrigin);
 };
 
 class StorageAccessGrantTelemetryClassification

@@ -187,7 +187,6 @@ async function runTestRedirectHeuristic(disableHeuristics) {
         "privacy.restrict3rdpartystorage.heuristic.opened_window_after_interaction",
         false,
       ],
-      ["privacy.restrict3rdpartystorage.heuristic.window_open", false],
       ["privacy.restrict3rdpartystorage.heuristic.recently_visited", false],
       ["privacy.restrict3rdpartystorage.heuristic.navigation", true],
       ["privacy.antitracking.enableWebcompat", !disableHeuristics],

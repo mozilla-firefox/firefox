@@ -19159,12 +19159,6 @@
   value: true
   mirror: always
 
-# Enable the heuristic to allow storage access for windows opened using window.open()
-- name: privacy.restrict3rdpartystorage.heuristic.window_open
-  type: bool
-  value: false
-  mirror: always
-
 # Enable the heuristic to allow storage access for extended navigations with interaction
 - name: privacy.restrict3rdpartystorage.heuristic.navigation
   type: bool
