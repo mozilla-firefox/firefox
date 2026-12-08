@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>PageUp/PageDown in a single-line text input scroll the nearest scrollable ancestor</title>
+<script src="/tests/SimpleTest/SimpleTest.js"></script>
+<script src="/tests/SimpleTest/EventUtils.js"></script>
+<script src="/tests/SimpleTest/paint_listener.js"></script>
+<script src="/tests/gfx/layers/apz/test/mochitest/apz_test_utils.js"></script>
+<link rel="stylesheet" href="/tests/SimpleTest/test.css"/>
+<style>
+  #page { height: 300px; overflow: auto; }
+  #scroller { height: 100px; overflow: auto; }
+  .tall { height: 5000px; }
+</style>
+</head>
+<body>
+<!-- The harness's test iframe is scrolling="no" when running more than one
+     test, so the document itself can't be scrolled by keyboard. -->
+<div id="page">
+<input id="text">
+<input id="search" type="search">
+<textarea id="textarea"></textarea>
+<div id="editable" contenteditable>editable</div>
+<div id="scroller"><input id="inner"><div class="tall"></div></div>
+<div class="tall"></div>
+</div>
+<script>
+"use strict";
+
+SimpleTest.waitForExplicitFinish();
+
+const page = document.getElementById("page");
+const scroller = document.getElementById("scroller");
+
+// Keyboard page scrolls are asynchronous even without smooth scrolling.
+async function pressKey(aId, aKey, aModifiers = {}) {
+  document.getElementById(aId).focus();
+  synthesizeKey(aKey, aModifiers);
+  await promiseApzFlushedRepaints();
+}
+
+async function resetScroll() {
+  scroller.scrollTop = 0;
+  page.scrollTop = 0;
+  await promiseApzFlushedRepaints();
+}
+
+SimpleTest.waitForFocus(async () => {
+  let editableScrolled;
+  for (const enabled of [true, false]) {
+    await SpecialPowers.pushPrefEnv({
+      set: [
+        ["general.smoothScroll", false],
+        ["ui.key.textcontrol.single_line_page_keys_scroll_ancestor", enabled],
+      ],
+    });
+    const desc = `(pref ${enabled ? "enabled" : "disabled"})`;
+
+    for (const id of ["text", "search"]) {
+      await resetScroll();
+      await pressKey(id, "KEY_PageDown");
+      const scrolled = page.scrollTop;
+      is(document.activeElement.id, id, `Focus should stay in the input ${desc}`);
+      if (!enabled) {
+        is(scrolled, 0, `PageDown in <input id="${id}"> should not scroll its ancestor ${desc}`);
+        continue;
+      }
+      ok(scrolled > 0, `PageDown in <input id="${id}"> should scroll its ancestor ${desc}`);
+      await pressKey(id, "KEY_PageUp");
+      ok(page.scrollTop < scrolled,
+         `PageUp in <input id="${id}"> should scroll its ancestor back ${desc}`);
+    }
+
+    await resetScroll();
+    await pressKey("inner", "KEY_PageDown");
+    is(scroller.scrollTop > 0, enabled,
+       `PageDown in an input should scroll its nearest scrollable ancestor only if enabled ${desc}`);
+    is(page.scrollTop, 0,
+       `PageDown in an input should not scroll past its nearest scrollable ancestor ${desc}`);
+
+    await resetScroll();
+    await pressKey("text", "KEY_PageDown", { shiftKey: true });
+    is(page.scrollTop, 0, `Shift+PageDown in an input should not scroll its ancestor ${desc}`);
+
+    await resetScroll();
+    await pressKey("textarea", "KEY_PageDown");
+    is(page.scrollTop, 0, `PageDown in a textarea should not scroll its ancestor ${desc}`);
+
+    // contenteditable is handled by HTMLEditor, which pages its scrollable
+    // ancestor itself; the pref must not change that.
+    await resetScroll();
+    await pressKey("editable", "KEY_PageDown");
+    if (enabled) {
+      editableScrolled = page.scrollTop;
+      ok(editableScrolled > 0, "PageDown in a contenteditable should scroll its ancestor");
+    } else {
+      is(page.scrollTop, editableScrolled,
+         "PageDown in a contenteditable should not be affected by the pref");
+    }
+
+    await SpecialPowers.popPrefEnv();
+  }
+
+  SimpleTest.finish();
+});
+</script>
+</body>
+</html>

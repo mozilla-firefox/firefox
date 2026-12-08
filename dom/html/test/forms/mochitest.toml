@@ -129,6 +129,9 @@ run-if = [
 
 ["test_input_number_validation.html"]
 
+["test_input_page_keys_scroll_ancestor.html"]
+support-files = ["!/gfx/layers/apz/test/mochitest/apz_test_utils.js"]
+
 ["test_input_password_click_show_password_button.html"]
 
 ["test_input_password_show_password_button.html"]

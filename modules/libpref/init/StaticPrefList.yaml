@@ -20803,6 +20803,14 @@
   value: true
   mirror: always
 
+# Whether PageUp/PageDown without Shift in a single-line text control scroll
+# the nearest scrollable ancestor (usually the document) instead of being
+# confined to the text control, which can never scroll a page.
+- name: ui.key.textcontrol.single_line_page_keys_scroll_ancestor
+  type: bool
+  value: true
+  mirror: always
+
 #ifdef MOZ_WIDGET_GTK
 # Only GtkTextView (native multiline text viewer/editor) supports "select-all"
 # signal so that we cannot know "select-all" key bindings only with GtkEntry.

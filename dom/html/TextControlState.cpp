@@ -32,6 +32,7 @@
 #include "mozilla/dom/ScriptSettings.h"
 #include "mozilla/dom/Selection.h"
 #include "mozilla/dom/Text.h"
+#include "mozilla/layers/KeyboardScrollAction.h"
 #include "nsAttrValue.h"
 #include "nsAttrValueInlines.h"
 #include "nsBaseCommandController.h"
@@ -298,21 +299,25 @@ class TextInputSelectionController final : public nsSupportsWeakReference,
   using nsISelectionController::ScrollSelectionIntoView;
 
   ScrollContainerFrame* GetScrollFrame() const {
+    Element* textControl = GetTextControl();
+    return textControl ? do_QueryFrame(textControl->GetPrimaryFrame())
+                       : nullptr;
+  }
+
+ private:
+  Element* GetTextControl() const {
     if (!mFrameSelection) {
       return nullptr;
     }
     auto* limiter = mFrameSelection->GetIndependentSelectionRootElement();
-    if (!limiter) {
-      return nullptr;
-    }
-    auto* textControl = limiter->GetContainingShadowHost();
-    if (!textControl) {
-      return nullptr;
-    }
-    return do_QueryFrame(textControl->GetPrimaryFrame());
+    return limiter ? limiter->GetContainingShadowHost() : nullptr;
   }
 
- private:
+  // A single-line text control can never scroll by a page, so let PageUp and
+  // PageDown scroll its nearest scrollable ancestor instead, as other browsers
+  // do.  Returns false if the text control should handle the page key itself.
+  bool MaybeScrollAncestorByPage(bool aForward);
+
   RefPtr<nsFrameSelection> mFrameSelection;
   nsWeakPtr mPresShellWeak;
 };
@@ -597,8 +602,32 @@ TextInputSelectionController::ParagraphMove(bool aForward, bool aExtend) {
   return frameSelection->ParagraphMove(aForward, aExtend);
 }
 
+bool TextInputSelectionController::MaybeScrollAncestorByPage(bool aForward) {
+  if (!StaticPrefs::
+          ui_key_textcontrol_single_line_page_keys_scroll_ancestor()) {
+    return false;
+  }
+  Element* textControl = GetTextControl();
+  if (!textControl || !textControl->IsHTMLElement(nsGkAtoms::input)) {
+    return false;
+  }
+  nsIFrame* frame = textControl->GetPrimaryFrame();
+  RefPtr<PresShell> presShell = do_QueryReferent(mPresShellWeak);
+  if (!frame || !presShell) {
+    return false;
+  }
+  presShell->ScrollByKeyboard(
+      layers::KeyboardScrollAction(layers::KeyboardScrollAction::eScrollPage,
+                                   aForward),
+      frame);
+  return true;
+}
+
 NS_IMETHODIMP
 TextInputSelectionController::PageMove(bool aForward, bool aExtend) {
+  if (!aExtend && MaybeScrollAncestorByPage(aForward)) {
+    return NS_OK;
+  }
   // expected behavior for PageMove is to scroll AND move the caret
   // and to remain relative position of the caret in view. see Bug 4302.
   if (auto* frame = GetScrollFrame()) {
@@ -674,6 +703,9 @@ TextInputSelectionController::CompleteMove(bool aForward, bool aExtend) {
 
 NS_IMETHODIMP
 TextInputSelectionController::ScrollPage(bool aForward) {
+  if (MaybeScrollAncestorByPage(aForward)) {
+    return NS_OK;
+  }
   if (auto* sf = GetScrollFrame()) {
     sf->ScrollBy(nsIntPoint(0, aForward ? 1 : -1), ScrollUnit::PAGES,
                  ScrollMode::Smooth);
