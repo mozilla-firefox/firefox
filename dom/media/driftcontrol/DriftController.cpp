@@ -199,7 +199,7 @@ void DriftController::UpdateClock(media::TimeUnit aSourceDuration,
     mDurationNearDesired = media::TimeUnit::Zero();
   } else {
     // The error is within the "near" threshold boundaries.
-    mDurationNearDesired += mTargetClock;
+    mDurationNearDesired += targetDuration;
   };
 
   if (mTargetClock >= mAdjustmentInterval) {

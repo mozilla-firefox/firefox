@@ -43,6 +43,37 @@ void AdvanceByOutputDuration(TimeUnit* aCurrentBuffered,
                            aNextBufferedInputFrames, bufferSize);
 }
 
+TEST(TestDriftController, NearDesiredTracksElapsedTime)
+{
+  constexpr uint32_t rate = 48000;
+  constexpr uint32_t buffered = 480;
+  for (uint32_t steps : {50U, 100U, 375U}) {
+    SCOPED_TRACE(steps);
+    const TimeUnit step(1, steps);
+    DriftController c(rate, rate, TimeUnit(buffered, rate));
+    for (uint32_t i = 0; i < steps; ++i) {
+      c.UpdateClock(step, step, buffered, 0);
+    }
+    EXPECT_EQ(c.DurationNearDesired(), TimeUnit(1, 1));
+    c.UpdateClock(step, step, 0, 0);
+    EXPECT_EQ(c.DurationNearDesired(), TimeUnit::Zero());
+    c.UpdateClock(step, step, buffered, 0);
+    EXPECT_EQ(c.DurationNearDesired(), step);
+  }
+}
+
+TEST(TestDriftController, NearDesiredWithBatchedInput)
+{
+  constexpr uint32_t rate = 48000;
+  constexpr uint32_t buffered = 480;
+  const TimeUnit step(128, rate);
+  DriftController c(rate, rate, TimeUnit(buffered, rate));
+  for (uint32_t i = 0; i < 400; ++i) {
+    c.UpdateClock(i % 4 == 3 ? step * 4 : TimeUnit::Zero(), step, buffered, 0);
+  }
+  EXPECT_EQ(c.DurationNearDesired(), step * 400);
+}
+
 TEST(TestDriftController, Basic)
 {
   constexpr uint32_t buffered = 5 * 480;
