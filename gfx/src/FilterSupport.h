@@ -169,10 +169,6 @@ struct MorphologyAttributes {
   bool operator==(const MorphologyAttributes& aOther) const {
     return mOperator == aOther.mOperator && mRadii == aOther.mRadii;
   }
-
-  bool IsIdentity() const {
-    return int32_t(mRadii.width) <= 0 && int32_t(mRadii.height) <= 0;
-  }
 };
 
 struct FloodAttributes {
@@ -191,9 +187,6 @@ struct OpacityAttributes {
   float mOpacity;
 
   bool operator==(const OpacityAttributes& aOther) const = default;
-
-  bool IsIdentity() const { return mOpacity == 1.0f; }
-  bool IsTransparent() const { return mOpacity == 0.0f; }
 };
 
 struct OffsetAttributes {
@@ -257,10 +250,6 @@ struct DropShadowAttributes {
   bool operator==(const DropShadowAttributes& aOther) const {
     return mStdDeviation == aOther.mStdDeviation && mOffset == aOther.mOffset &&
            mColor == aOther.mColor;
-  }
-
-  bool IsIdentity() const {
-    return mStdDeviation == Size() && mOffset == Point() && mColor.a == 0;
   }
 };
 
