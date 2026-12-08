@@ -73,12 +73,6 @@ elif CONFIG['TARGET_CPU'] == 'arm':
     for f in SOURCES:
         if f.endswith('.c') and 'neon' in f:
             SOURCES[f].flags += CONFIG['VPX_ASFLAGS']
-
-    if CONFIG['OS_TARGET'] == 'Android':
-        # For cpu-features.h
-        LOCAL_INCLUDES += [
-            '%%%s/sources/android/cpufeatures' % CONFIG['ANDROID_NDK'],
-        ]
 elif CONFIG['TARGET_CPU'] == 'aarch64':
     if CONFIG['OS_TARGET'] == 'WINNT':
         EXPORTS.vpx += files['WIN_AARCH64_EXPORTS']
@@ -120,10 +114,6 @@ if CONFIG['OS_TARGET'] == 'Android':
     # Older versions of the Android NDK don't pre-define anything to indicate
     # the OS they're on, so do it for them.
     DEFINES['__linux__'] = True
-
-    SOURCES += [
-        '%%%s/sources/android/cpufeatures/cpu-features.c' % CONFIG['ANDROID_NDK'],
-    ]
 
 for f in SOURCES:
     if f.endswith('.c'):

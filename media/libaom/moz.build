@@ -51,12 +51,6 @@ elif CONFIG['TARGET_CPU'] == 'arm':
     EXPORTS.aom += [ 'config/linux/arm/config/aom_config.h' ]
 
     SOURCES += files['ARM_SOURCES']
-
-    if CONFIG['OS_TARGET'] == 'Android':
-        # For cpu-features.h
-        LOCAL_INCLUDES += [
-            '%%%s/sources/android/cpufeatures' % CONFIG['ANDROID_NDK'],
-        ]
 elif CONFIG['TARGET_CPU'] == 'aarch64' and CONFIG['OS_TARGET'] == 'Darwin':
     EXPORTS.aom += files['ARM64_EXPORTS']
     ASFLAGS += [
