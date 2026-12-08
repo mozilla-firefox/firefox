@@ -3758,6 +3758,10 @@ class nsIFrame : public nsQueryFrame {
 #  pragma clang diagnostic pop
 #endif
 
+  bool IsFloatingFirstLetterFrame() const {
+    return GetClassID() == ClassID::nsFloatingFirstLetterFrame_id;
+  }
+
   bool IsReplaced() const;
   bool IsAtomicInline() const;
 

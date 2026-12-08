@@ -1588,10 +1588,9 @@ static void BuildTextRuns(DrawTarget* aDrawTarget, nsTextFrame* aForFrame,
     }
     aLineContainer = FindLineContainer(lineContainerChild);
   } else {
-    NS_ASSERTION(
-        (aLineContainer == FindLineContainer(aForFrame) ||
-         (aLineContainer->IsLetterFrame() && aLineContainer->IsFloating())),
-        "Wrong line container hint");
+    NS_ASSERTION(aLineContainer == FindLineContainer(aForFrame) ||
+                     aLineContainer->IsFloatingFirstLetterFrame(),
+                 "Wrong line container hint");
   }
 
   if (aForFrame->HasAnyStateBits(TEXT_IS_IN_TOKEN_MATHML)) {
@@ -11020,7 +11019,7 @@ void nsTextFrame::SetFirstLetterLength(int32_t aLength) {
 
 bool nsTextFrame::IsFloatingFirstLetterChild() const {
   nsIFrame* frame = GetParent();
-  return frame && frame->IsFloating() && frame->IsLetterFrame();
+  return frame && frame->IsFloatingFirstLetterFrame();
 }
 
 bool nsTextFrame::IsInitialLetterChild() const {
