@@ -951,6 +951,24 @@ void ShadowRoot::SetHTMLUnsafe(const TrustedHTMLOrString& aHTML,
                                 aError);
 }
 
+/* https://html.spec.whatwg.org/#dom-shadowroot-appendhtmlunsafe */
+void ShadowRoot::AppendHTMLUnsafe(const TrustedHTMLOrString& aHTML,
+                                  const SetHTMLUnsafeOptions& aOptions,
+                                  nsIPrincipal* aSubjectPrincipal,
+                                  ErrorResult& aError) {
+  RefPtr<Element> host = GetHost();
+  nsContentUtils::SetHTMLUnsafe(this, host, aHTML, aOptions,
+                                true /*aIsShadowRoot*/, aSubjectPrincipal,
+                                aError, nsContentUtils::HTMLInsertMode::Append);
+}
+
+/* https://html.spec.whatwg.org/#dom-shadowroot-streamappendhtmlunsafe */
+already_AddRefed<WritableStream> ShadowRoot::StreamAppendHTMLUnsafe(
+    const SetHTMLUnsafeOptions& aOptions, ErrorResult& aError) {
+  RefPtr<Element> host = GetHost();
+  return nsContentUtils::StreamAppendHTMLUnsafe(this, host, aOptions, aError);
+}
+
 void ShadowRoot::GetInnerHTML(
     OwningTrustedHTMLOrNullIsEmptyString& aInnerHTML) {
   DocumentFragment::GetInnerHTML(aInnerHTML.SetAsNullIsEmptyString());
