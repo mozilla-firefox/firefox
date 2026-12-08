@@ -226,18 +226,22 @@ add_task(async function test_empty_state() {
     );
 
     setSignedIn(false);
-    let prompt = await TestUtils.waitForCondition(
-      () => panel.shadowRoot.querySelector("#sign-in-prompt"),
-      "Sign-in prompt shown"
+    let message = await TestUtils.waitForCondition(
+      () => panel.shadowRoot.querySelector("#sign-in-message"),
+      "Sign-in message shown"
+    );
+    ok(
+      !panel.shadowRoot.querySelector("#sign-in-prompt"),
+      "No full sign-in prompt with widgets"
     );
     ok(
       panel.emptyState.checkVisibility(),
       "Empty state shown while signed out"
     );
     ok(
-      prompt.compareDocumentPosition(panel.emptyState) &
-        panel.documentGlobal.Node.DOCUMENT_POSITION_FOLLOWING,
-      "Empty state follows the sign-in prompt"
+      message.compareDocumentPosition(panel.emptyState) &
+        panel.documentGlobal.Node.DOCUMENT_POSITION_PRECEDING,
+      "Empty state comes before the sign-in message"
     );
   } finally {
     await uninstallGeneratedWidgets();
@@ -605,7 +609,7 @@ add_task(async function test_card_hidden_elsewhere_keeps_picker_focus() {
   }
 });
 
-add_task(async function test_delete_signed_out_focuses_picker() {
+add_task(async function test_delete_signed_out_focuses_sign_in() {
   await uninstallGeneratedWidgets();
   try {
     setSignedIn(false);
@@ -616,8 +620,6 @@ add_task(async function test_delete_signed_out_focuses_picker() {
       () => [a, b].every(id => cardFor(panel, id)?.frame),
       "Two cards drawn while signed out"
     );
-    await panel.picker.updateComplete;
-    let all = panel.picker.querySelector('[value="all"]');
     let menu = await openCardMenu(cardFor(panel, a));
     let opened = BrowserTestUtils.promiseAlertDialogOpen(
       null,
@@ -641,12 +643,14 @@ add_task(async function test_delete_signed_out_focuses_picker() {
       () => !cardFor(panel, a),
       "Deleted card removed"
     );
-    await TestUtils.waitForCondition(
-      () => panel.shadowRoot.activeElement == all,
-      "Focus moves to the All picker item while signed out"
+    let button = await TestUtils.waitForCondition(
+      () => panel.shadowRoot.querySelector("#sign-in-message #sign-in-button"),
+      "Sign-in message button shown"
     );
-    is(panel.shadowRoot.activeElement, all, "All picker item focused");
-    ok(all.checked, "All remains checked");
+    await TestUtils.waitForCondition(
+      () => panel.shadowRoot.activeElement == button,
+      "Focus moves to the sign-in button while signed out"
+    );
     ok(cardFor(panel, b).checkVisibility(), "The other card remains visible");
     ok(!panel.authentication.authenticated, "Still signed out");
   } finally {

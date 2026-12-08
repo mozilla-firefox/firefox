@@ -93,6 +93,43 @@ widget-composer {
   padding: var(--space-large);
 }
 
+#sign-in-message {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-xxlarge);
+  margin-block-start: auto;
+  padding: var(--space-large);
+}
+
+#sign-in-message-text {
+  display: grid;
+  grid-template-columns: var(--icon-size) 1fr;
+  align-self: stretch;
+  column-gap: var(--space-xsmall);
+  margin: 0;
+  padding-inline-start: var(--space-small);
+  color: var(--text-color-error);
+
+  &::before {
+    content: "";
+    /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
+    block-size: 1lh;
+    background-image: url("chrome://global/skin/icons/error.svg");
+    background-position: center;
+    background-size: var(--icon-size);
+    background-repeat: no-repeat;
+    -moz-context-properties: fill;
+    fill: currentColor;
+  }
+}
+
+#sign-in-button {
+  #sign-in-message & {
+    --button-border-radius: var(--border-radius-circle);
+  }
+}
+
 #sign-in-prompt {
   --sign-in-background-color: light-dark(var(--color-violet-desaturated-10, var(--panel-background-color)), var(--panel-background-color));
 

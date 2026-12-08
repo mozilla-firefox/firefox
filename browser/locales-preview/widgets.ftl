@@ -273,3 +273,9 @@ widget-studio-sign-in-calendar-title =
     }
 # Decoration only: the period the habit tracker preview shows.
 widget-studio-sign-in-calendar-period = This month
+
+##
+
+# Shown at the bottom of the Custom Widgets sidebar, instead of the sign-in
+# prompt, to people who are signed out but still have widgets they made earlier.
+widget-studio-signed-out-message = Sign in again to create or edit widgets.
