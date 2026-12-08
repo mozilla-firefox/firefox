@@ -802,7 +802,7 @@
   <!-- Preference title for using the screen lock to hide tabs in private browsing -->
   <string name="preferences_pbm_lock_screen_title">Использовать блокировку экрана, чтобы скрывать вкладки в приватном просмотре</string>
   <!-- Informs the user how to access the tabs when "Use screen lock to hide tabs in private browsing" is enabled -->
-  <string name="preferences_pbm_lock_screen_summary_3">Просматривайте вкладки с помощью отпечатка пальца, PIN-кода или распознавания лица. Включение этой функции также предотвращает захват экрана и передачу.</string>
+  <string name="preferences_pbm_lock_screen_summary_3">Просматривайте вкладки с помощью отпечатка пальца, ПИН-кода или распознавания лица. Включение этой функции также предотвращает захват экрана и передачу.</string>
   <!-- Description of the preference to enable "HTTPS-Only" mode. -->
   <string name="preferences_https_only_summary">Автоматически пытаться подключиться к сайтам через протокол шифрования HTTPS для повышения безопасности.</string>
   <!-- Summary of https only preference if https only is set to off -->

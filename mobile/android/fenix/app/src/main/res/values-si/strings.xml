@@ -524,7 +524,7 @@
   <!-- Wallpaper onboarding dialog body text. -->
   <string name="wallpapers_onboarding_dialog_body_text">ඔබට කතා කරන බිතුපතක් තෝරන්න.</string>
   <!-- Wallpaper onboarding dialog learn more button text. The button navigates to the wallpaper settings screen. -->
-  <string name="wallpapers_onboarding_dialog_explore_more_button_text">තවත් බිතුපත් ගවේශනය</string>
+  <string name="wallpapers_onboarding_dialog_explore_more_button_text">තවත් බිතුපත් ගවේෂණය</string>
   <!--
     Add-ons general availability nimbus message
 
@@ -534,7 +534,7 @@
   <!-- Body of the Nimbus message for add-ons general availability. 'Firefox' intentionally hardcoded here -->
   <string name="addon_ga_message_body" tools:ignore="BrandUsage,UnusedResources">ෆයර්ෆොක්ස් අභිරුචිකරණයට උපකාරී වන නව දිගු 100 කට වඩා බලන්න.</string>
   <!-- Button text of the Nimbus message for extensions general availability. -->
-  <string name="addon_ga_message_button_2" tools:ignore="UnusedResources">දිගු ගවේශනය</string>
+  <string name="addon_ga_message_button_2" tools:ignore="UnusedResources">දිගු ගවේෂණය</string>
   <!--
     Extension process crash dialog to user
 
