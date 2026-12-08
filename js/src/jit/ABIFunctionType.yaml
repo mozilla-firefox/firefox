@@ -192,6 +192,9 @@
   ret: General
   args: [General, General, Int32, Int32]
 
+- ret: General
+  args: [General, General, General, Int32]
+
 # int32_t f(...) variants
 - ret: Int32
   args: [General]

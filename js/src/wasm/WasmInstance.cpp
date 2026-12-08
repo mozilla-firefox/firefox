@@ -1865,7 +1865,8 @@ static bool ArrayCopyFromElem(JSContext* cx, Handle<WasmArrayObject*> arrayObj,
 #ifdef ENABLE_WASM_JSPI
 
 /* static */ void* Instance::contNew(Instance* instance, void* funcRef,
-                                     void* baseFrameStub) {
+                                     void* baseFrameStub,
+                                     uint32_t paramsAreaBytes) {
   MOZ_ASSERT(SASigContNew.failureMode == FailureMode::FailOnNullPtr);
   JSContext* cx = instance->cx();
   Rooted<JSFunction*> target(cx, static_cast<JSFunction*>(funcRef));
@@ -1876,8 +1877,8 @@ static bool ArrayCopyFromElem(JSContext* cx, Handle<WasmArrayObject*> arrayObj,
   MOZ_ASSERT(target->isWasm());
 
   const Code& creatorCode = instance->code();
-  ContObject* cont =
-      ContObject::create(cx, target, baseFrameStub, &creatorCode);
+  ContObject* cont = ContObject::create(cx, target, paramsAreaBytes,
+                                        baseFrameStub, &creatorCode);
   return AnyRef::fromJSObjectOrNull(cont).forCompiledCode();
 }
 
