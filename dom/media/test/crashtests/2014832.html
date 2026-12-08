@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html class="reftest-wait">
+<head><title>Bug 2014832 - WebAudio decodeAudioData channel mismatch heap overflow</title></head>
+<body>
+<script>
+const FLAC_B64_1ch = "ZkxhQ4AAACIAwADAAAAAAAAACsRA8AAABIAAAAAAAAAAAAAAAAAAAAAA//gZGADtAAAAAAAAm7r/+BkYAeoAAAAAAAAMz//4GRgC4wAAAAAAADVV//gZGAPkAAAAAAAAoiD/+BkYBPEAAAAAAABGYf/4GQgFoQAAAG0v";
+
+function base64ToArrayBuffer(base64) {
+    const bin = atob(base64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return bytes.buffer;
+}
+
+async function test() {
+    try {
+        const ctx = new AudioContext({sampleRate: 48000});
+        const flacData = base64ToArrayBuffer(FLAC_B64_1ch);
+        await ctx.decodeAudioData(flacData);
+        ctx.close();
+    } catch(e) {
+    }
+    document.documentElement.className = '';
+}
+
+test();
+</script>
+</body>
+</html>
