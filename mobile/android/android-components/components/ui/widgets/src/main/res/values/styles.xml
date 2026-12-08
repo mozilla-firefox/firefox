@@ -21,17 +21,6 @@
         <item name="fontFamily">?mozac_font_semibold</item>
     </style>
 
-    <style name="Mozac.Widgets.DestructiveButton" parent="Mozac.Widgets.NeutralButton">
-        <item name="iconTint">@color/mozac_destructive_button_text_color</item>
-        <item name="android:textColor">@color/mozac_destructive_button_text_color</item>
-    </style>
-
-    <style name="Mozac.Widgets.PositiveButton" parent="Mozac.Widgets.NeutralButton">
-        <item name="backgroundTint">?mozac_accent</item>
-        <item name="iconTint">?mozac_contrast_text</item>
-        <item name="android:textColor">?mozac_contrast_text</item>
-    </style>
-
     <!-- Favicon styling -->
     <style name="Mozac.Widgets.Favicon" parent="">
         <item name="android:layout_width">@dimen/mozac_widget_favicon_size</item>

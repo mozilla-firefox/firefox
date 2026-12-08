@@ -4,8 +4,6 @@
    - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
 <resources>
     <attr name="mozac_font_semibold" format="reference" />
-    <attr name="mozac_accent" format="reference" />
-    <attr name="mozac_contrast_text" format="reference" />
 
     <!-- Background color for favicon widget box -->
     <attr name="mozac_widget_favicon_background_color" format="reference" />
