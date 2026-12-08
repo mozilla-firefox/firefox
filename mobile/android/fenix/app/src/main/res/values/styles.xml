@@ -143,7 +143,6 @@
 
         <!-- Shared widget colors -->
         <item name="mozac_primary_text_color">@color/fx_mobile_on_surface</item>
-        <item name="mozac_caption_text_color">@color/fx_mobile_on_surface_variant</item>
         <item name="mozac_widget_favicon_background_color">@color/fx_mobile_layer_color_2</item>
         <item name="mozac_widget_favicon_border_color">@color/fx_mobile_outline_variant</item>
 
@@ -237,7 +236,6 @@
         <item name="android:colorControlNormal">@color/fx_mobile_oled_on_surface</item>
 
         <item name="mozac_primary_text_color">@color/fx_mobile_oled_on_surface</item>
-        <item name="mozac_caption_text_color">@color/fx_mobile_oled_on_surface_variant</item>
         <item name="mozac_widget_favicon_border_color">@color/fx_mobile_oled_outline_variant</item>
         <item name="mozac_ic_private_mode_circle_fill_icon_color">@color/fx_mobile_oled_on_surface</item>
 
@@ -475,7 +473,6 @@
 
         <!-- Shared widget colors -->
         <item name="mozac_primary_text_color">@color/fx_mobile_private_on_surface</item>
-        <item name="mozac_caption_text_color">@color/fx_mobile_private_on_surface_variant</item>
         <item name="mozac_widget_favicon_background_color">@color/photonInk50</item>
         <item name="mozac_widget_favicon_border_color">@color/photonInk50</item>
 

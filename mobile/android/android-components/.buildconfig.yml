@@ -782,8 +782,6 @@ projects:
     - components:support-test-libstate
     - components:support-utils
     - components:tooling-lint
-    - components:ui-colors
-    - components:ui-icons
     - components:ui-widgets
   components:feature-autofill:
     description: Component adding support for Android`s Autofill framework.
@@ -803,8 +801,6 @@ projects:
     - components:support-test
     - components:support-utils
     - components:tooling-lint
-    - components:ui-colors
-    - components:ui-icons
     - components:ui-widgets
   components:feature-automotive:
     description: Component adding support for Android Automotive OS.
@@ -1014,7 +1010,6 @@ projects:
     - components:support-test-libstate
     - components:support-utils
     - components:tooling-lint
-    - components:ui-colors
     - components:ui-icons
     - components:ui-widgets
   components:feature-example:
@@ -2434,8 +2429,6 @@ projects:
     - components:support-ktx
     - components:support-utils
     - components:tooling-lint
-    - components:ui-colors
-    - components:ui-icons
     - components:ui-widgets
   components:samples-dataprotect:
     description: An app demoing how to use the Dataprotect component to load and store
@@ -2474,7 +2467,6 @@ projects:
     - components:support-ktx
     - components:support-utils
     - components:tooling-lint
-    - components:ui-colors
     - components:ui-icons
     - components:ui-widgets
   components:samples-firefox-relay:
@@ -2530,7 +2522,6 @@ projects:
     - components:support-locale
     - components:support-utils
     - components:tooling-lint
-    - components:ui-colors
     - components:ui-icons
     - components:ui-widgets
   components:samples-glean-library:
@@ -2565,8 +2556,6 @@ projects:
     - components:support-ktx
     - components:support-utils
     - components:tooling-lint
-    - components:ui-colors
-    - components:ui-icons
     - components:ui-widgets
   components:samples-sync-logins:
     description: A simple app demoing Firefox Sync (Logins) integration.
@@ -2591,8 +2580,6 @@ projects:
     - components:support-ktx
     - components:support-utils
     - components:tooling-lint
-    - components:ui-colors
-    - components:ui-icons
     - components:ui-widgets
   components:samples-toolbar:
     description: An app demoing multiple customized toolbars using the browser-toolbar
@@ -2917,8 +2904,6 @@ projects:
     - components:support-ktx
     - components:support-utils
     - components:tooling-lint
-    - components:ui-colors
-    - components:ui-icons
     - components:ui-widgets
   components:support-locale:
     description: A component to allow apps to change the system defined language by
@@ -3137,5 +3122,3 @@ projects:
     - components:support-test-fakes
     - components:support-utils
     - components:tooling-lint
-    - components:ui-colors
-    - components:ui-icons

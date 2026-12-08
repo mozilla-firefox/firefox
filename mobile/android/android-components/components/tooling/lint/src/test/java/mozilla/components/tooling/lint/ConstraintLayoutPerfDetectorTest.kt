@@ -90,7 +90,7 @@ class ConstraintLayoutPerfDetectorTest : LintDetectorTest() {
     @Test
     fun `GIVEN a view of ours that extends ConstraintLayout WHEN linting THEN it is clean`() {
         lint()
-            .files(layoutWithChild("mozilla.components.ui.widgets.WidgetSiteItemView"))
+            .files(layoutWithChild("mozilla.components.ui.widgets.CustomConstraintLayout"))
             .allowMissingSdk(true)
             .run()
             .expectClean()

@@ -18,6 +18,8 @@ permalink: /changelog/
     * Added `LoginDelegate.onSelectLogin`, invoked when a login is selected from the select login prompt before it is filled, e.g. to ask the user to authenticate first. [Bug 2081840](https://bugzilla.mozilla.org/show_bug.cgi?id=2081840)
 * **service-nimbus**
   * ⚠️ **Breaking change**: Removed the `microsurvey` metrics and `NimbusMessagingControllerInterface.onMicrosurveyCompleted`, `onMicrosurveyShown`, `onMicrosurveyPrivacyNoticeTapped`, `onMicrosurveyDismissed`, `onMicrosurveySentConfirmationShown` and `onMicrosurveyStarted`. Apps define and record the microsurvey telemetry themselves, and use `onMessageClicked` and `onMessageDismissed` to record that a microsurvey was completed or dismissed. [Bug XXX](https://bugzilla.mozilla.org/show_bug.cgi?id=XXX)
+* **ui-widgets**
+  * ⚠️ **Breaking change**: Removed `WidgetSiteItemView` with its `mozac_widget_site_item` layout, `mozac_widget_site_item_*` dimens and `Mozac.Widgets.SiteItem.Label` and `Mozac.Widgets.SiteItem.Caption` styles, the `Mozac.Widgets.TestTheme` theme and the `mozac_caption_text_color` attribute. Use the Compose `ListItem` components instead. ui-widgets no longer depends on ui-colors, ui-icons or `androidx.constraintlayout`, so apps that relied on getting them through ui-widgets need to depend on them directly. [Bug 2102558](https://bugzilla.mozilla.org/show_bug.cgi?id=2102558)
 
 # 163.0
 * **compose-base**

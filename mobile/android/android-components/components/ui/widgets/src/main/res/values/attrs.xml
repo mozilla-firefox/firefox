@@ -12,8 +12,6 @@
     <!-- Border color for favicon widget box -->
     <attr name="mozac_widget_favicon_border_color" format="reference" />
 
-    <!-- Label color and icon button tint for site item widget -->
+    <!-- Primary text color and icon tint -->
     <attr name="mozac_primary_text_color" format="reference" />
-    <!-- Caption color for site item widget -->
-    <attr name="mozac_caption_text_color" format="reference" />
 </resources>
