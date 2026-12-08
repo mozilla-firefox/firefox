@@ -21835,6 +21835,8 @@ nsICookieJarSettings* Document::CookieJarSettings() {
       }
     }
 
+    MaybeRecomputePartitionKey();
+
     if (auto* wgc = GetWindowGlobalChild()) {
       net::CookieJarSettingsArgs csArgs;
 
