@@ -167,6 +167,7 @@ class FenixApplicationTest {
         every { settings.shouldShowSearchSuggestionsInPrivate } returns true
         every { settings.shouldShowVoiceSearch } returns true
         every { settings.openLinksInExternalApp } returns "never"
+        every { settings.openLinksInVideoSharing } returns "always"
         every { settings.shouldUseFixedTopToolbar } returns true
         every { settings.useStandardTrackingProtection } returns true
         every { settings.switchServiceIsEnabled } returns true
@@ -232,6 +233,7 @@ class FenixApplicationTest {
         assertEquals(true, Preferences.clipboardSuggestionsEnabled.testGetValue())
         assertEquals(true, Preferences.voiceSearchEnabled.testGetValue())
         assertEquals("never", Preferences.openLinksInAppEnabled.testGetValue())
+        assertEquals("always", Preferences.openLinksInVideoSharing.testGetValue())
         assertEquals(true, Preferences.signedInSync.testGetValue())
         assertEquals(emptyList<String>(), Preferences.syncItems.testGetValue())
         assertEquals("fixed_top", Preferences.toolbarPositionSetting.testGetValue())
