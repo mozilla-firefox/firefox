@@ -35,9 +35,6 @@ run-if = [
   "os == 'win'",
 ]
 reason = "BITS is only available on Windows"
-run-sequentially = [
-  "os == 'win'", # Copies of the test share the update directory, bug 2100017
-]
 
 ["canCheckForAndCanApplyUpdates.js"]
 
@@ -136,9 +133,6 @@ reason = "Update directory migration is currently Windows only"
 ["updateManagerXMLReader.js"]
 
 ["updateMutexShutdown.js"]
-run-sequentially = [
-  "os == 'win'", # Copies of the test share the update directory, bug 2100017
-]
 
 ["updateSyncManager.js"]
 

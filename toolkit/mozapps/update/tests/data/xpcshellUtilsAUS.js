@@ -1793,8 +1793,8 @@ function readSecureStatusFile() {
 
 /**
  * Get an nsIFile for a file in the secure update log directory. The file name
- * is always the value of gTestID and the file extension is specified by the
- * aFileExt parameter.
+ * is always the name of the update directory and the file extension is
+ * specified by the aFileExt parameter.
  *
  * @param  aFileExt
  *         The file extension.
@@ -1803,7 +1803,7 @@ function readSecureStatusFile() {
 function getSecureOutputFile(aFileExt) {
   let file = getMaintSvcDir();
   file.append("UpdateLogs");
-  file.append(gTestID + "." + aFileExt);
+  file.append(gInstallDirPathHash + "." + aFileExt);
   return file;
 }
 
@@ -1868,6 +1868,9 @@ ChromeUtils.defineLazyGetter(
 
     let vendor = MOZ_APP_VENDOR ? MOZ_APP_VENDOR : "Mozilla";
     let appDir = getApplyDirFile();
+    // Unique to each run of a test, so that concurrent copies of a test (as
+    // test-verify runs) don't share their update directory.
+    let hash = gTestID + "-" + do_get_tempdir().leafName;
 
     const REG_PATH =
       "SOFTWARE\\" + vendor + "\\" + MOZ_APP_BASENAME + "\\TaskBarIDs";
@@ -1880,8 +1883,8 @@ ChromeUtils.defineLazyGetter(
         REG_PATH,
         Ci.nsIWindowsRegKey.ACCESS_ALL
       );
-      regKey.writeStringValue(appDir.path, gTestID);
-      return gTestID;
+      regKey.writeStringValue(appDir.path, hash);
+      return hash;
     } catch (e) {}
 
     try {
@@ -1890,8 +1893,8 @@ ChromeUtils.defineLazyGetter(
         REG_PATH,
         Ci.nsIWindowsRegKey.ACCESS_ALL
       );
-      regKey.writeStringValue(appDir.path, gTestID);
-      return gTestID;
+      regKey.writeStringValue(appDir.path, hash);
+      return hash;
     } catch (e) {
       logTestInfo(
         "failed to create registry value. Registry Path: " +
@@ -1899,7 +1902,7 @@ ChromeUtils.defineLazyGetter(
           ", Value Name: " +
           appDir.path +
           ", Value Data: " +
-          gTestID +
+          hash +
           ", Exception " +
           e
       );
