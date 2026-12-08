@@ -1,0 +1,234 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="chrome://global/skin" type="text/css"?>
+<?xml-stylesheet href="chrome://mochikit/content/tests/SimpleTest/test.css" type="text/css"?>
+
+<window title="Menu Access Keys With Non-ASCII Keyboard Layouts Test"
+        xmlns="http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul">
+
+  <script src="chrome://mochikit/content/tests/SimpleTest/SimpleTest.js"></script>
+  <script src="chrome://mochikit/content/tests/SimpleTest/EventUtils.js"></script>
+
+  <menubar id="menubar">
+    <menu id="filemenu" label="File" accesskey="F">
+      <menupopup id="filepopup" nonnative="">
+        <menuitem label="Open" accesskey="O"/>
+        <menuitem label="Save" accesskey="S"/>
+      </menupopup>
+    </menu>
+    <menu label="Edit" accesskey="E">
+      <menupopup nonnative="">
+        <menuitem label="Copy" accesskey="C"/>
+      </menupopup>
+    </menu>
+  </menubar>
+
+  <label id="anchor" value="anchor"/>
+  <menupopup id="accesskey" nonnative="">
+    <menuitem label="Back" accesskey="b"/>
+    <menuitem label="Inspect" accesskey="Q"/>
+  </menupopup>
+  <menupopup id="literal" nonnative="">
+    <menuitem label="Inspect" accesskey="q"/>
+    <menuitem label="Йогурт"/>
+  </menupopup>
+  <menupopup id="labels" nonnative="">
+    <menuitem label="Quit"/>
+    <menuitem label="Other" accesskey="o"/>
+  </menupopup>
+  <menupopup id="duplicate" nonnative="">
+    <menuitem label="One" accesskey="q"/>
+    <menuitem label="Two" accesskey="q"/>
+  </menupopup>
+  <menupopup id="ascii" nonnative="">
+    <menuitem label="Quote" accesskey="q"/>
+    <menuitem label="Apple" accesskey="a"/>
+  </menupopup>
+  <menupopup id="dvorak" nonnative="">
+    <menuitem label="Save" accesskey="s"/>
+    <menuitem label="Open" accesskey="o"/>
+  </menupopup>
+
+<script class="testbody" type="application/javascript">
+<![CDATA[
+const { BrowserTestUtils } = ChromeUtils.importESModule(
+  "resource://testing-common/BrowserTestUtils.sys.mjs"
+);
+
+// Russian layout keys, with the keyCode a Russian layout produces.
+const RU_Q = { code: "KeyQ", keyCode: KeyboardEvent.DOM_VK_Q };
+const RU_F = { code: "KeyF", keyCode: KeyboardEvent.DOM_VK_F };
+const RU_S = { code: "KeyS", keyCode: KeyboardEvent.DOM_VK_S };
+
+async function openMenu(menu) {
+  let shown = BrowserTestUtils.waitForEvent(menu, "popupshown");
+  menu.openPopup(document.getElementById("anchor"), "after_start");
+  await shown;
+}
+
+async function closeMenu(menu) {
+  if (menu.state == "closed") {
+    return;
+  }
+  let hidden = BrowserTestUtils.waitForEvent(menu, "popuphidden");
+  menu.hidePopup();
+  await hidden;
+}
+
+async function pressKeyInMenu(menu, key, event) {
+  await openMenu(menu);
+  let command = BrowserTestUtils.waitForEvent(menu, "command");
+  let hidden = BrowserTestUtils.waitForEvent(menu, "popuphidden");
+  synthesizeKey(key, event);
+  let { target } = await command;
+  await hidden;
+  return target.label;
+}
+
+function waitForTicks() {
+  return new Promise(resolve =>
+    SimpleTest.executeSoon(() => SimpleTest.executeSoon(resolve))
+  );
+}
+
+function trackMenu(menu) {
+  let state = { active: null, commands: 0 };
+  let onActive = e => (state.active = e.target.label);
+  let onCommand = () => state.commands++;
+  menu.addEventListener("DOMMenuItemActive", onActive);
+  menu.addEventListener("command", onCommand);
+  state.stop = () => {
+    menu.removeEventListener("DOMMenuItemActive", onActive);
+    menu.removeEventListener("command", onCommand);
+  };
+  return state;
+}
+
+add_setup(async function () {
+  await SimpleTest.promiseFocus(window);
+});
+
+add_task(async function testAccessKeyFromNonASCIICharacter() {
+  is(
+    await pressKeyInMenu(document.getElementById("accesskey"), "й", RU_Q),
+    "Inspect",
+    "A non-ASCII character activates the accesskey of the key's keyCode"
+  );
+});
+
+add_task(async function testTypedCharacterTakesPrecedence() {
+  is(
+    await pressKeyInMenu(document.getElementById("literal"), "й", RU_Q),
+    "Йогурт",
+    "A label starting with the typed character wins over the keyCode"
+  );
+});
+
+add_task(async function testLabelsDoNotMatchKeyCode() {
+  let menu = document.getElementById("labels");
+  await openMenu(menu);
+  let state = trackMenu(menu);
+  synthesizeKey("й", RU_Q);
+  await waitForTicks();
+  is(menu.state, "open", "The menu stays open");
+  is(state.active, null, "A label without an accesskey doesn't match");
+  is(state.commands, 0, "Nothing is activated");
+  state.stop();
+  await closeMenu(menu);
+});
+
+add_task(async function testDuplicateAccessKeysCycle() {
+  let menu = document.getElementById("duplicate");
+  await openMenu(menu);
+  let state = trackMenu(menu);
+  synthesizeKey("й", RU_Q);
+  await waitForTicks();
+  is(state.active, "One", "The first match is highlighted");
+  synthesizeKey("й", RU_Q);
+  await waitForTicks();
+  is(state.active, "Two", "The next match is highlighted");
+  is(state.commands, 0, "An ambiguous key activates nothing");
+  state.stop();
+  await closeMenu(menu);
+});
+
+add_task(async function testOnlyFirstKeypressUsesKeyCode() {
+  let menu = document.getElementById("duplicate");
+  await openMenu(menu);
+  let state = trackMenu(menu);
+  // A key press introducing two characters fires two keypress events.
+  synthesizeKey("йй", RU_Q);
+  await waitForTicks();
+  is(state.active, "One", "Only the first keypress uses the keyCode");
+  is(state.commands, 0, "Nothing is activated");
+  state.stop();
+  await closeMenu(menu);
+});
+
+add_task(async function testKeyCodeIsUsedRatherThanCode() {
+  // A non-ASCII layout based on AZERTY: the KeyQ key has the "A" keyCode.
+  is(
+    await pressKeyInMenu(document.getElementById("ascii"), "й", {
+      code: "KeyQ",
+      keyCode: KeyboardEvent.DOM_VK_A,
+    }),
+    "Apple",
+    "The keyCode is used with an AZERTY based layout"
+  );
+  // A non-ASCII layout based on Dvorak: the KeyS key has the "O" keyCode.
+  is(
+    await pressKeyInMenu(document.getElementById("dvorak"), "ы", {
+      code: "KeyS",
+      keyCode: KeyboardEvent.DOM_VK_O,
+    }),
+    "Open",
+    "The keyCode is used with a Dvorak based layout"
+  );
+});
+
+add_task(async function testASCIILayoutUnchanged() {
+  // AZERTY: the KeyQ key types "a".
+  is(
+    await pressKeyInMenu(document.getElementById("ascii"), "a", {
+      code: "KeyQ",
+      keyCode: KeyboardEvent.DOM_VK_A,
+    }),
+    "Apple",
+    "An ASCII character still matches by itself"
+  );
+});
+
+add_task(async function testMenubar() {
+  if (!SpecialPowers.getIntPref("ui.key.menuAccessKey")) {
+    ok(true, "No menu access key on this platform");
+    return;
+  }
+  let filePopup = document.getElementById("filepopup");
+  let active = BrowserTestUtils.waitForEvent(
+    document.getElementById("menubar"),
+    "DOMMenuBarActive"
+  );
+  synthesizeKey("KEY_Alt");
+  await active;
+
+  let shown = BrowserTestUtils.waitForEvent(filePopup, "popupshown");
+  synthesizeKey("а", RU_F);
+  await shown;
+  ok(
+    document.getElementById("filemenu").open,
+    "A non-ASCII character opens the menubar menu of the key's keyCode"
+  );
+
+  let command = BrowserTestUtils.waitForEvent(filePopup, "command");
+  synthesizeKey("ы", RU_S);
+  is((await command).target.label, "Save", "The item is activated");
+});
+]]>
+</script>
+
+<body xmlns="http://www.w3.org/1999/xhtml">
+<p id="display"/>
+<div id="content" style="display: none"/>
+<pre id="test"/>
+</body>
+
+</window>

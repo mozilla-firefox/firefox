@@ -1101,6 +1101,8 @@ bool TextEventDispatcher::DispatchKeyboardEventInternal(
     keyEvent.SetCharCode(static_cast<uint32_t>(ch));
     if (aMessage == eKeyPress) {
       // keyCode of eKeyPress events of printable keys should be always 0.
+      // Keep it only for the first eKeyPress event of the key press.
+      keyEvent.mPseudoKeyCode = aIndexOfKeypress ? 0 : keyEvent.mKeyCode;
       keyEvent.mKeyCode = 0;
       // eKeyPress events are dispatched for every character.
       // So, each key value of eKeyPress events should be a character.

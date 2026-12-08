@@ -277,6 +277,23 @@ void XULMenuParentElement::SelectFirstItem() {
   }
 }
 
+uint32_t XULMenuParentElement::GetAlternativeASCIIAccessKeyForMnemonic(
+    KeyboardEvent& aKeyEvent) {
+  const WidgetKeyboardEvent* keyEvent =
+      aKeyEvent.WidgetEventPtr()->AsKeyboardEvent();
+  if (!keyEvent || keyEvent->PseudoCharCode() < 0x80) {
+    return 0;
+  }
+  const uint32_t keyCode = keyEvent->PseudoKeyCode();
+  if (keyCode >= NS_VK_A && keyCode <= NS_VK_Z) {
+    return keyCode - NS_VK_A + 'a';
+  }
+  if (keyCode >= NS_VK_0 && keyCode <= NS_VK_9) {
+    return keyCode;
+  }
+  return 0;
+}
+
 XULButtonElement* XULMenuParentElement::FindMenuWithShortcut(
     KeyboardEvent& aKeyEvent) const {
   using AccessKeyArray = AutoTArray<uint32_t, 10>;
@@ -289,6 +306,12 @@ XULButtonElement* XULMenuParentElement::FindMenuWithShortcut(
   const uint32_t charCode = aKeyEvent.CharCode();
   if (accessKeys.IsEmpty() && charCode) {
     accessKeys.AppendElement(charCode);
+  }
+  if (const uint32_t asciiKey =
+          GetAlternativeASCIIAccessKeyForMnemonic(aKeyEvent)) {
+    if (!accessKeys.Contains(asciiKey)) {
+      accessKeys.AppendElement(asciiKey);
+    }
   }
   if (accessKeys.IsEmpty()) {
     return nullptr;  // no character was pressed so just return
@@ -362,7 +385,7 @@ static bool FirstTypeableCharacterIs(const nsAString& aLabel,
 }
 
 XULButtonElement* XULMenuParentElement::FindMenuWithShortcut(
-    const nsAString& aString, bool& aDoAction) const {
+    const nsAString& aString, bool& aDoAction, FindIn aFindIn) const {
   aDoAction = false;
   uint32_t accessKeyMatchCount = 0;
   uint32_t matchCount = 0;
@@ -388,6 +411,9 @@ XULButtonElement* XULMenuParentElement::FindMenuWithShortcut(
 
     const bool isActive = item == GetActiveMenuChild();
     foundActive |= isActive;
+    if (aFindIn == FindIn::AccessKey && !isAccessKey) {
+      continue;
+    }
 
     // A menu also reaches an item without an accesskey by the first typeable
     // character of its label, so that "w" selects "🦊 Work".

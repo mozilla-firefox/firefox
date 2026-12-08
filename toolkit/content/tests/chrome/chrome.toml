@@ -202,6 +202,8 @@ skip-if = [
 ["test_menu_accesskey_conflicts.xhtml"]
 support-files = ["window_menu_accesskey_conflicts.xhtml"]
 
+["test_menu_accesskey_non_ascii_layout.xhtml"]
+
 ["test_menu_activateitem.xhtml"]
 
 ["test_menu_hide.xhtml"]

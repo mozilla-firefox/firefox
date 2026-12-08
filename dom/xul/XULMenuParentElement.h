@@ -38,8 +38,18 @@ class XULMenuParentElement : public nsXULElement {
   }
 
   XULButtonElement* FindMenuWithShortcut(KeyboardEvent&) const;
+  // If aKeyEvent introduces a non-ASCII character, returns the lowercase ASCII
+  // letter or digit of its keyCode, or 0.
+  static uint32_t GetAlternativeASCIIAccessKeyForMnemonic(KeyboardEvent&);
+  enum class FindIn {
+    // Matching only with accesskey attribute value
+    AccessKey,
+    // Matching with first non-empty value of accesskey, label or value
+    // attribute
+    AccessKeyOrLabelOrValue,
+  };
   XULButtonElement* FindMenuWithShortcut(const nsAString& aString,
-                                         bool& aDoAction) const;
+                                         bool& aDoAction, FindIn aFindIn) const;
   MOZ_CAN_RUN_SCRIPT void HandleEnterKeyPress(WidgetEvent&);
 
   NS_IMPL_FROMNODE_HELPER(XULMenuParentElement,

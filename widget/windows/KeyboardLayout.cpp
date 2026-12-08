@@ -2103,6 +2103,11 @@ nsEventStatus NativeKey::InitKeyEvent(
       MOZ_ASSERT(!mCharMessageHasGone,
                  "If following char message was consumed by somebody, "
                  "keydown event should be consumed above");
+      // TextEventDispatcher moves mKeyCode of printable eKeyPress events to
+      // mPseudoKeyCode.
+      if (!aKeyEvent.mKeyCode && mKeyNameIndex == KEY_NAME_INDEX_USE_STRING) {
+        aKeyEvent.mKeyCode = mDOMKeyCode;
+      }
       aKeyEvent.mUniqueId = sUniqueKeyEventId;
       break;
     default:

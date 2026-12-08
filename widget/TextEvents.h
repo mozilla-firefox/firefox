@@ -188,6 +188,7 @@ class WidgetKeyboardEvent final : public WidgetInputEvent {
         mKeyCode(0),
         mCharCode(0),
         mPseudoCharCode(0),
+        mPseudoKeyCode(0),
         mLocation(eKeyLocationStandard),
         mUniqueId(0),
         mKeyNameIndex(KEY_NAME_INDEX_Unidentified),
@@ -213,6 +214,7 @@ class WidgetKeyboardEvent final : public WidgetInputEvent {
         mKeyCode(0),
         mCharCode(0),
         mPseudoCharCode(0),
+        mPseudoKeyCode(0),
         mLocation(eKeyLocationStandard),
         mUniqueId(0),
         mKeyNameIndex(KEY_NAME_INDEX_Unidentified),
@@ -437,6 +439,10 @@ class WidgetKeyboardEvent final : public WidgetInputEvent {
   // This stores mCharCode value of keypress event which is fired with same
   // key value and same modifier state.
   uint32_t mPseudoCharCode;
+  // mPseudoKeyCode is valid only when mMessage is the first eKeyPress event of
+  // a printable key.  This stores mKeyCode value of the preceding keydown
+  // event.
+  uint32_t mPseudoKeyCode;
   // One of eKeyLocation*
   uint32_t mLocation;
   // Unique id associated with a keydown / keypress event. It's ok if this wraps
@@ -656,6 +662,12 @@ class WidgetKeyboardEvent final : public WidgetInputEvent {
   uint32_t PseudoCharCode() const {
     return mMessage == eKeyPress ? mCharCode : mPseudoCharCode;
   }
+  // mKeyCode value of eKeyPress events of printable keys is always 0.
+  // PseudoKeyCode() returns mKeyCode value of the preceding eKeyDown event for
+  // the first of them, and mKeyCode value otherwise.
+  uint32_t PseudoKeyCode() const {
+    return mMessage == eKeyPress && !mKeyCode ? mPseudoKeyCode : mKeyCode;
+  }
   void SetCharCode(uint32_t aCharCode) {
     if (mMessage == eKeyPress) {
       mCharCode = aCharCode;
@@ -826,6 +838,7 @@ class WidgetKeyboardEvent final : public WidgetInputEvent {
     mKeyCode = aEvent.mKeyCode;
     mCharCode = aEvent.mCharCode;
     mPseudoCharCode = aEvent.mPseudoCharCode;
+    mPseudoKeyCode = aEvent.mPseudoKeyCode;
     mLocation = aEvent.mLocation;
     mAlternativeCharCodes = aEvent.mAlternativeCharCodes.Clone();
     mIsRepeat = aEvent.mIsRepeat;

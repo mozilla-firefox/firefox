@@ -522,6 +522,7 @@ struct ParamTraits<mozilla::WidgetKeyboardEvent> {
     WriteParam(aWriter, aParam.mKeyCode);
     WriteParam(aWriter, aParam.mCharCode);
     WriteParam(aWriter, aParam.mPseudoCharCode);
+    WriteParam(aWriter, aParam.mPseudoKeyCode);
     WriteParam(aWriter, aParam.mAlternativeCharCodes);
     WriteParam(aWriter, aParam.mIsRepeat);
     WriteParam(aWriter, aParam.mLocation);
@@ -551,6 +552,7 @@ struct ParamTraits<mozilla::WidgetKeyboardEvent> {
         ReadParam(aReader, &aResult->mKeyCode) &&
         ReadParam(aReader, &aResult->mCharCode) &&
         ReadParam(aReader, &aResult->mPseudoCharCode) &&
+        ReadParam(aReader, &aResult->mPseudoKeyCode) &&
         ReadParam(aReader, &aResult->mAlternativeCharCodes) &&
         ReadParam(aReader, &aResult->mIsRepeat) &&
         ReadParam(aReader, &aResult->mLocation) &&
