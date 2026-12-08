@@ -249,7 +249,8 @@ already_AddRefed<AudioData> AudioData::Constructor(const GlobalObject& aGlobal,
   const auto& data = aInit.mData;
   if (data.IsArrayBuffer()) {
     transferBuffer.emplace(aGlobal.Context(), data.GetAsArrayBuffer().Obj());
-    if (transferSet.Contains(*transferBuffer)) {
+    if (!aInit.mTransfer.IsEmpty() &&
+        aInit.mTransfer[0].Obj() == transferBuffer->get()) {
       transferLen = JS::GetArrayBufferByteLength(*transferBuffer);
     }
   } else if (data.IsArrayBufferView()) {
@@ -264,7 +265,8 @@ already_AddRefed<AudioData> AudioData::Constructor(const GlobalObject& aGlobal,
       aRv.NoteJSContextException(aGlobal.Context());
       return nullptr;
     }
-    if (transferSet.Contains(*transferBuffer)) {
+    if (!aInit.mTransfer.IsEmpty() &&
+        aInit.mTransfer[0].Obj() == transferBuffer->get()) {
       transferOffset = JS_GetArrayBufferViewByteOffset(*transferView);
       transferLen = JS_GetArrayBufferViewByteLength(*transferView);
     }
