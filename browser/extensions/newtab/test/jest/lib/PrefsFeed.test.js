@@ -494,14 +494,6 @@ describe("PrefsFeed", () => {
       }
     );
 
-    it("is false before Firefox 162, which has no Custom Widgets sidebar", () => {
-      setPlatformPrefs(AVAILABLE);
-      services.vc.compare.mockImplementation((_version, other) =>
-        other === "162.0a1" ? -1 : 0
-      );
-      expect(initialValue()).toBe(false);
-    });
-
     it.each([
       [{ "browser.ai.control.generatedWidgets": "blocked" }, false],
       [{ "browser.ai.control.default": "blocked" }, false],

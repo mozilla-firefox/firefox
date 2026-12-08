@@ -111,11 +111,6 @@ function widgetStudioAvailable() {
     );
   }
   return (
-    /**
-     * @backward-compat { version 162 }
-     * The Custom Widgets sidebar view is only registered from Firefox 162.
-     */
-    Services.vc.compare(AppConstants.MOZ_APP_VERSION, "162.0a1") >= 0 &&
     Services.prefs.getBoolPref("browser.widgets.generated.enabled", false) &&
     Services.prefs.getBoolPref("sidebar.revamp", false) &&
     state !== "blocked" &&
