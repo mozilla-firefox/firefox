@@ -28,8 +28,6 @@ nsHtml5StringParser::nsHtml5StringParser()
 
 nsHtml5StringParser::~nsHtml5StringParser() { ClearCaches(); }
 
-// ===== METHODS FOR ONE-SHOT PARSING ON THE nsContentUtils SINGLETON =====
-
 /* https://html.spec.whatwg.org/#html-fragment-parsing-algorithm */
 nsresult nsHtml5StringParser::ParseFragment(
     const nsAString& aSourceBuffer, nsIContent* aTargetNode,
@@ -38,13 +36,9 @@ nsresult nsHtml5StringParser::ParseFragment(
     mozilla::Maybe<RefPtr<mozilla::dom::CustomElementRegistry>>
         aCustomElementRegistry,
     mozilla::dom::Sanitizer* aSanitizer,
-    nsContentUtils::SanitizerMode aSanitizerMode,
-    bool aAllowTemplateForPatching) {
+    nsContentUtils::SanitizerMode aSanitizerMode) {
   NS_ENSURE_TRUE(aSourceBuffer.Length() <= INT32_MAX, NS_ERROR_OUT_OF_MEMORY);
 
-  mBuilder->SetAllowTemplateForPatching(aAllowTemplateForPatching);
-  mBuilder->SetFragmentParser(true);
-  mBuilder->SetFragmentParseRoot(aTargetNode);
   mTokenizer->setProcessingInstructionsEnabled(
       mozilla::StaticPrefs::dom_template_for_enabled());
 
@@ -92,7 +86,6 @@ nsresult nsHtml5StringParser::ParseFragment(
   // the context's custom element registry now that parsing is done; otherwise
   // it (and the document it belongs to) would stay pinned until the next parse.
   mTreeBuilder->SetCustomElementRegistry(mozilla::Nothing());
-  mBuilder->SetFragmentParseRoot(nullptr);
   return rv;
 }
 
@@ -105,9 +98,6 @@ nsresult nsHtml5StringParser::ParseDocument(
 
   NS_ENSURE_TRUE(aSourceBuffer.Length() <= INT32_MAX, NS_ERROR_OUT_OF_MEMORY);
 
-  mBuilder->SetAllowTemplateForPatching(true);
-  mBuilder->SetFragmentParser(false);
-  mBuilder->SetFragmentParseRoot(nullptr);
   mTokenizer->setProcessingInstructionsEnabled(
       mozilla::StaticPrefs::dom_template_for_enabled());
 
@@ -121,115 +111,6 @@ nsresult nsHtml5StringParser::ParseDocument(
   return Tokenize(aSourceBuffer, aTargetDoc,
                   aScriptingEnabledForNoscriptParsing,
                   aTargetDoc->AllowsDeclarativeShadowRoots());
-}
-
-// ===== METHODS FOR STREAMING PARSING ON DEDICATED INSTANCES =====
-
-nsresult nsHtml5StringParser::StartStream(
-    nsIContent* aTargetNode, nsAtom* aContextLocalName,
-    int32_t aContextNamespace, bool aQuirks,
-    mozilla::Maybe<RefPtr<mozilla::dom::CustomElementRegistry>>
-        aCustomElementRegistry,
-    mozilla::dom::Sanitizer* aSanitizer,
-    nsContentUtils::SanitizerMode aSanitizerMode) {
-  MOZ_ASSERT(!mStreaming, "Tried to start a second streaming session.");
-
-  Document* doc = aTargetNode->OwnerDoc();
-  nsIURI* uri = doc->GetDocumentURI();
-  NS_ENSURE_TRUE(uri, NS_ERROR_NOT_AVAILABLE);
-
-  mBuilder->SetAllowTemplateForPatching(true);
-  mBuilder->SetFragmentParser(true);
-  mBuilder->SetFragmentParseRoot(aTargetNode);
-  mTokenizer->setProcessingInstructionsEnabled(
-      mozilla::StaticPrefs::dom_template_for_enabled());
-
-  mTreeBuilder->setFragmentContext(aContextLocalName, aContextNamespace,
-                                   aTargetNode, aQuirks);
-  mTreeBuilder->SetSanitizer(
-      aSanitizer, aSanitizerMode == nsContentUtils::SanitizerMode::Safe);
-  mTreeBuilder->SetCustomElementRegistry(std::move(aCustomElementRegistry));
-  mTreeBuilder->SetPreventScriptExecution(true);
-
-  mBuilder->Init(doc, uri, nullptr, nullptr);
-  mBuilder->SetParser(this);
-  mBuilder->SetNodeInfoManager(doc->NodeInfoManager());
-  nsresult rv = mBuilder->MarkAsBroken(NS_OK);
-
-  mTreeBuilder->setScriptingEnabled(true);
-  mTreeBuilder->setIsSrcdocDocument(doc->IsSrcdocDocument());
-  mTreeBuilder->setAllowDeclarativeShadowRoots(
-      doc->AllowsDeclarativeShadowRoots());
-
-  mBuilder->Start();
-  mTokenizer->start();
-  mBuilder->EndDocUpdate();
-  mBuilder->EndFlush();
-
-  mStreaming = true;
-  mStreamLastWasCR = false;
-  return rv;
-}
-
-nsresult nsHtml5StringParser::WriteStream(const nsAString& aChunk) {
-  if (!mStreaming) {
-    return NS_ERROR_NOT_AVAILABLE;
-  }
-  NS_ENSURE_TRUE(aChunk.Length() <= INT32_MAX, NS_ERROR_OUT_OF_MEMORY);
-  mBuilder->Start();
-  nsresult rv = mBuilder->IsBroken();
-  if (NS_SUCCEEDED(rv) && !aChunk.IsEmpty()) {
-    nsHtml5DependentUTF16Buffer buffer(aChunk);
-    while (buffer.hasMore()) {
-      buffer.adjust(mStreamLastWasCR);
-      mStreamLastWasCR = false;
-      if (buffer.hasMore()) {
-        if (!mTokenizer->EnsureBufferSpace(buffer.getLength())) {
-          rv = mBuilder->MarkAsBroken(NS_ERROR_OUT_OF_MEMORY);
-          break;
-        }
-        mStreamLastWasCR = mTokenizer->tokenizeBuffer(&buffer);
-        if (NS_FAILED(rv = mBuilder->IsBroken())) {
-          break;
-        }
-      }
-    }
-  }
-  mBuilder->EndDocUpdate();
-  mBuilder->EndFlush();
-  return rv;
-}
-
-nsresult nsHtml5StringParser::FinishStream() {
-  if (!mStreaming) {
-    return NS_ERROR_NOT_AVAILABLE;
-  }
-  mStreaming = false;
-  mBuilder->Start();
-  nsresult rv = mBuilder->IsBroken();
-  if (NS_SUCCEEDED(rv)) {
-    mTokenizer->eof();
-    rv = mBuilder->IsBroken();
-  }
-  mTokenizer->end();
-  mBuilder->Finish();
-  mTreeBuilder->SetCustomElementRegistry(mozilla::Nothing());
-  mAtomTable.Clear();
-  mBuilder->SetFragmentParseRoot(nullptr);
-  return rv;
-}
-
-void nsHtml5StringParser::CancelStream() {
-  if (!mStreaming) {
-    return;
-  }
-  mStreaming = false;
-  mBuilder->Start();
-  mTokenizer->end();
-  mBuilder->Finish();
-  mTreeBuilder->SetCustomElementRegistry(mozilla::Nothing());
-  mAtomTable.Clear();
-  mBuilder->SetFragmentParseRoot(nullptr);
 }
 
 void nsHtml5StringParser::ClearCaches() {

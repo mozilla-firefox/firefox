@@ -14,8 +14,6 @@
 
 namespace mozilla::dom {
 
-class ProcessingInstruction;
-
 class HTMLTemplateElement final : public nsGenericHTMLElement {
  public:
   explicit HTMLTemplateElement(
@@ -43,11 +41,6 @@ class HTMLTemplateElement final : public nsGenericHTMLElement {
 
   DocumentFragment* Content() { return mContent; }
   void SetContent(DocumentFragment* aContent) { mContent = aContent; }
-
-  bool PreparePatching(nsIContent* aScope, bool aBodyToParentRedirect);
-  void FinishPatching();
-  nsIContent* InsertionTarget() const { return mInsertionTarget; }
-  ProcessingInstruction* InsertionEndMarker() const;
 
   void GetHtmlFor(nsAString& aHtmlFor) {
     GetHTMLAttr(nsGkAtoms::_for, aHtmlFor);
@@ -115,9 +108,6 @@ class HTMLTemplateElement final : public nsGenericHTMLElement {
                              JS::Handle<JSObject*> aGivenProto) override;
 
   RefPtr<DocumentFragment> mContent;
-  RefPtr<nsIContent> mInsertionTarget;
-  RefPtr<ProcessingInstruction> mInsertionStartMarker;
-  RefPtr<ProcessingInstruction> mInsertionEndMarker;
   Maybe<ShadowRootMode> mShadowRootMode;
 };
 

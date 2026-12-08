@@ -7,10 +7,8 @@
 #include "mozilla/dom/Document.h"
 #include "mozilla/dom/HTMLTemplateElementBinding.h"
 #include "mozilla/dom/NameSpaceConstants.h"
-#include "mozilla/dom/ProcessingInstruction.h"
 #include "mozilla/dom/ShadowRootBinding.h"
 #include "nsAtom.h"
-#include "nsContentUtils.h"
 #include "nsGenericHTMLElement.h"
 #include "nsGkAtoms.h"
 #include "nsStyleConsts.h"
@@ -65,115 +63,14 @@ NS_IMPL_CYCLE_COLLECTION_UNLINK_BEGIN_INHERITED(HTMLTemplateElement,
     }
     tmp->mContent = nullptr;
   }
-  NS_IMPL_CYCLE_COLLECTION_UNLINK(mInsertionTarget, mInsertionStartMarker,
-                                  mInsertionEndMarker)
 NS_IMPL_CYCLE_COLLECTION_UNLINK_END
 
 NS_IMPL_CYCLE_COLLECTION_TRAVERSE_BEGIN_INHERITED(HTMLTemplateElement,
                                                   nsGenericHTMLElement)
-  NS_IMPL_CYCLE_COLLECTION_TRAVERSE(mContent, mInsertionTarget,
-                                    mInsertionStartMarker, mInsertionEndMarker)
+  NS_IMPL_CYCLE_COLLECTION_TRAVERSE(mContent)
 NS_IMPL_CYCLE_COLLECTION_TRAVERSE_END
 
 NS_IMPL_ELEMENT_CLONE(HTMLTemplateElement)
-
-ProcessingInstruction* HTMLTemplateElement::InsertionEndMarker() const {
-  return mInsertionEndMarker;
-}
-
-bool HTMLTemplateElement::PreparePatching(nsIContent* aScope,
-                                          bool aBodyToParentRedirect) {
-  MOZ_ASSERT(StaticPrefs::dom_template_for_enabled());
-  nsAutoString markerName;
-  GetHtmlFor(markerName);
-  if (markerName.IsEmpty()) {
-    return false;
-  }
-  // Patching <head> from a <template for> in <body> is supported by looking
-  // up markers in the body's parent, but only for the document's own body,
-  // not for a <body> that is merely a fragment parser's context element.
-  if (aBodyToParentRedirect && aScope->OwnerDoc()->GetBody() == aScope) {
-    aScope = aScope->GetParent();
-  }
-  if (!aScope) {
-    return false;
-  }
-
-  RefPtr<ProcessingInstruction> start;
-  RefPtr<ProcessingInstruction> end;
-  for (nsINode* node = aScope->GetFirstChild(); node;
-       node = node->GetNextNode(aScope)) {
-    auto* pi = ProcessingInstruction::FromNode(node);
-    if (!pi) {
-      continue;
-    }
-    nsAutoString data;
-    pi->GetData(data);
-    nsAutoString name;
-    if (!nsContentUtils::GetProcessingInstructionAttribute(
-            data, nsGkAtoms::name, name) ||
-        name != markerName) {
-      continue;
-    }
-    nsAutoString target;
-    pi->GetTarget(target);
-    if (target.EqualsLiteral("marker")) {
-      start = end = pi;
-      break;
-    }
-    if (!target.EqualsLiteral("start")) {
-      continue;
-    }
-    start = pi;
-    uint32_t nestingLevel = 0;
-    for (nsINode* sibling = pi->GetNextSibling(); sibling;
-         sibling = sibling->GetNextSibling()) {
-      if (auto* siblingPI = ProcessingInstruction::FromNode(sibling)) {
-        siblingPI->GetTarget(target);
-        if (target.EqualsLiteral("start")) {
-          ++nestingLevel;
-        } else if (target.EqualsLiteral("end")) {
-          if (nestingLevel == 0) {
-            end = siblingPI;
-            break;
-          }
-          --nestingLevel;
-        }
-      }
-    }
-    break;
-  }
-  if (!start) {
-    return false;
-  }
-  mInsertionTarget = start->GetParent();
-  mInsertionStartMarker = start;
-  mInsertionEndMarker = end;
-
-  if (start != end) {
-    for (nsCOMPtr<nsIContent> node = start->GetNextSibling();
-         node && node != end;) {
-      nsCOMPtr<nsIContent> next = node->GetNextSibling();
-      if (nsIContent* parent = node->GetParent()) {
-        parent->RemoveChildNode(node, true);
-      }
-      node = std::move(next);
-    }
-  }
-  return true;
-}
-
-void HTMLTemplateElement::FinishPatching() {
-  RefPtr<ProcessingInstruction> start = std::move(mInsertionStartMarker);
-  RefPtr<ProcessingInstruction> end = std::move(mInsertionEndMarker);
-  mInsertionTarget = nullptr;
-  if (start && start->GetParent()) {
-    start->GetParent()->RemoveChildNode(start, true);
-  }
-  if (end && end != start && end->GetParent()) {
-    end->GetParent()->RemoveChildNode(end, true);
-  }
-}
 
 JSObject* HTMLTemplateElement::WrapNode(JSContext* aCx,
                                         JS::Handle<JSObject*> aGivenProto) {
@@ -233,15 +130,10 @@ void HTMLTemplateElement::SetHTMLUnsafe(const TrustedHTMLOrString& aHTML,
                                         const SetHTMLUnsafeOptions& aOptions,
                                         nsIPrincipal* aSubjectPrincipal,
                                         ErrorResult& aError) {
-  Maybe<nsAutoString> compliantStringHolder;
-  const nsAString* html = nsContentUtils::GetCompliantHTMLForInsertion(
-      aHTML, u"Element setHTMLUnsafe"_ns, *this, aSubjectPrincipal,
-      compliantStringHolder, aError);
-  if (aError.Failed()) {
-    return;
-  }
   RefPtr<DocumentFragment> content = mContent;
-  nsContentUtils::SetHTMLUnsafe(content, this, *html, aOptions, aError);
+  nsContentUtils::SetHTMLUnsafe(content, this, aHTML, aOptions,
+                                false /*aIsShadowRoot*/, aSubjectPrincipal,
+                                aError);
 }
 
 }  // namespace mozilla::dom

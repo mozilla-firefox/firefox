@@ -444,26 +444,6 @@ partial interface Element {
   DOMString getHTML(optional GetHTMLOptions options = {});
 };
 
-partial interface Element {
-  // https://html.spec.whatwg.org/#dom-element-appendhtml
-  [CEReactions, Throws, Pref="dom.template-for.enabled"]
-  undefined appendHTML(DOMString html, optional SetHTMLOptions options = {});
-  // https://html.spec.whatwg.org/#dom-element-prependhtml
-  [CEReactions, Throws, Pref="dom.template-for.enabled"]
-  undefined prependHTML(DOMString html, optional SetHTMLOptions options = {});
-  // https://html.spec.whatwg.org/#dom-element-appendhtmlunsafe
-  // The TrustedHTMLParserOptions variant of the options argument is not
-  // supported yet (bug 2070137).
-  [CEReactions, NeedsSubjectPrincipal=NonSystem, Throws, Pref="dom.template-for.enabled"]
-  undefined appendHTMLUnsafe((TrustedHTML or DOMString) html, optional SetHTMLUnsafeOptions options = {});
-  // https://html.spec.whatwg.org/#dom-element-prependhtmlunsafe
-  [CEReactions, NeedsSubjectPrincipal=NonSystem, Throws, Pref="dom.template-for.enabled"]
-  undefined prependHTMLUnsafe((TrustedHTML or DOMString) html, optional SetHTMLUnsafeOptions options = {});
-  // https://html.spec.whatwg.org/#dom-element-streamappendhtmlunsafe
-  [NewObject, Throws, Pref="dom.template-for.enabled"]
-  WritableStream streamAppendHTMLUnsafe(optional SetHTMLUnsafeOptions options = {});
-};
-
 // https://w3c.github.io/trusted-types/dist/spec/#integrations
 typedef (TrustedHTML or TrustedScript or TrustedScriptURL) TrustedType;
 

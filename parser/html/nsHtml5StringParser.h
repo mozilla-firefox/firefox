@@ -34,8 +34,6 @@ class nsHtml5StringParser : public nsParserBase {
    */
   nsHtml5StringParser();
 
-  // ===== METHODS FOR ONE-SHOT PARSING ON THE nsContentUtils SINGLETON =====
-
   /**
    * Invoke the fragment parsing algorithm (innerHTML).
    * https://html.spec.whatwg.org/#html-fragment-parsing-algorithm
@@ -56,8 +54,6 @@ class nsHtml5StringParser : public nsParserBase {
    * while parsing.
    * @param aSanitizerMode whether to safely sanitize, i.e.
    * "remove javascript navigation URLs".
-   * @param aAllowTemplateForPatching allow <template for> content patching;
-   * pass false when the parsed fragment will be sanitized after parsing.
    */
   nsresult ParseFragment(
       const nsAString& aSourceBuffer, nsIContent* aTargetNode,
@@ -67,8 +63,7 @@ class nsHtml5StringParser : public nsParserBase {
           aCustomElementRegistry,
       mozilla::dom::Sanitizer* aSanitizer = nullptr,
       nsContentUtils::SanitizerMode aSanitizerMode =
-          nsContentUtils::SanitizerMode::Unsafe,
-      bool aAllowTemplateForPatching = true);
+          nsContentUtils::SanitizerMode::Unsafe);
 
   /**
    * Parse an entire HTML document from a source string.
@@ -80,26 +75,6 @@ class nsHtml5StringParser : public nsParserBase {
                          bool aScriptingEnabledForNoscriptParsing,
                          mozilla::dom::Sanitizer* aSanitizer,
                          nsContentUtils::SanitizerMode aSanitizerMode);
-
-  // ===== METHODS FOR STREAMING PARSING ON DEDICATED INSTANCES =====
-
-  /**
-   * Streaming fragment parsing session for streamAppendHTMLUnsafe().
-   * Unlike ParseFragment(), the session parses directly into the live
-   * aTargetNode, one Write() per stream chunk, so content is visible to the
-   * DOM after every chunk. Use on a dedicated instance, not on the shared
-   * nsContentUtils singleton. DO NOT CALL from outside nsContentUtils.cpp.
-   */
-  nsresult StartStream(
-      nsIContent* aTargetNode, nsAtom* aContextLocalName,
-      int32_t aContextNamespace, bool aQuirks,
-      mozilla::Maybe<RefPtr<mozilla::dom::CustomElementRegistry>>
-          aCustomElementRegistry,
-      mozilla::dom::Sanitizer* aSanitizer,
-      nsContentUtils::SanitizerMode aSanitizerMode);
-  nsresult WriteStream(const nsAString& aChunk);
-  nsresult FinishStream();
-  void CancelStream();
 
  private:
   virtual ~nsHtml5StringParser();
@@ -131,16 +106,6 @@ class nsHtml5StringParser : public nsParserBase {
    * The scoped atom table
    */
   nsHtml5AtomTable mAtomTable;
-
-  /**
-   * Whether a StartStream() session is open.
-   */
-  bool mStreaming = false;
-
-  /**
-   * Carries a trailing CR across stream chunk boundaries.
-   */
-  bool mStreamLastWasCR = false;
 
   class CacheClearer : public mozilla::Runnable {
    public:

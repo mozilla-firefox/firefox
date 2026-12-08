@@ -248,14 +248,6 @@ struct opAppendProcessingInstructionToDocument {
         mDataLength(aDataLength) {};
 };
 
-struct opFinishTemplatePatching {
-  nsIContent** mFragment;
-
-  explicit opFinishTemplatePatching(nsIContentHandle* aFragment) {
-    mFragment = static_cast<nsIContent**>(aFragment);
-  }
-};
-
 struct opAppendCommentToDocument {
   char16_t* mBuffer;
   int32_t mLength;
@@ -600,9 +592,8 @@ typedef mozilla::Variant<
     opSetFormElement, opAppendText, opFosterParentText, opAppendComment,
     opAppendCommentToDocument, opAppendDoctypeToDocument,
     opAppendProcessingInstruction, opAppendProcessingInstructionToDocument,
-    opFinishTemplatePatching, opGetDocumentFragmentForTemplate,
-    opSetDocumentFragmentForTemplate, opGetShadowRootFromHost,
-    opGetFosterParent,
+    opGetDocumentFragmentForTemplate, opSetDocumentFragmentForTemplate,
+    opGetShadowRootFromHost, opGetFosterParent,
     // Gecko-specific on-pop ops
     opMarkAsBroken, opRunScriptThatMayDocumentWriteOrBlock,
     opRunScriptThatCannotDocumentWriteOrBlock, opPreventScriptExecution,
@@ -622,29 +613,6 @@ class nsHtml5TreeOperation final {
   using Encoding = mozilla::Encoding;
 
  public:
-  // A resolved insertion location: append to mParent, or insert before
-  // mBefore when it is non-null.
-  struct PatchingLocation {
-    nsIContent* mParent = nullptr;
-    nsIContent* mBefore = nullptr;
-  };
-
-  // The content fragment of a patching <template for> redirects parser
-  // insertions to the insertion target, before the end marker while it is
-  // still in place. The root that aBuilder's own fragment parse inserts
-  // into is not redirected: content parsed into a template's content
-  // fragment from a nested parse belongs to that fragment, even while an
-  // outer parse is patching through the same template.
-  static PatchingLocation ResolvePatchingLocation(
-      nsIContent* aParent, nsHtml5DocumentBuilder* aBuilder);
-
-  // Appends aNode at aLocation, which must already be resolved with
-  // ResolvePatchingLocation(). A <template for> starts patching here
-  // instead of being inserted.
-  static nsresult AppendAtLocation(nsIContent* aNode,
-                                   const PatchingLocation& aLocation,
-                                   nsHtml5DocumentBuilder* aBuilder);
-
   static nsresult AppendTextToTextNode(const char16_t* aBuffer,
                                        uint32_t aLength,
                                        mozilla::dom::Text* aTextNode,
@@ -763,9 +731,6 @@ class nsHtml5TreeOperation final {
   // aTable, or nullptr when there is none, in which case the content is
   // appended to the stack parent instead.
   static nsIContent* GetFosterParentForInsertBefore(nsIContent* aTable);
-
-  static void FinishTemplatePatching(nsIContent* aFragment,
-                                     nsHtml5DocumentBuilder* aBuilder);
 
   static nsresult AppendProcessingInstruction(nsIContent* aParent,
                                               const nsAString& aTarget,

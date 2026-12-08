@@ -940,84 +940,15 @@ void ShadowRoot::SetHTML(const nsAString& aHTML, const SetHTMLOptions& aOptions,
   nsContentUtils::SetHTML(this, host, aHTML, aOptions, aError);
 }
 
-/* https://html.spec.whatwg.org/#dom-shadowroot-appendhtml */
-void ShadowRoot::AppendHTML(const nsAString& aHTML,
-                            const SetHTMLOptions& aOptions,
-                            ErrorResult& aError) {
-  RefPtr<Element> host = GetHost();
-  nsContentUtils::SetHTML(this, host, aHTML, aOptions, aError,
-                          nsContentUtils::HTMLInsertMode::Insert);
-}
-
-/* https://html.spec.whatwg.org/#dom-shadowroot-prependhtml */
-void ShadowRoot::PrependHTML(const nsAString& aHTML,
-                             const SetHTMLOptions& aOptions,
-                             ErrorResult& aError) {
-  RefPtr<Element> host = GetHost();
-  nsContentUtils::SetHTML(this, host, aHTML, aOptions, aError,
-                          nsContentUtils::HTMLInsertMode::Insert,
-                          GetFirstChild());
-}
-
 /* https://html.spec.whatwg.org/#dom-shadowroot-sethtmlunsafe */
 void ShadowRoot::SetHTMLUnsafe(const TrustedHTMLOrString& aHTML,
                                const SetHTMLUnsafeOptions& aOptions,
                                nsIPrincipal* aSubjectPrincipal,
                                ErrorResult& aError) {
-  // Trusted Types enforcement must run against the host: the UA widget
-  // exemption is keyed off the shadow root, not its host.
   RefPtr<Element> host = GetHost();
-  Maybe<nsAutoString> compliantStringHolder;
-  const nsAString* html = nsContentUtils::GetCompliantHTMLForInsertion(
-      aHTML, u"ShadowRoot setHTMLUnsafe"_ns, *host, aSubjectPrincipal,
-      compliantStringHolder, aError);
-  if (aError.Failed()) {
-    return;
-  }
-  nsContentUtils::SetHTMLUnsafe(this, host, *html, aOptions, aError);
-}
-
-/* https://html.spec.whatwg.org/#dom-shadowroot-appendhtmlunsafe */
-void ShadowRoot::AppendHTMLUnsafe(const TrustedHTMLOrString& aHTML,
-                                  const SetHTMLUnsafeOptions& aOptions,
-                                  nsIPrincipal* aSubjectPrincipal,
-                                  ErrorResult& aError) {
-  RefPtr<Element> host = GetHost();
-  Maybe<nsAutoString> compliantStringHolder;
-  const nsAString* html = nsContentUtils::GetCompliantHTMLForInsertion(
-      aHTML, u"ShadowRoot appendHTMLUnsafe"_ns, *host, aSubjectPrincipal,
-      compliantStringHolder, aError);
-  if (aError.Failed()) {
-    return;
-  }
-  nsContentUtils::SetHTMLUnsafe(this, host, *html, aOptions, aError,
-                                nsContentUtils::HTMLInsertMode::Insert);
-}
-
-/* https://html.spec.whatwg.org/#dom-shadowroot-prependhtmlunsafe */
-void ShadowRoot::PrependHTMLUnsafe(const TrustedHTMLOrString& aHTML,
-                                   const SetHTMLUnsafeOptions& aOptions,
-                                   nsIPrincipal* aSubjectPrincipal,
-                                   ErrorResult& aError) {
-  RefPtr<Element> host = GetHost();
-  Maybe<nsAutoString> compliantStringHolder;
-  const nsAString* html = nsContentUtils::GetCompliantHTMLForInsertion(
-      aHTML, u"ShadowRoot prependHTMLUnsafe"_ns, *host, aSubjectPrincipal,
-      compliantStringHolder, aError);
-  if (aError.Failed()) {
-    return;
-  }
-  RefPtr<nsINode> firstChild = GetFirstChild();
-  nsContentUtils::SetHTMLUnsafe(this, host, *html, aOptions, aError,
-                                nsContentUtils::HTMLInsertMode::Insert,
-                                firstChild);
-}
-
-/* https://html.spec.whatwg.org/#dom-shadowroot-streamappendhtmlunsafe */
-already_AddRefed<WritableStream> ShadowRoot::StreamAppendHTMLUnsafe(
-    const SetHTMLUnsafeOptions& aOptions, ErrorResult& aError) {
-  RefPtr<Element> host = GetHost();
-  return nsContentUtils::StreamAppendHTMLUnsafe(this, host, aOptions, aError);
+  nsContentUtils::SetHTMLUnsafe(this, host, aHTML, aOptions,
+                                true /*aIsShadowRoot*/, aSubjectPrincipal,
+                                aError);
 }
 
 void ShadowRoot::GetInnerHTML(

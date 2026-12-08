@@ -47,7 +47,6 @@ class Element;
 class HTMLInputElement;
 class OwningTrustedHTMLOrNullIsEmptyString;
 class TrustedHTMLOrString;
-class WritableStream;
 class TrustedHTMLOrNullIsEmptyString;
 
 #define SHADOW_ROOT_FLAG_BIT(n_) \
@@ -369,29 +368,10 @@ class ShadowRoot final : public DocumentFragment, public DocumentOrShadowRoot {
   void SetHTML(const nsAString& aInnerHTML, const SetHTMLOptions& aOptions,
                ErrorResult& aError);
 
-  void AppendHTML(const nsAString& aHTML, const SetHTMLOptions& aOptions,
-                  ErrorResult& aError);
-
-  void PrependHTML(const nsAString& aHTML, const SetHTMLOptions& aOptions,
-                   ErrorResult& aError);
-
   MOZ_CAN_RUN_SCRIPT
   void SetHTMLUnsafe(const TrustedHTMLOrString& aHTML,
                      const SetHTMLUnsafeOptions& aOptions,
                      nsIPrincipal* aSubjectPrincipal, ErrorResult& aError);
-
-  MOZ_CAN_RUN_SCRIPT
-  void AppendHTMLUnsafe(const TrustedHTMLOrString& aHTML,
-                        const SetHTMLUnsafeOptions& aOptions,
-                        nsIPrincipal* aSubjectPrincipal, ErrorResult& aError);
-
-  MOZ_CAN_RUN_SCRIPT
-  void PrependHTMLUnsafe(const TrustedHTMLOrString& aHTML,
-                         const SetHTMLUnsafeOptions& aOptions,
-                         nsIPrincipal* aSubjectPrincipal, ErrorResult& aError);
-
-  already_AddRefed<WritableStream> StreamAppendHTMLUnsafe(
-      const SetHTMLUnsafeOptions& aOptions, ErrorResult& aError);
 
   // @param aInnerHTML will always be of type `NullIsEmptyString`.
   void GetInnerHTML(OwningTrustedHTMLOrNullIsEmptyString& aInnerHTML);
