@@ -4736,9 +4736,7 @@ class nsIFrame : public nsQueryFrame {
    * The coordinates of the returned rectangle are relative to this frame's
    * origin.
    */
-  Maybe<nsRect> GetClipPropClipRect(const nsStyleDisplay* aDisp,
-                                    const nsStyleEffects* aEffects,
-                                    const nsSize& aSize) const;
+  Maybe<nsRect> GetClipPropClipRect(const nsSize& aSize) const;
 
   /** Whether this frame is a stacking context for view transitions purposes */
   bool ForcesStackingContextForViewTransition() const;

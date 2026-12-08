@@ -1865,7 +1865,7 @@ bool nsIFrame::Extend3DContext(mozilla::EffectSet* aEffectSetForOpacity) const {
   }
 
   return ShouldApplyOverflowClipping().isEmpty() &&
-         !GetClipPropClipRect(disp, effects, GetSize()) &&
+         !GetClipPropClipRect(GetSize()) &&
          !SVGIntegrationUtils::UsingEffectsForFrame(this) &&
          !effects->HasMixBlendMode() &&
          !ForcesStackingContextForViewTransition() &&
@@ -2825,15 +2825,15 @@ inline static bool IsSVGContentWithCSSClip(const nsIFrame* aFrame) {
                                                   nsGkAtoms::foreignObject);
 }
 
-Maybe<nsRect> nsIFrame::GetClipPropClipRect(const nsStyleDisplay* aDisp,
-                                            const nsStyleEffects* aEffects,
-                                            const nsSize& aSize) const {
-  if (aEffects->mClip.IsAuto() ||
-      !(aDisp->IsAbsolutelyPositioned(this) || IsSVGContentWithCSSClip(this))) {
+Maybe<nsRect> nsIFrame::GetClipPropClipRect(const nsSize& aSize) const {
+  const nsStyleEffects* effects = StyleEffects();
+  if (effects->mClip.IsAuto() ||
+      !(StyleDisplay()->IsAbsolutelyPositioned(this) ||
+        IsSVGContentWithCSSClip(this))) {
     return Nothing();
   }
 
-  auto& clipRect = aEffects->mClip.AsRect();
+  auto& clipRect = effects->mClip.AsRect();
   nsRect rect = clipRect.ToLayoutRect();
   if (MOZ_LIKELY(StyleBorder()->mBoxDecorationBreak ==
                  StyleBoxDecorationBreak::Slice)) {
@@ -3482,7 +3482,7 @@ void nsIFrame::BuildDisplayListForStackingContext(
 
   nsDisplayListBuilder::AutoContainerASRTracker contASRTracker(aBuilder);
 
-  auto cssClip = GetClipPropClipRect(disp, effects, GetSize());
+  auto cssClip = GetClipPropClipRect(GetSize());
   auto ApplyClipProp = [&](DisplayListClipState::AutoSaveRestore& aClipState) {
     if (!cssClip) {
       return;
@@ -4612,8 +4612,7 @@ void nsIFrame::BuildDisplayListForChild(nsDisplayListBuilder* aBuilder,
       builtContainerItem = false;
     }
   } else {
-    Maybe<nsRect> clipPropClip =
-        child->GetClipPropClipRect(disp, effects, child->GetSize());
+    Maybe<nsRect> clipPropClip = child->GetClipPropClipRect(child->GetSize());
     if (clipPropClip) {
       aBuilder->IntersectVisibleRect(*clipPropClip);
       aBuilder->IntersectDirtyRect(*clipPropClip);
@@ -11149,7 +11148,6 @@ static nsRect ComputeOutlineInnerRect(
       return u;
     }
   }
-  const nsStyleDisplay* disp = aFrame->StyleDisplay();
   LayoutFrameType fType = aFrame->Type();
   if (fType == LayoutFrameType::ScrollContainer ||
       fType == LayoutFrameType::ListControl ||
@@ -11164,9 +11162,7 @@ static nsRect ComputeOutlineInnerRect(
     return u;
   }
 
-  const nsStyleEffects* effects = aFrame->StyleEffects();
-  Maybe<nsRect> clipPropClipRect =
-      aFrame->GetClipPropClipRect(disp, effects, bounds.Size());
+  Maybe<nsRect> clipPropClipRect = aFrame->GetClipPropClipRect(bounds.Size());
 
   // Iterate over all children except pop-up, absolutely-positioned,
   // float, and overflow ones.
@@ -11323,7 +11319,6 @@ bool nsIFrame::FinishAndStoreOverflow(OverflowAreas& aOverflowAreas,
   MOZ_ASSERT(FrameMaintainsOverflow(),
              "Don't call - overflow rects not maintained on these SVG frames");
 
-  const nsStyleDisplay* disp = StyleDisplay();
   bool hasTransform = IsTransformed();
 
   nsRect bounds(nsPoint(), aNewSize);
@@ -11440,8 +11435,7 @@ bool nsIFrame::FinishAndStoreOverflow(OverflowAreas& aOverflowAreas,
       ComputeEffectsRect(this, aOverflowAreas.InkOverflow(), aNewSize);
 
   // Absolute position clipping
-  const nsStyleEffects* effects = StyleEffects();
-  Maybe<nsRect> clipPropClipRect = GetClipPropClipRect(disp, effects, aNewSize);
+  Maybe<nsRect> clipPropClipRect = GetClipPropClipRect(aNewSize);
   if (clipPropClipRect) {
     for (const auto otype : AllOverflowTypes()) {
       nsRect& o = aOverflowAreas.Overflow(otype);
