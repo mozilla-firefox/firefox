@@ -56,7 +56,8 @@ function WidgetsManagementPanel({ togglePanel, showPanel, setPref, onClose }) {
     arrowButtonRef.current?.focus();
   };
 
-  const openCustomWidgets = () => {
+  const openCustomWidgets = button => {
+    dispatch(ac.UserEvent({ event: "CUSTOM_WIDGETS_CLICK", button }));
     dispatch(ac.OnlyToMain({ type: at.OPEN_WIDGET_STUDIO }));
     onClose();
   };
@@ -162,7 +163,7 @@ function WidgetsManagementPanel({ togglePanel, showPanel, setPref, onClose }) {
                 <moz-button
                   type="primary"
                   data-l10n-id="newtab-widget-manage-first-widget-button"
-                  onClick={openCustomWidgets}
+                  onClick={() => openCustomWidgets("create_widget")}
                 />
               </div>
             )}
@@ -173,7 +174,7 @@ function WidgetsManagementPanel({ togglePanel, showPanel, setPref, onClose }) {
                 </h3>
                 <moz-box-button
                   data-l10n-id="newtab-widget-manage-custom-widgets-button"
-                  onClick={openCustomWidgets}
+                  onClick={() => openCustomWidgets("manage_custom_widgets")}
                 />
               </div>
             )}

@@ -1028,11 +1028,15 @@ describe("<WidgetsManagementPanel>", () => {
     });
 
     it.each([
-      [".widget-studio-cta moz-button", {}],
-      [".custom-widgets-section moz-box-button", WITH_GENERATED_WIDGET],
+      [".widget-studio-cta moz-button", {}, "create_widget"],
+      [
+        ".custom-widgets-section moz-box-button",
+        WITH_GENERATED_WIDGET,
+        "manage_custom_widgets",
+      ],
     ])(
-      "opens Custom Widgets and closes the Customize panel when %s is clicked",
-      async (selector, state) => {
+      "records a click on %s, opens Custom Widgets and closes the Customize panel",
+      async (selector, state, button) => {
         const onClose = jest.fn();
         const { container, store } = await renderPanel(
           { onClose },
@@ -1042,6 +1046,14 @@ describe("<WidgetsManagementPanel>", () => {
 
         fireEvent.click(container.querySelector(selector));
 
+        expect(dispatchedAction(store, at.TELEMETRY_USER_EVENT)).toEqual(
+          ac.UserEvent({ event: "CUSTOM_WIDGETS_CLICK", button })
+        );
+        expect(
+          store.dispatch.mock.calls.filter(
+            ([action]) => action.type === at.TELEMETRY_USER_EVENT
+          )
+        ).toHaveLength(1);
         expect(dispatchedAction(store, at.OPEN_WIDGET_STUDIO)).toEqual(
           ac.OnlyToMain({ type: at.OPEN_WIDGET_STUDIO })
         );

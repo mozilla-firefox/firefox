@@ -637,6 +637,31 @@ newtab:
     send_in_pings:
       - newtab
 
+  widgets_custom_widgets_click:
+    type: event
+    description: >
+      Recorded when the user clicks one of the two buttons in the customize
+      panel's widgets subpanel that open the Custom Widgets sidebar.
+    bugs:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2098992
+    data_reviews:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2098992
+    data_sensitivity:
+      - interaction
+    notification_emails:
+      - npypchenko@mozilla.com
+    expires: never
+    extra_keys:
+      newtab_visit_id: *newtab_visit_id
+      button:
+        type: string
+        description: >
+          The button clicked: create_widget is "Create a widget", shown when
+          the user has no custom widgets; manage_custom_widgets is "Manage
+          custom widgets", shown when they have at least one custom widget.
+    send_in_pings:
+      - newtab
+
   weather_change_display:
     type: event
     description: >

@@ -526,6 +526,29 @@ add_task(async function test_explore_more_themes_click_event() {
   Assert.deepEqual(events[0].extra, { newtab_visit_id: session.session_id });
 });
 
+add_task(async function test_custom_widgets_click_event() {
+  info("handleUserEvent records newtab.widgets_custom_widgets_click");
+  Services.fog.testResetFOG();
+  const PORT_ID = "port123";
+  let instance = new TelemetryFeed();
+  let session = instance.addSession(PORT_ID);
+
+  const BUTTONS = ["create_widget", "manage_custom_widgets"];
+  for (const button of BUTTONS) {
+    instance.handleUserEvent({
+      meta: { fromTarget: PORT_ID },
+      data: { event: "CUSTOM_WIDGETS_CLICK", button },
+    });
+  }
+
+  let events = Glean.newtab.widgetsCustomWidgetsClick.testGetValue();
+  Assert.deepEqual(
+    events.map(e => e.extra),
+    BUTTONS.map(button => ({ newtab_visit_id: session.session_id, button })),
+    "One widgets_custom_widgets_click event per click, with its button"
+  );
+});
+
 add_task(async function test_customize_panel_events_need_a_session() {
   info("None of the customize panel events record without a session");
   Services.fog.testResetFOG();
@@ -541,6 +564,10 @@ add_task(async function test_customize_panel_events_need_a_session() {
     meta,
     data: { event: "EXPLORE_MORE_THEMES_CLICK" },
   });
+  instance.handleUserEvent({
+    meta,
+    data: { event: "CUSTOM_WIDGETS_CLICK", button: "create_widget" },
+  });
 
   Assert.equal(Glean.newtab.customizePanelOpen.testGetValue(), null);
   Assert.equal(Glean.newtab.customizePanelSubpanelOpen.testGetValue(), null);
@@ -548,6 +575,7 @@ add_task(async function test_customize_panel_events_need_a_session() {
     Glean.newtab.appearanceExploreMoreThemesClick.testGetValue(),
     null
   );
+  Assert.equal(Glean.newtab.widgetsCustomWidgetsClick.testGetValue(), null);
 });
 
 add_task(async function test_browserOpenNewtabStart() {

@@ -1790,6 +1790,13 @@ export class TelemetryFeed {
         });
         break;
       }
+      case "CUSTOM_WIDGETS_CLICK": {
+        Glean.newtab.widgetsCustomWidgetsClick.record({
+          newtab_visit_id: session.session_id,
+          button: action.data.button,
+        });
+        break;
+      }
       case "OPEN_NEW_WINDOW":
       case "OPEN_PRIVATE_WINDOW": {
         const { action_position, source, value } = action.data;

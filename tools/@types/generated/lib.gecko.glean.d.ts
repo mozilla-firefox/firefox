@@ -992,6 +992,7 @@ interface GleanImpl {
     weatherOpenProviderUrl: GleanEventWithExtras<{ newtab_visit_id?: string }>;
     weatherOptInSelection: GleanEventWithExtras<{ newtab_visit_id?: string, user_selection?: string }>;
     widgetsContainerAction: GleanEventWithExtras<{ action_type?: string, action_value?: string, newtab_visit_id?: string, widget_size?: string }>;
+    widgetsCustomWidgetsClick: GleanEventWithExtras<{ button?: string, newtab_visit_id?: string }>;
     widgetsEnabled: GleanEventWithExtras<{ enabled?: string|boolean, newtab_visit_id?: string, widget_name?: string, widget_size?: string, widget_source?: string, widget_variant?: string }>;
     widgetsEnabledList: GleanStringList;
     widgetsError: GleanEventWithExtras<{ error_type?: string, newtab_visit_id?: string, widget_name?: string, widget_size?: string, widget_variant?: string }>;
