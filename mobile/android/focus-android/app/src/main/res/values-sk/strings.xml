@@ -116,7 +116,7 @@
     Content of about focus. %1$s is the name of the app (for example "Firefox Focus" or "Firefox Klar").
     %2$s is the url for the learn-more link.
   -->
-  <string name="about_content" tools:ignore="BrandUsage,IncorrectStraightDoubleQuote"><![CDATA[<p>%1$s vám dáva kontrolu.</p>\n<p>Používajte ho ako súkromný prehliadač:\n<ul>\n<li>Hľadajte a prehliadajte priamo v aplikácii</li>\n<li>Blokujte sledovacie prvky (alebo aktualizujte nastavenia a povoľte niektoré sledovacie prvky)</li>\n<li>Jednoducho odstraňujte súbory cookie, ako aj históriu vyhľadávania a prehliadania</li>\n</ul> </p>\n<p>%1$s je vytváraný spoločnosťou Mozilla. Našim poslaním je podporovať zdravý a otvorený internet.<br/>\n<a href=\"%2$s\">Ďalšie informácie</a></p>]]></string>
+  <string name="about_content" tools:ignore="BrandUsage,IncorrectStraightDoubleQuote"><![CDATA[<p>%1$s vám dáva kontrolu.</p>\n<p>Používajte ho ako súkromný prehliadač:\n<ul>\n<li>Hľadajte a prehliadajte priamo v aplikácii</li>\n<li>Blokujte sledovacie prvky (alebo aktualizujte nastavenia a povoľte niektoré sledovacie prvky)</li>\n<li>Jednoducho odstraňujte súbory cookie, ako aj históriu vyhľadávania a prehliadania</li>\n</ul> </p>\n<p>%1$s je vytváraný spoločnosťou Mozilla. Naším poslaním je podporovať zdravý a otvorený internet.<br/>\n<a href=\"%2$s\">Ďalšie informácie</a></p>]]></string>
   <!-- A link to SUMO at the bottom of About Focus screen. -->
   <string name="about_screen_learn_more">Ďalšie informácie</string>
   <!-- Header for the Privacy and Security settings menu -->
@@ -211,14 +211,14 @@
   -->
   <string name="preference_language_systemdefault">Jazyk zariadenia</string>
   <string name="preference_privacy_block_ads">Blokovať reklamné sledovacie prvky</string>
-  <string name="preference_privacy_block_ads_summary">Niektoré reklamy vás sledujú aj keď na ne nekliknete</string>
+  <string name="preference_privacy_block_ads_summary">Niektoré reklamy vás sledujú, aj keď na ne nekliknete</string>
   <string name="preference_privacy_block_analytics">Blokovať analytické sledovacie prvky</string>
-  <string name="preference_privacy_block_analytics_summary">Tieto sa používajú na zbieranie a analýzu údajov o aktivitách, napríklad o posúvaní sa na stránke</string>
+  <string name="preference_privacy_block_analytics_summary">Tieto sa používajú na zhromažďovanie, analýzu a meranie aktivít, ako je ťukanie a posúvanie</string>
   <string name="preference_privacy_block_social">Blokovať sledovacie prvky sociálnych sietí</string>
   <string name="preference_privacy_block_social_summary">Tieto sa používajú na sledovanie vašich návštev a na zobrazovanie špecifických funkcií, napríklad tlačidla na zdieľanie</string>
   <string name="preference_privacy_block_content">Blokovať ostatné sledovacie prvky</string>
   <string name="preference_privacy_block_content_summary2">Niektoré stránky sa môžu chovať neočakávane</string>
-  <string name="preference_privacy_category_cookies">Blokovať súbory cookies</string>
+  <string name="preference_privacy_category_cookies">Blokovať súbory cookie</string>
   <!--
     Three options for Cookie blocking. Yes (All cookies Blocked), Block 3rd-party cookies
     only (Only 3rd-party Cookies Blocked), No (No cookies blocked)
@@ -248,7 +248,7 @@
     screen. Additionally Android will prevent the user from taking screenshots or casting the app
     to other displays.
   -->
-  <string name="preference_privacy_stealth_summary">Skryje náhľad webových stránok pri zobrazení nedávnych aplikácii a zablokuje ukladanie snímok obrazovky.</string>
+  <string name="preference_privacy_stealth_summary">Skryje náhľad webových stránok pri zobrazení nedávnych aplikácií a zablokuje vytváranie snímok obrazovky.</string>
   <string name="preference_category_security">Bezpečnosť</string>
   <string name="preference_performance_block_webfonts">Blokovať webové písma</string>
   <!-- This text is shown below the setting for disabling web fonts. Some websites use icons/images from a font and those do not show up if fonts are blocked. -->
@@ -406,7 +406,7 @@
     * To understand what notification channels are, see: https://www.androidcentral.com/notification-channels
     * To see how this string will look like in Android's UI, see: https://github.com/mozilla-mobile/focus-android/issues/863#issuecomment-324105723
   -->
-  <string name="notification_browsing_session_channel_description">Upozornenia aplikácie %1$s vám umožnia vymazať históriu jedným ťuknutím. Nemusíte ani otvárať aplikáciu.</string>
+  <string name="notification_browsing_session_channel_description">Upozornenia aplikácie %1$s vám umožnia vymazať históriu jedným ťuknutím. Nemusíte otvárať aplikáciu ani vidieť, čo je spustené vo vašom prehliadači.</string>
   <!-- Label for the option in the Focus "tabs tray" to clos the other tabs except the current tab. -->
   <string name="tabs_tray_action_erase_other">Zavrieť ostatné karty</string>
   <!-- Label for the option in the Focus "tabs tray" to add a new tab. -->
@@ -668,7 +668,7 @@
     This is te text from add search widget to home screen button .The button is located on
     promote search widget dialog.
   -->
-  <string name="promote_search_widget_button_text">Pridá miniaplikáciu na domovskú obrazovku</string>
+  <string name="promote_search_widget_button_text">Pridať miniaplikáciu na domovskú obrazovku</string>
   <!--
     This is te text of the snackbar that appears after the search widget was added successfully
     to the home screen.

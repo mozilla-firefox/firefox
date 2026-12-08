@@ -34,5 +34,5 @@
     %2$s is a placeholder for a string representation of the longest fox and should not be translated.
     Example output: My longest fox is 6! #longfox 🦊🟧🟧🟧🟧🟧🟧
   -->
-  <string name="my_longest_fox_is">Cea mai lungă vulpe a mea este de \u0020%1$d! #longfox %2$s</string>
+  <string name="my_longest_fox_is">Vulpea mea cea mai lungă este %1$d! #longfox %2$s</string>
 </resources>

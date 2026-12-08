@@ -116,7 +116,7 @@
   <!-- Short description for the healthInfo data collection permission -->
   <string name="mozac_feature_addons_permissions_data_collection_healthInfo_short_description">informații despre sănătate</string>
   <!-- Short description for the locationInfo data collection permission -->
-  <string name="mozac_feature_addons_permissions_data_collection_locationInfo_short_description">locaţie</string>
+  <string name="mozac_feature_addons_permissions_data_collection_locationInfo_short_description">locație</string>
   <!-- Short description for the personalCommunications data collection permission -->
   <string name="mozac_feature_addons_permissions_data_collection_personalCommunications_short_description">comunicări personale</string>
   <!-- Short description for the personallyIdentifyingInfo data collection permission -->
