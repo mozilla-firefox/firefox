@@ -23,6 +23,11 @@ UpdateProcessor
 # Used by `BackgroundClipboardContentAnalysisParent` to handle clipboard requests
 # from content processes.
 BkgrndClipboard
+# The Windows JumpListBuilder needs two dedicated threads to assign to its own
+# single-threaded apartments.  Background threads must be (implicitly)
+# in the multi-threaded apartment, and therefore cannot be used.
+Jump List
+Jump List (PB)
 
 ######
 # Thunderbird-only thread names
