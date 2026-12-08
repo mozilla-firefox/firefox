@@ -9088,7 +9088,7 @@ notes = "Almost no code changes.  No new unsafe code."
 criteria = "safe-to-deploy"
 user-id = 189 # Andrew Gallant (BurntSushi)
 start = "2019-03-28"
-end = "2024-05-03"
+end = "2027-11-28"
 
 [[trusted.anstyle]]
 criteria = "safe-to-deploy"
