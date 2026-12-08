@@ -20,6 +20,12 @@ void PrepareJit(js::jit::MacroAssembler& masm) {
 
   AllocatableRegisterSet regs(RegisterSet::All());
   LiveRegisterSet save(regs.asLiveSet());
+#if defined(JS_CODEGEN_X64)
+  // The scratch registers are not allocatable. rbx is callee-saved in the
+  // native ABIs, and xmm15 is callee-saved on Win64.
+  save.add(ScratchReg);
+  save.add(ScratchSimd128Reg);
+#endif
 #if defined(JS_CODEGEN_ARM)
   save.add(js::jit::d15);
 #endif
@@ -39,6 +45,10 @@ bool ExecuteJit(JSContext* cx, js::jit::MacroAssembler& masm) {
 
   AllocatableRegisterSet regs(RegisterSet::All());
   LiveRegisterSet restore(regs.asLiveSet());
+#if defined(JS_CODEGEN_X64)
+  restore.add(ScratchReg);
+  restore.add(ScratchSimd128Reg);
+#endif
 #if defined(JS_CODEGEN_ARM)
   restore.add(js::jit::d15);
 #endif
