@@ -5,15 +5,12 @@
 package org.mozilla.fenix.nimbus.controller
 
 import mozilla.components.service.nimbus.NimbusApi
-import mozilla.components.service.nimbus.ui.NimbusBranchesAdapterDelegate
 import org.mozilla.experiments.nimbus.Branch
 import org.mozilla.fenix.nimbus.NimbusBranchesAction
 import org.mozilla.fenix.nimbus.NimbusBranchesStore
 
 /**
  * Controller for managing Nimbus experiment branches.
- *
- * This implements [NimbusBranchesAdapterDelegate] to handle interactions with a Nimbus branch.
  *
  * @param isTelemetryEnabled A function that returns true if telemetry is enabled, false otherwise.
  * @param isExperimentationEnabled A function that returns true if experimentation is enabled, false otherwise.
@@ -30,9 +27,14 @@ class NimbusBranchesController(
     private val experiments: NimbusApi,
     private val experimentId: String,
     private val notifyUserToEnableExperiments: () -> Unit,
-) : NimbusBranchesAdapterDelegate {
+) {
 
-    override fun onBranchItemClicked(branch: Branch) {
+    /**
+     * Handler for when a branch item is clicked.
+     *
+     * @param branch The [Branch] that was clicked.
+     */
+    fun onBranchItemClicked(branch: Branch) {
         updateOptInState(branch)
 
         if (!isTelemetryEnabled() && !isExperimentationEnabled()) {
