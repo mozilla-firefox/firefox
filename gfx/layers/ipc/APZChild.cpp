@@ -9,6 +9,7 @@
 #include "mozilla/ipc/ProtocolUtils.h"
 #include "mozilla/layers/APZCCallbackHelper.h"
 #include "mozilla/layers/GeckoContentController.h"
+#include "nsXULAppAPI.h"
 
 namespace mozilla {
 namespace layers {
@@ -19,6 +20,9 @@ APZChild::APZChild(RefPtr<GeckoContentController> aController)
 }
 
 APZChild::~APZChild() {
+  // This must be destroyed on the main thread in content process. See the class
+  // comment.
+  MOZ_ASSERT(NS_IsMainThread() || XRE_IsParentProcess());
   if (mAPZTaskRunnable) {
     mAPZTaskRunnable->Revoke();
     mAPZTaskRunnable = nullptr;

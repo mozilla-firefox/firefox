@@ -5,6 +5,7 @@
 #ifndef mozilla_layers_APZChild_h
 #define mozilla_layers_APZChild_h
 
+#include "mozilla/WeakPtr.h"
 #include "mozilla/ipc/ProtocolUtils.h"
 #include "mozilla/layers/APZTaskRunnable.h"
 #include "mozilla/layers/PAPZChild.h"
@@ -17,8 +18,13 @@ class GeckoContentController;
 /**
  * APZChild implements PAPZChild and is used to remote a GeckoContentController
  * that lives in a different process than where APZ lives.
+ *
+ * In the content process, BrowserChild holds a WeakPtr to APZChild, so it
+ * must be destroyed on the main thread. That holds because IPC owns the only
+ * strong reference, and PAPZ runs on CompositorBridgeChild's thread, which is
+ * the main thread.
  */
-class APZChild final : public PAPZChild {
+class APZChild final : public PAPZChild, public SupportsWeakPtr {
  public:
   NS_INLINE_DECL_THREADSAFE_REFCOUNTING(APZChild, final);
 

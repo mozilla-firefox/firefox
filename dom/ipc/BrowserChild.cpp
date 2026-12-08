@@ -66,13 +66,12 @@
 #include "mozilla/ipc/BackgroundUtils.h"
 #include "mozilla/ipc/PBackgroundChild.h"
 #include "mozilla/layers/APZCCallbackHelper.h"
-#include "mozilla/layers/APZCTreeManagerChild.h"
 #include "mozilla/layers/APZChild.h"
 #include "mozilla/layers/APZEventState.h"
 #include "mozilla/layers/CompositorBridgeChild.h"
 #include "mozilla/layers/ContentProcessController.h"
 #include "mozilla/layers/DoubleTapToZoom.h"
-#include "mozilla/layers/IAPZCTreeManager.h"
+#include "mozilla/layers/IAPZCTreeManager.h"  // for layers::ZoomToRectBehavior
 #include "mozilla/layers/ImageBridgeChild.h"
 #include "mozilla/layers/InputAPZContext.h"
 #include "mozilla/layers/LayerTreeLog.h"
@@ -360,6 +359,10 @@ BrowserChild::BrowserChild(ContentChild* aManager, const TabId& aTabId,
       mRenderLayers(true),
       mIsPreservingLayers(false),
       mCancelContentJSEpoch(0) {
+  // This assertion pins the thread building this BrowserChild to the main
+  // thread. See mApzChild.
+  MOZ_ASSERT(NS_IsMainThread());
+
   mozilla::HoldJSObjects(this);
 
   // preloaded BrowserChild should not be added to child map
@@ -416,23 +419,23 @@ BrowserChild::Observe(nsISupports* aSubject, const char* aTopic,
 
 void BrowserChild::ContentReceivedInputBlock(uint64_t aInputBlockId,
                                              bool aPreventDefault) const {
-  if (mApzcTreeManager) {
-    mApzcTreeManager->ContentReceivedInputBlock(aInputBlockId, aPreventDefault);
+  if (mApzChild) {
+    mApzChild->ContentReceivedInputBlock(aInputBlockId, aPreventDefault);
   }
 }
 
 void BrowserChild::SetTargetAPZC(
     uint64_t aInputBlockId,
     const nsTArray<ScrollableLayerGuid>& aTargets) const {
-  if (mApzcTreeManager) {
-    mApzcTreeManager->SetTargetAPZC(aInputBlockId, aTargets);
+  if (mApzChild) {
+    mApzChild->SetTargetAPZC(aInputBlockId, aTargets);
   }
 }
 
 void BrowserChild::NotifyApzAwareListenerAdded(
     ScrollableLayerGuid::ViewID aScrollId) const {
-  if (mApzcTreeManager) {
-    mApzcTreeManager->NotifyApzAwareListenerAdded(
+  if (mApzChild) {
+    mApzChild->NotifyApzAwareListenerAdded(
         ScrollableLayerGuid(mLayersId, 0, aScrollId));
   }
 }
@@ -440,14 +443,14 @@ void BrowserChild::NotifyApzAwareListenerAdded(
 bool BrowserChild::DoUpdateZoomConstraints(
     const uint32_t& aPresShellId, const ViewID& aViewId,
     const Maybe<ZoomConstraints>& aConstraints) {
-  if (!mApzcTreeManager || mDestroyed) {
+  if (!mApzChild || mDestroyed) {
     return false;
   }
 
   ScrollableLayerGuid guid =
       ScrollableLayerGuid(mLayersId, aPresShellId, aViewId);
 
-  mApzcTreeManager->UpdateZoomConstraints(guid, aConstraints);
+  mApzChild->UpdateZoomConstraints(guid, aConstraints);
   return true;
 }
 
@@ -1131,15 +1134,15 @@ mozilla::ipc::IPCResult BrowserChild::RecvCompositorOptionsChanged(
   // The only compositor option we currently support changing is APZ
   // enablement. Even that is only partially supported for now:
   //   * Going from APZ to non-APZ is fine - we just flip the stored flag.
-  //     Note that we keep the actors (mApzcTreeManager, and the APZChild
-  //     created in InitAPZState()) around (read on for why).
+  //     Note that we keep the APZChild created in InitAPZState() around
+  //     (read on for why).
   //   * Going from non-APZ to APZ is only supported if we were using
   //     APZ initially (at InitRendering() time) and we are transitioning
-  //     back. In this case, we just reuse the actors which we kept around.
+  //     back. In this case, we just reuse the actor which we kept around.
   //     Fully supporting a non-APZ to APZ transition (i.e. even in cases
-  //     where we initialized as non-APZ) would require setting up the actors
+  //     where we initialized as non-APZ) would require setting up the actor
   //     here. (In that case, we would also have the options of destroying
-  //     the actors in the APZ --> non-APZ case, and always re-creating them
+  //     the actor in the APZ --> non-APZ case, and always re-creating it
   //     during a non-APZ --> APZ transition).
   mCompositorOptions->SetUseAPZ(aNewOptions.UseAPZ());
   return IPC_OK();
@@ -1341,11 +1344,11 @@ void BrowserChild::HandleDoubleTap(const CSSPoint& aPoint,
   ViewID viewId;
   if (APZCCallbackHelper::GetOrCreateScrollIdentifiers(
           document->GetDocumentElement(), &presShellId, &viewId) &&
-      mApzcTreeManager) {
+      mApzChild) {
     ScrollableLayerGuid guid(mLayersId, presShellId, viewId);
 
-    mApzcTreeManager->ZoomToRect(guid, zoomTarget,
-                                 ZoomToRectBehavior::DEFAULT_BEHAVIOR);
+    mApzChild->ZoomToRect(guid, zoomTarget,
+                          ZoomToRectBehavior::DEFAULT_BEHAVIOR);
   }
 }
 
@@ -1455,8 +1458,8 @@ void BrowserChild::StartScrollbarDrag(
   ScrollableLayerGuid guid(mLayersId, aDragMetrics.mPresShellId,
                            aDragMetrics.mViewId);
 
-  if (mApzcTreeManager) {
-    mApzcTreeManager->StartScrollbarDrag(guid, aDragMetrics);
+  if (mApzChild) {
+    mApzChild->StartScrollbarDrag(guid, aDragMetrics);
   }
 }
 
@@ -1465,8 +1468,8 @@ void BrowserChild::ZoomToRect(const uint32_t& aPresShellId,
                               const CSSRect& aRect, const uint32_t& aFlags) {
   ScrollableLayerGuid guid(mLayersId, aPresShellId, aViewId);
 
-  if (mApzcTreeManager) {
-    mApzcTreeManager->ZoomToRect(guid, ZoomTarget{aRect}, aFlags);
+  if (mApzChild) {
+    mApzChild->ZoomToRect(guid, ZoomTarget{aRect}, aFlags);
   }
 }
 
@@ -1986,9 +1989,8 @@ void BrowserChild::HandleRealTouchEvent(const WidgetTouchEvent& aEvent,
     nsCOMPtr<Document> document = GetTopLevelDocument();
     allowedTouchBehaviors = TouchActionHelper::GetAllowedTouchBehavior(
         mPuppetWidget, document, localEvent);
-    if (!allowedTouchBehaviors.IsEmpty() && mApzcTreeManager) {
-      mApzcTreeManager->SetAllowedTouchBehavior(aInputBlockId,
-                                                allowedTouchBehaviors);
+    if (!allowedTouchBehaviors.IsEmpty() && mApzChild) {
+      mApzChild->SetAllowedTouchBehavior(aInputBlockId, allowedTouchBehaviors);
     }
     RefPtr<DisplayportSetListener> postLayerization =
         APZCCallbackHelper::SendSetTargetAPZCNotification(
@@ -3270,25 +3272,16 @@ void BrowserChild::InitAPZState() {
   }
   auto* cbc = CompositorBridgeChild::Get();
 
-  // Initialize the ApzcTreeManager. This takes multiple casts because of ugly
-  // multiple inheritance.
-  auto treeManager = MakeRefPtr<APZCTreeManagerChild>();
-  if (!cbc->SendPAPZCTreeManagerConstructor(treeManager, mLayersId)) {
-    MOZ_ASSERT(false,
-               "Allocating a TreeManager should not fail with APZ enabled");
-    return;
-  }
-
-  mApzcTreeManager = treeManager;
-
   // Initialize the GeckoContentController for this tab. We don't hold a
   // reference because we don't need it. The ContentProcessController will hold
   // a reference to the tab, and will be destroyed by the compositor or ipdl
   // during destruction.
   auto contentController = MakeRefPtr<ContentProcessController>(this);
   auto apzChild = MakeRefPtr<APZChild>(contentController);
-  treeManager->SetAPZChild(apzChild);
   cbc->SendPAPZConstructor(apzChild, mLayersId);
+
+  // This is a weak reference and apzChild is now owned by IPC.
+  mApzChild = apzChild;
 }
 
 IPCResult BrowserChild::RecvUpdateEffects(const EffectsInfo& aEffects) {

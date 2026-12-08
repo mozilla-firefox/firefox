@@ -15,7 +15,6 @@
 #include "mozilla/BaseProfilerMarkerTypes.h"
 #include "mozilla/StaticPrefs_dom.h"
 #include "mozilla/StaticPtr.h"
-#include "mozilla/layers/APZCTreeManagerParent.h"  // for APZCTreeManagerParent
 #include "mozilla/layers/AnimationHelper.h"  // for CompositorAnimationStorage
 #include "mozilla/layers/AsyncImagePipelineManager.h"
 #include "mozilla/layers/CompositorManagerParent.h"
@@ -49,32 +48,13 @@ void ContentCompositorBridgeParent::ActorDestroy(ActorDestroyReason aWhy) {
 already_AddRefed<PAPZCTreeManagerParent>
 ContentCompositorBridgeParent::AllocPAPZCTreeManagerParent(
     const LayersId& aLayersId) {
-  // Check to see if this child process has access to this layer tree.
-  if (!LayerTreeOwnerTracker::Get()->IsMapped(aLayersId, OtherChildID())) {
-    NS_ERROR(
-        "Unexpected layers id in AllocPAPZCTreeManagerParent; dropping "
-        "message...");
-    return nullptr;
-  }
-
-  return CompositorBridgeParent::WithIndirectLayerTreesLock(
-      [&](const StaticMonitorAutoLock& aProofOfLock)
-          -> already_AddRefed<PAPZCTreeManagerParent> {
-        MOZ_ASSERT(CompositorThreadHolder::IsInCompositorThread());
-
-        CompositorBridgeParent::LayerTreeState& state =
-            CompositorBridgeParent::EnsureLayerTreeStateUnderLock(aLayersId,
-                                                                  aProofOfLock);
-
-        // state.mParent can be null when the widget has shutdown its
-        // compositor and we have not had a chance yet to unmap our layers id.
-        // If we do not have APZ enabled, we should gracefully fail.
-        if (state.mParent && !state.mParent->GetOptions().UseAPZ()) {
-          return nullptr;
-        }
-
-        return MakeAndAddRef<APZCTreeManagerParent>();
-      });
+  // A content process does not create PAPZCTreeManager actors. PAPZCTreeManager
+  // is now only constructed by the UI process, which goes to
+  // CompositorBridgeParent, not to ContentCompositorBridgeParent.
+  NS_ERROR(
+      "Unexpected PAPZCTreeManager constructor from a content process; "
+      "dropping message...");
+  return nullptr;
 }
 
 already_AddRefed<PAPZParent> ContentCompositorBridgeParent::AllocPAPZParent(
