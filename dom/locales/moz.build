@@ -5,7 +5,7 @@
 with Files("**"):
     BUG_COMPONENT = ("Core", "DOM: Core & HTML")
 
-with Files("en-US/chrome/accessibility/**"):
+with Files("en-US/dom/accessible.ftl"):
     BUG_COMPONENT = ("Core", "Disability Access APIs")
 
 with Files("en-US/chrome/dom/**"):

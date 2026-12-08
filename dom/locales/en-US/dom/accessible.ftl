@@ -45,7 +45,8 @@ a11y-role-section-footer = section footer
 # The role description for a section header.
 a11y-role-section-header = section header
 
-## Role descriptions spoken by screen readers on macOS (VoiceOver).
+## Role descriptions spoken by screen readers on macOS (VoiceOver) and Android
+## (TalkBack).
 
 # The role description for the web content area.
 a11y-role-html-content = HTML Content
@@ -93,3 +94,56 @@ a11y-role-summary = summary
 #   $green (Number) - Green component of the color, as a percentage.
 #   $blue (Number) - Blue component of the color, as a percentage.
 a11y-input-color-value = { $red }% red { $green }% green { $blue }% blue
+
+## Role descriptions announced by TalkBack on Android. The identifier suffix
+## is the lowercase name of the role.
+
+a11y-android-role-menubar = menu bar
+a11y-android-role-scrollbar = scroll bar
+a11y-android-role-menupopup = menu popup
+a11y-android-role-pane = pane
+a11y-android-role-toolbar = toolbar
+a11y-android-role-statusbar = status bar
+a11y-android-role-columnheader = column header
+a11y-android-role-rowheader = row header
+a11y-android-role-link = link
+a11y-android-role-outline = outline
+a11y-android-role-outlineitem = outline item
+a11y-android-role-propertypage = property page
+a11y-android-role-combobox = combo box
+a11y-android-role-spinbutton = spin button
+a11y-android-role-diagram = diagram
+a11y-android-role-animation = animation
+a11y-android-role-buttonmenu = button menu
+a11y-android-role-whitespace = white space
+a11y-android-role-pagetablist = tab list
+a11y-android-role-canvas = canvas
+a11y-android-role-checkmenuitem = check menu item
+a11y-android-role-radiomenuitem = radio menu item
+a11y-android-role-textcontainer = text container
+a11y-android-role-togglebutton = toggle button
+a11y-android-role-treetable = tree table
+a11y-android-role-caption = caption
+a11y-android-role-comboboxlist = combo box list
+a11y-android-role-comboboxoption = combo box option
+a11y-android-role-imagemap = image map
+a11y-android-role-listboxoption = option
+a11y-android-role-listbox = list box
+a11y-android-role-flatequation = flat equation
+a11y-android-role-definitionlist = definition list
+a11y-android-role-mathmltable = math table
+a11y-android-role-mathmlcell = cell
+a11y-android-role-mathmlenclosed = enclosed
+a11y-android-role-mathmlfraction = fraction
+a11y-android-role-mathmlroot = root
+a11y-android-role-mathmlsquareroot = square root
+a11y-android-role-subscript = subscript
+a11y-android-role-superscript = superscript
+
+## Object descriptions and states announced by TalkBack on Android.
+
+# Variables:
+#   $level (String) - The heading level, from 1 to 6.
+a11y-android-heading-level = heading level { $level }
+a11y-android-state-required = required
+a11y-android-state-partially-checked = partially checked

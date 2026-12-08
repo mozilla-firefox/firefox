@@ -50,10 +50,7 @@ def test(mod, path, entity=None):
 
     if mod == "dom":
         # keep this file list in sync with jar.mn
-        if path in (
-            "chrome/accessibility/AccessFu.properties",
-            "chrome/dom/dom.properties",
-        ):
+        if path in ("chrome/dom/dom.properties",):
             return "error"
         if re.match(r"dom/[^/]*\.ftl", path):
             # error on dom/*.ftl
