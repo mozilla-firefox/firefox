@@ -1219,6 +1219,7 @@ pref("browser.tabs.hoverPreview.enabled", true);
 pref("browser.tabs.hoverPreview.showThumbnails", true);
 
 pref("browser.tabs.groups.enabled", true);
+pref("browser.tabs.groups.animation.enabled", false);
 pref("browser.tabs.groups.hoverPreview.enabled", true);
 pref("browser.tabs.groups.alternateMenu", true);
 // Number of times the "Tab group saved" confirmation hint has been shown

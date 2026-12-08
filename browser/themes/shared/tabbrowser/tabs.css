@@ -288,6 +288,7 @@ tab-split-view-wrapper[dragtarget] {
     @media (prefers-reduced-motion: no-preference) {
       :not(tab-group:active) > &[fadein]:not(:active, [multiselected]),
       &[multiselected-move-together] {
+        --tab-group-tab-drag-transition: var(--tab-dragover-transition);
         transition: var(--tab-dragover-transition);
       }
     }
@@ -295,6 +296,7 @@ tab-split-view-wrapper[dragtarget] {
 
   @media (prefers-reduced-motion: no-preference) {
     &[tabdrop-samewindow] {
+      --tab-group-tab-drag-transition: var(--tab-dragover-transition);
       transition: var(--tab-dragover-transition);
     }
   }
@@ -1971,12 +1973,24 @@ tab-group > tab-split-view-wrapper {
   }
 }
 
+@property --tab-group-padding-scale {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 1;
+}
+
 tab-group {
   /*
    * Let the tab bar flexbox distribute space between all tabs evenly, regardless of
    * whether they are children of the tab bar directly or children of tab groups
    */
   display: contents;
+
+  --tab-group-collapse-duration: var(--tab-group-motion-duration-exit);
+
+  &[hasactivetab] {
+    --tab-group-collapse-duration: var(--tab-group-motion-duration-partial-collapse);
+  }
 
   --tab-group-line-color: var(--tab-group-color);
   @media -moz-pref("browser.nova.enabled") {
@@ -1994,7 +2008,6 @@ tab-group {
   #tabbrowser-tabs[orient="horizontal"] &[movingtabgroup][collapsed] > tab-split-view-wrapper[hasactivetab],
   #tabbrowser-tabs[orient="vertical"] &[movingtabgroup][collapsed] > .tabbrowser-tab[visuallyselected],
   #tabbrowser-tabs[orient="vertical"] &[movingtabgroup][collapsed] > tab-split-view-wrapper[hasactivetab],
-  #tabbrowser-tabs[orient="vertical"] &[collapsed] > .tabbrowser-tab:not([visuallyselected], [multiselected]),
   #tabbrowser-tabs[orient="vertical"] &[collapsed] > tab-split-view-wrapper:not([hasactivetab]) {
     display: none;
   }
@@ -2042,6 +2055,9 @@ tab-group {
 }
 
 .tab-group-label-container {
+  --tab-group-label-spacing-duration: 0s;
+  --tab-group-label-spacing-transition: padding-block-end var(--tab-group-label-spacing-duration) var(--motion-easing-emphasized);
+
   &[dragtarget] {
     z-index: 3;
     position: absolute;
@@ -2049,9 +2065,15 @@ tab-group {
   }
 
   @media (prefers-reduced-motion: no-preference) {
+    transition: var(--tab-group-label-drag-transition, none);
+
     #tabbrowser-tabs[movingtab] &:not(:active),
     &[tabdrop-samewindow] {
-      transition: var(--tab-dragover-transition);
+      --tab-group-label-drag-transition: var(--tab-dragover-transition);
+    }
+
+    @media -moz-pref("browser.tabs.groups.animation.enabled") {
+      transition: var(--tab-group-label-spacing-transition), var(--tab-group-label-drag-transition, transform 0s);
     }
   }
 
@@ -2068,6 +2090,14 @@ tab-group {
   }
   #tabbrowser-tabs[orient="vertical"] & {
     margin-block-start: var(--space-small);
+
+    tab-group:not([collapsedbydrag]) > & {
+      --tab-group-label-spacing-duration: var(--tab-group-motion-duration-enter);
+
+      tab-group[collapsed]:not([hasactivetab]) > & {
+        --tab-group-label-spacing-duration: var(--tab-group-motion-duration-exit);
+      }
+    }
 
     tab-group:not([collapsed]) > &,
     tab-group[collapsed][hasactivetab] > & {
@@ -2104,8 +2134,41 @@ tab-group {
 .tab-group-overflow-count-container {
   display: none;
 
-  #tabbrowser-tabs:not([movingtab]) tab-group[collapsed][hasmultipletabs][hasactivetab] > & {
+  #tabbrowser-tabs[orient="horizontal"]:not([movingtab]) tab-group[collapsed][hasmultipletabs][hasactivetab] > & {
     display: flex;
+  }
+
+  #tabbrowser-tabs[orient="vertical"]:not([movingtab]) tab-group[hasmultipletabs][hasactivetab] > & {
+    /* For vertical tabs, place the counter in a single-item grid, so that it
+     * follows the animation path of its siblings. */
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    min-block-size: 0;
+    overflow: clip;
+    transition-property: none;
+
+    > .tab-group-overflow-count {
+      min-block-size: 0;
+    }
+
+    tab-group:not([collapsed]) > & {
+      grid-template-rows: minmax(0, 0fr);
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    @media (prefers-reduced-motion: no-preference) and -moz-pref("browser.tabs.groups.animation.enabled") {
+      tab-group:not([collapsedbydrag]) > & {
+        transition-property: grid-template-rows, visibility;
+        transition-duration: var(--tab-group-motion-duration-enter);
+        transition-timing-function: var(--motion-easing-emphasized);
+      }
+
+      tab-group[collapsed]:not([collapsedbydrag]) > & {
+        transition-duration: var(--tab-group-collapse-duration);
+      }
+    }
   }
 
   /*
@@ -2124,10 +2187,6 @@ tab-group {
   #tabbrowser-tabs[orient="vertical"] & {
     #tabbrowser-tabs[expanded] & {
       margin-inline-start: var(--space-medium);
-    }
-
-    tab-group:not([collapsed]) > & {
-      margin-block-end: var(--space-small);
     }
   }
 
@@ -2936,7 +2995,8 @@ tab-group {
       --tab-padding-block-start: var(--tab-first-padding-block-start);
     }
 
-    &:not(tab-split-view-wrapper > .tabbrowser-tab)[height-animating] {
+    &:not(tab-split-view-wrapper > *)[height-animating] {
+      /* TODO: (Bug 2086091) Split View animations TBD. Exclude them for the time being. */
       min-height: 0;
       overflow-clip-margin: 0;
       transition-property: grid-template-rows, padding-block-start, padding-block-end;
@@ -2951,6 +3011,45 @@ tab-group {
 
       @media (prefers-reduced-motion: reduce) {
         transition: none;
+      }
+    }
+
+    tab-group > &:not([visuallyselected], [multiselected]) {
+      &:not([height-animating]) {
+        padding-block: calc(var(--tab-padding-block-start) * var(--tab-group-padding-scale)) calc(var(--tab-padding-block-end) * var(--tab-group-padding-scale));
+        transition: var(--tab-group-tab-drag-transition, none);
+
+        @media (prefers-reduced-motion: no-preference) and -moz-pref("browser.tabs.groups.animation.enabled") {
+          tab-group:not([collapsedbydrag]) > & {
+            --tab-group-tab-size-transition: var(--tab-group-motion-duration-enter) var(--motion-easing-emphasized);
+            transition:
+              grid-template-rows var(--tab-group-tab-size-transition),
+              --tab-group-padding-scale var(--tab-group-tab-size-transition),
+              visibility var(--tab-group-tab-size-transition),
+              var(--tab-group-tab-drag-transition, transform 0s);
+          }
+
+          tab-group[collapsed]:not([collapsedbydrag]) > & {
+            --tab-group-tab-size-transition: var(--tab-group-collapse-duration) var(--motion-easing-emphasized);
+          }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+          transition: none;
+        }
+      }
+
+      tab-group[collapsed] > & {
+        --tab-group-padding-scale: 0;
+        grid-template-rows: 0fr;
+        min-height: 0;
+        overflow-clip-margin: 0;
+        visibility: hidden;
+        pointer-events: none;
+
+        &[height-animating] {
+          padding-block: 0;
+        }
       }
     }
   }

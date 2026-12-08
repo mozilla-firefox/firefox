@@ -46,6 +46,9 @@
     --tab-group-green-invert: light-dark(var(--color-green-30), var(--color-green-50));
     --tab-group-green-text: light-dark(var(--color-white), var(--color-green-90));
     --tab-group-green-text-invert: light-dark(var(--color-green-90), var(--color-white));
+    --tab-group-motion-duration-enter: 200ms;
+    --tab-group-motion-duration-exit: 160ms;
+    --tab-group-motion-duration-partial-collapse: 200ms;
     --tab-group-orange: light-dark(var(--color-orange-50), var(--color-orange-30));
     --tab-group-orange-hover: light-dark(var(--color-orange-60), var(--color-orange-40));
     --tab-group-orange-invert: light-dark(var(--color-orange-30), var(--color-orange-50));

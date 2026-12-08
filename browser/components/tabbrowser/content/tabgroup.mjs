@@ -141,7 +141,13 @@ export class MozTabbrowserTabGroup extends MozXULElement {
    *
    * @type {boolean}
    */
-  collapsedByDrag = false;
+  get collapsedByDrag() {
+    return this.hasAttribute("collapsedbydrag");
+  }
+
+  set collapsedByDrag(value) {
+    this.toggleAttribute("collapsedbydrag", value);
+  }
 
   #observerRemoved = false;
 
@@ -434,21 +440,54 @@ export class MozTabbrowserTabGroup extends MozXULElement {
     const eventName = val ? "TabGroupCollapse" : "TabGroupExpand";
     this.dispatchEvent(new CustomEvent(eventName, { bubbles: true }));
 
-    let pendingAnimationPromises = this.tabs.flatMap(tab =>
-      tab
-        .getAnimations()
-        .filter(
-          anim =>
-            CSSTransition.isInstance(anim) &&
-            ["min-width", "max-width"].includes(anim.transitionProperty)
-        )
-        .map(anim => anim.finished)
-    );
-    Promise.allSettled(pendingAnimationPromises).then(() => {
+    const notifyComplete = () => {
       this.dispatchEvent(
         new CustomEvent("TabGroupAnimationComplete", { bubbles: true })
       );
-    });
+    };
+    this.documentGlobal
+      .promiseDocumentFlushed(() => {
+        if (!this.isConnected) {
+          return null;
+        }
+        const tabAnimations = this.tabs.flatMap(tab =>
+          tab
+            .getAnimations()
+            .filter(
+              anim =>
+                CSSTransition.isInstance(anim) &&
+                [
+                  "min-width",
+                  "max-width",
+                  "grid-template-rows",
+                  "--tab-group-padding-scale",
+                  "visibility",
+                ].includes(anim.transitionProperty)
+            )
+        );
+        const labelAnimations = this.#labelContainerElement
+          .getAnimations()
+          .filter(
+            anim =>
+              CSSTransition.isInstance(anim) &&
+              anim.transitionProperty == "padding-bottom"
+          );
+        const counterAnimations = this.overflowContainer
+          .getAnimations()
+          .filter(
+            anim =>
+              CSSTransition.isInstance(anim) &&
+              ["grid-template-rows", "visibility"].includes(
+                anim.transitionProperty
+              )
+          );
+        return Promise.allSettled(
+          [...tabAnimations, ...labelAnimations, ...counterAnimations].map(
+            anim => anim.finished
+          )
+        );
+      })
+      .then(notifyComplete, notifyComplete);
   }
 
   #lastAddedTo = 0;

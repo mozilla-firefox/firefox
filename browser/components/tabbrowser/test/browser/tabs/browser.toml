@@ -688,6 +688,9 @@ support-files = ["startup-delayed-redirect.sjs"]
 ["browser_vertical_tab_animations.js"]
 tags = "vertical-tabs"
 
+["browser_vertical_tab_group_animations.js"]
+tags = "vertical-tabs"
+
 ["browser_viewSourceInTabOnViewSource.js"]
 
 ["browser_viewsource_of_data_URI_in_file_process.js"]

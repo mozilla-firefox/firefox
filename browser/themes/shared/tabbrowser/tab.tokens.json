@@ -557,6 +557,21 @@
           "dark": "{color.gray.55}"
         }
       }
+    },
+    "motion": {
+      "duration": {
+        "enter": {
+          "value": "200ms"
+        },
+        "exit": {
+          "value": "160ms"
+        },
+        "partial": {
+          "collapse": {
+            "value": "200ms"
+          }
+        }
+      }
     }
   }
 }
