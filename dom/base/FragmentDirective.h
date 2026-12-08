@@ -8,6 +8,7 @@
 #include "js/TypeDecls.h"
 #include "mozilla/UniquePtr.h"
 #include "mozilla/dom/BindingDeclarations.h"
+#include "mozilla/dom/Document.h"
 #include "mozilla/dom/fragmentdirectives_ffi_generated.h"
 #include "nsCycleCollectionParticipant.h"
 #include "nsStringFwd.h"
@@ -17,7 +18,6 @@ class nsINode;
 class nsIURI;
 
 namespace mozilla::dom {
-class Document;
 class Range;
 class Promise;
 class Text;

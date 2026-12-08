@@ -12,6 +12,7 @@
 #include "mozilla/SelectionChangeEventDispatcher.h"
 #include "mozilla/UniquePtr.h"
 #include "mozilla/WeakPtr.h"
+#include "mozilla/dom/Document.h"
 #include "mozilla/dom/Highlight.h"
 #include "mozilla/dom/Range.h"
 #include "mozilla/dom/StyledRange.h"
