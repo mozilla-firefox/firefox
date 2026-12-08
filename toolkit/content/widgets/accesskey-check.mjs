@@ -42,7 +42,9 @@ const ENABLED =
  * others.
  *
  * A menu that macOS shows natively ignores accesskeys, so it is skipped along
- * with its submenus.
+ * with its submenus. That includes the menus of the menubar macOS builds
+ * natively for a top-level window, even in headless mode, which doesn't build
+ * it.
  *
  * While the document has translations pending, the check waits for them, so
  * that it compares the labels and accesskeys the user will see.
@@ -190,7 +192,9 @@ export async function checkAccessKeys(popup) {
 
 /**
  * Whether macOS shows a menupopup natively. Only the outermost menupopup of a
- * native menu reports isNativeMenu; its submenus don't.
+ * native menu reports isNativeMenu; its submenus don't. The menubar's menus
+ * don't report it either, so a menu of the menubar macOS picks to build
+ * natively for a top-level window counts as native too.
  *
  * @param {Element} menupopup
  * @returns {boolean}
@@ -201,7 +205,21 @@ function isShownNatively(menupopup) {
   while ((parentPopup = outermost.parentElement?.closest("menupopup"))) {
     outermost = parentPopup;
   }
-  return outermost.isNativeMenu;
+  if (outermost.isNativeMenu) {
+    return true;
+  }
+  let doc = outermost.ownerDocument;
+  if (
+    typeof Cu == "undefined" ||
+    Services.appinfo.OS != "Darwin" ||
+    doc.defaultView?.browsingContext.parent
+  ) {
+    return false;
+  }
+  let menubar = outermost.parentElement?.closest("menubar");
+  // Matches the menubar AppWindow's LoadNativeMenus builds natively for a
+  // top-level window.
+  return !!menubar && menubar == doc.querySelector("menubar:not([nonnative])");
 }
 
 function menupopupItems(popup) {

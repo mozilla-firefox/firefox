@@ -34,6 +34,14 @@
     </menugroup>
     <menuitem label="Three"/>
   </menupopup>
+  <menubar>
+    <menu label="Subdocument">
+      <menupopup id="menubar-subdocument">
+        <menuitem label="Two" accesskey="t"/>
+        <menuitem label="Three" accesskey="t"/>
+      </menupopup>
+    </menu>
+  </menubar>
   <menupopup id="hidden">
     <menuitem label="One" accesskey="o"/>
     <menuitem label="Two" hidden="true"/>
@@ -551,6 +559,58 @@ add_task(async function testNativeMenuSkipped() {
   await SpecialPowers.popPrefEnv();
   ok(isNative, "The menu opens natively");
   is(errors.length, 0, "A native menu is skipped");
+});
+
+add_task(async function testSubdocumentMenubarMenus() {
+  is(
+    (await openAndCollectErrors("menubar-subdocument")).length,
+    1,
+    "A menubar in a subdocument isn't native, so its menus are checked"
+  );
+});
+
+add_task(async function testTopLevelMenubarMenus() {
+  let win = window.browsingContext.topChromeWindow.openDialog(
+    "window_menu_accesskey_conflicts.xhtml",
+    "_blank",
+    "chrome,dialog=no"
+  );
+  await new Promise(resolve =>
+    win.addEventListener("load", resolve, { once: true })
+  );
+  let countErrors = async id => {
+    let errors = 0;
+    let sentinel = new Promise(resolve => {
+      SpecialPowers.registerConsoleListener(msg => {
+        if (msg.message == "SENTINEL") {
+          resolve();
+        } else if (msg.errorMessage?.startsWith("AccessKeyConflictError:")) {
+          errors++;
+        }
+      });
+    });
+    // Menus of a native menubar can't be opened from a test, so fake the
+    // event the check runs on, as browser_title_case_menus.js does.
+    win.document
+      .getElementById(id)
+      .dispatchEvent(new win.MouseEvent("popupshown", { bubbles: true }));
+    await new Promise(resolve => SimpleTest.executeSoon(resolve));
+    SpecialPowers.postConsoleSentinel();
+    await sentinel;
+    return errors;
+  };
+  is(
+    await countErrors("menubar-native"),
+    AppConstants.platform == "macosx" ? 0 : 1,
+    "Only macOS skips the menus of a menubar it builds natively"
+  );
+  is(
+    await countErrors("menubar-nonnative"),
+    1,
+    "A nonnative menubar's menus are checked"
+  );
+  win.close();
+  await SimpleTest.promiseFocus(window);
 });
 
 add_task(async function testDisabledItems() {
