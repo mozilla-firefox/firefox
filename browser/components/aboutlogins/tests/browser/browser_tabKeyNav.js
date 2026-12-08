@@ -218,10 +218,18 @@ add_task(async function test_tab_to_edit_button() {
       };
 
       for (let guidToSelect of [testLoginNormalGuid, testLoginBreachedGuid]) {
-        let loginListItem = loginList.shadowRoot.querySelector(
-          `login-list-item[data-guid="${guidToSelect}"]`
+        // The parent only sends the added login to the page once it has
+        // looked up its breaches and change password URL.
+        const getLoginListItem = () =>
+          loginListbox.querySelector(
+            `login-list-item[data-guid="${guidToSelect}"]`
+          );
+        await ContentTaskUtils.waitForMutationCondition(
+          loginListbox,
+          { childList: true, subtree: true },
+          getLoginListItem
         );
-        loginListItem.click();
+        getLoginListItem().click();
         await ContentTaskUtils.waitForCondition(() => {
           let waivedLoginItem = Cu.waiveXrays(loginItem);
           return (
