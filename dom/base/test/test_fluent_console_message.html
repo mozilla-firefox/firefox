@@ -28,6 +28,46 @@ add_task(async function test_message_with_argument() {
   SimpleTest.endMonitorConsole();
   await consoleDone;
 });
+
+// Format the expected message with Fluent, so it doesn't depend on the locale.
+function formatConnectionFailure(url) {
+  return SpecialPowers.spawnChrome([url], u => {
+    const { Localization } = Cu.getGlobalForObject(Services);
+    return new Localization(["dom/dom.ftl"], true).formatValueSync(
+      "dom-connection-failure",
+      { url: u }
+    );
+  });
+}
+
+add_task(async function test_websocket_connection_failure() {
+  const url = "ws://mochi.test:8888/tests/dom/base/test/missing_websocket";
+  const errorMessage = await formatConnectionFailure(url);
+  const consoleDone = new Promise(resolve =>
+    SimpleTest.monitorConsole(resolve, [
+      { errorMessage },
+    ])
+  );
+  const ws = new WebSocket(url);
+  await new Promise(resolve => (ws.onclose = resolve));
+  SimpleTest.endMonitorConsole();
+  await consoleDone;
+});
+
+add_task(async function test_eventsource_connection_failure() {
+  const url = "http://mochi.test:8888/tests/dom/base/test/missing_eventsource";
+  const errorMessage = await formatConnectionFailure(url);
+  const consoleDone = new Promise(resolve =>
+    SimpleTest.monitorConsole(resolve, [
+      { errorMessage },
+    ])
+  );
+  const source = new EventSource(url);
+  await new Promise(resolve => (source.onerror = resolve));
+  source.close();
+  SimpleTest.endMonitorConsole();
+  await consoleDone;
+});
 </script>
 </body>
 </html>
