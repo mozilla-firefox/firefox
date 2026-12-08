@@ -38,13 +38,9 @@ dependencies {
     implementation project(':components:support-ktx')
     implementation project(':components:support-locale')
     implementation project(':components:support-utils')
-    implementation project(':components:ui-icons')
 
     implementation ComponentsDependencies.mozilla_appservices_nimbus
-    implementation libs.androidx.constraintlayout
-    implementation libs.androidx.coordinatorlayout
     implementation libs.androidx.core
-    implementation libs.androidx.recyclerview
     implementation libs.androidx.work.runtime
     implementation libs.kotlinx.coroutines
 

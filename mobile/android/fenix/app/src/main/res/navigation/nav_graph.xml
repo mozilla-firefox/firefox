@@ -1520,16 +1520,14 @@
         <fragment
             android:id="@+id/nimbusExperimentsFragment"
             android:name="org.mozilla.fenix.nimbus.NimbusExperimentsFragment"
-            android:label="@string/preferences_nimbus_experiments"
-            tools:layout="@layout/mozac_service_nimbus_experiments">
+            android:label="@string/preferences_nimbus_experiments">
             <action
                 android:id="@+id/action_nimbusExperimentsFragment_to_nimbusBranchesFragment"
                 app:destination="@+id/nimbusBranchesFragment" />
         </fragment>
         <fragment
             android:id="@+id/nimbusBranchesFragment"
-            android:name="org.mozilla.fenix.nimbus.NimbusBranchesFragment"
-            tools:layout="@layout/mozac_service_nimbus_experiment_details">
+            android:name="org.mozilla.fenix.nimbus.NimbusBranchesFragment">
             <argument
                 android:name="experimentId"
                 app:argType="string" />
