@@ -674,7 +674,8 @@ class GeckoEngineSessionTest {
         verify(geckoSession).load(GeckoSession.Loader().uri("http://mozilla.org"))
 
         engineSession.loadUrl("http://www.mozilla.org", flags = LoadUrlFlags.select(EXTERNAL))
-        verify(geckoSession).load(GeckoSession.Loader().uri("http://www.mozilla.org").flags(EXTERNAL))
+        verify(geckoSession)
+            .load(GeckoSession.Loader().uri("http://www.mozilla.org").flags(GeckoSession.LOAD_FLAGS_EXTERNAL))
 
         engineSession.loadUrl("http://www.mozilla.org", parent = parentEngineSession)
         verify(geckoSession)
@@ -1238,7 +1239,7 @@ class GeckoEngineSessionTest {
                 geckoSession,
                 emptyPageUrl,
                 null,
-                9,
+                GeckoSession.HistoryDelegate.VISIT_TOP_LEVEL or GeckoSession.HistoryDelegate.VISIT_REDIRECT_SOURCE,
             )
 
             verify(historyTrackingDelegate, never()).onVisited(eq(emptyPageUrl), any())
@@ -1723,7 +1724,7 @@ class GeckoEngineSessionTest {
 
         contentBlockingDelegate.value.onContentBlocked(
             geckoSession,
-            ContentBlocking.BlockEvent("tracker1", geckoCategories, 0, 0, false),
+            ContentBlocking.BlockEvent("tracker1", geckoCategories, 0, GeckoCookieBehavior.ACCEPT_ALL, false),
         )
 
         assertEquals("tracker1", trackerBlocked!!.url)
@@ -2190,7 +2191,9 @@ class GeckoEngineSessionTest {
         assertEquals("sample:about", interceptorCalledWithUri)
         verify(geckoSession)
             .load(
-                GeckoSession.Loader().uri("https://mozilla.org").flags(EXTERNAL + LOAD_FLAGS_BYPASS_LOAD_URI_DELEGATE)
+                GeckoSession.Loader()
+                    .uri("https://mozilla.org")
+                    .flags(GeckoSession.LOAD_FLAGS_EXTERNAL or GeckoSession.LOAD_FLAGS_BYPASS_LOAD_URI_DELEGATE)
             )
     }
 
@@ -2307,8 +2310,8 @@ class GeckoEngineSessionTest {
                 geckoSession,
                 "",
                 WebRequestError(
-                    ERROR_CATEGORY_UNKNOWN,
                     ERROR_UNKNOWN,
+                    ERROR_CATEGORY_UNKNOWN,
                 ),
             )
         verify(requestInterceptor, never()).onErrorRequest(engineSession, ErrorType.UNKNOWN, "")
@@ -2335,8 +2338,8 @@ class GeckoEngineSessionTest {
                 geckoSession,
                 "",
                 WebRequestError(
-                    ERROR_CATEGORY_UNKNOWN,
                     ERROR_UNKNOWN,
+                    ERROR_CATEGORY_UNKNOWN,
                 ),
             )
 
@@ -2373,8 +2376,8 @@ class GeckoEngineSessionTest {
                 geckoSession,
                 "about:failed",
                 WebRequestError(
-                    ERROR_CATEGORY_UNKNOWN,
                     ERROR_UNKNOWN,
+                    ERROR_CATEGORY_UNKNOWN,
                 ),
             )
 
@@ -2891,7 +2894,7 @@ class GeckoEngineSessionTest {
         navigationDelegate.value.onLocationChange(geckoSession, redirectedUrl, emptyList(), false)
 
         engineSession.toggleDesktopMode(true, reload = true)
-        verify(geckoSession).load(GeckoSession.Loader().uri(initialUrl).flags(LoadUrlFlags.LOAD_FLAGS_REPLACE_HISTORY))
+        verify(geckoSession).load(GeckoSession.Loader().uri(initialUrl).flags(GeckoSession.LOAD_FLAGS_REPLACE_HISTORY))
     }
 
     @Test
@@ -2906,7 +2909,7 @@ class GeckoEngineSessionTest {
         navigationDelegate.value.onLocationChange(geckoSession, redirectedUrl, emptyList(), true)
 
         engineSession.toggleDesktopMode(true, reload = true)
-        verify(geckoSession).reload(LoadUrlFlags.NONE)
+        verify(geckoSession).reload(GeckoSession.LOAD_FLAGS_NONE)
         verify(geckoSession, never()).load(any())
     }
 

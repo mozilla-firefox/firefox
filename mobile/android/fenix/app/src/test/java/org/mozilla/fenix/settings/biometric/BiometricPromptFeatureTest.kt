@@ -43,11 +43,11 @@ class BiometricPromptFeatureTest {
 
     @Test
     fun `canUseFeature checks for hardware capabilities`() {
-        every { manager.canAuthenticate(any()) } returns BIOMETRIC_SUCCESS
+        every { manager.canAuthenticate(BIOMETRIC_WEAK) } returns BIOMETRIC_SUCCESS
 
         assertTrue(BiometricPromptFeature.canUseFeature(manager))
 
-        every { manager.canAuthenticate(any()) } returns BIOMETRIC_ERROR_HW_UNAVAILABLE
+        every { manager.canAuthenticate(BIOMETRIC_WEAK) } returns BIOMETRIC_ERROR_HW_UNAVAILABLE
 
         assertFalse(BiometricPromptFeature.canUseFeature(manager))
 
@@ -107,7 +107,7 @@ class BiometricPromptFeatureTest {
 
         feature.biometricPrompt = prompt
 
-        callback.onAuthenticationError(0, "")
+        callback.onAuthenticationError(BiometricPrompt.ERROR_CANCELED, "")
 
         assertEquals(1, authFailureCount)
 

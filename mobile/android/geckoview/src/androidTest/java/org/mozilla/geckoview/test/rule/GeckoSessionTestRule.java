@@ -13,9 +13,9 @@ import android.content.Context;
 import android.content.Intent;
 import android.graphics.Point;
 import android.graphics.SurfaceTexture;
-import android.location.Criteria;
 import android.location.Location;
 import android.location.LocationManager;
+import android.location.provider.ProviderProperties;
 import android.os.SystemClock;
 import android.util.Log;
 import android.util.Pair;
@@ -2331,8 +2331,8 @@ public class GeckoSessionTestRule implements TestRule {
           false,
           false,
           false,
-          Criteria.POWER_LOW,
-          Criteria.ACCURACY_FINE);
+          ProviderProperties.POWER_USAGE_LOW,
+          ProviderProperties.ACCURACY_FINE);
       locationManager.setTestProviderEnabled(mockProviderName, true);
       isActiveTestProvider = true;
     }

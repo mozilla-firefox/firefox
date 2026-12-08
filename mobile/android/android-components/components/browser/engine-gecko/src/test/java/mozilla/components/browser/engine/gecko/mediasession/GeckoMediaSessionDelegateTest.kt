@@ -112,10 +112,17 @@ class GeckoMediaSessionDelegateTest {
             }
         )
 
-        engineSession.geckoSession.mediaSessionDelegate!!.onFeatures(mock(), geckoViewMediaSession, 123)
+        val features =
+            GeckoViewMediaSession.Feature.PLAY or
+                GeckoViewMediaSession.Feature.PAUSE or
+                GeckoViewMediaSession.Feature.SEEK_TO or
+                GeckoViewMediaSession.Feature.SEEK_FORWARD or
+                GeckoViewMediaSession.Feature.SEEK_BACKWARD or
+                GeckoViewMediaSession.Feature.SKIP_AD
+        engineSession.geckoSession.mediaSessionDelegate!!.onFeatures(mock(), geckoViewMediaSession, features)
 
         assertNotNull(observedFeature)
-        assertEquals(observedFeature, MediaSession.Feature(123))
+        assertEquals(observedFeature, MediaSession.Feature(features))
     }
 
     @Test

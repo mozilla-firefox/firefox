@@ -8,6 +8,8 @@ import android.os.Looper.getMainLooper
 import android.view.View
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.android.material.appbar.AppBarLayout
+import com.google.android.material.appbar.AppBarLayout.LayoutParams.SCROLL_FLAG_ENTER_ALWAYS
+import com.google.android.material.appbar.AppBarLayout.LayoutParams.SCROLL_FLAG_ENTER_ALWAYS_COLLAPSED
 import mozilla.components.browser.state.action.ContentAction
 import mozilla.components.browser.state.state.BrowserState
 import mozilla.components.browser.state.state.createTab
@@ -74,14 +76,15 @@ class CoordinateScrollingFeatureTest {
 
     @Test
     fun `when session loading StateChanged and engine canScrollVertically is true must add custom scrollFlags`() {
+        val customScrollFlags = SCROLL_FLAG_ENTER_ALWAYS or SCROLL_FLAG_ENTER_ALWAYS_COLLAPSED
         whenever(mockEngineView.canScrollVerticallyDown()).thenReturn(true)
-        scrollFeature = CoordinateScrollingFeature(store, mockEngineView, mockView, 12)
+        scrollFeature = CoordinateScrollingFeature(store, mockEngineView, mockView, customScrollFlags)
         scrollFeature.start()
         shadowOf(getMainLooper()).idle()
 
         store.dispatch(ContentAction.UpdateLoadingStateAction("mozilla", true))
 
-        verify((mockView.layoutParams as AppBarLayout.LayoutParams)).scrollFlags = 12
+        verify((mockView.layoutParams as AppBarLayout.LayoutParams)).scrollFlags = customScrollFlags
         verify(mockView).layoutParams = any()
     }
 }

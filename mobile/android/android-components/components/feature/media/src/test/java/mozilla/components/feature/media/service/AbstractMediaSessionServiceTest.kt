@@ -52,7 +52,7 @@ class AbstractMediaSessionServiceTest {
         service.delegate = mock()
         val intent: Intent = mock()
 
-        val result = service.onStartCommand(intent, 33, 22)
+        val result = service.onStartCommand(intent, 0, 22)
 
         verify(service.delegate)!!.onStartCommand(intent)
         assertEquals(START_NOT_STICKY, result)

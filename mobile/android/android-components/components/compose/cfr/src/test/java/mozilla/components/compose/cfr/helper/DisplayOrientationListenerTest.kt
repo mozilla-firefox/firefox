@@ -5,12 +5,12 @@
 package mozilla.components.compose.cfr.helper
 
 import android.content.Context
-import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import android.content.res.Resources
 import android.hardware.display.DisplayManager
 import android.os.Build
 import android.view.Display
+import android.view.Surface
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import mozilla.components.support.test.mock
 import org.junit.Assert.assertEquals
@@ -35,7 +35,7 @@ class DisplayOrientationListenerTest {
         doReturn(displayManager).`when`(context).getSystemService(Context.DISPLAY_SERVICE)
 
         val display: Display = mock()
-        doReturn(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT).`when`(display).rotation
+        doReturn(Surface.ROTATION_0).`when`(display).rotation
         doReturn(display).`when`(displayManager).getDisplay(0)
     }
 
@@ -106,13 +106,13 @@ class DisplayOrientationListenerTest {
         var hasRotationChanged = false
         val listener = DisplayOrientationListener(context) { hasRotationChanged = true }
         val display: Display = mock()
-        doReturn(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE).`when`(display).rotation
+        doReturn(Surface.ROTATION_90).`when`(display).rotation
         doReturn(display).`when`(displayManager).getDisplay(1)
 
         listener.onDisplayChanged(1)
 
         assertTrue(hasRotationChanged)
-        assertEquals(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE, listener.currentOrientation)
+        assertEquals(Surface.ROTATION_90, listener.currentOrientation)
     }
 
     @Test
@@ -121,17 +121,17 @@ class DisplayOrientationListenerTest {
         var hasRotationChanged = false
         val config =
             Configuration().apply {
-                orientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+                orientation = Configuration.ORIENTATION_PORTRAIT
             }
         val resources: Resources = mock()
         doReturn(config).`when`(resources).configuration
         doReturn(resources).`when`(context).resources
         val listener = DisplayOrientationListener(context) { hasRotationChanged = true }
 
-        config.orientation = ActivityInfo.SCREEN_ORIENTATION_REVERSE_LANDSCAPE
+        config.orientation = Configuration.ORIENTATION_LANDSCAPE
         listener.onDisplayChanged(1)
 
         assertTrue(hasRotationChanged)
-        assertEquals(ActivityInfo.SCREEN_ORIENTATION_REVERSE_LANDSCAPE, listener.currentOrientation)
+        assertEquals(Configuration.ORIENTATION_LANDSCAPE, listener.currentOrientation)
     }
 }

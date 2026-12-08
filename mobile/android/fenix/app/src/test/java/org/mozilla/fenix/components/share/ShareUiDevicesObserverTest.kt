@@ -94,7 +94,7 @@ class ShareUiDevicesObserverTest {
     fun `WHEN onResume is called THEN the store is updated with the devices`() = runTest {
         val capabilities =
             mockk<NetworkCapabilities> {
-                every { hasCapability(any()) } returns false
+                every { hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) } returns false
             }
         every { connectivityManager.getNetworkCapabilities(any()) } returns capabilities
 
@@ -109,7 +109,7 @@ class ShareUiDevicesObserverTest {
     fun `GIVEN offline WHEN buildDeviceList is called THEN the offline option is returned`() = runTest {
         val capabilities =
             mockk<NetworkCapabilities> {
-                every { hasCapability(any()) } returns false
+                every { hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) } returns false
             }
         every { connectivityManager.getNetworkCapabilities(any()) } returns capabilities
 
@@ -122,7 +122,7 @@ class ShareUiDevicesObserverTest {
     fun `WHEN refreshDevices is called THEN loading is shown and then the devices are updated`() = runTest {
         val capabilities =
             mockk<NetworkCapabilities> {
-                every { hasCapability(any()) } returns false
+                every { hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) } returns false
             }
         every { connectivityManager.getNetworkCapabilities(any()) } returns capabilities
         store = ShareUiStore(initialState = ShareUiState(devices = listOf(SyncShareOption.Offline)))

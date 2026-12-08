@@ -264,7 +264,7 @@ class TrackingProtectionUseCasesTest {
     fun `GIVEN a request to fetch tracking events WHEN successful THEN invoke the success callback`() {
         val dateFrom = 1000L
         val dateTo = 2000L
-        val events = listOf(TrackingProtectionEvent(1, 5, "2023-01-01"))
+        val events = listOf(TrackingProtectionEvent(TrackingProtectionEvent.TRACKERS, 5, "2023-01-01"))
         whenever(engine.getTrackingProtectionEventsByDateRange(eq(dateFrom), eq(dateTo), any(), any())).then {
             it.getArgument<(List<TrackingProtectionEvent>) -> Unit>(2).invoke(events)
         }

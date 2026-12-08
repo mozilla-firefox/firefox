@@ -10,6 +10,7 @@ import android.content.Context
 import android.os.Build
 import android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
 import android.view.KeyEvent
+import android.view.View
 import android.view.ViewParent
 import android.view.accessibility.AccessibilityEvent
 import android.view.inputmethod.BaseInputConnection
@@ -78,16 +79,16 @@ class InlineAutocompleteEditTextTest {
         val searchStates = mutableListOf<Boolean>()
 
         et.setOnSearchStateChangeListener { b: Boolean -> searchStates.add(searchStates.size, b) }
-        et.onFocusChanged(false, 0, null)
+        et.onFocusChanged(false, View.FOCUS_FORWARD, null)
 
         et.setText("text")
         et.text.setSpan(AUTOCOMPLETE_SPAN, 0, 3, SPAN_EXCLUSIVE_EXCLUSIVE)
-        et.onFocusChanged(false, 0, null)
+        et.onFocusChanged(false, View.FOCUS_FORWARD, null)
         assertTrue(et.text.isEmpty())
 
         et.setText("text")
         et.text.setSpan(AUTOCOMPLETE_SPAN, 0, 3, SPAN_EXCLUSIVE_EXCLUSIVE)
-        et.onFocusChanged(true, 0, null)
+        et.onFocusChanged(true, View.FOCUS_FORWARD, null)
         assertFalse(et.text.isEmpty())
         assertEquals(listOf(false, true, true), searchStates)
     }

@@ -274,7 +274,9 @@ class GeckoViewFetchUnitTestCases : FetchTestCases() {
     @Test(expected = IOException::class)
     override fun getThrowsIOExceptionWhenHostNotReachable() {
         val executor = mock<GeckoWebExecutor>()
-        whenever(executor.fetch(any(), anyInt())).thenAnswer { throw WebRequestError(0, 0) }
+        whenever(executor.fetch(any(), anyInt())).thenAnswer {
+            throw WebRequestError(WebRequestError.ERROR_UNKNOWN, WebRequestError.ERROR_CATEGORY_UNKNOWN)
+        }
         geckoWebExecutor = executor
 
         createNewClient().fetch(Request(""))

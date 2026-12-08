@@ -7,6 +7,7 @@ package org.mozilla.focus.helpers
 import android.content.Context
 import android.location.Location
 import android.location.LocationManager
+import android.location.provider.ProviderProperties
 import android.os.Build
 import android.os.SystemClock
 import android.util.Log
@@ -55,8 +56,8 @@ class MockLocationUpdatesRule : ExternalResource() {
                 true,
                 true,
                 true,
-                3,
-                2,
+                ProviderProperties.POWER_USAGE_HIGH,
+                ProviderProperties.ACCURACY_COARSE,
             )
         } catch (ex: Exception) {
             // unstable

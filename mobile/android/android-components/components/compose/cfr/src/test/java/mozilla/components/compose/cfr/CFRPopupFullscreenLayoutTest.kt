@@ -5,7 +5,7 @@
 package mozilla.components.compose.cfr
 
 import android.content.Context
-import android.content.pm.ActivityInfo
+import android.content.res.Configuration
 import android.graphics.PixelFormat
 import android.view.View
 import android.view.ViewManager
@@ -654,7 +654,7 @@ class CFRPopupFullscreenLayoutTest {
             testScheduler.advanceUntilIdle()
 
             `when`(popupView.isAttachedToWindow).thenReturn(true)
-            testContext.resources.configuration.orientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+            testContext.resources.configuration.orientation = Configuration.ORIENTATION_LANDSCAPE
             popupView.orientationChangeListener.onDisplayChanged(1)
 
             testScheduler.advanceTimeBy((SHOW_AFTER_SCREEN_ORIENTATION_CHANGE_DELAY).milliseconds)

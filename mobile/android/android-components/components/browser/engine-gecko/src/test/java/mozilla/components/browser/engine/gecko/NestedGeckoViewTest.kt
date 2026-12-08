@@ -14,6 +14,7 @@ import android.view.MotionEvent.ACTION_MOVE
 import android.view.MotionEvent.ACTION_UP
 import android.widget.FrameLayout
 import androidx.core.view.NestedScrollingChildHelper
+import androidx.core.view.ViewCompat.SCROLL_AXIS_HORIZONTAL
 import androidx.core.view.ViewCompat.SCROLL_AXIS_VERTICAL
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import mozilla.components.concept.engine.INPUT_HANDLING_UNKNOWN
@@ -65,8 +66,8 @@ class NestedGeckoViewTest {
         assertTrue(nestedWebView.isNestedScrollingEnabled)
         verify(mockChildHelper).isNestedScrollingEnabled
 
-        nestedWebView.startNestedScroll(1)
-        verify(mockChildHelper).startNestedScroll(1)
+        nestedWebView.startNestedScroll(SCROLL_AXIS_HORIZONTAL)
+        verify(mockChildHelper).startNestedScroll(SCROLL_AXIS_HORIZONTAL)
 
         nestedWebView.stopNestedScroll()
         verify(mockChildHelper).stopNestedScroll()

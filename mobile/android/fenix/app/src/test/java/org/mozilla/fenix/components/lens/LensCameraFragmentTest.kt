@@ -29,7 +29,6 @@ import android.view.TextureView
 import android.view.WindowInsets
 import android.view.WindowManager
 import android.view.WindowMetrics
-import androidx.core.view.WindowInsetsCompat
 import androidx.fragment.app.FragmentActivity
 import androidx.fragment.app.FragmentManager
 import io.mockk.Runs
@@ -212,7 +211,7 @@ class LensCameraFragmentTest {
         val fragment = LensCameraFragment()
         fragment.cameraDevice = mockk(relaxed = true)
 
-        fragment.stateCallback.onError(fragment.cameraDevice!!, 0)
+        fragment.stateCallback.onError(fragment.cameraDevice!!, CameraDevice.StateCallback.ERROR_CAMERA_DEVICE)
 
         assertNull(fragment.cameraDevice)
     }
@@ -591,7 +590,7 @@ class LensCameraFragmentTest {
         val mockWindowInsets: WindowInsets = mockk()
         every {
             mockWindowInsets.getInsetsIgnoringVisibility(
-                WindowInsetsCompat.Type.navigationBars() or WindowInsetsCompat.Type.displayCutout()
+                WindowInsets.Type.navigationBars() or WindowInsets.Type.displayCutout()
             )
         } returns insets
 

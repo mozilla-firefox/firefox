@@ -81,7 +81,7 @@ class ProfilerViewModelTest {
         // Extension function Context.components requires applicationContext to be FenixApplication
         every { mockFenixApplicationContext.components } returns mockComponents
         every { mockApplication.applicationContext } returns mockFenixApplicationContext
-        every { mockFenixApplicationContext.getSystemService(any()) } returns
+        every { mockFenixApplicationContext.getSystemService(Context.CLIPBOARD_SERVICE) } returns
             context.getSystemService(Context.CLIPBOARD_SERVICE)
         every { mockFenixApplicationContext.cacheDir } returns context.cacheDir
 

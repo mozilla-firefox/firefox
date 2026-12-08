@@ -5,6 +5,8 @@
 package org.mozilla.fenix.settings.biometric.ext
 
 import androidx.biometric.BiometricManager
+import androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_WEAK
+import androidx.biometric.BiometricManager.Authenticators.DEVICE_CREDENTIAL
 import androidx.biometric.BiometricManager.BIOMETRIC_ERROR_HW_UNAVAILABLE
 import androidx.biometric.BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED
 import androidx.biometric.BiometricManager.BIOMETRIC_ERROR_NO_HARDWARE
@@ -15,6 +17,8 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+
+private const val AUTHENTICATORS = BIOMETRIC_WEAK or DEVICE_CREDENTIAL
 
 class BiometricManagerKtTest {
 
@@ -27,45 +31,45 @@ class BiometricManagerKtTest {
 
     @Test
     fun `isBiometricHardwareAvailable checks status`() {
-        every { manager.canAuthenticate(any()) }.answers { BIOMETRIC_ERROR_NO_HARDWARE }
+        every { manager.canAuthenticate(BIOMETRIC_WEAK) }.answers { BIOMETRIC_ERROR_NO_HARDWARE }
 
         assertFalse(manager.isBiometricHardwareAvailable())
 
-        every { manager.canAuthenticate(any()) }.answers { BIOMETRIC_ERROR_HW_UNAVAILABLE }
+        every { manager.canAuthenticate(BIOMETRIC_WEAK) }.answers { BIOMETRIC_ERROR_HW_UNAVAILABLE }
 
         assertFalse(manager.isBiometricHardwareAvailable())
 
-        every { manager.canAuthenticate(any()) }.answers { BIOMETRIC_SUCCESS }
+        every { manager.canAuthenticate(BIOMETRIC_WEAK) }.answers { BIOMETRIC_SUCCESS }
 
         assertTrue(manager.isBiometricHardwareAvailable())
     }
 
     @Test
     fun `isDeviceLockCapable checks status`() {
-        every { manager.canAuthenticate(any()) }.answers { BIOMETRIC_ERROR_NO_HARDWARE }
+        every { manager.canAuthenticate(AUTHENTICATORS) }.answers { BIOMETRIC_ERROR_NO_HARDWARE }
 
         assertFalse(manager.isDeviceLockCapable())
 
-        every { manager.canAuthenticate(any()) }.answers { BIOMETRIC_ERROR_HW_UNAVAILABLE }
+        every { manager.canAuthenticate(AUTHENTICATORS) }.answers { BIOMETRIC_ERROR_HW_UNAVAILABLE }
 
         assertFalse(manager.isDeviceLockCapable())
 
-        every { manager.canAuthenticate(any()) }.answers { BIOMETRIC_ERROR_NONE_ENROLLED }
+        every { manager.canAuthenticate(AUTHENTICATORS) }.answers { BIOMETRIC_ERROR_NONE_ENROLLED }
 
         assertTrue(manager.isDeviceLockCapable())
 
-        every { manager.canAuthenticate(any()) }.answers { BIOMETRIC_SUCCESS }
+        every { manager.canAuthenticate(AUTHENTICATORS) }.answers { BIOMETRIC_SUCCESS }
 
         assertTrue(manager.isDeviceLockCapable())
     }
 
     @Test
     fun `isEnrolled checks status`() {
-        every { manager.canAuthenticate(any()) }.answers { BIOMETRIC_ERROR_NO_HARDWARE }
+        every { manager.canAuthenticate(BIOMETRIC_WEAK) }.answers { BIOMETRIC_ERROR_NO_HARDWARE }
 
         assertFalse(manager.isEnrolled())
 
-        every { manager.canAuthenticate(any()) }.answers { BIOMETRIC_SUCCESS }
+        every { manager.canAuthenticate(BIOMETRIC_WEAK) }.answers { BIOMETRIC_SUCCESS }
 
         assertTrue(manager.isEnrolled())
     }
