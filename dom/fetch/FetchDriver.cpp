@@ -1096,13 +1096,6 @@ FetchDriver::OnStartRequest(nsIRequest* aRequest) MOZ_CAN_RUN_SCRIPT_BOUNDARY {
   nsresult rv;
   aRequest->GetStatus(&rv);
   if (NS_FAILED(rv)) {
-    if (rv == NS_BINDING_ABORTED && mObserver) {
-      nsAutoCString reason;
-      aRequest->GetCanceledReason(reason);
-      if (reason.EqualsLiteral("navigation")) {
-        mObserver->SetAbortedByNavigation();
-      }
-    }
     FailWithNetworkError(rv);
     return rv;
   }
