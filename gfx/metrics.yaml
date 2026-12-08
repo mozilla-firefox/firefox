@@ -413,9 +413,11 @@ gfx:
     description: >
       Windowing protocol on Linux. Can be Wayland, WaylandDRM, XWayland,
       or X11
+    lifetime: application
     bugs:
       - https://bugzil.la/1645732
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2089153
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2102505
     data_reviews:
       - https://bugzil.la/1645732
     notification_emails:
@@ -428,9 +430,11 @@ gfx:
     type: boolean
     description: >
       Does the hardware support accurate display of HDR content
+    lifetime: application
     bugs:
       - https://bugzil.la/1798067
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2089153
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2102505
     data_reviews:
       - https://bugzil.la/1798067
     notification_emails:
