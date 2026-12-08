@@ -43,3 +43,11 @@ ENameValueFlag TextLeafAccessible::DirectName(nsString& aName) const {
   aName = mText;
   return eNameOK;
 }
+
+bool TextLeafAccessible::HasPrimaryAction() const {
+  // Even though it's possible to add a click listener to a text leaf, it
+  // cannot be triggered by the user, so it is effectively irrelevant.
+  // Therefore, a text leaf can only be actionable through an ancestor; see
+  // ActionAncestor.
+  return false;
+}
