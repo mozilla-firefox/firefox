@@ -4516,7 +4516,7 @@ void nsIFrame::BuildDisplayListForChild(nsDisplayListBuilder* aBuilder,
   const bool isPositioned = disp->IsPositionedStyle();
   const bool isStackingContext =
       aFlags.contains(DisplayChildFlag::ForceStackingContext) ||
-      child->IsStackingContext(disp, effects);
+      child->IsStackingContext();
 
   if (pseudoStackingContext || isStackingContext || isPositioned ||
       placeholder || (!isSVG && disp->IsFloating(child)) ||
@@ -12307,18 +12307,19 @@ void nsIFrame::SetParent(nsContainerFrame* aParent) {
   }
 }
 
-bool nsIFrame::IsStackingContext(const nsStyleDisplay* aStyleDisplay,
-                                 const nsStyleEffects* aStyleEffects) {
+bool nsIFrame::IsStackingContext() {
+  const nsStyleDisplay* disp = StyleDisplay();
+  const nsStyleEffects* effects = StyleEffects();
   // Properties that influence the output of this function should be handled in
   // change_bits_for_longhand as well.
-  if (HasOpacity(aStyleDisplay, aStyleEffects, nullptr)) {
+  if (HasOpacity(disp, effects, nullptr)) {
     return true;
   }
   if (IsTransformed()) {
     return true;
   }
-  auto willChange = aStyleDisplay->mWillChange.bits;
-  if (aStyleDisplay->IsContainPaint() || aStyleDisplay->IsContainLayout() ||
+  auto willChange = disp->mWillChange.bits;
+  if (disp->IsContainPaint() || disp->IsContainLayout() ||
       willChange & StyleWillChangeBits::CONTAIN) {
     if (SupportsContainLayoutAndPaint()) {
       return true;
@@ -12331,7 +12332,7 @@ bool nsIFrame::IsStackingContext(const nsStyleDisplay* aStyleDisplay,
 
   // strictly speaking, 'perspective' doesn't require visual atomicity,
   // but the spec says it acts like the rest of these
-  if (aStyleDisplay->HasPerspectiveStyle() ||
+  if (disp->HasPerspectiveStyle() ||
       willChange & StyleWillChangeBits::PERSPECTIVE) {
     if (SupportsCSSTransforms()) {
       return true;
@@ -12346,15 +12347,11 @@ bool nsIFrame::IsStackingContext(const nsStyleDisplay* aStyleDisplay,
   // Elements captured in a view transition during a view transition or whose
   // view-transition-name computed value is not none (at any time) form a s
   // https://drafts.csswg.org/css-view-transitions-1/#named-and-transitioning
-  return aStyleEffects->mMixBlendMode != StyleBlend::Normal ||
+  return effects->mMixBlendMode != StyleBlend::Normal ||
          SVGIntegrationUtils::UsingEffectsForFrame(this) ||
-         aStyleDisplay->IsPositionForcingStackingContext() ||
-         aStyleDisplay->mIsolation != StyleIsolation::Auto ||
+         disp->IsPositionForcingStackingContext() ||
+         disp->mIsolation != StyleIsolation::Auto ||
          willChange & StyleWillChangeBits::STACKING_CONTEXT_UNCONDITIONAL;
-}
-
-bool nsIFrame::IsStackingContext() {
-  return IsStackingContext(StyleDisplay(), StyleEffects());
 }
 
 static bool IsFrameRectScrolledOutOfView(const nsIFrame* aTarget,

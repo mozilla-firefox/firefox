@@ -4540,7 +4540,6 @@ class nsIFrame : public nsQueryFrame {
   /**
    * Determines if this frame is a stacking context.
    */
-  bool IsStackingContext(const nsStyleDisplay*, const nsStyleEffects*);
   bool IsStackingContext();
 
   // Whether we should paint backgrounds or not.
