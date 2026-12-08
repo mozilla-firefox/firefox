@@ -2434,6 +2434,35 @@ impl<'a> StyleBuilder<'a> {
             StyleStructRef::Borrowed(style.get_${style_struct.name_lower}());
         % endif
         % endfor
+        self.writing_mode = style.writing_mode;
+        self.color_scheme = style.get_inherited_ui().color_scheme_bits();
+    }
+
+    /// Copy the inherited properties that ::first-line can't affect from `style`.
+    pub fn copy_non_first_line_inherited_longhands_from(&mut self, style: &'a ComputedValues) {
+        % for style_struct in data.active_style_structs():
+        % if style_struct.inherited:
+        <%
+            non_first_line = [p for p in style_struct.longhands if p.name not in FIRST_LINE_RESTRICTIONS]
+        %>
+        % if len(non_first_line) == len(style_struct.longhands):
+        self.${style_struct.ident} =
+            StyleStructRef::Borrowed(style.get_${style_struct.name_lower}());
+        % elif non_first_line:
+        {
+            let base = style.get_${style_struct.name_lower}();
+            if !self.${style_struct.ident}.ptr_eq(base) {
+                let s = self.${style_struct.ident}.mutate();
+                % for property in non_first_line:
+                s.copy_${property.ident}_from(base);
+                % endfor
+            }
+        }
+        % endif
+        % endif
+        % endfor
+        self.writing_mode = style.writing_mode;
+        self.color_scheme = style.get_inherited_ui().color_scheme_bits();
     }
 
     /// Resets all properties that apply to @position-try declarations.
