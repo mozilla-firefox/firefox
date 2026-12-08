@@ -761,15 +761,6 @@ void JSRuntime::commitPendingWrapperPreservations(JS::Zone* zone) {
   for (JSObject* wrapper : zone->slurpPendingWrapperPreservations()) {
     MOZ_RELEASE_ASSERT(!IsWrapper(wrapper));
     MOZ_ASSERT(wrapper->getClass()->preservesWrapper());
-
-    JS::Value objectWrapperSlot =
-        JS::GetReservedSlot(wrapper, JS_OBJECT_WRAPPER_SLOT);
-    // This mirrors logic in MaybePreserveDOMWrapper, and should be kept in
-    // sync with that.
-    if (objectWrapperSlot.isUndefined() || !objectWrapperSlot.toPrivate()) {
-      continue;
-    }
-
     preserveWrapperCallback(cx, wrapper);
   }
 
