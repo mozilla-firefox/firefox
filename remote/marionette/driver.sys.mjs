@@ -2219,7 +2219,7 @@ export class GeckoDriver {
         !lazy.isWebdriverSafeNavigationURL(targetEntry.URI, browsingContext)
       ) {
         throw new lazy.error.UnsupportedOperationError(
-          lazy.truncate`Navigation to "${targetEntry.URI.spec}" is not allowed in this context`
+          lazy.truncate`Navigation to "${targetEntry.URI.spec}" is not allowed for privileged pages`
         );
       }
     }
@@ -2269,7 +2269,7 @@ export class GeckoDriver {
         !lazy.isWebdriverSafeNavigationURL(targetEntry.URI, browsingContext)
       ) {
         throw new lazy.error.UnsupportedOperationError(
-          lazy.truncate`Navigation to "${targetEntry.URI.spec}" is not allowed in this context`
+          lazy.truncate`Navigation to "${targetEntry.URI.spec}" is not allowed for privileged pages`
         );
       }
     }
@@ -2610,7 +2610,7 @@ export class GeckoDriver {
       !lazy.isWebdriverSafeNavigationURL(targetURL.URI, browsingContext)
     ) {
       throw new lazy.error.UnsupportedOperationError(
-        lazy.truncate`Navigation to "${targetURL.href}" is not allowed in this context`
+        lazy.truncate`Navigation to "${targetURL.href}" is not allowed for privileged pages`
       );
     }
 
@@ -3166,7 +3166,7 @@ export class GeckoDriver {
       )
     ) {
       throw new lazy.error.UnsupportedOperationError(
-        lazy.truncate`Refreshing "${browsingContext.currentURI.spec}" is not allowed in this context`
+        lazy.truncate`Refreshing "${browsingContext.currentURI.spec}" is not allowed for privileged pages`
       );
     }
 

@@ -1439,7 +1439,7 @@ class BrowsingContextModule extends RootBiDiModule {
       !lazy.isWebdriverSafeNavigationURL(targetURI, context)
     ) {
       throw new lazy.error.UnsupportedOperationError(
-        lazy.truncate`Navigation to "${targetURI.spec}" is not allowed in this context`
+        lazy.truncate`Navigation to "${targetURI.spec}" is not allowed for privileged pages`
       );
     }
 
@@ -1671,7 +1671,7 @@ class BrowsingContextModule extends RootBiDiModule {
       !lazy.isWebdriverSafeNavigationURL(context.currentURI, context)
     ) {
       throw new lazy.error.UnsupportedOperationError(
-        lazy.truncate`Reloading "${context.currentURI.spec}" is not allowed in this context`
+        lazy.truncate`Reloading "${context.currentURI.spec}" is not allowed for privileged pages`
       );
     }
 
@@ -2252,7 +2252,7 @@ class BrowsingContextModule extends RootBiDiModule {
       // unless system access is enabled.
       if (!lazy.isWebdriverSafeNavigationURL(targetEntry.URI, context)) {
         throw new lazy.error.UnsupportedOperationError(
-          lazy.truncate`Navigation to "${targetEntry.URI.spec}" is not allowed in this context`
+          lazy.truncate`Navigation to "${targetEntry.URI.spec}" is not allowed for privileged pages`
         );
       }
     }
