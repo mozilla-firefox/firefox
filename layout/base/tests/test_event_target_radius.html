@@ -705,6 +705,9 @@ async function testTouchable() {
 
 async function setupIframe(aIFrame, aURL) {
   const iframeLoadPromise = promiseOneEvent(aIFrame, "load", null);
+  // Flush so the remote iframe is shown when created: window.focus() is ignored
+  // for a remote iframe that isn't shown yet, and waitUntilApzStable needs it.
+  aIFrame.getBoundingClientRect();
   aIFrame.src = aURL;
   await iframeLoadPromise;
 
