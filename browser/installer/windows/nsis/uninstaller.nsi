@@ -701,6 +701,9 @@ Section "Uninstall"
   ${If} ${FileExists} "$INSTDIR\installation_telemetry.json"
     Delete /REBOOTOK "$INSTDIR\installation_telemetry.json"
   ${EndIf}
+  ${If} ${FileExists} "$INSTDIR\update_telemetry.json"
+    Delete /REBOOTOK "$INSTDIR\update_telemetry.json"
+  ${EndIf}
   ${If} ${FileExists} "$INSTDIR\postSigningData"
     Delete /REBOOTOK "$INSTDIR\postSigningData"
   ${EndIf}
