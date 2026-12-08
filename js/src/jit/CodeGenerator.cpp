@@ -6923,6 +6923,9 @@ void JitRuntime::generateIonGenericCallStub(MacroAssembler& masm,
 #ifdef JS_USE_LINK_REGISTER
     masm.popReturnAddress();
 #endif
+#ifdef JS_CODEGEN_ARM64
+    masm.syncStackPtr();
+#endif
   } else {
     // Construct the JitFrameLayout.
     masm.PushCalleeToken(calleeReg, isConstructing);
