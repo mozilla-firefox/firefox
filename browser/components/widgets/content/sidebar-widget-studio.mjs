@@ -129,6 +129,7 @@ export class SidebarWidgetStudio extends SidebarPage {
 
   async #addToHomepage(widget) {
     widget.enabled = true;
+    Glean.customWidgets.moveToNewtab.record();
     await this.updateComplete;
     let card = this.#cardFor(widget);
     await card?.updateComplete;
@@ -137,6 +138,7 @@ export class SidebarWidgetStudio extends SidebarPage {
 
   async #moveToSidebar(widget) {
     widget.enabled = false;
+    Glean.customWidgets.moveToSidebar.record();
     await this.updateComplete;
     await this.#focusWidget(widget.id);
   }
