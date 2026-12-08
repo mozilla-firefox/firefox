@@ -4,3 +4,5 @@ support-files = ["!/browser/components/aiwindow/ui/test/browser/head.js"]
 ["browser_chat_copy_message.js"]
 
 ["browser_chat_followup_prompts.js"]
+
+["browser_chat_turn_limit.js"]

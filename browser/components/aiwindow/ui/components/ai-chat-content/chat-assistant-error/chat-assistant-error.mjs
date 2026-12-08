@@ -10,7 +10,7 @@ import { html, nothing } from "chrome://global/content/vendor/lit.all.mjs";
  * Codes 1-6 are MLPA spec codes; 7 is set locally for Fastly-blocked 406s
  * (e.g. when the user's IP is blocked behind a VPN).
  */
-const ERROR_CODES = {
+export const ERROR_CODES = {
   BUDGET_EXCEEDED: 1,
   RATE_LIMIT_EXCEEDED: 2,
   CHAT_MAX_LENGTH: 3,
