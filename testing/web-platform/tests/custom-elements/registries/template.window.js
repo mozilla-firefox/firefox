@@ -101,3 +101,22 @@ test(() => {
   assert_equals(connectedCount, 1);
   host.remove();
 }, "Custom element upgrades inside a declarative shadow root parsed via template.setHTMLUnsafe()");
+
+test(() => {
+  const name = "template-contents-no-upgrade-el";
+  let constructed = 0;
+  customElements.define(name, class extends HTMLElement {
+    constructor() { super(); constructed++; }
+  });
+
+  const options = { sanitizer: { elements: [name] } };
+  for (const method of ["setHTML", "setHTMLUnsafe"]) {
+    const template = document.createElement("template");
+    template[method](`<${name} foo="bar"></${name}>`, options);
+    const el = template.content.firstElementChild;
+    assert_equals(constructed, 0,
+        `${method}() must not upgrade elements in template contents`);
+    assert_equals(el.customElementRegistry, null,
+        `${method}() template contents have a null registry`);
+  }
+}, "setHTML and setHTMLUnsafe on a template do not upgrade custom elements");
