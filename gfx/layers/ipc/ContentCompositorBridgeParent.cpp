@@ -45,18 +45,6 @@ void ContentCompositorBridgeParent::ActorDestroy(ActorDestroyReason aWhy) {
       &ContentCompositorBridgeParent::DeferredDestroy));
 }
 
-already_AddRefed<PAPZCTreeManagerParent>
-ContentCompositorBridgeParent::AllocPAPZCTreeManagerParent(
-    const LayersId& aLayersId) {
-  // A content process does not create PAPZCTreeManager actors. PAPZCTreeManager
-  // is now only constructed by the UI process, which goes to
-  // CompositorBridgeParent, not to ContentCompositorBridgeParent.
-  NS_ERROR(
-      "Unexpected PAPZCTreeManager constructor from a content process; "
-      "dropping message...");
-  return nullptr;
-}
-
 already_AddRefed<PAPZParent> ContentCompositorBridgeParent::AllocPAPZParent(
     const LayersId& aLayersId) {
   // Check to see if this child process has access to this layer tree.

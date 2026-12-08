@@ -33,10 +33,9 @@
 #include "mozilla/gfx/Rect.h"     // for IntSize
 #include "mozilla/gfx/gfxVars.h"  // for gfxVars
 #include "mozilla/glean/GfxMetrics.h"
-#include "mozilla/layers/APZCTreeManagerParent.h"  // for APZCTreeManagerParent
-#include "mozilla/layers/APZSampler.h"             // for APZSampler
-#include "mozilla/layers/APZThreadUtils.h"         // for APZThreadUtils
-#include "mozilla/layers/APZUpdater.h"             // for APZUpdater
+#include "mozilla/layers/APZSampler.h"      // for APZSampler
+#include "mozilla/layers/APZThreadUtils.h"  // for APZThreadUtils
+#include "mozilla/layers/APZUpdater.h"      // for APZUpdater
 #include "mozilla/layers/AsyncImagePipelineManager.h"
 #include "mozilla/layers/CompositionRecorder.h"  // for CompositionRecorder
 #include "mozilla/layers/Compositor.h"           // for Compositor
@@ -596,22 +595,6 @@ void CompositorBridgeParent::ScheduleComposition(wr::RenderReasons aReasons) {
   if (mWrBridge) {
     mWrBridge->ScheduleGenerateFrame(aReasons);
   }
-}
-
-already_AddRefed<PAPZCTreeManagerParent>
-CompositorBridgeParent::AllocPAPZCTreeManagerParent(const LayersId& aLayersId) {
-  // This should only ever get called in the GPU process.
-  MOZ_RELEASE_ASSERT(XRE_IsGPUProcess());
-  // We should only ever get this if APZ is enabled in this compositor.
-  MOZ_RELEASE_ASSERT(mOptions.UseAPZ());
-  // The mApzcTreeManager and mApzUpdater should have been created via
-  // RecvInitialize()
-  MOZ_RELEASE_ASSERT(mApzcTreeManager);
-  MOZ_RELEASE_ASSERT(mApzUpdater);
-  // The main process should pass in 0 because we assume mRootLayerTreeID
-  MOZ_RELEASE_ASSERT(!aLayersId.IsValid());
-
-  return MakeAndAddRef<APZCTreeManagerParent>();
 }
 
 void CompositorBridgeParent::SetAPZBridgeParent(

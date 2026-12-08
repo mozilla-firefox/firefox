@@ -147,9 +147,6 @@ class ContentCompositorBridgeParent final : public CompositorBridgeParentBase {
     return nullptr;
   }
 
-  already_AddRefed<PAPZCTreeManagerParent> AllocPAPZCTreeManagerParent(
-      const LayersId& aLayersId) override;
-
   already_AddRefed<PAPZParent> AllocPAPZParent(
       const LayersId& aLayersId) override;
 

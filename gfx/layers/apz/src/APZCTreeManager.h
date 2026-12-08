@@ -52,7 +52,6 @@ namespace layers {
 
 class Layer;
 class AsyncPanZoomController;
-class APZCTreeManagerParent;
 class APZSampler;
 class APZTestData;
 class APZUpdater;

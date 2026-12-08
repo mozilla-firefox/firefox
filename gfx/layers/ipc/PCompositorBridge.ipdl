@@ -7,7 +7,6 @@ include LayersMessages;
 include PlatformWidgetTypes;
 include PCompositorBridgeTypes;
 include protocol PAPZ;
-include protocol PAPZCTreeManager;
 include protocol PBrowser;
 include protocol PCompositorManager;
 include protocol PCompositorWidget;
@@ -88,7 +87,6 @@ sync protocol PCompositorBridge
   manager PCompositorManager;
 
   manages PAPZ;
-  manages PAPZCTreeManager;
   // A Compositor manages a single Layer Manager (PLayerTransaction)
   manages PTexture;
   manages PCompositorWidget;
@@ -126,7 +124,6 @@ parent:
 
   // Must be called after Initialize(), and only succeeds if AsyncPanZoomEnabled() is true.
   async PAPZ(LayersId layersId);
-  async PAPZCTreeManager(LayersId layersId);
 
   // The child is about to be destroyed, so perform any necessary cleanup.
   sync WillClose();

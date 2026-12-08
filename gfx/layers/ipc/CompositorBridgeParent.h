@@ -170,9 +170,6 @@ class CompositorBridgeParentBase : public PCompositorBridgeParent,
   virtual already_AddRefed<PAPZParent> AllocPAPZParent(
       const LayersId& layersId) = 0;
 
-  virtual already_AddRefed<PAPZCTreeManagerParent> AllocPAPZCTreeManagerParent(
-      const LayersId& layersId) = 0;
-
   virtual already_AddRefed<PTextureParent> AllocPTextureParent(
       const SurfaceDescriptor& aSharedData, ReadLockDescriptor& aReadLock,
       const LayersBackend& aBackend, const TextureFlags& aTextureFlags,
@@ -532,9 +529,6 @@ class CompositorBridgeParent final : public CompositorBridgeParentBase {
   static void PostInsertVsyncProfilerMarker(mozilla::TimeStamp aVsyncTimestamp);
 
   widget::CompositorWidget* GetWidget() { return mWidget; }
-
-  already_AddRefed<PAPZCTreeManagerParent> AllocPAPZCTreeManagerParent(
-      const LayersId& aLayersId) override;
 
   static void SetAPZBridgeParent(const LayersId& aLayersId,
                                  RefPtr<APZBridgeParent>&& aApzBridgeParent);
