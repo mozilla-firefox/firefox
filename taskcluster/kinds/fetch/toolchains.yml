@@ -148,15 +148,15 @@ nasm:
         sha256: 87336eba53b4acfe917424ab5d500d2b0054d9f5148d35c2273ccf2cfb712f0d
         size: 1531636
 
-wix-3.14.0:
-    description: wix 3.14.0 binary release
+wix-3.14.1:
+    description: wix 3.14.1 binary release
     # WIX doesn't use a wrapping toplevel DIR, so we should really repackage it when
     # Bug 1479533 and related code is ready.
     fetch:
         type: static-url
-        url: https://github.com/wixtoolset/wix3/releases/download/wix314rtm/wix314-binaries.zip
-        sha256: 13f067f38969faf163d93a804b48ea0576790a202c8f10291f2000f0e356e934
-        size: 41282726
+        url: https://github.com/wixtoolset/wix3/releases/download/wix3141rtm/wix314-binaries.zip
+        sha256: 6ac824e1642d6f7277d0ed7ea09411a508f6116ba6fae0aa5f2c7daa2ff43d31
+        size: 41297555
 
 zlib:
     description: zlib 1.4 source code

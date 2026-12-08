@@ -57,4 +57,4 @@ tasks:
         package-formats: [msi]
         fetches:
             fetch:
-                - wix-3.14.0
+                - wix-3.14.1
