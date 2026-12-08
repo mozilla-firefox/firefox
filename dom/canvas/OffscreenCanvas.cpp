@@ -189,9 +189,17 @@ void OffscreenCanvas::GetContext(
       contextType = CanvasContextType::WebGL1;
       break;
     case OffscreenRenderingContextId::Webgl2:
+      if (!StaticPrefs::webgl_enable_webgl2()) {
+        aResult.SetNull();
+        return;
+      }
       contextType = CanvasContextType::WebGL2;
       break;
     case OffscreenRenderingContextId::Webgpu:
+      if (!webgpu::Instance::PrefEnabled() || !gfxVars::AllowWebGPU()) {
+        aResult.SetNull();
+        return;
+      }
       contextType = CanvasContextType::WebGPU;
       break;
     default:
