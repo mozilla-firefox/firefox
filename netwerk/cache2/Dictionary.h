@@ -69,10 +69,6 @@ class DictionaryCacheEntry final : public nsICacheEntryOpenCallback,
                        uint32_t aExpiration = 0,
                        const Maybe<nsCString>& aHash = Nothing());
 
-  static void ConvertMatchDestToEnumArray(
-      const nsTArray<nsCString>& aMatchDest,
-      nsTArray<dom::RequestDestination>& aMatchEnums);
-
   // returns true if the pattern for the dictionary matches the path given
   bool Match(const nsACString& aFilePath, ExtContentPolicyType aType,
              uint32_t aNow, uint32_t& aLongest);
@@ -178,7 +174,9 @@ class DictionaryCacheEntry final : public nsICacheEntryOpenCallback,
 
   nsCString mPattern;
   nsCString mId;  // max length 1024
-  CopyableTArray<dom::RequestDestination> mMatchDest;
+  // Kept as strings since "" and unrecognized values are still list members
+  // for RFC 9842 matching.
+  CopyableTArray<nsCString> mMatchDest;
   // dcb and dcz use type 'raw'.  We're allowed to ignore types we don't
   // understand, so we can fail to record a dictionary with type != 'raw'
   //  nsCString mType;
