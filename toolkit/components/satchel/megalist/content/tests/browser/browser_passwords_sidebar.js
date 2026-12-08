@@ -310,7 +310,7 @@ add_task(async function test_passwords_menu_import_from_browser() {
 
   await addMockPasswords();
   const passwordsSidebar = await openPasswordsSidebar();
-  await waitForSnapshots();
+  await checkAllLoginsRendered(passwordsSidebar);
   await testImportFromBrowser(passwordsSidebar);
 
   LoginTestUtils.clearData();
@@ -324,7 +324,7 @@ add_task(async function test_passwords_menu_import_from_browser_empty_state() {
   await Services.fog.testFlushAllChildren();
 
   const passwordsSidebar = await openPasswordsSidebar();
-  await waitForSnapshots();
+  await checkEmptyState(".empty-state-import-from-browser", passwordsSidebar);
   await testImportFromBrowser(passwordsSidebar, false);
 
   BrowserTestUtils.addTab(gBrowser, "about:blank");
