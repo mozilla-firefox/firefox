@@ -1801,6 +1801,13 @@ notifications-list-header-empty =
 notifications-site-select =
     .aria-label = Notifications for { $site }
 
+# Removes the website's stored decision, so it may ask again on a future visit.
+# Variables:
+#   $site (string) - Host of the website to remove, e.g. "example.com".
+notifications-site-remove-button =
+    .title = Remove
+    .aria-label = Remove { $site }
+
 ## Options of the dropdown on each row of the website notifications list.
 ## If notifications can also be delivered while the browser is closed, the
 ## options are "Always", "When { -brand-short-name } is open" and "Never".
@@ -1831,6 +1838,7 @@ notifications-announce-always = { $site } set to Always
 notifications-announce-allow = { $site } set to Allow
 notifications-announce-when-open = { $site } set to When { -brand-short-name } is open
 notifications-announce-never = { $site } set to Never
+notifications-announce-removed = { $site } removed
 
 ## Privacy Section - Permissions
 

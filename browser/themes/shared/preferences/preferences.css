@@ -1118,10 +1118,23 @@ setting-pane[onsearchpane] {
   --box-label-font-weight: var(--font-weight-heading);
 }
 
+#notification-sites-list {
+  --notifications-state-column-width: clamp(140px, 50cqi, 13rem);
+  container-type: inline-size;
+
+  moz-select {
+    inline-size: var(--notifications-state-column-width);
+  }
+}
+
 /* box-header-bold only reaches the item's own label, so the second column
    heading, which is slotted, has to be weighted on its own. */
 #notification-sites-list moz-box-item[slot="header"] [slot="actions"] {
   font-weight: var(--font-weight-heading);
+  inline-size: var(--notifications-state-column-width);
+  /* Makes room for the gap and the Remove button, so the heading starts where
+     the dropdowns do. */
+  margin-inline-end: calc(var(--space-small) + var(--button-size-icon));
 }
 
 #containers-list {

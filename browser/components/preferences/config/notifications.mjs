@@ -11,6 +11,7 @@ import {
   isClosedDeliveryAvailable,
   isWhenOpenOffered,
   isNotificationChange,
+  removeNotificationSite,
   setNotificationState,
 } from "chrome://browser/content/preferences/config/notification-permissions.mjs";
 
@@ -138,7 +139,7 @@ function announcementL10nId(state) {
 
 /**
  * @param {NotificationSite} site
- * @returns {object[]} The dropdown for a row.
+ * @returns {object[]} The dropdown and Remove button for a row.
  */
 function rowActions(site) {
   let states = ["always", "never"];
@@ -169,6 +170,19 @@ function rowActions(site) {
         "data-site": site.displayHost,
       },
       options,
+    },
+    {
+      key: `${site.origin}-remove`,
+      control: "moz-button",
+      iconSrc: "chrome://global/skin/icons/delete.svg",
+      l10nId: "notifications-site-remove-button",
+      l10nArgs,
+      controlAttrs: {
+        slot: "actions",
+        action: "remove",
+        value: site.origin,
+        "data-site": site.displayHost,
+      },
     },
   ];
 }
@@ -241,6 +255,32 @@ Preferences.addSetting(
           })),
         ],
       };
+    }
+
+    onUserClick(event) {
+      let button = event.target;
+      if (button.getAttribute("action") !== "remove") {
+        return;
+      }
+      // The row is about to be re-rendered away, so move focus to a row that
+      // stays. Rows are keyed by origin, so their elements survive the render.
+      let row = button.closest("moz-box-item");
+      let nextButton = row.nextElementSibling?.querySelector(
+        "moz-button[action='remove']"
+      );
+      let previousButton = row.previousElementSibling?.querySelector(
+        "moz-button[action='remove']"
+      );
+      if (nextButton) {
+        nextButton.focus();
+      } else if (previousButton) {
+        previousButton.focus();
+      } else {
+        document.getElementById(FILTER_ID).focus();
+      }
+
+      removeNotificationSite(button.getAttribute("value"));
+      announce("notifications-announce-removed", button.dataset.site);
     }
 
     setup() {

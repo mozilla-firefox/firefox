@@ -173,6 +173,20 @@ export function setNotificationState(siteOrigin, state) {
 }
 
 /**
+ * Clears the site's decision, so it asks again on its next request.
+ *
+ * @param {string} siteOrigin
+ */
+export function removeNotificationSite(siteOrigin) {
+  let principal =
+    Services.scriptSecurityManager.createContentPrincipalFromOrigin(siteOrigin);
+  lazy.SitePermissions.removeFromPrincipal(principal, NOTIFICATION_PERMISSION);
+  // NotificationPermissionsCleanup would do this too, but only once it has
+  // started at idle startup.
+  Services.perms.removeFromPrincipal(principal, CLOSED_DELIVERY_PERMISSION);
+}
+
+/**
  * Whether notifications can be delivered while Firefox is closed. Governs
  * which label the allowed state carries.
  *

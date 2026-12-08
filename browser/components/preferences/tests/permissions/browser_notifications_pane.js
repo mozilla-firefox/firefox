@@ -50,6 +50,10 @@ function getSelect(control, origin) {
   return getRow(control, origin).querySelector("moz-select");
 }
 
+function getRemoveButton(control, origin) {
+  return getRow(control, origin).querySelector("moz-button[action='remove']");
+}
+
 // Stores "When Firefox is open" for a site.
 function storeWhenOpen(origin) {
   PermissionTestUtils.add(
@@ -534,6 +538,68 @@ add_task(async function test_when_open_kept_while_not_offered() {
   }
 
   PermissionTestUtils.remove(origin, CLOSED_DELIVERY_PERMISSION);
+});
+
+add_task(async function test_remove() {
+  await SpecialPowers.pushPrefEnv({
+    set: [
+      [CLOSED_DELIVERY_PREF, true],
+      [WHEN_OPEN_PREF, true],
+    ],
+  });
+  let origin = "https://beta.example.com";
+  let next = "https://gamma.example.org";
+  let { tab, win, control } = await openNotificationsPane();
+
+  storeWhenOpen(origin);
+  if (AppConstants.MOZ_PUSH_NOTIFICATION_HELPER) {
+    await waitForRowState(control, origin, "when_open");
+    ok(true, "When open set outside the page shows without a reload");
+  }
+
+  let button = getRemoveButton(control, origin);
+  Assert.deepEqual(
+    win.document.l10n.getAttributes(button),
+    {
+      id: "notifications-site-remove-button",
+      args: { site: "beta.example.com" },
+    },
+    "Remove is named for its site"
+  );
+
+  button.focus();
+  EventUtils.synthesizeKey("KEY_Enter", {}, win);
+  await TestUtils.waitForCondition(
+    () => !getRow(control, origin),
+    "The removed site leaves the list"
+  );
+  is(
+    stored(origin, CLOSED_DELIVERY_PERMISSION),
+    Services.perms.UNKNOWN_ACTION,
+    "Remove clears When open too"
+  );
+  is(
+    win.document.activeElement,
+    getRemoveButton(control, next),
+    "Focus moves to the next row's Remove"
+  );
+
+  info("Leave one row by removing the other from elsewhere, then remove it");
+  removePermission("https://www.alpha.example.com");
+  await TestUtils.waitForCondition(() => getRows(control).length == 1);
+  getRemoveButton(control, next).click();
+  await TestUtils.waitForCondition(() =>
+    control.querySelector("#notifications-empty")
+  );
+  is(
+    win.document.activeElement,
+    win.document.getElementById("notificationsFilter"),
+    "With no rows left, focus moves to the search box"
+  );
+
+  BrowserTestUtils.removeTab(tab);
+  await SpecialPowers.popPrefEnv();
+  restoreSites();
 });
 
 add_task(
