@@ -32,11 +32,11 @@ import androidx.compose.ui.tooling.preview.PreviewParameter
 import kotlinx.coroutines.flow.filter
 import mozilla.components.compose.base.BottomSheetHandle
 import mozilla.components.compose.base.annotation.FlexibleWindowPreview
+import mozilla.components.compose.base.list.FaviconListItem
 import mozilla.components.compose.base.theme.ThemedValue
 import mozilla.components.compose.base.theme.ThemedValueProvider
 import mozilla.components.support.ktx.util.URLStringUtils
 import org.mozilla.fenix.R
-import org.mozilla.fenix.compose.list.FaviconListItem
 import org.mozilla.fenix.tabhistory.TabHistoryInteractor
 import org.mozilla.fenix.tabhistory.TabHistoryItem
 import org.mozilla.fenix.tabhistory.fakes.FakeTabHistoryInteractor

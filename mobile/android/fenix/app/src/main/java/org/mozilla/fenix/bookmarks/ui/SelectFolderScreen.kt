@@ -49,6 +49,8 @@ import kotlinx.coroutines.flow.map
 import mozilla.appservices.places.BookmarkRoot
 import mozilla.components.compose.base.annotation.FlexibleWindowLightDarkPreview
 import mozilla.components.compose.base.button.IconButton
+import mozilla.components.compose.base.list.IconListItem
+import mozilla.components.compose.base.list.SelectableIconListItem
 import mozilla.components.compose.base.menu.DropdownMenu
 import mozilla.components.compose.base.menu.MenuItem
 import mozilla.components.compose.base.text.Text
@@ -72,8 +74,6 @@ import org.mozilla.fenix.bookmarks.SelectFolderAction
 import org.mozilla.fenix.bookmarks.SelectFolderExpansionState
 import org.mozilla.fenix.bookmarks.SelectFolderItem
 import org.mozilla.fenix.bookmarks.flattenToList
-import org.mozilla.fenix.compose.list.IconListItem
-import org.mozilla.fenix.compose.list.SelectableIconListItem
 import org.mozilla.fenix.theme.FirefoxTheme
 
 /** Top-level composable for the "Select folder" screen */

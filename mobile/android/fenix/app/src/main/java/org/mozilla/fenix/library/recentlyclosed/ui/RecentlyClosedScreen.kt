@@ -27,11 +27,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import mozilla.components.browser.state.state.recover.TabState
 import mozilla.components.compose.base.annotation.FlexibleWindowPreview
+import mozilla.components.compose.base.list.IconListItem
 import mozilla.components.compose.base.theme.ThemedValue
 import mozilla.components.compose.base.theme.ThemedValueProvider
 import mozilla.components.ui.icons.R as iconsR
 import org.mozilla.fenix.R
-import org.mozilla.fenix.compose.list.IconListItem
 import org.mozilla.fenix.library.recentlyclosed.RecentlyClosedFragmentState
 import org.mozilla.fenix.library.recentlyclosed.RecentlyClosedInteractor
 import org.mozilla.fenix.library.recentlyclosed.fakes.FakeRecentlyClosedInteractor
