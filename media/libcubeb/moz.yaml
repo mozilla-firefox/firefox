@@ -10,8 +10,8 @@ origin:
   url: https://github.com/mozilla/cubeb
   license: ISC
   license-file: LICENSE
-  release: 2e87c6335573f61ca430bd3e91bb5e8bc76699d3 (2026-10-12T13:16:34Z).
-  revision: 2e87c6335573f61ca430bd3e91bb5e8bc76699d3
+  release: 0f20bf772686988f1504888b63e4ce8e9ce8c970 (2026-12-02T20:31:43Z).
+  revision: 0f20bf772686988f1504888b63e4ce8e9ce8c970
 
 vendoring:
   url: https://github.com/mozilla/cubeb
@@ -27,6 +27,7 @@ vendoring:
     - update-moz-build
   exclude:
     - ".*"
+    - .oss-scanner
     - CMakeLists.txt
     - Config.cmake.in
     - INSTALL.md
