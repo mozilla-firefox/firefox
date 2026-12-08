@@ -10,7 +10,8 @@ import {
 // The following parameters are parsed from the error URL:
 //   e - the error code
 //   s - custom CSS class to allow alternate styling/favicons
-//   d - error description
+//   u - the URL that failed to load
+//   d - the description, or the protocol list for unknownProtocolFound
 //   captive - "true" to indicate we're behind a captive portal.
 //             Any other value is ignored.
 //   captivePortalState - the captive portal service state string

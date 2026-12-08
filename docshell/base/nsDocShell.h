@@ -73,7 +73,6 @@ class nsIHttpChannel;
 class nsIMutableArray;
 class nsIPolicyContainer;
 class nsIPrompt;
-class nsIStringBundle;
 class nsIURIFixup;
 class nsIURIFixupInfo;
 class nsIURILoader;
@@ -1014,8 +1013,6 @@ class nsDocShell final : public nsDocLoader,
                             uint32_t aLoadType);
   nsresult GetHttpChannel(nsIChannel* aChannel, nsIHttpChannel** aReturn);
   nsresult ConfirmRepost(bool* aRepost);
-  nsresult GetPromptAndStringBundle(nsIPrompt** aPrompt,
-                                    nsIStringBundle** aStringBundle);
   nsresult SetCurScrollPosEx(int32_t aCurHorizontalPos,
                              int32_t aCurVerticalPos);
   nsPoint GetCurScrollPos();

@@ -42,6 +42,7 @@ export class NetErrorChild extends RemotePageChild {
     const exportableFunctions = [
       "RPMGetAppBuildID",
       "RPMGetHostForDisplay",
+      "RPMGetShortDescriptionArgs",
       "RPMGetInnermostAsciiHost",
       "RPMRecordGleanEvent",
       "RPMCheckAlternateHostAvailable",
@@ -99,6 +100,64 @@ export class NetErrorChild extends RemotePageChild {
     // page's URI - we want the URI of the page that failed to load.
     let uri = document.mozDocumentURIIfNotForErrorPages;
     return lazy.BrowserUtils.formatURIForDisplay(uri, { showWWW: true });
+  }
+
+  RPMGetShortDescriptionArgs() {
+    const document = this.document;
+    const pageURI = document.documentURIObject;
+    const params = new URLSearchParams(pageURI.query);
+    const args = {
+      url: "",
+      hostname: "",
+      hostAndPort: "",
+      protocols: params.get("d") ?? "",
+    };
+    let uri = document.mozDocumentURIIfNotForErrorPages;
+    const hasFailedURI = uri && !uri.equals(pageURI);
+    if (!hasFailedURI) {
+      // Without a failed channel, the original address is passed in "u".
+      args.url = params.get("u");
+      if (!args.url) {
+        return null;
+      }
+      try {
+        uri = Services.io.newURI(args.url);
+      } catch {
+        return this.#escapeShortDescriptionArgs(args);
+      }
+    }
+
+    // Displaying "file://" is aesthetically unpleasing and could even be
+    // confusing to the user.
+    args.url = uri.schemeIs("file") ? uri.pathQueryRef : uri.spec;
+    try {
+      args.url = Services.textToSubURI.unEscapeURIForUI(args.url);
+    } catch {
+      // Keep the escaped address if decoding fails.
+    }
+
+    try {
+      const hostURI = uri instanceof Ci.nsINestedURI ? uri.innermostURI : uri;
+      args.hostname = hostURI.displayHost;
+      args.hostAndPort = hostURI.displayHostPort;
+    } catch {
+      // Some schemes have no host.
+    }
+    if (!args.hostname && hasFailedURI) {
+      args.hostname = this.RPMGetHostForDisplay(document);
+    }
+    args.hostAndPort ||= args.hostname;
+
+    return this.#escapeShortDescriptionArgs(args);
+  }
+
+  #escapeShortDescriptionArgs(args) {
+    // Fluent can parse the formatted description as HTML, so escape the
+    // arguments to keep them literal.
+    for (const [name, value] of Object.entries(args)) {
+      args[name] = lazy.BrowserUtils.escapeHtmlEntities(value);
+    }
+    return Cu.cloneInto(args, this.contentWindow);
   }
 
   /**

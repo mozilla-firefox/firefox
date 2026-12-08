@@ -7,7 +7,7 @@ const AUTH_ROUTE =
   // eslint-disable-next-line sdl/no-insecure-url
   "http://example.com/browser/browser/base/content/test/browser-about/basic_auth_route.sjs";
 
-// From appstrings.properties
+// From netError.ftl
 const EXPECTED_SHORT_DESC =
   "The authentication method requested by the site has been disabled by your connection settings.";
 
@@ -55,14 +55,11 @@ add_task(async function test_httpAuthSchemeDisabled_legacy() {
         "Correct error page title is set"
       );
 
-      const shortDesc = doc.getElementById("errorShortDesc");
-      await ContentTaskUtils.waitForCondition(
-        () => !!shortDesc.textContent.trim().length
+      const shortDesc = await ContentTaskUtils.waitForCondition(
+        () => doc.querySelector("#errorShortDesc > span")?.textContent,
+        "Wait for the short description to be localized"
       );
-      ok(
-        shortDesc.textContent.startsWith(expectedShortDesc),
-        "Correct short description is set"
-      );
+      is(shortDesc, expectedShortDesc, "Correct short description is set");
 
       ok(
         doc.querySelector(

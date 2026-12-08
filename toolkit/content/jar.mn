@@ -214,6 +214,7 @@ toolkit.jar:
    content/global/lit-utils.mjs                (widgets/lit-utils.mjs)
    content/global/lit-select-control.mjs        (widgets/lit-select-control.mjs)
    content/global/neterror/aboutNetErrorCodes.js                    (neterror/aboutNetErrorCodes.js)
+   content/global/neterror/aboutNetErrorAppConfig.mjs               (neterror/aboutNetErrorAppConfig.mjs)
    content/global/neterror/supportpages/connection-not-secure.html  (neterror/supportpages/connection-not-secure.html)
    content/global/neterror/supportpages/time-errors.html            (neterror/supportpages/time-errors.html)
    content/global/errors/error-registry.mjs                         (errors/error-registry.mjs)

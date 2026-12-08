@@ -152,6 +152,7 @@ export let RemotePageAccessManager = {
         "browser.netError.illustration.enabled",
       ],
       RPMGetHostForDisplay: ["*"],
+      RPMGetShortDescriptionArgs: ["*"],
       RPMGetInnermostAsciiHost: ["*"],
       RPMGetHttpResponseHeader: ["*"],
       RPMIsTRROnlyFailure: ["*"],

@@ -57,6 +57,77 @@ add_task(async function test_connectionFailure_error_page_elements() {
   BrowserTestUtils.removeTab(tab);
 });
 
+add_task(async function test_connectionFailure_direct_load() {
+  await SpecialPowers.pushPrefEnv({
+    set: [["security.certerrors.felt-privacy-v1", false]],
+  });
+  const { browser, tab } = await loadNetErrorPage(
+    "connectionFailure",
+    "127.0.0.1:1234"
+  );
+
+  await SpecialPowers.spawn(browser, [], function () {
+    const text = content.document.querySelector("#errorShortDesc > span");
+    Assert.equal(
+      text.dataset.l10nId,
+      "browser-neterror-short-desc-connection-failure",
+      "The connectionFailure description is localized"
+    );
+    const args = JSON.parse(text.dataset.l10nArgs);
+    Assert.equal(args.hostname, "127.0.0.1", "Uses the host from u");
+    Assert.equal(args.hostAndPort, "127.0.0.1:1234", "Uses the u parameter");
+    Assert.equal(args.url, "http://127.0.0.1:1234/", "Uses the u parameter");
+  });
+
+  BrowserTestUtils.removeTab(tab);
+  await SpecialPowers.popPrefEnv();
+});
+
+add_task(async function test_connectionFailure_nested_idn() {
+  await SpecialPowers.pushPrefEnv({
+    set: [["security.certerrors.felt-privacy-v1", false]],
+  });
+  const params = new URLSearchParams({
+    e: "connectionFailure",
+    u: "view-source:https://münchen.de:8080/",
+  });
+  await BrowserTestUtils.withNewTab("about:blank", async browser => {
+    const pageLoaded = BrowserTestUtils.waitForErrorPage(browser);
+    await SpecialPowers.spawn(browser, [`about:neterror?${params}`], url => {
+      content.location = url;
+    });
+    await pageLoaded;
+
+    await SpecialPowers.spawn(browser, [], function () {
+      const text = content.document.querySelector("#errorShortDesc > span");
+      const args = JSON.parse(text.dataset.l10nArgs);
+      Assert.equal(args.hostname, "münchen.de", "Uses the inner display host");
+      Assert.equal(
+        args.hostAndPort,
+        "münchen.de:8080",
+        "Uses the same display host with its port"
+      );
+    });
+  });
+  await SpecialPowers.popPrefEnv();
+});
+
+add_task(async function test_connectionFailure_without_target() {
+  await SpecialPowers.pushPrefEnv({
+    set: [["security.certerrors.felt-privacy-v1", false]],
+  });
+  const { browser, tab } = await loadNetErrorPage("connectionFailure");
+
+  await SpecialPowers.spawn(browser, [], function () {
+    const shortDesc = content.document.getElementById("errorShortDesc");
+    Assert.equal(shortDesc.childElementCount, 0, "No description is localized");
+    Assert.equal(shortDesc.textContent, "", "The short description is empty");
+  });
+
+  BrowserTestUtils.removeTab(tab);
+  await SpecialPowers.popPrefEnv();
+});
+
 // Returns a port that nothing is listening on, so connecting to it is refused.
 function getClosedPort() {
   const server = Cc["@mozilla.org/network/server-socket;1"].createInstance(

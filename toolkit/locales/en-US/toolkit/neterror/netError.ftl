@@ -80,6 +80,10 @@ neterror-search-cta-learn-more = Learn more
 
 neterror-pref-reset = It looks like your network security settings might be causing this. Do you want the default settings to be restored?
 
+# Shown in an alert dialog when a load fails and the application doesn’t
+# display an error page instead.
+neterror-alert-load-error = { -brand-short-name } can’t load this address.
+
 ## Shown on about:neterror and about:certerror when the SSLKEYLOGFILE
 ## environment variable is set, which causes { -brand-short-name } to log TLS
 ## session keys that can be used to decrypt encrypted network traffic.
@@ -87,6 +91,68 @@ neterror-pref-reset = It looks like your network security settings might be caus
 neterror-sslkeylogging-warning =
     .heading = Your connection may not be private
     .message = An app or service may see your encrypted traffic from this site.
+
+# The neterror-short-desc-* messages use generic wording, since they're shared
+# by all applications. Applications can show their own messages instead (see
+# toolkit/content/neterror/aboutNetErrorAppConfig.mjs): Firefox does this in
+# browser/locales/en-US/browser/aboutNetError.ftl.
+
+## Short descriptions of page load errors
+
+neterror-short-desc-malformed-uri = Please check that the URL is correct and try again.
+neterror-short-desc-redirect-loop = Redirection limit for this URL exceeded. Unable to load the requested page. This may be caused by cookies that are blocked.
+neterror-short-desc-client-socket-misconfiguration = The client is misconfigured and doesn’t know how to communicate with the server.
+neterror-short-desc-net-reset = The document contains no data.
+neterror-short-desc-not-cached = This document is no longer available.
+neterror-short-desc-net-offline = This document cannot be displayed while offline. To go online, uncheck Work Offline from the File menu.
+neterror-short-desc-is-printing = The document cannot change while Printing or in Print Preview.
+neterror-short-desc-proxy-resolve-failure = The proxy server you have configured could not be found. Please check your proxy settings and try again.
+neterror-short-desc-proxy-connect-failure = The connection was refused when attempting to contact the proxy server you have configured. Please check your proxy settings and try again.
+neterror-short-desc-unsafe-content-type = The page you are trying to view cannot be shown because it is contained in a file type that may not be safe to open. Please contact the website owners to inform them of this problem.
+neterror-short-desc-addon-blocked = Site blocked for your safety.
+neterror-short-desc-csp-blocked = This page has a content security policy that prevents it from being loaded in this way.
+neterror-short-desc-xfo-blocked = This page has an X-Frame-Options policy that prevents it from being loaded in this context.
+neterror-short-desc-inadequate-security = The website tried to negotiate an inadequate level of security.
+neterror-short-desc-network-protocol-error = { -brand-short-name } has experienced a network protocol violation that cannot be repaired.
+neterror-short-desc-http-auth-scheme-disabled = The authentication method requested by the site has been disabled by your connection settings.
+neterror-short-desc-basic-http-auth-disabled = Someone pretending to be the site could try to steal your info. Your connection settings could also be set up incorrectly.
+neterror-short-desc-denied-port-access = Access to the port number given has been disabled for security reasons.
+neterror-short-desc-coop-coep = This page has not been loaded because it looks like the security configuration doesn’t match the previous page.
+
+## Short descriptions of page load errors
+## Variables:
+##   $url (String) - The address that could not be loaded.
+
+neterror-short-desc-file-not-found = The file { $url } cannot be found. Please check the location and try again.
+neterror-short-desc-file-access-denied = The file at { $url } is not readable.
+neterror-short-desc-http-error-page = { $url } sent back an error.
+neterror-short-desc-server-error = { $url } might have a temporary problem or it could have moved.
+neterror-short-desc-corrupted-content = The site at { $url } has experienced a network protocol violation that cannot be repaired.
+neterror-short-desc-invalid-header-value = { $url } sent back a header with empty characters not allowed by web security standards.
+
+## Short descriptions of page load errors
+## Variables:
+##   $hostname (String) - The host name of the server, e.g. "example.com".
+
+neterror-short-desc-dns-not-found = { $hostname } could not be found. Please check the name and try again.
+neterror-short-desc-net-timeout = The operation timed out when attempting to contact { $hostname }.
+neterror-short-desc-malware-blocked = The site at { $hostname } has been reported as an attack site and has been blocked based on your security preferences.
+neterror-short-desc-harmful-blocked = The site at { $hostname } has been reported as a potentially harmful site and has been blocked based on your security preferences.
+neterror-short-desc-unwanted-blocked = The site at { $hostname } has been reported as serving unwanted software and has been blocked based on your security preferences.
+neterror-short-desc-deceptive-blocked = This web page at { $hostname } has been reported as a deceptive site and has been blocked based on your security preferences.
+
+## Short descriptions of page load errors
+## Variables:
+##   $hostAndPort (String) - The host name and port of the server, e.g. "example.com:8080".
+
+neterror-short-desc-connection-failure = The connection was refused when attempting to contact { $hostAndPort }.
+neterror-short-desc-net-interrupt = The connection to { $hostAndPort } has terminated unexpectedly. Some data may have been transferred.
+
+## Short descriptions of page load errors
+## Variables:
+##   $protocols (String) - A comma-separated list of protocols, e.g. "foo, bar".
+
+neterror-short-desc-unknown-protocol-found = One of the following ({ $protocols }) is not a registered protocol or is not allowed in this context.
 
 ## Specific error messages
 

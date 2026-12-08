@@ -19,6 +19,38 @@ XPCOMUtils.defineLazyServiceGetter(
 
 const DES_PREF = "security.ssl3.deprecated.rsa_des_ede3_sha";
 
+add_task(async function test_malformedURI_short_description() {
+  await SpecialPowers.pushPrefEnv({
+    set: [["security.certerrors.felt-privacy-v1", false]],
+  });
+  const { browser, tab } = await loadNetErrorPage("malformedURI", "[");
+
+  await SpecialPowers.spawn(browser, [], async function () {
+    const doc = content.document;
+    const text = doc.querySelector("#errorShortDesc > span");
+    Assert.equal(
+      text?.dataset.l10nId,
+      "neterror-short-desc-malformed-uri",
+      "The short description is localized even when the address is invalid"
+    );
+    const args = JSON.parse(text.dataset.l10nArgs);
+    // eslint-disable-next-line sdl/no-insecure-url
+    Assert.equal(args.url, "http://[/", "The malformed address is preserved");
+    const shortDesc = await ContentTaskUtils.waitForCondition(
+      () => text.textContent,
+      "Wait for the short description to be localized"
+    );
+    Assert.equal(
+      shortDesc,
+      "Please check that the URL is correct and try again.",
+      "The malformedURI description is shown"
+    );
+  });
+
+  BrowserTestUtils.removeTab(tab);
+  await SpecialPowers.popPrefEnv();
+});
+
 // This includes all the cipher suite prefs we have.
 function resetPrefs() {
   Services.prefs.clearUserPref("security.tls.version.min");

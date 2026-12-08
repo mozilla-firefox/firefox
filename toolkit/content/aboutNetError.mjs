@@ -6,6 +6,10 @@
 
 import { NetErrorCard } from "chrome://global/content/net-error-card.mjs";
 import {
+  l10nResource as APP_L10N_RESOURCE,
+  shortDescriptionL10nIds as APP_SHORT_DESC_L10N_IDS,
+} from "chrome://global/content/neterror/aboutNetErrorAppConfig.mjs";
+import {
   gIsCertError,
   isCaptive,
   gErrorCode,
@@ -93,6 +97,70 @@ document.getElementById("favicon").href =
 
 function getDescription() {
   return searchParams.get("d");
+}
+
+// Default messages, with wording that fits any application. Applications can
+// replace them with APP_SHORT_DESC_L10N_IDS (see aboutNetErrorAppConfig.mjs):
+// when adding or changing an entry, check whether Firefox needs its own message
+// in browser/base/content/aboutNetErrorAppConfig.mjs.
+const SHORT_DESC_L10N_IDS = {
+  malformedURI: "neterror-short-desc-malformed-uri",
+  fileNotFound: "neterror-short-desc-file-not-found",
+  fileAccessDenied: "neterror-short-desc-file-access-denied",
+  httpErrorPage: "neterror-short-desc-http-error-page",
+  serverError: "neterror-short-desc-server-error",
+  dnsNotFound: "neterror-short-desc-dns-not-found",
+  basicHttpAuthDisabled: "neterror-short-desc-basic-http-auth-disabled",
+  httpAuthSchemeDisabled: "neterror-short-desc-http-auth-scheme-disabled",
+  unknownProtocolFound: "neterror-short-desc-unknown-protocol-found",
+  connectionFailure: "neterror-short-desc-connection-failure",
+  netInterrupt: "neterror-short-desc-net-interrupt",
+  netTimeout: "neterror-short-desc-net-timeout",
+  redirectLoop: "neterror-short-desc-redirect-loop",
+  clientSocketMisconfiguration:
+    "neterror-short-desc-client-socket-misconfiguration",
+  netReset: "neterror-short-desc-net-reset",
+  notCached: "neterror-short-desc-not-cached",
+  netOffline: "neterror-short-desc-net-offline",
+  isprinting: "neterror-short-desc-is-printing",
+  deniedPortAccess: "neterror-short-desc-denied-port-access",
+  proxyResolveFailure: "neterror-short-desc-proxy-resolve-failure",
+  proxyConnectFailure: "neterror-short-desc-proxy-connect-failure",
+  contentEncodingError: "fp-neterror-content-encoding-intro",
+  unsafeContentType: "neterror-short-desc-unsafe-content-type",
+  malwareBlocked: "neterror-short-desc-malware-blocked",
+  harmfulBlocked: "neterror-short-desc-harmful-blocked",
+  unwantedBlocked: "neterror-short-desc-unwanted-blocked",
+  deceptiveBlocked: "neterror-short-desc-deceptive-blocked",
+  addonBlocked: "neterror-short-desc-addon-blocked",
+  cspBlocked: "neterror-short-desc-csp-blocked",
+  xfoBlocked: "neterror-short-desc-xfo-blocked",
+  corruptedContentErrorv2: "neterror-short-desc-corrupted-content",
+  inadequateSecurityError: "neterror-short-desc-inadequate-security",
+  blockedByPolicy: "fp-neterror-blocked-by-policy-intro",
+  blockedByCOOP: "neterror-short-desc-coop-coep",
+  blockedByCOEP: "neterror-short-desc-coop-coep",
+  // TODO(Bug 2089542): Update strings
+  blockedByConnectionAllowlist: "neterror-short-desc-coop-coep",
+  invalidHeaderValue: "neterror-short-desc-invalid-header-value",
+  networkProtocolError: "neterror-short-desc-network-protocol-error",
+};
+
+function setShortDescription(shortDesc) {
+  const args = Object.hasOwn(SHORT_DESC_L10N_IDS, gErrorCode)
+    ? RPMGetShortDescriptionArgs()
+    : null;
+  if (!args) {
+    shortDesc.textContent = getDescription();
+    return;
+  }
+
+  // Keep the response status label outside the localized span.
+  const text = document.createElement("span");
+  const l10nId =
+    APP_SHORT_DESC_L10N_IDS[gErrorCode] ?? SHORT_DESC_L10N_IDS[gErrorCode];
+  document.l10n.setAttributes(text, l10nId, args);
+  shortDesc.replaceChildren(text);
 }
 
 /**
@@ -626,7 +694,7 @@ function initPage() {
     document.l10n.setAttributes(bodyTitle, bodyTitleId);
   }
 
-  shortDesc.textContent = getDescription();
+  setShortDescription(shortDesc);
   setFocus("#netErrorButtonContainer > .try-again");
 
   if (longDesc) {
@@ -1318,6 +1386,9 @@ function maybeShowSSLKeyLoggingWarning() {
 }
 
 async function main() {
+  if (APP_L10N_RESOURCE) {
+    document.l10n.addResourceIds([{ path: APP_L10N_RESOURCE, optional: true }]);
+  }
   await ensureCertErrorCode();
   if (!NetErrorCard.isSupported()) {
     // Initialize the error registry for legacy path

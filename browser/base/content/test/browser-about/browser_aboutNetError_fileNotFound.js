@@ -3,6 +3,30 @@
 
 "use strict";
 
+add_task(async function test_fileNotFound_short_description_preserves_path() {
+  await setSecurityCertErrorsFeltPrivacyToFalse();
+  const fileName = "parts &amp; notes.html";
+  const path = Services.appinfo.OS === "WINNT" ? "/C:/missing" : "/missing";
+  const tab = await openErrorPage(
+    `file://${path}/${encodeURIComponent(fileName)}`
+  );
+
+  await SpecialPowers.spawn(tab.linkedBrowser, [fileName], async expected => {
+    const doc = content.document;
+    const description = await ContentTaskUtils.waitForCondition(
+      () => doc.querySelector("#errorShortDesc > span")?.textContent,
+      "Wait for the short description to be localized"
+    );
+    Assert.ok(
+      description.includes(expected),
+      "The short description preserves the literal file name"
+    );
+  });
+
+  BrowserTestUtils.removeTab(tab);
+  await SpecialPowers.popPrefEnv();
+});
+
 add_task(async function test_fileNotFound_intro_shows_path() {
   await setSecurityCertErrorsFeltPrivacyToTrue();
   const isWindows = Services.appinfo.OS === "WINNT";

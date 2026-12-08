@@ -193,3 +193,31 @@ add_task(async function test_netReset_error_page_elements() {
 
   BrowserTestUtils.removeTab(tab);
 });
+
+add_task(async function test_netReset_short_description() {
+  await SpecialPowers.pushPrefEnv({
+    set: [["security.certerrors.felt-privacy-v1", false]],
+  });
+  const { browser, tab } = await loadNetErrorPage("netReset", "127.0.0.1");
+
+  await SpecialPowers.spawn(browser, [], async function () {
+    const text = content.document.querySelector("#errorShortDesc > span");
+    await ContentTaskUtils.waitForCondition(
+      () => text?.textContent,
+      "Wait for the short description to be localized"
+    );
+    Assert.equal(
+      text.dataset.l10nId,
+      "browser-neterror-short-desc-net-reset",
+      "Firefox replaces the toolkit message with its own"
+    );
+    Assert.equal(
+      text.textContent,
+      "The connection to the server was reset while the page was loading.",
+      "The message comes from the Firefox resource"
+    );
+  });
+
+  BrowserTestUtils.removeTab(tab);
+  await SpecialPowers.popPrefEnv();
+});

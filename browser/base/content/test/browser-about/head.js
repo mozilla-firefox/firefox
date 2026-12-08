@@ -329,7 +329,10 @@ async function loadTRRErrorPage(trrURI) {
 
 async function loadNetErrorPage(errorType, hostAndPort) {
   let browser, tab;
-  const url = `about:neterror?e=${errorType}&u=http%3A%2F%2F${encodeURIComponent(hostAndPort)}%2F`;
+  let url = `about:neterror?e=${errorType}`;
+  if (hostAndPort) {
+    url += `&u=http%3A%2F%2F${encodeURIComponent(hostAndPort)}%2F`;
+  }
   await BrowserTestUtils.openNewForegroundTab(
     gBrowser,
     () => {

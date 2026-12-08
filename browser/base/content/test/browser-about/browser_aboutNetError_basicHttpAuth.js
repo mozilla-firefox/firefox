@@ -7,7 +7,7 @@ const AUTH_ROUTE =
   // eslint-disable-next-line sdl/no-insecure-url
   "http://example.com/browser/browser/base/content/test/browser-about/basic_auth_route.sjs";
 
-// From appstrings.properties
+// From netError.ftl
 const EXPECTED_SHORT_DESC =
   "Someone pretending to be the site could try to steal things like your username, password, or email.";
 
@@ -41,7 +41,7 @@ add_task(async function test_basicHttpAuth() {
   await SpecialPowers.spawn(
     browser,
     [EXPECTED_SHORT_DESC],
-    function (expectedShortDesc) {
+    async function (expectedShortDesc) {
       const doc = content.document;
       ok(
         doc.documentURI.startsWith("about:neterror"),
@@ -56,12 +56,11 @@ add_task(async function test_basicHttpAuth() {
         "Correct error page title is set"
       );
 
-      // We use startsWith to account for the error code portion
-      const shortDesc = doc.getElementById("errorShortDesc");
-      ok(
-        shortDesc.textContent.startsWith(expectedShortDesc),
-        "Correct error page title is set"
+      const shortDesc = await ContentTaskUtils.waitForCondition(
+        () => doc.querySelector("#errorShortDesc > span")?.textContent,
+        "Wait for the short description to be localized"
       );
+      is(shortDesc, expectedShortDesc, "Correct short description is set");
 
       const anchor = doc.querySelector("a");
       const actualAnchorl10nID = anchor.getAttribute("data-l10n-id");

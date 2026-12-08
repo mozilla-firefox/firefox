@@ -91,6 +91,8 @@ browser.jar:
 # the following files are browser-specific overrides
         content/browser/license.html
 % override chrome://global/content/license.html chrome://browser/content/license.html
+        content/browser/aboutNetErrorAppConfig.mjs    (content/aboutNetErrorAppConfig.mjs)
+% override chrome://global/content/neterror/aboutNetErrorAppConfig.mjs chrome://browser/content/aboutNetErrorAppConfig.mjs
         content/browser/blockedSite.xhtml               (content/blockedSite.xhtml)
         content/browser/blockedSite.js                  (content/blockedSite.js)
         content/browser/spotlight.html                (content/spotlight.html)
