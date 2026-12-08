@@ -3,15 +3,16 @@
 function testResumptionVal(resumptionVal, turnOffDebugMode) {
   var g = newGlobal({newCompartment: true});
   var dbg = new Debugger;
-  g.log = "";
+  var logger = { log: "" };
+  g.logger = logger;
   g.resumptionVal = resumptionVal;
 
   setInterruptCallback(function () {
-    g.log += "i";
+    logger.log += "i";
     dbg.addDebuggee(g);
     var frame = dbg.getNewestFrame();
     frame.onStep = function () {
-      g.log += "s";
+      logger.log += "s";
       frame.onStep = undefined;
 
       if (turnOffDebugMode)
@@ -24,16 +25,16 @@ function testResumptionVal(resumptionVal, turnOffDebugMode) {
 
   try {
     return g.eval("(" + function f() {
-      log += "f";
+      logger.log += "f";
       invokeInterruptCallback(function (interruptRv) {
-        log += "r";
+        logger.log += "r";
         assertEq(interruptRv, resumptionVal == undefined);
       });
-      log += "a";
+      logger.log += "a";
       return 42;
     } + ")();");
   } finally {
-    assertEq(g.log, resumptionVal == undefined ? "fisra" : "fisr");
+    assertEq(logger.log, resumptionVal == undefined ? "fisra" : "fisr");
   }
 }
 

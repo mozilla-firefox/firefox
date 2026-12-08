@@ -21,17 +21,29 @@
 
 using namespace js;
 
-#define PIERCE(cx, wrapper, pre, op, post)        \
-  JS_BEGIN_MACRO                                  \
-    bool ok;                                      \
-    {                                             \
-      AutoRealm call(cx, wrappedObject(wrapper)); \
-      ok = (pre) && (op);                         \
-    }                                             \
-    return ok && (post);                          \
+// Interrupt handlers must not modify objects in the interrupted compartment.
+static void AssertCompartmentNotHandlingInterrupt(JSContext* cx) {
+  MOZ_RELEASE_ASSERT(!cx->compartment()->handlingInterrupt());
+}
+
+// `mod` must be true if `op` directly modifies the state of the wrapped
+// object without invoking a function in the object's compartment.
+#define PIERCE(cx, wrapper, pre, op, post, mod)    \
+  JS_BEGIN_MACRO                                   \
+    bool ok;                                       \
+    {                                              \
+      AutoRealm call(cx, wrappedObject(wrapper));  \
+      if (mod) {                                   \
+        AssertCompartmentNotHandlingInterrupt(cx); \
+      }                                            \
+      ok = (pre) && (op);                          \
+    }                                              \
+    return ok && (post);                           \
   JS_END_MACRO
 
 #define NOTHING (true)
+#define MODIFY (true)
+#define NO_MODIFY (false)
 
 static bool WrapOrRecordRefs(JSContext* cx, MutableHandleId id) {
   return cx->wrapOrRecordRefToId(id);
@@ -52,7 +64,7 @@ bool CrossCompartmentWrapper::getOwnPropertyDescriptor(
   Rooted<jsid> idCopy(cx, id);
   PIERCE(cx, wrapper, WrapOrRecordRefs(cx, &idCopy),
          Wrapper::getOwnPropertyDescriptor(cx, wrapper, idCopy, desc),
-         cx->compartment()->wrap(cx, desc));
+         cx->compartment()->wrap(cx, desc), NO_MODIFY);
 }
 
 bool CrossCompartmentWrapper::defineProperty(JSContext* cx,
@@ -63,13 +75,14 @@ bool CrossCompartmentWrapper::defineProperty(JSContext* cx,
   Rooted<PropertyDescriptor> desc2(cx, desc);
   PIERCE(cx, wrapper,
          WrapOrRecordRefs(cx, &idCopy) && cx->compartment()->wrap(cx, &desc2),
-         Wrapper::defineProperty(cx, wrapper, idCopy, desc2, result), NOTHING);
+         Wrapper::defineProperty(cx, wrapper, idCopy, desc2, result), NOTHING,
+         MODIFY);
 }
 
 bool CrossCompartmentWrapper::ownPropertyKeys(
     JSContext* cx, HandleObject wrapper, MutableHandleIdVector props) const {
   PIERCE(cx, wrapper, NOTHING, Wrapper::ownPropertyKeys(cx, wrapper, props),
-         WrapOrRecordRefs(cx, props));
+         WrapOrRecordRefs(cx, props), NO_MODIFY);
 }
 
 bool CrossCompartmentWrapper::delete_(JSContext* cx, HandleObject wrapper,
@@ -77,7 +90,7 @@ bool CrossCompartmentWrapper::delete_(JSContext* cx, HandleObject wrapper,
                                       ObjectOpResult& result) const {
   Rooted<jsid> idCopy(cx, id);
   PIERCE(cx, wrapper, WrapOrRecordRefs(cx, &idCopy),
-         Wrapper::delete_(cx, wrapper, idCopy, result), NOTHING);
+         Wrapper::delete_(cx, wrapper, idCopy, result), NOTHING, MODIFY);
 }
 
 bool CrossCompartmentWrapper::getPrototype(JSContext* cx, HandleObject wrapper,
@@ -98,7 +111,8 @@ bool CrossCompartmentWrapper::setPrototype(JSContext* cx, HandleObject wrapper,
                                            ObjectOpResult& result) const {
   RootedObject protoCopy(cx, proto);
   PIERCE(cx, wrapper, cx->compartment()->wrap(cx, &protoCopy),
-         Wrapper::setPrototype(cx, wrapper, protoCopy, result), NOTHING);
+         Wrapper::setPrototype(cx, wrapper, protoCopy, result), NOTHING,
+         MODIFY);
 }
 
 bool CrossCompartmentWrapper::getPrototypeIfOrdinary(
@@ -123,34 +137,35 @@ bool CrossCompartmentWrapper::setImmutablePrototype(JSContext* cx,
                                                     HandleObject wrapper,
                                                     bool* succeeded) const {
   PIERCE(cx, wrapper, NOTHING,
-         Wrapper::setImmutablePrototype(cx, wrapper, succeeded), NOTHING);
+         Wrapper::setImmutablePrototype(cx, wrapper, succeeded), NOTHING,
+         MODIFY);
 }
 
 bool CrossCompartmentWrapper::preventExtensions(JSContext* cx,
                                                 HandleObject wrapper,
                                                 ObjectOpResult& result) const {
   PIERCE(cx, wrapper, NOTHING, Wrapper::preventExtensions(cx, wrapper, result),
-         NOTHING);
+         NOTHING, MODIFY);
 }
 
 bool CrossCompartmentWrapper::isExtensible(JSContext* cx, HandleObject wrapper,
                                            bool* extensible) const {
   PIERCE(cx, wrapper, NOTHING, Wrapper::isExtensible(cx, wrapper, extensible),
-         NOTHING);
+         NOTHING, NO_MODIFY);
 }
 
 bool CrossCompartmentWrapper::has(JSContext* cx, HandleObject wrapper,
                                   HandleId id, bool* bp) const {
   Rooted<jsid> idCopy(cx, id);
   PIERCE(cx, wrapper, WrapOrRecordRefs(cx, &idCopy),
-         Wrapper::has(cx, wrapper, idCopy, bp), NOTHING);
+         Wrapper::has(cx, wrapper, idCopy, bp), NOTHING, NO_MODIFY);
 }
 
 bool CrossCompartmentWrapper::hasOwn(JSContext* cx, HandleObject wrapper,
                                      HandleId id, bool* bp) const {
   Rooted<jsid> idCopy(cx, id);
   PIERCE(cx, wrapper, WrapOrRecordRefs(cx, &idCopy),
-         Wrapper::hasOwn(cx, wrapper, idCopy, bp), NOTHING);
+         Wrapper::hasOwn(cx, wrapper, idCopy, bp), NOTHING, NO_MODIFY);
 }
 
 static bool WrapReceiver(JSContext* cx, HandleObject wrapper,
@@ -203,20 +218,20 @@ bool CrossCompartmentWrapper::set(JSContext* cx, HandleObject wrapper,
              cx->compartment()->wrap(cx, &valCopy) &&
              WrapReceiver(cx, wrapper, &receiverCopy),
          Wrapper::set(cx, wrapper, idCopy, valCopy, receiverCopy, result),
-         NOTHING);
+         NOTHING, MODIFY);
 }
 
 bool CrossCompartmentWrapper::getOwnEnumerablePropertyKeys(
     JSContext* cx, HandleObject wrapper, MutableHandleIdVector props) const {
   PIERCE(cx, wrapper, NOTHING,
          Wrapper::getOwnEnumerablePropertyKeys(cx, wrapper, props),
-         WrapOrRecordRefs(cx, props));
+         WrapOrRecordRefs(cx, props), NO_MODIFY);
 }
 
 bool CrossCompartmentWrapper::enumerate(JSContext* cx, HandleObject wrapper,
                                         MutableHandleIdVector props) const {
   PIERCE(cx, wrapper, NOTHING, Wrapper::enumerate(cx, wrapper, props),
-         WrapOrRecordRefs(cx, props));
+         WrapOrRecordRefs(cx, props), NO_MODIFY);
 }
 
 bool CrossCompartmentWrapper::call(JSContext* cx, HandleObject wrapper,
@@ -277,6 +292,7 @@ bool CrossCompartmentWrapper::nativeCall(JSContext* cx, IsAcceptableThis test,
   RootedField<JSObject*, 1> wrapped(roots, wrappedObject(wrapper));
   {
     AutoRealm call(cx, wrapped);
+    AssertCompartmentNotHandlingInterrupt(cx);
     InvokeArgs dstArgs(cx);
     if (!dstArgs.init(cx, srcArgs.length())) {
       return false;
@@ -361,7 +377,7 @@ bool CrossCompartmentWrapper::boxedValue_unbox(JSContext* cx,
                                                HandleObject wrapper,
                                                MutableHandleValue vp) const {
   PIERCE(cx, wrapper, NOTHING, Wrapper::boxedValue_unbox(cx, wrapper, vp),
-         cx->compartment()->wrap(cx, vp));
+         cx->compartment()->wrap(cx, vp), NO_MODIFY);
 }
 
 // Returns true if looking up @@hasInstance on |target| is known to find the
