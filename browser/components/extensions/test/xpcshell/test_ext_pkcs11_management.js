@@ -76,6 +76,16 @@ async function setupManifests(modules) {
         Services.dirsvc.unregisterProvider(dirProvider);
       });
 
+      // Keep the XDG lookup on Linux away from the real config directory.
+      let xdgConfigDir = await IOUtils.createUniqueDirectory(
+        Services.dirsvc.get("TmpD", Ci.nsIFile).path,
+        "PKCS11XDG"
+      );
+      registerCleanupFunction(async () => {
+        await IOUtils.remove(xdgConfigDir, { recursive: true });
+      });
+      Services.env.set("XDG_CONFIG_HOME", xdgConfigDir);
+
       for (let module of modules) {
         await writeManifest(module);
       }

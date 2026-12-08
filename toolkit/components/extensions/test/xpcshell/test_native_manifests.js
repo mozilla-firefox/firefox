@@ -57,9 +57,18 @@ let globalDir = dir.clone();
 globalDir.append("global");
 globalDir.create(Ci.nsIFile.DIRECTORY_TYPE, FileUtils.PERMS_DIRECTORY);
 
+// Point the XDG lookup on Linux at a test directory instead of the real one.
+let xdgConfigDir = dir.clone();
+xdgConfigDir.append("xdg");
+xdgConfigDir.create(Ci.nsIFile.DIRECTORY_TYPE, FileUtils.PERMS_DIRECTORY);
+Services.env.set("XDG_CONFIG_HOME", xdgConfigDir.path);
+
 add_setup(async function setup() {
   await IOUtils.makeDirectory(PathUtils.join(userDir.path, TYPE_SLUG));
   await IOUtils.makeDirectory(PathUtils.join(globalDir.path, TYPE_SLUG));
+  await IOUtils.makeDirectory(
+    PathUtils.join(xdgConfigDir.path, "mozilla", TYPE_SLUG)
+  );
 });
 
 let dirProvider = {
@@ -88,7 +97,7 @@ function writeManifest(path, manifest) {
 }
 
 let PYTHON;
-add_task(async function setup() {
+add_setup(async function setup() {
   await Schemas.load(BASE_SCHEMA);
 
   try {
@@ -580,6 +589,72 @@ add_task(async function test_user_dir_precedence() {
     "lookupApplication returns user-specific manifest contents with user-specific and system-wide entries both exist"
   );
 });
+
+add_task(
+  { skip_if: () => AppConstants.platform != "linux" },
+  async function test_xdg_dir_precedence() {
+    const XDG_TEST_JSON = PathUtils.join(
+      xdgConfigDir.path,
+      "mozilla",
+      TYPE_SLUG,
+      "test.json"
+    );
+    let xdgManifest = Object.assign({}, templateManifest);
+    xdgManifest.description = "This manifest is from the XDG directory";
+    await writeManifest(XDG_TEST_JSON, xdgManifest);
+    await writeManifest(USER_TEST_JSON, templateManifest);
+    await writeManifest(GLOBAL_TEST_JSON, globalManifest);
+
+    let result = await lookupApplication("test", context);
+    notEqual(
+      result,
+      null,
+      "lookupApplication finds a manifest in $XDG_CONFIG_HOME/mozilla"
+    );
+    equal(
+      result.path,
+      XDG_TEST_JSON,
+      "lookupApplication prefers $XDG_CONFIG_HOME/mozilla over ~/.mozilla and the system-wide directory"
+    );
+    deepEqual(
+      result.manifest,
+      xdgManifest,
+      "lookupApplication returns manifest contents from $XDG_CONFIG_HOME/mozilla"
+    );
+
+    await IOUtils.remove(XDG_TEST_JSON);
+    result = await lookupApplication("test", context);
+    equal(
+      result.path,
+      USER_TEST_JSON,
+      "lookupApplication falls back to ~/.mozilla without a manifest in $XDG_CONFIG_HOME/mozilla"
+    );
+  }
+);
+
+add_task(
+  { skip_if: () => AppConstants.platform != "linux" },
+  function test_xdg_config_home_default() {
+    let home = Services.dirsvc.get("Home", Ci.nsIFile).path;
+    let defaultDir = PathUtils.join(home, ".config", "mozilla");
+    try {
+      Services.env.set("XDG_CONFIG_HOME", "");
+      equal(
+        NativeManifests._getXDGConfigDir(),
+        defaultDir,
+        "An empty XDG_CONFIG_HOME falls back to ~/.config"
+      );
+      Services.env.set("XDG_CONFIG_HOME", "relative/config");
+      equal(
+        NativeManifests._getXDGConfigDir(),
+        defaultDir,
+        "A relative XDG_CONFIG_HOME is ignored"
+      );
+    } finally {
+      Services.env.set("XDG_CONFIG_HOME", xdgConfigDir.path);
+    }
+  }
+);
 
 // Test shutdown handling in NativeApp
 add_task(async function test_native_app_shutdown() {

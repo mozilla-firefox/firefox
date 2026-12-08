@@ -89,6 +89,16 @@ async function setupHosts(scripts) {
         Services.dirsvc.unregisterProvider(dirProvider);
       });
 
+      // Keep the XDG lookup on Linux away from the real config directory.
+      let xdgConfigDir = await IOUtils.createUniqueDirectory(
+        Services.dirsvc.get("TmpD", Ci.nsIFile).path,
+        "NativeMessagingXDG"
+      );
+      registerCleanupFunction(async () => {
+        await IOUtils.remove(xdgConfigDir, { recursive: true });
+      });
+      Services.env.set("XDG_CONFIG_HOME", xdgConfigDir);
+
       for (let script of scripts) {
         let path = getPath(`${script.name}.py`);
 

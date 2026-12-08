@@ -38,6 +38,10 @@ export var NativeManifests = {
           Services.dirsvc.get("XREUserNativeManifests", Ci.nsIFile).path,
           Services.dirsvc.get("XRESysNativeManifests", Ci.nsIFile).path,
         ];
+        if (platform == "linux") {
+          // Prefer $XDG_CONFIG_HOME/mozilla, keeping ~/.mozilla as a fallback.
+          dirs.unshift(this._getXDGConfigDir());
+        }
         this._lookup = (type, name, context) =>
           this._tryPaths(type, name, dirs, context);
       } else {
@@ -48,6 +52,16 @@ export var NativeManifests = {
       this._initializePromise = lazy.Schemas.load(NATIVE_MANIFEST_SCHEMA);
     }
     return this._initializePromise;
+  },
+
+  _getXDGConfigDir() {
+    // The XDG Base Directory spec says to ignore a relative path.
+    let configHome = Services.env.get("XDG_CONFIG_HOME");
+    if (!configHome || !PathUtils.isAbsolute(configHome)) {
+      let home = Services.dirsvc.get("Home", Ci.nsIFile).path;
+      configHome = PathUtils.join(home, ".config");
+    }
+    return PathUtils.join(configHome, "mozilla");
   },
 
   async _winLookup(type, name, context) {
