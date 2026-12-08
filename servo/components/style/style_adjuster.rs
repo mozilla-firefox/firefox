@@ -615,6 +615,8 @@ impl<'a, 'b: 'a> StyleAdjuster<'a, 'b> {
         {
             return false;
         }
+        // NOTE: When changing conditions based on parent_display, make sure to update
+        // need_to_unconditionally_recascade_for_reset_change, for the flag to actually make it.
         let parent_display = *self.style.get_parent_box().get_display();
         if self
             .style
