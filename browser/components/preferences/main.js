@@ -1034,11 +1034,7 @@ var gMainPane = {
 
   displayUseSystemLocale() {
     let appLocale = Services.locale.appLocale;
-    let regionalPrefsLocales = Services.locale.regionalPrefsLocales;
-    if (!regionalPrefsLocales.length) {
-      return;
-    }
-    let systemLocale = regionalPrefsLocales[0];
+    let systemLocale = Services.locale.regionalPrefsLocale;
     let localeDisplayname = Services.intl.getLocaleDisplayNames(
       undefined,
       [systemLocale],

@@ -467,20 +467,22 @@ LocaleService::GetAppLocale(nsACString& aRetVal) {
 }
 
 NS_IMETHODIMP
-LocaleService::GetRegionalPrefsLocales(nsTArray<nsCString>& aRetVal) {
+LocaleService::GetRegionalPrefsLocale(nsACString& aRetVal) {
   bool useOSLocales =
       Preferences::GetBool("intl.regional_prefs.use_os_locales", false);
+  AutoTArray<nsCString, 10> osLocales;
 
   // If the user specified that they want to use OS Regional Preferences
   // locales, try to retrieve them and use.
   if (useOSLocales) {
     if (NS_SUCCEEDED(
-            OSPreferences::GetInstance()->GetRegionalPrefsLocales(aRetVal))) {
+            OSPreferences::GetInstance()->GetRegionalPrefsLocales(osLocales))) {
+      aRetVal = osLocales[0];
       return NS_OK;
     }
 
     // If we fail to retrieve them, return the app locales.
-    GetAppLocales(aRetVal);
+    GetAppLocale(aRetVal);
     return NS_OK;
   }
 
@@ -491,22 +493,17 @@ LocaleService::GetRegionalPrefsLocales(nsTArray<nsCString>& aRetVal) {
   // This facilitates scenarios such as Firefox in "en-US" and User sets
   // regional prefs to "en-GB".
   nsAutoCString appLocale;
-  AutoTArray<nsCString, 10> regionalPrefsLocales;
-  LocaleService::GetInstance()->GetAppLocale(appLocale);
+  GetAppLocale(appLocale);
 
-  if (NS_FAILED(OSPreferences::GetInstance()->GetRegionalPrefsLocales(
-          regionalPrefsLocales))) {
-    GetAppLocales(aRetVal);
+  if (NS_SUCCEEDED(
+          OSPreferences::GetInstance()->GetRegionalPrefsLocales(osLocales)) &&
+      LocaleService::LanguagesMatch(appLocale, osLocales[0])) {
+    aRetVal = osLocales[0];
     return NS_OK;
   }
 
-  if (LocaleService::LanguagesMatch(appLocale, regionalPrefsLocales[0])) {
-    aRetVal = regionalPrefsLocales.Clone();
-    return NS_OK;
-  }
-
-  // Otherwise use the app locales.
-  GetAppLocales(aRetVal);
+  // Otherwise use the app locale.
+  aRetVal = appLocale;
   return NS_OK;
 }
 
@@ -523,7 +520,22 @@ LocaleService::GetWebExposedLocales(nsTArray<nsCString>& aRetVal) {
     return NS_OK;
   }
 
-  return GetRegionalPrefsLocales(aRetVal);
+  AutoTArray<nsCString, 10> appLocales;
+  GetAppLocales(appLocales);
+
+  nsAutoCString regionalPrefsLocale;
+  GetRegionalPrefsLocale(regionalPrefsLocale);
+
+  if (!regionalPrefsLocale.Equals(appLocales[0])) {
+    aRetVal.AppendElement(regionalPrefsLocale);
+  }
+  for (auto& appLocale : appLocales) {
+    if (!aRetVal.Contains(appLocale)) {
+      nsAutoCString locale(appLocale);
+      aRetVal.AppendElement(locale);
+    }
+  }
+  return NS_OK;
 }
 
 NS_IMETHODIMP

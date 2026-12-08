@@ -73,16 +73,45 @@ TEST(Intl_Locale_LocaleService, GetEllipsis)
   ASSERT_TRUE(ellipsis == u"…");
 }
 
-TEST(Intl_Locale_LocaleService, GetRegionalPrefsLocales)
+TEST(Intl_Locale_LocaleService, GetRegionalPrefsLocale)
 {
-  nsTArray<nsCString> rpLocales;
-  LocaleService::GetInstance()->GetRegionalPrefsLocales(rpLocales);
+  nsAutoCString rpLocale;
+  LocaleService::GetInstance()->GetRegionalPrefsLocale(rpLocale);
 
-  int32_t len = rpLocales.Length();
-  ASSERT_TRUE(len > 0);
+  ASSERT_FALSE(rpLocale.IsEmpty());
 }
 
 TEST(Intl_Locale_LocaleService, GetWebExposedLocales)
+{
+  nsTArray<nsCString> webLocales;
+  LocaleService::GetInstance()->GetWebExposedLocales(webLocales);
+
+  ASSERT_FALSE(webLocales.IsEmpty());
+}
+
+TEST(Intl_Locale_LocaleService, GetWebExposedLocales_firstIsRegionalPref)
+{
+  nsTArray<nsCString> webLocales;
+  LocaleService::GetInstance()->GetWebExposedLocales(webLocales);
+
+  nsAutoCString rpLocale;
+  LocaleService::GetInstance()->GetRegionalPrefsLocale(rpLocale);
+
+  ASSERT_TRUE(webLocales[0] == rpLocale);
+}
+
+TEST(Intl_Locale_LocaleService, GetWebExposedLocales_lastIsPresent)
+{
+  nsAutoCString lastFallbackLocale;
+  LocaleService::GetInstance()->GetLastFallbackLocale(lastFallbackLocale);
+
+  nsTArray<nsCString> webLocales;
+  LocaleService::GetInstance()->GetWebExposedLocales(webLocales);
+
+  ASSERT_TRUE(webLocales.Contains(lastFallbackLocale));
+}
+
+TEST(Intl_Locale_LocaleService, GetWebExposedLocales_spoof)
 {
   const nsTArray<nsCString> spoofLocale{"de"_ns};
   LocaleService::GetInstance()->SetAvailableLocales(spoofLocale);

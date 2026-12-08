@@ -911,18 +911,16 @@ callback IdleRequestCallback = undefined (IdleDeadline deadline);
 
 partial interface Window {
   /**
-   * Returns a list of locales that the web content would know from the user.
+   * Returns a list of locales that web content would know, composed of the
+   * user's regional preferences locale and browser UI locales.
    *
-   * One of the fingerprinting technique is to recognize users from their locales
-   * exposed to web content. For those components that would be fingerprintable
-   * from the locale should call this API instead of |getRegionalPrefsLocales()|.
-   *
-   * If the pref is set to spoof locale setting, this function will return the
-   * spoofed locale, otherwise it returns what |getRegionalPrefsLocales()| returns.
+   * One fingerprinting technique is to recognize users from their locales
+   * exposed to web content. If the pref is set to spoof locale setting, this
+   * function will return the spoofed locale.
    *
    * This API always returns at least one locale.
    *
-   * Example: ["en-US"]
+   * Example: ["en-DE", "en-US"]
    */
   [Func="IsChromeOrUAWidget"]
   sequence<DOMString> getWebExposedLocales();

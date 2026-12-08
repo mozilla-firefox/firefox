@@ -31,10 +31,10 @@ nsresult AppDateTimeFormat::Initialize() {
     return NS_OK;
   }
 
+  nsAutoCString rpLocale;
+  LocaleService::GetInstance()->GetRegionalPrefsLocale(rpLocale);
   sLocale = new nsCString();
-  AutoTArray<nsCString, 10> regionalPrefsLocales;
-  LocaleService::GetInstance()->GetRegionalPrefsLocales(regionalPrefsLocales);
-  sLocale->Assign(regionalPrefsLocales[0]);
+  sLocale->Assign(rpLocale);
 
   return NS_OK;
 }

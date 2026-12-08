@@ -153,9 +153,7 @@ bool OSPreferences::GetDateTimePatternForStyle(DateTimeFormatStyle aDateStyle,
 
   nsAutoCString locale;
   if (aLocale.IsEmpty()) {
-    AutoTArray<nsCString, 10> regionalPrefsLocales;
-    LocaleService::GetInstance()->GetRegionalPrefsLocales(regionalPrefsLocales);
-    locale.Assign(regionalPrefsLocales[0]);
+    LocaleService::GetInstance()->GetRegionalPrefsLocale(locale);
   } else {
     locale.Assign(aLocale);
   }
@@ -282,9 +280,7 @@ bool OSPreferences::OverrideDateTimePattern(DateTimeFormatStyle aDateStyle,
 
   nsAutoCString locale;
   if (aLocale.IsEmpty()) {
-    AutoTArray<nsCString, 10> regionalPrefsLocales;
-    LocaleService::GetInstance()->GetRegionalPrefsLocales(regionalPrefsLocales);
-    locale.Assign(regionalPrefsLocales[0]);
+    LocaleService::GetInstance()->GetRegionalPrefsLocale(locale);
   } else {
     locale.Assign(aLocale);
   }
@@ -499,11 +495,10 @@ OSPreferences::GetDateTimePattern(int32_t aDateFormatStyle,
 
   // If the locale is not specified, default to first regional prefs locale
   const nsACString* locale = &aLocale;
-  AutoTArray<nsCString, 10> rpLocales;
+  nsAutoCString rpLocale;
   if (aLocale.IsEmpty()) {
-    LocaleService::GetInstance()->GetRegionalPrefsLocales(rpLocales);
-    MOZ_ASSERT(rpLocales.Length() > 0);
-    locale = &rpLocales[0];
+    LocaleService::GetInstance()->GetRegionalPrefsLocale(rpLocale);
+    locale = &rpLocale;
   }
 
   // Create a cache key from the locale + style options

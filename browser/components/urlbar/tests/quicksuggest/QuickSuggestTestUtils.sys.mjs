@@ -1119,7 +1119,7 @@ class _QuickSuggestTestUtils {
   } = {}) {
     if (!temperatureUnit) {
       temperatureUnit =
-        Services.locale.regionalPrefsLocales[0] == "en-US" ? "f" : "c";
+        Services.locale.regionalPrefsLocale == "en-US" ? "f" : "c";
     }
 
     if (!titleL10n) {

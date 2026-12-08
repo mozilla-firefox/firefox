@@ -85,7 +85,7 @@ num = { NUMBER($numArg) }
     `)
   );
 
-  const { region } = new Intl.Locale(Services.locale.regionalPrefsLocales[0]);
+  const { region } = new Intl.Locale(Services.locale.regionalPrefsLocale);
   const locale = region
     ? new Intl.Locale("en-CH", { region }).toString()
     : "en-CH";

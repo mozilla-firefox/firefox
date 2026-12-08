@@ -990,7 +990,7 @@ const SNAPSHOT_SCHEMA = {
             },
             regionalPrefs: {
               required: true,
-              type: "array",
+              type: "string",
             },
             defaultLocale: {
               required: true,

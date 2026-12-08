@@ -122,12 +122,11 @@ bool xpc_LocalizeRuntime(JSRuntime* rt) {
     JS_SetLocaleCallbacks(rt, new XPCLocaleCallbacks());
   }
 
-  // Set the default locale from the regional prefs locales.
-  AutoTArray<nsCString, 10> rpLocales;
-  LocaleService::GetInstance()->GetRegionalPrefsLocales(rpLocales);
+  // Set the default locale from the regional prefs locale.
+  nsAutoCString rpLocale;
+  LocaleService::GetInstance()->GetRegionalPrefsLocale(rpLocale);
 
-  MOZ_ASSERT(rpLocales.Length() > 0);
-  return JS_SetDefaultLocale(rt, rpLocales[0].get());
+  return JS_SetDefaultLocale(rt, rpLocale.get());
 }
 
 void xpc_DelocalizeRuntime(JSRuntime* rt) {

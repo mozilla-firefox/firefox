@@ -8164,8 +8164,8 @@ interface mozILocaleService extends nsISupports {
   readonly lastFallbackLocale: string;
   /** <!-- binding_to(idl, attribute, XPIDL_mozILocaleService_appLocales) --> */
   readonly appLocales: string[];
-  /** <!-- binding_to(idl, attribute, XPIDL_mozILocaleService_regionalPrefsLocales) --> */
-  readonly regionalPrefsLocales: string[];
+  /** <!-- binding_to(idl, attribute, XPIDL_mozILocaleService_regionalPrefsLocale) --> */
+  readonly regionalPrefsLocale: string;
   /** <!-- binding_to(idl, attribute, XPIDL_mozILocaleService_webExposedLocales) --> */
   readonly webExposedLocales: string[];
   /** <!-- binding_to(idl, method, XPIDL_mozILocaleService_negotiateLanguages) --> */

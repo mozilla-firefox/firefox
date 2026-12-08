@@ -245,16 +245,13 @@ static nsAutoCString GetFormattingLocale(const nsCString& aBundleLocale) {
     return result;
   }
 
-  AutoTArray<nsCString, 10> regionalPrefsLocales;
-  LocaleService::GetInstance()->GetRegionalPrefsLocales(regionalPrefsLocales);
-  if (regionalPrefsLocales.IsEmpty()) {
-    return result;
-  }
+  nsAutoCString regionalPrefsLocale;
+  LocaleService::GetInstance()->GetRegionalPrefsLocale(regionalPrefsLocale);
 
   Locale bundleLocale;
   Locale regionalLocale;
   if (LocaleParser::TryParse(aBundleLocale, bundleLocale).isErr() ||
-      LocaleParser::TryParse(regionalPrefsLocales[0], regionalLocale).isErr() ||
+      LocaleParser::TryParse(regionalPrefsLocale, regionalLocale).isErr() ||
       regionalLocale.Canonicalize().isErr() ||
       regionalLocale.Region().Missing()) {
     return result;

@@ -225,7 +225,7 @@ add_task(async function locale_enUS() {
     unitsByLocale: {
       "en-US": "f",
       // When the app's locale is set to any en-* locale, F will be used because
-      // `regionalPrefsLocales` will prefer the en-US OS locale.
+      // `regionalPrefsLocale` will prefer the en-US OS locale.
       "en-CA": "f",
       "en-GB": "f",
       de: "c",
@@ -240,7 +240,7 @@ add_task(async function locale_nonUSEnglish() {
     osUnit: "c",
     unitsByLocale: {
       // When the app's locale is set to en-US, C will be used because
-      // `regionalPrefsLocales` will prefer the non-US English OS locale.
+      // `regionalPrefsLocale` will prefer the non-US English OS locale.
       "en-US": "c",
       "en-CA": "c",
       "en-GB": "c",
@@ -265,7 +265,7 @@ add_task(async function locale_nonEnglish() {
 
 /**
  * Testing locales is tricky due to the weather feature's use of
- * `Services.locale.regionalPrefsLocales`. By default `regionalPrefsLocales`
+ * `Services.locale.regionalPrefsLocale`. By default `regionalPrefsLocale`
  * prefers the OS locale if its language is the same as the app locale's
  * language; otherwise it prefers the app locale. For example, assuming the OS
  * locale is en-CA, then if the app locale is en-US it will prefer en-CA since
@@ -291,7 +291,7 @@ add_task(async function locale_nonEnglish() {
  */
 async function doLocaleTest({ shouldRunTask, osUnit, unitsByLocale }) {
   Services.prefs.setBoolPref("intl.regional_prefs.use_os_locales", true);
-  let osLocale = Services.locale.regionalPrefsLocales[0];
+  let osLocale = Services.locale.regionalPrefsLocale;
   Services.prefs.clearUserPref("intl.regional_prefs.use_os_locales");
 
   if (!shouldRunTask(osLocale)) {

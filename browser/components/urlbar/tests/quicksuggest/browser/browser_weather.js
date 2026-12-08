@@ -330,7 +330,7 @@ add_task(async function ui() {
     let { row } = details.element;
 
     // Build the expected title.
-    let unit = Services.locale.regionalPrefsLocales[0] == "en-US" ? "f" : "c";
+    let unit = Services.locale.regionalPrefsLocale == "en-US" ? "f" : "c";
     let temperature =
       WEATHER_SUGGESTION.current_conditions.temperature[unit] +
       "°" +

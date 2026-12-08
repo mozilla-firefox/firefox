@@ -122,7 +122,7 @@ export class WeatherSuggestions extends SuggestProvider {
       return null;
     }
 
-    let unit = Services.locale.regionalPrefsLocales[0] == "en-US" ? "f" : "c";
+    let unit = Services.locale.regionalPrefsLocale == "en-US" ? "f" : "c";
     let titleL10n = await this.#getTitleL10n(suggestion.city, merinoSuggestion);
 
     return new lazy.UrlbarResult({

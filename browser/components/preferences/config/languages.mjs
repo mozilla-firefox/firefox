@@ -615,11 +615,7 @@ Preferences.addSetting({
   pref: "intl.regional_prefs.use_os_locales",
   visible() {
     let appLocale = Services.locale.appLocale;
-    let regionalPrefsLocales = Services.locale.regionalPrefsLocales;
-    if (!regionalPrefsLocales.length) {
-      return false;
-    }
-    let systemLocale = regionalPrefsLocales[0];
+    let systemLocale = Services.locale.regionalPrefsLocale;
     return appLocale.split("-u-")[0] != systemLocale.split("-u-")[0];
   },
 });
@@ -883,11 +879,7 @@ SettingGroupManager.registerGroups({
         id: "useSystemLocale",
         l10nId: "use-system-locale",
         get l10nArgs() {
-          let regionalPrefsLocales = Services.locale.regionalPrefsLocales;
-          if (!regionalPrefsLocales.length) {
-            return { localeName: "und" };
-          }
-          let [systemLocale] = regionalPrefsLocales;
+          let systemLocale = Services.locale.regionalPrefsLocale;
           let [displayName] = Services.intl.getLocaleDisplayNames(
             undefined,
             [systemLocale],
