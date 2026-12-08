@@ -756,17 +756,16 @@ class Zone : public js::ZoneAllocator, public js::gc::GraphNodeBase<JS::Zone> {
 
   bool ensureJitZoneExists(JSContext* cx) { return getOrCreateJitZone(cx); }
 
-  bool preserveWrapper(JSObject* obj) {
+  void preserveWrapper(JSObject* obj) {
     MOZ_ASSERT(obj->zone() == this);
     MOZ_ASSERT(obj->getClass()->preservesWrapper());
     MOZ_ASSERT(preservedWrappersCount_ <= preservedWrappersCapacity_);
 
     if (MOZ_LIKELY(preservedWrappersCount_ < preservedWrappersCapacity_)) {
       preservedWrappers_[preservedWrappersCount_++] = obj;
-      return true;
+      return;
     }
     preserveWrapperSlow(obj);
-    return true;
   }
 
   bool hasPendingWrapperPreservations() const {

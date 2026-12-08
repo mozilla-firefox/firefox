@@ -5734,7 +5734,6 @@ void LIRGenerator::visitAddAndStoreSlot(MAddAndStoreSlot* ins) {
   if (ins->preserveWrapper()) {
     auto* lir = new (alloc()) LAddAndStoreSlotPreserveWrapper(
         useRegister(ins->object()), useBox(ins->value()), temp(), temp());
-    assignSnapshot(lir, ins->bailoutKind());
     add(lir, ins);
     assignSafepoint(lir, ins);
   } else {

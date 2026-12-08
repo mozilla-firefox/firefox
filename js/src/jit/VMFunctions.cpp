@@ -2804,9 +2804,9 @@ bool DoStringToInt64(JSContext* cx, HandleString str, uint64_t* res) {
   return true;
 }
 
-bool PreserveWrapper(JSContext* cx, JSObject* obj) {
+void PreserveWrapper(JSContext* cx, JSObject* obj) {
   AutoUnsafeCallWithABI unsafe;
-  return cx->zone()->preserveWrapper(obj);
+  cx->zone()->preserveWrapper(obj);
 }
 
 template <EqualityKind Kind>

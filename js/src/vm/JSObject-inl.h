@@ -449,11 +449,7 @@ static inline void MaybePreserveDOMWrapper(JSContext* cx, JSObject* obj) {
     return;
   }
   MOZ_ASSERT(clasp->isDOMClass());
-
-  if (!obj->zone()->preserveWrapper(obj)) {
-    JS::AutoSuppressGCAnalysis nogc(cx);
-    cx->runtime()->preserveWrapperCallback(cx, obj);
-  }
+  obj->zone()->preserveWrapper(obj);
 }
 
 } /* namespace js */

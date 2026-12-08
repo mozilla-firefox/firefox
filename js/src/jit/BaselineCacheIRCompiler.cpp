@@ -955,16 +955,11 @@ bool BaselineCacheIRCompiler::emitAddAndStoreSlotShared(
   Address newShapeAddr = stubAddress(newShapeOffset);
   Address offsetAddr = stubAddress(offsetOffset);
 
-  FailurePath* failure = nullptr;
   if (preserveWrapper) {
-    if (!addFailurePath(&failure)) {
-      return false;
-    }
     LiveRegisterSet save = liveVolatileRegs();
     save.takeUnchecked(scratch1);
     save.takeUnchecked(scratch2);
     masm.preserveWrapper(obj, scratch1, scratch2, save);
-    masm.branchIfFalseBool(scratch1, failure->label());
   }
 
   if (op == CacheOp::AllocateAndStoreDynamicSlot) {
@@ -973,7 +968,8 @@ bool BaselineCacheIRCompiler::emitAddAndStoreSlotShared(
     // does not GC.
     Address numNewSlotsAddr = stubAddress(*numNewSlotsOffset);
 
-    if (!failure && !addFailurePath(&failure)) {
+    FailurePath* failure;
+    if (!addFailurePath(&failure)) {
       return false;
     }
 

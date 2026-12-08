@@ -1483,16 +1483,11 @@ bool IonCacheIRCompiler::emitAddAndStoreSlotShared(
     scratch2.emplace(allocator, masm);
   }
 
-  FailurePath* failure = nullptr;
   if (preserveWrapper) {
-    if (!addFailurePath(&failure)) {
-      return false;
-    }
     LiveRegisterSet save = liveVolatileRegs();
     save.takeUnchecked(scratch1);
     save.takeUnchecked(scratch2.ref());
     masm.preserveWrapper(obj, scratch1, scratch2.ref(), save);
-    masm.branchIfFalseBool(scratch1, failure->label());
   }
 
   Shape* newShape = shapeStubField(newShapeOffset);
@@ -1502,7 +1497,8 @@ bool IonCacheIRCompiler::emitAddAndStoreSlotShared(
     // only fallible operation here. Note that growSlotsPure is
     // fallible but does not GC.
 
-    if (!failure && !addFailurePath(&failure)) {
+    FailurePath* failure;
+    if (!addFailurePath(&failure)) {
       return false;
     }
 
