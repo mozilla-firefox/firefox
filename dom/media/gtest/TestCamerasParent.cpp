@@ -475,4 +475,48 @@ TEST(TestVideoEngine, DeregistersInputFeedBackOnDestruction)
 
   Preferences::ClearUser("media.getusermedia.camera.fake.force");
 }
+
+TEST(TestVideoEngine, FakeCameraPrefFollowedByNewAndClearedEngines)
+{
+  constexpr auto kFakeForcePref = "media.getusermedia.camera.fake.force";
+  constexpr int32_t kCaptureId = 0;
+  constexpr auto kUniqueId = "unique-id";
+  auto factory =
+      MakeRefPtr<NiceMock<MockVideoCaptureFactory<DeviceInfoEmpty>>>();
+  // The factory is only reached while the fake camera is off: for the device
+  // info of the first engine and of the second engine once cleared, and for the
+  // one capture created after that.
+  EXPECT_CALL(*factory, CreateDeviceInfo(_)).Times(2);
+  EXPECT_CALL(*factory, CreateVideoCapture(kCaptureId, _, _)).Times(1);
+
+  Preferences::SetBool(kFakeForcePref, false);
+  {
+    RefPtr<VideoEngine> engine =
+        VideoEngine::Create(CaptureDeviceType::Camera, factory);
+    EXPECT_EQ(engine->GetOrCreateVideoCaptureDeviceInfo(),
+              factory->mDeviceInfo);
+  }
+
+  {
+    // A new engine, as after the last CamerasParent went away, must pick up the
+    // pref flipped while no engine existed.
+    Preferences::SetBool(kFakeForcePref, true);
+    RefPtr<VideoEngine> engine =
+        VideoEngine::Create(CaptureDeviceType::Camera, factory);
+    EXPECT_NE(engine->GetOrCreateVideoCaptureDeviceInfo(),
+              factory->mDeviceInfo);
+    EXPECT_NE(engine->CreateVideoCapture(kCaptureId, kUniqueId).mCapturer.get(),
+              nullptr);
+
+    // A live engine follows the pref once its device info is cleared.
+    Preferences::SetBool(kFakeForcePref, false);
+    engine->ClearVideoCaptureDeviceInfo();
+    EXPECT_EQ(engine->GetOrCreateVideoCaptureDeviceInfo(),
+              factory->mDeviceInfo);
+    EXPECT_NE(engine->CreateVideoCapture(kCaptureId, kUniqueId).mCapturer.get(),
+              nullptr);
+  }
+
+  Preferences::ClearUser(kFakeForcePref);
+}
 }  // namespace mozilla::camera

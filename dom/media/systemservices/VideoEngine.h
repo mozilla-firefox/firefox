@@ -77,6 +77,12 @@ class VideoEngine : public webrtc::VideoInputFeedBack {
   const CaptureDeviceType mCaptureDevType;
   const RefPtr<VideoCaptureFactory> mVideoCaptureFactory;
   std::shared_ptr<webrtc::VideoCaptureModule::DeviceInfo> mDeviceInfo;
+  // Whether mDeviceInfo, and so also CreateVideoCapture, comes from the fake
+  // camera backend. Decided when mDeviceInfo is created, so a toggle of the
+  // fake camera pref takes effect through ClearVideoCaptureDeviceInfo, never
+  // between enumeration and capture creation. Dies with the engine, so it can't
+  // outlive the video capture thread that uses it. Camera engine only.
+  bool mUseFakeCamera = false;
   MediaEventProducer<void> mDeviceChangeEvent;
   // The validity period for non-camera capture device infos`
   webrtc::Timestamp mExpiryTime = webrtc::Timestamp::Micros(0);

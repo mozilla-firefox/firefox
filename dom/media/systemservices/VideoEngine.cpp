@@ -5,7 +5,9 @@
 #include "VideoEngine.h"
 
 #include "libwebrtcglue/SystemTime.h"
+#include "mozilla/StaticPrefs_media.h"
 #include "video_engine/desktop_capture_impl.h"
+#include "video_engine/fake_video_capture_factory.h"
 
 #ifdef MOZ_WIDGET_ANDROID
 #  include "mozilla/jni/Utils.h"
@@ -49,6 +51,9 @@ VideoCaptureFactory::CreateVideoCaptureResult VideoEngine::CreateVideoCapture(
   LOG(("{}", __PRETTY_FUNCTION__));
   MOZ_ASSERT(aDeviceUniqueIdUTF8);
 
+  if (mUseFakeCamera) {
+    return FakeVideoCaptureFactory::CreateVideoCapture();
+  }
   return mVideoCaptureFactory->CreateVideoCapture(
       aCaptureId, aDeviceUniqueIdUTF8, mCaptureDevType);
 }
@@ -98,7 +103,11 @@ VideoEngine::GetOrCreateVideoCaptureDeviceInfo() {
     mDeviceInfo->DeRegisterVideoInputFeedBack(this);
   }
 
-  mDeviceInfo = mVideoCaptureFactory->CreateDeviceInfo(mCaptureDevType);
+  mUseFakeCamera = mCaptureDevType == CaptureDeviceType::Camera &&
+                   StaticPrefs::media_getusermedia_camera_fake_force();
+  mDeviceInfo = mUseFakeCamera
+                    ? FakeVideoCaptureFactory::CreateDeviceInfo()
+                    : mVideoCaptureFactory->CreateDeviceInfo(mCaptureDevType);
 
   if (mDeviceInfo && mCaptureDevType == CaptureDeviceType::Camera) {
     mDeviceInfo->RegisterVideoInputFeedBack(this);
@@ -120,7 +129,7 @@ void VideoEngine::ClearVideoCaptureDeviceInfo() {
   }
 
   mDeviceInfo.reset();
-  mVideoCaptureFactory->Invalidate();
+  mUseFakeCamera = false;
   mExpiryTime = webrtc::Timestamp::Zero();
 }
 
