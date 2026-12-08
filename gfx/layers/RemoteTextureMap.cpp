@@ -312,11 +312,7 @@ void RemoteTextureMap::Init() {
 }
 
 /* static */
-void RemoteTextureMap::Shutdown() {
-  if (sInstance) {
-    sInstance = nullptr;
-  }
-}
+void RemoteTextureMap::Shutdown() { sInstance = nullptr; }
 
 bool RemoteTextureMap::RecycleTexture(
     const RefPtr<RemoteTextureRecycleBin>& aRecycleBin,
@@ -376,7 +372,7 @@ void RemoteTextureMap::PushTexture(
     UniquePtr<SharedResourceWrapper>&& aResourceWrapper) {
   MOZ_RELEASE_ASSERT(aTextureHost);
 
-  std::vector<std::function<void(const RemoteTextureInfo&)>>
+  std::vector<RemoteTextureReadyCallback>
       renderingReadyCallbacks;  // Call outside the monitor
   {
     MonitorAutoLock lock(mMonitor);
@@ -571,12 +567,11 @@ void RemoteTextureMap::RegisterTextureOwner(
     const RefPtr<RemoteTextureRecycleBin>& aRecycleBin) {
   MonitorAutoLock lock(mMonitor);
 
-  const auto key = std::pair(aForChildID, aOwnerId);
-  auto it = mTextureOwners.find(key);
-  if (it != mTextureOwners.end()) {
+  if (GetTextureOwner(lock, aOwnerId, aForChildID)) {
     MOZ_ASSERT_UNREACHABLE("unexpected to be called");
     return;
   }
+  const OwnerKey key(aForChildID, aOwnerId);
   auto owner = std::make_unique<TextureOwner>();
   if (aRecycleBin) {
     owner->mRecycleBin = aRecycleBin;
@@ -601,7 +596,7 @@ void RemoteTextureMap::RegisterTextureOwner(
 
 void RemoteTextureMap::KeepTextureDataAliveForTextureHostIfNecessary(
     const MonitorAutoLock& aProofOfLock, RemoteTextureMap::TextureOwner* aOwner,
-    std::deque<UniquePtr<TextureDataHolder>>& aHolders) {
+    TextureDataHolderQueue& aHolders) {
   for (auto& holder : aHolders) {
     // If remote texture of TextureHost still exist, keep
     // SharedResourceWrapper/TextureData alive while the TextureHost is alive.
@@ -635,8 +630,7 @@ RemoteTextureMap::UnregisterTextureOwner(
     MonitorAutoLock& aProofOfLock, const RemoteTextureOwnerId aOwnerId,
     const GeckoChildID aForChildID,
     std::vector<RefPtr<TextureHost>>& aReleasingTextures,
-    std::vector<std::function<void(const RemoteTextureInfo&)>>&
-        aRenderingReadyCallbacks) {
+    std::vector<RemoteTextureReadyCallback>& aRenderingReadyCallbacks) {
   const auto key = std::pair(aForChildID, aOwnerId);
   auto it = mTextureOwners.find(key);
   if (it == mTextureOwners.end()) {
@@ -686,7 +680,7 @@ void RemoteTextureMap::UnregisterTextureOwner(
   UniquePtr<TextureOwner> releasingOwner;  // Release outside the monitor
   std::vector<RefPtr<TextureHost>>
       releasingTextures;  // Release outside the monitor
-  std::vector<std::function<void(const RemoteTextureInfo&)>>
+  std::vector<RemoteTextureReadyCallback>
       renderingReadyCallbacks;  // Call outside the monitor
   {
     MonitorAutoLock lock(mMonitor);
@@ -712,20 +706,22 @@ void RemoteTextureMap::UnregisterTextureOwners(
       releasingOwners;  // Release outside the monitor
   std::vector<RefPtr<TextureHost>>
       releasingTextures;  // Release outside the monitor
-  std::vector<std::function<void(const RemoteTextureInfo&)>>
+  std::vector<std::pair<RemoteTextureInfo,
+                        std::vector<RemoteTextureReadyCallback>>>
       renderingReadyCallbacks;  // Call outside the monitor
-  std::vector<RemoteTextureInfo> renderingReadyInfos;
   {
     MonitorAutoLock lock(mMonitor);
 
     for (const auto& id : aOwnerIds) {
-      if (auto releasingOwner =
-              UnregisterTextureOwner(lock, id, aForChildID, releasingTextures,
-                                     renderingReadyCallbacks)) {
+      std::vector<RemoteTextureReadyCallback> callbacks;
+      if (auto releasingOwner = UnregisterTextureOwner(
+              lock, id, aForChildID, releasingTextures, callbacks)) {
         releasingOwners.push_back(std::move(releasingOwner));
       }
-      while (renderingReadyInfos.size() < renderingReadyCallbacks.size()) {
-        renderingReadyInfos.emplace_back(RemoteTextureId{0}, id, aForChildID);
+      if (!callbacks.empty()) {
+        renderingReadyCallbacks.emplace_back(
+            RemoteTextureInfo(RemoteTextureId{0}, id, aForChildID),
+            std::move(callbacks));
       }
     }
 
@@ -734,8 +730,10 @@ void RemoteTextureMap::UnregisterTextureOwners(
     }
   }
 
-  for (size_t i = 0; i < renderingReadyCallbacks.size(); ++i) {
-    renderingReadyCallbacks[i](renderingReadyInfos[i]);
+  for (auto& [info, callbacks] : renderingReadyCallbacks) {
+    for (auto& callback : callbacks) {
+      callback(info);
+    }
   }
 }
 
@@ -854,13 +852,11 @@ void RemoteTextureMap::ClearRecycledTextures(
     }
 
     for (const auto& id : aOwnerIds) {
-      const auto key = std::pair(aForChildID, id);
-      auto it = mTextureOwners.find(key);
-      if (it == mTextureOwners.end()) {
+      auto* owner = GetTextureOwner(lock, id, aForChildID);
+      if (!owner) {
         MOZ_ASSERT_UNREACHABLE("unexpected to be called");
         continue;
       }
-      auto& owner = it->second;
 
       releasingTextures.splice(releasingTextures.end(),
                                owner->mRecycleBin->mRecycledTextures);
@@ -870,22 +866,19 @@ void RemoteTextureMap::ClearRecycledTextures(
 
 void RemoteTextureMap::NotifyContextLost(
     const RemoteTextureOwnerIdSet& aOwnerIds, const GeckoChildID aForChildID) {
-  std::vector<
-      std::pair<RemoteTextureInfo,
-                std::vector<std::function<void(const RemoteTextureInfo&)>>>>
+  std::vector<std::pair<RemoteTextureInfo,
+                        std::vector<RemoteTextureReadyCallback>>>
       renderingReadyCallbacks;  // Call outside the monitor
   {
     MonitorAutoLock lock(mMonitor);
 
     bool changed = false;
     for (const auto& id : aOwnerIds) {
-      const auto key = std::pair(aForChildID, id);
-      auto it = mTextureOwners.find(key);
-      if (it == mTextureOwners.end()) {
+      auto* owner = GetTextureOwner(lock, id, aForChildID);
+      if (!owner) {
         MOZ_ASSERT_UNREACHABLE("unexpected to be called");
         continue;
       }
-      auto& owner = it->second;
       if (!owner->mIsContextLost) {
         owner->mIsContextLost = true;
         changed = true;
@@ -894,8 +887,8 @@ void RemoteTextureMap::NotifyContextLost(
         // check again rather than wait for a push that may never come.
         auto& entry = renderingReadyCallbacks.emplace_back(
             RemoteTextureInfo(owner->mLatestPushedTextureId, id, aForChildID),
-            std::vector<std::function<void(const RemoteTextureInfo&)>>());
-        GetAllRenderingReadyCallbacks(lock, owner.get(), entry.second);
+            std::vector<RemoteTextureReadyCallback>());
+        GetAllRenderingReadyCallbacks(lock, owner, entry.second);
       }
     }
 
@@ -917,13 +910,11 @@ void RemoteTextureMap::NotifyContextRestored(
 
   bool changed = false;
   for (const auto& id : aOwnerIds) {
-    const auto key = std::pair(aForChildID, id);
-    auto it = mTextureOwners.find(key);
-    if (it == mTextureOwners.end()) {
+    auto* owner = GetTextureOwner(lock, id, aForChildID);
+    if (!owner) {
       MOZ_ASSERT_UNREACHABLE("unexpected to be called");
       continue;
     }
-    auto& owner = it->second;
     if (owner->mIsContextLost) {
       owner->mIsContextLost = false;
       changed = true;
@@ -1005,7 +996,7 @@ void RemoteTextureMap::UpdateTexture(const MonitorAutoLock& aProofOfLock,
 void RemoteTextureMap::GetRenderingReadyCallbacks(
     const MonitorAutoLock& aProofOfLock, RemoteTextureMap::TextureOwner* aOwner,
     const RemoteTextureId aTextureId,
-    std::vector<std::function<void(const RemoteTextureInfo&)>>& aFunctions) {
+    std::vector<RemoteTextureReadyCallback>& aFunctions) {
   MOZ_ASSERT(aOwner);
 
   while (!aOwner->mRenderingReadyCallbackHolders.empty()) {
@@ -1022,7 +1013,7 @@ void RemoteTextureMap::GetRenderingReadyCallbacks(
 
 void RemoteTextureMap::GetAllRenderingReadyCallbacks(
     const MonitorAutoLock& aProofOfLock, RemoteTextureMap::TextureOwner* aOwner,
-    std::vector<std::function<void(const RemoteTextureInfo&)>>& aFunctions) {
+    std::vector<RemoteTextureReadyCallback>& aFunctions) {
   GetRenderingReadyCallbacks(aProofOfLock, aOwner, RemoteTextureId::Max(),
                              aFunctions);
   MOZ_ASSERT(aOwner->mRenderingReadyCallbackHolders.empty());
@@ -1039,28 +1030,24 @@ bool RemoteTextureMap::WaitForRemoteTextureOwner(
   MonitorAutoLock lock(mMonitor);
 
   auto* owner = GetTextureOwner(lock, ownerId, forChildID);
-  // If there is no texture owner yet, then we might need to wait for one to
-  // be created, if allowed. If so, we must also wait for an initial texture
-  // host to be created so we can use it.
-  if (!owner || (!owner->mLatestTextureHost &&
-                 owner->mWaitingTextureDataHolders.empty())) {
-    const TimeDuration timeout = TimeDuration::FromMilliseconds(10000);
-    while (!owner || (!owner->mLatestTextureHost &&
-                      owner->mWaitingTextureDataHolders.empty())) {
-      if (owner && (owner->mIsContextLost || owner->mDeferUnregister)) {
-        // If the context was lost, no further updates are expected.
-        return false;
-      }
-      if (IsTextureOwnerGone(lock, ownerId, forChildID)) {
-        // The owner has already gone away, so it will never be pushed to.
-        return false;
-      }
-      CVStatus status = mMonitor.Wait(timeout);
-      if (status == CVStatus::Timeout) {
-        return false;
-      }
-      owner = GetTextureOwner(lock, ownerId, forChildID);
+  // Wait for the texture owner to be registered and for its first texture to
+  // be pushed.
+  const TimeDuration timeout = TimeDuration::FromMilliseconds(10000);
+  while (!owner || (!owner->mLatestTextureHost &&
+                    owner->mWaitingTextureDataHolders.empty())) {
+    if (owner && (owner->mIsContextLost || owner->mDeferUnregister)) {
+      // If the context was lost, no further updates are expected.
+      return false;
     }
+    if (IsTextureOwnerGone(lock, ownerId, forChildID)) {
+      // The owner has already gone away, so it will never be pushed to.
+      return false;
+    }
+    CVStatus status = mMonitor.Wait(timeout);
+    if (status == CVStatus::Timeout) {
+      return false;
+    }
+    owner = GetTextureOwner(lock, ownerId, forChildID);
   }
   return true;
 }
@@ -1268,7 +1255,7 @@ void RemoteTextureMap::UnregisterRemoteTextureHostWrapper(
 
 bool RemoteTextureMap::CheckRemoteTextureReady(
     const RemoteTextureInfo& aInfo, const void* aRequester,
-    std::function<void(const RemoteTextureInfo&)>&& aCallback) {
+    RemoteTextureReadyCallback&& aCallback) {
   MOZ_ASSERT(CompositorThreadHolder::IsInCompositorThread());
 
   MonitorAutoLock lock(mMonitor);
@@ -1285,20 +1272,14 @@ bool RemoteTextureMap::CheckRemoteTextureReady(
     // Remote texture owner is not registered yet. Waiting for remote texture
     // owner
 
-    const auto key = std::pair(aInfo.mForChildID, aInfo.mOwnerId);
-    if (!mWaitingTextureOwners[key]) {
-      auto waitingOwner = std::make_unique<WaitingTextureOwner>();
-      mWaitingTextureOwners[key] = std::move(waitingOwner);
-    }
-
-    MOZ_ASSERT(mWaitingTextureOwners[key]);
-
-    WaitingTextureOwner* waitingOwner = mWaitingTextureOwners[key].get();
-
-    auto callbackHolder = std::make_unique<RenderingReadyCallbackHolder>(
-        aInfo.mTextureId, aRequester, std::move(aCallback));
+    auto& waitingOwner =
+        mWaitingTextureOwners
+            .try_emplace(OwnerKey(aInfo.mForChildID, aInfo.mOwnerId),
+                         std::make_unique<WaitingTextureOwner>())
+            .first->second;
     waitingOwner->mRenderingReadyCallbackHolders.push_back(
-        std::move(callbackHolder));
+        std::make_unique<RenderingReadyCallbackHolder>(
+            aInfo.mTextureId, aRequester, std::move(aCallback)));
 
     return false;
   }
@@ -1326,9 +1307,7 @@ bool RemoteTextureMap::WaitRemoteTextureReady(const RemoteTextureInfo& aInfo) {
   MonitorAutoLock lock(mMonitor);
 
   auto* owner = GetTextureOwner(lock, aInfo.mOwnerId, aInfo.mForChildID);
-  if (aInfo.mWaitForRemoteTextureOwner &&
-      (!owner || (!owner->mLatestTextureHost &&
-                  owner->mWaitingTextureDataHolders.empty()))) {
+  if (aInfo.mWaitForRemoteTextureOwner) {
     const TimeDuration timeout = TimeDuration::FromMilliseconds(10000);
     while (!owner || (!owner->mLatestTextureHost &&
                       owner->mWaitingTextureDataHolders.empty())) {
@@ -1357,8 +1336,7 @@ bool RemoteTextureMap::WaitRemoteTextureReady(const RemoteTextureInfo& aInfo) {
   }
 
   const auto key = std::pair(aInfo.mForChildID, aInfo.mTextureId);
-  auto it = mRemoteTextureHostWrapperHolders.find(key);
-  if (it == mRemoteTextureHostWrapperHolders.end()) {
+  if (!mRemoteTextureHostWrapperHolders.count(key)) {
     MOZ_ASSERT_UNREACHABLE("unexpected to be called");
     gfxCriticalNoteOnce << "Remote texture does not exist id:"
                         << uint64_t(aInfo.mTextureId);
@@ -1380,8 +1358,7 @@ bool RemoteTextureMap::WaitRemoteTextureReady(const RemoteTextureInfo& aInfo) {
       return false;
     }
 
-    auto it = mRemoteTextureHostWrapperHolders.find(key);
-    if (it == mRemoteTextureHostWrapperHolders.end()) {
+    if (!mRemoteTextureHostWrapperHolders.count(key)) {
       MOZ_ASSERT_UNREACHABLE("unexpected to be called");
       return false;
     }
@@ -1543,7 +1520,7 @@ RemoteTextureMap::TextureDataHolder::TextureDataHolder(
 
 RemoteTextureMap::RenderingReadyCallbackHolder::RenderingReadyCallbackHolder(
     const RemoteTextureId aTextureId, const void* aRequester,
-    std::function<void(const RemoteTextureInfo&)>&& aCallback)
+    RemoteTextureReadyCallback&& aCallback)
     : mTextureId(aTextureId),
       mRequester(aRequester),
       mCallback(std::move(aCallback)) {}
