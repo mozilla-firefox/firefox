@@ -1814,10 +1814,8 @@ bool nsIFrame::HasAnimationOfTransform() const {
          nsLayoutUtils::HasAnimationOfTransformAndMotionPath(this);
 }
 
-bool nsIFrame::ChildrenHavePerspective(
-    const nsStyleDisplay* aStyleDisplay) const {
-  MOZ_ASSERT(aStyleDisplay == StyleDisplay());
-  return aStyleDisplay->HasPerspective(this);
+bool nsIFrame::ChildrenHavePerspective() const {
+  return StyleDisplay()->HasPerspective(this);
 }
 
 bool nsIFrame::HasAnimationOfOpacity(EffectSet* aEffectSet) const {
@@ -11370,7 +11368,7 @@ bool nsIFrame::FinishAndStoreOverflow(OverflowAreas& aOverflowAreas,
   // changed.
   SetSize(aNewSize, false);
 
-  if (sizeChanged && ChildrenHavePerspective(disp) &&
+  if (sizeChanged && ChildrenHavePerspective() &&
       RecomputePerspectiveChildrenOverflow(this)) {
     aOverflowAreas.SetAllTo(bounds);
     DebugOnly<bool> ok = ComputeCustomOverflow(aOverflowAreas);

@@ -2192,10 +2192,7 @@ class nsIFrame : public nsQueryFrame {
 
   bool HasPerspective() const;
 
-  bool ChildrenHavePerspective(const nsStyleDisplay* aStyleDisplay) const;
-  bool ChildrenHavePerspective() const {
-    return ChildrenHavePerspective(StyleDisplay());
-  }
+  bool ChildrenHavePerspective() const;
 
   /**
    * Includes the overflow area of all descendants that participate in the
