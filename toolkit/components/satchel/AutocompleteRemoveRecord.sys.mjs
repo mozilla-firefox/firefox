@@ -100,11 +100,14 @@ export const AutocompleteRemoveRecord = {
   },
 
   async passwordOSAuthStrings() {
-    const platform = AppConstants.platform;
     const ids = [{ id: "autocomplete-remove-password-os-auth-dialog-caption" }];
-    if (platform == "win" || platform == "macosx") {
+    if (AppConstants.platform == "win") {
       ids.push({
-        id: `autocomplete-remove-password-os-auth-dialog-message-${platform}`,
+        id: "autocomplete-remove-password-os-auth-dialog-message-win",
+      });
+    } else if (AppConstants.platform == "macosx") {
+      ids.push({
+        id: "autocomplete-remove-password-os-auth-dialog-message-macosx",
       });
     }
     const [caption, message = null] = await lazy.l10n.formatValues(ids);

@@ -11,6 +11,10 @@ const { DownloadUtils } = ChromeUtils.importESModule(
 
 const LOG_DIR = PathUtils.join(PathUtils.profileDir, "weave", "logs");
 const FILENAME_RE = /^(success|error)-sync-(\d+)\.txt$/;
+const LOG_ROW_L10N_IDS = {
+  success: "about-sync-log-row-success",
+  error: "about-sync-log-row-error",
+};
 const ERROR_LINE_RE = /\b(ERROR|FATAL|Exception|Traceback)\b/;
 const WARN_LINE_RE = /\bWARN(ING)?\b/;
 
@@ -189,7 +193,7 @@ function render() {
     const size = row.querySelector(".log-size");
 
     card.classList.add(log.type);
-    document.l10n.setAttributes(card, `about-sync-log-row-${log.type}`, {
+    document.l10n.setAttributes(card, LOG_ROW_L10N_IDS[log.type], {
       date: log.timestamp,
     });
     const [sizeValue, sizeUnit] = DownloadUtils.convertByteUnits(log.size);

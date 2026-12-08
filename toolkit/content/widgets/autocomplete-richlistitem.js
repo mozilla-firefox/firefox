@@ -825,15 +825,11 @@
 
     _adjustAcItem() {
       super._adjustAcItem();
+      const { l10n } = JSON.parse(this.getAttribute("ac-comment"));
       document.l10n.setAttributes(
         this.querySelector(".labels-wrapper"),
-        `autocomplete-import-logins-${this.getAttribute("ac-value")}`,
-        {
-          host: JSON.parse(this.getAttribute("ac-comment")).hostname.replace(
-            /^www\./,
-            ""
-          ),
-        }
+        l10n.id,
+        l10n.args
       );
     }
   }

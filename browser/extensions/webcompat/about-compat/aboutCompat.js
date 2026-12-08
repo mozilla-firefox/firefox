@@ -8,6 +8,11 @@
 
 let availablePatches;
 
+const NO_ENTRIES_L10N_IDS = {
+  interventions: "text-no-interventions",
+  smartblock: "text-no-smartblock",
+};
+
 const portToAddon = (function () {
   let port;
 
@@ -258,7 +263,7 @@ function updateShimSections(shimsChanged, alsoShowHidden) {
   for (const section of sections) {
     if (!section.querySelector("article:not(.message)")) {
       // no shims? then add a message that none are available for this platform/config
-      clearSectionAndAddMessage(section, `text-no-${section.id}`);
+      clearSectionAndAddMessage(section, NO_ENTRIES_L10N_IDS[section.id]);
     } else {
       // otherwise hide any such message, since we have shims on the list
       hideMessagesOnSection(section);
@@ -276,7 +281,7 @@ function redrawSection(section, data, alsoShowHidden) {
   if (data === false) {
     noEntriesMessage = "text-disabled-in-about-config";
   } else if (data.length === 0) {
-    noEntriesMessage = `text-no-${section.id}`;
+    noEntriesMessage = NO_ENTRIES_L10N_IDS[section.id];
   }
 
   if (noEntriesMessage) {
