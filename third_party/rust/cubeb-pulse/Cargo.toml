@@ -37,7 +37,7 @@ crate-type = [
 path = "src/lib.rs"
 
 [dependencies]
-cubeb-backend = "0.34.1"
+cubeb-backend = "0.39"
 ringbuf = "0.5.2"
 semver = "1.0"
 
