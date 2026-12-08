@@ -1,0 +1,24 @@
+{
+  "label": "search.yahoo.com",
+  "bugs": {
+    "1851177": {
+      "issue": "broken-interactive-elements",
+      "matches": ["*://search.yahoo.com/", "*://search.yahoo.com/?*"]
+    }
+  },
+  "interventions": [
+    {
+      "platforms": ["all"],
+      "pref_check": {
+        "media.webspeech.recognition.enable": true
+      },
+      "content_scripts": {
+        "js": [
+          "define_minimal_window_chrome.js",
+          "bug1851177-search.yahoo.com-enable-voice-search.js"
+        ]
+      },
+      "ua_string": ["Chrome_with_FxQuantum"]
+    }
+  ]
+}
