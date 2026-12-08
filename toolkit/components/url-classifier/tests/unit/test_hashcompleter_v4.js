@@ -6,8 +6,8 @@ const { XPCOMUtils } = ChromeUtils.importESModule(
 const TEST_TABLE_DATA_V4 = {
   tableName: "test-phish-proto",
   providerName: "google4",
-  updateUrl: "http://localhost:5555/safebrowsing/update?",
-  gethashUrl: "http://localhost:5555/safebrowsing/gethash-v4?",
+  updateUrl: null,
+  gethashUrl: null,
 };
 
 const PREF_NEXTUPDATETIME_V4 =
@@ -70,14 +70,6 @@ Services.prefs.setBoolPref("browser.safebrowsing.debug", true);
 
 // The "\xFF\xFF" is to generate a base64 string with "/".
 Services.prefs.setCharPref("browser.safebrowsing.id", "Firefox\xFF\xFF");
-
-// Register tables.
-gListManager.registerTable(
-  TEST_TABLE_DATA_V4.tableName,
-  TEST_TABLE_DATA_V4.providerName,
-  TEST_TABLE_DATA_V4.updateUrl,
-  TEST_TABLE_DATA_V4.gethashUrl
-);
 
 // This is unfortunately needed since v4 gethash request
 // requires the threat type (table name) as well as the
@@ -288,7 +280,19 @@ function run_test() {
   gHttpServV4.registerDirectory("/", do_get_cwd());
 
   registerHandlerUpdateV4();
-  gHttpServV4.start(5555);
+  gHttpServV4.start(-1);
+
+  let origin = `http://localhost:${gHttpServV4.identity.primaryPort}`;
+  TEST_TABLE_DATA_V4.updateUrl = `${origin}/safebrowsing/update?`;
+  TEST_TABLE_DATA_V4.gethashUrl = `${origin}/safebrowsing/gethash-v4?`;
+
+  gListManager.registerTable(
+    TEST_TABLE_DATA_V4.tableName,
+    TEST_TABLE_DATA_V4.providerName,
+    TEST_TABLE_DATA_V4.updateUrl,
+    TEST_TABLE_DATA_V4.gethashUrl
+  );
+
   run_next_test();
 }
 
