@@ -6408,11 +6408,9 @@ enum class CanonDefKindRaw : uint8_t {
       }
 
       const ComponentFuncType& ft = t.asFunc();
-      bool memoryRequired = false;
-      bool reallocRequired = false;
       bool tooDeep = false;
-      mozilla::Maybe<FuncType> flattened = FlattenFuncType(
-          ft, CanonMode::Lift, &memoryRequired, &reallocRequired, &tooDeep);
+      mozilla::Maybe<FlattenedFuncType> flattened =
+          FlattenFuncType(ft, CanonMode::Lift, &tooDeep);
       if (flattened.isNothing()) {
         if (tooDeep) {
           return d.fail("flattening exceeded maximum depth");
@@ -6420,20 +6418,18 @@ enum class CanonDefKindRaw : uint8_t {
         return false;
       }
 
-      // Because flattened func types use only primitive types, there will never
-      // be any type references and a strict comparison will suffice.
-      if (!FuncType::strictlyEquals(
-              flattened.ref(),
-              c->getTypeForCoreFunc(coreFuncIndex).funcType())) {
+      // The core func we're lifting must have the correct func type.
+      if (flattened->coreFuncTypeDef.get() !=
+          &c->getTypeForCoreFunc(coreFuncIndex)) {
         return d.fail(
             "could not lift core func (component func type did not match)");
       }
 
       // Verify presence of (memory) and (realloc) if required.
-      if (memoryRequired && opts.memoryIndex.isNothing()) {
+      if (flattened->memoryRequired && opts.memoryIndex.isNothing()) {
         return d.fail("memory required for canon lift");
       }
-      if (reallocRequired && opts.reallocIndex.isNothing()) {
+      if (flattened->reallocRequired && opts.reallocIndex.isNothing()) {
         return d.fail("realloc required for canon lift");
       }
 
@@ -6443,19 +6439,21 @@ enum class CanonDefKindRaw : uint8_t {
       if (opts.postReturnIndex.isSome()) {
         const FuncType& postReturnType =
             c->getTypeForCoreFunc(*opts.postReturnIndex).funcType();
-        if (postReturnType.args().length() != flattened->results().length() ||
+        if (postReturnType.args().length() !=
+                flattened->coreFuncTypeDef->funcType().results().length() ||
             postReturnType.results().length() != 0) {
           return d.fail("invalid signature for post-return function");
         }
         for (size_t i = 0; i < postReturnType.args().length(); i++) {
-          if (postReturnType.args()[i] != flattened->results()[i]) {
+          if (postReturnType.args()[i] !=
+              flattened->coreFuncTypeDef->funcType().results()[i]) {
             return d.fail("invalid signature for post-return function");
           }
         }
       }
 
-      if (!c->addFunc(
-              ComponentLiftedFuncDesc(typeIndex, coreFuncIndex, opts))) {
+      if (!c->addFunc(ComponentLiftedFuncDesc(t, coreFuncIndex,
+                                              flattened.extract(), opts))) {
         return false;
       }
     } break;
@@ -6483,33 +6481,26 @@ enum class CanonDefKindRaw : uint8_t {
       }
 
       const ComponentFuncType& ft = c->getTypeForFunc(funcIndex).asFunc();
-      bool memoryRequired = false;
-      bool reallocRequired = false;
       bool tooDeep = false;
-      mozilla::Maybe<FuncType> flattened = FlattenFuncType(
-          ft, CanonMode::Lower, &memoryRequired, &reallocRequired, &tooDeep);
+      mozilla::Maybe<FlattenedFuncType> flattened =
+          FlattenFuncType(ft, CanonMode::Lower, &tooDeep);
       if (flattened.isNothing()) {
         if (tooDeep) {
           return d.fail("flattening exceeded maximum depth");
         }
         return false;
       }
-      SharedTypeDef flattenedCanonical =
-          TypeContext::canonicalizeSingleType(flattened.extract());
-      if (!flattenedCanonical) {
-        return false;
-      }
 
       // Verify presence of (memory) and (realloc) if required.
-      if (memoryRequired && opts.memoryIndex.isNothing()) {
+      if (flattened->memoryRequired && opts.memoryIndex.isNothing()) {
         return d.fail("memory required for canon lower");
       }
-      if (reallocRequired && opts.reallocIndex.isNothing()) {
+      if (flattened->reallocRequired && opts.reallocIndex.isNothing()) {
         return d.fail("realloc required for canon lower");
       }
 
       if (!c->addDefinedCoreFunc(ComponentCoreFuncDesc::lowered(
-              funcIndex, opts, std::move(flattenedCanonical)))) {
+              funcIndex, opts, flattened.extract()))) {
         return false;
       }
     } break;

@@ -99,6 +99,14 @@ bool AnyRef::fromJSValue(JSContext* cx, HandleValue value,
   return true;
 }
 
+AnyRef AnyRef::fromJSValueOrInvalid(JSContext* cx, HandleValue value) {
+  Rooted<AnyRef> result(cx);
+  if (!fromJSValue(cx, value, &result)) {
+    return AnyRef::invalid();
+  }
+  return result.get();
+}
+
 JSObject* AnyRef::boxValue(JSContext* cx, HandleValue value) {
   MOZ_ASSERT(AnyRef::valueNeedsBoxing(value));
   return WasmValueBox::create(cx, value);
